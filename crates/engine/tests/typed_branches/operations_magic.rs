@@ -94,7 +94,7 @@ fn queries_from_00403790() {
         )
         .run()
         .assert_same();
-    Diff::new(entry!(0x0040_9a50, operations::test(Ptr) -> bool))
+    Diff::new(entry!(0x0040_9a50, operations::flag_one_clear_at_a0(Ptr) -> bool))
         .with_paths(
             &[&[Arguments(&[Sample(0)]), Answer(0x0040_9a30, &[Sample(1)])]],
             false,

@@ -693,7 +693,6 @@ pub fn copy_strided(
 /// 0, 0, the stride) and the imported `LeaveCriticalSection` (import slot `00fdf100`).
 const VERTEX_LAYOUT: u32 = 0x00e8_c120;
 const SET_FORMAT: u32 = 0x00e8_f010;
-const PACK_SKINNED_POSITIONS: u32 = 0x0068_7d40;
 /// The most texture sets (`011bf558`).
 const TEXTURE_SET_LIMIT: u32 = 0x011b_f558;
 
@@ -827,7 +826,7 @@ pub fn pack_untransformed(
                 let output_stride = stride(e);
                 engine_core::typed_call!(
                     crate::magic::FAMILY,
-                    PACK_SKINNED_POSITIONS,
+                    0x0068_7d40,
                     crate::magic::components::pack_skinned_positions(
                         e,
                         Ptr::new(skin),

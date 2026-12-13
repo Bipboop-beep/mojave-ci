@@ -1253,7 +1253,7 @@ pub fn hit_fall(e: &mut Engine, this: Ptr, body: Ptr) -> bool {
     let object = typed_call!(
         crate::forms::FAMILY,
         0x004b_5a20,
-        crate::forms::operations::globalfunc_query_dynamic_cast(e, crate::word_as(owner))
+        crate::forms::operations::cast_collision_property(e, crate::word_as(owner))
     );
     if object != 0 {
         typed_call!(crate::cell_refs::FAMILY, 0x0057_3ed0, crate::cell_refs::methods::tesobjectrefr_invoke_argument(e, crate::word_as(object), 1u8); words object, 1u32);
@@ -2566,7 +2566,7 @@ fn actor_hit(
             let owner = typed_call!(
                 crate::forms::FAMILY,
                 0x004b_5a20,
-                crate::forms::operations::globalfunc_query_dynamic_cast(e, crate::word_as(object))
+                crate::forms::operations::cast_collision_property(e, crate::word_as(object))
             );
             if owner != 0 {
                 bone = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, owner));

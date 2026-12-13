@@ -1525,7 +1525,7 @@ pub fn globalfunc_query_in_order(e: &mut Engine, collidable: Ptr) -> u32 {
 }
 
 // Typed from 004b5a20
-pub fn globalfunc_query_dynamic_cast(e: &mut Engine, object: Ptr) -> u32 {
+pub fn cast_collision_property(e: &mut Engine, object: Ptr) -> u32 {
     const CAST_CLASS: u32 = 0x0120_43f8;
     let property = e.call(0x004b_5a50, &args![object]).u32();
     engine_core::typed_call!(
@@ -1545,7 +1545,7 @@ pub fn globalfunc_query_3(e: &mut Engine, object: Ptr) -> u32 {
 }
 
 // Typed from 004b5ad0
-pub fn globalfunc_query_dynamic_cast_2(e: &mut Engine, object: Ptr) -> u32 {
+pub fn cast_alternate_collision_property(e: &mut Engine, object: Ptr) -> u32 {
     const CAST_CLASS: u32 = 0x0126_8168;
     let property = e.call(0x004b_5a50, &args![object]).u32();
     engine_core::typed_call!(
@@ -2054,7 +2054,7 @@ pub fn bgsprojectile_destruct(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 004fde40
-pub fn bgsprojectile_test_rt_dynamic_cast(
+pub fn check_projectile_and_actor(
     e: &mut Engine,
     this: Ptr,
     projectile_reference: u32,
@@ -2374,16 +2374,16 @@ pub fn bgsterminal_invoke_extra_data(e: &mut Engine, this: Ptr, reference: u32, 
 }
 
 // Typed from 00501c30
-pub fn test(e: &mut Engine, this: Ptr, text: u32) -> bool {
+pub fn text_differs(e: &mut Engine, this: Ptr, text: u32) -> bool {
     !engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0050_1c60,
-        crate::forms::operations::test_2(e, crate::word_as(this), crate::word_as(text))
+        crate::forms::operations::text_matches(e, crate::word_as(this), crate::word_as(text))
     )
 }
 
 // Typed from 00501c60
-pub fn test_2(e: &mut Engine, this: Ptr, text: u32) -> bool {
+pub fn text_matches(e: &mut Engine, this: Ptr, text: u32) -> bool {
     engine_core::typed_call!(crate::forms::FAMILY, 0x0050_1c90, crate::forms::methods::query(e, crate::word_as(this), crate::word_as(text), crate::word_as(1u8)); words this, text, 1u8)
         == 0
 }
@@ -4475,7 +4475,7 @@ pub fn tescreature_update_form_flags_test(e: &mut Engine, this: Ptr, sound: u32)
 }
 
 // Typed from 005fc3a0
-pub fn tes_eyes_invoke_dynamic_cast(e: &mut Engine, this: Ptr, source: u32) {
+pub fn copy_eyes_from_form(e: &mut Engine, this: Ptr, source: u32) {
     const CAST_SOURCE: u32 = 0x0118_3028;
     const EYES_TYPE: u32 = 0x0118_6388;
     let other = e
@@ -5669,9 +5669,9 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x004b_5980, globalfunc_query_step(Ptr) -> i32),
         entry!(0x004b_59c0, globalfunc_query_2(Ptr) -> u32),
         entry!(0x004b_59f0, globalfunc_query_in_order(Ptr) -> u32),
-        entry!(0x004b_5a20, globalfunc_query_dynamic_cast(Ptr) -> u32),
+        entry!(0x004b_5a20, cast_collision_property(Ptr) -> u32),
         entry!(0x004b_5a80, globalfunc_query_3(Ptr) -> u32),
-        entry!(0x004b_5ad0, globalfunc_query_dynamic_cast_2(Ptr) -> u32),
+        entry!(0x004b_5ad0, cast_alternate_collision_property(Ptr) -> u32),
         entry!(0x004b_9950, globalfunc_construct(Ptr, u32) -> Ptr),
         entry!(0x004b_9cd0, globalfunc_destruct_3(Ptr)),
         entry!(0x004b_9d60, ni_t_map_vertex_dist_new_item(Ptr) -> u32),
@@ -5705,7 +5705,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x004f_c2e0, bgsplaceablewater_construct(Ptr)),
         entry!(0x004f_ce60, bgs_projectile_construct(Ptr) -> Ptr),
         entry!(0x004f_cf80, bgsprojectile_destruct(Ptr)),
-        entry!(0x004f_de40, bgsprojectile_test_rt_dynamic_cast(Ptr, u32, u32, u8, u32, u32) -> bool),
+        entry!(0x004f_de40, check_projectile_and_actor(Ptr, u32, u32, u8, u32, u32) -> bool),
         entry!(0x004f_ede0, bgs_talking_activator_is_radio_station(Ptr) -> bool),
         entry!(0x004f_ee20, bgstalkingactivator_test_activator_test_5113_d0(Ptr) -> bool),
         entry!(0x004f_ee60, bgstalkingactivator_test_form_type(Ptr) -> bool),
@@ -5714,8 +5714,8 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0050_1270, bgs_terminal_get_hack_mini_game_value(Ptr, u32) -> i32),
         entry!(0x0050_1830, terminal_menu_item_run_result_script(Ptr, u32)),
         entry!(0x0050_1a80, bgsterminal_invoke_extra_data(Ptr, u32, u32)),
-        entry!(0x0050_1c30, test(Ptr, u32) -> bool),
-        entry!(0x0050_1c60, test_2(Ptr, u32) -> bool),
+        entry!(0x0050_1c30, text_differs(Ptr, u32) -> bool),
+        entry!(0x0050_1c60, text_matches(Ptr, u32) -> bool),
         entry!(0x0050_3d40, tes_casino_chips_destruct(Ptr)),
         entry!(0x0050_4570, tes_form_destruct_3(Ptr)),
         entry!(0x0050_50d0, initialize_data_construct(Ptr)),
@@ -5814,7 +5814,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x005f_6e20, tesclass_test_is_valid_skill(Ptr) -> bool),
         entry!(0x005f_7b80, tescreature_destruct(Ptr)),
         entry!(0x005f_9140, tescreature_update_form_flags_test(Ptr, u32)),
-        entry!(0x005f_c3a0, tes_eyes_invoke_dynamic_cast(Ptr, u32)),
+        entry!(0x005f_c3a0, copy_eyes_from_form(Ptr, u32)),
         entry!(0x005f_f560, invoke_set_idle_previous(Ptr, u32)),
         entry!(0x005f_f5d0, invoke_offset(Ptr, u32)),
         entry!(0x005f_faf0, tes_idle_manager_construct(Ptr) -> Ptr),

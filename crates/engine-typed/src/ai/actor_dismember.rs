@@ -256,10 +256,7 @@ pub fn ray_hit_value(
                 let owner = typed_call!(
                     crate::forms::FAMILY,
                     0x004b_5a20,
-                    crate::forms::operations::globalfunc_query_dynamic_cast(
-                        e,
-                        crate::word_as(proxy)
-                    )
+                    crate::forms::operations::cast_collision_property(e, crate::word_as(proxy))
                 );
                 if owner != 0 {
                     found = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, owner));

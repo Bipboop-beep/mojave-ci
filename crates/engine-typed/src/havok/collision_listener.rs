@@ -153,10 +153,7 @@ pub fn process_damage_queue(e: &mut Engine, this: Ptr) {
                 typed_call!(
                     crate::forms::FAMILY,
                     0x004b_5a20,
-                    crate::forms::operations::globalfunc_query_dynamic_cast(
-                        e,
-                        crate::word_as(entity)
-                    )
+                    crate::forms::operations::cast_collision_property(e, crate::word_as(entity))
                 )
             } else {
                 0
@@ -501,7 +498,7 @@ fn entity_reference(e: &mut Engine, entity: u32) -> (u32, u32) {
         typed_call!(
             crate::forms::FAMILY,
             0x004b_5a20,
-            crate::forms::operations::globalfunc_query_dynamic_cast(e, crate::word_as(body))
+            crate::forms::operations::cast_collision_property(e, crate::word_as(body))
         )
     } else {
         0

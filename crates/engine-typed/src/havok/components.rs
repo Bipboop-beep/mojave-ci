@@ -876,7 +876,7 @@ fn component_free_pointer_array(e: &mut Engine, array: u32) {
     e.mem.set_u32(array + FIELD_8, RECORD);
 }
 
-fn component_free_words_00d26760(e: &mut Engine, base: u32) {
+fn release_u16_array(e: &mut Engine, base: u32) {
     const FIELD_10: u32 = 0x10;
     const FIELD_2C: u32 = 0x2c;
     const FIELD_28: u32 = 0x28;
@@ -2935,7 +2935,7 @@ pub fn hk_memory_track_stream_writer_deleting_destructor(
             engine_core::typed_call!(
                 crate::havok::FAMILY,
                 0x00d4_6be0,
-                crate::havok::components::destructor_00d46be0(e, crate::word_as(record))
+                crate::havok::components::destroy_memory_track(e, crate::word_as(record))
             );
             let heap = component_allocator(e);
             e.vcall(heap, SLOT, &args![record, ARGUMENT]);
@@ -3762,13 +3762,13 @@ pub fn hkp_phantom_destruct(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 00d08330
-pub fn deleting_destructor_00d08330(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
+pub fn delete_post_simulation_listener(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     const RECORD: u32 = 0x010c_cf7c;
     component_deleting_with_free(e, this, flags, RECORD)
 }
 
 // Typed from 00d08350
-pub fn deleting_destructor_00d08350(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
+pub fn delete_kd_tree_cast_collector(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     const RECORD: u32 = 0x010c_cf8c;
     component_deleting_with_free(e, this, flags, RECORD)
 }
@@ -3786,19 +3786,19 @@ pub fn push_back_to_active_list(e: &mut Engine, this: Ptr, object: u32) {
 }
 
 // Typed from 00d0a130
-pub fn deleting_destructor_00d0a130(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
+pub fn delete_aabb_query_collector(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     const RECORD: u32 = 0x010c_cfa0;
     component_deleting_with_free(e, this, flags, RECORD)
 }
 
 // Typed from 00d0a150
-pub fn deleting_destructor_00d0a150(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
+pub fn delete_aabb16_query_collector(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     const RECORD: u32 = 0x010c_cfac;
     component_deleting_with_free(e, this, flags, RECORD)
 }
 
 // Typed from 00d0a170
-pub fn deleting_destructor_00d0a170(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
+pub fn delete_kd_tree_raycaster(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     const RECORD: u32 = 0x010c_cf8c;
     const SLOT: u32 = 8;
     const ARGUMENT: u32 = 0x18;
@@ -4117,7 +4117,7 @@ pub fn destruct_3(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(base, RECORD);
     e.mem.set_u32(base + FIELD_10, RECORD_2);
     e.call(0x00c9_05b0, &args![held]);
-    component_free_words_00d26760(e, base);
+    release_u16_array(e, base);
     e.mem.set_u32(base + FIELD_10, RECORD_3);
     e.mem.set_u32(base, RECORD_4);
 }
@@ -4135,7 +4135,7 @@ pub fn destruct_4(e: &mut Engine, this: Ptr, mode: u32) {
     const FIELD_4: u32 = 4;
     let me = this.addr();
     if mode == LIMIT {
-        component_free_words_00d26760(e, me);
+        release_u16_array(e, me);
         return;
     }
     let shape = engine_core::typed_call!(
@@ -4629,7 +4629,7 @@ pub fn hkpbvagent_install_table_and_call(
 }
 
 // Typed from 00d46be0
-pub fn destructor_00d46be0(e: &mut Engine, this: Ptr) {
+pub fn destroy_memory_track(e: &mut Engine, this: Ptr) {
     const FIELD_10: u32 = 0x10;
     const NOT_OWNED: u32 = 0x8000_0000;
     const FIELD_8: u32 = 8;
@@ -4641,7 +4641,7 @@ pub fn destructor_00d46be0(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 00d46c30
-pub fn destructor_00d46c30(e: &mut Engine, this: Ptr) {
+pub fn destroy_array_stream_writer(e: &mut Engine, this: Ptr) {
     const WRITER_VTABLE: u32 = 0x010c_f734;
     const FIELD_10: u32 = 0x10;
     const FIELD_8: u32 = 8;
@@ -4656,7 +4656,7 @@ pub fn destructor_00d46c30(e: &mut Engine, this: Ptr) {
             engine_core::typed_call!(
                 crate::havok::FAMILY,
                 0x00d4_6be0,
-                crate::havok::components::destructor_00d46be0(
+                crate::havok::components::destroy_memory_track(
                     e,
                     crate::word_as(Ptr::<()>::new(track))
                 )
@@ -4669,7 +4669,7 @@ pub fn destructor_00d46c30(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 00d47b30
-pub fn deleting_destructor_00d47b30(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
+pub fn delete_dynamic_class_name_registry(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     const FIELD_C: u32 = 0xc;
     const BASE_VTABLE: u32 = 0x0102_e388;
     const FIELD_4: u32 = 4;
@@ -4690,7 +4690,7 @@ pub fn deleting_destructor_00d47b30(e: &mut Engine, this: Ptr, flags: u8) -> Ptr
 }
 
 // Typed from 00d47b70
-pub fn deleting_destructor_00d47b70(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
+pub fn delete_type_info_registry(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     const FIELD_8: u32 = 8;
     const BASE_VTABLE: u32 = 0x0102_e388;
     const FIELD_4: u32 = 4;
@@ -8596,12 +8596,12 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         ),
         entry!(0x00d0_7e20, hkp_phantom_deallocate_internal_arrays(Ptr)),
         entry!(0x00d0_8130, hkp_phantom_destruct(Ptr)),
-        entry!(0x00d0_8330, deleting_destructor_00d08330(Ptr, u8) -> Ptr),
-        entry!(0x00d0_8350, deleting_destructor_00d08350(Ptr, u8) -> Ptr),
+        entry!(0x00d0_8330, delete_post_simulation_listener(Ptr, u8) -> Ptr),
+        entry!(0x00d0_8350, delete_kd_tree_cast_collector(Ptr, u8) -> Ptr),
         entry!(0x00d0_8c90, push_back_to_active_list(Ptr, u32)),
-        entry!(0x00d0_a130, deleting_destructor_00d0a130(Ptr, u8) -> Ptr),
-        entry!(0x00d0_a150, deleting_destructor_00d0a150(Ptr, u8) -> Ptr),
-        entry!(0x00d0_a170, deleting_destructor_00d0a170(Ptr, u8) -> Ptr),
+        entry!(0x00d0_a130, delete_aabb_query_collector(Ptr, u8) -> Ptr),
+        entry!(0x00d0_a150, delete_aabb16_query_collector(Ptr, u8) -> Ptr),
+        entry!(0x00d0_a170, delete_kd_tree_raycaster(Ptr, u8) -> Ptr),
         entry!(0x00d0_b040, update_world_call_first(Ptr)),
         entry!(0x00d0_b0d0, hk_array_destruct(Ptr)),
         entry!(0x00d0_b1e0, destruct_2(Ptr, u8) -> Ptr),
@@ -8635,10 +8635,10 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00d4_4d00, hkpmultisphereagent_install_table_and_call(u32, u32, u32, u32) -> u32),
         entry!(0x00d4_5480, hkpbvagent_update_argument(Ptr, Ptr, Ptr, u32) -> u32),
         entry!(0x00d4_5f30, hkpbvagent_install_table_and_call(Ptr, Ptr, Ptr, u32) -> u32),
-        entry!(0x00d4_6be0, destructor_00d46be0(Ptr)),
-        entry!(0x00d4_6c30, destructor_00d46c30(Ptr)),
-        entry!(0x00d4_7b30, deleting_destructor_00d47b30(Ptr, u8) -> Ptr),
-        entry!(0x00d4_7b70, deleting_destructor_00d47b70(Ptr, u8) -> Ptr),
+        entry!(0x00d4_6be0, destroy_memory_track(Ptr)),
+        entry!(0x00d4_6c30, destroy_array_stream_writer(Ptr)),
+        entry!(0x00d4_7b30, delete_dynamic_class_name_registry(Ptr, u8) -> Ptr),
+        entry!(0x00d4_7b70, delete_type_info_registry(Ptr, u8) -> Ptr),
         entry!(
             0x00d4_7c60,
             hk_vtable_class_registry_register_vtable(Ptr, u32, u32)

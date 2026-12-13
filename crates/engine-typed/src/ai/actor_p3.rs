@@ -18993,7 +18993,7 @@ fn hit_me_ragdoll_impulse(e: &mut Engine, s: &mut HitMe, ready: bool) {
     let reference = engine_core::typed_call!(
         crate::forms::FAMILY,
         0x004b_5a20,
-        crate::forms::operations::globalfunc_query_dynamic_cast(e, crate::word_as(body))
+        crate::forms::operations::cast_collision_property(e, crate::word_as(body))
     );
     let form = if reference != 0 {
         typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, reference))
@@ -19723,10 +19723,7 @@ fn hit_me_ov2_body(
                 let body = engine_core::typed_call!(
                     crate::forms::FAMILY,
                     0x004b_5a20,
-                    crate::forms::operations::globalfunc_query_dynamic_cast(
-                        e,
-                        crate::word_as(proxy)
-                    )
+                    crate::forms::operations::cast_collision_property(e, crate::word_as(proxy))
                 );
                 if body != 0 {
                     picked = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, body));

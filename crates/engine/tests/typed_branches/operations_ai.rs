@@ -2639,7 +2639,7 @@ fn conditions_from_00990540() {
     )
     .run()
     .assert_same();
-    Diff::new(entry!(0x009a_a250, operations::test(Ptr, u32, u32) -> bool))
+    Diff::new(entry!(0x009a_a250, operations::state_matches_kind_and_value(Ptr, u32, u32) -> bool))
         .with_paths(
             &[
                 &[

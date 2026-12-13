@@ -418,7 +418,7 @@ pub fn test_step(e: &mut Engine, this: Ptr) -> bool {
 }
 
 // Typed from 00409a50
-pub fn test(e: &mut Engine, this: Ptr) -> bool {
+pub fn flag_one_clear_at_a0(e: &mut Engine, this: Ptr) -> bool {
     !engine_core::typed_call!(
         crate::magic::FAMILY,
         0x0040_9a30,
@@ -1535,7 +1535,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0040_5230, effectitem_invoke(Ptr)),
         entry!(0x0040_5310, effectitem_destruct_4(Ptr)),
         entry!(0x0040_9a10, test_step(Ptr) -> bool),
-        entry!(0x0040_9a50, test(Ptr) -> bool),
+        entry!(0x0040_9a50, flag_one_clear_at_a0(Ptr) -> bool),
         entry!(0x0040_9a70, invoke(Ptr, u8)),
         entry!(0x0040_a140, destruct(Ptr)),
         entry!(0x0040_c110, invoke_2(Ptr)),

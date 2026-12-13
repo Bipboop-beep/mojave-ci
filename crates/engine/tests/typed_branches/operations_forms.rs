@@ -1657,7 +1657,7 @@ fn queries_from_004b59c0() {
         )
         .run()
         .assert_same();
-    Diff::new(entry!(0x004b_5a20, operations::globalfunc_query_dynamic_cast(Ptr) -> u32))
+    Diff::new(entry!(0x004b_5a20, operations::cast_collision_property(Ptr) -> u32))
         .with_paths(
             &[&[
                 Arguments(&[Sample(0)]),
@@ -1675,7 +1675,7 @@ fn queries_from_004b59c0() {
         )
         .run()
         .assert_same();
-    Diff::new(entry!(0x004b_5ad0, operations::globalfunc_query_dynamic_cast_2(Ptr) -> u32))
+    Diff::new(entry!(0x004b_5ad0, operations::cast_alternate_collision_property(Ptr) -> u32))
         .with_paths(
             &[&[
                 Arguments(&[Sample(0)]),
@@ -1791,7 +1791,7 @@ fn queries_from_004b59c0() {
     )
     .run()
     .assert_same();
-    Diff::new(entry!(0x0050_1c30, operations::test(Ptr, u32) -> bool))
+    Diff::new(entry!(0x0050_1c30, operations::text_differs(Ptr, u32) -> bool))
         .with_paths(
             &[&[
                 Arguments(&[Sample(0), Sample(1)]),
@@ -1801,7 +1801,7 @@ fn queries_from_004b59c0() {
         )
         .run()
         .assert_same();
-    Diff::new(entry!(0x0050_1c60, operations::test_2(Ptr, u32) -> bool))
+    Diff::new(entry!(0x0050_1c60, operations::text_matches(Ptr, u32) -> bool))
         .with_paths(
             &[&[
                 Arguments(&[Sample(0), Sample(1)]),
@@ -3725,7 +3725,7 @@ fn conditions_from_005e9270() {
     .assert_same();
     Diff::new(entry!(
         0x005f_c3a0,
-        operations::tes_eyes_invoke_dynamic_cast(Ptr, u32)
+        operations::copy_eyes_from_form(Ptr, u32)
     ))
     .with_paths(
         &[
@@ -4131,7 +4131,7 @@ fn slots_from_00472f60() {
     )
     .run()
     .assert_same();
-    Diff::new(entry!(0x004f_de40, operations::bgsprojectile_test_rt_dynamic_cast(Ptr, u32, u32, u8, u32, u32) -> bool)).with_paths(&[&[Arguments(&[Sample(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5)]), Answer(0x00ec_43fb, &[Zero, Bits(1)])], &[Arguments(&[Sample(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5)]), Answer(0x00ec_43fb, &[Bits(4), Bits(1)]), Answer(0x0041_81e0, &[Sample(8), Sample(12)]), Answer(0x004f_df20, &[Bits(1)]), Answer(0x0044_4d00, &[Bits(1)]), Answer(0x004f_df40, &[Zero])], &[Arguments(&[Sample(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5)]), Answer(0x00ec_43fb, &[Bits(4), Bits(1)]), Answer(0x0041_81e0, &[Sample(8), Sample(12)]), Answer(0x004f_df20, &[Zero]), Answer(0x004f_df40, &[Zero])], &[Arguments(&[Sample(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5)]), Region(7,4), Answer(0x00ec_43fb, &[Bits(4), At(7)]), Answer(0x0041_81e0, &[Sample(8), Sample(12)]), Answer(0x004f_df20, &[Bits(0x80)]), Answer(0x0044_4d00, &[Zero]), Slot(7,0x320, &[Zero]), Answer(0x004f_df40, &[Zero])], &[Arguments(&[Sample(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5)]), Region(7,4), Answer(0x00ec_43fb, &[Bits(4), At(7)]), Answer(0x0041_81e0, &[Sample(8)]), Answer(0x004f_df20, &[Bits(0x80)]), Answer(0x0044_4d00, &[Zero]), Slot(7,0x320, &[Bits(1)])], &[Arguments(&[Sample(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5)]), Answer(0x00ec_43fb, &[Bits(4), Bits(0x3437_0000)]), Answer(0x0041_81e0, &[Sample(8), Sample(12)]), Answer(0x004f_df20, &[Bits(0x80)]), Answer(0x0044_4d00, &[Bits(0x80)]), Answer(0x004f_df40, &[Bits(1)]), Answer(0x0050_f670, &[Sample(14)])]], false).run().assert_same();
+    Diff::new(entry!(0x004f_de40, operations::check_projectile_and_actor(Ptr, u32, u32, u8, u32, u32) -> bool)).with_paths(&[&[Arguments(&[Sample(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5)]), Answer(0x00ec_43fb, &[Zero, Bits(1)])], &[Arguments(&[Sample(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5)]), Answer(0x00ec_43fb, &[Bits(4), Bits(1)]), Answer(0x0041_81e0, &[Sample(8), Sample(12)]), Answer(0x004f_df20, &[Bits(1)]), Answer(0x0044_4d00, &[Bits(1)]), Answer(0x004f_df40, &[Zero])], &[Arguments(&[Sample(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5)]), Answer(0x00ec_43fb, &[Bits(4), Bits(1)]), Answer(0x0041_81e0, &[Sample(8), Sample(12)]), Answer(0x004f_df20, &[Zero]), Answer(0x004f_df40, &[Zero])], &[Arguments(&[Sample(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5)]), Region(7,4), Answer(0x00ec_43fb, &[Bits(4), At(7)]), Answer(0x0041_81e0, &[Sample(8), Sample(12)]), Answer(0x004f_df20, &[Bits(0x80)]), Answer(0x0044_4d00, &[Zero]), Slot(7,0x320, &[Zero]), Answer(0x004f_df40, &[Zero])], &[Arguments(&[Sample(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5)]), Region(7,4), Answer(0x00ec_43fb, &[Bits(4), At(7)]), Answer(0x0041_81e0, &[Sample(8)]), Answer(0x004f_df20, &[Bits(0x80)]), Answer(0x0044_4d00, &[Zero]), Slot(7,0x320, &[Bits(1)])], &[Arguments(&[Sample(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5)]), Answer(0x00ec_43fb, &[Bits(4), Bits(0x3437_0000)]), Answer(0x0041_81e0, &[Sample(8), Sample(12)]), Answer(0x004f_df20, &[Bits(0x80)]), Answer(0x0044_4d00, &[Bits(0x80)]), Answer(0x004f_df40, &[Bits(1)]), Answer(0x0050_f670, &[Sample(14)])]], false).run().assert_same();
     Diff::new(entry!(
         0x005e_9190,
         operations::bgsnote_invoke_limit(Ptr, u32)

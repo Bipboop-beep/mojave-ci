@@ -139,7 +139,7 @@ pub fn adjust_and_forward_2(e: &mut Engine, this: Ptr) -> bool {
     engine_core::typed_call!(
         crate::magic::FAMILY,
         0x0040_9a50,
-        crate::magic::operations::test(
+        crate::magic::operations::flag_one_clear_at_a0(
             e,
             crate::word_as(this.addr().wrapping_sub(BASE_ADJUSTMENT))
         )

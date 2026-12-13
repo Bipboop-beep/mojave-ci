@@ -1909,7 +1909,7 @@ pub fn ni_global_constant_entry_construct(e: &mut Engine, this: Ptr, size: u32, 
 }
 
 // Typed from 00afe7b0
-pub fn query_argument_3_00afe7b0(e: &mut Engine, name: u32, out: u32) -> u32 {
+pub fn resolve_archive_name_with_all_flags(e: &mut Engine, name: u32, out: u32) -> u32 {
     const ARGUMENT_3: u32 = 0xffff;
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -1924,7 +1924,7 @@ pub fn query_argument_3_00afe7b0(e: &mut Engine, name: u32, out: u32) -> u32 {
 }
 
 // Typed from 00b43fe0
-pub fn query_argument_2_00b43fe0(e: &mut Engine, stream: u32, version: u32, size: u32) -> i32 {
+pub fn initialize_inflate_stream(e: &mut Engine, stream: u32, version: u32, size: u32) -> i32 {
     const ARGUMENT_2: i32 = 0xf;
     e.call(0x00b4_3e70, &args![stream, ARGUMENT_2, version, size])
         .i32()
@@ -2472,8 +2472,8 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
             0x00aa_1010,
             ni_global_constant_entry_construct(Ptr, u32, Ptr)
         ),
-        entry!(0x00af_e7b0, query_argument_3_00afe7b0(u32, u32) -> u32),
-        entry!(0x00b4_3fe0, query_argument_2_00b43fe0(u32, u32, u32) -> i32),
+        entry!(0x00af_e7b0, resolve_archive_name_with_all_flags(u32, u32) -> u32),
+        entry!(0x00b4_3fe0, initialize_inflate_stream(u32, u32, u32) -> i32),
         entry!(0x00b4_5e30, update_data_checksum(u32, u32, u32) -> i32),
         entry!(0x00b4_6360, query_argument_3_2(u32, i32, u32, i32) -> i32),
         entry!(0x00b4_6880, update_header_checksum(u32) -> i32),

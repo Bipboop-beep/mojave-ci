@@ -1913,17 +1913,19 @@ fn queries_from_009fdb60() {
         )
         .run()
         .assert_same();
-    Diff::new(entry!(0x00af_e7b0, operations::query_argument_3_00afe7b0(u32, u32) -> u32))
-        .with_paths(
-            &[&[
-                Arguments(&[Sample(0), Sample(1)]),
-                Answer(0x00af_e7d0, &[Sample(2)]),
-            ]],
-            false,
-        )
-        .run()
-        .assert_same();
-    Diff::new(entry!(0x00b4_3fe0, operations::query_argument_2_00b43fe0(u32, u32, u32) -> i32))
+    Diff::new(
+        entry!(0x00af_e7b0, operations::resolve_archive_name_with_all_flags(u32, u32) -> u32),
+    )
+    .with_paths(
+        &[&[
+            Arguments(&[Sample(0), Sample(1)]),
+            Answer(0x00af_e7d0, &[Sample(2)]),
+        ]],
+        false,
+    )
+    .run()
+    .assert_same();
+    Diff::new(entry!(0x00b4_3fe0, operations::initialize_inflate_stream(u32, u32, u32) -> i32))
         .with_paths(
             &[&[
                 Arguments(&[Sample(0), Sample(1), Sample(2)]),

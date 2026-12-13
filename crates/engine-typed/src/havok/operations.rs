@@ -1592,7 +1592,7 @@ pub fn hk_buffered_stream_writer_destructor(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 00d2bc30
-pub fn construct_00d2bc30(e: &mut Engine, this: Ptr, stream: u32, size: u32) -> Ptr {
+pub fn construct_buffered_reader(e: &mut Engine, this: Ptr, stream: u32, size: u32) -> Ptr {
     const FIELD_8: u32 = 8;
     const FIELD_6: u32 = 6;
     const VTABLE: u32 = 0x010c_e688;
@@ -1616,7 +1616,7 @@ pub fn construct_00d2bc30(e: &mut Engine, this: Ptr, stream: u32, size: u32) -> 
 }
 
 // Typed from 00d2bc70
-pub fn destructor_00d2bc70(e: &mut Engine, this: Ptr) {
+pub fn destroy_buffered_reader(e: &mut Engine, this: Ptr) {
     const FIELD_8: u32 = 8;
     const VTABLE: u32 = 0x010c_e688;
     const FIELD_C: u32 = 0xc;
@@ -2059,7 +2059,7 @@ pub fn hk_class_get_attribute(e: &mut Engine, this: Ptr, name: u32) -> u32 {
 }
 
 // Typed from 00d478c0
-pub fn construct_00d478c0(e: &mut Engine, this: Ptr) -> Ptr {
+pub fn construct_default_registry(e: &mut Engine, this: Ptr) -> Ptr {
     const FIELD_6: u32 = 6;
     const VTABLE_DEFAULT_REGISTRY: u32 = 0x010c_f78c;
     e.mem.set_u16(this.addr() + FIELD_6, 1);
@@ -2908,7 +2908,7 @@ pub fn hk_stack_tracer_create(e: &mut Engine) -> Ptr {
 }
 
 // Typed from 00da3080
-pub fn destructor_00da3080(e: &mut Engine, this: Ptr) {
+pub fn destroy_bsd_socket(e: &mut Engine, this: Ptr) {
     const VTABLE: u32 = 0x010d_5030;
     const FIELD_14: u32 = 0x14;
     const BASE_VTABLE: u32 = 0x0102_e388;
@@ -2926,7 +2926,7 @@ pub fn destructor_00da3080(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 00da30a0
-pub fn construct_00da30a0(e: &mut Engine, this: Ptr, handle: u32) -> Ptr {
+pub fn construct_bsd_socket(e: &mut Engine, this: Ptr, handle: u32) -> Ptr {
     const VTABLE: u32 = 0x010d_5030;
     const HANDLE: u32 = 0x20;
     e.call(0x00d2_b850, &args![this]);
@@ -3640,7 +3640,7 @@ pub fn invoke_4(e: &mut Engine, this: Ptr, allocator: u32, index: i32, source: u
 }
 
 // Typed from 00df71b0
-pub fn deleting_destructor_00df71b0(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
+pub fn delete_from_subobject_at_c(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     const STEP: u32 = 0xc;
     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::havok::FAMILY, 0x00df_71d0, crate::havok::methods::delete_four_interface_object(e, crate::word_as(Ptr::<()>::new(this.addr().wrapping_sub(STEP))), crate::word_as(flags)); words Ptr::<()>::new(this.addr().wrapping_sub(STEP)), flags))
     .ptr::<()>()
@@ -3757,7 +3757,7 @@ pub fn hk_type_info_registry_release_3(e: &mut Engine, object: Ptr) {
 }
 
 // Typed from 00dff460
-pub fn deleting_destructor_00dff460(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
+pub fn delete_from_subobject_at_14(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     const STEP: u32 = 0x14;
     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::havok::FAMILY, 0x00df_f470, crate::havok::methods::delete_six_interface_object(e, crate::word_as(Ptr::<()>::new(this.addr().wrapping_sub(STEP))), crate::word_as(flags)); words Ptr::<()>::new(this.addr().wrapping_sub(STEP)), flags))
     .ptr::<()>()
@@ -4001,7 +4001,7 @@ pub fn hkgpmesh_query_triangle_vertex_0(
 }
 
 // Typed from 00e238e0
-pub fn hkgp_abstract_mesh_reset_00e238e0(e: &mut Engine, this: Ptr) {
+pub fn reset_mesh_pools(e: &mut Engine, this: Ptr) {
     const MESH_VERTEX_POOL: u32 = 8;
     const MESH_TRIANGLE_POOL: u32 = 0x20;
     e.call(
@@ -4015,7 +4015,7 @@ pub fn hkgp_abstract_mesh_reset_00e238e0(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 00e24a80
-pub fn hkgp_abstract_mesh_reset_00e24a80(e: &mut Engine, this: Ptr) {
+pub fn reset_triangulator_pools(e: &mut Engine, this: Ptr) {
     const MESH_VERTEX_POOL: u32 = 8;
     const MESH_TRIANGLE_POOL: u32 = 0x20;
     e.call(
@@ -4607,8 +4607,8 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00d1_d570, hk_aabb_tree_query_utils_query_aabb_uint(Ptr, Ptr, Ptr) -> u32),
         entry!(0x00d2_72e0, hk_buffered_stream_writer_flush(Ptr) -> u32),
         entry!(0x00d2_7520, hk_buffered_stream_writer_destructor(Ptr)),
-        entry!(0x00d2_bc30, construct_00d2bc30(Ptr, u32, u32) -> Ptr),
-        entry!(0x00d2_bc70, destructor_00d2bc70(Ptr)),
+        entry!(0x00d2_bc30, construct_buffered_reader(Ptr, u32, u32) -> Ptr),
+        entry!(0x00d2_bc70, destroy_buffered_reader(Ptr)),
         entry!(0x00d2_be80, hk_stdio_stream_writer_write(Ptr, Ptr, u32) -> i32),
         entry!(0x00d2_bfb0, hkstdiostreamwriter_destruct(Ptr)),
         entry!(
@@ -4716,7 +4716,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00d4_6b20, memory_track_stream_writer_clear(Ptr)),
         entry!(0x00d4_6f60, hk_class_get_member_ov2(Ptr, i32) -> u32),
         entry!(0x00d4_7260, hk_class_get_attribute(Ptr, u32) -> u32),
-        entry!(0x00d4_78c0, construct_00d478c0(Ptr) -> Ptr),
+        entry!(0x00d4_78c0, construct_default_registry(Ptr) -> Ptr),
         entry!(0x00d4_7fd0, hk_type_info_release(Ptr) -> Ptr),
         entry!(0x00d5_0bd0, build_jacobian(Ptr, Ptr, u32)),
         entry!(0x00d5_e750, construct(Ptr, u32, i32) -> Ptr),
@@ -4795,8 +4795,8 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
             hk_kd_tree_building_utils_build_tree_ov2(Ptr, Ptr)
         ),
         entry!(0x00da_2bc0, hk_stack_tracer_create() -> Ptr),
-        entry!(0x00da_3080, destructor_00da3080(Ptr)),
-        entry!(0x00da_30a0, construct_00da30a0(Ptr, u32) -> Ptr),
+        entry!(0x00da_3080, destroy_bsd_socket(Ptr)),
+        entry!(0x00da_30a0, construct_bsd_socket(Ptr, u32) -> Ptr),
         entry!(
             0x00da_48e0,
             hk_agent1n_machine_update_shape_collection_filter(Ptr, Ptr)
@@ -4854,7 +4854,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00dd_caf0, hk_debug_display_process_ctor(Ptr) -> Ptr),
         entry!(0x00dd_ecb0, invoke_3(Ptr, u32, i32, u32, i32)),
         entry!(0x00dd_ecd0, invoke_4(Ptr, u32, i32, u32)),
-        entry!(0x00df_71b0, deleting_destructor_00df71b0(Ptr, u8) -> Ptr),
+        entry!(0x00df_71b0, delete_from_subobject_at_c(Ptr, u8) -> Ptr),
         entry!(0x00df_72c0, query_offset_5(Ptr, Ptr) -> f32),
         entry!(0x00df_72e0, query_offset_6(Ptr, Ptr) -> f32),
         entry!(0x00df_7300, initialize(Ptr, Ptr, Ptr) -> Ptr),
@@ -4869,7 +4869,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00df_d360, hk_type_info_registry_release(Ptr)),
         entry!(0x00df_d370, hk_type_info_registry_release_2(Ptr)),
         entry!(0x00df_d670, hk_type_info_registry_release_3(Ptr)),
-        entry!(0x00df_f460, deleting_destructor_00dff460(Ptr, u8) -> Ptr),
+        entry!(0x00df_f460, delete_from_subobject_at_14(Ptr, u8) -> Ptr),
         entry!(0x00e0_0390, invoke_7(Ptr, u32)),
         entry!(0x00e0_04b0, invoke_8(Ptr, u32)),
         entry!(0x00e0_05d0, invoke_9(Ptr, u32)),
@@ -4892,8 +4892,8 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
             hkmonitorstreamanalyzer_invoke_in_order(Ptr, u32, i32, u32, f32)
         ),
         entry!(0x00e1_18e0, hkgpmesh_query_triangle_vertex_0(Ptr, Ptr, Ptr, u8) -> u8),
-        entry!(0x00e2_38e0, hkgp_abstract_mesh_reset_00e238e0(Ptr)),
-        entry!(0x00e2_4a80, hkgp_abstract_mesh_reset_00e24a80(Ptr)),
+        entry!(0x00e2_38e0, reset_mesh_pools(Ptr)),
+        entry!(0x00e2_4a80, reset_triangulator_pools(Ptr)),
         entry!(0x00e2_98f0, invoke_12(Ptr, Ptr)),
         entry!(0x00e3_cad0, get_step(Ptr) -> u32),
         entry!(0x00e3_cd20, invoke_step_6(Ptr, f32, u32, u32)),

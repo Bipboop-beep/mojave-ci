@@ -253,7 +253,7 @@ pub fn script_variable_differs(e: &mut Engine, this: Ptr, other: u32) -> bool {
     typed_call!(
         crate::forms::FAMILY,
         0x0050_1c30,
-        crate::forms::operations::test(
+        crate::forms::operations::text_differs(
             e,
             crate::word_as(base + 0x18),
             crate::word_as(other + 0x18)

@@ -1264,7 +1264,7 @@ fn queries_from_00dc0ed0() {
     )
     .run()
     .assert_same();
-    Diff::new(entry!(0x00df_71b0, operations::deleting_destructor_00df71b0(Ptr, u8) -> Ptr))
+    Diff::new(entry!(0x00df_71b0, operations::delete_from_subobject_at_c(Ptr, u8) -> Ptr))
         .with_paths(
             &[&[
                 Arguments(&[Sample(0), Sample(1)]),
@@ -1349,7 +1349,7 @@ fn queries_from_00dc0ed0() {
     )
     .run()
     .assert_same();
-    Diff::new(entry!(0x00df_f460, operations::deleting_destructor_00dff460(Ptr, u8) -> Ptr))
+    Diff::new(entry!(0x00df_f460, operations::delete_from_subobject_at_14(Ptr, u8) -> Ptr))
         .with_paths(
             &[&[
                 Arguments(&[Sample(0), Sample(1)]),
@@ -1401,22 +1401,19 @@ fn queries_from_00e0d280() {
     )
     .run()
     .assert_same();
-    Diff::new(entry!(
-        0x00e2_38e0,
-        operations::hkgp_abstract_mesh_reset_00e238e0(Ptr)
-    ))
-    .with_paths(
-        &[&[
-            Arguments(&[Sample(0)]),
-            Answer(0x00e2_34e0, &[Sample(1), Sample(2)]),
-        ]],
-        false,
-    )
-    .run()
-    .assert_same();
+    Diff::new(entry!(0x00e2_38e0, operations::reset_mesh_pools(Ptr)))
+        .with_paths(
+            &[&[
+                Arguments(&[Sample(0)]),
+                Answer(0x00e2_34e0, &[Sample(1), Sample(2)]),
+            ]],
+            false,
+        )
+        .run()
+        .assert_same();
     Diff::new(entry!(
         0x00e2_4a80,
-        operations::hkgp_abstract_mesh_reset_00e24a80(Ptr)
+        operations::reset_triangulator_pools(Ptr)
     ))
     .with_paths(
         &[&[
@@ -2594,7 +2591,7 @@ fn conditions_from_00d33740() {
     )
     .run()
     .assert_same();
-    Diff::new(entry!(0x00da_30a0, operations::construct_00da30a0(Ptr, u32) -> Ptr))
+    Diff::new(entry!(0x00da_30a0, operations::construct_bsd_socket(Ptr, u32) -> Ptr))
         .with_paths(
             &[
                 &[
@@ -3813,7 +3810,7 @@ fn writes_from_00c88930() {
     )
     .run()
     .assert_same();
-    Diff::new(entry!(0x00d2_bc30, operations::construct_00d2bc30(Ptr, u32, u32) -> Ptr))
+    Diff::new(entry!(0x00d2_bc30, operations::construct_buffered_reader(Ptr, u32, u32) -> Ptr))
         .with_paths(
             &[&[
                 Arguments(&[At(0), Sample(1), Sample(2)]),
@@ -3825,18 +3822,21 @@ fn writes_from_00c88930() {
         )
         .run()
         .assert_same();
-    Diff::new(entry!(0x00d2_bc70, operations::destructor_00d2bc70(Ptr)))
-        .with_paths(
-            &[&[
-                Arguments(&[At(0)]),
-                Region(0, 0xc),
-                Answer(0x00c9_05b0, &[Sample(3)]),
-                Answer(0x00d2_bc10, &[Sample(4)]),
-            ]],
-            false,
-        )
-        .run()
-        .assert_same();
+    Diff::new(entry!(
+        0x00d2_bc70,
+        operations::destroy_buffered_reader(Ptr)
+    ))
+    .with_paths(
+        &[&[
+            Arguments(&[At(0)]),
+            Region(0, 0xc),
+            Answer(0x00c9_05b0, &[Sample(3)]),
+            Answer(0x00d2_bc10, &[Sample(4)]),
+        ]],
+        false,
+    )
+    .run()
+    .assert_same();
     Diff::new(entry!(
         0x00d2_bfb0,
         operations::hkstdiostreamwriter_destruct(Ptr)
@@ -3866,7 +3866,7 @@ fn writes_from_00c88930() {
     )
     .run()
     .assert_same();
-    Diff::new(entry!(0x00d4_78c0, operations::construct_00d478c0(Ptr) -> Ptr))
+    Diff::new(entry!(0x00d4_78c0, operations::construct_default_registry(Ptr) -> Ptr))
         .with_paths(
             &[&[
                 Arguments(&[At(0)]),
@@ -3944,7 +3944,7 @@ fn writes_from_00d5e750() {
         )
         .run()
         .assert_same();
-    Diff::new(entry!(0x00da_3080, operations::destructor_00da3080(Ptr)))
+    Diff::new(entry!(0x00da_3080, operations::destroy_bsd_socket(Ptr)))
         .with_paths(
             &[&[
                 Arguments(&[At(0)]),

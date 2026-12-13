@@ -1796,7 +1796,7 @@ fn slots_from_00cf75f0() {
         )
         .run()
         .assert_same();
-    Diff::new(entry!(0x00d0_a170, components::deleting_destructor_00d0a170(Ptr, u8) -> Ptr))
+    Diff::new(entry!(0x00d0_a170, components::delete_kd_tree_raycaster(Ptr, u8) -> Ptr))
         .with_paths(
             &[
                 &[
@@ -2260,7 +2260,7 @@ fn slots_from_00d44d00() {
     .run()
     .assert_same();
     Diff::new(entry!(0x00d4_5f30, components::hkpbvagent_install_table_and_call(Ptr, Ptr, Ptr, u32) -> u32)).with_paths(&[&[Arguments(&[Sample(0), Sample(1), Sample(2), Sample(3)]), Region(4,0x14), Region(5,4), Region(6,6), Set32(Member(4,0x10),At(5)), Answer(0x00c8_5750, &[At(4)]), Slot(5,4, &[At(6)]), Answer(0x00d4_53d0, &[Sample(8)])]], false).run().assert_same();
-    Diff::new(entry!(0x00d4_6be0, components::destructor_00d46be0(Ptr)))
+    Diff::new(entry!(0x00d4_6be0, components::destroy_memory_track(Ptr)))
         .with_paths(
             &[
                 &[
@@ -2288,38 +2288,41 @@ fn slots_from_00d44d00() {
         )
         .run()
         .assert_same();
-    Diff::new(entry!(0x00d4_6c30, components::destructor_00d46c30(Ptr)))
-        .with_paths(
+    Diff::new(entry!(
+        0x00d4_6c30,
+        components::destroy_array_stream_writer(Ptr)
+    ))
+    .with_paths(
+        &[
             &[
-                &[
-                    Arguments(&[At(0)]),
-                    Region(0, 0x14),
-                    Set32(Member(0, 0x10), Bits(1)),
-                    Set32(Member(0, 8), Zero),
-                ],
-                &[
-                    Arguments(&[At(0)]),
-                    Region(0, 0x14),
-                    Set32(Member(0, 0x10), Bits(0x8000_0001)),
-                ],
-                &[
-                    Arguments(&[At(0)]),
-                    Region(0, 0x14),
-                    Region(5, 0x14),
-                    Region(6, 4),
-                    Set32(Member(0, 0x10), Bits(1)),
-                    Set32(Member(0, 8), Bits(0x8000_0000)),
-                    Set32(Member(5, 0x10), At(6)),
-                    Answer(0x00d4_6be0, &[Sample(4)]),
-                    Answer(0x00c8_5750, &[At(5)]),
-                    Slot(6, 8, &[Sample(7)]),
-                ],
+                Arguments(&[At(0)]),
+                Region(0, 0x14),
+                Set32(Member(0, 0x10), Bits(1)),
+                Set32(Member(0, 8), Zero),
             ],
-            false,
-        )
-        .run()
-        .assert_same();
-    Diff::new(entry!(0x00d4_7b30, components::deleting_destructor_00d47b30(Ptr, u8) -> Ptr))
+            &[
+                Arguments(&[At(0)]),
+                Region(0, 0x14),
+                Set32(Member(0, 0x10), Bits(0x8000_0001)),
+            ],
+            &[
+                Arguments(&[At(0)]),
+                Region(0, 0x14),
+                Region(5, 0x14),
+                Region(6, 4),
+                Set32(Member(0, 0x10), Bits(1)),
+                Set32(Member(0, 8), Bits(0x8000_0000)),
+                Set32(Member(5, 0x10), At(6)),
+                Answer(0x00d4_6be0, &[Sample(4)]),
+                Answer(0x00c8_5750, &[At(5)]),
+                Slot(6, 8, &[Sample(7)]),
+            ],
+        ],
+        false,
+    )
+    .run()
+    .assert_same();
+    Diff::new(entry!(0x00d4_7b30, components::delete_dynamic_class_name_registry(Ptr, u8) -> Ptr))
         .with_paths(
             &[
                 &[
@@ -2342,7 +2345,7 @@ fn slots_from_00d44d00() {
         )
         .run()
         .assert_same();
-    Diff::new(entry!(0x00d4_7b70, components::deleting_destructor_00d47b70(Ptr, u8) -> Ptr))
+    Diff::new(entry!(0x00d4_7b70, components::delete_type_info_registry(Ptr, u8) -> Ptr))
         .with_paths(
             &[
                 &[
@@ -5679,7 +5682,7 @@ fn conditions_from_00cd13c0() {
     )
     .run()
     .assert_same();
-    Diff::new(entry!(0x00d0_8330, components::deleting_destructor_00d08330(Ptr, u8) -> Ptr))
+    Diff::new(entry!(0x00d0_8330, components::delete_post_simulation_listener(Ptr, u8) -> Ptr))
         .family(&HAVOK)
         .with_paths(
             &[
@@ -5694,7 +5697,7 @@ fn conditions_from_00cd13c0() {
         )
         .run()
         .assert_same();
-    Diff::new(entry!(0x00d0_8350, components::deleting_destructor_00d08350(Ptr, u8) -> Ptr))
+    Diff::new(entry!(0x00d0_8350, components::delete_kd_tree_cast_collector(Ptr, u8) -> Ptr))
         .family(&HAVOK)
         .with_paths(
             &[
@@ -5753,7 +5756,7 @@ fn conditions_from_00cd13c0() {
 
 #[test]
 fn conditions_from_00d0a130() {
-    Diff::new(entry!(0x00d0_a130, components::deleting_destructor_00d0a130(Ptr, u8) -> Ptr))
+    Diff::new(entry!(0x00d0_a130, components::delete_aabb_query_collector(Ptr, u8) -> Ptr))
         .family(&HAVOK)
         .with_paths(
             &[
@@ -5768,7 +5771,7 @@ fn conditions_from_00d0a130() {
         )
         .run()
         .assert_same();
-    Diff::new(entry!(0x00d0_a150, components::deleting_destructor_00d0a150(Ptr, u8) -> Ptr))
+    Diff::new(entry!(0x00d0_a150, components::delete_aabb16_query_collector(Ptr, u8) -> Ptr))
         .family(&HAVOK)
         .with_paths(
             &[

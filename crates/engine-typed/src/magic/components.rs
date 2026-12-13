@@ -81,7 +81,7 @@ pub fn query_float_setting_2(e: &mut Engine) -> f32 {
 }
 
 // Typed from 0040dfa0
-pub fn check_add_effect_test_dynamic_cast(e: &mut Engine, first: u32, second: u32) -> bool {
+pub fn associated_items_match(e: &mut Engine, first: u32, second: u32) -> bool {
     const ARGUMENT: u32 = 0x0002_0000;
     const TYPE_TES_FORM: u32 = 0x0118_3028;
     const TYPE_TES_BIPED_MODEL_FORM: u32 = 0x0118_3978;
@@ -378,7 +378,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
         entry!(0x0040_df50, query_float_setting() -> f32),
         entry!(0x0040_df70, query_float_setting_2() -> f32),
-        entry!(0x0040_dfa0, check_add_effect_test_dynamic_cast(u32, u32) -> bool),
+        entry!(0x0040_dfa0, associated_items_match(u32, u32) -> bool),
         entry!(0x0068_5e20, bstempeffectgeometrydecal_update(Ptr, u32, u32)),
         entry!(
             0x0068_7d40,

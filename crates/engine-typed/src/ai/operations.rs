@@ -3510,7 +3510,7 @@ pub fn ni_t_map_base_construct_2(e: &mut Engine, this: Ptr, hash_size: u32) -> P
 }
 
 // Typed from 009aa250
-pub fn test(e: &mut Engine, this: Ptr, kind: u32, value: u32) -> bool {
+pub fn state_matches_kind_and_value(e: &mut Engine, this: Ptr, kind: u32, value: u32) -> bool {
     if kind == e.mem.u32(this.addr()) {
         engine_core::typed_call!(
             super::FAMILY,
@@ -5183,7 +5183,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x009a_35c0, bs_simple_array_construct_2(Ptr) -> Ptr),
         entry!(0x009a_40c0, combat_target_data_construct(Ptr) -> Ptr),
         entry!(0x009a_4290, ni_t_map_base_construct_2(Ptr, u32) -> Ptr),
-        entry!(0x009a_a250, test(Ptr, u32, u32) -> bool),
+        entry!(0x009a_a250, state_matches_kind_and_value(Ptr, u32, u32) -> bool),
         entry!(0x009a_a470, query_2(Ptr) -> Ptr),
         entry!(0x009a_e4a0, explosion_query_offset(Ptr, Ptr) -> Ptr),
         entry!(0x009b_0cf0, explosion_invoke_in_order(Ptr, Ptr)),

@@ -1515,7 +1515,7 @@ pub fn contact_callback(e: &mut Engine, this: Ptr, contact: u32) {
             typed_call!(
                 crate::forms::FAMILY,
                 0x004b_5a20,
-                crate::forms::operations::globalfunc_query_dynamic_cast(e, crate::word_as(object))
+                crate::forms::operations::cast_collision_property(e, crate::word_as(object))
             )
         } else {
             0

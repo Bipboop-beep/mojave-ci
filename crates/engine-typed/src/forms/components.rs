@@ -203,7 +203,7 @@ fn component_cast_modifiable_form(e: &mut Engine, other: Ptr) -> u32 {
     )
 }
 
-fn component_dynamic_cast(e: &mut Engine, object: u32, source: u32, target: u32) -> u32 {
+fn component_checked_cast(e: &mut Engine, object: u32, source: u32, target: u32) -> u32 {
     engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00ec_43fb,
@@ -434,7 +434,7 @@ fn component_cast_flora(e: &mut Engine, other: Ptr) -> u32 {
     )
 }
 
-fn component_dynamic_cast_2(e: &mut Engine, object: u32, from: u32, to: u32) -> u32 {
+fn component_cast_between_types(e: &mut Engine, object: u32, from: u32, to: u32) -> u32 {
     engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00ec_43fb,
@@ -2086,7 +2086,7 @@ pub fn tes_model_get_distant_model_name_ov2(e: &mut Engine, buffer: u32, form: u
     const TES_FORM_TYPE: u32 = 0x0118_3028;
     const TES_MODEL_TYPE: u32 = 0x0118_31e8;
     if form != 0 {
-        let model = component_dynamic_cast(e, form, TES_FORM_TYPE, TES_MODEL_TYPE);
+        let model = component_checked_cast(e, form, TES_FORM_TYPE, TES_MODEL_TYPE);
         if model != 0 {
             e.call(0x0048_9120, &args![Ptr::<()>::new(model), buffer]);
         }
@@ -2147,7 +2147,7 @@ pub fn tes_model_load_model_texture_chunk(e: &mut Engine, model: u32, file: u32)
         return;
     }
     let name = component_model_name(e, model);
-    let form = component_dynamic_cast(e, model, TES_MODEL_TYPE, TES_FORM_TYPE);
+    let form = component_checked_cast(e, model, TES_MODEL_TYPE, TES_FORM_TYPE);
     e.call(
         0x0048_9940,
         &args![Ptr::<()>::new(model + FIELD_C), file, form, name],
@@ -2159,7 +2159,7 @@ pub fn tes_model_copy_component(e: &mut Engine, this: Ptr, other: u32) {
     const BASE_FORM_COMPONENT_TYPE: u32 = 0x0118_3040;
     const TES_MODEL_TYPE: u32 = 0x0118_31e8;
     const SLOT: u32 = 0x18;
-    let model = component_dynamic_cast(e, other, BASE_FORM_COMPONENT_TYPE, TES_MODEL_TYPE);
+    let model = component_checked_cast(e, other, BASE_FORM_COMPONENT_TYPE, TES_MODEL_TYPE);
     if model == 0 {
         return;
     }
@@ -3165,7 +3165,8 @@ pub fn tesfurniture_test_compare_all_components(e: &mut Engine, this: Ptr, other
     const TYPE_TES_FURNITURE: u32 = 0x0118_a220;
     const I_FURN_FLAGS: u32 = 0x90;
     const FIELD_90: u32 = 0x90;
-    let furniture = component_dynamic_cast_2(e, other.addr(), TYPE_TES_FORM, TYPE_TES_FURNITURE);
+    let furniture =
+        component_cast_between_types(e, other.addr(), TYPE_TES_FORM, TYPE_TES_FURNITURE);
     if furniture == 0 {
         return true;
     }
@@ -4765,7 +4766,7 @@ pub fn actor_value_info_test_offset(e: &mut Engine, this: Ptr, other: Ptr) -> bo
     {
         return true;
     }
-    (engine_core::typed_call!(crate::forms::FAMILY, 0x0050_1c30, crate::forms::operations::test(e, crate::word_as(this.addr() + FIELD_3C), crate::word_as(cast + FIELD_3C)); registers this.addr() + FIELD_3C, cast + FIELD_3C)
+    (engine_core::typed_call!(crate::forms::FAMILY, 0x0050_1c30, crate::forms::operations::text_differs(e, crate::word_as(this.addr() + FIELD_3C), crate::word_as(cast + FIELD_3C)); registers this.addr() + FIELD_3C, cast + FIELD_3C)
         .u8())
         != 0
 }
@@ -5058,7 +5059,7 @@ pub fn package_location_compare(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
 }
 
 // Typed from 006823d0
-pub fn tesparameters_query_dynamic_cast(e: &mut Engine, index: u32, data: Ptr) -> Ptr {
+pub fn script_for_parameter(e: &mut Engine, index: u32, data: Ptr) -> Ptr {
     const STEP: u32 = 4;
     const STRIDE: u32 = 4;
     const TYPE_TES_FORM: u32 = 0x0118_3028;
@@ -5245,7 +5246,7 @@ pub fn tes_save_load_game_delete_form(e: &mut Engine, this: Ptr, form: Ptr) {
     }
     let changes = Ptr::<()>::new(e.mem.u32(this.addr()));
     engine_core::typed_call!(crate::forms::FAMILY, 0x0085_51f0, crate::forms::operations::tessaveloadgame_test(e, crate::word_as(changes), crate::word_as(form), crate::word_as(1u8)); words changes, form, 1u8);
-    let cell = component_dynamic_cast(e, form.addr(), RTTI_FORM, RTTI_CELL);
+    let cell = component_checked_cast(e, form.addr(), RTTI_FORM, RTTI_CELL);
     if engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x0040_77c0,
@@ -5279,9 +5280,9 @@ pub fn tes_save_load_game_get_initial_data_save_size(
     const RTTI_CELL: u32 = 0x0118_3fb4;
     const MASK: u32 = 6;
     const VALUE: u16 = 0x1c;
-    let reference = component_dynamic_cast(e, form.addr(), RTTI_FORM, RTTI_REFERENCE);
+    let reference = component_checked_cast(e, form.addr(), RTTI_FORM, RTTI_REFERENCE);
     if reference == 0 {
-        component_dynamic_cast(e, form.addr(), RTTI_FORM, RTTI_CELL);
+        component_checked_cast(e, form.addr(), RTTI_FORM, RTTI_CELL);
         return 0;
     }
     if (flags & MASK) != 0 {
@@ -5622,7 +5623,7 @@ pub(super) fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x0067_c960, tes_use_item_package_data_compare(Ptr, Ptr) -> bool),
         entry!(0x0067_d1c0, tes_use_weapon_package_data_init_item(Ptr, u32)),
         entry!(0x0067_f600, package_location_compare(Ptr, Ptr) -> bool),
-        entry!(0x0068_23d0, tesparameters_query_dynamic_cast(u32, Ptr) -> Ptr),
+        entry!(0x0068_23d0, script_for_parameter(u32, Ptr) -> Ptr),
         entry!(0x0085_4e10, tessaveloadgame_destruct(Ptr)),
         entry!(0x0085_4ed0, changes_map_scalar_deleting_destructor(Ptr, u32) -> Ptr),
         entry!(0x0085_4fe0, tessaveloadgame_destruct_2(Ptr, u32) -> Ptr),

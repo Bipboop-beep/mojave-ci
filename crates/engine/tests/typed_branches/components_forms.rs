@@ -2476,7 +2476,7 @@ fn conditions_from_0067c500() {
         )
         .run()
         .assert_same();
-    Diff::new(entry!(0x0068_23d0, components::tesparameters_query_dynamic_cast(u32, Ptr) -> Ptr))
+    Diff::new(entry!(0x0068_23d0, components::script_for_parameter(u32, Ptr) -> Ptr))
         .family(&LEAVES)
         .with_paths(
             &[

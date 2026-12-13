@@ -49,74 +49,72 @@ fn queries_from_0040df50() {
 
 #[test]
 fn conditions_from_0040dfa0() {
-    Diff::new(
-        entry!(0x0040_dfa0, components::check_add_effect_test_dynamic_cast(u32, u32) -> bool),
-    )
-    .family(&MAGIC)
-    .with_paths(
-        &[
-            &[Arguments(&[Zero, Sample(1)])],
-            &[Arguments(&[Bits(1), Zero])],
+    Diff::new(entry!(0x0040_dfa0, components::associated_items_match(u32, u32) -> bool))
+        .family(&MAGIC)
+        .with_paths(
             &[
-                Arguments(&[Bits(1), Bits(1)]),
-                Answer(0x0082_5c00, &[Sample(2), Sample(13)]),
-                Answer(0x0040_3e60, &[Zero, Zero]),
+                &[Arguments(&[Zero, Sample(1)])],
+                &[Arguments(&[Bits(1), Zero])],
+                &[
+                    Arguments(&[Bits(1), Bits(1)]),
+                    Answer(0x0082_5c00, &[Sample(2), Sample(13)]),
+                    Answer(0x0040_3e60, &[Zero, Zero]),
+                ],
+                &[
+                    Arguments(&[Bits(1), Bits(1)]),
+                    Answer(0x0082_5c00, &[Sample(2), Sample(4), Sample(13)]),
+                    Answer(0x0040_3e60, &[Bits(1), Zero, Zero]),
+                ],
+                &[
+                    Arguments(&[Bits(1), Bits(1)]),
+                    Answer(
+                        0x0082_5c00,
+                        &[Sample(2), Sample(4), Sample(6), Sample(8), Sample(13)],
+                    ),
+                    Answer(0x0040_3e60, &[Bits(1), Bits(1), Zero]),
+                    Answer(0x005f_5f80, &[Sample(7), Sample(9)]),
+                    Answer(0x00ec_43fb, &[Zero, Sample(11)]),
+                ],
+                &[
+                    Arguments(&[Bits(1), Bits(1)]),
+                    Answer(
+                        0x0082_5c00,
+                        &[Sample(2), Sample(4), Sample(6), Sample(8), Sample(13)],
+                    ),
+                    Answer(0x0040_3e60, &[Bits(1), Bits(1), Zero]),
+                    Answer(0x005f_5f80, &[Sample(7), Sample(9)]),
+                    Answer(0x00ec_43fb, &[Bits(1), Zero]),
+                ],
+                &[
+                    Arguments(&[Bits(1), Bits(1)]),
+                    Answer(0x0082_5c00, &[Sample(2), Sample(4), Sample(6), Sample(8)]),
+                    Answer(0x0040_3e60, &[Bits(1), Bits(1)]),
+                    Answer(0x005f_5f80, &[Sample(7), Sample(9)]),
+                    Answer(0x00ec_43fb, &[Bits(1), Bits(1)]),
+                    Answer(0x0048_0ad0, &[Sample(12)]),
+                ],
+                &[
+                    Arguments(&[Bits(1), Bits(1)]),
+                    Answer(
+                        0x0082_5c00,
+                        &[
+                            Sample(2),
+                            Sample(4),
+                            Sample(6),
+                            Sample(8),
+                            Sample(13),
+                            Sample(15),
+                        ],
+                    ),
+                    Answer(0x0040_3e60, &[Bits(1), Bits(1), Bits(1), Sample(16)]),
+                    Answer(0x005f_5f80, &[Sample(7), Sample(9)]),
+                    Answer(0x00ec_43fb, &[Zero, Sample(11)]),
+                ],
             ],
-            &[
-                Arguments(&[Bits(1), Bits(1)]),
-                Answer(0x0082_5c00, &[Sample(2), Sample(4), Sample(13)]),
-                Answer(0x0040_3e60, &[Bits(1), Zero, Zero]),
-            ],
-            &[
-                Arguments(&[Bits(1), Bits(1)]),
-                Answer(
-                    0x0082_5c00,
-                    &[Sample(2), Sample(4), Sample(6), Sample(8), Sample(13)],
-                ),
-                Answer(0x0040_3e60, &[Bits(1), Bits(1), Zero]),
-                Answer(0x005f_5f80, &[Sample(7), Sample(9)]),
-                Answer(0x00ec_43fb, &[Zero, Sample(11)]),
-            ],
-            &[
-                Arguments(&[Bits(1), Bits(1)]),
-                Answer(
-                    0x0082_5c00,
-                    &[Sample(2), Sample(4), Sample(6), Sample(8), Sample(13)],
-                ),
-                Answer(0x0040_3e60, &[Bits(1), Bits(1), Zero]),
-                Answer(0x005f_5f80, &[Sample(7), Sample(9)]),
-                Answer(0x00ec_43fb, &[Bits(1), Zero]),
-            ],
-            &[
-                Arguments(&[Bits(1), Bits(1)]),
-                Answer(0x0082_5c00, &[Sample(2), Sample(4), Sample(6), Sample(8)]),
-                Answer(0x0040_3e60, &[Bits(1), Bits(1)]),
-                Answer(0x005f_5f80, &[Sample(7), Sample(9)]),
-                Answer(0x00ec_43fb, &[Bits(1), Bits(1)]),
-                Answer(0x0048_0ad0, &[Sample(12)]),
-            ],
-            &[
-                Arguments(&[Bits(1), Bits(1)]),
-                Answer(
-                    0x0082_5c00,
-                    &[
-                        Sample(2),
-                        Sample(4),
-                        Sample(6),
-                        Sample(8),
-                        Sample(13),
-                        Sample(15),
-                    ],
-                ),
-                Answer(0x0040_3e60, &[Bits(1), Bits(1), Bits(1), Sample(16)]),
-                Answer(0x005f_5f80, &[Sample(7), Sample(9)]),
-                Answer(0x00ec_43fb, &[Zero, Sample(11)]),
-            ],
-        ],
-        false,
-    )
-    .run()
-    .assert_same();
+            false,
+        )
+        .run()
+        .assert_same();
     Diff::new(
         entry!(0x0081_bd30, components::magic_hit_effect_get_save_size(Ptr, u32, u32) -> u16),
     )

@@ -45,7 +45,7 @@ fn component_tile_set_float(e: &mut Engine, tile: u32, trait_id: u32, value: f32
     engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(tile), crate::word_as(trait_id), crate::word_as(value), 1u8); words tile, trait_id, value, 1u32);
 }
 
-fn component_dynamic_cast(e: &mut Engine, object: u32, target: u32) -> u32 {
+fn component_checked_cast(e: &mut Engine, object: u32, target: u32) -> u32 {
     const RTTI_SOURCE: u32 = 0x0118_3028;
     engine_core::typed_call!(
         crate::crt::FAMILY,
@@ -691,14 +691,14 @@ pub fn recipemenu_query_string_text(e: &mut Engine, first: u32, second: u32) -> 
         0x0072_6070,
         engine_core::typed::leaf::word_at_4(e, a)
     );
-    let a = component_dynamic_cast(e, a, RTTI);
+    let a = component_checked_cast(e, a, RTTI);
     let b = e.mem.u32(second + FIELD_4);
     let b = engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
         0x0072_6070,
         engine_core::typed::leaf::word_at_4(e, b)
     );
-    let b = component_dynamic_cast(e, b, RTTI);
+    let b = component_checked_cast(e, b, RTTI);
     let a_name = engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0040_8da0,

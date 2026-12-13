@@ -415,7 +415,7 @@ fn component_slot_assign(e: &mut Engine, slot: Ptr, value: Ptr) {
     );
 }
 
-fn component_dynamic_cast(e: &mut Engine, object: Ptr, target: u32) -> Ptr {
+fn component_checked_cast(e: &mut Engine, object: Ptr, target: u32) -> Ptr {
     const RTTI_TES_FORM: u32 = 0x0118_3028;
     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::crt::FAMILY,
@@ -457,7 +457,7 @@ fn component_extra_list_2(e: &mut Engine, cell: Ptr) -> Ptr {
     .ptr::<()>()
 }
 
-fn component_dynamic_cast_2(e: &mut Engine, object: Ptr, from: u32, to: u32) -> Ptr {
+fn component_cast_between_types(e: &mut Engine, object: Ptr, from: u32, to: u32) -> Ptr {
     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00ec_43fb,
@@ -2929,7 +2929,7 @@ pub fn tesobjectcell_test_actor_base_get_faction_rank(
     if !e.vcall(actor.addr(), SLOT, &args![]).bool() {
         return false;
     }
-    let character = component_dynamic_cast(e, owner, RTTI_OWNER_CHARACTER);
+    let character = component_checked_cast(e, owner, RTTI_OWNER_CHARACTER);
     if !character.is_null() {
         let form = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
@@ -2938,7 +2938,7 @@ pub fn tesobjectcell_test_actor_base_get_faction_rank(
         );
         return character.addr() == form;
     }
-    let faction = component_dynamic_cast(e, owner, RTTI_OWNER_FACTION);
+    let faction = component_checked_cast(e, owner, RTTI_OWNER_FACTION);
     if faction.is_null() {
         return false;
     }
@@ -3002,7 +3002,7 @@ pub fn tesobjectcell_test_actor_base_get_faction_rank_2(
     {
         return false;
     }
-    let character = component_dynamic_cast(e, owner, RTTI_OWNER_CHARACTER);
+    let character = component_checked_cast(e, owner, RTTI_OWNER_CHARACTER);
     if !character.is_null() {
         let form = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
@@ -3011,7 +3011,7 @@ pub fn tesobjectcell_test_actor_base_get_faction_rank_2(
         );
         return character.addr() != form;
     }
-    let faction = component_dynamic_cast(e, owner, RTTI_OWNER_FACTION);
+    let faction = component_checked_cast(e, owner, RTTI_OWNER_FACTION);
     if faction.is_null() {
         return false;
     }
@@ -3054,11 +3054,11 @@ pub fn tesobjectcell_test_actor_base_get_faction_rank_3(
     if owner.is_null() {
         return false;
     }
-    let character = component_dynamic_cast(e, owner, RTTI_OWNER_CHARACTER);
+    let character = component_checked_cast(e, owner, RTTI_OWNER_CHARACTER);
     if !character.is_null() {
         return character.addr() == form.addr();
     }
-    let faction = component_dynamic_cast(e, owner, RTTI_OWNER_FACTION);
+    let faction = component_checked_cast(e, owner, RTTI_OWNER_FACTION);
     if faction.is_null() {
         return false;
     }
@@ -3247,7 +3247,7 @@ pub fn tesobjectcell_query_world_space_get_cell_form(e: &mut Engine, this: Ptr) 
             crate::forms::tesform::form_by_id(e, crate::word_as(ARGUMENT))
         ))
         .ptr::<()>();
-        return component_dynamic_cast_2(e, form, RTTI_TES_FORM, RTTI_CELL_FORM_TARGET);
+        return component_cast_between_types(e, form, RTTI_TES_FORM, RTTI_CELL_FORM_TARGET);
     }
     if found.is_null() {
         let form = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
@@ -3256,7 +3256,7 @@ pub fn tesobjectcell_query_world_space_get_cell_form(e: &mut Engine, this: Ptr) 
             crate::forms::tesform::form_by_id(e, crate::word_as(ARGUMENT_2))
         ))
         .ptr::<()>();
-        found = component_dynamic_cast_2(e, form, RTTI_TES_FORM, RTTI_CELL_FORM_TARGET);
+        found = component_cast_between_types(e, form, RTTI_TES_FORM, RTTI_CELL_FORM_TARGET);
     }
     found
 }

@@ -189,7 +189,7 @@ fn body_reference_word(e: &mut Engine, body: u32) -> u32 {
     match typed_call!(
         crate::forms::FAMILY,
         0x004b_5a20,
-        crate::forms::operations::globalfunc_query_dynamic_cast(e, crate::word_as(proxy))
+        crate::forms::operations::cast_collision_property(e, crate::word_as(proxy))
     ) {
         0 => 0,
         owner => e.mem.u32(owner.wrapping_add(8)),

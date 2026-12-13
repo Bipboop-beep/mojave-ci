@@ -5378,7 +5378,11 @@ pub fn compare_messages(e: &mut Engine, this: u32, form: u32) -> bool {
         if typed_call!(
             crate::forms::FAMILY,
             0x0050_1c30,
-            crate::forms::operations::test(e, crate::word_as(my_item), crate::word_as(their_item))
+            crate::forms::operations::text_differs(
+                e,
+                crate::word_as(my_item),
+                crate::word_as(their_item)
+            )
         ) {
             return true;
         }

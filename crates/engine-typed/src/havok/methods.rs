@@ -5538,7 +5538,7 @@ pub fn hksocket_construct(e: &mut Engine) -> u32 {
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00da_30a0,
-        crate::havok::operations::construct_00da30a0(
+        crate::havok::operations::construct_bsd_socket(
             e,
             crate::word_as(block),
             crate::word_as(u32::MAX)
@@ -7245,7 +7245,7 @@ pub fn hkbuiltintyperegistry_initialize_globals(e: &mut Engine) -> u32 {
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00d4_78c0,
-        crate::havok::operations::construct_00d478c0(e, crate::word_as(block))
+        crate::havok::operations::construct_default_registry(e, crate::word_as(block))
     )
     .addr()
 }

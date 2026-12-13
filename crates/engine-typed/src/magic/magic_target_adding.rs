@@ -422,7 +422,7 @@ fn dispel_excluded(e: &mut Engine, this: Ptr<MagicTarget>, effect: u32) {
             if engine_core::typed_call!(
                 crate::magic::FAMILY,
                 0x0040_dfa0,
-                crate::magic::components::check_add_effect_test_dynamic_cast(
+                crate::magic::components::associated_items_match(
                     e,
                     crate::word_as(item),
                     crate::word_as(existing_item)
