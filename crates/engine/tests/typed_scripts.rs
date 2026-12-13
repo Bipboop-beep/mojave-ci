@@ -7273,3 +7273,6 @@ fn scripts_dialogue_item_deleting_destructor_frees_on_bit_0() {
     .run()
     .assert_same();
 }
+
+#[path = "typed_scripts/reference_commands.rs"]
+mod reference_commands;
