@@ -275,9 +275,10 @@ pub fn transform_new(e: &mut Engine, this: Ptr<NiTransform>) -> Ptr<NiTransform>
 /// `NiPoint3::operator*(float)` (`thiscall(this, out, scale)`): each axis `scale * this`, z first, into
 /// a new point at `out`.
 pub fn times(e: &mut Engine, this: Ptr<NiPoint3>, out: Ptr<NiPoint3>, scale: f32) -> Ptr<NiPoint3> {
-    let z = scale * e.get(this, NiPoint3::z);
-    let y = scale * e.get(this, NiPoint3::y);
-    let x = scale * e.get(this, NiPoint3::x);
+    let product = |axis: f32| f32::from_bits(x87_mul_store32(scale.to_bits(), axis.to_bits()));
+    let z = product(e.get(this, NiPoint3::z));
+    let y = product(e.get(this, NiPoint3::y));
+    let x = product(e.get(this, NiPoint3::x));
     typed_call!(leaf::FAMILY, 0x0041_6870, leaf::point3_new(e, out, x, y, z));
     out
 }
