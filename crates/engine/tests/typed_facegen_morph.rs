@@ -9,8 +9,9 @@
 //! a basis at +0x1c and an index vector at +0x20), with names that land in each of the head's
 //! tables, names that land nowhere and names met twice. The morphs' vtables are the real ones (their
 //! deleting destructors and `ApplyMorph`), so the head's and hair's deletes and the hair's apply run
-//! the class's own functions on both sides. Doubles stand in for the allocator, the name comparison,
-//! the collections' vertex lists, the geometry's lock and the extra data's base.
+//! the class's own functions on both sides. Doubles supply the entry names and text, compare names,
+//! allocate memory and stand in for the collections' vertex lists, the geometry's lock and the
+//! extra data's base.
 //!
 //! The coordinates are copied through `FLD`/`FSTP` pairs: they try a signalling NaN too.
 
@@ -124,9 +125,10 @@ fn world(e: &mut Engine) {
         e.mem.set_u32(a[0] + 4, a[1]);
         ret(a[0])
     });
-    // Model entries yield a name pointer. Equal names share the same pointer.
+    // The entry-name double reads the first word. The comparison double uses pointer equality.
     e.register(0x0044_a560, |e, a| ret(e.mem.u32(a[0])));
     e.register(0x0040_4dc0, |_, a| ret(u32::from(a[0] != a[1])));
+    // The text double returns a distinct pointer for each name.
     e.register(0x0046_4f30, |_, a| ret(a[0] + 0x10));
     // The statistical collection's size, a vertex list's count (its first word) and vertex (its
     // array at +4).

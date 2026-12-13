@@ -502,7 +502,7 @@ pub fn statistical_entry(e: &mut Engine, this: Ptr, index: u32) -> u32 {
 
 /// Name `slot` of the head's table `category` (0 expressions, 1 modifiers, 2 phonemes, 3 the custom
 /// morph).
-fn category_name(e: &mut Engine, category: usize, slot: u32) -> u32 {
+pub(super) fn category_name(e: &mut Engine, category: usize, slot: u32) -> u32 {
     match category {
         0 => typed_call!(
             crate::scripts::FAMILY,
