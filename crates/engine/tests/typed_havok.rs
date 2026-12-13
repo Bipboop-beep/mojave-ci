@@ -1443,6 +1443,23 @@ fn words_slot(e: &mut Engine, a: &[u32]) -> Ret {
     ret(0)
 }
 
+/// A pair sub-dispatcher's add (slot 4) and remove (slot 8): they log their words.
+const PAIR_ADD_SLOT: u32 = 0x0e0f_0004;
+const PAIR_REMOVE_SLOT: u32 = 0x0e0f_0008;
+
+/// A typed broad-phase dispatcher for `00cf7080` and `00cf70f0`: they index it by both handles'
+/// signed type bytes (`type_a * 8 + type_b`, 00cf70c2..00cf70cd), so every word from
+/// `i8::MIN` to `i8::MAX` of each holds one logging sub-dispatcher.
+fn pair_dispatcher(e: &mut Engine) -> u32 {
+    const TYPES: u32 = 0x100;
+    const SPAN: u32 = TYPES * 9 * 4;
+    let sub = object(e, 0x10, &[(4, PAIR_ADD_SLOT), (8, PAIR_REMOVE_SLOT)], &[]);
+    e.register(PAIR_ADD_SLOT, words_slot);
+    e.register(PAIR_REMOVE_SLOT, words_slot);
+    let table = block(e, SPAN, &[sub; (SPAN / 4) as usize]);
+    table + SPAN / 2
+}
+
 /// `acos` (`00eca1d0`): logs its argument (as a float) and answers the host's arc cosine.
 fn acos_slot(e: &mut Engine, a: &[u32]) -> Ret {
     let x = f64::from_bits(u64::from(a[0]) | u64::from(a[1]) << 32);
@@ -10072,18 +10089,20 @@ fn havok_reenable_collision_between_entity_pair() {
         world(e);
         e.register(HP_FILTER_ANSWER, hp_filter_answer);
         e.register(0x00cf_dd70, hp_answer);
-        e.register(0x00cf_7080, words_slot);
         e.register(0x00cf_7690, words_slot);
         let world = block(e, 0x350, &[0x5555_5555; 0xd4]);
         e.mem
             .set_i32(world + 0x94, if c.word(0) == 1 { 1 } else { 0 });
         let broad = object(e, 0x10, &[], &[c.word(1)]);
         e.mem.set_u32(world + 0x58, broad);
-        e.mem.set_u32(world + 0x64, 0x0bad_0064);
+        let dispatcher = pair_dispatcher(e);
+        e.mem.set_u32(world + 0x64, dispatcher);
         let vt = vtable(e, &[(4, HP_FILTER_ANSWER)]);
         if c.word(4) == 1 {
             e.map(0, 0x1000);
             e.mem.set_u32(world + 0x7c, 0);
+            // 00cf70a8 reads the null filter's own vtable word as well as its base's at +8.
+            e.mem.set_u32(0, vt);
             e.mem.set_u32(8, vt);
             e.mem.set_u8(0x18, c.word(2) as u8);
         } else {
@@ -11601,7 +11620,6 @@ fn havok_hkp_world_add_physics_system() {
             0x00cf_7c10,
             0x00cf_7ae0,
             0x00d0_7950,
-            0x00cf_7080,
         ] {
             e.register(addr, hw_slot);
         }
@@ -11744,13 +11762,7 @@ fn havok_world_add_phantom_batch() {
             phantoms.push(p);
         }
         let data = block(e, 0x10, &phantoms);
-        for at in [
-            0x00d0_7950,
-            0x00c9_0510,
-            0x00d0_7b90,
-            0x00cf_7080,
-            0x00cf_7690,
-        ] {
+        for at in [0x00d0_7950, 0x00c9_0510, 0x00d0_7b90, 0x00cf_7690] {
             e.register(at, words_slot);
         }
         vec![w, data, count]
@@ -12079,10 +12091,6 @@ const WORLD_K_ARRAY_RESERVE: u32 = 0x00c9_08c0;
 
 const WORLD_K_QUEUE_ENQUEUE: u32 = 0x00cf_7690;
 
-const WORLD_K_REMOVE_PAIRS: u32 = 0x00cf_70f0;
-
-const WORLD_K_ADD_PAIRS: u32 = 0x00cf_7080;
-
 const WORLD_K_SORT_CONSTRAINT_SLAVES: u32 = 0x00c9_c860;
 
 const WORLD_K_COLLIDABLE_RESET_AGENTS: u32 = 0x00d0_8210;
@@ -12169,7 +12177,8 @@ fn world_k_filter_world(e: &mut Engine, lock: i32) -> u32 {
     let broad_phase = object(e, 0x10, &[(0x48, VT_FN + 0x48)], &[0]);
     e.register(VT_FN + 0x48, world_k_pair_query_slot);
     e.mem.set_u32(w + 0x58, broad_phase);
-    e.mem.set_u32(w + 0x64, 0x1234_5678);
+    let pairs = pair_dispatcher(e);
+    e.mem.set_u32(w + 0x64, pairs);
     let filter_vt = vtable(e, &[(4, VT_FN + 4)]);
     e.register(VT_FN + 4, world_k_filter_slot);
     let filter = block(e, 0x10, &[0, 0, filter_vt, 0]);
@@ -12225,8 +12234,9 @@ fn world_k_filter_entity(
     e.mem.set_u32(phantom, phantom_vt);
     // Removing the phantom must move both words of the surviving non-phantom pair.
     let other = block(e, 0x40, &[0; 0x10]);
+    let survivor = block(e, 8, &[0xabcd, 0]);
     e.mem.set_u32(pair_data + 4, collidable);
-    e.mem.set_u32(pair_data + 8, 0xabcd);
+    e.mem.set_u32(pair_data + 8, survivor);
     e.mem.set_u32(pair_data + 12, other);
     let entity = object(e, 0x220, &[], &[0x3333_3333; 0x87]);
     e.mem.set_u8(entity + 0xe8, entity_type);
@@ -12252,7 +12262,6 @@ fn world_k_filter_entity(
         WORLD_K_COLLIDABLE_RESET_AGENTS,
         WORLD_K_REMOVE_DUPLICATE_PAIRS,
         WORLD_K_UPDATE_SHAPE_COLLECTION_FILTER,
-        WORLD_K_ADD_PAIRS,
     ] {
         e.register(at, words_slot);
     }
@@ -12267,7 +12276,7 @@ fn havok_world_update_collision_filter_on_entity() {
         0x00c9_46e0,
         hkpworld_k::update_collision_filter_on_entity(Ptr, u32, i32, u32)
     ))
-    .goes_by_address(&[0x00d0_81e0])
+    .goes_by_address(&[0x00d0_81e0, 0x00cf_7080])
     .allow_nan_payloads()
     .goes_by_address(&[0x00cc_1160])
     .max_calls(MAX_CALLS)
@@ -12299,7 +12308,13 @@ fn havok_world_remove_entity_batch() {
         hkpworld_k::remove_entity_batch(Ptr, u32, i32)
     ))
     .allow_nan_payloads()
-    .goes_by_address(&[0x00cb_4740, 0x00d0_1a80, 0x00d0_05a0, 0x00cf_fab0])
+    .goes_by_address(&[
+        0x00cb_4740,
+        0x00d0_1a80,
+        0x00d0_05a0,
+        0x00cf_fab0,
+        0x00cf_70f0,
+    ])
     .max_calls(MAX_CALLS)
     .inputs(&[
         Input::Of(&[0, 1]),
@@ -12324,7 +12339,10 @@ fn havok_world_remove_entity_batch() {
         let broad_phase = object(e, 0x10, &[(0x20, VT_FN + 0x40)], &[0]);
         e.register(VT_FN + 0x40, world_k_remove_query_slot);
         e.mem.set_u32(w + 0x58, broad_phase);
-        e.mem.set_u32(w + 0x64, 0x1234_5678);
+        let dispatcher = pair_dispatcher(e);
+        e.mem.set_u32(w + 0x64, dispatcher);
+        let handle = block(e, 8, &[0, 0]);
+        words(e, KNOBS + 0x800, &[handle, handle]);
         let mut entities = Vec::new();
         for index in 0..2u32 {
             let entity = object(e, 0x220, &[], &[0x4444_4444; 0x87]);
@@ -12345,11 +12363,7 @@ fn havok_world_remove_entity_batch() {
         let list = block(e, 0x10, &entities);
         e.register(WORLD_K_ARRAY_RESERVE, world_k_reserve_slot);
         e.register(WORLD_K_QUEUE_ENQUEUE, words_slot);
-        for at in [
-            WORLD_K_REMOVE_PAIRS,
-            WORLD_K_SORT_CONSTRAINT_SLAVES,
-            WORLD_K_REMOVE_REFERENCE,
-        ] {
+        for at in [WORLD_K_SORT_CONSTRAINT_SLAVES, WORLD_K_REMOVE_REFERENCE] {
             e.register(at, words_slot);
         }
         vec![w, list, c.word(1)]
@@ -20620,8 +20634,6 @@ const HF_REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
 const HF_HK_HEIGHT_FIELD_CONSTRUCT: u32 = 0x00d2_48a0;
 
-const HF_HK_COLLECTION_CONSTRUCT: u32 = 0x00d2_6700;
-
 const HF_FLOAT_TO_INT: u32 = 0x00ec_62c0;
 
 const HF_VIEWER_STRING: u32 = 0x00a7_d330;
@@ -20712,7 +20724,6 @@ fn hf_init_doubles(e: &mut Engine) {
         e.mem.set_u32(a[0] + 0x14, 9);
         ret(a[0])
     });
-    e.register_double(HF_HK_COLLECTION_CONSTRUCT, |_, a| ret(a[0]));
     e.register_double(0x00c9_0510, |_, _| Ret::default());
     e.register_double(HF_FLOAT_TO_INT, |_, a| {
         let value = f64::from_bits(u64::from(a[0]) | u64::from(a[1]) << 32);
@@ -21068,7 +21079,6 @@ fn havok_hf_init() {
                 e.mem.set_u32(a[0] + 0x14, 9);
                 ret(a[0])
             });
-            e.register_double(HF_HK_COLLECTION_CONSTRUCT, |_, a| ret(a[0]));
             e.register_double(HF_FLOAT_TO_INT, |_, a| {
                 let value = f64::from_bits(u64::from(a[0]) | u64::from(a[1]) << 32);
                 ret(value as i32 as u32)
