@@ -280,6 +280,7 @@ pub mod actor_steps;
 pub mod actor_update;
 pub mod base_process;
 pub mod character;
+pub mod combat_roster;
 pub mod combat_threat_map;
 pub mod combat_utilities;
 pub mod components;
@@ -2488,6 +2489,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x009c_6330, projectile::projectile_set_projectile_orientation(Ptr<projectile::Projectile>, u32)),
         entry!(0x009c_6440, projectile::fn_009c6440(Ptr, u32, u32) -> Ptr),
     ];
+    all.extend(combat_roster::funcs());
     all.extend(combat_utilities::funcs());
     all.extend(destroy::funcs());
     all.extend(fields::funcs());
