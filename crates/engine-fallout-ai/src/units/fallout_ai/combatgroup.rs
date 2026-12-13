@@ -2232,7 +2232,8 @@ pub fn combat_group_merge_group(
             .ptr::<CombatTarget>();
         let actor = e.get(target, CombatTarget::pActor);
         if e.call(0x0098_6410, &args![this, actor]).bool() {
-            let mine: Ptr<CombatTarget> = e.call(0x0098_65d0, &engine_core::args![this, actor]).ptr();
+            let mine: Ptr<CombatTarget> =
+                e.call(0x0098_65d0, &engine_core::args![this, actor]).ptr();
             if !mine.is_null() {
                 e.call(0x0098_5520, &args![mine, target]);
             }

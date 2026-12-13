@@ -80,7 +80,6 @@ const DOUBLES: &[u32] = &[
     0x0071_9b20,
     0x0072_ba80,
     0x0076_b610,
-    0x0078_81d0,
     0x0084_54f0,
     0x0086_48e0,
     0x0086_4980,
@@ -132,11 +131,15 @@ const ROSTER: &[u32] = &[
     0x0098_f7b0,
 ];
 
+/// The member array's slot reserve (`007881d0`, interface family) runs its translation.
+const TRANSLATED: &[u32] = &[0x0078_81d0];
+
 fn roster_diff(function: (u32, AbiFn)) -> Diff {
     Diff::new(function)
         .family(&leaf::LEAVES)
         .goes_by_address(DOUBLES)
         .goes_by_address(ROSTER)
+        .goes_by_address(TRANSLATED)
         .translation_calls_plainly(PLAIN)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(MATRIX), Input::Of(FLOATS)])
@@ -161,8 +164,8 @@ fn globals(e: &mut Engine, manager: u32) {
     const HALF: u32 = 0x0101_6248;
     const TWO: u32 = 0x0101_62c0;
     const FOUR: u32 = 0x0101_db80;
-    const EIGHT: u32 = 0x0101_db88;
-    const UPPER: u32 = 0x0101_e2c0;
+    const THIRTY: u32 = 0x0101_db88;
+    const FIFTY: u32 = 0x0101_e2c0;
     const MIN_RADIUS: u32 = 0x0102_36e0;
     const MAX_FLOAT: u32 = 0x0108_d540;
     for &p in GLOBAL_PAGES {
@@ -172,15 +175,16 @@ fn globals(e: &mut Engine, manager: u32) {
     e.mem.set_f32(HALF, 0.5);
     e.mem.set_f32(TWO, 2.0);
     e.mem.set_f64(FOUR, 4.0);
-    e.mem.set_f64(EIGHT, 8.0);
-    e.mem.set_f64(UPPER, 1.0);
-    e.mem.set_f32(MIN_RADIUS, 0.25);
+    e.mem.set_f64(THIRTY, 30.0);
+    e.mem.set_f64(FIFTY, 50.0);
+    e.mem.set_f32(MIN_RADIUS, 1024.0);
     e.mem.set_f32(MAX_FLOAT, f32::MAX);
+    // The executable's table: axis `a` of corner `c` takes the maximum when bit 2 - a of c is clear.
     for corner in 0..8 {
         for axis in 0..FLAGS_PER_CORNER {
             e.mem.set_u8(
                 CORNERS + corner * FLAGS_PER_CORNER + axis,
-                ((corner >> axis) & 1) as u8,
+                u8::from((corner >> (FLAGS_PER_CORNER - 1 - axis)) & 1 == 0),
             );
         }
     }
@@ -196,7 +200,9 @@ enum Arg {
     Actor,
     MaybeActor,
     OtherActor,
+    DoorReference,
     Block,
+    MaybeBlock,
     Index,
     SignedIndex,
     Length,
@@ -209,7 +215,8 @@ enum Arg {
 }
 fn array_header(e: &mut Engine, head: u32, table: u32, buffer: u32, count: u32, capacity: u32) {
     e.mem.set_u32(head, table);
-    e.mem.set_u32(head + BUFFER, buffer);
+    e.mem
+        .set_u32(head + BUFFER, if capacity == 0 { 0 } else { buffer });
     e.mem.set_u32(head + COUNT, count);
     e.mem.set_u32(head + RESERVE, capacity);
 }
@@ -226,9 +233,18 @@ fn put_actor(e: &mut Engine, table: u32, id: u32, sample: u32) -> u32 {
 fn group_case(e: &mut Engine, c: &Case, args: &[Arg]) -> Vec<u32> {
     const NAME_SLOT: u32 = 0x130;
     const POSITION_SLOT: u32 = 0x1f4;
-    const TIME_STAMP: u32 = 0x4c;
+    const TIME_STAMPS: [u32; 5] = [0x4c, 0x50, 0x54, 0x58, 0x60];
     const DETECTION: u32 = WORD;
+    const DETECTED_CELL: u32 = 0x24;
     const CLUSTER: u32 = 0x10;
+    const LOCATION_TIME_STAMP: u32 = 0x10;
+    const LOCATION_SCORE: u32 = 0x18;
+    const SECOND_REFERENCE: u32 = WORD;
+    const SEARCHING_MEMBER: u32 = 0xec;
+    // One score under each colour bound (30 and 50) of `00985be0`, and one over both.
+    const SCORES: [f32; 3] = [10.0, 40.0, 60.0];
+    // Takes the first float's squared length past `avoid_group_bounds`' minimum radius (1024²).
+    const LENGTH_SCALE: f64 = 4.0e6;
     const BLOCK_BYTES: u32 = 0x400;
     const ARRAY_BUFFER: u32 = TARGET_BYTES * SLOTS;
     let seed = c.word(0);
@@ -261,19 +277,29 @@ fn group_case(e: &mut Engine, c: &Case, args: &[Arg]) -> Vec<u32> {
     let doors = e.mem.alloc(DOOR_BYTES * SLOTS);
     let cluster_slot = e.mem.alloc(WORD * SLOTS);
     let location = e.mem.alloc(BLOCK_BYTES);
+    let linked = e.mem.alloc(BLOCK_BYTES);
+    let unlinked = e.mem.alloc(WORD);
     for index in 0..SLOTS {
         let owner = if index == 0 { actor } else { other };
         let m = members + index * MEMBER_BYTES;
         let t = targets + index * TARGET_BYTES;
+        let l = locations + index * LOCATION_BYTES;
+        let d = doors + index * DOOR_BYTES;
         e.mem.set_u32(m, owner);
         e.mem.set_u32(m + STRATEGY, index + 1);
         e.mem.set_u32(m + CLUSTER, workspace);
         e.mem.set_u32(t, owner);
-        e.mem.set_u32(t + DETECTION, seed + index);
-        e.mem.set_u32(t + TIME_STAMP, sample);
+        e.mem.set_u32(t + DETECTION, seed ^ index);
+        e.mem.set_u32(t + DETECTED_CELL, seed & 2);
+        for stamp in TIME_STAMPS {
+            let time = if index == 0 { sample } else { 1.0f32.to_bits() };
+            e.mem.set_u32(t + stamp, time);
+        }
+        e.mem.set_u32(l + LOCATION_TIME_STAMP, sample);
         e.mem
-            .set_u32(locations + index * LOCATION_BYTES + CLUSTER, sample);
-        e.mem.set_u32(doors + index * DOOR_BYTES, owner);
+            .set_f32(l + LOCATION_SCORE, SCORES[(seed % 3) as usize]);
+        e.mem.set_u32(d, owner);
+        e.mem.set_u32(d + SECOND_REFERENCE, linked);
         e.mem.set_u32(cluster_slot + WORD * index, workspace);
     }
     for index in 0..4 {
@@ -303,12 +329,17 @@ fn group_case(e: &mut Engine, c: &Case, args: &[Arg]) -> Vec<u32> {
                 0x0040_3e20 => setting,
                 0x0040_8d60 => setting,
                 0x0042_f5a0 => u32::from(seed & 1 == 0),
-                0x0043_8b90 => u32::from(seed % 3 == 0),
+                0x0043_8b90 => u32::from(e.mem.u32(a[0] + COUNT) == e.mem.u32(a[0] + RESERVE)),
                 0x0043_9e90 => a[0],
                 0x0043_9ef0 => a[0],
                 0x004a_51b0 => a[0] + WORD * a[1],
                 0x0053_d280 => a[0],
-                0x0056_8e50 => other,
+                0x0047_4cb0 => sample & 1,
+                0x0056_8e50 => match seed {
+                    1 => unlinked,
+                    7 => 0,
+                    _ => other,
+                },
                 0x0057_5650 => location,
                 0x005a_4320 => count,
                 0x0066_b0d0 => a[0],
@@ -328,8 +359,15 @@ fn group_case(e: &mut Engine, c: &Case, args: &[Arg]) -> Vec<u32> {
                     }
                 }
                 0x0076_b610 => u32::from(count == 0),
-                0x0078_81d0 => count,
                 0x0086_48e0 => actor,
+                0x0086_4980 => {
+                    if a[2] == 1 && seed & 1 != 0 {
+                        e.mem.set_u8(a[1], 0);
+                    }
+                    seed & 1
+                }
+                0x008b_0670 => u32::from(seed != 2),
+                0x008b_3840 => u32::from(seed != 2),
                 0x0090_3600 => {
                     if a[1] == 0 {
                         actor
@@ -344,9 +382,10 @@ fn group_case(e: &mut Engine, c: &Case, args: &[Arg]) -> Vec<u32> {
                         other
                     }
                 }
-                0x0096_a2b0 => targets + TARGET_BYTES * (a[1] % SLOTS),
-                0x0096_a330 => e.mem.u32(a[0] + BUFFER) + TARGET_BYTES * a[1],
+                0x0096_a2b0 | 0x0096_a330 => e.mem.u32(a[0] + BUFFER) + TARGET_BYTES * a[1],
                 0x0097_ede0 => a[0],
+                0x0098_1420 => u32::from(seed & 2 != 0),
+                0x0098_65b0 => u32::from(seed == 1),
                 0x0098_65d0 => {
                     if seed & 1 == 0 {
                         targets
@@ -354,6 +393,7 @@ fn group_case(e: &mut Engine, c: &Case, args: &[Arg]) -> Vec<u32> {
                         0
                     }
                 }
+                0x0098_6a80 => u32::from(seed == 3),
                 0x0099_0890 => count,
                 0x009a_3910 => SLOTS,
                 0x00aa_13e0 => {
@@ -365,9 +405,15 @@ fn group_case(e: &mut Engine, c: &Case, args: &[Arg]) -> Vec<u32> {
                 }
                 _ => seed & 1,
             };
+            let st0 = match address {
+                0x0043_5e00 => 0.0,
+                0x004a_7290 => LENGTH_SCALE * f64::from(f32::from_bits(sample)),
+                0x006a_7f50 => f64::from(e.mem.f32(a[0])),
+                _ => f64::from(f32::from_bits(sample)),
+            };
             Ret {
                 eax,
-                st0: f64::from(f32::from_bits(sample)),
+                st0,
                 ..Ret::default()
             }
         });
@@ -385,6 +431,8 @@ fn group_case(e: &mut Engine, c: &Case, args: &[Arg]) -> Vec<u32> {
                 ] {
                     array_header(e, group + offset, table, block, count, capacity);
                 }
+                let searching = if seed & 2 != 0 { other } else { actor };
+                e.mem.set_u32(group + SEARCHING_MEMBER, searching);
                 group
             }
             Arg::Array => {
@@ -406,12 +454,14 @@ fn group_case(e: &mut Engine, c: &Case, args: &[Arg]) -> Vec<u32> {
                     actor
                 }
             }
-            Arg::Block => e.mem.alloc(BLOCK_BYTES),
+            Arg::DoorReference => [actor, other, linked][(seed % 3) as usize],
+            Arg::MaybeBlock if seed % 4 < 2 => 0,
+            Arg::Block | Arg::MaybeBlock => e.mem.alloc(BLOCK_BYTES),
             Arg::Index => u32::from(count > 1),
             Arg::SignedIndex => [u32::MAX, 0, 1, 2][(seed % 4) as usize],
             Arg::Length => seed % 3,
-            Arg::NewSize => [0, 0, 1, 5, 4, 2, 3, 4][seed as usize],
-            Arg::Switch => seed & 1,
+            Arg::NewSize => [0, 0, 1, 2, 4, 2, 3, 4][seed as usize],
+            Arg::Switch => (seed >> 1) & 1,
             Arg::FormId => REFERENCE + seed % 3,
             Arg::Float | Arg::Word => sample,
         })
@@ -490,7 +540,7 @@ fn group_remove_target() {
         0x0098_6500,
         combat_roster::remove_target(Ptr<CombatGroup>, Ptr)
     ))
-    .setup(|e, c| group_case(e, c, &[Arg::Group, Arg::Actor]))
+    .setup(|e, c| group_case(e, c, &[Arg::Group, Arg::OtherActor]))
     .run()
     .assert_same();
 }
@@ -501,6 +551,8 @@ fn group_remove_target_at() {
         0x0098_6560,
         combat_roster::remove_target_at(Ptr<CombatGroup>, u32)
     ))
+    // The empty groups (seeds 0 and 7) have no target to remove.
+    .inputs(&[Input::Of(&MATRIX[1..7]), Input::Of(FLOATS)])
     .setup(|e, c| group_case(e, c, &[Arg::Group, Arg::Index]))
     .run()
     .assert_same();
@@ -556,7 +608,7 @@ fn group_remove_member() {
         0x0098_69a0,
         combat_roster::remove_member(Ptr<CombatGroup>, Ptr)
     ))
-    .setup(|e, c| group_case(e, c, &[Arg::Group, Arg::Actor]))
+    .setup(|e, c| group_case(e, c, &[Arg::Group, Arg::OtherActor]))
     .run()
     .assert_same();
 }
@@ -655,7 +707,7 @@ fn group_record_member_attacked() {
         0x0098_9230,
         combat_roster::record_member_attacked(Ptr<CombatGroup>, u32, Ptr)
     ))
-    .setup(|e, c| group_case(e, c, &[Arg::Group, Arg::Word, Arg::Actor]))
+    .setup(|e, c| group_case(e, c, &[Arg::Group, Arg::Word, Arg::MaybeActor]))
     .run()
     .assert_same();
 }
@@ -670,7 +722,7 @@ fn group_avoid_group_bounds() {
         group_case(
             e,
             c,
-            &[Arg::Group, Arg::Word, Arg::Word, Arg::Word, Arg::Block],
+            &[Arg::Group, Arg::Word, Arg::Word, Arg::Word, Arg::MaybeBlock],
         )
     })
     .run()
@@ -782,7 +834,7 @@ fn group_find_search_door() {
         0x0098_c590,
         combat_roster::find_search_door(Ptr<CombatGroup>, u32) -> Ptr
     ))
-    .setup(|e, c| group_case(e, c, &[Arg::Group, Arg::OtherActor]))
+    .setup(|e, c| group_case(e, c, &[Arg::Group, Arg::DoorReference]))
     .run()
     .assert_same();
 }
@@ -793,7 +845,7 @@ fn group_remember_search_door() {
         0x0098_c600,
         combat_roster::remember_search_door(Ptr<CombatGroup>, u32)
     ))
-    .setup(|e, c| group_case(e, c, &[Arg::Group, Arg::OtherActor]))
+    .setup(|e, c| group_case(e, c, &[Arg::Group, Arg::DoorReference]))
     .run()
     .assert_same();
 }
