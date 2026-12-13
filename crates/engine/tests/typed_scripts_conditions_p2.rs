@@ -716,6 +716,7 @@ fn script_is_in_list_condition_function_is_the_translation() {
         set_answer(e, 0x005f_65d0, 1);
         vec![reference, list_form, 0, result(e)]
     })
+    .goes_by_address(&[0x005f_65d0])
     .run()
     .assert_same();
 }
@@ -771,6 +772,7 @@ fn script_get_is_used_item_condition_function_is_the_translation() {
         set_answer(e, 0x005f_65d0, case.word(3));
         vec![0, form, 0, result(e)]
     })
+    .goes_by_address(&[0x005f_65d0])
     .run()
     .assert_same();
 }
@@ -1290,6 +1292,7 @@ fn script_is_weapon_in_list_condition_function_is_the_translation() {
         set_answer(e, 0x005f_65d0, case.word(3));
         vec![reference, list_form, 0, result(e)]
     })
+    .goes_by_address(&[0x005f_65d0])
     .run()
     .assert_same();
 }

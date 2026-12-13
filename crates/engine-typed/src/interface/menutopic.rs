@@ -61,8 +61,6 @@ const RUN_RESULT: u32 = 0x0061_f170;
 /// `00619df0` and `00619b20`: bytes of a topic or an info.
 const TOPIC_ANSWERS: u32 = 0x0061_9df0;
 const INFO_ANSWERS: u32 = 0x0061_9b20;
-/// `TESTopic::GetTopic` (`0061a2d0`).
-const GET_TOPIC: u32 = 0x0061_a2d0;
 /// `TESTopic::GetMatchingInfo_ov2` (`0061a760`) and `0061a790` (the topic's matching info).
 const GET_MATCHING_INFO: u32 = 0x0061_a760;
 const FIND_MATCHING_INFO: u32 = 0x0061_a790;
@@ -622,7 +620,16 @@ pub fn menu_topic_manager_initialize(
         e.set(this, MenuTopicManager::iLastDialogXP, 0);
         let mut topic = topic;
         if topic == 0 {
-            topic = e.call(GET_TOPIC, &args![0u32, 0u32]).u32();
+            topic = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0061_a2d0,
+                crate::forms::record_values::tes_topic_get_topic(
+                    e,
+                    crate::word_as(0u32),
+                    crate::word_as(0u32)
+                )
+            ))
+            .u32();
         }
         e.mem.set_u32(greeting_slot, 0);
         if topic != 0 {
@@ -1150,7 +1157,16 @@ pub fn menu_topic_manager_do_speech_challenge_check(
         0x004d_5c60,
         crate::forms::operations::misc_stat_manager_increment(e, crate::word_as(0x1fu32))
     );
-    let failure = e.call(GET_TOPIC, &args![0u32, 0xbu32]).u32();
+    let failure = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0061_a2d0,
+        crate::forms::record_values::tes_topic_get_topic(
+            e,
+            crate::word_as(0u32),
+            crate::word_as(0xbu32)
+        )
+    ))
+    .u32();
     e.with_stack(0x10, |e, locals| {
         let found = locals.addr();
         let greeting_at = locals.addr() + 4;

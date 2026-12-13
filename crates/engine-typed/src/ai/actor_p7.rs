@@ -91,7 +91,6 @@ const FACTION_LIST_OF: u32 = 0x005d_8a70;
 /// (`0057bd60`), `TESTopic::GetTopic` (`cdecl`) and `TESWeightForm::GetFormWeight` (`cdecl`).
 const IS_AN_OWNER: u32 = 0x0057_85e0;
 const REFERENCE_NAME: u32 = 0x0055_d520;
-const GET_TOPIC: u32 = 0x0061_a2d0;
 const GET_FORM_WEIGHT: u32 = 0x0048_ebc0;
 /// `PlayerCharacter::RewardKarma` and `GetPlayerAction` (Xbox PDB), the player's byte +0x7c4
 /// (`008a08c0`) and word +0x230 (`005224e0`), and its counter bumps for the packages of type 0x23
@@ -364,7 +363,16 @@ fn begin_witness_line(e: &mut Engine, victim: u32, crime: u32, witness: u32, top
             crate::word_as(speaker)
         )
     );
-    e.call(GET_TOPIC, &args![2u32, topic_id]).u32()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0061_a2d0,
+        crate::forms::record_values::tes_topic_get_topic(
+            e,
+            crate::word_as(2u32),
+            crate::word_as(topic_id)
+        )
+    ))
+    .u32()
 }
 
 /// Whether the witness would attack the crime's reference: a reference, and
@@ -1150,7 +1158,16 @@ pub fn steal_alarm(
             crate::word_as(speaker)
         )
     );
-    let topic = e.call(GET_TOPIC, &args![2u32, 9u32]).u32();
+    let topic = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0061_a2d0,
+        crate::forms::record_values::tes_topic_get_topic(
+            e,
+            crate::word_as(2u32),
+            crate::word_as(9u32)
+        )
+    ))
+    .u32();
     witness_says(e, witness, topic);
     typed_call!(FAMILY, 0x008b_ff30, set_thread_word_26c(e, 0));
 }

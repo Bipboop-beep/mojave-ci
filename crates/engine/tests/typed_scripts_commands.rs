@@ -359,6 +359,7 @@ fn scripts_parameter_wrappers() {
             parse(e, case.word(0) != 0, &[case.word(1), 3]);
             script_words(0, 0)
         })
+        .goes_by_address(&[0x004d_5e10])
         .run()
         .assert_same();
     // 005d2590: a stat, read by the condition function.

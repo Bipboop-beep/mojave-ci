@@ -89,10 +89,6 @@ const REMOVE_FOLLOWER: u32 = 0x0042_2690;
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
 const ACTION_ENDED: u32 = 0x800;
 const ACTION_STARTED: u32 = 0x200;
-/// The output list's test for an item a word holds (`005f65d0`).
-const LIST_CONTAINS: u32 = 0x005f_65d0;
-/// The days in a month (cdecl, a `u16`).
-const DAYS_IN_MONTH: u32 = 0x004b_10d0;
 /// The calendar (`011de7b8`) and its month (`00867d20`), hour (`00867da0`, `ST0`) and day of the
 /// week (`00867ef0`).
 const CALENDAR: u32 = 0x011d_e7b8;
@@ -654,7 +650,16 @@ fn qualifies(e: &mut Engine, package: u32, step: &Step) -> bool {
     if package == step.current {
         return false;
     }
-    !e.call(LIST_CONTAINS, &args![step.out, step.slot]).bool()
+    !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005f_65d0,
+        crate::forms::record_values::get_offset(
+            e,
+            crate::word_as(step.out),
+            crate::word_as(step.slot)
+        )
+    ))
+    .bool()
 }
 
 // Typed from 0067ec40
@@ -733,10 +738,14 @@ pub fn missed_packages(e: &mut Engine, this: u32, actor: u32, out: u32, _unused:
                 day = day.wrapping_add(1);
                 hour_bits = 0;
                 let days = i32::from(
-                    e.call(
-                        DAYS_IN_MONTH,
-                        &args![i32::from(i8::from_le_bytes([month.to_le_bytes()[0]]))],
-                    )
+                    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x004b_10d0,
+                        crate::forms::record_values::get_limit(
+                            e,
+                            crate::word_as(i32::from(i8::from_le_bytes([month.to_le_bytes()[0]])))
+                        )
+                    ))
                     .u16(),
                 );
                 if day > days {

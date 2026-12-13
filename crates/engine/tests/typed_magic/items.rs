@@ -686,6 +686,7 @@ fn magic_alchemy_item_is_water() {
             .set_u32(WATER_ITEM, if c.word(1) != 0 { object } else { list });
         vec![object]
     })
+    .goes_by_address(&[0x005f_65d0])
     .run()
     .assert_same();
 }

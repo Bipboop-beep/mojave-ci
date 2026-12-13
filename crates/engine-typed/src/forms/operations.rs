@@ -1024,7 +1024,11 @@ pub fn update_offset(e: &mut Engine, this: Ptr, capacity: u32, size: u32) {
 
 // Typed from 004a44a0
 pub fn destruct_2(e: &mut Engine, this: Ptr) {
-    e.call(0x004a_4650, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004a_4650,
+        crate::forms::record_values::update_free_node(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x0048_3710,
@@ -1653,7 +1657,15 @@ pub fn inventorychanges_destruct(e: &mut Engine, this: Ptr) {
 
 // Typed from 004d5c60
 pub fn misc_stat_manager_increment(e: &mut Engine, id: i32) {
-    e.call(0x004d_5e10, &args![id, 1i32]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004d_5e10,
+        crate::forms::record_values::misc_stat_manager_mod_val(
+            e,
+            crate::word_as(id),
+            crate::word_as(1i32)
+        )
+    );
 }
 
 // Typed from 004d5d40
@@ -3419,9 +3431,13 @@ pub fn tes_weather_init_item(e: &mut Engine, this: Ptr) {
 // Typed from 00581be0
 pub fn tes_weather_clear_data(e: &mut Engine, this: Ptr) {
     const SOUND_LIST: u32 = 0x1f8;
-    e.call(
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
         0x0058_1f50,
-        &args![Ptr::<()>::new(this.addr() + SOUND_LIST)],
+        crate::forms::record_values::tesweather_invoke_operator_delete(
+            e,
+            crate::word_as(Ptr::<()>::new(this.addr() + SOUND_LIST))
+        )
     );
 }
 
@@ -3689,7 +3705,11 @@ pub fn tesloadscreen_destruct(e: &mut Engine, this: Ptr) {
 // Typed from 005a6880
 pub fn tesloadscreen_clear(e: &mut Engine, this: Ptr) {
     const FIELD_34: u32 = 0x34;
-    e.call(0x005a_6e50, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005a_6e50,
+        crate::forms::record_values::tesloadscreen_invoke_operator_delete(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr() + FIELD_34, 0);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -4128,7 +4148,11 @@ pub fn bgsperk_destruct_2(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(base + FIELD_18, RECORD_2);
     e.mem.set_u32(base + FIELD_24, RECORD_3);
     e.mem.set_u32(base + FIELD_2C, RECORD_4);
-    e.call(0x005e_aca0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005e_aca0,
+        crate::forms::record_values::bgsperk_invoke_offset(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::scene::FAMILY,
         0x0046_ffb0,

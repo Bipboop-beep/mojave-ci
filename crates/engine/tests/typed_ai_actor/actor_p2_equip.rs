@@ -901,6 +901,7 @@ fn actor_p2_equip_puts_on_and_takes_off_furniture_quick() {
     .on_world(&PUT_IN_CHAIR, true, |w, case| {
         vec![w.actor, w.furniture, w.marker, 0x1_0005, bit(case, MANY)]
     })
+    .goes_by_address(&[0x0050_9920, 0x0050_99c0])
     .run()
     .assert_same();
     Diff::new(entry!(

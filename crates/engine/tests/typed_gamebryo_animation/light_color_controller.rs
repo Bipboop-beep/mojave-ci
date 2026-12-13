@@ -329,6 +329,7 @@ fn update_clamps_the_color_into_the_light() {
         });
         vec![this, update]
     })
+    .goes_by_address(&[0x004b_c280])
     .run()
     .assert_same();
 }

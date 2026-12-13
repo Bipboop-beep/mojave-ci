@@ -1,76 +1,10 @@
+use super::components::{
+    component_list_item, component_list_of_forms, component_setting_pointer,
+    component_setting_value, component_talking_actor_extra,
+};
+use crate::native::{float_precision, Main24, Real};
+use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
-
-fn component_node_item(e: &mut Engine, node: u32) -> u32 {
-    let slot = engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
-        0x0068_15c0,
-        engine_core::typed::leaf::same_word(e, node)
-    );
-    e.mem.u32(slot)
-}
-
-fn component_list_item(e: &mut Engine, node: u32) -> u32 {
-    let slot = engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
-        0x0068_15c0,
-        engine_core::typed::leaf::same_word(e, node)
-    );
-    e.mem.u32(slot)
-}
-
-fn component_list_of_forms(e: &mut Engine, form: u32) -> u32 {
-    engine_core::typed_call!(
-        crate::scripts::FAMILY,
-        0x0050_0940,
-        crate::scripts::run::plus_18(e, crate::word_as(form))
-    )
-}
-
-fn component_setting_float_address(e: &mut Engine, setting: u32) -> u32 {
-    engine_core::typed_call!(
-        crate::game_update::FAMILY,
-        0x0040_3e20,
-        crate::game_update::readers::setting_float(e, crate::word_as(setting))
-    )
-}
-
-fn component_setting_value(e: &mut Engine, setting: u32) -> u32 {
-    let address = engine_core::typed_call!(
-        crate::multibound::FAMILY,
-        0x0043_d4d0,
-        crate::multibound::getters::setting_value(e, crate::word_as(setting))
-    );
-    e.mem.u32(address)
-}
-
-fn component_talking_actor_extra(e: &mut Engine, reference: Ptr) -> u32 {
-    let list = engine_core::typed_call!(
-        crate::scripts::FAMILY,
-        0x005d_43c0,
-        crate::scripts::fields::tesscriptfunctions_member_address_at_44(
-            e,
-            crate::word_as(reference)
-        )
-    );
-    engine_core::typed_call!(
-        crate::extra_data::FAMILY,
-        0x0042_e110,
-        crate::extra_data::more_setters::talking_actor(e, crate::word_as(list))
-    )
-}
-
-pub(super) fn component_node_item_2(e: &mut Engine, node: u32) -> u32 {
-    let at = engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
-        0x0068_15c0,
-        engine_core::typed::leaf::same_word(e, node)
-    );
-    e.mem.u32(at)
-}
-
-pub(super) fn component_reaction_list(e: &mut Engine, this: Ptr) -> u32 {
-    e.call(0x0071_7e50, &args![this]).u32()
-}
 
 pub(super) fn component_reference_3d(e: &mut Engine, reference: u32) -> u32 {
     const SLOT: u32 = 0x1d0;
@@ -187,15 +121,6 @@ fn component_as_reaction_form(e: &mut Engine, other: u32) -> u32 {
             0u32
         )
     )
-}
-
-fn component_node_entry(e: &mut Engine, node: u32) -> u32 {
-    let item = engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
-        0x0068_15c0,
-        engine_core::typed::leaf::same_word(e, node)
-    );
-    e.mem.u32(item)
 }
 
 fn component_save_entry(e: &mut Engine, entry: u32) {
@@ -777,11 +702,11 @@ pub fn bgsopencloseform_query_use_task_queue(e: &mut Engine, reference: u32, seq
 pub fn tes_container_save(e: &mut Engine, this: Ptr) {
     const FIELD_4: u32 = 4;
     let mut node = component_list_head(e, this.addr());
-    if component_node_item(e, node) == 0 {
+    if component_list_item(e, node) == 0 {
         node = 0;
     }
     while node != 0 {
-        let item = component_node_item(e, node);
+        let item = component_list_item(e, node);
         let object = e.mem.u32(item + FIELD_4);
         if !(engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
@@ -824,7 +749,7 @@ pub fn tes_container_copy_component(e: &mut Engine, this: Ptr, other: Ptr) {
     e.inline_helper().call(0x0048_1700, &args![this]);
     let mut node = component_list_head(e, source);
     while (node != 0) && (!component_node_is_empty(e, node)) {
-        let item = component_node_item(e, node);
+        let item = component_list_item(e, node);
         e.inline_helper()
             .call(0x0048_1a90, &args![this, Ptr::<()>::new(item)]);
         node = engine_core::typed_call!(
@@ -857,12 +782,12 @@ pub fn tes_container_compare_component(e: &mut Engine, this: Ptr, other: Ptr) ->
     let mut matched = 0i32;
     let mut node = component_list_head(e, this.addr());
     while node != 0 {
-        let item = component_node_item(e, node);
+        let item = component_list_item(e, node);
         if item != 0 {
             let mut other_node = component_list_head(e, theirs);
             let mut found = false;
             while other_node != 0 {
-                let other_item = component_node_item(e, other_node);
+                let other_item = component_list_item(e, other_node);
                 if (other_item != 0)
                     && (!e
                         .call(
@@ -898,13 +823,13 @@ pub fn tes_container_compare_component(e: &mut Engine, this: Ptr, other: Ptr) ->
 // Typed from 00481e10
 pub fn tescontainer_query_absolute_value(e: &mut Engine, this: Ptr, flag: u8) -> f32 {
     const FIELD_4: u32 = 4;
-    let mut total = 0.0f32;
+    let mut total = 0.0f32.to_bits();
     let mut node = component_list_head(e, this.addr());
-    if component_node_item(e, node) == 0 {
+    if component_list_item(e, node) == 0 {
         node = 0;
     }
     while node != 0 {
-        let item = component_node_item(e, node);
+        let item = component_list_item(e, node);
         node = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
             0x0072_6070,
@@ -926,20 +851,31 @@ pub fn tescontainer_query_absolute_value(e: &mut Engine, this: Ptr, flag: u8) ->
         );
         let object = e.mem.u32(item + FIELD_4);
         let weight = e.call(0x0048_ebc0, &args![object, u32::from(flag)]).f64();
-        total = crate::native::to_float((weight * f64::from(count)) + f64::from(total));
+        let count = i32::from_ne_bytes(count.to_ne_bytes());
+        total = if float_precision() {
+            add_weighted_count::<Main24>(total, weight, count)
+        } else {
+            add_weighted_count::<f64>(total, weight, count)
+        };
     }
-    total
+    f32::from_bits(total)
+}
+
+/// `00481e80`..`00481ea0`: the total plus the weight times the count, which `00ec7d40` answers
+/// signed and `FILD` loads as such; the multiply and the add round to the thread's precision.
+fn add_weighted_count<R: Real>(total: u32, weight: f64, count: i32) -> u32 {
+    (R::narrow(weight) * R::narrow(f64::from(count)) + R::load(total)).store()
 }
 
 // Typed from 00481eb0
 pub fn tescontainer_test_offset(e: &mut Engine, this: Ptr, object: u32) -> bool {
     const FIELD_4: u32 = 4;
     let mut node = component_list_head(e, this.addr());
-    if component_node_item(e, node) == 0 {
+    if component_list_item(e, node) == 0 {
         node = 0;
     }
     while node != 0 {
-        let item = component_node_item(e, node);
+        let item = component_list_item(e, node);
         if e.mem.u32(item + FIELD_4) == object {
             return true;
         }
@@ -961,7 +897,7 @@ pub fn tescontainer_invoke_offset(e: &mut Engine, this: Ptr, other: Ptr) {
     }
     let mut node = component_list_head(e, other.addr());
     while node != 0 {
-        let item = component_node_item(e, node);
+        let item = component_list_item(e, node);
         if item != 0 {
             let extra = e.mem.u32(item + FIELD_8);
             let count = e.mem.i32(item);
@@ -981,7 +917,7 @@ pub fn tescontainer_invoke_offset(e: &mut Engine, this: Ptr, other: Ptr) {
 pub fn tescontainer_update(e: &mut Engine, this: Ptr, factor: i32) {
     let mut node = component_list_head(e, this.addr());
     while node != 0 {
-        let item = component_node_item(e, node);
+        let item = component_list_item(e, node);
         if item != 0 {
             let count = e.mem.i32(item).wrapping_mul(factor);
             e.mem.set_i32(item, count);
@@ -999,10 +935,10 @@ pub fn tes_container_get_object_count(e: &mut Engine, this: Ptr, object: u32) ->
     const FIELD_4: u32 = 4;
     let mut total = 0i32;
     let mut node = component_list_head(e, this.addr());
-    while (node != 0) && (component_node_item(e, node) != 0) {
-        let item = component_node_item(e, node);
+    while (node != 0) && (component_list_item(e, node) != 0) {
+        let item = component_list_item(e, node);
         if e.mem.u32(item + FIELD_4) == object {
-            let item = component_node_item(e, node);
+            let item = component_list_item(e, node);
             total = total.wrapping_add(e.mem.i32(item));
         }
         node = engine_core::typed_call!(
@@ -1302,11 +1238,11 @@ pub fn tes_reaction_form_copy_component(e: &mut Engine, this: Ptr, other: u32) {
     }
     e.inline_helper()
         .call(0x0048_bb10, &engine_core::args![this]);
-    let mut target = component_reaction_list(e, this);
-    let mut node = component_reaction_list(e, Ptr::<()>::new(source));
+    let mut target = component_list_head(e, this.addr());
+    let mut node = component_list_head(e, source);
     e.with_stack(FRAME_BYTES, |e, copy_at| {
-        while (node != 0) && (component_node_item_2(e, node) != 0) {
-            let item = component_node_item_2(e, node);
+        while (node != 0) && (component_list_item(e, node) != 0) {
+            let item = component_list_item(e, node);
             let copy = engine_core::typed_call!(
                 crate::crt::FAMILY,
                 0x0040_1000,
@@ -1349,14 +1285,14 @@ pub fn tes_reaction_form_compare_component(e: &mut Engine, this: Ptr, other: u32
     if source == 0 {
         return true;
     }
-    let mut mine = component_reaction_list(e, this);
-    let mut theirs = component_reaction_list(e, Ptr::<()>::new(source));
+    let mut mine = component_list_head(e, this.addr());
+    let mut theirs = component_list_head(e, source);
     while mine != 0 {
         if theirs == 0 {
             return true;
         }
-        let a = component_node_item_2(e, mine);
-        let b = component_node_item_2(e, theirs);
+        let a = component_list_item(e, mine);
+        let b = component_list_item(e, theirs);
         if (a != 0) && (b != 0) {
             for offset in [FIELD_0, FIELD_4, FIELD_8] {
                 if e.mem.u32(a + offset) != e.mem.u32(b + offset) {
@@ -1420,7 +1356,7 @@ pub fn tesreactionform_invoke_frame_bytes(e: &mut Engine, this: Ptr, buffer: Ptr
     );
     let mut node = this.addr().wrapping_add(FIELD_4);
     while node != 0 {
-        let item = component_node_item_2(e, node);
+        let item = component_list_item(e, node);
         if item != 0 {
             let form = e.mem.u32(item);
             engine_core::typed_call!(
@@ -1505,6 +1441,7 @@ pub fn tes_spell_list_compare_component(e: &mut Engine, this: Ptr, other: u32) -
         let spell = e.mem.u32(item);
         if spell != 0 {
             if !e
+                .inline_helper()
                 .call(0x0048_d830, &args![Ptr::<()>::new(source), spell])
                 .bool()
             {
@@ -1543,6 +1480,7 @@ pub fn tes_spell_list_compare_component(e: &mut Engine, this: Ptr, other: u32) -
             );
             let spell = e.mem.u32(item);
             if !e
+                .inline_helper()
                 .call(0x0048_d880, &args![Ptr::<()>::new(source), spell])
                 .bool()
             {
@@ -1679,7 +1617,7 @@ pub fn globalfunc_get_language_names(e: &mut Engine, index: i32) -> u32 {
 pub fn update_offset(e: &mut Engine, this: Ptr, colour: Ptr) {
     const FIELD_C8: u32 = 0xc8;
     const WORD_COUNT: u32 = 3;
-    crate::forms::fallout_shared::copy_words(e, this.addr() + FIELD_C8, colour.addr(), WORD_COUNT);
+    crate::dispatch::copy_words(e, colour.addr(), this.addr() + FIELD_C8, WORD_COUNT);
     engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x004b_c2c0,
@@ -1770,7 +1708,7 @@ pub fn tes_form_start_form(e: &mut Engine, this: Ptr) {
         crate::magic::enchantment_item::plus_1c(e, crate::word_as(this))
     );
     while node != 0 {
-        let entry = component_node_entry(e, node);
+        let entry = component_list_item(e, node);
         if (entry != 0) && (e.mem.u32(entry + FIELD_4) != 0) {
             component_save_entry(e, entry);
         }
@@ -1821,11 +1759,11 @@ pub fn tes_form_invoke_first_node(e: &mut Engine, this: Ptr, other: u32) {
         crate::magic::enchantment_item::plus_1c(e, crate::word_as(cast))
     );
     while node != 0 {
-        let entry = component_node_entry(e, node);
+        let entry = component_list_item(e, node);
         if entry != 0 {
             let flag = e.mem.u8(entry + FIELD_1);
             let name = e.mem.u32(entry + FIELD_4);
-            let priority = i8::from_ne_bytes(e.mem.u8(entry).to_ne_bytes());
+            let priority = e.mem.u8(entry);
             e.inline_helper()
                 .call(0x004f_a500, &args![this, priority, name, flag]);
         }
@@ -1871,8 +1809,8 @@ pub fn test_first_node(e: &mut Engine, this: Ptr, other: u32) -> bool {
     }
     let mut ours = list;
     while theirs != 0 {
-        let their_entry = component_node_entry(e, theirs);
-        let our_entry = component_node_entry(e, ours);
+        let their_entry = component_list_item(e, theirs);
+        let our_entry = component_list_item(e, ours);
         if ((their_entry == 0) && (our_entry != 0)) || ((their_entry != 0) && (our_entry == 0)) {
             return true;
         }
@@ -1991,7 +1929,7 @@ pub fn bgs_talking_activator_activate(
                 0x0040_3df0,
                 crate::game_update::readers::setting_string(e, crate::word_as(OBJECT))
             );
-            let value = engine_core::x87::x87_quiet_bits(e.mem.u32(NOTICE_VALUE));
+            let value = x87_quiet_bits(e.mem.u32(NOTICE_VALUE));
             e.call(0x0070_52f0, &args![word, 0u32, 0u32, 0u32, value, 0u32]);
             return false;
         }
@@ -2039,7 +1977,19 @@ pub fn bgs_talking_activator_activate(
     if activator.addr() == e.mem.u32(PLAYER) {
         e.call(0x009c_8950, &args![VATS, 0u32, 0u32]);
         let temp_ref = e.mem.u32(this.addr() + FIELD_90);
-        engine_core::typed_call!(crate::interface::FAMILY, 0x0070_9470, crate::interface::interface_cpp_p2::interface_queue_menu_create(e, crate::word_as(ARGUMENT), crate::word_as(talker), 0u32, crate::word_as(temp_ref), 1u32); words ARGUMENT, talker, 0u32, temp_ref, 1u32, 0u32);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_9470,
+            crate::interface::interface_cpp_p2::interface_queue_menu_create(
+                e,
+                crate::word_as(ARGUMENT),
+                crate::word_as(talker),
+                0u32,
+                crate::word_as(temp_ref),
+                1u32
+            );
+            words ARGUMENT, talker, 0u32, temp_ref, 1u32; unused 0u32
+        );
         return true;
     }
     let mut package = 0u32;
@@ -2490,21 +2440,31 @@ pub fn tes_furniture_get_marker_target_offset(
     if (marker_type != 0) && (marker_type <= LIMIT) {
         let entry = MARKER_OFFSET_TABLE + ((marker_type - 1) * STEP);
         let setting_x = e.mem.u32(entry);
-        let address_x = component_setting_float_address(e, setting_x);
-        x = e.mem.u32(address_x);
+        let address_x = component_setting_pointer(e, setting_x);
+        x = x87_quiet_bits(e.mem.u32(address_x));
         let setting_y = e.mem.u32(entry + FIELD_4);
-        let address_y = component_setting_float_address(e, setting_y);
-        y = e.mem.u32(address_y);
+        let address_y = component_setting_pointer(e, setting_y);
+        y = x87_quiet_bits(e.mem.u32(address_y));
         let setting_z = e.mem.u32(entry + FIELD_8);
-        let address_z = component_setting_float_address(e, setting_z);
-        let third = e.mem.f32(address_z);
+        let address_z = component_setting_pointer(e, setting_z);
+        let third = e.mem.u32(address_z);
         let one = e.mem.f64(ONE);
-        z = (crate::native::to_float(((f64::from(scale)) - one) * f64::from(third))).to_bits();
+        z = if float_precision() {
+            scaled_offset::<Main24>(scale.to_bits(), one, third)
+        } else {
+            scaled_offset::<f64>(scale.to_bits(), one, third)
+        };
     }
     e.mem.set_u32(result.addr(), x);
     e.mem.set_u32(result.addr() + FIELD_4, y);
     e.mem.set_u32(result.addr() + FIELD_8, z);
     result
+}
+
+/// `00509995`..`005099a0`: the scale less one times the setting's height; the subtract and the
+/// multiply round to the thread's precision.
+fn scaled_offset<R: Real>(scale: u32, one: f64, height: u32) -> u32 {
+    ((R::load(scale) - R::narrow(one)) * R::load(height)).store()
 }
 
 // Typed from 005099c0
@@ -2798,7 +2758,7 @@ pub fn bgslistform_update_list_add_tail(e: &mut Engine, this: Ptr, source: Ptr) 
     let mut node = component_list_of_forms(e, other);
     e.with_stack(FRAME_BYTES, |e, item_at| {
         while (node != 0) && (!component_node_is_empty(e, node)) {
-            let item = component_node_item_2(e, node);
+            let item = component_list_item(e, node);
             e.mem.set_u32(item_at.addr(), item);
             let list = component_list_of_forms(e, this.addr());
             e.call(0x0090_5820, &engine_core::args![list, item_at]);
@@ -2833,7 +2793,7 @@ pub fn bgslistform_test_list_count(e: &mut Engine, this: Ptr, other: Ptr) -> boo
     while (((node != 0) && (!component_node_is_empty(e, node))) && (other_node != 0))
         && (!component_node_is_empty(e, other_node))
     {
-        if component_node_item_2(e, node) != component_node_item_2(e, other_node) {
+        if component_list_item(e, node) != component_list_item(e, other_node) {
             return true;
         }
         node = engine_core::typed_call!(
@@ -2868,7 +2828,7 @@ pub fn bgslistform_start_form(e: &mut Engine, this: Ptr) {
     );
     let mut node = component_list_of_forms(e, this.addr());
     while (node != 0) && (!component_node_is_empty(e, node)) {
-        let item = component_node_item_2(e, node);
+        let item = component_list_item(e, node);
         let id = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
             0x0084_e3a0,
@@ -2898,7 +2858,7 @@ pub fn bgs_list_form_get_item_index(e: &mut Engine, this: Ptr, form: u32) -> i32
     let mut index = 0i32;
     let mut node = component_list_of_forms(e, this.addr());
     while (node != 0) && (!component_node_is_empty(e, node)) {
-        if component_node_item_2(e, node) == form {
+        if component_list_item(e, node) == form {
             break;
         }
         index += FIELD_1;
@@ -3427,66 +3387,6 @@ pub fn tessound_query_sound_list(e: &mut Engine, name: u32) -> u32 {
         );
     }
     0
-}
-
-// Typed from 005e5b80
-#[allow(clippy::too_many_arguments)]
-pub fn bgs_entry_point_function_check_function_arguments(
-    e: &mut Engine,
-    expected_type: u32,
-    expected_data_type: u8,
-    _unused_3: u32,
-    function_type: u32,
-    argument_count: u8,
-    arguments: Ptr,
-    data: Ptr,
-) -> bool {
-    const BAD_TYPE_WARNING: u32 = 0x0104_6250;
-    const ARGUMENT_COUNTS: u32 = 0x0119_7400;
-    const STRIDE: u32 = 4;
-    const BAD_COUNT_WARNING: u32 = 0x0104_61e0;
-    const STEP: u32 = 4;
-    const ZERO_ARGUMENT_WARNING: u32 = 0x0104_6158;
-    const SLOT: u32 = 4;
-    const BAD_DATA_TYPE_WARNING: u32 = 0x0104_60e8;
-    if expected_type != function_type {
-        e.call(
-            0x005b_5e40,
-            &args![BAD_TYPE_WARNING, function_type, expected_type],
-        );
-        return false;
-    }
-    let count_slot = ARGUMENT_COUNTS.wrapping_add(expected_type.wrapping_mul(STRIDE));
-    let expected_count = e.mem.u32(count_slot);
-    if expected_count != u32::from(argument_count) {
-        e.call(
-            0x005b_5e40,
-            &args![BAD_COUNT_WARNING, u32::from(argument_count), expected_count],
-        );
-        return false;
-    }
-    for index in 0..u32::from(argument_count) {
-        if e.mem.u32(arguments.addr().wrapping_add(index * STEP)) == 0 {
-            e.call(0x005b_5e40, &args![ZERO_ARGUMENT_WARNING, index]);
-            return false;
-        }
-    }
-    if !data.is_null() {
-        let data_type = e.vcall(data.addr(), SLOT, &args![]).u32();
-        if data_type != u32::from(expected_data_type) {
-            let reported = e.vcall(data.addr(), SLOT, &args![]).u32();
-            e.call(
-                0x005b_5e40,
-                &args![
-                    BAD_DATA_TYPE_WARNING,
-                    reported,
-                    u32::from(expected_data_type)
-                ],
-            );
-            return false;
-        }
-    }
-    true
 }
 
 // Typed from 005e8c00
@@ -4667,7 +4567,7 @@ pub fn tesnpc_initialize_step(e: &mut Engine, first: u32, last: u32, value: u32)
     const STEP: u32 = 4;
     let mut pointer = first;
     while pointer != last {
-        let bits = engine_core::x87::x87_quiet_bits(e.mem.u32(value));
+        let bits = x87_quiet_bits(e.mem.u32(value));
         e.mem.set_u32(pointer, bits);
         pointer = pointer.wrapping_add(STEP);
     }
@@ -4681,7 +4581,7 @@ pub fn query_stage_list(e: &mut Engine, this: Ptr, index: u8) -> u32 {
         crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(this))
     );
     while node != 0 {
-        let stage = component_node_item(e, node);
+        let stage = component_list_item(e, node);
         if (stage != 0)
             && (engine_core::typed_call!(
                 crate::ai::FAMILY,
@@ -4716,7 +4616,7 @@ pub fn query_stage_list_2(e: &mut Engine, this: Ptr, item: u32) -> u8 {
         {
             break;
         }
-        let stage = component_node_item(e, node);
+        let stage = component_list_item(e, node);
         let index = u32::from(engine_core::typed_call!(
             crate::scripts::FAMILY,
             0x005d_c980,
@@ -4859,6 +4759,7 @@ pub fn tessaveloadgame_invoke_file_delete(e: &mut Engine, this: Ptr, file: Ptr, 
         return;
     }
     let mut stream = e
+        .inline_helper()
         .call(0x0085_7370, &args![this, file, name, ARGUMENT_4])
         .ptr::<()>();
     if stream.is_null() {
@@ -5002,7 +4903,6 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x005a_6d30, tesloadscreen_test_list_count(Ptr, u32) -> bool),
         entry!(0x005a_6e50, tesloadscreen_invoke_operator_delete(Ptr)),
         entry!(0x005e_3570, tessound_query_sound_list(u32) -> u32),
-        entry!(0x005e_5b80, bgs_entry_point_function_check_function_arguments(u32, u8, u32, u32, u8, Ptr, Ptr) -> bool),
         entry!(0x005e_8c00, bgs_note_copy_from_form(Ptr, u32)),
         entry!(0x005e_aca0, bgsperk_invoke_offset(Ptr)),
         entry!(0x005e_ad20, bgsperk_invoke_tes_form_mark(Ptr)),

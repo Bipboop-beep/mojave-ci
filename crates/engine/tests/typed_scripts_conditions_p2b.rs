@@ -1228,6 +1228,7 @@ fn script_get_killer_object_condition_function_is_the_translation() {
         object(e, LIST, 0x55);
         vec![REF, LIST, 0, result(e)]
     })
+    .goes_by_address(&[0x005f_65d0])
     .run()
     .assert_same();
 }

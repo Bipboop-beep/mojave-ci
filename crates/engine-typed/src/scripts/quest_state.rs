@@ -41,8 +41,6 @@ const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
 /// The stage item list of a stage (`00717e50`), the item's script (`0048d150`) and the script's
 /// header (`00500940`, `this + 0x18`).
 const STAGE_ITEM_LIST: u32 = 0x0071_7e50;
-const OBJECTIVE_INIT_ITEM: u32 = 0x005e_c210;
-const OBJECTIVE_SAVE: u32 = 0x005e_c280;
 const OBJECTIVE_LOAD: u32 = 0x005e_c370;
 /// The list insertion (`00905820`, this = the list, one stack word: the address of the item
 /// pointer).
@@ -218,7 +216,15 @@ pub fn quest_init_item(e: &mut Engine, this: Ptr) {
     );
     while node != 0 && !node_is_empty(e, node) {
         let objective = node_item(e, node);
-        e.call(OBJECTIVE_INIT_ITEM, &args![objective, this]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005e_c210,
+            crate::forms::record_values::bgsquestobjective_update_target_list(
+                e,
+                crate::word_as(objective),
+                crate::word_as(this)
+            )
+        );
         node = node_next(e, node);
     }
     let enabled = u8::from(typed_call!(
@@ -353,7 +359,11 @@ pub fn tes_quest_save(e: &mut Engine, this: Ptr) {
     );
     while node != 0 && !node_is_empty(e, node) {
         let objective = node_item(e, node);
-        e.call(OBJECTIVE_SAVE, &args![objective]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005e_c280,
+            crate::forms::record_values::bgs_quest_objective_save(e, crate::word_as(objective))
+        );
         node = node_next(e, node);
     }
     typed_call!(

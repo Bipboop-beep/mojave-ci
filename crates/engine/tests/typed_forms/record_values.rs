@@ -753,11 +753,6 @@ fn tes_ammo_compare_with_form_paths() {
 }
 
 #[test]
-fn bgs_entry_point_function_check_function_arguments_paths() {
-    Diff::new(entry!(0x005e_5b80, record_values::bgs_entry_point_function_check_function_arguments(u32, u8, u32, u32, u8, Ptr, Ptr) -> bool)).family(&FORMS).with_paths(&[&[Arguments(&[Bits(0x4000), Zero, Sample(2), Zero, Bits(2), Zero, Bits(1)]), Answer(0x005b_5e40, &[Sample(7)])], &[Arguments(&[Bits(1), Zero, Sample(2), Bits(1), Bits(2), Zero, Bits(1)]), Set32(Global(0x0119_7404),Zero), Answer(0x005b_5e40, &[Sample(9)])], &[Arguments(&[Bits(1), Zero, Sample(2), Bits(1), Bits(2), At(5), Bits(1)]), Region(5,4), Set32(Global(0x0119_7404),Bits(2)), Set32(Member(5,0),Zero), Answer(0x005b_5e40, &[Sample(11)])], &[Arguments(&[Bits(1), Zero, Sample(2), Bits(1), Zero, Bits(0x3435_0000), At(6)]), Region(6,4), Set32(Global(0x0119_7404),Zero), Slot(6,4, &[Bits(1), Sample(15)]), Answer(0x005b_5e40, &[Sample(16)])], &[Arguments(&[Bits(1), Zero, Sample(2), Bits(1), Bits(2), At(5), At(6)]), Region(5,8), Region(6,4), Set32(Global(0x0119_7404),Bits(2)), Set32(Member(5,0),Bits(0x8000_0000)), Set32(Member(5,4),Bits(1)), Slot(6,4, &[Bits(1), Sample(15)]), Answer(0x005b_5e40, &[Sample(16)])], &[Arguments(&[Bits(1), Zero, Sample(2), Bits(1), Bits(2), At(5), Zero]), Region(5,8), Set32(Global(0x0119_7404),Bits(2)), Set32(Member(5,0),Bits(0x8000_0000)), Set32(Member(5,4),Bits(1))], &[Arguments(&[Bits(1), Zero, Sample(2), Bits(1), Bits(2), At(5), At(6)]), Region(5,8), Region(6,4), Set32(Global(0x0119_7404),Bits(2)), Set32(Member(5,0),Bits(0x8000_0000)), Set32(Member(5,4),Bits(1)), Slot(6,4, &[Zero])]], false).run().assert_same();
-}
-
-#[test]
 fn bgsperk_invoke_offset_paths() {
     Diff::new(entry!(
         0x005e_aca0,

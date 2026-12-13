@@ -594,7 +594,8 @@ fn render_mask(e: &mut Engine, this: u32, ebp: u32) {
     let light = new_object(e, 0xfc, LIGHT_CONSTRUCT, &[]);
     pointer_assign(e, at(ebp, POINTER_F), light);
     let light = pointer_get(e, at(ebp, POINTER_F));
-    fn_004bc280(e, Ptr::new(light), Ptr::new(LIGHT_COLOUR));
+    e.inline_helper()
+        .call(0x004b_c280, &args![light, LIGHT_COLOUR]);
     let light = pointer_get(e, at(ebp, POINTER_F));
     e.call(0x004b_c2e0, &args![light, LIGHT_COLOUR]);
     let root = pointer_get(e, at(ebp, POINTER_A));

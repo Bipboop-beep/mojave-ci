@@ -56,7 +56,6 @@ const DEALLOCATE: u32 = 0x00aa_4060;
 /// array's constructor (initial size, grow-by) and block free, the sized delete.
 const NET_CONSTRUCT: u32 = 0x00a5_c200;
 const NET_DESTRUCT: u32 = 0x00a5_c240;
-const LIST_REMOVE_ALL: u32 = 0x004a_4650;
 /// Slots: a controller's `IsTransformController` (+0x9c), an object's flags pass (+0xa0) and search
 /// by name (+0x9c), a node's detach by index with the hand-back (+0xec).
 const SLOT_IS_TRANSFORM_CONTROLLER: u32 = 0x9c;
@@ -392,13 +391,21 @@ pub fn object_drop(e: &mut Engine, this: Ptr) -> u32 {
     }
     set_flags(e, t, flags(e, t) & !FLAG_BOUND);
     e.mem.set_u32(t + WORLD_BOUND, 0);
-    e.call(LIST_REMOVE_ALL, &args![t + PROPERTY_HEAD]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004a_4650,
+        crate::forms::record_values::update_free_node(e, crate::word_as(t + PROPERTY_HEAD))
+    );
     let collision = e.mem.u32(t + COLLISION);
     if collision != 0 {
         release(e, collision);
         e.mem.set_u32(t + COLLISION, 0);
     }
-    e.call(LIST_REMOVE_ALL, &args![t + PROPERTY_HEAD]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004a_4650,
+        crate::forms::record_values::update_free_node(e, crate::word_as(t + PROPERTY_HEAD))
+    );
     let collision = e.mem.u32(t + COLLISION);
     if collision != 0 {
         release(e, collision);

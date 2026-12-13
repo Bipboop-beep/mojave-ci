@@ -987,6 +987,7 @@ fn actor_p7_steal_alarm_paths() {
         words
     })
     .control_words(&[MAIN_THREAD, OTHER_THREADS])
+    .goes_by_address(&[0x0061_a2d0])
     .run()
     .assert_same();
 }
@@ -1098,6 +1099,7 @@ fn actor_p7_crimes_seen_by_witnesses() {
         }
         words
     })
+    .goes_by_address(&[0x0061_a2d0])
     .run()
     .assert_same();
     Diff::new(entry!(0x008c_09e0, actor_p7::alarm_crime_4(Ptr<_>, Ptr<_>)))
@@ -1127,6 +1129,7 @@ fn actor_p7_crimes_seen_by_witnesses() {
             }
             words
         })
+        .goes_by_address(&[0x0061_a2d0])
         .run()
         .assert_same();
 }

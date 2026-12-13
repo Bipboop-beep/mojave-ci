@@ -39,7 +39,6 @@ const MODEL_LOADER_LOAD_IDLE_KF: u32 = 0x0044_5200;
 const MODEL_LOADER_DROP_IDLE: u32 = 0x0044_54d0;
 /// The data handler (`011c3f2c`) and `TESIdleForm::GetAnimObject(index)` (`0046fd50`).
 const DATA_HANDLER: u32 = 0x011c_3f2c;
-const IDLE_FORM_ANIM_OBJECT: u32 = 0x0046_fd50;
 /// `LoadAndAttachAddOn(anim object, its +0x18 node, -1, actor, 0)` (`004aeed0`).
 const LOAD_AND_ATTACH_ADD_ON: u32 = 0x004a_eed0;
 const PALETTE_ADD: u32 = 0x00a6_e870;
@@ -109,9 +108,17 @@ pub fn anim_idle_constructor(
     e.set(this, AnimIdle::pIdleForm, idle_form);
     for i in 0..2u32 {
         let handler = e.global::<u32>(DATA_HANDLER);
-        let object = e
-            .call(IDLE_FORM_ANIM_OBJECT, &args![handler, idle_form, i])
-            .u32();
+        let object = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0046_fd50,
+            crate::forms::record_values::tesdatahandler_query_anim_objects(
+                e,
+                crate::word_as(handler),
+                crate::word_as(idle_form),
+                crate::word_as(i)
+            )
+        ))
+        .u32();
         e.mem.set_u32(a + AnimIdle::pAnimObj.off + 4 * i, object);
         typed_call!(
             crate::scene::FAMILY,

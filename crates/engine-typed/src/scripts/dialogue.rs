@@ -21,8 +21,6 @@ const RTTI_ACTOR: u32 = 0x0118_46d4;
 const SAY_TO_GUARD_OBJECT: u32 = 0x011c_d378;
 /// The player (`PlayerCharacter *`) global.
 const PLAYER: u32 = 0x011d_ea3c;
-/// `TESTopic::CreateDialogueItem` (engine map), `thiscall`, five words.
-const CREATE_DIALOGUE_ITEM: u32 = 0x0061_b320;
 /// `Script::SetActionFlag` (engine map), `cdecl`, three words.
 const SCRIPT_SET_ACTION_FLAG: u32 = 0x005a_c750;
 /// `BSSoundHandle::SetCompletionCallback` (engine map), `thiscall`, two words.
@@ -138,12 +136,7 @@ pub fn say_to(e: &mut Engine, a: ScriptArgs) -> bool {
                     crate::word_as(topic)
                 )
             );
-            let item = e
-                .call(
-                    CREATE_DIALOGUE_ITEM,
-                    &args![topic, this_obj, 0u32, 0u32, 0u32, 0u32],
-                )
-                .u32();
+            let item = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x0061_b320, crate::forms::record_values::tes_topic_create_dialogue_item(e, crate::word_as(topic), crate::word_as(this_obj), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32)); words topic, this_obj, 0u32, 0u32, 0u32, 0u32)).u32();
             if item != 0 {
                 let info = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, item));
                 typed_call!(
@@ -269,12 +262,7 @@ fn say_to_actor(
     }
 
     if run_at_once {
-        let item = e
-            .call(
-                CREATE_DIALOGUE_ITEM,
-                &args![topic, speaker, target, 0u32, 0u32, 1u32],
-            )
-            .u32();
+        let item = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x0061_b320, crate::forms::record_values::tes_topic_create_dialogue_item(e, crate::word_as(topic), crate::word_as(speaker), crate::word_as(target), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(1u32)); words topic, speaker, target, 0u32, 0u32, 1u32)).u32();
         if item != 0 {
             typed_call!(
                 crate::interface::FAMILY,
@@ -379,12 +367,7 @@ fn say_through(
             crate::word_as(topic)
         )
     );
-    let item = e
-        .call(
-            CREATE_DIALOGUE_ITEM,
-            &args![topic, speaker, 0u32, 0u32, 0u32, 0u32],
-        )
-        .u32();
+    let item = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x0061_b320, crate::forms::record_values::tes_topic_create_dialogue_item(e, crate::word_as(topic), crate::word_as(speaker), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32)); words topic, speaker, 0u32, 0u32, 0u32, 0u32)).u32();
     if item != 0 {
         let info = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, item));
         typed_call!(
@@ -507,12 +490,7 @@ pub fn fn_005c8a50(e: &mut Engine, a: ScriptArgs) -> bool {
                             crate::word_as(topic)
                         )
                     );
-                    let item = e
-                        .call(
-                            CREATE_DIALOGUE_ITEM,
-                            &args![topic, actor, 0u32, 0u32, 0u32, 0u32],
-                        )
-                        .u32();
+                    let item = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x0061_b320, crate::forms::record_values::tes_topic_create_dialogue_item(e, crate::word_as(topic), crate::word_as(actor), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32)); words topic, actor, 0u32, 0u32, 0u32, 0u32)).u32();
                     if item != 0 {
                         let info = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, item));
                         typed_call!(
@@ -571,12 +549,7 @@ pub fn fn_005c8a50(e: &mut Engine, a: ScriptArgs) -> bool {
                     ) == 6;
                 }
                 if run_at_once {
-                    let item = e
-                        .call(
-                            CREATE_DIALOGUE_ITEM,
-                            &args![topic, actor, 0u32, 0u32, 0u32, 1u32],
-                        )
-                        .u32();
+                    let item = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x0061_b320, crate::forms::record_values::tes_topic_create_dialogue_item(e, crate::word_as(topic), crate::word_as(actor), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(1u32)); words topic, actor, 0u32, 0u32, 0u32, 1u32)).u32();
                     if item != 0 {
                         typed_call!(
                             crate::interface::FAMILY,

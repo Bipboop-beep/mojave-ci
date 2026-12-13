@@ -1115,7 +1115,6 @@ pub fn idle_marker_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
 
 const CAST_SOURCE: u32 = 0x0118_3028;
 const CAST_TARGET: u32 = 0x0118_63b8;
-const LIST_CONTAINS: u32 = 0x005f_65d0;
 
 // Typed from 005e78f0
 /// `BGSHeadPart`'s copy (the source form): nothing when the source cast fails; otherwise the
@@ -1213,7 +1212,16 @@ pub fn head_part_compare(e: &mut Engine, this: Ptr, form: u32) -> bool {
         let held = e.with_stack(4, |e, local| {
             e.mem.set_u32(local.addr(), item);
             let list = e.call(LIST_OF_THE_FORM, &args![this]).u32();
-            e.call(LIST_CONTAINS, &args![list, local]).bool()
+            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005f_65d0,
+                crate::forms::record_values::get_offset(
+                    e,
+                    crate::word_as(list),
+                    crate::word_as(local)
+                )
+            ))
+            .bool()
         });
         if !held {
             return true;

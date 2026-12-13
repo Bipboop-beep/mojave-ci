@@ -74,8 +74,6 @@ const LEVELED_TYPES: [u32; 4] = [0x2c, 0x2d, 0x34, 0x4c];
 const FORM_TYPE: u32 = 4;
 const FORM_LEVELED_LIST: u32 = 0x30;
 const CONTAINER_ADD: u32 = 0x0048_18e0;
-const CONTAINER_MULTIPLY: u32 = 0x0048_2040;
-const CONTAINER_MERGE: u32 = 0x0048_1fd0;
 const CONTAINER_SIZE: u32 = 0xc;
 /// The record's chunks: `LVLD`, `LVLF`, `LVLG`, `LVLO`, and an `LVLO` record's fields and size.
 const CHUNK_LVLD: u32 = 0x444c_564c;
@@ -653,9 +651,25 @@ pub fn add_to_container(
                 let entry = pick_into_locals(e, this, pick_level, mode);
                 add_entry(e, level, temporary, entry, mode);
             }
-            e.call(CONTAINER_MULTIPLY, &args![temporary, u32::from(count)]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_2040,
+                crate::forms::record_values::tescontainer_update(
+                    e,
+                    crate::word_as(temporary),
+                    crate::word_as(u32::from(count))
+                )
+            );
         }
-        e.call(CONTAINER_MERGE, &args![container, temporary]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_1fd0,
+            crate::forms::record_values::tescontainer_invoke_offset(
+                e,
+                crate::word_as(container),
+                crate::word_as(temporary)
+            )
+        );
         typed_call!(
             crate::forms::FAMILY,
             0x0048_1680,

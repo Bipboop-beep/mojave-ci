@@ -386,7 +386,12 @@ pub fn can_be_commanded(e: &mut Engine, this: Ptr, other: Ptr, force: u8) -> boo
             0x0050_0940,
             scripts::run::plus_18(e, Ptr::new(form))
         );
-        e.call(0x005f_65d0, &args![entry, slot]).bool()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_65d0,
+            crate::forms::record_values::get_offset(e, crate::word_as(entry), crate::word_as(slot))
+        ))
+        .bool()
     })
 }
 

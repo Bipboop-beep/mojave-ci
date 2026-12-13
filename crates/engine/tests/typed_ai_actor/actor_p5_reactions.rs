@@ -866,6 +866,7 @@ fn actor_p5_reactions_dialogue_package() {
         actor_reactions::reapply_dialogue_package(Ptr<_>)
     ))
     .on_world(&SEEDS, &[], |w, _| vec![w.actor])
+    .goes_by_address(&[0x005f_65d0])
     .run()
     .assert_same();
 }

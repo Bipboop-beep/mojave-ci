@@ -654,6 +654,7 @@ fn scripts_quest_change_flag() {
                 .set_u8(quest + DATA, u8::try_from(case.word(1)).unwrap());
             vec![quest, case.word(0)]
         })
+        .goes_by_address(&[0x004d_5e10])
         .run()
         .assert_same();
     Diff::new(entry!(0x0060_cad0, quest::fn_0060cad0(u32)))
@@ -663,6 +664,7 @@ fn scripts_quest_change_flag() {
             e.register(0x004d_5e10, |_, _| ret(0));
             vec![case.word(0)]
         })
+        .goes_by_address(&[0x004d_5e10])
         .run()
         .assert_same();
 }

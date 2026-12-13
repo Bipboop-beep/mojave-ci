@@ -3413,6 +3413,7 @@ fn abd_apply_template() {
     .goes_by_address(&[0x0048_3710, 0x0096_a2d0])
     .goes_by_address(&[0x0040_1170])
     .goes_by_address(&[0x0040_1030, 0x0046_ffb0])
+    .goes_by_address(&[RANDOM_NUMBER])
     .inputs(&[
         Input::Of(&APPLY_TEMPLATE_KINDS),
         Input::Of(&APPLY_TEMPLATE_ACTORS),
@@ -3425,6 +3426,9 @@ fn abd_apply_template() {
     .run()
     .assert_same();
 }
+
+/// The leveled pick's random number, the dispatch family's.
+const RANDOM_NUMBER: u32 = 0x0047_6be0;
 
 /// The template kinds, actors and flags [`abd_apply_template`] runs over.
 const APPLY_TEMPLATE_KINDS: [u32; 4] = [0, 0x2c, 0x2d, 0x2e];
@@ -3505,12 +3509,23 @@ fn apply_template_world(e: &mut Engine, words: [u32; 4]) -> Vec<u32> {
 }
 
 /// The template's `TESLeveledList` (at +0x30): a vtable of its own whose chance of none, mult calc
-/// and level difference are 0, and empty lists, so the template container's build (`00488350`,
-/// this family's) runs to its end. Its callees outside the family are doubles: the reference's
-/// level modifiers (`004214f0`) left as they start, the player's level 3 its calculated level, the level's real floor, and the container's multiply and merge.
+/// and level difference are 0, and one object of level 1 whose form the pick (`00487d00`) hands out
+/// and the container takes (its slot 0xe4), so the template container's build (`00488350`, this
+/// family's) runs to its end and leaves an item: `0047ce10` reads the first item's form with no
+/// null test (`0047cf1c`..`0047cf1e`). Its callees outside the family are doubles: the reference's
+/// level modifiers (`004214f0`) left as they start, the player's level 3 its calculated level and the level's real floor.
+/// The pick's random number (`00476be0`) answers 0: the generator under it seeds itself from
+/// `GetTickCount` on its first draw (`00aa525c`, `00aa5268`).
 fn leveled_template(e: &mut Engine, c: u32) {
     const LIST_SLOTS: u32 = 0x00ff_7000;
     const SSE2_PAGE: u32 = 0x0127_0000;
+    const COMPONENT: u32 = 0x30;
+    const OBJECTS: u32 = COMPONENT + 4;
+    const OBJECT_SIZE: u32 = 0xc;
+    const OBJECT_COUNT: u32 = 4;
+    const OBJECT_LEVEL: u32 = 6;
+    const SLOT_CAN_BE_ADDED: u32 = 0xe4;
+    const FORM_TYPE_NPC: u32 = 0x2a;
     e.map(SSE2_PAGE, 0x1000);
     let vtable = e.mem.alloc(0x20);
     for slot in [0x10u32, 0x14, 0x18] {
@@ -3519,11 +3534,25 @@ fn leveled_template(e: &mut Engine, c: u32) {
     }
     let template = e.mem.u32(c + 0x24);
     let leveled = e.mem.alloc(0x50);
-    let head = e.mem.bytes(template, 0x30);
+    let head = e.mem.bytes(template, COMPONENT);
     e.mem.write(leveled, &head);
-    e.mem.set_u32(leveled + 0x30, vtable);
+    e.mem.set_u32(leveled + COMPONENT, vtable);
+    let form_vtable = e.mem.alloc(SLOT_CAN_BE_ADDED + 4);
+    e.mem.set_u32(
+        form_vtable + SLOT_CAN_BE_ADDED,
+        LIST_SLOTS + SLOT_CAN_BE_ADDED,
+    );
+    e.register(LIST_SLOTS + SLOT_CAN_BE_ADDED, |_, _| ret(1));
+    let picked = form(e, FORM_TYPE_NPC, 0, 0x401);
+    e.mem.set_u32(picked, form_vtable);
+    let object = e.mem.alloc(OBJECT_SIZE);
+    e.mem.set_u32(object, picked);
+    e.mem.set_u16(object + OBJECT_COUNT, 1);
+    e.mem.set_u16(object + OBJECT_LEVEL, 1);
+    e.mem.set_u32(leveled + OBJECTS, object);
     e.mem.set_u32(c + 0x24, leveled);
     e.register(0x0042_14f0, |_, _| ret(0));
+    e.register(RANDOM_NUMBER, |_, _| ret(0));
     // The calculated level (`00567e10`, the cell references') runs: no world space, and the zone
     // the extra data lookup answers (the script extra's word, `00775c00`) is the default zone, so
     // the player's level 3 is taken; the counter steps from -1 to 0 under its limit.
@@ -3533,13 +3562,6 @@ fn leveled_template(e: &mut Engine, c: u32) {
     e.register(0x0087_f9f0, |_, _| ret(3));
     e.register(0x0057_5d70, |_, _| ret(0));
     crt_fixture::install_floor(e);
-    e.register(0x0048_2040, |_, _| ret(0));
-    e.register(0x0048_1fd0, |e, a| {
-        let entry = e.mem.alloc(8);
-        e.mem.set_u32(entry + 4, 0x77);
-        e.mem.set_u32(a[0] + 4, entry);
-        ret(a[0])
-    });
 }
 
 /// [`abd_apply_template`]'s cases reach the template's work through the cell references' natives,
@@ -8587,14 +8609,19 @@ fn ob_scaled_model_file_name() {
 // (`package_data`) and the condition lists (`conditions`) ----
 
 /// The package world's calendar and answers: the calendar's month, day, day of the week and hour
-/// (`f32` bits), the days in a month and the interface's target.
+/// (`f32` bits) and the interface's target.
 const PK_STATE: u32 = 0x0300_7300;
 const PK_MONTH: u32 = PK_STATE;
 const PK_DAY: u32 = PK_STATE + 4;
 const PK_DAY_OF_WEEK: u32 = PK_STATE + 8;
 const PK_HOUR: u32 = PK_STATE + 0xc;
-const PK_DAYS: u32 = PK_STATE + 0x10;
 const PK_TARGET: u32 = PK_STATE + 0x14;
+/// The calendar's days in each month (`u16`s at `01188ecc`) and the days the package world gives
+/// every month.
+const PK_DAYS_IN_MONTH: u32 = 0x0118_8ecc;
+const PK_DAYS_SIZE: u32 = 2;
+const PK_MONTHS: u32 = 12;
+const PK_DAYS: u16 = 30;
 /// The forms the form map's lookup finds, by an id's low three bits (0: none found).
 const PK_FORMS: u32 = PK_STATE + 0x40;
 /// The packages' and the processes' vtables; each slot's stand-in sits at `PK_FN + slot`.
@@ -8778,19 +8805,11 @@ fn package_world(e: &mut Engine) {
             e.mem.u32(a[0] + REF_VALUE)
         })
     });
-    // The output list's test: whether a node holds the package the word points at.
-    e.register(0x005f_65d0, |e, a| {
-        let item = e.mem.u32(a[1]);
-        let mut node = a[0];
-        while node != 0 {
-            if e.mem.u32(node) == item {
-                return ret(1);
-            }
-            node = e.mem.u32(node + 4);
-        }
-        ret(0)
-    });
-    e.register(0x004b_10d0, |e, _| ret(e.mem.u32(PK_DAYS)));
+    e.map(PK_DAYS_IN_MONTH, PK_MONTHS * PK_DAYS_SIZE);
+    for month in 0..PK_MONTHS {
+        e.mem
+            .set_u16(PK_DAYS_IN_MONTH + month * PK_DAYS_SIZE, PK_DAYS);
+    }
     for addr in [
         0x005a_c750,
         0x0042_2690,
@@ -8989,7 +9008,6 @@ fn set_calendar(e: &mut Engine, pick: u32) {
     e.mem.set_u32(PK_DAY, day);
     e.mem.set_u32(PK_DAY_OF_WEEK, day_of_week);
     e.mem.set_u32(PK_HOUR, hour);
-    e.mem.set_u32(PK_DAYS, 30);
 }
 
 /// A block of `size` bytes of its own (each byte from `seed`).
@@ -9378,7 +9396,6 @@ fn pk_missed_packages() {
         e.mem.set_u32(PK_DAY, calendar_day);
         e.mem.set_u32(PK_DAY_OF_WEEK, 4);
         e.mem.set_u32(PK_HOUR, hour);
-        e.mem.set_u32(PK_DAYS, 30);
         let current = if case.word(4) != 0 {
             items.get(1).copied().unwrap_or(0)
         } else {
@@ -16571,7 +16588,13 @@ fn caravan_deck_compare() {
             ];
             let this = caravan_deck(e);
             let other = caravan_deck(e);
-            let mine = caravan_chain(e, &[0x11, 0x22]);
+            // The third word decides whether the other deck's cards are in this one (`005f65d0`).
+            let cards: &[u32] = if words[2] != 0 {
+                &[0x11, 0x22]
+            } else {
+                &[0x33, 0x44]
+            };
+            let mine = caravan_chain(e, cards);
             e.mem.set_u32(this + 0x40, mine);
             let theirs = caravan_chain(e, &[0x11, 0x22]);
             e.mem.set_u32(other + 0x40, theirs);
@@ -16580,7 +16603,6 @@ fn caravan_deck_compare() {
             });
             e.register(0x0059_bb30, |e, a| ret(e.mem.u32(a[0] + 0x40)));
             e.register_double(0x005a_e380, move |_, _| ret(words[1]));
-            e.register_double(0x005f_65d0, move |_, _| ret(words[2]));
             e.register_double(0x0047_c070, |_, _| Ret::default());
             vec![this, other]
         })

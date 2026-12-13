@@ -486,7 +486,11 @@ pub fn tes_spell_list_compare_component(e: &mut Engine, this: Ptr, other: u32) -
         let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let spell = e.mem.u32(item);
         if spell != 0 {
-            if !fn_0048d830(e, Ptr::new(source), spell) {
+            if !e
+                .inline_helper()
+                .call(0x0048_d830, &args![source, spell])
+                .bool()
+            {
                 return true;
             }
             count = count.wrapping_add(1);
@@ -504,7 +508,11 @@ pub fn tes_spell_list_compare_component(e: &mut Engine, this: Ptr, other: u32) -
         if e.mem.u32(item) != 0 {
             let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
             let spell = e.mem.u32(item);
-            if !fn_0048d880(e, Ptr::new(source), spell) {
+            if !e
+                .inline_helper()
+                .call(0x0048_d880, &args![source, spell])
+                .bool()
+            {
                 return true;
             }
             count = count.wrapping_add(1);

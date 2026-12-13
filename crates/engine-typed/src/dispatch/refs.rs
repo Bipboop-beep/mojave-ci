@@ -17,9 +17,7 @@ const NI_REF_OBJECT_VTABLE: u32 = 0x0101_dce4;
 const NI_REF_OBJECT_COUNT: u32 = 0x011f_4400;
 /// The reaction form's list (`00717e50`).
 const REACTION_LIST: u32 = 0x0071_7e50;
-/// A container's count of a form (`00482a90`), a reference's container (`0055d310`) and an extra
-/// list's reference (`0041c8d0`).
-const CONTAINER_COUNT: u32 = 0x0048_2a90;
+/// A reference's container (`0055d310`) and an extra list's reference (`0041c8d0`).
 const REFERENCE_CONTAINER: u32 = 0x0055_d310;
 const EXTRA_REFERENCE: u32 = 0x0041_c8d0;
 /// A reference's water height (`0057b0a0`), parent cell (`008d6f30`), the cell's water test
@@ -289,7 +287,16 @@ pub fn array_item(e: &mut Engine, this: Ptr, index: u32) -> u32 {
 pub fn item_count(e: &mut Engine, this: Ptr, form: u32) -> i32 {
     let container = typed_call!(FAMILY, 0x004b_ffb0, container_of(e, this));
     let mut count = if container != 0 {
-        e.call(CONTAINER_COUNT, &args![container, form]).i32()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_2a90,
+            crate::forms::record_values::tes_container_get_object_count(
+                e,
+                crate::word_as(container),
+                crate::word_as(form)
+            )
+        ))
+        .i32()
     } else {
         0
     };
