@@ -842,7 +842,7 @@ pub fn racesexmenu_invoke_option_list_clear(e: &mut Engine, this: Ptr) {
                 engine_core::typed::leaf::same_word(e, node)
             );
             let item = e.mem.u32(slot);
-            if e.call(0x005f_dfa0, &engine_core::args![item, player_base]).u8() != 0 {
+            if engine_core::typed_call!(crate::forms::FAMILY, 0x005f_dfa0, crate::forms::entry_conditions::tes_actor_base_test_actor(e, crate::word_as(item), crate::word_as(player_base))) {
                 let slot = engine_core::typed_call!(
                     engine_core::typed::leaf::FAMILY,
                     0x0068_15c0,
@@ -931,7 +931,7 @@ pub fn racesexmenu_invoke_option_list_clear_2(e: &mut Engine, this: Ptr) {
                 engine_core::typed::leaf::same_word(e, node)
             );
             let item = e.mem.u32(slot);
-            if e.call(0x005f_c5f0, &engine_core::args![item, player_base]).u8() != 0 {
+            if engine_core::typed_call!(crate::forms::FAMILY, 0x005f_c5f0, crate::forms::entry_conditions::tes_actor_base_test_frame_bytes(e, crate::word_as(item), crate::word_as(player_base))) {
                 let slot = engine_core::typed_call!(
                     engine_core::typed::leaf::FAMILY,
                     0x0068_15c0,

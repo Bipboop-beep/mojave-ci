@@ -73,13 +73,7 @@ const BUFFER_RESIZE: u32 = 0x0042_f5d0;
 const SAVE_BUFFER_WRITE: u32 = 0x0086_5e50;
 const LOAD_BUFFER_READ: u32 = 0x0086_4980;
 /// The components' `InitializeDataComponent` and `ClearDataComponent` bodies.
-const COMPONENT_BODIES: &[u32] = &[
-    0x0048_9b40,
-    0x0048_a470,
-    0x0048_baf0,
-    0x0048_d0d0,
-    0x0091_0b10,
-];
+const COMPONENT_BODIES: &[u32] = &[0x0048_9b40, 0x0048_a470, 0x0048_baf0, 0x0048_d0d0];
 
 /// The seeds; the scalar deleting destructors' flags (bit 0 clear and set, other bits around it);
 /// the words a call answers in `AL` (0, 1, a high word whose low byte is 0, one whose is 1).

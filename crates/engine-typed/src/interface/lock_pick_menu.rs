@@ -59,7 +59,6 @@ const SPOT_TABLE_B_HIGH: u32 = 0x011a_0364;
 const SWEET_SPOT_STEP: i32 = 5;
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
 const RANDOM_UNSIGNED: u32 = 0x00aa_5230;
-const GET_FORCE_LOCK_CHANCE: u32 = 0x0064_8d30;
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
 const STRING_FORMAT: u32 = 0x0040_6f60;
 const TILE_GET_CHILD_BY_ID: u32 = 0x00a0_3eb0;
@@ -914,7 +913,15 @@ fn lock_pick_menu_force(e: &mut Engine, base: u32) {
                 &args![values, LOCKPICK_ACTOR_VALUE],
             )
             .u32();
-        let force = e.call(GET_FORCE_LOCK_CHANCE, &args![skill, needed]).u32();
+        let force = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0064_8d30,
+            crate::forms::entry_conditions::game_play_formulas_get_force_lock_chance(
+                e,
+                crate::word_as(skill),
+                crate::word_as(needed)
+            )
+        );
         if roll < force {
             e.mem.set_u8(base + FORCE_LOCK_SUCCESS, 1);
             let angle = x87_quiet_bits(e.mem.u32(FORCE_LOCK_ANGLE));
@@ -1120,7 +1127,15 @@ fn create_contents(e: &mut Engine, root: u32, target: u32, level: u32, flag: u32
         let skill = e
             .call(GET_CLAMPED_ACTOR_VALUE, &args![owner, LOCKPICK_ACTOR_VALUE])
             .u32();
-        let chance = e.call(GET_FORCE_LOCK_CHANCE, &args![skill, required]).u32();
+        let chance = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0064_8d30,
+            crate::forms::entry_conditions::game_play_formulas_get_force_lock_chance(
+                e,
+                crate::word_as(skill),
+                crate::word_as(required)
+            )
+        );
         let caption = in_place::setting_text(e, CHANCE_SETTING);
         e.call(
             PRINT_FORMATTED,

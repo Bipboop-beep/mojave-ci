@@ -120,8 +120,6 @@ const TRIGGER_FOLLOWER_BARK: u32 = 0x008d_5cb0;
 const PLAYER_UPDATE_0X952290: u32 = 0x0095_2290;
 const SET_VELOCITY_MODIFIER: u32 = 0x00c6_d4d0;
 const GET_RELEVANT_WATER_HEIGHT: u32 = 0x0057_b0a0;
-const SWIM_BREATH_TIME: u32 = 0x0064_8a10;
-const DAMAGE_RATE: u32 = 0x0064_8a50;
 const ANIMATION_FIELD_0X70F490: u32 = 0x0070_f490;
 const WEAPON_TYPE_0X51F5F0: u32 = 0x0051_f5f0;
 const WEAPON_SOUND_ITEM: u32 = 0x004e_75d0;
@@ -1126,7 +1124,14 @@ fn swim_and_water(e: &mut Engine, f: &Frame) {
         0x00ec_62c0,
         crt::math::ftol2_sse(e, endurance)
     ));
-    let breath_time = x87_store32(e.call(SWIM_BREATH_TIME, &args![ticks]).f64());
+    let breath_time = x87_store32(f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_8a10,
+        crate::forms::entry_conditions::game_play_formulas_swim_breath_time(
+            e,
+            crate::word_as(ticks)
+        )
+    )));
     let was_in_water = e.mem.u8(actor.wrapping_add(IN_WATER)) != 0;
     let just_entered = !was_in_water && in_water;
     e.mem
@@ -1177,7 +1182,14 @@ fn drowning_step(e: &mut Engine, f: &Frame, breath_time: u32) {
         if e.vcall(actor, SLOT_FLAG_360, &[]).bool() {
             let owner = actor.wrapping_add(VALUE_OWNER);
             let value = e.vcall(owner, 0, &args![0x10u32]).u32();
-            let rate = e.call(DAMAGE_RATE, &args![value]).f64();
+            let rate = f64::from(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0064_8a50,
+                crate::forms::entry_conditions::gameplayformulas_query_record(
+                    e,
+                    crate::word_as(value)
+                )
+            ));
             let step = frame_step(e);
             let damage = x87_store32(x87_mul(step, rate));
             e.vcall(

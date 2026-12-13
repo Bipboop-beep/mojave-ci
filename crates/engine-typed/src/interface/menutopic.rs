@@ -94,12 +94,11 @@ const SPEAKER_FLAG_SLOT: u32 = 0xfc;
 const SPEAKER_SET_SLOT: u32 = 0x460;
 /// The setting `011d0a24` (its value's address through `00403e20`, done in place).
 const CHALLENGE_DIFFICULTY_SETTING: u32 = 0x011d_0a24;
-/// `0061f2b0` (the challenge's word), `0066ef50` (the player's clamped actor value),
-/// `00648ea0` (the success chance) and `00648f60` (the chance's value).
+/// `0061f2b0` (the challenge's word), `0066ef50` (the player's clamped actor value) and
+/// `00648ea0` (the success chance).
 const INFO_CHALLENGE: u32 = 0x0061_f2b0;
 const CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef50;
 const CHALLENGE_CHANCE: u32 = 0x0064_8ea0;
-const CHALLENGE_VALUE: u32 = 0x0064_8f60;
 const EXPERIENCE_POINTS: u32 = 0x0067_05b0;
 /// The no-failure-info message (`0107dd28`), `0061f220`, `0061aef0` and `00935920`.
 const NO_FAILURE_INFO_MESSAGE: u32 = 0x0107_dd28;
@@ -1242,7 +1241,14 @@ pub fn menu_topic_manager_do_speech_challenge_check(
         );
     });
     if e.vcall(speaker(e), SPEAKER_IS_ACTOR_SLOT, &args![]).u8() != 0 {
-        let value = e.call(CHALLENGE_VALUE, &args![chance as u32]).f64();
+        let value = f64::from(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0064_8f60,
+            crate::forms::entry_conditions::gameplayformulas_query_record_3(
+                e,
+                crate::word_as(chance as u32)
+            )
+        ));
         let player = e.global::<u32>(PLAYER);
         e.vcall(
             speaker(e),

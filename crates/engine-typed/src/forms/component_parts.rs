@@ -63,7 +63,6 @@ const WEIGHT_FORM_VTABLE: u32 = 0x0101_d874;
 const ANIM_SEQUENCE_BASE_VTABLE: u32 = 0x0101_d8e8;
 
 const MODEL_LIST_CLEAR: u32 = 0x0048_9b40;
-const WEIGHT_FORM_INITIALIZE: u32 = 0x0091_0b10;
 /// The leveled list's removal of its script-added entries.
 /// The biped model form's icon path (cdecl: form, which).
 const BIPED_ICON_PATH: u32 = 0x0048_0ef0;
@@ -724,7 +723,14 @@ pub fn weight_form_load_game(e: &mut Engine, this: u32, buffer: u32) {
 /// `this`.
 pub fn weight_form_construct(e: &mut Engine, this: u32) -> u32 {
     component_members::construct(e, this, WEIGHT_FORM_VTABLE);
-    e.call(WEIGHT_FORM_INITIALIZE, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0091_0b10,
+        crate::forms::entry_conditions::tes_weight_form_initialize_data_component(
+            e,
+            crate::word_as(this)
+        )
+    );
     this
 }
 

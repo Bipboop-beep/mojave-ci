@@ -5714,7 +5714,11 @@ pub fn bgstextureset_bgstextureset(e: &mut Engine, this: Ptr) -> Ptr {
             ARGUMENT_5
         ],
     );
-    e.call(0x0059_2450, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0059_2450,
+        crate::forms::entry_conditions::initialize_data_construct(e, crate::word_as(this))
+    );
     e.call(0x004f_15a0, &args![this, ARGUMENT_2_2]);
     this
 }
@@ -5916,7 +5920,11 @@ pub fn tescaravan_construct(e: &mut Engine, this: Ptr) -> Ptr {
         ],
     );
     e.call(0x004f_15a0, &args![this, ARGUMENT_2_2]);
-    e.call(0x0059_b120, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0059_b120,
+        crate::forms::entry_conditions::tes_caravan_money_construct(e, crate::word_as(this))
+    );
     this
 }
 
@@ -7392,7 +7400,11 @@ pub fn create_form_of_type_construct_35(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(base + OFFSET_18, VTABLE_2);
     e.mem.set_u32(base + OFFSET_24, VTABLE_3);
     e.mem.set_u32(base + OFFSET_30, VTABLE_4);
-    e.call(0x0061_5560, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0061_5560,
+        crate::forms::entry_conditions::construct_2(e, crate::word_as(this))
+    );
     e.call(0x004f_15a0, &args![this, ARGUMENT_2]);
     this
 }

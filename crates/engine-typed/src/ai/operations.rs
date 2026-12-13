@@ -4296,7 +4296,14 @@ pub fn combatprocedureattackranged_invoke_controller_actor(
         engine_core::typed::leaf::word_at_68(e, actor)
     );
     e.vcall(object, SLOT_2, &args![1u32]);
-    e.call(0x0091_0b10, &args![this.addr() + FIRING_TIMER]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0091_0b10,
+        crate::forms::entry_conditions::tes_weight_form_initialize_data_component(
+            e,
+            crate::word_as(this.addr() + FIRING_TIMER)
+        )
+    );
 }
 
 // Typed from 009d1c30
@@ -4323,7 +4330,14 @@ pub fn stop_firing(e: &mut Engine, this: Ptr) {
         engine_core::typed::leaf::word_at_68(e, actor)
     );
     e.vcall(object, SLOT_2, &args![0u32]);
-    e.call(0x0091_0b10, &args![this.addr() + FIRING_TIMER]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0091_0b10,
+        crate::forms::entry_conditions::tes_weight_form_initialize_data_component(
+            e,
+            crate::word_as(this.addr() + FIRING_TIMER)
+        )
+    );
 }
 
 // Typed from 009d2570

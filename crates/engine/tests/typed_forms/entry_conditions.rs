@@ -394,39 +394,41 @@ fn media_location_controller_init_item_paths() {
             &[Arguments(&[Zero]), Answer(0x0040_13e0, &[Bits(1)])],
             &[
                 Arguments(&[At(0)]),
-                Region(0, 0x64),
+                Region(0, 0xb8),
+                Set32(Member(0, 0x88), Zero),
+                Set32(Member(0, 0x8c), Zero),
+                Set32(Member(0, 0x90), Zero),
+                Set32(Member(0, 0x94), Zero),
+                Set32(Member(0, 0x98), Zero),
+                Set32(Member(0, 0x9c), Zero),
+                Set32(Member(0, 0xa0), Zero),
+                Set32(Member(0, 0xa4), Zero),
+                Set32(Member(0, 0xa8), Zero),
+                Set32(Member(0, 0xac), Zero),
+                Set32(Member(0, 0xb0), Zero),
+                Set32(Member(0, 0xb4), Zero),
                 Set32(Member(0, 0x60), Zero),
                 Answer(0x0040_13e0, &[Zero]),
-                Answer(
-                    0x0059_6190,
-                    &[
-                        Sample(2),
-                        Sample(3),
-                        Sample(4),
-                        Sample(5),
-                        Sample(6),
-                        Sample(7),
-                    ],
-                ),
                 Answer(0x0048_4ab0, &[Sample(14)]),
             ],
             &[
                 Arguments(&[At(0)]),
-                Region(0, 0x64),
+                Region(0, 0xb8),
+                Set32(Member(0, 0x88), Zero),
+                Set32(Member(0, 0x8c), Zero),
+                Set32(Member(0, 0x90), Zero),
+                Set32(Member(0, 0x94), Zero),
+                Set32(Member(0, 0x98), Zero),
+                Set32(Member(0, 0x9c), Zero),
+                Set32(Member(0, 0xa0), Zero),
+                Set32(Member(0, 0xa4), Zero),
+                Set32(Member(0, 0xa8), Zero),
+                Set32(Member(0, 0xac), Zero),
+                Set32(Member(0, 0xb0), Zero),
+                Set32(Member(0, 0xb4), Zero),
                 Set32(Member(0, 0x60), Bits(0x0800_0000)),
                 Set32(Global(0x011c_3f2c), Sample(11)),
                 Answer(0x0040_13e0, &[Zero]),
-                Answer(
-                    0x0059_6190,
-                    &[
-                        Sample(2),
-                        Sample(3),
-                        Sample(4),
-                        Sample(5),
-                        Sample(6),
-                        Sample(7),
-                    ],
-                ),
                 Answer(0x0048_4e60, &[Sample(9)]),
                 Answer(0x0048_5d50, &[Sample(10)]),
                 Answer(0x0046_1600, &[Bits(0x0800_0000)]),
@@ -434,21 +436,22 @@ fn media_location_controller_init_item_paths() {
             ],
             &[
                 Arguments(&[At(0)]),
-                Region(0, 0x64),
+                Region(0, 0xb8),
+                Set32(Member(0, 0x88), Zero),
+                Set32(Member(0, 0x8c), Zero),
+                Set32(Member(0, 0x90), Zero),
+                Set32(Member(0, 0x94), Zero),
+                Set32(Member(0, 0x98), Zero),
+                Set32(Member(0, 0x9c), Zero),
+                Set32(Member(0, 0xa0), Zero),
+                Set32(Member(0, 0xa4), Zero),
+                Set32(Member(0, 0xa8), Zero),
+                Set32(Member(0, 0xac), Zero),
+                Set32(Member(0, 0xb0), Zero),
+                Set32(Member(0, 0xb4), Zero),
                 Set32(Member(0, 0x60), Bits(0x0800_0000)),
                 Set32(Global(0x011c_3f2c), Sample(11)),
                 Answer(0x0040_13e0, &[Zero]),
-                Answer(
-                    0x0059_6190,
-                    &[
-                        Sample(2),
-                        Sample(3),
-                        Sample(4),
-                        Sample(5),
-                        Sample(6),
-                        Sample(7),
-                    ],
-                ),
                 Answer(0x0048_4e60, &[Sample(9)]),
                 Answer(0x0048_5d50, &[Sample(10)]),
                 Answer(0x0046_1600, &[Zero]),
@@ -458,6 +461,7 @@ fn media_location_controller_init_item_paths() {
         ],
         false,
     )
+    .translation_calls_plainly(&[0x0059_6190])
     .run()
     .assert_same();
 }
@@ -554,7 +558,6 @@ fn tes_challenge_save_paths() {
                 Answer(0x0048_cca0, &[Sample(5)]),
                 Answer(0x0048_2cb0, &[Sample(6)]),
                 Answer(0x0040_1500, &[Bits(1), Zero]),
-                Answer(0x005f_5480, &[Sample(8)]),
                 Answer(0x0048_5e20, &[Sample(9)]),
                 Answer(0x0048_5680, &[Sample(18)]),
             ],
@@ -586,7 +589,6 @@ fn tes_challenge_save_paths() {
                 Answer(0x0048_2cb0, &[Sample(6)]),
                 Answer(0x0040_1500, &[Zero, Bits(1)]),
                 Answer(0x0048_5e20, &[Sample(9)]),
-                Answer(0x005f_5480, &[Sample(11)]),
                 Answer(0x0048_5680, &[Sample(18)]),
             ],
             &[
@@ -609,6 +611,7 @@ fn tes_challenge_save_paths() {
         ],
         false,
     )
+    .translation_calls_plainly(&[0x005f_5480])
     .run()
     .assert_same();
 }
@@ -875,13 +878,14 @@ fn tesnpc_get_weight_paths() {
                     Set32(Global(0x0101_2060), Zero),
                     Set32(Global(0x0101_2064), Bits(0x3773_8000)),
                     Set32(Member(0, 0x1f8), Bits(0x2700)),
-                    Answer(0x004a_c110, &[Bits(1)]),
-                    Answer(0x005f_0cc0, &[Sample(7)]),
-                    Answer(0x0060_42d0, &[Sample(8)]),
+                    Region(2, 0x70),
+                    Answer(0x004a_c110, &[Bits(1), At(2)]),
+                    Answer(0x005f_0cc0, &[Bits(1)]),
                 ],
             ],
             true,
         )
+        .translation_calls_plainly(&[0x0060_42d0])
         .run()
         .assert_same();
 }
@@ -914,14 +918,16 @@ fn ni_pointer_invoke_get_bool_setting_value_paths() {
                 Answer(0x0066_b0d0, &[Sample(7)]),
             ],
             &[
-                Arguments(&[Bits(1), Zero, Sample(2)]),
+                Arguments(&[At(5), Zero, Sample(2)]),
                 Region(3, 4),
                 Region(4, 0x24),
+                Region(5, 0x1f4),
                 Set32(Global(0x011d_ea3c), At(4)),
                 Set8(Member(3, 0), Zero),
                 Set32(Member(4, 0x20), Zero),
+                Set32(Member(5, 0x1f0), Zero),
                 Answer(0x0040_8d60, &[At(3)]),
-                Answer(0x0060_4310, &[Zero]),
+                Answer(0x0048_4ee0, &[Zero]),
                 Answer(0x0066_b0d0, &[Sample(11)]),
             ],
             &[
@@ -931,20 +937,31 @@ fn ni_pointer_invoke_get_bool_setting_value_paths() {
                 Set32(Global(0x011d_ea3c), At(4)),
                 Set8(Member(3, 0), Zero),
                 Set32(Member(4, 0x20), Zero),
+                Region(6, 0x11a0),
+                Set32(Global(0x011d_59e8), At(6)),
                 Answer(0x0040_8d60, &[At(3)]),
-                Answer(0x0060_45f0, &[Sample(8)]),
                 Answer(0x0066_b0d0, &[Sample(9)]),
             ],
             &[
-                Arguments(&[Bits(1), Zero, Sample(2)]),
+                Arguments(&[At(5), Zero, Sample(2)]),
                 Region(3, 4),
                 Region(4, 0x24),
+                Region(5, 0x1f4),
+                Region(6, 4),
+                Region(7, 0x10),
+                Region(8, 8),
                 Set32(Global(0x011d_ea3c), At(4)),
                 Set8(Member(3, 0), Zero),
                 Set32(Member(4, 0x20), Zero),
+                Set32(Member(5, 0x1f0), Zero),
                 Set32(Global(0x011d_ea10), Sample(13)),
                 Answer(0x0040_8d60, &[At(3)]),
-                Answer(0x0060_4310, &[Bits(1)]),
+                Answer(0x0048_4ee0, &[At(6)]),
+                Answer(0x004a_c110, &[At(7)]),
+                Answer(0x0089_1170, &[At(8), At(8)]),
+                Answer(0x0045_64f0, &[Bits(1)]),
+                SlotAt(Member(5, 0x30), 9, 0x2c, &[Zero]),
+                Answer(0x0040_6d00, &[Zero]),
                 Answer(0x0063_3c90, &[Sample(12)]),
                 Answer(0x0045_68c0, &[Sample(14)]),
                 Answer(0x006e_5cc0, &[Sample(15)]),
@@ -953,6 +970,7 @@ fn ni_pointer_invoke_get_bool_setting_value_paths() {
         ],
         false,
     )
+    .translation_calls_plainly(&[0x0060_4310, 0x0060_45f0])
     .run()
     .assert_same();
 }
@@ -1026,7 +1044,6 @@ fn tes_skill_save_paths() {
                     Answer(0x0048_2cb0, &[Sample(4)]),
                     Answer(0x0048_e370, &[Sample(5)]),
                     Answer(0x0040_1500, &[Bits(1), Zero]),
-                    Answer(0x0061_80a0, &[Sample(7)]),
                     Answer(0x0048_5e20, &[Sample(8)]),
                     Answer(
                         0x0048_2cd0,
@@ -1058,7 +1075,6 @@ fn tes_skill_save_paths() {
                     Answer(0x0048_e370, &[Sample(5)]),
                     Answer(0x0040_1500, &[Zero, Bits(1)]),
                     Answer(0x0048_5e20, &[Sample(8)]),
-                    Answer(0x0061_80a0, &[Sample(10)]),
                     Answer(
                         0x0048_2cd0,
                         &[Sample(11), Sample(12), Sample(13), Sample(14)],
@@ -1068,6 +1084,7 @@ fn tes_skill_save_paths() {
             ],
             false,
         )
+        .translation_calls_plainly(&[0x0061_80a0])
         .run()
         .assert_same();
 }
@@ -1089,7 +1106,226 @@ fn combatformulas_query_combat_style_attack_hand_bonus_paths() {
 
 #[test]
 fn combat_formulas_calc_weapon_damage_for_display_paths() {
-    Diff::new(entry!(0x0064_50f0, entry_conditions::combat_formulas_calc_weapon_damage_for_display(Ptr, f32, Ptr, Ptr) -> f32)).with_paths(&[&[Arguments(&[Zero, Sample(1), Zero, Zero]), Set32(Global(0x011d_ea3c),Zero), Answer(0x0064_5380, &[Sample(5)]), Answer(0x0064_4ce0, &[Sample(11)]), Answer(0x0052_5980, &[Zero]), Answer(0x005e_58f0, &[Sample(19)])], &[Arguments(&[Zero, Sample(1), Zero, Zero]), Set32(Global(0x011d_ea3c),Bits(1)), Answer(0x0064_5380, &[Sample(5)]), Answer(0x0064_4ce0, &[Sample(11)]), Answer(0x0052_5980, &[Zero]), Answer(0x005e_58f0, &[Sample(19)])], &[Arguments(&[Bits(1), Sample(1), Zero, Zero]), Set32(Global(0x011d_ea3c),Zero), Answer(0x0064_5380, &[Sample(5)]), Answer(0x0052_4b40, &[Zero]), Answer(0x0064_4ce0, &[Sample(11)]), Answer(0x0052_5980, &[Zero, Zero]), Answer(0x005e_58f0, &[Sample(19)])], &[Arguments(&[Bits(1), Sample(1), Zero, Zero]), Set32(Global(0x011d_ea3c),Zero), Answer(0x0064_5380, &[Sample(5)]), Answer(0x0052_4b40, &[Bits(1)]), Answer(0x0064_50c0, &[Zero]), Answer(0x0064_4ce0, &[Sample(11)]), Answer(0x0052_5980, &[Zero, Zero]), Answer(0x005e_58f0, &[Sample(19)])], &[Arguments(&[Bits(1), Sample(1), Zero, Zero]), Set32(Global(0x011d_ea3c),Zero), Answer(0x0064_5380, &[Sample(5)]), Answer(0x0052_4b40, &[Bits(1)]), Answer(0x0064_50c0, &[Bits(1)]), Answer(0x0064_5320, &[Sample(8), Sample(10)]), Answer(0x0064_4ce0, &[Sample(9)]), Answer(0x0052_5980, &[Zero, Zero]), Answer(0x005e_58f0, &[Sample(19)])], &[Arguments(&[Bits(1), Sample(1), Zero, Zero]), Set32(Global(0x011d_ea3c),Bits(1)), Answer(0x0064_5380, &[Sample(5)]), Answer(0x0052_4b40, &[Bits(1)]), Answer(0x0064_50c0, &[Bits(1)]), Answer(0x0064_5320, &[Sample(8), Sample(10)]), Answer(0x0064_4ce0, &[Sample(9)]), Answer(0x0052_5980, &[Zero, Zero]), Answer(0x005e_58f0, &[Sample(19)])], &[Arguments(&[Bits(1), Sample(1), Zero, Bits(1)]), Set32(Global(0x011d_ea3c),Zero), Answer(0x0064_5380, &[Sample(5)]), Answer(0x0052_4b40, &[Bits(1)]), Answer(0x0064_50c0, &[Bits(1)]), Answer(0x0064_5320, &[Sample(8), Sample(10)]), Answer(0x0064_4ce0, &[Sample(9)]), Answer(0x005e_58f0, &[Sample(19)])], &[Arguments(&[Bits(8), Sample(1), Zero, Zero]), Set32(Global(0x011d_ea3c),Zero), Answer(0x0064_5380, &[Sample(5)]), Answer(0x0052_4b40, &[Zero]), Answer(0x0064_4ce0, &[Sample(11)]), Answer(0x0052_5980, &[Bits(1)]), Answer(0x0092_3000, &[Sample(14)]), Answer(0x0059_a030, &[Sample(15)]), Answer(0x005e_58f0, &[Sample(19)])], &[Arguments(&[Bits(2), Sample(1), Bits(1), Zero]), Set32(Global(0x011d_ea3c),Zero), Answer(0x0064_5380, &[Sample(5)]), Answer(0x0052_4b40, &[Zero]), Answer(0x0064_4ce0, &[Sample(11)]), Answer(0x0052_5980, &[Bits(1)]), Answer(0x0092_3000, &[Sample(14)]), Answer(0x0059_a030, &[Sample(15)]), Answer(0x004b_da70, &[Zero]), Answer(0x005e_58f0, &[Sample(19)])], &[Arguments(&[Bits(2), Sample(1), Bits(0x8000_0000), Zero]), Set32(Global(0x011d_ea3c),Bits(0x80)), Set32(Global(0x0105_1678),Sample(17)), Set32(Global(0x0105_167c),Sample(18)), Answer(0x0064_5380, &[Sample(5)]), Answer(0x0052_4b40, &[Zero]), Answer(0x0064_4ce0, &[Sample(11)]), Answer(0x0052_5980, &[Bits(0xffff_fffc)]), Answer(0x0092_3000, &[Sample(14)]), Answer(0x0059_a030, &[Sample(15)]), Answer(0x004b_da70, &[Bits(4)]), Answer(0x005e_58f0, &[Sample(19)])]], true).run().assert_same();
+    Diff::new(entry!(
+        0x0064_50f0,
+        entry_conditions::combat_formulas_calc_weapon_damage_for_display(Ptr, f32, Ptr, Ptr) -> f32
+    ))
+    .with_paths(
+        &[
+            &[
+                Arguments(&[Zero, Sample(1), Zero, Zero]),
+                Region(4, 4),
+                Set32(Global(0x011d_ea3c), Zero),
+                Set32(Global(0x0101_6410), Sample(2)),
+                Answer(0x0064_5380, &[Sample(5)]),
+                Answer(0x0040_3e20, &[At(4)]),
+                Answer(0x0064_6d00, &[Sample(6)]),
+                Answer(0x00ec_43fb, &[Zero]),
+                Answer(0x0052_5980, &[Zero]),
+                Answer(0x005e_58f0, &[Sample(19)]),
+            ],
+            &[
+                Arguments(&[Zero, Sample(1), Zero, Zero]),
+                Region(4, 4),
+                Region(6, 0xa8),
+                Region(8, 4),
+                Region(9, 4),
+                Set32(Global(0x011d_ea3c), At(6)),
+                Set32(Global(0x0101_6410), Bits(0x42c8_0000)),
+                Set32(Global(0x0101_2060), Zero),
+                Set32(Global(0x0101_2064), Zero),
+                Set32(Global(0x0101_1590), Zero),
+                Set32(Global(0x0101_1594), Bits(0x4000_0000)),
+                SlotAt(
+                    Member(6, 0xa4),
+                    30,
+                    0xc,
+                    &[Sample(10), Sample(11), Sample(12)],
+                ),
+                Answer(0x0064_5380, &[Sample(5)]),
+                Answer(0x0040_3e20, &[At(4), At(8), At(9)]),
+                Answer(0x0040_ebd0, &[Sample(13), Sample(14)]),
+                Answer(0x0066_ef50, &[Sample(15)]),
+                Answer(0x0064_6d00, &[Sample(6)]),
+                Answer(0x00ec_43fb, &[Zero]),
+                Answer(0x0052_5980, &[Zero]),
+                Answer(0x005e_58f0, &[Sample(19)]),
+            ],
+            &[
+                Arguments(&[At(5), Sample(1), Zero, Zero]),
+                Region(4, 4),
+                Region(5, 0xa0),
+                Set32(Global(0x011d_ea3c), Zero),
+                Set32(Global(0x0101_6410), Sample(2)),
+                SlotAt(Member(5, 0x9c), 31, 0x10, &[Sample(7)]),
+                Answer(0x0064_5380, &[Sample(5)]),
+                Answer(0x0052_4b40, &[Zero, Zero]),
+                Answer(0x008d_85e0, &[Sample(3)]),
+                Answer(0x0040_3e20, &[At(4)]),
+                Answer(0x0044_6390, &[Zero, Zero]),
+                Answer(0x0052_5ae0, &[Zero]),
+                Answer(0x0064_6d00, &[Sample(6)]),
+                Answer(0x00ec_43fb, &[Zero]),
+                Answer(0x0052_5980, &[Zero, Zero]),
+                Answer(0x005e_58f0, &[Sample(19)]),
+            ],
+            &[
+                Arguments(&[At(5), Sample(1), Zero, Zero]),
+                Region(4, 4),
+                Region(5, 0xa0),
+                Set32(Global(0x011d_ea3c), Zero),
+                Set32(Global(0x0101_6410), Sample(2)),
+                SlotAt(Member(5, 0x9c), 31, 0x10, &[Sample(7)]),
+                Answer(0x0064_5380, &[Sample(5)]),
+                Answer(0x0052_4b40, &[Bits(1), Zero]),
+                Answer(0x0064_50c0, &[Zero]),
+                Answer(0x008d_85e0, &[Sample(3)]),
+                Answer(0x0040_3e20, &[At(4)]),
+                Answer(0x0044_6390, &[Zero, Zero]),
+                Answer(0x0052_5ae0, &[Zero]),
+                Answer(0x0064_6d00, &[Sample(6)]),
+                Answer(0x00ec_43fb, &[Zero]),
+                Answer(0x0052_5980, &[Zero, Zero]),
+                Answer(0x005e_58f0, &[Sample(19)]),
+            ],
+            &[
+                Arguments(&[At(5), Sample(1), Zero, Zero]),
+                Region(4, 4),
+                Region(5, 0xa0),
+                Set32(Global(0x011d_ea3c), Zero),
+                Set32(Global(0x0101_6410), Sample(2)),
+                SlotAt(Member(5, 0x9c), 31, 0x10, &[Sample(7)]),
+                Answer(0x0064_5380, &[Sample(5)]),
+                Answer(0x0052_4b40, &[Bits(1), Zero]),
+                Answer(0x0064_50c0, &[Bits(1)]),
+                Answer(0x0064_5320, &[Sample(8), Sample(10)]),
+                Answer(0x008d_85e0, &[Sample(3)]),
+                Answer(0x0040_3e20, &[At(4)]),
+                Answer(0x0044_6390, &[Zero, Zero]),
+                Answer(0x0052_5ae0, &[Zero]),
+                Answer(0x0064_6d00, &[Sample(6)]),
+                Answer(0x00ec_43fb, &[Zero]),
+                Answer(0x0052_5980, &[Zero, Zero]),
+                Answer(0x005e_58f0, &[Sample(19)]),
+            ],
+            &[
+                Arguments(&[At(5), Sample(1), Zero, Zero]),
+                Region(4, 4),
+                Region(5, 0xa0),
+                Region(6, 0xa8),
+                Set32(Global(0x011d_ea3c), At(6)),
+                SlotAt(Member(5, 0x9c), 31, 0x10, &[Sample(7)]),
+                SlotAt(Member(6, 0xa4), 30, 0xc, &[Sample(10)]),
+                Answer(0x0064_5380, &[Sample(5)]),
+                Answer(0x0052_4b40, &[Bits(1), Zero]),
+                Answer(0x0064_50c0, &[Bits(1), Zero]),
+                Answer(0x0064_5320, &[Sample(8), Sample(9)]),
+                Answer(0x008d_85e0, &[Sample(3)]),
+                Answer(0x0040_3e20, &[At(4)]),
+                Answer(0x0044_6390, &[Zero, Zero]),
+                Answer(0x0066_ef50, &[Sample(15)]),
+                Answer(0x0052_5ae0, &[Zero]),
+                Answer(0x0064_6d00, &[Sample(6)]),
+                Answer(0x00ec_43fb, &[Zero]),
+                Answer(0x0052_5980, &[Zero, Zero]),
+                Answer(0x005e_58f0, &[Sample(19)]),
+            ],
+            &[
+                Arguments(&[At(5), Sample(1), Zero, Bits(1)]),
+                Region(4, 4),
+                Region(5, 0xa0),
+                Set32(Global(0x011d_ea3c), Zero),
+                Set32(Global(0x0101_6410), Sample(2)),
+                SlotAt(Member(5, 0x9c), 31, 0x10, &[Sample(7)]),
+                Answer(0x0064_5380, &[Sample(5)]),
+                Answer(0x0052_4b40, &[Bits(1), Zero]),
+                Answer(0x0064_50c0, &[Bits(1)]),
+                Answer(0x0064_5320, &[Sample(8), Sample(10)]),
+                Answer(0x008d_85e0, &[Sample(3)]),
+                Answer(0x0040_3e20, &[At(4)]),
+                Answer(0x0044_6390, &[Zero, Zero]),
+                Answer(0x0052_5ae0, &[Zero]),
+                Answer(0x0064_6d00, &[Sample(6)]),
+                Answer(0x00ec_43fb, &[Zero]),
+                Answer(0x0092_3000, &[Sample(14)]),
+                Answer(0x0059_a030, &[Sample(15)]),
+                Answer(0x005e_58f0, &[Sample(19)]),
+            ],
+            &[
+                Arguments(&[At(5), Sample(1), Zero, Zero]),
+                Region(4, 4),
+                Region(5, 0xa0),
+                Set32(Global(0x011d_ea3c), Zero),
+                Set32(Global(0x0101_6410), Sample(2)),
+                SlotAt(Member(5, 0x9c), 31, 0x10, &[Sample(7)]),
+                Answer(0x0064_5380, &[Sample(5)]),
+                Answer(0x0052_4b40, &[Zero, Zero]),
+                Answer(0x008d_85e0, &[Sample(3)]),
+                Answer(0x0040_3e20, &[At(4)]),
+                Answer(0x0044_6390, &[Zero, Zero]),
+                Answer(0x0052_5ae0, &[Zero]),
+                Answer(0x0064_6d00, &[Sample(6)]),
+                Answer(0x00ec_43fb, &[Zero]),
+                Answer(0x0052_5980, &[Bits(1)]),
+                Answer(0x0092_3000, &[Sample(14)]),
+                Answer(0x0059_a030, &[Sample(15)]),
+                Answer(0x005e_58f0, &[Sample(19)]),
+            ],
+            &[
+                Arguments(&[At(5), Sample(1), Bits(1), Zero]),
+                Region(4, 4),
+                Region(5, 0xa0),
+                Set32(Global(0x011d_ea3c), Zero),
+                Set32(Global(0x0101_6410), Sample(2)),
+                SlotAt(Member(5, 0x9c), 31, 0x10, &[Sample(7)]),
+                Answer(0x0064_5380, &[Sample(5)]),
+                Answer(0x0052_4b40, &[Zero, Zero]),
+                Answer(0x008d_85e0, &[Sample(3)]),
+                Answer(0x0040_3e20, &[At(4)]),
+                Answer(0x004b_d8d0, &[Sample(11)]),
+                Answer(0x0044_6390, &[Zero, Zero]),
+                Answer(0x0052_5ae0, &[Zero]),
+                Answer(0x0064_6d00, &[Sample(6)]),
+                Answer(0x00ec_43fb, &[Zero]),
+                Answer(0x0052_5980, &[Bits(1)]),
+                Answer(0x0092_3000, &[Sample(14)]),
+                Answer(0x0059_a030, &[Sample(15)]),
+                Answer(0x004b_da70, &[Zero]),
+                Answer(0x005e_58f0, &[Sample(19)]),
+            ],
+            &[
+                Arguments(&[At(5), Sample(1), Bits(0x8000_0000), Zero]),
+                Region(4, 4),
+                Region(5, 0xa0),
+                Region(6, 0xa8),
+                Set32(Global(0x011d_ea3c), At(6)),
+                Set32(Global(0x0105_1678), Sample(17)),
+                Set32(Global(0x0105_167c), Sample(18)),
+                SlotAt(Member(5, 0x9c), 31, 0x10, &[Sample(7)]),
+                SlotAt(Member(6, 0xa4), 30, 0xc, &[Sample(10)]),
+                Answer(0x0064_5380, &[Sample(5)]),
+                Answer(0x0052_4b40, &[Zero, Zero]),
+                Answer(0x0064_50c0, &[Zero]),
+                Answer(0x008d_85e0, &[Sample(3)]),
+                Answer(0x0040_3e20, &[At(4)]),
+                Answer(0x004b_d8d0, &[Sample(11)]),
+                Answer(0x0044_6390, &[Zero, Zero]),
+                Answer(0x0066_ef50, &[Sample(15)]),
+                Answer(0x0052_5ae0, &[Zero]),
+                Answer(0x0064_6d00, &[Sample(6)]),
+                Answer(0x00ec_43fb, &[Zero]),
+                Answer(0x0052_5980, &[Bits(0xffff_fffc)]),
+                Answer(0x0092_3000, &[Sample(14)]),
+                Answer(0x0059_a030, &[Sample(15)]),
+                Answer(0x004b_da70, &[Bits(4)]),
+                Answer(0x005e_58f0, &[Sample(19)]),
+            ],
+        ],
+        true,
+    )
+    .translation_calls_plainly(&[0x0064_4ce0, 0x0064_6800])
+    .run()
+    .assert_same();
 }
 
 #[test]
@@ -1121,21 +1357,30 @@ fn combat_formulas_calc_hand_to_hand_damage_paths() {
     .with_paths(
         &[
             &[
-                Arguments(&[Sample(0), Zero, At(2), At(3)]),
+                Arguments(&[Zero, Zero, At(2), At(3)]),
                 Region(2, 4),
                 Region(3, 4),
+                Region(4, 4),
                 Set32(Global(0x0101_1588), Sample(6)),
                 Set32(Global(0x0101_158c), Sample(7)),
-                Answer(0x0064_4ce0, &[Sample(4)]),
+                Set32(Global(0x0101_6410), Sample(8)),
+                Answer(0x0040_3e20, &[At(4)]),
+                Answer(0x0064_6d00, &[Sample(9)]),
+                Answer(0x00ec_43fb, &[Zero]),
             ],
             &[
-                Arguments(&[Sample(0), Bits(0x80), At(2), Bits(0x3433_0000)]),
+                Arguments(&[Zero, Bits(0x80), At(2), Bits(0x3433_0000)]),
                 Region(2, 4),
-                Answer(0x0064_4ce0, &[Sample(4)]),
+                Region(4, 4),
+                Set32(Global(0x0101_6410), Sample(8)),
+                Answer(0x0040_3e20, &[At(4)]),
+                Answer(0x0064_6d00, &[Sample(9)]),
+                Answer(0x00ec_43fb, &[Zero]),
             ],
         ],
         true,
     )
+    .translation_calls_plainly(&[0x0064_4ce0])
     .run()
     .assert_same();
 }
@@ -1181,18 +1426,29 @@ fn combatformulas_query_case_paths() {
         .with_paths(
             &[
                 &[
-                    Arguments(&[Sample(0), Bits(8)]),
-                    Set32(Global(0x0101_1590), Sample(4)),
-                    Set32(Global(0x0101_1594), Sample(5)),
-                    Answer(0x0064_6800, &[Sample(2), Sample(3)]),
+                    Arguments(&[At(0), Bits(8)]),
+                    Region(0, 4),
+                    Set32(Global(0x0101_6410), Bits(0x42c8_0000)),
+                    Set32(Global(0x0101_2060), Zero),
+                    Set32(Global(0x0101_2064), Zero),
+                    Set32(Global(0x0101_1590), Zero),
+                    Set32(Global(0x0101_1594), Bits(0x4000_0000)),
+                    Slot(0, 0xc, &[Sample(2), Sample(3)]),
+                    Answer(0x0040_ebd0, &[Sample(4), Sample(5)]),
                 ],
                 &[
-                    Arguments(&[Sample(0), Bits(0x1c)]),
-                    Answer(0x0064_6800, &[Sample(6)]),
+                    Arguments(&[At(0), Bits(0x1c)]),
+                    Region(0, 4),
+                    Set32(Global(0x0101_6410), Bits(0x42c8_0000)),
+                    Set32(Global(0x0101_2060), Zero),
+                    Set32(Global(0x0101_2064), Zero),
+                    Slot(0, 0xc, &[Sample(6)]),
+                    Answer(0x0040_ebd0, &[Sample(7)]),
                 ],
             ],
             true,
         )
+        .translation_calls_plainly(&[0x0064_6800])
         .run()
         .assert_same();
 }
@@ -2409,21 +2665,24 @@ fn query_setting_paths() {
     )
     .with_paths(
         &[&[
-            Arguments(&[
-                Sample(0),
-                Sample(1),
-                Sample(2),
-                Sample(3),
-                Sample(4),
-                Sample(5),
-                Sample(6),
-            ]),
+            Arguments(&[At(0), Zero, Zero, Bits(1), Bits(1), Bits(1), Bits(1)]),
+            Region(0, 4),
             Region(8, 4),
-            Answer(0x0064_7d10, &[Sample(7)]),
-            Answer(0x0040_3e20, &[At(8)]),
+            Set32(Global(0x0101_2060), Zero),
+            Set32(Global(0x0101_2064), Zero),
+            Set32(Global(0x0101_2070), Zero),
+            Set32(Global(0x0101_2074), Bits(0x3ff0_0000)),
+            Set32(Global(0x0101_1590), Zero),
+            Set32(Global(0x0101_1594), Bits(0x4000_0000)),
+            Set32(Global(0x0103_1148), Bits(0x47ae_147b)),
+            Set32(Global(0x0103_114c), Bits(0x3f84_7ae1)),
+            Answer(0x0064_6800, &[Sample(4), Sample(5)]),
+            Slot(0, 0xc, &[Sample(3)]),
+            Answer(0x0040_3e20, &[At(8), At(8), At(8), At(8), At(8), At(8)]),
         ]],
         true,
     )
+    .translation_calls_plainly(&[0x0064_7d10])
     .run()
     .assert_same();
 }
@@ -2470,11 +2729,14 @@ fn gameplayformulas_query_argument_2_paths() {
     )
     .with_paths(
         &[&[
-            Arguments(&[Sample(0), Sample(1)]),
-            Answer(0x0064_8cb0, &[Sample(2)]),
+            Arguments(&[Sample(0), Bits(2)]),
+            Region(2, 4),
+            Set32(Global(0x0119_b340), Sample(3)),
+            Answer(0x0040_3e20, &[At(2)]),
         ]],
         true,
     )
+    .translation_calls_plainly(&[0x0064_8cb0])
     .run()
     .assert_same();
 }
@@ -2928,9 +3190,11 @@ fn tes_attack_damage_form_query_argument_paths() {
         .with_paths(
             &[
                 &[
-                    Arguments(&[Zero, Zero]),
+                    Arguments(&[At(1), Zero]),
+                    Prefix(1, 0x100),
+                    Region(1, 0x30),
                     Answer(0x0040_6d70, &[Bits(1)]),
-                    Answer(0x005f_8f70, &[Sample(3)]),
+                    Answer(0x0046_1560, &[Zero]),
                 ],
                 &[
                     Arguments(&[Zero, Zero]),
@@ -2946,6 +3210,7 @@ fn tes_attack_damage_form_query_argument_paths() {
             ],
             false,
         )
+        .translation_calls_plainly(&[0x005f_8f70])
         .run()
         .assert_same();
 }
@@ -3007,11 +3272,24 @@ fn tesnpc_copy_paths() {
                     Slot(0, 0x18c, &[Sample(21)]),
                     SlotAt(Member(1, 0x30), 128, 0x58, &[Sample(22)]),
                     SlotAt(Member(0, 0x30), 129, 0x5c, &[Sample(23)]),
-                    Answer(0x0060_3790, &[Sample(24)]),
+                    Region(2, 8),
+                    Set32(Member(2, 4), Zero),
+                    Set32(Global(0x011d_ea3c), Zero),
+                    Answer(0x0060_2170, &[At(3), At(2), At(3)]),
+                    Answer(0x0047_0470, &[Sample(25)]),
+                    Answer(0x0060_3b50, &[Sample(26)]),
+                    Answer(0x0060_2130, &[Sample(27)]),
+                    Answer(0x0060_2150, &[Sample(28)]),
+                    Answer(0x0041_69d0, &[Sample(29)]),
+                    Answer(0x0090_5820, &[Sample(30)]),
+                    Answer(0x0060_1800, &[Sample(31), Sample(32)]),
+                    Answer(0x0065_29a0, &[Sample(33)]),
+                    Answer(0x004c_0cd0, &[Sample(34)]),
                 ],
             ],
             true,
         )
+        .translation_calls_plainly(&[0x0060_3790])
         .run()
         .assert_same();
 }
@@ -3237,10 +3515,21 @@ fn tes_creature_destruct_paths() {
             Answer(0x005f_7b80, &[Sample(17)]),
             Answer(0x0048_9ae0, &[Sample(18)]),
             Answer(0x0047_fdf0, &[Sample(19)]),
-            Answer(0x005f_77b0, &[Sample(20)]),
+            Answer(0x0047_5380, &[Sample(20)]),
+            Answer(0x0048_9070, &[Sample(21)]),
+            Answer(0x0059_1300, &[Sample(22)]),
+            Answer(0x0047_f9f0, &[Sample(23)]),
+            Answer(0x0047_ffa0, &[Sample(24)]),
+            Answer(0x0048_7200, &[Sample(25)]),
+            Answer(0x0047_ecb0, &[Sample(26)]),
+            Answer(0x0048_d060, &[Sample(27)]),
+            Answer(0x0048_1680, &[Sample(28)]),
+            Answer(0x0047_c880, &[Sample(29)]),
+            Answer(0x0050_f740, &[Sample(30)]),
         ]],
         false,
     )
+    .translation_calls_plainly(&[0x005f_77b0])
     .run()
     .assert_same();
 }
@@ -3251,7 +3540,8 @@ fn tesnpc_tesnpc_paths() {
         .with_paths(
             &[&[
                 Arguments(&[At(0)]),
-                Region(0, 0x1ec),
+                Region(0, 0x20c),
+                Set32(Global(0x011d_e45c), Sample(30)),
                 Answer(0x005f_75e0, &[Sample(1)]),
                 Answer(0x0048_b800, &[Sample(2)]),
                 Answer(0x00ec_782f, &[Sample(18)]),
@@ -3259,7 +3549,16 @@ fn tesnpc_tesnpc_paths() {
                 Answer(0x0096_a2d0, &[Sample(22)]),
                 Answer(0x0060_b9e0, &[Sample(23)]),
                 Answer(0x004f_15a0, &[Sample(24)]),
-                Answer(0x0060_1570, &[Sample(25)]),
+                Answer(0x0047_c850, &[Zero]),
+                Answer(0x0066_b0d0, &[Sample(31), Sample(32)]),
+                Answer(0x006e_5cc0, &[Sample(33)]),
+                Answer(0x0060_1800, &[Sample(34)]),
+                Answer(0x0065_21e0, &[Sample(35)]),
+                Answer(0x0065_29a0, &[Sample(36)]),
+                Answer(0x0096_11e0, &[Bits(1), Zero, Bits(1), Zero]),
+                Answer(0x0060_b3b0, &[Sample(37), Sample(38)]),
+                Answer(0x005f_7b50, &[Sample(39)]),
+                Answer(0x006e_cd40, &[Sample(40)]),
                 Answer(0x0047_ef50, &[Sample(26)]),
                 Answer(0x0047_ee00, &[Sample(27)]),
                 Answer(0x0047_eed0, &[Sample(28)]),
@@ -3267,6 +3566,7 @@ fn tesnpc_tesnpc_paths() {
             ]],
             false,
         )
+        .translation_calls_plainly(&[0x0060_1570])
         .run()
         .assert_same();
 }

@@ -68,8 +68,6 @@ const SETTINGS_CLOTHING_VALUE: [u32; 2] = [0x011d_0d14, 0x011d_043c];
 const CLOTHING_CAP_COMPARE: u32 = 0x0101_7a40;
 const CLOTHING_CAP_VALUE: u32 = 0x0101_6410;
 const SETTING_OF_8D3290: u32 = 0x011c_d0fc;
-/// `CombatFormulas::CalcHandToHandDamage`.
-const CALC_HAND_TO_HAND_DAMAGE: u32 = 0x0064_6310;
 /// `SpectatorPackage::SpectatorPackage`.
 const SPECTATOR_PACKAGE_CONSTRUCT: u32 = 0x009f_72f0;
 /// The three animation globals the update makes its objects from.
@@ -348,14 +346,16 @@ pub fn armor_rating(e: &mut Engine, this: Ptr) -> f32 {
 /// the two stack floats it writes, the first truncated (`_ftol2`).
 pub fn hand_to_hand_damage(e: &mut Engine, this: Ptr) -> i32 {
     let first = e.with_stack(8, |e, block| {
-        e.call(
-            CALC_HAND_TO_HAND_DAMAGE,
-            &args![
-                value_owner(this),
-                0u32,
-                block.addr().wrapping_add(4),
-                block.addr()
-            ],
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0064_6310,
+            crate::forms::entry_conditions::combat_formulas_calc_hand_to_hand_damage(
+                e,
+                crate::word_as(value_owner(this)),
+                crate::word_as(0u32),
+                crate::word_as(block.addr().wrapping_add(4)),
+                crate::word_as(block.addr())
+            )
         );
         e.mem.f32(block.addr().wrapping_add(4))
     });
@@ -674,7 +674,15 @@ fn start_target_package(
     } else {
         0
     };
-    e.call(0x0067_f140, &args![location, 0u32]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0067_f140,
+        crate::forms::entry_conditions::package_location_set_loc_type(
+            e,
+            crate::word_as(location),
+            crate::word_as(0u32)
+        )
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0067_f3c0,

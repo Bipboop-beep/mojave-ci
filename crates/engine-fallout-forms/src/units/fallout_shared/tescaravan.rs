@@ -187,7 +187,7 @@ pub fn fn_0059afc0(e: &mut Engine, this: Ptr) {
     for (offset, vtable) in MONEY_VTABLES {
         e.mem.set_u32(base + offset, vtable);
     }
-    fn_0059b0e0(e, this);
+    e.inline_helper().call(0x0059_b0e0, &args![this]);
     e.call(
         0x00ec_5fce,
         &args![base + 0x8c, 0x20u32, 2u32, 0x0048_a490u32],

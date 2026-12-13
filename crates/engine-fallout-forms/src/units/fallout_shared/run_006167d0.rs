@@ -35,9 +35,9 @@ fn setting_float(e: &mut Engine, setting: u32) -> f64 {
 /// either side of a comparison fails it).
 pub fn fn_00616950(e: &mut Engine, this: Ptr, positive: i32) -> u8 {
     let fraction = if positive == 1 {
-        fn_00616a20(e, this)
+        e.inline_helper().call(0x0061_6a20, &args![this]).f32()
     } else {
-        fn_00616a40(e, this)
+        e.inline_helper().call(0x0061_6a40, &args![this]).f32()
     };
     // FSTP float, then FLD float for each comparison.
     let fraction = x87_load32(fraction.to_bits());

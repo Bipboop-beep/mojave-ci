@@ -90,7 +90,6 @@ const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 const INVENTORY_ADD_ITEM_CHANGE: u32 = 0x004c_3380;
 
 const PACKAGE_LOCATION_CONSTRUCTOR: u32 = 0x0067_f030;
-const PACKAGE_LOCATION_METHOD_67F140: u32 = 0x0067_f140;
 const PACKAGE_TARGET_CONSTRUCTOR: u32 = 0x0067_ff70;
 const PROCESS_LISTS_QUEUE_TARGET: u32 = 0x0097_3710;
 const FORCE_TEMP_3RD_PERSON: u32 = 0x0095_0340;
@@ -1409,7 +1408,15 @@ fn build_package(e: &mut Engine, kind: u32, word: u32, this: u32, reference: u32
     typed_call!(crate::magic::FAMILY, 0x0082_6b40, crate::magic::components::reanimateeffect_set(e, crate::word_as(package), true); words package, 1u32);
     typed_call!(crate::magic::FAMILY, 0x0082_6b90, crate::magic::components::reanimateeffect_set_2(e, crate::word_as(package), true); words package, 1u32);
     let location = new_object(e, 0xc, PACKAGE_LOCATION_CONSTRUCTOR);
-    e.call(PACKAGE_LOCATION_METHOD_67F140, &args![location, 0u32]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0067_f140,
+        crate::forms::entry_conditions::package_location_set_loc_type(
+            e,
+            crate::word_as(location),
+            crate::word_as(0u32)
+        )
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0067_f3c0,

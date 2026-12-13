@@ -5602,7 +5602,11 @@ pub fn tes_file_invoke_tes_file_get_chunk_data(e: &mut Engine, this: Ptr, file: 
         crate::forms::lifecycle::tes_file_get_b_must_endian_convert(e, crate::word_as(file))
     ) != 0)
     {
-        e.call(0x0059_3370, &args![this]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0059_3370,
+            crate::forms::entry_conditions::decal_words_invoke_swap_word(e, crate::word_as(this))
+        );
     }
 }
 

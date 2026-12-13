@@ -3416,8 +3416,11 @@ pub fn forward_to_member_string_destruct(e: &mut Engine, this: Ptr) {
 
 // Typed from 00617e80
 pub fn forward_10(e: &mut Engine, this: Ptr) {
-    const FORWARD_10_TARGET: u32 = 0x0061_7ea0;
-    e.call(FORWARD_10_TARGET, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0061_7ea0,
+        crate::forms::entry_conditions::fld1_update_reset_tail(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00618940

@@ -1,23 +1,6 @@
+use super::components::{component_setting, component_setting_pointer, component_store_constant};
 use crate::native::Real;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
-
-fn component_setting(e: &mut Engine, setting: u32) -> f32 {
-    let pointer = component_setting_pointer(e, setting);
-    e.mem.f32(pointer)
-}
-
-fn component_setting_pointer(e: &mut Engine, setting: u32) -> u32 {
-    engine_core::typed_call!(
-        crate::game_update::FAMILY,
-        0x0040_3e20,
-        crate::game_update::readers::setting_float(e, crate::word_as(setting))
-    )
-}
-
-fn component_store_constant(e: &mut Engine, at: u32, constant: u32) {
-    let value = e.mem.f32(constant);
-    e.mem.set_f32(at, engine_core::x87::x87_quiet(value));
-}
 
 fn component_delete_swap_map(e: &mut Engine, swap: u32, material: u32) {
     const STEP: u32 = 4;
@@ -84,7 +67,8 @@ fn component_swap_saved_data(e: &mut Engine, base: u32) {
         crate::forms::fields::read_byte_order_flag(e)
     ) != 0)
     {
-        e.call(0x0061_80a0, &args![Ptr::<()>::new(base.wrapping_add(STEP))]);
+        e.inline_helper()
+            .call(0x0061_80a0, &args![Ptr::<()>::new(base.wrapping_add(STEP))]);
     }
 }
 
@@ -98,11 +82,7 @@ fn component_actor_value_owner(actor: Ptr) -> Ptr {
 }
 
 fn component_setting_bits(e: &mut Engine, setting: u32) -> u32 {
-    let at = engine_core::typed_call!(
-        crate::game_update::FAMILY,
-        0x0040_3e20,
-        crate::game_update::readers::setting_float(e, crate::word_as(setting))
-    );
+    let at = component_setting_pointer(e, setting);
     e.mem.u32(at)
 }
 
@@ -2247,16 +2227,21 @@ pub fn tesnpc_get_weight(e: &mut Engine, this: Ptr) -> f32 {
     let zero = e.mem.f64(ZERO_DOUBLE);
     let weight = e.mem.f32(this.byte_add(F_WEIGHT).addr());
     if f64::from(weight) == zero {
-        let race = engine_core::typed_call!(
+        if engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_c110,
             crate::cell_refs::methods::tes_race_address_of_offset(e, crate::word_as(this))
-        );
-        if race != 0 {
+        ) != 0
+        {
             let sex = engine_core::typed_call!(
                 crate::forms::FAMILY,
                 0x005f_0cc0,
                 crate::forms::actor_base::get_sex(e, crate::word_as(this))
+            );
+            let race = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_c110,
+                crate::cell_refs::methods::tes_race_address_of_offset(e, crate::word_as(this))
             );
             return e
                 .inline_helper()

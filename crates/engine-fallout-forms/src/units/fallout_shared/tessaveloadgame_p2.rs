@@ -938,7 +938,10 @@ pub fn fn_008624e0(e: &mut Engine, this: Ptr<TESSaveLoadGame>, reference: Ptr) {
     let words = e.mem.bytes(source, 12);
     e.mem.write(rotation, &words);
 
-    if fn_00862430(e, this, Ptr::new(position)) {
+    if e.inline_helper()
+        .call(0x0086_2430, &args![this, position])
+        .bool()
+    {
         let id = form_key(e, reference);
         e.call(LOG_ERROR, &args![MSG_CORRUPT_LOCATION, id]);
         let mut actor = 0u32;
@@ -997,7 +1000,10 @@ pub fn fn_008624e0(e: &mut Engine, this: Ptr<TESSaveLoadGame>, reference: Ptr) {
             }
         }
     }
-    if fn_00862430(e, this, Ptr::new(rotation)) {
+    if e.inline_helper()
+        .call(0x0086_2430, &args![this, rotation])
+        .bool()
+    {
         let id = form_key(e, reference);
         e.call(LOG_ERROR, &args![MSG_CORRUPT_ANGLE, id]);
         let (x, y, z) = (

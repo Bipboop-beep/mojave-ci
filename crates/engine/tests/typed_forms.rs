@@ -12041,12 +12041,6 @@ fn pf_init_world(e: &mut Engine, step: u32) {
     e.register(0x0067_e190, pf_mark::<0x0005_0000>);
     e.register(PF_FN + 0x10, pf_mark::<0x0006_0000>);
     e.mem.set_u32(PF_DATA_VTABLE + 0x10, PF_FN + 0x10);
-    e.register(0x0067_f140, |e, a| {
-        if a[0] != 0 {
-            e.mem.set_u8(a[0], a[1] as u8);
-        }
-        ret(0)
-    });
 }
 
 /// An `InitItem` double: the word at +4 of the object it is called on marked with `M` and the
@@ -14921,13 +14915,6 @@ fn pr_load_world(e: &mut Engine) {
         e.mem.set_u32(a[0], w.swap_bytes());
         ret(0)
     });
-    e.register(0x0067_f060, |e, a| {
-        for k in 0..3 {
-            let w = e.mem.u32(a[1] + 4 * k);
-            e.mem.set_u32(a[0] + 4 * k, w ^ 0x0f06);
-        }
-        ret(a[0])
-    });
     // The data built by address: the vtable, a zero target word, then the words at +8 on.
     fn data_from<const N: u32>(e: &mut Engine, a: &[u32]) -> Ret {
         e.mem.set_u32(a[0], PF_DATA_VTABLE);
@@ -16143,8 +16130,6 @@ fn av_info_save() {
         .assert_same();
 }
 
-/// The decal's byte swap (`00593370`): each word of the 0x24 bytes swapped.
-const SWAP_DECAL_DATA: u32 = 0x0059_3370;
 // TESCaravanCard and TESCaravanDeck (`caravan`, from `run_0059a370` and `run_0059bd50`).
 
 #[test]
@@ -16161,13 +16146,6 @@ fn decal_data_save() {
                 e.mem
                     .set_u8(this + i, (i as u8).wrapping_mul(3).wrapping_add(1));
             }
-            e.register(SWAP_DECAL_DATA, |e, a| {
-                for i in (0..0x24).step_by(4) {
-                    let word = e.mem.u32(a[0] + i);
-                    e.mem.set_u32(a[0] + i, word.swap_bytes());
-                }
-                Ret::default()
-            });
             vec![this, case.word(1)]
         })
         .run()
@@ -16598,9 +16576,11 @@ fn caravan_thunk_to_base_deleting_destructor() {
     .goes_by_address(&[OPERATOR_DELETE])
     .inputs(&[Input::Of(&[0, 1, 4, 5, u32::MAX])])
     .setup(|e, c| {
-        e.register(0x0059_afc0, |_, a| ret(a[0] ^ 0xff));
+        const CARAVAN_SIZE: u32 = 0xcc;
+        const CARD_BASE: u32 = 0x3c;
+        let caravan = e.mem.alloc(CARAVAN_SIZE);
         e.register(OPERATOR_DELETE, |_, _| ret(0));
-        vec![0x1000, c.word(0)]
+        vec![caravan + CARD_BASE, c.word(0)]
     })
     .run()
     .assert_same();

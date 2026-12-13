@@ -1430,7 +1430,7 @@ pub fn fn_005fb450(e: &mut Engine, this: Ptr, given: u32) {
         return;
     }
     e.with_stack(0x160, |e, local| {
-        tescreature_tescreature(e, local);
+        e.inline_helper().call(0x005f_7230, &args![local]);
         let combat_style = e.call(0x0050_5000, &[]).u32();
         e.call(0x0081_26e0, &args![local, combat_style]);
         let mut template = 0u32;
@@ -1553,7 +1553,7 @@ pub fn fn_005fb450(e: &mut Engine, this: Ptr, given: u32) {
             }
         });
         e.call(0x0047_ccc0, &args![this, 1u32]);
-        fn_005f7900(e, local);
+        e.inline_helper().call(0x005f_7900, &args![local]);
     });
 }
 

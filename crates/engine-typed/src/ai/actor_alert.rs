@@ -234,7 +234,14 @@ pub fn weapon_position(e: &mut Engine, this: Ptr, result: Ptr, keep_world: u8) -
             0x0064_47f0,
             crate::forms::fields::combatformulas_read_f32_at_fc(e, crate::word_as(form))
         );
-        e.call(0x0064_63e0, &args![base]).f32()
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0064_63e0,
+            crate::forms::entry_conditions::combat_formulas_calc_weapon_reach(
+                e,
+                crate::word_as(base)
+            )
+        )
     } else {
         0.0
     };

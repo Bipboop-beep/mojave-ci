@@ -2018,10 +2018,8 @@ const ARMOR_SETTING_C: u32 = 0x0118_a640;
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
 /// `TESObjectWEAP::GetFormWeight` (Xbox PDB), on the weapon: a flag.
 const WEAPON_GET_WEIGHT: u32 = 0x004b_e380;
-/// `00645380` (weapon damage, `cdecl`, 13 words) and
-/// `CombatFormulas::CalcWeaponDamageForDisplay` (Xbox PDB, `cdecl`).
+/// `00645380` (weapon damage, `cdecl`, 13 words).
 const CALC_WEAPON_DAMAGE: u32 = 0x0064_5380;
-const CALC_WEAPON_DAMAGE_FOR_DISPLAY: u32 = 0x0064_50f0;
 /// `TESObjectWEAP::GetNumProjectiles`, `GetCurrentAmmo`,
 /// `GetFormClipRounds` and `GetAmmoRegenRate` (Xbox PDB), on the weapon.
 const WEAPON_GET_NUM_PROJECTILES: u32 = 0x0052_5b20;
@@ -2757,11 +2755,17 @@ fn populate_item_stats(e: &mut Engine, frame: u32, item: u32, display: u32) {
                 )
                 .f32();
             let damage_for_display = if condition > 0.0 || condition.is_nan() {
-                e.call(
-                    CALC_WEAPON_DAMAGE_FOR_DISPLAY,
-                    &args![weapon, condition, item, saved_ammo],
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0064_50f0,
+                    crate::forms::entry_conditions::combat_formulas_calc_weapon_damage_for_display(
+                        e,
+                        crate::word_as(weapon),
+                        crate::word_as(condition),
+                        crate::word_as(item),
+                        crate::word_as(saved_ammo)
+                    )
                 )
-                .f32()
             } else {
                 0.0
             };

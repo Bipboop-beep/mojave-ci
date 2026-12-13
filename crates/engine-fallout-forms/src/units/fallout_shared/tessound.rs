@@ -444,7 +444,8 @@ pub fn fn_005e2d90(e: &mut Engine, this: Ptr, form: u32) -> bool {
 /// When saved data is byte-swapped (`00401500`): `005e3020` on the sound data (+0x44).
 fn swap_sound_data(e: &mut Engine, base: u32) {
     if e.call(SWAPS_BYTE_ORDER, &[]).bool() {
-        fn_005e3020(e, Ptr::new(base.wrapping_add(0x44)));
+        e.inline_helper()
+            .call(0x005e_3020, &args![base.wrapping_add(0x44)]);
     }
 }
 

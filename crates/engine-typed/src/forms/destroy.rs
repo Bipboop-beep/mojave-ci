@@ -958,7 +958,11 @@ pub fn bgstextureset_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags
 
 // Typed from 0059af90
 pub fn tescaravan_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0059_afc0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0059_afc0,
+        crate::forms::entry_conditions::tescaravan_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 

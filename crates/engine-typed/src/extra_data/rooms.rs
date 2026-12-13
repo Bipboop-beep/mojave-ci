@@ -51,9 +51,6 @@ const DECAL_REFS_INIT: u32 = 0x0043_3ca0;
 const EXTRA_PORTAL_INIT: u32 = 0x0043_5820;
 const EXTRA_ROOM_INIT: u32 = 0x0043_58a0;
 const GUARDED_REF_DATA_INIT: u32 = 0x0043_0f30;
-/// `PatrolRefData::Compare` (`thiscall(data, other)`: true when they differ) and its destructor's
-/// body (`thiscall(data)`).
-const PATROL_DATA_COMPARE: u32 = 0x0067_c720;
 /// `NiPointer<T>::operator=(T*)` (`thiscall(at, object)`).
 const NI_POINTER_ASSIGN: u32 = 0x0066_b0d0;
 /// The master room search's visited set (`NiTMap<TESObjectREFR *, bool>`, 0x10 bytes; its
@@ -524,7 +521,15 @@ pub fn patrol_extra_new(e: &mut Engine, this: u32) -> u32 {
 /// `PatrolRefData::Compare` `0067c720` on two data).
 pub fn patrol_compare(e: &mut Engine, this: u32, other: u32) -> bool {
     compare_owned(e, this, other, |e, mine, theirs| {
-        e.call(PATROL_DATA_COMPARE, &args![mine, theirs]).bool()
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0067_c720,
+            crate::forms::entry_conditions::patrol_ref_data_compare(
+                e,
+                crate::word_as(mine),
+                crate::word_as(theirs)
+            )
+        )
     })
 }
 
