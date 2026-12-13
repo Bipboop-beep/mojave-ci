@@ -389,6 +389,7 @@ fn media_location_controller_init_item_paths() {
         0x0059_62e0,
         entry_conditions::media_location_controller_init_item(Ptr)
     ))
+    .family(&LEAVES)
     .with_paths(
         &[
             &[Arguments(&[Zero]), Answer(0x0040_13e0, &[Bits(1)])],
@@ -2406,6 +2407,12 @@ fn tessaveloadgame_test_crt_finite_paths() {
                 Answer(0x00ec_7595, &[Bits(1), Bits(1), Bits(1)]),
                 Answer(0x00ec_75b1, &[Zero, Zero, Bits(1)]),
             ],
+            &[
+                Arguments(&[Sample(0), At(1)]),
+                Region(1, 0xc),
+                Answer(0x00ec_7595, &[Bits(1), Bits(1), Bits(1)]),
+                Answer(0x00ec_75b1, &[Zero, Zero, Zero]),
+            ],
         ],
         true,
     )
@@ -3244,6 +3251,7 @@ fn tes_idle_form_check_idle_file_paths() {
 #[test]
 fn tesnpc_copy_paths() {
     Diff::new(entry!(0x0060_35e0, entry_conditions::tesnpc_copy(Ptr, Ptr)))
+        .family(&LEAVES)
         .with_paths(
             &[
                 &[Arguments(&[Zero, Zero]), Answer(0x0040_1170, &[Zero])],
