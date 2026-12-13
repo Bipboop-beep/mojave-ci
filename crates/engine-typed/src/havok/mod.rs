@@ -171,6 +171,7 @@ pub mod keyframe;
 pub mod lifecycle;
 pub mod listeners;
 pub mod maths;
+pub mod mesh_geometry;
 pub mod methods;
 pub mod mopp;
 pub mod motion;
@@ -1596,6 +1597,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(fields::funcs());
     all.extend(lifecycle::funcs());
     all.extend(listeners::funcs());
+    all.extend(mesh_geometry::funcs());
     all.extend(methods::funcs());
     all.extend(operations::funcs());
     all.extend(components::funcs());
