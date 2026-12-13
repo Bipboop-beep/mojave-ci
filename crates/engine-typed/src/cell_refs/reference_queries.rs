@@ -1388,9 +1388,7 @@ pub fn ni_point3_array_insert(e: &mut Engine, this: Ptr, index: u32, point: Ptr)
             0x009a_3910,
             crate::scene::helpers::array_next_capacity(e, crate::word_as(this))
         );
-        let vtable = e.mem.u32(this.addr());
-        let allocator = e.mem.u32(vtable + FIELD_4);
-        let new_buffer = e.call(allocator, &args![this, growth]).u32();
+        let new_buffer = e.vcall(this.addr(), FIELD_4, &args![growth]).u32();
         let old_buffer = e.mem.u32(this.addr().wrapping_add(STEP_2));
         engine_core::typed_call!(
             crate::pathing::FAMILY,
@@ -1501,9 +1499,7 @@ pub fn bgsautowater_update_step(
             0x0086_9600,
             crate::misc_arrays::arrays::fn_00869600(e, crate::word_as(this))
         );
-        let vtable = e.mem.u32(this.addr());
-        let allocator = e.mem.u32(vtable.wrapping_add(STEP_2));
-        let new_buffer = e.call(allocator, &args![this, growth]).u32();
+        let new_buffer = e.vcall(this.addr(), STEP_2, &args![growth]).u32();
         let old_buffer = e.mem.u32(this.addr().wrapping_add(STEP_2));
         engine_core::typed_call!(
             crate::pathing::FAMILY,
@@ -1617,9 +1613,7 @@ pub fn bgsautowater_update_array_set_size(e: &mut Engine, this: Ptr, index: u32,
             0x009a_3910,
             crate::scene::helpers::array_next_capacity(e, crate::word_as(this))
         );
-        let vtable = e.mem.u32(this.addr());
-        let allocator = e.mem.u32(vtable.wrapping_add(STEP_2));
-        let new_buffer = e.call(allocator, &args![this, growth]).u32();
+        let new_buffer = e.vcall(this.addr(), STEP_2, &args![growth]).u32();
         let old_buffer = e.mem.u32(this.addr().wrapping_add(STEP_2));
         engine_core::typed_call!(
             crate::pathing::FAMILY,
@@ -1710,9 +1704,7 @@ pub fn bgsautowater_update_array_set_size_2(e: &mut Engine, this: Ptr, capacity:
     e.mem.set_u32(this.addr().wrapping_add(STEP_3), 0);
     let capacity = capacity.max(size);
     if capacity != 0 {
-        let vtable = e.mem.u32(this.addr());
-        let allocator = e.mem.u32(vtable + FIELD_4);
-        let buffer = e.call(allocator, &args![this, capacity]).u32();
+        let buffer = e.vcall(this.addr(), FIELD_4, &args![capacity]).u32();
         e.mem.set_u32(this.addr().wrapping_add(STEP), buffer);
         e.mem.set_u32(this.addr().wrapping_add(STEP_3), capacity);
     }
