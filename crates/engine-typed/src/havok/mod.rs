@@ -184,6 +184,7 @@ pub mod rigid_body;
 pub mod run_0061fba0;
 pub(crate) mod sdk;
 pub mod shapes;
+pub mod simulation_operations;
 pub mod solver;
 pub mod transform_shape;
 pub mod triangle_shape;
@@ -1596,5 +1597,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(operations::funcs());
     all.extend(components::funcs());
     all.extend(records::funcs());
+    all.extend(simulation_operations::funcs());
     all
 }
