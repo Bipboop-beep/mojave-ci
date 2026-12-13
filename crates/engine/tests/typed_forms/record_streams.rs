@@ -1587,6 +1587,7 @@ fn inventorychanges_invoke_in_order_paths() {
         record_streams::inventorychanges_invoke_in_order(Ptr)
     ))
     .family(&LEAVES)
+    .family(&FORMS)
     .with_paths(
         &[
             &[Arguments(&[At(0)]), Region(0, 4), Set32(Member(0, 0), Zero)],
@@ -1597,10 +1598,15 @@ fn inventorychanges_invoke_in_order_paths() {
                 Region(2, 8),
                 Set32(Member(0, 0), At(1)),
                 Set32(Member(1, 4), At(2)),
-                Set32(Member(1, 0), Bits(1)),
+                Set32(Member(1, 0), At(3)),
+                Region(3, 12),
+                Set32(Member(3, 0), At(4)),
+                Region(4, 8),
+                Set32(Member(4, 0), Bits(1)),
+                Set32(Member(4, 4), Zero),
                 Set32(Member(2, 4), Zero),
                 Set32(Member(2, 0), Zero),
-                Answer(0x004b_ed00, &[Sample(4)]),
+                Answer(0x0042_6020, &[Sample(4)]),
             ],
             &[
                 Arguments(&[At(0)]),
@@ -2786,50 +2792,58 @@ fn tessaveloadgame_update_operator_new_paths() {
     .assert_same();
 }
 
+const MAP_STORAGE: Setup = Region(0, 0xc);
+const CLEAR_MAP: Setup = Answer(0x0043_8af0, &[Sample(2), Sample(3)]);
+const FREE_BUCKETS: Setup = Answer(0x00aa_10f0, &[Sample(4)]);
+const MAP_PATHS: &[&[Setup]] = &[&[Arguments(&[At(0)]), MAP_STORAGE, CLEAR_MAP, FREE_BUCKETS]];
+const DELETING_MAP_PATHS: &[&[Setup]] = &[
+    &[
+        Arguments(&[At(0), Bits(1)]),
+        MAP_STORAGE,
+        CLEAR_MAP,
+        FREE_BUCKETS,
+        Answer(0x0040_1030, &[Sample(5)]),
+    ],
+    &[
+        Arguments(&[At(0), Zero]),
+        MAP_STORAGE,
+        CLEAR_MAP,
+        FREE_BUCKETS,
+    ],
+];
+
 #[test]
 fn ni_t_pointer_map_unsigned_int_change_data_p_scalar_deleting_destructor_paths() {
-    Diff::new(entry!(0x0086_3480, record_streams::ni_t_pointer_map_unsigned_int_change_data_p_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_paths(&[&[Arguments(&[Sample(0), Bits(1)]), Answer(0x0086_3640, &[Sample(2)]), Answer(0x0040_1030, &[Sample(3)])], &[Arguments(&[Sample(0), Zero]), Answer(0x0086_3640, &[Sample(2)])]], false).run().assert_same();
+    Diff::new(entry!(0x0086_3480, record_streams::ni_t_pointer_map_unsigned_int_change_data_p_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&FORMS).with_paths(DELETING_MAP_PATHS, false).run().assert_same();
 }
 
 #[test]
 fn ni_t_pointer_map_unsigned_int_bs_simple_list_unsigned_int_p_scalar_deleting_destructor_paths() {
-    Diff::new(entry!(0x0086_34b0, record_streams::ni_t_pointer_map_unsigned_int_bs_simple_list_unsigned_int_p_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_paths(&[&[Arguments(&[Sample(0), Bits(1)]), Answer(0x0086_3740, &[Sample(2)]), Answer(0x0040_1030, &[Sample(3)])], &[Arguments(&[Sample(0), Zero]), Answer(0x0086_3740, &[Sample(2)])]], false).run().assert_same();
+    Diff::new(entry!(0x0086_34b0, record_streams::ni_t_pointer_map_unsigned_int_bs_simple_list_unsigned_int_p_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&FORMS).with_paths(DELETING_MAP_PATHS, false).run().assert_same();
 }
 
 #[test]
 fn ni_t_pointer_map_unsigned_int_bs_simple_list_exterior_cell_reference_data_p_scalar_deleting_destructor_paths(
 ) {
-    Diff::new(entry!(0x0086_34e0, record_streams::ni_t_pointer_map_unsigned_int_bs_simple_list_exterior_cell_reference_data_p_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_paths(&[&[Arguments(&[Sample(0), Bits(1)]), Answer(0x0086_3860, &[Sample(2)]), Answer(0x0040_1030, &[Sample(3)])], &[Arguments(&[Sample(0), Zero]), Answer(0x0086_3860, &[Sample(2)])]], false).run().assert_same();
+    Diff::new(entry!(0x0086_34e0, record_streams::ni_t_pointer_map_unsigned_int_bs_simple_list_exterior_cell_reference_data_p_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&FORMS).with_paths(DELETING_MAP_PATHS, false).run().assert_same();
 }
 
 #[test]
 fn ni_t_pointer_map_unsigned_int_void_p_scalar_deleting_destructor_paths() {
-    Diff::new(entry!(0x0086_3510, record_streams::ni_t_pointer_map_unsigned_int_void_p_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_paths(&[&[Arguments(&[Sample(0), Bits(1)]), Answer(0x0086_3960, &[Sample(2)]), Answer(0x0040_1030, &[Sample(3)])], &[Arguments(&[Sample(0), Zero]), Answer(0x0086_3960, &[Sample(2)])]], false).run().assert_same();
+    Diff::new(entry!(0x0086_3510, record_streams::ni_t_pointer_map_unsigned_int_void_p_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&FORMS).with_paths(DELETING_MAP_PATHS, false).run().assert_same();
 }
 
 #[test]
 fn ni_t_pointer_map_unsigned_char_bs_simple_list_load_form_header_p_scalar_deleting_destructor_paths(
 ) {
-    Diff::new(entry!(0x0086_3540, record_streams::ni_t_pointer_map_unsigned_char_bs_simple_list_load_form_header_p_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_paths(&[&[Arguments(&[Sample(0), Bits(1)]), Answer(0x0086_3cd0, &[Sample(2)]), Answer(0x0040_1030, &[Sample(3)])], &[Arguments(&[Sample(0), Zero]), Answer(0x0086_3cd0, &[Sample(2)])]], false).run().assert_same();
+    Diff::new(entry!(0x0086_3540, record_streams::ni_t_pointer_map_unsigned_char_bs_simple_list_load_form_header_p_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&FORMS).with_paths(DELETING_MAP_PATHS, false).run().assert_same();
 }
 
 #[test]
 fn tessaveloadgame_destruct_2_paths() {
     Diff::new(entry!(0x0086_3570, record_streams::tessaveloadgame_destruct_2(Ptr, u32) -> Ptr))
-        .with_paths(
-            &[
-                &[
-                    Arguments(&[Sample(0), Bits(1)]),
-                    Answer(0x0086_3ea0, &[Sample(2)]),
-                    Answer(0x0040_1030, &[Sample(3)]),
-                ],
-                &[
-                    Arguments(&[Sample(0), Zero]),
-                    Answer(0x0086_3ea0, &[Sample(2)]),
-                ],
-            ],
-            false,
-        )
+        .family(&FORMS)
+        .with_paths(DELETING_MAP_PATHS, false)
         .run()
         .assert_same();
 }
@@ -2860,29 +2874,29 @@ fn ni_t_large_primitive_array_destruct_paths() {
 
 #[test]
 fn ni_t_map_base_unsigned_int_change_data_p_scalar_deleting_destructor_paths() {
-    Diff::new(entry!(0x0086_3f60, record_streams::ni_t_map_base_unsigned_int_change_data_p_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_paths(&[&[Arguments(&[Sample(0), Bits(1)]), Answer(0x0086_36a0, &[Sample(2)]), Answer(0x0040_1030, &[Sample(3)])], &[Arguments(&[Sample(0), Zero]), Answer(0x0086_36a0, &[Sample(2)])]], false).run().assert_same();
+    Diff::new(entry!(0x0086_3f60, record_streams::ni_t_map_base_unsigned_int_change_data_p_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&FORMS).with_paths(DELETING_MAP_PATHS, false).run().assert_same();
 }
 
 #[test]
 fn ni_t_map_base_unsigned_int_bs_simple_list_unsigned_int_p_scalar_deleting_destructor_paths() {
-    Diff::new(entry!(0x0086_3f90, record_streams::ni_t_map_base_unsigned_int_bs_simple_list_unsigned_int_p_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_paths(&[&[Arguments(&[Sample(0), Bits(1)]), Answer(0x0086_37a0, &[Sample(2)]), Answer(0x0040_1030, &[Sample(3)])], &[Arguments(&[Sample(0), Zero]), Answer(0x0086_37a0, &[Sample(2)])]], false).run().assert_same();
+    Diff::new(entry!(0x0086_3f90, record_streams::ni_t_map_base_unsigned_int_bs_simple_list_unsigned_int_p_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&FORMS).with_paths(DELETING_MAP_PATHS, false).run().assert_same();
 }
 
 #[test]
 fn ni_t_map_base_unsigned_int_bs_simple_list_exterior_cell_reference_data_p_scalar_deleting_destructor_paths(
 ) {
-    Diff::new(entry!(0x0086_3fc0, record_streams::ni_t_map_base_unsigned_int_bs_simple_list_exterior_cell_reference_data_p_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_paths(&[&[Arguments(&[Sample(0), Bits(1)]), Answer(0x0086_38c0, &[Sample(2)]), Answer(0x0040_1030, &[Sample(3)])], &[Arguments(&[Sample(0), Zero]), Answer(0x0086_38c0, &[Sample(2)])]], false).run().assert_same();
+    Diff::new(entry!(0x0086_3fc0, record_streams::ni_t_map_base_unsigned_int_bs_simple_list_exterior_cell_reference_data_p_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&FORMS).with_paths(DELETING_MAP_PATHS, false).run().assert_same();
 }
 
 #[test]
 fn ni_t_map_base_unsigned_int_void_p_scalar_deleting_destructor_paths() {
-    Diff::new(entry!(0x0086_3ff0, record_streams::ni_t_map_base_unsigned_int_void_p_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_paths(&[&[Arguments(&[Sample(0), Bits(1)]), Answer(0x0086_39c0, &[Sample(2)]), Answer(0x0040_1030, &[Sample(3)])], &[Arguments(&[Sample(0), Zero]), Answer(0x0086_39c0, &[Sample(2)])]], false).run().assert_same();
+    Diff::new(entry!(0x0086_3ff0, record_streams::ni_t_map_base_unsigned_int_void_p_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&FORMS).with_paths(DELETING_MAP_PATHS, false).run().assert_same();
 }
 
 #[test]
 fn ni_t_map_base_unsigned_char_bs_simple_list_load_form_header_p_scalar_deleting_destructor_paths()
 {
-    Diff::new(entry!(0x0086_4020, record_streams::ni_t_map_base_unsigned_char_bs_simple_list_load_form_header_p_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_paths(&[&[Arguments(&[Sample(0), Bits(1)]), Answer(0x0086_3d30, &[Sample(2)]), Answer(0x0040_1030, &[Sample(3)])], &[Arguments(&[Sample(0), Zero]), Answer(0x0086_3d30, &[Sample(2)])]], false).run().assert_same();
+    Diff::new(entry!(0x0086_4020, record_streams::ni_t_map_base_unsigned_char_bs_simple_list_load_form_header_p_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&FORMS).with_paths(DELETING_MAP_PATHS, false).run().assert_same();
 }
 
 #[test]
@@ -3006,15 +3020,8 @@ fn changes_map_destruct_paths() {
         0x0086_3640,
         record_streams::changes_map_destruct(Ptr)
     ))
-    .with_paths(
-        &[&[
-            Arguments(&[At(0)]),
-            Region(0, 4),
-            Answer(0x0043_8af0, &[Sample(2)]),
-            Answer(0x0086_36a0, &[Sample(3)]),
-        ]],
-        false,
-    )
+    .family(&FORMS)
+    .with_paths(MAP_PATHS, false)
     .run()
     .assert_same();
 }
@@ -3061,15 +3068,8 @@ fn tessaveloadgame_destruct_3_paths() {
         0x0086_3740,
         record_streams::tessaveloadgame_destruct_3(Ptr)
     ))
-    .with_paths(
-        &[&[
-            Arguments(&[At(0)]),
-            Region(0, 4),
-            Answer(0x0043_8af0, &[Sample(2)]),
-            Answer(0x0086_37a0, &[Sample(3)]),
-        ]],
-        false,
-    )
+    .family(&FORMS)
+    .with_paths(MAP_PATHS, false)
     .run()
     .assert_same();
 }
@@ -3116,15 +3116,8 @@ fn tessaveloadgame_destruct_5_paths() {
         0x0086_3860,
         record_streams::tessaveloadgame_destruct_5(Ptr)
     ))
-    .with_paths(
-        &[&[
-            Arguments(&[At(0)]),
-            Region(0, 4),
-            Answer(0x0043_8af0, &[Sample(2)]),
-            Answer(0x0086_38c0, &[Sample(3)]),
-        ]],
-        false,
-    )
+    .family(&FORMS)
+    .with_paths(MAP_PATHS, false)
     .run()
     .assert_same();
 }
@@ -3171,15 +3164,8 @@ fn tessaveloadgame_destruct_7_paths() {
         0x0086_3960,
         record_streams::tessaveloadgame_destruct_7(Ptr)
     ))
-    .with_paths(
-        &[&[
-            Arguments(&[At(0)]),
-            Region(0, 4),
-            Answer(0x0043_8af0, &[Sample(2)]),
-            Answer(0x0086_39c0, &[Sample(3)]),
-        ]],
-        false,
-    )
+    .family(&FORMS)
+    .with_paths(MAP_PATHS, false)
     .run()
     .assert_same();
 }
@@ -3226,15 +3212,8 @@ fn tessaveloadgame_destruct_9_paths() {
         0x0086_3cd0,
         record_streams::tessaveloadgame_destruct_9(Ptr)
     ))
-    .with_paths(
-        &[&[
-            Arguments(&[At(0)]),
-            Region(0, 4),
-            Answer(0x0043_8af0, &[Sample(2)]),
-            Answer(0x0086_3d30, &[Sample(3)]),
-        ]],
-        false,
-    )
+    .family(&FORMS)
+    .with_paths(MAP_PATHS, false)
     .run()
     .assert_same();
 }
@@ -3281,15 +3260,8 @@ fn tessaveloadgame_destruct_11_paths() {
         0x0086_3ea0,
         record_streams::tessaveloadgame_destruct_11(Ptr)
     ))
-    .with_paths(
-        &[&[
-            Arguments(&[At(0)]),
-            Region(0, 4),
-            Answer(0x0043_8af0, &[Sample(2)]),
-            Answer(0x0086_3f00, &[Sample(3)]),
-        ]],
-        false,
-    )
+    .family(&FORMS)
+    .with_paths(MAP_PATHS, false)
     .run()
     .assert_same();
 }
