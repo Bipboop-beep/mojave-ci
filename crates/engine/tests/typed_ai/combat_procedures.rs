@@ -3459,6 +3459,17 @@ fn spectatorpackage_invoke_threat_info_list_2_paths() {
                 Answer(0x009f_8a80, &[At(3), At(7)]),
                 Answer(0x009f_8c70, &[Sample(10)]),
             ],
+            &[
+                Arguments(&[At(0), Zero]),
+                Region(0, 0xac),
+                Region(3, 8),
+                Region(7, 8),
+                Set32(Member(0, 0xa8), Bits(2)),
+                Set32(Member(3, 0), Zero),
+                Set32(Member(7, 0), Zero),
+                Answer(0x009f_8a80, &[At(3), At(7)]),
+                Answer(0x009f_8c70, &[Sample(10), Sample(11)]),
+            ],
         ],
         false,
     )

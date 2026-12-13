@@ -282,7 +282,14 @@ fn stand_ins(e: &mut Engine) {
         log_words(e, 0x61, a);
         ret(a[0] + 0x44)
     });
-    for at in [0x0062_40d0, 0x009f_66b0, 0x0067_f030, 0x0067_ff70] {
+    for at in [
+        0x0062_40d0,
+        0x0067_07c0,
+        0x006e_4080,
+        0x006d_ae60,
+        0x0067_f030,
+        0x0067_ff70,
+    ] {
         e.register(at, |e, a| {
             log_words(e, 0x62, a);
             ret(a[0])
