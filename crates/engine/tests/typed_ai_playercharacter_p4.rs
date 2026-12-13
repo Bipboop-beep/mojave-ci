@@ -345,10 +345,7 @@ const CALLEES: &[u32] = &[
     0x0095_0a60,
     0x0096_afc0,
     0x0098_39b0,
-    0x0098_6500,
-    0x0098_6740,
     0x0098_67d0,
-    0x0098_69a0,
     0x0099_1e80,
     0x009f_1350,
     0x009f_84d0,
@@ -1413,18 +1410,6 @@ fn pc_p4_combat_clean_up() {
         // `0096e290` runs for real now: the alive actor list is embedded at ProcessLists+0x80.
         e.mem.set_u32(0x011e_0f00, e.mem.u32(ACTOR_NODE));
         e.mem.set_u32(0x011e_0f04, e.mem.u32(ACTOR_NODE + 4));
-        // The group target removal really removes, so the loop ends.
-        e.register(0x0098_6500, |e: &mut Engine, a: &[u32]| {
-            log_words(e, 0x510, a);
-            let count = e.mem.u32(a[0] + 0x10);
-            let buffer = e.mem.u32(a[0] + 0xc);
-            for i in 0..count.saturating_sub(1) {
-                let next = e.mem.u32(buffer + 0x68 * (i + 1));
-                e.mem.set_u32(buffer + 0x68 * i, next);
-            }
-            e.mem.set_u32(a[0] + 0x10, count.saturating_sub(1));
-            Ret::default()
-        });
         vec![player]
     })
     .run()

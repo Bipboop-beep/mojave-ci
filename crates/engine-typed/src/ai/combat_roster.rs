@@ -774,8 +774,25 @@ pub fn add_target(e: &mut Engine, this: Ptr<CombatGroup>, actor: Ptr) -> bool {
     }
     let search_count = e.get(this, CombatGroup::iSearchCount);
     e.with_stack(CombatTarget::SIZE, |e, target| {
-        typed_call!(crate::ai::FAMILY, 0x0098_5410, crate::ai::combat_roster::initialize_target(e, target.cast(), actor, search_count as u16); inline);
-        engine_core::typed_call!(super::FAMILY, 0x0098_eec0, append_target(e, crate::word_as(this.byte_add(CombatGroup::TARGET_ARRAY)), crate::word_as(target)));
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0098_5410,
+            crate::ai::combat_roster::initialize_target(
+                e,
+                target.cast(),
+                actor,
+                search_count as u16
+            )
+        );
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x0098_eec0,
+            append_target(
+                e,
+                crate::word_as(this.byte_add(CombatGroup::TARGET_ARRAY)),
+                crate::word_as(target)
+            )
+        );
     });
     let manager = combat_manager(e);
     engine_core::typed_call!(
@@ -807,7 +824,11 @@ pub fn remove_target(e: &mut Engine, this: Ptr<CombatGroup>, actor: Ptr) {
         ))
         .ptr::<CombatTarget>();
         if e.get(target, CombatTarget::pActor) == actor {
-            typed_call!(crate::ai::FAMILY, 0x0098_6560, crate::ai::combat_roster::remove_target_at(e, this, index); inline);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0098_6560,
+                crate::ai::combat_roster::remove_target_at(e, this, index)
+            );
             return;
         }
         index += 1;
@@ -1109,7 +1130,11 @@ pub fn advance_last_seen_time(
     out: Ptr,
     time: f32,
 ) -> bool {
-    let target = typed_call!(crate::ai::FAMILY, 0x0098_71c0, crate::ai::combat_roster::target_at(e, this, index); inline);
+    let target = typed_call!(
+        crate::ai::FAMILY,
+        0x0098_71c0,
+        crate::ai::combat_roster::target_at(e, this, index)
+    );
     if target.is_null() {
         return false;
     }
@@ -1180,9 +1205,17 @@ pub fn avoid_group_bounds(
     e.with_stack(0x10, |e, centre| {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, centre));
         let mut radius: f32 = e.global(SPHERE_MINIMUM_RADIUS);
-        let squared = typed_call!(crate::ai::FAMILY, 0x0098_9eb0, crate::ai::combat_roster::target_bounds_center(e, this, centre); inline);
+        let squared = typed_call!(
+            crate::ai::FAMILY,
+            0x0098_9eb0,
+            crate::ai::combat_roster::target_bounds_center(e, this, centre)
+        );
         if squared as f64 > radius as f64 * radius as f64 {
-            radius = engine_core::typed_call!(crate::pathing::FAMILY, 0x0045_79e0, crate::pathing::point::root_of(e, crate::word_as(squared)));
+            radius = engine_core::typed_call!(
+                crate::pathing::FAMILY,
+                0x0045_79e0,
+                crate::pathing::point::root_of(e, crate::word_as(squared))
+            );
         }
         let array = avoid_array_or_new(e, array);
         let setting = float_setting(e, 0x011c_fcf8);
@@ -1195,20 +1228,24 @@ pub fn avoid_group_bounds(
 
 // Typed from 00989e20
 pub fn member_bounds_center(e: &mut Engine, this: Ptr<CombatGroup>, out: Ptr) -> f32 {
-    box_centre(
-        e,
-        out,
-        |e, corners| typed_call!(crate::ai::FAMILY, 0x0098_9f40, crate::ai::combat_roster::expand_bounds_for_members(e, this, corners, false); inline),
-    )
+    box_centre(e, out, |e, corners| {
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0098_9f40,
+            crate::ai::combat_roster::expand_bounds_for_members(e, this, corners, false)
+        )
+    })
 }
 
 // Typed from 00989eb0
 pub fn target_bounds_center(e: &mut Engine, this: Ptr<CombatGroup>, out: Ptr) -> f32 {
-    box_centre(
-        e,
-        out,
-        |e, corners| typed_call!(crate::ai::FAMILY, 0x0098_a110, crate::ai::combat_roster::expand_bounds_for_targets(e, this, corners, false); inline),
-    )
+    box_centre(e, out, |e, corners| {
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0098_a110,
+            crate::ai::combat_roster::expand_bounds_for_targets(e, this, corners, false)
+        )
+    })
 }
 
 // Typed from 00989f40
@@ -1430,7 +1467,13 @@ pub fn find_search_door(e: &mut Engine, this: Ptr<CombatGroup>, reference: u32) 
 
 // Typed from 0098c600
 pub fn remember_search_door(e: &mut Engine, this: Ptr<CombatGroup>, reference: u32) {
-    if !typed_call!(crate::ai::FAMILY, 0x0098_c590, crate::ai::combat_roster::find_search_door(e, this, reference); inline).is_null() {
+    if !typed_call!(
+        crate::ai::FAMILY,
+        0x0098_c590,
+        crate::ai::combat_roster::find_search_door(e, this, reference)
+    )
+    .is_null()
+    {
         return;
     }
     let teleport = e.call(DOOR_TELEPORT_REFERENCE, &args![reference]).u32();
@@ -1585,7 +1628,11 @@ pub fn resize_targets(e: &mut Engine, this: Ptr<BSSimpleArray>, new_size: u32, s
 
 // Typed from 0098eec0
 pub fn append_target(e: &mut Engine, this: Ptr<BSSimpleArray>, element: Ptr<CombatTarget>) -> u32 {
-    let index = typed_call!(crate::ai::FAMILY, 0x0098_f7b0, crate::ai::combat_roster::reserve_target_slot(e, this); inline);
+    let index = typed_call!(
+        crate::ai::FAMILY,
+        0x0098_f7b0,
+        crate::ai::combat_roster::reserve_target_slot(e, this)
+    );
     let buffer = e.get(this, BSSimpleArray::pBuffer);
     let slot = index.wrapping_mul(0x68).wrapping_add(buffer);
     e.call(
@@ -1656,7 +1703,11 @@ pub fn remove_search_locations(e: &mut Engine, this: Ptr<BSSimpleArray>, index: 
 // Typed from 0098f580
 pub fn copy_target_array(e: &mut Engine, this: Ptr<BSSimpleArray>, other: Ptr<BSSimpleArray>) {
     let size = e.get(this, BSSimpleArray::iSize);
-    typed_call!(crate::ai::FAMILY, 0x0098_ed80, crate::ai::combat_roster::resize_targets(e, other, size, 1); inline);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0098_ed80,
+        crate::ai::combat_roster::resize_targets(e, other, size, 1)
+    );
     let mut index = 0u32;
     while index < e.get(this, BSSimpleArray::iSize) {
         let from = e.get(this, BSSimpleArray::pBuffer) + index * 0x68;

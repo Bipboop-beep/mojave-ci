@@ -48,7 +48,6 @@ const TRIANGLE_ARRAY_REALLOCATE: u32 = 0x005e_fc90;
 const TRIANGLE_ARRAY_CONSTRUCT: u32 = 0x0069_d0f0;
 const VERTEX_ARRAY_REALLOCATE: u32 = 0x006d_c590;
 const VERTEX_ARRAY_CONSTRUCT: u32 = 0x0049_f8f0;
-const VERTEX_ARRAY_COPY: u32 = 0x0069_cfe0;
 const SLOT_ALLOCATE: u32 = 4;
 
 fn count(e: &mut Engine, array: Ptr<SimpleArray>) -> u32 {
@@ -590,7 +589,11 @@ pub fn copy(e: &mut Engine, this: Ptr<NavMeshBounds>, other: Ptr<NavMeshBounds>)
         this.at(NavMeshBounds::vertices),
         other.at(NavMeshBounds::vertices),
     );
-    e.call(VERTEX_ARRAY_COPY, &args![from, to]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0069_cfe0,
+        crate::ai::combat_roster::copy_search_doors(e, crate::word_as(from), crate::word_as(to))
+    );
     let (from, to) = (
         this.at(NavMeshBounds::triangles),
         other.at(NavMeshBounds::triangles),

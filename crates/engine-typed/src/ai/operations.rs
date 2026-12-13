@@ -2514,7 +2514,12 @@ pub fn combat_target_query(e: &mut Engine, this: Ptr, actor: Ptr) -> Ptr {
         0x0084_e3a0,
         engine_core::typed::leaf::word_at_c(e, actor)
     );
-    e.call(0x0098_6610, &args![this, form_id]).ptr::<()>()
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0098_6610,
+        super::combat_roster::target_by_form_id(e, crate::word_as(this), form_id)
+    )
+    .cast()
 }
 
 // Typed from 009865f0
@@ -2524,7 +2529,12 @@ pub fn combat_member_query(e: &mut Engine, this: Ptr, actor: Ptr) -> Ptr {
         0x0084_e3a0,
         engine_core::typed::leaf::word_at_c(e, actor)
     );
-    e.call(0x0098_6670, &args![this, form_id]).ptr::<()>()
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0098_6670,
+        super::combat_roster::member_by_form_id(e, crate::word_as(this), form_id)
+    )
+    .cast()
 }
 
 // Typed from 00986a80
@@ -2695,7 +2705,11 @@ pub fn combatgroup_update_i_group_strategy_assignment(
 // Typed from 0098c6e0
 pub fn combatgroup_update_offset(e: &mut Engine, this: Ptr, reference: u32) {
     const FIELD_9: u32 = 9;
-    let door = e.call(0x0098_c590, &args![this, reference]).ptr::<()>();
+    let door = engine_core::typed_call!(
+        super::FAMILY,
+        0x0098_c590,
+        super::combat_roster::find_search_door(e, crate::word_as(this), reference)
+    );
     if !door.is_null() {
         e.mem.set_u8(door.addr() + FIELD_9, 1);
     }
@@ -2705,7 +2719,11 @@ pub fn combatgroup_update_offset(e: &mut Engine, this: Ptr, reference: u32) {
 pub fn combat_group_failed_to_investigate_search_door(e: &mut Engine, this: Ptr, reference: u32) {
     const FIELD_A: u32 = 0xa;
     const FIELD_8: u32 = 8;
-    let door = e.call(0x0098_c590, &args![this, reference]).ptr::<()>();
+    let door = engine_core::typed_call!(
+        super::FAMILY,
+        0x0098_c590,
+        super::combat_roster::find_search_door(e, crate::word_as(this), reference)
+    );
     if !door.is_null() {
         e.mem.set_u8(door.addr() + FIELD_A, 0);
         let attempts = (e.mem.u8(door.addr() + FIELD_8)).wrapping_add(1);
@@ -2716,7 +2734,11 @@ pub fn combat_group_failed_to_investigate_search_door(e: &mut Engine, this: Ptr,
 // Typed from 0098c750
 pub fn combatgroup_update_offset_2(e: &mut Engine, this: Ptr, reference: u32) {
     const FIELD_A: u32 = 0xa;
-    let door = e.call(0x0098_c590, &args![this, reference]).ptr::<()>();
+    let door = engine_core::typed_call!(
+        super::FAMILY,
+        0x0098_c590,
+        super::combat_roster::find_search_door(e, crate::word_as(this), reference)
+    );
     if !door.is_null() {
         e.mem.set_u8(door.addr() + FIELD_A, 1);
     }
@@ -2725,7 +2747,11 @@ pub fn combatgroup_update_offset_2(e: &mut Engine, this: Ptr, reference: u32) {
 // Typed from 0098c780
 pub fn combat_group_unreserve_search_door(e: &mut Engine, this: Ptr, reference: u32) {
     const FIELD_A: u32 = 0xa;
-    let door = e.call(0x0098_c590, &args![this, reference]).ptr::<()>();
+    let door = engine_core::typed_call!(
+        super::FAMILY,
+        0x0098_c590,
+        super::combat_roster::find_search_door(e, crate::word_as(this), reference)
+    );
     if !door.is_null() {
         e.mem.set_u8(door.addr() + FIELD_A, 0);
     }
@@ -2751,7 +2777,11 @@ pub fn combatgroup_query_p_cluster(e: &mut Engine, this: Ptr, actor: Ptr) -> u32
 pub fn combatgroup_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const TARGET_ARRAY_VTABLE: u32 = 0x0108_d6f4;
     e.mem.set_u32(this.addr(), TARGET_ARRAY_VTABLE);
-    e.call(0x0098_fab0, &args![this, 0u32, 0u32]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0098_fab0,
+        super::combat_roster::initialize_targets(e, crate::word_as(this), 0, 0)
+    );
     this
 }
 
@@ -2759,7 +2789,11 @@ pub fn combatgroup_construct(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn combatgroup_construct_2(e: &mut Engine, this: Ptr) -> Ptr {
     const MEMBER_ARRAY_VTABLE: u32 = 0x0108_d708;
     e.mem.set_u32(this.addr(), MEMBER_ARRAY_VTABLE);
-    e.call(0x0098_fbe0, &args![this, 0u32, 0u32]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0098_fbe0,
+        super::combat_roster::initialize_members(e, crate::word_as(this), 0, 0)
+    );
     this
 }
 
@@ -2767,7 +2801,11 @@ pub fn combatgroup_construct_2(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn combatgroup_construct_3(e: &mut Engine, this: Ptr) -> Ptr {
     const SEARCH_LOCATION_ARRAY_VTABLE: u32 = 0x0108_d71c;
     e.mem.set_u32(this.addr(), SEARCH_LOCATION_ARRAY_VTABLE);
-    e.call(0x0098_fd10, &args![this, 0u32, 0u32]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0098_fd10,
+        super::combat_roster::initialize_search_locations(e, crate::word_as(this), 0, 0)
+    );
     this
 }
 

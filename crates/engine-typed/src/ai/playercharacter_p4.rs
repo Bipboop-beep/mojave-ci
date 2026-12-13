@@ -70,14 +70,11 @@ const LIST_FORM_GET_ITEM_INDEX: u32 = 0x0058_ff60;
 
 const PROCESS_LISTS_ENTRIES: u32 = 0x0097_1fd0;
 const CREATE_COMBAT_GROUP: u32 = 0x0099_1e80;
-const GROUP_COPY_TARGETS: u32 = 0x0098_6740;
-const GROUP_REMOVE_TARGET: u32 = 0x0098_6500;
 const GROUP_ADD_MEMBER: u32 = 0x0098_67d0;
 const START_DIALOGUE: u32 = 0x0098_39b0;
 const PROCESS_LISTS_ACTOR_NODE: u32 = 0x0096_e290;
 const PACKAGE_0X18_UPDATE: u32 = 0x009f_84d0;
 const PACKAGE_0X16_UPDATE: u32 = 0x009f_1350;
-const GROUP_METHOD_9869A0: u32 = 0x0098_69a0;
 const LIST_REMOVE: u32 = 0x0090_5330;
 
 const ITEM_CHANGE_CONSTRUCTOR: u32 = 0x004b_c550;
@@ -521,7 +518,15 @@ pub fn fn_00967da0(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
     let manager = e.global::<u32>(COMBAT_MANAGER);
     if free_members != 0 {
         created = e.call(CREATE_COMBAT_GROUP, &args![manager]).u32();
-        e.call(GROUP_COPY_TARGETS, &args![created, group]);
+        typed_call!(
+            super::FAMILY,
+            0x0098_6740,
+            super::combat_roster::copy_group_targets(
+                e,
+                crate::word_as(created),
+                crate::word_as(group)
+            )
+        );
     }
     let group_total = typed_call!(FAMILY, 0x0096_8650, fn_00968650(e, Ptr::new(manager)));
     for group_index in 0..group_total {
@@ -656,13 +661,29 @@ pub fn fn_00967da0(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
                         || force_next_update(e, member)
                         || member == e.global::<u32>(PLAYER_POINTER)
                     {
-                        e.call(GROUP_REMOVE_TARGET, &args![other, member]);
+                        typed_call!(
+                            super::FAMILY,
+                            0x0098_6500,
+                            super::combat_roster::remove_target(
+                                e,
+                                crate::word_as(other),
+                                crate::word_as(member)
+                            )
+                        );
                     } else if created != 0 {
                         e.call(GROUP_ADD_MEMBER, &args![created, member]);
                     }
                 }
             } else {
-                e.call(GROUP_REMOVE_TARGET, &args![other, this]);
+                typed_call!(
+                    super::FAMILY,
+                    0x0098_6500,
+                    super::combat_roster::remove_target(
+                        e,
+                        crate::word_as(other),
+                        crate::word_as(this)
+                    )
+                );
             }
             let mut target_index = 0u32;
             while target_index
@@ -685,7 +706,15 @@ pub fn fn_00967da0(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
                         super::actor_p7::is_angry_with_player(e, crate::word_as(target))
                     )
                 {
-                    e.call(GROUP_REMOVE_TARGET, &args![other, target]);
+                    typed_call!(
+                        super::FAMILY,
+                        0x0098_6500,
+                        super::combat_roster::remove_target(
+                            e,
+                            crate::word_as(other),
+                            crate::word_as(target)
+                        )
+                    );
                     target_index = target_index.wrapping_sub(1);
                     e.vcall(target, 0x434, &args![0u32]);
                 }
@@ -703,10 +732,26 @@ pub fn fn_00967da0(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
                 );
                 handled += 1;
                 if group != 0 {
-                    e.call(GROUP_REMOVE_TARGET, &args![group, candidate]);
+                    typed_call!(
+                        super::FAMILY,
+                        0x0098_6500,
+                        super::combat_roster::remove_target(
+                            e,
+                            crate::word_as(group),
+                            crate::word_as(candidate)
+                        )
+                    );
                 }
                 if all_clear && created != 0 {
-                    e.call(GROUP_REMOVE_TARGET, &args![created, candidate]);
+                    typed_call!(
+                        super::FAMILY,
+                        0x0098_6500,
+                        super::combat_roster::remove_target(
+                            e,
+                            crate::word_as(created),
+                            crate::word_as(candidate)
+                        )
+                    );
                 }
                 let candidate_position = e.vcall(candidate, 0x1f4, &args![]).u32();
                 typed_call!(
@@ -817,7 +862,15 @@ pub fn fn_00967da0(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
         ) != 0
         {
             let target = typed_call!(FAMILY, 0x0096_8630, fn_00968630(e, Ptr::new(group), 0));
-            e.call(GROUP_REMOVE_TARGET, &args![group, target]);
+            typed_call!(
+                super::FAMILY,
+                0x0098_6500,
+                super::combat_roster::remove_target(
+                    e,
+                    crate::word_as(group),
+                    crate::word_as(target)
+                )
+            );
         }
     }
     let mut node = e
@@ -915,7 +968,15 @@ pub fn fn_00967da0(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
                 )
             );
             e.vcall(member, 0x3fc, &args![created]);
-            e.call(GROUP_METHOD_9869A0, &args![group, member]);
+            typed_call!(
+                super::FAMILY,
+                0x0098_69a0,
+                super::combat_roster::remove_member(
+                    e,
+                    crate::word_as(group),
+                    crate::word_as(member)
+                )
+            );
         }
     }
     handled
