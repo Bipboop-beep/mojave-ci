@@ -1491,6 +1491,8 @@ fn put_message_entries(e: &mut Engine, count: u32) {
 }
 
 const LIST_CLEAR: u32 = 0x0047_0470;
+const SEARCH_ELEMENT: u32 = 0x006a_7ad0;
+const STRING_DESTRUCTOR: u32 = 0x0040_37d0;
 const MESSAGE_PLAIN_CALLS: &[u32] = &[0x0070_7af0, 0x0070_5100, 0x0070_94f0, 0x0070_9a90];
 
 #[test]
@@ -1514,6 +1516,10 @@ fn fn_00703fe0_diff() {
 #[test]
 fn interface_close_message_menu_diff() {
     const MENU_BYTE: u32 = 0x0070_7b50;
+    const REMOVE_ENTRY: u32 = 0x006b_f8f0;
+    const STRING_PROXY: u32 = 0x0044_a7b0;
+    const STRING_TIDY: u32 = 0x0044_a730;
+    const STRING_ASSIGN: u32 = 0x0044_a580;
     Diff::new(engine_core::entry!(
         0x0070_4000,
         interface::interface_cpp::interface_close_message_menu()
@@ -1526,6 +1532,14 @@ fn interface_close_message_menu_diff() {
         put_message_entries,
     )
     .translation_calls_plainly(&[MENU_BYTE])
+    .goes_by_address(&[
+        SEARCH_ELEMENT,
+        STRING_DESTRUCTOR,
+        REMOVE_ENTRY,
+        STRING_PROXY,
+        STRING_TIDY,
+        STRING_ASSIGN,
+    ])
     .run()
     .assert_same();
 }
@@ -2681,8 +2695,6 @@ fn fn_00706ac0_diff() {
 
 #[test]
 fn fn_00706ae0_diff() {
-    const SEARCH_ELEMENT: u32 = 0x006a_7ad0;
-    const STRING_DESTRUCTOR: u32 = 0x0040_37d0;
     Diff::new(engine_core::entry!(
         0x0070_6ae0,
         interface::interface_cpp_p2::fn_00706ae0()
