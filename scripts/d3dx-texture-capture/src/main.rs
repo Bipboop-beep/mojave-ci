@@ -261,21 +261,36 @@ mod tests {
     #[test]
     fn padded_dds_uses_the_platform_cache_key() {
         // The platform's 8x4 DXT1 cache fixture, four levels and 24 bytes of padding.
-        let mut file = vec![0u8; 128 + 40];
-        file[..4].copy_from_slice(b"DDS ");
+        const MAGIC: &[u8] = b"DDS ";
+        const HEADER: usize = d3dx_tex::DDS_HEADER_LEN as usize;
+        const SIZE: usize = MAGIC.len();
+        const FLAGS: usize = 8;
+        const HEIGHT: usize = 12;
+        const WIDTH: usize = 16;
+        const MIP_COUNT: usize = 28;
+        const PIXEL_FORMAT_SIZE: usize = 76;
+        const PIXEL_FORMAT_FLAGS: usize = 80;
+        const FOURCC: usize = 84;
+        const DXT_MIP_FLAGS: u32 = 0x000a_1007;
+        const DDPF_FOURCC: u32 = 4;
+        const PIXEL_FORMAT_BYTES: u32 = 32;
+        const TOP_LEVEL: usize = 16;
+        const CHAIN: usize = TOP_LEVEL + 3 * 8;
+        let mut file = vec![0u8; HEADER + CHAIN];
+        file[..MAGIC.len()].copy_from_slice(MAGIC);
         for (at, value) in [
-            (4, 124),
-            (8, 0x000a_1007),
-            (12, 4),
-            (16, 8),
-            (28, 4),
-            (76, 32),
-            (80, 4),
-            (84, u32::from_le_bytes(*b"DXT1")),
+            (SIZE, (HEADER - MAGIC.len()) as u32),
+            (FLAGS, DXT_MIP_FLAGS),
+            (HEIGHT, 4),
+            (WIDTH, 8),
+            (MIP_COUNT, 4),
+            (PIXEL_FORMAT_SIZE, PIXEL_FORMAT_BYTES),
+            (PIXEL_FORMAT_FLAGS, DDPF_FOURCC),
+            (FOURCC, u32::from_le_bytes(*b"DXT1")),
         ] {
-            file[at..at + 4].copy_from_slice(&value.to_le_bytes());
+            file[at..at + std::mem::size_of::<u32>()].copy_from_slice(&value.to_le_bytes());
         }
-        file[128..144].fill(0x11);
+        file[HEADER..][..TOP_LEVEL].fill(0x11);
         let mut padded = file.clone();
         padded.extend_from_slice(&[0xee; 24]);
         let call = "CreateTextureFromFileInMemory";
