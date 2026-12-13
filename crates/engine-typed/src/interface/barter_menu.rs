@@ -2018,7 +2018,17 @@ pub fn barter_menu_do_enter(e: &mut Engine, this: Ptr<BarterMenu>, id: i32, tile
                 )
             );
             let item = e.global::<u32>(BARTER_CURRENT_ITEM);
-            let text = e.call(ITEM_DESCRIPTION, &args![item, 0u32, 1u32]).u32();
+            let text = typed_call!(
+                crate::forms::FAMILY,
+                ITEM_DESCRIPTION,
+                crate::forms::component_queries::item_change_get_icon_one(
+                    e,
+                    crate::word_as(item),
+                    0u32
+                );
+                words item, 0u32;
+                unused 1u32
+            );
             let description = barter_tile(e, this, 0x14);
             set_string(e, description, 0xfcc, text);
             let description = barter_tile(e, this, 0x14);
@@ -3412,9 +3422,16 @@ fn complete_transaction_body(e: &mut Engine, this: Ptr<BarterMenu>, base: u32) {
         );
         if inventory != 0 {
             let player = e.global::<u32>(PLAYER);
-            e.call(
+            typed_call!(
+                crate::forms::FAMILY,
                 INVENTORY_REMOVE_GOLD,
-                &args![inventory, player, whole.wrapping_neg(), buyer],
+                crate::forms::component_queries::inventory_changes_remove_gold(
+                    e,
+                    crate::word_as(inventory),
+                    crate::word_as(player),
+                    crate::word_as(whole.wrapping_neg()),
+                    crate::word_as(buyer)
+                )
             );
         }
         play_transaction_sound(e, CAPS_DOWN_SOUND);
