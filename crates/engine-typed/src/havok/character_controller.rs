@@ -1107,7 +1107,6 @@ pub fn fn_00c71120(e: &mut Engine, this: Ptr) {
     free_hk_array(e, this.addr() + 4, 4);
 }
 
-const ALL_COLLECTOR_SORT_HITS: u32 = 0x00ca_bad0;
 /// `hkpAllCdPointCollector`'s vtable.
 const VTABLE_ALL_CD_POINT_COLLECTOR: u32 = 0x0104_da28;
 /// `float` start-point tolerance of the projectile cast (written twice).
@@ -1171,7 +1170,14 @@ pub fn bhk_character_controller_move_as_projectile(e: &mut Engine, this: Ptr<Ctl
             )
         );
         if e.mem.i32(collector + 0x14) > 0 {
-            e.call(ALL_COLLECTOR_SORT_HITS, &args![collector]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00ca_bad0,
+                crate::havok::entity_simulation::hkp_all_cd_point_collector_sort_hits(
+                    e,
+                    crate::word_as(collector)
+                )
+            );
             let mut index = 0;
             let mut offset = 0u32;
             while index < e.mem.i32(collector + 0x14) {

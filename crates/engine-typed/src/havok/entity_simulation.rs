@@ -1,91 +1,9 @@
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
-fn component_heap_allocator(e: &mut Engine) -> u32 {
-    const FIELD_10: u32 = 0x10;
-    let router = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    e.mem.u32(router + FIELD_10)
-}
-
-fn component_free_havok_array(e: &mut Engine, allocator: u32, array: u32, element: u32) {
-    const FIELD_8: u32 = 8;
-    const FIELD_4: u32 = 4;
-    const MASK: u32 = 0x8000_0000;
-    const MASK_2: u32 = 0x3fff_ffff;
-    const SLOT: u32 = 0x10;
-    const RECORD: u32 = 0x8000_0000;
-    let flags = e.mem.u32(array + FIELD_8);
-    e.mem.set_u32(array + FIELD_4, 0);
-    if (flags & MASK) == 0 {
-        let data = e.mem.u32(array);
-        let bytes = (flags & MASK_2).wrapping_mul(element);
-        e.vcall(allocator, SLOT, &args![data, bytes]);
-    }
-    e.mem.set_u32(array, 0);
-    e.mem.set_u32(array + FIELD_8, RECORD);
-}
-
-fn component_move_small_array(e: &mut Engine, array: Ptr, capacity: u32, element_size: u32) {
-    const FIELD_10: u32 = 0x10;
-    const SLOT: u32 = 4;
-    const FIELD_4: u32 = 4;
-    const FIELD_6: u32 = 6;
-    const MASK: u32 = 0x8000;
-    const MASK_2: u32 = 0x3fff;
-    const SLOT_2: u32 = 8;
-    const MASK_3: u16 = 0x4000;
-    let router = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    let allocator = e.mem.u32(router + FIELD_10);
-    let block = e
-        .vcall(allocator, SLOT, &args![capacity.wrapping_mul(element_size)])
-        .u32();
-    let data = e.mem.u32(array.addr());
-    let size = u32::from(e.mem.u16(array.addr() + FIELD_4));
-    engine_core::typed_call!(
-        crate::crt::FAMILY,
-        0x00ec_44d0,
-        crate::crt::mem::memcpy(
-            e,
-            crate::word_as(block),
-            crate::word_as(data),
-            crate::word_as(size.wrapping_mul(element_size))
-        )
-    );
-    let old_capacity = u32::from(e.mem.u16(array.addr() + FIELD_6));
-    if (old_capacity & MASK) == 0 {
-        let bytes = (old_capacity & MASK_2).wrapping_mul(element_size);
-        let router = engine_core::typed_call!(
-            crate::havok::FAMILY,
-            0x00c8_5750,
-            crate::havok::agents::memory_router(e)
-        );
-        let allocator = e.mem.u32(router + FIELD_10);
-        e.vcall(allocator, SLOT_2, &args![data, bytes]);
-    }
-    let flags = ((e.mem.u16(array.addr() + FIELD_6)) & MASK_3)
-        | u16::from_le_bytes([capacity.to_le_bytes()[0], capacity.to_le_bytes()[1]]);
-    e.mem.set_u32(array.addr(), block);
-    e.mem.set_u16(array.addr() + FIELD_6, flags);
-}
-
-fn component_release_havok_array(e: &mut Engine, array: u32, element: u32) {
-    const FIELD_10: u32 = 0x10;
-    let router = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    let allocator = e.mem.u32(router + FIELD_10);
-    component_free_havok_array(e, allocator, array, element);
-}
-
+use super::components::{
+    component_allocator, component_free_havok_array, component_move_small_array,
+    component_release_havok_array,
+};
 fn component_object_is_registered(e: &mut Engine, object: Ptr) -> bool {
     const FIELD_C: u32 = 0xc;
     const MASK: u32 = 2;
@@ -106,7 +24,7 @@ fn component_small_array_free_block(e: &mut Engine, array: u32, element_size: u3
     let capacity = u32::from(e.mem.u16(array + FIELD_6));
     if (capacity & MASK) == 0 {
         let data = e.mem.u32(array);
-        let allocator = component_heap_allocator(e);
+        let allocator = component_allocator(e);
         e.vcall(
             allocator,
             SLOT,
@@ -122,7 +40,7 @@ fn component_big_array_release(e: &mut Engine, array: u32, element_shift: u32) {
     const SLOT: u32 = 0x10;
     const MASK_2: u32 = 0x3fff_ffff;
     const RECORD: u32 = 0x8000_0000;
-    let allocator = component_heap_allocator(e);
+    let allocator = component_allocator(e);
     e.mem.set_u32(array + FIELD_4, 0);
     let capacity = e.mem.u32(array + FIELD_8);
     if (capacity & MASK) == 0 {
@@ -1354,7 +1272,7 @@ pub fn hkp_entity_destruct(e: &mut Engine, this: Ptr) {
             crate::havok::FAMILY,
             0x00c9_d340,
             crate::havok::entity_simulation::hkpentity_destruct(e, crate::word_as(Ptr::<()>::new(block))); inline);
-        let allocator = component_heap_allocator(e);
+        let allocator = component_allocator(e);
         e.vcall(allocator, SLOT_2, &args![block, ARGUMENT]);
     }
     let object = e.mem.u32(me + FIELD_210);

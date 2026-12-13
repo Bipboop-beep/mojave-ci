@@ -982,7 +982,7 @@ fn load_old_mesh_shape(e: &mut Engine, this: Ptr<BhkNiTriStripsShape>, stream: u
     e.call(OBJECT_LOAD_BINARY, &args![this, stream_ptr]);
     e.with_stack(0xc0, |e, block| {
         let base = block.addr();
-        fn_00ca7310(e, block);
+        e.inline_helper().call(0x00ca_7310, &args![block]);
         let io = e.mem.u32(stream + 0x24c);
         let function = e.mem.u32(io + 8);
         let read = e

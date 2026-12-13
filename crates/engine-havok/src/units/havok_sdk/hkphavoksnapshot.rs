@@ -228,7 +228,8 @@ pub fn fn_00cc0b50(
             )
             .u32();
         e.mem.set_u8(out.addr(), u8::from(status == 0));
-        fn_00cc0ae0(e, Ptr::new(local));
+        e.inline_helper()
+            .call(0x00cc_0ae0, &args![Ptr::<()>::new(local)]);
         out
     })
 }
@@ -282,7 +283,10 @@ pub fn hkp_havok_snapshot_save_under_root_level(
             e.call(CLASS_GET_NAME, &args![variant_class]).u32()
         };
         e.call(STRING_PTR_ASSIGN, &args![element + 4, class_name]);
-        fn_00cc0b50(e, out, array, TAGFILE_CLASS, tag, flag as u8, last, 0);
+        e.inline_helper().call(
+            0x00cc_0b50,
+            &args![out, array, TAGFILE_CLASS, tag, flag as u8, last, 0],
+        );
         let router = e.call(MEMORY_ROUTER, &args![]).u32();
         let allocator = e.mem.u32(router + 0x10);
         let count = e.mem.i32(array + 4);

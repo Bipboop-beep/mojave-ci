@@ -120,7 +120,16 @@ pub fn bhkragdollcontroller_update(e: &mut Engine, this: Ptr) -> u32 {
         } else {
             capacity.wrapping_add(capacity)
         };
-        e.call(0x00c7_6180, &args![this, grown, size]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c7_6180,
+            crate::havok::entity_simulation::bhkragdollcontroller_update_offset(
+                e,
+                crate::word_as(this),
+                crate::word_as(grown),
+                crate::word_as(size)
+            )
+        );
         e.mem.set_u32(array + FIELD_C, grown);
     }
     let used = e.mem.u32(array + FIELD_8).wrapping_add(1);
@@ -596,7 +605,15 @@ pub fn hkstring_query_easy_alloc(e: &mut Engine, text: Ptr, allocator: u32) -> P
     let block = e
         .call(0x00c8_5690, &args![allocator, length.wrapping_add(1)])
         .ptr::<()>();
-    e.call(0x00cb_1090, &args![block, text]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_1090,
+        crate::havok::entity_simulation::hk_string_str_cpy(
+            e,
+            crate::word_as(block),
+            crate::word_as(text)
+        )
+    );
     block
 }
 

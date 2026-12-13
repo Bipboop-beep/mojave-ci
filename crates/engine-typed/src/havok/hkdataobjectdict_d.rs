@@ -20,8 +20,7 @@ const ARRAY_RESERVE: u32 = 0x00c9_08c0;
 /// `hkCachedHashMap<...>` lookup and insert (`0x00d8_7800`, `0x00d8_74d0`).
 const STRING_MAP_GET_WITH_DEFAULT: u32 = 0x00d8_7800;
 const STRING_MAP_INSERT: u32 = 0x00d8_74d0;
-/// `hkString::strDup` (`0x00cb_1410`).
-const STRING_DUP: u32 = 0x00cb_1410;
+
 /// `ObjectTracker::findTrackedObjectsByBase` (`0x00dc_92d0`).
 const TRACKER_FIND_OBJECTS_BY_BASE: u32 = 0x00dc_92d0;
 /// `ObjectTracker::retractCastedObject` (`0x00dc_ab50`).
@@ -40,7 +39,11 @@ fn intern_name(e: &mut Engine, tracker: u32, name: u32) -> u32 {
         .call(STRING_MAP_GET_WITH_DEFAULT, &args![map, name, 0u32])
         .u32();
     if interned == 0 {
-        interned = e.call(STRING_DUP, &args![name]).u32();
+        interned = engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cb_1410,
+            crate::havok::entity_simulation::hk_string_str_dup(e, crate::word_as(name))
+        );
         e.call(STRING_MAP_INSERT, &args![map, interned, interned]);
     }
     interned

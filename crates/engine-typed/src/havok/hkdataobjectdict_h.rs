@@ -16,7 +16,7 @@ const ARRAY_RESERVE: u32 = 0x00c9_08c0;
 /// `hkCachedHashMap<hkStringMapOperations,hkContainerHeapAllocator>`'s lookup, `hkString::strDup`
 /// and its insert.
 const STRING_MAP_GET_WITH_DEFAULT: u32 = 0x00d8_7800;
-const STRING_DUP: u32 = 0x00cb_1410;
+
 const STRING_MAP_INSERT: u32 = 0x00d8_74d0;
 /// `hkDataObjectDict::_writeAccess` and `_readAccess`.
 const WRITE_ACCESS: u32 = 0x00dc_9710;
@@ -44,7 +44,11 @@ fn intern_string(e: &mut Engine, map: u32, name: u32) -> u32 {
         .call(STRING_MAP_GET_WITH_DEFAULT, &args![map, name, 0u32])
         .u32();
     if interned == 0 {
-        interned = e.call(STRING_DUP, &args![name]).u32();
+        interned = engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cb_1410,
+            crate::havok::entity_simulation::hk_string_str_dup(e, crate::word_as(name))
+        );
         e.call(STRING_MAP_INSERT, &args![map, interned, interned]);
     }
     interned

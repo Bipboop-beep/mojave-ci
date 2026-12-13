@@ -263,7 +263,7 @@ pub fn ni_t_large_array_hk_ni_tri_strips_data_set_at(
         }
     }
     let slot = e.mem.u32(this + 4).wrapping_add(index.wrapping_mul(8));
-    fn_00ca47a0(e, slot, source);
+    e.inline_helper().call(0x00ca_47a0, &args![slot, source]);
 }
 
 // Translated from 00ca4a90 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -343,7 +343,8 @@ pub fn hk_ni_tri_strips_shape_hk_ni_tri_strips_shape(e: &mut Engine, this: u32, 
             let step = e.mem.u32(array + 0x14);
             ni_t_large_array_hk_ni_tri_strips_data_set_size(e, array, step.wrapping_add(used));
         }
-        ni_t_large_array_hk_ni_tri_strips_data_set_at(e, array, used, entry);
+        e.inline_helper()
+            .call(0x00ca_49a0, &args![array, used, entry]);
         index += 1;
     }
     let low = e.mem.u32(BOX_START_LOW);

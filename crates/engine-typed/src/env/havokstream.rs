@@ -25,7 +25,7 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 /// (`00cb1150`) and `hkString::strDup` (`00cb1410`), all cdecl.
 const STRSTR: u32 = 0x00ec_7750;
 const STR_CASECMP: u32 = 0x00cb_0fe0;
-const STR_DUP: u32 = 0x00cb_1410;
+
 /// `"TES4"` and `"tes4"`: the folder the engine's source tree is rooted at.
 const TES4_UPPER: u32 = 0x0101_c664;
 const TES4_LOWER: u32 = 0x0104_de98;
@@ -842,7 +842,11 @@ pub fn havok_error_disable_report(e: &mut Engine, this: Ptr<HavokError>, file: P
     e.with_stack(0xa0 + 8, |e, locals| {
         let name = locals.addr();
         base_name_with_extension(e, file, name, name + 0x80);
-        let copy = e.call(STR_DUP, &args![name]).u32();
+        let copy = engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cb_1410,
+            crate::havok::entity_simulation::hk_string_str_dup(e, crate::word_as(name))
+        );
         let entry = locals.byte_add(0xa0).cast::<HkFileLine>();
         e.set(entry, HkFileLine::m_file, copy);
         e.set(entry, HkFileLine::m_line, line as i32);

@@ -736,7 +736,8 @@ pub fn hk_statistics_collector_util_add_class_contents_all(
     }
     let mut class = class;
     loop {
-        hk_statistics_collector_util_add_class_contents(e, object, class, collector);
+        e.inline_helper()
+            .call(0x00cf_6580, &args![object, class, collector]);
         class = e.call(CLASS_GET_PARENT, &args![class]).u32();
         if class == 0 {
             break;

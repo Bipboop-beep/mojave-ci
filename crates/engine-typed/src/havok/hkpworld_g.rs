@@ -17,8 +17,6 @@ use engine_core::sync_direct;
 use engine_core::x87::x87_quiet;
 use engine_core::{args, Engine};
 
-/// The job queue's add and the semaphore acquire.
-const JOB_QUEUE_ADD_JOB: u32 = 0x00d0_4b90;
 
 /// The profiling stream's TLS index (`0126835c`).
 const PROFILE_SLOT: u32 = 0x0126_835c;
@@ -49,7 +47,7 @@ const ZERO_DOUBLE: u32 = 0x0101_2060;
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const REMOVE_CONSTRAINT_SI: u32 = 0x00cb_3dd0;
-const CONSTRAINT_DETACH: u32 = 0x00cf_3040;
+
 const ENQUEUE_OPERATION: u32 = 0x00c9_1160;
 const REMOVE_ACTION_IMMEDIATELY: u32 = 0x00c9_7510;
 const FLUSH_PENDING_OPERATIONS: u32 = 0x00c9_1120;
@@ -112,7 +110,16 @@ fn add_batched_jobs(e: &mut Engine, queue: u32, batching: &JobBatching) {
         count = count.wrapping_sub(batching.batch);
         e.mem
             .set_i32(job.wrapping_add(batching.count_offset), count);
-        e.call(JOB_QUEUE_ADD_JOB, &args![queue, copy, 1u32]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d0_4b90,
+            crate::havok::entity_simulation::hk_job_queue_add_job_ov2(
+                e,
+                crate::word_as(queue),
+                crate::word_as(copy),
+                crate::word_as(1u32)
+            )
+        );
         if count <= 0 {
             break;
         }
@@ -557,7 +564,15 @@ pub fn remove_constraint(e: &mut Engine, this: Ptr, result: Ptr, constraint: u32
     }
     e.call(ADD_REFERENCE, &args![constraint]);
     e.call(REMOVE_CONSTRAINT_SI, &args![this, constraint, 1u32]);
-    e.call(CONSTRAINT_DETACH, &args![constraint, this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cf_3040,
+        crate::havok::entity_simulation::hkpconstraintinstance_update_remove_reference(
+            e,
+            crate::word_as(constraint),
+            crate::word_as(this)
+        )
+    );
     e.call(REMOVE_REFERENCE, &args![constraint]);
     end_critical_section(e, this);
     e.mem.set_u8(result.addr(), 1);

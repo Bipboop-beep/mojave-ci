@@ -25,8 +25,7 @@ use engine_core::{args, typed_call, Engine};
 /// `bhkUtilFunctions::GatherRigidBodies` (`cdecl(node, array)`), by address.
 const GET_RB_FOR_BONES: u32 = 0x00c7_be20;
 const GATHER_RIGID_BODIES: u32 = 0x00c8_0930;
-/// `hkpWorldOperationUtil::mergeIslands` (`cdecl(world, first, other)`), by address.
-const MERGE_ISLANDS: u32 = 0x00cb_5570;
+
 /// The reference's ragdoll controller (+0xac) and its slot of its 3D (+0x1d0).
 const RAGDOLL_CONTROLLER: u32 = 0xac;
 const SLOT_GET_3D: u32 = 0x1d0;
@@ -104,7 +103,16 @@ pub fn consolidate_sim_islands(e: &mut Engine, reference: Ptr) {
                     if world == world_of(e, other) && first_island != other_island {
                         let other = body_at(e, bodies, index);
                         let first = body_at(e, bodies, 0);
-                        e.call(MERGE_ISLANDS, &args![world, first, other]);
+                        engine_core::typed_call!(
+                            crate::havok::FAMILY,
+                            0x00cb_5570,
+                            crate::havok::entity_simulation::hkp_world_operation_util_merge_islands(
+                                e,
+                                crate::word_as(world),
+                                crate::word_as(first),
+                                crate::word_as(other)
+                            )
+                        );
                     }
                     index = index.wrapping_add(1);
                 }

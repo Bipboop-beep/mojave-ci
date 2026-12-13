@@ -5716,10 +5716,16 @@ pub fn hkp_box_shape_calc_content_statistics(
     _unused_1: u32,
 ) {
     const BOX_SHAPE_CLASS: u32 = 0x0126_8940;
-    const HKP_BOX_SHAPE_CALC_CONTENT_STATISTICS_TARGET: u32 = 0x00c9_0360;
-    e.call(
-        HKP_BOX_SHAPE_CALC_CONTENT_STATISTICS_TARGET,
-        &args![this, collector, BOX_SHAPE_CLASS],
+
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_0360,
+        crate::havok::entity_simulation::calc_content_statistics(
+            e,
+            crate::word_as(this),
+            crate::word_as(collector),
+            crate::word_as(BOX_SHAPE_CLASS)
+        )
     );
 }
 
@@ -5731,10 +5737,16 @@ pub fn hkp_phantom_callback_shape_calc_content_statistics(
     _unused: u32,
 ) {
     const PHANTOM_CALLBACK_SHAPE_CLASS: u32 = 0x0126_8910;
-    const HKP_PHANTOM_CALLBACK_SHAPE_CALC_CONTENT_STATISTICS_TARGET: u32 = 0x00c9_0360;
-    e.call(
-        HKP_PHANTOM_CALLBACK_SHAPE_CALC_CONTENT_STATISTICS_TARGET,
-        &args![this, collector, PHANTOM_CALLBACK_SHAPE_CLASS],
+
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_0360,
+        crate::havok::entity_simulation::calc_content_statistics(
+            e,
+            crate::word_as(this),
+            crate::word_as(collector),
+            crate::word_as(PHANTOM_CALLBACK_SHAPE_CLASS)
+        )
     );
 }
 
@@ -6186,10 +6198,16 @@ pub fn hkp_sphere_shape_calc_content_statistics(
     _unused_1: u32,
 ) {
     const SPHERE_SHAPE_CLASS: u32 = 0x0126_8940;
-    const HKP_SPHERE_SHAPE_CALC_CONTENT_STATISTICS_TARGET: u32 = 0x00c9_0360;
-    e.call(
-        HKP_SPHERE_SHAPE_CALC_CONTENT_STATISTICS_TARGET,
-        &args![this, collector, SPHERE_SHAPE_CLASS],
+
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_0360,
+        crate::havok::entity_simulation::calc_content_statistics(
+            e,
+            crate::word_as(this),
+            crate::word_as(collector),
+            crate::word_as(SPHERE_SHAPE_CLASS)
+        )
     );
 }
 
@@ -6374,8 +6392,12 @@ pub fn hkpcontinuoussimulation_forward_array_insert_at(
 
 // Typed from 00d1f1c0
 pub fn jmp_forward(e: &mut Engine, object: Ptr) -> u32 {
-    const JMP_FORWARD_TARGET: u32 = 0x00c9_d340;
-    e.call(JMP_FORWARD_TARGET, &args![object.addr()]).u32()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_d340,
+        crate::havok::entity_simulation::hkpentity_destruct(e, crate::word_as(object.addr()))
+    ))
+    .u32()
 }
 
 // Typed from 00d1fee0
@@ -6386,10 +6408,16 @@ pub fn hkp_triangle_shape_calc_content_statistics(
     _unused: u32,
 ) {
     const TRIANGLE_CLASS_RECORD: u32 = 0x0126_8940;
-    const HKP_TRIANGLE_SHAPE_CALC_CONTENT_STATISTICS_TARGET: u32 = 0x00c9_0360;
-    e.call(
-        HKP_TRIANGLE_SHAPE_CALC_CONTENT_STATISTICS_TARGET,
-        &args![this, collector, TRIANGLE_CLASS_RECORD],
+
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_0360,
+        crate::havok::entity_simulation::calc_content_statistics(
+            e,
+            crate::word_as(this),
+            crate::word_as(collector),
+            crate::word_as(TRIANGLE_CLASS_RECORD)
+        )
     );
 }
 
@@ -6427,10 +6455,16 @@ pub fn hkp_multi_sphere_shape_calc_content_statistics(
     _unused_1: u32,
 ) {
     const MULTI_SPHERE_CLASS: u32 = 0x0126_8910;
-    const HKP_MULTI_SPHERE_SHAPE_CALC_CONTENT_STATISTICS_TARGET: u32 = 0x00c9_0360;
-    e.call(
-        HKP_MULTI_SPHERE_SHAPE_CALC_CONTENT_STATISTICS_TARGET,
-        &args![this, collector, MULTI_SPHERE_CLASS],
+
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_0360,
+        crate::havok::entity_simulation::calc_content_statistics(
+            e,
+            crate::word_as(this),
+            crate::word_as(collector),
+            crate::word_as(MULTI_SPHERE_CLASS)
+        )
     );
 }
 
@@ -6871,11 +6905,17 @@ pub fn plane_shape_calc_content_statistics(
     _unused_2: u32,
 ) -> u32 {
     const STATISTICS_CLASS: u32 = 0x0126_9b84;
-    const PLANE_SHAPE_CALC_CONTENT_STATISTICS_TARGET: u32 = 0x00c9_0360;
-    e.call(
-        PLANE_SHAPE_CALC_CONTENT_STATISTICS_TARGET,
-        &args![this, collector, STATISTICS_CLASS],
-    )
+
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_0360,
+        crate::havok::entity_simulation::calc_content_statistics(
+            e,
+            crate::word_as(this),
+            crate::word_as(collector),
+            crate::word_as(STATISTICS_CLASS)
+        )
+    ))
     .u32()
 }
 
@@ -6887,10 +6927,16 @@ pub fn hkp_cylinder_shape_calc_content_statistics(
     _unused_1: u32,
 ) {
     const CYLINDER_SHAPE_CLASS: u32 = 0x0126_8940;
-    const HKP_CYLINDER_SHAPE_CALC_CONTENT_STATISTICS_TARGET: u32 = 0x00c9_0360;
-    e.call(
-        HKP_CYLINDER_SHAPE_CALC_CONTENT_STATISTICS_TARGET,
-        &args![this, collector, CYLINDER_SHAPE_CLASS],
+
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_0360,
+        crate::havok::entity_simulation::calc_content_statistics(
+            e,
+            crate::word_as(this),
+            crate::word_as(collector),
+            crate::word_as(CYLINDER_SHAPE_CLASS)
+        )
     );
 }
 

@@ -1860,7 +1860,15 @@ pub fn sync_controller_world(e: &mut Engine, this: Ptr, _unused: u32) {
             }
             e.vcall(world, 0xd0, &args![node, 1u32, 0u32, filter, 0u32]);
             if !active {
-                e.call(0x00c6_b540, &args![world, 0u32]);
+                engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x00c6_b540,
+                    crate::havok::entity_simulation::update_call(
+                        e,
+                        crate::word_as(world),
+                        crate::word_as(0u32)
+                    )
+                );
             }
         } else {
             e.call(0x00c6_9f50, &args![node, 1u32, 0u32]);
@@ -1876,7 +1884,14 @@ pub fn sync_controller_world(e: &mut Engine, this: Ptr, _unused: u32) {
             {
                 if !e.vcall(object, 0x22c, &args![0u32]).bool() {
                     let ragdoll = e.mem.u32(at(object, 0xac));
-                    e.call(0x00c7_d810, &args![ragdoll]);
+                    engine_core::typed_call!(
+                        crate::havok::FAMILY,
+                        0x00c7_d810,
+                        crate::havok::entity_simulation::bhk_ragdoll_controller_sync_ragdoll_to_3d(
+                            e,
+                            crate::word_as(ragdoll)
+                        )
+                    );
                 }
                 if typed_call!(FAMILY, 0x0087_eeb0, movement::turret_behavior(e, this)) != 0 {
                     let ragdoll = e.mem.u32(at(object, 0xac));

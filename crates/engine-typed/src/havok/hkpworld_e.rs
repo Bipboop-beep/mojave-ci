@@ -38,16 +38,13 @@ const WORLD_LOCK: u32 = 0x00c9_1180;
 const WORLD_UNLOCK: u32 = 0x00c9_1190;
 /// The queue's job processing.
 const PROCESS_ALL_JOBS: u32 = 0x00d0_51b0;
-/// The job queue's add and the semaphore's acquire.
-const JOB_QUEUE_ADD_JOB: u32 = 0x00d0_4b90;
+
 const ACTIVATE_BODY: u32 = 0x00c9_c1d0;
 /// The constraint instance's constructor and the world's constraint adder.
 const CONSTRAINT_INSTANCE_CONSTRUCT: u32 = 0x00cf_3ea0;
 const ADD_CONSTRAINT: u32 = 0x00c9_7d30;
-/// The island action bookkeeping.
-const ACTION_LIST_GROW: u32 = 0x00d0_6cb0;
+
 const ISLAND_REMOVE_ACTION: u32 = 0x00d0_7130;
-const MERGE_ISLANDS: u32 = 0x00cb_5570;
 
 /// `hkpWorld`'s fields this module reads.
 const SIMULATION: u32 = 0x08;
@@ -154,7 +151,16 @@ fn add_batched_jobs(e: &mut Engine, queue: u32, batching: &JobBatching) {
         );
         count = count.wrapping_sub(batching.batch);
         e.mem.set_i32(job + batching.count_offset, count);
-        e.call(JOB_QUEUE_ADD_JOB, &args![queue, copy, 1u32]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d0_4b90,
+            crate::havok::entity_simulation::hk_job_queue_add_job_ov2(
+                e,
+                crate::word_as(queue),
+                crate::word_as(copy),
+                crate::word_as(1u32)
+            )
+        );
         if count <= 0 {
             break;
         }
@@ -494,7 +500,15 @@ pub fn mem_usage_for_integration(e: &mut Engine, this: Ptr, usage: u32) {
 pub fn add_entity_action(e: &mut Engine, this: Ptr, action: u32, entity: u32) {
     let list = entity + 0x208;
     if e.mem.u16(list + 4) == e.mem.u16(list + 6) & 0x3fff {
-        e.call(ACTION_LIST_GROW, &args![list, 4u32]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d0_6cb0,
+            crate::havok::entity_simulation::update_offset(
+                e,
+                crate::word_as(list),
+                crate::word_as(4u32)
+            )
+        );
     }
     let size = e.mem.u16(list + 4);
     let data = e.mem.u32(list);
@@ -518,7 +532,16 @@ pub fn add_entity_action(e: &mut Engine, this: Ptr, action: u32, entity: u32) {
     }
     if e.mem.u32(entity + 0xcc) != island && e.mem.u8(entity + 0xe8) != 5 {
         let first = e.mem.u32(e.mem.u32(island + 0x48));
-        e.call(MERGE_ISLANDS, &args![this, entity, first]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cb_5570,
+            crate::havok::entity_simulation::hkp_world_operation_util_merge_islands(
+                e,
+                crate::word_as(this),
+                crate::word_as(entity),
+                crate::word_as(first)
+            )
+        );
     }
 }
 

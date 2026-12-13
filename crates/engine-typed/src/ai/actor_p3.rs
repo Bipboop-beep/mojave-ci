@@ -19415,9 +19415,6 @@ const HIT_ZERO_DOUBLE: u32 = 0x0101_2060;
 const HIT_ONE_DOUBLE: u32 = 0x0101_2070;
 /// `30.0f`: handed to `008a50d0`.
 const HIT_REACH: u32 = 0x0101_8f5c;
-/// `00c806b0`: cdecl (the value `0043fcd0` returned, the ray object, zero);
-/// returns a result or zero.
-const HIT_RAY_C806B0: u32 = 0x00c8_06b0;
 /// `00571530`: thiscall on the actor, takes what `0043fcd0` returned and a
 /// word; returns a word.
 const HIT_ACTOR_WORKER_571530: u32 = 0x0057_1530;
@@ -19711,7 +19708,16 @@ fn hit_me_ov2_body(
                 actor_alert::set_lane_3(e, word_as(ray), word_as(reach))
             );
             let mut picked = 0u32;
-            let result = e.call(HIT_RAY_C806B0, &args![collision, ray, 0u32]).u32();
+            let result = engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c8_06b0,
+                crate::havok::entity_simulation::bhkutilfunctions_update_frame_bytes(
+                    e,
+                    crate::word_as(collision),
+                    crate::word_as(ray),
+                    crate::word_as(0u32)
+                )
+            );
             if result != 0 {
                 let proxy = typed_call!(
                     dispatch::FAMILY,

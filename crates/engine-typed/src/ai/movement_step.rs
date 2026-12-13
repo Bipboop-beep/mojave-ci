@@ -893,7 +893,16 @@ pub fn set_motor(e: &mut Engine, this: Ptr, flag: u8) {
         e.mem.u32(slot.addr())
     });
     let proxy = proxy_of(e, this.addr());
-    e.call(0x00cb_8fe0, &args![target, proxy, value]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_8fe0,
+        crate::havok::entity_simulation::hkp_limited_hinge_constraint_data_set_motor_active(
+            e,
+            crate::word_as(target),
+            crate::word_as(proxy),
+            crate::word_as(value)
+        )
+    );
 }
 
 // Typed from 00887ac0

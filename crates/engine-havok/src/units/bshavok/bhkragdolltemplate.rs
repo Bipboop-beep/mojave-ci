@@ -1036,7 +1036,8 @@ pub fn fn_00cbadf0(e: &mut Engine, this: Ptr, count: u32, shrink: u32) {
             return;
         }
         let size = e.mem.u32(me + ARRAY_SIZE);
-        fn_00cba0d0(e, this, buffer, size);
+        e.inline_helper()
+            .call(0x00cb_a0d0, &args![this, buffer, size]);
         if shrink as u8 != 0 {
             let buffer = e.mem.u32(me + ARRAY_BUFFER);
             e.vcall(me, 8, &args![buffer]);
@@ -1060,7 +1061,10 @@ pub fn fn_00cbadf0(e: &mut Engine, this: Ptr, count: u32, shrink: u32) {
         let size = e.mem.u32(me + ARRAY_SIZE);
         if count < size {
             let buffer = e.mem.u32(me + ARRAY_BUFFER);
-            fn_00cba0d0(e, this, buffer.wrapping_add(4 * count), size - count);
+            e.inline_helper().call(
+                0x00cb_a0d0,
+                &args![this, buffer.wrapping_add(4 * count), size - count],
+            );
             e.mem.set_u32(me + ARRAY_SIZE, count);
             if shrink as u8 != 0 && count <= e.mem.u32(me + ARRAY_RESERVED) >> 2 {
                 e.call(ARRAY_REALLOCATE, &args![this, count, count]);
@@ -1071,11 +1075,13 @@ pub fn fn_00cbadf0(e: &mut Engine, this: Ptr, count: u32, shrink: u32) {
     }
     let size = e.mem.u32(me + ARRAY_SIZE);
     let buffer = e.mem.u32(me + ARRAY_BUFFER);
-    fn_00cb9d50(
-        e,
-        this,
-        buffer.wrapping_add(size.wrapping_mul(4)),
-        count.wrapping_sub(size),
+    e.inline_helper().call(
+        0x00cb_9d50,
+        &args![
+            this,
+            buffer.wrapping_add(size.wrapping_mul(4)),
+            count.wrapping_sub(size),
+        ],
     );
     e.mem.set_u32(me + ARRAY_SIZE, count);
 }
@@ -1142,7 +1148,10 @@ pub fn bhk_ragdoll_template_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) 
         transfer(e, stream.addr(), 0x24c, 8, local.addr(), 4);
         e.mem.u32(local.addr())
     });
-    fn_00cbadf0(e, Ptr::new(this.addr() + 0xc), count, 1);
+    e.inline_helper().call(
+        0x00cb_adf0,
+        &args![Ptr::<()>::new(this.addr() + 0xc), count, 1],
+    );
     let mut index = 0;
     while index < count {
         e.call(STREAM_READ_LINK_ID, &args![stream]);

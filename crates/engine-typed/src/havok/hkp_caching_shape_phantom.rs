@@ -33,7 +33,7 @@ const CONSTRAINT_OWNER_VTABLE: u32 = 0x010c_cebc;
 const BASE_STATISTICS_LABEL: u32 = 0x0126_902c;
 const LABEL_AGENT_PTR: u32 = 0x010d_086c;
 const LABEL_AGENTS: u32 = 0x010d_0864;
-const SHAPE_PHANTOM_CONSTRUCTOR: u32 = 0x00c9_ea40;
+
 const STATISTICS_ALLOCATED_SIZE: u32 = 0x00d0_6f80;
 
 fn lane(e: &Engine, address: u32) -> [f32; 4] {
@@ -388,7 +388,16 @@ pub fn calc_content_statistics(e: &mut Engine, this: Ptr, collector: Ptr, _unuse
 /// the list-changed byte, stores `user_word` at `+0x2c` and returns `this`.
 pub fn construct(e: &mut Engine, this: Ptr, shape: u32, transform: u32, user_word: u32) -> Ptr {
     let address = this.addr();
-    e.call(SHAPE_PHANTOM_CONSTRUCTOR, &args![address, shape, transform]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_ea40,
+        crate::havok::entity_simulation::hkpshapephantom_construct(
+            e,
+            crate::word_as(address),
+            crate::word_as(shape),
+            crate::word_as(transform)
+        )
+    );
     e.mem.set_u32(address, PHANTOM_VTABLE);
     e.mem.set_u32(address + LIST, 0);
     e.mem.set_u32(address + LIST + 4, 0);
