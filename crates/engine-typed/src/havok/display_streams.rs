@@ -2,7 +2,7 @@
 use engine_core::prelude::*;
 
 engine_core::layout! {
-    pub struct HkDebugDisplay / DebugDisplayImage: 0x18 {
+    pub struct HkDebugDisplay: 0x18 {
         0x08 handlers: Ptr,
         0x0c handler_count: i32,
         0x14 lock: Ptr,

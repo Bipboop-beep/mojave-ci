@@ -129,13 +129,13 @@ fn request(e: &mut Engine, seed: u32) -> (u32, u32) {
         e.mem
             .set_u32(CALLBACKS + kind * WORD, if seed == 2 { 0 } else { INVOKE });
     }
-    e.register(GET_NODE, move |_, a| {
+    e.register_double(GET_NODE, move |_, a| {
         passed(if a[0] == root { node } else { 0 })
     });
-    e.register(GET_TARGET, move |_, _| {
+    e.register_double(GET_TARGET, move |_, _| {
         passed(if seed == 4 { 0 } else { root })
     });
-    e.register(INVOKE, move |e, a| {
+    e.register_double(INVOKE, move |e, a| {
         const CAPTURED: u32 = 0x34;
         let forwarded = e.mem.u32(a[1] + RESULT);
         e.mem.set_u32(a[0] + CAPTURED, forwarded);
@@ -161,7 +161,7 @@ fn handlers(e: &mut Engine, seed: u32) -> u32 {
     let lock = e.mem.alloc(0x18);
     words(e, display + 8, &[list, seed % 3, 2, lock]);
     for (_, f) in methods {
-        e.register(f, move |e, _| {
+        e.register_double(f, move |e, _| {
             if seed == 5 {
                 e.mem.set_u32(display + COUNT, 0);
             }
@@ -196,10 +196,10 @@ fn streams(e: &mut Engine, seed: u32) -> (u32, u32) {
     words(e, children, &[0, obj]);
     e.mem.set_u32(obj + COUNT, seed % 3);
     e.mem.set_u32(obj + CHILDREN, children);
-    e.register(GET_INFO, move |_, _| passed(data));
-    e.register(SERIALIZE, |_, _| Ret::default());
+    e.register_double(GET_INFO, move |_, _| passed(data));
+    e.register_double(SERIALIZE, |_, _| Ret::default());
     for id in [READ, WRITE] {
-        e.register(id, move |e, a| {
+        e.register_double(id, move |e, a| {
             if id == READ {
                 for i in 0..a[2] {
                     e.mem.set_u8(a[1] + i, (i ^ seed) as u8);
@@ -216,7 +216,7 @@ fn archive(e: &mut Engine, seed: u32) -> (u32, u32, u32, u32) {
     let sink = object(e, WORD, &[(0x10, WRITE)], &[]);
     let stream = object(e, 0x10, &[], &[0, sink, u32::from(seed != 0)]);
     let copy = e.mem.alloc(ARCHIVE_BLOCK);
-    e.register(WRITE, move |e, a| {
+    e.register_double(WRITE, move |e, a| {
         for i in 0..a[2] {
             let value = e.mem.u8(a[1] + i);
             e.mem.set_u8(copy + i, value);

@@ -3061,7 +3061,8 @@ pub fn fn_00c6a0b0(e: &mut Engine, object: Ptr, value: u8, flag: u8, skip_check:
 /// in the word at `+0xC`; `cdecl` without `this`, true when it was sent. The
 /// executable's name for it is unknown.
 pub fn fn_00c6a120(e: &mut Engine, object: Ptr, value: f32, flag: u8, skip_check: u8) -> bool {
-    send_object_request(e, object, skip_check, 0xf, flag, value.to_bits(), 0).is_some()
+    send_object_request(e, object, skip_check, 0xf, flag, x87_quiet_bits(value.to_bits()), 0)
+        .is_some()
 }
 
 // Translated from 00c6a190 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3069,7 +3070,8 @@ pub fn fn_00c6a120(e: &mut Engine, object: Ptr, value: f32, flag: u8, skip_check
 /// `value` in the word at `+0xC`; `cdecl` without `this`, true when it was
 /// sent. The executable's name for it is unknown.
 pub fn fn_00c6a190(e: &mut Engine, object: Ptr, value: f32, flag: u8, skip_check: u8) -> bool {
-    send_object_request(e, object, skip_check, 0x10, flag, value.to_bits(), 0).is_some()
+    send_object_request(e, object, skip_check, 0x10, flag, x87_quiet_bits(value.to_bits()), 0)
+        .is_some()
 }
 
 // Translated from 00c6a200 (decompiled, FalloutNV.exe 1.4.0.525)
