@@ -565,7 +565,7 @@ fn cut_doubles(e: &mut Engine) {
             0x0043_9f50,
             0x004a_0c10,
             0x004a_3da0,
-            0x007f_68a0,
+            RAY_SET_END,
             0x004a_3f70,
             0x004a_3bc0,
             0x0057_5830,
@@ -673,7 +673,10 @@ fn scene(e: &mut Engine) -> Scene {
     }
 }
 
+const RAY_SET_END: u32 = 0x007f_68a0;
+
 const CUT_TYPED: &[u32] = &[
+    RAY_SET_END,
     0x0040_3e20,
     0x0041_81e0,
     0x0069_ef80,

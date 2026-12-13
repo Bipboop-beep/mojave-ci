@@ -26,6 +26,7 @@ use engine_typed::{crt, dispatch, hud, multibound, pathing};
 const LOG: u32 = 0x0300_0000;
 const VT_FN: u32 = 0x00ff_2000;
 const ULPS: u32 = 4;
+const UPDATE_MARKER: u32 = 0x0077_2aa0;
 
 fn ret(eax: u32) -> Ret {
     Ret {
@@ -536,19 +537,13 @@ fn compass_world(e: &mut Engine, case: &Case) -> Vec<u32> {
         log(e, 0x0040_3df0, a);
         ret(0x0300_3e40)
     });
-    for at in [
-        0x0076_b960u32,
-        0x005f_5950,
-        0x004d_5c60,
-        0x0077_2aa0,
-        0x0083_fd60,
-    ] {
+    for at in [0x0076_b960u32, 0x005f_5950, 0x004d_5c60, 0x0083_fd60] {
         logging(e, at, Ret::default());
     }
     // The marker helper also logs the state it is handed (reference, two bytes).
-    e.register_double(0x0077_2aa0, |e, a| {
+    e.register_double(UPDATE_MARKER, |e, a| {
         let state = [e.mem.u32(a[0]), e.mem.u32(a[0] + 4) & 0xffff];
-        log(e, 0x0077_2aa0, &state);
+        log(e, UPDATE_MARKER, &state);
         Ret::default()
     });
     // JIP.
@@ -652,7 +647,7 @@ fn update_compass_diff() {
     ))
     .families()
     .goes_by_address(&[0x0059_5d10, 0x005c_bb70])
-    .goes_by_address(&[0x0095_2ba0])
+    .goes_by_address(&[0x0095_2ba0, UPDATE_MARKER])
     .goes_by_address(&[
         0x0043_8eb0,
         0x0043_8ed0,

@@ -38,10 +38,11 @@ fn destroy_from_0070a100() {
     .with_destroy(0x0075_33b0)
     .run()
     .assert_same();
+    // The computer and start menus have separate destructor tests. Here each wrapper needs the
+    // body double to leave BODY_MARK for the allocator to check before it frees the object.
     Diff::new(
         entry!(0x0075_7a20, destroy::computers_menu_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
-    .family(&INTERFACE)
     .with_destroy(0x0075_7a50)
     .run()
     .assert_same();
@@ -173,7 +174,6 @@ fn destroy_from_00788770() {
     .run()
     .assert_same();
     Diff::new(entry!(0x007c_b510, destroy::start_menu_scalar_deleting_destructor(Ptr, u32) -> Ptr))
-        .family(&INTERFACE)
         .with_destroy(0x007c_b5b0)
         .run()
         .assert_same();

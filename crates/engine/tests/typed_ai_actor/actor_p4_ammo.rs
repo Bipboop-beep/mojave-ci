@@ -323,7 +323,7 @@ fn stand_ins(e: &mut Engine) {
         ret(a[0])
     });
     // The weapon's regeneration rate (`ST0`).
-    e.register(0x0070_9430, |e, a| {
+    e.register(AMMO_REGEN_RATE, |e, a| {
         log_words(e, 0x3d, a);
         Ret {
             st0: f64::from(f32::from_bits(answer_of(e, 0x3d))),
@@ -513,9 +513,12 @@ fn world(e: &mut Engine, seed: u32) -> World {
     }
 }
 
+const AMMO_REGEN_RATE: u32 = 0x0070_9430;
+
 /// The other families' typed callees, by address in these tests (stand-ins, and the translation of
 /// the actor's byte +0x104).
 const BY_ADDRESS: &[u32] = &[
+    AMMO_REGEN_RATE,
     0x0040_1170,
     0x0049_94f0,
     0x0070_2360,

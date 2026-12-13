@@ -224,6 +224,7 @@ impl Trees for Diff {
 /// The families of [`Trees::trees`] but the crt family.
 fn tree_families(d: Diff) -> Diff {
     d.family(&scene::SCENE)
+        .family(&engine_typed::interface::INTERFACE)
         .family(&speedtree::SPEEDTREE)
         .family(&havok::HAVOK)
         .family(&dispatch::DISPATCH)

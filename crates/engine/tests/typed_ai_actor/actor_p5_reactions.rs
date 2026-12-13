@@ -139,7 +139,7 @@ const STAND_INS: &[(u32, u32, Kind)] = &[
     (0x0090_6050, 0x2f, Kind::Plain),
     (0x0067_27b0, 0x30, Kind::Plain),
     (0x004b_da70, 0x32, Kind::Plain),
-    (0x0070_9430, 0x33, Kind::Plain),
+    (AMMO_REGEN_RATE, 0x33, Kind::Plain),
     (0x005a_2270, 0x36, Kind::Plain),
 ];
 
@@ -193,9 +193,12 @@ fn stand_in(e: &mut Engine, a: &[u32], tag: u32, kind: Kind) -> Ret {
     ret(answer_of(e, tag))
 }
 
+const AMMO_REGEN_RATE: u32 = 0x0070_9430;
+
 /// The typed callees by address in these tests (their translations, or the stand-ins above): the
 /// other families' and, in the death test, which leaves the AI family unnamed, its own.
 const BY_ADDRESS: &[u32] = &[
+    AMMO_REGEN_RATE,
     0x0040_1170,
     0x0047_ead0,
     0x0049_9240,

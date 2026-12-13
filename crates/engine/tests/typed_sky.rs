@@ -3500,6 +3500,7 @@ const ARRAY_AT_00877A30: u32 = 0x0087_7a30;
 /// The `typed_call!`s this test's setup doubles or leaves to the translation: no family it
 /// names holds them, so the direct branch goes by address, as another test runs them.
 const BUILD_GOES_BY_ADDRESS: &[u32] = &[
+    BUILD_GETTER_792760,
     BUILD_GETTER_5081B0,
     BUILD_GETTER_759450,
     ARRAY_AT_00877A30,

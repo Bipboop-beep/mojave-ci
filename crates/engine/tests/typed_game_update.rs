@@ -3045,6 +3045,9 @@ const PW_IN_PLACE: &[u32] = &[
 /// The other families' functions the batch's typed calls reach: by address here, standing in (the
 /// leaf family's point and bound and the C runtime's `_ftol2_sse` run their translations).
 const PW_OTHER: &[u32] = &[
+    // The player pass supplies seeded float answers for ammo regeneration and the aim calculation.
+    0x0070_9430,
+    0x0079_2760,
     0x0057_1760,
     // The player pass supplies its own actor and process responses.
     0x0088_43a0,

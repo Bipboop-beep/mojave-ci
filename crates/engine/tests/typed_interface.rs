@@ -1149,7 +1149,7 @@ fn interface_hide_menus_diff() {
         0x0070_3610,
         interface::interface_cpp::interface_hide_menus()
     ))
-    .in_arena(&[], CALLEES, &[])
+    .in_arena_and(&[], CALLEES, &[], &[0, 1, 2], put_open_menu)
     .goes_by_address(&[0x004a_4040])
     .run()
     .assert_same();
@@ -1445,6 +1445,29 @@ fn put_menu_objects(e: &mut Engine, array: u32, count: u32) {
     e.mem.set_u32(array + RESERVED, capacity);
 }
 
+fn put_update_array(e: &mut Engine, count: u32) {
+    const UPDATE_ARRAY: u32 = 0x011d_8b44;
+    put_menu_objects(e, UPDATE_ARRAY, count);
+}
+
+fn put_open_menu(e: &mut Engine, count: u32) {
+    const SINGLETON: u32 = 0x011d_8a80;
+    const CURRENT: u32 = 0x16c;
+    const NAMED: u32 = 0x174;
+    const INITIALIZED: u32 = 0x28;
+    const SCREEN_MENU: u32 = 108;
+    put_message_entries(e, count);
+    let manager = e.mem.u32(SINGLETON);
+    if manager != 0 {
+        let menu = arena::object(SCREEN_MENU);
+        e.mem.set_u8(menu + INITIALIZED, 0);
+        e.mem
+            .set_u32(manager + CURRENT, if count == 0 { 0 } else { menu });
+        e.mem
+            .set_u32(manager + NAMED, if count == 1 { menu } else { 0 });
+    }
+}
+
 fn put_message_entries(e: &mut Engine, count: u32) {
     const START_INDEX: u32 = 0x011d_a4f4;
     const ENTRIES: u32 = 0x011d_a53c;
@@ -1478,7 +1501,13 @@ fn interface_close_message_menu_diff() {
         0x0070_4000,
         interface::interface_cpp::interface_close_message_menu()
     ))
-    .in_arena(&[], CALLEES, &[])
+    .in_arena_and(
+        &[],
+        CALLEES,
+        &[0x0070_7af0],
+        &[0, 1, 2],
+        put_message_entries,
+    )
     .run()
     .assert_same();
 }
@@ -1834,7 +1863,7 @@ fn fn_007053b0_diff() {
         0x0070_53b0,
         interface::interface_cpp::fn_007053b0()
     ))
-    .in_arena(&[], CALLEES, &[])
+    .in_arena_and(&[], CALLEES, &[0x0070_27b0], &[0, 1, 2], put_open_menu)
     .run()
     .assert_same();
 }
@@ -1973,8 +2002,7 @@ fn interface_last_minute_update_diff() {
         interface::interface_cpp::interface_last_minute_update()
     ))
     .in_arena_and(&[], CALLEES, &[0x0070_6d90], &[0, 1, 2], |e, count| {
-        const UPDATE_ARRAY: u32 = 0x011d_8b44;
-        put_menu_objects(e, UPDATE_ARRAY, count);
+        put_update_array(e, count);
         const FADE_CONTROLS_LIST: u32 = 0x011f_3348;
         const NEXT: u32 = 4;
         e.mem.set_u32(FADE_CONTROLS_LIST, 0);
@@ -2638,10 +2666,18 @@ fn fn_00706ae0_diff() {
         0x0070_6ae0,
         interface::interface_cpp_p2::fn_00706ae0()
     ))
-    .in_arena(
+    .in_arena_and(
         &[],
         CALLEES,
-        &[0x0070_5100, 0x0070_6ac0, 0x0070_6b90, 0x0070_6320],
+        &[
+            0x0070_27b0,
+            0x0070_5100,
+            0x0070_6ac0,
+            0x0070_6b90,
+            0x0070_6320,
+        ],
+        &[0, 1, 2],
+        put_open_menu,
     )
     // CloseAllSupportMenus's tile word: the native code's one local there.
     .local_at(0x0057_c730, 1, 4)
@@ -2666,7 +2702,13 @@ fn interface_tile_is_being_deleted_diff() {
         0x0070_6c20,
         interface::interface_cpp_p2::interface_tile_is_being_deleted(u32)
     ))
-    .in_arena(&[Arg::Word], CALLEES, &[0x0070_6cb0])
+    .in_arena_and(
+        &[Arg::Word],
+        CALLEES,
+        &[0x0070_6cb0],
+        &[0, 1, 2],
+        put_update_array,
+    )
     .run()
     .assert_same();
 }

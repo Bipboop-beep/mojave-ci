@@ -2022,11 +2022,13 @@ fn location_doubles(e: &mut Engine) {
         log(e, 0x6aa0, a[0]);
         ret(position)
     });
-    e.register(0x0078_d6b0, |e, a| {
+    e.register(WRITE_LOCATION, |e, a| {
         log(e, 0xd6b0, a[0]);
         Ret::default()
     });
 }
+
+const WRITE_LOCATION: u32 = 0x0078_d6b0;
 
 /// `SaveLocationData`: the handler's word at +0x208, the worldspace and `TES` words, the player's
 /// worldspace (or its saved form when it has none) and position, then the loading menu's save.
@@ -2040,6 +2042,7 @@ fn global_data_0084c490_save_location_data() {
     .goes_by_address(&[
         0x0043_6aa0,
         0x004f_d3e0,
+        WRITE_LOCATION,
         0x0084_c580,
         0x0086_5df0,
         0x0086_5e50,

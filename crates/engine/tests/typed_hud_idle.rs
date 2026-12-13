@@ -23,6 +23,9 @@ use engine_typed::{crt, dispatch, hud, pathing};
 const LOG: u32 = 0x0300_0000;
 const VT_FN: u32 = 0x00ff_2000;
 const ULPS: u32 = 4;
+const INTERFACE_RECORD_VALUE: u32 = 0x0071_7820;
+const DISPLAY_QUEST_REMINDER: u32 = 0x0077_36d0;
+const HUD_GLOBAL_UPDATE: u32 = 0x0077_e4f0;
 /// The HUD's clock (`this + 0x224`) and the game timer's tick counts.
 const HUD_NOW: u32 = 20_000;
 const GAME_NOW: u32 = 5_000;
@@ -286,7 +289,7 @@ fn idle_world(e: &mut Engine, case: &Case) -> Vec<u32> {
         (0x0071_5da0u32, f64::from(screen)),
         (0x0071_5d40, f64::from(screen) - 10.5),
         (0x0071_77c0, 64.25),
-        (0x0071_7820, 12.0),
+        (INTERFACE_RECORD_VALUE, 12.0),
     ] {
         e.register_double(at_fn, move |e, a| {
             log(e, at_fn, a);
@@ -435,7 +438,7 @@ fn idle_world(e: &mut Engine, case: &Case) -> Vec<u32> {
         0x00a0_7c60,
         0x0071_5c60,
         0x0077_1540,
-        0x0077_e4f0,
+        HUD_GLOBAL_UPDATE,
         0x0077_32d0,
         0x0077_a650,
         0x0077_c4e0,
@@ -445,7 +448,7 @@ fn idle_world(e: &mut Engine, case: &Case) -> Vec<u32> {
         0x0077_3190,
         0x0077_5a00,
         0x0077_01e0,
-        0x0077_36d0,
+        DISPLAY_QUEST_REMINDER,
         0x0077_f500,
         0x0077_f5e0,
         0x0077_5670,
@@ -497,7 +500,12 @@ fn do_idle_diff() {
         .goes_by_address(&[0x0059_5d10, 0x005c_bb50])
         .goes_by_address(&[0x0047_7ba0])
         .goes_by_address(&[0x006b_f8f0, 0x0077_1520])
-        .goes_by_address(&[0x0077_5670])
+        .goes_by_address(&[
+            0x0077_5670,
+            INTERFACE_RECORD_VALUE,
+            DISPLAY_QUEST_REMINDER,
+            HUD_GLOBAL_UPDATE,
+        ])
         .inputs(&[
             Input::Of(&[0, 1, 2]),
             Input::Of(&[0, 1, 2]),
