@@ -64,6 +64,7 @@
 pub mod attach;
 pub mod cell_file;
 pub mod cell_members;
+pub mod cell_state;
 pub mod cell_walks;
 pub mod components;
 pub mod destroy;
@@ -451,6 +452,7 @@ entry!(0x008d_0360, answers_true(u32) -> bool),
     all.extend(local_map::funcs());
     all.extend(cell_file::funcs());
     all.extend(cell_members::funcs());
+    all.extend(cell_state::funcs());
     all.extend(refr_lifecycle::funcs());
     all.extend(refr_animation::funcs());
     all.extend(refr_ownership::funcs());
