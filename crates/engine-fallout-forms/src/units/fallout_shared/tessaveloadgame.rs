@@ -3379,7 +3379,8 @@ pub fn fn_00858730(e: &mut Engine, this: Ptr<TESSaveLoadGame>, form: Ptr) -> boo
 
     let size = e.mem.u16(frame + SOURCE) as u32;
     let flags = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, change_data));
-    let flags = e.inline_helper()
+    let flags = e
+        .inline_helper()
         .call(0x0085_9120, &args![this, form, flags])
         .u32();
     let version = e.mem.u8(frame + SOURCE + 3);
@@ -3434,7 +3435,9 @@ pub fn fn_00858730(e: &mut Engine, this: Ptr<TESSaveLoadGame>, form: Ptr) -> boo
     let queued = e.get(this, TESSaveLoadGame::m_iQueuedRemoveChanges);
     if queued != 0 {
         let changes = e.get(this, TESSaveLoadGame::m_pChanges);
-        e.inline_helper().call(0x0085_5150, &args![changes, form, queued]).bool();
+        e.inline_helper()
+            .call(0x0085_5150, &args![changes, form, queued])
+            .bool();
         e.set(this, TESSaveLoadGame::m_iQueuedRemoveChanges, 0);
     }
     e.call(SECTION_LEAVE, &args![LOAD_SECTION]);
@@ -3900,7 +3903,10 @@ pub fn fn_00859690(e: &mut Engine, this: Ptr<TESSaveLoadGame>, cell: Ptr) -> boo
     if !game_unavailable(e, this) {
         return false;
     }
-    let mut result = e.inline_helper().call(0x0085_8730, &args![this, cell]).bool();
+    let mut result = e
+        .inline_helper()
+        .call(0x0085_8730, &args![this, cell])
+        .bool();
     let out = e.mem.alloc(4);
     if e.call(CELL_IS_INTERIOR, &args![cell]).bool() {
         let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, cell));

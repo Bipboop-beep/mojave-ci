@@ -1187,10 +1187,12 @@ pub fn item_change_get_item_health(e: &mut Engine, this: Ptr<ItemChange>, as_per
         .u32();
     let mut base_health = e.vcall(health_form, 0x10, &args![]).i32();
     if weapon != 0 {
-        let mod_active = e.inline_helper()
+        let mod_active = e
+            .inline_helper()
             .call(0x004b_da70, &args![this, MOD_EFFECT_HEALTH as u8])
             .bool();
-        base_health = e.inline_helper()
+        base_health = e
+            .inline_helper()
             .call(0x004b_cf00, &args![weapon, mod_active as u8])
             .i32();
     }
@@ -1293,7 +1295,10 @@ pub fn item_change_set_item_health(
         )
         .u32();
     let form_health = e.call(GET_FORM_HEALTH, &args![form]).i32();
-    let current = e.inline_helper().call(0x004b_cdb0, &args![this, false]).f32();
+    let current = e
+        .inline_helper()
+        .call(0x004b_cdb0, &args![this, false])
+        .f32();
     let current = float_to_int(e, current as f64);
     // InventoryChanges::pRef (Xbox PDB) +4.
     let owner = typed_call!(
@@ -1405,7 +1410,10 @@ pub fn fn_004bd350(e: &mut Engine, this: Ptr<ItemChange>) -> f32 {
 /// mod object whose slot bit (1, 2, 4) is set in `GetModSlots`, rounded
 /// with `fn_004bd510(price, 0.1)`.
 pub fn item_change_get_item_value(e: &mut Engine, this: Ptr<ItemChange>) -> f32 {
-    let health = e.inline_helper().call(0x004b_cdb0, &args![this, true]).f32();
+    let health = e
+        .inline_helper()
+        .call(0x004b_cdb0, &args![this, true])
+        .f32();
     let form = container_object(e, this);
     let value = e.call(GET_FORM_VALUE, &args![form]).i32();
     let mut price = e.call(CALC_ITEM_PRICE, &args![value as f32, health]).f32();
@@ -1586,9 +1594,15 @@ pub fn item_change_has_mod_effect_active(
     for slot_bit in [1u32, 2, 4] {
         if e.call(EXTRA_GET_WEAPON_MOD_SLOT_ACTIVE, &args![extra, slot_bit])
             .bool()
-            && e.inline_helper().call(0x004b_d880, &args![weapon, slot_bit]).u32() == effect as u32
+            && e.inline_helper()
+                .call(0x004b_d880, &args![weapon, slot_bit])
+                .u32()
+                == effect as u32
         {
-            let value = e.inline_helper().call(0x004b_d9d0, &args![weapon, slot_bit, 0u32]).f32();
+            let value = e
+                .inline_helper()
+                .call(0x004b_d9d0, &args![weapon, slot_bit, 0u32])
+                .f32();
             e.mem.set_f32(value_out.addr(), value);
             return true;
         }
@@ -1777,7 +1791,10 @@ pub fn item_change_get_modified_attack_damage(
     let form = container_object(e, this);
     let form_type = e.call(FORM_TYPE, &args![form]).u32();
     if form_type == 0x28 {
-        let health = e.inline_helper().call(0x004b_cdb0, &args![this, false]).f32();
+        let health = e
+            .inline_helper()
+            .call(0x004b_cdb0, &args![this, false])
+            .f32();
         let base = e.call(GET_FORM_HEALTH, &args![form]).u32();
         let ratio = (health as f64 / base as f64) as f32;
         e.call(
@@ -1806,7 +1823,10 @@ pub fn fn_004bdf90(e: &mut Engine, this: Ptr<ItemChange>, _unused_1: u32) -> f32
         let ratio = if form_health == 0.0 {
             0.0f32
         } else {
-            let health = e.inline_helper().call(0x004b_cdb0, &args![this, false]).f32();
+            let health = e
+                .inline_helper()
+                .call(0x004b_cdb0, &args![this, false])
+                .f32();
             (health as f64 / form_health as f64) as f32
         };
         let rating = e.call(ARMOR_RATING_FLOAT, &args![form]).f32();
@@ -1850,7 +1870,10 @@ pub fn fn_004be0b0(e: &mut Engine, this: Ptr<ItemChange>, _unused_1: u32) -> f32
         let ratio = if form_health as f64 == zero {
             0.0f32
         } else {
-            let health = e.inline_helper().call(0x004b_cdb0, &args![this, false]).f32();
+            let health = e
+                .inline_helper()
+                .call(0x004b_cdb0, &args![this, false])
+                .f32();
             (health as f64 / form_health as f64) as f32
         };
         let threshold = e
@@ -2694,7 +2717,11 @@ pub fn inventory_changes_set_hot_key_item(
             return;
         }
         let player = e.global::<u32>(PLAYER_GLOBAL);
-        if e.inline_helper().call(0x004b_fb30, &args![player, hot_key]).u32() != 0 {
+        if e.inline_helper()
+            .call(0x004b_fb30, &args![player, hot_key])
+            .u32()
+            != 0
+        {
             fn_004bfb70(e, player, hot_key, 0);
         }
         inventory_changes_remove_hot_key_item(e, this, item, -1);
@@ -6301,7 +6328,8 @@ pub fn fn_004c7400(
                         };
                         if has_extras {
                             if limit_slot != 0 {
-                                let health = e.inline_helper().call(0x004b_d350, &args![entry]).f32();
+                                let health =
+                                    e.inline_helper().call(0x004b_d350, &args![entry]).f32();
                                 let limit = e.vcall(limit_slot + 0x24, 0x8, &args![0u32]).f32();
                                 if health < limit {
                                     limit_slot = 0;
@@ -7837,7 +7865,7 @@ pub fn inventory_changes_remove_gold(
     count: i32,
     target: u32,
 ) {
-    let container = fn_004bffb0(e, this);
+    let container = e.inline_helper().call(0x004b_ffb0, &args![this]).u32();
     let mut node = if container != 0 {
         e.call(CONTAINER_OBJECT_LIST, &args![container]).u32()
     } else {
@@ -7849,7 +7877,10 @@ pub fn inventory_changes_remove_gold(
         if form != 0 && e.call(IS_GOLD, &args![form]).bool() {
             e.inline_helper().call(
                 0x004c_37d0,
-                &args![this, actor, form, 0u32, count, 0u32, 0u32, target, 0u32, 0u32, 1u32, 0u32, 0u32],
+                &args![
+                    this, actor, form, 0u32, count, 0u32, 0u32, target, 0u32, 0u32, 1u32, 0u32,
+                    0u32
+                ],
             );
             return;
         }
@@ -7862,7 +7893,10 @@ pub fn inventory_changes_remove_gold(
         if form != 0 && e.call(IS_GOLD, &args![form]).bool() {
             e.inline_helper().call(
                 0x004c_37d0,
-                &args![this, actor, form, 0u32, count, 0u32, 0u32, target, 0u32, 0u32, 1u32, 0u32, 0u32],
+                &args![
+                    this, actor, form, 0u32, count, 0u32, 0u32, target, 0u32, 0u32, 1u32, 0u32,
+                    0u32
+                ],
             );
             return;
         }

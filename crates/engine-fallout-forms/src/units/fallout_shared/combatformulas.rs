@@ -1703,18 +1703,21 @@ pub fn combat_formulas_get_body_part_condition(
 pub fn fn_00646880(e: &mut Engine, owner: Ptr, kind: i32) -> f32 {
     match kind as u32 {
         0 | 2 | 5..=9 => {
-            let first = e.inline_helper()
+            let first = e
+                .inline_helper()
                 .call(0x0064_6800, &args![owner, 0x1bu32, false])
                 .f32();
-            let second = e.inline_helper()
+            let second = e
+                .inline_helper()
                 .call(0x0064_6800, &args![owner, 0x1cu32, false])
                 .f32();
             let two: f64 = e.global(TWO_DOUBLE);
             ((second as f64 + first as f64) / two) as f32
         }
-        _ => e.inline_helper()
-                .call(0x0064_6800, &args![owner, 0x1cu32, false])
-                .f32(),
+        _ => e
+            .inline_helper()
+            .call(0x0064_6800, &args![owner, 0x1cu32, false])
+            .f32(),
     }
 }
 
@@ -1770,18 +1773,20 @@ pub fn fn_00646910(
         spread = (spread as f64 + unaimed as f64) as f32;
     }
     let owner = actor_value_owner(actor);
-    let first_arm = e.inline_helper()
-                .call(0x0064_6800, &args![owner, 0x1bu32, false])
-                .f32();
+    let first_arm = e
+        .inline_helper()
+        .call(0x0064_6800, &args![owner, 0x1bu32, false])
+        .f32();
     let owner = actor_value_owner(actor);
-    let second_arm = e.inline_helper()
-                .call(0x0064_6800, &args![owner, 0x1cu32, false])
-                .f32();
+    let second_arm = e
+        .inline_helper()
+        .call(0x0064_6800, &args![owner, 0x1cu32, false])
+        .f32();
     let owner = actor_value_owner(actor);
     // The result for limb 0x19 is stored but never read.
     e.inline_helper()
-                .call(0x0064_6800, &args![owner, 0x19u32, false])
-                .f32();
+        .call(0x0064_6800, &args![owner, 0x19u32, false])
+        .f32();
     let zero: f64 = e.global(ZERO_DOUBLE);
     let is_zero = |value: f32| !parity_even(x87_compare(value as f64, zero) & 0x44);
     let owner_pointer = actor.addr().wrapping_add(ACTOR_VALUE_OWNER);

@@ -3164,8 +3164,14 @@ fn fire_base_spread(e: &mut Engine, shot: &Fire) -> f32 {
     {
         use_mod = true;
     }
-    let minimum = e.inline_helper().call(0x0052_4b80, &args![shot.this, use_mod]).f32();
-    let range = e.inline_helper().call(0x0052_4be0, &args![shot.this, use_mod]).f32();
+    let minimum = e
+        .inline_helper()
+        .call(0x0052_4b80, &args![shot.this, use_mod])
+        .f32();
+    let range = e
+        .inline_helper()
+        .call(0x0052_4be0, &args![shot.this, use_mod])
+        .f32();
     let radians: f64 = e.global(DEGREES_TO_RADIANS);
     let mut spread = ((range as f64 * stat as f64 + minimum as f64) * radians) as f32;
     if !shot.actor.is_null()

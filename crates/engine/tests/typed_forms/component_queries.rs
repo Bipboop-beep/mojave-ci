@@ -1036,6 +1036,7 @@ fn inventorychanges_query_rt_dynamic_cast_paths() {
     Diff::new(
         entry!(0x004b_d350, component_queries::inventorychanges_query_rt_dynamic_cast(Ptr) -> f32),
     )
+    .family(&LEAVES)
     .with_paths(
         &[
             &[
@@ -1093,7 +1094,8 @@ fn inventorychanges_query_rt_dynamic_cast_paths() {
 #[test]
 fn item_change_get_item_ownership_paths() {
     Diff::new(entry!(0x004b_d740, component_queries::item_change_get_item_ownership(Ptr) -> u32))
-        .family(&FORMS).family(&LEAVES)
+        .family(&FORMS)
+        .family(&LEAVES)
         .with_paths(
             &[
                 &[Arguments(&[At(0)]), Region(0, 4), Set32(Member(0, 0), Zero)],
@@ -1178,7 +1180,8 @@ fn item_change_get_hot_key_paths() {
 
 #[test]
 fn item_change_has_mod_effect_active_paths() {
-    Diff::new(entry!(0x004b_d8d0, component_queries::item_change_has_mod_effect_active(Ptr, u8, Ptr) -> bool)).with_paths(&[&[Arguments(&[At(0), Bits(1), Zero]), Region(0,4), Set32(Member(0,0),Zero)], &[Arguments(&[At(0), Bits(1), Zero]), Region(0,4), Region(3,4), Set32(Member(0,0),At(3)), Set32(Member(3,0),Zero)], &[Arguments(&[At(0), Bits(1), At(2)]), Region(0,0xc), Region(3,4), Region(2,4), Set32(Member(0,0),At(3)), Set32(Member(3,0),Bits(0x0010_0000)), Answer(0x0041_8c00, &[Bits(1)]), Answer(0x004b_d880, &[Bits(1)]), Answer(0x004b_d9d0, &[Sample(8)])], &[Arguments(&[At(0), Bits(1), Bits(0x3432_0000)]), Region(0,0xc), Region(3,4), Set32(Member(0,0),At(3)), Set32(Member(3,0),Bits(0x0010_0000)), Answer(0x0041_8c00, &[Bits(1), Bits(1), Zero]), Answer(0x004b_d880, &[Bits(3), Zero])]], true).run().assert_same();
+    Diff::new(entry!(0x004b_d8d0, component_queries::item_change_has_mod_effect_active(Ptr, u8, Ptr) -> bool)).family(&LEAVES)
+    .with_paths(&[&[Arguments(&[At(0), Bits(1), Zero]), Region(0,4), Set32(Member(0,0),Zero)], &[Arguments(&[At(0), Bits(1), Zero]), Region(0,4), Region(3,4), Set32(Member(0,0),At(3)), Set32(Member(3,0),Zero)], &[Arguments(&[At(0), Bits(1), At(2)]), Region(0,0xc), Region(3,4), Region(2,4), Set32(Member(0,0),At(3)), Set32(Member(3,0),Bits(0x0010_0000)), Answer(0x0041_8c00, &[Bits(1)]), Answer(0x004b_d880, &[Bits(1)]), Answer(0x004b_d9d0, &[Sample(8)])], &[Arguments(&[At(0), Bits(1), Bits(0x3432_0000)]), Region(0,0xc), Region(3,4), Set32(Member(0,0),At(3)), Set32(Member(3,0),Bits(0x0010_0000)), Answer(0x0041_8c00, &[Bits(1), Bits(1), Zero]), Answer(0x004b_d880, &[Bits(3), Zero])]], true).run().assert_same();
 }
 
 #[test]
@@ -1208,7 +1211,8 @@ fn item_change_remove_is_modding_paths() {
         0x004b_dc70,
         component_queries::item_change_remove_is_modding(Ptr)
     ))
-    .family(&FORMS).family(&LEAVES)
+    .family(&FORMS)
+    .family(&LEAVES)
     .with_paths(
         &[
             &[Arguments(&[At(0)]), Region(0, 4), Set32(Member(0, 0), Zero)],
@@ -1237,7 +1241,8 @@ fn item_change_remove_is_modding_paths() {
 #[test]
 fn item_change_get_poison_paths() {
     Diff::new(entry!(0x004b_dcc0, component_queries::item_change_get_poison(Ptr) -> u32))
-        .family(&FORMS).family(&LEAVES)
+        .family(&FORMS)
+        .family(&LEAVES)
         .with_paths(
             &[
                 &[Arguments(&[At(0)]), Region(0, 4), Set32(Member(0, 0), Zero)],
@@ -1277,7 +1282,8 @@ fn inventorychanges_set_rank_paths() {
         0x004b_dd20,
         component_queries::inventorychanges_set_rank(Ptr, u32)
     ))
-    .family(&FORMS).family(&LEAVES)
+    .family(&FORMS)
+    .family(&LEAVES)
     .with_paths(
         &[
             &[
@@ -1314,7 +1320,8 @@ fn inventorychanges_invoke_extra_get_poison_paths() {
         0x004b_dd80,
         component_queries::inventorychanges_invoke_extra_get_poison(Ptr)
     ))
-    .family(&FORMS).family(&LEAVES)
+    .family(&FORMS)
+    .family(&LEAVES)
     .with_paths(
         &[
             &[Arguments(&[At(0)]), Region(0, 4), Set32(Member(0, 0), Zero)],
@@ -1523,6 +1530,7 @@ fn inventory_changes_remove_gold_paths() {
                 Arguments(&[At(0), Sample(1), Sample(2), Sample(3)]),
                 Region(0, 8),
                 Set32(Member(0, 4), Zero),
+                Set32(Member(0, 0), Zero),
             ],
             &[
                 Arguments(&[At(0), Sample(1), Sample(2), Sample(3)]),
@@ -2636,6 +2644,7 @@ fn update_pointer_set_paths() {
                 Arguments(&[At(0), Bits(0x8000_0000)]),
                 Region(0, 0x6c),
                 Set32(Member(0, 0x68), Zero),
+                Set8(Global(0x011e_07c3), Sample(13)),
                 Answer(0x0058_ccd0, &[Zero]),
                 Answer(0x00aa_13e0, &[Zero]),
                 Answer(0x0066_b0d0, &[Sample(6)]),
@@ -5221,6 +5230,7 @@ fn item_change_get_item_health_paths() {
     Diff::new(
         entry!(0x004b_cdb0, component_queries::item_change_get_item_health(Ptr, bool) -> f32),
     )
+    .family(&LEAVES)
     .with_paths(
         &[
             &[
@@ -5782,6 +5792,7 @@ fn update_pointer_set_2_paths() {
                 Arguments(&[At(0), At(1)]),
                 Region(0, 0x74),
                 Region(1, 4),
+                Set8(Global(0x011e_07c3), Sample(18)),
                 Answer(0x0058_ce30, &[Zero]),
                 Answer(0x00aa_13e0, &[Zero]),
                 Answer(0x0066_b0d0, &[Sample(8), Sample(17)]),
@@ -5929,6 +5940,8 @@ fn bgs_impact_data_init_item_paths() {
                 Answer(0x00ec_43fb, &[Zero, Zero, Bits(0x1000_0000)]),
                 Slot(0, 0x130, &[Sample(8), Sample(15)]),
                 Answer(0x005b_5e40, &[Sample(9), Sample(16)]),
+                Answer(0x0058_e730, &[Sample(24)]),
+                Answer(0x0048_4ab0, &[Sample(25)]),
             ],
             &[
                 Arguments(&[At(0)]),
@@ -5943,6 +5956,8 @@ fn bgs_impact_data_init_item_paths() {
                 Answer(0x00ec_43fb, &[Zero, Zero]),
                 Slot(0, 0x130, &[Sample(8), Sample(15)]),
                 Answer(0x005b_5e40, &[Sample(9), Sample(16)]),
+                Answer(0x0058_e730, &[Sample(24)]),
+                Answer(0x0048_4ab0, &[Sample(25)]),
             ],
             &[
                 Arguments(&[At(0)]),
