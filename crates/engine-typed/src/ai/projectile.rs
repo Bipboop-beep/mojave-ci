@@ -2141,14 +2141,32 @@ fn cast_node(e: &mut Engine, pick: u32, node: u32, phantoms_only: u8, ebp: u32) 
         )
     );
     let start = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, pick));
-    e.call(0x00c7_f690, &args![ray, transform, start]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c7_f690,
+        crate::havok::vector_geometry::set_transformed_inverse_pos(
+            e,
+            crate::word_as(ray),
+            crate::word_as(transform),
+            crate::word_as(start)
+        )
+    );
     let end = typed_call!(
         crate::cell_refs::FAMILY,
         0x0045_8820,
         crate::cell_refs::tes_p2::fn_00458820(e, crate::word_as(pick))
     )
     .addr();
-    e.call(0x00c7_f690, &args![ebp - 0x110, transform, end]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c7_f690,
+        crate::havok::vector_geometry::set_transformed_inverse_pos(
+            e,
+            crate::word_as(ebp - 0x110),
+            crate::word_as(transform),
+            crate::word_as(end)
+        )
+    );
     let cast = typed_call!(
         crate::dispatch::FAMILY,
         0x004a_e750,

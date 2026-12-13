@@ -1194,7 +1194,7 @@ pub fn hkp_vehicle_instance_simulate_vehicle(
             records,
         );
         hkp_vehicle_instance_prepare_friction_solver_params(e, this, step_info, records);
-        fn_00e376e0(e, this, dt, f + 0xf0);
+        e.call(0x00e3_76e0, &args![this, dt, f + 0xf0]);
         fn_00e38080(e, this, step_info, records);
         fn_00e380c0(e, this, f + 0xf0);
         fn_00e38140(e, this, dt, records, grounds);

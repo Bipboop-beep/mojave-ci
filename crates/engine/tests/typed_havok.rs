@@ -25735,7 +25735,6 @@ fn havok_ragdoll_set_in_world_space() {
     .inputs(&SWEPT8)
     .setup(|e, c| {
         ragdoll_world(e);
-        e.register_double(0x00c7_f690, |_, _| Ret::default());
         let this = block(e, 0x140, &[0xcdcd_cdcd; 0x50]);
         let [transform_a, transform_b, pivot, axis_a, axis_b] =
             [0, 1, 2, 3, 4].map(|shift| swept(e, c, shift));

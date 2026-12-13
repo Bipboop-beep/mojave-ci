@@ -2768,9 +2768,7 @@ pub fn bhk_character_controller_kill_display_geometry(e: &mut Engine, this: Ptr<
 const LISTENER: u32 = 0x410;
 /// `00c6c720` on the listener `(index, z)`.
 const RECORD_SUPPORT_HEIGHT: u32 = 0x00c6_c720;
-/// `hkVector4::setTransformedInversePos` (`00c7f690`), the triangle preparation
-/// (`00cd72a0`) and the capsule-triangle collision (`00cd6520`).
-const SET_TRANSFORMED_INVERSE_POS: u32 = 0x00c7_f690;
+/// The triangle preparation (`00cd72a0`) and the capsule-triangle collision (`00cd6520`).
 const TRIANGLE_PREPARE: u32 = 0x00cd_72a0;
 const CAPSULE_VS_TRIANGLE: u32 = 0x00cd_6520;
 /// `double` 3.0.
@@ -3055,13 +3053,25 @@ fn ray_against_body(
     e.mem.set_f32(f + 0x70, x);
     let y = crate::native::to_float(position[1] as f64 - reach as f64 * direction[1] as f64);
     e.mem.set_f32(f + 0x74, y);
-    e.call(
-        SET_TRANSFORMED_INVERSE_POS,
-        &args![f + 0x80, f + 0xc0, f + 0x60],
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c7_f690,
+        crate::havok::vector_geometry::set_transformed_inverse_pos(
+            e,
+            crate::word_as(f + 0x80),
+            crate::word_as(f + 0xc0),
+            crate::word_as(f + 0x60)
+        )
     );
-    e.call(
-        SET_TRANSFORMED_INVERSE_POS,
-        &args![f + 0x90, f + 0xc0, f + 0x70],
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c7_f690,
+        crate::havok::vector_geometry::set_transformed_inverse_pos(
+            e,
+            crate::word_as(f + 0x90),
+            crate::word_as(f + 0xc0),
+            crate::word_as(f + 0x70)
+        )
     );
     e.vcall(shape, 0x20, &args![f + 0x1b, f + 0x80, f + 0x100]);
     let hit = 1.0 > e.mem.f32(f + 0x110);
@@ -3365,25 +3375,49 @@ pub fn bhk_character_controller_check_inside_of_object(e: &mut Engine, this: Ptr
                     e.mem.set_u32(f + 0x44, 0);
                     e.mem.set_u32(f + 0xb0, 0);
                     let transform = e.mem.u32(collidable + 8);
-                    e.call(
-                        SET_TRANSFORMED_INVERSE_POS,
-                        &args![f + 0x20, transform, f + 0x60],
+                    typed_call!(
+                        crate::havok::FAMILY,
+                        0x00c7_f690,
+                        crate::havok::vector_geometry::set_transformed_inverse_pos(
+                            e,
+                            crate::word_as(f + 0x20),
+                            crate::word_as(transform),
+                            crate::word_as(f + 0x60)
+                        )
                     );
                     let transform = e.mem.u32(collidable + 8);
-                    e.call(
-                        SET_TRANSFORMED_INVERSE_POS,
-                        &args![f + 0x30, transform, f + 0xc0],
+                    typed_call!(
+                        crate::havok::FAMILY,
+                        0x00c7_f690,
+                        crate::havok::vector_geometry::set_transformed_inverse_pos(
+                            e,
+                            crate::word_as(f + 0x30),
+                            crate::word_as(transform),
+                            crate::word_as(f + 0xc0)
+                        )
                     );
                     let outward = cast_three_rays(e, f, shape, step, f + 0x1b);
                     let transform = e.mem.u32(collidable + 8);
-                    e.call(
-                        SET_TRANSFORMED_INVERSE_POS,
-                        &args![f + 0x20, transform, f + 0xc0],
+                    typed_call!(
+                        crate::havok::FAMILY,
+                        0x00c7_f690,
+                        crate::havok::vector_geometry::set_transformed_inverse_pos(
+                            e,
+                            crate::word_as(f + 0x20),
+                            crate::word_as(transform),
+                            crate::word_as(f + 0xc0)
+                        )
                     );
                     let transform = e.mem.u32(collidable + 8);
-                    e.call(
-                        SET_TRANSFORMED_INVERSE_POS,
-                        &args![f + 0x30, transform, f + 0x60],
+                    typed_call!(
+                        crate::havok::FAMILY,
+                        0x00c7_f690,
+                        crate::havok::vector_geometry::set_transformed_inverse_pos(
+                            e,
+                            crate::word_as(f + 0x30),
+                            crate::word_as(transform),
+                            crate::word_as(f + 0x60)
+                        )
                     );
                     if !outward && cast_three_rays(e, f, shape, step, f + 0x1a) {
                         return true;

@@ -450,7 +450,9 @@ pub fn hk_gsk_process_edge_triangle(
             return 1;
         }
     }
-    let result = hk_gsk_check_triangle_boundaries_0(e, this, a + 0x10, b, this + 0x120);
+    let result = e
+        .call(0x00e4_dc70, &args![this, a + 0x10, b, this + 0x120])
+        .u32();
     if result == 7 {
         e.mem.set_u32(out_a, 1);
         copy_vec4(e, a + 0x10, a);

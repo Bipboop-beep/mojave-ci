@@ -459,17 +459,21 @@ fn place_ray(
                 store(e, start_at_b, start_b);
                 store(e, end_at_b, end_b);
                 store(e, direction_at_b, direction_b);
-                let alike = fn_00e29920(
-                    e,
-                    Ptr::new(start_at_a),
-                    Ptr::new(end_at_a),
-                    Ptr::new(direction_at_a),
-                    Ptr::new(start_at_b),
-                    Ptr::new(end_at_b),
-                    Ptr::new(direction_at_b),
-                    x87_quiet(abs_cos),
-                    x87_quiet(limit),
-                );
+                let alike = e
+                    .call(
+                        0x00e2_9920,
+                        &args![
+                            start_at_a,
+                            end_at_a,
+                            direction_at_a,
+                            start_at_b,
+                            end_at_b,
+                            direction_at_b,
+                            x87_quiet(abs_cos),
+                            x87_quiet(limit)
+                        ],
+                    )
+                    .bool();
                 if alike {
                     let held = e.mem.u32(bundle + 0x10);
                     e.mem.set_u32(word_at(bundle, held), ray_index);

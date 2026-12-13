@@ -1,3 +1,4 @@
+use super::capsule_triangle_agent::copy_vec;
 use super::sdk::{add4, load4, max4, min4, mul4, store4, sub4, Lanes};
 use engine_core::prelude::*;
 
@@ -93,13 +94,6 @@ fn complete_basis(e: &mut Engine, data: u32, index: u32) -> u32 {
         cross_yzx(normal_vector, unit),
     );
     (index + 2) / 3
-}
-
-fn copy_vector(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
-    }
 }
 
 fn cross_product(a: Lanes, b: Lanes) -> Lanes {
@@ -1240,7 +1234,7 @@ pub fn nearest_feature_add_leaf(e: &mut Engine, this: Ptr, bounds: u32) -> f32 {
 // Typed from 00df3120
 pub fn write_tree_vector(e: &mut Engine, array: u32, index: u32, vector: u32) {
     let slot = array.wrapping_add(index << 4);
-    copy_vector(e, vector, slot);
+    copy_vec(e, vector, slot);
 }
 
 // Typed from 00df32d0
@@ -1253,7 +1247,7 @@ pub fn copy_tree_vector_and_index(
     index: u32,
 ) {
     let offset = index << 4;
-    copy_vector(
+    copy_vec(
         e,
         source.wrapping_add(offset),
         destination.wrapping_add(offset),
