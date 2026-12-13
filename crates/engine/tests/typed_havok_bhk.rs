@@ -5937,12 +5937,10 @@ mod blend_controller_area {
                 e.mem.set_u32(allocator, 0x7001_1000);
                 route_memory(e, router);
                 e.register(ALLOC_SLOT, |e, a| e.mem.alloc(a[1]).into_ret());
-                const SHAPE_PHANTOM_CONSTRUCT: u32 = 0x00c9_ea40;
-                e.register(SHAPE_PHANTOM_CONSTRUCT, |e, a| {
-                    let bytes = e.mem.bytes(a[2], 0x40);
-                    e.mem.write(a[0] + 0x10, &bytes);
-                    answer(a[0])
-                });
+                e.map(0x0101_2054, 4);
+                for target in [0x00c9_0510, 0x00cb_2550, 0x00cf_2410] {
+                    e.register(target, nothing);
+                }
                 e.register(REMOVE_REFERENCE, nothing);
                 e.register(HAVOK_SLOT_8C, nothing);
                 e.register(HAVOK_SLOT_BC, nothing);

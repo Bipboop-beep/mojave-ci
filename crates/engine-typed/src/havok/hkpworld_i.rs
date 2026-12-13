@@ -37,9 +37,8 @@ const ENQUEUE_OPERATION: u32 = 0x00c9_1160;
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const REMOVE_ENTITY_SI: u32 = 0x00cb_5c10;
-const ACTION_LIST_GROW: u32 = 0x00d0_6cb0;
+
 const ISLAND_REMOVE_ACTION: u32 = 0x00d0_7130;
-const MERGE_ISLANDS: u32 = 0x00cb_5570;
 
 /// The plain ray cast's stacked caster object and its cast.
 const SIMPLE_RAY_CASTER_VTABLE: u32 = 0x010c_647c;
@@ -285,7 +284,15 @@ pub fn add_action(e: &mut Engine, this: Ptr, action: u32) -> u32 {
             let list = entity.wrapping_add(0x208);
             let capacity = u32::from(e.mem.u16(list.wrapping_add(6))) & 0x3fff;
             if u32::from(e.mem.u16(list.wrapping_add(4))) == capacity {
-                e.call(ACTION_LIST_GROW, &args![list, 4u32]);
+                engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x00d0_6cb0,
+                    crate::havok::entity_simulation::update_offset(
+                        e,
+                        crate::word_as(list),
+                        crate::word_as(4u32)
+                    )
+                );
             }
             let size = e.mem.u16(list.wrapping_add(4));
             let data = e.mem.u32(list);
@@ -311,7 +318,16 @@ pub fn add_action(e: &mut Engine, this: Ptr, action: u32) -> u32 {
                     );
                     first_entity = entity;
                 } else if e.mem.u32(first_entity.wrapping_add(0xcc)) != island {
-                    e.call(MERGE_ISLANDS, &args![this, first_entity, entity]);
+                    engine_core::typed_call!(
+                        crate::havok::FAMILY,
+                        0x00cb_5570,
+                        crate::havok::entity_simulation::hkp_world_operation_util_merge_islands(
+                            e,
+                            crate::word_as(this),
+                            crate::word_as(first_entity),
+                            crate::word_as(entity)
+                        )
+                    );
                 }
             }
             index += 1;

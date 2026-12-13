@@ -394,7 +394,7 @@ const HINGE_CREATE_DATA: u32 = 0x00cb_dcb0;
 /// into a 0x40-byte local; `hkRotation::renormalize` (`00cb2fc0`, engine map).
 const BODY_TRANSFORM: u32 = 0x004b_4f00;
 const TRANSFORM_FROM: u32 = 0x0063_2b40;
-const RENORMALIZE: u32 = 0x00cb_2fc0;
+
 /// `00553fc0` (unnamed): `cdecl` (vector, point); `0062aea0` (unnamed): `thiscall`,
 /// normalizes the vector.
 const VECTOR_FROM: u32 = 0x0055_3fc0;
@@ -1331,9 +1331,17 @@ fn hinge_and_test(
     let transform = e.call(BODY_TRANSFORM, &args![converted]).u32();
     e.call(TRANSFORM_FROM, &args![own_frame, transform]);
     let rotation = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, hit_frame));
-    e.call(RENORMALIZE, &args![rotation]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_2fc0,
+        crate::havok::entity_simulation::hk_rotation_renormalize(e, crate::word_as(rotation))
+    );
     let rotation = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, own_frame));
-    e.call(RENORMALIZE, &args![rotation]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_2fc0,
+        crate::havok::entity_simulation::hk_rotation_renormalize(e, crate::word_as(rotation))
+    );
     let column = at(0x6dc);
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, column));
     let own_node = e.vcall(p, 0x1d0, &[]).u32();

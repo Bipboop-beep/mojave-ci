@@ -84,7 +84,7 @@ const UPDATE_COLLISION_FILTER_ON_PHANTOM: u32 = 0x00c9_44a0;
 const DELETE_CRITICAL_SECTION: u32 = 0x00fd_f058;
 const REMOVE_ALL: u32 = 0x00c9_3580;
 const REMOVE_ENTITY: u32 = 0x00c9_1620;
-const REMOVE_ISLAND_FROM_DIRTY_LIST: u32 = 0x00cb_3fd0;
+
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
 const PROFILE_INDEX: u32 = 0x0126_835c;
 
@@ -1152,7 +1152,15 @@ pub fn destructor(e: &mut Engine, this: Ptr) {
     });
     e.mem.set_u32(t.wrapping_add(WORLD_FIXED_BODY), 0);
     let fixed_island = e.mem.u32(t.wrapping_add(WORLD_FIXED_ISLAND));
-    e.call(REMOVE_ISLAND_FROM_DIRTY_LIST, &args![this, fixed_island]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_3fd0,
+        crate::havok::entity_simulation::hkp_world_operation_util_remove_island_from_dirty_list(
+            e,
+            crate::word_as(this),
+            crate::word_as(fixed_island)
+        )
+    );
     delete_object_at(e, t.wrapping_add(WORLD_FIXED_ISLAND));
     e.mem.set_u32(t.wrapping_add(WORLD_FIXED_ISLAND), 0);
     typed_call!(

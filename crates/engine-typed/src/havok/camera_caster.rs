@@ -321,7 +321,14 @@ pub fn camera_caster_pick(e: &mut Engine, this: Ptr, from: u32, to: u32, hit: u3
         );
         if result {
             // `hkpAllCdPointCollector::sortHits` (Xbox PDB).
-            e.call(0x00ca_bad0, &args![collector]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00ca_bad0,
+                crate::havok::entity_simulation::hkp_all_cd_point_collector_sort_hits(
+                    e,
+                    crate::word_as(collector)
+                )
+            );
             let mut index = 0i32;
             let mut found = false;
             let in_vats = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, VATS)) == 4;

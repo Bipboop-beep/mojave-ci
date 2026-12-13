@@ -20,8 +20,6 @@ use engine_core::x87::{x87_quiet, x87_quiet_bits};
 use engine_core::{args, typed_call, Engine};
 use std::cmp::Ordering;
 
-/// The base destructor `00ca80a0` jumps to (`00c9cf60`, `this`).
-const ENTITY_BASE_DESTRUCT: u32 = 0x00c9_cf60;
 /// `hkReferencedObject::addReference` and `removeReference` (`00c90510`, `00c905b0`, `this`).
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
@@ -29,9 +27,7 @@ const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 /// removes the entity, `00cb59f0` adds it back.
 const REMOVE_ENTITY_BROAD_PHASE: u32 = 0x00cb_5c10;
 const ADD_ENTITY_BROAD_PHASE: u32 = 0x00cb_59f0;
-/// `00c9c040` (`this` = the body, `(world, shape)`) and the two callbacks `00d00640` (cdecl
-/// `(world, entity)`) and `00cffcf0` (cdecl `(entity)`) the shape change fires.
-const ENTITY_SET_CACHED_SHAPE_DATA: u32 = 0x00c9_c040;
+
 const MOTION_GET_MASS: u32 = 0x00c8_6430;
 /// The cdecl helper `00d21960` (`(shape)`) answering a byte limit for the shape-key level.
 const SHAPE_KEY_LEVEL_LIMIT: u32 = 0x00d2_1960;
@@ -147,7 +143,11 @@ fn unlock_world(e: &mut Engine, world: u32) {
 // Typed from 00ca80a0
 pub fn rigid_body_destructor_body(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), RIGID_BODY_VTABLE);
-    e.call(ENTITY_BASE_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_cf60,
+        crate::havok::entity_simulation::hkp_entity_destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00ca80b0
@@ -271,7 +271,16 @@ pub fn rigid_body_set_shape(e: &mut Engine, this: Ptr, shape: Ptr) -> bool {
     });
     let world = e.mem.u32(t.wrapping_add(8));
     if world != 0 {
-        e.call(ENTITY_SET_CACHED_SHAPE_DATA, &args![this, world, shape]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c9_c040,
+            crate::havok::entity_simulation::hkp_entity_set_cached_shape_data(
+                e,
+                crate::word_as(this),
+                crate::word_as(world),
+                crate::word_as(shape)
+            )
+        );
     }
     let world = e.mem.u32(t.wrapping_add(8));
     if world != 0 {

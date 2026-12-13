@@ -1049,7 +1049,8 @@ pub fn bs_simple_array_av_level_scalar_deleting_destructor(
 pub fn fn_00c806b0(e: &mut Engine, node: Ptr, ray: u32, flag: u32) -> u32 {
     e.with_stack(0x3c, |e, best| {
         e.mem.set_u32(best.addr(), 0);
-        fn_00c7fcc0(e, node, ray, best, flag);
+        e.inline_helper()
+            .call(0x00c7_fcc0, &args![node, ray, best, flag]);
         e.mem.u32(best.addr())
     })
 }

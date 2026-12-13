@@ -3349,7 +3349,16 @@ pub fn hkaragdollinstance_invoke_pose_from_current_bodies(e: &mut Engine, this: 
         0x00c9_1020,
         crate::havok::hkpworld_a::current_time(e, crate::word_as(world))
     );
-    e.call(0x00ce_2430, &args![this, time, out]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00ce_2430,
+        crate::havok::entity_simulation::hkaragdollinstance_invoke_bone_pose_at_time(
+            e,
+            crate::word_as(this),
+            crate::word_as(time),
+            crate::word_as(out)
+        )
+    );
 }
 
 // Typed from 00cf0930
@@ -3771,7 +3780,16 @@ pub fn calc_content_statistics(e: &mut Engine, this: Ptr, collector: Ptr, _unuse
         SLOT,
         &args![CHILD_SHAPE_NAME, child.addr(), 0u32],
     );
-    e.call(0x00c9_0360, &args![this, collector, CLASS_RECORD]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_0360,
+        crate::havok::entity_simulation::calc_content_statistics(
+            e,
+            crate::word_as(this),
+            crate::word_as(collector),
+            crate::word_as(CLASS_RECORD)
+        )
+    );
 }
 
 // Typed from 00cf5e50
@@ -4785,9 +4803,15 @@ pub fn hkp_continuous_simulation_calc_content_statistics(
             allocated
         ],
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00c9_0360,
-        &args![this_address, collector, STATISTICS_BASE_ARGUMENT],
+        crate::havok::entity_simulation::calc_content_statistics(
+            e,
+            crate::word_as(this_address),
+            crate::word_as(collector),
+            crate::word_as(STATISTICS_BASE_ARGUMENT)
+        )
     );
 }
 
@@ -7880,9 +7904,15 @@ pub fn hkp_mopp_bv_tree_shape_calc_content_statistics(
     e.vcall(collector.addr(), SLOT, &args![STATISTICS_MESH, child, 0u32]);
     let code = e.mem.u32(me + FIELD_14);
     e.vcall(collector.addr(), SLOT, &args![STATISTICS_MOPP, code, 0u32]);
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00c9_0360,
-        &args![this, collector, STATISTICS_BASE_ARGUMENT],
+        crate::havok::entity_simulation::calc_content_statistics(
+            e,
+            crate::word_as(this),
+            crate::word_as(collector),
+            crate::word_as(STATISTICS_BASE_ARGUMENT)
+        )
     );
 }
 
@@ -8092,7 +8122,16 @@ pub fn hkp_convex_transform_shape_calc_content_statistics(
     const TRANSFORM_SHAPE_CLASS: u32 = 0x0126_8940;
     let child = e.mem.u32(this.byte_add(M_CHILD_SHAPE).addr());
     e.vcall(collector, SLOT, &args![CHILD_LABEL, child, 0u32]);
-    e.call(0x00c9_0360, &args![this, collector, TRANSFORM_SHAPE_CLASS]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_0360,
+        crate::havok::entity_simulation::calc_content_statistics(
+            e,
+            crate::word_as(this),
+            crate::word_as(collector),
+            crate::word_as(TRANSFORM_SHAPE_CLASS)
+        )
+    );
 }
 
 // Typed from 00d5e070
@@ -11285,7 +11324,16 @@ pub fn hkp_convex_translate_shape_calc_content_statistics(
     const TRANSLATE_SHAPE_CLASS: u32 = 0x0126_8940;
     let child = e.mem.u32(this.byte_add(M_CHILD_SHAPE).addr());
     e.vcall(collector, SLOT, &args![CHILD_LABEL, child, 0u32]);
-    e.call(0x00c9_0360, &args![this, collector, TRANSLATE_SHAPE_CLASS]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_0360,
+        crate::havok::entity_simulation::calc_content_statistics(
+            e,
+            crate::word_as(this),
+            crate::word_as(collector),
+            crate::word_as(TRANSLATE_SHAPE_CLASS)
+        )
+    );
 }
 
 // Typed from 00dd6ea0
@@ -15123,7 +15171,16 @@ pub fn hkp_multi_ray_shape_calc_content_statistics(
             &args![ARGUMENT, NAME_RAYS, data, used, allocated],
         );
     }
-    e.call(0x00c9_0360, &args![this, collector, CLASS_RECORD]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_0360,
+        crate::havok::entity_simulation::calc_content_statistics(
+            e,
+            crate::word_as(this),
+            crate::word_as(collector),
+            crate::word_as(CLASS_RECORD)
+        )
+    );
 }
 
 // Typed from 00e3dbd0

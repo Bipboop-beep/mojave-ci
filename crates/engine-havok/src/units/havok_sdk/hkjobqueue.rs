@@ -1092,7 +1092,7 @@ pub fn fn_00d05450(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn hk_job_queue_hk_job_queue(e: &mut Engine, this: Ptr, setup: Ptr) -> Ptr {
     let base = this.addr();
     e.call(CRITICAL_SECTION_CONSTRUCT, &args![this, 0u32]);
-    fn_00d05450(e, Ptr::new(base + 0x58));
+    e.inline_helper().call(0x00d0_5450, &args![base + 0x58]);
     e.mem.set_u32(base + 0x1a0, 0);
     e.mem.set_u32(base + 0x1a4, 0);
     e.mem.set_u32(base + 0x1a8, EMPTY_CAPACITY);

@@ -669,7 +669,8 @@ pub fn fn_00cd55a0(e: &mut Engine, matrix: Ptr) {
 pub fn hk_matrix3_set_mul_inverse(e: &mut Engine, this: Ptr, a: Ptr, b: Ptr) {
     e.with_stack(0x30, |e, transposed| {
         e.call(0x00cd_4ba0, &args![transposed, b]);
-        hk_matrix3_set_mul_ov2(e, this, a, transposed);
+        e.inline_helper()
+            .call(0x00cd_55b0, &args![this, a, transposed]);
     });
 }
 
@@ -769,8 +770,10 @@ pub fn fn_00cd56c0(
 /// `setMul(basis, local)` (`00cd55b0`).
 pub fn hk_matrix3_change_basis(e: &mut Engine, this: Ptr, basis: Ptr) {
     e.with_stack(0x30, |e, local| {
-        hk_matrix3_set_mul_inverse(e, local, this, basis);
-        hk_matrix3_set_mul_ov2(e, this, basis, local);
+        e.inline_helper()
+            .call(0x00cd_5610, &args![local, this, basis]);
+        e.inline_helper()
+            .call(0x00cd_55b0, &args![this, basis, local]);
     });
 }
 

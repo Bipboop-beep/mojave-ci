@@ -422,7 +422,14 @@ pub fn ai_task_thread_constructor(e: &mut Engine, this: Ptr, thread_index: u32) 
             crate::word_as(ARGUMENT_3)
         )
     );
-    e.call(0x00c8_5770, &args![this.addr() + OFFSET_50]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5770,
+        crate::havok::entity_simulation::hk_memory_router_hk_memory_router(
+            e,
+            crate::word_as(this.addr() + OFFSET_50)
+        )
+    );
     e.mem.set_u32(this.addr() + FIELD_4C, thread_index);
     e.mem.set_u8(this.addr() + OFFSET_48, 0);
     this

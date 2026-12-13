@@ -246,7 +246,16 @@ pub fn ray_hit_value(
                 0x008a_50d0,
                 actor_alert::set_lane_3(e, word_as(query), word_as(radius))
             );
-            let hit = e.call(0x00c8_06b0, &args![world, query, 0u32]).u32();
+            let hit = engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c8_06b0,
+                crate::havok::entity_simulation::bhkutilfunctions_update_frame_bytes(
+                    e,
+                    crate::word_as(world),
+                    crate::word_as(query),
+                    crate::word_as(0u32)
+                )
+            );
             if hit != 0 {
                 let proxy = typed_call!(
                     dispatch::FAMILY,

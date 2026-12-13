@@ -463,7 +463,14 @@ pub fn refresh_after_life_state(e: &mut Engine, this: Ptr) {
     }
     let ragdoll = e.mem.u32(actor.wrapping_add(RAGDOLL));
     if ragdoll != 0 {
-        e.call(0x00c7_a8d0, &args![ragdoll]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c7_a8d0,
+            crate::havok::entity_simulation::bhk_ragdoll_controller_enable_ragdoll_anim(
+                e,
+                crate::word_as(ragdoll)
+            )
+        );
     }
     let anim = e.vcall(actor, 0x1e4, &args![]).u32();
     if anim != 0 {

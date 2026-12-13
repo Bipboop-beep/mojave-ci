@@ -785,7 +785,14 @@ pub fn ragdoll_update(e: &mut Engine, this: Ptr, update: u8, _unused: u32) -> bo
             0x0055_2490,
             crate::cell_refs::fields::tesobjectcell_read_u8_at_41(e, crate::word_as(ragdoll))
         ) != 0);
-        e.call(0x00c7_a8d0, &args![ragdoll]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c7_a8d0,
+            crate::havok::entity_simulation::bhk_ragdoll_controller_enable_ragdoll_anim(
+                e,
+                crate::word_as(ragdoll)
+            )
+        );
         if !active {
             typed_call!(
                 FAMILY,

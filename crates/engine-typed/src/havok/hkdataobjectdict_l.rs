@@ -10,6 +10,7 @@
 //! x87 does when it loads and stores it (`engine_core::x87::x87_quiet_bits`); there is no
 //! arithmetic. Everything else is integer and pointer work.
 
+use super::hkdataobjectdict_h::intern_string;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, typed_call, Engine};
@@ -22,11 +23,6 @@ const MEMORY_ROUTER: u32 = 0x00c8_5750;
 const ARRAY_RESERVE: u32 = 0x00c9_08c0;
 /// The C runtime's `memset(dst, value, n)`.
 const MEM_SET: u32 = 0x00ec_61c0;
-/// `hkCachedHashMap<hkStringMapOperations,hkContainerHeapAllocator>`'s lookup, `hkString::strDup`
-/// and its insert.
-const STRING_MAP_GET_WITH_DEFAULT: u32 = 0x00d8_7800;
-const STRING_DUP: u32 = 0x00cb_1410;
-const STRING_MAP_INSERT: u32 = 0x00d8_74d0;
 /// `hkMapBase<unsigned long,unsigned long>::findKey` on the multi-map's index map.
 const POINTER_MAP_FIND_KEY: u32 = 0x00cb_18f0;
 /// `hkDataObjectDict::_writeAccess`.
@@ -56,19 +52,6 @@ fn array_reserve(e: &mut Engine, array: u32, wanted: i32, element_size: u32) {
             &args![allocator, array, new_capacity, element_size],
         );
     }
-}
-
-/// The inlined string interning: the copy of `name` kept in `map`, made with `hkString::strDup`
-/// and inserted when missing. `name` must not be null.
-fn intern_string(e: &mut Engine, map: u32, name: u32) -> u32 {
-    let mut interned = e
-        .call(STRING_MAP_GET_WITH_DEFAULT, &args![map, name, 0u32])
-        .u32();
-    if interned == 0 {
-        interned = e.call(STRING_DUP, &args![name]).u32();
-        e.call(STRING_MAP_INSERT, &args![map, interned, interned]);
-    }
-    interned
 }
 
 /// [`intern_string`] through a tracker, with the null name staying null.

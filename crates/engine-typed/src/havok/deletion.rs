@@ -37,7 +37,12 @@ pub fn bhk_world_cinfo_delete(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
 
 // Typed from 00c7e970
 pub fn bhkragdollcontroller_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00c7_dc40)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c7_dc40,
+        crate::havok::entity_simulation::hka_skeleton_destruct(e, this)
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00c99fb0
@@ -67,7 +72,12 @@ pub fn hkpentity_deleting_destructor_2(e: &mut Engine, this: Ptr, flags: u8) -> 
 
 // Typed from 00c9d490
 pub fn hkpentity_deleting_destructor_3(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00c9_cf60)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_cf60,
+        crate::havok::entity_simulation::hkp_entity_destruct(e, this)
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00c9e1b0
@@ -237,7 +247,12 @@ pub fn hkpsimpleconstraintcontactmgr_deleting_destructor_2(
 
 // Typed from 00d04320
 pub fn hkpmultithreadedsimulation_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00d0_2da0)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00d0_2da0,
+        crate::havok::entity_simulation::hkp_multi_threaded_simulation_destruct(e, this)
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00d06c00
@@ -277,7 +292,12 @@ pub fn deleting_destructor_9(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
 
 // Typed from 00d0bbf0
 pub fn deleting_destructor_10(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00d0_bb20)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00d0_bb20,
+        crate::havok::entity_simulation::destruct(e, this)
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00d1f9c0

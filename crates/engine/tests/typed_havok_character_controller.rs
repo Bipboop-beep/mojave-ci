@@ -300,7 +300,6 @@ mod controller_area {
     const HAVOK_SLOT_8C: u32 = 0x7000_008c;
     const HAVOK_SLOT_BC: u32 = 0x7000_00bc;
     const WORLD_GET: u32 = 0x7000_0094;
-    const SHAPE_PHANTOM_CONSTRUCT: u32 = 0x00c9_ea40;
     const COLLECTOR_FAR: u32 = 0x0104_da48;
     const FLOAT_ZERO: u32 = 0x0101_1d78;
     const FLOAT_ONE: u32 = 0x0101_2068;
@@ -498,11 +497,10 @@ mod controller_area {
             e.mem.set_u32(allocator, 0x7001_1000);
             route_memory(e, router);
             e.register(ALLOC_SLOT, |e, a| e.mem.alloc(a[1]).into_ret());
-            e.register(SHAPE_PHANTOM_CONSTRUCT, |e, a| {
-                let bytes = e.mem.bytes(a[2], 0x40);
-                e.mem.write(a[0] + 0x10, &bytes);
-                answer(a[0])
-            });
+            e.map(0x0101_2054, 4);
+            for target in [0x00c9_0510, 0x00cb_2550, 0x00cf_2410] {
+                e.register(target, nothing);
+            }
             e.register(REMOVE_REFERENCE, nothing);
             e.register(HAVOK_SLOT_8C, nothing);
             e.register(HAVOK_SLOT_BC, nothing);
@@ -2092,7 +2090,7 @@ mod controller_area {
     const PHANTOM_LINEAR_CAST: u32 = 0x7000_5038;
     const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
     const LEAVE_CRITICAL_SECTION: u32 = 0x00fd_f100;
-    const ALL_COLLECTOR_SORT_HITS: u32 = 0x00ca_bad0;
+    const SORT_HIT_RANGE: u32 = 0x009b_2ed0;
     const CAST_TOLERANCE: u32 = 0x0104_da4c;
     const LISTENER_SLOT: u32 = 0x7000_0008;
 
@@ -2163,7 +2161,7 @@ mod controller_area {
                 e.mem.set_i32(collector + 0x14, hits as i32);
                 Ret::default()
             });
-            e.register(ALL_COLLECTOR_SORT_HITS, nothing);
+            e.register(SORT_HIT_RANGE, nothing);
             vec![this, c.f32(1).to_bits()]
         })
         .run()

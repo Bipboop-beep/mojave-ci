@@ -37,7 +37,6 @@ const WIND_ANGLE_PERIOD: u32 = 0x011b_02e0;
 const WIND_SECOND_SAMPLE: u32 = 0x0106_4f60;
 const WIND_TIME_DIVISOR: u32 = 0x010c_4b20;
 const WIND_QUARTER: u32 = 0x0102_90b0;
-const ROTATION_SET_AXIS_ANGLE: u32 = 0x00cb_2e30;
 
 /// `Update`'s frame under the 16-byte boundary: `SUB ESP,0x84` and three pushes.
 const UPDATE_FRAME_BELOW: u32 = 0x90;
@@ -130,7 +129,16 @@ pub fn update(e: &mut Engine, this: Ptr, dt: f32) {
             for (lane, value) in (0u32..).zip([0.0f32, 0.0, 1.0, 0.0]) {
                 e.mem.set_f32(axis + 4 * lane, value);
             }
-            e.call(ROTATION_SET_AXIS_ANGLE, &args![rotation, axis, angle]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00cb_2e30,
+                crate::havok::entity_simulation::hk_rotation_set_axis_angle(
+                    e,
+                    crate::word_as(rotation),
+                    crate::word_as(axis),
+                    crate::word_as(angle)
+                )
+            );
             engine_core::typed_call!(
                 crate::havok::FAMILY,
                 0x00c7_f700,

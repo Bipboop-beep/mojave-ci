@@ -271,6 +271,8 @@ impl Hk for Diff {
                 0x00c8_76f0,
                 0x00c8_7700,
                 0x00cb_1260,
+                0x00d0_4420,
+                0x00ec_44d0,
                 0x00c9_e820,
                 0x00ba_87d0,
             ])
@@ -3568,6 +3570,8 @@ fn record_slot(e: &mut Engine, a: &[u32]) -> Ret {
 fn allocator(e: &mut Engine) -> u32 {
     let o = object(e, 0x20, &[], &[]);
     let vt = e.mem.u32(o);
+    e.mem.set_u32(vt + 4, WHEEL_ALLOCATE_SLOT);
+    e.register_double(WHEEL_ALLOCATE_SLOT, |e, a| ret(e.mem.alloc(a[1])));
     e.mem.set_u32(vt + 0x14, 0x00ff_3014);
     e.mem.set_u32(vt + 0xc, 0x00ff_300c);
     e.register(0x00ff_3014, |e, a| {
@@ -9433,7 +9437,7 @@ fn havok_dispatch_batched_jobs() {
     .max_cases(120)
     .setup(|e, c| {
         batch_world(e);
-        e.register(JOB_QUEUE_ADD_JOB, job_add::<20>);
+        job_queue::<20>(e);
         let allocator = e.mem.u32(LOG + 0x3f10);
         e.mem.set_u32(allocator + 4, KNOBS + 0x200);
         let world = block(e, 0x100, &[0x2222_2222; 64]);
@@ -9457,7 +9461,7 @@ fn havok_dispatch_batched_jobs() {
             world,
             array,
             c.word(0),
-            0x0bad_0002,
+            e.mem.alloc(0x20),
             notifier,
             semaphore,
             c.word(1),
@@ -9637,16 +9641,16 @@ fn havok_add_entity_action() {
     .max_cases(80)
     .setup(|e, c| {
         batch_world(e);
-        e.register(0x00d0_6cb0, words_slot);
         e.register(0x00d0_7130, words_slot);
-        e.register(0x00cb_5570, words_slot);
-        let world = block(e, 0x40, &[0x2222_2222; 16]);
+        e.register(0x00cb_4c60, words_slot);
+        let world = e.mem.alloc(0x100);
         let entity_island = block(e, 0x60, &[0x3333_3333; 24]);
         let action_island = block(e, 0x60, &[0x4444_4444; 24]);
         reserve_island_actions(e, entity_island);
         reserve_island_actions(e, action_island);
         e.mem.set_u16(action_island + 0x20, c.word(1) as u16);
-        let first_entity = block(e, 0x20, &[0x5555_5555; 8]);
+        let first_entity = e.mem.alloc(0x100);
+        e.mem.set_u32(first_entity + 0xcc, action_island);
         let first_entities = block(e, 4, &[first_entity]);
         e.mem.set_u32(action_island + 0x48, first_entities);
         let list_data = block(e, 0x40, &[0x6666_6666; 16]);
@@ -10319,8 +10323,6 @@ fn havok_move_action_to_island() {
 
 // ---- The world's job dispatchers, casts and constraint removal ----
 
-const JOB_QUEUE_ADD_JOB: u32 = 0x00d0_4b90;
-
 const LINEAR_CASTER_LINEAR_CAST: u32 = 0x00cf_aed0;
 
 const QUEUE_ENQUEUE: u32 = 0x00cf_7690;
@@ -10333,8 +10335,6 @@ const FLUSH_BODY_PENDING: u32 = 0x00cf_7ae0;
 
 const REMOVE_CONSTRAINT_SI: u32 = 0x00cb_3dd0;
 
-const CONSTRAINT_DETACH: u32 = 0x00cf_3040;
-
 /// An `hkpWorld` (0x350 bytes) with these fields.
 fn world_with_fields(e: &mut Engine, fields: &[(u32, u32)]) -> u32 {
     let w = e.mem.alloc(0x350);
@@ -10346,11 +10346,16 @@ fn world_with_fields(e: &mut Engine, fields: &[(u32, u32)]) -> u32 {
 }
 
 /// The queue's add: logs the queue and the flag, and the copy's words (never its stack address).
+fn job_queue<const WORDS: u32>(e: &mut Engine) {
+    e.register(ENTER_CRITICAL_SECTION, answer_zero);
+    e.register(LEAVE_CRITICAL_SECTION, answer_zero);
+    e.register(0x00d0_4b00, job_add::<WORDS>);
+}
 fn job_add<const WORDS: u32>(e: &mut Engine, a: &[u32]) -> Ret {
     log(e, 0x4b90, a[0]);
-    log(e, 0x4b92, a[2]);
+    log(e, 0x4b92, a[3]);
     for k in 0..WORDS {
-        log(e, 0x4b91, e.mem.u32(a[1].wrapping_add(4 * k)));
+        log(e, 0x4b91, e.mem.u32(a[2].wrapping_add(4 * k)));
     }
     ret(0)
 }
@@ -10360,7 +10365,7 @@ fn job_add<const WORDS: u32>(e: &mut Engine, a: &[u32]) -> Ret {
 fn job_world(e: &mut Engine, tree_mode: u32) -> u32 {
     world(e);
     agent_bits(e);
-    e.register(JOB_QUEUE_ADD_JOB, job_add::<16>);
+    job_queue::<16>(e);
     e.register(0x00fd_f1c8, |e, a| {
         assert_eq!(a[1], u32::MAX);
         log(e, 0x4380, a[0]);
@@ -10657,7 +10662,7 @@ fn havok_hkp_world_remove_constraint() {
         e.register(QUEUE_ENQUEUE, enqueue);
         e.register(ISLAND_REMOVE_ACTION, |_, _| ret(0));
         e.register(REMOVE_CONSTRAINT_SI, |_, _| ret(0));
-        e.register(CONSTRAINT_DETACH, |_, _| ret(0));
+        e.register(0x00c9_05b0, words_slot);
         e.register(FLUSH_PENDING, |_, _| ret(0));
         e.register(FLUSH_BODY_PENDING, |_, _| ret(0));
         let allocator = object(e, 0x20, &[], &[LOG + 0x3000]);
@@ -11105,9 +11110,8 @@ fn havok_hkpworld_add_constraint() {
             let entity = hw_entity(e, island, &[0x1111_1111], 1, 4);
             e.mem.set_u32(HW_ENTITIES, entity);
             e.mem.set_i32(HW_ENTITY_COUNT, 1);
-            for addr in [0x00c9_0510, 0x00d0_6cb0, 0x00cb_5570] {
-                e.register(addr, hw_slot);
-            }
+            e.register(0x00c9_0510, hw_slot);
+            e.register(0x00cb_4c60, hw_slot);
 
             let world_block = e.mem.alloc(0x350);
             e.mem.set_u32(world_block + 0x94, c.word(0));
@@ -11381,8 +11385,7 @@ fn havok_hkp_world_add_action() {
             e.mem.set_i32(HW_ENTITY_COUNT, 2);
             for addr in [
                 0x00c9_0510,
-                0x00d0_6cb0,
-                0x00cb_5570,
+                0x00cb_4c60,
                 0x00cf_7690,
                 0x00cf_7c10,
                 0x00cf_7ae0,
@@ -11502,7 +11505,7 @@ fn havok_hkp_world_add_physics_system() {
         let entity_data = block(e, 0x20, &[0; 8]);
         let entity = object(e, 0x220, &[], &[0x3333_3333; 0x87]);
         empty_entity_listeners(e, entity);
-        e.mem.set_u32(entity.wrapping_add(0x10), 0x7777_0000);
+        cached_shape(e, world, entity);
         let motion = e.mem.alloc(0x10);
         e.mem.set_u32(entity.wrapping_add(0x18), motion);
         let entities: Vec<u32> = match c.word(0) {
@@ -11599,9 +11602,7 @@ fn havok_hkp_world_add_physics_system() {
             0x00cb_5b10,
             0x00d0_7b90,
             0x00cf_3e60,
-            0x00d0_6cb0,
             0x00cf_7690,
-            0x00c9_c040,
             0x00cb_4640,
             0x00cb_59f0,
             0x00cf_7c10,
@@ -11687,13 +11688,12 @@ fn havok_world_add_entity() {
             }
             let entity = object(e, 0x220, &[], &[0x3333_3333; 0x87]);
             empty_entity_listeners(e, entity);
-            e.mem.set_u32(entity + 0x10, 0x7777_0000);
+            cached_shape(e, w, entity);
             if c.word(2) != 0 {
                 let motion = e.mem.alloc(0x10);
                 e.mem.set_u32(entity + 0x18, motion);
             }
             for at in [
-                0x00c9_c040,
                 0x00c9_0510,
                 0x00cb_4640,
                 0x00cb_59f0,
@@ -11849,6 +11849,11 @@ fn havok_world_remove_all() {
                 })
                 .collect();
             let active_data = block(e, 0x10, &islands);
+            let dirty = block(e, 0x10, &islands);
+            e.mem.set_u32(w + 0x40, dirty);
+            for (index, island) in islands.iter().enumerate() {
+                e.mem.set_u16(*island + 0x22, index as u16);
+            }
             e.mem.set_u32(w + 0x28, active_data);
             e.mem.set_i32(w + 0x2c, active as i32);
             let inactive = c.word(2);
@@ -11877,7 +11882,7 @@ fn havok_world_remove_all() {
             let body = object(e, 0x220, &[], &[0x5555_5555; 0x87]);
             empty_entity_listeners(e, body);
             island_for_entity(e, body);
-            e.mem.set_u32(body + 0x10, 0x7777_0000);
+            cached_shape(e, w, body);
             e.mem.set_u32(body + 0x54, 0);
             let motion = e.mem.alloc(0x10);
             e.mem.set_u32(body + 0x18, motion);
@@ -11891,8 +11896,6 @@ fn havok_world_remove_all() {
             for at in [
                 0x00c9_0510,
                 0x00c9_05b0,
-                0x00cb_3fd0,
-                0x00c9_c040,
                 0x00cb_4640,
                 0x00cb_59f0,
                 0x00d0_7b50,
@@ -12102,8 +12105,6 @@ const WORLD_K_DELETE_CRITICAL_SECTION: u32 = 0x00fd_f058;
 const WORLD_K_REMOVE_ALL: u32 = 0x00c9_3580;
 
 const WORLD_K_REMOVE_ENTITY: u32 = 0x00c9_1620;
-
-const WORLD_K_REMOVE_ISLAND_FROM_DIRTY_LIST: u32 = 0x00cb_3fd0;
 
 const WORLD_K_DISPATCH_RECORD_DESTRUCT: u32 = 0x00cf_7060;
 
@@ -12573,7 +12574,7 @@ fn havok_world_destructor() {
     // and the kd-tree manager.
     Diff::new(entry!(0x00c9_3e50, hkpworld_k::destructor(Ptr)))
         .allow_nan_payloads()
-        .goes_by_address(&[0x00cf_7060])
+        .goes_by_address(&[0x00cf_7060, 0x00cb_3fd0])
         .goes_by_address(&[0x00cf_75f0, 0x00d0_0e80])
         .max_calls(MAX_CALLS)
         .inputs(&[
@@ -12617,6 +12618,7 @@ fn havok_world_destructor() {
                 e.mem.set_u32(w + 0x50, 0x6666);
             }
             let fixed_island = object(e, 0x60, &[], &[0; 0x10]);
+            e.mem.set_u16(fixed_island + 0x22, u16::MAX);
             e.mem.set_u32(w + 0x20, fixed_island);
             e.mem.set_u32(w + 0x24, 0x7777);
             if c.word(3) != 0 {
@@ -12661,7 +12663,6 @@ fn havok_world_destructor() {
                 WORLD_K_DELETE_CRITICAL_SECTION,
                 WORLD_K_REMOVE_ALL,
                 WORLD_K_REMOVE_ENTITY,
-                WORLD_K_REMOVE_ISLAND_FROM_DIRTY_LIST,
                 WORLD_K_REMOVE_REFERENCE,
                 WORLD_K_DISPATCH_RECORD_DESTRUCT,
                 WORLD_K_OPERATION_QUEUE_DESTRUCT,
@@ -14055,8 +14056,12 @@ fn string_get_default(_e: &mut Engine, a: &[u32]) -> Ret {
     ret(if a[1] & 1 != 0 { a[1] } else { 0 })
 }
 
-fn string_dup(_e: &mut Engine, a: &[u32]) -> Ret {
-    ret(a[0].wrapping_add(0x1000))
+fn string_storage(e: &mut Engine, name: u32) {
+    havok_allocator(e);
+    e.map(name, 2);
+    e.mem.set_u8(name, b'x');
+    e.mem.set_u8(name + 1, 0);
+    e.register(0x00cb_10d0, |_, _| ret(1));
 }
 
 fn string_insert(_e: &mut Engine, _a: &[u32]) -> Ret {
@@ -14086,7 +14091,7 @@ fn havok_hk_data_object_dict_access_by_name() {
         e.mem.set_u32(out, 0xdead_beef);
         e.mem.set_u32(out + 4, 0xfeed_face);
         e.register(0x00d8_7800, string_get_default);
-        e.register(0x00cb_1410, string_dup);
+        string_storage(e, c.word(0));
         e.register(0x00d8_74d0, string_insert);
         vec![this, out, c.word(0)]
     })
@@ -14469,7 +14474,7 @@ fn havok_hk_data_object_dict_has_member() {
         e.mem.set_u32(dict + 0x10, records);
         e.mem.set_u32(dict + 0x14, c.word(1));
         e.register(0x00d8_7800, string_get_default);
-        e.register(0x00cb_1410, string_dup);
+        string_storage(e, c.word(0));
         e.register(0x00d8_74d0, string_insert);
         vec![dict, c.word(0)]
     })
@@ -14518,7 +14523,7 @@ fn havok_hk_data_class_dict_get_declared_member_index_by_name() {
         let tracker = e.mem.alloc(0x88);
         let class = dict_l_class_with_world(e, tracker, &[3, 0x101]);
         e.register(0x00d8_7800, string_get_default);
-        e.register(0x00cb_1410, string_dup);
+        string_storage(e, c.word(0));
         e.register(0x00d8_74d0, string_insert);
         vec![class, c.word(0)]
     })
@@ -14544,7 +14549,7 @@ fn havok_struct_array_object_intern() {
         let out = e.mem.alloc(4);
         e.mem.set_u32(out, 0xdead_beef);
         e.register(0x00d8_7800, string_get_default);
-        e.register(0x00cb_1410, string_dup);
+        string_storage(e, c.word(0));
         e.register(0x00d8_74d0, string_insert);
         vec![this, out, c.word(0)]
     })
@@ -15314,7 +15319,7 @@ fn havok_dict_k_hk_data_world_dict_rename_class() {
         let implementation = object(e, 0x10, &[], &[c.word(0)]);
         let class_handle = block(e, 4, &[implementation]);
         e.register(0x00d8_7800, dict_k_rename_map_get);
-        e.register(0x00cb_1410, string_dup);
+        string_storage(e, c.word(1));
         e.register(0x00d8_74d0, string_insert);
         e.register(0x00d8_7820, dict_k_noop);
         vec![this, class_handle, c.word(1)]
@@ -15492,8 +15497,6 @@ const BV_ADD_REFERENCE: u32 = 0x00c9_0510;
 
 const BV_REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
-const BV_OBJECT_STATS: u32 = 0x00c9_0360;
-
 /// The exe's data pages, the memory router and a monitor stream without room (a record would
 /// hold the host clock, which differs between runs, so only the stream-less branch is compared
 /// here; the records' layouts are read against the exe).
@@ -15544,7 +15547,6 @@ fn havok_bv_shape_content_statistics() {
     .inputs(&[Input::Of(&[0x1111, 0])])
     .setup(|e, c| {
         world(e);
-        e.register(BV_OBJECT_STATS, |_, _| ret(0));
         e.register(0x0900_0c0c, |_, _| ret(0));
         let collector = bv_object(e, 0x20, &[(0xc, 0x0900_0c0c)]);
         let shape = e.mem.alloc(0x20);
@@ -15992,12 +15994,6 @@ fn havok_capsule_shape_content_statistics() {
     .inputs(&[Input::Of(&[0x1111, 0])])
     .setup(|e, c| {
         capsule_world(e);
-        e.register(0x00c9_0360, |e, a| {
-            log(e, 0x360, a[0]);
-            log(e, 0x361, a[1]);
-            log(e, 0x362, a[2]);
-            ret(0)
-        });
         let shape = capsule_shape(e, ONE, [ONE; 4], [HALF; 4]);
         vec![shape, c.word(0), 0x9999]
     })
@@ -16763,8 +16759,6 @@ const WIND_MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 
 const WIND_FTOL: u32 = 0x00ec_62c0;
 
-const WIND_SET_AXIS_ANGLE: u32 = 0x00cb_2e30;
-
 const WIND_NOISE: u32 = 0x0e00_0100;
 
 const WIND_MOTION_SLOT: u32 = 0x0e00_0300;
@@ -16805,6 +16799,7 @@ fn havok_wind_listener_scalar_deleting_destructor() {
 /// the update calls. Answers the listener.
 fn wind_scene(e: &mut Engine, c: &Case, nodes: u32) -> u32 {
     e.map(0x0100_0000, 0x0030_0000);
+    motion_world(e);
     let strength = if c.word(0) != 0 { c.f32(5) } else { 0.0 };
     let phase = match c.word(4) % 4 {
         0 => 1.5f32,
@@ -16833,7 +16828,11 @@ fn wind_scene(e: &mut Engine, c: &Case, nodes: u32) -> u32 {
         let value = f64::from_bits(u64::from(a[0]) | u64::from(a[1]) << 32);
         ret(value as i32 as u32)
     });
-    e.register(WIND_SET_AXIS_ANGLE, |_, _| Ret::default());
+    e.register(0x00ec_a0a0, answer_zero);
+    e.register(0x00ec_9f70, |_, _| Ret {
+        st0: 1.0,
+        ..Ret::default()
+    });
     e.register(WIND_MOTION_SLOT, |_, _| Ret::default());
     let listener = e.mem.alloc(0x40);
     e.mem.set_u32(listener, listener_vtable);
@@ -19185,6 +19184,20 @@ fn havok_caching_shape_phantom_content_statistics() {
     .assert_same();
 }
 
+fn rotation_quaternion(e: &mut Engine) {
+    e.register(0x00cb_2550, |e, a| {
+        words(e, a[1], &[0, 0, 0, ONE]);
+        Ret::default()
+    });
+}
+
+fn phantom_transform(e: &mut Engine) {
+    e.map(0x0101_2054, 4);
+    rotation_quaternion(e);
+    e.register(0x00c9_0510, answer_zero);
+    e.register(0x00cf_2410, words_slot);
+}
+
 #[test]
 fn havok_caching_shape_phantom_construct() {
     // The shape, transform and user word.
@@ -19200,12 +19213,7 @@ fn havok_caching_shape_phantom_construct() {
     ])
     .setup(|e, c| {
         world(e);
-        e.register(0x00c9_ea40, |e, a| {
-            log(e, 0xea40, a[0]);
-            log(e, 0xea41, a[1]);
-            log(e, 0xea42, a[2]);
-            ret(0)
-        });
+        phantom_transform(e);
         let p = e.mem.alloc(0x180);
         vec![p, c.word(0), c.word(1), c.word(2)]
     })
@@ -19425,7 +19433,7 @@ fn havok_caching_shape_phantom_clone() {
             ret(block)
         });
         e.register(0x0900_0204, |e, _| ret(e.mem.alloc(0x170)));
-        e.register(0x00c9_ea40, |_, _| ret(0));
+        phantom_transform(e);
         e.mem.set_u32(LOG + 0x3f00 + 0x10, allocator);
         vec![p]
     })
@@ -21734,8 +21742,6 @@ fn havok_world_object_get_viewer_strings() {
 
 const TR_COUNT_TRANSFORM: u32 = 0x0126_81b0;
 
-const TR_RENORMALIZE_BLOCK: u32 = 0x00cb_2fc0;
-
 const TR_COPY_VECTOR: u32 = 0x004b_4db0;
 
 const TR_OPERATOR_NEW: u32 = 0x00aa_13e0;
@@ -21860,6 +21866,7 @@ fn havok_transform_shape_matrix3_renormalize() {
         transform_shape::matrix3_renormalize(Ptr)
     ))
     .hk()
+    .ignore_calls(&MOTION_IN_PLACE[1..])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         e.register_double(TR_COPY_VECTOR, |e, a| {
@@ -21867,12 +21874,8 @@ fn havok_transform_shape_matrix3_renormalize() {
             e.mem.write(a[0], &row);
             Ret::default()
         });
-        e.register_double(TR_RENORMALIZE_BLOCK, |e, a| {
-            let first = e.mem.u32(a[0]);
-            e.mem.set_u32(a[0], first + 1);
-            e.mem.set_u32(a[0] + 0x2c, 0xfeed);
-            Ret::default()
-        });
+        motion_world(e);
+        rotation_quaternion(e);
         let this = e.mem.alloc(0x40);
         for index in 0..13 {
             e.mem.set_u32(this + 4 * index, 0x100 + index);
@@ -21967,11 +21970,13 @@ fn havok_transform_shape_copy_members() {
 fn havok_transform_shape_load_binary() {
     Diff::new(entry!(0x00c8_c1e0, transform_shape::load_binary(Ptr, u32)))
         .hk()
+        .ignore_calls(&MOTION_IN_PLACE[1..])
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0x31, 0x32])])
         .setup(|e, c| {
             e.register_double(TR_STREAM_READ, |_, _| Ret::default());
             e.register_double(TR_SHAPE_LOAD, |_, _| Ret::default());
-            e.register_double(TR_RENORMALIZE_BLOCK, |_, _| Ret::default());
+            motion_world(e);
+            rotation_quaternion(e);
             e.register_double(TR_COPY_VECTOR, |e, a| {
                 let row = e.mem.bytes(a[1], 16);
                 e.mem.write(a[0], &row);
@@ -23333,7 +23338,7 @@ fn havok_env_camera_caster_pick() {
         e.register(0x0045_6610, |_, a| ret(a[0] & 1));
         e.register(0x0045_8620, |_, _| Ret::default());
         e.register(0x0062_1b60, |_, _| Ret::default());
-        e.register(0x00ca_bad0, |_, _| Ret::default());
+        e.register(0x009b_2ed0, |_, _| Ret::default());
         e.register(0x0062_e230, |_, _| Ret::default());
         e.register(0x0040_1050, |_, _| Ret::default());
         e.register(0x0062_2570, |_, _| Ret::default());
@@ -26463,6 +26468,25 @@ fn sqrt_double(e: &mut Engine) {
     });
 }
 
+fn destructible_body(e: &mut Engine) -> u32 {
+    let body = e.mem.alloc(0x240);
+    for offset in [0xb2, 0x206, 0x20e] {
+        e.mem.set_u16(body + offset, 0x8000);
+    }
+    for offset in [0x68, 0x80, 0xbc, 0xc8] {
+        e.mem.set_u32(body + offset, 0x8000_0000);
+    }
+    body
+}
+
+fn cached_shape(e: &mut Engine, world: u32, body: u32) {
+    let dispatcher = e.mem.alloc(0x114);
+    e.mem.set_u32(world + 0x80, dispatcher);
+    let shape = e.mem.alloc(0x10);
+    e.mem.set_u32(body + 0x10, shape);
+    e.mem.set_u32(body + 0x54, 0);
+}
+
 #[test]
 fn havok_rigid_body_accessors() {
     Diff::new(entry!(
@@ -26472,8 +26496,9 @@ fn havok_rigid_body_accessors() {
     .hk()
     .inputs(&[Input::Of(&[0x1000])])
     .setup(|e, _c| {
-        e.register_double(0x00c9_cf60, |_, _| Ret::default());
-        vec![block(e, 0x60, &[0xcdcd_cdcd; 0x18])]
+        world(e);
+        hk_router(e);
+        vec![destructible_body(e)]
     })
     .run()
     .assert_same();
@@ -26730,7 +26755,6 @@ fn havok_rigid_body_deleting_destructor() {
             e.map(LOG, 0x4000);
             e.map(0x0126_8000, 0x1000);
             e.mem.set_u32(0x0126_8108, 7);
-            e.register_double(0x00c9_cf60, |_, _| Ret::default());
             let allocate = 0x0070_0008;
             let table = e.mem.alloc(0x10);
             e.mem.set_u32(table + 8, allocate);
@@ -26748,7 +26772,7 @@ fn havok_rigid_body_deleting_destructor() {
                 };
                 ret(answer)
             });
-            let this = block(e, 0x120, &[0xcdcd_cdcd; 0x48]);
+            let this = destructible_body(e);
             e.mem.set_u16(this + 4, 0x1234);
             vec![this, c.word(1)]
         })
@@ -28012,7 +28036,6 @@ fn havok_rigid_body_set_shape() {
                 0x00c9_05b0,
                 0x00cb_5c10,
                 0x00cb_59f0,
-                0x00c9_c040,
                 0x00cf_7690,
             ] {
                 e.register_double(address, |_, _| Ret::default());
@@ -28031,12 +28054,16 @@ fn havok_rigid_body_set_shape() {
             for k in 0..8u32 {
                 e.mem.set_u32(this + 0x40 + 4 * k, 0x4000_0000 + k);
             }
+            cached_shape(e, world, this);
+            e.mem.set_u32(shape + 0xc, 0);
             vec![this, shape]
         })
         .run()
         .assert_same();
 }
 
+#[path = "typed_havok/entity_simulation.rs"]
+mod entity_simulation;
 #[path = "typed_havok/listeners.rs"]
 mod listeners;
 #[path = "typed_havok/simulation_operations.rs"]

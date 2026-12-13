@@ -31,10 +31,6 @@ const SHAPE_GET_VIEWER_STRINGS: u32 = 0x00c8_51c0;
 /// unused by `LoadBinary`) and `GetObjectFromLinkID` (`00a63430`).
 const STREAM_UNNAMED_READ: u32 = 0x00a6_45b0;
 const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
-/// The renormalizing helper `Renormalize` hands its stack copy of the three rows to
-/// (`00cb2fc0`, `ECX` = the block), and the vector copy (`004b4db0`, `ECX` = destination,
-/// one stack word: the source).
-const RENORMALIZE_BLOCK: u32 = 0x00cb_2fc0;
 const COPY_VECTOR: u32 = 0x004b_4db0;
 /// Two unnamed cdecl helpers: `(out, matrix)` writes 36 bytes (nine floats) for the 4x4
 /// matrix (`00624b10`), and `(out, source)` writes 12 bytes (three floats, `00458620`).
@@ -153,7 +149,11 @@ pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> u8 {
 pub fn matrix3_renormalize(e: &mut Engine, this: Ptr) {
     e.with_stack(0x30, |e, rows| {
         copy_bytes(e, rows.addr(), this.addr(), 0x30);
-        e.call(RENORMALIZE_BLOCK, &args![rows]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cb_2fc0,
+            crate::havok::entity_simulation::hk_rotation_renormalize(e, crate::word_as(rows))
+        );
         for offset in [0, 0x10, 0x20] {
             e.call(
                 COPY_VECTOR,

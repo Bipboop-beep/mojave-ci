@@ -2225,7 +2225,7 @@ pub fn bhk_rigid_body_link_object(e: &mut Engine, this: Ptr<BhkRigidBody>, strea
         loop {
             let linked = e.call(STREAM_GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
             if linked != 0 {
-                bhk_rigid_body_add_act_con(e, this, linked);
+                e.inline_helper().call(0x00c8_ef80, &args![this, linked]);
             }
             remaining -= 1;
             if remaining == 0 {

@@ -77,7 +77,7 @@ fn component_map_delete(e: &mut Engine, this: Ptr, vtable: u32, flags: u32) -> P
     this
 }
 
-fn component_free_havok_array(e: &mut Engine, allocator: u32, array: u32, element: u32) {
+pub(super) fn component_free_havok_array(e: &mut Engine, allocator: u32, array: u32, element: u32) {
     const FIELD_8: u32 = 8;
     const FIELD_4: u32 = 4;
     const MASK: u32 = 0x8000_0000;
@@ -95,7 +95,7 @@ fn component_free_havok_array(e: &mut Engine, allocator: u32, array: u32, elemen
     e.mem.set_u32(array + FIELD_8, RECORD);
 }
 
-fn component_release_havok_array(e: &mut Engine, array: u32, element: u32) {
+pub(super) fn component_release_havok_array(e: &mut Engine, array: u32, element: u32) {
     const FIELD_10: u32 = 0x10;
     let router = engine_core::typed_call!(
         crate::havok::FAMILY,
@@ -183,7 +183,7 @@ fn component_motion_tail(e: &mut Engine, this: Ptr, flag: u32, final_vtable: u32
     e.mem.set_u32(me, final_vtable);
 }
 
-fn component_big_array_release(e: &mut Engine, array: u32, element_shift: u32) {
+pub(super) fn component_big_array_release(e: &mut Engine, array: u32, element_shift: u32) {
     const FIELD_4: u32 = 4;
     const FIELD_8: u32 = 8;
     const MASK: u32 = 0x8000_0000;
@@ -634,7 +634,12 @@ fn component_array_release(e: &mut Engine, array: u32) {
     e.mem.set_u32(array + FIELD_8, DONT_DEALLOCATE);
 }
 
-fn component_move_small_array(e: &mut Engine, array: Ptr, capacity: u32, element_size: u32) {
+pub(super) fn component_move_small_array(
+    e: &mut Engine,
+    array: Ptr,
+    capacity: u32,
+    element_size: u32,
+) {
     const FIELD_10: u32 = 0x10;
     const SLOT: u32 = 4;
     const FIELD_4: u32 = 4;
@@ -2426,7 +2431,15 @@ pub fn str_dup(e: &mut Engine, edi: Ptr) -> Ptr {
     let block = e
         .call(0x00c8_5690, &args![allocator, length.wrapping_add(1)])
         .ptr::<()>();
-    e.call(0x00cb_1090, &args![block, edi]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_1090,
+        crate::havok::entity_simulation::hk_string_str_cpy(
+            e,
+            crate::word_as(block),
+            crate::word_as(edi)
+        )
+    );
     block
 }
 
@@ -5561,7 +5574,11 @@ pub fn hkversionpatchmanager_query_string_map_get_with_default(
     let map = this.addr() + FIELD_1C;
     let mut interned = e.call(0x00d8_7800, &args![map, text, 0u32]).u32();
     if interned == 0 {
-        interned = e.call(0x00cb_1410, &args![text]).u32();
+        interned = engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cb_1410,
+            crate::havok::entity_simulation::hk_string_str_dup(e, crate::word_as(text))
+        );
         e.call(0x00d8_74d0, &args![map, interned, interned]);
     }
     interned
@@ -6396,7 +6413,11 @@ pub fn hk_version_patch_manager_uid_from_class_version_cache(
     let map = this.addr() + FIELD_4C;
     let mut interned = e.call(0x00d8_7800, &args![map, text, 0u32]).u32();
     if interned == 0 {
-        interned = e.call(0x00cb_1410, &args![text]).u32();
+        interned = engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cb_1410,
+            crate::havok::entity_simulation::hk_string_str_dup(e, crate::word_as(text))
+        );
         e.call(0x00d8_74d0, &args![map, interned, interned]);
     }
     e.mem.set_u32(out.addr(), interned);
@@ -6509,7 +6530,11 @@ pub fn cstring_array_implementation_set_string(e: &mut Engine, this: u32, index:
         crate::havok::operations::hk_string_str_free(e, crate::word_as(old))
     );
     let copy = if text != 0 {
-        e.call(0x00cb_1410, &args![text]).u32()
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cb_1410,
+            crate::havok::entity_simulation::hk_string_str_dup(e, crate::word_as(text))
+        )
     } else {
         0u32
     };
@@ -7478,7 +7503,11 @@ pub fn hkp_packfile_data_set_name(e: &mut Engine, this: Ptr, name: u32) {
     let old = e.mem.u32(this.addr() + FIELD_C);
     let allocator = component_allocator(e);
     e.call(0x00c8_56c0, &args![allocator, old]);
-    let copy = e.call(0x00cb_1410, &args![name]).u32();
+    let copy = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_1410,
+        crate::havok::entity_simulation::hk_string_str_dup(e, crate::word_as(name))
+    );
     e.mem.set_u32(this.addr() + FIELD_C, copy);
 }
 

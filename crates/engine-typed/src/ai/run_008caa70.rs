@@ -2234,7 +2234,7 @@ const MATRIX_PRODUCT: u32 = 0x0043_f8d0;
 const ORIENTATION: u32 = 0x0043_9f50;
 const PICK_CONSTRUCT: u32 = 0x0062_40d0;
 const PICK_BLOCKED: u32 = 0x00c7_ff40;
-const PICK_ALIVE: u32 = 0x00c8_06b0;
+
 const MATERIAL_KIND_OF: u32 = 0x0062_05a0;
 const IMPULSE: u32 = 0x0064_66e0;
 const RELEASE_FORCE: u32 = 0x00cb_9650;
@@ -2553,8 +2553,16 @@ fn actor_hit(
             e.call(PICK_BLOCKED, &args![ray_root, 7u32]).u32()
         } else {
             let alive = !e.vcall(target_at, 0x22c, &args![1u32]).bool();
-            e.call(PICK_ALIVE, &args![ray_root, pick, u32::from(alive)])
-                .u32()
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c8_06b0,
+                crate::havok::entity_simulation::bhkutilfunctions_update_frame_bytes(
+                    e,
+                    crate::word_as(ray_root),
+                    crate::word_as(pick),
+                    crate::word_as(u32::from(alive))
+                )
+            )
         };
         if picked != 0 {
             body = picked;

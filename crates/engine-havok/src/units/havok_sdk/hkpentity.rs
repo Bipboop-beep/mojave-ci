@@ -341,7 +341,7 @@ pub fn hkp_entity_set_cached_shape_data(e: &mut Engine, this: Ptr, world: Ptr, s
     e.mem.set_u32(me + ENTITY_BOUNDING_DATA, 1);
     e.mem.set_u32(me + 0x40, 0);
     if e.mem.u8(me + ENTITY_MOTION_TYPE) == 5 {
-        hkp_entity_update_cached_aabb(e, this);
+        e.inline_helper().call(0x00c9_bfa0, &args![this]);
     }
 }
 
@@ -990,14 +990,15 @@ pub fn fn_00c9cf60(e: &mut Engine, this: Ptr) {
     let listener_object = e.mem.u32(me + 0x98);
     e.mem.set_u32(me, ENTITY_VTABLE);
     if listener_object != 0 {
-        fn_00c9c140(e, this, listener_object + 8);
+        e.inline_helper()
+            .call(0x00c9_c140, &args![this, listener_object + 8]);
         e.vcall(listener_object, 0, &args![1u32]);
         e.mem.set_u32(me + 0x98, 0);
     }
     e.call(FIRE_ENTITY_DELETED, &args![me]);
     let block = e.mem.u32(me + ENTITY_EXTENDED_LISTENERS);
     if block != 0 {
-        fn_00c9d340(e, Ptr::new(block));
+        e.inline_helper().call(0x00c9_d340, &args![block]);
         let allocator = router_allocator(e);
         e.vcall(allocator, 8, &args![block, 0x10u32]);
     }

@@ -54,7 +54,7 @@ const ENTITY_MOTION: u32 = 0xe0;
 const ENTITY_SWEPT_TRANSFORM: u32 = 0xf0;
 
 // Callees, by exe address.
-const SET_CACHED_SHAPE_DATA: u32 = 0x00c9_c040;
+
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const ADD_ENTITY_SI: u32 = 0x00cb_4640;
@@ -68,7 +68,7 @@ const PHANTOM_AFTER_ADD: u32 = 0x00d0_7b90;
 const ADD_PAIRS: u32 = 0x00cf_7080;
 const REMOVE_PHANTOM: u32 = 0x00c9_2c70;
 const REMOVE_ENTITY: u32 = 0x00c9_1620;
-const REMOVE_ISLAND_FROM_DIRTY_LIST: u32 = 0x00cb_3fd0;
+
 const KD_TREE_QUERY: u32 = 0x00d1_b850;
 const DELETING_DESTRUCTOR: u32 = 0x00c9_82e0;
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
@@ -219,7 +219,16 @@ pub fn add_entity(e: &mut Engine, this: Ptr, entity: Ptr, second: u32) -> Ptr {
         return Ptr::NULL;
     }
     let shape = e.mem.u32(at.wrapping_add(ENTITY_SHAPE));
-    e.call(SET_CACHED_SHAPE_DATA, &args![at, world, shape]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_c040,
+        crate::havok::entity_simulation::hkp_entity_set_cached_shape_data(
+            e,
+            crate::word_as(at),
+            crate::word_as(world),
+            crate::word_as(shape)
+        )
+    );
     if e.mem.u32(at.wrapping_add(ENTITY_COLLIDABLE_MOTION)) == 0 {
         let motion = e.vcall(at, 0x10, &args![]).u32();
         e.mem
@@ -420,7 +429,15 @@ pub fn remove_all(e: &mut Engine, this: Ptr) {
             e.mem.u32(t.wrapping_add(WORLD_ACTIVE_ISLANDS)),
             e.mem.i32(t.wrapping_add(WORLD_ACTIVE_SIZE)).wrapping_sub(1),
         );
-        e.call(REMOVE_ISLAND_FROM_DIRTY_LIST, &args![t, last]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cb_3fd0,
+            crate::havok::entity_simulation::hkp_world_operation_util_remove_island_from_dirty_list(
+                e,
+                crate::word_as(t),
+                crate::word_as(last)
+            )
+        );
         let last = array_entry(
             e,
             e.mem.u32(t.wrapping_add(WORLD_ACTIVE_ISLANDS)),

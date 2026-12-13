@@ -78,7 +78,14 @@ pub fn ai_linear_task_thread_construct(e: &mut Engine, this: Ptr, task: u32) -> 
     const PFN_TASK_FUNC: u32 = 0x4c;
     e.call(0x008c_76a0, &args![this]);
     e.mem.set_u32(this.addr(), AI_LINEAR_TASK_THREAD_VTABLE);
-    e.call(0x00c8_5770, &args![this.addr() + FIELD_50]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5770,
+        crate::havok::entity_simulation::hk_memory_router_hk_memory_router(
+            e,
+            crate::word_as(this.addr() + FIELD_50)
+        )
+    );
     e.mem.set_u32(this.byte_add(PFN_TASK_FUNC).addr(), task);
     this
 }

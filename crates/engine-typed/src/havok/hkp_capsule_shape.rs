@@ -23,8 +23,6 @@ const VERTEX_B: u32 = 0x30;
 /// `m_radius`.
 const RADIUS: u32 = 0x10;
 
-/// `hkReferencedObject::calcContentStatistics` (`this`, collector, class).
-const REFERENCED_OBJECT_CALC_CONTENT_STATISTICS: u32 = 0x00c9_0360;
 /// The `hkClass` the capsule passes to it.
 const CAPSULE_CLASS: u32 = 0x0126_8940;
 /// The closest-points helper `00d22700` calls (`00d231b0`, cdecl, five words: two points, two
@@ -88,9 +86,15 @@ pub fn get_num_collision_spheres_impl(_e: &mut Engine, _this: Ptr) -> u32 {
 
 // Typed from 00d22360
 pub fn calc_content_statistics(e: &mut Engine, this: Ptr, collector: u32, _unused_1: u32) {
-    e.call(
-        REFERENCED_OBJECT_CALC_CONTENT_STATISTICS,
-        &args![this, collector, CAPSULE_CLASS],
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_0360,
+        crate::havok::entity_simulation::calc_content_statistics(
+            e,
+            crate::word_as(this),
+            crate::word_as(collector),
+            crate::word_as(CAPSULE_CLASS)
+        )
     );
 }
 

@@ -151,8 +151,7 @@ const CELL_ATTACH_LIGHTS: u32 = 0x0054_ba80;
 const CELL_DETACH: u32 = 0x0055_2bd0;
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 const CELL_ATTACH_TO_WORLD: u32 = 0x0055_2970;
-const HAVOK_WORLD_DROP_COUNT_18: u32 = 0x00c6_b540;
-const HAVOK_WORLD_DROP_COUNT_1C: u32 = 0x00c6_8f00;
+
 const HAVOK_WORLD_SET_VISUAL_DEBUGGER: u32 = 0x00c6_a640;
 const FADER_CREATE_FADER: u32 = 0x0070_0960;
 const PLAYER_SLOT_POSITION: u32 = 0x1f4;
@@ -249,7 +248,15 @@ fn grid_steps_bring_up(e: &mut Engine, limit: usize) {
     }
     let world = havok_world(e);
     if world != 0 {
-        e.call(HAVOK_WORLD_DROP_COUNT_18, &args![world, 1u32]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_b540,
+            crate::havok::entity_simulation::update_call(
+                e,
+                crate::word_as(world),
+                crate::word_as(1u32)
+            )
+        );
     }
 }
 
@@ -760,9 +767,25 @@ pub fn tes_update_current_grid_cell(e: &mut Engine, this: Ptr<TES>, pos: Ptr, fl
         if world != 0 {
             if far || flag == 0 {
                 let world = havok_world(e);
-                e.call(HAVOK_WORLD_DROP_COUNT_18, &args![world, 0u32]);
+                engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x00c6_b540,
+                    crate::havok::entity_simulation::update_call(
+                        e,
+                        crate::word_as(world),
+                        crate::word_as(0u32)
+                    )
+                );
                 let world = havok_world(e);
-                e.call(HAVOK_WORLD_DROP_COUNT_1C, &args![world, 0u32]);
+                engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x00c6_8f00,
+                    crate::havok::entity_simulation::bhkworld_update_i_batch_remove(
+                        e,
+                        crate::word_as(world),
+                        crate::word_as(0u32)
+                    )
+                );
             }
             let world = havok_world(e);
             typed_call!(
@@ -803,10 +826,26 @@ pub fn tes_update_current_grid_cell(e: &mut Engine, this: Ptr<TES>, pos: Ptr, fl
             }
             if far {
                 let world = havok_world(e);
-                e.call(HAVOK_WORLD_DROP_COUNT_1C, &args![world, 0u32]);
+                engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x00c6_8f00,
+                    crate::havok::entity_simulation::bhkworld_update_i_batch_remove(
+                        e,
+                        crate::word_as(world),
+                        crate::word_as(0u32)
+                    )
+                );
             } else {
                 let world = havok_world(e);
-                e.call(HAVOK_WORLD_DROP_COUNT_1C, &args![world, flag]);
+                engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x00c6_8f00,
+                    crate::havok::entity_simulation::bhkworld_update_i_batch_remove(
+                        e,
+                        crate::word_as(world),
+                        crate::word_as(flag)
+                    )
+                );
             }
         }
         drop(havok);
@@ -862,10 +901,26 @@ pub fn tes_update_current_grid_cell(e: &mut Engine, this: Ptr<TES>, pos: Ptr, fl
         if world != 0 {
             if far {
                 let world = havok_world(e);
-                e.call(HAVOK_WORLD_DROP_COUNT_18, &args![world, 0u32]);
+                engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x00c6_b540,
+                    crate::havok::entity_simulation::update_call(
+                        e,
+                        crate::word_as(world),
+                        crate::word_as(0u32)
+                    )
+                );
             } else {
                 let world = havok_world(e);
-                e.call(HAVOK_WORLD_DROP_COUNT_18, &args![world, flag]);
+                engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x00c6_b540,
+                    crate::havok::entity_simulation::update_call(
+                        e,
+                        crate::word_as(world),
+                        crate::word_as(flag)
+                    )
+                );
             }
         }
     }
@@ -1068,7 +1123,7 @@ pub fn tes_grid_array_load(e: &mut Engine, this: Ptr<TES>) {
         let world = havok_world(e);
         if world != 0 {
             let world = havok_world(e);
-            e.call(HAVOK_WORLD_DROP_COUNT_18, &args![world, 0u32]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00c6_b540, crate::havok::entity_simulation::update_call(e, crate::word_as(world), crate::word_as(0u32)));
         }
         drop(havok_timed);
         let pass_timed = Timed::main(Hitch::GridLoadPassNs);
@@ -1211,7 +1266,7 @@ pub fn tes_grid_array_load(e: &mut Engine, this: Ptr<TES>) {
         let world = havok_world(e);
         if world != 0 {
             let world = havok_world(e);
-            e.call(HAVOK_WORLD_DROP_COUNT_18, &args![world, 0u32]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00c6_b540, crate::havok::entity_simulation::update_call(e, crate::word_as(world), crate::word_as(0u32)));
         }
         drop(havok_timed);
         typed_call!(
@@ -1797,7 +1852,15 @@ pub fn fn_00453dc0(e: &mut Engine, this: Ptr<TES>, cell: Ptr, pos: Ptr) {
             e.call(0x00c3_dfa0, &args![io_manager, 1u32]);
         }
         if havok_world != 0 {
-            e.call(HAVOK_WORLD_DROP_COUNT_18, &args![havok_world, 0u32]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_b540,
+                crate::havok::entity_simulation::update_call(
+                    e,
+                    crate::word_as(havok_world),
+                    crate::word_as(0u32)
+                )
+            );
         }
         let tes = tes_singleton(e);
         typed_call!(
@@ -2373,7 +2436,15 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
     let world = havok_world(e);
     if world != 0 {
         let world = havok_world(e);
-        e.call(HAVOK_WORLD_DROP_COUNT_18, &args![world, 0u32]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_b540,
+            crate::havok::entity_simulation::update_call(
+                e,
+                crate::word_as(world),
+                crate::word_as(0u32)
+            )
+        );
     }
     typed_call!(
         crate::game_update::FAMILY,

@@ -11,8 +11,7 @@ use engine_core::{args, Engine};
 /// with `this` in `ECX` and nothing on the stack.
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-/// `hkReferencedObject::calcContentStatistics` (`this` in `ECX`, collector, class).
-const REFERENCED_OBJECT_CALC_CONTENT_STATISTICS: u32 = 0x00c9_0360;
+
 /// The `hkClass` `hkpBvShape::calcContentStatistics` passes to it, and the string the
 /// collector's slot `0xC` is given first.
 const BV_SHAPE_CLASS: u32 = 0x0126_8910;
@@ -47,9 +46,15 @@ pub fn container_scalar_deleting_destructor(e: &mut Engine, this: Ptr, _flags: u
 pub fn calc_content_statistics(e: &mut Engine, this: Ptr, collector: u32, _unused_1: u32) {
     let child = e.mem.u32(this.addr() + 0x18);
     e.vcall(collector, 0xc, &args![CONTAINER_LABEL, child, 0u32]);
-    e.call(
-        REFERENCED_OBJECT_CALC_CONTENT_STATISTICS,
-        &args![this, collector, BV_SHAPE_CLASS],
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_0360,
+        crate::havok::entity_simulation::calc_content_statistics(
+            e,
+            crate::word_as(this),
+            crate::word_as(collector),
+            crate::word_as(BV_SHAPE_CLASS)
+        )
     );
 }
 

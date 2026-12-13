@@ -2231,7 +2231,7 @@ pub fn fn_00c68f00(e: &mut Engine, this: Ptr<BhkWorld>, partial: u8) {
             e.call(0x00c6_8a00, &engine_core::args![this, partial]);
         }
     } else if e.get(this, BhkWorld::iEntityRemoveBatchCount) != 0 && partial == 0 {
-        fn_00c679a0(e, this);
+        e.inline_helper().call(0x00c6_79a0, &args![this]);
     }
 }
 
@@ -2988,7 +2988,8 @@ pub fn bhk_world_add_objects(
             e.mem.set_u32(base + 8, 0xa);
             let callback = e.mem.u32(REQUEST_CALLBACK_TABLE + 0xa * 4);
             if callback != 0 {
-                fn_00c68900(e, object, request, callback);
+                e.inline_helper()
+                    .call(0x00c6_8900, &args![object, request, callback]);
             }
         }
         let attach = flag_b != 0 && e.mem.u32(object.addr() + 0x1c) != 0;
@@ -2999,7 +3000,8 @@ pub fn bhk_world_add_objects(
         e.mem.set_u32(base + 0x18, 1);
         let callback = e.mem.u32(REQUEST_CALLBACK_TABLE);
         if callback != 0 {
-            fn_00c68900(e, object, request, callback);
+            e.inline_helper()
+                .call(0x00c6_8900, &args![object, request, callback]);
         }
     });
     true
@@ -3294,7 +3296,8 @@ pub fn bhk_world_set_debug_display(e: &mut Engine, this: Ptr<BhkWorld>, object: 
             e.mem.set_u32(base + 0xc, flag as u32);
             let callback = e.mem.u32(REQUEST_CALLBACK_TABLE + 6 * 4);
             if callback != 0 {
-                fn_00c68900(e, object, request, callback);
+                e.inline_helper()
+                    .call(0x00c6_8900, &args![object, request, callback]);
             }
         });
     }

@@ -46,7 +46,14 @@ pub fn hk_memory_allocator_delete(e: &mut Engine, this: Ptr, _unused_0: u32) -> 
 pub fn bhkworld_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const OFFSET_4: u32 = 4;
     e.mem.set_u32(this.addr(), 0);
-    e.call(0x00c8_5770, &args![this.addr() + OFFSET_4]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5770,
+        crate::havok::entity_simulation::hk_memory_router_hk_memory_router(
+            e,
+            crate::word_as(this.addr() + OFFSET_4)
+        )
+    );
     this
 }
 
@@ -1397,7 +1404,16 @@ pub fn hkp_shape_phantom_construct(
     const FIELD_16C: u32 = 0x16c;
     const FIELD_2C: u32 = 0x2c;
     let base = this.addr();
-    e.call(0x00c9_ea40, &args![this, shape, transform]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_ea40,
+        crate::havok::entity_simulation::hkpshapephantom_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(shape),
+            crate::word_as(transform)
+        )
+    );
     e.mem.set_u32(base, SIMPLE_SHAPE_PHANTOM_VTABLE);
     e.mem.set_u32(base + OFFSET_160, 0);
     e.mem.set_u32(base + OFFSET_164, 0);
@@ -1415,7 +1431,16 @@ pub fn hkp_shape_collection_calc_content_statistics(
     _unused_2: u32,
 ) {
     const CONTENT_CLASS_RECORD: u32 = 0x0126_8910;
-    e.call(0x00c9_0360, &args![this, collector, CONTENT_CLASS_RECORD]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_0360,
+        crate::havok::entity_simulation::calc_content_statistics(
+            e,
+            crate::word_as(this),
+            crate::word_as(collector),
+            crate::word_as(CONTENT_CLASS_RECORD)
+        )
+    );
 }
 
 // Typed from 00d21410
