@@ -4464,17 +4464,13 @@ fn ab_world(e: &mut Engine) {
         0x0084_a740,
         0x0048_72e0,
         0x0048_e040,
-        0x0048_e140,
         0x0048_d8f0,
         0x0048_da20,
         0x0048_dca0,
         0x0086_5e70,
         0x0096_bbc0,
         0x00ec_782f,
-        0x0047_a220,
         0x0040_37b0,
-        0x0048_04d0,
-        0x0048_0570,
     ] {
         register_answer(e, address);
     }
@@ -4684,6 +4680,16 @@ impl AbCases for Diff {
                 let a = actor_base_form(e, 0x2b, 0x1234_5678, 0x14, 0x11, case.word(1) != 0);
                 let buffer = e.mem.alloc(0x20);
                 e.mem.set_u32(buffer + SAVE_KIND_AT, case.word(0));
+                // `BGSLoadGameBuffer`'s data (+4), size (+8) and position (+0xc): the spell
+                // list's two counts (0048e182, 0048e1f0), each a byte whose low two bits pick
+                // one byte (00864a7f, 00864ab5) and the separator `|` after it (0086486e).
+                const BUFFER_DATA: u32 = 4;
+                const BUFFER_SIZE: u32 = 8;
+                const COUNTS: [u8; 4] = [0, b'|', 0, b'|'];
+                let data = e.mem.alloc(COUNTS.len() as u32);
+                e.mem.write(data, &COUNTS);
+                e.mem.set_u32(buffer + BUFFER_DATA, data);
+                e.mem.set_u32(buffer + BUFFER_SIZE, COUNTS.len() as u32);
                 vec![a, buffer]
             })
     }
@@ -5185,6 +5191,7 @@ fn ab_load_from_buffer() {
         .goes_by_address(LOCKFREE_HELPERS)
         .ab_buffer()
         .goes_by_address(&[0x0086_4980, 0x0086_49a0])
+        .goes_by_address(&[0x0042_8110, 0x0042_80f0, 0x0047_0470, 0x0086_4a60])
         .run()
         .assert_same();
 }
@@ -5612,14 +5619,48 @@ fn attributes_load_from_buffer() {
         .assert_same();
 }
 
+/// The vtables of `TESBipedModelForm`'s parts whose slots 0 and 4 its `InitializeDataComponent`
+/// and `ClearDataComponent` (004804d0, 00480570) call, as their constructors store them:
+/// `TESModelTextureSwap`'s (0048a408), `TESIcon`'s (00402c32) and `TESModelRDT`'s (004803f2).
+const TEXTURE_SWAP_VTABLE: u32 = 0x0101_d124;
+const ICON_VTABLE: u32 = 0x0101_1cd4;
+const MODEL_RDT_VTABLE: u32 = 0x0101_bfec;
+/// Where the doubles over those slots are registered, two per vtable.
+const BIPED_PART_SLOTS: u32 = 0x0305_2000;
+
+/// The biped model form's parts' vtables, each slot 0 and 4 a double of its own.
+fn biped_part_vtables(e: &mut Engine) {
+    for (i, vtable) in [TEXTURE_SWAP_VTABLE, ICON_VTABLE, MODEL_RDT_VTABLE]
+        .into_iter()
+        .enumerate()
+    {
+        let slots = [0, 4].map(|slot| BIPED_PART_SLOTS + 8 * i as u32 + slot);
+        e.put_vtable(vtable, &slots);
+        for slot in slots {
+            e.register(slot, |_, _| Ret::default());
+        }
+    }
+}
+
 #[test]
 fn attributes_construct_biped_model_form() {
     Diff::new(entry!(0x0048_02f0, attributes::construct_biped_model_form(u32) -> u32))
         .goes_by_address(LOCKFREE_HELPERS)
         .ab()
         .goes_by_address(&[0x0040_37b0])
+        .goes_by_address(&[0x0048_a470, 0x0040_2c20])
         .setup(|e, _| {
             ab_world(e);
+            biped_part_vtables(e);
+            // The vector constructor iterator (array, element size, count, constructor) builds
+            // each element, as the C runtime's does: the parts at +0xc, +0x4c, +0x8c and +0xa4
+            // (00480327 to 0048039e).
+            e.register(0x00ec_782f, |e, a| {
+                for i in 0..a[2] {
+                    e.call(a[3], &args![a[0] + i * a[1]]);
+                }
+                Ret::default()
+            });
             vec![data(e, 0xdc)]
         })
         .run()
@@ -5656,11 +5697,21 @@ fn attributes_destruct_biped_model_form() {
         const LIST: u32 = 0x18;
         const FIRST_MODEL: u32 = 0xc;
         const MODEL_COUNT: u32 = 4;
+        // The two icons, and the two message icons' own (+4 of +0xa4 and +0xb4, which
+        // 0047a1a0 reaches through 0047a220).
+        const ICONS: [u32; 4] = [0x8c, 0x98, 0xa4 + 4, 0xb4 + 4];
+        const MODEL_RDT: u32 = 0xc4;
+        biped_part_vtables(e);
         let biped = data(e, 0xdc);
         for i in 0..MODEL_COUNT {
             let model = biped + FIRST_MODEL + i * MODEL_SIZE;
+            e.mem.set_u32(model, TEXTURE_SWAP_VTABLE);
             e.mem.set_u64(model + LIST, 0);
         }
+        for icon in ICONS {
+            e.mem.set_u32(biped + icon, ICON_VTABLE);
+        }
+        e.mem.set_u32(biped + MODEL_RDT, MODEL_RDT_VTABLE);
         vec![biped]
     })
     .run()
@@ -16370,29 +16421,33 @@ const MEMBER_B0: u32 = 0x0305_1100;
 const MEMBER_B4: u32 = 0x0305_1104;
 
 /// A card of 0xbc bytes whose sub-objects at +0x9c and +0xa8 have a vtable each (slots 0 and 4,
-/// doubles), with doubles for the constructors and destructors it runs by address.
+/// doubles), with doubles for the constructors and destructors it runs by address. The message
+/// icon at +0x68 holds its `TESIcon` at +4, whose slots 0 and 4 its `InitializeDataComponent` and
+/// `ClearDataComponent` (0047a200, 0047a220) call.
 fn caravan_card(e: &mut Engine) -> u32 {
     let object = e.mem.alloc(0xbc);
+    // `TESTexture`'s vtable and `TESIcon`'s hold the same slots 0 and 4 (0048e340, 00483710).
     const TEXTURE_VTABLE: u32 = 0x0101_d7c4;
+    const ICON_VTABLE: u32 = 0x0101_1cd4;
+    const MESSAGE_ICON_ICON: u32 = 0x68 + 4;
     e.put_vtable(TEXTURE_VTABLE, &[MEMBER_A0, MEMBER_A4]);
+    e.put_vtable(ICON_VTABLE, &[MEMBER_A0, MEMBER_A4]);
     e.put_vtable(MEMBER_A_VTABLE, &[MEMBER_A0, MEMBER_A4]);
     e.put_vtable(MEMBER_B_VTABLE, &[MEMBER_B0, MEMBER_B4]);
     e.mem.set_u32(object + 0x9c, MEMBER_A_VTABLE);
     e.mem.set_u32(object + 0xa8, MEMBER_B_VTABLE);
+    e.mem.set_u32(object + MESSAGE_ICON_ICON, ICON_VTABLE);
     for a in [MEMBER_A0, MEMBER_A4, MEMBER_B0, MEMBER_B4] {
         e.register(a, |_, _| Ret::default());
     }
-    for a in [
-        0x0040_2d00u32,
-        0x0040_2c20,
-        0x0047_a200,
-        0x0047_a220,
-        0x0040_3970,
-        0x0040_37f0,
-        0x0040_2c40,
-    ] {
+    for a in [0x0040_2d00u32, 0x0040_3970, 0x0040_37f0, 0x0040_2c40] {
         e.register(a, |_, _| Ret::default());
     }
+    // `TESIcon`'s constructor stores its vtable (00402c32).
+    e.register(0x0040_2c20, |e, a| {
+        e.mem.set_u32(a[0], ICON_VTABLE);
+        Ret::default()
+    });
     object
 }
 
