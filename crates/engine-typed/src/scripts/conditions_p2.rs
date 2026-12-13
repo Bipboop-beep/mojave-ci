@@ -59,8 +59,6 @@ const MISC_STAT_TABLE: u32 = 0x011c_6d50;
 /// The `int` global `fn_005a3650` returns.
 const INT_GLOBAL_5A3650: u32 = 0x0119_f344;
 
-/// `InventoryChanges::GetInventoryChanges`, cdecl, one reference.
-const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 /// `InventoryChanges::GetWornItem`: `this` the changes and (slot, 0).
 const INVENTORY_GET_WORN_ITEM: u32 = 0x004c_8c10;
 /// Destructor with a delete flag: `this` the `ItemChange`, flag 1.
@@ -258,7 +256,14 @@ pub fn script_get_armor_rating_upper_condition_function(
     let actor = actor_of(e, reference);
     set_result(e, result, 0.0);
     if !actor.is_null() {
-        let changes = e.call(GET_INVENTORY_CHANGES, &args![reference]).ptr::<()>();
+        let changes = engine_core::Ptr::<()>::new(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_f220,
+            crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                e,
+                crate::word_as(reference)
+            )
+        ));
         if !changes.is_null() {
             let worn = e
                 .call(INVENTORY_GET_WORN_ITEM, &args![changes, 2u32, 0u32])

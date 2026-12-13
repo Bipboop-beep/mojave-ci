@@ -266,15 +266,38 @@ pub fn worn_weapon_value(e: &mut Engine, this: Ptr) -> f32 {
         item = e.vcall(process, 0x148, &args![]).u32();
         if item != 0 {
             form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
-            let item_health = e.call(0x004b_cdb0, &args![item, 1u32]).f64();
+            let item_health = f64::from(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_cdb0,
+                crate::forms::component_queries::item_change_get_item_health(
+                    e,
+                    crate::word_as(item),
+                    crate::word_as(1u32)
+                )
+            ));
             health = x87_store32(x87_div(item_health, double_at(e, ITEM_HEALTH_DIVISOR)));
         }
     } else {
-        let changes = e.call(0x004b_f220, &args![actor]).u32();
+        let changes = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_f220,
+            crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                e,
+                crate::word_as(actor)
+            )
+        );
         let worn = e.call(0x004c_8c10, &args![changes, 5u32, 0u32]).u32();
         if worn != 0 {
             form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, worn));
-            let item_health = e.call(0x004b_cdb0, &args![worn, 1u32]).f64();
+            let item_health = f64::from(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_cdb0,
+                crate::forms::component_queries::item_change_get_item_health(
+                    e,
+                    crate::word_as(worn),
+                    crate::word_as(1u32)
+                )
+            ));
             health = x87_store32(x87_div(item_health, double_at(e, ITEM_HEALTH_DIVISOR)));
             typed_call!(
                 crate::cell_refs::FAMILY,

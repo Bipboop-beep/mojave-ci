@@ -1482,7 +1482,11 @@ pub fn bgs_movable_static_destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(base + FIELD_C, VTABLE_2);
     e.mem.set_u32(base + OFFSET_14, VTABLE_3);
     e.mem.set_u32(base + OFFSET_44, VTABLE_4);
-    e.call(0x0051_b200, &args![base + OFFSET_14]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0051_b200,
+        crate::forms::component_queries::destruct_3(e, crate::word_as(base + OFFSET_14))
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0047_5380,
@@ -2707,7 +2711,14 @@ pub fn destruct_14(e: &mut Engine, this: Ptr) {
         0x0048_3710,
         crate::dispatch::refs::nothing_1(e, crate::word_as(this))
     );
-    e.call(0x0051_a840, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0051_a840,
+        crate::forms::component_queries::destructor_vtables_0051_a840_destruct(
+            e,
+            crate::word_as(this)
+        )
+    );
 }
 
 // Typed from 0050a770
@@ -2909,7 +2920,15 @@ pub fn tes_leveled_list_load_game(e: &mut Engine, this: Ptr, buffer: u32) {
         0x0048_4da0,
         crate::forms::tesform::read_flags(e, crate::word_as(this), crate::word_as(buffer))
     );
-    e.call(0x0048_8d70, &args![this.addr() + OFFSET_30, buffer]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_8d70,
+        crate::forms::component_queries::tes_leveled_list_load_game(
+            e,
+            crate::word_as(this.addr() + OFFSET_30),
+            crate::word_as(buffer)
+        )
+    );
 }
 
 // Typed from 0050b3c0

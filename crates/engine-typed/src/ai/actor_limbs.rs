@@ -906,10 +906,26 @@ fn vats_notifications(e: &mut Engine, actor_value: i32, clone: u32) {
         crate::sky::precipitation::word_at_3c(e, crate::word_as(target))
     ) == 2
     {
-        e.call(0x0058_cbc0, &args![target, clone]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0058_cbc0,
+            crate::forms::component_queries::update_pointer_set(
+                e,
+                crate::word_as(target),
+                crate::word_as(clone)
+            )
+        );
     }
     if parent_cell(e, target) == 2 {
-        e.call(0x0058_ccf0, &args![target, clone]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0058_ccf0,
+            crate::forms::component_queries::update_pointer_set_2(
+                e,
+                crate::word_as(target),
+                crate::word_as(clone)
+            )
+        );
     }
 }
 

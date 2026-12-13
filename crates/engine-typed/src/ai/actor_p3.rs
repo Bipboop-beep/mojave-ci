@@ -60,8 +60,6 @@ const PROCESS_LISTS: u32 = 0x011e_0e80;
 const INVENTORY_CHANGES_GET_GOLD_AMOUNT: u32 = 0x004c_b320;
 /// `InventoryChanges::ContainerHasObjects`.
 const CONTAINER_HAS_OBJECTS: u32 = 0x004c_ffe0;
-/// `InventoryChanges::RemoveGold`.
-const INVENTORY_CHANGES_REMOVE_GOLD: u32 = 0x004c_b4b0;
 /// `InventoryChanges::GetInventoryItem`.
 const GET_INVENTORY_ITEM: u32 = 0x004d_0650;
 /// `bhkWorld::Activate` (cdecl).
@@ -327,9 +325,16 @@ pub fn actor_pay_gold_to_actor(e: &mut Engine, this: Ptr<Actor>, arg_1: u32, arg
     )
     .into_ret()
     .ptr::<()>();
-    e.call(
-        INVENTORY_CHANGES_REMOVE_GOLD,
-        &args![changes, this, arg_2, arg_1],
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004c_b4b0,
+        crate::forms::component_queries::inventory_changes_remove_gold(
+            e,
+            changes,
+            this.addr(),
+            word_as(arg_2),
+            arg_1
+        )
     );
 }
 
@@ -3896,7 +3901,12 @@ pub fn actor_start_attack(e: &mut Engine, this: Ptr<Actor>, anim_group: u32) -> 
             {
                 out_of_ammo = true;
             }
-        } else if e.call(AMMO_COMPONENT_LIST, &args![ammo_component]).u32() != 0 {
+        } else if engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_4a40,
+            crate::forms::component_queries::query_argument_2(e, crate::word_as(ammo_component))
+        ) != 0
+        {
             let list = e
                 .call(AMMO_COMPONENT_LIST, &args![ammo_component])
                 .ptr::<()>();
@@ -4694,8 +4704,6 @@ const PLAYER_SLOT_358: u32 = 0x358;
 const FIND_AND_CLEANUP_WEAPON_SHADER_HIT_EFFECT: u32 = 0x0097_4db0;
 /// `MagicShaderHitEffect::ResetAlphaTimer`.
 const RESET_ALPHA_TIMER: u32 = 0x0082_16c0;
-/// `ItemChange::GetPoison`.
-const ITEM_CHANGE_GET_POISON: u32 = 0x004b_dcc0;
 /// `"WPNBlade1HandEquipEnchanted"`.
 const ENCHANTED_EQUIP_SOUND_NAME: u32 = 0x0108_4afc;
 /// The game setting object compared against the fall time.
@@ -6293,10 +6301,6 @@ pub fn actor_pick_animations(e: &mut Engine, this: Ptr<Actor>, arg_2: f32, arg_3
     }
 }
 
-/// Animation call (`00494300`) is [`ANIMATION_MOVEMENT_SPEED`]; the weapon
-/// type table is [`WEAPON_TYPE_ANIM_TABLE`].
-/// Weapon test (`004c0c30`).
-const WEAPON_TEST_4C0C30: u32 = 0x004c_0c30;
 /// `ClearGunWobble` argument table is the same as [`WEAPON_TYPE_ANIM_TABLE`].
 /// Lookup of the sound the landing plays (`0059bb30` on the controller's
 /// object at `+0x410`).
@@ -6440,7 +6444,15 @@ fn queued_action_2_mode_4(e: &mut Engine, this: Ptr<Actor>, animation: Ptr, weap
                     )
                 )
             {
-                if !weapon_form.is_null() && e.call(WEAPON_TEST_4C0C30, &args![weapon_form]).bool()
+                if !weapon_form.is_null()
+                    && engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x004c_0c30,
+                        crate::forms::component_queries::inventorychanges_get_weapon_type(
+                            e,
+                            crate::word_as(weapon_form)
+                        )
+                    )
                 {
                     let process = process_of(e, this);
                     e.vcall(process.addr(), PROCESS_SLOT_614, &args![1u32]);
@@ -6759,7 +6771,14 @@ fn queued_action_draw_or_sheathe(
                     0
                 };
                 if enchantment == 0 {
-                    let poison = e.call(ITEM_CHANGE_GET_POISON, &args![weapon_item]).u32();
+                    let poison = engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x004b_dcc0,
+                        crate::forms::component_queries::item_change_get_poison(
+                            e,
+                            crate::word_as(weapon_item)
+                        )
+                    );
                     enchantment = if poison != 0 { poison + 0x30 } else { 0 };
                 }
                 if enchantment != 0 {
@@ -10336,7 +10355,14 @@ pub fn actor_combat_hit(
                 spell = if node != 0 { node + 0x18 } else { 0 };
             }
             if spell == 0 {
-                let poison = e.call(ITEM_CHANGE_GET_POISON, &args![weapon_entry]).u32();
+                let poison = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x004b_dcc0,
+                    crate::forms::component_queries::item_change_get_poison(
+                        e,
+                        crate::word_as(weapon_entry)
+                    )
+                );
                 spell = if poison != 0 { poison + 0x30 } else { 0 };
             }
             if spell != 0 && connects != 0 && source_ref.is_null() {
@@ -11893,8 +11919,6 @@ const RESTORE_AMOUNT: u32 = 0x0101_3974;
 const ACTOR_SLOT_30C: u32 = 0x30c;
 /// Actor slot `0x310` (returns a `float`; `-1.0` means not yet computed).
 const ACTOR_SLOT_310: u32 = 0x310;
-/// `InventoryChanges::GetInventoryChanges` (Xbox PDB), cdecl.
-const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 /// `InventoryChanges` method `004d1180` (thiscall, takes the actor): returns
 /// a `float` in ST0.
 const CHANGES_VALUE_4D1180: u32 = 0x004d_1180;
@@ -12495,7 +12519,14 @@ pub fn fn_008a0c20(e: &mut Engine, this: Ptr<Actor>) -> f32 {
 pub fn fn_008a0c60(e: &mut Engine, this: Ptr<Actor>) -> f32 {
     let speed = e.vcall(this.addr(), ACTOR_SLOT_310, &args![]).f32();
     if speed as f64 == e.global::<f64>(MINUS_ONE_DOUBLE) {
-        let changes = e.call(GET_INVENTORY_CHANGES, &args![this]).u32();
+        let changes = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_f220,
+            crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                e,
+                crate::word_as(this)
+            )
+        );
         let value = e.call(CHANGES_VALUE_4D1180, &args![changes, this]).f32();
         e.vcall(this.addr(), ACTOR_SLOT_30C, &args![value]);
     }

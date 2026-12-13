@@ -82,7 +82,6 @@ const SLOT_C8: u32 = 0xc8;
 const MAP: u32 = 0x011c_a0e0;
 /// The base form's slot 0x94, and the inventory changes (`004bf220`, cdecl) and their test.
 const SLOT_BASE_94: u32 = 0x94;
-const INVENTORY_CHANGES: u32 = 0x004b_f220;
 const INVENTORY_TEST: u32 = 0x004d_0490;
 /// A 3D object's slot 0xc (its node, or 0).
 const SLOT_AS_NODE: u32 = 0xc;
@@ -543,7 +542,14 @@ pub fn has_script_or_inventory(e: &mut Engine, this: u32) -> u8 {
         return 1;
     }
     if typed_call!(FAMILY, 0x0055_d310, super::script::has_container(e, this)) != 0 {
-        let changes = e.call(INVENTORY_CHANGES, &args![this]).u32();
+        let changes = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_f220,
+            crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                e,
+                crate::word_as(this)
+            )
+        );
         return e.call(INVENTORY_TEST, &args![changes]).u8();
     }
     0
@@ -1035,7 +1041,14 @@ fn drawn_state(e: &mut Engine, actor: u32, biped: u32) {
 fn actor_state(e: &mut Engine, this: u32, actor: u32, biped: u32, animation: u32, node: u32) {
     let process = low_process(e, actor);
     if process != 0 && this != e.global::<u32>(PLAYER_POINTER) && !loading(e) {
-        let changes = e.call(INVENTORY_CHANGES, &args![this]).u32();
+        let changes = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_f220,
+            crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                e,
+                crate::word_as(this)
+            )
+        );
         let worn = if changes != 0 {
             e.call(INVENTORY_WORN, &args![changes, WORN_SLOT, 0u32])
                 .u32()

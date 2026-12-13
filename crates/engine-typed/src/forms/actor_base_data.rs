@@ -67,7 +67,6 @@ const TEXT_LOAD_OVERRUN_FORM: u32 = 0x0101_5588;
 const TEXT_LOAD_UNDERRUN_PLAIN: u32 = 0x0101_5440;
 const TEXT_LOAD_UNDERRUN_FORM: u32 = 0x0101_5500;
 const LEVEL_SOURCE_OBJECT: u32 = 0x011d_ea3c;
-const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 const INVENTORY_CHANGES_STEP_A: u32 = 0x004d_1440;
 const INVENTORY_CHANGES_STEP_B: u32 = 0x004d_1610;
 const INVENTORY_CHANGES_STEP_C: u32 = 0x004d_1960;
@@ -620,7 +619,14 @@ pub fn apply_template(e: &mut Engine, this: u32, actor: u32) {
             0x0056_5730,
             cell_refs::script::init_script(e, actor)
         );
-        let changes = e.call(GET_INVENTORY_CHANGES, &args![actor]).u32();
+        let changes = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_f220,
+            crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                e,
+                crate::word_as(actor)
+            )
+        );
         e.call(INVENTORY_CHANGES_STEP_A, &args![changes]);
         e.call(INVENTORY_CHANGES_STEP_B, &args![changes]);
         e.call(INVENTORY_CHANGES_STEP_C, &args![changes]);

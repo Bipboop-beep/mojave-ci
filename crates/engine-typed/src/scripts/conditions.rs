@@ -54,8 +54,6 @@ const WEATHER_RAIN_TO: u32 = 0x0101_7d00;
 
 /// `TESObjectREFR::GetDistanceFromReference`: `this` and (other, flag, flag).
 const REF_GET_DISTANCE_FROM_REFERENCE: u32 = 0x0057_23b0;
-/// `InventoryChanges::GetInventoryChanges`, one reference argument.
-const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 /// `InventoryChanges::GetObjectCount`, `this` the inventory changes, one item form argument.
 const INVENTORY_GET_OBJECT_COUNT: u32 = 0x004c_8f30;
 
@@ -1752,7 +1750,14 @@ pub fn script_get_item_count_condition_function(
     let inventory = if reference.is_null() {
         Ptr::NULL
     } else {
-        e.call(GET_INVENTORY_CHANGES, &args![reference]).ptr::<()>()
+        engine_core::Ptr::<()>::new(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_f220,
+            crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                e,
+                crate::word_as(reference)
+            )
+        ))
     };
     if !inventory.is_null() {
         if !item.is_null() {
@@ -1840,7 +1845,14 @@ pub fn script_get_equipped_condition_function(
         }
         while !item.is_null() {
             if e.vcall(item.addr(), VSLOT_IS_BOUND_OBJECT, &args![]).bool() {
-                let inventory = e.call(GET_INVENTORY_CHANGES, &args![actor]).ptr::<()>();
+                let inventory = engine_core::Ptr::<()>::new(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x004b_f220,
+                    crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                        e,
+                        crate::word_as(actor)
+                    )
+                ));
                 // InventoryChanges::WearingObject
                 if !inventory.is_null()
                     && e.call(0x004b_fda0, &args![inventory, item, 0u32]).u32() != 0
@@ -1894,7 +1906,14 @@ pub fn script_get_gold_condition_function(
             crate::cell_refs::script::has_container(e, crate::word_as(reference))
         ) != 0
     {
-        let inventory = e.call(GET_INVENTORY_CHANGES, &args![reference]).ptr::<()>();
+        let inventory = engine_core::Ptr::<()>::new(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_f220,
+            crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                e,
+                crate::word_as(reference)
+            )
+        ));
         if !inventory.is_null() {
             let count = e
                 .call(INVENTORY_GET_OBJECT_COUNT, &args![inventory, gold])

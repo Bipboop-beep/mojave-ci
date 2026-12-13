@@ -3079,7 +3079,11 @@ pub fn stats_menu_create(e: &mut Engine) -> u32 {
     );
     typed_call!(super::FAMILY, 0x007d_f4e0, stats_menu_update_player_name(e));
     let limit = load_float(e, FLOAT_MAX);
-    let stage = e.call(RADIATION_STAGE, &args![limit]).u32();
+    let stage = typed_call!(
+        crate::forms::FAMILY,
+        0x0059_2220,
+        crate::forms::component_queries::bgs_radiation_stage_find_stage_for_rad_level(e, limit)
+    );
     // `009611e0`, in place: the stage's `+0x18`.
     let stage_limit = if stage != 0 {
         field(e, stage, 0x18)

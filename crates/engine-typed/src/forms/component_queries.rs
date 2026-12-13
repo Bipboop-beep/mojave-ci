@@ -1,4 +1,9 @@
 use crate::native::Real;
+
+use super::components::{
+    component_cast_caravan_card, component_checked_cast, component_game_unavailable,
+    component_list_item, component_model_name, component_send_message, component_stage_at,
+};
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
 fn component_compiled_file(e: &mut Engine, this: Ptr, index: u32) -> u32 {
@@ -18,16 +23,6 @@ return e.mem.u32(this.addr() + FIELD_4);
 }
     }
     0
-}
-
-fn component_stage_at(e: &mut Engine, data: Ptr, index: u32) -> Ptr {
-    const P_STAGES_ARRAY: u32 = 8;
-    const STRIDE: u32 = 4;
-    let stages = Ptr::<()>::new(e.mem.u32(data.byte_add(P_STAGES_ARRAY).addr()));
-    Ptr::<()>::new(
-        e.mem
-            .u32(stages.addr().wrapping_add(index.wrapping_mul(STRIDE))),
-    )
 }
 
 fn component_new_container_object(e: &mut Engine) -> u32 {
@@ -67,30 +62,15 @@ fn component_add_to_list(e: &mut Engine, container: u32, item: u32) -> u32 {
     })
 }
 
-fn component_dynamic_cast(e: &mut Engine, object: u32, source: u32, target: u32) -> u32 {
-    engine_core::typed_call!(
-        crate::crt::FAMILY,
-        0x00ec_43fb,
-        crate::crt::rtti::rt_dyn_cast(
-            e,
-            crate::word_as(object),
-            0u32,
-            crate::word_as(source),
-            crate::word_as(target),
-            0u32
-        )
-    )
-}
-
 fn component_model_of(e: &mut Engine, form: u32) -> u32 {
     const TES_FORM_TYPE: u32 = 0x0118_3028;
     const TES_MODEL_TYPE: u32 = 0x0118_31e8;
     const TES_OBJECT_REFR_TYPE: u32 = 0x0118_41cc;
-    let model = component_dynamic_cast(e, form, TES_FORM_TYPE, TES_MODEL_TYPE);
+    let model = component_checked_cast(e, form, TES_FORM_TYPE, TES_MODEL_TYPE);
     if model != 0 {
         return model;
     }
-    let reference = component_dynamic_cast(e, form, TES_FORM_TYPE, TES_OBJECT_REFR_TYPE);
+    let reference = component_checked_cast(e, form, TES_FORM_TYPE, TES_OBJECT_REFR_TYPE);
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0048_1010,
@@ -100,11 +80,6 @@ fn component_model_of(e: &mut Engine, form: u32) -> u32 {
             crate::word_as(reference)
         )
     )
-}
-
-fn component_model_name(e: &mut Engine, model: u32) -> u32 {
-    const SLOT: u32 = 0x14;
-    e.vcall(model, SLOT, &args![]).u32()
 }
 
 fn component_save_list_ids(e: &mut Engine, mut node: u32) {
@@ -230,17 +205,6 @@ fn component_first_item(e: &mut Engine, this: Ptr) -> u32 {
         return 0;
     }
     crate::forms::tesform::list_item(e, node)
-}
-
-fn component_send_message(
-    e: &mut Engine,
-    window: u32,
-    message: u32,
-    wparam: u32,
-    lparam: u32,
-) -> u32 {
-    e.call(0x00fd_f28c, &args![window, message, wparam, lparam])
-        .u32()
 }
 
 fn component_insert_item(e: &mut Engine, this: u32, item: u32) -> u32 {
@@ -668,23 +632,6 @@ fn component_resolve_sound_3(e: &mut Engine, this: Ptr, offset: u32) {
     }
 }
 
-fn component_cast_caravan_card(e: &mut Engine, other: Ptr) -> u32 {
-    const TYPE_FORM: u32 = 0x0118_3028;
-    const TYPE_CARAVAN_CARD: u32 = 0x0118_c5c4;
-    engine_core::typed_call!(
-        crate::crt::FAMILY,
-        0x00ec_43fb,
-        crate::crt::rtti::rt_dyn_cast(
-            e,
-            crate::word_as(other),
-            0u32,
-            crate::word_as(TYPE_FORM),
-            crate::word_as(TYPE_CARAVAN_CARD),
-            0u32
-        )
-    )
-}
-
 fn component_resolve_entry_form(
     e: &mut Engine,
     this: Ptr,
@@ -922,15 +869,6 @@ fn component_refresh_properties_and_update(e: &mut Engine, node: u32) {
     component_update_node(e, node);
 }
 
-fn component_node_item(e: &mut Engine, node: u32) -> u32 {
-    let slot = engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
-        0x0068_15c0,
-        engine_core::typed::leaf::same_word(e, node)
-    );
-    e.mem.u32(slot)
-}
-
 fn component_clear_stage_items(e: &mut Engine, this: Ptr) {
     let mut node = engine_core::typed_call!(
         crate::scripts::FAMILY,
@@ -938,12 +876,12 @@ fn component_clear_stage_items(e: &mut Engine, this: Ptr) {
         crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(this))
     );
     while node != 0 {
-        let stage = component_node_item(e, node);
+        let stage = component_list_item(e, node);
         if stage != 0 {
             engine_core::typed_call!(crate::forms::FAMILY, 0x0067_fdb0, crate::forms::schedule::set_day_of_week(e, crate::word_as(stage), 0u8); words stage, 0u32);
             let mut entry_node = e.call(0x0071_7e50, &args![stage]).u32();
             while entry_node != 0 {
-                let entry = component_node_item(e, entry_node);
+                let entry = component_list_item(e, entry_node);
                 let object = if entry != 0 {
                     engine_core::typed_call!(
                         engine_core::typed::leaf::FAMILY,
@@ -1309,14 +1247,6 @@ fn component_report_missing(
         );
         e.call(0x005b_5e40, &args![id_format, id, owner_id]);
     }
-}
-
-fn component_game_unavailable(e: &mut Engine, game: Ptr) -> bool {
-    engine_core::typed_call!(
-        crate::draw::FAMILY,
-        0x0047_c850,
-        crate::draw::shapes::answers_false(e, crate::word_as(game))
-    )
 }
 
 // Typed from 004016a0

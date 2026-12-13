@@ -2286,7 +2286,16 @@ pub fn race_sex_menu_make_preset_head_list(e: &mut Engine, this: Ptr) {
     let race = e
         .call(0x004a_c110, &args![e.mem.u32(base + FIELD_D8)])
         .u32();
-    e.call(0x0060_3280, &args![race, sex, base + FIELD_DC]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0060_3280,
+        crate::forms::component_queries::bs_simple_array_update_get_form_type(
+            e,
+            crate::word_as(race),
+            crate::word_as(sex),
+            crate::word_as(base + FIELD_DC)
+        )
+    );
     let list = e.mem.u32(base + FIELD_30);
     let option = engine_core::typed_call!(
         crate::interface::FAMILY,

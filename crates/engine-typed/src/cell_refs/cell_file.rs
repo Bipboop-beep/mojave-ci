@@ -73,7 +73,6 @@ const FORM_TYPE_CELL: u32 = 0x39;
 const FORM_TYPE_LAND: u32 = 0x42;
 
 const FILE_SET_OFFSET: u32 = 0x0047_23a0;
-const FILE_NEXT_FORM: u32 = 0x0047_2150;
 const FILE_FIND_FORM: u32 = 0x0047_34d0;
 const FILE_THREAD_SAFE_FILE: u32 = 0x0047_39b0;
 /// `cdecl(form id, file)`: whether the file asks for the form.
@@ -162,7 +161,15 @@ fn has_tag(e: &Engine, record: u32, tag: u32) -> bool {
 /// `NextForm(1)`, its answer.
 #[inline]
 fn next_form(e: &mut Engine, file: u32) -> bool {
-    e.call(FILE_NEXT_FORM, &args![file, 1u32]).bool()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_2150,
+        crate::forms::component_queries::tes_file_next_form(
+            e,
+            crate::word_as(file),
+            crate::word_as(1u32)
+        )
+    )
 }
 
 /// `NextForm(1)` and the record it then stands at, or 0 when it failed.

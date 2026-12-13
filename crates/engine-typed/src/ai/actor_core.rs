@@ -1413,7 +1413,14 @@ pub fn package_byte_be(e: &mut Engine, this: Ptr) -> u8 {
 /// `Actor::GetItemCountinContainer` (Xbox PDB; `thiscall(actor, item)`, `RET 4`): the count of
 /// `item` in the actor's inventory changes (`004bf220`, `004c8f30`), 0 without them.
 pub fn item_count_in_container(e: &mut Engine, this: Ptr, item: u32) -> u32 {
-    let changes = e.call(0x004b_f220, &args![this]).u32();
+    let changes = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_f220,
+        crate::forms::component_queries::inventory_changes_get_inventory_changes(
+            e,
+            crate::word_as(this)
+        )
+    );
     if changes == 0 {
         return 0;
     }

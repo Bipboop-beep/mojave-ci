@@ -848,8 +848,7 @@ fn add_gun_wobble(e: &mut Engine, this: Ptr<PlayerCharacter>, frame: u32) {
             let clear = if flagged {
                 let item = e.vcall(process, 0x148, &args![]).u32();
                 e.with_stack(4, |e, out| {
-                    e.call(ITEM_CHANGE_HAS_MOD_EFFECT, &args![item, 0xeu32, out])
-                        .bool()
+                    { let word_0 = item; let word_1 = 0xeu32; let word_2 = out; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_d8d0, crate::forms::component_queries::item_change_has_mod_effect_active(e, crate::word_as(word_0), crate::word_as(word_1), crate::word_as(word_2)); words word_0, word_1, word_2) }
                 })
             } else {
                 true
@@ -1297,8 +1296,6 @@ pub fn fn_00963eb0(e: &mut Engine, this: Ptr<PlayerCharacter>, kind: u32, timer:
 }
 
 const DOUBLE_MINUS_ONE: u32 = 0x0101_a6b0;
-
-const ITEM_CHANGE_HAS_MOD_EFFECT: u32 = 0x004b_d8d0;
 
 const LIST_REMOVE: u32 = 0x0090_5330;
 

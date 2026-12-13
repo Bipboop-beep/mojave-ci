@@ -83,7 +83,6 @@ const UPDATE_DAMAGE_STAGE_NODES: u32 = 0x0047_6ec0;
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
 const WEAPON_AMMO_FOR_ACTOR: u32 = 0x0052_5a90;
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
-const ITEM_GET_HEALTH: u32 = 0x004b_cdb0;
 const ITEM_SET_HEALTH: u32 = 0x004b_d030;
 const PRINT_LINE: u32 = 0x0070_3c00;
 const ARMOR_LOCATION_NAME: u32 = 0x0040_8da0;
@@ -439,10 +438,26 @@ pub fn damage_equipment(e: &mut Engine, this: Ptr, entry: Ptr, amount: f32, _unu
         x87_quiet_bits(e.mem.u32(local.addr()))
     });
     if weapon != 0 && !is_player_slot(e, actor) && explosive(e, weapon, actor) {
-        damage = x87_store32(e.call(ITEM_GET_HEALTH, &args![entry, 0u32]).f64());
+        damage = x87_store32(f64::from(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_cdb0,
+            crate::forms::component_queries::item_change_get_item_health(
+                e,
+                crate::word_as(entry),
+                crate::word_as(0u32)
+            )
+        )));
     }
     let armor = entry_form_of_type(e, entry.addr(), FORM_TYPE_ARMOR);
-    let health = e.call(ITEM_GET_HEALTH, &args![entry, 0u32]).f64();
+    let health = f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_cdb0,
+        crate::forms::component_queries::item_change_get_item_health(
+            e,
+            crate::word_as(entry),
+            crate::word_as(0u32)
+        )
+    ));
     let mut remaining = x87_store32(x87_sub(health, x87_m32(damage)));
     if x87_load32(remaining) < double_at(e, ONE_DOUBLE) {
         remaining = 0;
@@ -454,7 +469,15 @@ pub fn damage_equipment(e: &mut Engine, this: Ptr, entry: Ptr, amount: f32, _unu
     ) != 0)
         && armor != 0
     {
-        let health = e.call(ITEM_GET_HEALTH, &args![entry, 0u32]).f64();
+        let health = f64::from(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_cdb0,
+            crate::forms::component_queries::item_change_get_item_health(
+                e,
+                crate::word_as(entry),
+                crate::word_as(0u32)
+            )
+        ));
         let location = e
             .call(ARMOR_LOCATION_NAME, &args![armor.wrapping_add(0x30)])
             .u32();
@@ -472,7 +495,15 @@ pub fn damage_equipment(e: &mut Engine, this: Ptr, entry: Ptr, amount: f32, _unu
         );
     }
     e.vcall(actor, SLOT_IS_PLAYER, &[]);
-    let percentage = x87_store32(e.call(ITEM_GET_HEALTH, &args![entry, 1u32]).f64());
+    let percentage = x87_store32(f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_cdb0,
+        crate::forms::component_queries::item_change_get_item_health(
+            e,
+            crate::word_as(entry),
+            crate::word_as(1u32)
+        )
+    )));
     let keeps_health = weapon != 0
         && typed_call!(
             crate::forms::FAMILY,
@@ -488,7 +519,15 @@ pub fn damage_equipment(e: &mut Engine, this: Ptr, entry: Ptr, amount: f32, _unu
         );
         let limit = double_at(e, PERCENTAGE_LIMIT);
         if x87_load32(percentage) >= limit
-            && e.call(ITEM_GET_HEALTH, &args![entry, 1u32]).f64() < limit
+            && f64::from(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_cdb0,
+                crate::forms::component_queries::item_change_get_item_health(
+                    e,
+                    crate::word_as(entry),
+                    crate::word_as(1u32)
+                )
+            )) < limit
         {
             if weapon != 0 && is_player_slot(e, actor) {
                 show_damage_message(e, WEAPON_DAMAGED_MESSAGE);

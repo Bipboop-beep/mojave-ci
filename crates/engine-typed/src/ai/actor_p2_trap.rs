@@ -282,7 +282,7 @@ pub fn weapon_hit_effects(e: &mut Engine, this: Ptr, damage: f32, hit: Ptr, atta
         if weapon_node == 0 || held_form == 0 {
             return;
         }
-        if e.call(0x004c_0c30, &args![held_form]).bool() {
+        if engine_core::typed_call!(crate::forms::FAMILY, 0x004c_0c30, crate::forms::component_queries::inventorychanges_get_weapon_type(e, crate::word_as(held_form))) {
             return;
         }
         let setting = typed_call!(

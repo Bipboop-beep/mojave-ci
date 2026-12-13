@@ -50,7 +50,6 @@ const IS_VALID_EFFECT_FOR_ENCHANTMENT: u32 = 0x0040_9720;
 const EFFECT_ITEM_GET_RAW_COST: u32 = 0x0040_3f00;
 const ALCHEMY_HAS_FLAG: u32 = 0x0040_29d0;
 const DISTANCE_BETWEEN_FACING_ACTORS: u32 = 0x009a_64d0;
-const MAGNITUDE_AND_DURATION: u32 = 0x0064_82f0;
 const MAGNITUDE_ONLY: u32 = 0x0064_8620;
 const DURATION_ONLY: u32 = 0x0064_8810;
 const AT_LEAST: u32 = 0x004b_d510;
@@ -623,12 +622,22 @@ pub fn magic_caster_find_targets(
                                 };
                                 'computed: {
                                     if !has(e, 0x80) && !has(e, 0x100) {
-                                        e.call(
-                                            MAGNITUDE_AND_DURATION,
-                                            &args![
-                                                first, second, duration, value, 6u32, 0u32, 0u32,
-                                                0u32, 0u32, 0u32
-                                            ],
+                                        typed_call!(
+                                            crate::forms::FAMILY,
+                                            0x0064_82f0,
+                                            crate::forms::component_queries::gameplayformulas_update_float_pair(
+                                                e,
+                                                crate::word_as(first),
+                                                crate::word_as(second),
+                                                crate::word_as(duration),
+                                                crate::word_as(value),
+                                                6,
+                                                false,
+                                                0.0,
+                                                0.0,
+                                                0.0,
+                                                false
+                                            )
                                         );
                                         break 'computed;
                                     }

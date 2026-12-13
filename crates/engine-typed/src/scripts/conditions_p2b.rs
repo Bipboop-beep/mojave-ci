@@ -73,7 +73,6 @@ const ACTOR_GET_VATS_AREA_FREE: u32 = 0x008b_d830;
 const ACTOR_GET_VATS_TARGET_VISIBLE: u32 = 0x008b_dbd0;
 const SETTING_GET_INT_ADDRESS: u32 = 0x0043_d4d0;
 const GET_REQUIRED_EXPERIENCE_POINTS: u32 = 0x0064_8b50;
-const FORM_QUERY_6155C0: u32 = 0x0061_55c0;
 const FORM_QUERY_616A90: u32 = 0x0061_6a90;
 const REF_GET_NAME: u32 = 0x0055_d520;
 
@@ -1265,7 +1264,15 @@ pub fn fn_005a5bb0(e: &mut Engine, this: Ptr) -> u8 {
 // Typed from 005a5bd0
 pub fn fn_005a5bd0(e: &mut Engine, _reference: u32, form: Ptr, param2: u32, result: Ptr) -> bool {
     if !form.is_null() {
-        let value = e.call(FORM_QUERY_6155C0, &args![form, param2]).f64();
+        let value = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_55c0,
+            crate::forms::component_queries::get_f64(
+                e,
+                crate::word_as(form),
+                crate::word_as(param2)
+            )
+        );
         set_result(e, result, value);
         trace_form_value(e, form, result);
     }

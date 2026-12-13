@@ -3335,7 +3335,14 @@ pub fn combat_controller_check_current_weapon(e: &mut Engine, this: Ptr) {
         return;
     }
     let weapon = Ptr::<()>::new(e.mem.u32(this.byte_add(P_CURRENT_WEAPON).addr()));
-    let weapon_type = e.call(0x0052_2c80, &args![weapon]).u32();
+    let weapon_type = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0052_2c80,
+        crate::forms::component_queries::tes_object_weap_get_combat_weapon_type(
+            e,
+            crate::word_as(weapon)
+        )
+    );
     let state = Ptr::<()>::new(e.mem.u32(this.byte_add(P_COMBAT_STATE).addr()));
     let found = engine_core::typed_call!(
         super::FAMILY,

@@ -3339,7 +3339,11 @@ fn init_tes_body(e: &mut Engine, this: u32, node: u32, scope: u32) {
     log_message(e, 0x0108_2b8c);
     let handler = e.global::<u32>(DATA_HANDLER);
     e.call(0x0046_3070, &args![handler, 0u32]);
-    e.call(0x005f_5880, &args![]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005f_5880,
+        crate::forms::component_queries::initialize_globals(e)
+    );
     let tes = e.global::<u32>(TES_OBJECT);
     typed_call!(
         crate::cell_refs::FAMILY,

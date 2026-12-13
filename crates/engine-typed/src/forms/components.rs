@@ -23,7 +23,7 @@ fn component_form_by_id_as(e: &mut Engine, form_id: u32, target: u32) -> Ptr {
     .ptr::<()>()
 }
 
-fn component_list_item(e: &mut Engine, node: u32) -> u32 {
+pub(super) fn component_list_item(e: &mut Engine, node: u32) -> u32 {
     let slot = engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
         0x0068_15c0,
@@ -125,7 +125,7 @@ fn component_construct_map_base(e: &mut Engine, this: Ptr, vtable: u32, hash_siz
     );
 }
 
-fn component_stage_at(e: &mut Engine, data: Ptr, index: u32) -> Ptr {
+pub(super) fn component_stage_at(e: &mut Engine, data: Ptr, index: u32) -> Ptr {
     const P_STAGES_ARRAY: u32 = 8;
     const STRIDE: u32 = 4;
     let stages = Ptr::<()>::new(e.mem.u32(data.byte_add(P_STAGES_ARRAY).addr()));
@@ -203,7 +203,7 @@ fn component_cast_modifiable_form(e: &mut Engine, other: Ptr) -> u32 {
     )
 }
 
-fn component_checked_cast(e: &mut Engine, object: u32, source: u32, target: u32) -> u32 {
+pub(super) fn component_checked_cast(e: &mut Engine, object: u32, source: u32, target: u32) -> u32 {
     engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00ec_43fb,
@@ -218,7 +218,7 @@ fn component_checked_cast(e: &mut Engine, object: u32, source: u32, target: u32)
     )
 }
 
-fn component_model_name(e: &mut Engine, model: u32) -> u32 {
+pub(super) fn component_model_name(e: &mut Engine, model: u32) -> u32 {
     const SLOT: u32 = 0x14;
     e.vcall(model, SLOT, &args![]).u32()
 }
@@ -297,7 +297,7 @@ fn component_name_of(e: &mut Engine, object: Ptr) -> u32 {
     )
 }
 
-fn component_send_message(
+pub(super) fn component_send_message(
     e: &mut Engine,
     window: u32,
     message: u32,
@@ -640,7 +640,7 @@ fn component_copy_float(e: &mut Engine, source: u32, destination: u32) {
     e.mem.set_u32(destination, bits);
 }
 
-fn component_cast_caravan_card(e: &mut Engine, other: Ptr) -> u32 {
+pub(super) fn component_cast_caravan_card(e: &mut Engine, other: Ptr) -> u32 {
     const TYPE_FORM: u32 = 0x0118_3028;
     const TYPE_CARAVAN_CARD: u32 = 0x0118_c5c4;
     engine_core::typed_call!(
@@ -849,7 +849,7 @@ fn component_package_location_get_loc_reference(e: &mut Engine, this: Ptr) -> Pt
     }
 }
 
-fn component_game_unavailable(e: &mut Engine, game: Ptr) -> bool {
+pub(super) fn component_game_unavailable(e: &mut Engine, game: Ptr) -> bool {
     engine_core::typed_call!(
         crate::draw::FAMILY,
         0x0047_c850,
@@ -3135,7 +3135,11 @@ pub fn tes_flora_init_item(e: &mut Engine, this: Ptr) {
     if engine_core::typed_call!(crate::dispatch::FAMILY, 0x0040_13e0, crate::dispatch::form_words::flag_8(e, crate::word_as(this)); registers this).u8() != 0 {
         return;
     }
-    e.call(0x0051_0770, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0051_0770,
+        crate::forms::component_queries::tes_object_acti_init_item(e, crate::word_as(this))
+    );
     let form = component_component(this.addr(), 0);
     e.call(0x0048_b720, &args![this.addr().wrapping_sub(STEP), form]);
     engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, 1u32);

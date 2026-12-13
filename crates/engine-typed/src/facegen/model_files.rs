@@ -81,7 +81,6 @@ const RENDERER_FINISH: u32 = 0x00e7_4120;
 const GEOMETRY_SHADER: u32 = 0x0040_30b0;
 const GEOMETRY_PROPERTY: u32 = 0x00a5_9d30;
 const BODY_TEXTURE_NAME: u32 = 0x0061_47e0;
-const BODY_TEXTURE_FILE: u32 = 0x0061_48f0;
 const REMOVE_TEXTURE: u32 = 0x00a6_1fb0;
 /// The memory-context scope (`thiscall` on a stack word: context, 1, the source file, the line)
 /// and its close; the manager's source file name.
@@ -690,7 +689,17 @@ pub fn clear_body_textures(e: &mut Engine, npc: u32) {
             0x004a_c110,
             crate::cell_refs::methods::tes_race_address_of_offset(e, crate::word_as(npc))
         );
-        e.call(BODY_TEXTURE_FILE, &args![race, npc, name, file]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_48f0,
+            crate::forms::component_queries::tes_race_get_body_mod_texture_file_name(
+                e,
+                crate::word_as(race),
+                crate::word_as(npc),
+                crate::word_as(name),
+                crate::word_as(file)
+            )
+        );
         e.call(REMOVE_TEXTURE, &args![file]);
     });
 }

@@ -1984,9 +1984,7 @@ const PLAYER: u32 = 0x011d_ea3c;
 /// inventory list) getters: value, form (`+8`), health, mod slots, ownership,
 /// a mod effect flag, the mod item in a slot (on the form).
 const ITEM_GET_VALUE: u32 = 0x004b_d400;
-const ITEM_GET_HEALTH: u32 = 0x004b_cdb0;
 const ITEM_GET_MOD_SLOTS: u32 = 0x004b_d820;
-const ITEM_GET_OWNERSHIP: u32 = 0x004b_d740;
 const ITEM_HAS_MOD_EFFECT: u32 = 0x004b_da70;
 const ITEM_FORM_GET_MOD: u32 = 0x004b_d570;
 /// `TESWeightForm::GetFormWeight` (Xbox PDB), `cdecl`: form, flag.
@@ -2028,9 +2026,6 @@ const WEAPON_GET_NUM_PROJECTILES: u32 = 0x0052_5b20;
 const WEAPON_GET_CURRENT_AMMO: u32 = 0x0052_5980;
 const WEAPON_GET_CLIP_ROUNDS: u32 = 0x004f_e160;
 const WEAPON_GET_AMMO_REGEN_RATE: u32 = 0x0070_9430;
-/// `InventoryChanges::GetInventoryChanges` (Xbox PDB), `cdecl`: the player;
-/// `InventoryChanges::GetObjectCount` (Xbox PDB), on it: a form.
-const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 /// `TESAmmo::BuildMenuString` (Xbox PDB) and `EffectItemList::BuildMenuString`
 /// (Xbox PDB): buffer, size.
 const AMMO_BUILD_MENU_STRING: u32 = 0x0050_3a70;
@@ -2614,7 +2609,15 @@ fn populate_item_stats(e: &mut Engine, frame: u32, item: u32, display: u32) {
         0x18 | 0x1a => {
             tile_set_int(e, cells[4], 0x100a, 0);
             let condition = super::narrow(
-                e.call(ITEM_GET_HEALTH, &args![item, 1u32]).f32() as f64
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x004b_cdb0,
+                    crate::forms::component_queries::item_change_get_item_health(
+                        e,
+                        crate::word_as(item),
+                        crate::word_as(1u32)
+                    )
+                ) as f64
                     / e.global::<f64>(PERCENT_DIVISOR),
             );
             flags = 0x3c;
@@ -2690,7 +2693,15 @@ fn populate_item_stats(e: &mut Engine, frame: u32, item: u32, display: u32) {
             } else {
                 1
             };
-            let current = e.call(ITEM_GET_HEALTH, &args![item, 0u32]).f32();
+            let current = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_cdb0,
+                crate::forms::component_queries::item_change_get_item_health(
+                    e,
+                    crate::word_as(item),
+                    crate::word_as(0u32)
+                )
+            );
             let fraction = super::narrow(current as f64 / health as f64);
             let level = smaller_float(1.0f32, fraction);
             tile_set_float(e, cells[4], meter_trait, level);
@@ -2730,7 +2741,15 @@ fn populate_item_stats(e: &mut Engine, frame: u32, item: u32, display: u32) {
                 weight = super::narrow(weight as f64 * e.mem.f32(entry_out) as f64);
             }
             let condition = super::narrow(
-                e.call(ITEM_GET_HEALTH, &args![item, 1u32]).f32() as f64
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x004b_cdb0,
+                    crate::forms::component_queries::item_change_get_item_health(
+                        e,
+                        crate::word_as(item),
+                        crate::word_as(1u32)
+                    )
+                ) as f64
                     / e.global::<f64>(PERCENT_DIVISOR),
             );
             let mut field_19c = e.mem.i32(weapon.wrapping_add(0x19c));
@@ -2832,7 +2851,14 @@ fn populate_item_stats(e: &mut Engine, frame: u32, item: u32, display: u32) {
                     .call(WEAPON_GET_CURRENT_AMMO, &args![weapon, saved_process])
                     .u32();
                 let player = e.global::<u32>(PLAYER);
-                let changes = e.call(GET_INVENTORY_CHANGES, &args![player]).u32();
+                let changes = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x004b_f220,
+                    crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                        e,
+                        crate::word_as(player)
+                    )
+                );
                 // `InventoryChanges::GetObjectCount` (`004c8f30`, the dispatch family's).
                 let total = super::bits(typed_call!(
                     dispatch::FAMILY,
@@ -2910,7 +2936,14 @@ fn populate_item_stats(e: &mut Engine, frame: u32, item: u32, display: u32) {
     let mut effects: u32 = 0;
     let form = item_form(e, item);
     if form_type(e, form) == 0x1d {
-        let ownership = e.call(ITEM_GET_OWNERSHIP, &args![item]).u32();
+        let ownership = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_d740,
+            crate::forms::component_queries::item_change_get_item_ownership(
+                e,
+                crate::word_as(item)
+            )
+        );
         effects = if ownership != 0 { ownership + 0x3c } else { 0 };
     } else {
         let form = item_form(e, item);

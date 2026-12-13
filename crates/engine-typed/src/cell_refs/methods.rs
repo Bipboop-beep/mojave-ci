@@ -3448,7 +3448,14 @@ pub fn tesobjectrefr_test_in_order(e: &mut Engine, this: Ptr) -> bool {
     {
         return false;
     }
-    let owner = e.call(0x004b_f220, &args![this]).u32();
+    let owner = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_f220,
+        crate::forms::component_queries::inventory_changes_get_inventory_changes(
+            e,
+            crate::word_as(this)
+        )
+    );
     e.call(0x004d_0360, &args![owner]).u8() != 0
 }
 

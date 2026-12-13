@@ -40,9 +40,6 @@ const MESSAGE_OWNER_NAME: u32 = 0x0101_a444;
 /// The ammo form at +4 of a `BGSAmmoForm`.
 const AMMO: u32 = 0x04;
 
-/// `00474a40` (`thiscall`, no stack word): the ammo form (the word at +4 when its form type is
-/// 0x55), or null.
-const GET_AMMO_FORM: u32 = 0x0047_4a40;
 /// The type descriptors of the cast: from `TESForm` (`01183028`) to `TESAmmo` (`011840c4`).
 const TES_FORM_TYPE: u32 = 0x0118_3028;
 const TES_AMMO_TYPE: u32 = 0x0118_40c4;
@@ -123,10 +120,19 @@ pub fn bgs_ammo_form_init_item(e: &mut Engine, this: Ptr, owner: Ptr) {
 
 // Typed from 00474a80
 pub fn bgs_ammo_form_is_rock_it_launcher(e: &mut Engine, this: Ptr) -> bool {
-    if e.call(GET_AMMO_FORM, &args![this]).u32() == 0 {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_4a40,
+        crate::forms::component_queries::query_argument_2(e, crate::word_as(this))
+    ) == 0
+    {
         return false;
     }
-    let ammo = e.call(GET_AMMO_FORM, &args![this]).u32();
+    let ammo = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_4a40,
+        crate::forms::component_queries::query_argument_2(e, crate::word_as(this))
+    );
     let list = typed_call!(
         crate::scripts::FAMILY,
         0x0050_0940,

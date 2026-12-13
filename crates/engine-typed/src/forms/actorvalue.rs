@@ -53,8 +53,6 @@ const ACTOR_VALUE_INFOS: u32 = 0x011d_61c8;
 const ACTOR_VALUES_REGISTERED: u32 = 0x011d_6154;
 /// The size of an `ActorValueInfo`.
 const ACTOR_VALUE_INFO_SIZE: u32 = 0xc4;
-/// `0066e920` (`cdecl`, one word): the info of an actor value, 0 outside `0..0x4d`.
-const ACTOR_VALUE_INFO: u32 = 0x0066_e920;
 const MAX_FLOAT: u32 = 0x0040_4010;
 /// `float` 100.0 (`01016410`) and 10.0 (`01017b78`).
 const HUNDRED_FLOAT: u32 = 0x0101_6410;
@@ -92,7 +90,11 @@ fn low_byte(word: u32) -> u8 {
 
 /// The info of actor value `index` through `0066e920`.
 fn info_of(e: &mut Engine, index: u32) -> u32 {
-    e.call(ACTOR_VALUE_INFO, &args![index]).u32()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0066_e920,
+        crate::forms::component_queries::actor_value_info_by_index(e, crate::word_as(index))
+    )
 }
 
 // Typed from 0066e950

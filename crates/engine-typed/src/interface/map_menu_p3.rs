@@ -284,7 +284,6 @@ const CONTROLS_TEST_B: u32 = 0x00a2_4660;
 const SET_MESSAGE_CALLBACK: u32 = 0x0070_f690;
 const SET_PLAYER_MAP_MARKER: u32 = 0x0095_2e60;
 const ALLOCATE: u32 = 0x0040_1000;
-const BS_STRISTR: u32 = 0x004b_75a0;
 const ADJUST_MAP_MARKER_COORD: u32 = 0x0058_8e40;
 const ADJUST_FOR_NORTH_ROTATION: u32 = 0x0055_5b10;
 const QUEST_TARGET_GET_REFERENCE: u32 = 0x0061_01b0;
@@ -892,7 +891,15 @@ pub fn map_menu_calculate_player_marker_space(
             );
             let skip = name == 0
                 || e.mem.u8(name) == 0
-                || e.call(BS_STRISTR, &args![name, TEST_TEXT]).u32() == name
+                || engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x004b_75a0,
+                    crate::forms::component_queries::bs_stristr(
+                        e,
+                        crate::word_as(name),
+                        crate::word_as(TEST_TEXT)
+                    )
+                ) == name
                 || typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0058_6210,

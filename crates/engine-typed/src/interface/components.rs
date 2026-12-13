@@ -1024,7 +1024,14 @@ pub fn container_menu_first_pass_filter_func(e: &mut Engine, item: u32) -> bool 
             0x008a_1710,
             crate::ai::actor_update::current_weapon(e, crate::word_as(player))
         );
-        let mods = e.call(0x0047_4a40, &args![weapon.wrapping_add(STEP)]).u32();
+        let mods = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_4a40,
+            crate::forms::component_queries::query_argument_2(
+                e,
+                crate::word_as(weapon.wrapping_add(STEP))
+            )
+        );
         return e.call(0x0058_ff60, &args![mods, object]).i32() < 0;
     }
     let biped = e.call(0x0048_0db0, &args![object]).u32();

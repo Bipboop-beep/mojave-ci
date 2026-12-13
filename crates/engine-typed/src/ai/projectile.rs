@@ -2882,7 +2882,15 @@ pub fn fn_009bbef0(
                         typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
                     let item = e.vcall(process, 0x148, &args![]).u32();
                     if item != 0 {
-                        let health = e.call(0x004b_cdb0, &args![item, 0u32]).f64();
+                        let health = f64::from(engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            0x004b_cdb0,
+                            crate::forms::component_queries::item_change_get_item_health(
+                                e,
+                                crate::word_as(item),
+                                crate::word_as(0u32)
+                            )
+                        ));
                         let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
                         let form_health = typed_call!(
                             crate::forms::FAMILY,
@@ -3424,7 +3432,16 @@ pub fn fn_009bd5c0(
         if shooter != 0 && is_actor(e, shooter) {
             let block = allocate(e, 0x1C);
             let cause = if block != 0 {
-                e.call(0x0066_e010, &args![block, shooter]).u32()
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0066_e010,
+                    crate::forms::component_queries::construct(
+                        e,
+                        crate::word_as(block),
+                        crate::word_as(shooter)
+                    )
+                )
+                .addr()
             } else {
                 0
             };
@@ -4678,7 +4695,16 @@ pub fn fn_009bca60(
         if shooter != 0 && is_actor(e, shooter) {
             let block = allocate(e, 0x1C);
             let cause = if block != 0 {
-                e.call(0x0066_e010, &args![block, shooter]).u32()
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0066_e010,
+                    crate::forms::component_queries::construct(
+                        e,
+                        crate::word_as(block),
+                        crate::word_as(shooter)
+                    )
+                )
+                .addr()
             } else {
                 0
             };

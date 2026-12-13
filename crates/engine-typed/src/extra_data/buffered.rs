@@ -84,7 +84,6 @@ const PACKAGE_NEW: u32 = 0x0067_0b90;
 const REGISTER_OBJECT: u32 = 0x0084_aa30;
 const CREATURE_ACTOR_NEW: u32 = 0x0060_1170;
 const CREATURE_NEW: u32 = 0x005f_7230;
-const INVENTORY_CHANGES: u32 = 0x004b_f220;
 const CHANGES_FIX_A: u32 = 0x004d_1440;
 const CHANGES_FIX_B: u32 = 0x004d_1610;
 const CHANGES_FIX_C: u32 = 0x004d_1960;
@@ -1815,7 +1814,14 @@ fn load_leveled_creature(e: &mut Engine, this: u32, buffer: u32, owner: u32, mar
         remove(e, this, 0x2e);
     }
     if not_allowed {
-        let changes = e.call(INVENTORY_CHANGES, &args![owner]).u32();
+        let changes = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_f220,
+            crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                e,
+                crate::word_as(owner)
+            )
+        );
         e.call(CHANGES_FIX_A, &args![changes]);
         e.call(CHANGES_FIX_B, &args![changes]);
         e.call(CHANGES_FIX_C, &args![changes]);
