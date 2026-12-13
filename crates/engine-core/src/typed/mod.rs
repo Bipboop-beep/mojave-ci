@@ -777,9 +777,11 @@ impl Engine {
 /// `typed_call!(FAMILY, ADDR, f(e, a, b); inline)`. Neither route spends a slice step
 /// for the helper itself. Calls it makes still step normally.
 ///
-/// `typed_call!(FAMILY, ADDR, f(e); words a, b)` is for a callee that takes no parameters and whose
-/// callers push words it never reads (an empty function shared by many signatures): the words are
-/// evaluated, go along by address, as the translations pass them, and stay out of the Rust call.
+/// Use `; words` when the caller pushes a full word but the Rust parameter reads only part of it.
+/// List the same values in the same order, e.g. `f(e, word_as(flags)); words flags`. A callee with
+/// no parameters may ignore every word (`f(e); words a, b`). If the executable pushes extra words
+/// after the last parameter that the callee never reads, mark just that tail:
+/// `f(e, x); words x; unused a, b`. All the words still go by address, in order.
 ///
 /// A thunk that forwards the caller's return registers uses `; registers` with the pushed words.
 /// When the destination goes by address, narrowing its answer to the Rust return type first would
@@ -788,6 +790,9 @@ impl Engine {
 macro_rules! typed_call {
     ($family:expr, $addr:expr, $($f:ident)::+ ($e:ident $(, $a:expr)* $(,)?) ; inline) => {
         $crate::typed_call!(@bind inline, $family, $addr, [$($f)::+], $e, [], $($a,)*)
+    };
+    ($family:expr, $addr:expr, $($f:ident)::+ ($e:ident $(, $a:expr)+ $(,)?) ; words $($w:expr),+ $(,)? ; unused $($tail:expr),+ $(,)?) => {
+        $crate::typed_call!($family, $addr, $($f)::+($e, $($a),+); words $($w),+, $($tail),+)
     };
     ($family:expr, $addr:expr, $($f:ident)::+ ($e:ident $(, $a:expr)* $(,)?) ; $mode:ident $($w:expr),* $(,)?) => {{
         let words = $crate::args![$($w),*];
@@ -1132,6 +1137,40 @@ mod tests {
         let off = engine(typed());
         assert!(on.typed_direct(FAMILY, LEAF));
         assert!(!off.typed_direct(FAMILY, LEAF));
+    }
+
+    #[test]
+    fn unused_tail_follows_the_consumed_words_once_on_both_routes() {
+        fn first(_: &mut Engine, value: u32) -> u32 {
+            value
+        }
+        let run = |e: &mut Engine, direct: bool| {
+            assert_eq!(e.typed_direct(FAMILY, LEAF), direct);
+            let mut next = 0u32;
+            let mut count = || {
+                next += 1;
+                next
+            };
+            let result = crate::typed_call!(FAMILY, LEAF, first(e, 1u32); words count(); unused count(), count());
+            assert_eq!((result, next), (1, 3));
+            if !direct || cfg!(debug_assertions) {
+                assert_eq!(
+                    e.call_log.as_mut().unwrap().pop(),
+                    Some((LEAF, vec![1, 2, 3]))
+                );
+            }
+        };
+        let mut e = Engine::new_untyped();
+        e.register(LEAF, |_, a| Ret {
+            eax: a[0],
+            ..Ret::default()
+        });
+        e.call_log = Some(vec![]);
+        run(&mut e, false);
+        e.typed.members.insert(LEAF, FAMILY.bit());
+        e.typed.allowed = FAMILY.bit();
+        e.typed_force_direct();
+        run(&mut e, true);
     }
 
     #[test]
