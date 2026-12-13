@@ -1064,6 +1064,7 @@ fn actor_p4_life_state_search_package() {
         0x008a_d970,
         actor_life_state::start_search_package(Ptr<_>, u32, u32, u32, u32, bool)
     ))
+    .goes_by_address(&[0x0067_07c0, 0x006e_4080, 0x006d_ae60])
     .on_world_with_process(
         &[2, 8],
         &[Input::Of(&[0, 1]), Input::Of(&BOOLS)],

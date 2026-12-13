@@ -1151,7 +1151,7 @@ fn process_lists_movement_pass() {
         process_lists::movement_pass(Ptr<_>, f32, u8, u32)
     ))
     .common()
-    .goes_by_address(&[0x007d_f1f0])
+    .goes_by_address(&[0x007d_f1f0, 0x0084_d030])
     // `008d8520` (the actor's process) is read in place.
     .ignore_calls(&[0x0071_7e50, 0x008d_8520])
     .inputs(&[
@@ -1883,6 +1883,9 @@ fn process_lists_more_branches_are_reached() {
             let lists = world_at_the_game_lists(&mut e, seed);
             no_nulls(&mut e, lists);
             with_processes(&mut e, lists);
+            // `009ae580`, the slot 0x220 move, is native and runs in the differential tests; here
+            // its stand-in's tag marks that the pass reached it.
+            e.register(0x009a_e580, logged::<0x28>);
             e.call(0x0096_db30, &[0x55, 0x3c88_8889, 0, level]);
             hit[11] |= count(&e, 0x8000 | 0x2f8) > 0;
             hit[12] |= count(&e, 0x28) > 0;
@@ -4402,21 +4405,12 @@ fn save_callees(e: &mut Engine) {
     });
     e.register(0x009e_bfe0, logged::<0xf9>);
     e.register(0x009e_c1a0, logged::<0xfa>);
-    // The crime's constructor runs; it stands in for its two sub-object constructors and its time
-    // stamp, and reads the exe's `FLT_MAX` at `01092b60`.
+    // The crime's constructor (`009eb420`) runs: the initializer of its time stamp field (`004300a0`)
+    // stands in, and it reads the exe's `FLT_MAX` at `01092b60`.
     e.map(CRIME_FLOAT_MAX & !0xfff, 0x1000);
     e.mem.set_f32(CRIME_FLOAT_MAX, f32::MAX);
-    e.register(0x0096_a2d0, |e, a| {
-        log_words(e, 0xfb, a);
-        ret(a[0])
-    });
     e.register(0x0043_00a0, |e, a| {
-        log_words(e, 0x1fb, a);
-        ret(a[0])
-    });
-    e.register(0x0043_5de0, |e, a| {
-        log_words(e, 0x1fc, a);
-        e.mem.set_u32(a[0], a[1]);
+        log_words(e, 0xfb, a);
         ret(a[0])
     });
     e.register(0x009e_c400, logged::<0xfc>);
