@@ -2429,6 +2429,7 @@ fn compress_save_buffer() {
             e.mem.set_u32(DEFLATE_STATUS, case.word(3));
             vec![]
         })
+        .goes_by_address(&[0x00b4_7370])
         .run()
         .assert_same();
 }
@@ -2666,6 +2667,7 @@ fn form_map_scalar_deleting_destructor() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .map_object()
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -2694,6 +2696,7 @@ fn form_map_destructor() {
             world(e);
             vec![form(e, 0x7f, 0, 0)]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -2706,6 +2709,7 @@ fn map_base_scalar_deleting_destructor() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .map_object()
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }

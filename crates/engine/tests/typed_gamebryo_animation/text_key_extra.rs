@@ -406,6 +406,7 @@ fn get_viewer_strings_lists_each_key() {
         e.register(0x00aa_10f0, |_, _| Ret::default());
         vec![this, strings]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }

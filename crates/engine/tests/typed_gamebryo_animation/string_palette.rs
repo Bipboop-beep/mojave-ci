@@ -135,6 +135,7 @@ fn string_palette_scalar_deleting_destructor() {
         vec![this, c.word(0)]
     })
     .goes_by_address(&[0x00aa_1460])
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }

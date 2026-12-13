@@ -358,6 +358,7 @@ fn destructor_frees_the_arrays_then_runs_the_base() {
             e.register(0x00a6_d290, |_, _| Ret::default());
             vec![this]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -554,6 +555,7 @@ fn scalar_deleting_destructor_deletes_only_with_bit_0() {
         vec![this, case.word(0)]
     })
     .goes_by_address(&[0x00aa_1460])
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }

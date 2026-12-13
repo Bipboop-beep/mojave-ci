@@ -434,6 +434,7 @@ fn path_controller_destruct() {
             e.mem.set_u32(this + PARTIAL_LENGTHS, 0x4000);
             vec![this]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -679,6 +680,7 @@ fn path_controller_scalar_deleting_destructor() {
         vec![this, c.word(0)]
     })
     .goes_by_address(&[0x00aa_1460])
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -717,6 +719,7 @@ fn path_controller_total_length() {
             }
             vec![this]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -905,6 +908,7 @@ fn path_controller_link_object() {
             });
             vec![this, 0x9000]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -1025,6 +1029,7 @@ fn path_controller_copy_members() {
         e.mem.set_u32(destination + TOTAL_LENGTH, 0xbf80_0000);
         vec![source, destination, c.word(1)]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }

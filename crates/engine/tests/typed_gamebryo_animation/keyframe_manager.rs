@@ -129,6 +129,7 @@ fn string_template_map_destruct_frees_copied_keys() {
         let map = string_map(e, &chains, case.word(0) & 1 != 0);
         vec![map]
     })
+    .goes_by_address(&[0x00aa_10f0, 0x00b6_01a0])
     .run()
     .assert_same();
 }
@@ -172,6 +173,7 @@ fn fn_00a4d700_map_base_scalar_deleting_destructor() {
         }
         vec![map, case.word(0)]
     })
+    .goes_by_address(&[0x00aa_10f0, 0x00b6_01a0])
     .run()
     .assert_same();
 }
@@ -194,6 +196,7 @@ fn fn_00a4d740_pointer_map_scalar_deleting_destructor() {
         }
         vec![map, case.word(0)]
     })
+    .goes_by_address(&[0x00aa_10f0, 0x00b6_01a0])
     .run()
     .assert_same();
 }
@@ -273,6 +276,7 @@ fn link_object_builds_sequences_or_maps_linked_ones() {
         vec![manager, stream]
     })
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -299,6 +303,7 @@ fn string_pointer_map_scalar_deleting_destructor_runs_the_body() {
     })
     .goes_by_address(&[0x00a4_d660])
     .translation_calls_plainly(&[0x00a4_d660])
+    .goes_by_address(&[0x00aa_10f0, 0x00b6_01a0])
     .run()
     .assert_same();
 }
@@ -353,6 +358,7 @@ fn keyframe_manager_scalar_deleting_destructor_tears_down_the_map() {
     .goes_by_address(&[0x00a4_d660])
     .translation_calls_plainly(&[0x00a4_d660])
     .goes_by_address(&[0x00aa_1460])
+    .goes_by_address(&[0x00aa_10f0, 0x00b6_01a0])
     .run()
     .assert_same();
 }
@@ -485,6 +491,7 @@ fn load_binary_reads_sequences_or_the_old_link_table() {
     })
     .goes_by_address(&[0x00a4_dac0, 0x00a4_d780])
     .translation_calls_plainly(&[0x00a4_dac0, 0x00a4_d780])
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }

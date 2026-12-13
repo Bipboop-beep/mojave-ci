@@ -229,6 +229,7 @@ fn destructor_deletes_the_array_and_frees_the_table() {
             e.mem.set_u32(this + 0x38, table);
             vec![this]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }

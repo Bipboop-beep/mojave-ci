@@ -161,6 +161,7 @@ fn fn_00a4ebd0_builds_the_controller_id() {
         e.mem.set_u32(this + 0x40, 3);
         vec![this]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }

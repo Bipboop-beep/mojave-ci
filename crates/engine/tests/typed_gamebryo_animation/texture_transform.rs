@@ -493,6 +493,7 @@ fn construct_finds_the_map_in_the_target() {
         e.mem.set_u32(this + 0x4c, 0x4242);
         vec![this, target, case.word(2), case.word(3)]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -534,6 +535,7 @@ fn scalar_deleting_destructor_releases_and_frees_on_flag() {
         vec![this, case.word(0)]
     })
     .goes_by_address(&[0x00aa_1460])
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -582,6 +584,7 @@ fn create_clone_copies_the_members() {
         vec![this, case.word(1)]
     })
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -616,6 +619,7 @@ fn create_object_builds_the_controller() {
         vec![]
     })
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
