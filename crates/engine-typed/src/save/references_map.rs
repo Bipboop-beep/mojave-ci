@@ -414,8 +414,6 @@ pub fn load_references_for_cell(e: &mut Engine, this: Ptr, cell: Ptr, reconstruc
 /// The word compare `00852a10` passes (`009a3830`, `cdecl(a, b)`: the words at `a` and `b` are
 /// equal).
 const ARRAY_COMPARE: u32 = 0x009a_3830;
-/// `TESWorldSpace::GetKeyForWorldCoord` (`00587440`, cdecl: the address of a position): the key of
-/// the cell there.
 
 // Typed from 00852a10
 /// `BGSCellNumericIDArrayMap::RemoveReference` (Xbox PDB; `thiscall`, `RET 8`). The exe passes the

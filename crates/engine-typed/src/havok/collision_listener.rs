@@ -15,9 +15,6 @@ use engine_core::{args, typed_call, Engine};
 
 use super::FAMILY;
 
-/// The sound level of a sound property object: the unnamed getter at `00577bf0` that
-/// `00624050` calls on the member.
-
 /// `hkpContactListener`'s vtable (its RTTI name).
 const CONTACT_LISTENER_VTABLE: u32 = 0x0104_dd7c;
 /// Settings: `fMinSoundVel:Audio` (read through `00450410`) and

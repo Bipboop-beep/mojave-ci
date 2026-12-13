@@ -11898,7 +11898,6 @@ const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 /// `InventoryChanges` method `004d1180` (thiscall, takes the actor): returns
 /// a `float` in ST0.
 const CHANGES_VALUE_4D1180: u32 = 0x004d_1180;
-/// `00577250`: thiscall on an actor, taking a byte.
 
 /// The killing part of `Actor::Kill` (the actor is not essential): clears
 /// the actor out of the process lists, settles who gets the blame
@@ -15960,7 +15959,6 @@ const PROCESS_SLOT_1D4: u32 = 0x1d4;
 const ACTOR_SLOT_2D4: u32 = 0x2d4;
 /// Actor slot `0x2dc` (takes a word).
 const ACTOR_SLOT_2DC: u32 = 0x2dc;
-/// `4d5ad0`: cdecl test on the line's string object.
 /// Setting object whose byte switches the early return of the line on
 /// (`0x011e05ec`).
 const SETTING_BOOL_11E05EC: u32 = 0x011e_05ec;

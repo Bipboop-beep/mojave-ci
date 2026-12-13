@@ -56,9 +56,6 @@ const GUARDED_REF_DATA_INIT: u32 = 0x0043_0f30;
 const PATROL_DATA_COMPARE: u32 = 0x0067_c720;
 /// `NiPointer<T>::operator=(T*)` (`thiscall(at, object)`).
 const NI_POINTER_ASSIGN: u32 = 0x0066_b0d0;
-/// The master room search's visited set (`NiTMap<TESObjectREFR *, bool>`, 0x10 bytes; its
-/// constructor and destructor body the part 5 file's, [`super::arrays`]): `GetAt(key, &value)` and
-/// `SetAt(key, value)`.
 
 /// A reference's extra data list (`005d43c0`, in place), a room data's lists and master flag, a
 /// portal's two rooms (`009707f0` and `00420ba0`, in place).
