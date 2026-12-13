@@ -3951,6 +3951,7 @@ fn combatprocedureattackmelee_invoke_word_at_10_paths() {
                 Answer(0x0097_f2d0, &[Bits(0x40)]),
                 Answer(0x008b_3bf0, &[Zero]),
                 Answer(0x008b_3840, &[Zero]),
+                Answer(0x009c_e5b0, &[Sample(26)]),
             ],
             &[
                 Arguments(&[At(0)]),
