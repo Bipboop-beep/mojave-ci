@@ -1,6 +1,6 @@
-use engine_core::{args, entry, AbiFn, Engine, Ptr};
 use super::components::{component_allocator, component_increment, component_release_reference};
 use crate::native::Real;
+use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
 pub(super) fn component_copy_float(e: &mut Engine, from: u32, to: u32) {
     let bits = engine_core::x87::x87_quiet_bits(e.mem.u32(from));

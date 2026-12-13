@@ -17,8 +17,6 @@ use super::FAMILY;
 /// `MemoryManager` allocation (`00aa3e40`, `this` = the manager at `011f6238`, `(size)`).
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
-/// `bhkPhantom::~bhkPhantom` (Xbox PDB).
-const PHANTOM_DESTRUCTOR: u32 = 0x00c9_f3b0;
 /// `bhkPhantom::GetViewerStrings` (Xbox PDB).
 const PHANTOM_GET_VIEWER_STRINGS: u32 = 0x00c9_f480;
 /// Writes the two AABB corners of the phantom (`this`) to the 32 bytes at its argument
@@ -91,7 +89,11 @@ pub fn bhk_aabb_phantom_destructor(e: &mut Engine, this: Ptr) {
     );
     let count: u32 = e.global(COUNT_CLASS);
     e.set_global(COUNT_CLASS, count.wrapping_sub(1));
-    e.call(PHANTOM_DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_f3b0,
+        crate::havok::world_shapes::bhk_phantom_destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00c9f5a0

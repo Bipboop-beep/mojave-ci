@@ -890,7 +890,15 @@ pub fn create_ragdoll_instance(
     if world_space != 0 && actor != e.mem.u32(PLAYER) {
         let area = typed_call!(FAMILY, 0x0087_eaa0, address_40(e, Ptr::new(world_space)));
         let controller = ragdoll(e, actor);
-        e.call(0x00c7_5ad0, &args![controller, area]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c7_5ad0,
+            crate::havok::world_shapes::bhkragdollcontroller_initialize_offset(
+                e,
+                crate::word_as(controller),
+                crate::word_as(area)
+            )
+        );
     }
     let controller = ragdoll(e, actor);
     typed_call!(

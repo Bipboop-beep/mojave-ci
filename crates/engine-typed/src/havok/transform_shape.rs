@@ -25,7 +25,6 @@ const POOL_ALLOCATE: u32 = 0x00aa_3e40;
 /// `(source, process)`, `CopyCinfo`, `Link`, `CanShare`, `LinkObject`, `GetViewerStrings`.
 const SHAPE_LOAD_BINARY: u32 = 0x00c8_4d00;
 const SHAPE_SAVE_BINARY: u32 = 0x00c8_4d50;
-const SHAPE_CAN_SHARE: u32 = 0x00c8_4ec0;
 const SHAPE_GET_VIEWER_STRINGS: u32 = 0x00c8_51c0;
 /// `NiStream` methods (`this` is the stream): `00a645b0` (unnamed, no arguments, result
 /// unused by `LoadBinary`) and `GetObjectFromLinkID` (`00a63430`).
@@ -294,7 +293,16 @@ pub fn register_streamables(e: &mut Engine, this: Ptr, stream: u32) -> u8 {
 
 // Typed from 00c8c3d0
 pub fn can_share(e: &mut Engine, this: Ptr, other: u32) -> u8 {
-    if e.call(SHAPE_CAN_SHARE, &args![this, other]).u8() == 0 {
+    if u8::from(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_4ec0,
+        crate::havok::world_shapes::bhk_shape_can_share(
+            e,
+            crate::word_as(this),
+            crate::word_as(other)
+        )
+    )) == 0
+    {
         return 0;
     }
     let child = child_object(e, this);

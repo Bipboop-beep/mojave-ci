@@ -3875,7 +3875,11 @@ pub fn tesobjectrefr_construct_2(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn bhk_phantom_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const ARGUMENT_2: u32 = 0x18;
     {
-        e.call(0x00c9_f3b0, &args![this]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c9_f3b0,
+            crate::havok::world_shapes::bhk_phantom_destruct(e, crate::word_as(this))
+        );
         component_release_if_requested(e, this, flags, ARGUMENT_2);
         this
     }

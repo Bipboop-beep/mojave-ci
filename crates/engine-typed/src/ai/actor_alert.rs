@@ -925,7 +925,17 @@ pub fn set_havok_weapon_mode(e: &mut Engine, this: Ptr, mode: u8) -> u32 {
         e.call(0x00c8_9050, &[mode, link_value, root, keep]);
         found
     } else {
-        let made = e.call(0x00c8_9540, &[link_value, root, node, keep]).u32();
+        let made = engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_9540,
+            crate::havok::world_shapes::weapon_object_create_weapon_object(
+                e,
+                crate::word_as(link_value),
+                crate::word_as(root),
+                crate::word_as(node),
+                crate::word_as(keep)
+            )
+        );
         if made != 0 && mode == 0 {
             e.call(0x00c8_9050, &[mode, link_value, root, keep]);
         }

@@ -21,9 +21,6 @@ const SCOPE_WORD: u32 = 0x2b4;
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const SERIALIZABLE_COPY_MEMBERS: u32 = 0x00c8_7600;
-const SERIALIZABLE_DESTRUCT: u32 = 0x00c8_77b0;
-const SERIALIZABLE_GET_VIEWER_STRINGS: u32 = 0x00c8_78c0;
-const REF_OBJECT_LINK: u32 = 0x00c8_7c90;
 const NI_OBJECT_REGISTER_STREAMABLES: u32 = 0x00a8_1fe0;
 /// `NiStream` helpers: `00a63430` answers the next linked object, `00a63460` is called first by
 /// `LinkObject`, `00a64670` reads the link ids.
@@ -235,7 +232,11 @@ pub fn bhk_constraint_destructor(e: &mut Engine, this: Ptr) {
     );
     let count = e.global::<u32>(CONSTRAINT_COUNT);
     e.set_global(CONSTRAINT_COUNT, count.wrapping_sub(1));
-    e.call(SERIALIZABLE_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_77b0,
+        crate::havok::world_shapes::bhk_serializable_destructor(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00c896b0
@@ -389,7 +390,15 @@ pub fn bhk_constraint_save_binary(e: &mut Engine, this: Ptr, stream: u32) {
 /// Cinfo's virtual slot 5 (`+0x14`) with the same list, then the constraint's virtual slot
 /// `0xA4` with 1.
 pub fn bhk_constraint_get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
-    e.call(SERIALIZABLE_GET_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_78c0,
+        crate::havok::world_shapes::bhk_serializable_get_viewer_strings(
+            e,
+            crate::word_as(this),
+            crate::word_as(strings)
+        )
+    );
     let cinfo = cinfo_of(e, this);
     e.vcall(cinfo.addr(), 0x14, &args![strings]);
     e.vcall(this.addr(), 0xa4, &args![1u32]);
@@ -424,7 +433,15 @@ pub fn bhk_constraint_link(e: &mut Engine, this: Ptr, flag: u32) {
             e.mem.set_u32(instance + 0x2c, owner);
         }
     }
-    e.call(REF_OBJECT_LINK, &args![this, flag]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7c90,
+        crate::havok::world_shapes::bhk_ref_object_link(
+            e,
+            crate::word_as(this),
+            crate::word_as(flag)
+        )
+    );
 }
 
 // Typed from 00c89a00

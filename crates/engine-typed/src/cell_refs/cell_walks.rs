@@ -156,7 +156,6 @@ const TAKE_ITEM: u32 = 0x0057_4b30;
 /// test and the collision's synchronise (`cdecl(child, 2)`).
 const ACTOR_PART: u32 = 0xac;
 const NODE_FLAG_100000: u32 = 0x0055_2470;
-const SYNCHRONIZE: u32 = 0x00c6_c3d0;
 const SYNCHRONIZE_MODE: u32 = 2;
 
 /// The list's end (`008256d0`: both of the node's words 0).
@@ -1443,5 +1442,13 @@ fn sync_child(e: &mut Engine, child: u32) {
     {
         return;
     }
-    e.call(SYNCHRONIZE, &args![child, SYNCHRONIZE_MODE]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_c3d0,
+        crate::havok::world_shapes::bhk_ni_collision_object_synchronize(
+            e,
+            crate::word_as(child),
+            crate::word_as(SYNCHRONIZE_MODE)
+        )
+    );
 }

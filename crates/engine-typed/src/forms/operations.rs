@@ -1426,7 +1426,15 @@ pub fn bhk_mouse_spring_action_bhk_mouse_spring_action(e: &mut Engine, this: Ptr
         crate::forms::operations::globalfunc_destruct(e, crate::word_as(this))
     );
     e.mem.set_u32(this.addr(), BHK_MOUSE_SPRING_ACTION_VTABLE);
-    e.call(0x00c8_7260, &args![this, arg]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7260,
+        crate::havok::world_shapes::bhk_mouse_spring_action_init(
+            e,
+            crate::word_as(this),
+            crate::word_as(arg)
+        )
+    );
     let count = e.mem.u32(BHK_MOUSE_SPRING_ACTION_OBJECT_COUNT);
     e.mem
         .set_u32(BHK_MOUSE_SPRING_ACTION_OBJECT_COUNT, count.wrapping_add(1));
