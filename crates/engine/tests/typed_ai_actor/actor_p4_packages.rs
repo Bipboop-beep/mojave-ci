@@ -245,12 +245,13 @@ fn stand_ins(e: &mut Engine) {
         log_words(e, 0x3f, a);
         ret(e.mem.u8(a[0] + 0x20) as i8 as i32 as u32)
     });
-    // The flee target's removal: with its answer set, the package's target list empties.
-    e.register(0x009f_1350, |e, a| {
+    // The flee package's avoid list remove (`00905330` on its list at +0x98): with its answer
+    // set, the list empties.
+    e.register(0x0090_5330, |e, a| {
         log_words(e, 0x03, a);
         if answer_of(e, 0x03) != 0 {
-            e.mem.set_u32(a[0] + 0x98, 0);
-            e.mem.set_u32(a[0] + 0x9c, 0);
+            e.mem.set_u32(a[0], 0);
+            e.mem.set_u32(a[0] + 4, 0);
         }
         ret(0)
     });

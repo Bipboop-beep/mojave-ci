@@ -2275,6 +2275,7 @@ fn script_get_should_attack_condition_function_is_the_translation() {
         ) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0099_2640])
     .inputs(&[
         Input::Flag,
         Input::Flag,

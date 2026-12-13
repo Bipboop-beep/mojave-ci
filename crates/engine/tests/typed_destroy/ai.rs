@@ -129,7 +129,7 @@ fn destroy_from_00937130() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0097_d740, destroy::combatcontroller_scalar_deleting_destructor_1(Ptr, u32) -> Ptr)).family(&AI).with_destroy(0x0097_d770).run().assert_same();
-    Diff::new(entry!(0x0097_d960, destroy::combatcontroller_scalar_deleting_destructor_2(Ptr, u32) -> Ptr)).family(&AI).with_destroy(0x0099_7aa0).run().assert_same();
+    Diff::new(entry!(0x0097_d960, destroy::combatcontroller_scalar_deleting_destructor_2(Ptr, u32) -> Ptr)).with_destroy(0x0099_7aa0).run().assert_same();
     Diff::new(
         entry!(0x0097_e460, destroy::combat_planner_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )

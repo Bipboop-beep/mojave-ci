@@ -14164,6 +14164,7 @@ fn xs_fix_up_loaded() {
         };
         vec![list, buffer, form]
     })
+    .goes_by_address(&[0x009e_b9c0])
     .run()
     .assert_same();
 }

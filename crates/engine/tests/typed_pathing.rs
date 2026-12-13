@@ -9938,6 +9938,7 @@ fn append_triangle() {
         }
         vec![record_mesh(e), t]
     })
+    .goes_by_address(&[0x009f_6540])
     .run()
     .assert_same();
 }
@@ -10961,6 +10962,7 @@ fn path_array_set_reserved_size() {
         }
         vec![array(e, buffer, 3, 4), case.word(0)]
     })
+    .goes_by_address(&[0x009a_3c50])
     .run()
     .assert_same();
 }
@@ -18643,6 +18645,7 @@ fn array_push() {
             let a = array(e, u32::from(capacity > 0) * 0x2000, 2, capacity);
             vec![a]
         })
+        .goes_by_address(&[0x009f_6540])
         .run()
         .assert_same();
 }
@@ -22818,6 +22821,7 @@ fn pb_build() {
         vec![this, case.word(0), case.word(1)]
     })
     .goes_by_address(&[0x00b0_0a00])
+    .goes_by_address(&[0x009f_6540])
     .run()
     .assert_same();
 }
@@ -27446,6 +27450,7 @@ fn tds_node_array_set_size() {
         let array = array(e, data, size, capacity);
         vec![array, case.word(0), u32::from(case.word(1) != 0)]
     })
+    .goes_by_address(&[0x009f_6540])
     .run()
     .assert_same();
 }
@@ -32999,6 +33004,7 @@ fn fn_006d2c80_covered_move() {
         vec![request, solution]
     })
     .goes_by_address(&[0x00b0_0a00])
+    .goes_by_address(&[0x009f_6540])
     .run()
     .assert_same();
 }
@@ -38612,6 +38618,7 @@ fn pb26_build_teleport_door_path() {
         vec![this]
     })
     .goes_by_address(&[0x00b0_0a00])
+    .goes_by_address(&[0x009f_6540])
     .run()
     .assert_same();
 }
@@ -39556,6 +39563,7 @@ fn pb26_reserve_links() {
         let data = e.mem.alloc(0x10 * 4);
         vec![array(e, data, 3, 4), case.word(1)]
     })
+    .goes_by_address(&[0x009f_6540])
     .run()
     .assert_same();
 }
@@ -41665,6 +41673,7 @@ fn nm_triangle_array_add() {
         }
         vec![a, value]
     })
+    .goes_by_address(&[0x009f_6540])
     .run()
     .assert_same();
 }
@@ -43796,6 +43805,7 @@ fn path_array_reserve_remove() {
             );
             vec![a, case.word(1)]
         })
+        .goes_by_address(&[0x009a_3c50])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -54442,6 +54452,7 @@ fn b28_set_size() {
             let a = array(e, buf, case.word(0), case.word(1));
             vec![a, case.word(0), case.word(2)]
         })
+        .goes_by_address(&[0x009f_6540])
         .run()
         .assert_same();
 }
@@ -61288,6 +61299,7 @@ fn build_teleport_door_path() {
             case.word(3),
         ]
     })
+    .goes_by_address(&[0x009f_6540])
     .run()
     .assert_same();
 }
@@ -61506,6 +61518,7 @@ fn solver_compute_teleport_door_path_length() {
         });
         vec![from, to, bits(case, 2), case.word(3), case.word(4)]
     })
+    .goes_by_address(&[0x009f_6540])
     .run()
     .assert_same();
 }
@@ -62367,6 +62380,7 @@ fn navmeshrender_colour_array_set_size() {
         e.mem.set_u32(this + 0xc, capacity);
         vec![this, case.word(2), case.word(3)]
     })
+    .goes_by_address(&[0x009f_6540])
     .run()
     .assert_same();
 }
@@ -63016,6 +63030,7 @@ fn navmeshrender_add_draw_only_nav_meshes() {
             .set_u32(last + 0xc, case.word(4) << 22 | 0x30 << 22 | 1);
         vec![render.addr(), cell, case.word(1)]
     })
+    .goes_by_address(&[0x009f_6540])
     .run()
     .assert_same();
 }
@@ -63763,6 +63778,7 @@ fn navmesh_search_node_array_set_size_grows_and_shrinks() {
         let array = navmesh_search_sized_array(e, size, case.word(1));
         vec![array, case.word(0), case.word(3)]
     })
+    .goes_by_address(&[0x009a_3c50])
     .run()
     .assert_same();
 }

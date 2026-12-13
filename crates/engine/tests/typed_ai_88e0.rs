@@ -339,7 +339,6 @@ fn bounce() {
             e.register(0x009d_9f00, |_, _| ret(0));
             e.register(0x004b_5260, |_, _| ret(0x4c00));
             e.register(0x005d_be10, |_, _| ret(0x0b));
-            e.register(0x009b_7010, |_, a| ret(a[1]));
             e.register(0x004a_3760, |_, a| ret(a[0]));
             e.register(0x004b_6190, |_, _| st0(0.25));
             e.register(0x0043_9ef0, |_, a| ret(a[1]));
@@ -479,7 +478,6 @@ fn cut_doubles(e: &mut Engine) {
     const BLEND_SETTING: u32 = 0x011c_e1d0;
     const SETTING_DATA: u32 = 4;
     e.mem.set_f32(BLEND_SETTING + SETTING_DATA, 1.0);
-    e.register(0x009b_7010, |_, a| ret(a[1]));
     e.register(0x0070_c440, |_, a| ret(a[1]));
     e.register(0x0087_4480, |_, _| ret(0));
     e.register(0x005d_be10, |_, _| ret(0x0b));
