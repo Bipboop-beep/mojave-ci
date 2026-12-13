@@ -206,7 +206,7 @@ pub fn interfacemanager_update_object(e: &mut Engine, this: Ptr) {
         ) != 0)
         {
             let menu_mode = e.mem.u32(this.byte_add(C_MENU_MODE).addr());
-            e.call(0x0071_7660, &args![this]);
+            e.inline_helper().call(0x0071_7660, &args![this]);
             e.mem.set_u32(this.byte_add(C_MENU_MODE).addr(), menu_mode);
             e.mem
                 .set_u8(this.byte_add(B_FIRST_CHANCE_LOAD).addr(), u8::from(false));
@@ -282,8 +282,7 @@ pub fn interface_manager_enter_rendered_menu(e: &mut Engine, this: Ptr, menu: u3
                 engine_core::typed_call!(
                     crate::interface::FAMILY,
                     0x0071_82b0,
-                    crate::interface::framed::interfacemanager_update_record(e, current.addr())
-                );
+                    crate::interface::framed::interfacemanager_update_record(e, current.addr()); inline);
             }
         }
         e.mem
@@ -648,8 +647,7 @@ pub fn bookmenu_update_book_test(e: &mut Engine, this: Ptr, book: u32, reference
     let text = engine_core::typed_call!(
         crate::interface::FAMILY,
         0x0073_b430,
-        crate::interface::control::bookmenu_get_step(e, crate::word_as(book))
-    );
+        crate::interface::control::bookmenu_get_step(e, crate::word_as(book)); inline);
     let tile = engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
         0x0072_6070,
@@ -685,8 +683,7 @@ pub fn bookmenu_update_book_test(e: &mut Engine, this: Ptr, book: u32, reference
     let text = engine_core::typed_call!(
         crate::interface::FAMILY,
         0x0073_b430,
-        crate::interface::control::bookmenu_get_step(e, crate::word_as(book))
-    );
+        crate::interface::control::bookmenu_get_step(e, crate::word_as(book)); inline);
     e.with_stack(FRAME_BYTES, |e, string| {
         engine_core::typed_call!(
             crate::magic::FAMILY,
@@ -915,11 +912,12 @@ pub fn computers_menu_do_idle(e: &mut Engine, this: Ptr) {
     if e.mem.u32(this.wrapping_add(ARGUMENT_2)) == LIMIT {
         return;
     }
-    e.call(
-        0x0075_98d0,
-        &args![Ptr::<()>::new(e.mem.u32(this.wrapping_add(ARGUMENT_3)))],
-    );
-    e.call(0x0075_85a0, &args![Ptr::<()>::new(this)]);
+    {
+        let words = args![Ptr::<()>::new(e.mem.u32(this.wrapping_add(ARGUMENT_3)))];
+        e.inline_helper().call(0x0075_98d0, &words)
+    };
+    e.inline_helper()
+        .call(0x0075_85a0, &args![Ptr::<()>::new(this)]);
     let manager = Ptr::<()>::new(e.mem.u32(this.wrapping_add(ARGUMENT_3)));
     if engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -935,7 +933,8 @@ pub fn computers_menu_do_idle(e: &mut Engine, this: Ptr) {
                 e.mem.set_u32(this.wrapping_add(ARGUMENT_4), 1);
             } else {
                 if (mode == 1) && (component_now(e) > e.mem.u32(INTRO_END_TIME)) {
-                    e.call(0x0075_8d30, &args![Ptr::<()>::new(this)]);
+                    e.inline_helper()
+                        .call(0x0075_8d30, &args![Ptr::<()>::new(this)]);
                 }
             }
         } else {
@@ -1151,7 +1150,7 @@ pub fn container_menu_do_gamepad_up_event(
         true
     } else {
         if button == LIMIT_4 {
-            e.call(0x0075_b750, &[]);
+            e.inline_helper().call(0x0075_b750, &[]);
             true
         } else {
             false
@@ -1225,7 +1224,8 @@ pub fn dialog_menu_service_end(e: &mut Engine, topic: u32) {
         } else {
             0u32
         };
-        e.call(0x0083_e0c0, &args![Ptr::<()>::new(menu_topic)]);
+        e.inline_helper()
+            .call(0x0083_e0c0, &args![Ptr::<()>::new(menu_topic)]);
         let response = engine_core::typed_call!(
             crate::interface::FAMILY,
             0x0083_e170,
@@ -1313,8 +1313,7 @@ pub fn hacking_menu_do_leave(e: &mut Engine, this: Ptr, _unused_1: u32, _unused_
     engine_core::typed_call!(
         crate::interface::FAMILY,
         0x0076_8020,
-        crate::interface::framed::hacking_menu_clear_entry(e, crate::word_as(this))
-    );
+        crate::interface::framed::hacking_menu_clear_entry(e, crate::word_as(this)); inline);
     e.mem
         .set_u8(this.byte_add(B_SUPPRESS_ENTRY).addr(), u8::from(false));
     e.mem.set_u32(this.byte_add(P_LAST_TARGET).addr(), 0);
@@ -1614,7 +1613,7 @@ pub fn inventory_menu_clear_current_item(e: &mut Engine, this: Ptr) {
     );
     let icon = e.mem.u32(slot);
     component_set_trait_from_int(e, icon, TRAIT_VISIBLE, 0);
-    e.call(0x0078_1680, &args![this]);
+    e.inline_helper().call(0x0078_1680, &args![this]);
 }
 
 // Typed from 00785150
@@ -1727,8 +1726,7 @@ pub fn levelupmenu_update_in_order(e: &mut Engine, this: Ptr, element: u32) -> u
             crate::word_as(this),
             crate::word_as(index.wrapping_mul(STRIDE).wrapping_add(buffer)),
             1u32
-        )
-    );
+        ); inline);
     let slot = e
         .mem
         .u32(this.byte_add(P_BUFFER).addr())
@@ -1835,8 +1833,8 @@ pub fn loadingmenu_invoke_minimum(e: &mut Engine, this: Ptr, list: u32) {
                 e,
                 crate::word_as(this),
                 crate::word_as(screen)
-            )
-        ) {
+            ); inline)
+        {
             let slot = engine_core::typed_call!(
                 engine_core::typed::leaf::FAMILY,
                 0x0087_7a30,
@@ -2163,7 +2161,8 @@ pub fn message_menu_clear_message_queue_head(e: &mut Engine) {
     } else {
         if e.mem.u32(MESSAGE_MENU) != 0 {
             let me = e.mem.u32(MESSAGE_MENU);
-            e.call(0x007a_92e0, &args![Ptr::<()>::new(me)]);
+            e.inline_helper()
+                .call(0x007a_92e0, &args![Ptr::<()>::new(me)]);
         }
     }
 }
@@ -2209,8 +2208,7 @@ pub fn messagemenu_query_frame_bytes(
                 crate::word_as(pos),
                 crate::word_as(count),
                 crate::word_as(copy)
-            )
-        );
+            ); inline);
     });
     out
 }
@@ -2475,7 +2473,8 @@ pub fn menu_option_list_insert_menu_option(
         );
         index = index.wrapping_sub(1);
     }
-    e.call(0x007b_4650, &args![this, caption, template, id, node])
+    e.inline_helper()
+        .call(0x007b_4650, &args![this, caption, template, id, node])
         .ptr::<()>()
 }
 
@@ -2500,8 +2499,7 @@ pub fn race_sex_menu_choose_default_preset(e: &mut Engine, this: Ptr) {
             e,
             crate::word_as(Ptr::<()>::new(list)),
             crate::word_as(ARGUMENT_2)
-        )
-    );
+        ); inline);
     e.mem.set_u32(base + FIELD_C4, option);
     let min = e.with_stack(FRAME_BYTES, |e, range| {
         let option = e.mem.u32(base + FIELD_C4);
@@ -2513,13 +2511,13 @@ pub fn race_sex_menu_choose_default_preset(e: &mut Engine, this: Ptr) {
                 crate::word_as(Ptr::<()>::new(option)),
                 range.addr(),
                 crate::word_as(range.addr() + FIELD_4)
-            )
-        );
+            ); inline);
         e.mem.i32(range.addr())
     });
     let option = e.mem.u32(base + FIELD_C4);
-    e.call(0x007b_3760, &args![Ptr::<()>::new(option), min]);
-    e.call(0x007b_4b50, &args![this]);
+    e.inline_helper()
+        .call(0x007b_3760, &args![Ptr::<()>::new(option), min]);
+    e.inline_helper().call(0x007b_4b50, &args![this]);
     e.mem.set_u32(base + FIELD_C4, 0);
 }
 
@@ -2555,7 +2553,7 @@ pub fn slotmachinemenu_update_random(e: &mut Engine, this: Ptr) -> u32 {
         );
         e.mem.set_u32((base + REEL_RESULTS) + VALUE * reel, symbol);
     }
-    e.call(0x007c_5760, &args![this]).u32()
+    e.inline_helper().call(0x007c_5760, &args![this]).u32()
 }
 
 // Typed from 007ca530
@@ -2567,12 +2565,11 @@ pub fn specialbookmenu_invoke_special_book_menu(e: &mut Engine, item: u32) {
     const SLOT: u32 = 0xfc;
     const FIELD_1B4: u32 = 0x1b4;
     const FIELD_1B8: u32 = 0x1b8;
-    let used = e
-        .call(
-            0x0079_4d80,
-            &args![Ptr::<()>::new(e.mem.u32(SPECIAL_BOOK_MENU))],
-        )
-        .u32();
+    let used = {
+        let words = args![Ptr::<()>::new(e.mem.u32(SPECIAL_BOOK_MENU))];
+        e.inline_helper().call(0x0079_4d80, &words)
+    }
+    .u32();
     let left = i32::from_ne_bytes(
         ((e.mem.u32(e.mem.u32(SPECIAL_BOOK_MENU) + AVAILABLE_POINTS)).wrapping_sub(used))
             .to_ne_bytes(),
@@ -2765,8 +2762,8 @@ pub fn start_menu_prep_save_load(e: &mut Engine, this: Ptr) {
         component_set_int_2(e, item, enabled_trait, 0);
         e.call(0x007d_8810, &args![list, true]);
         let fade_value = e.mem.f32(FADE_TARGET_VALUE);
-        engine_core::typed_call!(crate::interface::FAMILY, 0x007d_61e0, crate::interface::control::start_menu_fade(e, crate::word_as(this), crate::word_as(TILE_SAVE_LOAD_CONTAINER), true, crate::word_as(TRAIT_DEFAULT), crate::word_as(fade_value)); words this, TILE_SAVE_LOAD_CONTAINER, true, TRAIT_DEFAULT, fade_value);
-        engine_core::typed_call!(crate::interface::FAMILY, 0x007d_61e0, crate::interface::control::start_menu_fade(e, crate::word_as(this), crate::word_as(TILE_BACK_BUTTON), true, crate::word_as(TRAIT_DEFAULT), crate::word_as(fade_value)); words this, TILE_BACK_BUTTON, true, TRAIT_DEFAULT, fade_value);
+        engine_core::typed_call!(crate::interface::FAMILY, 0x007d_61e0, crate::interface::control::start_menu_fade(e, crate::word_as(this), crate::word_as(TILE_SAVE_LOAD_CONTAINER), true, crate::word_as(TRAIT_DEFAULT), crate::word_as(fade_value)); inline);
+        engine_core::typed_call!(crate::interface::FAMILY, 0x007d_61e0, crate::interface::control::start_menu_fade(e, crate::word_as(this), crate::word_as(TILE_BACK_BUTTON), true, crate::word_as(TRAIT_DEFAULT), crate::word_as(fade_value)); inline);
         let text = component_setting_text(e, SETTING_2);
         let defaults_button = Ptr::<()>::new(
             e.mem
@@ -2779,7 +2776,7 @@ pub fn start_menu_prep_save_load(e: &mut Engine, this: Ptr) {
         component_set_flag_2(e, this, FLAG_LOADING_SAVEGAMES, true);
     } else {
         e.call(0x007d_8450, &args![list, 0u32]);
-        e.call(0x007d_3c70, &args![this]);
+        e.inline_helper().call(0x007d_3c70, &args![this]);
     }
 }
 
@@ -2913,7 +2910,7 @@ pub fn start_menu_hide_options_container(e: &mut Engine, this: Ptr) {
     component_set_int_2(e, version, TRAIT_0FA3, 0);
     e.call(0x007d_74f0, &args![this.byte_add(LIST_OPTIONS), false]);
     let fade_value = e.mem.f32(FADE_TARGET_VALUE);
-    engine_core::typed_call!(crate::interface::FAMILY, 0x007d_61e0, crate::interface::control::start_menu_fade(e, crate::word_as(this), crate::word_as(TILE_OPTIONS_CONTAINER), false, crate::word_as(TRAIT_DEFAULT), crate::word_as(fade_value)); words this, TILE_OPTIONS_CONTAINER, false, TRAIT_DEFAULT, fade_value);
+    engine_core::typed_call!(crate::interface::FAMILY, 0x007d_61e0, crate::interface::control::start_menu_fade(e, crate::word_as(this), crate::word_as(TILE_OPTIONS_CONTAINER), false, crate::word_as(TRAIT_DEFAULT), crate::word_as(fade_value)); inline);
     if component_get_flag(e, this, FLAG_ACTION_MAPPING) {
         engine_core::typed_call!(
             crate::interface::FAMILY,
@@ -3373,9 +3370,11 @@ pub fn fo_pipboy_manager_reset_colors(e: &mut Engine, this: Ptr) {
                 crate::word_as(color)
             )
         ) {
-            e.call(0x007f_7fe0, &args![this, color.addr()]);
-            e.call(0x007f_7fb0, &args![this, color.addr()]);
-            e.call(0x007f_9840, &args![this]);
+            e.inline_helper()
+                .call(0x007f_7fe0, &args![this, color.addr()]);
+            e.inline_helper()
+                .call(0x007f_7fb0, &args![this, color.addr()]);
+            e.inline_helper().call(0x007f_9840, &args![this]);
         }
     });
 }
@@ -3399,8 +3398,7 @@ pub fn fo_pipboy_manager_on_menu_open(e: &mut Engine, this: Ptr) {
     engine_core::typed_call!(
         crate::interface::FAMILY,
         0x007f_7f40,
-        crate::interface::framed::fo_pipboy_manager_reset_colors(e, crate::word_as(this))
-    );
+        crate::interface::framed::fo_pipboy_manager_reset_colors(e, crate::word_as(this)); inline);
     e.mem.set_u8(MENU_OPEN_BYTE, 1u8);
     e.mem.set_u8(PIPBOY_OPEN, 1u8);
     engine_core::typed_call!(crate::interface::FAMILY, 0x0070_2c80, crate::interface::interface_cpp::interface_isolate_menu_elements(e, 1u8, 1u8); words 1u32, 1u32);
@@ -3534,8 +3532,7 @@ pub fn fo_rendered_menu_destruct(e: &mut Engine, this: Ptr) {
     engine_core::typed_call!(
         crate::interface::FAMILY,
         0x007f_adf0,
-        crate::interface::framed::fo_rendered_menu_clear(e, crate::word_as(this))
-    );
+        crate::interface::framed::fo_rendered_menu_clear(e, crate::word_as(this)); inline);
     for offset in [
         FIELD_D4, FIELD_BC, FIELD_24, FIELD_1C, FIELD_14, FIELD_10, FIELD_C, FIELD_8, FIELD_4,
     ] {

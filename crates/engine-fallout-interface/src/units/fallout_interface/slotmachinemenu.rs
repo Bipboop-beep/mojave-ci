@@ -1345,7 +1345,10 @@ pub fn slot_machine_menu_do_click(
                 return;
             }
             e.set(this, SlotMachineMenu::iNextSoundIndex, 1);
-            let drawn = e.call(0x007c_56e0, &engine_core::args![this]).u32();
+            let drawn = e
+                .inline_helper()
+                .call(0x007c_56e0, &engine_core::args![this])
+                .u32();
             e.set(this, SlotMachineMenu::eSpinResult, drawn as i32);
             let result = e.get(this, SlotMachineMenu::eSpinResult) as u32;
             let lucky = e.call(LUCK_007C58F0, &args![this, result]).bool();
@@ -2099,7 +2102,9 @@ pub fn fn_007c56e0(e: &mut Engine, this: Ptr<SlotMachineMenu>) -> u32 {
         );
         e.mem.set_u32(base + REEL_RESULTS + 4 * reel, symbol);
     }
-    e.call(0x007c_5760, &engine_core::args![this]).u32()
+    e.inline_helper()
+        .call(0x007c_5760, &engine_core::args![this])
+        .u32()
 }
 
 // Translated from 007c5760 (decompiled, FalloutNV.exe 1.4.0.525)

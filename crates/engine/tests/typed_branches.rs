@@ -195,6 +195,9 @@ mod havok;
 #[path = "typed_branches/interface.rs"]
 mod interface;
 
+#[path = "typed_branches/interface_steps.rs"]
+mod interface_steps;
+
 #[path = "typed_branches/magic.rs"]
 mod magic;
 

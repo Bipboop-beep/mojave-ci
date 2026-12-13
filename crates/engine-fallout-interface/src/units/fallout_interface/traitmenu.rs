@@ -422,7 +422,8 @@ fn create_contents(e: &mut Engine, root: u32) -> u32 {
         e.call(TILE_SET_VALUE, &args![tile, trait_id, value]);
     }
     let menu: u32 = e.global(TRAIT_MENU_ME);
-    e.call(0x007e_71b0, &engine_core::args![Ptr::<()>::new(menu)]);
+    e.inline_helper()
+        .call(0x007e_71b0, &engine_core::args![Ptr::<()>::new(menu)]);
     let menu: u32 = e.global(TRAIT_MENU_ME);
     e.call(
         LIST_BOX_FOR_EACH,
@@ -694,7 +695,8 @@ pub fn trait_menu_do_click(e: &mut Engine, this: Ptr, id: u32, tile: u32) {
                 LIST_BOX_FOR_EACH,
                 &args![base + PERKS_LIST, CALLBACK_RESET, 0u32, 0x7fff_ffffu32],
             );
-            e.call(0x007e_71b0, &engine_core::args![this]);
+            e.inline_helper()
+                .call(0x007e_71b0, &engine_core::args![this]);
         }
         6 => {
             e.call(0x007e_6e10, &[]);
@@ -704,7 +706,8 @@ pub fn trait_menu_do_click(e: &mut Engine, this: Ptr, id: u32, tile: u32) {
                 .bool()
             {
                 e.call(LIST_BOX_DESELECT, &args![base + PERKS_LIST, tile]);
-                e.call(0x007e_7850, &engine_core::args![this, tile]);
+                e.inline_helper()
+                    .call(0x007e_7850, &engine_core::args![this, tile]);
             } else {
                 let trait_id: u32 = e.global(USER_TRAIT_011DAF70);
                 let value = e.call(TILE_GET_FLOAT, &args![tile, trait_id]).f64();
@@ -712,7 +715,8 @@ pub fn trait_menu_do_click(e: &mut Engine, this: Ptr, id: u32, tile: u32) {
                     && e.mem.i32(base + CURR_POINTS) < e.mem.i32(base + MAX_POINTS)
                 {
                     e.call(LIST_BOX_SELECT, &args![base + PERKS_LIST, tile]);
-                    e.call(0x007e_7850, &engine_core::args![this, tile]);
+                    e.inline_helper()
+                        .call(0x007e_7850, &engine_core::args![this, tile]);
                 }
             }
             let count = e
@@ -720,7 +724,8 @@ pub fn trait_menu_do_click(e: &mut Engine, this: Ptr, id: u32, tile: u32) {
                 .u32();
             e.mem.set_u32(base + CURR_POINTS, count);
             show_points(e, base);
-            e.call(0x007e_71b0, &engine_core::args![this]);
+            e.inline_helper()
+                .call(0x007e_71b0, &engine_core::args![this]);
         }
         _ => {}
     }

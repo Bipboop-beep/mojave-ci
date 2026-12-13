@@ -998,7 +998,7 @@ pub fn inventory_menu_select_current_item(e: &mut Engine, this: Ptr<InventoryMen
             leaf::word_at_8(e, current_item(e))
         );
         if current == e.call(GET_DEFAULT_OBJECT, &args![0x15u32]).u32()
-            && !e.call(0x0078_0f70, &[]).bool()
+            && !e.inline_helper().call(0x0078_0f70, &[]).bool()
         {
             show_cannot_use(e);
         } else {
@@ -1118,7 +1118,8 @@ pub fn inventory_menu_do_enter(e: &mut Engine, this: Ptr<InventoryMenu>, id: i32
         }
         enter_item(e, this);
     } else if id == 0x1e {
-        e.call(0x0078_1b10, &engine_core::args![this]);
+        e.inline_helper()
+            .call(0x0078_1b10, &engine_core::args![this]);
         let image = tile_at(e, base, 0x54);
         e.call(SET_STRING_TRAIT, &args![image, 0xfccu32, EMPTY_ICON, 1u32]);
         if !e
@@ -1481,7 +1482,8 @@ pub fn inventory_menu_clear_current_item(e: &mut Engine, this: Ptr<InventoryMenu
         .u32();
     let icon = e.mem.u32(slot);
     set_trait_from_int(e, icon, TRAIT_VISIBLE, 0);
-    e.call(0x0078_1680, &engine_core::args![this]);
+    e.inline_helper()
+        .call(0x0078_1680, &engine_core::args![this]);
 }
 
 // Translated from 00782190 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1957,7 +1959,10 @@ pub fn inventory_menu_update_inventory_menu(e: &mut Engine) {
         );
         e.vcall(me(e) + INVENTORY_LIST, 0x20, &args![0x0078_24e0u32]);
     }
-    e.call(0x0078_1b10, &engine_core::args![Ptr::<()>::new(me(e))]);
+    {
+        let words = engine_core::args![Ptr::<()>::new(me(e))];
+        e.inline_helper().call(0x0078_1b10, &words)
+    };
     inventory_menu_load_page_state(e);
 }
 
@@ -2290,7 +2295,8 @@ pub fn inventory_menu_do_click(e: &mut Engine, this: Ptr<InventoryMenu>, id: i32
                 inventory_menu_save_page_state(e);
                 set_keyring(e, this, 1);
                 filter_and_sort(e, base + INVENTORY_LIST, 0x0078_2810);
-                e.call(0x0078_1b10, &engine_core::args![this]);
+                e.inline_helper()
+                    .call(0x0078_1b10, &engine_core::args![this]);
                 inventory_menu_load_page_state(e);
             } else {
                 message_box(
@@ -2318,7 +2324,8 @@ fn click_tab(e: &mut Engine, this: Ptr<InventoryMenu>, id: i32) {
         if keyring_open(e, this) {
             set_keyring(e, this, 0);
         }
-        e.call(0x0078_1b10, &engine_core::args![this]);
+        e.inline_helper()
+            .call(0x0078_1b10, &engine_core::args![this]);
         inventory_menu_save_page_state(e);
         e.set(this, InventoryMenu::iCurrTab, id - 0x18);
         let tab = e.get(this, InventoryMenu::iCurrTab);

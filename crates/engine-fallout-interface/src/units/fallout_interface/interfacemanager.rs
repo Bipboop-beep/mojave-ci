@@ -3441,7 +3441,7 @@ fn idle_start_menu_key(e: &mut Engine, this: Ptr<InterfaceManager>) {
     {
         let top = e.call(GET_ENTER_STACK_TOP, &args![this]).i32();
         let start_menu = e.call(PIPBOY_MENU_CLASS, &args![]).i32();
-        if top == start_menu && !e.call(0x0070_ee30, &[]).bool() {
+        if top == start_menu && !e.inline_helper().call(0x0070_ee30, &[]).bool() {
             e.call(START_MENU_CLOSE, &args![1u32]);
         }
     } else if e.global::<u8>(START_MENU_ALLOWED) != 0 {
@@ -6732,8 +6732,12 @@ pub fn interface_manager_get_enter_stack(
 // Translated from 00714f90 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Whether `class` is one of the ten words of the menu stack.
 pub fn fn_00714f90(e: &mut Engine, this: Ptr<InterfaceManager>, class: i32) -> bool {
-    (0..10u32)
-        .any(|index| e.call(0x0071_4f70, &engine_core::args![this, index]).u32() == class as u32)
+    (0..10u32).any(|index| {
+        e.inline_helper()
+            .call(0x0071_4f70, &engine_core::args![this, index])
+            .u32()
+            == class as u32
+    })
 }
 
 // Translated from 00714fd0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -7112,7 +7116,8 @@ pub fn interface_manager_set_current_focus_target(
         if focus != 0 {
             leave_tile(e, this, focus);
         }
-        e.call(0x0071_57b0, &engine_core::args![this, 0u8]);
+        e.inline_helper()
+            .call(0x0071_57b0, &engine_core::args![this, 0u8]);
         e.set(this, InterfaceManager::pMouseOverTarget, 0);
     } else if trait_id == 0xfc3 && e.get(this, InterfaceManager::pMouseOverTarget) != tile {
         let focus = e.get(this, InterfaceManager::pMouseOverTarget);
@@ -7150,7 +7155,8 @@ pub fn interface_manager_set_current_focus_target(
                 return;
             }
             leave_tile(e, this, focus);
-            e.call(0x0071_57b0, &engine_core::args![this, 0u8]);
+            e.inline_helper()
+                .call(0x0071_57b0, &engine_core::args![this, 0u8]);
             e.set(this, InterfaceManager::pMouseOverTarget, 0);
         }
     }
@@ -7288,7 +7294,8 @@ pub fn interface_manager_toggle_safe_zone(e: &mut Engine, this: Ptr<InterfaceMan
         tile_set_int(e, zone, 0xfa3, 1);
         let zone = e.get(this, InterfaceManager::pSafeZone);
         let node = e.call(TILE_IMAGE_NODE, &args![zone]).u32();
-        e.call(0x0071_2450, &engine_core::args![this, node, 1.0f32, 0.0f32]);
+        e.inline_helper()
+            .call(0x0071_2450, &engine_core::args![this, node, 1.0f32, 0.0f32]);
     } else {
         let zone = e.get(this, InterfaceManager::pSafeZone);
         delete_virtual(e, zone);
@@ -7501,7 +7508,8 @@ pub fn fn_00716450(e: &mut Engine, this: Ptr<InterfaceManager>) {
 /// carries the source line `0x145a`.
 pub fn interface_manager_new_timer(e: &mut Engine, index: u32, end: f32) {
     with_scope_guard(e, 0x145a, |e| {
-        e.call(0x0071_65d0, &engine_core::args![index]);
+        e.inline_helper()
+            .call(0x0071_65d0, &engine_core::args![index]);
         let timer = construct_new(e, OPERATOR_NEW, 0x14, |e, block| {
             e.call(0x0070_a8a0, &engine_core::args![block.cast::<()>()])
                 .ptr::<()>()
@@ -7666,7 +7674,10 @@ pub fn interface_manager_tile_is_accepting_events(
     this: Ptr<InterfaceManager>,
     tile: u32,
 ) -> bool {
-    let top = e.call(0x0071_4f00, &engine_core::args![this]).u32();
+    let top = e
+        .inline_helper()
+        .call(0x0071_4f00, &engine_core::args![this])
+        .u32();
     let top_tile = e.call(TILE_GET_MENU_BY_CLASS, &args![top]).u32();
     if top_tile == 0 {
         return true;
@@ -7725,7 +7736,7 @@ pub fn fn_00716aa0(e: &mut Engine, this: Ptr<TextEntry>, width: i32) {
     e.set(this, TextEntry::max_width, width.wrapping_sub(5));
     if e.get(this, TextEntry::max_width) < 0 {
         e.call(GET_MANAGER, &args![]);
-        let screen_width = e.call(0x0071_5d40, &[]).f32() as f64;
+        let screen_width = e.inline_helper().call(0x0071_5d40, &[]).f32() as f64;
         let limit = e.call(FTOL, &args![screen_width]).i32();
         e.set(this, TextEntry::max_width, limit);
     }

@@ -676,7 +676,8 @@ fn add_skill(e: &mut Engine, this: Ptr<CharGenMenu>, value: u32) {
             }
         }
     }
-    e.call(0x0075_45a0, &engine_core::args![this, tile]);
+    e.inline_helper()
+        .call(0x0075_45a0, &engine_core::args![this, tile]);
 }
 
 // Translated from 00753d20 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -789,7 +790,8 @@ pub fn char_gen_menu_do_click(e: &mut Engine, this: Ptr<CharGenMenu>, id: i32, t
             let points = e.get(this, CharGenMenu::iCurrPoints).wrapping_add(step);
             e.set(this, CharGenMenu::iCurrPoints, points);
             set_points_trait(e, this);
-            e.call(0x0075_45a0, &engine_core::args![this, tile]);
+            e.inline_helper()
+                .call(0x0075_45a0, &engine_core::args![this, tile]);
             char_gen_menu_update_point_counter(e, this);
         }
         10 | 11 => {
@@ -807,11 +809,12 @@ pub fn char_gen_menu_do_click(e: &mut Engine, this: Ptr<CharGenMenu>, id: i32, t
             let parent = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, tile));
             set_float_bits(e, parent, added, x87_quiet_bits(bits));
             let parent = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, tile));
-            e.call(0x0075_45a0, &engine_core::args![this, parent]);
+            e.inline_helper()
+                .call(0x0075_45a0, &engine_core::args![this, parent]);
             char_gen_menu_update_point_counter(e, this);
         }
         6 => {
-            e.call(0x0075_37b0, &[]);
+            e.inline_helper().call(0x0075_37b0, &[]);
         }
         5 => {
             let before = e.get(this, CharGenMenu::iCurrPoints);
@@ -1124,7 +1127,8 @@ pub fn char_gen_menu_init_attribute_list(e: &mut Engine, this: Ptr<CharGenMenu>)
         set_trait_from_int(e, tile, base_trait, points);
         let added = e.global::<u32>(TRAIT_ADDED_VALUE);
         set_float_bits(e, tile, added, 0);
-        e.call(0x0075_45a0, &engine_core::args![this, tile]);
+        e.inline_helper()
+            .call(0x0075_45a0, &engine_core::args![this, tile]);
         if e.get(this, CharGenMenu::bOnlyAddValues) == 0 {
             let spent = e.get(this, CharGenMenu::iCurrPoints);
             e.set(
@@ -1242,7 +1246,8 @@ pub fn fn_00754330(e: &mut Engine, tile: u32, _unused_1: u32) {
     let added = e.global::<u32>(TRAIT_ADDED_VALUE);
     set_float_bits(e, tile, added, 0);
     let menu = Ptr::<CharGenMenu>::new(me(e));
-    e.call(0x0075_45a0, &engine_core::args![menu, tile]);
+    e.inline_helper()
+        .call(0x0075_45a0, &engine_core::args![menu, tile]);
 }
 
 // Translated from 007543c0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1274,7 +1279,8 @@ pub fn char_gen_menu_reset_skills_func(e: &mut Engine, tile: u32, value: u32) {
         }
     }
     let menu = Ptr::<CharGenMenu>::new(me(e));
-    e.call(0x0075_45a0, &engine_core::args![menu, tile]);
+    e.inline_helper()
+        .call(0x0075_45a0, &engine_core::args![menu, tile]);
 }
 
 // Translated from 00754460 (decompiled, FalloutNV.exe 1.4.0.525)

@@ -656,7 +656,10 @@ pub fn fn_007878d0(e: &mut Engine, this: Ptr<ListBox>) -> u32 {
     while node != 0 && node_item(e, node) != 0 {
         let item = node_item(e, node);
         let tile = e.mem.u32(item);
-        if e.call(0x0078_77a0, &engine_core::args![this, tile]).bool() {
+        if e.inline_helper()
+            .call(0x0078_77a0, &engine_core::args![this, tile])
+            .bool()
+        {
             count = count.wrapping_add(1);
         }
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
@@ -672,7 +675,7 @@ pub fn fn_007878d0(e: &mut Engine, this: Ptr<ListBox>) -> u32 {
 pub fn fn_00787950(e: &mut Engine, this: Ptr<BSSimpleArray>, element: u32) -> u32 {
     let index = e.call(0x0078_81d0, &engine_core::args![this]).u32();
     let buffer = e.get(this, BSSimpleArray::pBuffer);
-    e.call(
+    e.inline_helper().call(
         0x0078_8260,
         &engine_core::args![this, index.wrapping_mul(0x14).wrapping_add(buffer), 1u32],
     );
@@ -1505,6 +1508,7 @@ fn perk_qualifies(e: &mut Engine, perk: u32) -> bool {
     }
     let player = level_up_player(e);
     if !e
+        .inline_helper()
         .call(
             0x0078_5150,
             &engine_core::args![Ptr::<()>::new(perk), player],
@@ -1935,12 +1939,16 @@ pub fn level_up_menu_do_click(e: &mut Engine, this: Ptr, id: u32, tile: u32) {
                 let alpha = get_float(e, tile, alpha_trait);
                 let full: f64 = e.global(FULL_ALPHA_DOUBLE);
                 if alpha == full {
-                    e.call(0x0078_7850, &engine_core::args![perks, 1u8]);
+                    e.inline_helper()
+                        .call(0x0078_7850, &engine_core::args![perks, 1u8]);
                     e.call(0x0078_7760, &engine_core::args![perks, tile]);
                     level_up_menu_apply_perk_effects(e, this, tile);
                 }
             }
-            let selected = e.call(0x0078_78d0, &engine_core::args![perks]).u32();
+            let selected = e
+                .inline_helper()
+                .call(0x0078_78d0, &engine_core::args![perks])
+                .u32();
             let slot = page_slot(e, base, CURR_POINTS);
             e.mem.set_u32(slot, selected);
             show_current_points(e, base);
@@ -1984,7 +1992,8 @@ pub fn level_up_menu_do_click(e: &mut Engine, this: Ptr, id: u32, tile: u32) {
             let player = level_up_player(e);
             e.vcall(player, 0x394, &args![value, current]);
             let parent = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, tile));
-            e.call(0x0078_66e0, &engine_core::args![this, parent]);
+            e.inline_helper()
+                .call(0x0078_66e0, &engine_core::args![this, parent]);
             level_up_menu_update_point_counter(e, this);
         }
         _ => {}
@@ -2130,7 +2139,8 @@ pub fn fn_00786170(e: &mut Engine, tile: u32, value: u32) {
     let added_trait = e.mem.u32(UT_ADDED_VALUE);
     set_float(e, tile, added_trait, 0.0f32.to_bits());
     let me = level_up_me(e);
-    e.call(0x0078_66e0, &engine_core::args![Ptr::<()>::new(me), tile]);
+    e.inline_helper()
+        .call(0x0078_66e0, &engine_core::args![Ptr::<()>::new(me), tile]);
 }
 
 // Translated from 00786200 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2252,6 +2262,7 @@ fn perk_update_entry(e: &mut Engine, tile: u32, index: u32) {
 pub fn fn_007864e0(e: &mut Engine, tile: u32, perk: u32) {
     let player = level_up_player(e);
     let full = e
+        .inline_helper()
         .call(
             0x0078_5150,
             &engine_core::args![Ptr::<()>::new(perk), player],
@@ -2453,7 +2464,7 @@ fn perk_effect_element(e: &mut Engine, tile: u32, node: u32, data: u32, previous
         let negated = e.mem.i32(data).wrapping_mul(-1);
         e.mem.set_u32(data, negated as u32);
     }
-    e.call(
+    e.inline_helper().call(
         0x0078_7950,
         &engine_core::args![Ptr::<()>::new(PERK_EFFECT_LIST), data],
     );

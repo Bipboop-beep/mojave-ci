@@ -1104,6 +1104,7 @@ fn click_item(e: &mut Engine, this: Ptr<ContainerMenu>) {
         let player = player_actor(e);
         let item = current_item(e);
         if !e
+            .inline_helper()
             .call(
                 0x0075_d510,
                 &engine_core::args![this, item, player, reference],
@@ -1792,6 +1793,7 @@ pub fn container_menu_switch_container(
         e.get(this, ContainerMenu::pContainerRef)
     };
     let special = e
+        .inline_helper()
         .call(0x0075_d510, &engine_core::args![this, item, to, from])
         .bool();
     let extra = if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, item)) != 0 {
@@ -2505,7 +2507,7 @@ pub fn container_menu_do_gamepad_up_event(
         e.vcall(this.addr(), 0xc, &args![10u32, 0u32]);
         true
     } else if button == 10 {
-        e.call(0x0075_b750, &[]);
+        e.inline_helper().call(0x0075_b750, &[]);
         true
     } else {
         false
@@ -2575,11 +2577,13 @@ pub fn container_menu_take_all_fn(e: &mut Engine, tile: u32, item: u32) {
             .into_ret()
             .i32();
         let value = e
+            .inline_helper()
             .call(0x0075_e240, &engine_core::args![menu, item, count, 1u8])
             .i32();
         let total = e.get(menu, ContainerMenu::iValueStolen).wrapping_add(value);
         e.set(menu, ContainerMenu::iValueStolen, total);
         let passed = e
+            .inline_helper()
             .call(0x0075_e0b0, &engine_core::args![menu, actor, value])
             .bool();
         e.set(menu, ContainerMenu::bPickpocketFail, u8::from(!passed));

@@ -1447,8 +1447,15 @@ pub fn fn_007eb920(e: &mut Engine, form: u32) {
     if form != 0 {
         let threshold = e.global::<f64>(DOUBLE_ZERO);
         // `FCOMP; TEST AH,0x41; JNZ`: continues when above.
-        if e.call(0x007e_bd10, &engine_core::args![form]).f32() as f64 > threshold {
-            let required = e.call(0x007e_bd30, &engine_core::args![form]).f32() as f64;
+        if e.inline_helper()
+            .call(0x007e_bd10, &engine_core::args![form])
+            .f32() as f64
+            > threshold
+        {
+            let required = e
+                .inline_helper()
+                .call(0x007e_bd30, &engine_core::args![form])
+                .f32() as f64;
             let index = e.call(WORD_AT_15C, &args![form]).u32();
             let value = player_value_08(e, index);
             // `FILD; FCOMP; TEST AH,1; JNZ`: continues when not below.
@@ -1463,7 +1470,10 @@ pub fn fn_007eb920(e: &mut Engine, form: u32) {
                 e.set_global::<u8>(SPECIAL_TWO_SHOWN, 0);
                 let factor = e.call(FLOAT_AT_378, &args![form]).f64() as f32;
                 e.set_global::<f32>(SPECIAL_ONE_FACTOR, factor);
-                let cost = e.call(0x007e_bd10, &engine_core::args![form]).f32();
+                let cost = e
+                    .inline_helper()
+                    .call(0x007e_bd10, &engine_core::args![form])
+                    .f32();
                 e.set_global::<f32>(SPECIAL_ONE_COST, cost);
                 special_entry_point(e, form, SPECIAL_ONE_COST);
                 return;
@@ -2004,10 +2014,17 @@ fn init_static_size(e: &mut Engine, bit: u32, slot: u32, getter: u32) {
 /// The chance of the current target part (`GetTargetPart`), when there is
 /// one: `fChance * 100.0` truncated.
 fn target_part_percent(e: &mut Engine, menu: Ptr<VatsMenu>) -> Option<i32> {
-    if e.call(0x007f_3cf0, &engine_core::args![menu]).u32() == 0 {
+    if e.inline_helper()
+        .call(0x007f_3cf0, &engine_core::args![menu])
+        .u32()
+        == 0
+    {
         return None;
     }
-    let node = e.call(0x007f_3cf0, &engine_core::args![menu]).u32();
+    let node = e
+        .inline_helper()
+        .call(0x007f_3cf0, &engine_core::args![menu])
+        .u32();
     let node = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
     let part = e.mem.u32(node);
     let chance = load_f32(e, part + 0x28) as f64;
@@ -2090,6 +2107,7 @@ fn queued_ammo(e: &Engine, menu: u32) -> f64 {
 /// (`GetVatsTarget`, then the item's `+8`).
 fn target_parts(e: &mut Engine, menu: Ptr<VatsMenu>, reference: u32) -> u32 {
     let target = e
+        .inline_helper()
         .call(0x007f_3c90, &engine_core::args![menu, reference])
         .u32();
     let node = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, target));
@@ -2433,18 +2451,21 @@ pub fn vats_menu_do_idle(e: &mut Engine, this: Ptr<VatsMenu>) {
     let mut special = 0u32;
     if e.global::<u32>(TARGET_REFERENCE) != 0 {
         let mid = key_mid as u32;
-        if e.call(0x007e_eb50, &engine_core::args![1u32, 0u8, mid])
+        if e.inline_helper()
+            .call(0x007e_eb50, &engine_core::args![1u32, 0u8, mid])
             .bool()
         {
             special = 1;
             e.set_global::<u32>(QUEUED_SPECIAL, 1);
         } else if e
+            .inline_helper()
             .call(0x007e_eb50, &engine_core::args![2u32, 0u8, mid])
             .bool()
         {
             special = 2;
             e.set_global::<u32>(QUEUED_SPECIAL, 2);
         } else if e
+            .inline_helper()
             .call(0x007e_eb50, &engine_core::args![3u32, 0u8, mid])
             .bool()
         {
@@ -2454,6 +2475,7 @@ pub fn vats_menu_do_idle(e: &mut Engine, this: Ptr<VatsMenu>) {
             let queued = e.global::<u32>(QUEUED_SPECIAL);
             if queued != 0
                 && !e
+                    .inline_helper()
                     .call(0x007e_eb50, &engine_core::args![queued, 1u8, mid])
                     .bool()
             {
@@ -2789,8 +2811,15 @@ fn do_idle_queue_attack(
             leaf::word_at_8(e, target_equipped)
         );
     }
-    if e.call(0x007f_3cf0, &engine_core::args![this]).u32() != 0 {
-        let node = e.call(0x007f_3cf0, &engine_core::args![this]).u32();
+    if e.inline_helper()
+        .call(0x007f_3cf0, &engine_core::args![this])
+        .u32()
+        != 0
+    {
+        let node = e
+            .inline_helper()
+            .call(0x007f_3cf0, &engine_core::args![this])
+            .u32();
         let node = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let part = e.mem.u32(node);
         e.mem.set_u32(m + 0x108, part);
@@ -2864,7 +2893,10 @@ fn do_idle_queue_attack(
         // `TEST AH,0x41; JNZ`: the weapon's own special when its `+0x37C`
         // float is above 0.0.
         if weapon != 0
-            && e.call(0x007e_bd10, &engine_core::args![weapon]).f32() as f64 > double_zero(e)
+            && e.inline_helper()
+                .call(0x007e_bd10, &engine_core::args![weapon])
+                .f32() as f64
+                > double_zero(e)
         {
             0x10
         } else {
@@ -2922,10 +2954,17 @@ fn do_idle_queue_attack(
         }
     }
     e.call(VATS_QUEUE_COMMAND, &args![VATS, command]);
-    let mut chance = match e.call(0x007f_3cf0, &engine_core::args![this]).u32() {
+    let mut chance = match e
+        .inline_helper()
+        .call(0x007f_3cf0, &engine_core::args![this])
+        .u32()
+    {
         0 => 0.0f32,
         _ => {
-            let node = e.call(0x007f_3cf0, &engine_core::args![this]).u32();
+            let node = e
+                .inline_helper()
+                .call(0x007f_3cf0, &engine_core::args![this])
+                .u32();
             let node = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
             let part = e.mem.u32(node);
             load_f32(e, part + 0x28)
@@ -2945,7 +2984,11 @@ fn do_idle_queue_attack(
             .call(SETTING_BOOL_ADDRESS, &args![SETTING_VATS_ALWAYS_HIT])
             .u32();
         e.mem.u8(address) != 0
-    } && e.call(0x007f_3cf0, &engine_core::args![this]).u32() != 0;
+    } && e
+        .inline_helper()
+        .call(0x007f_3cf0, &engine_core::args![this])
+        .u32()
+        != 0;
     let success = if always_hit {
         1
     } else {
@@ -3047,6 +3090,7 @@ fn play_into_handle(e: &mut Engine, handle: u32, name: u32) {
 /// 1), the first part of `parts` otherwise.
 fn select_target_limb(e: &mut Engine, this: Ptr<VatsMenu>, type_node: u32, parts: u32) {
     let found = e
+        .inline_helper()
         .call(0x007f_3d60, &engine_core::args![this, 0x1au32])
         .u32();
     let node = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, type_node));
@@ -3137,6 +3181,7 @@ fn do_click_switch_target(e: &mut Engine, this: Ptr<VatsMenu>, handle: u32, forw
                 let reference = node_reference(e, LIST_011DB150);
                 e.set_global::<u32>(TARGET_REFERENCE, reference);
                 let found = e
+                    .inline_helper()
                     .call(0x007f_3d60, &engine_core::args![this, 0x1au32])
                     .u32();
                 let item_node = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
@@ -3176,6 +3221,7 @@ fn do_click_switch_target(e: &mut Engine, this: Ptr<VatsMenu>, handle: u32, forw
                 let reference = node_reference(e, node);
                 e.set_global::<u32>(TARGET_REFERENCE, reference);
                 let found = e
+                    .inline_helper()
                     .call(0x007f_3d60, &engine_core::args![this, 0x1au32])
                     .u32();
                 let item_node = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
@@ -3631,8 +3677,10 @@ pub fn vats_menu_update_queued_action_list(
                             append_text(e, text, TEXT_COLON);
                             let object = e.call(ENTRY_OBJECT_413F40, &args![entry]).u32();
                             if e.call(OBJECT_CHECK_43B1B0, &args![object]).u32() != 0 {
-                                let part_name =
-                                    e.call(0x007f_0360, &engine_core::args![2u32]).u32();
+                                let part_name = e
+                                    .inline_helper()
+                                    .call(0x007f_0360, &engine_core::args![2u32])
+                                    .u32();
                                 append_text(e, text, part_name);
                             } else {
                                 append_text(e, text, TEXT_DASHES);
@@ -4521,6 +4569,7 @@ fn push_from_middle(e: &mut Engine, point: u32, middle: u32, limits: u32, scratc
     let length = e.call(POINT2_NORMALIZE, &args![difference]).f64() as f32;
     let difference = e.call(POINT2_SUBTRACT, &args![point, second, middle]).u32();
     let direction = e
+        .inline_helper()
         .call(
             0x007f_2890,
             &engine_core::args![difference, divided, length],
@@ -5589,6 +5638,7 @@ pub fn vats_menu_find_target_part(e: &mut Engine, this: Ptr<VatsMenu>, value: u3
     }
     let reference = e.global::<u32>(TARGET_REFERENCE);
     let target = e
+        .inline_helper()
         .call(0x007f_3c90, &engine_core::args![this, reference])
         .u32();
     let node = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, target));
@@ -5629,6 +5679,7 @@ fn scan_pick_limb(e: &mut Engine, this: Ptr<VatsMenu>, item: u32, limb_zero: u32
     let object = e.call(OBJECT_00705910, &[]).u32();
     e.call(SET_00800A90, &args![object]);
     let found = e
+        .inline_helper()
         .call(0x007f_3d60, &engine_core::args![this, 0x19u32])
         .u32();
     let near = found != 0
@@ -5652,7 +5703,10 @@ fn scan_pick_limb(e: &mut Engine, this: Ptr<VatsMenu>, item: u32, limb_zero: u32
         e.mem.set_u32(m + 0x100, part);
     } else if item == e.global::<u32>(LAST_SCANNED_TARGET) {
         let value = e.global::<u32>(GLOBAL_011A59F0);
-        let remembered = e.call(0x007f_3d60, &engine_core::args![this, value]).u32();
+        let remembered = e
+            .inline_helper()
+            .call(0x007f_3d60, &engine_core::args![this, value])
+            .u32();
         let part = if remembered != 0 {
             node_part(e, remembered)
         } else {
@@ -6863,7 +6917,8 @@ pub fn fn_007f52c0(e: &mut Engine) -> bool {
                                 &args![centre, frame_slot(frame, 0x544), ray.from],
                             )
                             .u32();
-                        e.call(0x007f_68a0, &engine_core::args![ray.input, difference]);
+                        e.inline_helper()
+                            .call(0x007f_68a0, &engine_core::args![ray.input, difference]);
                         if ray_cast(e, &ray) && e.call(QUERY_8CDD90, &args![ray.input]).u32() != 0 {
                             let mut index = 0i32;
                             while !seen {
@@ -6925,7 +6980,8 @@ pub fn fn_007f52c0(e: &mut Engine) -> bool {
                     &args![direction, frame_slot(frame, 0x9d8), length],
                 )
                 .u32();
-            e.call(0x007f_68a0, &engine_core::args![ray.input, scaled]);
+            e.inline_helper()
+                .call(0x007f_68a0, &engine_core::args![ray.input, scaled]);
             if ray_cast(e, &ray) && e.call(QUERY_8CDD90, &args![ray.input]).u32() != 0 {
                 let mut index = 0i32;
                 while !seen {
@@ -7218,7 +7274,8 @@ pub fn fn_007f6af0(e: &mut Engine, this: Ptr<VatsMenu>) -> bool {
         let end = e
             .call(POINT3_SCALE, &args![ray.to, scaled, length.to_bits()])
             .u32();
-        e.call(0x007f_68a0, &engine_core::args![ray.input, end]);
+        e.inline_helper()
+            .call(0x007f_68a0, &engine_core::args![ray.input, end]);
         e.call(RAY_COLLECTOR_CONSTRUCT, &args![ray.collector]);
         e.call(QUERY_4A3FB0, &args![ray.input, ray.collector]);
         ray_cast(e, &ray);

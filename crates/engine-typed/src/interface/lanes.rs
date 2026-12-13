@@ -47,7 +47,10 @@ fn component_node_item_3(e: &mut Engine, node: u32) -> Ptr {
 
 fn component_target_parts(e: &mut Engine, menu: Ptr, reference: u32) -> u32 {
     const STEP: u32 = 8;
-    let target = e.call(0x007f_3c90, &args![menu, reference]).u32();
+    let target = e
+        .inline_helper()
+        .call(0x007f_3c90, &args![menu, reference])
+        .u32();
     let node = engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
         0x0068_15c0,
@@ -108,7 +111,8 @@ pub fn interface_manager_toggle_safe_zone(e: &mut Engine, this: Ptr, mode: i32) 
             0x0056_c7f0,
             crate::scene::helpers::held_at_2c(e, crate::word_as(zone))
         );
-        e.call(0x0071_2450, &args![this, node, 1.0f32, 0.0f32]);
+        e.inline_helper()
+            .call(0x0071_2450, &args![this, node, 1.0f32, 0.0f32]);
     } else {
         let zone = e.mem.u32(this.byte_add(P_SAFE_ZONE).addr());
         component_delete_virtual(e, zone);
@@ -412,7 +416,9 @@ pub fn hud_main_menu_display_quest_reminder(e: &mut Engine, quest: Ptr) {
     if (menu == 0) || quest.is_null() {
         return;
     }
-    if e.call(0x0077_3650, &args![Ptr::<()>::new(menu)]).bool()
+    if e.inline_helper()
+        .call(0x0077_3650, &args![Ptr::<()>::new(menu)])
+        .bool()
         || (!(engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
             0x0082_56d0,
@@ -596,7 +602,10 @@ pub fn levelupmenu_query_offset(e: &mut Engine, this: Ptr) -> u32 {
     while (node != 0) && (component_node_item(e, node) != 0) {
         let item = component_node_item(e, node);
         let tile = e.mem.u32(item);
-        if e.call(0x0078_77a0, &args![this, tile]).bool() {
+        if e.inline_helper()
+            .call(0x0078_77a0, &args![this, tile])
+            .bool()
+        {
             count = count.wrapping_add(1);
         }
         node = engine_core::typed_call!(
@@ -654,7 +663,7 @@ pub fn loadingmenu_clear(e: &mut Engine, this: Ptr) -> bool {
                 (Ptr::<()>::new(following)).addr(),
             );
         }
-        e.call(0x0078_a3e0, &args![this, 0u32]);
+        e.inline_helper().call(0x0078_a3e0, &args![this, 0u32]);
         let time = component_now(e);
         e.mem
             .set_u32(this.byte_add(UI_NEXT_BACKGROUND_SWAP).addr(), time);
@@ -850,14 +859,14 @@ pub fn racesexmenu_invoke_option_list_clear(e: &mut Engine, this: Ptr) {
                 );
                 let item = e.mem.u32(slot);
                 engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0040_3550, crate::cell_refs::extra_list::set_next(e, crate::word_as(option), crate::word_as(item)));
-                if (selected == 0) && e.call(0x007a_d860, &args![option]).bool() {
+                if (selected == 0) && e.inline_helper().call(0x007a_d860, &args![option]).bool() {
                     selected = option;
                 }
             }
         }
         node = component_word_at_four(e, node);
     }
-    e.call(0x007a_f6b0, &args![this]);
+    e.inline_helper().call(0x007a_f6b0, &args![this]);
     loop {
         if selected == 0 {
             break;
@@ -1043,8 +1052,7 @@ pub fn racesexmenu_clear(e: &mut Engine, this: Ptr) {
     engine_core::typed_call!(
         crate::interface::FAMILY,
         0x007b_1ae0,
-        crate::interface::framed::racesexmenu_invoke_player_node_getter(e, crate::word_as(this))
-    );
+        crate::interface::framed::racesexmenu_invoke_player_node_getter(e, crate::word_as(this)); inline);
     let pipboy = engine_core::typed_call!(
         crate::interface::FAMILY,
         0x0070_5990,
@@ -1099,13 +1107,12 @@ pub fn racesexmenu_update_gamepad_in_use(e: &mut Engine, this: Ptr) {
         engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_1350, crate::dispatch::tile::set_string(e, crate::word_as(tile), crate::word_as(ARGUMENT), crate::word_as(name), 1u8); words tile, ARGUMENT, name, 1u32);
         loop {
             let highlighted = e.mem.u32(this.byte_add(P_HIGHLIGHTED).addr());
-            let position = e
-                .call(0x007b_39b0, &args![Ptr::<()>::new(highlighted)])
+            let position = e.inline_helper().call(0x007b_39b0, &args![Ptr::<()>::new(highlighted)])
                 .i32();
             if position == 0 {
                 break;
             }
-            e.call(0x007b_4530, &args![this, position.wrapping_neg()]);
+            e.inline_helper().call(0x007b_4530, &args![this, position.wrapping_neg()]);
         }
         engine_core::typed_call!(crate::magic::FAMILY, 0x0040_37d0, crate::magic::lifecycle::destruct(e, crate::word_as(text)));
     });
@@ -1179,9 +1186,9 @@ pub fn special_book_menu_create_ov2(e: &mut Engine, points: u32) {
     e.mem
         .set_u32(e.mem.u32(SPECIAL_BOOK_MENU) + AVAILABLE_POINTS, points);
     let book_menu = Ptr::<()>::new(e.mem.u32(SPECIAL_BOOK_MENU));
-    e.call(0x007c_6ce0, &args![book_menu]);
+    e.inline_helper().call(0x007c_6ce0, &args![book_menu]);
     let book_menu = Ptr::<()>::new(e.mem.u32(SPECIAL_BOOK_MENU));
-    let camera = e.call(0x007c_99c0, &args![book_menu]).u32();
+    let camera = e.inline_helper().call(0x007c_99c0, &args![book_menu]).u32();
     engine_core::typed_call!(
         crate::scene::FAMILY,
         0x0066_b0d0,
@@ -1455,8 +1462,7 @@ pub fn tutorial_menu_set_page(e: &mut Engine, this: Ptr, mut page: u32) {
                     e,
                     crate::word_as(this),
                     crate::word_as(message)
-                )
-            );
+                ); inline);
             engine_core::typed_call!(
                 crate::interface::FAMILY,
                 0x007e_9010,
@@ -1561,7 +1567,10 @@ pub fn vats_menu_find_target_part(e: &mut Engine, this: Ptr, value: u32) -> u32 
         return 0;
     }
     let reference = e.mem.u32(TARGET_REFERENCE);
-    let target = e.call(0x007f_3c90, &args![this, reference]).u32();
+    let target = e
+        .inline_helper()
+        .call(0x007f_3c90, &args![this, reference])
+        .u32();
     let node = engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
         0x0068_15c0,

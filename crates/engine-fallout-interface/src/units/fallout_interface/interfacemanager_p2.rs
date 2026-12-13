@@ -284,7 +284,8 @@ pub fn fn_00717600(e: &mut Engine, this: Ptr<InterfaceManagerFields>) {
         let object = e.global::<u32>(0x011c_3f2c);
         if !e.call(0x0045_16b0, &args![object]).bool() {
             let menu_mode = e.get(this, InterfaceManagerFields::cMenuMode);
-            e.call(0x0071_7660, &engine_core::args![this]);
+            e.inline_helper()
+                .call(0x0071_7660, &engine_core::args![this]);
             e.set(this, InterfaceManagerFields::cMenuMode, menu_mode);
             e.set(this, InterfaceManagerFields::bFirstChanceLoad, false);
         }
@@ -778,7 +779,8 @@ pub fn interface_manager_enter_rendered_menu(
             let current = e.get(this, InterfaceManagerFields::pCurrentRenderedMenu);
             if current.addr() != named {
                 let current = e.get(this, InterfaceManagerFields::pCurrentRenderedMenu);
-                e.call(0x0071_82b0, &engine_core::args![current.addr()]);
+                e.inline_helper()
+                    .call(0x0071_82b0, &engine_core::args![current.addr()]);
             }
         }
         e.set(this, InterfaceManagerFields::bIsInRenderedMenu, false);

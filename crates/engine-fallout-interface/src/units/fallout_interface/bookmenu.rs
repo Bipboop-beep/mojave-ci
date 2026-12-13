@@ -228,7 +228,8 @@ pub fn book_menu_create(e: &mut Engine, book: u32, reference: u32) -> u32 {
                 &args![root, 0xfadu32, x87_quiet_bits(depth), 1u32],
             );
         }
-        e.call(0x0073_b2f0, &engine_core::args![this, book, reference]);
+        e.inline_helper()
+            .call(0x0073_b2f0, &engine_core::args![this, book, reference]);
         let book = e.get(this, BookMenu::pBook);
         let sound = if e.call(BOOK_TEST_00409700, &args![book]).bool() {
             0x18u32
@@ -410,7 +411,10 @@ pub fn fn_0073b2f0(e: &mut Engine, this: Ptr<BookMenu>, book: u32, reference: u3
     };
     let tile = menu_tile(e, this);
     e.call(TILE_SET_INT, &args![tile, 0x1004u32, mode]);
-    let text = e.call(0x0073_b430, &engine_core::args![book]).u32();
+    let text = e
+        .inline_helper()
+        .call(0x0073_b430, &engine_core::args![book])
+        .u32();
     let tile = menu_tile(e, this);
     e.call(TILE_SET_STRING, &args![tile, 0x1006u32, text, 1u32]);
     e.set(this, BookMenu::pBookRef, reference);
@@ -421,7 +425,10 @@ pub fn fn_0073b2f0(e: &mut Engine, this: Ptr<BookMenu>, book: u32, reference: u3
     };
     let tile = menu_tile(e, this);
     e.call(TILE_SET_INT, &args![tile, 0x1007u32, takeable]);
-    let text = e.call(0x0073_b430, &engine_core::args![book]).u32();
+    let text = e
+        .inline_helper()
+        .call(0x0073_b430, &engine_core::args![book])
+        .u32();
     // The local string at `EBP - 0x14`.
     e.with_stack(8, |e, string| {
         e.call(STRING_FROM_TEXT, &args![string, text]);

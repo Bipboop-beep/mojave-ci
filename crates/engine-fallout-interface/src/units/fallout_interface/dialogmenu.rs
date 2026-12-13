@@ -1962,7 +1962,8 @@ pub fn dialog_menu_load_next_screen(e: &mut Engine, this: Ptr<DialogMenu>, chall
         let topic_slot = buffer + 0x214;
         if response != 0 {
             e.set(this, DialogMenu::bResponseShown, 1);
-            e.call(0x0083_e110, &engine_core::args![Ptr::<()>::new(topic)]);
+            e.inline_helper()
+                .call(0x0083_e110, &engine_core::args![Ptr::<()>::new(topic)]);
             let speaker = e.get(this, DialogMenu::pSpeaker);
             e.vcall(speaker, 0x264, &args![0.0f32.to_bits(), response, 1u32]);
             let process = typed_call!(
@@ -2461,7 +2462,8 @@ pub fn dialog_menu_service_end(e: &mut Engine, topic: u32) {
         } else {
             0
         };
-        e.call(0x0083_e0c0, &engine_core::args![Ptr::<()>::new(menu_topic)]);
+        e.inline_helper()
+            .call(0x0083_e0c0, &engine_core::args![Ptr::<()>::new(menu_topic)]);
         let response = e.call(TOPIC_GET_CURRENT_RESPONSE, &args![menu_topic]).u32();
         let speaker = open_menu_speaker(e);
         e.vcall(speaker, 0x264, &args![0.0f32, response, 0u32]);

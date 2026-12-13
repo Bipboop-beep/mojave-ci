@@ -1750,7 +1750,11 @@ pub fn start_menu_close(e: &mut Engine, delete_on_fade: u8) {
         }
     }
     let menu = start_menu_global(e);
-    if menu.is_null() || e.call(0x007c_e8f0, &engine_core::args![menu]).bool() {
+    if menu.is_null()
+        || e.inline_helper()
+            .call(0x007c_e8f0, &engine_core::args![menu])
+            .bool()
+    {
         return;
     }
     if e.call(IN_DIALOG, &args![]).bool() {
@@ -2097,7 +2101,8 @@ pub fn start_menu_do_gamepad(
         }
         let mode = e.mem.u32(start_menu_global(e).addr() + 0x1c8);
         if mode == 3
-            && e.call(0x007c_e8f0, &engine_core::args![this.cast::<()>()])
+            && e.inline_helper()
+                .call(0x007c_e8f0, &engine_core::args![this.cast::<()>()])
                 .bool()
         {
             let item = e.call(LIST_BOX_HIGHLIGHTED_ITEM, &args![options]).u32();
@@ -3793,7 +3798,8 @@ pub fn start_menu_choose_back(e: &mut Engine) {
         }
         BackStage::SaveLoad => {
             let menu = start_menu_global(e);
-            e.call(0x007c_fd20, &engine_core::args![menu.cast::<()>()]);
+            e.inline_helper()
+                .call(0x007c_fd20, &engine_core::args![menu.cast::<()>()]);
             let menu = start_menu_global(e);
             e.vcall(menu.addr() + 0x174, 0, &args![0u32]);
             let menu = start_menu_global(e);
@@ -4183,7 +4189,10 @@ fn audio_level_slider(
         e.call(FLOAT_TABLE_SET, &args![index, value]);
         e.call(FLOAT_SET, &args![target, value]);
     } else {
-        let current = e.call(0x007d_1d00, &engine_core::args![index as i32]).f32();
+        let current = e
+            .inline_helper()
+            .call(0x007d_1d00, &engine_core::args![index as i32])
+            .f32();
         let first = range_ratio(f64::from(current), min, max);
         store_slider_step(e, option, 0x14, first);
         let default = setting_float(e, default_setting);
