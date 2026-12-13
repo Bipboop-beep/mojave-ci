@@ -2805,7 +2805,10 @@ pub fn script_apply_image_space_modifier(e: &mut Engine, a: ScriptArgs) -> bool 
     let Some([form, strength]) = a.parse_into(e, [0, 1.0f32.to_bits()]) else {
         return false;
     };
-    e.call(IMAGE_SPACE_MODIFIER_TRIGGER, &args![form, strength, 0u32]);
+    e.call(
+        IMAGE_SPACE_MODIFIER_TRIGGER,
+        &args![form, x87_quiet_bits(strength), 0u32],
+    );
     true
 }
 
@@ -5133,6 +5136,7 @@ pub fn fn_005bb4f0(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([first, second, third, _]) = a.parse_into(e, defaults) else {
         return false;
     };
+    let [first, second, third] = [first, second, third].map(x87_quiet_bits);
     e.call(FN_007E4FE0, &args![first, second, third]);
     true
 }

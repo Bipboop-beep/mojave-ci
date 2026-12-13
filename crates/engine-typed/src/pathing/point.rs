@@ -161,7 +161,8 @@ pub fn length_2d(e: &mut Engine, this: Ptr<Point2>) -> f32 {
 /// saves and restores the x87 control word through `_ctrlfp`, the engine's copy of it too, and
 /// it is not among the hot callees.
 pub fn abs(e: &mut Engine, value: f32) -> f32 {
-    e.call(FLOAT_ABS, &args![value]).f32()
+    e.call(FLOAT_ABS, &args![engine_core::x87::x87_quiet(value)])
+        .f32()
 }
 
 // Typed from 004579e0

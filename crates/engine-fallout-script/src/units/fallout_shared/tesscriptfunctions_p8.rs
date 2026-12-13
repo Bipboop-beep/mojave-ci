@@ -2136,7 +2136,7 @@ pub fn fn_005de670(e: &mut Engine, a: ScriptArgs) -> bool {
         e.call(
             ADD_ITEM_00487A00,
             &args![
-                container + 0x30,
+                container.wrapping_add(0x30),
                 container,
                 number & 0xffff,
                 1u32,
