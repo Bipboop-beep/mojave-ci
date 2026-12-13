@@ -65,14 +65,13 @@ fn complete_basis(e: &mut Engine, data: u32, index: u32) -> u32 {
     let normal = data + BASIS + 0x10 * index;
     let quiet: [f32; 3] = [0, 1, 2].map(|lane| x87_quiet(e.mem.f32(normal + 4 * lane)));
     let magnitude = quiet.map(f32::abs);
-    let greater = |a: f32, b: f32| a.partial_cmp(&b) == Some(Ordering::Greater);
-    let (smallest, mut chosen, other) = if greater(magnitude[0], magnitude[1]) {
+    let (smallest, mut chosen, other) = if magnitude[0] > magnitude[1] {
         (magnitude[1], 1usize, 0usize)
     } else {
         (magnitude[0], 0usize, 1usize)
     };
 
-    if !greater(smallest, magnitude[2]) {
+    if smallest <= magnitude[2] || smallest.is_nan() || magnitude[2].is_nan() {
         chosen = 2;
     }
     let row = data + BASIS + 0x10 * ((index + 1) % 3);
