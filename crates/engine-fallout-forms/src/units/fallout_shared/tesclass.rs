@@ -297,11 +297,11 @@ pub fn tes_class_save(e: &mut Engine, this: Ptr<TESClass>) {
     e.call(SAVE_DESCRIPTION, &args![at + 0x24]);
     e.call(SAVE_TEXTURE, &args![at + 0x2c, CHUNK_ICON]);
     if e.call(SAVE_SWAPS, &args![]).u8() != 0 {
-        fn_005f68d0(e, Ptr::new(at + 0x44));
+        e.inline_helper().call(0x005f_68d0, &args![at + 0x44]);
     }
     e.call(ADD_CHUNK_DATA, &args![CHUNK_DATA, at + 0x44, 0x1cu32]);
     if e.call(SAVE_SWAPS, &args![]).u8() != 0 {
-        fn_005f68d0(e, Ptr::new(at + 0x44));
+        e.inline_helper().call(0x005f_68d0, &args![at + 0x44]);
     }
     e.with_stack(8, |e, attributes| {
         e.call(PACK_ATTRIBUTES, &args![at + 0x38, attributes]);

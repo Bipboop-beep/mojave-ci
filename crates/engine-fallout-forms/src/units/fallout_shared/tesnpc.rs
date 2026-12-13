@@ -295,7 +295,7 @@ pub fn tesnpc_tesnpc(e: &mut Engine, this: Ptr<TESNPC>) -> Ptr<TESNPC> {
     e.call(0x0096_a2d0, &args![base + 0x1dc]);
     e.call(0x0060_b9e0, &args![base + 0x1fc, 0u32, 1u32]);
     e.call(0x004f_15a0, &args![this, 0x2au32]);
-    tesnpc_initialize_data(e, this);
+    e.inline_helper().call(0x0060_1570, &args![this]);
     e.call(0x0047_ef50, &args![base + COMPONENT_AI_FORM, 0x32u32, 0u32]);
     e.call(0x0047_ee00, &args![base + COMPONENT_AI_FORM, 0u32, 0u32]);
     e.call(0x0047_eed0, &args![base + COMPONENT_AI_FORM, 2u32, 0u32]);
@@ -1257,7 +1257,7 @@ pub fn fn_006044e0(e: &mut Engine, this: Ptr<TESNPC>, index: i32, slot: Ptr) {
         return;
     }
     if index >= 1 {
-        let texture = bs_face_gen_manager_get_default_base_modulation_texture(e);
+        let texture = e.inline_helper().call(0x0060_45f0, &args![]).u32();
         e.call(NI_POINTER_ASSIGN, &args![slot, texture]);
         return;
     }
@@ -3692,7 +3692,7 @@ pub fn fn_00607420(
                             &engine_core::args![Ptr::<()>::new(table), value],
                         );
                         let value = e.mem.f32(second);
-                        fn_00607810(e, Ptr::new(table), 0, value);
+                        e.inline_helper().call(0x0060_7810, &args![table, 0u32, value]);
                         e.call(0x0064_9fe0, &args![first, second]);
                         e.call(0x0064_a070, &args![first, third]);
                         let (low, high) = (e.mem.f32(second), e.mem.f32(third));
@@ -4660,7 +4660,7 @@ pub fn fn_0060a950(e: &mut Engine, this: Ptr<TESNPC>, eyes: Ptr) {
                     let held = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, texture));
                     e.call(0x005b_8fc0, &args![property, held]);
                     e.call(0x004f_3200, &args![property, 3u32]);
-                    fn_0060aeb0(e, Ptr::new(property), 2);
+                    e.inline_helper().call(0x0060_aeb0, &args![property, 2u32]);
                     for pointer in [left, right] {
                         let node =
                             typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer));
@@ -5772,13 +5772,9 @@ pub fn fn_0060b410(e: &mut Engine, this: Ptr<Fr2Matrix>, count: u32, value: f32)
             let proxy = e.mem.u32(end);
             let position = e.mem.u32(end + 4);
             let size = e.call(VECTOR_SIZE, &args![this]).u32();
-            fn_0060b4d0(
-                e,
-                this,
-                proxy,
-                position,
-                count.wrapping_sub(size),
-                Ptr::new(f),
+            e.inline_helper().call(
+                0x0060_b4d0,
+                &args![this, proxy, position, count.wrapping_sub(size), f],
             );
         } else {
             let size = e.call(VECTOR_SIZE, &args![this]).u32();
@@ -5787,7 +5783,10 @@ pub fn fn_0060b410(e: &mut Engine, this: Ptr<Fr2Matrix>, count: u32, value: f32)
                 let end_proxy = e.mem.u32(end);
                 let end_position = e.mem.u32(end + 4);
                 let begin = e.call(VECTOR_BEGIN, &args![this, f + 0x10]).u32();
-                let target = fn_0060b820(e, Ptr::new(begin), Ptr::new(f + 0x18), count);
+                let target = e
+                    .inline_helper()
+                    .call(0x0060_b820, &args![begin, f + 0x18, count])
+                    .ptr::<()>();
                 let proxy = e.mem.u32(target.addr());
                 let position = e.mem.u32(target.addr() + 4);
                 e.call(

@@ -135,7 +135,7 @@ pub fn bgs_save_game_buffer_invoke_change_flags_2(e: &mut Engine, this: Ptr, buf
         crate::forms::tesform::write_flags(e, crate::word_as(this), crate::word_as(buffer))
     );
     let has = e.with_stack(FRAME_BYTES, |e, flags| {
-        let word = engine_core::typed_call!(crate::extra_data::FAMILY, 0x0042_8110, crate::extra_data::classes::save_kind_to(e, crate::word_as(buffer), crate::word_as(flags)); words buffer, flags, CHANGE_BIT);
+        let word = engine_core::typed_call!(crate::extra_data::FAMILY, 0x0042_8110, crate::extra_data::classes::save_kind_to(e, crate::word_as(buffer), crate::word_as(flags)); words buffer, flags; unused CHANGE_BIT);
         engine_core::typed_call!(crate::extra_data::FAMILY, 0x0042_80f0, crate::extra_data::classes::has_any(e, crate::word_as(word), crate::word_as(CHANGE_BIT)))
     });
     if has {
@@ -161,7 +161,7 @@ pub fn bgs_load_game_buffer_update_change_flags(e: &mut Engine, this: Ptr, buffe
         crate::forms::tesform::read_flags(e, crate::word_as(this), crate::word_as(buffer))
     );
     let has = e.with_stack(FRAME_BYTES, |e, flags| {
-        let word = engine_core::typed_call!(crate::extra_data::FAMILY, 0x0042_8110, crate::extra_data::classes::save_kind_to(e, crate::word_as(buffer), crate::word_as(flags)); words buffer, flags, CHANGE_BIT);
+        let word = engine_core::typed_call!(crate::extra_data::FAMILY, 0x0042_8110, crate::extra_data::classes::save_kind_to(e, crate::word_as(buffer), crate::word_as(flags)); words buffer, flags; unused CHANGE_BIT);
         engine_core::typed_call!(crate::extra_data::FAMILY, 0x0042_80f0, crate::extra_data::classes::has_any(e, crate::word_as(word), crate::word_as(CHANGE_BIT)))
     });
     if has {
@@ -202,7 +202,7 @@ pub fn clear(e: &mut Engine, this: Ptr, buffer: u32) {
         crate::dispatch::refs::nothing_2(e, crate::word_as(this), crate::word_as(buffer))
     );
     let has = e.with_stack(FRAME_BYTES, |e, flags| {
-        let word = engine_core::typed_call!(crate::extra_data::FAMILY, 0x0042_ce30, crate::extra_data::classes::buffer_flags_to(e, crate::word_as(buffer), crate::word_as(flags)); words buffer, flags, CHANGE_BIT);
+        let word = engine_core::typed_call!(crate::extra_data::FAMILY, 0x0042_ce30, crate::extra_data::classes::buffer_flags_to(e, crate::word_as(buffer), crate::word_as(flags)); words buffer, flags; unused CHANGE_BIT);
         engine_core::typed_call!(crate::extra_data::FAMILY, 0x0042_80f0, crate::extra_data::classes::has_any(e, crate::word_as(word), crate::word_as(CHANGE_BIT)))
     });
     if has {

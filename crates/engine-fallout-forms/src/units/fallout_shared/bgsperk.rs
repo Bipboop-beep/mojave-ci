@@ -812,7 +812,7 @@ pub fn bgs_perk_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     if !e.vcall(entry.addr(), 0x2c, &args![file]).bool() {
                         return false;
                     }
-                    fn_005eb410(e, this, entry);
+                    e.inline_helper().call(0x005e_b410, &args![this, entry]);
                     true
                 });
                 if !added {
@@ -1625,7 +1625,7 @@ pub fn bgs_entry_point_perk_entry_compare(e: &mut Engine, this: Ptr, other: Ptr)
 /// index and the condition's `Save`; the function data's slot 0x10 when
 /// there is one; then `PRKF`.
 pub fn bgs_entry_point_perk_entry_save(e: &mut Engine, this: Ptr) {
-    fn_005e9620(e, this, 2);
+    e.inline_helper().call(0x005e_9620, &args![this, 2u8]);
     let base = this.addr();
     save_swapped_block(e, CHUNK_DATA, base + 8, 3);
     let mut index = 0u8;

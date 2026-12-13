@@ -188,7 +188,7 @@ pub fn tes_load_screen_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     e.mem.set_u32(local.addr(), block);
                     e.call(GET_CHUNK_DATA, &args![file, block, 0xcu32]);
                     if e.call(NEEDS_BYTE_SWAP, &args![file]).bool() {
-                        fn_005a6b10(e, Ptr::new(block));
+                        e.inline_helper().call(0x005a_6b10, &args![block]);
                     }
                     e.call(0x005a_e3d0, &args![base + 0x2c, local]);
                 });

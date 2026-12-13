@@ -483,7 +483,8 @@ pub fn tes_response_get_audio_full_path(
             e.call(STRING_DESTRUCT, &args![full]);
             value
         };
-        tes_response_get_audio_filename(e, this, quest, topic, info, Ptr::new(filename));
+        e.inline_helper()
+            .call(0x0061_7400, &args![this, quest, topic, info, filename]);
         let mut voice = 0u32;
         let file = e.call(GET_FILE, &args![info, 0u32]).u32();
         if file == 0 {
