@@ -28,6 +28,7 @@
 //!   docs/ENGINE_CRATE.md): an `as` from a float to an integer, `core::arch` or another x86
 //!   assumption, decompiled text (C++ words, paths into a decompilation, placeholder names
 //!   made from an address), a malformed marker, or a typed function with no marker;
+//! * a `typed_call!` whose direct arguments disagree with its explicit words or registers;
 //! * a direct Rust call to an address in `crates/engine-core/data/overridable.tsv`: none in
 //!   typed code, and the translations' own stay at the count the table holds, so no new one
 //!   appears (`overridable_addresses_are_called_by_address`).
@@ -1996,6 +1997,8 @@ fn parse_overridable(text: &str) -> Result<Vec<Overridable>, String> {
 struct Registration {
     address: u32,
     name: String,
+    /// The argument types in `entry!`. A raw `AbiFn` receives the whole slice.
+    parameters: Option<Vec<String>>,
     /// The module it is in as far as text can say: the path's last module, else the file's.
     module: String,
     rel: String,
@@ -2023,9 +2026,9 @@ fn parent_module(rel: &str) -> &str {
     parts.next().unwrap_or("")
 }
 
-/// (address, path as written, line index) of each registration in `code`: `entry!(0x.., path::name(..)`
-/// and `(0x.., name as AbiFn)`.
-fn registered_paths(code: &str) -> Vec<(u32, String, usize)> {
+/// (address, path as written, line index, parameter list) of each registration in `code`:
+/// `entry!(0x.., path::name(..)` and `(0x.., name as AbiFn)`.
+fn registered_paths(code: &str) -> Vec<(u32, String, usize, Option<&str>)> {
     let line_of = |at: usize| code[..at].bytes().filter(|c| *c == b'\n').count();
     let mut out = Vec::new();
     let mut from = 0;
@@ -2046,7 +2049,13 @@ fn registered_paths(code: &str) -> Vec<(u32, String, usize)> {
             .map(char::from)
             .collect();
         if !path.is_empty() {
-            out.push((address, path, line_of(at)));
+            let args = after.trim_start()[path.len()..].trim_start();
+            out.push((
+                address,
+                path,
+                line_of(at),
+                group(args).map(|(list, _)| list),
+            ));
         }
     }
     let mut from = 0;
@@ -2057,7 +2066,7 @@ fn registered_paths(code: &str) -> Vec<(u32, String, usize)> {
         if let Some(head) = code[..start].trim_end().strip_suffix(',') {
             let open = head.rfind('(').map_or(0, |o| o + 1);
             if let Some(address) = hex_literal(head[open..].trim()) {
-                out.push((address, name.to_string(), line_of(at)));
+                out.push((address, name.to_string(), line_of(at), None));
             }
         }
     }
@@ -2069,7 +2078,7 @@ fn registrations(rel: &str, code: &str) -> Vec<Registration> {
     let imports = file_imports(code);
     registered_paths(code)
         .into_iter()
-        .map(|(address, path, _)| {
+        .map(|(address, path, _, list)| {
             let mut segments = path.rsplit("::");
             let name = segments.next().unwrap_or("").to_string();
             let module = match segments.next() {
@@ -2086,6 +2095,7 @@ fn registrations(rel: &str, code: &str) -> Vec<Registration> {
             Registration {
                 address,
                 name,
+                parameters: list.map(|s| arguments(s).into_iter().map(str::to_string).collect()),
                 module,
                 rel: rel.to_string(),
             }
@@ -2370,46 +2380,29 @@ fn names_a_registration(before: &str) -> bool {
 
 /// A `typed_call!` in code, in any bracket form.
 #[derive(Debug, PartialEq)]
-struct TypedCallSite {
+struct TypedCallSite<'a> {
     /// The line, from 0.
     line: usize,
     /// Its address: `Err` with the text when that isn't a literal.
     address: Result<u32, String>,
     /// The path of the function it calls directly.
     path: Vec<String>,
+    call: &'a str,
 }
 
-fn typed_call_sites(code: &str) -> Vec<TypedCallSite> {
+fn typed_call_sites(code: &str) -> Vec<TypedCallSite<'_>> {
     let mut out = Vec::new();
     let mut from = 0;
     while let Some(k) = code[from..].find("typed_call!") {
         let at = from + k;
         from = at + 11;
         let rest = code[from..].trim_start();
-        if !rest.starts_with(['(', '[', '{']) {
+        let Some((body, _)) = group(rest) else {
             continue;
-        }
-        // The arguments at the top level: the family, the address, the call.
-        let mut parts = Vec::new();
-        let (mut depth, mut part) = (0, 1);
-        for (i, c) in rest.char_indices() {
-            match c {
-                '(' | '[' | '{' => depth += 1,
-                ')' | ']' | '}' => {
-                    depth -= 1;
-                    if depth == 0 {
-                        parts.push(&rest[part..i]);
-                        break;
-                    }
-                }
-                ',' if depth == 1 && parts.len() < 2 => {
-                    parts.push(&rest[part..i]);
-                    part = i + 1;
-                }
-                _ => {}
-            }
-        }
-        let [family, address, call] = parts[..] else {
+        };
+        let mut parts = body.splitn(3, top_level(','));
+        let (Some(family), Some(address), Some(call)) = (parts.next(), parts.next(), parts.next())
+        else {
             continue;
         };
         // The macro's own `@bind` arms pass `$addr` on.
@@ -2424,6 +2417,7 @@ fn typed_call_sites(code: &str) -> Vec<TypedCallSite> {
             .map(char::from)
             .collect();
         out.push(TypedCallSite {
+            call,
             line: code[..at].bytes().filter(|c| *c == b'\n').count(),
             address: hex_literal(address).ok_or_else(|| address.to_string()),
             path: path
@@ -2434,6 +2428,186 @@ fn typed_call_sites(code: &str) -> Vec<TypedCallSite> {
         });
     }
     out
+}
+
+/// Delimiters in nested calls, blocks and arrays belong to the expression.
+fn top_level(delimiter: char) -> impl FnMut(char) -> bool {
+    let mut depth = 0;
+    move |c| match c {
+        '(' | '[' | '{' => {
+            depth += 1;
+            false
+        }
+        ')' | ']' | '}' if depth > 0 => {
+            depth -= 1;
+            false
+        }
+        _ => c == delimiter && depth == 0,
+    }
+}
+
+/// Contents of the first bracket group and the text after it.
+fn group(text: &str) -> Option<(&str, &str)> {
+    let close = match text.as_bytes().first()? {
+        b'(' => ')',
+        b'[' => ']',
+        b'{' => '}',
+        _ => return None,
+    };
+    text[1..].split_once(top_level(close))
+}
+
+fn arguments(list: &str) -> Vec<&str> {
+    list.split(top_level(','))
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .collect()
+}
+
+fn wrapped<'a>(expr: &'a str, prefix: &str) -> Option<&'a str> {
+    let (inner, after) = group(expr.strip_prefix(prefix)?.trim_start())?;
+    after
+        .is_empty()
+        .then(|| inner.trim().trim_end_matches(',').trim_end())
+}
+
+/// Compare the whole literal. In particular, a different high byte in a pushed word
+/// matters even when the Rust parameter would discard it.
+fn word_literal(expr: &str) -> Option<u32> {
+    match expr {
+        "false" => return Some(0),
+        "true" => return Some(1),
+        "u32::MAX" => return Some(u32::MAX),
+        _ => {}
+    }
+    if !expr.starts_with(|c: char| c.is_ascii_digit()) {
+        return None;
+    }
+    let digits = ["u8", "i8", "u16", "i16", "u32", "i32"]
+        .into_iter()
+        .find_map(|suffix| expr.strip_suffix(suffix))
+        .unwrap_or(expr)
+        .replace('_', "");
+    if let Some(hex) = digits.strip_prefix("0x") {
+        u32::from_str_radix(hex, 16).ok()
+    } else {
+        digits.parse().ok()
+    }
+}
+
+/// A cast to a full word preserves the integer bits that `Arg::put` would push.
+/// Only drop it when it applies to the whole expression. Never strip a narrowing
+/// cast from the pushed side, even when the direct parameter reads just a byte.
+fn uncast_word(s: &str) -> &str {
+    wrapped(s, "u32::from")
+        .or_else(|| {
+            s.strip_suffix(" as u32")
+                .or_else(|| s.strip_suffix(" as i32"))
+                .filter(|operand| cast_operand(s, operand.len()) == *operand)
+        })
+        .unwrap_or(s)
+}
+
+fn same_word(arg: &str, word: &str, parameter: &str) -> bool {
+    let mut value = arg;
+    if let Some(inner) = wrapped(arg, "crate::word_as").or_else(|| wrapped(arg, "word_as")) {
+        value = inner;
+    } else if parameter == "u8" {
+        value = wrapped(arg, "crate::crt::low_byte")
+            .or_else(|| arg.strip_suffix(".to_le_bytes()[0]"))
+            .unwrap_or(arg);
+    } else if parameter == "Ptr" || parameter.starts_with("Ptr<") {
+        value = wrapped(arg, "Ptr::new")
+            .or_else(|| wrapped(arg, "engine_core::Ptr::new"))
+            .or_else(|| arg.strip_suffix(".cast()"))
+            .unwrap_or(arg);
+    }
+    let (value, word) = (uncast_word(value), uncast_word(word));
+    value == word || word_literal(value).is_some_and(|v| Some(v) == word_literal(word))
+}
+
+/// The direct run can be replaced by a stand-in. Check its arguments here even when
+/// the differential test only observes the words passed by address.
+fn word_mismatch(call: &str, registration: &Registration) -> Option<String> {
+    if !call.contains(';') {
+        return None;
+    }
+    let (args, tail) = group(&call[call.find('(')?..])?;
+    let tail = tail.trim_start().strip_prefix(';')?.trim_start();
+    let mode = ["words", "registers"]
+        .into_iter()
+        .find(|mode| tail.starts_with(mode))?;
+    let mut lists = tail[mode.len()..].split(top_level(';'));
+    let words = arguments(lists.next()?);
+    let unused = lists.next();
+    if let Some(tail) = unused {
+        let rest = tail.trim_start().strip_prefix("unused");
+        if mode != "words"
+            || words.is_empty()
+            || rest.map_or(true, |s| arguments(s).is_empty())
+            || lists.next().is_some()
+        {
+            return Some("expected a nonempty trailing `; unused` list after `; words`".into());
+        }
+    }
+    let direct = arguments(args);
+    let (_, args) = direct.split_first()?;
+    let mut consumed = Vec::new();
+    if let Some(parameters) = &registration.parameters {
+        if parameters.len() != args.len() {
+            return Some(format!(
+                "expected {} Rust arguments, got {}",
+                parameters.len(),
+                args.len()
+            ));
+        }
+        if parameters.is_empty() {
+            return unused.map(|_| "a parameterless callee needs no `; unused` marker".into());
+        }
+        for (&arg, ty) in args.iter().zip(parameters) {
+            if ty.rsplit("::").next() == Some("VarArgs") {
+                if unused.is_some() {
+                    return Some("variable arguments consume all remaining words".into());
+                }
+                let Some(values) = wrapped(arg, "crate::scripts::run_manager::VarArgs")
+                    .and_then(|v| wrapped(v, "vec!"))
+                else {
+                    return Some(format!("cannot read variable arguments in `{arg}`"));
+                };
+                consumed.extend(arguments(values).into_iter().map(|v| (v, "u32")));
+            } else {
+                consumed.push((arg, ty.as_str()));
+            }
+        }
+    } else {
+        if unused.is_some() {
+            return Some("a raw argument slice receives all words".into());
+        }
+        let Some(values) = args
+            .first()
+            .filter(|_| args.len() == 1)
+            .and_then(|arg| wrapped(arg, "&args!"))
+        else {
+            return Some("write the raw argument slice with `&args![...]`".into());
+        };
+        consumed.extend(arguments(values).into_iter().map(|v| (v, "u32")));
+    }
+    if consumed.len() != words.len() {
+        return Some(format!(
+            "word count differs between the Rust arguments ({}) and `; {mode}` ({})",
+            consumed.len(),
+            words.len()
+        ));
+    }
+    for (i, ((arg, ty), word)) in consumed.into_iter().zip(words).enumerate() {
+        if !same_word(arg, word, ty) {
+            return Some(format!(
+                "Rust argument `{arg}` differs from `; {mode}` word {} (`{word}`)",
+                i + 1
+            ));
+        }
+    }
+    None
 }
 
 /// `code` with its test modules blanked, lines kept.
@@ -2555,7 +2729,7 @@ fn typed_cross_file_findings(
         let imports = file_imports(code);
         if in_typed_dir {
             // A function registered in a typed folder has the marker for that address above it.
-            for (address, path, line) in registered_paths(code) {
+            for (address, path, line, _) in registered_paths(code) {
                 let name = path.rsplit("::").next().unwrap_or("").to_string();
                 if !marked.contains(&(address, name.clone())) {
                     found.push((
@@ -2592,19 +2766,21 @@ fn typed_cross_file_findings(
                                     .join(", ")
                             })
                         ))
-                    } else if !registered.is_some_and(|list| {
-                        list.iter().any(|r| {
+                    } else if let Some(registration) = registered.and_then(|list| {
+                        list.iter().find(|r| {
                             may_be(&called, rel, &imports, r)
                                 && marked_in.contains(&(*address, r.module.clone(), r.name.clone()))
                         })
                     }) {
+                        word_mismatch(site.call, registration).map(|why| {
+                            format!("typed_call! at {address:08x} (`{}`): {why}", called.name)
+                        })
+                    } else {
                         Some(format!(
                             "typed_call! at {address:08x} calls `{}` directly, which has no typed \
                              marker for that address: it would skip the typed version",
                             called.name
                         ))
-                    } else {
-                        None
                     }
                 }
                 (Ok(address), None) => {
@@ -2940,6 +3116,7 @@ fn typed_function_findings(
             }
             let marked = Registration {
                 address,
+                parameters: None,
                 name: name.clone(),
                 module,
                 rel: rel.clone(),
@@ -5317,6 +5494,119 @@ mod typed_rules {
         }
     }
 
+    fn call_findings(parameters: &str, call: &str) -> Vec<String> {
+        let entry = if parameters == "&[u32]" {
+            "(0x0012_3460, take as AbiFn)".to_string()
+        } else {
+            format!("entry!(0x0012_3460, take({parameters}))")
+        };
+        let signature = parameters
+            .split_terminator(',')
+            .map(|ty| format!(", _: {}", ty.trim()))
+            .collect::<String>();
+        let leaf = format!(
+            "{}\npub fn take(e: &mut Engine{signature}) {{}}\n{entry}",
+            marker("00123460")
+        );
+        let caller = format!(
+            "fn f(e: &mut Engine) {{\n    typed_call![F, 0x0012_3460, leaf::take{call}];\n}}"
+        );
+        findings("", &[("leaf.rs", &leaf), ("caller.rs", &caller)])
+    }
+
+    #[test]
+    fn typed_call_matches_explicit_words_in_order() {
+        let types = "Ptr, u8, u8";
+        for mode in ["words", "registers"] {
+            let call = |args: &str| {
+                format!(
+                    "(e, crate::word_as(get(a, [x, y])), {args},);\n \
+                     {mode} get(a, [x, y]), 1u32, 0u32,"
+                )
+            };
+            assert_eq!(call_findings(types, &call("1u8, 0u8")), NONE);
+            for args in ["0u8, 1u8", "2u8, 0u8", "word_as(0x101u32), 0u8"] {
+                let found = call_findings(types, &call(args));
+                assert_eq!(found.len(), 1, "{found:?}");
+                assert!(
+                    found[0].starts_with("caller.rs:2: typed_call! at 00123460"),
+                    "{found:?}"
+                );
+                assert!(
+                    found[0].contains(&format!("`; {mode}` word 2")),
+                    "{found:?}"
+                );
+            }
+            assert_eq!(call_findings("", &format!("(e); {mode} a, b")), NONE);
+            assert!(!call_findings("u32", &format!("(e); {mode} a")).is_empty());
+        }
+        for call in ["(e, a, b)", "(e, a, b); inline"] {
+            assert_eq!(call_findings("u32, u32", call), NONE);
+        }
+    }
+
+    #[test]
+    fn typed_call_only_ignores_an_explicit_unused_tail() {
+        let check = |call| call_findings("u32, u32", call);
+        assert_eq!(check("(e, a, b); words a, b; unused c, d,"), NONE);
+        for call in [
+            "(e, a, b); words a, b, c",
+            "(e, b, a); words a, b; unused c",
+            "(e, a, b); words a; unused b, c",
+            "(e, a, b); words a, b; unused",
+            "(e, a, b); registers a, b; unused c",
+        ] {
+            assert!(!check(call).is_empty(), "{call}");
+        }
+    }
+
+    #[test]
+    fn typed_call_keeps_the_width_of_register_words() {
+        for (ty, call) in [
+            ("i32", "(e, size as i32); words size"),
+            ("u8", "(e, flag); words flag as u32"),
+            ("u8", "(e, flag); registers u32::from(flag)"),
+            ("bool", "(e, true); words 0x01u32"),
+            ("u8", "(e, crate::crt::low_byte(flags)); registers flags"),
+            ("Ptr", "(e, Ptr::new(0)); words 0u32"),
+            (
+                "u32",
+                "(e, word_as({ let x = f(a, b); x })); words { let x = f(a, b); x }",
+            ),
+        ] {
+            assert_eq!(call_findings(ty, call), NONE, "{call}");
+        }
+        for call in [
+            "(e, word_as(flags)); registers flags as u8",
+            "(e, word_as(flags as u8)); registers flags",
+            "(e, word_as(flags)); registers flags.to_le_bytes()[0]",
+            "(e, word_as(flags)); registers flags as u64",
+            "(e, word_as(flags)); registers flags & 0xff",
+            "(e, 1u8); registers 0x101u32",
+            "(e, 1u8); words 0x01u32 + 1",
+            "(e, word_as(a) + f(b)); words a",
+        ] {
+            assert!(!call_findings("u8", call).is_empty(), "{call}");
+        }
+    }
+
+    #[test]
+    fn typed_call_checks_every_word_in_a_slice_or_variable_tail() {
+        for (ty, args) in [
+            ("&[u32]", "&args![a, b, c]"),
+            (
+                "u32, run_manager::VarArgs",
+                "a, crate::scripts::run_manager::VarArgs(vec![b, c])",
+            ),
+        ] {
+            let check = |words| call_findings(ty, &format!("(e, {args}); words {words}"));
+            assert_eq!(check("a, b, c"), NONE);
+            for words in ["a, c, b", "a, b", "a, b; unused c", "a, b, c; unused d"] {
+                assert!(!check(words).is_empty(), "{words}");
+            }
+        }
+    }
+
     #[test]
     fn typed_call_of_an_overridable_address_is_banned() {
         let row = "00123450\t0\tJIP\n";
@@ -5397,8 +5687,8 @@ mod typed_rules {
         assert_eq!(
             registered_paths(code),
             [
-                (0x0012_3460, "x::y::name".to_string(), 0),
-                (0x0012_3450, "parse_entry".to_string(), 0)
+                (0x0012_3460, "x::y::name".to_string(), 0, Some("u32")),
+                (0x0012_3450, "parse_entry".to_string(), 0, None)
             ]
         );
     }
