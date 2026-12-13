@@ -3986,18 +3986,19 @@ pub fn hkgpmesh_query_triangle_vertex_0(
     let v0 = e.mem.u32(t + TRIANGLE_VERTEX_0);
     let v1 = e.mem.u32(t + TRIANGLE_VERTEX_1);
     let v2 = e.mem.u32(t + TRIANGLE_VERTEX_2);
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00e1_1710,
-        &args![
+        crate::havok::mesh_pools::mesh_set_plane(
+            e,
             this,
             Ptr::<()>::new(v0 + VERTEX_POSITION),
             Ptr::<()>::new(v1 + VERTEX_POSITION),
             Ptr::<()>::new(v2 + VERTEX_POSITION),
             out,
             check
-        ],
+        )
     )
-    .u8()
 }
 
 // Typed from 00e238e0

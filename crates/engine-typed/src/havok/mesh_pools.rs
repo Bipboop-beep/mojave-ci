@@ -1,4 +1,5 @@
 //! Mesh construction, pooled topology and triangle operations.
+use super::height_field_bv_tree::allocator as memory_allocator;
 use super::sdk::{load4 as load_vec, store4 as store_vec, Lanes as Vec4};
 use engine_core::prelude::*;
 use engine_core::{estimate::rcp as rcp_estimate, x87::rsqrt_estimate};
@@ -699,15 +700,6 @@ fn max_ps(dst: Vec4, src: Vec4) -> Vec4 {
             src[lane]
         }
     })
-}
-
-fn memory_allocator(e: &mut Engine) -> u32 {
-    let router = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    e.mem.u32(router + 0x10)
 }
 
 fn min_ps(dst: Vec4, src: Vec4) -> Vec4 {
