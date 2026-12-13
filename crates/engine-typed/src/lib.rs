@@ -72,6 +72,7 @@ pub mod wrapped;
 /// so a pointer goes as its address and a flag as its low byte.
 #[inline(always)]
 pub(crate) fn word_as<P: engine_core::abi::Arg>(value: impl engine_core::abi::OneWord) -> P {
+    const { assert!(P::WORDS == 1, "word_as requires a one-word parameter") };
     let mut at = 0;
     P::take(&[value.one_word()], &mut at)
 }
