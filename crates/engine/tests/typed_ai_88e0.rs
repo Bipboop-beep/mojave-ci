@@ -394,6 +394,7 @@ fn bounce() {
             e.mem.set_u32(0x7e00, this);
             vec![this]
         })
+        .goes_by_address(&[0x00c6_a0b0, 0x00c6_a350, 0x00c6_a3d0])
         .run()
         .assert_same();
 }
@@ -770,6 +771,7 @@ fn cut_limb_paths() {
             }
             vec![s.this]
         })
+        .goes_by_address(&[0x00c6_9f50, 0x00c6_a0b0, 0x00c6_a350, 0x00c6_a3d0])
         .run()
         .assert_same();
 }
@@ -808,6 +810,7 @@ fn cut_limb_cuts() {
             e.mem.set_u32(0x7ec0 + 0x10, 1);
             vec![s.this]
         })
+        .goes_by_address(&[0x00c6_9f50, 0x00c6_a350])
         .run()
         .assert_same();
 }

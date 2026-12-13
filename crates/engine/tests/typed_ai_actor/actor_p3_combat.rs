@@ -142,6 +142,7 @@ fn actor_p3_kill_and_resurrect() {
         actor_p3::actor_resurrect(Ptr<Actor>, u8, u8, u8)
     ))
     .in_world(0x0089_f780, &[Arg::This, Arg::Byte, Arg::Byte, Arg::Byte])
+    .goes_by_address(&[0x00c6_a350])
     .run()
     .assert_same();
     Diff::new(entry!(0x0089_fb80, actor_p3::fn_0089fb80(Ptr<Actor>, u8)))

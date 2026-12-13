@@ -617,6 +617,7 @@ fn controller_setup_asks_the_reference_first() {
             });
             vec![this]
         })
+        .goes_by_address(&[0x00c6_a350])
         .run()
         .assert_same();
 }

@@ -963,6 +963,7 @@ fn mobile_object_controller_world_display_and_flags() {
             |_, w, _| vec![w.this],
         )
         .plain()
+        .goes_by_address(&[0x00c6_9ee0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -981,6 +982,7 @@ fn mobile_object_controller_world_display_and_flags() {
         |_, w, _| vec![w.this, 0],
     )
     .plain()
+    .goes_by_address(&[0x00c6_9ee0, 0x00c6_9f50])
     .run()
     .assert_same();
     Diff::new(entry!(0x0093_15c0, mobile_object::show_controller(Ptr, u8)))

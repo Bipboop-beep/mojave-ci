@@ -2461,6 +2461,7 @@ fn hit_actor_attaches_the_arrow_to_the_bone() {
             e.register(OTHER_SLOTS + 0x6a4, |_, _| Ret::default());
             vec![this, 0]
         })
+        .goes_by_address(&[0x00c6_9ee0])
         .run()
         .assert_same();
 }
@@ -2545,6 +2546,7 @@ fn hit_reference_sticks_into_a_reference() {
         e.register(OTHER_SLOTS + 0xf0, |_, _| Ret::default());
         vec![this, body]
     })
+    .goes_by_address(&[0x00c6_a350])
     .run()
     .assert_same();
 }
@@ -2769,6 +2771,7 @@ fn hit_bounce_sends_the_bounce_off() {
         let body = slots_object(e, 0x20, OTHER_SLOTS);
         vec![this, body]
     })
+    .goes_by_address(&[0x00c6_a350])
     .run()
     .assert_same();
 }
@@ -2834,6 +2837,7 @@ fn hit_fall_takes_the_actor_controller_group() {
         e.register(0x0057_3ed0, |_, _| Ret::default());
         vec![this, 0]
     })
+    .goes_by_address(&[0x00c6_a350])
     .run()
     .assert_same();
 }
@@ -3090,6 +3094,7 @@ fn place_controller_builds_or_places_the_controller() {
         vec![this, shooter, case.f32(2).to_bits()]
     })
     .max_cases(16)
+    .goes_by_address(&[0x00c6_9ee0, 0x00c6_a350])
     .run()
     .assert_same();
 }
@@ -3616,6 +3621,7 @@ fn hit_target_records_lodges_or_drops_the_arrow() {
             if variant & 1 != 0 { target } else { 0 },
         ]
     })
+    .goes_by_address(&[0x00c6_a350])
     .run()
     .assert_same();
 }

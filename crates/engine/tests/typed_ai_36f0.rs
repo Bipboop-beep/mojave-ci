@@ -454,6 +454,7 @@ fn set_motion_when_asked() {
         e.register(0x71d0, |_, _| ret(0x0d00));
         vec![this]
     })
+    .goes_by_address(&[0x00c6_a350])
     .run()
     .assert_same();
 }
@@ -597,6 +598,7 @@ fn grenade_update() {
             e.register(0x7100, |_, _| st0(1.5));
             vec![this, 0.25f32.to_bits()]
         })
+        .goes_by_address(&[0x00c6_a3d0])
         .run()
         .assert_same();
 }
@@ -764,6 +766,7 @@ fn bounce_grenade() {
             e.mem.set_u32(this + 0x88, impact);
             vec![this]
         })
+        .goes_by_address(&[0x00c6_9f50])
         .run()
         .assert_same();
 }

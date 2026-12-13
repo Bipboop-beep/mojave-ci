@@ -625,6 +625,7 @@ fn actor_p5_limbs_hide_show_and_remove() {
     .on_world(&[Input::Of(&[1, 3])], true, |case| {
         vec![ACTOR, case.word(1)]
     })
+    .goes_by_address(&[0x00c6_9ee0])
     .run()
     .assert_same();
 }
@@ -637,6 +638,7 @@ fn actor_p5_limbs_velocity_and_clear() {
     ))
     .on_world(&[], false, |_| vec![ACTOR])
     .control_words(&[OTHER_THREADS])
+    .goes_by_address(&[0x00c6_a270])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -683,6 +685,7 @@ fn actor_p5_limbs_piece() {
         },
     )
     .max_cases(24)
+    .goes_by_address(&[0x00c6_9ee0, 0x00c6_a200, 0x00c6_a350])
     .run()
     .assert_same();
 }

@@ -920,6 +920,7 @@ fn actor_p4_melee_explosion_push() {
         .on_world(&[0, 2, 5, 13, 30, 32, 33, 34], &[], |_, w, _| {
             vec![w.actor, w.record]
         })
+        .goes_by_address(&[0x00c6_a350])
         .run()
         .assert_same();
 }
