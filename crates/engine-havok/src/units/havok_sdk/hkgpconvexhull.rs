@@ -1692,7 +1692,12 @@ pub fn fn_00d77320(
     let implementation = e.get(this, HkgpConvexHull::implementation);
     copy_vec(e, second.addr(), implementation.addr() + 0xe0);
     let implementation = e.get(this, HkgpConvexHull::implementation);
-    hkgp_convex_hull_impl_build(e, implementation, points, count, 1, 0)
+    e.inline_helper()
+        .call(
+            0x00d8_1510,
+            &args![implementation, points, count, 1u32, 0u32],
+        )
+        .i32()
 }
 
 // Translated from 00d77380 (decompiled, FalloutNV.exe 1.4.0.525)

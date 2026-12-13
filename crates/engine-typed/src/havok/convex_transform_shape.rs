@@ -39,7 +39,6 @@ const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const MATRIX_TO_ROTATION: u32 = 0x0062_4b10;
 /// The Havok transform shape constructor `(child, transform, 1)` (`00d5d7a0`) and
 /// `hkReferencedObject::removeReference` (`00c905b0`).
-const HK_TRANSFORM_CONSTRUCT: u32 = 0x00d5_d7a0;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const FIXED_STRING_CREATE: u32 = 0x00a5_b690;
 const SET_NAME: u32 = 0x00a5_b950;
@@ -484,12 +483,18 @@ pub fn bhk_convex_transform_shape_init(e: &mut Engine, this: Ptr, cinfo: u32) {
     let old = enter_scope(e);
     let block = allocate_havok(e, 0x60);
     let child = e.mem.u32(cinfo + 8);
-    let shape = e
-        .call(
-            HK_TRANSFORM_CONSTRUCT,
-            &args![block, child, cinfo + 0x10, 1u32],
+    let shape = typed_call!(
+        FAMILY,
+        0x00d5_d7a0,
+        super::geometry_vectors::hkp_convex_transform_shape_constructor(
+            e,
+            crate::word_as(block),
+            crate::word_as(child),
+            crate::word_as(cinfo + 0x10),
+            1
         )
-        .u32();
+    )
+    .addr();
     e.vcall(this.addr(), 0x8c, &args![shape]);
     e.call(REMOVE_REFERENCE, &args![shape]);
     e.vcall(this.addr(), 0xbc, &args![cinfo]);

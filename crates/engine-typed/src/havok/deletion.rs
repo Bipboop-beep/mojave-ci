@@ -889,7 +889,12 @@ pub fn hkasplinecompressedanimationclass_deleting_destructor(
     this: Ptr,
     flags: u8,
 ) -> Ptr {
-    destroy(e, this, flags, 0x00e3_45a0)
+    typed_call!(
+        FAMILY,
+        0x00e3_45a0,
+        super::geometry_vectors::hka_spline_compressed_animation_destructor(e, this)
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00dfbd40

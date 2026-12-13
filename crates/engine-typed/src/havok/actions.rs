@@ -492,7 +492,6 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 const BINARY_ACTION_COPY_CINFO: u32 = 0x00c8_a800;
 /// `hkpAngularDashpotAction::hkpAngularDashpotAction` (Xbox PDB):
 /// `(this, bodyA, bodyB, 0)`; answers the constructed object.
-const HKP_ANGULAR_DASHPOT_CONSTRUCT: u32 = 0x00d4_dbe0;
 /// `hkReferencedObject` release (`00c905b0`, `this` only).
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 /// The word the `bhkAngularDashpotAction` class passes to `NiGetViewerString`.
@@ -731,12 +730,18 @@ pub fn bhk_angular_dashpot_action_init(e: &mut Engine, this: Ptr, info: Ptr) {
     e.mem.set_u16(block + 4, 0x40);
     let body_a = e.mem.u32(info.addr() + 4);
     let body_b = e.mem.u32(info.addr() + 8);
-    let action = e
-        .call(
-            HKP_ANGULAR_DASHPOT_CONSTRUCT,
-            &args![block, body_a, body_b, 0u32],
+    let action = typed_call!(
+        FAMILY,
+        0x00d4_dbe0,
+        super::geometry_vectors::hkp_angular_dashpot_action_construct(
+            e,
+            crate::word_as(block),
+            body_a,
+            body_b,
+            0
         )
-        .u32();
+    )
+    .addr();
     let strength = x87_quiet_bits(e.mem.u32(info.addr() + 0x20));
     e.mem.set_u32(action + 0x30, strength);
     let damping = x87_quiet_bits(e.mem.u32(info.addr() + 0x24));

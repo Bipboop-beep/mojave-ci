@@ -696,7 +696,7 @@ fn deletion_from_00dca720() {
     Diff::new(entry!(0x00df_b7b0,deletion::hkawaveletcompressedanimationclass_deleting_destructor(Ptr,u8) -> Ptr)).family(&HAVOK)
 .with_delete(0,
         Base::Body(0x00df_b720)).run().assert_same();
-    Diff::new(entry!(0x00df_b8e0,deletion::hkasplinecompressedanimationclass_deleting_destructor(Ptr,u8) -> Ptr)).family(&HAVOK)
+    Diff::new(entry!(0x00df_b8e0,deletion::hkasplinecompressedanimationclass_deleting_destructor(Ptr,u8) -> Ptr))
 .with_delete(0,
         Base::Body(0x00e3_45a0)).run().assert_same();
     Diff::new(entry!(0x00df_bd40,deletion::deleting_destructor_42(Ptr,u8) -> Ptr))

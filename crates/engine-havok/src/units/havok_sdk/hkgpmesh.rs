@@ -624,15 +624,20 @@ pub fn fn_00e11910(e: &mut Engine, this: Ptr, triangle: Ptr) -> bool {
     let v1 = e.mem.u32(t + TRIANGLE_VERTEX_1);
     let v2 = e.mem.u32(t + TRIANGLE_VERTEX_2);
     e.with_stack(0x20, |e, plane| {
-        let ok = mesh_set_plane(
-            e,
-            this,
-            Ptr::new(v0 + VERTEX_POSITION),
-            Ptr::new(v1 + VERTEX_POSITION),
-            Ptr::new(v2 + VERTEX_POSITION),
-            plane,
-            1,
-        );
+        let ok = e
+            .inline_helper()
+            .call(
+                0x00e1_1710,
+                &args![
+                    this,
+                    Ptr::<()>::new(v0 + VERTEX_POSITION),
+                    Ptr::<()>::new(v1 + VERTEX_POSITION),
+                    Ptr::<()>::new(v2 + VERTEX_POSITION),
+                    plane,
+                    1u8
+                ],
+            )
+            .u8();
         if ok == 0 {
             return false;
         }
@@ -2275,7 +2280,7 @@ pub fn fn_00e13660(e: &mut Engine, this: Ptr, point: u32, out: Ptr, found_out: u
 /// the x87 stack and rounded to a float, divided by the double at `01034208`.
 pub fn mesh_get_volume(e: &mut Engine, this: Ptr) -> f32 {
     let mut sum_bits = 0u32;
-    if mesh_is_closed_manifold(e, this) {
+    if e.inline_helper().call(0x00e1_2920, &args![this]).bool() {
         let mut triangle = e.mem.u32(this.addr() + MESH_TRIANGLE_HEAD);
         while triangle != 0 {
             let next = e.with_stack(0x40, |e, frame| {
