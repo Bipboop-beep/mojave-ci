@@ -10,3 +10,4 @@ description = "Fills the machine-local D3DX texture cache: runs the player's d3d
 
 [dependencies]
 bsa = { path = "../../crates/bsa" }
+d3dx-tex = { path = "../../crates/d3dx-tex" }

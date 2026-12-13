@@ -1444,8 +1444,31 @@ fn fnv(seed: u64, b: &[u8]) -> u64 {
 /// The texture cache's key of one call (the same as the capture tool's `key`): the call's
 /// name, the data's length and the FNV-1a hash of the name then the data.
 pub fn texture_key(call: &str, data: &[u8]) -> String {
+    texture_key_with_tail(call, data, &[])
+}
+
+fn texture_key_with_tail(call: &str, data: &[u8], tail: &[u8]) -> String {
     let h = fnv(fnv(0xcbf2_9ce4_8422_2325, call.as_bytes()), data);
-    format!("{call}-{:x}-{h:016x}", data.len())
+    let h = fnv(h, tail);
+    format!("{call}-{:x}-{h:016x}", data.len() + tail.len())
+}
+
+/// Older captures included bytes past the last DDS level. A level drop keeps the
+/// old file size but requests a smaller allocation. Neither a mapped page nor
+/// the heap's rounded block size proves those trailing bytes belong to the file.
+fn legacy_texture_key(
+    e: &Engine,
+    call: &str,
+    data: u32,
+    size: u32,
+    bytes: &[u8],
+) -> Option<String> {
+    let end = bytes.len() as u32;
+    if end >= size || e.mem.asked_size(data)? < size {
+        return None;
+    }
+    let tail = e.mem.bytes(data.checked_add(end)?, size - end);
+    Some(texture_key_with_tail(call, bytes, &tail))
 }
 
 /// One surface of a cache entry: format, width, height, and the bytes D3DX made (`None` when
@@ -1715,7 +1738,13 @@ fn create_from_file(
             "D3DX{call}: no texture cache is set (the cache is used: {why}): {TEXTURE_CACHE_HINT}"
         );
     };
-    let cached = std::fs::read(dir.join(format!("{key}.tex"))).ok();
+    let read = |key: &str| std::fs::read(dir.join(format!("{key}.tex")));
+    let cached = match read(&key) {
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+            legacy_texture_key(e, call, data.addr(), size, &bytes).and_then(|old| read(&old).ok())
+        }
+        result => result.ok(),
+    };
     let Some(entry) = cached.as_deref().and_then(parse_cached_texture) else {
         let saved = dir.join(format!("missing-{key}.dds"));
         let _ = std::fs::create_dir_all(&dir);
@@ -2404,18 +2433,54 @@ mod tests {
     }
 
     #[test]
+    fn a_legacy_key_never_reads_beyond_the_requested_buffer() {
+        let mut e = Engine::new();
+        let file = dxt1(8, 4, 4, 40);
+        let size = file.len() as u32;
+        // The old size fits in the rounded block but exceeds the requested allocation.
+        let data = e.mem.alloc_asked(size + 1);
+        e.mem.write(data, &file);
+        let old_size = size + 2;
+        assert!(e.mem.block_size(data).unwrap() >= old_size);
+        e.mem.read_audit_begin();
+        let key = legacy_texture_key(&e, "CreateTextureFromFileInMemory", data, old_size, &file);
+        assert!(e.mem.read_audit_end().is_empty());
+        assert_eq!(key, None);
+    }
+
+    #[test]
     fn a_texture_is_made_through_the_device_from_the_file_and_the_cache() {
+        check_cached_texture(&[], false);
+        check_cached_texture(&[0xee; 24], true);
+        check_cached_texture(&[0xee; 24], false);
+    }
+
+    fn check_cached_texture(padding: &[u8], legacy: bool) {
         let mut e = Engine::new();
         set_texture_mode(&mut e, TextureMode::Dll);
         let (device, texture, levels) = texture_doubles(&mut e);
         let dir = std::env::temp_dir().join(format!("nv-rs-d3dx-test-{}", std::process::id()));
-        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::create_dir(&dir).unwrap();
         let mut file = dxt1(8, 4, 4, 40);
         file[128..144].copy_from_slice(&[0x11; 16]);
-        let key = texture_key("CreateTextureFromFileInMemory", &file);
+        let described = file.len();
+        file.extend_from_slice(padding);
+        // The two keys independently checked by d3dx-texture-capture for this fixture.
+        let key = if legacy {
+            "CreateTextureFromFileInMemory-c0-0c9caf9405a2b2bb"
+        } else {
+            "CreateTextureFromFileInMemory-a8-ff80ddc4c7ad6c9b"
+        };
+        assert_eq!(
+            texture_key(
+                "CreateTextureFromFileInMemory",
+                if legacy { &file } else { &file[..described] }
+            ),
+            key
+        );
         std::fs::write(dir.join(format!("{key}.tex")), entry_for_8x4()).unwrap();
         set_texture_cache(&mut e, dir.clone());
-        let data = e.mem.alloc(file.len() as u32);
+        let data = e.mem.alloc_asked(file.len() as u32);
         e.mem.write(data, &file);
         let out = e.mem.alloc(4);
         let hr = create_texture_from_file_in_memory(

@@ -13,10 +13,10 @@
 //! 32-bit process (`d3dx-measure serve`): `D3DXCreateTextureFromFileInMemory`, or
 //! `D3DXCreateCubeTextureFromFileInMemory` for a cube map (the game's 00e68a80 picks by the
 //! image info's resource type). Each answer is written as `<key>.tex` in the cache folder, the
-//! key being [`key`] of the call and its bytes; levels the DLL left exactly as the file stores
-//! them are marked "copy" (the platform copies those itself, by its own rule, and checks the
-//! rule agrees), the others (levels D3DX made itself: sub-block DXT levels, generated mips,
-//! converted formats) keep their bytes. `index.tsv` lists what was written.
+//! key being [`key`] of the call and the bytes through the last DDS level. Levels the DLL left
+//! exactly as stored are marked "copy" (the platform checks its rule and copies those itself).
+//! Levels D3DX made itself (sub-block DXT levels, generated mips, converted formats) keep their
+//! bytes. `index.tsv` lists what was written.
 //!
 //! The cache comes from the player's own game files: it stays on the player's machine (like the
 //! machine table) and never goes into the repository. Each player runs this once; the DLL comes
@@ -41,6 +41,14 @@ pub fn key(call: &str, data: &[u8]) -> String {
 
 fn word(d: &[u8], at: usize) -> u32 {
     u32::from_le_bytes(d[at..at + 4].try_into().unwrap())
+}
+
+/// Match the platform's `file_bytes` for both the key and the DLL input.
+fn capture_bytes(data: &[u8]) -> &[u8] {
+    match d3dx_tex::byte_len(data, data.len() as u64) {
+        Some(end) => &data[..end as usize],
+        None => data,
+    }
 }
 
 /// The file's level byte ranges, face by face (a cube stores six faces, each with its chain),
@@ -196,6 +204,7 @@ fn main() {
         } else {
             (1, "CreateTextureFromFileInMemory")
         };
+        let data = capture_bytes(data);
         let k = key(call, data);
         let file = cache.join(format!("{k}.tex"));
         if file.exists() {
@@ -211,7 +220,7 @@ fn main() {
         )
         .unwrap();
         done += 1;
-        if done % 500 == 0 {
+        if done.is_multiple_of(500) {
             eprintln!("{done} textures");
         }
     };
@@ -243,4 +252,40 @@ fn main() {
     drop(server.stdin.take());
     server.wait().unwrap();
     eprintln!("{done} textures written");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn padded_dds_uses_the_platform_cache_key() {
+        // The platform's 8x4 DXT1 cache fixture, four levels and 24 bytes of padding.
+        let mut file = vec![0u8; 128 + 40];
+        file[..4].copy_from_slice(b"DDS ");
+        for (at, value) in [
+            (4, 124),
+            (8, 0x000a_1007),
+            (12, 4),
+            (16, 8),
+            (28, 4),
+            (76, 32),
+            (80, 4),
+            (84, u32::from_le_bytes(*b"DXT1")),
+        ] {
+            file[at..at + 4].copy_from_slice(&value.to_le_bytes());
+        }
+        file[128..144].fill(0x11);
+        let mut padded = file.clone();
+        padded.extend_from_slice(&[0xee; 24]);
+        let call = "CreateTextureFromFileInMemory";
+        assert_eq!(capture_bytes(&padded), file);
+        assert_eq!(
+            key(call, capture_bytes(&padded)),
+            format!("{call}-a8-ff80ddc4c7ad6c9b")
+        );
+        assert_eq!(key(call, &padded), format!("{call}-c0-0c9caf9405a2b2bb"));
+        let truncated = &file[..file.len() - 1];
+        assert_eq!(capture_bytes(truncated), truncated);
+    }
 }
