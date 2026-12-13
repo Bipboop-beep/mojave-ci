@@ -299,7 +299,9 @@ fn new_modifier(e: &mut Engine, kind: u8, value_bits: u32) -> u32 {
     if block == 0 {
         0
     } else {
-        fn_009375b0(e, Ptr::new(block), kind, f32::from_bits(value_bits)).addr()
+        e.inline_helper()
+            .call(0x0093_75b0, &args![block, kind, f32::from_bits(value_bits)])
+            .u32()
     }
 }
 
@@ -668,7 +670,10 @@ pub fn modifier_list_save_game(e: &mut Engine, this: Ptr<ModifierList>) {
             }
             let item_address = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
             let item = e.mem.u32(item_address);
-            if fn_00937870(e, this, item) {
+            if e.inline_helper()
+                .call(0x0093_7870, &args![this, item])
+                .bool()
+            {
                 count = count.wrapping_add(1);
             }
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
@@ -683,7 +688,7 @@ pub fn modifier_list_save_game(e: &mut Engine, this: Ptr<ModifierList>) {
             let item = e
                 .mem
                 .u32(fast_slots(e, this).wrapping_add((index as u32).wrapping_mul(4)));
-            fn_00937870(e, this, item);
+            e.inline_helper().call(0x0093_7870, &args![this, item]);
             count = count.wrapping_add(1);
             index += 1;
         }
@@ -764,7 +769,7 @@ pub fn modifier_list_load_game_ov2(e: &mut Engine, this: Ptr<ModifierList>, buff
     while index < count {
         let block = e.call(ALLOCATE, &args![8u32]).u32();
         let modifier = if block != 0 {
-            fn_00937d30(e, Ptr::new(block)).addr()
+            e.inline_helper().call(0x0093_7d30, &args![block]).u32()
         } else {
             0
         };

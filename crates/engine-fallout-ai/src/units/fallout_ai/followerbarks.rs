@@ -265,8 +265,8 @@ pub fn follower_barks_trigger_follower_bark(e: &mut Engine, speaker: u32, kind: 
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         if !entry.is_null() && speaker == e.get(entry, FollowerBarkEntry::m_pSpeaker).addr() {
             let existing = e.get(entry, FollowerBarkEntry::m_eBarkType);
-            let existing_number = fn_008d5750(e, existing);
-            let new_number = fn_008d5750(e, kind);
+            let existing_number = e.inline_helper().call(0x008d_5750, &args![existing]).i32();
+            let new_number = e.inline_helper().call(0x008d_5750, &args![kind]).i32();
             if existing_number >= new_number
                 && now < e.get(entry, FollowerBarkEntry::m_tNoOtherBarksExpiration)
             {
@@ -410,7 +410,7 @@ pub fn fn_008d6000(e: &mut Engine, entry: Ptr<FollowerBarkEntry>, speaker: u32, 
 ///   the process told (slot `0x88` with 0).
 pub fn fn_008d6050(e: &mut Engine, entry: Ptr<FollowerBarkEntry>) {
     let kind = e.get(entry, FollowerBarkEntry::m_eBarkType);
-    let topic = follower_barks_get_bark_topic_by_type(e, kind);
+    let topic = e.inline_helper().call(0x008d_5910, &args![kind]).u32();
     if topic == 0 {
         return;
     }

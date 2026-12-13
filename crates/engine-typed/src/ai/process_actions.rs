@@ -33,7 +33,7 @@ fn component_scaled_group_value(e: &mut Engine, this: u32, group: u32) -> f32 {
         let factor = engine_core::typed_call!(
             super::FAMILY,
             0x008d_4f70,
-            query_get_anim_group(e, crate::word_as(this), crate::word_as(group))
+            query_get_anim_group(e, crate::word_as(this), crate::word_as(group)); inline
         );
         result = crate::native::to_float(
             (crate::native::Main24::narrow(factor) * crate::native::Main24::narrow(scaled)).wide(),

@@ -8145,8 +8145,12 @@ fn follow_look_target(e: &mut Engine, this: Ptr<PlayerCharacter>, time_step: f32
         e.set_global(LOOK_LAST_HEIGHT, height);
     }
     if e.global::<f32>(LOOK_LAST_HEIGHT) != height
-        && timed_curve_is_over(e, heading_curve)
-        && timed_curve_is_over(e, pitch_curve)
+        && e.inline_helper()
+            .call(0x0094_6280, &args![heading_curve])
+            .bool()
+        && e.inline_helper()
+            .call(0x0094_6280, &args![pitch_curve])
+            .bool()
     {
         e.set_global(LOOK_LAST_HEIGHT, height);
         changed = true;
@@ -8181,15 +8185,28 @@ fn follow_look_target(e: &mut Engine, this: Ptr<PlayerCharacter>, time_step: f32
         timed_curve_start(e, pitch_curve, pitch, angles[0], duration);
     }
     let step = e.call(0x0084_d030, &args![0x011f_6394u32]).f32();
-    timed_curve_advance(e, heading_curve, step);
+    e.inline_helper()
+        .call(0x0094_6140, &args![heading_curve, step]);
     let step = e.call(0x0084_d030, &args![0x011f_6394u32]).f32();
-    timed_curve_advance(e, pitch_curve, step);
-    let new_heading = timed_curve_value(e, heading_curve);
-    let new_pitch = timed_curve_value(e, pitch_curve);
+    e.inline_helper()
+        .call(0x0094_6140, &args![pitch_curve, step]);
+    let new_heading = e
+        .inline_helper()
+        .call(0x0094_6190, &args![heading_curve])
+        .f32();
+    let new_pitch = e
+        .inline_helper()
+        .call(0x0094_6190, &args![pitch_curve])
+        .f32();
     e.vcall(this.addr(), 0x2c4, &args![new_heading]);
     e.call(0x0093_1d90, &args![this, new_pitch]);
-    let running = timed_curve_is_over(e, heading_curve)
-        && timed_curve_is_over(e, pitch_curve)
+    let running = e
+        .inline_helper()
+        .call(0x0094_6280, &args![heading_curve])
+        .bool()
+        && e.inline_helper()
+            .call(0x0094_6280, &args![pitch_curve])
+            .bool()
         && e.mem.u8(SMOOTH_LOOK_ENABLED) != 0;
     e.call(0x007f_3bd0, &args![running as u32]);
 }
@@ -8221,8 +8238,16 @@ fn aim_at_actor(
     let mut covered = false;
     let input = e.call(0x004b_7210, &args![]).u32();
     let curves_idle = |e: &mut Engine| {
-        timed_curve_is_over(e, Ptr::new(e.global::<u32>(HEADING_CURVE)))
-            && timed_curve_is_over(e, Ptr::new(e.global::<u32>(PITCH_CURVE)))
+        let heading_curve = e.global::<u32>(HEADING_CURVE);
+        e.inline_helper()
+            .call(0x0094_6280, &args![heading_curve])
+            .bool()
+            && {
+                let pitch_curve = e.global::<u32>(PITCH_CURVE);
+                e.inline_helper()
+                    .call(0x0094_6280, &args![pitch_curve])
+                    .bool()
+            }
     };
     if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, VATS_OBJECT)) == 2
         && e.call(0x0075_5680, &args![input]).u8() != 0
@@ -10093,7 +10118,7 @@ fn queue_next_attack(e: &mut Engine, anim0: u32, weapon: u32) {
     let current = e.call(0x0049_1040, &args![anim0, 4u32]).u32();
     let start = e.call(0x0059_8040, &args![current]).f32();
     let current = e.call(0x0049_1040, &args![anim0, 4u32]).u32();
-    let end = fn_0094a070(e, Ptr::new(current));
+    let end = e.inline_helper().call(0x0094_a070, &args![current]).f32();
     let now = e.with_stack(4, |e, slot| {
         e.mem.set_f32(slot.addr(), 0.0);
         e.call(0x0049_5e40, &args![anim0, slot]);
@@ -11576,7 +11601,7 @@ fn camera_tail(
             let z = (e.mem.f32(angles + 8) as f64 * shake as f64) as f32;
             e.call(0x00a5_9540, &args![matrix, x, y, z]);
             matrix_multiply_into(e, frame, rotation, matrix);
-            fn_0094c3a0(e, shake);
+            e.inline_helper().call(0x0094_c3a0, &args![shake]);
         }
         let node = e.call(0x0055_8310, &args![camera]).u32();
         e.call(0x0044_0460, &args![node, position]);

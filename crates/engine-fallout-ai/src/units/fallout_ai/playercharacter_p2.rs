@@ -4722,7 +4722,7 @@ fn focus_turn(
     let looking = e.call(0x0093_1d70, &args![player]).f64();
     e.set_global(FOCUS_SAVED_LOOKING, looking as f32);
     e.call(0x0095_0110, &args![this, 1u32]);
-    player_character_update_first_person_zoom(e, this);
+    e.inline_helper().call(0x0095_0290, &args![this]);
     e.call(0x0095_03d0, &args![this]);
     let camera = e.mem.u32(player + 0x190);
     e.call(0x009e_a3b0, &args![camera, 0x3fu32]);
@@ -6792,7 +6792,7 @@ pub fn fn_00958ec0(e: &mut Engine, this: Ptr<PlayerCharacter>, first: u32, secon
         let third_person = e.get(this, PlayerCharacter::b3rdPerson);
         e.call(0x0095_0110, &args![this, u32::from(!third_person)]);
         if e.mem.u8(player + 0x64d) != 0 {
-            player_character_force_temp_3rd_person(e, this, 1);
+            e.inline_helper().call(0x0095_0340, &args![this, 1u32]);
         }
     }
     let progress = e.mem.u32(player + 0x210);
@@ -7911,7 +7911,7 @@ pub fn fn_0095c730(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
     e.mem.set_u8(player + 0x64c, third_person);
     if e.call(0x0095_0bb0, &args![this, 1u32]).u32() != 0 {
         if e.mem.u8(player + 0x64d) != 0 {
-            player_character_force_temp_3rd_person(e, this, 1);
+            e.inline_helper().call(0x0095_0340, &args![this, 1u32]);
         }
         let hide = u8::from(e.mem.u8(player + 0x64a) == 0);
         fn_00951a10(e, this, hide);

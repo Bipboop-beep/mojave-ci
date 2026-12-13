@@ -7299,7 +7299,7 @@ pub fn middle_high_process_set_current_weapon(
             }
             e.mem.set_u32(p + 0x114, weapon);
             e.mem.set_u32(p + 0x130, 0);
-            middle_high_process_set_weapon_flags(e, this);
+            e.inline_helper().call(0x0091_e780, &args![this]);
             let weapon_now = word(e, p, 0x114);
             let form = if weapon_now != 0 {
                 typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, weapon_now))
