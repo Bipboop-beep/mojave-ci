@@ -93,7 +93,6 @@ const PACKAGE_LOCATION_CONSTRUCTOR: u32 = 0x0067_f030;
 const PACKAGE_LOCATION_METHOD_67F140: u32 = 0x0067_f140;
 const PACKAGE_TARGET_CONSTRUCTOR: u32 = 0x0067_ff70;
 const PROCESS_LISTS_QUEUE_TARGET: u32 = 0x0097_3710;
-const FORCE_TEMP_3RD_PERSON: u32 = 0x0095_0340;
 const PLAYER_ANY_FLAG: u32 = 0x0093_a740;
 
 const REFERENCE_RADIUS: u32 = 0x0056_8cb0;
@@ -1496,7 +1495,15 @@ pub fn fn_00969260(
         0x005c_c7a0,
         crate::scripts::commands::c::fn_005cc7a0(e, crate::word_as(this), 1u8)
     );
-    e.call(FORCE_TEMP_3RD_PERSON, &args![this, 1u32]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0095_0340,
+        crate::ai::process_actions::player_character_force_temp_3rd_person(
+            e,
+            crate::word_as(this),
+            1u8
+        )
+    );
     let process = e.get(this, PlayerCharacter::pProcess).addr();
     e.vcall(process, 0x210, &args![0u32, this]);
     let process = e.get(this, PlayerCharacter::pProcess).addr();
@@ -1532,7 +1539,15 @@ pub fn fn_009694d0(e: &mut Engine, this: Ptr<PlayerCharacter>, reference: u32) {
         0x005c_c7a0,
         crate::scripts::commands::c::fn_005cc7a0(e, crate::word_as(this), 1u8)
     );
-    e.call(FORCE_TEMP_3RD_PERSON, &args![this, 1u32]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0095_0340,
+        crate::ai::process_actions::player_character_force_temp_3rd_person(
+            e,
+            crate::word_as(this),
+            1u8
+        )
+    );
     let process = e.get(this, PlayerCharacter::pProcess).addr();
     e.vcall(process, 0x210, &args![0u32, this]);
     let process = e.get(this, PlayerCharacter::pProcess).addr();

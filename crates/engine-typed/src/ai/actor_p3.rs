@@ -7758,8 +7758,6 @@ const TES_GET_CELL_PRIORITY: u32 = 0x0045_8be0;
 const MOBILE_OBJECT_GET_DESIRED_PROCESS_LEVEL: u32 = 0x0093_34b0;
 /// Process virtual slot `0x54` (takes the actor and a kind number).
 const PROCESS_SLOT_54: u32 = 0x54;
-/// `0097efe0`: thiscall on a combat controller, taking two words.
-const CONTROLLER_FORWARD_97EFE0: u32 = 0x0097_efe0;
 
 // Typed from 0089f780
 pub fn actor_resurrect(
@@ -8561,7 +8559,16 @@ pub fn fn_008a05f0(e: &mut Engine, this: Ptr<Actor>) {
 pub fn fn_008a0680(e: &mut Engine, this: Ptr<Actor>, first: u32, second: u32) {
     let controller = e.vcall(this.addr(), ACTOR_SLOT_428, &args![]).u32();
     if controller != 0 {
-        e.call(CONTROLLER_FORWARD_97EFE0, &args![controller, first, second]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0097_efe0,
+            crate::ai::process_actions::actor_update_clock_value(
+                e,
+                crate::word_as(controller),
+                first,
+                second
+            )
+        );
     }
 }
 
@@ -8573,10 +8580,6 @@ const COMBAT_DIALOGUE_MANAGER: u32 = 0x011f_1708;
 /// Returns the object at `this + 0x30` of a base form (`005d8a70` is called
 /// with it); the result goes to `008256d0`.
 const FORM_SUB_OBJECT_ACCESSOR: u32 = 0x005d_8a70;
-/// `0047ead0`: thiscall on the base form's embedded object (`+0x30`), taking
-/// a flag.
-/// `0097f580`: thiscall on the combat controller with the target and a word.
-const CONTROLLER_WORKER_97F580: u32 = 0x0097_f580;
 /// Process virtual slot `0x504` (target, flag): returns the detection record
 /// of the target, or 0.
 const PROCESS_SLOT_504: u32 = 0x504;
@@ -9192,7 +9195,16 @@ fn detect_in_frame(e: &mut Engine, this: Ptr<Actor>, target: Ptr<Actor>, param: 
     }
     let controller = e.vcall(this.addr(), ACTOR_SLOT_428, &args![]).u32();
     if controller != 0 {
-        e.call(CONTROLLER_WORKER_97F580, &args![controller, target, param]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0097_f580,
+            crate::ai::process_actions::combatcontroller_update_get_target(
+                e,
+                crate::word_as(controller),
+                crate::word_as(target),
+                crate::word_as(param)
+            )
+        );
     }
 }
 
@@ -10581,8 +10593,6 @@ const IS_DEAD_FORMAT: u32 = 0x0108_4cf0;
 const EXPORT_SETTING: u32 = 0x011e_0a30;
 /// `PlayerCharacter::ExportProgressData` (Xbox PDB).
 const PLAYER_EXPORT_PROGRESS_DATA: u32 = 0x0094_ed40;
-/// `PlayerCharacter::SetSlowMoCamera` (Xbox PDB).
-const PLAYER_SET_SLOW_MO_CAMERA: u32 = 0x0093_e530;
 const SLOW_MO_SETTING: u32 = 0x011d_00fc;
 /// The pointer that is the `this` of `fn_0089f4e0`.
 const MAGIC_SHADER_HOLDER: u32 = 0x011c_3f2c;
@@ -11036,9 +11046,17 @@ fn update_kill_counts(
             && count == 0
         {
             let factor = float_setting(e, SLOW_MO_SETTING);
-            e.call(
-                PLAYER_SET_SLOW_MO_CAMERA,
-                &args![player, this, factor, 1u32, 0xffff_ffffu32],
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0093_e530,
+                crate::ai::process_actions::player_character_set_slow_mo_camera(
+                    e,
+                    crate::word_as(player),
+                    crate::word_as(this),
+                    factor,
+                    true,
+                    0xffff_ffffu32
+                )
             );
         }
     }
@@ -13303,9 +13321,6 @@ const SETTING_ESSENTIAL_PROTECTION: u32 = 0x011e_0888;
 const FACE_ANIMATION_SLOT_D8: u32 = 0xd8;
 /// Process slot `0x610` (a state number; 3 and 4 fade the actor in).
 const PROCESS_SLOT_610: u32 = 0x610;
-/// `HighProcess::FadeIn` (Xbox PDB): thiscall on the process, takes the actor
-/// and a flag.
-const HIGH_PROCESS_FADE_IN: u32 = 0x008f_e8f0;
 /// Actor slot `0x130` (returns the actor's name for debug output).
 const ACTOR_SLOT_130: u32 = 0x130;
 /// `005b5e40`: cdecl debug print: format, stage, name, form id.
@@ -13521,7 +13536,16 @@ pub fn actor_set_life_state(e: &mut Engine, this: Ptr<Actor>, state: u32) {
         && (e.vcall(process, PROCESS_SLOT_610, &args![]).u32() == 3
             || e.vcall(process, PROCESS_SLOT_610, &args![]).u32() == 4)
     {
-        e.call(HIGH_PROCESS_FADE_IN, &args![process, this, 0u32]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x008f_e8f0,
+            crate::ai::process_actions::high_process_fade_in(
+                e,
+                crate::word_as(process),
+                crate::word_as(this),
+                0u8
+            )
+        );
     }
     if e.get(this, Actor::eLifeState) != state {
         let mark = life_state_mark(e, this);

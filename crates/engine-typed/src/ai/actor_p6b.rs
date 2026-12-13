@@ -514,7 +514,16 @@ pub fn fade_in(e: &mut Engine, this: Ptr) {
     let actor = this.addr();
     if process_type(e, actor) == 0 {
         let process = process(e, actor);
-        e.call(0x008f_e8f0, &args![process, actor, 0u32]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x008f_e8f0,
+            crate::ai::process_actions::high_process_fade_in(
+                e,
+                crate::word_as(process),
+                crate::word_as(actor),
+                0u8
+            )
+        );
     }
 }
 
@@ -524,7 +533,17 @@ pub fn fade_out(e: &mut Engine, this: Ptr) {
     let actor = this.addr();
     if process_type(e, actor) == 0 {
         let process = process(e, actor);
-        e.call(0x008f_e960, &args![process, actor, 0u32, 0u32]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x008f_e960,
+            crate::ai::process_actions::high_process_fade_out(
+                e,
+                crate::word_as(process),
+                crate::word_as(actor),
+                0u32,
+                0u8
+            )
+        );
     }
 }
 

@@ -42,7 +42,6 @@ const TEMP_WHO_DETECTS_ME_LIST: u32 = 0x26c;
 /// the list's append (`005ae3d0`, `(list, &item)`) and clear (`00470470`).
 const OPERATOR_NEW: u32 = 0x0040_1000;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
-const DETECTION_STATE_COPY: u32 = 0x008d_6fc0;
 const LIST_APPEND: u32 = 0x005a_e3d0;
 /// The actor's slot of its package of type 0x12 (+0x428) and the package's flag store (`008f6630`).
 const SLOT_PACKAGE_0X12: u32 = 0x428;
@@ -197,7 +196,15 @@ fn merge_list(e: &mut Engine, this: Ptr, from: u32, into: u32, which: u32) -> bo
             let list = e.mem.u32(this.addr() + into);
             list_append(e, list, target);
         }
-        e.call(DETECTION_STATE_COPY, &args![target, source]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x008d_6fc0,
+            crate::ai::process_actions::highprocess_update_time_stamp_value(
+                e,
+                crate::word_as(target),
+                crate::word_as(source)
+            )
+        );
         merged = true;
         e.call(OPERATOR_DELETE, &args![source]);
         node = list_next(e, node);

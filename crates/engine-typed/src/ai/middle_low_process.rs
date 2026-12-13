@@ -70,7 +70,6 @@ const MODIFIERS_CHANGED: u32 = 0x0010_0000;
 /// yet).
 const LOW_CHECK_FOR_NEW_PACKAGE: u32 = 0x0090_a1a0;
 /// `ModifierList`'s functions on the modifier lists.
-const MODIFIER_GET: u32 = 0x0093_7730;
 const MODIFIER_ADJUST: u32 = 0x0093_7480;
 const MODIFIER_SAVE_GAME_BUFFER: u32 = 0x0093_7b50;
 const MODIFIER_COPY: u32 = 0x0093_7160;
@@ -185,9 +184,16 @@ pub fn get_actor_float_value(e: &mut Engine, this: Ptr, actor: u32, code: u32, e
     if skips {
         return base;
     }
-    let modifier = e
-        .call(MODIFIER_GET, &args![temporary_modifiers(this), code & 0xff])
-        .st0;
+    let modifiers = temporary_modifiers(this);
+    let modifier = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0093_7730,
+        crate::ai::process_actions::modifier_list_get_modifier(
+            e,
+            crate::word_as(modifiers),
+            crate::word_as(code)
+        )
+    );
     // `FADD qword` of the stored base, then `FSTP dword`: one rounding to a float on either thread.
     f64::from(to_float(modifier + base))
 }
@@ -205,9 +211,16 @@ pub fn get_actor_value(e: &mut Engine, this: Ptr, actor: u32, code: u32, extra: 
     if skips {
         return base;
     }
-    let modifier = e
-        .call(MODIFIER_GET, &args![temporary_modifiers(this), code & 0xff])
-        .st0;
+    let modifiers = temporary_modifiers(this);
+    let modifier = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0093_7730,
+        crate::ai::process_actions::modifier_list_get_modifier(
+            e,
+            crate::word_as(modifiers),
+            crate::word_as(code)
+        )
+    );
     let whole = i32::from_ne_bytes(truncate(e, modifier).to_ne_bytes());
     whole.wrapping_add(base)
 }
@@ -231,11 +244,12 @@ pub fn temp_mod_actor_value_float(e: &mut Engine, this: Ptr, _unused: u32, code:
 /// `MiddleLowProcess::GetTemporaryModifier` (Xbox PDB): the temporary modifiers'
 /// `ModifierList::GetModifier`; its ST0.
 pub fn get_temporary_modifier(e: &mut Engine, this: Ptr, code: u8) -> f64 {
-    e.call(
-        MODIFIER_GET,
-        &args![temporary_modifiers(this), u32::from(code)],
+    let modifiers = temporary_modifiers(this);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0093_7730,
+        crate::ai::process_actions::modifier_list_get_modifier(e, crate::word_as(modifiers), code)
     )
-    .st0
 }
 
 // Typed from 0092ea30

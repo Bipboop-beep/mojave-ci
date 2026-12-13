@@ -20,9 +20,6 @@ const ANGLE_DIFFERENCE: u32 = 0x004b_15e0;
 const REFR_GET_DISTANCE_FROM_REFERENCE: u32 = 0x0057_23b0;
 /// `CombatFormulas::CalcWeaponReach` (`006463e0`, cdecl, one float).
 const CALC_WEAPON_REACH: u32 = 0x0064_63e0;
-/// `Actor::GetForwardLength` (`008be420`, thiscall).
-/// `008e26a0` (thiscall on what vtable slot `0x428` returns): angle in degrees.
-const PROCESS_ANGLE_8E26A0: u32 = 0x008e_26a0;
 
 /// Player character pointer (`PlayerCharacter*`).
 const PLAYER_CHARACTER: u32 = 0x011d_ea3c;
@@ -347,7 +344,11 @@ pub fn compute_face_target_location(
                 super::sectors::assign_melee_attack_sectors(e, target_actor, actor)
             )
         {
-            let angle = e.call(PROCESS_ANGLE_8E26A0, &args![process]).st0;
+            let angle = f64::from(engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x008e_26a0,
+                crate::ai::process_actions::get_offset(e, crate::word_as(process))
+            ));
             let angle_bits = x87_store32(angle);
             let to_radians = e.mem.f64(DOUBLE_DEGREES_TO_RADIANS);
             let radians_bits = x87_store32(x87_mul(x87_load32(angle_bits), to_radians));

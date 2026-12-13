@@ -163,7 +163,11 @@ pub fn bs_player_distance_check_controller_scalar_deleting_destructor(
 
 // Typed from 008d44d0
 pub fn creature_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x008d_45f0, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x008d_45f0,
+        crate::ai::process_actions::creature_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 

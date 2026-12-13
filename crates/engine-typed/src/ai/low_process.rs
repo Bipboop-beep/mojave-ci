@@ -128,7 +128,6 @@ const ZERO_POINT: u32 = 0x011f_426c;
 const BLOCKED_TIME_LIMIT: u32 = 0x0101_ffa0;
 
 /// The callees called by address (not typed yet).
-const GET_MODIFIER: u32 = 0x0093_7730;
 const ADJUST_MODIFIER: u32 = 0x0093_7480;
 const CHECK_CLAMP_DAMAGE_MODIFIER: u32 = 0x0066_eea0;
 const GET_LOCATION_COORD: u32 = 0x0067_5de0;
@@ -504,11 +503,12 @@ pub fn current_package_location(e: &mut Engine, this: Ptr, out: u32, actor: u32)
 /// `LowProcess::GetDamageModifier` (Xbox PDB): the damage modifiers' `GetModifier` for the actor
 /// value (its ST0).
 pub fn damage_modifier(e: &mut Engine, this: Ptr, code: u8) -> f64 {
-    e.call(
-        GET_MODIFIER,
-        &args![this.addr().wrapping_add(DAMAGE_MODIFIERS), u32::from(code)],
+    let modifiers = this.addr().wrapping_add(DAMAGE_MODIFIERS);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0093_7730,
+        crate::ai::process_actions::modifier_list_get_modifier(e, crate::word_as(modifiers), code)
     )
-    .st0
 }
 
 // Typed from 00907460
@@ -2830,11 +2830,27 @@ fn modified_value(
         0
     } else {
         let modifiers = actor.wrapping_add(ACTOR_MODIFIERS);
-        x87_store32(e.call(GET_MODIFIER, &args![modifiers, code & 0xff]).st0)
+        x87_store32(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0093_7730,
+            crate::ai::process_actions::modifier_list_get_modifier(
+                e,
+                crate::word_as(modifiers),
+                crate::word_as(code)
+            )
+        ))
     };
     let sum = x87_add(value(e), x87_m32(own));
     let modifiers = process.wrapping_add(DAMAGE_MODIFIERS);
-    let damage = e.call(GET_MODIFIER, &args![modifiers, code & 0xff]).st0;
+    let damage = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0093_7730,
+        crate::ai::process_actions::modifier_list_get_modifier(
+            e,
+            crate::word_as(modifiers),
+            crate::word_as(code)
+        )
+    );
     x87_add(damage, sum)
 }
 
