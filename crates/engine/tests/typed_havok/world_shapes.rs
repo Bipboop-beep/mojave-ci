@@ -339,16 +339,30 @@ fn bhk_shape_can_share_paths() {
     Diff::new(entry!(0x00c8_4ec0, world_shapes::bhk_shape_can_share(Ptr, Ptr) -> bool))
         .family(&HAVOK)
         .with_paths(
-            &[&[
-                Arguments(&[Sample(0), At(1)]),
-                Region(1, 0x1c),
-                Set32(Member(1, 0x10), Bits(0x8000_0000)),
-                Set32(Global(0x011a_9490), Zero),
-                Set32(Member(1, 0x14), Bits(0x0080_0001)),
-                Set32(Global(0x011a_9494), Bits(0x0080_0001)),
-                Set32(Member(1, 0x18), Bits(0x8081_0000)),
-                Set32(Global(0x011a_9498), Bits(0x4040_0000)),
-            ]],
+            &[
+                &[
+                    Arguments(&[Sample(0), At(1)]),
+                    Region(1, 0x1c),
+                    Set32(Member(1, 0x10), Bits(0x8000_0000)),
+                    Set32(Global(0x011a_9490), Zero),
+                    Set32(Member(1, 0x14), Bits(0x0080_0001)),
+                    Set32(Global(0x011a_9494), Bits(0x0080_0001)),
+                    Set32(Member(1, 0x18), Bits(0x8081_0000)),
+                    Set32(Global(0x011a_9498), Bits(0x4040_0000)),
+                ],
+                // Each float equals its own default (1, 2, 3) and no other: all three
+                // compares (00c84ecd, 00c84edf, 00c84ef1) pass and it answers 1.
+                &[
+                    Arguments(&[Sample(0), At(1)]),
+                    Region(1, 0x1c),
+                    Set32(Member(1, 0x10), Bits(0x3f80_0000)),
+                    Set32(Global(0x011a_9490), Bits(0x3f80_0000)),
+                    Set32(Member(1, 0x14), Bits(0x4000_0000)),
+                    Set32(Global(0x011a_9494), Bits(0x4000_0000)),
+                    Set32(Member(1, 0x18), Bits(0x4040_0000)),
+                    Set32(Global(0x011a_9498), Bits(0x4040_0000)),
+                ],
+            ],
             true,
         )
         .run()
