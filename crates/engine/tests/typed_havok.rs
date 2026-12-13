@@ -28076,3 +28076,5 @@ mod listeners;
 mod simulation_operations;
 #[path = "typed_havok/vehicle_meshes.rs"]
 mod vehicle_meshes;
+#[path = "typed_havok/object_patches.rs"]
+mod object_patches;
