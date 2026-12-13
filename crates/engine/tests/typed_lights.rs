@@ -3393,7 +3393,7 @@ mod scene_light {
             ))
             .frustum()
             .goes_by_address(&[0x00b6_c0d0, 0x004e_9bb0, 0x00ee_6de0])
-            .goes_by_address(&[0x004e_ba20])
+            .goes_by_address(&[0x004e_ba20, 0x004e_ba90])
             .inputs(&[
                 Input::Of(&[0, 1, 2]),
                 Input::Flag,
