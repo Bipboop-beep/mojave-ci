@@ -2195,7 +2195,10 @@ mod convex_transform_shape {
             e.mem.set_u32(child + 0x10, 0x23);
             let (this, _, _) = transform_shape(e, child);
             let cinfo = e.mem.alloc(0x60);
-            e.mem.set_u32(cinfo + 8, 0xc41d);
+            const CHILD_RADIUS: u32 = 0x10;
+            let hk_child = e.mem.alloc(0x20);
+            e.mem.set_f32(hk_child + CHILD_RADIUS, 0.05);
+            e.mem.set_u32(cinfo + 8, hk_child);
             vec![this, cinfo]
         })
         .run()
