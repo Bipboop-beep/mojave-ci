@@ -370,7 +370,10 @@ pub fn crime_crime(
     e.set(this, Crime::pObjectStolen, stolen);
     e.set(this, Crime::inumberstolen, count);
     e.set(this, Crime::pOwnership, ownership);
-    let number = fn_009eb620(e, Ptr::new(PROCESS_LISTS));
+    let number = e
+        .inline_helper()
+        .call(0x009e_b620, &args![PROCESS_LISTS])
+        .u32();
     e.set(this, Crime::iCrimeNumber, number);
     e.set(this, Crime::pListofEnemyFactions, 0);
     let stamp = calendar_stamp(e);

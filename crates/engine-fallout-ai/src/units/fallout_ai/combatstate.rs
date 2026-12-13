@@ -767,7 +767,7 @@ pub fn fn_00997c30(e: &mut Engine, this: Ptr<CombatState>) {
     let attacker = attacker(e, this);
     let equipped = e.call(0x0097_f310, &args![attacker, 0u32]).u8();
     e.set(this, CombatState::bHasHandToHandEquip, equipped);
-    fn_009993c0(e, this);
+    e.inline_helper().call(0x0099_93c0, &args![this]);
     e.call(0x0099_7cb0, &engine_core::args![this]);
     let confidence = e.vcall(attacker.wrapping_add(0xa4), 0x8, &args![1u32]).u8();
     e.set(this, CombatState::cStartingConfidence, confidence);
@@ -2255,7 +2255,7 @@ pub fn fn_0099a720(e: &mut Engine, this: Ptr<CombatState>) {
         let delay = setting_bits(e, 0x011c_e058);
         timer_start(e, member(this, 0x1d4), delay);
     }
-    fn_009993c0(e, this);
+    e.inline_helper().call(0x0099_93c0, &args![this]);
 }
 
 // Translated from 0099a780 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -4270,7 +4270,7 @@ pub fn combat_state_build_covered_move_request(
             e.call(0x006e_4f10, &args![request, position]);
         }
         let points = e.call(0x006e_4fb0, &args![request]).u32();
-        fn_0099cb70(e, this, points);
+        e.inline_helper().call(0x0099_cb70, &args![this, points]);
     }
     let unreachable = e.call(0x006e_4f90, &args![request]).u32();
     e.inline_helper()

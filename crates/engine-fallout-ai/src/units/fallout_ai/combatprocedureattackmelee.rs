@@ -1671,7 +1671,7 @@ pub fn fn_009cde10(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
             e.call(0x009c_f6d0, &engine_core::args![this, 3u32]);
             e.inline_helper().call(0x009c_f570, &args![this]);
         }
-        maneuver_decision(e, this);
+        e.inline_helper().call(0x009c_d5e0, &args![this]);
     }
 }
 
@@ -2577,7 +2577,9 @@ pub fn fn_009cf570(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
         0 => {
             e.call(0x009c_ced0, &engine_core::args![this]);
         }
-        1 => fn_009ccfb0(e, this),
+        1 => {
+            e.inline_helper().call(0x009c_cfb0, &args![this]);
+        }
         2 => {
             e.call(0x009c_d3d0, &engine_core::args![this]);
         }
@@ -2597,7 +2599,7 @@ pub fn fn_009cf570(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
             if target != 0 && e.vcall(target, SLOT_TEST_22C, &args![0u32]).bool() {
                 return;
             }
-            fn_009cc510(e, this);
+            e.inline_helper().call(0x009c_c510, &args![this]);
         }
         _ => {}
     }

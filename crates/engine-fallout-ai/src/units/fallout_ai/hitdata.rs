@@ -391,8 +391,8 @@ pub fn hit_data_initialize_explosion_data(
     let health_damage = e.get(hit, HitData::fHealthDamage);
     e.set(hit, HitData::fTotalDamage, x87_quiet_bits(health_damage));
     reduce_damage(e, hit, 1);
-    hit_data_check_critical_strike(e, hit);
-    hit_data_determine_outcome(e, hit);
+    e.inline_helper().call(0x009b_7060, &args![hit]);
+    e.inline_helper().call(0x009b_73d0, &args![hit]);
 }
 
 /// The minimum damage store in [`hit_data_reduce_damage`] (`0x9B6335`). JIP LN NVSE's G77 (JIP's own:
