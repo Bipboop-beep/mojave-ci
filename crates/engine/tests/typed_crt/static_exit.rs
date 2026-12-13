@@ -378,130 +378,162 @@ fn vector() {
 fn global_from_00fda000() {
     Diff::new(entry!(0x00fd_a000, static_exit::destroy_base_1()))
         .with_global(0x011f_32f4)
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fd_a020, static_exit::drop_map_1()))
         .with_global(0x011f_3308)
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fd_a0a0, static_exit::destroy_global_1()))
         .with_global(0x011f_3318)
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fd_a0f0, static_exit::destroy_global_2()))
         .with_global(0x011f_3324)
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fd_a150, static_exit::destroy_global_3()))
         .with_global(0x011f_3348)
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fd_a170, static_exit::destroy_global_4()))
         .with_global(0x011f_3350)
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fd_a190, static_exit::drop_map_2()))
         .with_global(0x011f_3358)
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fd_a7c0, static_exit::destroy_global_5()))
         .with_global(0x011f_34e0)
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fd_a7e0, static_exit::destroy_global_6()))
         .with_global(0x011f_34f4)
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fd_a800, static_exit::reset_array()))
         .with_global(0x011f_3508)
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fd_af60, static_exit::release_handle_1()))
         .with_global(0x011f_4798)
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fd_b100, static_exit::free_array()))
         .with_global(0x011f_5e44)
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fd_b270, static_exit::destroy_block_1()))
         .with_global(0x011a_c040)
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fd_c410, static_exit::delete_ints()))
         .with_global(0x011f_8bdc)
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fd_c490, static_exit::tidy_string_1()))
         .with_global(0x011f_8ba4)
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fd_c4b0, static_exit::tidy_string_2()))
         .with_global(0x011f_8b84)
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fd_c4d0, static_exit::delete_words_1()))
         .with_global(0x011f_8c68)
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fd_c530, static_exit::delete_words_2()))
         .with_global(0x011f_8c18)
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fd_c590, static_exit::delete_words_3()))
         .with_global(0x011f_8c50)
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fd_c5f0, static_exit::delete_words_4()))
         .with_global(0x011f_8c80)
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fd_c660, static_exit::delete_block()))
         .with_global(0x011f_8d84)
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fd_c720, static_exit::reset_vtable_1()))
         .with_global(0x011f_8ebc)
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fd_cc30, static_exit::destroy_global_7()))
         .with_global(0x011f_9670)
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fd_cc40, static_exit::destroy_global_8()))
         .with_global(0x011f_965c)
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fd_cc80, static_exit::destroy_global_9()))
         .with_global(0x011f_9f08)
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fd_cc90, static_exit::destroy_global_10()))
         .with_global(0x011f_9f1c)
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fd_ce40, static_exit::drop_buffer_1()))
         .with_global(0x011a_da00)
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fd_ce80, static_exit::drop_buffer_2()))
         .with_global(0x011a_da10)
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fd_cfc0, static_exit::destroy_block_2()))
         .with_global(0x011a_e5d8)
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fd_d640, static_exit::destroy_three()))
         .with_global(0x0120_2e20)
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fd_dd20, static_exit::reset_vtable_2()))
         .with_global(0x0126_782c)
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00fd_dd30, static_exit::reset_vtable_3()))
         .with_global(0x0126_7b0c)
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
