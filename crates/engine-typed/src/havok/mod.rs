@@ -120,6 +120,7 @@ pub mod constraint_manager;
 pub mod constraint_motor;
 pub mod constraints;
 pub mod contacts;
+pub mod convex_hulls;
 pub mod convex_list_shape;
 pub mod convex_shape;
 pub mod convex_sweep_shape;
@@ -1595,6 +1596,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(methods::funcs());
     all.extend(operations::funcs());
     all.extend(components::funcs());
+    all.extend(convex_hulls::funcs());
     all.extend(records::funcs());
     all
 }
