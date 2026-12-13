@@ -1516,6 +1516,7 @@ fn inventory_changes_remove_gold_paths() {
         component_queries::inventory_changes_remove_gold(Ptr, u32, i32, u32)
     ))
     .family(&LEAVES)
+    .family(&engine_typed::dispatch::DISPATCH)
     .with_paths(
         &[
             &[
@@ -5867,6 +5868,8 @@ fn bgs_impact_data_init_item_paths() {
                 Set32(Member(0, 0x4c), Zero),
                 Set32(Member(0, 0x50), Zero),
                 Answer(0x0040_13e0, &[Zero]),
+                Answer(0x0058_e730, &[Sample(24)]),
+                Answer(0x0048_4ab0, &[Sample(25)]),
             ],
             &[
                 Arguments(&[At(0)]),
@@ -5879,6 +5882,8 @@ fn bgs_impact_data_init_item_paths() {
                 Answer(0x0048_5d50, &[Sample(4)]),
                 Answer(0x0048_39c0, &[Sample(5)]),
                 Answer(0x00ec_43fb, &[Bits(0x4000_0000)]),
+                Answer(0x0058_e730, &[Sample(24)]),
+                Answer(0x0048_4ab0, &[Sample(25)]),
             ],
             &[
                 Arguments(&[At(0)]),
@@ -5893,6 +5898,8 @@ fn bgs_impact_data_init_item_paths() {
                 Answer(0x00ec_43fb, &[Zero, Bits(1)]),
                 Slot(0, 0x130, &[Sample(8)]),
                 Answer(0x005b_5e40, &[Sample(9)]),
+                Answer(0x0058_e730, &[Sample(24)]),
+                Answer(0x0048_4ab0, &[Sample(25)]),
             ],
             &[
                 Arguments(&[At(0)]),
@@ -5906,6 +5913,8 @@ fn bgs_impact_data_init_item_paths() {
                 Answer(0x00ec_43fb, &[Zero]),
                 Slot(0, 0x130, &[Sample(8)]),
                 Answer(0x005b_5e40, &[Sample(9)]),
+                Answer(0x0058_e730, &[Sample(24)]),
+                Answer(0x0048_4ab0, &[Sample(25)]),
             ],
             &[
                 Arguments(&[At(0)]),

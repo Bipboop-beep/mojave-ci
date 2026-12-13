@@ -1187,8 +1187,12 @@ pub fn item_change_get_item_health(e: &mut Engine, this: Ptr<ItemChange>, as_per
         .u32();
     let mut base_health = e.vcall(health_form, 0x10, &args![]).i32();
     if weapon != 0 {
-        let mod_active = item_change_has_mod_effect_active_ov2(e, this, MOD_EFFECT_HEALTH as u8);
-        base_health = tes_object_weap_get_form_health(e, Ptr::new(weapon), mod_active as u8);
+        let mod_active = e.inline_helper()
+            .call(0x004b_da70, &args![this, MOD_EFFECT_HEALTH as u8])
+            .bool();
+        base_health = e.inline_helper()
+            .call(0x004b_cf00, &args![weapon, mod_active as u8])
+            .i32();
     }
     let extra = first_item(e, this);
     if extra != 0 {
@@ -1582,7 +1586,7 @@ pub fn item_change_has_mod_effect_active(
     for slot_bit in [1u32, 2, 4] {
         if e.call(EXTRA_GET_WEAPON_MOD_SLOT_ACTIVE, &args![extra, slot_bit])
             .bool()
-            && fn_004bd880(e, Ptr::new(weapon), slot_bit) == effect as u32
+            && e.inline_helper().call(0x004b_d880, &args![weapon, slot_bit]).u32() == effect as u32
         {
             let value = e.inline_helper().call(0x004b_d9d0, &args![weapon, slot_bit, 0u32]).f32();
             e.mem.set_f32(value_out.addr(), value);
@@ -2468,7 +2472,9 @@ pub fn inventory_changes_get_inventory_changes(e: &mut Engine, reference: u32) -
             let created = if memory == 0 {
                 0
             } else {
-                inventory_changes_inventory_changes(e, Ptr::new(memory), Ptr::new(reference)).addr()
+                e.inline_helper()
+                    .call(0x004b_efb0, &args![memory, reference])
+                    .u32()
             };
             let extra_list = e.call(REFR_EXTRA_LIST, &args![reference]).u32();
             e.call(EXTRA_SET_CONTAINER_CHANGES, &args![extra_list, created]);
@@ -7841,7 +7847,10 @@ pub fn inventory_changes_remove_gold(
         let object = list_item(e, node);
         let form = e.mem.u32(object + 4);
         if form != 0 && e.call(IS_GOLD, &args![form]).bool() {
-            fn_004c37d0(e, this, actor, form, 0, count, 0, 0, target, 0, 0, 1, 0, 0);
+            e.inline_helper().call(
+                0x004c_37d0,
+                &args![this, actor, form, 0u32, count, 0u32, 0u32, target, 0u32, 0u32, 1u32, 0u32, 0u32],
+            );
             return;
         }
         node = list_next(e, node);
@@ -7851,7 +7860,10 @@ pub fn inventory_changes_remove_gold(
         let item_slot = list_item(e, node);
         let form = e.mem.u32(item_slot + 8);
         if form != 0 && e.call(IS_GOLD, &args![form]).bool() {
-            fn_004c37d0(e, this, actor, form, 0, count, 0, 0, target, 0, 0, 1, 0, 0);
+            e.inline_helper().call(
+                0x004c_37d0,
+                &args![this, actor, form, 0u32, count, 0u32, 0u32, target, 0u32, 0u32, 1u32, 0u32, 0u32],
+            );
             return;
         }
         node = list_next(e, node);

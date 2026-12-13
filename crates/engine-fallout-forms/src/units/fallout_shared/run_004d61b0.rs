@@ -1253,14 +1253,14 @@ pub fn fn_004d8690(e: &mut Engine, this: Ptr, parent: u32, manager: u32) {
         if e.call(0x0053_7bd0, &args![manager]).u32() != 0 {
             let palette_item = insert_group(e, base, item, parent, 0x0102_0eec);
             let palette = e.call(0x0053_7bd0, &args![manager]).u32();
-            fn_004d8a40(e, this, palette_item, palette);
+            e.inline_helper().call(0x004d_8a40, &args![this, palette_item, palette]);
         }
         let active = insert_group(e, base, item, parent, 0x0102_0ed8);
         let mut index = 0u32;
         while index < e.call(0x0049_5d00, &args![manager]).u32() {
             let sequence = e.call(0x0049_5d20, &args![manager, index]).u32();
             if sequence != 0 && e.call(0x0080_41a0, &args![sequence]).u32() != 0 {
-                fn_004d8b90(e, this, active, sequence);
+                e.inline_helper().call(0x004d_8b90, &args![this, active, sequence]);
             }
             index += 1;
         }
@@ -1271,7 +1271,7 @@ pub fn fn_004d8690(e: &mut Engine, this: Ptr, parent: u32, manager: u32) {
         while index < e.call(0x0049_5d00, &args![manager]).u32() {
             let sequence = e.call(0x0049_5d20, &args![manager, index]).u32();
             if sequence != 0 && e.call(0x0080_41a0, &args![sequence]).u32() == 0 {
-                fn_004d8b90(e, this, inactive, sequence);
+                e.inline_helper().call(0x004d_8b90, &args![this, inactive, sequence]);
             }
             index += 1;
         }

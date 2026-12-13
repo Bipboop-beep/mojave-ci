@@ -556,7 +556,7 @@ pub fn get_unclamped_z_angle_from_vector(e: &mut Engine, vector: Ptr<NiPoint3>) 
         return e.global(turn);
     }
     let ratio = (x as f64 / y as f64) as f32;
-    let mut angle = fn_004b1460(e, ratio);
+    let mut angle = e.inline_helper().call(0x004b_1460, &args![ratio]).f32();
     if y < 0.0 {
         let half_turn: f64 = e.global(HALF_TURN);
         angle = (angle as f64 + half_turn) as f32;

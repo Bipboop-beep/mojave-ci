@@ -1843,7 +1843,7 @@ pub fn fn_00477d10(e: &mut Engine, reference: Ptr) {
     }
     let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
     // The component is looked up and never used (debug build).
-    let _component = bgs_destructible_object_form_get_destruction_form(e, Ptr::new(form));
+    let _component = e.inline_helper().call(0x0047_5400, &args![form]).u32();
     let list = e.call(GET_EXTRA_LIST, &args![reference]).u32();
     let health = e.call(GET_OBJECT_HEALTH, &args![list]).f32();
     let no_health: f64 = e.global(NO_HEALTH);
@@ -1893,7 +1893,7 @@ pub fn fn_00477d10(e: &mut Engine, reference: Ptr) {
         // 00477ec2-00477ecd: the 0 pushed first is `00476ec0`'s stage; the
         // getter `0043fcd0` is thiscall with no arguments (plain RET).
         let node = e.call(0x0043_fcd0, &args![reference]).u32();
-        bgs_destructible_object_form_update_damage_stage_nodes(e, Ptr::new(node), 0);
+        e.inline_helper().call(0x0047_6ec0, &args![node, 0u32]);
     }
     if typed_call!(leaf::FAMILY, 0x0044_0da0, leaf::form_flag_800(e, reference))
         .into_ret()

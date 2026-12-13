@@ -1410,7 +1410,7 @@ pub fn fn_00472100(e: &mut Engine, this: Ptr<TESFile>) -> bool {
 /// (0x1000) of its flags set. Answers whether a record was read.
 pub fn tes_file_next_form(e: &mut Engine, this: Ptr<TESFile>, skip_flagged: u8) -> bool {
     e.call(FREE_DECOMPRESSED_FORM, &args![this]);
-    let mut read = fn_004721d0(e, this);
+    let mut read = e.inline_helper().call(0x0047_21d0, &args![this]).bool();
     let form = this.at(TESFile::m_currentform);
     while read
         && skip_flagged != 0
@@ -1418,7 +1418,7 @@ pub fn tes_file_next_form(e: &mut Engine, this: Ptr<TESFile>, skip_flagged: u8) 
         && e.get(form, Form::form) != e.global::<u32>(RECORD_TAG_011873C8)
         && e.get(form, Form::flags) & RECORD_FLAG_SKIPPED_BY_NEXT_FORM != 0
     {
-        read = fn_004721d0(e, this);
+        read = e.inline_helper().call(0x0047_21d0, &args![this]).bool();
     }
     read
 }

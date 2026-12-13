@@ -505,11 +505,11 @@ pub fn tes_casino_save(e: &mut Engine, this: Ptr) {
     e.call(FORM_START, &args![this]);
     e.call(SAVE_FULL_NAME, &args![base + 0x18]);
     if e.call(SAVE_SWAPS, &args![]).u8() != 0 {
-        casino_data_endian(e, Ptr::new(base + 0x1e8));
+        e.inline_helper().call(0x004f_aaa0, &args![base + 0x1e8]);
     }
     e.call(FORM_SAVE_DATA, &args![this, base + 0x1e8, 0x38u32]);
     if e.call(SAVE_SWAPS, &args![]).u8() != 0 {
-        casino_data_endian(e, Ptr::new(base + 0x1e8));
+        e.inline_helper().call(0x004f_aaa0, &args![base + 0x1e8]);
     }
     for index in 0..8u32 {
         let model = base + 0x24 + index * 0x20;

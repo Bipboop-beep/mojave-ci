@@ -3379,7 +3379,9 @@ pub fn fn_00858730(e: &mut Engine, this: Ptr<TESSaveLoadGame>, form: Ptr) -> boo
 
     let size = e.mem.u16(frame + SOURCE) as u32;
     let flags = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, change_data));
-    let flags = tes_save_load_game_check_new_reference(e, this.cast(), form, flags);
+    let flags = e.inline_helper()
+        .call(0x0085_9120, &args![this, form, flags])
+        .u32();
     let version = e.mem.u8(frame + SOURCE + 3);
     e.call(SET_LOAD_VERSION, &args![this, version as u32]);
     let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form));
@@ -3432,7 +3434,7 @@ pub fn fn_00858730(e: &mut Engine, this: Ptr<TESSaveLoadGame>, form: Ptr) -> boo
     let queued = e.get(this, TESSaveLoadGame::m_iQueuedRemoveChanges);
     if queued != 0 {
         let changes = e.get(this, TESSaveLoadGame::m_pChanges);
-        fn_00855150(e, changes, form, queued);
+        e.inline_helper().call(0x0085_5150, &args![changes, form, queued]).bool();
         e.set(this, TESSaveLoadGame::m_iQueuedRemoveChanges, 0);
     }
     e.call(SECTION_LEAVE, &args![LOAD_SECTION]);

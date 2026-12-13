@@ -232,19 +232,6 @@ fn component_first_item(e: &mut Engine, this: Ptr) -> u32 {
     crate::forms::tesform::list_item(e, node)
 }
 
-fn owner_has_container(e: &mut Engine, this: Ptr) -> u32 {
-    const P_REF: u32 = 4;
-    let owner = (Ptr::<()>::new(e.mem.u32(this.byte_add(P_REF).addr()))).addr();
-    if owner == 0 {
-        return 0;
-    }
-    engine_core::typed_call!(
-        crate::cell_refs::FAMILY,
-        0x0055_d310,
-        crate::cell_refs::script::has_container(e, crate::word_as(owner))
-    )
-}
-
 fn component_send_message(
     e: &mut Engine,
     window: u32,
@@ -2678,7 +2665,7 @@ pub fn inventory_changes_remove_gold(
 ) {
     const FIELD_4: u32 = 4;
     const FIELD_8: u32 = 8;
-    let container = owner_has_container(e, this);
+    let container = engine_core::typed_call!(crate::dispatch::FAMILY, 0x004b_ffb0, crate::dispatch::refs::container_of(e, this); inline);
     let mut node = if container != 0 {
         e.call(0x0071_7e50, &args![container]).u32()
     } else {

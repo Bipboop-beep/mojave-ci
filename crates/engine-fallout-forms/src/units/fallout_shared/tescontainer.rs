@@ -565,7 +565,7 @@ pub fn fn_00481a90(e: &mut Engine, this: Ptr<TESContainer>, source: Ptr<Containe
         return;
     }
     let item = new_container_object(e);
-    fn_00481540(e, Ptr::new(item), source);
+    e.inline_helper().call(0x0048_1540, &args![item, source]);
     add_to_list(e, this.addr(), item);
 }
 

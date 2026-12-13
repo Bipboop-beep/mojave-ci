@@ -3692,7 +3692,7 @@ pub fn fn_00607420(
                             &engine_core::args![Ptr::<()>::new(table), value],
                         );
                         let value = e.mem.f32(second);
-                        fn_00607810(e, Ptr::new(table), 0, value);
+                        e.inline_helper().call(0x0060_7810, &args![table, 0u32, value]);
                         e.call(0x0064_9fe0, &args![first, second]);
                         e.call(0x0064_a070, &args![first, third]);
                         let (low, high) = (e.mem.f32(second), e.mem.f32(third));
@@ -3705,7 +3705,7 @@ pub fn fn_00607420(
         e.call(NI_POINTER_ASSIGN, &args![base + 0x1c8, head_b]);
         refresh_properties_and_update(e, root);
     }
-    fn_006062e0(e, this, actor, Ptr::NULL);
+    e.inline_helper().call(0x0060_62e0, &args![this, actor, 0u32]);
 }
 
 /// `UpdateProperties` (`00a5a040`) then [`update_node`].
