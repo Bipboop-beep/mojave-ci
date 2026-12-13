@@ -163,6 +163,11 @@ pub fn bhk_extended_mesh_shape_load_binary(e: &mut Engine, this: Ptr, stream: u3
 /// and, when that worked, runs the base constructor (`00a5d3a0`), installs the data vtable and
 /// zeroes `+8` and `+0xC`. Answers the object, or 0 (takes no arguments).
 pub fn fn_00ccb9a0(e: &mut Engine) -> u32 {
+    new_data(e)
+}
+
+/// `00ccb9a0`'s body, which `00ccc980` also inlines (`00ccca0d` to `00ccca39`).
+fn new_data(e: &mut Engine) -> u32 {
     let block = e.call(HEAP_ALLOCATE, &args![0x10u32]).u32();
     if block == 0 {
         return 0;
@@ -690,7 +695,7 @@ fn index_array_push(e: &mut Engine, array: u32, value: u16) {
 pub fn fn_00ccc980(e: &mut Engine, this: Ptr, source: u32) {
     let (word, saved) = enter_scope(e);
     let mesh = e.mem.u32(source + 4);
-    let data = fn_00ccb9a0_inline(e);
+    let data = new_data(e);
     let subparts = u32::from(e.mem.u16(mesh + 0x10));
     let size = saturating_times(subparts, 0x14).saturating_add(4);
     let block = e
@@ -846,12 +851,6 @@ pub fn fn_00ccc980(e: &mut Engine, this: Ptr, source: u32) {
         e.call(HEAP_FREE, &args![index_data]);
     });
     e.mem.set_u32(word, saved);
-}
-
-/// The data object construction `fn_00ccc980` inlines from `00ccb9a0`: 0x10 heap bytes, the
-/// base constructor, the data vtable and zeros at `+8` and `+0xC`; 0 when the allocation failed.
-fn fn_00ccb9a0_inline(e: &mut Engine) -> u32 {
-    fn_00ccb9a0(e)
 }
 
 // Translated from 00cccf00 (decompiled, FalloutNV.exe 1.4.0.525)

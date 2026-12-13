@@ -873,7 +873,7 @@ pub fn hkp_cylinder_shape_constructor(
     settle_index_offset(e);
     copy_vec(e, end_a, me + VERTEX_A);
     copy_vec(e, end_b, me + VERTEX_B);
-    fn_00d573e0(e, this, radius);
+    e.inline_helper().call(0x00d5_73e0, &args![this, radius]);
     fn_00d57220(e, this);
     let factor = e.mem.u32(DEFAULT_RADIUS_FACTOR);
     e.mem.set_u32(me + RADIUS_FACTOR, x87_quiet_bits(factor));

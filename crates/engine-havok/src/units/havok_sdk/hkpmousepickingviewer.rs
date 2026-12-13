@@ -210,13 +210,9 @@ pub fn hkp_mouse_picking_viewer_consume_command(e: &mut Engine, this: Ptr, comma
                 if e.mem.u8(ok) != 0 {
                     let first = e.mem.u32(f + 0x10);
                     let second = e.mem.u32(f + 0x14);
-                    hkp_mouse_picking_viewer_pick_object(
-                        e,
-                        Ptr::new(viewer),
-                        Ptr::new(f + 0xf),
-                        first,
-                        second,
-                        Ptr::new(f + 0x20),
+                    e.inline_helper().call(
+                        0x00d6_6d00,
+                        &args![viewer, f + 0xf, first, second, f + 0x20],
                     );
                 }
             });

@@ -619,7 +619,8 @@ pub fn fn_00d33dd0(e: &mut Engine, first: Ptr, second: Ptr, third: Ptr, fourth: 
     match e.vcall(owner, 0xc, &args![a1, a2, a3]).u32() {
         0 => {
             let block = allocate_block(e, 0x90);
-            hkp_convex_list_agent_ctor(e, Ptr::new(block), second, first, third, fourth);
+            e.inline_helper()
+                .call(0x00d3_3940, &args![block, second, first, third, fourth]);
             e.mem.set_u32(block, CONVEX_LIST_FACTORY_VTABLE);
             Ptr::new(block)
         }
@@ -923,7 +924,9 @@ pub fn fn_00d343f0(e: &mut Engine, first: Ptr, second: Ptr, third: Ptr, fourth: 
     match e.vcall(owner, 0xc, &args![a2, a1, a3]).u32() {
         0 => {
             let block = allocate_block(e, 0x90);
-            hkp_convex_list_agent_ctor(e, Ptr::new(block), first, second, third, fourth)
+            e.inline_helper()
+                .call(0x00d3_3940, &args![block, first, second, third, fourth])
+                .ptr()
         }
         1 => {
             let block = allocate_block(e, 0x38);
@@ -961,7 +964,8 @@ pub fn fn_00d34510(e: &mut Engine, first: Ptr, second: Ptr, third: Ptr, fourth: 
     match e.vcall(owner, 0xc, &args![a1, a2, a3]).u32() {
         0 => {
             let block = allocate_block(e, 0x90);
-            hkp_convex_list_agent_ctor(e, Ptr::new(block), second, first, third, fourth);
+            e.inline_helper()
+                .call(0x00d3_3940, &args![block, second, first, third, fourth]);
             e.mem.set_u32(block, CONVEX_LIST_FACTORY_VTABLE);
             Ptr::new(block)
         }
@@ -975,7 +979,9 @@ pub fn fn_00d34510(e: &mut Engine, first: Ptr, second: Ptr, third: Ptr, fourth: 
             match e.vcall(owner, 0xc, &args![a2, a1, a3]).u32() {
                 0 => {
                     let block = allocate_block(e, 0x90);
-                    hkp_convex_list_agent_ctor(e, Ptr::new(block), first, second, third, fourth)
+                    e.inline_helper()
+                        .call(0x00d3_3940, &args![block, first, second, third, fourth])
+                        .ptr()
                 }
                 1 => {
                     let block = allocate_block(e, 0x38);

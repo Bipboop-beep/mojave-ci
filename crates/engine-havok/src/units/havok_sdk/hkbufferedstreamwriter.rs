@@ -210,7 +210,7 @@ pub fn hk_buffered_stream_writer_seek(e: &mut Engine, this: Ptr, offset: u32, mo
     let t = this.addr();
     let stream = e.mem.u32(t + 8);
     if stream != 0 {
-        hk_buffered_stream_writer_flush_buffer(e, this);
+        e.inline_helper().call(0x00d2_7210, &args![this]);
         let stream = e.mem.u32(t + 8);
         return e.vcall(stream, 0x1c, &args![offset, mode]).u32();
     }
