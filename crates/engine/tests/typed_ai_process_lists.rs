@@ -412,11 +412,10 @@ fn stand_ins(e: &mut Engine) {
     // `Actor::AddFollower` (`008bc790`, this family's) adds through the extra data list's add.
     e.register(0x0042_2480, logged::<0x3b>);
     // The excess dead: the death test, `IsDead`, the actor's list (its extra data list's,
-    // `0041dca0`, which the cell references' `0056ac90` asks), the fade, the stack list's
-    // destructor.
+    // `0041dca0`, which the cell references' `0056ac90` asks), the stack list's destructor. The
+    // fade (`008feb60`, the AI family's) runs as itself.
     e.register(0x0057_22c0, logged::<0x3d>);
     e.register(ENABLE_CHILDREN, logged::<0x3e>);
-    e.register(0x008f_eb60, logged::<0x3f>);
     e.register(0x0046_ffb0, logged::<0x06>);
     locks::install(e);
     e.mem.set_u32(0x0101_6970, f32::MAX.to_bits());

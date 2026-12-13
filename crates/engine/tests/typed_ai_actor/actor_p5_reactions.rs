@@ -131,7 +131,6 @@ const STAND_INS: &[(u32, u32, Kind)] = &[
     (0x00ec_7ec0, 0x20, Kind::Plain),
     (0x004b_2960, 0x21, Kind::Plain),
     (0x004b_5710, 0x22, Kind::Plain),
-    (0x0093_7730, 0x23, Kind::Plain),
     (0x0064_6910, 0x25, Kind::Plain),
     (0x0042_e130, 0x27, Kind::Plain),
     (0x005e_3fa0, 0x2a, Kind::Plain),
