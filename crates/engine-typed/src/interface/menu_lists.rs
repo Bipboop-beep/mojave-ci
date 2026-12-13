@@ -1,3 +1,6 @@
+use super::components::component_set_int_3 as set_int;
+use super::control::{component_ftol as float_to_int, component_tile_value as tile_value};
+use super::map_menu_p3::above;
 use super::menu_manager_p2 as lists;
 use engine_core::prelude::*;
 
@@ -51,12 +54,48 @@ const USER_TRAIT: u32 = 0x7d0;
 const BOTTOM_TEXT: u32 = 0x0106_f88c;
 const COMPONENT_LIST_BOX: RecipeListBox = RecipeListBox {
     vtable: 0x0107_0610,
-    remove_all: |e, list| typed_call!(super::FAMILY, 0x0072_aba0, recipe_component_remove_all(e, list); inline),
-    synchronize: |e, list| typed_call!(super::FAMILY, 0x0072_c130, recipe_component_synchronize(e, list); inline),
-    is_enabled: |e, list| typed_call!(super::FAMILY, 0x0072_c200, recipe_component_is_enabled(e, list); inline),
-    update_highlight_box_pos: |e, list| typed_call!(super::FAMILY, 0x0072_c2b0, recipe_component_update_highlight_box_pos(e, list); inline),
-    set_total_list_height: |e, list| typed_call!(super::FAMILY, 0x0072_c5d0, recipe_component_set_total_list_height(e, list); inline),
-    num_unfiltered: |e, list| typed_call!(super::FAMILY, 0x0072_ccd0, recipe_component_num_unfiltered(e, list); inline),
+    remove_all: |e, list| {
+        typed_call!(
+            super::FAMILY,
+            0x0072_aba0,
+            recipe_component_remove_all(e, list)
+        )
+    },
+    synchronize: |e, list| {
+        typed_call!(
+            super::FAMILY,
+            0x0072_c130,
+            recipe_component_synchronize(e, list)
+        )
+    },
+    is_enabled: |e, list| {
+        typed_call!(
+            super::FAMILY,
+            0x0072_c200,
+            recipe_component_is_enabled(e, list)
+        )
+    },
+    update_highlight_box_pos: |e, list| {
+        typed_call!(
+            super::FAMILY,
+            0x0072_c2b0,
+            recipe_component_update_highlight_box_pos(e, list)
+        )
+    },
+    set_total_list_height: |e, list| {
+        typed_call!(
+            super::FAMILY,
+            0x0072_c5d0,
+            recipe_component_set_total_list_height(e, list)
+        )
+    },
+    num_unfiltered: |e, list| {
+        typed_call!(
+            super::FAMILY,
+            0x0072_ccd0,
+            recipe_component_num_unfiltered(e, list)
+        )
+    },
     enabled_trait: COMPONENT_STATICS[0],
     highlight_y_trait: COMPONENT_STATICS[1],
     selected_height_trait: COMPONENT_STATICS[2],
@@ -65,12 +104,48 @@ const COMPONENT_LIST_BOX: RecipeListBox = RecipeListBox {
 const COMPONENT_STATICS: [StaticTrait; 4] = statics([0x011d_8f6c, 0x011d_8f78, 0x011d_8f94]);
 const CONDITION_LIST_BOX: RecipeListBox = RecipeListBox {
     vtable: 0x0107_0638,
-    remove_all: |e, list| typed_call!(super::FAMILY, 0x0072_b350, condition_item_remove_all(e, list); inline),
-    synchronize: |e, list| typed_call!(super::FAMILY, 0x0072_c700, condition_item_synchronize(e, list); inline),
-    is_enabled: |e, list| typed_call!(super::FAMILY, 0x0072_c7d0, condition_item_is_enabled(e, list); inline),
-    update_highlight_box_pos: |e, list| typed_call!(super::FAMILY, 0x0072_c880, condition_item_update_highlight_box_pos(e, list); inline),
-    set_total_list_height: |e, list| typed_call!(super::FAMILY, 0x0072_cba0, condition_item_set_total_list_height(e, list); inline),
-    num_unfiltered: |e, list| typed_call!(super::FAMILY, 0x0072_cd80, condition_item_num_unfiltered(e, list); inline),
+    remove_all: |e, list| {
+        typed_call!(
+            super::FAMILY,
+            0x0072_b350,
+            condition_item_remove_all(e, list)
+        )
+    },
+    synchronize: |e, list| {
+        typed_call!(
+            super::FAMILY,
+            0x0072_c700,
+            condition_item_synchronize(e, list)
+        )
+    },
+    is_enabled: |e, list| {
+        typed_call!(
+            super::FAMILY,
+            0x0072_c7d0,
+            condition_item_is_enabled(e, list)
+        )
+    },
+    update_highlight_box_pos: |e, list| {
+        typed_call!(
+            super::FAMILY,
+            0x0072_c880,
+            condition_item_update_highlight_box_pos(e, list)
+        )
+    },
+    set_total_list_height: |e, list| {
+        typed_call!(
+            super::FAMILY,
+            0x0072_cba0,
+            condition_item_set_total_list_height(e, list)
+        )
+    },
+    num_unfiltered: |e, list| {
+        typed_call!(
+            super::FAMILY,
+            0x0072_cd80,
+            condition_item_num_unfiltered(e, list)
+        )
+    },
     enabled_trait: CONDITION_STATICS[0],
     highlight_y_trait: CONDITION_STATICS[1],
     selected_height_trait: CONDITION_STATICS[2],
@@ -113,12 +188,26 @@ const OPTION_SET_ENABLED_TRAIT: StaticTrait =
     static_trait_of(0x011d_ac70, 1, 0x011d_ac6c, ENABLED_TEXT);
 const RECIPE_LIST_BOX: RecipeListBox = RecipeListBox {
     vtable: 0x0107_05d4,
-    remove_all: |e, list| typed_call!(super::FAMILY, 0x0072_9d80, recipe_remove_all(e, list); inline),
-    synchronize: |e, list| typed_call!(super::FAMILY, 0x0072_bb60, recipe_synchronize(e, list); inline),
-    is_enabled: |e, list| typed_call!(super::FAMILY, 0x0072_bc30, recipe_is_enabled(e, list); inline),
-    update_highlight_box_pos: |e, list| typed_call!(super::FAMILY, 0x0072_bce0, recipe_update_highlight_box_pos(e, list); inline),
-    set_total_list_height: |e, list| typed_call!(super::FAMILY, 0x0072_c000, recipe_set_total_list_height(e, list); inline),
-    num_unfiltered: |e, list| typed_call!(super::FAMILY, 0x0072_bab0, recipe_count_unfiltered(e, list); inline),
+    remove_all: |e, list| typed_call!(super::FAMILY, 0x0072_9d80, recipe_remove_all(e, list)),
+    synchronize: |e, list| typed_call!(super::FAMILY, 0x0072_bb60, recipe_synchronize(e, list)),
+    is_enabled: |e, list| typed_call!(super::FAMILY, 0x0072_bc30, recipe_is_enabled(e, list)),
+    update_highlight_box_pos: |e, list| {
+        typed_call!(
+            super::FAMILY,
+            0x0072_bce0,
+            recipe_update_highlight_box_pos(e, list)
+        )
+    },
+    set_total_list_height: |e, list| {
+        typed_call!(
+            super::FAMILY,
+            0x0072_c000,
+            recipe_set_total_list_height(e, list)
+        )
+    },
+    num_unfiltered: |e, list| {
+        typed_call!(super::FAMILY, 0x0072_bab0, recipe_count_unfiltered(e, list))
+    },
     enabled_trait: RECIPE_STATICS[0],
     highlight_y_trait: RECIPE_STATICS[1],
     selected_height_trait: RECIPE_STATICS[2],
@@ -149,10 +238,6 @@ fn node_item(e: &mut Engine, node: u32) -> u32 {
 
 fn node_next(e: &mut Engine, node: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node))
-}
-
-fn above(a: f64, b: f64) -> bool {
-    a.partial_cmp(&b) == Some(std::cmp::Ordering::Greater)
 }
 
 fn tile_index(e: &mut Engine, tile: u32) -> i32 {
@@ -667,47 +752,22 @@ fn list_box_set_total_list_height(e: &mut Engine, this: Ptr, kind: RecipeListBox
 
 fn list_box_num_unfiltered(e: &mut Engine, this: Ptr, kind: RecipeListBox) -> i32 {
     static_trait(e, kind.num_filtered_trait);
-    let count = engine_core::typed_call!(
+    let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::interface::FAMILY,
         0x0072_6c40,
         crate::interface::small_units::fn_00726c40(e, crate::word_as(this))
-    );
+    ))
+    .i32();
     let num_filtered = e.mem.u32(kind.num_filtered_trait.cache);
     let container = Ptr::<()>::new(e.mem.u32(this.byte_add(CONTAINER).addr()));
     let value = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_11b0, crate::dispatch::tile::get_float(e, crate::word_as(container), crate::word_as(num_filtered)); registers container, num_filtered)
         .f64();
-    let filtered = x87_fistp64_chop(X87Ext::from(value)) as u32;
-    count.wrapping_sub(filtered) as i32
-}
-
-fn set_int(e: &mut Engine, tile: Ptr, trait_id: u32, value: i32) {
-    engine_core::typed_call!(
-        crate::dispatch::FAMILY,
-        0x0070_0320,
-        crate::dispatch::tile::set_int(
-            e,
-            crate::word_as(tile),
-            crate::word_as(trait_id),
-            crate::word_as(value)
-        )
-    );
-}
-
-fn tile_value(e: &mut Engine, tile: Ptr, trait_id: u32) -> f64 {
-    engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_11b0, crate::dispatch::tile::get_float(e, crate::word_as(tile), crate::word_as(trait_id)); registers tile, trait_id).f64()
+    let filtered = super::low_dword_signed(x87_fistp64_chop(X87Ext::from(value)));
+    count.wrapping_sub(filtered)
 }
 
 fn user_trait(e: &mut Engine, name: u32) -> u32 {
     e.call(0x00a0_0940, &args![name, -1i32]).u32()
-}
-
-fn float_to_int(e: &mut Engine, value: f64) -> i32 {
-    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
-        crate::crt::FAMILY,
-        0x00ec_62c0,
-        crate::crt::math::ftol2_sse(e, value)
-    ))
-    .i32()
 }
 
 fn list_tile_at(e: &mut Engine, list: Ptr, index: i32) -> u32 {
@@ -730,18 +790,6 @@ fn tile_is_true(e: &mut Engine, tile: Ptr, trait_id: u32) -> bool {
         0x00a0_1230,
         crate::dispatch::tile::is_true(e, crate::word_as(tile), crate::word_as(trait_id))
     )
-}
-
-fn fistp_truncate(value: f64) -> i32 {
-    let wide = if value.is_nan()
-        || value >= 9_223_372_036_854_775_808.0
-        || value < -9_223_372_036_854_775_808.0
-    {
-        i64::MIN
-    } else {
-        value.trunc() as i64
-    };
-    wide as i32
 }
 
 fn node_tile(e: &mut Engine, node: u32) -> u32 {
@@ -799,23 +847,11 @@ fn choice_highlight_target(
     direction: u32,
     can_choose: ListBoxTest,
 ) -> u32 {
-    let container = Ptr::<()>::new(e.mem.u32(this.byte_add(CONTAINER).addr()));
     let step: i32 = match direction {
         1 => -1,
         2 => 1,
-        0xf | 0x10 => {
-            if container.is_null() {
-                0
-            } else {
-                let visible = tile_value(e, container, LIST_HEIGHT);
-                let visible = if direction == 0xf { -visible } else { visible };
-                let delta_trait = e.call(0x00a0_1860, &args![SCROLL_DELTA_TEXT]).u32();
-                let delta = tile_value(e, container, delta_trait);
-                let pages = (visible / delta) as f32;
-                let rounded = e.call(0x004b_d510, &args![pages, 1.0f32]).f32();
-                float_to_int(e, f64::from(rounded))
-            }
-        }
+        0xf => page_step(e, this, true),
+        0x10 => page_step(e, this, false),
         _ => 0,
     };
     let mut found = 0u32;
@@ -980,7 +1016,8 @@ fn choice_count(e: &mut Engine, this: Ptr, which: StaticTrait) -> i32 {
     ))
     .i32();
     let container = Ptr::<()>::new(e.mem.u32(this.byte_add(CONTAINER).addr()));
-    let filtered = fistp_truncate(tile_value(e, container, id));
+    let value = tile_value(e, container, id);
+    let filtered = super::low_dword_signed(x87_fistp64_chop(X87Ext::from(value)));
     items.wrapping_sub(filtered)
 }
 
@@ -1195,32 +1232,23 @@ pub fn condition_item_get_highlight_target(e: &mut Engine, this: Ptr, direction:
 
 // Typed from 0072b9c0
 pub fn recipe_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    list_box_deleting_destructor(
-        e,
-        this,
-        flags,
-        |e, list| typed_call!(super::FAMILY, 0x0072_9a70, destroy_recipe_list(e, list); inline),
-    )
+    list_box_deleting_destructor(e, this, flags, |e, list| {
+        typed_call!(super::FAMILY, 0x0072_9a70, destroy_recipe_list(e, list))
+    })
 }
 
 // Typed from 0072b9f0
 pub fn recipe_component_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    list_box_deleting_destructor(
-        e,
-        this,
-        flags,
-        |e, list| typed_call!(super::FAMILY, 0x0072_a890, destroy_component_list(e, list); inline),
-    )
+    list_box_deleting_destructor(e, this, flags, |e, list| {
+        typed_call!(super::FAMILY, 0x0072_a890, destroy_component_list(e, list))
+    })
 }
 
 // Typed from 0072ba20
 pub fn condition_item_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    list_box_deleting_destructor(
-        e,
-        this,
-        flags,
-        |e, list| typed_call!(super::FAMILY, 0x0072_b2e0, destroy_condition_list(e, list); inline),
-    )
+    list_box_deleting_destructor(e, this, flags, |e, list| {
+        typed_call!(super::FAMILY, 0x0072_b2e0, destroy_condition_list(e, list))
+    })
 }
 
 // Typed from 0072bab0
@@ -1314,19 +1342,22 @@ pub fn option_highlight(e: &mut Engine, this: Ptr, tile: Ptr) -> bool {
         e,
         this,
         tile,
-        |e, list| typed_call!(super::FAMILY, 0x007d_7580, option_is_enabled(e, list); inline),
-        |e, list| typed_call!(super::FAMILY, 0x007d_9140, option_update_highlight_box_pos(e, list); inline),
+        |e, list| typed_call!(super::FAMILY, 0x007d_7580, option_is_enabled(e, list)),
+        |e, list| {
+            typed_call!(
+                super::FAMILY,
+                0x007d_9140,
+                option_update_highlight_box_pos(e, list)
+            )
+        },
     )
 }
 
 // Typed from 007d76e0
 pub fn option_get_highlight_target(e: &mut Engine, this: Ptr, direction: u32) -> u32 {
-    choice_highlight_target(
-        e,
-        this,
-        direction,
-        |e, list| typed_call!(super::FAMILY, 0x007d_7580, option_is_enabled(e, list); inline),
-    )
+    choice_highlight_target(e, this, direction, |e, list| {
+        typed_call!(super::FAMILY, 0x007d_7580, option_is_enabled(e, list))
+    })
 }
 
 // Typed from 007d7b50
@@ -1370,19 +1401,22 @@ pub fn file_entry_highlight(e: &mut Engine, this: Ptr, tile: Ptr) -> bool {
         e,
         this,
         tile,
-        |e, list| typed_call!(super::FAMILY, 0x007d_88a0, file_entry_is_enabled(e, list); inline),
-        |e, list| typed_call!(super::FAMILY, 0x007d_97a0, file_entry_update_highlight_box_pos(e, list); inline),
+        |e, list| typed_call!(super::FAMILY, 0x007d_88a0, file_entry_is_enabled(e, list)),
+        |e, list| {
+            typed_call!(
+                super::FAMILY,
+                0x007d_97a0,
+                file_entry_update_highlight_box_pos(e, list)
+            )
+        },
     )
 }
 
 // Typed from 007d89c0
 pub fn file_entry_get_highlight_target(e: &mut Engine, this: Ptr, direction: u32) -> u32 {
-    choice_highlight_target(
-        e,
-        this,
-        direction,
-        |e, list| typed_call!(super::FAMILY, 0x007d_88a0, file_entry_is_enabled(e, list); inline),
-    )
+    choice_highlight_target(e, this, direction, |e, list| {
+        typed_call!(super::FAMILY, 0x007d_88a0, file_entry_is_enabled(e, list))
+    })
 }
 
 // Typed from 007d8da0
@@ -1408,7 +1442,7 @@ pub fn select_option(e: &mut Engine, this: Ptr, tile: Ptr, mode: u32) -> bool {
         tile,
         mode,
         (
-            |e, list| typed_call!(super::FAMILY, 0x007d_7580, option_is_enabled(e, list); inline),
+            |e, list| typed_call!(super::FAMILY, 0x007d_7580, option_is_enabled(e, list)),
             OPTION_SELECT_TRAIT,
         ),
     )
@@ -1422,7 +1456,7 @@ pub fn select_file_entry(e: &mut Engine, this: Ptr, tile: Ptr, mode: u32) -> boo
         tile,
         mode,
         (
-            |e, list| typed_call!(super::FAMILY, 0x007d_88a0, file_entry_is_enabled(e, list); inline),
+            |e, list| typed_call!(super::FAMILY, 0x007d_88a0, file_entry_is_enabled(e, list)),
             FILE_ENTRY_SELECT_TRAIT,
         ),
     )

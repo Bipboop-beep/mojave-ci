@@ -744,17 +744,26 @@ pub fn recipe_menu_destruct(e: &mut Engine, this: Ptr) {
         )
     );
     e.mem.set_u32(RECIPE_MENU, 0u32);
-    e.call(
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
         0x0072_b2e0,
-        &args![Ptr::<()>::new(this.addr() + CONDITIONAL_LIST)],
+        crate::interface::menu_lists::destroy_condition_list(
+            e,
+            Ptr::new(this.addr() + CONDITIONAL_LIST)
+        )
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
         0x0072_a890,
-        &args![Ptr::<()>::new(this.addr() + INGREDIENT_LIST)],
+        crate::interface::menu_lists::destroy_component_list(
+            e,
+            Ptr::new(this.addr() + INGREDIENT_LIST)
+        )
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
         0x0072_9a70,
-        &args![Ptr::<()>::new(this.addr() + RECIPE_LIST)],
+        crate::interface::menu_lists::destroy_recipe_list(e, Ptr::new(this.addr() + RECIPE_LIST))
     );
     e.call(0x00a1_c520, &args![this]);
 }
@@ -822,7 +831,12 @@ pub fn recipemenu_update_recipe_menu(e: &mut Engine, now: u8) {
 // Typed from 0072ba50
 pub fn recipemenu_query_slot(e: &mut Engine, this: Ptr) -> u32 {
     const SLOT: u32 = 0x14;
-    let last = e.call(0x0072_bab0, &args![this]).i32().wrapping_sub(1);
+    let last = engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0072_bab0,
+        crate::interface::menu_lists::recipe_count_unfiltered(e, this)
+    )
+    .wrapping_sub(1);
     e.vcall(this.addr(), SLOT, &args![last, 0u32]).u32()
 }
 
@@ -2526,12 +2540,14 @@ pub fn start_menu_choose_settings(e: &mut Engine) {
     if menu.is_null() {
         return;
     }
-    e.call(0x007d_74f0, &args![menu.byte_add(FIELD_B4), 1u32]);
+    let options = menu.byte_add(FIELD_B4);
+    engine_core::typed_call!(crate::interface::FAMILY, 0x007d_74f0, crate::interface::menu_lists::option_set_enabled(e, options, 1u8); words options, 1u32);
     let minus_one = e.mem.f32(FLOAT_MINUS_ONE);
     let menu = Ptr::<()>::new(e.mem.u32(START_MENU));
     engine_core::typed_call!(crate::interface::FAMILY, 0x007d_61e0, crate::interface::control::start_menu_fade(e, crate::word_as(menu), 1u32, true, crate::word_as(RECORD), crate::word_as(minus_one)); words menu, 1u32, 1u32, RECORD, minus_one);
     let menu = Ptr::<()>::new(e.mem.u32(START_MENU));
-    e.call(0x007d_7b50, &args![menu.byte_add(FIELD_B4), 1u32]);
+    let options = menu.byte_add(FIELD_B4);
+    engine_core::typed_call!(crate::interface::FAMILY, 0x007d_7b50, crate::interface::menu_lists::option_deselect_all(e, options, 1u8); words options, 1u32);
     let minus_one = e.mem.f32(FLOAT_MINUS_ONE);
     let menu = Ptr::<()>::new(e.mem.u32(START_MENU));
     engine_core::typed_call!(crate::interface::FAMILY, 0x007d_61e0, crate::interface::control::start_menu_fade(e, crate::word_as(menu), crate::word_as(ARGUMENT), true, crate::word_as(RECORD), crate::word_as(minus_one)); words menu, ARGUMENT, 1u32, RECORD, minus_one);
@@ -2660,7 +2676,11 @@ pub fn list_box_option_ptr_destruct(e: &mut Engine, this: Ptr) {
 
 // Typed from 007d7a80
 pub fn startmenu_test(e: &mut Engine, this: Ptr, tile: Ptr) -> bool {
-    e.call(0x007d_9000, &args![this, tile, 0u32]).bool()
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007d_9000,
+        crate::interface::menu_lists::select_option(e, this, tile, 0u32)
+    )
 }
 
 // Typed from 007d7d30
@@ -2690,12 +2710,20 @@ pub fn list_box_file_entry_sort(e: &mut Engine, this: Ptr, argument: u32) {
 
 // Typed from 007d8d60
 pub fn list_box_file_entry_set_selection(e: &mut Engine, this: Ptr, tile: Ptr) -> bool {
-    e.call(0x007d_9660, &args![this, tile, 0u32]).bool()
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007d_9660,
+        crate::interface::menu_lists::select_file_entry(e, this, tile, 0u32)
+    )
 }
 
 // Typed from 007d8d80
 pub fn startmenu_test_2(e: &mut Engine, this: Ptr, tile: Ptr) -> bool {
-    e.call(0x007d_9660, &args![this, tile, 1u32]).bool()
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007d_9660,
+        crate::interface::menu_lists::select_file_entry(e, this, tile, 1u32)
+    )
 }
 
 // Typed from 007d8e20
@@ -2732,7 +2760,11 @@ pub fn startmenu_update_array_buffer_release(e: &mut Engine, this: Ptr, free_buf
 
 // Typed from 007d8fe0
 pub fn startmenu_test_3(e: &mut Engine, this: Ptr, tile: Ptr) -> bool {
-    e.call(0x007d_9000, &args![this, tile, 1u32]).bool()
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007d_9000,
+        crate::interface::menu_lists::select_option(e, this, tile, 1u32)
+    )
 }
 
 // Typed from 007e65b0

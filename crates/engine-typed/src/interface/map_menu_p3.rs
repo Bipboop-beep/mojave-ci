@@ -645,7 +645,7 @@ fn move_knob(e: &mut Engine, step: u32, time: u32) {
 
 /// `FCOMP; TEST AH,0x41; JNZ` not taken: `a` strictly above `b` (ordered).
 #[inline]
-fn above(a: f64, b: f64) -> bool {
+pub(super) fn above(a: f64, b: f64) -> bool {
     a.partial_cmp(&b) == Some(std::cmp::Ordering::Greater)
 }
 

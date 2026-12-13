@@ -1254,7 +1254,7 @@ pub fn startmenu_read_global(e: &mut Engine) {
             engine_core::typed::leaf::word_at_4(e, node)
         );
     }
-    e.call(0x007d_7bd0, &args![downloads, 1u32]);
+    engine_core::typed_call!(crate::interface::FAMILY, 0x007d_7bd0, crate::interface::menu_lists::int_set_enabled(e, downloads, 1u8); words downloads, 1u32);
     let minus_one = e.mem.f32(FLOAT_MINUS_ONE);
     engine_core::typed_call!(crate::interface::FAMILY, 0x007d_61e0, crate::interface::control::start_menu_fade(e, crate::word_as(menu), crate::word_as(ARGUMENT), true, crate::word_as(RECORD), crate::word_as(minus_one)); words menu, ARGUMENT, 1u32, RECORD, minus_one);
     let minus_one = e.mem.f32(FLOAT_MINUS_ONE);

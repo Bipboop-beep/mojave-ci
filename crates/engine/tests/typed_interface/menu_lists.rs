@@ -2,7 +2,7 @@ use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_typed::interface::menu_lists;
 
-const PLAIN: &[u32] = &[
+const METHODS: &[u32] = &[
     0x0072_9a70,
     0x0072_9d80,
     0x0072_a890,
@@ -121,6 +121,19 @@ const NO_SCROLLBAR: u32 = 8;
 const NO_TOP: u32 = 9;
 const PARTIAL: u32 = 10;
 const NO_CONTAINER: u32 = 11;
+
+trait ListSettings {
+    fn list_settings(self) -> Diff;
+}
+
+impl ListSettings for Diff {
+    /// The leaf getters on; every other callee, the list methods included, by address.
+    fn list_settings(self) -> Diff {
+        self.family(&leaf::LEAVES)
+            .goes_by_address(DEPENDENCIES)
+            .goes_by_address(METHODS)
+    }
+}
 
 fn prepare_globals(e: &mut Engine, variant: u32) {
     e.map(KEEP_TILES, 1);
@@ -273,10 +286,7 @@ fn list_input(e: &mut Engine, case: &Case) -> (u32, u32) {
 #[test]
 fn construct_recipe_list() {
     Diff::new(entry!(0x0072_99a0, menu_lists::construct_recipe_list(Ptr) -> Ptr))
-        .family(&leaf::LEAVES)
-        .goes_by_address(DEPENDENCIES)
-        .goes_by_address(PLAIN)
-        .translation_calls_plainly(PLAIN)
+        .list_settings()
         .inputs(&[Input::Of(VARIANTS)])
         .setup(|e, c| {
             let (list, _) = list_input(e, c);
@@ -289,10 +299,7 @@ fn construct_recipe_list() {
 #[test]
 fn destroy_recipe_list() {
     Diff::new(entry!(0x0072_9a70, menu_lists::destroy_recipe_list(Ptr)))
-        .family(&leaf::LEAVES)
-        .goes_by_address(DEPENDENCIES)
-        .goes_by_address(PLAIN)
-        .translation_calls_plainly(PLAIN)
+        .list_settings()
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(VARIANTS)])
         .setup(|e, c| {
@@ -306,10 +313,7 @@ fn destroy_recipe_list() {
 #[test]
 fn recipe_remove_all() {
     Diff::new(entry!(0x0072_9d80, menu_lists::recipe_remove_all(Ptr)))
-        .family(&leaf::LEAVES)
-        .goes_by_address(DEPENDENCIES)
-        .goes_by_address(PLAIN)
-        .translation_calls_plainly(PLAIN)
+        .list_settings()
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(VARIANTS)])
         .setup(|e, c| {
@@ -324,10 +328,7 @@ fn recipe_remove_all() {
 fn recipe_sort() {
     const COMPARATOR: u32 = 0x0907_0008;
     Diff::new(entry!(0x0072_9fb0, menu_lists::recipe_sort(Ptr, u32)))
-        .family(&leaf::LEAVES)
-        .goes_by_address(DEPENDENCIES)
-        .goes_by_address(PLAIN)
-        .translation_calls_plainly(PLAIN)
+        .list_settings()
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(VARIANTS)])
         .setup(|e, c| {
@@ -341,10 +342,7 @@ fn recipe_sort() {
 #[test]
 fn recipe_highlight() {
     Diff::new(entry!(0x0072_a250, menu_lists::recipe_highlight(Ptr, u32) -> bool))
-        .family(&leaf::LEAVES)
-        .goes_by_address(DEPENDENCIES)
-        .goes_by_address(PLAIN)
-        .translation_calls_plainly(PLAIN)
+        .list_settings()
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(VARIANTS)])
         .setup(|e, c| {
@@ -358,10 +356,7 @@ fn recipe_highlight() {
 #[test]
 fn recipe_get_highlight_target() {
     Diff::new(entry!(0x0072_a2c0, menu_lists::recipe_get_highlight_target(Ptr, u32) -> u32))
-        .family(&leaf::LEAVES)
-        .goes_by_address(DEPENDENCIES)
-        .goes_by_address(PLAIN)
-        .translation_calls_plainly(PLAIN)
+        .list_settings()
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(VARIANTS), Input::Of(DIRECTIONS)])
         .setup(|e, c| {
@@ -375,10 +370,7 @@ fn recipe_get_highlight_target() {
 #[test]
 fn construct_component_list() {
     Diff::new(entry!(0x0072_a7c0, menu_lists::construct_component_list(Ptr) -> Ptr))
-        .family(&leaf::LEAVES)
-        .goes_by_address(DEPENDENCIES)
-        .goes_by_address(PLAIN)
-        .translation_calls_plainly(PLAIN)
+        .list_settings()
         .inputs(&[Input::Of(VARIANTS)])
         .setup(|e, c| {
             let (list, _) = list_input(e, c);
@@ -391,10 +383,7 @@ fn construct_component_list() {
 #[test]
 fn destroy_component_list() {
     Diff::new(entry!(0x0072_a890, menu_lists::destroy_component_list(Ptr)))
-        .family(&leaf::LEAVES)
-        .goes_by_address(DEPENDENCIES)
-        .goes_by_address(PLAIN)
-        .translation_calls_plainly(PLAIN)
+        .list_settings()
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(VARIANTS)])
         .setup(|e, c| {
@@ -411,10 +400,7 @@ fn recipe_component_remove_all() {
         0x0072_aba0,
         menu_lists::recipe_component_remove_all(Ptr)
     ))
-    .family(&leaf::LEAVES)
-    .goes_by_address(DEPENDENCIES)
-    .goes_by_address(PLAIN)
-    .translation_calls_plainly(PLAIN)
+    .list_settings()
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(VARIANTS)])
     .setup(|e, c| {
@@ -432,10 +418,7 @@ fn recipe_component_sort() {
         0x0072_add0,
         menu_lists::recipe_component_sort(Ptr, u32)
     ))
-    .family(&leaf::LEAVES)
-    .goes_by_address(DEPENDENCIES)
-    .goes_by_address(PLAIN)
-    .translation_calls_plainly(PLAIN)
+    .list_settings()
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(VARIANTS)])
     .setup(|e, c| {
@@ -449,10 +432,7 @@ fn recipe_component_sort() {
 #[test]
 fn recipe_component_highlight() {
     Diff::new(entry!(0x0072_ae00, menu_lists::recipe_component_highlight(Ptr, u32) -> bool))
-        .family(&leaf::LEAVES)
-        .goes_by_address(DEPENDENCIES)
-        .goes_by_address(PLAIN)
-        .translation_calls_plainly(PLAIN)
+        .list_settings()
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(VARIANTS)])
         .setup(|e, c| {
@@ -468,10 +448,7 @@ fn recipe_component_get_highlight_target() {
     Diff::new(
         entry!(0x0072_ae70, menu_lists::recipe_component_get_highlight_target(Ptr, u32) -> u32),
     )
-    .family(&leaf::LEAVES)
-    .goes_by_address(DEPENDENCIES)
-    .goes_by_address(PLAIN)
-    .translation_calls_plainly(PLAIN)
+    .list_settings()
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(VARIANTS), Input::Of(DIRECTIONS)])
     .setup(|e, c| {
@@ -485,10 +462,7 @@ fn recipe_component_get_highlight_target() {
 #[test]
 fn construct_condition_list() {
     Diff::new(entry!(0x0072_b210, menu_lists::construct_condition_list(Ptr) -> Ptr))
-        .family(&leaf::LEAVES)
-        .goes_by_address(DEPENDENCIES)
-        .goes_by_address(PLAIN)
-        .translation_calls_plainly(PLAIN)
+        .list_settings()
         .inputs(&[Input::Of(VARIANTS)])
         .setup(|e, c| {
             let (list, _) = list_input(e, c);
@@ -501,10 +475,7 @@ fn construct_condition_list() {
 #[test]
 fn destroy_condition_list() {
     Diff::new(entry!(0x0072_b2e0, menu_lists::destroy_condition_list(Ptr)))
-        .family(&leaf::LEAVES)
-        .goes_by_address(DEPENDENCIES)
-        .goes_by_address(PLAIN)
-        .translation_calls_plainly(PLAIN)
+        .list_settings()
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(VARIANTS)])
         .setup(|e, c| {
@@ -521,10 +492,7 @@ fn condition_item_remove_all() {
         0x0072_b350,
         menu_lists::condition_item_remove_all(Ptr)
     ))
-    .family(&leaf::LEAVES)
-    .goes_by_address(DEPENDENCIES)
-    .goes_by_address(PLAIN)
-    .translation_calls_plainly(PLAIN)
+    .list_settings()
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(VARIANTS)])
     .setup(|e, c| {
@@ -542,10 +510,7 @@ fn condition_item_sort() {
         0x0072_b580,
         menu_lists::condition_item_sort(Ptr, u32)
     ))
-    .family(&leaf::LEAVES)
-    .goes_by_address(DEPENDENCIES)
-    .goes_by_address(PLAIN)
-    .translation_calls_plainly(PLAIN)
+    .list_settings()
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(VARIANTS)])
     .setup(|e, c| {
@@ -559,10 +524,7 @@ fn condition_item_sort() {
 #[test]
 fn condition_item_highlight() {
     Diff::new(entry!(0x0072_b5b0, menu_lists::condition_item_highlight(Ptr, u32) -> bool))
-        .family(&leaf::LEAVES)
-        .goes_by_address(DEPENDENCIES)
-        .goes_by_address(PLAIN)
-        .translation_calls_plainly(PLAIN)
+        .list_settings()
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(VARIANTS)])
         .setup(|e, c| {
@@ -578,10 +540,7 @@ fn condition_item_get_highlight_target() {
     Diff::new(
         entry!(0x0072_b620, menu_lists::condition_item_get_highlight_target(Ptr, u32) -> u32),
     )
-    .family(&leaf::LEAVES)
-    .goes_by_address(DEPENDENCIES)
-    .goes_by_address(PLAIN)
-    .translation_calls_plainly(PLAIN)
+    .list_settings()
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(VARIANTS), Input::Of(DIRECTIONS)])
     .setup(|e, c| {
@@ -595,10 +554,7 @@ fn condition_item_get_highlight_target() {
 #[test]
 fn recipe_scalar_deleting_destructor() {
     Diff::new(entry!(0x0072_b9c0, menu_lists::recipe_scalar_deleting_destructor(Ptr, u32) -> Ptr))
-        .family(&leaf::LEAVES)
-        .goes_by_address(DEPENDENCIES)
-        .goes_by_address(PLAIN)
-        .translation_calls_plainly(PLAIN)
+        .list_settings()
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(VARIANTS), Input::Flag])
         .setup(|e, c| {
@@ -611,11 +567,7 @@ fn recipe_scalar_deleting_destructor() {
 
 #[test]
 fn recipe_component_scalar_deleting_destructor() {
-    Diff::new(entry!(0x0072_b9f0, menu_lists::recipe_component_scalar_deleting_destructor(Ptr, u32) -> Ptr))
-.family(&leaf::LEAVES)
-.goes_by_address(DEPENDENCIES)
-.goes_by_address(PLAIN)
-.translation_calls_plainly(PLAIN)
+    Diff::new(entry!(0x0072_b9f0, menu_lists::recipe_component_scalar_deleting_destructor(Ptr, u32) -> Ptr)).list_settings()
 .control_words(ROUNDING_BY_THREAD)
 .inputs(&[Input::Of(VARIANTS), Input::Flag])
 .setup(|e,c|{let (list,_)=list_input(e,c);vec![list, c.word(1)]})
@@ -627,10 +579,7 @@ fn condition_item_scalar_deleting_destructor() {
     Diff::new(
         entry!(0x0072_ba20, menu_lists::condition_item_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
-    .family(&leaf::LEAVES)
-    .goes_by_address(DEPENDENCIES)
-    .goes_by_address(PLAIN)
-    .translation_calls_plainly(PLAIN)
+    .list_settings()
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(VARIANTS), Input::Flag])
     .setup(|e, c| {
@@ -644,10 +593,7 @@ fn condition_item_scalar_deleting_destructor() {
 #[test]
 fn recipe_count_unfiltered() {
     Diff::new(entry!(0x0072_bab0, menu_lists::recipe_count_unfiltered(Ptr) -> i32))
-        .family(&leaf::LEAVES)
-        .goes_by_address(DEPENDENCIES)
-        .goes_by_address(PLAIN)
-        .translation_calls_plainly(PLAIN)
+        .list_settings()
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(VARIANTS)])
         .setup(|e, c| {
@@ -661,10 +607,7 @@ fn recipe_count_unfiltered() {
 #[test]
 fn recipe_synchronize() {
     Diff::new(entry!(0x0072_bb60, menu_lists::recipe_synchronize(Ptr)))
-        .family(&leaf::LEAVES)
-        .goes_by_address(DEPENDENCIES)
-        .goes_by_address(PLAIN)
-        .translation_calls_plainly(PLAIN)
+        .list_settings()
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(VARIANTS)])
         .setup(|e, c| {
@@ -678,10 +621,7 @@ fn recipe_synchronize() {
 #[test]
 fn recipe_is_enabled() {
     Diff::new(entry!(0x0072_bc30, menu_lists::recipe_is_enabled(Ptr) -> bool))
-        .family(&leaf::LEAVES)
-        .goes_by_address(DEPENDENCIES)
-        .goes_by_address(PLAIN)
-        .translation_calls_plainly(PLAIN)
+        .list_settings()
         .inputs(&[Input::Of(VARIANTS)])
         .setup(|e, c| {
             let (list, _) = list_input(e, c);
@@ -697,10 +637,7 @@ fn recipe_update_highlight_box_pos() {
         0x0072_bce0,
         menu_lists::recipe_update_highlight_box_pos(Ptr)
     ))
-    .family(&leaf::LEAVES)
-    .goes_by_address(DEPENDENCIES)
-    .goes_by_address(PLAIN)
-    .translation_calls_plainly(PLAIN)
+    .list_settings()
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(VARIANTS)])
     .setup(|e, c| {
@@ -717,10 +654,7 @@ fn recipe_set_total_list_height() {
         0x0072_c000,
         menu_lists::recipe_set_total_list_height(Ptr)
     ))
-    .family(&leaf::LEAVES)
-    .goes_by_address(DEPENDENCIES)
-    .goes_by_address(PLAIN)
-    .translation_calls_plainly(PLAIN)
+    .list_settings()
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(VARIANTS)])
     .setup(|e, c| {
@@ -737,10 +671,7 @@ fn recipe_component_synchronize() {
         0x0072_c130,
         menu_lists::recipe_component_synchronize(Ptr)
     ))
-    .family(&leaf::LEAVES)
-    .goes_by_address(DEPENDENCIES)
-    .goes_by_address(PLAIN)
-    .translation_calls_plainly(PLAIN)
+    .list_settings()
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(VARIANTS)])
     .setup(|e, c| {
@@ -754,10 +685,7 @@ fn recipe_component_synchronize() {
 #[test]
 fn recipe_component_is_enabled() {
     Diff::new(entry!(0x0072_c200, menu_lists::recipe_component_is_enabled(Ptr) -> bool))
-        .family(&leaf::LEAVES)
-        .goes_by_address(DEPENDENCIES)
-        .goes_by_address(PLAIN)
-        .translation_calls_plainly(PLAIN)
+        .list_settings()
         .inputs(&[Input::Of(VARIANTS)])
         .setup(|e, c| {
             let (list, _) = list_input(e, c);
@@ -773,10 +701,7 @@ fn recipe_component_update_highlight_box_pos() {
         0x0072_c2b0,
         menu_lists::recipe_component_update_highlight_box_pos(Ptr)
     ))
-    .family(&leaf::LEAVES)
-    .goes_by_address(DEPENDENCIES)
-    .goes_by_address(PLAIN)
-    .translation_calls_plainly(PLAIN)
+    .list_settings()
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(VARIANTS)])
     .setup(|e, c| {
@@ -793,10 +718,7 @@ fn recipe_component_set_total_list_height() {
         0x0072_c5d0,
         menu_lists::recipe_component_set_total_list_height(Ptr)
     ))
-    .family(&leaf::LEAVES)
-    .goes_by_address(DEPENDENCIES)
-    .goes_by_address(PLAIN)
-    .translation_calls_plainly(PLAIN)
+    .list_settings()
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(VARIANTS)])
     .setup(|e, c| {
@@ -813,10 +735,7 @@ fn condition_item_synchronize() {
         0x0072_c700,
         menu_lists::condition_item_synchronize(Ptr)
     ))
-    .family(&leaf::LEAVES)
-    .goes_by_address(DEPENDENCIES)
-    .goes_by_address(PLAIN)
-    .translation_calls_plainly(PLAIN)
+    .list_settings()
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(VARIANTS)])
     .setup(|e, c| {
@@ -830,10 +749,7 @@ fn condition_item_synchronize() {
 #[test]
 fn condition_item_is_enabled() {
     Diff::new(entry!(0x0072_c7d0, menu_lists::condition_item_is_enabled(Ptr) -> bool))
-        .family(&leaf::LEAVES)
-        .goes_by_address(DEPENDENCIES)
-        .goes_by_address(PLAIN)
-        .translation_calls_plainly(PLAIN)
+        .list_settings()
         .inputs(&[Input::Of(VARIANTS)])
         .setup(|e, c| {
             let (list, _) = list_input(e, c);
@@ -849,10 +765,7 @@ fn condition_item_update_highlight_box_pos() {
         0x0072_c880,
         menu_lists::condition_item_update_highlight_box_pos(Ptr)
     ))
-    .family(&leaf::LEAVES)
-    .goes_by_address(DEPENDENCIES)
-    .goes_by_address(PLAIN)
-    .translation_calls_plainly(PLAIN)
+    .list_settings()
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(VARIANTS)])
     .setup(|e, c| {
@@ -869,10 +782,7 @@ fn condition_item_set_total_list_height() {
         0x0072_cba0,
         menu_lists::condition_item_set_total_list_height(Ptr)
     ))
-    .family(&leaf::LEAVES)
-    .goes_by_address(DEPENDENCIES)
-    .goes_by_address(PLAIN)
-    .translation_calls_plainly(PLAIN)
+    .list_settings()
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(VARIANTS)])
     .setup(|e, c| {
@@ -886,10 +796,7 @@ fn condition_item_set_total_list_height() {
 #[test]
 fn recipe_component_num_unfiltered() {
     Diff::new(entry!(0x0072_ccd0, menu_lists::recipe_component_num_unfiltered(Ptr) -> i32))
-        .family(&leaf::LEAVES)
-        .goes_by_address(DEPENDENCIES)
-        .goes_by_address(PLAIN)
-        .translation_calls_plainly(PLAIN)
+        .list_settings()
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(VARIANTS)])
         .setup(|e, c| {
@@ -903,10 +810,7 @@ fn recipe_component_num_unfiltered() {
 #[test]
 fn condition_item_num_unfiltered() {
     Diff::new(entry!(0x0072_cd80, menu_lists::condition_item_num_unfiltered(Ptr) -> i32))
-        .family(&leaf::LEAVES)
-        .goes_by_address(DEPENDENCIES)
-        .goes_by_address(PLAIN)
-        .translation_calls_plainly(PLAIN)
+        .list_settings()
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(VARIANTS)])
         .setup(|e, c| {
@@ -920,10 +824,7 @@ fn condition_item_num_unfiltered() {
 #[test]
 fn option_set_enabled() {
     Diff::new(entry!(0x007d_74f0, menu_lists::option_set_enabled(Ptr, u8)))
-        .family(&leaf::LEAVES)
-        .goes_by_address(DEPENDENCIES)
-        .goes_by_address(PLAIN)
-        .translation_calls_plainly(PLAIN)
+        .list_settings()
         .inputs(&[Input::Of(VARIANTS), Input::Flag])
         .setup(|e, c| {
             let (list, _) = list_input(e, c);
@@ -936,10 +837,7 @@ fn option_set_enabled() {
 #[test]
 fn option_is_enabled() {
     Diff::new(entry!(0x007d_7580, menu_lists::option_is_enabled(Ptr) -> bool))
-        .family(&leaf::LEAVES)
-        .goes_by_address(DEPENDENCIES)
-        .goes_by_address(PLAIN)
-        .translation_calls_plainly(PLAIN)
+        .list_settings()
         .inputs(&[Input::Of(VARIANTS)])
         .setup(|e, c| {
             let (list, _) = list_input(e, c);
@@ -952,10 +850,7 @@ fn option_is_enabled() {
 #[test]
 fn option_highlight() {
     Diff::new(entry!(0x007d_7670, menu_lists::option_highlight(Ptr, Ptr) -> bool))
-        .family(&leaf::LEAVES)
-        .goes_by_address(DEPENDENCIES)
-        .goes_by_address(PLAIN)
-        .translation_calls_plainly(PLAIN)
+        .list_settings()
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(VARIANTS)])
         .setup(|e, c| {
@@ -969,10 +864,7 @@ fn option_highlight() {
 #[test]
 fn option_get_highlight_target() {
     Diff::new(entry!(0x007d_76e0, menu_lists::option_get_highlight_target(Ptr, u32) -> u32))
-        .family(&leaf::LEAVES)
-        .goes_by_address(DEPENDENCIES)
-        .goes_by_address(PLAIN)
-        .translation_calls_plainly(PLAIN)
+        .list_settings()
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(VARIANTS), Input::Of(DIRECTIONS)])
         .setup(|e, c| {
@@ -989,10 +881,7 @@ fn option_deselect_all() {
         0x007d_7b50,
         menu_lists::option_deselect_all(Ptr, u8)
     ))
-    .family(&leaf::LEAVES)
-    .goes_by_address(DEPENDENCIES)
-    .goes_by_address(PLAIN)
-    .translation_calls_plainly(PLAIN)
+    .list_settings()
     .inputs(&[Input::Of(VARIANTS), Input::Flag])
     .setup(|e, c| {
         let (list, _) = list_input(e, c);
@@ -1005,10 +894,7 @@ fn option_deselect_all() {
 #[test]
 fn int_set_enabled() {
     Diff::new(entry!(0x007d_7bd0, menu_lists::int_set_enabled(Ptr, u8)))
-        .family(&leaf::LEAVES)
-        .goes_by_address(DEPENDENCIES)
-        .goes_by_address(PLAIN)
-        .translation_calls_plainly(PLAIN)
+        .list_settings()
         .inputs(&[Input::Of(VARIANTS), Input::Flag])
         .setup(|e, c| {
             let (list, _) = list_input(e, c);
@@ -1021,10 +907,7 @@ fn int_set_enabled() {
 #[test]
 fn file_entry_count_unfiltered() {
     Diff::new(entry!(0x007d_8700, menu_lists::file_entry_count_unfiltered(Ptr) -> i32))
-        .family(&leaf::LEAVES)
-        .goes_by_address(DEPENDENCIES)
-        .goes_by_address(PLAIN)
-        .translation_calls_plainly(PLAIN)
+        .list_settings()
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(VARIANTS)])
         .setup(|e, c| {
@@ -1041,10 +924,7 @@ fn file_entry_set_enabled() {
         0x007d_8810,
         menu_lists::file_entry_set_enabled(Ptr, u8)
     ))
-    .family(&leaf::LEAVES)
-    .goes_by_address(DEPENDENCIES)
-    .goes_by_address(PLAIN)
-    .translation_calls_plainly(PLAIN)
+    .list_settings()
     .inputs(&[Input::Of(VARIANTS), Input::Flag])
     .setup(|e, c| {
         let (list, _) = list_input(e, c);
@@ -1057,10 +937,7 @@ fn file_entry_set_enabled() {
 #[test]
 fn file_entry_is_enabled() {
     Diff::new(entry!(0x007d_88a0, menu_lists::file_entry_is_enabled(Ptr) -> bool))
-        .family(&leaf::LEAVES)
-        .goes_by_address(DEPENDENCIES)
-        .goes_by_address(PLAIN)
-        .translation_calls_plainly(PLAIN)
+        .list_settings()
         .inputs(&[Input::Of(VARIANTS)])
         .setup(|e, c| {
             let (list, _) = list_input(e, c);
@@ -1073,10 +950,7 @@ fn file_entry_is_enabled() {
 #[test]
 fn file_entry_highlight() {
     Diff::new(entry!(0x007d_8950, menu_lists::file_entry_highlight(Ptr, Ptr) -> bool))
-        .family(&leaf::LEAVES)
-        .goes_by_address(DEPENDENCIES)
-        .goes_by_address(PLAIN)
-        .translation_calls_plainly(PLAIN)
+        .list_settings()
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(VARIANTS)])
         .setup(|e, c| {
@@ -1090,10 +964,7 @@ fn file_entry_highlight() {
 #[test]
 fn file_entry_get_highlight_target() {
     Diff::new(entry!(0x007d_89c0, menu_lists::file_entry_get_highlight_target(Ptr, u32) -> u32))
-        .family(&leaf::LEAVES)
-        .goes_by_address(DEPENDENCIES)
-        .goes_by_address(PLAIN)
-        .translation_calls_plainly(PLAIN)
+        .list_settings()
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(VARIANTS), Input::Of(DIRECTIONS)])
         .setup(|e, c| {
@@ -1110,10 +981,7 @@ fn file_entry_deselect_all() {
         0x007d_8da0,
         menu_lists::file_entry_deselect_all(Ptr, u8)
     ))
-    .family(&leaf::LEAVES)
-    .goes_by_address(DEPENDENCIES)
-    .goes_by_address(PLAIN)
-    .translation_calls_plainly(PLAIN)
+    .list_settings()
     .inputs(&[Input::Of(VARIANTS), Input::Flag])
     .setup(|e, c| {
         let (list, _) = list_input(e, c);
@@ -1126,10 +994,7 @@ fn file_entry_deselect_all() {
 #[test]
 fn select_option() {
     Diff::new(entry!(0x007d_9000, menu_lists::select_option(Ptr, Ptr, u32) -> bool))
-        .family(&leaf::LEAVES)
-        .goes_by_address(DEPENDENCIES)
-        .goes_by_address(PLAIN)
-        .translation_calls_plainly(PLAIN)
+        .list_settings()
         .inputs(&[Input::Of(VARIANTS), Input::Of(MODES)])
         .setup(|e, c| {
             let (list, tile) = list_input(e, c);
@@ -1145,10 +1010,7 @@ fn option_update_highlight_box_pos() {
         0x007d_9140,
         menu_lists::option_update_highlight_box_pos(Ptr)
     ))
-    .family(&leaf::LEAVES)
-    .goes_by_address(DEPENDENCIES)
-    .goes_by_address(PLAIN)
-    .translation_calls_plainly(PLAIN)
+    .list_settings()
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(VARIANTS)])
     .setup(|e, c| {
@@ -1162,10 +1024,7 @@ fn option_update_highlight_box_pos() {
 #[test]
 fn select_file_entry() {
     Diff::new(entry!(0x007d_9660, menu_lists::select_file_entry(Ptr, Ptr, u32) -> bool))
-        .family(&leaf::LEAVES)
-        .goes_by_address(DEPENDENCIES)
-        .goes_by_address(PLAIN)
-        .translation_calls_plainly(PLAIN)
+        .list_settings()
         .inputs(&[Input::Of(VARIANTS), Input::Of(MODES)])
         .setup(|e, c| {
             let (list, tile) = list_input(e, c);
@@ -1181,10 +1040,7 @@ fn file_entry_update_highlight_box_pos() {
         0x007d_97a0,
         menu_lists::file_entry_update_highlight_box_pos(Ptr)
     ))
-    .family(&leaf::LEAVES)
-    .goes_by_address(DEPENDENCIES)
-    .goes_by_address(PLAIN)
-    .translation_calls_plainly(PLAIN)
+    .list_settings()
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(VARIANTS)])
     .setup(|e, c| {
@@ -1198,10 +1054,7 @@ fn file_entry_update_highlight_box_pos() {
 #[test]
 fn option_num_unfiltered() {
     Diff::new(entry!(0x007d_9ee0, menu_lists::option_num_unfiltered(Ptr) -> i32))
-        .family(&leaf::LEAVES)
-        .goes_by_address(DEPENDENCIES)
-        .goes_by_address(PLAIN)
-        .translation_calls_plainly(PLAIN)
+        .list_settings()
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(VARIANTS)])
         .setup(|e, c| {

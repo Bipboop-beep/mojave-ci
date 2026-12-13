@@ -3651,9 +3651,14 @@ fn highlight_target(
                     .call(TILE_TEXT_TO_TRAIT, &args![TRAIT_NAME_SCROLL_DELTA])
                     .u32();
                 let delta = tile_value(e, container, delta_trait);
-                let pages = (visible / delta) as f32;
-                let rounded = e.call(ROUND_UP_TO_MULTIPLE, &args![pages, 1.0f32]).f32();
-                float_to_int(e, f64::from(rounded))
+                let pages = x87_store32(x87_div(visible, delta));
+                let rounded = e
+                    .call(
+                        ROUND_UP_TO_MULTIPLE,
+                        &args![x87_quiet_bits(pages), 1.0f32.to_bits()],
+                    )
+                    .f64();
+                float_to_int(e, rounded)
             }
         }
         _ => 0,
@@ -3952,6 +3957,26 @@ fn set_total_list_height(e: &mut Engine, this: Ptr<ListBoxLayout>, unfiltered: L
     }
 }
 
+/// `ListBox<StartMenu::Option*>::IsEnabled` (`007d7580`), called by address.
+fn option_list_enabled(e: &mut Engine, this: Ptr<ListBoxLayout>) -> bool {
+    e.call(OPTION_LIST_IS_ENABLED, &args![this]).bool()
+}
+
+/// `ListBox<StartMenu::Option*>::UpdateHighlightBoxPos` (`007d9140`), called by address.
+fn option_list_update_highlight_box(e: &mut Engine, this: Ptr<ListBoxLayout>) {
+    e.call(OPTION_LIST_UPDATE_HIGHLIGHT_BOX_POS, &args![this]);
+}
+
+/// `ListBox<BGSSaveLoadFileEntry*>::IsEnabled` (`007d88a0`), called by address.
+fn file_entry_list_enabled(e: &mut Engine, this: Ptr<ListBoxLayout>) -> bool {
+    e.call(SAVE_LOAD_LIST_IS_ENABLED, &args![this]).bool()
+}
+
+/// `ListBox<BGSSaveLoadFileEntry*>::UpdateHighlightBoxPos` (`007d97a0`), called by address.
+fn file_entry_list_update_highlight_box(e: &mut Engine, this: Ptr<ListBoxLayout>) {
+    e.call(FILE_ENTRY_LIST_UPDATE_HIGHLIGHT_BOX_POS, &args![this]);
+}
+
 // Translated from 007d74f0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `ListBox<StartMenu::Option*>::SetEnabled` (Xbox PDB): sets the container
 /// tile's `_enabled` trait to `enabled` (zero-extended byte). The trait id is
@@ -3983,8 +4008,8 @@ pub fn list_box_option_highlight(e: &mut Engine, this: Ptr<ListBoxLayout>, tile:
         e,
         this,
         tile,
-        list_box_option_is_enabled,
-        list_box_option_update_highlight_box_pos,
+        option_list_enabled,
+        option_list_update_highlight_box,
     )
 }
 
@@ -3996,7 +4021,7 @@ pub fn list_box_option_get_highlight_target(
     this: Ptr<ListBoxLayout>,
     direction: u32,
 ) -> u32 {
-    highlight_target(e, this, direction, list_box_option_is_enabled)
+    highlight_target(e, this, direction, option_list_enabled)
 }
 
 // Translated from 007d7a80 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -4244,7 +4269,7 @@ pub fn list_box_file_entry_filter(e: &mut Engine, this: Ptr<ListBoxLayout>, filt
         let tile = e.call(0x007d_8ee0, &engine_core::args![this]).u32();
         e.set(this, ListBoxLayout::pHighlightedItem, Ptr::new(tile));
     }
-    list_box_file_entry_update_highlight_box_pos(e, this);
+    file_entry_list_update_highlight_box(e, this);
 }
 
 // Translated from 007d86c0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -4305,8 +4330,8 @@ pub fn list_box_file_entry_highlight(e: &mut Engine, this: Ptr<ListBoxLayout>, t
         e,
         this,
         tile,
-        list_box_file_entry_is_enabled,
-        list_box_file_entry_update_highlight_box_pos,
+        file_entry_list_enabled,
+        file_entry_list_update_highlight_box,
     )
 }
 
@@ -4318,7 +4343,7 @@ pub fn list_box_file_entry_get_highlight_target(
     this: Ptr<ListBoxLayout>,
     direction: u32,
 ) -> u32 {
-    highlight_target(e, this, direction, list_box_file_entry_is_enabled)
+    highlight_target(e, this, direction, file_entry_list_enabled)
 }
 
 // Translated from 007d8d60 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -4422,7 +4447,7 @@ pub fn list_box_option_synchronize(e: &mut Engine, this: Ptr<ListBoxLayout>) {
         this,
         (
             list_box_option_set_total_list_height,
-            list_box_option_update_highlight_box_pos,
+            option_list_update_highlight_box,
         ),
     );
 }
@@ -4444,7 +4469,7 @@ pub fn fn_007d9000(e: &mut Engine, this: Ptr<ListBoxLayout>, tile: Ptr, mode: u3
         this,
         tile,
         mode,
-        (list_box_option_is_enabled, OPTION_SELECT_TRAIT),
+        (option_list_enabled, OPTION_SELECT_TRAIT),
     )
 }
 
@@ -4464,7 +4489,7 @@ pub fn list_box_option_update_highlight_box_pos(e: &mut Engine, this: Ptr<ListBo
 /// `ListBox<StartMenu::Option*>::SetTotalListHeight` (Xbox PDB): see
 /// [`set_total_list_height`].
 pub fn list_box_option_set_total_list_height(e: &mut Engine, this: Ptr<ListBoxLayout>) {
-    set_total_list_height(e, this, list_box_option_num_unfiltered);
+    set_total_list_height(e, this, |e, this| e.call(0x007d_9ee0, &args![this]).i32());
 }
 
 // Translated from 007d9590 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -4476,7 +4501,7 @@ pub fn list_box_file_entry_synchronize(e: &mut Engine, this: Ptr<ListBoxLayout>)
         this,
         (
             list_box_file_entry_set_total_list_height,
-            list_box_file_entry_update_highlight_box_pos,
+            file_entry_list_update_highlight_box,
         ),
     );
 }
@@ -4491,7 +4516,7 @@ pub fn fn_007d9660(e: &mut Engine, this: Ptr<ListBoxLayout>, tile: Ptr, mode: u3
         this,
         tile,
         mode,
-        (list_box_file_entry_is_enabled, FILE_ENTRY_SELECT_TRAIT),
+        (file_entry_list_enabled, FILE_ENTRY_SELECT_TRAIT),
     )
 }
 
@@ -4601,7 +4626,7 @@ pub fn fn_007d9ac0(e: &mut Engine, this: Ptr<ListBoxLayout>, node: u32, previous
 /// `ListBox<BGSSaveLoadFileEntry*>::SetTotalListHeight` (Xbox PDB): see
 /// [`set_total_list_height`].
 pub fn list_box_file_entry_set_total_list_height(e: &mut Engine, this: Ptr<ListBoxLayout>) {
-    set_total_list_height(e, this, fn_007d8700);
+    set_total_list_height(e, this, |e, this| e.call(0x007d_8700, &args![this]).i32());
 }
 
 // Translated from 007d9e80 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -5189,6 +5214,15 @@ mod tests {
             ..Ret::default()
         }
     }
+
+    /// The list methods the start menu lists call by address: their translations run, so a
+    /// test of a caller sees the enabled check and the highlight box move as the game does.
+    const LIST_METHODS: &[u32] = &[
+        OPTION_LIST_IS_ENABLED,
+        OPTION_LIST_UPDATE_HIGHLIGHT_BOX_POS,
+        SAVE_LOAD_LIST_IS_ENABLED,
+        FILE_ENTRY_LIST_UPDATE_HIGHLIGHT_BOX_POS,
+    ];
 
     /// An engine with the data pages this file reads mapped, the game's
     /// constants set to distinct values, every callee replaced by a double
@@ -8001,7 +8035,7 @@ mod tests {
         highlight: fn(&mut Engine, Ptr<ListBoxLayout>, Ptr) -> bool,
         is_enabled_guard: u32,
     ) {
-        let mut e = engine();
+        let mut e = engine_with(LIST_METHODS);
         let (list, _) = list_with_container(&mut e);
         install_traits(&mut e, &[], &[tile(41)]);
         stub(&mut e, LIST_CONTAINS_TILE, 1);
@@ -8031,7 +8065,7 @@ mod tests {
     }
 
     fn check_highlight_target(target: fn(&mut Engine, Ptr<ListBoxLayout>, u32) -> u32) {
-        let mut e = engine();
+        let mut e = engine_with(LIST_METHODS);
         let (list, container, tiles) = four_item_list(&mut e);
         install_traits(&mut e, &[], &[tiles[2]]);
         // no highlight: +1 starts at the first tile
@@ -8082,7 +8116,7 @@ mod tests {
         select: fn(&mut Engine, Ptr<ListBoxLayout>, Ptr, u32) -> bool,
         which: StaticTrait,
     ) {
-        let mut e = engine();
+        let mut e = engine_with(LIST_METHODS);
         let (list, _) = list_with_container(&mut e);
         let (chosen, other) = (tile(40), tile(41));
         install_traits(&mut e, &[other], &[]);
@@ -8118,7 +8152,11 @@ mod tests {
     }
 
     fn check_deselect_all(deselect_all: fn(&mut Engine, Ptr<ListBoxLayout>, u8)) {
-        let mut e = engine_with(&[SAVE_LOAD_LIST_SELECT_HIGHLIGHT]);
+        let mut e = engine_with(&[
+            SAVE_LOAD_LIST_SELECT_HIGHLIGHT,
+            OPTION_LIST_IS_ENABLED,
+            SAVE_LOAD_LIST_IS_ENABLED,
+        ]);
         let (list, _) = list_with_container(&mut e);
         let tiles: Vec<u32> = (40..43).map(tile).collect();
         let placed = fill_list(&mut e, list, &tiles);
@@ -8365,7 +8403,7 @@ mod tests {
 
     #[test]
     fn selecting_in_the_options_list_is_mode_zero() {
-        let mut e = engine();
+        let mut e = engine_with(LIST_METHODS);
         let (list, _) = list_with_container(&mut e);
         install_traits(&mut e, &[], &[]);
         stub(&mut e, LIST_CONTAINS_TILE, 1);
@@ -8845,7 +8883,7 @@ mod tests {
 
     #[test]
     fn file_entry_list_set_selection_is_mode_zero() {
-        let mut e = engine();
+        let mut e = engine_with(LIST_METHODS);
         let (list, _) = list_with_container(&mut e);
         install_traits(&mut e, &[tile(41)], &[]);
         stub(&mut e, LIST_CONTAINS_TILE, 1);
@@ -8867,7 +8905,7 @@ mod tests {
 
     #[test]
     fn deselecting_in_the_file_entry_list_is_mode_one() {
-        let mut e = engine();
+        let mut e = engine_with(LIST_METHODS);
         let (list, _) = list_with_container(&mut e);
         install_traits(&mut e, &[tile(41)], &[]);
         stub(&mut e, LIST_CONTAINS_TILE, 1);
@@ -8961,7 +8999,7 @@ mod tests {
 
     #[test]
     fn deselecting_in_the_options_list_is_mode_one() {
-        let mut e = engine();
+        let mut e = engine_with(LIST_METHODS);
         let (list, _) = list_with_container(&mut e);
         install_traits(&mut e, &[tile(41)], &[]);
         stub(&mut e, LIST_CONTAINS_TILE, 1);

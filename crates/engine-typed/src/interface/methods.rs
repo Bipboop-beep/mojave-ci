@@ -1851,7 +1851,11 @@ pub fn start_menu_option_list_box_get_highlight_target(
     if (direction == LIMIT) || (direction == LIMIT_2) {
         0
     } else {
-        e.call(0x007d_76e0, &args![this, direction]).u32()
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x007d_76e0,
+            crate::interface::menu_lists::option_get_highlight_target(e, this, direction)
+        )
     }
 }
 
