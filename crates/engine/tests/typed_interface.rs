@@ -17462,3 +17462,6 @@ fn menu_console_on_enter_menu_mode_diff() {
     .run()
     .assert_same();
 }
+
+#[path = "typed_interface/menu_lists.rs"]
+mod menu_lists;
