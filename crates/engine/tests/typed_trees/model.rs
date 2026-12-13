@@ -538,10 +538,15 @@ fn create_setup(e: &mut Engine, case: u32, path: u32, height: u32, width: u32) -
         _ => {}
     }
     let form = form(e, FORM_VALUES, b"Leaf.dds", PATHS[path as usize]);
-    stand_in(e, 0x0051_d250, 1, move |_, _| {
-        // Only the low byte is the answer.
-        (0x6b00 | u32::from(case != NO_BILLBOARD)).into_ret()
-    });
+    // 0051d250 answers a billboard unless the float at +0x8c is above 0.0 and at most 200.0
+    // (0051d25a to 0051d281, the exe's doubles at 01012060 and 010179e0); with 0.0 there it goes
+    // on to +0x90, which at 0.0 answers one too (0051d286 to 0051d297).
+    const BILLBOARD_SIZES: u32 = 0x8c;
+    const TWO_HUNDRED: u32 = 0x0101_79e0;
+    e.mem.set_f64(TWO_HUNDRED, 200.0);
+    let first = if case == NO_BILLBOARD { 100.0 } else { 0.0 };
+    e.mem.set_f32(form + BILLBOARD_SIZES, first);
+    e.mem.set_f32(form + BILLBOARD_SIZES + 4, 0.0);
     stand_in(e, 0x0043_cfd0, 0, |e, a| {
         e.mem.write(a[0], &[0x5d; 0x40]);
         a[0].into_ret()

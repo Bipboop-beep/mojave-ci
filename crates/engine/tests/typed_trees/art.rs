@@ -188,6 +188,12 @@ fn node_slots(e: &mut Engine) {
     slot(e, (NODE_VTABLE, 0xb0), 2, |_, _| Ret::default());
     slot(e, (NI_NODE_VTABLE, 0xdc), 3, |_, _| Ret::default());
     slot(e, (NI_NODE_VTABLE, 0xe8), 2, |_, _| Ret::default());
+    // The billboard node's vtable holds NiNode's functions in both slots (00a5ed10, 00a5d8f0).
+    for at in [0xdc, 0xe8] {
+        e.map(BILLBOARD_NODE_VTABLE + at, 4);
+        let body = e.mem.u32(NI_NODE_VTABLE + at);
+        e.mem.set_u32(BILLBOARD_NODE_VTABLE + at, body);
+    }
 }
 
 fn art_world(e: &mut Engine, case: &Case) {
