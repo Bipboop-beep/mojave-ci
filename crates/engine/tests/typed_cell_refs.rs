@@ -21332,6 +21332,7 @@ fn p3_map_destructors() {
     .family(&EXTRA_DATA)
     .inputs(&[Input::Flag])
     .setup(p3_map_drop_setup)
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -21377,6 +21378,7 @@ fn p3_map_scalar_deleting_destructors() {
     .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Flag])
     .setup(p3_delete_setup)
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(

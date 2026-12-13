@@ -108,6 +108,7 @@ const NATIVES_BY_ADDRESS: &[u32] = &[
     0x0043_5dd0,
     0x004f_d3c0,
     0x005d_43c0,
+    0x00aa_10f0,
 ];
 
 fn ret(eax: u32) -> Ret {
@@ -1061,7 +1062,6 @@ fn resolve_map_lifecycle_and_expiry() {
         };
         vec![map, c.word(1)]
     })
-    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 
@@ -1567,7 +1567,6 @@ fn non_empty_loop_counts_and_direct_entrypoints() {
         let t = new_threat(e, 0, 1.0, 0.0, 0.0, 0.0, [0.0; 3], 0.0);
         vec![new_custom_map(e, 2, &[(1, t), (2, 0)])]
     })
-    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 

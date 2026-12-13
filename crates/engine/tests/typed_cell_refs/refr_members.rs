@@ -722,6 +722,7 @@ fn check_enable_parent_loop() {
     Diff::new(entry!(0x0056_aac0, refr_members::check_enable_parent_loop(u32) -> bool))
         .on_reference()
         .goes_by_address(&[0x0084_d310])
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
