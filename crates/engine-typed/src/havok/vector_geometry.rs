@@ -93,7 +93,9 @@ fn complete_basis(e: &mut Engine, data: u32, index: u32) -> u32 {
         data + BASIS + 0x10 * ((index + 2) % 3),
         cross_yzx(normal_vector, unit),
     );
-    (index + 2) / 3
+    #[allow(clippy::manual_div_ceil)] // The quotient of 00d84b2d's idiv, left in EAX.
+    let quotient = (index + 2) / 3;
+    quotient
 }
 
 fn cross_product(a: Lanes, b: Lanes) -> Lanes {
@@ -167,8 +169,8 @@ fn fcom_ah(st0: f64, st1: f64) -> u8 {
     }
 }
 
-fn feature_byte(mask: u32, flags: u32) -> u8 {
-    (((mask & 7) << 4) | ((flags >> 0x1c) & 8)) as u8
+fn feature_byte(mask: u32, flags: u32) -> u32 {
+    ((mask & 7) << 4) | ((flags >> 0x1c) & 8)
 }
 
 fn float_to_x87(value: f32) -> f64 {
@@ -213,7 +215,7 @@ fn load_point(e: &Engine, at: Ptr) -> Lanes {
 }
 
 fn load_wrapped(e: &Engine, address: u32) -> Lanes {
-    std::array::from_fn(|lane| e.mem.f32(address.wrapping_add(4 * lane as u32)))
+    [0, 4, 8, 12].map(|offset| e.mem.f32(address.wrapping_add(offset)))
 }
 
 fn movhlps(dst: Lanes, src: Lanes) -> Lanes {
@@ -245,14 +247,13 @@ fn parity_even(masked: u8) -> bool {
 }
 
 fn perpendicular(e: &Engine, vector: u32) -> [u32; 4] {
-    let lane = |index: u32| x87_quiet_bits(e.mem.u32(vector + 4 * index));
-    let absolute = |index: u32| f32::from_bits(lane(index) & 0x7fff_ffff);
-    let (a0, a1, a2) = (absolute(0), absolute(1), absolute(2));
+    let lanes = [0, 4, 8].map(|offset| x87_quiet_bits(e.mem.u32(vector + offset)));
+    let [a0, a1, a2] = lanes.map(|bits| f32::from_bits(bits & 0x7fff_ffff));
     let (low, high, smallest) = if a0 > a1 { (0, 1, a1) } else { (1, 0, a0) };
     let second = if smallest > a2 { high } else { 2 };
     let mut result = [0u32; 4];
-    result[low] = lane(second as u32);
-    result[second] = lane(low as u32) ^ 0x8000_0000;
+    result[low] = lanes[second];
+    result[second] = lanes[low] ^ 0x8000_0000;
     result
 }
 
@@ -394,8 +395,8 @@ fn sse_quiet(value: f32) -> f32 {
 }
 
 fn store_wrapped(e: &mut Engine, address: u32, value: Lanes) {
-    for (lane, part) in value.iter().enumerate() {
-        e.mem.set_f32(address.wrapping_add(4 * lane as u32), *part);
+    for (offset, part) in (0u32..).step_by(4).zip(value) {
+        e.mem.set_f32(address.wrapping_add(offset), part);
     }
 }
 
@@ -455,7 +456,7 @@ fn unpcklps(dst: Lanes, src: Lanes) -> Lanes {
 }
 
 fn within(e: &Engine, a: Lanes, b: Lanes, epsilon: f32) -> [bool; 4] {
-    let mask: [u32; 4] = std::array::from_fn(|lane| e.mem.u32(ABS_MASK + 4 * lane as u32));
+    let mask = [0, 4, 8, 12].map(|offset| e.mem.u32(ABS_MASK + offset));
     let difference = sub4(a, b);
     std::array::from_fn(|lane| f32::from_bits(difference[lane].to_bits() & mask[lane]) <= epsilon)
 }
@@ -787,7 +788,7 @@ pub fn triangle_unit_normal(e: &mut Engine, a: Ptr, b: Ptr, c: Ptr, out: Ptr) {
 
 // Typed from 00d201a0
 pub fn triangle_edge_distances(e: &mut Engine, a: Ptr, s: Ptr, b: Ptr, n: Ptr, out: Ptr) {
-    let points: [Lanes; 3] = std::array::from_fn(|axis| load4(e, s.addr() + 0x10 * axis as u32));
+    let points = [0, 0x10, 0x20].map(|offset| load4(e, s.addr() + offset));
     let av = load4(e, a.addr());
     let bv = load4(e, b.addr());
     let nv = load4(e, n.addr());
@@ -827,6 +828,7 @@ pub fn project_point_onto_plane(e: &mut Engine, result: Ptr, plane: Ptr, point: 
     let distance = dot_xyz(sub4(at, on_plane), normal);
     let tolerance = e.mem.f32(PLANE_TOLERANCE);
 
+    #[allow(clippy::neg_cmp_op_on_partial_ord)] // 00d234c9 stores 1 when unordered too.
     let behind = !(tolerance <= distance);
     e.mem.set_u8(result.addr(), u8::from(behind));
     result
@@ -994,7 +996,9 @@ pub fn write_box_feature_pair(
     let negative_a = movmskps(cmpltps(a, [0.0; 4]));
     b[axis_b as usize] = 1.0;
     let negative_b = movmskps(cmpltps(b, [0.0; 4]));
+    #[allow(clippy::cast_possible_truncation)] // 00db0e28-00db0e3e build both bytes in CL and AL.
     let first = (((negative_a as u8) | 0xf8) << 4) | axis_a as u8;
+    #[allow(clippy::cast_possible_truncation)]
     let second = (((!negative_b) as u8 & 7) << 4).wrapping_add(axis_b as u8);
     e.mem.set_u8(out.addr(), first);
     e.mem.set_u8(out.addr() + 1, second);
@@ -1003,7 +1007,7 @@ pub fn write_box_feature_pair(
 // Typed from 00db0e50
 pub fn box_feature_mask(e: &mut Engine, vector: Ptr, flags: u32) -> u32 {
     let negative = movmskps(cmpltps(load4(e, vector.addr()), [0.0; 4]));
-    u32::from(feature_byte(negative, flags))
+    feature_byte(negative, flags)
 }
 
 // Typed from 00ddd620
@@ -1262,6 +1266,7 @@ pub fn mesh_welding_add_leaf(e: &mut Engine, this: Ptr, node: Ptr) -> f32 {
 }
 
 // Typed from 00e29920
+#[allow(clippy::too_many_arguments)]
 pub fn bundle_rays_are_close(
     e: &mut Engine,
     start_a: Ptr,
@@ -1310,8 +1315,8 @@ pub fn sample_linear_spline(
     let time = f64::from(x87_quiet(time));
     let first = f64::from(e.mem.f32(knots));
     let second = f64::from(e.mem.f32(knots + 4));
-    let d1 = (time - first) as f32;
-    let d2 = (second - time) as f32;
+    let d1 = crate::native::to_float(time - first);
+    let d2 = crate::native::to_float(second - time);
     let t = [d1 / (d2 + d1); 4];
     let first_point = load4(e, points);
     let second_point = load4(e, points + 0x10);
@@ -1333,11 +1338,11 @@ pub fn sample_quadratic_spline(
 ) {
     let time = f64::from(x87_quiet(time));
     let knot = |e: &Engine, index: u32| f64::from(e.mem.f32(knots + 4 * index));
-    let l1 = (time - knot(e, 1)) as f32;
-    let r2 = (knot(e, 2) - time) as f32;
+    let l1 = crate::native::to_float(time - knot(e, 1));
+    let r2 = crate::native::to_float(knot(e, 2) - time);
     let d = 1.0f32 / (r2 + l1);
-    let l0 = (time - knot(e, 0)) as f32;
-    let r3 = (knot(e, 3) - time) as f32;
+    let l0 = crate::native::to_float(time - knot(e, 0));
+    let r3 = crate::native::to_float(knot(e, 3) - time);
     let a = (0.0f32 + r2 * d) / (r2 + l0);
     let b0 = 0.0f32 + r2 * a;
     let c = (l1 * d) / (r3 + l1);
