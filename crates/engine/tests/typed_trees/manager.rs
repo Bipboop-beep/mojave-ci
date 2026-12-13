@@ -206,7 +206,6 @@ pub(super) fn manager_world(e: &mut Engine) {
     stand_ins(
         e,
         &[
-            (0x00aa_10f0, 1),
             // The lock's enter and leave (the game update family's) run: `EnterCriticalSection`
             // and the leave they call stand in.
             (0x00fd_f05c, 1),

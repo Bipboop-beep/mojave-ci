@@ -214,9 +214,7 @@ pub fn tree_world(e: &mut Engine) {
     }
     vector(e, UNIQUE_TREES, &[]);
     stand_in(e, 0x00aa_1070, 1, |e, a| dirty(e, a[0]).into_ret());
-    for (free, words) in [(0x00aa_10f0, 1), (0x00aa_4060, 2)] {
-        stand_in(e, free, words, |_, _| Ret::default());
-    }
+    stand_in(e, 0x00aa_4060, 2, |_, _| Ret::default());
     // `NiGeometryData`'s consistency and additional data.
     for setter in [0x00a6_7050, 0x00a6_7260] {
         stand_in(e, setter, 2, |_, _| Ret::default());
