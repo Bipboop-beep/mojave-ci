@@ -18906,3 +18906,5 @@ mod file_records;
 mod record_streams;
 #[path = "typed_forms/record_values.rs"]
 mod record_values;
+#[path = "typed_forms/actor_inventory.rs"]
+mod actor_inventory;
