@@ -2461,7 +2461,7 @@ pub fn dialog_menu_service_end(e: &mut Engine, topic: u32) {
         } else {
             0
         };
-        fn_0083e0c0(e, Ptr::new(menu_topic));
+        e.call(0x0083_e0c0, &engine_core::args![Ptr::<()>::new(menu_topic)]);
         let response = e.call(TOPIC_GET_CURRENT_RESPONSE, &args![menu_topic]).u32();
         let speaker = open_menu_speaker(e);
         e.vcall(speaker, 0x264, &args![0.0f32, response, 0u32]);

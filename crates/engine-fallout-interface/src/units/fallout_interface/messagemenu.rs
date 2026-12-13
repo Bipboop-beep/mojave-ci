@@ -1533,7 +1533,7 @@ pub fn message_menu_clear_message_queue_head(e: &mut Engine) {
         e.call(0x007a_8df0, &[]);
     } else if menu_object(e) != 0 {
         let me = menu_object(e);
-        message_menu_load_next_message(e, Ptr::new(me));
+        e.call(0x007a_92e0, &engine_core::args![Ptr::<()>::new(me)]);
     }
 }
 

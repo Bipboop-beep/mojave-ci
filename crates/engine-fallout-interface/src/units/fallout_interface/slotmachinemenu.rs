@@ -2099,7 +2099,7 @@ pub fn fn_007c56e0(e: &mut Engine, this: Ptr<SlotMachineMenu>) -> u32 {
         );
         e.mem.set_u32(base + REEL_RESULTS + 4 * reel, symbol);
     }
-    slot_machine_menu_interpret_spin(e, this)
+    e.call(0x007c_5760, &engine_core::args![this]).u32()
 }
 
 // Translated from 007c5760 (decompiled, FalloutNV.exe 1.4.0.525)

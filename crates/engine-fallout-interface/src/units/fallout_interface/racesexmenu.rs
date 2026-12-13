@@ -2709,14 +2709,14 @@ pub fn fn_007af300(e: &mut Engine, this: Ptr<RaceSexMenu>) {
                 let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
                 let item = e.mem.u32(slot);
                 e.call(OPTION_SET_DATA, &args![option, item]);
-                if selected == 0 && fn_007ad860(e, option) {
+                if selected == 0 && e.call(0x007a_d860, &engine_core::args![option]).bool() {
                     selected = option;
                 }
             }
         }
         node = word_at_four(e, node);
     }
-    race_sex_menu_update_scroll_arrows(e, this);
+    e.call(0x007a_f6b0, &engine_core::args![this]);
     loop {
         if selected == 0 {
             break;
@@ -4858,9 +4858,14 @@ pub fn menu_option_list_add_slider_option(
     if (fraction as f64) > one {
         fraction = 1.0;
     }
-    let option = menu_option_list_add_menu_option(e, this, caption, SLIDER_TEMPLATE, id, 0);
+    let option = e
+        .call(
+            0x007b_4650,
+            &engine_core::args![this, caption, SLIDER_TEMPLATE, id, 0u32],
+        )
+        .ptr();
     e.call(0x007b_3890, &engine_core::args![option, min, max]);
-    menu_option_set_value(e, option, value);
+    e.call(0x007b_3760, &engine_core::args![option, value]);
     let count = max.wrapping_sub(min).wrapping_add(1);
     let scaled = (count as f64 * fraction as f64) as f32;
     let rounded = e.call(ROUND_TO_STEP, &args![scaled, 1.0f32]).f32();
@@ -4896,7 +4901,11 @@ pub fn menu_option_list_insert_menu_option(
         node = e.call(LIST_NODE_NEXT, &args![this, node]).u32();
         index = index.wrapping_sub(1);
     }
-    menu_option_list_add_menu_option(e, this, caption, template, id, node)
+    e.call(
+        0x007b_4650,
+        &engine_core::args![this, caption, template, id, node],
+    )
+    .ptr()
 }
 
 // Translated from 007b3dd0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -5224,7 +5233,10 @@ pub fn fn_007b4410(e: &mut Engine, this: Ptr<MenuOptionList>) {
             if position == 0 {
                 break;
             }
-            menu_option_list_scroll_by(e, this, position.wrapping_neg());
+            e.call(
+                0x007b_4530,
+                &engine_core::args![this, position.wrapping_neg()],
+            );
         }
         e.call(STRING_DESTROY, &args![text]);
     });
@@ -5381,7 +5393,11 @@ pub fn fn_007b4900(e: &mut Engine, this: u32) -> u32 {
 /// value changed.
 fn set_pressed_option_value(e: &mut Engine, base: u32, value: i32) -> bool {
     let option = e.mem.u32(base + 0xc4);
-    menu_option_set_value(e, Ptr::new(option), value)
+    e.call(
+        0x007b_3760,
+        &engine_core::args![Ptr::<()>::new(option), value],
+    )
+    .bool()
 }
 
 // Translated from 007b4930 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -5422,7 +5438,9 @@ pub fn fn_007b4930(e: &mut Engine, this: Ptr<RaceSexMenu>) {
                     .call(0x007b_3740, &engine_core::args![Ptr::<()>::new(option)])
                     .i32();
                 let option = e.mem.u32(base + 0xc4);
-                let step = fn_007b3900(e, Ptr::new(option));
+                let step = e
+                    .call(0x007b_3900, &engine_core::args![Ptr::<()>::new(option)])
+                    .i32();
                 let value = if button == 100 {
                     value.wrapping_sub(step)
                 } else {
@@ -5712,8 +5730,11 @@ pub fn race_sex_menu_choose_default_preset(e: &mut Engine, this: Ptr<RaceSexMenu
         e.mem.i32(range.addr())
     });
     let option = e.mem.u32(base + 0xc4);
-    menu_option_set_value(e, Ptr::new(option), min);
-    race_sex_menu_slider_release(e, this);
+    e.call(
+        0x007b_3760,
+        &engine_core::args![Ptr::<()>::new(option), min],
+    );
+    e.call(0x007b_4b50, &engine_core::args![this]);
     e.mem.set_u32(base + 0xc4, 0);
 }
 
@@ -10656,6 +10677,10 @@ mod tests {
     fn default_preset_is_the_minimum_of_the_preset_option() {
         let (mut e, menu) = world();
         walk_chains(&mut e);
+        e.register(SLIDER_RELEASE, |e, a| {
+            race_sex_menu_slider_release(e, Ptr::new(a[0]));
+            word(0)
+        });
         let slot = e.mem.alloc(4);
         e.register_double(ARRAY_ENTRY, move |_, _| word(slot));
         let option = make_option(&mut e, 0x55, 0x18, 0);

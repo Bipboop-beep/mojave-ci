@@ -1906,7 +1906,7 @@ pub fn fn_0078aa90(e: &mut Engine, this: Ptr<LoadingMenu>) -> bool {
             let following = next_node(e, next);
             e.set(this, LoadingMenu::pNextLoadScreen, Ptr::new(following));
         }
-        fn_0078a3e0(e, this, 0);
+        e.call(0x0078_a3e0, &engine_core::args![this, 0u32]);
         let time = now(e);
         e.set(this, LoadingMenu::uiNextBackgroundSwap, time);
         return true;

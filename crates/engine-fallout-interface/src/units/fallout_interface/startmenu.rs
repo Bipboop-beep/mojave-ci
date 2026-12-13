@@ -247,7 +247,11 @@ pub fn list_box_init_tile_position(e: &mut Engine, this: Ptr<ListBox>, tile: Ptr
 /// list item whose `Option` (the item's word at +4) is the one `key` points
 /// to, 0 when none.
 pub fn list_box_get_tile_for(e: &mut Engine, this: Ptr<ListBox>, key: Ptr) -> Ptr {
-    let mut node = if this.is_null() { 0 } else { this.addr() + 4 };
+    let mut node = if this.is_null() {
+        0
+    } else {
+        this.addr().wrapping_add(4)
+    };
     while node != 0 {
         let slot = node_item(e, node);
         let item = e.mem.u32(slot.addr());

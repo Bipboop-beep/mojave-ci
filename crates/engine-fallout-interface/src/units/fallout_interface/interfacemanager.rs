@@ -7288,7 +7288,7 @@ pub fn interface_manager_toggle_safe_zone(e: &mut Engine, this: Ptr<InterfaceMan
         tile_set_int(e, zone, 0xfa3, 1);
         let zone = e.get(this, InterfaceManager::pSafeZone);
         let node = e.call(TILE_IMAGE_NODE, &args![zone]).u32();
-        interface_manager_recursive_fade(e, this, node, 1.0, 0.0);
+        e.call(0x0071_2450, &engine_core::args![this, node, 1.0f32, 0.0f32]);
     } else {
         let zone = e.get(this, InterfaceManager::pSafeZone);
         delete_virtual(e, zone);
@@ -7666,7 +7666,7 @@ pub fn interface_manager_tile_is_accepting_events(
     this: Ptr<InterfaceManager>,
     tile: u32,
 ) -> bool {
-    let top = interface_manager_get_enter_stack_top(e, this);
+    let top = e.call(0x0071_4f00, &engine_core::args![this]).u32();
     let top_tile = e.call(TILE_GET_MENU_BY_CLASS, &args![top]).u32();
     if top_tile == 0 {
         return true;
@@ -7725,7 +7725,7 @@ pub fn fn_00716aa0(e: &mut Engine, this: Ptr<TextEntry>, width: i32) {
     e.set(this, TextEntry::max_width, width.wrapping_sub(5));
     if e.get(this, TextEntry::max_width) < 0 {
         e.call(GET_MANAGER, &args![]);
-        let screen_width = interface_manager_get_screen_width(e) as f64;
+        let screen_width = e.call(0x0071_5d40, &[]).f32() as f64;
         let limit = e.call(FTOL, &args![screen_width]).i32();
         e.set(this, TextEntry::max_width, limit);
     }

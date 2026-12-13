@@ -1017,7 +1017,7 @@ pub fn start_menu_prep_save_load(e: &mut Engine, this: Ptr<StartMenu>) {
         set_flag(e, this, FLAG_LOADING_SAVEGAMES, true);
     } else {
         e.call(SAVE_LOAD_LIST_FILTER, &args![list, 0u32]);
-        start_menu_finish_prep_save_load(e, this);
+        e.call(0x007d_3c70, &engine_core::args![this]);
     }
 }
 

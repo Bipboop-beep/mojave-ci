@@ -1481,7 +1481,7 @@ pub fn inventory_menu_clear_current_item(e: &mut Engine, this: Ptr<InventoryMenu
         .u32();
     let icon = e.mem.u32(slot);
     set_trait_from_int(e, icon, TRAIT_VISIBLE, 0);
-    inventory_menu_update_buttons(e, this);
+    e.call(0x0078_1680, &engine_core::args![this]);
 }
 
 // Translated from 00782190 (decompiled, FalloutNV.exe 1.4.0.525)

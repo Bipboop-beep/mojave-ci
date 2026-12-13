@@ -976,8 +976,8 @@ pub fn computers_menu_do_idle(e: &mut Engine, this: Ptr) {
     if word(e, this, 0x24) == 2 {
         return;
     }
-    computers_menu_animating_text_manager_update(e, text_manager(e, this));
-    fn_007585a0(e, Ptr::new(this));
+    e.call(0x0075_98d0, &engine_core::args![text_manager(e, this)]);
+    e.call(0x0075_85a0, &engine_core::args![Ptr::<()>::new(this)]);
     let manager = text_manager(e, this);
     if e.call(TEXT_LIST_COUNT, &args![manager]).u32() == 0 {
         let mode = word(e, this, 0xb0) as i32;
@@ -987,7 +987,7 @@ pub fn computers_menu_do_idle(e: &mut Engine, this: Ptr) {
                 e.set_global(INTRO_END_TIME_011D93C4, time);
                 set_word(e, this, 0xb0, 1);
             } else if mode == 1 && now(e) > e.global::<u32>(INTRO_END_TIME_011D93C4) {
-                computers_menu_finish_intro(e, Ptr::new(this));
+                e.call(0x0075_8d30, &engine_core::args![Ptr::<()>::new(this)]);
             }
         } else if e.mem.u8(this.wrapping_add(0xc1)) != 0 {
             e.call(

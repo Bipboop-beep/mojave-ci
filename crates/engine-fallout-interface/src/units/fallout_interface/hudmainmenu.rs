@@ -3023,7 +3023,8 @@ pub fn hud_main_menu_display_quest_reminder(e: &mut Engine, quest: Ptr) {
     if menu == 0 || quest.is_null() {
         return;
     }
-    if hud_main_menu_are_objectives_showing(e, Ptr::new(menu))
+    if e.call(0x0077_3650, &engine_core::args![Ptr::<()>::new(menu)])
+        .bool()
         || !typed_call!(
             leaf::FAMILY,
             0x0082_56d0,
@@ -3805,7 +3806,7 @@ pub fn hud_main_menu_hide_message(e: &mut Engine, this: Ptr<HUDMainMenu>) {
 /// Frees every queued HUD message, clears the message tiles and hides the
 /// subtitle in the order used by the PC menu.
 pub fn fn_00775920(e: &mut Engine, this: Ptr<HUDMainMenu>) {
-    let list = this.addr() + 0x18c;
+    let list = this.addr().wrapping_add(0x18c);
     let mut node = list;
     while node != 0 {
         if typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {

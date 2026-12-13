@@ -989,7 +989,7 @@ pub fn surgery_menu_sort_sequence_by_cursor_distance(
 /// answers the truncated condition.
 pub fn surgery_menu_show_limb_condition(e: &mut Engine, this: Ptr) -> i32 {
     let base = this.addr();
-    let percent = f64::from(surgery_menu_get_limb_percent_from_sequences(e, this));
+    let percent = f64::from(e.call(0x007e_58e0, &engine_core::args![this]).f32());
     let healed = x87_store32(x87_sub(1.0, percent));
     let me = e.global::<u32>(SURGERY_MENU_ME);
     let hundred = x87_quiet_bits(e.global::<u32>(HUNDRED_01016410));

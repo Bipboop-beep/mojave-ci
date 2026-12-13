@@ -272,7 +272,7 @@ fn first_node(this: Ptr<ListBox>) -> u32 {
     if this.is_null() {
         0
     } else {
-        this.addr() + 4
+        this.addr().wrapping_add(4)
     }
 }
 
@@ -656,7 +656,7 @@ pub fn fn_007878d0(e: &mut Engine, this: Ptr<ListBox>) -> u32 {
     while node != 0 && node_item(e, node) != 0 {
         let item = node_item(e, node);
         let tile = e.mem.u32(item);
-        if fn_007877a0(e, this, tile) {
+        if e.call(0x0078_77a0, &engine_core::args![this, tile]).bool() {
             count = count.wrapping_add(1);
         }
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));

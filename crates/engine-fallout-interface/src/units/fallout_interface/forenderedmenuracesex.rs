@@ -2080,8 +2080,10 @@ mod tests {
         // updated with 007dcc00's answer last.
         assert_eq!(first_call(&log, 0x007f_df10), [0x8100, parent]);
         let last_update = log.iter().rposition(|(a, _)| *a == 0x007d_cc00).unwrap();
-        // (Only the four glow lookups of `LightButton` follow it.)
-        assert_eq!(last_update, log.len() - 5);
+        const LIGHT_BUTTON: u32 = 0x007f_e950;
+        const GLOW_COUNT: usize = 4;
+        assert_eq!(log[last_update + 1].0, LIGHT_BUTTON);
+        assert_eq!(log.len() - (last_update + 2), GLOW_COUNT);
         // The clone's camera frustum: tan = 13 on all four sides, no scale.
         assert_eq!(first_call(&log, 0x0050_7700).len(), 2);
         // The name lookup for the bone used the shared Bip01 name.

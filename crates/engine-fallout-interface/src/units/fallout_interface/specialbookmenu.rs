@@ -523,10 +523,10 @@ pub fn special_book_menu_create_ov2(e: &mut Engine, points: u32) {
         return;
     }
     e.mem.set_u32(book(e) + AVAILABLE_POINTS, points);
-    let book_menu = Ptr::new(book(e));
-    special_book_menu_init_book(e, book_menu);
-    let book_menu = Ptr::new(book(e));
-    let camera = special_book_menu_init_camera(e, book_menu);
+    let book_menu: Ptr = Ptr::new(book(e));
+    e.call(0x007c_6ce0, &engine_core::args![book_menu]);
+    let book_menu: Ptr = Ptr::new(book(e));
+    let camera = e.call(0x007c_99c0, &engine_core::args![book_menu]).u32();
     e.call(SMART_POINTER_SET, &args![POINTER_011DAA9C, camera]);
     e.call(SCRIPT_005CFCB0, &args![1u32]);
     e.call(MENU_PREP_FOR_VISIBILITY, &args![menu, 0u32]);
@@ -662,7 +662,7 @@ pub fn special_book_menu_do_gamepad(
     {
         return false;
     }
-    let selected = fn_007ca030(e, this);
+    let selected = e.call(0x007c_a030, &engine_core::args![this]).i32();
     match button {
         3 | 9 => {
             if selected != -1

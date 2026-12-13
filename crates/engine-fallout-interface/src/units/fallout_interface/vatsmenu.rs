@@ -2089,7 +2089,9 @@ fn queued_ammo(e: &Engine, menu: u32) -> f64 {
 /// The `BSSimpleList` node of the target parts of `reference`'s target
 /// (`GetVatsTarget`, then the item's `+8`).
 fn target_parts(e: &mut Engine, menu: Ptr<VatsMenu>, reference: u32) -> u32 {
-    let target = vats_menu_get_vats_target(e, menu, reference);
+    let target = e
+        .call(0x007f_3c90, &engine_core::args![menu, reference])
+        .u32();
     let node = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, target));
     e.mem.u32(node).wrapping_add(8)
 }
@@ -5586,7 +5588,9 @@ pub fn vats_menu_find_target_part(e: &mut Engine, this: Ptr<VatsMenu>, value: u3
         return 0;
     }
     let reference = e.global::<u32>(TARGET_REFERENCE);
-    let target = vats_menu_get_vats_target(e, this, reference);
+    let target = e
+        .call(0x007f_3c90, &engine_core::args![this, reference])
+        .u32();
     let node = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, target));
     let item = e.mem.u32(node);
     if item == 0 {

@@ -2505,7 +2505,7 @@ pub fn container_menu_do_gamepad_up_event(
         e.vcall(this.addr(), 0xc, &args![10u32, 0u32]);
         true
     } else if button == 10 {
-        container_menu_close(e);
+        e.call(0x0075_b750, &[]);
         true
     } else {
         false

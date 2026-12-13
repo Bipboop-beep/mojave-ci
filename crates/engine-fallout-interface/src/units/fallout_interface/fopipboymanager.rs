@@ -764,9 +764,9 @@ pub fn fo_pipboy_manager_reset_colors(e: &mut Engine, this: Ptr<FOPipboyManager>
         );
         let colors = e.call(SYSTEM_COLORS, &args![]).u32();
         if e.call(SYSTEM_COLOR, &args![colors, 4u32, color]).bool() {
-            fn_007f7fe0(e, this, color.addr());
-            fn_007f7fb0(e, this, color.addr());
-            fo_pipboy_manager_init_light(e, this);
+            e.call(0x007f_7fe0, &engine_core::args![this, color.addr()]);
+            e.call(0x007f_7fb0, &engine_core::args![this, color.addr()]);
+            e.call(0x007f_9840, &engine_core::args![this]);
         }
     });
 }

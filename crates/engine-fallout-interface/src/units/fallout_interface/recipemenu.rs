@@ -1608,9 +1608,18 @@ fn dynamic_cast(e: &mut Engine, object: u32, target: u32) -> u32 {
 pub fn recipe_menu_recipe_menu(e: &mut Engine, this: Ptr) -> Ptr {
     e.call(MENU_CONSTRUCTOR, &args![this]);
     e.mem.set_u32(this.addr(), RECIPE_MENU_VTABLE);
-    fn_007299a0(e, Ptr::new(this.addr() + RECIPE_LIST));
-    fn_0072a7c0(e, Ptr::new(this.addr() + INGREDIENT_LIST));
-    fn_0072b210(e, Ptr::new(this.addr() + CONDITIONAL_LIST));
+    e.call(
+        0x0072_99a0,
+        &engine_core::args![Ptr::<()>::new(this.addr() + RECIPE_LIST)],
+    );
+    e.call(
+        0x0072_a7c0,
+        &engine_core::args![Ptr::<()>::new(this.addr() + INGREDIENT_LIST)],
+    );
+    e.call(
+        0x0072_b210,
+        &engine_core::args![Ptr::<()>::new(this.addr() + CONDITIONAL_LIST)],
+    );
     for (name, slot) in [
         (TITLE_TEXT, TITLE_TRAIT_011D8E98),
         (VALUE_TEXT, VALUE_TRAIT_011D8E9C),

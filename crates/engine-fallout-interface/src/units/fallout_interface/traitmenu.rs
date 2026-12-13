@@ -704,7 +704,7 @@ pub fn trait_menu_do_click(e: &mut Engine, this: Ptr, id: u32, tile: u32) {
                 .bool()
             {
                 e.call(LIST_BOX_DESELECT, &args![base + PERKS_LIST, tile]);
-                trait_menu_apply_perk_effects(e, this, tile);
+                e.call(0x007e_7850, &engine_core::args![this, tile]);
             } else {
                 let trait_id: u32 = e.global(USER_TRAIT_011DAF70);
                 let value = e.call(TILE_GET_FLOAT, &args![tile, trait_id]).f64();
@@ -712,7 +712,7 @@ pub fn trait_menu_do_click(e: &mut Engine, this: Ptr, id: u32, tile: u32) {
                     && e.mem.i32(base + CURR_POINTS) < e.mem.i32(base + MAX_POINTS)
                 {
                     e.call(LIST_BOX_SELECT, &args![base + PERKS_LIST, tile]);
-                    trait_menu_apply_perk_effects(e, this, tile);
+                    e.call(0x007e_7850, &engine_core::args![this, tile]);
                 }
             }
             let count = e

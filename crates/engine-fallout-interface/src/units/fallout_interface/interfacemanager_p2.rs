@@ -284,7 +284,7 @@ pub fn fn_00717600(e: &mut Engine, this: Ptr<InterfaceManagerFields>) {
         let object = e.global::<u32>(0x011c_3f2c);
         if !e.call(0x0045_16b0, &args![object]).bool() {
             let menu_mode = e.get(this, InterfaceManagerFields::cMenuMode);
-            interface_manager_pre_load_main_menus(e, this);
+            e.call(0x0071_7660, &engine_core::args![this]);
             e.set(this, InterfaceManagerFields::cMenuMode, menu_mode);
             e.set(this, InterfaceManagerFields::bFirstChanceLoad, false);
         }
