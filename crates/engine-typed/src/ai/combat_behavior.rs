@@ -1,3 +1,6 @@
+// NaN-aware as the exe: a negated comparison takes its branch when the operands are unordered too.
+#![allow(clippy::neg_cmp_op_on_partial_ord)]
+
 use crate::native::Real;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
@@ -2827,10 +2830,8 @@ pub fn modifierlist_get(_e: &mut Engine, value: f32, delta: f32, mode: u32) -> f
                 sum = crate::native::to_float(0.0f64).to_bits();
             }
         }
-        1 => {
-            if f64::from(f32::from_bits(engine_core::x87::x87_quiet_bits(sum))) < 0.0f64 {
-                sum = crate::native::to_float(0.0f64).to_bits();
-            }
+        1 if f64::from(f32::from_bits(engine_core::x87::x87_quiet_bits(sum))) < 0.0f64 => {
+            sum = crate::native::to_float(0.0f64).to_bits();
         }
         _ => {}
     };
@@ -7199,7 +7200,7 @@ let position = e.vcall(actor, SLOT, &args![]).u32();
 component_copy_words_2(e, position, actor_position, ARGUMENT);
 engine_core::typed_call!(crate::pathing::FAMILY, 0x0043_9ef0, crate::pathing::point::subtract(e, crate::word_as(target_position), crate::word_as(difference), crate::word_as(actor_position)));
 let squared = engine_core::typed_call!(crate::pathing::FAMILY, 0x004a_7290, crate::pathing::point::length_squared(e, crate::word_as(difference)); registers difference).f64();
-!((squared < e.mem.f64(NEAR_DISTANCE_SQUARED_DOUBLE)))
+!(squared < e.mem.f64(NEAR_DISTANCE_SQUARED_DOUBLE))
 })
 }
 
@@ -7373,7 +7374,7 @@ current_position = e.vcall(current, SLOT, &args![]).u32();
 engine_core::typed_call!(crate::pathing::FAMILY, 0x0043_9ef0, crate::pathing::point::subtract(e, crate::word_as(previous_position), crate::word_as(difference), crate::word_as(position)));
 engine_core::typed_call!(crate::pathing::FAMILY, 0x0043_9ef0, crate::pathing::point::subtract(e, crate::word_as(current_position), crate::word_as(unused), crate::word_as(previous_position)));
 let length = crate::native::to_float(engine_core::typed_call!(crate::pathing::FAMILY, 0x0059_5c80, crate::pathing::point::length_xy_squared(e, crate::word_as(difference)); registers difference).f64()).to_bits();
-if { let st0 = f64::from(f32::from_bits(engine_core::x87::x87_quiet_bits(best))); let st1 = f64::from(f32::from_bits(engine_core::x87::x87_quiet_bits(length))); st0 > st1 } {
+if f64::from(f32::from_bits(engine_core::x87::x87_quiet_bits(best))) > f64::from(f32::from_bits(engine_core::x87::x87_quiet_bits(length))) {
 best = length;
 best_index = index;
 best_direction = direction;
