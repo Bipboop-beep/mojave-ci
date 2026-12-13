@@ -396,8 +396,7 @@ pub fn hk_cached_hash_map_get_with_default(
 ) -> u32 {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), default);
-        e.inline_helper()
-            .call(0x00d8_7650, &args![this, key, slot]);
+        e.inline_helper().call(0x00d8_7650, &args![this, key, slot]);
         e.mem.u32(slot.addr())
     })
 }

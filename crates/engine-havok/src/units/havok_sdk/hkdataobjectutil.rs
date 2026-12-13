@@ -658,7 +658,10 @@ pub fn hk_map_base_get(
     key_high: u32,
     out: Ptr,
 ) -> u32 {
-    let index = hk_map_base_find_key(e, this, key_low, key_high);
+    let index = e
+        .inline_helper()
+        .call(0x00dc_3920, &args![this, key_low, key_high])
+        .u32();
     if index as i32 <= e.get(this, HkMapBase::m_hashMod) {
         let table = e.get(this, HkMapBase::m_elem);
         let slot = table.wrapping_add(index.wrapping_mul(LARGE_SLOT_SIZE));

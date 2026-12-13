@@ -413,7 +413,15 @@ pub fn deleting_destructor_12(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
 
 // Typed from 00d4c8e0
 pub fn hkpphysicsdata_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00dc_ecc0)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00dc_ecc0,
+        crate::havok::data_containers::hkp_physics_system_with_contacts_destruct(
+            e,
+            crate::word_as(this)
+        )
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00d4d950
@@ -538,7 +546,12 @@ pub fn hkpsimulationislandviewer_deleting_destructor(e: &mut Engine, this: Ptr, 
 
 // Typed from 00d66220
 pub fn deleting_destructor_21(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00d6_6080)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00d6_6080,
+        crate::havok::data_containers::hkp_world_viewer_base_destruct_2(e, crate::word_as(this))
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00d66b60
@@ -573,7 +586,12 @@ pub fn deleting_destructor_27(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
 
 // Typed from 00d691d0
 pub fn deleting_destructor_28(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00d6_90d0)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00d6_90d0,
+        crate::havok::data_containers::hkp_convex_radius_viewer_destruct(e, crate::word_as(this))
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00d69af0
@@ -793,7 +811,12 @@ pub fn deleting_destructor_35(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
 
 // Typed from 00dd9580
 pub fn hkprocessfactory_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00dd_94c0)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00dd_94c0,
+        crate::havok::data_containers::hk_process_factory_destructor(e, crate::word_as(this))
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00dda660
@@ -984,7 +1007,12 @@ pub fn hkxsparselyanimatedenumclass_deleting_destructor_2(
     this: Ptr,
     flags: u8,
 ) -> Ptr {
-    destroy(e, this, flags, 0x00df_dc40)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00df_dc40,
+        crate::havok::data_containers::hkx_enum_destructor(e, crate::word_as(this))
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00dfe050
@@ -993,7 +1021,15 @@ pub fn hkmonitorstreamanalyzerclass_deleting_destructor(
     this: Ptr,
     flags: u8,
 ) -> Ptr {
-    destroy(e, this, flags, 0x00df_dfe0)
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00df_dfe0,
+        crate::havok::data_containers::hk_monitor_stream_color_table_destruct(
+            e,
+            crate::word_as(this)
+        )
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00dfe3e0

@@ -1965,7 +1965,10 @@ pub fn hk_data_world_dict_new_class(
     e.mem.set_u16(block + 4, 0x40);
     let name = e.mem.u32(description);
     let version = e.mem.u32(description + 4);
-    let class = hk_data_class_dict_construct(e, block, world, name, version);
+    let class = e
+        .inline_helper()
+        .call(0x00dc_abb0, &args![block, world, name, version])
+        .u32();
     let parent_name = e.mem.u32(description + 8);
     if parent_name != 0 {
         let tracker_address = world_tracker(e, this);
@@ -2088,7 +2091,10 @@ pub fn hk_data_world_dict_wrap_class(
         .call(HK_CLASS_GET_DESCRIBED_VERSION, &args![hk_class])
         .u32();
     let name = e.call(HK_CLASS_GET_NAME, &args![hk_class]).u32();
-    let class = hk_data_class_dict_construct(e, block, world, name, version);
+    let class = e
+        .inline_helper()
+        .call(0x00dc_abb0, &args![block, world, name, version])
+        .u32();
     let parent_class = e.call(HK_CLASS_GET_PARENT, &args![hk_class]).u32();
     if parent_class != 0 {
         let parent_class = e.call(HK_CLASS_GET_PARENT, &args![hk_class]).u32();

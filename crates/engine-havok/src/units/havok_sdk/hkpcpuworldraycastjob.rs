@@ -333,8 +333,7 @@ pub fn fn_00df8d60(e: &mut Engine, this: Ptr, entry: Ptr, _unused_1: u32) -> f32
     let offset = i32::from(e.mem.u8(entry.addr() + 5) as i8);
     let hit = entry.addr().wrapping_add(offset as u32);
     e.with_stack(4, |e, cell| {
-        e.inline_helper()
-            .call(0x00df_8aa0, &args![this, cell, hit]);
+        e.inline_helper().call(0x00df_8aa0, &args![this, cell, hit]);
     });
     x87_quiet(e.mem.f32(this.addr() + 0x14))
 }

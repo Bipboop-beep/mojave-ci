@@ -1,75 +1,14 @@
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
-fn component_heap_allocator(e: &mut Engine) -> u32 {
-    const FIELD_10: u32 = 0x10;
-    let router = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    e.mem.u32(router + FIELD_10)
-}
-
-fn component_clear_array(
-    e: &mut Engine,
-    allocator: u32,
-    data_field: u32,
-    size_field: u32,
-    capacity_field: u32,
-    entry_size: u32,
-) {
-    const SLOT: u32 = 0x10;
-    const MASK: u32 = 0x3fff_ffff;
-    const RECORD: u32 = 0x8000_0000;
-    let capacity = e.mem.u32(capacity_field);
-    e.mem.set_u32(size_field, 0);
-    if (i32::from_ne_bytes(capacity.to_ne_bytes())) >= 0 {
-        let data = e.mem.u32(data_field);
-        e.vcall(
-            allocator,
-            SLOT,
-            &args![data, (capacity & MASK).wrapping_mul(entry_size)],
-        );
-    }
-    e.mem.set_u32(data_field, 0);
-    e.mem.set_u32(capacity_field, RECORD);
-}
-
-fn component_element_address(e: &mut Engine, this: Ptr, index: u32) -> u32 {
-    const STRIDE: u32 = 0x18;
-    const DATA: u32 = 0x10;
-    let stride = e.mem.u32(this.byte_add(STRIDE).addr());
-    let data = (Ptr::<()>::new(e.mem.u32(this.byte_add(DATA).addr()))).addr();
-    stride.wrapping_mul(index).wrapping_add(data)
-}
-
-fn component_read(e: &mut Engine, this: Ptr, buffer: u32, size: u32, count: u32) {
-    e.call(0x00dd_8fe0, &args![this, buffer, size, count]);
-}
-
-fn component_release_object(e: &mut Engine, object: u32) {
-    const FIELD_8: u32 = 8;
-    const SLOT: u32 = 0;
-    let count = e.mem.u32(object + FIELD_8).wrapping_sub(1);
-    e.mem.set_u32(object + FIELD_8, count);
-    if count == 0 {
-        e.vcall(object, SLOT, &args![1u32]);
-    }
-}
-
-fn component_router_allocator_2(e: &mut Engine, field: u32) -> u32 {
-    let router = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    e.mem.u32(router + field)
-}
+use super::components::{
+    component_allocator, component_clear_array_2, component_element_address, component_read,
+    component_release_object, component_router_allocator_2,
+};
 
 fn component_allocate_object_2(e: &mut Engine, size: u32) -> u32 {
     const SLOT: u32 = 4;
     const FIELD_4: u32 = 4;
-    let allocator = component_heap_allocator(e);
+    let allocator = component_allocator(e);
     let object = e.vcall(allocator, SLOT, &args![size]).u32();
     e.mem.set_u16(
         object + FIELD_4,
@@ -250,7 +189,7 @@ pub fn hkp_convex_radius_viewer_destruct(e: &mut Engine, this: Ptr) {
         );
         index = index.wrapping_sub(1);
     }
-    let allocator = component_heap_allocator(e);
+    let allocator = component_allocator(e);
     let capacity = e.mem.u32(this + FIELD_38);
     e.mem.set_u32(this + FIELD_34, 0);
     if (i32::from_ne_bytes(capacity.to_ne_bytes())) >= 0 {
@@ -2339,7 +2278,7 @@ pub fn hkp_shape_display_builder_get_current_raw_geometry(
     let this = this.addr();
     let array = array.addr();
     if e.mem.u32(this + FIELD_10) == 0 {
-        let allocator = component_heap_allocator(e);
+        let allocator = component_allocator(e);
         let allocated = e.vcall(allocator, SLOT, &args![ARGUMENT]).u32();
         let mut record = 0u32;
         if allocated != 0 {
@@ -2719,7 +2658,7 @@ pub fn hkx_enum_destructor(e: &mut Engine, this: Ptr) {
     const ARGUMENT: u32 = 8;
     const BASE_VTABLE: u32 = 0x0102_e388;
     let base = this.addr();
-    let allocator = component_heap_allocator(e);
+    let allocator = component_allocator(e);
     let count = e.mem.i32(base + FIELD_C);
     let mut entry = e.mem.u32(base + FIELD_8).wrapping_add(STEP);
     let mut left = count;
@@ -2732,7 +2671,7 @@ pub fn hkx_enum_destructor(e: &mut Engine, this: Ptr) {
         entry = entry.wrapping_add(STEP_2);
         left -= 1;
     }
-    component_clear_array(
+    component_clear_array_2(
         e,
         allocator,
         base + FIELD_8,
