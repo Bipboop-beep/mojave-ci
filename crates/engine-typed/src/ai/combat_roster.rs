@@ -186,6 +186,7 @@ fn array_remove_at(
         .wrapping_sub(tail.wrapping_mul(kind.element));
     let hole = index.wrapping_mul(kind.element).wrapping_add(buffer);
     e.call(kind.move_tail, &args![this, hole, from, tail]);
+    let size = e.get(this, BSSimpleArray::iSize);
     e.set(this, BSSimpleArray::iSize, size.wrapping_sub(count));
 }
 
@@ -236,6 +237,7 @@ fn array_set_size(
             e.call(kind.grow, &args![this, new_size, size]);
         }
         e.set(this, BSSimpleArray::iReservedSize, new_size);
+        let size = e.get(this, BSSimpleArray::iSize);
         let buffer = e.get(this, BSSimpleArray::pBuffer);
         e.call(
             kind.initialize_range,
