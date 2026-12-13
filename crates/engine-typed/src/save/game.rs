@@ -114,7 +114,6 @@ const EXPIRY_QUEUE_BASE_VTABLE: u32 = 0x0107_f4e8;
 const HASH_MAP_BASE_DESTRUCT: u32 = 0x0084_b720;
 const MAP_CLEAR_ITEMS: u32 = 0x0043_8af0;
 const ALLOCATE_BYTES: u32 = 0x00aa_1070;
-const FREE_BYTES: u32 = 0x00aa_10f0;
 
 // ---- BGSSaveLoadGame's fields ----------------------------------------------
 
@@ -4052,7 +4051,11 @@ pub fn fn_0084ba20(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), EXPIRY_QUEUE_BASE_VTABLE);
     e.call(MAP_CLEAR_ITEMS, &args![this]);
     let buckets = e.mem.u32(this.addr().wrapping_add(HASH_MAP_TABLE));
-    e.call(FREE_BYTES, &args![buckets]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(buckets))
+    );
 }
 
 // Typed from 0084ba50

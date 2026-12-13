@@ -71,7 +71,6 @@ const CELL_ARRAY_VTABLE: u32 = 0x0106_cef8;
 const TABLE_ALLOCATE: u32 = 0x00aa_1070;
 const MEMSET: u32 = 0x0040_3d30;
 const REMOVE_ALL: u32 = 0x0043_8af0;
-const FREE_TABLE: u32 = 0x00aa_10f0;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 const ARRAY_RELEASE: u32 = 0x0084_54f0;
 /// `006b3eb0` (`thiscall`, `RET 8`): the `BSSimpleArray` constructor shape (reserved hint, size).
@@ -136,7 +135,11 @@ pub fn table_base_dtor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), GRID_TABLE_BASE_VTABLE);
     e.call(REMOVE_ALL, &args![this]);
     let table = e.mem.u32(this.addr() + 8);
-    e.call(FREE_TABLE, &args![table]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(table))
+    );
 }
 
 // Typed from 006e0ef0

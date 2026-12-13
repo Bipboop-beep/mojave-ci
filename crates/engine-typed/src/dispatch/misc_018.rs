@@ -218,8 +218,6 @@ pub fn fn_004f8940(e: &mut Engine, this: Ptr) -> u32 {
 
 const FILE_GET_CHUNK_DATA: u32 = 0x0047_27f0;
 const FILE_GET_CHUNK_DATA_OV3: u32 = 0x0047_2890;
-/// Stores a string value in the setting (thiscall, the text).
-const SETTING_SET_STRING: u32 = 0x00c3_3170;
 /// The chunk type `DATA`.
 const CHUNK_DATA: u32 = 0x4154_4144;
 
@@ -259,7 +257,15 @@ pub fn game_setting_collection_read_setting(e: &mut Engine, this: Ptr, setting: 
                 let read = e
                     .call(FILE_GET_CHUNK_DATA_OV3, &args![file, buffer, 0u32])
                     .u8();
-                e.call(SETTING_SET_STRING, &args![setting, buffer]);
+                engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00c3_3170,
+                    crate::dispatch::object_callbacks::initialize_setting_key(
+                        e,
+                        crate::word_as(setting),
+                        crate::word_as(buffer)
+                    )
+                );
                 read
             })
         }

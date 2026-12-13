@@ -77,7 +77,6 @@ const LOCK_MAP_BASE_VTABLE: u32 = 0x0108_8ff4;
 const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 /// `NiAlloc` and `NiFree` (`cdecl`, one word).
 const NI_ALLOCATE: u32 = 0x00aa_1070;
-const NI_FREE: u32 = 0x00aa_10f0;
 /// The map allocator's item free (`thiscall` on the map's allocator at +0xc, one word).
 const MAP_ALLOCATOR_DEALLOCATE: u32 = 0x006b_8310;
 /// The free (`cdecl`, one word).
@@ -189,7 +188,11 @@ pub fn lock_map_base_destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), LOCK_MAP_BASE_VTABLE);
     e.call(MAP_REMOVE_ALL, &args![this]);
     let table = e.mem.u32(this.addr().wrapping_add(8));
-    e.call(NI_FREE, &args![table]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(table))
+    );
 }
 
 // Typed from 009137e0

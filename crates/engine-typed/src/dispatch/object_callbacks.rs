@@ -1,13 +1,6 @@
+use super::components::{component_enter, component_leave};
 use crate::native::Real as _;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
-
-fn component_enter(e: &mut Engine, section: u32) {
-    e.call(0x00fd_f05c, &args![section]);
-}
-
-fn component_leave(e: &mut Engine, section: u32) {
-    e.call(0x00fd_f100, &args![section]);
-}
 
 pub(super) fn component_send_bits(e: &mut Engine, state: u32, value: u32, length: i32) {
     const TS_BIT_COUNT: u32 = 0x16b4;

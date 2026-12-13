@@ -61,7 +61,6 @@ const FORMAT_DECIMAL: u32 = 0x0102_0764;
 /// `00aa13e0` (`cdecl`, one word): allocates from the Ni allocator; `00aa1070` and `00aa10f0`
 /// allocate and free through the allocator at `011f6080`; `NiSprintf` (`00a305b0`).
 const NI_MALLOC: u32 = 0x00aa_1070;
-const NI_FREE: u32 = 0x00aa_10f0;
 const NI_SPRINTF: u32 = 0x00a3_05b0;
 /// `005e0ba0` (`cdecl`: count): a pointer array of that many elements; `004b0220` (`cdecl`: the
 /// elements): deletes one.
@@ -435,7 +434,11 @@ pub fn destructor(e: &mut Engine, this: Ptr) {
     let object = this.addr();
     let id = e.mem.u32(object.wrapping_add(CONTROLLER_ID));
     e.mem.set_u32(object, VTABLE);
-    e.call(NI_FREE, &args![id]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(id))
+    );
     e.mem.set_u32(object.wrapping_add(CONTROLLER_ID), 0);
     let base = e.mem.u32(object.wrapping_add(TEXTURES_BASE));
     e.mem

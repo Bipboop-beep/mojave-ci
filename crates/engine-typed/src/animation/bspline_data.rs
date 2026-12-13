@@ -127,7 +127,11 @@ pub fn scalar_deleting_destructor(
 ) -> Ptr<NiBSplineData> {
     let points = e.get(this, NiBSplineData::m_pafControlPoints);
     e.mem.set_u32(this.addr(), VTABLE);
-    e.call(FREE, &args![points]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(points))
+    );
     let compact = e.get(this, NiBSplineData::m_pasCompactControlPoints);
     e.call(FREE, &args![compact]);
     e.call(OBJECT_DESTRUCT, &args![this]);

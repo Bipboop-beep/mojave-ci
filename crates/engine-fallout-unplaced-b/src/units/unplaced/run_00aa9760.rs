@@ -211,7 +211,7 @@ pub fn fn_00aa9bd0(e: &mut Engine, this: Ptr, block: Ptr) {
             fn_00aa9970(e, this, Ptr::new(block), Ptr::new(next));
         }
     }
-    fn_00aa9a70(e, this);
+    e.inline_helper().call(0x00aa_9a70, &args![this]);
 }
 
 /// This unit's translated functions, by exe address.

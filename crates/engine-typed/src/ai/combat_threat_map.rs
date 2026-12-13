@@ -71,7 +71,6 @@ const THREAT_WEIGHT: u32 = 0x009a_49b0;
 const TIME_STAMP_SAVE: u32 = 0x009a_5f90;
 const TIME_STAMP_LOAD: u32 = 0x009a_5ff0;
 const NI_ALLOCATE_TABLE: u32 = 0x00aa_1070;
-const NI_FREE_TABLE: u32 = 0x00aa_10f0;
 const LOCK_INIT: u32 = 0x00aa_5fc0;
 const LOCK_ENTER: u32 = 0x00aa_5ff0;
 const LOCK_FOR_WRITE: u32 = 0x00aa_6060;
@@ -1768,7 +1767,11 @@ pub fn ni_tmap_base_destruct(e: &mut Engine, this: Ptr<NiTMap>) {
     e.set(this, NiTMap::vtable, VTABLE_NI_TMAP_BASE);
     e.call(MAP_REMOVE_ALL, &args![this]);
     let table = e.get(this, NiTMap::hash_table);
-    e.call(NI_FREE_TABLE, &args![table]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(table))
+    );
 }
 
 // Typed from 009a5e80

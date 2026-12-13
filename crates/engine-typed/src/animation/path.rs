@@ -54,7 +54,6 @@ const FLOAT_GEN_INTERP: u32 = 0x00a2_6b40;
 const CALC_REF_FRAME: u32 = 0x00a3_de50;
 /// The allocator's table allocation and free (`cdecl`, one word).
 const TABLE_ALLOCATE: u32 = 0x00aa_1070;
-const TABLE_FREE: u32 = 0x00aa_10f0;
 /// The quadrature's five abscissas (`011a854c`) and weights (`011a8538`): read where they are.
 const ABSCISSAS: u32 = 0x011a_854c;
 const WEIGHTS: u32 = 0x011a_8538;
@@ -218,7 +217,11 @@ fn total_length_in<R: Real>(e: &mut Engine, this: Ptr) -> f32 {
     if R::load(e.mem.u32(at.wrapping_add(TOTAL_LENGTH))) < R::ZERO {
         let count = path_key_count(e, at);
         let old = e.mem.u32(at.wrapping_add(PARTIAL_LENGTHS));
-        e.call(TABLE_FREE, &args![old]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_10f0,
+            crate::dispatch::object_callbacks::release(e, crate::word_as(old))
+        );
         let bytes = count.wrapping_mul(4);
         let lengths = e.call(TABLE_ALLOCATE, &args![bytes]).u32();
         e.mem.set_u32(at.wrapping_add(PARTIAL_LENGTHS), lengths);

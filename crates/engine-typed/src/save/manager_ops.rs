@@ -111,7 +111,6 @@ const GET_LOCAL_TIME: u32 = 0x00fd_f0d8;
 const FIND_FIRST_FILE: u32 = 0x00fd_f070;
 const FIND_NEXT_FILE: u32 = 0x00fd_f068;
 const FIND_CLOSE: u32 = 0x00fd_f064;
-const OPEN_SAVE_FILE: u32 = 0x0085_0030;
 const FILE_ENTRY_COMPARE: u32 = 0x0084_fbe0;
 const LIST_SORT: u32 = 0x0083_fd60;
 const LIST_REMOVE: u32 = 0x0090_5330;
@@ -461,8 +460,18 @@ pub fn bgssaveloadmanager_save_game(
         let file = if open_file != 0 {
             Ptr::new(open_file)
         } else {
-            e.call(OPEN_SAVE_FILE, &args![this, name, 1u32, 2u32, device_id])
-                .ptr::<()>()
+            Ptr::new(engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x0085_0030,
+                crate::dispatch::object_callbacks::query_make_path(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(name),
+                    crate::word_as(1u32),
+                    crate::word_as(2u32),
+                    crate::word_as(device_id)
+                )
+            ))
         };
         if file.is_null() {
             typed_call!(FAMILY, 0x0085_0bf0, manager::fn_00850bf0(e, this));
@@ -613,8 +622,18 @@ pub fn fn_00850760(
         let file = if open_file != 0 {
             Ptr::new(open_file)
         } else {
-            e.call(OPEN_SAVE_FILE, &args![this, name, 0u32, 1u32, device_id])
-                .ptr::<()>()
+            Ptr::new(engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x0085_0030,
+                crate::dispatch::object_callbacks::query_make_path(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(name),
+                    crate::word_as(0u32),
+                    crate::word_as(1u32),
+                    crate::word_as(device_id)
+                )
+            ))
         };
         let mut loaded = false;
         if !file.is_null() {

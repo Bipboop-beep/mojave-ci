@@ -68,8 +68,6 @@ const ROOM_LOCK: u32 = 0x200;
 const VOLUMES: u32 = 0x140;
 const LAST_REFERENCE: u32 = 0x14c;
 const LAST_RESULT: u32 = 0x150;
-/// The room map's `RemoveAll` (`thiscall`).
-const ROOM_MAP_REMOVE_ALL: u32 = 0x00b6_01a0;
 /// A reference volume: its reference (+0x10), occlusion query (+0x14), occluded byte (+0x18),
 /// waiting byte (+0x19), pixel count (+0x1c). The query's destructor and its result read
 /// (`thiscall(query, out, 1)`: 0 ready, 1 not yet, other failed); the bytes that switch on the wait
@@ -500,7 +498,14 @@ pub fn group_items(e: &mut Engine, this: Ptr) -> u32 {
 pub fn clear_rooms(e: &mut Engine, this: Ptr) {
     let t = this.addr();
     e.call(ENTER_CRITICAL_SECTION, &args![t + ROOM_LOCK]);
-    e.call(ROOM_MAP_REMOVE_ALL, &args![t + ROOM_MAP]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00b6_01a0,
+        crate::dispatch::object_callbacks::remove_all_initialize_bucket_count(
+            e,
+            crate::word_as(t + ROOM_MAP)
+        )
+    );
     e.call(LEAVE_CRITICAL_SECTION, &args![t + ROOM_LOCK]);
 }
 

@@ -169,7 +169,6 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
 const TABLE_ALLOCATE: u32 = 0x00aa_1070;
-const TABLE_FREE: u32 = 0x00aa_10f0;
 /// The C runtime: `_vector_constructor_iterator_` (`cdecl`, `(array, element size, count,
 /// constructor)`), `atexit` (`cdecl`, `(function)`), `strcpy_s` (`cdecl`, `(destination, size,
 /// source)`), `strchr` (`cdecl`, `(text, character)`), `sprintf` and `_CIfmod` (`00ec913a`).
@@ -4017,11 +4016,19 @@ pub fn ni_controller_sequence_post_link_object(
         }
         for position in 0..u32::from(name_count) {
             let copy = e.mem.u32(names.wrapping_add(position.wrapping_mul(4)));
-            e.call(TABLE_FREE, &args![copy]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00aa_10f0,
+                crate::dispatch::object_callbacks::release(e, crate::word_as(copy))
+            );
         }
         let controllers = e.mem.u32(array_base.wrapping_add(4));
         e.call(POINTER_ARRAY_FREE, &args![controllers]);
-        e.call(TABLE_FREE, &args![names]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_10f0,
+            crate::dispatch::object_callbacks::release(e, crate::word_as(names))
+        );
     });
 }
 

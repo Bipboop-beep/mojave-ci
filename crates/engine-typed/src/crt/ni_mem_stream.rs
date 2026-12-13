@@ -44,7 +44,6 @@ image! {
 /// `NiBinaryStream`'s constructor (`00aa1d10`) and destructor (`00aa1d30`), `thiscall`.
 /// The `cdecl` allocate (size) and free (block).
 const ALLOCATE: u32 = 0x00aa_1070;
-const FREE: u32 = 0x00aa_10f0;
 /// The memory manager and its deallocate (`thiscall`, the block).
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
@@ -81,7 +80,11 @@ fn destruct(e: &mut Engine, this: Ptr<NiMemStream>) {
     e.set(this, NiMemStream::m_vtable, VTABLE);
     if !user_memory && !e.get(this, NiMemStream::m_bFreeze) {
         let buffer = e.get(this, NiMemStream::m_pBuffer);
-        e.call(FREE, &args![buffer]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_10f0,
+            crate::dispatch::object_callbacks::release(e, crate::word_as(buffer))
+        );
     }
 }
 
@@ -162,7 +165,11 @@ pub fn write_body(e: &mut Engine, this: Ptr<NiMemStream>, source: u32, count: u3
             crate::crt::mem::memcpy(e, grown, old, end)
         );
         let old = e.get(this, NiMemStream::m_pBuffer);
-        e.call(FREE, &args![old]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_10f0,
+            crate::dispatch::object_callbacks::release(e, crate::word_as(old))
+        );
         e.set(this, NiMemStream::m_pBuffer, grown);
         e.set(this, NiMemStream::m_uiAllocSize, size);
     }
@@ -272,7 +279,11 @@ pub fn swap_write(
         )
     );
     let written = typed_call!(FAMILY, 0x00aa_2dd0, write_body(e, this, copy, count));
-    e.call(FREE, &args![copy]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(copy))
+    );
     written
 }
 

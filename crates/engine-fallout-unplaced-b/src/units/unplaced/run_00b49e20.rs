@@ -942,7 +942,8 @@ pub fn fn_00b4aad0(e: &mut Engine, state: u32) {
 /// type (`flag` in 3 bits), then `fn_00b4dca0` with the header.
 pub fn fn_00b4ac50(e: &mut Engine, state: u32, buffer: u32, length: u32, last: u32) {
     send_bits(e, state, last, 3);
-    fn_00b4dca0(e, state, buffer, length, 1);
+    e.inline_helper()
+        .call(0x00b4_dca0, &args![state, buffer, length, 1u32]);
 }
 
 // Translated from 00b4ad90 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1012,12 +1013,14 @@ pub fn fn_00b4b250(e: &mut Engine, state: u32, buffer: u32, length: u32, last: u
             .mem
             .i32(state + TS_DISTANCE_DESCRIPTOR + 4)
             .wrapping_add(1);
-        fn_00b4c170(
-            e,
-            state,
-            literal_codes,
-            distance_codes,
-            max_index.wrapping_add(1),
+        e.inline_helper().call(
+            0x00b4_c170,
+            &args![
+                state,
+                literal_codes,
+                distance_codes,
+                max_index.wrapping_add(1)
+            ],
         );
         fn_00b4d210(e, state, state + TS_LITERAL_TREE, state + TS_DISTANCE_TREE);
     }

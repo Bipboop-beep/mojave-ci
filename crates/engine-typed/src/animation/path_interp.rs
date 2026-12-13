@@ -107,7 +107,6 @@ const FLOAT_DATA_GET_SEQUENCE_DATA: u32 = 0x00a3_ce20;
 const STREAM_READ_LINK_ID: u32 = 0x00a6_45b0;
 const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const TABLE_ALLOCATE: u32 = 0x00aa_1070;
-const TABLE_FREE: u32 = 0x00aa_10f0;
 const MEMCPY: u32 = 0x00ec_44d0;
 const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const STRINGS_SET_SIZE: u32 = 0x0096_ad30;
@@ -406,7 +405,11 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
         }
     }
     let lengths = e.mem.u32(at.wrapping_add(PARTIAL_LENGTHS));
-    e.call(TABLE_FREE, &args![lengths]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(lengths))
+    );
     for field in [PERCENT_DATA, PATH_DATA] {
         let object = e.mem.u32(at.wrapping_add(field));
         if object != 0 {

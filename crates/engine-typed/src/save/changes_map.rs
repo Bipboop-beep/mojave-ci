@@ -14,8 +14,6 @@ use engine_core::{args, typed_call, Engine};
 const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 /// `00aa1070` (`cdecl`: byte count): the map allocator.
 const ALLOCATE: u32 = 0x00aa_1070;
-/// `00aa10f0` (`cdecl`: the block): its free.
-const FREE: u32 = 0x00aa_10f0;
 
 // Typed from 00845580
 /// `BGSSaveLoadChangesMap::_scalar_deleting_destructor_` (Xbox PDB): the destructor `008455b0`,
@@ -425,7 +423,11 @@ pub fn fn_00845c60(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0107_eda8);
     e.call(MAP_REMOVE_ALL, &args![this]);
     let table = e.mem.u32(this.addr().wrapping_add(8));
-    e.call(FREE, &args![table]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(table))
+    );
 }
 
 // Typed from 00845c90

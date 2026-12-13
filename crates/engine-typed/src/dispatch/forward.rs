@@ -1160,8 +1160,11 @@ pub fn teswater_forward_effect_param_second_member_destruct(e: &mut Engine, this
 
 // Typed from 004ede70
 pub fn forward_free(e: &mut Engine, block: u32) {
-    const FORWARD_FREE_TARGET: u32 = 0x00aa_10f0;
-    e.call(FORWARD_FREE_TARGET, &args![block]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(block))
+    );
 }
 
 // Typed from 004eeae0

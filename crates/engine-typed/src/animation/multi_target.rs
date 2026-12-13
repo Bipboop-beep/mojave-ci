@@ -49,7 +49,6 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_MANAGER_FREE: u32 = 0x00aa_4060;
 const ALLOCATE: u32 = 0x00aa_1070;
-const FREE: u32 = 0x00aa_10f0;
 const MEMSET: u32 = 0x00ec_61c0;
 const VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x0040_1050;
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
@@ -184,7 +183,11 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
         index = index.wrapping_add(1);
     }
     let links = e.mem.u32(object.wrapping_add(LINKS));
-    e.call(FREE, &args![links]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(links))
+    );
     e.call(TIME_CONTROLLER_DESTRUCTOR, &args![object]);
 }
 

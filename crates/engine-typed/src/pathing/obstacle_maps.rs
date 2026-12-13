@@ -23,7 +23,6 @@ const TASK_MAP_BASE_VTABLE: u32 = 0x0106_c6ac;
 const BUCKETS_ALLOCATE: u32 = 0x00aa_1070;
 const MEMSET: u32 = 0x0040_3d30;
 const MAP_CLEAR: u32 = 0x0043_8af0;
-const BUCKETS_FREE: u32 = 0x00aa_10f0;
 const REFERENCE_MAP_BASE_DTOR: u32 = 0x006c_63b0;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 const NI_POINTER_ASSIGN: u32 = 0x006e_5cc0;
@@ -81,7 +80,11 @@ fn destruct_map_base(e: &mut Engine, this: Ptr, vtable: u32) {
     e.mem.set_u32(this.addr(), vtable);
     e.call(MAP_CLEAR, &args![this]);
     let table = e.mem.u32(this.addr() + HASH_TABLE);
-    e.call(BUCKETS_FREE, &args![table]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(table))
+    );
 }
 
 // Typed from 006c6260

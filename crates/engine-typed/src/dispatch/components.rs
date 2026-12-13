@@ -42,11 +42,11 @@ fn component_interface_of(e: &mut Engine, this: Ptr, by: u32, out: Ptr) -> u32 {
     }
 }
 
-fn component_enter(e: &mut Engine, section: u32) {
+pub(super) fn component_enter(e: &mut Engine, section: u32) {
     e.call(0x00fd_f05c, &args![section]);
 }
 
-fn component_leave(e: &mut Engine, section: u32) {
+pub(super) fn component_leave(e: &mut Engine, section: u32) {
     e.call(0x00fd_f100, &args![section]);
 }
 
@@ -1047,7 +1047,11 @@ pub fn ni_skin_instance_destruct(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     let block = e.mem.u32(base + FIELD_14);
     e.mem.set_u32(base, VTABLE_NI_SKIN_INSTANCE);
-    e.call(0x00aa_10f0, &args![block]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(block))
+    );
     let listener = e.mem.u32(GLOBAL);
     if listener != 0 {
         e.vcall(listener, SLOT, &args![base]);

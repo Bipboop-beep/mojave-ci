@@ -93,7 +93,6 @@ const FREE_SIZED: u32 = 0x00aa_1460;
 const OPERATOR_NEW: u32 = 0x0040_1000;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 const MAP_ALLOCATE: u32 = 0x00aa_1070;
-const MAP_FREE: u32 = 0x00aa_10f0;
 /// The entry's base constructor and destructor (`thiscall`).
 const ENTRY_BASE_CONSTRUCT: u32 = 0x0049_68b0;
 const ENTRY_BASE_DESTRUCT: u32 = 0x0049_6910;
@@ -1452,7 +1451,11 @@ pub fn string_map_set_value(e: &mut Engine, this: Ptr, item: u32, key: u32, valu
 pub fn string_map_free_key(e: &mut Engine, this: Ptr, item: u32) {
     if e.mem.u8(this.addr().wrapping_add(0x10)) != 0 {
         let key = e.mem.u32(item.wrapping_add(4));
-        e.call(MAP_FREE, &args![key]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_10f0,
+            crate::dispatch::object_callbacks::release(e, crate::word_as(key))
+        );
     }
 }
 
@@ -1493,7 +1496,11 @@ pub fn string_template_map_destruct(e: &mut Engine, this: Ptr) {
             while item != 0 {
                 let next = e.mem.u32(item);
                 let key = e.mem.u32(item.wrapping_add(4));
-                e.call(MAP_FREE, &args![key]);
+                engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00aa_10f0,
+                    crate::dispatch::object_callbacks::release(e, crate::word_as(key))
+                );
                 item = next;
             }
             bucket += 1;
@@ -1518,7 +1525,11 @@ pub fn map_base_destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), MAP_BASE_VTABLE);
     e.call(MAP_CLEAN_UP, &args![this]);
     let buckets = e.mem.u32(this.addr().wrapping_add(8));
-    e.call(MAP_FREE, &args![buckets]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(buckets))
+    );
 }
 
 /// The free after a scalar deleting destructor's body, with bit 0 of the flags. Answers `this`.

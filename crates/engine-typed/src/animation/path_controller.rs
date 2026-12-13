@@ -87,7 +87,6 @@ const MINUS_ONE: u32 = 0x0101_2054;
 /// `cdecl`, one word), `memcpy` (`00ec44d0`), `_CIsqrt` (`00ec6040`) and `_CIfmod`
 /// (`00ec913a`).
 const TABLE_ALLOCATE: u32 = 0x00aa_1070;
-const TABLE_FREE: u32 = 0x00aa_10f0;
 const MEMCPY: u32 = 0x00ec_44d0;
 const CRT_SQRT: u32 = 0x00ec_6040;
 const CI_FMOD: u32 = 0x00ec_913a;
@@ -254,7 +253,11 @@ pub fn destruct(e: &mut Engine, this: Ptr) -> u32 {
         }
     }
     let lengths = e.mem.u32(at.wrapping_add(PARTIAL_LENGTHS));
-    e.call(TABLE_FREE, &args![lengths]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(lengths))
+    );
     for field in [PERCENT_DATA, PATH_DATA] {
         let object = e.mem.u32(at.wrapping_add(field));
         if object != 0 {
@@ -450,7 +453,11 @@ pub fn total_length(e: &mut Engine, this: Ptr) -> f32 {
     if 0.0 > x87_load32(total) {
         let count = path_key_count(e, this);
         let old = e.mem.u32(at.wrapping_add(PARTIAL_LENGTHS));
-        e.call(TABLE_FREE, &args![old]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_10f0,
+            crate::dispatch::object_callbacks::release(e, crate::word_as(old))
+        );
         let bytes = count.wrapping_mul(4);
         let lengths = e.call(TABLE_ALLOCATE, &args![bytes]).u32();
         e.mem.set_u32(at.wrapping_add(PARTIAL_LENGTHS), lengths);

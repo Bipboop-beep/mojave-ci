@@ -34,7 +34,6 @@ const KEY_CONSTRUCTOR: u32 = 0x00c9_a6c0;
 const LERP: u32 = 0x00a4_2050;
 /// The game heap: allocate (`00aa1070`), free (`00aa10f0`) and the new operator (`00aa13e0`).
 const HEAP_ALLOCATE: u32 = 0x00aa_1070;
-const HEAP_FREE: u32 = 0x00aa_10f0;
 /// `NiTimeController` (`00a6d220` constructor, `00a6d290` destructor body, `00a6cc80`
 /// IsEqual, `00a6cfe0` member copy, `00a6d5e0` LoadBinary, `00a6d730` SaveBinary, `00a6d830`
 /// GetViewerStrings).
@@ -504,7 +503,11 @@ pub fn blend_key_array_set_size(e: &mut Engine, this: Ptr<NiTLargeArray>, new_si
             }
         }
     }
-    e.call(HEAP_FREE, &args![old_base]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(old_base))
+    );
 }
 
 // Typed from 00c9ad60
@@ -513,7 +516,11 @@ pub fn fn_00c9ad60(e: &mut Engine, this: Ptr<BhkBlendController>) {
     e.mem.set_u32(me, 0x010c_6b14);
     let base = e.mem.u32(me + 0x3c);
     e.mem.set_u32(me + 0x38, 0x010c_6b04);
-    e.call(HEAP_FREE, &args![base]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(base))
+    );
     e.call(TIME_CONTROLLER_DESTRUCT, &args![this]);
 }
 

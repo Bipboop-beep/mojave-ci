@@ -80,7 +80,6 @@ const SET_REALLOC: u32 = 0x00a3_11e0;
 /// The `cdecl` allocate (`00aa1070`) and free (`00aa10f0`), `operator new` (`00aa13e0`) and the
 /// sized delete (`00aa1460`).
 const ALLOCATE: u32 = 0x00aa_1070;
-const FREE: u32 = 0x00aa_10f0;
 /// The allocator at `011f6238` whose `00aa3e40` hands out the sets and skin infos and whose
 /// `00aa4060` takes them back.
 const SMALL_ALLOCATOR: u32 = 0x011f_6238;
@@ -222,7 +221,11 @@ fn set_add_inline(e: &mut Engine, set: u32, value: u32) {
                 0
             };
             let old = e.mem.u32(set.wrapping_add(SET_BASE));
-            e.call(FREE, &args![old]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00aa_10f0,
+                crate::dispatch::object_callbacks::release(e, crate::word_as(old))
+            );
             e.mem.set_u32(set.wrapping_add(SET_BASE), block);
             e.mem.set_u32(set.wrapping_add(SET_ALLOCED), size);
         }
@@ -925,7 +928,11 @@ pub fn free_sets(e: &mut Engine, this: Ptr) {
         let set = array_item(e, bones, index);
         if set != 0 {
             let block = e.mem.u32(set.wrapping_add(SET_BASE));
-            e.call(FREE, &args![block]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00aa_10f0,
+                crate::dispatch::object_callbacks::release(e, crate::word_as(block))
+            );
             e.call(SMALL_FREE, &args![SMALL_ALLOCATOR, set]);
         }
         index += 1;
@@ -956,7 +963,11 @@ pub fn free_sets(e: &mut Engine, this: Ptr) {
                 item += 1;
             }
             let block = e.mem.u32(set.wrapping_add(SET_BASE));
-            e.call(FREE, &args![block]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00aa_10f0,
+                crate::dispatch::object_callbacks::release(e, crate::word_as(block))
+            );
             e.call(SMALL_FREE, &args![SMALL_ALLOCATOR, set]);
         }
         index += 1;
@@ -1046,15 +1057,27 @@ pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr 
     e.mem.set_u32(object, VTABLE);
     e.call(0x00a5_5190, &args![this]);
     let geometries = e.mem.u32(object.wrapping_add(SKIN_SET + SET_BASE));
-    e.call(FREE, &args![geometries]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(geometries))
+    );
     let skins = e.mem.u32(object.wrapping_add(SKIN_ARRAY + ARRAY_BASE));
     e.mem
         .set_u32(object.wrapping_add(SKIN_ARRAY), SKIN_NI_T_ARRAY_VTABLE);
-    e.call(FREE, &args![skins]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(skins))
+    );
     let bones = e.mem.u32(object.wrapping_add(BONE_ARRAY + ARRAY_BASE));
     e.mem
         .set_u32(object.wrapping_add(BONE_ARRAY), BONE_NI_T_ARRAY_VTABLE);
-    e.call(FREE, &args![bones]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(bones))
+    );
     e.call(TIME_CONTROLLER_DESTRUCT, &args![this]);
     if flags & 1 != 0 {
         engine_core::typed_call!(

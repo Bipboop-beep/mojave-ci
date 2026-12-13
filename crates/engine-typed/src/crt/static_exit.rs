@@ -79,7 +79,11 @@ fn drop_map(e: &mut Engine, map: u32, derived: u32, base: u32) {
         e.call(DESTROY_MAP, &args![map]);
     }
     let buckets = e.mem.u32(map + BUCKETS);
-    e.call(FREE_ARRAY, &args![buckets]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(buckets))
+    );
 }
 
 fn drop_buffer(e: &mut Engine, owner: u32) {
@@ -296,7 +300,11 @@ pub fn reset_array(e: &mut Engine) {
     const VTABLE: u32 = 0x0109_568c;
     e.mem.set_u32(ARRAY, VTABLE);
     let data = e.mem.u32(ARRAY + FIRST);
-    e.call(FREE_ARRAY, &args![data]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(data))
+    );
 }
 
 // Typed from 00fda830
@@ -483,7 +491,11 @@ pub fn release_reference_12(e: &mut Engine) {
 pub fn free_array(e: &mut Engine) {
     const SLOT: u32 = 0x011f_5e44;
     let data = e.mem.u32(SLOT);
-    e.call(FREE_ARRAY, &args![data]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(data))
+    );
 }
 
 // Typed from 00fdb110

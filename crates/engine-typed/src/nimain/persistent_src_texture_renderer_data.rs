@@ -50,7 +50,6 @@ const NI_PERSISTENT_SRC_TEXTURE_RENDERER_DATA_RTTI: u32 = 0x011f_5f04;
 const TOOL_MODE_STREAMING: u32 = 0x011f_5f00;
 /// `00aa1070` and `00aa10f0` (`cdecl`, one word): the Ni allocation and free.
 const NEW_BLOCK: u32 = 0x00aa_1070;
-const FREE_BLOCK: u32 = 0x00aa_10f0;
 /// `NiStream::GetObjectFromLinkID` (Xbox PDB) and `00a645b0` (`thiscall` on the stream, no
 /// stack word): the next link id's object, and the reading of a link id.
 const GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
@@ -152,7 +151,11 @@ pub fn free_data(e: &mut Engine, this: Ptr<NiPersistentSrcTextureRendererData>) 
     use NiPersistentSrcTextureRendererData as D;
     let block = e.get(this, D::m_pucPixels);
     if block != 0 {
-        e.call(FREE_BLOCK, &args![block]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_10f0,
+            crate::dispatch::object_callbacks::release(e, crate::word_as(block))
+        );
         e.set(this, D::m_puiOffsetInBytes, 0);
         e.set(this, D::m_puiHeight, 0);
         e.set(this, D::m_puiWidth, 0);

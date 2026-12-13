@@ -142,7 +142,7 @@ pub fn ios_base_dtor(e: &mut Engine, ios: Ptr) {
             return;
         }
     }
-    ios_base_tidy(e, ios);
+    e.inline_helper().call(0x00ec_3147, &args![ios]);
     let owned = e.mem.u32(base + 0x24);
     if owned != 0 {
         e.call(

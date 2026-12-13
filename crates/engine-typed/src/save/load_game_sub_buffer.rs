@@ -17,8 +17,6 @@ use engine_core::{args, typed_call, Engine};
 const ALLOCATE_TABLE: u32 = 0x00aa_1070;
 /// `00438af0(this)`: the base teardown.
 const BASE_TEARDOWN: u32 = 0x0043_8af0;
-/// `00aa10f0(pointer)`: releases a block (cdecl, one argument).
-const FREE_BLOCK: u32 = 0x00aa_10f0;
 /// `__ehvec_ctor` (`00ec782f`, CRT): constructs an array of elements.
 const VECTOR_CONSTRUCT: u32 = 0x00ec_782f;
 
@@ -103,7 +101,13 @@ pub fn fn_00865840(e: &mut Engine, this: Ptr) -> u32 {
     e.mem.set_u32(this.addr(), 0x0108_22a8);
     e.call(BASE_TEARDOWN, &args![this]);
     let block = e.mem.u32(this.addr().wrapping_add(8));
-    e.call(FREE_BLOCK, &args![block]).u32()
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(block))
+    );
+    // 00aa10f0's translation answers no EAX, so its call by address returns 0.
+    0
 }
 
 // Typed from 008657e0

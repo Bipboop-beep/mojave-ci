@@ -535,7 +535,8 @@ pub fn fn_009f9f70(e: &mut Engine, this: Ptr) {
     set_field(e, this, 0x0, ENUM_PINS_VTABLE);
     let owner = field(e, this, 0xc);
     e.vcall(owner.wrapping_add(0xc), 0x8, &args![]);
-    fn_009fd320(e, offset(this, 0x18));
+    e.inline_helper()
+        .call(0x009f_d320, &args![offset(this, 0x18)]);
 }
 
 // Translated from 009fa060 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1223,7 +1224,7 @@ pub fn fn_009fbfc0(
             )
             .u32();
         while hr == 0 {
-            let fetched = Ptr::new(e.mem.u32(type_slot.addr()));
+            let fetched = Ptr::<()>::new(e.mem.u32(type_slot.addr()));
             let result;
             if !media_type.is_null()
                 && e.call(TYPE_TEST_009F9A80, &args![fetched, media_type])
@@ -1232,7 +1233,10 @@ pub fn fn_009fbfc0(
             {
                 result = VFW_E_NO_ACCEPTABLE_TYPES;
             } else {
-                result = fn_009fbf00(e, this, receiver, fetched);
+                result = e
+                    .inline_helper()
+                    .call(0x009f_bf00, &args![this, receiver, fetched])
+                    .u32();
                 if failed(result) && !failed(kept) && !is_generic_failure(result) {
                     kept = result;
                 }
@@ -1267,7 +1271,10 @@ pub fn fn_009fbfc0(
 /// of `is_generic_failure`'s is returned, else `VFW_E_NO_ACCEPTABLE_TYPES`.
 pub fn fn_009fc0b0(e: &mut Engine, this: Ptr, receiver: Ptr, media_type: Ptr) -> u32 {
     if !media_type.is_null() && e.call(TYPE_TEST_009F9A50, &args![media_type]).u32() == 0 {
-        return fn_009fbf00(e, this, receiver, media_type);
+        return e
+            .inline_helper()
+            .call(0x009f_bf00, &args![this, receiver, media_type])
+            .u32();
     }
     e.with_stack(4, |e, enumerator_slot| {
         let mut result = VFW_E_NO_ACCEPTABLE_TYPES;
@@ -2901,13 +2908,14 @@ pub fn fn_009fe870(e: &mut Engine, this: Ptr) {
             }
         });
     }
-    fn_009fd140(e, list);
+    e.inline_helper().call(0x009f_d140, &args![list]);
     e.call(0x009f_cfe0, &engine_core::args![offset(this, 0x7c)]);
     e.call(0x009f_cfe0, &engine_core::args![offset(this, 0x78)]);
     e.call(0x009f_cfe0, &engine_core::args![offset(this, 0x6c)]);
     e.call(0x009f_cfe0, &engine_core::args![offset(this, 0x68)]);
-    fn_009fd320(e, list);
-    fn_009fd320(e, offset(this, 0x38));
+    e.inline_helper().call(0x009f_d320, &args![list]);
+    e.inline_helper()
+        .call(0x009f_d320, &args![offset(this, 0x38)]);
     e.call(DELETE_CRITICAL_SECTION, &args![offset(this, 0x1c)]);
     e.call(DELETE_CRITICAL_SECTION, &args![this]);
 }
@@ -4888,7 +4896,7 @@ pub fn fn_009fcc60(e: &mut Engine, this: Ptr) -> u32 {
             return 0;
         }
         if field(e, this, 0x60) != 0 {
-            fn_009fb170(e, this);
+            e.inline_helper().call(0x009f_b170, &args![this]);
         }
         let mut size = field(e, this, 0x40).wrapping_add(field(e, this, 0x48));
         let alignment = field(e, this, 0x44);
@@ -5010,7 +5018,11 @@ pub fn fn_009fd2d0(e: &mut Engine, this: Ptr, other: Ptr) -> u32 {
         e.mem.set_u32(position.addr(), head);
         loop {
             let object = e.call(0x009f_d180, &engine_core::args![position]).u32();
-            if fn_009fd270(e, this, Ptr::new(object)).is_null() {
+            if e.inline_helper()
+                .call(0x009f_d270, &args![this, Ptr::<()>::new(object)])
+                .u32()
+                == 0
+            {
                 return 0;
             }
             if e.mem.u32(position.addr()) == 0 {
@@ -5423,7 +5435,10 @@ pub fn fn_009fe960(
         )
         .u32();
     if !failed(hr) {
-        hr = fn_009fe7e0(e, this, Ptr::new(block));
+        hr = e
+            .inline_helper()
+            .call(0x009f_e7e0, &args![this, Ptr::<()>::new(block)])
+            .u32();
         if !failed(hr) {
             return hr;
         }

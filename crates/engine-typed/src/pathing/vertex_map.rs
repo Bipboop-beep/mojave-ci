@@ -17,8 +17,6 @@ const OPERATOR_DELETE: u32 = 0x0040_1030;
 const REMOVE_ALL: u32 = 0x0043_8af0;
 /// `00aa1070(bytes)`: allocates the bucket table.
 const ALLOC_BUCKETS: u32 = 0x00aa_1070;
-/// `00aa10f0(buckets)`: frees the bucket table.
-const FREE_BUCKETS: u32 = 0x00aa_10f0;
 /// `0069b920(item)`: constructs a map item.
 const ITEM_CONSTRUCT: u32 = 0x0069_b920;
 /// `006e5cc0(out, item + 8)`: `NiPointer::operator=`.
@@ -326,7 +324,11 @@ pub fn map_base_destroy(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VERTEX_MAP_BASE_VTABLE);
     e.call(REMOVE_ALL, &args![this]);
     let buckets = e.mem.u32(this.addr() + 8);
-    e.call(FREE_BUCKETS, &args![Ptr::<()>::new(buckets)]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(Ptr::<()>::new(buckets)))
+    );
 }
 
 // Typed from 0069b760

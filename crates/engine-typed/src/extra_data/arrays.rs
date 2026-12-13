@@ -55,7 +55,6 @@ const ADD_SLOT: u32 = 0x0076_1540;
 /// (`cdecl(block)`).
 const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 const TABLE_ALLOCATE: u32 = 0x00aa_1070;
-const TABLE_FREE: u32 = 0x00aa_10f0;
 
 // ---- What the file shares --------------------------------------------------------------------
 
@@ -636,7 +635,11 @@ pub fn refr_map_base_drop(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, VTABLE_REFR_MAP_BASE);
     e.call(MAP_REMOVE_ALL, &args![this]);
     let table = word(e, this, 8);
-    e.call(TABLE_FREE, &args![table]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(table))
+    );
 }
 
 // Typed from 0042ff10

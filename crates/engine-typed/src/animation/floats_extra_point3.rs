@@ -57,7 +57,6 @@ const FORCED_TIME: u32 = 0x0109_6324;
 /// (cdecl: allocate / free); the sized delete (`00aa1460`); `NiSprintf` (`00a305b0`, cdecl) and
 /// its format `"%s[%d]"` (`01099268`); `00a5b690` (cdecl): the fixed-string handle for a C string.
 const NI_ALLOC: u32 = 0x00aa_1070;
-const NI_FREE: u32 = 0x00aa_10f0;
 const NI_SPRINTF: u32 = 0x00a3_05b0;
 const FORMAT_NAME_INDEX: u32 = 0x0109_9268;
 const GET_FIXED_STRING: u32 = 0x00a5_b690;
@@ -178,7 +177,11 @@ pub fn fn_00a4ebd0(e: &mut Engine, this: Ptr) -> u32 {
             &args![text, size, FORMAT_NAME_INDEX, name, index],
         );
         set_controller_id(e, slot, text);
-        e.call(NI_FREE, &args![text]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_10f0,
+            crate::dispatch::object_callbacks::release(e, crate::word_as(text))
+        );
     }
     e.mem.u32(slot)
 }

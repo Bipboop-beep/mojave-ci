@@ -49,7 +49,6 @@ const SHAPE_COMBINE: u32 = 0x0062_8cc0;
 const ARRAY_CAPACITY: u32 = 0x0062_a100;
 const ELEMENT_COPY: u32 = 0x0055_9a00;
 const BUCKETS_ALLOCATE: u32 = 0x00aa_1070;
-const BUCKETS_FREE: u32 = 0x00aa_10f0;
 const ARRAY_RELEASE_BODY: u32 = 0x0062_a0b0;
 
 image! {
@@ -623,7 +622,11 @@ pub fn fn_00629e50(e: &mut Engine, this: Ptr) {
 pub fn fn_00629eb0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), MAP_BASE_VTABLE);
     e.call(INTERFACE_RELEASE, &args![this]);
-    e.call(BUCKETS_FREE, &args![e.mem.u32(this.addr() + 8)]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(e.mem.u32(this.addr() + 8)))
+    );
 }
 
 // Typed from 00629ee0

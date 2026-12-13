@@ -533,7 +533,11 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiTextKeyExtraData>, strings
         }
         let array = e.mem.u32(s.wrapping_add(4));
         e.mem.set_u32(array.wrapping_add(at.wrapping_mul(4)), entry);
-        e.call(CHAR_FREE, &args![time_text]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_10f0,
+            crate::dispatch::object_callbacks::release(e, crate::word_as(time_text))
+        );
         e.call(CHAR_FREE, &args![text_text]);
         e.call(CHAR_FREE, &args![buffer]);
         index = index.wrapping_add(1);
