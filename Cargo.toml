@@ -236,3 +236,8 @@ opt-level = 1
 # long. Debug assertions stay on, as the typed_call! comparison needs.
 [profile.test.package.engine-core]
 opt-level = 1
+
+# engine-typed in 256 code-generation units, not the 16 of a build without incremental compilation: a
+# one-line change rebuilt a suite in 169 s against 181 s, and its compile took 9.2 GB against 12.4 GB.
+[profile.dev.package.engine-typed]
+codegen-units = 256
