@@ -388,7 +388,6 @@ const MATRIX_COLUMN: u32 = 0x0043_9f50;
 const RAY_SET_START: u32 = 0x004a_3da0;
 const RAY_SET_FILTER: u32 = 0x004a_3f70;
 /// `GetAVObjectForCollidable` (`004b5820`, Xbox PDB): `cdecl`, one word.
-const AV_OBJECT_FOR_COLLIDABLE: u32 = 0x004b_5820;
 const HINGE_CREATE_DATA: u32 = 0x00cb_dcb0;
 /// `004b4f00` (unnamed): `thiscall`; the body's transform; `00632b40` (`RET 4`) copies it
 /// into a 0x40-byte local; `hkRotation::renormalize` (`00cb2fc0`, engine map).
@@ -401,7 +400,6 @@ const VECTOR_FROM: u32 = 0x0055_3fc0;
 const VECTOR_NORMALIZE: u32 = 0x0062_aea0;
 /// `00524c40` (unnamed, `tesobjectweap`): `thiscall`, two words (`RET 8`); the
 /// transform applied to a point.
-const TRANSFORM_POINT: u32 = 0x0052_4c40;
 /// `bhkRigidBody::AddActCon` (`00c8ef80`) and `bhkRigidBody::AddActConToWorld`
 /// (`00c8dac0`), Xbox PDB: `thiscall`, one word (`RET 4`).
 const ADD_ACT_CON: u32 = 0x00c8_ef80;
@@ -1265,7 +1263,14 @@ fn hinge_and_test(
                 crate::forms::methods::get_stride(e, crate::word_as(hits), crate::word_as(0u32))
             );
             let collidable = e.mem.u32(hit + 0x50);
-            hit_object = e.call(AV_OBJECT_FOR_COLLIDABLE, &args![collidable]).u32();
+            hit_object = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_5820,
+                crate::forms::file_records::get_av_object_for_collidable(
+                    e,
+                    crate::word_as(collidable)
+                )
+            );
         }
     }
     typed_call!(
@@ -1373,9 +1378,15 @@ fn hinge_and_test(
             crate::word_as(drop)
         )
     );
-    e.call(
-        TRANSFORM_POINT,
-        &args![node_transform, at(0x748), at(0x730)],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0052_4c40,
+        crate::forms::file_records::tesobjectweap_query_matrix_multiply_vector(
+            e,
+            crate::word_as(node_transform),
+            crate::word_as(at(0x748)),
+            crate::word_as(at(0x730))
+        )
     );
     let pivot_vector = at(0x760);
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, pivot_vector));
@@ -1601,7 +1612,11 @@ fn hinge_and_test(
             )
         );
         let collidable = e.mem.u32(copy + 0x50);
-        let av_object = e.call(AV_OBJECT_FOR_COLLIDABLE, &args![collidable]).u32();
+        let av_object = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_5820,
+            crate::forms::file_records::get_av_object_for_collidable(e, crate::word_as(collidable))
+        );
         let collidable = e.mem.u32(copy + 0x50);
         let object = typed_call!(
             crate::forms::FAMILY,

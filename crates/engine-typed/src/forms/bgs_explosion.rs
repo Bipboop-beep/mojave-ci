@@ -72,7 +72,6 @@ const TYPE_BGS_EXPLOSION: u32 = 0x0118_620c;
 
 /// Writes the data block's defaults and swaps its byte order.
 const DATA_DEFAULTS: u32 = 0x004f_aa20;
-const DATA_ENDIAN: u32 = 0x004f_aaa0;
 /// Shared accessors: the words at +0x84, +0x94, +0x90 and +0x70, and the setters of +0x80,
 /// +0x94 and +0x70.
 const GET_SOUND1: u32 = 0x004f_d3c0;
@@ -81,7 +80,6 @@ const GET_IMPACT_DATA_SET: u32 = 0x0051_6bf0;
 /// The message function.
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// The image space modifiable and enchantable components' `InitItem`.
-const IMAGE_SPACE_MODIFIABLE_INIT_ITEM: u32 = 0x0048_7490;
 const ENCHANTABLE_INIT_ITEM: u32 = 0x0048_3210;
 /// `TESModel::LoadModelChunk`.
 const MODEL_LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
@@ -447,9 +445,14 @@ pub fn init_item(e: &mut Engine, this: Ptr) {
             );
         }
     }
-    e.call(
-        IMAGE_SPACE_MODIFIABLE_INIT_ITEM,
-        &args![this.addr() + IMAGE_SPACE_MODIFIABLE, this],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_7490,
+        crate::forms::file_records::tes_image_space_modifiable_form_init_item(
+            e,
+            crate::word_as(this.addr() + IMAGE_SPACE_MODIFIABLE),
+            crate::word_as(this)
+        )
     );
     e.call(
         ENCHANTABLE_INIT_ITEM,
@@ -630,7 +633,11 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 )
             ) != 0)
         {
-            e.call(DATA_ENDIAN, &args![object + DATA]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004f_aaa0,
+                crate::forms::file_records::casino_data_endian(e, crate::word_as(object + DATA))
+            );
         }
         if !typed_call!(
             crate::forms::FAMILY,
@@ -729,7 +736,11 @@ pub fn save(e: &mut Engine, this: Ptr) {
         crate::forms::fields::read_byte_order_flag(e)
     ) != 0)
     {
-        e.call(DATA_ENDIAN, &args![object + DATA]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004f_aaa0,
+            crate::forms::file_records::casino_data_endian(e, crate::word_as(object + DATA))
+        );
     }
     typed_call!(
         crate::forms::FAMILY,
@@ -747,7 +758,11 @@ pub fn save(e: &mut Engine, this: Ptr) {
         crate::forms::fields::read_byte_order_flag(e)
     ) != 0)
     {
-        e.call(DATA_ENDIAN, &args![object + DATA]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004f_aaa0,
+            crate::forms::file_records::casino_data_endian(e, crate::word_as(object + DATA))
+        );
     }
 
     typed_call!(

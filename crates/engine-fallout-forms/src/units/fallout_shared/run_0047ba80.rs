@@ -113,7 +113,10 @@ pub fn fn_0047bb50(e: &mut Engine, form: u32, other: u32) -> bool {
     if component == 0 {
         return false;
     }
-    if fn_0047ba80(e, Ptr::new(component), form) {
+    if e.inline_helper()
+        .call(0x0047_ba80, &engine_core::args![component, form])
+        .bool()
+    {
         return true;
     }
     let value = e.with_stack(4, |e, slot| {

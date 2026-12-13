@@ -1617,7 +1617,11 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         let object = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, tes));
         typed_call!(FAMILY, 0x0086_be30, fn_0086be30(e, object));
     }
-    e.call(0x004e_0800, &args![]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004e_0800,
+        crate::forms::file_records::initialize_globals(e)
+    );
     e.call(0x004d_ef20, &args![]);
     typed_call!(
         crate::interface::FAMILY,

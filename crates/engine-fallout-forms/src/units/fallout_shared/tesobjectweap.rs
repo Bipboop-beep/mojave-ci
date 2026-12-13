@@ -2991,7 +2991,8 @@ fn fire_locate_held_weapon(e: &mut Engine, shot: &mut Fire) {
         store_vector(e, frame + FIRE_MUZZLE, words);
     }
     if shot.is_player {
-        fn_00524d70(e, Ptr::new(shot.player));
+        e.inline_helper()
+            .call(0x0052_4d70, &engine_core::args![shot.player]);
     }
 }
 
@@ -3038,12 +3039,17 @@ fn fire_from_node(e: &mut Engine, shot: &mut Fire) {
                     );
                 }
                 let transform = e.call(NODE_WORLD_ROTATION, &args![camera]).u32();
-                let moved = fn_00524c40(
-                    e,
-                    Ptr::new(transform),
-                    Ptr::new(frame + FIRE_SIGHT_POINT),
-                    SIGHT_OFFSET_VECTOR,
-                );
+                let moved = e
+                    .inline_helper()
+                    .call(
+                        0x0052_4c40,
+                        &engine_core::args![
+                            transform,
+                            frame + FIRE_SIGHT_POINT,
+                            SIGHT_OFFSET_VECTOR
+                        ],
+                    )
+                    .ptr::<()>();
                 let words = vector_words(e, moved.addr());
                 store_vector(e, frame + FIRE_MUZZLE, words);
             }

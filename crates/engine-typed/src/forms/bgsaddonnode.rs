@@ -56,7 +56,6 @@ const MASTER_INDEX: u32 = 0x5c;
 
 /// `TESModelTextureSwap::Save` (Xbox PDB name of `0048a520`; `RET 0xc`: the model, texture and
 /// texture-swap chunk signatures).
-const MODEL_TEXTURE_SWAP_SAVE: u32 = 0x0048_a520;
 /// The size of the `ADDON_DATA` bytes saved in the `DNAM` chunk.
 const ADDON_DATA_SIZE: u32 = 4;
 
@@ -287,14 +286,16 @@ pub fn bgs_addon_node_save(e: &mut Engine, this: Ptr) {
         0x0048_55a0,
         crate::forms::tesform::start_form(e, crate::word_as(this))
     );
-    e.call(
-        MODEL_TEXTURE_SWAP_SAVE,
-        &args![
-            this.addr() + MODEL_TEXTURE_SWAP,
-            CHUNK_MODL,
-            CHUNK_MODT,
-            CHUNK_MODS
-        ],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_a520,
+        crate::forms::file_records::tes_model_texture_swap_save(
+            e,
+            crate::word_as(this.addr() + MODEL_TEXTURE_SWAP),
+            crate::word_as(CHUNK_MODL),
+            crate::word_as(CHUNK_MODT),
+            crate::word_as(CHUNK_MODS)
+        )
     );
     let index = e.mem.u32(this.addr() + INDEX);
     typed_call!(

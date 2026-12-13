@@ -957,7 +957,6 @@ const IMAGE_SIZE: u32 = 0x74;
 const FILE_SIZE: u32 = 0x158;
 const FILE_BUFFER_SIZE: u32 = 0x4000;
 const FILE_SLOT_IS_OPEN: u32 = 0x20;
-const FILE_WRITE: u32 = 0x0047_3180;
 /// The screenshot frame and its offsets.
 const SHOT_FRAME_SIZE: u32 = 0x200;
 const FRAME_SCOPE: u32 = 0x000;
@@ -1079,9 +1078,27 @@ fn write_bmp(e: &mut Engine, file: u32, image: u32, header: u32, width: u32, hei
     for offset in [38, 42, 46, 50] {
         e.mem.set_u32(header + offset, 0);
     }
-    e.call(FILE_WRITE, &args![file, header, BMP_HEADER_SIZE]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_3180,
+        crate::forms::file_records::bs_file_update_bsfile_write(
+            e,
+            crate::word_as(file),
+            crate::word_as(header),
+            crate::word_as(BMP_HEADER_SIZE)
+        )
+    );
     let size = width.wrapping_mul(height).wrapping_mul(stride);
-    e.call(FILE_WRITE, &args![file, buffer, size]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_3180,
+        crate::forms::file_records::bs_file_update_bsfile_write(
+            e,
+            crate::word_as(file),
+            crate::word_as(buffer),
+            crate::word_as(size)
+        )
+    );
     typed_call!(
         crate::draw_f::FAMILY,
         0x0040_1030,

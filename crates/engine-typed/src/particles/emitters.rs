@@ -81,7 +81,6 @@ const TABLE_A: u32 = 0x011f_52e0;
 const TABLE_B: u32 = 0x011f_4ae0;
 /// `NiTransform * NiPoint3` (`00524c40`, `thiscall` on the transform: result, point; answers the
 /// result).
-const TRANSFORM_POINT: u32 = 0x0052_4c40;
 /// The volume emitter's object (+0x54); the box's width, height and depth (+0x58, +0x5c, +0x60); the
 /// sphere's radius (+0x58); the cylinder's radius and height (+0x58, +0x5c).
 const VOLUME_OBJECT: u32 = 0x54;
@@ -482,9 +481,17 @@ fn transform_position(e: &mut Engine, transform: Ptr, position: Ptr, fill: bool)
             let bytes = e.mem.bytes(position.addr(), 12);
             e.mem.write(local.addr(), &bytes);
         }
-        let moved = e
-            .call(TRANSFORM_POINT, &args![transform, local, position])
-            .u32();
+        let moved = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0052_4c40,
+            crate::forms::file_records::tesobjectweap_query_matrix_multiply_vector(
+                e,
+                crate::word_as(transform),
+                crate::word_as(local),
+                crate::word_as(position)
+            )
+        )
+        .addr();
         let bytes = e.mem.bytes(moved, 12);
         e.mem.write(position.addr(), &bytes);
     });

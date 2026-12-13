@@ -598,7 +598,8 @@ pub fn tes_container_init_item(e: &mut Engine, this: Ptr<TESContainer>, owner: P
         while node != 0 && !node_is_empty(e, node) {
             let item = node_item(e, node);
             e.mem.set_u32(slot.addr(), item);
-            container_object_init_item(e, Ptr::new(item), owner);
+            e.inline_helper()
+                .call(0x0048_1390, &engine_core::args![item, owner]);
             let item = e.mem.u32(slot.addr());
             if e.mem.u32(item + 4) == 0 {
                 if previous != 0 {

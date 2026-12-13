@@ -23,7 +23,6 @@ const MODEL_INIT: u32 = 0x0048_aa80;
 /// The components' saves (thiscall on the component): `TESModelTextureSwap::Save` (three tags,
 /// `RET 0xc`), `TESTexture::Save` (a tag), `TESScriptableForm::Save`,
 /// `BGSDestructibleObjectForm::Save`, `BGSEquipType::Save`.
-const MODEL_SAVE: u32 = 0x0048_a520;
 const SCRIPT_SAVE: u32 = 0x0048_cca0;
 const DESTRUCTIBLE_SAVE: u32 = 0x0047_7f20;
 /// The chunk tags `MODL`, `MODT`, `MODS` and `ICON`.
@@ -44,9 +43,16 @@ const DATA_SIZE: u32 = 8;
 /// script (+0x48), the destructible data (+0x64), the equip type (+0x5c), then the form's
 /// `SaveData` on the object.
 pub fn save_components(e: &mut Engine, this: u32) {
-    e.call(
-        MODEL_SAVE,
-        &args![this.wrapping_add(0x1c), TAG_MODL, TAG_MODT, TAG_MODS],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_a520,
+        crate::forms::file_records::tes_model_texture_swap_save(
+            e,
+            crate::word_as(this.wrapping_add(0x1c)),
+            crate::word_as(TAG_MODL),
+            crate::word_as(TAG_MODT),
+            crate::word_as(TAG_MODS)
+        )
     );
     typed_call!(
         crate::forms::FAMILY,

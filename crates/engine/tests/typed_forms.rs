@@ -208,9 +208,10 @@ const FILE_SWAPPED_AT: u32 = 0x299;
 /// A save buffer's save kind (+0x17) and the data handler's flag byte (+0x620).
 const SAVE_KIND_AT: u32 = 0x17;
 const HANDLER_NO_IDS: u32 = 0x620;
+const HANDLER_NEXT_ID: u32 = 0x208;
 
 /// Every callee answered by a word of its own.
-const ANSWERED: [u32; 78] = [
+const ANSWERED: [u32; 77] = [
     0x0047_0470, // the source file list's destructor
     0x0046_ffb0, // and its wrapper
     0x0048_6b80, // the form array's remove
@@ -219,7 +220,6 @@ const ANSWERED: [u32; 78] = [
     0x0043_8af0, // a map's clear
     0x0040_5430, // a map's remove
     0x0084_4700, // a map's set
-    0x0046_96f0, // the data handler's id removal
     0x0085_5220, // remove a change by form ID
     0x0085_a410, // and its form removal
     0x0084_a7c0, // BGSSaveLoadGame's change removal
@@ -237,7 +237,7 @@ const ANSWERED: [u32; 78] = [
     0x0086_5e50,        // the save buffer's write
     STRING_COMPARE,
     FILE_GET_INDEX_FILE,
-    0x0046_9800, // its next id
+    0x0084_aad0, // whether the changes map holds the id
     0x00b4_6360, // deflateInit_
     0x00b4_7370, // deflateEnd
     0x004f_15a0, // a component byte's setter
@@ -385,6 +385,7 @@ fn world(e: &mut Engine) {
     e.register(VT_FN + 0x1f8, slot_answer::<0x1f8>);
     for page in [
         0x011c_5000,
+        0x011c_4000,
         0x011c_3000,
         0x011d_d000,
         0x011d_e000,
@@ -453,7 +454,6 @@ fn world(e: &mut Engine) {
         0x0043_8af0,
         0x0040_5430,
         0x0084_4700,
-        0x0046_96f0,
         0x0085_5220,
         0x0085_a410,
         0x0084_a7c0,
@@ -469,7 +469,7 @@ fn world(e: &mut Engine) {
         0x0086_5e50,
         0x0040_4dc0,
         0x0047_1a10,
-        0x0046_9800,
+        0x0084_aad0,
         0x00b4_6360,
         0x00b4_7370,
         0x004f_15a0,
@@ -2361,7 +2361,7 @@ fn construct() {
     Diff::new(entry!(0x0048_3370, tesform::construct(u32) -> u32))
         .goes_by_address(LOCKFREE_HELPERS)
         .forms()
-        .goes_by_address(&[0x0043_b2b0])
+        .goes_by_address(&[0x0043_b2b0, 0x0040_fbf0, 0x0084_aad0, 0x0040_fba0])
         .inputs(&[
             Input::Of(&[0, 1, 2]),
             Input::Of(&[0, 1, 2, 3]),
@@ -2380,9 +2380,8 @@ fn construct() {
                 registries(e, false, 0, true, false, f);
                 let h = e.mem.u32(DATA_HANDLER);
                 e.mem.set_u8(h + HANDLER_NO_IDS, u8::from(handler == 1));
-                set_answer(
-                    e,
-                    0x0046_9800,
+                e.mem.set_u32(
+                    h + HANDLER_NEXT_ID,
                     if handler == 2 { 0x10 } else { 0x0100_0abc },
                 );
                 if handler == 3 {
@@ -16114,7 +16113,7 @@ fn av_info_save() {
     // The abbreviation string: empty or three characters.
     Diff::new(entry!(0x0067_03b0, actorvalue::actor_value_info_save(u32)))
         .forms()
-        .goes_by_address(&[0x0040_48e0, 0x0040_8da0])
+        .goes_by_address(&[0x0040_48e0, 0x0040_8da0, 0x0048_2d30])
         .inputs(&[Input::Of(&[0, 3])])
         .setup(|e, case| {
             world(e);

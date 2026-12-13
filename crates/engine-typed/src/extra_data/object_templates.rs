@@ -28,8 +28,6 @@ const STRING_INIT: u32 = 0x0040_37f0;
 const STRING_SET_CAPACITY: u32 = 0x0040_3a00;
 const STRING_SET_LENGTH: u32 = 0x0040_39c0;
 
-const ARRAY_CONSTRUCT_ELEMENTS: u32 = 0x0043_0000;
-
 const BS_EXTRA_DATA_TYPE: u32 = 0x0118_3b2c;
 const EXTRA_SPECIAL_RENDER_FLAGS_TYPE: u32 = 0x0118_4078;
 
@@ -307,9 +305,15 @@ pub fn fn_00438610(e: &mut Engine, this: u32, value: u32) -> u32 {
         crate::scene::helpers::array_add_slot(e, crate::word_as(this))
     );
     let buffer = e.mem.u32(this + ARRAY_BUFFER);
-    e.call(
-        ARRAY_CONSTRUCT_ELEMENTS,
-        &args![this, buffer + index * 4, 1u32],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_0000,
+        crate::forms::file_records::invoke_placement_new(
+            e,
+            crate::word_as(this),
+            crate::word_as(buffer + index * 4),
+            crate::word_as(1u32)
+        )
     );
     let word = e.mem.u32(value);
     // The buffer is read again: the slot request can have moved it.
@@ -539,7 +543,16 @@ pub fn fn_00438a60(e: &mut Engine, this: u32, reserve: u32, size: u32) {
     }
     if size != 0 {
         let buffer = e.mem.u32(this + ARRAY_BUFFER);
-        e.call(ARRAY_CONSTRUCT_ELEMENTS, &args![this, buffer, size]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0043_0000,
+            crate::forms::file_records::invoke_placement_new(
+                e,
+                crate::word_as(this),
+                crate::word_as(buffer),
+                crate::word_as(size)
+            )
+        );
         e.mem.set_u32(this + ARRAY_SIZE, size);
     }
 }

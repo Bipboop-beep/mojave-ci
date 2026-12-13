@@ -1215,7 +1215,8 @@ pub fn middle_high_process_should_disable_char_controller(
     }
     if sit || sleep {
         let node = e.vcall(reference, SLOT, &args![]).u32();
-        let count = e.call(0x004b_66d0, &args![node, 0u32, 0u32, 0u32]).i32();
+        let count = engine_core::typed_call!(crate::forms::FAMILY, 0x004b_66d0, crate::forms::file_records::get_collision_object_count_in_scene_graph(e, crate::word_as(node), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32)); words node, 0u32, 0u32, 0u32)
+            as i32;
         disable = count > 0;
     }
     disable

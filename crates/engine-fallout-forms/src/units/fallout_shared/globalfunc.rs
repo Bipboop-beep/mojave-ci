@@ -1459,11 +1459,17 @@ fn snap_geometry(
     if second_points == 0 || second_vectors == 0 || second_count == 0 {
         return false;
     }
-    let first_world = fn_004b4910(e, first);
+    let first_world = e
+        .inline_helper()
+        .call(0x004b_4910, &engine_core::args![first])
+        .u32();
     if first_world == 0 {
         return false;
     }
-    let second_world = fn_004b4910(e, second);
+    let second_world = e
+        .inline_helper()
+        .call(0x004b_4910, &engine_core::args![second])
+        .u32();
     if second_world == 0 {
         e.call(OPERATOR_DELETE, &args![first_world]);
         return false;

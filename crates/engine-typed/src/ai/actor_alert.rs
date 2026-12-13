@@ -303,7 +303,16 @@ pub fn weapon_position(e: &mut Engine, this: Ptr, result: Ptr, keep_world: u8) -
             0x0041_6870,
             leaf::point3_new(e, point, 0.0f32, reach, 0.0f32)
         );
-        e.call(0x0052_4c40, &args![transform, output, made]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0052_4c40,
+            crate::forms::file_records::tesobjectweap_query_matrix_multiply_vector(
+                e,
+                crate::word_as(transform),
+                crate::word_as(output),
+                crate::word_as(made)
+            )
+        );
         copy_words(e, result.addr(), output, 3);
     });
     result

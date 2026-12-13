@@ -400,9 +400,17 @@ pub fn explosion_push(e: &mut Engine, this: Ptr, data: Ptr) {
                 0x0046_1130,
                 crate::forms::unplaced_members::member_68(e, crate::word_as(node))
             );
-            let found = e
-                .call(0x0052_4c40, &args![transform, base + 0x30, part])
-                .u32();
+            let found = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0052_4c40,
+                crate::forms::file_records::tesobjectweap_query_matrix_multiply_vector(
+                    e,
+                    crate::word_as(transform),
+                    crate::word_as(base + 0x30),
+                    crate::word_as(part)
+                )
+            )
+            .addr();
             copy_point(e, point_a, found);
         }
         if target == 0 {
@@ -441,9 +449,17 @@ pub fn explosion_push(e: &mut Engine, this: Ptr, data: Ptr) {
                     0x0046_1130,
                     crate::forms::unplaced_members::member_68(e, crate::word_as(node))
                 );
-                let found = e
-                    .call(0x0052_4c40, &args![transform, base + 0x80, weapon])
-                    .u32();
+                let found = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0052_4c40,
+                    crate::forms::file_records::tesobjectweap_query_matrix_multiply_vector(
+                        e,
+                        crate::word_as(transform),
+                        crate::word_as(base + 0x80),
+                        crate::word_as(weapon)
+                    )
+                )
+                .addr();
                 copy_point(e, point_b, found);
             }
             let difference = subtract(e, point_a, base + 0x90, point_b);
@@ -742,7 +758,7 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
         let caster = same_word(e, hit_caster);
         let hit = first_hit(e, caster);
         let collidable = e.mem.u32(hit + 0x48);
-        let hit_node = e.call(0x004b_5820, &args![collidable]).u32();
+        let hit_node = engine_core::typed_call!(crate::forms::FAMILY, 0x004b_5820, crate::forms::file_records::get_av_object_for_collidable(e, crate::word_as(collidable)));
         let hit_ref = if hit_node == 0 {
             0
         } else {
@@ -849,7 +865,7 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                     0x0046_1130,
                     crate::forms::unplaced_members::member_68(e, crate::word_as(node))
                 );
-                let at = e.call(0x0052_4c40, &args![transform, out_a, part]).u32();
+                let at = engine_core::typed_call!(crate::forms::FAMILY, 0x0052_4c40, crate::forms::file_records::tesobjectweap_query_matrix_multiply_vector(e, crate::word_as(transform), crate::word_as(out_a), crate::word_as(part))).addr();
                 copy_point(e, point_a, at);
                 let weapon = typed_call!(
                     FAMILY,
@@ -862,7 +878,7 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                     0x0046_1130,
                     crate::forms::unplaced_members::member_68(e, crate::word_as(node))
                 );
-                let at = e.call(0x0052_4c40, &args![transform, out_b, weapon]).u32();
+                let at = engine_core::typed_call!(crate::forms::FAMILY, 0x0052_4c40, crate::forms::file_records::tesobjectweap_query_matrix_multiply_vector(e, crate::word_as(transform), crate::word_as(out_b), crate::word_as(weapon))).addr();
                 copy_point(e, point_b, at);
             }
             subtract(e, point_b, direction, point_a);
@@ -1450,7 +1466,7 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                     );
                     if armor != 0 {
                         let form = word_at_8(e, armor);
-                        let flag = e.call(0x0051_4410, &args![form]).u8();
+                        let flag = engine_core::typed_call!(crate::forms::FAMILY, 0x0051_4410, crate::forms::file_records::query_in_order(e, crate::word_as(form)));
                         e.call(
                             0x0083_7520,
                             &args![

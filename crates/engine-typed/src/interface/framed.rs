@@ -2179,8 +2179,17 @@ pub fn messagemenu_update_std_string_find_chars(
     e.with_stack(FRAME_BYTES, |e, frame| {
         let slot = frame.addr() + FIELD_C;
         e.mem.set_u32(slot, character);
-        e.call(0x0051_03d0, &engine_core::args![this, slot, pos, 1u32])
-            .u32()
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0051_03d0,
+            crate::forms::file_records::query_string_data(
+                e,
+                crate::word_as(this),
+                crate::word_as(slot),
+                crate::word_as(pos),
+                crate::word_as(1u32)
+            )
+        )
     })
 }
 

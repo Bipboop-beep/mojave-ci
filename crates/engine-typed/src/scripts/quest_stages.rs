@@ -61,7 +61,6 @@ const SCRIPT_RUN: u32 = 0x005a_c1e0;
 /// `TESForm::GetThreadSafeFile` (`004739b0`), `TESFile::SetOffset` (`004723a0`), the file's
 /// record type (`00472660`), the form type (`00401170`) and the form type table
 /// (`01187000`).
-const FILE_THREAD_SAFE: u32 = 0x0047_39b0;
 const FILE_SET_OFFSET: u32 = 0x0047_23a0;
 const FORM_TYPE_TABLE: u32 = 0x0118_7000;
 /// The log-entry cache: the item and its text (`011cb86c`, `011cb8a0`).
@@ -606,7 +605,12 @@ pub fn stage_item_get_log_entry(e: &mut Engine, this: Ptr, quest: u32) -> u32 {
         if file == 0 || e.mem.u32(this.addr() + RECORD_OFFSET) == 0 {
             return 0;
         }
-        let file = e.call(FILE_THREAD_SAFE, &args![file]).u32();
+        let file = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_39b0,
+            crate::forms::file_records::tes_file_get_thread_safe_file(e, crate::word_as(file))
+        )
+        .addr();
         let offset = e.mem.u32(this.addr() + RECORD_OFFSET);
         if e.call(FILE_SET_OFFSET, &args![file, offset]).u32() & 0xff == 0 {
             return 0;

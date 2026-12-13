@@ -1515,12 +1515,29 @@ pub fn bgsautowater_query_array_set_size(e: &mut Engine, this: Ptr, value: u32) 
         .mem
         .u32(this.addr().wrapping_add(STEP))
         .wrapping_add(index.wrapping_mul(STRIDE));
-    e.call(0x0049_fb50, &args![this, storage, 1u32]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0049_fb50,
+        crate::forms::file_records::invoke_placement_new_2(
+            e,
+            crate::word_as(this),
+            crate::word_as(storage),
+            crate::word_as(1u32)
+        )
+    );
     let element = e
         .mem
         .u32(this.addr().wrapping_add(STEP))
         .wrapping_add(index.wrapping_mul(STRIDE));
-    e.call(0x0049_f8b0, &args![element, value]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0049_f8b0,
+        crate::forms::file_records::initialize_offset(
+            e,
+            crate::word_as(element),
+            crate::word_as(value)
+        )
+    );
     index
 }
 

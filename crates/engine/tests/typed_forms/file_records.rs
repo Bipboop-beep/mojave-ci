@@ -349,9 +349,22 @@ fn tes_file_close_all_open_groups_paths() {
 
 #[test]
 fn tes_file_get_thread_safe_file_paths() {
+    const PARENT: u32 = 4;
     Diff::new(entry!(0x0047_39b0, file_records::tes_file_get_thread_safe_file(Ptr) -> Ptr))
         .with_paths(
             &[
+                &[
+                    Arguments(&[At(0)]),
+                    Region(0, PARENT + WORD),
+                    Region(1, PARENT + WORD),
+                    Region(2, PARENT + WORD),
+                    Set32(Member(0, PARENT), At(1)),
+                    Set32(Member(1, PARENT), At(2)),
+                    Set32(Member(2, PARENT), Zero),
+                    Set32(Global(0x011d_ea0c), Sample(7)),
+                    Answer(0x0040_fc90, &[Bits(1)]),
+                    Answer(0x0044_edb0, &[Bits(1)]),
+                ],
                 &[
                     Arguments(&[Zero]),
                     Answer(0x0047_3c70, &[Zero]),
@@ -1865,6 +1878,34 @@ fn invoke_offset_paths() {
 #[test]
 fn tesobjectweap_query_matrix_multiply_vector_paths() {
     Diff::new(entry!(0x0052_4c40, file_records::tesobjectweap_query_matrix_multiply_vector(Ptr, Ptr, u32) -> Ptr)).family(&FORMS).with_paths(&[&[Arguments(&[At(0), Sample(1), Sample(2)]), Region(0,0x34), Answer(0x004b_4500, &[Sample(4)]), Answer(0x0045_bb20, &[Sample(5)]), Answer(0x0043_9e90, &[Sample(6)])]], true).run().assert_same();
+}
+
+#[test]
+fn transform_point_with_native_vector_helpers() {
+    const POINT_BYTES: u32 = 3 * WORD;
+    const SCALE: u32 = 4 * POINT_BYTES;
+    Diff::new(entry!(0x0052_4c40, file_records::tesobjectweap_query_matrix_multiply_vector(Ptr, Ptr, u32) -> Ptr))
+        .family(&FORMS)
+        .family(&engine_typed::dispatch::DISPATCH)
+        .family(&engine_typed::pathing::PATHING)
+        .family(&LEAVES)
+        .control_words(ROUNDING_BY_THREAD)
+        .inputs(&[Input::Of(&[0x3f80_0001, 0xbf00_0001])])
+        .setup(|e, case| {
+            let transform = e.mem.alloc(SCALE + WORD);
+            let point = e.mem.alloc(POINT_BYTES);
+            let result = e.mem.alloc(POINT_BYTES);
+            for (i, value) in [1.0, 0.25, -1.0, 0.0, 1.0, 0.5, -2.0, 1.0, 0.0, 3.0, -7.0, 9.0].into_iter().enumerate() {
+                e.mem.set_f32(transform + i as u32 * WORD, value);
+            }
+            e.mem.set_u32(transform + SCALE, case.word(0));
+            e.mem.set_f32(point, 1.0);
+            e.mem.set_f32(point + WORD, f32::EPSILON);
+            e.mem.set_f32(point + 2 * WORD, 1.0);
+            vec![transform, result, point]
+        })
+        .run()
+        .assert_same();
 }
 
 #[test]

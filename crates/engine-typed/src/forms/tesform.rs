@@ -67,7 +67,6 @@ const FORM_LIST_CONSTRUCT: u32 = 0x0047_01d0;
 const FORM_LIST_CLEAR: u32 = 0x0086_3db0;
 const EDITOR_ID_MAP_CONSTRUCT: u32 = 0x0048_6ab0;
 const MAP_CLEAR: u32 = 0x0043_8af0;
-const DATA_HANDLER_REMOVE_ID: u32 = 0x0046_96f0;
 const SAVE_LOAD_REMOVE_FORM: u32 = 0x0085_a410;
 const BGS_ADD_CHANGE: u32 = 0x0084_a690;
 const FILE_START_FORM: u32 = 0x0047_2e60;
@@ -566,7 +565,15 @@ pub fn remove_from_data_structures(e: &mut Engine, this: u32) {
     let handler = e.mem.u32(DATA_HANDLER);
     if handler != 0 {
         let id = e.mem.u32(this.wrapping_add(0xc));
-        e.call(DATA_HANDLER_REMOVE_ID, &args![handler, id]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0046_96f0,
+            crate::forms::file_records::tes_data_handler_remove_id_from_data_handler(
+                e,
+                crate::word_as(handler),
+                crate::word_as(id)
+            )
+        );
     }
 }
 
@@ -1560,7 +1567,15 @@ pub fn set_form_id(e: &mut Engine, this: u32, new_id: u32, remove_from_handler: 
         if remove_from_handler && e.mem.u32(id_at) != 0 {
             let id = e.mem.u32(id_at);
             let handler = e.mem.u32(DATA_HANDLER);
-            e.call(DATA_HANDLER_REMOVE_ID, &args![handler, id]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0046_96f0,
+                crate::forms::file_records::tes_data_handler_remove_id_from_data_handler(
+                    e,
+                    crate::word_as(handler),
+                    crate::word_as(id)
+                )
+            );
         }
         if new_id != 0 {
             let map = e.mem.u32(FORM_MAP);
@@ -1601,7 +1616,6 @@ pub fn add_compile_index(e: &mut Engine, id: u32, file: u32) {
 /// Byte: the form-type table has been checked and packed.
 const FORM_TABLE_CHECKED: u32 = 0x011c_54b8;
 const FORM_ENUM_COUNT: u32 = 0x79;
-const DATA_HANDLER_GET_NEXT_ID: u32 = 0x0046_9800;
 const FORM_ENUM_ERROR_ORDER: u32 = 0x0101_c748;
 const FORM_ENUM_ERROR_DUPLICATE: u32 = 0x0101_c6e0;
 const FORM_ENUM_FIX_MESSAGE: u32 = 0x0101_c6a0;
@@ -1678,7 +1692,11 @@ pub fn construct(e: &mut Engine, this: u32) -> u32 {
     e.mem.set_u32(id_at, 0);
     let handler = e.mem.u32(DATA_HANDLER);
     if handler != 0 && e.mem.u8(handler.wrapping_add(DATA_HANDLER_NO_IDS)) == 0 {
-        let id = e.call(DATA_HANDLER_GET_NEXT_ID, &args![handler]).u32();
+        let id = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0046_9800,
+            crate::forms::file_records::tes_data_handler_get_next_id(e, crate::word_as(handler))
+        );
         e.mem.set_u32(id_at, id);
         // The exe reads the handler again after the call, and again before the second ask of its
         // loading file (nothing between those two reads writes it); it asks the getter twice.

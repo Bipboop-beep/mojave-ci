@@ -1489,7 +1489,11 @@ pub fn clean_up_other_mobile_objects(e: &mut Engine, this: Ptr, notify: u8) {
     }
     let player = e.mem.u32(PLAYER);
     if player != 0 && typed_call!(FAMILY, 0x0092_f140, word_at_d2c(e, Ptr::new(player))) == object {
-        e.call(0x0052_4d70, &args![player]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0052_4d70,
+            crate::forms::file_records::tesobjectweap_clear_offset(e, crate::word_as(player))
+        );
     }
 }
 

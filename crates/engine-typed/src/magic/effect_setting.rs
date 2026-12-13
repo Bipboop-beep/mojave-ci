@@ -1071,7 +1071,6 @@ const TYPE_EFFECT_SETTING: u32 = 0x0118_37c4;
 /// The `TESDataHandler` singleton's pointer and `TESDataHandler::GetNextID` (Xbox PDB, `thiscall`,
 /// no stack word).
 const DATA_HANDLER: u32 = 0x011c_3f2c;
-const GET_NEXT_ID: u32 = 0x0046_9800;
 /// The form's vtable slot that takes the new id and a flag (`thiscall(id, flag)`), and the flag.
 const SLOT_SET_ID: u32 = 0x128;
 const SET_ID_FLAG: u32 = 1;
@@ -1231,7 +1230,11 @@ pub fn copy_from(e: &mut Engine, this: Ptr<EffectSetting>, source: Ptr) {
         return;
     }
     let handler = e.mem.u32(DATA_HANDLER);
-    let id = e.call(GET_NEXT_ID, &args![handler]).u32();
+    let id = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0046_9800,
+        crate::forms::file_records::tes_data_handler_get_next_id(e, crate::word_as(handler))
+    );
     e.vcall(this.addr(), SLOT_SET_ID, &args![id, SET_ID_FLAG]);
 }
 

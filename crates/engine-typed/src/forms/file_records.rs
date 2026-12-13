@@ -352,13 +352,15 @@ pub fn tes_data_handler_get_next_id(e: &mut Engine, this: Ptr) -> u32 {
             crate::word_as(GET_NEXT_ID_NAME)
         )
     );
-    while e
-        .call(
-            0x0046_9760,
-            &args![this, e.mem.u32(this.byte_add(I_NEXT_ID).addr())],
+    while engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0046_9760,
+        crate::forms::methods::tesdatahandler_test_form_by_id(
+            e,
+            this,
+            e.mem.u32(this.byte_add(I_NEXT_ID).addr())
         )
-        .bool()
-    {
+    ) {
         engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0046_97a0,
@@ -496,20 +498,13 @@ pub fn tes_file_close_all_open_groups(e: &mut Engine, this: Ptr) {
 pub fn tes_file_get_thread_safe_file(e: &mut Engine, this: Ptr) -> Ptr {
     const PROCEDURE_OWNER: u32 = 0x011d_ea0c;
     let mut root = this;
-    while !engine_core::abi::RetVal::into_ret(
-        e.inline_helper()
-            .call(0x0047_3c70, &engine_core::args![root])
-            .ptr::<()>(),
-    )
-    .ptr::<()>()
-    .is_null()
+    while !e
+        .inline_helper()
+        .call(0x0047_3c70, &args![root])
+        .ptr::<()>()
+        .is_null()
     {
-        root = engine_core::abi::RetVal::into_ret(
-            e.inline_helper()
-                .call(0x0047_3c70, &engine_core::args![root])
-                .ptr::<()>(),
-        )
-        .ptr::<()>();
+        root = e.inline_helper().call(0x0047_3c70, &args![root]).ptr();
     }
     if !root.is_null() {
         let thread = engine_core::typed_call!(
@@ -1758,9 +1753,16 @@ pub fn globalfunc_query_world_object_get_property(e: &mut Engine, object: Ptr) -
     const FRAME_BYTES: u32 = 8;
     const WORLD_OBJECT_PROPERTY_KEY: u32 = 0x0126_7b70;
     e.with_stack(FRAME_BYTES, |e, out| {
-        let property = e
-            .call(0x00c8_5ef0, &args![out, object, WORLD_OBJECT_PROPERTY_KEY])
-            .u32();
+        let property = engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_5ef0,
+            crate::havok::bodies::world_object_property(
+                e,
+                out,
+                object.addr(),
+                WORLD_OBJECT_PROPERTY_KEY
+            )
+        );
         engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
             0x0055_9450,
@@ -3739,12 +3741,16 @@ pub fn tesobjectweap_query_matrix_multiply_vector(
     const FIELD_24: u32 = 0x24;
     let scale = e.mem.f32(transform.addr() + FIELD_30);
     e.with_stack(FRAME_BYTES, |e, temps| {
-        let rotated = e
-            .call(0x004b_4500, &args![transform, temps.addr(), point])
-            .u32();
-        let scaled = e
-            .call(0x0045_bb20, &args![rotated, temps.addr() + FIELD_C, scale])
-            .u32();
+        let rotated = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x004b_4500,
+            crate::dispatch::math::rotate(e, transform.cast(), temps.cast(), Ptr::new(point))
+        );
+        let scaled = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0045_bb20,
+            crate::dispatch::math::times(e, rotated, temps.byte_add(FIELD_C).cast(), scale)
+        );
         engine_core::typed_call!(
             crate::pathing::FAMILY,
             0x0043_9e90,

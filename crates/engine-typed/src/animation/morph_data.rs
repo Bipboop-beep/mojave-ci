@@ -61,7 +61,6 @@ const FLOAT_KEY_AFTER_LOAD_TABLE: u32 = 0x011f_3780;
 /// `ReplaceKeys`, `NiSprintf` and its `"MT %d"` format, the fixed-string handle for a C string
 /// and `NiColor::LoadBinary`.
 const FLOAT_INTERPOLATOR_CONSTRUCT: u32 = 0x00a3_c340;
-const FLOAT_INTERPOLATOR_REPLACE_KEYS: u32 = 0x0052_ce40;
 const NI_SPRINTF: u32 = 0x00a3_05b0;
 const TARGET_NAME_FORMAT: u32 = 0x0109_7788;
 const GET_FIXED_STRING: u32 = 0x00a5_b690;
@@ -576,9 +575,16 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
                         e.call(FLOAT_INTERPOLATOR_CONSTRUCT, &args![made, 0u32])
                             .u32()
                     };
-                    e.call(
-                        FLOAT_INTERPOLATOR_REPLACE_KEYS,
-                        &args![interpolator, keys, key_count, key_type],
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0052_ce40,
+                        crate::forms::file_records::ni_float_interpolator_replace_keys(
+                            e,
+                            crate::word_as(interpolator),
+                            crate::word_as(keys),
+                            crate::word_as(key_count),
+                            crate::word_as(key_type)
+                        )
                     );
                     let slot = e
                         .mem

@@ -4089,7 +4089,6 @@ pub fn animation_setup(
 
 const IS_KIND_OF: u32 = 0x0043_b300;
 const RTTI_ANIM_GROUP_SEQUENCE: u32 = 0x011c_7d74;
-const ANIM_GROUP_SEQUENCE_CONSTRUCT: u32 = 0x004e_e9f0;
 const MANAGER_ADD_SEQUENCE: u32 = 0x00a2_f0c0;
 const ACCUM_ROOT_NAME: u32 = 0x011f_49e0;
 const LOG_SEQUENCE_TYPE_NOT_FOUND: u32 = 0x0101_da38;
@@ -4419,11 +4418,17 @@ fn add_animation_body(
                 0x0055_85e0,
                 crate::scene::frame::held_at_8(e, crate::word_as(kf))
             );
-            e.call(
-                ANIM_GROUP_SEQUENCE_CONSTRUCT,
-                &args![block, group, new_sequence],
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004e_e9f0,
+                crate::forms::file_records::construct_2(
+                    e,
+                    crate::word_as(block),
+                    crate::word_as(group),
+                    crate::word_as(new_sequence)
+                )
             )
-            .u32()
+            .addr()
         }
     };
     e.vcall(entry, 4, &args![use_sequence, 1u32]);

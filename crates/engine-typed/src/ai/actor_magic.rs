@@ -123,7 +123,6 @@ const HUD_MESSAGE: u32 = 0x0070_52f0;
 const ADD_EAT_DRINK_ITEM: u32 = 0x0095_d0b0;
 const SPELL_LIST_ADD: u32 = 0x0048_d170;
 const SPELL_LIST_HAS: u32 = 0x0048_d830;
-const SPELL_LIST_REMOVE: u32 = 0x0048_d8d0;
 const FIRST_NODE: u32 = 0x0071_7e50;
 const INVENTORY_CHANGES: u32 = 0x004b_f220;
 const WORN_ITEM: u32 = 0x004c_8c10;
@@ -871,7 +870,15 @@ pub fn remove_spell(e: &mut Engine, this: Ptr, spell: Ptr) -> bool {
         .bool()
     {
         let base = base_form(e, actor);
-        e.call(SPELL_LIST_REMOVE, &args![base.wrapping_add(0x7c), spell]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_d8d0,
+            crate::forms::file_records::tesspelllist_update_spell_list(
+                e,
+                crate::word_as(base.wrapping_add(0x7c)),
+                crate::word_as(spell)
+            )
+        );
         let base = base_form(e, actor);
         e.vcall(base, 0x48, &args![0x10u32]);
         result = true;

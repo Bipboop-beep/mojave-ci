@@ -61,7 +61,6 @@ const EMIT_SKINNED_EDGE: u32 = 0x00c1_e4e0;
 const EMIT_SKINNED_VERTEX: u32 = 0x00c1_dec0;
 /// `NiTransform * NiPoint3` (`00524c40`, `thiscall` on the transform: result, point) and the table
 /// normalization of a point (`00525340`, `cdecl`... `thiscall` on the point).
-const TRANSFORM_POINT: u32 = 0x0052_4c40;
 const NORMALIZE_FAST: u32 = 0x0052_5340;
 /// The doubles 0.5 (`01011588`), 1.0 (`01012070`), 1.5 (`01016ff0`), 1/3 (`01099ee0`) and 32767.0
 /// (`01029790`).
@@ -735,9 +734,17 @@ fn into_system_in<R: Real>(e: &mut Engine, this: Ptr, geometry: Ptr, position: P
                 Ptr::new(geometry_world)
             )
         );
-        let moved = e
-            .call(TRANSFORM_POINT, &args![world, f + 0x1c, position])
-            .u32();
+        let moved = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0052_4c40,
+            crate::forms::file_records::tesobjectweap_query_matrix_multiply_vector(
+                e,
+                crate::word_as(world),
+                crate::word_as(f + 0x1c),
+                crate::word_as(position)
+            )
+        )
+        .addr();
         copy_words(e, moved, position.addr(), 3);
         let v = velocity.addr();
         match word(e, at.wrapping_add(VELOCITY_TYPE)) {

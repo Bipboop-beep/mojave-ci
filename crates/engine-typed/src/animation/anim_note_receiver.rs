@@ -23,7 +23,6 @@ const RECEIVER_VTABLE: u32 = 0x0101_fc74;
 const CALL_TYPES: u32 = 0x8;
 const OBJ_REFR: u32 = 0x4;
 const PAIR_SIZE: u32 = 8;
-const ARRAY_REMOVE_LAST: u32 = 0x004b_07e0;
 /// `IBSAnimNoteReceiver`'s destructor (`004b0530`).
 const INTERFACE_DESTRUCT: u32 = 0x004b_0530;
 
@@ -44,7 +43,11 @@ pub fn destructor(e: &mut Engine, this: u32) {
         crate::dispatch::scene::array_size(e, crate::word_as(array))
     ));
     for _ in 0..count {
-        let entry = e.call(ARRAY_REMOVE_LAST, &args![array]).u32();
+        let entry = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_07e0,
+            crate::forms::file_records::ni_t_array_get_m_us_size(e, crate::word_as(array))
+        );
         typed_call!(
             draw_f::FAMILY,
             0x0040_1030,

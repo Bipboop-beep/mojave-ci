@@ -58,7 +58,6 @@ const MASS_VECTOR: u32 = 0x005d_bf20;
 
 const CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef20;
 const PUSH_THRESHOLD_SETTING: u32 = 0x011d_180c;
-const TRANSFORM_POINT: u32 = 0x0052_4c40;
 const ACTOR_NAME: u32 = 0x0055_d520;
 const CONSOLE_PRINT: u32 = 0x0070_3c00;
 const TEXT_EXPLOSION: u32 = 0x0107_ad0c;
@@ -789,14 +788,30 @@ pub fn magic_caster_explode_actor(
                             crate::word_as(transform)
                         )
                     );
-                    let moved = e
-                        .call(TRANSFORM_POINT, &args![transform, at(0x9c), point])
-                        .u32();
+                    let moved = engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0052_4c40,
+                        crate::forms::file_records::tesobjectweap_query_matrix_multiply_vector(
+                            e,
+                            crate::word_as(transform),
+                            crate::word_as(at(0x9c)),
+                            crate::word_as(point)
+                        )
+                    )
+                    .addr();
                     let words = point_words(e, moved);
                     put_point(e, offset, words);
-                    let moved = e
-                        .call(TRANSFORM_POINT, &args![transform, at(0xa8), position])
-                        .u32();
+                    let moved = engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0052_4c40,
+                        crate::forms::file_records::tesobjectweap_query_matrix_multiply_vector(
+                            e,
+                            crate::word_as(transform),
+                            crate::word_as(at(0xa8)),
+                            crate::word_as(position)
+                        )
+                    )
+                    .addr();
                     let words = point_words(e, moved);
                     put_point(e, origin, words);
                 }

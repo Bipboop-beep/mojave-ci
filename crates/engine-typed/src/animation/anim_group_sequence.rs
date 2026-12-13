@@ -56,7 +56,6 @@ const STRING_COMPARE: u32 = 0x0040_4dc0;
 const WARNING: u32 = 0x005b_5e40;
 const NO_NAME_MESSAGE: u32 = 0x0102_38b0;
 const DEACTIVATE_BASE: u32 = 0x00a3_5030;
-const SEQUENCE_CONSTRUCT: u32 = 0x004e_e9f0;
 /// The `NiObjectNET` controller lookup (`00a5c570`) with the RTTI records it is asked for
 /// (`NiTimeController`'s and the multi-target transform controller's), and the object the
 /// accumulation root's 3D comes from (`009611e0`).
@@ -183,8 +182,17 @@ pub fn make_sequence(e: &mut Engine, first: u32, second: u32, result: Ptr) {
         );
         let sequence = if block != 0 {
             let object = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, temp));
-            e.call(SEQUENCE_CONSTRUCT, &args![block, 0u32, object])
-                .u32()
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004e_e9f0,
+                crate::forms::file_records::construct_2(
+                    e,
+                    crate::word_as(block),
+                    crate::word_as(0u32),
+                    crate::word_as(object)
+                )
+            )
+            .addr()
         } else {
             0
         };

@@ -439,7 +439,10 @@ pub fn bgs_open_close_form_handle_activate(
     if managed {
         return;
     }
-    let state = bgs_open_close_form_get_open_state(e, reference) as i32;
+    let state = e
+        .inline_helper()
+        .call(0x0047_b250, &engine_core::args![reference])
+        .u32() as i32;
     let opening = !(1..=2).contains(&state);
     if opening {
         e.call(SET_ACTION, &args![reference, 4u32]);

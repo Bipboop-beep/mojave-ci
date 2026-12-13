@@ -286,7 +286,6 @@ const TEXTURE_TYPE: u32 = 0x011f_444c;
 const MENU_TEXTURE: u32 = 0x0071_dca0;
 /// `snprintf`, `strlen` and the file's constructor, write and close.
 const SNPRINTF: u32 = 0x0040_6d00;
-const FILE_WRITE: u32 = 0x0047_3180;
 /// Writes a line to the console through the console singleton (cdecl: format, arguments).
 const PRINT_TO_CONSOLE: u32 = 0x0070_3c00;
 
@@ -480,7 +479,16 @@ pub fn menu_console_dump_textures(e: &mut Engine, this: Ptr<MenuConsole>) {
             0x0044_a670,
             crate::forms::debug_string::text_length(e, crate::word_as(buffer))
         );
-        e.call(FILE_WRITE, &args![file, buffer, length]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_3180,
+            crate::forms::file_records::bs_file_update_bsfile_write(
+                e,
+                crate::word_as(file),
+                crate::word_as(buffer),
+                crate::word_as(length)
+            )
+        );
         let mut i = 0u32;
         while i < 200 {
             let texture = e.mem.u32(slots.wrapping_add(4 * i));
@@ -501,7 +509,16 @@ pub fn menu_console_dump_textures(e: &mut Engine, this: Ptr<MenuConsole>) {
                 0x0044_a670,
                 crate::forms::debug_string::text_length(e, crate::word_as(buffer))
             );
-            e.call(FILE_WRITE, &args![file, buffer, length]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0047_3180,
+                crate::forms::file_records::bs_file_update_bsfile_write(
+                    e,
+                    crate::word_as(file),
+                    crate::word_as(buffer),
+                    crate::word_as(length)
+                )
+            );
             i += 1;
         }
         e.call(
@@ -513,7 +530,16 @@ pub fn menu_console_dump_textures(e: &mut Engine, this: Ptr<MenuConsole>) {
             0x0044_a670,
             crate::forms::debug_string::text_length(e, crate::word_as(buffer))
         );
-        e.call(FILE_WRITE, &args![file, buffer, length]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_3180,
+            crate::forms::file_records::bs_file_update_bsfile_write(
+                e,
+                crate::word_as(file),
+                crate::word_as(buffer),
+                crate::word_as(length)
+            )
+        );
         engine_core::typed_call!(
             crate::archives::FAMILY,
             0x00af_fd10,

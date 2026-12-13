@@ -887,7 +887,11 @@ pub fn tes_produce_form_initialize_data_component(e: &mut Engine, this: Ptr) {
 
 // Typed from 004a46d0
 pub fn destruct_6(e: &mut Engine, this: Ptr) {
-    e.call(0x004a_4810, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004a_4810,
+        crate::forms::file_records::destruct(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x0048_3710,
@@ -1602,9 +1606,16 @@ pub fn tes_form_start_form(e: &mut Engine, this: Ptr) {
         0x0048_55a0,
         crate::forms::tesform::start_form(e, crate::word_as(this))
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
         0x0048_a520,
-        &args![this.addr() + OFFSET_30, ARGUMENT_2, ARGUMENT_3, ARGUMENT_4],
+        crate::forms::file_records::tes_model_texture_swap_save(
+            e,
+            crate::word_as(this.addr() + OFFSET_30),
+            crate::word_as(ARGUMENT_2),
+            crate::word_as(ARGUMENT_3),
+            crate::word_as(ARGUMENT_4)
+        )
     );
     engine_core::typed_call!(
         crate::forms::FAMILY,
@@ -2433,9 +2444,16 @@ pub fn tesflora_invoke_form_start(e: &mut Engine, this: Ptr) {
         0x0048_7010,
         crate::forms::methods::tes_full_name_save(e, crate::word_as(base + OFFSET_30))
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
         0x0048_a520,
-        &args![base + FIELD_3C, ARGUMENT_2, ARGUMENT_3, ARGUMENT_4],
+        crate::forms::file_records::tes_model_texture_swap_save(
+            e,
+            crate::word_as(base + FIELD_3C),
+            crate::word_as(ARGUMENT_2),
+            crate::word_as(ARGUMENT_3),
+            crate::word_as(ARGUMENT_4)
+        )
     );
     e.call(0x0048_cca0, &args![base + FIELD_5C]);
     e.call(0x0047_7f20, &args![base + OFFSET_68]);
@@ -2548,9 +2566,16 @@ pub fn tesfurniture_invoke_start_form(e: &mut Engine, this: Ptr) {
         0x0048_7010,
         crate::forms::methods::tes_full_name_save(e, crate::word_as(base + OFFSET_30))
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
         0x0048_a520,
-        &args![base + FIELD_3C, CHUNK_MODL, CHUNK_MODT, CHUNK_MODS],
+        crate::forms::file_records::tes_model_texture_swap_save(
+            e,
+            crate::word_as(base + FIELD_3C),
+            crate::word_as(CHUNK_MODL),
+            crate::word_as(CHUNK_MODT),
+            crate::word_as(CHUNK_MODS)
+        )
     );
     e.call(0x0048_cca0, &args![base + FIELD_5C]);
     e.call(0x0047_7f20, &args![base + OFFSET_68]);
@@ -2801,9 +2826,16 @@ pub fn tes_form_start_form_2(e: &mut Engine, this: Ptr) {
         0x0048_8400,
         crate::forms::leveled_list::save(e, crate::word_as(base + OFFSET_30))
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
         0x0048_a520,
-        &args![base + FIELD_4C, CHUNK_MODL, CHUNK_MODT, CHUNK_MODS],
+        crate::forms::file_records::tes_model_texture_swap_save(
+            e,
+            crate::word_as(base + FIELD_4C),
+            crate::word_as(CHUNK_MODL),
+            crate::word_as(CHUNK_MODT),
+            crate::word_as(CHUNK_MODS)
+        )
     );
     engine_core::typed_call!(
         crate::forms::FAMILY,
@@ -4077,9 +4109,16 @@ pub fn tes_object_imod_save(e: &mut Engine, this: Ptr) {
         0x0048_7010,
         crate::forms::methods::tes_full_name_save(e, crate::word_as(base + FULL_NAME))
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
         0x0048_a520,
-        &args![base + MODEL, CHUNK_MODL, CHUNK_MODT, CHUNK_MODS],
+        crate::forms::file_records::tes_model_texture_swap_save(
+            e,
+            crate::word_as(base + MODEL),
+            crate::word_as(CHUNK_MODL),
+            crate::word_as(CHUNK_MODT),
+            crate::word_as(CHUNK_MODS)
+        )
     );
     engine_core::typed_call!(
         crate::forms::FAMILY,
@@ -5748,9 +5787,16 @@ pub fn tes_caravan_card_save(e: &mut Engine, this: Ptr) {
         0x0048_7010,
         crate::forms::methods::tes_full_name_save(e, crate::word_as(at + OFFSET_30))
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
         0x0048_a520,
-        &args![at + FIELD_3C, CHUNK_MODL, CHUNK_MODT, CHUNK_MODS],
+        crate::forms::file_records::tes_model_texture_swap_save(
+            e,
+            crate::word_as(at + FIELD_3C),
+            crate::word_as(CHUNK_MODL),
+            crate::word_as(CHUNK_MODT),
+            crate::word_as(CHUNK_MODS)
+        )
     );
     engine_core::typed_call!(
         crate::forms::FAMILY,

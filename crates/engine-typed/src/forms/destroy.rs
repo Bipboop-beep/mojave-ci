@@ -258,7 +258,11 @@ pub fn scalar_deleting_destructor_14(e: &mut Engine, this: Ptr, flags: u32) -> P
 
 // Typed from 004b08e0
 pub fn scalar_deleting_destructor_15(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x004b_0cf0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_0cf0,
+        crate::forms::file_records::destruct_2(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 

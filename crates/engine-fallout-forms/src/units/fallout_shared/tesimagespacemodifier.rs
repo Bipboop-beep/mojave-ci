@@ -331,7 +331,10 @@ pub fn tes_image_space_modifier_initialize_data(e: &mut Engine, this: Ptr) {
             let count = e.mem.u32(at + PAIR_COUNTS + slot);
             let keys = e.mem.u32(at + PAIR_KEYS + slot);
             let interpolator = at + PAIRS + pair_index * 0x30 + side * 0x18;
-            ni_float_interpolator_replace_keys(e, Ptr::new(interpolator), keys, count, 1);
+            e.inline_helper().call(
+                0x0052_ce40,
+                &engine_core::args![interpolator, keys, count, 1u32],
+            );
         }
     }
     for (count_at, keys_at, interpolator) in COLOR_TRACKS {
@@ -353,12 +356,16 @@ pub fn tes_image_space_modifier_initialize_data(e: &mut Engine, this: Ptr) {
                     )
                     .u32();
                 let keys = e.mem.u32(at + keys_at);
-                fn_0052cfc0(e, Ptr::new(keys + key * 0x14), Ptr::new(made));
+                e.inline_helper()
+                    .call(0x0052_cfc0, &engine_core::args![keys + key * 0x14, made]);
             });
         }
         let keys = e.mem.u32(at + keys_at);
         let count = e.mem.u32(at + count_at);
-        ni_color_interpolator_replace_keys(e, Ptr::new(at + interpolator), keys, count, 1);
+        e.inline_helper().call(
+            0x0052_cff0,
+            &engine_core::args![at + interpolator, keys, count, 1u32],
+        );
     }
     for (count_at, keys_at, interpolator) in FLOAT_TRACKS {
         e.mem.set_u32(at + count_at, 2);
@@ -376,7 +383,10 @@ pub fn tes_image_space_modifier_initialize_data(e: &mut Engine, this: Ptr) {
         }
         let keys = e.mem.u32(at + keys_at);
         let count = e.mem.u32(at + count_at);
-        ni_float_interpolator_replace_keys(e, Ptr::new(at + interpolator), keys, count, 1);
+        e.inline_helper().call(
+            0x0052_ce40,
+            &engine_core::args![at + interpolator, keys, count, 1u32],
+        );
     }
     e.mem.set_u32(at + 0x1c, 0);
     e.mem.set_u32(at + 0x18, 0);
@@ -675,9 +685,15 @@ fn load_track(
     }
     let keys = e.mem.u32(at + keys_at);
     if color {
-        ni_color_interpolator_replace_keys(e, Ptr::new(at + interpolator), keys, count, 1);
+        e.inline_helper().call(
+            0x0052_cff0,
+            &engine_core::args![at + interpolator, keys, count, 1u32],
+        );
     } else {
-        ni_float_interpolator_replace_keys(e, Ptr::new(at + interpolator), keys, count, 1);
+        e.inline_helper().call(
+            0x0052_ce40,
+            &engine_core::args![at + interpolator, keys, count, 1u32],
+        );
     }
 }
 
@@ -995,9 +1011,15 @@ fn copy_track(
     e.call(COPY_BYTES, &args![to, from, bytes]);
     let keys = e.mem.u32(this + keys_at);
     if color {
-        ni_color_interpolator_replace_keys(e, Ptr::new(this + interpolator), keys, count, 1);
+        e.inline_helper().call(
+            0x0052_cff0,
+            &engine_core::args![this + interpolator, keys, count, 1u32],
+        );
     } else {
-        ni_float_interpolator_replace_keys(e, Ptr::new(this + interpolator), keys, count, 1);
+        e.inline_helper().call(
+            0x0052_ce40,
+            &engine_core::args![this + interpolator, keys, count, 1u32],
+        );
     }
 }
 

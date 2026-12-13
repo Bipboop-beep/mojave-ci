@@ -1306,7 +1306,10 @@ pub fn fn_004d8830(e: &mut Engine, this: Ptr, parent: u32, controller: u32) {
             < e.call(0x004d_8a00, &engine_core::args![Ptr::<()>::new(controller)])
                 .u16()
         {
-            let entry = fn_004d8a20(e, Ptr::new(controller), index);
+            let entry = e
+                .inline_helper()
+                .call(0x004d_8a20, &engine_core::args![controller, index])
+                .u32();
             if entry != 0 {
                 let interpolator = e.call(0x004b_5b00, &args![controller, index]).u32();
                 if interpolator != 0 {

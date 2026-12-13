@@ -1139,7 +1139,11 @@ fn ray_hit_objects(e: &mut Engine, ray: u32, index: i32, result: u32) -> (u32, u
         pathing::navmesh_misc::copy_assign_54(e, Ptr::new(result), Ptr::new(hit))
     );
     let collidable = e.mem.u32(result.wrapping_add(0x50));
-    let object = e.call(0x004b_5820, &args![collidable]).u32();
+    let object = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_5820,
+        crate::forms::file_records::get_av_object_for_collidable(e, crate::word_as(collidable))
+    );
     let reference = typed_call!(
         scene::FAMILY,
         0x0056_f930,

@@ -2687,7 +2687,8 @@ pub fn inventory_changes_set_hot_key_item(
         }
         let player = e.global::<u32>(PLAYER_GLOBAL);
         if fn_004bfb30(e, player, hot_key) != 0 {
-            fn_004bfb70(e, player, hot_key, 0);
+            e.inline_helper()
+                .call(0x004b_fb70, &engine_core::args![player, hot_key, 0u32]);
         }
         inventory_changes_remove_hot_key_item(e, this, item, -1);
         let form = container_object(e, item);

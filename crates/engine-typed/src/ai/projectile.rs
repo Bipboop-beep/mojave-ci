@@ -2213,9 +2213,17 @@ pub fn fn_009c5f30(e: &mut Engine, this: Ptr, out: Ptr) -> Ptr {
                 0x0046_1130,
                 crate::forms::unplaced_members::member_68(e, crate::word_as(node))
             );
-            let world = e
-                .call(0x0052_4c40, &args![transform, ebp - 0x18, base + 8])
-                .u32();
+            let world = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0052_4c40,
+                crate::forms::file_records::tesobjectweap_query_matrix_multiply_vector(
+                    e,
+                    crate::word_as(transform),
+                    crate::word_as(ebp - 0x18),
+                    crate::word_as(base + 8)
+                )
+            )
+            .addr();
             copy_point(e, point, world);
         } else {
             let reference = e.mem.u32(base);
@@ -2482,12 +2490,27 @@ pub fn projectile_impact_data_save_game(e: &mut Engine, this: Ptr<ImpactData>, b
     let collidee = e.get(this, ImpactData::pCollidee);
     if collidee != 0 && e.get(this, ImpactData::pTargetWorldObject) != 0 {
         let root = e.vcall(collidee, 0x1D0, &args![]).u32();
-        let count = e.call(0x004b_6ae0, &args![root]).u16();
+        let count = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_6ae0,
+            crate::forms::file_records::get_havok_world_object_count_in_scene_graph(
+                e,
+                crate::word_as(root)
+            )
+        ) as u16;
         e.set(this, ImpactData::sTargetWorldObjectCount, count as i16);
         let target = e.get(this, ImpactData::pTargetWorldObject);
         let collidee = e.get(this, ImpactData::pCollidee);
         let root = e.vcall(collidee, 0x1D0, &args![]).u32();
-        let index = e.call(0x004b_6b60, &args![root, target]).u16();
+        let index = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_6b60,
+            crate::forms::file_records::globalfunc_update_walk_scene_graph_3(
+                e,
+                crate::word_as(root),
+                crate::word_as(target)
+            )
+        ) as u16;
         e.set(this, ImpactData::sTargetWorldObjectIndex, index as i16);
     }
     typed_call!(
@@ -2579,7 +2602,14 @@ pub fn fn_009bbb40(e: &mut Engine, this: Ptr<ImpactData>, _unused_1: u32) {
     }
     let collidee = e.get(this, ImpactData::pCollidee);
     let root = e.vcall(collidee, 0x1D0, &args![]).u32();
-    let current = e.call(0x004b_6ae0, &args![root]).u16() as i16;
+    let current = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_6ae0,
+        crate::forms::file_records::get_havok_world_object_count_in_scene_graph(
+            e,
+            crate::word_as(root)
+        )
+    ) as u16 as i16;
     if count != current {
         let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, collidee));
         let name = e.vcall(collidee, 0x130, &args![]).u32();
@@ -2594,7 +2624,15 @@ pub fn fn_009bbb40(e: &mut Engine, this: Ptr<ImpactData>, _unused_1: u32) {
         return;
     }
     let root = e.vcall(collidee, 0x1D0, &args![]).u32();
-    let target = e.call(0x004b_6c20, &args![root, index as i32]).u32();
+    let target = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_6c20,
+        crate::forms::file_records::globalfunc_update_walk_scene_graph_4(
+            e,
+            crate::word_as(root),
+            crate::word_as(index as i32)
+        )
+    );
     e.set(this, ImpactData::pTargetWorldObject, target);
     if target != 0 {
         e.call(0x00c9_0510, &args![target]);
@@ -4091,7 +4129,14 @@ fn fill_impact(
                 )
             });
             if shape_holds {
-                let node = e.call(0x004b_5820, &args![collidable]).u32();
+                let node = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x004b_5820,
+                    crate::forms::file_records::get_av_object_for_collidable(
+                        e,
+                        crate::word_as(collidable)
+                    )
+                );
                 let hit = e.vcall(node, 0xC, &args![]).u32();
                 let limb = engine_core::abi::RetVal::into_ret(typed_call!(
                     super::FAMILY,
@@ -4218,7 +4263,11 @@ fn fill_impact(
 /// The VATS targeting debug log; returns whether the hit reference and part
 /// are the VATS target's.
 fn log_vats_hit(e: &mut Engine, this: Ptr<Projectile>, collidee: u32, collidable: u32) -> bool {
-    let hit_part = e.call(0x004b_5820, &args![collidable]).u32();
+    let hit_part = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_5820,
+        crate::forms::file_records::get_av_object_for_collidable(e, crate::word_as(collidable))
+    );
     let vats_target = typed_call!(
         super::FAMILY,
         0x008d_8b80,
@@ -6660,7 +6709,14 @@ pub fn fn_009c0090(e: &mut Engine, this: Ptr<Projectile>) -> bool {
                 super::methods::explosion_get_offset_2(e, crate::word_as(object))
             )
             .addr();
-            let node = e.call(0x004b_5820, &args![collidable]).u32();
+            let node = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_5820,
+                crate::forms::file_records::get_av_object_for_collidable(
+                    e,
+                    crate::word_as(collidable)
+                )
+            );
             let reference = typed_call!(
                 crate::scene::FAMILY,
                 0x0056_f930,
@@ -7526,7 +7582,7 @@ pub fn fn_009c0d80(
             let distance = e.mem.f32(hit + 0x10) as f64;
             if !((max_distance as f64) < distance) {
                 let collidable = e.mem.u32(hit + 0x50);
-                let node = e.call(0x004b_5820, &args![collidable]).u32();
+                let node = engine_core::typed_call!(crate::forms::FAMILY, 0x004b_5820, crate::forms::file_records::get_av_object_for_collidable(e, crate::word_as(collidable)));
                 let reference = typed_call!(
                     crate::scene::FAMILY,
                     0x0056_f930,

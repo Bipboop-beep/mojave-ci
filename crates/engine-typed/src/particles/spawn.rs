@@ -53,7 +53,6 @@ const MODIFIER_GET_VIEWER_STRINGS: u32 = 0x00c3_19e0;
 /// `NiMatrix3::operator*(NiPoint3)` (`00524c40`), `NiMatrix3::operator*(float)` (`00a85520`),
 /// `NiMatrix3::operator*(NiMatrix3)` (`0043f8d0`) and the matrix-from-three-points builder
 /// (`00476980`).
-const MATRIX_TIMES_POINT: u32 = 0x0052_4c40;
 const MATRIX_TIMES_SCALAR: u32 = 0x00a8_5520;
 const MATRIX_TIMES_MATRIX: u32 = 0x0043_f8d0;
 /// `double` constants: 32767.0, 1.0, 0.5, 0.0, π, 512.0; `float` constants: 0.5, 2π,
@@ -464,9 +463,17 @@ fn spawn_particle_in<R: Real>(
         copy(e, f + 0x24, old_info, 3);
         if system.addr() != target {
             copy(e, f + 0xd0, system.addr() + SYSTEM_WORLD, 13);
-            let turned = e
-                .call(MATRIX_TIMES_POINT, &args![f + 0xd0, f + 0x4c, f + 0x3c])
-                .u32();
+            let turned = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0052_4c40,
+                crate::forms::file_records::tesobjectweap_query_matrix_multiply_vector(
+                    e,
+                    crate::word_as(f + 0xd0),
+                    crate::word_as(f + 0x4c),
+                    crate::word_as(f + 0x3c)
+                )
+            )
+            .addr();
             copy(e, f + 0x3c, turned, 3);
             let (v0, v1, v2) = (ld(e, 0x24), ld(e, 0x28), ld(e, 0x2c));
             copy(e, f + 0x128, target + SYSTEM_WORLD, 13);
@@ -485,9 +492,17 @@ fn spawn_particle_in<R: Real>(
                     crate::word_as(f + 0xd0)
                 )
             );
-            let turned = e
-                .call(MATRIX_TIMES_POINT, &args![f + 0xd0, f + 0x4c, f + 0x3c])
-                .u32();
+            let turned = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0052_4c40,
+                crate::forms::file_records::tesobjectweap_query_matrix_multiply_vector(
+                    e,
+                    crate::word_as(f + 0xd0),
+                    crate::word_as(f + 0x4c),
+                    crate::word_as(f + 0x3c)
+                )
+            )
+            .addr();
             let (vx, vy, vz) = (ld(e, 0x18), ld(e, 0x1c), ld(e, 0x20));
             let x = r(e, 2) * vz + (r(e, 1) * vy + vx * m32(e, 0xd0));
             copy(e, f + 0x3c, turned, 3);
