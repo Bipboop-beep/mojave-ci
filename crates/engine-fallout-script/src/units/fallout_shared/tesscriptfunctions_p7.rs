@@ -2799,9 +2799,9 @@ pub fn script_set_rumble_function(e: &mut Engine, a: ScriptArgs) -> bool {
     let controls = e.call(MAIN_GET_CONTROLS, &args![main]).u32();
     if controls != 0 {
         let thousand = e.global::<f64>(THOUSAND);
-        let duration = e
-            .call(FTOL, &args![f32::from_bits(seconds) as f64 * thousand])
-            .u32();
+        let milliseconds =
+            engine_core::x87::x87_mul(engine_core::x87::x87_load32(seconds), thousand);
+        let duration = e.call(FTOL, &args![milliseconds]).u32();
         e.call(
             CONTROLS_RUMBLE,
             &args![controls, left, right, duration, 0u32, 0u32, 0u32, 1u32],
@@ -6600,6 +6600,18 @@ mod tests {
                 1
             ]]
         );
+
+        // The product just below 5 rounds up at 24 bits before truncation.
+        parse_gives(&mut e, true, &[0, 0, 0.005f32.to_bits()]);
+        let saved = engine_core::x87::control_word();
+        for (word, expected) in [(0x007f, 5), (0x027f, 4)] {
+            start_log(&mut e);
+            engine_core::x87::set_control_word(word);
+            let ok = run(&mut e, 0x005d_b110, a);
+            engine_core::x87::set_control_word(saved);
+            assert!(ok);
+            assert_eq!(calls(&e, CONTROLS_RUMBLE)[0][3], expected);
+        }
 
         // No controls object: no rumble.
         e.register(MAIN_GET_CONTROLS, |_, _| 0u32.into_ret());
