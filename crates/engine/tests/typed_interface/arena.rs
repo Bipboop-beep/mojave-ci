@@ -958,6 +958,27 @@ const OTHER_FAMILIES: &[u32] = &[
     0x0061_74b0,
     0x0061_e760,
     0x00ee_6dc2,
+    // Calls out of the menu, tile and HUD routines exercised through this arena.
+    0x0040_3df0,
+    0x0041_8900,
+    0x0041_a250,
+    0x0043_d4d0,
+    0x0045_38a0,
+    0x0045_38c0,
+    0x0048_3710,
+    0x0048_cee0,
+    0x004d_c1f0,
+    0x004d_c200,
+    0x0055_85e0,
+    0x0056_c7f0,
+    0x0057_bd10,
+    0x0057_cbe0,
+    0x0058_6150,
+    0x0076_b610,
+    0x007f_a950,
+    0x0082_5c00,
+    0x0097_4d90,
+    0x00b5_eed0,
 ];
 
 /// The world's settings for a Diff of the family.

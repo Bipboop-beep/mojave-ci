@@ -163,7 +163,7 @@ pub fn surgery_menu_close(e: &mut Engine) {
             e.call(SOUND_HANDLE_DESTRUCT, &args![sound]);
         });
     }
-    surgery_menu_shutdown_3d_elements(e);
+    e.inline_helper().call(0x007e_5170, &[]);
     for (call, offset) in [
         (SOUND_STOP, 0x94u32),
         (SOUND_STOP, 0xa0),
@@ -363,7 +363,13 @@ pub fn surgery_menu_limb_wound_reset_limb(e: &mut Engine, this: Ptr) {
     let player = e.global::<u32>(PLAYER);
     let condition = e.vcall(player + 0xa4, 8, &args![limb]).i32();
     let me = e.global::<u32>(SURGERY_MENU_ME);
-    let level = fn_007e5540(e, Ptr::new(me), condition);
+    let level = e
+        .inline_helper()
+        .call(
+            0x007e_5540,
+            &engine_core::args![Ptr::<()>::new(me), condition],
+        )
+        .u32();
     e.mem.set_u32(base + 8, level);
 }
 
@@ -984,7 +990,11 @@ pub fn surgery_menu_sort_sequence_by_cursor_distance(
 /// answers the truncated condition.
 pub fn surgery_menu_show_limb_condition(e: &mut Engine, this: Ptr) -> i32 {
     let base = this.addr();
-    let percent = f64::from(surgery_menu_get_limb_percent_from_sequences(e, this));
+    let percent = f64::from(
+        e.inline_helper()
+            .call(0x007e_58e0, &engine_core::args![this])
+            .f32(),
+    );
     let healed = x87_store32(x87_sub(1.0, percent));
     let me = e.global::<u32>(SURGERY_MENU_ME);
     let hundred = x87_quiet_bits(e.global::<u32>(HUNDRED_01016410));
@@ -1160,7 +1170,10 @@ pub fn fn_007e5e30(_e: &mut Engine, _this: Ptr, limb: i32) -> u32 {
 /// scar (+0xe8) is the root's `"ScarMesh"`.
 pub fn surgery_menu_switch_skin_geometry(e: &mut Engine, this: Ptr, old: i32, new: i32) {
     let skin_of = |e: &mut Engine, limb: i32| {
-        let index = fn_007e5e30(e, this, limb);
+        let index = e
+            .inline_helper()
+            .call(0x007e_5e30, &engine_core::args![this, limb])
+            .u32();
         let me = e.global::<u32>(SURGERY_MENU_ME);
         typed_call!(
             leaf::FAMILY,
@@ -1484,7 +1497,11 @@ pub fn surgery_menu_prepare_sequences(e: &mut Engine, root: u32) {
                 e.mem.set_u32(created + 4, limb);
                 let limb = e.mem.u32(created + 4);
                 let condition = limb_condition(e, limb);
-                let level = fn_007e5540(e, Ptr::new(me(e)), condition);
+                let level = {
+                    let words = engine_core::args![Ptr::<()>::new(me(e)), condition];
+                    e.inline_helper().call(0x007e_5540, &words)
+                }
+                .u32();
                 e.mem.set_u32(created + 8, level);
                 let list = new_list(e);
                 e.mem.set_u32(created, list);
@@ -1557,7 +1574,11 @@ pub fn surgery_menu_prepare_sequences(e: &mut Engine, root: u32) {
         let mut fraction = x87_store32(0.0);
         let limb = e.mem.u32(me(e) + 0xc0);
         let condition = limb_condition(e, limb);
-        let level = fn_007e5540(e, Ptr::new(me(e)), condition);
+        let level = {
+            let words = engine_core::args![Ptr::<()>::new(me(e)), condition];
+            e.inline_helper().call(0x007e_5540, &words)
+        }
+        .u32();
         e.mem.set_u32(me(e) + 0xc4, level);
         let quarter = e.global::<f64>(TWENTY_FIVE_DOUBLE);
         let half = e.global::<f64>(FIFTY_DOUBLE);
@@ -1694,7 +1715,10 @@ fn milliseconds_since(e: &mut Engine, start: u32) -> f64 {
 /// The skin geometry of the limb (`pSkinGeometry` +0xc8 of `owner` at `007e5e30`'s
 /// index, through `00559450`).
 fn limb_skin(e: &mut Engine, this: Ptr, owner: u32, limb: u32) -> u32 {
-    let index = fn_007e5e30(e, this, limb as i32);
+    let index = e
+        .inline_helper()
+        .call(0x007e_5e30, &engine_core::args![this, limb as i32])
+        .u32();
     typed_call!(
         leaf::FAMILY,
         0x0055_9450,
@@ -2409,7 +2433,8 @@ pub fn surgery_menu_do_idle(e: &mut Engine, this: Ptr) {
             }
         }
     }
-    fn_007e3750(e, this);
+    e.inline_helper()
+        .call(0x007e_3750, &engine_core::args![this]);
     let shown = x87_store32(x87_div(
         x87_load32(e.mem.u32(base + 0xac)),
         e.global::<f64>(HUNDRED_DOUBLE),
@@ -2505,7 +2530,10 @@ pub fn surgery_menu_burn_flesh(e: &mut Engine, this: Ptr) {
     }
     let now = e.call(MILLISECONDS, &args![CLOCK_011F6394]).u32();
     e.mem.set_u32(base + 0xb0, now);
-    let shown = surgery_menu_show_limb_condition(e, this);
+    let shown = e
+        .inline_helper()
+        .call(0x007e_5590, &engine_core::args![this])
+        .i32();
     let limb = e.mem.u32(base + 0xc0);
     let player = e.global::<u32>(PLAYER);
     let current = e.vcall(player + 0xa4, 8, &args![limb]).i32();
@@ -2583,9 +2611,13 @@ fn show_chosen_limb(e: &mut Engine, this: Ptr, old: i32) {
     let tile = e.mem.u32(base + 0x4c);
     e.call(TILE_SET_STRING, &args![tile, 0xfc4u32, name, 1u32]);
     let limb = e.mem.u32(base + 0xc0) as i32;
-    surgery_menu_switch_skin_geometry(e, this, old, limb);
+    e.inline_helper()
+        .call(0x007e_5ee0, &engine_core::args![this, old, limb]);
     let limb = e.mem.u32(base + 0xc0) as i32;
-    let index = fn_007e5e30(e, this, limb);
+    let index = e
+        .inline_helper()
+        .call(0x007e_5e30, &engine_core::args![this, limb])
+        .u32();
     let me = e.global::<u32>(SURGERY_MENU_ME);
     let skin = typed_call!(
         leaf::FAMILY,
@@ -2675,7 +2707,10 @@ pub fn surgery_menu_do_click(e: &mut Engine, this: Ptr, tile: u32, _unused: u32)
                     x87_div(x87_load32(capped), e.global::<f64>(HUNDRED_DOUBLE)),
                 ));
                 surgery_menu_set_limb_sequences(e, this, f32::from_bits(q(left)));
-                let shown = surgery_menu_show_limb_condition(e, this);
+                let shown = e
+                    .inline_helper()
+                    .call(0x007e_5590, &engine_core::args![this])
+                    .i32();
                 let limb = e.mem.u32(base + 0xc0);
                 let player = e.global::<u32>(PLAYER);
                 let current = e.vcall(player + 0xa4, 8, &args![limb]).i32();

@@ -386,7 +386,6 @@ const MAKE_X_ROTATION: u32 = 0x0052_4ac0;
 const MATRIX_MULTIPLY: u32 = 0x0043_f8d0;
 const MATRIX_COLUMN: u32 = 0x0043_9f50;
 const RAY_SET_START: u32 = 0x004a_3da0;
-const RAY_SET_END: u32 = 0x007f_68a0;
 const RAY_SET_FILTER: u32 = 0x004a_3f70;
 /// `GetAVObjectForCollidable` (`004b5820`, Xbox PDB): `cdecl`, one word.
 const AV_OBJECT_FOR_COLLIDABLE: u32 = 0x004b_5820;
@@ -1207,7 +1206,15 @@ fn hinge_and_test(
         )
     )
     .addr();
-    e.call(RAY_SET_END, &args![ray, end]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x007f_68a0,
+        crate::interface::framed::vatsmenu_invoke_convert_4_a3_e00(
+            e,
+            crate::word_as(ray),
+            crate::word_as(end)
+        )
+    );
     let collector = at(0x620);
     typed_call!(
         crate::cell_refs::FAMILY,
@@ -1460,7 +1467,15 @@ fn hinge_and_test(
     let filter_word = e.mem.u32(filter);
     e.call(RAY_SET_FILTER, &args![ray, filter_word]);
     e.call(RAY_SET_START, &args![ray, position]);
-    e.call(RAY_SET_END, &args![ray, end]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x007f_68a0,
+        crate::interface::framed::vatsmenu_invoke_convert_4_a3_e00(
+            e,
+            crate::word_as(ray),
+            crate::word_as(end)
+        )
+    );
     let collector = at(0xc00);
     typed_call!(
         crate::cell_refs::FAMILY,

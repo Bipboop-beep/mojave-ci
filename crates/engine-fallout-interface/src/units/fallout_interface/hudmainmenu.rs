@@ -87,7 +87,10 @@ fn create_render_discard(e: &mut Engine, menu: u32, parent_offset: u32, name: u3
 
 fn create_brightness(e: &mut Engine, offset: u32, level: u32) {
     let current_tile = hud_field(e, offset);
-    hud_main_menu_set_brightness(e, Ptr::new(current_tile), level);
+    e.inline_helper().call(
+        0x0077_4800,
+        &engine_core::args![Ptr::<()>::new(current_tile), level],
+    );
 }
 
 fn create_trait(e: &mut Engine, offset: u32, trait_id: u32, value: u32) {
@@ -1840,7 +1843,10 @@ pub fn hud_main_menu_update_enemy_health(e: &mut Engine, this: Ptr<HUDMainMenu>,
     let maximum = e.vcall(actor_values, 0, &args![0x10_u32]).i32() as f32;
     let current = e.vcall(actor_values, 8, &args![0x10_u32]).i32() as f32;
     let player: Ptr = Ptr::new(e.mem.u32(0x011d_ea3c));
-    let threshold = fn_007700f0(e, player, enemy) as f32;
+    let threshold = e
+        .inline_helper()
+        .call(0x0077_00f0, &engine_core::args![player, enemy])
+        .f64() as f32;
     let zero: f64 = e.global(0x0101_2060);
     let ratio = if f64::from(maximum) > zero {
         (f64::from(current) / f64::from(maximum)) as f32
@@ -3018,7 +3024,9 @@ pub fn hud_main_menu_display_quest_reminder(e: &mut Engine, quest: Ptr) {
     if menu == 0 || quest.is_null() {
         return;
     }
-    if hud_main_menu_are_objectives_showing(e, Ptr::new(menu))
+    if e.inline_helper()
+        .call(0x0077_3650, &engine_core::args![Ptr::<()>::new(menu)])
+        .bool()
         || !typed_call!(
             leaf::FAMILY,
             0x0082_56d0,
@@ -3116,7 +3124,10 @@ pub fn hud_main_menu_set_radiation_level(e: &mut Engine, radiation: f32, accumul
             });
             e.call(0x00ad_8830, &args![sound, 0_u32]);
         }
-        hud_main_menu_update_radiation_meter_conditions(e, Ptr::new(menu), radiation, accumulated);
+        e.inline_helper().call(
+            0x0077_37c0,
+            &engine_core::args![Ptr::<()>::new(menu), radiation, accumulated],
+        );
     }
 }
 
@@ -3797,7 +3808,7 @@ pub fn hud_main_menu_hide_message(e: &mut Engine, this: Ptr<HUDMainMenu>) {
 /// Frees every queued HUD message, clears the message tiles and hides the
 /// subtitle in the order used by the PC menu.
 pub fn fn_00775920(e: &mut Engine, this: Ptr<HUDMainMenu>) {
-    let list = this.addr() + 0x18c;
+    let list = this.addr().wrapping_add(0x18c);
     let mut node = list;
     while node != 0 {
         if typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
@@ -4308,15 +4319,23 @@ pub fn fn_007721c0(e: &mut Engine, this: Ptr<HUDMainMenu>) {
             hud_set_text(e, ammo_label, 0x011d_98d8);
             let shifted = e.mem.u8(0x011d_96b8) != 0;
             if attachment == 0 && shifted {
-                fn_0077f890(e, this, 0x32);
+                e.inline_helper()
+                    .call(0x0077_f890, &engine_core::args![this, 0x32i32]);
                 e.mem.set_u8(0x011d_96b8, 0);
             } else if attachment != 0 && !shifted {
-                fn_0077f890(e, this, -0x32);
+                e.inline_helper()
+                    .call(0x0077_f890, &engine_core::args![this, -0x32i32]);
                 e.mem.set_u8(0x011d_96b8, 1);
             }
         }
         let modification = e.call(0x004b_da70, &args![item_change, 6_u32]).bool();
-        let rate = tes_object_weap_get_ammo_regen_rate(e, Ptr::new(weapon), modification);
+        let rate = e
+            .inline_helper()
+            .call(
+                0x0070_9430,
+                &engine_core::args![Ptr::<()>::new(weapon), modification],
+            )
+            .f64();
         let mut subtract_loaded = true;
         if rate > e.global::<f64>(0x0101_2060) {
             let modification = e.call(0x004b_da70, &args![item_change, 2_u32]).u8();
@@ -4379,7 +4398,8 @@ pub fn fn_007721c0(e: &mut Engine, this: Ptr<HUDMainMenu>) {
         }
         e.mem.set_u32(0x011d_98d4, weapon);
         if e.mem.u8(0x011d_96b8) != 0 {
-            fn_0077f890(e, this, 0x32);
+            e.inline_helper()
+                .call(0x0077_f890, &engine_core::args![this, 0x32i32]);
         }
         e.mem.set_u8(0x011d_96b8, 0);
     }
@@ -6229,7 +6249,8 @@ fn quest_popup_start(e: &mut Engine, this: Ptr<HUDMainMenu>) {
         // 0077ac49..0077ac57: FMUL double, FADD double, FSTP float.
         let duration = x87_add(seconds_to_ms(e, e.mem.u32(timing_setting)), f64::from(now)) as f32;
         hud_set_float(e, tile, 0x1005, duration);
-        hud_main_menu_set_brightness(e, Ptr::new(tile), 0);
+        e.inline_helper()
+            .call(0x0077_4800, &engine_core::args![Ptr::<()>::new(tile), 0u32]);
         quest_popup_text(
             e,
             this,
@@ -6375,7 +6396,7 @@ fn quest_popup_text(
                 );
                 let text = e.call(0x00a0_11f0, &args![glyph_tile, 0xfc4_u32]).u32();
                 typed_call!(leaf::FAMILY, 0x0040_fbe0, leaf::nothing(e); words 0x0107_3624_u32, text, reported_end);
-                hud_main_menu_set_brightness(e, Ptr::new(glyph_tile), 0);
+                e.inline_helper().call(0x0077_4800, &engine_core::args![Ptr::<()>::new(glyph_tile), 0u32]);
                 let width = e.call(0x00ec_62c0, &args![f64::from(glyph_width)]).i32();
                 left = left.wrapping_add(width);
                 let x = e.call(0x00a0_11b0, &args![glyph_tile, 0xfa1_u32]).f64();
@@ -6571,7 +6592,10 @@ pub fn hud_main_menu_handle_reminder_fade(e: &mut Engine, this: Ptr<HUDMainMenu>
                 e.call(0x0040_6d00, &args![name, 0x104_u32, 0x0107_3744_u32, 0_u32]);
                 e.call(0x0070_7e10, &args![marker_tile, name]);
             });
-            hud_main_menu_set_brightness(e, Ptr::new(marker_tile), 0);
+            e.inline_helper().call(
+                0x0077_4800,
+                &engine_core::args![Ptr::<()>::new(marker_tile), 0u32],
+            );
             e.with_stack(12, |e, temporary| {
                 let audio = e.call(0x0045_3a70, &args![]).u32();
                 let handle = e

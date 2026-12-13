@@ -45,7 +45,6 @@ const FILL: u32 = 0x0040_3d30;
 const ELAPSED_TIME_OBJECT: u32 = 0x011f_6394;
 const QUEST_DELAY_ACCESSOR: u32 = 0x0040_3e20;
 const QUEST_DELAY_SETTING: u32 = 0x011c_ac68;
-const QUEST_DELAY_OF: u32 = 0x0079_2760;
 const TLS_LAST_REF_SCRIPT: u32 = 0x288;
 /// `SetVariable`'s reports: the log, the save game, its loading test and the form being loaded,
 /// the form lookup, the cast and the names.
@@ -198,9 +197,19 @@ pub fn script_run(
             .u32();
         if e.mem.f32(setting) > 0.0 {
             let owner = e.mem.u32(me + OWNER_QUEST);
-            if owner != 0 && e.call(QUEST_DELAY_OF, &args![owner]).f64() > 0.0 {
+            if owner != 0
+                && typed_call!(
+                    crate::interface::FAMILY,
+                    0x0079_2760,
+                    crate::interface::control::lovetestermenu_run(e, crate::word_as(owner))
+                ) > 0.0
+            {
                 let owner = e.mem.u32(me + OWNER_QUEST);
-                let quest_delay = e.call(QUEST_DELAY_OF, &args![owner]).f64();
+                let quest_delay = typed_call!(
+                    crate::interface::FAMILY,
+                    0x0079_2760,
+                    crate::interface::control::lovetestermenu_run(e, crate::word_as(owner))
+                );
                 let delay = f64::from(e.mem.f32(me + QUEST_DELAY));
                 e.mem
                     .set_f32(me + QUEST_DELAY, to_float(quest_delay + delay));

@@ -1761,14 +1761,16 @@ pub fn loading_menu_make_load_screen_list(e: &mut Engine, this: Ptr<LoadingMenu>
         e.with_stack(0x10, |e, candidates| {
             e.call(CANDIDATE_LIST_NEW, &args![candidates]);
             e.call(BUILD_CANDIDATES, &args![this, candidates]);
-            fn_0078adc0(e, this, candidates.addr());
+            e.inline_helper()
+                .call(0x0078_adc0, &engine_core::args![this, candidates.addr()]);
             if e.get(this, LoadingMenu::pLocation).addr() != 0 {
                 let count = e.call(LIST_COUNT, &args![load_screens(this)]).u32();
                 let limit = setting_int(e, SETTING_MAX_SCREENS);
                 if count < limit && !second_pass_held(e, this) {
                     e.set(this, LoadingMenu::pLocation, Ptr::NULL);
                     e.call(BUILD_CANDIDATES, &args![this, candidates]);
-                    fn_0078adc0(e, this, candidates.addr());
+                    e.inline_helper()
+                        .call(0x0078_adc0, &engine_core::args![this, candidates.addr()]);
                 }
             }
             e.call(CANDIDATE_LIST_DESTRUCTOR, &args![candidates]);
@@ -1906,7 +1908,8 @@ pub fn fn_0078aa90(e: &mut Engine, this: Ptr<LoadingMenu>) -> bool {
             let following = next_node(e, next);
             e.set(this, LoadingMenu::pNextLoadScreen, Ptr::new(following));
         }
-        fn_0078a3e0(e, this, 0);
+        e.inline_helper()
+            .call(0x0078_a3e0, &engine_core::args![this, 0u32]);
         let time = now(e);
         e.set(this, LoadingMenu::uiNextBackgroundSwap, time);
         return true;
@@ -2025,7 +2028,10 @@ pub fn fn_0078adc0(e: &mut Engine, this: Ptr<LoadingMenu>, list: u32) {
             leaf::array_element(e, list, index)
         );
         let screen = e.mem.u32(slot);
-        if fn_0078ab20(e, this, screen) {
+        if e.inline_helper()
+            .call(0x0078_ab20, &engine_core::args![this, screen])
+            .bool()
+        {
             let slot = typed_call!(
                 leaf::FAMILY,
                 0x0087_7a30,

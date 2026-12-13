@@ -2852,6 +2852,8 @@ fn idle_timer_values() {
         .assert_same();
 }
 
+const TIMER_FRAME_SECONDS: u32 = 0x0070_13e0;
+
 /// 0086f390: the control poll, through the fly camera, the menu test and the clear.
 #[test]
 fn idle_poll_controls() {
@@ -2859,7 +2861,7 @@ fn idle_poll_controls() {
         Diff::new(entry!(0x0086f390, unit::main_on_idle_poll_controls(Ptr)))
             .with_main_stubs()
             .family(&leaf::LEAVES)
-            .goes_by_address(&[0x0070_9bc0])
+            .goes_by_address(&[TIMER_FRAME_SECONDS, 0x0070_9bc0])
             .goes_by_address(&[0x0070_2680])
             .goes_by_address(&[0x004a_4040])
             .setup(move |e, _| {
@@ -3099,6 +3101,7 @@ fn idle_frame_update() {
                 0x0066_29f0,
                 0x0066_52e0,
                 0x006a_61b0,
+                TIMER_FRAME_SECONDS,
                 0x0070_2360,
                 0x0070_23c0,
                 0x0070_3d50,
@@ -3193,7 +3196,7 @@ fn idle_frame_update() {
                     ret(e.mem.u32(a[0] + 8))
                 });
                 e.register(0x0071_0ab0, |_: &mut Engine, _: &[u32]| ret_f(1.0));
-                e.register(0x0070_13e0, |_: &mut Engine, _: &[u32]| ret_f(0.25));
+                e.register(TIMER_FRAME_SECONDS, |_: &mut Engine, _: &[u32]| ret_f(0.25));
                 e.register(0x0084_d030, |_: &mut Engine, _: &[u32]| ret_f(0.5));
                 stub(
                     e,

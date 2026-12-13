@@ -1725,7 +1725,6 @@ const QUEST_DELAY_ACCESSOR: u32 = 0x0040_3e20;
 const QUEST_DELAY_TABLE: u32 = 0x011c_ad20;
 const QUEST_DELAY_COUNTER: u32 = 0x011c_ad40;
 const QUEST_DELAY_DIVISOR: u32 = 0x0101_1590;
-const QUEST_DELAY_OF: u32 = 0x0079_2760;
 /// The source lines of the scope guards.
 const INIT_ITEM_SCOPE_LINE: u32 = 0xab5;
 const BUILD_LOCALS_SCOPE_LINE: u32 = 0xcde;
@@ -2327,7 +2326,13 @@ pub fn script_init_item(e: &mut Engine, this: Ptr<Script>, source: Ptr) {
                 let mut bits = (e.global::<u32>(QUEST_DELAY_COUNTER) & 0xff) as i32;
                 let mut table_index = 0u32;
                 let owner = e.get(this, Script::pOwnerQuest);
-                if owner != 0 && e.call(QUEST_DELAY_OF, &args![owner]).f64() > 0.0 {
+                if owner != 0
+                    && typed_call!(
+                        crate::interface::FAMILY,
+                        0x0079_2760,
+                        crate::interface::control::lovetestermenu_run(e, crate::word_as(owner))
+                    ) > 0.0
+                {
                     e.set(this, Script::fQuestScriptDelay, 0.0);
                 } else if bits == 0 {
                     let setting = e

@@ -3040,7 +3040,7 @@ fn at_signed(this: u32, offset: i32) -> u32 {
     this.wrapping_add_signed(offset)
 }
 
-fn copy_words(e: &mut Engine, to: u32, from: u32, words: u32) {
+pub(crate) fn copy_words(e: &mut Engine, to: u32, from: u32, words: u32) {
     for i in 0..words {
         let w = e.mem.u32(from + 4 * i);
         e.mem.set_u32(to + 4 * i, w);

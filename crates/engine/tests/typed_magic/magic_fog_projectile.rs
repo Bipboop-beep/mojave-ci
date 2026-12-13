@@ -393,6 +393,7 @@ fn particles_are_scaled_through_the_tree() {
             0x0043_b480,
             0x0043_b4a0,
             0x0065_3270,
+            SPAWNER_SPREAD,
         ])
         .goes_by_address(&[0x0063_9aa0])
         .goes_by_address(&[0x0075_9450, 0x0098_adb0])

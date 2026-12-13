@@ -75,7 +75,6 @@ const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
 const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
 const TILE_GET_CHILD_BY_ID: u32 = 0x00a0_3eb0;
 const TILE_TEXT_TO_TRAIT: u32 = 0x00a0_1860;
-const SERVICE_END: u32 = 0x0076_40a0;
 const GET_TOPIC: u32 = 0x0061_a2d0;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// The list box (`ListBox<ItemChange *>`) helpers: the current item (`007a1910`), the walk
@@ -529,7 +528,11 @@ pub fn fn_007b78a0(e: &mut Engine, this: Ptr) -> bool {
 // Typed from 007b78e0
 pub fn repair_services_menu_close(e: &mut Engine) {
     let topic = e.call(GET_TOPIC, &args![5u32, 5u32]).u32();
-    e.call(SERVICE_END, &args![topic]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0076_40a0,
+        crate::interface::framed::dialog_menu_service_end(e, crate::word_as(topic))
+    );
     let tile = services_tile(e, 4);
     tile_set_int(e, tile, 0x1772, 1);
     let menu = services_me(e);

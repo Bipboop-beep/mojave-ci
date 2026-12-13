@@ -766,7 +766,6 @@ const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
 const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
 /// The print function a missing vendor or menu is reported with (`005b5e40`, cdecl).
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
-const DIALOG_SERVICE_END: u32 = 0x0076_40a0;
 /// The tutorial message shower (`00718630`, `this` = interface + 0x4d4, `RET 0xc`).
 const SHOW_TUTORIAL: u32 = 0x0071_8630;
 /// A setting's string (`00403df0`) and value address (`0043d4d0`), `thiscall` on the
@@ -824,7 +823,6 @@ const ITEM_IS_EQUIPPED: u32 = 0x004b_ddd0;
 const WHEEL_DIRECTION: u32 = 0x0070_ec70;
 /// `ListBox<StartMenu::Option_P>::GetTileFor` (`007a22d0`, the template code the
 /// instances share; `RET 4`: the address of an item word).
-const LIST_GET_TILE_FOR: u32 = 0x007a_22d0;
 /// `00406ce0` (cdecl, a `float`, `ST0`).
 const ROUND_VALUE: u32 = 0x0040_6ce0;
 /// `00905820` (`thiscall` on a `BSSimpleList`, `RET 4`: the address of an item word):
@@ -1319,7 +1317,11 @@ pub fn fn_0072d6d0(e: &mut Engine) {
     if e.get(barter_menu(e), BarterMenu::bItemsTraded) != 0 {
         topic = e.call(GET_TOPIC, &args![5u32, 4u32]).u32();
     }
-    e.call(DIALOG_SERVICE_END, &args![topic]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0076_40a0,
+        crate::interface::framed::dialog_menu_service_end(e, crate::word_as(topic))
+    );
     let menu_tile = e.get(barter_menu(e), BarterMenu::menuTile);
     typed_call!(
         crate::dispatch::FAMILY,
@@ -2837,9 +2839,16 @@ pub fn barter_menu_do_wheel_move(e: &mut Engine, this: Ptr<BarterMenu>, id: i32,
 pub fn barter_menu_item_select_callback(e: &mut Engine, count: i32) {
     let me = barter_menu(e);
     let current = e.get(me, BarterMenu::plbCurrListbox);
-    let tile = e
-        .call(LIST_GET_TILE_FOR, &args![current, BARTER_CURRENT_ITEM])
-        .u32();
+    let tile = typed_call!(
+        crate::interface::FAMILY,
+        0x007a_22d0,
+        crate::interface::lanes::list_box_get_tile_for(
+            e,
+            crate::word_as(current),
+            crate::word_as(BARTER_CURRENT_ITEM)
+        )
+    )
+    .addr();
     if count == 0 || e.global::<u32>(BARTER_CURRENT_ITEM) == 0 || tile == 0 {
         return;
     }
@@ -3483,12 +3492,30 @@ pub fn barter_menu_filter_mode_func(e: &mut Engine, item: u32) -> bool {
         let object = item_object(e, item);
         let kind = form_type(e, object);
         let me = barter_menu(e).addr();
-        let mut tile = e.call(LIST_GET_TILE_FOR, &args![me + 0xa8, argument]).u32();
+        let mut tile = typed_call!(
+            crate::interface::FAMILY,
+            0x007a_22d0,
+            crate::interface::lanes::list_box_get_tile_for(
+                e,
+                crate::word_as(me + 0xa8),
+                crate::word_as(argument)
+            )
+        )
+        .addr();
         let mode = if tile != 0 {
             e.get(barter_menu(e), BarterMenu::ePlayerFilterMode)
         } else {
             let me = barter_menu(e).addr();
-            tile = e.call(LIST_GET_TILE_FOR, &args![me + 0xd8, argument]).u32();
+            tile = typed_call!(
+                crate::interface::FAMILY,
+                0x007a_22d0,
+                crate::interface::lanes::list_box_get_tile_for(
+                    e,
+                    crate::word_as(me + 0xd8),
+                    crate::word_as(argument)
+                )
+            )
+            .addr();
             e.get(barter_menu(e), BarterMenu::eVendorFilterMode)
         };
         match mode {

@@ -2825,7 +2825,11 @@ fn timer_seconds(e: &mut Engine) -> f32 {
 
 /// The frame seconds of the timer at [`TIMER`] (`007013e0`, a `float` in `ST0`).
 fn timer_frame_seconds(e: &mut Engine) -> f32 {
-    e.call(0x0070_13e0, &args![TIMER]).f32()
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0070_13e0,
+        crate::interface::control::fadermanager_get_offset(e, crate::word_as(TIMER))
+    )
 }
 
 /// Reads the `float` a setting object (`00403e20`) points at.

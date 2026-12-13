@@ -534,7 +534,10 @@ fn change_value(e: &mut Engine, this: u32, id: u32, index: u32) -> (i32, i32) {
             let value = e
                 .call(MIN_004A8F20, &args![before.wrapping_add(1), 10u32])
                 .u32();
-            let index = fn_00794d30(e, Ptr::new(this)) as u32;
+            let index = e
+                .inline_helper()
+                .call(0x0079_4d30, &engine_core::args![Ptr::<()>::new(this)])
+                .i32() as u32;
             let player = e.mem.u32(PLAYER);
             e.call(SET_ACTOR_BASE_VALUE, &args![player, index, value]);
         }
@@ -542,11 +545,17 @@ fn change_value(e: &mut Engine, this: u32, id: u32, index: u32) -> (i32, i32) {
         let value = e
             .call(MAX_00647B70, &args![before.wrapping_sub(1), 1u32])
             .u32();
-        let index = fn_00794d30(e, Ptr::new(this)) as u32;
+        let index = e
+            .inline_helper()
+            .call(0x0079_4d30, &engine_core::args![Ptr::<()>::new(this)])
+            .i32() as u32;
         let player = e.mem.u32(PLAYER);
         e.call(SET_ACTOR_BASE_VALUE, &args![player, index, value]);
     }
-    let index = fn_00794d30(e, Ptr::new(this)) as u32;
+    let index = e
+        .inline_helper()
+        .call(0x0079_4d30, &engine_core::args![Ptr::<()>::new(this)])
+        .i32() as u32;
     let player = e.mem.u32(PLAYER);
     let after = e.vcall(player.wrapping_add(0xa4), 0, &args![index]).i32();
     (before, after)
@@ -640,8 +649,15 @@ pub fn love_tester_menu_do_click(e: &mut Engine, this: Ptr, id: u32, _unused_2: 
         }
         2 | 3 => {
             let mut values = (0i32, 0i32);
-            if fn_00794d30(e, this) != -1 {
-                let index = fn_00794d30(e, this) as u32;
+            if e.inline_helper()
+                .call(0x0079_4d30, &engine_core::args![this])
+                .i32()
+                != -1
+            {
+                let index = e
+                    .inline_helper()
+                    .call(0x0079_4d30, &engine_core::args![this])
+                    .i32() as u32;
                 values = change_value(e, base, id, index);
             } else if e.call(HARDCORE_004B71D0, &args![]).u8() != 0 && e.mem.i32(base + 0x48) == 8 {
                 let index = e.mem.u32(base + 0x4c).wrapping_add(4);
@@ -672,7 +688,10 @@ pub fn love_tester_menu_do_click(e: &mut Engine, this: Ptr, id: u32, _unused_2: 
             let cursor = e.call(CURSOR_OBJECT_004B7210, &args![]).u32();
             let x = e.call(CURSOR_X_009A9350, &args![cursor]).f64();
             let x = e.call(FTOL, &args![x]).i32();
-            let y = fn_00792760(e, Ptr::new(cursor));
+            let y = e
+                .inline_helper()
+                .call(0x0079_2760, &engine_core::args![Ptr::<()>::new(cursor)])
+                .f64();
             let mut y = e.call(FTOL, &args![y]).i32();
             if e.mem.u8(WIDESCREEN_011F9426) != 0 {
                 let object = e.call(OBJECT_0043C4B0, &args![]).u32();
@@ -1269,7 +1288,10 @@ pub fn fn_00795b30(e: &mut Engine) {
         return;
     }
     let instance = menu(e);
-    let index = fn_00794d30(e, Ptr::new(instance));
+    let index = e
+        .inline_helper()
+        .call(0x0079_4d30, &engine_core::args![Ptr::<()>::new(instance)])
+        .i32();
     if index != -1 {
         let value = player_value(e, index as u32);
         if value < 10 {
@@ -1349,9 +1371,16 @@ pub fn love_tester_menu_refresh_page(e: &mut Engine, this: Ptr) {
     if menu(e) != 0 {
         let instance = menu(e);
         let mut value = 0i32;
-        if fn_00794d30(e, Ptr::new(instance)) != -1 {
+        if e.inline_helper()
+            .call(0x0079_4d30, &engine_core::args![Ptr::<()>::new(instance)])
+            .i32()
+            != -1
+        {
             let instance = menu(e);
-            let index = fn_00794d30(e, Ptr::new(instance)) as u32;
+            let index = e
+                .inline_helper()
+                .call(0x0079_4d30, &engine_core::args![Ptr::<()>::new(instance)])
+                .i32() as u32;
             value = player_value(e, index);
         }
         let mut i = 0u32;
@@ -2074,7 +2103,10 @@ pub fn love_tester_menu_do_gamepad(e: &mut Engine, this: Ptr, button: u32, _unus
     if !e.call(IS_TOP_MENU_ID, &args![MENU_ID]).bool() {
         return 0;
     }
-    let index = fn_00794d30(e, this);
+    let index = e
+        .inline_helper()
+        .call(0x0079_4d30, &engine_core::args![this])
+        .i32();
     match button {
         1 | 3 => {
             if button == 3 && e.mem.u32(base + 0x48) != 8 {
@@ -2123,11 +2155,17 @@ pub fn love_tester_menu_do_key(e: &mut Engine, this: Ptr, key: u32) -> u8 {
             1
         }
         0x8000_0003 | 0x2b | 0x3d => {
-            let index = fn_00794d30(e, this);
+            let index = e
+                .inline_helper()
+                .call(0x0079_4d30, &engine_core::args![this])
+                .i32();
             u8::from(raise_page_value(e, base, index))
         }
         0x8000_0004 | 0x2d | 0x5f => {
-            let index = fn_00794d30(e, this);
+            let index = e
+                .inline_helper()
+                .call(0x0079_4d30, &engine_core::args![this])
+                .i32();
             u8::from(lower_page_value(e, base, index))
         }
         _ => 0,
@@ -2177,7 +2215,10 @@ pub fn fn_007958e0(e: &mut Engine, _unused_0: u32) {
         return;
     }
     let instance = menu(e);
-    let index = fn_00794d30(e, Ptr::new(instance));
+    let index = e
+        .inline_helper()
+        .call(0x0079_4d30, &engine_core::args![Ptr::<()>::new(instance)])
+        .i32();
     lower_and_refresh(e, index);
 }
 

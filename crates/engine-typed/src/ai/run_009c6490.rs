@@ -40,7 +40,6 @@ const MAKE_X_ROTATION: u32 = 0x0052_4ac0;
 const MATRIX_MULTIPLY: u32 = 0x0043_f8d0;
 const MATRIX_COLUMN: u32 = 0x0043_9f50;
 const RAY_SET_START: u32 = 0x004a_3da0;
-const RAY_SET_END: u32 = 0x007f_68a0;
 /// `1000.0` (`float`, `0x01013974`): the ray's length.
 const RAY_LENGTH: u32 = 0x0101_3974;
 
@@ -375,7 +374,15 @@ pub fn contact_listener(e: &mut Engine, this: Ptr, _unused_1: u32, hit: u32) {
                     let words = e.mem.bytes(scaled, 0xc);
                     e.mem.write(end, &words);
                     e.call(RAY_SET_START, &args![ray, start]);
-                    e.call(RAY_SET_END, &args![ray, end]);
+                    typed_call!(
+                        crate::interface::FAMILY,
+                        0x007f_68a0,
+                        crate::interface::framed::vatsmenu_invoke_convert_4_a3_e00(
+                            e,
+                            crate::word_as(ray),
+                            crate::word_as(end)
+                        )
+                    );
                     let collector = at(0x4f0);
                     typed_call!(
                         crate::cell_refs::FAMILY,

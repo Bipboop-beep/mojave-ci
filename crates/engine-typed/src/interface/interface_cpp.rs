@@ -302,7 +302,6 @@ const MENU_STATE_HIDDEN: u32 = 4;
 const TRAIT_CURRENT_MENU: i32 = 0x1771;
 const PIPBOY_REFRESH: u32 = 0x007f_8a80;
 /// Takes the object and a tab number.
-const PIPBOY_SELECT_TAB: u32 = 0x007f_a010;
 /// `BSString::dtor` (`004037d0`) of the 8-byte string local.
 /// Message creation of the message menu (`007a8e60`): fifteen words, the
 /// seventh a `va_list`.
@@ -318,7 +317,6 @@ const FADER_MANAGER_GLOBAL: u32 = 0x011d_8804;
 /// EnterRenderedMenu`, `PopFromEnterStack` and `AddToEnterStack` (Xbox PDB),
 /// the last three on the manager.
 const START_MENU_CLOSE: u32 = 0x007c_e7a0;
-const ENTER_RENDERED_MENU: u32 = 0x0071_81d0;
 const POP_FROM_ENTER_STACK: u32 = 0x0071_4fd0;
 const ADD_TO_ENTER_STACK: u32 = 0x0071_4d90;
 const STRING_STRISTR: u32 = 0x004b_75a0;
@@ -533,12 +531,19 @@ pub fn interface_is_top_menu_faded_in(e: &mut Engine) -> bool {
 /// `Interface::GetMenuModeType` (Xbox PDB): the enter stack's first entry, 0 when the manager is
 /// not ready.
 pub fn interface_get_menu_mode_type(e: &mut Engine) -> u32 {
-    const GET_ENTER_STACK: u32 = 0x0071_4f70;
     if !manager_is_ready(e) {
         return 0;
     }
     let manager = current_manager(e);
-    e.call(GET_ENTER_STACK, &args![manager, 0u32]).u32()
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0071_4f70,
+        crate::interface::framed::interface_manager_get_enter_stack(
+            e,
+            crate::word_as(manager),
+            0u32
+        )
+    )
 }
 
 // Typed from 00702680
@@ -1055,7 +1060,15 @@ fn refresh_pipboy_tab(e: &mut Engine, manager: u32, tab: u32) {
     let pipboy = in_place::pipboy(e, manager);
     e.call(PIPBOY_REFRESH, &args![pipboy]);
     let pipboy = in_place::pipboy(e, manager);
-    e.call(PIPBOY_SELECT_TAB, &args![pipboy, tab]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x007f_a010,
+        crate::interface::framed::fopipboymanager_invoke_pipboy_state(
+            e,
+            crate::word_as(pipboy),
+            crate::word_as(tab)
+        )
+    );
 }
 
 /// Calls `callee(0)` when the Pipboy's byte at `+0x28` (`00974d90`) is set.
@@ -1102,7 +1115,14 @@ pub fn interface_show_menus(e: &mut Engine) {
     )) as i32;
     if menu_id == 0 {
         // The exe asks 004b7210 for the manager again after the getter and `_ftol2`.
-        e.call(0x0071_7600, &args![in_place::manager(e)]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0071_7600,
+            crate::interface::framed::interfacemanager_update_object(
+                e,
+                crate::word_as(in_place::manager(e))
+            )
+        );
         menu_id = MENU_STATS;
     }
     match menu_id {
@@ -1164,7 +1184,15 @@ pub fn interface_hide_menus(e: &mut Engine) {
     ) {
         e.call(START_MENU_CLOSE, &args![1u32]);
     }
-    e.call(ENTER_RENDERED_MENU, &args![manager, 0u32]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0071_81d0,
+        crate::interface::framed::interface_manager_enter_rendered_menu(
+            e,
+            crate::word_as(manager),
+            0u32
+        )
+    );
 }
 
 // Typed from 007037e0
@@ -1225,7 +1253,15 @@ pub fn fn_007038d0(e: &mut Engine) -> Ptr {
 /// with the argument, when the manager is ready.
 pub fn interface_toggle_safe_zone(e: &mut Engine, value: u32) {
     if let Some(manager) = ready_manager(e) {
-        e.call(0x0071_5ec0, &args![manager, value]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0071_5ec0,
+            crate::interface::lanes::interface_manager_toggle_safe_zone(
+                e,
+                crate::word_as(manager),
+                crate::word_as(value)
+            )
+        );
     }
 }
 
@@ -1727,7 +1763,11 @@ pub fn fn_00703fe0(e: &mut Engine, value: u8) {
 /// `Interface::CloseMessageMenu` (Xbox PDB):
 /// `MessageMenu::ClearMessageQueueHead`.
 pub fn interface_close_message_menu(e: &mut Engine) {
-    e.call(0x007a_a530, &[]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x007a_a530,
+        crate::interface::framed::message_menu_clear_message_queue_head(e)
+    );
 }
 
 /// Shows a message and waits for its answer (`cdecl`, varargs: four fixed
@@ -2269,15 +2309,12 @@ const GLOBAL_TIMER: u32 = 0x011f_6394;
 /// `DialogMenu::Create` (`cdecl`, three words), `DialogMenu::SetPause` (on
 /// the menu, one word) and `DialogMenu::ServiceStart`.
 const DIALOG_MENU_CREATE: u32 = 0x0076_1a20;
-const DIALOG_SET_PAUSE: u32 = 0x0076_4200;
 /// The byte set while a dialog is open (`011d9514`).
 const IN_DIALOG_FLAG: u32 = 0x011d_9514;
 /// `HUDMainMenu::ShowSubtitle` (Xbox PDB) and `00775920`, on the HUD main menu.
 const HUD_SHOW_SUBTITLE: u32 = 0x0077_4fd0;
-const HUD_HIDE_SUBTITLE: u32 = 0x0077_5920;
 /// `HUDMainMenu::SetRegionText` (Xbox PDB, `cdecl`): a pointer to a
 /// 0x10c-byte request (a word, a 260-byte text, a flag byte at `+0x108`).
-const HUD_SET_REGION_TEXT: u32 = 0x0077_28f0;
 /// `StartMenu::Create(first, second)` (Xbox PDB, `cdecl`).
 const START_MENU_CREATE: u32 = 0x007c_b7d0;
 /// `SleepWaitMenu::Create` (`cdecl`, one word), `SleepWaitMenu::
@@ -2577,7 +2614,7 @@ pub fn interface_set_dialog_pause(e: &mut Engine, pause: u8) {
     }
     let menu = menu_cast(e, MENU_DIALOG, DIALOG_MENU_TYPE);
     if menu != 0 {
-        e.call(DIALOG_SET_PAUSE, &args![menu, pause]);
+        typed_call!(crate::interface::FAMILY, 0x0076_4200, crate::interface::framed::dialog_menu_set_pause(e, crate::word_as(menu), crate::word_as(pause)); words menu, pause);
     }
 }
 
@@ -2649,7 +2686,11 @@ pub fn fn_007053b0(e: &mut Engine) {
     }
     let hud = e.global::<u32>(in_place::HUD_MAIN_MENU);
     if hud != 0 {
-        e.call(HUD_HIDE_SUBTITLE, &args![hud]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0077_5920,
+            crate::interface::lanes::hudmainmenu_invoke_offset(e, crate::word_as(hud))
+        );
     }
 }
 
@@ -2692,7 +2733,14 @@ pub fn fn_00705420(e: &mut Engine, region: u32, text_a: u32, text_b: u32, flag: 
                         )
                     );
                 }
-                e.call(HUD_SET_REGION_TEXT, &args![request]);
+                typed_call!(
+                    crate::interface::FAMILY,
+                    0x0077_28f0,
+                    crate::interface::control::hud_main_menu_set_region_text(
+                        e,
+                        crate::word_as(request)
+                    )
+                );
             });
         }
         typed_call!(

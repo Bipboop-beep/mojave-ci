@@ -870,6 +870,7 @@ fn ray_test() {
     const GET_CHAR_CONTROLLER: u32 = 0x0093_06d0;
     const SOURCE_OBJECT: u32 = 0x0087_4480;
     const NEXT_KEY: u32 = 0x005d_be10;
+    const RAY_SET_END: u32 = 0x007f_68a0;
     const RAY_VALUE: u32 = 0x004a_4240;
     const SHOOTER: u32 = 0x0041_81e0;
     const OWNER_FLOAT: u32 = 0x009a_7c40;
@@ -892,7 +893,13 @@ fn ray_test() {
     const NODE_ITEM: u32 = 0x0068_15c0;
     const ARRAY_COUNT: u32 = 0x0044_ddc0;
     Diff::new(entry!(0x009b_36f0, run_009b36f0::ray_test(Ptr) -> bool))
-        .goes_by_address(&[NODE_ITEM, ARRAY_COUNT, 0x0055_9450, 0x009b_3cb0])
+        .goes_by_address(&[
+            NODE_ITEM,
+            ARRAY_COUNT,
+            RAY_SET_END,
+            0x0055_9450,
+            0x009b_3cb0,
+        ])
         .goes_by_address(&[
             0x0040_1050,
             0x0040_8d60,
@@ -956,7 +963,7 @@ fn ray_test() {
                     0x0043_9f50,
                     0x004a_0c10,
                     0x004a_3da0,
-                    0x007f_68a0,
+                    RAY_SET_END,
                     0x004a_3f70,
                     0x004a_3fb0,
                     0x004a_3a70,

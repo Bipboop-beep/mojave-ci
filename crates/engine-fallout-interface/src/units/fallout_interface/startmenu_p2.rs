@@ -995,15 +995,20 @@ pub fn start_menu_prep_save_load(e: &mut Engine, this: Ptr<StartMenu>) {
         set_int(e, item, enabled_trait, 0);
         e.call(SAVE_LOAD_LIST_SET_ENABLED, &args![list, true]);
         let fade_value = e.global::<f32>(FADE_TARGET_VALUE);
-        start_menu_fade(
-            e,
-            this,
-            TILE_SAVE_LOAD_CONTAINER,
-            true,
-            TRAIT_DEFAULT,
-            fade_value,
+        e.inline_helper().call(
+            0x007d_61e0,
+            &engine_core::args![
+                this,
+                TILE_SAVE_LOAD_CONTAINER,
+                true,
+                TRAIT_DEFAULT,
+                fade_value
+            ],
         );
-        start_menu_fade(e, this, TILE_BACK_BUTTON, true, TRAIT_DEFAULT, fade_value);
+        e.inline_helper().call(
+            0x007d_61e0,
+            &engine_core::args![this, TILE_BACK_BUTTON, true, TRAIT_DEFAULT, fade_value],
+        );
         let text = setting_text(e, SETTING_011D29E8);
         let defaults_button = tile_of(e, this, TILE_DEFAULTS_BUTTON);
         set_string(e, defaults_button, TRAIT_0FC4, text, true);
@@ -1012,7 +1017,8 @@ pub fn start_menu_prep_save_load(e: &mut Engine, this: Ptr<StartMenu>) {
         set_flag(e, this, FLAG_LOADING_SAVEGAMES, true);
     } else {
         e.call(SAVE_LOAD_LIST_FILTER, &args![list, 0u32]);
-        start_menu_finish_prep_save_load(e, this);
+        e.inline_helper()
+            .call(0x007d_3c70, &engine_core::args![this]);
     }
 }
 
@@ -1115,15 +1121,20 @@ pub fn start_menu_finish_prep_save_load(e: &mut Engine, this: Ptr<StartMenu>) {
         set_int(e, back_button, TRAIT_0FAF, 1);
     } else {
         let fade_value = e.global::<f32>(FADE_TARGET_VALUE);
-        start_menu_fade(
-            e,
-            this,
-            TILE_SAVE_LOAD_CONTAINER,
-            true,
-            TRAIT_DEFAULT,
-            fade_value,
+        e.inline_helper().call(
+            0x007d_61e0,
+            &engine_core::args![
+                this,
+                TILE_SAVE_LOAD_CONTAINER,
+                true,
+                TRAIT_DEFAULT,
+                fade_value
+            ],
         );
-        start_menu_fade(e, this, TILE_BACK_BUTTON, true, TRAIT_DEFAULT, fade_value);
+        e.inline_helper().call(
+            0x007d_61e0,
+            &engine_core::args![this, TILE_BACK_BUTTON, true, TRAIT_DEFAULT, fade_value],
+        );
         let text = setting_text(e, SETTING_011D29E8);
         let defaults_button = tile_of(e, this, TILE_DEFAULTS_BUTTON);
         set_string(e, defaults_button, TRAIT_0FC4, text, true);
@@ -1230,13 +1241,15 @@ pub fn start_menu_populate_options_list_box(e: &mut Engine, this: Ptr<StartMenu>
     e.vcall(options.addr(), 0x1c, &[]);
     e.call(OPTION_LIST_SET_ENABLED, &args![options, true]);
     let fade_value = e.global::<f32>(FADE_TARGET_VALUE);
-    start_menu_fade(
-        e,
-        this,
-        TILE_OPTIONS_CONTAINER,
-        true,
-        TRAIT_DEFAULT,
-        fade_value,
+    e.inline_helper().call(
+        0x007d_61e0,
+        &engine_core::args![
+            this,
+            TILE_OPTIONS_CONTAINER,
+            true,
+            TRAIT_DEFAULT,
+            fade_value
+        ],
     );
     let text = setting_text(e, SETTING_011D42F4);
     let defaults_button = tile_of(e, this, TILE_DEFAULTS_BUTTON);
@@ -1333,7 +1346,8 @@ pub fn start_menu_populate_options_list_box(e: &mut Engine, this: Ptr<StartMenu>
             e.call(TILE_SET_INTEGER_VALUE, &args![item, TRAIT_1008, spacing]);
         }
         let option = array_item(e, USER_OPTIONS_ARRAY, index);
-        start_menu_display_option(e, this, option, item.addr());
+        e.inline_helper()
+            .call(0x007d_4ce0, &engine_core::args![this, option, item.addr()]);
         index += 1;
     }
 
@@ -1459,13 +1473,15 @@ pub fn fn_007d49a0(
     e.vcall(confirm.addr(), 0x1c, &[]);
     e.call(OPTION_LIST_SET_ENABLED, &args![confirm, true]);
     let fade_value = e.global::<f32>(FADE_TARGET_VALUE);
-    start_menu_fade(
-        e,
-        this,
-        TILE_CONFIRM_CONTAINER,
-        true,
-        TRAIT_DEFAULT,
-        fade_value,
+    e.inline_helper().call(
+        0x007d_61e0,
+        &engine_core::args![
+            this,
+            TILE_CONFIRM_CONTAINER,
+            true,
+            TRAIT_DEFAULT,
+            fade_value
+        ],
     );
 
     let container = tile_of(e, this, TILE_CONFIRM_CONTAINER);
@@ -1691,7 +1707,10 @@ pub fn start_menu_update_highlighted_save_game_info(e: &mut Engine, this: Ptr<St
             screenshot_shown = true;
             set_float(e, screenshot_tile, TRAIT_0FA9, 0.0, true);
         } else {
-            screenshot_shown = start_menu_set_save_game_screenshot(e, this, entry);
+            screenshot_shown = e
+                .inline_helper()
+                .call(0x007d_51a0, &engine_core::args![this, entry])
+                .bool();
         }
         if e.call(FILE_ENTRY_IS_CORRUPT, &args![entry]).bool() {
             let text = setting_text(e, SETTING_011D1F14);
@@ -1922,7 +1941,10 @@ pub fn fn_007d52a0(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
         e.call(FN_007D01B0, &args![this]);
         let alpha = user_trait(e, TRAIT_NAME_ALPHA);
         let confirm_value = e.global::<f32>(FADE_CONFIRM_VALUE);
-        start_menu_fade(e, this, TILE_OPTIONS_CONTAINER, true, alpha, confirm_value);
+        e.inline_helper().call(
+            0x007d_61e0,
+            &engine_core::args![this, TILE_OPTIONS_CONTAINER, true, alpha, confirm_value],
+        );
         let active = e.call(INTERFACE_ACTIVE, &[]).bool();
         let device_button = tile_of(e, this, TILE_DEVICE_BUTTON);
         set_int(e, device_button, TRAIT_1004, !active as i32);
@@ -2163,7 +2185,10 @@ pub fn fn_007d5830(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
             let alpha = tile_value(e, title, TRAIT_0FA9) as f32;
             let one: f64 = e.global(COMPARE_ONE);
             if f64::from(alpha) == zero {
-                start_menu_fade(e, this, TILE_MAIN_TITLE, true, TRAIT_0FA9, 1.0);
+                e.inline_helper().call(
+                    0x007d_61e0,
+                    &engine_core::args![this, TILE_MAIN_TITLE, true, TRAIT_0FA9, 1.0f32],
+                );
                 e.call(FN_0078D2D0, &args![1u32]);
             } else if f64::from(alpha) == one {
                 fn_007d6550(e, this);
@@ -2327,7 +2352,8 @@ pub fn start_menu_save_load_idle(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
             .call(TILE_HAS_FADE_CONTROL, &args![container, alpha])
             .bool()
         {
-            start_menu_populate_save_load_list_box(e, this);
+            e.inline_helper()
+                .call(0x007d_4b40, &engine_core::args![this]);
             start_menu_finish_prep_save_load(e, this);
             set_flag(e, this, FLAG_LOADING_SAVEGAMES, false);
             return true;
@@ -2338,7 +2364,8 @@ pub fn start_menu_save_load_idle(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
             .call(LIST_CONTAINER_VALID, &args![list_at(this, LIST_CONFIRM)])
             .bool()
     {
-        fn_007d62e0(e, this);
+        e.inline_helper()
+            .call(0x007d_62e0, &engine_core::args![this]);
         return true;
     }
     if e.call(SAVE_LOAD_LIST_IS_ENABLED, &args![list]).bool() {
@@ -2370,9 +2397,15 @@ pub fn start_menu_save_load_idle(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
             .u32()
             >= 0x1f4
         {
-            if start_menu_set_save_game_screenshot(e, this, 0) {
+            if e.inline_helper()
+                .call(0x007d_51a0, &engine_core::args![this, 0u32])
+                .bool()
+            {
                 let fade_value = e.global::<f32>(FADE_TARGET_VALUE);
-                start_menu_fade(e, this, TILE_SCREENSHOT, true, TRAIT_0FA9, fade_value);
+                e.inline_helper().call(
+                    0x007d_61e0,
+                    &engine_core::args![this, TILE_SCREENSHOT, true, TRAIT_0FA9, fade_value],
+                );
             }
             let timer = e.call(IDLE_TIMER_GET, &[]).u32();
             e.call(IDLE_TIMER_RESET, &args![timer]);
@@ -2437,13 +2470,15 @@ pub fn start_menu_hide_options_container(e: &mut Engine, this: Ptr<StartMenu>) {
         &args![list_at(this, LIST_OPTIONS), false],
     );
     let fade_value = e.global::<f32>(FADE_TARGET_VALUE);
-    start_menu_fade(
-        e,
-        this,
-        TILE_OPTIONS_CONTAINER,
-        false,
-        TRAIT_DEFAULT,
-        fade_value,
+    e.inline_helper().call(
+        0x007d_61e0,
+        &engine_core::args![
+            this,
+            TILE_OPTIONS_CONTAINER,
+            false,
+            TRAIT_DEFAULT,
+            fade_value
+        ],
     );
     if get_flag(e, this, FLAG_ACTION_MAPPING) {
         e.call(
@@ -2761,7 +2796,8 @@ pub fn fn_007d6550(e: &mut Engine, this: Ptr<StartMenu>) {
     if !get_flag(e, this, FLAG_SHOWING_CREDITS) {
         e.vcall(list_at(this, LIST_SAVE_LOAD).addr(), 0x1c, &[]);
         if !get_flag(e, this, FLAG_IIS_PREFADE) {
-            fn_007d6730(e, this);
+            e.inline_helper()
+                .call(0x007d_6730, &engine_core::args![this]);
         }
         if !get_flag(e, this, FLAG_INGAME) {
             let utility = e.call(SYSTEM_UTILITY_INSTANCE, &[]).u32();
@@ -2790,13 +2826,9 @@ pub fn fn_007d6550(e: &mut Engine, this: Ptr<StartMenu>) {
     if global == 0 || !(e.call(TES_GLOBAL_GET_VALUE, &args![global]).f64() > zero) {
         e.mem.set_u8(FLAG_BYTE_MAIN_LIST, 0);
         let fade_value = e.global::<f32>(FADE_TARGET_VALUE);
-        start_menu_fade(
-            e,
-            this,
-            TILE_MAIN_CONTAINER,
-            true,
-            TRAIT_DEFAULT,
-            fade_value,
+        e.inline_helper().call(
+            0x007d_61e0,
+            &engine_core::args![this, TILE_MAIN_CONTAINER, true, TRAIT_DEFAULT, fade_value],
         );
         e.call(
             OPTION_LIST_SET_ENABLED,
@@ -2840,7 +2872,8 @@ pub fn fn_007d6730(e: &mut Engine, this: Ptr<StartMenu>) {
     while !e.call(OPTION_LIST_IS_ENABLED, &args![main_list]).bool() {
         e.call(START_MENU_CHOOSE_BACK, &[]);
         if get_flag(e, this, FLAG_SAVELOAD_BACKOUT) {
-            fn_007d62e0(e, this);
+            e.inline_helper()
+                .call(0x007d_62e0, &engine_core::args![this]);
             set_flag(e, this, FLAG_SAVELOAD_BACKOUT, false);
         }
     }

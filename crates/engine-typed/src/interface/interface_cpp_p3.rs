@@ -14,7 +14,6 @@ use engine_core::typed_call;
 const MANAGER_IS_READY: u32 = 0x004b_71d0;
 /// `HUDMainMenu` functions that the static wrappers forward to: one word, a
 /// byte, a byte, nothing.
-const HUD_FORWARD_WORD: u32 = 0x0077_f2f0;
 const HUD_FORWARD_FLAG: u32 = 0x0077_f420;
 const HUD_FORWARD_SECOND_FLAG: u32 = 0x0077_f490;
 
@@ -106,7 +105,11 @@ pub fn fn_00709c00(e: &mut Engine) -> bool {
 // Typed from 00709c20
 /// Static wrapper (cdecl): forwards its argument to `0077f2f0`.
 pub fn fn_00709c20(e: &mut Engine, argument: u32) {
-    e.call(HUD_FORWARD_WORD, &args![argument]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0077_f2f0,
+        crate::interface::framed::hudmainmenu_invoke_global(e, crate::word_as(argument))
+    );
 }
 
 // Typed from 00709c40

@@ -442,7 +442,8 @@ pub fn fo_rendered_menu_on_idle(e: &mut Engine, this: Ptr<FORenderedMenu>) -> bo
         let current = x87_load32(now);
         // FCOMPP (next against now); TEST AH,5; JP: started only when next is below.
         if next < current {
-            fn_007fb100(e, this);
+            e.inline_helper()
+                .call(0x007f_b100, &engine_core::args![this]);
         }
     }
     true
@@ -1510,7 +1511,8 @@ pub fn fn_007fb480(e: &mut Engine, this: Ptr<FORenderedMenu>, time: f32) {
         e.set(this, FORenderedMenu::bVertHoldActive, 0);
         let length = f32::from_bits(x87_quiet_bits(e.global::<u32>(SHUDDER_DURATION_0101B2D0)));
         let value = f32::from_bits(x87_quiet_bits(e.global::<u32>(SHUDDER_VALUE_010181BC)));
-        fn_007fb2b0(e, this, length, value, value);
+        e.inline_helper()
+            .call(0x007f_b2b0, &engine_core::args![this, length, value, value]);
         return;
     }
     e.mem.set_u32(

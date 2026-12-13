@@ -3753,11 +3753,7 @@ pub fn startmenu_forward_string_destruct(e: &mut Engine, this: Ptr) {
 // Typed from 007e8840
 pub fn forward_set_box_as_checked(e: &mut Engine, this: Ptr) {
     const GLOBAL_2: u32 = 0xffff_ffff;
-    const FORWARD_SET_BOX_AS_CHECKED_TARGET: u32 = 0x007e_86c0;
-    e.call(
-        FORWARD_SET_BOX_AS_CHECKED_TARGET,
-        &args![this, GLOBAL_2, 0u32],
-    );
+    engine_core::typed_call!(crate::interface::FAMILY, 0x007e_86c0, crate::interface::streams::trait_select_menu_set_box_as_checked(e, crate::word_as(this), crate::word_as(GLOBAL_2), 0u8); words this, GLOBAL_2, 0u32);
 }
 
 // Typed from 007eb8a0

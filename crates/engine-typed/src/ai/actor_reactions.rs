@@ -1027,7 +1027,7 @@ pub fn reapply_dialogue_package(e: &mut Engine, this: Ptr) {
         let flag = e.call(0x004b_da70, &args![item, 6u32]).u8();
         let item = e.vcall(process, 0x148, &args![]).u32();
         let item_value = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
-        let rate = e.call(0x0070_9430, &args![item_value, flag]).f64();
+        let rate = typed_call!(crate::interface::FAMILY, 0x0070_9430, crate::interface::control::tes_object_weap_get_ammo_regen_rate(e, crate::word_as(item_value), crate::word_as(flag)); words item_value, flag);
         if rate <= zero_double(e) {
             let item = e.vcall(process, 0x148, &args![]).u32();
             let second = e.call(0x004b_da70, &args![item, 2u32]).u8();

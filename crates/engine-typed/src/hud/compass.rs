@@ -118,7 +118,6 @@ const DISCOVERED_TITLE: u32 = 0x011d_2208;
 const DISCOVERED_SOUND: u32 = 0x0106_f370;
 const SHOW_MESSAGE: u32 = 0x0076_b960;
 const EVENT: u32 = 0x005f_5950;
-const MARKER_HELPER: u32 = 0x0077_2aa0;
 const CLAMP: u32 = 0x0040_ebd0;
 const TILE_MENU: u32 = 0x00a0_3c90;
 const MENU_SHOWN: u32 = 0x0059_bb30;
@@ -681,7 +680,14 @@ pub fn update_compass(
                     e.mem.set_u32(state.addr(), reference);
                     e.mem.set_u8(state.addr() + 4, 0);
                     e.mem.set_u8(state.addr() + 5, location_changed);
-                    e.call(MARKER_HELPER, &args![state]);
+                    typed_call!(
+                        crate::interface::FAMILY,
+                        0x0077_2aa0,
+                        crate::interface::control::hudmainmenu_update_global(
+                            e,
+                            crate::word_as(state)
+                        )
+                    );
                 });
             }
         }

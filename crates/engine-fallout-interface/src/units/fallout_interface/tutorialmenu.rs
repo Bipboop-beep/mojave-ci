@@ -331,7 +331,8 @@ pub fn tutorial_menu_set_page(e: &mut Engine, this: Ptr<TutorialMenu>, mut page:
                     &args![form, 0i32, TYPE_FORM, TYPE_MESSAGE, 0i32],
                 )
                 .u32();
-            tutorial_menu_set_title_and_text(e, this, message);
+            e.inline_helper()
+                .call(0x007e_9060, &engine_core::args![this, message]);
             e.call(0x007e_9010, &engine_core::args![this]);
         }
         e.call(STRING_DESTROY, &args![text]);
@@ -586,7 +587,8 @@ fn finish_create(e: &mut Engine, root: u32, start_message: &mut u32, with_button
         return false;
     }
     let me = menu(e);
-    tutorial_menu_set_title_and_text(e, me, *start_message);
+    e.inline_helper()
+        .call(0x007e_9060, &engine_core::args![me, *start_message]);
     let me = menu(e);
     e.call(0x007e_9010, &engine_core::args![me]);
     let me = menu(e);

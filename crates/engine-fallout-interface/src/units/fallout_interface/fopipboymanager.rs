@@ -441,7 +441,8 @@ pub fn fo_pipboy_manager_init_buttons(e: &mut Engine, this: Ptr<FOPipboyManager>
             assign_named(e, slot, fallback);
         }
     }
-    fn_007fa010(e, this, 0);
+    e.inline_helper()
+        .call(0x007f_a010, &engine_core::args![this, 0u32]);
 }
 
 // Translated from 007f9840 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -764,9 +765,12 @@ pub fn fo_pipboy_manager_reset_colors(e: &mut Engine, this: Ptr<FOPipboyManager>
         );
         let colors = e.call(SYSTEM_COLORS, &args![]).u32();
         if e.call(SYSTEM_COLOR, &args![colors, 4u32, color]).bool() {
-            fn_007f7fe0(e, this, color.addr());
-            fn_007f7fb0(e, this, color.addr());
-            fo_pipboy_manager_init_light(e, this);
+            e.inline_helper()
+                .call(0x007f_7fe0, &engine_core::args![this, color.addr()]);
+            e.inline_helper()
+                .call(0x007f_7fb0, &engine_core::args![this, color.addr()]);
+            e.inline_helper()
+                .call(0x007f_9840, &engine_core::args![this]);
         }
     });
 }
@@ -1642,7 +1646,8 @@ pub fn fo_pipboy_manager_on_menu_open(e: &mut Engine, this: Ptr<FOPipboyManager>
         return;
     }
     e.call(MENU_STATE_007FA8D0, &args![this, 0u32]);
-    fo_pipboy_manager_reset_colors(e, this);
+    e.inline_helper()
+        .call(0x007f_7f40, &engine_core::args![this]);
     e.set_global(MENU_OPEN_BYTE_011D890A, 1u8);
     e.set_global(PIPBOY_OPEN_011DB378, 1u8);
     e.call(ISOLATE_MENU_ELEMENTS, &args![1u32, 1u32]);
@@ -1740,7 +1745,8 @@ pub fn fo_pipboy_manager_on_menu_close(e: &mut Engine, this: Ptr<FOPipboyManager
     let hum = this.addr() + HUM_SOUND;
     e.call(SOUND_STOP, &args![hum]);
     e.call(SOUND_RELEASE, &args![hum]);
-    fn_007fa010(e, this, 0);
+    e.inline_helper()
+        .call(0x007f_a010, &engine_core::args![this, 0u32]);
     e.call(RESTORE_MENU_ELEMENTS, &[]);
     e.call(RENDERED_MENU_007FB0B0, &args![this]);
     e.set_global(PIPBOY_OPEN_011DB378, 0u8);

@@ -823,9 +823,18 @@ pub fn fn_007a8e60(
 /// the text (unless it is a single space) is appended to the buttons text;
 /// the caller appends the `;`. `key` is the caller's local for the hotkey.
 fn parse_button_text(e: &mut Engine, entry: Ptr<MessageMenuEntry>, work: u32, key: u32) {
-    let amp = fn_007aafe0(e, work, 0x26, 0);
+    let amp = e
+        .inline_helper()
+        .call(0x007a_afe0, &engine_core::args![work, 0x26u32, 0u32])
+        .u32();
     if amp != e.global::<u32>(NPOS) {
-        let sub = fn_007ab000(e, work, key, amp.wrapping_add(1), 1);
+        let sub = e
+            .inline_helper()
+            .call(
+                0x007a_b000,
+                &engine_core::args![work, key, amp.wrapping_add(1), 1u32],
+            )
+            .u32();
         let key_text = e.call(STD_STRING_C_STR, &args![sub]).u32();
         e.call(
             STRING_APPEND,
@@ -1048,7 +1057,10 @@ pub fn message_menu_load_next_message(e: &mut Engine, this: Ptr<MessageMenu>) {
                     )
                     .u32();
                 let piece = local(0x160);
-                fn_007ab000(e, list, piece, position, semicolon.wrapping_sub(position));
+                e.inline_helper().call(
+                    0x007a_b000,
+                    &engine_core::args![list, piece, position, semicolon.wrapping_sub(position)],
+                );
                 if e.call(WORD_AT_0X14, &args![piece]).u32() > 0 {
                     let semicolon = e
                         .call(
@@ -1057,7 +1069,10 @@ pub fn message_menu_load_next_message(e: &mut Engine, this: Ptr<MessageMenu>) {
                         )
                         .u32();
                     let copy = local(0xe8);
-                    fn_007ab000(e, list, copy, position, semicolon.wrapping_sub(position));
+                    e.inline_helper().call(
+                        0x007a_b000,
+                        &engine_core::args![list, copy, position, semicolon.wrapping_sub(position)],
+                    );
                     let item_text = e.call(STD_STRING_C_STR, &args![copy]).u32();
                     let value = (e.get(cur, MessageMenuEntry::cFirstButtonResult) as i8 as i32)
                         .wrapping_add(index as i32);
@@ -1329,7 +1344,7 @@ pub fn message_menu_do_click(e: &mut Engine, this: Ptr<MessageMenu>, id: i32, ti
         if e.global::<u8>(DELETED_DURING_CHECK) != 0 {
             e.set_global(DELETED_DURING_CHECK, 0u8);
         } else {
-            message_menu_clear_message_queue_head(e);
+            e.inline_helper().call(0x007a_a530, &[]);
         }
     }
 }
@@ -1435,7 +1450,7 @@ pub fn message_menu_do_idle(e: &mut Engine, this: Ptr<MessageMenu>) {
         if e.get(this, MessageMenu::uiMessageStartTime) == 0 {
             e.call(MENU_START_FADE_IN, &args![this]);
         } else {
-            message_menu_clear_message_queue_head(e);
+            e.inline_helper().call(0x007a_a530, &[]);
             e.set(this, MessageMenu::uiMessageStartTime, 0);
         }
     } else if e.call(WORD_AT_0X24, &args![this]).u32() == 1 {
@@ -1454,7 +1469,7 @@ pub fn message_menu_do_idle(e: &mut Engine, this: Ptr<MessageMenu>) {
                     let menu_tile =
                         typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, this));
                     set_int(e, menu_tile, TRAIT_FADE, 1);
-                    message_menu_clear_message_queue_head(e);
+                    e.inline_helper().call(0x007a_a530, &[]);
                 } else {
                     e.call(MENU_START_FADE_OUT, &args![this]);
                 }
@@ -1520,7 +1535,8 @@ pub fn message_menu_clear_message_queue_head(e: &mut Engine) {
         e.call(0x007a_8df0, &[]);
     } else if menu_object(e) != 0 {
         let me = menu_object(e);
-        message_menu_load_next_message(e, Ptr::new(me));
+        e.inline_helper()
+            .call(0x007a_92e0, &engine_core::args![Ptr::<()>::new(me)]);
     }
 }
 
@@ -1768,9 +1784,18 @@ fn copy_table_setting(e: &mut Engine, buffer: u32, target_type: i32) {
 /// `;` follows the text only when the text is appended. `key` is the caller's local for the
 /// hotkey.
 fn parse_activation_text(e: &mut Engine, entry: Ptr<MessageMenuEntry>, work: u32, key: u32) {
-    let amp = fn_007aafe0(e, work, 0x26, 0);
+    let amp = e
+        .inline_helper()
+        .call(0x007a_afe0, &engine_core::args![work, 0x26u32, 0u32])
+        .u32();
     if amp != e.global::<u32>(NPOS) {
-        let sub = fn_007ab000(e, work, key, amp.wrapping_add(1), 1);
+        let sub = e
+            .inline_helper()
+            .call(
+                0x007a_b000,
+                &engine_core::args![work, key, amp.wrapping_add(1), 1u32],
+            )
+            .u32();
         let key_text = e.call(STD_STRING_C_STR, &args![sub]).u32();
         e.call(
             STRING_APPEND,
@@ -1909,7 +1934,10 @@ pub fn fn_007ab000(e: &mut Engine, this: u32, out: u32, pos: u32, count: u32) ->
         let copy = e
             .call(0x007a_b230, &engine_core::args![this, frame.addr() + 0xb])
             .u32();
-        fn_007ab050(e, out, this, pos, count, copy);
+        e.inline_helper().call(
+            0x007a_b050,
+            &engine_core::args![out, this, pos, count, copy],
+        );
     });
     out
 }

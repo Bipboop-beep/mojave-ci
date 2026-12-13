@@ -1989,6 +1989,8 @@ fn referenced_object(e: &mut Engine, id: u32, variable_id: u32) -> u32 {
     object
 }
 
+const QUEST_DELAY: u32 = 0x0079_2760;
+
 /// The `InitItem` world: the scope guard, the file, the form lookup and the log.
 fn init_item_world(e: &mut Engine) {
     second_half_world(e);
@@ -2017,7 +2019,7 @@ fn init_item_world(e: &mut Engine) {
     });
     e.register(0x0040_1170, |e, a| ret(u32::from(e.mem.u8(a[0] + 4))));
     e.register(0x0040_3e20, |_, _| ret(CONFIG + 0x600));
-    e.register(0x0079_2760, |_, _| Ret {
+    e.register(QUEST_DELAY, |_, _| Ret {
         st0: 0.0,
         ..Ret::default()
     });
@@ -2102,6 +2104,7 @@ fn scripts_init_item_quest_delay() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[QUEST_DELAY])
     .goes_by_address(&[
         0x0040_1170,
         0x0040_13e0,
@@ -2139,7 +2142,7 @@ fn scripts_init_item_quest_delay() {
         }
         e.mem
             .set_f64(CONFIG + 0x728, if variant == 2 { 2.0 } else { 0.0 });
-        e.register(0x0079_2760, |e, _| Ret {
+        e.register(QUEST_DELAY, |e, _| Ret {
             st0: e.mem.f64(CONFIG + 0x728),
             ..Ret::default()
         });

@@ -211,7 +211,6 @@ const TIME: u32 = 0x0045_7fe0;
 const SPECIAL_UPDATE_FN: u32 = 0x007d_fa30;
 const SKILLS_UPDATE_FN: u32 = 0x007d_fb00;
 /// `ListBox<..>::GetTileFor` (`007a22d0`, `RET 4`: the address of the data).
-const GET_TILE_FOR: u32 = 0x007a_22d0;
 /// The player's level (`0087f9f0`, `AX`) and name (`0055d520`); `GamePlayFormulas::
 /// GetRequiredExperiencePoints` (cdecl).
 const PLAYER_NAME: u32 = 0x0055_d520;
@@ -224,7 +223,6 @@ const MANAGER_STATE_TEST: u32 = 0x004b_71d0;
 const ROUND_UP_TO_MULTIPLE: u32 = 0x004b_d510;
 /// The page's callees: `FORenderedMenu::TriggerBurst` (`RET 0xc`) and the list's data (`007d86c0`,
 /// `RET 8`).
-const TRIGGER_BURST: u32 = 0x007f_b150;
 /// The names' compare (`00404dc0`, cdecl).
 const COMPARE_NAMES: u32 = 0x0040_4dc0;
 /// The perk list's sort, `UpdatePerks` adds with.
@@ -809,24 +807,32 @@ pub fn stats_menu_update_actor_value(e: &mut Engine, this: Ptr, value: u32) {
                 }
             }
             _ => {
-                let row = e
-                    .call(
-                        GET_TILE_FOR,
-                        &args![at.wrapping_add(SPECIAL_LIST), value_slot],
+                let row = typed_call!(
+                    crate::interface::FAMILY,
+                    0x007a_22d0,
+                    crate::interface::lanes::list_box_get_tile_for(
+                        e,
+                        crate::word_as(at.wrapping_add(SPECIAL_LIST)),
+                        crate::word_as(value_slot)
                     )
-                    .u32();
+                )
+                .addr();
                 typed_call!(
                     super::FAMILY,
                     0x007d_fa30,
                     stats_menu_special_update_fn(e, row, value)
                 );
                 let value = e.mem.u32(value_slot);
-                let row = e
-                    .call(
-                        GET_TILE_FOR,
-                        &args![at.wrapping_add(SKILL_LIST), value_slot],
+                let row = typed_call!(
+                    crate::interface::FAMILY,
+                    0x007a_22d0,
+                    crate::interface::lanes::list_box_get_tile_for(
+                        e,
+                        crate::word_as(at.wrapping_add(SKILL_LIST)),
+                        crate::word_as(value_slot)
                     )
-                    .u32();
+                )
+                .addr();
                 typed_call!(
                     super::FAMILY,
                     0x007d_fb00,
@@ -906,7 +912,16 @@ pub fn fn_007ddad0(e: &mut Engine, this: Ptr, stat: u32) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), stat);
         let list = this.addr().wrapping_add(GENERAL_LIST);
-        let row = e.call(GET_TILE_FOR, &args![list, slot]).u32();
+        let row = typed_call!(
+            crate::interface::FAMILY,
+            0x007a_22d0,
+            crate::interface::lanes::list_box_get_tile_for(
+                e,
+                crate::word_as(list),
+                crate::word_as(slot)
+            )
+        )
+        .addr();
         typed_call!(super::FAMILY, 0x007d_fc60, fn_007dfc60(e, row, stat));
     });
 }
@@ -1356,7 +1371,17 @@ pub fn stats_menu_set_current_page(e: &mut Engine, this: Ptr, page: i32) {
     let first = float_setting(e, BURST_SETTING_A);
     let second = float_setting(e, BURST_SETTING_B);
     let pipboy = in_place::pipboy(e, in_place::manager(e));
-    e.call(TRIGGER_BURST, &args![pipboy, second, first, burst]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x007f_b150,
+        crate::interface::streams::fo_rendered_menu_trigger_burst(
+            e,
+            crate::word_as(pipboy),
+            crate::word_as(second),
+            crate::word_as(first),
+            crate::word_as(burst)
+        )
+    );
     tile_set_int(e, field(e, at, MENU_TILE), USER_1, page);
     let pipboy = in_place::pipboy(e, in_place::manager(e));
     if e.mem.u8(pipboy.wrapping_add(in_place::PIPBOY_QUERY)) != 0 {
@@ -2753,7 +2778,6 @@ const TUTORIAL_SHOW_MESSAGE: u32 = 0x0071_8630;
 const RADIATION_STAGE: u32 = 0x0059_2220;
 const TILE_SET_INTEGER_VALUE: u32 = 0x0071_5c60;
 const AV_LIST_BOX_ADD_ITEM: u32 = 0x0075_4690;
-const MISC_STAT_NAME: u32 = 0x0078_a260;
 const METER_LABEL: u32 = 0x007b_52a0;
 const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
 /// `Create`'s texts: the menu file, the failure message, the list template, the black image, the
@@ -3239,7 +3263,11 @@ fn create_body(e: &mut Engine, tile: u32, text: u32, index: u32) {
             list_box_misc_stat_id_add_item(e, general, stat, 0, 0, 0)
         );
         let stat = e.mem.u32(index);
-        let name = e.call(MISC_STAT_NAME, &args![stat]).u32();
+        let name = typed_call!(
+            crate::interface::FAMILY,
+            0x0078_a260,
+            crate::interface::lanes::loadingmenu_query_setting_table(e, crate::word_as(stat))
+        );
         set_text(e, item, TRAIT_STRING, name);
         let stat = e.mem.u32(index);
         let value = engine_core::abi::RetVal::into_ret(typed_call!(

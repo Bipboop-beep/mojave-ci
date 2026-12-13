@@ -3042,9 +3042,14 @@ const PW_IN_PLACE: &[u32] = &[
     0x005f_36f0,
 ];
 
+const AMMO_REGEN_RATE: u32 = 0x0070_9430;
+const LOVE_TESTER_MENU_RUN: u32 = 0x0079_2760;
+
 /// The other families' functions the batch's typed calls reach: by address here, standing in (the
 /// leaf family's point and bound and the C runtime's `_ftol2_sse` run their translations).
 const PW_OTHER: &[u32] = &[
+    AMMO_REGEN_RATE,
+    LOVE_TESTER_MENU_RUN,
     0x0057_1760,
     // The player pass supplies its own actor and process responses.
     0x0088_43a0,
@@ -3279,7 +3284,7 @@ fn pw_answer(e: &mut Engine, a: &[u32], tag: u32, k: K) -> Ret {
 }
 
 macro_rules! pw_standins {
-    ($e:expr, $($addr:literal $k:ident),* $(,)?) => {
+    ($e:expr, $($addr:tt $k:ident),* $(,)?) => {
         $( $e.register($addr, |e, a| pw_answer(e, a, $addr, K::$k)); )*
     };
 }
@@ -3354,8 +3359,8 @@ fn player_world(e: &mut Engine, seed: u32) -> u32 {
         0x0061_55f0 Z, 0x0062_a190 Z, 0x0063_c8a0 T, 0x0063_f790 Z, 0x0066_b0d0 Z, 0x0068_a7d0 Z,
         0x0069_3ef0 Z, 0x006e_cd40 Z, 0x0070_2360 B, 0x0070_3350 N, 0x0070_38a0 I, 0x0070_3e80 Z,
         0x0070_50d0 B, 0x0070_52f0 Z, 0x0070_54f0 Z, 0x0070_5640 Z, 0x0070_5a00 B, 0x0070_62e0 B,
-        0x0070_9430 F, 0x0070_9bc0 B, 0x0070_9be0 B, 0x0070_9c40 Z, 0x0070_c3b0 F, 0x0071_6440 F,
-        0x0071_7a40 I, 0x0071_7e50 I, 0x0077_1700 Z, 0x0077_2d10 Z, 0x0077_8930 I, 0x0079_2760 F,
+        AMMO_REGEN_RATE F, 0x0070_9bc0 B, 0x0070_9be0 B, 0x0070_9c40 Z, 0x0070_c3b0 F, 0x0071_6440 F,
+        0x0071_7a40 I, 0x0071_7e50 I, 0x0077_1700 Z, 0x0077_2d10 Z, 0x0077_8930 I, LOVE_TESTER_MENU_RUN F,
         0x007a_a720 B, 0x007b_8f10 I, 0x007d_0a70 Z, 0x007f_3b40 Z, 0x007f_52c0 B, 0x0080_fb00 Z,
         0x0082_2e00 B, 0x0082_ec10 I, 0x0085_09a0 Z, 0x0085_09f0 B, 0x0085_1230 B, 0x0085_12f0 B,
         0x0087_ce50 F, 0x0088_43a0 B, 0x0088_46e0 W, 0x0088_49c0 B, 0x0088_4f80 Z, 0x0088_5520 B,

@@ -307,7 +307,6 @@ const CALENDAR_GET_DATE_STRING: u32 = 0x0086_7970;
 const PRINT_WARNING: u32 = 0x005b_5e40;
 const TUTORIAL_SHOW_MESSAGE: u32 = 0x0071_8630;
 const INITIALIZE_TABLINE: u32 = 0x0070_7be0;
-const LIST_BOX_GET_TILE_FOR: u32 = 0x007a_22d0;
 const SET_TILE_TEXTURE: u32 = 0x00bb_7a10;
 const SOUND_LIST_CONSTRUCT: u32 = 0x0076_b930;
 const SOUND_LIST_DESTRUCT: u32 = 0x0076_b8a0;
@@ -1429,12 +1428,16 @@ pub fn map_menu_update_current_page(e: &mut Engine, this: Ptr) {
                     map_menu_update_notes(e, Ptr::new(menu))
                 );
                 if e.mem.u32(at.wrapping_add(SELECTED_NOTE)) != 0 && e.mem.u8(CHALLENGE_MODE) == 0 {
-                    let tile = e
-                        .call(
-                            LIST_BOX_GET_TILE_FOR,
-                            &args![at.wrapping_add(NOTES), at.wrapping_add(SELECTED_NOTE)],
+                    let tile = typed_call!(
+                        crate::interface::FAMILY,
+                        0x007a_22d0,
+                        crate::interface::lanes::list_box_get_tile_for(
+                            e,
+                            crate::word_as(at.wrapping_add(NOTES)),
+                            crate::word_as(at.wrapping_add(SELECTED_NOTE))
                         )
-                        .u32();
+                    )
+                    .addr();
                     let note = e.mem.u32(at.wrapping_add(SELECTED_NOTE));
                     typed_call!(
                         super::FAMILY,
@@ -1780,7 +1783,16 @@ pub fn map_menu_update_quests(e: &mut Engine, this: Ptr) {
     }
     let tile = e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), active);
-        e.call(LIST_BOX_GET_TILE_FOR, &args![quests, slot]).u32()
+        typed_call!(
+            crate::interface::FAMILY,
+            0x007a_22d0,
+            crate::interface::lanes::list_box_get_tile_for(
+                e,
+                crate::word_as(quests),
+                crate::word_as(slot)
+            )
+        )
+        .addr()
     });
     e.vcall(at, CLICK_SLOT, &args![0x17u32, tile]);
     if e.call(MANAGER_STATE_TEST, &args![]).bool() {
@@ -1823,7 +1835,18 @@ fn add_objective(e: &mut Engine, node: u32, slot: u32, quests: u32, objectives: 
         let done = quest_done(e, e.mem.u32(slot));
         set_item_alpha(e, tile, done);
     }
-    if e.call(LIST_BOX_GET_TILE_FOR, &args![quests, slot]).u32() != 0 {
+    if typed_call!(
+        crate::interface::FAMILY,
+        0x007a_22d0,
+        crate::interface::lanes::list_box_get_tile_for(
+            e,
+            crate::word_as(quests),
+            crate::word_as(slot)
+        )
+    )
+    .addr()
+        != 0
+    {
         return;
     }
     let quest = e.mem.u32(slot);

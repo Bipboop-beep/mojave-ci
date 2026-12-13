@@ -1670,8 +1670,11 @@ fn location_world(e: &mut Engine) {
         }
         ret(at)
     });
-    e.register(0x0078_d6b0, |_, _| Ret::default());
+    e.register(WRITE_LOCATION, |_, _| Ret::default());
 }
+
+const WRITE_LOCATION: u32 = 0x0078_d6b0;
+const READ_LOCATION: u32 = 0x0078_d770;
 
 #[test]
 fn global_data_0084c490() {
@@ -1683,6 +1686,7 @@ fn global_data_0084c490() {
     .goes_by_address(&[
         0x0043_6aa0,
         0x004f_d3e0,
+        WRITE_LOCATION,
         0x0084_c580,
         0x0086_5df0,
         0x0086_5e50,
@@ -1998,6 +2002,7 @@ fn global_data_0084c330() {
 fn global_data_0084c5a0() {
     Diff::new(entry!(0x0084c5a0, global_data::fn_0084c5a0(u32)))
         .family(&leaf::LEAVES)
+        .goes_by_address(&[READ_LOCATION])
         .goes_by_address(&[
             0x0040_1170,
             0x0040_3df0,
@@ -2053,7 +2058,7 @@ fn global_data_0084c5a0() {
                 ret(if a[0] == 0x000d_a726 { 0 } else { a[0] })
             });
             e.register(0x00ec_43fb, |_, a| ret(a[0]));
-            e.register(0x0078_d770, |_, _| Ret::default());
+            e.register(READ_LOCATION, |_, _| Ret::default());
             e.register(0x0040_1170, |e, a| ret(u32::from(e.mem.u8(a[0] + 4))));
             e.register(0x008d_6f30, |e, a| ret(e.mem.u32(0x1000) ^ a[0]));
             e.register(0x0043_0830, |e, _| {

@@ -72,12 +72,14 @@ pub mod blackjack_menu;
 pub mod caravan_menu;
 pub mod companion_wheel_menu;
 pub mod components;
+pub mod control;
 pub mod conversation;
 pub mod destroy;
 pub mod dialogue_item;
 pub mod dialogue_response;
 pub mod dialogue_run;
 pub mod fields;
+pub mod framed;
 pub mod hotkeys_wheel;
 pub mod interface_cpp;
 pub mod interface_cpp_p2;
@@ -85,6 +87,7 @@ pub mod interface_cpp_p3;
 pub mod interface_ranges;
 pub mod item_list_box;
 pub mod item_mod_menu;
+pub mod lanes;
 pub mod lifecycle;
 pub mod lock_pick_menu;
 pub mod map_menu;
@@ -104,6 +107,7 @@ pub mod repair_services_menu;
 pub mod roulette_menu;
 pub mod small_units;
 pub mod stats_menu;
+pub mod streams;
 
 /// This family's bit: what each `typed_call!` of it names.
 pub const FAMILY: FamilyId = FamilyId::new(44);
@@ -157,6 +161,10 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(methods::funcs());
     all.extend(operations::funcs());
     all.extend(components::funcs());
+    all.extend(framed::funcs());
+    all.extend(control::funcs());
+    all.extend(lanes::funcs());
+    all.extend(streams::funcs());
     all.extend(records::funcs());
     all
 }

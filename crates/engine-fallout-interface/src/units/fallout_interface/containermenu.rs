@@ -1103,7 +1103,15 @@ fn click_item(e: &mut Engine, this: Ptr<ContainerMenu>) {
         let reference = e.get(this, ContainerMenu::pContainerRef);
         let player = player_actor(e);
         let item = current_item(e);
-        if !fn_0075d510(e, this, item, player, reference) && !companion_take {
+        if !e
+            .inline_helper()
+            .call(
+                0x0075_d510,
+                &engine_core::args![this, item, player, reference],
+            )
+            .bool()
+            && !companion_take
+        {
             let list = e.get(this, ContainerMenu::plbCurrListbox);
             e.call(LIST_SAVE_STATE, &args![list]);
             let list = e.get(this, ContainerMenu::plbCurrListbox);
@@ -1784,7 +1792,10 @@ pub fn container_menu_switch_container(
     } else {
         e.get(this, ContainerMenu::pContainerRef)
     };
-    let special = fn_0075d510(e, this, item, to, from);
+    let special = e
+        .inline_helper()
+        .call(0x0075_d510, &engine_core::args![this, item, to, from])
+        .bool();
     let extra = if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, item)) != 0 {
         let list = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, item));
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, list));
@@ -2496,7 +2507,7 @@ pub fn container_menu_do_gamepad_up_event(
         e.vcall(this.addr(), 0xc, &args![10u32, 0u32]);
         true
     } else if button == 10 {
-        container_menu_close(e);
+        e.inline_helper().call(0x0075_b750, &[]);
         true
     } else {
         false
@@ -2565,10 +2576,16 @@ pub fn container_menu_take_all_fn(e: &mut Engine, tile: u32, item: u32) {
         let count = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, item))
             .into_ret()
             .i32();
-        let value = container_menu_get_stolen_value(e, menu, item, count, 1);
+        let value = e
+            .inline_helper()
+            .call(0x0075_e240, &engine_core::args![menu, item, count, 1u8])
+            .i32();
         let total = e.get(menu, ContainerMenu::iValueStolen).wrapping_add(value);
         e.set(menu, ContainerMenu::iValueStolen, total);
-        let passed = container_menu_pickpocket_check(e, menu, actor, value);
+        let passed = e
+            .inline_helper()
+            .call(0x0075_e0b0, &engine_core::args![menu, actor, value])
+            .bool();
         e.set(menu, ContainerMenu::bPickpocketFail, u8::from(!passed));
     }
     let extra = first_extra_list(e, item);

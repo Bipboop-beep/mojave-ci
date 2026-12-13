@@ -8,6 +8,8 @@
 mod locks;
 use engine as _;
 
+const AMMO_REGEN_RATE: u32 = 0x0070_9430;
+
 #[path = "typed_ai_actor/actor_core_life.rs"]
 mod actor_core_life;
 #[path = "typed_ai_actor/actor_core_packages.rs"]

@@ -415,7 +415,7 @@ fn level_of_detail(e: &mut Engine, actor: u32, player: u32, skeleton: u32, contr
         let mut far = false;
         let owner = e.vcall(skeleton, 0x10, &[]).u32();
         if owner != 0 {
-            let divisor = e.call(0x007d_1d00, &args![3u32]).f64();
+            let divisor = typed_call!(crate::interface::FAMILY, 0x007d_1d00, crate::interface::lanes::startmenu_get_float_table(e, crate::word_as(3u32)); registers 3u32).f64();
             // `FDIVR dword` (`00887099`), stored.
             #[allow(clippy::cast_possible_truncation)]
             let quotient = x87_div(x87_load32(lod.to_bits()), divisor) as f32;

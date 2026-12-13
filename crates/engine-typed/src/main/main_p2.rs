@@ -1280,7 +1280,14 @@ pub fn main_render_menu_background(e: &mut Engine, this: Ptr) {
             0x004b_7210,
             crate::game_update::readers::platform_swap_word(e)
         );
-        let image_space = e.call(0x0071_8ab0, &args![interface]).u32();
+        let image_space = typed_call!(
+            crate::interface::FAMILY,
+            0x0071_8ab0,
+            crate::interface::framed::interface_manager_get_current_imagespace_mod(
+                e,
+                crate::word_as(interface)
+            )
+        );
         let modifier = e.call(0x005d_2860, &args![]).u32();
         e.call(0x0052_9c90, &args![modifier]);
         if image_space != 0 {

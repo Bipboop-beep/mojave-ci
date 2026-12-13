@@ -356,7 +356,7 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0081_0610, logged::<0x43>);
     e.register(0x0049_4390, writes::<0x45, 1, 3>);
     e.register(0x004e_af60, logged::<0x46>);
-    e.register(0x007d_1d00, logged_float::<0x48>);
+    e.register(START_MENU_FLOAT, logged_float::<0x48>);
     e.register(0x006d_2c20, logged_float::<0x49>);
     e.register(0x00b4_f5c0, logged::<0x4a>);
     e.register(0x004b_6e70, logged::<0x4b>);
@@ -899,8 +899,11 @@ const IN_PLACE: &[u32] = &[
     0x006d_2c00,
 ];
 
+const START_MENU_FLOAT: u32 = 0x007d_1d00;
+
 /// The other families' typed callees, by address in these tests.
 const BY_ADDRESS: &[u32] = &[
+    START_MENU_FLOAT,
     0x0080_f790,
     0x006d_2c00,
     0x0048_3710,

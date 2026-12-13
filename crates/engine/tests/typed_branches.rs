@@ -208,6 +208,9 @@ mod havok;
 #[path = "typed_branches/interface.rs"]
 mod interface;
 
+#[path = "typed_branches/interface_steps.rs"]
+mod interface_steps;
+
 #[path = "typed_branches/magic.rs"]
 mod magic;
 
@@ -267,6 +270,18 @@ mod components_magic;
 
 #[path = "typed_branches/components_misc.rs"]
 mod components_misc;
+
+#[path = "typed_branches/framed_interface.rs"]
+mod framed_interface;
+
+#[path = "typed_branches/control_interface.rs"]
+mod control_interface;
+
+#[path = "typed_branches/lanes_interface.rs"]
+mod lanes_interface;
+
+#[path = "typed_branches/streams_interface.rs"]
+mod streams_interface;
 
 #[path = "typed_branches/components_scripts.rs"]
 mod components_scripts;

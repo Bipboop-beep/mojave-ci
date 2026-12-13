@@ -455,7 +455,10 @@ fn text_manager(e: &Engine, this: u32) -> Ptr {
 /// the text and the visibility, and the index.
 fn add_text(e: &mut Engine, this: u32, text: u32, value: u32, visible: u32, index: i32) {
     let manager = text_manager(e, this);
-    computers_menu_animating_text_manager_add_item(e, manager, text, value, visible, index);
+    e.inline_helper().call(
+        0x0075_9da0,
+        &engine_core::args![manager, text, value, visible, index],
+    );
 }
 
 // Translated from 007577f0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -973,8 +976,12 @@ pub fn computers_menu_do_idle(e: &mut Engine, this: Ptr) {
     if word(e, this, 0x24) == 2 {
         return;
     }
-    computers_menu_animating_text_manager_update(e, text_manager(e, this));
-    fn_007585a0(e, Ptr::new(this));
+    {
+        let words = engine_core::args![text_manager(e, this)];
+        e.inline_helper().call(0x0075_98d0, &words)
+    };
+    e.inline_helper()
+        .call(0x0075_85a0, &engine_core::args![Ptr::<()>::new(this)]);
     let manager = text_manager(e, this);
     if e.call(TEXT_LIST_COUNT, &args![manager]).u32() == 0 {
         let mode = word(e, this, 0xb0) as i32;
@@ -984,7 +991,8 @@ pub fn computers_menu_do_idle(e: &mut Engine, this: Ptr) {
                 e.set_global(INTRO_END_TIME_011D93C4, time);
                 set_word(e, this, 0xb0, 1);
             } else if mode == 1 && now(e) > e.global::<u32>(INTRO_END_TIME_011D93C4) {
-                computers_menu_finish_intro(e, Ptr::new(this));
+                e.inline_helper()
+                    .call(0x0075_8d30, &engine_core::args![Ptr::<()>::new(this)]);
             }
         } else if e.mem.u8(this.wrapping_add(0xc1)) != 0 {
             e.call(
@@ -1293,11 +1301,16 @@ pub fn computers_menu_finish_intro(e: &mut Engine, this: Ptr) {
     let tile = word(e, this, 0x28);
     let value = get_value(e, tile, TRAIT_STRING);
     let terminal = word(e, this, 0xa8);
-    let text = fn_00758fe0(e, Ptr::new(terminal));
+    let text = e
+        .inline_helper()
+        .call(0x0075_8fe0, &engine_core::args![Ptr::<()>::new(terminal)])
+        .u32();
     add_text(e, this, text, value, visible, 2);
     centre_tile(e, this, 0x28, |e| {
         let terminal = word(e, this, 0xa8);
-        fn_00758fe0(e, Ptr::new(terminal))
+        e.inline_helper()
+            .call(0x0075_8fe0, &engine_core::args![Ptr::<()>::new(terminal)])
+            .u32()
     });
     let tile = word(e, this, 0x48);
     let visible = get_value_q(e, tile, TRAIT_VISIBLE);
@@ -1498,13 +1511,9 @@ pub fn computers_menu_redisplay(e: &mut Engine, tile: u32, item: u32) {
             let value = get_value(e, tile, TRAIT_0X1004);
             let text = first_word(e, line.addr());
             let manager = e.call(0x0075_96d0, &[]).u32();
-            computers_menu_animating_text_manager_add_item(
-                e,
-                Ptr::new(manager),
-                text,
-                value,
-                visible,
-                -1,
+            e.inline_helper().call(
+                0x0075_9da0,
+                &engine_core::args![Ptr::<()>::new(manager), text, value, visible, -1i32],
             );
         }
         e.call(STRING_DESTROY_004037D0, &args![line]);

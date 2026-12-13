@@ -23,6 +23,7 @@ const ELAPSED_TIMER: u32 = 0x011f_6394;
 /// What the stand-ins answer: the quest's delay (a double), the line loop's result, whether a save
 /// loads, the form being loaded's header, the looked-up form, the cast, the name, whether the
 /// allocator answers null.
+const QUEST_DELAY: u32 = 0x0079_2760;
 const ANSWER_QUEST_DELAY: u32 = CONFIG + 8;
 const ANSWER_RUN: u32 = CONFIG + 0x10;
 const ANSWER_LOADING: u32 = CONFIG + 0x14;
@@ -66,7 +67,7 @@ fn world(e: &mut Engine) {
     }
     e.map(CONFIG, 0x1000);
     e.register(0x0040_3e20, |_, a| ret(a[0] - 0x011c_ac68 + SETTING));
-    e.register(0x0079_2760, |e, _| ret_f(e.mem.f64(ANSWER_QUEST_DELAY)));
+    e.register(QUEST_DELAY, |e, _| ret_f(e.mem.f64(ANSWER_QUEST_DELAY)));
     e.register(0x0040_b460, |e, a| {
         let n = e.mem.u32(a[0]).wrapping_add(1);
         e.mem.set_u32(a[0], n);
@@ -193,6 +194,7 @@ fn scripts_run() {
         run::script_run(Ptr<_>, u32, u32, u32, u8) -> bool
     ))
     .common()
+    .goes_by_address(&[QUEST_DELAY])
     .inputs(&[
         Input::Of(&[2, 4, 5, 0x40]),
         Input::Flag,

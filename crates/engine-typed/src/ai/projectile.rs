@@ -644,7 +644,15 @@ pub fn projectile_check_shot_behind_wall(e: &mut Engine, this: Ptr<Projectile>) 
         let filter_word = e.mem.u32(filter);
         e.call(0x004a_3f70, &args![pick, filter_word]);
         e.call(0x004a_3da0, &args![pick, eye]);
-        e.call(0x007f_68a0, &args![pick, ray]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x007f_68a0,
+            crate::interface::framed::vatsmenu_invoke_convert_4_a3_e00(
+                e,
+                crate::word_as(pick),
+                crate::word_as(ray)
+            )
+        );
         typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_3a70,
@@ -7158,7 +7166,15 @@ pub fn projectile_run_target_pick(e: &mut Engine, this: Ptr<Projectile>) -> bool
         let word = e.mem.u32(filter);
         e.call(0x004a_3f70, &args![pick, word]);
         e.call(0x004a_3da0, &args![pick, start]);
-        e.call(0x007f_68a0, &args![pick, ray]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x007f_68a0,
+            crate::interface::framed::vatsmenu_invoke_convert_4_a3_e00(
+                e,
+                crate::word_as(pick),
+                crate::word_as(ray)
+            )
+        );
         typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_3a70,
@@ -7816,7 +7832,15 @@ fn refine_hit(e: &mut Engine, frame: u32, pick: u32, node: u32, take: bool) -> b
     let word = e.mem.u32(info.addr());
     e.call(0x004a_3f70, &args![short_pick, word]);
     e.call(0x004a_3da0, &args![short_pick, start]);
-    e.call(0x007f_68a0, &args![short_pick, direction]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x007f_68a0,
+        crate::interface::framed::vatsmenu_invoke_convert_4_a3_e00(
+            e,
+            crate::word_as(short_pick),
+            crate::word_as(direction)
+        )
+    );
     typed_call!(
         crate::cell_refs::FAMILY,
         0x004a_3a70,
