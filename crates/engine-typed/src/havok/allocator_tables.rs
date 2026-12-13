@@ -1,4 +1,5 @@
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
+use crate::native::Real;
 
 fn component_allocate_2(e: &mut Engine, size: u32) -> u32 {
     const SLOT: u32 = 4;
@@ -2718,12 +2719,8 @@ pub fn draw_pivots(e: &mut Engine, this: Ptr, first_word: u32, second_word: u32)
     const FIELD_C0: u32 = 0xc0;
     let at = this.addr();
     for (from, to, colour) in [(FROM, TO, COLOUR), (FROM_2, TO_2, u32::MAX)] {
-        let product = (crate::native::Main24::narrow(f64::from(f32::from_bits(
-            engine_core::x87::x87_quiet_bits(e.mem.u32(at + FIELD_1C)),
-        ))) * crate::native::Main24::narrow(f64::from(f32::from_bits(
-            engine_core::x87::x87_quiet_bits(e.mem.u32(at + FIELD_8)),
-        ))))
-        .wide();
+        let (first, second) = (e.mem.u32(at + FIELD_1C), e.mem.u32(at + FIELD_8));
+        let product = at_precision!((R::load(first) * R::load(second)).wide());
         let scale = engine_core::x87::x87_quiet_bits(crate::native::to_float(product).to_bits());
         e.call(
             0x00e1_0bf0,
@@ -3621,27 +3618,19 @@ pub fn hkp_mopp_assembler_node_info_update_extents(
     let (this, node, origin) = (this.addr(), node.addr(), origin.addr());
     for lane in 0..COUNT {
         let scale = engine_core::x87::x87_quiet(e.mem.f32(origin + FIELD_C));
-        let difference =
-            (crate::native::Main24::narrow(f64::from(e.mem.f32((node + FIELD_C) + VALUE * lane)))
-                - crate::native::Main24::narrow(f64::from(e.mem.f32(origin + VALUE_2 * lane))))
-            .wide();
-        let product = crate::native::to_float(
-            (crate::native::Main24::narrow(difference)
-                * crate::native::Main24::narrow(f64::from(scale)))
-            .wide(),
-        );
+        let bound = e.mem.u32((node + FIELD_C) + VALUE * lane);
+        let start = e.mem.u32(origin + VALUE_2 * lane);
+        let product = f32::from_bits(at_precision!(
+            ((R::load(bound) - R::load(start)) * R::load(scale.to_bits())).store()
+        ));
         let low = e.call(0x00cb_fe20, &args![product.to_bits()]).u32();
         e.mem.set_u32((this + FIELD_C) + VALUE * lane, low);
         let scale = engine_core::x87::x87_quiet(e.mem.f32(origin + FIELD_C));
-        let difference =
-            (crate::native::Main24::narrow(f64::from(e.mem.f32((node + FIELD_10) + VALUE * lane)))
-                - crate::native::Main24::narrow(f64::from(e.mem.f32(origin + VALUE_2 * lane))))
-            .wide();
-        let product = crate::native::to_float(
-            (crate::native::Main24::narrow(difference)
-                * crate::native::Main24::narrow(f64::from(scale)))
-            .wide(),
-        );
+        let bound = e.mem.u32((node + FIELD_10) + VALUE * lane);
+        let start = e.mem.u32(origin + VALUE_2 * lane);
+        let product = f32::from_bits(at_precision!(
+            ((R::load(bound) - R::load(start)) * R::load(scale.to_bits())).store()
+        ));
         let high = e
             .call(0x00cb_fe20, &args![product.to_bits()])
             .u32()
@@ -3682,15 +3671,10 @@ pub fn print_single_node_values(e: &mut Engine, stream: u32, total: f32, node: P
             total.to_bits(),
         ))) > 0.0f64
         {
-            let percent = (crate::native::Main24::narrow(
-                (crate::native::Main24::narrow(f64::from(f32::from_bits(
-                    engine_core::x87::x87_quiet_bits(e.mem.u32(node + FIELD_4)),
-                ))) * crate::native::Main24::narrow(e.mem.f64(HUNDRED)))
-                .wide(),
-            ) / crate::native::Main24::narrow(f64::from(f32::from_bits(
-                engine_core::x87::x87_quiet_bits(total.to_bits()),
-            ))))
-            .wide();
+            let (value, hundred) = (e.mem.u32(node + FIELD_4), e.mem.f64(HUNDRED));
+            let percent = at_precision!(
+                (R::load(value) * R::narrow(hundred) / R::load(total.to_bits())).wide()
+            );
             e.call(
                 0x00cb_0f60,
                 &args![buffer, ARGUMENT, RECORD, name, count, percent],
@@ -4273,10 +4257,9 @@ pub fn update_current_gear(
     let out = output.addr();
     let shifting = e.mem.u8(out + FIELD_F) != 0;
     let countdown = engine_core::x87::x87_quiet(e.mem.f32(out + FIELD_10));
-    let difference = (crate::native::Main24::narrow(f64::from(countdown))
-        - crate::native::Main24::narrow(engine_core::x87::x87_m32(delta_time.to_bits())))
-    .wide();
-    let remaining = f32::from_bits(crate::native::to_float(difference).to_bits());
+    let remaining = f32::from_bits(at_precision!(
+        (R::load(countdown.to_bits()) - R::load(delta_time.to_bits())).store()
+    ));
     e.mem.set_f32(out + FIELD_10, remaining);
     if shifting && (remaining <= 0.0f32) {
         e.mem.set_u8(out + FIELD_F, 0);
@@ -4690,43 +4673,27 @@ pub fn update_query_recurse(e: &mut Engine, this: Ptr, shape: Ptr, settings: Ptr
     let t = this.addr();
     let shape = shape.addr();
     e.mem.set_u32(t + FIELD_40, stack);
-    let divisor = f64::from(f32::from_bits(engine_core::x87::x87_quiet_bits(
-        e.mem.u32(shape + FIELD_1C),
-    )));
-    let scale_bits = crate::native::to_float(
-        (crate::native::Main24::narrow(1.0f64) / crate::native::Main24::narrow(divisor)).wide(),
-    )
-    .to_bits();
+    let divisor = e.mem.u32(shape + FIELD_1C);
+    let scale_bits = at_precision!((R::ONE / R::load(divisor)).store());
     e.mem.set_u32(t + FIELD_10, scale_bits);
     for word in 0..COUNT {
         let bits = e.mem.u32((shape + FIELD_10) + VALUE * word);
         e.mem.set_u32((t + FIELD_20) + VALUE * word, bits);
     }
     e.mem.set_u8(t + FIELD_C0, 0);
-    let scale = f64::from(f32::from_bits(engine_core::x87::x87_quiet_bits(
-        e.mem.u32(t + FIELD_10),
-    )));
-    let product = (crate::native::Main24::narrow(scale)
-        * crate::native::Main24::narrow(e.mem.f64(BOUND_SCALE_DOUBLE)))
-    .wide();
+    let scale = e.mem.u32(t + FIELD_10);
+    let bound_scale = e.mem.f64(BOUND_SCALE_DOUBLE);
+    let product = at_precision!((R::load(scale) * R::narrow(bound_scale)).store());
     for word in 0..COUNT {
         let bits = e.mem.u32(settings.addr() + VALUE * word);
         e.mem.set_u32((t + FIELD_B0) + VALUE * word, bits);
     }
-    let half_range = f64::from(f32::from_bits(engine_core::x87::x87_quiet_bits(
-        crate::native::to_float(product).to_bits(),
-    )));
+    let half_range = engine_core::x87::x87_quiet_bits(product);
     let two = e.mem.f64(TWO_DOUBLE);
     e.mem.set_u32(t + FIELD_30, u32::MAX);
     e.mem.set_u32(t + FIELD_AC, 0);
-    let lower = crate::native::to_float(
-        (crate::native::Main24::narrow(-half_range) * crate::native::Main24::narrow(two)).wide(),
-    )
-    .to_bits();
-    let upper = crate::native::to_float(
-        (crate::native::Main24::narrow(half_range) * crate::native::Main24::narrow(two)).wide(),
-    )
-    .to_bits();
+    let lower = at_precision!((-R::load(half_range) * R::narrow(two)).store());
+    let upper = at_precision!((R::load(half_range) * R::narrow(two)).store());
     for pair in 0..COUNT_2 {
         e.mem.set_u32(
             (t + FIELD_44) + VALUE_2 * pair,
