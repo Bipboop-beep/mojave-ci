@@ -225,7 +225,7 @@ fn stand_ins(e: &mut Engine) {
         0x0041_ce50 => NOTHING, 0x0041_d700 => NOTHING, 0x0042_2480 => NOTHING,
         0x0045_8e20 => NOTHING, 0x0047_eb90 => NOTHING, 0x0049_bdc0 => NOTHING,
         0x0056_1500 => NOTHING, 0x0059_ce80 => NOTHING, 0x005b_a130 => NOTHING,
-        0x0081_9a70 => NOTHING, 0x008f_e8f0 => NOTHING, 0x008f_e960 => NOTHING,
+        0x0081_9a70 => NOTHING,
         0x0090_5330 => NOTHING, 0x0097_f820 => NOTHING,
         0x004a_0c90 => NOTHING, 0x004a_39f0 => NOTHING, 0x004a_3a70 => NOTHING,
         0x004a_3bc0 => NOTHING, 0x004a_3c20 => NOTHING, 0x004a_3da0 => NOTHING,

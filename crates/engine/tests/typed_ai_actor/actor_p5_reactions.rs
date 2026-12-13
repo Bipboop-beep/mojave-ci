@@ -680,6 +680,8 @@ fn actor_p5_reactions_magic_target_thunks() {
         0x008b_0db0,
         actor_reactions::magic_target_permanent_modifier(Ptr<_>, u8) -> f32
     ))
+    // `00937760`'s list walk (the node's item, its value byte and the next node), in place.
+    .ignore_calls(&[0x0068_15c0, 0x0093_73f0, 0x0072_6070])
     .on_world(FEW, &[Input::Of(&[0, 0x13, 0xff])], |w, case| {
         vec![w.actor + 0xa4, case.word(1)]
     })

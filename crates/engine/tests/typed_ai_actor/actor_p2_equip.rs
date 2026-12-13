@@ -140,7 +140,6 @@ const STAND_INS: &[(u32, u32)] = &[
     (0x005f_5950, T_ZERO),
     (0x0095_e6f0, T_ZERO),
     (0x0080_f7d0, T_USE),
-    (0x0095_ea30, T_ZERO),
     (0x0070_5990, T_PIPBOY),
     (0x007f_a990, T_ZERO),
     (0x0046_16c0, T_SOUND),
