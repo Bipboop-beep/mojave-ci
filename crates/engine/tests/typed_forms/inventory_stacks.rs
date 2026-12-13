@@ -2504,6 +2504,14 @@ fn prepare_gold_amount_adds_the_container_and_the_changes(e: &mut Engine, stage:
 
     e.call(0x004cb320, &args![this]);
     e.set(Ptr::<ItemChange>::new(extra_gold), ItemChange::count, 0);
+    if stage == 4 {
+        return args![this].to_vec();
+    }
+
+    // Container gold with no change entry that sums below zero is negated (`004cb3f2`).
+    e.call(0x004cb320, &args![this]);
+    let coins = big_form(e, 0x1e, 0);
+    give_container(e, owner, &[(-40, coins)]);
     args![this].to_vec()
 }
 
@@ -3826,7 +3834,7 @@ fn inventory_inventory_changes_get_gold_amount() {
     ))
     .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0])
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_gold_amount_adds_the_container_and_the_changes(e, 0),
@@ -3834,6 +3842,7 @@ fn inventory_inventory_changes_get_gold_amount() {
         2 => prepare_gold_amount_adds_the_container_and_the_changes(e, 2),
         3 => prepare_gold_amount_adds_the_container_and_the_changes(e, 3),
         4 => prepare_gold_amount_adds_the_container_and_the_changes(e, 4),
+        5 => prepare_gold_amount_adds_the_container_and_the_changes(e, 5),
         _ => unreachable!(),
     })
     .run()
