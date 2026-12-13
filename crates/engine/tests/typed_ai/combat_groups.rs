@@ -2393,6 +2393,17 @@ fn combat_movement_restrictions_update_timer_expired_paths() {
                 Answer(0x0040_3e20, &[At(7)]),
                 Answer(0x008d_7f40, &[Sample(9)]),
             ],
+            &[
+                Arguments(&[At(0), Sample(1)]),
+                Region(0, 8),
+                Region(7, 4),
+                Set32(Member(0, 4), Bits(3)),
+                Answer(0x008d_7f80, &[Zero]),
+                Answer(0x0097_ae90, &[Sample(4)]),
+                Answer(0x009c_ff90, &[Bits(1)]),
+                Answer(0x0040_3e20, &[At(7)]),
+                Answer(0x008d_7f40, &[Sample(9)]),
+            ],
         ],
         true,
     )
