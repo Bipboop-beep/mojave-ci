@@ -1099,6 +1099,7 @@ fn scripts_read_operand() {
     .goes_by_address(&[FORM_TYPE_OF, FORM_FLAG_BIT_3])
     .goes_by_address(&[0x0044_59e0])
     .goes_by_address(&[0x0057_6260])
+    .goes_by_address(&[0x004b_dea0])
     .inputs(&[
         Input::Of(operands),
         Input::Flag,
@@ -5541,7 +5542,7 @@ fn scripts_stage_item_log_entry_walks_the_record() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0040_1170, 0x0048_4e60, 0x0040_37f0])
+    .goes_by_address(&[0x0040_1170, 0x0048_4e60, 0x0040_37f0, 0x0047_39b0])
     .goes_by_address(&[0x0040_1660])
     .goes_by_address(&[0x0040_1660])
     .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0])
