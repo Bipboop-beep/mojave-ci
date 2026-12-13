@@ -4009,14 +4009,35 @@ fn initialize_step_2_paths() {
 
 #[test]
 fn hkmatrix3_query_x87_sqrt_paths() {
+    // Row 0 sums to 1.0; row 1's first square rounded to 24 bits is 3 * 2^-24, which ties with
+    // 1.0, while its exact square falls below the tie: only the main thread's rounded product
+    // (00cd5361 FMULP, then 00cd5366 FADDP and the float store) gives 1 + 2^-23.
+    const ONE: u32 = 0x3f80_0000;
+    const SQUARE_TIES_WITH_ONE: u32 = 0x39dd_b3d7;
     Diff::new(entry!(0x00cd_5340, constraint_context::hkmatrix3_query_x87_sqrt(Ptr) -> f64))
         .family(&HAVOK)
         .with_paths(
-            &[&[
-                Arguments(&[At(0)]),
-                Region(0, 0x2c),
-                Answer(0x00ec_6040, &[Sample(10)]),
-            ]],
+            &[
+                &[
+                    Arguments(&[At(0)]),
+                    Region(0, 0x2c),
+                    Answer(0x00ec_6040, &[Sample(10)]),
+                ],
+                &[
+                    Arguments(&[At(0)]),
+                    Region(0, 0x2c),
+                    Set32(Member(0, 0), Bits(ONE)),
+                    Set32(Member(0, 4), Bits(SQUARE_TIES_WITH_ONE)),
+                    Set32(Member(0, 8), Zero),
+                    Set32(Member(0, 0x10), Zero),
+                    Set32(Member(0, 0x14), Zero),
+                    Set32(Member(0, 0x18), Zero),
+                    Set32(Member(0, 0x20), Zero),
+                    Set32(Member(0, 0x24), Zero),
+                    Set32(Member(0, 0x28), Zero),
+                    Answer(0x00ec_6040, &[Sample(10)]),
+                ],
+            ],
             true,
         )
         .run()
