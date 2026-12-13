@@ -95,7 +95,7 @@ fn component_detection_state(e: &mut Engine, this: Ptr, actor: u32, which: u32) 
     e.vcall(this.addr(), SLOT, &args![actor, which]).u32()
 }
 
-fn component_ensure_value_cache(e: &mut Engine, base: u32) -> u32 {
+pub(super) fn component_ensure_value_cache(e: &mut Engine, base: u32) -> u32 {
     const FIELD_428: u32 = 0x428;
     const VALUE_CACHE_SIZE: u32 = 0x268;
     if e.mem.u32(base + FIELD_428) == 0 {
@@ -239,7 +239,7 @@ fn component_finish_beam(e: &mut Engine, this: Ptr) -> Ptr {
     this
 }
 
-fn component_controller_state(e: &mut Engine, controller: u32) -> u32 {
+pub(super) fn component_controller_state(e: &mut Engine, controller: u32) -> u32 {
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0058_6150,
@@ -248,7 +248,7 @@ fn component_controller_state(e: &mut Engine, controller: u32) -> u32 {
     .addr()
 }
 
-fn component_attacker_of(e: &mut Engine, this: Ptr) -> u32 {
+pub(super) fn component_attacker_of(e: &mut Engine, this: Ptr) -> u32 {
     engine_core::typed_call!(
         super::FAMILY,
         0x0097_ae90,
@@ -256,7 +256,7 @@ fn component_attacker_of(e: &mut Engine, this: Ptr) -> u32 {
     )
 }
 
-fn component_attacker(e: &mut Engine, this: Ptr) -> u32 {
+pub(super) fn component_attacker(e: &mut Engine, this: Ptr) -> u32 {
     const P_COMBAT_CONTROLLER: u32 = 0x1c4;
     let controller = e.mem.u32(this.byte_add(P_COMBAT_CONTROLLER).addr());
     engine_core::typed_call!(
@@ -266,7 +266,7 @@ fn component_attacker(e: &mut Engine, this: Ptr) -> u32 {
     )
 }
 
-fn component_target(e: &mut Engine, this: Ptr) -> u32 {
+pub(super) fn component_target(e: &mut Engine, this: Ptr) -> u32 {
     const P_COMBAT_CONTROLLER: u32 = 0x1c4;
     let controller = e.mem.u32(this.byte_add(P_COMBAT_CONTROLLER).addr());
     engine_core::typed_call!(
@@ -280,7 +280,7 @@ fn component_timer_expired(e: &mut Engine, timer: u32) -> bool {
     e.call(0x008d_7f80, &args![timer]).bool()
 }
 
-fn component_setting_value_address(e: &mut Engine, setting: u32) -> u32 {
+pub(super) fn component_setting_value_address(e: &mut Engine, setting: u32) -> u32 {
     engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x0040_3e20,
@@ -335,7 +335,7 @@ fn component_cover_map(e: &mut Engine) -> Ptr {
     .ptr::<()>()
 }
 
-fn component_resolve_loaded_form(e: &mut Engine, word: u32, target_type: u32) -> u32 {
+pub(super) fn component_resolve_loaded_form(e: &mut Engine, word: u32, target_type: u32) -> u32 {
     const TES_FORM_TYPE: u32 = 0x0118_3028;
     let form = engine_core::typed_call!(
         crate::forms::FAMILY,
@@ -356,7 +356,7 @@ fn component_resolve_loaded_form(e: &mut Engine, word: u32, target_type: u32) ->
     )
 }
 
-fn component_resolve_reference_at(e: &mut Engine, slot: u32) {
+pub(super) fn component_resolve_reference_at(e: &mut Engine, slot: u32) {
     const TES_OBJECT_REFR_TYPE: u32 = 0x0118_41cc;
     let word = e.mem.u32(slot);
     let resolved = if word != 0 {
@@ -401,7 +401,7 @@ fn component_reduce_damage(e: &mut Engine, hit: Ptr, ignore_block: u32) {
     e.call(0x009b_5a30, &args![hit, ignore_block]);
 }
 
-fn component_list_is_empty(e: &mut Engine, node: u32) -> bool {
+pub(super) fn component_list_is_empty(e: &mut Engine, node: u32) -> bool {
     engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
         0x0082_56d0,
@@ -409,7 +409,7 @@ fn component_list_is_empty(e: &mut Engine, node: u32) -> bool {
     )
 }
 
-fn component_list_item(e: &mut Engine, node: u32) -> u32 {
+pub(super) fn component_list_item(e: &mut Engine, node: u32) -> u32 {
     let slot = engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
         0x0068_15c0,
@@ -418,7 +418,7 @@ fn component_list_item(e: &mut Engine, node: u32) -> u32 {
     e.mem.u32(slot)
 }
 
-fn component_setting_float(e: &mut Engine, setting: u32) -> u32 {
+pub(super) fn component_setting_float(e: &mut Engine, setting: u32) -> u32 {
     let value = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x0040_3e20,
@@ -427,7 +427,7 @@ fn component_setting_float(e: &mut Engine, setting: u32) -> u32 {
     engine_core::x87::x87_quiet_bits(e.mem.u32(value))
 }
 
-fn component_array_size(e: &mut Engine, this: Ptr) -> u32 {
+pub(super) fn component_array_size(e: &mut Engine, this: Ptr) -> u32 {
     const REFERENCES: u32 = 0x1c;
     engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
@@ -446,7 +446,7 @@ fn component_reference_at(e: &mut Engine, this: Ptr, index: u32) -> u32 {
     e.mem.u32(slot)
 }
 
-fn component_extra_data(e: &mut Engine, reference: u32) -> u32 {
+pub(super) fn component_extra_data(e: &mut Engine, reference: u32) -> u32 {
     if reference != 0 {
         engine_core::typed_call!(
             crate::scripts::FAMILY,

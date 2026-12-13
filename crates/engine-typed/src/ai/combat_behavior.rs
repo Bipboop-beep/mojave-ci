@@ -1,3 +1,4 @@
+use crate::native::Real;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
 fn component_try_locked_vcall(e: &mut Engine, this: Ptr, _slot: u32, message: Ptr) -> bool {
@@ -148,11 +149,11 @@ fn component_health_ratio(e: &mut Engine, speaker: u32) -> f32 {
     let current = e.vcall(values, SLOT, &args![HEALTH_VALUE]).f32();
     let base = e.vcall(values, SLOT_2, &args![HEALTH_VALUE]).f32();
     let zero = e.mem.f64(ZERO);
-    (if f64::from(base) == zero {
+    if f64::from(base) == zero {
         1.0f32
     } else {
-        crate::native::to_float((f64::from(current) / f64::from(base)))
-    })
+        crate::native::to_float(f64::from(current) / f64::from(base))
+    }
 }
 
 fn component_copy_list_items(e: &mut Engine, source_list: u32, target_list: u32) {
@@ -180,31 +181,6 @@ fn component_copy_list_items(e: &mut Engine, source_list: u32, target_list: u32)
     }
 }
 
-fn component_ensure_value_cache(e: &mut Engine, base: u32) -> u32 {
-    const FIELD_428: u32 = 0x428;
-    const VALUE_CACHE_SIZE: u32 = 0x268;
-    if e.mem.u32(base + FIELD_428) == 0 {
-        let block = engine_core::typed_call!(
-            crate::crt::FAMILY,
-            0x0040_1000,
-            crate::crt::crt_a::operator_new(e, crate::word_as(VALUE_CACHE_SIZE))
-        )
-        .addr();
-        let cache = if block == 0 {
-            0u32
-        } else {
-            engine_core::typed_call!(
-                super::FAMILY,
-                0x008c_6e90,
-                super::run_008c6e90::construct(e, crate::word_as(block))
-            )
-            .addr()
-        };
-        e.mem.set_u32(base + FIELD_428, cache);
-    }
-    e.mem.u32(base + FIELD_428)
-}
-
 fn component_invalidate_cached_value(e: &mut Engine, base: u32, index: u32) {
     const ACTOR_VALUE_INDEX_LIMIT: u32 = 0x100;
     if engine_core::typed_call!(
@@ -218,7 +194,7 @@ fn component_invalidate_cached_value(e: &mut Engine, base: u32, index: u32) {
     ) {
         return;
     }
-    let cache = component_ensure_value_cache(e, base);
+    let cache = super::components::component_ensure_value_cache(e, base);
     engine_core::typed_call!(
         super::FAMILY,
         0x008c_6f40,
@@ -238,7 +214,7 @@ fn component_new_simple_list(e: &mut Engine) -> u32 {
         crate::crt::crt_a::operator_new(e, crate::word_as(ARGUMENT))
     )
     .addr();
-    (if block == 0 {
+    if block == 0 {
         0
     } else {
         engine_core::typed_call!(
@@ -247,7 +223,7 @@ fn component_new_simple_list(e: &mut Engine) -> u32 {
             super::playercharacter_p4::fn_0096a2d0(e, crate::word_as(block))
         )
         .addr()
-    })
+    }
 }
 
 fn component_list_append(e: &mut Engine, list: u32, item: u32) {
@@ -359,15 +335,6 @@ fn component_store_last_seen(e: &mut Engine, p: u32, reference: u32) {
     }
 }
 
-fn component_node_item(e: &mut Engine, node: u32) -> u32 {
-    let slot = engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
-        0x0068_15c0,
-        engine_core::typed::leaf::same_word(e, node)
-    );
-    e.mem.u32(slot)
-}
-
 fn component_first_extra_list(e: &mut Engine, change: u32) -> u32 {
     if (engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
@@ -382,7 +349,7 @@ fn component_first_extra_list(e: &mut Engine, change: u32) -> u32 {
         0x0055_9450,
         engine_core::typed::leaf::word_at_0(e, change)
     );
-    component_node_item(e, lists)
+    super::components::component_list_item(e, lists)
 }
 
 fn component_actor_fatigue(e: &mut Engine, actor: u32) -> f64 {
@@ -601,15 +568,6 @@ fn component_new_procedure(e: &mut Engine, size: u32, _construct: u32) -> u32 {
     .addr()
 }
 
-fn component_controller_state(e: &mut Engine, controller: u32) -> u32 {
-    engine_core::typed_call!(
-        crate::cell_refs::FAMILY,
-        0x0058_6150,
-        crate::cell_refs::records::get_tes_world_space_p_music_type(e, crate::word_as(controller))
-    )
-    .addr()
-}
-
 fn component_new_procedure_2(e: &mut Engine, size: u32, _construct: u32) -> u32 {
     let block = engine_core::typed_call!(
         crate::crt::FAMILY,
@@ -740,14 +698,6 @@ fn component_new_procedure_7(e: &mut Engine, size: u32, _construct: u32, word_1:
         )
     )
     .addr()
-}
-
-fn component_attacker_of(e: &mut Engine, this: Ptr) -> u32 {
-    engine_core::typed_call!(
-        super::FAMILY,
-        0x0097_ae90,
-        super::fields::combatactions_read_u32_at_bc(e, crate::word_as(this))
-    )
 }
 
 fn component_location_for(e: &mut Engine, this: Ptr, second: u32) -> u32 {
@@ -922,66 +872,6 @@ fn component_game_time_bits(e: &mut Engine) -> u32 {
     .to_bits()
 }
 
-fn component_attacker(e: &mut Engine, this: Ptr) -> u32 {
-    const P_COMBAT_CONTROLLER: u32 = 0x1c4;
-    let controller = e.mem.u32(this.byte_add(P_COMBAT_CONTROLLER).addr());
-    engine_core::typed_call!(
-        super::FAMILY,
-        0x0097_ae90,
-        super::fields::combatactions_read_u32_at_bc(e, crate::word_as(controller))
-    )
-}
-
-fn component_setting_value_address(e: &mut Engine, setting: u32) -> u32 {
-    engine_core::typed_call!(
-        crate::game_update::FAMILY,
-        0x0040_3e20,
-        crate::game_update::readers::setting_float(e, crate::word_as(setting))
-    )
-}
-
-fn component_target(e: &mut Engine, this: Ptr) -> u32 {
-    const P_COMBAT_CONTROLLER: u32 = 0x1c4;
-    let controller = e.mem.u32(this.byte_add(P_COMBAT_CONTROLLER).addr());
-    engine_core::typed_call!(
-        crate::magic::FAMILY,
-        0x0040_30b0,
-        crate::magic::alchemy_item::addiction_item(e, crate::word_as(controller))
-    )
-}
-
-fn component_resolve_loaded_form(e: &mut Engine, word: u32, target_type: u32) -> u32 {
-    const TES_FORM_TYPE: u32 = 0x0118_3028;
-    let form = engine_core::typed_call!(
-        crate::forms::FAMILY,
-        0x0048_39c0,
-        crate::forms::tesform::form_by_id(e, crate::word_as(word))
-    );
-    engine_core::typed_call!(
-        crate::crt::FAMILY,
-        0x00ec_43fb,
-        crate::crt::rtti::rt_dyn_cast(
-            e,
-            crate::word_as(form),
-            0u32,
-            crate::word_as(TES_FORM_TYPE),
-            crate::word_as(target_type),
-            0u32
-        )
-    )
-}
-
-fn component_resolve_reference_at(e: &mut Engine, slot: u32) {
-    const TES_OBJECT_REFR_TYPE: u32 = 0x0118_41cc;
-    let word = e.mem.u32(slot);
-    let resolved = if word != 0 {
-        component_resolve_loaded_form(e, word, TES_OBJECT_REFR_TYPE)
-    } else {
-        0u32
-    };
-    e.mem.set_u32(slot, resolved);
-}
-
 fn component_time_stamp(e: &mut Engine, delay: f32) -> u32 {
     const FRAME_BYTES: u32 = 4;
     let now = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_5dd0, crate::cell_refs::fields::extradataobjects_read_hit_clock(e); registers ).f64();
@@ -1035,15 +925,6 @@ fn component_grenade_fields(e: &mut Engine, this: Ptr, at_point: bool, point: u3
         0x0090_6f60,
         super::lifecycle::construct_2(e, crate::word_as(this.byte_add(FIELD_34)))
     );
-}
-
-fn component_setting_float(e: &mut Engine, setting: u32) -> u32 {
-    let value = engine_core::typed_call!(
-        crate::game_update::FAMILY,
-        0x0040_3e20,
-        crate::game_update::readers::setting_float(e, crate::word_as(setting))
-    );
-    engine_core::x87::x87_quiet_bits(e.mem.u32(value))
 }
 
 fn component_setting_bits(e: &mut Engine, setting: u32) -> u32 {
@@ -1177,30 +1058,6 @@ fn component_setting_float_2(e: &mut Engine, setting: u32) -> f32 {
         crate::game_update::readers::setting_float(e, crate::word_as(setting))
     );
     engine_core::x87::x87_quiet(e.mem.f32(value))
-}
-
-fn component_array_size(e: &mut Engine, this: Ptr) -> u32 {
-    const REFERENCES: u32 = 0x1c;
-    engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
-        0x0044_ddc0,
-        engine_core::typed::leaf::word_at_8(e, this.addr().wrapping_add(REFERENCES))
-    )
-}
-
-fn component_extra_data(e: &mut Engine, reference: u32) -> u32 {
-    if reference != 0 {
-        engine_core::typed_call!(
-            crate::scripts::FAMILY,
-            0x005d_43c0,
-            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
-                e,
-                crate::word_as(reference)
-            )
-        )
-    } else {
-        0
-    }
 }
 
 fn component_copy_point_4(e: &mut Engine, to: u32, from: u32) -> Ptr {
@@ -1948,7 +1805,7 @@ pub fn high_process_guard_call_for_help(e: &mut Engine, _this: Ptr, actor: Ptr, 
                 != 0)
         {
             let hour = engine_core::typed_call!(crate::save::FAMILY, 0x0086_7da0, crate::save::calendar::calendar_get_hour(e, crate::word_as(CALENDAR_INSTANCE)); registers CALENDAR_INSTANCE).f64();
-            let earlier = crate::native::to_float((hour - e.mem.f64(ONE_HOUR_BACK)));
+            let earlier = crate::native::to_float(hour - e.mem.f64(ONE_HOUR_BACK));
             let process = engine_core::typed_call!(
                 engine_core::typed::leaf::FAMILY,
                 0x008d_8520,
@@ -2048,9 +1905,9 @@ pub fn high_process_finish_dying(e: &mut Engine, this: Ptr, actor: Ptr) {
             crate::save::calendar::calendar_get_hour(e, crate::word_as(CALENDAR))
         );
         let diff = if last_hour <= hour {
-            crate::native::to_float((f64::from(hour) - f64::from(last_hour)))
+            crate::native::to_float(f64::from(hour) - f64::from(last_hour))
         } else {
-            crate::native::to_float(((f64::from(last_hour) + e.mem.f64(GLOBAL)) - f64::from(hour)))
+            crate::native::to_float((f64::from(last_hour) + e.mem.f64(GLOBAL)) - f64::from(hour))
         };
         let scale = f64::from(engine_core::typed_call!(
             crate::save::FAMILY,
@@ -2161,7 +2018,7 @@ pub fn high_process_find_special_idleto_play(
         let location = e.vcall(actor, SLOT, &args![]).u32();
         let height = f64::from(e.mem.f32(location + FIELD_8)) + eye;
         let lowered = e.vcall(actor, SLOT_2, &args![]).f64();
-        let limit = crate::native::to_float((height - lowered));
+        let limit = crate::native::to_float(height - lowered);
         let target_location = e.vcall(reference, SLOT, &args![]).u32();
         let target_height = e.mem.f32(target_location + FIELD_8);
         if (limit < target_height) || e.vcall(reference, SLOT_3, &args![]).bool() {
@@ -2296,7 +2153,7 @@ pub fn high_process_get_leveled_spells(e: &mut Engine, this: Ptr, actor: u32, fl
             engine_core::typed::leaf::both_words_zero(e, outer)
         )))
     {
-        let entry = crate::forms::tesform::list_item(e, outer);
+        let entry = super::components::component_list_item(e, outer);
         if entry != 0 {
             let expanded = e.call(0x0050_c1d0, &args![entry, actor]).u32();
             let mut inner = expanded;
@@ -2307,7 +2164,7 @@ pub fn high_process_get_leveled_spells(e: &mut Engine, this: Ptr, actor: u32, fl
                     engine_core::typed::leaf::both_words_zero(e, inner)
                 )))
             {
-                let spell = crate::forms::tesform::list_item(e, inner);
+                let spell = super::components::component_list_item(e, inner);
                 if spell != 0 {
                     let kind = e.vcall(spell + FIELD_18, SLOT, &args![]).u32();
                     if kind != LIMIT {
@@ -2325,7 +2182,7 @@ pub fn high_process_get_leveled_spells(e: &mut Engine, this: Ptr, actor: u32, fl
                         }
                     }
                 }
-                inner = crate::forms::tesform::list_next(e, inner);
+                inner = crate::scripts::run::list_next(e, inner);
             }
             if expanded != 0 {
                 engine_core::typed_call!(
@@ -2340,7 +2197,7 @@ pub fn high_process_get_leveled_spells(e: &mut Engine, this: Ptr, actor: u32, fl
                 );
             }
         }
-        outer = crate::forms::tesform::list_next(e, outer);
+        outer = crate::scripts::run::list_next(e, outer);
     }
     Ptr::<()>::new(e.mem.u32(base + FIELD_3B4))
 }
@@ -2350,7 +2207,7 @@ pub fn remove_list_item_by_pointer(e: &mut Engine, this: Ptr, item_slot: Ptr) {
     const NEXT: u32 = 4;
     let head = this.addr();
     let item = e.mem.u32(item_slot.addr());
-    if (item == 0) || super::process_lists::list_is_empty(e, head) {
+    if (item == 0) || super::components::component_list_is_empty(e, head) {
         return;
     }
     let mut node = head;
@@ -2813,7 +2670,7 @@ return;
                 0x004e_af60,
                 crate::game_update::readers::third_person(e, crate::word_as(player))
             );
-            let flag = u32::from((lighting == 0));
+            let flag = u32::from(lighting == 0);
             let current = engine_core::typed_call!(crate::game_update::FAMILY, 0x0095_0a60, crate::game_update::player_steps::animation(e, crate::word_as(player), crate::word_as(flag)); words player, flag);
             if animation != current {
                 engine_core::typed_call!(crate::scripts::FAMILY, 0x005c_4210, crate::scripts::lifecycle::tesscriptfunctions_initialize_field_64c(e, crate::word_as(player), crate::word_as(flag)); words player, flag);
@@ -3028,10 +2885,12 @@ pub fn modifierlist_clear(e: &mut Engine, this: Ptr, kind: i32) {
     if e.mem.i32(index_at) >= ACTOR_VALUE_COUNT {
         return;
     }
-    if e.mem.u32(component_slot_at(index_at, this, e)) == 0 {
+    let slot = component_slot_at(index_at, this, e);
+    if e.mem.u32(slot) == 0 {
         return;
     }
-    let modifier = e.mem.u32(component_slot_at(index_at, this, e));
+    let slot = component_slot_at(index_at, this, e);
+    let modifier = e.mem.u32(slot);
     engine_core::typed_call!(
         crate::draw_f::FAMILY,
         0x0040_1030,
@@ -3088,9 +2947,9 @@ pub fn playercharacter_update_setting_float_pointer(e: &mut Engine, this: Ptr) {
     );
     let time_scale = engine_core::typed_call!(crate::save::FAMILY, 0x0086_7950, crate::save::calendar::calendar_get_time_scale(e, crate::word_as(CALENDAR)); registers CALENDAR).f64();
     let seconds_per_hour = e.mem.f64(SECONDS_PER_HOUR);
-    let step = crate::native::to_float((seconds_per_hour / time_scale));
+    let step = crate::native::to_float(seconds_per_hour / time_scale);
     let clock = engine_core::typed_call!(crate::process::FAMILY, 0x0096_d490, crate::process::update::system_time_clock(e, crate::word_as(PROCESS_LISTS)); registers PROCESS_LISTS).f64();
-    let new_clock = crate::native::to_float((clock + f64::from(step)));
+    let new_clock = crate::native::to_float(clock + f64::from(step));
     engine_core::typed_call!(
         crate::process::FAMILY,
         0x0096_d4b0,
@@ -3524,7 +3383,7 @@ let list = e.call(0x0044_7330, &args![loader, folder, 1u32, 0u32, ARGUMENT_3]).u
 e.with_stack(FRAME_BYTES_2, |e, buffer| {
 let buffer = buffer.addr();
 let folder = engine_core::typed_call!(crate::game_update::FAMILY, 0x0040_3df0, crate::game_update::readers::setting_string(e, crate::word_as(SETTING_3)));
-let path = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(folder)); words folder, 0u32);
+let path = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(folder)); words folder; unused 0u32);
 engine_core::typed_call!(crate::crt::FAMILY, 0x0040_6d30, crate::crt::game_wrappers::strcpy_s(e, crate::word_as(buffer), crate::word_as(ARGUMENT_4), crate::word_as(path)));
 let position = engine_core::typed_call!(crate::dispatch::FAMILY, 0x0040_ab30, crate::dispatch::forward::magicitem_forward_crt_strrchr(e, crate::word_as(buffer), crate::word_as(ARGUMENT_5))).addr();
 if (engine_core::typed_call!(crate::main_unit::FAMILY, 0x0083_97d0, crate::main_unit::fields::impactmixer_read_u8_at_7c6(e, crate::word_as(this))) != 0) {
@@ -3542,7 +3401,7 @@ if list != 0 {
 engine_core::typed_call!(crate::scene::FAMILY, 0x0047_02f0, crate::scene::containers::list_delete(e, crate::word_as(list), 1u32));
 }
 let folder = engine_core::typed_call!(crate::game_update::FAMILY, 0x0040_3df0, crate::game_update::readers::setting_string(e, crate::word_as(SETTING_3)));
-let path = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(folder)); words folder, 0u32);
+let path = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(folder)); words folder; unused 0u32);
 e.call(0x0044_4040, &args![loader, path, first, second, 0u32, 1u32, 0u32, 0u32]);
 let model = engine_core::typed_call!(crate::refr_3d::FAMILY, 0x0057_15d0, crate::refr_3d::set_3d::tes_object_refr_get_model(e, crate::word_as(this)));
 let list = e.call(0x0044_7330, &args![loader, model, 1u32, 0u32, ARGUMENT_3]).u32();
@@ -3780,7 +3639,7 @@ pub fn combatactions_invoke_set_action_procedure(
     )
     .addr();
     let movement = if block != 0 {
-        let state = component_controller_state(e, controller);
+        let state = super::components::component_controller_state(e, controller);
         let cover = engine_core::typed_call!(
             super::FAMILY,
             0x0097_b050,
@@ -3884,7 +3743,7 @@ pub fn combat_action_attack_grenade_from_cover_execute(
     )
     .addr();
     let movement = if block != 0 {
-        let state = component_controller_state(e, controller);
+        let state = super::components::component_controller_state(e, controller);
         let cover = engine_core::typed_call!(
             super::FAMILY,
             0x0097_b050,
@@ -3917,7 +3776,7 @@ pub fn combat_action_move_and_switch_to_melee_execute(
             crate::word_as(word)
         )
     );
-    let state = component_controller_state(e, controller);
+    let state = super::components::component_controller_state(e, controller);
     let weapon = engine_core::typed_call!(
         super::FAMILY,
         0x0097_c150,
@@ -4020,7 +3879,7 @@ pub fn combatactions_invoke_add_background_procedure(
     const ARGUMENT: u32 = 0x18;
     const SWITCH_WEAPON: u32 = 0x009d_a720;
     let weapon = if index != LIMIT {
-        let state = component_controller_state(e, controller);
+        let state = super::components::component_controller_state(e, controller);
         engine_core::typed_call!(
             super::FAMILY,
             0x0097_c150,
@@ -4057,7 +3916,7 @@ pub fn combat_action_switch_weapon_get_cost(
     const NO_COST: u32 = 0x0108_cb10;
     if component_melee_style(e, controller) {
         let weapon = if index != LIMIT {
-            let state = component_controller_state(e, controller);
+            let state = super::components::component_controller_state(e, controller);
             engine_core::typed_call!(
                 super::FAMILY,
                 0x0097_c150,
@@ -4101,7 +3960,7 @@ pub fn combat_action_use_combat_item_execute(
     const STEP: u32 = 0x11;
     const ARGUMENT: u32 = 0x18;
     const USE_COMBAT_ITEM: u32 = 0x009d_aa10;
-    let state = component_controller_state(e, controller);
+    let state = super::components::component_controller_state(e, controller);
     let item = engine_core::typed_call!(
         super::FAMILY,
         0x0097_d110,
@@ -4163,13 +4022,13 @@ pub fn combat_state_destruct(e: &mut Engine, this: Ptr) {
         e.call(0x0098_0830, &args![this, 0u32]);
         e.inline_helper()
             .call(0x0098_01b0, &args![this, Ptr::<()>::NULL]);
-        let attacker = component_attacker_of(e, this);
+        let attacker = super::components::component_attacker_of(e, this);
         engine_core::typed_call!(
             super::FAMILY,
             0x008b_3d30,
             super::actor_pathing::clear_look_at_target(e, crate::word_as(attacker))
         );
-        let attacker = component_attacker_of(e, this);
+        let attacker = super::components::component_attacker_of(e, this);
         engine_core::typed_call!(super::FAMILY, 0x008b_b650, super::actor_p6::set_iron_sights(e, crate::word_as(attacker), 0u8, 0u8, 0u8); words attacker, 0u32, 0u32, 0u32);
         e.inline_helper()
             .call(0x0098_0110, &args![this, Ptr::<()>::NULL]);
@@ -4203,15 +4062,15 @@ pub fn combat_state_destruct(e: &mut Engine, this: Ptr) {
         crate::draw::FAMILY,
         0x0047_c850,
         crate::draw::shapes::answers_false(e, crate::word_as(object))
-    )) && (component_attacker_of(e, this) != 0)
+    )) && (super::components::component_attacker_of(e, this) != 0)
     {
-        let attacker = component_attacker_of(e, this);
+        let attacker = super::components::component_attacker_of(e, this);
         if engine_core::typed_call!(
             super::FAMILY,
             0x0089_4d60,
             super::actor_steps::is_blocking(e, crate::word_as(attacker))
         ) {
-            let attacker = component_attacker_of(e, this);
+            let attacker = super::components::component_attacker_of(e, this);
             engine_core::typed_call!(super::FAMILY, 0x0089_4cc0, super::actor_steps::set_block(e, crate::word_as(attacker), 0u8); words attacker, 0u32);
         }
     }
@@ -4255,7 +4114,7 @@ pub fn combatcontroller_query_elapsed_limit(e: &mut Engine, this: Ptr) -> f32 {
         crate::native::to_float(limit)
     } else {
         let now = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_5dd0, crate::cell_refs::fields::extradataobjects_read_hit_clock(e); registers ).f64();
-        crate::native::to_float((now - f64::from(e.mem.f32(this.addr()))))
+        crate::native::to_float(now - f64::from(e.mem.f32(this.addr())))
     }
 }
 
@@ -4294,18 +4153,18 @@ pub fn combat_controller_determine_power_attack_deltas(e: &mut Engine, this: Ptr
             .f32();
         let range_slot = (this.addr() + FIELD_FC) + VALUE * index;
         if forward_allowed && (f64::from(distance) > zero) {
-            let attacker = component_attacker_of(e, this);
+            let attacker = super::components::component_attacker_of(e, this);
             let scale = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_7400, crate::cell_refs::refr_ownership::scale(e, crate::word_as(attacker)); registers attacker).f64();
             e.mem.set_f32(
                 range_slot,
-                crate::native::to_float((scale * f64::from(distance))),
+                crate::native::to_float(scale * f64::from(distance)),
             );
             e.mem
                 .set_u8(this.byte_add(B_HAS_FORWARD_ATTACKS).addr(), u8::from(true));
         } else {
             e.mem.set_f32(range_slot, 0.0f32);
         }
-        let attacker = component_attacker_of(e, this);
+        let attacker = super::components::component_attacker_of(e, this);
         let hit_time = e
             .inline_helper()
             .call(0x0097_feb0, &args![Ptr::<()>::new(attacker), action])
@@ -4390,7 +4249,7 @@ pub fn combat_group_find_target_near_location(
     only_recent: bool,
 ) -> Ptr {
     const FRAME_BYTES: u32 = 0x10;
-    let limit = crate::native::to_float((f64::from(radius) * f64::from(radius)));
+    let limit = crate::native::to_float(f64::from(radius) * f64::from(radius));
     let count = engine_core::typed_call!(
         crate::scripts::FAMILY,
         0x005a_4320,
@@ -4433,7 +4292,7 @@ pub fn combatgroup_query_member_count(
     exclude: Ptr,
 ) -> Ptr {
     const FRAME_BYTES: u32 = 0x10;
-    let limit = crate::native::to_float((f64::from(radius) * f64::from(radius)));
+    let limit = crate::native::to_float(f64::from(radius) * f64::from(radius));
     let count = engine_core::typed_call!(
         super::FAMILY,
         0x0099_0890,
@@ -4485,7 +4344,7 @@ pub fn combatgroup_query_member_count_2(
     let mut best = if max_distance == maximum {
         maximum
     } else {
-        crate::native::to_float((f64::from(max_distance) * f64::from(max_distance)))
+        crate::native::to_float(f64::from(max_distance) * f64::from(max_distance))
     };
     let mut nearest = Ptr::<()>::NULL;
     let count = engine_core::typed_call!(
@@ -4557,7 +4416,7 @@ pub fn combatgroup_update_form_type_byte(
 row = 0;
 }
     }
-    let column = u32::from((e.mem.u32(this.byte_add(I_SEARCH_COUNT).addr()) >= LIMIT_2));
+    let column = u32::from(e.mem.u32(this.byte_add(I_SEARCH_COUNT).addr()) >= LIMIT_2);
     let base = (SEARCH_RADIUS_TABLE + (row * STEP)) + (column * STEP_2);
     let setting = e.mem.u32(base);
     let value = engine_core::typed_call!(
@@ -4682,14 +4541,14 @@ pub fn combat_group_update_combat_strength(e: &mut Engine, this: Ptr) {
             let total = e.mem.f32(this.byte_add(F_MEMBER_COMBAT_STRENGTH).addr());
             e.mem.set_f32(
                 this.byte_add(F_MEMBER_COMBAT_STRENGTH).addr(),
-                crate::native::to_float((f64::from(total) + f64::from(strength))),
+                crate::native::to_float(f64::from(total) + f64::from(strength)),
             );
             let total = e
                 .mem
                 .f32(this.byte_add(F_AVERAGE_MEMBER_DAMAGE_PER_SECOND).addr());
             e.mem.set_f32(
                 this.byte_add(F_AVERAGE_MEMBER_DAMAGE_PER_SECOND).addr(),
-                crate::native::to_float((f64::from(total) + f64::from(damage))),
+                crate::native::to_float(f64::from(total) + f64::from(damage)),
             );
             counted += FIELD_1;
         }
@@ -4700,7 +4559,7 @@ pub fn combat_group_update_combat_strength(e: &mut Engine, this: Ptr) {
             .f32(this.byte_add(F_AVERAGE_MEMBER_DAMAGE_PER_SECOND).addr());
         e.mem.set_f32(
             this.byte_add(F_AVERAGE_MEMBER_DAMAGE_PER_SECOND).addr(),
-            crate::native::to_float((f64::from(total) / f64::from(counted))),
+            crate::native::to_float(f64::from(total) / f64::from(counted)),
         );
     }
     e.mem
@@ -4769,7 +4628,7 @@ pub fn combat_group_update_combat_strength(e: &mut Engine, this: Ptr) {
             let total = e.mem.f32(this.byte_add(F_TARGET_COMBAT_STRENGTH).addr());
             e.mem.set_f32(
                 this.byte_add(F_TARGET_COMBAT_STRENGTH).addr(),
-                crate::native::to_float((f64::from(total) + f64::from(strength))),
+                crate::native::to_float(f64::from(total) + f64::from(strength)),
             );
             counted += FIELD_1;
         }
@@ -4778,7 +4637,7 @@ pub fn combat_group_update_combat_strength(e: &mut Engine, this: Ptr) {
         let total = e.mem.f32(this.byte_add(F_TARGET_COMBAT_STRENGTH).addr());
         e.mem.set_f32(
             this.byte_add(F_AVERAGE_TARGET_COMBAT_STRENGTH).addr(),
-            crate::native::to_float((f64::from(total) / f64::from(counted))),
+            crate::native::to_float(f64::from(total) / f64::from(counted)),
         );
     }
 }
@@ -5299,7 +5158,8 @@ pub fn invoke_offset(e: &mut Engine, this: Ptr, context: u32) {
     while index < (e.mem.u32(this.addr() + FIELD_4)) {
         let current = component_step(e, this, index);
         let action = e.mem.u32(current);
-        let value = e.mem.u32(component_step(e, this, index) + FIELD_C);
+        let step = component_step(e, this, index);
+        let value = e.mem.u32(step + FIELD_C);
         if !e
             .inline_helper()
             .call(0x0099_4350, &args![this, index, action, value, context])
@@ -5806,8 +5666,8 @@ pub fn combatstate_invoke_get_world_location(e: &mut Engine, this: Ptr, replace:
     if !(f64::from(f32::from_bits(engine_core::x87::x87_quiet_bits(range))) > zero) {
         return;
     }
-    let attacker = component_attacker(e, this);
-    let factor = component_setting_value_address(e, RECORD);
+    let attacker = super::components::component_attacker(e, this);
+    let factor = super::components::component_setting_value_address(e, RECORD);
     let minimum = crate::native::to_float(
         (crate::native::Main24::narrow(f64::from(f32::from_bits(
             engine_core::x87::x87_quiet_bits(range),
@@ -5960,7 +5820,7 @@ pub fn combatstate_test_c_current_confidence(e: &mut Engine, this: Ptr) -> bool 
     const ZERO_DOUBLE: u32 = 0x0101_2060;
     const F_CONFIDENCE_MODIFIER: u32 = 0xcc;
     const F_THREAT_RATIO: u32 = 8;
-    if component_target(e, this) == 0 {
+    if super::components::component_target(e, this) == 0 {
         return false;
     }
     let confidence = u32::from(e.mem.u8(this.byte_add(C_CURRENT_CONFIDENCE).addr()));
@@ -6018,7 +5878,7 @@ pub fn combat_state_init_load_game(e: &mut Engine, this: Ptr, buffer: u32) {
             continue;
         }
         let item = e.mem.u32(slot);
-        component_resolve_reference_at(e, item);
+        super::components::component_resolve_reference_at(e, item);
         let item = e.mem.u32(slot);
         let reference = e.mem.u32(item);
         if reference != 0 {
@@ -6039,7 +5899,7 @@ pub fn combat_state_init_load_game(e: &mut Engine, this: Ptr, buffer: u32) {
     }
     let last = e.mem.u32(this.byte_add(P_LAST_TARGET).addr());
     let resolved = if last != 0 {
-        component_resolve_loaded_form(e, last, ACTOR_TYPE)
+        super::components::component_resolve_loaded_form(e, last, ACTOR_TYPE)
     } else {
         0u32
     };
@@ -6683,11 +6543,11 @@ pub fn explosion_clear(e: &mut Engine, this: Ptr, reference: Ptr) {
 // Typed from 009c71f0
 pub fn vats_get(e: &mut Engine, this: Ptr) -> u32 {
     let mut node = this.addr();
-    while (node != 0) && (!super::process_lists::list_is_empty(e, node)) {
-        if crate::forms::tesform::list_next(e, node) == 0 {
-            return crate::forms::tesform::list_item(e, node);
+    while (node != 0) && (!super::components::component_list_is_empty(e, node)) {
+        if crate::scripts::run::list_next(e, node) == 0 {
+            return super::components::component_list_item(e, node);
         }
-        node = crate::forms::tesform::list_next(e, node);
+        node = crate::scripts::run::list_next(e, node);
     }
     0
 }
@@ -6822,7 +6682,7 @@ pub fn combat_procedure_attack_grenade_calculate_targeted_point(
     );
     let projectile = e.call(0x0052_5a90, &args![weapon, attacker]).u32();
     let factor = if e.mem.u8(me.wrapping_add(STEP_3)) != 0 {
-        component_setting_float(e, SETTING)
+        super::components::component_setting_float(e, SETTING)
     } else {
         crate::native::to_float(1.0f64).to_bits()
     };
@@ -7475,7 +7335,7 @@ pub fn patrol_actor_package_data_resume_repeatable_patrol(
     if e.mem.u32(this.byte_add(P_ACTOR).addr()) == 0 {
         return;
     }
-    let steps = i32::from_ne_bytes(component_array_size(e, this).to_ne_bytes());
+    let steps = i32::from_ne_bytes(super::components::component_array_size(e, this).to_ne_bytes());
     e.inline_helper().call(0x009f_30d0, &args![this, 0u32]);
     e.mem.set_u8(this.byte_add(B_PATROL_DIRECTION).addr(), 1);
     let mut current = engine_core::typed_call!(
@@ -7501,7 +7361,7 @@ let direction = e.mem.u8(this.byte_add(B_PATROL_DIRECTION).addr());
 let previous_position = current_position;
 e.inline_helper().call(0x009f_2ea0, &args![this, 0u32]);
 let reached = engine_core::typed_call!(super::FAMILY, 0x009f_3390, super::components::patrol_actor_package_data_get_current_reference(e, crate::word_as(this)));
-let extra = component_extra_data(e, reached);
+let extra = super::components::component_extra_data(e, reached);
 let usable = (extra == 0) || ({ let actor = e.mem.u32(this.byte_add(P_ACTOR).addr()); engine_core::typed_call!(crate::extra_data::FAMILY, 0x0042_f3d0, crate::extra_data::more_setters::patrol_ref_can_be_used_by(e, crate::word_as(extra), crate::word_as(actor))) });
 if usable {
 current = engine_core::typed_call!(super::FAMILY, 0x009f_3390, super::components::patrol_actor_package_data_get_current_reference(e, crate::word_as(this)));

@@ -2086,7 +2086,7 @@ pub fn remove_reference(e: &mut Engine, this: Ptr, actor: u32, level: u32) {
 /// The list delete on its own (`004702f0`), and the fast-travel advance's hour reads and
 /// doubles: the process's last processed hour (`007df1f0`), the hours in a day, the small time,
 /// the package type and the follow test (`008842c0`).
-fn list_delete(e: &mut Engine, list: u32) {
+pub(super) fn list_delete(e: &mut Engine, list: u32) {
     if list != 0 {
         typed_call!(
             crate::scene::FAMILY,
