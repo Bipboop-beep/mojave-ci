@@ -1,3 +1,4 @@
+use crate::native::Real as _;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
 fn component_enter(e: &mut Engine, section: u32) {
