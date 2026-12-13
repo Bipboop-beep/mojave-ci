@@ -253,7 +253,7 @@ pub fn tagfile_load(e: &mut Engine, _unused_0: u32, out: u32, stream: u32, build
 /// string table (the array at `this + 0x24`) and answered. Otherwise the negated integer is an
 /// index into the string table and its entry is answered.
 pub fn read_string(e: &mut Engine, this: u32) -> u32 {
-    let length = read_int_32(e, this) as i32;
+    let length = e.inline_helper().call(0x00dc_5bd0, &args![this]).u32() as i32;
     if length > 0 {
         let allocator = router_allocator(e);
         let size = (length as u32).wrapping_add(1);
@@ -582,7 +582,7 @@ pub fn read_array_items(e: &mut Engine, this: u32, array: u32, count: i32) {
             }
             9 => {
                 for index in 0..count {
-                    let text = read_string(e, this);
+                    let text = e.inline_helper().call(0x00dc_5d90, &args![this]).u32();
                     let element = e
                         .call(ARRAY_ELEMENT, &args![array, f + 0x54, index as u32])
                         .u32();
@@ -688,7 +688,7 @@ pub fn read_binary_value(
                 e.call(DATA_OBJECT_DESTRUCT, &args![slot]);
             }
             9 => {
-                let text = read_string(e, this);
+                let text = e.inline_helper().call(0x00dc_5d90, &args![this]).u32();
                 e.call(VALUE_SET_STRING, &args![value, text]);
             }
             _ => {}
@@ -812,7 +812,7 @@ pub fn read_class(e: &mut Engine, this: u32) -> u32 {
         e.mem.set_u32(members, 0);
         e.mem.set_u32(members + 4, 0);
         e.mem.set_u32(members + 8, NOT_OWNED);
-        let name = read_string(e, this);
+        let name = e.inline_helper().call(0x00dc_5d90, &args![this]).u32();
         e.mem.set_u32(f + 4, name);
         let version = read_int_32(e, this);
         e.mem.set_u32(f + 8, version);
@@ -845,7 +845,7 @@ pub fn read_class(e: &mut Engine, this: u32) -> u32 {
             let mut offset = 0u32;
             loop {
                 let record = e.mem.u32(members).wrapping_add(offset);
-                let member_name = read_string(e, this);
+                let member_name = e.inline_helper().call(0x00dc_5d90, &args![this]).u32();
                 e.mem.set_u32(record, member_name);
                 let member_flags = read_int_32(e, this);
                 e.mem.set_u32(record + 4, member_flags);
@@ -857,7 +857,7 @@ pub fn read_class(e: &mut Engine, this: u32) -> u32 {
                 e.mem.set_u32(record + 8, extra);
                 let kind = e.mem.u32(record + 4) & 0xf;
                 let text = if kind == 9 || kind == 8 {
-                    read_string(e, this)
+                    e.inline_helper().call(0x00dc_5d90, &args![this]).u32()
                 } else {
                     0
                 };

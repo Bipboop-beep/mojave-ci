@@ -341,7 +341,8 @@ pub fn fn_00e44de0(e: &mut Engine, this: Ptr, step: f32) {
     let count = e.mem.i32(gun + 0x30);
     for index in 0..count {
         let projectile = projectile_at(e, gun, index as u32);
-        fn_00e44d20(e, Ptr::new(projectile), x87_quiet(step));
+        e.inline_helper()
+            .call(0x00e4_4d20, &args![projectile, x87_quiet(step)]);
     }
 }
 
@@ -486,7 +487,7 @@ pub fn fn_00e45010(e: &mut Engine, this: Ptr, word: u32) -> Ptr {
 pub fn hkp_projectile_gun_destructor(e: &mut Engine, this: Ptr) {
     let gun = this.addr();
     e.mem.set_u32(gun, GUN_VTABLE);
-    hkp_projectile_gun_clear_projectiles(e, this);
+    e.inline_helper().call(0x00e4_4eb0, &args![this]);
     let router = e.call(MEMORY_ROUTER, &args![]).u32();
     let allocator = e.mem.u32(router + 0x10);
     let capacity = e.mem.u32(gun + 0x34);

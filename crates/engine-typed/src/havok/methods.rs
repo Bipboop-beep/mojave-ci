@@ -14735,7 +14735,11 @@ pub fn update_step_3(e: &mut Engine, flags: u8, extra: u32, cursor: Ptr) {
     if flags == 0 {
         return;
     }
-    let length = e.call(0x00e3_1570, &args![flags, cursor]).u32();
+    let length = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e3_1570,
+        crate::havok::allocator_tables::update_mask(e, flags, cursor)
+    );
     e.call(0x00e3_15a0, &args![flags, length, extra, cursor]);
     let at = e.mem.u32(cursor.addr());
     e.mem.set_u32(cursor.addr(), at.wrapping_add(STEP) & MASK);
@@ -14748,7 +14752,11 @@ pub fn update_step_4(e: &mut Engine, flags: u8, extra: u32, cursor: Ptr) {
     if flags == 0 {
         return;
     }
-    let length = e.call(0x00e3_1570, &args![flags, cursor]).u32();
+    let length = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e3_1570,
+        crate::havok::allocator_tables::update_mask(e, flags, cursor)
+    );
     e.call(0x00e3_1010, &args![flags, length, extra, cursor]);
     let at = e.mem.u32(cursor.addr());
     e.mem.set_u32(cursor.addr(), at.wrapping_add(STEP) & MASK);

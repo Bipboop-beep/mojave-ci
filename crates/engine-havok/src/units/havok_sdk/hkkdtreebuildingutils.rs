@@ -459,13 +459,8 @@ fn build_in_four_parts(
         e.call(WRITER_FLUSH, &args![f + 0x234]);
     }
     let primitives = e.vcall(source.addr(), 0xc, &args![]).i32();
-    hk_kd_tree_building_utils_complete_distributed_build(
-        e,
-        tree,
-        primitives,
-        Ptr::new(f + 0x94),
-        Ptr::new(f + 0x54),
-    );
+    e.inline_helper()
+        .call(0x00d9_d950, &args![tree, primitives, f + 0x94, f + 0x54]);
     free_scratch_entries(e, data_b, capacity_b);
 }
 

@@ -384,7 +384,8 @@ pub fn hkx_vertex_buffer_copy(e: &mut Engine, this: Ptr, other: Ptr, resize: u8)
         .bool();
     if resize != 0 {
         let count = e.mem.i32(other_base + 0x44);
-        hkx_vertex_buffer_set_num_vertices(e, this, count, Ptr::new(base + 0x5c));
+        e.inline_helper()
+            .call(0x00e3_e3a0, &args![this, count, base + 0x5c]);
     }
     if same {
         let mut count = e.mem.u32(other_base + 0x44);
@@ -404,7 +405,8 @@ pub fn hkx_vertex_buffer_copy(e: &mut Engine, this: Ptr, other: Ptr, resize: u8)
         let mut index = 0u32;
         if e.mem.u32(other_base + 0x44) > 0 {
             loop {
-                hkx_vertex_buffer_copy_vertex(e, this, other, index as i32, index as i32);
+                e.inline_helper()
+                    .call(0x00e3_e030, &args![this, other, index as i32, index as i32]);
                 index = index.wrapping_add(1);
                 if index >= e.mem.u32(other_base + 0x44) {
                     break;

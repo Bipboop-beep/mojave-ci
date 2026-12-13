@@ -763,7 +763,7 @@ pub fn fn_00e50650(e: &mut Engine, source: u32, second: u32, third: u32) {
             e.mem.set_u8(data.wrapping_add(index), flag);
         }
         fn_00e4f910(e, block, second, third, 1);
-        fn_00e50ca0(e, Ptr::new(block));
+        e.inline_helper().call(0x00e5_0ca0, &args![block]);
     });
 }
 

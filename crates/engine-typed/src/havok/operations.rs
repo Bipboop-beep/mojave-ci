@@ -2366,7 +2366,11 @@ pub fn hkgp_convex_hull_destruct(e: &mut Engine, this: Ptr) {
     let implementation = Ptr::<()>::new(e.mem.u32(this.byte_add(IMPLEMENTATION).addr()));
     e.mem.set_u32(this.addr(), HULL_VTABLE);
     if !implementation.is_null() {
-        e.call(0x00d7_ce20, &args![implementation]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d7_ce20,
+            crate::havok::allocator_tables::hkgp_convex_hull_impl_destruct(e, implementation)
+        );
         let router = engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00c8_5750,
@@ -2404,8 +2408,14 @@ pub fn hkgp_convex_hull_construct(e: &mut Engine, this: Ptr) -> Ptr {
     let allocator = e.mem.u32(router + FIELD_10);
     let block = e.vcall(allocator, SLOT, &args![ARGUMENT]).u32();
     let implementation = if block != 0 {
-        e.call(0x00d7_f6a0, &args![Ptr::<()>::new(block)])
-            .ptr::<()>()
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d7_f6a0,
+            crate::havok::allocator_tables::hkgp_convex_hull_impl_construct(
+                e,
+                Ptr::<()>::new(block)
+            )
+        )
     } else {
         Ptr::<()>::NULL
     };
@@ -2446,7 +2456,11 @@ pub fn hkgp_convex_hull_clone(e: &mut Engine, this: Ptr) -> Ptr {
     .ptr::<()>();
     let old = Ptr::<()>::new(e.mem.u32(created.byte_add(IMPLEMENTATION).addr()));
     if !old.is_null() {
-        e.call(0x00d7_ce20, &args![old]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d7_ce20,
+            crate::havok::allocator_tables::hkgp_convex_hull_impl_destruct(e, old)
+        );
         let router = engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00c8_5750,
@@ -3519,7 +3533,11 @@ pub fn hk_large_block_allocator_hk_large_block_allocator(
     e.mem.set_u32(base, VTABLE);
     e.mem.set_u32(base + FIELD_4, 0);
     e.mem.set_u32(base + FIELD_98, parent);
-    e.call(0x00dd_7f10, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00dd_7f10,
+        crate::havok::allocator_tables::hklargeblockallocator_initialize_offset(e, this)
+    );
     this
 }
 
@@ -3743,17 +3761,29 @@ pub fn invoke_6(e: &mut Engine, object: Ptr, extra: u32) {
 
 // Typed from 00dfd360
 pub fn hk_type_info_registry_release(e: &mut Engine, object: Ptr) {
-    e.call(0x00df_d380, &args![object]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00df_d380,
+        crate::havok::allocator_tables::hk_array_release(e, object)
+    );
 }
 
 // Typed from 00dfd370
 pub fn hk_type_info_registry_release_2(e: &mut Engine, object: Ptr) {
-    e.call(0x00df_d440, &args![object]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00df_d440,
+        crate::havok::allocator_tables::hk_array_release_2(e, object)
+    );
 }
 
 // Typed from 00dfd670
 pub fn hk_type_info_registry_release_3(e: &mut Engine, object: Ptr) {
-    e.call(0x00df_d680, &args![object]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00df_d680,
+        crate::havok::allocator_tables::hk_array_release_4(e, object)
+    );
 }
 
 // Typed from 00dff460
@@ -3905,7 +3935,13 @@ pub fn hkp_mopp_default_assembler_init_top_down(
     if (e.mem.u8(first.addr() + FIELD_3A)) == 1 {
         e.call(0x00e0_7070, &args![second, third, fourth]);
     }
-    e.call(0x00e0_6b50, &args![this, first, second, third]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e0_6b50,
+        crate::havok::allocator_tables::hkpmoppdefaultassembler_initialize_offset(
+            e, this, first, second, third
+        )
+    );
 }
 
 // Typed from 00e07c50
@@ -4232,7 +4268,11 @@ pub fn hkpprojectilegun_invoke(e: &mut Engine, this: Ptr) {
 
 // Typed from 00e44f50
 pub fn hkp_projectile_gun_reset(e: &mut Engine, this: Ptr, _unused_0: u32) {
-    e.call(0x00e4_4eb0, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e4_4eb0,
+        crate::havok::allocator_tables::hkp_projectile_gun_clear_projectiles(e, this)
+    );
 }
 
 // Typed from 00e45890
@@ -4385,7 +4425,11 @@ pub fn query_5(e: &mut Engine, this: Ptr) -> f32 {
 
 // Typed from 00e54b00
 pub fn query_in_order(e: &mut Engine, this: Ptr, result: Ptr) -> Ptr {
-    let length = e.call(0x00e5_4ae0, &args![this]).f32();
+    let length = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e5_4ae0,
+        crate::havok::allocator_tables::query_crt_sqrt(e, this)
+    );
     e.call(
         0x00e5_3350,
         &args![

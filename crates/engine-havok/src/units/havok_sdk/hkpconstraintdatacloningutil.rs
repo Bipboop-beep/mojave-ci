@@ -135,7 +135,14 @@ pub fn copy_constraint_atoms_wheel(e: &mut Engine, source: Ptr) -> Ptr {
 /// No name in the engine map (the same shape as `copyConstraintAtoms`): 0xb0 bytes, the
 /// constructor `00d84bd0` of this unit, 0x94 bytes at +0x10.
 pub fn fn_00d855c0(e: &mut Engine, source: Ptr) -> Ptr {
-    copy_constraint_atoms(e, source, 0xb0, fn_00d84bd0, 0x10, 0x94)
+    copy_constraint_atoms(
+        e,
+        source,
+        0xb0,
+        |e, block| e.inline_helper().call(0x00d8_4bd0, &args![block]).ptr(),
+        0x10,
+        0x94,
+    )
 }
 
 // Translated from 00d85610 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -255,11 +262,15 @@ pub fn hkp_constraint_data_cloning_util_clone_if_can_have_motors(e: &mut Engine,
     let copy: Ptr = e.call(construct, &args![block]).ptr();
     let atoms = copy.addr() + 0x10;
     match kind {
-        2 => {
-            hkp_limited_hinge_constraint_data_atoms_assign(e, Ptr::new(atoms), Ptr::new(at + 0x10))
-        }
-        6 => fn_00d85af0(e, Ptr::new(atoms), Ptr::new(at + 0x10)),
-        _ => fn_00d85ba0(e, Ptr::new(atoms), Ptr::new(at + 0x10)),
+        2 => e
+            .inline_helper()
+            .call(0x00d8_5a20, &args![atoms, at + 0x10]),
+        6 => e
+            .inline_helper()
+            .call(0x00d8_5af0, &args![atoms, at + 0x10]),
+        _ => e
+            .inline_helper()
+            .call(0x00d8_5ba0, &args![atoms, at + 0x10]),
     };
     let word = e.mem.u32(at + 8);
     e.mem.set_u32(copy.addr() + 8, word);

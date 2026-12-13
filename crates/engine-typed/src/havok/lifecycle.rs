@@ -2638,7 +2638,11 @@ pub fn hkpconstraintcollisionfilter_destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(at + OFFSET_10, VTABLE_4);
     e.mem.set_u32(at + OFFSET_14, VTABLE_5);
     e.mem.set_u32(at + OFFSET_40, VTABLE_6);
-    e.call(0x00de_f160, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00de_f160,
+        crate::havok::allocator_tables::hkppaircollisionfilter_destruct(e, this)
+    );
 }
 
 // Typed from 00d921c0

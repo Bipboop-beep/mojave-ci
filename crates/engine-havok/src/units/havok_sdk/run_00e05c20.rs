@@ -62,7 +62,7 @@ pub fn fn_00e05d10(e: &mut Engine, this: Ptr) {
     if second != 0 {
         e.call(0x00c9_05b0, &args![second]);
     }
-    fn_00e05c20(e, Ptr::new(base + 0x114));
+    e.inline_helper().call(0x00e0_5c20, &args![base + 0x114]);
     release_array(e, base + 0x68, 1);
     release_array(e, base + 0x5c, 32);
     release_array(e, base + 0x50, 1);

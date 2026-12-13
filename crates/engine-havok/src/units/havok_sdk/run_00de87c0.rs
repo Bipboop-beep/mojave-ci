@@ -305,7 +305,7 @@ pub fn fn_00de8da0(e: &mut Engine, this: Ptr, first: Ptr, second: Ptr) {
             let values = load(e, first.addr().wrapping_add(0x10 * row));
             store(e, transposed + 0x10 * row, values);
         }
-        fn_00de87c0(e, Ptr::new(transposed));
+        e.inline_helper().call(0x00de_87c0, &args![transposed]);
         for row in 0..4u32 {
             let row_address = second.addr().wrapping_add(0x10 * row);
             for column in 0..4u32 {

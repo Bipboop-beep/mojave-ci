@@ -470,12 +470,12 @@ const POW: u32 = 0x00ec_9b00;
 /// the `double`s at `010d35e8` (`e`) and `010d35e0` (`factor`); the power is rounded to a
 /// `float` before the product and the quotient is rounded to a `float`.
 pub fn hkgp_convex_hull_get_sphericity(e: &mut Engine, this: Ptr<HkgpConvexHull>) -> f32 {
-    let volume = hkgp_convex_hull_get_volume(e, this);
+    let volume = e.inline_helper().call(0x00d7_52e0, &args![this]).f32();
     let exponent: f64 = e.global(SPHERICITY_EXPONENT);
     let power = e.call(POW, &args![fld(volume), exponent]).f64() as f32;
     let factor: f64 = e.global(SPHERICITY_FACTOR);
     let numerator = fld(power) * factor;
-    let area = hkgp_convex_hull_get_surface_area(e, this);
+    let area = e.inline_helper().call(0x00d7_5390, &args![this]).f32();
     x87_quiet((numerator / fld(area)) as f32)
 }
 
@@ -1502,7 +1502,8 @@ pub fn hkgp_convex_hull_create_random_samples(
                     loop {
                         let mut tries = 0;
                         loop {
-                            hk_pseudo_random_generator_get_random_vector11(e, generator, random);
+                            e.inline_helper()
+                                .call(0x00d7_a4b0, &args![generator, random]);
                             let scaled =
                                 mul(load_vec(e, extents.addr()), load_vec(e, random.addr()));
                             store_vec(e, sample.addr(), scaled);
@@ -3127,15 +3128,20 @@ pub fn fn_00d79f90(
     out: Ptr,
     radius: f32,
 ) {
-    fn_00d79ab0(e, hull, points, clusters, x87_quiet(radius));
-    let clone = e.call(0x00d7_6cf0, &engine_core::args![hull]).ptr();
+    e.inline_helper().call(
+        0x00d7_9ab0,
+        &args![hull, points, clusters, x87_quiet(radius)],
+    );
+    let clone: Ptr = e.call(0x00d7_6cf0, &engine_core::args![hull]).ptr();
     e.with_stack(0x8, |e, config| {
         e.call(0x00d7_4d90, &engine_core::args![config]);
         let margin = -x87_quiet(radius);
-        fn_00d78720(e, clone, margin, config);
+        e.inline_helper()
+            .call(0x00d7_8720, &args![clone, margin, config]);
     });
     let tolerance = x87_quiet(e.mem.f32(SPLIT_TOLERANCE));
-    fn_00d79580(e, clone, clusters, out, tolerance);
+    e.inline_helper()
+        .call(0x00d7_9580, &args![clone, clusters, out, tolerance]);
     delete_object(e, clone.addr());
 }
 
@@ -3149,7 +3155,10 @@ pub fn fn_00d7a010(e: &mut Engine, hull: Ptr<HkgpConvexHull>, points: Ptr, out: 
         e.mem.set_u32(list, 0);
         e.mem.set_u32(list + 4, 0);
         e.mem.set_u32(list + 8, 0x8000_0000);
-        fn_00d79f90(e, hull, points, Ptr::new(list), out, x87_quiet(radius));
+        e.inline_helper().call(
+            0x00d7_9f90,
+            &args![hull, points, list, out, x87_quiet(radius)],
+        );
         let mut index = 0;
         while index < e.mem.i32(list + 4) {
             let data = e.mem.u32(list);
@@ -4396,7 +4405,7 @@ pub fn fn_00d7c970(e: &mut Engine, this: Ptr) {
 /// at the end.
 pub fn hkgp_convex_hull_impl_destruct(e: &mut Engine, this: Ptr<HkgpConvexHullImpl>) {
     let at = this.addr();
-    hkgp_convex_hull_impl_reset(e, this, 0);
+    e.inline_helper().call(0x00d7_ac40, &args![this, 0]);
     for (data_offset, size_offset, capacity_offset, element_size) in [
         (0x60u32, 0x64u32, 0x68u32, 0x30u32),
         (0x54, 0x58, 0x5c, 0x10),
@@ -4415,10 +4424,10 @@ pub fn hkgp_convex_hull_impl_destruct(e: &mut Engine, this: Ptr<HkgpConvexHullIm
         e.mem.set_u32(at + capacity_offset, 0x8000_0000);
     }
     e.mem.set_u32(at + 0x10, MESH_VTABLE);
-    fn_00d7c250(e, Ptr::new(at + 0x30));
-    fn_00d7c8d0(e, Ptr::new(at + 0x30));
-    fn_00d7c200(e, Ptr::new(at + 0x18));
-    fn_00d7c850(e, Ptr::new(at + 0x18));
+    e.inline_helper().call(0x00d7_c250, &args![at + 0x30]);
+    e.inline_helper().call(0x00d7_c8d0, &args![at + 0x30]);
+    e.inline_helper().call(0x00d7_c200, &args![at + 0x18]);
+    e.inline_helper().call(0x00d7_c850, &args![at + 0x18]);
     e.mem.set_u32(at + 0x10, HULL_BASE_VTABLE);
 }
 
@@ -5345,7 +5354,7 @@ pub fn hkgp_convex_hull_impl_construct(e: &mut Engine, this: Ptr) -> Ptr<HkgpCon
         )
         .u32();
     e.mem.set_u32(at + 0x1b0, number);
-    hkgp_convex_hull_impl_reset(e, Ptr::new(at), 0);
+    e.inline_helper().call(0x00d7_ac40, &args![at, 0]);
     Ptr::new(at)
 }
 
@@ -5432,7 +5441,7 @@ pub fn hkgp_convex_hull_impl_clone(
     let copy = if block == 0 {
         0
     } else {
-        hkgp_convex_hull_impl_construct(e, Ptr::new(block)).addr()
+        e.inline_helper().call(0x00d7_f6a0, &args![block]).u32()
     };
     for offset in [0, 4, 8, 0xc] {
         let word = e.mem.u32(source + offset);

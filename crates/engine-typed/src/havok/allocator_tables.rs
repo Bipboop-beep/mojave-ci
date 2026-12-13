@@ -1,90 +1,10 @@
-use engine_core::{args, entry, AbiFn, Engine, Ptr};
+use super::components::{
+    component_allocate, component_allocate_2, component_allocator, component_heap_allocator,
+    component_map_insert, component_raise_end, component_release_array_2,
+    component_router_allocator_2,
+};
 use crate::native::Real;
-
-fn component_allocate_2(e: &mut Engine, size: u32) -> u32 {
-    const SLOT: u32 = 4;
-    let allocator = component_allocator(e);
-    e.vcall(allocator, SLOT, &args![size]).u32()
-}
-
-fn component_allocate(e: &mut Engine, size: u32) -> u32 {
-    const FIELD_10: u32 = 0x10;
-    const SLOT: u32 = 4;
-    let router = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    let allocator = e.mem.u32(router + FIELD_10);
-    e.vcall(allocator, SLOT, &args![size]).u32()
-}
-
-fn component_allocator(e: &mut Engine) -> u32 {
-    const FIELD_10: u32 = 0x10;
-    let router = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    e.mem.u32(router + FIELD_10)
-}
-
-fn component_heap_allocator_2(e: &mut Engine) -> u32 {
-    const STEP: u32 = 0x10;
-    let router = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    e.mem.u32(router.wrapping_add(STEP))
-}
-
-fn component_map_insert(e: &mut Engine, map: u32, key: u32, value: u32) {
-    let allocator = component_allocator(e);
-    e.call(0x00cb_1870, &args![map, allocator, key, value]);
-}
-
-fn component_raise_end(e: &mut Engine, this: Ptr) {
-    const FIELD_8: u32 = 8;
-    const FIELD_C: u32 = 0xc;
-    let position = i32::from_ne_bytes((e.mem.u32(this.addr() + FIELD_8)).to_ne_bytes());
-    let end = i32::from_ne_bytes((e.mem.u32(this.addr() + FIELD_C)).to_ne_bytes());
-    let larger = if position > end { position } else { end };
-    e.mem.set_u32(
-        this.addr() + FIELD_C,
-        u32::from_ne_bytes(larger.to_ne_bytes()),
-    );
-}
-
-fn component_release_array(e: &mut Engine, array: u32, element_size: u32) {
-    const FIELD_8: u32 = 8;
-    const FIELD_4: u32 = 4;
-    const SLOT: u32 = 0x10;
-    const CAPACITY_MASK: u32 = 0x3fff_ffff;
-    const RECORD: u32 = 0x8000_0000;
-    let alloc = component_allocator(e);
-    let capacity = e.mem.u32(array + FIELD_8);
-    e.mem.set_u32(array + FIELD_4, 0);
-    if (i32::from_ne_bytes(capacity.to_ne_bytes())) >= 0 {
-        let data = e.mem.u32(array);
-        e.vcall(
-            alloc,
-            SLOT,
-            &args![data, (capacity & CAPACITY_MASK).wrapping_mul(element_size)],
-        );
-    }
-    e.mem.set_u32(array, 0);
-    e.mem.set_u32(array + FIELD_8, RECORD);
-}
-
-fn component_router_allocator_2(e: &mut Engine, field: u32) -> u32 {
-    let router = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    e.mem.u32(router + field)
-}
+use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
 pub(super) fn component_copy_float(e: &mut Engine, from: u32, to: u32) {
     let bits = engine_core::x87::x87_quiet_bits(e.mem.u32(from));
@@ -350,27 +270,6 @@ fn component_push_byte(e: &mut Engine, array: u32, value: u8) {
     e.mem.set_u32(array + FIELD_4, size.wrapping_add(1));
 }
 
-fn component_release_array_2(e: &mut Engine, array: u32, element: u32) {
-    const FIELD_8: u32 = 8;
-    const FIELD_4: u32 = 4;
-    const NOT_OWNED: u32 = 0x8000_0000;
-    const SLOT: u32 = 0x10;
-    const CAPACITY_MASK: u32 = 0x3fff_ffff;
-    let allocator = component_allocator(e);
-    let flags = e.mem.u32(array + FIELD_8);
-    e.mem.set_u32(array + FIELD_4, 0);
-    if (flags & NOT_OWNED) == 0 {
-        let data = e.mem.u32(array);
-        e.vcall(
-            allocator,
-            SLOT,
-            &args![data, (flags & CAPACITY_MASK).wrapping_mul(element)],
-        );
-    }
-    e.mem.set_u32(array, 0);
-    e.mem.set_u32(array + FIELD_8, NOT_OWNED);
-}
-
 pub(super) fn component_projectile_at(e: &mut Engine, gun: u32, index: u32) -> u32 {
     const FIELD_2C: u32 = 0x2c;
     const VALUE: u32 = 4;
@@ -384,7 +283,7 @@ fn component_release_array_3(e: &mut Engine, array: u32, element_size: u32) {
     const NOT_OWNED: u32 = 0x8000_0000;
     const SLOT: u32 = 0x10;
     const MASK: u32 = 0x3fff_ffff;
-    let allocator = component_heap_allocator_2(e);
+    let allocator = component_heap_allocator(e);
     let flags = e.mem.u32(array.wrapping_add(STEP));
     e.mem.set_u32(array.wrapping_add(STEP_2), 0);
     if (flags & NOT_OWNED) == 0 {
@@ -914,7 +813,7 @@ pub fn hkp_agent_sector_header_allocate(e: &mut Engine, count: i32, size: u32) -
     const VALUE: u32 = 4;
     const FIELD_10: u32 = 0x10;
     const VALUE_2: u32 = 0x10;
-    let block = component_allocate(
+    let block = component_allocate_2(
         e,
         u32::from_ne_bytes(
             ((i32::from(i16::from_le_bytes([
@@ -932,7 +831,7 @@ pub fn hkp_agent_sector_header_allocate(e: &mut Engine, count: i32, size: u32) -
         .set_u32(block, u32::from_ne_bytes(count.to_ne_bytes()));
     e.mem.set_u32(block + FIELD_8, sector_size + FIELD_20);
     for index in 0..u32::from_ne_bytes(count.max(0).to_ne_bytes()) {
-        let sector = component_allocate(e, sector_size + FIELD_20);
+        let sector = component_allocate_2(e, sector_size + FIELD_20);
         e.mem.set_u32((block + OFFSET_5) + VALUE * index, sector);
         if sector != 0 {
             let header = sector + FIELD_10;
@@ -2685,7 +2584,7 @@ pub fn hkpconvexradiusbuilder_update_display_convex_constructor(
     const VALUE: u16 = 0x60;
     let this = this.addr();
     if e.mem.u32(this + BUILDER_DISPLAY_CONVEX) == 0 {
-        let geometry = component_allocate_2(e, ARGUMENT);
+        let geometry = component_allocate(e, ARGUMENT);
         if geometry != 0 {
             for (offset, value) in [
                 (FIELD_0, 0),
@@ -2698,7 +2597,7 @@ pub fn hkpconvexradiusbuilder_update_display_convex_constructor(
                 e.mem.set_u32(geometry + offset, value);
             }
         }
-        let block = component_allocate_2(e, ARGUMENT_2);
+        let block = component_allocate(e, ARGUMENT_2);
         e.mem.set_u16(block + FIELD_4, VALUE);
         let display = e.call(0x00de_1d20, &args![block, geometry]).u32();
         e.mem.set_u32(this + BUILDER_DISPLAY_CONVEX, display);
@@ -3006,7 +2905,7 @@ pub fn hka_delta_compressed_animation_scalar_deleting_destructor(
     const FIELD_4: u32 = 4;
     const SLOT: u32 = 8;
     let me = this.addr();
-    component_release_array(e, me + FIELD_6C, 1);
+    component_release_array_2(e, me + FIELD_6C, 1);
     e.call(0x00df_b720, &args![this]);
     if (flags & 1) != 0 {
         let alloc = component_allocator(e);
@@ -3026,9 +2925,9 @@ pub fn hk_array_destruct(e: &mut Engine, this: Ptr) {
     const RECORD: u32 = 0x010c_6fb0;
     const RECORD_2: u32 = 0x0102_e388;
     let base = this.addr();
-    component_release_array(e, base + FIELD_30, 1);
-    component_release_array(e, base + FIELD_24, ARGUMENT);
-    component_release_array(e, base + FIELD_18, ARGUMENT);
+    component_release_array_2(e, base + FIELD_30, 1);
+    component_release_array_2(e, base + FIELD_24, ARGUMENT);
+    component_release_array_2(e, base + FIELD_18, ARGUMENT);
     e.mem.set_u32(base + FIELD_10, RECORD);
     e.mem.set_u32(base, RECORD_2);
 }
@@ -3041,10 +2940,10 @@ pub fn hk_array_release(e: &mut Engine, this: Ptr) {
     const FIELD_1C: u32 = 0x1c;
     const FIELD_10: u32 = 0x10;
     let base = this.addr();
-    component_release_array(e, base + FIELD_34, ARGUMENT);
-    component_release_array(e, base + FIELD_28, ARGUMENT);
-    component_release_array(e, base + FIELD_1C, ARGUMENT);
-    component_release_array(e, base + FIELD_10, ARGUMENT);
+    component_release_array_2(e, base + FIELD_34, ARGUMENT);
+    component_release_array_2(e, base + FIELD_28, ARGUMENT);
+    component_release_array_2(e, base + FIELD_1C, ARGUMENT);
+    component_release_array_2(e, base + FIELD_10, ARGUMENT);
 }
 
 // Typed from 00dfd440
@@ -3054,15 +2953,15 @@ pub fn hk_array_release_2(e: &mut Engine, this: Ptr) {
     const FIELD_1C: u32 = 0x1c;
     const FIELD_10: u32 = 0x10;
     let base = this.addr();
-    component_release_array(e, base + FIELD_28, ARGUMENT);
-    component_release_array(e, base + FIELD_1C, 1);
-    component_release_array(e, base + FIELD_10, ARGUMENT);
+    component_release_array_2(e, base + FIELD_28, ARGUMENT);
+    component_release_array_2(e, base + FIELD_1C, 1);
+    component_release_array_2(e, base + FIELD_10, ARGUMENT);
 }
 
 // Typed from 00dfd5a0
 pub fn hk_array_release_3(e: &mut Engine, object: Ptr) {
     const ARGUMENT: u32 = 0xc;
-    component_release_array(e, object.addr(), ARGUMENT);
+    component_release_array_2(e, object.addr(), ARGUMENT);
 }
 
 // Typed from 00dfd680
@@ -3075,11 +2974,11 @@ pub fn hk_array_release_4(e: &mut Engine, this: Ptr) {
     const FIELD_C: u32 = 0xc;
     const ARGUMENT_3: u32 = 0x10;
     let base = this.addr();
-    component_release_array(e, base + FIELD_30, 1);
-    component_release_array(e, base + FIELD_24, ARGUMENT);
-    component_release_array(e, base + FIELD_18, ARGUMENT_2);
-    component_release_array(e, base + FIELD_C, ARGUMENT_2);
-    component_release_array(e, base, ARGUMENT_3);
+    component_release_array_2(e, base + FIELD_30, 1);
+    component_release_array_2(e, base + FIELD_24, ARGUMENT);
+    component_release_array_2(e, base + FIELD_18, ARGUMENT_2);
+    component_release_array_2(e, base + FIELD_C, ARGUMENT_2);
+    component_release_array_2(e, base, ARGUMENT_3);
 }
 
 // Typed from 00dfe360
@@ -3089,8 +2988,8 @@ pub fn hka_interleaved_uncompressed_animation_destructor(e: &mut Engine, this: P
     const FIELD_28: u32 = 0x28;
     const ARGUMENT_2: u32 = 0x30;
     let me = this.addr();
-    component_release_array(e, me + FIELD_34, ARGUMENT);
-    component_release_array(e, me + FIELD_28, ARGUMENT_2);
+    component_release_array_2(e, me + FIELD_34, ARGUMENT);
+    component_release_array_2(e, me + FIELD_28, ARGUMENT_2);
     e.call(0x00df_b720, &args![this]);
 }
 
@@ -3106,7 +3005,7 @@ pub fn hka_default_animated_reference_frame_scalar_deleting_destructor(
     const FIELD_4: u32 = 4;
     const SLOT: u32 = 8;
     let me = this.addr();
-    component_release_array(e, me + FIELD_34, ARGUMENT);
+    component_release_array_2(e, me + FIELD_34, ARGUMENT);
     e.mem.set_u32(me, BASE_VTABLE);
     if (flags & 1) != 0 {
         let alloc = component_allocator(e);
@@ -3158,8 +3057,8 @@ pub fn hka_animation_binding_destructor(e: &mut Engine, this: Ptr) {
     const FIELD_8: u32 = 8;
     const BASE_VTABLE: u32 = 0x0102_e388;
     let me = this.addr();
-    component_release_array(e, me + FIELD_1C, ARGUMENT);
-    component_release_array(e, me + FIELD_10, ARGUMENT);
+    component_release_array_2(e, me + FIELD_1C, ARGUMENT);
+    component_release_array_2(e, me + FIELD_10, ARGUMENT);
     let animation = e.mem.u32(me + FIELD_C);
     if animation != 0 {
         e.call(0x00c9_05b0, &args![animation]);
@@ -3237,7 +3136,7 @@ pub fn delete_word_array_owner(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
     const FIELD_4: u32 = 4;
     const SLOT: u32 = 8;
     let base = this.addr();
-    component_release_array(e, base + FIELD_8, ARGUMENT);
+    component_release_array_2(e, base + FIELD_8, ARGUMENT);
     e.mem.set_u32(base, RECORD);
     if (flags & 1) != 0 {
         let allocator = component_allocator(e);
@@ -3317,9 +3216,9 @@ pub fn hk_array_destruct_2(e: &mut Engine, this: Ptr) {
     }
     e.inline_helper()
         .call(0x00e0_5c20, &args![Ptr::<()>::new(base + FIELD_114)]);
-    component_release_array(e, base + FIELD_68, 1);
-    component_release_array(e, base + FIELD_5C, ARGUMENT);
-    component_release_array(e, base + FIELD_50, 1);
+    component_release_array_2(e, base + FIELD_68, 1);
+    component_release_array_2(e, base + FIELD_5C, ARGUMENT);
+    component_release_array_2(e, base + FIELD_50, 1);
     e.mem.set_u32(base, RECORD_2);
 }
 
@@ -3620,17 +3519,17 @@ pub fn hkp_mopp_assembler_node_info_update_extents(
         let scale = engine_core::x87::x87_quiet(e.mem.f32(origin + FIELD_C));
         let bound = e.mem.u32((node + FIELD_C) + VALUE * lane);
         let start = e.mem.u32(origin + VALUE_2 * lane);
-        let product = f32::from_bits(at_precision!(
-            ((R::load(bound) - R::load(start)) * R::load(scale.to_bits())).store()
-        ));
+        let product = f32::from_bits(at_precision!(((R::load(bound) - R::load(start))
+            * R::load(scale.to_bits()))
+        .store()));
         let low = e.call(0x00cb_fe20, &args![product.to_bits()]).u32();
         e.mem.set_u32((this + FIELD_C) + VALUE * lane, low);
         let scale = engine_core::x87::x87_quiet(e.mem.f32(origin + FIELD_C));
         let bound = e.mem.u32((node + FIELD_10) + VALUE * lane);
         let start = e.mem.u32(origin + VALUE_2 * lane);
-        let product = f32::from_bits(at_precision!(
-            ((R::load(bound) - R::load(start)) * R::load(scale.to_bits())).store()
-        ));
+        let product = f32::from_bits(at_precision!(((R::load(bound) - R::load(start))
+            * R::load(scale.to_bits()))
+        .store()));
         let high = e
             .call(0x00cb_fe20, &args![product.to_bits()])
             .u32()
@@ -3672,9 +3571,9 @@ pub fn print_single_node_values(e: &mut Engine, stream: u32, total: f32, node: P
         ))) > 0.0f64
         {
             let (value, hundred) = (e.mem.u32(node + FIELD_4), e.mem.f64(HUNDRED));
-            let percent = at_precision!(
-                (R::load(value) * R::narrow(hundred) / R::load(total.to_bits())).wide()
-            );
+            let percent = at_precision!((R::load(value) * R::narrow(hundred)
+                / R::load(total.to_bits()))
+            .wide());
             e.call(
                 0x00cb_0f60,
                 &args![buffer, ARGUMENT, RECORD, name, count, percent],
@@ -4192,7 +4091,7 @@ pub fn hk_array_destruct_3(e: &mut Engine, this: Ptr) {
     const RECORD_2: u32 = 0x0102_e388;
     let base = this.addr();
     e.mem.set_u32(base, RECORD);
-    component_release_array(e, base + FIELD_8, ARGUMENT);
+    component_release_array_2(e, base + FIELD_8, ARGUMENT);
     e.mem.set_u32(base, RECORD_2);
 }
 
@@ -4257,9 +4156,9 @@ pub fn update_current_gear(
     let out = output.addr();
     let shifting = e.mem.u8(out + FIELD_F) != 0;
     let countdown = engine_core::x87::x87_quiet(e.mem.f32(out + FIELD_10));
-    let remaining = f32::from_bits(at_precision!(
-        (R::load(countdown.to_bits()) - R::load(delta_time.to_bits())).store()
-    ));
+    let remaining = f32::from_bits(at_precision!((R::load(countdown.to_bits())
+        - R::load(delta_time.to_bits()))
+    .store()));
     e.mem.set_f32(out + FIELD_10, remaining);
     if shifting && (remaining <= 0.0f32) {
         e.mem.set_u8(out + FIELD_F, 0);

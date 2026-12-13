@@ -376,7 +376,7 @@ pub fn gravity_gun_pull(e: &mut Engine, this: Ptr, transform: Ptr, body: Ptr, wo
     let product = f64::from(e.mem.f32(gun + 0x30)) * f64::from(e.mem.f32(picked + 0x1ac));
     let light = product < e.mem.f64(ONE);
     if !light && e.mem.i32(gun + 0x24) < e.mem.i32(gun + 0x2c) {
-        take_object(e, this, picked);
+        e.inline_helper().call(0x00e4_6000, &args![this, picked]);
         return;
     }
     let factor = -e.mem.f32(gun + 0x38);

@@ -25,8 +25,6 @@ const READ_ACCESS: u32 = 0x00dc_ba40;
 const MEMBER_TYPE: u32 = 0x00dc_73e0;
 /// `StructArrayImplementation::_findOrAdd` (`00dcb5d0`).
 const FIND_OR_ADD: u32 = 0x00dc_b5d0;
-/// `hkDataArrayImpl::set` (`00dcaf70`).
-const ARRAY_SET: u32 = 0x00dc_af70;
 /// The pointer map reset (`00cb1a60`).
 const MAP_RESET: u32 = 0x00cb_1a60;
 
@@ -121,14 +119,17 @@ pub fn struct_array_object_assign(e: &mut Engine, this: u32, name: u32, value: u
     let (implementation, object_index) = assign_target(e, this, name);
     let value_first = e.mem.u32(value);
     let value_second = e.mem.u32(value.wrapping_add(4));
-    e.call(
-        ARRAY_SET,
-        &args![
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00dc_af70,
+        crate::havok::allocator_tables::hk_data_array_impl_set(
+            e,
             implementation,
             object_index as i32,
             value_first,
             value_second
-        ],
+        );
+        inline
     );
 }
 

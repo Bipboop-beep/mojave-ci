@@ -4327,7 +4327,9 @@ pub fn fn_00e54b00(e: &mut Engine, this: Ptr, result: Ptr) -> Ptr {
 pub fn fn_00e54b20(e: &mut Engine, first: Ptr, second: Ptr) -> f32 {
     e.with_stack(0x10, |e, difference| {
         fn_00e532b0(e, first, difference, second);
-        fn_00e54ae0(e, difference)
+        e.inline_helper()
+            .call(0x00e5_4ae0, &args![difference])
+            .f32()
     })
 }
 
@@ -4341,10 +4343,10 @@ pub fn fn_00e54b50(e: &mut Engine, first: Ptr, second: Ptr) -> f32 {
     let mut fpu = Fpu::new();
     fpu.fld_m32(dot.to_bits());
     let dot_wide = fpu.fstp_m64();
-    let first_length = fn_00e54ae0(e, first);
+    let first_length = e.inline_helper().call(0x00e5_4ae0, &args![first]).f32();
     fpu.fld_m32(first_length.to_bits());
     let first_wide = fpu.fstp_m64();
-    let second_length = fn_00e54ae0(e, second);
+    let second_length = e.inline_helper().call(0x00e5_4ae0, &args![second]).f32();
     fpu.fld_m32(second_length.to_bits());
     fpu.fmul_m64(first_wide);
     fpu.fdivr_m64(dot_wide);
@@ -4357,7 +4359,9 @@ pub fn fn_00e54b50(e: &mut Engine, first: Ptr, second: Ptr) -> f32 {
 pub fn fn_00e54ba0(e: &mut Engine, first: Ptr, second: Ptr) -> f32 {
     e.with_stack(0x10, |e, difference| {
         fn_00e532b0(e, second, difference, first);
-        fn_00e54ae0(e, difference)
+        e.inline_helper()
+            .call(0x00e5_4ae0, &args![difference])
+            .f32()
     })
 }
 
@@ -4704,7 +4708,7 @@ pub fn fn_00e54cb0(
                     esp = esp.wrapping_add(4); // 00e54e17
                     ecx = esp.wrapping_add(0x3c); // 00e54e1c
                     {
-                        let r = fn_00e54ae0(e, Ptr::new(ecx));
+                        let r = e.inline_helper().call(0x00e5_4ae0, &args![ecx]).f32();
                         fpu.fld_m32(r.to_bits());
                     } // 00e54e20
                     fpu.fld_m32(e.mem.u32(esp.wrapping_add(0x8c))); // 00e54e25
@@ -4866,7 +4870,7 @@ pub fn fn_00e54cb0(
                 0x00e54f1c => {
                     ecx = esp.wrapping_add(0x4c); // 00e54f1c
                     {
-                        let r = fn_00e54ae0(e, Ptr::new(ecx));
+                        let r = e.inline_helper().call(0x00e5_4ae0, &args![ecx]).f32();
                         fpu.fld_m32(r.to_bits());
                     } // 00e54f20
                     fpu.fld_m32(e.mem.u32(esp.wrapping_add(0x10))); // 00e54f25
@@ -5172,7 +5176,7 @@ pub fn fn_00e54fa0(
                     esp = esp.wrapping_add(8); // 00e5504f
                     ecx = eax; // 00e55054
                     {
-                        let r = fn_00e54ae0(e, Ptr::new(ecx));
+                        let r = e.inline_helper().call(0x00e5_4ae0, &args![ecx]).f32();
                         fpu.fld_m32(r.to_bits());
                     } // 00e55056
                     eax = e.mem.u32(esp.wrapping_add(0x50)); // 00e5505b
@@ -10613,7 +10617,7 @@ pub fn fn_00e568f0(e: &mut Engine, last: i32, controls: Ptr, out: Ptr) {
                     esp = esp.wrapping_add(8); // 00e56963
                     ecx = eax; // 00e56968
                     {
-                        let r = fn_00e54ae0(e, Ptr::new(ecx));
+                        let r = e.inline_helper().call(0x00e5_4ae0, &args![ecx]).f32();
                         fpu.fld_m32(r.to_bits());
                     } // 00e5696a
                     fpu.fadd_m32(e.mem.u32(ebp.wrapping_sub(0x4))); // 00e5696f

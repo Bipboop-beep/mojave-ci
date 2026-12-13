@@ -6900,12 +6900,15 @@ pub fn hk_geometry_utility_create_vertices_from_plane_equations(
     planes: u32,
     out: u32,
 ) -> u32 {
-    const HK_GEOMETRY_UTILITY_CREATE_VERTICES_FROM_PLANE_EQUATIONS_TARGET: u32 = 0x00dd_6270;
-    e.call(
-        HK_GEOMETRY_UTILITY_CREATE_VERTICES_FROM_PLANE_EQUATIONS_TARGET,
-        &args![planes, out],
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00dd_6270,
+        crate::havok::allocator_tables::get_convex_vertices_from_plane_equations(
+            e,
+            Ptr::<()>::new(planes),
+            Ptr::<()>::new(out)
+        )
     )
-    .u32()
 }
 
 // Typed from 00d5eda0
