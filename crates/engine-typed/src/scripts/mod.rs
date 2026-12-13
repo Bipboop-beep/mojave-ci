@@ -44,6 +44,7 @@ use engine_core::types::NiTArray;
 use engine_core::{entry, AbiFn};
 
 pub mod command_conditions;
+pub mod command_queries;
 pub mod commands;
 pub mod components;
 pub mod condition;
@@ -869,5 +870,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(lanes::funcs());
     all.extend(streams::funcs());
     all.extend(command_conditions::funcs());
+    all.extend(command_queries::funcs());
     all
 }

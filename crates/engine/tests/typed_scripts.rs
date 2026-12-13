@@ -7288,3 +7288,5 @@ mod gameplay_commands;
 mod parameter_commands;
 #[path = "typed_scripts/reference_commands.rs"]
 mod reference_commands;
+#[path = "typed_scripts/command_queries.rs"]
+mod command_queries;
