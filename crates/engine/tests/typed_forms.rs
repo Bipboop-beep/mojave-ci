@@ -18848,3 +18848,6 @@ fn globals_load_jip_g52_seam() {
         .run()
         .assert_same();
 }
+
+#[path = "typed_forms/entry_conditions.rs"]
+mod entry_conditions;
