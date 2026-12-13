@@ -903,10 +903,7 @@ fn pc_p4_ammo_total_and_weight() {
     .setup(|e, case| {
         stand_ins(e);
         let player = new_player(e);
-        let count = case.word(0) % 4;
-        let buffer = e.mem.alloc(0x40);
-        e.mem.set_u32(player + 0xdf4 + 4, buffer);
-        e.mem.set_u32(player + 0xdf4 + 8, count);
+        let (buffer, count) = ammo_array(e, player, case.word(0));
         for i in 0..count {
             let item = e.mem.alloc(0xc);
             e.mem.set_u32(item + 4, case.word(0).wrapping_add(i) % 5);
@@ -928,10 +925,7 @@ fn pc_p4_ammo_total_and_weight() {
         let player = new_player(e);
         e.mem.set_f32(WEIGHT_VALUE, (case.word(0) % 5) as f32 * 0.5);
         e.mem.set_u8(WEIGHT_FLAG, (case.word(0) & 1) as u8);
-        let count = case.word(0) % 4;
-        let buffer = e.mem.alloc(0x40);
-        e.mem.set_u32(player + 0xdf4 + 4, buffer);
-        e.mem.set_u32(player + 0xdf4 + 8, count);
+        let (buffer, count) = ammo_array(e, player, case.word(0));
         for i in 0..count {
             let item = e.mem.alloc(0xc);
             e.mem.set_u32(item + 4, i + 1);
@@ -1111,19 +1105,40 @@ fn pc_p4_usability_test() {
     .assert_same();
 }
 
-/// The player with a RockIt ammunition array of `count` entries; entry `i` holds form
-/// `forms[i % forms.len()]`, number `i + 1` and, when `extras`, an extra data list.
+const AMMO: u32 = 0xdf4;
+const AMMO_BUFFER: u32 = 4;
+const REMOVE_ARRAY_CALLS: &[u32] = &[
+    0x0042_fb60,
+    0x006a_8500,
+    0x006f_3170,
+    0x0072_ba80,
+    0x0086_9600,
+];
+
+fn ammo_array(e: &mut Engine, player: u32, seed: u32) -> (u32, u32) {
+    const ALLOCATE: u32 = 4;
+    const SIZE: u32 = 8;
+    const RESERVED: u32 = 0xc;
+    const WORD: u32 = 4;
+    const COUNTS: u32 = 4;
+    let count = seed % COUNTS;
+    // At three entries, removal shrinks a 16-slot array but keeps an 8-slot buffer.
+    let capacity = if seed & COUNTS == 0 { 16 } else { 8 };
+    let array = player + AMMO;
+    let table = vtable(e);
+    let buffer = e.mem.alloc(WORD * capacity);
+    let smaller = e.mem.alloc(WORD * (capacity / 2));
+    e.mem.set_u32(array, table);
+    answer(e, array, ALLOCATE, smaller);
+    e.mem.set_u32(array + AMMO_BUFFER, buffer);
+    e.mem.set_u32(array + SIZE, count);
+    e.mem.set_u32(array + RESERVED, capacity);
+    (buffer, count)
+}
+
 fn ammo_world(e: &mut Engine, seed: u32, forms: &[u32]) -> u32 {
     let player = new_player(e);
-    let count = seed % 4;
-    const AMMO: u32 = 0xdf4;
-    const RESERVED: u32 = 0xc;
-    const SLOTS: u32 = 16;
-    const WORD: u32 = 4;
-    let buffer = e.mem.alloc(WORD * SLOTS);
-    e.mem.set_u32(player + AMMO + RESERVED, SLOTS);
-    e.mem.set_u32(player + AMMO + 4, buffer);
-    e.mem.set_u32(player + AMMO + 8, count);
+    let (buffer, count) = ammo_array(e, player, seed);
     e.mem.set_f32(WEIGHT_VALUE, (seed % 5) as f32 * 0.5);
     e.mem.set_u8(WEIGHT_FLAG, (seed & 1) as u8);
     e.mem.set_f32(player + 0xe04, 1.5);
@@ -1180,7 +1195,7 @@ fn pc_p4_rockit_remove() {
         playercharacter_p4::player_character_remove_rock_it_ammo(Ptr<_>, u32, u32, i32, u8) -> u32
     ))
     .common()
-    .goes_by_address(&[0x0042_fb60, 0x006f_3170, 0x0072_ba80])
+    .goes_by_address(REMOVE_ARRAY_CALLS)
     .inputs(&[
         Input::Of(&SEEDS),
         Input::Of(&[0x1000, 0x2000]),
@@ -1198,7 +1213,7 @@ fn pc_p4_rockit_remove() {
             e.mem.set_u16(extra + 0x10, (case.word(3) % 5) as u16);
             // It is the extra data list of the first entry.
             if case.word(0) % 4 != 0 {
-                let first = e.mem.u32(e.mem.u32(player + 0xdf4 + 4));
+                let first = e.mem.u32(e.mem.u32(player + AMMO + AMMO_BUFFER));
                 let head = e.mem.u32(first);
                 e.mem.set_u32(head, extra);
             }
@@ -1219,7 +1234,7 @@ fn pc_p4_rockit_random() {
         playercharacter_p4::fn_00968f90(Ptr<_>) -> u32
     ))
     .common()
-    .goes_by_address(&[0x0042_fb60, 0x006f_3170, 0x0072_ba80])
+    .goes_by_address(REMOVE_ARRAY_CALLS)
     .inputs(&[Input::Of(&SEEDS)])
     .setup(|e, case| {
         stand_ins(e);

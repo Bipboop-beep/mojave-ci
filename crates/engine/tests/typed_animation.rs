@@ -3777,6 +3777,7 @@ fn animation_sequence_multiple_set_and_remove() {
     .goes_by_address(&[
         0x0040_1030,
         0x0040_1970,
+        0x0049_c5d0,
         0x0049_c680,
         0x0054_da00,
         0x0055_9450,
