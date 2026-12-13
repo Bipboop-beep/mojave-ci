@@ -203,7 +203,7 @@ fn component_cast_modifiable_form(e: &mut Engine, other: Ptr) -> u32 {
     )
 }
 
-fn component_checked_cast(e: &mut Engine, object: u32, source: u32, target: u32) -> u32 {
+pub(super) fn component_checked_cast(e: &mut Engine, object: u32, source: u32, target: u32) -> u32 {
     engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00ec_43fb,
@@ -671,7 +671,7 @@ fn component_data_if_type(e: &mut Engine, this: Ptr, note_type: i32) -> u32 {
     }
 }
 
-fn component_cast_entry(e: &mut Engine, other: Ptr, target: u32) -> u32 {
+pub(super) fn component_cast_entry(e: &mut Engine, other: Ptr, target: u32) -> u32 {
     const TYPE_PERK_ENTRY: u32 = 0x0119_7530;
     engine_core::typed_call!(
         crate::crt::FAMILY,

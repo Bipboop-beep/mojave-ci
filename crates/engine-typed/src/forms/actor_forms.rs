@@ -1,35 +1,5 @@
+use super::components::{component_cast_entry, component_checked_cast};
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
-
-fn component_cast_entry(e: &mut Engine, other: Ptr, target: u32) -> u32 {
-    const TYPE_PERK_ENTRY: u32 = 0x0119_7530;
-    engine_core::typed_call!(
-        crate::crt::FAMILY,
-        0x00ec_43fb,
-        crate::crt::rtti::rt_dyn_cast(
-            e,
-            crate::word_as(other),
-            0u32,
-            crate::word_as(TYPE_PERK_ENTRY),
-            crate::word_as(target),
-            0u32
-        )
-    )
-}
-
-fn component_checked_cast(e: &mut Engine, object: u32, source: u32, target: u32) -> u32 {
-    engine_core::typed_call!(
-        crate::crt::FAMILY,
-        0x00ec_43fb,
-        crate::crt::rtti::rt_dyn_cast(
-            e,
-            crate::word_as(object),
-            0u32,
-            crate::word_as(source),
-            crate::word_as(target),
-            0u32
-        )
-    )
-}
 
 fn component_cast_to_impact_data(e: &mut Engine, form: u32) -> u32 {
     const TYPE_TES_FORM: u32 = 0x0118_3028;
@@ -2116,13 +2086,15 @@ pub fn tesnpc_update_vector_size(e: &mut Engine, this: Ptr, count: u32, value: f
                         crate::word_as(f + FIELD_10)
                     )
                 );
-                let target = e
-                    .inline_helper()
-                    .call(
-                        0x0060_b820,
-                        &args![Ptr::<()>::new(begin), Ptr::<()>::new(f + FIELD_18), count],
-                    )
-                    .ptr::<()>();
+                let target = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0060_b820,
+                    crate::forms::actor_forms::tesnpc_initialize(
+                        e,
+                        crate::word_as(Ptr::<()>::new(begin)),
+                        crate::word_as(Ptr::<()>::new(f + FIELD_18)),
+                        crate::word_as(count)
+                    ); inline);
                 let proxy = e.mem.u32(target.addr());
                 let position = e.mem.u32(target.addr() + FIELD_4);
                 engine_core::typed_call!(

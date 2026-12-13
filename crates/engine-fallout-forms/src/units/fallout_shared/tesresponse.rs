@@ -608,7 +608,8 @@ pub fn tes_response_get_audio_filename(
         return;
     }
     e.with_stack(0x10c, |e, buffer| {
-        fn_006172c0(e, quest, topic, buffer, PATH_SIZE);
+        e.inline_helper()
+            .call(0x0061_72c0, &args![quest, topic, buffer, PATH_SIZE]);
         let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, info)) & 0x00ff_ffff;
         e.call(
             STRING_FORMAT,

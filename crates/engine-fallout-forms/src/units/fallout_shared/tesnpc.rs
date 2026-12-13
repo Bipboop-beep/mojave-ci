@@ -5918,11 +5918,13 @@ pub fn fn_0060b4d0(
                 .get(this, Fr2Matrix::last)
                 .wrapping_add(count.wrapping_mul(4));
             e.set(this, Fr2Matrix::last, new_last);
-            fn_0060bb70(
-                e,
-                where_pointer,
-                new_last.wrapping_sub(count.wrapping_mul(4)),
-                slot,
+            e.inline_helper().call(
+                0x0060_bb70,
+                &args![
+                    where_pointer,
+                    new_last.wrapping_sub(count.wrapping_mul(4)),
+                    slot
+                ],
             );
         } else {
             let last = e.get(this, Fr2Matrix::last);
@@ -5935,12 +5937,15 @@ pub fn fn_0060b4d0(
                 )
                 .u32();
             e.set(this, Fr2Matrix::last, new_last);
-            fn_0060bba0(e, where_pointer, old_tail_start, last);
-            fn_0060bb70(
-                e,
-                where_pointer,
-                where_pointer.wrapping_add(count.wrapping_mul(4)),
-                slot,
+            e.inline_helper()
+                .call(0x0060_bba0, &args![where_pointer, old_tail_start, last]);
+            e.inline_helper().call(
+                0x0060_bb70,
+                &args![
+                    where_pointer,
+                    where_pointer.wrapping_add(count.wrapping_mul(4)),
+                    slot
+                ],
             );
         }
     });

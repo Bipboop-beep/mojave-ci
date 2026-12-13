@@ -792,11 +792,19 @@ pub fn fn_005f64f0(e: &mut Engine, form: u32) -> bool {
     e.with_stack(4, |e, argument| {
         e.mem.set_u32(argument.addr(), form);
         let active = kind.wrapping_mul(8).wrapping_add(ACTIVE_LISTS);
-        if !fn_005f65d0(e, Ptr::new(active), argument) {
+        if !e
+            .inline_helper()
+            .call(0x005f_65d0, &args![active, argument])
+            .bool()
+        {
             e.call(LIST_ADD, &args![active, argument]);
         }
         let other = kind.wrapping_mul(8).wrapping_add(OTHER_LISTS);
-        if fn_005f65d0(e, Ptr::new(other), argument) {
+        if e
+            .inline_helper()
+            .call(0x005f_65d0, &args![other, argument])
+            .bool()
+        {
             e.call(0x0090_5330, &args![other, argument]);
         }
     });
