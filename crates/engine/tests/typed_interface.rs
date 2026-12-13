@@ -1513,6 +1513,7 @@ fn fn_00703fe0_diff() {
 
 #[test]
 fn interface_close_message_menu_diff() {
+    const MENU_BYTE: u32 = 0x0070_7b50;
     Diff::new(engine_core::entry!(
         0x0070_4000,
         interface::interface_cpp::interface_close_message_menu()
@@ -1524,6 +1525,7 @@ fn interface_close_message_menu_diff() {
         &[0, 1, 2],
         put_message_entries,
     )
+    .translation_calls_plainly(&[MENU_BYTE])
     .run()
     .assert_same();
 }
@@ -2679,6 +2681,8 @@ fn fn_00706ac0_diff() {
 
 #[test]
 fn fn_00706ae0_diff() {
+    const SEARCH_ELEMENT: u32 = 0x006a_7ad0;
+    const STRING_DESTRUCTOR: u32 = 0x0040_37d0;
     Diff::new(engine_core::entry!(
         0x0070_6ae0,
         interface::interface_cpp_p2::fn_00706ae0()
@@ -2698,7 +2702,7 @@ fn fn_00706ae0_diff() {
     )
     // CloseAllSupportMenus's tile word: the native code's one local there.
     .local_at(0x0057_c730, 1, 4)
-    .goes_by_address(&[LIST_CLEAR])
+    .goes_by_address(&[LIST_CLEAR, SEARCH_ELEMENT, STRING_DESTRUCTOR])
     .run()
     .assert_same();
 }
