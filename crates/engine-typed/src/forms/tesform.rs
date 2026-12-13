@@ -205,13 +205,13 @@ fn list_first(form: u32) -> u32 {
 }
 
 /// The item (a file) of a list node.
-fn list_item(e: &mut Engine, node: u32) -> u32 {
+pub(super) fn list_item(e: &mut Engine, node: u32) -> u32 {
     let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
     e.mem.u32(slot)
 }
 
 /// The node after `node` (0 at the end).
-fn list_next(e: &mut Engine, node: u32) -> u32 {
+pub(super) fn list_next(e: &mut Engine, node: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node))
 }
 

@@ -1,3 +1,4 @@
+use crate::native::Real;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
 fn component_compiled_file(e: &mut Engine, this: Ptr, index: u32) -> u32 {
@@ -37,7 +38,7 @@ fn component_new_container_object(e: &mut Engine) -> u32 {
         crate::crt::crt_a::operator_new(e, crate::word_as(ARGUMENT))
     )
     .addr();
-    (if block == 0 {
+    if block == 0 {
         0
     } else {
         engine_core::typed_call!(
@@ -49,7 +50,7 @@ fn component_new_container_object(e: &mut Engine) -> u32 {
             )
         )
         .addr()
-    })
+    }
 }
 
 fn component_list_head(e: &mut Engine, container: u32) -> u32 {
@@ -106,7 +107,7 @@ fn component_model_name(e: &mut Engine, model: u32) -> u32 {
     e.vcall(model, SLOT, &args![]).u32()
 }
 
-fn component_save_list_ids(e: &mut Engine, node: u32) {
+fn component_save_list_ids(e: &mut Engine, mut node: u32) {
     const CHUNK_SPLO: u32 = 0x4f4c_5053;
     while node != 0 {
         let item = engine_core::typed_call!(
@@ -146,7 +147,7 @@ fn component_save_list_ids(e: &mut Engine, node: u32) {
     }
 }
 
-fn component_copy_items(e: &mut Engine, from: u32, to: u32) {
+fn component_copy_items(e: &mut Engine, mut from: u32, to: u32) {
     const FRAME_BYTES: u32 = 4;
     while from != 0 {
         let item = engine_core::typed_call!(
@@ -169,7 +170,7 @@ fn component_copy_items(e: &mut Engine, from: u32, to: u32) {
     }
 }
 
-fn component_list_holds(e: &mut Engine, node: u32, item: u32) -> bool {
+fn component_list_holds(e: &mut Engine, mut node: u32, item: u32) -> bool {
     while node != 0 {
         let slot = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
@@ -267,7 +268,7 @@ fn component_insert_group(e: &mut Engine, this: u32, item: u32, parent: u32, tex
     const FIELD_20: u32 = 0x20;
     const VALUE: u32 = 5;
     const FIELD_24: u32 = 0x24;
-    let shown = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(text)); words text, 0u32);
+    let shown = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(text)); words text; unused 0u32);
     e.mem.set_u32(item + FIELD_18, shown);
     e.mem.set_u32(item + FIELD_20, VALUE);
     e.mem.set_u32(item + FIELD_24, VALUE);
@@ -484,7 +485,7 @@ fn component_float_less_mod_effect(e: &mut Engine, this: Ptr, value: f32, with_m
         return value;
     }
     let effect = e.call(0x004b_cf60, &args![this, ARGUMENT, 0u32]).f32();
-    let reduced = crate::native::to_float((f64::from(value) - f64::from(effect)));
+    let reduced = crate::native::to_float(f64::from(value) - f64::from(effect));
     engine_core::typed_call!(
         crate::draw_f::FAMILY,
         0x0040_4010,
@@ -2039,7 +2040,7 @@ pub fn bgs_scene_info_query_scene_info_counter(e: &mut Engine, this: Ptr, index:
         crate::game_update::readers::setting_float(e, crate::word_as(record))
     );
     let factor = e.mem.f32(factor);
-    crate::native::to_float((f64::from(factor) * f64::from(count)))
+    crate::native::to_float(f64::from(factor) * f64::from(count))
 }
 
 // Typed from 004b1550
@@ -2058,11 +2059,11 @@ pub fn get_unclamped_z_angle_from_vector(e: &mut Engine, vector: Ptr) -> f32 {
         };
         return e.mem.f32(turn);
     }
-    let ratio = crate::native::to_float((f64::from(x) / f64::from(y)));
+    let ratio = crate::native::to_float(f64::from(x) / f64::from(y));
     let mut angle = e.inline_helper().call(0x004b_1460, &args![ratio]).f32();
     if y < 0.0f32 {
         let half_turn = e.mem.f64(HALF_TURN);
-        angle = crate::native::to_float((f64::from(angle) + half_turn));
+        angle = crate::native::to_float(f64::from(angle) + half_turn);
     }
     angle
 }
@@ -2077,18 +2078,18 @@ pub fn globalfunc_get_half_turn(e: &mut Engine, from: f32, to: f32, direction: P
     let full_turn = e.mem.f64(FULL_TURN);
     let negative_half_turn = e.mem.f64(NEGATIVE_HALF_TURN);
     let negative_one = e.mem.f32(NEGATIVE_ONE);
-    let mut difference = crate::native::to_float((f64::from(to) - f64::from(from)));
+    let mut difference = crate::native::to_float(f64::from(to) - f64::from(from));
     e.mem.set_f32(direction.addr(), 0.0f32);
     if difference != 0.0f32 {
         e.mem.set_f32(direction.addr(), 1.0f32);
         if !(difference < 0.0f32) {
             if f64::from(difference) > half_turn {
                 e.mem.set_f32(direction.addr(), negative_one);
-                difference = crate::native::to_float((full_turn - f64::from(difference)));
+                difference = crate::native::to_float(full_turn - f64::from(difference));
             }
         } else {
             if f64::from(difference) <= negative_half_turn {
-                difference = crate::native::to_float((f64::from(difference) + full_turn));
+                difference = crate::native::to_float(f64::from(difference) + full_turn);
             } else {
                 e.mem.set_f32(direction.addr(), negative_one);
             }
@@ -2269,7 +2270,7 @@ pub fn item_change_get_item_health(e: &mut Engine, this: Ptr, as_percent: bool) 
             if !as_percent {
                 return health;
             }
-            let ratio = crate::native::to_float((f64::from(health) / f64::from(base_health)));
+            let ratio = crate::native::to_float(f64::from(health) / f64::from(base_health));
             let cap = e.mem.f32(HUNDRED_FLOAT);
             let limited = engine_core::typed_call!(
                 crate::draw_f::FAMILY,
@@ -2277,7 +2278,7 @@ pub fn item_change_get_item_health(e: &mut Engine, this: Ptr, as_percent: bool) 
                 crate::draw_f::helpers::float_min(e, crate::word_as(cap), crate::word_as(ratio))
             );
             let hundred = e.mem.f64(HUNDRED_DOUBLE);
-            return crate::native::to_float((f64::from(limited) * hundred));
+            return crate::native::to_float(f64::from(limited) * hundred);
         }
     }
     if as_percent {
@@ -2790,7 +2791,7 @@ e.inline_helper().call(0x004d_8b90, &args![this, active, sequence]);
 }
 index += FIELD_1;
 };
-let shown = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(RECORD_3)); words RECORD_3, 0u32);
+let shown = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(RECORD_3)); words RECORD_3; unused 0u32);
 e.mem.set_u32(item + FIELD_18, shown);
 let inactive = component_insert_item(e, base, item);
 let mut index = 0u32;
