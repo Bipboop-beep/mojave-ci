@@ -133,7 +133,6 @@ const PATH_MANAGER_GUARD: u32 = 0x011c_5298;
 const PATH_MANAGER_OBJECT: u32 = 0x011c_5290;
 const PATH_MANAGER_ATEXIT: u32 = 0x00fc_8480;
 const PATH_MANAGER_CONSTRUCT: u32 = 0x006e_b820;
-const PATH_MANAGER_CLEAR_INVENTORY_POINTERS: u32 = 0x006e_bd10;
 
 // Field offsets.
 const BASE_FLAGS: u32 = 0x04;
@@ -579,9 +578,14 @@ pub fn apply_template(e: &mut Engine, this: u32, actor: u32) {
                 extra_data::access::container_changes(e, extra_list)
             );
             let manager = typed_call!(FAMILY, 0x0047_d0b0, path_manager_instance(e));
-            e.call(
-                PATH_MANAGER_CLEAR_INVENTORY_POINTERS,
-                &args![manager, changes],
+            engine_core::typed_call!(
+                crate::pathing::FAMILY,
+                0x006e_bd10,
+                crate::pathing::path_messages::clear_request_references(
+                    e,
+                    crate::word_as(manager),
+                    crate::word_as(changes)
+                )
             );
         }
         let extra_list = actor.wrapping_add(0x44);

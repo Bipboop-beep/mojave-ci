@@ -126,7 +126,7 @@ pub fn fn_0069df10(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
 /// engine map gives it no name.
 pub fn fn_0069df60(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
     let (t, s) = (this.addr(), source.addr());
-    fn_0069df10(e, this, source);
+    e.call(0x0069_df10, &args![this, source]);
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, t + 0xc));
     for offset in [0xc, 0x10, 0x14] {
         let word = e.mem.u32(s + offset);

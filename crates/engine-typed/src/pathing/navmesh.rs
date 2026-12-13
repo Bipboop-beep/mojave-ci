@@ -1360,7 +1360,6 @@ const FLOAT_TO_INT: u32 = 0x00ec_62c0;
 const CLAMP_INT: u32 = 0x0064_7ba0;
 const UNSIGNED_MIN: u32 = 0x0042_f5a0;
 const FLIP_TRIANGLE: u32 = 0x0069_5660;
-const GRID_CELL_CONTAINS: u32 = 0x0069_da10;
 const AVOID_NODE_ADD: u32 = 0x0069_2000;
 const ARRAY_IS_EMPTY: u32 = 0x0076_b610;
 const U16_ELEMENT: u32 = 0x005e_eda0;
@@ -2589,8 +2588,16 @@ pub fn cell_contains_triangle(
 ) -> bool {
     let size = e.get(this, NavMeshGrid::side);
     let cell = row.wrapping_mul(size).wrapping_add(column);
-    e.call(GRID_CELL_CONTAINS, &args![this, triangle, cell])
-        .bool()
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x0069_da10,
+        crate::pathing::path_messages::cell_includes_triangle(
+            e,
+            crate::word_as(this),
+            crate::word_as(u32::from(triangle)),
+            crate::word_as(cell)
+        )
+    )
 }
 
 // Typed from 00691510

@@ -1005,7 +1005,7 @@ fn save_00850ea0() {
 #[test]
 fn save_00850ba0() {
     Diff::new(entry!(0x00850ba0, save::manager_ops::fn_00850ba0(Ptr)))
-        .goes_by_address(&[0x0047_d0b0, 0x006e_bc70, 0x006e_bc90])
+        .goes_by_address(&[0x0047_d0b0, 0x006e_bc50, 0x006e_bc70, 0x006e_bc90])
         .setup(|e, _| {
             ops_world(e);
             // The path manager reports "not stopped" once, then "stopped".
@@ -1039,6 +1039,8 @@ fn save_00850c20() {
             0x00ad_7740,
             0x00ad_84e0,
         ])
+        // The path manager's update and cancel, the pathing family's.
+        .goes_by_address(&[0x006e_bc50, 0x006e_bcf0])
         .goes_by_address(&[0x005b_4940])
         .goes_by_address(&[0x005b_b4d0])
         .goes_by_address(&[0x0093_e770])

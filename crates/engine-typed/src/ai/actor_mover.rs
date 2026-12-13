@@ -170,9 +170,6 @@ const ACTOR_SLOT_218: u32 = 0x008e_ea60;
 const FLOAT_ROUND: u32 = 0x004e_4450;
 /// The debug print (overridable).
 const PRINT_LINE: u32 = 0x005b_5e40;
-/// `ActorPathingMessage`'s constructor and destructor.
-const MESSAGE_CONSTRUCT: u32 = 0x006e_9bd0;
-const MESSAGE_DESTRUCT: u32 = 0x0080_0190;
 const REQUEST_ATTACH: u32 = 0x009d_9ec0;
 
 // ---- The record and the objects it reads ---------------------------------------------------
@@ -1319,7 +1316,14 @@ fn update_movement(e: &mut Engine, this: Ptr, actor: u32, delta_time: f32) {
             // The exe's frame (0x34 bytes), the path message at +0x1c.
             let received = e.with_stack(0x34, |e, frame| {
                 let message = frame.addr() + 0x1c;
-                e.call(MESSAGE_CONSTRUCT, &args![message]);
+                engine_core::typed_call!(
+                    crate::pathing::FAMILY,
+                    0x006e_9bd0,
+                    crate::pathing::path_messages::actor_pathing_message_construct(
+                        e,
+                        crate::word_as(message)
+                    )
+                );
                 let queue = field(e, m, MESSAGE_QUEUE);
                 let received = e.vcall(queue, 0x10, &args![message]).bool();
                 if received {
@@ -1338,7 +1342,14 @@ fn update_movement(e: &mut Engine, this: Ptr, actor: u32, delta_time: f32) {
                         _ => {}
                     }
                 }
-                e.call(MESSAGE_DESTRUCT, &args![message]);
+                engine_core::typed_call!(
+                    crate::pathing::FAMILY,
+                    0x0080_0190,
+                    crate::pathing::path_messages::actor_pathing_message_destruct(
+                        e,
+                        crate::word_as(message)
+                    )
+                );
                 received
             });
             if received {

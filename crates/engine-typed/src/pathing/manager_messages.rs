@@ -8,7 +8,6 @@ use engine_core::{args, Engine};
 /// Callees.
 const READ_UNLOCK: u32 = 0x00aa_62c0;
 const MESSAGE_CTOR: u32 = 0x0045_d260;
-const TASK_STOP: u32 = 0x006e_b890;
 
 /// The impl's reader/writer lock offset (the path tasks' read side).
 const TASK_READ_LOCK: u32 = 0x0c2c;
@@ -54,6 +53,14 @@ pub fn build_path_message_new(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn stop_task(e: &mut Engine, this: Ptr) {
     let task = e.mem.u32(this.addr());
     if task != 0 {
-        e.call(TASK_STOP, &args![task, 1u32]);
+        engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006e_b890,
+            crate::pathing::path_messages::delete_manager_impl(
+                e,
+                crate::word_as(task),
+                crate::word_as(1u32)
+            )
+        );
     }
 }

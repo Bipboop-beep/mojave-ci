@@ -115,8 +115,6 @@ const VIRTUAL_NODE_LOAD: u32 = 0x006f_5100;
 const INFO_ARRAY_CONSTRUCT: u32 = 0x006e_3850;
 const INFO_ARRAY_DESTRUCT: u32 = 0x006e_38b0;
 const INFO_ARRAY_SET_SIZE: u32 = 0x006e_3ad0;
-const INFO_SAVE: u32 = 0x006d_c890;
-const INFO_LOAD: u32 = 0x006d_c910;
 const POINTER_ARRAY_SET_SIZE: u32 = 0x006f_2290;
 /// The first load buffer virtual function (offset +0): its low byte is compared with 0x12 to
 /// decide whether the door ids were saved.
@@ -1289,7 +1287,15 @@ pub fn save_game(e: &mut Engine, this: Ptr<PathingSolution>, buffer: Ptr) {
                 0x006a_1400,
                 super::pov_search::element_24_forward(e, infos, index)
             );
-            e.call(INFO_SAVE, &args![info, buffer]);
+            engine_core::typed_call!(
+                crate::pathing::FAMILY,
+                0x006d_c890,
+                crate::pathing::path_messages::save_path_record(
+                    e,
+                    crate::word_as(info),
+                    crate::word_as(buffer)
+                )
+            );
         }
 
         let door_ids = this.addr() + 0x30;
@@ -1423,7 +1429,15 @@ pub fn load_game(e: &mut Engine, this: Ptr<PathingSolution>, buffer: Ptr) {
                 0x006a_1400,
                 super::pov_search::element_24_forward(e, infos, index)
             );
-            e.call(INFO_LOAD, &args![info, buffer]);
+            engine_core::typed_call!(
+                crate::pathing::FAMILY,
+                0x006d_c910,
+                crate::pathing::path_messages::load_path_record(
+                    e,
+                    crate::word_as(info),
+                    crate::word_as(buffer)
+                )
+            );
         }
 
         let version = e.vcall(buffer.addr(), LOAD_BUFFER_VERSION_SLOT, &[]).u8();

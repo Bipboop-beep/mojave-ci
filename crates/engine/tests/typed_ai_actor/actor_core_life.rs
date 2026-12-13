@@ -845,7 +845,7 @@ fn actor_core_destruction() {
             vec![w.actor]
         })
         .integer_only()
-        .goes_by_address(&[0x0058_db10, 0x0082_2a80])
+        .goes_by_address(&[0x0058_db10, 0x0082_2a80, 0x006e_bd10])
         .run()
         .assert_same();
 }

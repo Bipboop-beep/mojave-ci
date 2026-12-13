@@ -23,8 +23,6 @@ const PLACEMENT_NEW: u32 = 0x006e_6da0;
 /// `00401680(file)`: whether the file being read has the other byte order.
 /// The `TES` singleton pointer.
 const TES_SINGLETON: u32 = 0x011d_ea10;
-/// `NavMeshTriangleEdgePortal::Load` (`0069dfd0`, thiscall `(portal, info map, file, data)`).
-const EDGE_PORTAL_LOAD: u32 = 0x0069_dfd0;
 /// `operator delete(block)` (`00401030`, cdecl).
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 /// `operator new(size)` (`00401000`, cdecl).
@@ -96,9 +94,16 @@ fn load_portal(e: &mut Engine, this: u32, file: Ptr, data: u32) {
         crate::cell_refs::tes_p2::tes_get_nav_mesh_info_map(e, crate::word_as(tes))
     )
     .addr();
-    e.call(
-        EDGE_PORTAL_LOAD,
-        &args![this.wrapping_add(4), info_map, file, data],
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x0069_dfd0,
+        crate::pathing::path_messages::nav_mesh_triangle_edge_portal_load(
+            e,
+            crate::word_as(this.wrapping_add(4)),
+            crate::word_as(info_map),
+            crate::word_as(file),
+            crate::word_as(data)
+        )
     );
 }
 

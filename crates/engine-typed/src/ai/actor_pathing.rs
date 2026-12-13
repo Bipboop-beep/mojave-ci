@@ -104,7 +104,15 @@ pub fn destroy_mover(e: &mut Engine, this: Ptr) {
             0x0047_d0b0,
             crate::forms::actor_base_data::path_manager_instance(e)
         );
-        e.call(0x006e_bd10, &args![manager, changes]);
+        engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006e_bd10,
+            crate::pathing::path_messages::clear_request_references(
+                e,
+                crate::word_as(manager),
+                crate::word_as(changes)
+            )
+        );
     }
     let mover = mover_of(e, this);
     if !mover.is_null() {

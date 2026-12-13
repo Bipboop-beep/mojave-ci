@@ -1850,6 +1850,8 @@ const RUN_MAIN_TYPED: &[u32] = &[
     0x004d_c560,
     0x004d_c590,
     0x004e_2190,
+    0x006e_b8c0,
+    0x006e_b980,
     0x007d_6bd0,
     0x007f_fe00,
     0x0086_7090,
@@ -3064,6 +3066,8 @@ fn idle_process_lists() {
 fn idle_frame_update() {
     for (processors, elapsed) in [(1u32, 1000.0f64), (2, 0.0)] {
         Diff::new(entry!(0x0086e650, unit::fn_0086e650(Ptr)))
+            // The path manager's update (`006ebc50`), the pathing family's.
+            .goes_by_address(&[0x006e_bc50])
             .goes_by_address(&[
                 0x0086_a830,
                 0x0086_ef30,

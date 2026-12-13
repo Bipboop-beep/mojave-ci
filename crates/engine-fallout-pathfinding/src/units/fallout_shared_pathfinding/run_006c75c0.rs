@@ -34,7 +34,7 @@ const NODE_SET_FOLLOWING_006ECD40: u32 = 0x006e_cd40;
 /// body `006c75f0`, then the object is freed (`00401030`) when bit 0 of
 /// `flags` is set. Returns `this`. The engine map gives it no name.
 pub fn fn_006c75c0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_006c75f0(e, this);
+    e.call(0x006c_75f0, &args![this]);
     if flags & 1 != 0 {
         e.call(FREE_BLOCK, &args![this]);
     }
@@ -46,7 +46,7 @@ pub fn fn_006c75c0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// (`thiscall`, plain `RET`). The engine map gives it no name.
 pub fn fn_006c75f0(e: &mut Engine, this: Ptr) {
     while e.mem.u32(this.addr() + 0xc) != 0 {
-        fn_006c7610(e, this);
+        e.call(0x006c_7610, &args![this]);
     }
 }
 

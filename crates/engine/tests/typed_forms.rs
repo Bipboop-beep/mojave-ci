@@ -3413,6 +3413,8 @@ fn abd_apply_template() {
     .goes_by_address(&[0x0048_3710, 0x0096_a2d0])
     .goes_by_address(&[0x0040_1170])
     .goes_by_address(&[0x0040_1030, 0x0046_ffb0])
+    // The path manager's request clear, the pathing family's.
+    .goes_by_address(&[0x006e_bd10])
     .inputs(&[
         Input::Of(&APPLY_TEMPLATE_KINDS),
         Input::Of(&APPLY_TEMPLATE_ACTORS),

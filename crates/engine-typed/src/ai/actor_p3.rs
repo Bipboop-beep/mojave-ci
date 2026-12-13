@@ -7668,9 +7668,6 @@ const COMBAT_START_GUARD: u32 = 0x011d_f71c;
 /// The pointer read as the `this` of `0047c850` (`TESActorBaseData`'s
 /// do-nothing predicate that returns 0).
 const BASE_DATA_OBJECT: u32 = 0x011d_e45c;
-/// `PathManager::ClearInventoryPointersFromCurrentRequests` (Xbox PDB):
-/// thiscall on the manager, taking the inventory changes.
-const PATH_MANAGER_CLEAR_INVENTORY_POINTERS: u32 = 0x006e_bd10;
 /// `00574920`: thiscall on the actor, taking a flag.
 const ACTOR_UPDATE_INVENTORY_WORKER: u32 = 0x0057_4920;
 /// `TESNPC::InitDefaultWorn`-style worker (`006047c0`, the 5-word form of
@@ -8029,9 +8026,14 @@ pub fn fn_0089fb80(e: &mut Engine, this: Ptr<Actor>, flag: u8) {
     )
     .into_ret()
     .u32();
-    e.call(
-        PATH_MANAGER_CLEAR_INVENTORY_POINTERS,
-        &args![manager, changes],
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006e_bd10,
+        crate::pathing::path_messages::clear_request_references(
+            e,
+            crate::word_as(manager),
+            crate::word_as(changes)
+        )
     );
     e.call(ACTOR_UPDATE_INVENTORY_WORKER, &args![this, flag]);
     if e.vcall(this.addr(), ACTOR_SLOT_1D0, &args![]).u32() != 0 {

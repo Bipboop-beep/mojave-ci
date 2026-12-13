@@ -7,7 +7,7 @@ use engine_core::prelude::*;
 // The serialized record has a bounds pointer just past the live mesh pointer.
 // Its first word is the form ID, unlike the usual runtime object header.
 engine_core::layout! {
-    pub struct MeshRecord / MeshRecordImage: 0x5c {
+    pub struct MeshRecord: 0x5c {
         0x00 id: u32,
         0x54 mesh: Ptr,
         0x58 bounds: Ptr,
@@ -19,7 +19,6 @@ const CELL_DESTRUCT: u32 = 0x0069_1800;
 const CELL_SIZE: u32 = 0x10;
 const COMPLETIONS: u32 = 0x0c10;
 const DESTROY_MESSAGE: u32 = 0x0048_3710;
-const FIND_INDEX: u32 = 0x0069_b240;
 const FIRST_BLOCK: u32 = 0x00;
 const INITIALIZE_MESSAGE: u32 = 0x006e_d0e0;
 const KIND: u32 = 0x20;
@@ -44,6 +43,7 @@ const PRINT_LINE: u32 = 0x005b_5e40;
 const REMOVE_QUEUE: u32 = 0x1064;
 const REQUEST_LOCK: u32 = 0x0c38;
 const SECOND_BLOCK: u32 = 0x0c;
+const SLOT_BYTES: u32 = 4;
 const STATIC_QUEUE_VTABLE: u32 = 0x0106_d6d0;
 const TASK_DATA_BYTES: u32 = 0x80;
 const TASK_GROUP: u32 = 0x0c2c;
@@ -220,8 +220,12 @@ pub fn cell_includes_triangle(
 
 // Typed from 0069dee0
 pub fn has_triangle_key(e: &mut Engine, this: Ptr, key: u32) -> bool {
-    let index = e.call(FIND_INDEX, &args![this, key, 0u32, MATCH]).u32();
-    index != 0xffff_ffff
+    let index = typed_call!(
+        crate::pathing::FAMILY,
+        0x0069_b240,
+        crate::pathing::simple_arrays::find_word(e, this, Ptr::new(key), 0, MATCH)
+    );
+    index != -1
 }
 
 // Typed from 0069df10
@@ -245,7 +249,11 @@ pub fn copy_triangle_cell(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
 // Typed from 0069df60
 pub fn copy_triangle_point(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
     let (t, s) = (this.addr(), source.addr());
-    typed_call!(crate::pathing::FAMILY, 0x0069_df10, crate::pathing::path_messages::copy_triangle_cell(e, this, source); inline);
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x0069_df10,
+        crate::pathing::path_messages::copy_triangle_cell(e, this, source)
+    );
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, t + 0xc));
     for offset in [0xc, 0x10, 0x14] {
         let word = e.mem.u32(s + offset);
@@ -319,7 +327,11 @@ pub fn new_close_point_search(e: &mut Engine, this: Ptr) -> Ptr {
 
 // Typed from 006a8b10
 pub fn delete_close_point_search(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    typed_call!(crate::pathing::FAMILY, 0x006a_8b40, crate::pathing::path_messages::destroy_close_point_search(e, this); inline);
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006a_8b40,
+        crate::pathing::path_messages::destroy_close_point_search(e, this)
+    );
     super::smoother_arrays::free_if_flagged(e, this, flags)
 }
 
@@ -510,7 +522,11 @@ pub fn copy_mesh_info(e: &mut Engine, this: Ptr, destination: Ptr) {
 
 // Typed from 006b5cd0
 pub fn delete_info_map(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    typed_call!(crate::pathing::FAMILY, 0x006b_5d00, crate::pathing::path_messages::destroy_info_map(e, this); inline);
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006b_5d00,
+        crate::pathing::path_messages::destroy_info_map(e, this)
+    );
     super::smoother_arrays::free_if_flagged(e, this, flags)
 }
 
@@ -545,7 +561,11 @@ pub fn nav_mesh_info_destructor(
     this: Ptr<MeshRecord>,
     flags: u32,
 ) -> Ptr<MeshRecord> {
-    typed_call!(crate::pathing::FAMILY, 0x006b_4790, crate::pathing::path_messages::destroy_mesh_info(e, this); inline);
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006b_4790,
+        crate::pathing::path_messages::destroy_mesh_info(e, this)
+    );
     if flags & 1 != 0 {
         engine_core::typed_call!(
             crate::draw_f::FAMILY,
@@ -558,14 +578,22 @@ pub fn nav_mesh_info_destructor(
 
 // Typed from 006c75c0
 pub fn delete_work_list(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    typed_call!(crate::pathing::FAMILY, 0x006c_75f0, crate::pathing::path_messages::clear_work_list(e, this); inline);
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006c_75f0,
+        crate::pathing::path_messages::clear_work_list(e, this)
+    );
     super::smoother_arrays::free_if_flagged(e, this, flags)
 }
 
 // Typed from 006c75f0
 pub fn clear_work_list(e: &mut Engine, this: Ptr) {
     while e.mem.u32(this.addr() + 0xc) != 0 {
-        typed_call!(crate::pathing::FAMILY, 0x006c_7610, crate::pathing::path_messages::prune_work_list(e, this); inline);
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x006c_7610,
+            crate::pathing::path_messages::prune_work_list(e, this)
+        );
     }
 }
 
@@ -577,12 +605,8 @@ pub fn prune_work_list(e: &mut Engine, this: Ptr) {
         engine_core::typed_call!(crate::scene::FAMILY, 0x0040_4eb0, crate::scene::helpers::scope_enter(e, crate::word_as(scope), 6u32, 1u8, crate::word_as(THREAD_SAFE_STRUCTURES_FILE), 0xd0u32); words scope, 6u32, 1u32, THREAD_SAFE_STRUCTURES_FILE, 0xd0u32);
         let owner = e.mem.u32(base);
         let words = engine_core::typed_call!(crate::lockfree::FAMILY, 0x0044_f3e0, crate::lockfree::queue::thread_count(e, crate::word_as(owner))) << 1;
-        let bytes = u64::from(words) * 4;
-        let size = if bytes > u64::from(u32::MAX) {
-            0xffff_ffff
-        } else {
-            bytes as u32
-        };
+        // `new[]`'s size: an overflowing count asks for 0xffffffff bytes (006c766e..006c7675).
+        let size = words.saturating_mul(SLOT_BYTES);
         let copy = engine_core::typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt::crt_a::operator_new(e, crate::word_as(size))).addr();
         let owner = e.mem.u32(base);
         let source = e.mem.u32(owner + 0x10);
@@ -810,9 +834,33 @@ pub fn pathing_task_data_construct(e: &mut Engine, this: Ptr, request: u32, sour
     e.mem.set_u8(this.addr() + 0x64, 0);
     e.with_stack(8, |e, temporaries| {
         e.mem.set_u32(temporaries.addr() + 4, source);
-        engine_core::typed_call!(crate::pathing::FAMILY, 0x006e_bf30, crate::pathing::path_holders::holder_copy(e, crate::word_as(temporaries), crate::word_as(Ptr::<()>::new(temporaries.addr() + 4))));
-        typed_call!(crate::pathing::FAMILY, 0x006e_9db0, crate::pathing::path_messages::assign_task_data(e, this, Ptr::new(request), e.mem.u32(temporaries.addr())); inline);
-        engine_core::typed_call!(crate::pathing::FAMILY, 0x006e_bf90, crate::pathing::path_holders::holder_drop(e, crate::word_as(Ptr::<()>::new(temporaries.addr() + 4))));
+        engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006e_bf30,
+            crate::pathing::path_holders::holder_copy(
+                e,
+                crate::word_as(temporaries),
+                crate::word_as(Ptr::<()>::new(temporaries.addr() + 4))
+            )
+        );
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x006e_9db0,
+            crate::pathing::path_messages::assign_task_data(
+                e,
+                this,
+                Ptr::new(request),
+                e.mem.u32(temporaries.addr())
+            )
+        );
+        engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006e_bf90,
+            crate::pathing::path_holders::holder_drop(
+                e,
+                crate::word_as(Ptr::<()>::new(temporaries.addr() + 4))
+            )
+        );
     });
     this
 }
@@ -1056,7 +1104,7 @@ pub fn submit_task(e: &mut Engine, this: Ptr, source_a: u32, source_b: u32) -> b
             typed_call!(crate::pathing::FAMILY, 0x006e_9cc0, crate::pathing::path_messages::pathing_task_data_construct(e,
                 Ptr::new(allocation),
                 request_slot,
-                e.mem.u32(token_copy)); inline)
+                e.mem.u32(token_copy)))
             .addr()
         };
         e.mem.set_u32(data_ref, data);
@@ -1348,7 +1396,11 @@ pub fn clear_task_matches(e: &mut Engine, this: Ptr, key: u32) {
 
 // Typed from 006eb890
 pub fn delete_manager_impl(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    typed_call!(crate::pathing::FAMILY, 0x006e_ab30, crate::pathing::path_messages::path_manager_impl_destruct(e, this); inline);
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006e_ab30,
+        crate::pathing::path_messages::path_manager_impl_destruct(e, this)
+    );
     super::smoother_arrays::free_if_flagged(e, this, flags)
 }
 
@@ -1360,7 +1412,7 @@ pub fn initialize_manager(e: &mut Engine, this: Ptr) -> bool {
         let implementation = if allocation == 0 {
             Ptr::NULL
         } else {
-            typed_call!(crate::pathing::FAMILY, 0x006e_aa30, crate::pathing::path_messages::path_manager_impl_construct(e, Ptr::new(allocation)); inline)
+            typed_call!(crate::pathing::FAMILY, 0x006e_aa30, crate::pathing::path_messages::path_manager_impl_construct(e, Ptr::new(allocation)))
         };
         e.mem.set_u32(this.addr(), implementation.addr());
         let initialized = engine_core::typed_call!(crate::pathing::FAMILY, 0x006e_abe0, crate::pathing::task_group::initialize(e, crate::word_as(implementation)));
@@ -1378,24 +1430,40 @@ pub fn stop_manager(e: &mut Engine, this: Ptr) {
     );
     let implementation = e.mem.u32(this.addr());
     if implementation != 0 {
-        typed_call!(crate::pathing::FAMILY, 0x006e_b890, crate::pathing::path_messages::delete_manager_impl(e, Ptr::new(implementation), 1); inline);
+        typed_call!(
+            crate::pathing::FAMILY,
+            0x006e_b890,
+            crate::pathing::path_messages::delete_manager_impl(e, Ptr::new(implementation), 1)
+        );
     }
     e.mem.set_u32(this.addr(), 0);
 }
 
 // Typed from 006ebc50
 pub fn update_manager(e: &mut Engine, this: Ptr) {
-    typed_call!(crate::pathing::FAMILY, 0x006e_ae40, crate::pathing::path_messages::update_requests(e, Ptr::new(e.mem.u32(this.addr()))); inline)
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006e_ae40,
+        crate::pathing::path_messages::update_requests(e, Ptr::new(e.mem.u32(this.addr())))
+    )
 }
 
 // Typed from 006ebcf0
 pub fn cancel_manager(e: &mut Engine, this: Ptr) {
-    typed_call!(crate::pathing::FAMILY, 0x006e_b440, crate::pathing::path_messages::cancel_requests(e, Ptr::new(e.mem.u32(this.addr()))); inline)
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006e_b440,
+        crate::pathing::path_messages::cancel_requests(e, Ptr::new(e.mem.u32(this.addr())))
+    )
 }
 
 // Typed from 006ebd10
 pub fn clear_request_references(e: &mut Engine, this: Ptr, key: u32) {
-    typed_call!(crate::pathing::FAMILY, 0x006e_b6b0, crate::pathing::path_messages::clear_task_matches(e, Ptr::new(e.mem.u32(this.addr())), key); inline)
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006e_b6b0,
+        crate::pathing::path_messages::clear_task_matches(e, Ptr::new(e.mem.u32(this.addr())), key)
+    )
 }
 
 // Typed from 006ebd30
@@ -1421,7 +1489,11 @@ pub fn destroy_message_pool(e: &mut Engine, this: Ptr) {
 
 // Typed from 006ebe00
 pub fn delete_message_pool(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    typed_call!(crate::pathing::FAMILY, 0x006e_bd30, crate::pathing::path_messages::destroy_message_pool(e, this); inline);
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006e_bd30,
+        crate::pathing::path_messages::destroy_message_pool(e, this)
+    );
     super::smoother_arrays::free_if_flagged(e, this, flags)
 }
 
@@ -1555,13 +1627,21 @@ pub fn evaluate_request(
 
 // Typed from 006eca80
 pub fn linked_message_queue_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    typed_call!(crate::pathing::FAMILY, 0x006e_c130, crate::pathing::path_messages::destroy_linked_queue(e, this); inline);
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006e_c130,
+        crate::pathing::path_messages::destroy_linked_queue(e, this)
+    );
     super::smoother_arrays::free_if_flagged(e, this, flags)
 }
 
 // Typed from 006ecab0
 pub fn static_message_queue_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    typed_call!(crate::pathing::FAMILY, 0x006e_c3f0, crate::pathing::path_messages::destroy_static_queue(e, this); inline);
+    typed_call!(
+        crate::pathing::FAMILY,
+        0x006e_c3f0,
+        crate::pathing::path_messages::destroy_static_queue(e, this)
+    );
     super::smoother_arrays::free_if_flagged(e, this, flags)
 }
 

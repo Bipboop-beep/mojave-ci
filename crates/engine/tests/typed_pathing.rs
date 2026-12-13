@@ -1153,7 +1153,6 @@ const PLAIN: &[(u32, &[u32])] = &[
     (0x0069_6c60, &[]),
     (0x0069_0860, &[]),
     (0x006c_d1f0, &[0x006a_1920]),
-    (0x006e_9c90, &[0x006e_9e20]),
     (0x006c_9170, &[]),
     (0x006c_93f0, &[0x006a_1920]),
     // Batch 26a: each reaches the solution's virtual nodes through `006e78b0`, whose
@@ -4045,10 +4044,12 @@ fn linked_message_queue_push() {
         e.mem
             .set_u32(queue + 12, if case.word(1) == 0 { 0 } else { head });
         e.mem.set_u32(queue + 16, head + 8);
-        e.register(0x006e_cd00, |e, a| {
+        // The node allocation's free list pop (006ecd0e) and message copy (006ecd23).
+        e.register(0x006e_cd60, |e, a| {
             e.mem.set_u32(a[1], e.mem.u32(a[0]));
             ret(e.mem.u32(a[0] + 4))
         });
+        e.register(0x006e_ce00, |_, _| ret(0));
         vec![queue, 0x1234]
     })
     .run()
@@ -4064,8 +4065,18 @@ fn linked_message_queue_pop() {
     .goes_by_address(LOCKFREE_HELPERS)
     .family(&pathing::PATHING)
     .family(&leaf::LEAVES)
+    // The node recycle's compare-and-swap (the dispatch family's) and its message thunk.
+    .goes_by_address(&[0x0043_b460, 0x007b_3fa0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
+        // `InterlockedCompareExchange(target, new, expected)`, under the free list's spin lock.
+        e.register(0x00fd_f1bc, |e, a| {
+            let old = e.mem.u32(a[0]);
+            if old == a[2] {
+                e.mem.set_u32(a[0], a[1]);
+            }
+            ret(old)
+        });
         let queue = e.mem.alloc(0x14);
         let head = e.mem.alloc(12);
         let next = if case.word(0) == 2 {
@@ -4073,7 +4084,8 @@ fn linked_message_queue_pop() {
         } else {
             0
         };
-        let pool = e.mem.alloc(4);
+        // The free list: its spin lock at +4 (006ecc87) and head at +8 (006ecca4).
+        let pool = e.mem.alloc(0xc);
         e.mem.set_u32(queue + 8, pool);
         e.mem
             .set_u32(queue + 12, if case.word(0) == 0 { 0 } else { head });
@@ -4081,10 +4093,6 @@ fn linked_message_queue_pop() {
         e.mem.set_u32(head, 0x87654321);
         e.mem.set_u32(head + 4, 0x12345678);
         e.mem.set_u32(head + 8, next);
-        e.register(0x006e_cb10, |e, a| {
-            e.mem.set_u32(a[0], e.mem.u32(a[1]));
-            ret(0)
-        });
         vec![queue, e.mem.alloc(8)]
     })
     .run()
@@ -12512,16 +12520,31 @@ fn stop_task() {
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .plain(0x006e_b850)
+        // The impl destructor's task map, message and message array destructors, the lock-free,
+        // dispatch and CRT families'.
+        .goes_by_address(&[0x006e_c870, 0x0048_3710, 0x00ec_5fce])
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             stand_ins(e);
-            e.register(0x006e_b890, |e, a| {
-                log(e, 0x006e_b890, a[0]);
-                log(e, 0x006e_b890 + 1, a[1]);
-                ret(a[0])
-            });
             let m = e.mem.alloc(4);
-            let task = if case.word(0) == 0 { 0 } else { e.mem.alloc(4) };
+            // `DeleteCriticalSection`, which the request lock's release calls (0044fb0b).
+            e.register(0x00fd_f058, |_, _| ret(0));
+            // `InterlockedCompareExchange(target, new, expected)`, under the queues' spin locks.
+            e.register(0x00fd_f1bc, |e, a| {
+                let old = e.mem.u32(a[0]);
+                if old == a[2] {
+                    e.mem.set_u32(a[0], a[1]);
+                }
+                ret(old)
+            });
+            // The completion queue's locked pop (006ec17b), empty: its own pop is a vtable call.
+            e.register(0x006e_c390, |_, _| ret(0));
+            // A whole manager implementation, as 006eb905 allocates it: the delete destroys it.
+            let task = if case.word(0) == 0 {
+                0
+            } else {
+                e.mem.alloc(0x14c0)
+            };
             e.mem.set_u32(m, task);
             vec![m]
         })
@@ -13103,15 +13126,6 @@ fn obstacle_container_stubs(e: &mut Engine) {
             ret(a[0])
         });
     }
-    e.register(0x006c_75c0, |e, a| {
-        log(e, 0x75c0, a[0]);
-        log(e, 0x75c0 + 1, a[1]);
-        ret(0)
-    });
-    e.register(0x006c_7610, |e, a| {
-        log(e, 0x7610, a[0]);
-        ret(0)
-    });
     // `TlsFree`, which the manager release (`0044e360`, the lock-free family's) calls.
     e.register(0x00fd_f050, |e, a| {
         log(e, 0xe360, a[0]);
@@ -13708,10 +13722,6 @@ fn om_deep_stubs(e: &mut Engine) {
     });
     // The path manager and the navmesh display.
     e.register(0x0047_d0b0, |_, _| ret(0x5a5a));
-    e.register(0x006e_bc50, |e, a| {
-        log(e, 0x006e_bc50, a[0]);
-        ret(0)
-    });
     // The reference array of `006c45e0`'s handled list.
     e.register(0x005e_04c0, |e, a| {
         log(e, 0x005e_04c0, a[0]);
@@ -15259,11 +15269,6 @@ fn manager_events_stubs(e: &mut Engine) {
         }
         ret(0)
     });
-    e.register(0x006e_b890, |e, a| {
-        log(e, 0x006e_b890, a[0]);
-        log(e, 0x006e_b890 + 1, a[1]);
-        ret(0)
-    });
     // The task-data destructor's callees (it runs for real on the typed side). Its two pathing
     // array destructors (`006ebf10`, `006ebec0`) run for real; their array clear stands in.
     e.register(0x0084_54f0, |e, a| {
@@ -15292,6 +15297,8 @@ fn task_data_scalar_delete() {
     .plain(0x006e_9c90)
     // The array destructors' array clear (the dispatch family's, run in the ray array tests).
     .goes_by_address(&[0x0084_54f0])
+    // The task data's held reference releases, the dispatch family's.
+    .goes_by_address(&[0x0045_cec0])
     .inputs(&[Input::Of(&[0, 1, 2, 0xffff_fffe])])
     .setup(|e, case| {
         stand_ins(e);
@@ -19869,8 +19876,6 @@ fn derived_request_io(e: &mut Engine, size: u32, version: u32) -> (u32, u32) {
     e.register(0x0086_4a60, |_, _| ret(0)); // no serialized avoid nodes
     e.register(0x0086_5e50, |_, _| Ret::default());
     e.register(0x0086_4980, |e, a| load_bytes(e, &[a[0] + 4, a[1], a[2]]));
-    e.register(0x006d_c890, |_, _| Ret::default());
-    e.register(0x006d_c910, |_, _| Ret::default());
     (this, buffer)
 }
 
@@ -24198,6 +24203,8 @@ fn ea_load() {
     .plain(0x0069_d1d0)
     .goes_by_address(&[0x0045_af00])
     .goes_by_address(&[0x0040_1680])
+    // The edge portal load's form id and triangle reads, the forms and magic families'.
+    .goes_by_address(&[0x0048_5d50, 0x0040_7a90])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[2, 0x11223344, 0x0a0b0c0d])])
     .setup(|e, case| {
         stand_ins(e);
@@ -24208,7 +24215,6 @@ fn ea_load() {
             e.mem.set_u32(a[0], v.swap_bytes());
             ret(0)
         });
-        e.register(0x0069_dfd0, |_, _| Ret::default());
         let info = e.mem.alloc(0xc);
         e.mem.set_u32(info, 9);
         let file = e.mem.alloc(8);
@@ -24232,10 +24238,11 @@ fn ea_load_old() {
     .common()
     .plain(0x0069_d240)
     .goes_by_address(&[0x0045_af00])
+    // The edge portal load's form id reads, the forms family's.
+    .goes_by_address(&[0x0040_1680, 0x0048_5d50])
     .inputs(&[Input::Of(&[0, 0x11223344, 0x7f800001])])
     .setup(|e, case| {
         stand_ins(e);
-        e.register(0x0069_dfd0, |_, _| Ret::default());
         let info = e.mem.alloc(0xc);
         e.mem.set_u32(info, 9);
         let file = e.mem.alloc(8);
@@ -26340,14 +26347,8 @@ fn sol_save_stubs(e: &mut Engine) {
         log(e, 0x865db0, a[1]);
         ret(0)
     });
-    // The virtual node's save, the info array's constructor and destructor, the info's save.
-    e.register(0x006d_c890, |e, a| {
-        log(e, 0x6dc890, a[0]);
-        log(e, 0x6dc890 + 1, a[1]);
-        ret(0)
-    });
-    // `LoadBytes`, `LoadSizedValue` (always 2), `LoadFormID`, the info array's `SetSize`, the
-    // pointer array's `SetSize` and the info's load.
+    // `LoadBytes`, `LoadSizedValue` (always 2), `LoadFormID`, the info array's `SetSize` and the
+    // pointer array's `SetSize`.
     e.register(0x0086_4980, |e, a| {
         for (i, w) in a.iter().enumerate() {
             log(e, 0x864980 + i as u32, *w);
@@ -26384,11 +26385,6 @@ fn sol_save_stubs(e: &mut Engine) {
         }
         e.mem.set_u32(a[0] + 8, a[1]);
         e.mem.set_u32(a[0] + 0xc, a[1]);
-        ret(0)
-    });
-    e.register(0x006d_c910, |e, a| {
-        log(e, 0x6dc910, a[0]);
-        log(e, 0x6dc910 + 1, a[1]);
         ret(0)
     });
     // The buffer's first virtual function (the version byte: 0x12 reads the door ids, 0 does
@@ -33025,8 +33021,6 @@ fn cover_stand_ins(e: &mut Engine, angle: f64, radius: f64) {
     e.map(0, 0x1000); // a null pointer's read at +4 lands here and both sides continue
     e.register_double(0x0048_d150, |_, a| ret(a[0] + 0xc));
     e.register_double(0x006d_dc00, |e, _| ret(e.mem.u32(CTRL) & 1));
-    e.register_double(0x006a_8a80, |_, _| ret(0));
-    e.register_double(0x006a_8b40, |_, _| ret(0));
     e.register_double(0x0046_4ff0, |e, a| {
         e.map(0, 0x1000); // a null pointer's read at +4 lands here and both sides continue
         e.mem.set_u32(a[0], a[1]);
@@ -38187,6 +38181,15 @@ fn queue_retire_node() {
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .plain(0x006c_7560)
+        // The work list prune's scope, thread count, allocation and copy, the other families'.
+        .goes_by_address(&[
+            0x0040_4eb0,
+            0x0044_f3e0,
+            0x0040_1000,
+            0x0040_1460,
+            0x0040_1030,
+            0x0040_4ee0,
+        ])
         // The queue's delete batch size: 1 makes the first retired node free the batch.
         .inputs(&[Input::Of(&[1, 2, 8])])
         .setup(|e, case| {
@@ -40427,7 +40430,7 @@ fn mesh_member_stubs(e: &mut Engine) {
 }
 
 /// The grid lookups' stand-ins: `floor`, the `f64` truncation, the clamp and the two word
-/// comparisons, plus the cell-contains scan and the word append of the triangle list.
+/// comparisons, plus the word append of the triangle list.
 fn navmesh_grid_stubs(e: &mut Engine) {
     e.register(0x0040_6ce0, |_, a| {
         ret_f(f64::from(f32::from_bits(a[0])).floor())
@@ -40450,19 +40453,6 @@ fn navmesh_grid_stubs(e: &mut Engine) {
     });
     e.register(0x0040_3940, |_, a| ret(a[0].max(a[1])));
     e.register(0x0042_f5a0, |_, a| ret(a[0].min(a[1])));
-    e.register(0x0069_da10, |e, a| {
-        let cells = e.mem.u32(a[0] + 0x24);
-        let list = cells + 0x10 * a[2];
-        let data = e.mem.u32(list + 4);
-        let size = e.mem.u32(list + 8);
-        let mut found = 0;
-        for i in 0..size {
-            if e.mem.u16(data + 2 * i) == a[1] as u16 {
-                found = 1;
-            }
-        }
-        ret(found)
-    });
     e.register(0x007c_b2e0, |e, a| {
         let size = e.mem.u32(a[0] + 8);
         let data = e.mem.u32(a[0] + 4);
@@ -47036,7 +47026,6 @@ fn req_save_game() {
             req_base_stubs(e);
             e.register(0x0086_5e50, |_, _| ret(0));
             e.register(0x0086_5f60, |e, _a| ret(e.mem.u32(CASE0)));
-            e.register(0x006d_c890, |_, _| ret(0));
             e.register(VT_FN, |_, _| ret(0)); // the locations' save vcall
             let this = req_request(e, case);
             // The avoid-node array pointer at +0x94: a holder of an array when the case says so.
@@ -47073,7 +47062,6 @@ fn req_load_game() {
             e.register(0x0086_4980, load_bytes);
             e.register(0x0086_4a60, |e, _| ret(e.mem.u32(CASE0 + 4)));
             e.register(0x00aa_13e0, |e, a| ret(e.mem.alloc(a[0].max(1))));
-            e.register(0x006d_c910, |_, _| ret(0));
             e.register(0x0040_f6e0, |_, _| ret(0));
             e.register(0x0040_1970, |_, _| ret(0));
             // The typed 006e3c90/006e3d30 run for real: placement new, memmove, a wide allocate slot.
@@ -58049,7 +58037,6 @@ fn nls_info_map(e: &mut Engine, id: u32, info: u32) -> u32 {
         ret(0)
     });
     e.register(0x0076_b610, |e, a| ret(u32::from(e.mem.u32(a[0] + 8) == 0)));
-    e.register(0x006b_6390, |_, _| ret(0));
     e.register_double(0x0042_fb00, |e, a| {
         e.mem.set_u32(a[0], 0);
         ret(a[0])
@@ -58770,6 +58757,8 @@ fn nls_set_flag_20() {
     .plain(0x0069_3fe0)
     .goes_by_address(&[0x0045_af00])
     .goes_by_address(&[0x0046_4ff0, 0x006b_f8f0])
+    // The navmesh info destructor's array drops and free, the scripts, dispatch and draw families'.
+    .goes_by_address(&[0x005e_04f0, 0x0069_af10, 0x0040_1030])
     .goes_by_address(&[0x0047_1c20, 0x007c_b2e0])
     .inputs(&[
         Input::Of(&[0, 1]),    // value
@@ -59441,6 +59430,8 @@ fn im_world(e: &mut Engine) -> u32 {
         ret(a[0])
     });
     e.register(0x0069_af10, |_, _| ret(0));
+    // The door array's destructor, which the info's destructor calls at 006b4813.
+    e.register(0x005e_04f0, |_, _| ret(0));
     e.register(0x007c_b2e0, |e, a| {
         if a[0] == 0 {
             return ret(0);
@@ -59472,7 +59463,6 @@ fn im_world(e: &mut Engine) -> u32 {
         ret(0)
     });
     e.register(0x0076_b610, |e, a| ret(u32::from(e.mem.u32(a[0] + 8) == 0)));
-    e.register(0x006b_6390, |_, _| ret(0));
     e.register(0x0046_4f30, |_, a| ret(a[0].wrapping_add(1)));
     e.register(0x00ec_43fb, |_, a| ret(a[0]));
     e.register(0x0048_39c0, |_, _| ret(0));
@@ -59968,6 +59958,8 @@ fn im_clear() {
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .plain(0x006b_6b20)
+        // The info destructor's array drops and free, the scripts, dispatch and draw families'.
+        .goes_by_address(&[0x005e_04f0, 0x0069_af10, 0x0040_1030])
         .setup(|e, _| {
             let this = im_world(e);
             e.register(0x0043_8af0, |_, _| ret(0));
@@ -59976,7 +59968,9 @@ fn im_clear() {
             let cells = e.mem.alloc(0x10);
             im_place_map(e, cells, &[(1, array), (2, 0)]);
             e.mem.set_u32(cells, IM_OBJECT_VTABLE);
-            im_place_map(e, this + 0x1c, &[(1, 0x1111), (2, 0)]);
+            // A real info: the clear deletes each one (006b6b6b), and its destructor reads +0x54 (006b47c2).
+            let info = im_info(e, 1, 0);
+            im_place_map(e, this + 0x1c, &[(1, info), (2, 0)]);
             im_place_map(e, this + 0x2c, &[(9, cells)]);
             vec![this]
         })
@@ -60007,6 +60001,8 @@ fn im_init_item() {
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .plain(0x006b_63c0)
+        // The info destructor's array drops and free, the scripts, dispatch and draw families'.
+        .goes_by_address(&[0x005e_04f0, 0x0069_af10, 0x0040_1030])
         .goes_by_address(&[0x007c_b2e0])
         .inputs(&[Input::Of(&[0, 1])]) // the byte at +0x3C (InitDoorPointers runs when clear)
         .setup(|e, case| {
@@ -60015,9 +60011,9 @@ fn im_init_item() {
             e.register(0x0048_39c0, |_, a| {
                 ret(if a[0] < 0x1000 { a[0] + 0x10_0000 } else { 0 })
             });
-            e.register(0x006b_5490, |_, _| ret(0));
+            // A whole info: InitDoorPointers counts its door array at +0x44 (006b549d).
             let info = |e: &mut Engine, id: u32, parent: u32, location: f32| {
-                let info = e.mem.alloc(0x20);
+                let info = e.mem.alloc(0x5c);
                 e.mem.set_u32(info, id);
                 e.mem.set_u32(info + 4, parent);
                 e.mem.set_u32(info + 0xc, 0x42);
@@ -60264,6 +60260,8 @@ fn im_delete_nav_mesh_info() {
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .plain(0x006b_6a00)
+    // The info destructor's array drops and free, the scripts, dispatch and draw families'.
+    .goes_by_address(&[0x005e_04f0, 0x0069_af10, 0x0040_1030])
     .goes_by_address(&[0x0046_4ff0])
     .goes_by_address(&[0x0047_1c20])
     .inputs(&[
@@ -60292,7 +60290,9 @@ fn im_delete_nav_mesh_info() {
         let master = case.word(1);
         e.register_double(0x0047_1c20, move |_, _| ret(master));
         let info = im_info(e, 0x77, 0);
-        e.mem.set_u32(info + 0x54, 0x7000);
+        // The loaded mesh, whose cover location the info's destructor clears (006d310d writes +0x104).
+        let mesh = e.mem.alloc(0x108);
+        e.mem.set_u32(info + 0x54, mesh);
         im_place_map(e, this + 0x1c, &[(0x77, info)]);
         vec![this, case.word(0)]
     })
@@ -60588,7 +60588,6 @@ fn im_check_map_world(e: &mut Engine) -> u32 {
     });
     // `00694de0` and `00694e10` (the int array's constructor and destructor) are batch-31b
     // native members now: they run for real on both sides.
-    e.register(0x006b_5a90, |e, a| ret(e.mem.u32(a[0] + 0x10)));
     e.register(0x006b_5560, |_, _| ret(0));
     // The int array's vtable (`0106b0dc`, in `stand_ins`' list): the alloc and free slots the
     // triangle array's set-up and clear read.
@@ -60609,6 +60608,8 @@ fn im_check_map() {
         // batch-31b native `00694e10`) goes by address.
         .goes_by_address(&[0x0084_54f0])
         .plain(0x006b_6c60)
+        // The info destructor's array drops and free, the scripts, dispatch and draw families'.
+        .goes_by_address(&[0x005e_04f0, 0x0069_af10, 0x0040_1030])
         .goes_by_address(&[0x0046_4ff0, 0x006b_f8f0, 0x0084_4160])
         .goes_by_address(&[0x007c_b2e0])
         .inputs(&[Input::Of(&[0, 1])])
@@ -60678,6 +60679,8 @@ fn im_update() {
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .plain(0x006b_6580)
+        // The info destructor's array drops and free, the scripts, dispatch and draw families'.
+        .goes_by_address(&[0x005e_04f0, 0x0069_af10, 0x0040_1030])
         .local_at(0x0085_3130, 2, 4)
         .goes_by_address(&[0x0045_af00])
         .goes_by_address(&[0x0046_4ff0])

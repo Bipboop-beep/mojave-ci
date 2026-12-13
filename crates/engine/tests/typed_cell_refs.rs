@@ -7186,7 +7186,6 @@ const XF_NOTED: &[u32] = &[
     0x0043_a4e0,
     0x0043_8ca0,
     0x0043_8fc0,
-    0x0069_dfd0,
     0x0067_dd20,
     0x004a_4e90,
     0x0048_4e60,
@@ -7344,8 +7343,29 @@ fn xf_world(e: &mut Engine, seed: u32) -> (ExtraWorld, Vec<u32>) {
     e.mem.set_u32(XF_SEED, seed);
     xf_stand_ins(e);
     persistence_stand_ins(e);
+    xf_tes(e);
     let pool = xf_pool(e, &mut d);
     (w, pool)
+}
+
+/// The navmesh info map's vtable and the one stand-in its hash and key compare slots share
+/// (`00853148`, `00853178`).
+const XF_NAV_MAP_VT: u32 = 0x0341_0000;
+const XF_NAV_MAP_FN: u32 = 0x0341_0100;
+
+/// The TES with an empty navmesh info map at +0xBC (`0045af99`): the edge portal load looks its
+/// navmesh up in the map at +0x1C of it (`00693d84`), whose one bucket is empty (`0085315c`).
+fn xf_tes(e: &mut Engine) {
+    e.put_vtable(XF_NAV_MAP_VT, &[0, XF_NAV_MAP_FN, XF_NAV_MAP_FN]);
+    e.register(XF_NAV_MAP_FN, |_, _| ret(0));
+    let map = e.mem.alloc(0x30) + 0x1c;
+    let buckets = e.mem.alloc(4);
+    e.mem.set_u32(map, XF_NAV_MAP_VT);
+    e.mem.set_u32(map + 4, 1);
+    e.mem.set_u32(map + 8, buckets);
+    let tes = e.mem.alloc(0xc0);
+    e.mem.set_u32(tes + 0xbc, map - 0x1c);
+    e.set_global(TES_POINTER, tes);
 }
 
 /// `n` extra data of `kinds` added at the head of the world's list, their fields from the pool.
@@ -7507,6 +7527,8 @@ fn xf_load_chunk() {
         0x0063_3c90,
         0x0066_b0d0,
     ])
+    // The edge portal load's endian test and triangle swap, the forms and magic families'.
+    .goes_by_address(&[0x0040_1680, 0x0040_7a90])
     .max_cases(XF_LOAD_SEEDS.len() * XF_CHUNKS.len())
     .inputs(&[Input::Of(XF_LOAD_SEEDS), Input::Of(XF_CHUNKS)])
     .setup(|e, case| xf_load_world(e, case.word(0), case.word(1)))

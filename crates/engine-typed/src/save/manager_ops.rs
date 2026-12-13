@@ -895,7 +895,11 @@ pub fn fn_00850ba0(e: &mut Engine, _unused_this: Ptr) {
             0x0047_d0b0,
             crate::forms::actor_base_data::path_manager_instance(e)
         );
-        e.call(0x006e_bc50, &args![path_manager]);
+        engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006e_bc50,
+            crate::pathing::path_messages::update_manager(e, crate::word_as(path_manager))
+        );
     }
 }
 
@@ -1024,7 +1028,11 @@ pub fn fn_00850c20(e: &mut Engine, _unused_this: Ptr) {
             0x0047_d0b0,
             crate::forms::actor_base_data::path_manager_instance(e)
         );
-        e.call(0x006e_bc50, &args![path_manager]);
+        engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006e_bc50,
+            crate::pathing::path_messages::update_manager(e, crate::word_as(path_manager))
+        );
         let obstacles = typed_call!(
             crate::pathing::FAMILY,
             0x006c_0720,
@@ -1042,7 +1050,11 @@ pub fn fn_00850c20(e: &mut Engine, _unused_this: Ptr) {
         0x0047_d0b0,
         crate::forms::actor_base_data::path_manager_instance(e)
     );
-    e.call(0x006e_bcf0, &args![path_manager]);
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006e_bcf0,
+        crate::pathing::path_messages::cancel_manager(e, crate::word_as(path_manager))
+    );
 }
 
 // Typed from 00850d60

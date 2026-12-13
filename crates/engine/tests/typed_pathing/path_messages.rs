@@ -37,6 +37,8 @@ const QUEUE_POP: u32 = 0x0370_1010;
 const TASK_INSERT: u32 = 0x0370_2010;
 const TASK_REMOVE: u32 = 0x0370_2014;
 const OBJECT_EVENT: u32 = 0x0370_3000;
+const TASK_DATA_VTABLE: u32 = 0x0106_d550;
+const TASK_DATA_DELETE: u32 = 0x006e_9c90;
 const INPUTS: &[u32] = &[0, 1, 2, 3, 4, 5, 6, 7];
 const DOUBLES: &[u32] = &[
     0x0040_1000,
@@ -319,7 +321,7 @@ fn path_manager(e: &mut Engine, manager: u32, task: u32, seed: u32) {
     e.mem
         .set_u32(manager + STATE, [0, 1, 1, 3][seed as usize % 4]);
     let mut popped = [0u32; 3];
-    e.register(QUEUE_POP, move |e, a| {
+    e.register_double(QUEUE_POP, move |e, a| {
         let i = match a[0] - manager {
             COMPLETIONS => 0,
             PENDING => 1,
@@ -341,7 +343,7 @@ fn path_manager(e: &mut Engine, manager: u32, task: u32, seed: u32) {
             ..Ret::default()
         }
     });
-    e.register(TASK_INSERT, move |e, a| {
+    e.register_double(TASK_INSERT, move |e, a| {
         if seed == 5 {
             e.mem.set_u32(a[2], 0);
         }
@@ -524,7 +526,12 @@ fn path_case(e: &mut Engine, c: &Case, args: &[Arg]) -> Vec<u32> {
     for o in [task, listener, other, source, destination] {
         e.mem.set_u32(o, object_table);
     }
-    for (address, value) in [(PATH_LISTENER, listener), (TES, other)] {
+    e.register(TASK_DATA_DELETE, |_, _| Ret::default());
+    for (address, value) in [
+        (PATH_LISTENER, listener),
+        (TES, other),
+        (TASK_DATA_VTABLE, TASK_DATA_DELETE),
+    ] {
         e.map(address & !(PAGE - 1), PAGE);
         e.mem.set_u32(address, value);
     }
@@ -662,7 +669,6 @@ fn messages_copy_triangle_point() {
     Diff::new(entry!(0x0069_df60, path_messages::copy_triangle_point(Ptr, Ptr) -> Ptr))
         .family(&leaf::LEAVES)
         .goes_by_address(INDIRECT)
-        .translation_calls_plainly(&[0x0069_df10])
         .inputs(&[Input::Of(INPUTS)])
         .max_calls(512)
         .setup(|e, c| path_case(e, c, &[Arg::Object, Arg::Source]))
@@ -702,7 +708,6 @@ fn messages_delete_close_point_search() {
     Diff::new(entry!(0x006a_8b10, path_messages::delete_close_point_search(Ptr, u32) -> Ptr))
         .family(&leaf::LEAVES)
         .goes_by_address(INDIRECT)
-        .translation_calls_plainly(&[0x006a_8b40])
         .inputs(&[Input::Of(INPUTS)])
         .max_calls(512)
         .setup(|e, c| path_case(e, c, &[Arg::Object, Arg::Flags]))
@@ -799,7 +804,6 @@ fn messages_delete_info_map() {
     Diff::new(entry!(0x006b_5cd0, path_messages::delete_info_map(Ptr, u32) -> Ptr))
         .family(&leaf::LEAVES)
         .goes_by_address(INDIRECT)
-        .translation_calls_plainly(&[0x006b_5d00])
         .inputs(&[Input::Of(INPUTS)])
         .max_calls(512)
         .setup(|e, c| path_case(e, c, &[Arg::Object, Arg::Flags]))
@@ -827,7 +831,6 @@ fn messages_nav_mesh_info_destructor() {
     ))
     .family(&leaf::LEAVES)
     .goes_by_address(INDIRECT)
-    .translation_calls_plainly(&[0x006b_4790])
     .inputs(&[Input::Of(INPUTS)])
     .max_calls(512)
     .setup(|e, c| path_case(e, c, &[Arg::Info, Arg::Flags]))
@@ -840,7 +843,6 @@ fn messages_delete_work_list() {
     Diff::new(entry!(0x006c_75c0, path_messages::delete_work_list(Ptr, u32) -> Ptr))
         .family(&leaf::LEAVES)
         .goes_by_address(INDIRECT)
-        .translation_calls_plainly(&[0x006c_75f0, 0x006c_7610])
         .inputs(&[Input::Of(INPUTS)])
         .max_calls(512)
         .setup(|e, c| path_case(e, c, &[Arg::WorkList, Arg::Flags]))
@@ -853,7 +855,6 @@ fn messages_clear_work_list() {
     Diff::new(entry!(0x006c_75f0, path_messages::clear_work_list(Ptr)))
         .family(&leaf::LEAVES)
         .goes_by_address(INDIRECT)
-        .translation_calls_plainly(&[0x006c_7610])
         .inputs(&[Input::Of(INPUTS)])
         .max_calls(512)
         .setup(|e, c| path_case(e, c, &[Arg::WorkList]))
@@ -922,7 +923,6 @@ fn messages_pathing_task_data_construct() {
     )
     .family(&leaf::LEAVES)
     .goes_by_address(INDIRECT)
-    .translation_calls_plainly(&[0x006e_9db0])
     .inputs(&[Input::Of(INPUTS)])
     .max_calls(512)
     .setup(|e, c| path_case(e, c, &[Arg::Object, Arg::Other, Arg::Source]))
@@ -989,7 +989,6 @@ fn messages_submit_task() {
     Diff::new(entry!(0x006e_ac70, path_messages::submit_task(Ptr, u32, u32) -> bool))
         .family(&leaf::LEAVES)
         .goes_by_address(INDIRECT)
-        .translation_calls_plainly(&[0x006e_9cc0, 0x006e_9db0])
         .inputs(&[Input::Of(INPUTS)])
         .max_calls(512)
         .setup(|e, c| path_case(e, c, &[Arg::Manager, Arg::Other, Arg::Source]))
@@ -1041,7 +1040,6 @@ fn messages_delete_manager_impl() {
     Diff::new(entry!(0x006e_b890, path_messages::delete_manager_impl(Ptr, u32) -> Ptr))
         .family(&leaf::LEAVES)
         .goes_by_address(INDIRECT)
-        .translation_calls_plainly(&[0x006e_ab30])
         .inputs(&[Input::Of(INPUTS)])
         .max_calls(512)
         .setup(|e, c| path_case(e, c, &[Arg::Object, Arg::Flags]))
@@ -1054,7 +1052,6 @@ fn messages_initialize_manager() {
     Diff::new(entry!(0x006e_b8c0, path_messages::initialize_manager(Ptr) -> bool))
         .family(&leaf::LEAVES)
         .goes_by_address(INDIRECT)
-        .translation_calls_plainly(&[0x006e_aa30])
         .inputs(&[Input::Of(INPUTS)])
         .max_calls(512)
         .setup(|e, c| path_case(e, c, &[Arg::Object]))
@@ -1067,7 +1064,6 @@ fn messages_stop_manager() {
     Diff::new(entry!(0x006e_b980, path_messages::stop_manager(Ptr)))
         .family(&leaf::LEAVES)
         .goes_by_address(INDIRECT)
-        .translation_calls_plainly(&[0x006e_ab30, 0x006e_b890])
         .inputs(&[Input::Of(INPUTS)])
         .max_calls(512)
         .setup(|e, c| path_case(e, c, &[Arg::OptionalManager]))
@@ -1080,7 +1076,6 @@ fn messages_update_manager() {
     Diff::new(entry!(0x006e_bc50, path_messages::update_manager(Ptr)))
         .family(&leaf::LEAVES)
         .goes_by_address(INDIRECT)
-        .translation_calls_plainly(&[0x006e_ae40])
         .inputs(&[Input::Of(INPUTS)])
         .max_calls(512)
         .setup(|e, c| path_case(e, c, &[Arg::Owner]))
@@ -1093,7 +1088,6 @@ fn messages_cancel_manager() {
     Diff::new(entry!(0x006e_bcf0, path_messages::cancel_manager(Ptr)))
         .family(&leaf::LEAVES)
         .goes_by_address(INDIRECT)
-        .translation_calls_plainly(&[0x006e_b440])
         .inputs(&[Input::Of(INPUTS)])
         .max_calls(512)
         .setup(|e, c| path_case(e, c, &[Arg::Owner]))
@@ -1109,7 +1103,6 @@ fn messages_clear_request_references() {
     ))
     .family(&leaf::LEAVES)
     .goes_by_address(INDIRECT)
-    .translation_calls_plainly(&[0x006e_b6b0])
     .inputs(&[Input::Of(INPUTS)])
     .max_calls(512)
     .setup(|e, c| path_case(e, c, &[Arg::Owner, Arg::Key]))
@@ -1137,7 +1130,6 @@ fn messages_delete_message_pool() {
     Diff::new(entry!(0x006e_be00, path_messages::delete_message_pool(Ptr, u32) -> Ptr))
         .family(&leaf::LEAVES)
         .goes_by_address(INDIRECT)
-        .translation_calls_plainly(&[0x006e_bd30])
         .inputs(&[Input::Of(INPUTS)])
         .max_calls(512)
         .setup(|e, c| path_case(e, c, &[Arg::Object, Arg::Flags]))
@@ -1246,7 +1238,6 @@ fn messages_linked_message_queue_deleting_destructor() {
     Diff::new(entry!(0x006e_ca80, path_messages::linked_message_queue_deleting_destructor(Ptr, u32) -> Ptr))
      .family(&leaf::LEAVES)
      .goes_by_address(INDIRECT)
-     .translation_calls_plainly(&[0x006e_c130])
      .inputs(&[Input::Of(INPUTS)])
      .max_calls(512)
      .setup(|e,c|path_case(e,c,&[Arg::Object, Arg::Flags]))
@@ -1258,7 +1249,6 @@ fn messages_static_message_queue_deleting_destructor() {
     Diff::new(entry!(0x006e_cab0, path_messages::static_message_queue_deleting_destructor(Ptr, u32) -> Ptr))
      .family(&leaf::LEAVES)
      .goes_by_address(INDIRECT)
-     .translation_calls_plainly(&[0x006e_c3f0])
      .inputs(&[Input::Of(INPUTS)])
      .max_calls(512)
      .setup(|e,c|path_case(e,c,&[Arg::Object, Arg::Flags]))
