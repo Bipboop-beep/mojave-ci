@@ -73,7 +73,6 @@ const GUN_SKILL_VATS: u32 = 0x184;
 /// The callees by address: `PlayerCharacter::IsTargetPerceivedAndHostile`,
 /// `BGSEntryPoint::HandleEntryPoint` (cdecl), `Animation::ReloadTargets`, `Actor::SetLifeState`
 /// and the extra data list (`005d43c0`).
-const IS_TARGET_PERCEIVED_AND_HOSTILE: u32 = 0x0093_dee0;
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
 /// The dialogue package's type.
 const DIALOGUE_PACKAGE: i32 = 0x1c;
@@ -447,8 +446,7 @@ pub fn should_attack_actor(
                 1 => {
                     reaction == 1
                         && (!teammate
-                            || e.call(IS_TARGET_PERCEIVED_AND_HOSTILE, &args![player, target])
-                                .bool())
+                            || engine_core::typed_call!(crate::ai::FAMILY, 0x0093_dee0, crate::ai::actor_state::player_character_is_target_perceived_and_hostile(e, crate::word_as(player), crate::word_as(target))) != 0)
                 }
                 2 => reaction <= 1,
                 3 => true,

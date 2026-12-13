@@ -1205,7 +1205,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
         if byte(e, this.wrapping_add(F_BEING_CHASED)) {
             let value = e.vcall(this, 0x2b4, &args![]).f64();
             if value <= zero {
-                e.call(0x0096_2190, &args![this]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0096_2190,
+                    crate::ai::actor_state::playercharacter_clear(e, crate::word_as(this))
+                );
                 let tes_object = e.mem.u32(this.wrapping_add(F_PROCESS));
                 let amount = setting(e, CHASE_SETTING);
                 e.vcall(tes_object, 0x2c8, &args![amount]);

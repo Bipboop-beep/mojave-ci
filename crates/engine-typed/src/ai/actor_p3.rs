@@ -4668,8 +4668,6 @@ const FIRST_PERSON_MESSAGE: u32 = 0x0108_4b18;
 /// `TESAnimGroup::IsJumpingLoopAnim` (this = the animation; the sequence is
 /// the argument; result is a `float` in ST0).
 const ANIM_GROUP_IS_JUMPING_LOOP_ANIM: u32 = 0x0049_3800;
-/// `ClearGunWobble` (cdecl: table value, the accessor's result).
-const CLEAR_GUN_WOBBLE: u32 = 0x008d_6a80;
 /// Process virtual slot `0x190` (`MiddleHighProcess::GetWeaponBone` in the
 /// high process vtable; takes the biped).
 const PROCESS_SLOT_WEAPON_BONE: u32 = 0x190;
@@ -6608,7 +6606,15 @@ fn queued_action_draw_or_sheathe(
             let table_value = e
                 .mem
                 .u32(WEAPON_TYPE_ANIM_TABLE.wrapping_add(weapon_type.wrapping_mul(4)));
-            e.call(CLEAR_GUN_WOBBLE, &args![table_value, source]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x008d_6a80,
+                crate::ai::actor_state::clear_gun_wobble(
+                    e,
+                    crate::word_as(table_value),
+                    crate::word_as(source)
+                )
+            );
         }
         let process = process_of(e, this);
         e.vcall(

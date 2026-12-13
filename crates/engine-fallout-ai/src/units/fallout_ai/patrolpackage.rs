@@ -724,10 +724,15 @@ pub fn patrol_actor_package_data_init_load_game(
         e.set(this, PatrolActorPackageData::pPackageData, data);
     }
     let current = e.get(this, PatrolActorPackageData::iCurrentReference);
-    if patrol_actor_package_data_set_current_reference(e, this, current) == 0 {
+    if e.inline_helper()
+        .call(0x009f_30d0, &engine_core::args![this, current])
+        .u8()
+        == 0
+    {
         let actor = e.get(this, PatrolActorPackageData::pActor);
         let position = e.vcall(actor, GET_POSITION_SLOT, &args![]).u32();
-        patrol_actor_package_data_resume_repeatable_patrol(e, this, position);
+        e.inline_helper()
+            .call(0x009f_31c0, &engine_core::args![this, position]);
     }
     if array_is_empty(e, this) || e.get(this, PatrolActorPackageData::bCircularArray) == 0 {
         return;

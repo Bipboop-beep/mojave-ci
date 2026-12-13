@@ -2626,6 +2626,7 @@ fn cp_0058a9e0_load() {
     const ANAM: u32 = u32::from_le_bytes(*b"ANAM");
     const SNAM: u32 = u32::from_le_bytes(*b"SNAM");
     Diff::new(entry!(0x0058_a9e0, bgscamerapath::bgs_camera_path_load(Ptr, Ptr) -> bool))
+        .goes_by_address(&[CP_LIST_ADD_TAIL])
         .goes_by_address(&[
             0x0040_3d30,
             0x0048_5110,
@@ -2927,6 +2928,7 @@ fn cp_0058b350_child_array() {
 #[test]
 fn cp_0058a680_copy() {
     Diff::new(entry!(0x0058_a680, bgscamerapath::fn_0058a680(Ptr, Ptr)))
+        .goes_by_address(&[CP_LIST_ADD_TAIL])
         .goes_by_address(&[
             0x0040_1460,
             0x0047_0470,

@@ -839,7 +839,15 @@ fn copy_by_arm(e: &mut Engine, list: u32, extra: u32, kind: u8) {
             let mut node = extra.wrapping_add(0x20);
             while node != 0 {
                 if e.mem.u32(node) != 0 {
-                    e.call(0x0090_5820, &args![into, node]);
+                    engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0090_5820,
+                        crate::ai::actor_state::highprocess_update_operator_new(
+                            e,
+                            crate::word_as(into),
+                            crate::word_as(node)
+                        )
+                    );
                 }
                 node = next_node(e, node);
             }

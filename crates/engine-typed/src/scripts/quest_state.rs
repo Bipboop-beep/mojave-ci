@@ -44,9 +44,6 @@ const STAGE_ITEM_LIST: u32 = 0x0071_7e50;
 const OBJECTIVE_INIT_ITEM: u32 = 0x005e_c210;
 const OBJECTIVE_SAVE: u32 = 0x005e_c280;
 const OBJECTIVE_LOAD: u32 = 0x005e_c370;
-/// The list insertion (`00905820`, this = the list, one stack word: the address of the item
-/// pointer).
-const LIST_INSERT: u32 = 0x0090_5820;
 /// `TESForm::iFormFlags` bit 3 test (`004013e0`) - the same as `FORM_FLAG_TEST_BIT_3`.
 /// The form type of a quest record (`QUST`).
 const FORM_TYPE_QUEST: u8 = 0x47;
@@ -514,7 +511,15 @@ pub fn quest_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     0x005d_43e0,
                     crate::scripts::commands::fn_005d43e0(e, crate::word_as(this))
                 );
-                e.call(LIST_INSERT, &args![list, objective_cell]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0090_5820,
+                    crate::ai::actor_state::highprocess_update_operator_new(
+                        e,
+                        crate::word_as(list),
+                        crate::word_as(objective_cell)
+                    )
+                );
                 typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0043_7730,
@@ -565,7 +570,15 @@ pub fn quest_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                         0x005d_43e0,
                         crate::scripts::commands::fn_005d43e0(e, crate::word_as(this))
                     );
-                    e.call(LIST_INSERT, &args![list, objective_cell]);
+                    engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0090_5820,
+                        crate::ai::actor_state::highprocess_update_operator_new(
+                            e,
+                            crate::word_as(list),
+                            crate::word_as(objective_cell)
+                        )
+                    );
                     typed_call!(
                         crate::cell_refs::FAMILY,
                         0x0043_7730,
@@ -583,7 +596,15 @@ pub fn quest_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     crate::scene::frame::member_at_14(e, crate::word_as(objective))
                 )
                 .addr();
-                e.call(LIST_INSERT, &args![targets, target_cell]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0090_5820,
+                    crate::ai::actor_state::highprocess_update_operator_new(
+                        e,
+                        crate::word_as(targets),
+                        crate::word_as(target_cell)
+                    )
+                );
             }
             CHUNK_INDX => {
                 let memory = typed_call!(
@@ -616,7 +637,15 @@ pub fn quest_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                         crate::word_as(this)
                     )
                 );
-                e.call(LIST_INSERT, &args![list, stage_cell]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0090_5820,
+                    crate::ai::actor_state::highprocess_update_operator_new(
+                        e,
+                        crate::word_as(list),
+                        crate::word_as(stage_cell)
+                    )
+                );
             }
             CHUNK_QSDT => {
                 if e.mem.u32(stage_cell) != 0 {
@@ -658,7 +687,15 @@ pub fn quest_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     stage_item_index = stage_item_index.wrapping_add(1);
                     let stage = e.mem.u32(stage_cell);
                     let items = e.call(STAGE_ITEM_LIST, &args![stage]).u32();
-                    e.call(LIST_INSERT, &args![items, item_cell]);
+                    engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0090_5820,
+                        crate::ai::actor_state::highprocess_update_operator_new(
+                            e,
+                            crate::word_as(items),
+                            crate::word_as(item_cell)
+                        )
+                    );
                 }
                 // The item loader reads on to the next chunk it does not handle itself.
                 continue;

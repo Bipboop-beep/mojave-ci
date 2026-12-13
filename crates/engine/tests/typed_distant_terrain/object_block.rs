@@ -1557,6 +1557,8 @@ fn attaches_replacements_and_moves_priority_counts() {
     .family(&ai::AI)
     .family(&scene::SCENE)
     .family(&dispatch::DISPATCH)
+    // `operator new` under the AI family's list append (`00905876`), the C runtime's.
+    .goes_by_address(&[0x0040_1000])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8]), Input::Flag])
     .setup(|e, case| {
         let world = World::new(e);

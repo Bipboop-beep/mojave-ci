@@ -193,10 +193,10 @@ fn stand_ins(e: &mut Engine, crt: bool) {
         0x0056_4db0 => 0x21, 0x005a_e3d0 => 0x22, 0x0040_1030 => 0x23, 0x0047_0470 => 0x24,
         0x005d_8a70 => 0x25, 0x0056_7790 => 0x26, 0x0047_d3d0 => 0x27, 0x0060_8d80 => 0x28,
         0x0048_bf50 => 0x29, 0x0049_3bb0 => 0x2c, 0x0098_6610 => 0x2d,
-        0x0066_ef20 => 0x2f, 0x0064_2a60 => 0x30, 0x0093_75e0 => 0x33,
+        0x0066_ef20 => 0x2f, 0x0064_2a60 => 0x30,
         0x0066_ee10 => 0x34, 0x0066_e920 => 0x36, 0x0066_ee50 => 0x37, 0x005b_e4d0 => 0x38,
         0x0064_8cb0 => 0x39, 0x0047_f060 => 0x3a, 0x0041_8520 => 0x3b, 0x004b_fc80 => 0x3c,
-        0x0093_7480 => 0x3d, 0x0040_3e20 => 0x3e,
+        0x0040_3e20 => 0x3e,
     );
     if !crt {
         e.register(0x00ec_43fb, answering::<CAST>);
@@ -496,6 +496,10 @@ trait Common {
     /// A body with no float on its path: one control word is enough.
     fn integer_only(self) -> Diff;
 }
+
+/// The modifier list's lookup (`00937760`, reached through `00937480` and `009375e0`) walks its
+/// nodes and reads each item's value byte in place on the typed side.
+const MODIFIER_WALK_IN_PLACE: &[u32] = &[0x0068_15c0, 0x0072_6070, 0x0093_73f0];
 
 fn common(diff: Diff, extra: &[Input], words: Words, crt: bool, ai: bool) -> Diff {
     let mut inputs = vec![Input::Of(&SEEDS)];
@@ -810,6 +814,7 @@ fn actor_core_value_getters_and_setters() {
         .run()
         .assert_same();
     Diff::new(entry!(0x0088_0690, values::add_modifier(Ptr<_>, u8, f32)))
+        .ignore_calls(MODIFIER_WALK_IN_PLACE)
         .on_world(&[Input::Of(&INDICES), Input::Of(&AMOUNTS)], |w, case| {
             vec![w.actor, case.word(1), case.word(2)]
         })
@@ -886,6 +891,7 @@ fn actor_core_value_changes_by_float() {
         0x0088_0700,
         values::change_value_490(Ptr<_>, u32, f32)
     ))
+    .ignore_calls(MODIFIER_WALK_IN_PLACE)
     .on_world(&inputs, |w, case| vec![w.actor, case.word(1), case.word(2)])
     .run()
     .assert_same();
@@ -893,6 +899,7 @@ fn actor_core_value_changes_by_float() {
         0x0088_0ad0,
         values::change_value(Ptr<_>, u32, f32, u32)
     ))
+    .ignore_calls(MODIFIER_WALK_IN_PLACE)
     .on_world(&inputs, float_change)
     .run()
     .assert_same();
@@ -900,6 +907,7 @@ fn actor_core_value_changes_by_float() {
         0x0088_0e00,
         values::change_modifier(Ptr<_>, u32, f32, u32)
     ))
+    .ignore_calls(MODIFIER_WALK_IN_PLACE)
     .on_world(&inputs, float_change)
     .run()
     .assert_same();
@@ -907,11 +915,13 @@ fn actor_core_value_changes_by_float() {
         0x0088_1130,
         values::damage_value(Ptr<_>, u32, f32, u32)
     ))
+    .ignore_calls(MODIFIER_WALK_IN_PLACE)
     .on_world(&inputs, float_change)
     .max_cases(64)
     .run()
     .assert_same();
     Diff::new(entry!(0x0088_1360, values::add_value(Ptr<_>, u32, f32)))
+        .ignore_calls(MODIFIER_WALK_IN_PLACE)
         .on_world(&inputs, |w, case| vec![w.actor, case.word(1), case.word(2)])
         .run()
         .assert_same();
@@ -924,6 +934,7 @@ fn actor_core_value_changes_by_integer() {
         0x0088_0950,
         values::change_value_int(Ptr<_>, u32, i32, u32)
     ))
+    .ignore_calls(MODIFIER_WALK_IN_PLACE)
     .on_world_crt(&inputs, float_change)
     .run()
     .assert_same();
@@ -931,6 +942,7 @@ fn actor_core_value_changes_by_integer() {
         0x0088_0c70,
         values::change_modifier_int(Ptr<_>, u32, i32, u32)
     ))
+    .ignore_calls(MODIFIER_WALK_IN_PLACE)
     .on_world_crt(&inputs, float_change)
     .run()
     .assert_same();
@@ -938,6 +950,7 @@ fn actor_core_value_changes_by_integer() {
         0x0088_0fb0,
         values::damage_value_int(Ptr<_>, u32, i32, u32)
     ))
+    .ignore_calls(MODIFIER_WALK_IN_PLACE)
     .on_world_crt(&inputs, float_change)
     .run()
     .assert_same();

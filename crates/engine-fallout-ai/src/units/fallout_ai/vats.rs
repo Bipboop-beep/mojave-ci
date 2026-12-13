@@ -1262,7 +1262,10 @@ pub fn vats_evaluate_command(e: &mut Engine, _unused_0: Ptr<Vats>, command: Ptr<
     }
     if e.get(command, VatsCommand::bSuccess)
         && !e.get(command, VatsCommand::pTarget).is_null()
-        && !fn_009c8ea0(e)
+        && !e
+            .inline_helper()
+            .call(0x009c_8ea0, &engine_core::args![])
+            .bool()
     {
         let actor = e.global::<u32>(CURRENT_ACTOR);
         let target = e.get(command, VatsCommand::pTarget);
@@ -1292,7 +1295,10 @@ pub fn fn_009c8ea0(e: &mut Engine) -> bool {
     if e.call(INTERFACE_ENABLED, &args![]).bool() {
         return false;
     }
-    let value = fn_009c8ef0(e);
+    let value = e
+        .inline_helper()
+        .call(0x009c_8ef0, &engine_core::args![])
+        .f32();
     let limit: f32 = e.global(PICK_TIME_LIMIT);
     // FLD limit; FCOMPP against the returned value (st1): C0 is set when limit < value.
     x87_compare(limit as f64, value as f64) & 0x41 == 0

@@ -3808,7 +3808,10 @@ pub fn explosion_process_targets(e: &mut Engine, this: Ptr) {
                     }
                 };
                 if apply {
-                    fn_009b0d70(e, this, Ptr::new(actor), power);
+                    e.inline_helper().call(
+                        0x009b_0d70,
+                        &engine_core::args![this, Ptr::<()>::new(actor), power],
+                    );
                 }
             }
             if e.vcall(actor, 0x22c, &args![0u32]).bool() {

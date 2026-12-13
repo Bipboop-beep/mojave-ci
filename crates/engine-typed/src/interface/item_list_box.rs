@@ -85,7 +85,6 @@ const TILE_GET_MENU: u32 = 0x00a0_3c90;
 const RENDER_TEMPLATE: u32 = 0x00a1_ddb0;
 /// The allocator (cdecl: size).
 const ALLOCATE: u32 = 0x0040_1000;
-const LIST_APPEND: u32 = 0x0090_5820;
 /// The local list's append of the word at an address, its remove-all and destructor (thiscall).
 const LOCAL_APPEND: u32 = 0x005a_e3d0;
 /// `InterfaceManager::SetCurrentFocusTarget` (thiscall: tile, trait, 1).
@@ -266,7 +265,15 @@ pub fn list_box_add_item(
         let item = allocate_item(e, tile, data);
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), item);
-            e.call(LIST_APPEND, &args![list, slot]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5820,
+                crate::ai::actor_state::highprocess_update_operator_new(
+                    e,
+                    crate::word_as(list),
+                    crate::word_as(slot)
+                )
+            );
         });
         if flag(e, this, 0) {
             e.call(INIT_TILE_POSITION, &args![this, tile]);

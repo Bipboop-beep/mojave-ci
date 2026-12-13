@@ -128,6 +128,10 @@ const FORM: u32 = OBJECT + 7;
 const RECORD: u32 = OBJECT + 8;
 const LOCATION: u32 = OBJECT + 9;
 const COUNT: usize = 10;
+/// A process's damage and temporary modifier lists (`0092cfb8` `add ecx,0x94`, `0092cea2`
+/// `add ecx,0xb8`).
+const DAMAGE_MODIFIERS: u32 = 0x94;
+const TEMPORARY_MODIFIERS: u32 = 0xb8;
 /// The objects with a vtable (the record and the location start with their id and kind).
 const WITH_VTABLE: usize = 8;
 
@@ -203,7 +207,7 @@ const DOUBLES: &[(u32, &[u32], Kind)] = &[
     (0x0090_7380, FLOATS, Kind::Typed), // LowProcess::GetActorFloatValue
     (0x0090_72d0, &[0, 7, 0xffff_fff0, 0x7fff_ffff], Kind::Typed), // LowProcess::GetActorValue
     (0x0093_7730, FLOATS, Kind::Plain), // ModifierList::GetModifier
-    (0x0093_7480, UNREAD, Kind::Plain), // ModifierList::AdjustModifier
+    (0x0093_7480, UNREAD, Kind::Typed), // ModifierList::AdjustModifier
     (0x0093_7b50, UNREAD, Kind::Plain), // ModifierList::SaveGame_ov2
     (0x0093_7160, UNREAD, Kind::Plain), // the modifier list's copy
     (0x0091_0450, UNREAD, Kind::Typed), // LowProcess::SaveGame_ov2
@@ -275,6 +279,7 @@ const SLOTS_2: &[u32] = &[0x304];
 /// counting its calls and answering its drawn words (`Actor::IsWaitingOnPath` is doubled there too,
 /// reading the mover); in the Diffs they run as themselves.
 const REACH_DOUBLES: &[u32] = &[
+    0x0093_7480,
     0x0088_1680,
     0x008a_8f60,
     0x009d_ba50,
@@ -669,6 +674,7 @@ impl World {
             e.register_double(addr, move |_, _| ret(answer));
         }
         null_allocator(e);
+        w.modifier_lists(e);
         // A request has the null object's vtable (its slots 0xc and 0x10 stand-ins) and its
         // destination's flag 2, so `ActorMover::StartPathing` (the family's) goes to the path
         // finding without its shortcut.
@@ -679,6 +685,20 @@ impl World {
             ret(0)
         });
         w
+    }
+
+    /// The processes' damage (+0x94, `0092cfb8`) and temporary (+0xb8, `0092cea2`, `0092cef2`)
+    /// modifier lists, which `ModifierList::AdjustModifier` (`00937480`, the family's) walks
+    /// running as itself: empty (no first item: `009377b6`; no array at +0xc: `00937773`) and
+    /// without zero values (+8), drawing nothing, so the streams stay as they were.
+    fn modifier_lists(&self, e: &mut Engine) {
+        for o in [self.objects[0], self.objects[6]] {
+            for list in [o + DAMAGE_MODIFIERS, o + TEMPORARY_MODIFIERS] {
+                for at in (0..0x10).step_by(4) {
+                    e.mem.set_u32(list + at, 0);
+                }
+            }
+        }
     }
 
     /// The actor's and the target's movers (+0x190), which `Actor::IsWaitingOnPath`,
@@ -1258,6 +1278,7 @@ fn reaches(
                 e.mem.set_u32(block, n + 1);
                 e.mem.set_u32(block + 0x24, a.first().copied().unwrap_or(0));
                 e.mem.set_u32(block + 0x28, a.get(1).copied().unwrap_or(0));
+                e.mem.set_u32(block + 0x2c, a.get(3).copied().unwrap_or(0));
                 ret(e.mem.u32(block + 4 + 4 * (n % 8)))
             });
         }

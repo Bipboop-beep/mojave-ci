@@ -134,7 +134,7 @@ fn component_run_package_script(e: &mut Engine, script: u32, actor: Ptr) {
     e.call(0x005a_c1e0, &args![script, actor, locals, 0u32, 1u32]);
 }
 
-fn component_operator_delete_block(e: &mut Engine, block: u32) {
+pub(super) fn component_operator_delete_block(e: &mut Engine, block: u32) {
     engine_core::typed_call!(
         crate::draw_f::FAMILY,
         0x0040_1030,
@@ -146,7 +146,7 @@ fn component_set_targeted(e: &mut Engine, reference: u32) {
     engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_4db0, crate::cell_refs::refr_lifecycle::set_targeted(e, crate::word_as(reference), 1u8); words reference, 1u32);
 }
 
-fn component_controller_state_flags(e: &mut Engine, controller: u32, mask: u32) -> u32 {
+pub(super) fn component_controller_state_flags(e: &mut Engine, controller: u32, mask: u32) -> u32 {
     const FIELD_410: u32 = 0x410;
     engine_core::typed_call!(
         crate::havok::FAMILY,
@@ -266,7 +266,7 @@ fn component_attacker(e: &mut Engine, this: Ptr) -> u32 {
     )
 }
 
-fn component_target(e: &mut Engine, this: Ptr) -> u32 {
+pub(super) fn component_target(e: &mut Engine, this: Ptr) -> u32 {
     const P_COMBAT_CONTROLLER: u32 = 0x1c4;
     let controller = e.mem.u32(this.byte_add(P_COMBAT_CONTROLLER).addr());
     engine_core::typed_call!(
@@ -409,7 +409,7 @@ fn component_list_is_empty(e: &mut Engine, node: u32) -> bool {
     )
 }
 
-fn component_list_item(e: &mut Engine, node: u32) -> u32 {
+pub(super) fn component_list_item(e: &mut Engine, node: u32) -> u32 {
     let slot = engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
         0x0068_15c0,
@@ -427,7 +427,7 @@ fn component_setting_float(e: &mut Engine, setting: u32) -> u32 {
     engine_core::x87::x87_quiet_bits(e.mem.u32(value))
 }
 
-fn component_array_size(e: &mut Engine, this: Ptr) -> u32 {
+pub(super) fn component_array_size(e: &mut Engine, this: Ptr) -> u32 {
     const REFERENCES: u32 = 0x1c;
     engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
@@ -436,7 +436,7 @@ fn component_array_size(e: &mut Engine, this: Ptr) -> u32 {
     )
 }
 
-fn component_reference_at(e: &mut Engine, this: Ptr, index: u32) -> u32 {
+pub(super) fn component_reference_at(e: &mut Engine, this: Ptr, index: u32) -> u32 {
     const REFERENCES: u32 = 0x1c;
     let slot = engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
@@ -446,7 +446,7 @@ fn component_reference_at(e: &mut Engine, this: Ptr, index: u32) -> u32 {
     e.mem.u32(slot)
 }
 
-fn component_extra_data(e: &mut Engine, reference: u32) -> u32 {
+pub(super) fn component_extra_data(e: &mut Engine, reference: u32) -> u32 {
     if reference != 0 {
         engine_core::typed_call!(
             crate::scripts::FAMILY,
@@ -461,7 +461,7 @@ fn component_extra_data(e: &mut Engine, reference: u32) -> u32 {
     }
 }
 
-fn component_array_is_empty(e: &mut Engine, this: Ptr) -> bool {
+pub(super) fn component_array_is_empty(e: &mut Engine, this: Ptr) -> bool {
     const REFERENCES: u32 = 0x1c;
     engine_core::typed_call!(
         crate::scene::FAMILY,
@@ -2786,7 +2786,11 @@ pub fn invoke_format_into(e: &mut Engine, this: Ptr, buffer: u32, size: u32, val
     }
     let kind = e.mem.u32(this.addr());
     let value_name = e.call(0x009a_a1b0, &args![kind, value]).u32();
-    let state_name = e.call(0x009a_a120, &args![this]).u32();
+    let state_name = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_a120,
+        crate::ai::actor_state::get_stride_3(e, crate::word_as(this))
+    );
     e.call(
         0x0040_6d00,
         &args![buffer, size, NAME_VALUE_FORMAT, state_name, value_name],

@@ -32,8 +32,6 @@ const GAME_LOADER_POINTER: u32 = 0x011d_df38;
 /// The game's log calls, standing in for the real ones.
 const LOG_QUEUE_JUST_STARTED: u32 = 0x0101_dd28;
 const LOG_IDLE_FREE_JUST_STARTED: u32 = 0x0101_dd78;
-/// The simple list's push back, which parks a replay delay on the animation.
-const SIMPLE_LIST_PUSH_BACK: u32 = 0x0090_5820;
 
 /// The world for the special idle tests: the base world plus the helpers the
 /// queue, the replace and the frees reach.
@@ -79,11 +77,6 @@ fn world_for(e: &mut Engine) {
     });
     e.register(LOG_IDLE_FREE_JUST_STARTED, |e, a| {
         log_call(e, LOG_IDLE_FREE_JUST_STARTED, a);
-        ret(0)
-    });
-    // The simple list's push back, which parks a replay delay on the animation.
-    e.register(SIMPLE_LIST_PUSH_BACK, |e, a| {
-        log_call(e, SIMPLE_LIST_PUSH_BACK, a);
         ret(0)
     });
 }

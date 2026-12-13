@@ -2951,7 +2951,15 @@ fn hit_hand(e: &mut Engine, this: Ptr, hand: u32, result: u32, bust: u32, double
     let index = typed_call!(super::FAMILY, 0x00739090, fn_00739090(e, this, list, 1, 0));
     e.mem.set_u32(local, card_at(this, index));
     let list = e.mem.u32(base + hand);
-    e.call(LIST_APPEND, &args![list, local]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0090_5820,
+        crate::ai::actor_state::highprocess_update_operator_new(
+            e,
+            crate::word_as(list),
+            crate::word_as(local)
+        )
+    );
     let list = e.mem.u32(base + hand);
     let value = typed_call!(super::FAMILY, 0x00738ff0, fn_00738ff0(e, this, list));
     if value >= 0x15 {
@@ -3059,7 +3067,15 @@ pub fn black_jack_menu_do_click(e: &mut Engine, this: Ptr, id: i32, _unused_2: u
                         let holder = ebp - 0x54;
                         e.mem.set_u32(holder, card_at(this, index));
                         let list = e.mem.u32(base + 0xd94);
-                        e.call(LIST_APPEND, &args![list, holder]);
+                        engine_core::typed_call!(
+                            crate::ai::FAMILY,
+                            0x0090_5820,
+                            crate::ai::actor_state::highprocess_update_operator_new(
+                                e,
+                                crate::word_as(list),
+                                crate::word_as(holder)
+                            )
+                        );
                         if !flag(e, 0x400) && flag(e, 0x40) {
                             typed_call!(super::FAMILY, 0x00739650, fn_00739650(e, this, 0));
                         }
@@ -3286,7 +3302,15 @@ fn split_hand(e: &mut Engine, this: Ptr, ebp: u32) {
     let holder = ebp - 0x68;
     e.mem.set_u32(holder, card_at(this, index));
     let list = e.mem.u32(base + 0xd98);
-    e.call(LIST_APPEND, &args![list, holder]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0090_5820,
+        crate::ai::actor_state::highprocess_update_operator_new(
+            e,
+            crate::word_as(list),
+            crate::word_as(holder)
+        )
+    );
     // Both values are of the player's hand (+0xd94), as the code reads them.
     let list = e.mem.u32(base + 0xd94);
     let first_value = typed_call!(super::FAMILY, 0x00738ff0, fn_00738ff0(e, this, list));
@@ -4234,7 +4258,15 @@ fn idle_dealer_turn(e: &mut Engine, this: Ptr, ebp: u32) {
         let holder = ebp - 0x44c;
         e.mem.set_u32(holder, card_at(this, index));
         let list = e.mem.u32(base + 0xd90);
-        e.call(LIST_APPEND, &args![list, holder]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5820,
+            crate::ai::actor_state::highprocess_update_operator_new(
+                e,
+                crate::word_as(list),
+                crate::word_as(holder)
+            )
+        );
         e.mem.set_u32(base + 0x28, 9);
     } else {
         e.mem.set_u32(base + 0x28, 0xc);

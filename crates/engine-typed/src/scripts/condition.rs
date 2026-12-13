@@ -352,9 +352,6 @@ const RUN_ON_REFERENCE: u32 = 0x18;
 const PARAMS: u32 = 0xc;
 const ITEM_SIZE: u32 = 0x1c;
 const CHUNK_CTDA: u32 = 0x4144_5443;
-/// The list append (`00905820`, `ECX` = head node, one stack word: the address of the item
-/// pointer).
-const LIST_APPEND: u32 = 0x0090_5820;
 /// `005693d0(ECX = reference)`: a replacement for the reference argument when nonzero.
 const REFERENCE_REPLACEMENT: u32 = 0x0056_93d0;
 
@@ -485,7 +482,15 @@ pub fn condition_list_copy(e: &mut Engine, this: Ptr, other: u32, second: u32) {
                 0x0068_1590,
                 condition_item_copy(e, Ptr::new(item), source, second)
             );
-            e.call(LIST_APPEND, &args![mine, slot]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5820,
+                crate::ai::actor_state::highprocess_update_operator_new(
+                    e,
+                    crate::word_as(mine),
+                    crate::word_as(slot)
+                )
+            );
         });
         if typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, mine)) != 0 {
             mine = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, mine));

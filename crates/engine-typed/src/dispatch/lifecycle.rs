@@ -364,7 +364,15 @@ pub fn construct_4(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn combat_action_activate_combat_item_construct(e: &mut Engine, this: Ptr, kind: u32) -> Ptr {
     const ACTIVATE_COMBAT_ITEM_VTABLE: u32 = 0x0108_cd74;
     const ARGUMENT_2: u32 = 0xd;
-    e.call(0x0097_9bd0, &args![this, kind]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0097_9bd0,
+        crate::ai::actor_state::combat_action_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(kind)
+        )
+    );
     e.mem.set_u32(this.addr(), ACTIVATE_COMBAT_ITEM_VTABLE);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,

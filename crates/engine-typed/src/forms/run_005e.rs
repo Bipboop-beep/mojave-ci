@@ -2923,7 +2923,6 @@ image! {
 const SOUND_TYPE_COUNT: i32 = 0x16;
 /// The insert before a node and the append after one (`RET 4`: the item's address).
 const LIST_INSERT_BEFORE: u32 = 0x005a_e3d0;
-const LIST_APPEND: u32 = 0x0090_5820;
 
 /// The address of sound type `kind`'s list pointer (no bounds check, as the exe indexes it).
 fn list_slot(this: Ptr<CreatureSounds>, kind: i32) -> u32 {
@@ -3041,7 +3040,15 @@ pub fn creature_sounds_add(
         if node != 0 {
             e.call(LIST_INSERT_BEFORE, &args![node, argument]);
         } else if previous != 0 {
-            e.call(LIST_APPEND, &args![previous, argument]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5820,
+                crate::ai::actor_state::highprocess_update_operator_new(
+                    e,
+                    crate::word_as(previous),
+                    crate::word_as(argument)
+                )
+            );
         }
     });
 }

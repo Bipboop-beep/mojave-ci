@@ -129,7 +129,6 @@ const BLOCKED_TIME_LIMIT: u32 = 0x0101_ffa0;
 
 /// The callees called by address (not typed yet).
 const GET_MODIFIER: u32 = 0x0093_7730;
-const ADJUST_MODIFIER: u32 = 0x0093_7480;
 const CHECK_CLAMP_DAMAGE_MODIFIER: u32 = 0x0066_eea0;
 const GET_LOCATION_COORD: u32 = 0x0067_5de0;
 const PATROL_DATA_INIT: u32 = 0x009f_2ba0;
@@ -530,15 +529,7 @@ pub fn damage_mod_actor_value(e: &mut Engine, this: Ptr, actor: u32, code: u32, 
             &args![owner, code, x87_quiet_bits(amount.to_bits())],
         )
         .st0;
-    e.call(
-        ADJUST_MODIFIER,
-        &args![
-            this.addr().wrapping_add(DAMAGE_MODIFIERS),
-            code & 0xff,
-            to_float(clamped).to_bits(),
-            0u32
-        ],
-    );
+    engine_core::typed_call!(crate::ai::FAMILY, 0x0093_7480, crate::ai::actor_state::modifier_list_adjust_modifier(e, crate::word_as(this.addr().wrapping_add(DAMAGE_MODIFIERS)), crate::word_as(code & 0xff), crate::word_as(to_float(clamped).to_bits()), crate::word_as(0u32)); words this.addr().wrapping_add(DAMAGE_MODIFIERS), code & 0xff, to_float(clamped).to_bits(), 0u32);
 }
 
 /// The procedure the list of package type `kind` holds at `index`.
@@ -3930,8 +3921,6 @@ const FORM_MATCHES_OBJECT_TYPE: u32 = 0x0067_9e00;
 const REFERENCE_ITEM_COUNT: u32 = 0x0057_5590;
 const REFERENCE_ITEM_AT: u32 = 0x0057_54a0;
 const ITEM_WORN: u32 = 0x004b_ddd0;
-/// The list add (`00905820`, `thiscall` on the list, one stack word: the item's address).
-const OBJECT_LIST_ADD: u32 = 0x0090_5820;
 /// The base form type whose references the searches walk like actors (a container).
 const CONTAINER_FORM_TYPE: u8 = 0x1b;
 
@@ -3946,7 +3935,15 @@ fn set_targeted(e: &mut Engine, reference: u32) {
 fn list_add(e: &mut Engine, list: u32, item: u32) {
     e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), item);
-        e.call(OBJECT_LIST_ADD, &args![list, local]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5820,
+            crate::ai::actor_state::highprocess_update_operator_new(
+                e,
+                crate::word_as(list),
+                crate::word_as(local)
+            )
+        );
     });
 }
 
@@ -5336,7 +5333,15 @@ pub fn update_followers(e: &mut Engine, _this: Ptr, actor: u32, time: f32) {
     let copy = new_list(e);
     let mut node = e.mem.u32(followers.wrapping_add(FOLLOWER_LIST));
     while node != 0 && e.mem.u32(node) != 0 {
-        e.call(OBJECT_LIST_ADD, &args![copy, node]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5820,
+            crate::ai::actor_state::highprocess_update_operator_new(
+                e,
+                crate::word_as(copy),
+                crate::word_as(node)
+            )
+        );
         node = e.mem.u32(node.wrapping_add(4));
     }
     let player = e.mem.u32(PLAYER);

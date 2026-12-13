@@ -20,8 +20,8 @@ use engine_typed::interface;
 mod arena;
 use arena::{Arg, InArena};
 
-/// The forms, game update and scene families' functions these tests reach through `typed_call!`:
-/// their own tests run them, so here they go by address.
+/// The forms, game update, scene and AI families' functions these tests reach through
+/// `typed_call!`: their own tests run them, so here they go by address.
 const NATIVES_BY_ADDRESS: &[u32] = &[
     0x0045_6540,
     0x0045_6610,
@@ -29,6 +29,7 @@ const NATIVES_BY_ADDRESS: &[u32] = &[
     0x0046_ffb0,
     0x0047_02f0,
     0x0047_0470,
+    0x0090_5820,
 ];
 
 /// Every address the native code calls by address (and the translations call): a logging stand-in

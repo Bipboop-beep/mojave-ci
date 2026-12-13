@@ -2359,6 +2359,7 @@ fn creature_sounds_add_keeps_the_chance_order() {
             i32,
         )
     ))
+    .goes_by_address(&[0x0090_5820])
     .family(&FORMS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1000, 0x0096_a2d0])

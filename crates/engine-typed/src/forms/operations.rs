@@ -4216,7 +4216,15 @@ pub fn player_character_update_quest_test(e: &mut Engine, this: Ptr, state: u32)
             }
         }
         let player = e.mem.u32(PLAYER);
-        e.call(0x0095_2a20, &args![player, this]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0095_2a20,
+            crate::ai::actor_state::playercharacter_update_frame_bytes(
+                e,
+                crate::word_as(player),
+                crate::word_as(this)
+            )
+        );
     }
     if ((state == LIMIT) && (e.mem.u32(base + FIELD_20) == 1))
         && (!engine_core::typed_call!(

@@ -66,7 +66,11 @@ pub fn tes_object_refr_set_3d(e: &mut Engine, this: Ptr, new_node: u32, log_unlo
         e.vcall(process, 0x79c, &args![0u32]);
         e.vcall(process, 0x794, &args![0u32]);
         e.vcall(process, 0x7a4, &args![0u32]);
-        e.call(0x0092_b7f0, &args![process]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0092_b7f0,
+            crate::ai::actor_state::middlehighprocess_clear(e, crate::word_as(process))
+        );
     }
     let loaded = e.mem.u32(me + 0x64);
     if loaded != 0 {

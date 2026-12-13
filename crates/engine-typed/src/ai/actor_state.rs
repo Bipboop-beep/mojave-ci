@@ -1,99 +1,9 @@
+use super::components::{
+    component_array_is_empty, component_array_size, component_controller_state_flags,
+    component_extra_data, component_list_item, component_operator_delete_block,
+    component_reference_at, component_target,
+};
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
-
-fn component_array_is_empty(e: &mut Engine, this: Ptr) -> bool {
-    const REFERENCES: u32 = 0x1c;
-    engine_core::typed_call!(
-        crate::scene::FAMILY,
-        0x0076_b610,
-        crate::scene::helpers::word_8_is_zero(
-            e,
-            crate::word_as(this.addr().wrapping_add(REFERENCES))
-        )
-    )
-}
-
-fn component_array_size(e: &mut Engine, this: Ptr) -> u32 {
-    const REFERENCES: u32 = 0x1c;
-    engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
-        0x0044_ddc0,
-        engine_core::typed::leaf::word_at_8(e, this.addr().wrapping_add(REFERENCES))
-    )
-}
-
-fn component_controller_state_flags(e: &mut Engine, controller: u32, mask: u32) -> u32 {
-    const FIELD_410: u32 = 0x410;
-    engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x0062_1270,
-        crate::havok::bodies::flags_masked(
-            e,
-            crate::word_as(controller + FIELD_410),
-            crate::word_as(mask)
-        )
-    )
-}
-
-fn component_extra_data(e: &mut Engine, reference: u32) -> u32 {
-    if reference != 0 {
-        engine_core::typed_call!(
-            crate::scripts::FAMILY,
-            0x005d_43c0,
-            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
-                e,
-                crate::word_as(reference)
-            )
-        )
-    } else {
-        0
-    }
-}
-
-fn component_node_item(e: &mut Engine, node: u32) -> u32 {
-    let slot = engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
-        0x0068_15c0,
-        engine_core::typed::leaf::same_word(e, node)
-    );
-    e.mem.u32(slot)
-}
-
-fn component_list_item(e: &mut Engine, node: u32) -> u32 {
-    let slot = engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
-        0x0068_15c0,
-        engine_core::typed::leaf::same_word(e, node)
-    );
-    e.mem.u32(slot)
-}
-
-fn component_operator_delete_block(e: &mut Engine, block: u32) {
-    engine_core::typed_call!(
-        crate::draw_f::FAMILY,
-        0x0040_1030,
-        crate::draw_f::memory::operator_delete(e, crate::word_as(block))
-    );
-}
-
-fn component_reference_at(e: &mut Engine, this: Ptr, index: u32) -> u32 {
-    const REFERENCES: u32 = 0x1c;
-    let slot = engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
-        0x0087_7a30,
-        engine_core::typed::leaf::array_element(e, this.addr().wrapping_add(REFERENCES), index)
-    );
-    e.mem.u32(slot)
-}
-
-fn component_target(e: &mut Engine, this: Ptr) -> u32 {
-    const P_COMBAT_CONTROLLER: u32 = 0x1c4;
-    let controller = e.mem.u32(this.byte_add(P_COMBAT_CONTROLLER).addr());
-    engine_core::typed_call!(
-        crate::magic::FAMILY,
-        0x0040_30b0,
-        crate::magic::alchemy_item::addiction_item(e, crate::word_as(controller))
-    )
-}
 
 pub(super) fn component_path_node_count(e: &mut Engine, this: Ptr) -> u32 {
     const FIELD_C: u32 = 0xc;
@@ -136,7 +46,7 @@ fn component_copy_actor_position(e: &mut Engine, this: Ptr, out: u32) {
     const WORD_COUNT: u32 = 3;
     let actor = e.mem.u32(this.byte_add(P_ACTOR).addr());
     let position = e.vcall(actor, SLOT, &args![]).u32();
-    crate::forms::fallout_shared::copy_words(e, out, position, WORD_COUNT);
+    crate::dispatch::copy_words(e, position, out, WORD_COUNT);
 }
 
 fn component_cast(e: &mut Engine, form: u32, target: u32) -> u32 {
@@ -401,7 +311,11 @@ pub fn register_actor_values_invoke_owner_object(
             )
         ))
         .u32();
-        e.call(0x0077_c440, &engine_core::args![gain]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0077_c440,
+            crate::interface::control::hudmainmenu_update_global_2(e, crate::word_as(gain))
+        );
     }
     let player = e.mem.u32(OBJECT);
     let level = i32::from(
@@ -609,7 +523,7 @@ pub fn highprocess_get_groups_to_help_list(e: &mut Engine, this: Ptr, group: u32
         if (entry == 0) || found {
             break;
         }
-        if e.mem.u32(entry + FIELD_4) == group {
+        if e.mem.u32(entry.wrapping_add(FIELD_4)) == group {
             found = true;
         }
         node = engine_core::typed_call!(
@@ -904,8 +818,8 @@ pub fn high_process_is_avoid_area_in_avoid_pathing_list(
     const P_REF_OBJ: u32 = 0x30;
     let mut node = (Ptr::<()>::new(e.mem.u32(this.byte_add(P_LIST_OF_AVOID_AREAS).addr()))).addr();
     let mut found = false;
-    while ((node != 0) && (component_node_item(e, node) != 0)) && (!found) {
-        let area = Ptr::<()>::new(component_node_item(e, node));
+    while ((node != 0) && (component_list_item(e, node) != 0)) && (!found) {
+        let area = Ptr::<()>::new(component_list_item(e, node));
         node = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
             0x0072_6070,
@@ -924,8 +838,8 @@ pub fn high_process_remove_avoid_pathing_node(e: &mut Engine, this: Ptr, referen
     const FIELD_30: u32 = 0x30;
     const FRAME_BYTES: u32 = 4;
     let mut node = (Ptr::<()>::new(e.mem.u32(this.byte_add(P_LIST_OF_AVOID_AREAS).addr()))).addr();
-    while (node != 0) && (component_node_item(e, node) != 0) {
-        let area = component_node_item(e, node);
+    while (node != 0) && (component_list_item(e, node) != 0) {
+        let area = component_list_item(e, node);
         if e.mem.u32(area + FIELD_30) == reference.addr() {
             let list = Ptr::<()>::new(e.mem.u32(this.byte_add(P_LIST_OF_AVOID_AREAS).addr()));
             let freed = e.with_stack(FRAME_BYTES, |e, slot| {
@@ -2116,7 +2030,7 @@ pub fn combat_location_initialize_word_count(e: &mut Engine, this: Ptr, other: P
     const I_LOCATION: u32 = 0x14;
     const F_RADIUS: u32 = 0x18;
     const I_FLAGS: u32 = 0x1c;
-    crate::forms::fallout_shared::copy_words(e, this.addr(), other.addr(), WORD_COUNT);
+    crate::dispatch::copy_words(e, other.addr(), this.addr(), WORD_COUNT);
     let reference = e.mem.u32(other.byte_add(P_REF).addr());
     e.mem.set_u32(this.byte_add(P_REF).addr(), reference);
     let location = e.mem.i32(other.byte_add(I_LOCATION).addr());
@@ -2146,8 +2060,8 @@ pub fn combat_cover_location_update_count(e: &mut Engine, this: Ptr, other: Ptr)
         let byte = e.mem.u8(from + off);
         e.mem.set_u8(to + off, byte);
     }
-    crate::forms::fallout_shared::copy_words(e, to + FIELD_4, from + FIELD_4, 1);
-    crate::forms::fallout_shared::copy_words(e, to + FIELD_8, from + FIELD_8, WORD_COUNT);
+    crate::dispatch::copy_words(e, from + FIELD_4, to + FIELD_4, 1);
+    crate::dispatch::copy_words(e, from + FIELD_8, to + FIELD_8, WORD_COUNT);
     engine_core::typed_call!(
         crate::pathing::FAMILY,
         0x006e_4430,
@@ -2157,9 +2071,9 @@ pub fn combat_cover_location_update_count(e: &mut Engine, this: Ptr, other: Ptr)
             crate::word_as(from + FIELD_14)
         )
     );
-    crate::forms::fallout_shared::copy_words(e, to + FIELD_68, from + FIELD_68, 1);
-    crate::forms::fallout_shared::copy_words(e, to + FIELD_6C, from + FIELD_6C, 1);
-    crate::forms::fallout_shared::copy_words(e, to + FIELD_70, from + FIELD_70, 1);
+    crate::dispatch::copy_words(e, from + FIELD_68, to + FIELD_68, 1);
+    crate::dispatch::copy_words(e, from + FIELD_6C, to + FIELD_6C, 1);
+    crate::dispatch::copy_words(e, from + FIELD_70, to + FIELD_70, 1);
     let half = e.mem.u16(from + FIELD_74);
     e.mem.set_u16(to + FIELD_74, half);
 }
@@ -2178,13 +2092,8 @@ pub fn combat_cover_search_info_update_word_count(e: &mut Engine, this: Ptr, oth
         e.inline_helper().call(0x0099_75c0, &args![this]);
         return;
     }
-    crate::forms::fallout_shared::copy_words(e, this.addr(), other.addr(), WORD_COUNT);
-    crate::forms::fallout_shared::copy_words(
-        e,
-        this.addr() + FIELD_C,
-        other.addr() + FIELD_C,
-        WORD_COUNT,
-    );
+    crate::dispatch::copy_words(e, other.addr(), this.addr(), WORD_COUNT);
+    crate::dispatch::copy_words(e, other.addr() + FIELD_C, this.addr() + FIELD_C, WORD_COUNT);
     let radius = e.mem.f32(other.byte_add(F_RADIUS).addr());
     e.mem.set_f32(
         this.byte_add(F_RADIUS).addr(),
@@ -2225,9 +2134,9 @@ pub fn pathing_cover_location_pathing_cover_location(e: &mut Engine, this: Ptr, 
     );
     let (to, from) = (this.addr(), other.addr());
     e.mem.set_u32(to, RECORD);
-    crate::forms::fallout_shared::copy_words(e, to + FIELD_28, from + FIELD_28, WORD_COUNT);
-    crate::forms::fallout_shared::copy_words(e, to + FIELD_34, from + FIELD_34, WORD_COUNT);
-    crate::forms::fallout_shared::copy_words(e, to + FIELD_40, from + FIELD_40, WORD_COUNT);
+    crate::dispatch::copy_words(e, from + FIELD_28, to + FIELD_28, WORD_COUNT);
+    crate::dispatch::copy_words(e, from + FIELD_34, to + FIELD_34, WORD_COUNT);
+    crate::dispatch::copy_words(e, from + FIELD_40, to + FIELD_40, WORD_COUNT);
     for off in FIRST..COUNT {
         let byte = e.mem.u8(from + off);
         e.mem.set_u8(to + off, byte);
@@ -2251,10 +2160,10 @@ pub fn combatstate_test_time_stamp_elapsed(e: &mut Engine, this: Ptr, out: Ptr) 
     if elapsed > limit {
         return false;
     }
-    crate::forms::fallout_shared::copy_words(
+    crate::dispatch::copy_words(
         e,
-        out.addr(),
         this.addr().wrapping_add(ARGUMENT_2),
+        out.addr(),
         WORD_COUNT,
     );
     true
@@ -2283,7 +2192,7 @@ pub fn combatstate_test_frame_bytes(e: &mut Engine, location: u32, points: u32) 
                     crate::word_as(index)
                 )
             );
-            crate::forms::fallout_shared::copy_words(e, point.addr(), source, WORD_COUNT);
+            crate::dispatch::copy_words(e, source, point.addr(), WORD_COUNT);
             if e.call(0x0099_cc60, &engine_core::args![location, point, 0u32])
                 .bool()
             {
@@ -2299,12 +2208,7 @@ pub fn combatstate_test_frame_bytes(e: &mut Engine, location: u32, points: u32) 
 pub fn combatstate_initialize_step(e: &mut Engine, this: Ptr, point: Ptr) {
     const STEP: u32 = 0xe0;
     const WORD_COUNT: u32 = 3;
-    crate::forms::fallout_shared::copy_words(
-        e,
-        this.addr().wrapping_add(STEP),
-        point.addr(),
-        WORD_COUNT,
-    );
+    crate::dispatch::copy_words(e, point.addr(), this.addr().wrapping_add(STEP), WORD_COUNT);
 }
 
 // Typed from 0099e060
@@ -2351,6 +2255,7 @@ pub fn pathing_cover_location_test_operator_new(
         );
         let cover = e.mem.u32(this.byte_add(P_SECONDARY_COVER_LOCATION).addr());
         let found = e
+            .inline_helper()
             .call(
                 0x0099_d030,
                 &args![
@@ -2611,8 +2516,12 @@ pub fn fired_projectile(e: &mut Engine, this: Ptr, _unused_1: u32) {
                     0x0098_0070,
                     super::fields::combatcontroller_read_u32_at_f4(e, crate::word_as(controller))
                 );
-                crate::native::to_float(e.call(0x009d_32e0, &engine_core::args![style]).f64())
-                    .to_bits()
+                crate::native::to_float(
+                    e.inline_helper()
+                        .call(0x009d_32e0, &engine_core::args![style])
+                        .f64(),
+                )
+                .to_bits()
             };
             engine_core::typed_call!(
                 super::FAMILY,
@@ -2649,8 +2558,12 @@ pub fn fired_projectile(e: &mut Engine, this: Ptr, _unused_1: u32) {
                     0x0098_0070,
                     super::fields::combatcontroller_read_u32_at_f4(e, crate::word_as(controller))
                 );
-                crate::native::to_float(e.call(0x009d_3340, &engine_core::args![style]).f64())
-                    .to_bits()
+                crate::native::to_float(
+                    e.inline_helper()
+                        .call(0x009d_3340, &engine_core::args![style])
+                        .f64(),
+                )
+                .to_bits()
             };
             engine_core::typed_call!(
                 super::FAMILY,
@@ -2721,7 +2634,7 @@ pub fn detailedactorpathhandler_initialize_word_count(
     const FIELD_18: u32 = 0x18;
     const FIELD_1C: u32 = 0x1c;
     const FIELD_20: u32 = 0x20;
-    crate::forms::fallout_shared::copy_words(e, this.addr(), point.addr(), WORD_COUNT);
+    crate::dispatch::copy_words(e, point.addr(), this.addr(), WORD_COUNT);
     engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
         0x0068_15c0,
@@ -2749,12 +2662,7 @@ pub fn player_mover_revert(e: &mut Engine, this: Ptr, buffer: u32) {
         0x009d_fb80,
         super::actor_mover::revert(e, crate::word_as(this), crate::word_as(buffer))
     );
-    crate::forms::fallout_shared::copy_words(
-        e,
-        this.byte_add(SIDE_VEC).addr(),
-        UNSET_POINT,
-        WORD_COUNT,
-    );
+    crate::dispatch::copy_words(e, UNSET_POINT, this.byte_add(SIDE_VEC).addr(), WORD_COUNT);
     e.mem.set_u32(this.byte_add(MOVE_MODE).addr(), 0);
     let minus_one = engine_core::x87::x87_quiet(e.mem.f32(MINUS_ONE));
     e.mem
@@ -2869,7 +2777,7 @@ pub fn virtual_actor_path_handler_get_node_location(
             .call(0x005c_3420, &engine_core::args![part, local])
             .ptr::<()>()
             .addr();
-        crate::forms::fallout_shared::copy_words(e, out, point, WORD_COUNT);
+        crate::dispatch::copy_words(e, point, out, WORD_COUNT);
     });
     true
 }
@@ -3163,7 +3071,7 @@ pub fn spectator_package_spectator_package(e: &mut Engine, this: Ptr) -> Ptr {
         crate::forms::package::construct(e, crate::word_as(this))
     );
     e.mem.set_u32(base, SPECTATOR_PACKAGE_VTABLE);
-    crate::forms::fallout_shared::copy_words(e, base + EVENT_CENTER, POINT, WORD_COUNT);
+    crate::dispatch::copy_words(e, POINT, base + EVENT_CENTER, WORD_COUNT);
     engine_core::typed_call!(
         super::FAMILY,
         0x009f_8ae0,
@@ -3248,12 +3156,7 @@ pub fn tes_package_update_package_copy(e: &mut Engine, this: Ptr, other: Ptr) {
         };
         e.mem.set_u32(base + offset, value);
     }
-    crate::forms::fallout_shared::copy_words(
-        e,
-        base + EVENT_CENTER,
-        source + EVENT_CENTER,
-        WORD_COUNT,
-    );
+    crate::dispatch::copy_words(e, source + EVENT_CENTER, base + EVENT_CENTER, WORD_COUNT);
     let completed = e.mem.u8(source + FLAG_COMPLETED);
     e.mem.set_u8(base + FLAG_COMPLETED, completed);
     let count = engine_core::typed_call!(
@@ -3293,22 +3196,22 @@ pub fn spectatorpackage_initialize(e: &mut Engine, this: Ptr, other: Ptr) -> Ptr
     const THREAT_HAS_TARGET: u32 = 0x2d;
     const THREAT_DEBUG_GEOMETRY: u32 = 0x30;
     let (to, from) = (this.addr(), other.addr());
-    crate::forms::fallout_shared::copy_words(e, to, from, WORD_COUNT);
+    crate::dispatch::copy_words(e, from, to, WORD_COUNT);
     let radius = {
         let address = from + THREAT_RADIUS;
         engine_core::x87::x87_quiet_bits(e.mem.u32(address))
     };
     e.mem.set_u32(to + THREAT_RADIUS, radius);
-    crate::forms::fallout_shared::copy_words(
+    crate::dispatch::copy_words(
         e,
-        to + THREAT_SOURCE_POSITION,
         from + THREAT_SOURCE_POSITION,
+        to + THREAT_SOURCE_POSITION,
         WORD_COUNT_2,
     );
-    crate::forms::fallout_shared::copy_words(
+    crate::dispatch::copy_words(
         e,
-        to + THREAT_TARGET_POSITION,
         from + THREAT_TARGET_POSITION,
+        to + THREAT_TARGET_POSITION,
         WORD_COUNT_2,
     );
     let has_source = e.mem.u8(from + THREAT_HAS_SOURCE);
@@ -3331,7 +3234,7 @@ pub fn spectatorpackage_initialize(e: &mut Engine, this: Ptr, other: Ptr) -> Ptr
 pub fn spectatorpackage_initialize_event_center(e: &mut Engine, this: Ptr, out: Ptr) -> Ptr {
     const EVENT_CENTER: u32 = 0x94;
     const WORD_COUNT: u32 = 3;
-    crate::forms::fallout_shared::copy_words(e, out.addr(), this.addr() + EVENT_CENTER, WORD_COUNT);
+    crate::dispatch::copy_words(e, this.addr() + EVENT_CENTER, out.addr(), WORD_COUNT);
     out
 }
 
@@ -3414,12 +3317,13 @@ fn component_new_modifier(e: &mut Engine, kind: u8, value_bits: u32) -> u32 {
     if block == 0 {
         0
     } else {
-        e.call(
-            0x0093_75b0,
-            &engine_core::args![Ptr::<()>::new(block), kind, f32::from_bits(value_bits)],
-        )
-        .ptr::<()>()
-        .addr()
+        e.inline_helper()
+            .call(
+                0x0093_75b0,
+                &engine_core::args![Ptr::<()>::new(block), kind, f32::from_bits(value_bits)],
+            )
+            .ptr::<()>()
+            .addr()
     }
 }
 
@@ -4227,6 +4131,7 @@ pub fn modifier_list_adjust_modifier(e: &mut Engine, this: Ptr, kind: u8, delta:
         crate::pathing::search::second_float(e, crate::word_as(modifier))
     );
     let adjusted = e
+        .inline_helper()
         .call(
             0x0093_7810,
             &args![
@@ -4677,7 +4582,7 @@ pub fn spectatorpackage_update_threat_target_position(e: &mut Engine, this: Ptr,
             )
             .addr()
         };
-        crate::forms::fallout_shared::copy_words(e, out.addr(), shape, WORD_COUNT);
+        crate::dispatch::copy_words(e, shape, out.addr(), WORD_COUNT);
     });
 }
 

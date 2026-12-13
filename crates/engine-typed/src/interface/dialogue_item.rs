@@ -33,7 +33,6 @@ layout! {
     }
 }
 
-const LIST_ADD: u32 = 0x0090_5820;
 const ITERATOR_DESTRUCTOR: u32 = 0x0061_f440;
 /// The `BSStringT<char>` destructor `004037d0` (`thiscall`).
 const RUN_RESULT: u32 = 0x0061_f170;
@@ -189,7 +188,15 @@ pub fn dialogue_item_constructor(
                 0
             };
             e.mem.set_u32(item, response);
-            e.call(LIST_ADD, &args![this, item]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5820,
+                crate::ai::actor_state::highprocess_update_operator_new(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(item)
+                )
+            );
             node = word_at_28(e, node);
         }
         e.call(ITERATOR_DESTRUCTOR, &args![iterator]);
@@ -499,7 +506,15 @@ pub fn dialogue_item_load_game(e: &mut Engine, this: Ptr<DialogueItem>) {
                 0x0083_d550,
                 super::dialogue_response::fn_0083d550(e, Ptr::new(response))
             );
-            e.call(LIST_ADD, &args![this, response_at]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5820,
+                crate::ai::actor_state::highprocess_update_operator_new(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(response_at)
+                )
+            );
             index = index.wrapping_add(1);
         }
         let loader = save_load(e);
@@ -608,7 +623,15 @@ pub fn dialogue_item_load_game_ov2(e: &mut Engine, this: Ptr<DialogueItem>, buff
                     buffer
                 )
             );
-            e.call(LIST_ADD, &args![this, response_at]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5820,
+                crate::ai::actor_state::highprocess_update_operator_new(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(response_at)
+                )
+            );
             index = index.wrapping_add(1);
         }
         e.mem.set_u16(index_at, 0xffff);

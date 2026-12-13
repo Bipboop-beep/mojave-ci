@@ -2174,7 +2174,15 @@ pub fn ammo_effects_apply(e: &mut Engine, kind: u32, effects: u32, value: f32) -
         if operation == 1 {
             e.call(0x005a_e3d0, &args![copy, slot]);
         } else {
-            e.call(0x0090_5820, &args![copy, slot]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5820,
+                crate::ai::actor_state::highprocess_update_operator_new(
+                    e,
+                    crate::word_as(copy),
+                    crate::word_as(slot)
+                )
+            );
         }
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }

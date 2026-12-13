@@ -2787,6 +2787,7 @@ fn fs_005911d0_adds_the_item() {
         0x0059_11d0,
         fallout_shared::add_message_item(u32, u32)
     ))
+    .goes_by_address(&[0x0090_5820])
     .family(&leaf::LEAVES)
     .inputs(&[Input::Of(&[0, 1, 0x5000])])
     .setup(|e, case| {

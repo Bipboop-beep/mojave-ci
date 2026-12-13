@@ -70,8 +70,6 @@ const CLOTHING_CAP_VALUE: u32 = 0x0101_6410;
 const SETTING_OF_8D3290: u32 = 0x011c_d0fc;
 /// `CombatFormulas::CalcHandToHandDamage`.
 const CALC_HAND_TO_HAND_DAMAGE: u32 = 0x0064_6310;
-/// `SpectatorPackage::SpectatorPackage`.
-const SPECTATOR_PACKAGE_CONSTRUCT: u32 = 0x009f_72f0;
 /// The three animation globals the update makes its objects from.
 const ANIMATION_WORDS: [u32; 3] = [0x011c_6240, 0x011c_6244, 0x011c_6248];
 
@@ -474,7 +472,12 @@ pub fn start_spectator_package(e: &mut Engine, this: Ptr) {
     )
     .addr();
     let package = if block != 0 {
-        e.call(SPECTATOR_PACKAGE_CONSTRUCT, &args![block]).u32()
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009f_72f0,
+            crate::ai::actor_state::spectator_package_spectator_package(e, crate::word_as(block))
+        )
+        .addr()
     } else {
         0
     };

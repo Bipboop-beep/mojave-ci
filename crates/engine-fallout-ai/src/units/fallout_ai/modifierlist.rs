@@ -299,7 +299,9 @@ fn new_modifier(e: &mut Engine, kind: u8, value_bits: u32) -> u32 {
     if block == 0 {
         0
     } else {
-        fn_009375b0(e, Ptr::new(block), kind, f32::from_bits(value_bits)).addr()
+        e.inline_helper()
+            .call(0x0093_75b0, &args![block, kind, f32::from_bits(value_bits)])
+            .u32()
     }
 }
 
@@ -327,22 +329,27 @@ pub fn modifier_list_adjust_modifier(
         if x87_load32(delta.to_bits()) != zero || e.get(this, ModifierList::bZeroValuesAllowed) != 0
         {
             let made = new_modifier(e, kind, delta_bits);
-            fn_00937380(e, this, made);
+            e.inline_helper().call(0x0093_7380, &args![this, made]);
         }
         return;
     }
     let value = e.call(MODIFIER_VALUE, &args![modifier]).f64();
-    let adjusted = fn_00937810(
-        e,
-        f32::from_bits(x87_store32(value)),
-        f32::from_bits(delta_bits),
-        mode,
-    );
+    let adjusted = e
+        .inline_helper()
+        .call(
+            0x0093_7810,
+            &args![
+                f32::from_bits(x87_store32(value)),
+                f32::from_bits(delta_bits),
+                mode
+            ],
+        )
+        .f64();
     let stored = x87_store32(x87_load32(x87_store32(adjusted)));
     e.call(MODIFIER_SET_VALUE, &args![modifier, stored]);
     let value = e.call(MODIFIER_VALUE, &args![modifier]).f64();
     if value == zero && e.get(this, ModifierList::bZeroValuesAllowed) == 0 {
-        fn_00937400(e, this, modifier);
+        e.inline_helper().call(0x0093_7400, &args![this, modifier]);
     }
 }
 
@@ -371,10 +378,10 @@ pub fn fn_009375e0(e: &mut Engine, this: Ptr<ModifierList>, kind: u8, value: f32
     if modifier == 0 {
         if !is_zero || e.get(this, ModifierList::bZeroValuesAllowed) != 0 {
             let made = new_modifier(e, kind, value_bits);
-            fn_00937380(e, this, made);
+            e.inline_helper().call(0x0093_7380, &args![this, made]);
         }
     } else if is_zero && e.get(this, ModifierList::bZeroValuesAllowed) == 0 {
-        fn_00937400(e, this, modifier);
+        e.inline_helper().call(0x0093_7400, &args![this, modifier]);
     } else {
         e.call(MODIFIER_SET_VALUE, &args![modifier, value_bits]);
     }

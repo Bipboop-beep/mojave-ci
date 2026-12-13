@@ -1840,9 +1840,14 @@ pub fn loadingmenu_invoke_minimum(e: &mut Engine, this: Ptr, list: u32) {
                 0x0087_7a30,
                 engine_core::typed::leaf::array_element(e, list, index)
             );
-            e.call(
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
                 0x0090_5820,
-                &engine_core::args![this.byte_add(LOAD_SCREENS).addr(), slot],
+                crate::ai::actor_state::highprocess_update_operator_new(
+                    e,
+                    crate::word_as(this.byte_add(LOAD_SCREENS).addr()),
+                    crate::word_as(slot)
+                )
             );
             count += FIELD_1;
         }

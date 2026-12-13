@@ -1131,14 +1131,7 @@ pub fn value_floor(e: &mut Engine, this: Ptr, index: u32) -> i32 {
 /// actor's slot 0x48 sets the flag 0x400000 (`thiscall`, `RET 8`).
 pub fn add_modifier(e: &mut Engine, this: Ptr, kind: u8, amount: f32) {
     let actor = this.addr();
-    e.call(
-        0x0093_75e0,
-        &args![
-            actor.wrapping_add(MODIFIERS_E0),
-            u32::from(kind),
-            pushed(amount.to_bits())
-        ],
-    );
+    engine_core::typed_call!(crate::ai::FAMILY, 0x0093_75e0, crate::ai::actor_state::modifierlist_invoke_modifier_set_value(e, crate::word_as(actor.wrapping_add(MODIFIERS_E0)), crate::word_as(u32::from(kind)), crate::word_as(pushed(amount.to_bits()))); words actor.wrapping_add(MODIFIERS_E0), u32::from(kind), pushed(amount.to_bits()));
     e.vcall(actor, 0x48, &args![0x0040_0000u32]);
 }
 
@@ -1334,10 +1327,7 @@ pub fn change_value(e: &mut Engine, this: Ptr, index: u32, amount: f32, source: 
 
 /// The modifier list's (+0xd0) change of `index` (its low byte) by `amount` (`00937480`, with 2).
 fn modify(e: &mut Engine, actor: u32, index: u32, amount: f32) {
-    e.call(
-        0x0093_7480,
-        &args![actor.wrapping_add(MODIFIERS_D0), index & 0xff, amount, 2u32],
-    );
+    engine_core::typed_call!(crate::ai::FAMILY, 0x0093_7480, crate::ai::actor_state::modifier_list_adjust_modifier(e, crate::word_as(actor.wrapping_add(MODIFIERS_D0)), crate::word_as(index & 0xff), crate::word_as(amount), crate::word_as(2u32)); words actor.wrapping_add(MODIFIERS_D0), index & 0xff, amount, 2u32);
 }
 
 /// The two modifier changes (`00880c70`, `00880e00`) after the modifier list's change: for actor

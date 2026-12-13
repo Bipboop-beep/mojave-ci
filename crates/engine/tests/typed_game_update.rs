@@ -1461,6 +1461,10 @@ const STEP_OTHER: &[u32] = &[
     0x0050_4e60,
     0x00c6_6230,
     0x0045_0fd0,
+    // The AI family's VATS multipliers and the player character's clear, which its own tests run.
+    0x009c_8cc0,
+    0x009c_8d60,
+    0x0096_2190,
 ];
 
 /// The steps' own page: knobs, vtables and their slots' stand-ins.
@@ -3175,6 +3179,10 @@ const PW_OTHER: &[u32] = &[
     0x0094_4300,
     0x0094_4380,
     0x009a_b9a0,
+    // The AI family's VATS multipliers and the player character's clear, which its own tests run.
+    0x009c_8cc0,
+    0x009c_8d60,
+    0x0096_2190,
 ];
 
 /// What a stand-in answers: nothing (Z), a flag (B), a rare flag (R, one case in eight), a small
@@ -7237,6 +7245,10 @@ const CF_OTHER: &[u32] = &[
     0x0045_0b80,
     0x004b_9ba0,
     0x004a_0ea0,
+    // The AI family's VATS multipliers and the player character's clear, which its own tests run.
+    0x009c_8cc0,
+    0x009c_8d60,
+    0x0096_2190,
 ];
 
 /// The worlds' seeds: 40 worlds, each knob a bit field of `mix(seed)` (see [`cf_world`]).

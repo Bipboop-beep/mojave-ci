@@ -3849,8 +3849,8 @@ pub fn combatplanner_query_offset(e: &mut Engine, this: Ptr, item: Ptr) -> u32 {
         0x0055_9450,
         engine_core::typed::leaf::word_at_0(e, item)
     );
-    e.call(0x009a_a3b0, &args![this.byte_add(FIELD_14), kind, value])
-        .u32()
+    let list = this.byte_add(FIELD_14);
+    engine_core::typed_call!(crate::ai::FAMILY, 0x009a_a3b0, super::actor_state::test_node_next(e, list, kind, value); registers list, kind, value).u32()
 }
 
 // Typed from 00995800

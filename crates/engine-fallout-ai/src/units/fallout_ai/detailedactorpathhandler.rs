@@ -3882,7 +3882,9 @@ pub fn fn_009e5690(
         let radius = e.call(FLOAT_AT_68, &args![request]).f64() as f32;
         e.mem.set_f32(value.addr(), 0.0);
         let mut factor = fld(e, AVOID_FACTOR_WALK);
-        fn_009e55e0(e, actor);
+        e.inline_helper()
+            .call(0x009e_55e0, &engine_core::args![actor])
+            .u32();
         if move_mode & 0x200 != 0 {
             factor = fld(e, AVOID_FACTOR_RUN);
         }
@@ -4112,7 +4114,10 @@ pub fn fn_009e5ae0(e: &mut Engine, this: Ptr<H>, seconds: f32) -> u32 {
     if avoid != 4 && avoid != 3 {
         e.call(LIST_CLEAR, &args![this.addr() + H::ActorAvoidList.off]);
     }
-    let target = fn_009e55e0(e, actor);
+    let target = e
+        .inline_helper()
+        .call(0x009e_55e0, &engine_core::args![actor])
+        .u32();
     // The avoid array is a 0x10-byte BSSimpleArray (009e9b20 clears +4, +8 and +0xc); the exe
     // keeps it at EBP-0x3c, apart from the vector at EBP-0x54. It sits after the other locals
     // here, not under the delta at +0xc.
@@ -4686,14 +4691,19 @@ fn avoid_nodes_for_actor(
             .call(POINT_ADD, &args![other_location, ahead, per_frame])
             .u32();
         let weight = fld(e, AVOID_NODE_WEIGHT);
-        let built = fn_009e6870(
-            e,
-            avoid_node,
-            Ptr::new(point),
-            x87_quiet(radius),
-            weight,
-            node_type,
-        );
+        let built = e
+            .inline_helper()
+            .call(
+                0x009e_6870,
+                &engine_core::args![
+                    avoid_node,
+                    Ptr::<()>::new(point),
+                    x87_quiet(radius),
+                    weight,
+                    node_type
+                ],
+            )
+            .ptr::<()>();
         e.call(AVOID_NODE_ARRAY_ADD, &args![nodes, built]);
     }
     let other_location = e.vcall(other, ACTOR_SLOT_LOCATION, &[]).u32();
@@ -4717,14 +4727,13 @@ fn avoid_nodes_for_actor(
         e.mem.set_f32(position.addr() + 4, y);
     }
     let weight = position_weight(e);
-    let built = fn_009e6870(
-        e,
-        avoid_node,
-        position,
-        x87_quiet(radius),
-        weight,
-        node_type,
-    );
+    let built = e
+        .inline_helper()
+        .call(
+            0x009e_6870,
+            &engine_core::args![avoid_node, position, x87_quiet(radius), weight, node_type],
+        )
+        .ptr::<()>();
     e.call(AVOID_NODE_ARRAY_ADD, &args![nodes, built]);
 }
 

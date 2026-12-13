@@ -1711,7 +1711,15 @@ pub fn projectile_load_game(e: &mut Engine, this: Ptr<Projectile>, buffer: Ptr) 
             }
             e.with_stack(4, |e, slot| {
                 e.mem.set_u32(slot.addr(), data);
-                e.call(0x0090_5820, &args![base + IMPACT_LIST, slot]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0090_5820,
+                    crate::ai::actor_state::highprocess_update_operator_new(
+                        e,
+                        crate::word_as(base + IMPACT_LIST),
+                        crate::word_as(slot)
+                    )
+                );
             });
             index += 1;
         }
@@ -6088,7 +6096,11 @@ pub fn projectile_update(e: &mut Engine, this: Ptr<Projectile>, _unused_1: u32) 
             crate::setup::pass::word_fc(e, crate::word_as(this))
         ) == player
         {
-            let scale = e.call(0x009c_8cc0, &args![VATS]).f64();
+            let scale = f64::from(engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x009c_8cc0,
+                crate::ai::actor_state::vats_get_player_update_mult(e, crate::word_as(VATS))
+            ));
             time = to_float(scale * time as f64);
         } else {
             let target: u32 = e.global(0x011f_21cc);
@@ -6098,7 +6110,11 @@ pub fn projectile_update(e: &mut Engine, this: Ptr<Projectile>, _unused_1: u32) 
                 crate::setup::pass::word_fc(e, crate::word_as(this))
             ) == target
             {
-                let scale = e.call(0x009c_8d60, &args![VATS]).f64();
+                let scale = f64::from(engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x009c_8d60,
+                    crate::ai::actor_state::vats_get_target_update_mult(e, crate::word_as(VATS))
+                ));
                 time = to_float(scale * time as f64);
             }
         }

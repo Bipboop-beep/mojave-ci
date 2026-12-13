@@ -40,6 +40,10 @@ const SEAM_ANSWER: u32 = ANSWERS + 0x400;
 /// An answer that leaves the entry point's value as it is, or the seam declining.
 const NONE: u32 = 0xdead_beef;
 const PLAYER: u32 = 0x011d_ea3c;
+/// The player's perceived actors (`PlayerCharacter`'s list that `0093dee0` walks) and an actor's
+/// bytes through it: any of the actors can be the player.
+const PERCEIVED_ACTORS: u32 = 0xd48;
+const ACTOR_BYTES: u32 = PERCEIVED_ACTORS + 4;
 const SEEDS: [u32; 40] = seeds();
 /// The seeds enough for a thunk: the actor's process missing (3, 12, 13, 16), the player the actor
 /// (5, 10, 15) or the other actor (1, 6, 11, 16).
@@ -121,7 +125,6 @@ const STAND_INS: &[(u32, u32, Kind)] = &[
     (0x0056_73e0, 0x38, Kind::Plain),
     (0x005a_c6a0, 0x39, Kind::Out),
     (0x0048_c1b0, 0x16, Kind::Plain),
-    (0x0093_dee0, 0x17, Kind::Plain),
     (0x005e_58f0, 0x1a, Kind::EntryPoint),
     (0x0049_9240, 0x1b, Kind::Plain),
     (0x004a_ae30, 0x1c, Kind::Plain),
@@ -335,12 +338,12 @@ fn world(e: &mut Engine, seed: u32) -> World {
         e.register_double(addr, move |e, a| stand_in(e, a, tag, kind));
     }
     let mut r = Rng(0x9e37_79b9_7f4a_7c15 ^ u64::from(seed).wrapping_mul(0x2545_f491));
-    let actor = object(e, 0x700);
-    let other = object(e, 0x700);
+    let actor = object(e, ACTOR_BYTES);
+    let other = object(e, ACTOR_BYTES);
     let player = match seed % 5 {
         0 => actor,
         1 => other,
-        _ => object(e, 0x700),
+        _ => object(e, ACTOR_BYTES),
     };
     e.mem.set_u32(PLAYER, player);
     // A process each, the actor's missing for some seeds (never the player's: the death asks it).
@@ -365,6 +368,22 @@ fn world(e: &mut Engine, seed: u32) -> World {
         e.mem.set_u8(who + 0x104, r.pick(&[0, 1]) as u8);
         e.mem.set_u32(who + 8, r.pick(&[0, 0x800]));
     }
+    // The player's perceived actors: none, an empty head, or the other actor then the actor, each
+    // with its hostile byte (+4), so the walk matches at once, after a step or not at all.
+    let mut perceived = |e: &mut Engine, who: u32, next: u32| {
+        let entry = e.mem.alloc(8);
+        e.mem.set_u32(entry, who);
+        e.mem.set_u8(entry + 4, r.pick(&[0, 1]) as u8);
+        let node = e.mem.alloc(8);
+        e.mem.set_u32(node, entry);
+        e.mem.set_u32(node + 4, next);
+        node
+    };
+    let second = perceived(e, actor, 0);
+    let first = perceived(e, other, second);
+    let empty = e.mem.alloc(8);
+    e.mem
+        .set_u32(player + PERCEIVED_ACTORS, r.pick(&[0, empty, first, first]));
     e.mem
         .set_u32(actor + 0x11c, r.pick(&[0, 7, 5, 0xffff_ffff]));
     e.mem.set_u8(actor + 0xf1, r.pick(&[0, 1, 0xff]) as u8);
@@ -480,7 +499,7 @@ fn world(e: &mut Engine, seed: u32) -> World {
     let list = e.mem.alloc(0x40);
     let crimes = e.mem.alloc(8);
     e.mem.set_u32(crimes, 1);
-    let answers: [(u32, &[u32]); 46] = [
+    let answers: [(u32, &[u32]); 45] = [
         (0x02, &[0]),
         (0x03, &[0, 1]),
         (0x04, &[0, 1]),
@@ -502,7 +521,6 @@ fn world(e: &mut Engine, seed: u32) -> World {
         (0x38, &[0x05c0_0100]),
         (0x39, &[0x05c0_0200]),
         (0x16, &[0, 1, 2, 3]),
-        (0x17, &[0, 1]),
         (ENTRY_VERDICT, &[NONE, NONE, 0, 1]),
         (ENTRY_VALUE, &[NONE, NONE, 0x4120_0000, 0x7f80_0001]),
         (0x1b, &[0]),

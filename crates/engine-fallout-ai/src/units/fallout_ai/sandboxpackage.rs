@@ -2028,8 +2028,9 @@ pub fn sand_box_actor_package_data_load_game(e: &mut Engine, this: Ptr, buffer: 
         e.call(LOAD_FORM_ID, &args![buffer, base + offset]);
     }
     let count = e.call(LOAD_VARIABLE_SIZED_VALUE, &args![buffer]).u32();
-    let targets = Ptr::new(base + POTENTIAL_TARGETS);
-    fn_009f6200(e, targets, count, 1);
+    let targets = Ptr::<()>::new(base + POTENTIAL_TARGETS);
+    e.inline_helper()
+        .call(0x009f_6200, &engine_core::args![targets, count, 1]);
     let mut index = 0u32;
     while index < count {
         let choice = e

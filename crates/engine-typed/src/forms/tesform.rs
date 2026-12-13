@@ -89,7 +89,6 @@ const FORM_ENUM_NAME: u32 = 4;
 const FORM_NAME_KEY: u32 = 0x0047_4cb0;
 const STRING_COMPARE: u32 = 0x0040_4dc0;
 const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
-const LIST_APPEND: u32 = 0x0090_5820;
 const LIST_PUSH_FRONT: u32 = 0x005a_e3d0;
 const BUFFER_REALLOC: u32 = 0x0042_f5d0;
 const COPY_MESSAGE: u32 = 0x0101_c930;
@@ -1108,7 +1107,15 @@ pub fn set_file(e: &mut Engine, this: u32, file: u32) {
         }
         let first = list_first(this);
         with_item(e, file, |e, slot| {
-            e.call(LIST_APPEND, &args![first, slot]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5820,
+                crate::ai::actor_state::highprocess_update_operator_new(
+                    e,
+                    crate::word_as(first),
+                    crate::word_as(slot)
+                )
+            );
         });
     } else {
         let mut node = list_first(this);
@@ -1125,7 +1132,15 @@ pub fn set_file(e: &mut Engine, this: u32, file: u32) {
         }
         if last != 0 {
             with_item(e, file, |e, slot| {
-                e.call(LIST_APPEND, &args![last, slot]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0090_5820,
+                    crate::ai::actor_state::highprocess_update_operator_new(
+                        e,
+                        crate::word_as(last),
+                        crate::word_as(slot)
+                    )
+                );
             });
         } else {
             let first = list_first(this);

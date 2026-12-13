@@ -613,6 +613,7 @@ fn copy_leveled_list() {
         0x0048_87a0,
         unplaced_members::copy_leveled_list(u32, u32)
     ))
+    .goes_by_address(&[0x0090_5820])
     .leveled()
     .goes_by_address(&[0x0063_f7b0])
     .run()
@@ -627,6 +628,7 @@ fn copying_extra_data_stops_when_its_allocation_fails() {
         0x0048_87a0,
         unplaced_members::copy_leveled_list(u32, u32)
     ))
+    .goes_by_address(&[0x0090_5820])
     .leveled()
     .goes_by_address(&[0x0063_f7b0])
     .inputs(&[Input::Of(&[2, 3, 6])])

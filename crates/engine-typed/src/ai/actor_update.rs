@@ -67,7 +67,6 @@ const PROCESS_LISTS: u32 = 0x011e_0e80;
 /// The VATS state (its mode at +8), its target and its time multiplier (`009c8d60`).
 const VATS_STATE: u32 = 0x011f_2250;
 const VATS_TARGET: u32 = 0x011f_21cc;
-const VATS_MULTIPLIER: u32 = 0x009c_8d60;
 /// The package types' procedure tables (indexed by the package's procedure type, then by the
 /// procedure index).
 const PROCEDURE_TABLES: u32 = 0x011a_3ff0;
@@ -1218,7 +1217,14 @@ fn timed_update_body(e: &mut Engine, frame: u32, this: Ptr, time: f32) {
             let mode = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, VATS_STATE));
             if mode == 4 && actor == e.mem.u32(VATS_TARGET) {
                 let frame_time = frame_time(e);
-                let multiplier = e.call(VATS_MULTIPLIER, &args![VATS_STATE]).f64();
+                let multiplier = f64::from(engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x009c_8d60,
+                    crate::ai::actor_state::vats_get_target_update_mult(
+                        e,
+                        crate::word_as(VATS_STATE)
+                    )
+                ));
                 elapsed = x87_store32(x87_mul(multiplier, frame_time));
             } else {
                 elapsed = x87_store32(frame_time(e));

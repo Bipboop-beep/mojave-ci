@@ -747,7 +747,9 @@ pub fn fired_projectile(e: &mut Engine, this: Ptr<CombatProcedureBeInCover>, _un
     let t = this.addr();
     match e.get(this, CombatProcedureBeInCover::eState) {
         1 => {
-            let wait = style_time(e, this, fn_009d32e0);
+            let wait = style_time(e, this, |e, style| {
+                e.inline_helper().call(0x009d_32e0, &args![style]).f64()
+            });
             e.call(TIMER_START, &args![t + WAIT_BEHIND_COVER_TIMER, wait]);
         }
         2 => {
@@ -755,7 +757,9 @@ pub fn fired_projectile(e: &mut Engine, this: Ptr<CombatProcedureBeInCover>, _un
             e.call(STOP_MOVING_ACTOR, &args![attacker]);
             e.call(CLEAR_LOOK_AT_TARGET, &args![t]);
             e.set(this, CombatProcedureBeInCover::eState, 4);
-            let fire = style_time(e, this, fn_009d3340);
+            let fire = style_time(e, this, |e, style| {
+                e.inline_helper().call(0x009d_3340, &args![style]).f64()
+            });
             e.call(TIMER_START, &args![t + FIRING_OUT_OF_COVER_TIMER, fire]);
         }
         _ => {}

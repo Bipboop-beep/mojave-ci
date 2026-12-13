@@ -47,7 +47,6 @@ layout! {
     }
 }
 
-const LIST_ADD: u32 = 0x0090_5820;
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 /// `0083fd60`: sorts a topic list.
 const TOPIC_LIST_SORT: u32 = 0x0083_fd60;
@@ -235,7 +234,15 @@ fn add_unless_listed(e: &mut Engine, this: Ptr<MenuTopicManager>, slot: u32) {
     let shown = typed_call!(super::FAMILY, 0x0083_f260, fn_0083f260(e, this));
     if !list_contains(e, shown, slot) {
         let shown = typed_call!(super::FAMILY, 0x0083_f260, fn_0083f260(e, this));
-        e.call(LIST_ADD, &args![shown, slot]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5820,
+            crate::ai::actor_state::highprocess_update_operator_new(
+                e,
+                crate::word_as(shown),
+                crate::word_as(slot)
+            )
+        );
     }
 }
 
@@ -663,7 +670,15 @@ pub fn menu_topic_manager_initialize(
                 );
                 e.call(MENU_TOPIC_KEEP, &args![greeting]);
                 let shown = typed_call!(super::FAMILY, 0x0083_f260, fn_0083f260(e, this));
-                e.call(LIST_ADD, &args![shown, greeting_slot]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0090_5820,
+                    crate::ai::actor_state::highprocess_update_operator_new(
+                        e,
+                        crate::word_as(shown),
+                        crate::word_as(greeting_slot)
+                    )
+                );
             }
         }
         let greeting = e.mem.u32(greeting_slot);
@@ -972,7 +987,7 @@ pub fn menu_topic_manager_fill_topic_list(
             };
             if added {
                 let shown = typed_call!(super::FAMILY, 0x0083_f260, fn_0083f260(e, this));
-                e.call(LIST_ADD, &args![shown, made_slot]);
+                engine_core::typed_call!(crate::ai::FAMILY, 0x0090_5820, crate::ai::actor_state::highprocess_update_operator_new(e, crate::word_as(shown), crate::word_as(made_slot)));
             } else if e.mem.u32(made_slot) != 0 {
                 let made = e.mem.u32(made_slot);
                 typed_call!(
@@ -1232,8 +1247,8 @@ pub fn menu_topic_manager_do_speech_challenge_check(
             menu_topic_manager_get_greeting(e, this)
         );
         e.mem.set_u32(greeting_at, greeting);
-        e.call(LIST_ADD, &args![list, greeting_at]);
-        e.call(LIST_ADD, &args![list, topic_at]);
+        engine_core::typed_call!(crate::ai::FAMILY, 0x0090_5820, crate::ai::actor_state::highprocess_update_operator_new(e, crate::word_as(list), crate::word_as(greeting_at)));
+        engine_core::typed_call!(crate::ai::FAMILY, 0x0090_5820, crate::ai::actor_state::highprocess_update_operator_new(e, crate::word_as(list), crate::word_as(topic_at)));
         typed_call!(super::FAMILY, 0x0083_f1a0, fn_0083f1a0(e, this, list));
         typed_call!(
             super::FAMILY,

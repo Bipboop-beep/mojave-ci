@@ -4793,6 +4793,7 @@ fn scripts_condition_list_copy_makes_new_items() {
         0x00680a70,
         condition::condition_list_copy(Ptr<_>, u32, u32)
     ))
+    .goes_by_address(&[0x0090_5820])
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1000, 0x0040_1460, 0x0040_3d30, 0x0068_0fe0])
@@ -5309,6 +5310,7 @@ fn scripts_stage_item_load_reads_each_chunk_kind() {
         0x0060f6a0,
         quest_stages::stage_item_load(Ptr<_>, Ptr<_>) -> bool
     ))
+    .goes_by_address(&[0x0090_5820])
     .family(&scripts::SCRIPTS)
     .goes_by_address(&[
         0x0040_1000,
@@ -5760,6 +5762,7 @@ fn scripts_quest_load_reads_each_chunk_kind() {
         0x0060ceb0,
         quest_state::quest_load(Ptr<_>, Ptr<_>) -> bool
     ))
+    .goes_by_address(&[0x0090_5820])
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[
@@ -7235,6 +7238,7 @@ fn scripts_player_command_hands_the_word_to_the_player() {
         0x005c9610,
         dialogue::player_command(script_args::ScriptArgs) -> bool
     ))
+    .goes_by_address(&[D_PLAYER_FN])
     .family(&scripts::SCRIPTS)
     .inputs(&[Input::Flag, Input::Of(&[0, 0x77])])
     .setup(|e, case| {

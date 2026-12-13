@@ -825,9 +825,6 @@ const WHEEL_DIRECTION: u32 = 0x0070_ec70;
 /// instances share; `RET 4`: the address of an item word).
 /// `00406ce0` (cdecl, a `float`, `ST0`).
 const ROUND_VALUE: u32 = 0x0040_6ce0;
-/// `00905820` (`thiscall` on a `BSSimpleList`, `RET 4`: the address of an item word):
-/// adds the item.
-const LIST_APPEND: u32 = 0x0090_5820;
 /// `"%d"` (`01020764`).
 const INTEGER_FORMAT: u32 = 0x0102_0764;
 /// The amount's alphas: 64.0 (`0101e6ec`) and 255.0 (`01023cd8`).
@@ -3110,7 +3107,15 @@ pub fn barter_menu_add_transact_item(e: &mut Engine, this: Ptr<BarterMenu>, coun
             let extras = word_at_0(e, change);
             e.call(LOCAL_LIST_ADD, &args![extras, extra_local]);
         }
-        e.call(LIST_APPEND, &args![list, entry_local]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5820,
+            crate::ai::actor_state::highprocess_update_operator_new(
+                e,
+                crate::word_as(list),
+                crate::word_as(entry_local)
+            )
+        );
     });
 }
 

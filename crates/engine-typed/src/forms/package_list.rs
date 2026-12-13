@@ -46,10 +46,6 @@ use core::cmp::Ordering::Greater;
 use engine_core::x87::{x87_add, x87_load32, x87_quiet_bits, x87_store32};
 use engine_core::{args, typed_call, Engine, Ptr};
 
-/// The list's append of the item a word
-/// holds (`00905820`), its first node's removal (`0063f7b0`) and the removal after a node of the
-/// item a word holds (`00905330`), each with `ECX` = the list or node.
-const LIST_APPEND: u32 = 0x0090_5820;
 const LIST_REMOVE_AFTER: u32 = 0x0090_5330;
 /// `__RTDynamicCast` (cdecl: object, vftable delta, source type, target type, is-reference).
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
@@ -215,7 +211,15 @@ pub fn free(e: &mut Engine, this: u32) {
 pub fn add_tail(e: &mut Engine, this: u32, item: u32) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), item);
-        e.call(LIST_APPEND, &args![this, slot]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5820,
+            crate::ai::actor_state::highprocess_update_operator_new(
+                e,
+                crate::word_as(this),
+                crate::word_as(slot)
+            )
+        );
     });
 }
 
@@ -723,7 +727,15 @@ pub fn missed_packages(e: &mut Engine, this: u32, actor: u32, out: u32, _unused:
                             package_place::calculate_procedure_type(e, package, value)
                         );
                     }
-                    e.call(LIST_APPEND, &args![out, slot]);
+                    engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0090_5820,
+                        crate::ai::actor_state::highprocess_update_operator_new(
+                            e,
+                            crate::word_as(out),
+                            crate::word_as(slot)
+                        )
+                    );
                 }
                 node = next_of(e, node);
             }

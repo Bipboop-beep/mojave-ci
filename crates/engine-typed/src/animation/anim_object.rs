@@ -2669,7 +2669,6 @@ pub fn reset_accum_root(e: &mut Engine, this: Ptr) {
 
 // ---- Model queue, cloning check and skinned-node search ----------------------------
 
-const SIMPLE_LIST_PUSH_BACK: u32 = 0x0090_5820;
 const MODEL_LOADER_LOAD_KF: u32 = 0x0044_71c0;
 const SOURCE_FILE: u32 = 0x0101_d930;
 const SPRINTF_S: u32 = 0x0040_6d00;
@@ -2843,9 +2842,14 @@ pub fn queue_kf_model(e: &mut Engine, this: Ptr, kf: u32) {
             );
             e.with_stack(4, |e, cell| {
                 e.mem.set_u32(cell.addr(), kf);
-                e.call(
-                    SIMPLE_LIST_PUSH_BACK,
-                    &args![this.addr() + Animation::kf_model_list.off, cell],
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0090_5820,
+                    crate::ai::actor_state::highprocess_update_operator_new(
+                        e,
+                        crate::word_as(this.addr() + Animation::kf_model_list.off),
+                        crate::word_as(cell)
+                    )
                 );
             });
         }
@@ -4370,7 +4374,15 @@ fn add_animation_body(
         );
         e.with_stack(4, |e, cell| {
             e.mem.set_u32(cell.addr(), kf);
-            e.call(SIMPLE_LIST_PUSH_BACK, &args![a + 0x104, cell]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5820,
+                crate::ai::actor_state::highprocess_update_operator_new(
+                    e,
+                    crate::word_as(a + 0x104),
+                    crate::word_as(cell)
+                )
+            );
         });
         return true;
     }

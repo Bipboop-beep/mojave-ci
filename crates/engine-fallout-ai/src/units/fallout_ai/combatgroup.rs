@@ -5509,7 +5509,10 @@ pub fn combat_group_load_game(e: &mut Engine, this: Ptr<CombatGroup>, buffer: Pt
         e.mem.u8(byte.addr()) as i8
     });
     if strategy_byte != -1 {
-        let strategy = fn_0098e980(e, i32::from(strategy_byte));
+        let strategy = e
+            .inline_helper()
+            .call(0x0098_e980, &engine_core::args![i32::from(strategy_byte)])
+            .u32();
         e.set(this, CombatGroup::pGroupStrategy, Ptr::new(strategy));
     }
     load_field(e, buffer, this, CombatGroup::bStrategyForced.off, 1);
