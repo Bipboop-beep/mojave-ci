@@ -71,7 +71,6 @@ const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
 /// `00905330` removes (`RET 4`).
 const PROCESS_LISTS: u32 = 0x011e_0e80;
 const LIST_ADD: u32 = 0x005a_e3d0;
-const LIST_REMOVE: u32 = 0x0090_5330;
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
 const CONTROLLER_WORLD: u32 = 0x0062_1ad0;
 const CONTROLLER_SET_POSITION: u32 = 0x0056_20e0;
@@ -842,7 +841,15 @@ pub fn magic_bolt_projectile_destructor(e: &mut Engine, this: Ptr) {
     if list != 0 {
         e.with_stack(4, |e, item| {
             e.mem.set_u32(item.addr(), base);
-            e.call(LIST_REMOVE, &args![list, item]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5330,
+                crate::ai::combat_behavior::remove_list_item_by_pointer(
+                    e,
+                    crate::word_as(list),
+                    crate::word_as(item)
+                )
+            );
         });
     }
     release_segment(e, base.wrapping_add(0xa8), base.wrapping_add(0xb4));

@@ -69,7 +69,6 @@ const WEAPON_SECOND_FORM: u32 = 0x0047_4a40;
 const LIST_FORM_GET_ITEM_INDEX: u32 = 0x0058_ff60;
 
 const PROCESS_LISTS_ENTRIES: u32 = 0x0097_1fd0;
-const CREATE_COMBAT_GROUP: u32 = 0x0099_1e80;
 const GROUP_COPY_TARGETS: u32 = 0x0098_6740;
 const GROUP_REMOVE_TARGET: u32 = 0x0098_6500;
 const GROUP_ADD_MEMBER: u32 = 0x0098_67d0;
@@ -78,7 +77,6 @@ const PROCESS_LISTS_ACTOR_NODE: u32 = 0x0096_e290;
 const PACKAGE_0X18_UPDATE: u32 = 0x009f_84d0;
 const PACKAGE_0X16_UPDATE: u32 = 0x009f_1350;
 const GROUP_METHOD_9869A0: u32 = 0x0098_69a0;
-const LIST_REMOVE: u32 = 0x0090_5330;
 
 const ITEM_CHANGE_CONSTRUCTOR: u32 = 0x004b_c550;
 const ITEM_CHANGE_DELETE_ALL_EXTRA: u32 = 0x004b_c780;
@@ -520,7 +518,15 @@ pub fn fn_00967da0(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
     }
     let manager = e.global::<u32>(COMBAT_MANAGER);
     if free_members != 0 {
-        created = e.call(CREATE_COMBAT_GROUP, &args![manager]).u32();
+        created = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0099_1e80,
+            crate::ai::combat_behavior::combat_manager_create_combat_group(
+                e,
+                crate::word_as(manager)
+            )
+        ))
+        .u32();
         e.call(GROUP_COPY_TARGETS, &args![created, group]);
     }
     let group_total = typed_call!(FAMILY, 0x0096_8650, fn_00968650(e, Ptr::new(manager)));
@@ -755,7 +761,15 @@ pub fn fn_00967da0(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
                         if previous != 0 {
                             let slot =
                                 typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, current));
-                            e.call(LIST_REMOVE, &args![previous, slot]);
+                            engine_core::typed_call!(
+                                crate::ai::FAMILY,
+                                0x0090_5330,
+                                crate::ai::combat_behavior::remove_list_item_by_pointer(
+                                    e,
+                                    crate::word_as(previous),
+                                    crate::word_as(slot)
+                                )
+                            );
                             current = node_next(e, previous);
                         } else {
                             typed_call!(
@@ -1243,7 +1257,15 @@ pub fn player_character_remove_rock_it_ammo(
                             if list != 0 {
                                 e.with_stack(4, |e, slot| {
                                     e.mem.set_u32(slot.addr(), extra);
-                                    e.call(LIST_REMOVE, &args![list, slot]);
+                                    engine_core::typed_call!(
+                                        crate::ai::FAMILY,
+                                        0x0090_5330,
+                                        crate::ai::combat_behavior::remove_list_item_by_pointer(
+                                            e,
+                                            crate::word_as(list),
+                                            crate::word_as(slot)
+                                        )
+                                    );
                                 });
                             }
                             if keep == 0 {

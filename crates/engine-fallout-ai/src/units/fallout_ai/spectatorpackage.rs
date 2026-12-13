@@ -1354,7 +1354,8 @@ pub fn fn_009f8a10(e: &mut Engine, this: Ptr, buffer: Ptr) {
     let mut index = 0u32;
     while index < count {
         let threat = threat_at(e, this, index);
-        fn_009f7230(e, Ptr::new(threat), buffer.addr());
+        e.inline_helper()
+            .call(0x009f_7230, &args![Ptr::<()>::new(threat), buffer.addr()]);
         index = index.wrapping_add(1);
     }
 }

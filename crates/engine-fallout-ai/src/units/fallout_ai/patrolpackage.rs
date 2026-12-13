@@ -232,7 +232,7 @@ pub fn patrol_actor_package_data_handle_deleted_reference(
     }
     let actor = e.get(this, PatrolActorPackageData::pActor);
     let position = e.vcall(actor, GET_POSITION_SLOT, &args![]).u32();
-    patrol_actor_package_data_resume_repeatable_patrol(e, this, position);
+    e.inline_helper().call(0x009f_31c0, &args![this, position]);
 }
 
 // Translated from 009f2d40 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -728,7 +728,7 @@ pub fn patrol_actor_package_data_init_load_game(
     if patrol_actor_package_data_set_current_reference(e, this, current) == 0 {
         let actor = e.get(this, PatrolActorPackageData::pActor);
         let position = e.vcall(actor, GET_POSITION_SLOT, &args![]).u32();
-        patrol_actor_package_data_resume_repeatable_patrol(e, this, position);
+        e.inline_helper().call(0x009f_31c0, &args![this, position]);
     }
     if array_is_empty(e, this) || e.get(this, PatrolActorPackageData::bCircularArray) == 0 {
         return;

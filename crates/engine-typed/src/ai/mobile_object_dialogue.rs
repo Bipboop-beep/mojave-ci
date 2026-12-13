@@ -1342,7 +1342,15 @@ pub fn expire_said_once(e: &mut Engine, this: Ptr) {
         if expired {
             let payload = e.with_stack(4, |e, slot| {
                 e.mem.set_u32(slot.addr(), payload);
-                e.call(0x0090_5330, &args![node, slot]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0090_5330,
+                    crate::ai::combat_behavior::remove_list_item_by_pointer(
+                        e,
+                        crate::word_as(node),
+                        crate::word_as(slot)
+                    )
+                );
                 e.mem.u32(slot.addr())
             });
             typed_call!(

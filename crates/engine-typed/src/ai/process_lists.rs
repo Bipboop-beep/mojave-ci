@@ -1721,7 +1721,6 @@ const TASK_MANAGER_CONSTRUCT: u32 = 0x008c_9330;
 const LIP_MANAGER_DESTRUCT: u32 = 0x0090_5e50;
 const QUERY_PERFORMANCE_FREQUENCY: u32 = 0x00fd_f0a4;
 const PERFORMANCE_FREQUENCY: u32 = 0x011e_0e20;
-const LIST_REMOVE: u32 = 0x0090_5330;
 /// `ProcessLists` members by offset (Xbox PDB names in the translation's layout).
 const GLOBAL_TEMP_EFFECT_LIST: u32 = 0x58;
 const MAGIC_EFFECT_LIST: u32 = 0x60;
@@ -1782,7 +1781,15 @@ fn list_push_value(e: &mut Engine, list: u32, value: u32) {
 fn list_remove_value(e: &mut Engine, list: u32, value: u32) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), value);
-        e.call(LIST_REMOVE, &args![list, slot.addr()]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5330,
+            crate::ai::combat_behavior::remove_list_item_by_pointer(
+                e,
+                crate::word_as(list),
+                crate::word_as(slot.addr())
+            )
+        );
     });
 }
 /// Whether `list` holds `value` (same convention).

@@ -88,7 +88,6 @@ const FORM_ENUM_NAME: u32 = 4;
 /// The form's name key (JohnnyGuitar NVSE may replace it).
 const FORM_NAME_KEY: u32 = 0x0047_4cb0;
 const STRING_COMPARE: u32 = 0x0040_4dc0;
-const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
 const LIST_APPEND: u32 = 0x0090_5820;
 const LIST_PUSH_FRONT: u32 = 0x005a_e3d0;
 const BUFFER_REALLOC: u32 = 0x0042_f5d0;
@@ -1095,7 +1094,15 @@ pub fn set_file(e: &mut Engine, this: u32, file: u32) {
                 node = list_next(e, node);
             } else if last_master != 0 {
                 with_item(e, current, |e, slot| {
-                    e.call(LIST_REMOVE_ITEM, &args![last_master, slot]);
+                    engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0090_5330,
+                        crate::ai::combat_behavior::remove_list_item_by_pointer(
+                            e,
+                            crate::word_as(last_master),
+                            crate::word_as(slot)
+                        )
+                    );
                 });
                 node = list_next(e, last_master);
             } else {

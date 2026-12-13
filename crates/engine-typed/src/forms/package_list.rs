@@ -50,7 +50,6 @@ use engine_core::{args, typed_call, Engine, Ptr};
 /// holds (`00905820`), its first node's removal (`0063f7b0`) and the removal after a node of the
 /// item a word holds (`00905330`), each with `ECX` = the list or node.
 const LIST_APPEND: u32 = 0x0090_5820;
-const LIST_REMOVE_AFTER: u32 = 0x0090_5330;
 /// `__RTDynamicCast` (cdecl: object, vftable delta, source type, target type, is-reference).
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TYPE_TES_FORM: u32 = 0x0118_3028;
@@ -319,7 +318,15 @@ pub fn init_item(e: &mut Engine, this: u32, owner: u32) {
             if previous != 0 {
                 e.with_stack(4, |e, slot| {
                     e.mem.set_u32(slot.addr(), id);
-                    e.call(LIST_REMOVE_AFTER, &args![previous, slot]);
+                    engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0090_5330,
+                        crate::ai::combat_behavior::remove_list_item_by_pointer(
+                            e,
+                            crate::word_as(previous),
+                            crate::word_as(slot)
+                        )
+                    );
                 });
                 node = next_of(e, previous);
             } else {

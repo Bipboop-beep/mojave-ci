@@ -273,7 +273,15 @@ pub fn fn_00962880(e: &mut Engine, _this: Ptr<PlayerCharacter>) {
 fn list_remove_item(e: &mut Engine, list: u32, item: u32) {
     e.with_stack(4, |e, cell| {
         e.mem.set_u32(cell.addr(), item);
-        e.call(LIST_REMOVE, &args![list, cell]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5330,
+            crate::ai::combat_behavior::remove_list_item_by_pointer(
+                e,
+                crate::word_as(list),
+                crate::word_as(cell)
+            )
+        );
     });
 }
 
@@ -1300,7 +1308,6 @@ const DOUBLE_MINUS_ONE: u32 = 0x0101_a6b0;
 
 const ITEM_CHANGE_HAS_MOD_EFFECT: u32 = 0x004b_d8d0;
 
-const LIST_REMOVE: u32 = 0x0090_5330;
 
 const SETTING_FLOAT_VALUE: u32 = 0x0045_0410;
 

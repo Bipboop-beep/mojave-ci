@@ -46,7 +46,6 @@ const STRING_FIND_LAST: u32 = 0x0040_ab30;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TYPE_TES_FORM: u32 = 0x0118_3028;
 const TYPE_TES_TEXTURE: u32 = 0x0118_3218;
-const LIST_REMOVE_AFTER: u32 = 0x0090_5330;
 
 /// `BaseFormComponent`'s vtable, which its constructor (`00402d30`) stores.
 const MODEL_VTABLE: u32 = 0x0101_cf44;
@@ -455,7 +454,15 @@ pub fn resolve_form_list(e: &mut Engine, this: u32, buffer: u32) {
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         } else if previous != 0 {
             let item_at = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-            e.call(LIST_REMOVE_AFTER, &args![previous, item_at]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5330,
+                crate::ai::combat_behavior::remove_list_item_by_pointer(
+                    e,
+                    crate::word_as(previous),
+                    crate::word_as(item_at)
+                )
+            );
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, previous));
         } else {
             typed_call!(

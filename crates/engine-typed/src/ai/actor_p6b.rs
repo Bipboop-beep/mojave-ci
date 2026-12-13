@@ -405,7 +405,15 @@ pub fn remove_teammate(e: &mut Engine, this: Ptr, teammate: u32) {
     e.mem.set_u32(at, count.wrapping_sub(1));
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), teammate);
-        e.call(0x0090_5330, &args![this.addr().wrapping_add(0x5fc), slot]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5330,
+            crate::ai::combat_behavior::remove_list_item_by_pointer(
+                e,
+                crate::word_as(this.addr().wrapping_add(0x5fc)),
+                crate::word_as(slot)
+            )
+        );
     });
 }
 

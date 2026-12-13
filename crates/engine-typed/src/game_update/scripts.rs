@@ -28,10 +28,8 @@ const SCRIPT_RUN: u32 = 0x005a_c1e0;
 /// The loaded data's reference list (+0x4c) and child-activate list (+0x54).
 const LOADED_REFERENCES: u32 = 0x4c;
 const LOADED_CHILD_ACTIVATES: u32 = 0x54;
-/// `Interface::IsInMenuMode`, the list's pop of its head (`thiscall(list)`) and removal of the item
-/// after a node (`thiscall(node, &item)`).
+/// `Interface::IsInMenuMode`.
 const INTERFACE_IS_IN_MENU_MODE: u32 = 0x0070_2360;
-const LIST_REMOVE_AFTER: u32 = 0x0090_5330;
 /// A form's flags (+8): deleted (0x20, `00440d80`) and 0x800 (`00440da0`); a reference's base form
 /// (+0x20, `007af430`); an inventory entry's form (+8, `0044ddc0`); a process's level (+0x28,
 /// `0045cd60`).
@@ -196,7 +194,15 @@ pub fn cell_run_scripts(e: &mut Engine, this: u32, all: u8, _unused: u32) -> u8 
             } else {
                 e.with_stack(4, |e, slot| {
                     e.mem.set_u32(slot.addr(), item);
-                    e.call(LIST_REMOVE_AFTER, &args![previous, slot]);
+                    engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0090_5330,
+                        crate::ai::combat_behavior::remove_list_item_by_pointer(
+                            e,
+                            crate::word_as(previous),
+                            crate::word_as(slot)
+                        )
+                    );
                 });
                 node = node_next(e, previous);
             }

@@ -1066,7 +1066,6 @@ const CREATE_DIALOGUE_ITEM: u32 = 0x0061_b320;
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
 const REFERENCE_WORLD_SPACE: u32 = 0x0057_5d70;
 const COMBAT_UPDATE_PACKAGE_DATA: u32 = 0x0098_0ae0;
-const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
 const EXTRA_PATROL_WAIT: u32 = 0x0041_fe90;
 const PATROL_TRAVEL_TIME: u32 = 0x006e_25d0;
 const PACKAGE_COUNT_FOR: u32 = 0x0067_6280;
@@ -1432,7 +1431,15 @@ pub fn clear_current_data_for_process(e: &mut Engine, this: Ptr, _unused: u32) {
     let list = process.wrapping_add(OBJECT_LIST);
     let saved_at = process.wrapping_add(SAVED_ACQUIRE_OBJECT);
     if e.mem.u32(saved_at) != 0 {
-        e.call(LIST_REMOVE_ITEM, &args![list, saved_at]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5330,
+            crate::ai::combat_behavior::remove_list_item_by_pointer(
+                e,
+                crate::word_as(list),
+                crate::word_as(saved_at)
+            )
+        );
         let saved = e.mem.u32(saved_at);
         delete_object(e, saved);
         e.mem.set_u32(saved_at, 0);
@@ -1443,7 +1450,15 @@ pub fn clear_current_data_for_process(e: &mut Engine, this: Ptr, _unused: u32) {
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), item);
             delete_object(e, item);
-            e.call(LIST_REMOVE_ITEM, &args![list, slot]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5330,
+                crate::ai::combat_behavior::remove_list_item_by_pointer(
+                    e,
+                    crate::word_as(list),
+                    crate::word_as(slot)
+                )
+            );
         });
     }
     typed_call!(
@@ -1883,7 +1898,15 @@ fn clear_objects_if(e: &mut Engine, process: u32, matches: impl Fn(&Engine, u32)
         if matches(e, item) {
             let removed = e.with_stack(4, |e, slot| {
                 e.mem.set_u32(slot.addr(), item);
-                e.call(LIST_REMOVE_ITEM, &args![list, slot]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0090_5330,
+                    crate::ai::combat_behavior::remove_list_item_by_pointer(
+                        e,
+                        crate::word_as(list),
+                        crate::word_as(slot)
+                    )
+                );
                 e.mem.u32(slot.addr())
             });
             delete_object(e, removed);
@@ -1911,7 +1934,15 @@ fn clear_locations_if(e: &mut Engine, process: u32, matches: impl Fn(&Engine, u3
         } else if previous != 0 {
             e.with_stack(4, |e, slot| {
                 e.mem.set_u32(slot.addr(), location);
-                e.call(LIST_REMOVE_ITEM, &args![previous, slot]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0090_5330,
+                    crate::ai::combat_behavior::remove_list_item_by_pointer(
+                        e,
+                        crate::word_as(previous),
+                        crate::word_as(slot)
+                    )
+                );
             });
             node = e.mem.u32(previous.wrapping_add(4));
         } else {
@@ -1937,7 +1968,15 @@ fn delete_list_records(e: &mut Engine, list: u32) {
         let item = e.mem.u32(list);
         let removed = e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), item);
-            e.call(LIST_REMOVE_ITEM, &args![list, slot]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5330,
+                crate::ai::combat_behavior::remove_list_item_by_pointer(
+                    e,
+                    crate::word_as(list),
+                    crate::word_as(slot)
+                )
+            );
             e.mem.u32(slot.addr())
         });
         delete_object(e, removed);
@@ -2554,7 +2593,15 @@ pub fn init_load_game_buffer(e: &mut Engine, this: Ptr, buffer: u32) {
             previous = node;
             node = e.mem.u32(node.wrapping_add(4));
         } else if previous != 0 {
-            e.call(LIST_REMOVE_ITEM, &args![previous, node]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5330,
+                crate::ai::combat_behavior::remove_list_item_by_pointer(
+                    e,
+                    crate::word_as(previous),
+                    crate::word_as(node)
+                )
+            );
             node = e.mem.u32(previous.wrapping_add(4));
         } else {
             typed_call!(

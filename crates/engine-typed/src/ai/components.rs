@@ -965,7 +965,15 @@ pub fn highprocess_get_stride_2(e: &mut Engine, this: Ptr, index: u32) -> u8 {
 pub fn high_process_set_cached_actor_value_out_of_date(e: &mut Engine, this: Ptr, index: u32) {
     let cache = component_ensure_value_cache(e, this.addr());
     if cache != 0 {
-        e.call(0x008c_6f40, &args![cache, index]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x008c_6f40,
+            crate::ai::combat_behavior::actor_value_cache_set_cached_actor_value_out_of_date(
+                e,
+                crate::word_as(cache),
+                crate::word_as(index)
+            )
+        );
     }
 }
 
@@ -2549,7 +2557,16 @@ pub fn combat_cover_map_reserve_cover_location(e: &mut Engine, this: Ptr, second
     }
     let owner = e.mem.u32(this.addr() + FIELD_1C4);
     let map = component_cover_map(e);
-    e.call(0x0098_3280, &args![map, owner, second]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0098_3280,
+        crate::ai::combat_behavior::combatcovermap_update_lock_for_write(
+            e,
+            crate::word_as(map),
+            crate::word_as(owner),
+            crate::word_as(second)
+        )
+    );
 }
 
 // Typed from 009a0560
@@ -2566,7 +2583,17 @@ pub fn combatcovermap_test_reserve_test(e: &mut Engine, this: Ptr, second: u32) 
     }
     let owner = e.mem.u32(this.addr() + FIELD_1C4);
     let map = component_cover_map(e);
-    e.call(0x0098_3420, &args![map, owner, second]).bool()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0098_3420,
+        crate::ai::combat_behavior::combatcovermap_test_lock_for_write(
+            e,
+            crate::word_as(map),
+            crate::word_as(owner),
+            crate::word_as(second)
+        )
+    ))
+    .bool()
 }
 
 // Typed from 009a05b0

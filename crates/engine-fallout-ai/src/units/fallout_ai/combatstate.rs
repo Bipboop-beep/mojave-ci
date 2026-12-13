@@ -573,7 +573,7 @@ pub fn fn_00997520(
     other: Ptr<CombatCoverSearchInfo>,
 ) {
     if other.is_null() {
-        fn_009975c0(e, this);
+        e.inline_helper().call(0x0099_75c0, &args![this]);
         return;
     }
     copy_words(e, this.addr(), other.addr(), 3);
@@ -2513,7 +2513,7 @@ pub fn combat_state_find_combat_location(
                     }
                 }
                 if e.mem.u8(LOCATION_TYPE_TABLE + 8 * kind) == 0 {
-                    combat_location_update_ref_location(e, location);
+                    e.inline_helper().call(0x0099_7440, &args![location]);
                     found = true;
                 }
             }
@@ -2613,7 +2613,8 @@ fn find_location_of_kind(e: &mut Engine, this: Ptr<CombatState>, context: FindCo
             }
             if e.call(0x0097_ee90, &args![this]).bool() {
                 if !e.call(0x0097_fd40, &args![this]).bool() {
-                    combat_location_set_ref(e, location, target);
+                    e.inline_helper()
+                        .call(0x0099_7400, &args![location, target]);
                     return true;
                 }
                 false
@@ -2709,7 +2710,8 @@ fn find_location_of_kind(e: &mut Engine, this: Ptr<CombatState>, context: FindCo
             if e.mem.u32(location_target + 4) != 0 {
                 let location_target = e.get(this, CombatState::pLocationTarget);
                 let reference = e.mem.u32(location_target + 4);
-                combat_location_set_ref(e, location, reference);
+                e.inline_helper()
+                    .call(0x0099_7400, &args![location, reference]);
                 let location_target = e.get(this, CombatState::pLocationTarget);
                 let object = e.mem.u32(location_target + 4);
                 if e.vcall(object, 0x100, &args![]).bool() {
@@ -2769,7 +2771,8 @@ fn find_location_of_kind(e: &mut Engine, this: Ptr<CombatState>, context: FindCo
                 return false;
             }
             let reference = e.mem.u32(item);
-            combat_location_set_ref(e, location, reference);
+            e.inline_helper()
+                .call(0x0099_7400, &args![location, reference]);
             let reference = e.mem.u32(item);
             let size = e.call(0x0057_1600, &args![reference]).f64();
             let reach = e.call(0x008b_e420, &args![attacker]).f64();
@@ -4398,7 +4401,10 @@ pub fn combat_state_check_movement(
     }
     if check_unreachable != 0 {
         let radius = f32::from_bits(constant_bits(e, MINUS_ONE));
-        if combat_state_is_location_unreachable(e, this, location, radius) {
+        if e.inline_helper()
+            .call(0x009a_0f40, &args![this, location, radius])
+            .bool()
+        {
             return false;
         }
     }
@@ -4433,7 +4439,7 @@ fn clear_cover_location_at(
     }
     if mark_unreachable != 0 {
         let key = e.mem.u32(e.get(this, field) + 0x68);
-        combat_state_add_unreachable_cover_location(e, this, key);
+        e.inline_helper().call(0x009a_0d00, &args![this, key]);
     }
     let cover = e.get(this, field);
     if e.call(0x005d_c960, &args![cover]).bool() {
@@ -6712,7 +6718,11 @@ pub fn combat_state_find_best_flee_location(
                 if x87_load32(target_to_ally) < x87_load32(target_to_us) {
                     continue;
                 }
-                if !combat_state_check_movement(e, this, theirs_now, 1, 0) {
+                if !e
+                    .inline_helper()
+                    .call(0x009a_02a0, &args![this, theirs_now, 1u8, 0u8])
+                    .bool()
+                {
                     continue;
                 }
                 if e.call(0x008a_6650, &args![actor, 0u32]).bool() {
@@ -6737,7 +6747,7 @@ pub fn combat_state_find_best_flee_location(
                 limit = x87_quiet_bits(to_ally);
             }
             if best != 0 {
-                combat_location_set_ref(e, out, best);
+                e.inline_helper().call(0x0099_7400, &args![out, best]);
                 set_flee_radius(e, out, best, attacker);
                 return true;
             }
@@ -6763,7 +6773,7 @@ pub fn combat_state_find_best_flee_location(
             let reference = e.mem.u32(e.get(this, CombatState::pLocationTarget) + 4);
             if reference != 0 {
                 let reference = e.mem.u32(e.get(this, CombatState::pLocationTarget) + 4);
-                combat_location_set_ref(e, out, reference);
+                e.inline_helper().call(0x0099_7400, &args![out, reference]);
                 let reference = e.mem.u32(e.get(this, CombatState::pLocationTarget) + 4);
                 if e.vcall(reference, 0x100, &args![]).bool() {
                     set_flee_radius(e, out, reference, attacker);
@@ -6865,11 +6875,19 @@ fn flee_through_door(
             }
             let door_location = local(0xc8);
             e.call(GET_WORLD_LOCATION, &args![candidate, door_location]);
-            if !combat_state_check_movement(e, this, door_location, 1, 0) {
+            if !e
+                .inline_helper()
+                .call(0x009a_02a0, &args![this, door_location, 1u8, 0u8])
+                .bool()
+            {
                 continue;
             }
             let destination = e.call(0x0043_a390, &args![teleport, local(0x100)]).u32();
-            if !combat_state_check_movement(e, this, destination, 1, 1) {
+            if !e
+                .inline_helper()
+                .call(0x009a_02a0, &args![this, destination, 1u8, 1u8])
+                .bool()
+            {
                 continue;
             }
             let near = setting_bits(e, 0x011c_e2f0);
@@ -6985,7 +7003,11 @@ pub fn combat_state_find_los_location(
             if x87_load32(nearest) <= x87_load32(squared) {
                 continue;
             }
-            if !combat_state_check_movement(e, this, theirs, 1, 0) {
+            if !e
+                .inline_helper()
+                .call(0x009a_02a0, &args![this, theirs, 1u8, 0u8])
+                .bool()
+            {
                 continue;
             }
             best = member;
@@ -6994,7 +7016,7 @@ pub fn combat_state_find_los_location(
         if best == 0 {
             return false;
         }
-        combat_location_set_ref(e, out, best);
+        e.inline_helper().call(0x0099_7400, &args![out, best]);
         set_flee_radius(e, out, best, attacker);
         true
     })
@@ -7302,7 +7324,11 @@ fn consider_pickup(
     if x87_load32(reach_squared) <= x87_load32(distance) {
         return;
     }
-    if !combat_state_check_movement(e, this, theirs, 1, 0) {
+    if !e
+        .inline_helper()
+        .call(0x009a_02a0, &args![this, theirs, 1u8, 0u8])
+        .bool()
+    {
         return;
     }
     let reference = e.mem.u32(reference_slot);
@@ -7379,7 +7405,11 @@ fn consider_pickup(
                 if x87_load32(nearest) < x87_load32(sum) {
                     continue;
                 }
-                if !combat_state_check_movement(e, this, place, 1, 0) {
+                if !e
+                    .inline_helper()
+                    .call(0x009a_02a0, &args![this, place, 1u8, 0u8])
+                    .bool()
+                {
                     continue;
                 }
                 container = e.mem.u32(other_slot);

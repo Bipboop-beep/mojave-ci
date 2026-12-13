@@ -90,7 +90,6 @@ const HAS_MOD_EFFECT_ACTIVE: u32 = 0x004b_da70;
 const GET_ICON_ONE: u32 = 0x004b_e200;
 const GET_SCRIPT: u32 = 0x004b_de40;
 const LIST_APPEND: u32 = 0x005a_e3d0;
-const LIST_REMOVE: u32 = 0x0090_5330;
 const EXTRA_COMPARE_FOR_CONTAINER: u32 = 0x0041_26c0;
 /// Form and actor functions: the type (`00401170`), `TESValueForm::GetFormValue` (`cdecl`),
 /// `GamePlayFormulas::GetRepairCost` (`cdecl`, three words), `Actor::GetGoldAmount`
@@ -1022,7 +1021,15 @@ pub fn repair_services_menu_repair_item(e: &mut Engine, this: Ptr, item: u32) {
             }
         } else if count == 1 {
             let lists = e.mem.u32(entry);
-            e.call(LIST_REMOVE, &args![lists, old_slot]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5330,
+                crate::ai::combat_behavior::remove_list_item_by_pointer(
+                    e,
+                    crate::word_as(lists),
+                    crate::word_as(old_slot)
+                )
+            );
         }
         if stacked || count == 1 {
             let list = e.mem.u32(new_slot);

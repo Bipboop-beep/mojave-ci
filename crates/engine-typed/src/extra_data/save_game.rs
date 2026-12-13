@@ -981,7 +981,6 @@ const ITEM_DROPPER_VERSION: u8 = 0x46;
 /// A reference's slot that answers whether it is an actor's, and an object's slot run on it.
 const SLOT_IS_ACTOR: u32 = 0x100;
 const SLOT_158: u32 = 0x158;
-const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
 /// A reference's extra list (+0x44).
 const REFERENCE_EXTRA_LIST: u32 = 0x44;
 
@@ -1185,7 +1184,15 @@ fn fix_dropped_items(e: &mut Engine, this: u32, reference: u32) {
                 }
             } else {
                 e.mem.set_u32(removed, item);
-                e.call(LIST_REMOVE_ITEM, &args![previous, removed]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0090_5330,
+                    crate::ai::combat_behavior::remove_list_item_by_pointer(
+                        e,
+                        crate::word_as(previous),
+                        crate::word_as(removed)
+                    )
+                );
                 node = node_next(e, previous);
             }
         }

@@ -16763,9 +16763,6 @@ const SETTING_TORSO_CHANCE: u32 = 0x011c_e0fc;
 const BODY_PART_DATA_GET_BODY_PART: u32 = 0x005e_50f0;
 /// `0.01` (`double`).
 const ONE_HUNDREDTH: u32 = 0x0101_6408;
-/// `009b1720`: thiscall on the source reference, takes the actor; returns the
-/// first node of its body part list.
-const SOURCE_BODY_PART_LIST: u32 = 0x009b_1720;
 /// Actor base form slot `0x180`: the body part data.
 const BASE_FORM_SLOT_BODY_PART_DATA: u32 = 0x180;
 /// `00646cb0`: thiscall test on a form.
@@ -17960,7 +17957,16 @@ fn hit_me_limb_damage(e: &mut Engine, s: &mut HitMe) {
         if body_parts == 0 {
             return;
         }
-        let mut node = e.call(SOURCE_BODY_PART_LIST, &args![source, this]).u32();
+        let mut node = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009b_1720,
+            crate::ai::combat_behavior::explosion_get_step(
+                e,
+                crate::word_as(source),
+                crate::word_as(this)
+            )
+        ))
+        .u32();
         while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
             let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
             let item = e.mem.u32(slot);

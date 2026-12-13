@@ -1375,7 +1375,15 @@ fn update_finish_package(e: &mut Engine, process: u32, actor: u32, package: &mut
                     )
                 );
             }
-            e.call(0x0090_5330, &args![list, slot]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5330,
+                crate::ai::combat_behavior::remove_list_item_by_pointer(
+                    e,
+                    crate::word_as(list),
+                    crate::word_as(slot)
+                )
+            );
         });
     }
     if current_package(e, process) != 0 {

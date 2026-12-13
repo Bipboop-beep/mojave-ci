@@ -1292,7 +1292,7 @@ pub fn fn_009c8ea0(e: &mut Engine) -> bool {
     if e.call(INTERFACE_ENABLED, &args![]).bool() {
         return false;
     }
-    let value = fn_009c8ef0(e);
+    let value = e.inline_helper().call(0x009c_8ef0, &args![]).f32();
     let limit: f32 = e.global(PICK_TIME_LIMIT);
     // FLD limit; FCOMPP against the returned value (st1): C0 is set when limit < value.
     x87_compare(limit as f64, value as f64) & 0x41 == 0

@@ -332,12 +332,17 @@ pub fn modifier_list_adjust_modifier(
         return;
     }
     let value = e.call(MODIFIER_VALUE, &args![modifier]).f64();
-    let adjusted = fn_00937810(
-        e,
-        f32::from_bits(x87_store32(value)),
-        f32::from_bits(delta_bits),
-        mode,
-    );
+    let adjusted = e
+        .inline_helper()
+        .call(
+            0x0093_7810,
+            &args![
+                f32::from_bits(x87_store32(value)),
+                f32::from_bits(delta_bits),
+                mode
+            ],
+        )
+        .f64();
     let stored = x87_store32(x87_load32(x87_store32(adjusted)));
     e.call(MODIFIER_SET_VALUE, &args![modifier, stored]);
     let value = e.call(MODIFIER_VALUE, &args![modifier]).f64();

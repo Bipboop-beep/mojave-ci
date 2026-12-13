@@ -833,7 +833,15 @@ fn leave_furniture(e: &mut Engine, actor: u32, process: u32) {
         crate::cell_refs::fields::tesobjectrefr_write_u8_at_e(e, crate::word_as(marker), 0u8)
     );
     let marker = e.vcall(process, 0x4d4, &args![]).u32();
-    e.call(0x0098_ddd0, &args![marker, ZERO_POINT]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0098_ddd0,
+        crate::ai::combat_behavior::combatgroup_initialize(
+            e,
+            crate::word_as(marker),
+            crate::word_as(ZERO_POINT)
+        )
+    );
     let marker = e.vcall(process, 0x4d4, &args![]).u32();
     e.vcall(process, 0x540, &args![0u32, 0x7fu32, marker]);
     typed_call!(

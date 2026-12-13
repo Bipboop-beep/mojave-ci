@@ -137,7 +137,6 @@ image! {
 
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 const LIST_ADD_TAIL: u32 = 0x0090_5820;
-const LIST_REMOVE: u32 = 0x0090_5330;
 const LIST_CONTAINS: u32 = 0x005f_65d0;
 const LIST_COUNT: u32 = 0x005a_e380;
 
@@ -1402,7 +1401,15 @@ pub fn script_add_pending_disabled_reference(e: &mut Engine, reference: u32, fad
         }
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), reference);
-            e.call(LIST_REMOVE, &args![REFERENCES_TO_ENABLE, slot]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5330,
+                crate::ai::combat_behavior::remove_list_item_by_pointer(
+                    e,
+                    crate::word_as(REFERENCES_TO_ENABLE),
+                    crate::word_as(slot)
+                )
+            );
             if fade == 0 {
                 if !typed_call!(
                     FAMILY,
@@ -1430,7 +1437,15 @@ pub fn script_add_pending_enabled_reference(e: &mut Engine, reference: u32) {
         }
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), reference);
-            e.call(LIST_REMOVE, &args![REFERENCES_TO_DISABLE, slot]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5330,
+                crate::ai::combat_behavior::remove_list_item_by_pointer(
+                    e,
+                    crate::word_as(REFERENCES_TO_DISABLE),
+                    crate::word_as(slot)
+                )
+            );
             if !typed_call!(
                 FAMILY,
                 0x005a_a680,
@@ -1456,7 +1471,15 @@ pub fn script_remove_delayed_script_action_reference(e: &mut Engine, reference: 
                 REFERENCES_TO_FADE_DISABLE,
                 REFERENCES_TO_DELETE,
             ] {
-                e.call(LIST_REMOVE, &args![list, slot]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0090_5330,
+                    crate::ai::combat_behavior::remove_list_item_by_pointer(
+                        e,
+                        crate::word_as(list),
+                        crate::word_as(slot)
+                    )
+                );
             }
         });
     });
@@ -1528,7 +1551,15 @@ pub fn script_run_delayed_script_actions_on_references(e: &mut Engine) {
                 e.call(REFERENCE_DISABLE, &args![reference]);
                 e.with_stack(4, |e, slot| {
                     e.mem.set_u32(slot.addr(), reference);
-                    e.call(LIST_REMOVE, &args![REFERENCES_TO_FADE_DISABLE, slot]);
+                    engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0090_5330,
+                        crate::ai::combat_behavior::remove_list_item_by_pointer(
+                            e,
+                            crate::word_as(REFERENCES_TO_FADE_DISABLE),
+                            crate::word_as(slot)
+                        )
+                    );
                 });
                 if node == REFERENCES_TO_FADE_DISABLE {
                     following = REFERENCES_TO_FADE_DISABLE;
@@ -2253,7 +2284,15 @@ pub fn script_init_item(e: &mut Engine, this: Ptr<Script>, source: Ptr) {
             } else {
                 if previous != 0 {
                     let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-                    e.call(LIST_REMOVE, &args![previous, slot]);
+                    engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0090_5330,
+                        crate::ai::combat_behavior::remove_list_item_by_pointer(
+                            e,
+                            crate::word_as(previous),
+                            crate::word_as(slot)
+                        )
+                    );
                     node = list_next(e, previous);
                 } else {
                     typed_call!(

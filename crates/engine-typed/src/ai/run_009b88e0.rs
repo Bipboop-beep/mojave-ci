@@ -22,7 +22,6 @@ use engine_core::{args, typed_call, Engine};
 const IMPACT_ALLOWED: u32 = 0x009c_2c80;
 const PROJECTILE_ADD_IMPACT: u32 = 0x009b_f5a0;
 const PROJECTILE_HOLDER: u32 = 0x011f_2250;
-const HOLDER_SET_FIRST: u32 = 0x009c_8b90;
 const HOLDER_SET_SECOND: u32 = 0x009c_8c40;
 const STATE_1_UPDATE: u32 = 0x009b_c8f0;
 const STATE_2_UPDATE: u32 = 0x009b_8c90;
@@ -282,7 +281,15 @@ pub fn process_impacts(e: &mut Engine, this: Ptr) -> bool {
             crate::pathing::location::world_space(e, crate::word_as(PROJECTILE_HOLDER))
         ) == this.addr()
         {
-            e.call(HOLDER_SET_FIRST, &args![PROJECTILE_HOLDER, 0u32]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x009c_8b90,
+                crate::ai::combat_behavior::vats_update_p_camera(
+                    e,
+                    crate::word_as(PROJECTILE_HOLDER),
+                    crate::word_as(0u32)
+                )
+            );
         }
         if typed_call!(
             leaf::FAMILY,

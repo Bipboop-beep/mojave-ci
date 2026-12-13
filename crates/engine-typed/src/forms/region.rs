@@ -214,7 +214,6 @@ const LOAD_BOUNDS_SLOT: u32 = 0xe0;
 const EDITOR_ID_LIMIT: u32 = 0x200;
 const STACK_ALIGNMENT: u32 = 16;
 const POINT_LIST_SIZE: u32 = 0x28;
-const LIST_REMOVE: u32 = 0x0090_5330;
 const DATA_OBJECT_CHUNK: u32 = 0x424f_4452;
 const DATA_OBJECT_JUNK_CHUNK: u32 = 0x4a4f_4452;
 const DATA_OBJECT_TYPE_CHUNK: u32 = 0x544f_4452;
@@ -271,9 +270,14 @@ pub fn pick_battle_media(e: &mut Engine, this: Ptr) -> Ptr {
         if e.mem.u32(chosen.addr()) == 0 {
             return Ptr::NULL;
         }
-        e.call(
-            LIST_REMOVE,
-            &args![this.byte_add(SOUND_INCIDENTALS), chosen],
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5330,
+            crate::ai::combat_behavior::remove_list_item_by_pointer(
+                e,
+                crate::word_as(this.byte_add(SOUND_INCIDENTALS)),
+                crate::word_as(chosen)
+            )
         );
         e.call(
             DATA_LIST_ADD,
@@ -600,7 +604,15 @@ pub fn load_region(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 0x0044_1110,
                 pathing::location::world_space(e, this.cast())
             );
-            e.call(LIST_REMOVE, &args![lists, item]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5330,
+                crate::ai::combat_behavior::remove_list_item_by_pointer(
+                    e,
+                    crate::word_as(lists),
+                    crate::word_as(item)
+                )
+            );
             let list = e.mem.u32(item.addr());
             if list != 0 {
                 e.call(DELETE_POINT_LIST, &args![list, DELETE_FLAG]);

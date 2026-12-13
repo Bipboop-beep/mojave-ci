@@ -2157,7 +2157,6 @@ pub fn flash_fire(e: &mut Engine, this: Ptr) {
 /// before its update) and parent reference (`00441110`: +0x1c), the list's removal of a value
 /// (`00905330`, the value's address) and the flash's deleting destructor (`008d9f70`).
 const LISTS_FLASHES: u32 = 0x68;
-const LIST_REMOVE: u32 = 0x0090_5330;
 
 // Typed from 00978890
 /// The process lists' own muzzle flashes updated (`thiscall(lists, delta)`, `RET 4`): each flash
@@ -2191,7 +2190,15 @@ pub fn update_flashes(e: &mut Engine, this: Ptr, delta: f32) {
             if remove {
                 e.with_stack(4, |e, local| {
                     e.mem.set_u32(local.addr(), item);
-                    e.call(LIST_REMOVE, &args![list, local]);
+                    engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0090_5330,
+                        crate::ai::combat_behavior::remove_list_item_by_pointer(
+                            e,
+                            crate::word_as(list),
+                            crate::word_as(local)
+                        )
+                    );
                 });
                 typed_call!(
                     FAMILY,

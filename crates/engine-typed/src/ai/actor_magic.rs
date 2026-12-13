@@ -2026,9 +2026,14 @@ pub fn remove_cast_power(e: &mut Engine, this: Ptr, key: Ptr) {
     }
     e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), found);
-        e.call(
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
             0x0090_5330,
-            &args![this.addr().wrapping_add(CAST_POWERS), local],
+            crate::ai::combat_behavior::remove_list_item_by_pointer(
+                e,
+                crate::word_as(this.addr().wrapping_add(CAST_POWERS)),
+                crate::word_as(local)
+            )
         );
         let entry = e.mem.u32(local.addr());
         typed_call!(

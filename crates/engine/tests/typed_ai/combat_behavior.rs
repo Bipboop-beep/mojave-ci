@@ -1036,7 +1036,7 @@ fn middle_high_process_set_target_for_package_paths() {
 
 #[test]
 fn middle_high_process_process_eat_one_hour_paths() {
-    Diff::new(entry!(0x0091_d790, combat_behavior::middle_high_process_process_eat_one_hour(Ptr, u32) -> bool)).family(&LEAVES).with_paths(&[&[Arguments(&[Zero, Sample(1)]), Region(2,4), Set32(Member(2,0),Zero), Answer(0x0089_1d30, &[At(2)])], &[Arguments(&[Zero, Sample(1)]), Answer(0x0089_1d30, &[Zero])], &[Arguments(&[At(0), Sample(1)]), Region(2,0xc), Region(3,4), Region(0,4), Set32(Member(2,0),At(3)), Answer(0x0089_1d30, &[At(2)]), Answer(0x008c_1de0, &[Sample(6)]), Slot(0,0x288, &[Sample(7)])]], false).run().assert_same();
+    Diff::new(entry!(0x0091_d790, combat_behavior::middle_high_process_process_eat_one_hour(Ptr, u32) -> bool)).family(&LEAVES).with_paths(&[&[Arguments(&[At(0), Sample(1)]), Region(2,0xc), Region(0,4), Set32(Member(2,0),Zero), Answer(0x0089_1d30, &[At(2)]), Answer(0x008c_1de0, &[Sample(6)]), Slot(0,0x288, &[Sample(7)])], &[Arguments(&[Zero, Sample(1)]), Answer(0x0089_1d30, &[Zero])], &[Arguments(&[At(0), Sample(1)]), Region(2,0xc), Region(3,4), Region(0,4), Set32(Member(2,0),At(3)), Answer(0x0089_1d30, &[At(2)]), Answer(0x008c_1de0, &[Sample(6)]), Slot(0,0x288, &[Sample(7)])]], false).run().assert_same();
 }
 
 #[test]
@@ -5158,6 +5158,7 @@ fn middle_high_process_set_last_hit_data_paths() {
                 Arguments(&[At(0), Sample(1)]),
                 Region(0, 0x244),
                 Set32(Member(0, 0x240), Bits(1)),
+                Answer(0x009b_4ec0, &[Sample(5)]),
             ],
             &[
                 Arguments(&[At(0), Sample(1)]),
@@ -5193,6 +5194,7 @@ fn middle_high_process_set_last_attack_hit_data_paths() {
                 Arguments(&[At(0), Sample(1)]),
                 Region(0, 0x258),
                 Set32(Member(0, 0x254), Bits(1)),
+                Answer(0x009b_4ec0, &[Sample(5)]),
             ],
             &[
                 Arguments(&[At(0), Sample(1)]),
@@ -5505,7 +5507,7 @@ fn combataction_test_compare_text_paths() {
 
 #[test]
 fn combat_action_attack_ranged_get_cost_paths() {
-    Diff::new(entry!(0x0097_ae00, combat_behavior::combat_action_attack_ranged_get_cost(Ptr, u32, u32) -> f32)).with_paths(&[&[Arguments(&[Sample(0), Sample(1), Sample(2)]), Answer(0x0097_ae90, &[Zero])], &[Arguments(&[Sample(0), Sample(1), Sample(2)]), Answer(0x0097_ae90, &[Bits(1), Sample(4)]), Answer(0x0056_6950, &[Zero])], &[Arguments(&[Sample(0), Sample(1), Sample(2)]), Set32(Global(0x0101_2070),Zero), Set32(Global(0x0101_2074),Zero), Set32(Global(0x0108_cb10),Sample(10)), Answer(0x0097_ae90, &[Bits(1), Sample(4), Sample(6)]), Answer(0x0056_6950, &[Bits(1)]), Answer(0x008c_1740, &[Zero])], &[Arguments(&[Sample(0), Sample(1), Sample(2)]), Set32(Global(0x0101_2070),Zero), Set32(Global(0x0101_2074),Bits(0x0010_0100)), Answer(0x0097_ae90, &[Bits(0x1000), Sample(4), Sample(6)]), Answer(0x0056_6950, &[Bits(0x20)]), Answer(0x008c_1740, &[Bits(0x0024_3006)]), Answer(0x0097_9e40, &[Sample(11)]), Answer(0x0097_ac30, &[Sample(12)])]], true).run().assert_same();
+    Diff::new(entry!(0x0097_ae00, combat_behavior::combat_action_attack_ranged_get_cost(Ptr, u32, u32) -> f32)).with_paths(&[&[Arguments(&[Sample(0), Sample(1), Sample(2)]), Answer(0x0097_ae90, &[Zero]), Answer(0x0097_9e40, &[Sample(11)]), Answer(0x0097_ac30, &[Sample(12)])], &[Arguments(&[Sample(0), Sample(1), Sample(2)]), Answer(0x0097_ae90, &[Bits(1), Sample(4)]), Answer(0x0056_6950, &[Zero]), Answer(0x0097_9e40, &[Sample(11)]), Answer(0x0097_ac30, &[Sample(12)])], &[Arguments(&[Sample(0), Sample(1), Sample(2)]), Set32(Global(0x0101_2070),Zero), Set32(Global(0x0101_2074),Zero), Set32(Global(0x0108_cb10),Sample(10)), Answer(0x0097_ae90, &[Bits(1), Sample(4), Sample(6)]), Answer(0x0056_6950, &[Bits(1)]), Answer(0x008c_1740, &[Zero])], &[Arguments(&[Sample(0), Sample(1), Sample(2)]), Set32(Global(0x0101_2070),Zero), Set32(Global(0x0101_2074),Bits(0x0010_0100)), Answer(0x0097_ae90, &[Bits(0x1000), Sample(4), Sample(6)]), Answer(0x0056_6950, &[Bits(0x20)]), Answer(0x008c_1740, &[Bits(0x0024_3006)]), Answer(0x0097_9e40, &[Sample(11)]), Answer(0x0097_ac30, &[Sample(12)])]], true).run().assert_same();
 }
 
 #[test]
@@ -5518,7 +5520,9 @@ fn combatactions_invoke_set_action_procedure_paths() {
         &[
             &[
                 Arguments(&[Sample(0), Sample(1), Sample(2)]),
-                Answer(0x0040_1000, &[Zero]),
+                Answer(0x0040_1000, &[Zero, Zero]),
+                Answer(0x0098_0110, &[Sample(5)]),
+                Answer(0x0098_01b0, &[Sample(10)]),
             ],
             &[
                 Arguments(&[Sample(0), Sample(1), Sample(2)]),
@@ -5554,13 +5558,16 @@ fn combatactions_invoke_set_action_procedure_2_paths() {
         &[
             &[
                 Arguments(&[Sample(0), Sample(1), Sample(2)]),
-                Answer(0x0040_1000, &[Zero]),
+                Answer(0x0040_1000, &[Zero, Zero]),
+                Answer(0x0098_0110, &[Sample(5)]),
+                Answer(0x0098_01b0, &[Sample(8)]),
             ],
             &[
                 Arguments(&[Sample(0), Sample(1), Sample(2)]),
                 Answer(0x0040_1000, &[Bits(1), Zero]),
                 Answer(0x009d_0890, &[Sample(4)]),
                 Answer(0x0098_0110, &[Sample(5)]),
+                Answer(0x0098_01b0, &[Sample(8)]),
             ],
             &[
                 Arguments(&[Sample(0), Sample(1), Sample(2)]),
@@ -5588,6 +5595,7 @@ fn combatactions_invoke_set_action_procedure_3_paths() {
             &[
                 Arguments(&[Sample(0), Sample(1), Sample(2)]),
                 Answer(0x0040_1000, &[Zero]),
+                Answer(0x0098_0110, &[Sample(5)]),
             ],
             &[
                 Arguments(&[Sample(0), Sample(1), Sample(2)]),
@@ -5612,13 +5620,16 @@ fn combat_action_attack_grenade_execute_paths() {
         &[
             &[
                 Arguments(&[Sample(0), Sample(1), Sample(2)]),
-                Answer(0x0040_1000, &[Zero]),
+                Answer(0x0040_1000, &[Zero, Zero]),
+                Answer(0x0098_0110, &[Sample(5)]),
+                Answer(0x0098_01b0, &[Sample(8)]),
             ],
             &[
                 Arguments(&[Sample(0), Sample(1), Sample(2)]),
                 Answer(0x0040_1000, &[Bits(1), Zero]),
                 Answer(0x009c_adf0, &[Sample(4)]),
                 Answer(0x0098_0110, &[Sample(5)]),
+                Answer(0x0098_01b0, &[Sample(8)]),
             ],
             &[
                 Arguments(&[Sample(0), Sample(1), Sample(2)]),
@@ -5650,7 +5661,9 @@ fn combat_action_attack_grenade_from_cover_execute_paths() {
         &[
             &[
                 Arguments(&[Sample(0), Sample(1), Sample(2)]),
-                Answer(0x0040_1000, &[Zero]),
+                Answer(0x0040_1000, &[Zero, Zero]),
+                Answer(0x0098_0110, &[Sample(5)]),
+                Answer(0x0098_01b0, &[Sample(10)]),
             ],
             &[
                 Arguments(&[Sample(0), Sample(1), Sample(2)]),
@@ -5690,6 +5703,8 @@ fn combat_action_move_and_switch_to_melee_execute_paths() {
                 Answer(0x0058_6150, &[Sample(4)]),
                 Answer(0x0097_c150, &[Sample(5)]),
                 Answer(0x0040_1000, &[Zero]),
+                Answer(0x0098_0270, &[Sample(8)]),
+                Answer(0x0071_4d70, &[Sample(9)]),
             ],
             &[
                 Arguments(&[Sample(0), Sample(1), Sample(2)]),
@@ -5719,6 +5734,8 @@ fn combatactions_invoke_set_action_procedure_4_paths() {
             &[
                 Arguments(&[Sample(0), Sample(1), Sample(2)]),
                 Answer(0x0040_1000, &[Zero]),
+                Answer(0x0098_0110, &[Sample(5)]),
+                Answer(0x0097_bed0, &[Sample(6)]),
             ],
             &[
                 Arguments(&[Sample(0), Sample(1), Sample(2)]),
@@ -5736,7 +5753,7 @@ fn combatactions_invoke_set_action_procedure_4_paths() {
 
 #[test]
 fn combat_action_move_and_attack_ranged_get_cost_paths() {
-    Diff::new(entry!(0x0097_c310, combat_behavior::combat_action_move_and_attack_ranged_get_cost(Ptr, u32, u32) -> f32)).with_paths(&[&[Arguments(&[Sample(0), Sample(1), Sample(2)]), Set32(Global(0x0108_cb10),Bits(0x3f88_2410)), Answer(0x0097_ac30, &[Bits(0x406e_1080)])], &[Arguments(&[Sample(0), Sample(1), Sample(2)]), Set32(Global(0x0108_cb10),Bits(0x4020_00ae)), Answer(0x0097_ac30, &[Bits(0xc080_204c)]), Answer(0x0097_ae90, &[Zero])], &[Arguments(&[Sample(0), Sample(1), Sample(2)]), Set32(Global(0x0108_cb10),Bits(0x4020_00ae)), Answer(0x0097_ac30, &[Bits(0xc080_204c)]), Answer(0x0097_ae90, &[Bits(0x0010_0000), Sample(6)]), Answer(0x0056_6950, &[Zero])], &[Arguments(&[Sample(0), Sample(1), Sample(2)]), Set32(Global(0x0108_cb10),Bits(0x4020_00ae)), Set32(Global(0x0101_2070),Zero), Set32(Global(0x0101_2074),Zero), Answer(0x0097_ac30, &[Bits(0xc080_204c)]), Answer(0x0097_ae90, &[Bits(0x1000), Sample(6), Sample(8)]), Answer(0x0056_6950, &[Bits(0x10)]), Answer(0x008c_1740, &[Zero])], &[Arguments(&[Sample(0), Sample(1), Sample(2)]), Set32(Global(0x0108_cb10),Bits(0x7f06_0080)), Set32(Global(0x0101_2070),Zero), Set32(Global(0x0101_2074),Bits(0x8080_0002)), Answer(0x0097_ac30, &[Bits(0x7f80_004c)]), Answer(0x0097_ae90, &[Bits(1), Sample(6), Sample(8)]), Answer(0x0056_6950, &[Bits(1)]), Answer(0x008c_1740, &[Bits(0x0057_1d09)]), Answer(0x0097_9e40, &[Sample(12)])]], true).run().assert_same();
+    Diff::new(entry!(0x0097_c310, combat_behavior::combat_action_move_and_attack_ranged_get_cost(Ptr, u32, u32) -> f32)).with_paths(&[&[Arguments(&[Sample(0), Sample(1), Sample(2)]), Set32(Global(0x0108_cb10),Bits(0x3f88_2410)), Answer(0x0097_ac30, &[Bits(0x406e_1080)])], &[Arguments(&[Sample(0), Sample(1), Sample(2)]), Set32(Global(0x0108_cb10),Bits(0x4020_00ae)), Answer(0x0097_ac30, &[Bits(0xc080_204c)]), Answer(0x0097_ae90, &[Zero]), Answer(0x0097_9e40, &[Sample(12)])], &[Arguments(&[Sample(0), Sample(1), Sample(2)]), Set32(Global(0x0108_cb10),Bits(0x4020_00ae)), Answer(0x0097_ac30, &[Bits(0xc080_204c)]), Answer(0x0097_ae90, &[Bits(0x0010_0000), Sample(6)]), Answer(0x0056_6950, &[Zero]), Answer(0x0097_9e40, &[Sample(12)])], &[Arguments(&[Sample(0), Sample(1), Sample(2)]), Set32(Global(0x0108_cb10),Bits(0x4020_00ae)), Set32(Global(0x0101_2070),Zero), Set32(Global(0x0101_2074),Zero), Answer(0x0097_ac30, &[Bits(0xc080_204c)]), Answer(0x0097_ae90, &[Bits(0x1000), Sample(6), Sample(8)]), Answer(0x0056_6950, &[Bits(0x10)]), Answer(0x008c_1740, &[Zero])], &[Arguments(&[Sample(0), Sample(1), Sample(2)]), Set32(Global(0x0108_cb10),Bits(0x7f06_0080)), Set32(Global(0x0101_2070),Zero), Set32(Global(0x0101_2074),Bits(0x8080_0002)), Answer(0x0097_ac30, &[Bits(0x7f80_004c)]), Answer(0x0097_ae90, &[Bits(1), Sample(6), Sample(8)]), Answer(0x0056_6950, &[Bits(1)]), Answer(0x008c_1740, &[Bits(0x0057_1d09)]), Answer(0x0097_9e40, &[Sample(12)])]], true).run().assert_same();
 }
 
 #[test]
@@ -5755,6 +5772,8 @@ fn combat_action_move_and_attack_grenade_execute_paths() {
             &[
                 Arguments(&[Sample(0), Sample(1), Sample(2)]),
                 Answer(0x0040_1000, &[Zero]),
+                Answer(0x0098_0110, &[Sample(5)]),
+                Answer(0x0097_bed0, &[Sample(6)]),
             ],
             &[
                 Arguments(&[Sample(0), Sample(1), Sample(2)]),
@@ -5788,10 +5807,14 @@ fn combatactions_invoke_add_background_procedure_paths() {
                 Answer(0x0058_6150, &[Sample(3)]),
                 Answer(0x0097_c150, &[Sample(4)]),
                 Answer(0x0040_1000, &[Zero]),
+                Answer(0x0098_0270, &[Sample(7)]),
+                Answer(0x0071_4d70, &[Sample(8)]),
             ],
             &[
                 Arguments(&[Sample(0), Sample(1), Bits(6)]),
                 Answer(0x0040_1000, &[Zero]),
+                Answer(0x0098_0270, &[Sample(7)]),
+                Answer(0x0071_4d70, &[Sample(8)]),
             ],
             &[
                 Arguments(&[Sample(0), Sample(1), Zero]),
@@ -5811,7 +5834,7 @@ fn combatactions_invoke_add_background_procedure_paths() {
 
 #[test]
 fn combat_action_switch_weapon_get_cost_paths() {
-    Diff::new(entry!(0x0097_c8e0, combat_behavior::combat_action_switch_weapon_get_cost(Ptr, u32, u32) -> f32)).with_paths(&[&[Arguments(&[Sample(0), Sample(1), Zero]), Answer(0x0097_ae90, &[Zero])], &[Arguments(&[Sample(0), Sample(1), Zero]), Answer(0x0097_ae90, &[Bits(1), Sample(4)]), Answer(0x0056_6950, &[Zero])], &[Arguments(&[Sample(0), Sample(1), Zero]), Set32(Global(0x0101_2070),Zero), Set32(Global(0x0101_2074),Zero), Answer(0x0097_ae90, &[Bits(1), Sample(4), Sample(6)]), Answer(0x0056_6950, &[Bits(1)]), Answer(0x008c_1740, &[Zero]), Answer(0x0058_6150, &[Sample(10)]), Answer(0x0097_c150, &[Zero]), Answer(0x0097_9e40, &[Sample(14)])], &[Arguments(&[Sample(0), Sample(1), Zero]), Set32(Global(0x0101_2070),Zero), Set32(Global(0x0101_2074),Bits(0x8010_0100)), Answer(0x0097_ae90, &[Bits(0x0200_0000), Sample(4), Sample(6)]), Answer(0x0056_6950, &[Bits(8)]), Answer(0x008c_1740, &[Bits(0x0440_d181)]), Answer(0x0097_9e40, &[Sample(14)])], &[Arguments(&[Sample(0), Sample(1), Bits(6)]), Set32(Global(0x0101_2070),Bits(0x2000_0000)), Set32(Global(0x0101_2074),Bits(0x3ff0_4001)), Answer(0x0097_ae90, &[Bits(0x4000_0000), Sample(4), Sample(6)]), Answer(0x0056_6950, &[Bits(0x80)]), Answer(0x008c_1740, &[Bits(0x3f82_0009)]), Answer(0x0097_9e40, &[Sample(14)])], &[Arguments(&[Sample(0), Sample(1), Zero]), Set32(Global(0x0101_2070),Bits(0x8000_0000)), Set32(Global(0x0101_2074),Bits(0x3ff0_4181)), Set32(Global(0x0108_cb10),Sample(13)), Answer(0x0097_ae90, &[Bits(0x1000_0000), Sample(4), Sample(6)]), Answer(0x0056_6950, &[Bits(8)]), Answer(0x008c_1740, &[Bits(0x3f82_0c0c)]), Answer(0x0058_6150, &[Sample(10)]), Answer(0x0097_c150, &[Bits(0x8000)]), Answer(0x0064_50c0, &[Zero])]], true).run().assert_same();
+    Diff::new(entry!(0x0097_c8e0, combat_behavior::combat_action_switch_weapon_get_cost(Ptr, u32, u32) -> f32)).with_paths(&[&[Arguments(&[Sample(0), Sample(1), Zero]), Answer(0x0097_ae90, &[Zero]), Answer(0x0097_9e40, &[Sample(14)])], &[Arguments(&[Sample(0), Sample(1), Zero]), Answer(0x0097_ae90, &[Bits(1), Sample(4)]), Answer(0x0056_6950, &[Zero]), Answer(0x0097_9e40, &[Sample(14)])], &[Arguments(&[Sample(0), Sample(1), Zero]), Set32(Global(0x0101_2070),Zero), Set32(Global(0x0101_2074),Zero), Answer(0x0097_ae90, &[Bits(1), Sample(4), Sample(6)]), Answer(0x0056_6950, &[Bits(1)]), Answer(0x008c_1740, &[Zero]), Answer(0x0058_6150, &[Sample(10)]), Answer(0x0097_c150, &[Zero]), Answer(0x0097_9e40, &[Sample(14)])], &[Arguments(&[Sample(0), Sample(1), Zero]), Set32(Global(0x0101_2070),Zero), Set32(Global(0x0101_2074),Bits(0x8010_0100)), Answer(0x0097_ae90, &[Bits(0x0200_0000), Sample(4), Sample(6)]), Answer(0x0056_6950, &[Bits(8)]), Answer(0x008c_1740, &[Bits(0x0440_d181)]), Answer(0x0097_9e40, &[Sample(14)])], &[Arguments(&[Sample(0), Sample(1), Bits(6)]), Set32(Global(0x0101_2070),Bits(0x2000_0000)), Set32(Global(0x0101_2074),Bits(0x3ff0_4001)), Answer(0x0097_ae90, &[Bits(0x4000_0000), Sample(4), Sample(6)]), Answer(0x0056_6950, &[Bits(0x80)]), Answer(0x008c_1740, &[Bits(0x3f82_0009)]), Answer(0x0097_9e40, &[Sample(14)])], &[Arguments(&[Sample(0), Sample(1), Zero]), Set32(Global(0x0101_2070),Bits(0x8000_0000)), Set32(Global(0x0101_2074),Bits(0x3ff0_4181)), Set32(Global(0x0108_cb10),Sample(13)), Answer(0x0097_ae90, &[Bits(0x1000_0000), Sample(4), Sample(6)]), Answer(0x0056_6950, &[Bits(8)]), Answer(0x008c_1740, &[Bits(0x3f82_0c0c)]), Answer(0x0058_6150, &[Sample(10)]), Answer(0x0097_c150, &[Bits(0x8000)]), Answer(0x0064_50c0, &[Zero])]], true).run().assert_same();
 }
 
 #[test]
@@ -5825,6 +5848,7 @@ fn combat_action_search_execute_paths() {
             &[
                 Arguments(&[Sample(0), Sample(1), Sample(2)]),
                 Answer(0x0040_1000, &[Zero]),
+                Answer(0x0098_01b0, &[Sample(5)]),
             ],
             &[
                 Arguments(&[Sample(0), Sample(1), Sample(2)]),
@@ -5857,6 +5881,7 @@ fn combat_action_use_combat_item_execute_paths() {
                 Answer(0x0058_6150, &[Sample(3)]),
                 Answer(0x0097_d110, &[Bits(1)]),
                 Answer(0x0040_1000, &[Zero]),
+                Answer(0x0098_0110, &[Sample(7)]),
             ],
             &[
                 Arguments(&[Sample(0), Sample(1), Sample(2)]),
@@ -8151,7 +8176,7 @@ fn get_targeted_point_paths() {
 
 #[test]
 fn door_in_path_filter_can_cross_edge_paths() {
-    Diff::new(entry!(0x009e_26d0, combat_behavior::door_in_path_filter_can_cross_edge(Ptr, u32, u16, u32, u32, u16, u32) -> bool)).family(&AI).with_paths(&[&[Arguments(&[Zero, Sample(1), Sample(2), Sample(3), Sample(4), Sample(5), Sample(6)]), Answer(0x0055_82f0, &[Sample(7)]), Answer(0x0069_1140, &[Zero])], &[Arguments(&[At(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5), Sample(6)]), Region(0,8), Region(9,4), Set32(Member(0,4),Bits(1)), Set32(Member(9,0),Bits(1)), Answer(0x0055_82f0, &[Sample(7), Sample(12)]), Answer(0x0069_1140, &[Bits(0x20), Zero]), Answer(0x0069_9af0, &[At(9)])], &[Arguments(&[Bits(0x3430_0000), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5), Sample(6)]), Answer(0x0055_82f0, &[Sample(7)]), Answer(0x0069_1140, &[Bits(0x20)]), Answer(0x0069_9af0, &[Zero])], &[Arguments(&[At(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5), Sample(6)]), Region(0,8), Region(9,4), Set32(Member(0,4),Zero), Set32(Member(9,0),Bits(1)), Answer(0x0055_82f0, &[Sample(7), Sample(12)]), Answer(0x0069_1140, &[Bits(0x20), Zero]), Answer(0x0069_9af0, &[At(9)])], &[Arguments(&[At(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5), Sample(6)]), Region(0,8), Region(9,4), Region(14,4), Set32(Member(0,4),Zero), Set32(Member(9,0),Zero), Set32(Member(14,0),Bits(0x0400_0000)), Answer(0x0055_82f0, &[Sample(7), Sample(12)]), Answer(0x0069_1140, &[Bits(0x20), Bits(0x40)]), Answer(0x0069_9af0, &[At(9), At(14)])], &[Arguments(&[At(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5), Sample(6)]), Region(0,8), Region(9,4), Set32(Member(0,4),Zero), Set32(Member(9,0),Zero), Answer(0x0055_82f0, &[Sample(7), Sample(12)]), Answer(0x0069_1140, &[Bits(0x20), Bits(0x40)]), Answer(0x0069_9af0, &[At(9), Zero])], &[Arguments(&[At(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5), Sample(6)]), Region(0,8), Region(9,4), Region(14,4), Set32(Member(0,4),Zero), Set32(Member(9,0),Zero), Set32(Member(14,0),Zero), Answer(0x0055_82f0, &[Sample(7), Sample(12)]), Answer(0x0069_1140, &[Bits(0x20), Bits(0x40)]), Answer(0x0069_9af0, &[At(9), At(14)])], &[Arguments(&[At(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5), Sample(6)]), Region(0,0xb), Region(9,4), Region(14,4), Set32(Member(0,4),Bits(0x2000_0000)), Set32(Member(9,0),Zero), Set32(Member(14,0),Bits(0x2000_0000)), Answer(0x0055_82f0, &[Sample(7), Sample(12)]), Answer(0x0069_1140, &[Bits(0x20), Bits(0x40)]), Answer(0x0069_9af0, &[At(9), At(14)])], &[Arguments(&[At(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5), Sample(6)]), Region(0,0xb), Region(9,4), Region(14,4), Set32(Member(0,4),Bits(0x2080_0000)), Set32(Member(9,0),Zero), Set32(Member(14,0),Bits(0x2000_0000)), Answer(0x0055_82f0, &[Sample(7), Sample(12)]), Answer(0x0069_1140, &[Bits(0x20), Bits(0x40)]), Answer(0x0069_9af0, &[At(9), At(14)])], &[Arguments(&[At(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5), Sample(6)]), Region(0,0xb), Region(9,4), Region(14,4), Set32(Member(0,4),Bits(0x2000_0000)), Set32(Member(9,0),Bits(0x2000_0000)), Set32(Member(14,0),Bits(0x2000_8000)), Answer(0x0055_82f0, &[Sample(7), Sample(12)]), Answer(0x0069_1140, &[Bits(0x20), Bits(0x40)]), Answer(0x0069_9af0, &[At(9), At(14)])]], false).run().assert_same();
+    Diff::new(entry!(0x009e_26d0, combat_behavior::door_in_path_filter_can_cross_edge(Ptr, u32, u16, u32, u32, u16, u32) -> bool)).family(&AI).with_paths(&[&[Arguments(&[At(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5), Sample(6)]), Region(0,0xb), Answer(0x0055_82f0, &[Sample(7), Sample(12)]), Answer(0x0069_1140, &[Zero, Zero])], &[Arguments(&[At(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5), Sample(6)]), Region(0,0xb), Region(9,4), Set32(Member(0,4),Bits(1)), Set32(Member(9,0),Bits(1)), Answer(0x0055_82f0, &[Sample(7), Sample(12)]), Answer(0x0069_1140, &[Bits(0x20), Zero]), Answer(0x0069_9af0, &[At(9)])], &[Arguments(&[At(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5), Sample(6)]), Region(0,0xb), Answer(0x0055_82f0, &[Sample(7), Sample(12)]), Answer(0x0069_1140, &[Bits(0x20), Zero]), Answer(0x0069_9af0, &[Zero])], &[Arguments(&[At(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5), Sample(6)]), Region(0,0xb), Region(9,4), Set32(Member(0,4),Zero), Set32(Member(9,0),Bits(1)), Answer(0x0055_82f0, &[Sample(7), Sample(12)]), Answer(0x0069_1140, &[Bits(0x20), Zero]), Answer(0x0069_9af0, &[At(9)])], &[Arguments(&[At(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5), Sample(6)]), Region(0,0xb), Region(9,4), Region(14,4), Set32(Member(0,4),Zero), Set32(Member(9,0),Zero), Set32(Member(14,0),Bits(0x0400_0000)), Answer(0x0055_82f0, &[Sample(7), Sample(12)]), Answer(0x0069_1140, &[Bits(0x20), Bits(0x40)]), Answer(0x0069_9af0, &[At(9), At(14)])], &[Arguments(&[At(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5), Sample(6)]), Region(0,0xb), Region(9,4), Set32(Member(0,4),Zero), Set32(Member(9,0),Zero), Answer(0x0055_82f0, &[Sample(7), Sample(12)]), Answer(0x0069_1140, &[Bits(0x20), Bits(0x40)]), Answer(0x0069_9af0, &[At(9), Zero])], &[Arguments(&[At(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5), Sample(6)]), Region(0,0xb), Region(9,4), Region(14,4), Set32(Member(0,4),Zero), Set32(Member(9,0),Zero), Set32(Member(14,0),Zero), Answer(0x0055_82f0, &[Sample(7), Sample(12)]), Answer(0x0069_1140, &[Bits(0x20), Bits(0x40)]), Answer(0x0069_9af0, &[At(9), At(14)])], &[Arguments(&[At(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5), Sample(6)]), Region(0,0xb), Region(9,4), Region(14,4), Set32(Member(0,4),Bits(0x2000_0000)), Set32(Member(9,0),Zero), Set32(Member(14,0),Bits(0x2000_0000)), Answer(0x0055_82f0, &[Sample(7), Sample(12)]), Answer(0x0069_1140, &[Bits(0x20), Bits(0x40)]), Answer(0x0069_9af0, &[At(9), At(14)])], &[Arguments(&[At(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5), Sample(6)]), Region(0,0xb), Region(9,4), Region(14,4), Set32(Member(0,4),Bits(0x2080_0000)), Set32(Member(9,0),Zero), Set32(Member(14,0),Bits(0x2000_0000)), Answer(0x0055_82f0, &[Sample(7), Sample(12)]), Answer(0x0069_1140, &[Bits(0x20), Bits(0x40)]), Answer(0x0069_9af0, &[At(9), At(14)])], &[Arguments(&[At(0), Sample(1), Sample(2), Sample(3), Sample(4), Sample(5), Sample(6)]), Region(0,0xb), Region(9,4), Region(14,4), Set32(Member(0,4),Bits(0x2000_0000)), Set32(Member(9,0),Bits(0x2000_0000)), Set32(Member(14,0),Bits(0x2000_8000)), Answer(0x0055_82f0, &[Sample(7), Sample(12)]), Answer(0x0069_1140, &[Bits(0x20), Bits(0x40)]), Answer(0x0069_9af0, &[At(9), At(14)])]], false).run().assert_same();
 }
 
 #[test]

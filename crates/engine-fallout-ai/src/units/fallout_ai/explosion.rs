@@ -696,7 +696,7 @@ pub fn explosion_initialize(e: &mut Engine, this: Ptr) {
                 }
             }
 
-            explosion_start_sounds(e, this);
+            e.inline_helper().call(0x009b_1090, &args![this]);
             let first_valid = e.call(0x00ad_8ce0, &args![this.addr() + 0xac]).bool();
             // 009ad2c5: JIP's G125 (its own) skips the shake while its hit effects are off; the
             // seam answers 1 to skip (words: the explosion). One load while JIP is not

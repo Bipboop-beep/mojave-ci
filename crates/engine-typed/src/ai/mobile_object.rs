@@ -1420,7 +1420,15 @@ pub fn clean_up_other_mobile_objects(e: &mut Engine, this: Ptr, notify: u8) {
                     )
                 );
             } else if e.vcall(other, 0x220, &[]).bool() {
-                e.call(0x009b_28a0, &args![other, object]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x009b_28a0,
+                    crate::ai::combat_behavior::explosion_clear(
+                        e,
+                        crate::word_as(other),
+                        crate::word_as(object)
+                    )
+                );
             } else if notify != 0 {
                 notify_projectile(e, other, object);
             }

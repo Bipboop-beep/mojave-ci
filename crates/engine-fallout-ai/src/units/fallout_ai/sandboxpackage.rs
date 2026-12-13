@@ -783,7 +783,11 @@ pub fn sand_box_actor_package_data_should_pick_new_procedure(
             return true;
         }
     }
-    if !fn_009f4300(e, this, actor, true) {
+    if !e
+        .inline_helper()
+        .call(0x009f_4300, &args![this, actor, true])
+        .bool()
+    {
         return false;
     }
     if e.mem.u8(base + SHOULD_PICK_NEW_PROCEDURE) != 0 {

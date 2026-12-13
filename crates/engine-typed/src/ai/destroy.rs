@@ -277,7 +277,11 @@ pub fn middlehighprocess_scalar_deleting_destructor_2(
 
 // Typed from 00937130
 pub fn modifierlist_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0093_7f40, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0093_7f40,
+        crate::ai::combat_behavior::modifierlist_update_free(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -345,7 +349,11 @@ pub fn combataction_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags:
 
 // Typed from 0097d740
 pub fn combatcontroller_scalar_deleting_destructor_1(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0097_d770, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0097_d770,
+        crate::ai::combat_behavior::combat_state_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -367,7 +375,11 @@ pub fn combat_planner_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flag
 
 // Typed from 0097fc40
 pub fn combatcontroller_scalar_deleting_destructor_3(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0099_3f70, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0099_3f70,
+        crate::ai::combat_behavior::invoke_operator_delete(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 

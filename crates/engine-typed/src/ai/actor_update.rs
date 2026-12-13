@@ -433,7 +433,15 @@ pub fn remove_detection_actor(e: &mut Engine, this: Ptr, actor: u32, which: i32)
             if previous != 0 {
                 e.with_stack(4, |e, slot| {
                     e.mem.set_u32(slot.addr(), state);
-                    e.call(0x0090_5330, &args![previous, slot]);
+                    engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0090_5330,
+                        crate::ai::combat_behavior::remove_list_item_by_pointer(
+                            e,
+                            crate::word_as(previous),
+                            crate::word_as(slot)
+                        )
+                    );
                 });
                 node = list_next(e, previous);
             } else {

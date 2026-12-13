@@ -114,7 +114,6 @@ const FIND_CLOSE: u32 = 0x00fd_f064;
 const OPEN_SAVE_FILE: u32 = 0x0085_0030;
 const FILE_ENTRY_COMPARE: u32 = 0x0084_fbe0;
 const LIST_SORT: u32 = 0x0083_fd60;
-const LIST_REMOVE: u32 = 0x0090_5330;
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 const LIST_COUNT: u32 = 0x005a_e380;
 const SHOW_NOTICE: u32 = 0x0070_52f0;
@@ -1579,7 +1578,15 @@ pub fn fn_00851620(e: &mut Engine, this: Ptr, entry: Ptr) {
     }
     let removed = e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), entry.addr());
-        e.call(LIST_REMOVE, &args![list, slot]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5330,
+            crate::ai::combat_behavior::remove_list_item_by_pointer(
+                e,
+                crate::word_as(list),
+                crate::word_as(slot)
+            )
+        );
         e.mem.u32(slot.addr())
     });
     if removed != 0 {

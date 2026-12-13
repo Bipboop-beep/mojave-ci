@@ -8,8 +8,6 @@ use engine_core::{args, typed_call, Engine};
 /// The process list the two list functions walk and change (a global `BSSimpleList`-shaped list
 /// at `011dfe14`).
 const PROCESS_LIST: u32 = 0x011d_fe14;
-/// `00905330` (`thiscall`, `RET 4`): takes the address of an item word.
-const LIST_ADD: u32 = 0x0090_5330;
 
 /// The listener's three vtables (at +0, +0x3E0 and +0x410) and the word holding its arrow
 /// (+0x650).
@@ -57,7 +55,15 @@ pub fn add_to_process_list(e: &mut Engine, item: u32) {
     if item != 0 {
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), item);
-            e.call(LIST_ADD, &args![PROCESS_LIST, slot]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5330,
+                crate::ai::combat_behavior::remove_list_item_by_pointer(
+                    e,
+                    crate::word_as(PROCESS_LIST),
+                    crate::word_as(slot)
+                )
+            );
         });
     }
 }

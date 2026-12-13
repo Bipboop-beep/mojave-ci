@@ -660,7 +660,9 @@ pub fn update(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
         0 => fn_009cd430(e, this),
         1 => fn_009cde10(e, this),
         2 => handle_dodge(e, this),
-        3 => fn_009cdf80(e, this),
+        3 => {
+            e.inline_helper().call(0x009c_df80, &args![this]);
+        }
         4 => fn_009ce1d0(e, this),
         _ => {}
     }
@@ -1514,7 +1516,7 @@ pub fn handle_dodge(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
         return;
     }
     e.call(EMPTY_HOOK, &args![t]);
-    check_movement_restrictions_distance(e, this);
+    e.inline_helper().call(0x009c_fc90, &args![this]);
     let target_action = if target == 0 {
         u32::MAX
     } else {
@@ -1661,7 +1663,7 @@ pub fn fn_009cdf00(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
         );
         fn_009ce5b0(e, this, location.addr());
     });
-    fn_009cdf80(e, this);
+    e.inline_helper().call(0x009c_df80, &args![this]);
 }
 
 /// The test `fn_009cdf80` and `fn_009ce1d0` share: with a path goal (and

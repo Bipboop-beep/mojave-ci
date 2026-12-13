@@ -391,12 +391,30 @@ pub fn message_pool_release_node(e: &mut Engine, this: Ptr, node_slot: Ptr) {
         0x0048_3710,
         crate::dispatch::refs::nothing_1(e, crate::word_as(node))
     );
-    e.call(0x008c_a8d0, &args![this, node_slot]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x008c_a8d0,
+        crate::ai::combat_behavior::message_pool_push_free_node(
+            e,
+            crate::word_as(this),
+            crate::word_as(node_slot)
+        )
+    );
 }
 
 // Typed from 008ca7c0
 pub fn message_pool_allocate(e: &mut Engine, this: Ptr, out: Ptr, value: Ptr) -> bool {
-    if !e.call(0x008c_a940, &args![this, out]).bool() {
+    if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x008c_a940,
+        crate::ai::combat_behavior::message_pool_pop_free_node(
+            e,
+            crate::word_as(this),
+            crate::word_as(out)
+        )
+    ))
+    .bool()
+    {
         return false;
     }
     let node = Ptr::<()>::new(e.mem.u32(out.addr()));
@@ -2302,8 +2320,16 @@ pub fn combat_plan_contains_action(e: &mut Engine, this: Ptr, action: u32) -> bo
     if steps == 0 {
         return false;
     }
-    e.call(0x0099_4860, &args![Ptr::<()>::new(steps), action])
-        .bool()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0099_4860,
+        crate::ai::combat_behavior::combatplan_test_step_action(
+            e,
+            crate::word_as(Ptr::<()>::new(steps)),
+            crate::word_as(action)
+        )
+    ))
+    .bool()
 }
 
 // Typed from 00981970
@@ -2332,7 +2358,14 @@ pub fn combatcontroller_invoke_in_order_2(e: &mut Engine, this: Ptr, value: u32)
         super::methods::combatcontroller_update_after_target_change(e, crate::word_as(this))
     );
     e.call(0x0097_d9d0, &args![this]);
-    e.call(0x0097_ff60, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0097_ff60,
+        crate::ai::combat_behavior::combat_controller_determine_power_attack_deltas(
+            e,
+            crate::word_as(this)
+        )
+    );
 }
 
 // Typed from 00982d10
@@ -3046,7 +3079,11 @@ pub fn combat_timer_construct(e: &mut Engine, this: Ptr) -> Ptr {
 // Typed from 00991150
 pub fn ni_pointer_destruct(e: &mut Engine, this: Ptr) {
     const FIELD_38: u32 = 0x38;
-    e.call(0x0099_1310, &args![this, 0u8]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0099_1310,
+        crate::ai::combat_behavior::destruct(e, crate::word_as(this), crate::word_as(0u8))
+    );
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x0045_cec0,
@@ -3298,15 +3335,26 @@ pub fn combatstate_invoke_clear_cover_location(e: &mut Engine, this: Ptr, first:
 // Typed from 00997bf0
 pub fn combatstate_call_member_cover_search_info(e: &mut Engine, this: Ptr) {
     const COVER_SEARCH_INFO: u32 = 0xec;
-    e.call(0x0099_75c0, &args![this.byte_add(COVER_SEARCH_INFO)]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0099_75c0,
+        crate::ai::combat_behavior::combatstate_update_f_radius(
+            e,
+            crate::word_as(this.byte_add(COVER_SEARCH_INFO))
+        )
+    );
 }
 
 // Typed from 00997c10
 pub fn combatstate_call_member_secondary_cover_search_info(e: &mut Engine, this: Ptr) {
     const SECONDARY_COVER_SEARCH_INFO: u32 = 0x128;
-    e.call(
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
         0x0099_75c0,
-        &args![this.byte_add(SECONDARY_COVER_SEARCH_INFO)],
+        crate::ai::combat_behavior::combatstate_update_f_radius(
+            e,
+            crate::word_as(this.byte_add(SECONDARY_COVER_SEARCH_INFO))
+        )
     );
 }
 
@@ -4241,7 +4289,11 @@ pub fn stop_moving(e: &mut Engine, this: Ptr) {
         0x008b_3ab0,
         super::actor_pathing::stop_moving(e, crate::word_as(attacker))
     );
-    e.call(0x009c_fc90, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009c_fc90,
+        crate::ai::combat_behavior::check_movement_restrictions_distance(e, crate::word_as(this))
+    );
 }
 
 // Typed from 009d09a0
@@ -4712,7 +4764,15 @@ pub fn patrol_actor_package_data_init(e: &mut Engine, this: Ptr, actor: u32, pac
         ) != 0)
         {
             let position = e.vcall(actor, SLOT, &args![]).u32();
-            e.call(0x009f_31c0, &args![this, position]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x009f_31c0,
+                crate::ai::combat_behavior::patrol_actor_package_data_resume_repeatable_patrol(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(position)
+                )
+            );
         }
     }
     built

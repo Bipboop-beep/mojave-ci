@@ -106,7 +106,6 @@ const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 const GET_OBJECT_IN_LIST: u32 = 0x004b_fba0;
 const EXTRA_COMPARE_FOR_CONTAINER: u32 = 0x0041_26c0;
 const LIST_APPEND: u32 = 0x005a_e3d0;
-const LIST_REMOVE: u32 = 0x0090_5330;
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TYPE_BOUND_OBJECT: u32 = 0x0118_3108;
 const TYPE_TES_OBJECT_WEAP: u32 = 0x0118_3998;
@@ -942,7 +941,15 @@ pub fn repair_menu_repair_item(e: &mut Engine, _this: Ptr, item: u32) {
             }
         } else if count == 1 {
             let lists = e.mem.u32(entry);
-            e.call(LIST_REMOVE, &args![lists, old_slot]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5330,
+                crate::ai::combat_behavior::remove_list_item_by_pointer(
+                    e,
+                    crate::word_as(lists),
+                    crate::word_as(old_slot)
+                )
+            );
         }
         if stacked || count == 1 {
             let list = e.mem.u32(new_slot);
