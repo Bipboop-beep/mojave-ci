@@ -9198,6 +9198,10 @@ const W_INACTIVE_ISLANDS: u32 = 0x34;
 
 const W_INACTIVE_SIZE: u32 = 0x38;
 
+const W_WATCHDOG: u32 = 0x50;
+
+const OUT_OF_MEMORY_FLAG: u32 = 0x0126_9200;
+
 const W_BROAD_PHASE: u32 = 0x58;
 
 const W_KD_TREE: u32 = 0x5c;
@@ -9357,6 +9361,10 @@ fn havok_step_delta_time() {
         members::reference_lock(e);
         e.register(0x00c9_0490, words_slot);
         let world = hk_world(e);
+        e.map(OUT_OF_MEMORY_FLAG, 4);
+        e.mem.set_u32(OUT_OF_MEMORY_FLAG, 0);
+        let watchdog = object(e, 0x20, &[], &[0]);
+        e.mem.set_u32(world + W_WATCHDOG, watchdog);
         e.mem.set_u32(world + W_LOCK, c.word(1));
         let tree = match c.word(0) {
             0 => 0,
@@ -10966,7 +10974,7 @@ fn havok_hkpworld_init_mt_step() {
         .setup(|e, c| {
             world(e);
             e.map(0x0126_9000, 0x1000);
-            e.mem.set_u32(0x0126_9200, 0);
+            e.mem.set_u32(OUT_OF_MEMORY_FLAG, 0);
             let router = hk_router(e);
             let allocator = object(e, 0x20, &[], &[1]);
             e.mem.set_u32(router + 0x10, allocator);
@@ -10986,7 +10994,7 @@ fn havok_hkpworld_init_mt_step() {
             e.mem.set_u32(simulation + 0xc, world_block);
             let watchdog = object(e, 0x20, &[], &[0]);
             e.mem.set_u32(
-                world_block + 0x50,
+                world_block + W_WATCHDOG,
                 if c.word(0) == 1 { watchdog } else { 0 },
             );
             e.mem.set_u32(world_block + 8, simulation);
