@@ -183,7 +183,7 @@ fn component_motion_tail(e: &mut Engine, this: Ptr, flag: u32, final_vtable: u32
     e.mem.set_u32(me, final_vtable);
 }
 
-fn component_big_array_release(e: &mut Engine, array: u32, element_shift: u32) {
+pub(super) fn component_big_array_release(e: &mut Engine, array: u32, element_shift: u32) {
     const FIELD_4: u32 = 4;
     const FIELD_8: u32 = 8;
     const MASK: u32 = 0x8000_0000;

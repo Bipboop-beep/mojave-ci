@@ -3,7 +3,7 @@ use super::{agent_world, hk_router, object, ret, Diff, Input};
 use engine_core::{entry, Ptr};
 use engine_typed::havok::{deletion, HAVOK};
 
-const OBJECT_BYTES: u32 = 0x180;
+const OBJECT_BYTES: u32 = 0x240;
 const SIZE: u32 = 4;
 const AFTER_DESTRUCTION: u16 = 0x8123;
 const ALLOCATOR: u32 = 0x10;
@@ -12,6 +12,8 @@ const ALLOCATOR: u32 = 0x10;
 enum Base {
     Body(u32),
     Native,
+    Simulation,
+    Entity,
     Socket,
     Contact,
     VersionPatchManager,
@@ -27,8 +29,11 @@ trait DeletionDiff {
 impl DeletionDiff for Diff {
     fn with_delete(self, adjustment: u32, base: Base) -> Self {
         let diff = match base {
-            Base::Statistics(_) => self.family(&HAVOK).goes_by_address(&[0x00a2_9680]),
+            Base::Simulation | Base::Statistics(_) => {
+                self.family(&HAVOK).goes_by_address(&[0x00a2_9680])
+            }
             Base::Contact
+            | Base::Entity
             | Base::Native
             | Base::VersionPatchManager
             | Base::Socket
@@ -43,7 +48,11 @@ impl DeletionDiff for Diff {
                 let heap = object(e, 8, &[(8, FREE), (0x10, FREE)], &[0]);
                 e.register(FREE, |_, _| ret(0));
                 e.mem.set_u32(router + ALLOCATOR, heap);
-                let this = e.mem.alloc(OBJECT_BYTES);
+                let this = if matches!(base, Base::Entity) {
+                    super::destructible_body(e)
+                } else {
+                    e.mem.alloc(OBJECT_BYTES)
+                };
                 e.mem.set_u16(this + SIZE, 0x3456);
                 match base {
                     Base::Body(address) => {
@@ -53,11 +62,18 @@ impl DeletionDiff for Diff {
                         });
                     }
                     Base::Contact
+                    | Base::Entity
                     | Base::Native
+                    | Base::Simulation
                     | Base::Socket
                     | Base::VersionPatchManager
                     | Base::Statistics(_)
                     | Base::Listener => {
+                        if matches!(base, Base::Simulation) {
+                            e.register(0x00fd_f058, |_, _| ret(0));
+                            e.register(0x00cb_1a60, |_, _| ret(0));
+                            e.mem.set_u32(this + 0x44, u32::MAX);
+                        }
                         if matches!(base, Base::Socket) {
                             const SOCKET: u32 = 0x20;
                             const CLOSE: u32 = 0x00fd_f33c;
@@ -139,8 +155,7 @@ fn deletion_from_00c68bc0() {
     Diff::new(
         entry!(0x00c7_e970,deletion::bhkragdollcontroller_deleting_destructor(Ptr,u8) -> Ptr),
     )
-    .family(&HAVOK)
-    .with_delete(0, Base::Body(0x00c7_dc40))
+    .with_delete(0, Base::Native)
     .run()
     .assert_same();
     Diff::new(entry!(0x00c9_9fb0,deletion::hkdebugdisplay_deleting_destructor(Ptr,u8) -> Ptr))
@@ -156,8 +171,7 @@ fn deletion_from_00c68bc0() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00c9_d490,deletion::hkpentity_deleting_destructor_3(Ptr,u8) -> Ptr))
-        .family(&HAVOK)
-        .with_delete(0, Base::Body(0x00c9_cf60))
+        .with_delete(0, Base::Entity)
         .run()
         .assert_same();
     Diff::new(entry!(0x00c9_e1b0,deletion::deleting_destructor_1(Ptr,u8) -> Ptr))
@@ -263,8 +277,7 @@ fn deletion_from_00cfcc30() {
     Diff::new(
         entry!(0x00d0_4320,deletion::hkpmultithreadedsimulation_deleting_destructor(Ptr,u8) -> Ptr),
     )
-    .family(&HAVOK)
-    .with_delete(0, Base::Body(0x00d0_2da0))
+    .with_delete(0, Base::Simulation)
     .run()
     .assert_same();
     Diff::new(entry!(0x00d0_6c00,deletion::hkpphysicssystem_deleting_destructor(Ptr,u8) -> Ptr))
@@ -290,8 +303,7 @@ fn deletion_from_00cfcc30() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00d0_bbf0,deletion::deleting_destructor_10(Ptr,u8) -> Ptr))
-        .family(&HAVOK)
-        .with_delete(0, Base::Body(0x00d0_bb20))
+        .with_delete(0, Base::Native)
         .run()
         .assert_same();
     Diff::new(
@@ -1091,18 +1103,15 @@ fn adjustment_from_00ca4510() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00d0_bbc0,deletion::delete_from_secondary_base_19(Ptr,u32) -> u32))
-        .family(&HAVOK)
-        .with_delete(0x8, Base::Body(0x00d0_bb20))
+        .with_delete(0x8, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00d0_bbd0,deletion::delete_from_secondary_base_20(Ptr,u32) -> u32))
-        .family(&HAVOK)
-        .with_delete(0xc, Base::Body(0x00d0_bb20))
+        .with_delete(0xc, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00d0_bbe0,deletion::delete_from_secondary_base_21(Ptr,u32) -> u32))
-        .family(&HAVOK)
-        .with_delete(0x10, Base::Body(0x00d0_bb20))
+        .with_delete(0x10, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00d2_6870,deletion::delete_from_secondary_base_22(Ptr,u32) -> u32))

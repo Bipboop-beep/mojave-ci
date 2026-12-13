@@ -1,9 +1,10 @@
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
 use super::components::{
-    component_allocator, component_free_havok_array, component_move_small_array,
-    component_release_havok_array,
+    component_allocator, component_big_array_release, component_free_havok_array,
+    component_move_small_array, component_release_havok_array,
 };
+
 fn component_object_is_registered(e: &mut Engine, object: Ptr) -> bool {
     const FIELD_C: u32 = 0xc;
     const MASK: u32 = 2;
@@ -31,28 +32,6 @@ fn component_small_array_free_block(e: &mut Engine, array: u32, element_size: u3
             &args![data, (capacity & MASK_2) * element_size],
         );
     }
-}
-
-fn component_big_array_release(e: &mut Engine, array: u32, element_shift: u32) {
-    const FIELD_4: u32 = 4;
-    const FIELD_8: u32 = 8;
-    const MASK: u32 = 0x8000_0000;
-    const SLOT: u32 = 0x10;
-    const MASK_2: u32 = 0x3fff_ffff;
-    const RECORD: u32 = 0x8000_0000;
-    let allocator = component_allocator(e);
-    e.mem.set_u32(array + FIELD_4, 0);
-    let capacity = e.mem.u32(array + FIELD_8);
-    if (capacity & MASK) == 0 {
-        let data = e.mem.u32(array);
-        e.vcall(
-            allocator,
-            SLOT,
-            &args![data, (capacity & MASK_2) << element_shift],
-        );
-    }
-    e.mem.set_u32(array, 0);
-    e.mem.set_u32(array + FIELD_8, RECORD);
 }
 
 fn component_release_pairs(e: &mut Engine, array: u32) {

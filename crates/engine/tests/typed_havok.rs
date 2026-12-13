@@ -271,6 +271,8 @@ impl Hk for Diff {
                 0x00c8_76f0,
                 0x00c8_7700,
                 0x00cb_1260,
+                0x00d0_4420,
+                0x00ec_44d0,
                 0x00c9_e820,
                 0x00ba_87d0,
             ])
@@ -3568,6 +3570,8 @@ fn record_slot(e: &mut Engine, a: &[u32]) -> Ret {
 fn allocator(e: &mut Engine) -> u32 {
     let o = object(e, 0x20, &[], &[]);
     let vt = e.mem.u32(o);
+    e.mem.set_u32(vt + 4, WHEEL_ALLOCATE_SLOT);
+    e.register_double(WHEEL_ALLOCATE_SLOT, |e, a| ret(e.mem.alloc(a[1])));
     e.mem.set_u32(vt + 0x14, 0x00ff_3014);
     e.mem.set_u32(vt + 0xc, 0x00ff_300c);
     e.register(0x00ff_3014, |e, a| {
@@ -11495,7 +11499,7 @@ fn havok_hkp_world_add_physics_system() {
         let entity_data = block(e, 0x20, &[0; 8]);
         let entity = object(e, 0x220, &[], &[0x3333_3333; 0x87]);
         empty_entity_listeners(e, entity);
-        e.mem.set_u32(entity.wrapping_add(0x10), 0x7777_0000);
+        cached_shape(e, world, entity);
         let motion = e.mem.alloc(0x10);
         e.mem.set_u32(entity.wrapping_add(0x18), motion);
         let entities: Vec<u32> = match c.word(0) {
@@ -11867,7 +11871,7 @@ fn havok_world_remove_all() {
             let body = object(e, 0x220, &[], &[0x5555_5555; 0x87]);
             empty_entity_listeners(e, body);
             island_for_entity(e, body);
-            e.mem.set_u32(body + 0x10, 0x7777_0000);
+            cached_shape(e, w, body);
             e.mem.set_u32(body + 0x54, 0);
             let motion = e.mem.alloc(0x10);
             e.mem.set_u32(body + 0x18, motion);
@@ -12090,8 +12094,6 @@ const WORLD_K_DELETE_CRITICAL_SECTION: u32 = 0x00fd_f058;
 const WORLD_K_REMOVE_ALL: u32 = 0x00c9_3580;
 
 const WORLD_K_REMOVE_ENTITY: u32 = 0x00c9_1620;
-
-const WORLD_K_REMOVE_ISLAND_FROM_DIRTY_LIST: u32 = 0x00cb_3fd0;
 
 const WORLD_K_DISPATCH_RECORD_DESTRUCT: u32 = 0x00cf_7060;
 
@@ -12561,7 +12563,7 @@ fn havok_world_destructor() {
     // and the kd-tree manager.
     Diff::new(entry!(0x00c9_3e50, hkpworld_k::destructor(Ptr)))
         .allow_nan_payloads()
-        .goes_by_address(&[0x00cf_7060])
+        .goes_by_address(&[0x00cf_7060, 0x00cb_3fd0])
         .goes_by_address(&[0x00cf_75f0, 0x00d0_0e80])
         .max_calls(MAX_CALLS)
         .inputs(&[
@@ -12605,6 +12607,7 @@ fn havok_world_destructor() {
                 e.mem.set_u32(w + 0x50, 0x6666);
             }
             let fixed_island = object(e, 0x60, &[], &[0; 0x10]);
+            e.mem.set_u16(fixed_island + 0x22, u16::MAX);
             e.mem.set_u32(w + 0x20, fixed_island);
             e.mem.set_u32(w + 0x24, 0x7777);
             if c.word(3) != 0 {
@@ -12649,7 +12652,6 @@ fn havok_world_destructor() {
                 WORLD_K_DELETE_CRITICAL_SECTION,
                 WORLD_K_REMOVE_ALL,
                 WORLD_K_REMOVE_ENTITY,
-                WORLD_K_REMOVE_ISLAND_FROM_DIRTY_LIST,
                 WORLD_K_REMOVE_REFERENCE,
                 WORLD_K_DISPATCH_RECORD_DESTRUCT,
                 WORLD_K_OPERATION_QUEUE_DESTRUCT,
@@ -16786,6 +16788,7 @@ fn havok_wind_listener_scalar_deleting_destructor() {
 /// the update calls. Answers the listener.
 fn wind_scene(e: &mut Engine, c: &Case, nodes: u32) -> u32 {
     e.map(0x0100_0000, 0x0030_0000);
+    motion_world(e);
     let strength = if c.word(0) != 0 { c.f32(5) } else { 0.0 };
     let phase = match c.word(4) % 4 {
         0 => 1.5f32,
@@ -21859,6 +21862,7 @@ fn havok_transform_shape_matrix3_renormalize() {
             e.mem.write(a[0], &row);
             Ret::default()
         });
+        motion_world(e);
         rotation_quaternion(e);
         let this = e.mem.alloc(0x40);
         for index in 0..13 {
@@ -21958,6 +21962,7 @@ fn havok_transform_shape_load_binary() {
         .setup(|e, c| {
             e.register_double(TR_STREAM_READ, |_, _| Ret::default());
             e.register_double(TR_SHAPE_LOAD, |_, _| Ret::default());
+            motion_world(e);
             rotation_quaternion(e);
             e.register_double(TR_COPY_VECTOR, |e, a| {
                 let row = e.mem.bytes(a[1], 16);

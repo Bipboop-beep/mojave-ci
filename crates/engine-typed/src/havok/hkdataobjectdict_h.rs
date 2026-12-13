@@ -39,7 +39,7 @@ fn array_reserve(e: &mut Engine, array: u32, wanted: i32, element_size: u32) {
 
 /// The inlined string interning: the copy of `name` kept in `map`, made with `hkString::strDup`
 /// and inserted when missing. `name` must not be null.
-fn intern_string(e: &mut Engine, map: u32, name: u32) -> u32 {
+pub(super) fn intern_string(e: &mut Engine, map: u32, name: u32) -> u32 {
     let mut interned = e
         .call(STRING_MAP_GET_WITH_DEFAULT, &args![map, name, 0u32])
         .u32();

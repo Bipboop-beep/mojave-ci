@@ -6392,11 +6392,11 @@ pub fn hkpcontinuoussimulation_forward_array_insert_at(
 
 // Typed from 00d1f1c0
 pub fn jmp_forward(e: &mut Engine, object: Ptr) -> u32 {
-    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+    engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00c9_d340,
-        crate::havok::entity_simulation::hkpentity_destruct(e, crate::word_as(object.addr()))
-    ))
+        crate::havok::entity_simulation::hkpentity_destruct(e, object); registers object
+    )
     .u32()
 }
 
@@ -6906,16 +6906,16 @@ pub fn plane_shape_calc_content_statistics(
 ) -> u32 {
     const STATISTICS_CLASS: u32 = 0x0126_9b84;
 
-    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+    engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00c9_0360,
         crate::havok::entity_simulation::calc_content_statistics(
             e,
-            crate::word_as(this),
+            this,
             crate::word_as(collector),
             crate::word_as(STATISTICS_CLASS)
-        )
-    ))
+        ); registers this, collector, STATISTICS_CLASS
+    )
     .u32()
 }
 
