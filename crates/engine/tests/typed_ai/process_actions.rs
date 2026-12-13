@@ -2919,6 +2919,18 @@ fn high_process_on_new_head_track_target_paths() {
             &[
                 Arguments(&[At(0)]),
                 Region(0, 0x421),
+                Set8(Member(0, 0x415), Zero),
+                Set8(Member(0, 0x414), Zero),
+                Set8(Member(0, 0x413), Zero),
+                Set8(Member(0, 0x412), Zero),
+                Set8(Member(0, 0x411), Zero),
+                Set8(Member(0, 0x410), Bits(1)),
+                Set32(Member(0, 0x3f8), Sample(1)),
+                Set32(Member(0, 0x41c), Zero),
+            ],
+            &[
+                Arguments(&[At(0)]),
+                Region(0, 0x421),
                 Set8(Member(0, 0x415), Bits(1)),
                 Set32(Member(0, 0x40c), Bits(1)),
                 Set32(Member(0, 0x41c), Zero),
