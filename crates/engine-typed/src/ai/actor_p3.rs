@@ -9829,9 +9829,6 @@ fn cast_weapon_spell(e: &mut Engine, this: Ptr<Actor>, caster: u32) {
         );
     }
 }
-/// `HitData::Copy` (Xbox PDB): thiscall on the destination, taking the
-/// source.
-const HIT_DATA_COPY: u32 = 0x009b_4ec0;
 /// `TESObjectWEAP::GetNumProjectiles` (Xbox PDB): thiscall, a byte result.
 const WEAPON_GET_NUM_PROJECTILES: u32 = 0x0052_5b20;
 /// `ImpactMixer::PlayWeaponBlock` (Xbox PDB), cdecl: the weapon type, the
@@ -10029,7 +10026,15 @@ pub fn actor_combat_hit(
         if action != 0 {
             let saved = e.mem.u32(action + 0x14);
             let hit_data = hit_data_of(e, holder);
-            e.call(HIT_DATA_COPY, &args![hit_data, saved]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x009b_4ec0,
+                crate::ai::combat_procedures::hit_data_copy(
+                    e,
+                    crate::word_as(hit_data),
+                    crate::word_as(saved)
+                )
+            );
             let fresh = frame + 0x7c;
             engine_core::typed_call!(
                 FAMILY,

@@ -53,7 +53,6 @@ const IDENTITY: u32 = 0x011a_9448;
 const BLEND_COLLISION: u32 = 0x0126_7e64;
 const ADD_ROTATION: u32 = 0x0126_81cc;
 
-const DIALOGUE_PACKAGE_CONSTRUCTOR: u32 = 0x009e_dd80;
 const CONVERSATION_CONSTRUCTOR: u32 = 0x0083_b850;
 const PACKAGE_LOCATION_COPY: u32 = 0x0067_f4d0;
 const PICK_BEST_ANIMATION: u32 = 0x0049_5740;
@@ -294,19 +293,7 @@ pub fn start_conversation(e: &mut Engine, this: Ptr, source: u32) -> bool {
             0x005f_36f0,
             movement::word_at_34(e, Ptr::new(source))
         ) == 0;
-        e.call(
-            DIALOGUE_PACKAGE_CONSTRUCTOR,
-            &args![
-                memory,
-                0u32,
-                actor,
-                partner,
-                partner_extra,
-                0u32,
-                getter_is_zero
-            ],
-        )
-        .u32()
+        engine_core::typed_call!(crate::ai::FAMILY, 0x009e_dd80, crate::ai::combat_procedures::dialogue_package_dialogue_package(e, crate::word_as(memory), crate::word_as(0u32), crate::word_as(actor), crate::word_as(partner), crate::word_as(partner_extra), crate::word_as(0u32), crate::word_as(getter_is_zero)); words memory, 0u32, actor, partner, partner_extra, 0u32, getter_is_zero).addr()
     } else {
         0
     };
@@ -616,11 +603,7 @@ pub fn start_scripted_conversation(
     }
     let memory = allocate(e, 0xd0);
     let package = if memory != 0 {
-        e.call(
-            DIALOGUE_PACKAGE_CONSTRUCTOR,
-            &args![memory, conversation, actor, partner, 0u32, 1u32, 1u32],
-        )
-        .u32()
+        engine_core::typed_call!(crate::ai::FAMILY, 0x009e_dd80, crate::ai::combat_procedures::dialogue_package_dialogue_package(e, crate::word_as(memory), crate::word_as(conversation), crate::word_as(actor), crate::word_as(partner), crate::word_as(0u32), crate::word_as(1u32), crate::word_as(1u32)); words memory, conversation, actor, partner, 0u32, 1u32, 1u32).addr()
     } else {
         0
     };

@@ -75,7 +75,6 @@ const SCRAP_HEAP_INIT: u32 = 0x00aa_5410;
 const CURRENT_THREAD_HEAP_HOLDER: u32 = 0x0040_1020;
 const GET_THREAD_SCRAP_HEAP: u32 = 0x00aa_42e0;
 const MAP_BUCKET_INDEX: u32 = 0x0099_6840;
-const QUEUE_POP_BEST: u32 = 0x0099_6ce0;
 const TASKLET_SLOT: u32 = 0xc;
 const BUILD_PATH: u32 = 0x0099_6ae0;
 const CLAMP: u32 = 0x0053_30e0;
@@ -415,7 +414,11 @@ pub fn search(e: &mut Engine, this: Ptr) -> u32 {
             result
         };
         let mut previous = e.mem.u32(base.wrapping_add(LAST_SEARCHED_NODE));
-        let popped = e.call(QUEUE_POP_BEST, &args![queue]).u32();
+        let popped = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0099_6ce0,
+            crate::ai::combat_procedures::combatplanner_get_count(e, crate::word_as(queue))
+        );
         e.mem.set_u32(base.wrapping_add(LAST_SEARCHED_NODE), popped);
         if e.mem.u32(base.wrapping_add(LAST_SEARCHED_NODE)) == 0 {
             return finish(e, 0);
@@ -483,7 +486,11 @@ pub fn search(e: &mut Engine, this: Ptr) -> u32 {
                 }
             }
             previous = e.mem.u32(base.wrapping_add(LAST_SEARCHED_NODE));
-            let popped = e.call(QUEUE_POP_BEST, &args![queue]).u32();
+            let popped = engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0099_6ce0,
+                crate::ai::combat_procedures::combatplanner_get_count(e, crate::word_as(queue))
+            );
             e.mem.set_u32(base.wrapping_add(LAST_SEARCHED_NODE), popped);
         }
         e.mem

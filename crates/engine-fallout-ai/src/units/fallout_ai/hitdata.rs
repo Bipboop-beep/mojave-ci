@@ -1610,7 +1610,10 @@ fn unarmed_damage(
     let multiplier = power_multiplier(e, hit, aggressor, power_attack, animation_type);
     let multiplier = x87_quiet_bits(multiplier);
     if !e.call(AGGRESSOR_TEST_004997B0, &args![aggressor]).bool() {
-        fn_009b7840(e, hit, f32::from_bits(x87_quiet_bits(multiplier)));
+        e.inline_helper().call(
+            0x009b_7840,
+            &args![hit, f32::from_bits(x87_quiet_bits(multiplier))],
+        );
     }
 }
 
@@ -2162,7 +2165,10 @@ fn apply_part(e: &mut Engine, hit: Ptr<HitData>, part: u32) {
         let damage = x87_store32(x87_mul(f64::from(factor), x87_m32(damage)));
         e.set(hit, HitData::fTargetedLimbDamage, damage);
     }
-    fn_009b7840(e, hit, f32::from_bits(x87_quiet_bits(bonus)));
+    e.inline_helper().call(
+        0x009b_7840,
+        &args![hit, f32::from_bits(x87_quiet_bits(bonus))],
+    );
 }
 
 // Translated from 009b7040 (decompiled, FalloutNV.exe 1.4.0.525)

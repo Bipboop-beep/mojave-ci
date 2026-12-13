@@ -100,7 +100,6 @@ const NODE_TEST: u32 = 0x0055_2470;
 const FOLLOWER_DELAY: u32 = 0x0108_4838;
 const MILLISECONDS_PER_SECOND: u32 = 0x0101_7b70;
 const PROCESS_MOVE: u32 = 0x008e_51b0;
-const MOVE_220: u32 = 0x009a_e580;
 /// The detection pass: the spread's upper end (5.0, a float), the call for an empty level or the
 /// first index (`008c8bb0`), `TESObjectREFR::GetDistanceFromReference` (`005723b0`), the test
 /// before a check (`00437bd0`), the fader manager and its alpha (`FaderManager::GetFaderAlpha`,
@@ -756,7 +755,15 @@ pub fn movement_pass(e: &mut Engine, _this: Ptr, time: f32, flag: u8, level: u32
                     super::projectile::fn_009bec10(e, crate::word_as(object), 0.0f32)
                 );
             } else if e.vcall(object, SLOT_220, &[]).bool() {
-                e.call(MOVE_220, &args![object, 0.0f32]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x009a_e580,
+                    crate::ai::combat_procedures::explosion_update_record(
+                        e,
+                        crate::word_as(object),
+                        crate::word_as(0.0f32)
+                    )
+                );
             }
         }
         index = index.wrapping_add(1);
@@ -6075,7 +6082,6 @@ const BUFFER_LOAD_VARIABLE_SIZED_VALUE: u32 = 0x0086_4a60;
 /// Crime save, load, constructor and the load's second pass.
 const CRIME_SAVE_GAME: u32 = 0x009e_bfe0;
 const CRIME_LOAD_GAME: u32 = 0x009e_c1a0;
-const CRIME_CONSTRUCT: u32 = 0x009e_b420;
 const CRIME_LOAD_FIXUP: u32 = 0x009e_c400;
 const CELL_ADD_REFERENCE: u32 = 0x0054_8230;
 
@@ -6551,7 +6557,12 @@ pub fn processlists_load_game(e: &mut Engine, this: Ptr, buffer: u32) {
             let crime = if memory == 0 {
                 0
             } else {
-                e.call(CRIME_CONSTRUCT, &args![memory]).u32()
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x009e_b420,
+                    crate::ai::combat_procedures::construct(e, crate::word_as(memory))
+                )
+                .addr()
             };
             e.call(CRIME_LOAD_GAME, &args![crime, buffer]);
             let list = e.mem.u32(slot);

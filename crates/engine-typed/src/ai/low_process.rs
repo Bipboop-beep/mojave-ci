@@ -2795,9 +2795,6 @@ const MODIFIER_LIST_LOAD_GAME_BUFFER: u32 = 0x0093_7c60;
 /// The save/load game's numeric id writer and reader (`SaveNumericID`, `LoadNumericID`).
 const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
 const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
-/// `CombatTimer`'s save and load of a buffer.
-const COMBAT_TIMER_SAVE: u32 = 0x009a_5eb0;
-const COMBAT_TIMER_LOAD: u32 = 0x009a_5f20;
 /// `BSSimpleList::AddItem` (from a word).
 const LIST_ADD_ITEM: u32 = 0x005a_e3d0;
 /// The float remainder (`fmodf`'s wrapper, `cdecl`, two floats; ST0) and the old date's divisors
@@ -3300,9 +3297,14 @@ pub fn save_game_buffer(e: &mut Engine, this: Ptr, buffer: Ptr) {
     ] {
         save_data(e, buffer, process.wrapping_add(field), size);
     }
-    e.call(
-        COMBAT_TIMER_SAVE,
-        &args![process.wrapping_add(COMBAT_DELAY_TIMER), buffer],
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_5eb0,
+        crate::ai::combat_procedures::combat_timer_save_game(
+            e,
+            crate::word_as(process.wrapping_add(COMBAT_DELAY_TIMER)),
+            crate::word_as(buffer)
+        )
     );
     let target = if e.mem.u32(process.wrapping_add(ACQUIRE_OBJECT)) == 0 {
         e.mem.u32(process.wrapping_add(TARGET))
@@ -3409,9 +3411,14 @@ pub fn load_game_buffer(e: &mut Engine, this: Ptr, buffer: u32) {
         ] {
             load_data(e, buffer, process.wrapping_add(field), size);
         }
-        e.call(
-            COMBAT_TIMER_LOAD,
-            &args![process.wrapping_add(COMBAT_DELAY_TIMER), buffer],
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009a_5f20,
+            crate::ai::combat_procedures::combat_timer_load_game(
+                e,
+                crate::word_as(process.wrapping_add(COMBAT_DELAY_TIMER)),
+                crate::word_as(buffer)
+            )
         );
         for field in [TARGET, GENERIC_LOCATION, GENERIC_SECOND_LOCATION] {
             typed_call!(

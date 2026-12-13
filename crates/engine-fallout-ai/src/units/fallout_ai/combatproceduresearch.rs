@@ -402,7 +402,11 @@ pub fn combat_procedure_search_display_debug_text(
         }
         _ => {}
     }
-    let travelled = fn_009da570(e, Ptr::new(group)).to_bits();
+    let travelled = e
+        .inline_helper()
+        .call(0x009d_a570, &args![group])
+        .f32()
+        .to_bits();
     let zero: f64 = e.global(0x0101_2060);
     if x87_load32(travelled) >= zero {
         let total = e.with_stack(4, |e, out| {

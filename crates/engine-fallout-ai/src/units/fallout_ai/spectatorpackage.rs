@@ -994,7 +994,7 @@ pub fn fn_009f8020(e: &mut Engine, this: Ptr, actor: Ptr) {
             if aimed != 0
                 && aimed != typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, threat))
             {
-                fn_009f8330(e, this, actor);
+                e.inline_helper().call(0x009f_8330, &args![this, actor]);
                 changed = true;
             }
         }

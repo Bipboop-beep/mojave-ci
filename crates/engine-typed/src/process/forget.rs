@@ -451,7 +451,15 @@ fn forget_in_array_actor(e: &mut Engine, high: u32, list: u32, target: u32, flag
                 created = package;
             }
             if created != 0 {
-                e.call(0x009f_8420, &args![created, target]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x009f_8420,
+                    crate::ai::combat_procedures::spectatorpackage_update_threat_info_list(
+                        e,
+                        crate::word_as(created),
+                        crate::word_as(target)
+                    )
+                );
             }
         }
         e.vcall(process, 0x8, &args![target]);

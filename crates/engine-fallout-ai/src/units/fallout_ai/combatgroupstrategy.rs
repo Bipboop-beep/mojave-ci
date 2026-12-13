@@ -415,7 +415,7 @@ pub fn fn_00990320(
         let members = e.mem.u32(base + DATA_MEMBER_COUNT);
         e.mem
             .set_u32(base + DATA_MEMBER_COUNT, members.wrapping_add(1));
-        let array = if fn_00990480(e, Ptr::new(object)) {
+        let array = if e.inline_helper().call(0x0099_0480, &args![object]).bool() {
             DATA_MELEE_MEMBERS
         } else {
             DATA_RANGED_MEMBERS

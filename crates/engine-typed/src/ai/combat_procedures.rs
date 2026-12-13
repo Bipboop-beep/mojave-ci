@@ -1,58 +1,10 @@
+use super::components::{
+    component_attacker, component_reduce_damage, component_setting_bits,
+    component_setting_value_address, component_target, component_timer_expired,
+    component_timer_start,
+};
 use crate::native::Real;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
-
-fn component_attacker(e: &mut Engine, this: Ptr) -> u32 {
-    const P_COMBAT_CONTROLLER: u32 = 0x1c4;
-    let controller = e.mem.u32(this.byte_add(P_COMBAT_CONTROLLER).addr());
-    engine_core::typed_call!(
-        super::FAMILY,
-        0x0097_ae90,
-        super::fields::combatactions_read_u32_at_bc(e, crate::word_as(controller))
-    )
-}
-
-fn component_reduce_damage(e: &mut Engine, hit: Ptr, ignore_block: u32) {
-    e.call(0x009b_5a30, &args![hit, ignore_block]);
-}
-
-fn component_setting_bits(e: &mut Engine, setting: u32) -> u32 {
-    let value = component_setting_value_address(e, setting);
-    engine_core::x87::x87_quiet_bits(e.mem.u32(value))
-}
-
-fn component_setting_value_address(e: &mut Engine, setting: u32) -> u32 {
-    engine_core::typed_call!(
-        crate::game_update::FAMILY,
-        0x0040_3e20,
-        crate::game_update::readers::setting_float(e, crate::word_as(setting))
-    )
-}
-
-fn component_target(e: &mut Engine, this: Ptr) -> u32 {
-    const P_COMBAT_CONTROLLER: u32 = 0x1c4;
-    let controller = e.mem.u32(this.byte_add(P_COMBAT_CONTROLLER).addr());
-    engine_core::typed_call!(
-        crate::magic::FAMILY,
-        0x0040_30b0,
-        crate::magic::alchemy_item::addiction_item(e, crate::word_as(controller))
-    )
-}
-
-fn component_timer_expired(e: &mut Engine, timer: u32) -> bool {
-    e.call(0x008d_7f80, &args![timer]).bool()
-}
-
-fn component_timer_start(e: &mut Engine, timer: u32, delay_bits: u32) {
-    engine_core::typed_call!(
-        super::FAMILY,
-        0x008d_7f40,
-        super::methods::highprocess_update_clock(
-            e,
-            crate::word_as(timer),
-            crate::word_as(delay_bits)
-        )
-    );
-}
 
 pub(super) fn component_set_flag(e: &mut Engine, this: Ptr, mask: u32, value: u32) {
     engine_core::typed_call!(crate::magic::FAMILY, 0x0040_7e00, crate::magic::effect_setting::set_flags(e, crate::word_as(this), crate::word_as(mask), crate::word_as(value)); words this, mask, value);
