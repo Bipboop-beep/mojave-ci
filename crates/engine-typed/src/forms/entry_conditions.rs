@@ -1,3 +1,4 @@
+use crate::native::Real;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
 fn component_setting(e: &mut Engine, setting: u32) -> f32 {
@@ -3930,19 +3931,34 @@ pub fn package_location_set_loc_type(e: &mut Engine, this: Ptr, location_type: i
     };
 }
 
+/// A float as `FLD dword` then `FSTP qword` pass it to a `cdecl(double)` callee: its two words.
+fn component_double_words(e: &mut Engine, at: u32) -> (u32, u32) {
+    crate::crt::words(engine_core::x87::x87_load32(e.mem.u32(at)).to_bits())
+}
+
 // Typed from 00862430
 pub fn tessaveloadgame_test_crt_finite(e: &mut Engine, _this: Ptr, vector: Ptr) -> bool {
     const COUNT: u32 = 3;
     const VALUE: u32 = 4;
     for index in 0..COUNT {
-        let value = f64::from(e.mem.f32(vector.addr() + VALUE * index));
-        if !crate::crt::math::is_finite(e, value) {
+        let (low, high) = component_double_words(e, vector.addr() + VALUE * index);
+        if engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_7595,
+            crate::crt::math::finite(e, low, high)
+        ) == 0
+        {
             return true;
         }
     }
     for index in 0..COUNT {
-        let value = f64::from(e.mem.f32(vector.addr() + VALUE * index));
-        if crate::crt::math::is_nan(e, value) {
+        let (low, high) = component_double_words(e, vector.addr() + VALUE * index);
+        if engine_core::typed_call!(
+            crate::crt::FAMILY,
+            0x00ec_75b1,
+            crate::crt::math::isnan(e, low, high)
+        ) != 0
+        {
             return true;
         }
     }
