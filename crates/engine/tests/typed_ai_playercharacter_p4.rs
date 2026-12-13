@@ -77,6 +77,7 @@ const PAGES: &[u32] = &[
     0x011d_e000,
     0x011e_0000,
     0x011f_1000,
+    0x011f_2000,
     SCRATCH,
 ];
 
@@ -561,6 +562,8 @@ impl Common for Diff {
             ])
             // The process array's accessors, which the now-native ProcessLists calls reach.
             .goes_by_address(&[0x005d_e0f0, 0x005b_e5c0, 0x0096_8670])
+            // The view tests and switch of the now-native ForceTemp3rdPerson (`00950340`).
+            .goes_by_address(&[0x0057_21e0, 0x0095_0110])
     }
 }
 

@@ -557,6 +557,10 @@ pub const GOES_BY_ADDRESS: &[u32] = &[
     0x0057_3090,
     0x0087_adf0,
     0x0087_cea0,
+    // The typed callees of 0097efe0, the combat controller's target change.
+    0x0040_1030,
+    0x0087_7a30,
+    0x0066_2a80,
 ];
 
 const CALLEES: &[u32] = &[
