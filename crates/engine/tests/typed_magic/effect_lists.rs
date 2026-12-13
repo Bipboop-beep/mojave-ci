@@ -977,7 +977,7 @@ fn magic_effect_list_cost() {
         list::cost(Ptr<list::EffectItemList>, u32) -> f32
     ))
     .magic()
-    .goes_by_address(&[super::SETTING_FLAG])
+    .goes_by_address(&[super::SETTING_FLAG, 0x0040_4040])
     .inputs(&[Input::Of(WITHOUT_NULLS), Input::Of(&[0, 1]), Input::Flag])
     .setup(|e, case| {
         let list = the_list(e, case).1;
@@ -1011,7 +1011,7 @@ fn magic_effect_list_costliest_effect() {
     ))
     .magic()
     .goes_by_address(&crt_members())
-    .goes_by_address(&[super::SETTING_FLAG])
+    .goes_by_address(&[super::SETTING_FLAG, 0x0040_4040])
     .inputs(&[
         Input::Of(WITHOUT_NULLS),
         Input::Of(&[0, 1, 2, 3, 4]),
@@ -1035,7 +1035,7 @@ fn magic_effect_list_associated_skill() {
     ))
     .magic()
     .goes_by_address(&crt_members())
-    .goes_by_address(&[super::SETTING_FLAG])
+    .goes_by_address(&[super::SETTING_FLAG, 0x0040_4040])
     .goes_by_address(&[0x0070_ec90])
     .inputs(&[Input::Of(WITHOUT_NULLS)])
     .setup(|e, case| {

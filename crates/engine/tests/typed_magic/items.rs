@@ -651,7 +651,7 @@ fn magic_alchemy_item_cost() {
     // the effect list's shapes.
     Diff::new(entry!(0x0040_3660, alchemy_item::cost(u32, u32) -> f64))
         .items()
-        .goes_by_address(&[super::SETTING_FLAG])
+        .goes_by_address(&[super::SETTING_FLAG, 0x0040_4040])
         .inputs(&[
             Input::Of(&[1, 0, 2, 3]),
             Input::Of(&[0, 0xffff_fff9, 0x7fff_ffff, 0x8000_0000, 0x0100_0001]),
