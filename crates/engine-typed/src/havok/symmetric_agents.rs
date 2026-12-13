@@ -146,17 +146,16 @@ fn symmetric_process_collision(e: &mut Engine, output: u32, run_flipped: impl Fn
     const IMPACT_NORMAL: u32 = 0x3020;
     const IMPACT_TIME: u32 = 0x3030;
     const FEATURES: u32 = 0x3040;
+    const LANES: [u32; 4] = [0, WORD, 2 * WORD, 3 * WORD];
     let mut point = e.mem.u32(output);
     let old_time = e.mem.f32(output + IMPACT_TIME);
     run_flipped(e);
     while point < e.mem.u32(output) {
-        let normal = [0, WORD, 2 * WORD, 3 * WORD].map(|offset| e.mem.f32(point + VECTOR + offset));
-        let position = [0, WORD, 2 * WORD, 3 * WORD].map(|offset| e.mem.f32(point + offset));
-        for lane in 0..4 {
-            e.mem.set_f32(
-                point + WORD * lane as u32,
-                normal[3] * normal[lane] + position[lane],
-            );
+        let normal = LANES.map(|offset| e.mem.f32(point + VECTOR + offset));
+        let position = LANES.map(|offset| e.mem.f32(point + offset));
+        for (lane, offset) in LANES.into_iter().enumerate() {
+            e.mem
+                .set_f32(point + offset, normal[3] * normal[lane] + position[lane]);
         }
         reverse_normal(e, point + VECTOR);
         point += CONTACT_SIZE;
