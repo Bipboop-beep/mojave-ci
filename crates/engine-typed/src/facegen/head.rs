@@ -87,9 +87,7 @@ const GEOMETRY_DATA_MARK_AS_CHANGED: u32 = 0x00a6_7090;
 const ITERATOR_STRIDE_WORD: u32 = 0x0071_7e50;
 /// `0.0` (`double`).
 const ZERO: u32 = 0x0101_2060;
-/// `BSFaceGenManager::GetDefaultBaseModulationTexture`; the iterator's constructor step
-/// (`0065db40`, what `0065cf90` calls).
-const DEFAULT_MODULATION_TEXTURE: u32 = 0x0060_45f0;
+/// The iterator's constructor step (`0065db40`, what `0065cf90` calls).
 const ITERATOR_START: u32 = 0x0065_db40;
 /// The coordinates' texture morph count (`009611e0`), the "texture coordinates" message and its
 /// printer, `fr2Assert` and the model's source file name.
@@ -939,7 +937,12 @@ pub fn apply_coordinate_texturing(
     let iterator = locals + 4;
     e.call(NI_POINTER_FROM_RAW, &args![image_pointer, 0u32]);
     e.call(ITERATOR_START, &args![iterator]);
-    let default = e.call(DEFAULT_MODULATION_TEXTURE, &args![]).u32();
+    let default = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0060_45f0,
+        crate::forms::actor_forms::bs_face_gen_manager_get_default_base_modulation_texture(e)
+    )
+    .addr();
     e.call(NI_POINTER_ASSIGN, &args![texture, default]);
     let done = |e: &mut Engine, answer: bool| {
         e.call(NI_POINTER_DESTRUCT, &args![image_pointer]);

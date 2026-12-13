@@ -111,7 +111,6 @@ const PRINT: u32 = 0x005b_5e40;
 /// (engine map, `00857a10`, `00857aa0`), its raw write (`008579b0`) and read (`008579e0`).
 const SAVE_GAME: u32 = 0x011d_e45c;
 const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
-const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
 /// The magic target's vtable slot +8 (no stack words): its effect list.
 const SLOT_ACTIVE_EFFECT_LIST: u32 = 0x8;
 /// The float the oldest search starts from (`01015f5c`).
@@ -1219,7 +1218,16 @@ pub fn summon_load_game(e: &mut Engine, this: Ptr, argument: u32) {
     );
     e.with_stack(4, |e, id| {
         let save = save_game(e);
-        let answer = e.call(LOAD_NUMERIC_ID, &args![save, id, 4u32]).u8();
+        let answer = u8::from(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_7aa0,
+            crate::forms::actor_forms::tes_save_load_game_load_numeric_id(
+                e,
+                crate::word_as(save),
+                crate::word_as(id),
+                crate::word_as(4u32)
+            )
+        ));
         let creature = e.mem.u32(id.addr());
         e.mem.set_u32(base + SUMMONED_CREATURE, creature);
         let save = save_game(e);

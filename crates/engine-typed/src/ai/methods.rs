@@ -3276,7 +3276,11 @@ pub fn bgs_world_location_initialize(e: &mut Engine, this: Ptr) -> Ptr {
     const I_LOCATION: u32 = 0x14;
     const F_RADIUS: u32 = 0x18;
     const I_FLAGS: u32 = 0x1c;
-    e.call(0x0097_ede0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0097_ede0,
+        crate::forms::actor_forms::bgsworldlocation_initialize_count(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.byte_add(P_REF).addr(), 0);
     e.mem.set_i32(this.byte_add(I_LOCATION).addr(), -1);
     e.mem.set_f32(this.byte_add(F_RADIUS).addr(), 0.0);

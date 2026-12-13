@@ -37,8 +37,6 @@ const ASSOCIATED_ITEM_EFFECT_TYPE: u32 = 0x011a_0d60;
 const SAVE_LOAD_GAME_POINTER: u32 = 0x011d_e45c;
 /// `TESSaveLoadGame::SaveNumericID` (`00857a10`, address, size).
 const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
-/// `TESSaveLoadGame::LoadNumericID` (`00857aa0`, address, size).
-const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
 
 // Typed from 00806ca0
 pub fn associated_item_effect_copy(e: &mut Engine, this: Ptr<AssociatedItemEffect>) -> u32 {
@@ -150,7 +148,16 @@ pub fn associated_item_effect_load_game(
     );
     e.with_stack(4, |e, id| {
         let game = e.global::<u32>(SAVE_LOAD_GAME_POINTER);
-        e.call(LOAD_NUMERIC_ID, &args![game, id, 4u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_7aa0,
+            crate::forms::actor_forms::tes_save_load_game_load_numeric_id(
+                e,
+                crate::word_as(game),
+                crate::word_as(id),
+                crate::word_as(4u32)
+            )
+        );
         let value = e.mem.u32(id.addr());
         e.set(this, AssociatedItemEffect::pAssociatedItem, value);
     });

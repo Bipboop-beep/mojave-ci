@@ -111,7 +111,6 @@ const SOUND_INCIDENTAL_CHUNK: u32 = 0x4953_4452;
 const SOUND_BATTLE_CHUNK: u32 = 0x4253_4452;
 const SOUND_CHUNK: u32 = 0x4453_4452;
 const SOUND_MUSIC_CHUNK: u32 = 0x444d_4452;
-const SWAP_SOUND: u32 = 0x005a_6b10;
 
 #[test]
 fn region_loading_dispatches_all_chunks_and_restarts_cleanup_after_removal() {
@@ -421,13 +420,6 @@ fn sound_io_fixture(e: &mut Engine, count: u32, swaps: bool, fail_on: u32) -> u3
     });
     e.register(SWAP_WORD, |e, a| {
         e.mem.set_u32(a[0], e.mem.u32(a[0]).swap_bytes());
-        Ret::default()
-    });
-    e.register(SWAP_SOUND, |e, a| {
-        for offset in (0..SOUND_RECORD_SIZE).step_by(WORD_SIZE as usize) {
-            e.mem
-                .set_u32(a[0] + offset, e.mem.u32(a[0] + offset).swap_bytes());
-        }
         Ret::default()
     });
     let this = list_item(e, 7, 0);

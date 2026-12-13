@@ -48,7 +48,6 @@ const INDEX_TOO_LARGE_MESSAGE: u32 = 0x0107_dc20;
 /// `00857aa0` (`TESSaveLoadGame::LoadNumericID`: address, size).
 const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
 const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
-const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
 /// The type descriptors the casts use: the source `01183028` and the targets for `pInfo`
 /// (`01184738`), `pTopic` (`01184720`), `pQuest` (`01186500`) and `pSpeaker` (`011841cc`).
 const FORM_TYPE: u32 = 0x0118_3028;
@@ -535,7 +534,16 @@ pub fn dialogue_item_load_game(e: &mut Engine, this: Ptr<DialogueItem>) {
             (DialogueItem::pQuest, QUEST_TYPE),
         ] {
             let loader = save_load(e);
-            e.call(LOAD_NUMERIC_ID, &args![loader, id_at, 4u32]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0085_7aa0,
+                crate::forms::actor_forms::tes_save_load_game_load_numeric_id(
+                    e,
+                    crate::word_as(loader),
+                    crate::word_as(id_at),
+                    crate::word_as(4u32)
+                )
+            );
             let form = e.mem.u32(id_at);
             if form != 0 {
                 let cast = cast_form(e, form, target);
@@ -543,7 +551,16 @@ pub fn dialogue_item_load_game(e: &mut Engine, this: Ptr<DialogueItem>) {
             }
         }
         let loader = save_load(e);
-        e.call(LOAD_NUMERIC_ID, &args![loader, id_at, 4u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_7aa0,
+            crate::forms::actor_forms::tes_save_load_game_load_numeric_id(
+                e,
+                crate::word_as(loader),
+                crate::word_as(id_at),
+                crate::word_as(4u32)
+            )
+        );
         let speaker = e.mem.u32(id_at);
         e.set(this, DialogueItem::pSpeaker, speaker);
     });

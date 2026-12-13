@@ -1407,7 +1407,6 @@ const CONTROL_ROWS: u32 = 0x18;
 const CONTROL_COLUMNS: u32 = 0x1c;
 const CONTROL_LABEL: u32 = 0x20;
 const CONTROL_VECTOR_RESIZE: u32 = 0x00aa_dde0;
-const FLOAT_VECTOR_RESIZE: u32 = 0x0060_b410;
 const FLOAT_VECTOR_POINTER: u32 = 0x0060_b370;
 const CONTROL_GROUPS_READ: u32 = 0x00aa_af10;
 
@@ -1507,9 +1506,15 @@ pub fn read_linear_controls(e: &mut Engine, this: Ptr, file: Ptr, table: u32) ->
                 e.mem.set_u32(control.wrapping_add(CONTROL_ROWS), 1);
                 e.mem
                     .set_u32(control.wrapping_add(CONTROL_COLUMNS), columns);
-                e.call(
-                    FLOAT_VECTOR_RESIZE,
-                    &args![control, columns, 0.0f32.to_bits()],
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0060_b410,
+                    crate::forms::actor_forms::tesnpc_update_vector_size(
+                        e,
+                        crate::word_as(control),
+                        crate::word_as(columns),
+                        crate::word_as(0.0f32.to_bits())
+                    )
                 );
                 let control = checked_control(e, vector, index);
                 let pointer = e

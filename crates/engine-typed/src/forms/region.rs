@@ -201,7 +201,6 @@ const REGION_LIST_SIZE: u32 = 0x10;
 const POINT_LIST_CONTAINS: u32 = 0x004f_8360;
 const SOUND_RECORD_SIZE: u32 = SECOND_WORD * 3;
 const SOUND_RECORD_CONSTRUCT: u32 = 0x004f_4830;
-const SWAP_SOUND_RECORD: u32 = 0x005a_6b10;
 const SOUND_TYPE_CHUNK: u32 = 0x4f4d_4452;
 const CAST_MUSIC: u32 = 0x0118_40fc;
 const MISSING_MUSIC: u32 = 0x0102_3de0;
@@ -636,9 +635,13 @@ fn allocate_sound_array(e: &mut Engine, count: u32) -> Ptr {
 fn swap_sound_array(e: &mut Engine, array: Ptr, count: u32) {
     if super::tesform::is_big_endian(e) {
         for index in 0..count {
-            e.call(
-                SWAP_SOUND_RECORD,
-                &args![array.byte_add(index * SOUND_RECORD_SIZE)],
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005a_6b10,
+                crate::forms::actor_forms::tesloadscreen_call_member_swap_word_in_place(
+                    e,
+                    crate::word_as(array.byte_add(index * SOUND_RECORD_SIZE))
+                )
             );
         }
     }
@@ -847,7 +850,14 @@ pub fn load_sound_data(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                         )
                     ) != 0
                     {
-                        e.call(SWAP_SOUND_RECORD, &args![sound]);
+                        engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            0x005a_6b10,
+                            crate::forms::actor_forms::tesloadscreen_call_member_swap_word_in_place(
+                                e,
+                                crate::word_as(sound)
+                            )
+                        );
                     }
                     typed_call!(
                         FAMILY,

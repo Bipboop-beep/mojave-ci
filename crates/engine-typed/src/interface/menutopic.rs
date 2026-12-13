@@ -112,7 +112,6 @@ const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
 /// wrapper (`00403d30`) are done in place, as this family does them.
 const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
 const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
-const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
 const USE_SAVE_GAME_BLOCKS: u32 = 0x0086_2110;
 /// The setting at `011de4e8` (its value's address through `00408d60`, done in place).
 const REPORT_SIZE_SETTING: u32 = 0x011d_e4e8;
@@ -1532,7 +1531,16 @@ pub fn menu_topic_load_game(e: &mut Engine, this: Ptr<MenuTopic>, _unused_1: u32
         }
         for (offset, target) in [(0x14u32, QUEST_TYPE), (0x28, TOPIC_TYPE), (0x18, INFO_TYPE)] {
             let loader = save_load(e);
-            e.call(LOAD_NUMERIC_ID, &args![loader, id_at, 4u32]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0085_7aa0,
+                crate::forms::actor_forms::tes_save_load_game_load_numeric_id(
+                    e,
+                    crate::word_as(loader),
+                    crate::word_as(id_at),
+                    crate::word_as(4u32)
+                )
+            );
             let form = e.mem.u32(id_at);
             let cast = cast_form(e, form, target);
             e.mem.set_u32(base + offset, cast);

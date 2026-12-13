@@ -4006,7 +4006,15 @@ fn init_scene_graph_body(e: &mut Engine, this: u32, scope: u32) {
                 crate::word_as(texture)
             )
         );
-        e.call(0x0060_aeb0, &args![texturing, 0u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0060_aeb0,
+            crate::forms::actor_forms::tesnpc_update_operator_new(
+                e,
+                crate::word_as(texturing),
+                crate::word_as(0u32)
+            )
+        );
         typed_call!(
             crate::forms::FAMILY,
             0x004f_3200,

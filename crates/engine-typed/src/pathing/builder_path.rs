@@ -32,7 +32,6 @@ const APPEND_LOCATION: u32 = 0x006c_f1b0;
 const ARRAY_CLEAR: u32 = 0x0084_54f0;
 const ARRAY_FIND: u32 = 0x0071_9b20;
 const WORD_ELEMENT: u32 = 0x0087_7a30;
-const CLAMP_INTEGER: u32 = 0x0064_7ba0;
 const CHECK_LINE_OF_SIGHT: u32 = 0x006d_7350;
 const TRIANGLE_ARRAY_A_CONSTRUCT: u32 = 0x006c_f9a0;
 const TRIANGLE_ARRAY_A_DESTRUCT: u32 = 0x006a_bdc0;
@@ -772,7 +771,16 @@ pub fn build_navmesh_part(
             crate::ai::run_008caa70::word_at_a8(e, crate::word_as(req))
         );
         e.mem.set_u32(tries, value);
-        e.call(CLAMP_INTEGER, &args![tries, 1, 10]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0064_7ba0,
+            crate::forms::actor_forms::initialize_3(
+                e,
+                crate::word_as(tries),
+                crate::word_as(1i32),
+                crate::word_as(10i32)
+            )
+        );
         e.call(ARRAY_CLEAR, &args![this.addr() + DETAILED_INFOS, 0]);
         e.call(
             NAVMESH_HOLDER_ARRAY_CLEAR,

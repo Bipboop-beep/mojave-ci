@@ -26,7 +26,6 @@ const POSITION: u32 = 0x14;
 const VERSION: u32 = 0x80;
 const LOADING_RECORD: u32 = 0x84;
 const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
-const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
 /// The debug switches setting, whose value byte (+4) turns the size messages on.
 const DEBUG_SWITCH: u32 = 0x011d_e4e8 + 4;
 /// The save block's tag (`KOLB` as the stream holds it).
@@ -200,7 +199,16 @@ fn read_value(e: &mut Engine, size: u32) -> u32 {
 fn read_id(e: &mut Engine) -> u32 {
     e.with_stack(4, |e, local| {
         let save = save_load(e);
-        e.call(LOAD_NUMERIC_ID, &args![save, local, 4u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_7aa0,
+            crate::forms::actor_forms::tes_save_load_game_load_numeric_id(
+                e,
+                crate::word_as(save),
+                crate::word_as(local),
+                crate::word_as(4u32)
+            )
+        );
         e.mem.u32(local.addr())
     })
 }

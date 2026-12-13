@@ -2794,7 +2794,6 @@ const MODIFIER_LIST_SAVE_GAME_BUFFER: u32 = 0x0093_7b50;
 const MODIFIER_LIST_LOAD_GAME_BUFFER: u32 = 0x0093_7c60;
 /// The save/load game's numeric id writer and reader (`SaveNumericID`, `LoadNumericID`).
 const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
-const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
 /// `CombatTimer`'s save and load of a buffer.
 const COMBAT_TIMER_SAVE: u32 = 0x009a_5eb0;
 const COMBAT_TIMER_LOAD: u32 = 0x009a_5f20;
@@ -2999,7 +2998,16 @@ fn save_numeric_id(e: &mut Engine, form: u32) {
 /// A numeric id loaded into the word at `at` (`LoadNumericID`, 4 bytes), read back.
 fn load_numeric_id(e: &mut Engine, at: u32) -> u32 {
     let save_load = save_load_game(e);
-    e.call(LOAD_NUMERIC_ID, &args![save_load, at, 4u32]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0085_7aa0,
+        crate::forms::actor_forms::tes_save_load_game_load_numeric_id(
+            e,
+            crate::word_as(save_load),
+            crate::word_as(at),
+            crate::word_as(4u32)
+        )
+    );
     e.mem.u32(at)
 }
 

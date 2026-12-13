@@ -123,8 +123,6 @@ const HUNDRED: u32 = 0x0101_7a40;
 const SAVE_LOAD_GAME_POINTER: u32 = 0x011d_e45c;
 /// `TESSaveLoadGame::SaveNumericID` (`00857a10`, address, size).
 const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
-/// `TESSaveLoadGame::LoadNumericID` (`00857aa0`, address, size).
-const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
 /// `TESSaveLoadGame::UseSaveGameBlocks` (`00862110`, returns `AL`).
 const USE_SAVE_GAME_BLOCKS: u32 = 0x0086_2110;
 /// `00408d60` (thiscall on a setting): the address of its value (+4).
@@ -1613,7 +1611,16 @@ pub fn active_effect_load_game(e: &mut Engine, this: Ptr<ActiveEffect>, argument
         }
         for (slot, field) in [(0x14u32, 0x28u32), (0x10, 0x24), (0x18, 0x3c)] {
             let game = save_load_game(e);
-            e.call(LOAD_NUMERIC_ID, &args![game, local(slot), 4u32]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0085_7aa0,
+                crate::forms::actor_forms::tes_save_load_game_load_numeric_id(
+                    e,
+                    crate::word_as(game),
+                    crate::word_as(local(slot)),
+                    crate::word_as(4u32)
+                )
+            );
             let id = e.mem.u32(local(slot));
             e.mem.set_u32(base + field, id);
         }
@@ -1788,7 +1795,16 @@ pub fn active_effect_load_active_effect(e: &mut Engine, argument: u32) -> u32 {
             load_bytes(e, local(0xc), 2);
         }
         let game = save_load_game(e);
-        e.call(LOAD_NUMERIC_ID, &args![game, local(8), 4u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_7aa0,
+            crate::forms::actor_forms::tes_save_load_game_load_numeric_id(
+                e,
+                crate::word_as(game),
+                crate::word_as(local(8)),
+                crate::word_as(4u32)
+            )
+        );
         load_bytes(e, local(0xd), 1);
         let id = e.mem.u32(local(8));
         let spell = e.call(MAGIC_ITEM_BY_NUMERIC_ID, &args![id]).u32();

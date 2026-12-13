@@ -53,7 +53,6 @@ const TEXTS_OBJECT: [u32; 3] = [0x0106_90a0, 0x0106_9050, 0x0106_9000];
 /// (`this`; data, size).
 const SAVE_OBJECT: u32 = 0x011d_e45c;
 const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
-const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
 
 fn at(this: u32, offset: u32) -> u32 {
     this.wrapping_add(offset)
@@ -396,7 +395,16 @@ pub fn load_old(e: &mut Engine, this: u32) {
         0 | 1 => {
             let id = e.with_stack(4, |e, slot| {
                 let object = save_object(e);
-                e.call(LOAD_NUMERIC_ID, &args![object, slot, 4u32]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0085_7aa0,
+                    crate::forms::actor_forms::tes_save_load_game_load_numeric_id(
+                        e,
+                        crate::word_as(object),
+                        crate::word_as(slot),
+                        crate::word_as(4u32)
+                    )
+                );
                 e.mem.u32(slot.addr())
             });
             e.mem.set_u32(at(this, HELD), id);

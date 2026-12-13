@@ -17,7 +17,6 @@ use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine};
 
 const SAVE_FORM_ID: u32 = 0x0085_7a10;
-const LOAD_FORM_ID: u32 = 0x0085_7aa0;
 const SAVE_USES_BLOCKS: u32 = 0x0086_2110;
 const SAVE_DIAGNOSTICS_OBJECT: u32 = 0x011d_e4e8;
 const TYPE_DESCRIPTOR_FORM: u32 = 0x0118_3028;
@@ -527,7 +526,16 @@ pub fn idle_load(
                 );
                 length = e.mem.u16(size);
             }
-            let found = e.call(LOAD_FORM_ID, &args![save, form_id, 4u32]).u8();
+            let found = u8::from(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0085_7aa0,
+                crate::forms::actor_forms::tes_save_load_game_load_numeric_id(
+                    e,
+                    crate::word_as(save),
+                    crate::word_as(form_id),
+                    crate::word_as(4u32)
+                )
+            ));
             if e.mem.u32(form_id) != 0 || found != 0 {
                 typed_call!(
                     crate::forms::FAMILY,

@@ -800,8 +800,7 @@ pub fn fn_005f64f0(e: &mut Engine, form: u32) -> bool {
             e.call(LIST_ADD, &args![active, argument]);
         }
         let other = kind.wrapping_mul(8).wrapping_add(OTHER_LISTS);
-        if e
-            .inline_helper()
+        if e.inline_helper()
             .call(0x005f_65d0, &args![other, argument])
             .bool()
         {

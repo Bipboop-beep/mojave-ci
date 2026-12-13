@@ -152,7 +152,6 @@ const FLAG_BYTE_ADDRESS: u32 = 0x0040_8d60;
 /// `TESSaveLoadGame` methods on the global (`this` first).
 const USE_SAVE_GAME_BLOCKS: u32 = 0x0086_2110;
 const STREAM_SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
-const STREAM_LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
 /// The critical section that guards the pending reference lists and its enter/leave.
 const SCRIPT_REF_LIST_CRITICAL_SECTION: u32 = 0x011c_acf8;
 /// The pending reference lists (module notes of the translation).
@@ -674,7 +673,16 @@ fn old_load_body(e: &mut Engine, this: Ptr<ScriptLocals>, frame: u32) {
                 let id = e.mem.u32(id_word) & 0x7fff_ffff;
                 e.mem.set_u32(id_word, id);
                 let save_load = save_load_game(e);
-                e.call(STREAM_LOAD_NUMERIC_ID, &args![save_load, numeric, 4u32]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0085_7aa0,
+                    crate::forms::actor_forms::tes_save_load_game_load_numeric_id(
+                        e,
+                        crate::word_as(save_load),
+                        crate::word_as(numeric),
+                        crate::word_as(4u32)
+                    )
+                );
                 typed_call!(
                     crate::scripts::FAMILY,
                     0x005a_cc70,

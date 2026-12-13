@@ -3692,7 +3692,8 @@ pub fn fn_00607420(
                             &engine_core::args![Ptr::<()>::new(table), value],
                         );
                         let value = e.mem.f32(second);
-                        e.inline_helper().call(0x0060_7810, &args![table, 0u32, value]);
+                        e.inline_helper()
+                            .call(0x0060_7810, &args![table, 0u32, value]);
                         e.call(0x0064_9fe0, &args![first, second]);
                         e.call(0x0064_a070, &args![first, third]);
                         let (low, high) = (e.mem.f32(second), e.mem.f32(third));

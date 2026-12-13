@@ -746,7 +746,9 @@ pub fn impact_swap_compare(e: &mut Engine, this: Ptr, other: u32) -> bool {
                 e.mem.set_u32(position + 8, 0);
                 e.call(MAP_NEXT, &args![own, position, position + 4, position + 8]);
                 let old = e.mem.u32(position + 4);
-                if e.inline_helper().call(0x0058_f6f0, &args![other, material, old]).u32()
+                if e.inline_helper()
+                    .call(0x0058_f6f0, &args![other, material, old])
+                    .u32()
                     != e.mem.u32(position + 8)
                 {
                     return true;
