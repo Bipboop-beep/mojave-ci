@@ -228,15 +228,40 @@ pub fn is_3d_critical(e: &mut Engine, this: u32) -> bool {
 /// `body` inside the memory context `context` (named by the model loader's source file and `line`),
 /// its scope a 4-byte local.
 #[inline]
-pub(super) fn in_context(e: &mut Engine, context: u32, line: u32, body: impl FnOnce(&mut Engine)) {
+pub(super) fn in_context<R>(
+    e: &mut Engine,
+    context: u32,
+    line: u32,
+    body: impl FnOnce(&mut Engine) -> R,
+) -> R {
     e.with_stack(4, |e, scope| {
         e.call(
             SCOPE_BEGIN,
             &args![scope, context, SCOPE_MODE, MODEL_LOADER_SOURCE, line],
         );
-        body(e);
+        let result = body(e);
         e.call(SCOPE_END, &args![scope]);
-    });
+        result
+    })
+}
+
+/// `body` with a task pointer (`NiPointer`, a 4-byte local) holding `task`: constructed by
+/// `00528cb0` before it and released by `0044cbf0` after it.
+pub(super) fn with_task_pointer<R>(
+    e: &mut Engine,
+    task: u32,
+    body: impl FnOnce(&mut Engine, Ptr) -> R,
+) -> R {
+    e.with_stack(4, |e, holder| {
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0052_8cb0,
+            crate::forms::fallout_shared::store_counted(e, holder.addr(), task)
+        );
+        let result = body(e, holder);
+        typed_call!(FAMILY, 0x0044_cbf0, task_pointer_release(e, holder.addr()));
+        result
+    })
 }
 
 /// A task of `size` bytes from the memory manager, built by `make` (the constructor by address,

@@ -94,7 +94,7 @@ fn component_copy_name(e: &mut Engine, name: u32) -> u32 {
     copy
 }
 
-fn component_ni_pointer_get(e: &mut Engine, pointer: Ptr) -> Ptr {
+pub(super) fn component_ni_pointer_get(e: &mut Engine, pointer: Ptr) -> Ptr {
     Ptr::<()>::new(engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
         0x0055_9450,
@@ -195,7 +195,7 @@ fn component_memset(e: &mut Engine, destination: u32, value: u32, size: u32) {
     );
 }
 
-fn component_buffered(this: Ptr, slot: u32) -> Ptr {
+pub(super) fn component_buffered(this: Ptr, slot: u32) -> Ptr {
     const BUFFERED_OFFSET: u32 = 0x16c;
     const STRIDE: u32 = 0x10;
     Ptr::<()>::new(
@@ -221,7 +221,7 @@ fn component_ni_pointer_assign(e: &mut Engine, handle: Ptr, value: Ptr) {
     );
 }
 
-fn component_object(this: Ptr, slot: u32) -> Ptr {
+pub(super) fn component_object(this: Ptr, slot: u32) -> Ptr {
     const OBJECTS_OFFSET: u32 = 0x2c;
     const STRIDE: u32 = 0x10;
     Ptr::<()>::new(
@@ -306,7 +306,7 @@ fn component_form_flag(e: &mut Engine, form: u32, mask: u32) -> bool {
     )
 }
 
-fn component_reference_node(e: &mut Engine, reference: u32) -> u32 {
+pub(super) fn component_reference_node(e: &mut Engine, reference: u32) -> u32 {
     const SLOT: u32 = 0x1d0;
     e.vcall(reference, SLOT, &args![]).u32()
 }
@@ -382,7 +382,7 @@ fn component_delete_if_requested(e: &mut Engine, this: u32, flags: u32, size: u3
     }
 }
 
-fn component_is_interior(e: &mut Engine, cell: Ptr) -> bool {
+pub(super) fn component_is_interior(e: &mut Engine, cell: Ptr) -> bool {
     engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x0042_5fd0,
@@ -448,7 +448,7 @@ fn component_cast_from(e: &mut Engine, object: Ptr, source: u32, target: u32) ->
     .ptr::<()>()
 }
 
-fn component_extra_list_2(e: &mut Engine, cell: Ptr) -> Ptr {
+pub(super) fn component_extra_list_2(e: &mut Engine, cell: Ptr) -> Ptr {
     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0046_10d0,
@@ -457,7 +457,7 @@ fn component_extra_list_2(e: &mut Engine, cell: Ptr) -> Ptr {
     .ptr::<()>()
 }
 
-fn component_cast_between_types(e: &mut Engine, object: Ptr, from: u32, to: u32) -> Ptr {
+pub(super) fn component_cast_between_types(e: &mut Engine, object: Ptr, from: u32, to: u32) -> Ptr {
     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00ec_43fb,
@@ -481,7 +481,7 @@ fn component_child_node(e: &mut Engine, cell: Ptr, index: u32) -> u32 {
     )
 }
 
-fn component_lock_enter(e: &mut Engine, cell: Ptr) {
+pub(super) fn component_lock_enter(e: &mut Engine, cell: Ptr) {
     engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x0054_1ac0,
@@ -489,7 +489,7 @@ fn component_lock_enter(e: &mut Engine, cell: Ptr) {
     );
 }
 
-fn component_lock_leave(e: &mut Engine, cell: Ptr) {
+pub(super) fn component_lock_leave(e: &mut Engine, cell: Ptr) {
     engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x0054_1ae0,
@@ -497,7 +497,7 @@ fn component_lock_leave(e: &mut Engine, cell: Ptr) {
     );
 }
 
-fn component_first_node(e: &mut Engine, cell: Ptr) -> u32 {
+pub(super) fn component_first_node(e: &mut Engine, cell: Ptr) -> u32 {
     engine_core::typed_call!(
         crate::ai::FAMILY,
         0x0096_04f0,
@@ -506,7 +506,7 @@ fn component_first_node(e: &mut Engine, cell: Ptr) -> u32 {
     .addr()
 }
 
-fn component_node_item_2(e: &mut Engine, node: u32) -> Ptr {
+pub(super) fn component_node_item_2(e: &mut Engine, node: u32) -> Ptr {
     let address = engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
         0x0068_15c0,
@@ -543,7 +543,7 @@ fn component_construct_map_base(e: &mut Engine, this: Ptr, vtable: u32, hash_siz
     );
 }
 
-fn component_loaded_3d(e: &mut Engine, refr: u32) -> u32 {
+pub(super) fn component_loaded_3d(e: &mut Engine, refr: u32) -> u32 {
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x0043_fcd0,
@@ -594,12 +594,12 @@ fn component_release_if_requested(e: &mut Engine, this: Ptr, flags: u32, size: u
     }
 }
 
-fn component_is_actor_2(e: &mut Engine, refr: u32) -> bool {
+pub(super) fn component_is_actor_2(e: &mut Engine, refr: u32) -> bool {
     const SLOT: u32 = 0x100;
     e.vcall(refr, SLOT, &args![]).bool()
 }
 
-fn component_base_form(e: &mut Engine, refr: u32) -> u32 {
+pub(super) fn component_base_form(e: &mut Engine, refr: u32) -> u32 {
     engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
         0x007a_f430,
@@ -664,7 +664,7 @@ fn component_offset_data_of_file(e: &mut Engine, this: Ptr, file: Ptr) -> Ptr {
     e.call(0x0058_8a90, &args![this, file]).ptr::<()>()
 }
 
-fn component_form_get_file(e: &mut Engine, form: u32, index: u32) -> Ptr {
+pub(super) fn component_form_get_file(e: &mut Engine, form: u32, index: u32) -> Ptr {
     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0048_4e60,
