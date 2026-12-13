@@ -1,3 +1,4 @@
+use crate::native::Real;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
 fn component_attacker(e: &mut Engine, this: Ptr) -> u32 {
