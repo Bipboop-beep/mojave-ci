@@ -96,6 +96,7 @@ const BATCH_NATIVES: &[u32] = &[
     0x0057_15d0,
     0x0057_1760,
     0x0057_26e0,
+    0x005f_bdd0,
 ];
 
 const NONE: &[Pick] = &[Word(0)];

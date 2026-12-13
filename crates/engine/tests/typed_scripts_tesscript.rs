@@ -888,7 +888,7 @@ fn scripts_pending_disabled_reference() {
         tesscript::script_add_pending_disabled_reference(u32, u8)
     ))
     .family(&scripts::SCRIPTS)
-    .goes_by_address(&[0x0045_38a0, 0x0045_38c0])
+    .goes_by_address(&[0x0045_38a0, 0x0045_38c0, 0x005f_65d0])
     .inputs(&[Input::Of(&[0, 0x100, 0x200]), Input::Flag])
     .setup(|e, case| {
         second_half_world(e);
@@ -909,7 +909,7 @@ fn scripts_pending_enabled_reference() {
         tesscript::script_add_pending_enabled_reference(u32)
     ))
     .family(&scripts::SCRIPTS)
-    .goes_by_address(&[0x0045_38a0, 0x0045_38c0])
+    .goes_by_address(&[0x0045_38a0, 0x0045_38c0, 0x005f_65d0])
     .inputs(&[Input::Of(&[0, 0x100, 0x200])])
     .setup(|e, case| {
         second_half_world(e);
@@ -951,7 +951,7 @@ fn scripts_is_pending_reference() {
         tesscript::script_is_pending_disabled_reference(u32) -> bool
     ))
     .family(&scripts::SCRIPTS)
-    .goes_by_address(&[0x0045_38a0, 0x0045_38c0])
+    .goes_by_address(&[0x0045_38a0, 0x0045_38c0, 0x005f_65d0])
     .inputs(&[Input::Of(&[0, 0x100, 0x200])])
     .setup(|e, case| {
         second_half_world(e);
@@ -965,7 +965,7 @@ fn scripts_is_pending_reference() {
         tesscript::script_is_pending_enabled_reference(u32) -> bool
     ))
     .family(&scripts::SCRIPTS)
-    .goes_by_address(&[0x0045_38a0, 0x0045_38c0])
+    .goes_by_address(&[0x0045_38a0, 0x0045_38c0, 0x005f_65d0])
     .inputs(&[Input::Of(&[0, 0x100, 0x200])])
     .setup(|e, case| {
         second_half_world(e);
@@ -979,7 +979,7 @@ fn scripts_is_pending_reference() {
         tesscript::script_is_pending_fade_disabled_reference(u32) -> bool
     ))
     .family(&scripts::SCRIPTS)
-    .goes_by_address(&[0x0045_38a0, 0x0045_38c0])
+    .goes_by_address(&[0x0045_38a0, 0x0045_38c0, 0x005f_65d0])
     .inputs(&[Input::Of(&[0, 0x100, 0x200])])
     .setup(|e, case| {
         second_half_world(e);
