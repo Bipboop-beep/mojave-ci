@@ -299,7 +299,7 @@ pub fn remove_overlapping_collidable(e: &mut Engine, this: Ptr, collidable: Ptr)
             e,
             Ptr::new(this),
             c,
-            flag
+            crate::word_as(word)
         ); words this, c, word
     );
     if !found {
