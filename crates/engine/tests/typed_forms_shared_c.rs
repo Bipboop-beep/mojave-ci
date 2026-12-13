@@ -64,7 +64,6 @@ const STRING_FIND_LAST: u32 = 0x0040_ab30;
 /// The memory manager's `Deallocate`, which the native `operator delete` calls.
 const DEALLOCATE: u32 = 0x00aa_4060;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
-const BIPED_ICON_PATH: u32 = 0x0048_0ef0;
 const LIST_DESTRUCT: u32 = 0x0046_ffb0;
 const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
 const LIST_REMOVE_AFTER: u32 = 0x0090_5330;
@@ -885,7 +884,7 @@ fn form_texture_path() {
         component_parts::form_texture_path(u32, u32) -> u32
     ))
     .components()
-    .goes_by_address(&[0x0040_8da0])
+    .goes_by_address(&[STRING_TEXT, STRING_LENGTH, DYNAMIC_CAST, 0x0056_7790])
     .inputs(&[
         Input::Of(SEEDS),
         Input::Flag,
@@ -906,9 +905,23 @@ fn form_texture_path() {
             },
         );
         e.mem.set_u32(TEXT_ANSWER, 0x0730_0000 + case.word(0));
-        e.register(DYNAMIC_CAST, |e, _| ret(e.mem.u32(CAST_ANSWER)));
-        e.register(BIPED_ICON_PATH, |e, _| ret(e.mem.u32(ICON_ANSWER)));
-        e.register(STRING_TEXT, |e, _| ret(e.mem.u32(TEXT_ANSWER)));
+        let biped = patterned(e, 0x100);
+        e.register_double(DYNAMIC_CAST, move |e, a| {
+            if a[3] == 0x0118_3978 {
+                ret(biped)
+            } else {
+                ret(e.mem.u32(CAST_ANSWER))
+            }
+        });
+        e.register(0x0056_7790, |_, _| ret(0));
+        e.register(STRING_LENGTH, |_, _| ret(1));
+        e.register_double(STRING_TEXT, move |e, a| {
+            ret(e.mem.u32(if a[0] == texture {
+                TEXT_ANSWER
+            } else {
+                ICON_ANSWER
+            }))
+        });
         if case.word(3) != 0 {
             e.set_jip_patches(engine_core::extend::jip_patches::FIXES);
             e.mem.set_u32(

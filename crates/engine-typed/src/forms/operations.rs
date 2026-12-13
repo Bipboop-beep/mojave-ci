@@ -5333,7 +5333,11 @@ pub fn ni_t_pointer_map_destruct(e: &mut Engine, this: Ptr) {
     const CHANGES_MAP_VTABLE: u32 = 0x0108_04a8;
     e.mem.set_u32(this.addr(), CHANGES_MAP_VTABLE);
     e.call(0x0085_4f60, &args![this]);
-    e.call(0x0086_3640, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0086_3640,
+        crate::forms::record_streams::changes_map_destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00855130
@@ -5343,7 +5347,16 @@ pub fn change_data_query(e: &mut Engine, this: Ptr, form: Ptr) -> Ptr {
         0x0084_e3a0,
         engine_core::typed::leaf::word_at_c(e, form)
     );
-    e.call(0x0085_5100, &args![this, key]).ptr::<()>()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0085_5100,
+        crate::forms::record_streams::change_data_query_map_get_at(
+            e,
+            crate::word_as(this),
+            crate::word_as(key)
+        )
+    ))
+    .ptr::<()>()
 }
 
 // Typed from 008551f0
@@ -5473,7 +5486,16 @@ pub fn tessaveloadgame_query(e: &mut Engine, this: Ptr, file: Ptr, buffer: Ptr, 
 pub fn tessaveloadgame_invoke_log_error(e: &mut Engine, this: Ptr, form_id: u32) {
     const MSG_CELL_REFERENCE_NO_FLAG: u32 = 0x0108_0864;
     let changes = Ptr::<()>::new(e.mem.u32(this.addr()));
-    let change_data = e.call(0x0085_5100, &args![changes, form_id]).ptr::<()>();
+    let change_data = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0085_5100,
+        crate::forms::record_streams::change_data_query_map_get_at(
+            e,
+            crate::word_as(changes),
+            crate::word_as(form_id)
+        )
+    ))
+    .ptr::<()>();
     if !change_data.is_null() {
         engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
@@ -5589,7 +5611,15 @@ pub fn tessaveloadgame_query_m_i_next_save_number(e: &mut Engine, this: Ptr) -> 
 // Typed from 00863360
 pub fn tessaveloadgame_destruct(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
     const CHANGES_MAP_BASE_VTABLE: u32 = 0x0108_1e30;
-    e.call(0x0086_35d0, &args![this, hash_size]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0086_35d0,
+        crate::forms::record_streams::changes_map_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(hash_size)
+        )
+    );
     e.mem.set_u32(this.addr(), CHANGES_MAP_BASE_VTABLE);
     this
 }
@@ -5597,7 +5627,15 @@ pub fn tessaveloadgame_destruct(e: &mut Engine, this: Ptr, hash_size: u32) -> Pt
 // Typed from 00863390
 pub fn tessaveloadgame_construct_2(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
     const INTERIOR_MAP_BASE_VTABLE: u32 = 0x0108_1e50;
-    e.call(0x0086_36d0, &args![this, hash_size]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0086_36d0,
+        crate::forms::record_streams::tessaveloadgame_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(hash_size)
+        )
+    );
     e.mem.set_u32(this.addr(), INTERIOR_MAP_BASE_VTABLE);
     this
 }
@@ -5605,7 +5643,15 @@ pub fn tessaveloadgame_construct_2(e: &mut Engine, this: Ptr, hash_size: u32) ->
 // Typed from 008633c0
 pub fn tessaveloadgame_construct_3(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
     const EXTERIOR_MAP_BASE_VTABLE: u32 = 0x0108_1e70;
-    e.call(0x0086_37d0, &args![this, hash_size]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0086_37d0,
+        crate::forms::record_streams::tessaveloadgame_construct_2(
+            e,
+            crate::word_as(this),
+            crate::word_as(hash_size)
+        )
+    );
     e.mem.set_u32(this.addr(), EXTERIOR_MAP_BASE_VTABLE);
     this
 }
@@ -5613,7 +5659,15 @@ pub fn tessaveloadgame_construct_3(e: &mut Engine, this: Ptr, hash_size: u32) ->
 // Typed from 008633f0
 pub fn tessaveloadgame_construct_4(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
     const NUMERIC_ID_MAP_BASE_VTABLE: u32 = 0x0108_1e90;
-    e.call(0x0086_38f0, &args![this, hash_size]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0086_38f0,
+        crate::forms::record_streams::tessaveloadgame_construct_3(
+            e,
+            crate::word_as(this),
+            crate::word_as(hash_size)
+        )
+    );
     e.mem.set_u32(this.addr(), NUMERIC_ID_MAP_BASE_VTABLE);
     this
 }
@@ -5621,7 +5675,15 @@ pub fn tessaveloadgame_construct_4(e: &mut Engine, this: Ptr, hash_size: u32) ->
 // Typed from 00863420
 pub fn tessaveloadgame_construct_5(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
     const STATS_MAP_BASE_VTABLE: u32 = 0x0108_1eb0;
-    e.call(0x0086_39f0, &args![this, hash_size]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0086_39f0,
+        crate::forms::record_streams::tessaveloadgame_construct_4(
+            e,
+            crate::word_as(this),
+            crate::word_as(hash_size)
+        )
+    );
     e.mem.set_u32(this.addr(), STATS_MAP_BASE_VTABLE);
     this
 }

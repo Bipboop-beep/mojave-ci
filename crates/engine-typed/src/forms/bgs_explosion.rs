@@ -79,8 +79,6 @@ const GET_SOUND2: u32 = 0x0091_85e0;
 const GET_IMPACT_DATA_SET: u32 = 0x0051_6bf0;
 /// The message function.
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
-/// The image space modifiable and enchantable components' `InitItem`.
-const ENCHANTABLE_INIT_ITEM: u32 = 0x0048_3210;
 /// `TESModel::LoadModelChunk`.
 const MODEL_LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 const FILE_GET_CHUNK_BYTES: u32 = 0x0047_2890;
@@ -454,9 +452,14 @@ pub fn init_item(e: &mut Engine, this: Ptr) {
             crate::word_as(this)
         )
     );
-    e.call(
-        ENCHANTABLE_INIT_ITEM,
-        &args![this.addr() + ENCHANTABLE, this],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_3210,
+        crate::forms::record_streams::tesenchantableform_init_item(
+            e,
+            crate::word_as(this.addr() + ENCHANTABLE),
+            crate::word_as(this)
+        )
     );
     typed_call!(
         FAMILY,

@@ -64,9 +64,7 @@ const HOTKEY_ENTRY: u32 = 0x004b_f4b0;
 const HOTKEY_ENTRIES: u32 = 0x004b_f660;
 const REMOVE_HOTKEY_ITEM: u32 = 0x004b_f330;
 const SET_HOTKEY_ITEM: u32 = 0x004b_f800;
-const ITEM_GET_WORN: u32 = 0x004b_ddd0;
 const GET_EQUIP_TYPE_ICON_FILENAME: u32 = 0x0047_9540;
-const GET_BIPED_MODEL: u32 = 0x0048_1090;
 const MODEL_LOAD_FILE: u32 = 0x0044_7080;
 const QUEUE_EQUIP_OBJECT: u32 = 0x0088_c650;
 const QUEUE_UNEQUIP_OBJECT: u32 = 0x0088_c790;
@@ -174,7 +172,15 @@ fn first_extra_data(e: &mut Engine, entry: u32) -> u32 {
 fn biped_model(e: &mut Engine, entry: u32) -> u32 {
     let form = e.mem.u32(entry.wrapping_add(8));
     let player: u32 = e.global(PLAYER);
-    let model = e.call(GET_BIPED_MODEL, &args![form, player]).u32();
+    let model = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_1090,
+        crate::forms::record_streams::tes_biped_model_form_get_biped_tes_model(
+            e,
+            crate::word_as(form),
+            crate::word_as(player)
+        )
+    );
     if model != 0 {
         return model;
     }
@@ -651,7 +657,15 @@ pub fn fn_00701e80(e: &mut Engine, this: Ptr) {
             return;
         }
     }
-    let worn = e.call(ITEM_GET_WORN, &args![entry, 0u32]).bool();
+    let worn = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_ddd0,
+        crate::forms::record_streams::item_change_get_worn(
+            e,
+            crate::word_as(entry),
+            crate::word_as(0u32)
+        )
+    );
     let count = if counted {
         e.mem.u32(entry.wrapping_add(4))
     } else {

@@ -87,7 +87,7 @@ fn component_count_form(e: &mut Engine, this: Ptr) {
         .set_u32(header.byte_add(I_FORM_COUNT).addr(), count.wrapping_add(1));
 }
 
-fn component_delete(e: &mut Engine, block: u32) {
+pub(super) fn component_delete(e: &mut Engine, block: u32) {
     engine_core::typed_call!(
         crate::draw_f::FAMILY,
         0x0040_1030,
@@ -130,7 +130,7 @@ fn component_construct_map_base(e: &mut Engine, this: Ptr, vtable: u32, hash_siz
     );
 }
 
-fn component_stage_at(e: &mut Engine, data: Ptr, index: u32) -> Ptr {
+pub(super) fn component_stage_at(e: &mut Engine, data: Ptr, index: u32) -> Ptr {
     const P_STAGES_ARRAY: u32 = 8;
     const STRIDE: u32 = 4;
     let stages = Ptr::<()>::new(e.mem.u32(data.byte_add(P_STAGES_ARRAY).addr()));
@@ -208,7 +208,7 @@ fn component_cast_modifiable_form(e: &mut Engine, other: Ptr) -> u32 {
     )
 }
 
-fn component_checked_cast(e: &mut Engine, object: u32, source: u32, target: u32) -> u32 {
+pub(super) fn component_checked_cast(e: &mut Engine, object: u32, source: u32, target: u32) -> u32 {
     engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00ec_43fb,
@@ -223,7 +223,7 @@ fn component_checked_cast(e: &mut Engine, object: u32, source: u32, target: u32)
     )
 }
 
-fn component_model_name(e: &mut Engine, model: u32) -> u32 {
+pub(super) fn component_model_name(e: &mut Engine, model: u32) -> u32 {
     const SLOT: u32 = 0x14;
     e.vcall(model, SLOT, &args![]).u32()
 }
@@ -281,7 +281,7 @@ fn component_setting_value(e: &mut Engine, setting: u32) -> u32 {
     e.mem.u32(address)
 }
 
-fn component_destroy_map_base(e: &mut Engine, this: Ptr, vtable: u32) {
+pub(super) fn component_destroy_map_base(e: &mut Engine, this: Ptr, vtable: u32) {
     const M_PPK_HASH_TABLE: u32 = 8;
     e.mem.set_u32(this.addr(), vtable);
     e.call(0x0043_8af0, &args![this]);
@@ -827,7 +827,7 @@ fn component_cast_patrol(e: &mut Engine, other: Ptr) -> u32 {
     )
 }
 
-fn component_cast_to_use_item_data(e: &mut Engine, data: Ptr) -> Ptr {
+pub(super) fn component_cast_to_use_item_data(e: &mut Engine, data: Ptr) -> Ptr {
     const TYPE_PACKAGE_DATA: u32 = 0x0119_bdec;
     const TYPE_USE_ITEM_PACKAGE_DATA: u32 = 0x0119_bed8;
     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
@@ -854,7 +854,7 @@ fn component_package_location_get_loc_reference(e: &mut Engine, this: Ptr) -> Pt
     }
 }
 
-fn component_game_unavailable(e: &mut Engine, game: Ptr) -> bool {
+pub(super) fn component_game_unavailable(e: &mut Engine, game: Ptr) -> bool {
     engine_core::typed_call!(
         crate::draw::FAMILY,
         0x0047_c850,
@@ -862,7 +862,7 @@ fn component_game_unavailable(e: &mut Engine, game: Ptr) -> bool {
     )
 }
 
-fn component_array_count(e: &mut Engine, array: u32) -> u32 {
+pub(super) fn component_array_count(e: &mut Engine, array: u32) -> u32 {
     engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
         0x0084_e3a0,
@@ -870,7 +870,7 @@ fn component_array_count(e: &mut Engine, array: u32) -> u32 {
     )
 }
 
-fn component_array_slot(e: &mut Engine, array: u32, index: u32) -> u32 {
+pub(super) fn component_array_slot(e: &mut Engine, array: u32, index: u32) -> u32 {
     engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
         0x0087_7a30,
@@ -1035,8 +1035,19 @@ pub fn tesdatahandler_query_log_message(
     ) != 0))
         && (create != 0)
     {
-        e.call(0x0046_1330, &args![this, EMPTY_STRING, x, y, world])
-            .ptr::<()>()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0046_1330,
+            crate::forms::record_streams::tes_data_handler_new_cell(
+                e,
+                crate::word_as(this),
+                crate::word_as(EMPTY_STRING),
+                crate::word_as(x),
+                crate::word_as(y),
+                crate::word_as(world)
+            )
+        ))
+        .ptr::<()>()
     } else {
         Ptr::<()>::NULL
     }
@@ -2105,7 +2116,15 @@ pub fn tes_model_get_distant_model_name_ov2(e: &mut Engine, buffer: u32, form: u
     if form != 0 {
         let model = component_checked_cast(e, form, TES_FORM_TYPE, TES_MODEL_TYPE);
         if model != 0 {
-            e.call(0x0048_9120, &args![Ptr::<()>::new(model), buffer]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_9120,
+                crate::forms::record_streams::tes_model_get_distant_model_name(
+                    e,
+                    crate::word_as(Ptr::<()>::new(model)),
+                    crate::word_as(buffer)
+                )
+            );
         }
     }
 }
@@ -5331,7 +5350,15 @@ pub fn tes_save_load_game_delete_form(e: &mut Engine, this: Ptr, form: Ptr) {
             crate::forms::tesform::remove_from_data_structures(e, crate::word_as(form))
         );
         e.vcall(form.addr(), SLOT_2, &args![EMPTY_STRING]);
-        e.call(0x0085_a3d0, &args![this, form]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_a3d0,
+            crate::forms::record_streams::tes_save_load_game_add_form_to_deferred_deletions_list(
+                e,
+                crate::word_as(this),
+                crate::word_as(form)
+            )
+        );
     }
 }
 
@@ -5400,7 +5427,11 @@ pub fn tessaveloadgame_invoke_process_lists_fn(e: &mut Engine, this: Ptr, settle
         }
     }
     e.call(0x0085_f5d0, &args![this]);
-    e.call(0x0085_f750, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0085_f750,
+        crate::forms::record_streams::tessaveloadgame_invoke_ref_get_node(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0085fb80

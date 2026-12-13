@@ -446,7 +446,6 @@ pub fn add_on_removed(e: &mut Engine, this: Ptr<Animation>, object: Ptr) {
 /// `004fd3c0`), the byte at +0x80 of the save (`008df040`), the form id write and read
 /// (`00857a10`, `00857aa0`), the log (`005b5e40`) and the block tag `"KOLB"`.
 pub(super) const SAVE_GAME_OBJECT: u32 = 0x011d_e45c;
-const SAVE_USES_BLOCKS: u32 = 0x0086_2110;
 const SAVE_DIAGNOSTICS_OBJECT: u32 = 0x011d_e4e8;
 const LOG: u32 = 0x005b_5e40;
 const LOG_SAVE_BLOCK_TOO_BIG: u32 = 0x0101_5318;
@@ -488,7 +487,14 @@ pub(super) fn log_written_since(
 /// `block_start` (a block longer than 0xffff is logged) with the bytes written since.
 pub(super) fn finish_save_block(e: &mut Engine, block_start: u32, line: u32) {
     let save = e.global::<u32>(SAVE_GAME_OBJECT);
-    if e.call(SAVE_USES_BLOCKS, &args![save]).bool() {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0086_2110,
+        crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(
+            e,
+            crate::word_as(save)
+        )
+    ) {
         let save = e.global::<u32>(SAVE_GAME_OBJECT);
         let end = word_at_14(e, save);
         if end > block_start.wrapping_add(0xffff) {

@@ -24,7 +24,6 @@ const TLS_LAST_REF_SCRIPT: u32 = 0x288;
 const LOOKUP_FORM_BY_ID: u32 = 0x0048_39c0;
 const GLOBAL_VALUE_OF: u32 = 0x0052_6ac0;
 const EXTRA_LIST_REFERENCE_POINTER: u32 = 0x0041_c8d0;
-const ITEM_SCRIPT_LOCALS: u32 = 0x004b_dea0;
 /// `Script::ParseParameters`, by address: a built-in extender wraps it (ADR-0016).
 const PARSE_PARAMETERS: u32 = 0x005a_ccb0;
 /// The script log, the "variable not found" format, `"UNKNOWN"` and the line being run.
@@ -333,7 +332,14 @@ pub fn read_operand(
                                 )
                             );
                             if item != 0 {
-                                locals_to_use = e.call(ITEM_SCRIPT_LOCALS, &args![item]).u32();
+                                locals_to_use = engine_core::typed_call!(
+                                    crate::forms::FAMILY,
+                                    0x004b_dea0,
+                                    crate::forms::record_streams::item_change_get_script_locals(
+                                        e,
+                                        crate::word_as(item)
+                                    )
+                                );
                                 typed_call!(crate::cell_refs::FAMILY, 0x0044_59e0, crate::cell_refs::destroy::modelloader_scalar_deleting_destructor_12(e, crate::word_as(item), 1u32));
                             }
                         } else {

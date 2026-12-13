@@ -299,7 +299,6 @@ const ENCHANTMENT_TYPE: u32 = 0x0118_3594;
 const ALCHEMY_TYPE: u32 = 0x0118_30cc;
 const REFERENCE_TYPE: u32 = 0x0118_41cc;
 
-const AFTER_FINISH: u32 = 0x0085_f710;
 /// `005b5e40` (a message) and the message at `01085d9c`.
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 const MESSAGE_COUNT_CHANGED: u32 = 0x0108_5d9c;
@@ -559,14 +558,21 @@ pub fn finish_init_load_game(e: &mut Engine, this: Ptr, a: u32, b: u32) {
         }
     }
     let save_load_game = e.mem.u32(SAVE_LOAD_GAME);
-    e.call(AFTER_FINISH, &args![save_load_game, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0085_f710,
+        crate::forms::record_streams::tessaveloadgame_update_list_contains_2(
+            e,
+            crate::word_as(save_load_game),
+            crate::word_as(this)
+        )
+    );
 }
 
 /// `TESSaveLoadGame::UseSaveGameBlocks` (`00862110`), the save buffer's position
 /// (`00825c00`), the raw write/read (`008579b0`, `008579e0`), the form's save/load of data and
 // numeric ids (`00484ce0`, `00484d00`, `00484d20`, `00484d40`) and the debug setting `011de4e8`
 /// with `00408d60`.
-const USE_SAVE_GAME_BLOCKS: u32 = 0x0086_2110;
 const SAVE_DEBUG_SETTING: u32 = 0x011d_e4e8;
 /// The arrow projectile's source file name, as the save messages print it.
 const SOURCE_FILE: u32 = 0x0108_5d58;
@@ -587,7 +593,14 @@ fn save_debug(e: &mut Engine) -> bool {
 /// Whether the save uses blocks (`TESSaveLoadGame::UseSaveGameBlocks`).
 fn uses_blocks(e: &mut Engine) -> bool {
     let save_load_game = e.mem.u32(SAVE_LOAD_GAME);
-    e.call(USE_SAVE_GAME_BLOCKS, &args![save_load_game]).bool()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0086_2110,
+        crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(
+            e,
+            crate::word_as(save_load_game)
+        )
+    )
 }
 
 /// The record of the form being saved and the size the debug messages of the save functions

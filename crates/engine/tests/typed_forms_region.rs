@@ -1485,16 +1485,7 @@ fn region_game_save_counts_empty_and_nonempty_nodes_and_rounds_values() {
             }
             e.mem
                 .set_u32(tes + 0x1d8, if case.word(0) == 3 { 0 } else { owner });
-            {
-                e.register(0x0085_7a10, |e, a| {
-                    let offset = e.mem.u32(a[0]);
-                    let mut bytes = vec![0; a[2] as usize];
-                    e.mem.read(a[1], &mut bytes);
-                    e.mem.write(a[0] + 0x20 + offset, &bytes);
-                    e.mem.set_u32(a[0], offset + a[2]);
-                    Ret::default()
-                });
-            }
+            e.register(0x0057_4900, |_, _| Ret::default());
             e.register(0x0052_6ae0, |_, _| {
                 (1.0 + 2f64.powi(-24) + 2f64.powi(-48)).into_ret()
             });

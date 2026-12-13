@@ -160,7 +160,6 @@ const INVALID_POINTS: u32 = 0x0102_4180;
 const CAST_WORLD: u32 = 0x0118_3fd0;
 const INIT_ITEM_SLOT: u32 = 0xc;
 const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
-const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
 const REGION_VALUE: u32 = 0x0052_6ae0;
 const SAVE_COUNT_SIZE: u32 = 2;
 const OBJECT_LIST_SLOT: u32 = 0x28;
@@ -1795,7 +1794,16 @@ pub fn save_region_game(e: &mut Engine) {
                 e.mem.set_u32(value.addr(), x87_store32(weight));
             }
             let save = e.global::<u32>(SAVE_LOAD_GAME);
-            e.call(SAVE_NUMERIC_ID, &args![save, id, SECOND_WORD]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0085_7a10,
+                crate::forms::record_streams::tes_save_load_game_save_numeric_id(
+                    e,
+                    crate::word_as(save),
+                    crate::word_as(id),
+                    crate::word_as(SECOND_WORD)
+                )
+            );
             let save = e.global::<u32>(SAVE_LOAD_GAME);
             typed_call!(
                 crate::forms::FAMILY,

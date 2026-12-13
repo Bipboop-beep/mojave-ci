@@ -374,8 +374,6 @@ const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 /// `004bf4b0` (`thiscall` on the inventory: the hot key): a new copy of the item change with
 /// that hot key, or 0.
 const ITEM_WITH_HOT_KEY: u32 = 0x004b_f4b0;
-/// `TESBipedModelForm::GetBipedTESModel` (`00481090`, cdecl: form, owner).
-const GET_BIPED_MODEL: u32 = 0x0048_1090;
 /// `__RTDynamicCast`'s type descriptors `.?AVTESBoundObject@@` (`01183108`) and
 /// `.?AVTESModelTextureSwap@@` (`011831c4`).
 const TYPE_TES_BOUND_OBJECT: u32 = 0x0118_3108;
@@ -401,7 +399,15 @@ pub fn fn_00701520(e: &mut Engine, _unused_this: Ptr) {
         if item != 0 && e.mem.u32(item.wrapping_add(8)) != 0 {
             let owner = e.mem.u32(PLAYER_CHARACTER);
             let form = e.mem.u32(item.wrapping_add(8));
-            let mut model = e.call(GET_BIPED_MODEL, &args![form, owner]).u32();
+            let mut model = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_1090,
+                crate::forms::record_streams::tes_biped_model_form_get_biped_tes_model(
+                    e,
+                    crate::word_as(form),
+                    crate::word_as(owner)
+                )
+            );
             if model == 0 {
                 let form = e.mem.u32(item.wrapping_add(8));
                 model = typed_call!(
@@ -1137,13 +1143,22 @@ pub fn fn_007653f0(e: &mut Engine, _this: Ptr, array: Ptr, compare: u32, count: 
 
 /// `ItemChange::GetWorn` (`004bddd0`, `RET 4`), the inventory menu (`011d9ea4`) whose list at
 /// +0x11c the form is added to (`005ae3d0`, `RET 4`, the address of the word).
-const ITEM_GET_WORN: u32 = 0x004b_ddd0;
 const INVENTORY_MENU: u32 = 0x011d_9ea4;
 const LIST_ADD: u32 = 0x005a_e3d0;
 
 // Typed from 007832a0
 pub fn fn_007832a0(e: &mut Engine, _unused_1: u32, item: u32) {
-    if item == 0 || !e.call(ITEM_GET_WORN, &args![item, 0u32]).bool() {
+    if item == 0
+        || !engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_ddd0,
+            crate::forms::record_streams::item_change_get_worn(
+                e,
+                crate::word_as(item),
+                crate::word_as(0u32)
+            )
+        )
+    {
         return;
     }
     let form = e.mem.u32(item.wrapping_add(8));

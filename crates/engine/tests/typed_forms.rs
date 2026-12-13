@@ -211,7 +211,7 @@ const HANDLER_NO_IDS: u32 = 0x620;
 const HANDLER_NEXT_ID: u32 = 0x208;
 
 /// Every callee answered by a word of its own.
-const ANSWERED: [u32; 77] = [
+const ANSWERED: [u32; 74] = [
     0x0047_0470, // the source file list's destructor
     0x0046_ffb0, // and its wrapper
     0x0048_6b80, // the form array's remove
@@ -221,7 +221,6 @@ const ANSWERED: [u32; 77] = [
     0x0040_5430, // a map's remove
     0x0084_4700, // a map's set
     0x0085_5220, // remove a change by form ID
-    0x0085_a410, // and its form removal
     0x0084_a7c0, // BGSSaveLoadGame's change removal
     0x0084_a690, // its add-change
     0x0084_a780, // and that one's sibling
@@ -232,7 +231,6 @@ const ANSWERED: [u32; 77] = [
     COMPONENTS_COMPARE, // what the fill's component answers to `CompareComponent`
     0x0040_37f0,        // type 0x39's clear's text setter
     0x005b_5e40,        // the log
-    0x0085_7a10,        // SaveNumericID
     0x0085_7aa0,        // LoadNumericID
     0x0086_5e50,        // the save buffer's write
     STRING_COMPARE,
@@ -254,7 +252,6 @@ const ANSWERED: [u32; 77] = [
     0x0041_af50, // the actor base data's callee
     0x0041_21b0, // the actor base data's callee
     0x0046_23f0, // the actor base data's callee
-    0x0086_2110, // the actor base data's callee
     0x0042_16d0, // the leveled creature's test (the cell references' `0056afc0`'s)
     0x0088_4f80, // the actor base data's callee
     0x0042_1750, // the leveled creature's set (the cell references' `0056b020`'s)
@@ -373,6 +370,8 @@ fn pop_node(e: &mut Engine, node: u32) {
 
 /// The world every case starts from.
 fn world(e: &mut Engine) {
+    e.register(0x0057_4900, |_, _| ret(0));
+    e.register(0x005f_65d0, |_, _| ret(0));
     const WARNINGS: u32 = 0x0120_2d6c;
     e.map(WARNINGS, 4);
     locks::install(e);
@@ -455,7 +454,6 @@ fn world(e: &mut Engine) {
         0x0040_5430,
         0x0084_4700,
         0x0085_5220,
-        0x0085_a410,
         0x0084_a7c0,
         0x0084_a690,
         0x0084_a780,
@@ -464,7 +462,6 @@ fn world(e: &mut Engine) {
         0x0047_36c0,
         0x0040_37f0,
         0x005b_5e40,
-        0x0085_7a10,
         0x0085_7aa0,
         0x0086_5e50,
         0x0040_4dc0,
@@ -1537,15 +1534,18 @@ fn load_game() {
         .assert_same();
 }
 
-/// A forwarder's cases: two words, with the save game there.
+/// A forwarder's cases: a two-word buffer and byte count, with the save game there.
 fn forwarder_cases(d: Diff) -> Diff {
     d.forms()
-        .inputs(&[Input::Of(WORDS), Input::Of(&[0, 4, 0xffff_ffff])])
+        .inputs(&[Input::Of(WORDS), Input::Of(&[0, 3, 4, 7, 8, u32::MAX])])
         .setup(|e, case| {
             world(e);
             let f = form(e, 0x20, 0, 0x14);
             registries(e, false, 0, false, true, f);
-            vec![f, case.word(0), case.word(1)]
+            let buffer = e.mem.alloc(8);
+            e.mem.set_u32(buffer, case.word(0));
+            e.mem.set_u32(buffer + 4, !case.word(0));
+            vec![f, buffer, case.word(1)]
         })
 }
 
@@ -1601,6 +1601,7 @@ fn save_numeric_id() {
     Diff::new(entry!(0x0048_4d20, tesform::save_numeric_id(u32, u32, u32)))
         .goes_by_address(LOCKFREE_HELPERS)
         .forwarder()
+        .expect_stops(|case| case.word(1) == u32::MAX)
         .run()
         .assert_same();
 }
@@ -2837,7 +2838,6 @@ fn actor_world(e: &mut Engine) {
         0x0041_af50,
         0x0041_21b0,
         0x0046_23f0,
-        0x0086_2110,
         0x0042_16d0,
         0x0088_4f80,
         0x0042_1750,
@@ -2878,23 +2878,11 @@ fn actor_world(e: &mut Engine) {
         }
         ret(count)
     });
-    // The save/load game's byte doubles move its buffer position (+0x14) over the stream.
-    fn advance(e: &mut Engine, from: u32, n: u32, to_stream: bool) {
-        let save_load = e.mem.u32(SAVE_LOAD_GAME);
-        let at = e.mem.u32(save_load + SL_POSITION);
-        if to_stream {
-            copy_bytes(e, at, from, n);
-        } else {
-            copy_bytes(e, from, at, n);
-        }
-        e.mem.set_u32(save_load + SL_POSITION, at + n);
-    }
-    e.register(0x0085_7a10, |e, a| {
-        advance(e, a[1], a[2], true);
-        ret(0)
-    });
     e.register(0x0085_7aa0, |e, a| {
-        advance(e, a[1], a[2], false);
+        let save = e.mem.u32(SAVE_LOAD_GAME);
+        let at = e.mem.u32(save + SL_POSITION);
+        copy_bytes(e, a[1], at, a[2]);
+        e.mem.set_u32(save + SL_POSITION, at + a[2]);
         ret(1)
     });
 }
@@ -2984,6 +2972,7 @@ fn actor_cases(d: Diff) -> Diff {
     d.forms()
         .family(&CELL_REFS)
         .ignore_calls(ABD_IN_PLACE)
+        .goes_by_address(&[0x008d_f040])
         .goes_by_address(&[
             0x0042_16d0,
             0x0042_1750,
@@ -4251,7 +4240,6 @@ fn save_setup(e: &mut Engine, case: &engine_core::typed::diff::Case, factions: u
     let c = with_factions(e, factions);
     let save_load = e.mem.alloc(0x100);
     e.mem.set_u32(SAVE_LOAD_GAME, save_load);
-    set_answer(e, 0x0086_2110, case.word(0));
     e.mem.set_u8(0x011d_e4e8 + 4, case.word(1) as u8);
     if case.word(2) != 0 {
         let entry = e.mem.alloc(0x10);
@@ -4266,7 +4254,10 @@ fn save_setup(e: &mut Engine, case: &engine_core::typed::diff::Case, factions: u
         let named = form(e, 0x2a, 0, 0x0100_0abc);
         e.mem.set_u32(LOOKUP_VALUE, named);
     }
-    e.mem.set_u8(save_load + SL_VERSION, 0x53);
+    e.mem.set_u8(
+        save_load + SL_VERSION,
+        if case.word(0) != 0 { 0x53 } else { 0x6d },
+    );
     e.mem.set_u32(save_load + SL_POSITION, STREAM);
     c
 }
@@ -4554,6 +4545,7 @@ fn actor_base_form(
 fn ab_cases(d: Diff) -> Diff {
     d.forms()
         .ignore_calls(ABD_IN_PLACE)
+        .goes_by_address(&[0x008d_f040])
         .ignore_calls(AB_IN_PLACE)
         .goes_by_address(&[0x0056_5730, 0x0041_8520, 0x0041_21b0])
 }
@@ -4596,7 +4588,6 @@ fn ab_save_setup(e: &mut Engine, case: &engine_core::typed::diff::Case, named: b
     let a = actor_base_form(e, 0x2a, 0x0040_0000, 0x0100_0abc, 0x11, named);
     let save_load = e.mem.alloc(0x100);
     e.mem.set_u32(SAVE_LOAD_GAME, save_load);
-    set_answer(e, 0x0086_2110, case.word(0));
     e.mem.set_u8(0x011d_e4e8 + 4, case.word(1) as u8);
     if case.word(2) != 0 {
         let entry = e.mem.alloc(0x10);
@@ -4610,7 +4601,12 @@ fn ab_save_setup(e: &mut Engine, case: &engine_core::typed::diff::Case, named: b
         set_found(e, true);
         e.mem.set_u32(LOOKUP_VALUE, a);
     }
-    let version = if case.word(3) != 0 { 0x6d } else { 0x53 };
+    let version = match (case.word(0), case.word(3)) {
+        (0, 0) => 0x5a,
+        (0, _) => 0x6d,
+        (_, 0) => 0x53,
+        _ => 0x59,
+    };
     e.mem.set_u8(save_load + SL_VERSION, version);
     e.mem.set_u32(save_load + SL_POSITION, STREAM);
     set_answer(e, 0x0048_d8f0, 0x0011);
@@ -6840,7 +6836,7 @@ const OB_ANSWERED: [u32; 39] = [
     0x0064_df10, // the string's deallocate
     0x0051_0130, // the parent list's removal
     0x0048_95b0, // the form's model path
-    0x0048_0e60, // the biped model's
+    0x0048_1190, // the biped model’s sex-specific path
     0x0057_15d0, // the reference's
     0x0045_a5e0, // the model loader's register
     0x0040_c110, // the model holder's destructor
@@ -6950,6 +6946,17 @@ fn set_ob_answer(e: &mut Engine, addr: u32, value: u32) {
     e.mem.set_u32(ob_answer_at(addr), value);
 }
 
+fn biped_path(e: &mut Engine, this: u32, path: u32) {
+    const WORLD_MODEL: u32 = 0x4c;
+    const PATH_SLOT: u32 = 0x14;
+    let biped = e.mem.alloc(WORLD_MODEL + 4);
+    e.mem.set_u32(biped + WORLD_MODEL, VTABLE);
+    e.mem.set_u32(SLOT_ANSWERS + PATH_SLOT, path);
+    give_casts(e, this, &[TYPE_TES_FORM], &[(TYPE_BIPED_MODEL, biped)]);
+    e.register(0x0056_7790, |_, _| ret(0));
+    set_ob_answer(e, 0x0048_1190, path);
+}
+
 /// A scale getter's answer: the `f64` its object keeps at [`OB_SCALE_AT`].
 fn ob_scale(e: &mut Engine, a: &[u32]) -> Ret {
     Ret {
@@ -7013,7 +7020,7 @@ fn ob_world(e: &mut Engine) {
         0x0064_df10,
         0x0051_0130,
         0x0048_95b0,
-        0x0048_0e60,
+        0x0048_1190,
         0x0057_15d0,
         0x0045_a5e0,
         0x0040_c110,
@@ -7184,6 +7191,7 @@ fn ob_cases_but(d: Diff, own: u32) -> Diff {
         .ignore_calls(OB_IN_PLACE)
         .ignore_calls(&others)
         .goes_by_address(OB_BY_ADDRESS)
+        .goes_by_address(&[0x0056_7790])
 }
 
 trait ObCases {
@@ -8501,7 +8509,9 @@ fn ob_register_form_model() {
         ])
         .setup(|e, case| {
             ob_world(e);
-            let this = ob_object(e, VTABLE);
+            const NPC_SIZE: u32 = 0x1c8 + 4;
+            let this = e.mem.alloc(NPC_SIZE);
+            e.mem.set_u32(this, VTABLE);
             e.mem
                 .set_u8(this + 4, if case.word(0) == 1 { 0x2a } else { 0x15 });
             if case.word(0) == 0 {
@@ -8522,7 +8532,7 @@ fn ob_register_form_model() {
                 _ => c_string(e, b"meshes\\box.nif"),
             };
             set_ob_answer(e, 0x0057_15d0, path);
-            set_ob_answer(e, 0x0048_0e60, path);
+            biped_path(e, this, path);
             set_ob_answer(e, 0x0048_95b0, path);
             let found = match case.word(3) {
                 0 => 0,
@@ -8557,14 +8567,15 @@ fn ob_model_path() {
         .setup(|e, case| {
             ob_world(e);
             set_ob_answer(e, 0x0057_15d0, case.word(1));
-            set_ob_answer(e, 0x0048_0e60, case.word(2));
+            let this = ob_object(e, VTABLE);
+            biped_path(e, this, case.word(2));
             set_ob_answer(e, 0x0048_95b0, case.word(3));
             let reference = if case.word(0) != 0 {
                 ob_object(e, VTABLE)
             } else {
                 0
             };
-            vec![ob_object(e, VTABLE), reference]
+            vec![this, reference]
         })
         .run()
         .assert_same();
@@ -13721,15 +13732,6 @@ fn ps_world(e: &mut Engine, seed: u32) {
     e.register(0x0067_fb60, ps_part::<3>);
     e.register(0x0067_fbe0, ps_part::<4>);
     e.register(0x0067_fc50, ps_part::<5>);
-    // The target's save functions run for real: the old save's numeric id writer and reader move
-    // the stream like the raw ones; the save buffer's form id and the load buffer's form id reader.
-    e.register(0x0085_7a10, |e, a| {
-        let p = e.mem.u32(a[0] + 0x14);
-        e.mem.set_u32(a[0] + 0x14, p.wrapping_add(a[2]));
-        e.mem
-            .set_u32(a[0] + 0x28, e.mem.u32(a[0] + 0x28) ^ e.mem.u32(a[1]));
-        ret(0)
-    });
     e.register(0x0085_7aa0, |e, a| {
         let p = e.mem.u32(a[0] + 0x14);
         e.mem.set_u32(a[1], p.wrapping_mul(0x9e37_79b9) >> 4);
@@ -18873,3 +18875,5 @@ fn globals_load_jip_g52_seam() {
 
 #[path = "typed_forms/file_records.rs"]
 mod file_records;
+#[path = "typed_forms/record_streams.rs"]
+mod record_streams;

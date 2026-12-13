@@ -812,7 +812,10 @@ pub fn fn_0050c000(e: &mut Engine, this: Ptr, owner: u32, level: u16) -> u32 {
                             )
                             .u32();
                         if nested != 0 {
-                            let picked = fn_0050bf90(e, Ptr::new(nested), owner, level);
+                            let picked = e
+                                .inline_helper()
+                                .call(0x0050_bf90, &args![nested, owner, level])
+                                .u32();
                             e.mem.set_u32(added, picked);
                             if picked != 0 {
                                 e.call(LIST_ADD, &args![result, added]);
@@ -823,7 +826,10 @@ pub fn fn_0050c000(e: &mut Engine, this: Ptr, owner: u32, level: u16) -> u32 {
                 node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
             }
         } else {
-            let picked = fn_0050bf90(e, this, owner, level);
+            let picked = e
+                .inline_helper()
+                .call(0x0050_bf90, &args![this, owner, level])
+                .u32();
             e.mem.set_u32(single, picked);
             if picked != 0 {
                 result = new_form_list(e);
@@ -849,7 +855,10 @@ pub fn fn_0050c1d0(e: &mut Engine, this: Ptr, actor: u32) -> u32 {
         while index < 6 {
             let owner = e.call(0x0040_ca10, &args![index as u32]).u32();
             let value = e.vcall(actor + 0xa4, 8, &args![owner]).u32();
-            let forms = fn_0050c000(e, this, index as u32, value as u16);
+            let forms = e
+                .inline_helper()
+                .call(0x0050_c000, &args![this, index as u32, value as u16])
+                .u32();
             let mut node = forms;
             while node != 0 {
                 let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));

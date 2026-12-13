@@ -99,7 +99,6 @@ const FLAGGED_DONE: u32 = 0x0044_17c0;
 const LOADED_FLAG_PRIMITIVE: u32 = 4;
 const LOADED_FLAG_ADDON: u32 = 2;
 const DESTRUCTION_DATA: u32 = 0x0047_5400;
-const DESTRUCTION_SET_FORM: u32 = 0x0047_7780;
 const NODE_HAVOK_TEST: u32 = 0x0047_7560;
 const DESTRUCTION_STAGE_TEST: u32 = 0x0047_6f50;
 const TEXTURE_SWAP_APPLY: u32 = 0x0048_afe0;
@@ -540,7 +539,15 @@ fn set_up_destruction(e: &mut Engine, this: u32, slot: u32) {
         let form = base_form(e, this);
         let base = base_form(e, this);
         let destruction = e.call(DESTRUCTION_DATA, &args![base]).u32();
-        e.call(DESTRUCTION_SET_FORM, &args![destruction, form]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_7780,
+            crate::forms::record_streams::bgs_destructible_object_form_preload_replacement_models(
+                e,
+                crate::word_as(destruction),
+                crate::word_as(form)
+            )
+        );
     }
     if typed_call!(
         crate::forms::FAMILY,

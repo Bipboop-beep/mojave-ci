@@ -87,8 +87,6 @@ const REF_GET_WORLDSPACE: u32 = 0x0057_5d70;
 const EXTRA_DATA_LIST_GET_REFERENCE_POINTER: u32 = 0x0041_c8d0;
 /// `TESObjectREFR::GetInventoryItem`: `this` and (base form, item id).
 const REF_GET_INVENTORY_ITEM: u32 = 0x0057_6260;
-/// `ItemChange::GetScriptLocals`.
-const ITEM_CHANGE_GET_SCRIPT_LOCALS: u32 = 0x004b_dea0;
 /// Destructor with a delete flag: `this` the `ItemChange`, flag 1.
 /// `ScriptLocals::GetVariable`: `this` and (variable, 0), the value in ST0.
 const SCRIPT_LOCALS_GET_VARIABLE: u32 = 0x005a_9140;
@@ -2172,7 +2170,15 @@ pub fn fn_0059e1a0(e: &mut Engine, _reference: Ptr, form: Ptr, variable: u32, re
                 .call(REF_GET_INVENTORY_ITEM, &args![owner, base, item_id])
                 .ptr::<()>();
             if !item.is_null() {
-                locals = e.call(ITEM_CHANGE_GET_SCRIPT_LOCALS, &args![item]).ptr();
+                locals = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x004b_dea0,
+                    crate::forms::record_streams::item_change_get_script_locals(
+                        e,
+                        crate::word_as(item)
+                    )
+                ))
+                .ptr();
             }
             if !item.is_null() {
                 typed_call!(

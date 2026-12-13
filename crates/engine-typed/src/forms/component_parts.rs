@@ -63,10 +63,7 @@ const ANIM_SEQUENCE_BASE_VTABLE: u32 = 0x0101_d8e8;
 
 const MODEL_LIST_CLEAR: u32 = 0x0048_9b40;
 const WEIGHT_FORM_INITIALIZE: u32 = 0x0091_0b10;
-/// The leveled list's removal of its script-added entries.
-/// The biped model form's icon path (cdecl: form, which).
-const BIPED_ICON_PATH: u32 = 0x0048_0ef0;
-/// JIP LN NVSE's G83 seam at the call of [`BIPED_ICON_PATH`].
+/// JIP LN NVSE's G83 seam at the call to the biped model form's icon path.
 const BIPED_ICON_PATH_SITE: u32 = 0x0048_e761;
 
 /// The list heads, the string, the counted array and the other fields named in the module comment.
@@ -670,7 +667,15 @@ pub fn form_texture_path(e: &mut Engine, form: u32, which: u32) -> u32 {
     };
     let path = match seam {
         Some(path) => path,
-        None => e.call(BIPED_ICON_PATH, &args![form, which]).u32(),
+        None => engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_0ef0,
+            crate::forms::record_streams::tesbipedmodelform_query_offset(
+                e,
+                crate::word_as(form),
+                crate::word_as(which)
+            )
+        ),
     };
     if path != 0 {
         path

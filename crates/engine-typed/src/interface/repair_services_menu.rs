@@ -85,10 +85,8 @@ const LIST_BOX_CURRENT_ITEM: u32 = 0x007a_1910;
 /// extra data lists (`00559450`), `006317a0` (`RET 4`: a tile list's element), `005ae3d0`
 /// (`RET 4`: an append), `00905330` (`RET 4`: a removal).
 const GET_ITEM_HEALTH: u32 = 0x004b_cdb0;
-const GET_WORN: u32 = 0x004b_ddd0;
 const HAS_MOD_EFFECT_ACTIVE: u32 = 0x004b_da70;
 const GET_ICON_ONE: u32 = 0x004b_e200;
-const GET_SCRIPT: u32 = 0x004b_de40;
 const LIST_APPEND: u32 = 0x005a_e3d0;
 const LIST_REMOVE: u32 = 0x0090_5330;
 const EXTRA_COMPARE_FOR_CONTAINER: u32 = 0x0041_26c0;
@@ -649,7 +647,15 @@ pub fn repair_services_menu_init_func(e: &mut Engine, tile: u32, item: u32) {
     let full = x87_load32(alpha) == e.global::<f64>(TWO_FIFTY_FIVE_DOUBLE);
     let can_repair = e.mem.u32(CAN_REPAIR_TRAIT);
     tile_set_int(e, tile, can_repair, u32::from(full));
-    if e.call(GET_WORN, &args![item, 0u32]).bool() {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_ddd0,
+        crate::forms::record_streams::item_change_get_worn(
+            e,
+            crate::word_as(item),
+            crate::word_as(0u32)
+        )
+    ) {
         let index = e.mem.u32(tile.wrapping_add(4));
         let target = list_element_tile(e, tile.wrapping_add(4), index);
         tile_set_int(e, target, 0xfa3, 1);
@@ -743,9 +749,25 @@ pub fn fn_007b7c40(e: &mut Engine, first: u32, second: u32) -> i32 {
             let b = e.call(GET_ITEM_HEALTH, &args![second_item, 0u32]).f64();
             if b < a {
                 order = -1;
-            } else if e.call(GET_WORN, &args![first_item, 0u32]).bool() {
+            } else if engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_ddd0,
+                crate::forms::record_streams::item_change_get_worn(
+                    e,
+                    crate::word_as(first_item),
+                    crate::word_as(0u32)
+                )
+            ) {
                 order = -1;
-            } else if e.call(GET_WORN, &args![second_item, 0u32]).bool() {
+            } else if engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_ddd0,
+                crate::forms::record_streams::item_change_get_worn(
+                    e,
+                    crate::word_as(second_item),
+                    crate::word_as(0u32)
+                )
+            ) {
                 order = 1;
             }
         }
@@ -982,7 +1004,13 @@ pub fn repair_services_menu_repair_item(e: &mut Engine, this: Ptr, item: u32) {
         let mut node = e.mem.u32(entry);
         while node != 0 && services_node_item(e, node) != 0 {
             let form = e.mem.u32(item.wrapping_add(8));
-            if in_place::form_type(e, form) == 0x18 && e.call(GET_SCRIPT, &args![item]).u32() != 0 {
+            if in_place::form_type(e, form) == 0x18
+                && engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x004b_de40,
+                    crate::forms::record_streams::item_change_get_script(e, crate::word_as(item))
+                ) != 0
+            {
                 break;
             }
             let other = services_node_item(e, node);

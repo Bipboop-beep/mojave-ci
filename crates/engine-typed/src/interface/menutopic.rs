@@ -111,9 +111,7 @@ const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
 /// (`00825c00`), the loading form (`004fd3c0`), the version byte (`008df040`) and the memset
 /// wrapper (`00403d30`) are done in place, as this family does them.
 const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
-const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
 const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
-const USE_SAVE_GAME_BLOCKS: u32 = 0x0086_2110;
 /// The setting at `011de4e8` (its value's address through `00408d60`, done in place).
 const REPORT_SIZE_SETTING: u32 = 0x011d_e4e8;
 /// The source file (`0107dd88`) and the messages: the save size, the save, the block size, the
@@ -1294,7 +1292,17 @@ pub fn fn_0083f280(e: &mut Engine, this: Ptr<MenuTopic>) -> u16 {
     let start = 0u16;
     let mut size = start;
     let saver = save_load(e);
-    if e.call(USE_SAVE_GAME_BLOCKS, &args![saver]).u8() != 0 {
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0086_2110,
+        crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(
+            e,
+            crate::word_as(saver)
+        )
+    ))
+    .u8()
+        != 0
+    {
         size = size.wrapping_add(4).wrapping_add(2);
     }
     let text = word_at_0(e, this.addr());
@@ -1336,7 +1344,17 @@ pub fn fn_0083f3e0(e: &mut Engine, this: Ptr<MenuTopic>) {
             start = save_position(e, save_load(e));
         }
         let saver = save_load(e);
-        if e.call(USE_SAVE_GAME_BLOCKS, &args![saver]).u8() != 0 {
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0086_2110,
+            crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(
+                e,
+                crate::word_as(saver)
+            )
+        ))
+        .u8()
+            != 0
+        {
             e.mem.set_u32(tag_at, BLOCK_TAG);
             let saver = save_load(e);
             typed_call!(
@@ -1415,7 +1433,16 @@ pub fn fn_0083f3e0(e: &mut Engine, this: Ptr<MenuTopic>) {
                 e.mem.set_u32(id_at, id);
             }
             let saver = save_load(e);
-            e.call(SAVE_NUMERIC_ID, &args![saver, id_at, 4u32]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0085_7a10,
+                crate::forms::record_streams::tes_save_load_game_save_numeric_id(
+                    e,
+                    crate::word_as(saver),
+                    crate::word_as(id_at),
+                    crate::word_as(4u32)
+                )
+            );
         }
         if reporting_sizes(e) {
             let now = save_position(e, save_load(e));
@@ -1428,7 +1455,17 @@ pub fn fn_0083f3e0(e: &mut Engine, this: Ptr<MenuTopic>) {
             );
         }
         let saver = save_load(e);
-        if e.call(USE_SAVE_GAME_BLOCKS, &args![saver]).u8() != 0 {
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0086_2110,
+            crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(
+                e,
+                crate::word_as(saver)
+            )
+        ))
+        .u8()
+            != 0
+        {
             let now = save_position(e, save_load(e));
             if now > place.wrapping_add(0xffff) {
                 e.call(
@@ -1461,7 +1498,17 @@ pub fn menu_topic_load_game(e: &mut Engine, this: Ptr<MenuTopic>, _unused_1: u32
         e.mem.set_u16(size_at, 0);
         let mut start = 0u32;
         let loader = save_load(e);
-        if e.call(USE_SAVE_GAME_BLOCKS, &args![loader]).u8() != 0 {
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0086_2110,
+            crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(
+                e,
+                crate::word_as(loader)
+            )
+        ))
+        .u8()
+            != 0
+        {
             let loader = save_load(e);
             typed_call!(
                 crate::forms::FAMILY,
@@ -1546,7 +1593,17 @@ pub fn menu_topic_load_game(e: &mut Engine, this: Ptr<MenuTopic>, _unused_1: u32
             e.mem.set_u32(base + offset, cast);
         }
         let loader = save_load(e);
-        if e.call(USE_SAVE_GAME_BLOCKS, &args![loader]).u8() != 0 {
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0086_2110,
+            crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(
+                e,
+                crate::word_as(loader)
+            )
+        ))
+        .u8()
+            != 0
+        {
             let now = save_position(e, save_load(e));
             let loader = save_load(e);
             let form = loading_form(e, loader);

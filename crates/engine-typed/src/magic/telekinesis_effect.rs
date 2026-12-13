@@ -44,7 +44,6 @@ const SLOT_COPY_DATA: u32 = 0x44;
 /// The process lists (`011e0e80`), `ProcessLists::AddTempEffect` (`00973fd0`, effect, `RET 4`)
 /// and `ProcessLists::FinishMagicShaderHitEffect` (`00974a50`, reference, shader, `RET 8`).
 const PROCESS_LISTS: u32 = 0x011e_0e80;
-const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
 const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
 /// `__RTDynamicCast` (CRT), cdecl, and the type descriptors of `TESForm` and `TESObjectREFR`.
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
@@ -947,7 +946,16 @@ pub fn tk_save_game(e: &mut Engine, this: Ptr, word: u32) {
             e.mem.set_u32(id.addr(), form_id);
         }
         let game = e.global::<u32>(SAVE_LOAD_GAME);
-        e.call(SAVE_NUMERIC_ID, &args![game, id, 4u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_7a10,
+            crate::forms::record_streams::tes_save_load_game_save_numeric_id(
+                e,
+                crate::word_as(game),
+                crate::word_as(id),
+                crate::word_as(4u32)
+            )
+        );
     });
     let game = e.global::<u32>(SAVE_LOAD_GAME);
     if engine_core::typed_call!(

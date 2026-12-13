@@ -814,9 +814,6 @@ const EXTRA_REMOVE: u32 = 0x0090_5330;
 /// `BGSEntryPoint::HandleEntryPoint` (`005e58f0`, cdecl, variadic).
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
 const ROUND_PAIR: u32 = 0x004b_d510;
-/// `ItemChange::GetWorn` (`004bddd0`, `thiscall`, `RET 4`) on the item (the trait it
-/// sets is `"_IsEquipped"`).
-const ITEM_IS_EQUIPPED: u32 = 0x004b_ddd0;
 /// `0070ec70` (`thiscall` on the interface manager): the wheel direction.
 const WHEEL_DIRECTION: u32 = 0x0070_ec70;
 /// `ListBox<StartMenu::Option_P>::GetTileFor` (`007a22d0`, the template code the
@@ -2646,7 +2643,15 @@ pub fn barter_menu_init_func(e: &mut Engine, tile: u32, item: u32) {
             );
             set_string(e, tile, 0xfc4, buffer);
         }
-        if e.call(ITEM_IS_EQUIPPED, &args![item, 0u32]).bool() {
+        if engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_ddd0,
+            crate::forms::record_streams::item_change_get_worn(
+                e,
+                crate::word_as(item),
+                crate::word_as(0u32)
+            )
+        ) {
             let selected = e.global::<u32>(IS_BARTER_SELECTED_TRAIT);
             if !typed_call!(
                 crate::dispatch::FAMILY,

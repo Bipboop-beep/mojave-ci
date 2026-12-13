@@ -602,21 +602,21 @@ pub fn tes_save_load_game_save_numeric_id_arrays(
             FORMAT,
             &args![text, 0x104u32, LABEL_NUMERIC_ID_ARRAY, numeric_count],
         );
-        save_stats_add_extra_stat(
-            e,
-            stats,
-            numeric_count.wrapping_mul(4).wrapping_add(4),
-            Ptr::new(text),
+        e.inline_helper().call(
+            0x0085_58a0,
+            &args![stats, numeric_count.wrapping_mul(4).wrapping_add(4), text],
         );
         e.call(
             FORMAT,
             &args![text, 0x104u32, LABEL_WORLDSPACE_ID_ARRAY, worldspace_count],
         );
-        save_stats_add_extra_stat(
-            e,
-            stats,
-            worldspace_count.wrapping_mul(4).wrapping_add(4),
-            Ptr::new(text),
+        e.inline_helper().call(
+            0x0085_58a0,
+            &args![
+                stats,
+                worldspace_count.wrapping_mul(4).wrapping_add(4),
+                text
+            ],
         );
         e.mem.free(text);
     }
@@ -1218,7 +1218,10 @@ fn pass_two_entry(e: &mut Engine, this: Ptr<TESSaveLoadGame>, cells: Ptr, key: u
                 y = (e.call(FLOAT_TO_INTEGER, &args![loc_y as f64]).i32() >> 12) as u32;
                 e.mem.free(data.addr());
             }
-            location = fn_00861c00(e, this, location);
+            location = e
+                .inline_helper()
+                .call(0x0086_1c00, &args![this, location])
+                .u32();
         }
         e.set(this, TESSaveLoadGame::m_pBuffer, Ptr::NULL);
     } else {
@@ -1423,7 +1426,7 @@ pub fn ni_t_pointer_map_unsigned_int_change_data_p_scalar_deleting_destructor(
     this: Ptr<NiTPointerMap>,
     flags: u32,
 ) -> Ptr<NiTPointerMap> {
-    fn_00863640(e, this);
+    e.inline_helper().call(0x0086_3640, &args![this]);
     if flags & 1 != 0 {
         delete(e, this.addr());
     }
@@ -1439,7 +1442,7 @@ pub fn ni_t_pointer_map_unsigned_int_bs_simple_list_unsigned_int_p_scalar_deleti
     this: Ptr<NiTPointerMap>,
     flags: u32,
 ) -> Ptr<NiTPointerMap> {
-    fn_00863740(e, this);
+    e.inline_helper().call(0x0086_3740, &args![this]);
     if flags & 1 != 0 {
         delete(e, this.addr());
     }
@@ -1455,7 +1458,7 @@ pub fn ni_t_pointer_map_unsigned_int_bs_simple_list_exterior_cell_reference_data
     this: Ptr<NiTPointerMap>,
     flags: u32,
 ) -> Ptr<NiTPointerMap> {
-    fn_00863860(e, this);
+    e.inline_helper().call(0x0086_3860, &args![this]);
     if flags & 1 != 0 {
         delete(e, this.addr());
     }
@@ -1471,7 +1474,7 @@ pub fn ni_t_pointer_map_unsigned_int_void_p_scalar_deleting_destructor(
     this: Ptr<NiTPointerMap>,
     flags: u32,
 ) -> Ptr<NiTPointerMap> {
-    fn_00863960(e, this);
+    e.inline_helper().call(0x0086_3960, &args![this]);
     if flags & 1 != 0 {
         delete(e, this.addr());
     }
@@ -1487,7 +1490,7 @@ pub fn ni_t_pointer_map_unsigned_char_bs_simple_list_load_form_header_p_scalar_d
     this: Ptr<NiTPointerMap>,
     flags: u32,
 ) -> Ptr<NiTPointerMap> {
-    fn_00863cd0(e, this);
+    e.inline_helper().call(0x0086_3cd0, &args![this]);
     if flags & 1 != 0 {
         delete(e, this.addr());
     }
@@ -1548,7 +1551,7 @@ fn construct_map_root(
 pub fn fn_00863640(e: &mut Engine, this: Ptr<NiTPointerMap>) {
     e.mem.set_u32(this.addr(), CHANGES_MAP_BASE_VTABLE);
     e.call(MAP_REMOVE_ALL, &args![this]);
-    fn_008636a0(e, this);
+    e.inline_helper().call(0x0086_36a0, &args![this]);
 }
 
 // Translated from 008636a0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1574,7 +1577,7 @@ pub fn fn_008636d0(e: &mut Engine, this: Ptr<NiTPointerMap>, hash_size: u32) -> 
 pub fn fn_00863740(e: &mut Engine, this: Ptr<NiTPointerMap>) {
     e.mem.set_u32(this.addr(), INTERIOR_MAP_BASE_VTABLE);
     e.call(MAP_REMOVE_ALL, &args![this]);
-    fn_008637a0(e, this);
+    e.inline_helper().call(0x0086_37a0, &args![this]);
 }
 
 // Translated from 008637a0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1610,7 +1613,7 @@ pub fn fn_00863840(e: &mut Engine, _this: Ptr<NiTPointerMap>, item: Ptr, key: u3
 pub fn fn_00863860(e: &mut Engine, this: Ptr<NiTPointerMap>) {
     e.mem.set_u32(this.addr(), EXTERIOR_MAP_BASE_VTABLE);
     e.call(MAP_REMOVE_ALL, &args![this]);
-    fn_008638c0(e, this);
+    e.inline_helper().call(0x0086_38c0, &args![this]);
 }
 
 // Translated from 008638c0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1643,7 +1646,7 @@ pub fn fn_008638f0(e: &mut Engine, this: Ptr<NiTPointerMap>, hash_size: u32) -> 
 pub fn fn_00863960(e: &mut Engine, this: Ptr<NiTPointerMap>) {
     e.mem.set_u32(this.addr(), NUMERIC_ID_MAP_BASE_VTABLE);
     e.call(MAP_REMOVE_ALL, &args![this]);
-    fn_008639c0(e, this);
+    e.inline_helper().call(0x0086_39c0, &args![this]);
 }
 
 // Translated from 008639c0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1818,7 +1821,7 @@ pub fn ni_t_map_base_unsigned_char_bs_simple_list_load_form_header_p_set_value(
 pub fn fn_00863cd0(e: &mut Engine, this: Ptr<NiTPointerMap>) {
     e.mem.set_u32(this.addr(), STATS_MAP_BASE_VTABLE);
     e.call(MAP_REMOVE_ALL, &args![this]);
-    fn_00863d30(e, this);
+    e.inline_helper().call(0x0086_3d30, &args![this]);
 }
 
 // Translated from 00863d30 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1891,7 +1894,7 @@ pub fn fn_00863e30(e: &mut Engine, this: Ptr<NiTPointerMap>, hash_size: u32) -> 
 pub fn fn_00863ea0(e: &mut Engine, this: Ptr<NiTPointerMap>) {
     e.mem.set_u32(this.addr(), LOCAL_MAP_VTABLE);
     e.call(MAP_REMOVE_ALL, &args![this]);
-    fn_00863f00(e, this);
+    e.inline_helper().call(0x0086_3f00, &args![this]);
 }
 
 // Translated from 00863f00 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1926,7 +1929,7 @@ pub fn ni_t_map_base_unsigned_int_change_data_p_scalar_deleting_destructor(
     this: Ptr<NiTPointerMap>,
     flags: u32,
 ) -> Ptr<NiTPointerMap> {
-    fn_008636a0(e, this);
+    e.inline_helper().call(0x0086_36a0, &args![this]);
     if flags & 1 != 0 {
         delete(e, this.addr());
     }
@@ -1943,7 +1946,7 @@ pub fn ni_t_map_base_unsigned_int_bs_simple_list_unsigned_int_p_scalar_deleting_
     this: Ptr<NiTPointerMap>,
     flags: u32,
 ) -> Ptr<NiTPointerMap> {
-    fn_008637a0(e, this);
+    e.inline_helper().call(0x0086_37a0, &args![this]);
     if flags & 1 != 0 {
         delete(e, this.addr());
     }
@@ -1960,7 +1963,7 @@ pub fn ni_t_map_base_unsigned_int_bs_simple_list_exterior_cell_reference_data_p_
     this: Ptr<NiTPointerMap>,
     flags: u32,
 ) -> Ptr<NiTPointerMap> {
-    fn_008638c0(e, this);
+    e.inline_helper().call(0x0086_38c0, &args![this]);
     if flags & 1 != 0 {
         delete(e, this.addr());
     }
@@ -1976,7 +1979,7 @@ pub fn ni_t_map_base_unsigned_int_void_p_scalar_deleting_destructor(
     this: Ptr<NiTPointerMap>,
     flags: u32,
 ) -> Ptr<NiTPointerMap> {
-    fn_008639c0(e, this);
+    e.inline_helper().call(0x0086_39c0, &args![this]);
     if flags & 1 != 0 {
         delete(e, this.addr());
     }
@@ -1993,7 +1996,7 @@ pub fn ni_t_map_base_unsigned_char_bs_simple_list_load_form_header_p_scalar_dele
     this: Ptr<NiTPointerMap>,
     flags: u32,
 ) -> Ptr<NiTPointerMap> {
-    fn_00863d30(e, this);
+    e.inline_helper().call(0x0086_3d30, &args![this]);
     if flags & 1 != 0 {
         delete(e, this.addr());
     }

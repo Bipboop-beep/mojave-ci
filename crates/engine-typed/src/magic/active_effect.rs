@@ -119,12 +119,8 @@ const HUNDRED: u32 = 0x0101_7a40;
 
 /// The `TESSaveLoadGame` pointer (`011de45c`).
 const SAVE_LOAD_GAME_POINTER: u32 = 0x011d_e45c;
-/// `TESSaveLoadGame::SaveNumericID` (`00857a10`, address, size).
-const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
 /// `TESSaveLoadGame::LoadNumericID` (`00857aa0`, address, size).
 const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
-/// `TESSaveLoadGame::UseSaveGameBlocks` (`00862110`, returns `AL`).
-const USE_SAVE_GAME_BLOCKS: u32 = 0x0086_2110;
 /// `00408d60` (thiscall on a setting): the address of its value (+4).
 const SETTING_VALUE_ADDRESS: u32 = 0x0040_8d60;
 /// The setting whose value byte enables the size reports.
@@ -211,7 +207,14 @@ pub(super) fn save_position(e: &mut Engine) -> u32 {
 /// `UseSaveGameBlocks` on the save-load game.
 pub(super) fn use_save_game_blocks(e: &mut Engine) -> bool {
     let game = save_load_game(e);
-    e.call(USE_SAVE_GAME_BLOCKS, &args![game]).bool()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0086_2110,
+        crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(
+            e,
+            crate::word_as(game)
+        )
+    )
 }
 
 /// Whether the value byte of the setting at `011de4e8` is set.
@@ -1534,7 +1537,16 @@ pub fn active_effect_save_game(e: &mut Engine, this: Ptr<ActiveEffect>, argument
         };
         e.mem.set_u32(local(8), id);
         let game = save_load_game(e);
-        e.call(SAVE_NUMERIC_ID, &args![game, local(8), 4u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_7a10,
+            crate::forms::record_streams::tes_save_load_game_save_numeric_id(
+                e,
+                crate::word_as(game),
+                crate::word_as(local(8)),
+                crate::word_as(4u32)
+            )
+        );
         let target = e.get(this, ActiveEffect::pTarget);
         let id = if target == 0 {
             0
@@ -1547,7 +1559,16 @@ pub fn active_effect_save_game(e: &mut Engine, this: Ptr<ActiveEffect>, argument
         };
         e.mem.set_u32(local(4), id);
         let game = save_load_game(e);
-        e.call(SAVE_NUMERIC_ID, &args![game, local(4), 4u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_7a10,
+            crate::forms::record_streams::tes_save_load_game_save_numeric_id(
+                e,
+                crate::word_as(game),
+                crate::word_as(local(4)),
+                crate::word_as(4u32)
+            )
+        );
         let source = e.get(this, ActiveEffect::pSource);
         let id = if source == 0 {
             0
@@ -1556,7 +1577,16 @@ pub fn active_effect_save_game(e: &mut Engine, this: Ptr<ActiveEffect>, argument
         };
         e.mem.set_u32(local(0xc), id);
         let game = save_load_game(e);
-        e.call(SAVE_NUMERIC_ID, &args![game, local(0xc), 4u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_7a10,
+            crate::forms::record_streams::tes_save_load_game_save_numeric_id(
+                e,
+                crate::word_as(game),
+                crate::word_as(local(0xc)),
+                crate::word_as(4u32)
+            )
+        );
         if save_version(e) >= 0x2a {
             e.mem.set_u8(local(0xd), 0);
             let count_at = save_position(e);
@@ -1767,7 +1797,16 @@ pub fn active_effect_save_active_effect(e: &mut Engine, effect: Ptr<ActiveEffect
         );
         e.mem.set_u32(local(4), id);
         let game = save_load_game(e);
-        e.call(SAVE_NUMERIC_ID, &args![game, local(4), 4u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_7a10,
+            crate::forms::record_streams::tes_save_load_game_save_numeric_id(
+                e,
+                crate::word_as(game),
+                crate::word_as(local(4)),
+                crate::word_as(4u32)
+            )
+        );
         let item = e.get(effect, ActiveEffect::pEffect);
         let spell = e.get(effect, ActiveEffect::pSpell);
         let index = e

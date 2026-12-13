@@ -219,6 +219,7 @@ pub mod package_record;
 pub mod package_save;
 pub mod package_target;
 pub mod queued_maps;
+pub mod record_streams;
 pub mod records;
 pub mod region;
 pub mod run_005e;
@@ -1415,6 +1416,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(lifecycle::funcs());
     all.extend(methods::funcs());
     all.extend(operations::funcs());
+    all.extend(record_streams::funcs());
     all.extend(components::funcs());
     all.extend(records::funcs());
     all

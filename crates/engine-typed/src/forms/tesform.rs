@@ -67,7 +67,6 @@ const FORM_LIST_CONSTRUCT: u32 = 0x0047_01d0;
 const FORM_LIST_CLEAR: u32 = 0x0086_3db0;
 const EDITOR_ID_MAP_CONSTRUCT: u32 = 0x0048_6ab0;
 const MAP_CLEAR: u32 = 0x0043_8af0;
-const SAVE_LOAD_REMOVE_FORM: u32 = 0x0085_a410;
 const BGS_ADD_CHANGE: u32 = 0x0084_a690;
 const FILE_START_FORM: u32 = 0x0047_2e60;
 const COMPONENTS_INIT: u32 = 0x0047_c070;
@@ -80,7 +79,6 @@ const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TYPE_TES_FORM: u32 = 0x0118_3028;
 const TYPE_BASE_FORM_COMPONENT: u32 = 0x0118_3040;
 const TYPE_TES_OBJECT_REFR: u32 = 0x0118_41cc;
-const SAVE_LOAD_SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
 const SAVE_LOAD_LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
 /// The form-type table's name pointer of an entry (+4): what `00440e30` answers for a form.
 const FORM_ENUM_NAME: u32 = 4;
@@ -204,13 +202,13 @@ fn list_first(form: u32) -> u32 {
 }
 
 /// The item (a file) of a list node.
-fn list_item(e: &mut Engine, node: u32) -> u32 {
+pub(super) fn list_item(e: &mut Engine, node: u32) -> u32 {
     let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
     e.mem.u32(slot)
 }
 
 /// The node after `node` (0 at the end).
-fn list_next(e: &mut Engine, node: u32) -> u32 {
+pub(super) fn list_next(e: &mut Engine, node: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node))
 }
 
@@ -377,7 +375,15 @@ pub fn destructor(e: &mut Engine, this: u32) {
     let save_load = e.mem.u32(SAVE_LOAD_GAME);
     if !is_temporary(e, this) && save_load != 0 {
         typed_call!(crate::forms::FAMILY, 0x0085_6c70, crate::forms::operations::tes_save_load_game_remove_changes(e, crate::word_as(save_load), crate::word_as(this), 0u8); words save_load, this, 0u32);
-        e.call(SAVE_LOAD_REMOVE_FORM, &args![save_load, this]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_a410,
+            crate::forms::record_streams::tessaveloadgame_update_list_contains(
+                e,
+                crate::word_as(save_load),
+                crate::word_as(this)
+            )
+        );
     }
     let bgs = e.mem.u32(BGS_SAVE_LOAD_GAME);
     if !is_temporary(e, this) && bgs != 0 {
@@ -951,7 +957,16 @@ pub fn load_game_data_old(e: &mut Engine, _this: u32, buffer: u32, size: u32) {
 /// `TESForm::SaveNumericID` (Xbox PDB): its two words to `TESSaveLoadGame`'s.
 pub fn save_numeric_id(e: &mut Engine, _this: u32, first: u32, second: u32) {
     let save_load = e.mem.u32(SAVE_LOAD_GAME);
-    e.call(SAVE_LOAD_SAVE_NUMERIC_ID, &args![save_load, first, second]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0085_7a10,
+        crate::forms::record_streams::tes_save_load_game_save_numeric_id(
+            e,
+            crate::word_as(save_load),
+            crate::word_as(first),
+            crate::word_as(second)
+        )
+    );
 }
 
 // Typed from 00484d40

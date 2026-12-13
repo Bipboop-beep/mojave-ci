@@ -55,8 +55,6 @@ const LIST_COUNT_ITEMS: u32 = 0x005a_e380;
 const LIST_TAKE_HEAD: u32 = 0x005a_e3d0;
 const LIST_APPEND: u32 = 0x0090_5820;
 const SAVE_LOAD_GAME_GLOBAL: u32 = 0x011d_e45c;
-const USE_SAVE_GAME_BLOCKS: u32 = 0x0086_2110;
-const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
 const SAVE_DEBUG_SWITCH: u32 = 0x011d_e4e8;
 const SOURCE_FILE_PATH: u32 = 0x0101_b210;
 const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
@@ -1433,7 +1431,14 @@ fn log_save_function(
 pub fn save_size(e: &mut Engine, this: u32, flags: u32) -> u16 {
     let mut size: u16 = 0;
     let save_load = e.mem.u32(SAVE_LOAD_GAME_GLOBAL);
-    if e.call(USE_SAVE_GAME_BLOCKS, &args![save_load]).bool() {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0086_2110,
+        crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(
+            e,
+            crate::word_as(save_load)
+        )
+    ) {
         size = size.wrapping_add(6);
     }
     if flags & 2 != 0 {
@@ -1486,7 +1491,14 @@ pub fn save_game(e: &mut Engine, this: u32, flags: u32) {
     if save_debug_enabled(e) {
         start = buffer_position(e, save_load);
     }
-    if e.call(USE_SAVE_GAME_BLOCKS, &args![save_load]).bool() {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0086_2110,
+        crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(
+            e,
+            crate::word_as(save_load)
+        )
+    ) {
         save_word(e, save_load, TAG_KOBL, 4);
         block_size_slot = buffer_position(e, save_load);
         e.with_stack(4, |e, size| {
@@ -1536,7 +1548,16 @@ pub fn save_game(e: &mut Engine, this: u32, flags: u32) {
             let numeric_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, faction));
             let rank = e.mem.u8(entry.wrapping_add(4));
             with_item(e, numeric_id, |e, id_slot| {
-                e.call(SAVE_NUMERIC_ID, &args![save_load, id_slot, 4u32]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0085_7a10,
+                    crate::forms::record_streams::tes_save_load_game_save_numeric_id(
+                        e,
+                        crate::word_as(save_load),
+                        crate::word_as(id_slot),
+                        crate::word_as(4u32)
+                    )
+                );
             });
             e.with_stack(4, |e, rank_slot| {
                 e.mem.set_u8(rank_slot.addr(), rank);
@@ -1567,7 +1588,14 @@ pub fn save_game(e: &mut Engine, this: u32, flags: u32) {
             TEXT_SAVE_PLAIN,
         );
     }
-    if e.call(USE_SAVE_GAME_BLOCKS, &args![save_load]).bool() {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0086_2110,
+        crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(
+            e,
+            crate::word_as(save_load)
+        )
+    ) {
         let end = buffer_position(e, save_load);
         if end > block_size_slot.wrapping_add(0xffff) {
             e.call(
@@ -1621,7 +1649,14 @@ pub fn load_game(e: &mut Engine, this: u32, flags: u32, _unused: u32) {
     let save_load = e.mem.u32(SAVE_LOAD_GAME_GLOBAL);
     let mut block_size = 0u16;
     let mut block_start = 0u32;
-    if e.call(USE_SAVE_GAME_BLOCKS, &args![save_load]).bool() {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0086_2110,
+        crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(
+            e,
+            crate::word_as(save_load)
+        )
+    ) {
         let tag = e.with_stack(4, |e, tag| {
             typed_call!(
                 crate::forms::FAMILY,
@@ -1715,7 +1750,14 @@ pub fn load_game(e: &mut Engine, this: u32, flags: u32, _unused: u32) {
             });
         }
     }
-    if e.call(USE_SAVE_GAME_BLOCKS, &args![save_load]).bool() {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0086_2110,
+        crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(
+            e,
+            crate::word_as(save_load)
+        )
+    ) {
         let position = buffer_position(e, save_load);
         let entry = e.mem.u32(save_load.wrapping_add(SAVE_LOAD_LOAD_ENTRY));
         let expected = u32::from(block_size).wrapping_add(block_start);
