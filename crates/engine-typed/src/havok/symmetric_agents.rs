@@ -566,7 +566,7 @@ pub fn multi_sphere_triangle_penetrations(
 ) {
     with_flipped_record(e, BODY_TABLE, false, collector, |e, record| {
         e.inline_helper()
-            .call(0x00d3_7ed0, &args![this, body_b, body_a, input, record])
+            .call(0x00d3_7ed0, &args![this, body_b, body_a, input, record]);
     });
 }
 
@@ -580,7 +580,7 @@ pub fn multi_sphere_triangle_static_penetrations(
 ) {
     with_flipped_record(e, BODY_TABLE, false, collector, |e, record| {
         e.inline_helper()
-            .call(0x00d3_8130, &args![body_b, body_a, input, record])
+            .call(0x00d3_8130, &args![body_b, body_a, input, record]);
     });
 }
 
@@ -595,7 +595,7 @@ pub fn multi_sphere_triangle_closest_points(
 ) {
     with_flipped_record(e, POINT_TABLE, true, collector, |e, record| {
         e.inline_helper()
-            .call(0x00d3_8390, &args![this, body_b, body_a, input, record])
+            .call(0x00d3_8390, &args![this, body_b, body_a, input, record]);
     });
 }
 
@@ -609,7 +609,7 @@ pub fn multi_sphere_triangle_static_closest_points(
 ) {
     with_flipped_record(e, POINT_TABLE, true, collector, |e, record| {
         e.inline_helper()
-            .call(0x00d3_86c0, &args![body_b, body_a, input, record])
+            .call(0x00d3_86c0, &args![body_b, body_a, input, record]);
     });
 }
 
@@ -899,7 +899,7 @@ pub fn multi_sphere_static_penetrations(
 ) {
     with_flipped_record(e, BODY_TABLE, false, collector, |e, record| {
         e.inline_helper()
-            .call(0x00d4_49f0, &args![body_b, body_a, input, record])
+            .call(0x00d4_49f0, &args![body_b, body_a, input, record]);
     });
 }
 
@@ -913,7 +913,7 @@ pub fn multi_sphere_static_closest_points(
 ) {
     with_flipped_record(e, POINT_TABLE, true, output, |e, record| {
         e.inline_helper()
-            .call(0x00d4_45e0, &args![body_b, body_a, input, record])
+            .call(0x00d4_45e0, &args![body_b, body_a, input, record]);
     });
 }
 
@@ -928,7 +928,7 @@ pub fn multi_sphere_penetrations(
 ) {
     with_flipped_record(e, BODY_TABLE, false, collector, |e, record| {
         e.inline_helper()
-            .call(0x00d4_4900, &args![this, body_b, body_a, input, record])
+            .call(0x00d4_4900, &args![this, body_b, body_a, input, record]);
     });
 }
 
@@ -943,7 +943,7 @@ pub fn multi_sphere_closest_points(
 ) {
     with_flipped_record(e, POINT_TABLE, true, output, |e, record| {
         e.inline_helper()
-            .call(0x00d4_44f0, &args![this, body_b, body_a, input, record])
+            .call(0x00d4_44f0, &args![this, body_b, body_a, input, record]);
     });
 }
 
