@@ -9950,6 +9950,14 @@ mod tests {
         items
     }
 
+    fn list_operation(address: u32) -> AbiFn {
+        funcs()
+            .into_iter()
+            .find(|&(key, _)| key == address)
+            .expect("registered menu option list operation")
+            .1
+    }
+
     /// The list helpers of other units, working on real `NiTListItem`s.
     fn real_lists(e: &mut Engine) {
         e.register(LIST_ADVANCE, |e, a| {
@@ -10349,6 +10357,7 @@ mod tests {
     #[test]
     fn gamepad_refresh_highlights_the_first_and_scrolls_it_home() {
         let (mut e, _menu, list) = list_world(5.0);
+        e.register(OPTION_LIST_SCROLL_BY, list_operation(OPTION_LIST_SCROLL_BY));
         let [first, second, _] = three_options(&mut e, list);
         let tile = e.mem.u32(first);
         // Without a gamepad nothing happens.
@@ -10552,6 +10561,7 @@ mod tests {
     #[test]
     fn slider_release_of_the_preset_applies_the_preset_head() {
         let (mut e, menu) = world();
+        e.register(OPTION_LIST_FIND, list_operation(OPTION_LIST_FIND));
         walk_chains(&mut e);
         let slot = e.mem.alloc(4);
         e.mem.set_u32(slot, 0x7777);
@@ -10779,10 +10789,7 @@ mod tests {
         // The entries call the translations: 007b4210 by address.
         let (mut e, _menu, list) = list_world(5.0);
         let [_, second, _] = three_options(&mut e, list);
-        let (_, find) = funcs
-            .iter()
-            .find(|(address, _)| *address == 0x007b_4210)
-            .unwrap();
+        let find = list_operation(OPTION_LIST_FIND);
         assert_eq!(find(&mut e, &[list.addr(), 2]).u32(), second);
     }
 

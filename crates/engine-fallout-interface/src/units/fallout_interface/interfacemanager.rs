@@ -14109,7 +14109,7 @@ mod tests {
 
     #[test]
     fn a_tile_of_another_menu_is_refused_by_a_top_menu_of_the_two_kinds() {
-        let mut e = world();
+        let mut e = world_with(&[GET_ENTER_STACK_TOP]);
         let m = manager(&mut e);
         set_stack(&mut e, m, &[4, 6]);
         returns(&mut e, TILE_GET_MENU_BY_CLASS, 0x5000);
@@ -14250,7 +14250,7 @@ mod tests {
 
     #[test]
     fn the_width_limit_is_five_less_or_the_screen_width() {
-        let mut e = world();
+        let mut e = world_with(&[GET_SCREEN_WIDTH]);
         screen_constants(&mut e);
         let entry = e.new_object::<TextEntry>();
         fn_00716aa0(&mut e, entry, 105);
