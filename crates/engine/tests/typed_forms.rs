@@ -3471,6 +3471,7 @@ fn apply_template_world(e: &mut Engine, words: [u32; 4]) -> Vec<u32> {
             };
             set_answer(e, 0x005a_bf60, 0x0077_5c08);
             let a = form(e, 0x2b, 0, 0x500);
+            e.mem.set_u32(a + 0x18, VTABLE);
             let process = e.mem.alloc(8);
             e.mem.set_u32(a + 0x68, process);
             let base = form(e, 0x2a, 0, 0x501);
@@ -9047,7 +9048,9 @@ impl PkCases for Diff {
         pk_cases(self)
     }
     fn pk_caller(self) -> Diff {
-        pk_cases(self).ignore_calls(PK_OWN_IN_PLACE)
+        pk_cases(self)
+            .ignore_calls(PK_OWN_IN_PLACE)
+            .goes_by_address(&[0x0056_9b80])
     }
     fn pk_list(self) -> Diff {
         pk_list_cases(self)
@@ -12203,6 +12206,11 @@ const PL_OWN_IN_PLACE: &[u32] = &[0x0067_4d40];
 /// (the record the reference's start location's world, cell and position come from), package and
 /// pointer, the interface's picked reference, the current package.
 const PL_BY_ADDRESS: &[u32] = &[
+    0x005d_43c0,
+    0x0041_e410,
+    0x0041_8460,
+    0x008d_6f30,
+    0x0042_5fd0,
     0x0093_16c0,
     0x008b_c790,
     0x008b_c7d0,
@@ -13071,6 +13079,8 @@ fn pl_furniture_scene(e: &mut Engine, pool: &PlPool, package: u32, actor: u32, s
     e.mem.set_u8(subject + 0x49, pick(seed, 122, &[4u8, 9, 1]));
     let cell = e.mem.u32(furniture + 0x40);
     let world = e.mem.u32(furniture + 0x50);
+    let child_table = e.mem.u32(furniture + 0x18);
+    e.mem.set_u32(subject + 0x18, child_table);
     e.mem.set_u32(subject + 0x40, cell);
     e.mem.set_u32(subject + 0x50, world);
     pl_give_process(e, subject, furniture, seed);
@@ -14781,6 +14791,7 @@ fn pr_linked_reference_allows() {
         0x0067_37a0,
         package::linked_reference_allows(u32, u32) -> bool
     ))
+    .goes_by_address(&[0x0056_9b80])
     .goes_by_address(LOCKFREE_HELPERS)
     .pr()
     .ignore_calls(&[0x0067_3890])
@@ -17071,6 +17082,7 @@ fn media_controller_deleting_destructor() {
 #[test]
 fn media_controller_update() {
     Diff::new(entry!(0x0059_5600, media::controller_update(Ptr, u8) -> u8))
+        .goes_by_address(&[0x0056_8cb0])
         .forms()
         .family(&PATHING)
         .goes_by_address(NATIVES_BY_ADDRESS)

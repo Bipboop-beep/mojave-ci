@@ -763,6 +763,7 @@ fn has_script_or_inventory() {
 #[test]
 fn init_animation() {
     Diff::new(entry!(0x0056_59f0, refr_animation::init_animation(u32)))
+        .goes_by_address(&[0x00ec_43fb])
         .goes_by_address(BATCH_NATIVES)
         .on_reference()
         .goes_by_address(&[

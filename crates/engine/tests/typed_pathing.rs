@@ -27901,6 +27901,7 @@ fn tds_get_node_connections() {
             0x006f_36d0,
             teleport_door::get_node_connections(Ptr, u32, Ptr) -> bool
         ))
+        .goes_by_address(&[0x0041_8460])
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .cell_refs()
@@ -31159,6 +31160,7 @@ fn infos_get_node_connections() {
         0x006b_8490,
         info_search::get_node_connections(Ptr, Ptr, Ptr) -> bool
     ))
+    .goes_by_address(&[0x0056_8e50])
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .goes_by_address(&[0x007d_f1f0, 0x0042_e2a0])
@@ -44818,6 +44820,7 @@ fn loc_new_from_reference() {
         0x006d_cd70,
         location::new_from_reference(Ptr<_>, Ptr) -> Ptr<_>
     ))
+    .goes_by_address(&[0x0057_5d70])
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .translation_calls_plainly(&[0x006d_d280])
@@ -44867,6 +44870,7 @@ fn loc_new_from_reference_cell() {
     .translation_calls_plainly(&[0x006d_d280])
     .plain(0x006d_cd70)
     .by(loc_cell_branch)
+    .goes_by_address(&[0x008d_6f30])
     .family(&EXTRA_DATA)
     .inputs(&[Input::Of(&[2])])
     .setup(|e, case| {
@@ -44892,6 +44896,7 @@ fn loc_new_at_reference() {
         0x006d_ce10,
         location::new_at_reference(Ptr<_>, u32, Ptr) -> Ptr<_>
     ))
+    .goes_by_address(&[0x0057_5d70])
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .translation_calls_plainly(&[0x006d_d280])
