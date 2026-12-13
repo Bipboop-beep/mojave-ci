@@ -18848,3 +18848,6 @@ fn globals_load_jip_g52_seam() {
         .run()
         .assert_same();
 }
+
+#[path = "typed_forms/record_values.rs"]
+mod record_values;
