@@ -7278,3 +7278,5 @@ fn scripts_dialogue_item_deleting_destructor_frees_on_bit_0() {
 
 #[path = "typed_scripts/parameter_commands.rs"]
 mod parameter_commands;
+#[path = "typed_scripts/reference_commands.rs"]
+mod reference_commands;

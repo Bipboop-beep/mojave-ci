@@ -66,6 +66,7 @@ pub mod quest_records;
 pub mod quest_stages;
 pub mod quest_state;
 pub mod race;
+pub mod reference_commands;
 pub mod run;
 pub mod run_manager;
 pub mod script_args;
@@ -860,6 +861,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(methods::funcs());
     all.extend(operations::funcs());
     all.extend(parameter_commands::funcs());
+    all.extend(reference_commands::funcs());
     all.extend(components::funcs());
     all.extend(control::funcs());
     all.extend(lanes::funcs());
