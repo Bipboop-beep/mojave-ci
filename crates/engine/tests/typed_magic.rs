@@ -317,3 +317,6 @@ mod telekinesis;
 // The summon creature effect.
 #[path = "typed_magic/summon_creature.rs"]
 mod summon_creature;
+
+#[path = "typed_magic/effect_processing.rs"]
+mod effect_processing;
