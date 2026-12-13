@@ -57,7 +57,13 @@ pub(super) fn component_flag(e: &mut Engine, this: Ptr, bit: u32) -> bool {
     )
 }
 
-fn component_set_string(e: &mut Engine, tile: Ptr, trait_id: u32, text: u32, notify: bool) {
+pub(super) fn component_set_string(
+    e: &mut Engine,
+    tile: Ptr,
+    trait_id: u32,
+    text: u32,
+    notify: bool,
+) {
     engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_1350, crate::dispatch::tile::set_string(e, crate::word_as(tile), crate::word_as(trait_id), crate::word_as(text), crate::word_as(notify)); words tile, trait_id, text, notify);
 }
 
@@ -65,7 +71,7 @@ pub(super) fn component_user_trait(e: &mut Engine, name: u32) -> u32 {
     e.call(0x00a0_0940, &args![name, -1]).u32()
 }
 
-fn component_setting_float_bits(e: &mut Engine, setting: u32) -> u32 {
+pub(super) fn component_setting_float_bits(e: &mut Engine, setting: u32) -> u32 {
     let address = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x0040_3e20,

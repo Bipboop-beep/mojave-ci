@@ -28,7 +28,7 @@ fn component_node_item(e: &mut Engine, node: u32) -> u32 {
     e.mem.u32(node)
 }
 
-fn component_node_item_2(e: &mut Engine, node: u32) -> u32 {
+pub(super) fn component_node_item_2(e: &mut Engine, node: u32) -> u32 {
     let slot = engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
         0x0068_15c0,

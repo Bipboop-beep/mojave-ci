@@ -12,7 +12,7 @@ use super::lanes::component_is_actor;
 use crate::native::Real;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
-fn component_text_byte(e: &mut Engine, this: Ptr, ahead: u32) -> u8 {
+pub(super) fn component_text_byte(e: &mut Engine, this: Ptr, ahead: u32) -> u8 {
     const P_FILE_DATA: u32 = 0x3c;
     const I_FILE_OFFSET: u32 = 0x34;
     let data = e.mem.u32(this.byte_add(P_FILE_DATA).addr());
@@ -20,7 +20,7 @@ fn component_text_byte(e: &mut Engine, this: Ptr, ahead: u32) -> u8 {
     e.mem.u8(data.wrapping_add(position).wrapping_add(ahead))
 }
 
-fn component_advance(e: &mut Engine, this: Ptr, step: u32) {
+pub(super) fn component_advance(e: &mut Engine, this: Ptr, step: u32) {
     const I_FILE_OFFSET: u32 = 0x34;
     let position = e
         .mem
@@ -105,7 +105,7 @@ fn component_play_sound(e: &mut Engine, handle: u32, name: u32) {
     );
 }
 
-fn component_tile_at(e: &mut Engine, this: Ptr, index: u32) -> u32 {
+pub(super) fn component_tile_at(e: &mut Engine, this: Ptr, index: u32) -> u32 {
     const TILES: u32 = 0x28;
     const STRIDE: u32 = 4;
     e.mem.u32(
@@ -974,8 +974,17 @@ pub fn forenderedterminal_test_interface_manager(
             return false;
         }
     }
-    e.call(0x007f_b790, &args![this, u32::from(flag), first, second])
-        .bool()
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007f_b790,
+        crate::interface::menu_navigation::forenderedmenu_test_set_app_culled(
+            e,
+            crate::word_as(this),
+            crate::word_as(u32::from(flag)),
+            crate::word_as(first),
+            crate::word_as(second)
+        )
+    )
 }
 
 pub(super) fn funcs() -> Vec<(u32, AbiFn)> {

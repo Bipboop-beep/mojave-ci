@@ -50,7 +50,7 @@ fn component_player_class(e: &mut Engine) -> u32 {
     )
 }
 
-fn component_float_trait(e: &mut Engine, tile: u32, trait_id: u32) -> f64 {
+pub(super) fn component_float_trait(e: &mut Engine, tile: u32, trait_id: u32) -> f64 {
     engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_11b0, crate::dispatch::tile::get_float(e, crate::word_as(tile), crate::word_as(trait_id)); registers tile, trait_id).f64()
 }
 
@@ -58,11 +58,11 @@ pub(super) fn component_set_string(e: &mut Engine, tile: u32, trait_id: i32, tex
     engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_1350, crate::dispatch::tile::set_string(e, crate::word_as(tile), crate::word_as(trait_id), crate::word_as(text), crate::word_as(true)); words tile, trait_id, text, true);
 }
 
-fn component_set_float_bits(e: &mut Engine, tile: u32, trait_id: u32, bits: u32) {
+pub(super) fn component_set_float_bits(e: &mut Engine, tile: u32, trait_id: u32, bits: u32) {
     engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(tile), crate::word_as(trait_id), crate::word_as(bits), crate::word_as(true)); words tile, trait_id, bits, true);
 }
 
-fn component_get_value(e: &mut Engine, tile: u32, trait_id: u32) -> u32 {
+pub(super) fn component_get_value(e: &mut Engine, tile: u32, trait_id: u32) -> u32 {
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_0f30,
@@ -152,7 +152,7 @@ pub(super) fn component_ftol(e: &mut Engine, value: f64) -> i32 {
     .i32()
 }
 
-fn component_set_string_2(e: &mut Engine, tile: u32, trait_id: u32, text: u32) {
+pub(super) fn component_set_string_2(e: &mut Engine, tile: u32, trait_id: u32, text: u32) {
     engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_1350, crate::dispatch::tile::set_string(e, crate::word_as(tile), crate::word_as(trait_id), crate::word_as(text), 1u8); words tile, trait_id, text, 1u32);
 }
 
@@ -432,7 +432,7 @@ fn component_setting_float_3(e: &mut Engine, setting: u32) -> f64 {
     engine_core::x87::x87_m32(e.mem.u32(address))
 }
 
-fn component_terminal_geometry(e: &mut Engine) -> u32 {
+pub(super) fn component_terminal_geometry(e: &mut Engine) -> u32 {
     const HOLDER: u32 = 0x011d_b63c;
     engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,

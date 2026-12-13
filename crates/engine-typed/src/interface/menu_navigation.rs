@@ -5,6 +5,16 @@ use super::components::{
     component_setting_string, component_show_texture, component_show_texture_2,
     component_word_at_four,
 };
+use super::{
+    control::{
+        component_float_trait, component_ftol, component_get_value, component_player_value_3,
+        component_set_float_bits, component_set_string, component_set_string_2,
+        component_terminal_geometry,
+    },
+    framed::{component_flag, component_now, component_setting_float_bits},
+    lanes::component_node_item_2,
+    streams::{component_advance, component_text_byte, component_tile_at},
+};
 use crate::native::Real;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
@@ -120,14 +130,6 @@ fn component_set_message_word(e: &mut Engine, this: Ptr, index: i32, value: u32)
     );
 }
 
-fn component_set_float_bits(e: &mut Engine, tile: u32, trait_id: u32, bits: u32) {
-    engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(tile), crate::word_as(trait_id), crate::word_as(bits), crate::word_as(true)); words tile, trait_id, bits, true);
-}
-
-fn component_set_string(e: &mut Engine, tile: u32, trait_id: i32, text: u32) {
-    engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_1350, crate::dispatch::tile::set_string(e, crate::word_as(tile), crate::word_as(trait_id), crate::word_as(text), crate::word_as(true)); words tile, trait_id, text, true);
-}
-
 fn component_new_item(e: &mut Engine, block: u32, tile: u32, value: u32) -> u32 {
     const FRAME_BYTES: u32 = 4;
     if block == 0 {
@@ -147,19 +149,6 @@ fn component_new_item(e: &mut Engine, block: u32, tile: u32, value: u32) -> u32 
         )
         .addr()
     })
-}
-
-fn component_float_trait(e: &mut Engine, tile: u32, trait_id: u32) -> f64 {
-    engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_11b0, crate::dispatch::tile::get_float(e, crate::word_as(tile), crate::word_as(trait_id)); registers tile, trait_id).f64()
-}
-
-fn component_get_value(e: &mut Engine, tile: u32, trait_id: u32) -> u32 {
-    engine_core::typed_call!(
-        crate::dispatch::FAMILY,
-        0x00a0_0f30,
-        crate::dispatch::tile::get_value(e, crate::word_as(tile), crate::word_as(trait_id))
-    )
-    .addr()
 }
 
 fn component_get_value_q(e: &mut Engine, tile: u32, trait_id: u32) -> u32 {
@@ -272,23 +261,6 @@ fn component_play_bark(e: &mut Engine, editor_id: u32) {
     e.call(0x0075_ec60, &args![menu, topic]);
 }
 
-fn component_text_byte(e: &mut Engine, this: Ptr, ahead: u32) -> u8 {
-    const P_FILE_DATA: u32 = 0x3c;
-    const I_FILE_OFFSET: u32 = 0x34;
-    let data = e.mem.u32(this.byte_add(P_FILE_DATA).addr());
-    let position = e.mem.u32(this.byte_add(I_FILE_OFFSET).addr());
-    e.mem.u8(data.wrapping_add(position).wrapping_add(ahead))
-}
-
-fn component_advance(e: &mut Engine, this: Ptr, step: u32) {
-    const I_FILE_OFFSET: u32 = 0x34;
-    let position = e
-        .mem
-        .u32(this.byte_add(I_FILE_OFFSET).addr())
-        .wrapping_add(step);
-    e.mem.set_u32(this.byte_add(I_FILE_OFFSET).addr(), position);
-}
-
 fn component_quest_text_showing(e: &mut Engine, this: Ptr, flag_offset: u32, tile_id: u32) -> bool {
     const GLOBAL: u32 = 0x011d_96c0;
     const FIELD_28: u32 = 0x28;
@@ -367,35 +339,6 @@ fn component_page_slot(e: &mut Engine) -> u32 {
     }
 }
 
-fn component_ftol(e: &mut Engine, value: f64) -> i32 {
-    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
-        crate::crt::FAMILY,
-        0x00ec_62c0,
-        crate::crt::math::ftol2_sse(e, value)
-    ))
-    .i32()
-}
-
-fn component_set_string_2(e: &mut Engine, tile: u32, trait_id: u32, text: u32) {
-    engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_1350, crate::dispatch::tile::set_string(e, crate::word_as(tile), crate::word_as(trait_id), crate::word_as(text), 1u8); words tile, trait_id, text, 1u32);
-}
-
-fn component_flag(e: &mut Engine, this: Ptr, bit: u32) -> bool {
-    engine_core::typed_call!(
-        crate::cell_refs::FAMILY,
-        0x0045_8110,
-        crate::cell_refs::tes_p2::fn_00458110(e, crate::word_as(this), crate::word_as(bit))
-    )
-}
-
-fn component_now(e: &mut Engine) -> u32 {
-    engine_core::typed_call!(
-        crate::game_update::FAMILY,
-        0x0045_7fe0,
-        crate::game_update::readers::ticks(e)
-    )
-}
-
 fn component_overlay_active(e: &mut Engine) -> bool {
     const OVERLAY_OWNER: u32 = 0x011d_ea0c;
     let owner = e.mem.u32(OVERLAY_OWNER);
@@ -424,15 +367,6 @@ fn component_decals_end(e: &mut Engine) {
     e.call(0x004a_03c0, &args![manager]);
 }
 
-fn component_node_item(e: &mut Engine, node: u32) -> u32 {
-    let slot = engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
-        0x0068_15c0,
-        engine_core::typed::leaf::same_word(e, node)
-    );
-    e.mem.u32(slot)
-}
-
 fn component_screen_or_default(e: &mut Engine, this: Ptr, item: u32) -> u32 {
     const P_NEXT_LOAD_SCREEN: u32 = 0x1d8;
     const LOAD_SCREENS: u32 = 0x1d0;
@@ -441,19 +375,10 @@ fn component_screen_or_default(e: &mut Engine, this: Ptr, item: u32) -> u32 {
     }
     let next = (Ptr::<()>::new(e.mem.u32(this.byte_add(P_NEXT_LOAD_SCREEN).addr()))).addr();
     if next != 0 {
-        component_node_item(e, next)
+        component_node_item_2(e, next)
     } else {
-        component_node_item(e, this.byte_add(LOAD_SCREENS).addr())
+        component_node_item_2(e, this.byte_add(LOAD_SCREENS).addr())
     }
-}
-
-fn component_player_value(e: &mut Engine, index: u32) -> i32 {
-    const PLAYER: u32 = 0x011d_ea3c;
-    const STEP: u32 = 0xa4;
-    const SLOT: u32 = 0x1c;
-    let player = e.mem.u32(PLAYER);
-    e.vcall(player.wrapping_add(STEP), SLOT, &args![index])
-        .i32()
 }
 
 fn component_raise_page_value(e: &mut Engine, this: u32, index: i32) -> bool {
@@ -464,11 +389,15 @@ fn component_raise_page_value(e: &mut Engine, this: u32, index: i32) -> bool {
     if index == (-1) {
         return false;
     }
-    let used = e.call(0x0079_4d80, &args![this]).i32();
+    let used = engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0079_4d80,
+        crate::interface::control::special_book_menu_get_total_points_used(e, crate::word_as(this))
+    ) as i32;
     if used >= e.mem.i32(this + FIELD_58) {
         return false;
     }
-    if component_player_value(e, u32::from_ne_bytes(index.to_ne_bytes())) >= LIMIT {
+    if component_player_value_3(e, u32::from_ne_bytes(index.to_ne_bytes())) >= LIMIT {
         return false;
     }
     e.vcall(this, SLOT, &args![ARGUMENT, 0u32]);
@@ -481,7 +410,7 @@ fn component_lower_page_value(e: &mut Engine, this: u32, index: i32) -> bool {
     if index == (-1) {
         return false;
     }
-    if component_player_value(e, u32::from_ne_bytes(index.to_ne_bytes())) <= 1 {
+    if component_player_value_3(e, u32::from_ne_bytes(index.to_ne_bytes())) <= 1 {
         return false;
     }
     e.vcall(this, SLOT, &args![ARGUMENT, 0u32]);
@@ -614,7 +543,7 @@ fn component_lower_and_refresh(e: &mut Engine, index: i32) {
     const PLAYER: u32 = 0x011d_ea3c;
     const MENU_INSTANCE: u32 = 0x011d_a2c8;
     if index != (-1) {
-        let value = component_player_value(e, u32::from_ne_bytes(index.to_ne_bytes()));
+        let value = component_player_value_3(e, u32::from_ne_bytes(index.to_ne_bytes()));
         if value > 1 {
             component_play_sound_held(e, SOUND_VALUE_DOWN);
         }
@@ -859,10 +788,6 @@ fn component_array_item(e: &mut Engine, array: u32, index: u32) -> u32 {
     e.mem.u32(slot)
 }
 
-fn component_set_string_3(e: &mut Engine, tile: Ptr, trait_id: u32, text: u32, notify: bool) {
-    engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_1350, crate::dispatch::tile::set_string(e, crate::word_as(tile), crate::word_as(trait_id), crate::word_as(text), crate::word_as(notify)); words tile, trait_id, text, notify);
-}
-
 fn component_animation_sequence(e: &mut Engine, this: Ptr, manager: u32, local: u32) -> u32 {
     const FIELD_28: u32 = 0x28;
     const FORWARD_NAME: u32 = 0x0104_8458;
@@ -938,16 +863,6 @@ fn component_play_sound_3(e: &mut Engine, handle: u32, name: u32) {
     );
 }
 
-fn component_tile_at(e: &mut Engine, this: Ptr, index: u32) -> u32 {
-    const TILES: u32 = 0x28;
-    const STRIDE: u32 = 4;
-    e.mem.u32(
-        this.addr()
-            .wrapping_add(TILES)
-            .wrapping_add(index.wrapping_mul(STRIDE)),
-    )
-}
-
 fn component_tile_float(e: &mut Engine, tile: u32, which: u32) -> u32 {
     let value = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_11b0, crate::dispatch::tile::get_float(e, crate::word_as(tile), crate::word_as(which)); registers tile, which).f64();
     crate::native::to_float(value).to_bits()
@@ -999,15 +914,6 @@ fn component_copy_color(e: &mut Engine, this: Ptr, offset: u32, color: u32) {
     }
 }
 
-fn component_setting_float_bits(e: &mut Engine, setting: u32) -> u32 {
-    let address = engine_core::typed_call!(
-        crate::game_update::FAMILY,
-        0x0040_3e20,
-        crate::game_update::readers::setting_float(e, crate::word_as(setting))
-    );
-    engine_core::x87::x87_quiet_bits(e.mem.u32(address))
-}
-
 fn component_rendered_menu(e: &mut Engine) -> u32 {
     let interface = engine_core::typed_call!(
         crate::game_update::FAMILY,
@@ -1039,15 +945,6 @@ engine_core::typed_call!(crate::scene::FAMILY, 0x00a5_9c60, crate::scene::walk::
 });
 }
 
-fn component_terminal_geometry(e: &mut Engine) -> u32 {
-    const HOLDER: u32 = 0x011d_b63c;
-    engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
-        0x0055_9450,
-        engine_core::typed::leaf::word_at_0(e, HOLDER)
-    )
-}
-
 // Typed from 0070b8f0
 pub fn interface_manager_pre_idle_stuff(e: &mut Engine, this: Ptr) {
     const FRAME_BYTES: u32 = 4;
@@ -1075,7 +972,7 @@ let controls_owner = e.mem.u32(CONTROLS_OWNER);
 let controls = engine_core::typed_call!(crate::game_update::FAMILY, 0x0087_7720, crate::game_update::readers::controls(e, crate::word_as(controls_owner)));
 e.call(0x0071_6320, &args![this]);
 if (e.mem.u32(this.byte_add(C_MENU_MODE).addr()) == LIMIT) && (e.mem.u8(this.byte_add(B_LOCK_MENU_MODE_FOR_FADE).addr()) == 0) {
-e.call(0x00a2_37b0, &args![controls]);
+engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a2_37b0, crate::dispatch::runtime_objects::controls_clear_keystrokes(e, crate::word_as(controls)));
 e.mem.set_u32(this.byte_add(C_MENU_MODE).addr(), VALUE);
 let has_controller = engine_core::typed_call!(crate::game_update::FAMILY, 0x004b_71d0, crate::game_update::readers::platform_swap(e));
 if (!has_controller) || (e.mem.u8(this.byte_add(B_SHOW_MOUSE).addr()) != 0) {
@@ -2115,7 +2012,16 @@ pub fn creditsmenu_get_string(e: &mut Engine, this: Ptr, string: u32) {
             }
         }
         e.mem.set_u8(buffer.addr().wrapping_add(length), 0);
-        e.call(0x0040_37f0, &args![string, buffer, 0u32]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37f0,
+            crate::magic::effect_processing::bs_string_set(
+                e,
+                crate::word_as(string),
+                crate::word_as(buffer),
+                crate::word_as(0u32)
+            )
+        );
     });
 }
 
@@ -3144,7 +3050,14 @@ pub fn loading_menu_create(
                 crate::interface::fields::loadingmenu_return_constant(e)
             )
         {
-            e.call(0x0071_7740, &args![0u32]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0071_7740,
+                crate::interface::control::interface_manager_set_cursor_alpha(
+                    e,
+                    crate::word_as(0u32)
+                )
+            );
             e.call(0x00a1_dc70, &args![menu, tile_root, 0u32]);
             e.mem.set_u32(MENU_INSTANCE, menu);
             let me = Ptr::<()>::new(menu);
@@ -3394,7 +3307,14 @@ pub fn lovetestermenu_invoke_get_total_points_used(e: &mut Engine, button: u32) 
     let instance = e.mem.u32(MENU_INSTANCE);
     let summary_with_points = (e.mem.i32(instance + FIELD_48) == LIMIT)
         && ({
-            let used = e.call(0x0079_4d80, &args![instance]).i32();
+            let used = engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0079_4d80,
+                crate::interface::control::special_book_menu_get_total_points_used(
+                    e,
+                    crate::word_as(instance)
+                )
+            ) as i32;
             used < (e.mem.i32(e.mem.u32(MENU_INSTANCE) + FIELD_58))
         });
     let slot = if summary_with_points {
@@ -3450,12 +3370,19 @@ pub fn lovetestermenu_invoke_get_total_points_used_2(e: &mut Engine, button: u32
     }
     let index = e.mem.i32(button + FIELD_24);
     if index != (-1) {
-        let value = component_player_value(e, u32::from_ne_bytes(index.to_ne_bytes()));
+        let value = component_player_value_3(e, u32::from_ne_bytes(index.to_ne_bytes()));
         if value < LIMIT {
             component_play_sound_held(e, SOUND_VALUE_UP);
         }
         let instance = e.mem.u32(MENU_INSTANCE);
-        let used = e.call(0x0079_4d80, &args![instance]).i32();
+        let used = engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0079_4d80,
+            crate::interface::control::special_book_menu_get_total_points_used(
+                e,
+                crate::word_as(instance)
+            )
+        ) as i32;
         if used < (e.mem.i32(e.mem.u32(MENU_INSTANCE) + FIELD_58)) {
             let raised = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::forms::FAMILY,
@@ -3493,12 +3420,19 @@ pub fn lovetestermenu_read_global(e: &mut Engine) {
         .call(0x0079_4d30, &args![Ptr::<()>::new(instance)])
         .i32();
     if index != (-1) {
-        let value = component_player_value(e, u32::from_ne_bytes(index.to_ne_bytes()));
+        let value = component_player_value_3(e, u32::from_ne_bytes(index.to_ne_bytes()));
         if value < LIMIT {
             component_play_sound_held(e, SOUND_VALUE_UP);
         }
         let instance = e.mem.u32(MENU_INSTANCE);
-        let used = e.call(0x0079_4d80, &args![instance]).i32();
+        let used = engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0079_4d80,
+            crate::interface::control::special_book_menu_get_total_points_used(
+                e,
+                crate::word_as(instance)
+            )
+        ) as i32;
         if used < (e.mem.i32(e.mem.u32(MENU_INSTANCE) + FIELD_58)) {
             let raised = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::forms::FAMILY,
@@ -3527,7 +3461,14 @@ pub fn love_tester_menu_close_callback(e: &mut Engine, _unused_0: u32) {
     const SOUND_REFUSED: u32 = 0x0107_47e0;
     if e.mem.u32(MENU_INSTANCE) != 0 {
         let instance = e.mem.u32(MENU_INSTANCE);
-        let used = e.call(0x0079_4d80, &args![instance]).i32();
+        let used = engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0079_4d80,
+            crate::interface::control::special_book_menu_get_total_points_used(
+                e,
+                crate::word_as(instance)
+            )
+        ) as i32;
         if used == (e.mem.i32(e.mem.u32(MENU_INSTANCE) + FIELD_58)) {
             component_play_sound(e, SOUND_FINISH);
             e.inline_helper().call(0x0079_17a0, &[]);
@@ -3900,7 +3841,15 @@ pub fn race_sex_menu_destructor(e: &mut Engine, this: Ptr) {
         0x004b_7210,
         crate::game_update::readers::platform_swap_word(e)
     );
-    e.call(0x0071_81d0, &args![interface, 0u32]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_81d0,
+        crate::interface::framed::interface_manager_enter_rendered_menu(
+            e,
+            crate::word_as(interface),
+            crate::word_as(0u32)
+        )
+    );
     let player = e.mem.u32(PLAYER);
     let race = e.vcall(player, SLOT, &args![]).u32();
     e.call(0x0061_3fd0, &args![race]);
@@ -4370,7 +4319,7 @@ pub fn special_book_menu_decrease_actor_value(e: &mut Engine, item: u32) {
     }
     let index = e.mem.u32(item + FIELD_24);
     if index != u32::MAX {
-        let value = component_player_value(e, index);
+        let value = component_player_value_3(e, index);
         if value > 1 {
             component_play_sound_held_2(e, SPECIAL_NUMBER_SOUND);
         }
@@ -4405,7 +4354,7 @@ pub fn special_book_menu_increase_actor_value(e: &mut Engine, item: u32) {
     }
     let index = e.mem.u32(item + FIELD_24);
     if index != u32::MAX {
-        let value = component_player_value(e, index);
+        let value = component_player_value_3(e, index);
         if value < LIMIT {
             component_play_sound_held_2(e, SPECIAL_NUMBER_SOUND);
         }
@@ -4527,7 +4476,16 @@ pub fn start_menu_reset_to_defaults(e: &mut Engine, argument: u32, item: Ptr) {
     }
     e.mem.set_u32(user_option + FIELD_14, default);
     let menu = e.mem.u32(START_MENU);
-    e.call(0x007d_4ce0, &args![menu, user_option, argument]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007d_4ce0,
+        crate::interface::framed::start_menu_display_option(
+            e,
+            crate::word_as(menu),
+            crate::word_as(user_option),
+            crate::word_as(argument)
+        )
+    );
     let change = e.mem.u32(user_option + FIELD_2C);
     if change != 0 {
         e.call(change, &args![user_option]);
@@ -4658,7 +4616,7 @@ pub fn startmenu_invoke_option_list_set_enabled(
                 .ptr::<()>();
             let text_option = Ptr::<()>::new(component_array_item(e, OPTIONS_ARRAY, index));
             let text = e.mem.u32(text_option.byte_add(P_DISPLAY_TEXT).addr());
-            component_set_string_3(e, item, TRAIT_0FC4, text, true);
+            super::framed::component_set_string(e, item, TRAIT_0FC4, text, true);
             let text_option = Ptr::<()>::new(component_array_item(e, OPTIONS_ARRAY, index));
             let text = e.mem.u32(text_option.byte_add(P_DISPLAY_TEXT).addr());
             engine_core::typed_call!(
@@ -4727,7 +4685,14 @@ pub fn startmenu_update_system_utility_instance(e: &mut Engine, this: Ptr) {
                 e.mem.set_u8(FLAG_BYTE_PENDING, 1);
             }
             component_set_flag_2(e, this, FLAG_DLC_NEEDS_UPDATE, true);
-            e.call(0x007c_fd20, &args![this]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x007c_fd20,
+                crate::interface::framed::start_menu_update_can_load_status(
+                    e,
+                    crate::word_as(this)
+                )
+            );
         }
         e.inline_helper().call(0x007d_3aa0, &args![this]);
         component_set_flag_2(e, this, FLAG_OPTIONS_DIRTY, false);
@@ -4830,7 +4795,11 @@ pub fn startmenu_read_global(e: &mut Engine) {
     }
     let idle_manager = e.mem.u32(IDLE_MANAGER_OBJECT);
     e.call(0x0060_03c0, &args![idle_manager]);
-    e.call(0x007a_a480, &args![]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007a_a480,
+        crate::interface::framed::messagemenu_initialize_globals(e)
+    );
     engine_core::typed_call!(
         crate::interface::FAMILY,
         0x0070_4000,
@@ -5095,7 +5064,15 @@ pub fn test_tile_get_menu_by_class(
             ))
             .i32();
             let editor = ((Ptr::<()>::new(e.mem.u32(TEXT_EDIT_MENU))).addr()) + EDITOR;
-            e.call(0x0071_6aa0, &args![editor, limit]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0071_6aa0,
+                crate::interface::control::interfacemanager_update_get_manager(
+                    e,
+                    crate::word_as(editor),
+                    crate::word_as(limit)
+                )
+            );
             let text = engine_core::typed_call!(
                 crate::dispatch::FAMILY,
                 0x00a0_11f0,
@@ -5203,30 +5180,34 @@ pub fn traitmenu_invoke_perk_requirements_met(e: &mut Engine, tile: u32, perk: u
     const UNAVAILABLE_VALUE: u32 = 0x0101_e704;
     const USER_TRAIT: u32 = 0x011d_af70;
     let player = e.mem.u32(PLAYER);
-    let available = e.call(0x0078_5150, &args![perk, player]).bool()
-        && ({
-            let level = i32::from(i8::from_ne_bytes(
-                engine_core::typed_call!(
-                    crate::pathing::FAMILY,
-                    0x006a_abf0,
-                    crate::pathing::los::flag_byte(e, crate::word_as(perk))
-                )
-                .to_ne_bytes(),
-            ));
-            let player = e.mem.u32(PLAYER);
-            level
-                <= i32::from(
-                    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
-                        crate::ai::FAMILY,
-                        0x0087_f9f0,
-                        crate::ai::actor_core_values::base_calculated_level(
-                            e,
-                            crate::word_as(player)
-                        )
-                    ))
-                    .u16(),
-                )
-        });
+    let available = engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0078_5150,
+        crate::interface::framed::levelupmenu_is_true_ov2(
+            e,
+            crate::word_as(perk),
+            crate::word_as(player)
+        )
+    ) && ({
+        let level = i32::from(i8::from_ne_bytes(
+            engine_core::typed_call!(
+                crate::pathing::FAMILY,
+                0x006a_abf0,
+                crate::pathing::los::flag_byte(e, crate::word_as(perk))
+            )
+            .to_ne_bytes(),
+        ));
+        let player = e.mem.u32(PLAYER);
+        level
+            <= i32::from(
+                engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0087_f9f0,
+                    crate::ai::actor_core_values::base_calculated_level(e, crate::word_as(player))
+                ))
+                .u16(),
+            )
+    });
     let source = if available {
         AVAILABLE_VALUE
     } else {
@@ -5830,7 +5811,16 @@ pub fn fopipboymanager_invoke_value(e: &mut Engine, _this: Ptr) {
         let second = component_setting_float_bits(e, SETTING_2);
         let first = component_setting_float_bits(e, SETTING_3);
         let menu = component_rendered_menu(e);
-        e.call(0x007f_b250, &args![menu, first, second]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x007f_b250,
+            crate::interface::control::forenderedmenu_update_b_vert_hold_active(
+                e,
+                crate::word_as(menu),
+                crate::word_as(first),
+                crate::word_as(second)
+            )
+        );
     }
     let address = engine_core::typed_call!(
         crate::game_update::FAMILY,
@@ -5861,14 +5851,34 @@ pub fn fopipboymanager_invoke_value(e: &mut Engine, _this: Ptr) {
             let second = component_setting_float_bits(e, SETTING_6);
             let first = component_setting_float_bits(e, SETTING_7);
             let menu = component_rendered_menu(e);
-            e.call(0x007f_b2b0, &args![menu, first, second, third]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x007f_b2b0,
+                crate::interface::control::forenderedmenu_update_b_shudder_active(
+                    e,
+                    crate::word_as(menu),
+                    crate::word_as(first),
+                    crate::word_as(second),
+                    crate::word_as(third)
+                )
+            );
         }
     }
     let last = engine_core::x87::x87_quiet_bits(e.mem.u32(BURST_FLOAT));
     let second = component_setting_float_bits(e, SETTING_8);
     let first = component_setting_float_bits(e, SETTING_9);
     let menu = component_rendered_menu(e);
-    e.call(0x007f_b150, &args![menu, first, second, last]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007f_b150,
+        crate::interface::streams::fo_rendered_menu_trigger_burst(
+            e,
+            crate::word_as(menu),
+            crate::word_as(first),
+            crate::word_as(second),
+            crate::word_as(last)
+        )
+    );
 }
 
 // Typed from 007fb3a0
@@ -6110,7 +6120,7 @@ let geometry = engine_core::typed_call!(engine_core::typed::leaf::FAMILY, 0x0055
 engine_core::typed_call!(crate::interface::FAMILY, 0x0070_5fc0, crate::interface::interface_ranges::fn_00705fc0(e, crate::word_as(pick), crate::word_as(geometry)));
 engine_core::typed_call!(crate::ai::FAMILY, 0x006e_cd40, crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(e, crate::word_as(pick), 0u32));
 engine_core::typed_call!(crate::interface::FAMILY, 0x0079_2780, crate::interface::fields::lovetestermenu_write_u8_at_30(e, crate::word_as(pick), 1u8); words pick, 1u32);
-let first = e.call(0x0079_2760, &args![interface]).f64();
+let first = engine_core::typed_call!(crate::interface::FAMILY, 0x0079_2760, crate::interface::control::lovetestermenu_run(e, crate::word_as(interface)));
 let first = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, first))).u32();
 let second = engine_core::typed_call!(crate::ai::FAMILY, 0x009a_9350, crate::ai::combat_utilities::sectors::float_at_38(e, crate::word_as(interface)); registers interface).f64();
 let second = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, second))).u32();
@@ -6297,7 +6307,11 @@ pub fn fo_rendered_menu_race_sex_destruct(e: &mut Engine, this: Ptr) {
             )
         );
     }
-    e.call(0x007f_ad10, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007f_ad10,
+        crate::interface::framed::fo_rendered_menu_destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 007ff650
