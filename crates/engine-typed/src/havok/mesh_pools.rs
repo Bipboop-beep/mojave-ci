@@ -353,7 +353,7 @@ fn assertion_report(e: &mut Engine, text: u32, hash: u32, file: u32, line: u32, 
 
 fn clear_edge_mark(e: &mut Engine, triangle: u32, edge: u32) {
     let flags = e.mem.u16(triangle + 0x20);
-    let mask = (!1u32.wrapping_shl(edge) | 0xfff8) as u16;
+    let mask = !((1u32.wrapping_shl(edge) & 7) as u16) | 0xfff8;
     e.mem.set_u16(triangle + 0x20, flags & mask);
 }
 
@@ -910,12 +910,10 @@ fn release_router_scratch_array(e: &mut Engine, array: u32, saved: u32) {
 }
 
 fn set_edge_mark(e: &mut Engine, triangle: u32, edge: u32) {
-    let flags = u32::from(e.mem.u16(triangle + 0x20));
-    let bit = 1u32.wrapping_shl(edge);
-    e.mem.set_u16(
-        triangle + 0x20,
-        ((((bit | flags) ^ flags) & 7) ^ flags) as u16,
-    );
+    let flags = e.mem.u16(triangle + 0x20);
+    let bit = (1u32.wrapping_shl(edge) & 7) as u16;
+    e.mem
+        .set_u16(triangle + 0x20, (((bit | flags) ^ flags) & 7) ^ flags);
 }
 
 fn shuffle_c9(v: Vec4) -> Vec4 {
@@ -1224,13 +1222,13 @@ pub fn classify_vertices(e: &mut Engine, this: Ptr, plane: Ptr, slot: u32) -> u3
         let sum = sum_of_three(mul_ps(position, plane_vector));
         let distance = sum + plane_vector[3];
         let mut kept = f64::from(x87_quiet(distance));
-        let squared = x87_mul(kept, kept) as f32;
+        let squared = f32::from_bits(x87_store32(x87_mul(kept, kept)));
         let tolerance = f64::from(x87_quiet(e.mem.f32(this.addr() + MESH_EDGE_TOLERANCE)));
         let condition = fcom_ah(tolerance, f64::from(x87_quiet(squared)));
         if condition & 0x01 == 0 {
             kept = 0.0;
         }
-        let stored = kept as f32;
+        let stored = f32::from_bits(x87_store32(kept));
         e.mem.set_f32(vertex + 0x30 + 4 * slot, stored);
         let condition = fcom_ah(f64::from(stored), 0.0);
         if !parity_even(condition & 0x05) {
@@ -2609,8 +2607,8 @@ pub fn mesh_rebuild_triangles_tree(e: &mut Engine, this: Ptr) {
                 e.mem.u32(triangle + TRIANGLE_VERTEX_2) + VERTEX_POSITION,
             ];
             let tolerance = x87_quiet_bits(e.mem.u32(NORMALIZED_TOLERANCE));
-            for (slot, position) in positions.into_iter().enumerate() {
-                e.mem.set_u32(pointers + 4 * slot as u32, position);
+            for (slot, position) in (0u32..).zip(positions) {
+                e.mem.set_u32(pointers + 4 * slot, position);
             }
             if is_normalized_3(e, triangle + TRIANGLE_PLANE, flag, tolerance) {
                 e.call(CALC_AABB_OF_POINTERS, &args![pointers, 3u32, bounds]);
@@ -3979,8 +3977,8 @@ pub fn label_regions(e: &mut Engine, this: Ptr) -> i32 {
                 e.mem.set_i32(current + 4, size.wrapping_sub(1));
                 let flags = e.mem.u16(triangle + 0x20);
                 if flags & 0xfff0 == 0xfff0 {
-                    let labelled = u32::from(flags & 0xf) | ((label as u32) << 4);
-                    e.mem.set_u16(triangle + 0x20, labelled as u16);
+                    let low_label = ((label as u32) & (0xffff >> 4)) as u16;
+                    e.mem.set_u16(triangle + 0x20, (flags & 0xf) | (low_label << 4));
                     for slot in 0..3u32 {
                         let link = e.mem.u32(triangle + 0x14 + 4 * slot);
                         let edge = link & 3;

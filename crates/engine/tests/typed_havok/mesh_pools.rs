@@ -3,7 +3,10 @@ use engine_core::{args, entry, Engine, Ptr, Ret};
 use engine_typed::havok::mesh_pools;
 use std::cell::RefCell;
 use std::rc::Rc;
-type HeapLog = Rc<RefCell<Vec<(u32, u32, u32)>>>;
+type Log<T> = Rc<RefCell<Vec<T>>>;
+type HeapLog = Log<(u32, u32, u32)>;
+type QueryLog = Log<(Vec<u32>, u32, u32)>;
+type RayLog = Log<(Vec<u32>, [f32; 4])>;
 type MapStore = Rc<RefCell<std::collections::HashMap<(u32, u32), u32>>>;
 const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 const ABSTRACT_RESET_SLOT: u32 = 0x0900_00a0;
@@ -230,12 +233,7 @@ fn collide_fixture(
     e: &mut Engine,
     vertices: Vec<[f32; 4]>,
     answer: f32,
-) -> (
-    u32,
-    u32,
-    Rc<RefCell<Vec<[f32; 4]>>>,
-    Rc<RefCell<Vec<(Vec<u32>, u32, u32)>>>,
-) {
+) -> (u32, u32, Log<[f32; 4]>, QueryLog) {
     e.mem.set_f64(0x0101_7cf8, -1000.0);
     e.mem.set_f32(0x0109_59f4, -5.0);
     put_vec(e, 0x010c_44d0, [f32::from_bits(0x8000_0000); 4]);
@@ -247,7 +245,7 @@ fn collide_fixture(
     e.mem.set_u32(other_vtable + 4, 0x0900_0400);
     let other = e.mem.alloc(0x10);
     e.mem.set_u32(other, other_vtable);
-    let directions: Rc<RefCell<Vec<[f32; 4]>>> = Rc::new(RefCell::new(Vec::new()));
+    let directions: Log<[f32; 4]> = Rc::new(RefCell::new(Vec::new()));
     let queue = Rc::new(RefCell::new(vertices));
     let seen = Rc::clone(&directions);
     e.register_double(0x0900_0300, move |e, a| {
@@ -256,7 +254,7 @@ fn collide_fixture(
         put_vec(e, a[2], vertex);
         Ret::default()
     });
-    let queries: Rc<RefCell<Vec<(Vec<u32>, u32, u32)>>> = Rc::new(RefCell::new(Vec::new()));
+    let queries: QueryLog = Rc::new(RefCell::new(Vec::new()));
     let log = Rc::clone(&queries);
     e.register_double(0x0900_0400, move |e, a| {
         log.borrow_mut()
@@ -346,8 +344,8 @@ fn insert_grid_point(
     (e.mem.u32(out), e.mem.u32(out + 4), e.mem.u32(out + 8))
 }
 
-fn install_calc_aabb(e: &mut Engine) -> Rc<RefCell<Vec<Vec<u32>>>> {
-    let seen: Rc<RefCell<Vec<Vec<u32>>>> = Rc::new(RefCell::new(Vec::new()));
+fn install_calc_aabb(e: &mut Engine) -> Log<Vec<u32>> {
+    let seen: Log<Vec<u32>> = Rc::new(RefCell::new(Vec::new()));
     let log = Rc::clone(&seen);
     e.register_double(CALC_AABB, move |e, a| {
         let (vectors, count, out) = (a[0], a[1], a[2]);
@@ -506,10 +504,7 @@ fn install_hull(e: &mut Engine, mesh: u32) -> u32 {
     hull
 }
 
-fn install_hull_functions(
-    e: &mut Engine,
-    dimensions: u32,
-) -> Rc<RefCell<Vec<(u32, u32, u8, u8, [f32; 4])>>> {
+fn install_hull_functions(e: &mut Engine, dimensions: u32) -> Log<(u32, u32, u8, u8, [f32; 4])> {
     let vtable = e.mem.alloc(0x10);
     e.mem.set_u32(vtable, 0x0900_0020);
     e.register_double(0x0900_0020, |_, _| Ret::default());
@@ -521,7 +516,7 @@ fn install_hull_functions(
             ..Ret::default()
         }
     });
-    let builds: Rc<RefCell<Vec<(u32, u32, u8, u8, [f32; 4])>>> = Rc::new(RefCell::new(Vec::new()));
+    let builds: Log<(u32, u32, u8, u8, [f32; 4])> = Rc::new(RefCell::new(Vec::new()));
     let log = Rc::clone(&builds);
     e.register_double(0x00d7_71c0, move |e, a| {
         log.borrow_mut().push((
@@ -540,8 +535,8 @@ fn install_hull_functions(
     builds
 }
 
-fn install_locate_by_height(e: &mut Engine) -> Rc<RefCell<Vec<[f32; 4]>>> {
-    let points: Rc<RefCell<Vec<[f32; 4]>>> = Rc::new(RefCell::new(Vec::new()));
+fn install_locate_by_height(e: &mut Engine) -> Log<[f32; 4]> {
+    let points: Log<[f32; 4]> = Rc::new(RefCell::new(Vec::new()));
     let log = Rc::clone(&points);
     e.register_double(0x00e1_3210, move |e, a| {
         let point = vec_at(e, a[1]);
@@ -614,8 +609,8 @@ fn install_projection(e: &mut Engine) {
     });
 }
 
-fn install_reporter(e: &mut Engine, answer: u32) -> Rc<RefCell<Vec<Vec<u32>>>> {
-    let reports: Rc<RefCell<Vec<Vec<u32>>>> = Rc::new(RefCell::new(Vec::new()));
+fn install_reporter(e: &mut Engine, answer: u32) -> Log<Vec<u32>> {
+    let reports: Log<Vec<u32>> = Rc::new(RefCell::new(Vec::new()));
     let vtable = e.mem.alloc(0x20);
     e.mem.set_u32(vtable + 0xc, 0x0900_0030);
     let reporter = e.mem.alloc(0x10);
@@ -878,13 +873,10 @@ fn put_vec(e: &mut Engine, address: u32, value: [f32; 4]) {
     }
 }
 
-fn ray_caster(
-    e: &mut Engine,
-    inside: bool,
-) -> (u32, u32, u32, Rc<RefCell<Vec<(Vec<u32>, [f32; 4])>>>) {
+fn ray_caster(e: &mut Engine, inside: bool) -> (u32, u32, u32, RayLog) {
     e.mem.set_f32(0x0104_da4c, 1.0e-20);
     e.mem.set_u32(0x010c_8440, 0x3a83_126f);
-    let seen: Rc<RefCell<Vec<(Vec<u32>, [f32; 4])>>> = Rc::new(RefCell::new(Vec::new()));
+    let seen: RayLog = Rc::new(RefCell::new(Vec::new()));
     let log = Rc::clone(&seen);
     e.register_double(CHECK_POINT_INSIDE_TRIANGLE, move |e, a| {
         log.borrow_mut().push((a.to_vec(), vec_at(e, a[0])));
@@ -1285,7 +1277,7 @@ fn prepare_flip_until_stable_flips_edges_until_the_triangulation_is_stable(
 
     e.call(0x00e2_4fa0, &args![triangulator]);
 
-    assert_links_symmetric(&e, &triangles);
+    assert_links_symmetric(e, &triangles);
 
     if stage == 1 {
         return args![triangulator].to_vec();
@@ -1351,7 +1343,7 @@ fn prepare_apply_edge_records_runs_the_apply_step_for_each_flagged_record(
     e: &mut Engine,
 ) -> Vec<u32> {
     engine(e);
-    let seen: Rc<RefCell<Vec<(Vec<u32>, u32, u32)>>> = Rc::new(RefCell::new(Vec::new()));
+    let seen: QueryLog = Rc::new(RefCell::new(Vec::new()));
     let log = Rc::clone(&seen);
     e.register_double(0x00e2_5cd0, move |e, a| {
         log.borrow_mut()
@@ -1473,7 +1465,7 @@ fn prepare_flip_queued_edges_flips_the_edges_of_the_queue(e: &mut Engine, stage:
 
     e.call(0x00e2_5570, &args![triangulator]);
 
-    assert_links_symmetric(&e, &triangles);
+    assert_links_symmetric(e, &triangles);
 
     let (triangulator, _v, triangles) = flat_quadrilateral(e);
     let data = e.mem.alloc(0x40);
@@ -1491,7 +1483,7 @@ fn prepare_read_edge_record_reads_the_table_values_of_an_edge_and_its_neighbour(
     engine(e);
 
     install_heap(e);
-    let seen: Rc<RefCell<Vec<(u32, u32, u32)>>> = Rc::new(RefCell::new(Vec::new()));
+    let seen: Log<(u32, u32, u32)> = Rc::new(RefCell::new(Vec::new()));
     let log = Rc::clone(&seen);
     e.register_double(0x00e2_7450, move |e, a| {
         log.borrow_mut()
@@ -1736,7 +1728,7 @@ fn prepare_convex_overlap_impl_distance_builds_the_bridge_shape_and_reads_the_di
 
     let found: Rc<Cell<u32>> = Rc::new(Cell::new(0));
     let answer = Rc::clone(&found);
-    let seen: Rc<RefCell<Vec<[u32; 12]>>> = Rc::new(RefCell::new(Vec::new()));
+    let seen: Log<[u32; 12]> = Rc::new(RefCell::new(Vec::new()));
     let log = Rc::clone(&seen);
     e.register_double(GSK_CLOSEST_POINT, move |e, a| {
         let shape = a[1] - 0x10;
@@ -1848,7 +1840,7 @@ fn prepare_hkgp_mesh_prism_policy_add_hit_asks_the_overlap_check_for_other_prism
     e.mem.set_u32(policy + 0xc, checker);
     let answers = Rc::new(RefCell::new(vec![0u32, 1]));
     let list = Rc::clone(&answers);
-    let seen: Rc<RefCell<Vec<(Vec<u32>, u32, u32, u32, u32)>>> = Rc::new(RefCell::new(Vec::new()));
+    let seen: Log<(Vec<u32>, u32, u32, u32, u32)> = Rc::new(RefCell::new(Vec::new()));
     let log = Rc::clone(&seen);
     e.register_double(0x0900_0500, move |e, a| {
         log.borrow_mut().push((
@@ -2010,7 +2002,7 @@ fn prepare_corner_determinant_takes_the_determinant_of_the_edge_vectors(
 ) -> Vec<u32> {
     engine(e);
 
-    let columns: Rc<RefCell<Vec<Vec<f32>>>> = Rc::new(RefCell::new(Vec::new()));
+    let columns: Log<Vec<f32>> = Rc::new(RefCell::new(Vec::new()));
     let seen = Rc::clone(&columns);
     e.register_double(GET_DETERMINANT, move |e, a| {
         seen.borrow_mut()
@@ -2061,7 +2053,7 @@ fn prepare_lookup_edge_finds_the_value_stored_for_an_edge(e: &mut Engine, stage:
 
     for (key, value) in [((0usize, 1usize), 0x77u32), ((2, 0), 0x99)] {
         let (a, b) = (vertices[key.0], vertices[key.1]);
-        let bucket = bucket_array + 12 * (edge_hash(&e, a, b) % buckets);
+        let bucket = bucket_array + 12 * (edge_hash(e, a, b) % buckets);
         let entries = e.mem.alloc(24);
         let _ = e.mem.u32(bucket + 4);
 
@@ -2187,7 +2179,7 @@ fn prepare_erase_table_edge_takes_an_edge_out_of_the_table(e: &mut Engine, stage
     engine(e);
     install_heap(e);
     let triangulator = new_triangulator(e);
-    let list = triangulator_triangles(&e, triangulator);
+    let list = triangulator_triangles(e, triangulator);
     let triangle = list[1];
     let words = e.mem.alloc(0xc);
     let data = e.mem.alloc(8);
@@ -2254,10 +2246,10 @@ fn prepare_triangulator_insert_edge_inserts_a_constraint_edge(e: &mut Engine) ->
 
     let (_code, triangle, corner) = insert(e, (5000, 5000), (25000, 25000), 0);
 
-    let from = corner_vertex(&e, triangle, corner);
-    let to = corner_vertex(&e, triangle, next_corner(corner));
+    let from = corner_vertex(e, triangle, corner);
+    let to = corner_vertex(e, triangle, next_corner(corner));
 
-    let (_owner, _owner_edge) = edge_mark_owner(&e, triangle, corner, from, to);
+    let (_owner, _owner_edge) = edge_mark_owner(e, triangle, corner, from, to);
 
     let words = e.mem.alloc(0xc);
     let data = e.mem.alloc(8);
@@ -2703,7 +2695,7 @@ fn prepare_flip_part_triangles_flips_the_triangles_of_a_part(e: &mut Engine) -> 
     engine(e);
     let _ = install_heap(e);
     e.mem.set_f32(0x0101_2054, -1.0);
-    let seen: Rc<RefCell<Vec<(u32, Vec<u32>, u32, u32)>>> = Rc::new(RefCell::new(Vec::new()));
+    let seen: Log<(u32, Vec<u32>, u32, u32)> = Rc::new(RefCell::new(Vec::new()));
     let record = Rc::clone(&seen);
     e.register_double(0x00e1_24d0, move |e, a| {
         let array = a[1];
@@ -3362,11 +3354,11 @@ fn prepare_triangulator_reset_makes_the_starting_rectangle(e: &mut Engine, stage
     }
     corners.sort_unstable();
 
-    let list = triangulator_triangles(&e, triangulator);
+    let list = triangulator_triangles(e, triangulator);
 
     let (second, first) = (list[0], list[1]);
 
-    assert_links_symmetric(&e, &[first, second]);
+    assert_links_symmetric(e, &[first, second]);
 
     let edge = e.mem.alloc(8);
     e.mem.set_u32(edge, first);
