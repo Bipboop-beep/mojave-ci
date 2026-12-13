@@ -28032,3 +28032,6 @@ fn havok_rigid_body_set_shape() {
 
 #[path = "typed_havok/listeners.rs"]
 mod listeners;
+
+#[path = "typed_havok/vehicle_meshes.rs"]
+mod vehicle_meshes;
