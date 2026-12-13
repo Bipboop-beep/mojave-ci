@@ -27,8 +27,7 @@ use engine_core::{args, typed_call, Engine};
 /// `hkReferencedObject`'s reference count changes.
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-/// The watch dog's heap check and the simulation's finish.
-const WATCH_HEAP_MEMORY: u32 = 0x00d0_1d20;
+/// The simulation's finish.
 const SIMULATION_FINISH_MT_STEP: u32 = 0x00d0_3290;
 /// The kd-tree manager's two calls the world makes around a step.
 const KD_TREE_NOTIFY_TWO: u32 = 0x00c9_1270;
@@ -246,7 +245,11 @@ pub fn queue_simulation_operation(e: &mut Engine, this: Ptr, first: u32, second:
 pub fn step_delta_time(e: &mut Engine, this: Ptr, delta_time: f32) -> u32 {
     engine_core::hitch::one(engine_core::hitch::Count::HavokSteps);
     e.call(WORLD_LOCK, &args![this]);
-    e.call(WATCH_HEAP_MEMORY, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00d0_1d20,
+        super::simulation_operations::hkp_world_memory_util_watch_heap_memory(e, this)
+    );
     let simulation = e.mem.u32(this.addr() + SIMULATION);
     let result = e
         .vcall(simulation, 0xc, &args![x87_quiet(delta_time)])

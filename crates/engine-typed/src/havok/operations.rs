@@ -1324,7 +1324,16 @@ pub fn hkpkdtreeworldmanager_invoke_in_order(
             &args![this, tree_slot, collidables, job_queue, workers],
         );
     } else {
-        e.call(0x00d0_a560, &args![this, tree_slot, collidables]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x00d0_a560,
+            super::simulation_operations::build_tree_single_threaded(
+                e,
+                this,
+                tree_slot,
+                collidables
+            )
+        );
     }
 }
 

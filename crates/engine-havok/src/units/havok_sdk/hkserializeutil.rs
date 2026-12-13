@@ -209,11 +209,14 @@ pub fn find_text_value(e: &mut Engine, haystack: u32, needle: u32, destination: 
     }
     let length = e.call(STRING_LEN, &args![needle]).u32();
     let after_key = found.wrapping_add(length);
-    let equals = fn_00d48420(e, after_key);
+    let equals = e.inline_helper().call(0x00d4_8420, &args![after_key]).u32();
     if e.mem.u8(equals) != b'=' {
         return 0;
     }
-    let quote = fn_00d48420(e, equals.wrapping_add(1));
+    let quote = e
+        .inline_helper()
+        .call(0x00d4_8420, &args![equals.wrapping_add(1)])
+        .u32();
     if e.mem.u8(quote) != b'"' {
         return 0;
     }
@@ -708,7 +711,10 @@ fn detect_format_in_frame(e: &mut Engine, stream: u32, result: u32, frame: u32) 
     e.call(STRING_BUF_CONSTRUCTOR, &args![string_buf, tag]);
     e.call(STRING_PTR_CONSTRUCTOR, &args![frame]);
     let text = e.mem.u32(string_buf);
-    let found = find_text_value(e, text, KEY_CLASS_VERSION, frame);
+    let found = e
+        .inline_helper()
+        .call(0x00d4_8440, &args![text, KEY_CLASS_VERSION, frame])
+        .u32();
     // The version string to assign to the result, or none when `contentsversion` set it.
     let assign = if found == 0 {
         Some(VERSION_3_0_0)
@@ -721,7 +727,11 @@ fn detect_format_in_frame(e: &mut Engine, stream: u32, result: u32, frame: u32) 
             Some(VERSION_3_0_0)
         } else if (class_version.wrapping_sub(2) as u32) <= 5 {
             let text = e.mem.u32(string_buf);
-            if find_text_value(e, text, KEY_CONTENTS_VERSION, result + 4) != 0 {
+            if e.inline_helper()
+                .call(0x00d4_8440, &args![text, KEY_CONTENTS_VERSION, result + 4])
+                .u32()
+                != 0
+            {
                 None
             } else {
                 Some(VERSION_3_1_0)

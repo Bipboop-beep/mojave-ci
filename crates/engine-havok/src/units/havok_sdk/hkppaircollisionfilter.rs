@@ -273,7 +273,8 @@ pub fn hkp_pair_collision_filter_is_collision_enabled_ov2(
     };
     let first = entity_of(e, a);
     let second = entity_of(e, b);
-    fn_00def3d0(e, Ptr::new(me.wrapping_sub(8)), out, first, second);
+    e.inline_helper()
+        .call(0x00de_f3d0, &args![me.wrapping_sub(8), out, first, second]);
     out
 }
 

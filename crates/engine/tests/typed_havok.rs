@@ -9355,7 +9355,6 @@ fn havok_step_delta_time() {
     .setup(|e, c| {
         batch_world(e);
         members::reference_lock(e);
-        e.register(0x00d0_1d20, words_slot);
         e.register(0x00c9_0490, words_slot);
         let world = hk_world(e);
         e.mem.set_u32(world + W_LOCK, c.word(1));
@@ -10977,7 +10976,6 @@ fn havok_hkpworld_init_mt_step() {
             e.register(0x00fd_f05c, |_, _| ret(0));
             e.register(0x00fd_f100, |_, _| ret(0));
             e.register(0x00fd_f04c, |_, _| ret(0));
-            e.register(0x00d0_1d20, words_slot);
             // The step's beginning answers a word of its own, which `initMtStep` returns.
             e.register(0x00d0_22b0, |e, a| {
                 let _ = words_slot(e, a);

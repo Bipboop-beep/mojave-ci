@@ -561,7 +561,11 @@ pub fn hkp_continuous_simulation_advance_time(e: &mut Engine, this: Ptr) -> u32 
         if e.mem.u32(world + WORLD_POST_SIMULATION_LISTENER_COUNT) != 0 {
             super::sdk::monitor_record(e, PROFILE_TT_POST_SIM_CB);
             let world = (Ptr::<()>::new(e.mem.u32(this.byte_add(WORLD).addr()))).addr();
-            e.call(0x00d0_1380, &engine_core::args![world]);
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x00d0_1380,
+                super::listeners::world_post_simulation(e, Ptr::new(world))
+            );
             super::sdk::monitor_record(e, PROFILE_END);
         }
     }
@@ -1629,14 +1633,14 @@ fn clone_atoms(
     size: u16,
     offset: u32,
     length: u32,
-    construct: impl FnOnce(&mut Engine, Ptr) -> Ptr,
+    construct_atoms: impl FnOnce(&mut Engine, Ptr) -> Ptr,
 ) -> Ptr {
     const ALLOCATE: u32 = 4;
     const SIZE_WORD: u32 = 4;
     let heap = super::character_point_collector::allocator(e);
     let block = e.vcall(heap, ALLOCATE, &args![u32::from(size)]).u32();
     e.mem.set_u16(block + SIZE_WORD, size);
-    let object = construct(e, Ptr::new(block));
+    let object = construct_atoms(e, Ptr::new(block));
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x00cb_1260,

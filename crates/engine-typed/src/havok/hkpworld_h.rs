@@ -26,9 +26,8 @@ const ENQUEUE_OPERATION: u32 = 0x00c9_1160;
 /// The phantom remove's steps after its listeners (`00d07b50`, `00cb5d00`).
 const PHANTOM_BEFORE_REMOVE: u32 = 0x00d0_7b50;
 const REMOVE_PHANTOM_BP: u32 = 0x00cb_5d00;
-/// The step's beginning (`00d022b0`) and the heap watch (`00d01d20`).
+/// The step's beginning (`00d022b0`).
 const STEP_BEGIN_ST: u32 = 0x00d0_22b0;
-const WATCH_HEAP_MEMORY: u32 = 0x00d0_1d20;
 /// The constraint add's steps (`00cf3e60`, `00cb3ca0`) and the action add (`00c97370`).
 const CONSTRAINT_PREPARE: u32 = 0x00cf_3e60;
 const ADD_CONSTRAINT_SI: u32 = 0x00cb_3ca0;
@@ -339,7 +338,11 @@ pub fn init_mt_step(e: &mut Engine, this: Ptr, queue: u32, time: f32) -> u32 {
     let world = this.addr();
     if e.mem.u32(world.wrapping_add(WATCHDOG)) != 0 {
         e.call(LOCK_COUNT_UP, &args![this]);
-        e.call(WATCH_HEAP_MEMORY, &args![this]);
+        typed_call!(
+            super::FAMILY,
+            0x00d0_1d20,
+            super::simulation_operations::hkp_world_memory_util_watch_heap_memory(e, this)
+        );
         e.call(LOCK_COUNT_DOWN, &args![this]);
     }
     let time = x87_quiet(time);
