@@ -162,7 +162,8 @@ pub fn memory_track_stream_reader_read(e: &mut Engine, this: Ptr, dest: u32, siz
         .wrapping_add(e.mem.u32(track + 4));
     let available = end.wrapping_sub(position) as i32;
     let count = if size < available { size } else { available };
-    memory_track_read(e, Ptr::new(track), dest, count, position as i32);
+    e.inline_helper()
+        .call(0x00d4_6660, &args![track, dest, count, position as i32]);
     e.mem.set_u32(r + 0xc, position.wrapping_add(size as u32));
     count
 }

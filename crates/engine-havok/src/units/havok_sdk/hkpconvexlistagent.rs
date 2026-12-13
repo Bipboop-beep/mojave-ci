@@ -1113,7 +1113,8 @@ pub fn fn_00d34930(e: &mut Engine, first: Ptr, second: Ptr, third: Ptr, collecto
         e.mem.set_u32(wrapper + 8, collector);
         e.mem.set_u8(wrapper + 4, 0);
         e.mem.set_u32(wrapper, WRAPPED_PENETRATION_VTABLE);
-        hkp_convex_list_agent_static_get_penetrations(e, second, first, third, Ptr::new(wrapper));
+        e.inline_helper()
+            .call(0x00d3_3b90, &args![second, first, third, wrapper]);
     });
 }
 
@@ -1128,7 +1129,8 @@ pub fn fn_00d34970(e: &mut Engine, first: Ptr, second: Ptr, third: Ptr, collecto
         e.mem.set_u32(wrapper + 4, far);
         e.mem.set_u32(wrapper + 8, collector);
         e.mem.set_u32(wrapper, WRAPPED_CLOSEST_VTABLE);
-        hkp_convex_list_agent_static_get_closest_points(e, second, first, third, Ptr::new(wrapper));
+        e.inline_helper()
+            .call(0x00d3_39d0, &args![second, first, third, wrapper]);
     });
 }
 
