@@ -2212,7 +2212,7 @@ pub fn item_change_get_item_health(e: &mut Engine, this: Ptr, as_percent: bool) 
 }
 
 // Typed from 004bd350
-pub fn inventorychanges_query_rt_dynamic_cast(e: &mut Engine, this: Ptr) -> f32 {
+pub fn item_change_get_charge(e: &mut Engine, this: Ptr) -> f32 {
     const P_CONTAINER_OBJ: u32 = 8;
     const TYPE_TES_BOUND_OBJECT: u32 = 0x0118_3108;
     const TYPE_TES_ENCHANTABLE_FORM: u32 = 0x0118_39b4;
@@ -7304,7 +7304,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x004b_75a0, bs_stristr(Ptr, Ptr) -> u32),
         entry!(0x004b_c550, item_change_item_change(Ptr, Ptr, i32) -> Ptr),
         entry!(0x004b_cdb0, item_change_get_item_health(Ptr, bool) -> f32),
-        entry!(0x004b_d350, inventorychanges_query_rt_dynamic_cast(Ptr) -> f32),
+        entry!(0x004b_d350, item_change_get_charge(Ptr) -> f32),
         entry!(0x004b_d740, item_change_get_item_ownership(Ptr) -> u32),
         entry!(0x004b_d7a0, item_change_get_hot_key(Ptr) -> i32),
         entry!(0x004b_d8d0, item_change_has_mod_effect_active(Ptr, u8, Ptr) -> bool),

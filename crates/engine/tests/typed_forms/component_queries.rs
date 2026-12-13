@@ -1032,63 +1032,61 @@ fn item_change_item_change_paths() {
 }
 
 #[test]
-fn inventorychanges_query_rt_dynamic_cast_paths() {
-    Diff::new(
-        entry!(0x004b_d350, component_queries::inventorychanges_query_rt_dynamic_cast(Ptr) -> f32),
-    )
-    .family(&LEAVES)
-    .with_paths(
-        &[
+fn item_change_get_charge_paths() {
+    Diff::new(entry!(0x004b_d350, component_queries::item_change_get_charge(Ptr) -> f32))
+        .family(&LEAVES)
+        .with_paths(
             &[
-                Arguments(&[At(0)]),
-                Region(0, 0xc),
-                Set32(Global(0x0101_2054), Sample(3)),
-                Answer(0x00ec_43fb, &[Zero]),
+                &[
+                    Arguments(&[At(0)]),
+                    Region(0, 0xc),
+                    Set32(Global(0x0101_2054), Sample(3)),
+                    Answer(0x00ec_43fb, &[Zero]),
+                ],
+                &[
+                    Arguments(&[At(0)]),
+                    Region(0, 0xc),
+                    Region(4, 4),
+                    Set32(Member(0, 0), At(4)),
+                    Set32(Member(4, 0), Zero),
+                    Answer(0x00ec_43fb, &[Bits(2)]),
+                    Answer(0x004a_8ae0, &[Sample(10)]),
+                ],
+                &[
+                    Arguments(&[At(0)]),
+                    Region(0, 0xc),
+                    Set32(Member(0, 0), Zero),
+                    Answer(0x00ec_43fb, &[Bits(2)]),
+                    Answer(0x004a_8ae0, &[Sample(10)]),
+                ],
+                &[
+                    Arguments(&[At(0)]),
+                    Region(0, 0xc),
+                    Region(4, 4),
+                    Set32(Member(0, 0), At(4)),
+                    Set32(Member(4, 0), Bits(0x4000_0000)),
+                    Set32(Global(0x0101_a6b0), Zero),
+                    Set32(Global(0x0101_a6b4), Zero),
+                    Answer(0x00ec_43fb, &[Bits(2)]),
+                    Answer(0x0041_87a0, &[Zero]),
+                    Answer(0x004a_8ae0, &[Sample(10)]),
+                ],
+                &[
+                    Arguments(&[At(0)]),
+                    Region(0, 0xc),
+                    Region(4, 4),
+                    Set32(Member(0, 0), At(4)),
+                    Set32(Member(4, 0), Bits(0x0200_0000)),
+                    Set32(Global(0x0101_a6b0), Zero),
+                    Set32(Global(0x0101_a6b4), Bits(0x8010_0100)),
+                    Answer(0x00ec_43fb, &[Bits(2)]),
+                    Answer(0x0041_87a0, &[Bits(0x5f80_4310), Sample(9)]),
+                ],
             ],
-            &[
-                Arguments(&[At(0)]),
-                Region(0, 0xc),
-                Region(4, 4),
-                Set32(Member(0, 0), At(4)),
-                Set32(Member(4, 0), Zero),
-                Answer(0x00ec_43fb, &[Bits(2)]),
-                Answer(0x004a_8ae0, &[Sample(10)]),
-            ],
-            &[
-                Arguments(&[At(0)]),
-                Region(0, 0xc),
-                Set32(Member(0, 0), Zero),
-                Answer(0x00ec_43fb, &[Bits(2)]),
-                Answer(0x004a_8ae0, &[Sample(10)]),
-            ],
-            &[
-                Arguments(&[At(0)]),
-                Region(0, 0xc),
-                Region(4, 4),
-                Set32(Member(0, 0), At(4)),
-                Set32(Member(4, 0), Bits(0x4000_0000)),
-                Set32(Global(0x0101_a6b0), Zero),
-                Set32(Global(0x0101_a6b4), Zero),
-                Answer(0x00ec_43fb, &[Bits(2)]),
-                Answer(0x0041_87a0, &[Zero]),
-                Answer(0x004a_8ae0, &[Sample(10)]),
-            ],
-            &[
-                Arguments(&[At(0)]),
-                Region(0, 0xc),
-                Region(4, 4),
-                Set32(Member(0, 0), At(4)),
-                Set32(Member(4, 0), Bits(0x0200_0000)),
-                Set32(Global(0x0101_a6b0), Zero),
-                Set32(Global(0x0101_a6b4), Bits(0x8010_0100)),
-                Answer(0x00ec_43fb, &[Bits(2)]),
-                Answer(0x0041_87a0, &[Bits(0x5f80_4310), Sample(9)]),
-            ],
-        ],
-        true,
-    )
-    .run()
-    .assert_same();
+            true,
+        )
+        .run()
+        .assert_same();
 }
 
 #[test]

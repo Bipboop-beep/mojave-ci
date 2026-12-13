@@ -793,8 +793,6 @@ const ITEM_GET_VALUE: u32 = 0x004b_d400;
 const LOCAL_LIST_ADD: u32 = 0x005a_e3d0;
 /// `007d6e90` (`thiscall`): the list's highlighted tile.
 const LIST_HIGHLIGHTED: u32 = 0x007d_6e90;
-/// `ItemChange::GetIconOne` (`004be200`, `thiscall`, `RET 8`) on the clicked item.
-const ITEM_DESCRIPTION: u32 = 0x004b_e200;
 /// `TESBipedModelForm::GetFormAsBipedModel` (`00480db0`, cdecl) and `GetPlayable`
 /// (`00480d90`).
 const AS_BIPED_MODEL: u32 = 0x0048_0db0;
@@ -845,9 +843,6 @@ const REMOVE_ITEM_BARTER_CONTAINER: u32 = 0x0046_f640;
 const MISC_STAT_MOD_VAL: u32 = 0x004d_5e10;
 /// The `ItemChange` destructor (`004bc5f0`).
 const ITEM_CHANGE_DESTRUCT: u32 = 0x004b_c5f0;
-/// `InventoryChanges::RemoveGold` (`004cb4b0`, `RET 0xc`) and
-/// `InventoryChanges::GetObjectCount` (`004c8f30`, `RET 4`).
-const INVENTORY_REMOVE_GOLD: u32 = 0x004c_b4b0;
 /// `"ITMBottlecapsUp"` (`0107087c`) and `"ITMBottlecapsDown"` (`01070868`).
 const CAPS_UP_SOUND: u32 = 0x0107_087c;
 const CAPS_DOWN_SOUND: u32 = 0x0107_0868;
@@ -2020,7 +2015,7 @@ pub fn barter_menu_do_enter(e: &mut Engine, this: Ptr<BarterMenu>, id: i32, tile
             let item = e.global::<u32>(BARTER_CURRENT_ITEM);
             let text = typed_call!(
                 crate::forms::FAMILY,
-                ITEM_DESCRIPTION,
+                0x004b_e200,
                 crate::forms::component_queries::item_change_get_icon_one(
                     e,
                     crate::word_as(item),
@@ -3424,7 +3419,7 @@ fn complete_transaction_body(e: &mut Engine, this: Ptr<BarterMenu>, base: u32) {
             let player = e.global::<u32>(PLAYER);
             typed_call!(
                 crate::forms::FAMILY,
-                INVENTORY_REMOVE_GOLD,
+                0x004c_b4b0,
                 crate::forms::component_queries::inventory_changes_remove_gold(
                     e,
                     crate::word_as(inventory),
