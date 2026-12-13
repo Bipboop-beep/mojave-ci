@@ -1,6 +1,6 @@
 use engine_core::prelude::*;
 use engine_core::types::NiTMap;
-engine_core::layout! {
+crate::image! {
     pub struct ItemChange / StackImage: 0x0c {
         0x00 extra_lists: Ptr,
         0x04 count: i32,

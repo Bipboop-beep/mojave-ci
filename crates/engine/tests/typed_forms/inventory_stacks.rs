@@ -1,4 +1,5 @@
 use engine_core::typed::diff::{Case, Diff, Input};
+use engine_core::types::NiTMap;
 use engine_core::{args, entry, Engine, Ptr, Ret};
 use engine_typed::forms::inventory_stacks::{self, InventoryChanges, ItemChange};
 const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
@@ -455,6 +456,12 @@ const INVENTORY_CALLS: &[u32] = &[
     0x00ec_62c0,
     0x00ec_7d40,
 ];
+
+macro_rules! read_word {
+    ($e:expr, $addr:expr, $off:expr) => {
+        $e.register_double($addr, |e, a| returns(e.mem.u32(a[0] + $off)))
+    };
+}
 
 fn list_call_with_item(e: &mut Engine, method: u32, list: u32, item: u32) {
     e.with_stack(4, |e, slot| {
@@ -1069,6 +1076,9 @@ fn put_entry(e: &mut Engine, this: Ptr<InventoryChanges>, entry: u32) {
     list_call_with_item(e, LIST_ADD_TAIL, head, entry);
 }
 
+/// What the callback of the item walks saw: `(lists, number, form, user)`.
+type Offered = std::rc::Rc<std::cell::RefCell<Vec<(u32, u32, u32, u32)>>>;
+
 fn recording_callback(e: &mut Engine, stop_after: usize) -> Offered {
     let seen = std::rc::Rc::new(std::cell::RefCell::new(vec![]));
     let log = seen.clone();
@@ -1372,7 +1382,7 @@ fn form_creation(e: &mut Engine) {
         Ret::default()
     });
     e.register_double(SEEN_FORMS_LOOKUP, |e, a| {
-        let _ = e.mem.u32(0x0310_0000);
+        let count = e.mem.u32(0x0310_0000);
         let seen = (0..count).any(|i| e.mem.u32(0x0310_0004 + 4 * i) == a[1]);
         returns(seen as u32)
     });
@@ -2256,8 +2266,6 @@ fn prepare_dropping_into_the_world_builds_the_position_and_places_the_object(
         )
         .u32();
 
-    let seen: Vec<u32> = (0..9).map(|i| e.mem.u32(scratch + 0x100 + 4 * i)).collect();
-
     let actor_position = actor + 0x300;
     let actor_rotation = actor + 0x320;
     for (i, v) in [10.0f32, 20.0, 30.0].iter().enumerate() {
@@ -2360,7 +2368,7 @@ fn prepare_worn_item_of_a_slot_is_a_new_change_with_the_worn_list(
         return args![this, 3i32, 0u32].to_vec();
     }
 
-    let worn = e.call(0x004c8c10, &args![this, 3i32, 0u32]).u32();
+    let _ = e.call(0x004c8c10, &args![this, 3i32, 0u32]).u32();
 
     if stage == 1 {
         return args![this, 5i32, 0u32].to_vec();
@@ -2585,7 +2593,7 @@ fn prepare_duplicating_a_scripted_item_clones_its_form_without_the_script(
     form_creation(e);
     let owner = object(e);
     let this = inventory(e, &[], owner);
-    let (reference, destination) = reference_with_changes(e);
+    let (reference, _) = reference_with_changes(e);
     let item = big_form(e, 0x1f, 0);
     set(e, item, 0x44, 0x1234);
     give_container(e, owner, &[(2, item)]);
@@ -2757,7 +2765,7 @@ fn prepare_inventory_item_with_an_entry_adds_the_container_count_and_copies_list
         return args![this, form_a, 0u32].to_vec();
     }
 
-    let item = e.call(0x004d0650, &args![this, form_a, 0u32]).u32();
+    let _ = e.call(0x004d0650, &args![this, form_a, 0u32]).u32();
 
     let (default, second) = (extra(e), extra(e));
     set(e, default, X_DEFAULT, 1);
@@ -3148,14 +3156,14 @@ fn prepare_each_item_stack_is_offered_to_the_callback(e: &mut Engine, stage: u32
     let change = entry(e, loose, &[x], 3);
     put_entry(e, this, change);
     let _ = e.mem.u32(change);
-    let seen = recording_callback(e, 99);
+    let _ = recording_callback(e, 99);
     if stage == 0 {
         return args![this, CALLBACK, 0x77u32, 0u32].to_vec();
     }
 
     e.call(0x004d4530, &args![this, CALLBACK, 0x77u32, 0u32]);
 
-    let seen = recording_callback(e, 99);
+    let _ = recording_callback(e, 99);
     if stage == 1 {
         return args![this, CALLBACK, 0x78u32, 1u32].to_vec();
     }
