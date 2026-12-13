@@ -39,7 +39,6 @@ const SLOT_SET_EDITOR_ID: u32 = 0x134;
 /// The save size: the save-load object, its `UseSaveGameBlocks`, the block header (tag and size,
 /// 4 + 2) and the count (4); an effect setting's saved flag (`00403e60`, `thiscall(item, mask)`).
 const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
-const USE_SAVE_GAME_BLOCKS: u32 = 0x0086_2110;
 const BLOCK_HEADER_SIZE: u32 = 4 + 2;
 const COUNT_SIZE: u32 = 4;
 const SAVED_FLAG: u32 = 0x0020_0000;
@@ -277,7 +276,17 @@ pub fn create_default_effects(e: &mut Engine) {
 pub fn save_size(e: &mut Engine) -> u32 {
     let mut size: u32 = 0;
     let save = e.mem.u32(SAVE_LOAD_GAME);
-    if e.call(USE_SAVE_GAME_BLOCKS, &args![save]).u8() != 0 {
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0086_2110,
+        crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(
+            e,
+            crate::word_as(save)
+        )
+    ))
+    .u8()
+        != 0
+    {
         size += BLOCK_HEADER_SIZE;
     }
     size += COUNT_SIZE;

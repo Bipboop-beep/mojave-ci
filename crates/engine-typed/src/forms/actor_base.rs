@@ -90,7 +90,6 @@ const SAVE_LOAD_POSITION: u32 = 0x14;
 const SAVE_LOAD_SAVE_ENTRY: u32 = 0x88;
 const SAVE_LOAD_LOAD_ENTRY: u32 = 0x84;
 const SAVE_LOAD_VERSION: u32 = 0x80;
-const USE_SAVE_GAME_BLOCKS: u32 = 0x0086_2110;
 /// The save version from which the form's own flags are saved.
 const FORM_FLAGS_VERSION: u8 = 0x6d;
 /// The boolean setting that turns on the save size reports (its value at +4).
@@ -212,7 +211,16 @@ fn buffer_has_name(e: &mut Engine, buffer: u32) -> bool {
 
 /// Whether the save uses blocks (`TESSaveLoadGame::UseSaveGameBlocks`).
 fn uses_blocks(e: &mut Engine, save_load: u32) -> bool {
-    e.call(USE_SAVE_GAME_BLOCKS, &args![save_load]).u8() != 0
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0086_2110,
+        crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(
+            e,
+            crate::word_as(save_load)
+        )
+    ))
+    .u8()
+        != 0
 }
 
 /// The form a save entry names (by its id at +0) and that form's name (slot 0x130).

@@ -69,7 +69,6 @@ const LAST_ROW: u32 = 0x011d_9fd0;
 const MENU_DESTRUCTOR: u32 = 0x00a1_c520;
 /// `ItemChange`'s object (`0044ddc0` is done in place), `GetWorn`, `SetIsModding` and
 /// `RemoveIsModding`.
-const ITEM_GET_WORN: u32 = 0x004b_ddd0;
 const ITEM_SET_IS_MODDING: u32 = 0x004b_db40;
 /// `GetObjectInList` (`this`, object, flag, flag); `GetInventoryChanges` is above.
 const GET_OBJECT_IN_LIST: u32 = 0x004b_fba0;
@@ -882,7 +881,18 @@ pub fn item_mod_menu_init_item_mod_menu(e: &mut Engine, item: u32, flag: u8) {
     if item != 0 {
         e.set_global(MOD_ITEM, item);
     }
-    if mod_item(e) != 0 && flag != 0 && e.call(ITEM_GET_WORN, &args![mod_item(e), 0u32]).bool() {
+    if mod_item(e) != 0
+        && flag != 0
+        && engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_ddd0,
+            crate::forms::record_streams::item_change_get_worn(
+                e,
+                crate::word_as(mod_item(e)),
+                crate::word_as(0u32)
+            )
+        )
+    {
         e.call(ITEM_SET_IS_MODDING, &args![mod_item(e)]);
         let extra = first_extra_list(e, mod_item(e));
         let count = word_at_4(e, mod_item(e));

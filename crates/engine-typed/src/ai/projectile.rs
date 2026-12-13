@@ -1428,7 +1428,15 @@ pub fn projectile_save_game(e: &mut Engine, this: Ptr<Projectile>, buffer: Ptr) 
         );
         if e.mem.u8(locals.addr() + 3) != 0 {
             let item = e.get(this, Projectile::pSecondaryItemChange);
-            e.call(0x004b_ed60, &args![item, buffer]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_ed60,
+                crate::forms::record_streams::item_change_save_game(
+                    e,
+                    crate::word_as(item),
+                    crate::word_as(buffer)
+                )
+            );
         }
     });
     let mut count = 0u32;
@@ -1785,7 +1793,15 @@ pub fn fn_009c5740(e: &mut Engine, this: Ptr<Projectile>, buffer: Ptr) {
     e.set(this, Projectile::pDesiredTarget, target);
     let item = e.get(this, Projectile::pSecondaryItemChange);
     if item != 0 {
-        e.call(0x004b_ef60, &args![item, buffer]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_ef60,
+            crate::forms::record_streams::inventorychanges_invoke_extra_after_load_game_buffer(
+                e,
+                crate::word_as(item),
+                crate::word_as(buffer)
+            )
+        );
     }
     if i32::from(e.vcall(buffer.addr(), 0, &args![]).u8()) >= 0xe {
         for data in impact_items(e, this) {

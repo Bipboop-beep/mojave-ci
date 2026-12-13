@@ -16,9 +16,7 @@ use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine};
 
-const SAVE_FORM_ID: u32 = 0x0085_7a10;
 const LOAD_FORM_ID: u32 = 0x0085_7aa0;
-const SAVE_USES_BLOCKS: u32 = 0x0086_2110;
 const SAVE_DIAGNOSTICS_OBJECT: u32 = 0x011d_e4e8;
 const TYPE_DESCRIPTOR_FORM: u32 = 0x0118_3028;
 const TYPE_DESCRIPTOR_IDLE_FORM: u32 = 0x0118_6a18;
@@ -309,7 +307,14 @@ pub fn idle_load_state(e: &mut Engine, this: Ptr<AnimIdle>, time: f32, animation
 pub fn idle_save_size_of(e: &mut Engine, _unused_0: u32, idle: Ptr<AnimIdle>) -> u16 {
     let mut size: u16 = 0;
     let save = e.global::<u32>(SAVE_GAME_OBJECT);
-    if e.call(SAVE_USES_BLOCKS, &args![save]).bool() {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0086_2110,
+        crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(
+            e,
+            crate::word_as(save)
+        )
+    ) {
         size = size.wrapping_add(4).wrapping_add(2);
     }
     size = size.wrapping_add(4);
@@ -383,7 +388,14 @@ pub fn idle_save(
         let form_id = cells.addr() + 8;
         let own_size = cells.addr() + 12;
         let save = e.global::<u32>(SAVE_GAME_OBJECT);
-        let uses_blocks = e.call(SAVE_USES_BLOCKS, &args![save]).bool();
+        let uses_blocks = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0086_2110,
+            crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(
+                e,
+                crate::word_as(save)
+            )
+        );
         if uses_blocks {
             e.mem.set_u32(tag, SAVE_BLOCK_TAG);
             typed_call!(
@@ -417,7 +429,16 @@ pub fn idle_save(
             e.mem.set_u32(form_id, id);
         }
         let save = e.global::<u32>(SAVE_GAME_OBJECT);
-        e.call(SAVE_FORM_ID, &args![save, form_id, 4u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_7a10,
+            crate::forms::record_streams::tes_save_load_game_save_numeric_id(
+                e,
+                crate::word_as(save),
+                crate::word_as(form_id),
+                crate::word_as(4u32)
+            )
+        );
         if e.mem.u32(form_id) != 0 {
             let size = typed_call!(FAMILY, 0x0049_7100, idle_save_size(e, idle));
             e.mem.set_u16(own_size, size);
@@ -467,7 +488,14 @@ pub fn idle_load(
             let size = cells.addr() + 4;
             let form_id = cells.addr() + 8;
             let skip = cells.addr() + 12;
-            if e.call(SAVE_USES_BLOCKS, &args![save]).bool() {
+            if engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0086_2110,
+                crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(
+                    e,
+                    crate::word_as(save)
+                )
+            ) {
                 typed_call!(
                     crate::forms::FAMILY,
                     0x0085_79e0,
@@ -589,7 +617,14 @@ pub fn idle_load(
                 }
             }
         });
-        if e.call(SAVE_USES_BLOCKS, &args![save]).bool() {
+        if engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0086_2110,
+            crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(
+                e,
+                crate::word_as(save)
+            )
+        ) {
             let end = word_at_14(e, save);
             let record = typed_call!(
                 crate::forms::FAMILY,

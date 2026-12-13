@@ -35,8 +35,6 @@ const ACTIVE_EFFECT_TYPE: u32 = 0x011a_0d1c;
 const ASSOCIATED_ITEM_EFFECT_TYPE: u32 = 0x011a_0d60;
 /// The `TESSaveLoadGame` pointer (`011de45c`).
 const SAVE_LOAD_GAME_POINTER: u32 = 0x011d_e45c;
-/// `TESSaveLoadGame::SaveNumericID` (`00857a10`, address, size).
-const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
 /// `TESSaveLoadGame::LoadNumericID` (`00857aa0`, address, size).
 const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
 
@@ -129,7 +127,16 @@ pub fn associated_item_effect_save_game(
         };
         e.mem.set_u32(id.addr(), value);
         let game = e.global::<u32>(SAVE_LOAD_GAME_POINTER);
-        e.call(SAVE_NUMERIC_ID, &args![game, id, 4u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_7a10,
+            crate::forms::record_streams::tes_save_load_game_save_numeric_id(
+                e,
+                crate::word_as(game),
+                crate::word_as(id),
+                crate::word_as(4u32)
+            )
+        );
     });
 }
 

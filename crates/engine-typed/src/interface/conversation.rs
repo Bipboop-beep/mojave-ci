@@ -39,7 +39,6 @@ const INDEX_TOO_LARGE_MESSAGE: u32 = 0x0107_daa0;
 /// words: the data's address, the size), the form being saved (`004fd3e0`)
 /// or loaded (`004fd3c0`), and a byte for the load messages (`008df040`).
 const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
-const SAVE_LOAD_HAS_BLOCK_HEADERS: u32 = 0x0086_2110;
 /// The setting (`011de4e8`) whose byte (`00408d60` answers its address)
 /// turns on the save size traces.
 const TRACE_SETTING: u32 = 0x011d_e4e8;
@@ -104,7 +103,17 @@ fn save_load(e: &Engine) -> u32 {
 /// Whether the save/load game object writes block headers (`00862110`).
 fn has_block_headers(e: &mut Engine) -> bool {
     let game = save_load(e);
-    e.call(SAVE_LOAD_HAS_BLOCK_HEADERS, &args![game]).u32() & 0xff != 0
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0086_2110,
+        crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(
+            e,
+            crate::word_as(game)
+        )
+    ))
+    .u32()
+        & 0xff
+        != 0
 }
 
 /// The save/load game object's buffer position (`00825c00`: the word at +0x14).

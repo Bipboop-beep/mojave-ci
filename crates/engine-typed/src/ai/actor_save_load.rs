@@ -109,7 +109,6 @@ const MODIFIER_SAVE_SIZE: u32 = 0x0093_7ab0;
 const MODIFIER_SAVE_GAME: u32 = 0x0093_78d0;
 const MODIFIER_LOAD_GAME: u32 = 0x0093_79c0;
 /// The save/load game's form id writer and reader.
-const SAVE_FORM_ID: u32 = 0x0085_7a10;
 const LOAD_FORM_ID: u32 = 0x0085_7aa0;
 /// The form list's count, its add, its head's removal and the removal after a node.
 const LIST_COUNT: u32 = 0x005a_e380;
@@ -514,14 +513,32 @@ pub fn save_game_old(e: &mut Engine, this: Ptr, flags: u32) {
             );
             e.mem.set_u32(id_at, 0);
             let save_load = save_load_game(e);
-            e.call(SAVE_FORM_ID, &args![save_load, id_at, 4u32]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0085_7a10,
+                crate::forms::record_streams::tes_save_load_game_save_numeric_id(
+                    e,
+                    crate::word_as(save_load),
+                    crate::word_as(id_at),
+                    crate::word_as(4u32)
+                )
+            );
         }
         if current_version(e) >= 0x61 {
             let form = e.mem.u32(this.addr().wrapping_add(0x70));
             let id = form_id_or_0(e, form);
             e.mem.set_u32(id_at, id);
             let save_load = save_load_game(e);
-            e.call(SAVE_FORM_ID, &args![save_load, id_at, 4u32]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0085_7a10,
+                crate::forms::record_streams::tes_save_load_game_save_numeric_id(
+                    e,
+                    crate::word_as(save_load),
+                    crate::word_as(id_at),
+                    crate::word_as(4u32)
+                )
+            );
         }
         for (version, fields) in [
             (0x65, &VERSION_65_FIELDS[..]),

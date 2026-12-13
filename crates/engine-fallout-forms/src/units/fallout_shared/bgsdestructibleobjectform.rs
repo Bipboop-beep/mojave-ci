@@ -198,7 +198,7 @@ const SETTING_POINTER: u32 = 0x0040_3e20;
 pub(crate) fn health_percentage(e: &mut Engine, health: f32, max: u32) -> u8 {
     let hundred: f64 = e.global(HUNDRED);
     let ratio = (health as f64 * hundred / max as f64) as f32;
-    let rounded = fn_00476b20(e, ratio);
+    let rounded = e.inline_helper().call(0x0047_6b20, &args![ratio]).f32();
     fistp_chop(rounded as f64) as u8
 }
 
@@ -955,7 +955,7 @@ pub fn fn_00477430(e: &mut Engine, reference: Ptr) -> u32 {
         return u32::MAX;
     }
     let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
-    let component = bgs_destructible_object_form_get_destruction_form(e, Ptr::new(form));
+    let component: Ptr = e.inline_helper().call(0x0047_5400, &args![form]).ptr();
     let data: Ptr<DestructibleObjectData> = if component.is_null() {
         Ptr::NULL
     } else {
@@ -972,7 +972,10 @@ pub fn fn_00477430(e: &mut Engine, reference: Ptr) -> u32 {
     if health as f64 == no_health {
         return u32::MAX;
     }
-    let max = fn_00475ab0(e, component.cast(), reference);
+    let max = e
+        .inline_helper()
+        .call(0x0047_5ab0, &args![component, reference])
+        .u32();
     let percentage = health_percentage(e, health, max);
     let count = e.get(data, DestructibleObjectData::cNumStages) as u32;
     for index in 0..count {
@@ -1645,7 +1648,8 @@ pub fn bgs_destructible_object_form_preload_replacement_models(
         e.call(QUEUED_FILE_ASSIGN, &args![current, file]);
         let current = holder(e);
         let held = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, current));
-        bgs_destructible_object_form_queue_files(e, this, queue_arg, 5, held);
+        e.inline_helper()
+            .call(0x0047_7640, &args![this, queue_arg, 5u32, held]);
         let current = holder(e);
         let held = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, current));
         if e.call(0x0044_6990, &args![held]).u32() == 0 {

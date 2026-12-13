@@ -77,8 +77,6 @@ const WEAPON_GET_AMMO_REGEN_RATE: u32 = 0x0070_9430;
 /// `ItemChange::HasModEffectActive_ov2` (engine map name; takes a mod effect
 /// number).
 const ITEM_CHANGE_HAS_MOD_EFFECT_ACTIVE: u32 = 0x004b_da70;
-/// `ItemChange::GetWorn`.
-const ITEM_CHANGE_GET_WORN: u32 = 0x004b_ddd0;
 /// Scalar deleting destructor of the inventory entry objects the code gets
 /// from `Actor` virtual slot `0x3bc` and `GetInventoryItem` (flag 1 = delete).
 /// Clears the list returned by `ProcessLists` (the temporary list's
@@ -1448,7 +1446,17 @@ pub fn fn_00892e90(
         let entry = e
             .vcall(this.addr(), ACTOR_SLOT_3BC, &args![6u32])
             .ptr::<()>();
-        if !entry.is_null() && !e.call(ITEM_CHANGE_GET_WORN, &args![entry, 0u32]).bool() {
+        if !entry.is_null()
+            && !engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_ddd0,
+                crate::forms::record_streams::item_change_get_worn(
+                    e,
+                    crate::word_as(entry),
+                    crate::word_as(0u32)
+                )
+            )
+        {
             let first = first_extra_data_list(e, entry);
             let form = entry_form(e, entry);
             engine_core::typed_call!(

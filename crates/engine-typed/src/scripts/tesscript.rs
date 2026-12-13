@@ -150,8 +150,6 @@ const SAVE_LOAD_GAME_GLOBAL: u32 = 0x011d_e45c;
 const SAVE_SIZE_LOG_OBJECT: u32 = 0x011d_e4e8;
 const FLAG_BYTE_ADDRESS: u32 = 0x0040_8d60;
 /// `TESSaveLoadGame` methods on the global (`this` first).
-const USE_SAVE_GAME_BLOCKS: u32 = 0x0086_2110;
-const STREAM_SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
 const STREAM_LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
 /// The critical section that guards the pending reference lists and its enter/leave.
 const SCRIPT_REF_LIST_CRITICAL_SECTION: u32 = 0x011c_acf8;
@@ -222,7 +220,14 @@ fn save_load_game(e: &Engine) -> u32 {
 
 fn use_save_game_blocks(e: &mut Engine) -> bool {
     let save_load = save_load_game(e);
-    e.call(USE_SAVE_GAME_BLOCKS, &args![save_load]).bool()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0086_2110,
+        crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(
+            e,
+            crate::word_as(save_load)
+        )
+    )
 }
 
 fn file_version(e: &mut Engine) -> u8 {
@@ -536,7 +541,16 @@ fn old_save_body(e: &mut Engine, this: Ptr<ScriptLocals>, frame: u32) {
                 e.mem.set_u32(id_word, id | 0x8000_0000);
                 stream_write(e, id_word, 4);
                 let save_load = save_load_game(e);
-                e.call(STREAM_SAVE_NUMERIC_ID, &args![save_load, numeric, 4u32]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0085_7a10,
+                    crate::forms::record_streams::tes_save_load_game_save_numeric_id(
+                        e,
+                        crate::word_as(save_load),
+                        crate::word_as(numeric),
+                        crate::word_as(4u32)
+                    )
+                );
             } else {
                 stream_write(e, variable, 4);
                 stream_write(e, variable + 8, 8);

@@ -1211,7 +1211,15 @@ pub fn model_path(e: &mut Engine, this: u32, reference: u32) -> u32 {
         );
     }
     if path == 0 {
-        path = e.call(0x0048_0e60, &args![this, reference]).u32();
+        path = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_0e60,
+            crate::forms::record_streams::tes_biped_model_form_get_icon(
+                e,
+                crate::word_as(this),
+                crate::word_as(reference)
+            )
+        );
     }
     if path == 0 {
         path = e.call(FORM_MODEL_PATH, &args![this]).u32();

@@ -1246,7 +1246,15 @@ pub fn container_changes_test(e: &mut Engine, this: Ptr) -> u8 {
         extra_data::access::container_changes(e, list)
     );
     if changes != 0 {
-        e.call(0x004b_fc80, &args![changes]).u8()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_fc80,
+            crate::forms::record_streams::inventorychanges_test_extra_get_worn(
+                e,
+                crate::word_as(changes)
+            )
+        ))
+        .u8()
     } else {
         0
     }

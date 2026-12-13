@@ -335,7 +335,11 @@ pub fn destruct_2(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 // Typed from 008640b0
 pub fn destruct_3(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     {
-        e.call(0x0086_3f00, &args![this]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0086_3f00,
+            crate::forms::record_streams::tessaveloadgame_destruct_12(e, crate::word_as(this))
+        );
         if (flags & 1) != 0 {
             engine_core::typed_call!(
                 crate::draw_f::FAMILY,

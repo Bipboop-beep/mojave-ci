@@ -1,92 +1,10 @@
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
-fn component_array_count(e: &mut Engine, array: u32) -> u32 {
-    engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
-        0x0084_e3a0,
-        engine_core::typed::leaf::word_at_c(e, array)
-    )
-}
-
-fn component_array_slot(e: &mut Engine, array: u32, index: u32) -> u32 {
-    engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
-        0x0087_7a30,
-        engine_core::typed::leaf::array_element(e, array, index)
-    )
-}
-
-fn component_cast_to_use_item_data(e: &mut Engine, data: Ptr) -> Ptr {
-    const TYPE_PACKAGE_DATA: u32 = 0x0119_bdec;
-    const TYPE_USE_ITEM_PACKAGE_DATA: u32 = 0x0119_bed8;
-    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
-        crate::crt::FAMILY,
-        0x00ec_43fb,
-        crate::crt::rtti::rt_dyn_cast(
-            e,
-            crate::word_as(data),
-            0u32,
-            crate::word_as(TYPE_PACKAGE_DATA),
-            crate::word_as(TYPE_USE_ITEM_PACKAGE_DATA),
-            0u32
-        )
-    ))
-    .ptr::<()>()
-}
-
-fn component_checked_cast(e: &mut Engine, object: u32, source: u32, target: u32) -> u32 {
-    engine_core::typed_call!(
-        crate::crt::FAMILY,
-        0x00ec_43fb,
-        crate::crt::rtti::rt_dyn_cast(
-            e,
-            crate::word_as(object),
-            0u32,
-            crate::word_as(source),
-            crate::word_as(target),
-            0u32
-        )
-    )
-}
-
-fn component_delete(e: &mut Engine, block: u32) {
-    engine_core::typed_call!(
-        crate::draw_f::FAMILY,
-        0x0040_1030,
-        crate::draw_f::memory::operator_delete(e, crate::word_as(block))
-    );
-}
-
-fn component_destruct_map_root(e: &mut Engine, this: Ptr, vtable: u32) {
-    const M_PPK_HASH_TABLE: u32 = 8;
-    e.mem.set_u32(this.addr(), vtable);
-    e.call(0x0043_8af0, &args![this]);
-    let table = e.mem.u32(this.byte_add(M_PPK_HASH_TABLE).addr());
-    e.call(0x00aa_10f0, &args![table]);
-}
-
-fn component_game_unavailable(e: &mut Engine, game: Ptr) -> bool {
-    engine_core::typed_call!(
-        crate::draw::FAMILY,
-        0x0047_c850,
-        crate::draw::shapes::answers_false(e, crate::word_as(game))
-    )
-}
-
-fn component_model_name(e: &mut Engine, model: u32) -> u32 {
-    const SLOT: u32 = 0x14;
-    e.vcall(model, SLOT, &args![]).u32()
-}
-
-fn component_stage_at(e: &mut Engine, data: Ptr, index: u32) -> Ptr {
-    const P_STAGES_ARRAY: u32 = 8;
-    const STRIDE: u32 = 4;
-    let stages = Ptr::<()>::new(e.mem.u32(data.byte_add(P_STAGES_ARRAY).addr()));
-    Ptr::<()>::new(
-        e.mem
-            .u32(stages.addr().wrapping_add(index.wrapping_mul(STRIDE))),
-    )
-}
+use super::components::{
+    component_array_count, component_array_slot, component_cast_to_use_item_data,
+    component_checked_cast, component_delete, component_destroy_map_base,
+    component_game_unavailable, component_model_name, component_stage_at,
+};
 
 pub(super) fn component_cast_to_dialogue_data(e: &mut Engine, data: Ptr) -> Ptr {
     const TYPE_PACKAGE_DATA: u32 = 0x0119_bdec;
@@ -132,7 +50,7 @@ pub(super) fn component_health_percentage(e: &mut Engine, health: f32, max: u32)
     const HUNDRED: u32 = 0x0101_7a40;
     let hundred = e.mem.f64(HUNDRED);
     let ratio = crate::native::to_float((f64::from(health) * hundred) / f64::from(max));
-    let rounded = e.call(0x0047_6b20, &args![ratio]).f32();
+    let rounded = e.inline_helper().call(0x0047_6b20, &args![ratio]).f32();
     engine_core::x87::fistp_chop(f64::from(rounded)).to_le_bytes()[0]
 }
 
@@ -2655,7 +2573,7 @@ pub fn tessaveloadgame_destruct_5(e: &mut Engine, this: Ptr) {
 // Typed from 008638c0
 pub fn tessaveloadgame_destruct_6(e: &mut Engine, this: Ptr) {
     const EXTERIOR_MAP_ROOT_VTABLE: u32 = 0x0108_1f38;
-    component_destruct_map_root(e, this, EXTERIOR_MAP_ROOT_VTABLE);
+    component_destroy_map_base(e, this, EXTERIOR_MAP_ROOT_VTABLE);
 }
 
 // Typed from 008638f0
@@ -2678,7 +2596,7 @@ pub fn tessaveloadgame_destruct_7(e: &mut Engine, this: Ptr) {
 // Typed from 008639c0
 pub fn tessaveloadgame_destruct_8(e: &mut Engine, this: Ptr) {
     const NUMERIC_ID_MAP_ROOT_VTABLE: u32 = 0x0108_1f58;
-    component_destruct_map_root(e, this, NUMERIC_ID_MAP_ROOT_VTABLE);
+    component_destroy_map_base(e, this, NUMERIC_ID_MAP_ROOT_VTABLE);
 }
 
 // Typed from 008639f0
@@ -2701,7 +2619,7 @@ pub fn tessaveloadgame_destruct_9(e: &mut Engine, this: Ptr) {
 // Typed from 00863d30
 pub fn tessaveloadgame_destruct_10(e: &mut Engine, this: Ptr) {
     const STATS_MAP_ROOT_VTABLE: u32 = 0x0108_1f78;
-    component_destruct_map_root(e, this, STATS_MAP_ROOT_VTABLE);
+    component_destroy_map_base(e, this, STATS_MAP_ROOT_VTABLE);
 }
 
 // Typed from 00863e30
@@ -2724,7 +2642,7 @@ pub fn tessaveloadgame_destruct_11(e: &mut Engine, this: Ptr) {
 // Typed from 00863f00
 pub fn tessaveloadgame_destruct_12(e: &mut Engine, this: Ptr) {
     const LOCAL_MAP_ROOT_VTABLE: u32 = 0x0108_1fa8;
-    component_destruct_map_root(e, this, LOCAL_MAP_ROOT_VTABLE);
+    component_destroy_map_base(e, this, LOCAL_MAP_ROOT_VTABLE);
 }
 
 // Typed from 00863f30

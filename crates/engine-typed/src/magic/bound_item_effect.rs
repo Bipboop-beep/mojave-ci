@@ -101,8 +101,6 @@ const ITEM_CHANGE_LOAD_GAME: u32 = 0x004b_e930;
 const ITEM_CHANGE_SAVE_SIZE: u32 = 0x004b_e5a0;
 /// `004be6f0` (thiscall on an item change; unnamed): its save.
 const ITEM_CHANGE_SAVE: u32 = 0x004b_e6f0;
-/// `004bed00` (thiscall on an item change; unnamed): its init after a load.
-const ITEM_CHANGE_INIT: u32 = 0x004b_ed00;
 /// `ExtraDataList::GetContainerChanges` (`00418520`).
 const EXTRA_DATA_LIST_GET_CONTAINER_CHANGES: u32 = 0x0041_8520;
 /// `00905330` (thiscall on an item change's list: the address of an extra-data list; unnamed).
@@ -1697,7 +1695,14 @@ pub fn bound_item_effect_init_load_game(e: &mut Engine, this: Ptr<BoundItemEffec
     }
     let change = e.get(this, BoundItemEffect::pDisplacedWeapon);
     if change != 0 {
-        e.call(ITEM_CHANGE_INIT, &args![change]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_ed00,
+            crate::forms::record_streams::inventorychanges_invoke_extra_after_load_game(
+                e,
+                crate::word_as(change)
+            )
+        );
         replace_old_item_change(e, this.addr() + 0x4c);
         let change = e.get(this, BoundItemEffect::pDisplacedWeapon);
         let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, change));
@@ -1721,7 +1726,14 @@ pub fn bound_item_effect_init_load_game(e: &mut Engine, this: Ptr<BoundItemEffec
         if change == 0 {
             continue;
         }
-        e.call(ITEM_CHANGE_INIT, &args![change]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_ed00,
+            crate::forms::record_streams::inventorychanges_invoke_extra_after_load_game(
+                e,
+                crate::word_as(change)
+            )
+        );
         replace_old_item_change(e, displaced_item(this, index));
         let change = e.mem.u32(displaced_item(this, index));
         let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, change));

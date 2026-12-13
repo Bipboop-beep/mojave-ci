@@ -47,7 +47,6 @@ const INDEX_TOO_LARGE_MESSAGE: u32 = 0x0107_dc20;
 /// (`TESSaveLoadGame::SaveNumericID`: address, size), `008579e0` (read: address, size) and
 /// `00857aa0` (`TESSaveLoadGame::LoadNumericID`: address, size).
 const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
-const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
 const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
 /// The type descriptors the casts use: the source `01183028` and the targets for `pInfo`
 /// (`01184738`), `pTopic` (`01184720`), `pQuest` (`01186500`) and `pSpeaker` (`011841cc`).
@@ -439,7 +438,16 @@ pub fn dialogue_item_save_game_ov1(e: &mut Engine, this: Ptr<DialogueItem>) {
                 e.mem.set_u32(id_at, id);
             }
             let saver = save_load(e);
-            e.call(SAVE_NUMERIC_ID, &args![saver, id_at, 4u32]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0085_7a10,
+                crate::forms::record_streams::tes_save_load_game_save_numeric_id(
+                    e,
+                    crate::word_as(saver),
+                    crate::word_as(id_at),
+                    crate::word_as(4u32)
+                )
+            );
         }
     });
 }

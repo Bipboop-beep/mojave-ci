@@ -52,7 +52,6 @@ const TEXTS_OBJECT: [u32; 3] = [0x0106_90a0, 0x0106_9050, 0x0106_9000];
 /// The old save object (a global pointer) and its byte and numeric id writers and readers
 /// (`this`; data, size).
 const SAVE_OBJECT: u32 = 0x011d_e45c;
-const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
 const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
 
 fn at(this: u32, offset: u32) -> u32 {
@@ -355,7 +354,16 @@ pub fn save_old(e: &mut Engine, this: u32) {
             e.with_stack(4, |e, slot| {
                 e.mem.set_u32(slot.addr(), id);
                 let object = save_object(e);
-                e.call(SAVE_NUMERIC_ID, &args![object, slot, 4u32]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0085_7a10,
+                    crate::forms::record_streams::tes_save_load_game_save_numeric_id(
+                        e,
+                        crate::word_as(object),
+                        crate::word_as(slot),
+                        crate::word_as(4u32)
+                    )
+                );
             });
         }
         2 => {

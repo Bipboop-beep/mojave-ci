@@ -1008,7 +1008,14 @@ pub fn modelloader_read_global_2(e: &mut Engine) {
             crate::draw::shapes::answers_false(e, crate::word_as(main_loop))
         ) {
             let main_loop = e.mem.u32(MAIN_LOOP_OBJECT);
-            e.call(0x0086_1ea0, &args![main_loop]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0086_1ea0,
+                crate::forms::record_streams::tes_invoke_get_tick_count_import(
+                    e,
+                    crate::word_as(main_loop)
+                )
+            );
         }
     }
 }

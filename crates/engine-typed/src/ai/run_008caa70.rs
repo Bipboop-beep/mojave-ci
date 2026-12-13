@@ -1769,7 +1769,14 @@ pub fn update(e: &mut Engine, this: Ptr, seconds: f32) {
             let flags = e.mem.u32(at + LOAD_GAME_FLAGS);
             e.vcall(at, 0x6c, &args![flags, 0u32]);
             let save_load_game = e.mem.u32(SAVE_LOAD_GAME);
-            e.call(0x0085_f750, &args![save_load_game]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0085_f750,
+                crate::forms::record_streams::tessaveloadgame_invoke_ref_get_node(
+                    e,
+                    crate::word_as(save_load_game)
+                )
+            );
         }
     }
     let node = e.vcall(at, 0x1d0, &[]).u32();

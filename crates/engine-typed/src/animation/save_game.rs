@@ -23,9 +23,7 @@ use engine_core::{args, typed_call, Engine};
 /// The save game's position (`00825c00`, the word at +0x14), writes (`008579b0`,
 /// `008579e0`), skip (`00857bd0`), the save's byte 80 (the version, `008df040`), the block tag
 /// (`424c4f4b`, `"KOLB"`) and the arbitrary-byte consumer (`0085f010`).
-const SAVE_USES_BLOCKS: u32 = 0x0086_2110;
 const SAVE_BLOCK_TAG: u32 = 0x424c_4f4b;
-const SAVE_GAME_CONSUME: u32 = 0x0085_f010;
 /// The diagnostics setting (`011de4e8`), the log (`005b5e40`) and its formats.
 const SAVE_DIAGNOSTICS_OBJECT: u32 = 0x011d_e4e8;
 const LOG: u32 = 0x005b_5e40;
@@ -127,7 +125,14 @@ fn saved_sequence(e: &mut Engine, this: Ptr<Animation>, owner: Ptr) -> (u32, u32
 pub fn fn_004997f0(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) -> u16 {
     let mut size: u16 = 0;
     let save = e.global::<u32>(SAVE_GAME_OBJECT);
-    if e.call(SAVE_USES_BLOCKS, &args![save]).bool() {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0086_2110,
+        crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(
+            e,
+            crate::word_as(save)
+        )
+    ) {
         size = size.wrapping_add(4).wrapping_add(2);
     }
     for step in [4u16, 4, 0xc, 4, 1, 1] {
@@ -249,7 +254,14 @@ pub fn animation_save_game(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
         let value = cells.addr() + 12;
         e.mem.set_u16(length, 0);
         let save = e.global::<u32>(SAVE_GAME_OBJECT);
-        if e.call(SAVE_USES_BLOCKS, &args![save]).bool() {
+        if engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0086_2110,
+            crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(
+                e,
+                crate::word_as(save)
+            )
+        ) {
             e.mem.set_u32(tag, SAVE_BLOCK_TAG);
             typed_call!(
                 crate::forms::FAMILY,
@@ -501,7 +513,7 @@ pub fn fn_0049a1c0(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
         let flag = cells.addr() + 8;
         let value = cells.addr() + 12;
         e.mem.set_u16(length, 0);
-        if e.call(SAVE_USES_BLOCKS, &args![save]).bool() {
+        if engine_core::typed_call!(crate::forms::FAMILY, 0x0086_2110, crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(e, crate::word_as(save))) {
             typed_call!(crate::forms::FAMILY, 0x0085_79e0, crate::forms::operations::tessaveloadgame_invoke_memcpy_2(e, crate::word_as(save), crate::word_as(tag), 4u32));
             if e.mem.u32(tag) != SAVE_BLOCK_TAG {
                 let record = typed_call!(
@@ -740,7 +752,14 @@ pub fn fn_0049a1c0(e: &mut Engine, this: Ptr<Animation>, actor: Ptr) {
         );
         block_length = e.mem.u16(length);
     });
-    if e.call(SAVE_USES_BLOCKS, &args![save]).bool() {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0086_2110,
+        crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(
+            e,
+            crate::word_as(save)
+        )
+    ) {
         let end = word_at_14(e, save);
         let record = typed_call!(
             crate::forms::FAMILY,
@@ -978,7 +997,16 @@ pub fn fn_0049ab00(e: &mut Engine, destination: Ptr, _unused: u32) {
         let length = e.mem.u16(cell.addr());
         if length != 0 {
             let save = e.global::<u32>(SAVE_GAME_OBJECT);
-            e.call(SAVE_GAME_CONSUME, &args![save, destination, length as u32]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0085_f010,
+                crate::forms::record_streams::tessaveloadgame_invoke_map_get_at(
+                    e,
+                    crate::word_as(save),
+                    crate::word_as(destination),
+                    crate::word_as(length as u32)
+                )
+            );
         }
     });
 }

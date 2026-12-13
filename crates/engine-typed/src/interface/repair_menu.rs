@@ -77,7 +77,6 @@ const TILE_ADD_FADE_CONTROL: u32 = 0x00a0_7c60;
 const TILE_GET_CHILD_BY_ID: u32 = 0x00a0_3eb0;
 /// `ItemChange`'s health and worn question, and the player's skill owner.
 const ITEM_GET_HEALTH: u32 = 0x004b_cdb0;
-const ITEM_GET_WORN: u32 = 0x004b_ddd0;
 const PLAYER: u32 = 0x011d_ea3c;
 const GET_CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef20;
 const GET_REPAIRED_CONDITION: u32 = 0x0064_8090;
@@ -95,7 +94,6 @@ const TWO_FLOAT: u32 = 0x0101_62c0;
 // Callees and data of the clicked, repaired and entered menu.
 const PLAY_MENU_SOUND: u32 = 0x0071_7280;
 const UPDATE_INVENTORY_MENU: u32 = 0x0078_2a90;
-const GET_WORN: u32 = 0x004b_ddd0;
 /// The audio object (`BSAudio::GetInstance`), the sound lookup and play.
 const AUDIO_OBJECT: u32 = 0x011f_6d98;
 const GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
@@ -489,7 +487,15 @@ pub fn repair_menu_init_func(e: &mut Engine, tile: u32, item: u32) {
     let bar = x87_store32(x87_mul(x87_m32(health), factor));
     let child = e.call(TILE_GET_CHILD_BY_ID, &args![tile, 0xfu32]).u32();
     set_float(e, child, 0xfb1, x87_quiet_bits(bar));
-    if e.call(ITEM_GET_WORN, &args![item, 0u32]).bool() {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_ddd0,
+        crate::forms::record_streams::item_change_get_worn(
+            e,
+            crate::word_as(item),
+            crate::word_as(0u32)
+        )
+    ) {
         // `00559450` and `006317a0` (in place): the tile list's head node, then its item.
         let node = e.mem.u32(tile.wrapping_add(4));
         let worn = e.mem.u32(node.wrapping_add(8));
@@ -600,9 +606,25 @@ pub fn fn_007b5950(e: &mut Engine, first: u32, second: u32) -> i32 {
         order = order.wrapping_neg();
     }
     if order == 0 {
-        if e.call(ITEM_GET_WORN, &args![first_item, 0u32]).bool() {
+        if engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_ddd0,
+            crate::forms::record_streams::item_change_get_worn(
+                e,
+                crate::word_as(first_item),
+                crate::word_as(0u32)
+            )
+        ) {
             order = -1;
-        } else if e.call(ITEM_GET_WORN, &args![second_item, 0u32]).bool() {
+        } else if engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_ddd0,
+            crate::forms::record_streams::item_change_get_worn(
+                e,
+                crate::word_as(second_item),
+                crate::word_as(0u32)
+            )
+        ) {
             order = 1;
         }
     }
@@ -723,7 +745,15 @@ pub fn repair_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
             repair_menu_init_repair_menu(e, 0)
         );
     }
-    if e.call(GET_WORN, &args![item, 0u32]).bool() {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_ddd0,
+        crate::forms::record_streams::item_change_get_worn(
+            e,
+            crate::word_as(item),
+            crate::word_as(0u32)
+        )
+    ) {
         let player = e.global::<u32>(PLAYER);
         e.vcall(player, 0x3c4, &args![]);
         e.call(UPDATE_INVENTORY_MENU, &args![]);
@@ -1793,7 +1823,17 @@ fn update_entry(e: &mut Engine, node: u32) {
                                 &args![position, 0x7d0u32, tile, 0xfa2u32],
                             );
                             e.call(VALUE_CALCULATE, &args![position, 0u32]);
-                        } else if has_mods || e.call(GET_WORN, &args![item, 0u32]).bool() {
+                        } else if has_mods
+                            || engine_core::typed_call!(
+                                crate::forms::FAMILY,
+                                0x004b_ddd0,
+                                crate::forms::record_streams::item_change_get_worn(
+                                    e,
+                                    crate::word_as(item),
+                                    crate::word_as(0u32)
+                                )
+                            )
+                        {
                             let list = me(e) + REPAIR_LIST;
                             typed_call!(
                                 crate::interface::FAMILY,

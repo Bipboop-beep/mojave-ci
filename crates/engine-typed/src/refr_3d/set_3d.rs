@@ -128,7 +128,7 @@ pub fn tes_object_refr_set_3d(e: &mut Engine, this: Ptr, new_node: u32, log_unlo
                     let first = base_form(e, me);
                     let second = base_form(e, me);
                     let destruction = e.call(0x0047_5400, &args![second]).u32();
-                    e.call(0x0047_7780, &args![destruction, first]);
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_7780, crate::forms::record_streams::bgs_destructible_object_form_preload_replacement_models(e, crate::word_as(destruction), crate::word_as(first)));
                 }
             }
         }

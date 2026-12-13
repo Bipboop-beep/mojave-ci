@@ -67,7 +67,6 @@ const CREATE_ACTOR_PACKAGE_DATA: u32 = 0x008c_6ca0;
 const CALCULATE_PROCEDURE_TYPE: u32 = 0x0067_77b0;
 /// The save/load game's `SaveNumericID`, byte writer, `LoadNumericID` (a byte answer) and byte
 /// reader (`thiscall`, an address and a size).
-const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
 const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
 /// `BGSSaveLoadGame::AddChangedFormID` (`thiscall`, two ids) and the changed id's lookup
 /// (`thiscall`, one id).
@@ -352,7 +351,16 @@ pub fn save(e: &mut Engine, this: Ptr, _word: u32) {
         let id = if package != 0 { form_id(e, package) } else { 0 };
         e.mem.set_u32(id_at, id);
         let save_load = save_load_game(e);
-        e.call(SAVE_NUMERIC_ID, &args![save_load, id_at, 4u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_7a10,
+            crate::forms::record_streams::tes_save_load_game_save_numeric_id(
+                e,
+                crate::word_as(save_load),
+                crate::word_as(id_at),
+                crate::word_as(4u32)
+            )
+        );
         if e.mem.u32(id_at) != 0 {
             let save_load = save_load_game(e);
             typed_call!(

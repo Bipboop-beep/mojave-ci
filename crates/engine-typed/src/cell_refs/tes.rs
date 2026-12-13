@@ -1056,7 +1056,7 @@ pub fn tes_grid_array_load(e: &mut Engine, this: Ptr<TES>) {
                         0x0047_c850,
                         crate::draw::shapes::answers_false(e, crate::word_as(save_load))
                     ) {
-                        e.call(0x0086_1ea0, &args![save_load]);
+                        engine_core::typed_call!(crate::forms::FAMILY, 0x0086_1ea0, crate::forms::record_streams::tes_invoke_get_tick_count_import(e, crate::word_as(save_load)));
                     }
                 }
                 y += 1;

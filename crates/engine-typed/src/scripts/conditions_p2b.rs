@@ -65,7 +65,6 @@ const VSLOT_OWNER_GET_VALUE: u32 = 0xc;
 /// Virtual (vtable `+0x08`) of the object at `player + 0xa4`, called with 0x18.
 const VSLOT_PLAYER_PART_08: u32 = 0x08;
 
-const GET_DESTRUCTION_STAGE: u32 = 0x0047_7430;
 const ACTOR_CALCULATE_COMBAT_STRENGTH: u32 = 0x008a_cbe0;
 const REF_GET_MAP_MARKER_DATA: u32 = 0x0056_9060;
 const ITEM_CHANGE_GET_ITEM_HEALTH: u32 = 0x004b_cdb0;
@@ -572,7 +571,15 @@ pub fn script_get_destruction_stage_condition_function(
 ) -> bool {
     set_minus_one(e, result);
     if !reference.is_null() {
-        let stage = e.call(GET_DESTRUCTION_STAGE, &args![reference]).i32();
+        let stage = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_7430,
+            crate::forms::record_streams::bgsdestructibleobjectform_query_get_extra_list(
+                e,
+                crate::word_as(reference)
+            )
+        ))
+        .i32();
         set_result(e, result, stage as f64);
     }
     if trace_enabled(e) {

@@ -1564,7 +1564,11 @@ pub fn bgsplaceablewater_clear_field_4(e: &mut Engine, this: Ptr) -> Ptr {
 
 // Typed from 004fcc00
 pub fn bgs_projectile_data_query_data_defaults(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(0x004f_cc20, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004f_cc20,
+        crate::forms::record_streams::initialize(e, crate::word_as(this))
+    );
     this
 }
 
@@ -8167,7 +8171,15 @@ pub fn tessaveloadgame_initialize_m_c_major_version(e: &mut Engine, this: Ptr) {
 // Typed from 00863450
 pub fn tessaveloadgame_construct_4(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
     const LOCAL_MAP_VTABLE: u32 = 0x0108_1ed0;
-    e.call(0x0086_3e30, &args![this, hash_size]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0086_3e30,
+        crate::forms::record_streams::tessaveloadgame_construct_5(
+            e,
+            crate::word_as(this),
+            crate::word_as(hash_size)
+        )
+    );
     e.mem.set_u32(this.addr(), LOCAL_MAP_VTABLE);
     this
 }

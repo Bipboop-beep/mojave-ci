@@ -60,7 +60,6 @@ const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 const BS_TEMP_NODE_VTABLE: u32 = 0x0101_7d24;
 const BS_TEMP_NODE_RTTI: u32 = 0x0120_2e00;
 const LIST_COUNT: u32 = 0x005a_e380;
-const USE_SAVE_GAME_BLOCKS: u32 = 0x0086_2110;
 
 /// Reads `uGridsToLoad`, one call per use as the code does.
 fn grids_to_load(e: &mut Engine) -> u32 {
@@ -1404,7 +1403,14 @@ pub fn fn_00459100(e: &mut Engine, this: Ptr<TES>) -> u16 {
     let save_load: u32 = e.global(SAVE_LOAD_GAME);
     let mut size: u16 = 0;
     let start = size;
-    if e.call(USE_SAVE_GAME_BLOCKS, &args![save_load]).bool() {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0086_2110,
+        crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(
+            e,
+            crate::word_as(save_load)
+        )
+    ) {
         size = size.wrapping_add(4);
         size = size.wrapping_add(2);
     }
@@ -1439,7 +1445,6 @@ pub fn fn_00459100(e: &mut Engine, this: Ptr<TES>) -> u16 {
 // into this unit, the two passes over the 5x5 grid of cells and `TES::InitDistantTextureBlending`.
 
 // The save buffer's writers and readers, the form-id helpers and the globals these functions use.
-const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
 const SAVE_EXTRA_WORD: u32 = 0x011c_3c08;
 const DEBUG_PRINT: u32 = 0x005b_5e40;
 const CELL_SLOT_LOAD: u32 = 0x128;
@@ -1591,7 +1596,14 @@ pub fn tes_save_game(e: &mut Engine, this: Ptr<TES>) {
                 crate::scene::frame::word_at_14(e, crate::word_as(save_load))
             );
         }
-        if e.call(USE_SAVE_GAME_BLOCKS, &args![save_load]).bool() {
+        if engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0086_2110,
+            crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(
+                e,
+                crate::word_as(save_load)
+            )
+        ) {
             e.mem.set_u32(tag, 0x424c_4f4b);
             typed_call!(
                 crate::forms::FAMILY,
@@ -1645,7 +1657,16 @@ pub fn tes_save_game(e: &mut Engine, this: Ptr<TES>) {
                     let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form));
                     e.mem.set_u32(id_cell, id);
                 }
-                e.call(SAVE_NUMERIC_ID, &args![save_load, id_cell, 4u32]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0085_7a10,
+                    crate::forms::record_streams::tes_save_load_game_save_numeric_id(
+                        e,
+                        crate::word_as(save_load),
+                        crate::word_as(id_cell),
+                        crate::word_as(4u32)
+                    )
+                );
                 typed_call!(
                     crate::forms::FAMILY,
                     0x0085_79b0,
@@ -1691,7 +1712,14 @@ pub fn tes_save_game(e: &mut Engine, this: Ptr<TES>) {
                 0x0101_53a0,
             );
         }
-        if e.call(USE_SAVE_GAME_BLOCKS, &args![save_load]).bool() {
+        if engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0086_2110,
+            crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(
+                e,
+                crate::word_as(save_load)
+            )
+        ) {
             let end = typed_call!(
                 crate::scene::FAMILY,
                 0x0082_5c00,

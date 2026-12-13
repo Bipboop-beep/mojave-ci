@@ -1535,7 +1535,15 @@ pub fn magic_projectile_init_load_game(e: &mut Engine, this: Ptr, first: u32, se
         || (e.mem.u32(this.byte_add(P_SPELL).addr()) == 0)
     {
         let save_load = e.mem.u32(SAVE_LOAD_GAME);
-        e.call(0x0085_a3d0, &args![save_load, base]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_a3d0,
+            crate::forms::record_streams::tes_save_load_game_add_form_to_deferred_deletions_list(
+                e,
+                crate::word_as(save_load),
+                crate::word_as(base)
+            )
+        );
     }
 }
 

@@ -2793,7 +2793,6 @@ const MODIFIER_LIST_LOAD_GAME: u32 = 0x0093_79c0;
 const MODIFIER_LIST_SAVE_GAME_BUFFER: u32 = 0x0093_7b50;
 const MODIFIER_LIST_LOAD_GAME_BUFFER: u32 = 0x0093_7c60;
 /// The save/load game's numeric id writer and reader (`SaveNumericID`, `LoadNumericID`).
-const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
 const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
 /// `CombatTimer`'s save and load of a buffer.
 const COMBAT_TIMER_SAVE: u32 = 0x009a_5eb0;
@@ -2992,7 +2991,16 @@ fn save_numeric_id(e: &mut Engine, form: u32) {
     e.with_stack(4, |e, word| {
         e.mem.set_u32(word.addr(), id);
         let save_load = save_load_game(e);
-        e.call(SAVE_NUMERIC_ID, &args![save_load, word, 4u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_7a10,
+            crate::forms::record_streams::tes_save_load_game_save_numeric_id(
+                e,
+                crate::word_as(save_load),
+                crate::word_as(word),
+                crate::word_as(4u32)
+            )
+        );
     });
 }
 
@@ -3929,7 +3937,6 @@ const FORM_MATCHES_OBJECT_TYPE: u32 = 0x0067_9e00;
 /// destructor (`004459e0`, one stack word).
 const REFERENCE_ITEM_COUNT: u32 = 0x0057_5590;
 const REFERENCE_ITEM_AT: u32 = 0x0057_54a0;
-const ITEM_WORN: u32 = 0x004b_ddd0;
 /// The list add (`00905820`, `thiscall` on the list, one stack word: the item's address).
 const OBJECT_LIST_ADD: u32 = 0x0090_5820;
 /// The base form type whose references the searches walk like actors (a container).
@@ -4024,7 +4031,15 @@ pub fn location_callback(e: &mut Engine, reference: u32, actor: u32) -> bool {
         if item == 0 {
             continue;
         }
-        if !e.call(ITEM_WORN, &args![item, 0u32]).bool() {
+        if !engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_ddd0,
+            crate::forms::record_streams::item_change_get_worn(
+                e,
+                crate::word_as(item),
+                crate::word_as(0u32)
+            )
+        ) {
             let item_object = |e: &Engine| e.mem.u32(item.wrapping_add(8));
             let matched = (wanted(e) != 0 && matches_object_type(e, item_object(e), wanted(e)))
                 || item_object(e) == object(e)
@@ -6620,7 +6635,15 @@ pub fn acquire_callback(e: &mut Engine, reference: u32, actor: u32) -> bool {
         if item == 0 {
             continue;
         }
-        if !e.call(ITEM_WORN, &args![item, 0u32]).bool() {
+        if !engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_ddd0,
+            crate::forms::record_streams::item_change_get_worn(
+                e,
+                crate::word_as(item),
+                crate::word_as(0u32)
+            )
+        ) {
             let object = e.mem.u32(item.wrapping_add(8));
             if acquire_settings_match(e, process, object) && same_space(e, reference, actor) {
                 let object = e.mem.u32(item.wrapping_add(8));
