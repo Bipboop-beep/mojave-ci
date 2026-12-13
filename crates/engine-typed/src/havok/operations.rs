@@ -806,9 +806,12 @@ pub fn hkvisualdebugger_invoke(
     source: u32,
     count: i32,
 ) {
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00cd_1d80,
-        &args![this, allocator, index, 0i32, source, count],
+        crate::havok::inertia_vectors::hkvisualdebugger_update_array_reserve(
+            e, this, allocator, index, 0i32, source, count
+        )
     );
 }
 
@@ -824,15 +827,22 @@ pub fn hkmatrix3_invoke(e: &mut Engine, matrix: Ptr) {
 
 // Typed from 00cde920
 pub fn invoke(e: &mut Engine, this: Ptr, allocator: u32, index: i32, source: u32, count: i32) {
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00cd_e880,
-        &args![this, allocator, index, 0i32, source, count],
+        crate::havok::inertia_vectors::hk_array_update_array_reserve(
+            e, this, allocator, index, 0i32, source, count
+        )
     );
 }
 
 // Typed from 00ce5300
 pub fn invoke_2(e: &mut Engine, this: Ptr, out: Ptr) {
-    e.call(0x00ce_51f0, &args![this, out]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00ce_51f0,
+        crate::havok::inertia_vectors::hk_matrix3_update_build_matrix(e, this, out)
+    );
 }
 
 // Typed from 00cf2160
@@ -1061,7 +1071,11 @@ pub fn hkp_simple_constraint_contact_mgr_destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(base + FIELD_58, 0);
     e.mem.set_u32(base + FIELD_5C, 0);
     e.mem.set_u32(base + FIELD_50, 0);
-    e.call(0x00cf_40b0, &args![base + FIELD_44]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cf_40b0,
+        crate::havok::inertia_vectors::destruct_instance(e, crate::word_as(base + FIELD_44))
+    );
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00cf_da50,
@@ -1121,7 +1135,11 @@ pub fn hkjobqueue_update_offset(e: &mut Engine, this: Ptr, flag: u32) {
     let shared = e.mem.u32(this.addr() + FIELD_18);
     e.mem.set_u32(shared.wrapping_add(STEP), flag);
     if flag == 0 {
-        e.call(0x00d0_44f0, &args![this, Ptr::<()>::new(data)]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d0_44f0,
+            crate::havok::inertia_vectors::hkjobqueue_update_offset(e, this, crate::word_as(data))
+        );
     }
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -1975,8 +1993,11 @@ pub fn hkp_sphere_sphere_agent_get_penetrations(
 
 // Typed from 00d3fe70
 pub fn query_3(e: &mut Engine, owner: u32, object: Ptr, receiver: u32, argument: u32) -> u32 {
-    e.call(0x00d3_fe10, &args![owner, object, receiver, argument])
-        .u32()
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d3_fe10,
+        crate::havok::inertia_vectors::get_offset(e, owner, object, receiver, argument)
+    )
 }
 
 // Typed from 00d406a0
@@ -2064,7 +2085,11 @@ pub fn construct_default_registry(e: &mut Engine, this: Ptr) -> Ptr {
     const VTABLE_DEFAULT_REGISTRY: u32 = 0x010c_f78c;
     e.mem.set_u16(this.addr() + FIELD_6, 1);
     e.mem.set_u32(this.addr(), VTABLE_DEFAULT_REGISTRY);
-    e.call(0x00d4_7860, &[]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d4_7860,
+        crate::havok::inertia_vectors::hk_default_builtin_type_registry_init(e)
+    );
     this
 }
 

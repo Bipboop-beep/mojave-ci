@@ -792,14 +792,10 @@ pub fn hkp_inertia_tensor_computer_compute_sphere_surface_mass_properties(
     let inner_volume = (((factor * t) * t) * t) as f32;
     e.with_stack(0xa0, |e, frame| {
         let (outer, hollow) = (frame.addr(), frame.addr() + 0x50);
-        e.inline_helper().call(
-            0x00ce_ba60,
-            &args![radius, outer_volume, outer],
-        );
-        e.inline_helper().call(
-            0x00ce_ba60,
-            &args![inner, inner_volume, hollow],
-        );
+        e.inline_helper()
+            .call(0x00ce_ba60, &args![radius, outer_volume, outer]);
+        e.inline_helper()
+            .call(0x00ce_ba60, &args![inner, inner_volume, hollow]);
         subtract_record(e, outer, hollow, out);
         let scale = (f64::from(mass) / (f64::from(outer_volume) - f64::from(inner_volume))) as f32;
         fn_00cebfd0(e, Ptr::new(out), scale);
@@ -1956,10 +1952,8 @@ pub fn hkp_inertia_tensor_computer_compute_capsule_volume_mass_properties(
             for row in 0..3 {
                 zero_vector(e, record + INERTIA + 0x10 * row);
             }
-            e.inline_helper().call(
-                0x00ce_ba60,
-                &args![radius, sphere_mass, record],
-            );
+            e.inline_helper()
+                .call(0x00ce_ba60, &args![radius, sphere_mass, record]);
             for row in 0..3 {
                 copy_vec(e, record + INERTIA + 0x10 * row, temp + 0x10 * row);
             }
@@ -2276,10 +2270,7 @@ pub fn compute_recursive_shape_volume_mass_properties(
         let rho = e.mem.f32(shape + 0x10);
         match case {
             0 => {
-                e.inline_helper().call(
-                    0x00ce_ba60,
-                    &args![rho, 1.0, leaf],
-                );
+                e.inline_helper().call(0x00ce_ba60, &args![rho, 1.0, leaf]);
             }
             1 => {
                 let radius = x87_quiet(rho);

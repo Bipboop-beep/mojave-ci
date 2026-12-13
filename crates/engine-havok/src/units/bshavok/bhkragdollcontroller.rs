@@ -5430,7 +5430,8 @@ pub fn fn_00c7b4f0(e: &mut Engine, this: Ptr, node: u32, records: u32, map: u32)
         }
     }
     let number = u32::from(e.mem.u16(records + 8));
-    e.inline_helper().call(0x00c7_4910, &args![map, node, number]);
+    e.inline_helper()
+        .call(0x00c7_4910, &args![map, node, number]);
     let slot = e.call(ARRAY_APPEND, &args![records]).u32();
     let data = e.mem.u32(records + 4);
     e.mem

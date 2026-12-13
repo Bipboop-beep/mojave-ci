@@ -20,7 +20,6 @@ const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 /// `hkpBoxShape::hkpBoxShape` (Xbox PDB, `this` = the 0x30-byte block, `(half extents,
 /// radius)`; answers `this`).
-const HK_BOX_SHAPE_CONSTRUCT: u32 = 0x00c9_ddb0;
 /// `hkReferencedObject` release (`00c905b0`, `this` only).
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 /// Unnamed (`004b4db0`, `this` = the four floats written, `(vector)`): converts the four lanes
@@ -274,8 +273,17 @@ pub fn bhk_box_shape_init(e: &mut Engine, this: Ptr, info: Ptr) {
             let value = e.mem.u32(info.addr() + 0x10 + 4 * lane);
             e.mem.set_u32(vector.addr() + 4 * lane, value);
         }
-        e.call(HK_BOX_SHAPE_CONSTRUCT, &args![block, vector, radius])
-            .u32()
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c9_ddb0,
+            crate::havok::inertia_vectors::hkp_box_shape_construct(
+                e,
+                crate::word_as(block),
+                crate::word_as(vector),
+                crate::word_as(radius)
+            )
+        )
+        .addr()
     });
     e.vcall(this.addr(), 0x8c, &args![shape]);
     e.call(REMOVE_REFERENCE, &args![shape]);

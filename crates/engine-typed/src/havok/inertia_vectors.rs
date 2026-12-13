@@ -1,62 +1,9 @@
+use super::components::{
+    component_allocator, component_copy_float, component_havok_allocate, component_new_limits_data,
+    component_release_semaphore,
+};
 use super::wheel_constraint::bump as component_count_up;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
-
-fn component_allocator(e: &mut Engine) -> u32 {
-    const FIELD_10: u32 = 0x10;
-    let router = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    e.mem.u32(router + FIELD_10)
-}
-
-fn component_copy_float(e: &mut Engine, destination: u32, source: u32) {
-    let bits = engine_core::x87::x87_quiet_bits(e.mem.u32(source));
-    e.mem.set_u32(destination, bits);
-}
-
-fn component_havok_allocate_2(e: &mut Engine, bytes: u32) -> u32 {
-    const FIELD_10: u32 = 0x10;
-    const SLOT: u32 = 4;
-    let router = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    let allocator = e.mem.u32(router + FIELD_10);
-    e.vcall(allocator, SLOT, &args![bytes]).u32()
-}
-
-fn component_new_limits_data(e: &mut Engine) -> u32 {
-    const FIELD_10: u32 = 0x10;
-    const SLOT: u32 = 4;
-    const ARGUMENT: u32 = 0xc0;
-    const FIELD_4: u32 = 4;
-    const VALUE: u16 = 0xc0;
-    let router = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    let allocator = e.mem.u32(router + FIELD_10);
-    let block = e.vcall(allocator, SLOT, &args![ARGUMENT]).u32();
-    e.mem.set_u16(block + FIELD_4, VALUE);
-    engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00d4_f2a0,
-        crate::havok::ragdoll::ragdoll_limits_construct(e, crate::word_as(block))
-    )
-    .addr()
-}
-
-fn component_release_semaphore(e: &mut Engine, semaphore: u32) {
-    engine_core::typed_call!(
-        crate::dispatch::FAMILY,
-        0x00d0_43c0,
-        crate::dispatch::forward::forward_semaphore_release(e, crate::word_as(semaphore), 1u32)
-    );
-}
 
 pub(super) fn component_allocate_sized(e: &mut Engine, size: u32) -> u32 {
     const SLOT: u32 = 4;
@@ -233,7 +180,7 @@ fn component_leave_scope(e: &mut Engine, old: u32) {
 fn component_new_constraint_data(e: &mut Engine) -> u32 {
     const DATA_SIZE: u32 = 0x140;
     const FIELD_4: u32 = 4;
-    let block = component_havok_allocate_2(e, DATA_SIZE);
+    let block = component_havok_allocate(e, DATA_SIZE);
     e.mem.set_u16(
         block + FIELD_4,
         u16::from_le_bytes([DATA_SIZE.to_le_bytes()[0], DATA_SIZE.to_le_bytes()[1]]),

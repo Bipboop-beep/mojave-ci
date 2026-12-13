@@ -1391,7 +1391,8 @@ pub fn fn_00c80c00(e: &mut Engine, node: Ptr, array: Ptr, max_depth: u32, depth:
                     e.with_stack(8, |e, pair| {
                         e.mem.set_u32(pair.addr(), child);
                         e.mem.set_u32(pair.addr() + 4, depth + 1);
-                        e.inline_helper().call(0x00c8_0b20, &args![array, 0u32, pair]);
+                        e.inline_helper()
+                            .call(0x00c8_0b20, &args![array, 0u32, pair]);
                     });
                 }
                 index += 1;
