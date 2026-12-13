@@ -18848,3 +18848,6 @@ fn globals_load_jip_g52_seam() {
         .run()
         .assert_same();
 }
+
+#[path = "typed_forms/actor_forms.rs"]
+mod actor_forms;
