@@ -981,7 +981,16 @@ pub fn levelupmenu_update_array_is_full(e: &mut Engine, this: Ptr) -> u32 {
                 crate::scene::helpers::array_next_capacity(e, crate::word_as(this))
             );
             let count = e.mem.u32(this.byte_add(I_SIZE).addr());
-            e.call(0x009a_3c50, &args![this, size, count]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x009a_3c50,
+                crate::ai::combat_groups::update_move_items(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(size),
+                    crate::word_as(count)
+                )
+            );
             e.mem.set_u32(this.byte_add(I_RESERVED_SIZE).addr(), size);
         }
     }

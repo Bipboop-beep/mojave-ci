@@ -266,7 +266,7 @@ fn component_attacker(e: &mut Engine, this: Ptr) -> u32 {
     )
 }
 
-fn component_target(e: &mut Engine, this: Ptr) -> u32 {
+pub(super) fn component_target(e: &mut Engine, this: Ptr) -> u32 {
     const P_COMBAT_CONTROLLER: u32 = 0x1c4;
     let controller = e.mem.u32(this.byte_add(P_COMBAT_CONTROLLER).addr());
     engine_core::typed_call!(
@@ -418,7 +418,7 @@ fn component_list_item(e: &mut Engine, node: u32) -> u32 {
     e.mem.u32(slot)
 }
 
-fn component_setting_float(e: &mut Engine, setting: u32) -> u32 {
+pub(super) fn component_setting_float(e: &mut Engine, setting: u32) -> u32 {
     let value = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x0040_3e20,
@@ -427,7 +427,7 @@ fn component_setting_float(e: &mut Engine, setting: u32) -> u32 {
     engine_core::x87::x87_quiet_bits(e.mem.u32(value))
 }
 
-fn component_array_size(e: &mut Engine, this: Ptr) -> u32 {
+pub(super) fn component_array_size(e: &mut Engine, this: Ptr) -> u32 {
     const REFERENCES: u32 = 0x1c;
     engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
@@ -436,7 +436,7 @@ fn component_array_size(e: &mut Engine, this: Ptr) -> u32 {
     )
 }
 
-fn component_reference_at(e: &mut Engine, this: Ptr, index: u32) -> u32 {
+pub(super) fn component_reference_at(e: &mut Engine, this: Ptr, index: u32) -> u32 {
     const REFERENCES: u32 = 0x1c;
     let slot = engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
@@ -446,7 +446,7 @@ fn component_reference_at(e: &mut Engine, this: Ptr, index: u32) -> u32 {
     e.mem.u32(slot)
 }
 
-fn component_extra_data(e: &mut Engine, reference: u32) -> u32 {
+pub(super) fn component_extra_data(e: &mut Engine, reference: u32) -> u32 {
     if reference != 0 {
         engine_core::typed_call!(
             crate::scripts::FAMILY,
@@ -461,7 +461,7 @@ fn component_extra_data(e: &mut Engine, reference: u32) -> u32 {
     }
 }
 
-fn component_array_is_empty(e: &mut Engine, this: Ptr) -> bool {
+pub(super) fn component_array_is_empty(e: &mut Engine, this: Ptr) -> bool {
     const REFERENCES: u32 = 0x1c;
     engine_core::typed_call!(
         crate::scene::FAMILY,
@@ -2077,7 +2077,15 @@ pub fn combatmanager_invoke_slot(e: &mut Engine, this: Ptr, actor: Ptr, other: P
     {
         e.call(0x009f_8330, &args![object, other]);
     }
-    e.call(0x0099_29e0, &args![this, actor]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0099_29e0,
+        super::combat_groups::combatmanager_invoke_frame_bytes(
+            e,
+            crate::word_as(this),
+            crate::word_as(actor)
+        )
+    );
 }
 
 // Typed from 009947f0
@@ -2740,7 +2748,16 @@ pub fn combatstate_update_argument(e: &mut Engine, this: Ptr, reserve: u32, size
         }
         if size != 0 {
             let buffer = e.mem.u32(this.byte_add(P_BUFFER).addr());
-            e.call(0x009a_3950, &args![this, buffer, size]);
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x009a_3950,
+                super::combat_groups::invoke_place_block(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(buffer),
+                    crate::word_as(size)
+                )
+            );
             e.mem.set_u32(this.byte_add(I_SIZE).addr(), size);
         }
     };
@@ -2770,7 +2787,16 @@ pub fn combatstate_update_argument_2(e: &mut Engine, this: Ptr, reserve: u32, si
         }
         if size != 0 {
             let buffer = e.mem.u32(this.byte_add(P_BUFFER).addr());
-            e.call(0x009a_3a80, &args![this, buffer, size]);
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x009a_3a80,
+                super::combat_groups::invoke_place_block_2(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(buffer),
+                    crate::word_as(size)
+                )
+            );
             e.mem.set_u32(this.byte_add(I_SIZE).addr(), size);
         }
     };
@@ -3169,7 +3195,16 @@ pub fn sandboxpackage_update_choice_array_construct_items(
     }
     if size > 0 {
         let buffer = e.mem.u32(base + ARRAY_BUFFER);
-        e.call(0x009f_6460, &args![this, buffer, size]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x009f_6460,
+            super::combat_groups::construct_5(
+                e,
+                crate::word_as(this),
+                crate::word_as(buffer),
+                crate::word_as(size)
+            )
+        );
         e.mem.set_u32(base + ARRAY_SIZE, size);
     }
 }
@@ -3200,7 +3235,16 @@ pub fn spectatorpackage_update_threats_construct(
     }
     if size > 0 {
         let buffer = e.mem.u32(base + ARRAY_BUFFER);
-        e.call(0x009f_8de0, &args![this, buffer, size]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x009f_8de0,
+            super::combat_groups::invoke_placement_new_3(
+                e,
+                crate::word_as(this),
+                crate::word_as(buffer),
+                crate::word_as(size)
+            )
+        );
         e.mem.set_u32(base + ARRAY_SIZE, size);
     }
 }

@@ -90,7 +90,6 @@ const CHANGES_FIX_B: u32 = 0x004d_1610;
 const CHANGES_FIX_C: u32 = 0x004d_1960;
 const PROCEDURE_TYPE: u32 = 0x0096_11e0;
 const CALCULATE_PROCEDURE_TYPE: u32 = 0x0067_77b0;
-const CRIME_ITEM_FIX: u32 = 0x009e_b9c0;
 
 /// The load's constructors of the types it builds when the list has none: `(type, size,
 /// constructor)`. The ones of this family and the cell references' are typed calls ([`construct`]).
@@ -2070,7 +2069,15 @@ pub fn fix_up_loaded(e: &mut Engine, this: u32, buffer: u32, form: u32) {
         let first = word_at(e, extra, 0x0c);
         each_node_item(e, first, |e, item| {
             if item != 0 {
-                e.call(CRIME_ITEM_FIX, &args![item, owner]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x009e_b9c0,
+                    crate::ai::combat_groups::alarmpackage_update_list_contains(
+                        e,
+                        crate::word_as(item),
+                        crate::word_as(owner)
+                    )
+                );
             }
         });
     }

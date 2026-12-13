@@ -29,7 +29,7 @@ pub fn fn_009f8de0(e: &mut Engine, _this: Ptr, first: Ptr, count: u32) {
             .call(PLACEMENT_NEW_006E6DA0, &args![THREAT_SIZE, address])
             .u32();
         if block != 0 {
-            fn_009f8e80(e, Ptr::new(block));
+            e.inline_helper().call(0x009f_8e80, &args![block]);
         }
         index = index.wrapping_add(1);
     }

@@ -1328,8 +1328,6 @@ const IMAGE_SPACE_DRB_TRIGGER: u32 = 0x0052_a780;
 
 const IRON_SIGHTS_ACTIVE: u32 = 0x011f_9423;
 
-const ACTOR_MOVER_NEW: u32 = 0x009e_9d00;
-
 const ANIMATION_HOLDER_GET_GROUP: u32 = 0x0043_01b0;
 
 const LOG_WARNING: u32 = 0x005b_5e40;
@@ -1408,7 +1406,16 @@ pub fn fn_00964190(e: &mut Engine, this: Ptr<PlayerCharacter>) {
     )
     .addr();
     let mover = if block != 0 {
-        e.call(ACTOR_MOVER_NEW, &args![block, this]).u32()
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x009e_9d00,
+            super::combat_groups::actor_mover_construct(
+                e,
+                crate::word_as(block),
+                crate::word_as(this)
+            )
+        )
+        .addr()
     } else {
         0
     };

@@ -320,9 +320,6 @@ const SET_COLLISION_KEY: u32 = 0x00c6_a3d0;
 const SET_COLLISION_FLAGS: u32 = 0x00c6_a0b0;
 /// The point `0x011f426c` (three words) the code copies as a zero point.
 const ZERO_POINT: u32 = 0x011f_426c;
-/// `009b7010` (unnamed, `hitdata`): `thiscall`, one word (`RET 4`): an out point; the
-/// projectile's direction.
-const HIT_DIRECTION: u32 = 0x009b_7010;
 /// `-1.0` (`float`, `0x01012054`) and `2.0` (`float`, `0x010162c0`).
 const MINUS_ONE: u32 = 0x0101_2054;
 const TWO_FLOAT: u32 = 0x0101_62c0;
@@ -556,7 +553,16 @@ fn reflect_velocity(e: &mut Engine, this: Ptr, node: u32, impact: u32) {
             let value = e.mem.u32(ZERO_POINT + 4 * word);
             e.mem.set_u32(velocity + 4 * word, value);
         }
-        let direction = e.call(HIT_DIRECTION, &args![this, at(0x94)]).u32();
+        let direction = engine_core::typed_call!(
+            super::FAMILY,
+            0x009b_7010,
+            super::combat_groups::hitdata_initialize_count(
+                e,
+                crate::word_as(this),
+                crate::word_as(at(0x94))
+            )
+        )
+        .addr();
         let minus_one = x87_quiet_bits(e.mem.u32(MINUS_ONE));
         let flipped = typed_call!(
             crate::pathing::FAMILY,
@@ -1130,7 +1136,7 @@ fn cut_limb_body(e: &mut Engine, this: Ptr, in_vats: bool) -> CutEnd {
             e.call(SET_COLLISION_FLAGS, &args![children, 1u32, 1u32, 0u32]);
             let two = x87_quiet_bits(e.mem.u32(TWO_FLOAT));
             let speed = x87_store32(f64::from(typed_call!(super::FAMILY, 0x0096_69c0, super::playercharacter_p3::fn_009669c0(e, crate::word_as(this)))));
-            let direction = e.call(HIT_DIRECTION, &args![this, at(0xce8)]).u32();
+            let direction = engine_core::typed_call!(super::FAMILY, 0x009b_7010, super::combat_groups::hitdata_initialize_count(e, crate::word_as(this), crate::word_as(at(0xce8)))).addr();
             let scaled = typed_call!(crate::dispatch::FAMILY, 0x0045_bb20, crate::dispatch::math::times(e, crate::word_as(direction), crate::word_as(at(0xcdc)), crate::word_as(speed))).addr();
             typed_call!(crate::dispatch::FAMILY, 0x0053_d280, crate::dispatch::math::divided(e, crate::word_as(scaled), crate::word_as(at(0xcd0)), crate::word_as(two)));
             e.call(ADD_VELOCITY, &args![children, at(0xcd0), 1u32]);

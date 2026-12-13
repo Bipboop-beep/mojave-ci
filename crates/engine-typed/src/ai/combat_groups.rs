@@ -1,69 +1,9 @@
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
-fn component_array_is_empty(e: &mut Engine, this: Ptr) -> bool {
-    const REFERENCES: u32 = 0x1c;
-    engine_core::typed_call!(
-        crate::scene::FAMILY,
-        0x0076_b610,
-        crate::scene::helpers::word_8_is_zero(
-            e,
-            crate::word_as(this.addr().wrapping_add(REFERENCES))
-        )
-    )
-}
-
-fn component_array_size(e: &mut Engine, this: Ptr) -> u32 {
-    const REFERENCES: u32 = 0x1c;
-    engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
-        0x0044_ddc0,
-        engine_core::typed::leaf::word_at_8(e, this.addr().wrapping_add(REFERENCES))
-    )
-}
-
-fn component_extra_data(e: &mut Engine, reference: u32) -> u32 {
-    if reference != 0 {
-        engine_core::typed_call!(
-            crate::scripts::FAMILY,
-            0x005d_43c0,
-            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
-                e,
-                crate::word_as(reference)
-            )
-        )
-    } else {
-        0
-    }
-}
-
-fn component_reference_at(e: &mut Engine, this: Ptr, index: u32) -> u32 {
-    const REFERENCES: u32 = 0x1c;
-    let slot = engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
-        0x0087_7a30,
-        engine_core::typed::leaf::array_element(e, this.addr().wrapping_add(REFERENCES), index)
-    );
-    e.mem.u32(slot)
-}
-
-fn component_setting_float_2(e: &mut Engine, setting: u32) -> u32 {
-    let value = engine_core::typed_call!(
-        crate::game_update::FAMILY,
-        0x0040_3e20,
-        crate::game_update::readers::setting_float(e, crate::word_as(setting))
-    );
-    engine_core::x87::x87_quiet_bits(e.mem.u32(value))
-}
-
-fn component_target(e: &mut Engine, this: Ptr) -> u32 {
-    const P_COMBAT_CONTROLLER: u32 = 0x1c4;
-    let controller = e.mem.u32(this.byte_add(P_COMBAT_CONTROLLER).addr());
-    engine_core::typed_call!(
-        crate::magic::FAMILY,
-        0x0040_30b0,
-        crate::magic::alchemy_item::addiction_item(e, crate::word_as(controller))
-    )
-}
+use super::components::{
+    component_array_is_empty, component_array_size, component_extra_data, component_reference_at,
+    component_setting_float, component_target,
+};
 
 pub(super) fn component_set_flag(e: &mut Engine, this: Ptr, mask: u32, value: u32) {
     engine_core::typed_call!(crate::magic::FAMILY, 0x0040_7e00, crate::magic::effect_setting::set_flags(e, crate::word_as(this), crate::word_as(mask), crate::word_as(value)); words this, mask, value);
@@ -2528,7 +2468,7 @@ pub fn combat_procedure_attack_grenade_check_explosion(
     }
     let timer = me.wrapping_add(STEP_2);
     if !e.call(0x0097_fa50, &engine_core::args![timer]).bool() {
-        let delay = component_setting_float_2(e, SETTING);
+        let delay = component_setting_float(e, SETTING);
         engine_core::typed_call!(
             super::FAMILY,
             0x008d_7f40,

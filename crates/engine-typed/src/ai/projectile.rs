@@ -6435,7 +6435,16 @@ pub fn projectile_sync_3d_with_reference(
                 e.mem.set_u32(matrix + offset, word);
             }
             e.call(0x00a5_9400, &args![matrix, first, tilt, last]);
-            let vector = e.call(0x009b_7010, &args![this, vector]).u32();
+            let vector = engine_core::typed_call!(
+                super::FAMILY,
+                0x009b_7010,
+                super::combat_groups::hitdata_initialize_count(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(vector)
+                )
+            )
+            .addr();
             let sine = x87_quiet(e.mem.f32(vector + 8));
             let angle = -e.call(0x004b_54c0, &args![sine]).f64();
             e.mem.set_f32(tilt, to_float(angle));
@@ -8271,7 +8280,16 @@ pub fn projectile_process_impacts(e: &mut Engine, this: Ptr<Projectile>) -> bool
                 )
             );
             let [vx, vy, vz] = e.with_stack(NI_POINT3_SIZE, |e, local| {
-                let vector = e.call(0x009b_7010, &args![this, local]).u32();
+                let vector = engine_core::typed_call!(
+                    super::FAMILY,
+                    0x009b_7010,
+                    super::combat_groups::hitdata_initialize_count(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(local)
+                    )
+                )
+                .addr();
                 point_words(e, vector)
             });
             let [lx, ly, lz] = point_words(e, impact.addr() + 4);

@@ -216,7 +216,15 @@ pub fn remove_flee_target(e: &mut Engine, this: Ptr, target: u32) {
     if flee == 0 || typed_call!(FAMILY, 0x008a_67d0, flee_targets_empty(e, Ptr::new(flee))) {
         return;
     }
-    e.call(0x009f_1350, &args![flee, target]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009f_1350,
+        super::combat_groups::fleepackage_update_list_remove_value(
+            e,
+            crate::word_as(flee),
+            crate::word_as(target)
+        )
+    );
     if !typed_call!(FAMILY, 0x008a_67d0, flee_targets_empty(e, Ptr::new(flee))) {
         return;
     }

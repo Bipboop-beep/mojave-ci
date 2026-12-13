@@ -85,7 +85,6 @@ const POOL_CONSTRUCT: u32 = 0x00aa_5410;
 const MEMORY_MANAGER: u32 = 0x0040_1020;
 const THREAD_SCRAP_HEAP: u32 = 0x00aa_42e0;
 const HASH_SLOT: u32 = 0x0099_6840;
-const REALLOC: u32 = 0x009f_6540;
 const TABLE_DTOR: u32 = 0x0048_3710;
 const MAP_DATA: u32 = 0x0058_6400;
 const CURRENT_THREAD: u32 = 0x0040_fc90;
@@ -325,7 +324,16 @@ pub fn node_array_set_size(e: &mut Engine, this: Ptr, size: u32, shrink: bool) {
             e.set(array, SimpleArray::capacity, size);
         } else {
             let current = e.get(array, SimpleArray::size);
-            e.call(REALLOC, &args![this, size, current]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x009f_6540,
+                crate::ai::combat_groups::update_move_elements(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(size),
+                    crate::word_as(current)
+                )
+            );
             e.set(array, SimpleArray::capacity, size);
         }
         let current = e.get(array, SimpleArray::size);
@@ -351,7 +359,16 @@ pub fn node_array_set_size(e: &mut Engine, this: Ptr, size: u32, shrink: bool) {
         );
         e.set(array, SimpleArray::size, size);
         if shrink && size <= e.get(array, SimpleArray::capacity) >> 2 {
-            e.call(REALLOC, &args![this, size, size]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x009f_6540,
+                crate::ai::combat_groups::update_move_elements(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(size),
+                    crate::word_as(size)
+                )
+            );
             e.set(array, SimpleArray::capacity, size);
         }
     } else {

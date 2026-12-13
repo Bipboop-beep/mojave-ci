@@ -184,7 +184,6 @@ const NODE_MAP_CTOR: u32 = 0x006b_3de0;
 const QUEUE_CTOR: u32 = 0x006b_9470;
 const THREAD_ID: u32 = 0x0040_fc90;
 const BUILD_PATH: u32 = 0x006b_3cb0;
-const ARRAY_RESIZE: u32 = 0x009f_6540;
 const ARRAY_DESTROY: u32 = 0x0049_fc80;
 const FIRST_LIST: u32 = 0x006a_1420;
 const RECORD_AT: u32 = 0x0069_50d0;
@@ -1164,7 +1163,16 @@ pub fn set_size(e: &mut Engine, this: Ptr, count: u32, shrink: u8) {
             e.mem.set_u32(base + 0xc, count);
         } else {
             let size = e.mem.u32(base + 8);
-            e.call(ARRAY_RESIZE, &args![this, count, size]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x009f_6540,
+                crate::ai::combat_groups::update_move_elements(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(count),
+                    crate::word_as(size)
+                )
+            );
             e.mem.set_u32(base + 0xc, count);
         }
         let size = e.mem.u32(base + 8);
@@ -1180,7 +1188,16 @@ pub fn set_size(e: &mut Engine, this: Ptr, count: u32, shrink: u8) {
         e.call(ARRAY_DESTROY, &args![this, first, rest]);
         e.mem.set_u32(base + 8, count);
         if shrink != 0 && count <= e.mem.u32(base + 0xc) >> 2 {
-            e.call(ARRAY_RESIZE, &args![this, count, count]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x009f_6540,
+                crate::ai::combat_groups::update_move_elements(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(count),
+                    crate::word_as(count)
+                )
+            );
             e.mem.set_u32(base + 0xc, count);
         }
     } else {

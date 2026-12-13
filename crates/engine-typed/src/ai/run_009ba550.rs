@@ -321,7 +321,16 @@ pub fn impact_handling(e: &mut Engine, this: Ptr<MissileProjectile>) {
         e.with_stack(12, |e, first| {
             e.with_stack(12, |e, second| {
                 e.with_stack(12, |e, offset| {
-                    let hit = e.call(0x009b_7010, &args![this, first]).u32();
+                    let hit = engine_core::typed_call!(
+                        super::FAMILY,
+                        0x009b_7010,
+                        super::combat_groups::hitdata_initialize_count(
+                            e,
+                            crate::word_as(this),
+                            crate::word_as(first)
+                        )
+                    )
+                    .addr();
                     let direction = typed_call!(
                         crate::dispatch::FAMILY,
                         0x0045_bb20,

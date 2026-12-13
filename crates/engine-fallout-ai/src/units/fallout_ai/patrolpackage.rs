@@ -227,7 +227,11 @@ pub fn patrol_actor_package_data_handle_deleted_reference(
         return;
     }
     let current = e.get(this, PatrolActorPackageData::iCurrentReference);
-    if patrol_actor_package_data_set_current_reference(e, this, current) != 0 {
+    if e.inline_helper()
+        .call(0x009f_30d0, &args![this, current])
+        .u8()
+        != 0
+    {
         return;
     }
     let actor = e.get(this, PatrolActorPackageData::pActor);
@@ -389,7 +393,7 @@ pub fn patrol_actor_package_data_set_next_reference_for_patrol(
     if next == e.get(this, PatrolActorPackageData::iCurrentReference) {
         return result;
     }
-    if patrol_actor_package_data_set_current_reference(e, this, next) != 0 {
+    if e.inline_helper().call(0x009f_30d0, &args![this, next]).u8() != 0 {
         return result;
     }
     let size = array_size(e, this);
@@ -479,7 +483,7 @@ pub fn patrol_actor_package_data_resume_repeatable_patrol(
         return;
     }
     let steps = array_size(e, this) as i32;
-    patrol_actor_package_data_set_current_reference(e, this, 0);
+    e.inline_helper().call(0x009f_30d0, &args![this, 0u32]);
     e.set(this, PatrolActorPackageData::bPatrolDirection, 1);
     let mut current = e.call(0x009f_3390, &engine_core::args![this]).u32();
     if current == 0 {
@@ -529,7 +533,8 @@ pub fn patrol_actor_package_data_resume_repeatable_patrol(
         }
     });
     if found {
-        patrol_actor_package_data_set_current_reference(e, this, best_index);
+        e.inline_helper()
+            .call(0x009f_30d0, &args![this, best_index]);
         e.set(
             this,
             PatrolActorPackageData::bPatrolDirection,
@@ -724,7 +729,11 @@ pub fn patrol_actor_package_data_init_load_game(
         e.set(this, PatrolActorPackageData::pPackageData, data);
     }
     let current = e.get(this, PatrolActorPackageData::iCurrentReference);
-    if patrol_actor_package_data_set_current_reference(e, this, current) == 0 {
+    if e.inline_helper()
+        .call(0x009f_30d0, &args![this, current])
+        .u8()
+        == 0
+    {
         let actor = e.get(this, PatrolActorPackageData::pActor);
         let position = e.vcall(actor, GET_POSITION_SLOT, &args![]).u32();
         patrol_actor_package_data_resume_repeatable_patrol(e, this, position);

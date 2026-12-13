@@ -95,8 +95,6 @@ const SCRAP_HEAP_CONSTRUCT: u32 = 0x00aa_5410;
 const GET_THREAD_SCRAP_HEAP: u32 = 0x00aa_42e0;
 /// `00996840(map, key)`: the node map bucket of a key.
 const NODE_MAP_BUCKET: u32 = 0x0099_6840;
-/// `009a3c50(array, size, count)`: reallocates a 0x14-byte element array.
-const REALLOCATE_NODES: u32 = 0x009a_3c50;
 const RADIUS_SETTING: u32 = 0x011d_6ef0;
 const FIND_PREDICATE: u32 = 0x009a_3830;
 /// `0057b460(door)`: a test on the door reference; a door that passes cannot be crossed when
@@ -920,7 +918,16 @@ fn array_set_size(
 
 /// [`array_set_size`]'s reallocation of a 0x14-byte element array (`009a3c50`).
 fn reallocate_nodes(e: &mut Engine, this: Ptr<SimpleArray>, size: u32, count: u32) {
-    e.call(REALLOCATE_NODES, &args![this, size, count]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_3c50,
+        crate::ai::combat_groups::update_move_items(
+            e,
+            crate::word_as(this),
+            crate::word_as(size),
+            crate::word_as(count)
+        )
+    );
 }
 
 /// [`array_set_size`]'s reallocation of a 12-byte element array (`006dc590`).

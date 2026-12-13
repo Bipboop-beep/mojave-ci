@@ -13,16 +13,11 @@
 use super::FAMILY;
 use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_load32, x87_quiet_bits, x87_store32};
-use engine_core::{args, typed_call, Engine};
+use engine_core::{typed_call, Engine};
 
 /// `009ca680` (unnamed): the base constructor (`ECX` only).
 /// The `CombatProcedureAttackMelee` vtable (`01090c04`, RTTI `.?AVCombatProcedureAttackMelee@@`).
 const VTABLE: u32 = 0x0109_0c04;
-/// `00906f60` (unnamed): stores 0.0 in the two floats at `this` (`ECX` only).
-/// `004300a0` (unnamed): stores 0.0 in the float at `this` (`ECX` only).
-/// `009cff10` (unnamed, `combatprocedureattackmelee`): constructs the member at `+0x64`
-/// (`ECX` only).
-const MEMBER_CONSTRUCT: u32 = 0x009c_ff10;
 /// `-1.0` (`float`, `0x01012054`) and `FLT_MAX` (`float`, `0x01090bc0`).
 const MINUS_ONE: u32 = 0x0101_2054;
 const FLOAT_MAX: u32 = 0x0109_0bc0;
@@ -65,7 +60,14 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
         0x0043_00a0,
         crate::forms::lifecycle::initialize(e, crate::word_as(p.wrapping_add(0x60)))
     );
-    e.call(MEMBER_CONSTRUCT, &args![p.wrapping_add(0x64)]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009c_ff10,
+        super::combat_groups::combatprocedureattackmelee_construct(
+            e,
+            crate::word_as(p.wrapping_add(0x64))
+        )
+    );
     e.mem.set_u32(p.wrapping_add(0x4), 0);
     e.mem.set_u32(p.wrapping_add(0x1c), 0xff);
     e.mem.set_u32(p.wrapping_add(0x10), 0);

@@ -3740,19 +3740,49 @@ pub fn combatgroupstrategy_melee_members(e: &mut Engine, this: Ptr) -> u32 {
 // Typed from 00990c10
 pub fn combat_group_strategy_fall_back_update(e: &mut Engine, _this: Ptr, group: Ptr) -> bool {
     const ARGUMENT: u32 = 2;
-    e.call(0x0098_a410, &args![group, ARGUMENT]).u32() != 0
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0098_a410,
+        super::combat_groups::combat_group_find_member_with_strategy_assignment(
+            e,
+            crate::word_as(group),
+            crate::word_as(ARGUMENT)
+        )
+    )
+    .addr()
+        != 0
 }
 
 // Typed from 00990d30
 pub fn combat_group_strategy_ambush_update(e: &mut Engine, _this: Ptr, group: Ptr) -> bool {
     const ARGUMENT: u32 = 3;
-    e.call(0x0098_a410, &args![group, ARGUMENT]).u32() != 0
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0098_a410,
+        super::combat_groups::combat_group_find_member_with_strategy_assignment(
+            e,
+            crate::word_as(group),
+            crate::word_as(ARGUMENT)
+        )
+    )
+    .addr()
+        != 0
 }
 
 // Typed from 00990ec0
 pub fn combat_group_strategy_advance_update(e: &mut Engine, _this: Ptr, group: Ptr) -> bool {
     const ARGUMENT: u32 = 4;
-    e.call(0x0098_a410, &args![group, ARGUMENT]).u32() != 0
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0098_a410,
+        super::combat_groups::combat_group_find_member_with_strategy_assignment(
+            e,
+            crate::word_as(group),
+            crate::word_as(ARGUMENT)
+        )
+    )
+    .addr()
+        != 0
 }
 
 // Typed from 009928c0
@@ -5145,7 +5175,16 @@ pub fn detailedactorpathhandler_update_avoid_data_construct_range(
     }
     if size != 0 {
         let buffer = e.mem.u32(array.byte_add(P_BUFFER).addr());
-        e.call(0x009e_9a50, &args![array, buffer, size]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x009e_9a50,
+            super::combat_groups::invoke_placement_new_2(
+                e,
+                crate::word_as(array),
+                crate::word_as(buffer),
+                crate::word_as(size)
+            )
+        );
         e.mem.set_u32(array.byte_add(I_SIZE).addr(), size);
     }
 }

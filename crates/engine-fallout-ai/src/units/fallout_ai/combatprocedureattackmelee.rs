@@ -623,7 +623,8 @@ pub fn update(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
     e.mem.set_u32(t + 0x5c, minus_one);
     e.call(EMPTY_HOOK, &args![COMBAT_HOOK_OBJECT]);
     let controller = controller_of(e, this);
-    fn_009d0610(e, restrictions_of(this), controller);
+    e.inline_helper()
+        .call(0x009d_0610, &args![restrictions_of(this), controller]);
     fn_009cf570(e, this);
     e.call(EMPTY_HOOK, &args![t]);
 
@@ -1276,7 +1277,7 @@ pub fn fn_009cd430(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
         if x87_load32(minimum) < margin || is_target_moving_away(e, this) {
             e.call(0x009c_e190, &engine_core::args![this]);
         } else {
-            fn_009cdf00(e, this);
+            e.inline_helper().call(0x009c_df00, &args![this]);
         }
         return;
     }
@@ -1289,7 +1290,7 @@ pub fn fn_009cd430(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
                 .call(IS_POWER_ATTACK_ACTION, &args![u32::from(group)])
                 .bool()
             {
-                fn_009cdf00(e, this);
+                e.inline_helper().call(0x009c_df00, &args![this]);
             }
             return;
         }
@@ -1653,15 +1654,15 @@ pub fn fn_009cdf00(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
     let target = e.call(GET_TARGET, &args![t]).u32();
     e.call(SET_MOVE_MODE, &args![t, 1u32]);
     e.with_stack(0xc, |e, location| {
-        let reach = get_current_attack_reach(e, this);
+        let reach = e.inline_helper().call(0x009c_e560, &args![this]).f32();
         let position = e.vcall(target, SLOT_POSITION, &args![]).u32();
         e.call(
             COMPUTE_FACE_TARGET_LOCATION,
             &args![location, attacker, target, position, reach],
         );
-        fn_009ce5b0(e, this, location.addr());
+        e.inline_helper().call(0x009c_e5b0, &args![this, location]);
     });
-    fn_009cdf80(e, this);
+    e.inline_helper().call(0x009c_df80, &args![this]);
 }
 
 /// The test `fn_009cdf80` and `fn_009ce1d0` share: with a path goal (and
@@ -1845,7 +1846,7 @@ pub fn fn_009ce1d0(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
             x87_load32(facing.to_bits()) < twice
         };
         if move_in {
-            fn_009cdf00(e, this);
+            e.inline_helper().call(0x009c_df00, &args![this]);
         } else {
             e.call(0x009c_d410, &engine_core::args![this]);
         }
@@ -3115,7 +3116,9 @@ pub fn fn_009cff90(
             e.mem.set_u32(point + i * 4, word);
         }
         let clear = if e.mem.u8(r + step.anim_flag) != 0 {
-            fn_009d0590(e, this, actor, point)
+            e.inline_helper()
+                .call(0x009d_0590, &args![this, actor, point])
+                .bool()
         } else {
             false
         };
@@ -3177,7 +3180,10 @@ pub fn fn_009d0610(e: &mut Engine, this: Ptr<CombatMovementRestrictions>, contro
     {
         let direction = e.get(this, CombatMovementRestrictions::cCurrentUpdate);
         let actor = e.call(CONTROLLER_ACTOR, &args![controller]).u32();
-        let step = fn_009cff90(e, this, actor, direction);
+        let step = e
+            .inline_helper()
+            .call(0x009c_ff90, &args![this, actor, direction])
+            .u32();
         let current = e.get(this, CombatMovementRestrictions::cCurrentUpdate);
         e.set(
             this,

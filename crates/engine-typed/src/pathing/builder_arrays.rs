@@ -10,8 +10,6 @@ use engine_core::{args, typed_call, Engine};
 /// Callees.
 /// `00691750`: element `index` of a `BSSimpleArray<PathingLocation>` (0x28-byte elements).
 const LOCATION_ELEMENT: u32 = 0x0069_1750;
-/// `009f6540`: reallocates a `BSSimpleArray<TeleportLink>` (0x10-byte elements).
-const LINK_ARRAY_REALLOCATE: u32 = 0x009f_6540;
 /// `00438b90` (`ECX` = array): a byte; nonzero when the array is full.
 const ARRAY_IS_FULL: u32 = 0x0043_8b90;
 /// `009a3910` (`ECX` = array): the capacity to grow to.
@@ -148,7 +146,16 @@ pub fn reserve_links(e: &mut Engine, this: Ptr<SimpleArray>, count: u32) {
         count,
         TELEPORT_LINK_SIZE,
         |e, this, count, size| {
-            e.call(LINK_ARRAY_REALLOCATE, &args![this.addr(), count, size]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x009f_6540,
+                crate::ai::combat_groups::update_move_elements(
+                    e,
+                    crate::word_as(this.addr()),
+                    crate::word_as(count),
+                    crate::word_as(size)
+                )
+            );
         },
     );
 }

@@ -253,7 +253,7 @@ pub fn fn_009ac5a0(e: &mut Engine, this: Ptr) {
     {
         e.call(0x0092_ed60, &args![this, 0u32]);
     }
-    explosion_stop_sounds(e, this);
+    e.inline_helper().call(0x009b_11c0, &args![this]);
     e.call(0x0042_f780, &args![this.addr() + 0xd0, 0u32]);
     let actor_cause = e.mem.u32(this.addr() + 0xdc);
     if actor_cause != 0 {
@@ -978,7 +978,9 @@ pub fn explosion_init_3d(e: &mut Engine, this: Ptr) {
                 let action = if raw == 0 {
                     0
                 } else {
-                    bhk_liquid_action_ctor(e, Ptr::new(raw), Ptr::new(action_data)).addr()
+                    e.inline_helper()
+                        .call(0x009a_e140, &args![raw, action_data])
+                        .u32()
                 };
                 e.call(0x00c8_ef80, &args![body, action]);
                 e.call(0x0056_d730, &args![cinfo]);
@@ -1456,7 +1458,8 @@ pub fn fn_009ae4d0(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, row));
         for index in 0..3u32 {
             e.call(0x0043_9f50, &args![source, index, row]);
-            fn_009ae540(e, Ptr::new(this.addr() + index * 16), row.cast());
+            e.inline_helper()
+                .call(0x009a_e540, &args![this.addr() + index * 16, row]);
         }
     });
     this
@@ -1653,7 +1656,7 @@ pub fn fn_009b12d0(e: &mut Engine, this: Ptr) {
 // open: compiler SEH cleanup after sound-handle construction failure is not modeled.
 // Translation incomplete: 009b1090 - compiler SEH cleanup after sound-handle construction failure
 pub fn explosion_start_sounds(e: &mut Engine, this: Ptr) {
-    explosion_stop_sounds(e, this);
+    e.inline_helper().call(0x009b_11c0, &args![this]);
     for (getter, offset) in [(0x004f_d3c0, 0xac), (0x0091_85e0, 0xb8)] {
         let base = e.call(0x0041_81e0, &args![this]).u32();
         if e.call(getter, &args![base]).u32() != 0 {
@@ -1893,7 +1896,9 @@ pub fn fn_009b0e00(e: &mut Engine, this: Ptr, reference: Ptr, first: u8, second:
     let record = if allocation.is_null() {
         allocation
     } else {
-        fn_009b0f40(e, allocation)
+        e.inline_helper()
+            .call(0x009b_0f40, &args![allocation])
+            .ptr::<()>()
     };
     e.mem.set_u32(record.addr(), reference.addr());
     e.mem.set_u8(record.addr() + 4, first);
@@ -2206,7 +2211,8 @@ pub fn fn_009b0920(e: &mut Engine, this: Ptr, rigid_body: Ptr) {
             0x0045_bb20,
             &args![scaled_direction.u32(), scaled_impulse, linear_scale],
         );
-        fn_009b0bf0(e, rigid_body, Ptr::new(scaled_direction.u32()));
+        e.inline_helper()
+            .call(0x009b_0bf0, &args![rigid_body, scaled_direction.u32()]);
 
         // 009b0b26..009b0b7a: three `RandomFloat(lower, 1)` draws (00476b70, the lower bound
         // read from 01012054 before each). Each result is stored into the argument slot left
@@ -2233,7 +2239,8 @@ pub fn fn_009b0920(e: &mut Engine, this: Ptr, rigid_body: Ptr) {
             0x0045_bb20,
             &args![angular_magnitude.u32(), scaled_torque, angular_scale],
         );
-        fn_009b0c90(e, rigid_body, Ptr::new(scaled_torque.u32()));
+        e.inline_helper()
+            .call(0x009b_0c90, &args![rigid_body, scaled_torque.u32()]);
     });
 }
 
@@ -2834,7 +2841,8 @@ pub fn fn_009b2e60(e: &mut Engine, count: u32, flags: u32) -> Ptr {
 /// Starts the recursive sort only for signed counts greater than one.
 pub fn fn_009b2e90(e: &mut Engine, records: Ptr, count: i32, state: u8) {
     if count > 1 {
-        fn_009b2ed0(e, records, 0, count - 1, state);
+        e.inline_helper()
+            .call(0x009b_2ed0, &args![records, 0i32, count - 1, state]);
     }
 }
 
@@ -2862,10 +2870,18 @@ pub fn fn_009b2ed0(e: &mut Engine, records: Ptr, mut first: i32, last: i32, stat
             };
             e.call(0x0062_12c0, &args![pivot, address(middle)]);
             loop {
-                while fn_009b3080(e, comparator, address(low), pivot) {
+                while e
+                    .inline_helper()
+                    .call(0x009b_3080, &args![comparator, address(low), pivot])
+                    .bool()
+                {
                     low = low.wrapping_add(1);
                 }
-                while fn_009b3080(e, comparator, pivot, address(high)) {
+                while e
+                    .inline_helper()
+                    .call(0x009b_3080, &args![comparator, pivot, address(high)])
+                    .bool()
+                {
                     high = high.wrapping_sub(1);
                 }
                 if high >= low {
@@ -3637,7 +3653,8 @@ pub fn explosion_apply_effects(e: &mut Engine, this: Ptr) {
             explosion_process_targets(e, this);
         }
         e.call(0x009a_fc10, &engine_core::args![frame.point(0x40)]);
-        fn_009b2d30(e, frame.point(0x28));
+        e.inline_helper()
+            .call(0x009b_2d30, &args![frame.point(0x28)]);
     });
 }
 

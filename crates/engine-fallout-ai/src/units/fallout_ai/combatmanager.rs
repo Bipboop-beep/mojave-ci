@@ -1092,7 +1092,10 @@ pub fn fn_00992640(e: &mut Engine, this: Ptr, helper: Ptr, actor: Ptr) -> bool {
     let mut i = 0u32;
     while i < targets {
         let target = e.call(GROUP_TARGET, &args![group, i]).u32();
-        if combat_manager_get_want_to_help_group(e, this, helper, Ptr::new(target)) {
+        if e.inline_helper()
+            .call(0x0099_2530, &args![this, helper, target])
+            .bool()
+        {
             return true;
         }
         i = i.wrapping_add(1);
@@ -1127,12 +1130,15 @@ pub fn fn_00992700(e: &mut Engine, this: Ptr, _unused_1: u32, actor: Ptr) {
 pub fn fn_009929e0(e: &mut Engine, this: Ptr, actor: Ptr) {
     let me = this.addr();
     let found = e.with_stack(8, |e, value| {
-        let map = Ptr::new(e.mem.u32(me.wrapping_add(0x10)));
-        fn_00993a00(e, map, actor.addr(), value)
+        let map = e.mem.u32(me.wrapping_add(0x10));
+        e.inline_helper()
+            .call(0x0099_3a00, &args![map, actor, value])
+            .bool()
     });
     if !found {
-        let map = Ptr::new(e.mem.u32(me.wrapping_add(0x10)));
-        ni_t_map_base_actor_int64_set_at(e, map, actor.addr(), 0, 0);
+        let map = e.mem.u32(me.wrapping_add(0x10));
+        e.inline_helper()
+            .call(0x0084_4310, &args![map, actor, 0u32, 0u32]);
     }
 }
 

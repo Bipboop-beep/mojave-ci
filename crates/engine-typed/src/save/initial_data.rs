@@ -66,7 +66,6 @@ const REFERENCE_MOVE_TO_NEW_SPACE: u32 = 0x0057_3800;
 const REFERENCE_CREATE: u32 = 0x0056_4480;
 /// The reference type to create for a bound object of form type 0x33.
 const BOUND_OBJECT_REFERENCE_TYPE: u32 = 0x004f_e1d0;
-const EXPLOSION_CONSTRUCT: u32 = 0x009a_bf30;
 
 /// Warning formats.
 const WARNING_NO_EDITOR_LOCATION: u32 = 0x0107_f818;
@@ -1560,7 +1559,12 @@ pub fn bgs_save_load_initial_data_create_reference(
                 )
                 .addr();
                 created = if memory != 0 {
-                    e.call(EXPLOSION_CONSTRUCT, &args![memory]).u32()
+                    engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x009a_bf30,
+                        crate::ai::combat_groups::explosion_ctor(e, crate::word_as(memory))
+                    )
+                    .addr()
                 } else {
                     0
                 };
