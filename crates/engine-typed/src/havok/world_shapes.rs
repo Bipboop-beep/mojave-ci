@@ -1,27 +1,6 @@
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
-
-fn component_allocator(e: &mut Engine) -> u32 {
-    const FIELD_10: u32 = 0x10;
-    let router = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    e.mem.u32(router + FIELD_10)
-}
-
-fn component_increment(e: &mut Engine, counter: u32) {
-    let count = e.mem.u32(counter);
-    e.mem.set_u32(counter, count.wrapping_add(1));
-}
-
-fn component_release_reference(e: &mut Engine, object: u32) {
-    const STEP: u32 = 4;
-    const SLOT: u32 = 4;
-    if (object != 0) && (e.call(0x00fd_f1c4, &args![object.wrapping_add(STEP)]).u32() == 0) {
-        e.vcall(object, SLOT, &args![]);
-    }
-}
+use super::components::{component_allocator, component_increment, component_release_reference};
+use crate::native::Real;
 
 pub(super) fn component_copy_float(e: &mut Engine, from: u32, to: u32) {
     let bits = engine_core::x87::x87_quiet_bits(e.mem.u32(from));

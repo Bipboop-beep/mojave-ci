@@ -19,7 +19,7 @@ fn component_finish_construction(e: &mut Engine, this: Ptr) -> Ptr {
     this
 }
 
-fn component_release_reference(e: &mut Engine, object: u32) {
+pub(super) fn component_release_reference(e: &mut Engine, object: u32) {
     const STEP: u32 = 4;
     const SLOT: u32 = 4;
     if (object != 0) && (e.call(0x00fd_f1c4, &args![object.wrapping_add(STEP)]).u32() == 0) {
@@ -205,7 +205,7 @@ fn component_big_array_release(e: &mut Engine, array: u32, element_shift: u32) {
     e.mem.set_u32(array + FIELD_8, RECORD);
 }
 
-fn component_increment(e: &mut Engine, counter: u32) {
+pub(super) fn component_increment(e: &mut Engine, counter: u32) {
     let count = e.mem.u32(counter);
     e.mem.set_u32(counter, count.wrapping_add(1));
 }
@@ -287,7 +287,7 @@ fn component_push_pointer(e: &mut Engine, array: u32, value: u32) {
     e.mem.set_u32(array + FIELD_4, size.wrapping_add(1));
 }
 
-fn component_allocator(e: &mut Engine) -> u32 {
+pub(super) fn component_allocator(e: &mut Engine) -> u32 {
     const FIELD_10: u32 = 0x10;
     let router = engine_core::typed_call!(
         crate::havok::FAMILY,
