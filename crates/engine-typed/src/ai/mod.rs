@@ -242,6 +242,7 @@ use engine_core::ptr::Ptr;
 use engine_core::typed::{Family, FamilyId, Threads};
 use engine_core::{entry, typed_call, AbiFn, Engine};
 
+pub mod active_process;
 pub mod actor_alert;
 pub mod actor_ammo;
 pub mod actor_core;
@@ -2489,6 +2490,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x009c_6330, projectile::projectile_set_projectile_orientation(Ptr<projectile::Projectile>, u32)),
         entry!(0x009c_6440, projectile::fn_009c6440(Ptr, u32, u32) -> Ptr),
     ];
+    all.extend(active_process::funcs());
     all.extend(combat_utilities::funcs());
     all.extend(destroy::funcs());
     all.extend(fields::funcs());
