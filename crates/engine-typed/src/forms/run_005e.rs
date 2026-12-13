@@ -2582,7 +2582,6 @@ const VOICE_EDITOR_ID: u32 = 0x1c;
 const EMPTY_EDITOR_ID: u32 = 0x0101_1584;
 /// The editor ID setters and getters: the string assign (`004037f0`), the text getter
 /// (`00559450`) and the string destructor (`004037d0`).
-const STRING_ASSIGN: u32 = 0x0040_37f0;
 /// `BGSVoiceType`'s vtable (by its RTTI).
 const VOICE_TYPE_VTABLE: u32 = 0x0104_733c;
 /// The cast `005f02a0` and `005f02f0` do (`01186318`, `.?AVBGSVoiceType@@`).
@@ -2607,9 +2606,15 @@ pub fn creature_sounds_forward(e: &mut Engine, this: Ptr<CreatureSounds>) {
 /// `BGSVoiceType`'s vtable slot 0x134: assigns `id` to the editor ID string (`004037f0` with
 /// `id` and 0). Answers true.
 pub fn voice_type_set_editor_id(e: &mut Engine, this: Ptr, id: Ptr) -> bool {
-    e.call(
-        STRING_ASSIGN,
-        &args![this.byte_add(VOICE_EDITOR_ID), id, 0u32],
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(this.byte_add(VOICE_EDITOR_ID)),
+            crate::word_as(id),
+            crate::word_as(0u32)
+        )
     );
     true
 }

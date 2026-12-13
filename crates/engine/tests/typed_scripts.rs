@@ -2349,7 +2349,7 @@ fn script_commands_p4_show_quest_targets() {
         0x0044_ddc0,
         0x0044_0d80,
     ])
-    .goes_by_address(&[0x0040_1170, 0x0055_8dd0])
+    .goes_by_address(&[0x0040_1170, 0x0055_8dd0, 0x0040_37f0])
     .goes_by_address(&[0x0040_37b0, 0x0040_37d0])
     .goes_by_address(&[0x0095_2ba0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -4007,6 +4007,7 @@ fn scripts_stage_cleanup_clears_the_list_and_the_member() {
             };
             vec![stage_with_items(e, &items)]
         })
+        .goes_by_address(&[0x0040_37f0])
         .run()
         .assert_same();
 }
@@ -4059,6 +4060,7 @@ fn scripts_stage_clear_item_list_deletes_every_item() {
         };
         vec![stage_with_items(e, &items)]
     })
+    .goes_by_address(&[0x0040_37f0])
     .run()
     .assert_same();
 }
@@ -4077,7 +4079,7 @@ fn scripts_stage_item_deleting_destructor_frees_on_bit_0() {
         0x0068_08b0,
         0x0082_56d0,
     ])
-    .goes_by_address(&[0x007b_3fa0])
+    .goes_by_address(&[0x007b_3fa0, 0x0040_37f0])
     .inputs(&[Input::Of(&[0, 1]), Input::Word])
     .setup(|e, case| {
         destructor_doubles(e);
@@ -4102,7 +4104,7 @@ fn scripts_stage_item_destructor_destroys_its_parts() {
         0x0068_08b0,
         0x0082_56d0,
     ])
-    .goes_by_address(&[0x007b_3fa0])
+    .goes_by_address(&[0x007b_3fa0, 0x0040_37f0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         destructor_doubles(e);
@@ -5320,7 +5322,7 @@ fn scripts_stage_item_load_reads_each_chunk_kind() {
         0x0041_4220,
         0x005e_28b0,
     ])
-    .goes_by_address(&[0x0046_7bb0])
+    .goes_by_address(&[0x0046_7bb0, 0x0040_37f0])
     .goes_by_address(&[0x0040_1660, 0x0046_7bb0])
     .goes_by_address(&[0x0040_1660, 0x0040_1680, 0x0050_0910])
     .goes_by_address(&[0x0047_26b0, 0x0047_26f0, 0x0047_27f0])
@@ -5539,7 +5541,7 @@ fn scripts_stage_item_log_entry_walks_the_record() {
     ))
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0040_1170, 0x0048_4e60])
+    .goes_by_address(&[0x0040_1170, 0x0048_4e60, 0x0040_37f0])
     .goes_by_address(&[0x0040_1660])
     .goes_by_address(&[0x0040_1660])
     .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0])

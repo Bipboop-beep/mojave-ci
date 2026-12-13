@@ -14,6 +14,9 @@ const WORDS: &[u32] = &[
     0xffc0_0001,
     0xffff_fffe,
 ];
+/// `BSStringT::Set` (004037f0) answers exactly 0 or 1: `xor eax,eax` then `setne al` (00403923 to
+/// 00403929).
+const SET_ANSWERS: &[u32] = &[0, 1];
 const ST0: &[u32] = &[0x8000_0000, 0x3f80_0001, 0xff80_0000, 0x7fc0_0ace];
 const BASE: u32 = 0x0432_1800;
 
@@ -44,19 +47,29 @@ fn result(word: u32, st0: u32) -> Ret {
         st0: f64::from(f32::from_bits(st0)),
     }
 }
+/// Stands in for `target`, answering the case's words, and passes `count` parameters.
+fn forwarding(diff: Diff, count: usize, target: u32) -> Diff {
+    diff.goes_by_address(&[target]).setup(move |e, c| {
+        let r = result(c.word(0), c.word(1));
+        e.register_double(target, move |_, _| r);
+        parameters(count, c.word(0))
+    })
+}
 trait ForwardDiff {
     fn with_forward(self, count: usize, target: u32, float: bool) -> Self;
+    fn with_set_forward(self, count: usize) -> Self;
     fn with_virtual(self, count: usize, position: usize, slot: u32, float: bool) -> Self;
 }
 impl ForwardDiff for Diff {
     fn with_forward(self, count: usize, target: u32, float: bool) -> Self {
-        answers(self, float)
-            .goes_by_address(&[target])
-            .setup(move |e, c| {
-                let r = result(c.word(0), c.word(1));
-                e.register_double(target, move |_, _| r);
-                parameters(count, c.word(0))
-            })
+        forwarding(answers(self, float), count, target)
+    }
+    fn with_set_forward(self, count: usize) -> Self {
+        const SET: u32 = 0x0040_37f0;
+        let d = self
+            .family(&DISPATCH)
+            .inputs(&[Input::Of(SET_ANSWERS), Input::Of(&[0])]);
+        forwarding(d, count, SET)
     }
     fn with_virtual(self, count: usize, position: usize, slot: u32, float: bool) -> Self {
         const SLOT_TARGET: u32 = 0x0348_5670;
@@ -387,7 +400,7 @@ fn forward_from_00462ec0() {
         0x0048_3080,
         forward::tesdescription_forward_string_set(Ptr, Ptr)
     ))
-    .with_forward(2, 0x0040_37f0, false)
+    .with_set_forward(2)
     .run()
     .assert_same();
     Diff::new(entry!(0x0048_6a90, forward::ni_t_pointer_map_unsigned_int_change_data_p_new_item(Ptr) -> Ptr)).with_forward(1, 0x0043_a010, false).run().assert_same();
@@ -788,7 +801,7 @@ fn forward_from_004fcbf0() {
         0x0050_3e70,
         forward::forward_to_member_set_string(Ptr)
     ))
-    .with_forward(1, 0x0040_37f0, false)
+    .with_set_forward(1)
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1161,7 +1174,7 @@ fn forward_from_0056d6c0() {
     Diff::new(
         entry!(0x0057_fef0, forward::bs_string_t_forward_to_member_string_set(Ptr, u32) -> u32),
     )
-    .with_forward(2, 0x0040_37f0, false)
+    .with_set_forward(2)
     .run()
     .assert_same();
     Diff::new(entry!(0x0058_0080, forward::teswaterform_forward_to_member_texture_name_length(Ptr) -> u32)).with_forward(1, 0x0048_cee0, false).run().assert_same();
@@ -1595,14 +1608,14 @@ fn forward_from_005fc010() {
         0x0061_9010,
         forward::run_forward_to_member_string_set(Ptr, Ptr)
     ))
-    .with_forward(2, 0x0040_37f0, false)
+    .with_set_forward(2)
     .run()
     .assert_same();
     Diff::new(entry!(
         0x0061_cfd0,
         forward::testopicinfo_forward_to_member_string_set(Ptr, u32)
     ))
-    .with_forward(2, 0x0040_37f0, false)
+    .with_set_forward(2)
     .run()
     .assert_same();
     Diff::new(entry!(0x0061_e760, forward::spellitem_forward(Ptr, Ptr) -> Ptr))
@@ -1613,7 +1626,7 @@ fn forward_from_005fc010() {
         0x0061_eb40,
         forward::testopicinfo_forward_to_member_string_set_2(Ptr, Ptr)
     ))
-    .with_forward(2, 0x0040_37f0, false)
+    .with_set_forward(2)
     .run()
     .assert_same();
 }
@@ -2512,7 +2525,7 @@ fn forward_from_009ed010() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00a2_2640, forward::forward_to_member_string_set_text(u32) -> u32))
-        .with_forward(1, 0x0040_37f0, false)
+        .with_set_forward(1)
         .run()
         .assert_same();
     Diff::new(entry!(0x00a2_5e00, forward::filetime_forward_to_member_import_compare_file_time(u32, u32) -> i32)).with_forward(2, 0x00fd_f06c, false).run().assert_same();

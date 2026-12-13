@@ -1847,7 +1847,7 @@ fn game_00847df0() {
             0x0086_7a20,
             0x00b6_0040,
         ])
-        .goes_by_address(&[0x0045_1010, 0x007d_6bd0, 0x0084_fec0])
+        .goes_by_address(&[0x0045_1010, 0x007d_6bd0, 0x0084_fec0, 0x0040_37f0])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             world(e);

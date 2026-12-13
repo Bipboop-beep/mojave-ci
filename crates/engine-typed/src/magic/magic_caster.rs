@@ -45,9 +45,6 @@ const TEXT_CANNOT_CAST: u32 = 0x0107_acf0;
 const TEXT_SPELL_DISABLED: u32 = 0x0107_acc8;
 const TEXT_ALREADY_CASTING: u32 = 0x0107_acac;
 const TEXT_RELEASE_CAST: u32 = 0x0107_ace0;
-/// The spell's name into a string (`0040bef0`, `RET 8`), and the string's destructor
-/// (`004037d0`).
-const SPELL_NAME: u32 = 0x0040_bef0;
 /// `007052f0` (`cdecl`, six words): shows a message (the text, 0, 0, 0, a `float`, 0) and the
 /// `float` (`2.0`, `010162c0`).
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
@@ -366,7 +363,7 @@ pub fn magic_caster_release_cast(e: &mut Engine, this: Ptr, source: u32) -> bool
         }
         let count = e.mem.u32(word);
         let spell = e.vcall(base, 0x34, &[]).u32();
-        e.call(SPELL_NAME, &args![spell, name, count]);
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040_bef0, crate::magic::effect_processing::magicitem_query_setting_value(e, crate::word_as(spell), crate::word_as(name), crate::word_as(count)));
         if actor != 0
             && e.vcall(actor, 0x360, &[]).bool()
             && (ingredient == 0 || e.vcall(ingredient.wrapping_add(0x3c), 4, &[]).bool())

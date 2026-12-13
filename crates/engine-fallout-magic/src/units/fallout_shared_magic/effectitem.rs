@@ -156,7 +156,7 @@ pub fn effect_item_get_raw_cost(e: &mut Engine, this: Ptr<EffectItem>) -> f32 {
 // Translated from 00403f80 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `EffectItem::GetCost` (Xbox PDB): adjust, floor, and clamp the raw cost.
 pub fn effect_item_get_cost(e: &mut Engine, this: Ptr<EffectItem>, actor: Ptr) -> f32 {
-    let mut cost = effect_item_get_raw_cost(e, this);
+    let mut cost = e.inline_helper().call(0x0040_3f00, &args![this]).f32();
     if !actor.is_null() {
         let owner = actor.byte_add(0xa4);
         // 00403faa: the first result is pushed; it is the third word of the cdecl
@@ -180,7 +180,7 @@ pub fn fn_00404010(_e: &mut Engine, first: f32, second: f32) -> f32 {
 // Translated from 00404040 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Floor through the game's float conversion and x87 subtraction.
 pub fn fn_00404040(e: &mut Engine, value: f32) -> f32 {
-    let mut truncated = fn_00404090(e, value) as f32;
+    let mut truncated = e.inline_helper().call(0x0040_4090, &args![value]).f64() as f32;
     let zero: f64 = e.global(0x0101_2060);
     let difference = value as f64 - truncated as f64;
     if matches!(
@@ -395,17 +395,18 @@ pub fn fn_00404210(e: &mut Engine, this: Ptr<EffectItem>, source: Ptr<EffectItem
     let setting = e.get(source, EffectItem::pEffectSetting);
     e.set(this, EffectItem::pEffectSetting, setting);
     let range = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, source));
-    fn_00404560(e, this, range);
+    e.inline_helper().call(0x0040_4560, &args![this, range]);
     let magnitude = e.call(0x0040_4390, &engine_core::args![source]).i32();
-    fn_004043d0(e, this, magnitude);
+    e.inline_helper().call(0x0040_43d0, &args![this, magnitude]);
     let area = e.call(0x0040_4420, &engine_core::args![source]).i32();
-    fn_00404470(e, this, area);
+    e.inline_helper().call(0x0040_4470, &args![this, area]);
     let duration = e.call(0x0040_44d0, &engine_core::args![source]).i32();
-    fn_00404510(e, this, duration);
+    e.inline_helper().call(0x0040_4510, &args![this, duration]);
     let actor_value = e.call(0x0040_3ea0, &engine_core::args![source]).i32();
     e.call(0x0043_7730, &args![this, actor_value]);
     let conditions = e.call(0x0040_9140, &args![source]).ptr::<()>();
-    fn_00404760(e, this, conditions);
+    e.inline_helper()
+        .call(0x0040_4760, &args![this, conditions]);
     invalidate_cost(e, this);
 }
 

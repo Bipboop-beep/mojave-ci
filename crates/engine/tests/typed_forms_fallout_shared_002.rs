@@ -1211,7 +1211,7 @@ fn bp_005e4100_load_reads_the_chunks() {
     const NAM4: u32 = u32::from_le_bytes(*b"NAM4");
     const NAM5: u32 = u32::from_le_bytes(*b"NAM5");
     Diff::new(entry!(0x005e_4100, bgsbodypart::bgs_body_part_load(Ptr, Ptr) -> bool))
-        .goes_by_address(&[0x0040_1080, 0x0040_3570])
+        .goes_by_address(&[0x0040_1080, 0x0040_3570, 0x0040_37f0])
         .goes_by_address(&[0x0047_1840, 0x00ec_43fb])
         .cases()
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])

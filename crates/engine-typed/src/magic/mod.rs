@@ -51,6 +51,7 @@ pub mod dispel_effect;
 pub mod effect_archetype;
 pub mod effect_classes;
 pub mod effect_item_list;
+pub mod effect_processing;
 pub mod effect_setting;
 pub mod effect_setting_collection;
 pub mod enchantment_item;
@@ -108,6 +109,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     let mut all = alchemy_item::funcs();
     all.extend(effect_archetype::funcs());
     all.extend(effect_item_list::funcs());
+    all.extend(effect_processing::funcs());
     all.extend(effect_setting::funcs());
     all.extend(effect_setting_collection::funcs());
     all.extend(enchantment_item::funcs());

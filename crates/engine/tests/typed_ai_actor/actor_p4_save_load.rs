@@ -734,6 +734,7 @@ fn actor_p4_save_load_revert_and_init_loads() {
     .on_world(&[1, 2, 3, 7, 11, 14, 40, 59], |_, w| {
         vec![w.actor, w.flags, w.extra_flags]
     })
+    .goes_by_address(&[0x0081_e440])
     .run()
     .assert_same();
 }

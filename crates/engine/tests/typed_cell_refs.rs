@@ -6606,7 +6606,7 @@ fn xd_add_extra_copy() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .extra_data_case()
-    .goes_by_address(&[0x0053_7e90, 0x0096_a2d0])
+    .goes_by_address(&[0x0053_7e90, 0x0096_a2d0, 0x0040_37f0])
     .goes_by_address(&[0x0040_1030, 0x0063_f7b0, 0x0066_b0d0])
     .goes_by_address(&[0x0040_48e0])
     .goes_by_address(&[0x0047_1c20, 0x0063_3c90, 0x006f_4ed0])
@@ -7497,7 +7497,7 @@ fn xf_load_chunk() {
     .family(&engine_typed::pathing::PATHING)
     .ignore_calls(XF_IN_PLACE)
     .goes_by_address(XF_FORMS)
-    .goes_by_address(&[0x0096_a2d0])
+    .goes_by_address(&[0x0096_a2d0, 0x0040_37f0])
     .goes_by_address(&[0x0060_ce80])
     .goes_by_address(&[0x0067_c690])
     .goes_by_address(&[
@@ -9049,6 +9049,7 @@ fn xe_editor_id_new() {
     Diff::new(entry!(0x0041_c5e0, extra_data::cell_data::editor_id_new(u32, u32) -> u32))
         .goes_by_address(BATCH_NATIVES)
         .xe_block_and(0x0041_c5e0, XD_VALUES)
+        .goes_by_address(&[0x0040_37f0])
         .run()
         .assert_same();
 }
@@ -9082,6 +9083,7 @@ fn xe_set_editor_id() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x06, XD_VALUES)
+    .goes_by_address(&[0x0040_37f0])
     .run()
     .assert_same();
 }
@@ -10778,6 +10780,7 @@ fn xp_add_activate_parent() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xp_entries(0x53, XP_REFS)
+    .goes_by_address(&[0x0040_37f0])
     .run()
     .assert_same();
 }
@@ -10811,6 +10814,7 @@ fn xp_set_activate_delay() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xp_delay()
+    .goes_by_address(&[0x0040_37f0])
     .run()
     .assert_same();
 }
@@ -10832,6 +10836,7 @@ fn xp_set_activate_flag() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x53, XE_FLAGS)
+    .goes_by_address(&[0x0040_37f0])
     .run()
     .assert_same();
 }
@@ -10854,6 +10859,7 @@ fn xp_set_activate_text() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xd_setter(0x53, XD_VALUES)
+    .goes_by_address(&[0x0040_37f0])
     .run()
     .assert_same();
 }
@@ -14078,7 +14084,7 @@ fn xs_load_game() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xs_case()
-    .goes_by_address(&[0x0042_5ff0, 0x0083_f680])
+    .goes_by_address(&[0x0042_5ff0, 0x0083_f680, 0x0040_37f0])
     .goes_by_address(&[0x0047_1c20, 0x0085_79e0, 0x0085_a240])
     .max_cases(XS_SEEDS.len() * 3)
     .inputs(&[Input::Of(XS_SEEDS), Input::Of(&[0, 0x1002_1010, u32::MAX])])
@@ -14108,7 +14114,7 @@ fn xs_save_game_buffered() {
         0x0086_5f60,
         0x0086_5ff0,
     ])
-    .goes_by_address(&[0x0040_47f0])
+    .goes_by_address(&[0x0040_47f0, 0x0040_a1e0])
     .run()
     .assert_same();
 }
@@ -14136,7 +14142,7 @@ fn xs_load_game_buffered() {
         0x0086_4a60,
         0x0086_cf00,
     ])
-    .goes_by_address(&[0x0063_f7b0])
+    .goes_by_address(&[0x0063_f7b0, 0x0040_37f0, 0x0040_a250])
     .goes_by_address(&[0x0047_7ce0, 0x009a_4320])
     .goes_by_address(&[0x0046_1580, 0x0047_53d0, 0x0047_59a0, 0x0048_46a0])
     .run()
@@ -14151,7 +14157,7 @@ fn xs_fix_up_loaded() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xs_case()
-    .goes_by_address(&[0x0080_6b00, 0x0083_5fe0])
+    .goes_by_address(&[0x0080_6b00, 0x0083_5fe0, 0x0040_a250])
     .goes_by_address(&[0x0063_f7b0])
     .max_cases(XS_SEEDS.len() * 2)
     .inputs(&[Input::Of(XS_SEEDS), Input::Of(&[0, 1])])
@@ -14293,7 +14299,7 @@ fn xs_save_game_buffered_jip_arm() {
         0x0086_5f60,
         0x0086_5ff0,
     ])
-    .goes_by_address(&[0x0040_47f0])
+    .goes_by_address(&[0x0040_47f0, 0x0040_a1e0])
     .max_cases(XS_SEEDS.len())
     .inputs(&[Input::Of(XS_SEEDS)])
     .setup(|e, case| {
@@ -14329,7 +14335,7 @@ fn xs_load_game_buffered_jip_arm() {
         0x0086_4a60,
         0x0086_cf00,
     ])
-    .goes_by_address(&[0x0063_f7b0])
+    .goes_by_address(&[0x0063_f7b0, 0x0040_37f0, 0x0040_a250])
     .goes_by_address(&[0x0047_7ce0, 0x009a_4320])
     .goes_by_address(&[0x0046_1580, 0x0047_53d0, 0x0047_59a0, 0x0048_46a0])
     .max_cases(XS_SEEDS.len())
@@ -14568,7 +14574,7 @@ fn xs_load_game_persistent_cell() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xs_case()
-    .goes_by_address(&[0x0042_5ff0, 0x0083_f680])
+    .goes_by_address(&[0x0042_5ff0, 0x0083_f680, 0x0040_37f0])
     .goes_by_address(&[0x0047_1c20, 0x0085_79e0, 0x0085_a240])
     .max_cases(XS_SEEDS.len())
     .inputs(&[Input::Of(XS_SEEDS)])
@@ -14605,7 +14611,7 @@ fn xs_load_game_buffered_leveled_creature() {
         0x0086_4a60,
         0x0086_cf00,
     ])
-    .goes_by_address(&[0x0063_f7b0])
+    .goes_by_address(&[0x0063_f7b0, 0x0040_37f0, 0x0040_a250])
     .goes_by_address(&[0x0047_7ce0, 0x009a_4320])
     .goes_by_address(&[0x0046_1580, 0x0047_53d0, 0x0047_59a0, 0x0048_46a0])
     .max_cases(XS_SEEDS.len())
@@ -18664,6 +18670,7 @@ fn xo_topic_new_empty() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xo_new(0x0043_24a0, 0x10, &[])
+    .goes_by_address(&[0x0040_37f0])
     .run()
     .assert_same();
 }
@@ -19656,6 +19663,7 @@ fn xr_activate_ref_new() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xr_new(0x0043_38b0, 0x20, &[])
+    .goes_by_address(&[0x0040_37f0])
     .run()
     .assert_same();
 }
@@ -21613,6 +21621,7 @@ fn p3_string_init_forwarder() {
         let arg = e.mem.alloc(0x10);
         vec![this, arg]
     })
+    .goes_by_address(&[0x0040_37f0])
     .run()
     .assert_same();
 }

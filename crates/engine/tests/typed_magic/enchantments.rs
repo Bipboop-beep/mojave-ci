@@ -7,7 +7,7 @@
 //! the free, the effect item's destructor and cost, the `MagicItem` destructor and the "can not
 //! wear" test are logging stand-ins.
 
-use super::{link, ret};
+use super::{link, ret, st0};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_typed::magic::enchantment_item::{self as ench, EnchantmentItem};
@@ -27,7 +27,7 @@ const ONE_DOUBLE: u32 = 0x0101_2070;
 /// The callees with stand-ins.
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const FREE: u32 = 0x0040_1030;
-const EFFECT_ITEM_GET_COST: u32 = 0x0040_3f80;
+const FLOOR: u32 = 0x0040_4040;
 const EXTRA_GET_CAN_NOT_WEAR: u32 = 0x0041_8b10;
 const BIPED_FLAG: u32 = 0x0047_c850;
 
@@ -68,6 +68,7 @@ impl Families for Diff {
             .family(&leaf::LEAVES)
             .family(&scene::SCENE)
             .family(&dispatch::DISPATCH)
+            .goes_by_address(&super::ITEM_COST_CALLS)
     }
     fn form_life(self) -> Diff {
         self.ench().ignore_calls(FORMS_IN_PLACE)
@@ -92,10 +93,9 @@ fn world(e: &mut Engine) {
     e.mem.set_f64(ZERO_DOUBLE, 0.0);
     e.mem.set_f64(ONE_DOUBLE, 1.0);
     e.register_double(FREE, |_, _| ret(0));
-    e.register_double(EFFECT_ITEM_GET_COST, |e, a| Ret {
-        st0: f64::from(e.mem.f32(a[0] + 0x18)),
-        ..Ret::default()
-    });
+    // The effect list's cost floors its total through `00404040`: here as it is.
+    e.register_double(FLOOR, |_, a| st0(f64::from(f32::from_bits(a[0]))));
+    super::item_cost_calls(e);
     e.register_double(EXTRA_GET_CAN_NOT_WEAR, |e, a| ret(e.mem.u32(a[0]) & 1));
 }
 

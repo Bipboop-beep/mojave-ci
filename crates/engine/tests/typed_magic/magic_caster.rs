@@ -570,6 +570,9 @@ fn interrupt_cast_stops_the_node_and_releases_the_model() {
     .assert_same();
 }
 
+/// A game setting's string (`00403df0`, the game update family's).
+const SETTING_STRING: u32 = 0x0040_3df0;
+
 #[test]
 fn release_cast_handles_a_failed_check() {
     Diff::new(entry!(
@@ -578,7 +581,7 @@ fn release_cast_handles_a_failed_check() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x00ec_43fb])
+    .goes_by_address(&[0x00ec_43fb, SETTING_STRING])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         let w = case.word(0);
@@ -623,10 +626,9 @@ fn release_cast_handles_a_failed_check() {
         e.register_double(0x0040_a300, move |_, _| {
             ret(if w & 1 != 0 { 0x1000 } else { 0 })
         });
-        e.register_double(0x0040_bef0, |e, a| {
-            e.mem.set_u32(a[1], 0x1234);
-            Ret::default()
-        });
+        // The spell's type name (`0040bef0`, native) reads a game setting's string: none here,
+        // so the name is empty.
+        e.register_double(SETTING_STRING, |_, _| ret(0));
         e.register_double(0x0070_52f0, ok);
         e.register_double(0x00ec_43fb, |_, _| ret(0));
         vec![this, 0]

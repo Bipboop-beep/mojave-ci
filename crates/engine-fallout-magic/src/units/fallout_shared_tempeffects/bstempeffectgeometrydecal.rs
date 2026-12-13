@@ -1275,7 +1275,8 @@ pub fn fn_00687d90(
             e.call(SET_WORLD_POSITION_004F00E0, &args![shape, position]);
             let target = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x2c));
             let transform = e.call(WORLD_TRANSFORM_00461130, &args![target]).u32();
-            fn_00688430(e, Ptr::new(shape), transform);
+            e.inline_helper()
+                .call(0x0068_8430, &args![shape, transform]);
             let target = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x2c));
             let value = e.call(VALUE_008D01E0, &args![target]).f64();
             e.call(SET_FLOAT_006427A0, &args![shape, x87_store32(value)]);
@@ -2259,7 +2260,8 @@ pub fn fn_00683c10(e: &mut Engine, this: Ptr) {
             copy_point(e, positions.wrapping_add(v * 0xc), point);
             copy_point(e, normals.wrapping_add(v * 0xc), normal);
             let color = vertex_weights.wrapping_add(v * 0x10);
-            fn_00685d70(e, Ptr::new(weights_stream), v, color);
+            e.inline_helper()
+                .call(0x0068_5d70, &args![weights_stream, v, color]);
             let sum = x87_add(
                 x87_add(x87_load32(e.mem.u32(color)), x87_m32(e.mem.u32(color + 4))),
                 x87_m32(e.mem.u32(color + 8)),

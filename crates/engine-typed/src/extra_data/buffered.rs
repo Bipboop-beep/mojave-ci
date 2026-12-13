@@ -74,8 +74,6 @@ const TIME_STAMP_SAVE: u32 = 0x009a_5f90;
 const TIME_STAMP_LOAD: u32 = 0x009a_5ff0;
 const REMOVE_OLD_HITS: u32 = 0x0043_5e40;
 const MODEL_SWAP_INDEX: u32 = 0x0047_5920;
-const MAGIC_ITEM_ID: u32 = 0x0040_a1e0;
-const MAGIC_ITEM_OF: u32 = 0x0040_a250;
 const TELEPORT_NEW: u32 = 0x0043_a160;
 const SELF_DAMAGE_STAGE: u32 = 0x0047_7bc0;
 const PAIR_LOOKUP: u32 = 0x0097_24e0;
@@ -687,7 +685,14 @@ fn save_payload(e: &mut Engine, buffer: u32, extra: u32, kind: u8, flag: u32) {
         0x32 => {
             let caster = word_at(e, extra, 0x18);
             let caster_id = if caster != 0 {
-                e.call(MAGIC_ITEM_ID, &args![caster]).u32()
+                engine_core::typed_call!(
+                    crate::magic::FAMILY,
+                    0x0040_a1e0,
+                    crate::magic::effect_processing::magic_item_get_magic_item_form_id(
+                        e,
+                        crate::word_as(caster)
+                    )
+                )
             } else {
                 0
             };
@@ -724,7 +729,14 @@ fn save_payload(e: &mut Engine, buffer: u32, extra: u32, kind: u8, flag: u32) {
         0x3f => {
             let form = word_at(e, extra, 0x0c);
             let id = if form != 0 {
-                e.call(MAGIC_ITEM_ID, &args![form.wrapping_add(0x30)]).u32()
+                engine_core::typed_call!(
+                    crate::magic::FAMILY,
+                    0x0040_a1e0,
+                    crate::magic::effect_processing::magic_item_get_magic_item_form_id(
+                        e,
+                        crate::word_as(form.wrapping_add(0x30))
+                    )
+                )
             } else {
                 0
             };
@@ -1324,7 +1336,14 @@ fn load_payload(
             let extra = marked_or_new(e, this, marks, kind);
             load_form_to(e, buffer, extra.wrapping_add(0x0c));
             let form = word_at(e, extra, 0x0c);
-            let source = e.call(MAGIC_ITEM_OF, &args![form]).u32();
+            let source = engine_core::typed_call!(
+                crate::magic::FAMILY,
+                0x0040_a250,
+                crate::magic::effect_processing::magic_item_get_magic_item_by_numeric_id(
+                    e,
+                    crate::word_as(form)
+                )
+            );
             let poison = e
                 .call(
                     RT_DYNAMIC_CAST,
@@ -1944,7 +1963,14 @@ pub fn fix_up_loaded(e: &mut Engine, this: u32, buffer: u32, form: u32) {
         let item = if id == 0 {
             0
         } else {
-            e.call(MAGIC_ITEM_OF, &args![id]).u32()
+            engine_core::typed_call!(
+                crate::magic::FAMILY,
+                0x0040_a250,
+                crate::magic::effect_processing::magic_item_get_magic_item_by_numeric_id(
+                    e,
+                    crate::word_as(id)
+                )
+            )
         };
         e.mem.set_u32(extra.wrapping_add(0x18), item);
         let id = word_at(e, extra, 0x1c);

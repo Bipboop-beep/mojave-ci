@@ -2364,7 +2364,7 @@ fn idle_init_tes() {
                 0x00b0_0a00,
                 0x00b0_0df0,
             ])
-            .goes_by_address(&[0x0043_d4d0])
+            .goes_by_address(&[0x0043_d4d0, 0x0068_b3e0])
             .goes_by_address(&[0x0052_6e10])
             .goes_by_address(&[0x0086_d490])
             .goes_by_address(&[0x0045_03f0])
@@ -4296,6 +4296,7 @@ fn main_p2_queues() {
             e.register(0x0040_4950, |_, _| Ret::default());
             vec![e.mem.alloc(0x20), c.word(1)]
         })
+        .goes_by_address(&[0x0040_4950])
         .run()
         .assert_same();
 }
@@ -5056,6 +5057,7 @@ fn misc_018_setting_destructor() {
         e.register_double(0x0040_4950, |_, _| Ret::default());
         vec![setting]
     })
+    .goes_by_address(&[0x0040_4950])
     .run()
     .assert_same();
 }

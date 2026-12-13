@@ -122,7 +122,15 @@ pub fn effectitem_query_argument(e: &mut Engine, this: Ptr) -> Ptr {
         0x0081_0fd0,
         crate::magic::magic_ball_projectile::fn_00810fd0(e, crate::word_as(setting))
     );
-    if !e.call(0x0040_3c80, &args![flags, ARGUMENT]).bool() {
+    if !engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_3c80,
+        crate::magic::effect_processing::get_flag_table(
+            e,
+            crate::word_as(flags),
+            crate::word_as(ARGUMENT)
+        )
+    ) {
         return Ptr::<()>::NULL;
     }
     let linked = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
@@ -184,7 +192,16 @@ pub fn effectitem_query_in_order(e: &mut Engine, output: Ptr, source: Ptr) -> Pt
         0x0055_9450,
         engine_core::typed::leaf::word_at_0(e, source)
     ));
-    e.call(0x0040_37f0, &args![output, chars, 0u32]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(output),
+            crate::word_as(chars),
+            crate::word_as(0u32)
+        )
+    );
     output
 }
 
@@ -1476,7 +1493,14 @@ pub fn magic_projectile_init_load_game(e: &mut Engine, this: Ptr, first: u32, se
     );
     e.mem.set_u32(this.byte_add(P_CASTER).addr(), caster);
     let id = e.mem.u32(this.byte_add(P_SPELL).addr());
-    let spell = e.call(0x0040_a250, &args![id]).u32();
+    let spell = engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_a250,
+        crate::magic::effect_processing::magic_item_get_magic_item_by_numeric_id(
+            e,
+            crate::word_as(id)
+        )
+    );
     e.mem.set_u32(this.byte_add(P_SPELL).addr(), spell);
     let list = e.mem.u32(this.byte_add(P_SPELL).addr()).wrapping_add(STEP);
     let dominant = engine_core::typed_call!(crate::magic::FAMILY, 0x0040_64d0, crate::magic::effect_item_list::costliest_effect(e, crate::word_as(list), crate::word_as(ARGUMENT), 0u8); words list, ARGUMENT, 0u32);

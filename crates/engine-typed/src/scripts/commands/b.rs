@@ -49,7 +49,6 @@ const GET_FORM_BY_EDITOR_ID: u32 = 0x0048_3a00;
 const WORD_AT_24: u32 = 0x0059_bb30;
 /// `thiscall` on a string object (unnamed): constructs an empty string.
 /// `thiscall` on a string object (unnamed; `text, 0`): assigns the text.
-const STRING_ASSIGN: u32 = 0x0040_37f0;
 /// `thiscall` on a string object (unnamed): destroys it.
 /// `cdecl` formatter (unnamed; `string, format, ...`): formats into the
 /// string object.
@@ -225,7 +224,16 @@ fn show_quest_target(e: &mut Engine, item: u32, number: u32, reference_text: Ptr
         0x0040_37b0,
         crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(door_text))
     );
-    e.call(STRING_ASSIGN, &args![door_text, TEXT_SAME_CELL, 0u32]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(door_text),
+            crate::word_as(TEXT_SAME_CELL),
+            crate::word_as(0u32)
+        )
+    );
     let reference_a = typed_call!(
         crate::scripts::FAMILY,
         0x0061_01b0,

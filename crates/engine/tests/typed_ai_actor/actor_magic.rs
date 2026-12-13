@@ -753,6 +753,7 @@ fn actor_magic_caster_virtuals() {
             vec![w.actor + 0x88]
         })
         .control_words(&[MAIN_THREAD])
+        .goes_by_address(&[0x0040_bef0])
         .run()
         .assert_same();
     Diff::new(entry!(0x008c_3650, actor_magic::caster_casting_object(Ptr) -> u32))
@@ -772,6 +773,7 @@ fn actor_magic_caster_virtuals() {
             }
             vec![w.actor]
         })
+        .goes_by_address(&[0x0081_e440])
         .run()
         .assert_same();
     // A light holder (a new light) or none (the old light is scaled); a target or none.
@@ -790,6 +792,7 @@ fn actor_magic_caster_virtuals() {
         let target = if case.word(2) != 0 { w.other } else { 0 };
         vec![w.actor, target]
     })
+    .goes_by_address(&[0x0081_e440])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -871,6 +874,7 @@ fn actor_magic_target_virtuals() {
         answer_slot(e, w.form, 0, 0x18, case.word(1));
         vec![w.actor + 0x94, w.other + 0x88, w.form, w.effect]
     })
+    .goes_by_address(&[0x0064_92a0])
     .run()
     .assert_same();
     // The apply: a ghost with an item of type 5 and of type 4 (its list not hostile), a permanent

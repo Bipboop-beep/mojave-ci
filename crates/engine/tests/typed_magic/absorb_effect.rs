@@ -51,6 +51,9 @@ fn pointers(e: &mut Engine) {
 }
 
 /// The effect's double 0.0 and the settings pages, with the two setting readers.
+const PLAYER: u32 = 0x011d_ea3c;
+const PAGE: u32 = 0x1000;
+
 fn globals(e: &mut Engine) {
     e.map(0x0101_2000, 0x1000);
     e.map(0x011d_1000, 0x1000);
@@ -296,7 +299,9 @@ fn start_gives_the_caster_the_negated_magnitude_when_detrimental_or_zero() {
             pointers(e);
             quiet_start3d(e);
             e.register(0x0082_c000, ok);
-            e.register(0x0082_be10, ok);
+            // The message's target (no one) is not the player's, so it shows nothing.
+            e.map(PLAYER & !(PAGE - 1), PAGE);
+            e.set_global(PLAYER, 0x0700_0000u32);
             e.register(0x0049_5460, |_, _| st0(3.0));
             detrimental(e, case.word(1) != 0);
             let this = effect(e, case.f32(0));

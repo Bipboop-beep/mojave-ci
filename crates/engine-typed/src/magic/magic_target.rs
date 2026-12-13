@@ -12,8 +12,8 @@
 use super::alchemy_item::{self, TYPE_ALCHEMY_ITEM};
 use super::effect_item_list::{
     self, list_is_empty, next_node, node_item, ANY_ACTOR_VALUE, BUFFER_FORMAT, DETRIMENTAL_FLAG,
-    HANDLE_ENTRY_POINT, ITEM_DIFFERS, ITEM_IS_HOSTILE, ITEM_IS_USAGE_MONITOR, PLAYER,
-    SETTING_ARCHETYPE, SETTING_HAS_ACTOR_VALUE, ZERO_DOUBLE,
+    HANDLE_ENTRY_POINT, ITEM_IS_HOSTILE, ITEM_IS_USAGE_MONITOR, PLAYER, SETTING_ARCHETYPE,
+    SETTING_HAS_ACTOR_VALUE, ZERO_DOUBLE,
 };
 use super::effect_setting::{form_by_id, form_id, LIST_ADD};
 use super::enchantment_item::{
@@ -333,7 +333,15 @@ fn alike(e: &mut Engine, existing: u32, effect: u32) -> bool {
     }
     let item = item_of(e, effect);
     let existing_item = item_of(e, existing);
-    !e.call(ITEM_DIFFERS, &args![existing_item, item]).bool()
+    !engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_42a0,
+        crate::magic::effect_processing::effectitem_test_in_order(
+            e,
+            crate::word_as(existing_item),
+            crate::word_as(item)
+        )
+    )
 }
 
 /// Whether `effect` is of `spell` and `caster` (a null one takes any) and not done.

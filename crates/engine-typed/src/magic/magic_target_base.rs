@@ -14,8 +14,6 @@ use engine_core::typed::leaf;
 
 /// `MagicTarget`'s vtable (`0107bc28`, RTTI `.?AVMagicTarget@@`).
 const MAGIC_TARGET_VTABLE: u32 = 0x0107_bc28;
-/// `MagicProjectile::~MagicProjectile` (`0081de70`).
-const MAGIC_PROJECTILE_DESTRUCT: u32 = 0x0081_de70;
 /// The `double` `CheckResistance` compares its argument with (`01012060`).
 const COMPARED_DOUBLE: u32 = 0x0101_2060;
 /// The magic target's vtable slot +8 (`GetActiveEffectList`): the first node of its effect
@@ -24,7 +22,11 @@ const SLOT_ACTIVE_EFFECT_LIST: u32 = 0x8;
 
 /// The forwarder body of `00822a00`: runs the projectile destructor on `this`.
 fn projectile_destruct(e: &mut Engine, this: Ptr) {
-    e.call(MAGIC_PROJECTILE_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0081_de70,
+        crate::magic::effect_processing::magic_projectile_destructor(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00822a00

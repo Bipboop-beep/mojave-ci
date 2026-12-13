@@ -180,7 +180,7 @@ fn model_construct() {
         component_parts::model_construct(u32) -> u32
     ))
     .one_component()
-    .goes_by_address(&[0x0040_37b0])
+    .goes_by_address(&[0x0040_37b0, 0x0040_37f0])
     .goes_by_address(&[0x0055_9450])
     .run()
     .assert_same();
@@ -239,7 +239,7 @@ fn texture_swap_construct() {
         component_parts::texture_swap_construct(u32) -> u32
     ))
     .one_component()
-    .goes_by_address(&[0x0048_a470])
+    .goes_by_address(&[0x0048_a470, 0x0040_37f0])
     .goes_by_address(&[0x0040_37b0])
     .goes_by_address(&[0x0055_9450])
     .run()
@@ -320,6 +320,7 @@ fn scriptable_form_initialize() {
 fn string_part_clear() {
     Diff::new(entry!(0x0048_ce80, component_parts::string_part_clear(u32)))
         .one_component()
+        .goes_by_address(&[0x0040_37f0])
         .run()
         .assert_same();
 }
@@ -793,6 +794,7 @@ fn texture_initialize() {
         e.mem.set_u32(this + 4, case.word(1));
         vec![this]
     })
+    .goes_by_address(&[0x0040_37f0])
     .run()
     .assert_same();
 }
@@ -806,7 +808,7 @@ fn texture_construct() {
     ))
     .components()
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0040_37b0])
+    .goes_by_address(&[0x0040_37b0, 0x0040_37f0])
     .inputs(&[Input::Of(SEEDS), Input::Of(TEXT_WORDS)])
     .setup(|e, case| {
         world(e, case.word(0));

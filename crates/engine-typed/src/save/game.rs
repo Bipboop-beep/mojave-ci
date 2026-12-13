@@ -49,7 +49,6 @@ const CHANGED_ID_CONFLICT_WARNING: u32 = 0x0107_f338;
 // ---- Callees outside this file ---------------------------------------------
 
 const STRING_COMPARE_IGNORE_CASE: u32 = 0x0040_4dc0;
-const BSSTRING_SET: u32 = 0x0040_37f0;
 const DATA_HANDLER_GET_COMPILED_FILE: u32 = 0x0046_5010;
 const SET_THREAD_FLAG: u32 = 0x0046_23f0;
 const FORM_TYPE_NAME: u32 = 0x0044_0e30;
@@ -1943,7 +1942,16 @@ fn load_game_body(
         0x0085_0b40,
         crate::save::manager_ops::fn_00850b40(e, crate::word_as(save_name))
     );
-    e.call(BSSTRING_SET, &args![manager + 0x30, save_name, 0u32]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(manager + 0x30),
+            crate::word_as(save_name),
+            crate::word_as(0u32)
+        )
+    );
     // The seam here (`0x00848C3C`, ADR-0016): the script extender's load callbacks (xNVSE's
     // `LoadGameHook`); words: the save's name.
     e.site(0x0084_8c3c, &[name]);

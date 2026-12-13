@@ -32,7 +32,6 @@ const ITEM_TEST: u32 = 0x0300_1010;
 const ITEM_NODE: u32 = 4;
 const ITEM_COUNT: u32 = 8;
 const ITEM_MODE: u32 = 0xc;
-const STRING_SET: u32 = 0x0040_37f0;
 const COMPARE_NO_CASE: u32 = 0x0040_4dc0;
 const WEATHER_LIST_MERGE: u32 = 0x0058_25a0;
 const VIRTUAL_DELETE: u32 = 0x0300_1020;
@@ -42,6 +41,14 @@ const MEMBER: u32 = 8;
 const WORD_SIZE: u32 = 4;
 const NODE_SIZE: u32 = 8;
 const STRING_SIZE: u32 = 8;
+const STRING_LENGTH: u32 = 4;
+const STRING_CAPACITY: u32 = 6;
+const TEXTURE_STRING: u32 = 4;
+const TEXTURE_NAME: &[u8] = b"rock";
+const OTHER_NAME: &[u8] = b"dirt";
+const EMPTY_TEXT: u32 = 0x0101_1584;
+const CANOPY_SHADOW_PATH: u32 = 0x0102_3c70;
+const DEFAULT_REGION_NAME: u32 = 0x0102_3d10;
 const FLAGS: &[u32] = &[0, 1, 2, u32::MAX];
 const RELEASED: u32 = 0xdead_b10c;
 const DESTRUCT_IMPOSTER: u32 = 0x004f_2040;
@@ -1318,9 +1325,11 @@ fn data_blends_preserve_override_precedence_payloads_and_thread_rounding() {
                 });
                 let this = dirty_region(e, RECORD_SIZE);
                 let source = dirty_region(e, RECORD_SIZE);
+                // Kind 5 hands its payload over as a string's text, which 004037d0 frees.
+                let payloads = [e.mem.alloc(WORD_SIZE), e.mem.alloc(WORD_SIZE)];
                 for (object, flags, weight, payload) in [
-                    (this, case.word(1), case.word(2), 0x1234),
-                    (source, case.word(1) >> 2, case.word(3), 0x5678),
+                    (this, case.word(1), case.word(2), payloads[0]),
+                    (source, case.word(1) >> 2, case.word(3), payloads[1]),
                 ] {
                     e.mem.set_u32(object, TEST_VTABLE);
                     e.mem.set_u8(object + DATA_OVERRIDE, (flags & 1) as u8);
@@ -2676,21 +2685,21 @@ fn landscape_accessors_cover_missing_empty_equal_and_different_names() {
                 install_record_resources(e, 0);
                 let this = record_source(e);
                 let texture = e.mem.u32(this + MEMBER);
-                let name = dirty_region(e, STRING_SIZE);
-                e.mem.set_u32(
-                    name,
-                    if case.word(0) == 2 {
-                        0x1234_5678
-                    } else {
-                        0x8765_4321
-                    },
-                );
+                let name = e.mem.alloc(STRING_SIZE);
+                if case.word(0) == 2 {
+                    // The comparison's stand-in tells equal names by their address.
+                    for offset in [0, STRING_LENGTH] {
+                        let word = e.mem.u32(texture + TEXTURE_STRING + offset);
+                        e.mem.set_u32(name + offset, word);
+                    }
+                } else {
+                    owned_string(e, name, OTHER_NAME);
+                }
                 if case.word(0) == 0 {
                     e.mem.set_u32(this + MEMBER, 0);
                 }
                 if case.word(0) == 1 {
-                    e.mem.set_u32(texture + WORD_SIZE, 0);
-                    e.mem.set_u16(texture + WORD_SIZE * 2, 0);
+                    empty_string(e, texture + TEXTURE_STRING);
                 }
                 vec![this, name]
             })
@@ -3491,6 +3500,7 @@ impl RegionDiff for Diff {
 
 fn install_record_resources(e: &mut Engine, fail_on: u32) {
     install_lists(e);
+    map_region_texts(e);
     let mut allocations = 0;
     e.register_double(ALLOCATE, move |e, a| {
         allocations += 1;
@@ -3505,11 +3515,6 @@ fn install_record_resources(e: &mut Engine, fail_on: u32) {
             e.mem.set_u32(a[1], RELEASED);
         }
         Ret::default()
-    });
-    e.register(STRING_SET, |e, a| {
-        e.mem.set_u32(a[0], a[1]);
-        e.mem.set_u16(a[0] + WORD_SIZE, 7);
-        0xa8u32.into_ret()
     });
     e.register(COMPARE_NO_CASE, |_, a| {
         (if a[0] == a[1] { 0 } else { -1i32 }).into_ret()
@@ -3545,11 +3550,45 @@ fn record_source(e: &mut Engine) -> u32 {
     let source = dirty_region(e, RECORD_SIZE);
     e.mem.set_u32(source, TEST_VTABLE);
     e.mem.set_u32(source + DATA_OVERRIDE, 0xa735_91fe);
-    let texture = dirty_region(e, RECORD_SIZE);
-    e.mem.set_u32(texture + WORD_SIZE, 0x1234_5678);
-    e.mem.set_u16(texture + WORD_SIZE * 2, 1);
+    let texture = named_texture(e);
     e.mem.set_u32(source + MEMBER, texture);
     source
+}
+
+/// A texture whose path string owns a heap copy of [`TEXTURE_NAME`].
+fn named_texture(e: &mut Engine) -> u32 {
+    let texture = dirty_region(e, RECORD_SIZE);
+    owned_string(e, texture + TEXTURE_STRING, TEXTURE_NAME);
+    texture
+}
+
+/// A `BSStringT` at `at` that owns a heap copy of `text`, as `004037f0` leaves one.
+fn owned_string(e: &mut Engine, at: u32, text: &[u8]) {
+    let length = text.len() as u32;
+    let buffer = e.mem.alloc(length + 1);
+    e.mem.set_cstr(buffer, text);
+    e.mem.set_u32(at, buffer);
+    e.mem.set_u16(at + STRING_LENGTH, length as u16);
+    e.mem.set_u16(at + STRING_CAPACITY, length as u16);
+}
+
+/// A `BSStringT` at `at` with no text, as `004037b0` constructs one.
+fn empty_string(e: &mut Engine, at: u32) {
+    e.mem.set_u32(at, 0);
+    e.mem.set_u16(at + STRING_LENGTH, 0);
+    e.mem.set_u16(at + STRING_CAPACITY, 0);
+}
+
+/// The executable's texts that region records copy into their strings.
+fn map_region_texts(e: &mut Engine) {
+    for (at, text) in [
+        (EMPTY_TEXT, &b""[..]),
+        (CANOPY_SHADOW_PATH, &b"Trees\\CanopyShadow.dds"[..]),
+        (DEFAULT_REGION_NAME, &b"Default Region Name"[..]),
+    ] {
+        e.map(at, text.len() as u32 + 1);
+        e.mem.set_cstr(at, text);
+    }
 }
 
 fn linked_nodes(e: &mut Engine, head: u32, count: u32) {
@@ -3656,7 +3695,7 @@ fn grass_and_landscape_destructors_keep_virtual_cleanup_and_null_members() {
             .setup(|e, case| {
                 install_record_resources(e, 0);
                 let this = dirty_region(e, RECORD_SIZE);
-                let list = dirty_region(e, RECORD_SIZE);
+                let list = named_texture(e);
                 e.mem.set_u32(list, TEST_VTABLE);
                 e.mem
                     .set_u32(this + MEMBER, if case.word(0) == 0 { 0 } else { list });
@@ -3695,8 +3734,12 @@ fn record_deleting_destructors_test_only_the_low_flag() {
             .inputs(&[Input::Of(FLAGS), Input::Of(&[0, 1])])
             .setup(move |e, case| {
                 install_record_resources(e, 0);
-                let this = dirty_region(e, RECORD_SIZE);
-                let member = dirty_region(e, RECORD_SIZE);
+                let this = if address == 0x004f_29c0 {
+                    named_texture(e)
+                } else {
+                    dirty_region(e, RECORD_SIZE)
+                };
+                let member = named_texture(e);
                 e.mem.set_u32(member, TEST_VTABLE);
                 e.mem
                     .set_u32(this + MEMBER, if case.word(1) == 0 { 0 } else { member });
@@ -3812,7 +3855,9 @@ fn map_name_getter_writes_the_result_and_setter_preserves_equal_names() {
             install_record_resources(e, 0);
             let this = record_source(e);
             let out = if case.word(0) == 0 {
-                dirty_region(e, STRING_SIZE)
+                let out = e.mem.alloc(STRING_SIZE);
+                empty_string(e, out);
+                out
             } else {
                 this + MEMBER
             };
@@ -3833,7 +3878,7 @@ fn map_name_getter_writes_the_result_and_setter_preserves_equal_names() {
                 _ => text + WORD_SIZE,
             };
             if case.word(0) == 3 {
-                e.mem.set_u32(this + MEMBER, 0);
+                empty_string(e, this + MEMBER);
             }
             vec![this, name]
         })

@@ -78,8 +78,6 @@ const NI_FILE_WRITE: u32 = 0x00aa_1810;
 const NI_FILE_SEEK: u32 = 0x00aa_16d0;
 /// The component byte swap (`00aa1de0`, cdecl: buffer, size, sizes, count).
 const SWAP_COMPONENTS: u32 = 0x00aa_1de0;
-/// `BSStringT<char>`'s set (`004037f0`, text, size) and append (`00404820`, text).
-const STRING_SET: u32 = 0x0040_37f0;
 
 /// The memory manager (`011f6238`), its allocate and deallocate (thiscall, one word).
 const MEMORY_MANAGER: u32 = 0x011f_6238;
@@ -486,7 +484,16 @@ pub fn read(e: &mut Engine, this: Ptr, string: u32, limit: u32) -> u32 {
                         )
                     );
                 } else {
-                    e.call(STRING_SET, &args![string, text, 0u32]);
+                    engine_core::typed_call!(
+                        crate::magic::FAMILY,
+                        0x0040_37f0,
+                        crate::magic::effect_processing::bs_string_set(
+                            e,
+                            crate::word_as(string),
+                            crate::word_as(text),
+                            crate::word_as(0u32)
+                        )
+                    );
                 }
                 handed = handed.wrapping_add(index);
                 if e.mem.u8(character) == 0 {

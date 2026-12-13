@@ -106,7 +106,6 @@ const SURGERY_STATIC_POINTERS: [u32; 3] = [0x011d_adb4, 0x011d_ade8, 0x011d_ae5c
 /// The 8-byte list's destructor and clear (thiscall; its constructor is [`empty_list`]).
 const LIST_DESTRUCT: u32 = 0x0046_ffb0;
 /// The text edit menu's editor destructor, and `BSString`'s set (string, text, length).
-const STRING_SET: u32 = 0x0040_37f0;
 /// The smart pointer's assignment (`NiPointer::operator=`: the old object released, the new one
 /// held) and destructor (the dispatch family's `0045cec0`), and the default constructor the array
 /// constructor is given.
@@ -739,7 +738,16 @@ pub fn fn_0071fa80(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(base, TEXT_EDIT_MENU_VTABLE);
     text_editor(e, base.wrapping_add(0x34));
     zero_words(e, base.wrapping_add(0x28), 0xc);
-    e.call(STRING_SET, &args![ENTERED_TEXT, 0u32, 0u32]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(ENTERED_TEXT),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
+    );
     e.mem.set_u32(base.wrapping_add(0x58), 0);
     this
 }

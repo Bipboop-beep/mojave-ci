@@ -234,7 +234,16 @@ pub fn door_teleport_data_get_teleport_cell_map_name(e: &mut Engine, this: Ptr, 
     const EMPTY_STRING: u32 = 0x0101_1584;
     let door = e.mem.u32(this.addr());
     if door == 0 {
-        e.call(0x0040_37f0, &args![name, EMPTY_STRING, 0u32]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37f0,
+            crate::magic::effect_processing::bs_string_set(
+                e,
+                crate::word_as(name),
+                crate::word_as(EMPTY_STRING),
+                crate::word_as(0u32)
+            )
+        );
     } else {
         e.call(0x0057_8870, &args![door, name]);
     }

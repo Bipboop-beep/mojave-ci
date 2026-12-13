@@ -24,9 +24,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 
 /// `BGSBodyPart`'s vtable.
 const BODY_PART_VTABLE: u32 = 0x0104_5404;
-/// `BSStringT<char>`'s destructor (`(string)`).
-/// `BSStringT<char>`'s setter `(string, text, 0)`.
-const STRING_SET: u32 = 0x0040_37f0;
 
 /// `TESFile::GetChunkData` (Xbox PDB, `_ov3`): `(file, buffer, size)`.
 const CHUNK_DATA: u32 = 0x0047_2890;
@@ -166,7 +163,16 @@ fn read_chunk(e: &mut Engine, file: Ptr, buffers: &mut Vec<u32>) -> u32 {
 /// Reads the current chunk and sets the string at `target` to it.
 fn read_string_chunk(e: &mut Engine, file: Ptr, target: u32, buffers: &mut Vec<u32>) {
     let buffer = read_chunk(e, file, buffers);
-    e.call(STRING_SET, &args![target, buffer, 0u32]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(target),
+            crate::word_as(buffer),
+            crate::word_as(0u32)
+        )
+    );
 }
 
 fn next_chunk(e: &mut Engine, file: Ptr) -> bool {

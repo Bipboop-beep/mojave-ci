@@ -53,7 +53,6 @@ pub(super) const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 pub(super) const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
 /// The form type the dropped item search looks for.
 const FORM_TYPE_DROPPED_MATCH: u8 = 0x28;
-const STRING_SET: u32 = 0x0040_37f0;
 const EMPTY_TEXT: u32 = 0x0101_1584;
 /// The -1.0 the children's timer getter answers without the extra data.
 const NO_TIMER: u32 = 0x0101_2054;
@@ -689,9 +688,15 @@ pub fn set_activate_text(e: &mut Engine, this: u32, text: u32) {
         extra = add_activate_ref(e, this);
     }
     if extra != 0 {
-        e.call(
-            STRING_SET,
-            &args![extra.wrapping_add(ACTIVATE_TEXT), text, 0u32],
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37f0,
+            crate::magic::effect_processing::bs_string_set(
+                e,
+                crate::word_as(extra.wrapping_add(ACTIVATE_TEXT)),
+                crate::word_as(text),
+                crate::word_as(0u32)
+            )
         );
     }
 }

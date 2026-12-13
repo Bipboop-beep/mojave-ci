@@ -750,8 +750,16 @@ const SAVE_FORM_ID_OV2: u32 = 0x0086_5df0;
 const START_VALUE: u32 = 0x0086_5f20;
 const SAVE_VALUE: u32 = 0x0086_5f60;
 const SAVE_VALUE_OV2: u32 = 0x0086_5ff0;
-const ITEM_ID: u32 = 0x0040_a1e0;
-const ITEM_BY_ID: u32 = 0x0040_a250;
+/// `__RTDynamicCast`'s source and target types for a magic item: `MagicItem` (`0040a1e0`'s
+/// source), `TESForm` (`0040a250`'s) and `MagicItemForm`, which starts `0x18` bytes before the
+/// `MagicItem` in it.
+const MAGIC_ITEM_TYPE: u32 = 0x0118_3140;
+const FORM_TYPE: u32 = 0x0118_3028;
+const MAGIC_ITEM_FORM_TYPE: u32 = 0x0118_395c;
+const MAGIC_ITEM_IN_FORM: u32 = 0x18;
+/// The form id `0040a1e0` reads from the item's form (its `+0xc`).
+const ITEM_FORM_ID: u32 = 0x0e00;
+const FORM_ID_OFFSET: u32 = 0xc;
 const ADD_TEMP_EFFECT: u32 = 0x0097_3fd0;
 const ALLOCATE_HIT: u32 = 0x00aa_13e0;
 const LOAD_FORM_ID: u32 = 0x0086_48a0;
@@ -870,10 +878,7 @@ pub(super) fn save_world(e: &mut Engine, version: u8, blocks: bool) {
         e.mem.set_u32(a[2], a[1]);
         ret(0)
     });
-    // GetMagicCasterFormID is native now: the null object's vtable answers +0x2C with 0,
-    // and the RTTI cast is answered.
-    answer(e, RT_CAST, 0);
-    answer(e, ITEM_ID, 0x0e00);
+    // GetMagicCasterFormID is native now: the null object's vtable answers +0x2C with 0.
     answer(e, ADD_TEMP_EFFECT, 0);
 
     answer(e, 0x0081_b8e0, 0);
@@ -900,11 +905,10 @@ pub(super) fn save_world(e: &mut Engine, version: u8, blocks: bool) {
     answer(e, SAVE_WARNING, 0);
     let form = object(e, &[(0x130, NAME_130)]);
     e.mem.set_u32(FORM, form);
+    // Every id is the form, which is no magic caster (its slot 0xf0 answers 0).
     answer(e, FORM_LOOKUP, form);
     let made = object(e, &[]);
-    // GetMagicCasterByNumericID is native now: the form lookup answers nothing.
-    answer(e, FORM_LOOKUP, 0);
-    answer(e, ITEM_BY_ID, made);
+    magic_item_casts(e, made);
     answer(e, NAME_130, 0x7777);
 
     for target in [
@@ -961,6 +965,20 @@ fn write_words(e: &mut Engine, a: &[u32], words: u32) -> Ret {
     }
     e.mem.set_u32(game + POSITION, at + 4 * words);
     ret(0)
+}
+
+/// The magic item casts: a `MagicItem` cast to a `MagicItemForm` answers a form with id
+/// [`ITEM_FORM_ID`], a form cast to one answers the form holding `item`, every other cast 0.
+fn magic_item_casts(e: &mut Engine, item: u32) {
+    let item_form = e.mem.alloc(FORM_ID_OFFSET + 4);
+    e.mem.set_u32(item_form + FORM_ID_OFFSET, ITEM_FORM_ID);
+    e.register_double(RT_CAST, move |_, a| {
+        ret(match (a[2], a[3]) {
+            (MAGIC_ITEM_TYPE, MAGIC_ITEM_FORM_TYPE) => item_form,
+            (FORM_TYPE, MAGIC_ITEM_FORM_TYPE) => item - MAGIC_ITEM_IN_FORM,
+            _ => 0,
+        })
+    });
 }
 
 /// A `BSSimpleList` whose head node is at the returned address, holding `items`.
@@ -1216,6 +1234,7 @@ fn save_active_effect_writes_its_size_id_and_index() {
     .family(&leaf::LEAVES)
     .goes_by_address(&[super::SAVE_VERSION])
     .goes_by_address(&[0x0085_79b0])
+    .goes_by_address(&[0x00ec_43fb])
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0])])
     .setup(|e, c| {
         let version = if c.word(0) != 0 { 0x2a } else { 0x29 };
@@ -1245,6 +1264,7 @@ fn load_active_effect_makes_it_or_skips_it() {
     .goes_by_address(&[0x0085_7bd0])
     .goes_by_address(&[0x0085_7bd0])
     .goes_by_address(&[0x0085_79e0])
+    .goes_by_address(&[0x0048_39c0, 0x00ec_43fb])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         save_world(e, if c.word(0) != 0 { 0x2a } else { 0x29 }, false);
@@ -1254,10 +1274,9 @@ fn load_active_effect_makes_it_or_skips_it() {
         e.mem.set_u32(BUFFER + 4, 0x1234);
         e.mem.set_u8(BUFFER + 8, 2);
         // Whether the spell and its item are found.
-        let found = c.word(0);
-        e.register_double(ITEM_BY_ID, move |_, _| {
-            ret(if found != 0 { FORM + 0x30 } else { 0 })
-        });
+        if c.word(0) == 0 {
+            answer(e, FORM_LOOKUP, 0);
+        }
         vec![0]
     })
     .run()
@@ -1302,6 +1321,7 @@ fn save_effect_list_writes_a_block_and_a_count() {
         .goes_by_address(&[0x004f_d3e0, 0x0082_5c00])
         .goes_by_address(&[super::SAVE_VERSION])
         .goes_by_address(&[0x0085_79b0])
+        .goes_by_address(&[0x00ec_43fb])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1])])
         .setup(|e, c| {
             save_world(e, 0x2a, c.word(0) & 1 != 0);
@@ -1567,6 +1587,7 @@ fn save_one_effect_of_a_list() {
         0x0086_5f60,
         0x0086_5ff0,
     ])
+    .goes_by_address(&[0x00ec_43fb])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         save_world(e, 0x2a, false);
@@ -1604,6 +1625,7 @@ fn load_one_effect_of_a_list() {
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0049_bb50, 0x0086_48e0, 0x0086_4980, 0x0086_4a60])
+    .goes_by_address(&[0x0048_39c0, 0x00ec_43fb])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         save_world(e, 0x2a, false);
@@ -1675,6 +1697,7 @@ fn load_effect_list_buffer_reverts_then_loads() {
         0x0086_4980,
         0x0086_4a60,
     ])
+    .goes_by_address(&[0x0048_39c0, 0x00ec_43fb])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         save_world(e, 0x2a, false);

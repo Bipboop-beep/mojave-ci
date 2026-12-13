@@ -210,17 +210,15 @@ fn world(e: &mut Engine) {
         e.mem.set_u32(a[0] + 4, a[1]);
         nothing(e, a)
     });
-    // The effect list's cost: a setting's flags (its word at +4), an item's cost (its float at
-    // +8), the rounding of the total (plus a quarter).
+    // The effect list's cost: a setting's flags (its word at +4) and the rounding of the total
+    // (plus a quarter). The items' `GetCost` (`00403f80`) runs natively and floors each cost.
     e.register(0x0040_3e60, |e, a| {
         ret(u32::from(e.mem.u32(a[0] + 4) & a[1] != 0))
-    });
-    e.register(0x0040_3f80, |e, a| {
-        st0(f64::from(f32::from_bits(e.mem.u32(a[0] + 8))))
     });
     e.register(0x0040_4040, |_, a| {
         st0(f64::from(f32::from_bits(a[0])) + 0.25)
     });
+    super::item_cost_calls(e);
     // The water list and its `contains`.
     e.register(0x0048_3a00, |e, _| ret(e.mem.u32(WATER_LIST)));
     e.register(0x005f_65d0, |e, a| {
@@ -314,6 +312,7 @@ impl Items for Diff {
             .family(&scene::SCENE)
             .goes_by_address(&FORMS_BY_ADDRESS)
             .goes_by_address(FORM_FLAG_TEST)
+            .goes_by_address(&super::ITEM_COST_CALLS)
     }
 }
 
@@ -624,14 +623,15 @@ fn magic_alchemy_item_copy_data() {
 }
 
 /// The effect items of a list's shape: 0 none, 1 one, 2 two with the second flagged `0x400000`,
-/// 3 two whose costs sum below zero. Each item's cost float at +8 and setting at +0x14, each
-/// setting's flags at +4.
+/// 3 two whose raw costs sum below zero (the second computed again). Each item's setting at +0x14
+/// and raw cost at +0x18, each setting's flags at +4.
 fn effect_list(e: &mut Engine, list: u32, shape: u32) {
     let item = |e: &mut Engine, cost: f32, flags: u32| {
+        const RAW_COST: u32 = 0x18;
         let setting = e.mem.alloc(0x10);
         e.mem.set_u32(setting + 4, flags);
         let item = e.mem.alloc(0x20);
-        e.mem.set_f32(item + 8, cost);
+        e.mem.set_f32(item + RAW_COST, cost);
         e.mem.set_u32(item + 0x14, setting);
         item
     };

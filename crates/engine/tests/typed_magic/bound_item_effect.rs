@@ -574,6 +574,7 @@ fn finish_releases_armor_slots_and_makes_the_hit_effect() {
         0x00ec_43fb,
     ])
     .goes_by_address(&[super::DELETE_ITEM])
+    .goes_by_address(&[0x0081_c720])
     .setup(|e, _| {
         let this = rig(e);
         e.set(Ptr::new(this), BoundItemEffect::bItemSummoned, 1);

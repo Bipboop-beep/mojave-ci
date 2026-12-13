@@ -4,7 +4,7 @@
 //! `EffectSetting`'s `Copy` with the field accessors it calls.
 //!
 //! What stands in: `__RTDynamicCast` (the cast answers the source plus 0x100 or null),
-//! `TESForm::CopyAllComponents`, `operator delete`, the record writer's `AddChunk` (other families',
+//! `TESForm::CopyAllComponents`, `operator delete`, the destructor's calls into other families, the record writer's `AddChunk` (other families',
 //! going by address to the stand-ins), the getters and setters no family holds, the data handler's
 //! `GetNextID` and the form's vtable slot +0x128. Objects are filled with 0x6b6b6b6b.
 
@@ -46,13 +46,36 @@ fn stand_ins(e: &mut Engine, addresses: &[u32]) {
 
 #[test]
 fn magic_scalar_delete() {
+    // The calls `00402d50` makes into families this test does not name.
+    const MEMBER_DESTRUCTORS: [u32; 10] = [
+        0x0040_2c40,
+        0x0047_b520,
+        0x0047_5380,
+        0x0048_eaf0,
+        0x0047_a1a0,
+        0x0048_a490,
+        0x0048_3710,
+        0x0040_a1c0,
+        0x0059_1300,
+        0x0050_e9f0,
+    ];
+    const OBJECT_SIZE: u32 = 0xd0;
+    const EFFECT_LIST_NODE: u32 = 0x40;
+    const NODE_NEXT: u32 = 4;
     Diff::new(entry!(0x0040_2b10, alchemy_item::scalar_delete(Ptr, u32) -> Ptr))
         .family(&magic::MAGIC)
+        .family(&leaf::LEAVES)
         .goes_by_address(&[0x0040_1030])
+        .goes_by_address(&MEMBER_DESTRUCTORS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 0xffff_fffe, 0xffff_ffff])])
         .setup(|e, c| {
-            stand_ins(e, &[0x0040_2d50, 0x0040_1030]);
-            vec![object(e, 0x20), c.word(0)]
+            stand_ins(e, &[0x0040_1030]);
+            stand_ins(e, &MEMBER_DESTRUCTORS);
+            let this = object(e, OBJECT_SIZE);
+            // An empty effect list: no item and no next node.
+            e.mem.set_u32(this + EFFECT_LIST_NODE, 0);
+            e.mem.set_u32(this + EFFECT_LIST_NODE + NODE_NEXT, 0);
+            vec![this, c.word(0)]
         })
         .run()
         .assert_same();

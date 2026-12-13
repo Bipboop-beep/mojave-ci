@@ -96,8 +96,13 @@ const PLAYER: u32 = 0x011d_ea3c;
 const FTOL: u32 = 0x00ec_62c0;
 const EFFECT_ITEM_SETTING: u32 = 0x0082_5c00;
 const SETTING_HAS_FLAG: u32 = 0x0040_3e60;
-const EXPLOSION_FORCE: u32 = 0x0064_9300;
-const GET_MAGIC_EFFECT_COST: u32 = 0x0064_90b0;
+const FORCE_FALL_SCALE: u32 = 0x011d_1ce8;
+const FORCE_BASE: u32 = 0x011d_1bb0;
+const FORCE_PER_VALUE: u32 = 0x011d_1cd0;
+const DUR_MAG_BASE_COST_MULT: u32 = 0x011d_1998;
+const COST_SCALE: u32 = 0x011d_198c;
+const POWF: u32 = 0x004d_d130;
+const FLOAT_MAX: u32 = 0x0040_4010;
 const SETTING_BASE_COST: u32 = 0x0063_9b20;
 const PHANTOM_INFO_CONSTRUCT: u32 = 0x0056_e4e0;
 const PHANTOM_INFO_DESTRUCT: u32 = 0x0056_d730;
@@ -268,19 +273,19 @@ fn a_body_gets_the_explosions_impulse() {
     .inputs(&[Input::Flag, Input::F32])
     .setup(|e, case| {
         constants(e);
+        let positive = case.word(0) != 0;
         settings(
             e,
             &[
                 (AREA_FACTOR, 1.0),
                 (FORCE_LIMIT_SETTING, 3.0),
                 (FORCE_SCALE_SETTING, 0.5),
+                (FORCE_FALL_SCALE, 1.0),
+                (FORCE_BASE, if positive { 5.0 } else { -5.0 }),
+                (FORCE_PER_VALUE, 0.5),
             ],
         );
         e.register_double(FTOL, |_, _| ret(2));
-        let positive = case.word(0) != 0;
-        e.register_double(EXPLOSION_FORCE, move |_, _| {
-            st0(if positive { 5.0 } else { 0.0 })
-        });
         let source_point = e.mem.alloc(0xc);
         e.mem.set_u32(source_point, 0x1111);
         e.mem.set_u32(source_point + 4, 0x2222);
@@ -372,10 +377,12 @@ fn an_actor_explosion_pushes_or_knocks_down() {
                 (FORCE_LIMIT_SETTING, 100.0),
                 (FORCE_SCALE_SETTING, 1.0),
                 (PUSH_THRESHOLD_SETTING, if w & 1 != 0 { 1.0 } else { 100.0 }),
+                // 18 less the actor value 0x40 times 0.25: a force of 2.
+                (FORCE_BASE, 18.0),
+                (FORCE_PER_VALUE, 0.25),
             ],
         );
         e.register_double(FTOL, |_, _| ret(2));
-        e.register_double(EXPLOSION_FORCE, |_, _| st0(2.0));
         let actor = object(
             e,
             &[
@@ -466,7 +473,7 @@ fn an_explosion_makes_its_phantom_and_tests_the_actors() {
         0x00c9_f530,
         0x00ec_62c0,
     ])
-    .goes_by_address(&[0x0063_9b20, 0x00c8_5810])
+    .goes_by_address(&[0x0063_9b20, 0x00c8_5810, POWF, FLOAT_MAX])
     .goes_by_address(&[SETTING_HAS_FLAG])
     .goes_by_address(&[0x005d_be10, 0x00c9_f420])
     .goes_by_address(&[0x005d_be10, 0x00c9_f420])
@@ -475,13 +482,20 @@ fn an_explosion_makes_its_phantom_and_tests_the_actors() {
         constants(e);
         e.map(0x011d_e000, 0x1000);
         e.mem.set_u32(PLAYER, 0);
-        settings(e, &[(AREA_FACTOR, 1.0)]);
+        settings(
+            e,
+            &[
+                (AREA_FACTOR, 1.0),
+                (DUR_MAG_BASE_COST_MULT, 7.0),
+                (COST_SCALE, 1.0),
+            ],
+        );
+        e.register_double(POWF, |_, a| st0(f64::from(f32::from_bits(a[0]))));
         let flagged = case.word(0) != 0;
         e.register_double(EFFECT_ITEM_SETTING, |_, _| ret(0x4444));
         e.register_double(SETTING_HAS_FLAG, move |_, _| ret(u32::from(flagged)));
         e.register_double(FTOL, |_, _| ret(2));
         e.register_double(SETTING_BASE_COST, |_, _| st0(1.0));
-        e.register_double(GET_MAGIC_EFFECT_COST, |_, _| st0(7.0));
         e.register_double(PHANTOM_INFO_CONSTRUCT, ok);
         e.register_double(POINT_SUM, |e, a| {
             for i in 0..3 {

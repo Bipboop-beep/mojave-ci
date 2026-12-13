@@ -2429,7 +2429,11 @@ pub fn modelloader_destruct_11(e: &mut Engine, this: Ptr) {
     ))
     .ptr::<()>();
     e.vcall(instance.addr(), SLOT, &args![this]);
-    e.call(0x0040_4950, &args![this]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_4950,
+        crate::magic::effect_processing::effectitem_destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0044f560

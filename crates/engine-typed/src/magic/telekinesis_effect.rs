@@ -64,7 +64,7 @@ const DEFAULT_HOLD_DISTANCE: u32 = 0x0102_2958;
 const HIT_EFFECT_SCALE: u32 = 0x0101_2054;
 
 /// The address of a setting's value (`00403e20`).
-fn setting_address(e: &mut Engine, setting: u32) -> u32 {
+pub(crate) fn setting_address(e: &mut Engine, setting: u32) -> u32 {
     engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x0040_3e20,

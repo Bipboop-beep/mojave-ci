@@ -35,10 +35,7 @@ const MAGIC_FOG_PROJECTILE_SECOND_VTABLE: u32 = 0x0107_ad78;
 /// (`0081e980`), `InitLoadGame` (`0081ea40`); `MobileObject::FinishInitLoadGame`
 /// (`00932520`).
 const MAGIC_PROJECTILE_CONSTRUCTOR: u32 = 0x0081_dd00;
-const MAGIC_PROJECTILE_DESTRUCTOR: u32 = 0x0081_de70;
 const CHECK_SHOT_BEHIND_WALL: u32 = 0x0081_eba0;
-const MAGIC_PROJECTILE_SAVE_GAME: u32 = 0x0081_e8c0;
-const MAGIC_PROJECTILE_LOAD_GAME: u32 = 0x0081_e980;
 /// `0081e570` / `00570f70`: the constructor's two alternatives for its eleventh word.
 const PROJECTILE_WITHOUT_LOCATION: u32 = 0x0081_e570;
 const SOUND_HANDLE_IS_VALID: u32 = 0x00ad_8ce0;
@@ -376,7 +373,11 @@ pub fn fn_008196e0(e: &mut Engine, this: Ptr) {
         0x0048_3710,
         crate::dispatch::refs::nothing_1(e, crate::word_as(handle))
     );
-    e.call(MAGIC_PROJECTILE_DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0081_de70,
+        crate::magic::effect_processing::magic_projectile_destructor(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00819830
@@ -1203,7 +1204,15 @@ fn fog_move(e: &mut Engine, this: Ptr, time: f32) {
 // Typed from 0081ade0
 pub fn magic_fog_projectile_save_game(e: &mut Engine, this: Ptr, buffer: u32) {
     let base = this.addr();
-    e.call(MAGIC_PROJECTILE_SAVE_GAME, &args![this, buffer]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0081_e8c0,
+        crate::magic::effect_processing::magic_projectile_save_game(
+            e,
+            crate::word_as(this),
+            crate::word_as(buffer)
+        )
+    );
     for offset in [0xa8u32, 0x88, 0xac] {
         typed_call!(
             crate::forms::FAMILY,
@@ -1357,7 +1366,16 @@ pub fn fn_0081afa0(e: &mut Engine, this: Ptr, buffer: u32, version: u32) {
     let base = this.addr();
     typed_call!(FAMILY, 0x0081_9830, fn_00819830(e, this));
     e.vcall(base, 0x1c4, &[]);
-    e.call(MAGIC_PROJECTILE_LOAD_GAME, &args![this, buffer, version]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0081_e980,
+        crate::magic::effect_processing::magicprojectile_update_mobile_object_load_game(
+            e,
+            crate::word_as(this),
+            crate::word_as(buffer),
+            crate::word_as(version)
+        )
+    );
     for offset in [0xa8u32, 0x88, 0xac] {
         typed_call!(
             crate::forms::FAMILY,

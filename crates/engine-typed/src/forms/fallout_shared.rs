@@ -762,8 +762,26 @@ pub fn clear_weapon_components(e: &mut Engine, this: u32) {
     ] {
         e.vcall(at(this, offset), 4, &[]);
     }
-    e.call(0x0040_37f0, &args![at(this, 0x35c), 0u32, 0u32]);
-    e.call(0x0040_37f0, &args![at(this, 0x368), 0u32, 0u32]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(at(this, 0x35c)),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
+    );
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(at(this, 0x368)),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
+    );
 }
 
 // Typed from 0051db00

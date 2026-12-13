@@ -14,7 +14,11 @@ pub fn scalar_deleting_destructor_2(e: &mut Engine, this: Ptr, flags: u32) -> Pt
 
 // Typed from 004049a0
 pub fn setting_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0040_4950, &args![this]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_4950,
+        crate::magic::effect_processing::effectitem_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -226,7 +230,14 @@ pub fn bs_temp_effect_geometry_decal_scalar_deleting_destructor(
     flags: u32,
 ) -> Ptr {
     const OBJECT_BYTES: u32 = 0x64;
-    e.call(0x0068_8770, &args![this]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0068_8770,
+        crate::magic::effect_processing::bs_temp_effect_geometry_decal_destruct(
+            e,
+            crate::word_as(this)
+        )
+    );
     release_after_destruction(e, this, flags, Storage::Sized(OBJECT_BYTES))
 }
 

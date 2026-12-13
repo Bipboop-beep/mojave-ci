@@ -42,7 +42,6 @@ const PLAYER_FADE_OUT_VALUE: u32 = 0x0107_a214;
 const MINUS_ONE: u32 = 0x0101_2054;
 /// `MagicModelHitEffect::MagicModelHitEffect_ov2` (`0081c720`, `thiscall`,
 /// `RET 0xC`: actor, model path, `float`).
-const MAGIC_MODEL_HIT_EFFECT_CONSTRUCTOR: u32 = 0x0081_c720;
 const PROCESS_LISTS: u32 = 0x011e_0e80;
 
 /// The effect's target as an actor: null without a magic target, otherwise
@@ -244,11 +243,18 @@ pub fn invisibility_effect_finish(e: &mut Engine, this: Ptr) {
             .wrapping_add(0x18);
             let minus_one = x87_quiet_bits(e.mem.u32(MINUS_ONE));
             let path = e.vcall(model, 0x14, &[]).u32();
-            e.call(
-                MAGIC_MODEL_HIT_EFFECT_CONSTRUCTOR,
-                &args![block, actor, path, minus_one],
+            engine_core::typed_call!(
+                crate::magic::FAMILY,
+                0x0081_c720,
+                crate::magic::effect_processing::magic_model_hit_effect_magic_model_hit_effect_ov2(
+                    e,
+                    crate::word_as(block),
+                    crate::word_as(actor),
+                    crate::word_as(path),
+                    crate::word_as(minus_one)
+                )
             )
-            .u32()
+            .addr()
         } else {
             0
         };

@@ -331,6 +331,7 @@ fn destructor_releases_everything() {
         .goes_by_address(&[0x0081_9830])
         .goes_by_address(&[0x0040_3e20, 0x0048_3710, 0x0080_fcc0])
         .goes_by_address(&[0x0091_85e0])
+        .goes_by_address(&[0x0081_de70])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             let sound_valid = case.word(0) != 0;
@@ -701,6 +702,7 @@ fn save_and_load_the_records() {
     .goes_by_address(&[0x0048_4ce0, 0x0048_4d20, 0x0081_0fd0, 0x0082_5c00])
     .goes_by_address(&[super::SAVE_VERSION])
     .goes_by_address(&[0x0085_79b0])
+    .goes_by_address(&[0x0081_e8c0])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         let version_old = case.word(0) != 0;
@@ -744,6 +746,7 @@ fn load_reads_the_records() {
         .goes_by_address(&[0x0081_aa80])
         .goes_by_address(&[super::SAVE_VERSION])
         .goes_by_address(&[0x0085_79e0])
+        .goes_by_address(&[0x0081_e980])
         .inputs(&[Input::Of(&[0x2f, 0x71]), Input::Flag])
         .setup(|e, case| {
             let version = case.word(0) as u8;

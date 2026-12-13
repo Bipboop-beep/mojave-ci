@@ -60,9 +60,12 @@ fn release_handle(e: &mut Engine, import: u32, slot: u32) {
 
 fn remove_setting(e: &mut Engine, setting: u32, collection: super::static_settings::Collection) {
     const REMOVE_SLOT: u32 = 8;
-    const BASE_DESTRUCTOR: u32 = 0x0040_4950;
     collection.visit(e, setting, REMOVE_SLOT);
-    e.call(BASE_DESTRUCTOR, &args![setting]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_4950,
+        crate::magic::effect_processing::effectitem_destruct(e, crate::word_as(setting))
+    );
 }
 fn drop_ini_setting(e: &mut Engine, setting: u32) {
     remove_setting(e, setting, super::static_settings::INI);

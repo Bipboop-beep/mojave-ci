@@ -33,8 +33,11 @@ impl InitDiff for Diff {
         const PAGE_SIZE: u32 = 0x1000;
         const GLOBALS: u32 = 0x011d_b000;
         const GLOBALS_SIZE: u32 = 2 * PAGE_SIZE;
+        // 00403a70 leaves only 0 or 1 in AL (00403a74, 00403a96, 00403a9a) above whatever its
+        // shift left in EAX, and the initializers store AL as it is (00f966a2).
         self.common()
-            .inputs(&[Input::Of(&[0xabcd_ef00, 0x1234_567f, 0xdead_beff])])
+            .inputs(&[Input::Of(&[0xabcd_ef00, 0x1234_5601, 0xdead_be01])])
+            .goes_by_address(&[REGISTER])
             .setup(|e, c| {
                 e.map(GLOBALS, GLOBALS_SIZE);
                 e.map(RESULT, PAGE_SIZE);

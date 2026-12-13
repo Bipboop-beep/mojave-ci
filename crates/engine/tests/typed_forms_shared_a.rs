@@ -432,6 +432,7 @@ fn load_full_name() {
             if case.word(0) == 0 { 0 } else { file },
         ]
     })
+    .goes_by_address(&[0x0040_37f0])
     .run()
     .assert_same();
 }
@@ -443,7 +444,7 @@ fn copy_full_name() {
         form_components::copy_full_name(u32, u32)
     ))
     .forms()
-    .goes_by_address(&[0x0040_8da0])
+    .goes_by_address(&[0x0040_8da0, 0x0040_37f0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         world(e, 0);

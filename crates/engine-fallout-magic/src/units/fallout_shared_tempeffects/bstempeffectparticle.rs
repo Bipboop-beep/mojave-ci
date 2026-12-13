@@ -1182,7 +1182,7 @@ fn impact_sound(e: &mut Engine, data: u32, second: bool) -> u32 {
 /// made to follow the object and played (`Sound1` +0x5C, `Sound2` +0x68).
 pub fn fn_0068a600(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    bs_temp_effect_particle_stop_sounds(e, this);
+    e.inline_helper().call(0x0068_a850, &args![this]);
     if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x18)) == 0 {
         return;
     }

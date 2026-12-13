@@ -73,8 +73,9 @@ const ACTOR_360_FN: u32 = 0x00ff_2108;
 const ACTOR_3E4_FN: u32 = 0x00ff_210c;
 const CASTER_CAST_FN: u32 = 0x00ff_2110;
 const PLAYER_VALUE_FN: u32 = 0x00ff_2114;
-/// The upper bytes of `EAX` that the stand-ins returning a byte leave behind.
-const BYTE_NOISE: u32 = 0x5a5a_5a00;
+/// `TESCondition`'s list comparison (the scripts family's), which the effect items' comparison
+/// asks.
+const CONDITIONS_DIFFER: u32 = 0x0068_0b70;
 const SPELL_1C_FN: u32 = 0x00ff_2118;
 const SPELL_20_FN: u32 = 0x00ff_211c;
 const EFFECT_COPY_FN: u32 = 0x00ff_2120;
@@ -305,11 +306,9 @@ fn world(e: &mut Engine) {
     e.register(0x0040_1030, |_, _| ret(0));
     // The active effect's update: the seconds kept as elapsed, then done (bit 0), marked for removal
     // (bit 1) or a dispel asked of its target (bit 2).
-    // Two effect items differ when their first words do. The answer is a byte (`AL`): the rest of
-    // `EAX` is noise, so a reader of the whole word differs.
-    e.register(0x0040_42a0, |e, a| {
-        ret(BYTE_NOISE | u32::from(e.mem.u32(a[0]) != e.mem.u32(a[1])))
-    });
+    // The effect items' comparison (`004042a0`, native) asks whether their conditions differ: the
+    // items here have none.
+    e.register_double(CONDITIONS_DIFFER, |_, _| ret(0));
     // The format writes its words, so that the message shows which text and name it was.
     e.register(0x0040_6d00, |e, a| {
         e.mem.set_u32(a[0], a[2]);
@@ -418,11 +417,10 @@ fn alchemy(e: &mut Engine, word_a0: u32) -> u32 {
     item
 }
 
-/// An effect item: its first word (what the comparison reads) and its setting of `flags`.
+/// An effect item: its magnitude (where two of the tests' items differ) and its setting of `flags`.
 fn item(e: &mut Engine, word: u32, flags: u32) -> u32 {
     let setting = block(e, 0xb0, &[]);
     e.mem.set_u32(setting + SETTING_FLAGS, flags);
-    // The magnitude is also the word the stand-ins read.
     block(e, 0x24, &[word, 0x11, 0x22, 0, 0x33, setting])
 }
 
@@ -503,6 +501,9 @@ fn matching_list(e: &mut Engine, spell_item: u32, variant: u32) -> u32 {
     given
 }
 
+/// The CRT's float to integer conversion.
+const FLOAT_TO_INTEGER: u32 = 0x00ec_62c0;
+
 /// The effect setting's getter, which the interface family's functions read in place.
 const IN_PLACE: &[u32] = &[0x0082_5c00];
 
@@ -531,6 +532,9 @@ impl TargetFamilies for Diff {
             .family(&process::PROCESS)
             // The allocator and the form lookup: their families' own tests run them.
             .goes_by_address(&[0x0040_1000, 0x0040_1030, 0x0048_39c0, 0x004f_5d90])
+            .goes_by_address(&[CONDITIONS_DIFFER])
+            // The float conversion an effect item's cost floors through.
+            .goes_by_address(&[FLOAT_TO_INTEGER])
     }
 
     fn target(self) -> Diff {
@@ -1065,6 +1069,7 @@ fn magic_target_extend_matching_durations() {
         target::extend_matching(Ptr<target::MagicTarget>, u32, u32, u32) -> bool
     ))
     .target()
+    .goes_by_address(&[0x0058_cba0])
     .inputs(&[Input::F32, Input::F32, Input::Of(NAN_CHOICES)])
     .max_cases(700)
     .float_sweep(200)
@@ -2253,6 +2258,7 @@ fn magic_target_dispel_queued_spells() {
     ))
     .target()
     .goes_by_address(&[0x0063_9b40])
+    .goes_by_address(&[0x0058_cba0])
     .inputs(&[Input::Of(CHOICES_16), Input::Of(&[0, 1])])
     .setup(|e, case| {
         world(e);

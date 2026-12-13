@@ -81,6 +81,54 @@ fn block(e: &mut Engine, size: u32, words: &[u32]) -> u32 {
     at
 }
 
+/// What `MagicProjectile::~MagicProjectile` (`0081de70`, native) calls on a projectile without
+/// a process or a model (its `+0x68` and `+0xa0` zero): whether the game is clearing its data, the
+/// other mobile objects' clean-up and the `MobileObject` destructor.
+const PROJECTILE_DESTRUCTOR_CALLS: [u32; 3] = [0x0042_26e0, 0x0092_ed60, 0x0092_ec40];
+
+/// Lets `MagicProjectile::~MagicProjectile` run: the game's pointer mapped and each of
+/// [`PROJECTILE_DESTRUCTOR_CALLS`] answering 0.
+fn projectile_destructor_calls(e: &mut Engine) {
+    const GAME: u32 = 0x011c_3f2c;
+    if !e.mem.is_mapped(GAME) {
+        e.map(GAME, 4);
+    }
+    for addr in PROJECTILE_DESTRUCTOR_CALLS {
+        e.register_double(addr, |_, _| ret(0));
+    }
+}
+
+/// The archetypes' flag rows that `00403c80` (native) tests a mask against: one word every 16
+/// bytes from `01183328`.
+const ARCHETYPE_FLAGS: u32 = 0x0118_3328;
+const ARCHETYPE_ROW: u32 = 16;
+
+/// Sets each `(archetype, flags)` row of [`ARCHETYPE_FLAGS`].
+fn archetype_flags(e: &mut Engine, rows: impl IntoIterator<Item = (u32, u32)>) {
+    for (archetype, flags) in rows {
+        let row = ARCHETYPE_FLAGS + ARCHETYPE_ROW * archetype;
+        if !e.mem.is_mapped(row) {
+            e.map(row, 4);
+        }
+        e.mem.set_u32(row, flags);
+    }
+}
+
+/// What `EffectItem::GetRawCost` (`00403f00`, native) calls by address to compute a raw cost
+/// below 0.0 again: the setting's base cost, a game setting's value and the larger float; and the
+/// float conversion `EffectItem::GetCost` (`00403f80`, native) floors through. An effect with a
+/// duration also asks `powf` (`004dd130`, the dispatch family's).
+const ITEM_COST_CALLS: [u32; 4] = [0x0063_9b20, 0x0040_3e20, 0x0040_4010, 0x00ec_62c0];
+
+/// The raw cost's stand-ins: every base cost -1.0, every game setting 1.0. The larger float
+/// (`00404010`) runs translated.
+fn item_cost_calls(e: &mut Engine) {
+    let setting_value = e.mem.alloc(4);
+    e.mem.set_f32(setting_value, 1.0);
+    e.register_double(ITEM_COST_CALLS[0], |_, _| st0(-1.0));
+    e.register_double(ITEM_COST_CALLS[1], move |_, _| ret(setting_value));
+}
+
 const SETTING_FLAG: u32 = 0x0040_3e60;
 const SETTING_ACTOR_VALUE: u32 = 0x0058_6150;
 const CHUNK_SIZE: u32 = 0x0040_1660;
@@ -317,3 +365,6 @@ mod telekinesis;
 // The summon creature effect.
 #[path = "typed_magic/summon_creature.rs"]
 mod summon_creature;
+
+#[path = "typed_magic/effect_processing.rs"]
+mod effect_processing;

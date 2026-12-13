@@ -1995,6 +1995,7 @@ fn voice_type_editor_id_setters() {
         let id = e.mem.alloc(8);
         vec![this, id]
     })
+    .goes_by_address(&[0x0040_37f0])
     .run()
     .assert_same();
     Diff::new(entry!(0x005f_0060, run_005e::voice_type_editor_id(Ptr) -> u32))

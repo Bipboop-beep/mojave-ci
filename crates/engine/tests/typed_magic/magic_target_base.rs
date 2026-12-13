@@ -102,10 +102,11 @@ fn magic_target_deletes() {
     ))
     .family(&magic::MAGIC)
     .goes_by_address(&[0x0040_1030])
+    .goes_by_address(&super::PROJECTILE_DESTRUCTOR_CALLS)
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         e.mem.map(BLOCK, 0x1000);
-        e.register_double(0x0081_de70, nothing);
+        super::projectile_destructor_calls(e);
         e.register_double(0x0040_1030, nothing);
         vec![BLOCK + c.word(0) * 0x200, c.word(1)]
     })
@@ -119,10 +120,12 @@ fn magic_projectile_destruct_forward() {
         0x0082_2a00,
         magic_target_base::magic_projectile_destruct_forward(Ptr)
     ))
+    .family(&magic::MAGIC)
+    .goes_by_address(&super::PROJECTILE_DESTRUCTOR_CALLS)
     .inputs(&[Input::Word])
     .setup(|e, c| {
         e.mem.map(BLOCK, 0x1000);
-        e.register_double(0x0081_de70, nothing);
+        super::projectile_destructor_calls(e);
         vec![BLOCK + c.word(0) % 0x800]
     })
     .run()

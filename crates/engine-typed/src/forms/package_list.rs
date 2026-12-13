@@ -58,7 +58,6 @@ const TYPE_TES_PACKAGE: u32 = 0x0118_46a0;
 const TYPE_TES_OBJECT_REFR: u32 = 0x0118_41cc;
 const TYPE_ACTOR: u32 = 0x0118_46d4;
 /// `BSString` on the stack (8 bytes): its constructor, its set (text, 0), its destructor.
-const STRING_SET: u32 = 0x0040_37f0;
 /// The warning logger (cdecl: format, words), which a fix may replace: called by address.
 const WARNING: u32 = 0x005b_5e40;
 /// `MASTERFILE: Could not find Package (%08X) for %s.` and "UNKNOWN form".
@@ -312,7 +311,16 @@ pub fn init_item(e: &mut Engine, this: u32, owner: u32) {
             if owner != 0 {
                 e.vcall(owner, 0x90, &args![name]);
             } else {
-                e.call(STRING_SET, &args![name, TEXT_UNKNOWN_FORM, 0u32]);
+                engine_core::typed_call!(
+                    crate::magic::FAMILY,
+                    0x0040_37f0,
+                    crate::magic::effect_processing::bs_string_set(
+                        e,
+                        crate::word_as(name),
+                        crate::word_as(TEXT_UNKNOWN_FORM),
+                        crate::word_as(0u32)
+                    )
+                );
             }
             let text = e.mem.u32(name.addr());
             e.call(WARNING, &args![TEXT_NO_PACKAGE, id, text]);

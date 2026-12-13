@@ -29,7 +29,6 @@ const TYPE_BASE_FORM_COMPONENT: u32 = 0x0118_3040;
 const TYPE_TES_FULL_NAME: u32 = 0x0118_3158;
 /// The name string, a `BSStringT<char>` at +4 of `TESFullName`.
 const NAME: u32 = 4;
-const NAME_SET: u32 = 0x0040_37f0;
 const HEALTH_FORM_VTABLE: u32 = 0x0101_cb94;
 /// `TESHealthForm`'s health and its starting value (`TESHealthForm::InitializeDataComponent`, Xbox
 /// PDB, `00487220`).
@@ -130,7 +129,16 @@ pub fn copy_full_name(e: &mut Engine, this: u32, other: u32) {
         0x0040_8da0,
         crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(source))
     );
-    e.call(NAME_SET, &args![this.wrapping_add(NAME), text, 0u32]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(this.wrapping_add(NAME)),
+            crate::word_as(text),
+            crate::word_as(0u32)
+        )
+    );
 }
 
 // Typed from 00487140

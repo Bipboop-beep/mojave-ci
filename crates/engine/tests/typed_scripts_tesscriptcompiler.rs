@@ -394,7 +394,7 @@ fn compile_data_constructs_and_destructs() {
         >
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0040_3d30, 0x005a_aee0, 0x0096_a2d0])
+    .goes_by_address(&[0x0040_3d30, 0x005a_aee0, 0x0096_a2d0, 0x0040_37f0])
     .goes_by_address(&[0x0040_37b0])
     .inputs(&[])
     .setup(|e, _| {
@@ -418,7 +418,7 @@ fn compile_data_constructs_and_destructs() {
         0x005a_e6c0,
         0x005a_e730,
     ])
-    .goes_by_address(&[0x0040_37d0])
+    .goes_by_address(&[0x0040_37d0, 0x0040_37f0])
     .inputs(&[])
     .setup(|e, _| {
         world(e);
@@ -743,7 +743,7 @@ fn compile_partial_script_names_and_runs_the_compile() {
         0x005a_e5c0,
         0x005a_eb90,
     ])
-    .goes_by_address(&[0x0043_8390])
+    .goes_by_address(&[0x0043_8390, 0x0040_37f0])
     .goes_by_address(&[0x005d_43c0])
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
@@ -789,7 +789,7 @@ fn get_next_expression_reads_command_lines() {
         0x005a_f5f0,
         0x00ec_6130,
     ])
-    .goes_by_address(&[0x0046_4f30, 0x0061_3790])
+    .goes_by_address(&[0x0046_4f30, 0x0061_3790, 0x0040_37f0])
     .goes_by_address(&[VSPRINTF])
     .goes_by_address(&[0x0040_37b0, 0x0040_37d0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
@@ -984,7 +984,7 @@ fn get_referenced_object_finds_or_adds_objects() {
         0x005a_fe10,
         0x00ec_43fb,
     ])
-    .goes_by_address(&[0x005d_43c0])
+    .goes_by_address(&[0x005d_43c0, 0x0040_37f0])
     .goes_by_address(&[0x0050_0910])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .setup(|e, case| {
@@ -1406,7 +1406,7 @@ fn compile_line_compiles_each_kind_of_line() {
         0x00ec_43fb,
         0x00ec_67aa,
     ])
-    .goes_by_address(&[0x005e_28b0])
+    .goes_by_address(&[0x005e_28b0, 0x0040_37f0])
     .goes_by_address(&[0x0046_4f30])
     .goes_by_address(&[VSPRINTF])
     .goes_by_address(&[0x0040_37b0, 0x0040_37d0])

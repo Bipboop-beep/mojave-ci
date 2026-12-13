@@ -38,7 +38,15 @@ pub fn effect_item_construct(e: &mut Engine, this: Ptr, setting: u32) -> Ptr {
         0x0068_0890,
         crate::forms::conditions::construct(e, crate::word_as(this.addr() + FIELD_1C))
     );
-    e.call(0x0040_3be0, &args![this, setting]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_3be0,
+        crate::magic::effect_processing::update_word_at_9_c(
+            e,
+            crate::word_as(this),
+            crate::word_as(setting)
+        )
+    );
     this
 }
 
@@ -50,7 +58,15 @@ pub fn test_word_at_98(e: &mut Engine, this: Ptr) -> bool {
         0x0081_0fd0,
         crate::magic::magic_ball_projectile::fn_00810fd0(e, crate::word_as(this))
     );
-    e.call(0x0040_3c80, &args![index, ARGUMENT_2]).bool()
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_3c80,
+        crate::magic::effect_processing::get_flag_table(
+            e,
+            crate::word_as(index),
+            crate::word_as(ARGUMENT_2)
+        )
+    )
 }
 
 // Typed from 00403ca0
@@ -75,12 +91,28 @@ pub fn effect_item_copy_construct(e: &mut Engine, this: Ptr, source: u32) -> Ptr
         0x0082_5c00,
         crate::scene::frame::word_at_14(e, crate::word_as(source))
     );
-    e.call(0x0040_3be0, &args![this, setting]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_3be0,
+        crate::magic::effect_processing::update_word_at_9_c(
+            e,
+            crate::word_as(this),
+            crate::word_as(setting)
+        )
+    );
     e.mem.set_u32(
         this.byte_add(P_EFFECT_SETTING).addr(),
         (Ptr::<()>::new(0)).addr(),
     );
-    e.call(0x0040_4210, &args![this, source]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_4210,
+        crate::magic::effect_processing::effectitem_update_p_effect_setting(
+            e,
+            crate::word_as(this),
+            crate::word_as(source)
+        )
+    );
     this
 }
 
@@ -225,7 +257,16 @@ pub fn bs_string_append(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
         engine_core::typed::leaf::word_at_0(e, this)
     ));
     if chars.is_null() {
-        e.call(0x0040_37f0, &args![this, source, 0u32]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37f0,
+            crate::magic::effect_processing::bs_string_set(
+                e,
+                crate::word_as(this),
+                crate::word_as(source),
+                crate::word_as(0u32)
+            )
+        );
     } else {
         let length = engine_core::typed_call!(
             crate::forms::FAMILY,
@@ -249,7 +290,16 @@ pub fn bs_string_append(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
                 0x0055_9450,
                 engine_core::typed::leaf::word_at_0(e, this)
             ));
-            e.call(0x0040_37f0, &args![this, old_chars, new_length]);
+            engine_core::typed_call!(
+                crate::magic::FAMILY,
+                0x0040_37f0,
+                crate::magic::effect_processing::bs_string_set(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(old_chars),
+                    crate::word_as(new_length)
+                )
+            );
         }
         let old_length = engine_core::typed_call!(
             crate::magic::FAMILY,
@@ -284,7 +334,11 @@ pub fn effectitem_destruct(e: &mut Engine, this: Ptr) {
     ))
     .ptr::<()>();
     e.vcall(collection.addr(), SLOT, &args![this]);
-    e.call(0x0040_4950, &args![this]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_4950,
+        crate::magic::effect_processing::effectitem_destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00404a80
@@ -568,7 +622,11 @@ pub fn destruct_2(e: &mut Engine, this: Ptr) {
 pub fn destruct_3(e: &mut Engine, this: Ptr) {
     const FIELD_8: u32 = 8;
     let array = e.mem.u32(this.addr());
-    e.call(0x0068_2740, &args![array]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0068_2740,
+        crate::magic::effect_processing::destruct_2(e, crate::word_as(array))
+    );
     let next = e.mem.u32(this.addr() + FIELD_8);
     if next != 0 {
         engine_core::typed_call!(
@@ -778,11 +836,15 @@ pub fn bstempeffectdebris_construct(e: &mut Engine, this: Ptr) -> Ptr {
 
 // Typed from 00685d20
 pub fn bstempeffectgeometrydecal_query(e: &mut Engine, base: f32, exponent: i32) -> f32 {
-    e.call(
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
         0x0068_8f10,
-        &args![engine_core::x87::x87_quiet(base), exponent],
+        crate::magic::effect_processing::bstempeffectgeometrydecal_get(
+            e,
+            crate::word_as(engine_core::x87::x87_quiet(base)),
+            crate::word_as(exponent)
+        )
     )
-    .f32()
 }
 
 // Typed from 00688470
@@ -799,7 +861,17 @@ pub fn bs_dismember_skin_instance_construct(
     const FIELD_34: u32 = 0x34;
     const FIELD_38: u32 = 0x38;
     const FIELD_3C: u32 = 0x3c;
-    e.call(0x0068_84c0, &args![this, skin_data, root, bones]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0068_84c0,
+        crate::magic::effect_processing::ni_skin_instance_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(skin_data),
+            crate::word_as(root),
+            crate::word_as(bones)
+        )
+    );
     e.mem
         .set_u32(this.addr(), BS_DISMEMBER_SKIN_INSTANCE_VTABLE);
     e.mem.set_u32(this.addr() + FIELD_34, count);
@@ -911,7 +983,14 @@ pub fn bs_temp_effect_particle_destructor(e: &mut Engine, this: Ptr) {
     const FIELD_20: u32 = 0x20;
     let base = this.addr();
     e.mem.set_u32(base, VTABLE);
-    e.call(0x0068_a850, &args![this]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0068_a850,
+        crate::magic::effect_processing::bs_temp_effect_particle_stop_sounds(
+            e,
+            crate::word_as(this)
+        )
+    );
     let filename = e.mem.u32(base + FIELD_1C);
     if filename != 0 {
         let loader = e.mem.u32(MODEL_LOADER);
@@ -1010,7 +1089,15 @@ pub fn magic_hit_effect_destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.byte_add(P_TARGET).addr(), 0);
     let effect = e.mem.u32(this.byte_add(P_EFFECT).addr());
     if effect != 0 {
-        e.call(0x0081_b830, &args![Ptr::<()>::new(effect), this.addr()]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0081_b830,
+            crate::magic::effect_processing::magichiteffect_update_remove_hit_effect(
+                e,
+                crate::word_as(Ptr::<()>::new(effect)),
+                crate::word_as(this.addr())
+            )
+        );
     }
     e.mem.set_u32(this.byte_add(P_EFFECT).addr(), 0);
     engine_core::typed_call!(
@@ -1208,7 +1295,14 @@ pub fn magicprojectile_invoke_get_char_controller(e: &mut Engine, this: Ptr, sho
                 crate::word_as(controller)
             )
         );
-        e.call(0x0081_e730, &args![this]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0081_e730,
+            crate::magic::effect_processing::magicprojectile_invoke_fixed_string_construct(
+                e,
+                crate::word_as(this)
+            )
+        );
     }
 }
 
@@ -1299,7 +1393,11 @@ pub fn night_eye_effect_init_load_game(e: &mut Engine, this: Ptr, reference: u32
         )
     );
     if reference == e.mem.u32(PLAYER) {
-        e.call(0x0082_5990, &[]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0082_5990,
+            crate::magic::effect_processing::night_eye_effect_apply_visual_effect(e)
+        );
     }
 }
 
@@ -1319,7 +1417,11 @@ pub fn night_eye_effect_revert(e: &mut Engine, this: Ptr, reference: u32) {
         crate::cell_refs::fields::tes_save_load_game_read_u32_at_48(e, crate::word_as(save_load))
     ) && (reference == e.mem.u32(PLAYER))
     {
-        e.call(0x0082_5990, &[]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0082_5990,
+            crate::magic::effect_processing::night_eye_effect_apply_visual_effect(e)
+        );
     }
 }
 
