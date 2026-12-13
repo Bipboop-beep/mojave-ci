@@ -820,7 +820,16 @@ pub fn fn_005dbec0(e: &mut Engine, this: Ptr, output: Ptr) {
     e.with_stack(16, |e, weight| {
         let t = e.mem.f32(this.addr() + 0x40);
         fn_005dbf20(e, weight, t);
-        fn_005dbf70(e, output, this, Ptr::new(this.addr() + 0x10), weight);
+        const SECOND_VECTOR: u32 = 0x10;
+        e.inline_helper().call(
+            0x005d_bf70,
+            &args![
+                output,
+                this,
+                Ptr::<()>::new(this.addr() + SECOND_VECTOR),
+                weight
+            ],
+        );
     });
 }
 

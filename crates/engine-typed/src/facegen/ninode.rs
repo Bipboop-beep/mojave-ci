@@ -174,9 +174,6 @@ const ANIMATION_DATA_FORMAT: u32 = 0x0106_6208;
 const UNSET: u32 = 0x0102_31b0;
 const SLOT_EXPRESSION_VALUE: u32 = 0x94;
 const SLOT_PHONEME_VALUE: u32 = 0xa4;
-const EXPRESSION_NAME: u32 = 0x005d_d830;
-const MODIFIER_NAME: u32 = 0x005d_d840;
-const PHONEME_NAME: u32 = 0x005d_d850;
 
 /// The address of field `offset` of `this`.
 #[inline(always)]
@@ -808,12 +805,13 @@ impl Value {
         }
     }
 
-    fn name(self) -> u32 {
-        match self {
-            Value::Expression => EXPRESSION_NAME,
-            Value::Modifier => MODIFIER_NAME,
-            Value::Phoneme => PHONEME_NAME,
-        }
+    fn name(self, e: &mut Engine, index: i32) -> u32 {
+        let category = match self {
+            Value::Expression => 0,
+            Value::Modifier => 1,
+            Value::Phoneme => 2,
+        };
+        super::morph::category_name(e, category, crate::word_as(index))
     }
 }
 
@@ -835,7 +833,7 @@ fn add_animation_value(e: &mut Engine, this: Ptr, strings: u32, value: Value, in
         leaf::word_at_0(e, at(this, ANIMATION_DATA))
     );
     let current = x87_store32(value.get(e, data, index));
-    let text = e.call(value.name(), &args![index]).u32();
+    let text = value.name(e, index);
     let line = e
         .call(NI_GET_VIEWER_STRING_FLOAT, &args![text, current])
         .u32();

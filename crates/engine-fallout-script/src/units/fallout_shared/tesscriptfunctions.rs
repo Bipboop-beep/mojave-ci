@@ -3356,7 +3356,10 @@ fn local_map_tile(e: &mut Engine, frame: &LocalMapFrame, index: i32) {
             e.call(NI_TEXTURING_PROPERTY_CONSTRUCT, &args![block]).u32()
         };
         let texture = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, texture_slot));
-        fn_005b8fc0(e, Ptr::new(property), texture);
+        e.inline_helper().call(
+            0x005b_8fc0,
+            &engine_core::args![Ptr::<()>::new(property), texture],
+        );
         e.call(
             NI_TEXTURING_PROPERTY_SET_BASE_CLAMP_MODE,
             &args![property, 0u32],

@@ -2981,7 +2981,10 @@ pub fn script_set_pos_function(e: &mut Engine, a: ScriptArgs) -> bool {
         e,
         a,
         TASK_SET_POSITION,
-        script_set_pos_base,
+        |e, reference, axis, value| {
+            e.inline_helper()
+                .call(0x005c_0740, &args![reference, u32::from(axis), value]);
+        },
         axis as u8,
         f32::from_bits(amount),
     )

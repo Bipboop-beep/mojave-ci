@@ -251,9 +251,6 @@ const INDEX_AT: u32 = 0x0065_78b0;
 /// The names: expressions, modifiers and phonemes (`005dd830`, `005dd840`, `005dd850`), the
 /// compare (`00404dc0`, 0 when equal), `"HairMorph"`, a name's text (`00464f30`) and the log print
 /// (`005b5e40`).
-const EXPRESSION_NAME: u32 = 0x005d_d830;
-const MODIFIER_NAME: u32 = 0x005d_d840;
-const PHONEME_NAME: u32 = 0x005d_d850;
 const NAME_COMPARE: u32 = 0x0040_4dc0;
 const HAIR_MORPH_NAME: u32 = 0x0106_5f4c;
 const PRINT: u32 = 0x005b_5e40;
@@ -505,11 +502,23 @@ pub fn statistical_entry(e: &mut Engine, this: Ptr, index: u32) -> u32 {
 
 /// Name `slot` of the head's table `category` (0 expressions, 1 modifiers, 2 phonemes, 3 the custom
 /// morph).
-fn category_name(e: &mut Engine, category: usize, slot: u32) -> u32 {
+pub(super) fn category_name(e: &mut Engine, category: usize, slot: u32) -> u32 {
     match category {
-        0 => e.call(EXPRESSION_NAME, &args![slot]).u32(),
-        1 => e.call(MODIFIER_NAME, &args![slot]).u32(),
-        2 => e.call(PHONEME_NAME, &args![slot]).u32(),
+        0 => typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_d830,
+            crate::scripts::lanes::expression_name(e, crate::word_as(slot))
+        ),
+        1 => typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_d840,
+            crate::scripts::lanes::modifier_name(e, crate::word_as(slot))
+        ),
+        2 => typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_d850,
+            crate::scripts::lanes::phoneme_name(e, crate::word_as(slot))
+        ),
         _ => typed_call!(FAMILY, 0x0066_1da0, custom_morph_name(e, slot)),
     }
 }

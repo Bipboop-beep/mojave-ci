@@ -8,7 +8,7 @@
 //! viewer strings call are doubles answering the case's words; the actor's process likewise. The
 //! morph pass the update runs is the real one (native on the typed side) over a node without
 //! children. Doubles stand in for the scene and the engine around the node: `NiNode`'s own parts,
-//! the allocator, the settings, the timer's frame time, the tests and lookups. Two of those are the
+//! the allocator, the settings, the tests and lookups. Two of those are the
 //! face family's own (the eye tracking and the coordinate cycle, [`STOOD_IN`]): the tests name the
 //! family without them ([`FACE`]), so their doubles run on both sides. Three bodies are folded with
 //! other classes (`00439920`, `0097ce70`, `009a0240`); their tests use a plain block.
@@ -16,6 +16,9 @@
 //! Floats: the distance limits and the scaled frame time run at the thread's precision (both
 //! control words run); the frame time, the scale, the distances and `fLastTime` try the awkward
 //! values too. NaN payloads may differ (`allow_nan_payloads`).
+
+#[path = "typed_facegen/morph_names.rs"]
+mod morph_names;
 
 use engine as _;
 use engine_core::prelude::*;
@@ -302,8 +305,6 @@ fn world(e: &mut Engine) {
         e.mem.set_u8(a[0] + 8, 0);
         ret(a[0])
     });
-    // The timer's frame time (its float at +0xc).
-    e.register(0x0084_d030, |e, a| st0(f64::from(e.mem.f32(a[0] + 0xc))));
     // The tests.
     e.register(0x0045_6610, |e, _| ret(knob(e, K_CULLED)));
     e.register(0x009d_7c60, |e, _| ret(knob(e, K_NODE_TEST)));
@@ -331,12 +332,10 @@ fn world(e: &mut Engine) {
     e.register(0x0082_5c00, |e, a| ret(e.mem.u32(a[0] + 8)));
     e.register(0x0041_3f40, |e, a| ret(e.mem.u32(a[0])));
     e.register(0x0043_b1b0, |_, a| ret(a[0] + 1));
-    // The viewer strings: the names, the lines, the array's add (recorded).
+    // The viewer uses the real name tables. Doubles format each line and record the array's add.
+    morph_names::install(e);
     e.register(0x00a7_d330, |_, a| ret(a[0] + 1));
     e.register(0x00a7_d550, |_, a| ret(a[0] ^ a[1]));
-    e.register(0x005d_d830, |_, a| ret(0x1000 + a[0]));
-    e.register(0x005d_d840, |_, a| ret(0x2000 + a[0]));
-    e.register(0x005d_d850, |_, a| ret(0x3000 + a[0]));
     e.register(0x0096_a610, |e, a| {
         let n = e.mem.u32(STRINGS);
         let text = e.mem.u32(a[1]);
@@ -1098,6 +1097,7 @@ fn facegen_ninode_clone() {
 fn facegen_ninode_viewer_strings() {
     Diff::new(entry!(0x0066_3d10, ninode::get_viewer_strings(Ptr<_>, u32)))
         .common()
+        .family(&engine_typed::scripts::SCRIPTS)
         .goes_by_address(&[0x0096_a610])
         .inputs(&[
             Input::Of(&[0, 1, 2]),

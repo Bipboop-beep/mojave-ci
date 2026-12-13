@@ -110,6 +110,20 @@ fn stub(e: &mut Engine, addresses: &[u32]) {
 /// The pages and the common stand-ins: the import slots answer 0, the setting methods hand back
 /// the address they were given, the float getter reads it.
 fn world(e: &mut Engine) {
+    world_with_scripts(e);
+    stub(
+        e,
+        &[
+            0x005b_9f80,
+            0x005c_5a60,
+            0x005d_c960,
+            0x005e_01b0,
+            0x0084_d030,
+        ],
+    );
+}
+
+fn world_with_scripts(e: &mut Engine) {
     for (page, len) in PAGES {
         e.map(*page, *len);
     }
@@ -195,10 +209,6 @@ fn world(e: &mut Engine) {
             0x004f_b090,
             0x0052_6eb0,
             0x0055_a2d0,
-            0x005b_9f80,
-            0x005c_5a60,
-            0x005d_c960,
-            0x005e_01b0,
             0x005e_0200,
             0x0065_19f0,
             0x0066_29f0,
@@ -241,7 +251,6 @@ fn world(e: &mut Engine) {
             0x0083_0640,
             0x0083_0660,
             0x0083_2010,
-            0x0084_d030,
             0x0085_26c0,
             0x0086_7090,
             0x0086_7da0,
@@ -2444,7 +2453,9 @@ fn idle_init_tes() {
 #[test]
 fn idle_init_scene_graph() {
     Diff::new(entry!(0x0086d590, unit::main_init_scene_graph(Ptr)))
+        .family(&engine_typed::scripts::SCRIPTS)
         .goes_by_address(&[
+            0x0087_7a30,
             0x0086_e520,
             0x0086_e4e0,
             0x0086_e500,
@@ -2491,7 +2502,7 @@ fn idle_init_scene_graph() {
         .goes_by_address(&[0x0043_8170, 0x004b_c3f0, 0x004b_c400])
         .goes_by_address(&[0x0043_81b0, 0x004d_c5c0, 0x004d_c650])
         .setup(|e, _| {
-            world(e);
+            world_with_scripts(e);
             e.mem.set_u32(ANSWER, 0);
             e.register(0x00aa_13e0, |e: &mut Engine, a: &[u32]| {
                 ret(e.mem.alloc(a[0].max(4)))
@@ -2506,6 +2517,16 @@ fn idle_init_scene_graph() {
             });
             let vtable_object = object(e, 0x400);
             let vtable = e.mem.u32(vtable_object);
+            const TEXTURING_CONSTRUCT: u32 = 0x00a6_aa40;
+            const MAPS: u32 = 0x1c;
+            const MAP_BYTES: u32 = 0x10;
+            e.register_double(TEXTURING_CONSTRUCT, move |e, args| {
+                let property = args[0];
+                e.mem.set_u32(property, vtable);
+                let map = e.mem.alloc(MAP_BYTES);
+                array(e, property + MAPS, 1, &[map]);
+                ret(property)
+            });
             for address in [
                 0x00a5_ecb0,
                 0x0087_8610,
@@ -2515,7 +2536,6 @@ fn idle_init_scene_graph() {
                 0x00c5_03d0,
                 0x00a8_7810,
                 0x00a7_5650,
-                0x00a6_aa40,
             ] {
                 e.register_double(address, move |e: &mut Engine, a: &[u32]| {
                     let block = a[0];
@@ -2566,7 +2586,6 @@ fn idle_init_scene_graph() {
                     0x004b_c450,
                     0x0043_9410,
                     0x004b_c320,
-                    0x005b_8fc0,
                     0x0060_aeb0,
                     0x004f_3200,
                     0x0057_cf00,
