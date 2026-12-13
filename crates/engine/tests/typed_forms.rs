@@ -3439,6 +3439,7 @@ fn apply_template_world(e: &mut Engine, words: [u32; 4]) -> Vec<u32> {
     if matches!(words[0], 0x2c | 0x2d) {
         leveled_template(e, c);
     }
+    let created = actor_data(e, 8) - 0x30;
     let actor = match words[1] {
         0 => 0,
         kind => {
@@ -3474,10 +3475,10 @@ fn apply_template_world(e: &mut Engine, words: [u32; 4]) -> Vec<u32> {
             e.mem.set_u32(a + 0x68, process);
             let base = form(e, 0x2a, 0, 0x501);
             e.mem.set_u32(a + 0x20, base);
-            // Its script (`004826d0`'s cast): the scriptable form, or none.
+            // SetObjectReference installs the newly created base before InitScript casts it.
             give_casts(
                 e,
-                base,
+                created,
                 &[TYPE_TES_FORM],
                 &[(TYPE_SCRIPTABLE_FORM, scriptable)],
             );
@@ -3499,7 +3500,6 @@ fn apply_template_world(e: &mut Engine, words: [u32; 4]) -> Vec<u32> {
         set_answer(e, 0x0041_21b0, flag);
         e.mem.set_u32(0x011c_5290, 0x55);
     }
-    let created = actor_data(e, 8) - 0x30;
     set_answer(e, 0x0046_5110, created);
     vec![c, actor]
 }
@@ -16892,6 +16892,7 @@ fn globals_load() {
         .goes_by_address(&[0x0048_5110, 0x0048_4ab0])
         .local_at(0x0047_2890, 1, 8)
         .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0, 0x0047_27f0])
+        .family(&leaf::LEAVES)
         .inputs(&[Input::Of(&[6, 7]), Input::Flag])
         .setup(|e, case| {
             world(e);
@@ -17564,6 +17565,7 @@ fn media_controller_load() {
         .local_at(0x0047_2890, 1, 0x10)
         .goes_by_address(&[0x0048_7050])
         .goes_by_address(&[0x0047_26b0, 0x0047_26f0, 0x0047_27f0])
+        .family(&leaf::LEAVES)
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             world(e);
@@ -18246,6 +18248,7 @@ fn media_ammo_effect_load() {
             .local_at(0x0047_2890, 1, 0x10)
             .goes_by_address(&[0x0048_7050])
             .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0])
+            .family(&leaf::LEAVES)
             .inputs(&[Input::Of(&[0])])
             .setup(move |e, _| {
                 world(e);
@@ -18826,6 +18829,7 @@ fn globals_load_jip_g52_seam() {
     Diff::new(entry!(0x005a_64b0, globals::load(Ptr, Ptr) -> bool))
         .goes_by_address(&[0x0048_5110])
         .goes_by_address(&[0x0047_2660, 0x0047_26b0])
+        .family(&leaf::LEAVES)
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             world(e);

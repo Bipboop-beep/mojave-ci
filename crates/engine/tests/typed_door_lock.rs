@@ -165,6 +165,7 @@ fn door_lock_constructor_and_destructor() {
         0x0056_7790,
         0x0056_7960,
         0x0056_79f0,
+        GET_LOCK,
         0x008d_6f30,
     ])
     .goes_by_address(&[0x0043_a2b0])
@@ -214,6 +215,7 @@ fn door_lock_set_from_door_ref() {
         0x0056_7790,
         0x0056_7960,
         0x0056_79f0,
+        GET_LOCK,
         0x008d_6f30,
     ])
     .goes_by_address(&[0x0043_a2b0])
@@ -287,7 +289,7 @@ fn door_lock_ignore_owned_cell() {
         door_lock::door_lock_can_actor_ignore_door_lock(Ptr<DoorLock>, u32, u32, bool) -> bool
     ))
     .family(&door_lock::DOOR_LOCK)
-    .goes_by_address(&[0x008d_6f30])
+    .goes_by_address(&[CELL_GET_OWNER, CELL_OWNED_BY_ACTOR, 0x008d_6f30])
     .inputs(&[
         Input::Of(&[0, 1]), // the actor's cell has an owner
         Input::Of(&[0, 1]), // it accepts the actor
@@ -435,7 +437,7 @@ fn door_lock_may_pass_and_unlock() {
         door_lock::fn_00502310(Ptr<DoorLock>, Ptr<ActorLockData>, bool) -> bool
     ))
     .family(&door_lock::DOOR_LOCK)
-    .goes_by_address(&[0x0040_1170])
+    .goes_by_address(&[0x0040_1170, CELL_GET_OWNER, CELL_OWNED_BY_BASE])
     .inputs(&[
         Input::Of(&[0, 1]), // data
         Input::Of(&[0, 1]), // lock

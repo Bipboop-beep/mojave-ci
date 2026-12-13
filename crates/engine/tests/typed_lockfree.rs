@@ -4442,6 +4442,7 @@ fn library_construct_float_ini_setting() {
         library::construct_float_ini_setting(Ptr, u32, u32) -> Ptr
     ))
     .library_case()
+    .family(&engine_typed::cell_refs::CELL_REFS)
     .goes_by_address(&[0x0040_e130])
     .inputs(&[Input::Word, Input::F32])
     .setup(|e, case| {
@@ -4454,8 +4455,13 @@ fn library_construct_float_ini_setting() {
         e.mem.set_u32(vt + 4, COLLECTION_FN + 4);
         let collection = filled(e, 8);
         e.mem.set_u32(collection, vt);
-        e.mem.set_u32(ANSWER, collection);
-        e.register(0x0044_f560, |e, _| ret(e.mem.u32(ANSWER)));
+        const SETTINGS_INSTANCE: u32 = 0x011f_96a0;
+        const ENSURE_COLLECTION: u32 = 0x0044_f570;
+        e.map(SETTINGS_INSTANCE & !0xfff, 0x1000);
+        e.register_double(ENSURE_COLLECTION, move |e, _| {
+            e.mem.set_u32(SETTINGS_INSTANCE, collection);
+            ret(0)
+        });
         let this = filled(e, 0xc);
         vec![this, case.word(0), case.words()[1]]
     })
