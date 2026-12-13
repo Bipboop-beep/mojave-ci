@@ -32,8 +32,6 @@ const ADD_ENTITY_BROAD_PHASE: u32 = 0x00cb_59f0;
 /// `00c9c040` (`this` = the body, `(world, shape)`) and the two callbacks `00d00640` (cdecl
 /// `(world, entity)`) and `00cffcf0` (cdecl `(entity)`) the shape change fires.
 const ENTITY_SET_CACHED_SHAPE_DATA: u32 = 0x00c9_c040;
-const WORLD_FIRE_SHAPE_SET: u32 = 0x00d0_0640;
-const ENTITY_FIRE_SHAPE_SET: u32 = 0x00cf_fcf0;
 const MOTION_GET_MASS: u32 = 0x00c8_6430;
 /// The cdecl helper `00d21960` (`(shape)`) answering a byte limit for the shape-key level.
 const SHAPE_KEY_LEVEL_LIMIT: u32 = 0x00d2_1960;
@@ -63,17 +61,11 @@ const SPHERE_MOTION_VTABLE: u32 = 0x010c_6d54;
 const MOTION_CONSTRUCT: u32 = 0x00c8_6530;
 /// `hkpEntity::isActive` (`00c9bff0`, `this` = the entity, `(out)`).
 const ENTITY_IS_ACTIVE: u32 = 0x00c9_bff0;
-/// `hkpWorldCallbackUtil::fireInactiveEntityMoved` (`00d017b0`, cdecl `(world, entity)`).
-const FIRE_INACTIVE_ENTITY_MOVED: u32 = 0x00d0_17b0;
 /// `hkpSimulation::collideEntitiesBroadPhaseDiscrete` (`00cf9c60`, cdecl
 /// `(entities, count, world)`).
 const COLLIDE_ENTITIES_BROAD_PHASE: u32 = 0x00cf_9c60;
 /// `hkpWorldOperationUtil::setRigidBodyMotionType` (`00cb6f70`, cdecl `(body, a, b, c)`).
 const SET_RIGID_BODY_MOTION_TYPE: u32 = 0x00cb_6f70;
-/// `hkpWorldCallbackUtil::fireEntitySetMotionType` (`00d006e0`) and
-/// `hkpEntityCallbackUtil::fireEntitySetMotionType` (`00cffda0`).
-const WORLD_FIRE_SET_MOTION_TYPE: u32 = 0x00d0_06e0;
-const ENTITY_FIRE_SET_MOTION_TYPE: u32 = 0x00cf_fda0;
 /// The `float` helpers of `createDynamicRigidMotion` (cdecl `(float, float)`, result in ST0).
 const FLOAT_MIN: u32 = 0x00c9_e0f0;
 const FLOAT_MAX: u32 = 0x00c9_8210;
@@ -284,9 +276,17 @@ pub fn rigid_body_set_shape(e: &mut Engine, this: Ptr, shape: Ptr) -> bool {
     }
     let world = e.mem.u32(t.wrapping_add(8));
     if world != 0 {
-        e.call(WORLD_FIRE_SHAPE_SET, &args![world, this]);
+        typed_call!(
+            FAMILY,
+            0x00d0_0640,
+            super::listeners::world_entity_shape_set(e, Ptr::new(world), this.addr())
+        );
     }
-    e.call(ENTITY_FIRE_SHAPE_SET, &args![this]);
+    typed_call!(
+        FAMILY,
+        0x00cf_fcf0,
+        super::listeners::entity_shape_set(e, this)
+    );
     let world = e.mem.u32(t.wrapping_add(8));
     if world != 0 {
         e.call(ADD_ENTITY_BROAD_PHASE, &args![world, this]);
@@ -383,7 +383,11 @@ pub fn rigid_body_warped(e: &mut Engine, body: Ptr) {
         {
             typed_call!(FAMILY, 0x00c9_c1d0, super::bodies::activate(e, body));
         }
-        e.call(FIRE_INACTIVE_ENTITY_MOVED, &args![world, body]);
+        typed_call!(
+            FAMILY,
+            0x00d0_17b0,
+            super::listeners::world_inactive_entity_moved(e, Ptr::new(world), body.addr())
+        );
     }
     let listener = e.mem.u32(world.wrapping_add(0x5c));
     if listener != 0 {
@@ -612,9 +616,17 @@ pub fn rigid_body_set_motion_type(e: &mut Engine, this: Ptr, first: u32, second:
     );
     let world = e.mem.u32(this.addr().wrapping_add(8));
     if world != 0 {
-        e.call(WORLD_FIRE_SET_MOTION_TYPE, &args![world, this]);
+        typed_call!(
+            FAMILY,
+            0x00d0_06e0,
+            super::listeners::world_entity_set_motion_type(e, Ptr::new(world), this.addr())
+        );
     }
-    e.call(ENTITY_FIRE_SET_MOTION_TYPE, &args![this]);
+    typed_call!(
+        FAMILY,
+        0x00cf_fda0,
+        super::listeners::entity_set_motion_type(e, this)
+    );
 }
 
 // Typed from 00ca8240

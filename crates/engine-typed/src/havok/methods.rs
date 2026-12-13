@@ -1,6 +1,6 @@
 //! Field tests, component operations, and calls through object slots.
 
-use engine_core::{args, entry, AbiFn, Engine, Ptr};
+use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 
 // Typed from 0056e6f0
 pub fn bhkrefobject_construct(e: &mut Engine, this: Ptr) -> Ptr {
@@ -1921,7 +1921,11 @@ pub fn hkp_world_operation_util_remove_constraint_from_critical_locked_island(
 ) {
     const WORLD_CONSTRAINT_LISTENERS_SIZE: u32 = 0x144;
     if (e.mem.u32(world.addr() + WORLD_CONSTRAINT_LISTENERS_SIZE)) != 0 {
-        e.call(0x00d0_0a00, &args![world, constraint]);
+        typed_call!(
+            super::FAMILY,
+            0x00d0_0a00,
+            super::listeners::world_constraint_removed(e, world, constraint.addr())
+        );
     }
     e.call(0x00d2_7820, &args![constraint]);
 }

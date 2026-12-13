@@ -77,8 +77,6 @@ const FLUSH_PENDING: u32 = 0x00c9_1120;
 const FLUSH_BODY_PENDING: u32 = 0x00c9_1140;
 const REMOVE_PAIRS: u32 = 0x00cf_70f0;
 const ADD_PAIRS: u32 = 0x00cf_7080;
-const FIRE_WORLD_ENTITY_REMOVED: u32 = 0x00d0_05a0;
-const FIRE_ENTITY_REMOVED: u32 = 0x00cf_fab0;
 const COLLIDABLE_RESET_AGENTS: u32 = 0x00d0_8210;
 const REMOVE_DUPLICATE_PAIRS: u32 = 0x00cf_7130;
 const UPDATE_SHAPE_COLLECTION_FILTER: u32 = 0x00cf_eba0;
@@ -87,7 +85,6 @@ const DELETE_CRITICAL_SECTION: u32 = 0x00fd_f058;
 const REMOVE_ALL: u32 = 0x00c9_3580;
 const REMOVE_ENTITY: u32 = 0x00c9_1620;
 const REMOVE_ISLAND_FROM_DIRTY_LIST: u32 = 0x00cb_3fd0;
-const FIRE_WORLD_DELETED: u32 = 0x00d0_0e80;
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
 const PROFILE_INDEX: u32 = 0x0126_835c;
 
@@ -783,9 +780,17 @@ pub fn remove_entity_batch(e: &mut Engine, this: Ptr, entities: u32, count: i32)
     let mut at = entities;
     while at != end {
         let entity = e.mem.u32(at);
-        e.call(FIRE_WORLD_ENTITY_REMOVED, &args![this, entity]);
+        typed_call!(
+            FAMILY,
+            0x00d0_05a0,
+            super::listeners::world_entity_removed(e, this, entity)
+        );
         let entity = e.mem.u32(at);
-        e.call(FIRE_ENTITY_REMOVED, &args![entity]);
+        typed_call!(
+            FAMILY,
+            0x00cf_fab0,
+            super::listeners::entity_removed(e, Ptr::new(entity))
+        );
         let entity = e.mem.u32(at);
         typed_call!(
             crate::havok::FAMILY,
@@ -1150,7 +1155,11 @@ pub fn destructor(e: &mut Engine, this: Ptr) {
     e.call(REMOVE_ISLAND_FROM_DIRTY_LIST, &args![this, fixed_island]);
     delete_object_at(e, t.wrapping_add(WORLD_FIXED_ISLAND));
     e.mem.set_u32(t.wrapping_add(WORLD_FIXED_ISLAND), 0);
-    e.call(FIRE_WORLD_DELETED, &args![this]);
+    typed_call!(
+        FAMILY,
+        0x00d0_0e80,
+        super::listeners::world_deleted(e, this)
+    );
     drop_reference_at(e, t.wrapping_add(WORLD_BROAD_PHASE));
     let held = e.mem.u32(t.wrapping_add(WORLD_COLLISION_DISPATCHER));
     e.mem.set_u32(t.wrapping_add(WORLD_BROAD_PHASE), 0);
