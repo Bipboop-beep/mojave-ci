@@ -486,8 +486,8 @@ fn implementation_with_pending(e: &mut Engine, points: &[[i32; 3]]) -> u32 {
     for (index, p) in points.iter().enumerate() {
         let item = items + 0x40 * index as u32;
         put_vec(e, item + 0x10, [p[0] as f32, p[1] as f32, p[2] as f32, 1.0]);
-        for axis in 0..3 {
-            e.mem.set_i32(item + 0x20 + 4 * axis as u32, p[axis]);
+        for (axis, coordinate) in p.iter().enumerate() {
+            e.mem.set_i32(item + 0x20 + 4 * axis as u32, *coordinate);
         }
         e.mem.set_u32(item + 0x34, 0xffff_ffff);
     }
@@ -882,10 +882,10 @@ fn install_math(e: &mut Engine) {
     e.register_double(MATRIX4_MUL_ASSIGN, |e, a| {
         let this = [0u32, 0x10, 0x20, 0x30].map(|offset| get_vec(e, a[0] + offset));
         let other = [0u32, 0x10, 0x20, 0x30].map(|offset| get_vec(e, a[1] + offset));
-        for row in 0..4 {
+        for (row, other_row) in other.iter().enumerate() {
             let mut product = [0.0f32; 4];
             for (column, value) in product.iter_mut().enumerate() {
-                *value = (0..4).map(|k| other[row][k] * this[k][column]).sum();
+                *value = (0..4).map(|k| other_row[k] * this[k][column]).sum();
             }
             put_vec(e, a[0] + 0x10 * row as u32, product);
         }
@@ -1476,16 +1476,16 @@ fn prepare_mass_properties_of_a_cube(e: &mut Engine, stage: u32) -> Vec<u32> {
 
     assert_close(e.mem.f32(imp + 0x1a0), 1.0);
     assert_close(e.mem.f32(imp + 0x1a4), 6.0);
-    assert_vec_close(get_vec(&e, imp + 0x150), [0.5, 0.5, 0.5, 0.0]);
+    assert_vec_close(get_vec(e, imp + 0x150), [0.5, 0.5, 0.5, 0.0]);
 
-    let diagonal = get_vec(&e, imp + 0x160);
+    let diagonal = get_vec(e, imp + 0x160);
     assert_vec_close(diagonal, [1.0 / 6.0, 1.0 / 6.0, 1.0 / 6.0, 0.0]);
 
-    let first = get_vec(&e, imp + 0x170);
+    let first = get_vec(e, imp + 0x170);
     assert_close(first[0], 1.0 / 6.0);
 
-    assert_vec_close(get_vec(&e, imp + 0x120), [1.0, 0.0, 0.0, 0.0]);
-    assert_vec_close(get_vec(&e, imp + 0x140), [0.0, 0.0, 1.0, 0.0]);
+    assert_vec_close(get_vec(e, imp + 0x120), [1.0, 0.0, 0.0, 0.0]);
+    assert_vec_close(get_vec(e, imp + 0x140), [0.0, 0.0, 1.0, 0.0]);
 
     e.mem.set_f32(imp + 0x1a0, 7.0);
     args![imp].to_vec()
@@ -1588,7 +1588,7 @@ fn prepare_ensure_containment_grows_the_hull_to_hold_the_points(
 
     let mut low = [f32::MAX; 3];
     let mut high = [f32::MIN; 3];
-    for p in vertex_positions(&e, imp) {
+    for p in vertex_positions(e, imp) {
         for lane in 0..3 {
             low[lane] = low[lane].min(p[lane]);
             high[lane] = high[lane].max(p[lane]);
@@ -1599,7 +1599,7 @@ fn prepare_ensure_containment_grows_the_hull_to_hold_the_points(
 
     let (_, imp) = built_hull(e, &CUBE);
     let inside = point_array(e, &[[0.5, 0.5, 0.5]]);
-    let _ = vertex_nodes(&e, imp);
+    let _ = vertex_nodes(e, imp);
     args![imp, inside].to_vec()
 }
 
@@ -1621,7 +1621,7 @@ fn prepare_list_allocation_copies_and_links_vertices_and_triangles(
     }
 
     let _ = e.call(0x00d7_ef20, &args![list, vertex]).u32();
-    let _ = pool_block(&e, list, 0);
+    let _ = pool_block(e, list, 0);
 
     if stage == 1 {
         return args![list, vertex].to_vec();
@@ -1712,8 +1712,8 @@ fn prepare_split_of_a_cube_makes_two_halves(e: &mut Engine, stage: u32) -> Vec<u
         .u32();
 
     let (positive, negative) = (e.mem.u32(outs), e.mem.u32(outs + 4));
-    assert_box(&e, positive, [0.5, 0.0, 0.0], [1.0, 1.0, 1.0]);
-    assert_box(&e, negative, [0.0, 0.0, 0.0], [0.5, 1.0, 1.0]);
+    assert_box(e, positive, [0.5, 0.0, 0.0], [1.0, 1.0, 1.0]);
+    assert_box(e, negative, [0.0, 0.0, 0.0], [0.5, 1.0, 1.0]);
     for _hull in [positive, negative] {}
 
     let negative_only = e.mem.alloc(4);
@@ -1793,8 +1793,8 @@ fn prepare_split_of_a_polygon_cuts_the_edges(e: &mut Engine, stage: u32) -> Vec<
 
     let (first, second) = (e.mem.u32(outs), e.mem.u32(outs + 4));
 
-    assert_box(&e, first, [1.0, 0.0, 0.0], [2.0, 2.0, 0.0]);
-    assert_box(&e, second, [0.0, 0.0, 0.0], [1.0, 2.0, 0.0]);
+    assert_box(e, first, [1.0, 0.0, 0.0], [2.0, 2.0, 0.0]);
+    assert_box(e, second, [0.0, 0.0, 0.0], [1.0, 2.0, 0.0]);
 
     let behind = plane_at(e, [1.0, 0.0, 0.0, -5.0]);
     if stage == 2 {
@@ -1947,7 +1947,7 @@ fn prepare_centroid_averages_the_grid_positions_once(e: &mut Engine, stage: u32)
 
     let _ = e.call(0x00d7_aa30, &args![imp]).u32();
 
-    let centre = get_vec(&e, imp + 0x80);
+    let centre = get_vec(e, imp + 0x80);
     assert_vec_close(
         [centre[0], centre[1], centre[2], centre[3]],
         [0.5, 0.5, 0.5, 0.0],
@@ -1978,7 +1978,7 @@ fn prepare_most_distant_vertex_finds_the_vertex_farthest_from_a_point(
 
     let _ = e.call(0x00d7_a350, &args![imp, out, point]).u32();
 
-    let result = get_vec(&e, out);
+    let result = get_vec(e, out);
     assert_close(result[0], 3.0);
     assert_close(result[1], 1.0);
 
@@ -2076,7 +2076,7 @@ fn prepare_extreme_transformed_vertex_finds_the_transformed_vertex_farthest_alon
     }
 
     e.call(0x00d7_a0b0, &args![imp, matrix, direction, out]);
-    let got = get_vec(&e, out);
+    let got = get_vec(e, out);
     assert_vec_close([got[0], got[1], got[3], 0.0], [2.0, 2.0, 1.0, 0.0]);
 
     let (_, empty) = fresh_hull(e);
@@ -2131,7 +2131,7 @@ fn prepare_triangle_plane_builds_the_plane_of_a_triangle(e: &mut Engine, stage: 
 
     let _ = e.call(0x00d7_5b80, &args![hull, out, triangle]).u32();
 
-    assert_vec_close(get_vec(&e, out), [0.0, 0.0, 1.0, -2.0]);
+    assert_vec_close(get_vec(e, out), [0.0, 0.0, 1.0, -2.0]);
 
     put_vec(e, vertices[1] + 0x10, [0.0, 0.0, 2.0, 0.0]);
     args![hull, out, triangle].to_vec()
@@ -2327,7 +2327,7 @@ fn prepare_minkowski_sum_builds_the_hull_of_sums_of_points(e: &mut Engine, stage
 
     let hull = e.call(0x00d7_8ca0, &args![first, second, scale]).u32();
 
-    assert_box(&e, hull, [0.0; 3], [3.0, 1.0, 1.0]);
+    assert_box(e, hull, [0.0; 3], [3.0, 1.0, 1.0]);
 
     let flat = strided_points(e, &CUBE[..4], 12);
     let point = strided_points(e, &[[0.0, 0.0, 0.0]], 12);
@@ -2405,7 +2405,7 @@ fn prepare_furthest_triangle_plane_finds_the_triangle_plane_the_point_is_furthes
 
     let _ = e.call(0x00d7_a810, &args![imp, points, matrix, out]).f32();
 
-    let plane = get_vec(&e, out);
+    let plane = get_vec(e, out);
     assert_vec_close([plane[0], plane[1], plane[2], 0.0], [1.0, 0.0, 0.0, 0.0]);
 
     e.mem.set_i32(points + 4, 1);
@@ -2479,8 +2479,8 @@ fn prepare_classify_plane_classifies_the_vertices_against_a_plane(
     assert_close(e.mem.f32(range), -0.25);
     assert_close(e.mem.f32(range + 4), 0.75);
 
-    for node in vertex_nodes(&e, imp) {
-        let p = get_vec(&e, node + 0x10);
+    for node in vertex_nodes(e, imp) {
+        let p = get_vec(e, node + 0x10);
         assert_close(e.mem.f32(node + 0x2c), p[0] - 0.25);
     }
 
@@ -2496,7 +2496,7 @@ fn prepare_classify_plane_classifies_the_vertices_against_a_plane(
         )
         .u32();
 
-    let nodes = vertex_nodes(&e, imp);
+    let nodes = vertex_nodes(e, imp);
     let _ = nodes.iter().filter(|n| e.mem.u32(*n + 0x2c) == 0).count();
 
     let behind = plane_at(e, [1.0, 0.0, 0.0, -5.0]);
@@ -2558,7 +2558,7 @@ fn prepare_random_samples_lie_inside_the_hull(e: &mut Engine, stage: u32) -> Vec
 
     let data = e.mem.u32(array);
     for sample in 0..6u32 {
-        let _ = get_vec(&e, data + 16 * sample);
+        let _ = get_vec(e, data + 16 * sample);
         for _lane in 0..3 {}
     }
     args![hull, generator, 0i32, array].to_vec()
@@ -2611,7 +2611,7 @@ fn prepare_best_projection_plane_by_dimension(e: &mut Engine, stage: u32) -> Vec
     }
 
     e.call(0x00d7_6d90, &args![hull, out]);
-    assert_vec_close(get_vec(&e, out), [0.0, 0.8, -0.6, 0.0]);
+    assert_vec_close(get_vec(e, out), [0.0, 0.8, -0.6, 0.0]);
 
     put_vec(e, imp + 0xd0, [5.0, 3.0, 1.0, 0.0]);
     if stage == 3 {
@@ -2620,7 +2620,7 @@ fn prepare_best_projection_plane_by_dimension(e: &mut Engine, stage: u32) -> Vec
 
     e.call(0x00d7_6d90, &args![hull, out]);
     let norm = 34.0f32.sqrt();
-    assert_vec_close(get_vec(&e, out), [3.0 / norm, -5.0 / norm, 0.0, 0.0]);
+    assert_vec_close(get_vec(e, out), [3.0 / norm, -5.0 / norm, 0.0, 0.0]);
 
     put_vec(e, imp + 0xd0, [5.0, 3.0, 9.0, 0.0]);
     if stage == 4 {
@@ -2629,7 +2629,7 @@ fn prepare_best_projection_plane_by_dimension(e: &mut Engine, stage: u32) -> Vec
 
     e.call(0x00d7_6d90, &args![hull, out]);
     let norm = 106.0f32.sqrt();
-    assert_vec_close(get_vec(&e, out), [9.0 / norm, 0.0, -5.0 / norm, 0.0]);
+    assert_vec_close(get_vec(e, out), [9.0 / norm, 0.0, -5.0 / norm, 0.0]);
 
     put_vec(e, imp + 0xd0, [2.0, 4.0, 6.0, 0.0]);
     args![hull, out].to_vec()
@@ -2689,14 +2689,14 @@ fn prepare_plane_merging_adds_a_plane_for_every_sharp_edge(e: &mut Engine, stage
     e.call(0x00d7_caa0, &args![imp, 0.5f32.to_bits(), out]);
 
     let planes = e.mem.u32(out);
-    let positions = vertex_positions(&e, imp);
+    let positions = vertex_positions(e, imp);
     for index in 0..12 {
-        let plane = get_vec(&e, planes + 16 * index);
+        let plane = get_vec(e, planes + 16 * index);
         let length = (plane[0] * plane[0] + plane[1] * plane[1] + plane[2] * plane[2]).sqrt();
         assert_close(length, 1.0);
 
         let first = e.mem.u32(imp + 0x24);
-        let at = get_vec(&e, first + 0x10);
+        let at = get_vec(e, first + 0x10);
         let _ = plane[0] * at[0] + plane[1] * at[1] + plane[2] * at[2] + plane[3];
 
         let _ = &positions;
@@ -2711,7 +2711,7 @@ fn prepare_plane_merging_adds_a_plane_for_every_sharp_edge(e: &mut Engine, stage
     e.call(0x00d7_caa0, &args![imp, 0.5f32.to_bits(), tight]);
 
     for index in 0..12 {
-        let plane = get_vec(&e, e.mem.u32(tight) + 16 * index);
+        let plane = get_vec(e, e.mem.u32(tight) + 16 * index);
         let _distances: Vec<f32> = positions
             .iter()
             .map(|p| plane[0] * p[0] + plane[1] * p[1] + plane[2] * p[2] + plane[3])
@@ -2756,9 +2756,9 @@ fn prepare_cutting_by_several_cutters_leaves_what_is_outside_all_of_them(
         .call(0x00d7_9580, &args![hull, cutters, out, 1e-4f32.to_bits()])
         .bool();
 
-    let pieces = array_hulls(&e, out);
+    let pieces = array_hulls(e, out);
 
-    assert_box(&e, pieces[0], [1.0, 0.0, 0.0], [2.0, 1.0, 1.0]);
+    assert_box(e, pieces[0], [1.0, 0.0, 0.0], [2.0, 1.0, 1.0]);
 
     let (big, _) = box_hull(e, [-5.0; 3], [5.0; 3]);
     e.mem.set_u32(data, big);
@@ -2783,7 +2783,7 @@ fn prepare_combine_hulls_builds_the_hull_of_several_hulls_and_merges_their_owned
 
     let union = e.call(0x00d7_8ea0, &args![0u32, hulls, 2i32]).u32();
 
-    assert_box(&e, union, [0.0; 3], [3.0, 1.0, 1.0]);
+    assert_box(e, union, [0.0; 3], [3.0, 1.0, 1.0]);
 
     let (object_one, log_one) = owned_object(e, 0x6000);
     e.mem.set_u32(first + 0x10, object_one);
@@ -2835,7 +2835,7 @@ fn prepare_edge_length_total_by_dimension(e: &mut Engine, stage: u32) -> Vec<u32
     let _ = bench(e);
     let (_, imp) = built_hull(e, &CUBE);
 
-    let triangles = triangle_nodes(&e, imp);
+    let triangles = triangle_nodes(e, imp);
     let saved: Vec<u32> = triangles.iter().map(|t| e.mem.u32(t + 0x38)).collect();
     for triangle in &triangles {
         e.mem.set_u32(triangle + 0x38, 0xffff_ffff);
@@ -2906,11 +2906,11 @@ fn prepare_cutting_a_hull_by_the_planes_of_another_keeps_the_inside_apart(
         &args![hull, cutter, slot, array, 1e-4f32.to_bits()],
     );
 
-    assert_box(&e, e.mem.u32(slot), [0.25; 3], [0.75; 3]);
-    let outside = array_hulls(&e, array);
+    assert_box(e, e.mem.u32(slot), [0.25; 3], [0.75; 3]);
+    let outside = array_hulls(e, array);
 
     for piece in &outside {
-        let (_low, _high) = hull_box(&e, *piece);
+        let (_low, _high) = hull_box(e, *piece);
     }
     if stage == 1 {
         return args![hull, cutter, 0u32, 0u32, 1e-4f32.to_bits()].to_vec();
@@ -2973,7 +2973,7 @@ fn prepare_cached_bounding_box_rescales_and_pads_the_box(e: &mut Engine, stage: 
 
     e.call(0x00d7_5920, &args![hull, out, 0u32, 1.0f32, 1.0f32]);
     let step = 0.5 * (4.0f32 + 16.0 + 36.0).sqrt();
-    let (low, high) = read_box(&e, out);
+    let (low, high) = read_box(e, out);
     assert_vec_close(low, [-step, -step, -step, 0.0]);
     assert_vec_close(high, [2.0 + step, 4.0 + step, 6.0 + step, 0.0]);
     args![hull, out, 0u32, 0.5f32, 1.0f32].to_vec()
@@ -3006,7 +3006,7 @@ fn prepare_clear_horizon_removes_the_triangles_a_point_sees(
     e.mem.set_i32(point + 0x24, 0);
     e.mem.set_i32(point + 0x28, 0);
     e.mem.set_u32(imp + 0x1ac, 1);
-    let visible: Vec<u32> = triangle_nodes(&e, imp)
+    let visible: Vec<u32> = triangle_nodes(e, imp)
         .into_iter()
         .filter(|t| {
             (0..3).all(|c| {
@@ -3026,7 +3026,7 @@ fn prepare_clear_horizon_removes_the_triangles_a_point_sees(
 
     e.call(0x00d7_c3e0, &args![imp, point, edge, out]);
 
-    let remaining = triangle_nodes(&e, imp);
+    let remaining = triangle_nodes(e, imp);
 
     let _ = remaining
         .iter()
@@ -3044,7 +3044,7 @@ fn prepare_clear_horizon_stops_at_a_triangle_the_point_does_not_see(e: &mut Engi
     let point = e.mem.alloc(0x30);
 
     e.mem.set_u32(imp + 0x1ac, 1);
-    let first = triangle_nodes(&e, imp)[0];
+    let first = triangle_nodes(e, imp)[0];
     let edge = e.mem.alloc(8);
     e.mem.set_u32(edge, first);
     e.mem.set_u32(edge + 4, 2);
@@ -3189,9 +3189,9 @@ fn prepare_build_indices_makes_the_planes_of_a_solid(e: &mut Engine, stage: u32)
 
     e.call(0x00d7_d2a0, &args![imp]);
 
-    assert_planes_cover_the_hull(&e, imp, 6);
+    assert_planes_cover_the_hull(e, imp, 6);
 
-    let _numbers: Vec<u32> = vertex_nodes(&e, imp)
+    let _numbers: Vec<u32> = vertex_nodes(e, imp)
         .iter()
         .map(|n| e.mem.u32(n + 0x34))
         .collect();
@@ -3276,7 +3276,7 @@ fn prepare_expanding_a_polygon_makes_a_prism(e: &mut Engine, stage: u32) -> Vec<
 
     let _ = e.call(0x00d7_7be0, &args![hull, 0.5f32.to_bits()]).bool();
 
-    assert_box(&e, hull, [0.0, 0.0, -0.5], [2.0, 2.0, 0.5]);
+    assert_box(e, hull, [0.0, 0.0, -0.5], [2.0, 2.0, 0.5]);
 
     let (hull, imp) = fresh_hull(e);
     e.mem.set_u8(imp, 1);
@@ -3318,7 +3318,7 @@ fn prepare_shrinking_the_vertices_pulls_the_far_ones_towards_the_centre(
 
     e.call(0x00d7_8720, &args![hull, (-0.2f32).to_bits(), params]);
     let half = 0.5 * (0.866_025_4 - 0.2) / 0.866_025_4;
-    assert_box(&e, hull, [0.5 - half; 3], [0.5 + half; 3]);
+    assert_box(e, hull, [0.5 - half; 3], [0.5 + half; 3]);
 
     let (hull, _) = built_hull(e, &CUBE);
     let params = shrink_parameters(e, 0, 2.0);
@@ -3327,7 +3327,7 @@ fn prepare_shrinking_the_vertices_pulls_the_far_ones_towards_the_centre(
     }
 
     e.call(0x00d7_8720, &args![hull, (-0.2f32).to_bits(), params]);
-    assert_box(&e, hull, [0.0; 3], [1.0; 3]);
+    assert_box(e, hull, [0.0; 3], [1.0; 3]);
 
     let params = shrink_parameters(e, 5, 0.0);
     args![hull, 0.0f32.to_bits(), params].to_vec()
@@ -3343,7 +3343,7 @@ fn prepare_implementation_clone_copies_the_hull_and_relinks_the_triangles(
     put_vec(e, imp + 0xd0, [1.0, 2.0, 3.0, 4.0]);
     e.mem.set_u8(imp + 0x1b4, 1);
     e.mem.set_u32(imp + 0x1a0, 0x7fc0_0000);
-    assert_links_are_symmetric(&e, imp);
+    assert_links_are_symmetric(e, imp);
     args![imp].to_vec()
 }
 
@@ -3382,9 +3382,9 @@ fn prepare_clustering_with_one_centre_keeps_the_whole_hull(e: &mut Engine, stage
     }
 
     e.call(0x00d7_9ab0, &args![hull, points, out, 0.1f32.to_bits()]);
-    let cells = array_hulls(&e, out);
+    let cells = array_hulls(e, out);
 
-    assert_box(&e, cells[0], [0.0; 3], [1.0; 3]);
+    assert_box(e, cells[0], [0.0; 3], [1.0; 3]);
 
     let none = point_array(e, &[]);
     let out = empty_array(e);
@@ -3552,7 +3552,7 @@ fn prepare_decimate_removes_the_lightest_vertices_down_to_the_target(
 
     let _ = e.call(0x00d8_2ad0, &args![imp, 9i32, 0u32]).bool();
 
-    for _position in vertex_positions(&e, imp) {}
+    for _position in vertex_positions(e, imp) {}
     if stage == 1 {
         return args![imp, 20i32, 0u32].to_vec();
     }
@@ -3589,7 +3589,7 @@ fn prepare_expanding_a_segment_or_a_point_makes_a_small_solid(
 
     e.call(0x00d7_7be0, &args![hull, 1.0f32.to_bits()]);
 
-    let (_low, _high) = hull_box(&e, hull);
+    let (_low, _high) = hull_box(e, hull);
 
     let _ = bench(e);
     let (hull, _imp) = built_hull(e, &[[1.0, 2.0, 3.0]]);
@@ -3615,7 +3615,7 @@ fn prepare_indexed_faces_of_a_cube_are_six_quadrilaterals(e: &mut Engine, stage:
         .call(0x00d7_df60, &args![imp, faces, indices, 0u32, 0u32])
         .i32();
 
-    let outlines = faces_of(&e, imp, faces, indices);
+    let outlines = faces_of(e, imp, faces, indices);
 
     for outline in &outlines {
         let _ = (0..3).any(|axis| outline.iter().all(|p| p[axis] == outline[0][axis]));
@@ -3639,7 +3639,7 @@ fn prepare_indexed_faces_ignore_the_vertices_inside_a_face(e: &mut Engine) -> Ve
 fn prepare_indexed_faces_can_answer_the_ids_stored_in_the_vertices(e: &mut Engine) -> Vec<u32> {
     let _ = bench(e);
     let (_, imp) = built_hull(e, &CUBE);
-    for (number, node) in vertex_nodes(&e, imp).iter().enumerate() {
+    for (number, node) in vertex_nodes(e, imp).iter().enumerate() {
         e.mem
             .set_u32(node + 0x1c, 0x3f00_0000 | (100 + number as u32));
     }
