@@ -3,7 +3,7 @@ use engine_core::typed::{
     leaf,
 };
 use engine_core::types::BSSimpleArray;
-use engine_core::{entry, AbiFn, Engine, Ptr, Ret};
+use engine_core::{entry, Engine, Ptr, Ret};
 use engine_typed::ai::combat_roster::{
     self, CombatGroup, CombatMember, CombatSearchLocation, CombatTarget,
 };
@@ -134,16 +134,22 @@ const ROSTER: &[u32] = &[
 /// The member array's slot reserve (`007881d0`, interface family) runs its translation.
 const TRANSLATED: &[u32] = &[0x0078_81d0];
 
-fn roster_diff(function: (u32, AbiFn)) -> Diff {
-    Diff::new(function)
-        .family(&leaf::LEAVES)
-        .goes_by_address(DOUBLES)
-        .goes_by_address(ROSTER)
-        .goes_by_address(TRANSLATED)
-        .translation_calls_plainly(PLAIN)
-        .control_words(ROUNDING_BY_THREAD)
-        .inputs(&[Input::Of(MATRIX), Input::Of(FLOATS)])
-        .max_calls(512)
+/// The settings every Diff here shares.
+trait Roster {
+    fn roster(self) -> Diff;
+}
+
+impl Roster for Diff {
+    fn roster(self) -> Diff {
+        self.family(&leaf::LEAVES)
+            .goes_by_address(DOUBLES)
+            .goes_by_address(ROSTER)
+            .goes_by_address(TRANSLATED)
+            .translation_calls_plainly(PLAIN)
+            .control_words(ROUNDING_BY_THREAD)
+            .inputs(&[Input::Of(MATRIX), Input::Of(FLOATS)])
+            .max_calls(512)
+    }
 }
 
 fn globals(e: &mut Engine, manager: u32) {
@@ -470,10 +476,11 @@ fn group_case(e: &mut Engine, c: &Case, args: &[Arg]) -> Vec<u32> {
 
 #[test]
 fn group_copy_search_doors() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0069_cfe0,
         combat_roster::copy_search_doors(Ptr<BSSimpleArray>, Ptr<BSSimpleArray>)
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Array, Arg::Array]))
     .run()
     .assert_same();
@@ -481,10 +488,11 @@ fn group_copy_search_doors() {
 
 #[test]
 fn group_initialize_target() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_5410,
         combat_roster::initialize_target(Ptr<CombatTarget>, Ptr, u16) -> Ptr<CombatTarget>
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Target, Arg::Actor, Arg::Word]))
     .run()
     .assert_same();
@@ -492,10 +500,11 @@ fn group_initialize_target() {
 
 #[test]
 fn group_merge_target() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_5520,
         combat_roster::merge_target(Ptr<CombatTarget>, Ptr<CombatTarget>)
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Target, Arg::SecondTarget]))
     .run()
     .assert_same();
@@ -503,10 +512,11 @@ fn group_merge_target() {
 
 #[test]
 fn group_load_member() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_5a50,
         combat_roster::load_member(Ptr<CombatMember>, Ptr, Ptr<CombatGroup>)
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Member, Arg::Block, Arg::Group]))
     .run()
     .assert_same();
@@ -514,10 +524,11 @@ fn group_load_member() {
 
 #[test]
 fn group_search_location_color() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_5be0,
         combat_roster::search_location_color(Ptr<CombatSearchLocation>, Ptr) -> Ptr
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Location, Arg::Block]))
     .run()
     .assert_same();
@@ -525,10 +536,11 @@ fn group_search_location_color() {
 
 #[test]
 fn group_add_target() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_6410,
         combat_roster::add_target(Ptr<CombatGroup>, Ptr) -> bool
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Group, Arg::MaybeActor]))
     .run()
     .assert_same();
@@ -536,10 +548,11 @@ fn group_add_target() {
 
 #[test]
 fn group_remove_target() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_6500,
         combat_roster::remove_target(Ptr<CombatGroup>, Ptr)
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Group, Arg::OtherActor]))
     .run()
     .assert_same();
@@ -547,10 +560,11 @@ fn group_remove_target() {
 
 #[test]
 fn group_remove_target_at() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_6560,
         combat_roster::remove_target_at(Ptr<CombatGroup>, u32)
     ))
+    .roster()
     // The empty groups (seeds 0 and 7) have no target to remove.
     .inputs(&[Input::Of(&MATRIX[1..7]), Input::Of(FLOATS)])
     .setup(|e, c| group_case(e, c, &[Arg::Group, Arg::Index]))
@@ -560,10 +574,11 @@ fn group_remove_target_at() {
 
 #[test]
 fn group_target_by_form_id() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_6610,
         combat_roster::target_by_form_id(Ptr<CombatGroup>, u32) -> Ptr<CombatTarget>
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Group, Arg::FormId]))
     .run()
     .assert_same();
@@ -571,10 +586,11 @@ fn group_target_by_form_id() {
 
 #[test]
 fn group_member_by_form_id() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_6670,
         combat_roster::member_by_form_id(Ptr<CombatGroup>, u32) -> Ptr<CombatMember>
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Group, Arg::FormId]))
     .run()
     .assert_same();
@@ -582,10 +598,11 @@ fn group_member_by_form_id() {
 
 #[test]
 fn group_copy_group_targets() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_6740,
         combat_roster::copy_group_targets(Ptr<CombatGroup>, Ptr<CombatGroup>)
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Group, Arg::Group]))
     .run()
     .assert_same();
@@ -593,10 +610,11 @@ fn group_copy_group_targets() {
 
 #[test]
 fn group_list_target_addresses() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_6760,
         combat_roster::list_target_addresses(Ptr<CombatGroup>, Ptr)
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Group, Arg::Block]))
     .run()
     .assert_same();
@@ -604,10 +622,11 @@ fn group_list_target_addresses() {
 
 #[test]
 fn group_remove_member() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_69a0,
         combat_roster::remove_member(Ptr<CombatGroup>, Ptr)
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Group, Arg::OtherActor]))
     .run()
     .assert_same();
@@ -615,10 +634,11 @@ fn group_remove_member() {
 
 #[test]
 fn group_list_member_addresses() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_6b00,
         combat_roster::list_member_addresses(Ptr<CombatGroup>, Ptr)
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Group, Arg::Block]))
     .run()
     .assert_same();
@@ -626,10 +646,11 @@ fn group_list_member_addresses() {
 
 #[test]
 fn group_unregister_members() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_6bd0,
         combat_roster::unregister_members(Ptr<CombatGroup>)
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Group]))
     .run()
     .assert_same();
@@ -637,10 +658,11 @@ fn group_unregister_members() {
 
 #[test]
 fn group_members_empty() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_6c40,
         combat_roster::members_empty(Ptr<CombatGroup>) -> bool
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Group]))
     .run()
     .assert_same();
@@ -648,10 +670,11 @@ fn group_members_empty() {
 
 #[test]
 fn group_target_at() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_71c0,
         combat_roster::target_at(Ptr<CombatGroup>, u32) -> Ptr<CombatTarget>
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Group, Arg::Index]))
     .run()
     .assert_same();
@@ -659,10 +682,11 @@ fn group_target_at() {
 
 #[test]
 fn group_cluster_count() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_77c0,
         combat_roster::cluster_count(Ptr<CombatGroup>) -> u32
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Group]))
     .run()
     .assert_same();
@@ -670,10 +694,11 @@ fn group_cluster_count() {
 
 #[test]
 fn group_release_clusters() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_77e0,
         combat_roster::release_clusters(Ptr<CombatGroup>)
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Group]))
     .run()
     .assert_same();
@@ -681,10 +706,11 @@ fn group_release_clusters() {
 
 #[test]
 fn group_last_detected_location() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_90e0,
         combat_roster::last_detected_location(Ptr<CombatGroup>, Ptr, Ptr) -> bool
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Group, Arg::Actor, Arg::Block]))
     .run()
     .assert_same();
@@ -692,10 +718,11 @@ fn group_last_detected_location() {
 
 #[test]
 fn group_advance_last_seen_time() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_9140,
         combat_roster::advance_last_seen_time(Ptr<CombatGroup>, u32, Ptr, f32) -> bool
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Group, Arg::Index, Arg::Block, Arg::Float]))
     .run()
     .assert_same();
@@ -703,10 +730,11 @@ fn group_advance_last_seen_time() {
 
 #[test]
 fn group_record_member_attacked() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_9230,
         combat_roster::record_member_attacked(Ptr<CombatGroup>, u32, Ptr)
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Group, Arg::Word, Arg::MaybeActor]))
     .run()
     .assert_same();
@@ -714,10 +742,11 @@ fn group_record_member_attacked() {
 
 #[test]
 fn group_avoid_group_bounds() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_9490,
         combat_roster::avoid_group_bounds(Ptr<CombatGroup>, u32, u32, u32, Ptr) -> Ptr
     ))
+    .roster()
     .setup(|e, c| {
         group_case(
             e,
@@ -731,10 +760,11 @@ fn group_avoid_group_bounds() {
 
 #[test]
 fn group_member_bounds_center() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_9e20,
         combat_roster::member_bounds_center(Ptr<CombatGroup>, Ptr) -> f32
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Group, Arg::Block]))
     .run()
     .assert_same();
@@ -742,10 +772,11 @@ fn group_member_bounds_center() {
 
 #[test]
 fn group_target_bounds_center() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_9eb0,
         combat_roster::target_bounds_center(Ptr<CombatGroup>, Ptr) -> f32
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Group, Arg::Block]))
     .run()
     .assert_same();
@@ -753,10 +784,11 @@ fn group_target_bounds_center() {
 
 #[test]
 fn group_expand_bounds_for_members() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_9f40,
         combat_roster::expand_bounds_for_members(Ptr<CombatGroup>, Ptr, bool)
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Group, Arg::Block, Arg::Switch]))
     .run()
     .assert_same();
@@ -764,10 +796,11 @@ fn group_expand_bounds_for_members() {
 
 #[test]
 fn group_expand_bounds_for_targets() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_a110,
         combat_roster::expand_bounds_for_targets(Ptr<CombatGroup>, Ptr, bool)
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Group, Arg::Block, Arg::Switch]))
     .run()
     .assert_same();
@@ -775,10 +808,11 @@ fn group_expand_bounds_for_targets() {
 
 #[test]
 fn group_member_strategy() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_a340,
         combat_roster::member_strategy(Ptr<CombatGroup>, u32) -> u32
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Group, Arg::Index]))
     .run()
     .assert_same();
@@ -786,10 +820,11 @@ fn group_member_strategy() {
 
 #[test]
 fn group_set_member_strategy() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_a390,
         combat_roster::set_member_strategy(Ptr<CombatGroup>, u32, u32)
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Group, Arg::Index, Arg::Word]))
     .run()
     .assert_same();
@@ -797,10 +832,11 @@ fn group_set_member_strategy() {
 
 #[test]
 fn group_reset_member_strategies() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_a3c0,
         combat_roster::reset_member_strategies(Ptr<CombatGroup>)
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Group]))
     .run()
     .assert_same();
@@ -808,10 +844,11 @@ fn group_reset_member_strategies() {
 
 #[test]
 fn group_end_search() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_bae0,
         combat_roster::end_search(Ptr<CombatGroup>)
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Group]))
     .run()
     .assert_same();
@@ -819,10 +856,11 @@ fn group_end_search() {
 
 #[test]
 fn group_add_search_location() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_bfb0,
         combat_roster::add_search_location(Ptr<CombatGroup>, Ptr, f32, u32)
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Group, Arg::Block, Arg::Float, Arg::Word]))
     .run()
     .assert_same();
@@ -830,10 +868,11 @@ fn group_add_search_location() {
 
 #[test]
 fn group_find_search_door() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_c590,
         combat_roster::find_search_door(Ptr<CombatGroup>, u32) -> Ptr
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Group, Arg::DoorReference]))
     .run()
     .assert_same();
@@ -841,10 +880,11 @@ fn group_find_search_door() {
 
 #[test]
 fn group_remember_search_door() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_c600,
         combat_roster::remember_search_door(Ptr<CombatGroup>, u32)
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Group, Arg::DoorReference]))
     .run()
     .assert_same();
@@ -852,10 +892,11 @@ fn group_remember_search_door() {
 
 #[test]
 fn group_search_ignore_locations() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_c7b0,
         combat_roster::search_ignore_locations(Ptr<CombatGroup>, Ptr, Ptr) -> bool
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Group, Arg::OtherActor, Arg::Block]))
     .run()
     .assert_same();
@@ -863,10 +904,11 @@ fn group_search_ignore_locations() {
 
 #[test]
 fn group_find_cluster() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_de30,
         combat_roster::find_cluster(Ptr<CombatGroup>, u32) -> u32
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Group, Arg::OtherActor]))
     .run()
     .assert_same();
@@ -874,10 +916,11 @@ fn group_find_cluster() {
 
 #[test]
 fn group_cluster_at() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_de60,
         combat_roster::cluster_at(Ptr<CombatGroup>, i8) -> u32
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Group, Arg::SignedIndex]))
     .run()
     .assert_same();
@@ -885,10 +928,11 @@ fn group_cluster_at() {
 
 #[test]
 fn group_resize_targets() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_ed80,
         combat_roster::resize_targets(Ptr<BSSimpleArray>, u32, u8)
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Array, Arg::NewSize, Arg::Switch]))
     .run()
     .assert_same();
@@ -896,10 +940,11 @@ fn group_resize_targets() {
 
 #[test]
 fn group_append_target() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_eec0,
         combat_roster::append_target(Ptr<BSSimpleArray>, Ptr<CombatTarget>) -> u32
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Array, Arg::Target]))
     .run()
     .assert_same();
@@ -907,10 +952,11 @@ fn group_append_target() {
 
 #[test]
 fn group_remove_targets() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_ef10,
         combat_roster::remove_targets(Ptr<BSSimpleArray>, u32, u32)
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Array, Arg::Index, Arg::Length]))
     .run()
     .assert_same();
@@ -918,10 +964,11 @@ fn group_remove_targets() {
 
 #[test]
 fn group_resize_members() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_f040,
         combat_roster::resize_members(Ptr<BSSimpleArray>, u32, u8)
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Array, Arg::NewSize, Arg::Switch]))
     .run()
     .assert_same();
@@ -929,10 +976,11 @@ fn group_resize_members() {
 
 #[test]
 fn group_append_member() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_f180,
         combat_roster::append_member(Ptr<BSSimpleArray>, Ptr<CombatMember>) -> u32
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Array, Arg::Member]))
     .run()
     .assert_same();
@@ -940,10 +988,11 @@ fn group_append_member() {
 
 #[test]
 fn group_remove_members() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_f1f0,
         combat_roster::remove_members(Ptr<BSSimpleArray>, u32, u32)
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Array, Arg::Index, Arg::Length]))
     .run()
     .assert_same();
@@ -951,10 +1000,11 @@ fn group_remove_members() {
 
 #[test]
 fn group_resize_search_locations() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_f2f0,
         combat_roster::resize_search_locations(Ptr<BSSimpleArray>, u32, u8)
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Array, Arg::NewSize, Arg::Switch]))
     .run()
     .assert_same();
@@ -962,10 +1012,11 @@ fn group_resize_search_locations() {
 
 #[test]
 fn group_remove_search_locations() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_f430,
         combat_roster::remove_search_locations(Ptr<BSSimpleArray>, u32, u32)
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Array, Arg::Index, Arg::Length]))
     .run()
     .assert_same();
@@ -973,10 +1024,11 @@ fn group_remove_search_locations() {
 
 #[test]
 fn group_copy_target_array() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_f580,
         combat_roster::copy_target_array(Ptr<BSSimpleArray>, Ptr<BSSimpleArray>)
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Array, Arg::Array]))
     .run()
     .assert_same();
@@ -984,10 +1036,11 @@ fn group_copy_target_array() {
 
 #[test]
 fn group_reserve_target_slot() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_f7b0,
         combat_roster::reserve_target_slot(Ptr<BSSimpleArray>) -> u32
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Array]))
     .run()
     .assert_same();
@@ -995,10 +1048,11 @@ fn group_reserve_target_slot() {
 
 #[test]
 fn group_initialize_targets() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_fab0,
         combat_roster::initialize_targets(Ptr<BSSimpleArray>, u32, u32)
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Array, Arg::NewSize, Arg::Length]))
     .run()
     .assert_same();
@@ -1006,10 +1060,11 @@ fn group_initialize_targets() {
 
 #[test]
 fn group_initialize_members() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_fbe0,
         combat_roster::initialize_members(Ptr<BSSimpleArray>, u32, u32)
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Array, Arg::NewSize, Arg::Length]))
     .run()
     .assert_same();
@@ -1017,10 +1072,11 @@ fn group_initialize_members() {
 
 #[test]
 fn group_initialize_search_locations() {
-    roster_diff(entry!(
+    Diff::new(entry!(
         0x0098_fd10,
         combat_roster::initialize_search_locations(Ptr<BSSimpleArray>, u32, u32)
     ))
+    .roster()
     .setup(|e, c| group_case(e, c, &[Arg::Array, Arg::NewSize, Arg::Length]))
     .run()
     .assert_same();

@@ -309,7 +309,7 @@ fn bool_setting(e: &mut Engine, setting: u32) -> bool {
     e.mem.u8(value) != 0
 }
 
-fn box_centre(e: &mut Engine, out: Ptr, fill: impl FnOnce(&mut Engine, Ptr)) -> f32 {
+fn box_centre(e: &mut Engine, out: Ptr, add_corners: impl FnOnce(&mut Engine, Ptr)) -> f32 {
     e.with_stack(0x90, |e, frame| {
         let last_corner = frame.byte_add(0x54);
         let sum = frame.byte_add(0x60);
@@ -326,7 +326,7 @@ fn box_centre(e: &mut Engine, out: Ptr, fill: impl FnOnce(&mut Engine, Ptr)) -> 
                 crate::word_as(POINT_NO_OP)
             )
         );
-        fill(e, frame);
+        add_corners(e, frame);
         let two: f32 = e.global(TWO_FLOAT);
         let added = engine_core::typed_call!(
             crate::pathing::FAMILY,
@@ -774,17 +774,13 @@ pub fn add_target(e: &mut Engine, this: Ptr<CombatGroup>, actor: Ptr) -> bool {
         log_actor_message(e, actor, 0x0108_d5a8);
         return false;
     }
-    let search_count = e.get(this, CombatGroup::iSearchCount);
+    #[allow(clippy::cast_possible_truncation)] // The exe passes the word; the callee reads 16 bits.
+    let search_count = e.get(this, CombatGroup::iSearchCount) as u16;
     e.with_stack(CombatTarget::SIZE, |e, target| {
         typed_call!(
             crate::ai::FAMILY,
             0x0098_5410,
-            crate::ai::combat_roster::initialize_target(
-                e,
-                target.cast(),
-                actor,
-                search_count as u16
-            )
+            crate::ai::combat_roster::initialize_target(e, target.cast(), actor, search_count)
         );
         engine_core::typed_call!(
             super::FAMILY,
@@ -1222,6 +1218,7 @@ pub fn avoid_group_bounds(
         let array = avoid_array_or_new(e, array);
         let setting = float_setting(e, 0x011c_fcf8);
         let factor: f64 = e.global(FOUR_DOUBLE);
+        #[allow(clippy::cast_possible_truncation)] // The exe stores the product as a float.
         let second = (setting as f64 * factor) as f32;
         add_avoid_node(e, array, centre, radius, second);
         array
