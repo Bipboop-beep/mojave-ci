@@ -194,7 +194,7 @@ pub fn device_state(e: &mut Engine, this: u32, device: i32, key: u8, mode: u32) 
         return 0;
     }
     if key < 0x20 {
-        engine_core::typed_call!(
+        crate::word_as(engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x00a2_34c0,
             crate::dispatch::object_callbacks::joystick_state_transition(
@@ -204,8 +204,7 @@ pub fn device_state(e: &mut Engine, this: u32, device: i32, key: u8, mode: u32) 
                 crate::word_as(u32::from(key)),
                 crate::word_as(mode)
             )
-        )
-        .cast_signed()
+        ))
     } else {
         let bound = e
             .call(JOYSTICK_BOUND_KEY, &args![this, joystick, 0u32])
