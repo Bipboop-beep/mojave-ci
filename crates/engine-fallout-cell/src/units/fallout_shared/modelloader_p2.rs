@@ -591,7 +591,7 @@ fn ni_pointer_value(e: &mut Engine, slot: Ptr) -> u32 {
 
 /// The priority byte of a task (`0043cc60`), as the word the game pushes.
 fn task_priority(e: &mut Engine, task: Ptr) -> u32 {
-    fn_0043cc60(e, task.cast()) as u32
+    u32::from(e.inline_helper().call(0x0043_cc60, &args![task]).u8())
 }
 
 // Translated from 0043fed0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1522,7 +1522,7 @@ pub fn queued_actor_queue_models(e: &mut Engine, this: Ptr<QueuedReference>) {
                 index += 1;
             }
         }
-        queued_reference_queue_models(e, this);
+        e.inline_helper().call(0x0044_0050, &args![this]);
     });
 }
 
@@ -1673,13 +1673,13 @@ pub fn queued_character_queue_models(e: &mut Engine, this: Ptr<QueuedCharacter>)
 pub fn queued_character_background_clone(e: &mut Engine, this: Ptr<QueuedCharacter>) -> bool {
     let context = e.get(this, QueuedCharacter::eContext);
     in_context(e, context, CHARACTER_BACKGROUND_CLONE_SOURCE_LINE, |e| {
-        let cloned = queued_reference_background_clone(e, this.cast());
+        let cloned = e.inline_helper().call(0x0044_0a90, &args![this]).bool();
         if cloned && e.call(GET_CLONED_3D, &args![this]).u32() != 0 {
             let node = e.call(GET_CLONED_3D, &args![this]).u32();
             let reference = e.get(this, QueuedCharacter::pRef);
-            fn_00441780(e, reference, node);
+            e.inline_helper().call(0x0044_1780, &args![reference, node]);
             e.call(0x0044_18b0, &engine_core::args![this]);
-            fn_004417c0(e);
+            e.inline_helper().call(0x0044_17c0, &args![]);
         }
         cloned
     })
@@ -3158,18 +3158,20 @@ pub fn fn_00443d30(
     flag_third: u8,
 ) {
     with_task_pointer(e, 0, |e, holder| {
-        fn_00443dc0(
-            e,
-            this,
-            tes_model,
-            holder,
-            priority,
-            parent,
-            lod_fade_mult,
-            flag_first,
-            flag_second,
-            flag_third,
-            0.0,
+        e.inline_helper().call(
+            0x0044_3dc0,
+            &args![
+                this,
+                tes_model,
+                holder,
+                priority,
+                parent,
+                lod_fade_mult,
+                flag_first,
+                flag_second,
+                flag_third,
+                0.0f32
+            ],
         );
     });
 }
@@ -3304,17 +3306,19 @@ pub fn model_loader_queue_model(
     flag_third: u8,
 ) {
     with_task_pointer(e, 0, |e, holder| {
-        fn_004440d0(
-            e,
-            this,
-            name,
-            holder,
-            priority,
-            parent,
-            lod_fade_mult,
-            flag_first,
-            flag_second,
-            flag_third,
+        e.inline_helper().call(
+            0x0044_40d0,
+            &args![
+                this,
+                name,
+                holder,
+                priority,
+                parent,
+                lod_fade_mult,
+                flag_first,
+                flag_second,
+                flag_third
+            ],
         );
     });
 }
@@ -3452,18 +3456,20 @@ pub fn fn_004442c0(
     flag_third: u8,
 ) {
     with_task_pointer(e, 0, |e, holder| {
-        fn_00444350(
-            e,
-            this,
-            name,
-            extra,
-            holder,
-            priority,
-            parent,
-            lod_fade_mult,
-            flag_first,
-            flag_second,
-            flag_third,
+        e.inline_helper().call(
+            0x0044_4350,
+            &args![
+                this,
+                name,
+                extra,
+                holder,
+                priority,
+                parent,
+                lod_fade_mult,
+                flag_first,
+                flag_second,
+                flag_third
+            ],
         );
     });
 }
@@ -3515,7 +3521,10 @@ pub fn fn_00444540(
     lod_mult: u32,
 ) {
     with_task_pointer(e, 0, |e, holder| {
-        fn_004445c0(e, this, reference, form, holder, priority, parent, lod_mult);
+        e.inline_helper().call(
+            0x0044_45c0,
+            &args![this, reference, form, holder, priority, parent, lod_mult],
+        );
     });
 }
 
@@ -3822,19 +3831,10 @@ pub fn fn_00444dc0(
         if !reference.is_null() && e.call(REFERENCE_TEST_00564F00, &args![reference]).bool() {
             distance = e.global::<f32>(VISUAL_DISTANCE_LIMIT);
         }
-        let loader = Ptr::new(e.global::<u32>(MODEL_LOADER));
-        fn_00443dc0(
-            e,
-            loader,
-            Ptr::new(model),
-            holder,
-            priority,
-            parent,
-            lod_mult,
-            1,
-            0,
-            0,
-            distance,
+        let loader = e.global::<u32>(MODEL_LOADER);
+        e.inline_helper().call(
+            0x0044_3dc0,
+            &args![loader, model, holder, priority, parent, lod_mult, 1u8, 0u8, 0u8, distance],
         );
         e.call(NI_POINTER_ASSIGN_POINTER, &args![out, holder]);
     });

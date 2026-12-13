@@ -2169,6 +2169,7 @@ fn biped_anim_remove_biped_weapon_paths() {
                 Answer(0x004a_aff0, &[Sample(45)]),
                 Slot(46, 0x100, &[Bits(1)]),
                 Answer(0x0042_26e0, &[Bits(1)]),
+                Answer(0x004a_ae30, &[Zero]),
             ],
             &[
                 Arguments(&[At(0)]),
@@ -2182,6 +2183,7 @@ fn biped_anim_remove_biped_weapon_paths() {
                 Answer(0x004a_aff0, &[Sample(45)]),
                 Slot(46, 0x100, &[Bits(1)]),
                 Answer(0x0042_26e0, &[Bits(1)]),
+                Answer(0x004a_ae30, &[Zero]),
             ],
             &[
                 Arguments(&[At(0)]),
@@ -2198,6 +2200,7 @@ fn biped_anim_remove_biped_weapon_paths() {
                 Answer(0x004a_aff0, &[Sample(45)]),
                 Slot(46, 0x100, &[Bits(1)]),
                 Answer(0x0042_26e0, &[Bits(1)]),
+                Answer(0x004a_ae30, &[Zero]),
             ],
             &[
                 Arguments(&[At(0)]),
@@ -2213,6 +2216,7 @@ fn biped_anim_remove_biped_weapon_paths() {
                 Answer(0x004a_aff0, &[Sample(45)]),
                 Slot(46, 0x100, &[Bits(1)]),
                 Answer(0x0042_26e0, &[Bits(1)]),
+                Answer(0x004a_ae30, &[Zero]),
             ],
             &[
                 Arguments(&[At(0)]),
@@ -2261,6 +2265,7 @@ fn biped_anim_remove_biped_weapon_paths() {
                 Answer(0x004a_aff0, &[Sample(45)]),
                 Slot(46, 0x100, &[Bits(1)]),
                 Answer(0x0042_26e0, &[Bits(1)]),
+                Answer(0x004a_ae30, &[Zero]),
             ],
             &[
                 Arguments(&[At(0)]),
@@ -2352,6 +2357,7 @@ fn biped_anim_remove_biped_weapon_paths() {
                 ),
                 Answer(0x004a_aff0, &[Sample(45)]),
                 Slot(46, 0x100, &[Bits(0x40)]),
+                Answer(0x004a_ae30, &[Zero]),
             ],
             &[
                 Arguments(&[At(0)]),
@@ -2402,6 +2408,7 @@ fn biped_anim_remove_biped_weapon_paths() {
                 Slot(46, 0x100, &[Bits(0x40)]),
                 Answer(0x0042_26e0, &[Zero]),
                 Answer(0x0047_c850, &[Bits(1)]),
+                Answer(0x004a_ae30, &[Zero]),
             ],
             &[
                 Arguments(&[At(0)]),

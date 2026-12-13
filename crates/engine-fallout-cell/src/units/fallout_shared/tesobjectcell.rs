@@ -1043,7 +1043,7 @@ pub fn tes_object_cell_save_edit(e: &mut Engine, this: Ptr<TESObjectCELL>, file:
     e.vcall(this.addr(), 0x2c, &[]);
     e.call(FILE_ADD_FORM, &args![file, this]);
     start_cell_group(e, this, file);
-    tes_object_cell_save_references(e, this, file);
+    e.inline_helper().call(0x0054_2040, &args![this, file]);
     true
 }
 

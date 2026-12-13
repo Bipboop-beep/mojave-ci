@@ -2028,7 +2028,7 @@ pub fn tes_object_cell_move_exterior_world(e: &mut Engine, shift: Ptr) {
             0x0055_9450,
             leaf::word_at_0(e, EXTERIOR_WORLD_SLOT)
         );
-        fn_00554720(e, Ptr::new(world), shift);
+        e.inline_helper().call(0x0055_4720, &args![world, shift]);
     });
 }
 
@@ -2607,7 +2607,7 @@ pub fn tes_object_cell_adjust_coord_for_north_rotation(
     } else {
         1.0
     };
-    let rotation = fn_00555ad0(e, this);
+    let rotation = e.inline_helper().call(0x0055_5ad0, &args![this]).f32();
     let angle = (rotation as f64 * sign as f64) as f32;
     let epsilon: f64 = e.global(ROTATION_EPSILON);
     if angle as f64 == epsilon {

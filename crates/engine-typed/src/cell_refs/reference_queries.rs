@@ -46,7 +46,7 @@ fn component_stamp_age(e: &mut Engine, slot: Ptr) -> f32 {
     let stamp = e.mem.u32(slot.addr());
     e.with_stack(FRAME_BYTES, |e, holder| {
         e.mem.set_u32(holder.addr(), stamp);
-        e.call(0x0043_5e00, &args![holder]).f32()
+        e.inline_helper().call(0x0043_5e00, &args![holder]).f32()
     })
 }
 
@@ -734,7 +734,7 @@ pub fn queued_actor_queue_models(e: &mut Engine, this: Ptr) {
             crate::extra_data::more_setters::dismemberment(e, crate::word_as(extra))
         );
         if dismember != 0 {
-            let priority = u32::from(e.call(0x0043_cc60, &args![this]).u8());
+            let priority = u32::from(e.inline_helper().call(0x0043_cc60, &args![this]).u8());
             let mut index = 0u32;
             while index
                 < (engine_core::typed_call!(
@@ -819,10 +819,10 @@ pub fn queued_character_queue_models(e: &mut Engine, this: Ptr) {
         if biped != 0 {
             let reference = Ptr::<()>::new(e.mem.u32(this.byte_add(P_REF).addr()));
             e.call(0x0060_6540, &args![base_form, reference, biped, 0u32]);
-            let priority = u32::from(e.call(0x0043_cc60, &args![this]).u8());
+            let priority = u32::from(e.inline_helper().call(0x0043_cc60, &args![this]).u8());
             let helmet_slot = this.byte_add(SP_QUEUED_HELMET);
             e.call(0x004a_bd30, &args![biped, priority, helmet_slot, this]);
-            let priority = u32::from(e.call(0x0043_cc60, &args![this]).u8());
+            let priority = u32::from(e.inline_helper().call(0x0043_cc60, &args![this]).u8());
             let head_slot = this.byte_add(SP_QUEUED_HEAD);
             let loader = e.mem.u32(MODEL_LOADER);
             e.call(
@@ -836,7 +836,7 @@ pub fn queued_character_queue_models(e: &mut Engine, this: Ptr) {
             0u32
         };
         let reference = Ptr::<()>::new(e.mem.u32(this.byte_add(P_REF).addr()));
-        let priority = u32::from(e.call(0x0043_cc60, &args![this]).u8());
+        let priority = u32::from(e.inline_helper().call(0x0043_cc60, &args![this]).u8());
         let loader = e.mem.u32(MODEL_LOADER);
         e.call(
             0x0044_5a10,
@@ -983,7 +983,7 @@ pub fn queued_creature_queue_models(e: &mut Engine, this: Ptr) {
             0u32
         };
         let reference = Ptr::<()>::new(e.mem.u32(this.byte_add(P_REF).addr()));
-        let priority = u32::from(e.call(0x0043_cc60, &args![this]).u8());
+        let priority = u32::from(e.inline_helper().call(0x0043_cc60, &args![this]).u8());
         let loader = e.mem.u32(MODEL_LOADER);
         e.call(
             0x0044_5a10,
@@ -998,7 +998,7 @@ pub fn queued_creature_queue_models(e: &mut Engine, this: Ptr) {
             ],
         );
         let reference = Ptr::<()>::new(e.mem.u32(this.byte_add(P_REF).addr()));
-        let priority = u32::from(e.call(0x0043_cc60, &args![this]).u8());
+        let priority = u32::from(e.inline_helper().call(0x0043_cc60, &args![this]).u8());
         let loader = e.mem.u32(MODEL_LOADER);
         e.call(
             0x0044_57d0,
@@ -1015,7 +1015,7 @@ pub fn queued_player_queue_models(e: &mut Engine, this: Ptr) {
     const SPECIAL_REFERENCE: u32 = 0x011d_ea3c;
     let context = e.mem.u32(this.byte_add(E_CONTEXT).addr());
     super::queue::in_context(e, context, PLAYER_QUEUE_MODELS_SOURCE_LINE, |e| {
-        let priority = u32::from(e.call(0x0043_cc60, &args![this]).u8());
+        let priority = u32::from(e.inline_helper().call(0x0043_cc60, &args![this]).u8());
         let player = e.mem.u32(SPECIAL_REFERENCE);
         e.call(0x0095_f210, &args![player, priority, this]);
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_1560, crate::cell_refs::reference_queries::queued_character_queue_models(e, crate::word_as(this)); inline);

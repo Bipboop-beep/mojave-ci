@@ -48,7 +48,7 @@ pub fn fn_004d5930(e: &mut Engine, this: Ptr<LipSynchAnim>, target: u32, blend: 
     if target == 0 {
         return false;
     }
-    let start = fn_004d5a90(e, this);
+    let start = e.inline_helper().call(0x004d_5a90, &args![this]).f32();
     let first = x87_quiet_bits(e.global::<u32>(ARGUMENT_0101DF44));
     let start_bits = x87_quiet_bits(start.to_bits());
     let r = e.call(COMBINE_0040EBD0, &args![first, start_bits]).f64();

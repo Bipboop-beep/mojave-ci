@@ -845,19 +845,22 @@ pub fn dof_trigger(
     let memory = e.call(OPERATOR_NEW, &args![0x30u32]).u32();
     let instance: Ptr = if memory != 0 {
         let not_started = quiet(e.global::<f32>(NOT_STARTED));
-        fn_00529fb0(
-            e,
-            Ptr::new(memory),
-            strength,
-            not_started,
-            mode,
-            distance,
-            range,
-            mask_constant,
-            Ptr::NULL,
-            duration,
-        )
-        .cast()
+        e.inline_helper()
+            .call(
+                0x0052_9fb0,
+                &args![
+                    memory,
+                    strength,
+                    not_started,
+                    mode,
+                    distance,
+                    range,
+                    mask_constant,
+                    0u32,
+                    duration
+                ],
+            )
+            .ptr()
     } else {
         Ptr::NULL
     };
@@ -991,20 +994,23 @@ pub fn rb_trigger(
     let memory = e.call(OPERATOR_NEW, &args![0x38u32]).u32();
     let instance: Ptr = if memory != 0 {
         let not_started = quiet(e.global::<f32>(NOT_STARTED));
-        fn_0052a290(
-            e,
-            Ptr::new(memory),
-            strength,
-            not_started,
-            Ptr::NULL,
-            duration,
-            rampup,
-            start,
-            rampdown,
-            down_start,
-            center,
-        )
-        .cast()
+        e.inline_helper()
+            .call(
+                0x0052_a290,
+                &args![
+                    memory,
+                    strength,
+                    not_started,
+                    0u32,
+                    duration,
+                    rampup,
+                    start,
+                    rampdown,
+                    down_start,
+                    center
+                ],
+            )
+            .ptr()
     } else {
         Ptr::NULL
     };
@@ -1158,23 +1164,26 @@ pub fn drb_trigger(
     let memory = e.call(OPERATOR_NEW, &args![0x44u32]).u32();
     let instance: Ptr = if memory != 0 {
         let not_started = quiet(e.global::<f32>(NOT_STARTED));
-        fn_0052a590(
-            e,
-            Ptr::new(memory),
-            strength,
-            not_started,
-            Ptr::NULL,
-            duration,
-            mode,
-            distance,
-            range,
-            rampup,
-            start,
-            rampdown,
-            down_start,
-            center,
-        )
-        .cast()
+        e.inline_helper()
+            .call(
+                0x0052_a590,
+                &args![
+                    memory,
+                    strength,
+                    not_started,
+                    0u32,
+                    duration,
+                    mode,
+                    distance,
+                    range,
+                    rampup,
+                    start,
+                    rampdown,
+                    down_start,
+                    center
+                ],
+            )
+            .ptr()
     } else {
         Ptr::NULL
     };

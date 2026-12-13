@@ -3776,7 +3776,10 @@ pub fn tes_water_system_add_tes_object_to_water_group(
     if reference == 0 && e.call(REFERENCE_PARENT_CELL, &args![object]).u32() == 0 {
         return;
     }
-    let group = fn_004e59f0(e, this, reference, object, height);
+    let group = e
+        .inline_helper()
+        .call(0x004e_59f0, &args![this, reference, object, height])
+        .u32();
     if group == 0 {
         return;
     }
