@@ -790,6 +790,35 @@ fn geometry_split_longest_axis() {
     .assert_same();
 }
 
+/// Upper corners over a zero lower corner: halves rising to the third axis, then ties of
+/// opposite sign between the second and third, the first and third, and the first and second
+/// axes, where the axis 00de95d2 and 00de95e4 or 00de95fa keep decides the split's sign.
+const SPLIT_CORNERS: [[u32; 4]; 4] = [
+    [HALF, ONE, TWO, 0],
+    [HALF, TWO, SIGN | TWO, 0],
+    [TWO, ONE, SIGN | TWO, 0],
+    [SIGN | TWO, TWO, ONE, 0],
+];
+
+#[test]
+fn geometry_split_longest_axis_orders_and_ties() {
+    Diff::new(entry!(
+        0x00de_9590,
+        vector_geometry::split_longest_axis(Ptr)
+    ))
+    .control_words(ROUNDING_BY_THREAD)
+    .inputs(&[Input::Of(&[0, 1, 2, 3])])
+    .setup(|e, c| {
+        constants(e);
+        let bounds = vector_block(e, 0, 0, ONE);
+        words(e, bounds, &ZERO_POINT);
+        words(e, bounds + VECTOR, &SPLIT_CORNERS[c.word(0) as usize]);
+        vec![bounds]
+    })
+    .run()
+    .assert_same();
+}
+
 #[test]
 fn geometry_blend_points() {
     Diff::new(entry!(
