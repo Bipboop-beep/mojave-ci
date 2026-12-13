@@ -2226,28 +2226,27 @@ pub fn tesnpc_get_weight(e: &mut Engine, this: Ptr) -> f32 {
     }
     let zero = e.mem.f64(ZERO_DOUBLE);
     let weight = e.mem.f32(this.byte_add(F_WEIGHT).addr());
-    if f64::from(weight) == zero {
-        if engine_core::typed_call!(
+    if f64::from(weight) == zero
+        && engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_c110,
             crate::cell_refs::methods::tes_race_address_of_offset(e, crate::word_as(this))
         ) != 0
-        {
-            let sex = engine_core::typed_call!(
-                crate::forms::FAMILY,
-                0x005f_0cc0,
-                crate::forms::actor_base::get_sex(e, crate::word_as(this))
-            );
-            let race = engine_core::typed_call!(
-                crate::cell_refs::FAMILY,
-                0x004a_c110,
-                crate::cell_refs::methods::tes_race_address_of_offset(e, crate::word_as(this))
-            );
-            return e
-                .inline_helper()
-                .call(0x0060_42d0, &args![Ptr::<()>::new(race), sex])
-                .f32();
-        }
+    {
+        let sex = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_0cc0,
+            crate::forms::actor_base::get_sex(e, crate::word_as(this))
+        );
+        let race = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_c110,
+            crate::cell_refs::methods::tes_race_address_of_offset(e, crate::word_as(this))
+        );
+        return e
+            .inline_helper()
+            .call(0x0060_42d0, &args![Ptr::<()>::new(race), sex])
+            .f32();
     }
     weight
 }

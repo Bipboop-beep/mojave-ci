@@ -1112,12 +1112,10 @@ pub fn tesnpc_get_weight(e: &mut Engine, this: Ptr<TESNPC>) -> f32 {
     }
     let zero: f64 = e.global(ZERO_DOUBLE);
     let weight = e.get(this, TESNPC::fWeight);
-    if weight as f64 == zero {
-        if e.call(NPC_GET_RACE, &args![this]).u32() != 0 {
-            let sex = e.call(GET_SEX, &args![this]).i32();
-            let race = e.call(NPC_GET_RACE, &args![this]).u32();
-            return fn_006042d0(e, Ptr::new(race), sex);
-        }
+    if weight as f64 == zero && e.call(NPC_GET_RACE, &args![this]).u32() != 0 {
+        let sex = e.call(GET_SEX, &args![this]).i32();
+        let race = e.call(NPC_GET_RACE, &args![this]).u32();
+        return fn_006042d0(e, Ptr::new(race), sex);
     }
     weight
 }
