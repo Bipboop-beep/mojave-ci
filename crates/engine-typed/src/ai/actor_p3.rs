@@ -9212,8 +9212,6 @@ const MAGIC_CASTER_SLOT_40: u32 = 0x40;
 /// Magic caster virtual slot `0x48`.
 const MAGIC_CASTER_SLOT_48: u32 = 0x48;
 const DEBUG_DRAW_SETTING: u32 = 0x011d_f838;
-/// Rotation matrix times vector (`00524c40`: thiscall on the matrix, taking
-/// an output vector and the input vector; returns the output).
 /// `BSTestObjects::CreateDirArrow` (Xbox PDB), cdecl: vector, colour.
 const CREATE_DIR_ARROW: u32 = 0x00c5_9a50;
 const DEBUG_DRAW_DURATION: u32 = 0x011d_f754;

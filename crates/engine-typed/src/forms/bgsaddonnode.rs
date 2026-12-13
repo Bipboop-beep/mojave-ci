@@ -54,8 +54,6 @@ const SOUND: u32 = 0x54;
 const DATA: u32 = 0x58;
 const MASTER_INDEX: u32 = 0x5c;
 
-/// `TESModelTextureSwap::Save` (Xbox PDB name of `0048a520`; `RET 0xc`: the model, texture and
-/// texture-swap chunk signatures).
 /// The size of the `ADDON_DATA` bytes saved in the `DNAM` chunk.
 const ADDON_DATA_SIZE: u32 = 4;
 

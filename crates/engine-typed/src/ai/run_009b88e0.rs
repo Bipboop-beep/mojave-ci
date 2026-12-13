@@ -387,7 +387,6 @@ const MATRIX_MULTIPLY: u32 = 0x0043_f8d0;
 const MATRIX_COLUMN: u32 = 0x0043_9f50;
 const RAY_SET_START: u32 = 0x004a_3da0;
 const RAY_SET_FILTER: u32 = 0x004a_3f70;
-/// `GetAVObjectForCollidable` (`004b5820`, Xbox PDB): `cdecl`, one word.
 const HINGE_CREATE_DATA: u32 = 0x00cb_dcb0;
 /// `004b4f00` (unnamed): `thiscall`; the body's transform; `00632b40` (`RET 4`) copies it
 /// into a 0x40-byte local; `hkRotation::renormalize` (`00cb2fc0`, engine map).
@@ -398,8 +397,6 @@ const RENORMALIZE: u32 = 0x00cb_2fc0;
 /// normalizes the vector.
 const VECTOR_FROM: u32 = 0x0055_3fc0;
 const VECTOR_NORMALIZE: u32 = 0x0062_aea0;
-/// `00524c40` (unnamed, `tesobjectweap`): `thiscall`, two words (`RET 8`); the
-/// transform applied to a point.
 /// `bhkRigidBody::AddActCon` (`00c8ef80`) and `bhkRigidBody::AddActConToWorld`
 /// (`00c8dac0`), Xbox PDB: `thiscall`, one word (`RET 4`).
 const ADD_ACT_CON: u32 = 0x00c8_ef80;

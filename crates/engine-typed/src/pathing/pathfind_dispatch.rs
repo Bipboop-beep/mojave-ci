@@ -17,7 +17,6 @@ use engine_core::ptr::Ptr;
 use engine_core::x87::x87_mul;
 use engine_core::{args, typed_call, Engine};
 
-/// `ECX` = array, stack (slot, count): constructs `count` 12-byte elements from `slot` on.
 /// `ECX` = setting object: the address of its `float` value.
 const SETTING_FLOAT_ADDRESS: u32 = 0x0040_3e20;
 /// `double` `pi / 180`.

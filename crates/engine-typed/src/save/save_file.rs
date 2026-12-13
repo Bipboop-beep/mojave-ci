@@ -29,8 +29,6 @@ const ENTRY_FILE_TIME_LOW: u32 = 0x2c;
 const ENTRY_FILE_TIME_HIGH: u32 = 0x30;
 const ENTRY_I_DEVICE_ID: u32 = 0x34;
 
-/// `00462d80` (`thiscall`: buffer, size): the real file's read.
-/// `00473180` (`thiscall`: buffer, size): the real file's write.
 /// The seek origins (`010a2480`, `010a2484`).
 const SEEK_SET_ORIGIN: u32 = 0x010a_2480;
 const SEEK_CURRENT_ORIGIN: u32 = 0x010a_2484;

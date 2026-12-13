@@ -300,7 +300,6 @@ const ALCHEMY_TYPE: u32 = 0x0118_30cc;
 const REFERENCE_TYPE: u32 = 0x0118_41cc;
 
 const AFTER_FINISH: u32 = 0x0085_f710;
-/// `004b66d0` and `004b6980`: a node's collision object count and object.
 /// `005b5e40` (a message) and the message at `01085d9c`.
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 const MESSAGE_COUNT_CHANGED: u32 = 0x0108_5d9c;
@@ -488,8 +487,9 @@ pub fn finish_init_load_game(e: &mut Engine, this: Ptr, a: u32, b: u32) {
                         crate::dispatch::scene::reference_3d(e, crate::word_as(collidee))
                     )
                     .addr();
-                    let count = engine_core::typed_call!(crate::forms::FAMILY, 0x004b_66d0, crate::forms::file_records::get_collision_object_count_in_scene_graph(e, crate::word_as(node), crate::word_as(actor), crate::word_as(actor), crate::word_as(1u32)); words node, actor, actor, 1u32)
-                        as u16;
+                    let count = crate::word_as::<u16>(
+                        engine_core::typed_call!(crate::forms::FAMILY, 0x004b_66d0, crate::forms::file_records::get_collision_object_count_in_scene_graph(e, crate::word_as(node), crate::word_as(actor), crate::word_as(actor), crate::word_as(1u32)); words node, actor, actor, 1u32),
+                    );
                     if high != u32::from(count) {
                         let collidee = e.mem.u32(e.mem.u32(at + COLLISION) + COLLISION_COLLIDEE);
                         let id =
@@ -573,7 +573,6 @@ const SOURCE_FILE: u32 = 0x0108_5d58;
 /// The block tag `'BLOK'`.
 const BLOCK_TAG: u32 = 0x424c_4f4b;
 const COLLISION_SIZE: u32 = 0x54;
-/// `004b6810` (a node's collision object index) and `004a8b00` (an object's shape).
 
 /// Whether the save code's debug byte (`00408d60` on `011de4e8`) is set.
 fn save_debug(e: &mut Engine) -> bool {
@@ -930,8 +929,9 @@ fn save_collidee(e: &mut Engine, this: Ptr, id: u32, halves: u32) {
                 crate::dispatch::scene::reference_3d(e, crate::word_as(collidee))
             )
             .addr();
-            let count = engine_core::typed_call!(crate::forms::FAMILY, 0x004b_66d0, crate::forms::file_records::get_collision_object_count_in_scene_graph(e, crate::word_as(node), crate::word_as(actor), crate::word_as(actor), crate::word_as(1u32)); words node, actor, actor, 1u32)
-                as u16;
+            let count = crate::word_as::<u16>(
+                engine_core::typed_call!(crate::forms::FAMILY, 0x004b_66d0, crate::forms::file_records::get_collision_object_count_in_scene_graph(e, crate::word_as(node), crate::word_as(actor), crate::word_as(actor), crate::word_as(1u32)); words node, actor, actor, 1u32),
+            );
             e.mem.set_u16(high, count);
             let closest = e.mem.u32(record(e) + COLLISION_CLOSEST_OBJECT);
             let object = typed_call!(
@@ -946,8 +946,9 @@ fn save_collidee(e: &mut Engine, this: Ptr, id: u32, halves: u32) {
                 crate::dispatch::scene::reference_3d(e, crate::word_as(collidee))
             )
             .addr();
-            let index = engine_core::typed_call!(crate::forms::FAMILY, 0x004b_6810, crate::forms::file_records::globalfunc_update_walk_scene_graph(e, crate::word_as(node), crate::word_as(object), crate::word_as(actor), crate::word_as(actor), crate::word_as(1u32)); words node, object, actor, actor, 1u32)
-                as u16;
+            let index = crate::word_as::<u16>(
+                engine_core::typed_call!(crate::forms::FAMILY, 0x004b_6810, crate::forms::file_records::globalfunc_update_walk_scene_graph(e, crate::word_as(node), crate::word_as(object), crate::word_as(actor), crate::word_as(actor), crate::word_as(1u32)); words node, object, actor, actor, 1u32),
+            );
             e.mem.set_u16(low, index);
         } else {
             let word = e.mem.u32(record(e) + COLLISION_CLOSEST_OBJECT);

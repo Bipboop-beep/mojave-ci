@@ -79,8 +79,6 @@ const CYLINDER_TWO_PI: u32 = 0x011a_ea24;
 /// The two 512-entry float tables read by angle index (the sine and cosine tables, by their use).
 const TABLE_A: u32 = 0x011f_52e0;
 const TABLE_B: u32 = 0x011f_4ae0;
-/// `NiTransform * NiPoint3` (`00524c40`, `thiscall` on the transform: result, point; answers the
-/// result).
 /// The volume emitter's object (+0x54); the box's width, height and depth (+0x58, +0x5c, +0x60); the
 /// sphere's radius (+0x58); the cylinder's radius and height (+0x58, +0x5c).
 const VOLUME_OBJECT: u32 = 0x54;

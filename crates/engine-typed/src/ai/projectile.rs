@@ -2490,19 +2490,19 @@ pub fn projectile_impact_data_save_game(e: &mut Engine, this: Ptr<ImpactData>, b
     let collidee = e.get(this, ImpactData::pCollidee);
     if collidee != 0 && e.get(this, ImpactData::pTargetWorldObject) != 0 {
         let root = e.vcall(collidee, 0x1D0, &args![]).u32();
-        let count = engine_core::typed_call!(
+        let count = crate::word_as::<i16>(engine_core::typed_call!(
             crate::forms::FAMILY,
             0x004b_6ae0,
             crate::forms::file_records::get_havok_world_object_count_in_scene_graph(
                 e,
                 crate::word_as(root)
             )
-        ) as u16;
-        e.set(this, ImpactData::sTargetWorldObjectCount, count as i16);
+        ));
+        e.set(this, ImpactData::sTargetWorldObjectCount, count);
         let target = e.get(this, ImpactData::pTargetWorldObject);
         let collidee = e.get(this, ImpactData::pCollidee);
         let root = e.vcall(collidee, 0x1D0, &args![]).u32();
-        let index = engine_core::typed_call!(
+        let index = crate::word_as::<i16>(engine_core::typed_call!(
             crate::forms::FAMILY,
             0x004b_6b60,
             crate::forms::file_records::globalfunc_update_walk_scene_graph_3(
@@ -2510,8 +2510,8 @@ pub fn projectile_impact_data_save_game(e: &mut Engine, this: Ptr<ImpactData>, b
                 crate::word_as(root),
                 crate::word_as(target)
             )
-        ) as u16;
-        e.set(this, ImpactData::sTargetWorldObjectIndex, index as i16);
+        ));
+        e.set(this, ImpactData::sTargetWorldObjectIndex, index);
     }
     typed_call!(
         crate::save::FAMILY,
@@ -2602,14 +2602,14 @@ pub fn fn_009bbb40(e: &mut Engine, this: Ptr<ImpactData>, _unused_1: u32) {
     }
     let collidee = e.get(this, ImpactData::pCollidee);
     let root = e.vcall(collidee, 0x1D0, &args![]).u32();
-    let current = engine_core::typed_call!(
+    let current = crate::word_as::<i16>(engine_core::typed_call!(
         crate::forms::FAMILY,
         0x004b_6ae0,
         crate::forms::file_records::get_havok_world_object_count_in_scene_graph(
             e,
             crate::word_as(root)
         )
-    ) as u16 as i16;
+    ));
     if count != current {
         let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, collidee));
         let name = e.vcall(collidee, 0x130, &args![]).u32();

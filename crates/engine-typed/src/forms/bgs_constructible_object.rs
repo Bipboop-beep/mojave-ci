@@ -11,7 +11,6 @@ use super::{tesform, FAMILY};
 use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine, Ptr};
 
-/// `TESObjectMISC::InitItem` (`0051a9a0`).
 /// `__RTDynamicCast` (`00ec43fb`, five words).
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// Type descriptors `.?AVTESForm@@`, `.?AVBGSListForm@@`, `.?AVTESBoundObject@@`.
