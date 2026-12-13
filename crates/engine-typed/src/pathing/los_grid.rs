@@ -226,8 +226,6 @@ const NAV_MESH_TRIANGLE_CELLS: u32 = 0x0069_1350;
 /// `006df780` (`thiscall`, `RET 8`): a cell's update for a location and a flag.
 const CELL_UPDATE_LOCATION: u32 = 0x006d_f780;
 const TES_SINGLETON: u32 = 0x011d_ea10;
-/// `BSSimpleArray<TESObjectWEAP *,1024>::SetSize` (engine map; folded), `thiscall`, `RET 8`:
-/// (size, shrink).
 /// `MemoryManager` allocation (`00401000`, `cdecl`: size).
 const ALLOCATE: u32 = 0x0040_1000;
 /// `00600ab0` (`thiscall`, `RET 4`): a cell's set-up with a navmesh info.

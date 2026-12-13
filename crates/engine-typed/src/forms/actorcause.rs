@@ -40,7 +40,6 @@ const GAME_STATE: u32 = 0x011d_df38;
 const ZERO_POINT: u32 = 0x011f_426c;
 /// `FLT_MAX` (`float`); the constructor stores its negation.
 const FLOAT_MAX: u32 = 0x0106_73a0;
-/// `DetectionState::SaveGame` (engine map), `thiscall`, `RET 4`.
 /// `005ae3d0` (`thiscall`, `RET 4`): adds the item whose word is at the given address to the list.
 const LIST_APPEND: u32 = 0x005a_e3d0;
 /// `00905330` (`thiscall`, `RET 4`): removes from the list the item whose word is at the given
@@ -48,7 +47,6 @@ const LIST_APPEND: u32 = 0x005a_e3d0;
 const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
 /// The bytes of a detection record (`0066e440` allocates them for each witness).
 const DETECTION_STATE_SIZE: u32 = 0x24;
-/// `DetectionState::LoadGame` (engine map; `thiscall`, `RET 4`: the buffer).
 
 fn at(this: u32, offset: u32) -> u32 {
     this.wrapping_add(offset)

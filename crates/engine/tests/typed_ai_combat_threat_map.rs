@@ -1382,7 +1382,6 @@ fn map_queries_and_save_load() {
         let slots = dirty(e, NODES * NODE_BYTES);
         e.mem.set_u32(BUFFER, slots);
         e.mem.set_u32(CAPACITY, NODES);
-        e.register(0x006e_3c90, |_, _| Ret::default());
         let map = match mode {
             0 | 1 => new_custom_map(e, 2, &[]),
             2 | 5 => {

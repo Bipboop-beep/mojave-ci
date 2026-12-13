@@ -69,8 +69,6 @@ const COMPARE: u32 = 0x009a_3830;
 const ARRAY_IS_EMPTY: u32 = 0x0076_b610;
 /// `0069b080` (`ECX` only): whether the word at +0xC of a map is zero.
 const MAP_IS_EMPTY: u32 = 0x0069_b080;
-/// `006f2290` (`BSSimpleArray<..>::SetSize`; `thiscall`, `RET 8`).
-/// `0084b5c0` (`BSSimpleArray<..>::SetReservedSize`; `thiscall`, `RET 4`).
 /// `0042fb00` (`ECX` only): constructs an empty `NiPointer`.
 const NI_POINTER_CONSTRUCT: u32 = 0x0042_fb00;
 /// `0042fa40` (`ECX` only): destroys an `NiPointer`.

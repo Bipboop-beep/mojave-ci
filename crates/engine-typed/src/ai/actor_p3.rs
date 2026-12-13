@@ -7709,7 +7709,6 @@ const COMBAT_MANAGER_ADD_PRETEND_COMBATANT: u32 = 0x0099_23d0;
 /// `FaderManager::GetFaderAlpha` (Xbox PDB): thiscall on the manager,
 /// taking a fader number; the result is in ST0.
 const FADER_MANAGER_GET_FADER_ALPHA: u32 = 0x0070_14e0;
-/// Test on a combat controller (`00981450`).
 /// `Actor` virtual slot `0x2e8`.
 const ACTOR_SLOT_2E8: u32 = 0x2e8;
 /// How many combat entries the player's combat list holds for the actor
@@ -7740,8 +7739,6 @@ const PROCESS_SLOT_290: u32 = 0x290;
 const PROCESS_SLOT_410: u32 = 0x410;
 /// `ModifierList::DeleteAllModifiers` (Xbox PDB).
 const MODIFIER_LIST_DELETE_ALL: u32 = 0x0093_70b0;
-/// Constructor of the 0xb4-byte process object `Resurrect` installs
-/// (`00906dc0`).
 /// `Actor` virtual slot `0x208` (`fn_0089fb80`).
 const ACTOR_SLOT_208: u32 = 0x208;
 /// `Actor` virtual slots `0x240`, `0x248` and `0x24c`: the process-level
@@ -15978,7 +15975,6 @@ const LINE_STRING_TEST_4D5AD0: u32 = 0x004d_5ad0;
 const SETTING_BOOL_11E05EC: u32 = 0x011e_05ec;
 /// Manager singleton the early return reports to (`0x011f11e0`).
 const SAY_REPORT_MANAGER: u32 = 0x011f_11e0;
-/// `00905f30`: thiscall on the manager, takes the actor and the line text.
 /// `00935f00`: cdecl, a form id and a word: when the reference is an actor
 /// (virtual `+0xfc`), `004bc4a0(3)`. It is also the voice's played callback
 /// (`008a29ba` pushes it for `00adc050`, message 0x3b), which runs when the

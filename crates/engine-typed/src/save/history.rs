@@ -15,8 +15,6 @@ use engine_core::{args, entry, typed_call, Engine};
 
 /// The array's base constructor and destructor.
 const ARRAY_BASE_CONSTRUCT: u32 = 0x0082_2600;
-/// Sets the array's reserved size.
-/// `SetSize(this, 0, 0)` empties the array.
 /// The setting `AddNoteVarArgs` consults.
 const NOTES_ENABLED_SETTING: u32 = 0x011d_e0a4;
 /// Size of the note buffer.

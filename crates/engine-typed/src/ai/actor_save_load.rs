@@ -124,7 +124,6 @@ const NODE_RELEASE: u32 = 0x004d_ef90;
 /// cell at a grid point and the cell's reference add.
 const WORLD_SPACE: u32 = 0x0057_5d70;
 const CELL_ADD_REFERENCE: u32 = 0x0054_8230;
-/// The new process's constructor and its size.
 const NEW_PROCESS_SIZE: u32 = 0xb4;
 /// The finish init load's effect: its item, its model path's length, the clone, the parent world
 /// space (`TESWorldSpace::GetParentWorldSimple`), the byte at `011dea2a` that holds the light back

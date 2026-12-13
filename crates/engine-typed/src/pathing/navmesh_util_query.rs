@@ -26,8 +26,6 @@ const RANDOM_POINT_BASE: u32 = 0x011f_426c;
 const EDGE_INFO_OTHER_MESH: u32 = 0x04;
 
 /// Callees.
-/// Resets a word array to a size (`this`, size, keep buffer) and reserves room (`this`, count),
-/// and appends a dword read through a pointer (`this`, pointer).
 /// `NiPoint3::operator%` (`this`, out, other), not native anywhere.
 const POINT3_CROSS: u32 = 0x004b_3800;
 

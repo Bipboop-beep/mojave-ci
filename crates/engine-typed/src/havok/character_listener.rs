@@ -67,7 +67,6 @@ const THREE: u32 = 0x0101_7718;
 const HALF: u32 = 0x0101_6248;
 /// A global `NiPoint3` the code passes to clear a velocity.
 const UNSET_POINT: u32 = 0x011f_426c;
-/// `bhkCharacterProxy::SetLinearVelocity` (Xbox PDB).
 
 /// Four `float` lanes at `at`.
 fn lanes(e: &Engine, at: u32) -> [f32; 4] {
