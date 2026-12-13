@@ -3320,6 +3320,7 @@ fn sun_initialize_builds_the_quads_the_light_and_the_pick() {
             0x0044_0490,
             0x0045_8b30,
             0x0049_02f0,
+            0x004b_c280,
             0x004b_c2e0,
             0x0053_7e90,
         ])

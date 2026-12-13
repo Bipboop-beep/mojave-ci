@@ -119,7 +119,6 @@ const REPORT_SETTING: u32 = 0x011d_13c8;
 /// The temporary change list (`TempShouldMoveList`, +0x78), its contains test (`005f65d0`) and
 /// the desired process level (`009334b0`).
 const TEMP_CHANGE_LIST: u32 = 0x78;
-const LIST_CONTAINS: u32 = 0x005f_65d0;
 const DESIRED_LEVEL: u32 = 0x0093_34b0;
 const NODE_LIMIT: u32 = 0x0103_0ff0;
 const NODE_TEST_LIMIT: u32 = 0x00b4_e030;
@@ -1000,7 +999,12 @@ pub fn add_to_temp_change_list(e: &mut Engine, this: Ptr, actor: u32) {
     let list = this.addr().wrapping_add(TEMP_CHANGE_LIST);
     let present = e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), actor);
-        e.call(LIST_CONTAINS, &args![list, local]).bool()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_65d0,
+            crate::forms::record_values::get_offset(e, crate::word_as(list), crate::word_as(local))
+        ))
+        .bool()
     });
     if present {
         return;
@@ -1788,7 +1792,16 @@ fn list_remove_value(e: &mut Engine, list: u32, value: u32) {
 fn list_contains_value(e: &mut Engine, list: u32, value: u32) -> bool {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), value);
-        e.call(LIST_CONTAINS, &args![list, slot.addr()]).bool()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_65d0,
+            crate::forms::record_values::get_offset(
+                e,
+                crate::word_as(list),
+                crate::word_as(slot.addr())
+            )
+        ))
+        .bool()
     })
 }
 fn lock_enter(e: &mut Engine, lock: u32) {
@@ -2898,7 +2911,16 @@ pub fn another_known_crime(e: &mut Engine, this: Ptr, actor: u32, crime: u32) ->
         let known = crime_known_by(e, other);
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), actor);
-            e.call(LIST_CONTAINS, &args![known, slot.addr()]).bool()
+            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005f_65d0,
+                crate::forms::record_values::get_offset(
+                    e,
+                    crate::word_as(known),
+                    crate::word_as(slot.addr())
+                )
+            ))
+            .bool()
         })
     };
     let mut node = e.mem.u32(this.addr().wrapping_add(0x50));
@@ -7580,7 +7602,16 @@ pub fn fn_00977cb0(e: &mut Engine, this: Ptr, kind: u32, owned: u32, force: u8) 
         _ => {}
     }
     if speaker != 0 {
-        let form = e.call(0x0061_a2d0, &args![0u32, topic]).u32();
+        let form = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_a2d0,
+            crate::forms::record_values::tes_topic_get_topic(
+                e,
+                crate::word_as(0u32),
+                crate::word_as(topic)
+            )
+        ))
+        .u32();
         typed_call!(
             FAMILY,
             0x008b_c3d0,

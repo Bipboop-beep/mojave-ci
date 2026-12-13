@@ -51,7 +51,6 @@ const DATA_LIST_SIZE: u32 = 0xc;
 const LIST_COUNT: u32 = 0x005a_e380;
 const DATA_LIST_ADD: u32 = 0x005a_e3d0;
 const GRASS_LIST_ADD: u32 = 0x0090_5820;
-const LIST_CONTAINS: u32 = 0x005f_65d0;
 const COPY_SLOT: u32 = 0x14;
 const GRASS_DELETE_SLOT: u32 = 8;
 const GRASS_OBJECT_VTABLE: u32 = 0x0102_3ec4;
@@ -2147,7 +2146,14 @@ pub fn add_imposter(e: &mut Engine, this: Ptr, reference: u32) -> bool {
             0x0041_3f40,
             extra_data::records::plane_center(e, this.addr())
         );
-        if e.call(LIST_CONTAINS, &args![list, slot]).u8() != 0 {
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_65d0,
+            crate::forms::record_values::get_offset(e, crate::word_as(list), crate::word_as(slot))
+        ))
+        .u8()
+            != 0
+        {
             return false;
         }
         e.call(GRASS_LIST_ADD, &args![this.byte_add(DATA_LIST), slot]);
@@ -2485,8 +2491,16 @@ pub fn contains_form(e: &mut Engine, this: Ptr, form: u32, all: u8, typed: u8) -
     }
     let held = e.with_stack(SECOND_WORD, |e, slot| {
         e.mem.set_u32(slot.addr(), form);
-        e.call(LIST_CONTAINS, &args![this.byte_add(LIST_HEAD), slot])
-            .bool()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_65d0,
+            crate::forms::record_values::get_offset(
+                e,
+                crate::word_as(this.byte_add(LIST_HEAD)),
+                crate::word_as(slot)
+            )
+        ))
+        .bool()
     });
     if held {
         return true;
@@ -2849,7 +2863,13 @@ pub fn add_region(e: &mut Engine, this: Ptr, region: u32) -> bool {
     e.with_stack(SECOND_WORD, |e, slot| {
         e.mem.set_u32(slot.addr(), region);
         let list = this.byte_add(LIST_HEAD);
-        if !e.call(LIST_CONTAINS, &args![list, slot]).bool() {
+        if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_65d0,
+            crate::forms::record_values::get_offset(e, crate::word_as(list), crate::word_as(slot))
+        ))
+        .bool()
+        {
             e.call(DATA_LIST_ADD, &args![list, slot]);
         }
     });
@@ -3558,10 +3578,15 @@ pub fn add_grass(e: &mut Engine, this: Ptr, item: u32) -> bool {
     }
     let held = e.with_stack(SECOND_WORD, |e, slot| {
         e.mem.set_u32(slot.addr(), item);
-        e.call(
-            LIST_CONTAINS,
-            &args![this.addr().wrapping_add(LIST_HEAD), slot],
-        )
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_65d0,
+            crate::forms::record_values::get_offset(
+                e,
+                crate::word_as(this.addr().wrapping_add(LIST_HEAD)),
+                crate::word_as(slot)
+            )
+        ))
         .bool()
     });
     if held {

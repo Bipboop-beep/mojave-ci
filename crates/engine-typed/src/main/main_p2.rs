@@ -1481,7 +1481,7 @@ pub fn fn_00872430(e: &mut Engine, _this: Ptr, directory: u32, name: u32) -> u8 
                         e.mem.set_u8(line + length - 1, 0);
                     }
                     let list = e.mem.u32(0x011c_3f2c);
-                    let entry = e.call(0x0046_2f40, &args![list, line]).u32();
+                    let entry = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x0046_2f40, crate::forms::record_values::tes_data_handler_get_list_file(e, crate::word_as(list), crate::word_as(line)))).u32();
                     if entry != 0 {
                         typed_call!(crate::forms::FAMILY, 0x0047_1d00, crate::forms::components::tesfile_clear_flag_bit_4(e, crate::word_as(entry), true); words entry, 1u32);
                         found = 1;
@@ -2319,12 +2319,30 @@ pub fn main_init_start_cell(e: &mut Engine, cell_name: u32, position: u32) {
             ) != 0;
         if named_again {
             let handler = data_handler(e);
-            cell = e.call(0x0046_1ae0, &args![handler, cell_name]).u32();
+            cell = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0046_1ae0,
+                crate::forms::record_values::tes_data_handler_get_cell_by_editor_id(
+                    e,
+                    crate::word_as(handler),
+                    crate::word_as(cell_name)
+                )
+            ))
+            .u32();
         } else {
             let text = pooled_text(e, 0x011d_ed5c);
             let parsed = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(text)); words text; unused 0u32);
             let handler = data_handler(e);
-            cell = e.call(0x0046_1ae0, &args![handler, parsed]).u32();
+            cell = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0046_1ae0,
+                crate::forms::record_values::tes_data_handler_get_cell_by_editor_id(
+                    e,
+                    crate::word_as(handler),
+                    crate::word_as(parsed)
+                )
+            ))
+            .u32();
         }
         if cell == 0 {
             e.with_stack(0x10, |e, outputs| {
@@ -2516,7 +2534,15 @@ pub fn main_init_start_cell(e: &mut Engine, cell_name: u32, position: u32) {
         report_missing_start_cell(e);
     }
     let handler = data_handler(e);
-    e.call(0x0046_50a0, &args![handler, u32::MAX]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0046_50a0,
+        crate::forms::record_values::tes_data_handler_set_master_file_large_buffer(
+            e,
+            crate::word_as(handler),
+            crate::word_as(u32::MAX)
+        )
+    );
     if run {
         let world = e.mem.u32(WORLD_OBJECT);
         e.call(0x0045_15a0, &args![world, position, 1u32]);
@@ -4424,7 +4450,11 @@ pub fn fn_008774a0(e: &mut Engine, this: Ptr, call_interface_step: u8) {
         crate::ai::process_lists::publish_calendar(e, engine_core::Ptr::new(0x011e_0e80))
     );
     let data_handler: u32 = e.global(0x011c_3f2c);
-    e.call(0x0046_14e0, &args![data_handler]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0046_14e0,
+        crate::forms::record_values::initialize_npc_values(e, crate::word_as(data_handler))
+    );
     let shader_manager = typed_call!(
         crate::render::FAMILY,
         0x00b4_f5c0,

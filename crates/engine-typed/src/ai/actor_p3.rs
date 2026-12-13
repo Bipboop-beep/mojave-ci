@@ -13641,9 +13641,6 @@ fn count_player_disintegration(e: &mut Engine, this: Ptr<Actor>) {
         }
     }
 }
-/// `TESTopic::CreateDialogueItem` (Xbox PDB): thiscall on the topic, taking
-/// the speaker, a word and three zeros; returns the dialogue item.
-const TOPIC_CREATE_DIALOGUE_ITEM: u32 = 0x0061_b320;
 /// `TESTopicInfo::AddTopicList` (Xbox PDB).
 /// `TESTopicInfo::RunResult` (Xbox PDB): thiscall on the info, taking a flag
 /// and the speaker.
@@ -13707,12 +13704,7 @@ pub fn fn_008a1bd0(
             0x0041_a250,
             extra_data::access::sound_handle_init(e, sound)
         );
-        let item = e
-            .call(
-                TOPIC_CREATE_DIALOGUE_ITEM,
-                &args![topic, this, speaker_arg, 0u32, 0u32, 0u32],
-            )
-            .u32();
+        let item = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x0061_b320, crate::forms::record_values::tes_topic_create_dialogue_item(e, crate::word_as(topic), crate::word_as(this), crate::word_as(speaker_arg), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32)); words topic, this, speaker_arg, 0u32, 0u32, 0u32)).u32();
         typed_call!(
             FAMILY,
             0x0093_4250,
@@ -16789,8 +16781,6 @@ const REFERENCE_SLOT_224: u32 = 0x224;
 const REFERENCE_SLOT_168: u32 = 0x168;
 /// The id of the form `Actor::HitMe` looks up (`0x1768d7`).
 const FORM_ID_1768D7: u32 = 0x0017_68d7;
-/// `005f65d0`: thiscall on that list, returns a byte.
-const LIST_TEST_5F65D0: u32 = 0x005f_65d0;
 /// Setting byte that suppresses the critical effect cast (`0x011df7f8`).
 const SETTING_SKIP_CRITICAL_EFFECT: u32 = 0x011d_f7f8;
 /// `CombatFormulas::GetKnockbackSpeed` (Xbox PDB), cdecl: the value owner and
@@ -17749,7 +17739,17 @@ fn hit_me_critical_effect(e: &mut Engine, s: &mut HitMe) {
                 )
                 .into_ret()
                 .u32();
-                if e.call(LIST_TEST_5F65D0, &args![list, holder]).bool() {
+                if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x005f_65d0,
+                    crate::forms::record_values::get_offset(
+                        e,
+                        crate::word_as(list),
+                        crate::word_as(holder)
+                    )
+                ))
+                .bool()
+                {
                     effect_found = true;
                 }
             });

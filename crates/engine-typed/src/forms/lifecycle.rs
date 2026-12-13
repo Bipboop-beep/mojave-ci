@@ -5185,13 +5185,21 @@ pub fn construct_11(e: &mut Engine, this: Ptr) -> Ptr {
         0x0096_a2d0,
         crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(this))
     );
-    e.call(0x0058_2780, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0058_2780,
+        crate::forms::record_values::tesweatherlist_invoke_operator_delete(e, crate::word_as(this))
+    );
     this
 }
 
 // Typed from 00582320
 pub fn destruct_18(e: &mut Engine, this: Ptr) {
-    e.call(0x0058_2780, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0058_2780,
+        crate::forms::record_values::tesweatherlist_invoke_operator_delete(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::scene::FAMILY,
         0x0046_ffb0,

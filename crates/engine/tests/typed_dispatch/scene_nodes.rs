@@ -1136,6 +1136,7 @@ fn scene_object_drop() {
             }
             vec![n]
         })
+        .goes_by_address(&[0x004a_4650])
         .run()
         .assert_same();
 }
@@ -1174,6 +1175,7 @@ fn scene_node_drop() {
             }
             vec![n]
         })
+        .goes_by_address(&[0x004a_4650])
         .run()
         .assert_same();
 }
@@ -1193,7 +1195,7 @@ fn scene_node_delete() {
         let n = parent_node(e, 3, 3);
         vec![n, case.word(0)]
     })
-    .goes_by_address(&[0x00aa_1460])
+    .goes_by_address(&[0x00aa_1460, 0x004a_4650])
     .run()
     .assert_same();
 }
@@ -1410,7 +1412,7 @@ fn camera_delete() {
         }
         vec![c, case.word(0)]
     })
-    .goes_by_address(&[0x00aa_1460])
+    .goes_by_address(&[0x00aa_1460, 0x004a_4650])
     .run()
     .assert_same();
 }

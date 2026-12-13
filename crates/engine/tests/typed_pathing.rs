@@ -1349,6 +1349,8 @@ impl Common for Diff {
             // interface manager's constructor) stand in here; the queue tests run them ([`Common::queues`]).
             .goes_by_address(&[0x0044_9f80, 0x0044_91c0, 0x006c_73b0])
             .goes_by_address(OTHER_FAMILIES)
+            // Forms natives whose direct branches typed_forms runs.
+            .goes_by_address(&[0x005f_65d0])
             .max_calls(MAX_CALLS)
     }
 

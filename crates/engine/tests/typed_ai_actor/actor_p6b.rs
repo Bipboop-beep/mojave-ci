@@ -639,6 +639,7 @@ fn actor_p6_combat_and_commands() {
             vec![w.actor, w.other, case.word(2)]
         },
     )
+    .goes_by_address(&[0x005f_65d0])
     .run()
     .assert_same();
 }

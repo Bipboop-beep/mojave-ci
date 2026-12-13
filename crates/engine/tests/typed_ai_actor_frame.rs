@@ -936,6 +936,7 @@ fn actor_frame_update() {
             let w = world(e, case.word(0), case.word(2) != 0);
             vec![w.actor, case.word(1)]
         })
+        .goes_by_address(&[0x005f_65d0])
         .run()
         .assert_same();
 }
@@ -1703,6 +1704,7 @@ fn actor_frame_update_due_hour() {
             dead_body_due(e, &w, case.word(1));
             vec![w.actor, 0x3c88_8889]
         })
+        .goes_by_address(&[0x005f_65d0])
         .run()
         .assert_same();
 }

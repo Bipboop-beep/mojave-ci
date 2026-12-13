@@ -1011,7 +1011,7 @@ pub fn bgs_scene_info_build_m_number_string(
     let budget = if actor_budget {
         e.call(0x004a_9100, &[]).u32()
     } else {
-        fn_004a9050(e) as u32
+        e.inline_helper().call(0x004a_9050, &args![]).u32()
     };
     // `FILD` of the unsigned budget, stored as a `float`.
     let mut budget_bytes = budget as f32;

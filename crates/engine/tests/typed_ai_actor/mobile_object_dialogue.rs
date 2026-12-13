@@ -485,6 +485,7 @@ fn mobile_object_dialogue_conversation_end_and_stop() {
             set_answer(e, 0x0047_c850, u32::from(bit(v, 0x400)));
             vec![b.this]
         })
+        .goes_by_address(&[0x005f_65d0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0093_4250, dialogue::stop_current_dialogue(Ptr<_>)))

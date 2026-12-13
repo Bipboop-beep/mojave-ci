@@ -3111,17 +3111,6 @@ fn install_region_lists(e: &mut Engine, fail_on: u32) {
         e.mem.set_u32(a[0] + WORD_SIZE, tail);
         Ret::default()
     });
-    e.register(LIST_CONTAINS, |e, a| {
-        let wanted = e.mem.u32(a[1]);
-        let mut node = a[0];
-        while node != 0 {
-            if e.mem.u32(node) == wanted {
-                return true.into_ret();
-            }
-            node = e.mem.u32(node + WORD_SIZE);
-        }
-        false.into_ret()
-    });
     e.put_vtable(
         TEST_VTABLE,
         &[
@@ -3493,7 +3482,6 @@ impl RegionDiff for Diff {
 }
 
 fn install_record_resources(e: &mut Engine, fail_on: u32) {
-    install_lists(e);
     map_region_texts(e);
     let mut allocations = 0;
     e.register_double(ALLOCATE, move |e, a| {
@@ -3585,12 +3573,15 @@ fn map_region_texts(e: &mut Engine) {
     }
 }
 
+/// Each item is a block of its own: `00582780` frees every item of a weather list (`005827a6`).
 fn linked_nodes(e: &mut Engine, head: u32, count: u32) {
-    e.mem.set_u32(head, 0x1234_9876);
+    let item = dirty_region(e, WORD_SIZE);
+    e.mem.set_u32(head, item);
     e.mem.set_u32(head + WORD_SIZE, 0);
-    for index in 0..count {
+    for _ in 0..count {
         let node = dirty_region(e, NODE_SIZE);
-        e.mem.set_u32(node, 0x1000 + index);
+        let item = dirty_region(e, WORD_SIZE);
+        e.mem.set_u32(node, item);
         e.mem.set_u32(node + WORD_SIZE, e.mem.u32(head + WORD_SIZE));
         e.mem.set_u32(head + WORD_SIZE, node);
     }
@@ -3902,17 +3893,15 @@ fn dirty_region(e: &mut Engine, size: u32) -> u32 {
     object
 }
 
-fn install_lists(e: &mut Engine) {
-    e.register(0x0058_2780, |_, _| Ret::default());
-}
-
 #[test]
 fn data_constructors_and_destructor_preserve_padding() {
     let check = |diff: Diff| {
-        diff.family(&FORMS).family(&ai::AI).setup(|e, _| {
-            install_lists(e);
-            vec![dirty_region(e, 0x20)]
-        })
+        diff.family(&FORMS)
+            .family(&ai::AI)
+            .family(&leaf::LEAVES)
+            .family(&draw_f::DRAW_F)
+            .family(&scene::SCENE)
+            .setup(|e, _| vec![dirty_region(e, 0x20)])
     };
     Diff::new(entry!(0x004f_1400, region::construct_data(Ptr) -> Ptr))
         .with(check)
@@ -4023,10 +4012,7 @@ fn construct_grass_list_stores_only_the_ownership_byte() {
         .family(&FORMS)
         .family(&ai::AI)
         .inputs(&[Input::Of(&[0, 1, 0x1ff])])
-        .setup(|e, case| {
-            install_lists(e);
-            vec![dirty_region(e, 0x14), case.word(0)]
-        })
+        .setup(|e, case| vec![dirty_region(e, 0x14), case.word(0)])
         .run()
         .assert_same();
 }
@@ -4039,7 +4025,6 @@ fn construct_grass_data_handles_allocation_failure_and_dirty_list() {
         .family(&crt::CRT)
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
-            install_lists(e);
             if case.word(0) == 0 {
                 e.register(ALLOCATE, |_, _| 0u32.into_ret());
             } else {

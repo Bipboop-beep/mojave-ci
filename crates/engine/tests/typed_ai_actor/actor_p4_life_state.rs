@@ -1035,6 +1035,7 @@ fn actor_p4_life_state_moves() {
         },
     )
     .allow_nan_payloads()
+    .goes_by_address(&[0x005f_65d0, 0x0050_99c0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1047,6 +1048,7 @@ fn actor_p4_life_state_moves() {
         |w, case| vec![w.actor, w.reference, case.word(1), case.word(2)],
     )
     .allow_nan_payloads()
+    .goes_by_address(&[0x005f_65d0, 0x0050_99c0])
     .run()
     .assert_same();
 }

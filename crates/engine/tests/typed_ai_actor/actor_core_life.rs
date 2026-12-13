@@ -816,6 +816,7 @@ fn actor_core_construction() {
             vec![w.actor, case.word(1)]
         })
         .max_cases(24)
+        .goes_by_address(&[0x005f_65d0])
         .run()
         .assert_same();
 }

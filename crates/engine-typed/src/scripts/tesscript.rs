@@ -138,7 +138,6 @@ image! {
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 const LIST_ADD_TAIL: u32 = 0x0090_5820;
 const LIST_REMOVE: u32 = 0x0090_5330;
-const LIST_CONTAINS: u32 = 0x005f_65d0;
 const LIST_COUNT: u32 = 0x005a_e380;
 
 // ---- Logging, saving and loading --------------------------------------------------------------
@@ -1483,7 +1482,17 @@ fn is_pending_in(e: &mut Engine, list: u32, reference: u32) -> bool {
         if reference != 0 {
             e.with_stack(4, |e, slot| {
                 e.mem.set_u32(slot.addr(), reference);
-                if e.call(LIST_CONTAINS, &args![list, slot]).bool() {
+                if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x005f_65d0,
+                    crate::forms::record_values::get_offset(
+                        e,
+                        crate::word_as(list),
+                        crate::word_as(slot)
+                    )
+                ))
+                .bool()
+                {
                     found = true;
                 }
             });

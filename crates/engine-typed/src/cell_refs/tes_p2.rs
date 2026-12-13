@@ -3167,7 +3167,6 @@ pub fn fn_0045b050(e: &mut Engine) {
 }
 
 // The accessors and the two grid passes at the end of the batch.
-const LIST_CLEAR: u32 = 0x004a_4650;
 const FRUSTUM_PLANE_CONSTRUCT: u32 = 0x00a6_9940;
 const RANGED_NODE_SHOWN: u32 = 0x0057_8060;
 const RANGED_NODE_HIDDEN: u32 = 0x0057_8170;
@@ -3190,7 +3189,14 @@ pub fn fn_0045bc40(e: &mut Engine, this: Ptr, value: u32) {
 // Typed from 0045bc60
 /// Empties the list at `this + 0x30` (`004a4650`).
 pub fn fn_0045bc60(e: &mut Engine, this: Ptr) {
-    e.call(LIST_CLEAR, &args![this.addr().wrapping_add(0x30)]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004a_4650,
+        crate::forms::record_values::update_free_node(
+            e,
+            crate::word_as(this.addr().wrapping_add(0x30))
+        )
+    );
 }
 
 // Typed from 0045c4a0

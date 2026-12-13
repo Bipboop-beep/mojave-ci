@@ -1448,6 +1448,7 @@ fn main_entry() {
             vec![0, 0, 0, 0]
         })
         .goes_by_address(&[0x00a6_2090])
+        .goes_by_address(&[0x0046_14e0, 0x0046_50a0])
         .run()
         .assert_same();
     // The single-instance check ends it early.
@@ -1582,6 +1583,7 @@ fn main_entry() {
             vec![0, 0, 0, 0]
         })
         .goes_by_address(&[0x00a6_2090])
+        .goes_by_address(&[0x0046_14e0, 0x0046_50a0])
         .run()
         .assert_same();
     // The game is in the background: audio and the loading thread are suspended.
@@ -1682,6 +1684,7 @@ fn main_entry() {
             vec![0, 0, 0, 0]
         })
         .goes_by_address(&[0x00a6_2090])
+        .goes_by_address(&[0x0046_14e0, 0x0046_50a0])
         .run()
         .assert_same();
 }
@@ -2453,6 +2456,7 @@ fn idle_init_tes() {
                 vec![this, c.word(0)]
             })
             .goes_by_address(&[0x0045_0c50])
+            .goes_by_address(&[0x0046_2f40, 0x0046_5040])
             .run()
             .assert_same();
     }
@@ -4120,6 +4124,7 @@ fn main_p2_teardown() {
             e.register(0x0096_7ae0, |_: &mut Engine, _: &[u32]| ret(0));
             vec![e.mem.alloc(0x40), c.word(1)]
         })
+        .goes_by_address(&[0x0046_14e0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_7730, main_p2::main_init_sky()))
@@ -4947,6 +4952,7 @@ fn main_p2_start_cell() {
             e.register(0x005b_5e40, |_: &mut Engine, _: &[u32]| ret(0));
             vec![c.word(0), CONFIG]
         })
+        .goes_by_address(&[0x0046_1ae0, 0x0046_50a0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_7260, main_p2::fn_00877260(u32, u32, u32)))

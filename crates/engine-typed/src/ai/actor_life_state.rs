@@ -818,7 +818,16 @@ fn leave_furniture(e: &mut Engine, actor: u32, process: u32) {
     ));
     let furniture = e.vcall(process, 0x4c8, &args![]).u32();
     let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, furniture));
-    let heading = e.call(0x0050_99c0, &args![form, marker_index]).f64();
+    let heading = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_99c0,
+        crate::forms::record_values::query_limit(
+            e,
+            crate::word_as(form),
+            crate::word_as(marker_index)
+        )
+    ))
+    .f64();
     typed_call!(
         FAMILY,
         0x0093_1d30,
@@ -1017,7 +1026,7 @@ pub fn move_group(
                     e.mem.set_u32(reference_word, follower);
                     if follower != 0
                         && process(e, follower) != 0
-                        && !e.call(0x005f_65d0, &args![list, reference_word]).bool()
+                        && !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x005f_65d0, crate::forms::record_values::get_offset(e, crate::word_as(list), crate::word_as(reference_word)))).bool()
                     {
                         e.call(0x0090_5820, &args![node, reference_word]);
                     }

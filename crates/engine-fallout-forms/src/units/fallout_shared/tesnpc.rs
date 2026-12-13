@@ -602,7 +602,7 @@ pub fn tesnpc_copy(e: &mut Engine, this: Ptr<TESNPC>, source: Ptr<TESNPC>) {
         VSLOT_SET_BLOOD_IMPACT_MATERIAL,
         &args![blood],
     );
-    fn_00603790(e, this, source);
+    e.inline_helper().call(0x0060_3790, &args![this, source]);
     let height = e.get(source, TESNPC::fHeight);
     e.set(this, TESNPC::fHeight, height);
     let weight = e.get(source, TESNPC::fWeight);
@@ -1650,7 +1650,7 @@ pub fn fn_00604ba0(e: &mut Engine, this: Ptr, template: Ptr) {
                 .vcall(base_data, VSLOT_GET_BLOOD_IMPACT_MATERIAL, &args![])
                 .u32();
             e.vcall(component, VSLOT_SET_BLOOD_IMPACT_MATERIAL, &args![blood]);
-            fn_00603790(e, npc, Ptr::new(source));
+            e.inline_helper().call(0x0060_3790, &args![npc, source]);
             e.call(
                 0x0047_86e0,
                 &args![
@@ -1949,7 +1949,7 @@ pub fn fn_006056f0(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr) {
         .call(NI_POINTER_ASSIGN, &args![base + 0x1c8, head_node])
         .u32();
     let head = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, head_pointer));
-    let body_name = fn_00605d40(e, 0);
+    let body_name = e.inline_helper().call(0x0060_5d40, &args![0u32]).u32();
     let body = e.call(FIND_NODE_BY_NAME, &args![root, body_name]).u32();
     let body_node = if body != 0 {
         e.vcall(body, 0x1c, &args![]).u32()
@@ -2022,7 +2022,7 @@ pub fn fn_006056f0(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr) {
             append_word(e, block + 0x94, hair_entry);
             let part_entry = e.call(RACE_HEAD_PART_ENTRY, &args![race, sex, slot]).u32();
             append_word(e, block + 0xa4, part_entry);
-            let slot_name = fn_00605d40(e, slot);
+            let slot_name = e.inline_helper().call(0x0060_5d40, &args![slot]).u32();
             append_word(e, block + 0xb4, slot_name);
             if e.call(0x0060_5d50, &[]).u8() != 0 {
                 e.with_stack(4, |e, texture| {
@@ -3047,7 +3047,7 @@ pub fn fn_006062e0(e: &mut Engine, _this: Ptr<TESNPC>, actor: Ptr, node: Ptr) {
     }
     e.call(0x0045_0f90, &args![biped_node, 0u32]);
     e.call(0x0045_0f90, &args![skinned_node, 0u32]);
-    let head_name = fn_00605d40(e, 1);
+    let head_name = e.inline_helper().call(0x0060_5d40, &args![1u32]).u32();
     let head_node = e.call(FIND_NODE_BY_NAME, &args![node, head_name]).u32();
     let mut part_nodes = [0u32; 2];
     e.with_stack(0x20, |e, buffer| {
@@ -6138,7 +6138,8 @@ pub fn fn_0060bb70(e: &mut Engine, first: u32, last: u32, value: u32) {
     with_argument_words(e, &[first, last], 0, |e, words| {
         let last_unwrapped = unwrap_iterator(e, words + 4);
         let first_unwrapped = unwrap_iterator(e, words);
-        fn_0060be50(e, first_unwrapped, last_unwrapped, value);
+        e.inline_helper()
+            .call(0x0060_be50, &args![first_unwrapped, last_unwrapped, value]);
     });
 }
 

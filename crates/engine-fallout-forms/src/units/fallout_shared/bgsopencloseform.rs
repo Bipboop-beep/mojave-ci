@@ -572,7 +572,8 @@ pub fn fn_0047ac70(e: &mut Engine, reference: u32, sequence: u32) {
     if reference == 0 || sequence == 0 {
         return;
     }
-    fn_0047ab40(e, reference, sequence);
+    e.inline_helper()
+        .call(0x0047_ab40, &args![reference, sequence]);
     let opened = if sequence_named(e, sequence, OPEN_TEXT) {
         true
     } else if sequence_named(e, sequence, CLOSE_TEXT) {

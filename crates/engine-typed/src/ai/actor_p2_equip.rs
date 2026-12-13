@@ -118,11 +118,9 @@ const PLAYER_NOTIFY_EQUIPPED: u32 = 0x0095_ea30;
 const BIPED_FILLS_SLOT: u32 = 0x0048_0af0;
 const DATA_HANDLER_GET_SOUND: u32 = 0x0046_16c0;
 const MARKER_ANGLE: u32 = 0x0056_8650;
-const FURNITURE_MARKER_TARGET_OFFSET: u32 = 0x0050_9920;
 const MATRIX_MAKE_ROTATION: u32 = 0x004a_0c90;
 const SET_MARKER_USED: u32 = 0x0056_8020;
 const CONTROLLER_SET_POSITION: u32 = 0x0056_20e0;
-const FURNITURE_MARKER_HEIGHT: u32 = 0x0050_99c0;
 const REFERENCE_FULL_NAME: u32 = 0x0055_d520;
 const LOG_MESSAGE: u32 = 0x005b_5e40;
 const PLAYER_REMOVE_QUEUED_ENCHANTMENT: u32 = 0x0095_eb10;
@@ -958,9 +956,16 @@ pub fn put_in_chair_bed_quick(
         let offset = matrix + 0x30;
         let rotated = matrix + 0x40;
         let sum = matrix + 0x50;
-        e.call(
-            FURNITURE_MARKER_TARGET_OFFSET,
-            &args![form, offset, marker_number, scale],
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_9920,
+            crate::forms::record_values::tes_furniture_get_marker_target_offset(
+                e,
+                crate::word_as(form),
+                crate::word_as(offset),
+                crate::word_as(marker_number),
+                crate::word_as(scale)
+            )
         );
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, matrix));
         let angle = e.call(MARKER_ANGLE, &args![at]).f32();
@@ -1033,9 +1038,16 @@ pub fn put_in_chair_bed_quick(
             crate::forms::fields::tesfurniture_read_u8_at_e(e, crate::word_as(at))
         ));
         let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
-        let height = e
-            .call(FURNITURE_MARKER_HEIGHT, &args![form, marker_number])
-            .f32();
+        let height = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_99c0,
+            crate::forms::record_values::query_limit(
+                e,
+                crate::word_as(form),
+                crate::word_as(marker_number)
+            )
+        ))
+        .f32();
         typed_call!(
             FAMILY,
             0x0093_1d30,

@@ -1504,10 +1504,6 @@ pub fn companion_wheel_menu_display_companion_wheel_subtitle(
 /// `Interface::QueueMenuCreate` (`00709470`, `cdecl`, six words).
 const VATS: u32 = 0x011f_2250;
 const VATS_QUIT_PLAYBACK: u32 = 0x009c_8950;
-/// `TESTopic::GetTopic` (`0061a2d0`, `cdecl`, two words) and `TESTopic::CreateDialogueItem`
-/// (`0061b320`, five words).
-const TOPIC_GET_TOPIC: u32 = 0x0061_a2d0;
-const TOPIC_CREATE_DIALOGUE_ITEM: u32 = 0x0061_b320;
 /// The item's `0084e3a0` object and its `00619df0` (a byte), `DialogueItem::NextResponse`
 /// (`0083c7e0`), the speaker's `0057b7c0` (three words) and the item's deleting destructor
 /// (`005c90d0`, one word).
@@ -1809,7 +1805,16 @@ fn talk_to(
         e.vcall(process, 0x604, &args![]).bool()
     };
     let topic = if is_player(e, speaker) || speaker_may_greet(e) {
-        e.call(TOPIC_GET_TOPIC, &args![0u32, 0u32]).u32()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_a2d0,
+            crate::forms::record_values::tes_topic_get_topic(
+                e,
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
+        ))
+        .u32()
     } else {
         0
     };
@@ -1817,20 +1822,10 @@ fn talk_to(
     if topic != 0 {
         if is_player(e, speaker) {
             let player: u32 = e.global(PLAYER);
-            item = e
-                .call(
-                    TOPIC_CREATE_DIALOGUE_ITEM,
-                    &args![topic, companion, player, 0u32, 0u32, 0u32],
-                )
-                .u32();
+            item = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x0061_b320, crate::forms::record_values::tes_topic_create_dialogue_item(e, crate::word_as(topic), crate::word_as(companion), crate::word_as(player), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32)); words topic, companion, player, 0u32, 0u32, 0u32)).u32();
         } else if speaker_may_greet(e) {
             let player: u32 = e.global(PLAYER);
-            item = e
-                .call(
-                    TOPIC_CREATE_DIALOGUE_ITEM,
-                    &args![topic, speaker, player, 0u32, 0u32, 0u32],
-                )
-                .u32();
+            item = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x0061_b320, crate::forms::record_values::tes_topic_create_dialogue_item(e, crate::word_as(topic), crate::word_as(speaker), crate::word_as(player), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32)); words topic, speaker, player, 0u32, 0u32, 0u32)).u32();
         }
     }
     if item != 0 {

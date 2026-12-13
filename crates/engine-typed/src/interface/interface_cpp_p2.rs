@@ -2049,9 +2049,7 @@ const WEAPON_GET_AMMO_REGEN_RATE: u32 = 0x0070_9430;
 /// `InventoryChanges::GetInventoryChanges` (Xbox PDB), `cdecl`: the player;
 /// `InventoryChanges::GetObjectCount` (Xbox PDB), on it: a form.
 const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
-/// `TESAmmo::BuildMenuString` (Xbox PDB) and `EffectItemList::BuildMenuString`
-/// (Xbox PDB): buffer, size.
-const AMMO_BUILD_MENU_STRING: u32 = 0x0050_3a70;
+/// `EffectItemList::BuildMenuString` (Xbox PDB): buffer, size.
 const EFFECT_LIST_BUILD_MENU_STRING: u32 = 0x0040_6620;
 /// The record tag `'DESC'` passed to the description getter of a form of
 /// type `0x67` (slot `0x10` of the sub-object at `+0x74`).
@@ -2931,7 +2929,16 @@ fn populate_item_stats(e: &mut Engine, frame: u32, item: u32, display: u32) {
         0x29 => {
             flags = 0xc;
             let ammo = item_form(e, item);
-            e.call(AMMO_BUILD_MENU_STRING, &args![ammo, ammo_text, 0x100u32]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0050_3a70,
+                crate::forms::record_values::tes_ammo_build_menu_string(
+                    e,
+                    crate::word_as(ammo),
+                    crate::word_as(ammo_text),
+                    crate::word_as(0x100u32)
+                )
+            );
             if e.call(STRING_LENGTH_C, &args![ammo_text]).u32() > 0 {
                 tile_set_text(e, cells[6], value_trait, ammo_text);
                 flags |= 0x40;

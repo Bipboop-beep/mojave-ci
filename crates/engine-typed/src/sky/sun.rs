@@ -170,7 +170,6 @@ const QUAD_NORMAL: u32 = 0x011f_426c;
 const TRI_SHAPE_CONSTRUCT: u32 = 0x00a7_4410;
 const BILLBOARD_CONSTRUCT: u32 = 0x0051_cf00;
 const LIGHT_CONSTRUCT: u32 = 0x00a7_5c20;
-const LIGHT_SET_COLOR_A: u32 = 0x004b_c280;
 /// The `NiColor` the light's colours start as (`011a9b7c`).
 const LIGHT_COLOR: u32 = 0x011a_9b7c;
 /// `BSShaderData`'s constructor and convert (`00baf3c0`, `00bb0180`); the local is 0xb8
@@ -498,7 +497,15 @@ pub fn sun_initialize(e: &mut Engine, this: Ptr, parent: u32) {
         crate::forms::methods::update_after_change(e, crate::word_as(light), crate::word_as(one))
     );
     let light = pointer_get(e, base + 0x1c);
-    e.call(LIGHT_SET_COLOR_A, &args![light, LIGHT_COLOR]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_c280,
+        crate::forms::record_values::update_offset(
+            e,
+            crate::word_as(light),
+            crate::word_as(LIGHT_COLOR)
+        )
+    );
     let light = pointer_get(e, base + 0x1c);
     typed_call!(
         crate::game_update::FAMILY,

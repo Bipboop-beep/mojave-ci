@@ -1004,7 +1004,7 @@ fn talk_to_runs_its_paths() {
         ],
     )
     .goes_by_address(&[0x0049_3bb0, 0x0049_97b0, 0x0056_6950, 0x008a_ce90])
-    .goes_by_address(&[0x0060_8d80])
+    .goes_by_address(&[0x0060_8d80, 0x0061_a2d0, 0x0061_b320])
     .run()
     .assert_same();
 }

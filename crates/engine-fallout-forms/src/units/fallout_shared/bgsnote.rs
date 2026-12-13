@@ -326,7 +326,8 @@ pub fn fn_005e8c00(e: &mut Engine, this: Ptr<BGSNote>, source: u32) {
     let other: Ptr<BGSNote> = Ptr::new(cast);
     e.call(0x0048_51b0, &args![this, source]);
     let note_type = e.call(0x005e_8d40, &engine_core::args![other]).i32();
-    fn_005e8f90(e, this, note_type as u32);
+    e.inline_helper()
+        .call(0x005e_8f90, &args![this, note_type as u32]);
     let speaker = e.call(0x005e_92a0, &engine_core::args![other]).u32();
     e.call(0x005e_92d0, &engine_core::args![this, speaker]);
     match e.call(0x005e_8d40, &engine_core::args![this]).i32() {

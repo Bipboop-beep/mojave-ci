@@ -2619,7 +2619,11 @@ pub fn bgs_decal_manager_destruct(e: &mut Engine, this: Ptr) {
             engine_core::Ptr::new(0)
         )
     );
-    e.call(0x004a_4650, &args![base + FIELD_8]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004a_4650,
+        crate::forms::record_values::update_free_node(e, crate::word_as(base + FIELD_8))
+    );
     e.call(0x004e_d900, &args![base + FIELD_14]);
     engine_core::typed_call!(
         crate::scene::FAMILY,

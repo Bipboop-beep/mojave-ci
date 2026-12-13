@@ -148,7 +148,6 @@ pub const SECOND_FLAG: u32 = CTRL + 4; // 0x8c7bc0: the thread's second flag
 pub const OTHER_THREAD_WORD: u32 = CTRL + 8; // 0x44edb0's answer
 pub const ANIM_ACTION: u32 = CTRL + 0x10; // the actor's anim action
 pub const ADD_ON_ANSWER: u32 = CTRL + 0x14; // LoadAndAttachAddOn's
-pub const ANIM_OBJECT: u32 = CTRL + 0x18; // TESIdleForm::GetAnimObject's two
 pub const LOAD_KF_ANSWER: u32 = CTRL + 0x20; // ModelLoader::LoadKF's
 pub const LOAD_IDLE_KF_ANSWER: u32 = CTRL + 0x24; // the idle path's
 pub const IDLE_SEQUENCE_ANSWER: u32 = CTRL + 0x30; // Animation::IdleSequence's
@@ -159,6 +158,9 @@ pub const HELD_ANSWER: u32 = CTRL + 0x58; // the process's held object
 /// game, the diagnostics setting, the player, the pipboy query, the vat's object, the time
 /// scale, the saved sequence's keys and the form type descriptors.
 pub const DATA_HANDLER: u32 = 0x011c_3f2c;
+/// The data handler's list of animation objects and a list node's size.
+const HANDLER_ANIM_OBJECTS: u32 = 0x1a0;
+const NODE_SIZE: u32 = 8;
 pub const MODEL_LOADER: u32 = 0x011c_3b3c;
 pub const GATE_OBJECT: u32 = 0x011c_3ea4;
 pub const SAVE_GAME_OBJECT: u32 = 0x011d_e45c;
@@ -328,7 +330,8 @@ pub fn idle_world(e: &mut Engine) {
     // The globals the typed code names: the data handler, the model loader, the save and load
     // game, the diagnostics setting, the player, the thread gate's object and word, the queue,
     // the reference count, the shadow scene's node, the type descriptors' pointers.
-    e.mem.set_u32(DATA_HANDLER, 0x0123_4560);
+    let data_handler = e.mem.alloc(HANDLER_ANIM_OBJECTS + NODE_SIZE);
+    e.mem.set_u32(DATA_HANDLER, data_handler);
     e.mem.set_u32(MODEL_LOADER, 0x0123_4570);
     e.mem.set_u32(SAVE_GAME_OBJECT, 0x0123_4580);
     e.mem.set_u32(DIAGNOSTICS_OBJECT, 0x0123_4590);
@@ -391,11 +394,7 @@ pub fn runtime_stand_ins(e: &mut Engine) {
             ret(0)
         });
     }
-    // The idle form's animation objects (`0046fd50`) and the add-on load (`004aeed0`).
-    e.register(0x0046_fd50, |e, a| {
-        log_call(e, 0x0046_fd50, a);
-        ret(e.mem.u32(ANIM_OBJECT + 4 * (a[2] & 1)))
-    });
+    // The add-on load (`004aeed0`).
     e.register(0x004a_eed0, |e, a| {
         log_call(e, 0x004a_eed0, a);
         ret(e.mem.u32(ADD_ON_ANSWER))
@@ -663,12 +662,26 @@ pub fn loaded_world(e: &mut Engine, kf: u32) -> (u32, u32, u32, u32, u32, u32) {
     e.mem.set_u32(add_on + 4, 2);
     e.mem.set_u32(kf_model + 0xc, 2);
     e.mem.set_u32(kf_model + 0x10, 2);
-    e.mem.set_u32(ANIM_OBJECT, object_a);
-    e.mem.set_u32(ANIM_OBJECT + 4, object_b);
     e.mem.set_u32(ADD_ON_ANSWER, add_on);
     e.mem.set_u32(LOAD_KF_ANSWER, kf);
     e.mem.set_u32(LOAD_IDLE_KF_ANSWER, kf);
     (object_a, object_b, add_on, kf_model, name, kf)
+}
+
+/// The data handler's animation objects, the list `0046fd50` walks: `objects` in order, each of
+/// `form` (+0x38, what `0046fdd0` compares).
+pub fn hand_out_anim_objects(e: &mut Engine, form: u32, objects: &[u32]) {
+    const OBJECT_FORM: u32 = 0x38;
+    let mut node = e.mem.u32(DATA_HANDLER) + HANDLER_ANIM_OBJECTS;
+    for (index, &object) in objects.iter().enumerate() {
+        e.mem.set_u32(object + OBJECT_FORM, form);
+        e.mem.set_u32(node, object);
+        if index + 1 < objects.len() {
+            let next = e.mem.alloc(NODE_SIZE);
+            e.mem.set_u32(node + 4, next);
+            node = next;
+        }
+    }
 }
 
 /// An idle whose members are known: the state `flags`, the play type `play`, the sequence

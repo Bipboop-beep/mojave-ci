@@ -295,6 +295,7 @@ fn actor_p3_life_state() {
             Arg::Byte,
         ],
     )
+    .goes_by_address(&[0x0061_b320])
     .run()
     .assert_same();
     Diff::new(entry!(

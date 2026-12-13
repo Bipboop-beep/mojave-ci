@@ -20,7 +20,6 @@ const LIST_REMOVE: u32 = 0x0090_5330;
 const ARRAY_ADD: u32 = 0x007c_b2e0;
 const ARRAY_CLEAR: u32 = 0x0084_54f0;
 const ARRAY_IS_EMPTY: u32 = 0x0076_b610;
-const LIST_CONTAINS_ADDR: u32 = 0x005f_65d0;
 const LIST_IS_EMPTY_ADDR: u32 = 0x004a_4460;
 const UPDATE_LIST_CLEAR_ADDR: u32 = 0x004e_e920;
 const MAP_CLEAR: u32 = 0x0043_8af0;
@@ -861,9 +860,16 @@ pub fn clear_all_obstacles(e: &mut Engine, this: Ptr) {
                 let obstacles = obstacles_of(e, current);
                 let element = array_at(e, obstacles, index);
                 pointer_copy(e, obstacle, element);
-                if !e
-                    .call(LIST_CONTAINS_ADDR, &args![queued_to_remove, key])
-                    .bool()
+                if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x005f_65d0,
+                    crate::forms::record_values::get_offset(
+                        e,
+                        crate::word_as(queued_to_remove),
+                        crate::word_as(key)
+                    )
+                ))
+                .bool()
                 {
                     let rigid_body = rigid_body_of(e, obstacle);
                     typed_call!(

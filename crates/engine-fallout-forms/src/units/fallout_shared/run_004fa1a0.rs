@@ -264,8 +264,9 @@ pub fn fn_004fa2f0(e: &mut Engine, this: Ptr, other: u32) {
         if entry != 0 {
             let flag = e.mem.u8(entry + 1);
             let name = e.mem.u32(entry + 0x4);
-            let priority = e.mem.u8(entry) as i8;
-            fn_004fa500(e, this, priority, name, flag);
+            let priority = e.mem.u8(entry);
+            e.inline_helper()
+                .call(0x004f_a500, &args![this, priority, name, flag]);
         }
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }

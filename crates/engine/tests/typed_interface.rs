@@ -12995,6 +12995,7 @@ fn menutopic_menu_topic_manager_initialize_diff() {
     ))
     .in_arena(&[Arg::Ptr, Arg::Word, Arg::Word], CALLEES, &[])
     .goes_by_address(&[0x0040_1000, 0x0040_1030, 0x0047_02f0, 0x0047_0470])
+    .goes_by_address(&[0x0061_a2d0])
     .run()
     .assert_same();
 }
@@ -14120,6 +14121,7 @@ fn barter_menu_fn_0072d6d0_diff() {
     ))
     .in_arena(&[], CALLEES, &[0x0070_27b0])
     .goes_by_address(&[0x0040_1030])
+    .goes_by_address(&[0x0061_a2d0])
     .run()
     .assert_same();
 }
@@ -14155,6 +14157,7 @@ fn barter_menu_fn_0072db40_diff() {
     ))
     .in_arena(&[], CALLEES, &[0x0070_27b0])
     .goes_by_address(&[0x0040_1030])
+    .goes_by_address(&[0x0061_a2d0])
     .run()
     .assert_same();
 }
@@ -14414,6 +14417,7 @@ fn barter_menu_complete_transaction_diff() {
     ])
     .goes_by_address(&[0x00ec_7d40])
     .max_calls(400)
+    .goes_by_address(&[0x004d_5e10])
     .run()
     .assert_same();
 }
@@ -15241,6 +15245,7 @@ fn repair_close_diff() {
         interface::repair_services_menu::repair_services_menu_close()
     ))
     .in_arena(&[], REPAIR_CALLEES, &[])
+    .goes_by_address(&[0x0061_a2d0])
     .run()
     .assert_same();
 }
@@ -15291,6 +15296,7 @@ fn repair_do_click_diff() {
         REPAIR_CALLEES,
         &[],
     )
+    .goes_by_address(&[0x0061_a2d0])
     .run()
     .assert_same();
 }

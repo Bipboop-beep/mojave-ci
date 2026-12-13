@@ -59,11 +59,8 @@ const TASK_QUEUE: u32 = 0x0120_2d98;
 /// of a list, and the constructor of one.
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 const LIST_REMOVE: u32 = 0x0090_5330;
-const LIST_CONTAINS: u32 = 0x005f_65d0;
 /// The float list's clear and destructor bodies (`008373d0` builds one).
 const FLOAT_LIST_CLEAR: u32 = 0x0083_7410;
-/// `TESTopic::GetTopic` (cdecl: kind, word).
-const GET_TOPIC: u32 = 0x0061_a2d0;
 const SOUND_HANDLE_STOP: u32 = 0x00ad_88f0;
 const SOUND_HANDLE_RELEASE: u32 = 0x00ad_8d10;
 const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
@@ -752,9 +749,16 @@ pub fn fallout_radio_clear_inactive_receivers(e: &mut Engine, force: u8) {
             while station_node != 0 && !is_empty(e, station_node) {
                 let station = item_of(e, station_node);
                 if station != 0 {
-                    while e
-                        .call(LIST_CONTAINS, &args![station + STATION_USERS, slot])
-                        .bool()
+                    while engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x005f_65d0,
+                        crate::forms::record_values::get_offset(
+                            e,
+                            crate::word_as(station + STATION_USERS),
+                            crate::word_as(slot)
+                        )
+                    ))
+                    .bool()
                     {
                         let receiver = e.mem.u32(slot.addr());
                         stop_and_release(e, receiver.wrapping_add(4));
@@ -1957,7 +1961,17 @@ fn report_new_stations(e: &mut Engine, references: u32, ranges: u32) {
         };
         if !skip {
             let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-            if !e.call(LIST_CONTAINS, &args![DISCOVERED_LIST, slot]).bool() {
+            if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005f_65d0,
+                crate::forms::record_values::get_offset(
+                    e,
+                    crate::word_as(DISCOVERED_LIST),
+                    crate::word_as(slot)
+                )
+            ))
+            .bool()
+            {
                 if e.global::<u8>(SKIP_DISCOVERY_MESSAGE) == 0 {
                     e.with_stack(0x14, |e, locals| {
                         let text = locals.addr();
@@ -3350,7 +3364,16 @@ pub fn fallout_radio_start_radio_conversation(e: &mut Engine, station_reference:
     let topic = if topic != 0 {
         topic
     } else {
-        e.call(GET_TOPIC, &args![7u32, 0u32]).u32()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_a2d0,
+            crate::forms::record_values::tes_topic_get_topic(
+                e,
+                crate::word_as(7u32),
+                crate::word_as(0u32)
+            )
+        ))
+        .u32()
     };
     if station == 0 {
         return;
@@ -4342,7 +4365,16 @@ pub fn fallout_radio_revert(e: &mut Engine) {
 // Typed from 00837060
 pub fn fn_00837060(e: &mut Engine, station: u32, topic: u32) -> bool {
     let topic = if topic == 0 {
-        e.call(GET_TOPIC, &args![7u32, 0u32]).u32()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_a2d0,
+            crate::forms::record_values::tes_topic_get_topic(
+                e,
+                crate::word_as(7u32),
+                crate::word_as(0u32)
+            )
+        ))
+        .u32()
     } else {
         topic
     };
@@ -4460,7 +4492,16 @@ pub fn radio_conv_task_run(e: &mut Engine, this: Ptr) {
     )
     .addr();
     let conversation = if block != 0 {
-        let topic = e.call(GET_TOPIC, &args![7u32, 0u32]).u32();
+        let topic = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_a2d0,
+            crate::forms::record_values::tes_topic_get_topic(
+                e,
+                crate::word_as(7u32),
+                crate::word_as(0u32)
+            )
+        ))
+        .u32();
         let station = e.mem.u32(this.addr() + 0x30);
         let reference = e.mem.u32(station);
         let station = e.mem.u32(this.addr() + 0x30);

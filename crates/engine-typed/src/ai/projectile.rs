@@ -3808,7 +3808,16 @@ pub fn fn_009bf190(e: &mut Engine, this: Ptr<Projectile>) {
     }
     let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
     e.vcall(process, 0x384, &args![1u32]);
-    let topic = e.call(0x0061_a2d0, &args![2u32, 5u32]).u32();
+    let topic = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0061_a2d0,
+        crate::forms::record_values::tes_topic_get_topic(
+            e,
+            crate::word_as(2u32),
+            crate::word_as(5u32)
+        )
+    ))
+    .u32();
     let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
     e.vcall(process, 0x2A4, &args![actor, topic, 0u32, 0u32, 0u32, 0u32]);
     let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));

@@ -5666,6 +5666,7 @@ fn scripts_quest_init_item_runs_the_components() {
             e.register(0x005e_c210, |_, _| Ret::default());
             vec![quest]
         })
+        .goes_by_address(&[0x005e_c210])
         .run()
         .assert_same();
 }
@@ -5732,6 +5733,7 @@ fn scripts_quest_saves_its_components_and_lists() {
             }
             vec![quest]
         })
+        .goes_by_address(&[0x005e_c280])
         .run()
         .assert_same();
 }
@@ -6264,6 +6266,7 @@ fn scripts_vats_value_condition_covers_the_values() {
         let result = vats_world(e, mode, case.word(4) != 0, form, data);
         vec![0, case.word(0) as i32 as u32, form, result]
     })
+    .goes_by_address(&[0x005f_65d0])
     .run()
     .assert_same();
 }
@@ -7082,6 +7085,7 @@ fn scripts_say_to_says_or_runs_the_line() {
         }
         vec![1, 2, speaker, 4, 5, 6, result, 8]
     })
+    .goes_by_address(&[0x0061_b320])
     .run()
     .assert_same();
 }
@@ -7161,6 +7165,7 @@ fn scripts_say_handler_runs_or_says() {
         }
         vec![1, 2, speaker, 4, 5, 6, result, 8]
     })
+    .goes_by_address(&[0x0061_b320])
     .run()
     .assert_same();
 }

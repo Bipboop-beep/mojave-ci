@@ -23,7 +23,7 @@ fn component_form_by_id_as(e: &mut Engine, form_id: u32, target: u32) -> Ptr {
     .ptr::<()>()
 }
 
-fn component_list_item(e: &mut Engine, node: u32) -> u32 {
+pub(super) fn component_list_item(e: &mut Engine, node: u32) -> u32 {
     let slot = engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
         0x0068_15c0,
@@ -272,7 +272,7 @@ fn component_delete_if_flagged(e: &mut Engine, this: Ptr, flags: u32) {
     }
 }
 
-fn component_setting_value(e: &mut Engine, setting: u32) -> u32 {
+pub(super) fn component_setting_value(e: &mut Engine, setting: u32) -> u32 {
     let address = engine_core::typed_call!(
         crate::multibound::FAMILY,
         0x0043_d4d0,
@@ -380,7 +380,7 @@ fn component_cast_talking_activator(e: &mut Engine, other: Ptr) -> u32 {
     )
 }
 
-fn component_talking_actor_extra(e: &mut Engine, reference: Ptr) -> u32 {
+pub(super) fn component_talking_actor_extra(e: &mut Engine, reference: Ptr) -> u32 {
     let list = engine_core::typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
@@ -615,7 +615,7 @@ fn component_cast_to_misc(e: &mut Engine, form: u32) -> u32 {
     )
 }
 
-fn component_list_of_forms(e: &mut Engine, form: u32) -> u32 {
+pub(super) fn component_list_of_forms(e: &mut Engine, form: u32) -> u32 {
     engine_core::typed_call!(
         crate::scripts::FAMILY,
         0x0050_0940,
@@ -780,7 +780,7 @@ fn component_owner_topic(e: &mut Engine, info: u32) -> u32 {
     e.call(0x0061_a310, &args![info]).u32()
 }
 
-fn component_setting_pointer(e: &mut Engine, setting: u32) -> u32 {
+pub(super) fn component_setting_pointer(e: &mut Engine, setting: u32) -> u32 {
     engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x0040_3e20,

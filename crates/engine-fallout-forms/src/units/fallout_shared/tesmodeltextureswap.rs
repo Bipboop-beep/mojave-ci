@@ -326,7 +326,10 @@ pub fn tes_model_texture_swap_add_tex_swap(
     if name == 0 || texture_set == 0 {
         return;
     }
-    let mut entry = tes_model_texture_swap_get_tex_swap(e, this, index);
+    let mut entry = e
+        .inline_helper()
+        .call(0x0048_ad70, &args![this, index])
+        .u32();
     if entry == 0 {
         let block = e.call(ALLOCATE, &args![SWAP_ENTRY_SIZE]).u32();
         entry = if block != 0 {
@@ -781,14 +784,15 @@ pub fn tes_model_texture_swap_copy_component(e: &mut Engine, this: Ptr, other: u
     if source == 0 {
         return;
     }
-    tes_model_texture_swap_clear_tex_swap_list(e, this);
+    e.inline_helper().call(0x0048_ade0, &args![this]);
     let mut node = e.call(SWAP_LIST, &args![source]).u32();
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
         let data = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let entry = e.mem.u32(data);
         let texture_set = e.mem.u32(entry);
         let index = e.mem.i32(entry + 4);
-        tes_model_texture_swap_add_tex_swap(e, this, entry + 8, index, texture_set);
+        e.inline_helper()
+            .call(0x0048_ae30, &args![this, entry + 8, index, texture_set]);
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
 }
@@ -821,7 +825,10 @@ pub fn tes_model_texture_swap_compare_component(e: &mut Engine, this: Ptr, other
         let data = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let entry = e.mem.u32(data);
         let index = e.mem.i32(entry + 4);
-        let own = tes_model_texture_swap_get_tex_swap(e, this, index);
+        let own = e
+            .inline_helper()
+            .call(0x0048_ad70, &args![this, index])
+            .u32();
         if own == 0 {
             return true;
         }

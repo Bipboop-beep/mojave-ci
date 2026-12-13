@@ -640,11 +640,11 @@ pub fn tes_container_copy_component(e: &mut Engine, this: Ptr<TESContainer>, oth
     if source == 0 {
         return;
     }
-    tes_container_free_object_list(e, this);
+    e.inline_helper().call(0x0048_1700, &args![this]);
     let mut node = list_head(e, source);
     while node != 0 && !node_is_empty(e, node) {
         let item = node_item(e, node);
-        fn_00481a90(e, this, Ptr::new(item));
+        e.inline_helper().call(0x0048_1a90, &args![this, item]);
         node = node_next(e, node);
     }
 }
@@ -711,7 +711,7 @@ pub fn tes_container_compare_component(
 /// form flag 0x20, `|count|` times the object's weight
 /// (`TESWeightForm::GetFormWeight` with `flag`), summed in a `float`.
 pub fn fn_00481e10(e: &mut Engine, this: Ptr<TESContainer>, flag: u8) -> f32 {
-    let mut total = 0.0f32;
+    let mut total = 0.0f32.to_bits();
     let mut node = list_head(e, this.addr());
     if node_item(e, node) == 0 {
         node = 0;
@@ -727,9 +727,11 @@ pub fn fn_00481e10(e: &mut Engine, this: Ptr<TESContainer>, flag: u8) -> f32 {
         let count = e.call(ABSOLUTE_VALUE, &args![count]).i32();
         let object = e.mem.u32(item + 4);
         let weight = e.call(GET_FORM_WEIGHT, &args![object, flag as u32]).f64();
-        total = (weight * count as f64 + total as f64) as f32;
+        // 00481e9a..00481ea0: FMUL qword (the count FILD loaded), FADD dword, FSTP dword, each
+        // rounded to the thread's precision.
+        total = x87_store32(x87_add(x87_mul(weight, f64::from(count)), x87_m32(total)));
     }
-    total
+    f32::from_bits(total)
 }
 
 // Translated from 00481eb0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -795,7 +797,8 @@ pub fn fn_00481fd0(e: &mut Engine, this: Ptr<TESContainer>, other: Ptr<TESContai
             let extra = e.mem.u32(item + 8);
             let count = e.mem.i32(item);
             let object = e.mem.u32(item + 4);
-            fn_004818e0(e, this, object, count, extra);
+            e.inline_helper()
+                .call(0x0048_18e0, &args![this, object, count, extra]);
         }
         node = node_next(e, node);
     }
@@ -1749,6 +1752,35 @@ mod tests {
 
         let c = container(&mut e, &[]);
         assert_eq!(e.call(0x0048_1e10, &args![c, 0u8]).f32(), 0.0);
+    }
+
+    #[test]
+    fn weight_rounds_the_product_before_the_add_at_the_threads_precision() {
+        // The first item makes the total 1.0; the second weighs 2^-24 + 2^-50. At 24 bits (main)
+        // the product rounds to 2^-24 and 1 + 2^-24 is a tie that stays 1.0; at 53 bits the sum
+        // keeps the 2^-50 and the store rounds it up to 1 + 2^-23.
+        for (word, total) in [
+            (0x007f, 1.0f32),
+            (engine_core::x87::DEFAULT_CONTROL_WORD, 1.0 + 2f32.powi(-23)),
+        ] {
+            let mut e = engine();
+            e.register(FORM_FLAG_20, |_, _| ret(0));
+            e.register(ABSOLUTE_VALUE, |_, a| ret(a[0]));
+            e.register(GET_FORM_WEIGHT, |_, a| {
+                ret_f(if a[0] == 5 {
+                    1.0
+                } else {
+                    2f64.powi(-24) + 2f64.powi(-50)
+                })
+            });
+            let a = object(&mut e, 1, 5, 0);
+            let b = object(&mut e, 1, 6, 0);
+            let c = container(&mut e, &[a, b]);
+            engine_core::x87::set_control_word(word);
+            let answer = e.call(0x0048_1e10, &args![c, 0u8]).f32();
+            engine_core::x87::set_control_word(engine_core::x87::DEFAULT_CONTROL_WORD);
+            assert_eq!(answer, total, "{word:04x}");
+        }
     }
 
     #[test]

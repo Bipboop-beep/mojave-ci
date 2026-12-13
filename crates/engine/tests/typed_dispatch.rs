@@ -2010,6 +2010,7 @@ fn item_count() {
             stand_ins(e);
             vec![inventory(e, case), case.word(0)]
         })
+        .goes_by_address(&[0x0048_2a90])
         .run()
         .assert_same();
 }
@@ -4778,6 +4779,7 @@ fn master_destructors() {
     .goes_by_address(&[0x004b_0220])
     .inputs(&CHILDREN[..1])
     .setup(move |e, case| vec![world(e, case)])
+    .goes_by_address(&[0x004a_4650])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -4789,6 +4791,7 @@ fn master_destructors() {
     .inputs(&[CHILDREN[0], Input::Of(&[0, 1, 3])])
     .setup(move |e, case| vec![world(e, case), case.word(1)])
     .goes_by_address(&[0x00aa_1460])
+    .goes_by_address(&[0x004a_4650])
     .run()
     .assert_same();
 }

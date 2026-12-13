@@ -208,7 +208,7 @@ pub fn tes_weather_list_load_weather_list_chunk(e: &mut Engine, list: Ptr, file:
     if count == 0 {
         return;
     }
-    fn_00582780(e, list);
+    e.inline_helper().call(0x0058_2780, &args![list]);
     let size = u64::from(count) * 0xc;
     let size = if size > u64::from(u32::MAX) {
         u32::MAX
@@ -402,7 +402,7 @@ pub fn fn_005825a0(e: &mut Engine, this: Ptr, other: u32, keep: u8) {
         return;
     }
     if keep == 0 {
-        fn_00582780(e, this);
+        e.inline_helper().call(0x0058_2780, &args![this]);
     }
     if typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, other)) {
         return;

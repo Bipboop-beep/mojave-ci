@@ -3337,7 +3337,7 @@ fn scan_data_directory(e: &mut Engine, this: Ptr<TESDataHandler>, directory: Ptr
         e.call(FILE_GEN_INDEX_TABLE, &args![file, files, 0u32]);
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
-    fn_00460360(e, this);
+    e.inline_helper().call(0x0046_0360, &args![this]);
 }
 
 /// Part 2 of `004624b0` for one file found by `FindFirstFileA` /
@@ -3830,7 +3830,8 @@ pub fn fn_00463070(e: &mut Engine, this: Ptr<TESDataHandler>, flag: u8) -> bool 
         e.call(GENERATE_DEFAULT_OBJECTS, &args![this]);
     }
     e.set_global(LOAD_FORM_DONE, 0u32);
-    tes_data_handler_set_master_file_large_buffer(e, this, 0xffff_fffd);
+    e.inline_helper()
+        .call(0x0046_50a0, &args![this, 0xffff_fffdu32]);
     let mut index = 0u32;
     while index < e.get(this, TESDataHandler::iNumCompile) {
         let file = compiled_file(e, this, index);
@@ -3846,7 +3847,8 @@ pub fn fn_00463070(e: &mut Engine, this: Ptr<TESDataHandler>, flag: u8) -> bool 
         index += 1;
     }
     let singleton = e.global::<u32>(DATA_HANDLER_SINGLETON);
-    tes_data_handler_set_master_file_large_buffer(e, Ptr::new(singleton), 0xffff_ffff);
+    e.inline_helper()
+        .call(0x0046_50a0, &args![singleton, 0xffff_ffffu32]);
     e.call(0x0046_4d30, &engine_core::args![this, 0u8]);
 
     // 5. Virtual 0x88 on the loaded forms.
@@ -4311,7 +4313,7 @@ pub fn fn_00465040(e: &mut Engine, this: Ptr<TESDataHandler>) {
         e.vcall(item, VTABLE_SLOT_88, &args![]);
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
-    fn_00462fb0(e, this);
+    e.inline_helper().call(0x0046_2fb0, &args![this]);
 }
 
 // Translated from 004650a0 (decompiled, FalloutNV.exe 1.4.0.525)

@@ -66,7 +66,6 @@ const FLOAT_TO_INT: u32 = 0x00ec_62c0;
 const EXTRA_GET_CAN_NOT_WEAR: u32 = 0x0041_8b10;
 const WEAPON_FIRST_FORM: u32 = 0x0047_4a00;
 const WEAPON_SECOND_FORM: u32 = 0x0047_4a40;
-const LIST_FORM_GET_ITEM_INDEX: u32 = 0x0058_ff60;
 
 const PROCESS_LISTS_ENTRIES: u32 = 0x0097_1fd0;
 const CREATE_COMBAT_GROUP: u32 = 0x0099_1e80;
@@ -96,7 +95,6 @@ const PROCESS_LISTS_QUEUE_TARGET: u32 = 0x0097_3710;
 const FORCE_TEMP_3RD_PERSON: u32 = 0x0095_0340;
 
 const REFERENCE_RADIUS: u32 = 0x0056_8cb0;
-const LIST_CONTAINS: u32 = 0x005f_65d0;
 const GLOBAL_FLAG_7D6E60: u32 = 0x007d_6e60;
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
 const REFERENCE_IS_INTERIOR: u32 = 0x0057_5d10;
@@ -464,7 +462,17 @@ pub fn fn_00967b70(e: &mut Engine, this: Ptr<PlayerCharacter>, entry: Ptr) -> bo
                 let list = e.call(WEAPON_SECOND_FORM, &args![weapon + 0xa4]).u32();
                 if first != form
                     && (list == 0
-                        || e.call(LIST_FORM_GET_ITEM_INDEX, &args![list, form]).i32() == -1)
+                        || engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            0x0058_ff60,
+                            crate::forms::record_values::bgs_list_form_get_item_index(
+                                e,
+                                crate::word_as(list),
+                                crate::word_as(form)
+                            )
+                        ))
+                        .i32()
+                            == -1)
                 {
                     usable = false;
                 }
@@ -1808,8 +1816,26 @@ pub fn fn_00969bc0(e: &mut Engine, this: Ptr<PlayerCharacter>, card: u32) -> boo
         let active = e
             .get(this, PlayerCharacter::pActiveListofCaravanCards)
             .addr();
-        if !e.call(LIST_CONTAINS, &args![inactive, slot]).bool()
-            && !e.call(LIST_CONTAINS, &args![active, slot]).bool()
+        if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_65d0,
+            crate::forms::record_values::get_offset(
+                e,
+                crate::word_as(inactive),
+                crate::word_as(slot)
+            )
+        ))
+        .bool()
+            && !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005f_65d0,
+                crate::forms::record_values::get_offset(
+                    e,
+                    crate::word_as(active),
+                    crate::word_as(slot)
+                )
+            ))
+            .bool()
         {
             typed_call!(
                 crate::pathing::FAMILY,

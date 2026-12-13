@@ -771,7 +771,18 @@ pub fn dialog_menu_set_goodbye_state(e: &mut Engine, this: Ptr, topic: u32) {
         0x0045_cd60,
         engine_core::typed::leaf::word_at_28(e, topic)
     );
-    if form == e.call(0x0061_a2d0, &args![1u32, ARGUMENT]).u32() {
+    if form
+        == engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_a2d0,
+            crate::forms::record_values::tes_topic_get_topic(
+                e,
+                crate::word_as(1u32),
+                crate::word_as(ARGUMENT)
+            )
+        ))
+        .u32()
+    {
         e.mem.set_u32(this.byte_add(E_GOODBYE_STATE).addr(), 1);
     }
 }
