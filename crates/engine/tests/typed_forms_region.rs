@@ -1102,7 +1102,17 @@ fn full_mask_reuses_cache_or_fills_every_pixel_channel_before_creating_the_prope
                 a[0].into_ret()
             });
             initialized_random_generator(e);
-            // 00476b90 runs and divides the generator's word by the exe's 2^32 (00476bbc).
+            // 00476b90 runs: it draws a word below -1 through 00476be0 (00476be7, 00476bec call
+            // 0x00aa5230), stood in with words spread over the range, and divides it by the
+            // exe's 2^32 (00476bbc).
+            const RANDOM_BELOW: u32 = 0x00aa_5230;
+            const SPREAD: u32 = 0x9e37_79b9;
+            let mut draws = 0u32;
+            e.register_double(RANDOM_BELOW, move |_, a| {
+                assert_eq!(a[1], u32::MAX);
+                draws += 1;
+                draws.wrapping_mul(SPREAD).into_ret()
+            });
             const TWO_POW_32: u32 = 0x0101_a6b8;
             e.map(TWO_POW_32, 8);
             e.mem.set_f64(TWO_POW_32, 4_294_967_296.0);
