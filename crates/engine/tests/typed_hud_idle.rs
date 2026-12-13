@@ -523,6 +523,7 @@ fn do_idle_diff() {
         .max_cases(96)
         .float_sweep(4)
         .setup(idle_world)
+        .goes_by_address(&[0x0077_1540])
         .run()
         .assert_same();
 }

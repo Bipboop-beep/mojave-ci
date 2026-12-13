@@ -440,7 +440,8 @@ pub fn sleep_wait_menu_create(e: &mut Engine, sleeping: u8) -> u32 {
         set_text(e, tile, line);
     });
     let menu = open_menu(e);
-    sleep_wait_menu_set_time_text(e, Ptr::new(menu));
+    e.inline_helper()
+        .call(0x007c_0000, &args![Ptr::<()>::new(menu)]);
     let text = setting_string(e, SETTING_011D29F4);
     let tile_5 = e.mem.u32(open_menu(e) + 0x3c);
     set_text(e, tile_5, text);

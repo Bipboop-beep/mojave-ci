@@ -1417,14 +1417,16 @@ pub fn fn_007d48a0(e: &mut Engine, this: Ptr<StartMenu>, dialog_mode: u32, layou
     let tile = list_highlighted(e, main_list);
     let sum = e.call(TILE_CHAIN_SUM_FA2, &args![tile]).f64();
     let second = float_to_int(e, sum).wrapping_sub(0x3c);
-    fn_007d49a0(
-        e,
-        this,
-        dialog_mode,
-        first as u32,
-        second as u32,
-        top as u32,
-        layout & 2 != 0,
+    e.inline_helper().call(
+        0x007d_49a0,
+        &args![
+            this,
+            dialog_mode,
+            first as u32,
+            second as u32,
+            top as u32,
+            layout & 2 != 0
+        ],
     );
 }
 
@@ -1525,7 +1527,10 @@ pub fn fn_007d49a0(
             .bool()
         {
             let data = array_item(e, OPTIONS_ARRAY, index);
-            let item = list_box_option_add_item(e, confirm, data, 0, 0, 0);
+            let item = e
+                .inline_helper()
+                .call(0x007d_6ff0, &args![confirm, data, 0u32, 0u32, 0u32])
+                .ptr::<()>();
             let text_option = Ptr::<StartMenuOption>::new(array_item(e, OPTIONS_ARRAY, index));
             let text = e.get(text_option, StartMenuOption::pDisplayText);
             set_string(e, item, TRAIT_0FC4, text, true);
@@ -2191,7 +2196,7 @@ pub fn fn_007d5830(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
                 );
                 e.call(FN_0078D2D0, &args![1u32]);
             } else if f64::from(alpha) == one {
-                fn_007d6550(e, this);
+                e.inline_helper().call(0x007d_6550, &args![this]);
                 let cell = e.call(SEED_CELL, &args![SEED_CELL_OBJECT]).u32();
                 let seed = e.mem.u32(cell);
                 let count = e
@@ -2234,7 +2239,7 @@ pub fn fn_007d5830(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
             if e.call(DLC_ENUMERATION_STATE, &args![tile_menu]).u32() == 1 {
                 set_flag(e, this, FLAG_DLC_WAIT_MESSAGE, false);
                 e.call(DLC_FINISH, &[]);
-                fn_007d69f0(e);
+                e.inline_helper().call(0x007d_69f0, &args![]);
             }
         }
     }
@@ -2814,7 +2819,7 @@ pub fn fn_007d6550(e: &mut Engine, this: Ptr<StartMenu>) {
             set_flag(e, this, FLAG_DLC_NEEDS_UPDATE, true);
             e.call(UPDATE_CAN_LOAD_STATUS, &args![this]);
         }
-        fn_007d3aa0(e, this);
+        e.inline_helper().call(0x007d_3aa0, &args![this]);
         set_flag(e, this, FLAG_OPTIONS_DIRTY, false);
     }
     if get_flag(e, this, FLAG_DONT_FORCE_BACK) {

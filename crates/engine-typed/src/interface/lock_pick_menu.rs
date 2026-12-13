@@ -218,8 +218,6 @@ const SHAKE_SIGN: u32 = 0x011a_0394;
 const TICK_SOURCE: u32 = 0x011f_6394;
 const TICKS_PER_SECOND: u32 = 0x0101_7b70;
 const LOOP_SOUND_EXIT: u32 = 0x00fd_8000;
-const TUTORIAL_SEEN: u32 = 0x0071_8840;
-const TUTORIAL_SHOW: u32 = 0x0071_8630;
 const INTERFACE_MANAGER_TUTORIALS: u32 = 0x4d4;
 const UNLOCK_SOUND: u32 = 0x0102_b13c;
 const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
@@ -2417,11 +2415,15 @@ const DEAD_ZONE_745F8: u32 = 0x0107_45f8;
 fn tutorial_seen(e: &mut Engine) -> bool {
     let message = typed_call!(super::FAMILY, 0x0079_0290, fn_00790290(e));
     let interface = in_place::manager(e);
-    e.call(
-        TUTORIAL_SEEN,
-        &args![interface + INTERFACE_MANAGER_TUTORIALS, message],
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_8840,
+        crate::interface::menu_navigation::interfacemanager_get_tutorial_message_count(
+            e,
+            crate::word_as(interface + INTERFACE_MANAGER_TUTORIALS),
+            crate::word_as(message)
+        )
     )
-    .bool()
 }
 
 /// Sets the interface root's trait 0xfa9 to the float at `01023cd8`.
@@ -2616,17 +2618,17 @@ fn idle_ready(e: &mut Engine, idle: &Idle) {
         let class = typed_call!(super::FAMILY, 0x0078_e080, fn_0078e080(e));
         let message = typed_call!(super::FAMILY, 0x0079_0290, fn_00790290(e));
         let interface = in_place::manager(e);
-        let shown = e
-            .call(
-                TUTORIAL_SHOW,
-                &args![
-                    interface + INTERFACE_MANAGER_TUTORIALS,
-                    message,
-                    class,
-                    0u32
-                ],
+        let shown = u8::from(engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0071_8630,
+            crate::interface::menu_navigation::tutorial_manager_show_message(
+                e,
+                crate::word_as(interface + INTERFACE_MANAGER_TUTORIALS),
+                crate::word_as(message),
+                crate::word_as(class),
+                crate::word_as(0u32)
             )
-            .u8();
+        ));
         e.mem.set_u8(base + SHOWING_TUTORIAL, shown);
         return;
     }

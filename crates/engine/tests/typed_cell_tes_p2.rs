@@ -513,6 +513,7 @@ fn fn_00458180_forms_the_menu_bit() {
             };
             vec![form]
         })
+        .goes_by_address(&[0x0078_8ab0])
         .run()
         .assert_same();
 }
@@ -610,6 +611,7 @@ fn fn_00457d70_runs_the_loading_menu_paths() {
         };
         vec![this, case.word(0), form, case.word(3)]
     })
+    .goes_by_address(&[0x0078_8ab0])
     .run()
     .assert_same();
 }

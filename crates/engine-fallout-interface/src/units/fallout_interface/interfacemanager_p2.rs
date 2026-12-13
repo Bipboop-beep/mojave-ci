@@ -857,7 +857,9 @@ pub fn tutorial_manager_update(e: &mut Engine, this: Ptr<TutorialManager>) {
                     .u32();
                 let shown = message != 0 && e.call(0x007e_8890, &args![message, 0u32]).bool() && {
                     let current = e.get(this, TutorialManager::eDisplayID);
-                    fn_007185e0(e, this, current)
+                    e.inline_helper()
+                        .call(0x0071_85e0, &args![this, current])
+                        .bool()
                 };
                 if !shown {
                     e.call(0x005b_5e40, &args![0x0106_f3b0u32]);
@@ -986,7 +988,10 @@ pub fn fn_007187a0(e: &mut Engine, this: Ptr<TutorialManager>, out: u32) {
             if index == TUTORIAL_MESSAGE_COUNT {
                 break;
             }
-            if fn_00718840(e, this, index) {
+            if e.inline_helper()
+                .call(0x0071_8840, &args![this, index])
+                .bool()
+            {
                 packed |= 1 << bit;
             }
         }

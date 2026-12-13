@@ -509,7 +509,7 @@ fn component_menu_creation_failed(e: &mut Engine) {
     e.call(0x007e_bd50, &[]);
 }
 
-fn component_assign_pointer(e: &mut Engine, slot: u32, value: u32) {
+pub(super) fn component_assign_pointer(e: &mut Engine, slot: u32, value: u32) {
     engine_core::typed_call!(
         crate::scene::FAMILY,
         0x0066_b0d0,
@@ -963,7 +963,14 @@ pub fn list_box_terminal_menu_item_highlight(e: &mut Engine, this: Ptr, tile: u3
         this.byte_add(P_HIGHLIGHTED_ITEM).addr(),
         (Ptr::<()>::new(tile)).addr(),
     );
-    e.call(0x0075_abd0, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0075_abd0,
+        crate::interface::menu_navigation::list_box_terminal_menu_item_update_highlight_box_pos(
+            e,
+            crate::word_as(this)
+        )
+    );
     true
 }
 

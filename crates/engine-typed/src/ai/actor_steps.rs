@@ -430,7 +430,15 @@ pub fn radiation_step(e: &mut Engine, this: Ptr) {
     let total = x87_store32(x87_add(rest, water));
     let total = x87_quiet_bits(total);
     let magic = x87_store32(e.vcall(third, 0x75c, &[]).f64());
-    e.call(0x0077_38c0, &args![magic, total]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0077_38c0,
+        crate::interface::menu_navigation::hud_main_menu_set_radiation_level(
+            e,
+            crate::word_as(magic),
+            crate::word_as(total)
+        )
+    );
 }
 
 // Typed from 009549a0

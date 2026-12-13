@@ -116,7 +116,6 @@ const REFERENCE_RADIUS: u32 = 0x0056_8cb0;
 const SETTING_STRING: u32 = 0x0040_3df0;
 const DISCOVERED_TITLE: u32 = 0x011d_2208;
 const DISCOVERED_SOUND: u32 = 0x0106_f370;
-const SHOW_MESSAGE: u32 = 0x0076_b960;
 const EVENT: u32 = 0x005f_5950;
 const CLAMP: u32 = 0x0040_ebd0;
 const TILE_MENU: u32 = 0x00a0_3c90;
@@ -648,9 +647,19 @@ pub fn update_compass(
                     ),
                 };
                 let title = e.call(SETTING_STRING, &args![DISCOVERED_TITLE]).u32();
-                e.call(
-                    SHOW_MESSAGE,
-                    &args![title, location, 1u32, 0u32, -1i32, -1i32, DISCOVERED_SOUND],
+                engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x0076_b960,
+                    crate::interface::menu_navigation::hudmainmenu_update_in_order(
+                        e,
+                        crate::word_as(title),
+                        crate::word_as(location),
+                        crate::word_as(1u32),
+                        crate::word_as(0u32),
+                        crate::word_as(-1i32),
+                        crate::word_as(-1i32),
+                        crate::word_as(DISCOVERED_SOUND)
+                    )
                 );
                 let reference = e.mem.u32(record + 4);
                 e.call(

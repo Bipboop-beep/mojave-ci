@@ -281,7 +281,6 @@ const LIST_BOX_GET_TILE_FOR: u32 = 0x007a_22d0;
 const CURSOR_X: u32 = 0x0076_97f0;
 const CONTROLS_TEST_A: u32 = 0x00a2_3a50;
 const CONTROLS_TEST_B: u32 = 0x00a2_4660;
-const SET_MESSAGE_CALLBACK: u32 = 0x0070_f690;
 const SET_PLAYER_MAP_MARKER: u32 = 0x0095_2e60;
 const ALLOCATE: u32 = 0x0040_1000;
 const BS_STRISTR: u32 = 0x004b_75a0;
@@ -1059,7 +1058,15 @@ fn message_result(e: &mut Engine) -> u8 {
 pub fn fn_00798710(e: &mut Engine) {
     if message_result(e) == 0 {
         let manager = in_place::manager(e);
-        e.call(SET_MESSAGE_CALLBACK, &args![manager, FAST_TRAVEL_CONFIRMED]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_f690,
+            crate::interface::menu_navigation::interfacemanager_update(
+                e,
+                crate::word_as(manager),
+                crate::word_as(FAST_TRAVEL_CONFIRMED)
+            )
+        );
     } else {
         let menu = singleton(e);
         e.mem.set_u32(menu.wrapping_add(FAST_TRAVEL_MARKER), 0);

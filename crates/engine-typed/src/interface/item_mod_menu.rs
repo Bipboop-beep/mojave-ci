@@ -83,7 +83,6 @@ const HEALTH_ROUND: u32 = 0x0047_6b20;
 const CALC_WEAPON_DAMAGE: u32 = 0x0064_50f0;
 const CALC_ARMOR_RATING: u32 = 0x0064_6360;
 const SET_FOCUS_TARGET: u32 = 0x0071_5860;
-const SHOW_TUTORIAL: u32 = 0x0071_8630;
 /// The `100.0` double.
 const FULL_HEALTH: u32 = 0x0101_7a40;
 /// The effect of a slot's mod (`004bd880`, slot) and `TESObjectWEAP::GetModEffectValue`
@@ -998,9 +997,16 @@ pub fn item_mod_menu_init_item_mod_menu(e: &mut Engine, item: u32, flag: u8) {
         );
         let class = typed_call!(super::FAMILY, 0x0078_3640, fn_00783640(e));
         let manager = in_place::manager(e);
-        e.call(
-            SHOW_TUTORIAL,
-            &args![manager.wrapping_add(0x4d4), 6u32, class, 0x1f4u32],
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0071_8630,
+            crate::interface::menu_navigation::tutorial_manager_show_message(
+                e,
+                crate::word_as(manager.wrapping_add(0x4d4)),
+                crate::word_as(6u32),
+                crate::word_as(class),
+                crate::word_as(0x1f4u32)
+            )
         );
     }
 }

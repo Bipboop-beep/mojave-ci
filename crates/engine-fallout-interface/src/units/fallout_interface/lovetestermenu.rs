@@ -1308,7 +1308,8 @@ pub fn fn_00795b30(e: &mut Engine) {
         }
     }
     let instance = menu(e);
-    love_tester_menu_refresh_page(e, Ptr::new(instance));
+    e.inline_helper()
+        .call(0x0079_5e20, &args![Ptr::<()>::new(instance)]);
 }
 
 // Translated from 00795c60 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1643,7 +1644,13 @@ fn new_button(e: &mut Engine, click: u32, refresh: u32, name: u32) -> u32 {
     if block == 0 {
         return 0;
     }
-    fn_00794e70(e, Ptr::new(block), click, refresh, name).addr()
+    e.inline_helper()
+        .call(
+            0x0079_4e70,
+            &args![Ptr::<()>::new(block), click, refresh, name],
+        )
+        .ptr::<()>()
+        .addr()
 }
 
 /// An actor value button ([`love_tester_menu_actor_value_button`] with `words` after the
@@ -2189,7 +2196,8 @@ fn lower_and_refresh(e: &mut Engine, index: i32) {
         e.call(SET_ACTOR_BASE_VALUE, &args![player, index, lowered]);
     }
     let instance = menu(e);
-    love_tester_menu_refresh_page(e, Ptr::new(instance));
+    e.inline_helper()
+        .call(0x0079_5e20, &args![Ptr::<()>::new(instance)]);
 }
 
 // Translated from 007957c0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2250,7 +2258,8 @@ pub fn fn_00795a00(e: &mut Engine, button: u32) {
         }
     }
     let instance = menu(e);
-    love_tester_menu_refresh_page(e, Ptr::new(instance));
+    e.inline_helper()
+        .call(0x0079_5e20, &args![Ptr::<()>::new(instance)]);
 }
 
 // Translated from 00795ca0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2283,7 +2292,7 @@ pub fn love_tester_menu_close_callback(e: &mut Engine, _unused_0: u32) {
         let used = e.call(GET_TOTAL_POINTS_USED, &args![instance]).i32();
         if used == e.mem.i32(menu(e) + 0x58) {
             play_sound(e, SOUND_FINISH);
-            fn_007917a0(e);
+            e.inline_helper().call(0x0079_17a0, &args![]);
             return;
         }
     }

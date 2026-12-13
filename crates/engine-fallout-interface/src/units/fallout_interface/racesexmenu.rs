@@ -1990,7 +1990,8 @@ fn do_click(e: &mut Engine, this: Ptr<RaceSexMenu>, button: i32, tile: u32, by_r
                 e.call(CHOOSE_DEFAULT_PRESET, &args![this]);
                 e.inline_helper()
                     .call(0x007b_25a0, &engine_core::args![this]);
-                fn_007b1ca0(e, this);
+                e.inline_helper()
+                    .call(0x007b_1ca0, &engine_core::args![this]);
                 if by_race {
                     rebuild_facial_hair_list(e, this);
                 }
@@ -3871,7 +3872,9 @@ pub fn fn_007b1ca0(e: &mut Engine, this: Ptr<RaceSexMenu>) {
         }
         let player_base = e.mem.u32(base + 0xd8);
         e.call(SET_HAIR, &args![player_base, candidate]);
-        fn_007b2b50(e, this, true);
+        e.inline_helper()
+            .call(0x007b_2b50, &args![this, true])
+            .bool();
     }
     let player_base = e.mem.u32(base + 0xd8);
     let current = e.call(BASE_VALUE_602150, &args![player_base]).u32();
@@ -3882,7 +3885,7 @@ pub fn fn_007b1ca0(e: &mut Engine, this: Ptr<RaceSexMenu>) {
         let value = e.call(0x007b_1e50, &engine_core::args![race]).u32();
         let player_base = e.mem.u32(base + 0xd8);
         e.call(SET_HEAD, &args![player_base, value]);
-        fn_007b27c0(e, this);
+        e.inline_helper().call(0x007b_27c0, &args![this]).bool();
     }
     e.call(0x007a_dc60, &engine_core::args![this, 0u32, true]);
     e.call(0x007a_dc60, &engine_core::args![this, 1u32, true]);

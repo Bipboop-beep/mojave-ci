@@ -766,8 +766,6 @@ const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
 const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
 /// The print function a missing vendor or menu is reported with (`005b5e40`, cdecl).
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
-/// The tutorial message shower (`00718630`, `this` = interface + 0x4d4, `RET 0xc`).
-const SHOW_TUTORIAL: u32 = 0x0071_8630;
 /// A setting's string (`00403df0`) and value address (`0043d4d0`), `thiscall` on the
 /// setting.
 /// `00647b70` and `004a8f20` (cdecl, two words each): the discount is passed through the
@@ -1193,9 +1191,16 @@ fn finish_barter_create(
         crate::interface::operations::dialog_menu_service_start(e)
     );
     let class = typed_call!(super::FAMILY, 0x0072_d6c0, fn_0072d6c0(e));
-    e.call(
-        SHOW_TUTORIAL,
-        &args![interface.wrapping_add(0x4d4), 0x17u32, class, 0x200u32],
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_8630,
+        crate::interface::menu_navigation::tutorial_manager_show_message(
+            e,
+            crate::word_as(interface.wrapping_add(0x4d4)),
+            crate::word_as(0x17u32),
+            crate::word_as(class),
+            crate::word_as(0x200u32)
+        )
     );
     for (list, container) in [(0xa8u32, 0x40u32), (0xd8, 0x54)] {
         let me = barter_menu(e).addr();

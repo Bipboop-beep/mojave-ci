@@ -3405,7 +3405,7 @@ fn idle_console_and_hot_keys(e: &mut Engine, this: Ptr<InterfaceManager>, state:
         // 0070e952: the pointer hidden here, not shown (a player's report: a pad never closed
         // the pipboy while the test was the other one).
         if anything && pad_pointer_hidden(e, this) && mode_word > 0 && mode_word <= 3 {
-            fn_0070f690(e, this, 0);
+            e.inline_helper().call(0x0070_f690, &args![this, 0u32]);
             let owner = e.global::<u32>(CONTROLS_OWNER);
             let controls = e.call(CONTROLS_GET, &args![owner]).u32();
             e.call(CONTROLS_CLEAR_USER_ACTIONS, &args![controls]);
@@ -3480,7 +3480,7 @@ fn idle_pipboy_hot_keys(e: &mut Engine, this: Ptr<InterfaceManager>, state: &mut
         let root = e.call(GET_MENUS_ROOT, &args![this]).u32();
         let shown = tile_get_float(e, root, 0x1771);
         if menu as f64 == shown {
-            fn_0070f690(e, this, 0);
+            e.inline_helper().call(0x0070_f690, &args![this, 0u32]);
         } else if menu == 0x3ea {
             e.call(SET_INVENTORY_MENU_VISIBLE, &args![1u32, 0u32, 1u32]);
         } else if menu == 0x3eb {

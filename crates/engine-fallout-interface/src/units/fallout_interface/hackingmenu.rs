@@ -1926,12 +1926,17 @@ pub fn fn_00769520(e: &mut Engine, this: Ptr<HackingMenu>, grid: Ptr) -> u32 {
             while value < typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, grid)) {
                 deepest = e.with_stack(0x20, |e, positions| {
                     let rows = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, grid));
-                    let count = fn_0076ae30(
-                        e,
-                        Ptr::new(rows.wrapping_add(8 * row)),
-                        value as i32,
-                        positions,
-                    );
+                    let count = e
+                        .inline_helper()
+                        .call(
+                            0x0076_ae30,
+                            &args![
+                                Ptr::<()>::new(rows.wrapping_add(8 * row)),
+                                value as i32,
+                                positions
+                            ],
+                        )
+                        .u8();
                     if count != smallest {
                         return deepest;
                     }
@@ -2064,11 +2069,13 @@ pub fn fn_00769b50(e: &mut Engine, this: Ptr<HackingMenu>) {
             let text = e.call(TILE_GET_STRING, &args![tile, TRAIT_STRING]).u32();
             let column = hacking_menu_get_char_hit(e, this) as u32;
             if found == 0 {
-                hacking_menu_get_garbage_string(
-                    e,
-                    Ptr::new(base),
-                    buffer.addr(),
-                    text.wrapping_add(column),
+                e.inline_helper().call(
+                    0x0076_a670,
+                    &args![
+                        Ptr::<()>::new(base),
+                        buffer.addr(),
+                        text.wrapping_add(column)
+                    ],
                 );
             } else {
                 let character = e.mem.u8(text.wrapping_add(column));

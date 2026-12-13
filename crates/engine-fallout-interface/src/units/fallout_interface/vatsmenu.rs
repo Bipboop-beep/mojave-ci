@@ -1813,7 +1813,10 @@ pub fn vats_menu_show_target_limb(e: &mut Engine, forced: u8) {
         return;
     }
     let reference = e.global::<u32>(TARGET_REFERENCE);
-    let target = vats_menu_get_vats_target(e, Ptr::new(menu), reference);
+    let target = e
+        .inline_helper()
+        .call(0x007f_3c90, &args![Ptr::<()>::new(menu), reference])
+        .u32();
     if forced == 0 {
         if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, VATS)) != 2 {
             return;
@@ -1922,7 +1925,10 @@ pub fn vats_menu_show_target_limb(e: &mut Engine, forced: u8) {
     set_00800ac0(e, reference, limb, flag);
     let reference = e.global::<u32>(TARGET_REFERENCE);
     let menu = vats_menu(e);
-    let target = vats_menu_get_vats_target(e, Ptr::new(menu), reference);
+    let target = e
+        .inline_helper()
+        .call(0x007f_3c90, &args![Ptr::<()>::new(menu), reference])
+        .u32();
     let node = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, target));
     let mut part_node = e.mem.u32(node).wrapping_add(8);
     while part_node != 0
@@ -2197,13 +2203,19 @@ pub fn vats_menu_do_idle(e: &mut Engine, this: Ptr<VatsMenu>) {
         return;
     }
     let reference = e.global::<u32>(TARGET_REFERENCE);
-    let target = vats_menu_get_vats_target(e, this, reference);
+    let target = e
+        .inline_helper()
+        .call(0x007f_3c90, &args![this, reference])
+        .u32();
     let node = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, target));
     let parts = e.mem.u32(node) + 8;
     let parts = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, parts));
     if e.mem.u32(e.mem.u32(parts) + 0x30) == 0 {
         let reference = e.global::<u32>(TARGET_REFERENCE);
-        let target = vats_menu_get_vats_target(e, this, reference);
+        let target = e
+            .inline_helper()
+            .call(0x007f_3c90, &args![this, reference])
+            .u32();
         e.call(BUILD_METERS_FOR_TARGET, &args![m, target]);
     }
     if e.global::<u8>(LIMB_SHOWN) == 0 {
@@ -2752,13 +2764,13 @@ fn vats_menu_gamepad_stick(e: &mut Engine, m: u32, controls: u32) {
     } else if e.call(ABS, &args![horizontal]).i32() < dead_zone
         && e.call(ABS, &args![vertical]).i32() < dead_zone
     {
-        if fn_007f4c00(e) {
+        if e.inline_helper().call(0x007f_4c00, &args![]).bool() {
             let menu = vats_menu(e);
             e.mem.set_u8(menu + 0x110, 0);
             e.vcall(m, 0x0c, &args![3u32, 0u32]);
         } else if e.mem.u8(m + 0x110) != 0 {
             e.vcall(m, 0x0c, &args![3u32, 0u32]);
-        } else if fn_007f4bb0(e) {
+        } else if e.inline_helper().call(0x007f_4bb0, &args![]).bool() {
             let menu = vats_menu(e);
             e.mem.set_u8(menu + 0x10f, 0);
             e.vcall(m, 0x0c, &args![2u32, 0u32]);
@@ -3242,7 +3254,10 @@ fn do_click_switch_target(e: &mut Engine, this: Ptr<VatsMenu>, handle: u32, forw
     }
     e.call(0x007f_3bd0, &engine_core::args![0u8]);
     let reference = e.global::<u32>(TARGET_REFERENCE);
-    let target = vats_menu_get_vats_target(e, this, reference);
+    let target = e
+        .inline_helper()
+        .call(0x007f_3c90, &args![this, reference])
+        .u32();
     let target_node = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, target));
     if e.mem.u8(e.mem.u32(target_node) + 0x10) == 0 {
         let reference = e.global::<u32>(TARGET_REFERENCE);
@@ -3263,7 +3278,10 @@ fn do_click_switch_target(e: &mut Engine, this: Ptr<VatsMenu>, handle: u32, forw
     let first = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, parts));
     if e.mem.u32(e.mem.u32(first) + 0x30) == 0 {
         let reference = e.global::<u32>(TARGET_REFERENCE);
-        let target = vats_menu_get_vats_target(e, this, reference);
+        let target = e
+            .inline_helper()
+            .call(0x007f_3c90, &args![this, reference])
+            .u32();
         e.call(BUILD_METERS_FOR_TARGET, &args![m, target]);
     }
     true
@@ -3293,7 +3311,7 @@ pub fn vats_menu_do_click(e: &mut Engine, this: Ptr<VatsMenu>, id: u32, _unused_
         0
     };
     if e.mem.u8(m + 0x10f) != 0 {
-        if fn_007f4bb0(e) {
+        if e.inline_helper().call(0x007f_4bb0, &args![]).bool() {
             fn_007f4c50(e, this, 1);
             e.mem.set_u8(m + 0x10f, 0);
             return;
@@ -3301,7 +3319,7 @@ pub fn vats_menu_do_click(e: &mut Engine, this: Ptr<VatsMenu>, id: u32, _unused_
         e.mem.set_u8(m + 0x10f, 0);
     }
     if e.mem.u8(m + 0x110) != 0 {
-        if fn_007f4c00(e) {
+        if e.inline_helper().call(0x007f_4c00, &args![]).bool() {
             fn_007f4c50(e, this, 0);
             e.mem.set_u8(m + 0x110, 0);
             return;
@@ -3599,7 +3617,10 @@ pub fn vats_menu_update_queued_action_list(
             e.call(SOUND_HANDLE_PLAY, &args![handle, 0u32]);
             let menu = vats_menu(e);
             let reference = e.global::<u32>(TARGET_REFERENCE);
-            let target = vats_menu_get_vats_target(e, Ptr::new(menu), reference);
+            let target = e
+                .inline_helper()
+                .call(0x007f_3c90, &args![Ptr::<()>::new(menu), reference])
+                .u32();
             let player = e.global::<u32>(PLAYER);
             let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, player));
             let equipped = e.vcall(process, 0x148, &[]).u32();
@@ -3987,7 +4008,10 @@ pub fn vats_menu_update_chance_to_hit(e: &mut Engine, this: Ptr<VatsMenu>) {
         TEXT_BRIGHTNESS,
     );
     let reference = e.global::<u32>(TARGET_REFERENCE);
-    let target = vats_menu_get_vats_target(e, this, reference);
+    let target = e
+        .inline_helper()
+        .call(0x007f_3c90, &args![this, reference])
+        .u32();
     let target_node = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, target));
     let mut node = e.mem.u32(target_node).wrapping_add(8);
     let hidden = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, VATS)) == 1
@@ -4185,7 +4209,10 @@ pub fn fn_007f0ea0(e: &mut Engine, this: Ptr<VatsMenu>) {
     e.with_stack(8, |e, buffer| {
         let buffer = buffer.addr();
         let reference = e.global::<u32>(TARGET_REFERENCE);
-        let target = vats_menu_get_vats_target(e, this, reference);
+        let target = e
+            .inline_helper()
+            .call(0x007f_3c90, &args![this, reference])
+            .u32();
         let target_node = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, target));
         let mut node = e.mem.u32(target_node).wrapping_add(8);
         while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
@@ -4206,7 +4233,10 @@ pub fn fn_007f0ea0(e: &mut Engine, this: Ptr<VatsMenu>) {
                     if value == other_value {
                         if e.mem.u32(other + 0x30) == 0 {
                             let reference = e.global::<u32>(TARGET_REFERENCE);
-                            let target = vats_menu_get_vats_target(e, this, reference);
+                            let target = e
+                                .inline_helper()
+                                .call(0x007f_3c90, &args![this, reference])
+                                .u32();
                             e.call(BUILD_METERS_FOR_TARGET, &args![m, target]);
                         }
                         if other != part {
@@ -4295,7 +4325,10 @@ pub fn fn_007f0ea0(e: &mut Engine, this: Ptr<VatsMenu>) {
             }
             if e.mem.u32(part + 0x30) == 0 {
                 let reference = e.global::<u32>(TARGET_REFERENCE);
-                let target = vats_menu_get_vats_target(e, this, reference);
+                let target = e
+                    .inline_helper()
+                    .call(0x007f_3c90, &args![this, reference])
+                    .u32();
                 e.call(BUILD_METERS_FOR_TARGET, &args![m, target]);
             }
             let meter = e.mem.u32(part + 0x30);
@@ -4328,7 +4361,10 @@ pub fn fn_007f1290(e: &mut Engine, this: Ptr<VatsMenu>, node: u32) -> f32 {
     }
     let part = node_part(e, node);
     let reference = e.global::<u32>(TARGET_REFERENCE);
-    let target = vats_menu_get_vats_target(e, this, reference);
+    let target = e
+        .inline_helper()
+        .call(0x007f_3c90, &args![this, reference])
+        .u32();
     let target_node = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, target));
     let target_item = e.mem.u32(target_node);
     let weapon = player_weapon(e);
@@ -4610,7 +4646,10 @@ fn push_from_middle(e: &mut Engine, point: u32, middle: u32, limits: u32, scratc
 pub fn fn_007f1840(e: &mut Engine, this: Ptr<VatsMenu>) {
     let m = this.addr();
     let reference = e.global::<u32>(TARGET_REFERENCE);
-    let target = vats_menu_get_vats_target(e, this, reference);
+    let target = e
+        .inline_helper()
+        .call(0x007f_3c90, &args![this, reference])
+        .u32();
     let target_node = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, target));
     let target_item = e.mem.u32(target_node);
     e.with_stack(0x100, |e, block| {
@@ -5296,7 +5335,10 @@ pub fn fn_007f3070(e: &mut Engine, this: Ptr<VatsMenu>) {
     let controls = e.call(CONTROLS, &args![holder]).u32();
     let weapon = player_weapon(e);
     let reference = e.global::<u32>(TARGET_REFERENCE);
-    let target = vats_menu_get_vats_target(e, this, reference);
+    let target = e
+        .inline_helper()
+        .call(0x007f_3c90, &args![this, reference])
+        .u32();
     if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, VATS)) != 3 {
         let whole_target = player_process_1a8(e)
             || {
@@ -5790,7 +5832,10 @@ fn scan(e: &mut Engine, this: Ptr<VatsMenu>) -> bool {
         return false;
     }
     let reference = e.global::<u32>(TARGET_REFERENCE);
-    let target = vats_menu_get_vats_target(e, this, reference);
+    let target = e
+        .inline_helper()
+        .call(0x007f_3c90, &args![this, reference])
+        .u32();
     let node = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, target));
     let item = e.mem.u32(node);
     if item == 0 {
@@ -7287,7 +7332,10 @@ pub fn fn_007f6af0(e: &mut Engine, this: Ptr<VatsMenu>) -> bool {
             let object = ray_hit_object(e, &ray, index as u32, hit);
             let reference = e.call(FIND_REFERENCE_FOR_3D, &args![object]).u32();
             if object != 0 {
-                let target = vats_menu_get_vats_target(e, this, reference);
+                let target = e
+                    .inline_helper()
+                    .call(0x007f_3c90, &args![this, reference])
+                    .u32();
                 if target != 0 && node_reference(e, target) == e.global::<u32>(TARGET_REFERENCE) {
                     break false;
                 }

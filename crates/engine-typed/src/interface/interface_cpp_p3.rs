@@ -12,10 +12,6 @@ use engine_core::typed_call;
 
 /// `004b71d0`: whether the interface manager is ready (a `bool`).
 const MANAGER_IS_READY: u32 = 0x004b_71d0;
-/// `HUDMainMenu` functions that the static wrappers forward to: one word, a
-/// byte, a byte, nothing.
-const HUD_FORWARD_FLAG: u32 = 0x0077_f420;
-const HUD_FORWARD_SECOND_FLAG: u32 = 0x0077_f490;
 
 /// A byte global returned by [`fn_00709d10`].
 const FLAG_BYTE: u32 = 0x011d_b0ce;
@@ -122,13 +118,21 @@ pub fn interface_set_gun_scope_visible(e: &mut Engine, visible: u8) {
 // Typed from 00709c60
 /// Static wrapper (cdecl): forwards its byte argument to `0077f420`.
 pub fn fn_00709c60(e: &mut Engine, flag: u8) {
-    e.call(HUD_FORWARD_FLAG, &args![flag]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0077_f420,
+        crate::interface::menu_navigation::hudmainmenu_update_in_order_2(e, crate::word_as(flag))
+    );
 }
 
 // Typed from 00709c80
 /// Static wrapper (cdecl): forwards its byte argument to `0077f490`.
 pub fn fn_00709c80(e: &mut Engine, flag: u8) {
-    e.call(HUD_FORWARD_SECOND_FLAG, &args![flag]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0077_f490,
+        crate::interface::menu_navigation::hudmainmenu_update_in_order_3(e, crate::word_as(flag))
+    );
 }
 
 // Typed from 00709ca0

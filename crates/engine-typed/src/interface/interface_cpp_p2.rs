@@ -89,8 +89,6 @@ const MENU_432_CLOSE: u32 = 0x0079_17a0;
 const CLOSING_SUPPORT_MENUS: u32 = 0x011d_8909;
 /// The loading menu object (0 when none).
 const LOADING_MENU: u32 = 0x011d_a0c0;
-/// `LoadingMenu::Create` (Xbox PDB), `cdecl`: three words.
-const LOADING_MENU_CREATE: u32 = 0x0078_8cc0;
 /// The pointer to the game's save object (`011de45c`).
 const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
 /// The manager's sub-object at `+0x4d4`: `007187a0` writes a string into a
@@ -328,8 +326,16 @@ pub fn fn_00705dd0(e: &mut Engine, this: u32) -> i32 {
 /// (`00703fe0(1)`), then `LoadingMenu::Create(arg, 1, flag)`.
 pub fn interface_create_loading_menu(e: &mut Engine, arg: u32, flag: u8) -> u32 {
     typed_call!(super::FAMILY, 0x0070_3fe0, fn_00703fe0(e, 1));
-    e.call(LOADING_MENU_CREATE, &args![arg, 1u32, u32::from(flag)])
-        .u32()
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0078_8cc0,
+        crate::interface::menu_navigation::loading_menu_create(
+            e,
+            crate::word_as(arg),
+            crate::word_as(1u32),
+            crate::word_as(u32::from(flag))
+        )
+    )
 }
 
 // Typed from 00705e30

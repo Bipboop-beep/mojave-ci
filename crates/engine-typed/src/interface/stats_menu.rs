@@ -2782,10 +2782,8 @@ const TILE_READ_FILE: u32 = 0x00a0_1b00;
 const MENU_REMOVE_FROM_XML_ARCHIVE: u32 = 0x00a1_ca20;
 const MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
 const DEBUG_MESSAGE: u32 = 0x005b_5e40;
-const TUTORIAL_SHOW_MESSAGE: u32 = 0x0071_8630;
 const RADIATION_STAGE: u32 = 0x0059_2220;
 const TILE_SET_INTEGER_VALUE: u32 = 0x0071_5c60;
-const AV_LIST_BOX_ADD_ITEM: u32 = 0x0075_4690;
 const METER_LABEL: u32 = 0x007b_52a0;
 const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
 /// `Create`'s texts: the menu file, the failure message, the list template, the black image, the
@@ -3076,14 +3074,16 @@ pub fn stats_menu_create(e: &mut Engine) -> u32 {
         tile_set_float(e, tile, TRAIT_DEPTH, depth);
     }
     let manager = in_place::manager(e);
-    e.call(
-        TUTORIAL_SHOW_MESSAGE,
-        &args![
-            manager.wrapping_add(0x4d4),
-            0x19u32,
-            STATS_MENU_CLASS,
-            0x200u32
-        ],
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_8630,
+        crate::interface::menu_navigation::tutorial_manager_show_message(
+            e,
+            crate::word_as(manager.wrapping_add(0x4d4)),
+            crate::word_as(0x19u32),
+            crate::word_as(STATS_MENU_CLASS),
+            crate::word_as(0x200u32)
+        )
     );
     typed_call!(super::FAMILY, 0x007d_f4e0, stats_menu_update_player_name(e));
     let limit = load_float(e, FLOAT_MAX);
@@ -3197,12 +3197,18 @@ fn create_body(e: &mut Engine, tile: u32, text: u32, index: u32) {
             .u32();
             if !av_flag(e, value, 0x2000) && value != 0x1f {
                 let menu = open_menu(e);
-                let item = e
-                    .call(
-                        AV_LIST_BOX_ADD_ITEM,
-                        &args![menu.wrapping_add(list), value, 0u32, 0u32, 0u32],
+                let item = engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    0x0075_4690,
+                    crate::interface::menu_navigation::list_box_actor_value_add_item(
+                        e,
+                        crate::word_as(menu.wrapping_add(list)),
+                        crate::word_as(value),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32)
                     )
-                    .u32();
+                );
                 let name = typed_call!(
                     crate::forms::FAMILY,
                     0x0066_e950,

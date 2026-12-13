@@ -1128,7 +1128,19 @@ pub fn fn_007586e0(e: &mut Engine, this: Ptr, push: u8) {
             {
                 let slot = node_item(e, node);
                 let item = e.mem.u32(slot);
-                let tile = fn_0075a110(e, Ptr::new(this.wrapping_add(0x68)), item, 0, 0, 0);
+                let tile = e
+                    .inline_helper()
+                    .call(
+                        0x0075_a110,
+                        &args![
+                            Ptr::<()>::new(this.wrapping_add(0x68)),
+                            item,
+                            0u32,
+                            0u32,
+                            0u32
+                        ],
+                    )
+                    .u32();
                 let enabled = add_user_trait(e, ENABLED_TEXT);
                 set_int(e, tile, enabled, 0);
                 let slot = node_item(e, node);
@@ -1155,7 +1167,19 @@ pub fn fn_007586e0(e: &mut Engine, this: Ptr, push: u8) {
             node = word_at_four(e, node);
         }
         if word_at_four(e, this.wrapping_add(0x98)) != 0 {
-            let tile = fn_0075a110(e, Ptr::new(this.wrapping_add(0x68)), 0, 0, 0, 0);
+            let tile = e
+                .inline_helper()
+                .call(
+                    0x0075_a110,
+                    &args![
+                        Ptr::<()>::new(this.wrapping_add(0x68)),
+                        0u32,
+                        0u32,
+                        0u32,
+                        0u32
+                    ],
+                )
+                .u32();
             let enabled = add_user_trait(e, ENABLED_TEXT);
             set_int(e, tile, enabled, 0);
             let back = e.call(SETTING_STRING, &args![SETTING_BACK]).u32();
@@ -1937,7 +1961,7 @@ pub fn fn_0075a110(
             };
             e.call(LIST_INSERT_AFTER, &args![list, item, after]);
             if e.call(LIST_BOX_FLAG, &args![this, 0u32]).bool() {
-                list_box_terminal_menu_item_synchronize(e, this);
+                e.inline_helper().call(0x0075_aa50, &args![this]);
             }
         } else {
             let block = e.call(ALLOCATE, &args![0xcu32]).u32();
@@ -1953,7 +1977,7 @@ pub fn fn_0075a110(
             });
             if e.call(LIST_BOX_FLAG, &args![this, 0u32]).bool() {
                 e.call(LIST_BOX_INIT_TILE_POSITION, &args![this, tile]);
-                list_box_terminal_menu_item_set_total_list_height(e, this);
+                e.inline_helper().call(0x0075_aef0, &args![this]);
             }
             let index = u32::from(e.get(this, ListBox::usNextIndex));
             let next = e.get(this, ListBox::usNextIndex).wrapping_add(1);
@@ -2050,9 +2074,9 @@ pub fn list_box_terminal_menu_item_remove_all(e: &mut Engine, this: Ptr<ListBox>
             &args![container, id, 0.0f32.to_bits(), 1u32],
         );
     }
-    list_box_terminal_menu_item_set_total_list_height(e, this);
+    e.inline_helper().call(0x0075_aef0, &args![this]);
     e.set(this, ListBox::pHighlightedItem, Ptr::NULL);
-    list_box_terminal_menu_item_update_highlight_box_pos(e, this);
+    e.inline_helper().call(0x0075_abd0, &args![this]);
 }
 
 // Translated from 0075a5e0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2261,8 +2285,8 @@ pub fn list_box_terminal_menu_item_synchronize(e: &mut Engine, this: Ptr<ListBox
         }
         node = word_at_four(e, node);
     }
-    list_box_terminal_menu_item_set_total_list_height(e, this);
-    list_box_terminal_menu_item_update_highlight_box_pos(e, this);
+    e.inline_helper().call(0x0075_aef0, &args![this]);
+    e.inline_helper().call(0x0075_abd0, &args![this]);
 }
 
 // Translated from 0075ab20 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2390,7 +2414,7 @@ pub fn list_box_terminal_menu_item_set_total_list_height(e: &mut Engine, this: P
         let total = e.get(this, ListBox::fTotalListHeight).to_bits();
         // `FCOMPP; TEST AH,5; JP`: on only when `height < total`.
         if x87_m32(height) < x87_m32(total) {
-            let unfiltered = list_box_terminal_menu_item_num_unfiltered(e, this);
+            let unfiltered = e.inline_helper().call(0x0075_b020, &args![this]).i32();
             let count = f64::from(unfiltered as u32);
             let total = e.get(this, ListBox::fTotalListHeight).to_bits();
             let difference = x87_sub(x87_m32(total), x87_m32(height));

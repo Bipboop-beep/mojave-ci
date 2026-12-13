@@ -86,7 +86,6 @@ const REACT: u32 = 0x00a0_7530;
 const FADE_FINISHED: u32 = 0x00a0_7fc0;
 const START_FADE: u32 = 0x00a0_7c60;
 const SET_TRAIT_TIME: u32 = 0x0071_5c60;
-const UPDATE_ACTOR_VALUE: u32 = 0x0077_1540;
 const SNEAKING: u32 = 0x0049_97b0;
 const UPDATE_SNEAK: u32 = 0x0077_32d0;
 const AMMO_UPDATE: u32 = 0x0077_a650;
@@ -321,8 +320,24 @@ fn geometry(e: &mut Engine, this: u32) {
         let tile = hud_tile(e, offset);
         e.call(REACT, &args![tile, 1u32]);
     }
-    e.call(UPDATE_ACTOR_VALUE, &args![this, 0x10u32]);
-    e.call(UPDATE_ACTOR_VALUE, &args![this, 0x0cu32]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0077_1540,
+        crate::interface::menu_navigation::hud_main_menu_update_actor_value(
+            e,
+            crate::word_as(this),
+            crate::word_as(0x10u32)
+        )
+    );
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0077_1540,
+        crate::interface::menu_navigation::hud_main_menu_update_actor_value(
+            e,
+            crate::word_as(this),
+            crate::word_as(0x0cu32)
+        )
+    );
     typed_call!(
         crate::interface::FAMILY,
         0x0077_e4f0,

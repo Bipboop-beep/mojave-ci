@@ -2751,7 +2751,7 @@ pub fn surgery_menu_do_click(e: &mut Engine, this: Ptr, tile: u32, _unused: u32)
                     &args![player, item, count, extra, 0u32, 0u32, 1u32],
                 );
             }
-            surgery_menu_set_animation(e, this, 3);
+            e.inline_helper().call(0x007e_5c80, &args![this, 3u32]);
         }
         5 => {
             let count = menu_trait_float(e, this, MORPHINE_COUNT_TRAIT);
@@ -2795,7 +2795,7 @@ pub fn surgery_menu_do_click(e: &mut Engine, this: Ptr, tile: u32, _unused: u32)
                     e.call(TILE_SET_INT, &args![tile, which, 0u32]);
                 }
             }
-            surgery_menu_set_animation(e, this, 2);
+            e.inline_helper().call(0x007e_5c80, &args![this, 2u32]);
         }
         14 | 15 => {
             let old = e.mem.u32(base + 0xc0) as i32;

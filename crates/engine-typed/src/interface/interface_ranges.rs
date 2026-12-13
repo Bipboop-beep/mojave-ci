@@ -1460,7 +1460,6 @@ const PLAYER_NAME_ENTRY_MENU_VTABLE: u32 = 0x0107_57fc;
 const CAST_SOURCE_TYPE: u32 = 0x0118_3108;
 const CAST_TARGET_TYPE: u32 = 0x0118_3a1c;
 const TEXT_ENTRY_OWNER: u32 = 0x011d_3b38;
-const OPEN_TEXT_ENTRY: u32 = 0x007e_6320;
 const NAME_CHECK: u32 = 0x007a_b820;
 
 // Typed from 007ab670
@@ -1519,7 +1518,16 @@ pub fn fn_007ab690(e: &mut Engine, this: Ptr) -> Ptr {
                 crate::word_as(TEXT_ENTRY_OWNER)
             )
         );
-        e.call(OPEN_TEXT_ENTRY, &args![object, name, NAME_CHECK]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x007e_6320,
+            crate::interface::menu_navigation::test_tile_get_menu_by_class(
+                e,
+                crate::word_as(object),
+                crate::word_as(name),
+                crate::word_as(NAME_CHECK)
+            )
+        );
     } else {
         typed_call!(
             crate::interface::FAMILY,

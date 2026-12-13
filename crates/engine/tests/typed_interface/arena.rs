@@ -504,6 +504,9 @@ fn known_words(e: &mut Engine, seed: u32) {
         }
     }
     e.mem.set_u32(CONTROLS, object(20));
+    // The loading menu (0x011da0c0): three objects, room for the fields 00788ab0 writes (up to
+    // +0x5b8), so a run on the existing menu reaches its slide helpers.
+    e.mem.set_u32(0x011d_a0c0, object(33));
     // What 007031e0's unused line number reads through (in the translation only).
     e.mem.set_u32(0x011f_33cc, 2);
     e.mem.set_u32(0x011f_33f8, object(150));
@@ -979,6 +982,20 @@ const OTHER_FAMILIES: &[u32] = &[
     0x0082_5c00,
     0x0097_4d90,
     0x00b5_eed0,
+    0x0087_7720,
+    0x005c_5420,
+    0x0040_3e20,
+    0x0040_fc90,
+    0x0044_edb0,
+    0x0059_0ed0,
+    0x0045_6540,
+    0x0093_be30,
+    0x0045_8110,
+    0x0089_05f0,
+    0x0045_7fe0,
+    0x0042_ce10,
+    0x0067_8ce0,
+    0x0043_c4b0,
 ];
 
 /// The world's settings for a Diff of the family.

@@ -150,7 +150,6 @@ fn destroy_from_00788770() {
     Diff::new(
         entry!(0x007a_c530, destroy::race_sex_menu_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
-    .family(&INTERFACE)
     .with_destroy(0x007a_c560)
     .run()
     .assert_same();

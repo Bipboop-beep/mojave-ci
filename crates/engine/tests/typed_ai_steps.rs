@@ -642,6 +642,7 @@ fn steps_water() {
 fn steps_player() {
     Diff::new(entry!(0x0096_8730, actor_steps::radiation_step(Ptr<_>)))
         .on_world_with_process(&[], |w, _| vec![w.actor])
+        .goes_by_address(&[0x0077_38c0])
         .run()
         .assert_same();
     Diff::new(entry!(

@@ -1550,7 +1550,7 @@ pub fn start_menu_create_menu_elements(e: &mut Engine) {
         e.call(STRING_SET, &args![STRING_B, text, 0u32]);
         e.call(STRING_UPDATE, &args![STRING_B]);
     }
-    fn_007ce6b0(e);
+    e.inline_helper().call(0x007c_e6b0, &args![]);
     for (text_setting, choose, modes) in OPTION_ROWS {
         let block = e.call(OPERATOR_NEW, &args![0x10u32]).u32();
         let option = if block == 0 {

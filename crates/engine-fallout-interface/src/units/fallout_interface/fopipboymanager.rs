@@ -352,8 +352,10 @@ pub fn fo_pipboy_manager_initialize(e: &mut Engine, this: Ptr<FOPipboyManager>) 
         );
         let colors = e.call(SYSTEM_COLORS, &args![]).u32();
         if e.call(SYSTEM_COLOR, &args![colors, 4u32, color]).bool() {
-            fn_007f7fe0(e, this, color.addr());
-            fn_007f7fb0(e, this, color.addr());
+            e.inline_helper()
+                .call(0x007f_7fe0, &args![this, color.addr()]);
+            e.inline_helper()
+                .call(0x007f_7fb0, &args![this, color.addr()]);
         }
     });
     let blur = setting_float_bits(e, SETTING_BLUR);
