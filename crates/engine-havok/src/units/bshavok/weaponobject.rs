@@ -295,7 +295,8 @@ pub fn weapon_object_update_rigid_body_transforms(e: &mut Engine, node: u32, roo
         e.call(HAVOK_TO_NI_TRANSFORM, &args![ni_transform, havok_transform]);
         let scale = x87_quiet_bits(e.mem.u32(root + 0x98));
         e.mem.set_u32(frame + 0x48, scale);
-        get_transform_recursive(e, target, root, chain);
+        e.inline_helper()
+            .call(0x00c8_84c0, &args![target, root, chain]);
         e.call(TRANSFORM_MULTIPLY, &args![ni_transform, product, chain]);
         e.call(QUATERNION_FROM_ROTATION, &args![quaternion, product]);
         e.call(POINT_TO_HAVOK, &args![position, product + 0x24]);

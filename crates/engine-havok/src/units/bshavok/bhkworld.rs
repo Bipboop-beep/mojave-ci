@@ -2197,7 +2197,8 @@ pub fn fn_00c68e90(e: &mut Engine, object: Ptr, request: Ptr) {
     let kind = e.mem.u32(request.addr() + 8);
     let callback = e.mem.u32(kind.wrapping_mul(4).wrapping_add(0x011a_fe88));
     if callback != 0 {
-        fn_00c68900(e, object, request, callback);
+        e.inline_helper()
+            .call(0x00c6_8900, &args![object, request, callback]);
     }
 }
 

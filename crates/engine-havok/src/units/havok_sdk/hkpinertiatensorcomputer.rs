@@ -798,7 +798,7 @@ pub fn hkp_inertia_tensor_computer_compute_sphere_surface_mass_properties(
             .call(0x00ce_ba60, &args![inner, inner_volume, hollow]);
         subtract_record(e, outer, hollow, out);
         let scale = (f64::from(mass) / (f64::from(outer_volume) - f64::from(inner_volume))) as f32;
-        fn_00cebfd0(e, Ptr::new(out), scale);
+        e.inline_helper().call(0x00ce_bfd0, &args![out, scale]);
     });
     0
 }
@@ -2496,12 +2496,8 @@ pub fn hkp_inertia_tensor_computer_set_shape_volume_mass_properties(
     let cinfo = cinfo.addr();
     e.with_stack(0x50, |e, frame| {
         let record = frame.addr();
-        hkp_inertia_tensor_computer_compute_shape_volume_mass_properties(
-            e,
-            shape,
-            x87_quiet(mass),
-            Ptr::new(record),
-        );
+        e.inline_helper()
+            .call(0x00cf_0690, &args![shape, x87_quiet(mass), record]);
         e.mem
             .set_f32(cinfo + 0x90, x87_quiet(e.mem.f32(record + MASS)));
         copy_vec(e, record + CENTRE, cinfo + 0x80);

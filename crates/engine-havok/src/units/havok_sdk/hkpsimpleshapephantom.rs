@@ -285,13 +285,15 @@ pub fn hkp_simple_shape_phantom_set_transform_and_linear_cast(
     for offset in [0u32, 0x10, 0x20] {
         copy_vec(e, transform.addr() + offset, base + 0xb0 + offset);
     }
-    hkp_simple_shape_phantom_set_position_and_linear_cast(
-        e,
-        this,
-        Ptr::new(transform.addr() + 0x30),
-        input,
-        cast_collector,
-        start_collector,
+    e.inline_helper().call(
+        0x00d1_f270,
+        &args![
+            this,
+            transform.addr() + 0x30,
+            input,
+            cast_collector,
+            start_collector
+        ],
     );
 }
 
