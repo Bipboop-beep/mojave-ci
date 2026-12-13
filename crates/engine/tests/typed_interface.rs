@@ -13752,6 +13752,7 @@ fn dialogue_response_constructor_diff() {
     )
     .goes_by_address(&[0x0040_37d0, 0x0061_6de0])
     .goes_by_address(&[0x0061_6f40])
+    .goes_by_address(&[0x0083_d8b0])
     .run()
     .assert_same();
 }

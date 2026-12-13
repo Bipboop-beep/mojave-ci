@@ -471,6 +471,7 @@ mod controller_area {
             e.register(FREE_SIZED, nothing);
             vec![e.mem.alloc(0x3e0), c.word(1)]
         })
+        .goes_by_address(&[0x00ca_bf50])
         .run()
         .assert_same();
     }
@@ -2731,6 +2732,7 @@ mod controller_area {
                 e.register(REMOVE_REFERENCE, nothing);
                 vec![this]
             })
+            .goes_by_address(&[0x00ca_bf50])
             .run()
             .assert_same();
     }
@@ -2772,6 +2774,7 @@ mod controller_area {
                 let this = bare_controller(e);
                 vec![this, c.word(1)]
             })
+            .goes_by_address(&[0x00ca_bf50])
             .run()
             .assert_same();
     }
@@ -2786,6 +2789,7 @@ mod controller_area {
                 let this = bare_controller(e);
                 vec![this + 0x410, c.word(1)]
             })
+            .goes_by_address(&[0x00ca_bf50])
             .run()
             .assert_same();
     }
@@ -2800,6 +2804,7 @@ mod controller_area {
                 let this = bare_controller(e);
                 vec![this + 0x3e0, c.word(1)]
             })
+            .goes_by_address(&[0x00ca_bf50])
             .run()
             .assert_same();
     }
