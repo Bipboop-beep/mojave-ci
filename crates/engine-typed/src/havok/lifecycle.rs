@@ -944,7 +944,15 @@ pub fn hka_ragdoll_rigid_body_controller_reinitialize(e: &mut Engine, this: Ptr)
     const FIELD_2C: u32 = 0x2c;
     const OFFSET_18: u32 = 0x18;
     let states = e.mem.u32(this.addr() + FIELD_2C);
-    e.call(0x00d6_b4b0, &args![this.addr() + OFFSET_18, states]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d6_b4b0,
+        crate::havok::geometry_vectors::hka_key_frame_hierarchy_utility_initialize(
+            e,
+            crate::word_as(this.addr() + OFFSET_18),
+            crate::word_as(states)
+        )
+    );
 }
 
 // Typed from 00cdf7a0
@@ -1258,7 +1266,15 @@ pub fn hkpaabbtreeworldmanager_initialize_field_48(e: &mut Engine, this: Ptr) {
 pub fn invoke_field_10(e: &mut Engine, this: Ptr, value: u32) {
     const OFFSET_10: u32 = 0x10;
     let inner = e.mem.u32(this.addr().wrapping_add(OFFSET_10));
-    e.call(0x00d9_7710, &args![inner, value.wrapping_add(OFFSET_10)]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d9_7710,
+        crate::havok::geometry_vectors::hkkdtree_initialize_offset(
+            e,
+            crate::word_as(inner),
+            crate::word_as(value.wrapping_add(OFFSET_10))
+        )
+    );
 }
 
 // Typed from 00d0a2d0

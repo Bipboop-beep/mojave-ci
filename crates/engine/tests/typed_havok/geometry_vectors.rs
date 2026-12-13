@@ -3877,26 +3877,6 @@ fn hk_array_construct_paths() {
 }
 
 #[test]
-fn hkpbuildjacobianfromatoms_invoke_offset_paths() {
-    Diff::new(entry!(
-        0x00d6_ced0,
-        geometry_vectors::hkpbuildjacobianfromatoms_invoke_offset(Ptr, Ptr, Ptr, Ptr, Ptr)
-    ))
-    .with_paths(
-        &[&[
-            Arguments(&[At(0), Sample(1), Sample(2), Sample(3), Sample(4)]),
-            Region(0, 8),
-            Set8(Member(0, 3), Bits(1)),
-            Set32(Global(0x010c_794c), Sample(7)),
-            Answer(0x00d6_c630, &[Sample(8)]),
-        ]],
-        true,
-    )
-    .run()
-    .assert_same();
-}
-
-#[test]
 fn hkpsolver_get_byte_table_paths() {
     Diff::new(entry!(0x00d9_21d0, geometry_vectors::hkpsolver_get_byte_table(u32) -> u8))
         .family(&HAVOK)

@@ -2189,7 +2189,15 @@ pub fn invoke_step(e: &mut Engine, this: Ptr, world: Ptr) {
 pub fn invoke_find_world_record(e: &mut Engine, this: Ptr, world: Ptr) {
     const STEP: u32 = 0x20;
     let whole = Ptr::<()>::new(this.addr().wrapping_sub(STEP));
-    let index = e.call(0x00d6_3ff0, &args![whole, world]).i32();
+    let index = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d6_3ff0,
+        crate::havok::geometry_vectors::hkpswepttransformdisplayviewer_get_offset(
+            e,
+            crate::word_as(whole),
+            crate::word_as(world)
+        )
+    );
     if index >= 0 {
         e.call(0x00d6_4800, &args![whole, index]);
     }
@@ -3122,9 +3130,18 @@ pub fn hkversionpatchmanager_invoke(
     source: u32,
     count: i32,
 ) {
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00db_a270,
-        &args![this, allocator, index, 0i32, source, count],
+        crate::havok::geometry_vectors::hkversionpatchmanager_update_array_reserve(
+            e,
+            crate::word_as(this),
+            crate::word_as(allocator),
+            crate::word_as(index),
+            crate::word_as(0i32),
+            crate::word_as(source),
+            crate::word_as(count)
+        )
     );
 }
 
@@ -3368,7 +3385,15 @@ pub fn hk_istream_update_offset(e: &mut Engine, this: u32, out: u32) -> u32 {
 pub fn hk_free_list_free_all_free_blocks(e: &mut Engine, this: Ptr) {
     const FIELD_10: u32 = 0x10;
     let blocks = e.mem.u32(this.addr() + FIELD_10);
-    e.call(0x00dd_71c0, &args![this, blocks]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00dd_71c0,
+        crate::havok::geometry_vectors::hk_free_list_free_blocks(
+            e,
+            crate::word_as(this),
+            crate::word_as(blocks)
+        )
+    );
     e.mem.set_u32(this.addr() + FIELD_10, 0);
 }
 
@@ -3382,9 +3407,25 @@ pub fn hkfreelist_update_offset(e: &mut Engine, this: Ptr, out: Ptr) {
     const FIELD_14: u32 = 0x14;
     let base = this.addr();
     let spare = e.mem.u32(base + FIELD_10);
-    let first = e.call(0x00dd_72a0, &args![this, spare]).u32();
+    let first = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00dd_72a0,
+        crate::havok::geometry_vectors::hkfreelist_get_offset(
+            e,
+            crate::word_as(this),
+            crate::word_as(spare)
+        )
+    );
     let blocks = e.mem.u32(base + FIELD_C);
-    let second = e.call(0x00dd_72a0, &args![this, blocks]).u32();
+    let second = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00dd_72a0,
+        crate::havok::geometry_vectors::hkfreelist_get_offset(
+            e,
+            crate::word_as(this),
+            crate::word_as(blocks)
+        )
+    );
     let target = out.addr();
     e.mem.set_u32(target, first.wrapping_add(second));
     let used = e.mem.u32(base + FIELD_28);
@@ -3530,13 +3571,24 @@ pub fn hklargeblockallocator_update_offset(e: &mut Engine, this: Ptr, out: Ptr) 
     const FIELD_C: u32 = 0xc;
     const FIELD_14: u32 = 0x14;
     const FIELD_10: u32 = 0x10;
-    let total = e.call(0x00dd_8c20, &args![this]).u32();
+    let total = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00dd_8c20,
+        crate::havok::geometry_vectors::hklargeblockallocator_get_offset_2(e, crate::word_as(this))
+    );
     e.mem.set_u32(out.addr(), total);
     let handed = e.mem.u32(this.addr() + FIELD_C0);
     e.mem.set_u32(out.addr() + FIELD_4, handed);
     let free = total.wrapping_sub(e.mem.u32(this.addr() + FIELD_C0));
     e.mem.set_u32(out.addr() + FIELD_C, free);
-    let largest = e.call(0x00dd_8350, &args![this]).u32();
+    let largest = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00dd_8350,
+        crate::havok::geometry_vectors::hklargeblockallocator_query_in_order(
+            e,
+            crate::word_as(this)
+        )
+    );
     e.mem.set_u32(out.addr() + FIELD_14, largest);
     e.mem.set_u32(out.addr() + FIELD_10, 0);
 }
@@ -3921,7 +3973,14 @@ pub fn hkp_mopp_default_assembler_assemble_cut_and_terminal_command(
     const FIELD_C: u32 = 0xc;
     const FIELD_5C: u32 = 0x5c;
     const FIELD_38: u32 = 0x38;
-    e.call(0x00e0_6b20, &args![node]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e0_6b20,
+        crate::havok::geometry_vectors::hkpmoppdefaultassembler_initialize_offset(
+            e,
+            crate::word_as(node)
+        )
+    );
     let generator = e.mem.u32(this.addr() + FIELD_10);
     let commands = (e.mem.u32(this.addr() + FIELD_28)).wrapping_add(1);
     e.mem.set_u32(this.addr() + FIELD_28, commands);
@@ -4437,9 +4496,18 @@ pub fn hkxattributegroup_invoke(
     source: u32,
     count: i32,
 ) {
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00e5_cdb0,
-        &args![this, allocator, index, 0i32, source, count],
+        crate::havok::geometry_vectors::hk_array_base_hkx_attribute_splice_into(
+            e,
+            crate::word_as(this),
+            crate::word_as(allocator),
+            crate::word_as(index),
+            crate::word_as(0i32),
+            crate::word_as(source),
+            crate::word_as(count)
+        )
     );
 }
 

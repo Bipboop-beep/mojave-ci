@@ -1,94 +1,5 @@
-use engine_core::{args, entry, AbiFn, Engine, Ptr};
 use crate::native::Real as _;
-
-fn component_allocate(e: &mut Engine, size: u32) -> u32 {
-    const FIELD_10: u32 = 0x10;
-    const SLOT: u32 = 4;
-    let router = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    let allocator = e.mem.u32(router + FIELD_10);
-    e.vcall(allocator, SLOT, &args![size]).u32()
-}
-
-fn component_allocator(e: &mut Engine) -> u32 {
-    const FIELD_10: u32 = 0x10;
-    let router = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    e.mem.u32(router + FIELD_10)
-}
-
-fn component_child(e: &mut Engine, this: Ptr, index: u32) -> u32 {
-    const CHILDREN: u32 = 0x44;
-    const STRIDE: u32 = 4;
-    let list = e.mem.u32(this.byte_add(CHILDREN).addr());
-    e.mem.u32(list.wrapping_add(index.wrapping_mul(STRIDE)))
-}
-
-fn component_clear_array(
-    e: &mut Engine,
-    allocator: u32,
-    data_field: u32,
-    size_field: u32,
-    capacity_field: u32,
-    entry_size: u32,
-) {
-    const SLOT: u32 = 0x10;
-    const MASK: u32 = 0x3fff_ffff;
-    const RECORD: u32 = 0x8000_0000;
-    let capacity = e.mem.u32(capacity_field);
-    e.mem.set_u32(size_field, 0);
-    if (i32::from_ne_bytes(capacity.to_ne_bytes())) >= 0 {
-        let data = e.mem.u32(data_field);
-        e.vcall(
-            allocator,
-            SLOT,
-            &args![data, (capacity & MASK).wrapping_mul(entry_size)],
-        );
-    }
-    e.mem.set_u32(data_field, 0);
-    e.mem.set_u32(capacity_field, RECORD);
-}
-
-fn component_release_array(e: &mut Engine, array: u32, element_size: u32) {
-    const FIELD_8: u32 = 8;
-    const FIELD_4: u32 = 4;
-    const NOT_OWNED: u32 = 0x8000_0000;
-    const CAPACITY_MASK: u32 = 0x3fff_ffff;
-    const SLOT: u32 = 0x10;
-    let allocator = component_allocator(e);
-    let capacity = e.mem.u32(array + FIELD_8);
-    e.mem.set_u32(array + FIELD_4, 0);
-    if (capacity & NOT_OWNED) == 0 {
-        let data = e.mem.u32(array);
-        let bytes = (capacity & CAPACITY_MASK).wrapping_mul(element_size);
-        e.vcall(allocator, SLOT, &args![data, bytes]);
-    }
-    e.mem.set_u32(array, 0);
-    e.mem.set_u32(array + FIELD_8, NOT_OWNED);
-}
-
-fn component_release_field(e: &mut Engine, field: u32) {
-    let object = e.mem.u32(field);
-    if object != 0 {
-        e.call(0x00c9_05b0, &args![object]);
-    }
-    e.mem.set_u32(field, 0);
-}
-
-fn component_swap_bytes(e: &mut Engine, base: u32, first: i32, second: i32) {
-    let first = u32::from_ne_bytes(first.to_ne_bytes());
-    let second = u32::from_ne_bytes(second.to_ne_bytes());
-    let held = e.mem.u8(base.wrapping_add(first));
-    let other = e.mem.u8(base.wrapping_add(second));
-    e.mem.set_u8(base.wrapping_add(first), other);
-    e.mem.set_u8(base.wrapping_add(second), held);
-}
+use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
 pub(super) fn component_add_rows(e: &mut Engine, data: u32, by: u32) {
     const FIELD_B8: u32 = 0xb8;
@@ -732,7 +643,7 @@ pub fn initialize_shift(e: &mut Engine, this: Ptr, ids: Ptr, count: i32, out: Pt
         let id = u32::from(e.mem.u16(id_address));
         let child_index = id >> SHIFT;
         let low = id & MASK;
-        let target = component_child(e, this, child_index);
+        let target = super::components::component_child(e, this, child_index);
         e.with_stack(FRAME_BYTES, |e, slot| {
             e.mem.set_u32(slot.addr(), low);
             e.vcall(target, SLOT, &args![slot, 1u32, out_address]);
@@ -803,31 +714,6 @@ pub fn hka_key_frame_hierarchy_utility_initialize(e: &mut Engine, list: Ptr, out
         i += FIELD_1;
         element = element.wrapping_add(STEP);
     }
-}
-
-// Typed from 00d6ced0
-pub fn hkpbuildjacobianfromatoms_invoke_offset(
-    e: &mut Engine,
-    atom: Ptr,
-    info: Ptr,
-    a: Ptr,
-    b: Ptr,
-    cursor: Ptr,
-) {
-    const FIELD_4: u32 = 4;
-    const FIELD_3: u32 = 3;
-    const ATOM_SCALE_TABLE: u32 = 0x010c_7948;
-    const STEP: u32 = 4;
-    const FIELD_30: u32 = 0x30;
-    let limit = engine_core::x87::x87_quiet(e.mem.f32(atom.addr() + FIELD_4));
-    let kind = u32::from(e.mem.u8(atom.addr() + FIELD_3));
-    let scale = e.mem.f32(ATOM_SCALE_TABLE + (kind * STEP));
-    let (a, b) = (
-        Ptr::<()>::new(a.addr() + FIELD_30),
-        Ptr::<()>::new(b.addr() + FIELD_30),
-    );
-    e.inline_helper()
-        .call(0x00d6_c630, &args![info, a, b, cursor, limit, scale]);
 }
 
 // Typed from 00d71f90
@@ -1716,19 +1602,10 @@ pub fn initialize_step(
     const STEP_7: u32 = 0x98;
     let me = this.addr();
     let centre_vector = super::sdk::load4(e, centre.addr()).map(f32::to_bits);
-    super::sdk::store4(
-        e,
-        me.wrapping_add(STEP),
-        centre_vector.map(f32::from_bits),
-    );
+    super::sdk::store4(e, me.wrapping_add(STEP), centre_vector.map(f32::from_bits));
     let axis_vector = super::sdk::load4(e, axis.addr()).map(f32::to_bits);
-    super::sdk::store4(
-        e,
-        me.wrapping_add(STEP_2),
-        axis_vector.map(f32::from_bits),
-    );
-    let direction_vector =
-        super::sdk::load4(e, start_direction.addr()).map(f32::to_bits);
+    super::sdk::store4(e, me.wrapping_add(STEP_2), axis_vector.map(f32::from_bits));
+    let direction_vector = super::sdk::load4(e, start_direction.addr()).map(f32::to_bits);
     e.mem.set_u32(
         me.wrapping_add(STEP_3),
         engine_core::x87::x87_quiet_bits(start_angle.to_bits()),
@@ -1790,13 +1667,8 @@ pub fn initialize_step_2(
         engine_core::x87::x87_quiet_bits(angle.to_bits()),
     );
     let point_vector = super::sdk::load4(e, point.addr()).map(f32::to_bits);
-    super::sdk::store4(
-        e,
-        me.wrapping_add(STEP_2),
-        point_vector.map(f32::from_bits),
-    );
-    let direction_vector =
-        super::sdk::load4(e, direction.addr()).map(f32::to_bits);
+    super::sdk::store4(e, me.wrapping_add(STEP_2), point_vector.map(f32::from_bits));
+    let direction_vector = super::sdk::load4(e, direction.addr()).map(f32::to_bits);
     e.mem.set_u32(
         me.wrapping_add(STEP_3),
         engine_core::x87::x87_quiet_bits(scale.to_bits()),
@@ -2108,12 +1980,12 @@ pub fn hkx_attribute_group_destructor(e: &mut Engine, this: Ptr) {
     const FIELD_C: u32 = 0xc;
     const ARGUMENT: u32 = 8;
     let base = this.addr();
-    let allocator = component_allocator(e);
+    let allocator = super::components::component_allocator(e);
     let count = e.mem.i32(base + FIELD_8);
     let mut entry = e.mem.u32(base + FIELD_4);
     let mut left = count;
     while left > 0 {
-        component_release_field(e, entry.wrapping_add(STEP));
+        super::components::component_release_field(e, entry.wrapping_add(STEP));
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00cb_0c00,
@@ -2122,7 +1994,7 @@ pub fn hkx_attribute_group_destructor(e: &mut Engine, this: Ptr) {
         entry = entry.wrapping_add(STEP_2);
         left -= 1;
     }
-    component_clear_array(
+    super::components::component_clear_array_2(
         e,
         allocator,
         base + FIELD_4,
@@ -2250,7 +2122,7 @@ pub fn hkpsavecontactpointsendianutil_initialize_offset(e: &mut Engine, block: P
         let mut index: i32 = 0;
         let mut at = block + FIELD_2;
         loop {
-            component_swap_bytes(e, at, 0, 1);
+            super::components::component_swap_bytes(e, at, 0, 1);
             index += FIELD_1;
             at = at.wrapping_add(STEP);
             if index >= i32::from(e.mem.u8(block + FIELD_21)) {
@@ -2260,12 +2132,12 @@ pub fn hkpsavecontactpointsendianutil_initialize_offset(e: &mut Engine, block: P
     }
     let mut at = block + FIELD_33;
     for _ in 0..COUNT {
-        component_swap_bytes(e, at, VALUE, 0);
-        component_swap_bytes(e, at, VALUE_2, -1);
+        super::components::component_swap_bytes(e, at, VALUE, 0);
+        super::components::component_swap_bytes(e, at, VALUE_2, -1);
         at = at.wrapping_add(STEP);
     }
-    component_swap_bytes(e, block, ARGUMENT, ARGUMENT_2);
-    component_swap_bytes(e, block, ARGUMENT_3, ARGUMENT_4);
+    super::components::component_swap_bytes(e, block, ARGUMENT, ARGUMENT_2);
+    super::components::component_swap_bytes(e, block, ARGUMENT_3, ARGUMENT_4);
 }
 
 // Typed from 00e06b20
@@ -2320,14 +2192,14 @@ pub fn hkmonitorstreamanalyzer_update_argument(e: &mut Engine, this: Ptr, a: u32
     const FIELD_1C: u32 = 0x1c;
     let array = this.addr();
     let wanted = a.wrapping_add(b);
-    let allocator = component_allocator(e);
+    let allocator = super::components::component_allocator(e);
     component_reserve_at_least(e, allocator, array, wanted, ARGUMENT);
     let size = e.mem.u32(array + FIELD_4);
     let data = e.mem.u32(array);
     let excess = i32::from_ne_bytes(size.wrapping_sub(wanted).to_ne_bytes());
     let mut element = data.wrapping_add(wanted.wrapping_mul(STRIDE));
     for _ in 0..excess.max(0) {
-        let allocator = component_allocator(e);
+        let allocator = super::components::component_allocator(e);
         let capacity = e.mem.u32(element + FIELD_8);
         e.mem.set_u32(element + FIELD_4, 0);
         if (i32::from_ne_bytes(capacity.to_ne_bytes())) >= 0 {
@@ -2675,7 +2547,7 @@ pub fn mesh_fetch_positions(e: &mut Engine, this: Ptr, array: Ptr) -> i32 {
     const STEP: u32 = 0x10;
     let t = this.addr();
     let count = e.mem.i32(t + MESH_VERTEX_COUNT);
-    let allocator = component_allocator(e);
+    let allocator = super::components::component_allocator(e);
     let old_size = e.mem.u32(array.addr() + FIELD_4);
     let new_size = component_array_reserve_for_append(e, allocator, array.addr(), count, ARGUMENT);
     e.mem.set_i32(array.addr() + FIELD_4, new_size);
@@ -3065,7 +2937,7 @@ pub fn hkgpmesh_initialize(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
     const VALUE: u32 = 4;
     let t = this.addr();
     let s = source.addr();
-    let allocator = component_allocator(e);
+    let allocator = super::components::component_allocator(e);
     let capacity_word = e.mem.u32(t + FIELD_8);
     let capacity = capacity_word & MASK;
     let size = e.mem.i32(s + FIELD_4);
@@ -3278,9 +3150,9 @@ pub fn per_track_compression_params_destructor(e: &mut Engine, this: Ptr) {
     const FIELD_C: u32 = 0xc;
     const ARGUMENT_2: u32 = 0x1c;
     let this = this.addr();
-    component_release_array(e, this + FIELD_18, ARGUMENT);
-    component_release_array(e, this + FIELD_C, ARGUMENT);
-    component_release_array(e, this, ARGUMENT_2);
+    super::components::component_empty_array_2(e, this + FIELD_18, ARGUMENT);
+    super::components::component_empty_array_2(e, this + FIELD_C, ARGUMENT);
+    super::components::component_empty_array_2(e, this, ARGUMENT_2);
 }
 
 // Typed from 00e34490
@@ -3578,7 +3450,7 @@ pub fn hkppoweredchaindata_update_array_reserve_more(
     const ZERO_VECTOR: u32 = 0x0126_83b0;
     const FIELD_30: u32 = 0x30;
     let array = this.addr() + FIELD_18;
-    let allocator = component_allocator(e);
+    let allocator = super::components::component_allocator(e);
     let capacity = e.mem.u32(array + FIELD_8) & CAPACITY_MASK;
     if e.mem.u32(array + FIELD_4) == capacity {
         engine_core::typed_call!(
@@ -3685,7 +3557,7 @@ pub fn hkp_ball_gun_construct(e: &mut Engine, this: Ptr, max_bullets: u32) -> Pt
             crate::word_as(BALL_GUN_NAME)
         )
     );
-    let block = component_allocate(e, ARGUMENT);
+    let block = super::components::component_allocate_2(e, ARGUMENT);
     let queue = if block != 0 {
         e.call(0x00e4_6e80, &engine_core::args![block]).u32()
     } else {
@@ -4041,10 +3913,6 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(
             0x00d6_b4b0,
             hka_key_frame_hierarchy_utility_initialize(Ptr, Ptr)
-        ),
-        entry!(
-            0x00d6_ced0,
-            hkpbuildjacobianfromatoms_invoke_offset(Ptr, Ptr, Ptr, Ptr, Ptr)
         ),
         entry!(0x00d7_1f90, hkpbuildjacobianfromatoms_initialize_offset(Ptr, Ptr) -> Ptr),
         entry!(0x00d7_69c0, hkgpconvexhull_update_offset(Ptr, Ptr) -> f32),
