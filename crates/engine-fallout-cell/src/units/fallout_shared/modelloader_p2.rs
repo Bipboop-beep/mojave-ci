@@ -1378,8 +1378,10 @@ pub fn queued_tree_use_distant_3d(e: &mut Engine, this: Ptr<QueuedReference>) {
         }
     }
     if property != 0 {
-        bs_shader_property_set_flag(e, Ptr::new(property), 0xd, 1);
-        bs_shader_property_set_flag(e, Ptr::new(property), 0x16, 1);
+        e.inline_helper()
+            .call(0x0044_1130, &args![property, 0xdu32, 1u8]);
+        e.inline_helper()
+            .call(0x0044_1130, &args![property, 0x16u32, 1u8]);
     }
     e.vcall(this.addr(), 0x34, &args![node]);
 }

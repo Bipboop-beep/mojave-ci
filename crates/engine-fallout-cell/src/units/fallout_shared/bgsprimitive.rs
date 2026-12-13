@@ -814,18 +814,30 @@ pub fn fn_004a4d40(e: &mut Engine, primitive: Ptr) -> u32 {
             let x2 = x87_store32(x87_add(x, x));
             e.call(POINT2_SET, &args![at(0x38), reloaded(x2), reloaded(z2)]);
             e.call(GET_COLOR_413F90, &args![primitive, at(0x14)]);
-            made = fn_004a4f80(e, Ptr::new(at(0x38)), at(0x14));
+            made = e
+                .inline_helper()
+                .call(0x004a_4f80, &args![at(0x38), at(0x14)])
+                .u32();
         }
         if typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, primitive)) == 1 {
             let size = e.call(GET_SIZE_413FC0, &args![primitive, at(0x94)]).u32();
             e.call(POINT3_SCALED, &args![size, at(0x54), two]);
             e.call(GET_COLOR_413F90, &args![primitive, at(0x48)]);
-            made = fn_004a5040(e, Ptr::new(at(0x54)), at(0x48));
+            made = e
+                .inline_helper()
+                .call(0x004a_5040, &args![at(0x54), at(0x48)])
+                .u32();
         }
         if typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, primitive)) == 2 {
             e.call(GET_COLOR_413F90, &args![primitive, at(0x64)]);
             let radius = e.call(GET_RADIUS_4A7BD0, &args![primitive]).f64();
-            made = fn_004a5100(e, f32::from_bits(x87_store32(radius)), at(0x64));
+            made = e
+                .inline_helper()
+                .call(
+                    0x004a_5100,
+                    &args![f32::from_bits(x87_store32(radius)), at(0x64)],
+                )
+                .u32();
         }
         made
     })

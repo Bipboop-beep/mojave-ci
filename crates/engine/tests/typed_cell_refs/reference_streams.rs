@@ -2888,21 +2888,55 @@ fn tes_object_refr_is_activating_children_paths() {
 
 #[test]
 fn bhk_shape_phantom_set_transform_paths() {
+    const VECTOR_SCALE: u32 = 0x011c_582c;
+    const OBJECT: u32 = 8;
+    const APPLY: u32 = 0x00c9_e910;
+    let applied = std::rc::Rc::new(std::cell::Cell::new(0));
+    let calls = applied.clone();
     Diff::new(entry!(
         0x0056_df20,
         reference_streams::bhk_shape_phantom_set_transform(Ptr, Ptr)
     ))
-    .with_paths(
-        &[&[
-            Arguments(&[Sample(0), Sample(1)]),
-            Answer(0x0056_ded0, &[Sample(2)]),
-            Answer(0x0056_df80, &[Sample(3)]),
-            Answer(0x0056_e050, &[Sample(4)]),
-        ]],
-        false,
-    )
+    .family(&CELL_REFS)
+    .family(&engine_typed::dispatch::DISPATCH)
+    .family(&engine_typed::crt::CRT)
+    .family(&LEAVES)
+    .translation_calls_plainly(&[0x004a_3e90])
+    .control_words(ROUNDING_BY_THREAD)
+    .inputs(&[Input::Of(SEEDS)])
+    .setup(move |e, c| {
+        let phantom = e.mem.alloc(OBJECT + WORD);
+        let object = e.mem.alloc(WORD);
+        e.mem.set_u32(phantom + OBJECT, object);
+        e.map(VECTOR_SCALE, WORD);
+        e.set_global(VECTOR_SCALE, 0.5f32);
+        let source = e.mem.alloc(13 * WORD);
+        let x = if c.word(0) == 0 { 2.0 } else { -2.0 };
+        for (i, value) in [1., x, 3., 4., 5., 6., 7., 8., 9., 10., 12., 14., 1.]
+            .into_iter()
+            .enumerate()
+        {
+            e.mem.set_f32(source + i as u32 * WORD, value);
+        }
+        let calls = calls.clone();
+        e.register_double(APPLY, move |e, args| {
+            assert_eq!(args[0], object);
+            for (i, value) in [
+                1., 4., 7., 0., x, 5., 8., 0., 3., 6., 9., 0., 5., 6., 7., 0.,
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                assert_eq!(e.mem.f32(args[1] + i as u32 * WORD), value);
+            }
+            calls.set(calls.get() + 1);
+            Ret::default()
+        });
+        vec![phantom, source]
+    })
     .run()
     .assert_same();
+    assert!(applied.get() > 0);
 }
 
 #[test]

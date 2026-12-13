@@ -924,14 +924,19 @@ pub fn bhk_rigid_body_gethk_max_linear_velocity(e: &mut Engine, this: Ptr) -> f3
     let info = e.call(0x00ca_86c0, &args![object]).u32();
     if info != 0 {
         let rigid = e.call(0x0046_0140, &args![info]).u32();
-        fn_00577bf0(e, Ptr::new(rigid + 0xac))
+        e.inline_helper()
+            .call(0x0057_7bf0, &args![rigid + 0xac])
+            .f32()
     } else {
         let velocity = e
             .call(0x0057_7c10, &engine_core::args![Ptr::<()>::new(object)])
             .f32();
         let temporary = e.mem.alloc(4);
-        let byte_cell = fn_00577bd0(e, Ptr::new(temporary), velocity);
-        let result = fn_00577bf0(e, Ptr::new(byte_cell));
+        let byte_cell = e
+            .inline_helper()
+            .call(0x0057_7bd0, &args![temporary, velocity])
+            .u32();
+        let result = e.inline_helper().call(0x0057_7bf0, &args![byte_cell]).f32();
         e.mem.free(temporary);
         result
     }
@@ -3102,7 +3107,7 @@ pub fn fn_0057b0d0(e: &mut Engine, this: Ptr, water_arg: u32, flag: u8) {
     if is_actor_ref(e, me) {
         let process = e.call(0x0093_06d0, &args![me]).u32();
         if process != 0 {
-            let height = tes_object_refr_get_relevant_water_height(e, this);
+            let height = e.inline_helper().call(0x0057_b0a0, &args![this]).f32();
             e.call(
                 0x0057_b1d0,
                 &engine_core::args![Ptr::<()>::new(process), height],

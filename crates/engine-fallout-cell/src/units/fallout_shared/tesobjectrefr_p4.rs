@@ -4157,7 +4157,7 @@ pub fn fn_00575f30(e: &mut Engine, this: Ptr<TESObjectREFR>) -> u32 {
     let me = this.addr();
     let mut target = 0;
     let base = base_form(e, me);
-    if fn_00576040(e, base) {
+    if e.inline_helper().call(0x0057_6040, &args![base]).bool() {
         let list = extra_list(e, me);
         let extra = e.call(0x0041_0220, &args![list, 0x33u32]).u32();
         target = cast_extra(e, extra, TYPE_NON_ACTOR_MAGIC_TARGET);

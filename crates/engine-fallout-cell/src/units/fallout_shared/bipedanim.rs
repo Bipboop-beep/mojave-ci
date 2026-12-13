@@ -1505,13 +1505,16 @@ pub fn fn_004abfe0(e: &mut Engine, this: Ptr<BipedAnim>, mask: u32, first: u32, 
         return;
     }
     if mask & 2 != 0 {
-        biped_anim_queue_skin_texture(e, this, npc, 2, first, second);
+        e.inline_helper()
+            .call(0x004a_c130, &args![this, npc, 2u32, first, second]);
     }
     if mask & 4 != 0 {
-        biped_anim_queue_skin_texture(e, this, npc, 4, first, second);
+        e.inline_helper()
+            .call(0x004a_c130, &args![this, npc, 4u32, first, second]);
     }
     if mask & 8 != 0 {
-        biped_anim_queue_skin_texture(e, this, npc, 3, first, second);
+        e.inline_helper()
+            .call(0x004a_c130, &args![this, npc, 3u32, first, second]);
     }
     let name = stack_alloc(e, 0x104);
     let file = stack_alloc(e, 0x104);
@@ -3457,7 +3460,11 @@ pub fn fn_004afa50(e: &mut Engine, this: Ptr, slot: u32, part: Ptr) -> u32 {
         return part.addr();
     }
     let buffer = stack_alloc(e, 0x104);
-    let result = if fn_004af950(e, this, part, buffer) {
+    let result = if e
+        .inline_helper()
+        .call(0x004a_f950, &args![this, part, buffer])
+        .bool()
+    {
         e.call(0x004a_fa20, &engine_core::args![this, slot, buffer])
             .u32()
     } else {
