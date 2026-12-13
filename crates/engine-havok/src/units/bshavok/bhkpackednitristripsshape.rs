@@ -526,7 +526,7 @@ pub fn fn_00ca5a80(e: &mut Engine, this: Ptr<BhkPackedNiTriStripsShape>, destroy
     if destroy as u8 != 0 {
         let cinfo = e.get(this, BhkPackedNiTriStripsShape::pInfo).addr();
         if cinfo != 0 {
-            fn_00ca5620(e, Ptr::new(cinfo));
+            e.inline_helper().call(0x00ca_5620, &args![cinfo]);
             let shift = u32::from(e.mem.u8(cinfo - 1));
             e.call(MEMORY_MANAGER_FREE, &args![MEMORY_MANAGER, cinfo - shift]);
         }

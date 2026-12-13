@@ -63,7 +63,7 @@ const CLASS_NAME_STRING: u32 = 0x010c_4048;
 /// 16-byte aligned allocation from the memory manager: the block is moved up by
 /// `0x10 - (address & 0xf)` bytes and that distance is kept in the byte before it.
 #[allow(clippy::cast_possible_truncation)] // The distance is at most 0x10.
-fn aligned_allocate(e: &mut Engine, size: u32) -> u32 {
+pub(super) fn aligned_allocate(e: &mut Engine, size: u32) -> u32 {
     let block = e
         .call(MEMORY_MANAGER_ALLOCATE, &args![MEMORY_MANAGER, size])
         .u32();

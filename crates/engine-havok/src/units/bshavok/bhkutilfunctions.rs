@@ -1231,7 +1231,7 @@ fn push_word(e: &mut Engine, array: u32, value: u32) {
 /// No map name, cdecl stack `(node, array)`: appends the answer of `00c7fb50` for the node to
 /// the pointer array the way [`bhk_util_functions_gather_rigid_bodies`] does.
 pub fn fn_00c809e0(e: &mut Engine, node: Ptr, array: Ptr) {
-    let found = fn_00c7fb50(e, node);
+    let found = e.inline_helper().call(0x00c7_fb50, &args![node]).u32();
     push_word(e, array.addr(), found);
 }
 

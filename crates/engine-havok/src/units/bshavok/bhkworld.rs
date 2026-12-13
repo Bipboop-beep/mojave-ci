@@ -1825,7 +1825,7 @@ pub fn fn_00c68750(e: &mut Engine, this: Ptr<BhkWorld>, input: Ptr) {
         e.mem.set_f32(vector.addr() + 4, y);
         e.mem.set_f32(vector.addr() + 8, z);
         e.mem.set_f32(vector.addr() + 12, 0.0);
-        bhk_world_shift_broad_phase(e, this, vector);
+        e.inline_helper().call(0x00c6_6c00, &args![this, vector]);
     });
 }
 
@@ -3618,7 +3618,7 @@ pub fn bhk_world_scalar_deleting_destructor(
     this: Ptr<BhkWorld>,
     flags: u8,
 ) -> Ptr<BhkWorld> {
-    fn_00c6aca0(e, this);
+    e.inline_helper().call(0x00c6_aca0, &args![this]);
     if flags & 1 != 0 && !this.is_null() {
         let padding = e.mem.u8(this.addr() - 1) as u32;
         e.call(

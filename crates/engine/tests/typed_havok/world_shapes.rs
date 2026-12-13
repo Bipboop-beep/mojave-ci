@@ -3234,6 +3234,7 @@ fn bhklimitedhingeconstraint_create_data_paths() {
 #[test]
 fn bhk_rigid_body_t_create_clone_paths() {
     Diff::new(entry!(0x00cb_3a40, world_shapes::bhk_rigid_body_t_create_clone(Ptr, u32) -> Ptr))
+        .family(&HAVOK)
         .with_paths(
             &[&[
                 Arguments(&[At(0), Sample(1)]),
@@ -3241,7 +3242,13 @@ fn bhk_rigid_body_t_create_clone_paths() {
                 Set32(ThreadLocal(0x2b4), Sample(2)),
                 Answer(0x00c8_76f0, &[Sample(3)]),
                 Slot(0, 0xfc, &[Sample(4), Sample(7)]),
-                Answer(0x00cb_39d0, &[Sample(5)]),
+                Region(1, 0x60),
+                Set32(Global(0x0126_810c), Sample(9)),
+                Set32(Global(0x0126_81fc), Sample(10)),
+                Set32(Global(0x0126_81bc), Sample(11)),
+                Set32(Global(0x0126_83c0), Sample(12)),
+                Answer(0x00aa_3e40, &[At(1)]),
+                Answer(0x00fd_f1c0, &[Sample(5)]),
                 Answer(0x00cb_30d0, &[Sample(6)]),
                 Answer(0x00c8_7700, &[Sample(8)]),
             ]],

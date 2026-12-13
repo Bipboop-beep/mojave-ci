@@ -2505,6 +2505,7 @@ pub fn bhk_rigid_body_t_scalar_deleting_destructor(e: &mut Engine, this: Ptr, fl
 // Typed from 00cb3a40
 pub fn bhk_rigid_body_t_create_clone(e: &mut Engine, this: Ptr, process: u32) -> Ptr {
     const SLOT: u32 = 0xfc;
+    const RIGID_BODY_T_SIZE: u32 = 0x50;
     let (word, saved) = super::actions::enter_scope(e);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -2512,7 +2513,13 @@ pub fn bhk_rigid_body_t_create_clone(e: &mut Engine, this: Ptr, process: u32) ->
         crate::dispatch::forward::bhk_serializable_clone_crit_lock(e)
     );
     e.vcall(this.addr(), SLOT, &args![0u32]);
-    let clone = e.inline_helper().call(0x00cb_39d0, &[]).ptr::<()>();
+    // 00cb3aae..00cb3acf inline 00cb39d0: the aligned allocation, then the constructor.
+    let block = super::cylinder_shape::aligned_allocate(e, RIGID_BODY_T_SIZE);
+    let clone = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_3860,
+        crate::havok::components::bhkrigidbodyt_construct(e, crate::word_as(block))
+    );
     e.inline_helper()
         .call(0x00cb_30d0, &args![this, clone.addr(), process]);
     e.vcall(this.addr(), SLOT, &args![1u32]);
