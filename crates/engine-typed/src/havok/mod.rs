@@ -189,6 +189,7 @@ pub mod solver;
 pub mod transform_shape;
 pub mod triangle_shape;
 pub mod unary_action;
+pub mod vehicle_meshes;
 pub mod velocity_constraint_motor;
 pub mod viewers;
 pub mod water_phantom;
@@ -1598,5 +1599,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(components::funcs());
     all.extend(records::funcs());
     all.extend(simulation_operations::funcs());
+    all.extend(vehicle_meshes::funcs());
     all
 }

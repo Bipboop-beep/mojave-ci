@@ -1195,7 +1195,8 @@ pub fn hkp_vehicle_instance_simulate_vehicle(
         );
         hkp_vehicle_instance_prepare_friction_solver_params(e, this, step_info, records);
         fn_00e376e0(e, this, dt, f + 0xf0);
-        fn_00e38080(e, this, step_info, records);
+        e.inline_helper()
+            .call(0x00e3_8080, &args![this, step_info, records]);
         fn_00e380c0(e, this, f + 0xf0);
         fn_00e38140(e, this, dt, records, grounds);
         hkp_vehicle_instance_apply_results_to_wheel_info(e, this, dt, grounds, records);
@@ -1502,8 +1503,10 @@ pub fn hkp_vehicle_instance_update_components(
         hkp_vehicle_instance_update_wheels(e, this, dt.to_bits(), wheel_source);
         e.call(0x00e3_6f60, &engine_core::args![this, dt, block_a]);
         fn_00e38d50(e, this, dt, block_a);
-        fn_00e36fa0(e, this, dt, block_b);
-        fn_00e37020(e, this, dt, block_a, block_b);
+        e.inline_helper()
+            .call(0x00e3_6fa0, &args![this, dt, block_b]);
+        e.inline_helper()
+            .call(0x00e3_7020, &args![this, dt, block_a, block_b]);
         fn_00e38a30(e, this, dt, block_a, result);
         e.call(
             0x00e3_71a0,

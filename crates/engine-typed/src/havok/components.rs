@@ -287,7 +287,7 @@ fn component_push_pointer(e: &mut Engine, array: u32, value: u32) {
     e.mem.set_u32(array + FIELD_4, size.wrapping_add(1));
 }
 
-fn component_allocator(e: &mut Engine) -> u32 {
+pub(super) fn component_allocator(e: &mut Engine) -> u32 {
     const FIELD_10: u32 = 0x10;
     let router = engine_core::typed_call!(
         crate::havok::FAMILY,
@@ -560,7 +560,7 @@ fn component_release_semaphore(e: &mut Engine, semaphore: u32) {
     );
 }
 
-fn component_heap_allocator(e: &mut Engine) -> u32 {
+pub(super) fn component_heap_allocator(e: &mut Engine) -> u32 {
     const STEP: u32 = 0x10;
     let router = engine_core::typed_call!(
         crate::havok::FAMILY,
@@ -1332,7 +1332,7 @@ fn component_release_array_3(e: &mut Engine, array: u32, element_size: u32) {
     e.mem.set_u32(array + FIELD_8, RECORD);
 }
 
-fn component_clear_array_2(
+pub(super) fn component_clear_array_2(
     e: &mut Engine,
     allocator: u32,
     data_field: u32,
@@ -1357,7 +1357,7 @@ fn component_clear_array_2(
     e.mem.set_u32(capacity_field, RECORD);
 }
 
-fn component_release_field(e: &mut Engine, field: u32) {
+pub(super) fn component_release_field(e: &mut Engine, field: u32) {
     let object = e.mem.u32(field);
     if object != 0 {
         e.call(0x00c9_05b0, &args![object]);
@@ -1482,7 +1482,7 @@ fn component_scalar_deleting_with_router(
     this
 }
 
-fn component_free_array(e: &mut Engine, array: u32, element_size: u32) {
+pub(super) fn component_free_array(e: &mut Engine, array: u32, element_size: u32) {
     const FIELD_10: u32 = 0x10;
     const FIELD_8: u32 = 8;
     const FIELD_4: u32 = 4;
@@ -7228,7 +7228,11 @@ pub fn hkx_mesh_user_channel_info_scalar_deleting_destructor(
         0x00cb_0c00,
         crate::havok::operations::hk_string_ptr_dtor(e, crate::word_as(base + FIELD_14))
     );
-    e.call(0x00e3_eaa0, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00e3_eaa0,
+        super::vehicle_meshes::hkx_attribute_holder_destructor(e, this)
+    );
     if (flags & 1) != 0 {
         let allocator = component_allocator(e);
         let size = u32::from(e.mem.u16(base + FIELD_4));
@@ -7488,7 +7492,11 @@ pub fn hkpsavecontactpointsendianutil_update_swap_four_dwords(e: &mut Engine, bl
     let block = block.addr();
     component_swap_bytes(e, block, ARGUMENT, ARGUMENT_2);
     component_swap_bytes(e, block, ARGUMENT_3, ARGUMENT_4);
-    e.call(0x00e0_5de0, &args![block.wrapping_add(STEP)]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00e0_5de0,
+        super::vehicle_meshes::initialize_count_9(e, Ptr::new(block.wrapping_add(STEP)))
+    );
 }
 
 // Typed from 00e11480
@@ -8256,14 +8264,16 @@ pub fn query_slot(
     const STEP: u32 = 0xc;
     let layers = e.vcall(first_object, SLOT, &args![first_argument]).u32();
     let against = e.vcall(second_object, SLOT, &args![second_argument]).u32();
-    e.call(
+    engine_core::typed_call!(
+        super::FAMILY,
         0x00e4_55f0,
-        &args![
-            Ptr::<()>::new(this.addr().wrapping_sub(STEP)),
+        super::vehicle_meshes::get_step(
+            e,
+            Ptr::new(this.addr().wrapping_sub(STEP)),
             out,
             layers,
             against
-        ],
+        )
     );
     out
 }
@@ -8290,7 +8300,11 @@ pub fn hkpballgun_construct(e: &mut Engine, this: Ptr, flag: u32) -> Ptr {
         e.mem.set_u8(gun + FIELD_8, 1);
         let block = component_allocate_2(e, ARGUMENT);
         let queue = if block != 0 {
-            e.call(0x00e4_6e80, &args![block]).u32()
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x00e4_6e80,
+                super::vehicle_meshes::clear_count_2(e, Ptr::new(block))
+            )
         } else {
             0u32
         };

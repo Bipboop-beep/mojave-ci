@@ -26380,9 +26380,6 @@ fn havok_raycast_jobs_cast_ray_bundle() {
     .setup(|e, c| {
         e.map(0x011b_3000, 0x1000);
         e.set_global(0x011b_3830 + 8, 0x7e57u32);
-        for address in [0x00e4_dde0, 0x00e4_dd90] {
-            e.register_double(address, |_, _| Ret::default());
-        }
         // The cast writes over the frame's ray records and saved words, so the copy back
         // out shows which offsets round-tripped.
         e.register_double(0x00d9_9570, |e, a| {
@@ -26390,7 +26387,8 @@ fn havok_raycast_jobs_cast_ray_bundle() {
             for offset in (0..0x60 * 2).step_by(4) {
                 e.mem.set_u32(l + 0x190 + offset, 0xdead_0000 + offset);
             }
-            for offset in 0..8u32 {
+            // Four saved ray words end where the live collector begins.
+            for offset in 0..4u32 {
                 e.mem.set_u32(l + 0xf0 + 4 * offset, 0xbeef_0000 + offset);
             }
             Ret::default()
@@ -28043,3 +28041,5 @@ fn havok_rigid_body_set_shape() {
 mod listeners;
 #[path = "typed_havok/simulation_operations.rs"]
 mod simulation_operations;
+#[path = "typed_havok/vehicle_meshes.rs"]
+mod vehicle_meshes;

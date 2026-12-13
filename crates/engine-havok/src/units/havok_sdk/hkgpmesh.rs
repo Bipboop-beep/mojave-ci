@@ -773,7 +773,7 @@ pub fn fn_00e11ba0(e: &mut Engine, this: Ptr, quaternion: Ptr) {
             e.mem.set_u32(transform.addr() + 4 * word, value);
         }
         e.call(0x00cb_2d90, &args![transform, quaternion]);
-        mesh_apply_transform(e, this, transform);
+        e.inline_helper().call(0x00e1_1a90, &args![this, transform]);
     });
 }
 
@@ -1513,7 +1513,8 @@ pub fn fn_00e24e40(e: &mut Engine, this: Ptr, element: u32) {
 pub fn fn_00e24140(e: &mut Engine, this: Ptr, source: Ptr) -> u32 {
     let pool = this.addr();
     let element = pool_take_element(e, pool, 0xa08, |e| fn_00e23530(e, this));
-    fn_00e22ec0(e, Ptr::new(element), source);
+    e.inline_helper()
+        .call(0x00e2_2ec0, &args![Ptr::<()>::new(element), source]);
     pool_link_front(e, pool, element);
     element
 }
@@ -1524,7 +1525,8 @@ pub fn fn_00e24140(e: &mut Engine, this: Ptr, source: Ptr) -> u32 {
 pub fn fn_00e241a0(e: &mut Engine, this: Ptr, source: Ptr) -> u32 {
     let pool = this.addr();
     let element = pool_take_element(e, pool, 0xa08, |e| fn_00e23530(e, this));
-    fn_00e22f20(e, Ptr::new(element), source);
+    e.inline_helper()
+        .call(0x00e2_2f20, &args![Ptr::<()>::new(element), source]);
     pool_link_front(e, pool, element);
     element
 }
@@ -1558,7 +1560,8 @@ pub fn fn_00e247c0(e: &mut Engine, this: Ptr, source: Ptr) {
 pub fn fn_00e24850(e: &mut Engine, this: Ptr, source: Ptr) -> u32 {
     let pool = this.addr();
     let element = pool_take_element(e, pool, 0x488, |e| fn_00e23710(e, this));
-    fn_00e23080(e, Ptr::new(element), source);
+    e.inline_helper()
+        .call(0x00e2_3080, &args![Ptr::<()>::new(element), source]);
     pool_link_front(e, pool, element);
     element
 }
@@ -3388,7 +3391,12 @@ pub fn fn_00e19200(e: &mut Engine, this: Ptr, triangle: u32, position: Ptr, _unu
 pub fn fn_00e19cf0(e: &mut Engine, this: Ptr, a: u32, b: u32, c: u32) -> u32 {
     let triangle = e.with_stack(0x50, |e, source| {
         // The source is uninitialised stack in the exe (zero here).
-        fn_00e241a0(e, Ptr::new(this.addr() + MESH_TRIANGLE_POOL), source)
+        e.inline_helper()
+            .call(
+                0x00e2_41a0,
+                &args![Ptr::<()>::new(this.addr() + MESH_TRIANGLE_POOL), source],
+            )
+            .u32()
     });
     e.mem.set_u32(triangle + TRIANGLE_INDEX, 0xffff_ffff);
     e.mem.set_u32(triangle + TRIANGLE_LINK_0, 0);
@@ -3397,14 +3405,16 @@ pub fn fn_00e19cf0(e: &mut Engine, this: Ptr, a: u32, b: u32, c: u32) -> u32 {
     e.mem.set_u32(triangle + TRIANGLE_VERTEX_2, c);
     e.mem.set_u32(triangle + TRIANGLE_VERTEX_1, b);
     e.mem.set_u32(triangle + TRIANGLE_VERTEX_0, a);
-    mesh_set_plane(
-        e,
-        this,
-        Ptr::new(a + VERTEX_POSITION),
-        Ptr::new(b + VERTEX_POSITION),
-        Ptr::new(c + VERTEX_POSITION),
-        Ptr::new(triangle + TRIANGLE_PLANE),
-        1,
+    e.inline_helper().call(
+        0x00e1_1710,
+        &args![
+            this,
+            Ptr::<()>::new(a + VERTEX_POSITION),
+            Ptr::<()>::new(b + VERTEX_POSITION),
+            Ptr::<()>::new(c + VERTEX_POSITION),
+            Ptr::<()>::new(triangle + TRIANGLE_PLANE),
+            1
+        ],
     );
     triangle
 }
@@ -6104,7 +6114,13 @@ pub fn fn_00e175b0(e: &mut Engine, this: Ptr, size: f32, out: Ptr) {
                     copy_vec(e, shape + 0x20, second_point);
                     e.mem.set_u32(shape + 0x1c, 0x3f00_0000);
                     e.mem.set_u32(shape + 0x2c, 0x3f00_0001);
-                    let hit = fn_00e120e0(e, this, Ptr::new(shape), 0.0, 1);
+                    let hit = e
+                        .inline_helper()
+                        .call(
+                            0x00e1_20e0,
+                            &args![this, Ptr::<()>::new(shape), 0.0f32, 1u8],
+                        )
+                        .u8();
                     if hit == 0 {
                         array_push_vec(e, o, first_point);
                         array_push_vec(e, o, second_point);

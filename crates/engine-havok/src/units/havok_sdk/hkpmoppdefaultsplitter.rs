@@ -511,7 +511,8 @@ pub fn fn_00e09f80(e: &mut Engine, this: Ptr, parent: Ptr, items: Ptr) -> Ptr {
     e.mem.set_u32(node, parent.addr());
     let first = e.mem.u32(items_at);
     e.mem.set_u32(node + 0x60, first);
-    fn_00e098b0(e, this, items, Ptr::new(node));
+    e.inline_helper()
+        .call(0x00e0_98b0, &args![this, items, Ptr::<()>::new(node)]);
     for axis in 0..3u32 {
         let mediator = e.mem.u32(me + 0x28);
         let descriptor = e.mem.u32(me + 0x34).wrapping_add(0x20 * axis);
@@ -733,12 +734,19 @@ pub fn fn_00e0a270(
         if e.mem.u8(compiler + 0x14) != 0 && e.mem.u32(me + 0x1c) == 0 {
             run_out_of_nodes(e, me);
         }
-        return fn_00e09f80(e, this, Ptr::new(parent), items);
+        return e
+            .inline_helper()
+            .call(0x00e0_9f80, &args![this, Ptr::<()>::new(parent), items])
+            .ptr();
     }
     if e.mem.u8(compiler + 0x14) != 0 && e.mem.u32(me + 0x14) == 0 {
         run_out_of_nodes(e, me);
     }
-    let node = fn_00e0a020(e, this).addr();
+    let node = e
+        .inline_helper()
+        .call(0x00e0_a020, &args![this])
+        .ptr::<()>()
+        .addr();
     e.mem.set_u32(node + 0x78, count as u32);
     e.mem.set_u32(node, parent);
     if parent == 0 {

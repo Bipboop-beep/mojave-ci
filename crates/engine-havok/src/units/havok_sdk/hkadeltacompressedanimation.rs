@@ -401,8 +401,10 @@ pub fn fn_00e34bb0(e: &mut Engine, this: Ptr, block: u32, block_count: u32, out:
     } else {
         e.mem.u32(a + BLOCK_BYTES)
     };
-    e.mem
-        .set_u32(out.addr() + 4, (u32::from(low) + bytes + 0xf) & 0xffff_fff0);
+    e.mem.set_u32(
+        out.addr() + 4,
+        u32::from(low).wrapping_add(bytes).wrapping_add(0xf) & 0xffff_fff0,
+    );
 }
 
 // Translated from 00e34c10 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -433,14 +435,19 @@ pub fn get_data_chunks(
     let frames = e.mem.u32(a + NUM_FRAMES);
     let blocks = (frames.wrapping_add(block_size).wrapping_sub(1) as i32) / (block_size as i32);
     let blocks = blocks as u32;
-    fn_00e34bb0(e, this, block, blocks, Ptr::new(o + 0x18));
+    e.inline_helper().call(
+        0x00e3_4bb0,
+        &args![this, block, blocks, Ptr::<()>::new(o + 0x18)],
+    );
     if count == 4 {
-        fn_00e34bb0(
-            e,
-            this,
-            block.wrapping_add(1) % blocks,
-            blocks,
-            Ptr::new(o + 0x24),
+        e.inline_helper().call(
+            0x00e3_4bb0,
+            &args![
+                this,
+                block.wrapping_add(1) % blocks,
+                blocks,
+                Ptr::<()>::new(o + 0x24)
+            ],
         );
     }
 }
@@ -469,14 +476,20 @@ pub fn get_max_size_of_combined_data_chunks(e: &mut Engine, this: Ptr) -> i32 {
             e.mem.set_u32(chunk, 0);
             e.mem.set_u32(chunk + 4, 0);
             e.mem.set_u8(chunk + 8, 0);
-            fn_00e34bb0(e, this, block, blocks, Ptr::new(chunk));
+            e.inline_helper().call(
+                0x00e3_4bb0,
+                &args![this, block, blocks, Ptr::<()>::new(chunk)],
+            );
             let mut total = e
                 .mem
                 .u32(chunk + 4)
                 .wrapping_add(static_size)
                 .wrapping_add(0x80);
             if block < blocks.wrapping_sub(1) {
-                fn_00e34bb0(e, this, block + 1, blocks, Ptr::new(chunk));
+                e.inline_helper().call(
+                    0x00e3_4bb0,
+                    &args![this, block + 1, blocks, Ptr::<()>::new(chunk)],
+                );
                 total = total.wrapping_add(e.mem.u32(chunk + 4));
             }
             if total as i32 > maximum {
@@ -1566,6 +1579,9 @@ mod tests {
         assert_eq!(e.mem.u32(out), 0x1070);
         assert_eq!(e.mem.u8(out + 8), 8);
         assert_eq!(e.mem.u32(out + 4), 0x30);
+        e.mem.set_u32(this + LAST_BLOCK_BYTES, u32::MAX - 8);
+        e.call(0x00e3_4bb0, &args![this, 2u32, 3u32, out]);
+        assert_eq!(e.mem.u32(out + 4), 0);
     }
 
     /// An animation with 10 frames in blocks of 4, block sizes 0x40 / 0x28, data at `0x2005`
