@@ -95,12 +95,14 @@ pub fn fn_00e458c0(
         root = parent;
     }
     let layers = e.mem.u32(root.wrapping_add(0x1c));
-    fn_00e455f0(
-        e,
-        Ptr::new(this.addr().wrapping_sub(0xc)),
-        out,
-        layers,
-        against,
+    e.inline_helper().call(
+        0x00e4_55f0,
+        &args![
+            Ptr::<()>::new(this.addr().wrapping_sub(0xc)),
+            out,
+            layers,
+            against
+        ],
     );
     out
 }

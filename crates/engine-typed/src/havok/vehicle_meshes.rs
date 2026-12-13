@@ -1,84 +1,8 @@
+use super::components::{
+    component_allocator, component_clear_array_2, component_free_array, component_heap_allocator,
+    component_release_field,
+};
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
-
-fn component_heap_allocator(e: &mut Engine) -> u32 {
-    const FIELD_10: u32 = 0x10;
-    let router = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    e.mem.u32(router + FIELD_10)
-}
-
-fn component_clear_array(
-    e: &mut Engine,
-    allocator: u32,
-    data_field: u32,
-    size_field: u32,
-    capacity_field: u32,
-    entry_size: u32,
-) {
-    const SLOT: u32 = 0x10;
-    const MASK: u32 = 0x3fff_ffff;
-    const RECORD: u32 = 0x8000_0000;
-    let capacity = e.mem.u32(capacity_field);
-    e.mem.set_u32(size_field, 0);
-    if (i32::from_ne_bytes(capacity.to_ne_bytes())) >= 0 {
-        let data = e.mem.u32(data_field);
-        e.vcall(
-            allocator,
-            SLOT,
-            &args![data, (capacity & MASK).wrapping_mul(entry_size)],
-        );
-    }
-    e.mem.set_u32(data_field, 0);
-    e.mem.set_u32(capacity_field, RECORD);
-}
-
-fn component_free_array(e: &mut Engine, array: u32, element_size: u32) {
-    const FIELD_10: u32 = 0x10;
-    const FIELD_8: u32 = 8;
-    const FIELD_4: u32 = 4;
-    const SLOT: u32 = 0x10;
-    const MASK: u32 = 0x3fff_ffff;
-    const RECORD: u32 = 0x8000_0000;
-    let router = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    let allocator = e.mem.u32(router + FIELD_10);
-    let capacity = e.mem.u32(array + FIELD_8);
-    e.mem.set_u32(array + FIELD_4, 0);
-    if (i32::from_ne_bytes(capacity.to_ne_bytes())) >= 0 {
-        let buffer = e.mem.u32(array);
-        e.vcall(
-            allocator,
-            SLOT,
-            &args![buffer, (capacity & MASK).wrapping_mul(element_size)],
-        );
-    }
-    e.mem.set_u32(array, 0);
-    e.mem.set_u32(array + FIELD_8, RECORD);
-}
-
-fn component_heap_allocator_2(e: &mut Engine) -> u32 {
-    const STEP: u32 = 0x10;
-    let router = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    e.mem.u32(router.wrapping_add(STEP))
-}
-
-fn component_release_field(e: &mut Engine, field: u32) {
-    let object = e.mem.u32(field);
-    if object != 0 {
-        e.call(0x00c9_05b0, &args![object]);
-    }
-    e.mem.set_u32(field, 0);
-}
 
 fn component_release_array(e: &mut Engine, array: u32, element_size: u32) {
     const FIELD_10: u32 = 0x10;
@@ -135,7 +59,7 @@ fn component_array_push_word(e: &mut Engine, array: u32, value: u32) {
     const ARGUMENT: u32 = 4;
     const STRIDE: u32 = 4;
     const FIELD_1: u32 = 1;
-    let allocator = component_heap_allocator(e);
+    let allocator = component_allocator(e);
     let capacity = e.mem.u32(array + FIELD_8) & MASK;
     if e.mem.u32(array + FIELD_4) == capacity {
         engine_core::typed_call!(
@@ -495,8 +419,8 @@ pub fn hkx_sparsely_animated_string_destructor(e: &mut Engine, this: Ptr) {
     const FIELD_10: u32 = 0x10;
     const BASE_VTABLE: u32 = 0x0102_e388;
     let base = this.addr();
-    let allocator = component_heap_allocator(e);
-    component_clear_array(
+    let allocator = component_allocator(e);
+    component_clear_array_2(
         e,
         allocator,
         base + FIELD_14,
@@ -504,7 +428,7 @@ pub fn hkx_sparsely_animated_string_destructor(e: &mut Engine, this: Ptr) {
         base + FIELD_1C,
         ARGUMENT,
     );
-    let allocator = component_heap_allocator(e);
+    let allocator = component_allocator(e);
     let count = e.mem.i32(base + FIELD_C);
     let mut entry = e.mem.u32(base + FIELD_8);
     let mut left = count;
@@ -517,7 +441,7 @@ pub fn hkx_sparsely_animated_string_destructor(e: &mut Engine, this: Ptr) {
         entry = entry.wrapping_add(STEP);
         left -= 1;
     }
-    component_clear_array(
+    component_clear_array_2(
         e,
         allocator,
         base + FIELD_8,
@@ -542,8 +466,8 @@ pub fn hkx_skin_binding_destructor(e: &mut Engine, this: Ptr) {
     const FIELD_8: u32 = 8;
     const BASE_VTABLE: u32 = 0x0102_e388;
     let base = this.addr();
-    let allocator = component_heap_allocator(e);
-    component_clear_array(
+    let allocator = component_allocator(e);
+    component_clear_array_2(
         e,
         allocator,
         base + FIELD_18,
@@ -551,7 +475,7 @@ pub fn hkx_skin_binding_destructor(e: &mut Engine, this: Ptr) {
         base + FIELD_20,
         ARGUMENT,
     );
-    let allocator = component_heap_allocator(e);
+    let allocator = component_allocator(e);
     let count = e.mem.i32(base + FIELD_10);
     let mut entry = e.mem.u32(base + FIELD_C);
     let mut left = count;
@@ -564,7 +488,7 @@ pub fn hkx_skin_binding_destructor(e: &mut Engine, this: Ptr) {
         entry = entry.wrapping_add(STEP);
         left -= 1;
     }
-    component_clear_array(
+    component_clear_array_2(
         e,
         allocator,
         base + FIELD_C,
@@ -688,8 +612,8 @@ pub fn hkx_material_shader_destructor(e: &mut Engine, this: Ptr) {
     const FIELD_8: u32 = 8;
     const BASE_VTABLE: u32 = 0x0102_e388;
     let base = this.addr();
-    let allocator = component_heap_allocator(e);
-    component_clear_array(
+    let allocator = component_allocator(e);
+    component_clear_array_2(
         e,
         allocator,
         base + FIELD_1C,
@@ -1242,7 +1166,7 @@ pub fn hk_monitor_stream_color_table_add_color(e: &mut Engine, this: Ptr, name: 
         );
         e.mem.set_u32(string + FIELD_4, color);
         let array = this.addr() + FIELD_8;
-        let allocator = component_heap_allocator(e);
+        let allocator = component_allocator(e);
         component_reserve_one_more(e, allocator, array, ARGUMENT);
         let size = e.mem.u32(array + FIELD_4);
         let slot = e.mem.u32(array).wrapping_add(size.wrapping_mul(STRIDE));
@@ -2310,7 +2234,7 @@ pub fn hkx_attribute_holder_destructor(e: &mut Engine, this: Ptr) {
     const BASE_VTABLE: u32 = 0x0102_e388;
     let base = this.addr();
     e.mem.set_u32(base, HOLDER_VTABLE);
-    let allocator = component_heap_allocator(e);
+    let allocator = component_allocator(e);
     let count = e.mem.i32(base + FIELD_C);
     let mut group = e.mem.u32(base + FIELD_8);
     let mut left = count;
@@ -2910,7 +2834,7 @@ pub fn update_insert_pointer(e: &mut Engine, this: Ptr, object: u32) {
     const FRAME_BYTES: u32 = 4;
     const STEP: u32 = 0x38;
     let this = this.addr();
-    let allocator = component_heap_allocator_2(e);
+    let allocator = component_heap_allocator(e);
     let object = e.with_stack(FRAME_BYTES, |e, slot| {
         let slot = slot.addr();
         e.mem.set_u32(slot, object);

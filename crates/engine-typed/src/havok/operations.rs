@@ -4195,7 +4195,11 @@ pub fn hkpprojectilegun_update_remove_reference(e: &mut Engine, this: Ptr) {
         return;
     }
     if e.mem.u32(entity + FIELD_8) != 0 {
-        e.call(0x00e4_4cc0, &args![this]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x00e4_4cc0,
+            super::vehicle_meshes::hkpprojectilegun_invoke_world_remove_entity(e, this)
+        );
     }
     let entity = e.mem.u32(projectile + FIELD_10);
     e.call(0x00c9_05b0, &args![entity]);
@@ -4241,14 +4245,16 @@ pub fn query_step(e: &mut Engine, this: Ptr, out: u32, first: u32, second: u32) 
     const STEP_2: u32 = 8;
     let first_mask = e.mem.u32(first.wrapping_add(STEP));
     let second_mask = e.mem.u32(second.wrapping_add(STEP));
-    e.call(
+    engine_core::typed_call!(
+        super::FAMILY,
         0x00e4_55f0,
-        &args![
-            Ptr::<()>::new(this.addr().wrapping_sub(STEP_2)),
+        super::vehicle_meshes::get_step(
+            e,
+            Ptr::new(this.addr().wrapping_sub(STEP_2)),
             out,
             first_mask,
             second_mask
-        ],
+        )
     );
     out
 }
@@ -4268,14 +4274,16 @@ pub fn query_slot(
     const STEP_2: u32 = 0x10;
     let against = e.vcall(object, SLOT, &args![argument]).u32();
     let layers = e.mem.u32(holder.wrapping_add(STEP));
-    e.call(
+    engine_core::typed_call!(
+        super::FAMILY,
         0x00e4_55f0,
-        &args![
-            Ptr::<()>::new(this.addr().wrapping_sub(STEP_2)),
+        super::vehicle_meshes::get_step(
+            e,
+            Ptr::new(this.addr().wrapping_sub(STEP_2)),
             out,
             layers,
             against
-        ],
+        )
     );
     out
 }
@@ -4287,14 +4295,16 @@ pub fn query_step_2(e: &mut Engine, this: Ptr, out: u32, first: u32, second: u32
     const STEP_3: u32 = 0x14;
     let first_mask = e.mem.u32(first.wrapping_add(STEP));
     let second_mask = e.mem.u32(second.wrapping_add(STEP_2));
-    e.call(
+    engine_core::typed_call!(
+        super::FAMILY,
         0x00e4_55f0,
-        &args![
-            Ptr::<()>::new(this.addr().wrapping_sub(STEP_3)),
+        super::vehicle_meshes::get_step(
+            e,
+            Ptr::new(this.addr().wrapping_sub(STEP_3)),
             out,
             first_mask,
             second_mask
-        ],
+        )
     );
     out
 }

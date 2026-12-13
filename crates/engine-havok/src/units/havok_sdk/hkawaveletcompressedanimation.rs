@@ -1035,7 +1035,8 @@ pub fn hka_wavelet_compressed_animation_sample_partial_tracks(
             }
             if source != table {
                 let frame = e.mem.u32(frame_slot);
-                fn_00e2f910(e, t, frame, holder, default_count);
+                e.inline_helper()
+                    .call(0x00e2_f910, &args![t, frame, holder, default_count]);
             }
         } else {
             let mut index = column;
@@ -1051,7 +1052,8 @@ pub fn hka_wavelet_compressed_animation_sample_partial_tracks(
             }
             if source != table {
                 let frame = e.mem.u32(frame_slot);
-                fn_00e2f910(e, t, frame, holder, default_count);
+                e.inline_helper()
+                    .call(0x00e2_f910, &args![t, frame, holder, default_count]);
             }
             profile_record(e, LABEL_DECOMPRESS);
             let next_frame = e.mem.u32(frame_slot).wrapping_add(1);
@@ -1080,7 +1082,8 @@ pub fn hka_wavelet_compressed_animation_sample_partial_tracks(
             }
             if second != table {
                 let frame = e.mem.u32(frame_slot);
-                fn_00e2f910(e, t, frame, holder, default_count);
+                e.inline_helper()
+                    .call(0x00e2_f910, &args![t, frame, holder, default_count]);
             }
         }
         profile_record(e, LABEL_RECOMPOSE);

@@ -96,7 +96,8 @@ pub fn fn_00e5b8f0(e: &mut Engine, constraint: u32, world: u32, target: u32) -> 
                 pair
             ],
         );
-        fn_00e5c460(e, Ptr::new(world), other);
+        e.inline_helper()
+            .call(0x00e5_c460, &args![Ptr::<()>::new(world), other]);
         0
     })
 }

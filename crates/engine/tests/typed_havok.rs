@@ -26372,9 +26372,6 @@ fn havok_raycast_jobs_cast_ray_bundle() {
     .setup(|e, c| {
         e.map(0x011b_3000, 0x1000);
         e.set_global(0x011b_3830 + 8, 0x7e57u32);
-        for address in [0x00e4_dde0, 0x00e4_dd90] {
-            e.register_double(address, |_, _| Ret::default());
-        }
         // The cast writes over the frame's ray records and saved words, so the copy back
         // out shows which offsets round-tripped.
         e.register_double(0x00d9_9570, |e, a| {

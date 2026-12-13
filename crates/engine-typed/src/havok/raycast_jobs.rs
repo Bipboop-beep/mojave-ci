@@ -19,10 +19,6 @@ use engine_core::{args, typed_call, Engine};
 /// collector, table entry)`).
 const KD_TREE_CAST_RAY: u32 = 0x00d9_8ca0;
 const KD_TREE_CAST_BUNDLE: u32 = 0x00d9_9570;
-/// The bundle cast collector's constructor (`00e4dde0`, `this` = the collector) and its
-/// `getHitFractions` (`00e4dd90`, `this` = the collector, one stack argument: the out array).
-const BUNDLE_COLLECTOR_CONSTRUCT: u32 = 0x00e4_dde0;
-const BUNDLE_COLLECTOR_GET_HIT_FRACTIONS: u32 = 0x00e4_dd90;
 /// Vtables the single ray cast's stack object holds, and the ray hit collector's.
 const CAST_VTABLES: [u32; 4] = [0x010d_baf8, 0x010d_bae4, 0x010d_bad8, 0x010d_bacc];
 const RAY_HIT_COLLECTOR_VTABLE: u32 = 0x010d_bb04;
@@ -238,7 +234,8 @@ pub fn cast_ray_bundle(e: &mut Engine, tree: u32, bundle: Ptr, p3: u32, hits: Pt
                 }
             }
         }
-        e.call(BUNDLE_COLLECTOR_CONSTRUCT, &args![l.wrapping_add(0x100)]);
+        let collector = Ptr::new(l.wrapping_add(0x100));
+        typed_call!(FAMILY, 0x00e4_dde0, super::vehicle_meshes::hkpcpukdtreeraycastjob_construct(e, collector));
         e.mem.set_u32(l.wrapping_add(0x10c), l.wrapping_add(0x20));
         let word_24 = e.mem.u32(esi.wrapping_add(0x24));
         e.mem.set_u32(l.wrapping_add(0x170), word_24);
@@ -286,9 +283,6 @@ pub fn cast_ray_bundle(e: &mut Engine, tree: u32, bundle: Ptr, p3: u32, hits: Pt
                 .set_u32(esi.wrapping_add(0xe0).wrapping_add(4 * ray), saved);
             ray += 1;
         }
-        e.call(
-            BUNDLE_COLLECTOR_GET_HIT_FRACTIONS,
-            &args![l.wrapping_add(0x100), hits],
-        );
+        typed_call!(FAMILY, 0x00e4_dd90, super::vehicle_meshes::hk_kd_tree_cpu_broadphase_bundle_cast_collector_get_hit_fractions(e, collector, hits));
     });
 }

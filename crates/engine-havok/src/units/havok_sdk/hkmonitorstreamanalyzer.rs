@@ -2969,7 +2969,8 @@ pub fn hk_monitor_stream_analyzer_write_statistics_details_to_tga(
         let image = e.mem.u32(image_slot);
         if image != 0 {
             let (width, height) = (e.mem.u32(layout + 0x14), e.mem.u32(height_slot));
-            save_to_tga(e, image, stream, width, height);
+            e.inline_helper()
+                .call(0x00e0_c150, &args![image, stream, width, height]);
             let allocator = heap_allocator(e);
             e.call(EASY_FREE, &args![allocator, image]);
         }

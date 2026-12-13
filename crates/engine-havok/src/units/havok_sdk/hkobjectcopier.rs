@@ -728,7 +728,10 @@ fn save_body_member(e: &mut Engine, pass: &BodyPass, member: u32, member_in: u32
             let count = e
                 .call(0x00e0_49c0, &engine_core::args![count_in, count_out])
                 .i32();
-            write_ulong_array(e, Ptr::new(in_data), count, archive, pointer_size as i32);
+            e.inline_helper().call(
+                0x00e0_3300,
+                &args![Ptr::<()>::new(in_data), count, archive, pointer_size as i32],
+            );
         }
         0x1f => save_body_flags(e, pass, member, member_in, in_data),
         _ => {
@@ -1447,7 +1450,10 @@ fn save_extras_array(e: &mut Engine, pass: &ExtrasPass, member: u32, member_in: 
             add_local(e, reloc, member_offset.wrapping_add(base), position);
             let pointer = e.mem.u32(in_data);
             if subtype == 0x1e {
-                write_ulong_array(e, Ptr::new(pointer), count, archive, pointer_out as i32);
+                e.inline_helper().call(
+                    0x00e0_3300,
+                    &args![Ptr::<()>::new(pointer), count, archive, pointer_out as i32],
+                );
             } else {
                 let element_size = e.call(MEMBER_ARRAY_MEMBER_SIZE, &args![member]).u32();
                 write_pod_array(
@@ -1482,12 +1488,19 @@ pub fn copy_object(
     e.with_stack(0x10, |e, archive| {
         let swap = u32::from(e.mem.u8(this.addr() + 0x14));
         e.call(ARCHIVE_CONSTRUCTOR, &args![archive, writer, swap]);
-        let start = save_body(e, this, data_in, class_in, archive, class_out);
-        pad_up(e, 0x10, writer);
-        save_extras(
-            e, this, data_in, class_in, archive, class_out, start, reloc, 0,
+        let start = e
+            .inline_helper()
+            .call(
+                0x00e0_36b0,
+                &args![this, data_in, class_in, archive, class_out],
+            )
+            .u32();
+        e.inline_helper().call(0x00e0_3360, &args![0x10, writer]);
+        e.inline_helper().call(
+            0x00e0_3ea0,
+            &args![this, data_in, class_in, archive, class_out, start, reloc, 0],
         );
-        pad_up(e, 0x10, writer);
+        e.inline_helper().call(0x00e0_3360, &args![0x10, writer]);
         let status = e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), data_in.addr());
             let result = e.call(ARCHIVE_IS_OK, &args![archive, slot]).u32();

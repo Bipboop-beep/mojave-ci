@@ -377,34 +377,38 @@ pub fn fn_00e06b50(e: &mut Engine, _this: Ptr, first: Ptr, second: Ptr, third: P
 /// (`addCommand8`), plus 0x64 with two bytes when below 0x10000 (`addCommand16`), plus 0x68
 /// with four bytes otherwise and for a negative `value`.
 pub fn fn_00e06bc0(e: &mut Engine, this: Ptr, command_base: u32, value: i32) {
-    let generator = Ptr::new(e.mem.u32(this.addr() + 0x10));
+    let generator = Ptr::<()>::new(e.mem.u32(this.addr() + 0x10));
     if value < 0 {
-        fn_00e069a0(
-            e,
-            generator,
-            command_base.wrapping_add(0x68) as u8,
-            value as u32,
+        e.inline_helper().call(
+            0x00e0_69a0,
+            &args![
+                generator,
+                command_base.wrapping_add(0x68) as u8,
+                value as u32
+            ],
         );
     } else if value < 0x100 {
-        hkp_mopp_code_generator_add_command8(
-            e,
-            generator,
-            command_base.wrapping_add(0x60) as u8,
-            value as u8,
+        e.inline_helper().call(
+            0x00e0_67b0,
+            &args![
+                generator,
+                command_base.wrapping_add(0x60) as u8,
+                value as u8
+            ],
         );
     } else if value < 0x10000 {
-        hkp_mopp_code_generator_add_command16(
-            e,
-            generator,
-            command_base.wrapping_add(0x64) as u8,
-            value,
+        e.inline_helper().call(
+            0x00e0_6800,
+            &args![generator, command_base.wrapping_add(0x64) as u8, value],
         );
     } else {
-        fn_00e069a0(
-            e,
-            generator,
-            command_base.wrapping_add(0x68) as u8,
-            value as u32,
+        e.inline_helper().call(
+            0x00e0_69a0,
+            &args![
+                generator,
+                command_base.wrapping_add(0x68) as u8,
+                value as u32
+            ],
         );
     }
 }
@@ -453,13 +457,16 @@ pub fn hkp_mopp_default_assembler_add_rescale(e: &mut Engine, this: Ptr, info: P
 /// generator at `this` +0x10 with the command 9 and one byte below 0x100 (unsigned),
 /// command 0xa and two bytes below 0x10000, else command 0xb and four bytes.
 pub fn hkp_mopp_default_assembler_check_and_add_properties(e: &mut Engine, this: Ptr, value: u32) {
-    let generator = Ptr::new(e.mem.u32(this.addr() + 0x10));
+    let generator = Ptr::<()>::new(e.mem.u32(this.addr() + 0x10));
     if value < 0x100 {
-        hkp_mopp_code_generator_add_command8(e, generator, 9, value as u8);
+        e.inline_helper()
+            .call(0x00e0_67b0, &args![generator, 9, value as u8]);
     } else if value < 0x10000 {
-        hkp_mopp_code_generator_add_command16(e, generator, 0xa, value as i32);
+        e.inline_helper()
+            .call(0x00e0_6800, &args![generator, 0xa, value as i32]);
     } else {
-        fn_00e069a0(e, generator, 0xb, value);
+        e.inline_helper()
+            .call(0x00e0_69a0, &args![generator, 0xb, value]);
     }
 }
 
@@ -478,7 +485,7 @@ pub fn fn_00e06db0(e: &mut Engine, this: Ptr, first: Ptr, second: Ptr, third: Pt
         if value == 0 {
             return;
         }
-        fn_00e06bc0(e, this, 0, value);
+        e.inline_helper().call(0x00e0_6bc0, &args![this, 0, value]);
     } else {
         if e.mem.u32(third + 0x44) != 0 {
             return;
@@ -487,7 +494,7 @@ pub fn fn_00e06db0(e: &mut Engine, this: Ptr, first: Ptr, second: Ptr, third: Pt
             return;
         }
         let value = e.mem.i32(third + 0x40);
-        fn_00e06bc0(e, this, 0, value);
+        e.inline_helper().call(0x00e0_6bc0, &args![this, 0, value]);
     }
 }
 
@@ -527,7 +534,8 @@ pub fn hkp_mopp_default_assembler_add_terminals(
         loop {
             let value = e.mem.u32(node + 0x30 + 4 * index as u32);
             if value != 0 && e.mem.u32(second + 0x44 + 4 * index as u32) != 0 {
-                fn_00e06bc0(e, this, index as u32, value as i32);
+                e.inline_helper()
+                    .call(0x00e0_6bc0, &args![this, index as u32, value as i32]);
             }
             index += 1;
             if index >= e.mem.i32(node + 0x2c) {
@@ -545,19 +553,23 @@ pub fn hkp_mopp_default_assembler_add_terminals(
 /// positive, else `offset` as command 5 with one byte below 0xff, 6 with two bytes below
 /// 0xffff, 7 with three bytes below 0xffffff, else 8 with four (all compares signed).
 pub fn hkp_mopp_default_assembler_add_jump(e: &mut Engine, this: Ptr, target: i32) {
-    let generator = Ptr::new(e.mem.u32(this.addr() + 0x10));
+    let generator = Ptr::<()>::new(e.mem.u32(this.addr() + 0x10));
     let offset = e.mem.i32(generator.addr() + 0xc).wrapping_sub(target);
     if offset <= 0 {
         return;
     }
     if offset < 0xff {
-        hkp_mopp_code_generator_add_command8(e, generator, 5, offset as u8);
+        e.inline_helper()
+            .call(0x00e0_67b0, &args![generator, 5, offset as u8]);
     } else if offset < 0xffff {
-        hkp_mopp_code_generator_add_command16(e, generator, 6, offset);
+        e.inline_helper()
+            .call(0x00e0_6800, &args![generator, 6, offset]);
     } else if offset < 0xff_ffff {
-        hkp_mopp_code_generator_add_command24(e, generator, 7, offset);
+        e.inline_helper()
+            .call(0x00e0_6880, &args![generator, 7, offset]);
     } else {
-        fn_00e069a0(e, generator, 8, offset as u32);
+        e.inline_helper()
+            .call(0x00e0_69a0, &args![generator, 8, offset as u32]);
     }
 }
 
@@ -1094,11 +1106,11 @@ pub fn fn_00e07680(
         long_form = second.wrapping_sub(first) != 1;
     }
     if distance > 0xfb {
-        hkp_mopp_default_assembler_add_jump(e, this, fifth);
+        e.inline_helper().call(0x00e0_6ed0, &args![this, fifth]);
         let generator = e.mem.u32(this_addr + 0x10);
         mark = e.mem.i32(generator + 0xc);
     }
-    hkp_mopp_default_assembler_add_jump(e, this, fourth);
+    e.inline_helper().call(0x00e0_6ed0, &args![this, fourth]);
     let generator = e.mem.u32(this_addr + 0x10);
     let spent = e.mem.u8(generator + 0xc).wrapping_sub(mark as u8);
     generator_push(e, generator, spent);
@@ -1340,7 +1352,8 @@ pub fn hkp_mopp_default_assembler_assemble_non_terminal_command(
         .u32(info.addr() + 0x34)
         .wrapping_sub(e.mem.u32(second.addr() + 0x34));
     if difference != 0 {
-        hkp_mopp_default_assembler_check_and_add_properties(e, this, difference);
+        e.inline_helper()
+            .call(0x00e0_6d70, &args![this, difference]);
     }
     fn_00e06db0(e, this, node, second, info);
     hkp_mopp_default_assembler_add_cut(e, this, node, info);

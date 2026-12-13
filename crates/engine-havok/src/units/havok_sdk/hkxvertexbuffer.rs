@@ -283,7 +283,8 @@ pub fn hkx_vertex_buffer_set_num_vertices(e: &mut Engine, this: Ptr, count: i32,
     }
     let own = base + 0x5c;
     e.mem.set_u32(own + 4, 0);
-    fn_00e3e220(e, Ptr::new(base + 8));
+    e.inline_helper()
+        .call(0x00e3_e220, &args![Ptr::<()>::new(base + 8)]);
     if e.mem.i32(wanted + 4) > 0 {
         let mut offset = 0u32;
         let mut index = 0;
