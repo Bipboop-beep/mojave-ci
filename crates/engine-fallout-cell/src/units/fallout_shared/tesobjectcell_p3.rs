@@ -6637,6 +6637,7 @@ mod tests {
             vec![
                 SCOPE_GUARD_CONSTRUCT,
                 SLOT_GET_POINTER,
+                0x0055_4720,
                 LIST_NODE_ITEM_ADDRESS,
                 SCALE_VECTOR,
                 WORLD_APPLY_VECTOR,
