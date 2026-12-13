@@ -15091,6 +15091,7 @@ fn parent_space_node_add() {
         });
         vec![array, item]
     })
+    .goes_by_address(&[0x0049_f8f0])
     .run()
     .assert_same();
 }
@@ -21072,6 +21073,7 @@ fn cm_copy_new() {
         vec![e.mem.alloc(0x10c), source]
     })
     .goes_by_address(NATIVES_BY_ADDRESS)
+    .goes_by_address(&[0x006f_2290])
     .run()
     .assert_same();
 }
@@ -21117,6 +21119,7 @@ fn cm_copy_to() {
         e.mem.set_u32(this + 0xf4, targets);
         vec![this, e.mem.alloc(0x10c)]
     })
+    .goes_by_address(&[0x006f_2290])
     .run()
     .assert_same();
 }
@@ -21294,6 +21297,7 @@ fn cm_load() {
         vec![this, buffer]
     })
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x006f_2290])
     .run()
     .assert_same();
 }
@@ -21319,6 +21323,7 @@ fn cm_uint_array_copy_to() {
         }
         vec![array(e, 0x2000, 3, 8), array(e, 0x3000, 0, 8)]
     })
+    .goes_by_address(&[0x006f_2290])
     .run()
     .assert_same();
 }
@@ -26481,6 +26486,7 @@ fn sol_load_game() {
             e.mem.set_u32(buffer, bvt);
             vec![sol, buffer]
         })
+        .goes_by_address(&[0x006f_2290])
         .run()
         .assert_same();
 }
@@ -29758,6 +29764,7 @@ fn losg_grid_load_game() {
         let buf = e.mem.alloc(0x40);
         vec![grid, buf]
     })
+    .goes_by_address(&[0x006f_2290])
     .run()
     .assert_same();
 }
@@ -30047,6 +30054,7 @@ fn losg_add_grids() {
         let _ = case;
         vec![map, nav_meshes]
     })
+    .goes_by_address(&[0x0084_b5c0])
     .run()
     .assert_same();
 }
@@ -30070,6 +30078,7 @@ fn losg_grid_ctor_from_nav_mesh() {
         e.mem.set_u32(holder, mesh);
         vec![grid, holder]
     })
+    .goes_by_address(&[0x0084_b5c0])
     .run()
     .assert_same();
 }
@@ -30368,6 +30377,7 @@ fn losg_grid_map_load_game() {
         let buf = e.mem.alloc(0x40);
         vec![map, buf]
     })
+    .goes_by_address(&[0x006f_2290])
     .run()
     .assert_same();
 }
@@ -36944,9 +36954,17 @@ fn draw_obstacles() {
         .plain(0x006c_5460)
         .goes_by_address(&[0x0068_c9f0])
         .goes_by_address(&[0x0043_91c0])
+        .goes_by_address(&[0x0043_9410])
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1]), Input::Of(&[0, 1])])
         .setup(|e, case| {
             batch24c_stubs(e);
+            // The alpha and material properties here are bare blocks: `AttachProperty` (`00439410`)
+            // would call their slot 0x8c (00439440), so it stands in and logs what it is given.
+            e.register(0x0043_9410, |e, a| {
+                log(e, 0x0043_9410, a[0]);
+                log(e, 0x0043_9410 + 1, a[1]);
+                ret(0)
+            });
             // The TES object's scene root (word at +0xc of `011d_ea10`).
             let scene = e.mem.alloc(0x20);
             let vt = vtable(e);
@@ -36966,6 +36984,7 @@ fn draw_obstacles() {
             vec![manager, case.word(0)]
         })
         .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x0043_fa80])
         .run()
         .assert_same();
 }
@@ -39372,6 +39391,7 @@ fn pb26_entry_location() {
         let out = e.mem.alloc(0x28);
         vec![this, request + 0xc, out, case.word(2)]
     })
+    .goes_by_address(&[0x006f_2290, 0x0084_b5c0])
     .run()
     .assert_same();
 }
@@ -39395,6 +39415,7 @@ fn pb26_exit_location() {
         let out = e.mem.alloc(0x28);
         vec![this, request + 0x34, out, case.word(2)]
     })
+    .goes_by_address(&[0x006f_2290, 0x0084_b5c0])
     .run()
     .assert_same();
 }
@@ -45380,6 +45401,7 @@ fn loc_nav_mesh_infos() {
             out,
         ]
     })
+    .goes_by_address(&[0x006f_2290])
     .run()
     .assert_same();
 }
@@ -45593,6 +45615,7 @@ fn loc_resolve_by_position() {
             flags,
         )]
     })
+    .goes_by_address(&[0x006f_2290])
     .run()
     .assert_same();
 }
@@ -48147,6 +48170,7 @@ fn fix_portals_from_nav_mesh_deletion() {
         };
         vec![deleted]
     })
+    .goes_by_address(&[0x006f_2290, 0x0084_b5c0])
     .run()
     .assert_same();
 }
@@ -48692,6 +48716,7 @@ fn util_query_portal_triangles() {
         let result = array(e, result_data, 0, 0);
         vec![w.mesh, info, result]
     })
+    .goes_by_address(&[0x006f_2290, 0x0084_b5c0])
     .run()
     .assert_same();
 }
@@ -56238,6 +56263,7 @@ fn pov29_run() {
     .setup(pov29_run_args)
     .goes_by_address(&[0x00b0_0a00])
     .goes_by_address(NATIVES_BY_ADDRESS)
+    .goes_by_address(&[0x0084_b5c0])
     .run()
     .assert_same();
 }
@@ -58840,6 +58866,7 @@ fn nls_set_flag_20() {
         let mesh = nls_mesh(e, case.word(1), 0x0005_0505, 0, info);
         vec![mesh, case.word(0)]
     })
+    .goes_by_address(&[0x006f_2290, 0x0084_b5c0])
     .run()
     .assert_same();
 }
@@ -60453,6 +60480,7 @@ fn im_list_all() {
             im_place_array(e, out, &[]);
             vec![this, out]
         })
+        .goes_by_address(&[0x006f_2290, 0x0084_b5c0])
         .run()
         .assert_same();
 }
@@ -60605,6 +60633,7 @@ fn nim_info_array_rebuild() {
         );
         vec![this, holder]
     })
+    .goes_by_address(&[0x0084_b5c0])
     .run()
     .assert_same();
 }
@@ -60715,6 +60744,7 @@ fn im_check_map() {
             }
             vec![this]
         })
+        .goes_by_address(&[0x006f_2290, 0x0084_b5c0])
         .run()
         .assert_same();
 }
@@ -61671,6 +61701,7 @@ fn solver_query_cell_form() {
         });
         vec![form, case.word(1), bits(case, 2), results]
     })
+    .goes_by_address(&[0x0084_b5c0])
     .run()
     .assert_same();
 }

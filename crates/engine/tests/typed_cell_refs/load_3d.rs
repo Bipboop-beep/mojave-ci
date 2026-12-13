@@ -971,6 +971,7 @@ fn tes_object_refr_load_3d() {
         .max_cases(LOAD_SEEDS.len() * 3)
         .setup(|e, case| vec![load_world(e, case.word(0)), case.word(1)])
         .goes_by_address(NATIVES_BY_ADDRESS)
+        .goes_by_address(&[0x0047_7780, 0x008d_a1a0])
         .run()
         .assert_same();
 }

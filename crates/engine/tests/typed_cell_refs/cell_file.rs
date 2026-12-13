@@ -725,6 +725,7 @@ fn load_all_temp_data() {
         .goes_by_address(&[0x0047_1c20, 0x0047_3660])
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| vec![file_world(e, case.word(0), false).cell])
+        .goes_by_address(&[0x0047_39b0])
         .run()
         .assert_same();
 }

@@ -639,6 +639,7 @@ fn script_get_destruction_stage_condition_function_is_the_translation() {
         set_answer(e, 0x0047_7430, case.word(1));
         vec![if case.word(0) != 0 { REF } else { 0 }, 0, 0, result(e)]
     })
+    .goes_by_address(&[0x0047_7430])
     .run()
     .assert_same();
 }

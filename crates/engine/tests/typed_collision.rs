@@ -989,6 +989,7 @@ fn collision_consolidate_sim_islands() {
         }
         vec![reference]
     })
+    .goes_by_address(&[0x00cb_5570])
     .run()
     .assert_same();
 }

@@ -14104,6 +14104,7 @@ fn xs_save_game() {
     .goes_by_address(&[0x0042_5fd0])
     .goes_by_address(&[0x0083_f3e0])
     .goes_by_address(&[0x0085_79b0])
+    .goes_by_address(&[0x0085_7a10])
     .run()
     .assert_same();
 }
@@ -14177,6 +14178,7 @@ fn xs_load_game_buffered() {
     .goes_by_address(&[0x0063_f7b0, 0x0040_37f0, 0x0040_a250])
     .goes_by_address(&[0x0047_7ce0, 0x009a_4320])
     .goes_by_address(&[0x0046_1580, 0x0047_53d0, 0x0047_59a0, 0x0048_46a0])
+    .goes_by_address(&[0x0043_0000, 0x006f_2290])
     .run()
     .assert_same();
 }
@@ -14377,6 +14379,7 @@ fn xs_load_game_buffered_jip_arm() {
         e.mem.set_u32(XS_FIRST_KIND, 0x27);
         vec![list, buffer]
     })
+    .goes_by_address(&[0x0043_0000, 0x006f_2290])
     .run()
     .assert_same();
 }
@@ -14651,6 +14654,7 @@ fn xs_load_game_buffered_leveled_creature() {
         e.mem.set_u32(XS_FIRST_KIND, 0x2e);
         vec![list, buffer]
     })
+    .goes_by_address(&[0x0043_0000, 0x006f_2290])
     .run()
     .assert_same();
 }
@@ -16374,6 +16378,7 @@ fn xt_set_size() {
     .goes_by_address(BATCH_NATIVES)
     .xt_resize()
     .goes_by_address(&[0x0072_ba80])
+    .goes_by_address(&[0x0043_0000])
     .run()
     .assert_same();
 }
@@ -21602,6 +21607,7 @@ fn p3_array_body_constructor() {
         e.mem.set_u32(this, P3_ARRAY_VTABLE);
         vec![this, case.word(0), case.word(1)]
     })
+    .goes_by_address(&[0x0043_0000])
     .run()
     .assert_same();
 }
@@ -21629,6 +21635,7 @@ fn p3_array_append() {
         e.mem.set_u32(value, 0xfeed);
         vec![this, value]
     })
+    .goes_by_address(&[0x0043_0000])
     .run()
     .assert_same();
 }

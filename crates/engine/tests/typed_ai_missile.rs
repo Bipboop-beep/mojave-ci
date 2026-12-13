@@ -509,6 +509,7 @@ fn impact_handling() {
         e.mem.set_u32(this.addr() + 0x88, impact);
         vec![this.addr()]
     })
+    .goes_by_address(&[0x004b_5820])
     .run()
     .assert_same();
 }

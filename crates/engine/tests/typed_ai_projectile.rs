@@ -652,6 +652,7 @@ fn target_world_point() {
             }
             vec![this, out]
         })
+        .goes_by_address(&[0x0052_4c40])
         .run()
         .assert_same();
 }

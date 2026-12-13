@@ -97,6 +97,10 @@ fn install_array_services(e: &mut Engine) {
         Ret::default()
     });
     e.register(DESTROY_ELEMENTS, |_, _| Ret::default());
+}
+
+/// A stand-in for `006f2290`, for tests that do not name the AI family it is native in.
+fn install_array_set_size(e: &mut Engine) {
     e.register(ARRAY_SET_SIZE, |e, a| {
         let data = storage(e, 4 * a[1]);
         e.mem.set_u32(a[0] + 4, data);
@@ -280,6 +284,7 @@ fn drops_roots_and_the_tree_queue_from_a_manager() {
         let w = World::new(e);
         leaf_root(e, &w);
         install_array_services(e);
+        install_array_set_size(e);
         e.register(MEMORY_MANAGER_FREE, free_allocation);
         if case.word(0) == 0 {
             e.set(w.manager, BGSTerrainManager::root, Ptr::NULL);
@@ -519,6 +524,7 @@ fn removes_adjacent_and_separated_duplicate_trees_from_the_queue() {
     .setup(|e, case| {
         let w = World::new(e);
         install_array_services(e);
+        install_array_set_size(e);
         if case.word(0) != 0 {
             queue_items(e, w.manager, &[1, 2, 2, 1, 3, 2]);
         }

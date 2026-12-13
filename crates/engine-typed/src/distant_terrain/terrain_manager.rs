@@ -1,9 +1,9 @@
 use engine_core::{args, entry, typed_call, AbiFn, Engine, Layout, Ptr};
 
 use super::calls::{
-    ARRAY_APPEND_WORD, ARRAY_REMOVE_AT, ARRAY_SET_AT, ARRAY_SET_SIZE, BS_FILE_READ,
-    CLEAR_NODE_EFFECTS, FILE_FINDER_GET_FILE, INIT_DISTANT_TEXTURE_BLENDING,
-    LOADED_GRID_WORLD_RECT, POINTER_ARRAY_CONSTRUCT, POINTER_ARRAY_DESTRUCT, SCENE_GRAPH_FINISH,
+    ARRAY_APPEND_WORD, ARRAY_REMOVE_AT, ARRAY_SET_AT, BS_FILE_READ, CLEAR_NODE_EFFECTS,
+    FILE_FINDER_GET_FILE, INIT_DISTANT_TEXTURE_BLENDING, LOADED_GRID_WORLD_RECT,
+    POINTER_ARRAY_CONSTRUCT, POINTER_ARRAY_DESTRUCT, SCENE_GRAPH_FINISH,
     SET_VIEWPORT_CENTER_AND_EXTENTS, SPRINTF,
 };
 use super::layout::*;
@@ -309,7 +309,12 @@ fn hand_over_queued_trees(e: &mut Engine, this: Ptr<BGSTerrainManager>) {
         );
         if array_len(e, kept) != 0 {
             let count = array_len(e, kept);
-            e.call(ARRAY_SET_SIZE, &args![queue, count, 1u32]);
+            typed_call!(
+                ai::FAMILY,
+                0x006f_2290,
+                ai::process_tasks::bs_simple_array_tes_object_weap_set_size(e, queue.cast(), count, 1);
+                words queue, count, 1u32
+            );
             for index in 0..count {
                 let element = typed_call!(
                     pathing::FAMILY,

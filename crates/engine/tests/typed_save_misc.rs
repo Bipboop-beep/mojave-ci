@@ -890,6 +890,7 @@ fn save_file_00846300() {
             let this = file_object(e, 0x7000);
             vec![this, c.word(0), c.word(1)]
         })
+        .goes_by_address(&[0x0046_2d80])
         .run()
         .assert_same();
 }
@@ -913,6 +914,7 @@ fn save_file_00846330() {
             e.mem.set_u32(this + 0x10c, c.word(2));
             vec![this, 0x8000, c.word(3)]
         })
+        .goes_by_address(&[0x0047_3180])
         .run()
         .assert_same();
 }

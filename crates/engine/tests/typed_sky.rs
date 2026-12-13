@@ -3789,6 +3789,7 @@ fn precipitation_child_builder_quads_with_a_box_emitter() {
         build_child(e, &scene, case.word(0))
     })
     .goes_by_address(&[0x0043_9410])
+    .goes_by_address(&[0x0052_4c40])
     .run()
     .assert_same();
 }
@@ -3836,6 +3837,7 @@ fn precipitation_child_builder_model_with_a_sphere_emitter() {
         build_child(e, &scene, case.word(0))
     })
     .goes_by_address(&[0x0043_9410])
+    .goes_by_address(&[0x0052_4c40])
     .run()
     .assert_same();
 }
@@ -3857,6 +3859,7 @@ fn precipitation_child_builder_cylinder_and_mesh_emitters() {
         build_child(e, &scene, case.word(0))
     })
     .goes_by_address(&[0x0043_9410])
+    .goes_by_address(&[0x0052_4c40])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3884,6 +3887,7 @@ fn precipitation_child_builder_cylinder_and_mesh_emitters() {
         });
         build_child(e, &scene, case.word(0))
     })
+    .goes_by_address(&[0x0043_9410])
     .run()
     .assert_same();
 }

@@ -1203,6 +1203,7 @@ fn note_write_saves_the_components_and_the_list() {
             e.mem.set_u32(this + 0x78, next);
             vec![this]
         })
+        .goes_by_address(&[0x0048_2cd0])
         .run()
         .assert_same();
 }
