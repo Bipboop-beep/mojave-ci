@@ -1081,7 +1081,6 @@ fn collision_world(e: &mut Engine, kind: u32, layer: u32, wrapped: bool) -> u32 
         0x0056_e950,
         0x00c4_2f70,
         0x0056_d580,
-        0x00c9_ddb0,
         0x00c9_d990,
     ] {
         e.register(address, constructed);
@@ -1144,7 +1143,7 @@ fn collision_wrapper_builds_the_companion_and_adds_the_body() {
     const WRAPPER_BYTES: u32 = 0x1c;
     Diff::new(entry!(0x0056_f140, collision::fn_0056f140(Ptr)))
         .in_world()
-        .goes_by_address(&[0x00c8_5c10, 0x00c9_d990])
+        .goes_by_address(&[0x00c8_5c10, 0x00c9_d990, 0x00c9_ddb0])
         .goes_by_address(&[0x0051_9230, 0x0056_d610, 0x0056_d730, 0x00c8_f510])
         .inputs(&[Input::Of(&[0, BOX_BYTES, COMPANION_BYTES, WRAPPER_BYTES])])
         .setup(|e, c| {
