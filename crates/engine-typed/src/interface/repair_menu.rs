@@ -1548,9 +1548,16 @@ pub fn repair_menu_init_repair_menu(e: &mut Engine, item: u32) {
         );
         let class = typed_call!(super::FAMILY, 0x007b_5720, fn_007b5720(e));
         let manager = in_place::manager(e) + 0x4d4;
-        e.call(
-            TUTORIAL_SHOW_MESSAGE,
-            &args![manager, 6u32, class, 0x1f4u32],
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0071_8630,
+            crate::interface::menu_navigation::tutorial_manager_show_message(
+                e,
+                crate::word_as(manager),
+                crate::word_as(6u32),
+                crate::word_as(class),
+                crate::word_as(0x1f4u32)
+            )
         );
     }
 }
@@ -1585,7 +1592,6 @@ const INIT_FUNC: u32 = 0x007b_57f0;
 const COMPARE_ITEMS: u32 = 0x007b_5950;
 const GET_ICON_ONE: u32 = 0x004b_e200;
 const SET_CURRENT_FOCUS_TARGET: u32 = 0x0071_5860;
-const TUTORIAL_SHOW_MESSAGE: u32 = 0x0071_8630;
 
 // Typed from 007b6aa0
 /// `RepairMenu::Update` (Xbox PDB, no arguments): with a broken item, takes the player's items

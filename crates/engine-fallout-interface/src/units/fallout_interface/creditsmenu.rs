@@ -844,7 +844,7 @@ pub fn credits_menu_do_gamepad(e: &mut Engine, _this: Ptr, button: i32, _unused_
     {
         return false;
     }
-    credits_menu_close(e);
+    e.inline_helper().call(0x0075_f750, &args![]);
     true
 }
 
@@ -908,7 +908,7 @@ fn credits_tag(e: &mut Engine, this: Ptr<CreditsMenu>, text: u32, font: &mut u32
         // `B`: a background texture name.
         0 => {
             advance(e, this, 2);
-            fn_00760bd0(e, this, text);
+            e.inline_helper().call(0x0076_0bd0, &args![this, text]);
             e.with_stack(0xc, |e, locals| {
                 let name = locals.addr();
                 let fixed = name.wrapping_add(8);
@@ -952,7 +952,7 @@ fn credits_tag(e: &mut Engine, this: Ptr<CreditsMenu>, text: u32, font: &mut u32
             let alpha = number_at(e, this, 0xc);
             let alpha = byte_fraction(e, alpha);
             advance(e, this, 0x10);
-            fn_00760bd0(e, this, text);
+            e.inline_helper().call(0x0076_0bd0, &args![this, text]);
             let image = credits_menu_create_image(
                 e,
                 this,
@@ -1193,14 +1193,14 @@ pub fn credits_menu_init_credits_root(e: &mut Engine, this: Ptr<CreditsMenu>) {
             {
                 let byte = text_byte(e, this, 0);
                 if byte == b'*' {
-                    fn_00760b40(e, this);
+                    e.inline_helper().call(0x0076_0b40, &args![this]);
                 } else if byte == b'<' {
                     advance(e, this, 1);
                     credits_tag(e, this, text, &mut font);
                 } else if byte < 0x20 {
                     advance(e, this, 1);
                 } else {
-                    fn_00760bd0(e, this, text);
+                    e.inline_helper().call(0x0076_0bd0, &args![this, text]);
                     let shape = e.with_stack(4, |e, width| {
                         e.mem.set_u32(width.addr(), 0x500);
                         let justification = e.get(this, CreditsMenu::iJustification);
@@ -1233,7 +1233,7 @@ pub fn credits_menu_init_credits_root(e: &mut Engine, this: Ptr<CreditsMenu>) {
                     next_line(e, this, font);
                 }
             }
-            fn_00760b40(e, this);
+            e.inline_helper().call(0x0076_0b40, &args![this]);
             advance(e, this, 1);
         }
         let data = e.get(this, CreditsMenu::pFileData);

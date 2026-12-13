@@ -1403,14 +1403,16 @@ pub fn fn_007d48a0(e: &mut Engine, this: Ptr<StartMenu>, dialog_mode: u32, layou
     let tile = list_highlighted(e, main_list);
     let sum = e.call(TILE_CHAIN_SUM_FA2, &args![tile]).f64();
     let second = float_to_int(e, sum).wrapping_sub(0x3c);
-    fn_007d49a0(
-        e,
-        this,
-        dialog_mode,
-        first as u32,
-        second as u32,
-        top as u32,
-        layout & 2 != 0,
+    e.inline_helper().call(
+        0x007d_49a0,
+        &args![
+            this,
+            dialog_mode,
+            first as u32,
+            second as u32,
+            top as u32,
+            layout & 2 != 0
+        ],
     );
 }
 
@@ -1459,13 +1461,15 @@ pub fn fn_007d49a0(
     e.vcall(confirm.addr(), 0x1c, &[]);
     e.call(OPTION_LIST_SET_ENABLED, &args![confirm, true]);
     let fade_value = e.global::<f32>(FADE_TARGET_VALUE);
-    start_menu_fade(
-        e,
-        this,
-        TILE_CONFIRM_CONTAINER,
-        true,
-        TRAIT_DEFAULT,
-        fade_value,
+    e.inline_helper().call(
+        0x007d_61e0,
+        &args![
+            this,
+            TILE_CONFIRM_CONTAINER,
+            true,
+            TRAIT_DEFAULT,
+            fade_value
+        ],
     );
 
     let container = tile_of(e, this, TILE_CONFIRM_CONTAINER);
@@ -1509,7 +1513,10 @@ pub fn fn_007d49a0(
             .bool()
         {
             let data = array_item(e, OPTIONS_ARRAY, index);
-            let item = list_box_option_add_item(e, confirm, data, 0, 0, 0);
+            let item = e
+                .inline_helper()
+                .call(0x007d_6ff0, &args![confirm, data, 0u32, 0u32, 0u32])
+                .ptr::<()>();
             let text_option = Ptr::<StartMenuOption>::new(array_item(e, OPTIONS_ARRAY, index));
             let text = e.get(text_option, StartMenuOption::pDisplayText);
             set_string(e, item, TRAIT_0FC4, text, true);
@@ -2166,7 +2173,7 @@ pub fn fn_007d5830(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
                 start_menu_fade(e, this, TILE_MAIN_TITLE, true, TRAIT_0FA9, 1.0);
                 e.call(FN_0078D2D0, &args![1u32]);
             } else if f64::from(alpha) == one {
-                fn_007d6550(e, this);
+                e.inline_helper().call(0x007d_6550, &args![this]);
                 let cell = e.call(SEED_CELL, &args![SEED_CELL_OBJECT]).u32();
                 let seed = e.mem.u32(cell);
                 let count = e
@@ -2209,7 +2216,7 @@ pub fn fn_007d5830(e: &mut Engine, this: Ptr<StartMenu>) -> bool {
             if e.call(DLC_ENUMERATION_STATE, &args![tile_menu]).u32() == 1 {
                 set_flag(e, this, FLAG_DLC_WAIT_MESSAGE, false);
                 e.call(DLC_FINISH, &[]);
-                fn_007d69f0(e);
+                e.inline_helper().call(0x007d_69f0, &args![]);
             }
         }
     }
@@ -2761,7 +2768,7 @@ pub fn fn_007d6550(e: &mut Engine, this: Ptr<StartMenu>) {
     if !get_flag(e, this, FLAG_SHOWING_CREDITS) {
         e.vcall(list_at(this, LIST_SAVE_LOAD).addr(), 0x1c, &[]);
         if !get_flag(e, this, FLAG_IIS_PREFADE) {
-            fn_007d6730(e, this);
+            e.inline_helper().call(0x007d_6730, &args![this]);
         }
         if !get_flag(e, this, FLAG_INGAME) {
             let utility = e.call(SYSTEM_UTILITY_INSTANCE, &[]).u32();
@@ -2778,7 +2785,7 @@ pub fn fn_007d6550(e: &mut Engine, this: Ptr<StartMenu>) {
             set_flag(e, this, FLAG_DLC_NEEDS_UPDATE, true);
             e.call(UPDATE_CAN_LOAD_STATUS, &args![this]);
         }
-        fn_007d3aa0(e, this);
+        e.inline_helper().call(0x007d_3aa0, &args![this]);
         set_flag(e, this, FLAG_OPTIONS_DIRTY, false);
     }
     if get_flag(e, this, FLAG_DONT_FORCE_BACK) {
@@ -2790,13 +2797,9 @@ pub fn fn_007d6550(e: &mut Engine, this: Ptr<StartMenu>) {
     if global == 0 || !(e.call(TES_GLOBAL_GET_VALUE, &args![global]).f64() > zero) {
         e.mem.set_u8(FLAG_BYTE_MAIN_LIST, 0);
         let fade_value = e.global::<f32>(FADE_TARGET_VALUE);
-        start_menu_fade(
-            e,
-            this,
-            TILE_MAIN_CONTAINER,
-            true,
-            TRAIT_DEFAULT,
-            fade_value,
+        e.inline_helper().call(
+            0x007d_61e0,
+            &args![this, TILE_MAIN_CONTAINER, true, TRAIT_DEFAULT, fade_value],
         );
         e.call(
             OPTION_LIST_SET_ENABLED,

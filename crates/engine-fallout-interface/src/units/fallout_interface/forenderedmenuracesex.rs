@@ -804,7 +804,7 @@ pub fn fn_007fdf40(e: &mut Engine, this: Ptr<FORenderedMenuRaceSex>) {
         let graph = e.call(SCENE_NODE_GETTER, &args![1u32]).u32();
         e.call(0x00b5_d180, &args![graph]);
         e.call(0x007f_b0b0, &args![me]);
-        forendered_menu_race_sex_light_button(e, this, u32::MAX);
+        e.inline_helper().call(0x007f_e950, &args![this, u32::MAX]);
         assign_pointer(e, me + 0x108, 0);
     });
 }

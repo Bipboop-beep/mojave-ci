@@ -305,7 +305,6 @@ const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
 const MENU_DESTRUCT: u32 = 0x00a1_c520;
 const CALENDAR_GET_DATE_STRING: u32 = 0x0086_7970;
 const PRINT_WARNING: u32 = 0x005b_5e40;
-const TUTORIAL_SHOW_MESSAGE: u32 = 0x0071_8630;
 const INITIALIZE_TABLINE: u32 = 0x0070_7be0;
 const LIST_BOX_GET_TILE_FOR: u32 = 0x007a_22d0;
 const SET_TILE_TEXTURE: u32 = 0x00bb_7a10;
@@ -682,9 +681,16 @@ pub fn map_menu_create(e: &mut Engine) -> u32 {
     }
     let menu_id = typed_call!(super::FAMILY, 0x0072_0df0, menu_manager::fn_00720df0(e));
     let manager = in_place::manager(e);
-    e.call(
-        TUTORIAL_SHOW_MESSAGE,
-        &args![manager.wrapping_add(0x4d4), 0x1au32, menu_id, 0x200u32],
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0071_8630,
+        crate::interface::menu_navigation::tutorial_manager_show_message(
+            e,
+            crate::word_as(manager.wrapping_add(0x4d4)),
+            crate::word_as(0x1au32),
+            crate::word_as(menu_id),
+            crate::word_as(0x200u32)
+        )
     );
     let names = TABLINE_ENTRIES.map(|entry| in_place::setting_text(e, entry));
     let tabline = map_tile(e, singleton(e), 17);

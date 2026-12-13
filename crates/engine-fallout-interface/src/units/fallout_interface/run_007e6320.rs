@@ -255,7 +255,7 @@ pub fn fn_007e6320(e: &mut Engine, prompt: u32, start_text: u32, text_check: u32
             let this = singleton(e);
             e.set(this, TextEditMenu::pTextCheck, text_check);
             let this = singleton(e);
-            fn_007e6700(e, this);
+            e.inline_helper().call(0x007e_6700, &args![this]);
             e.call(MENU_PREP_FOR_VISIBILITY, &args![menu, 0u32]);
             return true;
         }

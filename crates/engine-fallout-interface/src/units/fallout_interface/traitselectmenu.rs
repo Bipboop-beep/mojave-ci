@@ -200,14 +200,21 @@ pub fn trait_select_menu_create(e: &mut Engine) -> u32 {
         let class = e.vcall(me(e), 0x34, &args![]).u32();
         if class == e.call(0x007e_7d90, &[]).u32() {
             e.call(MENU_SET_MENU_TILE, &args![me(e), tile, 0u32]);
-            if !fn_007e7da0(e, Ptr::new(me(e))) {
+            let menu = me(e);
+            if !e
+                .inline_helper()
+                .call(0x007e_7da0, &args![Ptr::<()>::new(menu)])
+                .bool()
+            {
                 e.call(PRINT_FAILURE, &args![CREATION_FAILED_TEXT]);
                 return 0;
             }
             let zero = x87_store32(0.0);
             e.mem.set_u32(me(e) + 0x70, zero);
             e.mem.set_u32(me(e) + 0x74, zero);
-            trait_select_menu_set_button_as_highlighted(e, Ptr::new(me(e)), 0, 0);
+            let menu = me(e);
+            e.inline_helper()
+                .call(0x007e_8470, &args![Ptr::<()>::new(menu), 0i32, 0u8]);
             let now = e.call(CLOCK, &args![]).u32();
             e.mem.set_u32(me(e) + 0x84, now);
             // The handle local at `EBP - 0x2c`.
@@ -311,7 +318,10 @@ pub fn trait_select_menu_do_idle(e: &mut Engine, this: Ptr) {
             let value = e.call(TILE_GET_FLOAT, &args![scroll_bar(e), current]).f64();
             let target = x87_mul(value, e.global::<f64>(TENTH_DOUBLE));
             let delta = x87_store32(x87_sub(target, x87_m32(e.mem.u32(base + 0x70))));
-            trait_select_menu_scroll_form(e, this, f32::from_bits(x87_quiet_bits(delta)));
+            e.inline_helper().call(
+                0x007e_8310,
+                &args![this, f32::from_bits(x87_quiet_bits(delta))],
+            );
         }
     }
     if gamepad_active(e) && gamepad_active(e) {
@@ -365,7 +375,10 @@ pub fn trait_select_menu_do_idle(e: &mut Engine, this: Ptr) {
     if x87_load32(delta) < -x87_load32(step) {
         delta = x87_store32(-x87_load32(step));
     }
-    trait_select_menu_scroll_form(e, this, f32::from_bits(x87_quiet_bits(delta)));
+    e.inline_helper().call(
+        0x007e_8310,
+        &args![this, f32::from_bits(x87_quiet_bits(delta))],
+    );
 }
 
 // Translated from 007e81b0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -382,11 +395,11 @@ pub fn trait_select_menu_do_gamepad(
     let base = this.addr();
     match button.wrapping_sub(1) {
         0 => {
-            trait_select_menu_navigate(e, this, 1);
+            e.inline_helper().call(0x007e_85c0, &args![this, 1u8]);
             true
         }
         1 => {
-            trait_select_menu_navigate(e, this, 0);
+            e.inline_helper().call(0x007e_85c0, &args![this, 0u8]);
             true
         }
         8 => {

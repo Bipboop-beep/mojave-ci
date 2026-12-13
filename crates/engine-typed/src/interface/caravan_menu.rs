@@ -4644,8 +4644,6 @@ const METER_START: u32 = 0x0101_8f7c;
 const TILE_TEXT_TO_TRAIT: u32 = 0x00a0_1860;
 const SET_IN_CODE_TRAIT_NAME: u32 = 0x0107_0250;
 const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
-const TUTORIAL_SHOWN: u32 = 0x0071_8840;
-const TUTORIAL_MARK: u32 = 0x0071_85e0;
 const FORM_BY_EDITOR_ID: u32 = 0x0048_3a00;
 const HELP_EDITOR_ID: u32 = 0x0101_8dec;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
@@ -4971,7 +4969,15 @@ pub fn caravan_menu_create(
             e.call(MENU_PREP_FOR_VISIBILITY, &args![me(e), 0u32]);
             let interface = super::interface_cpp::in_place::manager(e);
             let tutorials = interface.wrapping_add(0x4d4);
-            if !e.call(TUTORIAL_SHOWN, &args![tutorials, 0x1eu32]).bool() {
+            if !engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0071_8840,
+                crate::interface::menu_navigation::interfacemanager_get_tutorial_message_count(
+                    e,
+                    crate::word_as(tutorials),
+                    crate::word_as(0x1eu32)
+                )
+            ) {
                 let form = e.call(FORM_BY_EDITOR_ID, &args![HELP_EDITOR_ID]).u32();
                 let message = e
                     .call(
@@ -4983,10 +4989,7 @@ pub fn caravan_menu_create(
                     let shown = e.call(TUTORIAL_MENU_CREATE, &args![message, 0u32]).u8();
                     e.set(me(e), CaravanMenu::bTutorial, shown);
                     let interface = super::interface_cpp::in_place::manager(e);
-                    e.call(
-                        TUTORIAL_MARK,
-                        &args![interface.wrapping_add(0x4d4), 0x1eu32],
-                    );
+                    engine_core::typed_call!(crate::interface::FAMILY, 0x0071_85e0, crate::interface::menu_navigation::interfacemanager_clear_tutorial_message_count(e, crate::word_as(interface.wrapping_add(0x4d4)), crate::word_as(0x1eu32)));
                     e.mem.set_u32(me(e).addr() + TUTORIAL_INDEX, 0x1e);
                 }
             }

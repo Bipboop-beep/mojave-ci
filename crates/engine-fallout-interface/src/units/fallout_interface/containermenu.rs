@@ -682,7 +682,8 @@ fn finish_create(e: &mut Engine, root: u32, interface: u32, reference: u32, mode
     }
     e.set(menu(e), ContainerMenu::pContainerRef, reference);
     e.set(menu(e), ContainerMenu::eContainerMode, mode);
-    container_menu_init_container_mode(e, menu(e));
+    let container = menu(e);
+    e.inline_helper().call(0x0075_bc80, &args![container]);
     let label_trait = e
         .call(TILE_TEXT_TO_TRAIT, &args![TAB_LABEL_TRAIT_NAME])
         .i32();
@@ -750,7 +751,9 @@ pub fn container_menu_close(e: &mut Engine) {
     match e.get(menu(e), ContainerMenu::eContainerMode) {
         1 => {
             let reference = e.get(menu(e), ContainerMenu::pContainerRef);
-            container_menu_play_container_sound(e, menu(e), reference, 0);
+            let container = menu(e);
+            e.inline_helper()
+                .call(0x0075_baf0, &args![container, reference, 0u8]);
         }
         2 => {
             let reference = e.get(menu(e), ContainerMenu::pContainerRef);
@@ -771,7 +774,9 @@ pub fn container_menu_close(e: &mut Engine) {
                 );
             }
             let reference = e.get(menu(e), ContainerMenu::pContainerRef);
-            container_menu_play_container_sound(e, menu(e), reference, 0);
+            let container = menu(e);
+            e.inline_helper()
+                .call(0x0075_baf0, &args![container, reference, 0u8]);
         }
         4 => {
             if !e.call(STATE_TEST_011F2250, &args![0x011f_2250u32]).bool() {
@@ -907,16 +912,17 @@ pub fn container_menu_init_container_mode(e: &mut Engine, this: Ptr<ContainerMen
             if e.get(this, ContainerMenu::pContainerRef) != 0 {
                 let reference = e.get(this, ContainerMenu::pContainerRef);
                 let name = e.call(REFERENCE_NAME, &args![reference]).u32();
-                container_menu_set_container_title(e, this, name);
+                e.inline_helper().call(0x0075_e8c0, &args![this, name]);
                 let reference = e.get(this, ContainerMenu::pContainerRef);
-                container_menu_play_container_sound(e, this, reference, 1);
+                e.inline_helper()
+                    .call(0x0075_baf0, &args![this, reference, 1u8]);
             }
         }
         3 => {
             if e.get(this, ContainerMenu::pContainerRef) != 0 {
                 let reference = e.get(this, ContainerMenu::pContainerRef);
                 let name = e.call(REFERENCE_NAME, &args![reference]).u32();
-                container_menu_set_container_title(e, this, name);
+                e.inline_helper().call(0x0075_e8c0, &args![this, name]);
                 play_named_sound(e, COMPANION_SOUND);
                 e.call(DIALOG_SERVICE_START, &args![]);
                 play_bark(e, COMPANION_OPEN_TOPIC);
@@ -933,7 +939,7 @@ pub fn container_menu_init_container_mode(e: &mut Engine, this: Ptr<ContainerMen
                 let player = player_actor(e);
                 let weapon = e.call(ACTOR_GET_CURRENT_WEAPON, &args![player]).u32();
                 let name = e.call(NAME_OF, &args![weapon.wrapping_add(0x30)]).u32();
-                container_menu_set_container_title(e, this, name);
+                e.inline_helper().call(0x0075_e8c0, &args![this, name]);
             }
             for offset in [0x50u32, 0x28, 0x30, 0x3c, 0x44] {
                 let tile = tile_at(e, this.addr(), offset);

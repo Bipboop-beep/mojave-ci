@@ -952,17 +952,17 @@ pub fn fn_00788ab0(e: &mut Engine, this: Ptr<LoadingMenu>, location: u32) {
         e.call(0x0078_aec0, &engine_core::args![this]);
     }
     e.set(this, LoadingMenu::pLocation, Ptr::new(location));
-    loading_menu_make_load_screen_list(e, this);
+    e.inline_helper().call(0x0078_a5a0, &args![this]);
     e.set(this, LoadingMenu::pLocation, Ptr::new(location));
     let swap = now(e);
     e.set(this, LoadingMenu::uiNextBackgroundSwap, swap);
     for _ in 0..2 {
         let count = e.get(this, LoadingMenu::m_SlideCount);
         e.set(this, LoadingMenu::m_SlideCount, count.wrapping_add(1));
-        fn_0078a280(e, this, 0);
-        fn_0078a9f0(e, this);
-        fn_0078a3e0(e, this, 0);
-        fn_0078abd0(e, this);
+        e.inline_helper().call(0x0078_a280, &args![this, 0u32]);
+        e.inline_helper().call(0x0078_a9f0, &args![this]);
+        e.inline_helper().call(0x0078_a3e0, &args![this, 0u32]);
+        e.inline_helper().call(0x0078_abd0, &args![this]);
     }
     set_flag(e, this, 3, 0);
     decals_begin(e);
@@ -999,7 +999,7 @@ pub fn loading_menu_create(
     if existing != 0 {
         let menu = Ptr::<LoadingMenu>::new(e.mem.u32(MENU_INSTANCE));
         set_flag(e, menu, 3, 1);
-        fn_00788ab0(e, menu, location);
+        e.inline_helper().call(0x0078_8ab0, &args![menu, location]);
         let menu = Ptr::<LoadingMenu>::new(e.mem.u32(MENU_INSTANCE));
         set_flag(e, menu, 10, hidden_flag);
         return existing;
@@ -1018,15 +1018,15 @@ pub fn loading_menu_create(
             e.mem.set_u32(MENU_INSTANCE, menu);
             let me = Ptr::<LoadingMenu>::new(menu);
             e.call(INIT_ENTER, &args![me]);
-            fn_00788f30(e, me);
-            fn_00788f80(e, me);
-            fn_00789080(e, me);
-            fn_00788fe0(e, me);
+            e.inline_helper().call(0x0078_8f30, &args![me]);
+            e.inline_helper().call(0x0078_8f80, &args![me]);
+            e.inline_helper().call(0x0078_9080, &args![me]);
+            e.inline_helper().call(0x0078_8fe0, &args![me]);
             e.call(GROUP_VISIBLE_0078B6A0, &args![me, 0u32]);
             e.call(GROUP_VISIBLE_0078B6F0, &args![me, 0u32]);
             e.call(GROUP_VISIBLE_0078B650, &args![me, 0u32]);
             e.call(GROUP_VISIBLE_0078B7C0, &args![me, 0u32]);
-            loading_menu_create_impl(e, me, location);
+            e.inline_helper().call(0x0078_90e0, &args![me, location]);
             set_flag(e, me, 10, hidden_flag);
             if e.mem.u32(LOADING_THREAD) == 0 {
                 let block = e.call(OPERATOR_NEW, &args![0x4cu32]).u32();
@@ -1390,10 +1390,12 @@ pub fn loading_menu_update(e: &mut Engine, this: Ptr<LoadingMenu>) {
             set_tile_int(e, fade_b, 0xfa9, alpha);
         }
         let current = e.get(this, LoadingMenu::pCurrentLoadScreen).addr();
-        fn_0078afc0(e, this, current, incoming, 1);
+        e.inline_helper()
+            .call(0x0078_afc0, &args![this, current, incoming, 1i32]);
         let next = e.get(this, LoadingMenu::pNextLoadScreen).addr();
         let next_screen = node_item(e, next);
-        fn_0078afc0(e, this, next_screen, outgoing, 2);
+        e.inline_helper()
+            .call(0x0078_afc0, &args![this, next_screen, outgoing, 2i32]);
         e.mem.set_u8(DO_TILE_UPDATE, 1);
     }
     let elapsed = time.wrapping_sub(e.get(this, LoadingMenu::m_TileCrossFadeStartTime));
@@ -2107,10 +2109,22 @@ pub fn fn_0078afc0(e: &mut Engine, this: Ptr<LoadingMenu>, item: u32, value: f32
         return;
     }
     match e.call(LOAD_SCREEN_TYPE, &args![item]).u32() {
-        1 => fn_0078b360(e, this, value, mode),
-        2 => fn_0078b190(e, this, value, mode),
-        3 => fn_0078b220(e, this, value, mode),
-        4 => fn_0078b100(e, this, value, mode),
+        1 => {
+            e.inline_helper()
+                .call(0x0078_b360, &args![this, value, mode]);
+        }
+        2 => {
+            e.inline_helper()
+                .call(0x0078_b190, &args![this, value, mode]);
+        }
+        3 => {
+            e.inline_helper()
+                .call(0x0078_b220, &args![this, value, mode]);
+        }
+        4 => {
+            e.inline_helper()
+                .call(0x0078_b100, &args![this, value, mode]);
+        }
         _ => {}
     }
 }
@@ -2461,12 +2475,20 @@ pub fn fn_0078bb60(e: &mut Engine, this: Ptr<LoadingMenu>, item: u32) {
     }
     if e.call(LOAD_SCREEN_TYPE_FOLDED, &args![item]).u32() != 0 {
         let data = e.call(0x0078_bc60, &engine_core::args![item]).u32();
-        loading_menu_calc_load_screen_type_text_window_faces(e, this, data);
+        e.inline_helper().call(0x0078_b9b0, &args![this, data]);
         match e.call(LOAD_SCREEN_TYPE, &args![item]).u32() {
-            1 => fn_0078c210(e, this, data),
-            2 => fn_0078bf80(e, this, data),
-            3 => fn_0078c770(e, this, data),
-            4 => loading_menu_init_stats_tiles_settings(e, this, data),
+            1 => {
+                e.inline_helper().call(0x0078_c210, &args![this, data]);
+            }
+            2 => {
+                e.inline_helper().call(0x0078_bf80, &args![this, data]);
+            }
+            3 => {
+                e.inline_helper().call(0x0078_c770, &args![this, data]);
+            }
+            4 => {
+                e.inline_helper().call(0x0078_bc80, &args![this, data]);
+            }
             _ => {}
         }
     }

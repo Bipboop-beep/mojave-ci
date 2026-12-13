@@ -129,7 +129,6 @@ const NEW_TIMER: u32 = 0x0071_64c0;
 /// The menus' creators `ReloadMenu` calls that no family types.
 const HUD_MAIN_MENU_CREATE: u32 = 0x0076_bfe0;
 const START_MENU_CREATE: u32 = 0x007c_b7d0;
-const LOADING_MENU_CREATE: u32 = 0x0078_8cc0;
 const LEVEL_UP_MENU_CREATE: u32 = 0x0078_4c80;
 const CONTAINER_MENU_CREATE: u32 = 0x0075_b310;
 const BOOK_MENU_CREATE: u32 = 0x0073_ad50;
@@ -1232,7 +1231,16 @@ pub fn menu_manager_reload_menu(e: &mut Engine, _this: Ptr, class: u32) -> u32 {
         return menu_by_class(e, START_MENU_CLASS as i32);
     }
     match class {
-        0x3ef => e.call(LOADING_MENU_CREATE, &args![0u32, 1u32, 0u32]).u32(),
+        0x3ef => engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0078_8cc0,
+            crate::interface::menu_navigation::loading_menu_create(
+                e,
+                crate::word_as(0u32),
+                crate::word_as(1u32),
+                crate::word_as(0u32)
+            )
+        ),
         0x403 => e.call(LEVEL_UP_MENU_CREATE, &args![]).u32(),
         0x3f0 => {
             let open = menu_by_class(e, 0x3f0);

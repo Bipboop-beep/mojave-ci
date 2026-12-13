@@ -662,7 +662,7 @@ pub fn special_book_menu_do_gamepad(
     {
         return false;
     }
-    let selected = fn_007ca030(e, this);
+    let selected = e.inline_helper().call(0x007c_a030, &args![this]).i32();
     match button {
         3 | 9 => {
             if selected != -1
@@ -743,11 +743,17 @@ pub fn special_book_menu_do_click(e: &mut Engine, this: Ptr, button: u32, _unuse
             let increase = button == 2;
             let mut value = 0i32;
             let mut base_value = 0i32;
-            if fn_007ca030(e, this) != -1 {
-                let index = fn_007ca030(e, this) as u32;
+            if e.inline_helper().call(0x007c_a030, &args![this]).i32() != -1 {
+                let index = e.inline_helper().call(0x007c_a030, &args![this]).i32() as u32;
                 value = player_value(e, index);
-                change_value(e, this, |e| fn_007ca030(e, this) as u32, value, increase);
-                let index = fn_007ca030(e, this) as u32;
+                change_value(
+                    e,
+                    this,
+                    |e| e.inline_helper().call(0x007c_a030, &args![this]).i32() as u32,
+                    value,
+                    increase,
+                );
+                let index = e.inline_helper().call(0x007c_a030, &args![this]).i32() as u32;
                 base_value = player_base_value(e, index);
             } else if e.call(INTERFACE_TEST_004B71D0, &args![]).bool()
                 && e.mem.i32(base + STATE) == 8
@@ -1827,7 +1833,11 @@ pub fn fn_007ca8a0(e: &mut Engine, item: u32) {
 /// Unnamed in the engine map (`cdecl`, a button; the all-done refresh): its property shows
 /// the texture at +0x1d0 while points are left, else the one at +0x1cc.
 pub fn fn_007ca8e0(e: &mut Engine, item: u32) {
-    let used = special_book_menu_get_total_points_used(e, Ptr::new(book(e)));
+    let book_menu = book(e);
+    let used = e
+        .inline_helper()
+        .call(0x0079_4d80, &args![Ptr::<()>::new(book_menu)])
+        .u32();
     let offset = if (used as i32) < e.mem.i32(book(e) + AVAILABLE_POINTS) {
         0x1d0
     } else {
@@ -1859,8 +1869,8 @@ pub fn special_book_menu_decrease_actor_value(e: &mut Engine, item: u32) {
         let player = e.mem.u32(PLAYER);
         e.call(SET_ACTOR_BASE_VALUE, &args![player, index, changed]);
     }
-    let book_menu = Ptr::new(book(e));
-    special_book_menu_refresh_page(e, book_menu);
+    let book_menu = Ptr::<()>::new(book(e));
+    e.inline_helper().call(0x007c_acd0, &args![book_menu]);
 }
 
 // Translated from 007caa80 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1878,7 +1888,11 @@ pub fn special_book_menu_increase_actor_value(e: &mut Engine, item: u32) {
         if value < 10 {
             play_sound_held(e, SPECIAL_NUMBER_SOUND);
         }
-        let used = special_book_menu_get_total_points_used(e, Ptr::new(book(e)));
+        let book_menu = book(e);
+        let used = e
+            .inline_helper()
+            .call(0x0079_4d80, &args![Ptr::<()>::new(book_menu)])
+            .u32();
         if (used as i32) < e.mem.i32(book(e) + AVAILABLE_POINTS) {
             let changed = e
                 .call(CLAMP_HIGH_004A8F20, &args![value.wrapping_add(1), 10u32])
@@ -1887,8 +1901,8 @@ pub fn special_book_menu_increase_actor_value(e: &mut Engine, item: u32) {
             e.call(SET_ACTOR_BASE_VALUE, &args![player, index, changed]);
         }
     }
-    let book_menu = Ptr::new(book(e));
-    special_book_menu_refresh_page(e, book_menu);
+    let book_menu = Ptr::<()>::new(book(e));
+    e.inline_helper().call(0x007c_acd0, &args![book_menu]);
 }
 
 /// The page buttons' turn: with a book whose last turn finished, `TurnPage(forward)` and
@@ -1922,9 +1936,13 @@ pub fn fn_007cabf0(e: &mut Engine, _unused_1: u32) {
 /// book (`Close`) when every point is spent, else plays `"UIActivateNothing"`.
 pub fn fn_007cac30(e: &mut Engine, _unused_1: u32) {
     if book(e) != 0 {
-        let used = special_book_menu_get_total_points_used(e, Ptr::new(book(e)));
+        let book_menu = book(e);
+        let used = e
+            .inline_helper()
+            .call(0x0079_4d80, &args![Ptr::<()>::new(book_menu)])
+            .u32();
         if used == e.mem.u32(book(e) + AVAILABLE_POINTS) {
-            special_book_menu_close(e);
+            e.inline_helper().call(0x007c_6120, &args![]);
             return;
         }
     }

@@ -640,7 +640,13 @@ pub fn char_gen_menu_init_skill_list(e: &mut Engine, this: Ptr<CharGenMenu>) {
 fn add_skill(e: &mut Engine, this: Ptr<CharGenMenu>, value: u32) {
     let menu = this.addr();
     let name = e.call(ACTOR_VALUE_NAME, &args![value]).u32();
-    let tile = list_box_actor_value_add_item(e, Ptr::new(menu + ITEM_LIST), value, name, 0, 0);
+    let tile = e
+        .inline_helper()
+        .call(
+            0x0075_4690,
+            &args![Ptr::<()>::new(menu + ITEM_LIST), value, name, 0u32, 0u32],
+        )
+        .u32();
     let player = e.global::<u32>(PLAYER);
     // The player's object at +0xa4, slot +0x1c, asked for `value` (an
     // integer value of the actor value; the slot's name is not confirmed).
@@ -1110,7 +1116,13 @@ pub fn char_gen_menu_init_attribute_list(e: &mut Engine, this: Ptr<CharGenMenu>)
             .call(ACTOR_VALUE_FROM_SECTION, &args![0u32, index & 0xff])
             .u32();
         let name = e.call(ACTOR_VALUE_NAME, &args![value]).u32();
-        let tile = list_box_actor_value_add_item(e, Ptr::new(menu + ITEM_LIST), value, name, 0, 0);
+        let tile = e
+            .inline_helper()
+            .call(
+                0x0075_4690,
+                &args![Ptr::<()>::new(menu + ITEM_LIST), value, name, 0u32, 0u32],
+            )
+            .u32();
         let player = e.global::<u32>(PLAYER);
         // The player's object at +0xa4, slot +0x1c, asked for `value` (an
         // integer value of the actor value; the slot's name is not confirmed).
@@ -1122,7 +1134,7 @@ pub fn char_gen_menu_init_attribute_list(e: &mut Engine, this: Ptr<CharGenMenu>)
         set_trait_from_int(e, tile, base_trait, points);
         let added = e.global::<u32>(TRAIT_ADDED_VALUE);
         set_float_bits(e, tile, added, 0);
-        char_gen_menu_set_display_string(e, this, tile);
+        e.inline_helper().call(0x0075_45a0, &args![this, tile]);
         if e.get(this, CharGenMenu::bOnlyAddValues) == 0 {
             let spent = e.get(this, CharGenMenu::iCurrPoints);
             e.set(

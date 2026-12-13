@@ -854,6 +854,7 @@ fn radiation_stage_change_calls_the_player_step_and_messages() {
         };
         vec![owner, 3, case.word(0), case.word(1)]
     })
+    .goes_by_address(&[0x0077_38c0])
     .run()
     .assert_same();
 }

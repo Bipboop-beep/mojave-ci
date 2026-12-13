@@ -72,7 +72,7 @@ fn component_static_trait(e: &mut Engine, guard: u32, slot: u32) -> u32 {
     e.mem.u32(slot)
 }
 
-fn component_word_at_four(e: &mut Engine, object: u32) -> u32 {
+pub(super) fn component_word_at_four(e: &mut Engine, object: u32) -> u32 {
     engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
         0x0072_6070,
@@ -80,7 +80,7 @@ fn component_word_at_four(e: &mut Engine, object: u32) -> u32 {
     )
 }
 
-fn component_set_int(e: &mut Engine, tile: u32, trait_id: u32, value: u32) {
+pub(super) fn component_set_int(e: &mut Engine, tile: u32, trait_id: u32, value: u32) {
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x0070_0320,
@@ -97,7 +97,7 @@ fn component_is_visible(e: &mut Engine, tile: u32) -> bool {
     e.call(0x00a0_40a0, &args![tile]).bool()
 }
 
-fn component_add_user_trait(e: &mut Engine, name: u32) -> u32 {
+pub(super) fn component_add_user_trait(e: &mut Engine, name: u32) -> u32 {
     e.call(0x00a0_0940, &args![name, u32::MAX]).u32()
 }
 
@@ -131,7 +131,7 @@ fn component_delete_object(e: &mut Engine, object: u32) {
     }
 }
 
-fn component_hud_trait(e: &mut Engine, hud_tile: u32, trait_id: u32, value: u32) {
+pub(super) fn component_hud_trait(e: &mut Engine, hud_tile: u32, trait_id: u32, value: u32) {
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x0070_0320,
@@ -171,7 +171,7 @@ fn component_set_tile_value(e: &mut Engine, tile: u32, id: u32, value: f32, flag
     engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(tile), crate::word_as(id), crate::word_as(value), crate::word_as(flag)); words tile, id, value, flag);
 }
 
-fn component_setting_string(e: &mut Engine, setting: u32) -> u32 {
+pub(super) fn component_setting_string(e: &mut Engine, setting: u32) -> u32 {
     engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x0040_3df0,
@@ -183,11 +183,11 @@ fn component_set_tile_string(e: &mut Engine, tile: u32, id: u32, text: u32, flag
     engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_1350, crate::dispatch::tile::set_string(e, crate::word_as(tile), crate::word_as(id), crate::word_as(text), crate::word_as(flag)); words tile, id, text, flag);
 }
 
-fn component_set_flag(e: &mut Engine, this: Ptr, bit: u32, value: u8) {
+pub(super) fn component_set_flag(e: &mut Engine, this: Ptr, bit: u32, value: u8) {
     engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0045_8080, crate::cell_refs::tes_p2::fn_00458080(e, crate::word_as(this), crate::word_as(bit), crate::word_as(value)); words this, bit, value);
 }
 
-fn component_show_texture(e: &mut Engine, property: u32, texture: u32) {
+pub(super) fn component_show_texture(e: &mut Engine, property: u32, texture: u32) {
     const SLOT: u32 = 0xf0;
     e.vcall(property, SLOT, &args![0u32, 0u32, texture]);
 }
@@ -200,7 +200,7 @@ fn component_get_float(e: &mut Engine, tile: u32, id: u32) -> f32 {
     )
 }
 
-fn component_set_int_2(e: &mut Engine, tile: u32, id: u32, value: u32) {
+pub(super) fn component_set_int_2(e: &mut Engine, tile: u32, id: u32, value: u32) {
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x0070_0320,
@@ -266,7 +266,7 @@ fn component_set_cursor_fade(e: &mut Engine, value: u32) {
     engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(cursor), crate::word_as(ARGUMENT), crate::word_as(value), 1u8); words cursor, ARGUMENT, value, 1u32);
 }
 
-fn component_show_texture_2(e: &mut Engine, node: u32, texture: u32) {
+pub(super) fn component_show_texture_2(e: &mut Engine, node: u32, texture: u32) {
     const SLOT: u32 = 0xf0;
     e.vcall(node, SLOT, &args![0u32, 0u32, texture]);
 }
@@ -327,7 +327,7 @@ fn component_fade(e: &mut Engine, menu: Ptr, kind: u32, flag: u32) {
     e.call(0x007d_61e0, &args![menu, kind, flag, RECORD, minus_one]);
 }
 
-fn component_menu_exists_with_flag(e: &mut Engine, bits: u32) -> bool {
+pub(super) fn component_menu_exists_with_flag(e: &mut Engine, bits: u32) -> bool {
     const START_MENU: u32 = 0x011d_aac0;
     let menu = Ptr::<()>::new(e.mem.u32(START_MENU));
     (!menu.is_null()) && component_menu_flag(e, menu, bits)
@@ -395,7 +395,7 @@ fn component_show_save_message(e: &mut Engine, title_setting: u32) {
     );
 }
 
-fn component_get_flag(e: &mut Engine, menu: Ptr, mask: u32) -> bool {
+pub(super) fn component_get_flag(e: &mut Engine, menu: Ptr, mask: u32) -> bool {
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x004a_4080,
@@ -403,7 +403,7 @@ fn component_get_flag(e: &mut Engine, menu: Ptr, mask: u32) -> bool {
     )
 }
 
-fn component_set_flag_2(e: &mut Engine, menu: Ptr, mask: u32, on: bool) {
+pub(super) fn component_set_flag_2(e: &mut Engine, menu: Ptr, mask: u32, on: bool) {
     engine_core::typed_call!(crate::interface::FAMILY, 0x0075_f6f0, crate::interface::methods::creditsmenu_set_step(e, crate::word_as(menu), crate::word_as(mask), crate::word_as(on)); words menu, mask, on);
 }
 
@@ -417,7 +417,7 @@ fn component_controls(e: &mut Engine) -> u32 {
     )
 }
 
-fn component_set_int_3(e: &mut Engine, tile: Ptr, trait_id: u32, value: i32) {
+pub(super) fn component_set_int_3(e: &mut Engine, tile: Ptr, trait_id: u32, value: i32) {
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x0070_0320,
@@ -485,7 +485,7 @@ fn component_list_tile_at(e: &mut Engine, list: Ptr, index: i32) -> u32 {
     e.vcall(list.addr(), SLOT, &args![index, 0u32]).u32()
 }
 
-fn component_set_trait_from_int(e: &mut Engine, tile: u32, trait_id: i32, value: i32) {
+pub(super) fn component_set_trait_from_int(e: &mut Engine, tile: u32, trait_id: i32, value: i32) {
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x0070_0320,
@@ -509,7 +509,7 @@ fn component_menu_creation_failed(e: &mut Engine) {
     e.call(0x007e_bd50, &[]);
 }
 
-fn component_assign_pointer(e: &mut Engine, slot: u32, value: u32) {
+pub(super) fn component_assign_pointer(e: &mut Engine, slot: u32, value: u32) {
     engine_core::typed_call!(
         crate::scene::FAMILY,
         0x0066_b0d0,
@@ -954,7 +954,14 @@ pub fn list_box_terminal_menu_item_highlight(e: &mut Engine, this: Ptr, tile: u3
         this.byte_add(P_HIGHLIGHTED_ITEM).addr(),
         (Ptr::<()>::new(tile)).addr(),
     );
-    e.call(0x0075_abd0, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0075_abd0,
+        crate::interface::menu_navigation::list_box_terminal_menu_item_update_highlight_box_pos(
+            e,
+            crate::word_as(this)
+        )
+    );
     true
 }
 

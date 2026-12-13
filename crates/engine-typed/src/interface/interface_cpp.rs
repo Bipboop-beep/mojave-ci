@@ -300,7 +300,6 @@ const MENU_STATE_HIDDEN: u32 = 4;
 /// tabs last made visible (`0x1771`); the visibility functions write the id
 /// they show.
 const TRAIT_CURRENT_MENU: i32 = 0x1771;
-const PIPBOY_REFRESH: u32 = 0x007f_8a80;
 /// Takes the object and a tab number.
 const PIPBOY_SELECT_TAB: u32 = 0x007f_a010;
 /// `BSString::dtor` (`004037d0`) of the 8-byte string local.
@@ -333,7 +332,6 @@ const DISPATCH_MESSAGE: u32 = 0x00fd_f294;
 /// The window message the pump fills (`MSG`, 0x1c bytes).
 const MESSAGE_SIZE: u32 = 0x1c;
 const INVENTORY_UPDATE_MENU: u32 = 0x0078_2a90;
-const INVENTORY_SAVE_PAGE_STATE: u32 = 0x0077_ffd0;
 
 /// A tile's trait value (`Tile::GetFloat`, `00a011b0`, the dispatch family's), its float widened.
 fn tile_value(e: &mut Engine, tile: u32, id: i32) -> f64 {
@@ -597,7 +595,14 @@ pub fn fn_007027b0(e: &mut Engine, menu_id: i32) -> u8 {
 /// When the manager is ready: `InterfaceManager::PreIdleStuff` (Xbox PDB).
 pub fn fn_007027e0(e: &mut Engine) {
     if let Some(manager) = ready_manager(e) {
-        e.call(0x0070_b8f0, &args![manager]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_b8f0,
+            crate::interface::menu_navigation::interface_manager_pre_idle_stuff(
+                e,
+                crate::word_as(manager)
+            )
+        );
     }
 }
 
@@ -1053,7 +1058,11 @@ fn set_current_menu(e: &mut Engine, manager: u32, menu_id: i32) {
 /// refresh, as the exe does).
 fn refresh_pipboy_tab(e: &mut Engine, manager: u32, tab: u32) {
     let pipboy = in_place::pipboy(e, manager);
-    e.call(PIPBOY_REFRESH, &args![pipboy]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007f_8a80,
+        crate::interface::menu_navigation::fopipboymanager_invoke_value(e, crate::word_as(pipboy))
+    );
     let pipboy = in_place::pipboy(e, manager);
     e.call(PIPBOY_SELECT_TAB, &args![pipboy, tab]);
 }
@@ -2169,7 +2178,11 @@ pub fn interface_set_inventory_menu_visible(
         call_if_pipboy_query(e, manager, 0x0078_2470);
     } else if visible && inventory != 0 {
         menu_fade_out(e, inventory);
-        e.call(INVENTORY_SAVE_PAGE_STATE, &[]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0077_ffd0,
+            crate::interface::menu_navigation::inventory_menu_save_page_state(e)
+        );
     }
 }
 

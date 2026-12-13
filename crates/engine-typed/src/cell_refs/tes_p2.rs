@@ -539,7 +539,15 @@ pub fn fn_00458180(e: &mut Engine, form: Ptr) {
     let menu: u32 = e.global(LOADING_MENU);
     if menu != 0 && !form.is_null() && e.mem.u32(menu + 0x1e8) == 0 {
         typed_call!(FAMILY, 0x0045_81c0, fn_004581c0(e, 1));
-        e.call(0x0078_8ab0, &args![menu, form]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0078_8ab0,
+            crate::interface::menu_navigation::loadingmenu_update_suspend_background_thread(
+                e,
+                crate::word_as(menu),
+                crate::word_as(form)
+            )
+        );
     }
 }
 

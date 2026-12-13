@@ -421,8 +421,12 @@ const CALLEES: &[u32] = &[
     0x0078_4a40,
     0x0078_4c80,
     0x0078_8440,
-    0x0078_8cc0,
     0x0078_a260,
+    0x0078_a280,
+    0x0078_a3e0,
+    0x0078_a5a0,
+    0x0078_a9f0,
+    0x0078_abd0,
     0x0078_d930,
     0x0078_db00,
     0x0078_e7c0,
@@ -14422,8 +14426,9 @@ const RANGES_CALLEES: &[u32] = &[
     0x00481090, 0x004839c0, 0x0048f200, 0x004bddd0, 0x004bf220, 0x004bf4b0, 0x004c69f0, 0x004de490,
     0x004ede70, 0x00575610, 0x0057bd10, 0x005ae3d0, 0x005f36f0, 0x0066b0d0, 0x006d2c40, 0x006ffe10,
     0x00759f20, 0x007613f0, 0x00761470, 0x007642f0, 0x0076bda0, 0x00786bb0, 0x0078b9b0, 0x007ab7c0,
-    0x007ab9a0, 0x007e6320, 0x007fad10, 0x0083e590, 0x008454f0, 0x0096afc0, 0x00a00940, 0x00ec43fb,
-    0x00ec5fce, 0x00ec782f,
+    0x007ab9a0, 0x007fad10, 0x0083e590, 0x008454f0, 0x0096afc0, 0x00a00940, 0x00a011b0, 0x00a011f0,
+    0x00a012d0, 0x00a01350, 0x00a01530, 0x00a01b00, 0x00a03c90, 0x00a1dc20, 0x00a1dc70, 0x00ec43fb,
+    0x00ec5fce, 0x00ec62c0, 0x00ec782f,
 ];
 
 #[test]
@@ -16905,10 +16910,8 @@ fn repair_menu_init_repair_menu_diff() {
         // The repair list's vtable: the arena's stand-ins.
         e.mem.set_u32(arena::object(3) + 0x5c, arena::VTABLES);
         e.mem.set_u8(0x011d_8a84, 0);
+        // The interface's sound helper: a double, so its own walk of the random world stays out.
         e.register_double(0x004b_71d0, |_, _| Ret::default());
-        // The tutorial message shown and the interface's sound helper: doubles, so their own
-        // walks of the random world stay out.
-        e.register_double(0x0071_8630, |_, _| Ret::default());
         // The interface manager is not ready: the show/hide helper returns at once, as its
         // translation does.
         let manager = e.mem.u32(0x011d_8a80);
@@ -17377,3 +17380,6 @@ fn menu_console_on_enter_menu_mode_diff() {
     .run()
     .assert_same();
 }
+
+#[path = "typed_interface/menu_navigation.rs"]
+mod menu_navigation;

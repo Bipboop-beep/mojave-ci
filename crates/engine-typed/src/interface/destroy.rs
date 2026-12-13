@@ -314,7 +314,11 @@ pub fn bs_simple_array_message_menu_entry_scalar_deleting_destructor(
 
 // Typed from 007ac530
 pub fn race_sex_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x007a_c560, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007a_c560,
+        crate::interface::menu_navigation::race_sex_menu_destructor(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 

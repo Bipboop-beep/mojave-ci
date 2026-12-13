@@ -2466,7 +2466,10 @@ pub fn hud_main_menu_update_actor_value(e: &mut Engine, this: Ptr<HUDMainMenu>, 
             };
             let ratio = e.call(0x0040_ebd0, &args![ratio, 1.0_f32]).f32();
             let meter = e.mem.u32(tile(this, 7));
-            hud_main_menu_update_meter(e, Ptr::new(meter), ratio, 1, 0, 0);
+            e.inline_helper().call(
+                0x0077_48b0,
+                &args![Ptr::<()>::new(meter), ratio, 1i32, 0i32, 0i32],
+            );
         }
         0x10 => {
             let maximum = e.vcall(actor_values, 0x20, &args![value]).f32();
@@ -2483,7 +2486,16 @@ pub fn hud_main_menu_update_actor_value(e: &mut Engine, this: Ptr<HUDMainMenu>, 
             let should_animate = !e.vcall(player, 0x22c, &args![0_u32]).bool();
             let menu = e.mem.u32(0x011d_96c0);
             let meter = e.mem.u32(menu + 0x2c);
-            hud_main_menu_update_meter(e, Ptr::new(meter), ratio, 0, i32::from(should_animate), 0);
+            e.inline_helper().call(
+                0x0077_48b0,
+                &args![
+                    Ptr::<()>::new(meter),
+                    ratio,
+                    0i32,
+                    i32::from(should_animate),
+                    0i32
+                ],
+            );
         }
         _ => {}
     }
@@ -3018,7 +3030,9 @@ pub fn hud_main_menu_display_quest_reminder(e: &mut Engine, quest: Ptr) {
     if menu == 0 || quest.is_null() {
         return;
     }
-    if hud_main_menu_are_objectives_showing(e, Ptr::new(menu))
+    if e.inline_helper()
+        .call(0x0077_3650, &args![Ptr::<()>::new(menu)])
+        .bool()
         || !typed_call!(
             leaf::FAMILY,
             0x0082_56d0,
@@ -3116,7 +3130,10 @@ pub fn hud_main_menu_set_radiation_level(e: &mut Engine, radiation: f32, accumul
             });
             e.call(0x00ad_8830, &args![sound, 0_u32]);
         }
-        hud_main_menu_update_radiation_meter_conditions(e, Ptr::new(menu), radiation, accumulated);
+        e.inline_helper().call(
+            0x0077_37c0,
+            &args![Ptr::<()>::new(menu), radiation, accumulated],
+        );
     }
 }
 
@@ -6066,10 +6083,10 @@ pub fn hud_main_menu_update_quest_text(e: &mut Engine, this: Ptr<HUDMainMenu>) {
     }
     e.call(0x0071_78a0, &args![]);
     let queue: Ptr = Ptr::new(e.mem.u32(0x011d_96bc));
-    if !hud_main_menu_is_quest_name_showing(e, this)
+    if !e.inline_helper().call(0x0077_35d0, &args![this]).bool()
         && !e.call(0x0077_b2c0, &engine_core::args![queue]).bool()
     {
-        let objectives_showing = hud_main_menu_are_objectives_showing(e, this);
+        let objectives_showing = e.inline_helper().call(0x0077_3650, &args![this]).bool();
         let objectives_alpha = if objectives_showing {
             let hud = current_hud(e);
             let tile_slot = e.call(0x0073_ac90, &args![e.mem.u32(hud + 0x5c) + 4]).u32();
@@ -6096,17 +6113,17 @@ pub fn hud_main_menu_update_quest_text(e: &mut Engine, this: Ptr<HUDMainMenu>) {
             }
         }
     }
-    if hud_main_menu_is_quest_name_showing(e, this) {
+    if e.inline_helper().call(0x0077_35d0, &args![this]).bool() {
         let hud = current_hud(e);
         e.call(0x0077_c170, &args![this, e.mem.u32(hud + 0x60)]);
     } else if !e.call(0x0070_2450, &args![0x418_u32]).bool()
-        && (hud_main_menu_are_objectives_showing(e, this)
+        && (e.inline_helper().call(0x0077_3650, &args![this]).bool()
             || !typed_call!(
                 leaf::FAMILY,
                 0x0082_56d0,
                 leaf::both_words_zero(e, this.addr() + 0x258)
             ))
-        && !hud_main_menu_is_quest_name_showing(e, this)
+        && !e.inline_helper().call(0x0077_35d0, &args![this]).bool()
     {
         let hud = current_hud(e);
         let reminder_tile = e.mem.u32(hud + 0x5c);
@@ -6484,7 +6501,7 @@ pub fn hud_main_menu_handle_reminder_fade(e: &mut Engine, this: Ptr<HUDMainMenu>
     let screen_width = e.call(0x0071_5d40, &args![]).f64();
     let screen_width = x87_to_int(e, screen_width);
     let mut placed = false;
-    if !hud_main_menu_are_objectives_showing(e, this) {
+    if !e.inline_helper().call(0x0077_3650, &args![this]).bool() {
         let mut queue = this.addr() + 0x258;
         let hud = current_hud(e);
         let pool = e.mem.u32(hud + 0x5c);
@@ -6501,7 +6518,7 @@ pub fn hud_main_menu_handle_reminder_fade(e: &mut Engine, this: Ptr<HUDMainMenu>
             && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, queue))
             && marker_tiles != 0
         {
-            let objectives_showing = hud_main_menu_are_objectives_showing(e, this);
+            let objectives_showing = e.inline_helper().call(0x0077_3650, &args![this]).bool();
             let reminder_visible = if objectives_showing {
                 let trait_id = e.call(0x00a0_1860, &args![0x0107_37b4_u32]).u32();
                 let hud = current_hud(e);
