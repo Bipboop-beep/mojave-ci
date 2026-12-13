@@ -196,6 +196,7 @@ pub mod wind_listener;
 pub mod world;
 pub mod world_m;
 pub mod world_object;
+pub mod world_shapes;
 pub mod zone_target;
 
 /// This family's bit: what each `typed_call!` of it names.
@@ -1596,5 +1597,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(operations::funcs());
     all.extend(components::funcs());
     all.extend(records::funcs());
+    all.extend(world_shapes::funcs());
     all
 }
