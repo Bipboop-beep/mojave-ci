@@ -26842,9 +26842,11 @@ fn havok_rigid_body_cinfo_construct() {
 /// doubles into the buffer, and answers it.
 fn motion_construct_double(e: &mut Engine, address: u32) {
     const FIXED: u32 = 0x010c_6cdc;
+    const BOX: u32 = 0x010c_6dc4;
     const THIN_BOX: u32 = 0x010c_6e34;
     for (table, methods) in [
         (FIXED, [0x00d1_dec0u32, 0x00d1_dee0, 0x00c8_6380]),
+        (BOX, [0x00d1_e670u32, 0x00d1_e750, 0x00c8_6380]),
         (THIN_BOX, [0x00d1_e670u32, 0x00d1_e750, 0x00c8_6380]),
     ] {
         e.map(table, 0x30);
@@ -26930,9 +26932,9 @@ fn havok_rigid_body_create_dynamic_rigid_motion() {
         } else {
             0
         };
-        for constructor in [0x00d1_e690, 0x00d1_dfa0] {
-            motion_construct_double(e, constructor);
-        }
+        motion_construct_double(e, 0x00d1_dfa0);
+        // The box motion's constructor (00d1e690) runs and fills its diagonal with this 1.0.
+        e.set_global(0x0101_2068, 1.0f32);
         // The real float helpers, so the min/max selection decides the sphere or the box.
         e.register_double(0x00c9_e0f0, |_, a| {
             ret_f(f64::from(f32::from_bits(a[0]).min(f32::from_bits(a[1]))))
@@ -27311,8 +27313,10 @@ fn havok_rigid_body_ctor_fixed_motion() {
             e.mem.set_u32(cinfo + 0xb0, c.word(4));
             motion_construct_double(e, 0x00d1_dfa0);
             e.register_double(0x00ca_9360, |_, _| Ret::default());
-            // The six-motion type's constructor (motion type 6), with its vtable's slots.
-            motion_construct_double(e, 0x00d1_e690);
+            // The box motion's constructor (00d1e690) runs on the base constructor's stand-in
+            // and fills its diagonal with this 1.0.
+            e.register_double(0x00c8_6530, |_, _| Ret::default());
+            e.set_global(0x0101_2068, 1.0f32);
             // The shape key level's limit: above the level, so the assertion block runs.
             e.register_double(0x00d2_1960, |_, _| ret(3));
             // The error reporter the assertion writes through.

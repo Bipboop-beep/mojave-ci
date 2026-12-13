@@ -1,15 +1,5 @@
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
-fn component_heap_allocator(e: &mut Engine) -> u32 {
-    const FIELD_10: u32 = 0x10;
-    let router = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    e.mem.u32(router + FIELD_10)
-}
-
 fn component_set_cd_body(
     e: &mut Engine,
     body: u32,
@@ -30,7 +20,7 @@ fn component_set_cd_body(
 fn component_allocate_object(e: &mut Engine, size: u32) -> u32 {
     const SLOT: u32 = 4;
     const FIELD_4: u32 = 4;
-    let allocator = component_heap_allocator(e);
+    let allocator = super::components::component_allocator(e);
     let block = e.vcall(allocator, SLOT, &args![size]).u32();
     e.mem.set_u16(
         block + FIELD_4,
@@ -45,7 +35,7 @@ fn component_append_word(e: &mut Engine, array: u32, word: u32) {
     const MASK: u32 = 0x3fff_ffff;
     const ARGUMENT: u32 = 4;
     const STRIDE: u32 = 4;
-    let allocator = component_heap_allocator(e);
+    let allocator = super::components::component_allocator(e);
     if e.mem.u32(array + FIELD_4) == (e.mem.u32(array + FIELD_8) & MASK) {
         engine_core::typed_call!(
             crate::havok::FAMILY,
@@ -2756,7 +2746,7 @@ pub fn hkpextendedmeshshape_destruct(e: &mut Engine, this: Ptr) {
     const MASK_2: u32 = 0x3fff_ffff;
     const RECORD: u32 = 0x8000_0000;
     let me = this.addr();
-    let allocator = component_heap_allocator(e);
+    let allocator = super::components::component_allocator(e);
     let size = e.mem.i32(me + FIELD_18);
     let data = e.mem.u32(me + FIELD_14);
     for index in 0..u32::from_ne_bytes(size.max(0).to_ne_bytes()) {

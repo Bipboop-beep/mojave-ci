@@ -1551,7 +1551,14 @@ pub fn hk_aabb_tree_query_utils_query_aabb_uint(
 pub fn hk_buffered_stream_writer_flush(e: &mut Engine, this: Ptr) -> u32 {
     const FIELD_8: u32 = 8;
     const SLOT: u32 = 0x14;
-    let flushed = e.call(0x00d2_7210, &args![this]).u32();
+    let flushed = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d2_7210,
+        crate::havok::collision_agents::hk_buffered_stream_writer_flush_buffer(
+            e,
+            crate::word_as(this)
+        )
+    );
     let stream = e.mem.u32(this.addr() + FIELD_8);
     if stream == 0 {
         return flushed;
@@ -1656,7 +1663,14 @@ pub fn hk_stdio_stream_writer_write(e: &mut Engine, this: Ptr, buffer: Ptr, size
     ))
     .i32();
     if written < 1 {
-        e.call(0x00d2_be50, &args![this]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d2_be50,
+            crate::havok::collision_agents::hkstdiostreamwriter_update_crt_fclose(
+                e,
+                crate::word_as(this)
+            )
+        );
     }
     written
 }
@@ -1666,7 +1680,14 @@ pub fn hkstdiostreamwriter_destruct(e: &mut Engine, this: Ptr) {
     const STDIO_STREAM_WRITER_VTABLE: u32 = 0x010c_e6f4;
     const BASE_OBJECT_VTABLE: u32 = 0x0102_e388;
     e.mem.set_u32(this.addr(), STDIO_STREAM_WRITER_VTABLE);
-    e.call(0x00d2_be50, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d2_be50,
+        crate::havok::collision_agents::hkstdiostreamwriter_update_crt_fclose(
+            e,
+            crate::word_as(this)
+        )
+    );
     e.mem.set_u32(this.addr(), BASE_OBJECT_VTABLE);
 }
 
@@ -1877,7 +1898,18 @@ pub fn hkp_symmetric_agent_linear_cast_convex_list_update_shape_collection_filte
     third: u32,
     fourth: u32,
 ) {
-    e.call(0x00d3_38e0, &args![this, second, first, third, fourth]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d3_38e0,
+        crate::havok::collision_agents::hkp_convex_list_agent_update_shape_collection_filter(
+            e,
+            crate::word_as(this),
+            crate::word_as(second),
+            crate::word_as(first),
+            crate::word_as(third),
+            crate::word_as(fourth)
+        )
+    );
 }
 
 // Typed from 00d36960
@@ -1913,9 +1945,17 @@ pub fn hkp_symmetric_agent_linear_cast_hkp_list_agent_update_shape_collection_fi
     third: u32,
     fourth: u32,
 ) {
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00d3_68c0,
-        &args![this, second, Ptr::<()>::new(first), third, fourth],
+        crate::havok::collision_agents::hkp_list_agent_update_shape_collection_filter(
+            e,
+            crate::word_as(this),
+            crate::word_as(second),
+            crate::word_as(first),
+            crate::word_as(third),
+            crate::word_as(fourth)
+        )
     );
 }
 
@@ -1933,8 +1973,17 @@ pub fn hkp_multi_ray_convex_agent_get_penetrations(
 
 // Typed from 00d39130
 pub fn query_2(e: &mut Engine, word_1: u32, word_2: u32, word_3: u32, word_4: u32) -> u32 {
-    e.call(0x00d3_90e0, &args![word_1, word_2, word_3, word_4])
-        .u32()
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d3_90e0,
+        crate::havok::collision_agents::get_count_3(
+            e,
+            crate::word_as(word_1),
+            crate::word_as(word_2),
+            crate::word_as(word_3),
+            crate::word_as(word_4)
+        )
+    )
 }
 
 // Typed from 00d3c590
@@ -2024,7 +2073,18 @@ pub fn hkp_symmetric_agent_linear_cast_bv_agent_update_shape_collection_filter(
     third: u32,
     fourth: u32,
 ) {
-    e.call(0x00d4_5350, &args![this, body_b, body_a, third, fourth]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d4_5350,
+        crate::havok::collision_agents::hkp_bv_agent_update_shape_collection_filter(
+            e,
+            crate::word_as(this),
+            crate::word_as(body_b),
+            crate::word_as(body_a),
+            crate::word_as(third),
+            crate::word_as(fourth)
+        )
+    );
 }
 
 // Typed from 00d468a0
@@ -2135,7 +2195,16 @@ pub fn hk_solver_allocator_scalar_deleting_destructor(
 
 // Typed from 00d5f260
 pub fn hk_leak_detect_allocator_block_alloc(e: &mut Engine, this: Ptr, size: u32) -> u32 {
-    e.call(0x00d5_f0a0, &args![this, 0u32, size]).u32()
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d5_f0a0,
+        crate::havok::collision_agents::hk_leak_detect_allocator_checked_alloc(
+            e,
+            crate::word_as(this),
+            crate::word_as(0u32),
+            crate::word_as(size)
+        )
+    )
 }
 
 // Typed from 00d5f270
@@ -2146,7 +2215,16 @@ pub fn hk_leak_detect_allocator_block_free(e: &mut Engine, this: Ptr, block: u32
 // Typed from 00d5f290
 pub fn hk_leak_detect_allocator_buf_alloc(e: &mut Engine, this: Ptr, size_cell: Ptr) -> u32 {
     let size = e.mem.u32(size_cell.addr());
-    e.call(0x00d5_f0a0, &args![this, 1u32, size]).u32()
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d5_f0a0,
+        crate::havok::collision_agents::hk_leak_detect_allocator_checked_alloc(
+            e,
+            crate::word_as(this),
+            crate::word_as(1u32),
+            crate::word_as(size)
+        )
+    )
 }
 
 // Typed from 00d5f2b0
