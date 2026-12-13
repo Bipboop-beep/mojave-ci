@@ -556,7 +556,7 @@ pub fn get_unclamped_z_angle_from_vector(e: &mut Engine, vector: Ptr<NiPoint3>) 
         return e.global(turn);
     }
     let ratio = (x as f64 / y as f64) as f32;
-    let mut angle = fn_004b1460(e, ratio);
+    let mut angle = e.inline_helper().call(0x004b_1460, &args![ratio]).f32();
     if y < 0.0 {
         let half_turn: f64 = e.global(HALF_TURN);
         angle = (angle as f64 + half_turn) as f32;
@@ -987,7 +987,10 @@ pub fn fn_004b2780(
         e.call(PICK_OBJECTS, &args![object, PICK_STATE, PICK_STATE, 0u32]);
     }
     e.inline_helper()
-        .call(0x004b_2800, &args![object, origin, direction, distance, node])
+        .call(
+            0x004b_2800,
+            &args![object, origin, direction, distance, node],
+        )
         .bool()
 }
 
@@ -1016,7 +1019,7 @@ pub fn fn_004b2800(
     {
         return false;
     }
-    if !fn_004b2960(e, node) {
+    if !e.inline_helper().call(0x004b_2960, &args![node]).bool() {
         return false;
     }
     // The bound is copied (centre and radius) to a local; the vector from
@@ -3224,7 +3227,7 @@ pub fn prepare_object_with_no_lighting_recurse(e: &mut Engine, object: Ptr) {
         return;
     }
     let children = children_of(e, object);
-    if children != 0 && fn_004b2960(e, Ptr::new(children)) {
+    if children != 0 && e.inline_helper().call(0x004b_2960, &args![children]).bool() {
         let mut index = 0u32;
         while index < e.call(CHILD_COUNT, &args![children]).u32() {
             let child = e.call(CHILD_AT, &args![children, index]).u32();

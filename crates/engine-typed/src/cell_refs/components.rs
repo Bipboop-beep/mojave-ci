@@ -4212,7 +4212,11 @@ pub fn tesobjectrefr_angle(e: &mut Engine, this: Ptr, x: u32, y: u32, z: u32) {
     e.mem.set_u32(me + FIELD_2C, z);
     if component_is_actor_2(e, me) {
         let angle = e.mem.f32(me + FIELD_2C);
-        let clamped = e.call(0x004b_1480, &args![angle]).f32();
+        let clamped = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_1480,
+            crate::forms::inventory_updates::clamp_angle(e, crate::word_as(angle))
+        );
         e.mem.set_f32(me + FIELD_2C, clamped);
     }
     e.vcall(me, SLOT, &args![ARGUMENT]);
@@ -4227,7 +4231,11 @@ pub fn z_angle(e: &mut Engine, this: Ptr, angle: f32) {
     e.mem.set_f32(me + FIELD_2C, angle);
     if component_is_actor_2(e, me) {
         let stored = e.mem.f32(me + FIELD_2C);
-        let clamped = e.call(0x004b_1480, &args![stored]).f32();
+        let clamped = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_1480,
+            crate::forms::inventory_updates::clamp_angle(e, crate::word_as(stored))
+        );
         e.mem.set_f32(me + FIELD_2C, clamped);
     }
     e.vcall(me, SLOT, &args![ARGUMENT]);

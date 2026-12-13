@@ -2501,7 +2501,17 @@ pub fn tes_preload_forms(e: &mut Engine, this: Ptr<TES>) {
         let weapons: u32 = e.global(WEAPON_QUEUE_OBJECT);
         if weapons != 0 {
             let queued = ni_pointer_get(e, Ptr::new(slot));
-            e.call(0x0052_5510, &args![weapons, 5u32, queued, 0u32]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0052_5510,
+                crate::forms::inventory_updates::tes_object_weap_queue_files(
+                    e,
+                    crate::word_as(weapons),
+                    crate::word_as(5u32),
+                    crate::word_as(queued),
+                    crate::word_as(0u32)
+                )
+            );
         }
         typed_call!(
             crate::scene::FAMILY,

@@ -1186,7 +1186,10 @@ pub fn item_change_get_item_health(e: &mut Engine, this: Ptr<ItemChange>, as_per
     let mut base_health = e.vcall(health_form, 0x10, &args![]).i32();
     if weapon != 0 {
         let mod_active = item_change_has_mod_effect_active_ov2(e, this, MOD_EFFECT_HEALTH as u8);
-        base_health = tes_object_weap_get_form_health(e, Ptr::new(weapon), mod_active as u8);
+        base_health = e
+            .inline_helper()
+            .call(0x004b_cf00, &args![weapon, mod_active as u8])
+            .i32();
     }
     let extra = first_item(e, this);
     if extra != 0 {
@@ -1402,7 +1405,10 @@ pub fn fn_004bd350(e: &mut Engine, this: Ptr<ItemChange>) -> f32 {
 /// mod object whose slot bit (1, 2, 4) is set in `GetModSlots`, rounded
 /// with `fn_004bd510(price, 0.1)`.
 pub fn item_change_get_item_value(e: &mut Engine, this: Ptr<ItemChange>) -> f32 {
-    let health = e.inline_helper().call(0x004b_cdb0, &args![this, true]).f32();
+    let health = e
+        .inline_helper()
+        .call(0x004b_cdb0, &args![this, true])
+        .f32();
     let form = container_object(e, this);
     let value = e.call(GET_FORM_VALUE, &args![form]).i32();
     let mut price = e.call(CALC_ITEM_PRICE, &args![value as f32, health]).f32();
@@ -1779,7 +1785,10 @@ pub fn item_change_get_modified_attack_damage(
     let form = container_object(e, this);
     let form_type = e.call(FORM_TYPE, &args![form]).u32();
     if form_type == 0x28 {
-        let health = e.inline_helper().call(0x004b_cdb0, &args![this, false]).f32();
+        let health = e
+            .inline_helper()
+            .call(0x004b_cdb0, &args![this, false])
+            .f32();
         let base = e.call(GET_FORM_HEALTH, &args![form]).u32();
         let ratio = (health as f64 / base as f64) as f32;
         e.call(
@@ -3925,12 +3934,10 @@ pub fn fn_004c1c90(
                     let list = reference_extra_list(e, reference);
                     if e.call(EXTRA_HAS_WEAPON_MODS, &args![list]).bool() {
                         let base = reference_base_form(e, reference);
-                        let bonus = tes_object_weap_get_mod_effect_value(
-                            e,
-                            Ptr::new(base),
-                            MOD_EFFECT_HEALTH,
-                            0,
-                        );
+                        let bonus = e
+                            .inline_helper()
+                            .call(0x004b_cf60, &args![base, MOD_EFFECT_HEALTH, 0u8])
+                            .f32();
                         health = truncate_to_low_word(health as f64 + bonus as f64);
                     }
                     let scaled =
@@ -9850,7 +9857,10 @@ pub fn fn_004d0900(e: &mut Engine, this: Ptr<InventoryChanges>, with_mods: u8) -
             let mut weight;
             if form_type_of(e, form) == FORM_TYPE_WEAPON && entry != 0 {
                 let with_mod = item_change_has_mod_effect_active_ov2(e, Ptr::new(entry), 4);
-                weight = tes_object_weap_get_form_weight(e, Ptr::new(form), with_mod as u8);
+                weight = e
+                    .inline_helper()
+                    .call(0x004b_e380, &args![form, with_mod as u8])
+                    .f32();
                 weight = heavy_weapon_adjusted(e, weight);
             } else {
                 weight = e
@@ -9901,7 +9911,10 @@ pub fn fn_004d0900(e: &mut Engine, this: Ptr<InventoryChanges>, with_mods: u8) -
             if form_type_of(e, form) == FORM_TYPE_WEAPON {
                 is_weapon = true;
                 let with_mod = item_change_has_mod_effect_active_ov2(e, Ptr::new(entry), 4);
-                mod_weight = tes_object_weap_get_form_weight(e, Ptr::new(form), with_mod as u8);
+                mod_weight = e
+                    .inline_helper()
+                    .call(0x004b_e380, &args![form, with_mod as u8])
+                    .f32();
                 weight = e
                     .call(WEIGHT_FORM_GET_WEIGHT, &args![form, with_mods as u32])
                     .f32();
@@ -10109,7 +10122,10 @@ pub fn fn_004d1180(e: &mut Engine, this: Ptr<InventoryChanges>, actor: u32) -> f
             let mut weight;
             if form_type_of(e, form) == FORM_TYPE_WEAPON {
                 let with_mod = item_change_has_mod_effect_active_ov2(e, Ptr::new(entry), 4);
-                weight = tes_object_weap_get_form_weight(e, Ptr::new(form), with_mod as u8);
+                weight = e
+                    .inline_helper()
+                    .call(0x004b_e380, &args![form, with_mod as u8])
+                    .f32();
                 weight = heavy_weapon_adjusted(e, weight);
             } else {
                 let player = e.global::<u32>(PLAYER_GLOBAL);
@@ -10901,7 +10917,9 @@ pub fn fn_004d26d0(
                         cursor = list_next(e, cursor);
                     }
                     cursor = e.mem.u32(entry);
-                    if !(has_type_0x2f && fn_004be1a0(e, Ptr::new(entry)) == 4) {
+                    if !(has_type_0x2f
+                        && e.inline_helper().call(0x004b_e1a0, &args![entry]).u32() == 4)
+                    {
                         while cursor != 0 && list_item(e, cursor) != 0 {
                             let extra = list_item(e, cursor);
                             e.call(EXTRA_SET_OWNER_EXTRA, &args![extra, owner]);
@@ -10914,7 +10932,7 @@ pub fn fn_004d26d0(
                                     as i32);
                         }
                     } else {
-                        if fn_004be1a0(e, Ptr::new(entry)) == 4
+                        if e.inline_helper().call(0x004b_e1a0, &args![entry]).u32() == 4
                             && item_change_get_script(e, Ptr::new(entry)) != 0
                         {
                             e.call(ITEM_SET_NUMBER, &args![entry, 1u32]);

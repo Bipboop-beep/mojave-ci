@@ -4079,7 +4079,15 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
             0x0050_8070,
             crate::forms::fields::read_f32_at_110(e, crate::word_as(animation_third_person))
         );
-        e.call(0x004c_0c90, &args![animation_first_person, value]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004c_0c90,
+            crate::forms::inventory_updates::inventorychanges_set_animation_minimum_double(
+                e,
+                crate::word_as(animation_first_person),
+                crate::word_as(value)
+            )
+        );
         // Seam (JohnnyGuitar's `HandlePreRenderEvent`, `WriteRelCall(0x943748, ..)` over the
         // dialogue test): no words, no answer read. Asked only while JG's events are in.
         if e.jg_events() {

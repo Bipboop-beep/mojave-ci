@@ -73,7 +73,6 @@ const LIST_REMOVE_AFTER: u32 = 0x0090_5330;
 const TIME_STAMP_SAVE: u32 = 0x009a_5f90;
 const TIME_STAMP_LOAD: u32 = 0x009a_5ff0;
 const REMOVE_OLD_HITS: u32 = 0x0043_5e40;
-const MODEL_SWAP_INDEX: u32 = 0x0047_5920;
 const MAGIC_ITEM_ID: u32 = 0x0040_a1e0;
 const MAGIC_ITEM_OF: u32 = 0x0040_a250;
 const TELEPORT_NEW: u32 = 0x0043_a160;
@@ -528,7 +527,15 @@ fn save_payload(e: &mut Engine, buffer: u32, extra: u32, kind: u8, flag: u32) {
             let form = word_at(e, extra, 0x10);
             save_form(e, buffer, form);
             let swap = word_at(e, extra, 0x0c);
-            let index = e.call(MODEL_SWAP_INDEX, &args![form, swap]).u32();
+            let index = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0047_5920,
+                crate::forms::inventory_updates::bgs_destructible_object_form_get_model_swap_index(
+                    e,
+                    crate::word_as(form),
+                    crate::word_as(swap)
+                )
+            );
             save_value(e, buffer, index, 4);
         }
         // The package: its form and target, a word and three bytes.

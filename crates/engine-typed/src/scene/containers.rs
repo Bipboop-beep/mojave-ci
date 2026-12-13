@@ -42,8 +42,6 @@ const NEW_ALLOCATE: u32 = 0x005e_0ba0;
 const WORDS_BLOCK: u32 = 0x4;
 const WORDS_SIZE: u32 = 0xc;
 const WORDS_COUNT: u32 = 0x10;
-/// The list's head insert (`thiscall(node)`).
-const ADD_NODE_HEAD: u32 = 0x0049_fa20;
 /// The list's node allocator, at +8 of the list.
 const NODE_ALLOCATOR: u32 = 8;
 /// The node's value.
@@ -374,7 +372,15 @@ pub fn list_add_head(e: &mut Engine, this: Ptr, item: Ptr) {
     let node = typed_call!(FAMILY, 0x0047_05c0, list_new_node(e, this));
     let value = e.mem.u32(item.addr());
     e.mem.set_u32(node.wrapping_add(NODE_VALUE), value);
-    e.call(ADD_NODE_HEAD, &args![this, node]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0049_fa20,
+        crate::forms::inventory_updates::initialize_offset(
+            e,
+            crate::word_as(this),
+            crate::word_as(node)
+        )
+    );
 }
 
 // Typed from 0049f1c0

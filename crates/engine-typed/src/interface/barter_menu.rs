@@ -792,7 +792,6 @@ const FORMAT_TEXT: u32 = 0x0040_6d00;
 const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 const GET_ITEM_GROUP: u32 = 0x004d_4b00;
 const ITEM_CHANGE_CONSTRUCT: u32 = 0x004b_c550;
-const ITEM_GET_VALUE: u32 = 0x004b_d400;
 /// `005ae3d0` (`thiscall`, `RET 4`): adds the word at the given address to a list.
 const LOCAL_LIST_ADD: u32 = 0x005a_e3d0;
 /// `007d6e90` (`thiscall`): the list's highlighted tile.
@@ -806,9 +805,6 @@ const AS_BIPED_MODEL: u32 = 0x0048_0db0;
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const CAST_SOURCE_TYPE: u32 = 0x0118_3108;
 const CAST_TARGET_TYPE: u32 = 0x0118_3158;
-/// `TESValueForm::GetFormValue` (`0048e8a0`, cdecl) and `BGSEquipType::GetEquipType`
-/// (`00479430`, cdecl).
-const GET_FORM_VALUE: u32 = 0x0048_e8a0;
 const REFERENCE_DESTRUCT: u32 = 0x0055_a430;
 const REFERENCE_IS_AN_OWNER: u32 = 0x0057_85e0;
 /// `00905330` (`thiscall`, `RET 4`) on the item's extra list: removes an entry.
@@ -2176,7 +2172,16 @@ pub fn barter_menu_vendor_first_pass_filter_func(e: &mut Engine, item: u32) -> b
             0x28 | 0x29 => filtered = vendor_refuses(e, vendor, 1),
             0x2e => filtered = true,
             0x31 => {
-                filtered = if object != 0 && e.call(GET_FORM_VALUE, &args![object]).i32() > 0 {
+                filtered = if object != 0
+                    && engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0048_e8a0,
+                        crate::forms::inventory_updates::tes_value_form_get_form_value(
+                            e,
+                            crate::word_as(object)
+                        )
+                    ) > 0
+                {
                     vendor_refuses(e, vendor, 0x400)
                 } else {
                     true
@@ -2457,7 +2462,11 @@ fn sort_side_value(e: &mut Engine, item: u32, value: u32, multiplier: u32, buyin
 
 // Typed from 0072ed00
 pub fn barter_menu_get_sort_value(e: &mut Engine, tile: u32, item: u32) -> f32 {
-    let value = e.call(ITEM_GET_VALUE, &args![item]).f64();
+    let value = f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_d400,
+        crate::forms::inventory_updates::item_change_get_item_value(e, crate::word_as(item))
+    ));
     let value = x87_store32(value);
     let original = x87_quiet_bits(value);
     let me = barter_menu(e).addr();

@@ -87,7 +87,6 @@ const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
 const TEXT_SPECIAL_IDLE_PROJECTILE: u32 = 0x0107_a874;
 const TEXT_AREA_EFFECT: u32 = 0x0107_a88c;
 const PARTICLE_SYSTEM_KIND: u32 = 0x0120_24e0;
-const CONTROLLER_AT: u32 = 0x004d_7d70;
 const EMITTER_KIND: u32 = 0x0120_2550;
 const SPAWNER_KIND: u32 = 0x0120_2540;
 /// Point helpers (`00416870`, `00439ef0`, `00457990`, `005532a0`), `004587d0` and the
@@ -418,7 +417,15 @@ pub fn fn_00819890(e: &mut Engine, this: Ptr, node: u32) {
                 crate::forms::methods::get_offset_3(e, crate::word_as(node))
             )
         {
-            let controller = e.call(CONTROLLER_AT, &args![node, index]).u32();
+            let controller = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004d_7d70,
+                crate::forms::inventory_updates::update_list_next(
+                    e,
+                    crate::word_as(node),
+                    crate::word_as(index)
+                )
+            );
             let emitter = typed_call!(
                 crate::dispatch::FAMILY,
                 0x0065_3270,

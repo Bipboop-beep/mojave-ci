@@ -210,7 +210,11 @@ pub fn tes_object_refr_get_delta_for_angle(e: &mut Engine, this: Ptr, out: Ptr, 
     );
     #[allow(clippy::cast_possible_truncation)] // The exe stores the result as float.
     let sum = (f64::from(e.mem.f32(rotation + 8)) + f64::from(angle)) as f32;
-    let clamped = e.call(0x004b_1480, &args![sum]).f32();
+    let clamped = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_1480,
+        crate::forms::inventory_updates::clamp_angle(e, crate::word_as(sum))
+    );
     e.with_stack(0x3c, |e, frame| {
         let vector = frame.addr();
         let rotated_copy = vector + 0xc;

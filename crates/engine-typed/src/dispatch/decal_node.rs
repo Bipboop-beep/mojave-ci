@@ -37,11 +37,6 @@ const SKINNED: u32 = 0xb0;
 const LIST_ADD: u32 = 0x005a_e3d0;
 const LIST_REMOVE_ENTRY: u32 = 0x0090_5330;
 const LIST_CLEAR: u32 = 0x004e_e920;
-/// A test on the node (`004b2960`), the update data's constructor (`0043d410`), the object's
-/// set from a struct (`00a59c60`), its property getter (`00a59d30`), the child attach and detach
-/// (`00a5ed10`, `00a5e780`), its cull (`00a59e00`), the set from a pointed word (`00a5b950`),
-/// the skinned node's value (`004a2c60`) and the child count (`0043b480`).
-const NODE_IS_ACTIVE: u32 = 0x004b_2960;
 const SET_FROM_POINTED_WORD: u32 = 0x00a5_b950;
 /// The slot a child answers its node with.
 const SLOT_CHILD_NODE: u32 = 0x98;
@@ -401,7 +396,12 @@ pub fn detach_object(e: &mut Engine, this: u32, object: u32, holder: u32) {
 /// node, culled with `argument` when it is not null. The walk ends at a null node or when
 /// `004a4460` reports the node.
 pub fn on_visible(e: &mut Engine, this: u32, argument: u32) {
-    if e.call(NODE_IS_ACTIVE, &args![this]).u32() == 0 {
+    if u32::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_2960,
+        crate::forms::inventory_updates::globalfunc_test_bound_radius(e, crate::word_as(this))
+    )) == 0
+    {
         return;
     }
     let mut cursor = e.mem.u32(at(this, DECAL_LIST));

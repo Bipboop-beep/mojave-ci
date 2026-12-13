@@ -19,8 +19,6 @@ const REFERENCE_WORLD_SPACE: u32 = 0x0057_5d70;
 /// `TES` helpers: `005f36f0` returns the interior cell, `004fd3e0` is `TES::GetWorldSpace`.
 const TES_INTERIOR_CELL: u32 = 0x005f_36f0;
 const TES_WORLD_SPACE: u32 = 0x004f_d3e0;
-/// `BGSWorldLocation::GetCellOrWorld(&cell, &worldspace)`.
-const WORLD_LOCATION_CELL_OR_WORLD: u32 = 0x0052_7990;
 /// `TESWorldSpace::GetKeyForWorldCoord(position)` (cdecl) and `GetCellFromWorldCoord(position)`.
 const WORLD_SPACE_KEY_FOR_COORD: u32 = 0x0058_7440;
 const WORLD_SPACE_CELL_FROM_COORD: u32 = 0x0058_7550;
@@ -637,9 +635,15 @@ pub fn new_from_world_location(
 ) -> Ptr<PathingLocation> {
     construct_base(e, this);
     e.with_stack(8, |e, out| {
-        e.call(
-            WORLD_LOCATION_CELL_OR_WORLD,
-            &args![world_location, out.addr(), out.addr() + 4],
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0052_7990,
+            crate::forms::inventory_updates::bgs_world_location_get_cell_or_world(
+                e,
+                crate::word_as(world_location),
+                crate::word_as(out.addr()),
+                crate::word_as(out.addr() + 4)
+            )
         );
         let cell = e.mem.u32(out.addr());
         let world_space = e.mem.u32(out.addr() + 4);

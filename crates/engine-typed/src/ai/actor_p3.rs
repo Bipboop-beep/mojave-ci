@@ -780,8 +780,6 @@ const SHOW_MESSAGE: u32 = 0x0070_52f0;
 const MESSAGE_ICON_PATH: u32 = 0x0102_08a0;
 /// The message duration, `2.0f`.
 const MESSAGE_DURATION: u32 = 0x0101_62c0;
-/// `TESValueForm::GetFormValue` (cdecl, one argument).
-const VALUE_FORM_GET_FORM_VALUE: u32 = 0x0048_e8a0;
 /// The setting-like object whose `float` the owner-value check compares.
 const OWNER_VALUE_SETTING: u32 = 0x011d_0f78;
 /// `TESObjectWEAP::GetFormClipRounds` (takes a flag).
@@ -1230,7 +1228,14 @@ pub fn fn_008929a0(
                 crate::cell_refs::components::tes_object_cell_get_owner(e, crate::word_as(cell))
             ) != 0
             {
-                let value = e.call(VALUE_FORM_GET_FORM_VALUE, &args![item]).i32() as f64;
+                let value = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_e8a0,
+                    crate::forms::inventory_updates::tes_value_form_get_form_value(
+                        e,
+                        crate::word_as(item)
+                    )
+                ) as f64;
                 let threshold_pointer = typed_call!(
                     game_update::FAMILY,
                     0x0040_3e20,
@@ -3637,8 +3642,6 @@ const PROCESS_SLOT_3F4: u32 = 0x3f4;
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
 /// `TESObjectWEAP::GetAttackSpeed` (mod effect flag; `float` in ST0).
 const WEAPON_GET_ATTACK_SPEED: u32 = 0x0064_6020;
-/// Animation call taking a `float` speed (`004c0c90`).
-const ANIMATION_SET_SPEED: u32 = 0x004c_0c90;
 /// Animation test (`00498290`) used by the special idle.
 /// `Animation::SpecialIdleLoaded`.
 /// The word at `+0x24` of its `this` (`0059bb30`).
@@ -4319,9 +4322,25 @@ pub fn actor_start_attack(e: &mut Engine, this: Ptr<Actor>, anim_group: u32) -> 
             )
             .f32() as f64;
         let speed = to_float(base_speed * attack_speed as f64);
-        e.call(ANIMATION_SET_SPEED, &args![animation, speed]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004c_0c90,
+            crate::forms::inventory_updates::inventorychanges_set_animation_minimum_double(
+                e,
+                crate::word_as(animation),
+                crate::word_as(speed)
+            )
+        );
     } else {
-        e.call(ANIMATION_SET_SPEED, &args![animation, 1.0f32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004c_0c90,
+            crate::forms::inventory_updates::inventorychanges_set_animation_minimum_double(
+                e,
+                crate::word_as(animation),
+                crate::word_as(1.0f32)
+            )
+        );
     }
 
     let sequence = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
@@ -6085,7 +6104,15 @@ pub fn actor_pick_animations(e: &mut Engine, this: Ptr<Actor>, arg_2: f32, arg_3
             typed_call!(FAMILY, 0x0089_50f0, fn_008950f0(e, animation, speed_scale));
         } else if (0x18..=0xa8).contains(&(group_type as i32)) {
             if weapon_form.is_null() {
-                e.call(ANIMATION_SET_SPEED, &args![animation, 1.0f32]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x004c_0c90,
+                    crate::forms::inventory_updates::inventorychanges_set_animation_minimum_double(
+                        e,
+                        crate::word_as(animation),
+                        crate::word_as(1.0f32)
+                    )
+                );
             } else {
                 let base_speed = engine_core::typed_call!(
                     crate::cell_refs::FAMILY,
@@ -6132,9 +6159,9 @@ pub fn actor_pick_animations(e: &mut Engine, this: Ptr<Actor>, arg_2: f32, arg_3
                         )
                         .f32() as f64;
                     let speed = to_float(attack_speed * entry_speed as f64);
-                    e.call(ANIMATION_SET_SPEED, &args![animation, speed]);
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x004c_0c90, crate::forms::inventory_updates::inventorychanges_set_animation_minimum_double(e, crate::word_as(animation), crate::word_as(speed)));
                 } else {
-                    e.call(ANIMATION_SET_SPEED, &args![animation, entry_speed]);
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x004c_0c90, crate::forms::inventory_updates::inventorychanges_set_animation_minimum_double(e, crate::word_as(animation), crate::word_as(entry_speed)));
                 }
             }
         }

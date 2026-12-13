@@ -20,7 +20,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 /// Overridable by JIP (`crates/engine-core/data/overridable.tsv`): stays `e.call`.
 const WEAPON_PROJECTILE: u32 = 0x0052_5a90;
-const EXPLOSION_GET_RADIUS: u32 = 0x0047_7900;
 const POINT_CROSS: u32 = 0x004b_3800;
 const WEAPON_IS_RANGED: u32 = 0x004c_0c30;
 const EXPLOSION_DANGER_REACH: u32 = 0x0064_79a0;
@@ -234,7 +233,14 @@ pub fn combat_utilities_compute_optimal_weapon_ranges(
         crate::forms::fields::read_u32_at_84(e, crate::word_as(projectile))
     );
     if explosion != 0 {
-        let radius_bits = x87_store32(e.call(EXPLOSION_GET_RADIUS, &args![explosion]).f64());
+        let radius_bits = x87_store32(f64::from(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_7900,
+            crate::forms::inventory_updates::bgs_explosion_get_radius_bs_units(
+                e,
+                crate::word_as(explosion)
+            )
+        )));
         let new_minimum = call_float_max(e, e.mem.u32(minimum), radius_bits);
         e.mem.set_u32(minimum, new_minimum);
     }
@@ -502,7 +508,14 @@ pub fn combat_utilities_is_dangerous_explosion(e: &mut Engine, explosion: Ptr) -
         return false;
     }
 
-    let radius_bits = x87_store32(e.call(EXPLOSION_GET_RADIUS, &args![explosion]).f64());
+    let radius_bits = x87_store32(f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_7900,
+        crate::forms::inventory_updates::bgs_explosion_get_radius_bs_units(
+            e,
+            crate::word_as(explosion)
+        )
+    )));
     let setting_bits = x87_quiet_bits(setting_f32_bits(
         e,
         SETTING_DANGEROUS_PROJECTILE_EXPLOSION_DAMAGE,

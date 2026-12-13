@@ -803,8 +803,7 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                 multiplier = stored(typed_call!(crate::forms::FAMILY, 0x0064_4520, crate::forms::components::combat_formulas_get_power_attack_damage_multiplier(e, crate::word_as(value), crate::word_as(group_type)); registers value, group_type).f64());
             }
             damage = x87_store32(
-                e.call(0x004b_df00, &args![held, owner, multiplier, 0u32])
-                    .f64(),
+                f64::from(engine_core::typed_call!(crate::forms::FAMILY, 0x004b_df00, crate::forms::inventory_updates::item_change_get_modified_attack_damage(e, crate::word_as(held), crate::word_as(owner), crate::word_as(multiplier), crate::word_as(0u32)))),
             );
         } else if e.vcall(actor, 0x21c, &[]).bool() {
             damage = x87_store32(f64::from(e.vcall(actor, 0x444, &[]).i32()));
@@ -881,7 +880,7 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
             );
             let mut weight;
             if weapon_form != 0 {
-                weight = x87_store32(e.call(0x004b_e380, &args![weapon_form, 0u32]).f64());
+                weight = x87_store32(f64::from(engine_core::typed_call!(crate::forms::FAMILY, 0x004b_e380, crate::forms::inventory_updates::tes_object_weap_get_form_weight(e, crate::word_as(weapon_form), crate::word_as(0u32)))));
             } else {
                 let chest = typed_call!(
                     FAMILY,

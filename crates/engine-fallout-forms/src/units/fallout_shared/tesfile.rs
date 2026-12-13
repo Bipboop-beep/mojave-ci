@@ -2317,8 +2317,8 @@ pub fn fn_00473960(e: &mut Engine, this: Ptr<TESFile>) {
 /// the root's per-thread copy ([`tes_file_get_thread_safe_file_for_thread`]).
 pub fn tes_file_get_thread_safe_file(e: &mut Engine, this: Ptr<TESFile>) -> Ptr<TESFile> {
     let mut root = this;
-    while !fn_00473c70(e, root).is_null() {
-        root = fn_00473c70(e, root);
+    while e.inline_helper().call(0x0047_3c70, &args![root]).u32() != 0 {
+        root = e.inline_helper().call(0x0047_3c70, &args![root]).ptr();
     }
     if !root.is_null() {
         let thread = e.call(CURRENT_THREAD, &args![]).u32();
@@ -2403,7 +2403,7 @@ pub fn tes_file_get_thread_safe_file_for_thread(
         let handler: u32 = e.global(DATA_HANDLER);
         let table = e.call(HANDLER_FILE_TABLE, &args![handler]).u32();
         tes_file_gen_index_table(e, new_file, Ptr::new(table), 0);
-        fn_00473cb0(e, new_file, this);
+        e.inline_helper().call(0x0047_3cb0, &args![new_file, this]);
         e.call(0x0047_0c70, &engine_core::args![new_file, 0u32, 0u8]);
         if e.get(this, TESFile::pThreadSafeFileMap).is_null() {
             let block = e.call(OPERATOR_NEW, &args![0x10u32]).u32();
@@ -2598,7 +2598,7 @@ pub fn fn_00473ff0(e: &mut Engine, key: u32, file: Ptr<TESFile>) -> bool {
     if !found || registered == 0 {
         return true;
     }
-    let mut expected = fn_00473c70(e, file).addr();
+    let mut expected = e.inline_helper().call(0x0047_3c70, &args![file]).u32();
     if expected == 0 {
         expected = file.addr();
     }

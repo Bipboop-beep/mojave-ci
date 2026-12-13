@@ -158,7 +158,15 @@ pub fn ni_property_pointer_list_add_head(e: &mut Engine, this: Ptr, property: Pt
             crate::word_as(property)
         )
     );
-    e.call(0x0049_fa20, &args![this, node]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0049_fa20,
+        crate::forms::inventory_updates::initialize_offset(
+            e,
+            crate::word_as(this),
+            crate::word_as(node)
+        )
+    );
 }
 
 // Typed from 0043aa40

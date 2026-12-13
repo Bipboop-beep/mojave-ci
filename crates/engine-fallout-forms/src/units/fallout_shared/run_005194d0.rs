@@ -45,7 +45,7 @@ pub fn fn_00519500(e: &mut Engine, this: Ptr, form: u32) -> bool {
     if form == 0 {
         return false;
     }
-    if !fn_00519570(e, form) {
+    if !e.inline_helper().call(0x0051_9570, &args![form]).bool() {
         return false;
     }
     e.with_stack(4, |e, slot| {

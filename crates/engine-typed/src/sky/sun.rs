@@ -170,7 +170,6 @@ const NI_ALLOC_BUFFER: u32 = 0x00aa_1070;
 /// `NiTriShape::NiTriShape` (`00a74410`), the billboard node's constructor and mode setter
 /// (`0051cf00`, `0051d000`) and `NiDirectionalLight`'s constructor (`00a75c20`).
 const TRI_SHAPE_CONSTRUCT: u32 = 0x00a7_4410;
-const BILLBOARD_CONSTRUCT: u32 = 0x0051_cf00;
 const LIGHT_CONSTRUCT: u32 = 0x00a7_5c20;
 const LIGHT_SET_COLOR_A: u32 = 0x004b_c280;
 /// The `NiColor` the light's colours start as (`011a9b7c`).
@@ -361,7 +360,12 @@ fn billboard(e: &mut Engine) -> u32 {
     if block == 0 {
         return 0;
     }
-    e.call(BILLBOARD_CONSTRUCT, &args![block]).u32()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0051_cf00,
+        crate::forms::inventory_updates::ni_node_construct(e, crate::word_as(block))
+    )
+    .addr()
 }
 
 // Typed from 00640810

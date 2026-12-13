@@ -979,7 +979,10 @@ pub fn fn_004d7ab0(e: &mut Engine, this: Ptr, parent: u32, object: u32) {
             < e.call(0x004d_7d50, &engine_core::args![Ptr::<()>::new(owner)])
                 .u32()
         {
-            let modifier = fn_004d7d70(e, Ptr::new(owner), index);
+            let modifier = e
+                .inline_helper()
+                .call(0x004d_7d70, &args![owner, index])
+                .u32();
             if modifier != 0 {
                 e.mem.set_u32(item, group);
                 insert_named_object(e, base, item, buffer, modifier, 0, list);
@@ -1118,7 +1121,7 @@ pub fn fn_004d80b0(e: &mut Engine, this: Ptr, parent: u32, object: u32) {
             } else {
                 let several = e.call(IS_KIND_OF, &args![0x0126_81a8u32, wrapper]).u32();
                 if several != 0 {
-                    let count = fn_004d8560(e, Ptr::new(several));
+                    let count = e.inline_helper().call(0x004d_8560, &args![several]).u32();
                     if count != 0 {
                         let mut index = 0u32;
                         while index < count {

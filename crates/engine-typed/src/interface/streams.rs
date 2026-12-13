@@ -134,7 +134,11 @@ pub fn container_menu_get_stolen_value(
     unowned: u8,
 ) -> i32 {
     const P_CONTAINER_REF: u32 = 0x74;
-    let value = e.call(0x004b_d400, &engine_core::args![item]).f64();
+    let value = f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_d400,
+        crate::forms::inventory_updates::item_change_get_item_value(e, crate::word_as(item))
+    ));
     let value = e
         .call(
             0x0040_6d90,

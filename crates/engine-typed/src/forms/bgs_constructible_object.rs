@@ -35,9 +35,6 @@ const LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 const UNPACK_TEXTURE_SWAP: u32 = 0x0048_a7b0;
 /// `TESTexture::LoadTextureChunk`.
 const LOAD_TEXTURE_CHUNK: u32 = 0x0048_e3d0;
-/// The message icon's loader.
-/// `TESScriptableForm::InitItem`.
-const SCRIPTABLE_INIT_ITEM: u32 = 0x0048_cd90;
 /// `BGSDestructibleObjectForm::LoadChunk`.
 const LOAD_DESTRUCTIBLE_CHUNK: u32 = 0x0047_81e0;
 
@@ -300,7 +297,15 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                         crate::word_as(script)
                     )
                 );
-                e.call(SCRIPTABLE_INIT_ITEM, &args![scriptable, this]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_cd90,
+                    crate::forms::inventory_updates::tes_scriptable_form_init_item(
+                        e,
+                        crate::word_as(scriptable),
+                        crate::word_as(this)
+                    )
+                );
             }
             CHUNK_DEST | CHUNK_DSTD => {
                 e.call(

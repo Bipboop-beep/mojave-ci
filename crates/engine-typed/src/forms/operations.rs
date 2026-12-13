@@ -582,7 +582,16 @@ pub fn random_float(e: &mut Engine, min: f32, max: f32) -> f32 {
         crate::forms::methods::bgsdestructibleobjectform_initialize_globals(e)
     ))
     .ptr::<()>();
-    e.call(0x0047_6b90, &args![generator, min, max]).f32()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_6b90,
+        crate::forms::inventory_updates::bgsdestructibleobjectform_query_two_pow_32(
+            e,
+            crate::word_as(generator),
+            crate::word_as(min),
+            crate::word_as(max)
+        )
+    )
 }
 
 // Typed from 00478600
@@ -949,7 +958,15 @@ pub fn testexture_get_as_normal_file(e: &mut Engine, this: Ptr, result: Ptr) -> 
         0x0040_8da0,
         crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(this))
     );
-    e.call(0x0048_e5b0, &args![result, path]).u32()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_e5b0,
+        crate::forms::inventory_updates::tes_texture_get_as_normal_file(
+            e,
+            crate::word_as(result),
+            crate::word_as(path)
+        )
+    )
 }
 
 // Typed from 0049c5d0
@@ -1408,12 +1425,24 @@ pub fn construct_2(e: &mut Engine, this: Ptr, day: u32, month: u32, third: u32) 
 // Typed from 004b13c0
 pub fn get_z_angle_from_vector(e: &mut Engine, vector: Ptr) -> f32 {
     let angle = e.call(0x004b_1550, &args![vector]).f32();
-    e.call(0x004b_1480, &args![angle]).f32()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_1480,
+        crate::forms::inventory_updates::clamp_angle(e, crate::word_as(angle))
+    )
 }
 
 // Typed from 004b1500
 pub fn globalfunc_query(e: &mut Engine, a: f32, b: f32) -> f32 {
-    e.call(0x004b_1520, &args![a, b]).f32()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_1520,
+        crate::forms::inventory_updates::globalfunc_query_crt_fmod(
+            e,
+            crate::word_as(a),
+            crate::word_as(b)
+        )
+    )
 }
 
 // Typed from 004b5040
@@ -1590,7 +1619,11 @@ pub fn ni_t_map_vertex_dist_new_item(e: &mut Engine, this: Ptr) -> u32 {
 
 // Typed from 004be060
 pub fn inventorychanges_query(e: &mut Engine, this: Ptr) -> f32 {
-    e.call(0x004b_e080, &args![this]).f32()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_e080,
+        crate::forms::inventory_updates::inventorychanges_get_armor_rating(e, crate::word_as(this))
+    )
 }
 
 // Typed from 004be2d0
@@ -1872,7 +1905,11 @@ pub fn bgs_debris_destruct(e: &mut Engine, this: Ptr) {
 
 // Typed from 004faa00
 pub fn construct_5(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(0x004f_aa20, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004f_aa20,
+        crate::forms::inventory_updates::clear_offset(e, crate::word_as(this))
+    );
     this
 }
 
@@ -1994,7 +2031,11 @@ pub fn bgs_projectile_construct(e: &mut Engine, this: Ptr) -> Ptr {
         )
     );
     e.call(0x004f_15a0, &args![this, FORM_TYPE_PROJECTILE]);
-    e.call(0x004f_d050, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004f_d050,
+        crate::forms::inventory_updates::bgsprojectile_update_data_pointer(e, crate::word_as(this))
+    );
     this
 }
 
@@ -2016,7 +2057,14 @@ pub fn bgsprojectile_destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(object + MODEL, MODEL_VTABLE);
     e.mem.set_u32(object + PRELOADABLE, PRELOADABLE_VTABLE);
     e.mem.set_u32(object + DESTRUCTIBLE, DESTRUCTIBLE_VTABLE);
-    e.call(0x004f_d090, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004f_d090,
+        crate::forms::inventory_updates::bgsprojectile_set_muzzle_flash_model(
+            e,
+            crate::word_as(this)
+        )
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0048_9070,
@@ -2843,7 +2891,11 @@ pub fn tes_furniture_init_item(e: &mut Engine, this: Ptr) {
         return;
     }
     e.call(0x0047_8be0, &args![this.addr() + FIELD_68, this]);
-    e.call(0x0050_9350, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_9350,
+        crate::forms::inventory_updates::tes_furniture_verify_markers(e, crate::word_as(this))
+    );
     engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, 1u32);
 }
 
@@ -3328,7 +3380,11 @@ pub fn tesobjectweap_address_of_data(e: &mut Engine, this: Ptr) -> bool {
 // Typed from 00527a00
 pub fn bgs_world_location_is_location_loaded(e: &mut Engine, this: Ptr) -> bool {
     const TES_SINGLETON: u32 = 0x011d_ea10;
-    let cell = e.call(0x0052_7900, &args![this]).u32();
+    let cell = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0052_7900,
+        crate::forms::inventory_updates::bgs_world_location_get_cell(e, crate::word_as(this))
+    );
     if cell == 0 {
         return false;
     }
@@ -3362,7 +3418,14 @@ pub fn bgs_world_location_load_game(e: &mut Engine, this: Ptr, buffer: Ptr) {
     );
     e.mem.set_u32(this.byte_add(P_SPACE).addr(), space);
     let space = e.mem.u32(this.byte_add(P_SPACE).addr());
-    if !e.call(0x0052_7b20, &args![space]).bool() {
+    if !engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0052_7b20,
+        crate::forms::inventory_updates::bgsworldlocation_test_cell_flag_0(
+            e,
+            crate::word_as(space)
+        )
+    ) {
         e.mem.set_u32(this.byte_add(P_SPACE).addr(), 0);
     }
 }

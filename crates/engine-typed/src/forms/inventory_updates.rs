@@ -1,48 +1,6 @@
 use crate::native::Real;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
-fn component_checked_cast(e: &mut Engine, object: u32, from: u32, to: u32) -> u32 {
-    engine_core::typed_call!(
-        crate::crt::FAMILY,
-        0x00ec_43fb,
-        crate::crt::rtti::rt_dyn_cast(
-            e,
-            crate::word_as(object),
-            0u32,
-            crate::word_as(from),
-            crate::word_as(to),
-            0u32
-        )
-    )
-}
-
-fn component_delete(e: &mut Engine, block: u32) {
-    engine_core::typed_call!(
-        crate::draw_f::FAMILY,
-        0x0040_1030,
-        crate::draw_f::memory::operator_delete(e, crate::word_as(block))
-    );
-}
-
-fn component_list_item(e: &mut Engine, node: u32) -> u32 {
-    let slot = engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
-        0x0068_15c0,
-        engine_core::typed::leaf::same_word(e, node)
-    );
-    e.mem.u32(slot)
-}
-
-fn component_stage_at(e: &mut Engine, data: Ptr, index: u32) -> Ptr {
-    const P_STAGES_ARRAY: u32 = 8;
-    const STRIDE: u32 = 4;
-    let stages = Ptr::<()>::new(e.mem.u32(data.byte_add(P_STAGES_ARRAY).addr()));
-    Ptr::<()>::new(
-        e.mem
-            .u32(stages.addr().wrapping_add(index.wrapping_mul(STRIDE))),
-    )
-}
-
 fn component_masters_list(e: &mut Engine, this: Ptr) -> u32 {
     engine_core::typed_call!(
         crate::forms::FAMILY,
@@ -294,12 +252,12 @@ pub fn tesfile_update_list_remove_head(e: &mut Engine, this: Ptr) {
     const I_MASTER_COUNT: u32 = 0x3fc;
     loop {
         let list = component_masters_list(e, this);
-        if component_list_item(e, list) == 0 {
+        if super::components::component_list_item(e, list) == 0 {
             break;
         }
         let list = component_masters_list(e, this);
-        let item = component_list_item(e, list);
-        component_delete(e, item);
+        let item = super::components::component_list_item(e, list);
+        super::components::component_delete(e, item);
         let list = component_masters_list(e, this);
         engine_core::typed_call!(
             crate::sky::FAMILY,
@@ -314,7 +272,7 @@ pub fn tesfile_update_list_remove_head(e: &mut Engine, this: Ptr) {
             crate::forms::lifecycle::tesfile_address_of_list_masters_data(e, crate::word_as(this))
         )
         .addr();
-        if component_list_item(e, list) == 0 {
+        if super::components::component_list_item(e, list) == 0 {
             break;
         }
         let list = engine_core::typed_call!(
@@ -323,8 +281,8 @@ pub fn tesfile_update_list_remove_head(e: &mut Engine, this: Ptr) {
             crate::forms::lifecycle::tesfile_address_of_list_masters_data(e, crate::word_as(this))
         )
         .addr();
-        let item = component_list_item(e, list);
-        component_delete(e, item);
+        let item = super::components::component_list_item(e, list);
+        super::components::component_delete(e, item);
         let list = engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0047_0b90,
@@ -394,7 +352,7 @@ pub fn bgs_destructible_object_form_get_model_swap_index(
     }
     let count = u32::from(e.mem.u8(data.byte_add(C_NUM_STAGES).addr()));
     for index in 0..count {
-        let stage = component_stage_at(e, data, index);
+        let stage = super::components::component_stage_at(e, data, index);
         if ((Ptr::<()>::new(e.mem.u32(stage.byte_add(P_REPLACEMENT_MODEL).addr()))).addr()) == model
         {
             return index;
@@ -2185,7 +2143,12 @@ pub fn tes_furniture_copy(e: &mut Engine, this: Ptr, source: Ptr) {
     const TYPE_TES_FURNITURE: u32 = 0x0118_a220;
     const FIELD_90: u32 = 0x90;
     const I_FURN_FLAGS: u32 = 0x90;
-    let furniture = component_checked_cast(e, source.addr(), TYPE_TES_FORM, TYPE_TES_FURNITURE);
+    let furniture = super::components::component_cast_between_types(
+        e,
+        source.addr(),
+        TYPE_TES_FORM,
+        TYPE_TES_FURNITURE,
+    );
     if furniture == 0 {
         return;
     }

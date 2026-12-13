@@ -483,7 +483,7 @@ pub fn tes_reaction_form_copy_component(e: &mut Engine, this: Ptr, other: u32) {
     if source == 0 {
         return;
     }
-    tes_reaction_form_free_reaction_list(e, this);
+    e.inline_helper().call(0x0048_bb10, &args![this]);
     let mut target = reaction_list(e, this);
     let mut node = reaction_list(e, Ptr::new(source));
     e.with_stack(4, |e, copy_at| {
@@ -752,7 +752,7 @@ pub fn tes_reaction_form_load_game(e: &mut Engine, this: Ptr, flags: u32, _unuse
             start = save_load_position(e);
             save_load_read(e, size_at, 2);
         }
-        tes_reaction_form_free_reaction_list(e, this);
+        e.inline_helper().call(0x0048_bb10, &args![this]);
         save_load_read(e, count_at, 2);
         let mut index = 0u32;
         while index < u32::from(e.mem.u16(count_at)) {
@@ -871,7 +871,7 @@ pub fn tes_reaction_form_load_game_ov2(e: &mut Engine, this: Ptr, buffer: Ptr) {
     if !flagged {
         return;
     }
-    tes_reaction_form_free_reaction_list(e, this);
+    e.inline_helper().call(0x0048_bb10, &args![this]);
     let count = e.call(BUFFER_LOAD_VARIABLE_SIZE, &args![buffer]).u32();
     e.with_stack(4, |e, item_at| {
         let mut index = 0u32;

@@ -68,8 +68,6 @@ pub(super) const TES: u32 = 0x011d_ea10;
 pub(super) const CREATE_TEXTURE_IMAGE: u32 = 0x0045_68c0;
 const BILLBOARD_TEXTURE_NAME: u32 = 0x0051_c3b0;
 
-/// Whether the form has a billboard, and `TESModel::GetModel`'s slot.
-const HAS_BILLBOARD: u32 = 0x0051_d250;
 pub(super) const GET_MODEL: u32 = 0x14;
 /// The folder of the collision files and `".NIF"`.
 const COLLISION_FOLDER: u32 = 0x0106_6818;
@@ -623,7 +621,11 @@ pub fn create_geometry(e: &mut Engine, this: Ptr<BSTreeModel>, form: Ptr) {
         0x0066_8500,
         tree_geometry::create_leaves(e, this, form)
     );
-    if e.call(HAS_BILLBOARD, &args![form]).bool() {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0051_d250,
+        crate::forms::inventory_updates::tesobjecttree_get_bnam_lower(e, crate::word_as(form))
+    ) {
         typed_call!(
             FAMILY,
             0x0066_9500,

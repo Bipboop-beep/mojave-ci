@@ -25,7 +25,6 @@ const RTTI_NI_PSYS_DATA: u32 = 0x0120_2558;
 const RTTI_NI_PARTICLE_SYSTEM: u32 = 0x0120_24e0;
 const RTTI_NI_PSYS_CYLINDER_EMITTER: u32 = 0x0120_2508;
 const RTTI_NI_GEOMETRY: u32 = 0x011f_4acc;
-const MODIFIER_AT: u32 = 0x004d_7d70;
 /// `00a67360` / `00a67410` / `00a673d0` (unnamed, `nigeometrydata`): `thiscall`; a
 /// lock test (one word, `RET 4`), fills the local (one word, `RET 4`), and unlocks.
 const DATA_LOCK: u32 = 0x00a6_7360;
@@ -225,7 +224,15 @@ pub fn scale_geometry(e: &mut Engine, _this: Ptr, node: u32, factor: f32) {
                     crate::forms::methods::get_offset_3(e, crate::word_as(node))
                 )
             {
-                let modifier = e.call(MODIFIER_AT, &args![node, index]).u32();
+                let modifier = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x004d_7d70,
+                    crate::forms::inventory_updates::update_list_next(
+                        e,
+                        crate::word_as(node),
+                        crate::word_as(index)
+                    )
+                );
                 if u8::from(typed_call!(
                     crate::draw_f::FAMILY,
                     0x0043_b300,

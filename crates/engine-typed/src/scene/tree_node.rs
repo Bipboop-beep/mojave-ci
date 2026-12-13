@@ -20,8 +20,6 @@ const FADE_NODE_CONSTRUCT: u32 = 0x00b4_e150;
 const FADE_NODE_DESTRUCT: u32 = 0x00b4_e1e0;
 const SET_LOD_MULTIPLIER_TYPE: u32 = 0x00b4_dec0;
 const REMOVE_PROPERTY: u32 = 0x00a5_b230;
-/// `NiBillboardNode`'s constructor and mode.
-const BILLBOARD_NODE_CONSTRUCT: u32 = 0x0051_cf00;
 const ADD_EXTRA_DATA: u32 = 0x00a5_bca0;
 /// `bhkNiCollisionObject::SetWorldObject`.
 pub(super) const SET_WORLD_OBJECT: u32 = 0x00c6_b980;
@@ -153,7 +151,12 @@ pub fn construct(e: &mut Engine, this: Ptr<BSTreeNode>, model: u32, body: u32) -
         set_child(e, this, index, part);
     }
     let billboard = new_object(e, BILLBOARD_NODE_SIZE, |e, block| {
-        e.call(BILLBOARD_NODE_CONSTRUCT, &args![block]).u32()
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0051_cf00,
+            crate::forms::inventory_updates::ni_node_construct(e, crate::word_as(block))
+        )
+        .addr()
     });
     typed_call!(crate::forms::FAMILY, 0x0051_d000, crate::forms::operations::tesobjecttree_invoke_argument_3(e, crate::word_as(billboard), crate::word_as(ROTATE_ABOUT_UP)); words billboard, ROTATE_ABOUT_UP);
     let angle = x87_quiet_bits(e.global::<u32>(MINUS_HALF_PI));

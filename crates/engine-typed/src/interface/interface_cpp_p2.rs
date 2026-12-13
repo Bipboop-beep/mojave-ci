@@ -1980,10 +1980,6 @@ const FRAME_AMMO_TEXT: u32 = 0x1d0;
 const FRAME_EFFECT_TEXT: u32 = 0x2e0;
 /// The player object (a pointer global).
 const PLAYER: u32 = 0x011d_ea3c;
-/// `ItemChange` (Xbox PDB name of the `004bd400` family; the entry of an
-/// inventory list) getters: value, form (`+8`), health, mod slots, ownership,
-/// a mod effect flag, the mod item in a slot (on the form).
-const ITEM_GET_VALUE: u32 = 0x004b_d400;
 const ITEM_GET_HEALTH: u32 = 0x004b_cdb0;
 const ITEM_GET_MOD_SLOTS: u32 = 0x004b_d820;
 const ITEM_GET_OWNERSHIP: u32 = 0x004b_d740;
@@ -2575,7 +2571,11 @@ fn populate_item_stats(e: &mut Engine, frame: u32, item: u32, display: u32) {
     let meter_trait: u32 = 0x1009;
     let mut height_a: f32 = 0.0;
     let mut height_b: f32 = 0.0;
-    let item_value = e.call(ITEM_GET_VALUE, &args![item]).f32();
+    let item_value = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_d400,
+        crate::forms::inventory_updates::item_change_get_item_value(e, crate::word_as(item))
+    );
     let player = e.global::<u32>(PLAYER);
     // `004d1360`: the player's word at `+0x7bc` is 1.
     let weight_flag = u8::from(e.mem.u32(player.wrapping_add(0x7bc)) == 1);

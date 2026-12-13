@@ -23,7 +23,7 @@ fn component_form_by_id_as(e: &mut Engine, form_id: u32, target: u32) -> Ptr {
     .ptr::<()>()
 }
 
-fn component_list_item(e: &mut Engine, node: u32) -> u32 {
+pub(super) fn component_list_item(e: &mut Engine, node: u32) -> u32 {
     let slot = engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
         0x0068_15c0,
@@ -87,7 +87,7 @@ fn component_count_form(e: &mut Engine, this: Ptr) {
         .set_u32(header.byte_add(I_FORM_COUNT).addr(), count.wrapping_add(1));
 }
 
-fn component_delete(e: &mut Engine, block: u32) {
+pub(super) fn component_delete(e: &mut Engine, block: u32) {
     engine_core::typed_call!(
         crate::draw_f::FAMILY,
         0x0040_1030,
@@ -125,7 +125,7 @@ fn component_construct_map_base(e: &mut Engine, this: Ptr, vtable: u32, hash_siz
     );
 }
 
-fn component_stage_at(e: &mut Engine, data: Ptr, index: u32) -> Ptr {
+pub(super) fn component_stage_at(e: &mut Engine, data: Ptr, index: u32) -> Ptr {
     const P_STAGES_ARRAY: u32 = 8;
     const STRIDE: u32 = 4;
     let stages = Ptr::<()>::new(e.mem.u32(data.byte_add(P_STAGES_ARRAY).addr()));
@@ -434,7 +434,7 @@ fn component_cast_flora(e: &mut Engine, other: Ptr) -> u32 {
     )
 }
 
-fn component_cast_between_types(e: &mut Engine, object: u32, from: u32, to: u32) -> u32 {
+pub(super) fn component_cast_between_types(e: &mut Engine, object: u32, from: u32, to: u32) -> u32 {
     engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00ec_43fb,
@@ -1968,21 +1968,42 @@ pub fn tescontainer_test_extra_is_default(e: &mut Engine, this: Ptr, other: Ptr)
         return true;
     }
     let mine = e.mem.u32(this.byte_add(P_ITEM_EXTRA).addr());
-    if ((mine != 0) && (!e.call(0x0040_e9c0, &args![mine]).bool()))
+    if ((mine != 0)
+        && (!engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0040_e9c0,
+            crate::forms::inventory_updates::get_offset_2(e, crate::word_as(mine))
+        )))
         && (e.mem.u32(other.byte_add(P_ITEM_EXTRA).addr()) == 0)
     {
         return true;
     }
     if e.mem.u32(this.byte_add(P_ITEM_EXTRA).addr()) == 0 {
         let theirs = e.mem.u32(other.byte_add(P_ITEM_EXTRA).addr());
-        if (theirs != 0) && (!e.call(0x0040_e9c0, &args![theirs]).bool()) {
+        if (theirs != 0)
+            && (!engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0040_e9c0,
+                crate::forms::inventory_updates::get_offset_2(e, crate::word_as(theirs))
+            ))
+        {
             return true;
         }
     }
     let mine = e.mem.u32(this.byte_add(P_ITEM_EXTRA).addr());
     if mine != 0 {
         let theirs = e.mem.u32(other.byte_add(P_ITEM_EXTRA).addr());
-        if (theirs != 0) && e.call(0x0040_e920, &args![mine, theirs]).bool() {
+        if (theirs != 0)
+            && engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0040_e920,
+                crate::forms::inventory_updates::get_offset(
+                    e,
+                    crate::word_as(mine),
+                    crate::word_as(theirs)
+                )
+            )
+        {
             return true;
         }
     }
@@ -3137,7 +3158,15 @@ pub fn tes_flora_init_item(e: &mut Engine, this: Ptr) {
     }
     e.call(0x0051_0770, &args![this]);
     let form = component_component(this.addr(), 0);
-    e.call(0x0048_b720, &args![this.addr().wrapping_sub(STEP), form]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_b720,
+        crate::forms::inventory_updates::tes_produce_form_init_item(
+            e,
+            crate::word_as(this.addr().wrapping_sub(STEP)),
+            crate::word_as(form)
+        )
+    );
     engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, 1u32);
 }
 
