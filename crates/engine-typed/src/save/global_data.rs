@@ -38,7 +38,6 @@ const TES_WORD_24: u32 = 0x0059_bb30;
 /// `TESObjectREFR::GetWorldSpace` (`00575d70`, `thiscall`).
 const REFR_GET_WORLD_SPACE: u32 = 0x0057_5d70;
 /// `0078d6b0` (`cdecl`, the buffer; loading-menu unit).
-const LOADING_MENU_SAVE: u32 = 0x0078_d6b0;
 /// `TESGlobal`'s value getter (`00526ac0`; result in ST0).
 const GLOBAL_GET_VALUE: u32 = 0x0052_6ac0;
 
@@ -285,7 +284,11 @@ pub fn bgs_save_load_global_data_save_location_data(e: &mut Engine, buffer: u32)
                 0u32
             )
         );
-        e.call(LOADING_MENU_SAVE, &args![buffer]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0078_d6b0,
+            crate::interface::framed::loadingmenu_update_process_value(e, crate::word_as(buffer))
+        );
     });
 }
 
@@ -872,7 +875,6 @@ pub fn fn_0084c330(e: &mut Engine, kind: u32, buffer: u32, flag: u8) -> bool {
 }
 
 /// `0084c5a0`'s remaining callees.
-const LOADING_MENU_LOAD: u32 = 0x0078_d770;
 const POSITION_PLAYER: u32 = 0x0093_c200;
 const CENTER_ON_CELL: u32 = 0x0093_db60;
 const BORDER_OBJECT: u32 = 0x011e_08e0;
@@ -1009,7 +1011,7 @@ pub fn fn_0084c5a0(e: &mut Engine, buffer: u32) {
                 0xcu32
             )
         );
-        e.call(LOADING_MENU_LOAD, &args![buffer]);
+        typed_call!(crate::interface::FAMILY, 0x0078_d770, crate::interface::framed::loadingmenu_update_load_form_id(e, crate::word_as(buffer)));
         let saved_position = |e: &Engine| {
             [
                 e.mem.u32(position),

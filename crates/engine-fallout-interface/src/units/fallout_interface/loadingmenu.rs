@@ -1761,14 +1761,14 @@ pub fn loading_menu_make_load_screen_list(e: &mut Engine, this: Ptr<LoadingMenu>
         e.with_stack(0x10, |e, candidates| {
             e.call(CANDIDATE_LIST_NEW, &args![candidates]);
             e.call(BUILD_CANDIDATES, &args![this, candidates]);
-            fn_0078adc0(e, this, candidates.addr());
+            e.call(0x0078_adc0, &engine_core::args![this, candidates.addr()]);
             if e.get(this, LoadingMenu::pLocation).addr() != 0 {
                 let count = e.call(LIST_COUNT, &args![load_screens(this)]).u32();
                 let limit = setting_int(e, SETTING_MAX_SCREENS);
                 if count < limit && !second_pass_held(e, this) {
                     e.set(this, LoadingMenu::pLocation, Ptr::NULL);
                     e.call(BUILD_CANDIDATES, &args![this, candidates]);
-                    fn_0078adc0(e, this, candidates.addr());
+                    e.call(0x0078_adc0, &engine_core::args![this, candidates.addr()]);
                 }
             }
             e.call(CANDIDATE_LIST_DESTRUCTOR, &args![candidates]);

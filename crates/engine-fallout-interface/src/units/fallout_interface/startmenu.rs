@@ -1746,7 +1746,7 @@ pub fn start_menu_close(e: &mut Engine, delete_on_fade: u8) {
         }
     }
     let menu = start_menu_global(e);
-    if menu.is_null() || start_menu_waiting_for_control_remap_button_press(e, menu) {
+    if menu.is_null() || e.call(0x007c_e8f0, &engine_core::args![menu]).bool() {
         return;
     }
     if e.call(IN_DIALOG, &args![]).bool() {
@@ -2092,7 +2092,10 @@ pub fn start_menu_do_gamepad(
             return e.call(LOADING_MENU_HANDLER, &args![loading]).bool();
         }
         let mode = e.mem.u32(start_menu_global(e).addr() + 0x1c8);
-        if mode == 3 && start_menu_waiting_for_control_remap_button_press(e, this.cast()) {
+        if mode == 3
+            && e.call(0x007c_e8f0, &engine_core::args![this.cast::<()>()])
+                .bool()
+        {
             let item = e.call(LIST_BOX_HIGHLIGHTED_ITEM, &args![options]).u32();
             let value = e.mem.u32(item + 0xc);
             let key = e.call(GAMEPAD_BUTTON_TO_KEY, &args![button]).u32();
@@ -3786,7 +3789,7 @@ pub fn start_menu_choose_back(e: &mut Engine) {
         }
         BackStage::SaveLoad => {
             let menu = start_menu_global(e);
-            start_menu_update_can_load_status(e, menu.cast());
+            e.call(0x007c_fd20, &engine_core::args![menu.cast::<()>()]);
             let menu = start_menu_global(e);
             e.vcall(menu.addr() + 0x174, 0, &args![0u32]);
             let menu = start_menu_global(e);

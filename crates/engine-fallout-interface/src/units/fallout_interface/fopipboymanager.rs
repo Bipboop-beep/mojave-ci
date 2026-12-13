@@ -441,7 +441,7 @@ pub fn fo_pipboy_manager_init_buttons(e: &mut Engine, this: Ptr<FOPipboyManager>
             assign_named(e, slot, fallback);
         }
     }
-    fn_007fa010(e, this, 0);
+    e.call(0x007f_a010, &engine_core::args![this, 0u32]);
 }
 
 // Translated from 007f9840 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1740,7 +1740,7 @@ pub fn fo_pipboy_manager_on_menu_close(e: &mut Engine, this: Ptr<FOPipboyManager
     let hum = this.addr() + HUM_SOUND;
     e.call(SOUND_STOP, &args![hum]);
     e.call(SOUND_RELEASE, &args![hum]);
-    fn_007fa010(e, this, 0);
+    e.call(0x007f_a010, &engine_core::args![this, 0u32]);
     e.call(RESTORE_MENU_ELEMENTS, &[]);
     e.call(RENDERED_MENU_007FB0B0, &args![this]);
     e.set_global(PIPBOY_OPEN_011DB378, 0u8);

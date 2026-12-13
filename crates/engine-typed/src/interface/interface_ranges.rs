@@ -578,7 +578,6 @@ pub fn fn_00704470(e: &mut Engine, object: u32) {
 /// The terminal geometry holder (`011db63c`, an `NiPointer`) and its fade (`006d2c40`).
 const TERMINAL_GEOMETRY: u32 = 0x011d_b63c;
 /// `FORenderedMenu`'s destructor body (`007fad10`).
-const RENDERED_MENU_DESTRUCT: u32 = 0x007f_ad10;
 
 // Typed from 00705fc0
 pub fn fn_00705fc0(e: &mut Engine, this: Ptr, value: u32) -> u32 {
@@ -632,7 +631,11 @@ pub fn fn_007060d0(e: &mut Engine, this: Ptr) {
         0x0045_cec0,
         crate::dispatch::refs::release_held(e, crate::word_as(this.addr().wrapping_add(0xe4)))
     );
-    e.call(RENDERED_MENU_DESTRUCT, &args![this]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x007f_ad10,
+        crate::interface::framed::fo_rendered_menu_destruct(e, crate::word_as(this))
+    );
 }
 
 // ---------------------------------------------------------------------------------------------------

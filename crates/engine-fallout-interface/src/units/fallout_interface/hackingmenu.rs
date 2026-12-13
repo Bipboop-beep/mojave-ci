@@ -1149,7 +1149,7 @@ pub fn hacking_menu_do_leave(
     _unused_1: u32,
     _unused_2: u32,
 ) {
-    hacking_menu_clear_entry(e, this);
+    e.call(0x0076_8020, &engine_core::args![this]);
     e.set(this, HackingMenu::bSuppressEntry, false);
     e.set(this, HackingMenu::pLastTarget, 0);
 }
@@ -1633,7 +1633,7 @@ pub fn hacking_menu_do_idle(e: &mut Engine, this: Ptr<HackingMenu>) {
             }
         }
         2 => {
-            hacking_menu_update_cursor_pos(e, this);
+            e.call(0x0076_ab40, &engine_core::args![this]);
             if e.get(this, HackingMenu::iNumGuesses) == 1 {
                 let line = e.mem.u32(base + IO_LINES + 4);
                 e.call(ANIMATING_TEXT_UPDATE, &args![line]);
@@ -1649,11 +1649,11 @@ pub fn hacking_menu_do_idle(e: &mut Engine, this: Ptr<HackingMenu>) {
             }
         }
         3 => {
-            hacking_menu_update_cursor_pos(e, this);
+            e.call(0x0076_ab40, &engine_core::args![this]);
             hacking_menu_do_shutdown(e, this);
         }
         4 => {
-            hacking_menu_update_cursor_pos(e, this);
+            e.call(0x0076_ab40, &engine_core::args![this]);
             if e.get(this, HackingMenu::iNumGuesses) != 0 && e.mem.u32(base + 0x24) != 2 {
                 e.call(0x0076_a510, &engine_core::args![this]);
             }
@@ -2007,12 +2007,12 @@ pub fn fn_00769b50(e: &mut Engine, this: Ptr<HackingMenu>) {
     let target = selected(e);
     e.set(this, HackingMenu::pLastTarget, target);
     if hit < 0 {
-        hacking_menu_clear_entry(e, this);
+        e.call(0x0076_8020, &engine_core::args![this]);
         e.set(this, HackingMenu::bSuppressEntry, false);
         return;
     }
     if e.get(this, HackingMenu::bSuppressEntry) {
-        hacking_menu_clear_entry(e, this);
+        e.call(0x0076_8020, &engine_core::args![this]);
         let tile = selected(e);
         let text = e.call(TILE_GET_STRING, &args![tile, TRAIT_STRING]).u32();
         let character = e.mem.i8(text.wrapping_add(hit as u32).wrapping_add(7));
@@ -2310,7 +2310,7 @@ fn prepare_words(e: &mut Engine, this: Ptr<HackingMenu>, count: u32, path: Ptr, 
             continue;
         }
         if e.call(STRLEN, &args![line]).u32() == e.get(this, HackingMenu::iWordLength) {
-            fn_0076b240(e, candidates, line.addr());
+            e.call(0x0076_b240, &engine_core::args![candidates, line.addr()]);
         }
     });
     delete_object(e, file);
@@ -2345,7 +2345,12 @@ fn prepare_words(e: &mut Engine, this: Ptr<HackingMenu>, count: u32, path: Ptr, 
                         if taken == 0 {
                             break;
                         }
-                        let common = hacking_menu_common_positions(e, Ptr::new(base), word, taken);
+                        let common = e
+                            .call(
+                                0x0076_8a10,
+                                &engine_core::args![Ptr::<()>::new(base), word, taken],
+                            )
+                            .u32();
                         if common == e.get(this, HackingMenu::iWordLength) {
                             accepted = false;
                         } else if e.get(this, HackingMenu::iWordsHave) < count.wrapping_sub(1) {
@@ -2364,7 +2369,10 @@ fn prepare_words(e: &mut Engine, this: Ptr<HackingMenu>, count: u32, path: Ptr, 
                     accepted
                 });
                 if accepted {
-                    fn_0076b240(e, Ptr::new(words), word);
+                    e.call(
+                        0x0076_b240,
+                        &engine_core::args![Ptr::<()>::new(words), word],
+                    );
                     let have = e.get(this, HackingMenu::iWordsHave);
                     e.set(this, HackingMenu::iWordsHave, have.wrapping_add(1));
                 }
@@ -2423,7 +2431,8 @@ fn prepare_words(e: &mut Engine, this: Ptr<HackingMenu>, count: u32, path: Ptr, 
                     let b = e.mem.u32(item);
                     let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, first));
                     let a = e.mem.u32(item);
-                    hacking_menu_common_positions(e, Ptr::new(base), a, b)
+                    e.call(0x0076_8a10, &engine_core::args![Ptr::<()>::new(base), a, b])
+                        .u32()
                 };
                 let rows = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, grid));
                 let data = typed_call!(
@@ -2609,7 +2618,7 @@ fn make_password_file_body(e: &mut Engine, this: Ptr<HackingMenu>, text: Ptr) {
     let mut line_index = 4u32;
     let mut g = 0u32;
     while g < e.get(this, HackingMenu::iTotGuesses) {
-        hacking_menu_make_guess_block(e, this);
+        e.call(0x0076_ad50, &engine_core::args![this]);
         g += 1;
     }
     let garbage_count = e.call(STRLEN, &args![GARBAGE_CHARACTERS]).u32();
@@ -3132,7 +3141,12 @@ pub fn hacking_menu_do_click(e: &mut Engine, this: Ptr<HackingMenu>, id: i32, ti
     }
     e.call(SOUND_HANDLE_PLAY, &args![base + SOUNDS + 0x30, 0u32]);
     let password = e.get(this, HackingMenu::pPassword);
-    let common = hacking_menu_common_positions(e, Ptr::new(base), entry, password);
+    let common = e
+        .call(
+            0x0076_8a10,
+            &engine_core::args![Ptr::<()>::new(base), entry, password],
+        )
+        .u32();
     let first = i32::from(e.mem.i8(entry));
     let bracket =
         e.call(ISALPHA, &args![first]).i32() == 0 && e.call(STRLEN, &args![entry]).u32() > 1;
@@ -3173,7 +3187,7 @@ pub fn hacking_menu_do_click(e: &mut Engine, this: Ptr<HackingMenu>, id: i32, ti
                     leaf::word_at_8(e, base + GUESS_TILES)
                 ) < e.get(this, HackingMenu::iTotGuesses)
                 {
-                    hacking_menu_make_guess_block(e, this);
+                    e.call(0x0076_ad50, &engine_core::args![this]);
                 }
                 3
             };
@@ -3288,7 +3302,7 @@ pub fn hacking_menu_do_click(e: &mut Engine, this: Ptr<HackingMenu>, id: i32, ti
         e.call(ANIMATING_TEXT_RESET_BUFFER, &args![third, characters]);
         let third = e.mem.u32(base + IO_LINES + 8);
         e.call(ANIMATING_TEXT_FORCE_FINISH, &args![third]);
-        hacking_menu_clear_entry(e, this);
+        e.call(0x0076_8020, &engine_core::args![this]);
         e.set(this, HackingMenu::bSuppressEntry, true);
         e.call(STRING_DESTRUCTOR, &args![text]);
     });

@@ -90,7 +90,6 @@ const PARTICLE_SYSTEM_KIND: u32 = 0x0120_24e0;
 const CONTROLLER_AT: u32 = 0x004d_7d70;
 const EMITTER_KIND: u32 = 0x0120_2550;
 const SPAWNER_KIND: u32 = 0x0120_2540;
-const SPAWNER_SPREAD: u32 = 0x0079_2760;
 /// Point helpers (`00416870`, `00439ef0`, `00457990`, `005532a0`), `004587d0` and the
 /// reference flag `00440d80`.
 const POINT_DIFFERENCE: u32 = 0x0043_9ef0;
@@ -484,7 +483,11 @@ pub fn fn_00819890(e: &mut Engine, this: Ptr, node: u32) {
                     0x0081_9a50,
                     fn_00819a50(e, Ptr::new(spawner), f32::from_bits(value))
                 );
-                let value = e.call(SPAWNER_SPREAD, &args![spawner]).f64();
+                let value = typed_call!(
+                    crate::interface::FAMILY,
+                    0x0079_2760,
+                    crate::interface::control::lovetestermenu_run(e, crate::word_as(spawner))
+                );
                 let value = x87_store32(x87_mul(value, x87_m32(spread)));
                 typed_call!(
                     crate::cell_refs::FAMILY,

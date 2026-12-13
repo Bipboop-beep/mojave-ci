@@ -648,7 +648,11 @@ fn set_shader_alpha(e: &mut Engine, slot: Ptr<FaderData>) {
 
 /// The frame time of `007013e0` on its object.
 fn frame_time(e: &mut Engine) -> f32 {
-    fn_007013e0(e, Ptr::new(FRAME_TIME_OBJECT))
+    e.call(
+        0x0070_13e0,
+        &engine_core::args![Ptr::<()>::new(FRAME_TIME_OBJECT)],
+    )
+    .f32()
 }
 
 // Translated from 007013e0 (decompiled, FalloutNV.exe 1.4.0.525)

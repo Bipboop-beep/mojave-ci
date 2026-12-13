@@ -4297,7 +4297,7 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
             let process = process_of(e, this);
             let weapon = e.vcall(process, 0x148, &args![]).u32();
             let flag = e.call(0x004b_da70, &args![weapon, 6u32]).u8();
-            let rate = e.call(0x0070_9430, &args![target_state, flag as u32]).f64();
+            let rate = typed_call!(crate::interface::FAMILY, 0x0070_9430, crate::interface::control::tes_object_weap_get_ammo_regen_rate(e, crate::word_as(target_state), crate::word_as(flag as u32)); words target_state, flag as u32);
             if rate > zero {
                 let regen = f64::from(typed_call!(
                     crate::ai::FAMILY,
@@ -4332,7 +4332,7 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                         let process = process_of(e, this);
                         let weapon = e.vcall(process, 0x148, &args![]).u32();
                         let flag = e.call(0x004b_da70, &args![weapon, 6u32]).u8();
-                        let rate = e.call(0x0070_9430, &args![target_state, flag as u32]).f32();
+                        let rate = engine_core::abi::RetVal::into_ret(typed_call!(crate::interface::FAMILY, 0x0070_9430, crate::interface::control::tes_object_weap_get_ammo_regen_rate(e, crate::word_as(target_state), crate::word_as(flag as u32)); words target_state, flag as u32)).f32();
                         typed_call!(crate::ai::FAMILY, 0x0094_42e0, crate::ai::methods::playercharacter_set_f_time_since_last_ammo_regen_tick(e, crate::word_as(this), crate::word_as(rate)));
                         let process = process_of(e, this);
                         let list = e.vcall(process, 0x14c, &args![]).u32();

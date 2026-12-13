@@ -169,7 +169,6 @@ const OWN_VALUE: u32 = 0x0064_5ce0;
 /// (`RET 4`); set the ray's filter, start, end and collector.
 const RAY_SET_FILTER: u32 = 0x004a_3f70;
 const RAY_SET_START: u32 = 0x004a_3da0;
-const RAY_SET_END: u32 = 0x007f_68a0;
 /// `009c0d80` (unnamed, `projectile`): `cdecl`, six words; a word.
 const RAY_HIT_TEST: u32 = 0x009c_0d80;
 /// The float `FLT_MAX` (`0x01016970`).
@@ -454,7 +453,7 @@ pub fn ray_test(e: &mut Engine, this: Ptr) -> bool {
             let target = e
                 .call(POINT_SUBTRACT, &args![ray_end, at(0x1cc), position])
                 .u32();
-            e.call(RAY_SET_END, &args![ray, target]);
+            typed_call!(crate::interface::FAMILY, 0x007f_68a0, crate::interface::framed::vatsmenu_invoke_convert_4_a3_e00(e, crate::word_as(ray), crate::word_as(target)));
             let collector = at(0x4f0);
             typed_call!(crate::cell_refs::FAMILY, 0x004a_3a70, crate::cell_refs::operations::bgsdecalmanager_construct(e, crate::word_as(collector)));
             typed_call!(

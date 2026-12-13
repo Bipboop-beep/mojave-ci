@@ -1962,7 +1962,7 @@ pub fn dialog_menu_load_next_screen(e: &mut Engine, this: Ptr<DialogMenu>, chall
         let topic_slot = buffer + 0x214;
         if response != 0 {
             e.set(this, DialogMenu::bResponseShown, 1);
-            fn_0083e110(e, Ptr::new(topic));
+            e.call(0x0083_e110, &engine_core::args![Ptr::<()>::new(topic)]);
             let speaker = e.get(this, DialogMenu::pSpeaker);
             e.vcall(speaker, 0x264, &args![0.0f32.to_bits(), response, 1u32]);
             let process = typed_call!(

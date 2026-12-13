@@ -422,7 +422,7 @@ fn create_contents(e: &mut Engine, root: u32) -> u32 {
         e.call(TILE_SET_VALUE, &args![tile, trait_id, value]);
     }
     let menu: u32 = e.global(TRAIT_MENU_ME);
-    trait_menu_update_point_counter(e, Ptr::new(menu));
+    e.call(0x007e_71b0, &engine_core::args![Ptr::<()>::new(menu)]);
     let menu: u32 = e.global(TRAIT_MENU_ME);
     e.call(
         LIST_BOX_FOR_EACH,
@@ -694,7 +694,7 @@ pub fn trait_menu_do_click(e: &mut Engine, this: Ptr, id: u32, tile: u32) {
                 LIST_BOX_FOR_EACH,
                 &args![base + PERKS_LIST, CALLBACK_RESET, 0u32, 0x7fff_ffffu32],
             );
-            trait_menu_update_point_counter(e, this);
+            e.call(0x007e_71b0, &engine_core::args![this]);
         }
         6 => {
             e.call(0x007e_6e10, &[]);
@@ -720,7 +720,7 @@ pub fn trait_menu_do_click(e: &mut Engine, this: Ptr, id: u32, tile: u32) {
                 .u32();
             e.mem.set_u32(base + CURR_POINTS, count);
             show_points(e, base);
-            trait_menu_update_point_counter(e, this);
+            e.call(0x007e_71b0, &engine_core::args![this]);
         }
         _ => {}
     }

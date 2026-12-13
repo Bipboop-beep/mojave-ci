@@ -70,6 +70,7 @@ enum Setup {
     Set32(Location, Value),
     Answer(u32, &'static [Value]),
     Slot(u32, u32, &'static [Value]),
+    SlotAt(Location, u32, u32, &'static [Value]),
 }
 use Setup::*;
 
@@ -128,11 +129,15 @@ fn world(e: &mut Engine, steps: &[Setup], seed: u32) -> Vec<u32> {
             }
             Set32(at, v) => e.mem.set_u32(at.addr(), v.resolve(seed)),
             Answer(target, results) => reply(e, target, results, &regions, seed),
-            Slot(id, slot, results) => {
+            Slot(id, slot, results) | SlotAt(_, id, slot, results) => {
+                let object = match step {
+                    SlotAt(at, ..) => at.addr(),
+                    _ => base(id),
+                };
                 let table = TABLES + id * REGION_SIZE;
                 let target = METHODS + id * REGION_SIZE + slot;
                 e.map(table, MAX_SLOT + WORD);
-                e.mem.set_u32(base(id), table);
+                e.mem.set_u32(object, table);
                 e.mem.set_u32(table + slot, target);
                 reply(e, target, results, &regions, seed);
             }
@@ -249,6 +254,18 @@ mod components_magic;
 
 #[path = "typed_branches/components_misc.rs"]
 mod components_misc;
+
+#[path = "typed_branches/framed_interface.rs"]
+mod framed_interface;
+
+#[path = "typed_branches/control_interface.rs"]
+mod control_interface;
+
+#[path = "typed_branches/lanes_interface.rs"]
+mod lanes_interface;
+
+#[path = "typed_branches/streams_interface.rs"]
+mod streams_interface;
 
 #[path = "typed_branches/components_scripts.rs"]
 mod components_scripts;

@@ -87,9 +87,7 @@ const LAYER_OF: u32 = 0x0093_1ed0;
 const PICK_LAYER: u32 = 0x004a_3f70;
 const REFERENCE_FOR_3D: u32 = 0x0056_f930;
 const ASSIGN: u32 = 0x0066_b0d0;
-const SCREEN_Y: u32 = 0x0079_2760;
 const WINDOW_RAY: u32 = 0x00a7_1080;
-const SET_AIMED_PART: u32 = 0x007f_3b40;
 const BASE_FORM: u32 = 0x0041_81e0;
 const CURRENT_WEAPON: u32 = 0x008a_1710;
 const JIP_SET_PC_TARGET: u32 = 0x0096_4675;
@@ -300,7 +298,12 @@ fn float_to_int(e: &mut Engine, value: f32) -> u32 {
 /// The camera's ray through the screen object's point (+0x38, +0x40, truncated).
 fn window_ray(e: &mut Engine, origin: u32, direction: u32) {
     let screen = e.mem.u32(PLATFORM_SWAP_WORD);
-    let y = e.call(SCREEN_Y, &args![screen]).f32();
+    let y = engine_core::abi::RetVal::into_ret(typed_call!(
+        crate::interface::FAMILY,
+        0x0079_2760,
+        crate::interface::control::lovetestermenu_run(e, crate::word_as(screen))
+    ))
+    .f32();
     let y = float_to_int(e, y);
     let screen = e.mem.u32(PLATFORM_SWAP_WORD);
     let x = typed_call!(
@@ -646,7 +649,11 @@ fn in_frame(e: &mut Engine, f: Frame, this: u32) {
                     )
                 ))
                 .u32();
-                e.call(SET_AIMED_PART, &args![piece]);
+                typed_call!(
+                    crate::interface::FAMILY,
+                    0x007f_3b40,
+                    crate::interface::lanes::vatsmenu_update_vats_menu(e, crate::word_as(piece))
+                );
                 let base = e.call(BASE_FORM, &args![reference]).u32();
                 let parts = e.vcall(base, 0x180, &args![]).u32();
                 if parts != 0 {

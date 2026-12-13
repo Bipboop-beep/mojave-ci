@@ -981,7 +981,6 @@ const CHILD_SET_DATA_STREAM: u32 = 0x00a7_26a0;
 const CHILD_ATTACH_PROPERTY: u32 = 0x0043_9410;
 const CHILD_REMOVE_PROPERTY: u32 = 0x00a5_b230;
 const CHILD_PREPARE_OBJECT: u32 = 0x00b5_7e30;
-const CHILD_QUAD_SIZE: u32 = 0x0079_2760;
 const CHILD_DECLINATION_RANGE: u32 = 0x0052_6ac0;
 const CHILD_PLANE: u32 = 0x0052_6ae0;
 const CHILD_RTTI_BOX_EMITTER: u32 = 0x0120_2518;
@@ -1593,7 +1592,11 @@ fn build_child_body(e: &mut Engine, root: u32, snow: u32, at: &dyn Fn(u32) -> u3
         let minus = child_float_arg(e, CHILD_CORNER);
         let (zero, one) = (0.0f32.to_bits(), 1.0f32.to_bits());
         for quad in 0..u32::from(count) {
-            let size = x87_store32(e.call(CHILD_QUAD_SIZE, &args![emitter]).f64());
+            let size = x87_store32(typed_call!(
+                crate::interface::FAMILY,
+                0x0079_2760,
+                crate::interface::control::lovetestermenu_run(e, crate::word_as(emitter))
+            ));
             let base = quad << 2;
             let corners = [
                 (at(0x4b4), at(0x4c0), minus, zero, minus),

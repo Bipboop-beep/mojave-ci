@@ -82,13 +82,11 @@ const LATE_UPDATE: u32 = 0x0077_f700;
 const SCREEN_WIDTH: u32 = 0x0071_5da0;
 const SCREEN_RIGHT: u32 = 0x0071_5d40;
 const COMPASS_WIDTH: u32 = 0x0071_77c0;
-const SAFE_INSET: u32 = 0x0071_7820;
 const REACT: u32 = 0x00a0_7530;
 const FADE_FINISHED: u32 = 0x00a0_7fc0;
 const START_FADE: u32 = 0x00a0_7c60;
 const SET_TRAIT_TIME: u32 = 0x0071_5c60;
 const UPDATE_ACTOR_VALUE: u32 = 0x0077_1540;
-const XP_UPDATE: u32 = 0x0077_e4f0;
 const SNEAKING: u32 = 0x0049_97b0;
 const UPDATE_SNEAK: u32 = 0x0077_32d0;
 const AMMO_UPDATE: u32 = 0x0077_a650;
@@ -102,7 +100,6 @@ const SET_INFO_FOR_REF: u32 = 0x0077_5a00;
 const SHOWS_HEALTH: u32 = 0x0049_3bb0;
 const UPDATE_ENEMY_HEALTH: u32 = 0x0077_01e0;
 const OBJECT_STATE: u32 = 0x0057_9690;
-const QUEST_REMINDER: u32 = 0x0077_36d0;
 const OBJECTIVES_DONE: u32 = 0x0077_f500;
 const KILL_OBJECTIVES: u32 = 0x0077_f5e0;
 const LIST_EMPTY: u32 = 0x0076_b610;
@@ -295,7 +292,11 @@ fn geometry(e: &mut Engine, this: u32) {
     let right = to_int(e, right);
     let compass = e.call(COMPASS_WIDTH, &args![]).f64();
     let compass = to_int(e, compass);
-    let inset = e.call(SAFE_INSET, &args![]).f64();
+    let inset = typed_call!(
+        crate::interface::FAMILY,
+        0x0071_7820,
+        crate::interface::control::interfacemanager_query_record(e)
+    );
     let inset = to_int(e, inset);
     let lower = hud_tile(e, 0x118);
     set_int(e, lower, X, compass.wrapping_mul(2).wrapping_add(10));
@@ -322,7 +323,11 @@ fn geometry(e: &mut Engine, this: u32) {
     }
     e.call(UPDATE_ACTOR_VALUE, &args![this, 0x10u32]);
     e.call(UPDATE_ACTOR_VALUE, &args![this, 0x0cu32]);
-    e.call(XP_UPDATE, &args![this]);
+    typed_call!(
+        crate::interface::FAMILY,
+        0x0077_e4f0,
+        crate::interface::control::hudmainmenu_invoke_global(e, crate::word_as(this))
+    );
     for offset in [0x180, 0x160, 0x154, 0x170, 0x174, 0x158, 0x15c] {
         let alpha = x87_quiet(e.mem.f32(HUD_ALPHA));
         let tile = hud_tile(e, offset);
@@ -602,7 +607,11 @@ fn quests(e: &mut Engine, this: u32) {
             0x005c_bb50,
             crate::scripts::commands::c::fn_005cbb50(e, crate::word_as(me))
         );
-        e.call(QUEST_REMINDER, &args![quest]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0077_36d0,
+            crate::interface::lanes::hud_main_menu_display_quest_reminder(e, crate::word_as(quest))
+        );
     } else if e.mem.u32(this + 0x248) == 0
         && typed_call!(
             crate::cell_refs::FAMILY,
@@ -618,7 +627,11 @@ fn quests(e: &mut Engine, this: u32) {
             0x005c_bb50,
             crate::scripts::commands::c::fn_005cbb50(e, crate::word_as(me))
         );
-        e.call(QUEST_REMINDER, &args![quest]);
+        typed_call!(
+            crate::interface::FAMILY,
+            0x0077_36d0,
+            crate::interface::lanes::hud_main_menu_display_quest_reminder(e, crate::word_as(quest))
+        );
         e.mem.set_u8(this + 0x254, 0);
     }
     if e.mem.u8(this + 0x254) != 0 {

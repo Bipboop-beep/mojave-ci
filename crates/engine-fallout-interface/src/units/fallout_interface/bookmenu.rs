@@ -228,7 +228,7 @@ pub fn book_menu_create(e: &mut Engine, book: u32, reference: u32) -> u32 {
                 &args![root, 0xfadu32, x87_quiet_bits(depth), 1u32],
             );
         }
-        fn_0073b2f0(e, this, book, reference);
+        e.call(0x0073_b2f0, &engine_core::args![this, book, reference]);
         let book = e.get(this, BookMenu::pBook);
         let sound = if e.call(BOOK_TEST_00409700, &args![book]).bool() {
             0x18u32

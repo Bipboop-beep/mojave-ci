@@ -1081,7 +1081,7 @@ pub fn use_ammo(e: &mut Engine, this: Ptr, amount: u32) -> u32 {
             let modifier = e.call(HAS_MOD, &args![held, 6u32]).u8();
             let held = slot(e, 0x148);
             let form = form_of(e, held);
-            let rate = e.call(0x0070_9430, &args![form, u32::from(modifier)]).f64();
+            let rate = typed_call!(crate::interface::FAMILY, 0x0070_9430, crate::interface::control::tes_object_weap_get_ammo_regen_rate(e, crate::word_as(form), crate::word_as(u32::from(modifier))); words form, u32::from(modifier));
             if rate <= double_at(e, ZERO_DOUBLE) {
                 let held = slot(e, 0x148);
                 let modifier = e.call(HAS_MOD, &args![held, 2u32]).u8();

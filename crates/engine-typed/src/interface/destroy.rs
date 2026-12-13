@@ -86,7 +86,11 @@ pub fn char_gen_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags
 
 // Typed from 00757a20
 pub fn computers_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0075_7a50, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x0075_7a50,
+        crate::interface::framed::computers_menu_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -346,7 +350,11 @@ pub fn slot_machine_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, f
 
 // Typed from 007cb510
 pub fn start_menu_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x007c_b5b0, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007c_b5b0,
+        crate::interface::framed::startmenu_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -471,13 +479,21 @@ pub fn vatsmenu_scalar_deleting_destructor(e: &mut Engine, this: u32, flags: u32
 
 // Typed from 007f7cb0
 pub fn fo_pipboy_manager_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x007f_7ce0, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007f_7ce0,
+        crate::interface::framed::fo_pipboy_manager_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 007face0
 pub fn scalar_deleting_destructor_67(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x007f_ad10, &args![this]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007f_ad10,
+        crate::interface::framed::fo_rendered_menu_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 

@@ -1345,7 +1345,7 @@ pub fn slot_machine_menu_do_click(
                 return;
             }
             e.set(this, SlotMachineMenu::iNextSoundIndex, 1);
-            let drawn = fn_007c56e0(e, this);
+            let drawn = e.call(0x007c_56e0, &engine_core::args![this]).u32();
             e.set(this, SlotMachineMenu::eSpinResult, drawn as i32);
             let result = e.get(this, SlotMachineMenu::eSpinResult) as u32;
             let lucky = e.call(LUCK_007C58F0, &args![this, result]).bool();

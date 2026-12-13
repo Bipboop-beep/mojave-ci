@@ -1013,7 +1013,7 @@ fn credits_tag(e: &mut Engine, this: Ptr<CreditsMenu>, text: u32, font: &mut u32
         }
         _ => {}
     }
-    fn_00760b80(e, this);
+    e.call(0x0076_0b80, &engine_core::args![this]);
 }
 
 // Translated from 0075fb90 (decompiled, FalloutNV.exe 1.4.0.525)

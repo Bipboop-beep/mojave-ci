@@ -162,7 +162,7 @@ pub fn fn_007feb80(e: &mut Engine, this: Ptr, time: u32) {
         let start = x87_load32(e.mem.u32(base + 0x168));
         // FLD time; FLD +0x168; FCOMPP; TEST AH,5; JP: only for +0x168 < time.
         if start < x87_load32(time) {
-            fn_007fecc0(e, this);
+            e.call(0x007f_ecc0, &engine_core::args![this]);
         }
     }
 }

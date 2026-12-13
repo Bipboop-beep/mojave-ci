@@ -672,7 +672,7 @@ pub fn forendered_menu_race_sex_on_menu_open(e: &mut Engine, this: Ptr<FORendere
         e.call(0x007b_1970, &args![menu_node, k, 1u32]);
         e.call(0x007b_1b60, &args![menu_node, 0.0f32, 1u32]);
         let value = e.call(0x007d_cc00, &args![menu_node]).u32();
-        forendered_menu_race_sex_light_button(e, this, value);
+        e.call(0x007f_e950, &engine_core::args![this, value]);
     });
 }
 
@@ -804,7 +804,7 @@ pub fn fn_007fdf40(e: &mut Engine, this: Ptr<FORenderedMenuRaceSex>) {
         let graph = e.call(SCENE_NODE_GETTER, &args![1u32]).u32();
         e.call(0x00b5_d180, &args![graph]);
         e.call(0x007f_b0b0, &args![me]);
-        forendered_menu_race_sex_light_button(e, this, u32::MAX);
+        e.call(0x007f_e950, &engine_core::args![this, u32::MAX]);
         assign_pointer(e, me + 0x108, 0);
     });
 }
