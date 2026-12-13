@@ -81,7 +81,6 @@ const BUILD_PATH: u32 = 0x0099_6ae0;
 const CLAMP: u32 = 0x0053_30e0;
 const DOOR_LOCK_CAN_UNLOCK: u32 = 0x0050_2450;
 const DOOR_TEST: u32 = 0x0057_b4b0;
-const DOOR_TELEPORT: u32 = 0x0056_8e50;
 const INFO_TEST: u32 = 0x0068_f320;
 const PLUS_4: u32 = 0x0071_7e50;
 const DEALLOCATE: u32 = 0x0040_1030;
@@ -783,10 +782,25 @@ fn add_door_connection(
     {
         return;
     }
-    if e.call(DOOR_TELEPORT, &args![door]).u32() == 0 {
+    if engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_8e50,
+        crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+            e,
+            crate::word_as(door)
+        )
+    ) == 0
+    {
         return;
     }
-    let teleport = e.call(DOOR_TELEPORT, &args![door]).u32();
+    let teleport = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_8e50,
+        crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+            e,
+            crate::word_as(door)
+        )
+    );
     let destination = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, teleport));
     if destination == 0 {
         return;
@@ -828,10 +842,24 @@ fn add_door_connection(
         let to = from + 0xc;
         mesh_point(e, base, info, START_MESH, START_LOCATION, from);
         mesh_point(e, base, other, GOAL_MESH, GOAL_LOCATION, to);
-        let teleport = e.call(DOOR_TELEPORT, &args![destination]).u32();
+        let teleport = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_8e50,
+            crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                e,
+                crate::word_as(destination)
+            )
+        );
         let there = e.call(PLUS_4, &args![teleport]).u32();
         let first = distance(e, there, from);
-        let teleport = e.call(DOOR_TELEPORT, &args![door]).u32();
+        let teleport = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_8e50,
+            crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                e,
+                crate::word_as(door)
+            )
+        );
         let here = e.call(PLUS_4, &args![teleport]).u32();
         let second = distance(e, to, here);
         // Every step stores its float and reloads it, so each is one `f32` operation.

@@ -699,7 +699,14 @@ fn copy_by_arm(e: &mut Engine, list: u32, extra: u32, kind: u8) {
         }
         0x6b => {
             let word = word_at(e, extra, 0x0c);
-            let converted = e.call(0x004a_4d40, &args![word]).u32();
+            let converted = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_4d40,
+                crate::cell_refs::reference_streams::bgsprimitive_query_get_size_413_fc0(
+                    e,
+                    crate::word_as(word)
+                )
+            );
             typed_call!(
                 FAMILY,
                 0x0041_fa60,

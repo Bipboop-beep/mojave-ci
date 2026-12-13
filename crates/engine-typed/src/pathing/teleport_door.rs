@@ -93,7 +93,6 @@ const LOCATION_POINT: u32 = 0x005c_3420;
 const FORM_FLAG_800: u32 = 0x0044_0da0;
 const WORD_AT_8: u32 = 0x0044_ddc0;
 const ARRAY_ELEMENT: u32 = 0x0087_7a30;
-const TELEPORT_DATA: u32 = 0x0056_8e50;
 const TELEPORT_WORLDSPACE: u32 = 0x0043_a320;
 const LOCK_CAN_UNLOCK: u32 = 0x0050_2450;
 const WORD_AT_20: u32 = 0x007a_f430;
@@ -110,13 +109,27 @@ const REFERENCE_POSITION_SLOT: u32 = 0x1f4;
 
 /// The door's destination worldspace (`0043a320` on its teleport data, `00568e50`).
 fn teleport_worldspace(e: &mut Engine, door: u32) -> u32 {
-    let data = e.call(TELEPORT_DATA, &args![door]).u32();
+    let data = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_8e50,
+        crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+            e,
+            crate::word_as(door)
+        )
+    );
     e.call(TELEPORT_WORLDSPACE, &args![data]).u32()
 }
 
 /// The door's destination cell (`0043a2b0` on its teleport data).
 fn teleport_cell(e: &mut Engine, door: u32) -> u32 {
-    let data = e.call(TELEPORT_DATA, &args![door]).u32();
+    let data = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_8e50,
+        crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+            e,
+            crate::word_as(door)
+        )
+    );
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_a2b0,
@@ -1089,7 +1102,14 @@ pub fn get_node_connections(e: &mut Engine, this: Ptr, node: u32, neighbours: Pt
             if result <= 1 {
                 let found_node = e.mem.u32(found);
                 e.mem.set_u32(found_node + DoorNode::door.off, door);
-                let data = e.call(TELEPORT_DATA, &args![door]).u32();
+                let data = engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0056_8e50,
+                    crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                        e,
+                        crate::word_as(door)
+                    )
+                );
                 let position = e.call(LINK_POSITION, &args![data]).u32();
                 let target = found_node + DoorNode::position.off;
                 for i in 0..3 {

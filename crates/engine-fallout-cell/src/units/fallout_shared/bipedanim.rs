@@ -1473,7 +1473,8 @@ pub fn fn_004abd30(e: &mut Engine, this: Ptr<BipedAnim>, first: u32, second: Ptr
         }
     }
     e.call(QUEUE_OBJECT_USE, &args![second, object_state]);
-    fn_004abfe0(e, this, flags, first, third);
+    e.inline_helper()
+        .call(0x004a_bfe0, &engine_core::args![this, flags, first, third]);
     e.call(QUEUE_OBJECT_FREE, &args![object_state]);
     stack_free(e, object_state);
 }
@@ -3365,7 +3366,10 @@ pub fn biped_anim_adjust_skin_complexion(
         stack_free(e, normal);
         let texture = ni_pointer_get(e, second);
         e.vcall(property.addr(), 0xfc, &args![1u32, texture]);
-        let owner_texture = fn_004af8a0(e);
+        let owner_texture = e
+            .inline_helper()
+            .call(0x004a_f8a0, &engine_core::args![])
+            .u32();
         e.vcall(property.addr(), 0x100, &args![1u32, owner_texture]);
         e.call(SET_SHADER_FLAG, &args![property, 10u32, 1u32]);
     }

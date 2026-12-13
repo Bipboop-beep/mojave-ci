@@ -28,11 +28,6 @@ const DATE_GET_DAY: u32 = 0x004b_1070;
 /// `Script::SetActionFlag` (Xbox PDB), `cdecl` (`target, extra data list,
 /// flag`).
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
-/// `thiscall` on a reference (unnamed, the unit; `RET 0`): the
-/// value `TESPackage::CalculateProcedureType` is given.
-const REFERENCE_PROCEDURE_VALUE: u32 = 0x0056_9b80;
-/// `TESObjectREFR::GetWorldSpace` (Xbox PDB), `thiscall`.
-const REFERENCE_GET_WORLD_SPACE: u32 = 0x0057_5d70;
 /// `TESObjectREFR::AddAddonNodes` (Xbox PDB), `cdecl` (`node`): `AL`.
 const ADD_ADDON_NODES: u32 = 0x0057_7e20;
 /// `TESObjectREFR::RemoveAddonNodes` (Xbox PDB), `cdecl` (`node`): `AL`.
@@ -75,11 +70,6 @@ const GET_FIELD_4_ADDRESS: u32 = 0x0043_d4d0;
 const FADE_OUT_AND_MOVE: u32 = 0x008f_e9e0;
 /// `BGSOpenCloseForm::SetOpenState` (Xbox PDB), `cdecl` (`reference, 0, 1`).
 const SET_OPEN_STATE: u32 = 0x0047_aec0;
-/// `TESObjectREFR::AddLock` (Xbox PDB), `thiscall`.
-const ADD_LOCK: u32 = 0x0056_90a0;
-/// `thiscall` on a reference (unnamed, the unit): the door
-/// teleport data, or 0.
-const GET_DOOR_TELEPORT_DATA: u32 = 0x0056_8e50;
 /// `BGSTerminal::LockOut` (Xbox PDB), `cdecl` (`reference, 0`).
 const TERMINAL_LOCK_OUT: u32 = 0x0050_1930;
 /// `thiscall` on a reference (unnamed, the unit): its full name.
@@ -464,7 +454,14 @@ pub fn script_lock_function(e: &mut Engine, a: ScriptArgs) -> bool {
             );
             level = clamped;
         } else {
-            lock = e.call(ADD_LOCK, &args![this]).u32();
+            lock = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_90a0,
+                crate::cell_refs::reference_streams::tes_object_refr_add_lock(
+                    e,
+                    crate::word_as(this)
+                )
+            );
         }
     }
     if lock != 0 {
@@ -482,7 +479,14 @@ pub fn script_lock_function(e: &mut Engine, a: ScriptArgs) -> bool {
             crate::cell_refs::operations::tes_object_refr_add_lock_change(e, crate::word_as(this))
         );
         if (connected as i32) > 0 {
-            let teleport = e.call(GET_DOOR_TELEPORT_DATA, &args![this]).u32();
+            let teleport = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_8e50,
+                crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                    e,
+                    crate::word_as(this)
+                )
+            );
             if teleport != 0 {
                 typed_call!(crate::cell_refs::FAMILY, 0x0043_a210, crate::cell_refs::operations::door_teleport_data_set_connected_cells_public(e, crate::word_as(teleport), crate::word_as(this), 0u8); words teleport, this, 0u32);
             }
@@ -522,7 +526,14 @@ pub fn script_unlock_function(e: &mut Engine, a: ScriptArgs) -> bool {
             crate::cell_refs::operations::tes_object_refr_add_lock_change(e, crate::word_as(this))
         );
         if (connected as i32) > 0 {
-            let teleport = e.call(GET_DOOR_TELEPORT_DATA, &args![this]).u32();
+            let teleport = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_8e50,
+                crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                    e,
+                    crate::word_as(this)
+                )
+            );
             if teleport != 0 {
                 typed_call!(crate::cell_refs::FAMILY, 0x0043_a210, crate::cell_refs::operations::door_teleport_data_set_connected_cells_public(e, crate::word_as(teleport), crate::word_as(this), 1u8); words teleport, this, 1u32);
             }
@@ -694,7 +705,14 @@ pub fn fn_005cc4f0(e: &mut Engine, a: ScriptArgs) -> bool {
     .i32()
         == -1
     {
-        let value = e.call(REFERENCE_PROCEDURE_VALUE, &args![actor]).u32();
+        let value = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_9b80,
+            crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link_c(
+                e,
+                crate::word_as(actor)
+            )
+        );
         typed_call!(
             crate::forms::FAMILY,
             0x0067_77b0,
@@ -717,7 +735,14 @@ pub fn fn_005cc4f0(e: &mut Engine, a: ScriptArgs) -> bool {
         0x008d_6f30,
         crate::ai_queries::queries::word_at_40(e, crate::word_as(actor))
     );
-    let world_space = e.call(REFERENCE_GET_WORLD_SPACE, &args![actor]).u32();
+    let world_space = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d70,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(actor)
+        )
+    );
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0056_ae10,
@@ -1023,7 +1048,14 @@ pub fn script_move_to_function_base(
         0x008d_6f30,
         crate::ai_queries::queries::word_at_40(e, crate::word_as(target))
     );
-    let world_space = e.call(REFERENCE_GET_WORLD_SPACE, &args![target]).u32();
+    let world_space = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d70,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(target)
+        )
+    );
     let rotation_address = typed_call!(
         crate::extra_data::FAMILY,
         0x0043_0830,

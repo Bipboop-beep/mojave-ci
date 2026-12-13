@@ -1697,7 +1697,14 @@ pub fn hudmainmenu_update_global(e: &mut Engine, state: Ptr) {
         if id == 0 {
             return;
         }
-        let marker = e.call(0x0056_9060, &engine_core::args![id]).u32();
+        let marker = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_9060,
+            crate::cell_refs::reference_streams::tes_object_refr_get_map_marker_data(
+                e,
+                crate::word_as(id)
+            )
+        );
         if marker == 0 {
             return;
         }
@@ -1705,7 +1712,14 @@ pub fn hudmainmenu_update_global(e: &mut Engine, state: Ptr) {
         if e.call(0x00a0_7fc0, &args![display_tile, ARGUMENT_2]).bool()
             && (component_hud_float(e, display_tile, ARGUMENT_2) == 0.0f32)
         {
-            let marker = e.call(0x0056_9060, &engine_core::args![id]).u32();
+            let marker = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_9060,
+                crate::cell_refs::reference_streams::tes_object_refr_get_map_marker_data(
+                    e,
+                    crate::word_as(id)
+                )
+            );
             let name = engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0043_8eb0,

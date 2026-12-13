@@ -1081,7 +1081,14 @@ pub fn fn_00850d60(e: &mut Engine, _unused_this: Ptr) {
     e.call(0x009c_a410, &args![VATS]);
 
     let player = e.global::<u32>(PLAYER);
-    let world_space = e.call(0x0057_5d70, &args![player]).u32();
+    let world_space = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d70,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(player)
+        )
+    );
     if world_space != 0 {
         // Virtual slot 0x1f4 of the player (`Actor::GetLocationOnReference` in the player's
         // vtable) returns a position.

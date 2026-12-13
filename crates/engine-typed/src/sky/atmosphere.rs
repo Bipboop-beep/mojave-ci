@@ -31,7 +31,6 @@ const SKY_COLOR_1: u32 = 0x0062_4700;
 /// The player (a pointer global), its parent cell (`+0x40`) and the relevant water height; a
 /// node's world position (`0045bb80`).
 const PLAYER_CHARACTER: u32 = 0x011d_ea3c;
-const RELEVANT_WATER_HEIGHT: u32 = 0x0057_b0a0;
 /// The three `NiColorA` globals the update fills.
 const FOG_COLOR_A: u32 = 0x011f_f8e0;
 const FOG_COLOR_B: u32 = 0x011f_f8f0;
@@ -346,7 +345,7 @@ pub fn atmosphere_update(e: &mut Engine, this: Ptr, sky: u32, time: f32) {
                 draw::packet::world_translate(e, node)
             );
             let player = e.global::<u32>(PLAYER_CHARACTER);
-            let water = e.call(RELEVANT_WATER_HEIGHT, &args![player]).f64();
+            let water = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_b0a0, crate::cell_refs::reference_streams::tes_object_refr_get_relevant_water_height(e, crate::word_as(player)); registers player).f64();
             // FCOMPP of the height against the water height; JP leaves unless below.
             under_water = x87_m32(e.mem.u32(position + 8)) < water;
         }

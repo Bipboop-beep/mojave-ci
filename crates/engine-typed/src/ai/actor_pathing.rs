@@ -358,7 +358,14 @@ pub fn build_request_ov2(
             0x008d_6f30,
             crate::ai_queries::queries::word_at_40(e, crate::word_as(this))
         );
-        second_place = e.call(0x0057_5d70, &args![this]).u32();
+        second_place = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5d70,
+            crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                e,
+                crate::word_as(this)
+            )
+        );
     } else if u32::from(typed_call!(
         crate::dispatch::FAMILY,
         0x0040_1170,

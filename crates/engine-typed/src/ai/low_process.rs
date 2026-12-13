@@ -137,7 +137,6 @@ const PATROL_SET_NEXT_REFERENCE: u32 = 0x009f_2ea0;
 const EXTRA_SET_PACKAGE_TARGET: u32 = 0x0041_cab0;
 const EXTRA_SCRIPT_LOCALS: u32 = 0x0041_8830;
 const SCRIPT_RUN: u32 = 0x005a_c1e0;
-const TELEPORT_DATA: u32 = 0x0056_8e50;
 const IS_AN_OWNER: u32 = 0x0057_85e0;
 const TELEPORT_WORLD_SPACE: u32 = 0x0043_a320;
 
@@ -886,7 +885,14 @@ pub fn unlock_door(e: &mut Engine, door: Ptr, actor: Ptr) -> bool {
     if !door_and_actor(e, door, actor) {
         return false;
     }
-    let teleport = e.call(TELEPORT_DATA, &args![door]).u32();
+    let teleport = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_8e50,
+        crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+            e,
+            crate::word_as(door)
+        )
+    );
     if e.call(IS_AN_OWNER, &args![door, actor, u32::from(teleport != 0)])
         .bool()
         && typed_call!(
@@ -917,7 +923,14 @@ pub fn lock_door(e: &mut Engine, door: Ptr, actor: Ptr) -> bool {
     if !door_and_actor(e, door, actor) {
         return false;
     }
-    let teleport = e.call(TELEPORT_DATA, &args![door]).u32();
+    let teleport = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_8e50,
+        crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+            e,
+            crate::word_as(door)
+        )
+    );
     let flag = teleport != 0
         && (e.call(TELEPORT_WORLD_SPACE, &args![teleport]).u32() != 0 || {
             let cell = e.mem.u32(actor.wrapping_add(0x40));
@@ -936,7 +949,14 @@ pub fn lock_door(e: &mut Engine, door: Ptr, actor: Ptr) -> bool {
             0x0056_9250,
             crate::cell_refs::operations::tes_object_refr_lock(e, crate::word_as(door))
         );
-        let teleport = e.call(TELEPORT_DATA, &args![door]).u32();
+        let teleport = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_8e50,
+            crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                e,
+                crate::word_as(door)
+            )
+        );
         if teleport != 0 {
             typed_call!(crate::cell_refs::FAMILY, 0x0043_a210, crate::cell_refs::operations::door_teleport_data_set_connected_cells_public(e, crate::word_as(teleport), crate::word_as(door), 0u8); words teleport, door, 0u32);
         }
@@ -1064,7 +1084,6 @@ const PATHING_REQUEST_SIZE: u32 = 0xb4;
 /// More callees called by address (not typed yet).
 const CREATE_DIALOGUE_ITEM: u32 = 0x0061_b320;
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
-const REFERENCE_WORLD_SPACE: u32 = 0x0057_5d70;
 const COMBAT_UPDATE_PACKAGE_DATA: u32 = 0x0098_0ae0;
 const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
 const EXTRA_PATROL_WAIT: u32 = 0x0041_fe90;
@@ -1361,7 +1380,14 @@ pub fn set_current_package_from_schedule(e: &mut Engine, this: Ptr, actor: Ptr) 
             let angle = x87_quiet_bits(e.mem.u32(actor.wrapping_add(START_LOCATION + 8)));
             let location = e.vcall(actor, 0x1f4, &[]).u32();
             let cell = e.mem.u32(actor.wrapping_add(PARENT_CELL));
-            let world_space = e.call(REFERENCE_WORLD_SPACE, &args![actor]).u32();
+            let world_space = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_5d70,
+                crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                    e,
+                    crate::word_as(actor)
+                )
+            );
             typed_call!(
                 cell_refs::FAMILY,
                 0x0056_ae10,
@@ -1684,7 +1710,14 @@ pub fn process_patrol_start_travel_to_next_ref(e: &mut Engine, this: Ptr, actor:
         e.with_stack(PATHING_REQUEST_SIZE, |e, request| {
             let request = request.addr();
             e.call(PATHING_REQUEST_CONSTRUCT, &args![request]);
-            let world_space = e.call(REFERENCE_WORLD_SPACE, &args![reference]).u32();
+            let world_space = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_5d70,
+                crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                    e,
+                    crate::word_as(reference)
+                )
+            );
             let cell = e.mem.u32(reference.wrapping_add(PARENT_CELL));
             let location = e.vcall(reference, 0x1f4, &[]).u32();
             typed_call!(
@@ -2252,7 +2285,14 @@ pub fn process_sandbox(e: &mut Engine, this: Ptr, actor: Ptr) {
         let position = e.vcall(next, 0x1f4, &[]).u32();
         e.vcall(actor.addr(), 0x2a8, &args![position]);
         if old_cell == 0 || old_cell != next_cell {
-            let world_space = e.call(REFERENCE_WORLD_SPACE, &args![next]).u32();
+            let world_space = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_5d70,
+                crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                    e,
+                    crate::word_as(next)
+                )
+            );
             e.call(
                 REFERENCE_MOVE_TO_NEW_SPACE,
                 &args![actor, next_cell, world_space],
@@ -2352,7 +2392,14 @@ fn location_first(e: &Engine, package: u32) -> bool {
 
 /// A reference's world space (`TESObjectREFR::GetWorldSpace`).
 fn world_space_of(e: &mut Engine, reference: u32) -> u32 {
-    e.call(REFERENCE_WORLD_SPACE, &args![reference]).u32()
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d70,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(reference)
+        )
+    )
 }
 
 /// A reference's parent cell (+0x40, `008d6f30`).
@@ -5179,8 +5226,6 @@ const ALLOCATE: u32 = 0x0040_1000;
 const REFERENCE_RUN_SCRIPT: u32 = 0x0056_5870;
 /// The follower list's word in the followers extra (+0xc).
 const FOLLOWER_LIST: u32 = 0xc;
-/// The actor's linked reference (`00569b80`: `ExtraDataList::GetLinkedRef` of its extra list).
-const ACTOR_LINKED_REFERENCE: u32 = 0x0056_9b80;
 const DATA_HANDLER: u32 = 0x011c_3f2c;
 const ACQUIRE_RADIUS_SETTING: u32 = 0x011c_debc;
 const LOCATION_CALLBACK: u32 = 0x0090_e660;
@@ -5220,7 +5265,6 @@ const FURNITURE_FORM_TYPE: u8 = 0x27;
 const FACTION_TO_ACQUIRE: u32 = 0x90;
 const ACQUIRE_COUNT: u32 = 0xc;
 const ACQUIRE_EXTRA: u32 = 0x14;
-const REFERENCE_VALUE: u32 = 0x0056_8ad0;
 const CHANGES_INVENTORY_ITEM: u32 = 0x004d_0650;
 const INVENTORY_CHANGES: u32 = 0x004b_f220;
 /// The book and light form types and the type whose references may be worth nothing.
@@ -5422,7 +5466,14 @@ pub fn get_location_for_package(
         0
     };
     if kind == 6 {
-        return e.call(ACTOR_LINKED_REFERENCE, &args![actor]).u32();
+        return engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_9b80,
+            crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link_c(
+                e,
+                crate::word_as(actor)
+            )
+        );
     }
     // Generic (kind above 3) and the package's flag 4 (`0067efd0`).
     if kind <= 3 || e.mem.u32(package.wrapping_add(PACKAGE_FLAGS)) & PACKAGE_MISSABLE == 0 {
@@ -5793,7 +5844,16 @@ pub fn process_guard_start_travel_to_location(e: &mut Engine, this: Ptr, actor: 
                     use_target = false;
                 }
                 2 => reference = actor,
-                6 => reference = e.call(ACTOR_LINKED_REFERENCE, &args![actor]).u32(),
+                6 => {
+                    reference = engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0056_9b80,
+                        crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link_c(
+                            e,
+                            crate::word_as(actor)
+                        )
+                    )
+                }
                 _ => {
                     reference = location_reference(e, location);
                     if reference == 0 && zero_slot(e, process, 0x20c) == 0 {
@@ -5823,7 +5883,14 @@ pub fn process_guard_start_travel_to_location(e: &mut Engine, this: Ptr, actor: 
         let radius = x87_store32(f64::from(radius));
         if reference != 0 {
             let goal = move |e: &mut Engine| {
-                let world_space = e.call(REFERENCE_WORLD_SPACE, &args![reference]).u32();
+                let world_space = engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_5d70,
+                    crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                        e,
+                        crate::word_as(reference)
+                    )
+                );
                 let cell = parent_cell(e, reference);
                 let position = e.vcall(reference, 0x1f4, &[]).u32();
                 (position, cell, world_space)
@@ -6534,7 +6601,7 @@ pub fn acquire_callback(e: &mut Engine, reference: u32, actor: u32) -> bool {
         // `00493bb0`: the actor's byte at +0x104.
         let busy = e.mem.u8(actor.wrapping_add(0x104)) != 0;
         if base_form != 0 {
-            let value = e.call(REFERENCE_VALUE, &args![reference]).st0;
+            let value = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_8ad0, crate::cell_refs::reference_streams::tesobjectrefr_query_actor_field_108(e, crate::word_as(reference)); registers reference).st0;
             if value <= e.mem.f64(ZERO_DOUBLE) && busy {
                 wanted = false;
             }
@@ -6694,7 +6761,14 @@ fn place_at(e: &mut Engine, actor: u32, reference: u32) -> (u32, u32) {
     e.call(REFERENCE_SET_LOCATION, &args![actor, position]);
     (
         parent_cell(e, reference),
-        e.call(REFERENCE_WORLD_SPACE, &args![reference]).u32(),
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5d70,
+            crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                e,
+                crate::word_as(reference)
+            )
+        ),
     )
 }
 
@@ -6825,7 +6899,7 @@ pub fn update_missed_packages(e: &mut Engine, this: Ptr, mobile: Ptr, flag: u8) 
                                     );
                                 }
                                 cell = parent_cell(e, reference);
-                                space = e.call(REFERENCE_WORLD_SPACE, &args![reference]).u32();
+                                space = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_5d70, crate::cell_refs::reference_streams::tes_object_refr_get_world_space(e, crate::word_as(reference)));
                             } else {
                                 (cell, space) = move_to_package_location(e, actor, missed);
                                 set_angle = false;

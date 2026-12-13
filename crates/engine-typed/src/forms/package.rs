@@ -124,7 +124,6 @@ const TYPE_TES_PACKAGE: u32 = 0x0118_46a0;
 /// The location type that stands for the actor's linked reference, and that reference's getter
 /// (`ECX` = the actor).
 const LOCATION_TYPE_LINKED_REFERENCE: i32 = 6;
-const LINKED_REFERENCE: u32 = 0x0056_9b80;
 /// `PackageLocation`: its size, deleting destructor (flags) and copy (source, 0).
 const LOCATION_SIZE: u32 = 0xc;
 const LOCATION_COPY: u32 = 0x0067_f4d0;
@@ -1185,7 +1184,15 @@ pub fn linked_reference_allows(e: &mut Engine, this: u32, actor: u32) -> bool {
         }
         _ => false,
     };
-    !needs_linked || e.call(LINKED_REFERENCE, &args![actor]).u32() != 0
+    !needs_linked
+        || engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_9b80,
+            crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link_c(
+                e,
+                crate::word_as(actor)
+            )
+        ) != 0
 }
 
 // Typed from 00673890

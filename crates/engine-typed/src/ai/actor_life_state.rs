@@ -1197,7 +1197,14 @@ pub fn set_byte_9b(e: &mut Engine, this: Ptr, value: u8) {
 /// `00430830`) and the position its slot 0x1f4 answers.
 pub fn move_group_to(e: &mut Engine, this: Ptr, reference: Ptr, spaced: bool, forced: bool) {
     let reference = reference.addr();
-    let world_space = e.call(0x0057_5d70, &args![reference]).u32();
+    let world_space = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d70,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(reference)
+        )
+    );
     let cell = parent_cell(e, reference);
     let angles = typed_call!(
         extra_data::FAMILY,

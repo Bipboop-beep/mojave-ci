@@ -42,7 +42,6 @@ const SETTING_SAVE_SIZE_LOG: u32 = 0x011d_e4e8;
 
 // Callees, by address.
 const NI_POINTER_DTOR: u32 = 0x0045_cec0;
-const REFERENCE_GET_WORLD_SPACE: u32 = 0x0057_5d70;
 const GRID_CELL_ARRAY_GET_ATTACHED: u32 = 0x004b_a5a0;
 const WORLD_SPACE_LOAD_CELL: u32 = 0x0058_5b30;
 const DATA_HANDLER_CREATE_CELL: u32 = 0x0046_1c20;
@@ -413,7 +412,14 @@ pub fn fn_00457d70(e: &mut Engine, this: Ptr<TES>, show: u8, form: Ptr, force_cl
                         );
                     }
                 } else {
-                    e.call(REFERENCE_GET_WORLD_SPACE, &args![form]);
+                    engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0057_5d70,
+                        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                            e,
+                            crate::word_as(form)
+                        )
+                    );
                 }
             }
             _ => {}

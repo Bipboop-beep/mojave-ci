@@ -30,8 +30,6 @@ const GET_ALERT_CONDITION: u32 = 0x005a_0260;
 /// number as a `double`.
 const STORE_WHOLE_NUMBER: u32 = 0x005a_4340;
 
-/// `TESObjectREFR::GetMapMarkerData` (Xbox PDB), `thiscall`.
-const GET_MAP_MARKER_DATA: u32 = 0x0056_9060;
 /// Interface message with icon (`cdecl`: `text, 0, icon path, sound, float,
 /// 0`).
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
@@ -155,8 +153,24 @@ pub fn script_show_map(e: &mut Engine, a: ScriptArgs) -> bool {
         return false;
     };
     let mut changed = false;
-    if marker != 0 && e.call(GET_MAP_MARKER_DATA, &args![marker]).u32() != 0 {
-        let data = e.call(GET_MAP_MARKER_DATA, &args![marker]).u32();
+    if marker != 0
+        && engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_9060,
+            crate::cell_refs::reference_streams::tes_object_refr_get_map_marker_data(
+                e,
+                crate::word_as(marker)
+            )
+        ) != 0
+    {
+        let data = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_9060,
+            crate::cell_refs::reference_streams::tes_object_refr_get_map_marker_data(
+                e,
+                crate::word_as(marker)
+            )
+        );
         if !typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_8ed0,
@@ -164,11 +178,25 @@ pub fn script_show_map(e: &mut Engine, a: ScriptArgs) -> bool {
         ) {
             changed = true;
         }
-        let data = e.call(GET_MAP_MARKER_DATA, &args![marker]).u32();
+        let data = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_9060,
+            crate::cell_refs::reference_streams::tes_object_refr_get_map_marker_data(
+                e,
+                crate::word_as(marker)
+            )
+        );
         typed_call!(crate::cell_refs::FAMILY, 0x0044_de40, crate::cell_refs::components::map_marker_data_set_visible(e, crate::word_as(data), true); words data, 1u32);
         e.vcall(marker, 0x48, &args![0x8000_0000u32]);
         if travel != 0 {
-            let data = e.call(GET_MAP_MARKER_DATA, &args![marker]).u32();
+            let data = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_9060,
+                crate::cell_refs::reference_streams::tes_object_refr_get_map_marker_data(
+                    e,
+                    crate::word_as(marker)
+                )
+            );
             if !typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0043_8ef0,
@@ -179,7 +207,14 @@ pub fn script_show_map(e: &mut Engine, a: ScriptArgs) -> bool {
             ) {
                 changed = true;
             }
-            let data = e.call(GET_MAP_MARKER_DATA, &args![marker]).u32();
+            let data = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_9060,
+                crate::cell_refs::reference_streams::tes_object_refr_get_map_marker_data(
+                    e,
+                    crate::word_as(marker)
+                )
+            );
             typed_call!(crate::cell_refs::FAMILY, 0x0044_de80, crate::cell_refs::components::map_marker_data_set_travel_loc(e, crate::word_as(data), true); words data, 1u32);
         }
     }

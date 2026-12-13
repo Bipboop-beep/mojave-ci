@@ -584,7 +584,14 @@ fn warp_to_navmesh(
     );
     copy3(e, at(0x134), turned.addr());
     add_to(e, at(0x128), at(0x134));
-    let world = e.call(0x0057_5d70, &args![object]).u32();
+    let world = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d70,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(object)
+        )
+    );
     let cell = typed_call!(
         ai_queries::FAMILY,
         0x008d_6f30,
@@ -624,7 +631,14 @@ fn warp_to_navmesh(
             let loaded = e.mem.u32(object.wrapping_add(LOADED_DATA));
             e.mem.set_f32(loaded.wrapping_add(8), quiet(water));
         }
-        let water = e.call(0x0057_b0a0, &args![object]).f32();
+        let water = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_b0a0,
+            crate::cell_refs::reference_streams::tes_object_refr_get_relevant_water_height(
+                e,
+                crate::word_as(object)
+            )
+        );
         if f64::from(water) == e.mem.f64(NO_WATER) {
             let kind = if typed_call!(
                 FAMILY,
@@ -1607,7 +1621,15 @@ pub fn set_parent_cell(e: &mut Engine, this: Ptr, cell: Ptr) {
     if parent_cell(e, object) == cell.addr() {
         return;
     }
-    e.call(0x0057_5bb0, &args![object, cell]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5bb0,
+        crate::cell_refs::reference_streams::tes_object_refr_set_parent_cell(
+            e,
+            crate::word_as(object),
+            crate::word_as(cell)
+        )
+    );
     if cell.is_null() || e.call(0x0057_4900, &args![object]).bool() {
         return;
     }
@@ -1615,7 +1637,14 @@ pub fn set_parent_cell(e: &mut Engine, this: Ptr, cell: Ptr) {
     if controller == 0 {
         return;
     }
-    let height = e.call(0x0057_b0a0, &args![object]).f32();
+    let height = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_b0a0,
+        crate::cell_refs::reference_streams::tes_object_refr_get_relevant_water_height(
+            e,
+            crate::word_as(object)
+        )
+    );
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0057_b1d0,
@@ -1637,7 +1666,14 @@ pub fn set_parent_cell(e: &mut Engine, this: Ptr, cell: Ptr) {
             crate::word_as(controller)
         )
     ) == 5
-        && f64::from(e.call(0x0057_b0a0, &args![object]).f32()) == e.mem.f64(NO_WATER)
+        && f64::from(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_b0a0,
+            crate::cell_refs::reference_streams::tes_object_refr_get_relevant_water_height(
+                e,
+                crate::word_as(object)
+            )
+        )) == e.mem.f64(NO_WATER)
     {
         let loaded = e.mem.u32(at(object, LOADED_DATA));
         if loaded != 0 {
@@ -2047,7 +2083,14 @@ pub fn set_package_start_location(e: &mut Engine, this: Ptr) {
     let z = quiet(e.mem.f32(at(angles, 8)));
     let location = e.vcall(object, 0x1f4, &[]).u32();
     let cell = parent_cell(e, object);
-    let world = e.call(0x0057_5d70, &args![object]).u32();
+    let world = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d70,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(object)
+        )
+    );
     typed_call!(
         cell_refs::FAMILY,
         0x0056_ae10,

@@ -80,8 +80,6 @@ const SLOT_NAME: u32 = 0x130;
 const SLOT_PROCESS_OBJECT: u32 = 0x128;
 const SLOT_PROCESS_PACKAGE_END: u32 = 0x59c;
 const SLOT_PROCESS_PACKAGE_START: u32 = 0x5a8;
-/// The reference's value a package's procedure type is calculated for (`00569b80`).
-const REFERENCE_PROCEDURE_VALUE: u32 = 0x0056_9b80;
 /// `ExtraDataList::RemoveFollower` (`00422690`: list, reference).
 const REMOVE_FOLLOWER: u32 = 0x0042_2690;
 /// `Script::SetActionFlag` (cdecl: package, extra list, flag), which a fix may replace: called by
@@ -543,7 +541,14 @@ fn picked(e: &mut Engine, package: u32, reference: u32, current: u32) {
         });
     }
     if e.mem.i32(at(package, PROCEDURE_TYPE)) == -1 {
-        let value = e.call(REFERENCE_PROCEDURE_VALUE, &args![reference]).u32();
+        let value = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_9b80,
+            crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link_c(
+                e,
+                crate::word_as(reference)
+            )
+        );
         typed_call!(
             FAMILY,
             0x0067_77b0,
@@ -716,7 +721,7 @@ pub fn missed_packages(e: &mut Engine, this: u32, actor: u32, out: u32, _unused:
                 };
                 if qualifies(e, package, &step) {
                     if e.mem.i32(at(package, PROCEDURE_TYPE)) == -1 {
-                        let value = e.call(REFERENCE_PROCEDURE_VALUE, &args![actor]).u32();
+                        let value = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_9b80, crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link_c(e, crate::word_as(actor)));
                         typed_call!(
                             FAMILY,
                             0x0067_77b0,

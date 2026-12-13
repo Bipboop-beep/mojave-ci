@@ -39,7 +39,6 @@ const DATA_HANDLER_GET_REPUTATION: u32 = 0x0046_1630;
 const DECAL_REFS_INIT_ITEM: u32 = 0x0043_3db0;
 const REFLECTOR_REFS_INIT_ITEM: u32 = 0x0043_3ed0;
 const LIT_WATER_REFS_INIT_ITEM: u32 = 0x0043_4050;
-const REFERENCE_GET_INTERIOR: u32 = 0x0057_5d10;
 const IMPACT_SWAP_INIT_ITEM: u32 = 0x0058_f210;
 const LIST_REMOVE_AFTER: u32 = 0x0090_5330;
 /// The messages.
@@ -310,7 +309,15 @@ fn fix_up(e: &mut Engine, this: u32, reference: u32, file: u32, extra: u32, kind
                 e.mem.set_u32(slot, position);
                 if position == 0 {
                     note(e, MESSAGE_RADIO_POSITION_MISSING, &[id]);
-                } else if e.call(REFERENCE_GET_INTERIOR, &args![position]).bool() {
+                } else if (engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_5d10,
+                    crate::cell_refs::reference_streams::tes_object_refr_get_interior(
+                        e,
+                        crate::word_as(position)
+                    )
+                ) != 0)
+                {
                     note(e, MESSAGE_RADIO_POSITION_INTERIOR, &[id]);
                 }
             }

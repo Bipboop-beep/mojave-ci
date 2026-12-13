@@ -1,111 +1,6 @@
 use crate::native::Real;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
-fn component_base_form(e: &mut Engine, refr: u32) -> u32 {
-    engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
-        0x007a_f430,
-        engine_core::typed::leaf::word_at_20(e, refr)
-    )
-}
-
-fn component_checked_cast(e: &mut Engine, object: Ptr, source: u32, target: u32) -> Ptr {
-    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
-        crate::crt::FAMILY,
-        0x00ec_43fb,
-        crate::crt::rtti::rt_dyn_cast(
-            e,
-            crate::word_as(object),
-            0u32,
-            crate::word_as(source),
-            crate::word_as(target),
-            0u32
-        )
-    ))
-    .ptr::<()>()
-}
-
-fn component_extra_list_of(e: &mut Engine, refr: u32) -> u32 {
-    engine_core::typed_call!(
-        crate::scripts::FAMILY,
-        0x005d_43c0,
-        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(refr))
-    )
-}
-
-fn component_is_actor(e: &mut Engine, refr: u32) -> bool {
-    const SLOT: u32 = 0x100;
-    e.vcall(refr, SLOT, &args![]).bool()
-}
-
-fn component_is_actor_ref(e: &mut Engine, refr: u32) -> bool {
-    const SLOT: u32 = 0x100;
-    e.vcall(refr, SLOT, &args![]).bool()
-}
-
-fn component_ni_pointer_assign(e: &mut Engine, handle: Ptr, value: Ptr) {
-    engine_core::typed_call!(
-        crate::scene::FAMILY,
-        0x0066_b0d0,
-        crate::scene::helpers::pointer_assign(e, crate::word_as(handle), crate::word_as(value))
-    );
-}
-
-fn component_ni_pointer_get(e: &mut Engine, pointer: Ptr) -> Ptr {
-    Ptr::<()>::new(engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
-        0x0055_9450,
-        engine_core::typed::leaf::word_at_0(e, pointer)
-    ))
-}
-
-fn component_ni_pointer_get_2(e: &mut Engine, handle: Ptr) -> Ptr {
-    Ptr::<()>::new(engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
-        0x0055_9450,
-        engine_core::typed::leaf::word_at_0(e, handle)
-    ))
-}
-
-fn component_node_item(e: &mut Engine, node: u32) -> u32 {
-    let slot = engine_core::typed_call!(
-        engine_core::typed::leaf::FAMILY,
-        0x0068_15c0,
-        engine_core::typed::leaf::same_word(e, node)
-    );
-    e.mem.u32(slot)
-}
-
-fn component_model_of(e: &mut Engine, refr: u32) -> u32 {
-    const SLOT: u32 = 0x1d0;
-    e.vcall(refr, SLOT, &args![]).u32()
-}
-
-fn component_object(this: Ptr, slot: u32) -> Ptr {
-    const OBJECTS_OFFSET: u32 = 0x2c;
-    const STRIDE: u32 = 0x10;
-    Ptr::<()>::new(
-        this.addr()
-            .wrapping_add(OBJECTS_OFFSET.wrapping_add(slot.wrapping_mul(STRIDE))),
-    )
-}
-
-fn component_parent_cell_of(e: &mut Engine, refr: u32) -> u32 {
-    engine_core::typed_call!(
-        crate::ai_queries::FAMILY,
-        0x008d_6f30,
-        crate::ai_queries::queries::word_at_40(e, crate::word_as(refr))
-    )
-}
-
-fn component_parent_cell(e: &mut Engine, refr: u32) -> u32 {
-    engine_core::typed_call!(
-        crate::ai_queries::FAMILY,
-        0x008d_6f30,
-        crate::ai_queries::queries::word_at_40(e, crate::word_as(refr))
-    )
-}
-
 pub(super) fn component_first_dword(e: &mut Engine, object: u32) -> u32 {
     engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
@@ -121,7 +16,7 @@ fn component_object_at_index(e: &mut Engine, this: Ptr, index: u32) -> Ptr {
         0x0087_7a30,
         engine_core::typed::leaf::array_element(e, this.byte_add(FIELD_9C), index)
     ));
-    component_ni_pointer_get(e, element)
+    super::components::component_ni_pointer_get(e, element)
 }
 
 fn component_new_list(e: &mut Engine) -> u32 {
@@ -157,7 +52,7 @@ fn component_requester_npc(e: &mut Engine, requester: Ptr) -> Ptr {
         0x007a_f430,
         engine_core::typed::leaf::word_at_20(e, requester)
     ));
-    component_checked_cast(e, form, TYPE_TES_BOUND_OBJECT, TYPE_TES_NPC)
+    super::components::component_cast_from(e, form, TYPE_TES_BOUND_OBJECT, TYPE_TES_NPC)
 }
 
 fn component_ni_pointer_new(e: &mut Engine, handle: Ptr, value: Ptr) {
@@ -387,7 +282,7 @@ pub fn model_loader_copy_filename_list(
     };
     let mut node = source;
     while node != 0 {
-        let item = component_node_item(e, node);
+        let item = super::components::component_node_item(e, node);
         let size = engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0044_a670,
@@ -594,8 +489,11 @@ pub fn biped_anim_load_face_gen_model(e: &mut Engine, this: Ptr, slot: u32) -> P
         crate::game_update::tes_helpers::enter_lock(e, crate::word_as(PART_LOCK), 0u32)
     );
     let part = Ptr::<()>::new(
-        e.mem
-            .u32(component_object(this, slot).byte_add(P_PART).addr()),
+        e.mem.u32(
+            super::components::component_object(this, slot)
+                .byte_add(P_PART)
+                .addr(),
+        ),
     );
     let mut result = Ptr::<()>::NULL;
     if !part.is_null() {
@@ -678,7 +576,7 @@ pub fn biped_anim_clone_helmet(
     const P_PART: u32 = 4;
     const SLOT: u32 = 0x1c;
     const SLOT_2: u32 = 0xac;
-    let current = component_object(this, slot);
+    let current = super::components::component_object(this, slot);
     if !((Ptr::<()>::new(e.mem.u32(current.byte_add(P_PART_CLONE).addr()))).is_null()) {
         return Ptr::<()>::NULL;
     }
@@ -706,8 +604,8 @@ pub fn biped_anim_clone_helmet(
             )
         ))
         .ptr::<()>();
-        component_ni_pointer_assign(e, handle, deep);
-        component_ni_pointer_get_2(e, handle)
+        super::components::component_ni_pointer_assign(e, handle, deep);
+        super::components::component_ni_pointer_get_2(e, handle)
     } else {
         e.call(0x00a5_d2c0, &args![file, cloning]).ptr::<()>()
     };
@@ -808,7 +706,7 @@ pub fn ni_pointer_read_global(e: &mut Engine) -> u32 {
     }
     let handle = Ptr::<()>::new(e.mem.alloc(ARGUMENT));
     component_ni_pointer_new(e, handle, Ptr::<()>::NULL);
-    let value = component_ni_pointer_get_2(e, handle);
+    let value = super::components::component_ni_pointer_get_2(e, handle);
     component_ni_pointer_release(e, handle);
     e.mem.free(handle.addr());
     value.addr()
@@ -2223,7 +2121,7 @@ pub fn tes_object_refr_set_parent_cell(e: &mut Engine, this: Ptr, cell: u32) {
             engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_5c90, crate::cell_refs::fields::tesobjectrefr_write_global_u8_2(e, crate::word_as(0u8)); words 0u8);
         }
     }
-    if component_is_actor(e, me)
+    if super::components::component_is_actor_2(e, me)
         && ((engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
             0x008d_8520,
@@ -2255,7 +2153,7 @@ pub fn tes_object_refr_get_interior(e: &mut Engine, this: Ptr) -> u8 {
     const SLOT: u32 = 0;
     let me = this.addr();
     let mut interior = 1u8;
-    let cell = component_parent_cell(e, me);
+    let cell = super::components::component_parent_cell(e, me);
     if cell != 0 {
         interior = engine_core::typed_call!(crate::game_update::FAMILY, 0x0042_5fd0, crate::game_update::frame::cell_is_interior(e, crate::word_as(cell)); registers cell).u32().to_le_bytes()[0];
     } else {
@@ -2278,7 +2176,7 @@ pub fn tes_object_refr_get_world_space(e: &mut Engine, this: Ptr) -> u32 {
     const CHILD_CELL_OFFSET: u32 = 0x18;
     const SLOT: u32 = 0;
     let me = this.addr();
-    let mut cell = component_parent_cell(e, me);
+    let mut cell = super::components::component_parent_cell(e, me);
     if cell == 0 {
         cell = e.vcall(me + CHILD_CELL_OFFSET, SLOT, &args![]).u32();
     }
@@ -2297,7 +2195,7 @@ pub fn tes_object_refr_get_world_space(e: &mut Engine, this: Ptr) -> u32 {
 pub fn tes_child_cell_query_get_ref_persists(e: &mut Engine, child_cell: Ptr) -> u32 {
     const CHILD_CELL_OFFSET: u32 = 0x18;
     let refr = child_cell.addr() - CHILD_CELL_OFFSET;
-    let cell = component_parent_cell(e, refr);
+    let cell = super::components::component_parent_cell(e, refr);
     if (!engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0056_53d0,
@@ -2388,7 +2286,7 @@ pub fn non_actor_magic_target_query_argument(e: &mut Engine, this: Ptr) -> u32 {
     const FIELD_C: u32 = 0xc;
     let me = this.addr();
     let mut target = 0u32;
-    let base = component_base_form(e, me);
+    let base = super::components::component_base_form(e, me);
     if engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0057_6040,
@@ -2580,10 +2478,7 @@ pub fn bhk_rigid_body_gethk_max_linear_velocity(e: &mut Engine, this: Ptr) -> f3
             )
         );
         let temporary = e.mem.alloc(BLOCK_BYTES);
-        let byte_cell = e
-            .inline_helper()
-            .call(0x0057_7bd0, &args![Ptr::<()>::new(temporary), velocity])
-            .u32();
+        let byte_cell = engine_core::typed_call!(super::FAMILY, 0x0057_7bd0, hk_u_float8_update_block_bytes(e, Ptr::new(temporary), velocity); inline);
         let result = e
             .inline_helper()
             .call(0x0057_7bf0, &engine_core::args![Ptr::<()>::new(byte_cell)])
@@ -2651,7 +2546,7 @@ pub fn check_within_multi_bound_task_run(e: &mut Engine, this: Ptr) {
         return;
     }
     let reference = e.mem.u32(me + FIELD_18);
-    if component_model_of(e, reference) == 0 {
+    if super::components::component_node_of(e, reference) == 0 {
         return;
     }
     let flag = e.mem.alloc(BLOCK_BYTES);
@@ -2697,7 +2592,7 @@ pub fn tesobjectrefr_update_p_loaded_data(e: &mut Engine, this: Ptr, water_arg: 
     let me = this.addr();
     let refr = this;
     if !((Ptr::<()>::new(e.mem.u32(refr.byte_add(P_LOADED_DATA).addr()))).is_null()) {
-        let list = component_extra_list_of(e, me);
+        let list = super::components::component_extra_list(e, me);
         let found = e
             .call(0x0042_f030, &args![list, water_arg, u32::from(flag)])
             .u32();
@@ -2711,16 +2606,16 @@ pub fn tesobjectrefr_update_p_loaded_data(e: &mut Engine, this: Ptr, water_arg: 
             let loaded = Ptr::<()>::new(e.mem.u32(refr.byte_add(P_LOADED_DATA).addr()));
             e.mem.set_f32(loaded.addr() + FIELD_8, z);
         } else {
-            let height = if (component_parent_cell_of(e, me) != 0)
+            let height = if (super::components::component_parent_cell(e, me) != 0)
                 && ({
-                    let cell = component_parent_cell_of(e, me);
+                    let cell = super::components::component_parent_cell(e, me);
                     engine_core::typed_call!(
                         crate::scene::FAMILY,
                         0x0045_18e0,
                         crate::scene::frame::cell_has_water(e, crate::word_as(cell))
                     )
                 }) {
-                let cell = component_parent_cell_of(e, me);
+                let cell = super::components::component_parent_cell(e, me);
                 e.call(0x0054_71e0, &engine_core::args![cell]).f32()
             } else {
                 e.mem.f32(LOADED_DATA_DEFAULT_HEIGHT)
@@ -2729,7 +2624,7 @@ pub fn tesobjectrefr_update_p_loaded_data(e: &mut Engine, this: Ptr, water_arg: 
             e.mem.set_f32(loaded.addr() + FIELD_8, height);
         }
     }
-    if component_is_actor_ref(e, me) {
+    if super::components::component_is_actor_2(e, me) {
         let process = engine_core::typed_call!(
             crate::ai::FAMILY,
             0x0093_06d0,

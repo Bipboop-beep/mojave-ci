@@ -2232,7 +2232,8 @@ pub fn tes_object_refr_init_havok_for_primitive_trigger(e: &mut Engine, this: Pt
         } else {
             0
         };
-        bhk_shape_phantom_set_transform(e, Ptr::new(phantom), Ptr::new(transform));
+        e.inline_helper()
+            .call(0x0056_df20, &engine_core::args![phantom, transform]);
         let slot = phantom_slot(e, this);
         e.call(NI_POINTER_ASSIGN, &args![slot, phantom]);
         e.call(0x0056_ea90, &args![cinfo]);

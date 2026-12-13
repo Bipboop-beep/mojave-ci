@@ -2267,10 +2267,6 @@ fn p2_callees(e: &mut Engine) {
         log_words(e, 0x9e, a);
         ret(if a[0] == 0 { 0 } else { e.mem.u32(a[0] + 0x40) })
     });
-    e.register(0x0057_5d70, |e, a| {
-        log_words(e, 0x9f, a);
-        ret(if a[0] == 0 { 0 } else { e.mem.u32(a[0] + 0x3c) })
-    });
     let player = e.mem.u32(PLAYER);
     if player != 0 && e.mem.u32(player + 0x68) == 0 {
         let process = object(e, 0x400);
@@ -2883,9 +2879,9 @@ fn p2_more(e: &mut Engine) {
     e.register(0x0083_fd60, logged::<0xc2>);
     e.register(0x009e_c810, logged::<0xc3>);
     e.register(0x009e_c850, logged::<0xc4>);
-    e.register(0x0056_8e50, |e, a| {
+    e.register(0x0041_8460, |e, a| {
         log_words(e, 0xc5, a);
-        ret(if a[0] == 0 { 0 } else { e.mem.u32(a[0] + 0x44) })
+        ret(if a[0] == 0x44 { 0 } else { e.mem.u32(a[0]) })
     });
     e.register(0x0067_f390, |e, a| {
         log_words(e, 0xca, a);
@@ -2895,7 +2891,7 @@ fn p2_more(e: &mut Engine) {
         log_words(e, 0xcb, a);
         ret(if a[0] == 0 { 0 } else { e.mem.u32(a[0] + 4) })
     });
-    e.register(0x0056_9b80, logged::<0xcc>);
+    e.register(0x0041_e410, logged::<0xcc>);
     e.register(0x0050_9420, logged::<0xce>);
     e.register(0x0050_93f0, logged::<0xcf>);
     e.register(0x0056_82c0, |e, a| {
@@ -3000,7 +2996,7 @@ fn process_lists_p2_alarms_and_packages() {
         process_lists::send_actors_yell_alarm(Ptr, u32, u32) -> u32
     ))
     .common()
-    .goes_by_address(&[0x008d_6f30])
+    .goes_by_address(&[0x008d_6f30, 0x0042_5fd0, 0x0041_8460])
     .inputs(&[Input::Of(&SEEDS[..16])])
     .setup(|e, case| {
         let lists = world(e, case.word(0));
@@ -3009,6 +3005,8 @@ fn process_lists_p2_alarms_and_packages() {
         e.mem.set_u32(lists + 0x20, 0);
         e.mem.set_u32(lists + 0x30, 8);
         let reference = e.mem.u32(e.mem.u32(lists + 8));
+        const ALARM_TARGET: u32 = 0xc;
+        e.mem.set_u32(reference + ALARM_TARGET, e.mem.u32(PLAYER));
         let nodes = e.mem.alloc(8);
         append(e, nodes, e.mem.u32(e.mem.u32(lists + 8) + 4));
         vec![lists, reference, nodes]
@@ -3020,7 +3018,7 @@ fn process_lists_p2_alarms_and_packages() {
         process_lists::send_actors_alarm(Ptr, u32, u32) -> u32
     ))
     .common()
-    .goes_by_address(&[0x008d_6f30])
+    .goes_by_address(&[0x008d_6f30, 0x0042_5fd0, 0x0041_8460])
     .inputs(&[Input::Of(&SEEDS[..16])])
     .setup(|e, case| {
         let lists = world(e, case.word(0));

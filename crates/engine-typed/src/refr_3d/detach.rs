@@ -37,11 +37,32 @@ pub fn fn_0056fcb0(e: &mut Engine, this: Ptr) {
     );
     while rooms != 0 && node_item(e, rooms) != 0 {
         let other = node_item(e, rooms);
-        if e.call(0x0056_99b0, &args![me]).u32() != 0
-            && e.call(0x0056_99b0, &args![other]).u32() != 0
+        if engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_99b0,
+            crate::cell_refs::reference_streams::tes_object_refr_get_multi_bound_room(
+                e,
+                crate::word_as(me)
+            )
+        ) != 0
+            && engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_99b0,
+                crate::cell_refs::reference_streams::tes_object_refr_get_multi_bound_room(
+                    e,
+                    crate::word_as(other)
+                )
+            ) != 0
         {
             with_frame(e, |e, f| {
-                let own_room = e.call(0x0056_99b0, &args![me]).u32();
+                let own_room = engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0056_99b0,
+                    crate::cell_refs::reference_streams::tes_object_refr_get_multi_bound_room(
+                        e,
+                        crate::word_as(me)
+                    )
+                );
                 let data = typed_call!(
                     crate::multibound::FAMILY,
                     0x0066_29f0,
@@ -56,7 +77,14 @@ pub fn fn_0056fcb0(e: &mut Engine, this: Ptr) {
                         crate::word_as(data)
                     )
                 );
-                let other_room = e.call(0x0056_99b0, &args![other]).u32();
+                let other_room = engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0056_99b0,
+                    crate::cell_refs::reference_streams::tes_object_refr_get_multi_bound_room(
+                        e,
+                        crate::word_as(other)
+                    )
+                );
                 let list = typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0045_c650,
@@ -246,7 +274,15 @@ pub fn fn_0056fcb0(e: &mut Engine, this: Ptr) {
     }
     e.call(0x0054_5360, &args![cell, me]);
     let cell = e.mem.u32(me + 0x40);
-    e.call(0x0054_54f0, &args![cell, me]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_54f0,
+        crate::cell_refs::reference_streams::tesobjectcell_invoke_form_type_2(
+            e,
+            crate::word_as(cell),
+            crate::word_as(me)
+        )
+    );
     let cell = e.mem.u32(me + 0x40);
     let lighting = if cell != 0
         && typed_call!(
@@ -360,9 +396,17 @@ pub fn fn_0056fcb0(e: &mut Engine, this: Ptr) {
                     0
                 };
                 if joined_item != 0 {
-                    if e.call(0x0056_99b0, &args![joined_item]).u32() != 0 {
+                    if engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0056_99b0,
+                        crate::cell_refs::reference_streams::tes_object_refr_get_multi_bound_room(
+                            e,
+                            crate::word_as(joined_item)
+                        )
+                    ) != 0
+                    {
                         let item = e.mem.u32(joined + 4 * side);
-                        let room = e.call(0x0056_99b0, &args![item]).u32();
+                        let room = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_99b0, crate::cell_refs::reference_streams::tes_object_refr_get_multi_bound_room(e, crate::word_as(item)));
                         let list = typed_call!(
                             crate::pathing::FAMILY,
                             0x006a_b360,

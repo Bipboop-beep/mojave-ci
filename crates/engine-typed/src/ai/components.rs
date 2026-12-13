@@ -3087,7 +3087,14 @@ pub fn patrol_actor_package_data_get_initial_reference_for_setup(
         }
     }
     if result == 0 {
-        let reference = e.call(0x0056_9b80, &args![actor]).u32();
+        let reference = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_9b80,
+            crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link_c(
+                e,
+                crate::word_as(actor)
+            )
+        );
         if reference != 0 {
             result = reference;
         }

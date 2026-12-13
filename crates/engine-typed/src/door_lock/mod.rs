@@ -42,9 +42,6 @@ pub static DOOR_LOCK: Family = Family {
     funcs,
 };
 
-/// A reference's door teleport data (`00568e50`) and `DoorTeleportData::GetTeleportCell`
-/// (`0043a2b0`).
-const TELEPORT_DATA: u32 = 0x0056_8e50;
 /// The player pointer.
 const PLAYER: u32 = 0x011d_ea3c;
 /// A lock's `cFlags` bit 0 (`005021a0`) and `Actor::IsAlarmed` (`008a61b0`).
@@ -81,7 +78,14 @@ fn read_door(
         crate::ai_queries::queries::word_at_40(e, crate::word_as(door))
     );
     e.set(this, DoorLock::pDoorCell, cell);
-    let teleport = e.call(TELEPORT_DATA, &args![door]).u32();
+    let teleport = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_8e50,
+        crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+            e,
+            crate::word_as(door)
+        )
+    );
     let teleport_cell = if teleport != 0 {
         typed_call!(
             crate::cell_refs::FAMILY,

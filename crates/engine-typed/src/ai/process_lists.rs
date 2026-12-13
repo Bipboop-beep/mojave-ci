@@ -2226,7 +2226,14 @@ pub fn process_high_actors_for_fast_travel(e: &mut Engine, this: Ptr) {
                 0x008d_6f30,
                 crate::ai_queries::queries::word_at_40(e, crate::word_as(object))
             ) != 0
-                || e.call(WORLD_SPACE_OF, &args![object]).u32() != 0)
+                || engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_5d70,
+                    crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                        e,
+                        crate::word_as(object)
+                    )
+                ) != 0)
             && object != e.mem.u32(PLAYER)
             && process_of(e, object) != 0
             && !typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, object))
@@ -2242,7 +2249,6 @@ pub fn process_high_actors_for_fast_travel(e: &mut Engine, this: Ptr) {
         index = index.wrapping_add(1);
     }
 }
-const WORLD_SPACE_OF: u32 = 0x0057_5d70;
 
 // Typed from 0096e150
 /// Walks the list at `list`. For each node whose item answers true to vtable slot 0xfc
@@ -3121,8 +3127,6 @@ pub fn remove_actor_crimes(e: &mut Engine, this: Ptr, actor: u32) {
 /// package's crime test and removal (`009ec810`, `009ec850`) and the package the actor runs
 /// (`009344a0`).
 const ALARM_DISTANCE_SETTING: u32 = 0x011c_dbec;
-const LOCATION_OF: u32 = 0x0056_8e50;
-const WORLD_SPACE: u32 = 0x0057_5d70;
 const LIST_SORT: u32 = 0x0083_fd60;
 const IS_CRIME_IN_LIST: u32 = 0x009e_c810;
 const REMOVE_CRIME: u32 = 0x009e_c850;
@@ -3202,7 +3206,14 @@ fn go_between_hears(e: &mut Engine, nodes: u32, actor: u32, cell: u32) -> bool {
         let item = node_item(e, node);
         let reference = e.mem.u32(item);
         if reference != 0 {
-            let holder = e.call(LOCATION_OF, &args![reference]).u32();
+            let holder = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_8e50,
+                crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                    e,
+                    crate::word_as(reference)
+                )
+            );
             if holder != 0 {
                 let location = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder));
                 let location_cell = typed_call!(
@@ -3218,8 +3229,21 @@ fn go_between_hears(e: &mut Engine, nodes: u32, actor: u32, cell: u32) -> bool {
                         crate::ai_queries::queries::word_at_40(e, crate::word_as(location))
                     ) == 0
                 {
-                    near = e.call(WORLD_SPACE, &args![location]).u32()
-                        == e.call(WORLD_SPACE, &args![actor]).u32();
+                    near = engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0057_5d70,
+                        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                            e,
+                            crate::word_as(location)
+                        )
+                    ) == engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0057_5d70,
+                        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                            e,
+                            crate::word_as(actor)
+                        )
+                    );
                 }
                 if near && within_alarm_distance(e, actor, location) {
                     return true;
@@ -3249,7 +3273,14 @@ pub fn send_actors_yell_alarm(e: &mut Engine, this: Ptr, reference: u32, nodes: 
         0x008d_6f30,
         crate::ai_queries::queries::word_at_40(e, crate::word_as(target))
     );
-    let target_space = e.call(WORLD_SPACE, &args![target]).u32();
+    let target_space = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d70,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(target)
+        )
+    );
     e.call(0x0063_2d20, &args![reference, 1u32]);
     if target == 0 {
         return list;
@@ -3275,7 +3306,14 @@ pub fn send_actors_yell_alarm(e: &mut Engine, this: Ptr, reference: u32, nodes: 
             0x008d_6f30,
             crate::ai_queries::queries::word_at_40(e, crate::word_as(actor))
         );
-        let space = e.call(WORLD_SPACE, &args![actor]).u32();
+        let space = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5d70,
+            crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                e,
+                crate::word_as(actor)
+            )
+        );
         let package = typed_call!(
             crate::ai_queries::FAMILY,
             0x0093_44a0,
@@ -3324,7 +3362,14 @@ pub fn send_actors_alarm(e: &mut Engine, this: Ptr, target: u32, nodes: u32) -> 
         0x008d_6f30,
         crate::ai_queries::queries::word_at_40(e, crate::word_as(target))
     );
-    let target_space = e.call(WORLD_SPACE, &args![target]).u32();
+    let target_space = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d70,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(target)
+        )
+    );
     if target == 0 {
         return list;
     }
@@ -3346,7 +3391,14 @@ pub fn send_actors_alarm(e: &mut Engine, this: Ptr, target: u32, nodes: u32) -> 
             0x008d_6f30,
             crate::ai_queries::queries::word_at_40(e, crate::word_as(actor))
         );
-        let space = e.call(WORLD_SPACE, &args![actor]).u32();
+        let space = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5d70,
+            crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                e,
+                crate::word_as(actor)
+            )
+        );
         if (typed_call!(
             crate::ai_queries::FAMILY,
             0x0049_3bb0,
@@ -4947,7 +4999,6 @@ pub fn highest_notice_value(e: &mut Engine, this: Ptr, reference: u32, skip_foll
     }
 }
 
-const DOOR_OR_CELL_REFERENCE: u32 = 0x0056_9b80;
 const PUT_ACTOR_IN: u32 = 0x0088_d2f0;
 const SET_POSITION: u32 = 0x0057_5830;
 const AFTER_PLACEMENT: u32 = 0x0056_2020;
@@ -5101,7 +5152,14 @@ pub fn place_actors_in_beds_or_chairs(e: &mut Engine, this: Ptr) {
             .u32()
                 == 6
         {
-            location_reference = e.call(DOOR_OR_CELL_REFERENCE, &args![actor]).u32();
+            location_reference = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_9b80,
+                crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link_c(
+                    e,
+                    crate::word_as(actor)
+                )
+            );
         }
         if location_reference == 0 {
             location_reference = if process_of(e, actor) == 0 {
@@ -5325,7 +5383,14 @@ pub fn place_actors_in_beds_or_chairs(e: &mut Engine, this: Ptr) {
                     0x008d_6f30,
                     crate::ai_queries::queries::word_at_40(e, crate::word_as(actor))
                 );
-                let world_space = e.call(WORLD_SPACE, &args![actor]).u32();
+                let world_space = engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_5d70,
+                    crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                        e,
+                        crate::word_as(actor)
+                    )
+                );
                 typed_call!(
                     crate::pathing::FAMILY,
                     0x006d_6f80,

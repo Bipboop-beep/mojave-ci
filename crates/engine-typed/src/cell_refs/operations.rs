@@ -4519,7 +4519,14 @@ pub fn tesobjectrefr_test(e: &mut Engine, this: Ptr, mask: u32) -> bool {
 // Typed from 00568fa0
 pub fn tes_object_refr_get_linked_door_teleport_position(e: &mut Engine, this: Ptr) -> u32 {
     const NO_DOOR_POSITION: u32 = 0x011f_426c;
-    let link = e.call(0x0056_8e50, &args![this]).u32();
+    let link = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_8e50,
+        crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+            e,
+            crate::word_as(this)
+        )
+    );
     if link != 0 {
         let door = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
@@ -4527,7 +4534,14 @@ pub fn tes_object_refr_get_linked_door_teleport_position(e: &mut Engine, this: P
             engine_core::typed::leaf::word_at_0(e, link)
         );
         if door != 0 {
-            let door_link = e.call(0x0056_8e50, &args![Ptr::<()>::new(door)]).u32();
+            let door_link = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_8e50,
+                crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                    e,
+                    crate::word_as(Ptr::<()>::new(door))
+                )
+            );
             if door_link != 0 {
                 return e.call(0x0071_7e50, &args![door_link]).u32();
             }
@@ -4916,7 +4930,15 @@ pub fn hk_u_float8_invoke_in_order(e: &mut Engine, this: Ptr, value: f32) {
         crate::dispatch::scene::character_proxy(e, crate::word_as(this))
     );
     if object != 0 {
-        e.call(0x0057_7c70, &args![Ptr::<()>::new(object), value]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_7c70,
+            crate::cell_refs::reference_streams::hk_u_float8_update_block_bytes_2(
+                e,
+                crate::word_as(Ptr::<()>::new(object)),
+                crate::word_as(value)
+            )
+        );
     }
 }
 
@@ -4934,7 +4956,14 @@ pub fn tes_object_refr_add_lock_change(e: &mut Engine, this: Ptr) {
         e.vcall(me, SLOT, &args![CHANGE_FLAG_LOCK]);
         return;
     }
-    let teleport = e.call(0x0056_8e50, &args![me]).u32();
+    let teleport = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_8e50,
+        crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+            e,
+            crate::word_as(me)
+        )
+    );
     if teleport == 0 {
         return;
     }
@@ -5084,7 +5113,15 @@ pub fn tesobjectrefr_test_offset(e: &mut Engine, this: Ptr) -> bool {
 // Typed from 0057c470
 pub fn tesobjectrefr_construct_4(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
     const VTABLE_NI_POINTER_MAP_REFR_BOOL: u32 = 0x0103_0f6c;
-    e.call(0x0057_c7e0, &args![this, size]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_c7e0,
+        crate::cell_refs::reference_streams::tesobjectrefr_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(size)
+        )
+    );
     e.mem.set_u32(this.addr(), VTABLE_NI_POINTER_MAP_REFR_BOOL);
     this
 }
@@ -5205,7 +5242,14 @@ pub fn tes_world_space_add_persistent_ref(e: &mut Engine, this: Ptr, reference: 
 
 // Typed from 00588a40
 pub fn tesworldspace_test(e: &mut Engine, _this: Ptr, record_type: u8) -> bool {
-    e.call(0x0058_8a60, &args![record_type]).bool()
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0058_8a60,
+        crate::cell_refs::reference_streams::tesworldspace_test_record_type_check(
+            e,
+            crate::word_as(record_type)
+        )
+    )
 }
 
 // Typed from 00588fa0

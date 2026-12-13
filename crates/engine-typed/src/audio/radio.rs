@@ -111,9 +111,6 @@ const SOUND_SET_COMPLETION: u32 = 0x00ad_8e60;
 const SOUND_SET_SYNCH_START: u32 = 0x00ad_8fd0;
 const SOUND_SET_FLAG: u32 = 0x004f_15a0;
 const AUDIO_SOUND_BY_FILE: u32 = 0x00ad_7480;
-/// The reference's worldspace, the vector subtract and its length, the sound form's
-/// byte, the actor's voice type and the topic info's speaker.
-const REFERENCE_WORLD_SPACE: u32 = 0x0057_5d70;
 const VECTOR_SUBTRACT: u32 = 0x0043_9ef0;
 /// The volume curve, the sound source cast and the RTTI cast.
 const VOLUME_CURVE: u32 = 0x004d_d150;
@@ -2774,11 +2771,35 @@ fn update_station_in<R: Real>(e: &mut Engine, station: u32, ebp: u32) {
 /// passes `00425fd0`, another object (`008d6f30`).
 fn out_of_reach(e: &mut Engine, node: u32) -> bool {
     let player = e.global::<u32>(PLAYER);
-    if e.call(REFERENCE_WORLD_SPACE, &args![player]).u32() != 0 {
+    if engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d70,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(player)
+        )
+    ) != 0
+    {
         let player = e.global::<u32>(PLAYER);
-        let mine = e.call(REFERENCE_WORLD_SPACE, &args![player]).u32();
+        let mine = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5d70,
+            crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                e,
+                crate::word_as(player)
+            )
+        );
         let radio = radio_of(e, node);
-        if mine != e.call(REFERENCE_WORLD_SPACE, &args![radio]).u32() {
+        if mine
+            != engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_5d70,
+                crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                    e,
+                    crate::word_as(radio)
+                )
+            )
+        {
             return true;
         }
     }

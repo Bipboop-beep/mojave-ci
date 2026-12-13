@@ -3196,7 +3196,14 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                     show_text(e, WAIT_MESSAGE_ENEMIES_NEAR, icon);
                 } else {
                     let player = e.mem.u32(PLAYER_SINGLETON);
-                    let interior = e.call(0x0057_5d10, &args![player]).u8();
+                    let interior = engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0057_5d10,
+                        crate::cell_refs::reference_streams::tes_object_refr_get_interior(
+                            e,
+                            crate::word_as(player)
+                        )
+                    );
                     if typed_call!(
                         crate::ai::FAMILY,
                         0x0097_64a0,

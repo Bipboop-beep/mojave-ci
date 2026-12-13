@@ -42,7 +42,6 @@ const FILTER_INFO: u32 = 0x0062_2290;
 
 /// `CheckWillKill`'s callees.
 const EFFECT_LIST_IS_HOSTILE: u32 = 0x0040_5d80;
-const ACTOR_HEALTH: u32 = 0x0056_8ad0;
 const FOUR: u32 = 0x0101_e570;
 const ADJUST_HEALTH_MODIFIER: u32 = 0x0088_08a0;
 
@@ -127,7 +126,7 @@ pub fn magic_caster_check_will_kill(e: &mut Engine, this: Ptr, target: u32, spel
     }
     let caster_actor = actor_of(e, this);
     let actor = e.vcall(target, 4, &[]).u32();
-    let health = x87_store32(e.call(ACTOR_HEALTH, &args![actor]).f64());
+    let health = x87_store32(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_8ad0, crate::cell_refs::reference_streams::tesobjectrefr_query_actor_field_108(e, crate::word_as(actor)); registers actor).f64());
     let mut node = e.vcall(target, 8, &[]).u32();
     let mut total = 0.0f32.to_bits();
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {

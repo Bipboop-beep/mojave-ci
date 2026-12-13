@@ -2607,7 +2607,10 @@ pub fn tes_object_cell_adjust_coord_for_north_rotation(
     } else {
         1.0
     };
-    let rotation = fn_00555ad0(e, this);
+    let rotation = e
+        .inline_helper()
+        .call(0x0055_5ad0, &engine_core::args![this])
+        .f32();
     let angle = (rotation as f64 * sign as f64) as f32;
     let epsilon: f64 = e.global(ROTATION_EPSILON);
     if angle as f64 == epsilon {
@@ -2738,7 +2741,9 @@ fn seen_bit_index(e: &mut Engine, position: Ptr, interior: u32) -> (u32, u32) {
 
 /// Helper: `GetIntSeenSection(x, y, 0)` of an interior cell.
 fn interior_section(e: &mut Engine, cell: Ptr<TESObjectCELL>, x: i32, y: i32) -> u32 {
-    tes_object_cell_get_int_seen_section(e, cell, x, y, 0).addr()
+    e.inline_helper()
+        .call(0x0055_6ef0, &engine_core::args![cell, x, y, 0u32])
+        .u32()
 }
 
 /// Helper: the exterior half of [`tes_object_cell_get_seen_value`].

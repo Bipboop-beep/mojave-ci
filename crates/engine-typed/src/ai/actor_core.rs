@@ -1257,7 +1257,14 @@ pub fn put_on_package(e: &mut Engine, this: Ptr, package: u32, leaving: u8, crea
         actor_frame::word_at_18(e, Ptr::new(package))
     ) == u32::MAX
     {
-        let target = e.call(0x0056_9b80, &args![actor]).u32();
+        let target = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_9b80,
+            crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link_c(
+                e,
+                crate::word_as(actor)
+            )
+        );
         typed_call!(
             forms::FAMILY,
             0x0067_77b0,

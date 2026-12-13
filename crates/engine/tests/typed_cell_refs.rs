@@ -398,6 +398,7 @@ fn base_form(e: &mut Engine, kind: u8, flags: u32) -> u32 {
 /// One reference from the draw.
 fn reference(e: &mut Engine, d: &mut Draw, vtables: [u32; 2], markers: [u32; 2]) -> u32 {
     let r = e.mem.alloc(0x120);
+    no_child_cell(e, r);
     let own = d.next(3) != 0;
     e.mem.set_u32(r, vtables[usize::from(own)]);
     e.mem
@@ -537,7 +538,6 @@ fn walked_world(e: &mut Engine, seed: u32, detach: u32) -> u32 {
     e.register(0x0054_6b10, counted::<DETACH_CLEARED>);
     persistence_stand_ins(e);
     e.register(0x0042_1c30, |_, _| ret(0));
-    e.register(0x0057_5d70, |_, _| ret(0));
     e.register(0x0088_1c90, |e, a| {
         counted::<TIME_CHECKS>(e, a);
         ret(0)
@@ -4739,7 +4739,9 @@ const XD_NOTED: &[u32] = &[
     0x0043_6f80,
     0x0043_8f50,
     0x0043_9120,
-    0x004a_4d40,
+    0x004a_4f80,
+    0x004a_5040,
+    0x004a_5100,
     0x0047_0470,
     0x0090_5820,
     XD_SLOT_3_FN,
@@ -7242,13 +7244,7 @@ fn xf_stand_ins(e: &mut Engine) {
         e.mem.set_u8(a[2], seen as u8);
         ret(1)
     });
-    for addr in [
-        0x004d_94a0,
-        0x0043_a590,
-        0x0057_5d10,
-        0x005f_0b00,
-        XF_COIN_FN,
-    ] {
+    for addr in [0x004d_94a0, 0x0043_a590, 0x005f_0b00, XF_COIN_FN] {
         e.register(addr, xf_coin);
     }
     // `BSString::Length` (`004048e0`): the string's 16-bit length at +4 (no 0xffff strings here).
@@ -7301,6 +7297,8 @@ fn xf_refused(seed: u32, i: usize) -> bool {
 /// no slots, and the list's `reference` a copy of its vtable, each of its class ([`xf_refused`];
 /// the reference as a block past the pool).
 fn xf_init_classes(e: &mut Engine, seed: u32, reference: u32) {
+    e.register(0x008d_6f30, |_, a| ret(a[0]));
+    e.register(0x0042_5fd0, xf_coin);
     for (i, at) in XF_POOL_VTS.into_iter().enumerate() {
         let class = xd_class(e, i == 1);
         Rtti::give(e, at, class);
@@ -7625,6 +7623,7 @@ fn xf_init_item() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xf_case()
+    .goes_by_address(&[0x008d_6f30, 0x0042_5fd0])
     .goes_by_address(&[0x0096_a2d0])
     .goes_by_address(&[0x0063_f7b0])
     .goes_by_address(&[0x0040_48e0])
@@ -17438,7 +17437,6 @@ fn xo_calc_level_reference(e: &mut Engine, which: u32) -> u32 {
     if which == 0 {
         return 0;
     }
-    e.register(0x0057_5d70, |_, _| ret(0));
     e.register(0x0052_6190, |_, _| ret(0x0b));
     let zone = |e: &mut Engine, level: u16| {
         let z = xo_object(e, 0x40, 0x32 + u32::from(level));
@@ -17446,6 +17444,7 @@ fn xo_calc_level_reference(e: &mut Engine, which: u32) -> u32 {
         z
     };
     let r = xo_object(e, 0x80, 0x31);
+    no_child_cell(e, r);
     let list = r + 0x44;
     e.mem.set_u32(list, 0x0101_43e8);
     e.mem.set_u32(list + 4, 0);
@@ -17474,6 +17473,15 @@ fn xo_calc_level_reference(e: &mut Engine, which: u32) -> u32 {
         _ => {}
     }
     r
+}
+
+fn no_child_cell(e: &mut Engine, r: u32) {
+    const CHILD_CELL: u32 = 0x18;
+    const GET_CELL: u32 = 0x00ff_c880;
+    let child_table = e.mem.alloc(4);
+    e.mem.set_u32(r + CHILD_CELL, child_table);
+    e.mem.set_u32(child_table, GET_CELL);
+    e.register(GET_CELL, |_, _| ret(0));
 }
 
 fn xo_lock_levels_shape(diff: Diff, own: u32) -> Diff {

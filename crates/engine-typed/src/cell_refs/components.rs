@@ -7,7 +7,7 @@ fn component_is_actor(e: &mut Engine, actor: u32) -> bool {
     (actor != 0) && e.vcall(actor, SLOT, &args![]).bool()
 }
 
-fn component_extra_list(e: &mut Engine, refr: u32) -> u32 {
+pub(super) fn component_extra_list(e: &mut Engine, refr: u32) -> u32 {
     engine_core::typed_call!(
         crate::scripts::FAMILY,
         0x005d_43c0,
@@ -59,7 +59,7 @@ fn component_construct_ni_pointer_holder(e: &mut Engine, this: Ptr, extra_type: 
     );
 }
 
-fn component_node_item(e: &mut Engine, node: u32) -> u32 {
+pub(super) fn component_node_item(e: &mut Engine, node: u32) -> u32 {
     let slot = engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
         0x0068_15c0,
@@ -94,7 +94,7 @@ fn component_copy_name(e: &mut Engine, name: u32) -> u32 {
     copy
 }
 
-fn component_ni_pointer_get(e: &mut Engine, pointer: Ptr) -> Ptr {
+pub(super) fn component_ni_pointer_get(e: &mut Engine, pointer: Ptr) -> Ptr {
     Ptr::<()>::new(engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
         0x0055_9450,
@@ -213,7 +213,7 @@ fn component_setting_text_set(e: &mut Engine, setting: u32) -> bool {
     e.mem.u8(text) != 0
 }
 
-fn component_ni_pointer_assign(e: &mut Engine, handle: Ptr, value: Ptr) {
+pub(super) fn component_ni_pointer_assign(e: &mut Engine, handle: Ptr, value: Ptr) {
     engine_core::typed_call!(
         crate::scene::FAMILY,
         0x0066_b0d0,
@@ -221,7 +221,7 @@ fn component_ni_pointer_assign(e: &mut Engine, handle: Ptr, value: Ptr) {
     );
 }
 
-fn component_object(this: Ptr, slot: u32) -> Ptr {
+pub(super) fn component_object(this: Ptr, slot: u32) -> Ptr {
     const OBJECTS_OFFSET: u32 = 0x2c;
     const STRIDE: u32 = 0x10;
     Ptr::<()>::new(
@@ -230,7 +230,7 @@ fn component_object(this: Ptr, slot: u32) -> Ptr {
     )
 }
 
-fn component_ni_pointer_get_2(e: &mut Engine, handle: Ptr) -> Ptr {
+pub(super) fn component_ni_pointer_get_2(e: &mut Engine, handle: Ptr) -> Ptr {
     Ptr::<()>::new(engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
         0x0055_9450,
@@ -432,7 +432,7 @@ fn component_checked_cast(e: &mut Engine, object: Ptr, target: u32) -> Ptr {
     .ptr::<()>()
 }
 
-fn component_cast_from(e: &mut Engine, object: Ptr, source: u32, target: u32) -> Ptr {
+pub(super) fn component_cast_from(e: &mut Engine, object: Ptr, source: u32, target: u32) -> Ptr {
     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00ec_43fb,
@@ -594,12 +594,12 @@ fn component_release_if_requested(e: &mut Engine, this: Ptr, flags: u32, size: u
     }
 }
 
-fn component_is_actor_2(e: &mut Engine, refr: u32) -> bool {
+pub(super) fn component_is_actor_2(e: &mut Engine, refr: u32) -> bool {
     const SLOT: u32 = 0x100;
     e.vcall(refr, SLOT, &args![]).bool()
 }
 
-fn component_base_form(e: &mut Engine, refr: u32) -> u32 {
+pub(super) fn component_base_form(e: &mut Engine, refr: u32) -> u32 {
     engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
         0x007a_f430,
@@ -607,7 +607,7 @@ fn component_base_form(e: &mut Engine, refr: u32) -> u32 {
     )
 }
 
-fn component_node_of(e: &mut Engine, refr: u32) -> u32 {
+pub(super) fn component_node_of(e: &mut Engine, refr: u32) -> u32 {
     const SLOT: u32 = 0x1d0;
     e.vcall(refr, SLOT, &args![]).u32()
 }
@@ -621,7 +621,7 @@ fn component_base_form_type(e: &mut Engine, refr: u32) -> u32 {
     component_form_type(e, base)
 }
 
-fn component_parent_cell(e: &mut Engine, refr: u32) -> u32 {
+pub(super) fn component_parent_cell(e: &mut Engine, refr: u32) -> u32 {
     engine_core::typed_call!(
         crate::ai_queries::FAMILY,
         0x008d_6f30,
@@ -3791,7 +3791,14 @@ pub fn tes_object_refr_get_lock(e: &mut Engine, this: Ptr) -> u32 {
         crate::extra_data::more_setters::lock_data_at_44(e, this.addr())
     );
     if lock == 0 {
-        let link = e.call(0x0056_8e50, &args![this]).u32();
+        let link = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_8e50,
+            crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                e,
+                crate::word_as(this)
+            )
+        );
         if (link != 0)
             && ((engine_core::typed_call!(
                 engine_core::typed::leaf::FAMILY,

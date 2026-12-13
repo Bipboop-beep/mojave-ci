@@ -2739,7 +2739,8 @@ pub fn fn_00568480(e: &mut Engine, this: Ptr<TESObjectREFR>) {
     {
         for index in 0..FURNITURE_MARKER_LIMIT {
             tes_object_refr_set_marker_used(e, this, index, 0);
-            tes_object_refr_set_marker_reserved(e, this, index, 0);
+            e.inline_helper()
+                .call(0x0056_8150, &engine_core::args![this, index, 0u32]);
         }
     }
 }
@@ -4094,7 +4095,10 @@ pub fn tes_object_refr_redraw_ref_links(
         }
         let stored = e.mem.u8(byte);
         e.call(VISITED_INSERT, &args![visited, me, stored]);
-        let target = fn_00569b80(e, this);
+        let target = e
+            .inline_helper()
+            .call(0x0056_9b80, &engine_core::args![this])
+            .u32();
         if target != 0 {
             tes_object_refr_draw_ref_link(e, this, flag);
             tes_object_refr_redraw_ref_links(e, Ptr::new(target), flag, Ptr::new(visited));

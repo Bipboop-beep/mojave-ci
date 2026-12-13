@@ -120,9 +120,6 @@ const CREATURE_WORN_ITEMS: u32 = 0x005f_9e00;
 /// The life state's resets: the dead actor's and the ragdoll's.
 const RESTORE_RAGDOLL: u32 = 0x0057_7330;
 const NODE_RELEASE: u32 = 0x004d_ef90;
-/// The init load's cell search: whether it is in a world, its world space, the float to int, the
-/// cell at a grid point and the cell's reference add.
-const WORLD_SPACE: u32 = 0x0057_5d70;
 const CELL_ADD_REFERENCE: u32 = 0x0054_8230;
 /// The new process's constructor and its size.
 const NEW_PROCESS: u32 = 0x0090_6dc0;
@@ -1078,7 +1075,14 @@ fn return_to_cell(e: &mut Engine, this: Ptr) {
     ) {
         return;
     }
-    let world = e.call(WORLD_SPACE, &args![this]).u32();
+    let world = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d70,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(this)
+        )
+    );
     if world == 0 {
         return;
     }

@@ -116,7 +116,7 @@ const TIMES: &[Pick] = &[Word(0x3fa0_0000), Word(0xc2c8_0001), Word(0x3f80_0001)
 const CALLEES: &[(u32, Kind)] = &[
     (0x004f_ede0, Bits),
     (0x0051_94d0, Bits),
-    (0x0056_8e50, Fixed(&[Word(0), Word(0x100), Word(0x1234)])),
+    (0x0041_8460, Fixed(&[Word(0), Word(0x100), Word(0x1234)])),
     (
         0x0048_4e60,
         Fixed(&[Word(0), Word(0x0f00_0001), Word(0x0f00_0002)]),
@@ -162,7 +162,7 @@ const CALLEES: &[(u32, Kind)] = &[
     (0x0048_f810, Fixed(AN_OBJECT)),
     (0x0057_10c0, Fixed(NONE)),
     (0x0048_ffd0, Bits),
-    (0x0056_8ad0, Float(VALUES)),
+    (0x004f_8960, Fixed(VALUES)),
     (0x0047_fd90, Bits),
     (0x0071_7e50, Fixed(&[Word(0x0b00_0004)])),
     (0x0049_0330, Fixed(NONE)),
@@ -188,7 +188,7 @@ const CALLEES: &[(u32, Kind)] = &[
     (0x0041_ae10, Fixed(NONE)),
     (0x0044_7330, Fixed(&[Word(0x0b10_0000)])),
     (0x0044_7300, Fixed(&[Word(0x0b20_0000)])),
-    (0x0044_7850, Fixed(NONE)),
+    (0x005a_e3d0, Fixed(NONE)),
     (0x0060_0700, Fixed(&[Word(0x0b30_0000)])),
     (0x008a_1710, Fixed(&[Word(0), Word(0x0b40_0000)])),
     (0x005f_0cc0, Fixed(&[Word(0), Word(1), Word(2)])),
@@ -196,6 +196,11 @@ const CALLEES: &[(u32, Kind)] = &[
 
 /// The `typed_call!`s into families these Diffs do not name: here they go to their stand-ins.
 const BY_ADDRESS: &[u32] = &[
+    0x005d_43c0,
+    0x0041_8460,
+    0x004f_8960,
+    0x0041_0220,
+    0x0044_a670,
     0x0040_1000,
     0x0048_4e60,
     0x0047_c850,
@@ -502,6 +507,19 @@ fn world(e: &mut Engine, seed: u32) -> u32 {
         _ => vtable(e, &[(0x100, 0x008d_0360), (0x1d0, 0x0043_fcd0)]),
     };
     let r = object(e, class);
+    const ACTOR_VALUES: u32 = 0xa4;
+    const VALUE_SLOT: u32 = 8;
+    let health = e.mem.u32(answer_at(0x004f_8960));
+    e.mem.set_u32(r + ACTOR_VALUES, vt);
+    answer(e, r + ACTOR_VALUES, VALUE_SLOT, health);
+    let extra = e.mem.alloc(0x10);
+    e.mem.set_u32(extra + 0xc, health);
+    e.register_double(0x0041_0220, move |_, _| ret(extra));
+    let idle = e.mem.u32(answer_at(0x0060_0700));
+    e.map(idle, 8);
+    e.mem.set_u32(idle, IDLE_A_TEXT);
+    e.mem.set_u32(idle + 4, 0);
+    e.register(0x0044_a670, |_, _| ret(7));
     e.mem.set_u32(REF_WORD, r);
     e.mem.set_u32(
         r + 8,

@@ -137,7 +137,6 @@ const BODY_DEACTIVATE: u32 = 0x00c6_a0b0;
 const BODY_SET_MOTION: u32 = 0x00c6_a350;
 const BODY_ACTIVATE: u32 = 0x00c6_a270;
 const BORDER_CONTAINS: u32 = 0x004f_8360;
-const PLAYER_WORLD_SPACE: u32 = 0x0057_5d70;
 const RETURN_TO_GOOD_POSITION: u32 = 0x0094_dbe0;
 const GROUP_REMOVE: u32 = 0x0098_69a0;
 const COMBATANT_COUNT: u32 = 0x0099_31c0;
@@ -529,7 +528,14 @@ pub fn check_border_region(e: &mut Engine, this: u32) {
             false
         });
     } else {
-        let world_space = e.call(PLAYER_WORLD_SPACE, &args![this]).u32();
+        let world_space = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5d70,
+            crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                e,
+                crate::word_as(this)
+            )
+        );
         if world_space == 0
             || u8::from(typed_call!(
                 crate::cell_refs::FAMILY,

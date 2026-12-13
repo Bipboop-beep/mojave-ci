@@ -109,7 +109,6 @@ fn in_square(square: u32) -> f32 {
 
 const GRID_Y: u32 = 0x70;
 const PLACE: u32 = 0x74;
-const WORLD_SPACE: u32 = 0x78;
 const PARENT_CELL: u32 = 0x7c;
 const INTERIOR: u32 = 0x80;
 
@@ -140,7 +139,14 @@ fn form(e: &mut Engine, vtable: u32, id: u32, f: Form, world: u32) -> u32 {
     e.mem.set_f32(place, in_square(f.x));
     e.mem.set_f32(place + 4, in_square(f.y));
     e.mem.set_u32(o + PLACE, place);
-    e.mem.set_u32(o + WORLD_SPACE, world);
+    if f.kind == 0x3a {
+        const CHILD_CELL: u32 = 0x18;
+        const GET_CELL: u32 = SLOT_FNS + 0x200;
+        let table = e.mem.alloc(4);
+        e.mem.set_u32(o + CHILD_CELL, table);
+        e.mem.set_u32(table, GET_CELL);
+        e.register(GET_CELL, |_, a| ret(a[0] - CHILD_CELL));
+    }
     e.mem.set_u32(o + CELL_WORLD_SPACE, world);
     o
 }
@@ -429,7 +435,6 @@ fn cleanup_world(e: &mut Engine, w: World) -> u32 {
     e.register(0x0054_4c30, |e, a| ret(e.mem.u32(a[0] + 0x24)));
     e.register(0x0054_4c60, |e, a| ret(e.mem.u32(a[0] + GRID_Y)));
     e.register(0x008d_6f30, |e, a| ret(e.mem.u32(a[0] + PARENT_CELL)));
-    e.register(0x0057_5d70, |e, a| ret(e.mem.u32(a[0] + WORLD_SPACE)));
     e.register(SLOT_FNS + 0xf0, |e, a| {
         ret(u32::from(e.mem.u8(a[0] + 4) == 0x3a))
     });
@@ -1027,6 +1032,7 @@ fn cleanup_expired_data_diff() {
     // ours: by address on both sides.
     .goes_by_address(&[
         0x0082_2510,
+        0x008d_6f30,
         0x0042_5fd0,
         0x0040_6d90,
         0x0040_6cc0,

@@ -521,7 +521,14 @@ pub fn set_editor_location_here(e: &mut Engine, this: Ptr) {
             return;
         }
     }
-    let world_space = e.call(0x0057_5d70, &args![actor]).u32();
+    let world_space = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d70,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(actor)
+        )
+    );
     e.mem.set_u32(actor.wrapping_add(EDITOR_FORM), world_space);
 }
 

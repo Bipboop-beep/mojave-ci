@@ -766,7 +766,16 @@ pub fn middle_high_process_clear_reservation(e: &mut Engine, this: Ptr) {
     {
         let target = e.mem.u32(process.wrapping_add(ARGUMENT));
         let slot = e.mem.u32(process.wrapping_add(ARGUMENT_2));
-        e.call(0x0056_8150, &args![target, slot, 0u32]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_8150,
+            crate::cell_refs::reference_streams::tes_object_refr_set_marker_reserved(
+                e,
+                crate::word_as(target),
+                crate::word_as(slot),
+                crate::word_as(0u32)
+            )
+        );
         e.mem.set_u32(process + FIELD_1A8, u32::MAX);
     }
     if e.mem.u32(process.wrapping_add(ARGUMENT_3)) != 0 {
@@ -778,7 +787,16 @@ pub fn middle_high_process_clear_reservation(e: &mut Engine, this: Ptr) {
         ) {
             let furniture = e.mem.u32(process.wrapping_add(ARGUMENT_3));
             let index = u32::from(e.mem.u8(process.wrapping_add(ARGUMENT_4)));
-            e.call(0x0056_8150, &args![furniture, index, 0u32]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_8150,
+                crate::cell_refs::reference_streams::tes_object_refr_set_marker_reserved(
+                    e,
+                    crate::word_as(furniture),
+                    crate::word_as(index),
+                    crate::word_as(0u32)
+                )
+            );
         }
     }
 }
@@ -944,7 +962,16 @@ pub fn middle_high_process_set_target(e: &mut Engine, this: Ptr, target: u32) {
                 let index = e.call(0x0056_82c0, &args![target, 1u32]).u32();
                 e.mem.set_u32(p + FIELD_1A8, index);
                 let index = e.mem.u32(p.wrapping_add(ARGUMENT_2));
-                e.call(0x0056_8150, &args![target, index, 1u32]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0056_8150,
+                    crate::cell_refs::reference_streams::tes_object_refr_set_marker_reserved(
+                        e,
+                        crate::word_as(target),
+                        crate::word_as(index),
+                        crate::word_as(1u32)
+                    )
+                );
             }
         }
     }

@@ -65,7 +65,6 @@ const TABLE_ALLOCATE: u32 = 0x00aa_1070;
 const TABLE_FREE: u32 = 0x00aa_10f0;
 const MAP_CLEAR: u32 = 0x0043_8af0;
 const CONTAINER_CAN_HOLD_TYPE: u32 = 0x0048_1f30;
-const TELEPORT_DOOR_PREDICATE: u32 = 0x0056_8e50;
 const ITEM_CHANGE_RELEASE: u32 = 0x004b_c5f0;
 const NEXT_INVENTORY_ITEM: u32 = 0x004d_4830;
 const CONTAINER_CAN_ACTIVATE: u32 = 0x0051_6cd0;
@@ -407,7 +406,16 @@ pub fn collection_add(e: &mut Engine, this: u32, reference: u32) {
                 map_add(e, map_of(this, RADIATION_MAP), reference)
             );
         }
-        if form_type == 0x1c && e.call(TELEPORT_DOOR_PREDICATE, &args![reference]).u32() != 0 {
+        if form_type == 0x1c
+            && engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_8e50,
+                crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                    e,
+                    crate::word_as(reference)
+                )
+            ) != 0
+        {
             typed_call!(
                 FAMILY,
                 0x0052_6bd0,
@@ -482,7 +490,16 @@ pub fn collection_remove(e: &mut Engine, this: u32, reference: u32) {
             map_remove(e, map_of(this, RADIATION_MAP), reference)
         );
     }
-    if form_type == 0x1c && e.call(TELEPORT_DOOR_PREDICATE, &args![reference]).u32() != 0 {
+    if form_type == 0x1c
+        && engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_8e50,
+            crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                e,
+                crate::word_as(reference)
+            )
+        ) != 0
+    {
         typed_call!(
             FAMILY,
             0x0052_6c40,

@@ -115,7 +115,6 @@ const NODE_SET_ROTATE: u32 = 0x0043_fa80;
 const NODE_UPDATE_SWITCH: u32 = 0x00c6_a040;
 const NODE_STEP_1: u32 = 0x00c6_bd00;
 const NODE_SHADER_STEP: u32 = 0x00b5_5b80;
-const DOOR_TELEPORT: u32 = 0x0056_8e50;
 const NPC_BASE_STEP: u32 = 0x0060_56f0;
 const ACQUIRED_SET_ACTOR: u32 = 0x008d_a1a0;
 const CREATURE_STEP: u32 = 0x008d_4b60;
@@ -130,8 +129,6 @@ const SET_FLAG_RECURSE: u32 = 0x00ba_91a0;
 const SOUND_TEST: u32 = 0x00ad_8ce0;
 const SOUND_SET_NODE: u32 = 0x00ad_8f20;
 const LIGHT_SET_ADD: u32 = 0x004e_d8c0;
-const REFERENCE_MULTIBOUND: u32 = 0x0056_9920;
-const ROOM_OF: u32 = 0x0056_99b0;
 const ROOM_HAS_MULTIBOUND: u32 = 0x0057_c6a0;
 const MULTIBOUND_DATA_TEST: u32 = 0x0057_bd80;
 const FORMAT: u32 = 0x0040_6d00;
@@ -653,8 +650,23 @@ fn set_up_3d(e: &mut Engine, this: u32, addon: u8, loading: bool, frame: Ptr, en
     if base_form_is(e, this, FORM_TYPE_NPC) {
         base_form(e, this);
     }
-    if e.call(DOOR_TELEPORT, &args![this]).u32() != 0 {
-        let door = e.call(DOOR_TELEPORT, &args![this]).u32();
+    if engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_8e50,
+        crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+            e,
+            crate::word_as(this)
+        )
+    ) != 0
+    {
+        let door = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_8e50,
+            crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                e,
+                crate::word_as(this)
+            )
+        );
         if typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_a2b0,
@@ -664,7 +676,14 @@ fn set_up_3d(e: &mut Engine, this: u32, addon: u8, loading: bool, frame: Ptr, en
             )
         ) != 0
         {
-            let door = e.call(DOOR_TELEPORT, &args![this]).u32();
+            let door = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_8e50,
+                crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                    e,
+                    crate::word_as(this)
+                )
+            );
             let cell = typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0043_a2b0,
@@ -1220,14 +1239,28 @@ fn join_room(e: &mut Engine, this: u32, frame: Ptr) {
     if master == 0 {
         return;
     }
-    let bound = e.call(REFERENCE_MULTIBOUND, &args![this]).u32();
+    let bound = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_9920,
+        crate::cell_refs::reference_streams::tes_object_refr_get_multi_bound(
+            e,
+            crate::word_as(this)
+        )
+    );
     let pointer = local(frame, MULTIBOUND);
     typed_call!(
         animation::FAMILY,
         0x0063_3c90,
         animation::queued::pointer_init(e, Ptr::new(pointer), Ptr::new(bound))
     );
-    let room = e.call(ROOM_OF, &args![master]).u32();
+    let room = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_99b0,
+        crate::cell_refs::reference_streams::tes_object_refr_get_multi_bound_room(
+            e,
+            crate::word_as(master)
+        )
+    );
     let room = typed_call!(
         crate::cell_refs::FAMILY,
         0x0045_c650,
@@ -1244,8 +1277,22 @@ fn join_room(e: &mut Engine, this: u32, frame: Ptr) {
         dispatch::refs::release_held(e, Ptr::new(pointer))
     );
     if missing {
-        let bound = e.call(REFERENCE_MULTIBOUND, &args![this]).u32();
-        let room = e.call(ROOM_OF, &args![master]).u32();
+        let bound = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_9920,
+            crate::cell_refs::reference_streams::tes_object_refr_get_multi_bound(
+                e,
+                crate::word_as(this)
+            )
+        );
+        let room = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_99b0,
+            crate::cell_refs::reference_streams::tes_object_refr_get_multi_bound_room(
+                e,
+                crate::word_as(master)
+            )
+        );
         typed_call!(
             FAMILY,
             0x0056_c810,
