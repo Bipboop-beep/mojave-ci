@@ -865,7 +865,9 @@ fn hk_array_update_array_reserve_paths() {
 
 #[test]
 fn hkp_inertia_tensor_computer_compute_sphere_volume_mass_properties_paths() {
-    Diff::new(entry!(0x00ce_ba60, inertia_vectors::hkp_inertia_tensor_computer_compute_sphere_volume_mass_properties(f32, f32, Ptr) -> u32)).family(&HAVOK).with_paths(&[&[Arguments(&[Bits(0x0800_0001), Bits(0x8000_0000), Zero])], &[Arguments(&[Bits(0x8800_0001), Bits(0x2020_0000), Zero])], &[Arguments(&[Bits(0x2000_0001), Bits(0x2020_0000), At(2)]), Region(2,0x50), Set32(Global(0x0102_90c0),Sample(3)), Set32(Global(0x0102_90c4),Sample(4)), Set32(Global(0x010c_bf40),Sample(5)), Set32(Global(0x010c_bf44),Sample(6))]], true).run().assert_same();
+    // A sphere of radius 2 and mass 3 with the executable's 2/5 (010290c0) and 4π/3 (010cbf40):
+    // the other radii are too small for r³ (00cebad0..00cebada) to show in an f32.
+    Diff::new(entry!(0x00ce_ba60, inertia_vectors::hkp_inertia_tensor_computer_compute_sphere_volume_mass_properties(f32, f32, Ptr) -> u32)).family(&HAVOK).with_paths(&[&[Arguments(&[Bits(0x0800_0001), Bits(0x8000_0000), Zero])], &[Arguments(&[Bits(0x8800_0001), Bits(0x2020_0000), Zero])], &[Arguments(&[Bits(0x2000_0001), Bits(0x2020_0000), At(2)]), Region(2,0x50), Set32(Global(0x0102_90c0),Sample(3)), Set32(Global(0x0102_90c4),Sample(4)), Set32(Global(0x010c_bf40),Sample(5)), Set32(Global(0x010c_bf44),Sample(6))], &[Arguments(&[Bits(0x4000_0000), Bits(0x4040_0000), At(2)]), Region(2,0x50), Set32(Global(0x0102_90c0),Bits(0xa000_0000)), Set32(Global(0x0102_90c4),Bits(0x3fd9_9999)), Set32(Global(0x010c_bf40),Bits(0x4000_0000)), Set32(Global(0x010c_bf44),Bits(0x4010_c152))]], true).run().assert_same();
 }
 
 #[test]
