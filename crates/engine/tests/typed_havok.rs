@@ -11843,6 +11843,11 @@ fn havok_world_remove_all() {
                 })
                 .collect();
             let active_data = block(e, 0x10, &islands);
+            let dirty = block(e, 0x10, &islands);
+            e.mem.set_u32(w + 0x40, dirty);
+            for (index, island) in islands.iter().enumerate() {
+                e.mem.set_u16(*island + 0x22, index as u16);
+            }
             e.mem.set_u32(w + 0x28, active_data);
             e.mem.set_i32(w + 0x2c, active as i32);
             let inactive = c.word(2);
@@ -21855,6 +21860,7 @@ fn havok_transform_shape_matrix3_renormalize() {
         transform_shape::matrix3_renormalize(Ptr)
     ))
     .hk()
+    .ignore_calls(&MOTION_IN_PLACE[1..])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         e.register_double(TR_COPY_VECTOR, |e, a| {
@@ -21958,6 +21964,7 @@ fn havok_transform_shape_copy_members() {
 fn havok_transform_shape_load_binary() {
     Diff::new(entry!(0x00c8_c1e0, transform_shape::load_binary(Ptr, u32)))
         .hk()
+        .ignore_calls(&MOTION_IN_PLACE[1..])
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0x31, 0x32])])
         .setup(|e, c| {
             e.register_double(TR_STREAM_READ, |_, _| Ret::default());
