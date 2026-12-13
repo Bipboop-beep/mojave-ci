@@ -1,15 +1,5 @@
+use super::components::component_send_message;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
-
-fn component_send_message(
-    e: &mut Engine,
-    window: u32,
-    message: u32,
-    wparam: u32,
-    lparam: u32,
-) -> u32 {
-    e.call(0x00fd_f28c, &args![window, message, wparam, lparam])
-        .u32()
-}
 
 pub(super) fn component_reference_3d(e: &mut Engine, reference: u32) -> u32 {
     const SLOT: u32 = 0x1d0;
@@ -1992,7 +1982,7 @@ pub fn init_common_controls_ex_update_init_common_controls_ex(
         e.mem.set_u32(class + FIELD_18, cursor);
         let brush = e.call(0x00fd_f03c, &args![0u32]).u32();
         e.mem.set_u32(class + FIELD_1C, brush);
-        let class_name = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(RECORD)); words RECORD, 0u32);
+        let class_name = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(RECORD)); words RECORD; unused 0u32);
         e.mem.set_u32(class + FIELD_24, class_name);
         e.mem.set_u32(class + FIELD_20, 0);
         e.call(0x00fd_f2b4, &args![class]);
@@ -2000,7 +1990,7 @@ pub fn init_common_controls_ex_update_init_common_controls_ex(
         let module = e.mem.u32(base);
         let style = e.mem.u32(class + FIELD_28);
         let title = e.mem.u32(base + FIELD_2C);
-        let class_name = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(RECORD)); words RECORD, 0u32);
+        let class_name = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(RECORD)); words RECORD; unused 0u32);
         let frame_window = e
             .call(
                 0x00fd_f2b8,
@@ -2078,7 +2068,7 @@ pub fn tvm_setimagelist_update_item_text(e: &mut Engine, this: Ptr, root: u32, t
         e.mem.set_u32(item + FIELD_8, VALUE);
         e.mem.set_u32(item, TVI_ROOT);
         let text = if title != 0 {
-            engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(title)); words title, 0u32)
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(title)); words title; unused 0u32)
         } else {
             e.mem.u32(base + FIELD_2C)
         };

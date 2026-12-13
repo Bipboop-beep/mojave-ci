@@ -448,7 +448,8 @@ pub fn fn_004d64c0(e: &mut Engine, this: Ptr, root: u32, title: u32) {
         e.mem.set_u32(base + 0x10, created);
     });
     let root_item = e.mem.u32(base + 0x10);
-    fn_004d66d0(e, this, root_item, Ptr::new(root));
+    e.inline_helper()
+        .call(0x004d_66d0, &args![this, root_item, root]);
     let frame_window = e.mem.u32(base + 0x8);
     e.call(SHOW_WINDOW, &args![frame_window, 10u32]);
     let frame_window = e.mem.u32(base + 0x8);

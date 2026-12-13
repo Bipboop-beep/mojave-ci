@@ -476,7 +476,7 @@ pub fn fn_00519290(e: &mut Engine) {
 /// `00851d30` runs on the object at `011de134`.
 pub fn fn_00518cf0(e: &mut Engine, reference: Ptr) {
     if !reference.is_null() {
-        fn_00519290(e);
+        e.inline_helper().call(0x0051_9290, &[]);
         let player: u32 = e.global(PLAYER_REFERENCE);
         if e.call(0x008d_6f30, &args![player]).u32() != 0 {
             let player: u32 = e.global(PLAYER_REFERENCE);

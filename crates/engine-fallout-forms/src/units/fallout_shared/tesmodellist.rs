@@ -64,7 +64,10 @@ pub fn fn_00489f20(e: &mut Engine, this: Ptr, name: u32) -> bool {
 /// `00401000`, copied by `00406d30` with the size) is appended to the name
 /// list at +0x04 (`00905820`).
 pub fn tes_model_list_add_nif_file(e: &mut Engine, this: Ptr, name: u32) {
-    if fn_00489f20(e, this, name) {
+    if e.inline_helper()
+        .call(0x0048_9f20, &args![this, name])
+        .bool()
+    {
         return;
     }
     let size = e.call(STRLEN, &args![name]).u32().wrapping_add(1);

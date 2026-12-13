@@ -297,7 +297,7 @@ fn component_name_of(e: &mut Engine, object: Ptr) -> u32 {
     )
 }
 
-fn component_send_message(
+pub(super) fn component_send_message(
     e: &mut Engine,
     window: u32,
     message: u32,

@@ -737,7 +737,7 @@ pub fn bgs_open_close_form_get_open_state(e: &mut Engine, reference: u32) -> u32
         return 0;
     }
     let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
-    if !bgs_open_close_form_is_open_close_form(e, base) {
+    if !e.inline_helper().call(0x0047_a490, &args![base]).bool() {
         return 0;
     }
     let mut state = if e.call(TEST_ACTION, &args![reference, 4u32]).bool() {
@@ -748,9 +748,15 @@ pub fn bgs_open_close_form_get_open_state(e: &mut Engine, reference: u32) -> u32
     let manager = controller_manager(e, reference);
     if manager != 0 {
         let name = e.call(0x0047_a500, &[]).u32();
-        let open = fn_0047a520(e, Ptr::new(manager), name);
+        let open = e
+            .inline_helper()
+            .call(0x0047_a520, &args![manager, name])
+            .u32();
         let name = e.call(0x0047_a510, &[]).u32();
-        let close = fn_0047a520(e, Ptr::new(manager), name);
+        let close = e
+            .inline_helper()
+            .call(0x0047_a520, &args![manager, name])
+            .u32();
         if open != 0 && close != 0 {
             if e.call(SEQUENCE_STATE, &args![open]).u32() == 1 {
                 state = 2;

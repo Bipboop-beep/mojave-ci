@@ -674,7 +674,10 @@ pub fn tes_model_texture_swap_save(
         let size = out.addr() + 4;
         e.mem.set_u32(block, 0);
         e.mem.set_u32(size, 0);
-        if tes_model_texture_swap_build_texture_swap_chunk_data(e, this, block, size) {
+        if e.inline_helper()
+            .call(0x0048_a590, &args![this, block, size])
+            .bool()
+        {
             let data = e.mem.u32(block);
             let length = e.mem.u32(size);
             e.call(ADD_CHUNK_DATA, &args![swap_chunk, data, length]);

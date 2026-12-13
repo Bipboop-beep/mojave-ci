@@ -2317,8 +2317,13 @@ pub fn fn_00473960(e: &mut Engine, this: Ptr<TESFile>) {
 /// the root's per-thread copy ([`tes_file_get_thread_safe_file_for_thread`]).
 pub fn tes_file_get_thread_safe_file(e: &mut Engine, this: Ptr<TESFile>) -> Ptr<TESFile> {
     let mut root = this;
-    while !fn_00473c70(e, root).is_null() {
-        root = fn_00473c70(e, root);
+    while !e
+        .inline_helper()
+        .call(0x0047_3c70, &args![root])
+        .ptr::<TESFile>()
+        .is_null()
+    {
+        root = e.inline_helper().call(0x0047_3c70, &args![root]).ptr();
     }
     if !root.is_null() {
         let thread = e.call(CURRENT_THREAD, &args![]).u32();
@@ -2328,7 +2333,9 @@ pub fn tes_file_get_thread_safe_file(e: &mut Engine, this: Ptr<TESFile>) -> Ptr<
         }
     }
     let thread = e.call(CURRENT_THREAD, &args![]).u32();
-    tes_file_get_thread_safe_file_for_thread(e, root, thread)
+    e.inline_helper()
+        .call(0x0047_3ae0, &args![root, thread])
+        .ptr()
 }
 
 // Translated from 00473a10 (decompiled, FalloutNV.exe 1.4.0.525)

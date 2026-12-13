@@ -871,7 +871,7 @@ pub fn tes_reaction_form_load_game_ov2(e: &mut Engine, this: Ptr, buffer: Ptr) {
     if !flagged {
         return;
     }
-    tes_reaction_form_free_reaction_list(e, this);
+    e.inline_helper().call(0x0048_bb10, &args![this]);
     let count = e.call(BUFFER_LOAD_VARIABLE_SIZE, &args![buffer]).u32();
     e.with_stack(4, |e, item_at| {
         let mut index = 0u32;
