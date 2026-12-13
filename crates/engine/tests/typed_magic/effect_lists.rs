@@ -1,6 +1,6 @@
 //! The effect item lists (`magic::effect_item_list`): each test builds `EffectItemList`s in guest
 //! memory (the embedded first node, 8-byte nodes after it, a null effect where a variant has one),
-//! effect items (their data, setting and conditions, and a double cost beside them) and effect
+//! effect items (their data, setting, conditions and raw cost) and effect
 //! settings (flags at `+0x58`, actor value at `+0x9c`, archetype at `+0x98`), and compares the native
 //! functions with their translations.
 //!
@@ -28,7 +28,6 @@ const FAIL_ITEM: u32 = 2;
 const EFFECT_ITEM_BYTES: u32 = 0x24;
 const MEDICINE: u32 = CONFIG + 4;
 const FOOD: u32 = CONFIG + 8;
-const ITEM_LOADS: u32 = CONFIG + 0xc;
 const FOUND_FORM: u32 = CONFIG + 0x10;
 const HIDDEN_MAGNITUDE: u32 = CONFIG + 0x14;
 const MODIFIED_MAGNITUDE: u32 = CONFIG + 0x18;
@@ -54,6 +53,36 @@ const SETTING_MARK: u32 = 0x5e77_1a90;
 /// finds it as.
 const SETTING_ID: u32 = 0x0000_0123;
 const LOOKED_UP_ID: u32 = 0x0100_0123;
+/// The plugin file (a block): its current chunk's tag (`+0`), its data (`+4`, the setting's form
+/// id), the chunks moved on (`+8`), the tag of the chunk after it (`+0xc`) and an effect's data
+/// (`+0x10`).
+const NEXT_CHUNK: u32 = 0xc;
+const FILE_DATA: u32 = 0x10;
+/// The calls the native effect items make that stand in here: the conditions' difference and
+/// load, the chunk's data and the file's byte order.
+const CONDITIONS_DIFFER: u32 = 0x0068_0b70;
+const CONDITION_LOAD: u32 = 0x0068_0960;
+/// `powf`, for the raw cost of an effect with a duration: here its base.
+const POWF: u32 = 0x004d_d130;
+const CHUNK_DATA: u32 = 0x0047_2890;
+const MUST_ENDIAN_CONVERT: u32 = 0x0040_1680;
+/// With an actor, `GetCost` scales the cost by the actor's skill (`0066ef20`, every actor value
+/// 50) over the double 100.0 (`01017a40`); the skill is the setting's (`0070ec90`, its `+0x64`).
+const ACTOR_VALUE: u32 = 0x0066_ef20;
+const HUNDRED_DOUBLE: u32 = 0x0101_7a40;
+const SKILL_VALUE: u32 = 50;
+/// What the native effect items call by address here: the stand-ins above, and the setting's
+/// skill and the clear (`00403d30`), which run translated.
+const ITEM_CALLS: [u32; 8] = [
+    CONDITIONS_DIFFER,
+    CONDITION_LOAD,
+    POWF,
+    CHUNK_DATA,
+    MUST_ENDIAN_CONVERT,
+    ACTOR_VALUE,
+    0x0070_ec90,
+    0x0040_3d30,
+];
 /// The plugin file's chunk tags.
 const CHUNK_CTDA: u32 = 0x4144_5443;
 const CHUNK_EFID: u32 = 0x4449_4645;
@@ -196,27 +225,44 @@ fn world(e: &mut Engine) {
         }
     });
     e.register(0x0040_1030, |_, _| ret(0));
-    // The effect item: its destructor body, constructor, copy, accessors and load.
-    // A null effect (a failed allocation's copy) is neither hostile nor the usage monitor.
-    e.register(0x0040_42a0, |e, a| {
-        ret(u32::from(e.mem.u32(a[0]) != e.mem.u32(a[1])))
+    // The effect items' comparison (`004042a0`, native) asks whether their conditions differ:
+    // when their first conditions do.
+    e.register(CONDITIONS_DIFFER, |e, a| {
+        let first = |e: &Engine, list: u32| e.mem.u32(list);
+        ret(u32::from(first(e, a[0]) != first(e, a[1])))
     });
-    // `GetCost(actor)`: the double beside the item, plus the actor word.
-    e.register(0x0040_3f80, |e, a| {
-        st0(e.mem.f64(a[0] + 0x28) + f64::from(a[1]))
-    });
+    // The list's cost floors its total through `00404040`: here a quarter more.
     e.register(0x0040_4040, |_, a| {
         st0(f64::from(f32::from_bits(a[0])) * 1.25)
     });
-    e.register(0x0040_4120, |e, a| {
-        ret(if a[0] == 0 { 0 } else { e.mem.u32(ITEM_LOADS) })
+    super::item_cost_calls(e);
+    e.register_double(POWF, |_, a| st0(f64::from(f32::from_bits(a[0]))));
+    // `EffectItem::Load` (`00404120`, native): the conditions load, the chunk's data (the
+    // effect's five words from the file's `+0x10`) and a file in its own byte order.
+    e.register_double(CONDITION_LOAD, |_, _| ret(1));
+    e.register_double(CHUNK_DATA, |e, a| {
+        for k in 0..a[2] / 4 {
+            let word = e.mem.u32(a[0] + FILE_DATA + 4 * k);
+            e.mem.set_u32(a[1] + 4 * k, word);
+        }
+        ret(1)
     });
+    e.register_double(MUST_ENDIAN_CONVERT, |_, _| ret(0));
+    e.map(HUNDRED_DOUBLE & !0xfff, 0x1000);
+    e.mem.set_f64(HUNDRED_DOUBLE, 100.0);
+    e.register_double(ACTOR_VALUE, |_, _| ret(SKILL_VALUE));
     // The effect setting: its flags, actor value, archetype and name.
     e.register(0x0040_3e60, |e, a| {
         ret(u32::from(e.mem.u32(a[0] + 0x58) & a[1] != 0))
     });
     e.register(0x0058_6150, |e, a| ret(e.mem.u32(a[0] + 0x9c)));
-    e.register(0x0040_3c80, |_, a| ret(u32::from(a[0] & a[1] != 0)));
+    // Each archetype the settings name (up to the largest `archetype_flagged` tries) has its
+    // number as its flags.
+    const LAST_ARCHETYPE: u32 = 0x83;
+    super::archetype_flags(
+        e,
+        (0..=LAST_ARCHETYPE).map(|archetype| (archetype, archetype)),
+    );
     e.register(0x005b_5e40, |_, _| ret(0));
     // The conditions: true unless their first word is odd.
     e.register(0x0068_0c60, |e, a| {
@@ -231,9 +277,12 @@ fn world(e: &mut Engine) {
         e.mem.set_u32(a[1], data);
         ret(1)
     });
+    // The next chunk: the file's chunks moved on (`+8`) and its tag the next one (`+0xc`).
     e.register(0x0047_26f0, |e, a| {
         let n = e.mem.u32(a[0] + 8);
         e.mem.set_u32(a[0] + 8, n + 1);
+        let next = e.mem.u32(a[0] + NEXT_CHUNK);
+        e.mem.set_u32(a[0], next);
         ret(1)
     });
     e.register(0x0048_5d50, |e, a| {
@@ -406,7 +455,7 @@ struct Effects {
 /// detrimental one (range 2, 2 hours), a left-out hostile one (range 1, 2 minutes), one shown by name
 /// (range 1), the usage monitor, a radiation one (actor value 0x36, range 2, 5400 seconds), one of
 /// actor value 0x10 (range 0, 45 seconds), one whose conditions fail, one of a negative magnitude
-/// (range 2), one of a tiny cost that rounds at 24 bits and not at 53, one of magnitude 1 (actor
+/// (range 2), one of a tiny raw cost, one of magnitude 1 (actor
 /// value 8) that the food multiplier scales to 0, and a radiation one of a negative magnitude.
 fn effects(e: &mut Engine) -> Effects {
     let plain = setting(e, 0, 5, 1, 1);
@@ -441,9 +490,9 @@ const WITHOUT_NULLS: &[u32] = &[0, 1, 2, 3, 4, 5, 6, 10];
 
 /// One of the test lists: 0 empty; 1 one plain effect; 2 plain, hostile, left out; 3 hostile, left
 /// out (so every effect hostile or left out); 4 every kind of effect for the menu text; 5 the usage
-/// monitor after two; 6 costs summing to 1.75, then the tiny cost; 7 a null effect between a
+/// monitor after two; 6 raw costs summing to 1.75, then the tiny one; 7 a null effect between a
 /// left-out and a hostile one; 8 a null effect first, then a plain one; 9 one left-out effect after a
-/// null one; 10 costs summing below zero.
+/// null one; 10 raw costs summing below zero.
 fn list_variant(e: &mut Engine, x: &Effects, variant: u32) -> u32 {
     let items: Vec<u32> = match variant {
         0 => vec![],
@@ -496,6 +545,8 @@ impl MagicFamilies for Diff {
         self.family(&magic::MAGIC)
             .family(&leaf::LEAVES)
             .family(&scene::SCENE)
+            .goes_by_address(&ITEM_CALLS)
+            .goes_by_address(&super::ITEM_COST_CALLS)
     }
 }
 
@@ -580,6 +631,8 @@ fn magic_effect_list_load() {
     .goes_by_address(&[0x0048_5d50, 0x0048_39c0])
     .goes_by_address(&[super::SETTING_ACTOR_VALUE])
     .goes_by_address(&[0x0068_08b0, 0x0068_0fe0])
+    // The warning's copy of the setting name (`BSStringT::Set`, native).
+    .goes_by_address(&[0x0044_a670, 0x0040_1000, 0x0040_1460, 0x0040_1030])
     .goes_by_address(&[
         0x0040_3e60,
         0x0047_26b0,
@@ -605,7 +658,13 @@ fn magic_effect_list_load() {
         let x = effects(e);
         let list = list_variant(e, &x, 1);
         let chunk = [CHUNK_CTDA, CHUNK_EFID, 0x4c4c_5546][case.word(0) as usize];
-        let file = block(e, 0x10, &[chunk, SETTING_ID, 0, 0]);
+        // The item loads from an `EFID` chunk after it, and fails on any other.
+        let next = [0x4c4c_5546, CHUNK_EFID][case.word(4) as usize];
+        let file = block(
+            e,
+            FILE_DATA + 0x14,
+            &[chunk, SETTING_ID, 0, next, 3, 1, 60, 2, 6],
+        );
         let current = [0, x.plain, x.hostile][case.word(1) as usize];
         e.mem.set_u32(CURRENT_ITEM, current);
         let other_form = block(e, 0x10, &[0x0f0f_0f0f]);
@@ -613,7 +672,6 @@ fn magic_effect_list_load() {
         let form = [0, plain_setting, other_form][case.word(2) as usize];
         e.mem.set_u32(FOUND_FORM, form);
         e.mem.set_u32(ALLOCATION_FAILS, case.word(3));
-        e.mem.set_u32(ITEM_LOADS, case.word(4));
         let name = if case.word(5) == 0 { 0 } else { STRINGS + 0x40 };
         vec![list, file, name]
     })
@@ -826,6 +884,7 @@ fn magic_effect_list_copy_from() {
     .goes_by_address(&[0x0063_f7b0])
     .goes_by_address(&[0x0068_08b0, 0x0068_0fe0])
     .goes_by_address(&[0x0040_3e60, 0x0068_0890])
+    .goes_by_address(&[0x0043_7730, 0x0058_6150, 0x0068_0a70])
     .inputs(&[Input::Of(&[0, 2]), Input::Of(VARIANTS), Input::Of(&[0, 1])])
     // Even a failed allocation is passed to AddEffect, which reads the new item's setting.
     .expect_stops(|case| case.word(1) != 0 && case.word(2) != 0)
@@ -870,6 +929,7 @@ fn magic_effect_list_differs() {
         list::differs(Ptr<list::EffectItemList>, u32) -> bool
     ))
     .magic()
+    .goes_by_address(&[0x0040_3e60])
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
     ])])
@@ -907,18 +967,25 @@ fn magic_effect_list_effect_score() {
     .assert_same();
 }
 
-/// `GetCost` of every list without null effects, for two actors; list 6 adds the tiny cost to 1.75,
-/// which a sum at 24 bits rounds up and one at 53 bits rounds to even, and list 10 sums below zero.
+/// `GetCost` of every list without null effects, for two actors, with the double zero at 0.0 or
+/// above every sum: each effect costs at least 1.0, so only the raised zero has a sum below it.
 #[test]
 fn magic_effect_list_cost() {
+    const ABOVE_EVERY_SUM: f64 = 1000.0;
     Diff::new(entry!(
         0x0040_63e0,
         list::cost(Ptr<list::EffectItemList>, u32) -> f32
     ))
     .magic()
     .goes_by_address(&[super::SETTING_FLAG])
-    .inputs(&[Input::Of(WITHOUT_NULLS), Input::Of(&[0, 1])])
-    .setup(|e, case| vec![the_list(e, case).1, case.word(1)])
+    .inputs(&[Input::Of(WITHOUT_NULLS), Input::Of(&[0, 1]), Input::Flag])
+    .setup(|e, case| {
+        let list = the_list(e, case).1;
+        if case.word(2) != 0 {
+            e.mem.set_f64(ZERO_DOUBLE, ABOVE_EVERY_SUM);
+        }
+        vec![list, case.word(1)]
+    })
     .run()
     .assert_same();
 }
@@ -1016,6 +1083,7 @@ fn magic_effect_list_build_menu_string() {
     .goes_by_address(&[0x007e_0b20, 0x0040_6de0, 0x0040_6db0])
     .goes_by_address(&[0x0066_eb00])
     .goes_by_address(&[super::SETTING_FLAG])
+    .goes_by_address(&[0x0040_1030, 0x0044_a670])
     .inputs(&[
         Input::Of(VARIANTS),
         Input::Of(&[0, 1]),

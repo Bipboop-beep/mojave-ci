@@ -344,7 +344,11 @@ pub fn magic_projectile_construct(e: &mut Engine, this: Ptr) -> Ptr {
 /// Unnamed (`RET 4`): a scalar deleting destructor around `MagicProjectile::~MagicProjectile`
 /// (`0081de70`), freeing the memory (`00401030`) when bit 0 of `flags` is set. Returns `this`.
 pub fn magic_projectile_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0081_de70, &args![this]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0081_de70,
+        crate::magic::effect_processing::magic_projectile_destructor(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         engine_core::typed_call!(
             crate::draw_f::FAMILY,

@@ -467,7 +467,7 @@ pub fn value_modifier_effect_start(e: &mut Engine, this: Ptr<ActiveEffect>) {
         }
     }
     radiation_step(e, this, target, 0x754);
-    value_modifier_effect_show_attribute_reduction_message(e, this);
+    e.inline_helper().call(0x0082_be10, &args![this]);
 }
 
 // Translated from 0082c660 (decompiled, FalloutNV.exe 1.4.0.525)

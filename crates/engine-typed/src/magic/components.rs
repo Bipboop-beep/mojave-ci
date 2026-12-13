@@ -40,7 +40,7 @@ fn component_item_associated_form(e: &mut Engine, item: u32) -> u32 {
     )
 }
 
-fn component_array_element(e: &mut Engine, array: Ptr, index: u32) -> u32 {
+pub(crate) fn component_array_element(e: &mut Engine, array: Ptr, index: u32) -> u32 {
     const FIELD_4: u32 = 4;
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -350,7 +350,11 @@ pub fn night_eye_effect_start(e: &mut Engine, this: Ptr) {
     );
     e.call(0x0082_c000, &args![this]);
     if component_targets_the_player(e, this) {
-        e.call(0x0082_5990, &[]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0082_5990,
+            crate::magic::effect_processing::night_eye_effect_apply_visual_effect(e)
+        );
     }
 }
 
@@ -358,7 +362,11 @@ pub fn night_eye_effect_start(e: &mut Engine, this: Ptr) {
 pub fn night_eye_effect_finish(e: &mut Engine, this: Ptr) {
     e.call(0x0082_c810, &args![this]);
     if component_targets_the_player(e, this) {
-        e.call(0x0082_5990, &[]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0082_5990,
+            crate::magic::effect_processing::night_eye_effect_apply_visual_effect(e)
+        );
     }
 }
 

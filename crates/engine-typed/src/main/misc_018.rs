@@ -27,7 +27,6 @@ use super::FAMILY;
 /// Frees a level (thiscall on the manager: a zero, the level, a pointer to a flag byte).
 const FREE_LEVEL: u32 = 0x0086_6a90;
 /// The base class destructor of a setting.
-const SETTING_BASE_DESTRUCTOR: u32 = 0x0040_4950;
 /// The vtable installed while a setting is destroyed.
 const SETTING_VTABLE: u32 = 0x0108_39ac;
 /// The global limit word.
@@ -73,7 +72,11 @@ pub fn setting_t_reg_setting_collection_destruct(e: &mut Engine, this: Ptr) {
         crate::main_unit::main_p2::fn_00877950(e)
     );
     e.vcall(collection, 8, &args![this]);
-    e.call(SETTING_BASE_DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_4950,
+        crate::magic::effect_processing::effectitem_destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00878030

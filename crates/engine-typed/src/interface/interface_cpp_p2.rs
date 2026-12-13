@@ -1886,7 +1886,6 @@ const RETURNED_FLAG: u32 = 0x011c_70eb;
 
 /// `BSStringT<char>` (8 bytes: characters pointer, length word, capacity
 /// word): constructor, `Set(characters, 0)`, length, destructor.
-const STRING_SET: u32 = 0x0040_37f0;
 /// `Tile::TextToTrait` (Xbox PDB), `cdecl`: the trait id of a name.
 const TILE_TEXT_TO_TRAIT: u32 = 0x00a0_1860;
 /// `Menu::RenderTemplate` (Xbox PDB), on the menu: parent tile, template
@@ -2335,7 +2334,16 @@ pub fn initialize_tabline(
     e.with_stack(8, |e, string| {
         let string = string.addr();
         in_place::empty_string(e, string);
-        e.call(STRING_SET, &args![string, first_name, 0u32]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37f0,
+            crate::magic::effect_processing::bs_string_set(
+                e,
+                crate::word_as(string),
+                crate::word_as(first_name),
+                crate::word_as(0u32)
+            )
+        );
         let mut count: u32 = 0;
         let mut total: i32 = 0;
         while typed_call!(
@@ -2389,7 +2397,16 @@ pub fn initialize_tabline(
         let trait_id = e.call(TILE_TEXT_TO_TRAIT, &args![BUTTON_COUNT_NAME]).u32();
         tile_set_int(e, tile, trait_id, count);
 
-        e.call(STRING_SET, &args![string, first_name, 0u32]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37f0,
+            crate::magic::effect_processing::bs_string_set(
+                e,
+                crate::word_as(string),
+                crate::word_as(first_name),
+                crate::word_as(0u32)
+            )
+        );
         let mut position = left_line_length;
         let mut index = 0usize;
         while typed_call!(

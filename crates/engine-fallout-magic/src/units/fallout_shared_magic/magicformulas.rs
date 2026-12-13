@@ -247,11 +247,13 @@ pub fn fn_00649390(
     let denominator = x87_sub(x87_load32(twelve), x87_m32(limit.to_bits()));
     let ratio = x87_store32(x87_div(numerator, denominator));
     let four = x87_quiet_bits(e.mem.u32(FOUR_FLOAT));
-    let curve = fn_006494b0(
-        e,
-        f32::from_bits(x87_quiet_bits(ratio)),
-        f32::from_bits(four),
-    );
+    let curve = e
+        .inline_helper()
+        .call(
+            0x0064_94b0,
+            &args![f32::from_bits(x87_quiet_bits(ratio)), f32::from_bits(four)],
+        )
+        .f64();
     let falloff = x87_store32(x87_sub(1.0, curve));
     let floor = setting_address(e, SETTING_011D1938);
     let term = x87_sub(1.0, x87_load32(e.mem.u32(floor)));

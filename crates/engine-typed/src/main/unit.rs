@@ -3371,7 +3371,11 @@ fn init_tes_body(e: &mut Engine, this: u32, node: u32, scope: u32) {
         0x0045_a1e0,
         crate::cell_refs::tes_p2::tes_preload_forms(e, crate::word_as(tes))
     );
-    e.call(0x0068_b3e0, &args![]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0068_b3e0,
+        crate::magic::effect_processing::bstempeffectsimpledecal_construct(e,)
+    );
     log_message(e, 0x0108_2b74);
     scope_begin(e, scope, 0x34, 0xf00);
     let form = typed_call!(

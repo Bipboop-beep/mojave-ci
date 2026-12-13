@@ -20,7 +20,6 @@ const FLAG_SET_OR_CLEAR: u32 = 0x0062_9670;
 const WORLD_OBJECT_GET_AV_OBJECT: u32 = 0x00c8_5c80;
 const MAGIC_BALL_PROJECTILE_VTABLE: u32 = 0x0107_a554;
 const MAGIC_PROJECTILE_CONSTRUCTOR: u32 = 0x0081_dd00;
-const MAGIC_PROJECTILE_DESTRUCTOR: u32 = 0x0081_de70;
 const CHECK_SHOT_BEHIND_WALL: u32 = 0x0081_eba0;
 const MAGIC_PROJECTILE_SAVE_GAME: u32 = 0x0081_e8c0;
 const MAGIC_PROJECTILE_LOAD_GAME: u32 = 0x0081_e980;
@@ -530,6 +529,7 @@ fn destructor_releases_the_sound_and_the_light() {
             0x0066_b0d0,
             0x0091_85e0,
         ])
+        .goes_by_address(&super::PROJECTILE_DESTRUCTOR_CALLS)
         .inputs(&[Input::Of(&[0, 0x4400])])
         .setup(|e, case| {
             world(e);
@@ -537,11 +537,11 @@ fn destructor_releases_the_sound_and_the_light() {
                 SOUND_HANDLE_STOP,
                 SOUND_HANDLE_RELEASE,
                 SOUND_HANDLE_DESTRUCT,
-                MAGIC_PROJECTILE_DESTRUCTOR,
                 DEALLOCATE,
             ] {
                 e.register(addr, ok);
             }
+            super::projectile_destructor_calls(e);
             e.register(SOUND_HANDLE_IS_VALID, |_, _| ret(1));
             e.register(TOTAL_PART, |_, _| st0(1.0));
             e.register(PROJECTILE_CASTER, |_, _| ret(0));
@@ -584,6 +584,7 @@ fn save_writes_the_fields_in_order() {
         .goes_by_address(&[0x0048_4ce0])
         .goes_by_address(&[super::SAVE_VERSION])
         .goes_by_address(&[0x0085_79b0])
+        .goes_by_address(&[0x0081_e8c0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .setup(|e, case| {
             e.map(0x011d_e000, 0x1000);
@@ -612,6 +613,7 @@ fn load_reads_the_fields_in_order() {
         .goes_by_address(&[0x0040_1460, 0x0048_4d00])
         .goes_by_address(&[super::SAVE_VERSION])
         .goes_by_address(&[0x0085_79e0])
+        .goes_by_address(&[0x0081_e980])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .setup(|e, case| {
             e.map(0x011d_e000, 0x1000);
@@ -1060,6 +1062,7 @@ fn init_load_game_remakes_the_light() {
     .goes_by_address(&[0x004f_d3c0, 0x004f_d400])
     .goes_by_address(&[
         0x0048_39c0,
+        0x00ec_43fb,
         0x0093_1850,
         0x0093_2490,
         0x0096_d450,
@@ -1067,10 +1070,8 @@ fn init_load_game_remakes_the_light() {
     ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .setup(|e, case| {
-        e.register(0x0048_39c0, |_, _| Ret::default());
         world(e);
         let word = case.word(0);
-        const ITEM_BY_ID: u32 = 0x0040_a250;
         const AV_EFFECT: u32 = 0x0040_a300;
         const INIT_REFERENCE: u32 = 0x0055_f5f0;
         const DEFER_DELETE: u32 = 0x0085_a3d0;
@@ -1079,8 +1080,26 @@ fn init_load_game_remakes_the_light() {
         const LOAD: u32 = 0x0300_01c8;
         const PROCESS_LISTS: u32 = 0x011e_0e80;
         e.map(PROCESS_LISTS, 0x1000);
+        // Every id is one form: no magic caster (its slot 0xf0 answers 0), and the cast to a
+        // `MagicItemForm` (`__RTDynamicCast` from `TESForm`, which `0040a250` asks) holds the
+        // spell 0x18 bytes in.
+        const NOT_A_CASTER: u32 = 0x0300_00f0;
+        const FORM_LOOKUP: u32 = 0x0048_39c0;
+        const DYNAMIC_CAST: u32 = 0x00ec_43fb;
+        const TYPE_FORM: u32 = 0x0118_3028;
+        const TYPE_MAGIC_ITEM_FORM: u32 = 0x0118_395c;
+        const MAGIC_ITEM_IN_FORM: u32 = 0x18;
+        e.register(NOT_A_CASTER, |_, _| ret(0));
+        let form = object(e, &[(0xf0, NOT_A_CASTER)]);
+        e.register_double(FORM_LOOKUP, move |_, _| ret(form));
         let spell = e.mem.alloc(0x40);
-        e.register_double(ITEM_BY_ID, move |_, _| ret(spell));
+        e.register_double(DYNAMIC_CAST, move |_, a| {
+            ret(if (a[2], a[3]) == (TYPE_FORM, TYPE_MAGIC_ITEM_FORM) {
+                spell - MAGIC_ITEM_IN_FORM
+            } else {
+                0
+            })
+        });
         e.register(AV_EFFECT, |_, _| ret(0));
         e.register(INIT_REFERENCE, ok);
         e.register(LOAD, ok);

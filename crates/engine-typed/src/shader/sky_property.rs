@@ -34,7 +34,6 @@ const BASE_GET_VIEWER_STRINGS: u32 = 0x00ba_9890;
 /// (`004037f0`).
 const STREAM_READ_STRING: u32 = 0x00a6_4ce0;
 const STREAM_SAVE_STRING: u32 = 0x00a6_4160;
-const STRING_SET: u32 = 0x0040_37f0;
 /// The Ni free (`00aa10f0`), allocation (`00aa13e0`) and sized free (`00aa1460`); the memory
 /// manager (`011f6238`) and its free (`00aa4060`).
 const NI_FREE: u32 = 0x00aa_10f0;
@@ -174,9 +173,15 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: u32) {
         e.mem.set_u32(slot, 0);
         e.call(STREAM_READ_STRING, &args![stream, slot]);
         let text = word(e, slot);
-        e.call(
-            STRING_SET,
-            &args![base + SkyShaderProperty::texture_name.off, text, 0u32],
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37f0,
+            crate::magic::effect_processing::bs_string_set(
+                e,
+                crate::word_as(base + SkyShaderProperty::texture_name.off),
+                crate::word_as(text),
+                crate::word_as(0u32)
+            )
         );
         let text = word(e, slot);
         e.call(NI_FREE, &args![text]);

@@ -29,7 +29,6 @@ const EFFECT_SETTING_SIZE: u32 = 0xb0;
 /// the words at +0x64 (`008d8500`) and +0x68 (`00407800`), and the archetype at +0x98
 /// (`004078a0`).
 /// Adds an effect setting to the list (`cdecl(effect)`).
-const ADD_EFFECT_SETTING: u32 = 0x0040_9060;
 /// Virtual slots: the deleting destructor, the slot the walk calls, the form id setter and the editor
 /// id setter.
 const SLOT_DELETE: u32 = 0x10;
@@ -227,7 +226,11 @@ pub fn create_effect(
         0x0040_78a0,
         super::effect_setting::set_word_98(e, Ptr::new(setting), word_9)
     );
-    e.call(ADD_EFFECT_SETTING, &args![setting]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_9060,
+        crate::magic::effect_processing::update_list_add(e, crate::word_as(setting))
+    );
     setting
 }
 

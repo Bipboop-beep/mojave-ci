@@ -602,8 +602,6 @@ pub fn controller_destruct(e: &mut Engine, this: Ptr) {
 
 /// The media set's six tracks.
 const TRACKS: [u32; 6] = [0x48, 0x58, 0x68, 0x78, 0x88, 0x98];
-/// `BSStringT`'s set (`004037f0`: text, length).
-const STRING_SET: u32 = 0x0040_37f0;
 const AUDIO_HANDLE_BY_ID: u32 = 0x00ad_73b0;
 const SOUND_PLAY: u32 = 0x00ad_8830;
 
@@ -844,7 +842,16 @@ pub fn track_construct(e: &mut Engine, this: Ptr) -> Ptr {
         0x0040_37b0,
         crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(this))
     );
-    e.call(STRING_SET, &args![this, 0u32, 0u32]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(this),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
+    );
     let value = e.global::<f32>(0x0103_4424);
     e.mem.set_f32(base + 8, x87_quiet(value));
     let value = e.global::<f32>(0x0101_6410);
@@ -855,7 +862,16 @@ pub fn track_construct(e: &mut Engine, this: Ptr) -> Ptr {
 // Typed from 00597850
 pub fn track_reset(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    e.call(STRING_SET, &args![this, 0u32, 0u32]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(this),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
+    );
     let value = e.global::<f32>(0x0103_395c);
     e.mem.set_f32(base + 8, x87_quiet(value));
     let value = e.global::<f32>(0x0101_6410);
@@ -1733,7 +1749,16 @@ pub fn track_assign(e: &mut Engine, this: Ptr, text: u32, lengths: u32, volume: 
     let base = this.addr();
     track_on_stack(e, text, lengths, volume, other, |e, track| {
         let name = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, track));
-        e.call(STRING_SET, &args![this, name, 0u32]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37f0,
+            crate::magic::effect_processing::bs_string_set(
+                e,
+                crate::word_as(this),
+                crate::word_as(name),
+                crate::word_as(0u32)
+            )
+        );
         let value = x87_quiet_bits(e.mem.u32(track + 8));
         e.mem.set_u32(base + 8, value);
         let value = x87_quiet_bits(e.mem.u32(track + 0xc));

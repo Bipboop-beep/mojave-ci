@@ -466,6 +466,7 @@ fn tes_settings_renderer_destructors_and_singleton() {
         settings_world(e, true);
         vec![junk(e, 12), case.word(0)]
     })
+    .goes_by_address(&[0x0040_4950])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -477,6 +478,7 @@ fn tes_settings_renderer_destructors_and_singleton() {
         settings_world(e, true);
         vec![junk(e, 12)]
     })
+    .goes_by_address(&[0x0040_4950])
     .run()
     .assert_same();
     // Word 0: the singleton exists; 1: the allocation fails.

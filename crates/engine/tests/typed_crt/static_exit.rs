@@ -95,22 +95,25 @@ impl ExitDiff for Diff {
     }
 
     fn with_setting(self, global: u32, getter: u32, singleton: u32) -> Self {
-        self.common().inputs(&[]).setup(move |e, _| {
-            const SLOT: u32 = 0x0400_1000;
-            const LOADER: u32 = SLOT + 4;
-            map_page(e, global);
-            map_page(e, singleton);
-            map_page(e, SLOT);
-            e.mem.set_u32(SLOT, singleton);
-            vtable(e, LOADER, 8);
-            e.register(getter, |e, _| {
-                e.mem.set_u32(e.mem.u32(SLOT), LOADER);
-                ret(0)
-            });
-            e.register(DROP, |_, _| ret(0));
-            e.register(0x0040_4950, |_, _| ret(0));
-            vec![]
-        })
+        self.common()
+            .inputs(&[])
+            .goes_by_address(&[0x0040_4950])
+            .setup(move |e, _| {
+                const SLOT: u32 = 0x0400_1000;
+                const LOADER: u32 = SLOT + 4;
+                map_page(e, global);
+                map_page(e, singleton);
+                map_page(e, SLOT);
+                e.mem.set_u32(SLOT, singleton);
+                vtable(e, LOADER, 8);
+                e.register(getter, |e, _| {
+                    e.mem.set_u32(e.mem.u32(SLOT), LOADER);
+                    ret(0)
+                });
+                e.register(DROP, |_, _| ret(0));
+                e.register(0x0040_4950, |_, _| ret(0));
+                vec![]
+            })
     }
 
     fn with_vector(self, base: u32, bytes: u32) -> Self {

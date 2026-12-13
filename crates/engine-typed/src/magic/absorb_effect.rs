@@ -30,7 +30,6 @@ const BASE_START: u32 = 0x0082_c000;
 const BASE_UPDATE: u32 = 0x0082_c660;
 const BASE_FINISH: u32 = 0x0082_c810;
 const BASE_FINISH_INIT_LOAD_GAME: u32 = 0x0082_cd10;
-const SHOW_ATTRIBUTE_REDUCTION_MESSAGE: u32 = 0x0082_be10;
 const CHECK_ADJUST_NO_NEGATIVE_MAGNITUDE: u32 = 0x0082_ce70;
 /// The `double` 0.0 (`01012060`) the magnitude (+0x20) is compared with.
 const DOUBLE_ZERO: u32 = 0x0101_2060;
@@ -330,7 +329,14 @@ pub fn absorb_effect_start(e: &mut Engine, this: Ptr) {
         let value = x87_store32(-magnitude);
         e.vcall(this.addr(), 0x64, &args![caster, value, 0xffff_ffffu32]);
     }
-    e.call(SHOW_ATTRIBUTE_REDUCTION_MESSAGE, &args![this]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0082_be10,
+        crate::magic::effect_processing::value_modifier_effect_show_attribute_reduction_message(
+            e,
+            crate::word_as(this)
+        )
+    );
     typed_call!(FAMILY, 0x0080_34c0, absorb_effect_start3_d(e, this));
 }
 

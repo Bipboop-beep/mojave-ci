@@ -1734,7 +1734,7 @@ fn scripts_script_load() {
         0x0048_5110,
         0x0089_1170,
     ])
-    .goes_by_address(&[0x005e_28b0])
+    .goes_by_address(&[0x005e_28b0, 0x0040_37f0])
     .goes_by_address(&[0x0040_1660])
     .goes_by_address(&[0x0040_1680, 0x0050_0910])
     .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0, 0x0047_27f0])

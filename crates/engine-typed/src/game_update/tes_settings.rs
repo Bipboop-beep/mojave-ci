@@ -46,7 +46,6 @@ const SETTING_VTABLE: u32 = 0x0101_2120;
 const INI_SETTING_VTABLE: u32 = 0x0101_7720;
 const RENDERER_SETTING_VTABLE: u32 = 0x0101_84fc;
 const RENDERER_COLLECTION_VTABLE: u32 = 0x0101_8508;
-const SETTING_DESTRUCT: u32 = 0x0040_4950;
 const RENDERER_COLLECTION_INSTANCE: u32 = 0x011f_35a4;
 const RENDERER_COLLECTION_SIZE: u32 = 0x114;
 /// A collection's slots that add (+4) and remove (+8) a setting.
@@ -319,7 +318,11 @@ pub fn renderer_setting_destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), RENDERER_SETTING_VTABLE);
     let collection = typed_call!(FAMILY, 0x0045_d180, renderer_collection(e));
     e.vcall(collection.addr(), COLLECTION_REMOVE_SLOT, &args![this]);
-    e.call(SETTING_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_4950,
+        crate::magic::effect_processing::effectitem_destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0045d180

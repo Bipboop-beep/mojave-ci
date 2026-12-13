@@ -678,6 +678,7 @@ fn fs_0051e300_clears_the_weapon_components() {
         }
         vec![this]
     })
+    .goes_by_address(&[0x0040_37f0])
     .run()
     .assert_same();
 }

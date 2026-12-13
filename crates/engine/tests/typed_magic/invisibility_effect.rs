@@ -181,6 +181,7 @@ fn finish_fades_back_and_makes_the_hit_effect() {
         .goes_by_address(&[0x005b_9b00])
         .goes_by_address(&[0x005b_9b00])
         .goes_by_address(&[0x0040_df50, 0x0040_df70])
+        .goes_by_address(&[0x0081_c720])
         .inputs(&[
             Input::Of(&[0, 0xffff_ffff]),
             Input::Flag,

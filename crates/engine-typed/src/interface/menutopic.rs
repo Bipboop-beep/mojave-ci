@@ -132,7 +132,6 @@ const OVERRUN_MESSAGE: u32 = 0x0101_54a0;
 const UNDERRUN_MESSAGE: u32 = 0x0101_5440;
 /// The block tag `"KOLB"` read as a word.
 const BLOCK_TAG: u32 = 0x424c_4f4b;
-const STRING_SET_WITH_LENGTH: u32 = 0x0040_37f0;
 const QUEST_TYPE: u32 = 0x0118_6500;
 const TOPIC_TYPE: u32 = 0x0118_4720;
 const INFO_TYPE: u32 = 0x0118_4738;
@@ -1515,7 +1514,16 @@ pub fn menu_topic_load_game(e: &mut Engine, this: Ptr<MenuTopic>, _unused_1: u32
                     u32::from(length)
                 )
             );
-            e.call(STRING_SET_WITH_LENGTH, &args![base, text, 0u32]);
+            engine_core::typed_call!(
+                crate::magic::FAMILY,
+                0x0040_37f0,
+                crate::magic::effect_processing::bs_string_set(
+                    e,
+                    crate::word_as(base),
+                    crate::word_as(text),
+                    crate::word_as(0u32)
+                )
+            );
         }
         for offset in [8u32, 0x24, 0x25] {
             let loader = save_load(e);

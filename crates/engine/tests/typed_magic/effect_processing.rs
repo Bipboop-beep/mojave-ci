@@ -1947,8 +1947,8 @@ fn bstempeffectgeometrydecal_update_color_component_paths() {
 }
 
 #[test]
-fn test_strlen_paths() {
-    Diff::new(entry!(0x0040_37f0, effect_processing::test_strlen(Ptr, Ptr, u32) -> bool))
+fn bs_string_set_paths() {
+    Diff::new(entry!(0x0040_37f0, effect_processing::bs_string_set(Ptr, Ptr, u32) -> bool))
         .with_paths(
             &[
                 &[
@@ -2117,7 +2117,7 @@ fn magicitem_query_setting_value_paths() {
 
 #[test]
 fn magic_formulas_get_magic_effect_cost_paths() {
-    Diff::new(entry!(0x0064_90b0, effect_processing::magic_formulas_get_magic_effect_cost(f32, i32, i32, i32, u8) -> f64)).family(&MAGIC).with_paths(&[&[Arguments(&[Sample(0), Sample(1), Zero, Zero, Zero]), Region(5,4), Region(8,4), Answer(0x0040_3e20, &[At(5), At(8)]), Answer(0x0040_4010, &[Sample(7)])], &[Arguments(&[Sample(0), Sample(1), Bits(1), Zero, Zero]), Region(5,4), Region(8,4), Answer(0x0040_3e20, &[At(5), At(8)]), Answer(0x0040_4010, &[Sample(7)])], &[Arguments(&[Sample(0), Sample(1), Zero, Bits(0x8000_0000), Zero]), Region(5,4), Region(8,4), Region(10,4), Answer(0x0040_3e20, &[At(5), At(8), At(10)]), Answer(0x0040_4010, &[Sample(7)]), Answer(0x004d_d130, &[Sample(12)])], &[Arguments(&[Sample(0), Sample(1), Zero, Bits(0x8000_0000), Bits(0x80)]), Region(5,4), Region(8,4), Region(10,4), Region(13,4), Answer(0x0040_3e20, &[At(5), At(8), At(10), At(13)]), Answer(0x0040_4010, &[Sample(7)]), Answer(0x004d_d130, &[Sample(12)])]], true).run().assert_same();
+    Diff::new(entry!(0x0064_90b0, effect_processing::magic_formulas_get_magic_effect_cost(f32, i32, i32, i32, u8) -> f64)).family(&MAGIC).with_paths(&[&[Arguments(&[Sample(0), Sample(1), Zero, Zero, Zero]), Region(5,4), Region(8,4), Answer(0x0040_3e20, &[At(5), At(8)]), Answer(0x0040_4010, &[Sample(7)])], &[Arguments(&[Sample(0), Sample(1), Bits(1), Zero, Zero]), Region(5,4), Region(8,4), Answer(0x0040_3e20, &[At(5), At(8)]), Answer(0x0040_4010, &[Sample(7)])], &[Arguments(&[Sample(0), Sample(1), Bits(3), Zero, Zero]), Region(5,4), Region(8,4), Answer(0x0040_3e20, &[At(5), At(8)]), Answer(0x0040_4010, &[Sample(7)])], &[Arguments(&[Sample(0), Sample(1), Zero, Bits(0x8000_0000), Zero]), Region(5,4), Region(8,4), Region(10,4), Answer(0x0040_3e20, &[At(5), At(8), At(10)]), Answer(0x0040_4010, &[Sample(7)]), Answer(0x004d_d130, &[Sample(12)])], &[Arguments(&[Sample(0), Sample(1), Zero, Bits(0x8000_0000), Bits(0x80)]), Region(5,4), Region(8,4), Region(10,4), Region(13,4), Answer(0x0040_3e20, &[At(5), At(8), At(10), At(13)]), Answer(0x0040_4010, &[Sample(7)]), Answer(0x004d_d130, &[Sample(12)])]], true).run().assert_same();
 }
 
 #[test]
@@ -2160,6 +2160,13 @@ fn magicformulas_query_setting_paths() {
                 ],
                 &[
                     Arguments(&[Sample(0), Bits(0x8000_0001), Sample(2), Sample(3)]),
+                    Region(4, 4),
+                    Region(6, 4),
+                    Region(8, 4),
+                    Answer(0x0040_3e20, &[At(4), At(6), At(8)]),
+                ],
+                &[
+                    Arguments(&[Sample(0), Zero, Sample(2), Sample(3)]),
                     Region(4, 4),
                     Region(6, 4),
                     Region(8, 4),
@@ -3225,6 +3232,7 @@ fn effect_item_get_raw_cost_paths() {
 #[test]
 fn effect_item_get_cost_paths() {
     Diff::new(entry!(0x0040_3f80, effect_processing::effect_item_get_cost(Ptr, Ptr) -> f32))
+        .goes_by_address(&[0x0040_4090])
         .with_paths(
             &[
                 &[
@@ -3233,17 +3241,29 @@ fn effect_item_get_cost_paths() {
                     Answer(0x0066_ef20, &[Sample(3), Sample(5)]),
                     Answer(0x0040_4650, &[Sample(4)]),
                     Answer(0x0064_9180, &[Sample(6)]),
-                    Answer(0x0040_4040, &[Zero]),
+                    Answer(0x00ec_62c0, &[Zero]),
+                    Set32(Global(0x0101_2060), Zero),
+                    Set32(Global(0x0101_2064), Zero),
+                    Set32(Global(0x0101_2070), Zero),
+                    Set32(Global(0x0101_2074), Bits(0x3ff0_0000)),
                 ],
                 &[
                     Arguments(&[Sample(0), Zero]),
                     Answer(0x0040_3f00, &[Sample(2)]),
-                    Answer(0x0040_4040, &[Zero]),
+                    Answer(0x00ec_62c0, &[Zero]),
+                    Set32(Global(0x0101_2060), Zero),
+                    Set32(Global(0x0101_2064), Zero),
+                    Set32(Global(0x0101_2070), Zero),
+                    Set32(Global(0x0101_2074), Bits(0x3ff0_0000)),
                 ],
                 &[
                     Arguments(&[Sample(0), Zero]),
                     Answer(0x0040_3f00, &[Sample(2)]),
-                    Answer(0x0040_4040, &[Bits(0x4000_0000)]),
+                    Answer(0x00ec_62c0, &[Bits(2)]),
+                    Set32(Global(0x0101_2060), Zero),
+                    Set32(Global(0x0101_2064), Zero),
+                    Set32(Global(0x0101_2070), Zero),
+                    Set32(Global(0x0101_2074), Bits(0x3ff0_0000)),
                 ],
             ],
             true,

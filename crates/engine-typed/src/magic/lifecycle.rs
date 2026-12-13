@@ -126,7 +126,16 @@ pub fn calendar_get_date_string(e: &mut Engine, this: Ptr) -> Ptr {
 
 // Typed from 004037d0
 pub fn destruct(e: &mut Engine, this: Ptr) {
-    e.call(0x0040_37f0, &args![this, 0u32, 0u32]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(this),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
+    );
 }
 
 // Typed from 00403ba0
@@ -435,7 +444,16 @@ pub fn construct(e: &mut Engine, this: Ptr, text: u32) -> Ptr {
         0x0040_3970,
         crate::magic::operations::update_in_order(e, crate::word_as(this))
     );
-    e.call(0x0040_37f0, &args![this, text, 0u32]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(this),
+            crate::word_as(text),
+            crate::word_as(0u32)
+        )
+    );
     this
 }
 

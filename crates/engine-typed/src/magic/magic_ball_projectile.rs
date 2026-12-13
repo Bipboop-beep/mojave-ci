@@ -22,15 +22,11 @@ const MAGIC_BALL_PROJECTILE_VTABLE: u32 = 0x0107_a554;
 const MAGIC_BALL_PROJECTILE_SECOND_VTABLE: u32 = 0x0107_a548;
 /// `MagicProjectile::MagicProjectile` (engine map, `0081dd00`, `thiscall`, `RET 0x28`).
 const MAGIC_PROJECTILE_CONSTRUCTOR: u32 = 0x0081_dd00;
-/// `MagicProjectile::~MagicProjectile` (engine map, `0081de70`, `thiscall`).
-const MAGIC_PROJECTILE_DESTRUCTOR: u32 = 0x0081_de70;
 /// `MagicProjectile::CheckShotBehindWall` (engine map, `0081eba0`, `thiscall`).
 const CHECK_SHOT_BEHIND_WALL: u32 = 0x0081_eba0;
 /// `MagicProjectile::SaveGame` (engine map, `0081e8c0`, `RET 4`), the load body `0081e980`
 /// (`RET 8`), `MagicProjectile::InitLoadGame` (`0081ea40`, `RET 8`) and the save size body
 /// `0081e830` (`RET 4`, a 16-bit size).
-const MAGIC_PROJECTILE_SAVE_GAME: u32 = 0x0081_e8c0;
-const MAGIC_PROJECTILE_LOAD_GAME: u32 = 0x0081_e980;
 const MAGIC_PROJECTILE_SAVE_SIZE: u32 = 0x0081_e830;
 /// `0081e570` (`thiscall`, `RET 4`) and `00570f70` (`thiscall`, `RET 4`): the constructor's
 /// two alternatives for its eleventh word (zero or not).
@@ -511,7 +507,11 @@ pub fn fn_0080fb30(e: &mut Engine, this: Ptr) {
         0x0048_3710,
         crate::dispatch::refs::nothing_1(e, crate::word_as(handle))
     );
-    e.call(MAGIC_PROJECTILE_DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0081_de70,
+        crate::magic::effect_processing::magic_projectile_destructor(e, crate::word_as(this))
+    );
 }
 
 // Typed from 0080fb00
@@ -1553,7 +1553,15 @@ pub fn fn_00811070(e: &mut Engine, this: Ptr, buffer: u32) -> u16 {
 // Typed from 00811110
 pub fn fn_00811110(e: &mut Engine, this: Ptr, buffer: u32) {
     let base = this.addr();
-    e.call(MAGIC_PROJECTILE_SAVE_GAME, &args![this, buffer]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0081_e8c0,
+        crate::magic::effect_processing::magic_projectile_save_game(
+            e,
+            crate::word_as(this),
+            crate::word_as(buffer)
+        )
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0048_4ce0,
@@ -1639,7 +1647,16 @@ pub fn fn_00811110(e: &mut Engine, this: Ptr, buffer: u32) {
 pub fn fn_008111e0(e: &mut Engine, this: Ptr, buffer: u32, version: u32) {
     let base = this.addr();
     e.vcall(base, 0x1c4, &[]);
-    e.call(MAGIC_PROJECTILE_LOAD_GAME, &args![this, buffer, version]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0081_e980,
+        crate::magic::effect_processing::magicprojectile_update_mobile_object_load_game(
+            e,
+            crate::word_as(this),
+            crate::word_as(buffer),
+            crate::word_as(version)
+        )
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0048_4d00,

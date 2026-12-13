@@ -1200,7 +1200,16 @@ pub fn tes_description_copy_component(e: &mut Engine, this: Ptr, other: Ptr) {
         return;
     }
     let text = e.vcall(source, SLOT, &args![0u32, CHUNK_DESC]).u32();
-    e.call(0x0040_37f0, &args![DESCRIPTION_TEXT, text, 0u32]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(DESCRIPTION_TEXT),
+            crate::word_as(text),
+            crate::word_as(0u32)
+        )
+    );
     let offset = engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
         0x0072_6070,
@@ -1444,7 +1453,16 @@ pub fn tes_model_initialize_data_component(e: &mut Engine, this: Ptr) {
         engine_core::typed::leaf::word_at_0(e, name)
     )) != 0
     {
-        e.call(0x0040_37f0, &args![name, 0u32, 0u32]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37f0,
+            crate::magic::effect_processing::bs_string_set(
+                e,
+                crate::word_as(name),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
+        );
     }
     e.mem.set_u8(this.byte_add(C_FLAGS).addr(), 0);
 }
@@ -1836,9 +1854,15 @@ pub fn testexture_copy_component(e: &mut Engine, this: Ptr, other: u32) {
         0x0040_8da0,
         crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(source))
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
         0x0040_37f0,
-        &args![this.addr().wrapping_add(STEP), text, 0u32],
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(this.addr().wrapping_add(STEP)),
+            crate::word_as(text),
+            crate::word_as(0u32)
+        )
     );
 }
 

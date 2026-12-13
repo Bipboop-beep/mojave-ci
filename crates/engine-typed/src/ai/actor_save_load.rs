@@ -131,7 +131,6 @@ const NEW_PROCESS_SIZE: u32 = 0xb4;
 /// space (`TESWorldSpace::GetParentWorldSimple`), the byte at `011dea2a` that holds the light back
 /// and the light.
 const EFFECT_ITEM: u32 = 0x0040_a300;
-const CLONE_3D: u32 = 0x0081_e440;
 const NEW_LIGHT_SIZE: u32 = 0x1c;
 const TYPE_ACTIVE_EFFECT: u32 = 0x011a_0d1c;
 const TYPE_REANIMATE_EFFECT: u32 = 0x011a_146c;
@@ -1219,7 +1218,11 @@ fn attach_effect(e: &mut Engine, this: Ptr, holder: u32) {
     {
         return;
     }
-    let clone = e.call(CLONE_3D, &args![effect]).u32();
+    let clone = engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0081_e440,
+        crate::magic::effect_processing::magic_projectile_clone3_d(e, crate::word_as(effect))
+    );
     let animation = if this.addr() == e.mem.u32(PLAYER) {
         let player = e.mem.u32(PLAYER);
         let third_person = typed_call!(

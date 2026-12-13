@@ -512,6 +512,7 @@ fn members_construct_attributes() {
 fn members_construct_description() {
     Diff::new(entry!(0x0048_2c50, component_members::construct_description(u32) -> u32))
         .constructor()
+        .goes_by_address(&[0x0040_37f0])
         .run()
         .assert_same();
 }

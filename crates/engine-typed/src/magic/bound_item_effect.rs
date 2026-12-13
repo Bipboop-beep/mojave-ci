@@ -121,8 +121,6 @@ const MODEL_TIME: u32 = 0x004b_6220;
 const HIT_STRING: u32 = 0x0103_275c;
 /// `"SpecialIdle_HitEffect"` (`0103bdb8`).
 const SPECIAL_IDLE_HIT_EFFECT_STRING: u32 = 0x0103_bdb8;
-/// `MagicModelHitEffect::MagicModelHitEffect_ov2` (`0081c720`, thiscall: three words).
-const MAGIC_MODEL_HIT_EFFECT_CONSTRUCTOR: u32 = 0x0081_c720;
 /// `-1.0` (`float`, `01012054`).
 const MINUS_ONE: u32 = 0x0101_2054;
 /// The `ProcessLists` object `00973fd0` is called on.
@@ -1360,11 +1358,18 @@ pub fn bound_item_effect_finish(e: &mut Engine, this: Ptr<BoundItemEffect>) {
                 } else {
                     let scale = x87_quiet_bits(e.global::<u32>(MINUS_ONE));
                     let model = model_of(e, setting.wrapping_add(0x18));
-                    e.call(
-                        MAGIC_MODEL_HIT_EFFECT_CONSTRUCTOR,
-                        &args![block, actor, model, scale],
+                    engine_core::typed_call!(
+                        crate::magic::FAMILY,
+                        0x0081_c720,
+                        crate::magic::effect_processing::magic_model_hit_effect_magic_model_hit_effect_ov2(
+                            e,
+                            crate::word_as(block),
+                            crate::word_as(actor),
+                            crate::word_as(model),
+                            crate::word_as(scale)
+                        )
                     )
-                    .u32()
+                    .addr()
                 };
                 if e.vcall(hit_effect, 0xc4, &[]).bool() {
                     typed_call!(

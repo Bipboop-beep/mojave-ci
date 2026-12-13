@@ -1022,6 +1022,7 @@ fn each_component_slot_0() {
             world(e);
             vec![form(e, case.word(0), 0, 0x10)]
         })
+        .goes_by_address(&[0x0040_37f0])
         .run()
         .assert_same();
 }
@@ -5181,7 +5182,7 @@ fn ab_load_from_buffer() {
     Diff::new(entry!(0x005f_1fd0, actor_base::load_from_buffer(u32, u32)))
         .goes_by_address(LOCKFREE_HELPERS)
         .ab_buffer()
-        .goes_by_address(&[0x0086_4980, 0x0086_49a0])
+        .goes_by_address(&[0x0086_4980, 0x0086_49a0, 0x0040_37f0])
         .run()
         .assert_same();
 }
@@ -5296,6 +5297,7 @@ fn ab_load_game() {
             }
             vec![a, case.word(4), 0x77]
         })
+        .goes_by_address(&[0x0040_37f0])
         .run()
         .assert_same();
 }
@@ -5614,7 +5616,7 @@ fn attributes_construct_biped_model_form() {
     Diff::new(entry!(0x0048_02f0, attributes::construct_biped_model_form(u32) -> u32))
         .goes_by_address(LOCKFREE_HELPERS)
         .ab()
-        .goes_by_address(&[0x0040_37b0])
+        .goes_by_address(&[0x0040_37b0, 0x0040_37f0])
         .setup(|e, _| {
             ab_world(e);
             vec![data(e, 0xdc)]
@@ -5628,7 +5630,7 @@ fn attributes_construct_model_rdt_at() {
     Diff::new(entry!(0x0048_03e0, attributes::construct_model_rdt_at(u32) -> u32))
         .goes_by_address(LOCKFREE_HELPERS)
         .ab()
-        .goes_by_address(&[0x0040_37b0])
+        .goes_by_address(&[0x0040_37b0, 0x0040_37f0])
         .setup(|e, _| {
             ab_world(e);
             vec![data(e, 0x18)]
@@ -6319,7 +6321,7 @@ fn ai_init_item() {
     Diff::new(entry!(0x0047_f4c0, ai_form::init_item(u32, u32)))
         .goes_by_address(LOCKFREE_HELPERS)
         .ai()
-        .goes_by_address(&[0x0063_f7b0])
+        .goes_by_address(&[0x0063_f7b0, 0x0040_37f0])
         .goes_by_address(&[0x0040_37b0, 0x0040_37d0])
         .inputs(&[Input::Of(&[0, 1, 0x80]), Input::Of(&[0, 0x1234])])
         .setup(|e, case| {
@@ -9186,7 +9188,7 @@ fn pk_list_init_item() {
         .forms()
         .ignore_calls(PK_IN_PLACE)
         .goes_by_address(PK_BY_ADDRESS)
-        .goes_by_address(&[0x0063_f7b0])
+        .goes_by_address(&[0x0063_f7b0, 0x0040_37f0])
         .goes_by_address(&[0x0040_37b0, 0x0040_37d0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5]), Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
@@ -15789,7 +15791,7 @@ fn av_register_info() {
         actorvalue::register_actor_value_variadic as AbiFn,
     ))
     .forms()
-    .goes_by_address(&[0x0043_8390])
+    .goes_by_address(&[0x0043_8390, 0x0040_37f0])
     .goes_by_address(&[0x0040_1290])
     .goes_by_address(&[0x0040_2c20, 0x0040_2d00, 0x0040_37b0])
     .inputs(&[
@@ -15873,7 +15875,7 @@ fn av_register_all() {
         actorvalue::actor_value_register_actor_values()
     ))
     .forms()
-    .goes_by_address(&[0x0043_8390])
+    .goes_by_address(&[0x0043_8390, 0x0040_37f0])
     .goes_by_address(&[0x0040_1290])
     .goes_by_address(&[0x0040_2c20, 0x0040_2d00, 0x0040_37b0])
     .inputs(&[Input::Flag])
@@ -15962,7 +15964,7 @@ fn av_info_construct() {
         actorvalue::fn_0066fe40(u32, u32, u32) -> u32
     ))
     .forms()
-    .goes_by_address(&[0x0043_8390])
+    .goes_by_address(&[0x0043_8390, 0x0040_37f0])
     .goes_by_address(&[0x0040_1290])
     .goes_by_address(&[0x0040_2c20, 0x0040_2d00, 0x0040_37b0])
     .inputs(&[
@@ -16065,7 +16067,7 @@ fn av_info_load() {
         actorvalue::actor_value_info_load(u32, u32) -> bool
     ))
     .forms()
-    .goes_by_address(&[0x0043_8390])
+    .goes_by_address(&[0x0043_8390, 0x0040_37f0])
     .goes_by_address(&[0x006e_cd40])
     .goes_by_address(&[
         0x0040_3550,
@@ -16823,6 +16825,7 @@ fn globals_set_editor_id() {
             e.register(0x0040_37f0, |_, _| Ret::default());
             vec![e.mem.alloc(0x28), 0x7000]
         })
+        .goes_by_address(&[0x0040_37f0])
         .run()
         .assert_same();
 }
@@ -17512,7 +17515,7 @@ fn media_controller_destruct() {
 fn media_track_construct_and_reset() {
     Diff::new(entry!(0x0059_77d0, media::track_construct(Ptr) -> Ptr))
         .forms()
-        .goes_by_address(&[0x0040_37b0])
+        .goes_by_address(&[0x0040_37b0, 0x0040_37f0])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             world(e);
@@ -17532,6 +17535,7 @@ fn media_track_construct_and_reset() {
             e.register(0x0040_37f0, |_, _| Ret::default());
             vec![e.mem.alloc(0x10)]
         })
+        .goes_by_address(&[0x0040_37f0])
         .run()
         .assert_same();
 }
@@ -17541,7 +17545,7 @@ fn media_media_set_construct() {
     Diff::new(entry!(0x0059_7610, media::media_set_construct(Ptr) -> Ptr))
         .forms()
         .goes_by_address(NATIVES_BY_ADDRESS)
-        .goes_by_address(&[0x0040_2d00, 0x0040_37b0])
+        .goes_by_address(&[0x0040_2d00, 0x0040_37b0, 0x0040_37f0])
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             world(e);
@@ -18035,7 +18039,7 @@ fn media_kind_3_run() {
 fn media_media_set_copy() {
     Diff::new(entry!(0x0059_9550, media::media_set_copy(Ptr, u32)))
         .forms()
-        .goes_by_address(&[0x0040_47f0])
+        .goes_by_address(&[0x0040_47f0, 0x0040_37f0])
         .inputs(&[Input::Of(&[0])])
         .ignore_calls(&[0x0047_c050])
         .setup(|e, _| {
@@ -18078,6 +18082,7 @@ fn media_track_assign_and_copy() {
             2.5f32.to_bits(),
         ]
     })
+    .goes_by_address(&[0x0040_37f0])
     .run()
     .assert_same();
     Diff::new(entry!(0x0059_9780, media::track_copy(Ptr, u32) -> Ptr))
@@ -18174,6 +18179,7 @@ fn media_media_set_resets() {
             }
             vec![m]
         })
+        .goes_by_address(&[0x0040_37f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0059_9bd0, media::media_set_reset_tracks(Ptr)))
@@ -18186,6 +18192,7 @@ fn media_media_set_resets() {
             let m = media_set_object(e);
             vec![m]
         })
+        .goes_by_address(&[0x0040_37f0])
         .run()
         .assert_same();
 }

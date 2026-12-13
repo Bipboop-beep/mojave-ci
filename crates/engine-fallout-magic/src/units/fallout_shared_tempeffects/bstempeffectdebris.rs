@@ -225,7 +225,8 @@ pub fn fn_00682d10(
     );
     let node = debris_node(e, this);
     e.call(0x00b5_5360, &args![node, 5u32]);
-    fn_00683190(e, this, for_00683190);
+    e.inline_helper()
+        .call(0x0068_3190, &args![this, for_00683190]);
     let node = debris_node(e, this);
     e.call(0x00a5_a040, &args![node]);
     e.with_stack(0xc, |e, point| {
@@ -240,8 +241,8 @@ pub fn fn_00682d10(
     e.call(0x0062_ba80, &args![node, for_0062ba80, 1u32]);
     e.call(0x0097_3fd0, &args![0x011e_0e80u32, base]);
     if e.mem.u8(base + 0x20) != 0 {
-        fn_00683310(e, base);
-        fn_006833b0(e);
+        e.inline_helper().call(0x0068_3310, &args![base]);
+        e.inline_helper().call(0x0068_33b0, &args![]);
     }
 }
 

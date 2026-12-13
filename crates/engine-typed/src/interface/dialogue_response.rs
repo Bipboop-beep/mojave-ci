@@ -39,7 +39,6 @@ layout! {
 
 /// The `BSStringT<char>` `Set` from a C string `004037f0` (`thiscall`, two words), `Set` from a
 /// string `00438470` (`thiscall`, one word) and the destructor `004037d0`.
-const STRING_SET_TEXT: u32 = 0x0040_37f0;
 /// `0083d8b0` (`thiscall`, one word: the string to fill): the text as shown.
 const DISPLAY_STRING: u32 = 0x0083_d8b0;
 /// The constructor's `RET 0x14` (`0x83D413`, JohnnyGuitar's `DialogueResponseOverride` jump): a
@@ -231,9 +230,27 @@ pub fn fn_0083d550(e: &mut Engine, this: Ptr<DialogueResponse>) {
                         u32::from(length)
                     )
                 );
-                e.call(STRING_SET_TEXT, &args![target, buffer, 0u32]);
+                engine_core::typed_call!(
+                    crate::magic::FAMILY,
+                    0x0040_37f0,
+                    crate::magic::effect_processing::bs_string_set(
+                        e,
+                        crate::word_as(target),
+                        crate::word_as(buffer),
+                        crate::word_as(0u32)
+                    )
+                );
             } else {
-                e.call(STRING_SET_TEXT, &args![target, EMPTY_STRING, 0u32]);
+                engine_core::typed_call!(
+                    crate::magic::FAMILY,
+                    0x0040_37f0,
+                    crate::magic::effect_processing::bs_string_set(
+                        e,
+                        crate::word_as(target),
+                        crate::word_as(EMPTY_STRING),
+                        crate::word_as(0u32)
+                    )
+                );
             }
         }
     });
@@ -304,7 +321,16 @@ pub fn dialogue_response_constructor(
             0x0061_6de0,
             crate::forms::methods::tes_response_get_response_text(e, crate::word_as(record))
         );
-        e.call(STRING_SET_TEXT, &args![raw, response_text, 0u32]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37f0,
+            crate::magic::effect_processing::bs_string_set(
+                e,
+                crate::word_as(raw),
+                crate::word_as(response_text),
+                crate::word_as(0u32)
+            )
+        );
         let shown = e.call(DISPLAY_STRING, &args![raw, shown]).u32();
         typed_call!(
             crate::extra_data::FAMILY,
@@ -431,7 +457,16 @@ pub fn dialogue_response_load_game(e: &mut Engine, this: Ptr<DialogueResponse>, 
                     crate::word_as(text)
                 )
             );
-            e.call(STRING_SET_TEXT, &args![base + string, text, 0u32]);
+            engine_core::typed_call!(
+                crate::magic::FAMILY,
+                0x0040_37f0,
+                crate::magic::effect_processing::bs_string_set(
+                    e,
+                    crate::word_as(base + string),
+                    crate::word_as(text),
+                    crate::word_as(0u32)
+                )
+            );
         }
     });
     for (offset, size) in [(8u32, 4u32), (0xc, 4), (0x24, 1)] {

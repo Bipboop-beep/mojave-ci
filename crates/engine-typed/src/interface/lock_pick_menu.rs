@@ -200,7 +200,6 @@ const CONTROLLER_SCALE: u32 = 0x0102_978c;
 const DEAD_ZONE_718F0: u32 = 0x0107_18f0;
 const TURN_FORMULA_ARG: u32 = 0x0101_7718;
 const TURN_SCALE: u32 = 0x0107_2310;
-const TURN_FORMULA: u32 = 0x0064_94b0;
 const INTERFACE_SCREEN_WIDTH: u32 = 0x0071_5d40;
 const ZERO: u32 = 0x0101_2060;
 const CONTROL_MOUSE_AXIS: u32 = 0x00a2_39e0;
@@ -2108,9 +2107,15 @@ pub fn lock_pick_menu_rotate_lockpick(e: &mut Engine, this: Ptr) {
         }
         let ratio = x87_store32(x87_div(f64::from(axis), x87_m32(scale)));
         let other = quiet_global(e, TURN_FORMULA_ARG);
-        let value = e
-            .call(TURN_FORMULA, &args![x87_quiet_bits(ratio), other])
-            .f64();
+        let value = engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0064_94b0,
+            crate::magic::effect_processing::magicformulas_query_duration_term(
+                e,
+                crate::word_as(x87_quiet_bits(ratio)),
+                crate::word_as(other)
+            )
+        );
         let factor: f64 = e.global(TURN_SCALE);
         x87_store32(x87_mul(value, factor))
     } else {

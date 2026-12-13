@@ -4061,7 +4061,15 @@ pub fn main_draw_world_mt_setup_1st_person(e: &mut Engine, this: Ptr) {
                     )
                 );
                 let camera = pointer_get(e, this_addr + 0xa0);
-                e.call(0x0068_8430, &args![camera, block]);
+                engine_core::typed_call!(
+                    crate::magic::FAMILY,
+                    0x0068_8430,
+                    crate::magic::effect_processing::bstempeffectgeometrydecal_initialize_count(
+                        e,
+                        crate::word_as(camera),
+                        crate::word_as(block)
+                    )
+                );
                 let player_value = player(e);
                 if typed_call!(
                     crate::interface::FAMILY,

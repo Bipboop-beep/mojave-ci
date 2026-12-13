@@ -570,7 +570,6 @@ pub fn print_line_entry(e: &mut Engine, words: &[u32]) -> Ret {
 }
 
 /// `BSStringT::Format(format, va_list)` (`this`, format, list).
-const STRING_FORMAT_LIST: u32 = 0x0040_6f90;
 /// `0071dd90` (the console's text set), `NiTList::AddTail` and its remove-into-a-temp.
 const CONSOLE_TEXT_SET: u32 = 0x0071_dd90;
 const STRING_LIST_ADD_TAIL: u32 = 0x0071_df60;
@@ -615,7 +614,16 @@ pub fn fn_0071d0a0(e: &mut Engine, this: Ptr<MenuConsole>, format: u32, argument
         let text = frame.addr() + 0x838;
         // `004037b0` (in place): the empty string.
         in_place::empty_string(e, text);
-        e.call(STRING_FORMAT_LIST, &args![text, format, arguments]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_6f90,
+            crate::magic::effect_processing::query_string_assign(
+                e,
+                crate::word_as(text),
+                crate::word_as(format),
+                crate::word_as(arguments)
+            )
+        );
         let c_text = e.mem.u32(text);
         e.call(CONSOLE_TEXT_SET, &args![this, c_text]);
         let size = frame.addr() + 0x2c;

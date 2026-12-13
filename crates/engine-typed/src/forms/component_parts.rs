@@ -39,7 +39,6 @@ use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, typed_call, Engine, Ptr};
 
 /// `BSStringT`'s constructor, destructor, text setter (text, length), length and text.
-const STRING_SET: u32 = 0x0040_37f0;
 /// `strrchr` (cdecl: text, character).
 const STRING_FIND_LAST: u32 = 0x0040_ab30;
 /// `__RTDynamicCast` (cdecl: object, vftable delta, source type, target type, is-reference).
@@ -486,7 +485,16 @@ pub fn scriptable_form_initialize(e: &mut Engine, this: u32) {
 // Typed from 0048ce80
 /// A string component's clear (`ECX`, no stack word): the string at +4 set to no text.
 pub fn string_part_clear(e: &mut Engine, this: u32) {
-    e.call(STRING_SET, &args![at(this, STRING_PART), 0u32, 0u32]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(at(this, STRING_PART)),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
+    );
 }
 
 // Typed from 0048cea0
@@ -581,7 +589,16 @@ pub fn texture_destruct(e: &mut Engine, this: u32) {
 pub fn texture_initialize(e: &mut Engine, this: u32) {
     let name = at(this, STRING_PART);
     if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, name)) != 0 {
-        e.call(STRING_SET, &args![name, 0u32, 0u32]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37f0,
+            crate::magic::effect_processing::bs_string_set(
+                e,
+                crate::word_as(name),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
+        );
     }
 }
 

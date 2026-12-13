@@ -1706,7 +1706,6 @@ const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 const SCRIPT_IS_NAMED_CHECK: u32 = 0x0047_4cb0;
 /// The string constructor (`004037b0(this)`), the copy (`00501c10(this, source)`) that
 /// `fn_005ab8b0` runs on a referenced object, and `BSStringT::Set(text, 0)` (`004037f0`).
-const STRING_SET: u32 = 0x0040_37f0;
 /// `SCRIPT_REFERENCED_OBJECT` constructor (`00500910(block)`).
 /// Virtual slots of a `Script` (byte offsets): the load of the object bounds (`+0xE0`), the
 /// editor id setter (`+0x134`), the "set delete" (`+0xC4`) and "set altered" (`+0xC8`), and the
@@ -2566,7 +2565,16 @@ pub fn script_load(e: &mut Engine, this: Ptr<Script>, file: Ptr) -> bool {
                     );
                     e.with_stack(size.max(4), |e, text| {
                         e.call(FILE_GET_CHUNK_DATA, &args![file, text, 0x200u32]);
-                        e.call(STRING_SET, &args![current_variable + 0x18, text, 0u32]);
+                        engine_core::typed_call!(
+                            crate::magic::FAMILY,
+                            0x0040_37f0,
+                            crate::magic::effect_processing::bs_string_set(
+                                e,
+                                crate::word_as(current_variable + 0x18),
+                                crate::word_as(text),
+                                crate::word_as(0u32)
+                            )
+                        );
                     });
                 }
             }

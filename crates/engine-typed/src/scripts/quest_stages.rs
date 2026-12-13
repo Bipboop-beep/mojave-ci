@@ -11,8 +11,6 @@ const CURRENT_SCRIPT_VARIABLE: u32 = 0x011c_b8ec;
 /// The `SCRIPT_REFERENCED_OBJECT` constructor (`00500910`), the word at +0x44 / +0x4c getters
 /// (`005d43c0`, `005d43e0`) and the list insertion (`00905820`).
 const LIST_INSERT: u32 = 0x0090_5820;
-/// `004037f0` (this = a `BSStringT`): sets it from a string.
-const STRING_SET: u32 = 0x0040_37f0;
 /// `00717e50`: the item's condition list (`this + 4`).
 const CONDITIONS_OF: u32 = 0x0071_7e50;
 /// The item's fields: the result script (+0xc), the conditions (+4), the record offset
@@ -198,7 +196,16 @@ pub fn stage_item_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 e.with_stack(size, |e, buffer| {
                     e.call(FILE_GET_CHUNK_DATA, &args![file, buffer, 0x200u32]);
                     let variable: u32 = e.global(CURRENT_SCRIPT_VARIABLE);
-                    e.call(STRING_SET, &args![variable + 0x18, buffer, 0u32]);
+                    engine_core::typed_call!(
+                        crate::magic::FAMILY,
+                        0x0040_37f0,
+                        crate::magic::effect_processing::bs_string_set(
+                            e,
+                            crate::word_as(variable + 0x18),
+                            crate::word_as(buffer),
+                            crate::word_as(0u32)
+                        )
+                    );
                 });
             }
         }
@@ -593,7 +600,16 @@ pub fn stage_item_get_log_entry(e: &mut Engine, this: Ptr, quest: u32) -> u32 {
     }
     if this.addr() != e.global::<u32>(LOG_ENTRY_ITEM) {
         e.set_global::<u32>(LOG_ENTRY_ITEM, this.addr());
-        e.call(STRING_SET, &args![LOG_ENTRY_TEXT, 0u32, 0u32]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37f0,
+            crate::magic::effect_processing::bs_string_set(
+                e,
+                crate::word_as(LOG_ENTRY_TEXT),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
+        );
         let file = typed_call!(
             crate::forms::FAMILY,
             0x0048_4e60,
@@ -650,7 +666,16 @@ pub fn stage_item_get_log_entry(e: &mut Engine, this: Ptr, quest: u32) -> u32 {
                     );
                     e.with_stack(size, |e, buffer| {
                         e.call(FILE_GET_CHUNK_DATA, &args![file, buffer, size]);
-                        e.call(STRING_SET, &args![LOG_ENTRY_TEXT, buffer, 0u32]);
+                        engine_core::typed_call!(
+                            crate::magic::FAMILY,
+                            0x0040_37f0,
+                            crate::magic::effect_processing::bs_string_set(
+                                e,
+                                crate::word_as(LOG_ENTRY_TEXT),
+                                crate::word_as(buffer),
+                                crate::word_as(0u32)
+                            )
+                        );
                     });
                 }
             } else if chunk == CHUNK_QSDT {

@@ -392,7 +392,6 @@ fn world(e: &mut Engine) {
     e.register(0x0096_a2d0, |_, _| ret(0));
     const EMPTY_VALUE: u32 = 0x0120_2800;
     e.map(EMPTY_VALUE, 4);
-    e.register(0x0040_9060, |e, a| logged(e, 0x9060, a));
     e.register(0x0046_ffb0, |e, a| logged(e, 0xffb0, a));
     thread_data(e);
 }
@@ -895,6 +894,7 @@ fn magic_set_full_name() {
     Diff::new(entry!(0x0040_8570, setting::set_full_name(Ptr<_>, Ptr)))
         .settings()
         .goes_by_address(&[0x0048_9100])
+        .goes_by_address(&[0x0044_a670])
         .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 4])])
         .setup(|e, c| {
             world(e);

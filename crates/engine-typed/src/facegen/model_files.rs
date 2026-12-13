@@ -55,7 +55,6 @@ const SPRINTF_S: u32 = 0x0040_6d00;
 const STRCAT: u32 = 0x00ec_6380;
 /// `BSStringT`: its constructor, destructor, set (`thiscall`: text, 0) and format (cdecl: string,
 /// format, words).
-const STRING_SET: u32 = 0x0040_37f0;
 const STRING_FORMAT: u32 = 0x0040_6f60;
 /// The file name's split (cdecl: path, the two parts) and the archive look-up (cdecl: a flag, the
 /// two parts, the path).
@@ -349,7 +348,16 @@ fn file_for(
                     e.call(SPRINTF_S, &args![file, 0x104u32, plain, stem]);
                 }
             }
-            e.call(STRING_SET, &args![result, file, 0u32]);
+            engine_core::typed_call!(
+                crate::magic::FAMILY,
+                0x0040_37f0,
+                crate::magic::effect_processing::bs_string_set(
+                    e,
+                    crate::word_as(result),
+                    crate::word_as(file),
+                    crate::word_as(0u32)
+                )
+            );
             held(e, result)
         })
     })
@@ -440,7 +448,16 @@ pub fn nearest_detail_file(e: &mut Engine, result: u32, sex: i32, age: u8, name:
                     break;
                 }
             }
-            e.call(STRING_SET, &args![result, EMPTY, 0u32]);
+            engine_core::typed_call!(
+                crate::magic::FAMILY,
+                0x0040_37f0,
+                crate::magic::effect_processing::bs_string_set(
+                    e,
+                    crate::word_as(result),
+                    crate::word_as(EMPTY),
+                    crate::word_as(0u32)
+                )
+            );
             0
         })
     })
@@ -473,7 +490,16 @@ fn cut_name(e: &mut Engine, out: u32, name: u32, cut: u32) -> Option<u32> {
         }
         e.mem.set_u8(at, 0);
         e.call(SPRINTF_S, &args![formatted, 0x104u32, NIF_FORMAT, copy]);
-        e.call(STRING_SET, &args![out, formatted, 0u32]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37f0,
+            crate::magic::effect_processing::bs_string_set(
+                e,
+                crate::word_as(out),
+                crate::word_as(formatted),
+                crate::word_as(0u32)
+            )
+        );
         Some(held(e, out))
     })
 }
@@ -527,7 +553,16 @@ pub fn low_lod_file(e: &mut Engine, out: u32, name: u32) -> u32 {
             .addr()
                 != 0
             {
-                e.call(STRING_SET, &args![out, copy, 0u32]);
+                engine_core::typed_call!(
+                    crate::magic::FAMILY,
+                    0x0040_37f0,
+                    crate::magic::effect_processing::bs_string_set(
+                        e,
+                        crate::word_as(out),
+                        crate::word_as(copy),
+                        crate::word_as(0u32)
+                    )
+                );
                 name
             } else {
                 let dot = typed_call!(
@@ -545,7 +580,16 @@ pub fn low_lod_file(e: &mut Engine, out: u32, name: u32) -> u32 {
                 } else {
                     e.mem.set_u8(dot, 0);
                     e.call(SPRINTF_S, &args![formatted, 0x104u32, LOW_LOD_FORMAT, copy]);
-                    e.call(STRING_SET, &args![out, formatted, 0u32]);
+                    engine_core::typed_call!(
+                        crate::magic::FAMILY,
+                        0x0040_37f0,
+                        crate::magic::effect_processing::bs_string_set(
+                            e,
+                            crate::word_as(out),
+                            crate::word_as(formatted),
+                            crate::word_as(0u32)
+                        )
+                    );
                     let text = held(e, out);
                     e.call(STRING_FORMAT, &args![string, MESHES_FORMAT, text]);
                     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, first_word));

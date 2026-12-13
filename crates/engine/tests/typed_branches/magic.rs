@@ -1514,3 +1514,136 @@ fn slots_from_0040c150() {
     .run()
     .assert_same();
 }
+
+/// The slice steps a call of `caller` spends with the magic family off (by address) and on
+/// (direct), each on a fresh engine where every address in `doubles` answers 0 and `setup` gives
+/// the arguments.
+fn magic_steps(
+    caller: u32,
+    doubles: &[u32],
+    setup: impl Fn(&mut Engine) -> Vec<u32>,
+) -> [Vec<u32>; 2] {
+    ["off", "magic"].map(|spec| {
+        let mut e = Engine::new_untyped_for_test();
+        e.typed_apply_for_test(&[&MAGIC], spec);
+        assert_eq!(e.typed_direct(MAGIC.id, caller), spec == "magic");
+        for &at in doubles {
+            e.register_double(at, |_, _| Ret::default());
+        }
+        let args = setup(&mut e);
+        slice_steps(&mut e, caller, &args).1
+    })
+}
+
+/// An effect item of `EFFECT_ITEM_SIZE` bytes whose setting has `SETTING_SIZE` bytes, with the
+/// globals page of the invalid and zero costs and the archetypes' flag table (no flags) mapped.
+fn stepped_effect_item(e: &mut Engine, raw_cost: f32) -> u32 {
+    const EFFECT_ITEM_SIZE: u32 = 0x30;
+    const SETTING_SIZE: u32 = 0x100;
+    const SETTING: u32 = 0x14;
+    const RAW_COST: u32 = 0x18;
+    const GLOBALS: u32 = 0x0101_2000;
+    const PAGE: u32 = 0x1000;
+    const ONE: u32 = 0x0101_2070;
+    const ARCHETYPE_FLAGS: u32 = 0x0118_3328;
+    e.map(GLOBALS, PAGE);
+    e.map(ARCHETYPE_FLAGS & !(PAGE - 1), PAGE);
+    e.mem.set_f64(ONE, 1.0);
+    let item = e.mem.alloc(EFFECT_ITEM_SIZE);
+    let setting = e.mem.alloc(SETTING_SIZE);
+    e.mem.set_u32(item + SETTING, setting);
+    e.mem.set_f32(item + RAW_COST, raw_cost);
+    item
+}
+
+#[test]
+fn updating_an_effect_items_setting_spends_no_step_on_its_setters() {
+    const CALLER: u32 = 0x0040_4210;
+    const SETTERS: [u32; 5] = [
+        0x0040_4560,
+        0x0040_43d0,
+        0x0040_4470,
+        0x0040_4510,
+        0x0040_4760,
+    ];
+    // What the setters call, and the caller's calls into other families.
+    const LEAVES: [u32; 5] = [
+        0x0040_3e60,
+        0x0043_7730,
+        0x0068_0890,
+        0x0068_08b0,
+        0x0068_0a70,
+    ];
+    let setup = |e: &mut Engine| vec![stepped_effect_item(e, 0.0), stepped_effect_item(e, 0.0)];
+    let [off, on] = magic_steps(CALLER, &LEAVES, setup);
+    assert_eq!(off, on);
+    assert!(off.iter().all(|at| !SETTERS.contains(at)), "{off:x?}");
+    let replaced = [&LEAVES[..], &SETTERS[..]].concat();
+    for steps in magic_steps(CALLER, &replaced, setup) {
+        assert_eq!(
+            steps,
+            [
+                CALLER,
+                0x0084_e3a0,
+                0x0040_4390,
+                0x0040_3e60,
+                0x0040_4420,
+                0x0040_3e60,
+                0x0084_e3a0,
+                0x0040_44d0,
+                0x0040_3e60,
+                0x0040_3ea0,
+                0x0040_3ee0,
+                0x0040_3c60,
+                0x0081_0fd0,
+                0x0040_3c80,
+                0x0043_7730,
+                0x0040_9140
+            ]
+        );
+    }
+}
+
+#[test]
+fn an_effect_items_cost_spends_no_step_on_its_raw_cost_or_truncation() {
+    const CALLER: u32 = 0x0040_3f80;
+    const RAW_COST: u32 = 0x0040_3f00;
+    const TRUNCATE: u32 = 0x0040_4090;
+    const FTOL: u32 = 0x00ec_62c0;
+    // A raw cost below zero is computed again from the setting's base cost and the formula.
+    const RECOMPUTE: [u32; 3] = [0x0082_5c00, 0x0063_9b20, 0x0064_90b0];
+    for raw_cost in [2.5, -1.0] {
+        let doubles = [&[FTOL][..], &RECOMPUTE[..]].concat();
+        let setup = move |e: &mut Engine| vec![stepped_effect_item(e, raw_cost), 0];
+        let [off, on] = magic_steps(CALLER, &doubles, setup);
+        assert_eq!(off, on, "{raw_cost}");
+        assert!(
+            !off.contains(&RAW_COST) && !off.contains(&TRUNCATE),
+            "{off:x?}"
+        );
+        assert_eq!(off.last(), Some(&FTOL));
+        let replaced = [&doubles[..], &[RAW_COST, TRUNCATE][..]].concat();
+        for steps in magic_steps(CALLER, &replaced, setup) {
+            assert_eq!(steps, [CALLER]);
+        }
+    }
+}
+
+#[test]
+fn cloning_a_magic_projectiles_model_spends_no_step_on_the_clone() {
+    const CALLER: u32 = 0x0081_e440;
+    const CLONE: u32 = 0x0081_e460;
+    const MODEL_PATH: u32 = 0x0300_0014;
+    const BASE: u32 = 0x18;
+    const SLOT: u32 = 0x14;
+    let setup = |e: &mut Engine| {
+        let setting = e.mem.alloc(BASE + 4);
+        let vtable = e.mem.alloc(SLOT + 4);
+        e.mem.set_u32(setting + BASE, vtable);
+        e.mem.set_u32(vtable + SLOT, MODEL_PATH);
+        vec![setting]
+    };
+    for steps in magic_steps(CALLER, &[MODEL_PATH, CLONE], setup) {
+        assert_eq!(steps, [CALLER, MODEL_PATH]);
+    }
+}

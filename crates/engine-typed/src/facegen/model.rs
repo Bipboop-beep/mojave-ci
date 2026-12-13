@@ -53,7 +53,6 @@ const MESH_REFERENCES: u32 = 0x20;
 const TEXTURE_EGT_DATA: u32 = 8;
 
 /// `BSStringT<char>`: constructor, destructor and set (text, length word) (`thiscall`).
-const STRING_SET: u32 = 0x0040_37f0;
 /// `NiPointer`: from a raw pointer, assignment (one word) and destructor (`thiscall`).
 const NI_POINTER_FROM_RAW: u32 = 0x0063_3c90;
 const NI_POINTER_ASSIGN: u32 = 0x0066_b0d0;
@@ -573,7 +572,16 @@ fn load_model_mesh_timed(
     let slot = this.addr().wrapping_add(MODEL_MESH_DATA);
     e.mem.set_u32(slot, mesh);
     let mesh = e.mem.u32(slot);
-    e.call(STRING_SET, &args![mesh, egm, 0u32]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(mesh),
+            crate::word_as(egm),
+            crate::word_as(0u32)
+        )
+    );
     if model != 0 {
         let loader = e.mem.u32(MODEL_LOADER);
         let root = e
@@ -959,7 +967,16 @@ pub fn load_texture_data(e: &mut Engine, this: Ptr, egt: u32) -> bool {
     };
     e.mem.set_u32(slot, texture);
     let texture = e.mem.u32(slot);
-    e.call(STRING_SET, &args![texture, egt, 0u32]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(texture),
+            crate::word_as(egt),
+            crate::word_as(0u32)
+        )
+    );
     e.call(TIMER_SCOPE_DESTROY, &args![timer]);
     e.mem.free(timer);
     true

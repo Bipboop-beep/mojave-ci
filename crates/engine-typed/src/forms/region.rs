@@ -38,7 +38,6 @@ const CANOPY_SHADOW_PATH: u32 = 0x0102_3c70;
 const MAP_NAME: u32 = 8;
 const MAP_SIZE: u32 = 0x10;
 const GET_MAP_NAME_SLOT: u32 = 0x2c;
-const STRING_SET: u32 = 0x0040_37f0;
 const IGNORE_CASE: bool = true;
 const TEXTURE: u32 = 8;
 const TEXTURE_SIZE: u32 = 0xc;
@@ -3066,7 +3065,16 @@ pub fn get_canopy_texture(e: &mut Engine, this: Ptr, out: Ptr) -> u32 {
             crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(texture))
         )
     };
-    e.call(STRING_SET, &args![out, name, 0u32]).u32()
+    u32::from(engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(out),
+            crate::word_as(name),
+            crate::word_as(0u32)
+        )
+    ))
 }
 
 // Typed from 004f2ab0
@@ -3188,9 +3196,15 @@ pub fn load_map_data(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     );
     e.with_stack(size, |e, buffer| {
         e.call(READ_CHUNK, &args![file, buffer, 0u32]);
-        e.call(
-            STRING_SET,
-            &args![this.addr().wrapping_add(MAP_NAME), buffer, 0u32],
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37f0,
+            crate::magic::effect_processing::bs_string_set(
+                e,
+                crate::word_as(this.addr().wrapping_add(MAP_NAME)),
+                crate::word_as(buffer),
+                crate::word_as(0u32)
+            )
         );
     });
     true
@@ -3943,13 +3957,15 @@ pub fn construct_map_data(e: &mut Engine, this: Ptr) -> Ptr {
             crate::word_as(this.addr().wrapping_add(MAP_NAME))
         )
     );
-    e.call(
-        STRING_SET,
-        &args![
-            this.addr().wrapping_add(MAP_NAME),
-            DEFAULT_REGION_NAME,
-            0u32
-        ],
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(this.addr().wrapping_add(MAP_NAME)),
+            crate::word_as(DEFAULT_REGION_NAME),
+            crate::word_as(0u32)
+        )
     );
     this
 }
@@ -3995,7 +4011,16 @@ pub fn get_map_name(e: &mut Engine, this: Ptr, out: Ptr) {
         0x0055_9450,
         leaf::word_at_0(e, this.addr().wrapping_add(MAP_NAME))
     );
-    e.call(STRING_SET, &args![out, chars, 0u32]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(out),
+            crate::word_as(chars),
+            crate::word_as(0u32)
+        )
+    );
 }
 
 // Typed from 004f3f40
@@ -4009,7 +4034,16 @@ pub fn set_map_name(e: &mut Engine, this: Ptr, name: u32) -> bool {
     {
         return false;
     }
-    e.call(STRING_SET, &args![map_name, name, 0u32]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(map_name),
+            crate::word_as(name),
+            crate::word_as(0u32)
+        )
+    );
     true
 }
 

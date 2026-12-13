@@ -503,7 +503,7 @@ pub fn fn_0081e3d0(e: &mut Engine, this: Ptr<MagicProjectile>) -> u8 {
 /// its answer stays in `EAX`.
 pub fn magic_projectile_clone3_d(e: &mut Engine, setting: u32) -> u32 {
     let path = e.vcall(setting.wrapping_add(0x18), 0x14, &[]).u32();
-    magic_projectile_clone3_d_ov2(e, path)
+    e.inline_helper().call(0x0081_e460, &args![path]).u32()
 }
 
 // Translated from 0081e460 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -570,7 +570,7 @@ pub fn fn_0081e570(e: &mut Engine, this: Ptr<MagicProjectile>, _unused_0: u32) -
         return 0;
     }
     let setting = e.call(EFFECT_SETTING_004FD400, &args![base]).u32();
-    let clone = magic_projectile_clone3_d(e, setting);
+    let clone = e.inline_helper().call(0x0081_e440, &args![setting]).u32();
     if clone == 0 {
         return 0;
     }

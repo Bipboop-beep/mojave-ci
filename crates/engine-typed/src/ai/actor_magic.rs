@@ -942,7 +942,16 @@ pub fn caster_check_cast(e: &mut Engine, this: Ptr) {
         let seconds = moved(e, MESSAGE_SECONDS);
         let kind = e.mem.u32(kind_slot);
         let item = e.vcall(caster, 0x34, &[]).u32();
-        let message = e.call(0x0040_bef0, &args![item, text, kind]).u32();
+        let message = engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_bef0,
+            crate::magic::effect_processing::magicitem_query_setting_value(
+                e,
+                crate::word_as(item),
+                crate::word_as(text),
+                crate::word_as(kind)
+            )
+        );
         let first = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, message));
         e.call(HUD_MESSAGE, &args![first, 0u32, 0u32, 0u32, seconds, 0u32]);
         typed_call!(
@@ -1187,7 +1196,14 @@ pub fn caster_start_target(e: &mut Engine, this: Ptr, target: Ptr) {
                 )
             ) != 0
         {
-            object = e.call(0x0081_e440, &args![checked]).u32();
+            object = engine_core::typed_call!(
+                crate::magic::FAMILY,
+                0x0081_e440,
+                crate::magic::effect_processing::magic_projectile_clone3_d(
+                    e,
+                    crate::word_as(checked)
+                )
+            );
         }
     }
     let item = e.vcall(caster, 0x30, &[]).u32();
@@ -1511,7 +1527,15 @@ pub fn target_effect_multiplier(
             }
         }
     }
-    e.call(0x0064_92a0, &args![first, second]).f32()
+    crate::native::to_float(engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0064_92a0,
+        crate::magic::effect_processing::magicformulas_get_hundred_double(
+            e,
+            crate::word_as(first),
+            crate::word_as(second)
+        )
+    ))
 }
 
 // Typed from 008c48d0

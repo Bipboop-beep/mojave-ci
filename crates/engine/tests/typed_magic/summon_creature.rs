@@ -663,6 +663,7 @@ fn do_summon_places_or_reports() {
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0056_4930, 0x0067_33e0, 0x007d_f1d0, 0x008d_6f30])
+        .goes_by_address(&[0x0040_1000, 0x0040_1030, 0x0040_1460, 0x0044_a670])
         .inputs(&[Input::Of(words)])
         .setup(|e, c| {
             let (this, target) = world(e);
@@ -736,7 +737,8 @@ fn limit_dispels_the_oldest_over_the_limit() {
         let setting = e.mem.alloc(0xa0);
         e.register_double(0x0082_5c00, move |_, _| setting.into_ret());
         e.mem.set_f32(0x0101_5f5c, 0.0);
-        e.register(0x0040_3c80, |_, _| 1u32.into_ret());
+        // The setting's archetype (0: its +0x98) has every flag.
+        super::archetype_flags(e, [(0, u32::MAX)]);
         e.register(0x0043_d4d0, |_, a| a[0].into_ret());
         e.mem.set_u32(0x011d_171c, 2);
         let effects: Vec<u32> = (0..3).map(|_| e.mem.alloc(8)).collect();

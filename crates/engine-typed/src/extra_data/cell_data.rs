@@ -41,7 +41,6 @@ const EXTRA_REFERENCE_POINTER_INIT: u32 = 0x0043_27e0;
 const NI_POINTER_ASSIGN: u32 = 0x0066_b0d0;
 /// `BSStringT<char>`'s constructor, destructor and set from a C string (`thiscall(string)`,
 /// `thiscall(string, text, 0)`).
-const BS_STRING_SET: u32 = 0x0040_37f0;
 /// The vtables of `ExtraTerminalState` and `ExtraEditorID`.
 const VTABLE_EXTRA_TERMINAL_STATE: u32 = 0x0101_5190;
 const VTABLE_EXTRA_EDITOR_ID: u32 = 0x0101_519c;
@@ -403,7 +402,16 @@ pub fn editor_id_new(e: &mut Engine, this: u32, editor_id: u32) -> u32 {
         0x0040_37b0,
         crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(string))
     );
-    e.call(BS_STRING_SET, &args![string, editor_id, 0u32]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(string),
+            crate::word_as(editor_id),
+            crate::word_as(0u32)
+        )
+    );
     this
 }
 
@@ -447,9 +455,15 @@ pub fn set_editor_id(e: &mut Engine, this: u32, editor_id: u32) {
         });
         list_add(e, this, created);
     } else {
-        e.call(
-            BS_STRING_SET,
-            &args![extra.wrapping_add(EXTRA_PAYLOAD), editor_id, 0u32],
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37f0,
+            crate::magic::effect_processing::bs_string_set(
+                e,
+                crate::word_as(extra.wrapping_add(EXTRA_PAYLOAD)),
+                crate::word_as(editor_id),
+                crate::word_as(0u32)
+            )
         );
     }
 }

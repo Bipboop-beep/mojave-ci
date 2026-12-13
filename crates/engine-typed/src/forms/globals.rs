@@ -34,7 +34,6 @@ const FORM_TYPE_GLOBAL: u32 = 6;
 const GLOBAL_TYPE_SHORT: u8 = 0x73;
 /// `BSStringT<char>`'s constructor (`004037b0`), its destructor (`004037d0`) and its set
 /// (`004037f0`: text, length).
-const STRING_SET: u32 = 0x0040_37f0;
 /// `TESForm::cFormType`'s setter (`004f15a0`).
 const SET_FORM_TYPE: u32 = 0x004f_15a0;
 const FILE_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
@@ -159,7 +158,16 @@ pub fn construct(e: &mut Engine, this: Ptr) -> Ptr {
 // Typed from 005a63a0
 /// `TESGlobal`'s vtable slot 0x134: the editor id set to `id`. True.
 pub fn set_editor_id(e: &mut Engine, this: Ptr, id: Ptr) -> bool {
-    e.call(STRING_SET, &args![this.addr() + EDITOR_ID, id, 0u32]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(this.addr() + EDITOR_ID),
+            crate::word_as(id),
+            crate::word_as(0u32)
+        )
+    );
     true
 }
 

@@ -165,7 +165,6 @@ const SCRIPT_COMMANDS: u32 = 0x0119_0910;
 const CONSOLE_END_OPCODE: u32 = 0x0119_08f0;
 
 /// `BSStringT<char>`: constructor, destructor, `Set(text, length)` and the C-string assign.
-const STRING_SET: u32 = 0x0040_37f0;
 const LIST_ADD_TAIL: u32 = 0x0090_5820;
 /// The addresses of a compile data's lists: variables (+0x3C), referenced objects (+0x44) and
 /// lines (+0x50).
@@ -384,9 +383,15 @@ pub fn script_compile_data_script_compile_data(
     e.mem.set_u32(base.wrapping_add(8), 0);
     e.mem.set_u8(base.wrapping_add(0x18), 0);
     e.mem.set_u32(base.wrapping_add(0x4c), 0);
-    e.call(
-        STRING_SET,
-        &args![base.wrapping_add(0xc), 0x0101_1584u32, 0u32],
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(base.wrapping_add(0xc)),
+            crate::word_as(0x0101_1584u32),
+            crate::word_as(0u32)
+        )
     );
     e.mem.set_u32(base.wrapping_add(0x14), 0);
     this
@@ -911,7 +916,16 @@ pub fn script_compiler_compile_partial_script(
         };
         if compiler != 1 && e.call(NAME_LENGTH, &args![named]).u32() != 0 {
             let name = e.vcall(named, 0x130, &[]).u32();
-            e.call(STRING_SET, &args![base + 0xc, name, 0u32]);
+            engine_core::typed_call!(
+                crate::magic::FAMILY,
+                0x0040_37f0,
+                crate::magic::effect_processing::bs_string_set(
+                    e,
+                    crate::word_as(base + 0xc),
+                    crate::word_as(name),
+                    crate::word_as(0u32)
+                )
+            );
         } else {
             let index = e.mem.u32(base + 8);
             let compiler_name = e
@@ -1091,7 +1105,16 @@ pub fn script_compiler_get_next_expression(
                 script_compiler_get_next_word(e, data, name, line.wrapping_add(4), offset, 0, 0)
             ) != 0
             {
-                e.call(STRING_SET, &args![base.wrapping_add(0xc), name, 0u32]);
+                engine_core::typed_call!(
+                    crate::magic::FAMILY,
+                    0x0040_37f0,
+                    crate::magic::effect_processing::bs_string_set(
+                        e,
+                        crate::word_as(base.wrapping_add(0xc)),
+                        crate::word_as(name),
+                        crate::word_as(0u32)
+                    )
+                );
             } else {
                 report(e, data.cast(), TEXT_MISSING_SCRIPT_NAME);
                 e.mem.set_u32(base.wrapping_add(0x14), 1);
@@ -1602,7 +1625,16 @@ pub fn script_compile_data_get_referenced_object(
         e.mem.set_u32(word.wrapping_add(0x210), form);
         e.mem.set_u32(object.wrapping_add(0xc), 0);
     }
-    e.call(STRING_SET, &args![object, word, 0u32]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(object),
+            crate::word_as(word),
+            crate::word_as(0u32)
+        )
+    );
     let count = word_at(e, base, 0x2c).wrapping_add(1);
     e.mem.set_u32(base.wrapping_add(0x2c), count);
     e.with_stack(4, |e, slot| {
@@ -2314,7 +2346,16 @@ pub fn script_compiler_compile_line(
                 let opcode = word_at(e, line, 0x410);
                 let flag = u8::from(opcode != 0x14 && opcode != 0x1f);
                 e.mem.set_u8(variable.wrapping_add(0x10), flag);
-                e.call(STRING_SET, &args![variable.wrapping_add(0x18), word, 0u32]);
+                engine_core::typed_call!(
+                    crate::magic::FAMILY,
+                    0x0040_37f0,
+                    crate::magic::effect_processing::bs_string_set(
+                        e,
+                        crate::word_as(variable.wrapping_add(0x18)),
+                        crate::word_as(word),
+                        crate::word_as(0u32)
+                    )
+                );
                 let name = string_text(e, variable.wrapping_add(0x18));
                 let known = e
                     .call(SCRIPT_FIND_VARIABLE, &args![script, name, variable])

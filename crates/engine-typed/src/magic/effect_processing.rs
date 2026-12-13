@@ -1,27 +1,6 @@
 use crate::native::Real;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
-fn component_array_element(e: &mut Engine, array: Ptr, index: u32) -> u32 {
-    const FIELD_4: u32 = 4;
-    engine_core::typed_call!(
-        crate::dispatch::FAMILY,
-        0x0045_34f0,
-        crate::dispatch::refs::nothing_2(e, crate::word_as(array), crate::word_as(index))
-    );
-    let size = e.mem.u32(array.addr() + FIELD_4);
-    index
-        .wrapping_mul(size)
-        .wrapping_add(e.mem.u32(array.addr()))
-}
-
-fn component_setting_address(e: &mut Engine, setting: u32) -> u32 {
-    engine_core::typed_call!(
-        crate::game_update::FAMILY,
-        0x0040_3e20,
-        crate::game_update::readers::setting_float(e, crate::word_as(setting))
-    )
-}
-
 fn component_ni_pointer_get(e: &mut Engine, slot: u32) -> Ptr {
     Ptr::<()>::new(engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
@@ -401,7 +380,7 @@ pub fn query_string_assign(e: &mut Engine, this: Ptr, format: Ptr, arguments: Pt
         engine_core::typed_call!(
             crate::magic::FAMILY,
             0x0040_37f0,
-            crate::magic::effect_processing::test_strlen(
+            crate::magic::effect_processing::bs_string_set(
                 e,
                 crate::word_as(this),
                 crate::word_as(buffer),
@@ -990,12 +969,15 @@ pub fn bs_temp_effect_particle_update(e: &mut Engine, this: Ptr, time: f32) -> b
     const FIELD_24: u32 = 0x24;
     const FIELD_30: u32 = 0x30;
     let base = this.addr();
-    let answer = e
-        .call(
-            0x0068_28a0,
-            &args![this, engine_core::x87::x87_quiet_bits(time.to_bits())],
+    let answer = u8::from(engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0068_28a0,
+        crate::magic::effect_processing::bs_temp_effect_update(
+            e,
+            crate::word_as(this),
+            crate::word_as(engine_core::x87::x87_quiet_bits(time.to_bits()))
         )
-        .u8();
+    ));
     if (engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
         0x0055_9450,
@@ -2173,7 +2155,7 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 004037f0
-pub fn test_strlen(e: &mut Engine, this: Ptr, text: Ptr, min_capacity: u32) -> bool {
+pub fn bs_string_set(e: &mut Engine, this: Ptr, text: Ptr, min_capacity: u32) -> bool {
     let length = if text.addr() == 0 {
         0u32
     } else {
@@ -2224,7 +2206,7 @@ pub fn test_strlen(e: &mut Engine, this: Ptr, text: Ptr, min_capacity: u32) -> b
                 crate::draw_f::memory::operator_delete(e, crate::word_as(old))
             );
         }
-        e.call(0x0040_3a00, &args![this, wanted]);
+        string_set_capacity(e, this, wanted);
     } else {
         if wanted == 0 {
             let old = e.mem.u32(this.addr());
@@ -2236,7 +2218,7 @@ pub fn test_strlen(e: &mut Engine, this: Ptr, text: Ptr, min_capacity: u32) -> b
                 );
             }
             e.mem.set_u32(this.addr(), 0);
-            e.call(0x0040_3a00, &args![this, 0u32]);
+            string_set_capacity(e, this, 0);
         } else {
             if text.addr() != 0 {
                 let buffer = e.mem.u32(this.addr());
@@ -2256,8 +2238,31 @@ pub fn test_strlen(e: &mut Engine, this: Ptr, text: Ptr, min_capacity: u32) -> b
             }
         }
     }
-    e.call(0x0040_39c0, &args![this, length]);
+    string_set_length(e, this, length);
     length != 0
+}
+
+/// A `BSStringT`'s 16-bit length and capacity, and the most either holds.
+const STRING_LENGTH: u32 = 4;
+const STRING_CAPACITY: u32 = 6;
+const STRING_SIZE_LIMIT: u32 = u16::MAX as u32;
+
+/// `004039c0`: the length, held to 16 bits. A plain helper, as the translation of `004037f0`
+/// calls it.
+fn string_set_length(e: &mut Engine, this: Ptr, value: u32) {
+    e.mem.set_u16(
+        this.addr() + STRING_LENGTH,
+        value.min(STRING_SIZE_LIMIT) as u16,
+    );
+}
+
+/// `00403a00`: the capacity, held to 16 bits. A plain helper, as the translation of `004037f0`
+/// calls it.
+fn string_set_capacity(e: &mut Engine, this: Ptr, value: u32) {
+    e.mem.set_u16(
+        this.addr() + STRING_CAPACITY,
+        value.min(STRING_SIZE_LIMIT) as u16,
+    );
 }
 
 // Typed from 00404090
@@ -2437,12 +2442,16 @@ pub fn spell_item_get_cost(e: &mut Engine, this: Ptr, actor: u32) -> f32 {
                 )
             ))
             .u32();
-            let adjusted = e
-                .call(
-                    0x0064_9180,
-                    &args![engine_core::x87::x87_quiet_bits(cost), skill_value, value_b],
+            let adjusted = engine_core::typed_call!(
+                crate::magic::FAMILY,
+                0x0064_9180,
+                crate::magic::effect_processing::magic_formulas_adjust_magic_spell_cost(
+                    e,
+                    crate::word_as(engine_core::x87::x87_quiet_bits(cost)),
+                    crate::word_as(skill_value),
+                    crate::word_as(value_b)
                 )
-                .f64();
+            );
             cost = crate::native::to_float(adjusted).to_bits();
         }
         cost
@@ -2538,13 +2547,13 @@ pub fn magic_formulas_adjust_magic_spell_cost(
             .wide(),
     )
     .to_bits();
-    let base = component_setting_address(e, SETTING);
+    let base = super::telekinesis_effect::setting_address(e, SETTING);
     let remaining = (crate::native::Main24::narrow(1.0f64)
         - crate::native::Main24::narrow(f64::from(f32::from_bits(
             engine_core::x87::x87_quiet_bits(fraction),
         ))))
     .wide();
-    let mult = component_setting_address(e, SETTING_2);
+    let mult = super::telekinesis_effect::setting_address(e, SETTING_2);
     let factor = (crate::native::Main24::narrow(f64::from(f32::from_bits(
         engine_core::x87::x87_quiet_bits(e.mem.u32(mult)),
     ))) * crate::native::Main24::narrow(remaining))
@@ -2653,7 +2662,7 @@ pub fn magicformulas_query_setting(
     } else {
         1.0f32.to_bits()
     };
-    let mult = component_setting_address(e, SETTING);
+    let mult = super::telekinesis_effect::setting_address(e, SETTING);
     let term = (crate::native::Main24::narrow(f64::from(f32::from_bits(
         engine_core::x87::x87_quiet_bits(e.mem.u32(mult)),
     ))) * crate::native::Main24::narrow(engine_core::x87::x87_m32(fall)))
@@ -2661,7 +2670,7 @@ pub fn magicformulas_query_setting(
     let term = (crate::native::Main24::narrow(term)
         * crate::native::Main24::narrow(f64::from(base)))
     .wide();
-    let offset = component_setting_address(e, SETTING_2);
+    let offset = super::telekinesis_effect::setting_address(e, SETTING_2);
     let value = crate::native::to_float(
         (crate::native::Main24::narrow(f64::from(f32::from_bits(
             engine_core::x87::x87_quiet_bits(e.mem.u32(offset)),
@@ -2670,7 +2679,7 @@ pub fn magicformulas_query_setting(
     )
     .to_bits();
     let count = crate::native::to_float(f64::from(count)).to_bits();
-    let per = component_setting_address(e, SETTING_3);
+    let per = super::telekinesis_effect::setting_address(e, SETTING_3);
     let less = (crate::native::Main24::narrow(f64::from(f32::from_bits(
         engine_core::x87::x87_quiet_bits(count),
     ))) * crate::native::Main24::narrow(engine_core::x87::x87_m32(e.mem.u32(per))))
@@ -2758,7 +2767,7 @@ pub fn bstempeffectgeometrydecal_update_color_component(
     const FIELD_8: u32 = 8;
     const ARGUMENT: u32 = 2;
     const ARGUMENT_2: u32 = 3;
-    let element = component_array_element(e, this, index);
+    let element = super::components::component_array_element(e, this, index);
     let value = engine_core::x87::x87_quiet_bits(e.mem.u32(element));
     let mut rest = crate::native::to_float(
         (crate::native::Main24::narrow(1.0f64)
@@ -2878,12 +2887,15 @@ pub fn bs_temp_effect_geometry_decal_update(e: &mut Engine, this: Ptr, seconds: 
     if e.mem.u8(base + FIELD_28) != 0 {
         return false;
     }
-    let alive = e
-        .call(
-            0x0068_28a0,
-            &args![this, engine_core::x87::x87_quiet_bits(seconds.to_bits())],
+    let alive = engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0068_28a0,
+        crate::magic::effect_processing::bs_temp_effect_update(
+            e,
+            crate::word_as(this),
+            crate::word_as(engine_core::x87::x87_quiet_bits(seconds.to_bits()))
         )
-        .bool();
+    );
     let geometry = e.vcall(base, SLOT, &args![]).u32();
     let property = engine_core::typed_call!(
         crate::cell_refs::FAMILY,
@@ -3471,8 +3483,7 @@ pub fn magic_projectile_clone3_d(e: &mut Engine, setting: u32) -> u32 {
     engine_core::typed_call!(
         crate::magic::FAMILY,
         0x0081_e460,
-        crate::magic::effect_processing::magic_projectile_clone3_d_ov2(e, crate::word_as(path))
-    )
+        crate::magic::effect_processing::magic_projectile_clone3_d_ov2(e, crate::word_as(path)); inline)
 }
 
 // Typed from 0081e730
@@ -3993,6 +4004,31 @@ pub fn value_modifier_effect_check_target(e: &mut Engine, _this: Ptr, target: u3
     (actor != 0) && (!e.vcall(actor, SLOT, &args![0u32]).bool())
 }
 
+/// `00404040`, which the translation of `00403f80` runs as a plain helper: `value` truncated
+/// through `00404090`, less the double one when `value` less the truncation is below the double
+/// zero or unordered (`FCOMP` / `TEST AH,1`), stored through a double into a float.
+fn component_floor(e: &mut Engine, value: f32) -> f32 {
+    const ZERO: u32 = 0x0101_2060;
+    const ONE: u32 = 0x0101_2070;
+    let truncated = crate::native::to_float(engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_4090,
+        crate::magic::effect_processing::effectitem_query(e, value); inline
+    ))
+    .to_bits();
+    let difference = (crate::native::Main24::narrow(engine_core::x87::x87_m32(value.to_bits()))
+        - crate::native::Main24::narrow(engine_core::x87::x87_m32(truncated)))
+    .wide();
+    let floored = if difference >= e.mem.f64(ZERO) {
+        engine_core::x87::x87_m32(truncated)
+    } else {
+        (crate::native::Main24::narrow(engine_core::x87::x87_m32(truncated))
+            - crate::native::Main24::narrow(e.mem.f64(ONE)))
+        .wide()
+    };
+    crate::native::to_float(floored)
+}
+
 fn component_maximum_float(_e: &mut Engine, first: f32, second: f32) -> f32 {
     let selected = if second < first { first } else { second };
     engine_core::x87::x87_quiet(selected)
@@ -4047,12 +4083,18 @@ pub fn effect_item_get_raw_cost(e: &mut Engine, this: Ptr) -> f32 {
             0x0063_9b20,
             crate::sky::precipitation::float_at_5c(e, crate::word_as(setting))
         );
-        cost = e
-            .call(
-                0x0064_90b0,
-                &args![base_cost, area, duration, magnitude, range_two],
+        cost = crate::native::to_float(engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0064_90b0,
+            crate::magic::effect_processing::magic_formulas_get_magic_effect_cost(
+                e,
+                crate::word_as(base_cost),
+                crate::word_as(area),
+                crate::word_as(duration),
+                crate::word_as(magnitude),
+                crate::word_as(range_two)
             )
-            .f32();
+        ));
         e.mem.set_f32(this.byte_add(F_RAW_COST).addr(), cost);
     }
     engine_core::x87::x87_quiet(cost)
@@ -4065,8 +4107,7 @@ pub fn effect_item_get_cost(e: &mut Engine, this: Ptr, actor: Ptr) -> f32 {
     let mut cost = engine_core::typed_call!(
         crate::magic::FAMILY,
         0x0040_3f00,
-        crate::magic::effect_processing::effect_item_get_raw_cost(e, crate::word_as(this))
-    );
+        crate::magic::effect_processing::effect_item_get_raw_cost(e, crate::word_as(this)); inline);
     if !actor.is_null() {
         let owner = actor.byte_add(FIELD_A4);
         let first = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
@@ -4106,7 +4147,7 @@ pub fn effect_item_get_cost(e: &mut Engine, this: Ptr, actor: Ptr) -> f32 {
         ))
         .f32();
     }
-    let floored = e.call(0x0040_4040, &args![cost]).f32();
+    let floored = component_floor(e, cost);
     component_maximum_float(e, floored, 1.0f32)
 }
 
@@ -4128,8 +4169,7 @@ pub fn effectitem_update_p_effect_setting(e: &mut Engine, this: Ptr, source: Ptr
             e,
             crate::word_as(this),
             crate::word_as(range)
-        )
-    );
+        ); inline);
     let magnitude = engine_core::typed_call!(
         crate::magic::FAMILY,
         0x0040_4390,
@@ -4142,8 +4182,7 @@ pub fn effectitem_update_p_effect_setting(e: &mut Engine, this: Ptr, source: Ptr
             e,
             crate::word_as(this),
             crate::word_as(magnitude)
-        )
-    );
+        ); inline);
     let area = engine_core::typed_call!(
         crate::magic::FAMILY,
         0x0040_4420,
@@ -4156,8 +4195,7 @@ pub fn effectitem_update_p_effect_setting(e: &mut Engine, this: Ptr, source: Ptr
             e,
             crate::word_as(this),
             crate::word_as(area)
-        )
-    );
+        ); inline);
     let duration = engine_core::typed_call!(
         crate::magic::FAMILY,
         0x0040_44d0,
@@ -4170,8 +4208,7 @@ pub fn effectitem_update_p_effect_setting(e: &mut Engine, this: Ptr, source: Ptr
             e,
             crate::word_as(this),
             crate::word_as(duration)
-        )
-    );
+        ); inline);
     let actor_value = engine_core::typed_call!(
         crate::magic::FAMILY,
         0x0040_3ea0,
@@ -4199,8 +4236,7 @@ pub fn effectitem_update_p_effect_setting(e: &mut Engine, this: Ptr, source: Ptr
             e,
             crate::word_as(this),
             crate::word_as(conditions)
-        )
-    );
+        ); inline);
     component_invalidate_cost(e, this);
 }
 
@@ -4381,7 +4417,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         ),
         entry!(0x0082_cfb0, vampirism_effect_copy(Ptr) -> u32),
         entry!(0x0040_2d50, destruct(Ptr)),
-        entry!(0x0040_37f0, test_strlen(Ptr, Ptr, u32) -> bool),
+        entry!(0x0040_37f0, bs_string_set(Ptr, Ptr, u32) -> bool),
         entry!(0x0040_4090, effectitem_query(f32) -> f64),
         entry!(0x0040_a0a0, effect_item_list_query_flags_at_a0_have(Ptr, u32) -> f64),
         entry!(0x0040_bef0, magicitem_query_setting_value(Ptr, u32, u32) -> u32),

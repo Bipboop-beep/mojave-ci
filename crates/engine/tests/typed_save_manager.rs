@@ -1524,7 +1524,7 @@ fn save_00850a40() {
 fn save_00850a90() {
     Diff::new(entry!(0x00850a90, save::manager_ops::fn_00850a90(Ptr)))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0045_3850])
+        .goes_by_address(&[0x0045_3850, 0x0040_37f0])
         .goes_by_address(&[0x0040_48e0])
         .setup(|e, _| {
             let manager = save_world(e);

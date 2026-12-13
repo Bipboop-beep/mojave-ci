@@ -134,7 +134,6 @@ const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 const LIST_COUNT: u32 = 0x005a_e380;
 const LIST_REMOVE_AFTER: u32 = 0x0090_5330;
 /// `BSStringT<char>`'s constructor, `Set(text, length)`, clear, `Set(other)` and length.
-const STRING_SET: u32 = 0x0040_37f0;
 /// The empty C string `ExtraActivateRef`'s constructor sets its text to.
 const EMPTY_STRING: u32 = 0x0101_1584;
 /// The rag doll data's destructor body and compare (`thiscall(data, other)`).
@@ -688,7 +687,16 @@ pub fn activate_ref_new(e: &mut Engine, this: u32) -> u32 {
         crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(text))
     );
     e.mem.set_u8(this.wrapping_add(ACTIVATE_FLAGS), 0);
-    e.call(STRING_SET, &args![text, EMPTY_STRING, 0u32]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(text),
+            crate::word_as(EMPTY_STRING),
+            crate::word_as(0u32)
+        )
+    );
     this
 }
 

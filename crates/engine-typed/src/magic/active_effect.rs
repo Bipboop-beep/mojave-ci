@@ -108,8 +108,6 @@ const ROUND: u32 = 0x0040_4040;
 const FILL_BUFFER: u32 = 0x004e_75d0;
 /// `00933150` (thiscall on the actor, five words).
 const ACTOR_SOUND: u32 = 0x0093_3150;
-/// `MagicItem::GetMagicItemFormID` (`0040a1e0`).
-const MAGIC_ITEM_GET_FORM_ID: u32 = 0x0040_a1e0;
 /// `EffectItemList::GetEffectItemIndex` (`00406e70`, thiscall: the effect item).
 const EFFECT_ITEM_LIST_GET_INDEX: u32 = 0x0040_6e70;
 /// `0.0` (`double`).
@@ -137,8 +135,6 @@ const WARNING: u32 = 0x005b_5e40;
 const SAVE_GAME_WARNING: u32 = 0x0084_5cc0;
 /// The block marker the save writes and the load expects (`0x424c4f4b`).
 const BLOCK_MARKER: u32 = 0x424c_4f4b;
-/// `MagicItem::GetMagicItemByNumericID` (`0040a250`, cdecl: id).
-const MAGIC_ITEM_BY_NUMERIC_ID: u32 = 0x0040_a250;
 /// `EffectItemList::GetEffectItemByIndex` (`00406ee0`, thiscall: index).
 const EFFECT_ITEM_BY_INDEX: u32 = 0x0040_6ee0;
 /// `EffectArchetypes::Activate` (`00403ab0`, cdecl: four words): makes the active effect of an
@@ -1761,7 +1757,14 @@ pub fn active_effect_save_active_effect(e: &mut Engine, effect: Ptr<ActiveEffect
             save_bytes(e, local(0xc), 2);
         }
         let spell = e.get(effect, ActiveEffect::pSpell);
-        let id = e.call(MAGIC_ITEM_GET_FORM_ID, &args![spell]).u32();
+        let id = engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_a1e0,
+            crate::magic::effect_processing::magic_item_get_magic_item_form_id(
+                e,
+                crate::word_as(spell)
+            )
+        );
         e.mem.set_u32(local(4), id);
         let game = save_load_game(e);
         e.call(SAVE_NUMERIC_ID, &args![game, local(4), 4u32]);
@@ -1791,7 +1794,14 @@ pub fn active_effect_load_active_effect(e: &mut Engine, argument: u32) -> u32 {
         e.call(LOAD_NUMERIC_ID, &args![game, local(8), 4u32]);
         load_bytes(e, local(0xd), 1);
         let id = e.mem.u32(local(8));
-        let spell = e.call(MAGIC_ITEM_BY_NUMERIC_ID, &args![id]).u32();
+        let spell = engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_a250,
+            crate::magic::effect_processing::magic_item_get_magic_item_by_numeric_id(
+                e,
+                crate::word_as(id)
+            )
+        );
         if spell != 0 {
             let index = u32::from(e.mem.u8(local(0xd)));
             let item = e
@@ -2087,7 +2097,14 @@ pub fn active_effect_save_game_ov2(e: &mut Engine, this: Ptr<ActiveEffect>, buff
     let id = if displacement == 0 {
         0
     } else {
-        e.call(MAGIC_ITEM_GET_FORM_ID, &args![displacement]).u32()
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_a1e0,
+            crate::magic::effect_processing::magic_item_get_magic_item_form_id(
+                e,
+                crate::word_as(displacement)
+            )
+        )
     };
     typed_call!(
         crate::save::FAMILY,
@@ -2269,7 +2286,14 @@ pub fn active_effect_init_load_game_ov2(e: &mut Engine, this: Ptr<ActiveEffect>,
     let spell = if spell == 0 {
         0
     } else {
-        e.call(MAGIC_ITEM_BY_NUMERIC_ID, &args![spell]).u32()
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_a250,
+            crate::magic::effect_processing::magic_item_get_magic_item_by_numeric_id(
+                e,
+                crate::word_as(spell)
+            )
+        )
     };
     e.set(this, ActiveEffect::pDisplacementSpell, spell);
     let list = e.get(this, ActiveEffect::pHitEffects);
@@ -2320,7 +2344,14 @@ pub fn fn_00806840(e: &mut Engine, buffer: u32, effect: Ptr<ActiveEffect>) {
     let id = if spell == 0 {
         0
     } else {
-        e.call(MAGIC_ITEM_GET_FORM_ID, &args![spell]).u32()
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_a1e0,
+            crate::magic::effect_processing::magic_item_get_magic_item_form_id(
+                e,
+                crate::word_as(spell)
+            )
+        )
     };
     typed_call!(
         crate::save::FAMILY,
@@ -2418,7 +2449,14 @@ pub fn active_effect_load_active_effect_ov2(e: &mut Engine, buffer: u32) -> u32 
         let spell = if id == 0 {
             0
         } else {
-            e.call(MAGIC_ITEM_BY_NUMERIC_ID, &args![id]).u32()
+            engine_core::typed_call!(
+                crate::magic::FAMILY,
+                0x0040_a250,
+                crate::magic::effect_processing::magic_item_get_magic_item_by_numeric_id(
+                    e,
+                    crate::word_as(id)
+                )
+            )
         };
         e.mem.set_u8(local(5), 0);
         typed_call!(

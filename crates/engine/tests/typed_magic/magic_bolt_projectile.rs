@@ -32,7 +32,6 @@ fn ok(_: &mut Engine, _: &[u32]) -> Ret {
 const GET_POSITION_OV2: u32 = 0x00c6_e300;
 const COPY_POINT: u32 = 0x0045_8620;
 const MAGIC_PROJECTILE_CONSTRUCTOR: u32 = 0x0081_dd00;
-const MAGIC_PROJECTILE_DESTRUCTOR: u32 = 0x0081_de70;
 const MAGIC_PROJECTILE_CLONE_3D: u32 = 0x0081_e440;
 const CHECK_SHOT_BEHIND_WALL: u32 = 0x0081_eba0;
 const MAGIC_PROJECTILE_SAVE_GAME: u32 = 0x0081_e8c0;
@@ -328,11 +327,11 @@ fn destructor_rig(e: &mut Engine, caster_is_player: bool, sound_valid: bool) {
         SOUND_HANDLE_RELEASE,
         SOUND_HANDLE_DESTRUCT,
         POINTER_DESTRUCT,
-        MAGIC_PROJECTILE_DESTRUCTOR,
         DEALLOCATE,
     ] {
         e.register(addr, ok);
     }
+    super::projectile_destructor_calls(e);
 }
 
 #[test]
@@ -353,6 +352,7 @@ fn destructor_releases_everything() {
         0x0096_11e0,
     ])
     .goes_by_address(&[0x0091_85e0])
+    .goes_by_address(&super::PROJECTILE_DESTRUCTOR_CALLS)
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         let caster_is_player = case.word(0) != 0;
@@ -406,6 +406,7 @@ fn constructor_builds_the_bolt() {
     .goes_by_address(&[0x0040_3e20, 0x0041_a250, 0x0043_6aa0, 0x0043_d4d0, 0x0045_6610, 0x0045_cec0, 0x0057_0f70, 0x0063_3c90, 0x0066_b0d0, 0x0080_fae0, 0x0080_fb00, 0x008d_6f30, 0x0093_06d0, 0x0095_0bb0])
     .goes_by_address(&[0x004f_d3c0, 0x004f_d400, 0x009b_0bd0])
     .goes_by_address(&[0x0091_85e0])
+    .goes_by_address(&[0x0081_e440])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         let caster_is_player = case.word(0) != 0;
@@ -1162,6 +1163,7 @@ fn save_writes_the_segment_ids() {
         ])
         .goes_by_address(&[0x0043_c490, super::SAVE_VERSION])
         .goes_by_address(&[0x0085_79b0])
+        .goes_by_address(&[0x0081_e8c0])
         .inputs(&[Input::Of(&[0x2f, 0x30, 0x71]), Input::Flag])
         .setup(|e, case| {
             let version = case.word(0) as u8;
@@ -1210,6 +1212,7 @@ fn load_reads_the_record_and_the_ids() {
         .goes_by_address(&[0x0040_1000, 0x0048_4d00, 0x0048_4d40])
         .goes_by_address(&[super::SAVE_VERSION])
         .goes_by_address(&[0x0085_79e0])
+        .goes_by_address(&[0x0081_e980])
         .inputs(&[Input::Of(&[0x2f, 0x30]), Input::Flag])
         .setup(|e, case| {
             let version = case.word(0) as u8;

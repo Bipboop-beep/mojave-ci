@@ -92,16 +92,12 @@ pub(super) const ITEM_IS_USAGE_MONITOR: u32 = 0x0040_4730;
 pub(super) const ITEM_IS_HOSTILE: u32 = 0x0040_4710;
 pub(super) const ITEM_GET_DURATION: u32 = 0x0040_44d0;
 pub(super) const ITEM_GET_MAGNITUDE: u32 = 0x0040_4390;
-const ITEM_GET_COST: u32 = 0x0040_3f80;
 pub(super) const ITEM_GET_EFFECT_NAME: u32 = 0x0040_4670;
-const ITEM_LOAD: u32 = 0x0040_4120;
-pub(super) const ITEM_DIFFERS: u32 = 0x0040_42a0;
 /// `TESCondition::IsTrue_ov2` (thiscall: object, word, address of a result byte, word): `AL`.
 const CONDITION_IS_TRUE: u32 = 0x0068_0c60;
 pub(super) const SETTING_HAS_ACTOR_VALUE: u32 = 0x0040_3c60;
 pub(super) const SETTING_ARCHETYPE: u32 = 0x0081_0fd0;
 /// Cdecl (archetype, mask): whether the archetype's row has a flag of the mask.
-const ARCHETYPE_HAS_FLAG: u32 = 0x0040_3c80;
 /// Cdecl (float): the effect cost's rounding (`ST0`).
 const COST_ROUND: u32 = 0x0040_4040;
 /// Cdecl (text, ...): the warning print.
@@ -291,7 +287,16 @@ pub fn load(e: &mut Engine, this: Ptr<EffectItemList>, file: u32, name: u32) {
             );
             return;
         }
-        e.call(ITEM_LOAD, &args![current, file, name]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_4120,
+            crate::magic::effect_processing::effect_item_load(
+                e,
+                crate::word_as(current),
+                crate::word_as(file),
+                crate::word_as(name)
+            )
+        );
         let current = e.mem.u32(CURRENT_EFFECT_ITEM);
         if engine_core::typed_call!(
             crate::magic::FAMILY,
@@ -372,7 +377,16 @@ pub fn load(e: &mut Engine, this: Ptr<EffectItemList>, file: u32, name: u32) {
             crate::cell_refs::records::get_tes_world_space_p_music_type(e, crate::word_as(setting))
         );
     }
-    if e.call(ITEM_LOAD, &args![item, file, name]).bool() {
+    if engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_4120,
+        crate::magic::effect_processing::effect_item_load(
+            e,
+            crate::word_as(item),
+            crate::word_as(file),
+            crate::word_as(name)
+        )
+    ) {
         typed_call!(FAMILY, 0x0040_5d20, add_effect(e, this, item));
     } else {
         let effect_name = name_or_unknown(name);
@@ -442,7 +456,18 @@ pub fn differs(e: &mut Engine, this: Ptr<EffectItemList>, other: u32) -> bool {
     while cursor != 0 {
         let item = cursor_item(e, cursor);
         let other_item = cursor_item(e, other_cursor);
-        if item != 0 && other_item != 0 && e.call(ITEM_DIFFERS, &args![item, other_item]).bool() {
+        if item != 0
+            && other_item != 0
+            && engine_core::typed_call!(
+                crate::magic::FAMILY,
+                0x0040_42a0,
+                crate::magic::effect_processing::effectitem_test_in_order(
+                    e,
+                    crate::word_as(item),
+                    crate::word_as(other_item)
+                )
+            )
+        {
             return true;
         }
         cursor = next_cursor(e, cursor);
@@ -816,7 +841,15 @@ pub fn cost(e: &mut Engine, this: Ptr<EffectItemList>, actor: u32) -> f32 {
     while cursor != 0 {
         let item = cursor_item(e, cursor);
         if !left_out(e, item) {
-            let cost = e.call(ITEM_GET_COST, &args![item, actor]).f64();
+            let cost = f64::from(engine_core::typed_call!(
+                crate::magic::FAMILY,
+                0x0040_3f80,
+                crate::magic::effect_processing::effect_item_get_cost(
+                    e,
+                    crate::word_as(item),
+                    crate::word_as(actor)
+                )
+            ));
             total = x87_store32(x87_add(cost, x87_m32(total)));
         }
         cursor = next_cursor(e, cursor);
@@ -839,8 +872,15 @@ pub fn archetype_flagged(e: &mut Engine, this: Ptr) -> bool {
         0x0081_0fd0,
         crate::magic::magic_ball_projectile::fn_00810fd0(e, crate::word_as(this))
     );
-    e.call(ARCHETYPE_HAS_FLAG, &args![archetype, ARCHETYPE_FLAGS])
-        .bool()
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_3c80,
+        crate::magic::effect_processing::get_flag_table(
+            e,
+            crate::word_as(archetype),
+            crate::word_as(ARCHETYPE_FLAGS)
+        )
+    )
 }
 
 // Typed from 004064d0
@@ -862,7 +902,15 @@ pub fn costliest_effect(
     let mut cursor = this.addr();
     while cursor != 0 {
         let item = cursor_item(e, cursor);
-        let cost = e.call(ITEM_GET_COST, &args![item, 0u32]).f64();
+        let cost = f64::from(engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_3f80,
+            crate::magic::effect_processing::effect_item_get_cost(
+                e,
+                crate::word_as(item),
+                crate::word_as(0u32)
+            )
+        ));
         let cost = ftol2(e, cost);
         if !left_out(e, item)
             && cost > highest

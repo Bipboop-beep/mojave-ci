@@ -33,8 +33,6 @@ const ZERO: u32 = 0x0101_2060;
 const HALF: u32 = 0x0101_1588;
 const TWO: u32 = 0x0101_1590;
 const THREE_QUARTERS: u32 = 0x0101_de30;
-const GET_MAGIC_EFFECT_COST: u32 = 0x0064_90b0;
-const EXPLOSION_FORCE: u32 = 0x0064_9300;
 const FORCE_LIMIT_SETTING: u32 = 0x011d_1884;
 const FORCE_SCALE_SETTING: u32 = 0x011d_1b8c;
 
@@ -304,13 +302,18 @@ pub fn magic_caster_do_explosion(
         0x0063_9b20,
         crate::sky::precipitation::float_at_5c(e, crate::word_as(setting))
     )));
-    let cost = x87_store32(
-        e.call(
-            GET_MAGIC_EFFECT_COST,
-            &args![base_cost, area_words, duration, magnitude, is_target],
+    let cost = x87_store32(engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0064_90b0,
+        crate::magic::effect_processing::magic_formulas_get_magic_effect_cost(
+            e,
+            crate::word_as(base_cost),
+            crate::word_as(area_words),
+            crate::word_as(duration),
+            crate::word_as(magnitude),
+            crate::word_as(is_target)
         )
-        .f64(),
-    );
+    ));
     let half = x87_store32(x87_mul(x87_load32(radius), e.mem.f64(HALF)));
     e.with_stack(0x100, |e, frame| {
         let at = |offset: u32| frame.addr().wrapping_add(0x100 - offset);
@@ -550,11 +553,20 @@ fn explosion_force(e: &mut Engine, effect: u32, cost: f32, distance: u32, rest: 
     let area = ftol(e, x87_mul(factor, f64::from(area)));
     let cost = ftol(e, x87_load32(cost.to_bits()));
     x87_store32(
-        e.call(
-            EXPLOSION_FORCE,
-            &args![cost, area, distance, rest[0], rest[1], rest[2]],
-        )
-        .f64(),
+        // 00649300 reads only the first four of the six pushed words ([EBP+8] to [EBP+0x14]).
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0064_9300,
+            crate::magic::effect_processing::magicformulas_query_setting(
+                e,
+                crate::word_as(cost),
+                crate::word_as(area),
+                crate::word_as(distance),
+                crate::word_as(rest[0])
+            );
+            words cost, area, distance, rest[0];
+            unused rest[1], rest[2]
+        ),
     )
 }
 

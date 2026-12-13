@@ -47,7 +47,6 @@ const TEXT_SPECIAL_IDLE_AREA_EFFECT: u32 = 0x0102_054c;
 const GET_COSTLIEST_EFFECT: u32 = 0x0040_64d0;
 const GET_ASSOCIATED_SKILL: u32 = 0x0040_65e0;
 const IS_VALID_EFFECT_FOR_ENCHANTMENT: u32 = 0x0040_9720;
-const EFFECT_ITEM_GET_RAW_COST: u32 = 0x0040_3f00;
 const ALCHEMY_HAS_FLAG: u32 = 0x0040_29d0;
 const DISTANCE_BETWEEN_FACING_ACTORS: u32 = 0x009a_64d0;
 const MAGNITUDE_AND_DURATION: u32 = 0x0064_82f0;
@@ -869,9 +868,14 @@ pub fn magic_caster_find_targets(
                             0x0081_7970,
                             magic_caster_check_will_kill(e, this, target, spell)
                         ) {
-                            let cost = x87_store32(
-                                e.call(EFFECT_ITEM_GET_RAW_COST, &args![touch_effect]).f64(),
-                            );
+                            let cost = x87_store32(f64::from(engine_core::typed_call!(
+                                crate::magic::FAMILY,
+                                0x0040_3f00,
+                                crate::magic::effect_processing::effect_item_get_raw_cost(
+                                    e,
+                                    crate::word_as(touch_effect)
+                                )
+                            )));
                             typed_call!(
                                 FAMILY,
                                 0x0081_8310,
@@ -1403,8 +1407,14 @@ pub fn magic_caster_find_targets_ov2(
                         0x0081_7970,
                         magic_caster_check_will_kill(e, this, target, spell)
                     ) {
-                        let cost =
-                            x87_store32(e.call(EFFECT_ITEM_GET_RAW_COST, &args![costliest]).f64());
+                        let cost = x87_store32(f64::from(engine_core::typed_call!(
+                            crate::magic::FAMILY,
+                            0x0040_3f00,
+                            crate::magic::effect_processing::effect_item_get_raw_cost(
+                                e,
+                                crate::word_as(costliest)
+                            )
+                        )));
                         typed_call!(
                             FAMILY,
                             0x0081_8310,

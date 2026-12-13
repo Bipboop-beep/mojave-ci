@@ -633,14 +633,17 @@ pub fn is_water(e: &mut Engine, this: Ptr<AlchemyItem>) -> bool {
 }
 
 /// The destructor [`scalar_delete`] runs (`thiscall`) and the bit of its flags that frees.
-const DESTRUCT: u32 = 0x0040_2d50;
 const DELETE_FLAG: u32 = 1;
 
 // Typed from 00402b10
 /// The scalar deleting destructor before `AlchemyItem`'s constructor (`thiscall`, `RET 4`): the
 /// destructor `00402d50`, then `operator delete` when bit 0 of `flags` is set. Returns `this`.
 pub fn scalar_delete(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_2d50,
+        crate::magic::effect_processing::destruct(e, crate::word_as(this))
+    );
     if flags & DELETE_FLAG != 0 {
         typed_call!(
             draw_f::FAMILY,

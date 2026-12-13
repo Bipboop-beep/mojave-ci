@@ -17,7 +17,6 @@ const CONDITIONS: u32 = 4;
 /// (`011cb8a0`, through `004037f0`).
 const CLEARED_WORD: u32 = 0x011c_b86c;
 const EMPTIED_STRING: u32 = 0x011c_b8a0;
-const STRING_SET: u32 = 0x0040_37f0;
 /// The embedded `Script`'s destructor (`005aa1a0`) and the condition list's (`006808b0`).
 const SCRIPT_DESTRUCT: u32 = 0x005a_a1a0;
 
@@ -113,7 +112,16 @@ pub fn stage_item_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> 
 /// condition list (+4).
 pub fn stage_item_destructor(e: &mut Engine, this: Ptr) {
     e.set_global::<u32>(CLEARED_WORD, 0);
-    e.call(STRING_SET, &args![EMPTIED_STRING, 0u32, 0u32]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(EMPTIED_STRING),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
+    );
     let log_date = e.mem.u32(this.addr() + LOG_DATE);
     if log_date != 0 {
         typed_call!(

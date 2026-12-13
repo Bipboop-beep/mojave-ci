@@ -24,7 +24,6 @@ const BUCKETS_FREE: u32 = 0x00aa_10f0;
 /// `BSStringT<char>`'s members: its constructor from a pointer (`004037f0`), length
 /// (`004048e0`), capacity (`004039a0`), set capacity (`00403a00`) and set length
 /// (`004039c0`).
-const STRING_INIT: u32 = 0x0040_37f0;
 const STRING_SET_CAPACITY: u32 = 0x0040_3a00;
 const STRING_SET_LENGTH: u32 = 0x0040_39c0;
 
@@ -140,7 +139,16 @@ pub fn extra_special_render_flags_copy(e: &mut Engine, this: u32, other: u32) {
 
 // Typed from 00438390
 pub fn fn_00438390(e: &mut Engine, this: u32, arg: u32) -> u32 {
-    e.call(STRING_INIT, &args![this, arg, 0u32]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(this),
+            crate::word_as(arg),
+            crate::word_as(0u32)
+        )
+    );
     this
 }
 

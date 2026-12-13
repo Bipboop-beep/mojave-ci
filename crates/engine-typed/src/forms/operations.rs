@@ -1805,7 +1805,11 @@ pub fn setting_t_ini_pref_setting_collection_destructor(e: &mut Engine, this: Pt
     ))
     .ptr::<()>();
     e.vcall(collection.addr(), SLOT, &args![this]);
-    e.call(0x0040_4950, &args![this]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_4950,
+        crate::magic::effect_processing::effectitem_destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 004de490
@@ -4851,7 +4855,16 @@ pub fn get_response_list_construct(e: &mut Engine, this: Ptr) -> Ptr {
         0x0040_37b0,
         crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(text))
     );
-    e.call(0x0040_37f0, &args![text, 0u32, 0u32]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(text),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
+    );
     e.mem.set_u32(this.byte_add(P_SPEAKER_IDLE).addr(), 0);
     e.mem.set_u32(this.byte_add(P_LISTENER_IDLE).addr(), 0);
     e.mem.set_u32(this.byte_add(P_NEXT).addr(), 0);
@@ -4917,7 +4930,16 @@ pub fn tesresponse_invoke_memcpy(e: &mut Engine, this: Ptr, source: Ptr) {
         0x0061_6de0,
         crate::forms::methods::tes_response_get_response_text(e, crate::word_as(source))
     );
-    e.call(0x0040_37f0, &args![this.addr() + FIELD_18, text, 0u32]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(this.addr() + FIELD_18),
+            crate::word_as(text),
+            crate::word_as(0u32)
+        )
+    );
     let speaker = engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
         0x007a_f430,

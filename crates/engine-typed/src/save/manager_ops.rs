@@ -104,7 +104,6 @@ const PATH_SIZE: u32 = 0x104;
 const FORMAT: u32 = 0x0040_6d00;
 const STRING_COMPARE_IGNORE_CASE: u32 = 0x0040_4dc0;
 const STRING_FIND_CHARACTER: u32 = 0x00ec_7690;
-const BSSTRING_SET: u32 = 0x0040_37f0;
 const DELETE_FILE: u32 = 0x00fd_f0d4;
 const GET_USER_NAME: u32 = 0x00fd_f014;
 const GET_LOCAL_TIME: u32 = 0x00fd_f0d8;
@@ -828,7 +827,16 @@ pub fn fn_00850a90(e: &mut Engine, this: Ptr) {
             crate::magic::methods::effectitem_query_offset(e, crate::word_as(stored))
         ) == 0
         {
-            e.call(BSSTRING_SET, &args![stored, name, 0u32]);
+            engine_core::typed_call!(
+                crate::magic::FAMILY,
+                0x0040_37f0,
+                crate::magic::effect_processing::bs_string_set(
+                    e,
+                    crate::word_as(stored),
+                    crate::word_as(name),
+                    crate::word_as(0u32)
+                )
+            );
         }
         typed_call!(
             FAMILY,

@@ -1838,7 +1838,6 @@ const KNOB_SPEED_SETTING: u32 = 0x011d_b358;
 const KNOB_DISTANCE_SETTING: u32 = 0x011d_b2f0;
 const EFFECT_MAGNITUDE: u32 = 0x0049_5460;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
-const STRING_GROW: u32 = 0x0040_37f0;
 /// The RTTI type descriptors the casts name: `TESForm`, `TESFullName`, an effect's target.
 const TYPE_FORM: u32 = 0x0118_3028;
 const TYPE_FULL_NAME: u32 = 0x0118_3158;
@@ -2709,7 +2708,16 @@ pub fn bs_string_operator_add_assign_ov2(e: &mut Engine, this: Ptr, source: u32)
     let length = own.wrapping_add(added);
     if length > u32::from(e.mem.u16(at.wrapping_add(6))) {
         let characters = e.mem.u32(at);
-        e.call(STRING_GROW, &args![this, characters, length]);
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37f0,
+            crate::magic::effect_processing::bs_string_set(
+                e,
+                crate::word_as(this),
+                crate::word_as(characters),
+                crate::word_as(length)
+            )
+        );
     }
     let count = typed_call!(
         crate::forms::FAMILY,

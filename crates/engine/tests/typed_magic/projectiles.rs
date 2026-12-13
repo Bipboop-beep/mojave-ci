@@ -368,6 +368,7 @@ fn magic_projectile_delete() {
         projectiles::magic_projectile_delete(Ptr, u32) -> Ptr
     ))
     .goes_by_address(&[0x0040_1030])
+    .goes_by_address(&[0x0081_de70])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, c| {
         e.mem.map(BLOCK, 0x1000);

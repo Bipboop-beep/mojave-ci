@@ -124,7 +124,16 @@ pub fn menu_topic_construct(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(this.addr() + P_QUEST, 0);
     e.mem.set_u32(this.addr() + P_TOPIC, 0);
     e.mem.set_u32(this.addr() + P_INFO, 0);
-    e.call(0x0040_37f0, &args![this, TEXT, 0u32]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(this),
+            crate::word_as(TEXT),
+            crate::word_as(0u32)
+        )
+    );
     e.mem.set_u8(this.addr() + B_INFO_REFUSAL, 0);
     e.mem.set_u8(this.addr() + B_PERSUASION, 0);
     this

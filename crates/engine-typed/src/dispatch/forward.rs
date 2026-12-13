@@ -695,10 +695,15 @@ pub fn tesdescription_forward_string_length(e: &mut Engine, _this: Ptr) -> u32 {
 // Typed from 00483080
 pub fn tesdescription_forward_string_set(e: &mut Engine, _this: Ptr, text: Ptr) {
     const DESCRIPTION_TEXT: u32 = 0x011c_5498;
-    const TESDESCRIPTION_FORWARD_STRING_SET_TARGET: u32 = 0x0040_37f0;
-    e.call(
-        TESDESCRIPTION_FORWARD_STRING_SET_TARGET,
-        &args![DESCRIPTION_TEXT, text, 0u32],
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(DESCRIPTION_TEXT),
+            crate::word_as(text),
+            crate::word_as(0u32)
+        )
     );
 }
 
@@ -1481,10 +1486,15 @@ pub fn adjust_and_forward_third_base_destructor(e: &mut Engine, this: Ptr, flags
 // Typed from 00503e70
 pub fn forward_to_member_set_string(e: &mut Engine, this: Ptr) {
     const OFFSET: u32 = 0x94;
-    const FORWARD_TO_MEMBER_SET_STRING_TARGET: u32 = 0x0040_37f0;
-    e.call(
-        FORWARD_TO_MEMBER_SET_STRING_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), 0u32, 0u32],
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(this.addr().wrapping_add(OFFSET)),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
     );
 }
 
@@ -2430,12 +2440,16 @@ pub fn tesobjectrefr_forward_7(e: &mut Engine, key: u32) -> u32 {
 // Typed from 0057fef0
 pub fn bs_string_t_forward_to_member_string_set(e: &mut Engine, this: Ptr, text: u32) -> u32 {
     const OFFSET: u32 = 0x74;
-    const BS_STRING_T_FORWARD_TO_MEMBER_STRING_SET_TARGET: u32 = 0x0040_37f0;
-    e.call(
-        BS_STRING_T_FORWARD_TO_MEMBER_STRING_SET_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), text, 0u32],
-    )
-    .u32()
+    u32::from(engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(this.addr().wrapping_add(OFFSET)),
+            crate::word_as(text),
+            crate::word_as(0u32)
+        )
+    ))
 }
 
 // Typed from 00580080
@@ -3435,20 +3449,30 @@ pub fn tes_form_call_slot_28(e: &mut Engine, this: Ptr, value: u32) -> u8 {
 // Typed from 00619010
 pub fn run_forward_to_member_string_set(e: &mut Engine, this: Ptr, text: Ptr) {
     const OFFSET: u32 = 0x34;
-    const RUN_FORWARD_TO_MEMBER_STRING_SET_TARGET: u32 = 0x0040_37f0;
-    e.call(
-        RUN_FORWARD_TO_MEMBER_STRING_SET_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), text, 0u32],
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(this.addr().wrapping_add(OFFSET)),
+            crate::word_as(text),
+            crate::word_as(0u32)
+        )
     );
 }
 
 // Typed from 0061cfd0
 pub fn testopicinfo_forward_to_member_string_set(e: &mut Engine, this: Ptr, text: u32) {
     const OFFSET: u32 = 0x28;
-    const TESTOPICINFO_FORWARD_TO_MEMBER_STRING_SET_TARGET: u32 = 0x0040_37f0;
-    e.call(
-        TESTOPICINFO_FORWARD_TO_MEMBER_STRING_SET_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), text, 0u32],
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(this.addr().wrapping_add(OFFSET)),
+            crate::word_as(text),
+            crate::word_as(0u32)
+        )
     );
 }
 
@@ -3462,10 +3486,15 @@ pub fn spellitem_forward(e: &mut Engine, this: Ptr, wrapper: Ptr) -> Ptr {
 // Typed from 0061eb40
 pub fn testopicinfo_forward_to_member_string_set_2(e: &mut Engine, this: Ptr, text: Ptr) {
     const OFFSET: u32 = 0x18;
-    const TESTOPICINFO_FORWARD_TO_MEMBER_STRING_SET_2_TARGET: u32 = 0x0040_37f0;
-    e.call(
-        TESTOPICINFO_FORWARD_TO_MEMBER_STRING_SET_2_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), text, 0u32],
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(this.addr().wrapping_add(OFFSET)),
+            crate::word_as(text),
+            crate::word_as(0u32)
+        )
     );
 }
 
@@ -3904,10 +3933,14 @@ pub fn magic_shader_hit_effect_init_load_game(e: &mut Engine, this: Ptr, first: 
 
 // Typed from 0081d9d0
 pub fn magic_shader_hit_effect_init_load_game_ov2(e: &mut Engine, this: Ptr, buffer: Ptr) {
-    const MAGIC_SHADER_HIT_EFFECT_INIT_LOAD_GAME_OV2_TARGET: u32 = 0x0081_bf20;
-    e.call(
-        MAGIC_SHADER_HIT_EFFECT_INIT_LOAD_GAME_OV2_TARGET,
-        &args![this, buffer],
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0081_bf20,
+        crate::magic::effect_processing::magic_hit_effect_init_load_game_ov2(
+            e,
+            crate::word_as(this),
+            crate::word_as(buffer)
+        )
     );
 }
 
@@ -5290,12 +5323,16 @@ pub fn adjust_and_forward_29(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
 // Typed from 00a22640
 pub fn forward_to_member_string_set_text(e: &mut Engine, this: u32) -> u32 {
     const OFFSET: u32 = 0x38;
-    const FORWARD_TO_MEMBER_STRING_SET_TEXT_TARGET: u32 = 0x0040_37f0;
-    e.call(
-        FORWARD_TO_MEMBER_STRING_SET_TEXT_TARGET,
-        &args![this.wrapping_add(OFFSET), 0u32, 0u32],
-    )
-    .u32()
+    u32::from(engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(this.wrapping_add(OFFSET)),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
+    ))
 }
 
 // Typed from 00a25e00

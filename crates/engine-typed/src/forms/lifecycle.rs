@@ -785,7 +785,16 @@ pub fn tes_description_initialize_data_component(e: &mut Engine, this: Ptr) {
     const DESCRIPTION_TEXT: u32 = 0x011c_5498;
     const DESCRIPTION_OWNER: u32 = 0x011c_5490;
     const DESCRIPTION_OFFSET: u32 = 4;
-    e.call(0x0040_37f0, &args![DESCRIPTION_TEXT, 0u32, 0u32]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(DESCRIPTION_TEXT),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
+    );
     e.mem.set_u32(DESCRIPTION_OWNER, 0);
     e.mem
         .set_u32(this.addr().wrapping_add(DESCRIPTION_OFFSET), 0);
@@ -805,7 +814,16 @@ pub fn tes_enchantable_form_initialize_data_component(e: &mut Engine, this: Ptr)
 // Typed from 00489100
 pub fn tessoundfile_set_sound_file(e: &mut Engine, this: Ptr, text: Ptr) {
     const OFFSET_4: u32 = 4;
-    e.call(0x0040_37f0, &args![this.addr() + OFFSET_4, text, 0u32]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(this.addr() + OFFSET_4),
+            crate::word_as(text),
+            crate::word_as(0u32)
+        )
+    );
 }
 
 // Typed from 00489860
@@ -1999,8 +2017,26 @@ pub fn tesammo_construct(e: &mut Engine, this: Ptr) {
             crate::word_as(ARGUMENT_3_2)
         )
     );
-    e.call(0x0040_37f0, &args![base + FIELD_C4, 0u32, 0u32]);
-    e.call(0x0040_37f0, &args![base + FIELD_CC, 0u32, 0u32]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(base + FIELD_C4),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
+    );
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(base + FIELD_CC),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
+    );
 }
 
 // Typed from 00503a40
@@ -5133,9 +5169,15 @@ pub fn tesweatherlist_initialize_field_8(e: &mut Engine, this: Ptr) -> Ptr {
 // Typed from 00583330
 pub fn test_string_set(e: &mut Engine, this: Ptr, name: u32) -> bool {
     const FIELD_C0: u32 = 0xc0;
-    e.call(
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
         0x0040_37f0,
-        &args![this.addr().wrapping_add(FIELD_C0), name, 0u32],
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(this.addr().wrapping_add(FIELD_C0)),
+            crate::word_as(name),
+            crate::word_as(0u32)
+        )
     );
     true
 }
@@ -6093,7 +6135,16 @@ pub fn tessound_tessound(e: &mut Engine, this: Ptr) -> Ptr {
 // Typed from 005e2c10
 pub fn tessound_test_string_set(e: &mut Engine, this: Ptr, text: Ptr) -> bool {
     const FIELD_3C: u32 = 0x3c;
-    e.call(0x0040_37f0, &args![this.addr() + FIELD_3C, text, 0u32]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(this.addr() + FIELD_3C),
+            crate::word_as(text),
+            crate::word_as(0u32)
+        )
+    );
     true
 }
 
@@ -6433,7 +6484,16 @@ pub fn bgsquestobjective_query_string_length(e: &mut Engine, this: Ptr) -> u32 {
 pub fn bgsquestobjective_call_member_string_set(e: &mut Engine, this: Ptr, text: u32) {
     const C_DISPLAY_TEXT: u32 = 8;
     let string = this.byte_add(C_DISPLAY_TEXT);
-    e.call(0x0040_37f0, &args![string, text, 0u32]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(string),
+            crate::word_as(text),
+            crate::word_as(0u32)
+        )
+    );
 }
 
 // Typed from 005ed680
@@ -7206,7 +7266,16 @@ pub fn idle_anim_root_construct(e: &mut Engine, this: Ptr, path: Ptr) -> Ptr {
         0x0040_37b0,
         crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(base + ROOT_IDLE_DIR))
     );
-    e.call(0x0040_37f0, &args![base + ROOT_IDLE_DIR, path, 0u32]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(base + ROOT_IDLE_DIR),
+            crate::word_as(path),
+            crate::word_as(0u32)
+        )
+    );
     e.call(0x0086_4280, &args![this, 1u32]);
     e.call(0x0060_0ab0, &args![this, 1u32]);
     e.call(0x0086_4280, &args![base + ROOT_LOOSE_IDLE_ARRAY, 1u32]);

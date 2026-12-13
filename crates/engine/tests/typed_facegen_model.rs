@@ -832,6 +832,7 @@ fn facegen_model_load() {
         };
         vec![this, egm, 0, 0, egt, 0, 0]
     })
+    .goes_by_address(&[0x0040_37f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -854,6 +855,7 @@ fn facegen_model_load() {
         };
         vec![this, egt]
     })
+    .goes_by_address(&[0x0040_37f0])
     .run()
     .assert_same();
     Diff::new(entry!(0x0065_a840, model::texture_from_mesh_name(Ptr<_>)))
@@ -880,6 +882,7 @@ fn facegen_model_load() {
             e.mem.set_u32(MESH_NAME, name);
             vec![this]
         })
+        .goes_by_address(&[0x0040_37f0])
         .run()
         .assert_same();
 }
@@ -965,7 +968,7 @@ fn facegen_model_load_model_mesh() {
     .goes_by_address(BATCH_NATIVES)
     .family(&MODEL)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0049_02f0])
+    .goes_by_address(&[0x0049_02f0, 0x0040_37f0])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&[1, 0, 2]),

@@ -3098,7 +3098,16 @@ pub fn tescasinochips_invoke_form_copy_all_components(e: &mut Engine, this: Ptr,
         0x0055_9450,
         engine_core::typed::leaf::word_at_0(e, source + FIELD_94)
     );
-    e.call(0x0040_37f0, &args![this.addr() + FIELD_94, text, 0u32]);
+    engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_37f0,
+        crate::magic::effect_processing::bs_string_set(
+            e,
+            crate::word_as(this.addr() + FIELD_94),
+            crate::word_as(text),
+            crate::word_as(0u32)
+        )
+    );
 }
 
 // Typed from 005043b0

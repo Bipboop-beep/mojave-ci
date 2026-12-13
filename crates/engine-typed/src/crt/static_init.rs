@@ -13,8 +13,15 @@ fn start_animation(e: &mut Engine, global: u32) {
 }
 
 fn register_byte(e: &mut Engine, destination: u32, kind: u32, callback: u32) {
-    const REGISTER: u32 = 0x0040_3a70;
-    let value = e.call(REGISTER, &args![kind, callback]).u8();
+    let value = u8::from(engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_3a70,
+        crate::magic::effect_processing::get_shift(
+            e,
+            crate::word_as(kind),
+            crate::word_as(callback)
+        )
+    ));
     e.mem.set_u8(destination, value);
 }
 

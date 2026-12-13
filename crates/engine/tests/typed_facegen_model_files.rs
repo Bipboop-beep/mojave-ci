@@ -582,6 +582,7 @@ fn facegen_model_files_egm_file() {
             strings(e);
             vec![result_string(e), name(case.word(0)), case.word(1)]
         })
+        .goes_by_address(&[0x0040_37f0])
         .run()
         .assert_same();
 }
@@ -596,6 +597,7 @@ fn facegen_model_files_tri_file() {
             strings(e);
             vec![result_string(e), name(case.word(0)), case.word(1)]
         })
+        .goes_by_address(&[0x0040_37f0])
         .run()
         .assert_same();
 }
@@ -610,6 +612,7 @@ fn facegen_model_files_egt_file() {
             strings(e);
             vec![result_string(e), name(case.word(0))]
         })
+        .goes_by_address(&[0x0040_37f0])
         .run()
         .assert_same();
 }
@@ -624,6 +627,7 @@ fn facegen_model_files_nif_file() {
             strings(e);
             vec![result_string(e), name(case.word(0))]
         })
+        .goes_by_address(&[0x0040_37f0])
         .run()
         .assert_same();
 }
@@ -641,6 +645,7 @@ fn facegen_model_files_nif_before_underscore() {
         strings(e);
         vec![result_string(e), name(case.word(0))]
     })
+    .goes_by_address(&[0x0040_37f0])
     .run()
     .assert_same();
 }
@@ -657,6 +662,7 @@ fn facegen_model_files_low_lod_file() {
             e.mem.set_u32(FOUND_ON, case.word(1));
             vec![result_string(e), name(case.word(0))]
         })
+        .goes_by_address(&[0x0040_37f0])
         .run()
         .assert_same();
 }
@@ -687,6 +693,7 @@ fn facegen_model_files_nearest_detail_file() {
             name(case.word(2)),
         ]
     })
+    .goes_by_address(&[0x0040_37f0])
     .run()
     .assert_same();
 }
