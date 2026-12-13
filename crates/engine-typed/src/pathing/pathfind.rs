@@ -1120,7 +1120,7 @@ pub fn score_los_map(
                                 crate::cell_refs::queue::set_byte_39(
                                     e,
                                     los_map,
-                                    value.to_le_bytes()[0]
+                                    crate::crt::low_byte(value)
                                 );
                                 words los_map, value
                             );

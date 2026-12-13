@@ -2495,10 +2495,8 @@ fn word_literal(expr: &str) -> Option<u32> {
     }
 }
 
-/// A cast to a full word preserves the integer bits that `Arg::put` would push.
-/// Only drop it when it applies to the whole expression. Never strip a narrowing
-/// cast from the pushed side, even when the direct parameter reads just a byte.
-fn uncast_word(s: &str) -> &str {
+/// Only a full-word cast of the entire operand can be a widening.
+fn before_widening(s: &str) -> &str {
     wrapped(s, "u32::from")
         .or_else(|| {
             s.strip_suffix(" as u32")
@@ -2509,20 +2507,41 @@ fn uncast_word(s: &str) -> &str {
 }
 
 fn same_word(arg: &str, word: &str, parameter: &str) -> bool {
-    let mut value = arg;
-    if let Some(inner) = wrapped(arg, "crate::word_as").or_else(|| wrapped(arg, "word_as")) {
-        value = inner;
-    } else if parameter == "u8" {
-        value = wrapped(arg, "crate::crt::low_byte")
-            .or_else(|| arg.strip_suffix(".to_le_bytes()[0]"))
-            .unwrap_or(arg);
-    } else if parameter == "Ptr" || parameter.starts_with("Ptr<") {
-        value = wrapped(arg, "Ptr::new")
-            .or_else(|| wrapped(arg, "engine_core::Ptr::new"))
-            .or_else(|| arg.strip_suffix(".cast()"))
-            .unwrap_or(arg);
+    if arg == word {
+        return true;
     }
-    let (value, word) = (uncast_word(value), uncast_word(word));
+    let integer = matches!(
+        parameter,
+        "bool" | "u8" | "i8" | "u16" | "i16" | "u32" | "i32"
+    );
+    let base = parameter
+        .split_once('<')
+        .map_or(parameter, |(name, _)| name);
+    let pointer = base.rsplit("::").next() == Some("Ptr");
+    if !integer && !pointer && parameter != "f32" {
+        return false;
+    }
+    // The registration proves the type of the direct argument, not the input
+    // to word_as. That input could be a float. A direct cast could also have
+    // discarded the high word of a u64, shifting every following argument.
+    let value =
+        if let Some(inner) = wrapped(arg, "crate::word_as").or_else(|| wrapped(arg, "word_as")) {
+            inner
+        } else if pointer {
+            wrapped(arg, "Ptr::new")
+                .or_else(|| wrapped(arg, "engine_core::Ptr::new"))
+                .or_else(|| arg.strip_suffix(".cast()"))
+                .unwrap_or(arg)
+        } else if parameter == "u8" {
+            wrapped(arg, "crate::crt::low_byte").unwrap_or(arg)
+        } else {
+            arg
+        };
+    let word = if integer && value == arg {
+        before_widening(word)
+    } else {
+        word
+    };
     value == word || word_literal(value).is_some_and(|v| Some(v) == word_literal(word))
 }
 
@@ -2590,7 +2609,8 @@ fn word_mismatch(call: &str, registration: &Registration) -> Option<String> {
         else {
             return Some("write the raw argument slice with `&args![...]`".into());
         };
-        consumed.extend(arguments(values).into_iter().map(|v| (v, "u32")));
+        // The slice has no per-argument type information to prove a widening.
+        consumed.extend(arguments(values).into_iter().map(|v| (v, "&[u32]")));
     }
     if consumed.len() != words.len() {
         return Some(format!(
@@ -5563,12 +5583,18 @@ mod typed_rules {
     #[test]
     fn typed_call_keeps_the_width_of_register_words() {
         for (ty, call) in [
-            ("i32", "(e, size as i32); words size"),
+            ("i32", "(e, crate::word_as(size)); words size"),
+            ("i16", "(e, size); words size as i32"),
             ("u8", "(e, flag); words flag as u32"),
             ("u8", "(e, flag); registers u32::from(flag)"),
             ("bool", "(e, true); words 0x01u32"),
             ("u8", "(e, crate::crt::low_byte(flags)); registers flags"),
             ("Ptr", "(e, Ptr::new(0)); words 0u32"),
+            (
+                "engine_core::Ptr",
+                "(e, crate::word_as(block)); words block",
+            ),
+            ("f32", "(e, word_as(bits)); words bits"),
             (
                 "u32",
                 "(e, word_as({ let x = f(a, b); x })); words { let x = f(a, b); x }",
@@ -5587,6 +5613,28 @@ mod typed_rules {
             "(e, word_as(a) + f(b)); words a",
         ] {
             assert!(!call_findings("u8", call).is_empty(), "{call}");
+        }
+    }
+
+    #[test]
+    fn typed_call_does_not_confuse_conversion_with_pushing_the_same_bits() {
+        for (ty, call) in [
+            ("i32", "(e, size as i32); words size"),
+            ("u32", "(e, v as u32); words v"),
+            ("u32", "(e, word_as(v as u32)); words v"),
+            ("u8", "(e, v.to_le_bytes()[0]); words v"),
+            ("u64", "(e, v); registers v as u32"),
+            ("u64", "(e, 1); words 1u32"),
+            ("f64", "(e, v); words v as i32"),
+            ("f32", "(e, v); registers v as u32"),
+            ("u32", "(e, crate::word_as(v)); words v as u32"),
+            ("&[u32]", "(e, &args![v, w]); words v as u32, w"),
+            (
+                "run_manager::VarArgs",
+                "(e, crate::scripts::run_manager::VarArgs(vec![v as u32, w])); words v, w",
+            ),
+        ] {
+            assert!(!call_findings(ty, call).is_empty(), "{ty}: {call}");
         }
     }
 

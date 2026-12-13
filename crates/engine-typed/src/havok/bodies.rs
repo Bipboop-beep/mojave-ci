@@ -346,7 +346,7 @@ pub fn clear_count(e: &mut Engine, this: Ptr) {
     const COUNT: u32 = 4;
     let count = e.mem.u32(this.addr().wrapping_add(COUNT));
     let block = e.mem.u32(this.addr());
-    typed_call!(FAMILY, 0x0062_6790, empty_loop(e, block, count as i32); words block, count; unused 0u32);
+    typed_call!(FAMILY, 0x0062_6790, empty_loop(e, block, crate::word_as(count)); words block, count; unused 0u32);
     e.mem.set_u32(this.addr().wrapping_add(COUNT), 0);
 }
 
