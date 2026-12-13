@@ -7275,3 +7275,6 @@ fn scripts_dialogue_item_deleting_destructor_frees_on_bit_0() {
     .run()
     .assert_same();
 }
+
+#[path = "typed_scripts/parameter_commands.rs"]
+mod parameter_commands;

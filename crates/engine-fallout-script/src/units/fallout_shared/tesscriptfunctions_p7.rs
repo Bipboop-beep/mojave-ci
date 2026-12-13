@@ -1180,6 +1180,7 @@ pub fn fn_005d87a0(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([integer, first, second, third]) = parse_params(e, a, [0, 0, 0, 0]) else {
         return false;
     };
+    let [first, second, third] = [first, second, third].map(x87_quiet_bits);
     e.call(FN_004DE8E0, &args![integer, first, 0u32, second, third]);
     true
 }
