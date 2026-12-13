@@ -62,8 +62,6 @@ const PRINT_MESSAGE: u32 = 0x005b_5e40;
 const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 const HOTKEY_ENTRY: u32 = 0x004b_f4b0;
 const HOTKEY_ENTRIES: u32 = 0x004b_f660;
-const REMOVE_HOTKEY_ITEM: u32 = 0x004b_f330;
-const SET_HOTKEY_ITEM: u32 = 0x004b_f800;
 const ITEM_GET_WORN: u32 = 0x004b_ddd0;
 const GET_EQUIP_TYPE_ICON_FILENAME: u32 = 0x0047_9540;
 const GET_BIPED_MODEL: u32 = 0x0048_1090;
@@ -407,7 +405,16 @@ pub fn fn_007019e0(e: &mut Engine, this: Ptr, entry: u32) {
     let extra = first_extra_data(e, entry);
     if old != 0 {
         let hotkey = e.mem.i32(this.addr().wrapping_add(LAST_HIGHLIGHTED));
-        e.call(REMOVE_HOTKEY_ITEM, &args![inventory, old, hotkey]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_f330,
+            crate::forms::inventory_stacks::inventory_changes_remove_hot_key_item(
+                e,
+                crate::word_as(inventory),
+                crate::word_as(old),
+                hotkey
+            )
+        );
         if e.mem.u32(old.wrapping_add(8)) != 0 {
             let model = biped_model(e, old);
             if model != 0 {
@@ -426,7 +433,17 @@ pub fn fn_007019e0(e: &mut Engine, this: Ptr, entry: u32) {
         }
     }
     let hotkey = e.mem.i32(this.addr().wrapping_add(LAST_HIGHLIGHTED));
-    e.call(SET_HOTKEY_ITEM, &args![inventory, entry, extra, hotkey]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_f800,
+        crate::forms::inventory_stacks::inventory_changes_set_hot_key_item(
+            e,
+            crate::word_as(inventory),
+            crate::word_as(entry),
+            crate::word_as(extra),
+            hotkey
+        )
+    );
     if e.mem.u32(entry.wrapping_add(8)) != 0 {
         let model = biped_model(e, entry);
         if model != 0 {

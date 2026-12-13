@@ -1149,7 +1149,7 @@ pub fn middle_high_process_remove_and_attach_items(e: &mut Engine, this: Ptr, ob
         return;
     }
     engine_core::typed_call!(super::FAMILY, 0x008b_0b00, super::actor_reactions::reload_targets(e, crate::word_as(actor), 0u8); words actor, 0u32);
-    let worn = e.call(0x004c_8c10, &args![changes, ARGUMENT, 0u32]).u32();
+    let worn = engine_core::typed_call!(crate::forms::FAMILY, 0x004c_8c10, crate::forms::inventory_stacks::worn_item_at_slot(e, crate::word_as(changes), crate::word_as(ARGUMENT), 0u8); words changes, ARGUMENT, 0u32);
     e.vcall(p, SLOT, &args![worn, 0u32, 0u32]);
     engine_core::typed_call!(
         crate::refr_3d::FAMILY,

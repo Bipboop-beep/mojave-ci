@@ -218,9 +218,6 @@ const REQUIRED_EXPERIENCE: u32 = 0x0064_8b50;
 /// `004b71d0` (no arguments, `AL`: a byte of the manager's at `011d8a84` and a test of its
 /// object at `011d8c4c`).
 const MANAGER_STATE_TEST: u32 = 0x004b_71d0;
-/// The radiation meter's callees: `005c5420` (`ST0`), `004bd510` (cdecl, two floats, `ST0`: the
-/// first rounded up to a whole multiple of the second), the Pip-Boy's knob (`007f86f0`, `RET 0xc`).
-const ROUND_UP_TO_MULTIPLE: u32 = 0x004b_d510;
 /// The page's callees: `FORenderedMenu::TriggerBurst` (`RET 0xc`) and the list's data (`007d86c0`,
 /// `RET 8`).
 /// The names' compare (`00404dc0`, cdecl).
@@ -961,10 +958,11 @@ pub fn fn_007ddb00(e: &mut Engine, this: Ptr) {
     let shown = if f64::from(d) > constant(e, ZERO) && f64::from(d) < constant(e, ONE) {
         1.0
     } else {
-        super::narrow(
-            e.call(ROUND_UP_TO_MULTIPLE, &args![x87_quiet(d), 1.0f32])
-                .f64(),
-        )
+        super::narrow(f64::from(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_d510,
+            crate::forms::inventory_stacks::round_to_multiple(e, x87_quiet(d), 1.0f32)
+        )))
     };
     tile_set_float(e, root, USER_2, x87_quiet(shown));
     let rate = load_float(e, KNOB_RATE);
@@ -2175,10 +2173,11 @@ fn hardcore_meter(e: &mut Engine, this: Ptr, value: u32, trait_id: i32) {
     let shown = if f64::from(d) > constant(e, ZERO) && f64::from(d) < constant(e, ONE) {
         1.0
     } else {
-        super::narrow(
-            e.call(ROUND_UP_TO_MULTIPLE, &args![x87_quiet(d), 1.0f32])
-                .f64(),
-        )
+        super::narrow(f64::from(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_d510,
+            crate::forms::inventory_stacks::round_to_multiple(e, x87_quiet(d), 1.0f32)
+        )))
     };
     tile_set_float(
         e,

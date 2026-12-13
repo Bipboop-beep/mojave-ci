@@ -746,7 +746,16 @@ pub fn reload(e: &mut Engine, this: Ptr, weapon: u32, mode: i32, flag: u8) -> bo
     }
     let act = e.vcall(actor, 0x1e4, &[]).u32();
     let changes = e.call(0x004b_f220, &args![actor]).u32();
-    let item = e.call(0x004d_0650, &args![changes, ammo, 0u32]).u32();
+    let item = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004d_0650,
+        crate::forms::inventory_stacks::inventory_changes_get_inventory_item(
+            e,
+            crate::word_as(changes),
+            crate::word_as(ammo),
+            0u32
+        )
+    );
     let count = if item != 0 {
         typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, item))
     } else {

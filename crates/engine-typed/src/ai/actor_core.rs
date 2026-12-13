@@ -1492,7 +1492,11 @@ pub fn add_default_inventory(e: &mut Engine, this: Ptr) {
         extra_data::access::container_changes(e, list)
     );
     if changes != 0 {
-        e.call(0x004d_1960, &args![changes]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004d_1960,
+            crate::forms::inventory_stacks::collect_scripted_stacks(e, crate::word_as(changes))
+        );
     }
 }
 

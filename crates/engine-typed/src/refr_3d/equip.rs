@@ -316,7 +316,7 @@ pub fn tes_object_refr_remove_weapon(e: &mut Engine, this: Ptr) {
         crate::extra_data::access::container_changes(e, crate::word_as(extra))
     );
     if changes != 0 {
-        let entry = e.call(0x004c_8c10, &args![changes, 5u32, 0u32]).u32();
+        let entry = engine_core::typed_call!(crate::forms::FAMILY, 0x004c_8c10, crate::forms::inventory_stacks::worn_item_at_slot(e, crate::word_as(changes), crate::word_as(5u32), 0u8); words changes, 5u32, 0u32);
         if entry != 0 {
             worn_form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, entry));
             typed_call!(

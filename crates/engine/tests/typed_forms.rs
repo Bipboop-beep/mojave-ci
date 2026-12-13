@@ -210,7 +210,7 @@ const SAVE_KIND_AT: u32 = 0x17;
 const HANDLER_NO_IDS: u32 = 0x620;
 
 /// Every callee answered by a word of its own.
-const ANSWERED: [u32; 78] = [
+const ANSWERED: [u32; 75] = [
     0x0047_0470, // the source file list's destructor
     0x0046_ffb0, // and its wrapper
     0x0048_6b80, // the form array's remove
@@ -265,9 +265,6 @@ const ANSWERED: [u32; 78] = [
     0x005a_bf60,
     0x0041_9f80,
     0x004b_f220, // the actor base data's callee
-    0x004d_1440, // the actor base data's callee
-    0x004d_1610, // the actor base data's callee
-    0x004d_1960, // the actor base data's callee
     0x006e_b820, // the actor base data's callee
     0x006e_bd10, // the actor base data's callee
     0x0087_f9f0, // the actor base data's callee
@@ -2844,9 +2841,6 @@ fn actor_world(e: &mut Engine) {
         0x005a_bf60,
         0x0041_9f80,
         0x004b_f220,
-        0x004d_1440,
-        0x004d_1610,
-        0x004d_1960,
         0x006e_b820,
         0x006e_bd10,
         0x0087_f9f0,
@@ -3406,8 +3400,9 @@ fn abd_apply_template() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .actor()
-    .translation_calls_plainly(&[0x00ed_4563])
+    .translation_calls_plainly(&[0x00ed_4563, 0x004b_ffb0])
     .goes_by_address(&[0x0042_14f0, 0x0042_1c30, 0x0043_d4d0, 0x008d_6f30])
+    .goes_by_address(&[0x004b_ffb0, 0x00ec_7d40])
     .goes_by_address(&[0x005a_bf60])
     .goes_by_address(&[0x005d_43c0])
     .goes_by_address(&[0x0048_3710, 0x0096_a2d0])
@@ -3440,6 +3435,9 @@ fn apply_template_world(e: &mut Engine, words: [u32; 4]) -> Vec<u32> {
         leveled_template(e, c);
     }
     let created = actor_data(e, 8) - 0x30;
+    // `CreateFormOfType` makes a form of the base's type (0x2a, a `TESNPC`), whose container (+0x64)
+    // the inventory passes reach: an empty one.
+    e.mem.set_u8(created + 4, 0x2a);
     let actor = match words[1] {
         0 => 0,
         kind => {
@@ -3488,11 +3486,17 @@ fn apply_template_world(e: &mut Engine, words: [u32; 4]) -> Vec<u32> {
     let flag = words[2];
     e.mem.set_u32(SLOT_ANSWERS + 0xfc, flag);
     e.mem.set_u32(SLOT_ANSWERS + 0x100, flag);
-    // The inventory changes: their list (the first word) empty or not (`0042cde0`).
+    // The inventory changes: the actor's, so the native passes over them (`004d1440`, `004d1610`,
+    // `004d1960`) reach its base form's container; their list (the first word) empty or holding an
+    // item change of no form (`0042cde0`).
     let changes = e.mem.alloc(8);
     let list = e.mem.alloc(8);
     e.mem.set_u32(changes, list);
-    e.mem.set_u32(list, u32::from(words[3] == 0));
+    e.mem.set_u32(changes + 4, actor);
+    if words[3] == 0 {
+        let item_change = e.mem.alloc(0xc);
+        e.mem.set_u32(list, item_change);
+    }
     set_answer(e, 0x004b_f220, changes);
     if words[3] != 0 {
         let handler = e.mem.alloc(8);

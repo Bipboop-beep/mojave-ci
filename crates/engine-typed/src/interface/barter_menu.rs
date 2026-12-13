@@ -783,7 +783,6 @@ const MANAGER_PLAY_MENU_SOUND: u32 = 0x0071_7280;
 const GET_TOPIC: u32 = 0x0061_a2d0;
 const CONSOLE_PRINT: u32 = 0x0070_3c00;
 const SHOW_MESSAGE_BOX: u32 = 0x0070_3e80;
-const INVENTORY_GET_GOLD_AMOUNT: u32 = 0x004c_b320;
 /// `_snprintf`-like formatter (`00406d00`, cdecl, variadic) and copier (`00406d30`,
 /// cdecl, three words).
 const FORMAT_TEXT: u32 = 0x0040_6d00;
@@ -847,8 +846,6 @@ const SET_ACTION_FLAG: u32 = 0x005a_c750;
 const REMOVE_ITEM_BARTER_CONTAINER: u32 = 0x0046_f640;
 /// `MiscStatManager::ModVal` (`004d5e10`, cdecl, two words).
 const MISC_STAT_MOD_VAL: u32 = 0x004d_5e10;
-/// The `ItemChange` destructor (`004bc5f0`).
-const ITEM_CHANGE_DESTRUCT: u32 = 0x004b_c5f0;
 /// `InventoryChanges::RemoveGold` (`004cb4b0`, `RET 0xc`) and
 /// `InventoryChanges::GetObjectCount` (`004c8f30`, `RET 4`).
 const INVENTORY_REMOVE_GOLD: u32 = 0x004c_b4b0;
@@ -1564,7 +1561,14 @@ pub fn barter_menu_update_caps_labels(e: &mut Engine, this: Ptr<BarterMenu>) {
         0x0074_0960,
         crate::interface::caravan_menu::fn_00740960(e, crate::word_as(handler))
     );
-    let caps = e.call(INVENTORY_GET_GOLD_AMOUNT, &args![container]).i32();
+    let caps = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004c_b320,
+        crate::forms::inventory_stacks::inventory_changes_get_gold_amount(
+            e,
+            crate::word_as(container)
+        )
+    );
     e.set(this, BarterMenu::iVendorCaps, caps);
     // The frame below `EBP`: the buffer is at `EBP - 0x48`.
     e.with_stack(0x48, |e, frame| {
@@ -3361,7 +3365,11 @@ fn complete_transaction_body(e: &mut Engine, this: Ptr<BarterMenu>, base: u32) {
                 );
             }
             play_transaction_sound(e, CAPS_UP_SOUND);
-            e.call(ITEM_CHANGE_DESTRUCT, &args![change]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_c5f0,
+                crate::forms::inventory_stacks::release_extra_list(e, crate::word_as(change))
+            );
         });
     } else if amount < zero {
         let player = e.global::<u32>(PLAYER);
@@ -3650,7 +3658,15 @@ fn page_step(e: &mut Engine, this: Ptr<ListBox>, up: bool) -> i32 {
         )
     ));
     let step = x87_store32(x87_div(numerator, delta));
-    let rounded = e.call(ROUND_PAIR, &args![step, x87_store32(1.0)]).f64();
+    let rounded = f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_d510,
+        crate::forms::inventory_stacks::round_to_multiple(
+            e,
+            crate::word_as(step),
+            crate::word_as(x87_store32(1.0))
+        )
+    ));
     engine_core::abi::RetVal::into_ret(typed_call!(
         crate::crt::FAMILY,
         0x00ec_62c0,

@@ -3508,7 +3508,6 @@ fn inventory_load_stack_buffer() {
         inventory_stacks::load_stack_buffer(Ptr<ItemChange>, u32)
     ))
     .goes_by_address(INVENTORY_CALLS)
-    .translation_calls_plainly(&[0x004b_c780])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -3550,7 +3549,6 @@ fn inventory_destroy_inventory() {
         inventory_stacks::destroy_inventory(Ptr<InventoryChanges>)
     ))
     .goes_by_address(INVENTORY_CALLS)
-    .translation_calls_plainly(&[0x004b_c780])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_destructor_body_deletes_every_change_and_the_list(e))
@@ -3600,7 +3598,6 @@ fn inventory_inventory_changes_set_hot_key_item() {
         0x004b_c550,
         0x004b_c8f0,
         0x004b_ddd0,
-        0x004b_f330,
         0x004b_fb30,
         0x004b_fb70,
         0x004b_fba0,
@@ -3695,7 +3692,7 @@ fn inventory_remove_form_type() {
         inventory_stacks::remove_form_type(Ptr<InventoryChanges>, u32, u8, i32)
     ))
     .goes_by_address(INVENTORY_CALLS)
-    .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0, 0x004c_37d0, 0x004c_6ba0])
+    .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0, 0x004c_37d0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -3765,7 +3762,7 @@ fn inventory_worn_item_at_slot() {
         inventory_stacks::worn_item_at_slot(Ptr<InventoryChanges>, i32, u8) -> u32
     ))
     .goes_by_address(INVENTORY_CALLS)
-    .translation_calls_plainly(&[0x004b_cb70, 0x004b_ddd0, 0x004b_e3d0])
+    .translation_calls_plainly(&[0x004b_cb70, 0x004b_ddd0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -3893,7 +3890,6 @@ fn inventory_inventory_changes_duplicate_all_items() {
     .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[
         0x004b_c550,
-        0x004b_cd10,
         0x004b_de40,
         0x004b_f220,
         0x004b_fba0,
@@ -4054,7 +4050,7 @@ fn inventory_collect_leveled_objects() {
         inventory_stacks::collect_leveled_objects(Ptr<InventoryChanges>)
     ))
     .goes_by_address(INVENTORY_CALLS)
-    .translation_calls_plainly(&[0x004b_ffb0, 0x004d_1380])
+    .translation_calls_plainly(&[0x004b_ffb0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4146,7 +4142,6 @@ fn inventory_inventory_save_size() {
         inventory_stacks::inventory_save_size(Ptr<InventoryChanges>) -> u16
     ))
     .goes_by_address(INVENTORY_CALLS)
-    .translation_calls_plainly(&[0x004b_e5a0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4166,7 +4161,6 @@ fn inventory_save_entries() {
         inventory_stacks::save_entries(Ptr<InventoryChanges>)
     ))
     .goes_by_address(INVENTORY_CALLS)
-    .translation_calls_plainly(&[0x004b_e6f0])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4200,7 +4194,6 @@ fn inventory_load_inventory_buffer() {
         inventory_stacks::load_inventory_buffer(Ptr<InventoryChanges>, u32)
     ))
     .goes_by_address(INVENTORY_CALLS)
-    .translation_calls_plainly(&[0x004b_c780, 0x004b_ee00])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4234,7 +4227,7 @@ fn inventory_visit_item_stacks() {
         inventory_stacks::visit_item_stacks(Ptr<InventoryChanges>, u32, u32, u32) -> i32
     ))
     .goes_by_address(INVENTORY_CALLS)
-    .translation_calls_plainly(&[0x004b_c5f0, 0x004b_fba0, 0x004b_ffb0])
+    .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {

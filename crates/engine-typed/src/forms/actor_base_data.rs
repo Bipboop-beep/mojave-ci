@@ -68,9 +68,6 @@ const TEXT_LOAD_UNDERRUN_PLAIN: u32 = 0x0101_5440;
 const TEXT_LOAD_UNDERRUN_FORM: u32 = 0x0101_5500;
 const LEVEL_SOURCE_OBJECT: u32 = 0x011d_ea3c;
 const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
-const INVENTORY_CHANGES_STEP_A: u32 = 0x004d_1440;
-const INVENTORY_CHANGES_STEP_B: u32 = 0x004d_1610;
-const INVENTORY_CHANGES_STEP_C: u32 = 0x004d_1960;
 const GET_CHANGE: u32 = 0x0084_a6d0;
 const KARMA_ACTOR_VALUE: u32 = 0x17;
 const TES_ACTOR_BASE_DATA_VTABLE: u32 = 0x0101_b0dc;
@@ -621,9 +618,21 @@ pub fn apply_template(e: &mut Engine, this: u32, actor: u32) {
             cell_refs::script::init_script(e, actor)
         );
         let changes = e.call(GET_INVENTORY_CHANGES, &args![actor]).u32();
-        e.call(INVENTORY_CHANGES_STEP_A, &args![changes]);
-        e.call(INVENTORY_CHANGES_STEP_B, &args![changes]);
-        e.call(INVENTORY_CHANGES_STEP_C, &args![changes]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004d_1440,
+            crate::forms::inventory_stacks::collect_leveled_objects(e, crate::word_as(changes))
+        );
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004d_1610,
+            crate::forms::inventory_stacks::convert_container_objects(e, crate::word_as(changes))
+        );
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004d_1960,
+            crate::forms::inventory_stacks::collect_scripted_stacks(e, crate::word_as(changes))
+        );
         // `0042cde0`: the list its first word points at holds no item and no next node.
         let list = e.mem.u32(changes);
         if e.mem.u32(list.wrapping_add(4)) == 0 && e.mem.u32(list) == 0 {

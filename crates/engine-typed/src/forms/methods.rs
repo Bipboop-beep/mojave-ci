@@ -441,7 +441,14 @@ pub fn tes_data_handler_clear_barter_container(e: &mut Engine, this: Ptr) {
     const P_BARTER_CONTAINER: u32 = 0x628;
     let container = Ptr::<()>::new(e.mem.u32(this.byte_add(P_BARTER_CONTAINER).addr()));
     if !container.is_null() {
-        e.call(0x004d_3660, &args![container]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004d_3660,
+            crate::forms::inventory_stacks::inventory_changes_clear_all_change_items(
+                e,
+                crate::word_as(container)
+            )
+        );
     }
 }
 
@@ -450,7 +457,14 @@ pub fn tesdatahandler_invoke_inventory_changes_clear_all(e: &mut Engine, this: P
     const P_RECIPE_CONTAINER: u32 = 0x62c;
     let container = Ptr::<()>::new(e.mem.u32(this.byte_add(P_RECIPE_CONTAINER).addr()));
     if !container.is_null() {
-        e.call(0x004d_3660, &args![container]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004d_3660,
+            crate::forms::inventory_stacks::inventory_changes_clear_all_change_items(
+                e,
+                crate::word_as(container)
+            )
+        );
     }
 }
 

@@ -67,7 +67,6 @@ const EXTRA_LIST_SET_EVENT_LIST: u32 = 0x0041_9f80;
 /// The reference's inventory changes (`cdecl(reference)`, made when there are none) and their
 /// scripts' set-up (`thiscall(changes)`).
 const INVENTORY_CHANGES: u32 = 0x004b_f220;
-const INVENTORY_CHANGES_INIT_SCRIPTS: u32 = 0x004d_1960;
 /// The base form types with a container: `TESObjectCONT` (its component at +0x30) and the actor
 /// bases `TESNPC` and `TESCreature` (+0x64).
 const FORM_TYPE_CONTAINER: u8 = 0x1b;
@@ -145,7 +144,11 @@ fn set_up(e: &mut Engine, reference: u32, list: u32) {
     }
     if typed_call!(FAMILY, 0x0055_d310, has_container(e, reference)) != 0 {
         let changes = e.call(INVENTORY_CHANGES, &args![reference]).u32();
-        e.call(INVENTORY_CHANGES_INIT_SCRIPTS, &args![changes]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004d_1960,
+            crate::forms::inventory_stacks::collect_scripted_stacks(e, crate::word_as(changes))
+        );
     }
 }
 

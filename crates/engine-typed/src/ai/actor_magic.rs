@@ -126,7 +126,6 @@ const SPELL_LIST_HAS: u32 = 0x0048_d830;
 const SPELL_LIST_REMOVE: u32 = 0x0048_d8d0;
 const FIRST_NODE: u32 = 0x0071_7e50;
 const INVENTORY_CHANGES: u32 = 0x004b_f220;
-const WORN_ITEM: u32 = 0x004c_8c10;
 
 /// A double constant of the exe (a memory operand of an x87 instruction).
 fn double_at(e: &Engine, at: u32) -> f64 {
@@ -261,7 +260,7 @@ fn for_each_worn_enchantment(
     let changes = e.call(INVENTORY_CHANGES, &args![actor]).u32();
     for index in 0..5u32 {
         let slot = e.mem.u32(WORN_SLOT_TABLE.wrapping_add(4 * index));
-        let worn = e.call(WORN_ITEM, &args![changes, slot, 0u32]).u32();
+        let worn = engine_core::typed_call!(crate::forms::FAMILY, 0x004c_8c10, crate::forms::inventory_stacks::worn_item_at_slot(e, crate::word_as(changes), crate::word_as(slot), 0u8); words changes, slot, 0u32);
         let part = if worn != 0 {
             let form = word_at_8(e, worn);
             enchantable(e, form)
@@ -672,7 +671,7 @@ pub fn cast_permanent_magic(e: &mut Engine, this: Ptr, from_worn_items: bool) {
         let changes = e.call(INVENTORY_CHANGES, &args![this]).u32();
         let mut taken = [0u32; WORN_SLOTS as usize];
         for slot in 0..WORN_SLOTS {
-            let worn = e.call(WORN_ITEM, &args![changes, slot, 0u32]).u32();
+            let worn = engine_core::typed_call!(crate::forms::FAMILY, 0x004c_8c10, crate::forms::inventory_stacks::worn_item_at_slot(e, crate::word_as(changes), crate::word_as(slot), 0u8); words changes, slot, 0u32);
             let part = if worn != 0 {
                 let form = word_at_8(e, worn);
                 enchantable(e, form)

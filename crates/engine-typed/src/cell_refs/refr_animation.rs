@@ -83,7 +83,6 @@ const MAP: u32 = 0x011c_a0e0;
 /// The base form's slot 0x94, and the inventory changes (`004bf220`, cdecl) and their test.
 const SLOT_BASE_94: u32 = 0x94;
 const INVENTORY_CHANGES: u32 = 0x004b_f220;
-const INVENTORY_TEST: u32 = 0x004d_0490;
 /// A 3D object's slot 0xc (its node, or 0).
 const SLOT_AS_NODE: u32 = 0xc;
 
@@ -165,7 +164,6 @@ const CONTROLLER_FLAG_40: u16 = 0x40;
 /// state, the player's biped, the drawn test, the controller of type `011f36bc` the 3D gives.
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
 const LOADING_POINTER: u32 = 0x011d_df38;
-const INVENTORY_WORN: u32 = 0x004c_8c10;
 const WORN_SLOT: u32 = 5;
 const PLAYER_REFERENCE: u32 = 0x0047_b200;
 const ACTOR_NAME_TEXT: u32 = 0x0055_d520;
@@ -544,7 +542,11 @@ pub fn has_script_or_inventory(e: &mut Engine, this: u32) -> u8 {
     }
     if typed_call!(FAMILY, 0x0055_d310, super::script::has_container(e, this)) != 0 {
         let changes = e.call(INVENTORY_CHANGES, &args![this]).u32();
-        return e.call(INVENTORY_TEST, &args![changes]).u8();
+        return u8::from(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004d_0490,
+            crate::forms::inventory_stacks::find_scripted_item(e, crate::word_as(changes))
+        ));
     }
     0
 }
@@ -1037,15 +1039,13 @@ fn actor_state(e: &mut Engine, this: u32, actor: u32, biped: u32, animation: u32
     if process != 0 && this != e.global::<u32>(PLAYER_POINTER) && !loading(e) {
         let changes = e.call(INVENTORY_CHANGES, &args![this]).u32();
         let worn = if changes != 0 {
-            e.call(INVENTORY_WORN, &args![changes, WORN_SLOT, 0u32])
-                .u32()
+            engine_core::typed_call!(crate::forms::FAMILY, 0x004c_8c10, crate::forms::inventory_stacks::worn_item_at_slot(e, crate::word_as(changes), crate::word_as(WORN_SLOT), 0u8); words changes, WORN_SLOT, 0u32)
         } else {
             0
         };
         let worn_flags = if worn != 0 { form_flags(e, worn) } else { 0 };
         let worn_again = if changes != 0 {
-            e.call(INVENTORY_WORN, &args![changes, WORN_SLOT, 0u32])
-                .u32()
+            engine_core::typed_call!(crate::forms::FAMILY, 0x004c_8c10, crate::forms::inventory_stacks::worn_item_at_slot(e, crate::word_as(changes), crate::word_as(WORN_SLOT), 0u8); words changes, WORN_SLOT, 0u32)
         } else {
             0
         };

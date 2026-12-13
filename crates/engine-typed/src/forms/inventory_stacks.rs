@@ -1,5 +1,7 @@
 use engine_core::prelude::*;
 use engine_core::types::NiTMap;
+
+use super::actor_base_data::{node_item, node_next};
 crate::image! {
     pub struct ItemChange / StackImage: 0x0c {
         0x00 extra_lists: Ptr,
@@ -91,13 +93,6 @@ const USE_SAVE_GAME_BLOCKS: u32 = 0x0086_2110;
 const WEAPON_MOD_ACTION: u32 = 0x180;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 
-fn list_item(e: &mut Engine, node: u32) -> u32 {
-    let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-    e.mem.u32(slot)
-}
-fn list_next(e: &mut Engine, node: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node))
-}
 fn announce_removed_item(e: &mut Engine, form: u32, extra: u32) {
     e.with_stack(0x120, |e, frame| {
         let text_object = frame.addr();
@@ -245,9 +240,9 @@ fn copy_lists_for_duplicate(e: &mut Engine, entry: u32, new_item: u32, keep_scri
         return;
     }
     let mut node = e.mem.u32(entry);
-    while node != 0 && list_item(e, node) != 0 {
+    while node != 0 && node_item(e, node) != 0 {
         let copy = new_extra_list(e);
-        let source = list_item(e, node);
+        let source = node_item(e, node);
         let mut script_data = 0u32;
         if keep_script {
             script_data = engine_core::typed_call!(crate::dispatch::FAMILY, 0x0041_0220, crate::dispatch::extra::get_extra_data(e, crate::word_as(source), crate::word_as(0xdu32)); words source, 0xdu32).addr();
@@ -255,12 +250,12 @@ fn copy_lists_for_duplicate(e: &mut Engine, entry: u32, new_item: u32, keep_scri
                 engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0041_0020, crate::cell_refs::extra_list::remove_extra(e, crate::word_as(source), crate::word_as(script_data), false); words source, script_data, 0u32);
             }
         }
-        let source = list_item(e, node);
+        let source = node_item(e, node);
         engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_21e0, crate::extra_data::copy::copy_list_for_container(e, crate::word_as(copy), crate::word_as(source), true); words copy, source, 1u32);
         let target = e.mem.u32(new_item);
         list_call_with_item(e, LIST_ADD_TAIL, target, copy);
         if keep_script && script_data != 0 {
-            let source = list_item(e, node);
+            let source = node_item(e, node);
             engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0040_ff60,
@@ -271,7 +266,7 @@ fn copy_lists_for_duplicate(e: &mut Engine, entry: u32, new_item: u32, keep_scri
                 )
             );
         }
-        node = list_next(e, node);
+        node = node_next(e, node);
     }
 }
 
@@ -315,13 +310,13 @@ fn find_object_by_kind(
     let container = typed_call!(crate::dispatch::FAMILY, 0x004b_ffb0, crate::dispatch::refs::container_of(e,crate::word_as(this)); inline);
     let mut node = e.call(CONTAINER_OBJECT_LIST, &args![container]).u32();
     let mut found = 0u32;
-    while node != 0 && found == 0 && list_item(e, node) != 0 {
-        let object = list_item(e, node);
+    while node != 0 && found == 0 && node_item(e, node) != 0 {
+        let object = node_item(e, node);
         found = e.mem.u32(object + 4);
         if found != 0 && matches(e, found) {
             let entry = typed_call!(crate::dispatch::FAMILY, 0x004b_fba0, crate::dispatch::refs::entry_for(e,crate::word_as(this),crate::word_as(found),crate::word_as(1),crate::word_as(0)); inline);
             let object_count = {
-                let object = list_item(e, node);
+                let object = node_item(e, node);
                 e.mem.u32(object)
             };
             if entry == 0 {
@@ -335,16 +330,16 @@ fn find_object_by_kind(
         } else {
             found = 0;
         }
-        node = list_next(e, node);
+        node = node_next(e, node);
     }
     let mut node = e.get(this, InventoryChanges::changes).addr();
-    while node != 0 && found == 0 && list_item(e, node) != 0 {
-        let item = list_item(e, node);
+    while node != 0 && found == 0 && node_item(e, node) != 0 {
+        let item = node_item(e, node);
         found = e.mem.u32(item + 8);
         if found != 0 && matches(e, found) {
             let container = typed_call!(crate::dispatch::FAMILY, 0x004b_ffb0, crate::dispatch::refs::container_of(e,crate::word_as(this)); inline);
             if !e.call(CONTAINER_HAS_FORM, &args![container, found]).bool() {
-                let item = list_item(e, node);
+                let item = node_item(e, node);
                 let number = entry_number(e, item);
                 if number > 0 {
                     e.mem.set_u32(count, number as u32);
@@ -353,7 +348,7 @@ fn find_object_by_kind(
         } else {
             found = 0;
         }
-        node = list_next(e, node);
+        node = node_next(e, node);
     }
     found
 }
@@ -453,11 +448,11 @@ fn lists_hold_no(e: &mut Engine, changes: u32, entry: u32, extra: u32, unlisted:
         let other = typed_call!(crate::dispatch::FAMILY, 0x004b_fba0, crate::dispatch::refs::entry_for(e,crate::word_as(Ptr::<()>::new(changes)),crate::word_as(form),crate::word_as(1),crate::word_as(0)); inline);
         if other != 0 && typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, other)) != 0 {
             let mut cursor = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, other));
-            while cursor != 0 && list_item(e, cursor) != 0 && unlisted {
-                if list_item(e, cursor) == extra {
+            while cursor != 0 && node_item(e, cursor) != 0 && unlisted {
+                if node_item(e, cursor) == extra {
                     unlisted = false;
                 } else {
-                    cursor = list_next(e, cursor);
+                    cursor = node_next(e, cursor);
                 }
             }
         }
@@ -615,7 +610,7 @@ fn reference_extra_list(e: &mut Engine, reference: u32) -> u32 {
 }
 
 fn reseat_node(e: &mut Engine, this: Ptr<InventoryChanges>, node: u32, saved_next: u32) -> u32 {
-    let next = list_next(e, node);
+    let next = node_next(e, node);
     if saved_next == next {
         saved_next
     } else {
@@ -626,13 +621,13 @@ fn reseat_node(e: &mut Engine, this: Ptr<InventoryChanges>, node: u32, saved_nex
 fn run_script_for_lists_of_entry(e: &mut Engine, entry: u32, script: u32) -> i32 {
     let mut ran = 0;
     let mut cursor = e.mem.u32(entry);
-    while cursor != 0 && list_item(e, cursor) != 0 {
-        let extra = list_item(e, cursor);
+    while cursor != 0 && node_item(e, cursor) != 0 {
+        let extra = node_item(e, cursor);
         if extra != 0 {
             run_script_on_temporary_reference(e, script, extra);
             ran += 1;
         }
-        cursor = list_next(e, cursor);
+        cursor = node_next(e, cursor);
     }
     ran
 }
@@ -668,8 +663,8 @@ fn script_lists_of_entry(e: &mut Engine, entry: u32, script: u32) -> i32 {
         e.mem.set_u32(entry, node);
     } else {
         let mut cursor = e.mem.u32(entry);
-        while cursor != 0 && list_item(e, cursor) != 0 {
-            let extra = list_item(e, cursor);
+        while cursor != 0 && node_item(e, cursor) != 0 {
+            let extra = node_item(e, cursor);
             if extra != 0
                 && engine_core::typed_call!(
                     crate::extra_data::FAMILY,
@@ -680,7 +675,7 @@ fn script_lists_of_entry(e: &mut Engine, entry: u32, script: u32) -> i32 {
                 give_script_to_list(e, extra, script);
                 given += 1;
             }
-            cursor = list_next(e, cursor);
+            cursor = node_next(e, cursor);
         }
     }
     given
@@ -815,7 +810,7 @@ pub fn copy_item_change(
     e.set(this, ItemChange::extra_lists, Ptr::new(node));
     let mut cursor = list_head(e, other);
     while cursor != 0 {
-        let source = list_item(e, cursor);
+        let source = node_item(e, cursor);
         if source == 0 {
             break;
         }
@@ -831,7 +826,7 @@ pub fn copy_item_change(
         );
         let list = list_head(e, this);
         list_call_with_item(e, LIST_ADD_TAIL, list, copy);
-        cursor = list_next(e, cursor);
+        cursor = node_next(e, cursor);
     }
     let number = e.get(other, ItemChange::count);
     e.set(this, ItemChange::count, number);
@@ -842,14 +837,14 @@ pub fn copy_item_change(
 pub fn item_change_delete_all_extra(e: &mut Engine, this: Ptr<ItemChange>) {
     let mut cursor = list_head(e, this);
     while cursor != 0 {
-        let extra = list_item(e, cursor);
+        let extra = node_item(e, cursor);
         if extra == 0 {
             break;
         }
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0040_fae0, crate::cell_refs::extra_list::remove_all(e, crate::word_as(extra), true); words extra, 1u32);
         list_call_with_item(e, LIST_REMOVE, cursor, extra);
         delete_object(e, extra);
-        cursor = list_next(e, cursor);
+        cursor = node_next(e, cursor);
     }
 }
 
@@ -864,13 +859,13 @@ pub fn share_extra_lists(e: &mut Engine, this: Ptr<ItemChange>, other: Ptr<ItemC
     e.set(this, ItemChange::extra_lists, Ptr::new(node));
     let mut cursor = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, other));
     while cursor != 0 {
-        let item = list_item(e, cursor);
+        let item = node_item(e, cursor);
         if item == 0 {
             break;
         }
         let list = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, this));
         list_call_with_item(e, LIST_ADD, list, item);
-        cursor = list_next(e, cursor);
+        cursor = node_next(e, cursor);
     }
 }
 
@@ -879,7 +874,7 @@ pub fn item_change_get_extra_total_default_count(e: &mut Engine, this: Ptr<ItemC
     let mut cursor = list_head(e, this);
     let mut total = 0i32;
     while cursor != 0 {
-        let extra = list_item(e, cursor);
+        let extra = node_item(e, cursor);
         if extra == 0 {
             break;
         }
@@ -892,7 +887,7 @@ pub fn item_change_get_extra_total_default_count(e: &mut Engine, this: Ptr<ItemC
             ) as i16;
             total += count as i32;
         }
-        cursor = list_next(e, cursor);
+        cursor = node_next(e, cursor);
         if engine_core::typed_call!(
             crate::forms::FAMILY,
             0x004b_ca60,
@@ -916,7 +911,7 @@ pub fn item_change_get_amount_non_default_extra(e: &mut Engine, this: Ptr<ItemCh
     let mut cursor = list_head(e, this);
     let mut total = 0i32;
     while cursor != 0 {
-        let extra = list_item(e, cursor);
+        let extra = node_item(e, cursor);
         if extra == 0 {
             break;
         }
@@ -929,7 +924,7 @@ pub fn item_change_get_amount_non_default_extra(e: &mut Engine, this: Ptr<ItemCh
         if !is_default && count > 0 {
             total += 1;
         }
-        cursor = list_next(e, cursor);
+        cursor = node_next(e, cursor);
         if engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0040_fe20,
@@ -957,7 +952,7 @@ pub fn item_change_remove_leveled_item_extra(e: &mut Engine, this: Ptr<ItemChang
     let mut cursor = list_head(e, this);
     let mut removed = 0u32;
     while cursor != 0 {
-        let extra = list_item(e, cursor);
+        let extra = node_item(e, cursor);
         if extra == 0 {
             break;
         }
@@ -986,7 +981,7 @@ pub fn item_change_remove_leveled_item_extra(e: &mut Engine, this: Ptr<ItemChang
             }
             cursor = list_head(e, this);
         }
-        cursor = list_next(e, cursor);
+        cursor = node_next(e, cursor);
     }
     removed
 }
@@ -1056,7 +1051,7 @@ pub fn item_change_set_item_health(
         }
         let mut cursor = list;
         while cursor != 0 {
-            let item = list_item(e, cursor);
+            let item = node_item(e, cursor);
             if item == 0 {
                 break;
             }
@@ -1072,7 +1067,7 @@ pub fn item_change_set_item_health(
                 );
                 return;
             }
-            cursor = list_next(e, cursor);
+            cursor = node_next(e, cursor);
         }
         let new_extra = new_extra_list(e);
         engine_core::typed_call!(
@@ -1089,7 +1084,7 @@ pub fn item_change_set_item_health(
     } else {
         let mut cursor = list_head(e, this);
         while cursor != 0 {
-            let item = list_item(e, cursor);
+            let item = node_item(e, cursor);
             if item == 0 {
                 break;
             }
@@ -1122,7 +1117,7 @@ pub fn item_change_set_item_health(
                 }
                 return;
             }
-            cursor = list_next(e, cursor);
+            cursor = node_next(e, cursor);
         }
     }
 }
@@ -1144,7 +1139,7 @@ pub fn set_mod_flag(e: &mut Engine, this: Ptr<ItemChange>, source: Ptr) {
     if !source.is_null() {
         let list = list_head(e, this);
         if list != 0 {
-            let first = list_item(e, list);
+            let first = node_item(e, list);
             if first != 0 {
                 engine_core::typed_call!(
                     crate::extra_data::FAMILY,
@@ -1177,7 +1172,7 @@ pub fn set_mod_flag(e: &mut Engine, this: Ptr<ItemChange>, source: Ptr) {
     } else {
         let list = list_head(e, this);
         if list != 0 {
-            let first = list_item(e, list);
+            let first = node_item(e, list);
             if first != 0 {
                 list_call_with_item(e, LIST_REMOVE, list, first);
                 delete_object(e, first);
@@ -1204,7 +1199,7 @@ pub fn item_change_set_is_modding(e: &mut Engine, this: Ptr<ItemChange>) {
         list = new_list_node(e);
         e.set(this, ItemChange::extra_lists, Ptr::new(list));
     }
-    let first = list_item(e, list);
+    let first = node_item(e, list);
     if first == 0 {
         let extra = new_extra_list(e);
         engine_core::typed_call!(crate::extra_data::FAMILY, 0x0042_e5a0, crate::extra_data::more_setters::set_is_modding(e, crate::word_as(extra), 1u8); words extra, 1u32);
@@ -1294,7 +1289,7 @@ pub fn item_change_set_worn(
     }
     let mut cursor = list_head(e, this);
     while cursor != 0 {
-        let extra = list_item(e, cursor);
+        let extra = node_item(e, cursor);
         if extra == 0 {
             return;
         }
@@ -1306,7 +1301,7 @@ pub fn item_change_set_worn(
             }
             return;
         }
-        cursor = list_next(e, cursor);
+        cursor = node_next(e, cursor);
     }
 }
 
@@ -1325,14 +1320,14 @@ pub fn stack_save_size(e: &mut Engine, this: Ptr<ItemChange>) -> u16 {
         if typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, cursor)) {
             break;
         }
-        let extra = list_item(e, cursor);
+        let extra = node_item(e, cursor);
         let extra_size = engine_core::typed_call!(
             crate::extra_data::FAMILY,
             0x0042_2c40,
             crate::extra_data::save_game::save_size(e, crate::word_as(extra), 0u32, 0u32)
         );
         size = size.wrapping_add(extra_size);
-        cursor = list_next(e, cursor);
+        cursor = node_next(e, cursor);
     }
     if save_size_logging(e) {
         let current = engine_core::typed_call!(
@@ -1436,7 +1431,7 @@ pub fn write_stack_block(e: &mut Engine, this: Ptr<ItemChange>) {
             if typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, cursor)) {
                 break;
             }
-            let extra = list_item(e, cursor);
+            let extra = node_item(e, cursor);
             engine_core::typed_call!(
                 crate::extra_data::FAMILY,
                 0x0042_35e0,
@@ -1444,7 +1439,7 @@ pub fn write_stack_block(e: &mut Engine, this: Ptr<ItemChange>) {
             );
             let count = e.mem.u32(count_slot);
             e.mem.set_u32(count_slot, count.wrapping_add(1));
-            cursor = list_next(e, cursor);
+            cursor = node_next(e, cursor);
         }
         let count = e.mem.u32(count_slot);
         e.mem.set_u32(count_position, count);
@@ -1521,7 +1516,11 @@ pub fn load_stack_buffer(e: &mut Engine, this: Ptr<ItemChange>, buffer: u32) {
             4u32
         )
     );
-    typed_call!(crate::forms::FAMILY, 0x004b_c780, crate::forms::inventory_stacks::item_change_delete_all_extra(e, this); inline);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004b_c780,
+        crate::forms::inventory_stacks::item_change_delete_all_extra(e, this)
+    );
     let lists = engine_core::typed_call!(
         crate::save::FAMILY,
         0x0086_4a60,
@@ -1610,12 +1609,16 @@ pub fn inventory_changes_inventory_changes(
 pub fn destroy_inventory(e: &mut Engine, this: Ptr<InventoryChanges>) {
     let mut cursor = e.get(this, InventoryChanges::changes).addr();
     while cursor != 0 {
-        let item = list_item(e, cursor);
+        let item = node_item(e, cursor);
         if item == 0 {
             break;
         }
-        cursor = list_next(e, cursor);
-        typed_call!(crate::forms::FAMILY, 0x004b_c780, crate::forms::inventory_stacks::item_change_delete_all_extra(e, Ptr::new(item)); inline);
+        cursor = node_next(e, cursor);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004b_c780,
+            crate::forms::inventory_stacks::item_change_delete_all_extra(e, Ptr::new(item))
+        );
         delete_item_change(e, item);
     }
     let list = e.get(this, InventoryChanges::changes).addr();
@@ -1652,7 +1655,7 @@ pub fn inventory_changes_remove_hot_key_item(
     }
     let mut cursor = e.mem.u32(entry);
     while cursor != 0 {
-        let extra = list_item(e, cursor);
+        let extra = node_item(e, cursor);
         if extra != 0 {
             let mut matches = false;
             if hot_key != -1 {
@@ -1707,13 +1710,13 @@ pub fn inventory_changes_remove_hot_key_item(
                     list_call_with_item(e, LIST_REMOVE, list, extra);
                     cursor = e.mem.u32(entry);
                 } else {
-                    cursor = list_next(e, cursor);
+                    cursor = node_next(e, cursor);
                 }
             } else {
-                cursor = list_next(e, cursor);
+                cursor = node_next(e, cursor);
             }
         } else {
-            cursor = list_next(e, cursor);
+            cursor = node_next(e, cursor);
         }
     }
     let list = e.mem.u32(entry);
@@ -1758,7 +1761,13 @@ pub fn inventory_changes_set_hot_key_item(
                 e.inline_helper().call(0x004b_fb70, &parameters);
             };
         }
-        typed_call!(crate::forms::FAMILY, 0x004b_f330, crate::forms::inventory_stacks::inventory_changes_remove_hot_key_item(e, this, item, -1); inline);
+        typed_call!(
+            crate::forms::FAMILY,
+            0x004b_f330,
+            crate::forms::inventory_stacks::inventory_changes_remove_hot_key_item(
+                e, this, item, -1
+            )
+        );
         let form = container_object(e, item);
         let entry = typed_call!(crate::dispatch::FAMILY, 0x004b_fba0, crate::dispatch::refs::entry_for(e,crate::word_as(this),crate::word_as(form),crate::word_as(1),crate::word_as(0)); inline);
         if entry != 0 {
@@ -1766,21 +1775,21 @@ pub fn inventory_changes_set_hot_key_item(
             ensure_extra_list(e, entry);
             let mut cursor = e.mem.u32(entry);
             while cursor != 0 {
-                let candidate = list_item(e, cursor);
+                let candidate = node_item(e, cursor);
                 if candidate == 0 {
                     break;
                 }
                 if chosen == 0 {
-                    let candidate = list_item(e, cursor);
+                    let candidate = node_item(e, cursor);
                     if engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_d120, crate::extra_data::packages::is_default_for_container(e, crate::word_as(candidate), 0u8); words candidate, 0u32)
                     {
-                        chosen = list_item(e, cursor);
+                        chosen = node_item(e, cursor);
                     }
                 }
-                if list_item(e, cursor) == extra {
+                if node_item(e, cursor) == extra {
                     chosen = extra;
                 }
-                cursor = list_next(e, cursor);
+                cursor = node_next(e, cursor);
             }
             if chosen == 0 {
                 let new_list = new_extra_list(e);
@@ -1831,7 +1840,7 @@ pub fn inventory_changes_wearing_object(
     }
     let mut cursor = e.mem.u32(entry);
     while cursor != 0 {
-        let extra = list_item(e, cursor);
+        let extra = node_item(e, cursor);
         if extra == 0 {
             break;
         }
@@ -1843,7 +1852,7 @@ pub fn inventory_changes_wearing_object(
             engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_aa20, crate::extra_data::setters::set_worn(e, crate::word_as(extra), true, false); words extra, 1u32, 0u32);
             return extra;
         }
-        cursor = list_next(e, cursor);
+        cursor = node_next(e, cursor);
     }
     0
 }
@@ -1858,30 +1867,30 @@ pub fn inventory_changes_remove_all_objects_worn(
     e.with_stack(4, |e, removed| {
         let mut cursor = e.get(this, InventoryChanges::changes).addr();
         while cursor != 0 {
-            let entry = list_item(e, cursor);
+            let entry = node_item(e, cursor);
             if entry == 0 {
-                cursor = list_next(e, cursor);
+                cursor = node_next(e, cursor);
                 continue;
             }
             e.mem.set_u8(removed.addr(), 0);
             if !{let parameters=args![Ptr::<()>::new(entry), 0]; e.inline_helper().call(0x004b_ddd0,&parameters).bool()} {
-                cursor = list_next(e, cursor);
+                cursor = node_next(e, cursor);
                 continue;
             }
             let mut count = 1i32;
             let mut worn_extra = 0u32;
             let mut inner = e.mem.u32(entry);
             while inner != 0 {
-                let extra = list_item(e, inner);
+                let extra = node_item(e, inner);
                 if extra == 0 {
                     break;
                 }
                 if engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_8ab0, crate::extra_data::access::worn(e, crate::word_as(extra), false); words extra, 0u32) {
                     count = engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_8770, crate::extra_data::access::count(e, crate::word_as(extra))) as i16 as i32;
-                    worn_extra = list_item(e, inner);
+                    worn_extra = node_item(e, inner);
                     break;
                 }
-                inner = list_next(e, inner);
+                inner = node_next(e, inner);
             }
             let form = container_object(e, Ptr::new(entry));
             if reference != 0 {
@@ -1894,7 +1903,7 @@ pub fn inventory_changes_remove_all_objects_worn(
             if e.mem.u8(removed.addr()) != 0 {
                 cursor = e.get(this, InventoryChanges::changes).addr();
             } else {
-                cursor = list_next(e, cursor);
+                cursor = node_next(e, cursor);
             }
         }
     });
@@ -1929,13 +1938,20 @@ pub fn remove_form_type(
         e.mem.set_u32(slot.addr(), 0);
         e.mem.set_u32(slot.addr() + 4, 0);
         while count > 0 {
-            let form = typed_call!(crate::forms::FAMILY, 0x004c_6ba0, crate::forms::inventory_stacks::find_form_type(e, this, form_type, slot.addr() + 4); inline);
+            let form = typed_call!(
+                crate::forms::FAMILY,
+                0x004c_6ba0,
+                crate::forms::inventory_stacks::find_form_type(e, this, form_type, slot.addr() + 4)
+            );
             let mut taken = e.mem.u32(slot.addr() + 4) as i32;
             if taken > count {
                 taken = count;
             }
             e.mem.set_u32(slot.addr() + 4, taken as u32);
-            {let parameters=args![this, 0, form, owner_flag, taken, 0, 0, 0, 0, 0, 1, 0, 0]; e.inline_helper().call(0x004c_37d0,&parameters).u32()};
+            {
+                let parameters = args![this, 0, form, owner_flag, taken, 0, 0, 0, 0, 0, 1, 0, 0];
+                e.inline_helper().call(0x004c_37d0, &parameters).u32()
+            };
             count -= taken;
         }
     });
@@ -2058,8 +2074,8 @@ pub fn loaded_ammunition(
             0x0050_0940,
             crate::scripts::run::plus_18(e, crate::word_as(ammo_list))
         );
-        while node != 0 && list_item(e, node) != 0 {
-            let ammo = list_item(e, node);
+        while node != 0 && node_item(e, node) != 0 {
+            let ammo = node_item(e, node);
             e.mem.set_u8(found, 1);
             if typed_call!(crate::dispatch::FAMILY, 0x004c_8f30, crate::dispatch::refs::item_count(e,crate::word_as(this),crate::word_as(ammo)); inline)
                 > 0
@@ -2070,7 +2086,7 @@ pub fn loaded_ammunition(
                     return ammo;
                 }
             }
-            node = list_next(e, node);
+            node = node_next(e, node);
             index += 1;
         }
     }
@@ -2099,8 +2115,8 @@ pub fn worn_item_at_slot(
     with_scope_guard(e, 0x175a, |e| {
         let mut node = e.get(this, InventoryChanges::changes).addr();
         let result = 0u32;
-        while node != 0 && list_item(e, node) != 0 {
-            let item = list_item(e, node);
+        while node != 0 && node_item(e, node) != 0 {
+            let item = node_item(e, node);
             if item != 0 {
                 let mut extra_node = e.mem.u32(item);
                 let mut worn_extra = 0u32;
@@ -2110,10 +2126,20 @@ pub fn worn_item_at_slot(
                     e.inline_helper().call(0x004b_cb70, &parameters).bool()
                 } && entry_number(e, item) < 0
                 {
-                    typed_call!(crate::forms::FAMILY, 0x004b_e3d0, crate::forms::inventory_stacks::item_change_set_worn(e, Ptr::new(item), 0, 0, 1); inline);
+                    typed_call!(
+                        crate::forms::FAMILY,
+                        0x004b_e3d0,
+                        crate::forms::inventory_stacks::item_change_set_worn(
+                            e,
+                            Ptr::new(item),
+                            0,
+                            0,
+                            1
+                        )
+                    );
                 }
-                while extra_node != 0 && list_item(e, extra_node) != 0 && !found {
-                    worn_extra = list_item(e, extra_node);
+                while extra_node != 0 && node_item(e, extra_node) != 0 && !found {
+                    worn_extra = node_item(e, extra_node);
                     if engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_8ab0, crate::extra_data::access::worn(e, crate::word_as(worn_extra), false); words worn_extra, 0u32)
                     {
                         if slot == 5 {
@@ -2149,7 +2175,7 @@ pub fn worn_item_at_slot(
                             }
                         }
                     }
-                    extra_node = list_next(e, extra_node);
+                    extra_node = node_next(e, extra_node);
                 }
                 if found {
                     if armor_only != 0 {
@@ -2181,7 +2207,7 @@ pub fn worn_item_at_slot(
                     return worn_item;
                 }
             }
-            node = list_next(e, node);
+            node = node_next(e, node);
         }
         result
     })
@@ -2215,14 +2241,14 @@ pub fn inventory_changes_get_best_food(e: &mut Engine, this: Ptr<InventoryChange
         let container = typed_call!(crate::dispatch::FAMILY, 0x004b_ffb0, crate::dispatch::refs::container_of(e,crate::word_as(this)); inline);
         let mut node = e.call(CONTAINER_OBJECT_LIST, &args![container]).u32();
         while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
-            let object = list_item(e, node);
+            let object = node_item(e, node);
             let form = e.mem.u32(object + 4);
 
             let selected = food_form(e, form, true, &mut alchemy);
             if selected != 0 {
                 let entry = typed_call!(crate::dispatch::FAMILY, 0x004b_fba0, crate::dispatch::refs::entry_for(e,crate::word_as(this),crate::word_as(selected),crate::word_as(1),crate::word_as(0)); inline);
                 let counted = entry == 0 || {
-                    let object = list_item(e, node);
+                    let object = node_item(e, node);
                     entry_number(e, entry).wrapping_add(e.mem.u32(object) as i32) != 0
                 };
                 if counted {
@@ -2232,11 +2258,11 @@ pub fn inventory_changes_get_best_food(e: &mut Engine, this: Ptr<InventoryChange
                     return entry;
                 }
             }
-            node = list_next(e, node);
+            node = node_next(e, node);
         }
         let mut node = e.get(this, InventoryChanges::changes).addr();
         while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
-            let item_slot = list_item(e, node);
+            let item_slot = node_item(e, node);
             let form = e.mem.u32(item_slot + 8);
             let selected = food_form(e, form, false, &mut alchemy);
             if selected != 0 {
@@ -2245,13 +2271,13 @@ pub fn inventory_changes_get_best_food(e: &mut Engine, this: Ptr<InventoryChange
                     .call(CONTAINER_HAS_FORM, &args![container, selected])
                     .bool()
                 {
-                    let item = list_item(e, node);
+                    let item = node_item(e, node);
                     if entry_number(e, item) > 0 {
                         return item;
                     }
                 }
             }
-            node = list_next(e, node);
+            node = node_next(e, node);
         }
         0
     })
@@ -2267,7 +2293,7 @@ pub fn inventory_changes_get_gold_amount(e: &mut Engine, this: Ptr<InventoryChan
         0
     };
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
-        let object = list_item(e, node);
+        let object = node_item(e, node);
         let form = e.mem.u32(object + 4);
         if form != 0
             && engine_core::typed_call!(
@@ -2277,7 +2303,7 @@ pub fn inventory_changes_get_gold_amount(e: &mut Engine, this: Ptr<InventoryChan
             )
         {
             let entry = typed_call!(crate::dispatch::FAMILY, 0x004b_fba0, crate::dispatch::refs::entry_for(e,crate::word_as(this),crate::word_as(form),crate::word_as(1),crate::word_as(0)); inline);
-            let object = list_item(e, node);
+            let object = node_item(e, node);
             let count = e.mem.u32(object) as i32;
             if entry != 0 {
                 gold = entry_number(e, entry)
@@ -2290,11 +2316,11 @@ pub fn inventory_changes_get_gold_amount(e: &mut Engine, this: Ptr<InventoryChan
                 }
             }
         }
-        node = list_next(e, node);
+        node = node_next(e, node);
     }
     let mut node = e.get(this, InventoryChanges::changes).addr();
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
-        let item_slot = list_item(e, node);
+        let item_slot = node_item(e, node);
         let form = e.mem.u32(item_slot + 8);
         if form != 0
             && engine_core::typed_call!(
@@ -2303,7 +2329,7 @@ pub fn inventory_changes_get_gold_amount(e: &mut Engine, this: Ptr<InventoryChan
                 crate::forms::methods::tes_container_is_gold(e, crate::word_as(form))
             )
         {
-            let item = list_item(e, node);
+            let item = node_item(e, node);
             let counts = container == 0 || {
                 !e.call(CONTAINER_HAS_FORM, &args![container, form]).bool()
                     && entry_number(e, item) > 0
@@ -2312,7 +2338,7 @@ pub fn inventory_changes_get_gold_amount(e: &mut Engine, this: Ptr<InventoryChan
                 gold = entry_number(e, item).wrapping_add(gold);
             }
         }
-        node = list_next(e, node);
+        node = node_next(e, node);
     }
     gold
 }
@@ -2331,8 +2357,8 @@ pub fn inventory_changes_remove_stolen_items(
         if node == 0 || typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
             return;
         }
-        let saved_next = list_next(e, node);
-        let item = list_item(e, node);
+        let saved_next = node_next(e, node);
+        let item = node_item(e, node);
         let mut done = false;
         let skip = item == 0 || entry_number(e, item) <= 0 || {
             let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
@@ -2348,13 +2374,13 @@ pub fn inventory_changes_remove_stolen_items(
         if e.vcall(target, 0x100, &args![]).bool() {
             victim = target;
         }
-        if extra_list == 0 || list_item(e, extra_list) == 0 {
+        if extra_list == 0 || node_item(e, extra_list) == 0 {
             node = reseat_node(e, this, node, saved_next);
             continue;
         }
-        while extra_list != 0 && list_item(e, extra_list) != 0 && !done {
-            let following = list_next(e, extra_list);
-            let extra = list_item(e, extra_list);
+        while extra_list != 0 && node_item(e, extra_list) != 0 && !done {
+            let following = node_next(e, extra_list);
+            let extra = node_item(e, extra_list);
             let mut merge_all = false;
             let owner = engine_core::typed_call!(
                 crate::extra_data::FAMILY,
@@ -2431,7 +2457,7 @@ pub fn inventory_changes_remove_stolen_items(
             } else if merge_all {
                 extra_list = e.mem.u32(item);
             } else {
-                let next = list_next(e, extra_list);
+                let next = node_next(e, extra_list);
                 extra_list = if following == next {
                     following
                 } else {
@@ -2455,7 +2481,7 @@ pub fn leveled_item_form(e: &mut Engine, this: Ptr<InventoryChanges>, leveled: u
     let mut node = e.call(CONTAINER_OBJECT_LIST, &args![container]).u32();
     let mut position = 0i32;
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
-        let object = list_item(e, node);
+        let object = node_item(e, node);
         let form = e.mem.u32(object + 4);
         let lev_item = engine_core::typed_call!(
             crate::crt::FAMILY,
@@ -2475,18 +2501,18 @@ pub fn leveled_item_form(e: &mut Engine, this: Ptr<InventoryChanges>, leveled: u
         if lev_item != 0 {
             position += 1;
         }
-        node = list_next(e, node);
+        node = node_next(e, node);
     }
     let mut node = e.get(this, InventoryChanges::changes).addr();
     while node != 0
         && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node))
-        && list_item(e, node) != 0
+        && node_item(e, node) != 0
     {
-        let item = list_item(e, node);
+        let item = node_item(e, node);
         if item != 0 {
             let mut cursor = e.mem.u32(item);
-            while cursor != 0 && list_item(e, cursor) != 0 {
-                let extra = list_item(e, cursor);
+            while cursor != 0 && node_item(e, cursor) != 0 {
+                let extra = node_item(e, cursor);
                 if extra != 0
                     && engine_core::typed_call!(
                         crate::extra_data::FAMILY,
@@ -2497,10 +2523,10 @@ pub fn leveled_item_form(e: &mut Engine, this: Ptr<InventoryChanges>, leveled: u
                     result = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
                     break;
                 }
-                cursor = list_next(e, cursor);
+                cursor = node_next(e, cursor);
             }
         }
-        node = list_next(e, node);
+        node = node_next(e, node);
     }
     result
 }
@@ -2525,9 +2551,9 @@ pub fn inventory_changes_duplicate_all_items(
     let container = typed_call!(crate::dispatch::FAMILY, 0x004b_ffb0, crate::dispatch::refs::container_of(e,crate::word_as(this)); inline);
     let mut node = e.call(CONTAINER_OBJECT_LIST, &args![container]).u32();
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
-        let object = list_item(e, node);
+        let object = node_item(e, node);
         let form = e.mem.u32(object + 4);
-        let object = list_item(e, node);
+        let object = node_item(e, node);
         let object_form = e.mem.u32(object + 4);
         engine_core::typed_call!(
             crate::crt::FAMILY,
@@ -2576,14 +2602,21 @@ pub fn inventory_changes_duplicate_all_items(
                 };
             }
         }
-        node = list_next(e, node);
+        node = node_next(e, node);
     }
     let mut node = e.mem.u32(this.addr());
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
-        let entry = list_item(e, node);
+        let entry = node_item(e, node);
         if entry != 0 && entry_number(e, entry) > 0 {
             let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, entry));
-            typed_call!(crate::forms::FAMILY, 0x004b_cd10, crate::forms::inventory_stacks::item_change_remove_leveled_item_extra(e, Ptr::new(entry)); inline);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x004b_cd10,
+                crate::forms::inventory_stacks::item_change_remove_leveled_item_extra(
+                    e,
+                    Ptr::new(entry)
+                )
+            );
             let new_item;
             if {
                 let parameters = args![Ptr::<()>::new(entry)];
@@ -2605,7 +2638,7 @@ pub fn inventory_changes_duplicate_all_items(
                 e.inline_helper().call(0x004c_3380, &parameters);
             };
         }
-        node = list_next(e, node);
+        node = node_next(e, node);
     }
 }
 
@@ -2615,12 +2648,12 @@ pub fn lookup_by_form_id(e: &mut Engine, this: Ptr<InventoryChanges>, form_id: u
     let container = typed_call!(crate::dispatch::FAMILY, 0x004b_ffb0, crate::dispatch::refs::container_of(e,crate::word_as(this)); inline);
     let mut node = e.call(CONTAINER_OBJECT_LIST, &args![container]).u32();
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
-        let object = list_item(e, node);
+        let object = node_item(e, node);
         let form = e.mem.u32(object + 4);
         if form != 0 && typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form)) == form_id
         {
             let entry = typed_call!(crate::dispatch::FAMILY, 0x004b_fba0, crate::dispatch::refs::entry_for(e,crate::word_as(this),crate::word_as(form),crate::word_as(1),crate::word_as(0)); inline);
-            let object = list_item(e, node);
+            let object = node_item(e, node);
             let count = e.mem.u32(object) as i32;
             if count < 0 {
                 return true;
@@ -2636,14 +2669,14 @@ pub fn lookup_by_form_id(e: &mut Engine, this: Ptr<InventoryChanges>, form_id: u
                 return true;
             }
         }
-        node = list_next(e, node);
+        node = node_next(e, node);
     }
     let mut node = e.mem.u32(this.addr());
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
-        let item = list_item(e, node);
+        let item = node_item(e, node);
         let mut cursor = e.mem.u32(item);
-        while cursor != 0 && list_item(e, cursor) != 0 {
-            let extra = list_item(e, cursor);
+        while cursor != 0 && node_item(e, cursor) != 0 {
+            let extra = node_item(e, cursor);
             if extra != 0
                 && engine_core::typed_call!(
                     crate::extra_data::FAMILY,
@@ -2661,9 +2694,9 @@ pub fn lookup_by_form_id(e: &mut Engine, this: Ptr<InventoryChanges>, form_id: u
                     return true;
                 }
             }
-            cursor = list_next(e, cursor);
+            cursor = node_next(e, cursor);
         }
-        node = list_next(e, node);
+        node = node_next(e, node);
     }
     false
 }
@@ -2673,8 +2706,8 @@ pub fn find_script_on_form(e: &mut Engine, this: Ptr<InventoryChanges>) -> bool 
     let mut found = false;
     let container = typed_call!(crate::dispatch::FAMILY, 0x004b_ffb0, crate::dispatch::refs::container_of(e,crate::word_as(this)); inline);
     let mut node = e.call(CONTAINER_OBJECT_LIST, &args![container]).u32();
-    while node != 0 && list_item(e, node) != 0 && !found {
-        let object = list_item(e, node);
+    while node != 0 && node_item(e, node) != 0 && !found {
+        let object = node_item(e, node);
         let form = e.mem.u32(object + 4);
         if e.vcall(form, 0x94, &args![]).bool() {
             found = true;
@@ -2683,7 +2716,7 @@ pub fn find_script_on_form(e: &mut Engine, this: Ptr<InventoryChanges>) -> bool 
                 found = false;
             }
         }
-        node = list_next(e, node);
+        node = node_next(e, node);
     }
     if !found {
         let mut node = e.mem.u32(this.addr());
@@ -2691,14 +2724,14 @@ pub fn find_script_on_form(e: &mut Engine, this: Ptr<InventoryChanges>) -> bool 
             && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node))
             && !found
         {
-            let item = list_item(e, node);
+            let item = node_item(e, node);
             if item != 0 {
                 let form = e.mem.u32(item + 8);
                 if form != 0 && e.vcall(form, 0x94, &args![]).bool() && entry_number(e, item) > 0 {
                     found = true;
                 }
             }
-            node = list_next(e, node);
+            node = node_next(e, node);
         }
     }
     found
@@ -2715,7 +2748,7 @@ pub fn find_scripted_item(e: &mut Engine, this: Ptr<InventoryChanges>) -> bool {
             && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node))
             && !found
         {
-            let object = list_item(e, node);
+            let object = node_item(e, node);
             let form = e.mem.u32(object + 4);
             let seen = e.with_stack(4, |e, flag| {
                 e.mem.set_u8(flag.addr(), 0);
@@ -2733,7 +2766,7 @@ pub fn find_scripted_item(e: &mut Engine, this: Ptr<InventoryChanges>) -> bool {
                     }
                 }
             }
-            node = list_next(e, node);
+            node = node_next(e, node);
         }
         if !found {
             let mut node = e.mem.u32(this.addr());
@@ -2741,7 +2774,7 @@ pub fn find_scripted_item(e: &mut Engine, this: Ptr<InventoryChanges>) -> bool {
                 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node))
                 && !found
             {
-                let item = list_item(e, node);
+                let item = node_item(e, node);
                 if entry_number(e, item) != 0 {
                     let form = e.mem.u32(item + 8);
                     let seen = e.with_stack(4, |e, flag| {
@@ -2752,7 +2785,7 @@ pub fn find_scripted_item(e: &mut Engine, this: Ptr<InventoryChanges>) -> bool {
                         found = true;
                     }
                 }
-                node = list_next(e, node);
+                node = node_next(e, node);
             }
         }
         engine_core::typed_call!(crate::forms::FAMILY, 0x004d_4eb0, crate::forms::operations::inventorychanges_destruct(e, crate::word_as(map)));
@@ -2772,13 +2805,13 @@ pub fn inventory_changes_get_inventory_item(
         let container = typed_call!(crate::dispatch::FAMILY, 0x004b_ffb0, crate::dispatch::refs::container_of(e,crate::word_as(this)); inline);
         let mut node = e.call(CONTAINER_OBJECT_LIST, &args![container]).u32();
         while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
-            let object = list_item(e, node);
+            let object = node_item(e, node);
             if e.mem.u32(object + 4) == form {
-                let object = list_item(e, node);
+                let object = node_item(e, node);
                 let count = e.mem.u32(object);
                 return new_item_change(e, form, count);
             }
-            node = list_next(e, node);
+            node = node_next(e, node);
         }
         return 0;
     }
@@ -2798,15 +2831,15 @@ pub fn inventory_changes_get_inventory_item(
                 e.mem.set_u32(result, node);
             }
             let source = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, entry));
-            let first = list_item(e, source);
+            let first = node_item(e, source);
             if engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_d120, crate::extra_data::packages::is_default_for_container(e, crate::word_as(first), 0u8); words first, 0u32)
             {
                 let mut cursor = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, entry));
-                while cursor != 0 && list_item(e, cursor) != 0 {
-                    let item = list_item(e, cursor);
+                while cursor != 0 && node_item(e, cursor) != 0 {
+                    let item = node_item(e, cursor);
                     let target = e.mem.u32(result);
                     list_call_with_item(e, LIST_ADD_TAIL, target, item);
-                    cursor = list_next(e, cursor);
+                    cursor = node_next(e, cursor);
                 }
             } else {
                 let target = e.mem.u32(result);
@@ -2840,7 +2873,7 @@ pub fn sum_inventory_value(
     let container = typed_call!(crate::dispatch::FAMILY, 0x004b_ffb0, crate::dispatch::refs::container_of(e,crate::word_as(this)); inline);
     let mut node = e.call(CONTAINER_OBJECT_LIST, &args![container]).u32();
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
-        let object = list_item(e, node);
+        let object = node_item(e, node);
         let form = e.mem.u32(object + 4);
         if (include_excluded != 0 || !e.vcall(form, FORM_EXCLUDED_SLOT, &args![]).bool())
             && (include_caps != 0
@@ -2852,7 +2885,7 @@ pub fn sum_inventory_value(
             }
             if value != 0 {
                 let entry = typed_call!(crate::dispatch::FAMILY, 0x004b_fba0, crate::dispatch::refs::entry_for(e,crate::word_as(this),crate::word_as(form),crate::word_as(1),crate::word_as(0)); inline);
-                let object = list_item(e, node);
+                let object = node_item(e, node);
                 let count = e.mem.u32(object) as i32;
                 if entry == 0 {
                     total = value.wrapping_mul(count).wrapping_add(total);
@@ -2867,14 +2900,14 @@ pub fn sum_inventory_value(
                 }
             }
         }
-        node = list_next(e, node);
+        node = node_next(e, node);
     }
     let mut node = e.mem.u32(this.addr());
     while node != 0
         && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node))
-        && list_item(e, node) != 0
+        && node_item(e, node) != 0
     {
-        let entry = list_item(e, node);
+        let entry = node_item(e, node);
         let form = e.mem.u32(entry + 8);
         if form != 0 {
             let container = typed_call!(crate::dispatch::FAMILY, 0x004b_ffb0, crate::dispatch::refs::container_of(e,crate::word_as(this)); inline);
@@ -2899,7 +2932,7 @@ pub fn sum_inventory_value(
                 }
             }
         }
-        node = list_next(e, node);
+        node = node_next(e, node);
     }
     total
 }
@@ -2910,14 +2943,14 @@ pub fn find_leveled_position(e: &mut Engine, this: Ptr<InventoryChanges>, positi
     let mut node = e.mem.u32(this.addr());
     while node != 0
         && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node))
-        && list_item(e, node) != 0
+        && node_item(e, node) != 0
         && !found
     {
-        let entry = list_item(e, node);
+        let entry = node_item(e, node);
         if entry != 0 {
             let mut cursor = e.mem.u32(entry);
-            while cursor != 0 && list_item(e, cursor) != 0 {
-                let extra = list_item(e, cursor);
+            while cursor != 0 && node_item(e, cursor) != 0 {
+                let extra = node_item(e, cursor);
                 if extra != 0
                     && engine_core::typed_call!(
                         crate::extra_data::FAMILY,
@@ -2927,10 +2960,10 @@ pub fn find_leveled_position(e: &mut Engine, this: Ptr<InventoryChanges>, positi
                 {
                     found = true;
                 }
-                cursor = list_next(e, cursor);
+                cursor = node_next(e, cursor);
             }
         }
-        node = list_next(e, node);
+        node = node_next(e, node);
     }
     found
 }
@@ -2953,15 +2986,18 @@ pub fn collect_leveled_objects(e: &mut Engine, this: Ptr<InventoryChanges>) {
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_7e10, crate::cell_refs::refr_ownership::calc_level(e, crate::word_as(owner), 1u8); words owner, 1u32)
     };
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
-        let object = list_item(e, node);
+        let object = node_item(e, node);
         let mut leveled = 0u32;
         let form = e.mem.u32(object + 4);
         if form != 0 && form_type_of(e, form) == FORM_TYPE_LEVELED_ITEM {
             leveled = e.mem.u32(object + 4);
         }
         if leveled != 0 {
-            if !typed_call!(crate::forms::FAMILY, 0x004d_1380, crate::forms::inventory_stacks::find_leveled_position(e, this, index); inline)
-            {
+            if !typed_call!(
+                crate::forms::FAMILY,
+                0x004d_1380,
+                crate::forms::inventory_stacks::find_leveled_position(e, this, index)
+            ) {
                 e.with_stack(0xc, |e, temporary| {
                     engine_core::typed_call!(crate::forms::FAMILY, 0x0048_1610, crate::forms::lifecycle::tes_container_tes_container(e, crate::word_as(temporary)));
                     let count = e.mem.u32(object);
@@ -2981,7 +3017,7 @@ pub fn collect_leveled_objects(e: &mut Engine, this: Ptr<InventoryChanges>) {
             }
             index += 1;
         }
-        node = list_next(e, node);
+        node = node_next(e, node);
     }
 }
 
@@ -2990,8 +3026,8 @@ pub fn convert_container_objects(e: &mut Engine, this: Ptr<InventoryChanges>) {
     let container = typed_call!(crate::dispatch::FAMILY, 0x004b_ffb0, crate::dispatch::refs::container_of(e,crate::word_as(this)); inline);
     let mut node = e.call(CONTAINER_OBJECT_LIST, &args![container]).u32();
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
-        let object = list_item(e, node);
-        node = list_next(e, node);
+        let object = node_item(e, node);
+        node = node_next(e, node);
         let form = e.mem.u32(object + 4);
         if form != 0
             && form_type_of(e, form) != FORM_TYPE_LEVELED_ITEM
@@ -3024,14 +3060,14 @@ pub fn collect_leveled_extras(e: &mut Engine, this: Ptr<InventoryChanges>) {
     let mut node = e.mem.u32(this.addr());
     while node != 0
         && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node))
-        && list_item(e, node) != 0
+        && node_item(e, node) != 0
     {
-        let entry = list_item(e, node);
+        let entry = node_item(e, node);
         let mut inner = e.mem.u32(entry);
-        while inner != 0 && list_item(e, inner) != 0 {
-            let extra = list_item(e, inner);
+        while inner != 0 && node_item(e, inner) != 0 {
+            let extra = node_item(e, inner);
             if extra == 0 {
-                inner = list_next(e, inner);
+                inner = node_next(e, inner);
             } else if engine_core::typed_call!(
                 crate::extra_data::FAMILY,
                 0x0041_8720,
@@ -3064,7 +3100,7 @@ pub fn collect_leveled_extras(e: &mut Engine, this: Ptr<InventoryChanges>) {
                 delete_object(e, extra);
                 inner = e.mem.u32(entry);
             } else {
-                inner = list_next(e, inner);
+                inner = node_next(e, inner);
             }
         }
         let lists = e.mem.u32(entry);
@@ -3078,7 +3114,7 @@ pub fn collect_leveled_extras(e: &mut Engine, this: Ptr<InventoryChanges>) {
             delete_item_change(e, entry);
             node = e.mem.u32(this.addr());
         } else {
-            node = list_next(e, node);
+            node = node_next(e, node);
         }
     }
 }
@@ -3088,7 +3124,7 @@ pub fn collect_scripted_stacks(e: &mut Engine, this: Ptr<InventoryChanges>) {
     let container = typed_call!(crate::dispatch::FAMILY, 0x004b_ffb0, crate::dispatch::refs::container_of(e,crate::word_as(this)); inline);
     let mut node = e.call(CONTAINER_OBJECT_LIST, &args![container]).u32();
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
-        let object = list_item(e, node);
+        let object = node_item(e, node);
         let form = e.mem.u32(object + 4);
         let script = engine_core::typed_call!(
             crate::cell_refs::FAMILY,
@@ -3127,11 +3163,11 @@ pub fn collect_scripted_stacks(e: &mut Engine, this: Ptr<InventoryChanges>) {
                 run_script_for_lists_of_entry(e, entry, script);
             }
         }
-        node = list_next(e, node);
+        node = node_next(e, node);
     }
     let mut node = e.mem.u32(this.addr());
-    while node != 0 && list_item(e, node) != 0 {
-        let entry = list_item(e, node);
+    while node != 0 && node_item(e, node) != 0 {
+        let entry = node_item(e, node);
         let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, entry));
         let script = engine_core::typed_call!(
             crate::cell_refs::FAMILY,
@@ -3158,7 +3194,7 @@ pub fn collect_scripted_stacks(e: &mut Engine, this: Ptr<InventoryChanges>) {
                 append_scripted_lists(e, entry, remaining, script);
             }
         }
-        node = list_next(e, node);
+        node = node_next(e, node);
     }
 }
 
@@ -3166,14 +3202,14 @@ pub fn collect_scripted_stacks(e: &mut Engine, this: Ptr<InventoryChanges>) {
 pub fn inventory_changes_clear_all_change_items(e: &mut Engine, this: Ptr<InventoryChanges>) {
     let mut node = e.mem.u32(this.addr());
     let first_node = e.mem.u32(this.addr());
-    while node != 0 && list_item(e, node) != 0 {
-        let entry = list_item(e, node);
+    while node != 0 && node_item(e, node) != 0 {
+        let entry = node_item(e, node);
         loop {
             let lists = e.mem.u32(entry);
-            if lists == 0 || list_item(e, lists) == 0 {
+            if lists == 0 || node_item(e, lists) == 0 {
                 break;
             }
-            let extra = list_item(e, lists);
+            let extra = node_item(e, lists);
             list_pop_head(e, lists);
             let reference = if extra != 0 {
                 engine_core::typed_call!(
@@ -3285,11 +3321,15 @@ pub fn inventory_save_size(e: &mut Engine, this: Ptr<InventoryChanges>) -> u16 {
         if typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, cursor)) {
             break;
         }
-        let entry = list_item(e, cursor);
+        let entry = node_item(e, cursor);
         if entry != 0 {
-            size = size.wrapping_add(typed_call!(crate::forms::FAMILY, 0x004b_e5a0, crate::forms::inventory_stacks::stack_save_size(e, Ptr::new(entry)); inline));
+            size = size.wrapping_add(typed_call!(
+                crate::forms::FAMILY,
+                0x004b_e5a0,
+                crate::forms::inventory_stacks::stack_save_size(e, Ptr::new(entry))
+            ));
         }
-        cursor = list_next(e, cursor);
+        cursor = node_next(e, cursor);
     }
     if save_size_logging(e) {
         let current = engine_core::typed_call!(
@@ -3324,31 +3364,78 @@ pub fn save_entries(e: &mut Engine, this: Ptr<InventoryChanges>) {
         let mut block = 0u32;
         if e.call(USE_SAVE_GAME_BLOCKS, &args![save]).bool() {
             e.mem.set_u32(tag, 0x424c_4f4b);
-            engine_core::typed_call!(crate::forms::FAMILY, 0x0085_79b0, crate::forms::operations::tessaveloadgame_invoke_memcpy(e, crate::word_as(save), crate::word_as(tag), 4u32));
-            block = engine_core::typed_call!(crate::scene::FAMILY, 0x0082_5c00, crate::scene::frame::word_at_14(e, crate::word_as(save)));
-            engine_core::typed_call!(crate::forms::FAMILY, 0x0085_79b0, crate::forms::operations::tessaveloadgame_invoke_memcpy(e, crate::word_as(save), crate::word_as(length_slot), 2u32));
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79b0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                    e,
+                    crate::word_as(save),
+                    crate::word_as(tag),
+                    4u32
+                )
+            );
+            block = engine_core::typed_call!(
+                crate::scene::FAMILY,
+                0x0082_5c00,
+                crate::scene::frame::word_at_14(e, crate::word_as(save))
+            );
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0085_79b0,
+                crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                    e,
+                    crate::word_as(save),
+                    crate::word_as(length_slot),
+                    2u32
+                )
+            );
         }
         e.mem.set_u16(count_slot, 0);
-        let count_position = engine_core::typed_call!(crate::scene::FAMILY, 0x0082_5c00, crate::scene::frame::word_at_14(e, crate::word_as(save)));
-        engine_core::typed_call!(crate::forms::FAMILY, 0x0085_79b0, crate::forms::operations::tessaveloadgame_invoke_memcpy(e, crate::word_as(save), crate::word_as(count_slot), 2u32));
+        let count_position = engine_core::typed_call!(
+            crate::scene::FAMILY,
+            0x0082_5c00,
+            crate::scene::frame::word_at_14(e, crate::word_as(save))
+        );
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_79b0,
+            crate::forms::operations::tessaveloadgame_invoke_memcpy(
+                e,
+                crate::word_as(save),
+                crate::word_as(count_slot),
+                2u32
+            )
+        );
         let mut cursor = e.mem.u32(this.addr());
         while cursor != 0 {
             if typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, cursor)) {
                 break;
             }
-            let entry = list_item(e, cursor);
+            let entry = node_item(e, cursor);
             if entry != 0 {
-                typed_call!(crate::forms::FAMILY, 0x004b_e6f0, crate::forms::inventory_stacks::write_stack_block(e, Ptr::new(entry)); inline);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x004b_e6f0,
+                    crate::forms::inventory_stacks::write_stack_block(e, Ptr::new(entry))
+                );
                 let count = e.mem.u16(count_slot);
                 e.mem.set_u16(count_slot, count.wrapping_add(1));
             }
-            cursor = list_next(e, cursor);
+            cursor = node_next(e, cursor);
         }
         let count = e.mem.u16(count_slot);
         e.mem.set_u16(count_position, count);
         if save_size_logging(e) {
-            let end = engine_core::typed_call!(crate::scene::FAMILY, 0x0082_5c00, crate::scene::frame::word_at_14(e, crate::word_as(save)));
-            let current = engine_core::typed_call!(crate::multibound::FAMILY, 0x004f_d3e0, crate::multibound::getters::world_space(e, crate::word_as(save)));
+            let end = engine_core::typed_call!(
+                crate::scene::FAMILY,
+                0x0082_5c00,
+                crate::scene::frame::word_at_14(e, crate::word_as(save))
+            );
+            let current = engine_core::typed_call!(
+                crate::multibound::FAMILY,
+                0x004f_d3e0,
+                crate::multibound::getters::world_space(e, crate::word_as(save))
+            );
             log_save_size(
                 e,
                 end.wrapping_sub(start),
@@ -3358,7 +3445,11 @@ pub fn save_entries(e: &mut Engine, this: Ptr<InventoryChanges>) {
             );
         }
         if e.call(USE_SAVE_GAME_BLOCKS, &args![save]).bool() {
-            let end = engine_core::typed_call!(crate::scene::FAMILY, 0x0082_5c00, crate::scene::frame::word_at_14(e, crate::word_as(save)));
+            let end = engine_core::typed_call!(
+                crate::scene::FAMILY,
+                0x0082_5c00,
+                crate::scene::frame::word_at_14(e, crate::word_as(save))
+            );
             if end > block.wrapping_add(0xffff) {
                 e.call(
                     SAVE_LOAD_LOG,
@@ -3381,7 +3472,7 @@ pub fn save_inventory_buffer(e: &mut Engine, this: Ptr<InventoryChanges>, buffer
         );
         let mut cursor = e.mem.u32(this.addr());
         while cursor != 0 {
-            let entry = list_item(e, cursor);
+            let entry = node_item(e, cursor);
             if entry != 0 {
                 {
                     let parameters = args![Ptr::<()>::new(entry), buffer];
@@ -3389,7 +3480,7 @@ pub fn save_inventory_buffer(e: &mut Engine, this: Ptr<InventoryChanges>, buffer
                 };
                 written += 1;
             }
-            cursor = list_next(e, cursor);
+            cursor = node_next(e, cursor);
         }
         engine_core::typed_call!(
             crate::save::FAMILY,
@@ -3414,9 +3505,17 @@ pub fn load_inventory_buffer(e: &mut Engine, this: Ptr<InventoryChanges>, buffer
         );
         for _ in 0..entries {
             let mut item = new_empty_item_change(e);
-            typed_call!(crate::forms::FAMILY, 0x004b_ee00, crate::forms::inventory_stacks::load_stack_buffer(e, Ptr::new(item), buffer); inline);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x004b_ee00,
+                crate::forms::inventory_stacks::load_stack_buffer(e, Ptr::new(item), buffer)
+            );
             if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item)) == 0 {
-                typed_call!(crate::forms::FAMILY, 0x004b_c780, crate::forms::inventory_stacks::item_change_delete_all_extra(e, Ptr::new(item)); inline);
+                typed_call!(
+                    crate::forms::FAMILY,
+                    0x004b_c780,
+                    crate::forms::inventory_stacks::item_change_delete_all_extra(e, Ptr::new(item))
+                );
                 delete_item_change(e, item);
                 item = 0;
             }
@@ -3431,14 +3530,14 @@ pub fn after_buffer_load(e: &mut Engine, this: Ptr<InventoryChanges>, buffer: u3
     with_buffer_modes(e, buffer, true, |e| {
         let mut cursor = e.mem.u32(this.addr());
         while cursor != 0 {
-            let entry = list_item(e, cursor);
+            let entry = node_item(e, cursor);
             if entry != 0 {
                 {
                     let parameters = args![Ptr::<()>::new(entry), buffer];
                     e.inline_helper().call(0x004b_ef60, &parameters);
                 };
             }
-            cursor = list_next(e, cursor);
+            cursor = node_next(e, cursor);
         }
     });
 }
@@ -3455,8 +3554,8 @@ pub fn visit_item_stacks(
     let container = typed_call!(crate::dispatch::FAMILY, 0x004b_ffb0, crate::dispatch::refs::container_of(e,crate::word_as(this)); inline);
     let mut node = e.call(CONTAINER_OBJECT_LIST, &args![container]).u32();
     while node != 0 {
-        let object = list_item(e, node);
-        node = list_next(e, node);
+        let object = node_item(e, node);
+        node = node_next(e, node);
         if object == 0 {
             continue;
         }
@@ -3470,13 +3569,40 @@ pub fn visit_item_stacks(
             continue;
         }
         let stop = e.with_stack(0xc, |e, item| {
-            engine_core::typed_call!(crate::forms::FAMILY, 0x0076_b630, crate::forms::lifecycle::item_change_item_change_ov3(e, crate::word_as(Ptr::<()>::new(item.addr()))));
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0076_b630,
+                crate::forms::lifecycle::item_change_item_change_ov3(
+                    e,
+                    crate::word_as(Ptr::<()>::new(item.addr()))
+                )
+            );
             let count = e.mem.u32(object);
-            engine_core::typed_call!(crate::ai::FAMILY, 0x006e_cd40, crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(e, crate::word_as(item), crate::word_as(count)));
-            engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0040_3550, crate::cell_refs::extra_list::set_next(e, crate::word_as(item), crate::word_as(object_form)));
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x006e_cd40,
+                crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+                    e,
+                    crate::word_as(item),
+                    crate::word_as(count)
+                )
+            );
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0040_3550,
+                crate::cell_refs::extra_list::set_next(
+                    e,
+                    crate::word_as(item),
+                    crate::word_as(object_form)
+                )
+            );
             offered += 1;
             let stop = e.call(callback, &args![item, user_data]).u8() != 0;
-            typed_call!(crate::forms::FAMILY, 0x004b_c5f0, crate::forms::inventory_stacks::release_extra_list(e, Ptr::new(item.addr())); inline);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x004b_c5f0,
+                crate::forms::inventory_stacks::release_extra_list(e, Ptr::new(item.addr()))
+            );
             stop
         });
         if stop {
@@ -3485,8 +3611,8 @@ pub fn visit_item_stacks(
     }
     let mut node = e.mem.u32(this.addr());
     while node != 0 {
-        let entry = list_item(e, node);
-        node = list_next(e, node);
+        let entry = node_item(e, node);
+        node = node_next(e, node);
         if entry == 0 {
             continue;
         }
@@ -3504,16 +3630,43 @@ pub fn visit_item_stacks(
             continue;
         }
         let stop = e.with_stack(0xc, |e, item| {
-            engine_core::typed_call!(crate::forms::FAMILY, 0x0076_b630, crate::forms::lifecycle::item_change_item_change_ov3(e, crate::word_as(Ptr::<()>::new(item.addr()))));
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0076_b630,
+                crate::forms::lifecycle::item_change_item_change_ov3(
+                    e,
+                    crate::word_as(Ptr::<()>::new(item.addr()))
+                )
+            );
             let lists = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, entry));
             e.mem.set_u32(item.addr(), lists);
-            engine_core::typed_call!(crate::ai::FAMILY, 0x006e_cd40, crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(e, crate::word_as(item), crate::word_as(number)));
-            engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0040_3550, crate::cell_refs::extra_list::set_next(e, crate::word_as(item), crate::word_as(form)));
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x006e_cd40,
+                crate::ai::fields::combatprocedureattackmelee_write_u32_at_4(
+                    e,
+                    crate::word_as(item),
+                    crate::word_as(number)
+                )
+            );
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0040_3550,
+                crate::cell_refs::extra_list::set_next(
+                    e,
+                    crate::word_as(item),
+                    crate::word_as(form)
+                )
+            );
             offered += 1;
             let stop = e.call(callback, &args![item, user_data]).u8() != 0;
 
             e.mem.set_u32(item.addr(), 0);
-            typed_call!(crate::forms::FAMILY, 0x004b_c5f0, crate::forms::inventory_stacks::release_extra_list(e, Ptr::new(item.addr())); inline);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x004b_c5f0,
+                crate::forms::inventory_stacks::release_extra_list(e, Ptr::new(item.addr()))
+            );
             stop
         });
         if stop {
