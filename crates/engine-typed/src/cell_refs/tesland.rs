@@ -156,7 +156,6 @@ const GEOMETRY_DATA_BEGIN: u32 = 0x00a6_7360;
 const GEOMETRY_DATA_LOCK_POSITIONS: u32 = 0x00a6_75b0;
 const GEOMETRY_DATA_LOCK_COLORS: u32 = 0x00a6_7660;
 const GEOMETRY_DATA_END: u32 = 0x00a6_73d0;
-const NODE_ATTACH_PROPERTY: u32 = 0x0043_9410;
 const NODE_ATTACH_CHILD_SLOT: u32 = 0xf8;
 const TRI_STRIPS_CONSTRUCT: u32 = 0x00a7_1c40;
 const GEOMETRY_DATA_SET_CONSISTENCY: u32 = 0x00a6_7050;
@@ -191,7 +190,6 @@ const HAVOK_BASE_OBJECT_VTABLE: u32 = 0x0102_e388;
 const HAVOK_REFERENCED_OBJECT_VTABLE: u32 = 0x0102_e378;
 const HAVOK_MOPP_CODE_VTABLE: u32 = 0x0102_e368;
 const MOPP_MEMBER_CONSTRUCT_A: u32 = 0x0062_40d0;
-const MOPP_ARRAY_SET_SIZE: u32 = 0x0054_0750;
 
 const PHYSICS_OBJECT_ADD_BODY: u32 = 0x0053_80d0;
 const NODE_DETACH_SLOT: u32 = 0xf0;
@@ -2775,7 +2773,15 @@ pub fn fn_005374f0(e: &mut Engine, this: u32) {
                     leaf::word_at_0(e, DEFAULT_TEXTURING_PROPERTY)
                 );
                 let node = element(e, meshes, quadrant);
-                e.call(NODE_ATTACH_PROPERTY, &args![node, property]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_9410,
+                    crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(
+                        e,
+                        crate::word_as(node),
+                        crate::word_as(property)
+                    )
+                );
                 let tri_strips = typed_call!(
                     FAMILY,
                     0x0053_71b0,
@@ -3685,9 +3691,14 @@ pub fn fn_00538c00(e: &mut Engine, _unused_0: u32, data: u32, size: u32, out: u3
             );
             let remaining = size - 0x10;
             if remaining != 0 {
-                e.call(
-                    MOPP_ARRAY_SET_SIZE,
-                    &args![object.wrapping_add(0x20), remaining],
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0054_0750,
+                    crate::cell_refs::reference_lifecycle::tesland_update_hk_array_allocator(
+                        e,
+                        crate::word_as(object.wrapping_add(0x20)),
+                        crate::word_as(remaining)
+                    )
                 );
                 let buffer = typed_call!(
                     leaf::FAMILY,

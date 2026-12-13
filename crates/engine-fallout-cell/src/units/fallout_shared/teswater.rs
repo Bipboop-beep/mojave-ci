@@ -5101,7 +5101,10 @@ pub fn fn_004e8160(
             &engine_core::args![this, size, 0x200u32, 1u32, true, true],
         )
         .u32();
-    let shape = fn_004e7680(e, this.addr(), data);
+    let shape = e
+        .inline_helper()
+        .call(0x004e_7680, &args![this.addr(), data])
+        .u32();
     e.with_stack(0x0c, |e, origin| {
         typed_call!(
             leaf::FAMILY,
@@ -7909,7 +7912,8 @@ pub fn fn_004ecef0(
         e.call(D3DX_PLANE_TRANSFORM, &args![transformed, plane, product]);
         copy_words(e, transformed, plane, 4);
         let object = e.call(RENDER_GLOBAL_OBJECT, &[]).u32();
-        fn_004ed190(e, object, 0, 1, plane);
+        e.inline_helper()
+            .call(0x004e_d190, &args![object, 0u32, 1u32, plane]);
     });
 }
 

@@ -93,10 +93,8 @@ const MAKE_ROTATION: u32 = 0x004a_0c90;
 const MAKE_X_ROTATION: u32 = 0x0052_4ac0;
 const MAKE_Y_ROTATION: u32 = 0x0043_f850;
 const MULTIPLY_BY_RACE: u32 = 0x0056_fac0;
-const SET_WORLD_ROTATION: u32 = 0x0043_fa80;
 const CELL_UPDATE_REFERENCE: u32 = 0x0054_a070;
 const FIND_NEXT_COLLISION_OBJECT: u32 = 0x00c8_02d0;
-const RIGID_BODY_IS_ACTIVE: u32 = 0x0056_09b0;
 
 /// The actor's destructor (slot 0x10 with 1), after the exe's test of the pointer.
 fn destroy(e: &mut Engine, actor: u32) {
@@ -637,7 +635,15 @@ pub fn update_3d_position(e: &mut Engine, this: Ptr) {
         let result = e
             .call(MULTIPLY_BY_RACE, &args![this, adjusted, rotation])
             .u32();
-        e.call(SET_WORLD_ROTATION, &args![object, result]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_fa80,
+            crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+                e,
+                crate::word_as(object),
+                crate::word_as(result)
+            )
+        );
     });
     if actor == e.mem.u32(PLAYER) {
         return;
@@ -694,7 +700,16 @@ pub fn update_3d_position(e: &mut Engine, this: Ptr) {
         } else {
             0
         };
-        if rigid_body != 0 && e.call(RIGID_BODY_IS_ACTIVE, &args![rigid_body]).bool() {
+        if rigid_body != 0
+            && engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_09b0,
+                crate::cell_refs::reference_lifecycle::bhk_rigid_body_is_active(
+                    e,
+                    crate::word_as(rigid_body)
+                )
+            )
+        {
             update_object_lighting(e, actor, true);
             e.mem
                 .set_u8(actor.wrapping_add(LIGHTING_UPDATED_NON_MOVING), 0);

@@ -19,8 +19,6 @@ const WATER_SYSTEM_GET_OBJECT: u32 = 0x004e_8030;
 const WATER_SYSTEM_DISABLE: u32 = 0x004e_6620;
 /// `thiscall` on the water system (`004e6370`, `1, 1, 1`).
 const WATER_SYSTEM_TOGGLE_LOD: u32 = 0x004e_6370;
-/// `BGSAutoWater::GeneratePlaceableWaterForCell` (Xbox PDB), `cdecl` (`cell`).
-const GENERATE_PLACEABLE_WATER_FOR_CELL: u32 = 0x0049_c860;
 /// `thiscall` on a four-float colour (`red, green, blue, alpha`): fills the colour and returns it.
 const COLOUR_CONSTRUCT: u32 = 0x0041_4430;
 /// `__stricmp` through `00404dc0` (`cdecl`, `a, b`): 0 when the strings are equal ignoring case.
@@ -516,7 +514,14 @@ fn time_water_generation(e: &mut Engine) {
             0x0045_7070,
             crate::cell_refs::tes::tes_get_current_cell(e, crate::word_as(tes))
         );
-        e.call(GENERATE_PLACEABLE_WATER_FOR_CELL, &args![cell]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0049_c860,
+            crate::cell_refs::reference_lifecycle::bg_auto_water_generate_placeable_water_for_cell(
+                e,
+                crate::word_as(cell)
+            )
+        );
         e.call(QUERY_PERFORMANCE_COUNTER, &args![end_cell]);
         let ticks = e.mem.u64(end_cell).wrapping_sub(e.mem.u64(start_cell));
         let microseconds = ticks as i64 as f64 / ticks_per_microsecond;

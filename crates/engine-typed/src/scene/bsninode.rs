@@ -48,7 +48,6 @@ const NI_TIME_CONTROLLER_SET_TARGET: u32 = 0x00a6_d450;
 /// `NiAVObject::SetCollisionObject` (`0062bc90`).
 const NI_AV_OBJECT_SET_COLLISION_OBJECT: u32 = 0x0062_bc90;
 /// `NiAVObject::AttachProperty` (`00439410`) and the removal `00654640`.
-const NI_AV_OBJECT_ATTACH_PROPERTY: u32 = 0x0043_9410;
 const REMOVE_PROPERTY: u32 = 0x0065_4640;
 /// `NiObjectNET::SetExtraDataSize` (`00a5bba0`), `AddExtraData_ov2` (`00a5bca0`) and the
 /// removal at an index (`00a5bf50`).
@@ -253,7 +252,15 @@ pub fn build_from_source(e: &mut Engine, this: Node, source: Ptr, check_animated
         while e.get(properties, NiTPointerList::m_uiCount) != 0 {
             let head = Ptr::<NiTListItem>::new(e.get(properties, NiTPointerList::m_pkHead));
             let property = e.get(head, NiTListItem::m_element);
-            e.call(NI_AV_OBJECT_ATTACH_PROPERTY, &args![this, property]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_9410,
+                crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(property)
+                )
+            );
             e.call(REMOVE_PROPERTY, &args![source, property]);
         }
 

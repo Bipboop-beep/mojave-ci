@@ -80,6 +80,7 @@ pub mod operations;
 pub mod placeable_water;
 pub mod queue;
 pub mod records;
+pub mod reference_lifecycle;
 pub mod refr_animation;
 pub mod refr_lifecycle;
 pub mod refr_members;
@@ -460,6 +461,7 @@ entry!(0x008d_0360, answers_true(u32) -> bool),
     all.extend(operations::funcs());
     all.extend(components::funcs());
     all.extend(records::funcs());
+    all.extend(reference_lifecycle::funcs());
     all
 }
 

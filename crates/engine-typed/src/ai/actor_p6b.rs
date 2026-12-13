@@ -1077,7 +1077,15 @@ fn prepare_ray(e: &mut Engine, actor: u32, frame: RayFrame, from: u32, to: u32) 
         )
     );
     let filter = e.mem.u32(frame.filter);
-    e.call(0x004a_3f70, &args![frame.ray, filter]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3f70,
+        crate::cell_refs::reference_lifecycle::initialize_frame_bytes(
+            e,
+            crate::word_as(frame.ray),
+            crate::word_as(filter)
+        )
+    );
     typed_call!(
         crate::cell_refs::FAMILY,
         0x004a_3a70,

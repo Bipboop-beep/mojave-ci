@@ -183,7 +183,6 @@ const DEFAULT_VECTOR: u32 = 0x011f_426c;
 /// `NiMatrix3::FromEulerAnglesXYZ` (`thiscall(matrix, x, y, z)`), the camera's rotation set
 /// (`thiscall(node, matrix)`), a rotation about z (`thiscall(matrix, angle)`) and the identity.
 const MATRIX_FROM_EULER: u32 = 0x00a5_9540;
-const NODE_SET_ROTATE: u32 = 0x0043_fa80;
 const MATRIX_FROM_ANGLE: u32 = 0x004a_0c90;
 const IDENTITY_MATRIX: u32 = 0x011a_9448;
 const MATRIX_WORDS: u32 = 9;
@@ -222,7 +221,6 @@ const EXTERIOR_OFFSET: i32 = 0x880;
 const INTERIOR_OFFSET: i32 = 0x1080;
 /// The cell's land (`thiscall(cell)`) and its lowest and highest point
 /// (`TESObjectLAND::GetMinMaxLandHeight`, `thiscall(land, out)`, answers the two floats' address).
-const CELL_LAND: u32 = 0x0054_6fb0;
 const LAND_MIN_MAX_HEIGHT: u32 = 0x0053_f440;
 /// `TESObjectCELL::AdjustCoordForNorthRotation` (`thiscall(cell, in, out, 0)`), the cell's first
 /// reference of a base form (`thiscall(cell, form, 1)`) and the base form whose reference turns the
@@ -779,7 +777,15 @@ fn place_node(e: &mut Engine, scene_root: u32, node_slot: u32, camera_slot: u32,
 fn aim_camera(e: &mut Engine, slots: [u32; 2], matrix: u32, frustum: u32, updates: [u32; 2]) {
     let [node_slot, camera_slot] = slots;
     let camera = held(e, camera_slot);
-    e.call(NODE_SET_ROTATE, &args![camera, matrix]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_fa80,
+        crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+            e,
+            crate::word_as(camera),
+            crate::word_as(matrix)
+        )
+    );
     let camera = held(e, camera_slot);
     typed_call!(
         culling::FAMILY,
@@ -845,7 +851,15 @@ pub fn take_exterior_local_map_picture(e: &mut Engine, this: u32, out: u32) {
         e.call(MATRIX_FROM_EULER, &args![matrix, back, back, turn]);
         let frustum = at(EXTERIOR_FRUSTUM);
         new_frustum(e, frustum);
-        let land = e.call(CELL_LAND, &args![this]).u32();
+        let land = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_6fb0,
+            crate::cell_refs::reference_lifecycle::tes_object_cell_get_land(
+                e,
+                crate::word_as(this)
+            )
+        )
+        .addr();
         let answer = e
             .call(LAND_MIN_MAX_HEIGHT, &args![land, at(EXTERIOR_LAND_HEIGHTS)])
             .u32();

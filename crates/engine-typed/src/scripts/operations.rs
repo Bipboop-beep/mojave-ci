@@ -123,7 +123,14 @@ pub fn tesscriptfunctions_read_global(e: &mut Engine) -> bool {
             0x008d_6f30,
             crate::ai_queries::queries::word_at_40(e, crate::word_as(player_object))
         );
-        e.call(0x0055_78f0, &args![cell]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_78f0,
+            crate::cell_refs::reference_lifecycle::tesobjectcell_invoke_cell_node_d(
+                e,
+                crate::word_as(cell)
+            )
+        );
     }
     true
 }

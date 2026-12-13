@@ -670,6 +670,7 @@ fn update3d_aims_the_node_and_updates_the_bolt() {
         e.mem.set_f32(0x011d_1c10, 7.0);
         vec![this, case.f32(0).to_bits()]
     })
+    .goes_by_address(&[0x0043_fa80])
     .run()
     .assert_same();
 }

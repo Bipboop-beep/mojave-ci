@@ -1561,6 +1561,7 @@ fn contact_hit_checks_the_owner_and_dispatches() {
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
     .setup(|e, case| contact_world(e, case.word(0)))
     .max_cases(16)
+    .goes_by_address(&[0x004a_3970])
     .run()
     .assert_same();
 }
@@ -1606,6 +1607,7 @@ fn arrow_contact_passes_a_flying_arrows_contact() {
             vec![listener, contact]
         })
         .max_cases(16)
+        .goes_by_address(&[0x004a_3970])
         .run()
         .assert_same();
 }
@@ -2462,6 +2464,7 @@ fn hit_actor_attaches_the_arrow_to_the_bone() {
             e.register(OTHER_SLOTS + 0x6a4, |_, _| Ret::default());
             vec![this, 0]
         })
+        .goes_by_address(&[0x0043_fa80])
         .run()
         .assert_same();
 }
@@ -3241,6 +3244,7 @@ fn update_ages_fades_and_follows_the_state() {
             });
             vec![this, case.f32(1).to_bits()]
         })
+        .goes_by_address(&[0x0043_fa80])
         .run()
         .assert_same();
 }

@@ -2394,6 +2394,7 @@ fn fs_0057d4f0_places_a_cell() {
             0,
         ]
     })
+    .goes_by_address(&[0x0053_a510])
     .run()
     .assert_same();
 }
@@ -2524,6 +2525,7 @@ fn fs_0057de00_scatters_points() {
             0,
         ]
     })
+    .goes_by_address(&[0x0053_a510])
     .run()
     .assert_same();
 }

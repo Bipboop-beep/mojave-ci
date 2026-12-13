@@ -770,6 +770,7 @@ fn cut_limb_paths() {
             }
             vec![s.this]
         })
+        .goes_by_address(&[0x0043_fa80])
         .run()
         .assert_same();
 }
@@ -808,6 +809,7 @@ fn cut_limb_cuts() {
             e.mem.set_u32(0x7ec0 + 0x10, 1);
             vec![s.this]
         })
+        .goes_by_address(&[0x0043_fa80, 0x004a_3f70, 0x0055_3fc0])
         .run()
         .assert_same();
 }

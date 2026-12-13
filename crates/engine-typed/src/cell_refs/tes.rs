@@ -146,7 +146,6 @@ const SCENE_POINT: u32 = 0x011a_9478;
 // Callees of the grid code, by address.
 const DATA_HANDLER_GET_CELL: u32 = 0x0046_1c20;
 const DATA_HANDLER_UNLOAD_CELL: u32 = 0x0046_2290;
-const EXTERIOR_CELL_LOADER_QUEUE_CELL_LOAD: u32 = 0x0052_83c0;
 const CELL_ATTACH_LIGHTS: u32 = 0x0054_ba80;
 const CELL_DETACH: u32 = 0x0055_2bd0;
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
@@ -564,10 +563,7 @@ pub fn tes_update_current_grid_cell(e: &mut Engine, this: Ptr<TES>, pos: Ptr, fl
                             crate::multibound::getters::world_space(e, crate::word_as(this))
                         );
                         let loader = exterior_cell_loader(e);
-                        e.call(
-                            EXTERIOR_CELL_LOADER_QUEUE_CELL_LOAD,
-                            &args![loader, world_space, column, row],
-                        );
+                        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0052_83c0, crate::cell_refs::reference_lifecycle::exterior_cell_loader_queue_cell_load(e, crate::word_as(loader), crate::word_as(world_space), crate::word_as(column), crate::word_as(row)));
                         offset += 1;
                     }
                 }
@@ -586,10 +582,7 @@ pub fn tes_update_current_grid_cell(e: &mut Engine, this: Ptr<TES>, pos: Ptr, fl
                             crate::multibound::getters::world_space(e, crate::word_as(this))
                         );
                         let loader = exterior_cell_loader(e);
-                        e.call(
-                            EXTERIOR_CELL_LOADER_QUEUE_CELL_LOAD,
-                            &args![loader, world_space, column_here, row],
-                        );
+                        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0052_83c0, crate::cell_refs::reference_lifecycle::exterior_cell_loader_queue_cell_load(e, crate::word_as(loader), crate::word_as(world_space), crate::word_as(column_here), crate::word_as(row)));
                         offset += 1;
                     }
                 }
@@ -600,9 +593,16 @@ pub fn tes_update_current_grid_cell(e: &mut Engine, this: Ptr<TES>, pos: Ptr, fl
                         crate::multibound::getters::world_space(e, crate::word_as(this))
                     );
                     let loader = exterior_cell_loader(e);
-                    e.call(
-                        EXTERIOR_CELL_LOADER_QUEUE_CELL_LOAD,
-                        &args![loader, world_space, column, row],
+                    engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0052_83c0,
+                        crate::cell_refs::reference_lifecycle::exterior_cell_loader_queue_cell_load(
+                            e,
+                            crate::word_as(loader),
+                            crate::word_as(world_space),
+                            crate::word_as(column),
+                            crate::word_as(row)
+                        )
                     );
                 }
             }
@@ -2743,7 +2743,6 @@ const SCENE_INFO_BUILD_M_NUMBER: u32 = 0x004a_9120;
 const TEXTURE_IS_LOADED: u32 = 0x0059_bb30;
 const CELL_GET_LIGHT_COUNT: u32 = 0x0054_bb90;
 const SAVE_LOAD_GAME_TEST_ALL_CELLS: u32 = 0x0086_1f20;
-const CELL_GET_LAND: u32 = 0x0054_6fb0;
 const LAND_GET_LAND_HEIGHT: u32 = 0x0053_f180;
 
 /// `_ftol2` of a world-space bound shifted down to cell units.
@@ -3138,7 +3137,15 @@ fn test_visit_cell(e: &mut Engine, this: Ptr<TES>, cell: u32, started: u32) {
                 tes_update_current_grid_cell(e, this, Ptr::new(position), 0)
             );
         }
-        let land = e.call(CELL_GET_LAND, &args![cell]).u32();
+        let land = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_6fb0,
+            crate::cell_refs::reference_lifecycle::tes_object_cell_get_land(
+                e,
+                crate::word_as(cell)
+            )
+        )
+        .addr();
         e.call(LAND_GET_LAND_HEIGHT, &args![land, position, height]);
         let value = e.mem.f32(height);
         let zero: f64 = e.global(TEST_DOUBLE_ZERO);
@@ -3928,7 +3935,15 @@ pub fn fn_004572e0(e: &mut Engine, this: Ptr<TES>, pos: Ptr, out: Ptr) -> bool {
             super::attach::is_cell_loaded(e, tes, cell, 0)
         )
     {
-        let land = e.call(CELL_GET_LAND, &args![cell]).u32();
+        let land = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_6fb0,
+            crate::cell_refs::reference_lifecycle::tes_object_cell_get_land(
+                e,
+                crate::word_as(cell)
+            )
+        )
+        .addr();
         e.call(LAND_GET_LAND_HEIGHT, &args![land, pos, out]).bool()
     } else {
         false
@@ -3962,7 +3977,15 @@ pub fn fn_004573f0(e: &mut Engine, this: Ptr<TES>, pos: Ptr, out: Ptr, third: u3
             super::attach::is_cell_loaded(e, tes, cell, 0)
         )
     {
-        let land = e.call(CELL_GET_LAND, &args![cell]).u32();
+        let land = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_6fb0,
+            crate::cell_refs::reference_lifecycle::tes_object_cell_get_land(
+                e,
+                crate::word_as(cell)
+            )
+        )
+        .addr();
         e.call(0x0053_d2e0, &args![land, pos, out, third]).bool()
     } else {
         false
@@ -3974,7 +3997,15 @@ pub fn fn_004573f0(e: &mut Engine, this: Ptr<TES>, pos: Ptr, out: Ptr, third: u3
 pub fn fn_00457520(e: &mut Engine, this: Ptr<TES>, pos: Ptr, third: u32) -> u8 {
     let cell = loaded_cell_at(e, this, pos);
     if cell != 0 {
-        let land = e.call(CELL_GET_LAND, &args![cell]).u32();
+        let land = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_6fb0,
+            crate::cell_refs::reference_lifecycle::tes_object_cell_get_land(
+                e,
+                crate::word_as(cell)
+            )
+        )
+        .addr();
         e.call(0x0053_f570, &args![land, pos, third]).u8()
     } else {
         0
@@ -3985,7 +4016,15 @@ pub fn fn_00457520(e: &mut Engine, this: Ptr<TES>, pos: Ptr, third: u32) -> u8 {
 pub fn fn_00457620(e: &mut Engine, this: Ptr<TES>, pos: Ptr) -> u32 {
     let cell = loaded_cell_at(e, this, pos);
     if cell != 0 {
-        let land = e.call(CELL_GET_LAND, &args![cell]).u32();
+        let land = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_6fb0,
+            crate::cell_refs::reference_lifecycle::tes_object_cell_get_land(
+                e,
+                crate::word_as(cell)
+            )
+        )
+        .addr();
         e.call(0x0053_f0e0, &args![land, pos]).u32()
     } else {
         0
@@ -4013,7 +4052,15 @@ pub fn fn_00457720(e: &mut Engine, this: Ptr<TES>, pos: Ptr) -> u32 {
             )
         );
         if cell != 0 {
-            let land = e.call(CELL_GET_LAND, &args![cell]).u32();
+            let land = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_6fb0,
+                crate::cell_refs::reference_lifecycle::tes_object_cell_get_land(
+                    e,
+                    crate::word_as(cell)
+                )
+            )
+            .addr();
             result = e.call(0x0053_a5e0, &args![land, pos]).u32();
             if result != 0 {
                 e.set_global(CACHED_LAND_ANSWER, result);

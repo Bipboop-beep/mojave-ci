@@ -60,6 +60,7 @@ fn map_unit(e: &mut Engine) {
         0x0118_b000,
         0x011a_9000,
         0x011c_3000,
+        0x011c_5000,
         0x011c_9000,
         0x011c_a000,
         0x011f_4000,
@@ -1759,6 +1760,7 @@ fn hkp_mopp_code_scalar_deleting_destructor_frees() {
         e.mem.set_u16(this + 4, 0x30);
         vec![this, case.word(0)]
     })
+    .goes_by_address(&[0x004a_4840, 0x0054_0b70])
     .run()
     .assert_same();
 }
@@ -1989,16 +1991,9 @@ fn fn_00538fb0_destructs_the_mopp_code() {
             mopp_allocator(e);
             vec![e.mem.alloc(0x40)]
         })
+        .goes_by_address(&[0x004a_4840, 0x0054_0b70])
         .run()
         .assert_same();
-}
-
-/// The allocator of the MOPP builder: a fresh block, and the array at +0x20 gets a buffer when
-/// its size is set.
-fn mopp_array_set_size(e: &mut Engine, a: &[u32]) -> Ret {
-    let buffer = e.mem.alloc(0x100);
-    e.mem.set_u32(a[0], buffer);
-    Ret::default()
 }
 
 #[test]
@@ -2010,6 +2005,7 @@ fn fn_00538c00_builds_a_mopp_object() {
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1460, 0x0044_edb0, 0x0062_99a0, 0x00c8_5750])
+    .goes_by_address(&[0x004a_4840])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
         map_unit(e);
@@ -2017,15 +2013,36 @@ fn fn_00538c00_builds_a_mopp_object() {
         const ALLOCATOR: u32 = 0x10;
         const ALLOCATE_SLOT: u32 = 4;
         const ALLOCATE: u32 = 0x00ff_12c0;
+        // The heap's buffer allocate and reallocate, which `hkArrayUtil::_reserve` calls for
+        // `00540750`'s array (slot 0xc at `00c9090b`, slot 0x14 at `00c908e3`): a block of the
+        // bytes asked (the word at the address given), the old bytes copied into it.
+        const BUFFER_ALLOCATE_SLOT: u32 = 0xc;
+        const BUFFER_REALLOCATE_SLOT: u32 = 0x14;
+        const BUFFER_ALLOCATE: u32 = 0x00ff_12c4;
+        const BUFFER_REALLOCATE: u32 = 0x00ff_12c8;
         let router = e.mem.alloc(ALLOCATOR + 4);
         let allocator = e.mem.alloc(4);
-        let table = e.mem.alloc(ALLOCATE_SLOT + 4);
+        let table = e.mem.alloc(BUFFER_REALLOCATE_SLOT + 4);
         e.mem.set_u32(router + ALLOCATOR, allocator);
         e.mem.set_u32(allocator, table);
         e.mem.set_u32(table + ALLOCATE_SLOT, ALLOCATE);
+        e.mem.set_u32(table + BUFFER_ALLOCATE_SLOT, BUFFER_ALLOCATE);
+        e.mem
+            .set_u32(table + BUFFER_REALLOCATE_SLOT, BUFFER_REALLOCATE);
         e.register_double(MEMORY_ROUTER, move |_, _| ret(router));
         e.register(ALLOCATE, |e, a| allocate(e, &a[1..]));
-        e.register(0x0054_0750, mopp_array_set_size);
+        e.register(BUFFER_ALLOCATE, |e, a| {
+            let bytes = e.mem.u32(a[1]);
+            ret(e.mem.alloc(bytes.max(4)))
+        });
+        e.register(BUFFER_REALLOCATE, |e, a| {
+            let (old, old_bytes, bytes) = (a[1], a[2], e.mem.u32(a[3]));
+            let block = e.mem.alloc(bytes.max(4));
+            if old != 0 {
+                mem_copy(e, &[block, old, old_bytes.min(bytes)]);
+            }
+            ret(block)
+        });
         e.register(0x0040_1460, mem_copy);
         e.register(0x0062_40d0, nothing);
         e.register(0x0062_99a0, nothing);
@@ -2337,8 +2354,20 @@ fn fn_005374f0_builds_and_hides_the_quadrant_meshes() {
             e.set_global(0x0101_ecb8, 1024.0f64);
             e.set_global(0x0101_1590, 2.0f64);
             e.set_global(0x0102_36e0, 1024.0f32);
+            // The texturing property `00439410` attaches: its type (slot 0x8c, `00439440`) is
+            // below 7, so it goes into the mesh's property list.
+            const PROPERTY_TYPE_SLOT: u32 = 0x8c;
+            const PROPERTY_TYPE_FN: u32 = 0x00e0_0310;
+            const TEXTURING_PROPERTY: u32 = 6;
+            let property_vtable = vtable(e, 0x90, &[(PROPERTY_TYPE_SLOT, PROPERTY_TYPE_FN)]);
+            e.register(PROPERTY_TYPE_FN, |_, _| ret(TEXTURING_PROPERTY));
             let property = e.mem.alloc(0x40);
+            e.mem.set_u32(property, property_vtable);
             e.set_global(0x011c_a000, property);
+            // The list node pool the property list's add refills: the exe's nodes per block.
+            const POOL_BLOCK_NODES: u32 = 0x0118_8f7c;
+            e.map(POOL_BLOCK_NODES & !0xfff, 0x1000);
+            e.set_global(POOL_BLOCK_NODES, 0x800u32);
             let coordinates = e.mem.alloc(0x1000);
             e.set_global(0x011c_9ef4, coordinates);
             e.register(0x0054_5cb0, one);
@@ -2361,7 +2390,6 @@ fn fn_005374f0_builds_and_hides_the_quadrant_meshes() {
                 e.mem.set_u8(a[0] + 0x10, a[1] as u8);
                 Ret::default()
             });
-            e.register(0x0043_9410, nothing);
             e.register(0x0046_0140, first_word);
             e.register(0x00a7_ee30, nothing);
             e.register(0x00a6_7090, nothing);
@@ -2438,6 +2466,7 @@ fn fn_005374f0_builds_and_hides_the_quadrant_meshes() {
             vec![this]
         })
         .goes_by_address(&[0x00aa_1070])
+        .goes_by_address(&[0x0045_cec0, 0x0049_fa80, 0x0063_3c90, 0x006e_5cc0])
         .run()
         .assert_same();
 }

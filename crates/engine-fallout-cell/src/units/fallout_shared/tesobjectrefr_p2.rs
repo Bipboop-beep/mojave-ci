@@ -4095,7 +4095,7 @@ pub fn tes_object_refr_redraw_ref_links(
         e.call(VISITED_INSERT, &args![visited, me, stored]);
         let target = fn_00569b80(e, this);
         if target != 0 {
-            tes_object_refr_draw_ref_link(e, this, flag);
+            e.inline_helper().call(0x0056_9be0, &args![this, flag]);
             tes_object_refr_redraw_ref_links(e, Ptr::new(target), flag, Ptr::new(visited));
         }
         let list = extra_list(e, me);
@@ -4103,7 +4103,8 @@ pub fn tes_object_refr_redraw_ref_links(
         while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
             let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
             let child = e.mem.u32(slot);
-            tes_object_refr_draw_ref_link(e, Ptr::new(child), flag);
+            e.inline_helper()
+                .call(0x0056_9be0, &args![Ptr::<()>::new(child), flag]);
             let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
             let child = e.mem.u32(slot);
             tes_object_refr_redraw_ref_links(e, Ptr::new(child), flag, Ptr::new(visited));

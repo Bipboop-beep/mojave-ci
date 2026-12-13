@@ -977,7 +977,6 @@ const CHILD_CORNER: u32 = 0x0101_2054;
 const CHILD_SET_DATA_BLOCK_COUNT: u32 = 0x00a7_2ca0;
 const CHILD_SET_DATA_BLOCK: u32 = 0x00a7_2bb0;
 const CHILD_SET_DATA_STREAM: u32 = 0x00a7_26a0;
-const CHILD_ATTACH_PROPERTY: u32 = 0x0043_9410;
 const CHILD_REMOVE_PROPERTY: u32 = 0x00a5_b230;
 const CHILD_PREPARE_OBJECT: u32 = 0x00b5_7e30;
 const CHILD_DECLINATION_RANGE: u32 = 0x0052_6ac0;
@@ -2323,7 +2322,15 @@ fn build_child_particles(
                     crate::word_as(property)
                 )
             );
-            e.call(CHILD_ATTACH_PROPERTY, &args![shape, found]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_9410,
+                crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(
+                    e,
+                    crate::word_as(shape),
+                    crate::word_as(found)
+                )
+            );
         }
     }
     e.call(CHILD_REMOVE_PROPERTY, &args![shape, 3u32]);
@@ -2353,7 +2360,15 @@ fn build_child_particles(
     } else {
         0
     };
-    e.call(CHILD_ATTACH_PROPERTY, &args![shape, property]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_9410,
+        crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(
+            e,
+            crate::word_as(shape),
+            crate::word_as(property)
+        )
+    );
     typed_call!(
         crate::ai::FAMILY,
         0x005a_8060,

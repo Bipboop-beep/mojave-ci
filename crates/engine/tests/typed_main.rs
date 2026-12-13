@@ -2452,6 +2452,7 @@ fn idle_init_tes() {
                 let this = e.mem.alloc(0x20);
                 vec![this, c.word(0)]
             })
+            .goes_by_address(&[0x0045_0c50])
             .run()
             .assert_same();
     }
@@ -2605,6 +2606,7 @@ fn idle_init_scene_graph() {
             );
             vec![e.mem.alloc(0x200)]
         })
+        .goes_by_address(&[0x0043_9410])
         .run()
         .assert_same();
 }
@@ -4975,6 +4977,7 @@ fn main_p2_start_cell() {
             e.register(0x005f_36f0, |_: &mut Engine, _: &[u32]| ret(CONFIG));
             vec![c.word(0), c.word(1), c.word(2)]
         })
+        .goes_by_address(&[0x0043_fa80])
         .run()
         .assert_same();
 }

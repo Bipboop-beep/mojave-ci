@@ -236,7 +236,6 @@ fn grass_chance_checks_every_water_mode_parent_slope_and_scaled_thread_rounding(
     const GRASS_TABLE: u32 = 0x0300_3000;
     const SLOT_ANSWER: u32 = 0x0300_4000;
     const HUNDRED: u32 = 0x0101_7a40;
-    const GET_LAND: u32 = 0x0054_6fb0;
     const WATER: u32 = 0x0054_71e0;
     const HEIGHT: u32 = 0x0053_f180;
     const VECTORS: u32 = 0x0053_d2e0;
@@ -319,12 +318,16 @@ fn grass_chance_checks_every_water_mode_parent_slope_and_scaled_thread_rounding(
         const CELL_FROM_COORD: u32 = 0x0058_75a0;
         const CELL_EXTRA: u32 = 0x28;
         const LIST_BYTES: u32 = 0x20;
-        let cell = e.mem.alloc(CELL_EXTRA + LIST_BYTES);
+        // The land `00546fb0` answers for a cell that is neither interior nor persistent: the cell.
+        const CELL_LAND: u32 = 0x4c;
+        let cell = e
+            .mem
+            .alloc((CELL_EXTRA + LIST_BYTES).max(CELL_LAND + WORD_SIZE));
         e.register_double(CELL_FROM_COORD, move |_, _| {
             (if scenario == 2 { 0 } else { cell }).into_ret()
         });
         e.mem.set_u8(cell + 0x24, u8::from(scenario == 3));
-        e.register_double(GET_LAND, move |_, _| cell.into_ret());
+        e.mem.set_u32(cell + CELL_LAND, cell);
         e.register_double(WATER, move |_, _| {
             (if scenario == 14 {
                 f64::from(0.1f32)

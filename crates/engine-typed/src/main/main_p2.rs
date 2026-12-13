@@ -2667,7 +2667,15 @@ pub fn fn_00877260(e: &mut Engine, x: u32, y: u32, z: u32) {
             0x0055_8310,
             crate::game_update::readers::first_child(e, crate::word_as(root))
         );
-        e.call(0x0043_fa80, &args![child, current]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_fa80,
+            crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+                e,
+                crate::word_as(child),
+                crate::word_as(current)
+            )
+        );
         typed_call!(
             crate::game_update::FAMILY,
             0x0043_d410,
@@ -4538,7 +4546,15 @@ pub fn main_init_sky(e: &mut Engine) {
                 crate::forms::object::set_previous(e, crate::word_as(property), 0xffu32)
             );
             let node_b = pointer_get(e, 0x011d_eb34);
-            e.call(0x0043_9410, &args![node_b, property]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_9410,
+                crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(
+                    e,
+                    crate::word_as(node_b),
+                    crate::word_as(property)
+                )
+            );
         }
         e.with_stack(0x20, |e, frame| {
             let first = frame.addr();

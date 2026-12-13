@@ -3879,7 +3879,7 @@ pub fn fn_00546970(e: &mut Engine, this: Ptr<TESObjectCELL>) {
         e.call(STATIC_RELEASE_HELPER, &args![object, value]);
     }
     e.call(CELL_SET_STATE, &args![this, 1u32]);
-    fn_00545030(e, this);
+    e.inline_helper().call(0x0054_5030, &args![this]);
     e.call(EXTRA_LIST_RESET_TYPE_1, &args![list, 0u32]);
     e.call(0x0054_6a00, &engine_core::args![this]);
     e.call(0x0054_6a20, &engine_core::args![this]);

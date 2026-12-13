@@ -166,8 +166,6 @@ const SLOT_READ: u32 = 0x10;
 /// and used byte (+0x0d); the file finder (`00afdf20`, `cdecl`: name, 0, buffer size, mode).
 const LOADED_FILE_MAP: u32 = 0x011c_3b3c;
 const LOADED_FILE_LOOKUP: u32 = 0x0044_83a0;
-const LOADED_FILE_ADD_REF: u32 = 0x0044_b0f0;
-const LOADED_FILE_RELEASE: u32 = 0x0044_b180;
 const LOADED_FILE_FILE: u32 = 0x08;
 const LOADED_FILE_USED: u32 = 0x0d;
 const FILE_FINDER_GET_FILE: u32 = 0x00af_df20;
@@ -1075,10 +1073,24 @@ pub fn bs_face_gen_binary_file_open_for_read(
             0
         };
         if loaded != 0 {
-            e.call(LOADED_FILE_ADD_REF, &args![loaded]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_b0f0,
+                crate::cell_refs::reference_lifecycle::modelloader_invoke_interlocked_increment(
+                    e,
+                    crate::word_as(loaded)
+                )
+            );
             e.mem.set_u32(this + LOADED_FILE, loaded);
             let shared_file = e.mem.u32(this + LOADED_FILE);
-            e.call(LOADED_FILE_ADD_REF, &args![shared_file]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_b0f0,
+                crate::cell_refs::reference_lifecycle::modelloader_invoke_interlocked_increment(
+                    e,
+                    crate::word_as(shared_file)
+                )
+            );
             let shared_file = e.mem.u32(this + LOADED_FILE);
             e.mem.set_u8(shared_file.wrapping_add(LOADED_FILE_USED), 1);
             let file = e.mem.u32(shared_file.wrapping_add(LOADED_FILE_FILE));
@@ -1092,7 +1104,14 @@ pub fn bs_face_gen_binary_file_open_for_read(
         }
         let release_and_destroy = |e: &mut Engine| {
             if loaded != 0 {
-                e.call(LOADED_FILE_RELEASE, &args![loaded]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0044_b180,
+                    crate::cell_refs::reference_lifecycle::modelloader_release(
+                        e,
+                        crate::word_as(loaded)
+                    )
+                );
             }
             destroy_string(e, name);
         };
@@ -1157,7 +1176,11 @@ pub fn close_game_file_of(e: &mut Engine, this: Ptr) {
     if e.mem.u32(base + LOADED_FILE) != 0 {
         e.mem.set_u32(base + GAME_FILE, 0);
         let loaded = e.mem.u32(base + LOADED_FILE);
-        e.call(LOADED_FILE_RELEASE, &args![loaded]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_b180,
+            crate::cell_refs::reference_lifecycle::modelloader_release(e, crate::word_as(loaded))
+        );
         e.mem.set_u32(base + LOADED_FILE, 0);
         return;
     }

@@ -990,6 +990,7 @@ fn ray_test() {
             e.mem.set_u32(PLAYER, player);
             vec![this]
         })
+        .goes_by_address(&[0x004a_3f70])
         .run()
         .assert_same();
 }

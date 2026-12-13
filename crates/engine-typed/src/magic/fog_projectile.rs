@@ -35,8 +35,6 @@ const MATERIAL_PROPERTY_CONSTRUCT: u32 = 0x00a7_5650;
 const PROPERTY_ARGUMENT: u32 = 0x011a_9b7c;
 /// `004bc450` (`thiscall`, one word: a point's address).
 const PROPERTY_POINT: u32 = 0x004b_c450;
-/// `NiAVObject::AttachProperty` (`00439410`; `thiscall`, one word).
-const ATTACH_PROPERTY: u32 = 0x0043_9410;
 /// The save game object at `011de45c` and `008df040` (`thiscall`): its version byte (+0x80).
 const SAVE_GAME: u32 = 0x011d_e45c;
 
@@ -266,7 +264,15 @@ pub fn add_debug_sphere(e: &mut Engine, this: Ptr) {
             )
         );
         e.call(PROPERTY_POINT, &args![property, zero_point]);
-        e.call(ATTACH_PROPERTY, &args![sphere, property]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_9410,
+            crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(
+                e,
+                crate::word_as(sphere),
+                crate::word_as(property)
+            )
+        );
         e.vcall(node, SLOT_DC, &args![sphere, 1u32]);
         engine_core::typed_call!(
             crate::scene::FAMILY,

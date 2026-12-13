@@ -511,6 +511,7 @@ fn init_3d_scales_the_area_effect_and_starts_the_idle() {
             }
             vec![this]
         })
+        .goes_by_address(&[0x0043_fa80])
         .run()
         .assert_same();
 }

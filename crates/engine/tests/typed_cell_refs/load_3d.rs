@@ -202,7 +202,7 @@ const CALLEES: &[(u32, bool, &[Pick])] = &[
     (0x004b_5b20, false, NONE),
     (0x00ba_9120, false, NONE),
     (0x0044_0460, false, NONE),
-    (0x0043_fa80, false, NONE),
+    (0x004d_9910, false, NONE),
     (0x00c6_a040, false, NONE),
     (0x00a5_9c60, false, NONE),
     (NODE_STEP, false, NONE),
@@ -230,7 +230,6 @@ const CALLEES: &[(u32, bool, &[Pick])] = &[
     (0x00c7_c150, false, NONE),
     (0x00c9_b670, false, NONE),
     (0x0062_c3c0, false, BOOL),
-    (0x0057_7330, false, NONE),
     (0x0042_2a40, false, BOOL),
     (0x0056_a4a0, false, NONE),
     (0x0057_6d50, false, NONE),
@@ -275,7 +274,7 @@ const BASE_MODEL: u32 = 0xdc;
 const MEMBERS: &[(u32, u32, &[Pick])] = &[
     (0x0045_2370, 0x0047_6ab0, MOSTLY), // destructible
     (0x0044_8a20, 0x008d_4ab0, BOOL),   // addon
-    (0x0056_4cd0, 0x0043_fa80, BOOL),   // the bound's step: its form flag 0x100000
+    (0x0056_4cd0, 0x004d_9910, BOOL),   // the bound's step: its form flag 0x100000
     (0x0056_7400, 0x0043_a2b0, FLOATS), // the scale: the reference's and its base form's
     (0x0056_59f0, 0x0044_0490, NONE),   // InitAnimation
     (0x0056_5050, 0x00ba_91a0, BOOL),   // the extra data 0x92's flag 4
@@ -320,7 +319,6 @@ const INIT_ANIMATION_CALLEES: &[u32] = &[
     0x004c_0bf0,
     0x0057_26e0,
     0x0047_a490,
-    0x0056_1d90,
     0x0084_a6d0,
     0x0047_aec0,
     0x0047_a520,
@@ -954,6 +952,7 @@ fn tes_object_refr_load_3d() {
             0x00c9_b670,
         ])
         .goes_by_address(&[0x0052_7080])
+        .goes_by_address(&[0x0041_d6d0])
         .goes_by_address(&[0x0050_8100, 0x0050_8d70, 0x005d_43c0, 0x0098_adb0])
         .goes_by_address(&[0x0040_ab30, 0x0044_7300, 0x0093_7090, 0x0094_4300])
         .goes_by_address(&[0x0056_5090, 0x0070_58c0, 0x0070_5b10, 0x00a5_bdd0])

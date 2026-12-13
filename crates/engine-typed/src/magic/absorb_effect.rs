@@ -53,7 +53,6 @@ const BOLT_READY: u32 = 0x00bc_2360;
 const MENU_MODE_BYTE: u32 = 0x011d_b9f4;
 const DEFAULT_POINT: u32 = 0x011f_426c;
 const FROM_EULER_ANGLES_ZYX: u32 = 0x00a5_9780;
-const SET_ROTATE: u32 = 0x0043_fa80;
 const BSX_FLAGS_CONSTRUCT: u32 = 0x00c4_2f70;
 const ADD_EXTRA_DATA: u32 = 0x00a5_bc40;
 const BOLT_SET_821620: u32 = 0x0082_1620;
@@ -865,7 +864,15 @@ pub fn absorb_effect_update3_d(e: &mut Engine, this: Ptr, elapsed: f32) {
             &args![matrix, heading, x87_store32(0.0), pitch],
         );
         let node = member(e, this, 0x4c);
-        e.call(SET_ROTATE, &args![node, matrix]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_fa80,
+            crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+                e,
+                crate::word_as(node),
+                crate::word_as(matrix)
+            )
+        );
         let setting = setting_bits(e, SETTING_BOLT_LENGTH);
         let length = f64::from(typed_call!(
             crate::pathing::FAMILY,

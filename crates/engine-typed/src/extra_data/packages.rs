@@ -37,7 +37,6 @@ const EXTRA_RUN_ONCE_PACKAGES_INIT: u32 = 0x0043_3010;
 const EXTRA_DISTANT_DATA_INIT: u32 = 0x0043_3260;
 /// `RagDollData`'s constructor, `UpdateDataFromReference` and `Copy` (Xbox PDB, `thiscall(data,
 /// source)`).
-const RAG_DOLL_DATA_INIT: u32 = 0x004d_9330;
 const RAG_DOLL_UPDATE_FROM_REFERENCE: u32 = 0x004d_9800;
 const RAG_DOLL_COPY: u32 = 0x004d_9670;
 /// `TESPackage::GetIsCreated`, `IsNeverToRun` and `SetIsCreated(bool)` (Xbox PDB).
@@ -107,7 +106,15 @@ fn rag_doll_setter(e: &mut Engine, list: u32, source: u32, fill: u32) {
         typed_call!(FAMILY, 0x0043_2cb0, object_refs::rag_doll_new(e, block))
     });
     let data = new_object(e, 0x14, |e, block| {
-        e.call(RAG_DOLL_DATA_INIT, &args![block]).u32()
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004d_9330,
+            crate::cell_refs::reference_lifecycle::rag_doll_data_rag_doll_data(
+                e,
+                crate::word_as(block)
+            )
+        )
+        .addr()
     });
     e.mem.set_u32(holder.wrapping_add(EXTRA_PAYLOAD), data);
     e.call(fill, &args![data, source]);

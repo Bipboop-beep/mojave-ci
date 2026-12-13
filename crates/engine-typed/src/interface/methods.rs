@@ -657,9 +657,14 @@ pub fn creditsmenu_query_array_construct_elements(e: &mut Engine, this: Ptr, val
         )
     );
     let buffer = e.mem.u32(this.byte_add(P_BUFFER).addr());
-    e.call(
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
         0x0043_ba10,
-        &args![buffer.wrapping_add(index.wrapping_mul(STRIDE)), value],
+        crate::cell_refs::reference_lifecycle::modelloader_initialize(
+            e,
+            crate::word_as(buffer.wrapping_add(index.wrapping_mul(STRIDE))),
+            crate::word_as(value)
+        )
     );
     index
 }

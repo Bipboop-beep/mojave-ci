@@ -13639,11 +13639,6 @@ fn om_deep_stubs(e: &mut Engine) {
         log(e, 0x0044_0460 + 1, a[1]);
         ret(0)
     });
-    e.register(0x0043_fa80, |e, a| {
-        log(e, 0x0043_fa80, a[0]);
-        log(e, 0x0043_fa80 + 1, a[1]);
-        ret(0)
-    });
     e.register(0x00a5_a040, |e, a| {
         log(e, 0x00a5_a040, a[0]);
         ret(0)
@@ -13682,11 +13677,6 @@ fn om_deep_stubs(e: &mut Engine) {
     e.register(0x0068_c9f0, |e, a| {
         log(e, 0x0068_c9f0, a[0]);
         log(e, 0x0068_c9f0 + 1, a[1]);
-        ret(0)
-    });
-    e.register(0x0043_9410, |e, a| {
-        log(e, 0x0043_9410, a[0]);
-        log(e, 0x0043_9410 + 1, a[1]);
         ret(0)
     });
     e.register(0x004d_ef90, |e, a| {
@@ -13798,9 +13788,12 @@ fn obstacle_manager_stubs(e: &mut Engine) {
         let memory = e.mem.alloc(a[0]);
         ret(memory)
     });
-    e.register(0x0056_09b0, |e, a| {
-        log(e, 0x0056_09b0, a[0]);
-        ret(e.mem.u32(OM_CELL_ACTIVE))
+    // `hkpEntity::isActive` under the rigid body's activity check (`005609b0`): the flag byte the
+    // case gives, through the result address it answers.
+    e.register(0x00c9_bff0, |e, a| {
+        log(e, 0x00c9_bff0, a[0]);
+        e.mem.set_u8(a[1], e.mem.u8(OM_CELL_ACTIVE));
+        ret(a[1])
     });
     e.register(0x0076_b610, |e, a| {
         log(e, 0x0076_b610, a[0]);
@@ -14093,6 +14086,7 @@ fn reregister_obstacle() {
         e.mem.set_u32(slot, o);
         vec![manager, slot]
     })
+    .goes_by_address(&[0x0043_fa80])
     .run()
     .assert_same();
 }
@@ -14249,9 +14243,12 @@ fn obstacle_ops_stubs(e: &mut Engine) {
         log(e, 0x00aa_1460 + 1, a[1]);
         ret(0)
     });
-    e.register(0x0056_09b0, |e, a| {
-        log(e, 0x0056_09b0, a[0]);
-        ret(e.mem.u32(OP_ACTIVE))
+    // `hkpEntity::isActive` under the rigid body's activity check (`005609b0`): the flag byte the
+    // case gives, through the result address it answers.
+    e.register(0x00c9_bff0, |e, a| {
+        log(e, 0x00c9_bff0, a[0]);
+        e.mem.set_u8(a[1], e.mem.u8(OP_ACTIVE));
+        ret(a[1])
     });
     e.register(0x0076_1540, |e, a| {
         log(e, 0x0076_1540, a[0]);
@@ -14500,6 +14497,7 @@ fn replace_reference_obstacles() {
         vec![manager, 0x44, ops_reference(e)]
     })
     .goes_by_address(&[0x006e_5cc0])
+    .goes_by_address(&[0x0043_fa80])
     .run()
     .assert_same();
 }
@@ -23383,6 +23381,7 @@ fn rc_build_path() {
             e.mem.set_u32(path + 8 + 8, 0);
             vec![this, request, path]
         })
+        .goes_by_address(&[0x004a_3f70])
         .run()
         .assert_same();
     }
@@ -23471,6 +23470,7 @@ fn rc_init_ray_casts() {
         e.mem.set_u32(this + 0x54, initial);
         vec![this]
     })
+    .goes_by_address(&[0x004a_3f70])
     .run()
     .assert_same();
 }
@@ -29385,6 +29385,7 @@ fn losm_debug_geometry() {
             vec![map]
         })
         .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x0043_9410])
         .run()
         .assert_same();
     }
@@ -36219,6 +36220,7 @@ fn reregister_all() {
             fill_form_id_map(e, manager + 0x1c, parr, case.word(0) != 0);
             vec![manager]
         })
+        .goes_by_address(&[0x0043_fa80])
         .run()
         .assert_same();
 }
@@ -36985,6 +36987,7 @@ fn create_bounding_box3d_node() {
         e.mem.set_u32(obstacle, data);
         vec![e.mem.alloc(4), obstacle, e.mem.alloc(4)]
     })
+    .goes_by_address(&[0x0043_fa80])
     .run()
     .assert_same();
 }
@@ -37013,6 +37016,7 @@ fn add_bounding_box_node() {
         e.mem.set_u32(obstacle, data);
         vec![manager, obstacle]
     })
+    .goes_by_address(&[0x0043_fa80])
     .run()
     .assert_same();
 }
@@ -62512,6 +62516,7 @@ fn navmeshrender_render_constructor() {
         vec![e.new_object::<NavMeshRender>().addr()]
     })
     .goes_by_address(&[0x00aa_1070])
+    .goes_by_address(&[0x0043_9410])
     .run()
     .assert_same();
 }
@@ -62548,6 +62553,7 @@ fn navmeshrender_init_sdm() {
             vec![]
         })
         .goes_by_address(&[0x00aa_1070])
+        .goes_by_address(&[0x0043_9410])
         .run()
         .assert_same();
 }
@@ -63063,6 +63069,7 @@ fn navmeshrender_add_draw_only_nav_meshes() {
             .set_u32(last + 0xc, case.word(4) << 22 | 0x30 << 22 | 1);
         vec![render.addr(), cell, case.word(1)]
     })
+    .goes_by_address(&[0x0043_9410])
     .run()
     .assert_same();
 }

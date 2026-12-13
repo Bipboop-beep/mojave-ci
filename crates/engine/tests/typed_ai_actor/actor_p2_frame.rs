@@ -588,6 +588,7 @@ fn actor_p2_frame_3d_position() {
         set(e, 72, 0x0000_7272);
         vec![w.actor]
     })
+    .goes_by_address(&[0x0043_fa80, 0x0056_09b0])
     .run()
     .assert_same();
 }

@@ -327,6 +327,7 @@ fn actor_p2_items_trap_vectors_and_flags() {
         let y = vector(e, VECTORS[(i + 2) % 3]);
         vec![this, x, y]
     })
+    .goes_by_address(&[0x0056_1240])
     .run()
     .assert_same();
     Diff::new(entry!(0x0089_1130, actor_p2_items::set_flag_1(Ptr, u8)))

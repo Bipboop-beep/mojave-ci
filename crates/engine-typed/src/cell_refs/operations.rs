@@ -458,8 +458,16 @@ pub fn modelloader_destruct(e: &mut Engine, this: Ptr) {
 // Typed from 0043b9f0
 pub fn ni_fixed_string_query_offset(e: &mut Engine, this: Ptr, name: Ptr) -> Ptr {
     const FIELD_8: u32 = 8;
-    e.call(0x0043_ba10, &args![this.byte_add(FIELD_8), name])
-        .ptr::<()>()
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_ba10,
+        crate::cell_refs::reference_lifecycle::modelloader_initialize(
+            e,
+            crate::word_as(this.byte_add(FIELD_8)),
+            crate::word_as(name)
+        )
+    )
+    .cast::<()>()
 }
 
 // Typed from 0043bde0
@@ -760,7 +768,16 @@ pub fn modelloader_construct_5(
 ) -> Ptr {
     const QUEUED_TREE_BILLBOARD_VTABLE: u32 = 0x0101_698c;
     const P_BILLBOARD_DATA: u32 = 0x38;
-    e.call(0x0043_bd10, &args![this, name, context]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_bd10,
+        crate::cell_refs::reference_lifecycle::modelloader_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(name),
+            crate::word_as(context)
+        )
+    );
     e.mem.set_u32(this.addr(), QUEUED_TREE_BILLBOARD_VTABLE);
     e.mem
         .set_u32(this.byte_add(P_BILLBOARD_DATA).addr(), data.addr());
@@ -793,7 +810,11 @@ pub fn queued_texture_destruct(e: &mut Engine, this: Ptr) {
 
 // Typed from 0043d670
 pub fn queued_tree_billboard_finish(e: &mut Engine, this: Ptr) {
-    e.call(0x0043_c550, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_c550,
+        crate::cell_refs::reference_lifecycle::queued_texture_finish(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_d690,
@@ -985,7 +1006,16 @@ pub fn queued_kf_finish(e: &mut Engine, this: Ptr) {
             engine_core::typed::leaf::word_at_28(e, this)
         );
         let owner = e.mem.u32(FILE_MAP_OWNER);
-        if !e.call(0x0044_7040, &args![owner, name, model]).bool() {
+        if !engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_7040,
+            crate::cell_refs::reference_lifecycle::modelloader_get_offset_3(
+                e,
+                crate::word_as(owner),
+                crate::word_as(name),
+                crate::word_as(model)
+            )
+        ) {
             let name = engine_core::typed_call!(
                 engine_core::typed::leaf::FAMILY,
                 0x0045_cd60,
@@ -1804,7 +1834,16 @@ pub fn modelloader_call_member_reference_query(e: &mut Engine, this: Ptr) {
             0x0055_9450,
             engine_core::typed::leaf::word_at_0(e, head_slot)
         );
-        e.call(0x0043_ed90, &args![head, reference, answer]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_ed90,
+            crate::cell_refs::reference_lifecycle::modelloader_update_memory_context_enter(
+                e,
+                crate::word_as(head),
+                crate::word_as(reference),
+                crate::word_as(answer)
+            )
+        );
     }
     let helmet_slot = this.byte_add(SP_QUEUED_HELMET);
     if (engine_core::typed_call!(
@@ -2090,7 +2129,14 @@ pub fn modelloader_query_offset(e: &mut Engine, this: Ptr) -> u32 {
 pub fn modelloader_read_global(e: &mut Engine) {
     const LOADER: u32 = 0x011c_3b3c;
     let loader = e.mem.u32(LOADER);
-    e.call(0x0044_6cb0, &args![Ptr::<()>::new(loader)]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_6cb0,
+        crate::cell_refs::reference_lifecycle::modelloader_update_task_manager_task_count(
+            e,
+            crate::word_as(Ptr::<()>::new(loader))
+        )
+    );
 }
 
 // Typed from 00446f00
@@ -2326,7 +2372,14 @@ pub fn modelloader_construct_15(e: &mut Engine, this: Ptr, file: Ptr) -> Ptr {
     e.mem.set_u32(this.addr(), file.addr());
     if e.mem.u32(this.addr()) != 0 {
         let held = Ptr::<()>::new(e.mem.u32(this.addr()));
-        e.call(0x0044_b0f0, &args![held]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_b0f0,
+            crate::cell_refs::reference_lifecycle::modelloader_invoke_interlocked_increment(
+                e,
+                crate::word_as(held)
+            )
+        );
     }
     this
 }
@@ -2335,7 +2388,14 @@ pub fn modelloader_construct_15(e: &mut Engine, this: Ptr, file: Ptr) -> Ptr {
 pub fn modelloader_destruct_9(e: &mut Engine, this: Ptr) {
     let held = e.mem.u32(this.addr());
     if held != 0 {
-        e.call(0x0044_b180, &args![Ptr::<()>::new(held)]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_b180,
+            crate::cell_refs::reference_lifecycle::modelloader_release(
+                e,
+                crate::word_as(Ptr::<()>::new(held))
+            )
+        );
     }
 }
 
@@ -2344,12 +2404,26 @@ pub fn modelloader_initialize_2(e: &mut Engine, this: Ptr, file: Ptr) -> Ptr {
     if e.mem.u32(this.addr()) != file.addr() {
         let old = e.mem.u32(this.addr());
         if old != 0 {
-            e.call(0x0044_b180, &args![Ptr::<()>::new(old)]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_b180,
+                crate::cell_refs::reference_lifecycle::modelloader_release(
+                    e,
+                    crate::word_as(Ptr::<()>::new(old))
+                )
+            );
         }
         e.mem.set_u32(this.addr(), file.addr());
         let new = e.mem.u32(this.addr());
         if new != 0 {
-            e.call(0x0044_b0f0, &args![Ptr::<()>::new(new)]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_b0f0,
+                crate::cell_refs::reference_lifecycle::modelloader_invoke_interlocked_increment(
+                    e,
+                    crate::word_as(Ptr::<()>::new(new))
+                )
+            );
         }
     }
     this
@@ -3048,7 +3122,17 @@ pub fn bgsprimitive_construct_2(
     const FIELD_100: u32 = 0x100;
     const FIELD_FC: u32 = 0xfc;
     let t = this.addr();
-    e.call(0x004a_5ff0, &args![this, center, size, rotation]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_5ff0,
+        crate::cell_refs::reference_lifecycle::ni_object_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(center),
+            crate::word_as(size),
+            crate::word_as(rotation)
+        )
+    );
     e.mem.set_u32(t, PORTAL_VTABLE);
     engine_core::typed_call!(
         crate::animation::FAMILY,
@@ -3658,7 +3742,14 @@ pub fn exterior_cell_loader_task_cancel(e: &mut Engine, this: Ptr) {
 
 // Typed from 00527e50
 pub fn exteriorcellloader_invoke_in_order(e: &mut Engine, this: Ptr) {
-    e.call(0x0052_7fc0, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0052_7fc0,
+        crate::cell_refs::reference_lifecycle::exteriorcellloader_invoke_frame_bytes(
+            e,
+            crate::word_as(this)
+        )
+    );
     engine_core::typed_call!(
         crate::lockfree::FAMILY,
         0x0052_8be0,
@@ -3714,7 +3805,14 @@ pub fn exteriorcellloader_initialize_globals_2(e: &mut Engine) {
 
 // Typed from 00528540
 pub fn exterior_cell_loader_cancel_all_cell_loads(e: &mut Engine, this: Ptr) {
-    e.call(0x0052_7fc0, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0052_7fc0,
+        crate::cell_refs::reference_lifecycle::exteriorcellloader_invoke_frame_bytes(
+            e,
+            crate::word_as(this)
+        )
+    );
 }
 
 // Typed from 00529690
@@ -3828,14 +3926,18 @@ pub fn tesland_construct_2(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
 // Typed from 00540830
 pub fn tesland_construct_3(e: &mut Engine, this: Ptr, max_size: u16, grow_by: u16) -> Ptr {
     const BLOCK_PRIMITIVE_ARRAY_VTABLE: u32 = 0x0102_e474;
-    e.call(0x0054_0b00, &args![this, max_size, grow_by]);
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_0b00, crate::cell_refs::reference_lifecycle::tesland_construct(e, crate::word_as(this), crate::word_as(max_size), crate::word_as(grow_by)); words this, max_size, grow_by);
     e.mem.set_u32(this.addr(), BLOCK_PRIMITIVE_ARRAY_VTABLE);
     this
 }
 
 // Typed from 005408e0
 pub fn tesland_destruct_2(e: &mut Engine, this: Ptr) {
-    e.call(0x0054_0ad0, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_0ad0,
+        crate::cell_refs::reference_lifecycle::tesland_release(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x0048_3710,
@@ -3948,7 +4050,15 @@ pub fn tesobjectcell_invoke_holder_get_world(e: &mut Engine, this: Ptr, value: u
 pub fn tesobjectcell_update_holder_get_world(e: &mut Engine, this: Ptr, value: u32) {
     const FIELD_14: u32 = 0x14;
     const FIELD_20: u32 = 0x20;
-    e.call(0x0055_33f0, &args![this, value]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_33f0,
+        crate::cell_refs::reference_lifecycle::tesobjectcell_update_holder_get_world(
+            e,
+            crate::word_as(this),
+            crate::word_as(value)
+        )
+    );
     let world = engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0054_1c80,
@@ -3988,18 +4098,34 @@ pub fn tesobjectcell_update_holder_get_world(e: &mut Engine, this: Ptr, value: u
 // Typed from 005534f0
 pub fn tesobjectcell_update_offset(e: &mut Engine, this: Ptr, value: u32) {
     const FIELD_28: u32 = 0x28;
-    e.call(0x0055_33f0, &args![this, value]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_33f0,
+        crate::cell_refs::reference_lifecycle::tesobjectcell_update_holder_get_world(
+            e,
+            crate::word_as(this),
+            crate::word_as(value)
+        )
+    );
     e.mem.set_u32(this.addr() + FIELD_28, value);
 }
 
 // Typed from 00553520
 pub fn tesobjectcell_destruct(e: &mut Engine, this: Ptr) {
-    e.call(0x0055_3540, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_3540,
+        crate::cell_refs::reference_lifecycle::hkp_world_cinfo_destructor(e, crate::word_as(this))
+    );
 }
 
 // Typed from 005535c0
 pub fn hkp_world_cinfo_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0055_3540, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_3540,
+        crate::cell_refs::reference_lifecycle::hkp_world_cinfo_destructor(e, crate::word_as(this))
+    );
     if (flags & 1) != 0 {
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
@@ -4871,7 +4997,11 @@ pub fn tesobjectrefr_invoke_in_order(e: &mut Engine, this: Ptr, argument: u32) {
 // Typed from 00577070
 pub fn tesobjectrefr_invoke_offset_3(e: &mut Engine, this: Ptr) {
     const FIELD_30: u32 = 0x30;
-    e.call(0x0057_7090, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_7090,
+        crate::cell_refs::reference_lifecycle::tesobjectrefr_update_count(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0053_8f40,
@@ -4881,7 +5011,11 @@ pub fn tesobjectrefr_invoke_offset_3(e: &mut Engine, this: Ptr) {
 
 // Typed from 00577190
 pub fn tesobjectrefr_query_in_order(e: &mut Engine, this: Ptr) -> u32 {
-    let inner = e.call(0x0057_71f0, &args![this]).u32();
+    let inner = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_71f0,
+        crate::cell_refs::reference_lifecycle::tesobjectrefr_query_slot(e, crate::word_as(this))
+    );
     if inner == 0 {
         0
     } else {
@@ -5069,8 +5203,15 @@ pub fn tesobjectrefr_invoke_in_order_3(e: &mut Engine, this: Ptr, form_id: u32) 
 pub fn tesobjectrefr_query_offset_5(e: &mut Engine, this: Ptr, form_id: u32) -> u32 {
     const FIELD_14: u32 = 0x14;
     let held = e.mem.u32(this.addr() + FIELD_14);
-    e.call(0x0057_b750, &args![Ptr::<()>::new(held), form_id])
-        .u32()
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_b750,
+        crate::cell_refs::reference_lifecycle::tesobjectrefr_query_offset_2(
+            e,
+            crate::word_as(Ptr::<()>::new(held)),
+            crate::word_as(form_id)
+        )
+    )
 }
 
 // Typed from 0057b790

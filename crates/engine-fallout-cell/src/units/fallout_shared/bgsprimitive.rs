@@ -1065,7 +1065,11 @@ fn make_plane_object(e: &mut Engine, this: Ptr, size: u32, construct: PlaneConst
 /// (0xFC bytes, `fn_004a5ff0`) at the origin with the plane's width and
 /// depth and the identity rotation; null when the allocation fails.
 pub fn bgs_primitive_plane_make_occlusion_plane(e: &mut Engine, this: Ptr) -> u32 {
-    make_plane_object(e, this, 0xfc, fn_004a5ff0)
+    make_plane_object(e, this, 0xfc, |e, block, center, size, rotation| {
+        e.inline_helper()
+            .call(0x004a_5ff0, &args![block, center, size, rotation])
+            .ptr()
+    })
 }
 
 // Translated from 004a5ff0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1232,14 +1236,17 @@ pub fn fn_004a6e30(e: &mut Engine, this: Ptr, angles: Ptr) -> u32 {
         let shape = if block == 0 {
             0
         } else {
-            fn_004a70b0(
-                e,
-                Ptr::new(block),
-                Ptr::new(ORIGIN_011F426C),
-                Ptr::new(t + 0x18),
-                Ptr::new(IDENTITY_ROTATION),
-            )
-            .addr()
+            e.inline_helper()
+                .call(
+                    0x004a_70b0,
+                    &args![
+                        Ptr::<()>::new(block),
+                        Ptr::<()>::new(ORIGIN_011F426C),
+                        Ptr::<()>::new(t + 0x18),
+                        Ptr::<()>::new(IDENTITY_ROTATION)
+                    ],
+                )
+                .u32()
         };
         e.with_stack(0x24, |e, matrix| {
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, matrix));
@@ -1255,13 +1262,16 @@ pub fn fn_004a6e30(e: &mut Engine, this: Ptr, angles: Ptr) -> u32 {
         if block == 0 {
             0
         } else {
-            fn_004a6fc0(
-                e,
-                Ptr::new(block),
-                Ptr::new(ORIGIN_011F426C),
-                Ptr::new(t + 0x18),
-            )
-            .addr()
+            e.inline_helper()
+                .call(
+                    0x004a_6fc0,
+                    &args![
+                        Ptr::<()>::new(block),
+                        Ptr::<()>::new(ORIGIN_011F426C),
+                        Ptr::<()>::new(t + 0x18)
+                    ],
+                )
+                .u32()
         }
     }
 }
@@ -1304,7 +1314,8 @@ pub fn bs_multi_bound_aabb_q_debug_geom_shape_size(_e: &mut Engine, _this: Ptr) 
 /// +0x24. Returns `this`.
 pub fn fn_004a70b0(e: &mut Engine, this: Ptr, center: Ptr, size: Ptr, rotation: Ptr) -> Ptr {
     let t = this.addr();
-    fn_004a6fc0(e, this, center, size);
+    e.inline_helper()
+        .call(0x004a_6fc0, &args![this, center, size]);
     e.mem.set_u32(t, MULTI_BOUND_OBB_VTABLE);
     for word in 0..9u32 {
         let v = e.mem.u32(rotation.addr() + 4 * word);
@@ -1648,13 +1659,17 @@ pub fn bgs_primitive_sphere_make_multi_bound_shape(
             0x0041_6870,
             leaf::point3_new(e, center, zero, zero, zero)
         );
-        bs_multi_bound_sphere_bs_multi_bound_sphere(
-            e,
-            Ptr::new(block),
-            Ptr::new(made),
-            f32::from_bits(radius),
-        )
-        .addr()
+        e.inline_helper()
+            .call(
+                0x004a_7b40,
+                &args![
+                    Ptr::<()>::new(block),
+                    Ptr::<()>::new(made),
+                    f32::from_bits(radius)
+                ],
+            )
+            .ptr::<()>()
+            .addr()
     })
 }
 

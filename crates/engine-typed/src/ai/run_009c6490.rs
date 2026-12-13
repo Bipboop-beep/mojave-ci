@@ -24,7 +24,6 @@ const CLEAR_DATA: u32 = 0x009c_6ba0;
 /// A global word the constructor clears (`.data`).
 const VATS_GLOBAL: u32 = 0x011f_21b8;
 
-const COPY_POINT_MODEL: u32 = 0x004a_3970;
 /// `Script::SetActionFlag` (`005ac750`, Xbox PDB): `cdecl`, three words.
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
 /// `0043b300` (unnamed): `cdecl` (an `NiRTTI`, an object); whether the object is of that
@@ -179,7 +178,15 @@ pub fn contact_listener(e: &mut Engine, this: Ptr, _unused_1: u32, hit: u32) {
             crate::dispatch::refs::at_10(e, crate::word_as(hit))
         )
         .addr();
-        e.call(COPY_POINT_MODEL, &args![normal, source]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3970,
+            crate::cell_refs::reference_lifecycle::bgsdecalmanager_initialize(
+                e,
+                crate::word_as(normal),
+                crate::word_as(source)
+            )
+        );
         let mut first = e.mem.u32(hit.wrapping_add(0x48));
         let second = e.mem.u32(hit.wrapping_add(0x4c));
         let object = typed_call!(
@@ -483,7 +490,15 @@ pub fn contact_listener(e: &mut Engine, this: Ptr, _unused_1: u32, hit: u32) {
                             .addr();
                             let words = e.mem.bytes(sum, 0xc);
                             e.mem.write(point, &words);
-                            e.call(COPY_POINT_MODEL, &args![normal, copy]);
+                            engine_core::typed_call!(
+                                crate::cell_refs::FAMILY,
+                                0x004a_3970,
+                                crate::cell_refs::reference_lifecycle::bgsdecalmanager_initialize(
+                                    e,
+                                    crate::word_as(normal),
+                                    crate::word_as(copy)
+                                )
+                            );
                             first = e.mem.u32(copy.wrapping_add(0x50));
                             let mut _shape_key = 0xffff_ffffu32;
                             let mut index = 0i32;

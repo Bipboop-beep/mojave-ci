@@ -61,7 +61,6 @@ const CELL_WATER_HEIGHT: u32 = 0x0054_71e0;
 /// The save/load manager (`011de45c`), its version byte (`008df040`), its word save
 /// (`008579b0`, `RET 8`) and load (`008579e0`, `RET 8`), and a `bool` (`0047c850`).
 const SAVE_LOAD_MANAGER: u32 = 0x011d_e45c;
-const NODE_SET_ROTATE: u32 = 0x0043_fa80;
 /// The matrix from Euler angles (`00a59660`, `RET 0xC`).
 const MATRIX_FROM_ANGLES: u32 = 0x00a5_9660;
 /// `BSUtilities::ProcessSelectiveUpdate` (`00c4b500`, `cdecl`, one word).
@@ -593,7 +592,15 @@ pub fn magic_ball_projectile_init_3d(e: &mut Engine, this: Ptr) {
                 x87_quiet_bits(y)
             ],
         );
-        e.call(NODE_SET_ROTATE, &args![node, matrix]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_fa80,
+            crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+                e,
+                crate::word_as(node),
+                crate::word_as(matrix)
+            )
+        );
     });
     e.call(PROCESS_SELECTIVE_UPDATE, &args![node]);
     let manager = controller_manager(e, node);

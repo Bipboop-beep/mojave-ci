@@ -130,7 +130,11 @@ pub fn queued_head_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: 
 
 // Typed from 0043f030
 pub fn queued_helmet_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0043_f080, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_f080,
+        crate::cell_refs::reference_lifecycle::queued_file_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -292,7 +296,11 @@ pub fn queued_replacement_kf_list_scalar_deleting_destructor(
 // Typed from 0044b1f0
 pub fn modelloader_scalar_deleting_destructor_13(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const OBJECT_BYTES: u32 = 0x10;
-    e.call(0x0043_bb80, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_bb80,
+        crate::cell_refs::reference_lifecycle::loaded_file_destructor(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Sized(OBJECT_BYTES))
 }
 

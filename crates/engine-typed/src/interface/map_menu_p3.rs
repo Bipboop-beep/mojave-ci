@@ -319,7 +319,6 @@ const LOCAL_MAP_READY: u32 = 0x0076_b610;
 const REFERENCE_SKIPPED_B: u32 = 0x0057_b4b0;
 const CELL_GET_SEEN_VALUE: u32 = 0x0055_6870;
 const REFERENCE_TELEPORT: u32 = 0x0056_8e50;
-const CHILD_LIST_REMOVE: u32 = 0x0057_c730;
 const TILE_RELEASE: u32 = 0x009f_f690;
 const VALUE_ADD_ACTION_TILE: u32 = 0x00a0_9130;
 const VALUE_ADD_ACTION_FLOAT: u32 = 0x00a0_9080;
@@ -2777,7 +2776,15 @@ fn remove_map_children(e: &mut Engine, at: u32, id: u32) {
 /// The map tile's child in `slot` removed, released and deleted.
 fn remove_child(e: &mut Engine, at: u32, slot: u32) {
     let list = field(e, at, MAP_TILE).wrapping_add(4);
-    e.call(CHILD_LIST_REMOVE, &args![list, slot]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_c730,
+        crate::cell_refs::reference_lifecycle::tesobjectrefr_update_frame_bytes_3(
+            e,
+            crate::word_as(list),
+            crate::word_as(slot)
+        )
+    );
     let child = e.mem.u32(slot);
     e.call(TILE_RELEASE, &args![child]);
     let child = e.mem.u32(slot);
@@ -3596,7 +3603,6 @@ const SCISSOR_TRI_SHAPE_CONSTRUCT: u32 = 0x00c5_cf30;
 const TILE_SHADER_PROPERTY_CONSTRUCT: u32 = 0x00bb_7c30;
 const SET_TILE_TEXTURE: u32 = 0x00bb_7a10;
 const TEXTURE_POINTER_SET: u32 = 0x0066_b0d0;
-const AV_OBJECT_ATTACH_PROPERTY: u32 = 0x0043_9410;
 const AV_OBJECT_UPDATE_PROPERTIES: u32 = 0x00a5_a040;
 const ALPHA_BLEND_MODE: u16 = 6;
 const SHADER_MANAGER_PREPARE_OBJECT: u32 = 0x00b5_7e30;
@@ -4152,7 +4158,15 @@ fn make_properties(e: &mut Engine, shape: u32, texture: u32, color: u32) {
         map_menu_p2::fn_007a1430(e, Ptr::new(property), 1)
     );
     e.call(TEXTURE_POINTER_SET, &args![texture, 0u32]);
-    e.call(AV_OBJECT_ATTACH_PROPERTY, &args![shape, property]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_9410,
+        crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(
+            e,
+            crate::word_as(shape),
+            crate::word_as(property)
+        )
+    );
     let memory = typed_call!(
         crate::crt::FAMILY,
         0x00aa_13e0,
@@ -4187,7 +4201,15 @@ fn make_properties(e: &mut Engine, shape: u32, texture: u32, color: u32) {
         0x0049_ed90,
         dispatch::forward::bgsautowater_forward(e, crate::word_as(alpha), 1)
     );
-    e.call(AV_OBJECT_ATTACH_PROPERTY, &args![shape, alpha]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_9410,
+        crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(
+            e,
+            crate::word_as(shape),
+            crate::word_as(alpha)
+        )
+    );
     e.call(SHADER_MANAGER_PREPARE_OBJECT, &args![shape, 0u32, 0u32]);
 }
 

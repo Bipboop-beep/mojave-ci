@@ -577,7 +577,6 @@ const DOUBLE_TWO: u32 = 0x0101_1590;
 const FLOAT_MINUS_ONE: u32 = 0x0101_2054;
 const FLOAT_TWO: u32 = 0x0101_62c0;
 
-const NODE_SET_ROTATE: u32 = 0x0043_fa80;
 /// `mobileObject_RemoveHavokFromWorld`-style helpers the handler calls: `0062bc10` on the node,
 /// `00450b80(0)` (the shadow scene node), `00b5b1c0` and `00b5eeb0` (attach and detach),
 /// `00573ed0` (wake a collision object).
@@ -704,7 +703,15 @@ pub fn hit_actor(e: &mut Engine, this: Ptr, _body: Ptr) -> bool {
         crate::animation::bone::set_translate(e, crate::word_as(node), crate::word_as(point))
     );
     let rotation = e.mem.u32(at + COLLISION) + COLLISION_ROTATION;
-    e.call(NODE_SET_ROTATE, &args![node, rotation]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_fa80,
+        crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+            e,
+            crate::word_as(node),
+            crate::word_as(rotation)
+        )
+    );
     let own = f64::from(typed_call!(
         super::FAMILY,
         0x009c_dae0,
@@ -1986,7 +1993,15 @@ fn update_flight(e: &mut Engine, this: Ptr, node: u32, seconds_bits: u32) -> boo
             let second = x87_quiet_bits(e.mem.u32(pitch));
             let last = x87_quiet_bits(e.mem.u32(last_angle));
             e.call(ANGLES_MATRIX, &args![rotation, first, second, last]);
-            e.call(NODE_SET_ROTATE, &args![node, rotation]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_fa80,
+                crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+                    e,
+                    crate::word_as(node),
+                    crate::word_as(rotation)
+                )
+            );
         }
         false
     })

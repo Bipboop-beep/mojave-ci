@@ -745,7 +745,10 @@ pub fn fn_004463b0(
                         &args![this, name, key, parent, 0u32, 1u32, 0u32, 0u32],
                     );
                 } else {
-                    let entry = fn_004464c0(e, entries, index);
+                    let entry = e
+                        .inline_helper()
+                        .call(0x0044_64c0, &args![entries, index])
+                        .u32();
                     e.call(
                         MODEL_LOADER_QUEUE_MODEL_WITH_ENTRY,
                         &args![this, name, entry, key, parent, 0u32, 1u32, 0u32, 0u32],

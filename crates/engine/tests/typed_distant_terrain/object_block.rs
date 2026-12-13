@@ -22,12 +22,11 @@ use crate::world::{
 };
 use engine_typed::distant_terrain::calls::{
     ALPHA_PROPERTY_TYPE, BS_SHADER_MANAGER_GET_SHADER, BS_STREAM_DESTRUCT, BS_STREAM_LOAD,
-    BYTE_AT_24, FILE_EXISTS, MODEL_LOADER_QUEUE_TEXTURE, NI_AV_OBJECT_ATTACH_PROPERTY,
-    NI_AV_OBJECT_REMOVE_PROPERTY, NI_POINTER_DIFFERS, PRINT_WARNING, QUEUED_FILE_CANCEL,
-    QUEUED_FILE_ENTRY_CONSTRUCT, QUEUED_FILE_ENTRY_DESTRUCT, QUEUED_FILE_ENTRY_FIND_FILE_ENTRY,
-    QUEUED_FILE_ENTRY_GET_FILE, QUEUED_FILE_ENTRY_SET_FILE_NAME, RENDERER_AFTER_QUEUE,
-    SHADER_PROPERTY_TYPE, STREAM_CONSTRUCT, STREAM_ROOT, TASK_MANAGER_CANCEL_TASK, TASK_PRIORITY,
-    WORLD_GET_CELL,
+    BYTE_AT_24, FILE_EXISTS, MODEL_LOADER_QUEUE_TEXTURE, NI_AV_OBJECT_REMOVE_PROPERTY,
+    NI_POINTER_DIFFERS, PRINT_WARNING, QUEUED_FILE_CANCEL, QUEUED_FILE_ENTRY_CONSTRUCT,
+    QUEUED_FILE_ENTRY_DESTRUCT, QUEUED_FILE_ENTRY_FIND_FILE_ENTRY, QUEUED_FILE_ENTRY_GET_FILE,
+    QUEUED_FILE_ENTRY_SET_FILE_NAME, RENDERER_AFTER_QUEUE, SHADER_PROPERTY_TYPE, STREAM_CONSTRUCT,
+    STREAM_ROOT, TASK_MANAGER_CANCEL_TASK, TASK_PRIORITY, WORLD_GET_CELL,
 };
 use engine_typed::distant_terrain::layout::{
     SLOT_AS_SEGMENTED_TRI_SHAPE, SLOT_ATTACH_CHILD, SLOT_CLONE_PROPERTY, SLOT_DETACH_CHILD,
@@ -1704,15 +1703,6 @@ fn install_prepare_services(e: &mut Engine, rendered: Rc<Cell<usize>>) {
         e.mem.set_u32(a[0] + 0x10, 0);
         a[0].into_ret()
     });
-    e.register(NI_AV_OBJECT_ATTACH_PROPERTY, |e, a| {
-        let item = storage(e, 0xc);
-        let head = e.mem.u32(a[0] + 0x24);
-        e.mem.set_u32(item, head);
-        e.mem.set_u32(item + 8, a[1]);
-        e.mem.set_u32(a[0] + 0x24, item);
-        e.mem.set_u32(a[0] + 0x2c, e.mem.u32(a[0] + 0x2c) + 1);
-        Ret::default()
-    });
     e.register(NI_AV_OBJECT_REMOVE_PROPERTY, |e, a| {
         let mut link = a[0] + 0x24;
         while e.mem.u32(link) != 0 {
@@ -1793,6 +1783,7 @@ fn prepares_regular_and_stinger_geometry_when_needed() {
         let node = e.get(block, BGSDistantObjectBlock::node);
         e.set(node, BGSTerrainNode::object_block, Ptr::NULL);
         install_prepare_services(e, seen.clone());
+        crate::node_pool(e);
         let seed = case.word(0);
         if seed == 6 {
             ni_allocator(e, |_, _| 0);
@@ -1887,6 +1878,7 @@ fn prepares_regular_and_stinger_geometry_when_needed() {
     })
     .expect_stops(|case| case.word(0) == 6)
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x0043_a010, 0x0063_3c90, 0x006e_5cc0])
     .run();
     report.assert_same();
     assert_eq!(rendered.get(), 18 * report.control_words.len());
@@ -1919,6 +1911,7 @@ fn prepares_stinger_leaf_geometry_and_skips_empty_children() {
         let node = e.get(block, BGSDistantObjectBlock::node);
         e.set(node, BGSTerrainNode::object_block, Ptr::NULL);
         install_prepare_services(e, seen.clone());
+        crate::node_pool(e);
         let seed = case.word(0);
         if seed == 4 {
             ni_allocator(e, |_, _| 0);
@@ -1943,6 +1936,7 @@ fn prepares_stinger_leaf_geometry_and_skips_empty_children() {
     })
     .expect_stops(|case| case.word(0) == 4)
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x0043_a010, 0x0063_3c90, 0x006e_5cc0])
     .run();
     report.assert_same();
     assert_eq!(rendered.get(), 9 * report.control_words.len());

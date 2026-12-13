@@ -46,7 +46,6 @@ const REFERENCE_GET_WORLD_SPACE: u32 = 0x0057_5d70;
 const GRID_CELL_ARRAY_GET_ATTACHED: u32 = 0x004b_a5a0;
 const WORLD_SPACE_LOAD_CELL: u32 = 0x0058_5b30;
 const DATA_HANDLER_CREATE_CELL: u32 = 0x0046_1c20;
-const CELL_PICK: u32 = 0x0055_3ee0;
 const HUD_MODE_SET: u32 = 0x0077_1700;
 const SKY_SET: u32 = 0x0063_e010;
 const FORM_SLOT_NAME: u32 = 0x130;
@@ -832,7 +831,15 @@ pub fn tes_pick_ov2(e: &mut Engine, this: Ptr<TES>, pick: Ptr, by_cell: u8) -> u
     if cell == 0 {
         0
     } else {
-        e.call(CELL_PICK, &args![cell, pick]).u32()
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_3ee0,
+            crate::cell_refs::reference_lifecycle::tes_object_cell_pick(
+                e,
+                crate::word_as(cell),
+                crate::word_as(pick)
+            )
+        )
     }
 }
 
@@ -3164,7 +3171,6 @@ const LIST_CLEAR: u32 = 0x004a_4650;
 const FRUSTUM_PLANE_CONSTRUCT: u32 = 0x00a6_9940;
 const RANGED_NODE_SHOWN: u32 = 0x0057_8060;
 const RANGED_NODE_HIDDEN: u32 = 0x0057_8170;
-const CELL_SCENE_OBJECT: u32 = 0x0054_6fb0;
 const SCENE_OBJECT_REFRESH: u32 = 0x0054_00e0;
 
 // Typed from 0045bc40
@@ -3358,7 +3364,15 @@ pub fn tes_init_distant_texture_blending(e: &mut Engine, this: Ptr<TES>) {
         while y < grids_to_load(e) {
             let cell = grid_cell_at(e, this, x, y);
             let object = if cell != 0 {
-                e.call(CELL_SCENE_OBJECT, &args![cell]).u32()
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0054_6fb0,
+                    crate::cell_refs::reference_lifecycle::tes_object_cell_get_land(
+                        e,
+                        crate::word_as(cell)
+                    )
+                )
+                .addr()
             } else {
                 0
             };
@@ -3370,7 +3384,15 @@ pub fn tes_init_distant_texture_blending(e: &mut Engine, this: Ptr<TES>) {
                     crate::game_update::tes_settings::held_word_set(e, crate::word_as(object))
                 )
             {
-                let object = e.call(CELL_SCENE_OBJECT, &args![cell]).u32();
+                let object = engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0054_6fb0,
+                    crate::cell_refs::reference_lifecycle::tes_object_cell_get_land(
+                        e,
+                        crate::word_as(cell)
+                    )
+                )
+                .addr();
                 e.call(SCENE_OBJECT_REFRESH, &args![object]);
             }
             y += 1;

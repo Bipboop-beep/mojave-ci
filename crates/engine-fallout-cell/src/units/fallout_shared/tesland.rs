@@ -4542,7 +4542,9 @@ pub fn fn_0053a5a0(e: &mut Engine, this: Ptr<TESObjectLAND>, quadrant: u8) -> u3
 /// or 0 when the position is outside the land.
 pub fn fn_0053a5e0(e: &mut Engine, this: Ptr<TESObjectLAND>, position: Ptr) -> u32 {
     e.with_stack(COORD_DATA_SIZE, |e, info| {
-        fn_0053a510(e, info);
+        e.inline_helper()
+            .call(0x0053_a510, &args![info])
+            .ptr::<()>();
         if tes_object_land_get_coord_data(e, this, info.cast(), position, true) {
             let quadrant = e.mem.u8(info.addr() + CoordData::Quadrant.off);
             let vertex = e.mem.u16(info.addr() + CoordData::NearestVertex.off);
@@ -5688,7 +5690,9 @@ pub fn fn_0053d2e0(
     out_normal: Ptr,
 ) -> bool {
     e.with_stack(COORD_DATA_SIZE, |e, info| {
-        fn_0053a510(e, info);
+        e.inline_helper()
+            .call(0x0053_a510, &args![info])
+            .ptr::<()>();
         if !tes_object_land_get_coord_data(e, this, info.cast(), position, false) {
             return false;
         }
@@ -5998,7 +6002,9 @@ pub fn fn_0053df30(e: &mut Engine, this: Ptr<TESObjectLAND>, bounds: Ptr) {
 /// position is outside the land.
 pub fn fn_0053e210(e: &mut Engine, this: Ptr<TESObjectLAND>, position: Ptr) -> u8 {
     e.with_stack(COORD_DATA_SIZE, |e, info| {
-        fn_0053a510(e, info);
+        e.inline_helper()
+            .call(0x0053_a510, &args![info])
+            .ptr::<()>();
         if !tes_object_land_get_coord_data(e, this, info.cast(), position, false) {
             return 0;
         }
@@ -6301,7 +6307,9 @@ pub fn fn_0053e290(
 /// (`0053a510`), as the callers of `GetCoordData` keep it.
 fn with_coord_data<R>(e: &mut Engine, body: impl FnOnce(&mut Engine, Ptr<CoordData>) -> R) -> R {
     e.with_stack(COORD_DATA_SIZE, |e, info| {
-        fn_0053a510(e, info);
+        e.inline_helper()
+            .call(0x0053_a510, &args![info])
+            .ptr::<()>();
         body(e, info.cast())
     })
 }
@@ -7062,7 +7070,8 @@ pub fn fn_00540750(e: &mut Engine, this: Ptr, new_size: i32) {
         e.mem.set_u8(zero.addr(), 0);
         e.call(HK_ARRAY_ALLOCATOR, &args![zero, this]).u32()
     });
-    fn_00540860(e, this, allocator, new_size);
+    e.inline_helper()
+        .call(0x0054_0860, &args![this, allocator, new_size]);
 }
 
 // Translated from 00540780 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -14767,7 +14776,8 @@ mod tests {
         let log = end_log(&mut e);
         assert_eq!(log[0].0, HK_ARRAY_ALLOCATOR);
         assert_eq!(log[0].1[1], array);
-        assert_eq!(log[1].0, HK_ARRAY_CAPACITY);
+        assert_eq!(log[1].0, 0x0054_0860);
+        assert_eq!(log[2].0, HK_ARRAY_CAPACITY);
         assert_eq!(e.mem.i32(array + 4), 5);
         // Release: the allocator, then `00540b70(array, allocator)`.
         start_log(&mut e);

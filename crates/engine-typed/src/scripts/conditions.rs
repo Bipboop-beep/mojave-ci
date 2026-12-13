@@ -973,7 +973,15 @@ fn get_los_player_case(e: &mut Engine, player: Ptr, target: Ptr, result: Ptr) {
             fn_0059ce80(e, Ptr::new(filter_info), high_bits)
         );
         let info = e.mem.u32(filter_info);
-        e.call(0x004a_3f70, &args![pick_data, info]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3f70,
+            crate::cell_refs::reference_lifecycle::initialize_frame_bytes(
+                e,
+                crate::word_as(pick_data),
+                crate::word_as(info)
+            )
+        );
 
         let bound_max = e
             .vcall(target.addr(), 0x1dc, &args![bound_max_buffer])

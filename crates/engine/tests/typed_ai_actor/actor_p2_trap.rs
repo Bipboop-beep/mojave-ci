@@ -438,6 +438,7 @@ fn actor_p2_trap_weapon_hit_decals() {
         let damage: f32 = if scenario == 5 { 40.0 } else { 60.0 };
         vec![w[0], damage.to_bits(), w[1], w[2]]
     })
+    .goes_by_address(&[0x004a_b230])
     .run()
     .assert_same();
 }

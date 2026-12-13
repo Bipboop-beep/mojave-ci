@@ -69,8 +69,6 @@ const TLS_TRACE: u32 = 0x268;
 const GAME_MODE_OFF: u32 = 0x011d_ea2d;
 /// The menu mode's "top menu only" byte.
 const MENU_TOP_ONLY: u32 = 0x011c_ab24;
-/// `TESObjectREFR::GetOriginalOpenByDefaultState` (`00561d90`): by address.
-const ORIGINAL_OPEN_STATE: u32 = 0x0056_1d90;
 /// A form's `AddChange` and `RemoveChange` slots, and the open-state change.
 const SLOT_ADD_CHANGE: u32 = 0x48;
 const SLOT_REMOVE_CHANGE: u32 = 0x4c;
@@ -631,7 +629,7 @@ pub fn has_action(e: &mut Engine, this: u32, mask: u32) -> bool {
 /// `RemoveChange` (slot 0x4c) otherwise.
 pub fn clear_action(e: &mut Engine, this: u32, mask: u32) {
     if mask == 4 {
-        let slot = if e.call(ORIGINAL_OPEN_STATE, &args![this]).u8() != 0 {
+        let slot = if engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_1d90, crate::cell_refs::reference_lifecycle::tes_object_refr_get_original_open_by_default_state(e, crate::word_as(this))) != 0 {
             SLOT_ADD_CHANGE
         } else {
             SLOT_REMOVE_CHANGE

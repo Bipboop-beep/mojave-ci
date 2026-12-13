@@ -84,7 +84,6 @@ const MATRIX_SET_COLUMN: u32 = 0x005d_f510;
 const PICK_FROM: u32 = 0x004a_3da0;
 const PICK_TO: u32 = 0x004a_3eb0;
 const LAYER_OF: u32 = 0x0093_1ed0;
-const PICK_LAYER: u32 = 0x004a_3f70;
 const REFERENCE_FOR_3D: u32 = 0x0056_f930;
 const ASSIGN: u32 = 0x0066_b0d0;
 const WINDOW_RAY: u32 = 0x00a7_1080;
@@ -528,7 +527,15 @@ fn in_frame(e: &mut Engine, f: Frame, this: u32) {
         )
     );
     let word = e.mem.u32(f.at(0xffff_fd10));
-    e.call(PICK_LAYER, &args![f.at(0xffff_fea0), word]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3f70,
+        crate::cell_refs::reference_lifecycle::initialize_frame_bytes(
+            e,
+            crate::word_as(f.at(0xffff_fea0)),
+            crate::word_as(word)
+        )
+    );
     let previous = typed_call!(
         crate::ai::FAMILY,
         0x0088_8960,

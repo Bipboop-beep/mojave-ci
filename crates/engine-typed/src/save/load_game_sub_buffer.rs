@@ -31,8 +31,6 @@ const REFERENCE_SAVE_HAVOK_DATA: u32 = 0x0056_2de0;
 const NOT_A_REFERENCE_FORMAT: u32 = 0x0108_2228;
 /// The player pointer (`011dea3c`).
 const PLAYER: u32 = 0x011d_ea3c;
-/// `005636e0` (thiscall, `RET 4`): a reference's animation load from the buffer.
-const REFERENCE_LOAD_ANIMATION: u32 = 0x0056_36e0;
 /// `00928a50` (`MiddleHighProcess::LoadCharController`, `RET 4`).
 const PROCESS_LOAD_CHAR_CONTROLLER: u32 = 0x0092_8a50;
 /// `00562ed0` `TESObjectREFR::LoadHavokData` (thiscall, `RET 4`).
@@ -577,7 +575,15 @@ pub fn bgs_load_game_sub_buffer_load_animation(e: &mut Engine, this: Ptr, form: 
                 warn_with_form(e, WARNING_NO_ANIMATION, form);
             }
         } else {
-            e.call(REFERENCE_LOAD_ANIMATION, &args![form, buffer]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_36e0,
+                crate::cell_refs::reference_lifecycle::tesobjectrefr_invoke_buffer_load_string(
+                    e,
+                    crate::word_as(form),
+                    crate::word_as(buffer)
+                )
+            );
         }
     } else {
         warn_with_form(e, WARNING_NOT_A_REFERENCE, form);

@@ -41,8 +41,6 @@ const REFERENCE_FLAG_TEST: u32 = 0x0057_4900;
 const SAVE_GAME_WARNING: u32 = 0x0084_5cc0;
 /// Start and finish a variable-sized value in the save buffer.
 const BUFFER_START_VARIABLE_SIZED_VALUE: u32 = 0x0086_5f20;
-/// `TESObjectREFR::SaveHavokData(this, buffer)`.
-const REFERENCE_SAVE_HAVOK_DATA: u32 = 0x0056_2de0;
 
 /// `__RTDynamicCast` and the two type descriptors.
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
@@ -56,8 +54,6 @@ const DATA_HANDLER_PLACE_REFERENCE: u32 = 0x0046_98a0;
 const BOUND_OBJECT_NAME: u32 = 0x0044_0e30;
 /// `"UNKNOWN"`.
 const UNKNOWN_TEXT: u32 = 0x0101_5890;
-/// `TESObjectREFR::Update3DPosition`.
-const REFERENCE_UPDATE_3D_POSITION: u32 = 0x0056_2020;
 /// True skips placing the player.
 const GAME_PLAYER_TEST: u32 = 0x0063_ef00;
 /// `TESObjectREFR::MoveRefToNewSpace(reference, cell, world)`.
@@ -831,7 +827,15 @@ pub fn bgs_save_load_initial_data_save_initial_data(
                         .call(BUFFER_START_VARIABLE_SIZED_VALUE, &args![buffer])
                         .u32();
                     let before = word_at_0c(e, buffer);
-                    e.call(REFERENCE_SAVE_HAVOK_DATA, &args![form, buffer]);
+                    engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0056_2de0,
+                        crate::cell_refs::reference_lifecycle::tes_object_refr_save_havok_data(
+                            e,
+                            crate::word_as(form),
+                            crate::word_as(buffer)
+                        )
+                    );
                     let after = word_at_0c(e, buffer);
                     typed_call!(
                         crate::save::FAMILY,
@@ -1235,7 +1239,14 @@ fn load_created_reference(
         );
         return false;
     }
-    e.call(REFERENCE_UPDATE_3D_POSITION, &args![reference]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_2020,
+        crate::cell_refs::reference_lifecycle::tes_object_refr_update_3d_position(
+            e,
+            crate::word_as(reference)
+        )
+    );
     if e.vcall(reference, 0x100, &args![]).bool() {
         let game: u32 = e.global(SAVE_LOAD_GAME_POINTER);
         typed_call!(
@@ -1280,7 +1291,14 @@ fn load_moved_reference(
     } else {
         set_angle_then_location(e, reference, data.addr());
     }
-    e.call(REFERENCE_UPDATE_3D_POSITION, &args![reference]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_2020,
+        crate::cell_refs::reference_lifecycle::tes_object_refr_update_3d_position(
+            e,
+            crate::word_as(reference)
+        )
+    );
 
     let player: u32 = e.global(PLAYER_CHARACTER);
     if reference != player {

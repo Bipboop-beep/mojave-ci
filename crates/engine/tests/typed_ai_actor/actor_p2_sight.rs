@@ -139,6 +139,50 @@ fn per_ray<const TAG: u32>(e: &mut Engine, _: &[u32]) -> Ret {
     word_and_float(e.mem.u32(ANSWERS + 4 * (TAG + ray)))
 }
 
+/// The Havok world's pick (`thiscall(world, pick data)`, the slot `00553ee0` calls): a hit when
+/// [`HITS`] keeps an object for the ray, its collidable left at the pick data's +0x80.
+fn world_pick(e: &mut Engine, a: &[u32]) -> Ret {
+    const ROOT_COLLIDABLE: u32 = 0x80;
+    let hit = per_ray::<HITS>(e, a).eax;
+    if hit == 0 {
+        return ret(0);
+    }
+    let collidable = collidable_of(e, hit);
+    e.mem.set_u32(a[1] + ROOT_COLLIDABLE, collidable);
+    ret(1)
+}
+
+/// A collidable whose scene object (`00c7fa90`) is `object`: its owner, a world object 0x80 bytes
+/// before it (the signed byte at +0x10, kind 1 at +0x18), holds the scene object property
+/// (`01267b70`, read by `00c6d840` from +0x78 and +0x7c) whose object (+8) it is.
+fn collidable_of(e: &mut Engine, object: u32) -> u32 {
+    const SCENE_OBJECT_KEY: u32 = 0x0126_7b70;
+    const OWNER_BYTES: u32 = 0x80;
+    const PROPERTIES: u32 = 0x78;
+    const PROPERTY_COUNT: u32 = 0x7c;
+    const PROPERTY_ENTRY_BYTES: u32 = 0x10;
+    const PROPERTY_VALUE: u32 = 8;
+    const PROPERTY_OBJECT: u32 = 8;
+    const OWNER_OFFSET: u32 = 0x10;
+    const KIND: u32 = 0x18;
+    const KIND_WORLD_OBJECT: u8 = 1;
+    let owner = e.mem.alloc(OWNER_BYTES + KIND + 4);
+    let collidable = owner + OWNER_BYTES;
+    let entry = e.mem.alloc(PROPERTY_ENTRY_BYTES);
+    let property = e.mem.alloc(PROPERTY_OBJECT + 4);
+    e.mem.set_u32(property + PROPERTY_OBJECT, object);
+    e.mem.set_u32(entry, SCENE_OBJECT_KEY);
+    e.mem.set_u32(entry + PROPERTY_VALUE, property);
+    e.mem.set_u32(owner + PROPERTIES, entry);
+    e.mem.set_u32(owner + PROPERTY_COUNT, 1);
+    e.mem.set_u8(
+        collidable + OWNER_OFFSET,
+        (OWNER_BYTES as u8).wrapping_neg(),
+    );
+    e.mem.set_u8(collidable + KIND, KIND_WORLD_OBJECT);
+    collidable
+}
+
 /// A slot's stand-in: the object's word for it.
 fn slot<const SLOT: u32>(e: &mut Engine, a: &[u32]) -> Ret {
     let vt = e.mem.u32(a[0]);
@@ -610,7 +654,10 @@ fn sight_stand_ins(e: &mut Engine) {
         0x006d_3b00 => NOTHING,
     );
     e.register(0x0057_23b0, double::<DISTANCE>);
-    e.register(0x0055_3ee0, per_ray::<HITS>);
+    // The cell's pick runs: the world picks, and the pick data has no shape (`00c66fd0`).
+    const PICK_SLOT: u32 = 0xc8;
+    e.register(VT_FN + PICK_SLOT, world_pick);
+    e.register(0x00c6_6fd0, |_, _| ret(0));
     e.register(0x0063_2ce0, per_ray::<BLOCKED>);
     // What the callers read back: the setting's value, the reference's and an object's position,
     // the base form, the process word +0x28 and +0x68, the vector's constructor, the word store,
@@ -624,13 +671,6 @@ fn sight_stand_ins(e: &mut Engine) {
     e.register(0x0068_15c0, |_, a| ret(a[0]));
     e.register(0x008c_71b0, |e, a| {
         e.mem.set_u32(a[0], a[1]);
-        ret(a[0])
-    });
-    e.register(0x0055_3fc0, |e, a| {
-        for at in [0, 4, 8] {
-            let word = e.mem.u32(a[1] + at);
-            e.mem.set_u32(a[0] + at, word);
-        }
         ret(a[0])
     });
     e.register(0x0056_0d30, |_, a| ret(a[0] + 4 * a[1]));

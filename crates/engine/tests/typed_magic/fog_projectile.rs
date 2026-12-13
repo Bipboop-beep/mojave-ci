@@ -205,6 +205,7 @@ fn add_debug_sphere() {
             e.register_double(0x00a5_a040, nothing);
             vec![this]
         })
+        .goes_by_address(&[0x0043_9410])
         .run()
         .assert_same();
 }

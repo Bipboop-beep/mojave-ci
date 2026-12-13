@@ -392,10 +392,14 @@ fn tes_cancel_exterior_cell_loads_calls_the_loader() {
         engine_typed::game_update::tes_cells::cancel_exterior_loads(u32)
     ))
     .family(&CELL_REFS)
+    .goes_by_address(&[0x006e_bde0])
     .inputs(&[])
     .setup(|e, _| {
         map_common(e);
-        e.register(0x0052_7fc0, nothing);
+        // The loader's queue is empty: `00527fc0` asks its iterator whether it is done
+        // (`00527ffa call 0x6ebde0`) and leaves at once (`00528004 jne 0x52805c`).
+        const ITERATOR_DONE: u32 = 0x006e_bde0;
+        e.register(ITERATOR_DONE, |_, _| ret(1));
         let loader = e.mem.alloc(0x20);
         e.set_global(0x011c_9618, loader);
         let this = tes_object(e);
@@ -650,6 +654,17 @@ fn buffered_tes(e: &mut Engine, interior: u32, exterior: u32) -> u32 {
 fn map_cell(e: &mut Engine, cell: u32) {
     if cell != 0 {
         e.map(cell, 0x1000);
+    }
+}
+
+/// [`map_cell`], an exterior cell that is not persistent, with the land `00546fb0` answers from
+/// +0x4c.
+fn map_cell_with_land(e: &mut Engine, cell: u32) {
+    const CELL_LAND: u32 = 0x4c;
+    const LAND: u32 = 0x5000_0000;
+    map_cell(e, cell);
+    if cell != 0 {
+        e.mem.set_u32(cell + CELL_LAND, LAND);
     }
 }
 
@@ -1445,8 +1460,7 @@ fn fn_004572e0_reads_the_land_height() {
         let this = grid_world(e);
         e.register(0x0040_6d90, rounded_answer);
         grid_lookup(e, case.word(0));
-        map_cell(e, case.word(0));
-        e.register(0x0054_6fb0, |_, _| ret(0x5000_0000));
+        map_cell_with_land(e, case.word(0));
         e.register(0x0053_f180, land_height_answer);
         let pos = position(e, 1.5, -2.5);
         let out = e.mem.alloc(4);
@@ -1472,8 +1486,7 @@ fn fn_004573f0_reads_a_land_point() {
         let this = grid_world(e);
         e.register(0x0040_6d90, rounded_answer);
         grid_lookup(e, case.word(0));
-        map_cell(e, case.word(0));
-        e.register(0x0054_6fb0, |_, _| ret(0x5000_0000));
+        map_cell_with_land(e, case.word(0));
         e.register(0x0053_d2e0, |_, _| ret(1));
         let pos = position(e, 1.5, -2.5);
         let out = e.mem.alloc(12);
@@ -1498,8 +1511,7 @@ fn fn_00457520_asks_the_land_with_one_output() {
         let this = grid_world(e);
         e.register(0x0040_6d90, rounded_answer);
         grid_lookup(e, case.word(0));
-        map_cell(e, case.word(0));
-        e.register(0x0054_6fb0, |_, _| ret(0x5000_0000));
+        map_cell_with_land(e, case.word(0));
         e.register(0x0053_f570, |_, _| ret(0x42));
         let pos = position(e, 1.5, -2.5);
         vec![this, pos, 7]
@@ -1523,8 +1535,7 @@ fn fn_00457620_asks_the_land() {
         let this = grid_world(e);
         e.register(0x0040_6d90, rounded_answer);
         grid_lookup(e, case.word(0));
-        map_cell(e, case.word(0));
-        e.register(0x0054_6fb0, |_, _| ret(0x5000_0000));
+        map_cell_with_land(e, case.word(0));
         e.register(0x0053_f0e0, |_, _| ret(0x77));
         let pos = position(e, 1.5, -2.5);
         vec![this, pos]
@@ -1546,7 +1557,7 @@ fn fn_00457720_caches_the_land_query() {
         let this = grid_world(e);
         e.register(0x0040_6d90, rounded_answer);
         grid_lookup(e, case.word(0));
-        e.register(0x0054_6fb0, |_, _| ret(0x5000_0000));
+        map_cell_with_land(e, case.word(0));
         e.register(0x0053_a5e0, |_, _| ret(0x55));
         e.mem.set_u32(0x0118_608c, 0);
         e.mem.set_u32(0x011c_3ef8, 0);
@@ -1570,7 +1581,7 @@ fn fn_00457880_reads_the_cached_query_byte() {
         let this = grid_world(e);
         e.register(0x0040_6d90, rounded_answer);
         grid_lookup(e, case.word(0));
-        e.register(0x0054_6fb0, |_, _| ret(0x5000_0000));
+        map_cell_with_land(e, case.word(0));
         e.register(0x0053_a5e0, |_, _| ret(0x55));
         e.register(0x0054_1570, |_, _| ret(9));
         let pos = position(e, 1.5, -2.5);

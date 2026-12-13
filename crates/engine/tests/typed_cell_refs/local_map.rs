@@ -156,9 +156,7 @@ const ACCUMULATE_SCENE: u32 = 0x00b6_bee0;
 const SCENE_DRAW: u32 = 0x00b6_c0d0;
 const IMAGE_SPACE_RENDER: u32 = 0x00b8_c830;
 const MATRIX_FROM_EULER: u32 = 0x00a5_9540;
-const NODE_SET_ROTATE: u32 = 0x0043_fa80;
 const MATRIX_FROM_ANGLE: u32 = 0x004a_0c90;
-const CELL_LAND: u32 = 0x0054_6fb0;
 const LAND_MIN_MAX_HEIGHT: u32 = 0x0053_f440;
 const ADJUST_FOR_NORTH: u32 = 0x0055_5b10;
 const FIRST_REFERENCE_OF: u32 = 0x0054_cf20;
@@ -351,6 +349,20 @@ impl Picture {
     fn fails_exterior_draw(case: &engine_core::typed::diff::Case) -> bool {
         let p = Self::draw(case.word(0));
         !p.interior && p.fails_to_draw()
+    }
+    // A refused camera is the null object, and `0043fa80` copies the rotation into it at +0x34 with
+    // no check (`0043fa97 rep movs` to `[ecx+0x34]`); without a second texture the picture is the
+    // null object too, so the getters take a float of it for a texture when they empty its slots.
+    fn empties_the_rotated_null_object(&self) -> bool {
+        self.no_camera && !self.textures[1]
+    }
+    fn exterior_texture_stops(case: &engine_core::typed::diff::Case) -> bool {
+        let p = Self::draw(case.word(0));
+        !p.interior && (p.fails_to_draw() || p.empties_the_rotated_null_object())
+    }
+    fn interior_texture_stops(case: &engine_core::typed::diff::Case) -> bool {
+        let p = Self::draw(case.word(0));
+        p.interior && p.loaded && p.root && p.empties_the_rotated_null_object()
     }
     fn draw(seed: u32) -> Picture {
         let mut d = Draw(seed.wrapping_mul(0x9e37_79b9) ^ 0x0e83);
@@ -547,21 +559,10 @@ fn stand_ins(e: &mut Engine, parents: bool) {
         matrix(e, a[0], EULER_MATRIX);
         Ret::default()
     });
-    // The camera's rotation kept in the camera (+0x34).
-    e.register(NODE_SET_ROTATE, |e, a| {
-        if a[0] != 0 {
-            for i in 0..9 {
-                let word = e.mem.u32(a[1] + 4 * i);
-                e.mem.set_u32(a[0] + 0x34 + 4 * i, word);
-            }
-        }
-        Ret::default()
-    });
     e.register(MATRIX_FROM_ANGLE, |e, a| {
         matrix(e, a[0], NORTH_MATRIX);
         count::<TURNED_NORTH>(e, a)
     });
-    e.register(CELL_LAND, answer::<LAND_ANSWER>);
     // The land's two points, into the out argument or into a buffer of its own: the address of the
     // two floats answered.
     e.register(LAND_MIN_MAX_HEIGHT, |e, a| {
@@ -772,6 +773,18 @@ fn picture_world(e: &mut Engine, p: Picture, parents: bool) -> [u32; 2] {
 
     let cell = junk(e, 0xe0);
     e.mem.set_u8(cell + 0x24, 0x6a | u8::from(p.interior));
+    // An exterior cell's land, which `00546fb0` reads at +0x4c; without one the cell is persistent
+    // (form flag 0x400), so `00546fb0` answers none instead of building a land.
+    if !p.interior {
+        const CELL_FORM_FLAGS: u32 = 8;
+        const FORM_PERSISTENT: u32 = 0x400;
+        const CELL_LAND_AT: u32 = 0x4c;
+        let land = e.mem.u32(LAND_ANSWER);
+        let flags = e.mem.u32(cell + CELL_FORM_FLAGS) & !FORM_PERSISTENT;
+        let persistent = if land == 0 { FORM_PERSISTENT } else { 0 };
+        e.mem.set_u32(cell + CELL_FORM_FLAGS, flags | persistent);
+        e.mem.set_u32(cell + CELL_LAND_AT, land);
+    }
     let data = junk(e, 0x10);
     e.mem.set_u32(data, p.grid[0]);
     e.mem.set_u32(data + 4, p.grid[1]);
@@ -859,7 +872,7 @@ fn exterior_local_map_texture() {
     .whole_picture_case()
     .goes_by_address(&[0x0052_4c90])
     .inputs(&[Input::Of(SEEDS)])
-    .expect_stops(Picture::fails_exterior_draw)
+    .expect_stops(Picture::exterior_texture_stops)
     .setup(|e, case| picture_world(e, Picture::draw(case.word(0)), true).to_vec())
     .run()
     .assert_same();
@@ -874,6 +887,7 @@ fn interior_local_map_texture() {
     ))
     .whole_picture_case()
     .inputs(&[Input::Of(SEEDS)])
+    .expect_stops(Picture::interior_texture_stops)
     .setup(|e, case| {
         let p = Picture::draw(case.word(0));
         let [cell, out] = picture_world(e, p, true);
@@ -971,8 +985,12 @@ fn the_picture_seeds_reach_every_branch() {
     for &seed in SEEDS {
         let p = Picture::draw(seed);
         for (i, addr) in [EXTERIOR_TEXTURE, INTERIOR_TEXTURE].into_iter().enumerate() {
-            if (i == 1) == p.interior && (i == 0 || p.loaded && p.root) && p.fails_to_draw() {
+            let takes = (i == 1) == p.interior && (i == 0 || p.loaded && p.root);
+            if takes && p.fails_to_draw() {
                 no_accumulator += 1;
+                continue;
+            }
+            if takes && p.empties_the_rotated_null_object() {
                 continue;
             }
             let (counts, gone) = reached(addr, seed);
@@ -982,8 +1000,7 @@ fn the_picture_seeds_reach_every_branch() {
             destroyed += gone;
             let taken = counts[DETACHED as usize] != 0;
             assert_eq!(
-                taken,
-                (i == 1) == p.interior && (i == 0 || (p.loaded && p.root)),
+                taken, takes,
                 "seed {seed}: the picture of {addr:08x} taken or not as the cell says"
             );
             if !taken {

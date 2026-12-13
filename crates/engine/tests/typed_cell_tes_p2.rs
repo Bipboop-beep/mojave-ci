@@ -700,18 +700,82 @@ fn tes_set_world_space_switches_the_world() {
 // The pick code.
 // ---------------------------------------------------------------------------
 
+/// The cell the pick tests' `005f36f0` answers: an exterior one (its flags at +0x24 clear), so its
+/// Havok world is the exterior world (`00451010` reads it from 011ca0d8).
+const PICK_CELL: u32 = 0x2000;
+
+/// The pick data the cell's pick (`00553ee0`) gets back from the exterior world: its pick (slot
+/// 0xc8) succeeds, the pick data has no shape (`00c66fd0`), and the collidable at +0x80 leads to
+/// `hit` (none for 0) as its scene object (`00c7fa90`).
+fn cell_pick_world(e: &mut Engine, pick_data: u32, hit: u32) {
+    const CELL_BYTES: u32 = 0x100;
+    const EXTERIOR_WORLD: u32 = 0x011c_a0d8;
+    const PICK_SLOT: u32 = 0xc8;
+    const WORLD_PICK: u32 = 0x00ff_6500;
+    const ROOT_COLLIDABLE: u32 = 0x80;
+    if !e.mem.is_mapped(PICK_CELL) {
+        e.map(PICK_CELL, CELL_BYTES);
+    }
+    if !e.mem.is_mapped(EXTERIOR_WORLD) {
+        e.map(EXTERIOR_WORLD, 4);
+    }
+    let world = e.mem.alloc(4);
+    let vtable = vtable_with(e, PICK_SLOT + 4, PICK_SLOT, WORLD_PICK);
+    e.mem.set_u32(world, vtable);
+    e.mem.set_u32(EXTERIOR_WORLD, world);
+    e.register(WORLD_PICK, |_, _| ret(1));
+    e.register(0x00c6_6fd0, zero);
+    let collidable = if hit == 0 { 0 } else { collidable_of(e, hit) };
+    e.mem.set_u32(pick_data + ROOT_COLLIDABLE, collidable);
+}
+
+/// A collidable whose scene object (`00c7fa90`) is `object`: its owner, a world object 0x80 bytes
+/// before it (the signed byte at +0x10, kind 1 at +0x18), holds the scene object property
+/// (`01267b70`, read by `00c6d840` from +0x78 and +0x7c) whose object (+8) it is.
+fn collidable_of(e: &mut Engine, object: u32) -> u32 {
+    const SCENE_OBJECT_KEY: u32 = 0x0126_7b70;
+    const OWNER_BYTES: u32 = 0x80;
+    const PROPERTIES: u32 = 0x78;
+    const PROPERTY_COUNT: u32 = 0x7c;
+    const PROPERTY_ENTRY_BYTES: u32 = 0x10;
+    const PROPERTY_VALUE: u32 = 8;
+    const PROPERTY_OBJECT: u32 = 8;
+    const OWNER_OFFSET: u32 = 0x10;
+    const KIND: u32 = 0x18;
+    const KIND_WORLD_OBJECT: u8 = 1;
+    let owner = e.mem.alloc(OWNER_BYTES + KIND + 4);
+    let collidable = owner + OWNER_BYTES;
+    let entry = e.mem.alloc(PROPERTY_ENTRY_BYTES);
+    let property = e.mem.alloc(PROPERTY_OBJECT + 4);
+    e.mem.set_u32(property + PROPERTY_OBJECT, object);
+    e.mem.set_u32(entry, SCENE_OBJECT_KEY);
+    e.mem.set_u32(entry + PROPERTY_VALUE, property);
+    e.mem.set_u32(owner + PROPERTIES, entry);
+    e.mem.set_u32(owner + PROPERTY_COUNT, 1);
+    e.mem.set_u8(
+        collidable + OWNER_OFFSET,
+        (OWNER_BYTES as u8).wrapping_neg(),
+    );
+    e.mem.set_u8(collidable + KIND, KIND_WORLD_OBJECT);
+    collidable
+}
+
 #[test]
 fn tes_pick_runs_the_cell_pick() {
+    const PICK_DATA_BYTES: u32 = 0xa0;
+    const HIT: u32 = 0x0505_0505;
     Diff::new(entry!(0x0045_8420, tes_p2::tes_pick(Ptr<TES>, Ptr) -> u32))
         .family(&CELL_REFS)
         .goes_by_address(&[0x005f_36f0])
-        .inputs(&[Input::Word])
+        .inputs(&[Input::Flag])
         .setup(|e, case| {
             let this = tes_object(e);
-            e.register(0x005f_36f0, |_, _| ret(0x2000));
-            e.register(0x0055_3ee0, |_, a| ret(a[1] & 0xffff));
-            vec![this, case.word(0)]
+            e.register(0x005f_36f0, |_, _| ret(PICK_CELL));
+            let pick_data = e.mem.alloc(PICK_DATA_BYTES);
+            cell_pick_world(e, pick_data, if case.word(0) != 0 { HIT } else { 0 });
+            vec![this, pick_data]
         })
+        .goes_by_address(&[0x0045_43c0, 0x004b_5a80, 0x0055_9450, 0x00c6_6fb0])
         .run()
         .assert_same();
 }
@@ -743,14 +807,19 @@ fn tes_pick_ov2_chooses_the_pick() {
         let this = tes_object(e);
         e.register(0x005f_36f0, answer_control);
         e.mem
-            .set_u32(CONTROL, if case.word(2) != 0 { 0x2000 } else { 0 });
+            .set_u32(CONTROL, if case.word(2) != 0 { PICK_CELL } else { 0 });
+        // The slot's cell, an exterior one: the cell pick (`00553eec call 0x4543c0`) reads its
+        // interior bit (`00425fda movzx ecx,[eax+0x24]`).
+        const SLOT_CELL: u32 = 0x3000;
+        const CELL_BYTES: u32 = 0x100;
+        e.map(SLOT_CELL, CELL_BYTES);
         let slot = e.mem.alloc(4);
-        e.mem.set_u32(slot, 0x3000);
+        e.mem.set_u32(slot, SLOT_CELL);
         e.mem.set_u32(CONTROL + 20, slot);
         e.register(0x004b_a490, answer_control_20);
-        e.register(0x0055_3ee0, |_, a| ret(a[1] & 0xff));
         // The pick-data world of the NiPick path.
         let pick = e.mem.alloc(0xa0);
+        cell_pick_world(e, pick, 0x0606_0606);
         for i in 0..4u32 {
             e.mem.set_u32(pick + 4 * i, 0x3f80_0000 + i);
             e.mem.set_u32(pick + 0x10 + 4 * i, 0x4000_0000 + i);
@@ -769,6 +838,7 @@ fn tes_pick_ov2_chooses_the_pick() {
         e.register(0x0045_8b20, zero_vector);
         vec![this, pick, case.word(1)]
     })
+    .goes_by_address(&[0x0045_43c0, 0x004b_5a80, 0x00c6_6fb0])
     .run()
     .assert_same();
 }
@@ -2385,19 +2455,22 @@ fn tes_init_distant_texture_blending_refreshes_scene_objects() {
         e.mem.set_u32(this + 0x08, grid);
         e.mem.set_u32(CONTROL + 0x100, 1);
         e.register(0x0043_d4d0, |_, _| ret(CONTROL + 0x100));
-        let cell = e.mem.alloc(0x10);
+        // An exterior cell that is not persistent, with the land `00546fb0` answers at +0x4c.
+        const CELL_LAND: u32 = 0x4c;
+        const LAND: u32 = 0x6000;
+        let cell = e.mem.alloc(CELL_LAND + 4);
+        e.mem.set_u32(cell + CELL_LAND, LAND);
         let slot = e.mem.alloc(0x10);
         e.mem
             .set_u32(slot, if case.word(0) == 0 { 0 } else { cell });
         e.mem.set_u32(CONTROL + 8, slot);
         e.register(0x004b_a490, answer_control_8);
-        e.mem.set_u32(CONTROL, 0x6000);
         e.mem.set_u32(CONTROL + 4, u32::from(case.word(0) == 1));
-        e.register(0x0054_6fb0, answer_control);
         e.register(0x0045_cb90, answer_control_4);
         e.register(0x0054_00e0, zero);
         vec![this]
     })
+    .goes_by_address(&[0x0042_5fd0, 0x0044_ddc0])
     .run()
     .assert_same();
 }

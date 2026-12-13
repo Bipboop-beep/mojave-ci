@@ -42,7 +42,6 @@ const VECTOR_COPY: u32 = 0x004a_3f10;
 /// `hkSimdReal`'s constructor from a float, its float, and its value in all four lanes
 /// (`thiscall(this, out)`; answers `out`).
 const SIMD_REAL_CONSTRUCT: u32 = 0x005d_bf20;
-const SPLAT: u32 = 0x0056_1240;
 const SHAPE_MATERIAL: u32 = 0x0062_05a0;
 /// An `hkpRigidBody`'s transform, and its `bhkRigidBody` (`cdecl`).
 const BODY_TRANSFORM: u32 = 0x004b_4f00;
@@ -522,7 +521,16 @@ pub fn normalize(e: &mut Engine, this: Ptr) {
         root[0] = rsqrt_estimate(root[0]);
         store(e, estimate, root);
         copy_vector(e, real, Ptr::new(estimate));
-        let lanes = e.call(SPLAT, &args![real, lanes]).u32();
+        let lanes = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_1240,
+            crate::cell_refs::reference_lifecycle::splat_first_lane(
+                e,
+                crate::word_as(real),
+                crate::word_as(lanes)
+            )
+        )
+        .addr();
         let product = mulps(load(e, this.addr()), load(e, lanes));
         store(e, this.addr(), product);
     });

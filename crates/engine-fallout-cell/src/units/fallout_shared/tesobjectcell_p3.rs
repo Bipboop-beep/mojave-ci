@@ -836,7 +836,7 @@ pub fn fn_00552dc0(e: &mut Engine, this: Ptr<TESObjectCELL>) {
                 let world = if raw == 0 {
                     Ptr::NULL
                 } else {
-                    e.call(WORLD_CONSTRUCT, &args![raw, cinfo]).ptr()
+                    e.call(WORLD_CONSTRUCT, &args![raw, cinfo]).ptr::<()>()
                 };
                 e.call(0x0055_33c0, &engine_core::args![world]);
                 let block = e.call(OPERATOR_NEW, &args![0x24u32]).u32();
@@ -874,7 +874,7 @@ pub fn fn_00552dc0(e: &mut Engine, this: Ptr<TESObjectCELL>) {
                 } else {
                     e.call(LISTENER_OBJECT_CONSTRUCT, &args![block]).u32()
                 };
-                fn_005533f0(e, world, listener);
+                e.inline_helper().call(0x0055_33f0, &args![world, listener]);
                 if e.global::<u32>(LISTENER_SINGLETON) == 0 {
                     let block = e.call(OPERATOR_NEW, &args![8u32]).u32();
                     let singleton = if block == 0 {
@@ -1908,7 +1908,8 @@ pub fn fn_00554010(e: &mut Engine, centre: Ptr) -> Ptr {
                 e.call(0x0055_4590, &engine_core::args![Ptr::<()>::new(block)])
                     .u32()
             };
-            fn_005533f0(e, world, wind_listener);
+            e.inline_helper()
+                .call(0x0055_33f0, &args![world, wind_listener]);
             let block = e.call(OPERATOR_NEW, &args![0x24u32]).u32();
             let broad_phase = if block == 0 {
                 0
@@ -1936,7 +1937,7 @@ pub fn fn_00554010(e: &mut Engine, centre: Ptr) -> Ptr {
             } else {
                 e.call(LISTENER_OBJECT_CONSTRUCT, &args![block]).u32()
             };
-            fn_005533f0(e, world, listener);
+            e.inline_helper().call(0x0055_33f0, &args![world, listener]);
             if e.global::<u32>(LISTENER_SINGLETON) == 0 {
                 let block = e.call(OPERATOR_NEW, &args![8u32]).u32();
                 let singleton = if block == 0 {
@@ -2028,7 +2029,8 @@ pub fn tes_object_cell_move_exterior_world(e: &mut Engine, shift: Ptr) {
             0x0055_9450,
             leaf::word_at_0(e, EXTERIOR_WORLD_SLOT)
         );
-        fn_00554720(e, Ptr::new(world), shift);
+        e.inline_helper()
+            .call(0x0055_4720, &args![Ptr::<()>::new(world), shift]);
     });
 }
 
@@ -3523,7 +3525,7 @@ pub fn fn_00557be0(e: &mut Engine, _this: Ptr) {
     while index < e.call(SCENE_CELL_COUNT, &args![scene]).u32() {
         let cell = e.call(SCENE_CELL_AT, &args![scene, index]).u32();
         if cell != 0 {
-            fn_00557ae0(e, Ptr::new(cell));
+            e.inline_helper().call(0x0055_7ae0, &args![cell]);
         }
         index += 1;
     }
@@ -6637,6 +6639,7 @@ mod tests {
             vec![
                 SCOPE_GUARD_CONSTRUCT,
                 SLOT_GET_POINTER,
+                0x0055_4720,
                 LIST_NODE_ITEM_ADDRESS,
                 SCALE_VECTOR,
                 WORLD_APPLY_VECTOR,

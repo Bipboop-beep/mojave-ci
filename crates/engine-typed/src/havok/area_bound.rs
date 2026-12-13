@@ -16,7 +16,6 @@ use engine_core::{args, typed_call, Engine};
 
 /// `hkSimdReal`'s value in all four lanes (`00561240`, `thiscall(this, out)`; answers `out`), and its
 /// constructor from a float.
-const SPLAT: u32 = 0x0056_1240;
 const SIMD_REAL_CONSTRUCT: u32 = 0x005d_bf20;
 /// `hkVector4::set`, `setAll` and its copy; `hkAabb`'s constructor.
 const VECTOR_SET: u32 = 0x004b_4d50;
@@ -659,7 +658,16 @@ fn keep_hits(e: &mut Engine, this: Ptr<LoadedAreaBound>, frame: u32) {
 pub fn scale_by(e: &mut Engine, this: Ptr, factor: Ptr) {
     let value = maths::load(e, this.addr());
     e.with_stack(0x10, |e, lanes| {
-        let lanes = e.call(SPLAT, &args![factor, lanes]).u32();
+        let lanes = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_1240,
+            crate::cell_refs::reference_lifecycle::splat_first_lane(
+                e,
+                crate::word_as(factor),
+                crate::word_as(lanes)
+            )
+        )
+        .addr();
         let product = mulps(maths::load(e, lanes), value);
         maths::store(e, this.addr(), product);
     });

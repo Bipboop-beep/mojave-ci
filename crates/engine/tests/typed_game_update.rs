@@ -793,6 +793,7 @@ fn game_update_reference_run_script() {
             e.mem.set_u32(SCRATCH_REFERENCE, scratch);
             vec![r]
         })
+        .goes_by_address(&[0x0049_eea0])
         .run()
         .assert_same();
 }
@@ -866,6 +867,7 @@ fn game_update_inventory_run_scripts() {
         e.mem.set_u32(SCRATCH_REFERENCE, scratch);
         vec![changes, owner]
     })
+    .goes_by_address(&[0x0049_eea0])
     .run()
     .assert_same();
 }
@@ -3784,6 +3786,7 @@ fn game_update_player_update() {
             vec![p, case.word(1)]
         })
         .goes_by_address(NATIVES_BY_ADDRESS)
+        .goes_by_address(&[0x004a_3f70, 0x0054_74b0])
         .run()
         .assert_same();
 }
@@ -3808,6 +3811,7 @@ fn game_update_auto_aim() {
             vec![p]
         })
         .goes_by_address(NATIVES_BY_ADDRESS)
+        .goes_by_address(&[0x004a_3f70])
         .run()
         .assert_same();
 }
@@ -4084,6 +4088,7 @@ fn game_update_auto_aim_candidates() {
             vec![p]
         })
         .goes_by_address(NATIVES_BY_ADDRESS)
+        .goes_by_address(&[0x004a_3f70])
         .run()
         .assert_same();
 }
@@ -4139,6 +4144,7 @@ fn game_update_player_update_aims() {
             vec![p, 0x3d88_8889]
         })
         .goes_by_address(NATIVES_BY_ADDRESS)
+        .goes_by_address(&[0x004a_3f70])
         .run()
         .assert_same();
 }
@@ -4409,6 +4415,7 @@ fn game_update_player_update_activation() {
             vec![p, 0x3d88_8889]
         })
         .goes_by_address(NATIVES_BY_ADDRESS)
+        .goes_by_address(&[0x004a_3f70, 0x0054_74b0])
         .run()
         .assert_same();
 }
@@ -4591,6 +4598,7 @@ fn game_update_player_update_waits() {
             vec![p, 0x3d88_8889]
         })
         .goes_by_address(NATIVES_BY_ADDRESS)
+        .goes_by_address(&[0x004a_3f70])
         .run()
         .assert_same();
 }
@@ -4786,6 +4794,7 @@ fn game_update_player_update_extenders() {
             vec![p, 0x3d88_8889]
         })
         .goes_by_address(NATIVES_BY_ADDRESS)
+        .goes_by_address(&[0x004a_3f70])
         .run()
         .assert_same();
 }
@@ -4866,6 +4875,7 @@ fn game_update_player_update_asks_the_jg_pre_update_seam() {
             vec![p, 0x3d88_8889]
         })
         .goes_by_address(NATIVES_BY_ADDRESS)
+        .goes_by_address(&[0x004a_3f70])
         .run()
         .assert_same();
     for on in [false, true] {
@@ -4981,6 +4991,7 @@ fn game_update_player_update_through_its_slot() {
             vec![e.mem.alloc(0x40)]
         })
         .goes_by_address(NATIVES_BY_ADDRESS)
+        .goes_by_address(&[0x004a_3f70, 0x0054_74b0])
         .run()
         .assert_same();
 }
@@ -6867,6 +6878,7 @@ fn game_update_script_block_bodies() {
             sb_world(e, case.word(0), true);
             vec![SB_REF, case.word(1)]
         })
+        .goes_by_address(&[0x0056_1d90])
         .run()
         .assert_same();
     // The menu mode's condition: menu id 0 (in menu mode), a menu, the trace byte on or off.
@@ -8758,6 +8770,7 @@ fn grid_cell_array_walks() {
             e.mem.set_u8(g + 0x20, case.word(1) as u8);
             vec![g]
         })
+        .goes_by_address(&[0x0054_6fb0])
         .run()
         .assert_same();
     Diff::new(entry!(0x004b_a8d0, grid_cell_array::fn_004ba8d0(u32)))

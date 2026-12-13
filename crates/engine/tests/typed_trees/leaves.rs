@@ -14,6 +14,9 @@ const CAPSULE_CONSTRUCT: u32 = 0x00d2_2590;
 const PHANTOM_INIT: u32 = 0x00c9_f050;
 const SPHERE_INIT: u32 = 0x0056_ea00;
 const BOX_INIT: u32 = 0x0056_e810;
+/// The vtables `bhkSphereShape`'s and `bhkBoxShape`'s constructors set.
+const BHK_SPHERE_SHAPE_VTABLE: u32 = 0x0103_0cdc;
+const BHK_BOX_SHAPE_VTABLE: u32 = 0x0103_093c;
 const PHANTOM_CONSTRUCT: u32 = 0x0056_e2d0;
 const BOX_SHAPE_CONSTRUCT: u32 = 0x0056_e610;
 const SET_WORLD_OBJECT: u32 = 0x00c6_b980;
@@ -410,9 +413,21 @@ pub(super) fn leaves_world(e: &mut Engine) {
         Ret::default()
     });
     stand_in(e, 0x00a8_10d0, 2, |_, a| a[0].into_ret());
-    stand_in(e, SPHERE_INIT, 2, |e, a| shape_object(e, a[0]));
-    stand_in(e, BOX_INIT, 1, |e, a| {
-        log_words(e, BOX_INIT, a[1], 4);
+    // The sphere's and the box's inits (`0056ea00`, `0056e810`) run as themselves and hand their
+    // info to the shape's slot 0xb0 (`0056ea29`, `0056e849`): the radius at +4, the half extents
+    // at +0x10. The slots log what the inits were given, under the inits' addresses.
+    const SHAPE_INIT_SLOT: u32 = 0xb0;
+    const SPHERE_RADIUS: u32 = 4;
+    const BOX_HALF_EXTENTS: u32 = 0x10;
+    slot(e, (BHK_SPHERE_SHAPE_VTABLE, SHAPE_INIT_SLOT), 0, |e, a| {
+        log(e, SPHERE_INIT, a[0]);
+        let radius = e.mem.u32(a[1] + SPHERE_RADIUS);
+        log(e, SPHERE_INIT, radius);
+        shape_object(e, a[0])
+    });
+    slot(e, (BHK_BOX_SHAPE_VTABLE, SHAPE_INIT_SLOT), 0, |e, a| {
+        log(e, BOX_INIT, a[0]);
+        log_words(e, BOX_INIT, a[1] + BOX_HALF_EXTENTS, 4);
         shape_object(e, a[0])
     });
     stand_in(e, MULTI_SPHERE_INIT, 1, |e, a| {
@@ -583,6 +598,7 @@ fn leaves_make_havok_leaves() {
     .expect_stops(missing_child)
     .float_sweep(FLOAT_SWEEP)
     .setup(leaves_setup)
+    .goes_by_address(&[0x0056_ea40])
     .run()
     .assert_same();
 }

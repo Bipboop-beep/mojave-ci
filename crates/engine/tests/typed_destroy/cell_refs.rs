@@ -75,7 +75,6 @@ fn destroy_from_00439290() {
     Diff::new(
         entry!(0x0043_f030, destroy::queued_helmet_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
-    .family(&CELL_REFS)
     .with_destroy(0x0043_f080)
     .run()
     .assert_same();
@@ -152,7 +151,6 @@ fn destroy_from_00443240() {
     Diff::new(
         entry!(0x0044_b1f0, destroy::modelloader_scalar_deleting_destructor_13(Ptr, u32) -> Ptr),
     )
-    .family(&CELL_REFS)
     .with_destroy(0x0043_bb80)
     .run()
     .assert_same();

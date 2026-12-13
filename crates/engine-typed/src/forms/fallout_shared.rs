@@ -3191,7 +3191,14 @@ fn place_cell_points(e: &mut Engine, ebp: u32) {
         0x0096_a2d0,
         crate::ai::playercharacter_p4::fn_0096a2d0(e, crate::word_as(list))
     );
-    e.call(0x0053_a510, &args![at_signed(ebp, -0x94)]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0053_a510,
+        crate::cell_refs::reference_lifecycle::coord_data_construct(
+            e,
+            crate::word_as(at_signed(ebp, -0x94))
+        )
+    );
     let mut stack_count = 0u16;
     let mut upper_byte = 0u8;
     let mut lower_byte = 0u8;
@@ -3221,7 +3228,16 @@ fn place_cell_points(e: &mut Engine, ebp: u32) {
             0x0054_ddd0,
             crate::cell_refs::cell_members::world_space(e, crate::word_as(cell))
         ) == 0
-        || e.call(0x0054_6fb0, &args![cell]).u32() == 0
+        || engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_6fb0,
+            crate::cell_refs::reference_lifecycle::tes_object_cell_get_land(
+                e,
+                crate::word_as(cell)
+            )
+        )
+        .addr()
+            == 0
     {
         typed_call!(
             crate::scene::FAMILY,
@@ -3231,7 +3247,12 @@ fn place_cell_points(e: &mut Engine, ebp: u32) {
         return;
     }
     let water = narrow(e.call(0x0054_71e0, &args![cell]).f64());
-    let land = e.call(0x0054_6fb0, &args![cell]).u32();
+    let land = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_6fb0,
+        crate::cell_refs::reference_lifecycle::tes_object_cell_get_land(e, crate::word_as(cell))
+    )
+    .addr();
     let grid_x = engine_core::abi::RetVal::into_ret(typed_call!(
         crate::game_update::FAMILY,
         0x0054_4c30,
@@ -3798,7 +3819,11 @@ fn scatter_points(e: &mut Engine, ebp: u32) {
         steps = limit;
     }
     let land_data = at_signed(ebp, -0x74);
-    e.call(0x0053_a510, &args![land_data]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0053_a510,
+        crate::cell_refs::reference_lifecycle::coord_data_construct(e, crate::word_as(land_data))
+    );
     let mut count = 0u16;
     let position = at_signed(ebp, -0xac);
     let height = at_signed(ebp, -0xe0);

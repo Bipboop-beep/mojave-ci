@@ -909,7 +909,14 @@ pub fn fn_00850ba0(e: &mut Engine, _unused_this: Ptr) {
 // Typed from 00850c20
 pub fn fn_00850c20(e: &mut Engine, _unused_this: Ptr) {
     let loader = e.global::<u32>(EXTERIOR_CELL_LOADER);
-    e.call(0x0052_7fc0, &args![loader]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0052_7fc0,
+        crate::cell_refs::reference_lifecycle::exteriorcellloader_invoke_frame_bytes(
+            e,
+            crate::word_as(loader)
+        )
+    );
     let model_loader = e.global::<u32>(MODEL_LOADER);
     e.call(0x0044_8420, &args![model_loader]);
     typed_call!(

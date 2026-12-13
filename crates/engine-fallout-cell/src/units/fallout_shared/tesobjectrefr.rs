@@ -1138,7 +1138,8 @@ pub fn fn_0055a430(e: &mut Engine, this: Ptr<TESObjectREFR>) {
         }
         if e.call(0x0055_abe0, &engine_core::args![this]).bool() {
             let player = global_ptr(e, GLOBAL_PLAYER);
-            fn_0055ac40(e, Ptr::new(player), this);
+            e.inline_helper()
+                .call(0x0055_ac40, &args![Ptr::<()>::new(player), this]);
         }
         let data_handler = global_ptr(e, GLOBAL_DATA_HANDLER);
         if !e.call(0x0042_26e0, &args![data_handler]).bool()
@@ -3285,7 +3286,7 @@ pub fn tes_object_refr_save_game(e: &mut Engine, this: Ptr<TESObjectREFR>, flags
             e.mem.set_u16(word_slot, size);
             e.call(FORM_SAVE_DATA, &args![this, word_slot, 2u32]);
             if e.mem.u16(word_slot) != 0 {
-                fn_005604b0(e, this, record);
+                e.inline_helper().call(0x0056_04b0, &args![this, record]);
             }
         }
         if e.call(SAVE_VERSION, &args![save_load]).u8() >= 0x43 && flags & 0x10 != 0 {
@@ -4274,7 +4275,10 @@ pub fn fn_00560870(e: &mut Engine, node: Ptr, walk: Ptr<CollisionWalkContext>) {
         let flags = e.get(state, HavokSaveData::cFlags);
         e.set(state, HavokSaveData::cFlags, flags | 2);
     }
-    if bhk_rigid_body_is_active(e, Ptr::new(body)) {
+    if e.inline_helper()
+        .call(0x0056_09b0, &args![Ptr::<()>::new(body)])
+        .bool()
+    {
         let active = e.get(state, HavokSaveData::sActiveBoneCount);
         e.set(
             state,
@@ -4341,12 +4345,18 @@ pub fn fn_00560a10(e: &mut Engine, node: Ptr, walk: Ptr<CollisionWalkContext>) {
             e.call(VECTOR_CONSTRUCT, &args![position]);
             e.call(VECTOR_CONSTRUCT, &args![rotation]);
             bhk_rigid_body_get_position(e, Ptr::new(body), Ptr::new(position));
-            bhk_rigid_body_get_rotation(e, Ptr::new(body), Ptr::new(rotation));
+            e.inline_helper().call(
+                0x0056_0c20,
+                &args![Ptr::<()>::new(body), Ptr::<()>::new(rotation)],
+            );
             e.call(SAVE_WRITE, &args![save_load, position, 0xcu32]);
             e.call(SAVE_WRITE, &args![save_load, rotation, 0x10u32]);
         });
     }
-    let active = bhk_rigid_body_is_active(e, Ptr::new(body));
+    let active = e
+        .inline_helper()
+        .call(0x0056_09b0, &args![Ptr::<()>::new(body)])
+        .bool();
     if e.get(state, HavokSaveData::cFlags) & 4 != 0 {
         e.with_stack(4, |e, byte| {
             e.mem.set_u8(byte.addr(), active as u8);
@@ -4530,7 +4540,10 @@ pub fn fn_00560e70(e: &mut Engine, node: Ptr, walk: Ptr<CollisionWalkContext>) {
             e.call(VECTOR_CONSTRUCT, &args![quaternion]);
             let orientation = e.call(GET_ORIENTATION, &args![reference, matrix]).u32();
             e.call(QUATERNION_FROM_ROTATION, &args![quaternion, orientation]);
-            fn_00561150(e, Ptr::new(body), Ptr::new(quaternion));
+            e.inline_helper().call(
+                0x0056_1150,
+                &args![Ptr::<()>::new(body), Ptr::<()>::new(quaternion)],
+            );
         } else {
             let position = frame.addr() + 0x50;
             let rotation = frame.addr() + 0x60;
@@ -4539,7 +4552,10 @@ pub fn fn_00560e70(e: &mut Engine, node: Ptr, walk: Ptr<CollisionWalkContext>) {
             e.call(SAVE_READ, &args![save_load, position, 0xcu32]);
             e.call(SAVE_READ, &args![save_load, rotation, 0x10u32]);
             fn_005610f0(e, Ptr::new(body), Ptr::new(position));
-            fn_00561150(e, Ptr::new(body), Ptr::new(rotation));
+            e.inline_helper().call(
+                0x0056_1150,
+                &args![Ptr::<()>::new(body), Ptr::<()>::new(rotation)],
+            );
         }
         let mut active = 0u8;
         if e.get(state, HavokSaveData::cFlags) & 4 != 0 {
@@ -4613,9 +4629,12 @@ pub fn fn_005611c0(e: &mut Engine, this: Ptr) {
 pub fn fn_005611e0(e: &mut Engine, this: Ptr) {
     e.with_stack(0x20, |e, scratch| {
         let factor = Ptr::new(scratch.addr());
-        let splat = Ptr::new(scratch.addr() + 0x10);
+        let splat = Ptr::<()>::new(scratch.addr() + 0x10);
         let factor = fn_005612a0(e, this, factor);
-        let splat = fn_00561240(e, factor, splat);
+        let splat = e
+            .inline_helper()
+            .call(0x0056_1240, &args![factor, splat])
+            .ptr::<()>();
         for lane in 0..4 {
             let value = e.mem.f32(this.addr() + 4 * lane);
             let by = e.mem.f32(splat.addr() + 4 * lane);
@@ -5327,7 +5346,8 @@ pub fn fn_00561b40(e: &mut Engine, node: Ptr, walk: Ptr<OldHavokLoadWalk>) {
             e.call(SAVE_READ, &args![save_load, position, 0xcu32]);
             e.call(SAVE_READ, &args![save_load, rotation, 0x10u32]);
             fn_005610f0(e, body, Ptr::new(position));
-            fn_00561150(e, body, Ptr::new(rotation));
+            e.inline_helper()
+                .call(0x0056_1150, &args![body, Ptr::<()>::new(rotation)]);
         } else {
             e.set(walk, OldHavokLoadWalk::iFlags, flags & !2);
             let location = e.vcall(reference, 0x1f4, &args![]).u32();
@@ -5335,7 +5355,8 @@ pub fn fn_00561b40(e: &mut Engine, node: Ptr, walk: Ptr<OldHavokLoadWalk>) {
             e.call(VECTOR_CONSTRUCT, &args![quaternion]);
             let orientation = e.call(GET_ORIENTATION, &args![reference, matrix]).u32();
             e.call(QUATERNION_FROM_ROTATION, &args![quaternion, orientation]);
-            fn_00561150(e, body, Ptr::new(quaternion));
+            e.inline_helper()
+                .call(0x0056_1150, &args![body, Ptr::<()>::new(quaternion)]);
         }
         if e.get(walk, OldHavokLoadWalk::iFlags) & 1 == 0 {
             fn_005615d0(e, body, Ptr::new(ZERO_VECTOR));
@@ -5504,7 +5525,7 @@ pub fn tes_object_refr_move_to_editor_location(
             let world = e.mem.u32(world_slot);
             e.call(MOVE_REF_TO_NEW_SPACE, &args![this, 0u32, world]);
         }
-        tes_object_refr_update_3d_position(e, this);
+        e.inline_helper().call(0x0056_2020, &args![this]);
         true
     })
 }
@@ -5526,7 +5547,8 @@ pub fn tes_object_refr_update_3d_position(e: &mut Engine, this: Ptr<TESObjectREF
     if e.vcall(me, 0xfc, &args![]).bool() {
         let controller = e.call(GET_CHARACTER_CONTROLLER, &args![this]).u32();
         if controller != 0 {
-            bhk_character_controller_set_position(e, Ptr::new(controller), Ptr::new(me + 0x30));
+            e.inline_helper()
+                .call(0x0056_20e0, &args![controller, me + 0x30]);
         }
     }
     e.call(SET_3D_LOCATION, &args![obj3d, me + 0x30]);
@@ -5776,7 +5798,7 @@ pub fn tes_object_refr_finish_load_game(e: &mut Engine, this: Ptr<TESObjectREFR>
         e.call(EXTRA_FINISH_LOAD_GAME, &args![list, buffer]);
     }
     if !is_actor(e, me) && buffer_changed(e, BUFFER_CHANGE_FLAGS, buffer.addr(), 0x0080_0000) {
-        if tes_object_refr_get_original_open_by_default_state(e, this) != 0 {
+        if e.inline_helper().call(0x0056_1d90, &args![this]).u8() != 0 {
             e.call(REFR_CLEAR_ACTION, &args![this, 4u32]);
             e.call(SNAP_HAVOK_TO_3D, &args![this]);
             let manager = e.call(GET_OBSTACLE_MANAGER, &args![]).u32();
@@ -5956,9 +5978,9 @@ pub fn tes_object_refr_save_havok_data(e: &mut Engine, this: Ptr<TESObjectREFR>,
     e.with_stack(0x30, |e, frame| {
         let record: Ptr<BGSHavokSaveData> = frame.cast();
         let walk: Ptr<CollisionWalkContext> = Ptr::new(frame.addr() + 0x20);
-        fn_00562e70(e, record);
+        e.inline_helper().call(0x0056_2e70, &args![record]);
         e.set(record, BGSHavokSaveData::pSaveLoadBuffer, buffer);
-        fn_00562d20(e, this, record);
+        e.inline_helper().call(0x0056_2d20, &args![this, record]);
         e.call(BUFFER_SAVE_DATA, &args![buffer, record, 1u32, 0u32]);
         let total = e
             .get(record, BGSHavokSaveData::iActiveBoneCount)
@@ -6008,9 +6030,9 @@ pub fn tes_object_refr_load_havok_data(e: &mut Engine, this: Ptr<TESObjectREFR>,
         let velocity = frame.addr() + 0x40;
         e.call(BUFFER_LOAD_DATA, &args![buffer, flags_slot, 1u32]);
         let saved = e.call(BUFFER_LOAD_VARIABLE, &args![buffer]).u32();
-        fn_00562e70(e, record);
+        e.inline_helper().call(0x0056_2e70, &args![record]);
         e.set(record, BGSHavokSaveData::pSaveLoadBuffer, buffer);
-        fn_00562d20(e, this, record);
+        e.inline_helper().call(0x0056_2d20, &args![this, record]);
         let current = e
             .get(record, BGSHavokSaveData::iActiveBoneCount)
             .wrapping_add(e.get(record, BGSHavokSaveData::iInactiveBoneCount));
@@ -6075,7 +6097,10 @@ pub fn fn_00563120(e: &mut Engine, node: Ptr, walk: Ptr<CollisionWalkContext>) {
         let flags = e.get(state, BGSHavokSaveData::cFlags);
         e.set(state, BGSHavokSaveData::cFlags, flags | 2);
     }
-    if bhk_rigid_body_is_active(e, Ptr::new(body)) {
+    if e.inline_helper()
+        .call(0x0056_09b0, &args![Ptr::<()>::new(body)])
+        .bool()
+    {
         let count = e.get(state, BGSHavokSaveData::iActiveBoneCount);
         e.set(
             state,
@@ -6147,12 +6172,13 @@ pub fn fn_00563220(e: &mut Engine, node: Ptr, walk: Ptr<CollisionWalkContext>) {
             let rotation = frame.addr() + 0x10;
             construct_vectors(e, &[position, rotation]);
             bhk_rigid_body_get_position(e, body, Ptr::new(position));
-            bhk_rigid_body_get_rotation(e, body, Ptr::new(rotation));
+            e.inline_helper()
+                .call(0x0056_0c20, &args![body, Ptr::<()>::new(rotation)]);
             e.call(BUFFER_SAVE_DATA, &args![buffer, position, 0xcu32, 0u32]);
             e.call(BUFFER_SAVE_DATA, &args![buffer, rotation, 0x10u32, 0u32]);
         });
     }
-    let active = bhk_rigid_body_is_active(e, body);
+    let active = e.inline_helper().call(0x0056_09b0, &args![body]).bool();
     if e.get(state, BGSHavokSaveData::cFlags) & 4 != 0 {
         e.with_stack(4, |e, kind| {
             let mut bits = 0u8;
@@ -6228,7 +6254,8 @@ pub fn fn_00563380(e: &mut Engine, node: Ptr, walk: Ptr<CollisionWalkContext>) {
             e.call(BUFFER_LOAD_DATA, &args![buffer, position, 0xcu32]);
             e.call(BUFFER_LOAD_DATA, &args![buffer, rotation, 0x10u32]);
         }
-        fn_00561150(e, body, Ptr::new(rotation));
+        e.inline_helper()
+            .call(0x0056_1150, &args![body, Ptr::<()>::new(rotation)]);
         fn_005610f0(e, body, Ptr::new(position));
         let mut active = e.get(state, BGSHavokSaveData::cFlags) & 1 != 0;
         if e.get(state, BGSHavokSaveData::cFlags) & 4 != 0 {

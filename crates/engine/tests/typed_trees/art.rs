@@ -118,6 +118,8 @@ fn pointers(e: &mut Engine, objects: &[u32]) -> u32 {
 fn property(e: &mut Engine) -> u32 {
     let vtable = e.mem.alloc(0xd8);
     e.mem.set_u32(vtable + 0xd4, PACK_GEOMETRY);
+    // Its type (slot 0x8c), which `00439410` asks before it attaches it (`00439440`): below 7.
+    slot(e, (vtable, 0x8c), 0, |_, _| Ret::default());
     let property = dirty(e, 0x10);
     e.mem.set_u32(property, vtable);
     property
@@ -196,10 +198,16 @@ fn art_world(e: &mut Engine, case: &Case) {
     leaves_world(e);
     art_allocators(e, failing_size(case.word(4)));
     node_slots(e);
+    crate::node_pool(e);
+    // `NiAlphaProperty`'s type, as the exe's vtable holds it (`01016368`: `00acbb70`, which
+    // answers 0): `00439410` asks it before it attaches the alpha property.
+    const ALPHA_PROPERTY_VTABLE: u32 = 0x0101_62dc;
+    const PROPERTY_TYPE_SLOT: u32 = 0x8c;
+    e.mem
+        .set_u32(ALPHA_PROPERTY_VTABLE + PROPERTY_TYPE_SLOT, 0x00ac_bb70);
     logging(
         e,
         &[
-            (0x0043_9410, 2),
             (0x00aa_4060, 2),
             (SET_SHARED_DATA, 2),
             (PRECACHE_GEOMETRY, 5),
@@ -223,6 +231,11 @@ fn art_world(e: &mut Engine, case: &Case) {
             let geometry = a[0] + 0x10;
             e.mem.set_u32(geometry + MODEL_DATA, data);
             e.mem.set_u32(geometry + 4, 0);
+            // An empty property list (head, tail and count at +0x24), as the constructors leave
+            // it: `00439410` adds the geometry's properties to it (`0049fa2a` to `0049fa6d`).
+            for at in [0x24, 0x28, 0x2c] {
+                e.mem.set_u32(geometry + at, 0);
+            }
             geometry.into_ret()
         });
     }
@@ -318,6 +331,7 @@ fn art_create() {
     .locals(ART_LOCALS)
     .locals(LEAVES_LOCALS)
     .goes_by_address(&[0x0062_99a0, 0x00a8_0fa0])
+    .goes_by_address(&[0x0056_ea40])
     .inputs(ART)
     .float_sweep(FLOAT_SWEEP)
     .setup(art_setup)
@@ -401,6 +415,7 @@ fn art_create_rounding() {
     .locals(ART_LOCALS)
     .locals(LEAVES_LOCALS)
     .goes_by_address(&[0x0062_99a0, 0x00a8_0fa0])
+    .goes_by_address(&[0x0056_ea40])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(ROUNDING)
     .float_sweep(FLOAT_SWEEP)

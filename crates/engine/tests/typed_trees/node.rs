@@ -658,10 +658,7 @@ fn with_properties(e: &mut Engine, kinds: &[u32]) -> (u32, Vec<u32>) {
     let mut properties = Vec::new();
     let mut next = 0;
     for &kind in kinds.iter().rev() {
-        let vtable = e.mem.alloc(0x90);
-        slot(e, (vtable, 0x8c), 1, move |_, _| kind.into_ret());
-        let property = dirty(e, 0x10);
-        e.mem.set_u32(property, vtable);
+        let property = property(e, kind);
         let item = dirty(e, 0xc);
         e.mem.set_u32(item, next);
         e.mem.set_u32(item + 8, property);
@@ -670,6 +667,15 @@ fn with_properties(e: &mut Engine, kinds: &[u32]) -> (u32, Vec<u32>) {
     }
     e.mem.set_u32(object + 0x24, next);
     (object, properties)
+}
+
+/// A property of `kind` (its slot 0x8c).
+fn property(e: &mut Engine, kind: u32) -> u32 {
+    let vtable = e.mem.alloc(0x90);
+    slot(e, (vtable, 0x8c), 1, move |_, _| kind.into_ret());
+    let property = dirty(e, 0x10);
+    e.mem.set_u32(property, vtable);
+    property
 }
 
 /// Whether the node has a billboard, the billboard's properties (0 none, 1 two others, 2 with a
@@ -693,7 +699,7 @@ fn node_set_billboard_property() {
     .inputs(SET_PROPERTY)
     .setup(|e, case| {
         node_world(e);
-        logging(e, &[(0x0043_9410, 2)]);
+        crate::node_pool(e);
         let node = node(e, 0);
         let kinds: &[u32] = match case.word(1) {
             0 => &[],
@@ -704,15 +710,24 @@ fn node_set_billboard_property() {
         if case.word(0) != 0 {
             e.mem.set_u32(node + BILLBOARD, billboard);
         }
+        // A texturing property the billboard does not hold is attached by `00439410`
+        // (`0066bf43`), which asks its type (slot 0x8c, `00439440`).
+        const TEXTURING: u32 = 5;
         let property = match case.word(2) {
             0 => 0,
-            1 => 0x1234_5678,
-            _ => properties.get(1).copied().unwrap_or(0x1234_5688),
+            1 => property(e, TEXTURING),
+            _ => match properties.get(1) {
+                Some(&own) => own,
+                None => property(e, TEXTURING),
+            },
         };
+        // Another billboard, with no properties, which the removal may put into the node: the
+        // property is then attached to it (`0066bf3c`, `0066bf43`).
         let moves = case.word(3) != 0;
-        stand_in(e, REMOVE_PROPERTY, 2, move |e, a| {
+        let (other_billboard, _) = with_properties(e, &[]);
+        stand_in(e, REMOVE_PROPERTY, 2, move |e, _| {
             if moves {
-                e.mem.set_u32(node + BILLBOARD, a[0] + 0x10);
+                e.mem.set_u32(node + BILLBOARD, other_billboard);
             }
             Ret::default()
         });

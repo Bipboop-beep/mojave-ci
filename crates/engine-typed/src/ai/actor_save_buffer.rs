@@ -1005,7 +1005,15 @@ pub fn revert(e: &mut Engine, this: Ptr, buffer: u32) {
     if e.vcall(this.addr(), 0x1d0, &args![]).u32() != 0 {
         let node = e.vcall(this.addr(), 0x1d0, &args![]).u32();
         if e.call(0x0062_c3c0, &args![this, node]).bool() {
-            e.call(0x0057_7330, &args![this, 0u32]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_7330,
+                crate::cell_refs::reference_lifecycle::tes_object_refr_restore_rag_doll_data(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(0u32)
+                )
+            );
         }
     }
 }

@@ -468,7 +468,11 @@ pub fn exterior_cell_loader_queue_cell_load(
         e.call(0x0045_4b90, &args![tes, cell]);
         return;
     }
-    if fn_00528080(e, this, x as u16, y as u16) != 0 {
+    if e.inline_helper()
+        .call(0x0052_8080, &args![this, x as u16, y as u16])
+        .u8()
+        != 0
+    {
         return;
     }
     let data: Ptr = e
