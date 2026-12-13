@@ -9,16 +9,20 @@
 //! a basis at +0x1c and an index vector at +0x20), with names that land in each of the head's
 //! tables, names that land nowhere and names met twice. The morphs' vtables are the real ones (their
 //! deleting destructors and `ApplyMorph`), so the head's and hair's deletes and the hair's apply run
-//! the class's own functions on both sides. Doubles stand in for the allocator, the names and their
-//! compare, the collections' vertex lists, the geometry's lock and the extra data's base.
+//! the class's own functions on both sides. Doubles stand in for the allocator, the name comparison,
+//! the collections' vertex lists, the geometry's lock and the extra data's base.
 //!
 //! The coordinates are copied through `FLD`/`FSTP` pairs: they try a signalling NaN too.
+
+#[path = "typed_facegen/morph_names.rs"]
+mod morph_names;
 
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_core::typed::leaf;
 use engine_typed::facegen::{self, morph};
+use morph_names::{CUSTOM, EXPRESSION, MODIFIER, PHONEME};
 
 const TEST: u32 = 0x0300_0000;
 /// The case's words the doubles answer: the allocation of this size fails; the geometry locks.
@@ -34,14 +38,7 @@ const D_OTHER_DELETE: u32 = TEST + 0x804;
 const MORPH_VTABLE: u32 = 0x0106_5cb8;
 const DIFFERENTIAL_VTABLE: u32 = 0x0106_5cc4;
 const STATISTICAL_VTABLE: u32 = 0x0106_5cd0;
-/// The custom morph names and the extra data's name word.
-const CUSTOM_NAMES: u32 = 0x0119_b49c;
 const EXTRA_DATA_NAME: u32 = 0x011d_5b8c;
-/// The names the name doubles give: expressions, modifiers, phonemes, and the custom ones.
-const EXPRESSION: u32 = 0x1000;
-const MODIFIER: u32 = 0x2000;
-const PHONEME: u32 = 0x3000;
-const CUSTOM: u32 = 0x4000;
 /// `"HairMorph"`.
 const HAIR_MORPH: u32 = 0x0106_5f4c;
 
@@ -59,7 +56,6 @@ fn world(e: &mut Engine) {
     e.mem.set_f64(0x0101_2060, 0.0);
     e.mem.set_f64(0x0101_2070, 1.0);
     e.map(0x0106_5000, 0x1000);
-    e.map(0x0119_b000, 0x1000);
     e.map(0x011d_5000, 0x1000);
     for (vtable, slots) in [
         (MORPH_VTABLE, [0x0066_06b0, 0]),
@@ -70,8 +66,7 @@ fn world(e: &mut Engine) {
         e.mem.set_u32(vtable, slots[0]);
         e.mem.set_u32(vtable + 4, slots[1]);
     }
-    e.mem.set_u32(CUSTOM_NAMES, CUSTOM);
-    e.mem.set_u32(CUSTOM_NAMES + 4, CUSTOM + 1);
+    morph_names::install(e);
     e.mem.set_u32(EXTRA_DATA_NAME, 0x0700_0000);
     e.mem.set_u32(FAILING_SIZE, 0xffff_ffff);
 
@@ -129,11 +124,8 @@ fn world(e: &mut Engine) {
         e.mem.set_u32(a[0] + 4, a[1]);
         ret(a[0])
     });
-    // The names: the entry's first word, the category's name by index, the compare, the text.
+    // Model entries yield a name pointer. Equal names share the same pointer.
     e.register(0x0044_a560, |e, a| ret(e.mem.u32(a[0])));
-    e.register(0x005d_d830, |_, a| ret(EXPRESSION + a[0]));
-    e.register(0x005d_d840, |_, a| ret(MODIFIER + a[0]));
-    e.register(0x005d_d850, |_, a| ret(PHONEME + a[0]));
     e.register(0x0040_4dc0, |_, a| ret(u32::from(a[0] != a[1])));
     e.register(0x0046_4f30, |_, a| ret(a[0] + 0x10));
     // The statistical collection's size, a vertex list's count (its first word) and vertex (its
@@ -538,6 +530,7 @@ fn facegen_morph_head() {
         morph::head_construct(Ptr<_>, u32) -> Ptr<_>
     ))
     .common()
+    .family(&engine_typed::scripts::SCRIPTS)
     .goes_by_address(&[0x0046_4f30])
     .inputs(&[
         Input::Of(&[7, 0, 1, 3]),
