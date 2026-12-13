@@ -2142,7 +2142,7 @@ fn process_lists_construct() {
 fn process_lists_destroy() {
     Diff::new(entry!(0x0096_d290, process_lists::destroy(Ptr)))
         .common()
-        .goes_by_address(&[0x004e_e840, 0x0063_f7b0])
+        .goes_by_address(&[0x004e_e840, 0x0063_f7b0, 0x006e_bde0, 0x0090_64e0])
         .goes_by_address(&[0x004e_de70, 0x0096_a930, 0x00ec_5fce])
         .inputs(&[])
         .setup(|e, _case| {

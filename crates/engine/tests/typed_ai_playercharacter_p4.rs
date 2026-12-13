@@ -1530,6 +1530,7 @@ fn pc_p4_package_type_tests() {
         playercharacter_p4::fn_00969700(Ptr<_>) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0041_ca90])
     .inputs(&[
         Input::Of(&SEEDS),
         Input::Of(&[0x25, 0x26, 0x27]),
@@ -1544,6 +1545,7 @@ fn pc_p4_package_type_tests() {
         playercharacter_p4::fn_00969760(Ptr<_>) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0041_ca90])
     .inputs(&[
         Input::Of(&SEEDS),
         Input::Of(&[0x25, 0x26, 0x27]),

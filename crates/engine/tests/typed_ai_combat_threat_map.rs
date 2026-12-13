@@ -1338,7 +1338,7 @@ fn map_queries_and_save_load() {
     ))
     .ctm()
     .goes_by_address(&[0x0042_ea20])
-    .goes_by_address(&[0x0099_89d0, 0x0090_5a10])
+    .goes_by_address(&[0x0099_89d0, 0x0043_8b90, 0x006e_3c90])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[
         Input::Of(&[0, 1, 2, 3, 4, 5]),
@@ -1365,20 +1365,24 @@ fn map_queries_and_save_load() {
                 dirty(e, a[0].max(4))
             })
         });
+        const BUFFER: u32 = 4;
+        const COUNT: u32 = 8;
+        const CAPACITY: u32 = 12;
+        const NODES: u32 = 4;
+        const NODE_BYTES: u32 = 0x24;
         e.register(0x006e_3850, |e, a| {
-            e.mem.set_u32(a[0] + 4, 0);
-            e.mem.set_u32(a[0] + 8, 0);
+            let slots = dirty(e, NODES * NODE_BYTES);
+            e.mem.set_u32(a[0] + BUFFER, slots);
+            e.mem.set_u32(a[0] + COUNT, 0);
+            e.mem.set_u32(a[0] + CAPACITY, NODES);
             ret(a[0])
         });
-        e.register(0x0090_5a10, |e, a| {
-            const BUFFER: u32 = 4;
-            const COUNT: u32 = 8;
-            const NODE_BYTES: u32 = 0x24;
-            let slot = dirty(e, NODE_BYTES);
-            e.mem.set_u32(a[0] + BUFFER, slot);
-            e.mem.set_u32(a[0] + COUNT, e.mem.u32(a[0] + COUNT) + 1);
-            ret(0)
-        });
+        // Allocation failure still reaches Add on the null array. Keep its nodes off the header.
+        e.map(0, CAPACITY + 4);
+        let slots = dirty(e, NODES * NODE_BYTES);
+        e.mem.set_u32(BUFFER, slots);
+        e.mem.set_u32(CAPACITY, NODES);
+        e.register(0x006e_3c90, |_, _| Ret::default());
         let map = match mode {
             0 | 1 => new_custom_map(e, 2, &[]),
             2 | 5 => {

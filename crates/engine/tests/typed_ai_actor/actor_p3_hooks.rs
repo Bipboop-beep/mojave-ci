@@ -105,7 +105,6 @@ fn compare_sites(entry: (u32, AbiFn), expected: &[u32], seed: fn(&mut Engine) ->
         Diff::new(entry)
             .family(&engine_typed::ai::AI)
             .goes_by_address(GOES_BY_ADDRESS)
-            .goes_by_address(&[0x005a_4320])
             .setup(move |e, _| {
                 quiet(e, at);
                 install(e, mode);
@@ -223,6 +222,7 @@ fn impact_script_attacker_weapon_and_armor_damage() {
 #[test]
 fn combat_respects_player_controls() {
     const CONTROLLER: u32 = SPARE[1];
+    const TARGET_OFFSET: u32 = 0xc0;
     const TARGET: u32 = 0x0040_30b0;
     const FIND_TARGET: u32 = 0x0098_6610;
     const COMBAT_GROUP: u32 = 0x80;
@@ -234,6 +234,7 @@ fn combat_respects_player_controls() {
             answer(e, COMBAT, eax(1));
             answer_slot(e, PROCESS, 0x22c, eax(CONTROLLER));
             answer(e, TARGET, eax(OTHER));
+            e.mem.set_u32(CONTROLLER + TARGET_OFFSET, OTHER);
             e.mem.set_u32(CONTROLLER + COMBAT_GROUP, SPARE[2]);
             answer(e, FIND_TARGET, eax(1));
             vec![ACTOR]

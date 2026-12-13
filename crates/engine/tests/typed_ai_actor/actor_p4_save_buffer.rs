@@ -173,6 +173,7 @@ fn stand_ins(e: &mut Engine) {
     e.map(ANSWERS, 0x1000);
     e.map(0x0101_2000, 0x1000);
     e.map(0x011d_e000, 0x1000);
+    e.map(0x011d_6000, 0x1000);
     e.mem.set_u32(RESET_FLOAT, 0xbf80_0000);
     e.mem.set_u64(ZERO_DOUBLE, 0);
     macro_rules! slots {
