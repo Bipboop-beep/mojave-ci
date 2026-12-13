@@ -54,6 +54,7 @@ pub mod control;
 pub mod dialogue;
 pub mod expression;
 pub mod fields;
+pub mod gameplay_commands;
 pub mod lanes;
 pub mod lifecycle;
 pub mod messages;
@@ -855,6 +856,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x005b_3cd0, tesscriptcompiler::script_compiler_message_box_compile(u32, u32, u32, Ptr<tesscriptcompiler::CompileData>, u8, u8) -> bool),
     ];
     all.extend(fields::funcs());
+    all.extend(gameplay_commands::funcs());
     all.extend(lifecycle::funcs());
     all.extend(methods::funcs());
     all.extend(operations::funcs());
