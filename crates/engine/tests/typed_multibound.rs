@@ -11,7 +11,7 @@
 
 use engine as _;
 use engine_core::prelude::*;
-use engine_core::typed::diff::{Diff, Input};
+use engine_core::typed::diff::{Case, Diff, Input};
 use engine_typed::distant_terrain::{layout::BGSTerrainManager, DISTANT_TERRAIN};
 use engine_typed::multibound::{
     self, getters, node, obb, occlusion, pass, room, shape, sphere, GridCellArray, TES,
@@ -2306,6 +2306,35 @@ fn room_at(e: &mut Engine, children: &[u32], shape: u32) -> u32 {
     r
 }
 
+fn occluder_list(e: &mut Engine, case: &Case) -> Vec<u32> {
+    const ROOM_SIZE: u32 = 0xec;
+    const OCCLUDER_LIST: u32 = 0xc0;
+    const LIST_COUNT: u32 = 8;
+    const NODE_SIZE: u32 = 3 * 4;
+    const NODE_DATA: u32 = 8;
+    const OCCLUDER: u32 = 0x6000;
+    let room = block(e, ROOM_SIZE, &[]);
+    let list = room + OCCLUDER_LIST;
+    let occluder = case.word(0) * OCCLUDER;
+
+    // 0043a010 takes the count's address in ECX and clears three words in a pooled node.
+    e.register_double(0x0043_a010, move |e, a| {
+        assert_eq!(a, &[list + LIST_COUNT]);
+        ret(e.mem.alloc(NODE_SIZE))
+    });
+    e.register_double(0x0055_9a70, move |e, a| {
+        assert_eq!(a[0], list);
+        assert_eq!(e.mem.u32(a[1] + NODE_DATA), occluder);
+        Ret::default()
+    });
+    e.register_double(0x00c3_a250, move |e, a| {
+        assert_eq!(a[0], list);
+        assert_eq!(e.mem.u32(a[1]), occluder);
+        Ret::default()
+    });
+    vec![room, occluder]
+}
+
 #[test]
 fn multibound_room_members() {
     // The constructor: the node base, the vtable, the lists, the light array and the flag.
@@ -2390,24 +2419,14 @@ fn multibound_room_members() {
     Diff::new(entry!(0x00c3_9a80, room::add_occluder(Ptr, u32)))
         .family(&multibound::MULTIBOUND)
         .inputs(&[Input::Flag])
-        .setup(|e, case| {
-            e.register(0x0043_a010, |e, a| ret(e.mem.alloc(a[0])));
-            e.register(0x0055_9a70, |_, _| Ret::default());
-            e.register(0x00c3_a250, |_, _| Ret::default());
-            vec![block(e, 0xec, &[]), case.word(0) * 0x6000]
-        })
+        .setup(occluder_list)
         .local_at(0x00c3_a250, 1, 4)
         .run()
         .assert_same();
     Diff::new(entry!(0x00c3_9ad0, room::remove_occluder(Ptr, u32)))
         .family(&multibound::MULTIBOUND)
         .inputs(&[Input::Flag])
-        .setup(|e, case| {
-            e.register(0x0043_a010, |e, a| ret(e.mem.alloc(a[0])));
-            e.register(0x0055_9a70, |_, _| Ret::default());
-            e.register(0x00c3_a250, |_, _| Ret::default());
-            vec![block(e, 0xec, &[]), case.word(0) * 0x6000]
-        })
+        .setup(occluder_list)
         .local_at(0x00c3_a250, 1, 4)
         .run()
         .assert_same();
