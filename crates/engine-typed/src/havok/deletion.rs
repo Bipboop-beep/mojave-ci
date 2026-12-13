@@ -913,7 +913,12 @@ pub fn hkpvehiclelinearcastwheelcollideclass_deleting_destructor(
 
 // Typed from 00dfbe50
 pub fn hkpvehicleinstanceclass_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00e3_8bf0)
+    typed_call!(
+        FAMILY,
+        0x00e3_8bf0,
+        super::vehicle_meshes::hkp_vehicle_instance_destructor(e, this)
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00dfbff0
@@ -956,7 +961,12 @@ pub fn deleting_destructor_43(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
 
 // Typed from 00dfd8d0
 pub fn hkxnodeclass_deleting_destructor_1(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00e3_eaa0)
+    typed_call!(
+        FAMILY,
+        0x00e3_eaa0,
+        super::vehicle_meshes::hkx_attribute_holder_destructor(e, this)
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00dfd900
@@ -1116,7 +1126,12 @@ pub fn hkpconvexpiecestreamdataclass_deleting_destructor(
     this: Ptr,
     flags: u8,
 ) -> Ptr {
-    destroy(e, this, flags, 0x00df_fca0)
+    typed_call!(
+        FAMILY,
+        0x00df_fca0,
+        super::vehicle_meshes::destroy_convex_piece_stream_data(e, this)
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00e00070
@@ -1158,7 +1173,12 @@ pub fn hkpconvexverticesconnectivityclass_deleting_destructor(
     this: Ptr,
     flags: u8,
 ) -> Ptr {
-    destroy(e, this, flags, 0x00e0_0dd0)
+    typed_call!(
+        FAMILY,
+        0x00e0_0dd0,
+        super::vehicle_meshes::hkpconvexverticesconnectivityclass_destruct(e, this)
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00e01010
@@ -1197,7 +1217,12 @@ pub fn hkxsparselyanimatedstringclass_deleting_destructor(
     this: Ptr,
     flags: u8,
 ) -> Ptr {
-    destroy(e, this, flags, 0x00e0_1900)
+    typed_call!(
+        FAMILY,
+        0x00e0_1900,
+        super::vehicle_meshes::hkx_sparsely_animated_string_destructor(e, this)
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00e01ac0
@@ -1211,7 +1236,12 @@ pub fn hkxsparselyanimatedboolclass_deleting_destructor(
 
 // Typed from 00e01be0
 pub fn hkxskinbindingclass_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00e0_1b30)
+    typed_call!(
+        FAMILY,
+        0x00e0_1b30,
+        super::vehicle_meshes::hkx_skin_binding_destructor(e, this)
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00e01ca0
@@ -1239,7 +1269,12 @@ pub fn hkplinearparametriccurveclass_deleting_destructor_5(
     this: Ptr,
     flags: u8,
 ) -> Ptr {
-    destroy(e, this, flags, 0x00e0_21d0)
+    typed_call!(
+        FAMILY,
+        0x00e0_21d0,
+        super::vehicle_meshes::hkx_material_shader_destructor(e, this)
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00e02430
@@ -1272,7 +1307,12 @@ pub fn hkplinearparametriccurveclass_deleting_destructor_7(
     this: Ptr,
     flags: u8,
 ) -> Ptr {
-    destroy(e, this, flags, 0x00e0_4f80)
+    typed_call!(
+        FAMILY,
+        0x00e0_4f80,
+        super::vehicle_meshes::hk_object_resource_destructor(e, this)
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00e05970
@@ -1379,7 +1419,12 @@ pub fn hkxvertexbuffer_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8)
 
 // Typed from 00e3f8a0
 pub fn hkxenvironment_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00e3_f820)
+    typed_call!(
+        FAMILY,
+        0x00e3_f820,
+        super::vehicle_meshes::hkx_environment_destructor(e, this)
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00e41050
@@ -1398,7 +1443,12 @@ pub fn hkpprojectilegun_deleting_destructor_1(e: &mut Engine, this: Ptr, flags: 
 
 // Typed from 00e450f0
 pub fn hkpprojectilegun_deleting_destructor_2(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    destroy(e, this, flags, 0x00e4_5040)
+    typed_call!(
+        FAMILY,
+        0x00e4_5040,
+        super::vehicle_meshes::hkp_projectile_gun_destructor(e, this)
+    );
+    release_storage(e, this, flags)
 }
 
 // Typed from 00e46750
