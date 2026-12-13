@@ -117,11 +117,14 @@ fn fire_listeners(
         if index < 0 {
             break;
         }
-        let data = e.mem.u32(array);
-        if e.mem.u32(data.wrapping_add(index as u32 * 4)) != 0 {
+        let offset = index as u32 * 4;
+        let mut listener = e.mem.u32(e.mem.u32(array).wrapping_add(offset));
+        if listener != 0 {
             profile_record(e, label);
-            let data = e.mem.u32(array);
-            let listener = e.mem.u32(data.wrapping_add(index as u32 * 4));
+            // 00d00ba5 and 00d00c55 use the listener saved in EDI before profiling.
+            if !matches!(label, LABEL_CONSTRAINT_BROKEN | LABEL_CONSTRAINT_REPAIRED) {
+                listener = e.mem.u32(e.mem.u32(array).wrapping_add(offset));
+            }
             e.vcall(listener, slot, &args![argument]);
             profile_record(e, PROFILE_END);
         }

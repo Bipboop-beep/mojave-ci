@@ -7,7 +7,7 @@ use super::{
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_havok::units::havok_sdk::hkpworldcallbackutil;
-use engine_typed::havok::listeners;
+use engine_typed::havok::{listeners, HAVOK};
 
 const WORD: u32 = 4;
 const LIST_BYTES: u32 = 3 * WORD;
@@ -119,7 +119,7 @@ fn entity(e: &mut Engine, scenario: u32, slot: u32) -> u32 {
     owner
 }
 
-fn replace_during_profile(e: &mut Engine, list: u32, slot: u32) {
+fn replace_during_profile(e: &mut Engine, list: u32, slot: u32) -> u32 {
     const REPLACEMENT: u32 = LOG + 0x3e00;
     let replacement = endpoint(e, slot, list);
     let new_data = e.mem.alloc(WORD);
@@ -131,6 +131,7 @@ fn replace_during_profile(e: &mut Engine, list: u32, slot: u32) {
         e.mem.set_u32(list, data);
         tls_slot(e, a)
     });
+    replacement
 }
 
 fn event_record(e: &mut Engine) -> u32 {
@@ -647,6 +648,59 @@ fn notify_phantom_listeners() {
     .world_event(PHANTOM_LISTENERS, SHAPE, 2)
     .run()
     .assert_same();
+}
+
+#[test]
+fn constraint_receivers_across_profiling() {
+    const WORLD_BROKEN: u32 = 0x00d0_0b40;
+    const WORLD_REPAIRED: u32 = 0x00d0_0bf0;
+    const WORLD_VIOLATED: u32 = 0x00d0_0aa0;
+    const INSTANCE_BROKEN: u32 = 0x00d8_5fa0;
+    const INSTANCE_REPAIRED: u32 = 0x00d8_6050;
+    for (address, slot) in [
+        (WORLD_BROKEN, BROKEN),
+        (WORLD_REPAIRED, REPAIRED),
+        (WORLD_VIOLATED, VIOLATED),
+        (INSTANCE_BROKEN, BROKEN),
+        (INSTANCE_REPAIRED, REPAIRED),
+    ] {
+        for mode in ["off", "havok"] {
+            let mut e = Engine::new_untyped_for_test();
+            agent_world(&mut e);
+            e.typed_apply_for_test(&[&HAVOK], mode);
+            let (list, kind, args) = if matches!(address, INSTANCE_BROKEN | INSTANCE_REPAIRED) {
+                let owner = e.mem.alloc(CONSTRAINT_LIST + LIST_BYTES);
+                let instance = e.mem.alloc(2 * WORD);
+                e.mem.set_u32(instance + WORD, owner);
+                (owner + CONSTRAINT_LIST, ListKind::Short, vec![instance])
+            } else {
+                let world = world_with_fields(&mut e, &[]);
+                (
+                    world + CONSTRAINT_LISTENERS,
+                    ListKind::Full,
+                    vec![world, CALLBACK_ARG],
+                )
+            };
+            let original = endpoint(&mut e, slot, list);
+            install_list(&mut e, list, &[original], kind);
+            let replacement = replace_during_profile(&mut e, list, slot);
+            let expected = match address {
+                WORLD_BROKEN | WORLD_REPAIRED => original,
+                _ => replacement,
+            };
+            let argument = *args.last().unwrap();
+            let calls = super::block(&mut e, WORD, &[0]);
+            e.register_double(LISTENER + slot, move |e, a| {
+                assert_eq!(e.mem.u32(e.mem.u32(list)), replacement);
+                assert_eq!(a, &[expected, argument], "{address:08x} {mode}");
+                e.mem.set_u32(calls, e.mem.u32(calls) + 1);
+                Ret::default()
+            });
+            assert_eq!(e.typed_direct(HAVOK.id, address), mode == "havok");
+            e.call(address, &args);
+            assert_eq!(e.mem.u32(calls), 1, "{address:08x} {mode}");
+        }
+    }
 }
 
 #[test]

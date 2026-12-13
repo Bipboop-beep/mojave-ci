@@ -15,7 +15,7 @@ const EVENT_OWNER: u32 = 8;
 const ADDED_OWNER: u32 = 0xc;
 const REMOVED_OWNER: u32 = 0x10;
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 struct Callback {
     label: u32,
     slot: u32,
@@ -304,13 +304,26 @@ pub fn compact_world_list(e: &mut Engine, list: Ptr) {
     }
 }
 
-// Most callbacks reload through the list after profiling calls TLS.
-// The broken/repaired pair keeps EDI in the exe. Their translations
-// share this reload, which assumes profiling leaves those lists intact.
-fn notify_at(e: &mut Engine, list: u32, index: i32, callback: Callback, args: &[u32]) {
-    if listener_at(e, list, index) != 0 {
+#[derive(Clone, Copy)]
+enum Receiver {
+    Retain,
+    Reload,
+}
+
+fn notify_at(
+    e: &mut Engine,
+    list: u32,
+    index: i32,
+    callback: Callback,
+    args: &[u32],
+    receiver: Receiver,
+) {
+    let mut listener = listener_at(e, list, index);
+    if listener != 0 {
         profile_record(e, callback.label);
-        let listener = listener_at(e, list, index);
+        if matches!(receiver, Receiver::Reload) {
+            listener = listener_at(e, list, index);
+        }
         e.vcall(listener, callback.slot, args);
         profile_record(e, PROFILE_END);
     }
@@ -319,15 +332,21 @@ fn notify_at(e: &mut Engine, list: u32, index: i32, callback: Callback, args: &[
 fn notify_short(e: &mut Engine, list: u32, callback: Callback, argument: u32) {
     let count = i32::from(e.mem.u16(list + SIZE));
     for index in (0..count).rev() {
-        notify_at(e, list, index, callback, &[argument]);
+        notify_at(e, list, index, callback, &[argument], Receiver::Reload);
     }
 }
 
 fn notify_world(e: &mut Engine, world: Ptr, offset: u32, callback: Callback, args: &[u32]) {
+    // Only the world pair preserves EDI across TLS. The instance pair shares
+    // its labels and slots but reloads through the short list.
+    let receiver = match callback {
+        WORLD_CONSTRAINT_BROKEN | WORLD_CONSTRAINT_REPAIRED => Receiver::Retain,
+        _ => Receiver::Reload,
+    };
     let list = world.addr().wrapping_add(offset);
     let mut index = e.mem.i32(list + SIZE).wrapping_sub(1);
     while index >= 0 {
-        notify_at(e, list, index, callback, args);
+        notify_at(e, list, index, callback, args, receiver);
         index -= 1;
     }
     compact_world_list(e, Ptr::new(list));
@@ -753,7 +772,14 @@ pub fn world_post_simulation(e: &mut Engine, world: Ptr) {
             index = index.wrapping_add(size.wrapping_sub(previous));
             previous = size;
         }
-        notify_at(e, list, index, POST_SIMULATION, &args![world]);
+        notify_at(
+            e,
+            list,
+            index,
+            POST_SIMULATION,
+            &args![world],
+            Receiver::Reload,
+        );
         index = index.wrapping_sub(1);
     }
     compact_world_list(e, Ptr::new(list));
