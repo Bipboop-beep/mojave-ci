@@ -5791,3 +5791,6 @@ fn misc_018_take_save_game_screenshot() {
         .assert_same();
     }
 }
+
+#[path = "typed_main/resource_management.rs"]
+mod resource_management;
