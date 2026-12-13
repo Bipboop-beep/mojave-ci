@@ -17516,3 +17516,5 @@ fn menu_console_on_enter_menu_mode_diff() {
 
 #[path = "typed_interface/menu_navigation.rs"]
 mod menu_navigation;
+#[path = "typed_interface/character_menus.rs"]
+mod character_menus;
