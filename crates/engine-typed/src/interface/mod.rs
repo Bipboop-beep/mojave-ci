@@ -85,6 +85,7 @@ pub mod interface_cpp;
 pub mod interface_cpp_p2;
 pub mod interface_cpp_p3;
 pub mod interface_ranges;
+pub mod inventory_dialog;
 pub mod item_list_box;
 pub mod item_mod_menu;
 pub mod lanes;
@@ -149,6 +150,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(menutopic::funcs());
     all.extend(hotkeys_wheel::funcs());
     all.extend(interface_ranges::funcs());
+    all.extend(inventory_dialog::funcs());
     all.extend(repair_services_menu::funcs());
     all.extend(roulette_menu::funcs());
     all.extend(player_name_entry_menu::funcs());
