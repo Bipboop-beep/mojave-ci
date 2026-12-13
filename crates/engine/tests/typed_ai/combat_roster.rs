@@ -260,15 +260,15 @@ fn group_case(e: &mut Engine, c: &Case, args: &[Arg]) -> Vec<u32> {
             .set_u32(location + index * WORD, sample.wrapping_add(index));
     }
     let buffer = e.mem.alloc(ARRAY_BUFFER);
-    e.register(ALLOCATE, move |_, _| Ret {
+    e.register_double(ALLOCATE, move |_, _| Ret {
         eax: buffer,
         ..Ret::default()
     });
-    e.register(FORM_NAME, move |_, _| Ret {
+    e.register_double(FORM_NAME, move |_, _| Ret {
         eax: workspace,
         ..Ret::default()
     });
-    e.register(METHOD, move |_, _| Ret {
+    e.register_double(METHOD, move |_, _| Ret {
         eax: if seed & 1 == 0 { workspace } else { 0 },
         ..Ret::default()
     });
