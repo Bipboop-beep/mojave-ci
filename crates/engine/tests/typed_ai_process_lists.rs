@@ -1883,12 +1883,12 @@ fn process_lists_more_branches_are_reached() {
             let lists = world_at_the_game_lists(&mut e, seed);
             no_nulls(&mut e, lists);
             with_processes(&mut e, lists);
-            // `009ae580`, the slot 0x220 move, is native and runs in the differential tests; here
-            // its stand-in's tag marks that the pass reached it.
-            e.register(0x009a_e580, logged::<0x28>);
+            // `009ae580`, the slot 0x220 move, runs as itself: the call log shows the pass reached it.
+            e.call_log = Some(Vec::new());
             e.call(0x0096_db30, &[0x55, 0x3c88_8889, 0, level]);
+            let log = e.call_log.take().unwrap_or_default();
             hit[11] |= count(&e, 0x8000 | 0x2f8) > 0;
-            hit[12] |= count(&e, 0x28) > 0;
+            hit[12] |= log.iter().any(|(a, _)| *a == 0x009a_e580);
             hit[13] |= level == 0 && count(&e, 0x26) > 0;
         }
         for i in [0u32, 1, 2, 3, 5] {
