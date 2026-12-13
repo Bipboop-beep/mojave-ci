@@ -21737,3 +21737,6 @@ fn joined_nodes(e: &mut Engine) {
         a[0].into_ret()
     });
 }
+
+#[path = "typed_cell_refs/reference_queries.rs"]
+mod reference_queries;
