@@ -157,10 +157,11 @@ fn fire_listeners(e: &mut Engine, entity: Ptr<HkpEntityCallbacks>, label: u32, s
     }
     let mut index = i32::from(e.mem.u16(extended + 0xc)) - 1;
     while index >= 0 {
-        let data = e.mem.u32(extended + 8);
-        let listener = e.mem.u32(data.wrapping_add((index as u32).wrapping_mul(4)));
-        if listener != 0 {
+        let at = (index as u32).wrapping_mul(4);
+        if e.mem.u32(e.mem.u32(extended + 8).wrapping_add(at)) != 0 {
             profile_record(e, label);
+            // 00cffa65: the exe reads the listener again after the profiling record.
+            let listener = e.mem.u32(e.mem.u32(extended + 8).wrapping_add(at));
             e.vcall(listener, slot, &args![entity]);
             profile_record(e, LABEL_END);
         }
@@ -243,7 +244,8 @@ fn fire_collision_listeners(
         }
         index -= 1;
     }
-    cleanup_null_pointers(e, Ptr::new(array));
+    // 00cfff9f: a tail jump with the array in EAX.
+    e.inline_helper().call(0x00cf_f9b0, &args![array]);
 }
 
 // Translated from 00cffcf0 (decompiled, FalloutNV.exe 1.4.0.525)

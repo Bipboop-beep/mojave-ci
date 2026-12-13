@@ -1,7 +1,7 @@
 //! Object fields and shared component operations.
 
 use super::wheel_constraint::bump as component_count_up;
-use engine_core::{args, entry, AbiFn, Engine, Ptr};
+use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 fn component_finish_construction(e: &mut Engine, this: Ptr) -> Ptr {
     const VTABLE: u32 = 0x010c_4314;
     const SP_WORLD_OBJECT: u32 = 0x10;
@@ -2588,7 +2588,11 @@ pub fn hkp_world_operation_util_add_constraint_immediately(
     component_add_word(e, world_addr + WORLD_LOCK_COUNT, 1);
     e.call(0x00d2_7ac0, &args![world_addr, constraint.addr()]);
     if notify != 0 {
-        e.call(0x00d0_0960, &args![world_addr, constraint.addr()]);
+        typed_call!(
+            super::FAMILY,
+            0x00d0_0960,
+            super::listeners::world_constraint_added(e, Ptr::new(world_addr), constraint.addr())
+        );
     }
     component_release_critical_lock(e, world_addr);
     constraint

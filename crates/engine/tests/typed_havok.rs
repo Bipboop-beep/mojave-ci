@@ -8723,7 +8723,6 @@ fn hkpworld_c_remove_action_diff() {
                 vec![this, 0x1234]
             } else {
                 e.register(0x00c9_0510, answer_zero);
-                e.register(0x00d0_0460, answer_zero);
                 e.register(0x00d0_7130, answer_zero);
                 e.register(0x00c9_05b0, answer_zero);
                 router_world(e);
@@ -10122,12 +10121,12 @@ fn havok_add_phantom() {
             e.register(HP_MADE, words_slot);
             e.register(0x00c9_0510, words_slot);
             e.register(0x00cb_5b10, words_slot);
-            e.register(0x00d0_0780, words_slot);
             e.register(0x00d0_7b90, words_slot);
             e.register(0x00cf_7690, words_slot);
             e.register(0x00cf_7c10, words_slot);
             e.register(0x00cf_7ae0, words_slot);
             let world = block(e, 0x350, &[0x5555_5555; 0xd4]);
+            empty_world_listeners(e, world);
             e.mem.set_i32(world + 0x94, 0);
             e.mem.set_i32(world + 0x98, 0);
             match c.word(0) {
@@ -10318,8 +10317,6 @@ const JOB_QUEUE_ADD_JOB: u32 = 0x00d0_4b90;
 const LINEAR_CASTER_LINEAR_CAST: u32 = 0x00cf_aed0;
 
 const QUEUE_ENQUEUE: u32 = 0x00cf_7690;
-
-const FIRE_ACTION_REMOVED: u32 = 0x00d0_0460;
 
 const ISLAND_REMOVE_ACTION: u32 = 0x00d0_7130;
 
@@ -10651,7 +10648,6 @@ fn havok_hkp_world_remove_constraint() {
         world(e);
         agent_bits(e);
         e.register(QUEUE_ENQUEUE, enqueue);
-        e.register(FIRE_ACTION_REMOVED, |_, _| ret(0));
         e.register(ISLAND_REMOVE_ACTION, |_, _| ret(0));
         e.register(REMOVE_CONSTRAINT_SI, |_, _| ret(0));
         e.register(CONSTRAINT_DETACH, |_, _| ret(0));
@@ -11103,7 +11099,7 @@ fn havok_hkpworld_add_constraint() {
             let entity = hw_entity(e, island, &[0x1111_1111], 1, 4);
             e.mem.set_u32(HW_ENTITIES, entity);
             e.mem.set_i32(HW_ENTITY_COUNT, 1);
-            for addr in [0x00c9_0510, 0x00d0_6cb0, 0x00cb_5570, 0x00d0_03c0] {
+            for addr in [0x00c9_0510, 0x00d0_6cb0, 0x00cb_5570] {
                 e.register(addr, hw_slot);
             }
 
@@ -11287,8 +11283,6 @@ fn havok_hkp_world_remove_entity() {
         let result = block(e, 4, &[0x5555_5555]);
         for addr in [
             0x00cb_5c10,
-            0x00d0_05a0,
-            0x00cf_fab0,
             0x00c9_05b0,
             0x00cf_7690,
             0x00cf_7c10,
@@ -11383,7 +11377,6 @@ fn havok_hkp_world_add_action() {
                 0x00c9_0510,
                 0x00d0_6cb0,
                 0x00cb_5570,
-                0x00d0_03c0,
                 0x00cf_7690,
                 0x00cf_7c10,
                 0x00cf_7ae0,
@@ -11448,7 +11441,6 @@ fn havok_hkp_world_remove_action_immediately() {
         for addr in [
             0x00c9_0510,
             0x00c9_05b0,
-            0x00d0_0460,
             0x00d0_7130,
             0x00cf_7c10,
             0x00cf_7ae0,
@@ -11503,6 +11495,7 @@ fn havok_hkp_world_add_physics_system() {
         e.mem.set_u8(system.wrapping_add(0x40), c.word(4) as u8);
         let entity_data = block(e, 0x20, &[0; 8]);
         let entity = object(e, 0x220, &[], &[0x3333_3333; 0x87]);
+        empty_entity_listeners(e, entity);
         e.mem.set_u32(entity.wrapping_add(0x10), 0x7777_0000);
         let motion = e.mem.alloc(0x10);
         e.mem.set_u32(entity.wrapping_add(0x18), motion);
@@ -11598,17 +11591,13 @@ fn havok_hkp_world_add_physics_system() {
             0x00c9_4bd0,
             0x00c9_0510,
             0x00cb_5b10,
-            0x00d0_0780,
             0x00d0_7b90,
             0x00cf_3e60,
             0x00d0_6cb0,
-            0x00d0_03c0,
             0x00cf_7690,
             0x00c9_c040,
             0x00cb_4640,
             0x00cb_59f0,
-            0x00d0_0500,
-            0x00cf_fa00,
             0x00cf_7c10,
             0x00cf_7ae0,
             0x00d0_7950,
@@ -11624,12 +11613,42 @@ fn havok_hkp_world_add_physics_system() {
 
 // ---- The world's entity and phantom bookkeeping (hkpworld_j) ----
 
-/// A 0x350-byte world with its two critical-section lock counts (the rest zero).
+/// A 0x350-byte world with its two critical-section lock counts and no listeners.
 fn book_world(e: &mut Engine, lock: i32, phantom_lock: i32) -> u32 {
     let w = block(e, 0x350, &[0x2222_2222; 0xd4]);
     e.mem.set_i32(w + 0x94, lock);
     e.mem.set_i32(w + 0x98, phantom_lock);
+    empty_world_listeners(e, w);
     w
+}
+
+/// Empties the world's listener arrays, from the action listeners to the contact impulse
+/// listeners: each world callback reads its array's size first (00d01868 for the contact
+/// listeners at +0x1a0).
+fn empty_world_listeners(e: &mut Engine, world: u32) {
+    const FIRST: u32 = 0x11c;
+    const LAST: u32 = 0x1ac;
+    const ARRAY_BYTES: u32 = 3 * POINTER_BYTES;
+    for array in (FIRST..=LAST).step_by(ARRAY_BYTES as usize) {
+        words(e, world + array, &[0; 3]);
+    }
+}
+
+/// Empties an entity's listener and attachment arrays: the entity callbacks read the extended
+/// listeners first (00cffa08), the collision listeners' size (00cfff00 reads +0x204), and the
+/// removal callback (00cffab0) drains the master constraints, slave constraints and actions
+/// while their sizes are not 0.
+fn empty_entity_listeners(e: &mut Engine, entity: u32) {
+    const MASTER_SIZE: u32 = 0xb0;
+    const SLAVE_SIZE: u32 = 0xb8;
+    const COLLISION_SIZE: u32 = 0x204;
+    const ACTION_SIZE: u32 = 0x20c;
+    const EXTENDED_LISTENERS: u32 = 0x214;
+    e.mem.set_u16(entity + MASTER_SIZE, 0);
+    e.mem.set_i32(entity + SLAVE_SIZE, 0);
+    e.mem.set_u16(entity + COLLISION_SIZE, 0);
+    e.mem.set_u16(entity + ACTION_SIZE, 0);
+    e.mem.set_u32(entity + EXTENDED_LISTENERS, 0);
 }
 
 #[test]
@@ -11661,6 +11680,7 @@ fn havok_world_add_entity() {
                 _ => e.mem.set_u8(w + 0x9c, 1),
             }
             let entity = object(e, 0x220, &[], &[0x3333_3333; 0x87]);
+            empty_entity_listeners(e, entity);
             e.mem.set_u32(entity + 0x10, 0x7777_0000);
             if c.word(2) != 0 {
                 let motion = e.mem.alloc(0x10);
@@ -11671,8 +11691,6 @@ fn havok_world_add_entity() {
                 0x00c9_0510,
                 0x00cb_4640,
                 0x00cb_59f0,
-                0x00d0_0500,
-                0x00cf_fa00,
                 0x00cf_7690,
                 0x00cf_7c10,
                 0x00cf_7ae0,
@@ -11729,7 +11747,6 @@ fn havok_world_add_phantom_batch() {
         for at in [
             0x00d0_7950,
             0x00c9_0510,
-            0x00d0_0780,
             0x00d0_7b90,
             0x00cf_7080,
             0x00cf_7690,
@@ -11852,6 +11869,7 @@ fn havok_world_remove_all() {
             e.mem.set_i32(fixed_island + 0x4c, c.word(3) as i32);
             e.mem.set_u32(w + 0x20, fixed_island);
             let body = object(e, 0x220, &[], &[0x5555_5555; 0x87]);
+            empty_entity_listeners(e, body);
             island_for_entity(e, body);
             e.mem.set_u32(body + 0x10, 0x7777_0000);
             e.mem.set_u32(body + 0x54, 0);
@@ -11868,17 +11886,11 @@ fn havok_world_remove_all() {
                 0x00c9_0510,
                 0x00c9_05b0,
                 0x00cb_3fd0,
-                0x00d0_0f30,
                 0x00c9_c040,
                 0x00cb_4640,
                 0x00cb_59f0,
-                0x00d0_0500,
-                0x00cf_fa00,
-                0x00d0_0820,
                 0x00d0_7b50,
                 0x00cb_5d00,
-                0x00d0_05a0,
-                0x00cf_fab0,
             ] {
                 e.register(at, words_slot);
             }
@@ -12071,9 +12083,7 @@ const WORLD_K_REMOVE_PAIRS: u32 = 0x00cf_70f0;
 
 const WORLD_K_ADD_PAIRS: u32 = 0x00cf_7080;
 
-const WORLD_K_FIRE_WORLD_ENTITY_REMOVED: u32 = 0x00d0_05a0;
-
-const WORLD_K_FIRE_ENTITY_REMOVED: u32 = 0x00cf_fab0;
+const WORLD_K_SORT_CONSTRAINT_SLAVES: u32 = 0x00c9_c860;
 
 const WORLD_K_COLLIDABLE_RESET_AGENTS: u32 = 0x00d0_8210;
 
@@ -12088,8 +12098,6 @@ const WORLD_K_REMOVE_ALL: u32 = 0x00c9_3580;
 const WORLD_K_REMOVE_ENTITY: u32 = 0x00c9_1620;
 
 const WORLD_K_REMOVE_ISLAND_FROM_DIRTY_LIST: u32 = 0x00cb_3fd0;
-
-const WORLD_K_FIRE_WORLD_DELETED: u32 = 0x00d0_0e80;
 
 const WORLD_K_DISPATCH_RECORD_DESTRUCT: u32 = 0x00cf_7060;
 
@@ -12291,7 +12299,7 @@ fn havok_world_remove_entity_batch() {
         hkpworld_k::remove_entity_batch(Ptr, u32, i32)
     ))
     .allow_nan_payloads()
-    .goes_by_address(&[0x00cb_4740, 0x00d0_1a80])
+    .goes_by_address(&[0x00cb_4740, 0x00d0_1a80, 0x00d0_05a0, 0x00cf_fab0])
     .max_calls(MAX_CALLS)
     .inputs(&[
         Input::Of(&[0, 1]),
@@ -12320,6 +12328,7 @@ fn havok_world_remove_entity_batch() {
         let mut entities = Vec::new();
         for index in 0..2u32 {
             let entity = object(e, 0x220, &[], &[0x4444_4444; 0x87]);
+            empty_entity_listeners(e, entity);
             let first = index == 0;
             e.mem.set_u32(
                 entity + 0x10,
@@ -12338,8 +12347,7 @@ fn havok_world_remove_entity_batch() {
         e.register(WORLD_K_QUEUE_ENQUEUE, words_slot);
         for at in [
             WORLD_K_REMOVE_PAIRS,
-            WORLD_K_FIRE_WORLD_ENTITY_REMOVED,
-            WORLD_K_FIRE_ENTITY_REMOVED,
+            WORLD_K_SORT_CONSTRAINT_SLAVES,
             WORLD_K_REMOVE_REFERENCE,
         ] {
             e.register(at, words_slot);
@@ -12560,7 +12568,7 @@ fn havok_world_destructor() {
     Diff::new(entry!(0x00c9_3e50, hkpworld_k::destructor(Ptr)))
         .allow_nan_payloads()
         .goes_by_address(&[0x00cf_7060])
-        .goes_by_address(&[0x00cf_75f0])
+        .goes_by_address(&[0x00cf_75f0, 0x00d0_0e80])
         .max_calls(MAX_CALLS)
         .inputs(&[
             Input::Of(&[0, 1, 2]),
@@ -12648,7 +12656,6 @@ fn havok_world_destructor() {
                 WORLD_K_REMOVE_ALL,
                 WORLD_K_REMOVE_ENTITY,
                 WORLD_K_REMOVE_ISLAND_FROM_DIRTY_LIST,
-                WORLD_K_FIRE_WORLD_DELETED,
                 WORLD_K_REMOVE_REFERENCE,
                 WORLD_K_DISPATCH_RECORD_DESTRUCT,
                 WORLD_K_OPERATION_QUEUE_DESTRUCT,
@@ -25103,9 +25110,43 @@ fn contact_entity(
     words(e, entity + 0x140, &position);
     words(e, entity + 0x1b0, &linear);
     words(e, entity + 0x1c0, &angular);
+    if callbacks != 0 {
+        let listener = contact_listener(e);
+        let data = block(
+            e,
+            u32::from(callbacks) * POINTER_BYTES,
+            &vec![listener; usize::from(callbacks)],
+        );
+        e.mem.set_u32(entity + 0x200, data);
+    }
     e.mem.set_u16(entity + 0x204, callbacks);
-    e.mem.set_u32(entity + 8, 0x5000_0001);
+    let world = listener_free_world(e);
+    e.mem.set_u32(entity + 8, world);
     entity
+}
+
+/// A world whose listener arrays, up to the contact impulse listeners (+0x1ac), are empty.
+fn listener_free_world(e: &mut Engine) -> u32 {
+    const BYTES: u32 = 0x1b8;
+    block(e, BYTES, &[0; (BYTES / POINTER_BYTES) as usize])
+}
+
+/// A contact listener whose contact point (0x0), point added (0x10), point removed (0x14) and
+/// process (0x18) callbacks log their words.
+fn contact_listener(e: &mut Engine) -> u32 {
+    const CALLBACK: u32 = 0x0070_0040;
+    e.register_double(CALLBACK, words_slot);
+    object(
+        e,
+        2 * POINTER_BYTES,
+        &[
+            (0, CALLBACK),
+            (0x10, CALLBACK),
+            (0x14, CALLBACK),
+            (0x18, CALLBACK),
+        ],
+        &[],
+    )
 }
 
 /// A contact manager over two entities with a vtable whose slots 0x14 and 0x20 are doubles.
@@ -25117,9 +25158,10 @@ fn contact_manager(e: &mut Engine, first: u32, second: u32) -> u32 {
     e.mem.set_u32(table + 0x20, remove_toi);
     e.register_double(remove_point, |_, _| Ret::default());
     e.register_double(remove_toi, |_, _| Ret::default());
+    let world = listener_free_world(e);
     let mgr = block(e, 0x40, &[0; 0x10]);
     e.mem.set_u32(mgr, table);
-    e.mem.set_u32(mgr + 0xc, 0x6000_0002);
+    e.mem.set_u32(mgr + 0xc, world);
     e.mem.set_u32(mgr + 0x10, first);
     e.mem.set_u32(mgr + 0x14, second);
     e.mem.set_u16(mgr + 0x18, 0x7777);
@@ -25172,9 +25214,6 @@ fn havok_contacts_report_contact_mgr_add_contact_point_impl() {
     .setup(|e, c| {
         agent_world(e);
         contact_event_double(e, c.word(0), 0x1234);
-        for address in [0x00d0_1850, 0x00d0_0110] {
-            e.register_double(address, |_, _| Ret::default());
-        }
         let first = contact_entity(
             e,
             [0x3f80_0000, 0x4000_0000, 0x4040_0000, 0],
@@ -25219,15 +25258,20 @@ fn havok_contacts_report_contact_mgr_add_toi_impl() {
     .setup(|e, c| {
         agent_world(e);
         let status = c.word(0);
-        e.register_double(0x00d0_1850, move |e, a| {
+        let first = contact_entity(e, [0; 4], [0; 4], [0; 4], c.word(1) as u16);
+        let second = contact_entity(e, [0; 4], [0; 4], [0; 4], c.word(2) as u16);
+        let mgr = contact_manager(e, first, second);
+        // The world's contact listener (slot 0x10, called at 00d018bb) sets the event's status.
+        const STATUS_SETTER: u32 = 0x0070_0050;
+        e.register_double(STATUS_SETTER, move |e, a| {
             e.mem.set_u32(a[1] + 0x20, status);
             e.mem.set_u32(a[1] + 0x1c, 0x3e80_0000);
             Ret::default()
         });
-        e.register_double(0x00d0_0110, |_, _| Ret::default());
-        let first = contact_entity(e, [0; 4], [0; 4], [0; 4], c.word(1) as u16);
-        let second = contact_entity(e, [0; 4], [0; 4], [0; 4], c.word(2) as u16);
-        let mgr = contact_manager(e, first, second);
+        let listener = object(e, 2 * POINTER_BYTES, &[(0x10, STATUS_SETTER)], &[]);
+        let world = e.mem.u32(mgr + 0xc);
+        let listeners = block(e, POINTER_BYTES, &[listener]);
+        words(e, world + 0x1a0, &[listeners, 1, 1]);
         let slot_words = block(e, 8, &[0, 0x77]);
         let fraction = block(e, 4, &[0x3f00_0000]);
         let out = block(e, 0x10, &[0xcdcd_cdcd; 4]);
@@ -25263,9 +25307,6 @@ fn havok_contacts_report_contact_mgr_remove_events() {
     ])
     .setup(|e, c| {
         agent_world(e);
-        for address in [0x00d0_1900, 0x00d0_01c0] {
-            e.register_double(address, |_, _| Ret::default());
-        }
         let first = contact_entity(e, [0; 4], [0; 4], [0; 4], c.word(0) as u16);
         let second = contact_entity(e, [0; 4], [0; 4], [0; 4], c.word(1) as u16);
         let mgr = contact_manager(e, first, second);
@@ -25285,9 +25326,6 @@ fn havok_contacts_report_contact_mgr_remove_events() {
     ])
     .setup(|e, c| {
         agent_world(e);
-        for address in [0x00d0_1900, 0x00d0_01c0] {
-            e.register_double(address, |_, _| Ret::default());
-        }
         let first = contact_entity(e, [0; 4], [0; 4], [0; 4], c.word(0) as u16);
         let second = contact_entity(e, [0; 4], [0; 4], [0; 4], c.word(1) as u16);
         let mgr = contact_manager(e, first, second);
@@ -25308,9 +25346,6 @@ fn havok_contacts_report_contact_mgr_confirm_toi() {
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[1, 0]), Input::Word])
     .setup(|e, c| {
         agent_world(e);
-        for address in [0x00d0_0ca0, 0x00cf_ff00] {
-            e.register_double(address, |_, _| Ret::default());
-        }
         let first = contact_entity(e, [0; 4], [0; 4], [0; 4], c.word(0) as u16);
         let second = contact_entity(e, [0; 4], [0; 4], [0; 4], c.word(1) as u16);
         let record = block(e, 0x60, &[0xcdcd_cdcd; 0x18]);
@@ -25401,9 +25436,6 @@ fn havok_contacts_report_contact_mgr_process_contact_impl() {
     ])
     .setup(|e, c| {
         agent_world(e);
-        for address in [0x00d0_19b0, 0x00d0_0270] {
-            e.register_double(address, |_, _| Ret::default());
-        }
         let first = contact_entity(e, [0; 4], [0; 4], [0; 4], c.word(2) as u16);
         let second = contact_entity(e, [0; 4], [0; 4], [0; 4], 1);
         e.mem.set_u16(first + 0xaa, 9);
@@ -26940,14 +26972,7 @@ fn havok_rigid_body_set_motion_type() {
     ])
     .setup(|e, c| {
         rigid_world(e);
-        for address in [
-            0x00cb_6f70,
-            0x00d0_06e0,
-            0x00cf_fda0,
-            0x00fd_f044,
-            0x00fd_f05c,
-            0x00fd_f100,
-        ] {
+        for address in [0x00cb_6f70, 0x00fd_f044, 0x00fd_f05c, 0x00fd_f100] {
             e.register_double(address, |_, _| Ret::default());
         }
         let this = block(e, 0x120, &[0; 0x48]);
@@ -26970,13 +26995,7 @@ fn warped_world(e: &mut Engine, locked: u32) -> u32 {
     let island = block(e, 0x40, &[0; 0x10]);
     e.mem.set_u8(island + 0x26, 4);
     e.mem.set_u32(this + 0xcc, island);
-    for address in [
-        0x00cf_9c60,
-        0x00d0_17b0,
-        0x00fd_f04c,
-        0x00fd_f05c,
-        0x00fd_f100,
-    ] {
+    for address in [0x00cf_9c60, 0x00fd_f04c, 0x00fd_f05c, 0x00fd_f100] {
         e.register_double(address, |_, _| Ret::default());
     }
     // The thread's memory router (a TLS read) with an allocator that grants what it is asked.
@@ -27984,11 +28003,9 @@ fn havok_rigid_body_set_shape() {
             for address in [
                 0x00c9_0510,
                 0x00c9_05b0,
-                0x00cf_fcf0,
                 0x00cb_5c10,
                 0x00cb_59f0,
                 0x00c9_c040,
-                0x00d0_0640,
                 0x00cf_7690,
             ] {
                 e.register_double(address, |_, _| Ret::default());
@@ -28012,3 +28029,6 @@ fn havok_rigid_body_set_shape() {
         .run()
         .assert_same();
 }
+
+#[path = "typed_havok/listeners.rs"]
+mod listeners;

@@ -194,19 +194,6 @@ fn point_velocity(r: Vec4, w: Vec4, linear: Vec4) -> Vec4 {
 
 /// The event constructor (`00cfcba0`, `this` = the event, ten stack words, the last a float).
 const EVENT_CONSTRUCT: u32 = 0x00cf_cba0;
-/// `hkpWorldCallbackUtil` functions (cdecl `(world, event)`): `fireContactPointAdded`,
-/// `fireContactPointRemoved`, `fireContactPointCallback`, `fireContactProcess`.
-const WORLD_FIRE_ADDED: u32 = 0x00d0_1850;
-const WORLD_FIRE_REMOVED: u32 = 0x00d0_1900;
-const WORLD_FIRE_CALLBACK: u32 = 0x00d0_0ca0;
-const WORLD_FIRE_PROCESS: u32 = 0x00d0_19b0;
-/// `hkpEntityCallbackUtil` functions (cdecl `(entity, event)`): `fireContactPointAddedInternal`,
-/// `fireContactPointRemovedInternal`, `fireContactPointCallbackInternal`,
-/// `fireContactProcessInternal`.
-const ENTITY_FIRE_ADDED: u32 = 0x00d0_0110;
-const ENTITY_FIRE_REMOVED: u32 = 0x00d0_01c0;
-const ENTITY_FIRE_CALLBACK: u32 = 0x00cf_ff00;
-const ENTITY_FIRE_PROCESS: u32 = 0x00d0_0270;
 
 /// The manager's vtable, and its factory's.
 const REPORT_CONTACT_MGR_VTABLE: u32 = 0x010c_c86c;
@@ -293,12 +280,24 @@ pub fn report_contact_mgr_add_contact_point_impl(
             ],
         );
         let world = e.mem.u32(me.wrapping_add(0xc));
-        e.call(WORLD_FIRE_ADDED, &args![world, event]);
+        typed_call!(
+            FAMILY,
+            0x00d0_1850,
+            super::listeners::world_contact_point_added(e, Ptr::new(world), event.addr())
+        );
         if has_callbacks(e, first) {
-            e.call(ENTITY_FIRE_ADDED, &args![first, event]);
+            typed_call!(
+                FAMILY,
+                0x00d0_0110,
+                super::listeners::entity_contact_point_added(e, Ptr::new(first), event.addr())
+            );
         }
         if has_callbacks(e, second) {
-            e.call(ENTITY_FIRE_ADDED, &args![second, event]);
+            typed_call!(
+                FAMILY,
+                0x00d0_0110,
+                super::listeners::entity_contact_point_added(e, Ptr::new(second), event.addr())
+            );
         }
         if e.mem.u32(event.addr().wrapping_add(0x20)) == 1 {
             let key = e.mem.u32(p4.addr().wrapping_add(4));
@@ -349,12 +348,24 @@ pub fn report_contact_mgr_add_toi_impl(
         e.mem.set_u32(at.wrapping_add(0x18), out.addr());
         e.mem.set_u32(at.wrapping_add(0x24), me);
         e.mem.set_u32(at.wrapping_add(0x20), 0);
-        e.call(WORLD_FIRE_ADDED, &args![world, event]);
+        typed_call!(
+            FAMILY,
+            0x00d0_1850,
+            super::listeners::world_contact_point_added(e, Ptr::new(world), event.addr())
+        );
         if has_callbacks(e, first) {
-            e.call(ENTITY_FIRE_ADDED, &args![first, event]);
+            typed_call!(
+                FAMILY,
+                0x00d0_0110,
+                super::listeners::entity_contact_point_added(e, Ptr::new(first), event.addr())
+            );
         }
         if has_callbacks(e, second) {
-            e.call(ENTITY_FIRE_ADDED, &args![second, event]);
+            typed_call!(
+                FAMILY,
+                0x00d0_0110,
+                super::listeners::entity_contact_point_added(e, Ptr::new(second), event.addr())
+            );
         }
         let status = e.mem.u32(at.wrapping_add(0x20));
         if status == 1 {
@@ -382,12 +393,24 @@ pub fn report_contact_mgr_remove_toi_impl(e: &mut Engine, this: Ptr, p1: u32, p2
         e.mem.set_u32(at.wrapping_add(8), first);
         e.mem.set_u32(at.wrapping_add(0xc), second);
         e.mem.set_u32(at.wrapping_add(0x18), p1);
-        e.call(WORLD_FIRE_REMOVED, &args![world, event]);
+        typed_call!(
+            FAMILY,
+            0x00d0_1900,
+            super::listeners::world_contact_point_removed(e, Ptr::new(world), event)
+        );
         if has_callbacks(e, first) {
-            e.call(ENTITY_FIRE_REMOVED, &args![first, event]);
+            typed_call!(
+                FAMILY,
+                0x00d0_01c0,
+                super::listeners::entity_contact_point_removed(e, Ptr::new(first), event.addr())
+            );
         }
         if has_callbacks(e, second) {
-            e.call(ENTITY_FIRE_REMOVED, &args![second, event]);
+            typed_call!(
+                FAMILY,
+                0x00d0_01c0,
+                super::listeners::entity_contact_point_removed(e, Ptr::new(second), event.addr())
+            );
         }
     });
 }
@@ -406,12 +429,24 @@ pub fn report_contact_mgr_remove_contact_point_impl(e: &mut Engine, this: Ptr, i
         e.mem.set_u32(at.wrapping_add(8), first);
         e.mem.set_u32(at.wrapping_add(0xc), second);
         e.mem.set_u32(at.wrapping_add(0x18), p2);
-        e.call(WORLD_FIRE_REMOVED, &args![world, event]);
+        typed_call!(
+            FAMILY,
+            0x00d0_1900,
+            super::listeners::world_contact_point_removed(e, Ptr::new(world), event)
+        );
         if has_callbacks(e, first) {
-            e.call(ENTITY_FIRE_REMOVED, &args![first, event]);
+            typed_call!(
+                FAMILY,
+                0x00d0_01c0,
+                super::listeners::entity_contact_point_removed(e, Ptr::new(first), event.addr())
+            );
         }
         if has_callbacks(e, second) {
-            e.call(ENTITY_FIRE_REMOVED, &args![second, event]);
+            typed_call!(
+                FAMILY,
+                0x00d0_01c0,
+                super::listeners::entity_contact_point_removed(e, Ptr::new(second), event.addr())
+            );
         }
     });
 }
@@ -453,14 +488,26 @@ pub fn report_contact_mgr_confirm_toi(
             e.mem.set_u32(at.wrapping_add(0x2c), 0);
             e.mem.set_u32(at.wrapping_add(0x30), 0);
             let world = e.mem.u32(first.wrapping_add(8));
-            e.call(WORLD_FIRE_CALLBACK, &args![world, event]);
+            typed_call!(
+                FAMILY,
+                0x00d0_0ca0,
+                super::listeners::world_contact_point(e, Ptr::new(world), event.addr())
+            );
             e.mem.set_u32(at, 0);
             if has_callbacks(e, first) {
-                e.call(ENTITY_FIRE_CALLBACK, &args![first, event]);
+                typed_call!(
+                    FAMILY,
+                    0x00cf_ff00,
+                    super::listeners::entity_contact_point(e, Ptr::new(first), event.addr())
+                );
             }
             e.mem.set_u32(at, 1);
             if has_callbacks(e, second) {
-                e.call(ENTITY_FIRE_CALLBACK, &args![second, event]);
+                typed_call!(
+                    FAMILY,
+                    0x00cf_ff00,
+                    super::listeners::entity_contact_point(e, Ptr::new(second), event.addr())
+                );
             }
         });
     });
@@ -563,12 +610,24 @@ pub fn report_contact_mgr_process_contact_impl(
             }
         }
         let world = e.mem.u32(me.wrapping_add(0xc));
-        e.call(WORLD_FIRE_PROCESS, &args![world, event]);
+        typed_call!(
+            FAMILY,
+            0x00d0_19b0,
+            super::listeners::world_contact_process(e, Ptr::new(world), event)
+        );
         if has_callbacks(e, entity_a) {
-            e.call(ENTITY_FIRE_PROCESS, &args![entity_a, event]);
+            typed_call!(
+                FAMILY,
+                0x00d0_0270,
+                super::listeners::entity_contact_process(e, Ptr::new(entity_a), event.addr())
+            );
         }
         if has_callbacks(e, entity_b) {
-            e.call(ENTITY_FIRE_PROCESS, &args![entity_b, event]);
+            typed_call!(
+                FAMILY,
+                0x00d0_0270,
+                super::listeners::entity_contact_process(e, Ptr::new(entity_b), event.addr())
+            );
         }
     });
 }

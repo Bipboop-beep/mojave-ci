@@ -1,6 +1,6 @@
 //! Object initialization, teardown, and member access.
 
-use engine_core::{args, entry, AbiFn, Engine, Ptr};
+use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 
 // Typed from 00c66300
 pub fn bhk_world_increment_batch_add(e: &mut Engine, this: Ptr) {
@@ -497,7 +497,11 @@ pub fn hkp_world_operation_util_add_constraint_to_critical_locked_island(
     constraint: Ptr,
 ) {
     e.call(0x00d2_7ac0, &args![world, constraint]);
-    e.call(0x00d0_0960, &args![world, constraint]);
+    typed_call!(
+        super::FAMILY,
+        0x00d0_0960,
+        super::listeners::world_constraint_added(e, world, constraint.addr())
+    );
 }
 
 // Typed from 00cb78b0
