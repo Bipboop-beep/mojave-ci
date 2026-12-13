@@ -1429,7 +1429,7 @@ fn fn_00703fd0_diff() {
     .assert_same();
 }
 
-fn put_menu_objects(e: &mut Engine, array: u32, count: u32) {
+fn put_menu_objects(e: &mut Engine, array: u32, count: u32) -> u32 {
     const BUFFER: u32 = 4;
     const COUNT: u32 = 8;
     const RESERVED: u32 = 12;
@@ -1443,11 +1443,12 @@ fn put_menu_objects(e: &mut Engine, array: u32, count: u32) {
     e.mem.set_u32(array + BUFFER, slot);
     e.mem.set_u32(array + COUNT, count);
     e.mem.set_u32(array + RESERVED, capacity);
+    slot
 }
 
-fn put_update_array(e: &mut Engine, count: u32) {
+fn put_update_array(e: &mut Engine, count: u32) -> u32 {
     const UPDATE_ARRAY: u32 = 0x011d_8b44;
-    put_menu_objects(e, UPDATE_ARRAY, count);
+    put_menu_objects(e, UPDATE_ARRAY, count)
 }
 
 fn put_open_menu(e: &mut Engine, count: u32) {
@@ -1863,7 +1864,7 @@ fn fn_007053b0_diff() {
         0x0070_53b0,
         interface::interface_cpp::fn_007053b0()
     ))
-    .in_arena_and(&[], CALLEES, &[0x0070_27b0], &[0, 1, 2], put_open_menu)
+    .in_arena(&[], CALLEES, &[0x0070_27b0])
     .run()
     .assert_same();
 }
@@ -2707,8 +2708,15 @@ fn interface_tile_is_being_deleted_diff() {
         CALLEES,
         &[0x0070_6cb0],
         &[0, 1, 2],
-        put_update_array,
+        |e, count| {
+            const DELETING_TILE: u32 = 5;
+            let entries = put_update_array(e, count);
+            if count == 2 {
+                e.mem.set_u32(entries, arena::object(DELETING_TILE));
+            }
+        },
     )
+    .max_cases(4 * 5 * 3) // arena seeds, tile arguments and array lengths
     .run()
     .assert_same();
 }

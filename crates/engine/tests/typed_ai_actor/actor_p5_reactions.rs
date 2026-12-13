@@ -23,6 +23,7 @@
 //! Only the gun skill computes floats, so only its test runs under both control words; the thunks
 //! run on the first 16 seeds, which hold the cases the world varies for them.
 
+use super::AMMO_REGEN_RATE;
 use engine_core::extend::{jip_patches, Owner, SiteSlot};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input, OTHER_THREADS};
@@ -192,8 +193,6 @@ fn stand_in(e: &mut Engine, a: &[u32], tag: u32, kind: Kind) -> Ret {
     }
     ret(answer_of(e, tag))
 }
-
-const AMMO_REGEN_RATE: u32 = 0x0070_9430;
 
 /// The typed callees by address in these tests (their translations, or the stand-ins above): the
 /// other families' and, in the death test, which leaves the AI family unnamed, its own.

@@ -23,6 +23,7 @@
 //! the words that take the deepest branches (the player in pain, a reload with its group, an
 //! emptied clip), the others leave the seed's world as it is.
 
+use super::AMMO_REGEN_RATE;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_core::typed::leaf;
@@ -512,8 +513,6 @@ fn world(e: &mut Engine, seed: u32) -> World {
         gate,
     }
 }
-
-const AMMO_REGEN_RATE: u32 = 0x0070_9430;
 
 /// The other families' typed callees, by address in these tests (stand-ins, and the translation of
 /// the actor's byte +0x104).

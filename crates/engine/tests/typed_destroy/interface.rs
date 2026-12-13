@@ -1,3 +1,5 @@
+// These four interface destructors run in framed_interface. Their wrappers use body doubles.
+// The allocator checks the body's BODY_MARK before freeing the object.
 use super::DestroyDiff;
 use engine_core::typed::diff::Diff;
 use engine_core::{entry, Ptr};
@@ -38,8 +40,6 @@ fn destroy_from_0070a100() {
     .with_destroy(0x0075_33b0)
     .run()
     .assert_same();
-    // The computer and start menus have separate destructor tests. Here each wrapper needs the
-    // body double to leave BODY_MARK for the allocator to check before it frees the object.
     Diff::new(
         entry!(0x0075_7a20, destroy::computers_menu_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
@@ -216,12 +216,10 @@ fn destroy_from_00788770() {
     Diff::new(
         entry!(0x007f_7cb0, destroy::fo_pipboy_manager_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
-    .family(&INTERFACE)
     .with_destroy(0x007f_7ce0)
     .run()
     .assert_same();
     Diff::new(entry!(0x007f_ace0, destroy::scalar_deleting_destructor_67(Ptr, u32) -> Ptr))
-        .family(&INTERFACE)
         .with_destroy(0x007f_ad10)
         .run()
         .assert_same();
