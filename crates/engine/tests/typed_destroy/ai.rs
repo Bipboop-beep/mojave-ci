@@ -74,7 +74,7 @@ fn destroy_from_0063fa90() {
     .with_destroy(0x0090_5650)
     .run()
     .assert_same();
-    Diff::new(entry!(0x0090_5930, destroy::bst_common_ll_message_queue_actor_pathing_message_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&AI).with_destroy(0x0090_55c0).run().assert_same();
+    Diff::new(entry!(0x0090_5930, destroy::bst_common_ll_message_queue_actor_pathing_message_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0090_55c0).run().assert_same();
     Diff::new(entry!(0x0090_5960, destroy::bs_simple_array_tes_idle_form_p_1024_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0090_5910).run().assert_same();
     Diff::new(entry!(0x0091_45e0, destroy::middle_high_process_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&AI).with_destroy(0x0091_4610).run().assert_same();
     Diff::new(entry!(0x0091_4ab0, destroy::middlehighprocess_scalar_deleting_destructor_1(Ptr, u32) -> Ptr)).with_destroy(0x0091_4ae0).run().assert_same();

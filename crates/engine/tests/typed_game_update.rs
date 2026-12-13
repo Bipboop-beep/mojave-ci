@@ -8811,6 +8811,7 @@ fn grid_cell_array_walks() {
             grid_cell_world(e);
             vec![filled_grid(e, case.word(0)), case.word(1)]
         })
+        .goes_by_address(&[0x0054_6fb0])
         .run()
         .assert_same();
     Diff::new(entry!(0x004b_ad40, grid_cell_array::fn_004bad40(u32)))

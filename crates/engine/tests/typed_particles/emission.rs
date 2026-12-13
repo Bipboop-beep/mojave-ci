@@ -1632,6 +1632,7 @@ fn particles_face_emit() {
             let (p, v) = position_velocity(e, case, 0);
             vec![m, g, p, v]
         })
+        .goes_by_address(&[0x0052_4c40])
         .run()
         .assert_same();
     }

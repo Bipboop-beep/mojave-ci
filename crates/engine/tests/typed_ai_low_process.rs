@@ -4862,6 +4862,7 @@ fn escort_activate_acquire_and_missed_packages() {
         w.seed_acquire_levelled(e);
         callback_words(&mut w)
     })
+    .goes_by_address(&[0x004b_ddd0])
     .run()
     .assert_same();
     // `WIDE_TURNS`, as its reach rows: the guard's body in slot 0x7f4 with a true procedure 0xe
