@@ -11,8 +11,6 @@ use super::{tesform, FAMILY};
 use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine, Ptr};
 
-/// `TESObjectMISC::InitItem` (`0051a9a0`).
-const MISC_INIT_ITEM: u32 = 0x0051_a9a0;
 /// `__RTDynamicCast` (`00ec43fb`, five words).
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 /// Type descriptors `.?AVTESForm@@`, `.?AVBGSListForm@@`, `.?AVTESBoundObject@@`.
@@ -41,7 +39,6 @@ const SCRIPTABLE_INIT_ITEM: u32 = 0x0048_cd90;
 /// `BGSDestructibleObjectForm::LoadChunk`.
 const LOAD_DESTRUCTIBLE_CHUNK: u32 = 0x0047_81e0;
 
-const MODEL_TEXTURE_SWAP_SAVE: u32 = 0x0048_a520;
 const SCRIPTABLE_SAVE: u32 = 0x0048_cca0;
 const DESTRUCTIBLE_SAVE: u32 = 0x0047_7f20;
 
@@ -129,7 +126,11 @@ pub fn init_item(e: &mut Engine, this: Ptr) {
     {
         return;
     }
-    e.call(MISC_INIT_ITEM, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0051_a9a0,
+        crate::forms::file_records::tes_object_misc_init_item(e, crate::word_as(this))
+    );
     resolve_form_id(
         e,
         this,
@@ -351,9 +352,16 @@ pub fn save(e: &mut Engine, this: Ptr) {
         0x0048_7010,
         crate::forms::methods::tes_full_name_save(e, crate::word_as(object + FULL_NAME_OFFSET))
     );
-    e.call(
-        MODEL_TEXTURE_SWAP_SAVE,
-        &args![object + MODEL_OFFSET, CHUNK_MODL, CHUNK_MODT, CHUNK_MODS],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_a520,
+        crate::forms::file_records::tes_model_texture_swap_save(
+            e,
+            crate::word_as(object + MODEL_OFFSET),
+            crate::word_as(CHUNK_MODL),
+            crate::word_as(CHUNK_MODT),
+            crate::word_as(CHUNK_MODS)
+        )
     );
     typed_call!(
         crate::forms::FAMILY,

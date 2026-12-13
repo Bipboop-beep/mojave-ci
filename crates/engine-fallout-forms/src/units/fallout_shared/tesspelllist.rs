@@ -162,7 +162,7 @@ pub fn tes_spell_list_add_spell(e: &mut Engine, this: Ptr, spell: u32) -> bool {
 pub fn tes_spell_list_add_spell_ov3(e: &mut Engine, this: Ptr, form: u32) -> bool {
     let tes = e.global::<u32>(TES);
     if e.call(TES_FLAG, &args![tes]).bool() {
-        tes_spell_list_add_spell(e, this, form);
+        e.inline_helper().call(0x0048_d170, &args![this, form]);
         return true;
     }
     let spell = e
@@ -178,7 +178,9 @@ pub fn tes_spell_list_add_spell_ov3(e: &mut Engine, this: Ptr, form: u32) -> boo
         )
         .u32();
     if spell != 0 {
-        tes_spell_list_add_spell(e, this, spell)
+        e.inline_helper()
+            .call(0x0048_d170, &args![this, spell])
+            .bool()
     } else if leveled != 0 {
         e.call(ADD_LEVELED_SPELL, &args![this, leveled]).bool()
     } else {

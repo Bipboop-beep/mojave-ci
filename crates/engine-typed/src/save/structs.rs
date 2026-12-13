@@ -177,7 +177,16 @@ pub fn fn_00854b80(e: &mut Engine, this: Ptr, text: Ptr) {
             0x0044_a670,
             crate::forms::debug_string::text_length(e, crate::word_as(text))
         );
-        e.call(0x00473180, &args![file, text, length]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_3180,
+            crate::forms::file_records::bs_file_update_bsfile_write(
+                e,
+                crate::word_as(file),
+                crate::word_as(text),
+                crate::word_as(length)
+            )
+        );
     }
 }
 

@@ -2792,9 +2792,17 @@ fn place_on_bone(
         )
     )
     .addr();
-    let result = e
-        .call(0x0052_4c40, &args![transform, local(locals.result), sum])
-        .u32();
+    let result = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0052_4c40,
+        crate::forms::file_records::tesobjectweap_query_matrix_multiply_vector(
+            e,
+            crate::word_as(transform),
+            crate::word_as(local(locals.result)),
+            crate::word_as(sum)
+        )
+    )
+    .addr();
     let record = e.mem.u32(this.addr() + COLLISION);
     copy_words(e, record + COLLISION_POINT, result, 3);
     let rotation = local(locals.rotation);

@@ -12,7 +12,6 @@ use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_load32, x87_mul, x87_store32};
 use engine_core::{args, Engine};
 
-const ARRAY_CONSTRUCT_ELEMENTS: u32 = 0x0049_f8f0;
 const SETTING_FLOAT_ADDRESS: u32 = 0x0040_3e20;
 const LOCATION_ASSIGN: u32 = 0x006d_cce0;
 const TRIANGLE_REFERENCE_ASSIGN: u32 = 0x0069_a690;
@@ -48,7 +47,16 @@ pub fn parent_space_node_add(e: &mut Engine, this: Ptr<SimpleArray>, item: Ptr) 
     );
     let buffer = e.get(this, SimpleArray::data);
     let slot = index.wrapping_mul(12).wrapping_add(buffer);
-    e.call(ARRAY_CONSTRUCT_ELEMENTS, &args![this, slot, 1u32]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0049_f8f0,
+        crate::forms::file_records::construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(slot),
+            crate::word_as(1u32)
+        )
+    );
     let buffer = e.get(this, SimpleArray::data);
     let destination = buffer.wrapping_add(index.wrapping_mul(12));
     for i in 0..3 {

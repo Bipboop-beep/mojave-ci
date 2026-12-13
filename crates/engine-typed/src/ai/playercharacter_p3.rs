@@ -2655,8 +2655,6 @@ const ZERO_VECTOR: u32 = 0x011f_426c;
 
 const NODE_GET_POSITION: u32 = 0x0062_bfb0;
 
-const ROTATE_VECTOR: u32 = 0x0052_4c40;
-
 const MATRIX_INVERSE: u32 = 0x004b_45b0;
 
 const ARC_TANGENT: u32 = 0x004b_1460;
@@ -3060,9 +3058,17 @@ fn aim_offsets_in_frame(
                 0x0046_1130,
                 crate::forms::unplaced_members::member_68(e, crate::word_as(node))
             );
-            let rotated = e
-                .call(ROTATE_VECTOR, &args![matrix, f.at(0xffff_febc), vec_z])
-                .u32();
+            let rotated = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0052_4c40,
+                crate::forms::file_records::tesobjectweap_query_matrix_multiply_vector(
+                    e,
+                    crate::word_as(matrix),
+                    crate::word_as(f.at(0xffff_febc)),
+                    crate::word_as(vec_z)
+                )
+            )
+            .addr();
             copy_words(e, rotated, vec_w, 3);
         } else {
             let bound = typed_call!(leaf::FAMILY, 0x0043_d450, leaf::world_bound(e, node));

@@ -104,7 +104,6 @@ const COLLECTOR_CONSTRUCT: u32 = 0x0062_d350;
 const COLLECTOR_DESTROY: u32 = 0x0062_d4b0;
 const LIST_ENTRY: u32 = 0x0062_e150;
 const HIT_RECORD_CONSTRUCT: u32 = 0x004a_37b0;
-const AV_OBJECT_FOR_COLLIDABLE: u32 = 0x004b_5820;
 const PLAY_HIT_SPURT: u32 = 0x0068_90b0;
 const PICK_CONSTRUCT: u32 = 0x004a_3c20;
 const PICK_SET_START: u32 = 0x004a_3da0;
@@ -809,7 +808,11 @@ fn blood_spurt(
         if record != 0 && e.mem.u32(record.wrapping_add(0x1c)) != 0 {
             let inner = e.mem.u32(record.wrapping_add(0x1c));
             let word = at_10(e, inner);
-            collidable_3d = e.call(AV_OBJECT_FOR_COLLIDABLE, &args![word]).u32();
+            collidable_3d = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_5820,
+                crate::forms::file_records::get_av_object_for_collidable(e, crate::word_as(word))
+            );
         }
     }
     let negated = typed_call!(

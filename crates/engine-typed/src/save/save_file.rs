@@ -29,10 +29,6 @@ const ENTRY_FILE_TIME_LOW: u32 = 0x2c;
 const ENTRY_FILE_TIME_HIGH: u32 = 0x30;
 const ENTRY_I_DEVICE_ID: u32 = 0x34;
 
-/// `00462d80` (`thiscall`: buffer, size): the real file's read.
-const REAL_READ: u32 = 0x0046_2d80;
-/// `00473180` (`thiscall`: buffer, size): the real file's write.
-const REAL_WRITE: u32 = 0x0047_3180;
 /// The seek origins (`010a2480`, `010a2484`).
 const SEEK_SET_ORIGIN: u32 = 0x010a_2480;
 const SEEK_CURRENT_ORIGIN: u32 = 0x010a_2484;
@@ -103,7 +99,16 @@ pub fn fn_008462c0(e: &mut Engine, this: Ptr) {
 /// `BGSSaveLoadFile::Read` (Xbox PDB); forwards even in simulated mode.
 pub fn file_read(e: &mut Engine, this: Ptr, buffer: u32, size: u32) -> u32 {
     let file = e.mem.u32(this.addr().wrapping_add(FILE_P_FILE));
-    e.call(REAL_READ, &args![file, buffer, size]).u32()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0046_2d80,
+        crate::forms::file_records::tesdatahandler_update_frame_bytes(
+            e,
+            crate::word_as(file),
+            crate::word_as(buffer),
+            crate::word_as(size)
+        )
+    )
 }
 
 // Typed from 00846330
@@ -129,7 +134,16 @@ pub fn file_write(e: &mut Engine, this: Ptr, buffer: u32, size: u32) -> u32 {
         size
     } else {
         let file = e.mem.u32(t.wrapping_add(FILE_P_FILE));
-        e.call(REAL_WRITE, &args![file, buffer, size]).u32()
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_3180,
+            crate::forms::file_records::bs_file_update_bsfile_write(
+                e,
+                crate::word_as(file),
+                crate::word_as(buffer),
+                crate::word_as(size)
+            )
+        )
     }
 }
 

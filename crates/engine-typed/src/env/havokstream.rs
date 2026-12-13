@@ -76,8 +76,6 @@ const ALLOCATOR_FREE: u32 = 0x00c8_56c0;
 const REMOVE_REFERENCE: u32 = 0x00c9_03b0;
 /// `TESFile` read and write (`00462d80`, `00473180`: `this`, buffer, size), its tell
 /// (`004720a0`) and the file's ok test (`008905f0`).
-const FILE_READ: u32 = 0x0046_2d80;
-const FILE_WRITE: u32 = 0x0047_3180;
 /// The report printer (`005b5e40`, cdecl: level, format, arguments).
 const LOG_PRINT: u32 = 0x005b_5e40;
 /// The word `006259f0` returns: the message handler object.
@@ -970,7 +968,16 @@ pub fn havok_file_streambuf_reader_read(
     size: u32,
 ) -> u32 {
     let file = e.get(this, HavokFileStreambufReader::pFile);
-    e.call(FILE_READ, &args![file, buffer, size]).u32()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0046_2d80,
+        crate::forms::file_records::tesdatahandler_update_frame_bytes(
+            e,
+            crate::word_as(file),
+            crate::word_as(buffer),
+            crate::word_as(size)
+        )
+    )
 }
 
 // Typed from 00626120
@@ -1083,7 +1090,16 @@ pub fn havok_file_streambuf_writer_write(
     size: u32,
 ) -> u32 {
     let file = e.get(this, HavokFileStreambufWriter::pFile);
-    e.call(FILE_WRITE, &args![file, buffer, size]).u32()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_3180,
+        crate::forms::file_records::bs_file_update_bsfile_write(
+            e,
+            crate::word_as(file),
+            crate::word_as(buffer),
+            crate::word_as(size)
+        )
+    )
 }
 
 // Typed from 00626340

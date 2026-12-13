@@ -157,7 +157,6 @@ const STRSTR: u32 = 0x00ec_7750;
 const SOUND_IS_PLAYING: u32 = 0x00ad_8930;
 const RTTI_TES_BOUND_OBJECT: u32 = 0x0118_3108;
 /// The form's broadcast state setter and the two lock names.
-const FORM_SET_BROADCAST: u32 = 0x0051_1370;
 const NAME_SET_BROADCAST_STATE: u32 = 0x0107_cecc;
 const NAME_START_RADIO_CONVERSATION: u32 = 0x0107_ceec;
 /// The import `EnableNPCRadio` calls for a station without a reference.
@@ -3278,7 +3277,7 @@ pub fn fn_008359e0(e: &mut Engine, station_reference: u32, on: u32) {
         0x007a_f430,
         leaf::word_at_20(e, station_reference)
     );
-    e.call(FORM_SET_BROADCAST, &args![form, u32::from(on)]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0051_1370, crate::forms::file_records::invoke_set_form_flags(e, crate::word_as(form), crate::word_as(u32::from(on))); words form, u32::from(on));
     if station != 0 {
         let state = Ptr::new(station + STATION_STATE);
         if typed_call!(FAMILY, 0x0083_3040, fn_00833040(e, state)) && on == 0 {

@@ -967,7 +967,6 @@ const CHILD_TRI_SHAPE_DYNAMIC_DATA: u32 = 0x00a8_16a0;
 const CHILD_TRI_SHAPE: u32 = 0x00a7_4480;
 const CHILD_POINT_TIMES: u32 = 0x0045_bb20;
 const CHILD_POINT_PLUS: u32 = 0x0043_9e90;
-const CHILD_TRANSFORM_POINT: u32 = 0x0052_4c40;
 const CHILD_TRANSFORM_ROTATE: u32 = 0x004b_4500;
 const CHILD_TRANSFORM_PRODUCT: u32 = 0x0062_c250;
 const CHILD_CLAMP_LOW: u32 = 0x0040_ebd0;
@@ -2042,9 +2041,17 @@ fn build_child_particles(
                 x87_quiet_bits(y),
                 0.0f32.to_bits(),
             );
-            let moved = e
-                .call(CHILD_TRANSFORM_POINT, &args![transform, at(0x6c4), point])
-                .u32();
+            let moved = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0052_4c40,
+                crate::forms::file_records::tesobjectweap_query_matrix_multiply_vector(
+                    e,
+                    crate::word_as(transform),
+                    crate::word_as(at(0x6c4)),
+                    crate::word_as(point)
+                )
+            )
+            .addr();
             child_copy_words(e, moved, point, 3);
             (at(0x6d0), at(0x6dc))
         } else if cylinder != 0 {
@@ -2087,9 +2094,17 @@ fn build_child_particles(
             ));
             e.mem
                 .set_u32(point + 8, x87_store32(x87_mul(height, offset)));
-            let moved = e
-                .call(CHILD_TRANSFORM_POINT, &args![transform, at(0x6e8), point])
-                .u32();
+            let moved = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0052_4c40,
+                crate::forms::file_records::tesobjectweap_query_matrix_multiply_vector(
+                    e,
+                    crate::word_as(transform),
+                    crate::word_as(at(0x6e8)),
+                    crate::word_as(point)
+                )
+            )
+            .addr();
             child_copy_words(e, moved, point, 3);
             (at(0x6f4), at(0x700))
         } else if sphere != 0 {
@@ -2144,9 +2159,17 @@ fn build_child_particles(
             e.mem.set_u32(point + 4, x87_store32(y));
             let z = x87_mul(x87_load32(distance), child_fmem(e, second_cosine));
             e.mem.set_u32(point + 8, x87_store32(z));
-            let moved = e
-                .call(CHILD_TRANSFORM_POINT, &args![transform, at(0x70c), point])
-                .u32();
+            let moved = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0052_4c40,
+                crate::forms::file_records::tesobjectweap_query_matrix_multiply_vector(
+                    e,
+                    crate::word_as(transform),
+                    crate::word_as(at(0x70c)),
+                    crate::word_as(point)
+                )
+            )
+            .addr();
             child_copy_words(e, moved, point, 3);
             (at(0x718), at(0x724))
         } else {

@@ -64,7 +64,10 @@ pub fn fn_00489f20(e: &mut Engine, this: Ptr, name: u32) -> bool {
 /// `00401000`, copied by `00406d30` with the size) is appended to the name
 /// list at +0x04 (`00905820`).
 pub fn tes_model_list_add_nif_file(e: &mut Engine, this: Ptr, name: u32) {
-    if fn_00489f20(e, this, name) {
+    if e.inline_helper()
+        .call(0x0048_9f20, &args![this, name])
+        .bool()
+    {
         return;
     }
     let size = e.call(STRLEN, &args![name]).u32().wrapping_add(1);
@@ -112,7 +115,8 @@ pub fn tes_model_list_load_model_list_chunk(e: &mut Engine, this: Ptr, owner: u3
             e.call(0x0047_2890, &args![file, block, 0u32]);
             let mut name = block;
             while e.mem.u8(name) as i8 != 0 {
-                tes_model_list_add_nif_file(e, this, name);
+                e.inline_helper()
+                    .call(0x0048_9fa0, &engine_core::args![this, name]);
                 let length = e.call(STRLEN, &args![name]).u32();
                 name = name.wrapping_add(length).wrapping_add(1);
             }
@@ -150,7 +154,8 @@ pub fn tes_model_list_copy_component(e: &mut Engine, this: Ptr, other: u32) {
         let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let name = e.mem.u32(item);
         if name != 0 {
-            tes_model_list_add_nif_file(e, this, name);
+            e.inline_helper()
+                .call(0x0048_9fa0, &engine_core::args![this, name]);
         }
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }

@@ -753,7 +753,8 @@ pub fn bgs_projectile_load(e: &mut Engine, this: Ptr<BGSProjectile>, file: Ptr) 
             _ => {}
         }
         if chunk == CHUNK_DATA && e.call(FILE_SWAPS, &args![file]).bool() {
-            bgs_projectile_data_endian(e, data_block(this));
+            e.inline_helper()
+                .call(0x004f_ccf0, &engine_core::args![data_block(this)]);
         }
         if !e.call(FILE_NEXT_CHUNK, &args![file]).bool() {
             break;
@@ -790,11 +791,13 @@ pub fn bgs_projectile_save(e: &mut Engine, this: Ptr<BGSProjectile>) {
         e.mem.set_u32(object + offset, id);
     }
     if e.call(SWAP_ON_SAVE, &[]).bool() {
-        bgs_projectile_data_endian(e, data_block(this));
+        e.inline_helper()
+            .call(0x004f_ccf0, &engine_core::args![data_block(this)]);
     }
     e.call(FORM_SAVE_DATA, &args![this, object + DATA, DATA_SIZE]);
     if e.call(SWAP_ON_SAVE, &[]).bool() {
-        bgs_projectile_data_endian(e, data_block(this));
+        e.inline_helper()
+            .call(0x004f_ccf0, &engine_core::args![data_block(this)]);
     }
     for (slot, offset) in POINTERS.into_iter().enumerate() {
         e.mem.set_u32(object + offset, saved[slot]);

@@ -144,7 +144,6 @@ const FORM_SET_FORM_TYPE: u32 = 0x004f_15a0;
 const CELL_QUADRANT_TEST: u32 = 0x0054_4590;
 const WORLD_SPACE_FIND_LAND_DATA: u32 = 0x0058_5ee0;
 const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
-const FILE_GET_THREAD_SAFE_FILE: u32 = 0x0047_39b0;
 const FILE_FIND_FORM: u32 = 0x0047_34d0;
 const FILE_SET_OFFSET: u32 = 0x0047_23a0;
 const SWAP_WORD: u32 = 0x0050_3210;
@@ -2195,7 +2194,12 @@ pub fn tes_object_land_load_vertices_into_arrays(e: &mut Engine, this: u32) -> b
                 crate::word_as(0xffff_ffffu32)
             )
         );
-        file = e.call(FILE_GET_THREAD_SAFE_FILE, &args![form_file]).u32();
+        file = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_39b0,
+            crate::forms::file_records::tes_file_get_thread_safe_file(e, crate::word_as(form_file))
+        )
+        .addr();
         if !e.call(FILE_FIND_FORM, &args![file, this]).bool() {
             failed = true;
         }

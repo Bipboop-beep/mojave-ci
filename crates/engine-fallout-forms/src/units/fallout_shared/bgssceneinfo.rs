@@ -1153,7 +1153,10 @@ pub fn fn_004a9690(e: &mut Engine, this: Ptr<BSSimpleArray>, index: u32, element
             .u32();
         let old_buffer = e.get(this, BSSimpleArray::pBuffer);
         fn_004a9b50(e, this, new_buffer, old_buffer, index);
-        fn_004a9ab0(e, this, element_address(new_buffer, index), 1);
+        e.inline_helper().call(
+            0x004a_9ab0,
+            &engine_core::args![this, element_address(new_buffer, index), 1u32],
+        );
         let size = e.get(this, BSSimpleArray::iSize);
         let old_buffer = e.get(this, BSSimpleArray::pBuffer);
         fn_004a9b50(
@@ -1177,7 +1180,10 @@ pub fn fn_004a9690(e: &mut Engine, this: Ptr<BSSimpleArray>, index: u32, element
             size.wrapping_sub(index),
         );
         let buffer = e.get(this, BSSimpleArray::pBuffer);
-        fn_004a9ab0(e, this, element_address(buffer, index), 1);
+        e.inline_helper().call(
+            0x004a_9ab0,
+            &engine_core::args![this, element_address(buffer, index), 1u32],
+        );
     }
     let size = e.get(this, BSSimpleArray::iSize).wrapping_add(1);
     e.set(this, BSSimpleArray::iSize, size);
@@ -1251,7 +1257,10 @@ pub fn ni_t_map_base_tes_object_cell_p_bool_scalar_deleting_destructor(
 pub fn fn_004a9a60(e: &mut Engine, this: Ptr<BSSimpleArray>, element: Ptr) -> u32 {
     let index = e.call(ARRAY_APPEND_SLOT, &args![this]).u32();
     let buffer = e.get(this, BSSimpleArray::pBuffer);
-    fn_004a9ab0(e, this, element_address(buffer, index), 1);
+    e.inline_helper().call(
+        0x004a_9ab0,
+        &engine_core::args![this, element_address(buffer, index), 1u32],
+    );
     let buffer = e.get(this, BSSimpleArray::pBuffer);
     let bytes = e.mem.bytes(element.addr(), SCENE_DATA_SIZE);
     e.mem.write(element_address(buffer, index), &bytes);

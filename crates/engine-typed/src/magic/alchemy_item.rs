@@ -88,7 +88,6 @@ const TAG_DATA: u32 = 0x4154_4144;
 /// `RET 0xc`), `TESTexture::Save` (a tag), `BGSMessageIcon::Save` (a tag),
 /// `TESScriptableForm::Save`, `BGSDestructibleObjectForm::Save`, `BGSPickupPutdownSounds::Save`,
 /// `BGSEquipType::Save`.
-const MODEL_SAVE: u32 = 0x0048_a520;
 const SCRIPT_SAVE: u32 = 0x0048_cca0;
 const DESTRUCTIBLE_SAVE: u32 = 0x0047_7f20;
 /// The `MagicItem` slot of the chunk tag (`GetChunkID`) and of the data block (`GetData`).
@@ -228,9 +227,16 @@ pub fn new(e: &mut Engine, this: u32) -> u32 {
 /// (`MICO`), the script, the destructible data, the pickup and putdown sounds, the equip type, then
 /// the form's `SaveData` on the object.
 pub fn save_components(e: &mut Engine, this: u32) {
-    e.call(
-        MODEL_SAVE,
-        &args![this.wrapping_add(MODEL), TAG_MODL, TAG_MODT, TAG_MODS],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_a520,
+        crate::forms::file_records::tes_model_texture_swap_save(
+            e,
+            crate::word_as(this.wrapping_add(MODEL)),
+            crate::word_as(TAG_MODL),
+            crate::word_as(TAG_MODT),
+            crate::word_as(TAG_MODS)
+        )
     );
     typed_call!(
         crate::forms::FAMILY,

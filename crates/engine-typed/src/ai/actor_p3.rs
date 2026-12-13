@@ -9219,9 +9219,6 @@ const MAGIC_CASTER_SLOT_40: u32 = 0x40;
 /// Magic caster virtual slot `0x48`.
 const MAGIC_CASTER_SLOT_48: u32 = 0x48;
 const DEBUG_DRAW_SETTING: u32 = 0x011d_f838;
-/// Rotation matrix times vector (`00524c40`: thiscall on the matrix, taking
-/// an output vector and the input vector; returns the output).
-const MATRIX_TRANSFORM: u32 = 0x0052_4c40;
 /// `BSTestObjects::CreateDirArrow` (Xbox PDB), cdecl: vector, colour.
 const CREATE_DIR_ARROW: u32 = 0x00c5_9a50;
 const DEBUG_DRAW_DURATION: u32 = 0x011d_f754;
@@ -9607,9 +9604,17 @@ fn draw_hit_arrow_in_frame(e: &mut Engine, this: Ptr<Actor>, frame: u32) {
             0x0046_1130,
             crate::forms::unplaced_members::member_68(e, crate::word_as(node))
         );
-        let result = e
-            .call(MATRIX_TRANSFORM, &args![rotation, bone_temp, bone])
-            .u32();
+        let result = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0052_4c40,
+            crate::forms::file_records::tesobjectweap_query_matrix_multiply_vector(
+                e,
+                crate::word_as(rotation),
+                crate::word_as(bone_temp),
+                crate::word_as(bone)
+            )
+        )
+        .addr();
         copy_vector(e, result, first);
         let position = typed_call!(
             FAMILY,
@@ -9622,12 +9627,17 @@ fn draw_hit_arrow_in_frame(e: &mut Engine, this: Ptr<Actor>, frame: u32) {
             0x0046_1130,
             crate::forms::unplaced_members::member_68(e, crate::word_as(node))
         );
-        let result = e
-            .call(
-                MATRIX_TRANSFORM,
-                &args![rotation, transformed_temp, position],
+        let result = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0052_4c40,
+            crate::forms::file_records::tesobjectweap_query_matrix_multiply_vector(
+                e,
+                crate::word_as(rotation),
+                crate::word_as(transformed_temp),
+                crate::word_as(position)
             )
-            .u32();
+        )
+        .addr();
         copy_vector(e, result, second);
     }
     let result = typed_call!(
@@ -19527,18 +19537,34 @@ fn hit_me_ov2_body(
             0x0046_1130,
             crate::forms::unplaced_members::member_68(e, crate::word_as(node))
         );
-        let result = e
-            .call(MATRIX_TRANSFORM, &args![rotation, temp_a, offset_a])
-            .u32();
+        let result = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0052_4c40,
+            crate::forms::file_records::tesobjectweap_query_matrix_multiply_vector(
+                e,
+                crate::word_as(rotation),
+                crate::word_as(temp_a),
+                crate::word_as(offset_a)
+            )
+        )
+        .addr();
         copy_vector(e, result, first_point);
         let rotation = engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0046_1130,
             crate::forms::unplaced_members::member_68(e, crate::word_as(node))
         );
-        let result = e
-            .call(MATRIX_TRANSFORM, &args![rotation, temp_b, offset_b])
-            .u32();
+        let result = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0052_4c40,
+            crate::forms::file_records::tesobjectweap_query_matrix_multiply_vector(
+                e,
+                crate::word_as(rotation),
+                crate::word_as(temp_b),
+                crate::word_as(offset_b)
+            )
+        )
+        .addr();
         copy_vector(e, result, second_point);
     }
     let result = typed_call!(

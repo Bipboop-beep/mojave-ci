@@ -3386,7 +3386,10 @@ fn add_plugin_file(e: &mut Engine, this: Ptr<TESDataHandler>, directory: Ptr, fr
     );
     if e.call(BSFILE_EXIST, &args![stream]).bool() && e.call(BSFILE_FLAG_2C, &args![stream]).bool()
     {
-        let length = fn_00462d80(e, Ptr::new(stream), Ptr::new(summary), 0x100);
+        let length = e
+            .inline_helper()
+            .call(0x0046_2d80, &engine_core::args![stream, summary, 0x100u32])
+            .u32();
         e.mem.set_u8(summary + length, 0);
         e.call(
             0x0046_2ec0,
@@ -3495,7 +3498,9 @@ pub fn fn_00462d40(
 pub fn fn_00462d80(e: &mut Engine, this: Ptr, buffer: Ptr, size: u32) -> u32 {
     e.with_stack(4, |e, component| {
         e.mem.set_u32(component.addr(), 1);
-        fn_00462dc0(e, this, buffer, size, component, 1)
+        e.inline_helper()
+            .call(0x0046_2dc0, &args![this, buffer, size, component, 1u32])
+            .u32()
     })
 }
 
@@ -5207,7 +5212,8 @@ fn load_nav_mesh(e: &mut Engine, file: Ptr, form: u32) -> bool {
                     let mesh = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer));
                     let member = e.call(NAV_MESH_MEMBER, &args![mesh]).u32();
                     let target = e.call(NAV_MESH_MEMBER_STATE, &args![member]).u32();
-                    fn_00469500(e, Ptr::new(target), value);
+                    e.inline_helper()
+                        .call(0x0046_9500, &engine_core::args![target, value]);
                 });
             }
             e.call(SMART_POINTER_DESTROY, &args![pointer]);

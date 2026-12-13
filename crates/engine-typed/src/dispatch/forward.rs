@@ -1442,8 +1442,15 @@ pub fn adjust_and_forward_8(e: &mut Engine, this: Ptr, flags: u32) -> u32 {
 
 // Typed from 00501b90
 pub fn forward_5(e: &mut Engine, this: Ptr, argument: Ptr) {
-    const FORWARD_5_TARGET: u32 = 0x0051_1860;
-    e.call(FORWARD_5_TARGET, &args![this, argument]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0051_1860,
+        crate::forms::file_records::invoke_buffer(
+            e,
+            crate::word_as(this),
+            crate::word_as(argument)
+        )
+    );
 }
 
 // Typed from 00501cc0
@@ -4060,12 +4067,16 @@ pub fn tessaveloadgame_forward_file_read(
     buffer: Ptr,
     size: u32,
 ) -> u32 {
-    const TESSAVELOADGAME_FORWARD_FILE_READ_TARGET: u32 = 0x0046_2d80;
-    e.call(
-        TESSAVELOADGAME_FORWARD_FILE_READ_TARGET,
-        &args![file, buffer, size],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0046_2d80,
+        crate::forms::file_records::tesdatahandler_update_frame_bytes(
+            e,
+            crate::word_as(file),
+            crate::word_as(buffer),
+            crate::word_as(size)
+        )
     )
-    .u32()
 }
 
 // Typed from 0085fbb0

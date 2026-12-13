@@ -3046,14 +3046,16 @@ pub fn bgs_movable_static_save(e: &mut Engine, this: Ptr) {
             crate::word_as(base.wrapping_sub(OBJECT_OFFSET))
         )
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
         0x0048_a520,
-        &args![
-            base.wrapping_add(MODEL_OFFSET),
-            CHUNK_MODL,
-            CHUNK_MODT,
-            CHUNK_MODS
-        ],
+        crate::forms::file_records::tes_model_texture_swap_save(
+            e,
+            crate::word_as(base.wrapping_add(MODEL_OFFSET)),
+            crate::word_as(CHUNK_MODL),
+            crate::word_as(CHUNK_MODT),
+            crate::word_as(CHUNK_MODS)
+        )
     );
     e.call(
         0x0047_7f20,
@@ -3522,9 +3524,16 @@ pub fn tes_casino_chips_save(e: &mut Engine, this: Ptr) {
         0x0048_7010,
         crate::forms::methods::tes_full_name_save(e, crate::word_as(base + FIELD_30))
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
         0x0048_a520,
-        &args![base + FIELD_3C, CHUNK_MODL, CHUNK_MODT, CHUNK_MODS],
+        crate::forms::file_records::tes_model_texture_swap_save(
+            e,
+            crate::word_as(base + FIELD_3C),
+            crate::word_as(CHUNK_MODL),
+            crate::word_as(CHUNK_MODT),
+            crate::word_as(CHUNK_MODS)
+        )
     );
     engine_core::typed_call!(
         crate::forms::FAMILY,
@@ -4035,9 +4044,16 @@ pub fn start_form_invoke_start_form(e: &mut Engine, this: Ptr) {
         0x0048_55a0,
         crate::forms::tesform::start_form(e, crate::word_as(this))
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
         0x0048_a520,
-        &args![this.addr() + FIELD_18, CHUNK_MODL, CHUNK_MODT, CHUNK_MODS],
+        crate::forms::file_records::tes_model_texture_swap_save(
+            e,
+            crate::word_as(this.addr() + FIELD_18),
+            crate::word_as(CHUNK_MODL),
+            crate::word_as(CHUNK_MODT),
+            crate::word_as(CHUNK_MODS)
+        )
     );
     let member = e.mem.u32(this.addr() + FIELD_38);
     if member != 0 {
@@ -4083,7 +4099,15 @@ pub fn tes_object_arma_init_item(e: &mut Engine, this: Ptr) {
         e.call(0x005b_5e40, &args![NO_BIPED_SLOTS_FORMAT, name]);
     }
     e.call(0x0047_8be0, &args![base + DESTRUCTIBLE, this]);
-    e.call(0x0048_0750, &args![base + FIELD_70, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_0750,
+        crate::forms::file_records::tes_biped_model_form_init_item(
+            e,
+            crate::word_as(base + FIELD_70),
+            crate::word_as(this)
+        )
+    );
     engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, 1u32);
 }
 

@@ -3187,7 +3187,6 @@ const GLOBAL_GET_VALUE: u32 = 0x0052_6ac0;
 const MAGIC_TARGET_GET_USAGE_MONITOR_MAGNITUDE: u32 = 0x0082_2eb0;
 const NODE_FIND_BY_NAME: u32 = 0x004a_ae30;
 const NODE_GET_WORLD_POSITION: u32 = 0x0045_bb80;
-const OPEN_CLOSE_GET_OPEN_STATE: u32 = 0x0047_b250;
 const RANDOM_UNSIGNED_INT: u32 = 0x00aa_5230;
 const REF_FIND_NODE: u32 = 0x0057_1530;
 const REF_FIND_NODE_BY_NAME: u32 = 0x0049_0310;
@@ -5038,7 +5037,14 @@ pub fn script_get_open_state_condition_function(
 ) -> bool {
     set_result(e, result, 0.0);
     if !reference.is_null() {
-        let state = e.call(OPEN_CLOSE_GET_OPEN_STATE, &args![reference]).i32();
+        let state = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_b250,
+            crate::forms::file_records::bgs_open_close_form_get_open_state(
+                e,
+                crate::word_as(reference)
+            )
+        ) as i32;
         set_result(e, result, state as f64);
     }
     if trace_enabled(e) {

@@ -7,7 +7,7 @@ use crate::culling::layout::{BSMultiBoundAABB, NiMatrix3, NiPoint3, NiTransform}
 use crate::pathing;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
-use engine_core::x87::x87_mul_store32;
+use engine_core::x87::{x87_dot3_store32, x87_mul_store32};
 use engine_core::{args, typed_call, Engine};
 
 /// `NiMatrix3::NiMatrix3` (`006815c0`), which returns `this` and does nothing else.
@@ -136,9 +136,10 @@ pub fn rotate(
             entry(e, this, 3 * r + 2),
         ]
     };
-    let z = dot3(row(e, 2), v);
-    let y = dot3(row(e, 1), v);
-    let x = dot3(row(e, 0), v);
+    let product = |r| f32::from_bits(x87_dot3_store32(row(e, r), v));
+    let z = product(2);
+    let y = product(1);
+    let x = product(0);
     typed_call!(leaf::FAMILY, 0x0041_6870, leaf::point3_new(e, out, x, y, z));
     out
 }
@@ -275,9 +276,10 @@ pub fn transform_new(e: &mut Engine, this: Ptr<NiTransform>) -> Ptr<NiTransform>
 /// `NiPoint3::operator*(float)` (`thiscall(this, out, scale)`): each axis `scale * this`, z first, into
 /// a new point at `out`.
 pub fn times(e: &mut Engine, this: Ptr<NiPoint3>, out: Ptr<NiPoint3>, scale: f32) -> Ptr<NiPoint3> {
-    let z = scale * e.get(this, NiPoint3::z);
-    let y = scale * e.get(this, NiPoint3::y);
-    let x = scale * e.get(this, NiPoint3::x);
+    let product = |i| f32::from_bits(x87_mul_store32(scale.to_bits(), axis(e, this, i)));
+    let z = product(2);
+    let y = product(1);
+    let x = product(0);
     typed_call!(leaf::FAMILY, 0x0041_6870, leaf::point3_new(e, out, x, y, z));
     out
 }

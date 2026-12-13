@@ -260,9 +260,16 @@ pub fn save(e: &mut Engine, this: Ptr) {
         0x0048_7010,
         crate::forms::methods::tes_full_name_save(e, crate::word_as(part + 0x18))
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
         0x0048_a520,
-        &args![part + 0x24, CHUNK_MODL, CHUNK_MODT, CHUNK_MODS],
+        crate::forms::file_records::tes_model_texture_swap_save(
+            e,
+            crate::word_as(part + 0x24),
+            crate::word_as(CHUNK_MODL),
+            crate::word_as(CHUNK_MODT),
+            crate::word_as(CHUNK_MODS)
+        )
     );
     let flags = u32::from(e.mem.u8(part + 0x44));
     typed_call!(

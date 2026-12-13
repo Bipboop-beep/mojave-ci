@@ -394,7 +394,10 @@ pub fn fn_004de8e0(
         if block.is_null() {
             0
         } else {
-            fn_004dea80(e, block, data).addr()
+            e.inline_helper()
+                .call(0x004d_ea80, &engine_core::args![block, data])
+                .ptr::<()>()
+                .addr()
         }
     });
     e.call(ADD_EXTRA_DATA, &args![node, extra]);

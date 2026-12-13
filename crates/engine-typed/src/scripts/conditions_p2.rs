@@ -63,9 +63,6 @@ const INT_GLOBAL_5A3650: u32 = 0x0119_f344;
 const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 /// `InventoryChanges::GetWornItem`: `this` the changes and (slot, 0).
 const INVENTORY_GET_WORN_ITEM: u32 = 0x004c_8c10;
-/// Destructor with a delete flag: `this` the `ItemChange`, flag 1.
-/// Armor test: `2` for an armor with a flag set, else 0.
-const ARMOR_GET_CLASS_FLAG: u32 = 0x0051_4410;
 
 const PLAYER_IS_ACTION_ACTIVE: u32 = 0x0096_3ce0;
 
@@ -285,7 +282,12 @@ pub fn script_get_armor_rating_upper_condition_function(
                     }
                 }
                 if !armor.is_null() {
-                    if e.call(ARMOR_GET_CLASS_FLAG, &args![armor]).bool() {
+                    if engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0051_4410,
+                        crate::forms::file_records::query_in_order(e, crate::word_as(armor))
+                    ) != 0
+                    {
                         let two: f64 = e.global(DOUBLE_TWO);
                         set_result(e, result, two);
                     } else {

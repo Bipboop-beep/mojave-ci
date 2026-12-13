@@ -296,7 +296,15 @@ pub fn init_item(e: &mut Engine, this: Ptr) {
     ) {
         return;
     }
-    e.call(0x0048_7490, &args![this.addr() + IMAGE_SPACE_FORM, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_7490,
+        crate::forms::file_records::tes_image_space_modifiable_form_init_item(
+            e,
+            crate::word_as(this.addr() + IMAGE_SPACE_FORM),
+            crate::word_as(this)
+        )
+    );
     let multiplier = e.mem.f32(this.addr() + GLOBAL_TIME_MULT);
     let minimum = e.global::<f64>(MIN_GLOBAL_TIME_MULT);
     // FCOMP; FNSTSW; TEST AH,5; JP: the warning runs only when below.

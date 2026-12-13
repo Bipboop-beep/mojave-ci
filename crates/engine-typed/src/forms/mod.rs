@@ -200,6 +200,7 @@ pub mod decal_data;
 pub mod destroy;
 pub mod fallout_shared;
 pub mod fields;
+pub mod file_records;
 pub mod form_components;
 pub mod globals;
 pub mod leveled_list;
@@ -1410,6 +1411,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(fallout_shared::funcs());
     all.extend(destroy::funcs());
     all.extend(fields::funcs());
+    all.extend(file_records::funcs());
     all.extend(lifecycle::funcs());
     all.extend(methods::funcs());
     all.extend(operations::funcs());

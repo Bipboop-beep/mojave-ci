@@ -56,7 +56,6 @@ const NAV_MESH_SORT_KEY: u32 = 0x0069_95c0;
 /// the new navmesh.
 const SOURCE_MESH_OWNER: u32 = 0x0059_bb30;
 const OWNER_STATE: u32 = 0x0070_ec90;
-const OWNER_SET_NEW: u32 = 0x0046_9500;
 const OWNER_SET_OLD: u32 = 0x0069_bb00;
 const MESH_SET_A: u32 = 0x0069_42c0;
 const MESH_SET_B: u32 = 0x006d_3100;
@@ -650,7 +649,15 @@ pub fn finish(e: &mut Engine, this: Ptr) -> bool {
             );
             let value = e.mem.u32(copy.addr());
             let state = e.call(OWNER_STATE, &args![owner]).u32();
-            e.call(OWNER_SET_NEW, &args![state, value]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0046_9500,
+                crate::forms::file_records::tesdatahandler_destruct(
+                    e,
+                    crate::word_as(state),
+                    crate::word_as(value)
+                )
+            );
         });
         e.with_stack(4, |e, copy| {
             typed_call!(

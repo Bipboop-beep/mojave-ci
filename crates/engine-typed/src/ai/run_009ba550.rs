@@ -252,7 +252,11 @@ pub fn impact_handling(e: &mut Engine, this: Ptr<MissileProjectile>) {
         crate::dispatch::refs::at_10(e, crate::word_as(world_object))
     )
     .addr();
-    let target_node = e.call(0x004b_5820, &args![collidable]).u32();
+    let target_node = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_5820,
+        crate::forms::file_records::get_av_object_for_collidable(e, crate::word_as(collidable))
+    );
     let target = typed_call!(
         crate::forms::FAMILY,
         0x004b_5a80,

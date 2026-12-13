@@ -1985,11 +1985,13 @@ pub fn bgs_destructible_object_form_save(e: &mut Engine, this: Ptr<BGSDestructib
             e.mem.set_u32(record + 0xc, id);
         }
         if e.call(IS_SWAPPED_BYTE_ORDER, &args![]).u8() != 0 {
-            fn_00478130(e, Ptr::new(record));
+            e.inline_helper()
+                .call(0x0047_8130, &engine_core::args![record]);
         }
         e.call(0x0048_5990, &args![CHUNK_DSTD, record, 0x14u32]);
         if e.call(IS_SWAPPED_BYTE_ORDER, &args![]).u8() != 0 {
-            fn_00478130(e, Ptr::new(record));
+            e.inline_helper()
+                .call(0x0047_8130, &engine_core::args![record]);
         }
         let stage = current(e);
         let model = e.get(stage, DestructibleObjectStage::pReplacementModel);
@@ -2105,7 +2107,8 @@ fn load_stage_chunk(e: &mut Engine, file: Ptr, data: Ptr<DestructibleObjectData>
     e.call(MEMSET, &args![record, 0u32, 0x14u32]);
     e.call(0x0047_2890, &args![file, record, 0x14u32]);
     if e.call(IS_SWAPPED_BYTE_ORDER_FILE, &args![file]).u8() != 0 {
-        fn_00478130(e, Ptr::new(record));
+        e.inline_helper()
+            .call(0x0047_8130, &engine_core::args![record]);
     }
     let index = e.mem.u8(record + 1);
     if (index as u32) < e.get(data, DestructibleObjectData::cNumStages) as u32 {

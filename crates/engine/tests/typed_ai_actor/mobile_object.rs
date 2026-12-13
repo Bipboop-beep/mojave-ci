@@ -209,14 +209,13 @@ const BY_ADDRESS: [u32; 60] = [
 const BY_ADDRESS_BELOW: [u32; 2] = [0x0041_0140, 0x0043_9ef0];
 
 /// Callees that answer nothing.
-const NOTHING: [u32; 43] = [
+const NOTHING: [u32; 42] = [
     0x0066_ca00,
     0x0086_5df0,
     0x0055_a2f0,
     0x0055_a430,
     0x0057_6760,
     0x009b_28a0,
-    0x0052_4d70,
     0x00c6_d4b0,
     0x0057_5bb0,
     0x0057_b1d0,

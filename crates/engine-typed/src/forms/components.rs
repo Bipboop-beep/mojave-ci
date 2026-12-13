@@ -302,7 +302,7 @@ fn component_name_of(e: &mut Engine, object: Ptr) -> u32 {
     )
 }
 
-fn component_send_message(
+pub(super) fn component_send_message(
     e: &mut Engine,
     window: u32,
     message: u32,
@@ -1385,7 +1385,11 @@ pub fn tes_file_read_form_header(e: &mut Engine, this: Ptr) -> bool {
         crate::forms::lifecycle::tes_file_get_b_must_endian_convert(e, crate::word_as(this))
     ) != 0)
     {
-        e.call(0x0047_0650, &args![form]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_0650,
+            crate::forms::file_records::form_endian(e, crate::word_as(form))
+        );
     }
     let tag = e.mem.u32(form.addr());
     if (tag != e.mem.u32(RECORD_TAG)) && (tag != e.mem.u32(RECORD_TAG_2)) {
@@ -1492,7 +1496,15 @@ pub fn tes_file_start_group(e: &mut Engine, this: Ptr, group_header: Ptr) {
     if group_header.is_null() {
         return;
     }
-    e.call(0x0047_3440, &args![this, group_header]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_3440,
+        crate::forms::file_records::tesfile_update_operator_new(
+            e,
+            crate::word_as(this),
+            crate::word_as(group_header)
+        )
+    );
     let file = Ptr::<()>::new(e.mem.u32(this.byte_add(M_P_FILE).addr()));
     if !file.is_null() {
         let group = Ptr::<()>::new(engine_core::typed_call!(
@@ -2774,7 +2786,18 @@ pub fn construct(
             crate::word_as(source)
         )
     );
-    e.call(0x004d_6340, &args![this, left, top, width, height]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004d_6340,
+        crate::forms::file_records::init_common_controls_ex_update_init_common_controls_ex(
+            e,
+            crate::word_as(this),
+            crate::word_as(left),
+            crate::word_as(top),
+            crate::word_as(width),
+            crate::word_as(height)
+        )
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x004d_6490,
@@ -2784,7 +2807,16 @@ pub fn construct(
         )
     );
     if root != 0 {
-        e.call(0x004d_64c0, &args![this, root, 0u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004d_64c0,
+            crate::forms::file_records::tvm_setimagelist_update_item_text(
+                e,
+                crate::word_as(this),
+                crate::word_as(root),
+                crate::word_as(0u32)
+            )
+        );
     }
     this
 }
@@ -2961,7 +2993,15 @@ pub fn bgstalkingactivator_invoke_activator_copy(e: &mut Engine, this: Ptr, othe
     if source == 0 {
         return;
     }
-    e.call(0x0051_1120, &args![this, other]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0051_1120,
+        crate::forms::file_records::tes_object_acti_invoke_form(
+            e,
+            crate::word_as(this),
+            crate::word_as(other)
+        )
+    );
     let voice = engine_core::typed_call!(
         crate::ai::FAMILY,
         0x0091_85e0,
@@ -5234,7 +5274,16 @@ pub fn tessaveloadgame_update_file_write(
         );
         size
     } else {
-        e.call(0x0047_3180, &args![file, data, size]).u32()
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_3180,
+            crate::forms::file_records::bs_file_update_bsfile_write(
+                e,
+                crate::word_as(file),
+                crate::word_as(data),
+                crate::word_as(size)
+            )
+        )
     }
 }
 
@@ -5268,7 +5317,11 @@ pub fn tes_save_load_game_delete_form(e: &mut Engine, this: Ptr, form: Ptr) {
     ) || (cell != 0)
     {
         let handler = e.mem.u32(DATA_HANDLER);
-        let id = e.call(0x0046_9800, &args![handler]).u32();
+        let id = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0046_9800,
+            crate::forms::file_records::tes_data_handler_get_next_id(e, crate::word_as(handler))
+        );
         e.vcall(form.addr(), SLOT, &args![id, 1u32]);
     } else {
         e.vcall(form.addr(), SLOT, &args![0u32, 1u32]);

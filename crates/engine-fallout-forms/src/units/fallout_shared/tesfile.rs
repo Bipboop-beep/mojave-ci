@@ -1311,7 +1311,8 @@ pub fn fn_00471e60(e: &mut Engine, this: Ptr<TESFile>) {
         let answer = e.call(ALWAYS_TRUE, &args![stream]).u8();
         e.call(0x0047_1e10, &engine_core::args![this, answer != 0]);
     } else {
-        form_endian(e, form);
+        e.inline_helper()
+            .call(0x0047_0650, &engine_core::args![form]);
         if e.get(form, Form::form) == tag {
             let stream = e.call(0x0047_1f70, &[]).u32();
             let answer = e.call(ALWAYS_TRUE, &args![stream]).u8();
@@ -1944,7 +1945,11 @@ pub fn fn_00473090(e: &mut Engine, this: Ptr<TESFile>) -> u32 {
 pub fn tes_file_easy_write(e: &mut Engine, this: Ptr<TESFile>, data: u32, size: u32) -> u32 {
     if data != 0 {
         let file = e.get(this, TESFile::m_pFile);
-        if fn_00473180(e, file, data, size) < size {
+        if e.inline_helper()
+            .call(0x0047_3180, &engine_core::args![file, data, size])
+            .u32()
+            < size
+        {
             let error_slot = e.call(ERRNO, &args![]).u32();
             let _error = e.mem.u32(error_slot);
             e.set(this, TESFile::m_lastError, RETURN_CODE_WRITE_ERROR);
@@ -2317,8 +2322,13 @@ pub fn fn_00473960(e: &mut Engine, this: Ptr<TESFile>) {
 /// the root's per-thread copy ([`tes_file_get_thread_safe_file_for_thread`]).
 pub fn tes_file_get_thread_safe_file(e: &mut Engine, this: Ptr<TESFile>) -> Ptr<TESFile> {
     let mut root = this;
-    while !fn_00473c70(e, root).is_null() {
-        root = fn_00473c70(e, root);
+    while !e
+        .inline_helper()
+        .call(0x0047_3c70, &args![root])
+        .ptr::<TESFile>()
+        .is_null()
+    {
+        root = e.inline_helper().call(0x0047_3c70, &args![root]).ptr();
     }
     if !root.is_null() {
         let thread = e.call(CURRENT_THREAD, &args![]).u32();
@@ -2328,7 +2338,9 @@ pub fn tes_file_get_thread_safe_file(e: &mut Engine, this: Ptr<TESFile>) -> Ptr<
         }
     }
     let thread = e.call(CURRENT_THREAD, &args![]).u32();
-    tes_file_get_thread_safe_file_for_thread(e, root, thread)
+    e.inline_helper()
+        .call(0x0047_3ae0, &args![root, thread])
+        .ptr()
 }
 
 // Translated from 00473a10 (decompiled, FalloutNV.exe 1.4.0.525)

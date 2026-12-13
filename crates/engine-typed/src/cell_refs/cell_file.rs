@@ -75,7 +75,6 @@ const FORM_TYPE_LAND: u32 = 0x42;
 const FILE_SET_OFFSET: u32 = 0x0047_23a0;
 const FILE_NEXT_FORM: u32 = 0x0047_2150;
 const FILE_FIND_FORM: u32 = 0x0047_34d0;
-const FILE_THREAD_SAFE_FILE: u32 = 0x0047_39b0;
 /// `cdecl(form id, file)`: whether the file asks for the form.
 const FILE_FORM_WANTED: u32 = 0x0047_3ff0;
 /// `TESWorldSpace::FindCellInFile` (Xbox PDB) `(world space, file, x, y)`: overridable.
@@ -343,7 +342,12 @@ pub fn load_all_temp_data(e: &mut Engine, this: u32) -> bool {
     let mut index = 0u32;
     while index < count {
         let form_file = get_file(e, this, index as i32);
-        let file = e.call(FILE_THREAD_SAFE_FILE, &args![form_file]).u32();
+        let file = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_39b0,
+            crate::forms::file_records::tes_file_get_thread_safe_file(e, crate::word_as(form_file))
+        )
+        .addr();
         if file != 0 && is_master(e, file) {
             let mut positioned = false;
             let offset = if no_masters(e, file) {

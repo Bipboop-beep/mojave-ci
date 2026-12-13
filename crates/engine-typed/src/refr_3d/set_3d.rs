@@ -75,7 +75,14 @@ pub fn tes_object_refr_set_3d(e: &mut Engine, this: Ptr, new_node: u32, log_unlo
     let extra = extra_list(e, me);
     let primitive = e.call(super::GET_PRIMITIVE, &args![extra]).u32();
     if new_node == 0 && primitive != 0 {
-        e.call(0x004a_4c50, &args![primitive]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004a_4c50,
+            crate::forms::file_records::ni_pointer_invoke_ni_pointer_assign(
+                e,
+                crate::word_as(primitive)
+            )
+        );
     }
     if new_node == 0 {
         typed_call!(FAMILY, 0x0056_fcb0, fn_0056fcb0(e, this));

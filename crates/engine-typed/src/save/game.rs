@@ -80,7 +80,6 @@ const CELL_REMOVE_REFERENCE: u32 = 0x0054_ca90;
 const REFERENCE_WORLD_SPACE: u32 = 0x0057_5d70;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const THREAD_FLAGS_OFFSET: u32 = 0x294;
-const DATA_HANDLER_GET_NEXT_ID: u32 = 0x0046_9800;
 const REFERENCE_MOVE_TO_LOCATION: u32 = 0x0056_1ef0;
 const FORM_NAME_LENGTH: u32 = 0x0047_4cb0;
 const REFERENCE_FULL_NAME: u32 = 0x0055_d520;
@@ -3744,7 +3743,11 @@ pub fn bgssaveloadgame_clear_form(e: &mut Engine, this: Ptr, form: Ptr) {
 /// Gives `form` the next form id of the data handler (form slot `0x128`).
 fn renumber_form(e: &mut Engine, form: Ptr) {
     let data_handler = e.global::<u32>(DATA_HANDLER);
-    let new_id = e.call(DATA_HANDLER_GET_NEXT_ID, &args![data_handler]).u32();
+    let new_id = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0046_9800,
+        crate::forms::file_records::tes_data_handler_get_next_id(e, crate::word_as(data_handler))
+    );
     // `00469800` takes no stack word (plain RET); the pushed 1 is the second word of the form's
     // +0x128 (`00485c10`, RET 8).
     e.vcall(form.addr(), FORM_SLOT_SET_NEW_ID, &args![new_id, 1u32]);

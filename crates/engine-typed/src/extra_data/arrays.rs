@@ -49,7 +49,6 @@ const MEMORY_MANAGER_REALLOCATE: u32 = 0x00aa_4150;
 /// The shared array's members (`thiscall(array, ...)`): its elements constructed (`(address,
 /// count)`), destroyed (`(address, count)`), a slot made for one more (answers its index), whether
 /// it is sparse enough to shrink (a byte) and the capacity it shrinks to.
-const ELEMENTS_CONSTRUCT: u32 = 0x0043_0000;
 const ADD_SLOT: u32 = 0x0076_1540;
 /// The map's empty-all (`thiscall(map)`), its table's allocation (`cdecl(bytes)`) and free
 /// (`cdecl(block)`).
@@ -243,9 +242,15 @@ pub fn set_size(e: &mut Engine, this: u32, new_size: u32, shrink: u8) {
 fn construct_past(e: &mut Engine, this: u32, new_size: u32) {
     let size = word(e, this, SIZE);
     let buffer = word(e, this, BUFFER);
-    e.call(
-        ELEMENTS_CONSTRUCT,
-        &args![this, slot_at(buffer, size), new_size.wrapping_sub(size)],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0043_0000,
+        crate::forms::file_records::invoke_placement_new(
+            e,
+            crate::word_as(this),
+            crate::word_as(slot_at(buffer, size)),
+            crate::word_as(new_size.wrapping_sub(size))
+        )
     );
     set_word(e, this, SIZE, new_size);
 }
