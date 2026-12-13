@@ -4,6 +4,22 @@ use super::components::{
     component_router_allocator_2,
 };
 use crate::native::Real;
+
+/// `$e` with `R` the running thread's x87 stack: [`crate::native::Main24`] on main (24 bits, a
+/// double memory operand exact and the exponent kept until a store), `f64` on the Havok threads.
+/// These functions take double constants by `FMUL QWORD` and run several steps before a store
+/// (`00e0c09d`, `00e65dd8`, `00e65e07`), which `f32` steps would round and bound early.
+macro_rules! x87_steps {
+    ($e:expr) => {
+        if crate::native::float_precision() {
+            type R = crate::native::Main24;
+            $e
+        } else {
+            type R = f64;
+            $e
+        }
+    };
+}
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
 pub(super) fn component_copy_float(e: &mut Engine, from: u32, to: u32) {
@@ -2619,7 +2635,7 @@ pub fn draw_pivots(e: &mut Engine, this: Ptr, first_word: u32, second_word: u32)
     let at = this.addr();
     for (from, to, colour) in [(FROM, TO, COLOUR), (FROM_2, TO_2, u32::MAX)] {
         let (first, second) = (e.mem.u32(at + FIELD_1C), e.mem.u32(at + FIELD_8));
-        let product = at_precision!((R::load(first) * R::load(second)).wide());
+        let product = x87_steps!((R::load(first) * R::load(second)).wide());
         let scale = engine_core::x87::x87_quiet_bits(crate::native::to_float(product).to_bits());
         e.call(
             0x00e1_0bf0,
@@ -3519,7 +3535,7 @@ pub fn hkp_mopp_assembler_node_info_update_extents(
         let scale = engine_core::x87::x87_quiet(e.mem.f32(origin + FIELD_C));
         let bound = e.mem.u32((node + FIELD_C) + VALUE * lane);
         let start = e.mem.u32(origin + VALUE_2 * lane);
-        let product = f32::from_bits(at_precision!(((R::load(bound) - R::load(start))
+        let product = f32::from_bits(x87_steps!(((R::load(bound) - R::load(start))
             * R::load(scale.to_bits()))
         .store()));
         let low = e.call(0x00cb_fe20, &args![product.to_bits()]).u32();
@@ -3527,7 +3543,7 @@ pub fn hkp_mopp_assembler_node_info_update_extents(
         let scale = engine_core::x87::x87_quiet(e.mem.f32(origin + FIELD_C));
         let bound = e.mem.u32((node + FIELD_10) + VALUE * lane);
         let start = e.mem.u32(origin + VALUE_2 * lane);
-        let product = f32::from_bits(at_precision!(((R::load(bound) - R::load(start))
+        let product = f32::from_bits(x87_steps!(((R::load(bound) - R::load(start))
             * R::load(scale.to_bits()))
         .store()));
         let high = e
@@ -3571,9 +3587,8 @@ pub fn print_single_node_values(e: &mut Engine, stream: u32, total: f32, node: P
         ))) > 0.0f64
         {
             let (value, hundred) = (e.mem.u32(node + FIELD_4), e.mem.f64(HUNDRED));
-            let percent = at_precision!((R::load(value) * R::narrow(hundred)
-                / R::load(total.to_bits()))
-            .wide());
+            let percent =
+                x87_steps!((R::load(value) * R::narrow(hundred) / R::load(total.to_bits())).wide());
             e.call(
                 0x00cb_0f60,
                 &args![buffer, ARGUMENT, RECORD, name, count, percent],
@@ -4156,7 +4171,7 @@ pub fn update_current_gear(
     let out = output.addr();
     let shifting = e.mem.u8(out + FIELD_F) != 0;
     let countdown = engine_core::x87::x87_quiet(e.mem.f32(out + FIELD_10));
-    let remaining = f32::from_bits(at_precision!((R::load(countdown.to_bits())
+    let remaining = f32::from_bits(x87_steps!((R::load(countdown.to_bits())
         - R::load(delta_time.to_bits()))
     .store()));
     e.mem.set_f32(out + FIELD_10, remaining);
@@ -4573,7 +4588,7 @@ pub fn update_query_recurse(e: &mut Engine, this: Ptr, shape: Ptr, settings: Ptr
     let shape = shape.addr();
     e.mem.set_u32(t + FIELD_40, stack);
     let divisor = e.mem.u32(shape + FIELD_1C);
-    let scale_bits = at_precision!((R::ONE / R::load(divisor)).store());
+    let scale_bits = x87_steps!((R::ONE / R::load(divisor)).store());
     e.mem.set_u32(t + FIELD_10, scale_bits);
     for word in 0..COUNT {
         let bits = e.mem.u32((shape + FIELD_10) + VALUE * word);
@@ -4582,7 +4597,7 @@ pub fn update_query_recurse(e: &mut Engine, this: Ptr, shape: Ptr, settings: Ptr
     e.mem.set_u8(t + FIELD_C0, 0);
     let scale = e.mem.u32(t + FIELD_10);
     let bound_scale = e.mem.f64(BOUND_SCALE_DOUBLE);
-    let product = at_precision!((R::load(scale) * R::narrow(bound_scale)).store());
+    let product = x87_steps!((R::load(scale) * R::narrow(bound_scale)).store());
     for word in 0..COUNT {
         let bits = e.mem.u32(settings.addr() + VALUE * word);
         e.mem.set_u32((t + FIELD_B0) + VALUE * word, bits);
@@ -4591,8 +4606,8 @@ pub fn update_query_recurse(e: &mut Engine, this: Ptr, shape: Ptr, settings: Ptr
     let two = e.mem.f64(TWO_DOUBLE);
     e.mem.set_u32(t + FIELD_30, u32::MAX);
     e.mem.set_u32(t + FIELD_AC, 0);
-    let lower = at_precision!((-R::load(half_range) * R::narrow(two)).store());
-    let upper = at_precision!((R::load(half_range) * R::narrow(two)).store());
+    let lower = x87_steps!((-R::load(half_range) * R::narrow(two)).store());
+    let upper = x87_steps!((R::load(half_range) * R::narrow(two)).store());
     for pair in 0..COUNT_2 {
         e.mem.set_u32(
             (t + FIELD_44) + VALUE_2 * pair,
