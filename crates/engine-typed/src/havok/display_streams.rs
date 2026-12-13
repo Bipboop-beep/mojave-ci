@@ -381,6 +381,7 @@ pub fn hk_debug_display_remove_geometry(
 }
 
 // Typed from 00c98590
+#[allow(clippy::too_many_arguments)]
 pub fn hk_debug_display_update_camera(
     e: &mut Engine,
     this: Ptr<HkDebugDisplay>,
@@ -405,6 +406,7 @@ pub fn hk_debug_display_update_camera(
 }
 
 // Typed from 00c98600
+#[allow(clippy::too_many_arguments)]
 pub fn hk_debug_display_update_behavior(
     e: &mut Engine,
     this: Ptr<HkDebugDisplay>,
@@ -446,6 +448,7 @@ pub fn hk_debug_display_display_line(
 }
 
 // Typed from 00c98720
+#[allow(clippy::too_many_arguments)]
 pub fn hk_debug_display_display_triangle(
     e: &mut Engine,
     this: Ptr<HkDebugDisplay>,
@@ -680,28 +683,20 @@ pub fn insert_unsigned_word(e: &mut Engine, this: Ptr, value: u32) -> Ptr {
 
 // Typed from 00cc0320
 pub fn insert_float(e: &mut Engine, this: Ptr, value: u32) -> Ptr {
-    let double = x87_load32(value).to_bits();
-    format_and_write(
-        e,
-        this,
-        FORMAT_FLOAT,
-        &[double as u32, (double >> 32) as u32],
-    )
+    let (low, high) = crate::crt::words(x87_load32(value).to_bits());
+    format_and_write(e, this, FORMAT_FLOAT, &[low, high])
 }
 
 // Typed from 00cc0370
 pub fn insert_long_long(e: &mut Engine, this: Ptr, value: u64) -> Ptr {
-    format_and_write(e, this, FORMAT_INT64, &[value as u32, (value >> 32) as u32])
+    let (low, high) = crate::crt::words(value);
+    format_and_write(e, this, FORMAT_INT64, &[low, high])
 }
 
 // Typed from 00cc03c0
 pub fn insert_unsigned_long_long(e: &mut Engine, this: Ptr, value: u64) -> Ptr {
-    format_and_write(
-        e,
-        this,
-        FORMAT_UINT64,
-        &[value as u32, (value >> 32) as u32],
-    )
+    let (low, high) = crate::crt::words(value);
+    format_and_write(e, this, FORMAT_UINT64, &[low, high])
 }
 
 // Typed from 00cc1ad0
