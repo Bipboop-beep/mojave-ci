@@ -28030,5 +28030,7 @@ fn havok_rigid_body_set_shape() {
         .assert_same();
 }
 
+#[path = "typed_havok/collision_agents.rs"]
+mod collision_agents;
 #[path = "typed_havok/listeners.rs"]
 mod listeners;

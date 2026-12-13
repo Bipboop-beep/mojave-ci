@@ -110,6 +110,7 @@ pub mod character_listener;
 pub mod character_point_collector;
 pub mod character_proxy;
 pub mod character_states;
+pub mod collision_agents;
 pub mod collision_box;
 pub mod collision_filter;
 pub mod collision_listener;
@@ -1586,6 +1587,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         (0x00cc_f850, get_first_vertex_entry as AbiFn),
     ];
     all.extend(callbacks::funcs());
+    all.extend(collision_agents::funcs());
     all.extend(deletion::funcs());
     all.extend(finish::funcs());
     all.extend(destroy::funcs());
