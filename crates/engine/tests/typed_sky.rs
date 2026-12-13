@@ -1784,6 +1784,7 @@ fn moon_initialize_builds_the_quads_and_nodes() {
             e.mem.set_u32(this + 4, root);
             vec![this, root, 9]
         })
+        .goes_by_address(&[0x0043_9410, 0x0043_fa80])
         .run()
         .assert_same();
 }
@@ -1944,6 +1945,7 @@ fn moon_update_moves_and_shows_the_parts() {
             words.extend(case.words().into_iter().skip(1));
             words
         })
+        .goes_by_address(&[0x0043_fa80])
         .run()
         .assert_same();
 }
@@ -3782,6 +3784,7 @@ fn precipitation_child_builder_quads_with_a_box_emitter() {
         let scene = build_scene(e, 0, BUILD_BOX_RTTI);
         build_child(e, &scene, case.word(0))
     })
+    .goes_by_address(&[0x0043_9410])
     .run()
     .assert_same();
 }
@@ -3828,6 +3831,7 @@ fn precipitation_child_builder_model_with_a_sphere_emitter() {
         e.register_double(BUILD_TRIANGLES, move |_, _| triangles.into_ret());
         build_child(e, &scene, case.word(0))
     })
+    .goes_by_address(&[0x0043_9410])
     .run()
     .assert_same();
 }
@@ -3848,6 +3852,7 @@ fn precipitation_child_builder_cylinder_and_mesh_emitters() {
         let scene = build_scene(e, 0, BUILD_CYLINDER_RTTI);
         build_child(e, &scene, case.word(0))
     })
+    .goes_by_address(&[0x0043_9410])
     .run()
     .assert_same();
     Diff::new(entry!(

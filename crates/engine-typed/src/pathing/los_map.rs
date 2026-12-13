@@ -204,8 +204,6 @@ const MATERIAL_PROPERTY_CONSTRUCT: u32 = 0x00a7_5650;
 /// `004bc450` (`thiscall`, `RET 4`): the material's colour from an `NiColor`.
 const MATERIAL_SET_COLOR: u32 = 0x004b_c450;
 /// `0068c9f0` (`thiscall`, `RET 4`): the material's alpha.
-/// `NiAVObject::AttachProperty` (engine map), `thiscall`, `RET 4`.
-const ATTACH_PROPERTY: u32 = 0x0043_9410;
 /// `00414430` (`thiscall`, `RET 0x10`): an `NiColorA` from four floats.
 const COLOR_A_CONSTRUCT: u32 = 0x0041_4430;
 /// `00401050` (`stdcall`, `RET 0x10`): the compiler's vector constructor iterator (array, element
@@ -570,9 +568,25 @@ fn geometry<R: Real>(e: &mut Engine, this: Ptr<LosMap>) -> u32 {
         )
     );
     let target = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, first));
-    e.call(ATTACH_PROPERTY, &args![node, target]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_9410,
+        crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(
+            e,
+            crate::word_as(node),
+            crate::word_as(target)
+        )
+    );
     let target = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, material));
-    e.call(ATTACH_PROPERTY, &args![node, target]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_9410,
+        crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(
+            e,
+            crate::word_as(node),
+            crate::word_as(target)
+        )
+    );
 
     // The highest and lowest scores (signed bytes; 0x7F is "no score").
     let mut highest = 0x81u8 as i8;

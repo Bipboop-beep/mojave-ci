@@ -642,7 +642,15 @@ pub fn projectile_check_shot_behind_wall(e: &mut Engine, this: Ptr<Projectile>) 
             crate::cell_refs::methods::bgsdecalmanager_set_mask(e, crate::word_as(filter), 6u32)
         );
         let filter_word = e.mem.u32(filter);
-        e.call(0x004a_3f70, &args![pick, filter_word]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3f70,
+            crate::cell_refs::reference_lifecycle::initialize_frame_bytes(
+                e,
+                crate::word_as(pick),
+                crate::word_as(filter_word)
+            )
+        );
         e.call(0x004a_3da0, &args![pick, eye]);
         e.call(0x007f_68a0, &args![pick, ray]);
         typed_call!(
@@ -6407,7 +6415,15 @@ pub fn projectile_sync_3d_with_reference(
                     x87_quiet_bits(y)
                 ],
             );
-            e.call(0x0043_fa80, &args![root, matrix]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_fa80,
+                crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+                    e,
+                    crate::word_as(root),
+                    crate::word_as(matrix)
+                )
+            );
         });
     }
     if align != 0 && test_flags(e, this, 0x40) {
@@ -6435,7 +6451,15 @@ pub fn projectile_sync_3d_with_reference(
             let tilt = x87_quiet(e.mem.f32(tilt));
             let last = x87_quiet(e.mem.f32(last));
             e.call(0x00a5_9660, &args![matrix, first, tilt, last]);
-            e.call(0x0043_fa80, &args![root, matrix]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_fa80,
+                crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+                    e,
+                    crate::word_as(root),
+                    crate::word_as(matrix)
+                )
+            );
         });
     }
 }
@@ -7156,7 +7180,15 @@ pub fn projectile_run_target_pick(e: &mut Engine, this: Ptr<Projectile>) -> bool
             }
         }
         let word = e.mem.u32(filter);
-        e.call(0x004a_3f70, &args![pick, word]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3f70,
+            crate::cell_refs::reference_lifecycle::initialize_frame_bytes(
+                e,
+                crate::word_as(pick),
+                crate::word_as(word)
+            )
+        );
         e.call(0x004a_3da0, &args![pick, start]);
         e.call(0x007f_68a0, &args![pick, ray]);
         typed_call!(
@@ -7814,7 +7846,15 @@ fn refine_hit(e: &mut Engine, frame: u32, pick: u32, node: u32, take: bool) -> b
     );
     let info = typed_call!(FAMILY, 0x009c_1a00, fn_009c1a00(e, Ptr::new(pick), filter));
     let word = e.mem.u32(info.addr());
-    e.call(0x004a_3f70, &args![short_pick, word]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3f70,
+        crate::cell_refs::reference_lifecycle::initialize_frame_bytes(
+            e,
+            crate::word_as(short_pick),
+            crate::word_as(word)
+        )
+    );
     e.call(0x004a_3da0, &args![short_pick, start]);
     e.call(0x007f_68a0, &args![short_pick, direction]);
     typed_call!(
@@ -7883,7 +7923,15 @@ fn add_hit_impact(e: &mut Engine, frame: u32, projectile: Ptr<Projectile>, refer
         )
     );
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, normal));
-    e.call(0x004a_3970, &args![normal, hit]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3970,
+        crate::cell_refs::reference_lifecycle::bgsdecalmanager_initialize(
+            e,
+            crate::word_as(normal),
+            crate::word_as(hit)
+        )
+    );
     if test_flags(e, projectile, 1) {
         let length = to_float(f64::from(typed_call!(
             crate::pathing::FAMILY,

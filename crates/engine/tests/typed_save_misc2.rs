@@ -2691,6 +2691,7 @@ fn initial_0084f330_loads_the_initial_data() {
         let buffer = e.mem.alloc(0x100);
         vec![buffer, reference, 4]
     })
+    .goes_by_address(&[0x0056_2020])
     .run()
     .assert_same();
 }

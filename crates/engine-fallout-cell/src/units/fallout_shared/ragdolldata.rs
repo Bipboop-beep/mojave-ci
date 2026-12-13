@@ -482,7 +482,8 @@ pub fn rag_doll_data_save(e: &mut Engine, this: Ptr<RagDollData>) {
         let mut index = 0u32;
         while index < u32::from(e.get(this, RagDollData::iBoneCount)) {
             let bone = bone_at(e, this, index);
-            fn_004d9280(e, Ptr::new(bone));
+            e.inline_helper()
+                .call(0x004d_9280, &args![Ptr::<()>::new(bone)]);
             index += 1;
         }
     };
@@ -587,22 +588,22 @@ pub fn rag_doll_data_update_data_from_reference(
             let root = e.vcall(reference.addr(), 0x1d0, &[]).u32();
             let object = node_object(e, root);
             if e.vcall(reference.addr(), 0x100, &[]).bool() {
-                rag_doll_data_update_rag_doll_data_from_bip01_node(e, this, reference);
+                e.inline_helper().call(0x004d_a340, &args![this, reference]);
             }
             if e.get(this, RagDollData::iBoneCount) == 0 {
-                rag_doll_data_create_rag_doll_bone_array(e, this, reference);
+                e.inline_helper().call(0x004d_a010, &args![this, reference]);
             }
             if e.get(this, RagDollData::iBoneCount) != 0 {
-                ok = rag_doll_data_update_rag_doll_data_from_node(
-                    e,
-                    this,
-                    Ptr::new(object),
-                    placed,
-                    0,
-                );
+                ok = e
+                    .inline_helper()
+                    .call(
+                        0x004d_9bd0,
+                        &args![this, Ptr::<()>::new(object), placed, 0u32],
+                    )
+                    .u8();
             }
             if ok == 0 {
-                rag_doll_data_create_rag_doll_bone_array(e, this, reference);
+                e.inline_helper().call(0x004d_a010, &args![this, reference]);
             }
         }
         let count = u32::from(e.get(this, RagDollData::iBoneCount));

@@ -120,7 +120,6 @@ const ALIGNED_ALLOCATE: u32 = 0x0055_3320;
 const ALIGNED_FREE: u32 = 0x0055_3380;
 const PLACEMENT: u32 = 0x006e_6da0;
 const PICK_DATA_CONSTRUCT: u32 = 0x004a_3c20;
-const PICK_DATA_SET_FILTER: u32 = 0x004a_3f70;
 const COLLECTOR_CONSTRUCT: u32 = 0x0062_a220;
 const PICK_RESULT_RESET: u32 = 0x0062_a2b0;
 const COLLECTOR_RESET: u32 = 0x0062_a290;
@@ -822,7 +821,15 @@ pub fn init_ray_casts(e: &mut Engine, this: Ptr<PathingSearchRayCast>) -> bool {
         e.set(this, PathingSearchRayCast::pick_data, Ptr::new(pick));
         let pick = e.get(this, PathingSearchRayCast::pick_data);
         let word = e.mem.u32(filter.addr());
-        e.call(PICK_DATA_SET_FILTER, &args![pick, word]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3f70,
+            crate::cell_refs::reference_lifecycle::initialize_frame_bytes(
+                e,
+                crate::word_as(pick),
+                crate::word_as(word)
+            )
+        );
         let pick = e.get(this, PathingSearchRayCast::pick_data);
         let cache = e.get(this, PathingSearchRayCast::cache);
         typed_call!(

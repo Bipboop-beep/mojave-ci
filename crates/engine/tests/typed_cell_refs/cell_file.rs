@@ -424,7 +424,6 @@ fn stand_ins(e: &mut Engine) {
     });
     e.register(0x0055_8ba0, counted::<C_DROP_23>);
     e.register(0x0086_7f90, counted::<C_COLLECT>);
-    e.register(0x0054_6fb0, answer_of::<CELL_LAND>);
     e.register(0x0046_4f60, |e, a| {
         counted::<C_NAV_GET>(e, &[a[0], a[2]]);
         let data = e.mem.u32(a[0] + ARRAY_DATA);
@@ -1025,6 +1024,13 @@ fn ref_world(e: &mut Engine, seed: u32) -> u32 {
     };
     e.mem.set_u32(c + CELL_LAND, land);
     e.mem.set_u32(c + 0x4c, land);
+    // A cell without a land is persistent: `00546fb0` makes one for any other exterior cell.
+    const FORM_FLAGS: u32 = 8;
+    const FORM_PERSISTENT: u32 = 0x400;
+    if land == 0 {
+        let flags = e.mem.u32(c + FORM_FLAGS);
+        e.mem.set_u32(c + FORM_FLAGS, flags | FORM_PERSISTENT);
+    }
     if d.next(4) != 0 {
         let array = block(e, 0x10);
         let n = d.next(5);

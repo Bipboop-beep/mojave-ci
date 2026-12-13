@@ -63,7 +63,16 @@ pub fn fn_0056fcb0(e: &mut Engine, this: Ptr) {
                     crate::cell_refs::tes_p2::fn_0045c650(e, crate::word_as(other_room))
                 )
                 .addr();
-                e.call(0x0057_c5d0, &args![list, f.at(-0x64), f.at(-0x60)]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_c5d0,
+                    crate::cell_refs::reference_lifecycle::tesobjectrefr_update_frame_bytes_2(
+                        e,
+                        crate::word_as(list),
+                        crate::word_as(f.at(-0x64)),
+                        crate::word_as(f.at(-0x60))
+                    )
+                );
                 typed_call!(
                     crate::dispatch::FAMILY,
                     0x0045_cec0,
@@ -196,7 +205,7 @@ pub fn fn_0056fcb0(e: &mut Engine, this: Ptr) {
                                 typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, stored));
                             with_frame(e, |e, f| {
                                 e.mem.set_u32(f.at(-0x68), value);
-                                e.call(0x0057_c730, &args![property + 0x128, f.at(-0x68)]);
+                                engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_c730, crate::cell_refs::reference_lifecycle::tesobjectrefr_update_frame_bytes_3(e, crate::word_as(property + 0x128), crate::word_as(f.at(-0x68))));
                             });
                         }
                     }
@@ -371,7 +380,7 @@ pub fn fn_0056fcb0(e: &mut Engine, this: Ptr) {
                         .addr();
                         with_frame(e, |e, f| {
                             e.mem.set_u32(f.at(-0x54), portal);
-                            e.call(0x0057_c730, &args![list, f.at(-0x54)]);
+                            engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_c730, crate::cell_refs::reference_lifecycle::tesobjectrefr_update_frame_bytes_3(e, crate::word_as(list), crate::word_as(f.at(-0x54))));
                         });
                         if side == 0 {
                             typed_call!(

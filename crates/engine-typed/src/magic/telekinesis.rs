@@ -28,7 +28,6 @@ const SET_FOUR: u32 = 0x0041_4430;
 /// point), `0043fa80` and `00440460` (`thiscall`, one word: store a rotation and a
 /// translation).
 const COPY_ROWS: u32 = 0x0062_4b10;
-const SET_ROTATE: u32 = 0x0043_fa80;
 /// `MakeTriPoint` (`004b29b0`, `cdecl`, three words) and `TES::AddTempDebugObject`
 /// (`00458e20`, `thiscall`, two words) on `TES` (`011dea10`).
 const MAKE_TRI_POINT: u32 = 0x004b_29b0;
@@ -122,7 +121,15 @@ fn draw_contact_side(e: &mut Engine, holder: u32, scale: u32, rows: u32, point: 
     let transform = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, object));
     let source = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, transform));
     e.call(COPY_ROWS, &args![rows, source]);
-    e.call(SET_ROTATE, &args![node, rows]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_fa80,
+        crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+            e,
+            crate::word_as(node),
+            crate::word_as(rows)
+        )
+    );
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, point));
     let object = e.mem.u32(holder);
     let transform = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, object));

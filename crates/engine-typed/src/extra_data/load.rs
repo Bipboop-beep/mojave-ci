@@ -36,19 +36,15 @@ const LOD_DEFAULT: u32 = 0x0101_45a8;
 /// `BSSimpleList::AddHead(&item)`.
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 /// Other units' constructors.
-const RAGDOLL_DATA_INIT: u32 = 0x004d_9330;
 const DOOR_TELEPORT_DATA_INIT: u32 = 0x0043_a160;
 const MAP_MARKER_DATA_INIT: u32 = 0x0043_8bb0;
 const AUDIO_MARKER_DATA_INIT: u32 = 0x0058_9450;
 const AUDIO_BUOY_MARKER_DATA_INIT: u32 = 0x0068_0890;
-const MULTIBOUND_MARKER_DATA_INIT: u32 = 0x0043_8f50;
 const NAVMESH_PORTAL_INIT: u32 = 0x0069_2870;
 const OCCLUSION_PLANE_INIT: u32 = 0x00c3_35d0;
 /// Other units' loaders and the objects' own calls.
-const DOOR_TELEPORT_DATA_LOAD: u32 = 0x0043_a4e0;
 const MAP_MARKER_DATA_LOAD: u32 = 0x0043_8ca0;
 const RAGDOLL_DATA_LOAD: u32 = 0x004d_94a0;
-const MULTIBOUND_MARKER_DATA_LOAD: u32 = 0x0043_8fc0;
 const NAVMESH_PORTAL_LOAD: u32 = 0x0069_dfd0;
 const PACKAGE_EVENT_ACTION_LOAD: u32 = 0x0067_dd20;
 const PRIMITIVE_CREATE: u32 = 0x004a_4e90;
@@ -478,7 +474,15 @@ pub fn load_chunk(e: &mut Engine, this: u32, file: u32, buffer: u32) {
                     typed_call!(FAMILY, 0x0041_9120, access::set_teleport(e, list, member));
                 },
             );
-            e.call(DOOR_TELEPORT_DATA_LOAD, &args![teleport, file]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_a4e0,
+                crate::cell_refs::reference_lifecycle::xtel_update_get_tes_chunk(
+                    e,
+                    crate::word_as(teleport),
+                    crate::word_as(file)
+                )
+            );
         }
         T_XMRK => {
             let marker = member_or_new(
@@ -672,9 +676,25 @@ pub fn load_chunk(e: &mut Engine, this: u32, file: u32, buffer: u32) {
         // EXTRA_MULTIBOUND_DATA
         T_XMBO => {
             let bound = new_object(e, 0x0c, |e, block| {
-                e.call(MULTIBOUND_MARKER_DATA_INIT, &args![block]).u32()
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_8f50,
+                    crate::cell_refs::reference_lifecycle::multi_bound_marker_data_construct(
+                        e,
+                        crate::word_as(block)
+                    )
+                )
+                .addr()
             });
-            e.call(MULTIBOUND_MARKER_DATA_LOAD, &args![bound, file]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_8fc0,
+                crate::cell_refs::reference_lifecycle::multi_bound_marker_data_load(
+                    e,
+                    crate::word_as(bound),
+                    crate::word_as(file)
+                )
+            );
             typed_call!(
                 FAMILY,
                 0x0042_1f30,
@@ -959,7 +979,15 @@ fn load_ragdoll(e: &mut Engine, this: u32, file: u32) {
             typed_call!(FAMILY, 0x0043_2cb0, object_refs::rag_doll_new(e, block))
         });
         let data = new_object(e, 0x14, |e, block| {
-            e.call(RAGDOLL_DATA_INIT, &args![block]).u32()
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004d_9330,
+                crate::cell_refs::reference_lifecycle::rag_doll_data_rag_doll_data(
+                    e,
+                    crate::word_as(block)
+                )
+            )
+            .addr()
         });
         e.mem.set_u32(extra.wrapping_add(EXTRA_PAYLOAD), data);
         list_add(e, this, extra);

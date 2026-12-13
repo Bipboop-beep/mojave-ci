@@ -2997,7 +2997,12 @@ pub fn tesobjectcell_destruct(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 
 // Typed from 005547c0
 pub fn tes_object_cell_get_land_height(e: &mut Engine, this: Ptr, position: Ptr, out: Ptr) -> u8 {
-    let land = e.call(0x0054_6fb0, &args![this]).u32();
+    let land = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_6fb0,
+        crate::cell_refs::reference_lifecycle::tes_object_cell_get_land(e, crate::word_as(this))
+    )
+    .addr();
     if land == 0 {
         e.mem.set_f32(out.addr(), 0.0);
         0
@@ -3410,7 +3415,15 @@ pub fn tesobjectrefr_query_offset(e: &mut Engine, this: Ptr, argument: u32) -> u
     const FIELD_4: u32 = 4;
     let inner = e.mem.u32(this.addr() + FIELD_4);
     if inner != 0 {
-        e.call(0x0057_6870, &args![inner, argument]).u32()
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_6870,
+            crate::cell_refs::reference_lifecycle::tesobjectrefr_query_offset(
+                e,
+                crate::word_as(inner),
+                crate::word_as(argument)
+            )
+        )
     } else {
         0
     }
@@ -3434,7 +3447,15 @@ pub fn tes_object_refr_debug_display_callback(e: &mut Engine, node: Ptr) {
         0u32
     };
     e.call(0x0044_1130, &args![object, ARGUMENT_2, 1u32]);
-    e.call(0x0043_9410, &args![node, object]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_9410,
+        crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(
+            e,
+            crate::word_as(node),
+            crate::word_as(object)
+        )
+    );
     e.call(0x00b5_7e30, &args![node, 0u32, 0u32]);
 }
 

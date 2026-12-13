@@ -552,6 +552,7 @@ fn contact() {
             e.mem.set_u32(listener + 0x650, CASTER);
             vec![listener, CONTACT]
         })
+        .goes_by_address(&[0x0043_fa80])
         .run()
         .assert_same();
 }

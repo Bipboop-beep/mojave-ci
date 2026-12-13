@@ -3937,7 +3937,15 @@ fn place_money(
                 e.mem.set_u32(rotation + 4 * word, value);
             }
             let object = array_element(e, menu + list, index);
-            e.call(SET_LOCAL_ROTATE, &args![object, rotation]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_fa80,
+                crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+                    e,
+                    crate::word_as(object),
+                    crate::word_as(rotation)
+                )
+            );
             let x = x87_quiet_bits(e.mem.u32(centre));
             let y = x87_quiet_bits(e.mem.u32(centre + 4));
             let z = x87_quiet_bits(e.mem.u32(centre + 8));
@@ -4146,9 +4154,6 @@ pub fn caravan_menu_update_betting_ui(
         )
     );
 }
-
-/// Sets an object's local rotation (`this`, rotation): `0043fa80`.
-const SET_LOCAL_ROTATE: u32 = 0x0043_fa80;
 
 /// The opponent's hand card and shadow names (`Opponent-Deck_0%i:%i`,
 /// `Opponent-Deck_0%i_Shadow:0`).
@@ -5703,7 +5708,15 @@ pub fn caravan_menu_select_track_card(
             let value = e.mem.u32(centre + 4 * index);
             e.mem.set_u32(translate + 4 * index, value);
         }
-        e.call(SET_LOCAL_ROTATE, &args![cursor, rotation]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_fa80,
+            crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+                e,
+                crate::word_as(cursor),
+                crate::word_as(rotation)
+            )
+        );
         typed_call!(
             animation::FAMILY,
             0x0044_0460,

@@ -477,7 +477,15 @@ pub fn spawn_part_model(
                     Ptr::new(second_transform + 0x24)
                 )
             );
-            e.call(0x0043_fa80, &args![clone, second_transform]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_fa80,
+                crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+                    e,
+                    crate::word_as(clone),
+                    crate::word_as(second_transform)
+                )
+            );
             let tracked = x87_store32(f64::from(typed_call!(
                 FAMILY,
                 0x009b_88c0,

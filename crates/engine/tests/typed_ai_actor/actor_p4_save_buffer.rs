@@ -581,6 +581,7 @@ fn actor_p4_save_buffer_revert() {
             e.mem.set_u32(w.actor + 0x64, 0);
             vec![w.actor, w.buffer]
         })
+        .goes_by_address(&[0x0057_7330])
         .run()
         .assert_same();
 }

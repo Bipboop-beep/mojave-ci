@@ -563,6 +563,7 @@ fn init_3d_makes_the_nodes_and_configures_the_shader() {
         }
         vec![this]
     })
+    .goes_by_address(&[0x0043_fa80])
     .run()
     .assert_same();
 }
@@ -620,6 +621,7 @@ fn segment_update_follows_its_nodes() {
             e.mem.set_u32(segment + 0x18, target);
             vec![this, time.to_bits(), segment]
         })
+        .goes_by_address(&[0x0043_fa80])
         .run()
         .assert_same();
 }

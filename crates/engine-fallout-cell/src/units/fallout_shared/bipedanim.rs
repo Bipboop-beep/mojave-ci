@@ -1070,7 +1070,10 @@ pub fn biped_anim_recursively_remove_all_decal_placement_vector_data_from_weapon
     if node.is_null() {
         return;
     }
-    let weapon_bone = fn_004ab230(e, this, 1);
+    let weapon_bone = e
+        .inline_helper()
+        .call(0x004a_b230, &args![this, 1u32])
+        .ptr::<()>();
     let key: Ptr = e.call(0x004a_b220, &[]).ptr();
     let extra = e.call(GET_EXTRA_DATA, &args![weapon_bone, key]).ptr::<()>();
     if extra.is_null() {
@@ -1954,8 +1957,16 @@ fn finish_part(
                 stack_free(e, handle);
             }
             result = Ptr::NULL;
-        } else if !fn_004ab230(e, this, bone_index).is_null() {
-            let target = fn_004ab230(e, this, bone_index);
+        } else if !e
+            .inline_helper()
+            .call(0x004a_b230, &args![this, bone_index])
+            .ptr::<()>()
+            .is_null()
+        {
+            let target = e
+                .inline_helper()
+                .call(0x004a_b230, &args![this, bone_index])
+                .ptr::<()>();
             e.vcall(target.addr(), 0xdc, &args![result, 1u32]);
         } else if e.call(NODE_PARENT, &args![result]).u32() != 0 {
             let root = e.get(this, BipedAnim::root);
@@ -2229,7 +2240,10 @@ pub fn biped_anim_attach_skinned_object(
     let key: Ptr = e.call(0x004a_b220, &[]).ptr();
     let extra = e.call(GET_EXTRA_DATA, &args![node, key]).ptr::<()>();
     if !extra.is_null() {
-        let weapon_bone = fn_004ab230(e, this, 1);
+        let weapon_bone = e
+            .inline_helper()
+            .call(0x004a_b230, &args![this, 1u32])
+            .ptr::<()>();
         if !weapon_bone.is_null() {
             let key: Ptr = e.call(0x004a_b220, &[]).ptr();
             e.call(REMOVE_EXTRA_DATA, &args![weapon_bone, key]);
@@ -4600,6 +4614,7 @@ mod tests {
         assert_eq!(
             log(&mut e),
             vec![
+                (0x004a_b230, vec![this.addr(), 1]),
                 (0x004a_b220, vec![]),
                 (GET_EXTRA_DATA, vec![0x7000, 0x9900])
             ]

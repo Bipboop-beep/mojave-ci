@@ -80,6 +80,7 @@ fn writes_from_005dbf70() {
         ]],
         true,
     )
+    .goes_by_address(&[0x0056_1240])
     .run()
     .assert_same();
 }
@@ -124,6 +125,7 @@ fn interpolation_reads_both_vectors_with_a_nonzero_weight() {
         }
         vec![output, a, b, weight]
     })
+    .goes_by_address(&[0x0056_1240])
     .run()
     .assert_same();
 }

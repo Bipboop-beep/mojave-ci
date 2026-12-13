@@ -719,6 +719,7 @@ fn actor_p5_dismember_part_model() {
     .translation_calls_plainly(&[0x008b_42e0])
     .goes_by_address(&[0x005e_3fa0])
     .max_cases(48)
+    .goes_by_address(&[0x0043_fa80])
     .run()
     .assert_same();
 }

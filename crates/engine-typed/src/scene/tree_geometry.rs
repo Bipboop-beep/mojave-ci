@@ -1119,7 +1119,15 @@ fn billboard_shape(e: &mut Engine, this: Ptr<BSTreeModel>, form: Ptr, data: u32)
 
 fn attach_to_billboard(e: &mut Engine, this: Ptr<BSTreeModel>, property: u32) {
     let shape = pointer(e, at(this, BSTreeModel::spBillboard));
-    e.call(ATTACH_PROPERTY, &args![shape, property]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_9410,
+        crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(
+            e,
+            crate::word_as(shape),
+            crate::word_as(property)
+        )
+    );
 }
 
 /// The billboard's alpha property, in the counted pointer at `alpha`, and its lighting property. The exe

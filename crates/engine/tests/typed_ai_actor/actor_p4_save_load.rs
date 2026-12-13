@@ -682,6 +682,7 @@ fn actor_p4_save_load_load() {
             vec![w.actor, w.flags, w.extra_flags]
         },
     )
+    .goes_by_address(&[0x0057_7330])
     .run()
     .assert_same();
     // A base that does not start dead, the life state saved only in the extra flags: the life

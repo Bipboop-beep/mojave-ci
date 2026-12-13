@@ -92,7 +92,6 @@ const REFERENCE_WATER_HEIGHT: u32 = 0x0057_b0a0;
 /// word each), `TES::Pick` (engine map, `00458420`, one word, on the object at `011dea10`),
 /// `005c53f0` (one word).
 const PICK_CONSTRUCT: u32 = 0x004a_3c20;
-const PICK_SET_LAYER: u32 = 0x004a_3f70;
 const PICK_FROM: u32 = 0x004a_3da0;
 const PICK_TO: u32 = 0x004a_3eb0;
 const TES: u32 = 0x011d_ea10;
@@ -924,7 +923,15 @@ pub fn summon_fits(e: &mut Engine, this: Ptr, _unused: u32, spot: u32) -> bool {
                     )
                 );
                 let word = e.mem.u32(pick_word);
-                e.call(PICK_SET_LAYER, &args![pick, word]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004a_3f70,
+                    crate::cell_refs::reference_lifecycle::initialize_frame_bytes(
+                        e,
+                        crate::word_as(pick),
+                        crate::word_as(word)
+                    )
+                );
                 let position = e.vcall(actor, SLOT_POSITION, &args![]).u32();
                 copy_point(e, from, position);
                 let raised = x87_add(

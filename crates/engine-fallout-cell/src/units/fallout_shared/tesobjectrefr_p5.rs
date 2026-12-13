@@ -487,7 +487,7 @@ pub fn fn_00577070(e: &mut Engine, this: Ptr) {
 /// Sets the three rows of a 3x4 matrix at `this` to the identity: zeroes
 /// them (`00577110`) and writes 1.0 on the diagonal.
 pub fn fn_00577090(e: &mut Engine, this: Ptr) {
-    fn_00577110(e, this);
+    e.inline_helper().call(0x0057_7110, &args![this]);
     for k in 0..3u32 {
         let cell = e.call(0x0057_70e0, &engine_core::args![this, k, k]).u32();
         e.mem.set_f32(cell, 1.0);
@@ -2543,7 +2543,7 @@ pub fn check_within_multi_bound_task_post_process(e: &mut Engine, this: Ptr) {
         return;
     }
     parent_cell_of(e, reference);
-    if fn_0057ab50(e, bound) {
+    if e.inline_helper().call(0x0057_ab50, &args![bound]).bool() {
         e.call(0x0084_4700, &args![OBJECT_REFERENCE_MAP, bound, reference]);
     }
 }
@@ -3450,7 +3450,10 @@ pub fn fn_0057b730(e: &mut Engine, this: Ptr, form_id: u32) -> u32 {
 /// Looks up the element with form ID `form_id` in the list at `this + 0x10`
 /// (`0057c400`) and returns the address 0x10 bytes before it, or 0.
 pub fn fn_0057b750(e: &mut Engine, this: Ptr, form_id: u32) -> u32 {
-    let found = fn_0057c400(e, Ptr::new(this.addr() + 0x10), form_id);
+    let found = e
+        .inline_helper()
+        .call(0x0057_c400, &args![this.addr() + 0x10, form_id])
+        .u32();
     if found == 0 {
         0
     } else {
@@ -3997,7 +4000,10 @@ pub fn ni_t_pointer_list_base_add_tail(e: &mut Engine, this: Ptr, item: u32) {
 /// `source` itself. Destroys the temporary (`0045cec0`) and returns `dest`.
 /// The C++ exception frame is not translated.
 pub fn fn_0057c5d0(e: &mut Engine, this: Ptr, dest: u32, source: u32) -> u32 {
-    let found = fn_0057c6a0(e, this, source, 0);
+    let found = e
+        .inline_helper()
+        .call(0x0057_c6a0, &args![this, source, 0u32])
+        .u32();
     // the entry found, and the temporary pointer
     e.with_stack(12, |e, slots| {
         let entry_at = slots.addr();

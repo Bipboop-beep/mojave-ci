@@ -701,6 +701,7 @@ fn init_3d_places_the_node_and_starts_the_sequence() {
         e.mem.set_f32(FRAME_TIME, 0.6);
         vec![this]
     })
+    .goes_by_address(&[0x0043_fa80])
     .run()
     .assert_same();
 }

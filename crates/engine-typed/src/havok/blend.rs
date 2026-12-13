@@ -33,7 +33,6 @@ const RTTI_CONTROLLER: u32 = 0x0126_81f0;
 /// the quaternion out, `(matrix)`) and the vector subtraction `004578c0` (`this -= argument`
 /// for three floats).
 const RIGID_BODY_GET_POSITION: u32 = 0x0056_0bc0;
-const RIGID_BODY_GET_ROTATION: u32 = 0x0056_0c20;
 /// `BSUtilities::GetObjectByName` (Xbox PDB; cdecl `(root, &name, 0)`), the string interner
 /// (`00a5b690`, cdecl `(text)`), the word `0109b220` its empty string is compared with and
 /// `InterlockedDecrement` (import slot `00fdf1c4`).
@@ -694,7 +693,15 @@ pub fn bhk_blend_collision_object_set_bip_transform(
             ) != 0)
         {
             e.call(RIGID_BODY_GET_POSITION, &args![body, new_position]);
-            e.call(RIGID_BODY_GET_ROTATION, &args![body, quaternion]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_0c20,
+                crate::cell_refs::reference_lifecycle::bhk_rigid_body_get_rotation(
+                    e,
+                    crate::word_as(body),
+                    crate::word_as(quaternion)
+                )
+            );
             typed_call!(
                 crate::animation::FAMILY,
                 0x004f_0180,

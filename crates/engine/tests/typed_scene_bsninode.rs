@@ -270,6 +270,7 @@ fn bsninode_build_from_source() {
         0x00ec_6cde,
     ])
     .local_at(SLOT_DETACH, 2, 4)
+    .goes_by_address(&[0x0043_9410])
     .run()
     .assert_same();
 }

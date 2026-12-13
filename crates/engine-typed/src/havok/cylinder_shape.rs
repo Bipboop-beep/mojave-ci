@@ -40,7 +40,6 @@ const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const NI_GET_VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
 const NI_POINT3_GET_VIEWER_STRING: u32 = 0x00a5_9af0;
-const VECTOR_TO_POINT: u32 = 0x004a_3970;
 /// Counters of live objects the constructor raises (one per base class and the class itself)
 /// and the vtables it installs, in order; the destructor installs the last one.
 const COUNTERS: [u32; 4] = [0x0126_80f8, 0x0126_8274, 0x0126_8250, 0x0126_868c];
@@ -456,7 +455,15 @@ pub fn bhk_cylinder_shape_get_viewer_strings(e: &mut Engine, this: Ptr, strings:
                     let word = e.mem.u32(cinfo + group + 4 * lane);
                     e.mem.set_u32(vector + 4 * lane, word);
                 }
-                e.call(VECTOR_TO_POINT, &args![point, vector]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004a_3970,
+                    crate::cell_refs::reference_lifecycle::bgsdecalmanager_initialize(
+                        e,
+                        crate::word_as(point),
+                        crate::word_as(vector)
+                    )
+                );
                 let text = e
                     .call(NI_POINT3_GET_VIEWER_STRING, &args![point, name])
                     .u32();

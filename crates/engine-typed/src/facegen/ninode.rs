@@ -139,7 +139,6 @@ const DEBUG_MESSAGE: u32 = 0x005b_5e40;
 const NO_BONE_MESSAGE: u32 = 0x0106_631c;
 /// The rotation's apply (`0043fa80`), the members' copies (`00a5dc80` for `NiNode`, `006e5cc0`
 /// for the pointer).
-const APPLY_ROTATION: u32 = 0x0043_fa80;
 const NI_NODE_COPY_MEMBERS: u32 = 0x00a5_dc80;
 const POINTER_ASSIGN: u32 = 0x006e_5cc0;
 /// The viewer strings' callees: `NiNode::GetViewerStrings` (`00a5ea70`), `NiGetViewerString`
@@ -295,7 +294,15 @@ pub fn set_base_rotation(e: &mut Engine, this: Ptr, rotation: u32) {
     e.mem.set_u8(at(this, ROTATION_SET), 1);
     e.with_stack(0x24, |e, buffer| {
         let value = e.vcall(this.addr(), SLOT_0108, &args![buffer]).u32();
-        e.call(APPLY_ROTATION, &args![this, value]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_fa80,
+            crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+                e,
+                crate::word_as(this),
+                crate::word_as(value)
+            )
+        );
     });
 }
 

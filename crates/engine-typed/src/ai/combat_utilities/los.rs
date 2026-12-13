@@ -13,10 +13,8 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 const PICK_DATA_CONSTRUCT: u32 = 0x004a_3c20;
 const PICK_DATA_SET_START: u32 = 0x004a_3da0;
 const PICK_DATA_SET_END: u32 = 0x004a_3eb0;
-const PICK_DATA_SET_FILTER: u32 = 0x004a_3f70;
 const GET_UNCLAMPED_Z_ANGLE_FROM_VECTOR: u32 = 0x004b_1550;
 const ASIN: u32 = 0x004b_54c0;
-const CELL_PICK: u32 = 0x0055_3ee0;
 const COLLECTOR_BASE_CONSTRUCT: u32 = 0x0062_a220;
 const COLLECTOR_INIT: u32 = 0x0062_a3b0;
 
@@ -59,7 +57,15 @@ fn projectile_los_segment(
         0x008d_6f30,
         ai_queries::queries::word_at_40(e, attacker.addr())
     );
-    let cell_hit = e.call(CELL_PICK, &args![cell, pick]).u32();
+    let cell_hit = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_3ee0,
+        crate::cell_refs::reference_lifecycle::tes_object_cell_pick(
+            e,
+            crate::word_as(cell),
+            crate::word_as(pick)
+        )
+    );
     e.mem.set_u32(picked, cell_hit);
     let far = f32::from_bits(x87_quiet_bits(e.mem.u32(FLOAT_FLT_MAX)));
     let hit = typed_call!(
@@ -187,7 +193,7 @@ pub fn calculate_projectile_los(
         let pick = local(0x410);
         typed_call!(crate::cell_refs::FAMILY, 0x004a_3a70, crate::cell_refs::operations::bgsdecalmanager_construct(e, crate::word_as(collector)));
         e.call(PICK_DATA_CONSTRUCT, &args![pick]);
-        e.call(PICK_DATA_SET_FILTER, &args![pick, e.mem.u32(filter)]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_3f70, crate::cell_refs::reference_lifecycle::initialize_frame_bytes(e, crate::word_as(pick), crate::word_as(e.mem.u32(filter))));
         typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_3fb0,
@@ -742,7 +748,15 @@ pub fn calculate_los(
                 crate::word_as(layer)
             )
         );
-        e.call(PICK_DATA_SET_FILTER, &args![pick, e.mem.u32(filter)]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3f70,
+            crate::cell_refs::reference_lifecycle::initialize_frame_bytes(
+                e,
+                crate::word_as(pick),
+                crate::word_as(e.mem.u32(filter))
+            )
+        );
         e.call(PICK_DATA_SET_START, &args![pick, start]);
         e.call(PICK_DATA_SET_END, &args![pick, end]);
         let cell = typed_call!(
@@ -750,7 +764,15 @@ pub fn calculate_los(
             0x008d_6f30,
             ai_queries::queries::word_at_40(e, attacker.addr())
         );
-        let hit = e.call(CELL_PICK, &args![cell, pick]).u32();
+        let hit = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_3ee0,
+            crate::cell_refs::reference_lifecycle::tes_object_cell_pick(
+                e,
+                crate::word_as(cell),
+                crate::word_as(pick)
+            )
+        );
         let clear = if hit == 0 {
             true
         } else {

@@ -26,7 +26,6 @@ const UPDATE_LIST_CLEAR_ADDR: u32 = 0x004e_e920;
 const MAP_CLEAR: u32 = 0x0043_8af0;
 const MAP_FIRST_ITEM: u32 = 0x004b_9ba0;
 const OPERATOR_NEW: u32 = 0x0040_1000;
-const RIGID_BODY_IS_ACTIVE: u32 = 0x0056_09b0;
 const NAVMESH_ARRAY_CTOR: u32 = 0x006c_6c60;
 const OBSTACLE_TASK_ADD_OPERATION: u32 = 0x006c_7a30;
 const OBSTACLE_LIST_CONTAINS: u32 = 0x006c_6400;
@@ -364,7 +363,14 @@ pub fn add_reference_obstacles(e: &mut Engine, this: Ptr, reference: u32) {
                 super::obstacle_listeners::register_listeners(e, this, rigid_body)
             );
             let rigid_body = rigid_body_of(e, obstacle);
-            if e.call(RIGID_BODY_IS_ACTIVE, &args![rigid_body]).bool() {
+            if engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_09b0,
+                crate::cell_refs::reference_lifecycle::bhk_rigid_body_is_active(
+                    e,
+                    crate::word_as(rigid_body)
+                )
+            ) {
                 let rigid_body = rigid_body_of(e, obstacle);
                 typed_call!(
                     FAMILY,

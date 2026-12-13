@@ -109,7 +109,6 @@ const NI_MATERIAL_PROPERTY_CONSTRUCT: u32 = 0x00a7_5650;
 const NI_MATERIAL_SET_AMBIENT: u32 = 0x004b_c450;
 const BS_SHADER_NO_LIGHTING_CONSTRUCT: u32 = 0x00b6_fc90;
 const BS_SHADER_PROPERTY_SET_FLAG: u32 = 0x0044_1130;
-const NI_AV_OBJECT_ATTACH_PROPERTY: u32 = 0x0043_9410;
 const NI_AV_OBJECT_REMOVE_PROPERTY: u32 = 0x00a5_b230;
 const NI_AV_OBJECT_SET_NAME: u32 = 0x00a5_b950;
 const NI_NODE_CLEAR_CHILDREN: u32 = 0x004d_ef90;
@@ -528,7 +527,15 @@ pub fn nav_mesh_render_new(e: &mut Engine, this: Ptr<NavMeshRender>) -> Ptr<NavM
             pointer_assign(e, shape_slot, shape);
             let material = deref(e, edge_slot);
             let target = deref(e, shape_slot);
-            e.call(NI_AV_OBJECT_ATTACH_PROPERTY, &args![target, material]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_9410,
+                crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(
+                    e,
+                    crate::word_as(target),
+                    crate::word_as(material)
+                )
+            );
 
             let property = new_no_lighting_property(e);
             pointer_construct(e, shader_slot, property);
@@ -538,7 +545,15 @@ pub fn nav_mesh_render_new(e: &mut Engine, this: Ptr<NavMeshRender>) -> Ptr<NavM
             e.call(NI_AV_OBJECT_REMOVE_PROPERTY, &args![target, 3u32]);
             let property = deref(e, shader_slot);
             let target = deref(e, shape_slot);
-            e.call(NI_AV_OBJECT_ATTACH_PROPERTY, &args![target, property]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_9410,
+                crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(
+                    e,
+                    crate::word_as(target),
+                    crate::word_as(property)
+                )
+            );
             pointer_destroy(e, shader_slot);
         }
 
@@ -1445,7 +1460,15 @@ fn attach_child(e: &mut Engine, node: u32, child: u32) {
 /// `target->AttachProperty(property)` for the object in the pointer slot `target_slot`.
 fn attach_property(e: &mut Engine, target_slot: u32, property: u32) {
     let target = deref(e, target_slot);
-    e.call(NI_AV_OBJECT_ATTACH_PROPERTY, &args![target, property]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_9410,
+        crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(
+            e,
+            crate::word_as(target),
+            crate::word_as(property)
+        )
+    );
 }
 
 /// Builds the translation `(x, y, z)` and sets it on the object in `target_slot`.

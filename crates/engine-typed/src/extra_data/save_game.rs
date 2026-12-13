@@ -77,8 +77,6 @@ const NAME_SLOT: u32 = 0x130;
 /// loaders and constructors, the cell's and world space's calls, the reference's.
 const LIST_COUNT: u32 = 0x005a_e380;
 const TELEPORT_SAVE_SIZE: u32 = 0x0043_a8f0;
-const TELEPORT_SAVE: u32 = 0x0043_a930;
-const TELEPORT_LOAD: u32 = 0x0043_a9a0;
 const TELEPORT_NEW: u32 = 0x0043_a160;
 const TOPIC_CHECK: u32 = 0x0096_11e0;
 const CELL_REMOVE_REFERENCE: u32 = 0x0054_ca90;
@@ -534,7 +532,14 @@ pub fn save_game(e: &mut Engine, this: u32, flags: u32, reference: u32) {
                 write_value(e, type_byte, 1);
                 let teleport = cast_extra(e, extra, RTTI_EXTRA_TELEPORT);
                 let data = word_at(e, teleport, EXTRA_PAYLOAD);
-                e.call(TELEPORT_SAVE, &args![data]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_a930,
+                    crate::cell_refs::reference_lifecycle::door_teleport_data_save_game(
+                        e,
+                        crate::word_as(data)
+                    )
+                );
             }
             // The item dropper and the head track target: the form's id (0 for none).
             0x39 | 0x46 => {
@@ -754,7 +759,14 @@ pub fn load_game(e: &mut Engine, this: u32, flags: u32, _unused: u32, reference:
                 let data = new_object(e, 0x20, |e, block| {
                     e.call(TELEPORT_NEW, &args![block]).u32()
                 });
-                e.call(TELEPORT_LOAD, &args![data]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_a9a0,
+                    crate::cell_refs::reference_lifecycle::door_teleport_data_load_game(
+                        e,
+                        crate::word_as(data)
+                    )
+                );
                 typed_call!(FAMILY, 0x0041_9120, access::set_teleport(e, this, data));
             }
             // The scale: a float saved before version 0x43 under change flag 0x10.

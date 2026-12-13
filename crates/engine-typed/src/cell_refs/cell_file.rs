@@ -104,7 +104,6 @@ const CELL_LOADED_VISIBLE_DISTANT: u32 = 0xaa;
 /// The cell's step before the unload, its land and the land's setter, the step for a base form of
 /// type 0x23 with the flag `0x40000000` (`00452440`).
 const CELL_BEFORE_UNLOAD: u32 = 0x0055_76c0;
-const CELL_GET_LAND: u32 = 0x0054_6fb0;
 const CELL_DROP_TYPE_23: u32 = 0x0055_8ba0;
 /// The list's removal of an item (`(node, &item)`) and of its head.
 const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
@@ -619,7 +618,12 @@ pub fn unload_temp_data(e: &mut Engine, this: u32) {
     e.call(LOADER_SET_FLAG, &args![loader, saved]);
     lock_leave(e, this);
 
-    let land = e.call(CELL_GET_LAND, &args![this]).u32();
+    let land = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_6fb0,
+        crate::cell_refs::reference_lifecycle::tes_object_cell_get_land(e, crate::word_as(this))
+    )
+    .addr();
     if land != 0 {
         let file = get_file(e, land, ANY_FILE);
         if file == 0 || is_master(e, file) {

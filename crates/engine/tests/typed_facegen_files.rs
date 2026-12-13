@@ -1467,6 +1467,7 @@ fn facegen_files_bs_open_for_read() {
         words.push(case.word(4));
         words
     }))
+    .goes_by_address(&[0x0044_b0f0, 0x0044_b180])
     .run()
     .assert_same();
 }
@@ -1480,6 +1481,7 @@ fn facegen_files_bs_close_game_file() {
             game_file(e, BS_VTABLE, case.word(0), case.word(1), b"FREGM002");
             vec![OBJECT]
         }))
+        .goes_by_address(&[0x0044_b180])
         .run()
         .assert_same();
 }

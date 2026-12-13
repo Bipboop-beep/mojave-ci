@@ -322,7 +322,15 @@ pub fn tes_object_refr_set_3d(e: &mut Engine, this: Ptr, new_node: u32, log_unlo
                     crate::word_as(f.at(-0x4c))
                 )
             );
-            e.call(0x0043_fa80, &args![new_node, f.at(-0x3c)]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_fa80,
+                crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+                    e,
+                    crate::word_as(new_node),
+                    crate::word_as(f.at(-0x3c))
+                )
+            );
             typed_call!(
                 crate::animation::FAMILY,
                 0x0044_0490,

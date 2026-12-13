@@ -781,7 +781,8 @@ pub fn queued_reference_attach_distant_3d(e: &mut Engine, this: Ptr<QueuedRefere
         let orientation = e
             .call(REFERENCE_GET_ORIENTATION, &args![reference, buffer])
             .u32();
-        fn_0043fa80(e, node, Ptr::new(orientation));
+        e.inline_helper()
+            .call(0x0043_fa80, &args![node, orientation]);
     });
     let scale = e.call(REFERENCE_GET_SCALE, &args![reference]).f32();
     e.call(0x0044_0490, &args![node, scale]);
@@ -809,7 +810,7 @@ pub fn queued_reference_attach_distant_3d(e: &mut Engine, this: Ptr<QueuedRefere
         e.call(TASK_POINTER_ASSIGN, &args![slot, task]);
         let task = ni_pointer_value(e, slot);
         let loader = e.global::<u32>(MODEL_LOADER);
-        fn_00440710(e, Ptr::new(loader), Ptr::new(task));
+        e.inline_helper().call(0x0044_0710, &args![loader, task]);
     }
 }
 

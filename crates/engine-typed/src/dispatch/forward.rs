@@ -1167,10 +1167,14 @@ pub fn forward_free(e: &mut Engine, block: u32) {
 // Typed from 004eeae0
 pub fn forward_to_member_member_set(e: &mut Engine, this: Ptr, value: u32) {
     const OFFSET: u32 = 0x5c;
-    const FORWARD_TO_MEMBER_MEMBER_SET_TARGET: u32 = 0x0043_ba10;
-    e.call(
-        FORWARD_TO_MEMBER_MEMBER_SET_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), value],
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_ba10,
+        crate::cell_refs::reference_lifecycle::modelloader_initialize(
+            e,
+            crate::word_as(this.addr().wrapping_add(OFFSET)),
+            crate::word_as(value)
+        )
     );
 }
 
@@ -5474,20 +5478,31 @@ pub fn forward_shape_create_clone(e: &mut Engine, this: Ptr, process: u32) -> u3
 
 // Typed from 00c64da0
 pub fn attach_point_pair_set_first(e: &mut Engine, this: Ptr, source: Ptr) -> u32 {
-    const ATTACH_POINT_PAIR_SET_FIRST_TARGET: u32 = 0x0043_ba10;
-    e.call(ATTACH_POINT_PAIR_SET_FIRST_TARGET, &args![this, source])
-        .u32()
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_ba10,
+        crate::cell_refs::reference_lifecycle::modelloader_initialize(
+            e,
+            crate::word_as(this),
+            crate::word_as(source)
+        )
+    )
+    .addr()
 }
 
 // Typed from 00c64dc0
 pub fn attach_point_pair_set_second(e: &mut Engine, this: Ptr, source: Ptr) -> u32 {
     const OFFSET: u32 = 4;
-    const ATTACH_POINT_PAIR_SET_SECOND_TARGET: u32 = 0x0043_ba10;
-    e.call(
-        ATTACH_POINT_PAIR_SET_SECOND_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), source],
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_ba10,
+        crate::cell_refs::reference_lifecycle::modelloader_initialize(
+            e,
+            crate::word_as(this.addr().wrapping_add(OFFSET)),
+            crate::word_as(source)
+        )
     )
-    .u32()
+    .addr()
 }
 
 // Typed from 00c65160

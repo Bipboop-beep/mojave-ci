@@ -3020,6 +3020,7 @@ mod blend_area {
                 }
                 bip_setup(e, value, body, predicate != 0, c_word, update)
             })
+            .goes_by_address(&[0x0056_0c20])
             .run()
             .assert_same();
         }

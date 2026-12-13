@@ -8070,6 +8070,7 @@ fn ob_clone_3d() {
             set_ob_answer(e, 0x0048_95b0, path);
             vec![this, reference, case.word(4)]
         })
+        .goes_by_address(&[0x0043_fa80, 0x0044_7010])
         .run()
         .assert_same();
 }

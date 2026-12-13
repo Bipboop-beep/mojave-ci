@@ -32,10 +32,9 @@ use crate::world::{
 use engine_typed::distant_terrain::calls::{
     ADDITIONAL_DATA_SET_BLOCK, ADDITIONAL_DATA_SET_BLOCK_COUNT, ADDITIONAL_DATA_SET_STREAM,
     BOUND_CONSTRUCT, BS_FILE_READ, DESTROY_ELEMENTS, DISTANT_TREE_CONSTRUCT, FILE_FINDER_GET_FILE,
-    FILE_FINDER_GET_FILE_OV2, GEOMETRY_DATA_SET_SHARED, NI_AV_OBJECT_ATTACH_PROPERTY,
-    NI_TRI_SHAPE_DATA_CONSTRUCT, PRINT_WARNING, QUEUED_FILE_CANCEL, QUEUED_FILE_CHECK_FINISHED,
-    QUEUED_FILE_DONE, QUEUED_FILE_ENTRY_CONSTRUCT, QUEUED_FILE_ENTRY_DESTRUCT,
-    QUEUED_FILE_ENTRY_FIND_FILE_ENTRY, QUEUED_FILE_ENTRY_SET_FILE_NAME,
+    FILE_FINDER_GET_FILE_OV2, GEOMETRY_DATA_SET_SHARED, NI_TRI_SHAPE_DATA_CONSTRUCT, PRINT_WARNING,
+    QUEUED_FILE_CANCEL, QUEUED_FILE_CHECK_FINISHED, QUEUED_FILE_DONE, QUEUED_FILE_ENTRY_CONSTRUCT,
+    QUEUED_FILE_ENTRY_DESTRUCT, QUEUED_FILE_ENTRY_FIND_FILE_ENTRY, QUEUED_FILE_ENTRY_SET_FILE_NAME,
     RESIZABLE_TRI_SHAPE_CONSTRUCT, SECURITY_CHECK_COOKIE, SET_DATA_STREAM_COUNT,
     SHADER_MANAGER_PREPARE_OBJECT, SHADER_PROPERTY_TYPE,
 };
@@ -2757,6 +2756,7 @@ fn attaches_tree_geometry_and_shader_buffers_once_then_hides_queued_ids() {
     .expect_stops(|case| case.word(0) >= 4)
     .setup(move |e, case| {
         let world = World::new(e);
+        crate::node_pool(e);
         let this = world.trees[0];
         let mode = case.word(0);
         e.set(this, BGSDistantTreeBlock::loaded, u8::from(mode != 0));
@@ -2847,18 +2847,6 @@ fn attaches_tree_geometry_and_shader_buffers_once_then_hides_queued_ids() {
         e.register(DISTANT_TREE_CONSTRUCT, |e, a| {
             shader_property(e, a[0], 4);
             a[0].into_ret()
-        });
-        e.register(NI_AV_OBJECT_ATTACH_PROPERTY, |e, a| {
-            let geometry = a[0];
-            let property = a[1];
-            let item = storage(e, 12);
-            e.mem.set_u32(item, e.mem.u32(geometry + 0x24));
-            e.mem.set_u32(item + 8, property);
-            e.mem.set_u32(geometry + 0x24, item);
-            let count = e.mem.u32(geometry + 0x2c);
-            e.mem.set_u32(geometry + 0x2c, count + 1);
-            e.mem.set_u32(property + 4, e.mem.u32(property + 4) + 1);
-            Ret::default()
         });
         e.register(SHADER_MANAGER_PREPARE_OBJECT, |e, a| {
             assert_eq!(&a[1..], &[0, 0]);

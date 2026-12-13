@@ -137,8 +137,6 @@ const LIST_REMOVE_AFTER: u32 = 0x0090_5330;
 const STRING_SET: u32 = 0x0040_37f0;
 /// The empty C string `ExtraActivateRef`'s constructor sets its text to.
 const EMPTY_STRING: u32 = 0x0101_1584;
-/// The rag doll data's destructor body and compare (`thiscall(data, other)`).
-const RAG_DOLL_DATA_COMPARE: u32 = 0x004d_9780;
 /// The master file log (`cdecl(format, id)`) with its four messages.
 const LOG_MESSAGE: u32 = 0x005b_5e40;
 const MESSAGE_DECAL_NOT_FOUND: u32 = 0x0101_5cf8;
@@ -153,8 +151,6 @@ const LEV_CREA_SETTINGS: u32 = 0x0118_4ab0;
 const LEV_CREA_NONE: u32 = 4;
 /// The `float` the distant data's land normal has as its z.
 const DISTANT_NORMAL_Z: u32 = 0x0101_45a8;
-/// The saved animation's and havok data's buffer release (`thiscall(extra)`).
-const SAVED_DELETE_BUFFER: u32 = 0x0043_5c10;
 /// A reference's extra list (`005d43c0` in place).
 const REFERENCE_EXTRA_LIST: u32 = 0x44;
 
@@ -346,7 +342,15 @@ pub fn rag_doll_compare(e: &mut Engine, this: u32, other: u32) -> bool {
     if mine == 0 {
         return theirs != 0;
     }
-    e.call(RAG_DOLL_DATA_COMPARE, &args![mine, theirs]).bool()
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004d_9780,
+        crate::cell_refs::reference_lifecycle::rag_doll_data_compare(
+            e,
+            crate::word_as(mine),
+            crate::word_as(theirs)
+        )
+    )
 }
 
 // Typed from 00432e60
@@ -1565,7 +1569,14 @@ pub(super) fn construct_at(e: &mut Engine, construct: u32, block: u32, words: &[
 /// `ExtraSavedAnimation`'s destructor: its buffer released (`00435c10`).
 pub fn saved_animation_drop(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, VTABLE_SAVED_ANIMATION);
-    e.call(SAVED_DELETE_BUFFER, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_5c10,
+        crate::cell_refs::reference_lifecycle::extra_saved_animation_delete_buffer(
+            e,
+            crate::word_as(this)
+        )
+    );
     extra_drop(e, this);
 }
 
@@ -1573,6 +1584,13 @@ pub fn saved_animation_drop(e: &mut Engine, this: u32) {
 /// `ExtraSavedHavokData`'s destructor: its buffer released (`00435c10`).
 pub fn saved_havok_drop(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, VTABLE_SAVED_HAVOK_DATA);
-    e.call(SAVED_DELETE_BUFFER, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_5c10,
+        crate::cell_refs::reference_lifecycle::extra_saved_animation_delete_buffer(
+            e,
+            crate::word_as(this)
+        )
+    );
     extra_drop(e, this);
 }

@@ -109,8 +109,6 @@ const PLAY_HIT_SPURT: u32 = 0x0068_90b0;
 const PICK_CONSTRUCT: u32 = 0x004a_3c20;
 const PICK_SET_START: u32 = 0x004a_3da0;
 const PICK_SET_END: u32 = 0x004a_3eb0;
-const PICK_SET_FILTER: u32 = 0x004a_3f70;
-const PICK_RECORD_NORMAL: u32 = 0x004a_3970;
 const TES_CELL_AT_POINT: u32 = 0x0045_19d0;
 const REFERENCE_FORM_TEST: u32 = 0x004a_1060;
 const DECAL_FIELD_FLOAT_A: u32 = 0x004a_41c0;
@@ -1012,7 +1010,15 @@ fn second_hit_decal(
         )
     );
     let filter_word = e.mem.u32(filter);
-    e.call(PICK_SET_FILTER, &args![pick, filter_word]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3f70,
+        crate::cell_refs::reference_lifecycle::initialize_frame_bytes(
+            e,
+            crate::word_as(pick),
+            crate::word_as(filter_word)
+        )
+    );
     e.call(PICK_SET_START, &args![pick, point]);
     e.call(PICK_SET_END, &args![pick, ray_end]);
     let collector = f.at(0x700);
@@ -1052,7 +1058,15 @@ fn second_hit_decal(
             let normal = f.at(0x744);
             new_point(e, normal);
             let record = pick_result(e, pick, index);
-            e.call(PICK_RECORD_NORMAL, &args![normal, record]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_3970,
+                crate::cell_refs::reference_lifecycle::bgsdecalmanager_initialize(
+                    e,
+                    crate::word_as(normal),
+                    crate::word_as(record)
+                )
+            );
             let node_word = typed_call!(
                 dispatch::FAMILY,
                 0x0043_b540,

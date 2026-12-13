@@ -81,7 +81,6 @@ const TELEPORT_POSITION: u32 = 0x0071_7e50;
 const TELEPORT_WORLD_SPACE: u32 = 0x0043_a320;
 /// The cell's land, the land's height at a point (`thiscall(land, point, out)`) and the cell's
 /// water height (`ST0`).
-const CELL_LAND: u32 = 0x0054_6fb0;
 const LAND_HEIGHT: u32 = 0x0053_f180;
 const CELL_WATER_HEIGHT: u32 = 0x0054_71e0;
 /// A point's z, and a vector's size.
@@ -368,7 +367,15 @@ pub fn determine_coc_placement(e: &mut Engine, this: u32, out_position: u32, out
         }
     }
     if !is_interior(e, this) {
-        let land = e.call(CELL_LAND, &args![this]).u32();
+        let land = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_6fb0,
+            crate::cell_refs::reference_lifecycle::tes_object_cell_get_land(
+                e,
+                crate::word_as(this)
+            )
+        )
+        .addr();
         if land != 0 {
             raise_to_ground(e, this, land, out_position);
         }

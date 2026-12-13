@@ -856,6 +856,7 @@ fn script_get_los_condition_function_is_the_translation() {
         set_answer(e, 0x0055_d520, BASE);
         vec![reference, target, 0, result(e)]
     })
+    .goes_by_address(&[0x004a_3f70])
     .run()
     .assert_same();
 }

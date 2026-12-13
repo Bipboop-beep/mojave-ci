@@ -4737,8 +4737,6 @@ const XD_NOTED: &[u32] = &[
     0x0058_f4c0,
     0x0068_0890,
     0x0043_6f80,
-    0x0043_8f50,
-    0x0043_9120,
     0x004a_4d40,
     0x0047_0470,
     0x0090_5820,
@@ -7175,17 +7173,13 @@ const XF_NOTED: &[u32] = &[
     0x004f_6320,
     0x004f_6600,
     0x005a_e3d0,
-    0x004d_9330,
     0x0043_a160,
     0x0043_8bb0,
     0x0058_9450,
     0x0068_0890,
-    0x0043_8f50,
     0x00c3_35d0,
     0x0067_c690,
-    0x0043_a4e0,
     0x0043_8ca0,
-    0x0043_8fc0,
     0x0069_dfd0,
     0x0067_dd20,
     0x004a_4e90,
@@ -7500,6 +7494,7 @@ fn xf_load_chunk() {
     .goes_by_address(&[0x0096_a2d0])
     .goes_by_address(&[0x0060_ce80])
     .goes_by_address(&[0x0067_c690])
+    .goes_by_address(&[0x0040_1680])
     .goes_by_address(&[
         0x0047_26b0,
         0x0047_26f0,
@@ -7822,6 +7817,8 @@ const XE_CELL: u32 = CONTROL + 0x344;
 /// reference's `TESChildCell` slot 0.
 const XE_SLOT_FN: u32 = 0x00ff_c300;
 const XE_CELL_FN: u32 = 0x00ff_c304;
+/// A slot answering 0.
+const XE_ZERO_FN: u32 = 0x00ff_c308;
 
 /// What the part 2 range calls by address in other units: each a stand-in that counts (the
 /// `NiPointer` assignment, the editor id's string, the packages' and ragdolls' callees, the list
@@ -7832,13 +7829,14 @@ const XE_NOTED: &[u32] = &[
     0x0040_37d0,
     0x0040_37f0,
     0x0067_4d70,
-    0x004d_9800,
     0x004d_9670,
-    0x004d_9330,
     0x005a_e3d0,
     0x009e_ba00,
     0x0047_02f0,
     XE_SLOT_FN,
+    0x004d_9bd0,
+    0x004d_a010,
+    0x004d_a340,
 ];
 
 /// The cell `SetStartingWorldOrCellForRef`'s reference answers: none (0), an exterior cell with a
@@ -9404,7 +9402,34 @@ fn xe_set_rag_doll_data() {
         extra_data::packages::set_rag_doll_data(u32, u32)
     ))
     .goes_by_address(BATCH_NATIVES)
-    .xd_setter(0x14, XD_VALUES)
+    .extra_data_case()
+    .max_cases(EXTRA_SEEDS.len() * 3)
+    .inputs(&[Input::Of(EXTRA_SEEDS), Input::Of(&[0, 1, 2])])
+    .setup(|e, case| {
+        let w = xd_world(e, case.word(0));
+        // A placed extra's data has no bones or two, which the update reads again or builds.
+        let placed = place_kind(e, &w, case.word(0), 0x14);
+        if placed != 0 {
+            let data = xr_rag_doll(e, case.word(0) % 2 * 2, 1, 3.0);
+            e.mem.set_u32(placed + 0xc, data);
+        }
+        // The reference the data is read from: none; one whose slots answer itself (a root that is
+        // an actor); one whose slots answer 0 (no root).
+        let reference = match case.word(1) {
+            0 => 0,
+            1 => xe_object(e),
+            _ => {
+                let reference = xe_object(e);
+                let vtable = e.mem.u32(reference);
+                for slot in (0..0x200).step_by(4) {
+                    e.mem.set_u32(vtable + slot, XE_ZERO_FN);
+                }
+                e.register(XE_ZERO_FN, |_, _| ret(0));
+                reference
+            }
+        };
+        vec![w.list, reference]
+    })
     .run()
     .assert_same();
 }
@@ -11740,7 +11765,7 @@ fn xp_guard_two_words() {
 /// hits' `AddHit` and `GetHitCount`, the saved buffers' warning, `DeleteBuffer` and loaders, the
 /// flags record's member, the actor cause's handle, the destructors of `ExtraLock`,
 /// `ExtraTeleport`, `ExtraScript`, `ExtraTresPassPackage` and `ExtraHeadingTarget`).
-const XQ_NOTED: &[u32] = &[0x0043_5d40, 0x0084_5cc0, 0x0043_5c10];
+const XQ_NOTED: &[u32] = &[0x0043_5d40, 0x0084_5cc0];
 
 /// The part 4 range's stand-ins (`xd_stand_ins` holds them): the counted callees and the
 /// constructors of the saved animation and havok data and the friend hits, each giving its type.
@@ -13686,7 +13711,7 @@ fn xs_stand_ins(e: &mut Engine) {
         ($f:ident: $($a:expr),* $(,)?) => { $( e.register($a, $f::<$a>); )* };
     }
     with!(xs_hit:
-        0x0043_a8f0, 0x0043_a930, 0x0043_a9a0, 0x0083_f280, 0x0083_f3e0, 0x0083_f680, 0x0042_5ff0,
+        0x0043_a8f0, 0x0083_f280, 0x0083_f3e0, 0x0083_f680, 0x0042_5ff0,
         0x0054_ca90, 0x0054_8230, 0x005f_36f0, 0x0056_7490, 0x0086_5e70,
         0x0086_5f20, 0x0086_5ff0, 0x0086_5f60, 0x0086_5db0, 0x0086_5df0, 0x0086_cf00, 0x0084_5cc0,
         0x005a_e3d0, 0x009a_5f90, 0x009a_5ff0, 0x0043_5e40, 0x005a_9db0, 0x005a_9f20, 0x005a_8b80,
@@ -13708,7 +13733,6 @@ fn xs_stand_ins(e: &mut Engine) {
         0x0082_5a10 => 0x32, 0x0082_5ea0 => 0x33,
         0x0043_6cb0 => 0x5e,
         0x0043_7440 => 0x73,
-        0x0043_7c40 => 0x8b,
     }
     // A package's procedure type: none or all ones (the same address as the topic's check).
     e.register(0x0096_11e0, xs_none_or_all::<0x0096_11e0>);
@@ -13942,6 +13966,14 @@ fn xs_world(e: &mut Engine, seed: u32, buffered: bool) -> [u32; 3] {
                     next = node;
                 }
                 e.mem.set_u32(x + 0xc, next);
+            }
+            // A teleport's data of its own (position, rotation and the linked door at +0: none or
+            // a block of the pool, whose word at +0xc the save writes as the door's id).
+            0x2b if e.mem.u32(x + 0xc) != 0 => {
+                let data = xd_block(e, 0x20, d.next(0x100));
+                let door = if d.next(2) == 0 { 0 } else { pick(&mut d) };
+                e.mem.set_u32(data, door);
+                e.mem.set_u32(x + 0xc, data);
             }
             0x45 | 0x7c => {
                 let elements = e.mem.alloc(0x10);
@@ -14447,8 +14479,6 @@ fn the_save_and_load_worlds_reach_every_branch() {
     missing.extend(
         [
             0x0043_a8f0u32,
-            0x0043_a930,
-            0x0043_a9a0,
             0x0083_f280,
             0x0083_f3e0,
             0x0083_f680,
@@ -14679,8 +14709,6 @@ fn xt_stand_ins(e: &mut Engine, map_step: bool) {
     }
     constructors! {
         0x0043_6cb0 => 0x5e,
-        0x0043_7510 => 0x73,
-        0x0043_7c40 => 0x8b,
     }
     e.register(0x005a_e380, |e, a| ret(e.mem.u32(a[0]) & 1));
     e.register(0x0043_7850, xt_water_update);
@@ -19019,7 +19047,6 @@ fn xr_world(e: &mut Engine, seed: u32) -> ExtraWorld {
     e.register(0x005a_e3d0, xr_adds);
     e.register(0x0047_0470, xr_empties);
     e.register(0x005a_e380, xr_count);
-    e.register(0x004d_9780, xo_data_compare);
     e.register(0x0040_48e0, |e, a| ret(u32::from(e.mem.u16(a[0] + 4))));
     e.register(XO_FORM_BY_ID, xr_lookup);
     persistence_stand_ins(e);
@@ -20269,6 +20296,28 @@ fn xr_rag_doll_data_delete() {
     .assert_same();
 }
 
+/// The rag doll data `xr_rag_doll_compare` puts on each side, by index: none; two bones; the same
+/// again in other blocks; three bones; two with another `Bip01Rot` z; two whose bones differ in
+/// their bytes; no bones; no bones again.
+const XR_RAG_DOLLS_MINE: &[u32] = &[0, 1, 6];
+const XR_RAG_DOLLS_THEIRS: &[u32] = &[0, 1, 2, 3, 4, 5, 6, 7];
+
+/// A `RagDollData` of `count` bones (a pattern of `salt`) and `Bip01Rot` (1, 2, `z`).
+fn xr_rag_doll(e: &mut Engine, count: u32, salt: u32, z: f32) -> u32 {
+    let data = xd_block(e, 0x14, 0);
+    e.mem.set_u8(data, count as u8);
+    let bones = if count == 0 {
+        0
+    } else {
+        xd_block(e, count * 0x1c, salt)
+    };
+    e.mem.set_u32(data + 4, bones);
+    for (i, v) in [1.0f32, 2.0, z].into_iter().enumerate() {
+        e.mem.set_u32(data + 8 + 4 * i as u32, v.to_bits());
+    }
+    data
+}
+
 #[test]
 fn xr_rag_doll_compare() {
     Diff::new(entry!(
@@ -20277,11 +20326,11 @@ fn xr_rag_doll_compare() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xo_case(0x0043_2dd0)
-    .max_cases(XO_WHICH.len() * 9)
+    .max_cases(XO_WHICH.len() * XR_RAG_DOLLS_MINE.len() * XR_RAG_DOLLS_THEIRS.len())
     .inputs(&[
         Input::Of(XO_WHICH),
-        Input::Of(&[0, 1, 2]),
-        Input::Of(&[0, 1, 2]),
+        Input::Of(XR_RAG_DOLLS_MINE),
+        Input::Of(XR_RAG_DOLLS_THEIRS),
     ])
     .setup(|e, case| {
         xr_world(e, 5);
@@ -20294,10 +20343,16 @@ fn xr_rag_doll_compare() {
         if which == 1 {
             xo_refuse(e, other);
         }
-        // The data: none, or one whose first word's low bit is 0 or 1 (the data compare's answer).
-        let data = [0, xo_object(e, 0x40, 0), xo_object(e, 0x40, 0)];
-        e.mem.set_u32(data[1], 0);
-        e.mem.set_u32(data[2], 1);
+        let data = [
+            0,
+            xr_rag_doll(e, 2, 1, 3.0),
+            xr_rag_doll(e, 2, 1, 3.0),
+            xr_rag_doll(e, 3, 1, 3.0),
+            xr_rag_doll(e, 2, 1, 3.5),
+            xr_rag_doll(e, 2, 2, 3.0),
+            xr_rag_doll(e, 0, 1, 3.0),
+            xr_rag_doll(e, 0, 1, 3.0),
+        ];
         e.mem.set_u32(this + 0xc, data[a as usize]);
         e.mem.set_u32(other + 0xc, data[b as usize]);
         vec![this, if which == 0 { 0 } else { other }]
@@ -21737,3 +21792,6 @@ fn joined_nodes(e: &mut Engine) {
         a[0].into_ret()
     });
 }
+
+#[path = "typed_cell_refs/reference_lifecycle.rs"]
+mod reference_lifecycle;

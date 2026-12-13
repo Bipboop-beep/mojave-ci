@@ -310,7 +310,6 @@ pub fn process_impacts(e: &mut Engine, this: Ptr) -> bool {
 const PAUSE_OWNER: u32 = 0x011d_e45c;
 /// `FindFirstCollisionObject` (`004b5260`, Xbox PDB): `cdecl`, one word.
 const FIND_FIRST_COLLISION_OBJECT: u32 = 0x004b_5260;
-const SET_LOCAL_ROTATE: u32 = 0x0043_fa80;
 /// `bhkWorld::SetMotion` (`00c6a350`), `bhkWorld::UpdatePosition` (`00c69f50`), Xbox PDB,
 /// and `00c6a3d0`, `00c6a0b0` (unnamed, `bhkworld.obj`): `cdecl`, five, three, four and
 /// four words.
@@ -387,7 +386,6 @@ const MATRIX_MULTIPLY: u32 = 0x0043_f8d0;
 const MATRIX_COLUMN: u32 = 0x0043_9f50;
 const RAY_SET_START: u32 = 0x004a_3da0;
 const RAY_SET_END: u32 = 0x007f_68a0;
-const RAY_SET_FILTER: u32 = 0x004a_3f70;
 /// `GetAVObjectForCollidable` (`004b5820`, Xbox PDB): `cdecl`, one word.
 const AV_OBJECT_FOR_COLLIDABLE: u32 = 0x004b_5820;
 const HINGE_CREATE_DATA: u32 = 0x00cb_dcb0;
@@ -398,7 +396,6 @@ const TRANSFORM_FROM: u32 = 0x0063_2b40;
 const RENORMALIZE: u32 = 0x00cb_2fc0;
 /// `00553fc0` (unnamed): `cdecl` (vector, point); `0062aea0` (unnamed): `thiscall`,
 /// normalizes the vector.
-const VECTOR_FROM: u32 = 0x0055_3fc0;
 const VECTOR_NORMALIZE: u32 = 0x0062_aea0;
 /// `00524c40` (unnamed, `tesobjectweap`): `thiscall`, two words (`RET 8`); the
 /// transform applied to a point.
@@ -1042,7 +1039,7 @@ fn cut_limb_body(e: &mut Engine, this: Ptr, in_vats: bool) -> CutEnd {
             e.vcall(world, 0xd0, &args![limb, 1u32, 0u32, 0u32, 1u32]);
         }
         typed_call!(crate::animation::FAMILY, 0x0044_0460, crate::animation::bone::set_translate(e, crate::word_as(limb), crate::word_as(ZERO_POINT)));
-        e.call(SET_LOCAL_ROTATE, &args![limb, IDENTITY_ROTATION]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_fa80, crate::cell_refs::reference_lifecycle::modelloader_initialize_count(e, crate::word_as(limb), crate::word_as(IDENTITY_ROTATION)));
         if skin != 0 && typed_call!(crate::multibound::FAMILY, 0x0045_bc00, crate::multibound::getters::node_child(e, crate::word_as(skin), 0u32)) != 0 {
             let placed = at(0xd4);
             let first = typed_call!(crate::dispatch::FAMILY, 0x0043_b4a0, crate::dispatch::scene::child(e, crate::word_as(skin), 0u32)).addr();
@@ -1073,7 +1070,7 @@ fn cut_limb_body(e: &mut Engine, this: Ptr, in_vats: bool) -> CutEnd {
             let first = typed_call!(crate::dispatch::FAMILY, 0x0043_b4a0, crate::dispatch::scene::child(e, crate::word_as(skin), 0u32)).addr();
             typed_call!(crate::animation::FAMILY, 0x0044_0460, crate::animation::bone::set_translate(e, crate::word_as(first), crate::word_as(placed + 0x24)));
             let first = typed_call!(crate::dispatch::FAMILY, 0x0043_b4a0, crate::dispatch::scene::child(e, crate::word_as(skin), 0u32)).addr();
-            e.call(SET_LOCAL_ROTATE, &args![first, placed]);
+            engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_fa80, crate::cell_refs::reference_lifecycle::modelloader_initialize_count(e, crate::word_as(first), crate::word_as(placed)));
             let scale = x87_quiet_bits(e.mem.u32(placed + 0x30));
             let first = typed_call!(crate::dispatch::FAMILY, 0x0043_b4a0, crate::dispatch::scene::child(e, crate::word_as(skin), 0u32)).addr();
             typed_call!(crate::animation::FAMILY, 0x0044_0490, crate::animation::bone::set_scale(e, crate::word_as(first), crate::word_as(scale)));
@@ -1338,7 +1335,15 @@ fn hinge_and_test(
     e.call(MATRIX_COLUMN, &args![transform, 1u32, column]);
     let axis = at(0x6f0);
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, axis));
-    e.call(VECTOR_FROM, &args![axis, column]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_3fc0,
+        crate::cell_refs::reference_lifecycle::tesobjectcell_initialize(
+            e,
+            crate::word_as(axis),
+            crate::word_as(column)
+        )
+    );
     e.call(VECTOR_NORMALIZE, &args![axis]);
     let node_transform = at(0x724);
     let own_node = e.vcall(p, 0x1d0, &[]).u32();
@@ -1458,7 +1463,15 @@ fn hinge_and_test(
         )
     );
     let filter_word = e.mem.u32(filter);
-    e.call(RAY_SET_FILTER, &args![ray, filter_word]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3f70,
+        crate::cell_refs::reference_lifecycle::initialize_frame_bytes(
+            e,
+            crate::word_as(ray),
+            crate::word_as(filter_word)
+        )
+    );
     e.call(RAY_SET_START, &args![ray, position]);
     e.call(RAY_SET_END, &args![ray, end]);
     let collector = at(0xc00);

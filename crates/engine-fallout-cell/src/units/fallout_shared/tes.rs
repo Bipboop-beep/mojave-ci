@@ -464,7 +464,7 @@ pub fn tes_tes(
     e.call(0x0045_0680, &engine_core::args![product]);
     let value = setting_float(e, SETTING_PHYSICS_DAMAGE_1_MASS);
     e.call(0x0045_0690, &engine_core::args![value]);
-    fn_004506b0(e);
+    e.inline_helper().call(0x0045_06b0, &args![]);
     fn_004504f0(e, 6, 0.0);
     let minus_one: f32 = e.global(0x0101_2054);
     fn_004504f0(e, 7, minus_one);
@@ -922,12 +922,12 @@ pub fn fn_004506a0(e: &mut Engine, callback: u32) {
 /// and 10 from `fLODFadeOutMultObjects`.
 pub fn fn_004506b0(e: &mut Engine) {
     let items = setting_float(e, SETTING_LOD_FADE_OUT_MULT_ITEMS);
-    fn_004504f0(e, 2, items);
+    e.inline_helper().call(0x0045_04f0, &args![2u32, items]);
     let actors = setting_float(e, SETTING_LOD_FADE_OUT_MULT_ACTORS);
-    fn_004504f0(e, 3, actors);
+    e.inline_helper().call(0x0045_04f0, &args![3u32, actors]);
     let objects = setting_float(e, SETTING_LOD_FADE_OUT_MULT_OBJECTS);
-    for index in [0, 1, 4, 5, 8, 10] {
-        fn_004504f0(e, index, objects);
+    for index in [0u32, 1, 4, 5, 8, 10] {
+        e.inline_helper().call(0x0045_04f0, &args![index, objects]);
     }
 }
 

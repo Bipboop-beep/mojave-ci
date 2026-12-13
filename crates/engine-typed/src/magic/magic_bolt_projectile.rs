@@ -79,7 +79,6 @@ const SET_WIREFRAME: u32 = 0x00b6_b910;
 const WORLD_SET_MOTION: u32 = 0x00c6_a350;
 const WORLD_REMOVE_OBJECTS: u32 = 0x00c6_9ee0;
 const WORLD_UPDATE_POSITION: u32 = 0x00c6_9f50;
-const NODE_SET_ROTATE: u32 = 0x0043_fa80;
 const ADD_EXTRA_DATA: u32 = 0x00a5_bc40;
 const BSX_FLAGS_CONSTRUCTOR: u32 = 0x00c4_2f70;
 const MATRIX_FROM_ANGLES: u32 = 0x00a5_9660;
@@ -1066,7 +1065,15 @@ pub fn magic_bolt_projectile_init_3d(e: &mut Engine, this: Ptr) {
             0x0055_9450,
             leaf::word_at_0(e, base.wrapping_add(0xb4))
         );
-        e.call(NODE_SET_ROTATE, &args![node, matrix]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_fa80,
+            crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+                e,
+                crate::word_as(node),
+                crate::word_as(matrix)
+            )
+        );
     });
     let node = typed_call!(
         leaf::FAMILY,
@@ -1186,7 +1193,15 @@ pub fn fn_00812700(e: &mut Engine, this: Ptr, time: f32, segment: u32) {
             ],
         );
         aim_matrix(e, matrix, difference);
-        e.call(NODE_SET_ROTATE, &args![node, matrix]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_fa80,
+            crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+                e,
+                crate::word_as(node),
+                crate::word_as(matrix)
+            )
+        );
     });
 }
 
@@ -1322,7 +1337,15 @@ pub fn magic_bolt_projectile_post_process(e: &mut Engine, this: Ptr) -> bool {
                 0x0055_9450,
                 leaf::word_at_0(e, base.wrapping_add(0xb4))
             );
-            e.call(NODE_SET_ROTATE, &args![node, matrix]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_fa80,
+                crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+                    e,
+                    crate::word_as(node),
+                    crate::word_as(matrix)
+                )
+            );
         });
     }
     e.with_stack(0x0c, |e, update| {
@@ -1708,7 +1731,15 @@ fn aim_bolt(e: &mut Engine, this: Ptr, time: f32, head: [u32; 3]) {
                 0x0055_9450,
                 leaf::word_at_0(e, base.wrapping_add(0xb4))
             );
-            e.call(NODE_SET_ROTATE, &args![node, matrix]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_fa80,
+                crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+                    e,
+                    crate::word_as(node),
+                    crate::word_as(matrix)
+                )
+            );
         } else if typed_call!(
             crate::ai::FAMILY,
             0x0093_06d0,

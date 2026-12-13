@@ -86,7 +86,6 @@ const POINT_OP_4A0BD0: u32 = 0x004a_0bd0;
 const POINT_OP_439EF0: u32 = 0x0043_9ef0;
 const MATRIX_MAKE_Y_ROTATION: u32 = 0x0043_f850;
 const MATRIX_TIMES_POINT: u32 = 0x004b_4500;
-const NODE_SET_ROTATE: u32 = 0x0043_fa80;
 /// Offsets in `LockPickMenu` (Xbox PDB names, PC offsets).
 const LOCK_STATE: u32 = 0x28;
 const TILES: u32 = 0x2c;
@@ -577,7 +576,15 @@ pub fn lock_pick_menu_rotate_lockpick_model(e: &mut Engine, this: Ptr, position:
                     e.mem.set_u32(rotation + 4 * word, value);
                 }
             });
-            e.call(NODE_SET_ROTATE, &args![pick, rotation]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_fa80,
+                crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+                    e,
+                    crate::word_as(pick),
+                    crate::word_as(rotation)
+                )
+            );
             typed_call!(
                 crate::scene::FAMILY,
                 0x00a5_9c60,
@@ -1334,7 +1341,15 @@ pub fn lock_pick_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
             crate::word_as(base + PICK_TRANSLATE)
         )
     );
-    e.call(NODE_SET_ROTATE, &args![pick, base + PICK_ROTATE]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_fa80,
+        crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+            e,
+            crate::word_as(pick),
+            crate::word_as(base + PICK_ROTATE)
+        )
+    );
     let block = typed_call!(
         crate::crt::FAMILY,
         0x00aa_13e0,
@@ -1378,7 +1393,15 @@ pub fn lock_pick_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
                 )
                 .addr();
                 let node = lock_model(e);
-                e.call(NODE_SET_ROTATE, &args![node, rotation]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_fa80,
+                    crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+                        e,
+                        crate::word_as(node),
+                        crate::word_as(rotation)
+                    )
+                );
             });
         });
     });
@@ -3321,7 +3344,15 @@ fn idle_new_pick(e: &mut Engine, idle: &Idle) {
         )
     );
     let child = lock_model_child(e, 1);
-    e.call(NODE_SET_ROTATE, &args![child, base + PICK_ROTATE]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_fa80,
+        crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+            e,
+            crate::word_as(child),
+            crate::word_as(base + PICK_ROTATE)
+        )
+    );
     let manager = e.mem.u32(base + PICK_ANIM_MANAGER);
     typed_call!(
         crate::animation::FAMILY,

@@ -706,7 +706,15 @@ fn place_clone(e: &mut Engine, root: u32, limb: u32, clone: u32, transforms: [u3
         0x0044_0460,
         animation::bone::set_translate(e, Ptr::new(clone), Ptr::new(transform_d + 0x24))
     );
-    e.call(0x0043_fa80, &args![clone, transform_d]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_fa80,
+        crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+            e,
+            crate::word_as(clone),
+            crate::word_as(transform_d)
+        )
+    );
     let scale = f32::from_bits(x87_quiet_bits(e.mem.u32(transform_d + 0x30)));
     typed_call!(
         animation::FAMILY,
@@ -870,12 +878,29 @@ fn sound_effects(
                 typed_call!(crt::FAMILY, 0x0040_1000, crt::crt_a::operator_new(e, 0x10)).addr();
             let object = if block != 0 {
                 let extra = typed_call!(FAMILY, 0x008b_6240, part_byte_a8(e, Ptr::new(part_data)));
-                e.call(0x004a_2c70, &args![block, created, sound, u32::from(extra)])
-                    .u32()
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004a_2c70,
+                    crate::cell_refs::reference_lifecycle::bgsdecalmanager_construct(
+                        e,
+                        crate::word_as(block),
+                        crate::word_as(created),
+                        crate::word_as(sound),
+                        crate::word_as(u32::from(extra))
+                    )
+                )
+                .addr()
             } else {
                 0
             };
-            e.call(0x004a_1a50, &args![object]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_1a50,
+                crate::cell_refs::reference_lifecycle::bgsdecalmanager_update_singleton_getter(
+                    e,
+                    crate::word_as(object)
+                )
+            );
         }
     }
 }

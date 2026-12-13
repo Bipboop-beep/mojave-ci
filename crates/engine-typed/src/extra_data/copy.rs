@@ -660,8 +660,26 @@ fn copy_by_arm(e: &mut Engine, list: u32, extra: u32, kind: u8) {
             let source = word_at(e, extra, 0x0c);
             let mut object = 0;
             if source != 0 {
-                object = new_object(e, 0xc, |e, block| e.call(0x0043_8f50, &args![block]).u32());
-                e.call(0x0043_9120, &args![object, source]);
+                object = new_object(e, 0xc, |e, block| {
+                    engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0043_8f50,
+                        crate::cell_refs::reference_lifecycle::multi_bound_marker_data_construct(
+                            e,
+                            crate::word_as(block)
+                        )
+                    )
+                    .addr()
+                });
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_9120,
+                    crate::cell_refs::reference_lifecycle::multi_bound_marker_data_copy(
+                        e,
+                        crate::word_as(object),
+                        crate::word_as(source)
+                    )
+                );
             }
             typed_call!(
                 FAMILY,

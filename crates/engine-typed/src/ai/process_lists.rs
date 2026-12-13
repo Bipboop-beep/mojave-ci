@@ -4950,7 +4950,6 @@ pub fn highest_notice_value(e: &mut Engine, this: Ptr, reference: u32, skip_foll
 const DOOR_OR_CELL_REFERENCE: u32 = 0x0056_9b80;
 const PUT_ACTOR_IN: u32 = 0x0088_d2f0;
 const SET_POSITION: u32 = 0x0057_5830;
-const AFTER_PLACEMENT: u32 = 0x0056_2020;
 const PLACEMENT_MANAGER: u32 = 0x0120_2d98;
 const MANAGER_CALL: u32 = 0x00c3_dfa0;
 
@@ -5339,7 +5338,14 @@ pub fn place_actors_in_beds_or_chairs(e: &mut Engine, this: Ptr) {
                 );
                 e.call(SET_POSITION, &args![actor, position.addr()]);
             });
-            e.call(AFTER_PLACEMENT, &args![actor]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_2020,
+                crate::cell_refs::reference_lifecycle::tes_object_refr_update_3d_position(
+                    e,
+                    crate::word_as(actor)
+                )
+            );
         }
     }
     if placed {

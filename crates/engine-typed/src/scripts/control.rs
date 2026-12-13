@@ -78,8 +78,16 @@ pub fn interpolate_vectors(e: &mut Engine, output: Ptr, a: Ptr, b: Ptr, weight: 
     const VECTOR_ONES: u32 = 0x010e_c7f0;
     const LANE_BYTES: u32 = 4;
     e.with_stack(FRAME_BYTES, |e, t| {
-        e.call(0x0056_1240, &engine_core::args![weight, t])
-            .ptr::<()>();
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_1240,
+            crate::cell_refs::reference_lifecycle::splat_first_lane(
+                e,
+                crate::word_as(weight),
+                crate::word_as(t)
+            )
+        )
+        .cast::<()>();
         for lane in 0..LANES {
             let ones = e.mem.f32(VECTOR_ONES + LANE_BYTES * lane);
             let t_lane = e.mem.f32(t.addr() + LANE_BYTES * lane);

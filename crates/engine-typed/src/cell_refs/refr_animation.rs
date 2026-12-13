@@ -148,7 +148,6 @@ const MANAGER_TYPE: u32 = 0x011f_36ac;
 const CHANGED_ANIMATION: u32 = 0x1000_0000;
 const OPEN_CLOSE_TEST: u32 = 0x0047_a490;
 const ACTION_OPEN: u32 = 8;
-const DEFAULT_OPEN: u32 = 0x0056_1d90;
 const CHANGE_FLAG_OPEN: u32 = 0x80_0000;
 const SET_OPEN_STATE: u32 = 0x0047_aec0;
 const NAME_IDLE_A: u32 = 0x0119_77d8;
@@ -922,7 +921,7 @@ fn controller_manager(e: &mut Engine, this: u32, node: u32) {
             game_update::script_blocks::has_action(e, this, ACTION_OPEN)
         ));
         if !loading(e) {
-            let default_open = e.call(DEFAULT_OPEN, &args![this]).u8();
+            let default_open = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_1d90, crate::cell_refs::reference_lifecycle::tes_object_refr_get_original_open_by_default_state(e, crate::word_as(this)));
             let changed = e.with_stack(WORD_SIZE, |e, flags| {
                 typed_call!(
                     dispatch::FAMILY,

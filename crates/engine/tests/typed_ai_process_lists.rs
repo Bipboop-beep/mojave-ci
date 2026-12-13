@@ -2906,7 +2906,6 @@ fn p2_more(e: &mut Engine) {
     e.register(0x0057_85e0, logged::<0xd3>);
     e.register(0x006d_6f80, logged::<0xd5>);
     e.register(0x0057_5830, logged::<0xd6>);
-    e.register(0x0056_2020, logged::<0xd7>);
     e.register(0x00c3_dfa0, logged::<0xd8>);
     e.register(0x008a_81e0, |e, a| {
         log_words(e, 0xda, a);

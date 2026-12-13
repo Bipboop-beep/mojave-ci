@@ -113,7 +113,6 @@ const WHEEL_NODE_NAME: u32 = 0x0107_6348;
 /// `004a0c90` (`RET 4`: a rotation by an angle), `0043fa80` (`RET 4`: the rotation set) and
 /// `004aae30` (`cdecl`: a child by name).
 const ROTATION: u32 = 0x004a_0c90;
-const SET_ROTATION: u32 = 0x0043_fa80;
 const CULLING_PUSH: u32 = 0x00c4_f270;
 const ACCUMULATE_SCENE: u32 = 0x00b6_bee0;
 const CULLING_POP: u32 = 0x00c4_f2d0;
@@ -979,7 +978,15 @@ pub fn roulette_menu_shift_wheel_texture(e: &mut Engine, this: Ptr, number: u32)
         )
         .addr();
         if wheel != 0 {
-            e.call(SET_ROTATION, &args![wheel, matrix]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_fa80,
+                crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+                    e,
+                    crate::word_as(wheel),
+                    crate::word_as(matrix)
+                )
+            );
         }
     });
 }

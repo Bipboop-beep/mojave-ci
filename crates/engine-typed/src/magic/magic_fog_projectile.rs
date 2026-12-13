@@ -79,7 +79,6 @@ const SET_WIREFRAME: u32 = 0x00b6_b910;
 const WORLD_SET_MOTION: u32 = 0x00c6_a350;
 const WORLD_REMOVE_OBJECTS: u32 = 0x00c6_9ee0;
 const WORLD_UPDATE_POSITION: u32 = 0x00c6_9f50;
-const NODE_SET_ROTATE: u32 = 0x0043_fa80;
 const MATRIX_FROM_ANGLES: u32 = 0x00a5_9660;
 const PROCESS_SELECTIVE_UPDATE: u32 = 0x00c4_b500;
 const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
@@ -563,7 +562,15 @@ pub fn magic_fog_projectile_init_3d(e: &mut Engine, this: Ptr) {
                 x87_quiet_bits(y)
             ],
         );
-        e.call(NODE_SET_ROTATE, &args![node, matrix]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_fa80,
+            crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+                e,
+                crate::word_as(node),
+                crate::word_as(matrix)
+            )
+        );
     });
     e.call(PROCESS_SELECTIVE_UPDATE, &args![node]);
     let child = e.with_stack(4, |e, name| {

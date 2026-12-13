@@ -692,6 +692,7 @@ fn facegen_ninode_base_rotation() {
             }
             vec![n, rotation]
         })
+        .goes_by_address(&[0x0043_fa80])
         .run()
         .assert_same();
 }

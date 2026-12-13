@@ -14026,9 +14026,6 @@ const ACQUIRE_OBJECT_SLOT_678: u32 = 0x678;
 /// Settings object whose `float` is the head tracking distance
 /// (`0x011cd938`).
 const SETTING_11CD938: u32 = 0x011c_d938;
-/// `004ab230`: thiscall on the node `Actor` slot `0x1e8` returns, takes a
-/// word; returns a node.
-const NODE_FN_4AB230: u32 = 0x004a_b230;
 /// The controller type descriptor `fn_008a2fa0` asks for (`0x011f36ac`).
 const CONTROLLER_TYPE_11F36AC: u32 = 0x011f_36ac;
 /// Slot `0x8c` of that object (takes the value of `fn_008a30f0`).
@@ -14145,7 +14142,16 @@ fn head_tracking_controller_blocks(e: &mut Engine, this: Ptr<Actor>) -> bool {
     let mut node = 0u32;
     if e.vcall(this.addr(), ACTOR_SLOT_1E8_NODE, &args![]).u32() != 0 {
         let owner = e.vcall(this.addr(), ACTOR_SLOT_1E8_NODE, &args![]).u32();
-        node = e.call(NODE_FN_4AB230, &args![owner, 0u32]).u32();
+        node = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_b230,
+            crate::cell_refs::reference_lifecycle::bipedanim_address_of_bones_offset(
+                e,
+                crate::word_as(owner),
+                crate::word_as(0u32)
+            )
+        )
+        .addr();
     } else if e.vcall(this.addr(), ACTOR_SLOT_21C_TEST, &args![]).bool() {
         let key = typed_call!(FAMILY, 0x008a_30f0, fn_008a30f0(e))
             .into_ret()
@@ -14399,7 +14405,16 @@ pub fn fn_008a2fa0(e: &mut Engine, this: Ptr<Actor>, out: Ptr) -> u32 {
         let owner = e.vcall(this.addr(), ACTOR_SLOT_1E8_NODE, &args![]).u32();
         let mut head = 0u32;
         if owner != 0 {
-            head = e.call(NODE_FN_4AB230, &args![owner, 0u32]).u32();
+            head = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_b230,
+                crate::cell_refs::reference_lifecycle::bipedanim_address_of_bones_offset(
+                    e,
+                    crate::word_as(owner),
+                    crate::word_as(0u32)
+                )
+            )
+            .addr();
         }
         if head == 0 {
             let node = e.vcall(this.addr(), ACTOR_SLOT_1D0, &args![]).u32();
@@ -16829,10 +16844,6 @@ const CHARACTER_SET_VELOCITY_MODIFIER: u32 = 0x00c6_d4d0;
 const RAGDOLL_SET_FEEDBACK_ACTIVE: u32 = 0x00c7_b6a0;
 /// `004a3c20`: thiscall, constructs a structure.
 const OBJECT_CONSTRUCT_4A3C20: u32 = 0x004a_3c20;
-/// `00553fc0`: cdecl, copies a vector (destination, source).
-const VECTOR_COPY_553FC0: u32 = 0x0055_3fc0;
-/// `004a3f70`: thiscall on a structure, takes a word.
-const OBJECT_FN_4A3F70: u32 = 0x004a_3f70;
 /// Slot `0xc8` of the ragdoll controller's pick object.
 const PICK_SLOT_C8: u32 = 0xc8;
 /// `bhkPickData::GethkRigidBody` (Xbox PDB).
@@ -18914,7 +18925,15 @@ fn hit_me_ragdoll_impulse(e: &mut Engine, s: &mut HitMe, ready: bool) {
         dispatch::math::havok_vector(e, word_as(location), word_as(hit.addr() + 0x38))
     );
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, direction));
-    e.call(VECTOR_COPY_553FC0, &args![direction, hit.addr() + 0x44]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_3fc0,
+        crate::cell_refs::reference_lifecycle::tesobjectcell_initialize(
+            e,
+            crate::word_as(direction),
+            crate::word_as(hit.addr() + 0x44)
+        )
+    );
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, cross));
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
@@ -18958,7 +18977,15 @@ fn hit_me_ragdoll_impulse(e: &mut Engine, s: &mut HitMe, ready: bool) {
             )
         );
         let flags = e.mem.u32(flags_holder);
-        e.call(OBJECT_FN_4A3F70, &args![transform, flags]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3f70,
+            crate::cell_refs::reference_lifecycle::initialize_frame_bytes(
+                e,
+                crate::word_as(transform),
+                crate::word_as(flags)
+            )
+        );
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0045_8a10,
@@ -19693,7 +19720,15 @@ fn hit_me_ov2_body(
         if full_hit {
             // The exe constructs `copy_a`, `ray` and `ray_vector` with
             // constructors (`006815c0`, `006240d0`) that do nothing.
-            e.call(VECTOR_COPY_553FC0, &args![copy_a, scaled]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0055_3fc0,
+                crate::cell_refs::reference_lifecycle::tesobjectcell_initialize(
+                    e,
+                    crate::word_as(copy_a),
+                    crate::word_as(scaled)
+                )
+            );
             typed_call!(
                 dispatch::FAMILY,
                 0x004a_3e00,
@@ -19788,7 +19823,15 @@ fn hit_me_ov2_body(
                 word_as(first)
             )
         );
-        e.call(VECTOR_COPY_553FC0, &args![copy_b, scaled_second]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_3fc0,
+            crate::cell_refs::reference_lifecycle::tesobjectcell_initialize(
+                e,
+                crate::word_as(copy_b),
+                crate::word_as(scaled_second)
+            )
+        );
         let word = typed_call!(FAMILY, 0x008a_5190, actor_alert::global_11c6254(e));
         let picked = e
             .call(HIT_ACTOR_WORKER_571530, &args![this, collision, word])

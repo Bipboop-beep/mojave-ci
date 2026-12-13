@@ -963,6 +963,7 @@ mod cylinder_shape {
             let strings = strings_header(e, 0, 3, 2);
             vec![this, strings]
         })
+        .goes_by_address(&[0x004a_3970])
         .run()
         .assert_same();
     }

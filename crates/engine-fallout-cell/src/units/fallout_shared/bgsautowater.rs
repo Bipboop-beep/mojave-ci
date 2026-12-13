@@ -80,9 +80,9 @@ pub fn bg_auto_water_generate_placeable_water_for_cell(e: &mut Engine, cell: Ptr
             if water_list != 0 {
                 e.call(0x004e_d900, &args![water_list]);
             }
-            bg_auto_water_gather_line_segments(e, cell);
-            bg_auto_water_generate_polygons(e, cell);
-            bg_auto_water_generate_placeable_water(e, cell);
+            e.inline_helper().call(0x0049_c930, &args![cell]);
+            e.inline_helper().call(0x0049_db60, &args![cell]);
+            e.inline_helper().call(0x0049_e410, &args![cell]);
         }
         e.call(0x0040_4ee0, &args![timer]);
     });
@@ -612,7 +612,8 @@ pub fn bg_auto_water_generate_placeable_water(e: &mut Engine, cell: Ptr) {
                     e.call(0x0049_ee60, &engine_core::args![Ptr::<()>::new(fade), 1u8]);
                     e.vcall(reference, 0x1cc, &args![fade, 1]);
                     e.call(0x0044_0460, &args![fade, offset]);
-                    fn_0049eea0(e, Ptr::new(reference), offset);
+                    e.inline_helper()
+                        .call(0x0049_eea0, &args![Ptr::<()>::new(reference), offset]);
                     let allocation = e.call(0x00aa_13e0, &args![0x24]).u32();
                     let bounds = if allocation == 0 {
                         0
@@ -2310,7 +2311,7 @@ mod tests {
         assert_eq!(calls[1], (0x0045_18e0, vec![0x1000]));
         assert_eq!(calls[2], (0x0084_54f0, vec![0x2000, 1]));
         assert_eq!(calls[3], (0x004e_d900, vec![0x3000]));
-        assert_eq!(calls[4], (0x0054_6fb0, vec![0x1000]));
+        assert_eq!(calls[4], (0x0049_c930, vec![0x1000]));
         let guard_lines: Vec<_> = calls
             .iter()
             .filter(|(address, _)| *address == 0x0040_4eb0)

@@ -105,7 +105,10 @@ const PAGES: [u32; 9] = [
 const CELL_SIZE: u32 = 0x100;
 const CELL_FLAGS: u32 = 0x24;
 const CELL_DATA: u32 = 0x48;
-const CELL_LAND: u32 = 0x60;
+/// The cell's form flags (0x400: persistent, so no land) and its land, both read by `00546fb0`.
+const CELL_FORM_FLAGS: u32 = 8;
+const FORM_PERSISTENT: u32 = 0x400;
+const CELL_LAND: u32 = 0x4c;
 const CELL_WATER: u32 = 0x68;
 const CELL_DETACH: u32 = 0x70;
 const CELL_ZONE: u32 = 0x74;
@@ -298,7 +301,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0071_7e50, |_, a| ret(a[0] + T_POSITION));
     e.register(0x0043_a320, at::<T_WORLD>);
     // The land, its height (`(land, point, out)`) and the cell's water height.
-    e.register(0x0054_6fb0, at::<CELL_LAND>);
     e.register(0x0053_f180, |e, a| {
         let h = e.mem.u32(a[0]);
         e.mem.set_u32(a[2], h);
@@ -478,6 +480,8 @@ struct World {
 fn cell(e: &mut Engine, interior: bool, world: u32) -> u32 {
     let c = junk(e, CELL_SIZE);
     e.mem.set_u8(c + CELL_FLAGS, u8::from(interior) | 0x6a);
+    let flags = e.mem.u32(c + CELL_FORM_FLAGS);
+    e.mem.set_u32(c + CELL_FORM_FLAGS, flags & !FORM_PERSISTENT);
     let data = junk(e, 0x10);
     words(e, data, &[1, 2]);
     e.mem.set_u32(c + CELL_DATA, data);
@@ -787,6 +791,12 @@ fn world(e: &mut Engine, seed: u32, interior: bool) -> World {
         l
     };
     e.mem.set_u32(main + CELL_LAND, land);
+    // A cell without a land is persistent: `00546fb0` makes one for any other exterior cell.
+    if land == 0 {
+        let flags = e.mem.u32(main + CELL_FORM_FLAGS);
+        e.mem
+            .set_u32(main + CELL_FORM_FLAGS, flags | FORM_PERSISTENT);
+    }
     e.mem.set_u64(
         main + CELL_WATER,
         [

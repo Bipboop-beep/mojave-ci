@@ -313,6 +313,7 @@ fn area_bound_scale_by() {
             e.mem.set_f32(factor, case.f32(4));
             vec![value, factor]
         })
+        .goes_by_address(&[0x0056_1240])
         .run()
         .assert_same();
 }

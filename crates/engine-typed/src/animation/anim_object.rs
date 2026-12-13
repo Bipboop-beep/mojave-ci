@@ -2220,7 +2220,6 @@ fn clear_slot(e: &mut Engine, this: Ptr, slot: i32, blend_time: f32) {
 
 // ---- Movement, scene graph, speed and the group stages ------------------------------
 
-const ACCUM_ROOT_SETUP: u32 = 0x0043_fa80;
 const ACCUM_ROOT_SETUP_ARGUMENT: u32 = 0x011a_9448;
 const RTTI_CONTROLLER_KIND: u32 = 0x011f_3714;
 const RTTI_CONTROLLER_TARGET_KIND: u32 = 0x011f_371c;
@@ -2616,7 +2615,15 @@ pub fn reset_accum_root(e: &mut Engine, this: Ptr) {
         0x0049_64d0,
         super::helpers::reset_accum_root_translate(e, this.cast())
     );
-    e.call(ACCUM_ROOT_SETUP, &args![root, ACCUM_ROOT_SETUP_ARGUMENT]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_fa80,
+        crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+            e,
+            crate::word_as(root),
+            crate::word_as(ACCUM_ROOT_SETUP_ARGUMENT)
+        )
+    );
     typed_call!(
         FAMILY,
         0x0044_0460,
@@ -4023,9 +4030,14 @@ pub fn animation_setup(
             }
             if ni_pointer_get(e, a + Animation::p_accum_root.off) != 0 {
                 let accum_root = ni_pointer_get(e, a + Animation::p_accum_root.off);
-                e.call(
-                    ACCUM_ROOT_SETUP,
-                    &args![accum_root, ACCUM_ROOT_SETUP_ARGUMENT],
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_fa80,
+                    crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+                        e,
+                        crate::word_as(accum_root),
+                        crate::word_as(ACCUM_ROOT_SETUP_ARGUMENT)
+                    )
                 );
             }
             if !list.is_null() {

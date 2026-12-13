@@ -277,7 +277,15 @@ pub fn contact_hit(e: &mut Engine, arrow: u32, body: u32, point: u32, normal: u3
             crate::cell_refs::tes_p2::fn_00458620(e, crate::word_as(place), crate::word_as(point))
         );
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, direction));
-        e.call(0x004a_3970, &args![direction, normal]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3970,
+            crate::cell_refs::reference_lifecycle::bgsdecalmanager_initialize(
+                e,
+                crate::word_as(direction),
+                crate::word_as(normal)
+            )
+        );
         if typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_3a20,

@@ -72,7 +72,6 @@ const FORM_TYPE_ARMOR: u32 = 0x18;
 const OBJECT_TYPE_NO_DAMAGE_A: i32 = 8;
 const OBJECT_TYPE_NO_DAMAGE_B: i32 = 0x10;
 /// The callees by address.
-const VECTOR_SPLAT_FIRST: u32 = 0x0056_1240;
 const FLAG_WORD_SET_OR_CLEAR: u32 = 0x0062_0760;
 const INVENTORY_WORN_ITEM: u32 = 0x004c_8c10;
 const FORM_WEIGHT: u32 = 0x0048_ebc0;
@@ -213,7 +212,15 @@ pub fn first_lane_product(e: &mut Engine, out: Ptr, a: Ptr, b: Ptr) -> Ptr {
 pub fn subtract_spread_product(e: &mut Engine, this: Ptr, x: Ptr, y: Ptr) {
     e.with_stack(0x20, |e, scratch| {
         let spread = scratch.addr();
-        e.call(VECTOR_SPLAT_FIRST, &args![x, spread]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_1240,
+            crate::cell_refs::reference_lifecycle::splat_first_lane(
+                e,
+                crate::word_as(x),
+                crate::word_as(spread)
+            )
+        );
         for lane in 0..4 {
             let factor = e.mem.f32(spread + 4 * lane);
             let multiplier = e.mem.f32(y.addr() + 4 * lane);

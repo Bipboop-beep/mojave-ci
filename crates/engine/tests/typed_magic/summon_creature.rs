@@ -652,6 +652,7 @@ fn fits_when_nothing_is_in_the_way() {
             e.register(0x005c_53f0, |_, _| 0x222u32.into_ret());
             vec![this, 0x7000, spot]
         })
+        .goes_by_address(&[0x004a_3f70])
         .run()
         .assert_same();
 }

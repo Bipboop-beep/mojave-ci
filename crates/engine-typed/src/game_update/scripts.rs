@@ -73,7 +73,6 @@ const SCOPE_END: u32 = 0x0040_4ee0;
 const CONTEXT_SCRIPT: u32 = 0x15;
 const INVENTORY_SOURCE: u32 = 0x0102_0778;
 const LINE_RUN_SCRIPTS: u32 = 0x264b;
-const REFERENCE_STORE_OWNER_WORD: u32 = 0x0049_eea0;
 const REFERENCE_SET_EXTRA: u32 = 0x0056_8bb0;
 /// The inventory's dirty count byte (+0x10) and the script form type.
 const INVENTORY_COUNT_DIRTY: u32 = 0x10;
@@ -330,7 +329,15 @@ pub fn inventory_run_scripts(e: &mut Engine, this: u32, owner: u32) -> bool {
         )
         .addr();
         let scratch: u32 = e.global(SCRATCH_REFERENCE);
-        e.call(REFERENCE_STORE_OWNER_WORD, &args![scratch, stored]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0049_eea0,
+            crate::cell_refs::reference_lifecycle::bgsautowater_initialize_offset(
+                e,
+                crate::word_as(scratch),
+                crate::word_as(stored)
+            )
+        );
         while node != 0 {
             let entry = node_item(e, node);
             if entry == 0 {

@@ -167,7 +167,6 @@ const CONTROLLER_FILTER: u32 = 0x0070_c440;
 const OWN_VALUE: u32 = 0x0064_5ce0;
 /// `004a3f70`, `004a3da0`, `007f68a0`, `004a3fb0` (unnamed): `thiscall`, one word each
 /// (`RET 4`); set the ray's filter, start, end and collector.
-const RAY_SET_FILTER: u32 = 0x004a_3f70;
 const RAY_SET_START: u32 = 0x004a_3da0;
 const RAY_SET_END: u32 = 0x007f_68a0;
 /// `009c0d80` (unnamed, `projectile`): `cdecl`, six words; a word.
@@ -446,7 +445,7 @@ pub fn ray_test(e: &mut Engine, this: Ptr) -> bool {
         let words = e.mem.bytes(end, 0xc);
         e.mem.write(at(0x174), &words);
         let filter_word = e.mem.u32(filter);
-        e.call(RAY_SET_FILTER, &args![ray, filter_word]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_3f70, crate::cell_refs::reference_lifecycle::initialize_frame_bytes(e, crate::word_as(ray), crate::word_as(filter_word)));
         e.call(RAY_SET_START, &args![ray, position]);
         let mut index = 0i32;
         while index < 4 {

@@ -309,7 +309,7 @@ pub fn weapon_hit_effects(e: &mut Engine, this: Ptr, damage: f32, hit: Ptr, atta
         new_vector(e, at(0x6c));
         if actor == player {
             let biped = typed_call!(FAMILY, 0x0095_0b00, super::methods::player_character_get_biped(e, crate::word_as(player), 1u8); words player, 1u32);
-            let player_node = e.call(0x004a_b230, &args![biped, 1u32]).u32();
+            let player_node = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_b230, crate::cell_refs::reference_lifecycle::bipedanim_address_of_bones_offset(e, crate::word_as(biped), crate::word_as(1u32))).addr();
             let divisor = quiet(e.mem.u32(WEAPON_DIVISOR));
             let weapon_position = typed_call!(
                 FAMILY,

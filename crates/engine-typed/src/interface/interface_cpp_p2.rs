@@ -50,9 +50,6 @@ pub const IN_PLACE: &[u32] = &[
     0x0098_4f60, // a rendered menu's menu stored (+0x18)
 ];
 
-/// `0057c730`: takes the address of a word holding an item and returns the
-/// object it removes from the list (0 when there is none).
-const LIST_REMOVE: u32 = 0x0057_c730;
 /// `Tile::GetMenu` (Xbox PDB): the menu a tile belongs to.
 const TILE_GET_MENU: u32 = 0x00a0_3c90;
 /// Trait id (`0x1771`) of the menus root tile that is saved and restored
@@ -460,7 +457,15 @@ pub fn interface_set_info_for_ref(e: &mut Engine, reference: u32, b: u8, c: u8) 
 /// and, if that returns an object, calls its virtual slot 0 with the
 /// argument 1.
 fn remove_tile_and_delete(e: &mut Engine, list: u32, tile_slot: u32) {
-    let removed = e.call(LIST_REMOVE, &args![list, tile_slot]).u32();
+    let removed = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_c730,
+        crate::cell_refs::reference_lifecycle::tesobjectrefr_update_frame_bytes_3(
+            e,
+            crate::word_as(list),
+            crate::word_as(tile_slot)
+        )
+    );
     if removed != 0 {
         e.vcall(removed, 0, &args![1u32]);
     }
@@ -1155,7 +1160,15 @@ pub fn interface_attach_default_alpha_property(e: &mut Engine, node: u32) {
         0x0066_29f0,
         multibound::getters::multibound_of(e, Ptr::new(current))
     );
-    e.call(0x0043_9410, &args![node, property]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_9410,
+        crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(
+            e,
+            crate::word_as(node),
+            crate::word_as(property)
+        )
+    );
 }
 
 // Typed from 00706d70

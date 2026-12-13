@@ -50,8 +50,6 @@ const NI_ALLOC: u32 = 0x00aa_1070;
 /// `NiTriShape::NiTriShape` (`00a74410`, nine words) and the `NiNode` constructor
 /// (`00a5ecb0`).
 const NI_TRI_SHAPE_CONSTRUCTOR: u32 = 0x00a7_4410;
-/// `NiAVObject::AttachProperty` (`00439410`) and `GetProperty` (`00a59d30`).
-const ATTACH_PROPERTY: u32 = 0x0043_9410;
 /// `BSShaderData::BSShaderData` (`00baf3c0`) and `BSShaderData::Convert`
 /// (`00bb0180`, two words); the block is 0xB8 bytes.
 const SHADER_DATA_CONSTRUCTOR: u32 = 0x00ba_f3c0;
@@ -67,7 +65,6 @@ const MOON_SHADOW_TEXTURE: u32 = 0x0104_ed3c;
 const MAKE_X_ROTATION: u32 = 0x0052_4ac0;
 const MAKE_SECOND_ROTATION: u32 = 0x004a_0c90;
 const SET_TRANSLATE: u32 = 0x004b_c1f0;
-const SET_ROTATE: u32 = 0x0043_fa80;
 /// `BSShaderManager::PrepareObject` (`00b57e30`, cdecl).
 const PREPARE_OBJECT: u32 = 0x00b5_7e30;
 /// The initial rotation (`01016b78`, `-pi/2`) and height (`010231a0`, 512) of the meshes.
@@ -579,7 +576,7 @@ pub fn moon_initialize(e: &mut Engine, this: Ptr, root: Ptr, _unused_2: u32) {
             );
             let property = pointer_get(e, held.addr());
             let mesh = pointer_get(e, t + 0x10);
-            e.call(ATTACH_PROPERTY, &args![mesh, property]);
+            engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_9410, crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(e, crate::word_as(mesh), crate::word_as(property)));
             pointer_set(e, held.addr(), 0);
             typed_call!(
                 dispatch::FAMILY,
@@ -655,7 +652,7 @@ pub fn moon_initialize(e: &mut Engine, this: Ptr, root: Ptr, _unused_2: u32) {
                 let mesh = pointer_get(e, t + slot);
                 e.call(SET_TRANSLATE, &args![mesh, 0.0f32, height, 0.0f32]);
                 let mesh = pointer_get(e, t + slot);
-                e.call(SET_ROTATE, &args![mesh, rotation.addr()]);
+                engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_fa80, crate::cell_refs::reference_lifecycle::modelloader_initialize_count(e, crate::word_as(mesh), crate::word_as(rotation.addr())));
             }
         });
         let root = pointer_get(e, t + 4);
@@ -929,7 +926,15 @@ pub fn moon_update(e: &mut Engine, this: Ptr, sky: Ptr, time: f32) {
                 )
             );
             let root = pointer_get(e, t + 4);
-            e.call(SET_ROTATE, &args![root, combined.addr()]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_fa80,
+                crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+                    e,
+                    crate::word_as(root),
+                    crate::word_as(combined.addr())
+                )
+            );
             if faded(moon_fade) && faded(shadow_fade) {
                 hide(e, this, 4, true);
             } else {

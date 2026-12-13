@@ -2243,7 +2243,7 @@ pub fn fn_004dd180(e: &mut Engine, multisample: u32, format: u32) -> bool {
         format
     } else {
         let index = e.call(0x004d_c270, &[]).u32();
-        fn_004dcbe0(e, index)
+        e.inline_helper().call(0x004d_cbe0, &args![index]).u32()
     };
     typed_call!(
         leaf::FAMILY,

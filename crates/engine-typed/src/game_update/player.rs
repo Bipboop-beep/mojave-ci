@@ -1686,7 +1686,15 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                 cell_refs::lighting::update_object_lighting(e, tes_object, node, 1)
             );
             let parent = e.mem.u32(this.wrapping_add(0x40));
-            let music = e.call(0x0054_74b0, &args![parent, 0u32]).u32();
+            let music = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_74b0,
+                crate::cell_refs::reference_lifecycle::tesobjectcell_update_cell_extra_data_list(
+                    e,
+                    crate::word_as(parent),
+                    crate::word_as(0u32)
+                )
+            );
             e.mem.set_u32(this.wrapping_add(F_MUSIC_TYPE), music);
             if byte(e, this.wrapping_add(F_AI_ACTIVATE)) {
                 if e.mem.u32(PENDING_ACTIVATION) != 0 {

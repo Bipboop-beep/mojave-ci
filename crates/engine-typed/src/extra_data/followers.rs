@@ -80,7 +80,6 @@ const NI_POINTER_ASSIGN: u32 = 0x0066_b0d0;
 const SAVE_GAME_WARNING: u32 = 0x0084_5cc0;
 const MESSAGE_SAVED_ANIMATION_EXISTS: u32 = 0x0101_5220;
 const MESSAGE_SAVED_HAVOK_DATA_EXISTS: u32 = 0x0101_5278;
-const DELETE_SAVED_BUFFER: u32 = 0x0043_5c10;
 /// `BGSLoadGameSubBuffer::LoadAnimation` and `LoadHavokData` (`thiscall(buffer, destination)`).
 const LOAD_ANIMATION: u32 = 0x0086_4b00;
 const LOAD_HAVOK_DATA: u32 = 0x0086_4d80;
@@ -243,7 +242,14 @@ fn set_saved_buffer(
         }
         extra => {
             e.call(SAVE_GAME_WARNING, &args![warning]);
-            e.call(DELETE_SAVED_BUFFER, &args![extra]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_5c10,
+                crate::cell_refs::reference_lifecycle::extra_saved_animation_delete_buffer(
+                    e,
+                    crate::word_as(extra)
+                )
+            );
             extra
         }
     };

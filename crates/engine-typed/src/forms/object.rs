@@ -102,7 +102,6 @@ const SCALE_INVALID_MESSAGE: u32 = 0x0102_9798;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// The model's scale (`ST0`).
 const LOADER_FIND: u32 = 0x0044_72a0;
-const LOADER_ADD: u32 = 0x0044_7010;
 /// A model holder's constructor, destructor and set.
 const HOLDER_CONSTRUCT: u32 = 0x0063_3c90;
 const PROCESS_SIZE: u32 = 0x1c;
@@ -676,7 +675,16 @@ fn clone_scaled(
         );
         let current = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, model));
         let loader = e.mem.u32(MODEL_LOADER);
-        if e.call(LOADER_ADD, &args![loader, name, current]).bool() {
+        if engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_7010,
+            crate::cell_refs::reference_lifecycle::modelloader_get_frame_bytes(
+                e,
+                crate::word_as(loader),
+                crate::word_as(name),
+                crate::word_as(current)
+            )
+        ) {
             let counter = e.mem.u32(COUNTER_A);
             e.mem.set_u32(COUNTER_A, counter.wrapping_add(1));
         } else {
@@ -878,7 +886,15 @@ pub fn bound_object_clone_3d(e: &mut Engine, this: u32, reference: u32, flag: u8
     if clone != 0 {
         e.call(0x0044_0490, &args![clone, pushed(1.0)]);
         e.call(0x0045_0f90, &args![clone, 0u32]);
-        e.call(0x0043_fa80, &args![clone, CLONE_NAME_TABLE]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_fa80,
+            crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+                e,
+                crate::word_as(clone),
+                crate::word_as(CLONE_NAME_TABLE)
+            )
+        );
         e.call(0x0044_0460, &args![clone, CLONE_DATA_TABLE]);
         if e.call(0x0096_11e0, &args![clone]).u32() != 0 {
             typed_call!(FAMILY, 0x0050_f5a0, clear_parent_list(e, clone));

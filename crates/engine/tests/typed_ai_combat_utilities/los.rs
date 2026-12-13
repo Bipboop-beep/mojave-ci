@@ -822,6 +822,7 @@ fn calculate_los_branches_and_target_hit() {
         let target_arg = if c.word(0) == 0 { 0 } else { target };
         vec![attacker, target_arg, from, to, 0, c.word(2)]
     })
+    .goes_by_address(&[0x004a_3f70, 0x0055_3ee0])
     .run()
     .assert_same();
 }
@@ -938,6 +939,7 @@ fn calculate_projectile_los_straight_and_arc_segments() {
         words.push(frac_out);
         words
     })
+    .goes_by_address(&[0x004a_3f70, 0x0055_3ee0])
     .run()
     .assert_same();
 }
@@ -985,6 +987,7 @@ fn check_projectile_arc_null_and_valid_paths() {
         let from_arg = if c.word(1) != 0 { from_ptr } else { 0 };
         vec![a_arg, t_arg, proj, from_arg, high_arc, out, c.word(2)]
     })
+    .goes_by_address(&[0x004a_3f70, 0x0055_3ee0])
     .run()
     .assert_same();
 }
@@ -1064,6 +1067,7 @@ fn check_projectile_arc_ov2_straight_and_arc_attempts() {
         words.push(c.word(3));
         words
     })
+    .goes_by_address(&[0x004a_3f70, 0x0055_3ee0])
     .run()
     .assert_same();
 }

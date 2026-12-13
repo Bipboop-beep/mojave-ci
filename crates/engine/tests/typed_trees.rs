@@ -249,6 +249,18 @@ fn tree_families(d: Diff) -> Diff {
         .max_calls(MAX_CALLS)
 }
 
+/// The list node pool a property list's add (`00439fd0`) takes its node from: its lock's imports
+/// and the exe's nodes per block (`01188f7c`, 0x800).
+fn node_pool(e: &mut Engine) {
+    const POOL_BLOCK_NODES: u32 = 0x0118_8f7c;
+    const NODES_PER_BLOCK: u32 = 0x800;
+    lock_imports(e);
+    if !e.mem.is_mapped(POOL_BLOCK_NODES) {
+        e.map(POOL_BLOCK_NODES & !0xfff, 0x1000);
+    }
+    e.mem.set_u32(POOL_BLOCK_NODES, NODES_PER_BLOCK);
+}
+
 fn lock_imports(e: &mut Engine) {
     stand_in(e, 0x00fd_f1d0, 0, |_, _| 0x1234u32.into_ret());
     stand_in(e, 0x00fd_f1bc, 3, |e, a| {

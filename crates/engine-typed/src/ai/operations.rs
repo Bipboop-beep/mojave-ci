@@ -1098,7 +1098,16 @@ pub fn middle_high_process_get_weapon_bone(e: &mut Engine, this: Ptr, node: u32)
     if node == 0 {
         return e.mem.u32(this.addr().wrapping_add(ARGUMENT));
     }
-    e.call(0x004a_b230, &args![node, 1u32]).u32()
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_b230,
+        crate::cell_refs::reference_lifecycle::bipedanim_address_of_bones_offset(
+            e,
+            crate::word_as(node),
+            crate::word_as(1u32)
+        )
+    )
+    .addr()
 }
 
 // Typed from 00922b20

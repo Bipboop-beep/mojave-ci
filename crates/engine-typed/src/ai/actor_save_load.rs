@@ -118,7 +118,6 @@ const LIST_REMOVE_AFTER: u32 = 0x0090_5330;
 const NPC_WORN_ITEMS: u32 = 0x0060_47c0;
 const CREATURE_WORN_ITEMS: u32 = 0x005f_9e00;
 /// The life state's resets: the dead actor's and the ragdoll's.
-const RESTORE_RAGDOLL: u32 = 0x0057_7330;
 const NODE_RELEASE: u32 = 0x004d_ef90;
 /// The init load's cell search: whether it is in a world, its world space, the float to int, the
 /// cell at a grid point and the cell's reference add.
@@ -594,7 +593,15 @@ pub fn load_game_old(e: &mut Engine, this: Ptr, flags: u32, extra_flags: u32) {
             0x005f_0f50,
             forms::actor_base::starts_dead(e, base)
         ) {
-            e.call(RESTORE_RAGDOLL, &args![this, 0u32]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_7330,
+                crate::cell_refs::reference_lifecycle::tes_object_refr_restore_rag_doll_data(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(0u32)
+                )
+            );
         } else {
             typed_call!(
                 FAMILY,

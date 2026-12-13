@@ -2483,6 +2483,7 @@ fn interface_close_all_support_menus_diff() {
     .in_arena(&[Arg::Word], CALLEES, &[])
     // The current tile's word is the native code's one local (the walk's cursor is a Rust value).
     .local_at(0x0057_c730, 1, 4)
+    .goes_by_address(&[0x0057_c730])
     .run()
     .assert_same();
 }
@@ -2645,6 +2646,7 @@ fn fn_00706ae0_diff() {
     )
     // CloseAllSupportMenus's tile word: the native code's one local there.
     .local_at(0x0057_c730, 1, 4)
+    .goes_by_address(&[0x0057_c730])
     .run()
     .assert_same();
 }
@@ -2721,6 +2723,7 @@ fn interface_attach_default_alpha_property_diff() {
         interface::interface_cpp_p2::interface_attach_default_alpha_property(u32)
     ))
     .in_arena(&[Arg::Word], CALLEES, &[])
+    .goes_by_address(&[0x0043_9410])
     .run()
     .assert_same();
 }
@@ -12339,6 +12342,7 @@ fn map_menu_set_player_marker_callback_diff() {
     .in_map_world(&[], &[0, 1, 7], 3000)
     .goes_by_address(NATIVES_BY_ADDRESS)
     .goes_by_address(&[0x0095_2f90])
+    .goes_by_address(&[0x0057_c730])
     .run()
     .assert_same();
 }
@@ -12587,6 +12591,7 @@ fn map_menu_add_quest_markers_diff() {
     .in_map_world(&[Arg::MapMenu], &[8, 9, 0, 1, 7], 3000)
     .goes_by_address(NATIVES_BY_ADDRESS)
     .goes_by_address(&[0x0095_2ba0])
+    .goes_by_address(&[0x0057_c730])
     .run()
     .assert_same();
 }
@@ -12644,6 +12649,7 @@ fn map_menu_delete_player_marker_diff() {
         interface::map_menu_p3::map_menu_delete_player_marker(Ptr)
     ))
     .in_map_world(&[Arg::MapMenu], &[0], 1000)
+    .goes_by_address(&[0x0057_c730])
     .run()
     .assert_same();
 }
@@ -12713,6 +12719,7 @@ fn map_menu_fn_0079ffb0_diff() {
         0x0047_7ba0,
         0x0051_7fd0,
     ])
+    .goes_by_address(&[0x0043_9410])
     .run()
     .assert_same();
 }
@@ -15656,6 +15663,7 @@ fn roulette_shift_wheel_texture_diff() {
         interface::roulette_menu::roulette_menu_shift_wheel_texture(Ptr, u32)
     ))
     .in_arena(&[Arg::Object, Arg::Word], ROULETTE_CALLEES, &[])
+    .goes_by_address(&[0x0043_fa80])
     .run()
     .assert_same();
 }
@@ -16983,6 +16991,7 @@ fn lock_pick_menu_rotate_lockpick_model_diff() {
         interface::lock_pick_menu::lock_pick_menu_rotate_lockpick_model(Ptr, u32)
     ))
     .in_arena(&[Arg::Object, Arg::Word], CALLEES, &[])
+    .goes_by_address(&[0x0043_fa80])
     .run()
     .assert_same();
 }
@@ -17052,6 +17061,7 @@ fn lock_pick_menu_prepare_3d_elements_diff() {
         // the data pages happened to hold.
         e.mem.set_u32(0x011d_a24c, arena::object(9));
     })
+    .goes_by_address(&[0x0043_fa80])
     .run()
     .assert_same();
 }
@@ -17194,6 +17204,7 @@ fn lock_pick_menu_rotate_lockpick_diff() {
         }
     })
     .goes_by_address(&[0x0047_6c00])
+    .goes_by_address(&[0x0043_fa80])
     .run()
     .assert_same();
 }

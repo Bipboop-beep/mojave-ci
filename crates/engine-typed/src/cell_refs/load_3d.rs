@@ -111,7 +111,6 @@ const ADDON_SET_VALUE: u32 = 0x0057_84f0;
 const NODE_TYPE_28_STEP: u32 = 0x004b_5b20;
 const NODE_SET_BYTE: u32 = 0x00ba_9120;
 const ORIENTATION_OF: u32 = 0x0056_fa00;
-const NODE_SET_ROTATE: u32 = 0x0043_fa80;
 const NODE_UPDATE_SWITCH: u32 = 0x00c6_a040;
 const NODE_STEP_1: u32 = 0x00c6_bd00;
 const NODE_SHADER_STEP: u32 = 0x00b5_5b80;
@@ -123,7 +122,6 @@ const ANIMATION_GROUP_TEST: u32 = 0x0049_4710;
 const ROTATION_ABOUT_Z: u32 = 0x004a_0c90;
 const RAGDOLL_SET_STATE: u32 = 0x00c7_c150;
 const NAVMESH_OBSTACLE_TEST: u32 = 0x0062_c3c0;
-const NAVMESH_OBSTACLE_STEP: u32 = 0x0057_7330;
 const AFTER_ANIMATION: u32 = 0x0056_a4a0;
 const AFTER_ALL: u32 = 0x0057_6d50;
 const SET_FLAG_RECURSE: u32 = 0x00ba_91a0;
@@ -621,7 +619,15 @@ fn set_up_3d(e: &mut Engine, this: u32, addon: u8, loading: bool, frame: Ptr, en
         .call(ORIENTATION_OF, &args![this, local(frame, ORIENTATION)])
         .u32();
     let node = held(e, slot);
-    e.call(NODE_SET_ROTATE, &args![node, orientation]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_fa80,
+        crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+            e,
+            crate::word_as(node),
+            crate::word_as(orientation)
+        )
+    );
     if typed_call!(
         crate::cell_refs::FAMILY,
         0x0056_4cd0,
@@ -719,7 +725,15 @@ fn set_up_3d(e: &mut Engine, this: u32, addon: u8, loading: bool, frame: Ptr, en
     }
     let node = held(e, slot);
     if e.call(NAVMESH_OBSTACLE_TEST, &args![this, node]).bool() {
-        e.call(NAVMESH_OBSTACLE_STEP, &args![this, 0u32]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_7330,
+            crate::cell_refs::reference_lifecycle::tes_object_refr_restore_rag_doll_data(
+                e,
+                crate::word_as(this),
+                crate::word_as(0u32)
+            )
+        );
     }
     let list = extra_list(e, this);
     typed_call!(

@@ -576,6 +576,7 @@ fn the_line_of_sight_pick() {
         e.register_double(PICK_SET_TO, ok);
         vec![e.mem.alloc(0x10), 1, 2, 3, if w == 0 { 0 } else { actor }]
     })
+    .goes_by_address(&[0x004a_3f70])
     .run()
     .assert_same();
 }

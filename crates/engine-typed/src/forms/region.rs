@@ -219,7 +219,6 @@ const DATA_OBJECT_CHUNK: u32 = 0x424f_4452;
 const DATA_OBJECT_JUNK_CHUNK: u32 = 0x4a4f_4452;
 const DATA_OBJECT_TYPE_CHUNK: u32 = 0x544f_4452;
 const GET_CELL: u32 = 0x0046_1bc0;
-const GET_LAND: u32 = 0x0054_6fb0;
 const TEXTURE_AT_POINT: u32 = 0x0053_a5e0;
 const WATER_HEIGHT: u32 = 0x0054_71e0;
 const LAND_HEIGHT: u32 = 0x0053_f180;
@@ -328,7 +327,15 @@ fn grass_chance<R: Real>(e: &mut Engine, this: Ptr, point: Ptr, world: u32, scal
         ));
         typed_call!(FAMILY, 0x004f_5d90, set_second_float(e, local_point, y));
         if e.vcall(this.addr(), GET_PARENT_SLOT, &[]).u32() != 0 {
-            let land = e.call(GET_LAND, &args![cell]).u32();
+            let land = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_6fb0,
+                crate::cell_refs::reference_lifecycle::tes_object_cell_get_land(
+                    e,
+                    crate::word_as(cell)
+                )
+            )
+            .addr();
             let texture = e.call(TEXTURE_AT_POINT, &args![land, point]).u32();
             if texture == 0 {
                 return 0.0;
@@ -342,7 +349,15 @@ fn grass_chance<R: Real>(e: &mut Engine, this: Ptr, point: Ptr, world: u32, scal
         let grass = e.mem.u32(this.byte_add(OBJECT).addr());
         let distance = R::narrow(f64::from(e.vcall(grass, WATER_DISTANCE_SLOT, &[]).u16()));
         let water = R::load(x87_store32(e.call(WATER_HEIGHT, &args![cell]).f64()));
-        let land = e.call(GET_LAND, &args![cell]).u32();
+        let land = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_6fb0,
+            crate::cell_refs::reference_lifecycle::tes_object_cell_get_land(
+                e,
+                crate::word_as(cell)
+            )
+        )
+        .addr();
         e.call(
             LAND_HEIGHT,
             &args![land, point, frame.byte_add(HEIGHT_IN_FRAME)],
@@ -382,7 +397,15 @@ fn grass_chance<R: Real>(e: &mut Engine, this: Ptr, point: Ptr, world: u32, scal
             0x0068_15c0,
             leaf::same_word(e, frame.byte_add(VECTOR_SIZE).addr())
         );
-        let land = e.call(GET_LAND, &args![cell]).u32();
+        let land = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_6fb0,
+            crate::cell_refs::reference_lifecycle::tes_object_cell_get_land(
+                e,
+                crate::word_as(cell)
+            )
+        )
+        .addr();
         if e.call(
             LAND_VECTORS,
             &args![land, point, frame, frame.byte_add(VECTOR_SIZE)],

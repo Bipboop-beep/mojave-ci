@@ -38,7 +38,6 @@ const KILL_ALL_FLAG_OWNER: u32 = 0x011c_3f2c;
 const RETURN_RENDERED_TEXTURE: u32 = 0x00b6_da10;
 const CELL_MOVE_EXTERIOR_WORLD: u32 = 0x0055_46a0;
 const CELL_ATTACH_TO_WORLD: u32 = 0x0055_2970;
-const CELL_GET_LAND: u32 = 0x0054_6fb0;
 const CELL_FUNCTION_5535F0: u32 = 0x0055_35f0;
 const LAND_INIT_DISTANT_TEXTURE_BLENDING: u32 = 0x0054_00e0;
 const LAND_FUNCTION_53FA40: u32 = 0x0053_fa40;
@@ -285,7 +284,15 @@ pub fn fn_004ba7d0(e: &mut Engine, this: u32) {
             if slot != 0 {
                 let cell = cell_in(e, slot);
                 if cell != 0 {
-                    let land = e.call(CELL_GET_LAND, &args![cell]).u32();
+                    let land = engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0054_6fb0,
+                        crate::cell_refs::reference_lifecycle::tes_object_cell_get_land(
+                            e,
+                            crate::word_as(cell)
+                        )
+                    )
+                    .addr();
                     typed_call!(
                         crate::cell_refs::FAMILY,
                         0x0053_74f0,
@@ -315,7 +322,15 @@ pub fn fn_004ba8d0(e: &mut Engine, this: u32) {
             if slot != 0 {
                 let cell = cell_in(e, slot);
                 if cell != 0 {
-                    let land = e.call(CELL_GET_LAND, &args![cell]).u32();
+                    let land = engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0054_6fb0,
+                        crate::cell_refs::reference_lifecycle::tes_object_cell_get_land(
+                            e,
+                            crate::word_as(cell)
+                        )
+                    )
+                    .addr();
                     e.call(LAND_INIT_DISTANT_TEXTURE_BLENDING, &args![land]);
                 }
             }
@@ -345,7 +360,15 @@ pub fn fn_004baca0(e: &mut Engine, this: u32, flag: u8) {
             let cell = cell_in(e, slot);
             if cell != 0 && typed_call!(FAMILY, 0x0045_0ff0, super::cells::cell_is_loaded(e, cell))
             {
-                let land = e.call(CELL_GET_LAND, &args![cell]).u32();
+                let land = engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0054_6fb0,
+                    crate::cell_refs::reference_lifecycle::tes_object_cell_get_land(
+                        e,
+                        crate::word_as(cell)
+                    )
+                )
+                .addr();
                 if land != 0 {
                     e.call(LAND_FUNCTION_53FA40, &args![land, u32::from(flag)]);
                 }

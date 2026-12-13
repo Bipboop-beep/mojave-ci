@@ -420,7 +420,15 @@ pub fn io_task_requeue(e: &mut Engine, this: Ptr, requeue_argument: u32) {
 pub fn modelloader_invoke_background_clone_queue_add(e: &mut Engine, this: Ptr, task: Ptr) {
     const OFFSET_28: u32 = 0x28;
     let queue = e.mem.u32(this.addr() + OFFSET_28);
-    e.call(0x0044_2580, &args![queue, task]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_2580,
+        crate::cell_refs::reference_lifecycle::modelloader_invoke_task_pointer_construct_2(
+            e,
+            crate::word_as(queue),
+            crate::word_as(task)
+        )
+    );
 }
 
 // Typed from 004469c0
@@ -1817,7 +1825,11 @@ pub fn tesobjectrefr_construct_4(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
 
 // Typed from 0057c530
 pub fn tesobjectrefr_invoke_in_order(e: &mut Engine, this: Ptr) {
-    e.call(0x0057_caf0, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_caf0,
+        crate::cell_refs::reference_lifecycle::tesobjectrefr_release(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x0048_3710,

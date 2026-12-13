@@ -428,6 +428,7 @@ fn scripts_modify_water_shader() {
             };
             script_words(this, 0)
         })
+        .goes_by_address(&[0x0049_c860])
         .run()
         .assert_same();
 }

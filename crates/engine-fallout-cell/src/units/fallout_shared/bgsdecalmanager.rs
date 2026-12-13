@@ -2664,7 +2664,12 @@ fn emit_decal(
     e.call(POINT3_ADD, &args![position, hit_point, scaled_ptr]);
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, normal));
     let entry = ray_hit(e, command, index);
-    fn_004a3970(e, Ptr::new(normal), Ptr::new(entry));
+    e.inline_helper()
+        .call(
+            0x004a_3970,
+            &args![Ptr::<()>::new(normal), Ptr::<()>::new(entry)],
+        )
+        .ptr::<()>();
     let items = e.call(OWNER_LIST_COUNT, &args![collidable]).u32();
     let stored = e.call(STORE_WORD, &args![flags_word, items]).u32();
     let is_terrain = e

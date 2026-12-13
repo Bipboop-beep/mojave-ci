@@ -18,14 +18,12 @@ const MAP_FIRST_ITEM: u32 = 0x004b_9ba0;
 const NODE_CONSTRUCT: u32 = 0x00a5_ecb0;
 const MATERIAL_PROPERTY_CONSTRUCT: u32 = 0x00a7_5650;
 const MATERIAL_SET_COLOR: u32 = 0x004b_c450;
-const ATTACH_PROPERTY: u32 = 0x0043_9410;
 const UPDATE_PROPERTIES: u32 = 0x00a5_a040;
 const UPDATE_DATA_CONSTRUCT: u32 = 0x0043_d410;
 const NODE_UPDATE: u32 = 0x00a5_9c60;
 const NODE_REMOVE_PROPERTIES: u32 = 0x004d_ef90;
 const MAKE_QUAD_BOX: u32 = 0x004b_2eb0;
 const SHAPE_SET_CENTER: u32 = 0x0044_0460;
-const SHAPE_SET_ORIENTATION: u32 = 0x0043_fa80;
 const COLOR_CONSTRUCT: u32 = 0x0041_4430;
 const TASKLET_CTOR: u32 = 0x006c_5e40;
 const TASKLET_DTOR: u32 = 0x006c_5e70;
@@ -289,10 +287,26 @@ fn make_obstacle_root(e: &mut Engine, this: Ptr) {
         );
         let alpha = pointer_get(e, alpha_slot);
         let root = pointer_get(e, root_slot);
-        e.call(ATTACH_PROPERTY, &args![root, alpha]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_9410,
+            crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(
+                e,
+                crate::word_as(root),
+                crate::word_as(alpha)
+            )
+        );
         let material = pointer_get(e, material_slot);
         let root = pointer_get(e, root_slot);
-        e.call(ATTACH_PROPERTY, &args![root, material]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_9410,
+            crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(
+                e,
+                crate::word_as(root),
+                crate::word_as(material)
+            )
+        );
         let tes = e.global::<u32>(TES_POINTER);
         let scene_root = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, tes));
         let root = pointer_get(e, root_slot);
@@ -388,7 +402,15 @@ pub fn create_bounding_box3d_node(e: &mut Engine, _this: Ptr, obstacle: u32, nod
         let data = pointer_get(e, obstacle);
         let orientation = data + ORIENTATION;
         let shape_object = pointer_get(e, shape_slot);
-        e.call(SHAPE_SET_ORIENTATION, &args![shape_object, orientation]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_fa80,
+            crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+                e,
+                crate::word_as(shape_object),
+                crate::word_as(orientation)
+            )
+        );
         let data = pointer_get(e, obstacle);
         e.call(NI_POINTER_ASSIGN, &args![data + SP_3D_NODE, shape_slot]);
         e.call(NI_POINTER_ASSIGN, &args![node, shape_slot]);

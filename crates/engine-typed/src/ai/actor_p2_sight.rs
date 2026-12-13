@@ -86,11 +86,9 @@ const DISTANCE_FROM_REFERENCE: u32 = 0x0057_23b0;
 const PICK_CONSTRUCT: u32 = 0x004a_3c20;
 const PICK_SET_START: u32 = 0x004a_3da0;
 const PICK_SET_END: u32 = 0x004a_3eb0;
-const PICK_SET_FILTER: u32 = 0x004a_3f70;
 const PICK_BLOCKED: u32 = 0x0063_2ce0;
 const PICK_HIT_POINT: u32 = 0x005d_be60;
 const QUERY_CONSTRUCT: u32 = 0x0062_a190;
-const VECTOR_COPY: u32 = 0x0055_3fc0;
 const BOX_START: u32 = 0x0062_8950;
 const VECTOR_FROM_FLOAT: u32 = 0x005d_bf20;
 const WORLD_LOCK: u32 = 0x0062_19c0;
@@ -486,7 +484,15 @@ fn rays(e: &mut Engine, sight: &Sight, eye_level: u8) -> bool {
     }
     e.call(PICK_SET_START, &args![pick, start]);
     let filter = ray_filter(e, actor, sight.at(0x1a0), sight.at(0x1a4));
-    e.call(PICK_SET_FILTER, &args![pick, filter]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3f70,
+        crate::cell_refs::reference_lifecycle::initialize_frame_bytes(
+            e,
+            crate::word_as(pick),
+            crate::word_as(filter)
+        )
+    );
 
     // The scale is kept as a double; the extent `FLD`, `FSUB`, `FMUL` and stored to a float.
     let scale = f64::from(typed_call!(
@@ -534,7 +540,15 @@ fn rays(e: &mut Engine, sight: &Sight, eye_level: u8) -> bool {
         game_update::cell_frame::cell_havok_world(e, sight.cell)
     );
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, point));
-    e.call(VECTOR_COPY, &args![point, start]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_3fc0,
+        crate::cell_refs::reference_lifecycle::tesobjectcell_initialize(
+            e,
+            crate::word_as(point),
+            crate::word_as(start)
+        )
+    );
     e.call(BOX_START, &args![box_min, point, point]);
     for (&aim, &share) in aims.iter().zip(&shares).take(rays) {
         if aim != 0 {
@@ -543,9 +557,25 @@ fn rays(e: &mut Engine, sight: &Sight, eye_level: u8) -> bool {
                 0x0045_bb80,
                 draw::packet::world_translate(e, aim)
             );
-            e.call(VECTOR_COPY, &args![point, at]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0055_3fc0,
+                crate::cell_refs::reference_lifecycle::tesobjectcell_initialize(
+                    e,
+                    crate::word_as(point),
+                    crate::word_as(at)
+                )
+            );
         } else {
-            e.call(VECTOR_COPY, &args![point, end]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0055_3fc0,
+                crate::cell_refs::reference_lifecycle::tesobjectcell_initialize(
+                    e,
+                    crate::word_as(point),
+                    crate::word_as(end)
+                )
+            );
             // Kept as a double over the lane's call, then stored to a float.
             let height = ray_height(extent, share, base_height);
             let lane = typed_call!(
@@ -754,7 +784,15 @@ pub fn point_in_sight(
         e.call(PICK_SET_START, &args![pick, start]);
         e.call(PICK_SET_END, &args![pick, point]);
         let filter = ray_filter(e, actor, under(0x184), under(0x188));
-        e.call(PICK_SET_FILTER, &args![pick, filter]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3f70,
+            crate::cell_refs::reference_lifecycle::initialize_frame_bytes(
+                e,
+                crate::word_as(pick),
+                crate::word_as(filter)
+            )
+        );
         let tes = e.mem.u32(TES);
         let seen = if typed_call!(
             crate::cell_refs::FAMILY,

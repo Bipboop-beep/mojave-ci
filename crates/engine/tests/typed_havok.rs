@@ -1033,12 +1033,13 @@ const SQRT: u32 = 0x00ec_6040;
 /// Where the integrator's and the predictive agent's floats start among their inputs.
 const MF: usize = 5;
 
-const MOTION_IN_PLACE: [u32; 5] = [
+const MOTION_IN_PLACE: [u32; 6] = [
     0x004b_4ad0,
     0x0056_11e0,
     0x0056_1440,
     0x0068_15c0,
     0x004a_3c90,
+    0x0056_1240,
 ];
 
 thread_local! {

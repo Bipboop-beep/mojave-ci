@@ -3476,6 +3476,7 @@ fn animation_transform_reset() {
             e.register(0x0043_b230, |_e: &mut Engine, _a: &[u32]| ret(0));
             vec![this]
         })
+        .goes_by_address(&[0x0043_fa80])
         .run()
         .assert_same();
 }

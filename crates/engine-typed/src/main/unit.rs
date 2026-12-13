@@ -3210,7 +3210,11 @@ fn init_tes_body(e: &mut Engine, this: u32, node: u32, scope: u32) {
         crate::scene::helpers::scope_restore(e, crate::word_as(scope))
     );
     let tes = e.global::<u32>(TES_OBJECT);
-    e.call(0x0045_0c50, &args![tes]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_0c50,
+        crate::cell_refs::reference_lifecycle::tes_construct(e, crate::word_as(tes))
+    );
     log_message(e, 0x0108_2bcc);
     typed_call!(
         crate::scene::FAMILY,
@@ -3983,7 +3987,15 @@ fn init_scene_graph_body(e: &mut Engine, this: u32, scope: u32) {
         });
         e.call(0x004b_c450, &args![material, 0x011a_9b7cu32]);
         let held = pointer_get(e, SCREEN_ELEMENT_HOLDER);
-        e.call(0x0043_9410, &args![held, material]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_9410,
+            crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(
+                e,
+                crate::word_as(held),
+                crate::word_as(material)
+            )
+        );
         let texturing = allocate_and_construct(e, ALLOCATE_SCENE_OBJECT, 0x30, |e, block| {
             e.call(0x00a6_aa40, &args![block]).u32()
         });
@@ -4009,7 +4021,15 @@ fn init_scene_graph_body(e: &mut Engine, this: u32, scope: u32) {
             crate::forms::region::set_base_clamp_mode(e, crate::word_as(texturing), 0u32)
         );
         let held = pointer_get(e, SCREEN_ELEMENT_HOLDER);
-        e.call(0x0043_9410, &args![held, texturing]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_9410,
+            crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(
+                e,
+                crate::word_as(held),
+                crate::word_as(texturing)
+            )
+        );
         update_held_object(e, SCREEN_ELEMENT_HOLDER);
     }
     e.call(0x0057_cf00, &args![]);

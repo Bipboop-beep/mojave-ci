@@ -65,7 +65,6 @@ const TEXT_EXPLOSION: u32 = 0x0107_ad0c;
 const EXPLOSION_OFFSET: u32 = 0x011a_9478;
 
 const PICK_CONSTRUCT: u32 = 0x004a_3c20;
-const PICK_SET_FILTER: u32 = 0x004a_3f70;
 const PICK_SET_FROM: u32 = 0x004a_3da0;
 const PICK_SET_TO: u32 = 0x004a_3eb0;
 
@@ -931,7 +930,15 @@ pub fn magic_caster_run_explosion_los_pick(
             )
         );
         let word = e.mem.u32(filter);
-        e.call(PICK_SET_FILTER, &args![pick, word]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_3f70,
+            crate::cell_refs::reference_lifecycle::initialize_frame_bytes(
+                e,
+                crate::word_as(pick),
+                crate::word_as(word)
+            )
+        );
         e.call(PICK_SET_FROM, &args![pick, point]);
         e.call(PICK_SET_TO, &args![pick, target]);
         !e.vcall(world, 0xc8, &args![pick]).bool()

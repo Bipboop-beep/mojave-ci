@@ -265,6 +265,7 @@ fn contact_listener_reports_the_contact() {
         let c = contact(e);
         vec![c.listener, 0, c.hit]
     })
+    .goes_by_address(&[0x004a_3970])
     .run()
     .assert_same();
 }
@@ -290,6 +291,7 @@ fn contact_listener_flags_the_script_on_layer_0x17() {
         e.mem.set_u32(c.body + 0x10, 0x18);
         vec![c.listener, 0, c.hit]
     })
+    .goes_by_address(&[0x004a_3970])
     .run()
     .assert_same();
 }
@@ -330,6 +332,7 @@ fn contact_listener_casts_a_ray_for_a_collision_box() {
         e.register_double(RAY_CAST, move |_, _| ret(u32::from(hit)));
         vec![c.listener, 0, c.hit]
     })
+    .goes_by_address(&[0x004a_3970])
     .run()
     .assert_same();
 }

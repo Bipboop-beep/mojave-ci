@@ -96,7 +96,15 @@ pub fn bhkworld_destruct_2(e: &mut Engine, this: Ptr) {
 // Typed from 00c6a620
 pub fn bhkworld_update_reference_owner_notify(e: &mut Engine, this: Ptr, value: u32) {
     const OFFSET_24: u32 = 0x24;
-    e.call(0x0055_33f0, &args![this, value]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_33f0,
+        crate::cell_refs::reference_lifecycle::tesobjectcell_update_holder_get_world(
+            e,
+            crate::word_as(this),
+            crate::word_as(value)
+        )
+    );
     e.mem.set_u32(this.addr() + OFFSET_24, value);
 }
 

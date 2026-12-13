@@ -1428,6 +1428,7 @@ fn set_3d_tes_object_refr_set_3d() {
         }
         vec![r, node, u32::from(case.word(1) != 0)]
     })
+    .goes_by_address(&[0x0043_fa80])
     .run()
     .assert_same();
 }

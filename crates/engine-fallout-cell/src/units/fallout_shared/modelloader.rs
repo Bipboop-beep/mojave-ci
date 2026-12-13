@@ -3643,9 +3643,16 @@ pub fn queued_anim_idle_queue_me(e: &mut Engine, this: Ptr<QueuedAnimIdle>) {
     if !ni_pointer_get(e, slot).is_null() {
         for index in 0..2u32 {
             let idle = ni_pointer_get(e, slot);
-            if fn_0043e750(e, idle, index) != 0 {
+            if e.inline_helper()
+                .call(0x0043_e750, &args![idle, index])
+                .u32()
+                != 0
+            {
                 let idle = ni_pointer_get(e, slot);
-                let animation = fn_0043e750(e, idle, index);
+                let animation = e
+                    .inline_helper()
+                    .call(0x0043_e750, &args![idle, index])
+                    .u32();
                 let model = if animation == 0 { 0 } else { animation + 0x18 };
                 queue_model(e, model, this.cast(), 2);
             }
@@ -4830,7 +4837,7 @@ pub(crate) fn helmet_orient_child(
         ni_matrix3_make_y_rotation(e, rotation, angle);
         let local_rotate = e.call(LOCAL_ROTATE_ADDRESS, &args![child]).ptr();
         let result = ni_matrix3_multiply(e, local_rotate, product, rotation);
-        fn_0043fa80(e, child, result);
+        e.inline_helper().call(0x0043_fa80, &args![child, result]);
     }
     e.call(NI_POINTER_DESTRUCT, &args![copy_pointer]);
     e.call(

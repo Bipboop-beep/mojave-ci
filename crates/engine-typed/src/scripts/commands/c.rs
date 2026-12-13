@@ -37,9 +37,6 @@ const REFERENCE_GET_WORLD_SPACE: u32 = 0x0057_5d70;
 const ADD_ADDON_NODES: u32 = 0x0057_7e20;
 /// `TESObjectREFR::RemoveAddonNodes` (Xbox PDB), `cdecl` (`node`): `AL`.
 const REMOVE_ADDON_NODES: u32 = 0x0057_8300;
-/// `thiscall` on an `NiAVObject` (unnamed, the unit): copies the
-/// `NiMatrix3` argument into it.
-const SET_ROTATE: u32 = 0x0043_fa80;
 /// `TESObjectREFR::GetOrientation` (Xbox PDB), `thiscall` (`NiMatrix3`
 /// buffer): returns the buffer.
 /// `bhkNiCollisionObject::ResetSim` (Xbox PDB), `cdecl` (`object, 1`).
@@ -1152,7 +1149,15 @@ pub fn script_move_to_function_base(
                             )
                         )
                         .addr();
-                        e.call(SET_ROTATE, &args![node, orientation]);
+                        engine_core::typed_call!(
+                            crate::cell_refs::FAMILY,
+                            0x0043_fa80,
+                            crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+                                e,
+                                crate::word_as(node),
+                                crate::word_as(orientation)
+                            )
+                        );
                     });
                     e.call(RESET_SIM, &args![node, 1u32]);
                     e.with_stack(UPDATE_DATA_SIZE, |e, update_data| {
