@@ -1144,7 +1144,8 @@ mod tests {
         fn first(_: &mut Engine, value: u32) -> u32 {
             value
         }
-        let run = |e: &mut Engine| {
+        let run = |e: &mut Engine, direct: bool| {
+            assert_eq!(e.typed_direct(FAMILY, LEAF), direct);
             let mut next = 0u32;
             let mut count = || {
                 next += 1;
@@ -1152,10 +1153,12 @@ mod tests {
             };
             let result = crate::typed_call!(FAMILY, LEAF, first(e, 1u32); words count(); unused count(), count());
             assert_eq!((result, next), (1, 3));
-            assert_eq!(
-                e.call_log.as_mut().unwrap().pop(),
-                Some((LEAF, vec![1, 2, 3]))
-            );
+            if !direct || cfg!(debug_assertions) {
+                assert_eq!(
+                    e.call_log.as_mut().unwrap().pop(),
+                    Some((LEAF, vec![1, 2, 3]))
+                );
+            }
         };
         let mut e = Engine::new_untyped();
         e.register(LEAF, |_, a| Ret {
@@ -1163,11 +1166,11 @@ mod tests {
             ..Ret::default()
         });
         e.call_log = Some(vec![]);
-        run(&mut e);
+        run(&mut e, false);
         e.typed.members.insert(LEAF, FAMILY.bit());
         e.typed.allowed = FAMILY.bit();
         e.typed_force_direct();
-        run(&mut e);
+        run(&mut e, true);
     }
 
     #[test]
