@@ -275,7 +275,13 @@ fn component_set_bounded_float(
     let loaded = f64::from(f32::from_bits(engine_core::x87::x87_quiet_bits(
         value.to_bits(),
     )));
-    if (!low) || (!(loaded <= e.mem.f64(high))) {
+    // Not `loaded <= high`: a NaN refuses too.
+    if !low
+        || !matches!(
+            loaded.partial_cmp(&e.mem.f64(high)),
+            Some(std::cmp::Ordering::Less | std::cmp::Ordering::Equal)
+        )
+    {
         return false;
     }
     e.mem.set_u32(
@@ -1969,7 +1975,7 @@ pub fn get_unclamped_z_angle_from_vector(e: &mut Engine, vector: Ptr) -> f32 {
     let x = e.mem.f32(vector.addr());
     let y = e.mem.f32(vector.byte_add(Y).addr());
     if y == 0.0f32 {
-        let turn = if !(x > 0.0f32) {
+        let turn = if x.partial_cmp(&0.0f32) != Some(std::cmp::Ordering::Greater) {
             THREE_QUARTER_TURN
         } else {
             QUARTER_TURN
@@ -1999,7 +2005,7 @@ pub fn globalfunc_get_half_turn(e: &mut Engine, from: f32, to: f32, direction: P
     e.mem.set_f32(direction.addr(), 0.0f32);
     if difference != 0.0f32 {
         e.mem.set_f32(direction.addr(), 1.0f32);
-        if !(difference < 0.0f32) {
+        if difference.partial_cmp(&0.0f32) != Some(std::cmp::Ordering::Less) {
             if f64::from(difference) > half_turn {
                 e.mem.set_f32(direction.addr(), negative_one);
                 difference = crate::native::to_float(full_turn - f64::from(difference));
