@@ -117,6 +117,7 @@ pub mod obstacle_ops;
 pub mod obstacle_update;
 pub mod path_arrays;
 pub mod path_holders;
+pub mod path_messages;
 pub mod pathbuilder;
 pub mod pathfind;
 pub mod pathfind_accessors;
@@ -233,7 +234,7 @@ pub(crate) fn copy_point(e: &mut Engine, from: Ptr<NiPoint3>, to: Ptr<NiPoint3>)
 /// The family's functions, by exe address.
 #[rustfmt::skip]
 fn funcs() -> Vec<(u32, AbiFn)> {
-    vec![
+    let mut entries = vec![
         (0x006c_db40, closest_triangle_point_entry as AbiFn),
         entry!(0x006d_fba0, navmesh_info_map::info_array_rebuild(Ptr, Ptr)),
         entry!(0x006d_fcb0, navmesh_info_map::info_item_new(Ptr, u32, u32) -> Ptr),
@@ -2505,7 +2506,9 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x006a_6ef0, navmesh_search::set_node_data(Ptr<navmesh_search::NavMeshSearch>, Ptr<navmesh_search::AStarNode>, Ptr, u16)),
         entry!(0x006a_6fa0, navmesh_search::get_node_connections(Ptr<navmesh_search::NavMeshSearch>, Ptr<navmesh_search::AStarNode>, Ptr) -> bool),
         entry!(0x006a_6b70, navmesh_search::run_search(Ptr<navmesh_search::NavMeshSearch>, Ptr, Ptr, Ptr, Ptr, Ptr, Ptr) -> bool),
-    ]
+    ];
+    entries.extend(path_messages::funcs());
+    entries
 }
 
 pub mod obstacle_space;
