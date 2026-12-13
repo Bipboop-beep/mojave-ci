@@ -67,7 +67,6 @@ const PLAYER: u32 = 0x011d_ea3c;
 const OBJECT_MANAGER: u32 = 0x011d_df38;
 const PAIR_LOOKUP_OBJECT: u32 = 0x011e_0e80;
 /// Other units: arrays, lists, savers and loaders, constructors.
-const ARRAY_RESIZE_OTHER: u32 = 0x006f_2290;
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 const LIST_REMOVE_AFTER: u32 = 0x0090_5330;
 const TIME_STAMP_SAVE: u32 = 0x009a_5f90;
@@ -1261,7 +1260,7 @@ fn load_payload(
             let extra = marked_or_new(e, this, marks, kind);
             let array = extra.wrapping_add(0x0c);
             let n = load_count(e, buffer);
-            e.call(ARRAY_RESIZE_OTHER, &args![array, n, 1u32]);
+            engine_core::typed_call!(crate::ai::FAMILY, 0x006f_2290, crate::ai::process_tasks::bs_simple_array_tes_object_weap_set_size(e, crate::word_as(array), crate::word_as(n), 1u8); words array, n, 1u32);
             for index in 0..n {
                 let slot = element(e, array, index);
                 load_form_to(e, buffer, slot);
@@ -1681,7 +1680,7 @@ fn load_limbs(e: &mut Engine, this: u32, buffer: u32, owner: u32, marks: &[u8; 0
     load_form_to(e, buffer, extra.wrapping_add(0x14));
     let records = extra.wrapping_add(0x20);
     let n = load_count(e, buffer);
-    e.call(ARRAY_RESIZE_OTHER, &args![records, n, 1u32]);
+    engine_core::typed_call!(crate::ai::FAMILY, 0x006f_2290, crate::ai::process_tasks::bs_simple_array_tes_object_weap_set_size(e, crate::word_as(records), crate::word_as(n), 1u8); words records, n, 1u32);
     for index in 0..n {
         let slot = element(e, records, index);
         let entry = new_object(e, 0x14, |e, block| {
@@ -1696,7 +1695,7 @@ fn load_limbs(e: &mut Engine, this: u32, buffer: u32, owner: u32, marks: &[u8; 0
         }
         let inner = entry.wrapping_add(4);
         let inner_n = load_count(e, buffer);
-        e.call(ARRAY_RESIZE_OTHER, &args![inner, inner_n, 1u32]);
+        engine_core::typed_call!(crate::ai::FAMILY, 0x006f_2290, crate::ai::process_tasks::bs_simple_array_tes_object_weap_set_size(e, crate::word_as(inner), crate::word_as(inner_n), 1u8); words inner, inner_n, 1u32);
         for inner_index in 0..inner_n {
             let inner_slot = element(e, inner, inner_index);
             load_form_to(e, buffer, inner_slot);

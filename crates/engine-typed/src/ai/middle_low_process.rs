@@ -77,7 +77,6 @@ const MODIFIER_COPY: u32 = 0x0093_7160;
 const MODIFIER_GET_SAVE_SIZE: u32 = 0x0093_7ab0;
 const MODIFIER_SAVE_GAME: u32 = 0x0093_78d0;
 const MODIFIER_LOAD_GAME: u32 = 0x0093_79c0;
-const MODIFIER_LOAD_GAME_BUFFER: u32 = 0x0093_7c60;
 /// `ActorValue::CheckClampDamageModifier` (`cdecl`: owner, value, float; ST0).
 const CHECK_CLAMP_DAMAGE_MODIFIER: u32 = 0x0066_eea0;
 /// The free.
@@ -800,9 +799,14 @@ pub fn load_game_buffer(e: &mut Engine, this: Ptr, buffer: u32) {
         )
     );
     if e.mem.u32(buffer.wrapping_add(0x17)) & MODIFIERS_CHANGED != 0 {
-        e.call(
-            MODIFIER_LOAD_GAME_BUFFER,
-            &args![temporary_modifiers(this), buffer],
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0093_7c60,
+            crate::ai::process_tasks::modifier_list_load_game_ov2(
+                e,
+                crate::word_as(temporary_modifiers(this)),
+                crate::word_as(buffer)
+            )
         );
     }
 }

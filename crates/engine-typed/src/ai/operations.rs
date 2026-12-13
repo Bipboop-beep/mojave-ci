@@ -76,7 +76,11 @@ pub fn ai_linear_task_thread_construct(e: &mut Engine, this: Ptr, task: u32) -> 
     const AI_LINEAR_TASK_THREAD_VTABLE: u32 = 0x0108_5688;
     const FIELD_50: u32 = 0x50;
     const PFN_TASK_FUNC: u32 = 0x4c;
-    e.call(0x008c_76a0, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x008c_76a0,
+        crate::ai::process_tasks::bs_linear_task_thread_construct(e, crate::word_as(this))
+    );
     e.mem.set_u32(this.addr(), AI_LINEAR_TASK_THREAD_VTABLE);
     engine_core::typed_call!(
         crate::havok::FAMILY,
@@ -1223,7 +1227,14 @@ pub fn playercharacter_update_b_ai_controlled_to_pos(e: &mut Engine, this: Ptr, 
     const B_AI_CONTROLLED_TO_POS: u32 = 0x798;
     const SLOT: u32 = 0x258;
     e.mem.set_u8(this.addr() + B_AI_CONTROLLED_TO_POS, value);
-    let controlled = e.call(0x0093_a740, &args![this]).bool();
+    let controlled = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0093_a740,
+        crate::ai::process_tasks::playercharacter_address_of_b_ai_controlled_from_pos(
+            e,
+            crate::word_as(this)
+        )
+    );
     e.vcall(this.addr(), SLOT, &args![u32::from(!controlled)]);
 }
 
@@ -1232,7 +1243,14 @@ pub fn playercharacter_update_b_ai_controlled_from_pos(e: &mut Engine, this: Ptr
     const B_AI_CONTROLLED_FROM_POS: u32 = 0x799;
     const SLOT: u32 = 0x258;
     e.mem.set_u8(this.addr() + B_AI_CONTROLLED_FROM_POS, value);
-    let controlled = e.call(0x0093_a740, &args![this]).bool();
+    let controlled = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0093_a740,
+        crate::ai::process_tasks::playercharacter_address_of_b_ai_controlled_from_pos(
+            e,
+            crate::word_as(this)
+        )
+    );
     e.vcall(this.addr(), SLOT, &args![u32::from(!controlled)]);
 }
 
@@ -1542,7 +1560,11 @@ pub fn playercharacter_update_list_clear(e: &mut Engine, this: Ptr, flags: u32) 
     ) {
         e.mem.set_u32(SAVED_FORM, 0u32);
         e.mem.set_u32(SAVED_FORM_2, 0u32);
-        e.call(0x0095_00a0, &args![this]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0095_00a0,
+            crate::ai::process_tasks::player_character_stop_vanity_mode(e, crate::word_as(this))
+        );
         engine_core::typed_call!(super::FAMILY, 0x0095_0010, super::records::set_player_character_b_chargen(e, crate::word_as(this), crate::word_as(0u8)); words this, 0u8);
         engine_core::typed_call!(
             crate::scene::FAMILY,
@@ -1801,7 +1823,15 @@ pub fn combat_action_move_check_identical(
     controller: u32,
     location: u32,
 ) -> bool {
-    e.call(0x0097_bd20, &args![controller, location]).bool()
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0097_bd20,
+        crate::ai::process_tasks::combat_action_move_check_location_identical(
+            e,
+            crate::word_as(controller),
+            crate::word_as(location)
+        )
+    )
 }
 
 // Typed from 0097bca0
@@ -2224,7 +2254,11 @@ pub fn combatactions_construct_5(e: &mut Engine, this: Ptr, kind: u32) -> Ptr {
 pub fn combatcontroller_invoke_p_combat_state(e: &mut Engine, this: Ptr) {
     const P_COMBAT_STATE: u32 = 0x9c;
     const P_ATTACKER: u32 = 0xbc;
-    e.call(0x0097_f390, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0097_f390,
+        crate::ai::process_tasks::combatcontroller_update_p_current_weapon(e, crate::word_as(this))
+    );
     let state = Ptr::<()>::new(e.mem.u32(this.byte_add(P_COMBAT_STATE).addr()));
     e.call(0x0099_7c30, &args![state]);
     let attacker = Ptr::<()>::new(e.mem.u32(this.byte_add(P_ATTACKER).addr()));
@@ -2299,7 +2333,15 @@ pub fn combat_controller_clear_move_mode(e: &mut Engine, this: Ptr) {
     const I_MOVE_MODE: u32 = 0xc8;
     e.mem.set_u32(this.byte_add(I_MOVE_MODE).addr(), 0);
     let mode = e.mem.u32(this.byte_add(I_MOVE_MODE).addr());
-    e.call(0x0098_15f0, &args![this, mode]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0098_15f0,
+        crate::ai::process_tasks::combatcontroller_update_b_force_sneak(
+            e,
+            crate::word_as(this),
+            crate::word_as(mode)
+        )
+    );
 }
 
 // Typed from 00981940
@@ -2332,7 +2374,11 @@ pub fn combatcontroller_invoke_in_order_2(e: &mut Engine, this: Ptr, value: u32)
             crate::word_as(value)
         )
     );
-    e.call(0x0097_f390, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0097_f390,
+        crate::ai::process_tasks::combatcontroller_update_p_current_weapon(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         super::FAMILY,
         0x0097_f3f0,
@@ -2985,7 +3031,11 @@ pub fn combat_group_strategy_ambush_can_execute(
 pub fn destruct(e: &mut Engine) {
     const COMBAT_MANAGER: u32 = 0x011f_1958;
     e.call(0x0097_aa40, &args![]);
-    e.call(0x0098_4a90, &args![]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0098_4a90,
+        crate::ai::process_tasks::read_global(e)
+    );
     e.call(0x0099_00b0, &args![]);
     engine_core::typed_call!(
         super::FAMILY,
@@ -4663,10 +4713,7 @@ pub fn actor_package_data_destruct(e: &mut Engine, this: Ptr) {
             super::components::patrolpackage_release(e, crate::word_as(this))
         );
     }
-    e.call(
-        0x006f_2290,
-        &args![this.addr().wrapping_add(REFERENCES), 0u32, 1u32],
-    );
+    engine_core::typed_call!(crate::ai::FAMILY, 0x006f_2290, crate::ai::process_tasks::bs_simple_array_tes_object_weap_set_size(e, crate::word_as(this.addr().wrapping_add(REFERENCES)), 0u32, 1u8); words this.addr().wrapping_add(REFERENCES), 0u32, 1u32);
     e.mem.set_u32(this.byte_add(E_STATE).addr(), VALUE);
     e.mem.set_u32(this.byte_add(P_ACTOR).addr(), 0);
     e.mem.set_u32(this.byte_add(P_PACKAGE).addr(), 0);

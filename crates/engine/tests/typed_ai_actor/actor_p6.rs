@@ -90,7 +90,7 @@ const CALLEES: [u32; 106] = [
     0x004b_d8d0,
     0x0044_6390,
     0x008d_6a80,
-    0x0095_0460,
+    0x0095_0110,
     0x008b_2c10,
     0x008b_2bf0,
     0x0089_7910,
@@ -158,6 +158,7 @@ const CALLEES: [u32; 106] = [
 /// that leave the AI family unnamed, its own.
 const BY_ADDRESS: &[u32] = &[
     0x0040_6d30,
+    0x0095_0110,
     0x0048_cee0,
     0x0049_85b0,
     0x0056_7400,
@@ -618,7 +619,7 @@ fn world(e: &mut Engine, seed: u32, apart: bool) -> World {
         0x004a_d030,
         0x004b_d8d0,
         0x0044_6390,
-        0x0095_0460,
+        0x0095_0110,
         0x004b_da70,
     ] {
         let v = r.pick(&[0, 1]);

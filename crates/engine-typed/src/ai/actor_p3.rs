@@ -7709,8 +7709,6 @@ const COMBAT_MANAGER_ADD_PRETEND_COMBATANT: u32 = 0x0099_23d0;
 /// `FaderManager::GetFaderAlpha` (Xbox PDB): thiscall on the manager,
 /// taking a fader number; the result is in ST0.
 const FADER_MANAGER_GET_FADER_ALPHA: u32 = 0x0070_14e0;
-/// Test on a combat controller (`00981450`).
-const CONTROLLER_TEST_981450: u32 = 0x0098_1450;
 /// `Actor` virtual slot `0x2e8`.
 const ACTOR_SLOT_2E8: u32 = 0x2e8;
 /// How many combat entries the player's combat list holds for the actor
@@ -7741,9 +7739,6 @@ const PROCESS_SLOT_290: u32 = 0x290;
 const PROCESS_SLOT_410: u32 = 0x410;
 /// `ModifierList::DeleteAllModifiers` (Xbox PDB).
 const MODIFIER_LIST_DELETE_ALL: u32 = 0x0093_70b0;
-/// Constructor of the 0xb4-byte process object `Resurrect` installs
-/// (`00906dc0`).
-const NEW_PROCESS_CONSTRUCT: u32 = 0x0090_6dc0;
 /// `Actor` virtual slot `0x208` (`fn_0089fb80`).
 const ACTOR_SLOT_208: u32 = 0x208;
 /// `Actor` virtual slots `0x240`, `0x248` and `0x24c`: the process-level
@@ -7884,7 +7879,12 @@ pub fn actor_resurrect(
         .into_ret()
         .u32();
         let new_process = if block != 0 {
-            e.call(NEW_PROCESS_CONSTRUCT, &args![block]).u32()
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_6dc0,
+                crate::ai::process_tasks::construct(e, crate::word_as(block))
+            )
+            .addr()
         } else {
             0
         };
@@ -8427,7 +8427,14 @@ pub fn fn_008a03a0(e: &mut Engine, this: Ptr<Actor>) {
     if controller == 0 {
         return;
     }
-    if e.call(CONTROLLER_TEST_981450, &args![controller]).bool() {
+    if engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0098_1450,
+        crate::ai::process_tasks::combatcontroller_test_b_stop_combat(
+            e,
+            crate::word_as(controller)
+        )
+    ) {
         e.vcall(this.addr(), ACTOR_SLOT_STOP_COMBAT, &args![0u32]);
         return;
     }
@@ -15968,8 +15975,6 @@ const LINE_STRING_TEST_4D5AD0: u32 = 0x004d_5ad0;
 const SETTING_BOOL_11E05EC: u32 = 0x011e_05ec;
 /// Manager singleton the early return reports to (`0x011f11e0`).
 const SAY_REPORT_MANAGER: u32 = 0x011f_11e0;
-/// `00905f30`: thiscall on the manager, takes the actor and the line text.
-const SAY_REPORT: u32 = 0x0090_5f30;
 /// `00935f00`: cdecl, a form id and a word: when the reference is an actor
 /// (virtual `+0xfc`), `004bc4a0(3)`. It is also the voice's played callback
 /// (`008a29ba` pushes it for `00adc050`, message 0x3b), which runs when the
@@ -16224,7 +16229,16 @@ fn say_line(
                     e.vcall(acquire, ACQUIRE_OBJECT_SLOT_154, &args![1u32]);
                     let text =
                         typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, string_object));
-                    e.call(SAY_REPORT, &args![SAY_REPORT_MANAGER, this, text]);
+                    engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0090_5f30,
+                        crate::ai::process_tasks::ni_pointer_invoke_scope_guard_begin(
+                            e,
+                            crate::word_as(SAY_REPORT_MANAGER),
+                            crate::word_as(this),
+                            crate::word_as(text)
+                        )
+                    );
                     engine_core::typed_call!(
                         crate::game_update::FAMILY,
                         0x0045_38c0,

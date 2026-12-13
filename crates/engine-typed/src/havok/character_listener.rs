@@ -67,8 +67,6 @@ const THREE: u32 = 0x0101_7718;
 const HALF: u32 = 0x0101_6248;
 /// A global `NiPoint3` the code passes to clear a velocity.
 const UNSET_POINT: u32 = 0x011f_426c;
-/// `bhkCharacterProxy::SetLinearVelocity` (Xbox PDB).
-const PROXY_SET_LINEAR_VELOCITY: u32 = 0x0092_6980;
 
 /// Four `float` lanes at `at`.
 fn lanes(e: &Engine, at: u32) -> [f32; 4] {
@@ -170,7 +168,15 @@ pub fn bhk_character_listener_contact_point_added_callback(
     );
     if e.get(this, BhkCharacterListener::bStickyCollisions) {
         let proxy = this.addr().wrapping_sub(0x410);
-        e.call(PROXY_SET_LINEAR_VELOCITY, &args![proxy, UNSET_POINT]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0092_6980,
+            crate::ai::process_tasks::middlehighprocess_invoke_controller_get_proxy(
+                e,
+                crate::word_as(proxy),
+                crate::word_as(UNSET_POINT)
+            )
+        );
     }
 }
 

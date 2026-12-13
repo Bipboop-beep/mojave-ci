@@ -165,6 +165,8 @@ fn build(e: &mut Engine, seed: u32, at: u32, args: &[Arg]) -> Vec<u32> {
             e.register(*callee, stand_in);
         }
     }
+    super::low_process_dependencies(e);
+    super::lip_task_slots(e);
     const COMBAT_HIT: u32 = 0x0089_9cb0;
     const ALLOCATE: u32 = 0x0040_1000;
     if at == COMBAT_HIT {
@@ -1006,8 +1008,6 @@ const CALLEES: &[u32] = &[
     0x008d_6f30,
     0x008d_8520,
     0x008f_e8f0,
-    0x0090_5f30,
-    0x0090_6dc0,
     0x0093_34b0,
     0x0093_44a0,
     0x0093_70b0,
@@ -1024,7 +1024,6 @@ const CALLEES: &[u32] = &[
     0x0097_f6d0,
     0x0099_a680,
     0x004f_ebd0,
-    0x0098_1450,
     0x0054_07b0,
     0x0098_39b0,
     0x0099_2110,

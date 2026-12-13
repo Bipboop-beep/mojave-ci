@@ -9500,7 +9500,8 @@ pub fn middle_high_process_sit_or_sleep(
             e.call(ACTOR_STOP_MOVING, &args![actor]);
             e.vcall(actor, 0x2c4, &args![x87_quiet(heading).to_bits()]);
             pass_marker_offset(e, p, actor);
-            fn_00921e00(e, animation);
+            e.inline_helper()
+                .call(0x0092_1e00, &engine_core::args![animation]);
             set_state_with_furniture(e, p, actor, if sleeping { 8 } else { 3 });
             true
         }
@@ -9579,7 +9580,8 @@ fn sit_or_sleep_start(
     let section = e.call(IDLE_GET_ANIM_GROUP_SECTION, &args![idle]).u32();
     e.call(SPECIAL_IDLE_QUEUE, &args![animation, idle, section]);
     pass_marker_offset(e, p, actor);
-    fn_00921e00(e, animation);
+    e.inline_helper()
+        .call(0x0092_1e00, &engine_core::args![animation]);
     set_furniture_marker_used(e, p, 1);
     None
 }
@@ -9616,7 +9618,8 @@ fn sit_or_sleep_settle(
         }
     }
     if ready {
-        fn_00921e00(e, animation);
+        e.inline_helper()
+            .call(0x0092_1e00, &engine_core::args![animation]);
         pass_marker_offset(e, p, actor);
         e.call(ANIMATION_CALL_00498230, &args![animation, actor]);
         e.call(
@@ -9782,7 +9785,8 @@ pub fn middle_high_process_process_get_up(
     match e.mem.u8(p + 0x13d) {
         3 => {
             if e.vcall(p, 0x4c4, &[]).u32() > 0x14 {
-                fn_00922650(e, animation, 1, 0);
+                e.inline_helper()
+                    .call(0x0092_2650, &engine_core::args![animation, 1u32, 0u32]);
                 if e.vcall(p, 0x4c8, &[]).u32() != 0 {
                     let marker = e.vcall(p, 0x4d0, &[]).u32();
                     let furniture = e.vcall(p, 0x4c8, &[]).u32();

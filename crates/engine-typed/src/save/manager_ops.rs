@@ -118,7 +118,6 @@ const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 const LIST_COUNT: u32 = 0x005a_e380;
 const SHOW_NOTICE: u32 = 0x0070_52f0;
 const SHOW_MESSAGE_BOX: u32 = 0x0070_3e80;
-const PLAYER_CANNOT_SAVE: u32 = 0x0093_a740;
 const PLAYER_NAME: u32 = 0x0055_d520;
 const PLAYER_LOCATION_NAME: u32 = 0x0057_8870;
 const SKY_UPDATE: u32 = 0x0063_ac70;
@@ -1279,7 +1278,14 @@ pub fn fn_00850fe0(e: &mut Engine, _unused_this: Ptr, is_autosave: bool) -> bool
         {
             return false;
         }
-        if e.call(PLAYER_CANNOT_SAVE, &args![player]).bool() {
+        if engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0093_a740,
+            crate::ai::process_tasks::playercharacter_address_of_b_ai_controlled_from_pos(
+                e,
+                crate::word_as(player)
+            )
+        ) {
             return false;
         }
     }

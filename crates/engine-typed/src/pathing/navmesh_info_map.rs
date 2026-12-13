@@ -69,10 +69,6 @@ const COMPARE: u32 = 0x009a_3830;
 const ARRAY_IS_EMPTY: u32 = 0x0076_b610;
 /// `0069b080` (`ECX` only): whether the word at +0xC of a map is zero.
 const MAP_IS_EMPTY: u32 = 0x0069_b080;
-/// `006f2290` (`BSSimpleArray<..>::SetSize`; `thiscall`, `RET 8`).
-const ARRAY_SET_SIZE: u32 = 0x006f_2290;
-/// `0084b5c0` (`BSSimpleArray<..>::SetReservedSize`; `thiscall`, `RET 4`).
-const ARRAY_SET_RESERVED: u32 = 0x0084_b5c0;
 /// `0042fb00` (`ECX` only): constructs an empty `NiPointer`.
 const NI_POINTER_CONSTRUCT: u32 = 0x0042_fb00;
 /// `0042fa40` (`ECX` only): destroys an `NiPointer`.
@@ -190,7 +186,6 @@ const ITEM_ARRAY_CONSTRUCT: u32 = 0x006e_1070;
 const ITEM_INIT: u32 = 0x006d_f200;
 const NAV_MESH_COUNT: u32 = 0x0069_11c0;
 const ARRAY_RELEASE: u32 = 0x0084_54f0;
-const ARRAY_RESERVE: u32 = 0x0084_b5c0;
 const NAV_MESH_VALUE: u32 = 0x0068_efb0;
 
 /// The virtual slot (byte offset) of the map that answers the bucket index of a key.
@@ -767,8 +762,16 @@ pub fn cell_of(e: &mut Engine, info: Ptr) -> u32 {
 /// address of its slot).
 pub fn list_all(e: &mut Engine, this: Ptr, out: Ptr) {
     let info_map: Ptr = Ptr::new(this.addr() + 0x1c);
-    e.call(ARRAY_SET_SIZE, &args![out, 0u32, 0u32]);
-    e.call(ARRAY_SET_RESERVED, &args![out, 0x800u32]);
+    engine_core::typed_call!(crate::ai::FAMILY, 0x006f_2290, crate::ai::process_tasks::bs_simple_array_tes_object_weap_set_size(e, crate::word_as(out), 0u32, 0u8); words out, 0u32, 0u32);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0084_b5c0,
+        crate::ai::process_tasks::bs_simple_array_set_reserved_size(
+            e,
+            crate::word_as(out),
+            0x800u32
+        )
+    );
     // it (EBP-4), value (EBP-8), key (EBP-0xC).
     e.with_stack(0xc, |e, locals| {
         let (key, value, it) = (locals.addr(), locals.addr() + 4, locals.addr() + 8);
@@ -1716,7 +1719,15 @@ pub fn info_array_rebuild(e: &mut Engine, this: Ptr, navmesh: Ptr) {
         return;
     }
     e.call(ARRAY_RELEASE, &args![this, 0u32]);
-    e.call(ARRAY_RESERVE, &args![this, count]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0084_b5c0,
+        crate::ai::process_tasks::bs_simple_array_set_reserved_size(
+            e,
+            crate::word_as(this),
+            crate::word_as(count)
+        )
+    );
     // The slot the new item is appended from (EBP-0x18).
     e.with_stack(4, |e, slot| {
         let mut index: u32 = 0;

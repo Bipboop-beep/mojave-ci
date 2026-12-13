@@ -9,7 +9,7 @@ fn component_destroy_map_base(e: &mut Engine, this: Ptr, vtable: u32) {
     e.call(0x00aa_10f0, &args![table]);
 }
 
-fn component_is_actor(e: &mut Engine, mob: Ptr) -> bool {
+pub(super) fn component_is_actor(e: &mut Engine, mob: Ptr) -> bool {
     const SLOT: u32 = 0x100;
     e.vcall(mob.addr(), SLOT, &args![]).bool()
 }
@@ -90,7 +90,7 @@ fn component_dialogue_first_search(e: &mut Engine, package: u32, actor: u32) -> 
         .bool()
 }
 
-fn component_detection_state(e: &mut Engine, this: Ptr, actor: u32, which: u32) -> u32 {
+pub(super) fn component_detection_state(e: &mut Engine, this: Ptr, actor: u32, which: u32) -> u32 {
     const SLOT: u32 = 0x504;
     e.vcall(this.addr(), SLOT, &args![actor, which]).u32()
 }
@@ -239,7 +239,7 @@ fn component_finish_beam(e: &mut Engine, this: Ptr) -> Ptr {
     this
 }
 
-fn component_controller_state(e: &mut Engine, controller: u32) -> u32 {
+pub(super) fn component_controller_state(e: &mut Engine, controller: u32) -> u32 {
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0058_6150,

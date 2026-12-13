@@ -64,7 +64,6 @@ const SCALED_EXPLOSION_RADIUS: u32 = 0x0047_7900;
 const FIND_RIGID_BODY_NODE: u32 = 0x004b_5260;
 const RIGID_BODY_VELOCITY: u32 = 0x0056_0d50;
 const FLOAT_REMAP: u32 = 0x0064_79a0;
-const AVOID_ARRAY_ADD: u32 = 0x0090_5450;
 const THREAT_SET_UP: u32 = 0x009a_4690;
 const THREAT_IN_WINDOW: u32 = 0x009a_4960;
 const THREAT_WEIGHT: u32 = 0x009a_49b0;
@@ -1513,7 +1512,15 @@ pub fn avoid_nodes(
                     0x009a_4c70,
                     threat_avoid_node(e, threat, Ptr::new(node), other)
                 );
-                e.call(AVOID_ARRAY_ADD, &args![array, record]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0090_5450,
+                    crate::ai::process_tasks::bs_simple_array_pathing_avoid_node_add(
+                        e,
+                        crate::word_as(array),
+                        crate::word_as(record)
+                    )
+                );
             }
         }
     });
@@ -1526,7 +1533,15 @@ pub fn avoid_nodes(
                 0x009a_4c70,
                 threat_avoid_node(e, Ptr::new(best), node.cast(), other)
             );
-            e.call(AVOID_ARRAY_ADD, &args![array, record]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5450,
+                crate::ai::process_tasks::bs_simple_array_pathing_avoid_node_add(
+                    e,
+                    crate::word_as(array),
+                    crate::word_as(record)
+                )
+            );
         });
     }
     array

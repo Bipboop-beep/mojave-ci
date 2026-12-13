@@ -1065,7 +1065,10 @@ pub fn fn_00926690(e: &mut Engine, this: Ptr<MiddleHighProcess>, actor: u32) {
     e.with_stack(12, |e, velocity| {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, velocity));
         read_bytes(e, velocity.addr(), 0xc);
-        fn_00926980(e, controller, velocity.addr());
+        e.inline_helper().call(
+            0x0092_6980,
+            &engine_core::args![controller, velocity.addr()],
+        );
     });
     if e.vcall(actor, 0x100, &[]).bool() {
         read_bytes(e, controller + 0x540, 4);
@@ -2218,7 +2221,8 @@ pub fn middle_high_process_load_char_controller(
         e.call(LOAD_DATA, &args![buffer, controller + 0x500, 0x10u32]);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, velocity));
         e.call(LOAD_DATA, &args![buffer, velocity, 0xcu32]);
-        fn_00926980(e, controller, velocity);
+        e.inline_helper()
+            .call(0x0092_6980, &engine_core::args![controller, velocity]);
         if actor != 0 {
             e.call(LOAD_DATA, &args![buffer, controller + 0x540, 4u32]);
             e.call(LOAD_DATA, &args![buffer, controller + 0x544, 4u32]);

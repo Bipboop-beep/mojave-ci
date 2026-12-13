@@ -510,7 +510,8 @@ pub fn fn_00905f30(e: &mut Engine, this: Ptr, mobile: u32, third: u32) {
             SCOPE_GUARD_BEGIN,
             &args![scope, 0x35u32, 1u32, LIP_SYNC_SOURCE_FILE, 0x61u32],
         );
-        lip_sync_background_manager_cancel_lip_file(e, this, mobile);
+        e.inline_helper()
+            .call(0x0090_6050, &engine_core::args![this, mobile]);
         let block = e.call(OPERATOR_NEW, &args![0x40u32]).u32();
         let task = if block != 0 {
             e.call(

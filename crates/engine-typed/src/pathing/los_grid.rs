@@ -230,9 +230,6 @@ const NAV_MESH_TRIANGLE_CELLS: u32 = 0x0069_1350;
 /// `006df780` (`thiscall`, `RET 8`): a cell's update for a location and a flag.
 const CELL_UPDATE_LOCATION: u32 = 0x006d_f780;
 const TES_SINGLETON: u32 = 0x011d_ea10;
-/// `BSSimpleArray<TESObjectWEAP *,1024>::SetSize` (engine map; folded), `thiscall`, `RET 8`:
-/// (size, shrink).
-const WORD_ARRAY_SET_SIZE: u32 = 0x006f_2290;
 /// `MemoryManager` allocation (`00401000`, `cdecl`: size).
 const ALLOCATE: u32 = 0x0040_1000;
 /// `00600ab0` (`thiscall`, `RET 4`): a cell's set-up with a navmesh info.
@@ -610,7 +607,7 @@ pub fn grid_load_game(e: &mut Engine, this: Ptr<LosGrid>, buffer: Ptr) {
         0x0086_4a60,
         crate::save::load_game_buffer::load_variable(e, crate::word_as(buffer))
     );
-    e.call(WORD_ARRAY_SET_SIZE, &args![this, count, 1u32]);
+    engine_core::typed_call!(crate::ai::FAMILY, 0x006f_2290, crate::ai::process_tasks::bs_simple_array_tes_object_weap_set_size(e, crate::word_as(this), crate::word_as(count), 1u8); words this, count, 1u32);
     for i in 0..count {
         let slot = typed_call!(
             FAMILY,

@@ -1087,7 +1087,8 @@ pub fn high_process_create_avoid_array(e: &mut Engine, this: Ptr<HighProcess>, a
         };
     }
     let area = node_item(e, list);
-    bs_simple_array_pathing_avoid_node_add(e, array, Ptr::new(area));
+    e.inline_helper()
+        .call(0x0090_5450, &engine_core::args![array, area]);
     node_next(e, list);
     array
 }

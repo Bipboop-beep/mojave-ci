@@ -340,7 +340,6 @@ const CALLEES: &[u32] = &[
     0x008a_8170,
     0x009e_b660,
     0x0090_5330,
-    0x0093_a740,
     0x0095_0340,
     0x0095_0a60,
     0x0096_afc0,
@@ -1518,10 +1517,9 @@ fn package_type_state(e: &mut Engine, case: &Case) -> Vec<u32> {
         0x22c,
         if case.word(2) == 1 { package } else { 0 },
     );
-    e.register(0x0093_a740, |e: &mut Engine, a: &[u32]| {
-        log_words(e, 0x523, a);
-        ret((a[0] >> 2) & 1)
-    });
+    const AI_CONTROLLED_TO_POS: u32 = 0x798;
+    e.mem
+        .set_u8(player + AI_CONTROLLED_TO_POS, (case.word(0) & 1) as u8);
     vec![player]
 }
 
@@ -1532,6 +1530,7 @@ fn pc_p4_package_type_tests() {
         playercharacter_p4::fn_00969700(Ptr<_>) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0041_ca90])
     .inputs(&[
         Input::Of(&SEEDS),
         Input::Of(&[0x25, 0x26, 0x27]),
@@ -1546,6 +1545,7 @@ fn pc_p4_package_type_tests() {
         playercharacter_p4::fn_00969760(Ptr<_>) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0041_ca90])
     .inputs(&[
         Input::Of(&SEEDS),
         Input::Of(&[0x25, 0x26, 0x27]),

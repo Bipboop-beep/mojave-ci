@@ -5658,7 +5658,10 @@ pub fn combat_group_init_load_game(e: &mut Engine, this: Ptr<CombatGroup>, forwa
     let mut index = 0u32;
     while index < count {
         let target = e.call(TARGET_AT, &args![targets, index]).u32();
-        fn_00985930(e, Ptr::new(target), forwarded, this.addr());
+        e.inline_helper().call(
+            0x0098_5930,
+            &engine_core::args![target, forwarded, this.addr()],
+        );
         let actor = e.mem.u32(target);
         if actor != 0 {
             let manager = combat_manager(e);
@@ -5678,7 +5681,10 @@ pub fn combat_group_init_load_game(e: &mut Engine, this: Ptr<CombatGroup>, forwa
     let mut index = 0u32;
     while index < count {
         let member = e.call(MEMBER_AT, &args![members, index]).u32();
-        fn_00985930(e, Ptr::new(member), forwarded, this.addr());
+        e.inline_helper().call(
+            0x0098_5930,
+            &engine_core::args![member, forwarded, this.addr()],
+        );
         if e.mem.u32(member) == 0 {
             fn_0098f1f0(e, members.cast(), index, 1);
             index = index.wrapping_sub(1);

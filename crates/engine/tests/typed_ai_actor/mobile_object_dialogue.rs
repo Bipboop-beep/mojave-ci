@@ -260,6 +260,7 @@ fn base(e: &mut Engine) -> Base {
     ] {
         e.map(page, 0x1000);
     }
+    super::lip_task_slots(e);
     macro_rules! slots {
         ($($s:literal)*) => { $( e.register(VT_FN + $s, slot::<$s>); )* };
     }
@@ -274,7 +275,7 @@ fn base(e: &mut Engine) -> Base {
         ($($a:literal)*) => { $( e.register($a, stand::<$a>); )* };
     }
     stands!(0x005e_3fa0 0x00ad_73b0 0x00ad_8830 0x00ad_9060 0x00ad_bfd0 0x0040_48e0 0x0054_baf0
-        0x00ad_8ce0 0x0090_6050 0x0049_8910
+        0x00ad_8ce0 0x0049_8910
         0x0085_a2e0 0x0057_bd40 0x0057_ad20 0x005d_43c0 0x0057_9200 0x0061_f170 0x005a_c750
         0x0057_4900 0x0051_6bf0 0x0083_b850 0x0083_b9a0 0x009e_dd80 0x0082_6b40
         0x0082_6b90 0x0067_f030 0x0067_f3c0 0x0067_0b30 0x007b_3fa0
@@ -367,6 +368,7 @@ impl Common for Diff {
             .family(&AI_QUERIES)
             .family(&GAME_UPDATE)
             .goes_by_address(BY_ADDRESS)
+            .goes_by_address(&[0x0052_8cb0, 0x0044_cbf0])
     }
 }
 

@@ -1567,21 +1567,29 @@ pub fn ai_task_manager_process(e: &mut Engine, this: Ptr) {
 
         if setting_byte(e, SETTING_THREADED) != 0 {
             // The workers take the tasklets from the ten-slot ring.
-            let ring = Ptr::new(TASK_RING);
+            let ring = TASK_RING;
             if setting_value(e, SETTING_SPLIT_UPDATE) == 1 {
-                ai_task_queue_enqueue(e, ring, actor_update.addr());
+                e.inline_helper()
+                    .call(0x008c_9a80, &engine_core::args![ring, actor_update.addr()]);
             }
-            ai_task_queue_enqueue(e, ring, package.addr());
-            ai_task_queue_enqueue(e, ring, script.addr());
+            e.inline_helper()
+                .call(0x008c_9a80, &engine_core::args![ring, package.addr()]);
+            e.inline_helper()
+                .call(0x008c_9a80, &engine_core::args![ring, script.addr()]);
             if setting_byte(e, SETTING_NO_DETECTION) == 0 {
-                ai_task_queue_enqueue(e, ring, detection.addr());
+                e.inline_helper()
+                    .call(0x008c_9a80, &engine_core::args![ring, detection.addr()]);
             }
             if setting_byte(e, SETTING_NO_MOVEMENT) == 0 {
-                ai_task_queue_enqueue(e, ring, movement.addr());
-                ai_task_queue_enqueue(e, ring, animation.addr());
+                e.inline_helper()
+                    .call(0x008c_9a80, &engine_core::args![ring, movement.addr()]);
+                e.inline_helper()
+                    .call(0x008c_9a80, &engine_core::args![ring, animation.addr()]);
             }
-            ai_task_thread_manager_release_semaphores(e, Ptr::new(THREAD_MANAGER));
-            ai_task_thread_manager_wake_threads(e, Ptr::new(THREAD_MANAGER));
+            e.inline_helper()
+                .call(0x008c_9f70, &engine_core::args![THREAD_MANAGER]);
+            e.inline_helper()
+                .call(0x008c_9fd0, &engine_core::args![THREAD_MANAGER]);
         } else {
             if setting_byte(e, SETTING_NO_DETECTION) == 0 {
                 mobile_object_tasklet_data_run_to_completion(e, detection.cast(), 0);
@@ -1842,14 +1850,17 @@ pub fn ai_task_manager_process_parallel(e: &mut Engine, this: Ptr) {
         ai_task_queue_push_end(e, movement);
     }
     if setting_byte(e, SETTING_THREADED) != 0 {
-        let ring = Ptr::new(TASK_RING);
+        let ring = TASK_RING;
         if setting_byte(e, SETTING_NO_DETECTION) != 0 {
-            ai_task_queue_enqueue(e, ring, detection.addr());
+            e.inline_helper()
+                .call(0x008c_9a80, &engine_core::args![ring, detection.addr()]);
         }
         if setting_byte(e, SETTING_NO_MOVEMENT) != 0 {
-            ai_task_queue_enqueue(e, ring, movement.addr());
+            e.inline_helper()
+                .call(0x008c_9a80, &engine_core::args![ring, movement.addr()]);
         }
-        ai_task_manager_release_semaphore(e, Ptr::new(THREAD_MANAGER), 2);
+        e.inline_helper()
+            .call(0x008c_a2e0, &engine_core::args![THREAD_MANAGER, 2u32]);
         e.mem.set_u8(this.addr() + 0x10180, 1);
     } else {
         if setting_byte(e, SETTING_NO_DETECTION) != 0 {
@@ -2021,7 +2032,8 @@ pub fn ai_task_manager_release_semaphore(e: &mut Engine, threads: Ptr, index: u3
 /// the flag.
 pub fn ai_task_manager_clear_parallel_flag(e: &mut Engine, this: Ptr) {
     if e.mem.u8(this.addr() + 0x10180) != 0 {
-        ai_task_manager_signal_semaphore(e, Ptr::new(0x011d_fc24), 2);
+        e.inline_helper()
+            .call(0x008c_a330, &engine_core::args![0x011d_fc24, 2u32]);
         e.mem.set_u8(this.addr() + 0x10180, 0);
     }
 }

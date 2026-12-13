@@ -647,7 +647,10 @@ pub fn fn_00983520(e: &mut Engine, this: Ptr, owner: u32, second: u32) {
         let key = e.mem.u32(second + 0x68);
         if e.call(MAP_GET_AT, &args![this, key, out]).bool() {
             let location = e.mem.u32(out.addr());
-            if fn_00982ff0(e, Ptr::new(location), owner, second) {
+            if e.inline_helper()
+                .call(0x0098_2ff0, &engine_core::args![location, owner, second])
+                .bool()
+            {
                 let location = e.mem.u32(out.addr());
                 if location != 0 {
                     e.call(
@@ -686,22 +689,23 @@ pub fn fn_009835d0(
         let mut result = true;
         if e.call(MAP_GET_AT, &args![this, key, out]).bool() {
             let location = e.mem.u32(out.addr());
-            if !fn_00982df0(e, Ptr::new(location), owner) {
+            if !e
+                .inline_helper()
+                .call(0x0098_2df0, &args![location, owner])
+                .bool()
+            {
                 result = false;
             }
         }
         if result {
             let location = e.mem.u32(out.addr());
-            result = fn_009827c0(
-                e,
-                Ptr::new(search),
-                word,
-                owner,
-                x87_quiet(width),
-                location,
-                a,
-                b,
-            );
+            result = e
+                .inline_helper()
+                .call(
+                    0x0098_27c0,
+                    &args![search, word, owner, x87_quiet(width), location, a, b],
+                )
+                .bool();
         }
         result
     });

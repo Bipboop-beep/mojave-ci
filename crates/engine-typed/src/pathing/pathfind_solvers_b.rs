@@ -154,7 +154,15 @@ pub fn query_cell_form(
         return 0;
     }
     if typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, results)) < 0x20 {
-        e.call(0x0084_b5c0, &args![results, 0x20u32]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0084_b5c0,
+            crate::ai::process_tasks::bs_simple_array_set_reserved_size(
+                e,
+                crate::word_as(results),
+                0x20u32
+            )
+        );
     }
     let cell = if u32::from(typed_call!(
         crate::dispatch::FAMILY,

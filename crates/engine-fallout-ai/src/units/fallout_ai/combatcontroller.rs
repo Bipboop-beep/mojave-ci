@@ -684,7 +684,8 @@ pub fn fn_0097da50(e: &mut Engine, this: Ptr<CombatController>) {
         e.vcall(attacker, 0x434, &args![0u32]);
         return;
     }
-    fn_0097f390(e, this);
+    e.inline_helper()
+        .call(0x0097_f390, &engine_core::args![this]);
     let target = e.call(GET_TARGET, &args![this]).u32();
     if target != 0 {
         let stops =
@@ -799,7 +800,8 @@ pub fn fn_0097da50(e: &mut Engine, this: Ptr<CombatController>) {
             action_vcall(e, this, 0x30, &[]);
             let state = e.get(this, CombatController::pCombatState);
             e.call(0x0099_a9a0, &args![state]);
-            fn_0097f390(e, this);
+            e.inline_helper()
+                .call(0x0097_f390, &engine_core::args![this]);
             e.call(0x0097_e3e0, &engine_core::args![planner]);
         });
     }
@@ -919,7 +921,10 @@ pub fn combat_controller_check_has_equip(e: &mut Engine, actor: Ptr, item: u32) 
 /// there is one, otherwise `Actor::GetCurrentWeapon` of the attacker.
 pub fn fn_0097f390(e: &mut Engine, this: Ptr<CombatController>) {
     e.set(this, CombatController::pCurrentWeapon, Ptr::NULL);
-    let procedure = combat_controller_get_background_procedure(e, this, 5);
+    let procedure = e
+        .inline_helper()
+        .call(0x0098_0400, &args![this, 5u32])
+        .ptr::<()>();
     let weapon = if !procedure.is_null() {
         e.call(0x0044_edb0, &args![procedure]).u32()
     } else {
@@ -2245,7 +2250,8 @@ pub fn fn_00981520(e: &mut Engine, this: Ptr<CombatController>, value: u8) {
     }
     e.mem.set_u8(this.addr() + 0xc7, value);
     let mode = e.get(this, CombatController::iMoveMode);
-    fn_009815f0(e, this, mode);
+    e.inline_helper()
+        .call(0x0098_15f0, &engine_core::args![this, mode]);
 }
 
 // Translated from 00981570 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2268,7 +2274,8 @@ pub fn combat_controller_set_move_mode(e: &mut Engine, this: Ptr<CombatControlle
         let mult = x87_quiet(e.global(MOVE_MODE_4_RUN_MULT));
         e.set(this, CombatController::fRunSpeedMult, mult);
     }
-    fn_009815f0(e, this, flags);
+    e.inline_helper()
+        .call(0x0098_15f0, &engine_core::args![this, flags]);
 }
 
 // Translated from 009815f0 (decompiled, FalloutNV.exe 1.4.0.525)

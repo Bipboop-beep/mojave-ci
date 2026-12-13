@@ -1407,8 +1407,14 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                 e.call(0x0095_0340, &args![this, 1u32]);
             }
         }
-        let controlled =
-            e.call(0x0093_a740, &args![this]).bool() || e.vcall(this, 0x22c, &args![0u32]).bool();
+        let controlled = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0093_a740,
+            crate::ai::process_tasks::playercharacter_address_of_b_ai_controlled_from_pos(
+                e,
+                crate::word_as(this)
+            )
+        ) || e.vcall(this, 0x22c, &args![0u32]).bool();
         if controlled {
             if byte(e, this.wrapping_add(F_ACTUALLY_THIRD_PERSON))
                 && !byte(e, this.wrapping_add(F_THIRD_PERSON))
@@ -1710,7 +1716,16 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                         && !typed_call!(FAMILY, 0x005a_03f0, readers::controls_disabled(e, this, 1))
                     {
                         let node = e.vcall(this, 0x1e4, &args![]).u32();
-                        e.call(0x0092_2650, &args![node, 7u32, 1u32]);
+                        engine_core::typed_call!(
+                            crate::ai::FAMILY,
+                            0x0092_2650,
+                            crate::ai::process_tasks::middlehighprocess_set_offset(
+                                e,
+                                crate::word_as(node),
+                                7u32,
+                                1u32
+                            )
+                        );
                         let timer: f32 = e.mem.f32(AI_ACTIVATE_TIMER);
                         let mut timer = timer - delta;
                         e.mem.set_f32(AI_ACTIVATE_TIMER, timer);
@@ -1736,7 +1751,16 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                             );
                             e.call(SOUND_HANDLE_STOP, &args![handle]);
                             let node = e.vcall(this, 0x1e4, &args![]).u32();
-                            e.call(0x0092_2650, &args![node, 7u32, 0u32]);
+                            engine_core::typed_call!(
+                                crate::ai::FAMILY,
+                                0x0092_2650,
+                                crate::ai::process_tasks::middlehighprocess_set_offset(
+                                    e,
+                                    crate::word_as(node),
+                                    7u32,
+                                    0u32
+                                )
+                            );
                             let interval = setting(e, ACTIVATE_INTERVAL_SETTING);
                             e.mem.set_f32(AI_ACTIVATE_TIMER, interval);
                             e.mem.set_u32(PENDING_ACTIVATION, 0u32);
@@ -3554,7 +3578,14 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                     ) != 0)
                         || byte(e, this.wrapping_add(F_THIRD_PERSON))
                     {
-                        e.call(0x0095_00a0, &args![this]);
+                        engine_core::typed_call!(
+                            crate::ai::FAMILY,
+                            0x0095_00a0,
+                            crate::ai::process_tasks::player_character_stop_vanity_mode(
+                                e,
+                                crate::word_as(this)
+                            )
+                        );
                         e.call(0x0095_1a10, &args![this, 1u32]);
                         e.mem.set_u8(this.wrapping_add(F_WANT_THIRD_PERSON), 0);
                         e.mem.set_u8(this.wrapping_add(F_THIRD_PERSON), 0);
@@ -3970,7 +4001,14 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                     readers::controls_disabled(e, this, 0x10)
                 )
             {
-                e.call(0x0095_00a0, &args![this]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0095_00a0,
+                    crate::ai::process_tasks::player_character_stop_vanity_mode(
+                        e,
+                        crate::word_as(this)
+                    )
+                );
             } else {
                 // Each step on the x87 stack, rounded at the thread's precision (009434c6..):
                 // setting x scale x delta, then the zoom minus it (`FSUBR`) or the angle plus it.

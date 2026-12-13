@@ -940,7 +940,15 @@ pub fn reapply_dialogue_package(e: &mut Engine, this: Ptr) {
         }
         for speaker in [starter, target] {
             if speaker != 0 && e.vcall(speaker, 0x100, &args![]).bool() {
-                e.call(0x0090_6050, &args![LIP_SYNC_MANAGER, speaker]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0090_6050,
+                    crate::ai::process_tasks::lip_sync_background_manager_cancel_lip_file(
+                        e,
+                        crate::word_as(LIP_SYNC_MANAGER),
+                        crate::word_as(speaker)
+                    )
+                );
                 e.mem.set_u8(speaker.wrapping_add(0x80), 1);
             }
         }

@@ -243,7 +243,12 @@ pub fn init_fields(e: &mut Engine, this: Ptr, add_to_lists: u8) {
     typed_call!(crate::forms::FAMILY, 0x0046_a010, crate::forms::methods::tesdatahandler_clear_offset(e, crate::word_as(actor), 1u8); words actor, 1u32);
     let block = typed_call!(crt::FAMILY, 0x0040_1000, crt::crt_a::operator_new(e, 0xb4)).addr();
     let process = if block != 0 {
-        e.call(0x0090_6dc0, &args![block]).u32()
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_6dc0,
+            crate::ai::process_tasks::construct(e, crate::word_as(block))
+        )
+        .addr()
     } else {
         0
     };
@@ -476,7 +481,15 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
             0x0087_fd20,
             actor_core_values::clear_disposition_modifiers(e, Ptr::new(actor))
         );
-        e.call(0x0090_6050, &args![LIP_SYNC_MANAGER, actor]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_6050,
+            crate::ai::process_tasks::lip_sync_background_manager_cancel_lip_file(
+                e,
+                crate::word_as(LIP_SYNC_MANAGER),
+                crate::word_as(actor)
+            )
+        );
         typed_call!(
             FAMILY,
             0x0097_8660,

@@ -342,7 +342,8 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0090_5330, remove_after);
     e.register(0x0095_0a60, player_animation);
     e.register(0x0040_1000, |e, a| ret(e.mem.alloc(a[0].max(4))));
-    for constructor in [0x008d_7510, 0x0091_3fe0, 0x0090_6dc0] {
+    super::low_process_dependencies(e);
+    for constructor in [0x008d_7510, 0x0091_3fe0] {
         e.register(constructor, construct);
     }
     e.register(0x0040_6d90, |_, a| ret(a[0]));

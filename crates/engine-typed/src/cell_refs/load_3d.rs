@@ -117,7 +117,6 @@ const NODE_STEP_1: u32 = 0x00c6_bd00;
 const NODE_SHADER_STEP: u32 = 0x00b5_5b80;
 const DOOR_TELEPORT: u32 = 0x0056_8e50;
 const NPC_BASE_STEP: u32 = 0x0060_56f0;
-const ACQUIRED_SET_ACTOR: u32 = 0x008d_a1a0;
 const CREATURE_STEP: u32 = 0x008d_4b60;
 const ANIMATION_GROUP_TEST: u32 = 0x0049_4710;
 const ROTATION_ABOUT_Z: u32 = 0x004a_0c90;
@@ -809,7 +808,15 @@ fn set_up_actor(e: &mut Engine, actor: u32, creature: u32, loading: bool, frame:
         }
     }
     if acquired != 0 {
-        e.call(ACQUIRED_SET_ACTOR, &args![acquired, actor]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x008d_a1a0,
+            crate::ai::process_tasks::highprocess_clear(
+                e,
+                crate::word_as(acquired),
+                crate::word_as(actor)
+            )
+        );
         e.vcall(acquired, SLOT_ACQUIRED_STEP, &args![]);
     }
     if creature != 0 {

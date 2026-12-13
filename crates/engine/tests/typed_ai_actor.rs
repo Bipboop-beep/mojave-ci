@@ -89,6 +89,26 @@ mod mobile_object;
 #[path = "typed_ai_actor/mobile_object_dialogue.rs"]
 mod mobile_object_dialogue;
 
+fn low_process_dependencies(e: &mut engine_core::Engine) {
+    const MINUS_ONE: u32 = 0x0101_2054;
+    e.map(MINUS_ONE, 4);
+    e.mem.set_f32(MINUS_ONE, -1.0);
+    e.register(0x0090_6f80, |_, _| engine_core::Ret::default());
+}
+
+fn lip_task_slots(e: &mut engine_core::Engine) {
+    const MANAGER: u32 = 0x011f_11e0;
+    const FIND: u32 = 8;
+    const ADD: u32 = 0x10;
+    const EMPTY: u32 = 0x00ff_8a40;
+    e.map(MANAGER, 4);
+    let table = e.mem.alloc(ADD + 4);
+    e.mem.set_u32(MANAGER, table);
+    e.mem.set_u32(table + FIND, EMPTY);
+    e.mem.set_u32(table + ADD, EMPTY);
+    e.register(EMPTY, |_, _| engine_core::Ret::default());
+}
+
 /// The process list can now insert an actor at any of the four levels.
 fn empty_process_array(e: &mut engine_core::Engine) {
     const ARRAY: u32 = 0x011e_0e80 + 4;

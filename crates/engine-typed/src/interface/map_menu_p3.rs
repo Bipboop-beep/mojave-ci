@@ -324,7 +324,6 @@ const TILE_RELEASE: u32 = 0x009f_f690;
 const VALUE_ADD_ACTION_TILE: u32 = 0x00a0_9130;
 const VALUE_ADD_ACTION_FLOAT: u32 = 0x00a0_9080;
 const VALUE_CALCULATE: u32 = 0x00a0_9410;
-const PLAYER_BUILD_PATH_TO_TARGET: u32 = 0x0095_2d60;
 const TELEPORT_PATH_CONSTRUCT: u32 = 0x006f_48b0;
 const TELEPORT_PATH_DESTRUCT: u32 = 0x006f_4930;
 const STATION_NAME: u32 = 0x0055_d520;
@@ -2954,9 +2953,16 @@ fn in_player_cell(e: &Engine, reference: u32) -> bool {
 fn companion_tracked(e: &mut Engine, at: u32, companion: u32, path: u32) -> u32 {
     if page(e, at) == WORLD_PAGE {
         let player = e.mem.u32(PLAYER);
-        e.call(
-            PLAYER_BUILD_PATH_TO_TARGET,
-            &args![player, companion, path, 1u32],
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0095_2d60,
+            crate::ai::process_tasks::player_character_build_path_to_target(
+                e,
+                crate::word_as(player),
+                crate::word_as(companion),
+                crate::word_as(path),
+                1u32
+            )
         );
     }
     if page(e, at) == WORLD_PAGE {

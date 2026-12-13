@@ -3432,7 +3432,10 @@ pub fn high_process_evaluate_detection(e: &mut Engine, this: Ptr, actor: Ptr) ->
                                 let record = if block == 0 {
                                     0
                                 } else {
-                                    fn_008f6120(e, Ptr::new(block)).addr()
+                                    e.inline_helper()
+                                        .call(0x008f_6120, &engine_core::args![block])
+                                        .ptr::<()>()
+                                        .addr()
                                 };
                                 e.mem.set_u32(record, player);
                                 e.mem.set_u8(record + 9, send_alarm);
@@ -3460,7 +3463,10 @@ pub fn high_process_evaluate_detection(e: &mut Engine, this: Ptr, actor: Ptr) ->
                             let record = if block == 0 {
                                 0
                             } else {
-                                fn_008f6120(e, Ptr::new(block)).addr()
+                                e.inline_helper()
+                                    .call(0x008f_6120, &engine_core::args![block])
+                                    .ptr::<()>()
+                                    .addr()
                             };
                             e.mem.set_u32(record + 4, player_group);
                             list_append_at(e, base + 0x27c, record, local(0x9c));
@@ -5954,7 +5960,10 @@ fn new_start_combat_states(e: &mut Engine) -> u32 {
     if block == 0 {
         0
     } else {
-        fn_008f6120(e, Ptr::new(block)).addr()
+        e.inline_helper()
+            .call(0x008f_6120, &engine_core::args![block])
+            .ptr::<()>()
+            .addr()
     }
 }
 
@@ -7016,7 +7025,8 @@ fn set_head_track_slot(e: &mut Engine, this: Ptr, index: u32, target: u32) {
         .set_u32(base + HEAD_TRACKING_TARGETS + 4 * index, target);
     if target != 0 {
         e.mem.set_u8(base + HEAD_TRACKING_TARGET_FLAGS + index, 1);
-        high_process_on_new_head_track_target(e, this);
+        e.inline_helper()
+            .call(ON_NEW_HEAD_TRACK_TARGET, &args![this]);
         e.call(SET_TARGETED_REFERENCE, &args![target, 1u32]);
     } else {
         e.mem.set_u8(base + HEAD_TRACKING_TARGET_FLAGS + index, 0);
@@ -7036,7 +7046,8 @@ fn clear_head_track_slot(e: &mut Engine, this: Ptr, index: u32, restore_default:
         let delay = setting_float(e, 0x011c_dbb8);
         e.vcall(base, 0x268, &args![delay]);
     } else {
-        high_process_on_new_head_track_target(e, this);
+        e.inline_helper()
+            .call(ON_NEW_HEAD_TRACK_TARGET, &args![this]);
     }
 }
 
@@ -7122,7 +7133,8 @@ pub fn high_process_clear_all_head_track_targets(e: &mut Engine, this: Ptr) {
         e.mem.set_u32(base + HEAD_TRACKING_TARGETS + 4 * index, 0);
         e.mem.set_u8(base + HEAD_TRACKING_TARGET_FLAGS + index, 0);
     }
-    high_process_on_new_head_track_target(e, this);
+    e.inline_helper()
+        .call(ON_NEW_HEAD_TRACK_TARGET, &args![this]);
 }
 
 // Translated from 00901360 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -7144,7 +7156,8 @@ pub fn high_process_remove_head_track_target(e: &mut Engine, this: Ptr, target: 
             e.mem.set_u8(base + HEAD_TRACKING_TARGET_FLAGS + index, 0);
         }
     }
-    high_process_on_new_head_track_target(e, this);
+    e.inline_helper()
+        .call(ON_NEW_HEAD_TRACK_TARGET, &args![this]);
 }
 
 // Translated from 00901400 (decompiled, FalloutNV.exe 1.4.0.525)

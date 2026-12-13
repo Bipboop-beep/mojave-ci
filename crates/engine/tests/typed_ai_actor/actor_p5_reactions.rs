@@ -137,7 +137,6 @@ const STAND_INS: &[(u32, u32, Kind)] = &[
     (0x005e_3fa0, 0x2a, Kind::Plain),
     (0x005f_65d0, 0x2c, Kind::Contains),
     (0x00ad_8ce0, 0x2d, Kind::Plain),
-    (0x0090_6050, 0x2f, Kind::Plain),
     (0x0067_27b0, 0x30, Kind::Plain),
     (0x004b_da70, 0x32, Kind::Plain),
     (AMMO_REGEN_RATE, 0x33, Kind::Plain),
@@ -312,6 +311,7 @@ impl World {
 /// A world of `seed`.
 fn world(e: &mut Engine, seed: u32) -> World {
     e.map(LOG, 0x8000);
+    super::lip_task_slots(e);
     e.map(0, 0x1000);
     for page in [
         0x0101_2000,

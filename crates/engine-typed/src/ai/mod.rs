@@ -297,6 +297,7 @@ pub mod operations;
 pub mod playercharacter_p3;
 pub mod playercharacter_p4;
 pub mod process_lists;
+pub mod process_tasks;
 pub mod projectile;
 pub mod records;
 pub mod run_008c51f0;
@@ -2494,6 +2495,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(lifecycle::funcs());
     all.extend(methods::funcs());
     all.extend(operations::funcs());
+    all.extend(process_tasks::funcs());
     all.extend(components::funcs());
     all.extend(records::funcs());
     all

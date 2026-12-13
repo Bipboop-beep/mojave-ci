@@ -433,7 +433,11 @@ pub fn load_game_51a0(e: &mut Engine, this: Ptr<PathingRequestCoveredMove>, buff
             0x0086_4a60,
             crate::save::load_game_buffer::load_variable(e, crate::word_as(buffer))
         );
-        e.call(set_size, &args![array, count, 1u32]);
+        if set_size == WORD_ARRAY_SET_SIZE {
+            engine_core::typed_call!(crate::ai::FAMILY, 0x006f_2290, crate::ai::process_tasks::bs_simple_array_tes_object_weap_set_size(e, crate::word_as(array), crate::word_as(count), 1u8); words array, count, 1u32);
+        } else {
+            e.call(POINT_ARRAY_SET_SIZE, &args![array, count, 1u32]);
+        };
         let mut index = 0u32;
         while index < count {
             let item = array_element(e, array, element, index);
@@ -458,7 +462,7 @@ pub fn load_game_51a0(e: &mut Engine, this: Ptr<PathingRequestCoveredMove>, buff
 /// (`thiscall(this, dest)`).
 pub fn uint_array_copy_to(e: &mut Engine, this: Ptr<SimpleArray>, dest: Ptr<SimpleArray>) {
     let size = e.get(this, SimpleArray::size);
-    e.call(WORD_ARRAY_SET_SIZE, &args![dest, size, 1u32]);
+    engine_core::typed_call!(crate::ai::FAMILY, 0x006f_2290, crate::ai::process_tasks::bs_simple_array_tes_object_weap_set_size(e, crate::word_as(dest), crate::word_as(size), 1u8); words dest, size, 1u32);
     let mut index = 0u32;
     while index < e.get(this, SimpleArray::size) {
         let buffer = e.get(this, SimpleArray::data);

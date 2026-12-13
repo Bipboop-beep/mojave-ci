@@ -2741,7 +2741,6 @@ const IO_MANAGER_LOAD_QUEUED_PRIORITY: u32 = 0x0045_6520;
 const SCENE_INFO_TOTALS: u32 = 0x004a_8bb0;
 const SCENE_INFO_BUILD_M_NUMBER: u32 = 0x004a_9120;
 const TEXTURE_IS_LOADED: u32 = 0x0059_bb30;
-const ACTOR_COUNT: u32 = 0x0096_bc50;
 const CELL_GET_LIGHT_COUNT: u32 = 0x0054_bb90;
 const SAVE_LOAD_GAME_TEST_ALL_CELLS: u32 = 0x0086_1f20;
 const CELL_GET_LAND: u32 = 0x0054_6fb0;
@@ -3313,7 +3312,11 @@ fn test_print_cell(e: &mut Engine, cell: u32, elapsed: f32) {
         );
     }
     let texture_megabytes = texture_total >> 20;
-    let actors = e.call(ACTOR_COUNT, &args![PROCESS_LISTS]).u32();
+    let actors = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0096_bc50,
+        crate::ai::process_tasks::query_level_begin(e, crate::word_as(PROCESS_LISTS))
+    );
     let total_time_value = e.mem.f32(total_time) as f64;
     let elapsed = elapsed as f64;
     if typed_call!(

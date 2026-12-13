@@ -26,10 +26,6 @@ const RANDOM_POINT_BASE: u32 = 0x011f_426c;
 const EDGE_INFO_OTHER_MESH: u32 = 0x04;
 
 /// Callees.
-/// Resets a word array to a size (`this`, size, keep buffer) and reserves room (`this`, count),
-/// and appends a dword read through a pointer (`this`, pointer).
-const ARRAY_SET_SIZE: u32 = 0x006f_2290;
-const ARRAY_SET_RESERVED_SIZE: u32 = 0x0084_b5c0;
 /// `NiPoint3::operator%` (`this`, out, other), not native anywhere.
 const POINT3_CROSS: u32 = 0x004b_3800;
 
@@ -287,8 +283,16 @@ pub fn nav_mesh_find_portal_triangles(
     info: Ptr,
     result: Ptr,
 ) -> bool {
-    e.call(ARRAY_SET_SIZE, &args![result, 0u32, 1u32]);
-    e.call(ARRAY_SET_RESERVED_SIZE, &args![result, 100u32]);
+    engine_core::typed_call!(crate::ai::FAMILY, 0x006f_2290, crate::ai::process_tasks::bs_simple_array_tes_object_weap_set_size(e, crate::word_as(result), 0u32, 1u8); words result, 0u32, 1u32);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0084_b5c0,
+        crate::ai::process_tasks::bs_simple_array_set_reserved_size(
+            e,
+            crate::word_as(result),
+            100u32
+        )
+    );
     let mut triangle = 0u32;
     while triangle < array_size(e, this.at(NavMesh::triangles).cast()) {
         let tri = typed_call!(
