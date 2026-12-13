@@ -38,38 +38,33 @@ const TES: u32 = 0x011d_ea10;
 const THOUSAND: u32 = 0x0101_7b70;
 const TIMER: u32 = 0x011f_6394;
 
+fn inventory_changes(e: &mut Engine, reference: u32) -> u32 {
+    let list = |e: &mut Engine| {
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_43c0,
+            crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, reference)
+        )
+    };
+    if reference == 0 || list(e) == 0 {
+        return 0;
+    }
+    let list = list(e);
+    typed_call!(
+        crate::extra_data::FAMILY,
+        0x0041_8520,
+        crate::extra_data::access::container_changes(e, list)
+    )
+}
+
 // Typed from 005b5500
 pub fn script_duplicate_all_items(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([target, _unused]) = a.parse_into(e, [0, 0]) else {
         return false;
     };
-    if !a.this_obj.is_null() {
-        let list = typed_call!(
-            crate::scripts::FAMILY,
-            0x005d_43c0,
-            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
-                e,
-                crate::word_as(a.this_obj)
-            )
-        );
-        if list != 0 {
-            let list = typed_call!(
-                crate::scripts::FAMILY,
-                0x005d_43c0,
-                crate::scripts::fields::tesscriptfunctions_member_address_at_44(
-                    e,
-                    crate::word_as(a.this_obj)
-                )
-            );
-            let changes = typed_call!(
-                crate::extra_data::FAMILY,
-                0x0041_8520,
-                crate::extra_data::access::container_changes(e, crate::word_as(list))
-            );
-            if changes != 0 {
-                e.call(0x004c_d9c0, &args![changes, a.this_obj, target]);
-            }
-        }
+    let changes = inventory_changes(e, a.this_obj.addr());
+    if changes != 0 {
+        e.call(0x004c_d9c0, &args![changes, a.this_obj, target]);
     }
     true
 }
@@ -79,35 +74,15 @@ pub fn script_change_inventory_slot(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([item, flag, option, slot, extra]) = a.parse_into(e, [0, 0, 0, 0xffff_ffff, 0]) else {
         return false;
     };
-    if !a.this_obj.is_null() {
-        let list = typed_call!(
-            crate::scripts::FAMILY,
-            0x005d_43c0,
-            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
-                e,
-                crate::word_as(a.this_obj)
-            )
-        );
-        if list != 0 {
-            let list = typed_call!(
-                crate::scripts::FAMILY,
-                0x005d_43c0,
-                crate::scripts::fields::tesscriptfunctions_member_address_at_44(
-                    e,
-                    crate::word_as(a.this_obj)
-                )
-            );
-            let changes = typed_call!(
-                crate::extra_data::FAMILY,
-                0x0041_8520,
-                crate::extra_data::access::container_changes(e, crate::word_as(list))
-            );
-            if changes != 0 {
-                typed_call!(crate::forms::FAMILY, 0x004c_e340, crate::forms::components::inventorychanges_query(e, crate::word_as(changes), crate::word_as(a.this_obj), crate::word_as(item), 0u8, crate::word_as(flag != 0), 0u8, crate::word_as(option != 0), crate::word_as(slot), crate::word_as(extra)); words changes, a.this_obj, item, 0u32, flag != 0, 0u32, option != 0, slot, extra);
-                let player = commands::player(e);
-                e.call(0x0095_2c30, &args![player, a.this_obj]);
-            }
-        }
+    let changes = inventory_changes(e, a.this_obj.addr());
+    if changes != 0 {
+        typed_call!(crate::forms::FAMILY, 0x004c_e340,
+            crate::forms::components::inventorychanges_query(
+                e, Ptr::new(changes), crate::word_as(a.this_obj), item, 0u8, crate::word_as(flag != 0),
+                0u8, crate::word_as(option != 0), crate::word_as(slot), crate::word_as(extra)
+            ); words changes, a.this_obj, item, 0u32, flag != 0, 0u32, option != 0, slot, extra);
+        let player = commands::player(e);
+        e.call(0x0095_2c30, &args![player, a.this_obj]);
     }
     true
 }
@@ -117,48 +92,24 @@ pub fn script_change_inventory_item(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([item, flag, option]) = a.parse_into(e, [0, 0, 0]) else {
         return false;
     };
-    if !a.this_obj.is_null() {
-        let list = typed_call!(
-            crate::scripts::FAMILY,
-            0x005d_43c0,
-            crate::scripts::fields::tesscriptfunctions_member_address_at_44(
-                e,
-                crate::word_as(a.this_obj)
-            )
+    let changes = inventory_changes(e, a.this_obj.addr());
+    if changes != 0 {
+        e.call(
+            0x004c_e380,
+            &args![
+                changes,
+                a.this_obj,
+                item,
+                0u32,
+                flag != 0,
+                0u32,
+                option != 0,
+                u32::MAX,
+                0u32
+            ],
         );
-        if list != 0 {
-            let list = typed_call!(
-                crate::scripts::FAMILY,
-                0x005d_43c0,
-                crate::scripts::fields::tesscriptfunctions_member_address_at_44(
-                    e,
-                    crate::word_as(a.this_obj)
-                )
-            );
-            let changes = typed_call!(
-                crate::extra_data::FAMILY,
-                0x0041_8520,
-                crate::extra_data::access::container_changes(e, crate::word_as(list))
-            );
-            if changes != 0 {
-                e.call(
-                    0x004c_e380,
-                    &args![
-                        changes,
-                        a.this_obj,
-                        item,
-                        0u32,
-                        flag != 0,
-                        0u32,
-                        option != 0,
-                        u32::MAX,
-                        0u32
-                    ],
-                );
-                let player = commands::player(e);
-                e.call(0x0095_2c30, &args![player, a.this_obj]);
-            }
-        }
+        let player = commands::player(e);
+        e.call(0x0095_2c30, &args![player, a.this_obj]);
     }
     true
 }
@@ -362,7 +313,12 @@ pub fn script_loop_group(e: &mut Engine, a: ScriptArgs) -> bool {
         let this = a.this_obj.addr();
         if e.vcall(this, GET_ANIMATION, &args![]).u32() != 0 {
             let animation = e.vcall(this, GET_ANIMATION, &args![]).u32();
-            typed_call!(crate::animation::FAMILY, 0x0049_4740, crate::animation::anim_object::play_group(e, crate::word_as(animation), crate::word_as(u32::from(group as u16)), crate::word_as(second), crate::word_as(first), crate::word_as(u32::MAX)); words animation, u32::from(group as u16), second, first, u32::MAX);
+            let group: u16 = crate::word_as(group);
+            typed_call!(crate::animation::FAMILY, 0x0049_4740,
+                crate::animation::anim_object::play_group(
+                    e, crate::word_as(animation), group, crate::word_as(second),
+                    crate::word_as(first), crate::word_as(u32::MAX)
+                ); words animation, group, second, first, u32::MAX);
             e.vcall(this, REFERENCE_TEST, &args![1u32]);
         }
     }
@@ -658,7 +614,8 @@ pub fn script_set_barter_gold(e: &mut Engine, a: ScriptArgs) -> bool {
         let Some([gold]) = a.parse_into(e, [0]) else {
             return false;
         };
-        typed_call!(crate::forms::FAMILY, 0x0047_e240, crate::forms::actor_base_data::set_bartergold(e, crate::word_as(npc + ACTOR_BASE_DATA), crate::word_as(gold as u16)); words npc + ACTOR_BASE_DATA, gold as u16);
+        let gold: u16 = crate::word_as(gold);
+        typed_call!(crate::forms::FAMILY, 0x0047_e240, crate::forms::actor_base_data::set_bartergold(e, npc + ACTOR_BASE_DATA, gold); words npc + ACTOR_BASE_DATA, gold);
     }
     if commands::echo_enabled(e) {
         let gold = typed_call!(
@@ -1056,11 +1013,17 @@ pub fn script_set_rumble(e: &mut Engine, a: ScriptArgs) -> bool {
         crate::game_update::readers::controls(e, crate::word_as(main))
     );
     if controls != 0 {
+        use crate::native::{Main24, Real};
         let thousand = e.global::<f64>(THOUSAND);
+        let milliseconds = if crate::native::float_precision() {
+            (Main24::load(seconds) * Main24::narrow(thousand)).wide()
+        } else {
+            f64::load(seconds) * thousand
+        };
         let duration = engine_core::abi::RetVal::into_ret(typed_call!(
             crate::crt::FAMILY,
             0x00ec_62c0,
-            crate::crt::math::ftol2_sse(e, f64::from(f32::from_bits(seconds)) * thousand)
+            crate::crt::math::ftol2_sse(e, milliseconds)
         ))
         .u32();
         e.call(

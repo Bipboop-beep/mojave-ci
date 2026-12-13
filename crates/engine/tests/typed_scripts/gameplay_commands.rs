@@ -7,7 +7,27 @@ use engine_core::typed::{
 use engine_typed::scripts::{commands::ScriptArgs, gameplay_commands as commands};
 
 const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
-const CASES: &[u32] = &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15];
+const MISSING_CHILD: u32 = 17;
+const CASES: &[u32] = &[
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    MISSING_CHILD,
+];
 const PLAYER: u32 = 0x011d_ea3c;
 const MAIN: u32 = 0x011d_ea0c;
 const TES: u32 = 0x011d_ea10;
@@ -21,14 +41,34 @@ const WATER: u32 = 0x4e;
 const AS_ACTOR: u32 = 0x00ec_43fb;
 const SETTING: u32 = 0x0043_d4d0;
 const HEALTH: u32 = 0x004b_cdb0;
+const CONTAINER_CHANGES: u32 = 0x0041_8520;
+const HEAD_TARGET: u32 = 0x0041_9ea0;
+const DESTRUCTION: u32 = 0x0047_5400;
+const AUDIO_THREADED: u32 = 0x005b_b4d0;
+const ENABLE_RADIO: u32 = 0x0083_5810;
+const GET_ACTOR_TARGET: u32 = 0x428;
 const VIRTUAL: u32 = 0x0901_0000;
 const IS_ACTOR: u32 = 0x100;
 const TEST_ACTOR: u32 = VIRTUAL + IS_ACTOR;
 const GET_ITEM: u32 = 0x148;
 const GET_VALUE: u32 = 0xc;
 const SLOTS: &[u32] = &[
-    GET_VALUE, 0x48, 0xc8, IS_ACTOR, 0x130, GET_ITEM, 0x17c, 0x19c, 0x1d0, 0x1e4, 0x208, 0x31c,
-    0x3a4, 0x3c8, 0x428, 0x538,
+    GET_VALUE,
+    0x48,
+    0xc8,
+    IS_ACTOR,
+    0x130,
+    GET_ITEM,
+    0x17c,
+    0x19c,
+    0x1d0,
+    0x1e4,
+    0x208,
+    0x31c,
+    0x3a4,
+    0x3c8,
+    GET_ACTOR_TARGET,
+    0x538,
 ];
 const BASE: u32 = 0x20;
 const PROCESS: u32 = 0x68;
@@ -107,6 +147,9 @@ fn command_frame(
         9 => [target, 0, 0x7f80_0000, 2, other],
         10 => [other, target, 0x7fc0_0001, 0, 0],
         14 if count == 1 => [0x8000_0000, 0, 0, 0, 0],
+        16 if calls.contains(&ENABLE_RADIO) => [1, target, 0, 0, 0],
+        16 if count == 3 => [other, target, 0.005f32.to_bits(), 0, 0],
+        MISSING_CHILD if count == 1 => [0; 5],
         _ => [other, target, 0x3fc0_0000, 0x12, 0x34],
     };
 
@@ -120,6 +163,9 @@ fn command_frame(
         match callback {
             TEST_ACTOR => e.register_double(callback, move |_, _| is_actor.into_ret()),
             _ if slot == GET_VALUE => e.register_double(callback, |_, _| 1.75f32.into_ret()),
+            _ if slot == GET_ACTOR_TARGET && seed == MISSING_CHILD => {
+                e.register_double(callback, |_, _| 0u32.into_ret());
+            }
             _ => e.register_double(callback, move |_, _| answer.into_ret()),
         }
     }
@@ -137,6 +183,12 @@ fn command_frame(
             }),
             SETTING => e.register_double(addr, move |_, _| setting.into_ret()),
             HEALTH => e.register_double(addr, |_, _| 1.25f64.into_ret()),
+            CONTAINER_CHANGES | HEAD_TARGET | DESTRUCTION if seed == MISSING_CHILD => {
+                e.register_double(addr, |_, _| 0u32.into_ret());
+            }
+            AUDIO_THREADED if seed == MISSING_CHILD => {
+                e.register_double(addr, |_, _| true.into_ret())
+            }
             FORM_TYPE => e.register_double(addr, move |_, a| {
                 match seed {
                     10 | 11 => WEAPON,
@@ -530,6 +582,8 @@ fn script_apply_magic_to_target() {
     Diff::new(entry!(0x005d_7b50, commands::script_apply_magic_to_target(ScriptArgs) -> bool))
         .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
+        // 005d7b57 reads the receiver's vtable before testing the target.
+        .expect_stops(|case| case.word(0) == NO_REFERENCE)
         .setup(|e, c| command_frame(e, c, CALLEES, 0, false))
         .run()
         .assert_same();
@@ -572,6 +626,7 @@ fn script_set_audio_multithreading() {
 fn script_invoke_with_zero_float() {
     const CALLEES: &[u32] = &[0x004e_0330];
     Diff::new(entry!(0x005d_8730, commands::script_invoke_with_zero_float(ScriptArgs) -> bool))
+        .control_words(ROUNDING_BY_THREAD)
         .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 1, false))
@@ -583,6 +638,7 @@ fn script_invoke_with_zero_float() {
 fn script_apply_float_and_byte_flag() {
     const CALLEES: &[u32] = &[0x004d_ef00];
     Diff::new(entry!(0x005d_8830, commands::script_apply_float_and_byte_flag(ScriptArgs) -> bool))
+        .control_words(ROUNDING_BY_THREAD)
         .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 2, false))
@@ -594,6 +650,7 @@ fn script_apply_float_and_byte_flag() {
 fn script_change_form_amount() {
     const CALLEES: &[u32] = &[0x0044_4020];
     Diff::new(entry!(0x005d_a1e0, commands::script_change_form_amount(ScriptArgs) -> bool))
+        .control_words(ROUNDING_BY_THREAD)
         .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
         .setup(|e, c| command_frame(e, c, CALLEES, 2, false))
@@ -626,6 +683,8 @@ fn script_update_destructible_flag() {
         .family(&leaf::LEAVES)
         .goes_by_address(CALLEES)
         .inputs(&[Input::Of(CASES)])
+        // The real flag test reads this+8. With its double, 007af43a reads this+0x20.
+        .expect_stops(|case| case.word(0) == NO_REFERENCE)
         .setup(|e, c| command_frame(e, c, CALLEES, 1, false))
         .run()
         .assert_same();
