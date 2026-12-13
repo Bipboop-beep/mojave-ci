@@ -784,6 +784,7 @@ fn changes_map_00845c60() {
             changes_world(e);
             vec![changes_map(e)]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -2450,6 +2451,7 @@ fn global_data_0084d450() {
             quiet(e, &[0x0043_8af0, 0x00aa_10f0]);
             vec![block(e, 0x10, &[0x0107_f734, 4, 0x7000, 0])]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }

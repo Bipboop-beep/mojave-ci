@@ -409,6 +409,7 @@ fn game_0084ba20() {
             e.mem.set_u32(this + 8, OPS + 0x800);
             vec![this]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }

@@ -749,6 +749,7 @@ fn sub_buffer_00865840_tears_down_the_map() {
             e.mem.set_u32(this + 8, 0x7000);
             vec![this]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -764,6 +765,7 @@ fn sub_buffer_008657e0_tears_down_twice() {
             e.mem.set_u32(this + 8, 0x7000);
             vec![this]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -1144,6 +1146,7 @@ fn sub_buffer_00865690_scalar_deleting_destructor() {
             let this = e.mem.alloc(0x10);
             vec![this, 1u32]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -1217,6 +1220,7 @@ fn sub_buffer_008658d0_scalar_deleting_destructor() {
             let this = e.mem.alloc(0x10);
             vec![this, 1u32]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
