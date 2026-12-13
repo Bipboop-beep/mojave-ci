@@ -2754,7 +2754,7 @@ pub fn player_character_update_first_person_zoom(e: &mut Engine, this: Ptr<Playe
         && pointer_target(e, player + 0x694) != 0
         && e.mem.u8(player + 0x64a) == 0
     {
-        fn_00951a10(e, this, 1);
+        e.inline_helper().call(0x0095_1a10, &args![this, 1u8]);
     }
 }
 

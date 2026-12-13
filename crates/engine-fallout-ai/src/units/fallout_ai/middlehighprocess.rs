@@ -4866,7 +4866,10 @@ pub fn middle_high_process_get_target_for_package(
                 result = actor;
             } else {
                 let data = typed_call!(leaf::FAMILY, 0x0067_1d10, leaf::word_at_30(e, package));
-                result = middle_high_process_set_target_data(e, this, actor, package, data);
+                result = e
+                    .inline_helper()
+                    .call(0x0091_ae00, &args![this, actor, package, data])
+                    .u32();
             }
         }
         28 => {
@@ -4876,7 +4879,10 @@ pub fn middle_high_process_get_target_for_package(
         }
         _ => {
             let data = typed_call!(leaf::FAMILY, 0x0067_1d10, leaf::word_at_30(e, package));
-            result = middle_high_process_set_target_data(e, this, actor, package, data);
+            result = e
+                .inline_helper()
+                .call(0x0091_ae00, &args![this, actor, package, data])
+                .u32();
         }
     }
     result
@@ -7149,7 +7155,8 @@ pub fn middle_high_process_process_combat_one_hour(
         }
     } else {
         let seconds = x87_quiet(e.global::<f32>(ACCOMPANY_SECONDS));
-        middle_high_process_process_follow_one_hour(e, this, actor, seconds.to_bits(), 0);
+        e.inline_helper()
+            .call(0x0091_d3c0, &args![this, actor, seconds.to_bits(), 0u8]);
     }
     if target != 0 && !e.vcall(target, 0x22c, &args![0u32]).bool() {
         let target_process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, target));

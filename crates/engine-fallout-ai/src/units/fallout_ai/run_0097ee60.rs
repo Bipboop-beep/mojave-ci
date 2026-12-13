@@ -113,8 +113,11 @@ pub fn fn_0097efe0(e: &mut Engine, this: Ptr, target: u32, state: u32) {
         e.vcall(process, 0x450, &args![u32::from(!held)]);
         if held {
             let clock = e.call(CLOCK_VALUE, &[]).f64();
-            let object = Ptr::new(e.mem.u32(at + 0x9c));
-            fn_0097f240(e, object, f32::from_bits(x87_store32(clock)));
+            let object = e.mem.u32(at + 0x9c);
+            e.inline_helper().call(
+                0x0097_f240,
+                &args![object, f32::from_bits(x87_store32(clock))],
+            );
         }
         let actor = e.mem.u32(at + 0xbc);
         if e.vcall(actor, 0x1d0, &[]).u32() != 0 {
