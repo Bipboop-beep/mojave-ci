@@ -69,7 +69,16 @@ pub fn script_place_skin(e: &mut Engine, a: ScriptArgs) -> bool {
         return false;
     };
     let [first, second, third] = [first, second, third].map(x87_quiet_bits);
-    e.call(0x007e_4fe0, &args![first, second, third]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007e_4fe0,
+        crate::interface::control::surgerymenu_invoke_fixed_string_construct_2(
+            e,
+            f32::from_bits(first),
+            f32::from_bits(second),
+            f32::from_bits(third)
+        )
+    );
     true
 }
 

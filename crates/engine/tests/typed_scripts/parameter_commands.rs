@@ -1,7 +1,9 @@
-use super::{c4_args, c4_parse};
+use super::{c4_args, c4_object, c4_parse};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
+use engine_core::typed::leaf::LEAVES;
 use engine_typed::{
+    interface::INTERFACE,
     pathing,
     scripts::{commands::ScriptArgs, parameter_commands as commands},
 };
@@ -125,16 +127,114 @@ fn script_set_cell_extra_form() {
         .assert_same();
 }
 
+const SKIN_HOLDER: u32 = 0x011d_ae5c;
+const WORD: u32 = 4;
+
+fn set_skin(e: &mut Engine, skin: u32) {
+    e.map(SKIN_HOLDER, WORD);
+    e.mem.set_u32(SKIN_HOLDER, skin);
+}
+
 #[test]
 fn script_place_skin() {
-    const CALLS: &[u32] = &[0x007e_4fe0];
     Diff::new(entry!(0x005b_b4f0, commands::script_place_skin(ScriptArgs) -> bool))
+        .family(&INTERFACE)
+        .family(&LEAVES)
         .control_words(ROUNDING_BY_THREAD)
-        .goes_by_address(CALLS)
         .inputs(CASES)
-        .setup(|e, case| frame(e, case, 4, CALLS))
+        .setup(|e, case| {
+            set_skin(e, 0);
+            frame(e, case, WORDS, &[])
+        })
         .run()
         .assert_same();
+}
+
+fn skin_with_bone(e: &mut Engine) -> u32 {
+    const FIND_BONE_SLOT: u32 = 0x9c;
+    const FIND_BONE: u32 = 0x0900_0100;
+    const SETTING_VALUE: u32 = 0x0040_3e20;
+    const FIXED_STRING_CONSTRUCT: u32 = 0x0043_8170;
+    const FIXED_STRING_DESTRUCT: u32 = 0x0043_81b0;
+    const UPDATE_DATA_INIT: u32 = 0x0043_d410;
+    const UPDATE_OBJECT: u32 = 0x00a5_9c60;
+    let skin = c4_object(e, WORD, &[(FIND_BONE_SLOT, FIND_BONE)]);
+    set_skin(e, skin);
+    let bone = e.mem.alloc(WORD);
+    e.register_double(FIND_BONE, move |_, _| bone.into_ret());
+    let setting = e.mem.alloc(WORD);
+    e.mem.set_f32(setting, 2.0);
+    e.register_double(SETTING_VALUE, move |_, _| setting.into_ret());
+    e.register(FIXED_STRING_CONSTRUCT, |_, a| a[0].into_ret());
+    for addr in [FIXED_STRING_DESTRUCT, UPDATE_DATA_INIT, UPDATE_OBJECT] {
+        e.register(addr, |_, _| Ret::default());
+    }
+    bone
+}
+
+#[test]
+fn place_skin_keeps_the_three_float_words_and_the_stepped_call() {
+    const COMMAND: u32 = 0x005b_b4f0;
+    const PLACE: u32 = 0x007e_4fe0;
+    const SET_TRANSLATE: u32 = 0x004b_c1f0;
+    const SET_SCALE: u32 = 0x0044_0490;
+    // The command and ParseParameters.
+    const BEFORE_PLACE: u64 = 2;
+    // Four skin reads, four settings, two construct/find/destruct sequences,
+    // translation, scale, update-data construction and update.
+    const AFTER_PLACE: u64 = 4 + 4 + 2 * 3 + 4;
+    for (mode, direct) in [
+        ("off", false),
+        ("off,scripts", false),
+        ("scripts,interface,leaves", true),
+    ] {
+        let mut e = Engine::new_untyped_for_test();
+        e.typed_apply_for_test(&[&SCRIPTS, &INTERFACE, &LEAVES], mode);
+        let args = c4_args(&mut e, 0);
+        c4_parse(
+            &mut e,
+            true,
+            &[
+                0.25f32.to_bits(),
+                (-1.5f32).to_bits(),
+                1.25f32.to_bits(),
+                u32::MAX,
+            ],
+        );
+        let bone = skin_with_bone(&mut e);
+        let seen = e.mem.alloc(WORD);
+        e.mem.set_u32(seen, 0);
+        e.register_double(SET_TRANSLATE, move |e, a| {
+            assert_eq!(
+                a,
+                &[
+                    bone,
+                    (-2.0f32).to_bits(),
+                    3.5f32.to_bits(),
+                    1.75f32.to_bits()
+                ]
+            );
+            assert_eq!(e.mem.u32(seen), 0);
+            e.mem.set_u32(seen, 1);
+            Ret::default()
+        });
+        e.register_double(SET_SCALE, move |e, a| {
+            assert_eq!(a, &[bone, 2.5f32.to_bits()]);
+            assert_eq!(e.mem.u32(seen), 1);
+            e.mem.set_u32(seen, 2);
+            Ret::default()
+        });
+        assert_eq!(e.typed_direct(SCRIPTS.id, COMMAND), mode != "off");
+        assert_eq!(e.typed_direct(INTERFACE.id, PLACE), direct);
+        e.slice_left = BEFORE_PLACE;
+        e.slice_hook = Some(|e, at| {
+            assert_eq!(at, PLACE);
+            e.slice_left = AFTER_PLACE;
+        });
+        assert!(e.call(COMMAND, &args).bool(), "{mode}");
+        assert_eq!(e.slice_left, 0, "{mode}");
+        assert_eq!(e.mem.u32(seen), 2, "{mode}");
+    }
 }
 
 #[test]
