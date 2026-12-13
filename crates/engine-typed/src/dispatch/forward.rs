@@ -6737,7 +6737,13 @@ pub fn hkppredgskagent3_forward(e: &mut Engine, a: u32, b: u32, c: u32, d: u32) 
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00d4_1860,
-        crate::havok::constraint_context::hkp_pred_gsk_agent3_cleanup(e, crate::word_as(a), crate::word_as(b), c, d)
+        crate::havok::constraint_context::hkp_pred_gsk_agent3_cleanup(
+            e,
+            crate::word_as(a),
+            crate::word_as(b),
+            c,
+            d
+        )
     )
 }
 

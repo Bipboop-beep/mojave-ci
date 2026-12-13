@@ -505,7 +505,11 @@ pub fn add_overlapping_collidable(e: &mut Engine, this: Ptr, collidable: Ptr) {
         typed_call!(
             FAMILY,
             0x00cf_a7d0,
-            crate::havok::constraint_context::initialize_offset(e, Ptr::new(b + 0x20), Ptr::new(record))
+            crate::havok::constraint_context::initialize_offset(
+                e,
+                Ptr::new(b + 0x20),
+                Ptr::new(record)
+            )
         );
         let table = e.mem.u32(b + 0x20);
         e.mem.set_u32(b + 0x34, 0);

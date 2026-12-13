@@ -2541,7 +2541,11 @@ pub fn bhk_generic_constraint_scalar_deleting_destructor(
     flags: u32,
 ) -> Ptr {
     const ARGUMENT: u32 = 0x10;
-    typed_call!(crate::havok::FAMILY, 0x00d5_0020, crate::havok::constraint_context::bhk_generic_constraint_destruct(e, this));
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00d5_0020,
+        crate::havok::constraint_context::bhk_generic_constraint_destruct(e, this)
+    );
     if (flags & 1) != 0 {
         engine_core::typed_call!(
             crate::crt::FAMILY,
@@ -2559,7 +2563,11 @@ pub fn bhk_fixed_constraint_scalar_deleting_destructor(
     flags: u32,
 ) -> Ptr {
     const ARGUMENT: u32 = 0x10;
-    typed_call!(crate::havok::FAMILY, 0x00cc_7d00, crate::havok::constraint_context::bhk_fixed_constraint_destruct(e, this));
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00cc_7d00,
+        crate::havok::constraint_context::bhk_fixed_constraint_destruct(e, this)
+    );
     if (flags & 1) != 0 {
         engine_core::typed_call!(
             crate::crt::FAMILY,
@@ -2577,7 +2585,11 @@ pub fn bhk_hinge_limits_constraint_scalar_deleting_destructor(
     flags: u32,
 ) -> Ptr {
     const ARGUMENT: u32 = 0x10;
-    typed_call!(crate::havok::FAMILY, 0x00cc_8480, crate::havok::constraint_context::bhk_hinge_limits_constraint_destruct(e, this));
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00cc_8480,
+        crate::havok::constraint_context::bhk_hinge_limits_constraint_destruct(e, this)
+    );
     if (flags & 1) != 0 {
         engine_core::typed_call!(
             crate::crt::FAMILY,
@@ -2758,7 +2770,11 @@ pub fn bhk_extended_mesh_shape_data_scalar_deleting_destructor(
     flags: u32,
 ) -> Ptr {
     const ARGUMENT: u32 = 0x10;
-    typed_call!(crate::havok::FAMILY, 0x00cc_c720, crate::havok::constraint_context::bhkextendedmeshshape_destruct(e, this));
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00cc_c720,
+        crate::havok::constraint_context::bhkextendedmeshshape_destruct(e, this)
+    );
     if (flags & 1) != 0 {
         engine_core::typed_call!(
             crate::crt::FAMILY,
@@ -2872,7 +2888,11 @@ pub fn hkp_constraint_listener_scalar_deleting_destructor(
 
 // Typed from 00cd2870
 pub fn hk_process_context_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    typed_call!(crate::havok::FAMILY, 0x00cd_27f0, crate::havok::constraint_context::hkpphysicscontext_destruct(e, this));
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00cd_27f0,
+        crate::havok::constraint_context::hkpphysicscontext_destruct(e, this)
+    );
     if (flags & 1) != 0 {
         engine_core::typed_call!(
             crate::draw_f::FAMILY,

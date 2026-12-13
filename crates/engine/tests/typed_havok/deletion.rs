@@ -276,8 +276,7 @@ fn deletion_from_00cfcc30() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00d0_78e0,deletion::hkpsimulationisland_deleting_destructor(Ptr,u8) -> Ptr))
-        .family(&HAVOK)
-        .with_delete(0, Base::Body(0x00d0_7720))
+        .with_delete(0, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00d0_a240,deletion::deleting_destructor_8(Ptr,u8) -> Ptr))
@@ -354,9 +353,8 @@ fn deletion_from_00cfcc30() {
         .assert_same();
     Diff::new(entry!(0x00d4_9630,deletion::hkpstoragesampledheightfieldshapeclass_deleting_destructor(Ptr,u8) -> Ptr)).with_delete(0,
         Base::Body(0x00d4_96d0)).run().assert_same();
-    Diff::new(entry!(0x00d4_ad20,deletion::hkpstorageextendedmeshshape_deleting_destructor_1(Ptr,u8) -> Ptr)).family(&HAVOK)
-.with_delete(0,
-        Base::Body(0x00d4_ac70)).run().assert_same();
+    Diff::new(entry!(0x00d4_ad20,deletion::hkpstorageextendedmeshshape_deleting_destructor_1(Ptr,u8) -> Ptr)).with_delete(0,
+        Base::Native).run().assert_same();
 }
 
 #[test]
@@ -368,8 +366,7 @@ fn deletion_from_00d4aec0() {
 .with_delete(0,
         Base::Body(0x00d4_af60)).run().assert_same();
     Diff::new(entry!(0x00d4_bd30,deletion::hkpstoragemeshshape_deleting_destructor(Ptr,u8) -> Ptr))
-        .family(&HAVOK)
-        .with_delete(0, Base::Body(0x00d4_bc00))
+        .with_delete(0, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00d4_be00,deletion::deleting_destructor_12(Ptr,u8) -> Ptr))

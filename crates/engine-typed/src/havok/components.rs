@@ -985,7 +985,12 @@ fn component_make_room_with(e: &mut Engine, array: u32, element_size: u32, alloc
     }
 }
 
-pub(super) fn component_push_word_with(e: &mut Engine, array: u32, value: u32, allocator_slot: u32) {
+pub(super) fn component_push_word_with(
+    e: &mut Engine,
+    array: u32,
+    value: u32,
+    allocator_slot: u32,
+) {
     const ARGUMENT: u32 = 4;
     const STEP: u32 = 4;
     const STRIDE: u32 = 4;

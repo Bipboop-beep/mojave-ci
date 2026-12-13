@@ -757,8 +757,7 @@ pub fn fn_00cd56c0(
                 store_lanes(e, transposed + offset, columns);
             }
             e.inline_helper().call(0x00cd_4b60, &args![transposed]);
-            e.inline_helper()
-                .call(0x00cd_5680, &args![work, rotation]);
+            e.inline_helper().call(0x00cd_5680, &args![work, rotation]);
             hk_matrix3_set_mul_ov2(e, Ptr::new(work), Ptr::new(transposed), Ptr::new(work));
             e.inline_helper()
                 .call(0x00cd_5680, &args![eigenvectors, rotation]);

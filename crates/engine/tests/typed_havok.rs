@@ -26838,14 +26838,21 @@ fn havok_rigid_body_cinfo_construct() {
 fn motion_construct_double(e: &mut Engine, address: u32) {
     const FIXED: u32 = 0x010c_6cdc;
     const THIN_BOX: u32 = 0x010c_6e34;
-    for (table, methods) in [
-        (FIXED, [0x00d1_dec0u32, 0x00d1_dee0, 0x00c8_6380]),
-        (THIN_BOX, [0x00d1_e670u32, 0x00d1_e750, 0x00c8_6380]),
-    ] {
+    // The exe's slots; only 0x2c (`00c86380`) is not native and stands in. The thin box's
+    // `setMass` (`00d1e670`) calls its slot 0x10, `setMassInv` (`00c86480`).
+    const UNTYPED_SLOT: u32 = 0x2c;
+    let fixed: &[(u32, u32)] = &[(0xc, 0x00d1_dec0), (0x1c, 0x00d1_dee0), (0x2c, 0x00c8_6380)];
+    let thin_box: &[(u32, u32)] = &[
+        (0xc, 0x00d1_e670),
+        (0x10, 0x00c8_6480),
+        (0x1c, 0x00d1_e750),
+        (0x2c, 0x00c8_6380),
+    ];
+    for (table, methods) in [(FIXED, fixed), (THIN_BOX, thin_box)] {
         e.map(table, 0x30);
-        for (slot, method) in [0xc, 0x1c, 0x2c].into_iter().zip(methods) {
+        for &(slot, method) in methods {
             e.mem.set_u32(table + slot, method);
-            if table != FIXED || slot == 0x2c {
+            if slot == UNTYPED_SLOT {
                 e.register_double(method, |_, _| Ret::default());
             }
         }

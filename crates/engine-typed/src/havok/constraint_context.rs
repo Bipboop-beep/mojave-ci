@@ -1,16 +1,10 @@
-use engine_core::{args, entry, AbiFn, Engine, Ptr};
-use crate::native::Real;
 use super::components::{
-    component_allocate_agent,
-    component_allocator,
-    component_construct_cinfo,
-    component_copy_through_x87,
-    component_increment,
-    component_push_command,
-    component_push_word_with,
-    component_release_array_2,
-    component_release_reference,
+    component_allocate_agent, component_allocator, component_construct_cinfo,
+    component_copy_through_x87, component_increment, component_push_command,
+    component_push_word_with, component_release_array_2, component_release_reference,
 };
+use crate::native::Real;
+use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
 pub(super) fn component_havok_allocate(e: &mut Engine, size: u32) -> u32 {
     const FIELD_10: u32 = 0x10;

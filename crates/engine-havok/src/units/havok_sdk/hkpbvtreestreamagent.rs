@@ -310,10 +310,8 @@ pub fn fn_00d2def0(
 pub fn fn_00d2e5a0(e: &mut Engine, body_a: Ptr, body_b: Ptr, input: Ptr, contact_mgr: u32) -> u32 {
     if contact_mgr == 0 {
         let agent = allocate_agent(e, 0x40);
-        e.inline_helper().call(
-            0x00d2_def0,
-            &args![agent, body_b, body_a, input, 0u32],
-        );
+        e.inline_helper()
+            .call(0x00d2_def0, &args![agent, body_b, body_a, input, 0u32]);
         e.mem.set_u32(agent, SYMMETRIC_VTABLE);
         return agent;
     }
@@ -998,10 +996,8 @@ pub fn fn_00d2e680(e: &mut Engine, body_a: Ptr, body_b: Ptr, input: Ptr, contact
 pub fn fn_00d2e7f0(e: &mut Engine, body_a: Ptr, body_b: Ptr, input: Ptr, contact_mgr: u32) -> u32 {
     if contact_mgr == 0 {
         let agent = allocate_agent(e, 0x40);
-        e.inline_helper().call(
-            0x00d2_def0,
-            &args![agent, body_b, body_a, input, 0u32],
-        );
+        e.inline_helper()
+            .call(0x00d2_def0, &args![agent, body_b, body_a, input, 0u32]);
         e.mem.set_u32(agent, SYMMETRIC_VTABLE);
         return agent;
     }
