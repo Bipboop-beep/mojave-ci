@@ -3801,6 +3801,15 @@ fn update_step_paths() {
             &[
                 Arguments(&[At(0), Sample(1), Sample(2), Zero]),
                 Region(0, 0x16b8),
+                Region(6, 0x12),
+                Set32(Member(0, 0x16b4), Bits(2)),
+                Set32(Member(0, 8), At(6)),
+                Set32(Member(0, 0x14), Bits(0x10)),
+                Answer(0x00b4_c670, &[Sample(22), Sample(23)]),
+            ],
+            &[
+                Arguments(&[At(0), Sample(1), Sample(2), Zero]),
+                Region(0, 0x16b8),
                 Set32(Member(0, 0x16b4), Bits(0x8000_0010)),
                 Answer(0x00b4_c670, &[Sample(22), Sample(23)]),
             ],
