@@ -1645,7 +1645,8 @@ pub fn bgs_destructible_object_form_preload_replacement_models(
         e.call(QUEUED_FILE_ASSIGN, &args![current, file]);
         let current = holder(e);
         let held = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, current));
-        bgs_destructible_object_form_queue_files(e, this, queue_arg, 5, held);
+        e.inline_helper()
+            .call(0x0047_7640, &args![this, queue_arg, 5u32, held]);
         let current = holder(e);
         let held = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, current));
         if e.call(0x0044_6990, &args![held]).u32() == 0 {

@@ -437,7 +437,11 @@ fn tes_model_get_model_length_paths() {
     Diff::new(entry!(0x0048_9540, component_queries::tes_model_get_model_length(u32) -> u32))
         .with_paths(
             &[
-                &[Arguments(&[Sample(0)]), Answer(0x00ec_43fb, &[Bits(1)])],
+                &[
+                    Arguments(&[Sample(0)]),
+                    Answer(0x00ec_43fb, &[Bits(1)]),
+                    Answer(0x0048_cee0, &[Sample(4)]),
+                ],
                 &[
                     Arguments(&[Sample(0)]),
                     Answer(0x00ec_43fb, &[Zero, Sample(2)]),
@@ -931,7 +935,11 @@ fn globalfunc_update_offset_3_paths() {
     .family(&FORMS)
     .with_paths(
         &[
-            &[Arguments(&[Sample(0), Zero]), Answer(0x006f_a820, &[Zero])],
+            &[
+                Arguments(&[Sample(0), At(1)]),
+                Region(1, 0x10),
+                Answer(0x006f_a820, &[Zero]),
+            ],
             &[
                 Arguments(&[Sample(0), At(1)]),
                 Region(1, 0x18),
@@ -1050,6 +1058,7 @@ fn inventorychanges_query_rt_dynamic_cast_paths() {
                 Region(0, 0xc),
                 Set32(Member(0, 0), Zero),
                 Answer(0x00ec_43fb, &[Bits(2)]),
+                Answer(0x004a_8ae0, &[Sample(10)]),
             ],
             &[
                 Arguments(&[At(0)]),
@@ -1084,7 +1093,7 @@ fn inventorychanges_query_rt_dynamic_cast_paths() {
 #[test]
 fn item_change_get_item_ownership_paths() {
     Diff::new(entry!(0x004b_d740, component_queries::item_change_get_item_ownership(Ptr) -> u32))
-        .family(&FORMS)
+        .family(&FORMS).family(&LEAVES)
         .with_paths(
             &[
                 &[Arguments(&[At(0)]), Region(0, 4), Set32(Member(0, 0), Zero)],
@@ -1199,7 +1208,7 @@ fn item_change_remove_is_modding_paths() {
         0x004b_dc70,
         component_queries::item_change_remove_is_modding(Ptr)
     ))
-    .family(&FORMS)
+    .family(&FORMS).family(&LEAVES)
     .with_paths(
         &[
             &[Arguments(&[At(0)]), Region(0, 4), Set32(Member(0, 0), Zero)],
@@ -1228,7 +1237,7 @@ fn item_change_remove_is_modding_paths() {
 #[test]
 fn item_change_get_poison_paths() {
     Diff::new(entry!(0x004b_dcc0, component_queries::item_change_get_poison(Ptr) -> u32))
-        .family(&FORMS)
+        .family(&FORMS).family(&LEAVES)
         .with_paths(
             &[
                 &[Arguments(&[At(0)]), Region(0, 4), Set32(Member(0, 0), Zero)],
@@ -1268,7 +1277,7 @@ fn inventorychanges_set_rank_paths() {
         0x004b_dd20,
         component_queries::inventorychanges_set_rank(Ptr, u32)
     ))
-    .family(&FORMS)
+    .family(&FORMS).family(&LEAVES)
     .with_paths(
         &[
             &[
@@ -1305,7 +1314,7 @@ fn inventorychanges_invoke_extra_get_poison_paths() {
         0x004b_dd80,
         component_queries::inventorychanges_invoke_extra_get_poison(Ptr)
     ))
-    .family(&FORMS)
+    .family(&FORMS).family(&LEAVES)
     .with_paths(
         &[
             &[Arguments(&[At(0)]), Region(0, 4), Set32(Member(0, 0), Zero)],
@@ -2623,9 +2632,14 @@ fn update_pointer_set_paths() {
                 Answer(0x0058_ccd0, &[Zero]),
             ],
             &[
-                Arguments(&[Zero, Bits(0x8000_0000)]),
+                Arguments(&[At(0), Bits(0x8000_0000)]),
+                Region(0, 0x6c),
+                Set32(Member(0, 0x68), Zero),
                 Answer(0x0058_ccd0, &[Zero]),
                 Answer(0x00aa_13e0, &[Zero]),
+                Answer(0x0066_b0d0, &[Sample(6)]),
+                Answer(0x0045_bb80, &[Sample(11)]),
+                Answer(0x004f_00e0, &[Sample(12)]),
             ],
             &[
                 Arguments(&[At(0), Bits(0x8000_0000)]),
@@ -5176,7 +5190,12 @@ fn tes_model_get_model_paths() {
     Diff::new(entry!(0x0048_95b0, component_queries::tes_model_get_model(u32) -> u32))
         .with_paths(
             &[
-                &[Arguments(&[Sample(0)]), Answer(0x00ec_43fb, &[Bits(1)])],
+                &[
+                    Arguments(&[Sample(0)]),
+                    Region(3, 4),
+                    Answer(0x00ec_43fb, &[At(3)]),
+                    Slot(3, 0x14, &[Sample(4)]),
+                ],
                 &[
                     Arguments(&[Sample(0)]),
                     Region(3, 4),
@@ -5681,7 +5700,9 @@ fn tes_image_space_modifier_init_item_paths() {
                 Arguments(&[At(0)]),
                 Region(0, 0x20),
                 Set32(Member(0, 0x1c), Zero),
+                Set32(Member(0, 0x18), Zero),
                 Answer(0x0040_13e0, &[Zero]),
+                Answer(0x0048_4ab0, &[Sample(17)]),
             ],
             &[
                 Arguments(&[At(0)]),
@@ -5757,9 +5778,15 @@ fn update_pointer_set_2_paths() {
                 Answer(0x0066_b0d0, &[Sample(2), Sample(3)]),
             ],
             &[
-                Arguments(&[Zero, Bits(0x4000_0000)]),
+                Arguments(&[At(0), At(1)]),
+                Region(0, 0x74),
+                Region(1, 4),
                 Answer(0x0058_ce30, &[Zero]),
                 Answer(0x00aa_13e0, &[Zero]),
+                Answer(0x0066_b0d0, &[Sample(8), Sample(17)]),
+                Answer(0x0045_bb80, &[Sample(9)]),
+                Answer(0x004f_00e0, &[Sample(11)]),
+                Slot(1, 0x10, &[Bits(1)]),
             ],
             &[
                 Arguments(&[Zero, At(1)]),
@@ -5835,14 +5862,18 @@ fn bgs_impact_data_init_item_paths() {
             &[Arguments(&[Zero]), Answer(0x0040_13e0, &[Bits(1)])],
             &[
                 Arguments(&[At(0)]),
-                Region(0, 0x4c),
+                Region(0, 0x54),
                 Set32(Member(0, 0x48), Zero),
+                Set32(Member(0, 0x4c), Zero),
+                Set32(Member(0, 0x50), Zero),
                 Answer(0x0040_13e0, &[Zero]),
             ],
             &[
                 Arguments(&[At(0)]),
-                Region(0, 0x4c),
+                Region(0, 0x54),
                 Set32(Member(0, 0x48), Bits(0x4000_0000)),
+                Set32(Member(0, 0x4c), Zero),
+                Set32(Member(0, 0x50), Zero),
                 Answer(0x0040_13e0, &[Zero]),
                 Answer(0x0048_4e60, &[Sample(3)]),
                 Answer(0x0048_5d50, &[Sample(4)]),
@@ -5851,9 +5882,10 @@ fn bgs_impact_data_init_item_paths() {
             ],
             &[
                 Arguments(&[At(0)]),
-                Region(0, 0x50),
+                Region(0, 0x54),
                 Set32(Member(0, 0x48), Bits(0x4000_0000)),
                 Set32(Member(0, 0x4c), Bits(1)),
+                Set32(Member(0, 0x50), Zero),
                 Answer(0x0040_13e0, &[Zero]),
                 Answer(0x0048_4e60, &[Sample(3), Sample(11)]),
                 Answer(0x0048_5d50, &[Sample(4), Sample(12)]),

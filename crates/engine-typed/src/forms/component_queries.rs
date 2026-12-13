@@ -5177,7 +5177,7 @@ pub fn bgsperk_query_entry_rank(e: &mut Engine, this: Ptr, rank: u8) -> u32 {
     const FIELD_48: u32 = 0x48;
     const FIELD_1: u32 = 1;
     let mut found = 0u32;
-    let mut node = this.addr() + FIELD_48;
+    let mut node = this.addr().wrapping_add(FIELD_48);
     while (found == 0) && (node != 0) {
         let slot = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,

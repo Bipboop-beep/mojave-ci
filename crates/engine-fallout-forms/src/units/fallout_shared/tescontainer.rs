@@ -643,7 +643,7 @@ pub fn tes_container_copy_component(e: &mut Engine, this: Ptr<TESContainer>, oth
     let mut node = list_head(e, source);
     while node != 0 && !node_is_empty(e, node) {
         let item = node_item(e, node);
-        fn_00481a90(e, this, Ptr::new(item));
+        e.inline_helper().call(0x0048_1a90, &args![this, item]);
         node = node_next(e, node);
     }
 }

@@ -23,11 +23,11 @@ const EXPERIENCE_TABLES: [u32; 5] = [
 /// `0119bc44`, `0119bc6c`); 0 for any other kind.
 pub fn experience_points_get_experience_points(e: &mut Engine, kind: u32, level: i32) -> i32 {
     match kind {
-        0 => fn_00670670(e, level, EXPERIENCE_TABLES[0], 5),
-        1 => fn_00670670(e, level, EXPERIENCE_TABLES[1], 5),
-        2 => fn_00670670(e, level, EXPERIENCE_TABLES[2], 5),
-        3 => fn_00670670(e, level, EXPERIENCE_TABLES[3], 5),
-        4 => fn_00670670(e, level, EXPERIENCE_TABLES[4], 5),
+        0 => e.inline_helper().call(0x0067_0670, &args![level, EXPERIENCE_TABLES[0], 5u32]).i32(),
+        1 => e.inline_helper().call(0x0067_0670, &args![level, EXPERIENCE_TABLES[1], 5u32]).i32(),
+        2 => e.inline_helper().call(0x0067_0670, &args![level, EXPERIENCE_TABLES[2], 5u32]).i32(),
+        3 => e.inline_helper().call(0x0067_0670, &args![level, EXPERIENCE_TABLES[3], 5u32]).i32(),
+        4 => e.inline_helper().call(0x0067_0670, &args![level, EXPERIENCE_TABLES[4], 5u32]).i32(),
         _ => 0,
     }
 }

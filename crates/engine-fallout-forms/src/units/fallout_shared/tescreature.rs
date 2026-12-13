@@ -797,7 +797,7 @@ pub fn fn_005f7900(e: &mut Engine, this: Ptr) {
     e.call(0x005f_7b80, &engine_core::args![this]);
     e.call(0x0048_9ae0, &args![base + 0x114]);
     e.call(0x0047_fdf0, &args![base + 0x10c]);
-    fn_005f77b0(e, this);
+    e.inline_helper().call(0x005f_77b0, &args![this]);
 }
 
 // Translated from 005f9e00 (decompiled, FalloutNV.exe 1.4.0.525)

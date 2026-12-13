@@ -739,7 +739,9 @@ fn new_item_change(e: &mut Engine, form: u32, number: u32) -> u32 {
     if item == 0 {
         return 0;
     }
-    item_change_item_change(e, Ptr::new(item), Ptr::new(form), number as i32).addr()
+    e.inline_helper()
+        .call(0x004b_c550, &args![item, form, number])
+        .u32()
 }
 
 /// `delete item` of an `ItemChange` through `004459e0(item, 1)`, nothing for
@@ -1287,7 +1289,7 @@ pub fn item_change_set_item_health(
         )
         .u32();
     let form_health = e.call(GET_FORM_HEALTH, &args![form]).i32();
-    let current = item_change_get_item_health(e, this, false);
+    let current = e.inline_helper().call(0x004b_cdb0, &args![this, false]).f32();
     let current = float_to_int(e, current as f64);
     // InventoryChanges::pRef (Xbox PDB) +4.
     let owner = typed_call!(
@@ -1399,7 +1401,7 @@ pub fn fn_004bd350(e: &mut Engine, this: Ptr<ItemChange>) -> f32 {
 /// mod object whose slot bit (1, 2, 4) is set in `GetModSlots`, rounded
 /// with `fn_004bd510(price, 0.1)`.
 pub fn item_change_get_item_value(e: &mut Engine, this: Ptr<ItemChange>) -> f32 {
-    let health = item_change_get_item_health(e, this, true);
+    let health = e.inline_helper().call(0x004b_cdb0, &args![this, true]).f32();
     let form = container_object(e, this);
     let value = e.call(GET_FORM_VALUE, &args![form]).i32();
     let mut price = e.call(CALC_ITEM_PRICE, &args![value as f32, health]).f32();
@@ -1582,7 +1584,7 @@ pub fn item_change_has_mod_effect_active(
             .bool()
             && fn_004bd880(e, Ptr::new(weapon), slot_bit) == effect as u32
         {
-            let value = fn_004bd9d0(e, Ptr::new(weapon), slot_bit, 0);
+            let value = e.inline_helper().call(0x004b_d9d0, &args![weapon, slot_bit, 0u32]).f32();
             e.mem.set_f32(value_out.addr(), value);
             return true;
         }
@@ -1771,7 +1773,7 @@ pub fn item_change_get_modified_attack_damage(
     let form = container_object(e, this);
     let form_type = e.call(FORM_TYPE, &args![form]).u32();
     if form_type == 0x28 {
-        let health = item_change_get_item_health(e, this, false);
+        let health = e.inline_helper().call(0x004b_cdb0, &args![this, false]).f32();
         let base = e.call(GET_FORM_HEALTH, &args![form]).u32();
         let ratio = (health as f64 / base as f64) as f32;
         e.call(
@@ -1800,7 +1802,7 @@ pub fn fn_004bdf90(e: &mut Engine, this: Ptr<ItemChange>, _unused_1: u32) -> f32
         let ratio = if form_health == 0.0 {
             0.0f32
         } else {
-            let health = item_change_get_item_health(e, this, false);
+            let health = e.inline_helper().call(0x004b_cdb0, &args![this, false]).f32();
             (health as f64 / form_health as f64) as f32
         };
         let rating = e.call(ARMOR_RATING_FLOAT, &args![form]).f32();
@@ -1844,7 +1846,7 @@ pub fn fn_004be0b0(e: &mut Engine, this: Ptr<ItemChange>, _unused_1: u32) -> f32
         let ratio = if form_health as f64 == zero {
             0.0f32
         } else {
-            let health = item_change_get_item_health(e, this, false);
+            let health = e.inline_helper().call(0x004b_cdb0, &args![this, false]).f32();
             (health as f64 / form_health as f64) as f32
         };
         let threshold = e
@@ -1885,7 +1887,7 @@ pub fn fn_004be1a0(e: &mut Engine, this: Ptr<ItemChange>) -> u32 {
 /// too the string object `011d33f0` as a `char *`.
 pub fn item_change_get_icon_one(e: &mut Engine, this: Ptr<ItemChange>, variant: u32) -> u32 {
     let mut icon = 0u32;
-    let owner = item_change_get_item_ownership(e, this);
+    let owner = e.inline_helper().call(0x004b_d740, &args![this]).u32();
     let form = container_object(e, this);
     let biped = e
         .call(
@@ -2686,7 +2688,7 @@ pub fn inventory_changes_set_hot_key_item(
             return;
         }
         let player = e.global::<u32>(PLAYER_GLOBAL);
-        if fn_004bfb30(e, player, hot_key) != 0 {
+        if e.inline_helper().call(0x004b_fb30, &args![player, hot_key]).u32() != 0 {
             fn_004bfb70(e, player, hot_key, 0);
         }
         inventory_changes_remove_hot_key_item(e, this, item, -1);
@@ -6293,7 +6295,7 @@ pub fn fn_004c7400(
                         };
                         if has_extras {
                             if limit_slot != 0 {
-                                let health = fn_004bd350(e, Ptr::new(entry));
+                                let health = e.inline_helper().call(0x004b_d350, &args![entry]).f32();
                                 let limit = e.vcall(limit_slot + 0x24, 0x8, &args![0u32]).f32();
                                 if health < limit {
                                     limit_slot = 0;
@@ -6987,8 +6989,8 @@ pub fn fn_004c94f0(e: &mut Engine, this: Ptr<InventoryChanges>, index: i32) -> u
                     e.call(ITEM_SET_FORM, &args![result, form]);
                     if entry != 0 {
                         let copy_lists = !(item_change_get_script(e, Ptr::new(entry)) == 0
-                            && item_change_get_hot_key(e, Ptr::new(entry)) < 0
-                            && item_change_get_item_ownership(e, Ptr::new(entry))
+                            && e.inline_helper().call(0x004b_d7a0, &args![entry]).i32() < 0
+                            && e.inline_helper().call(0x004b_d740, &args![entry]).u32()
                                 == e.get(this, InventoryChanges::pRef).addr());
                         if copy_lists && e.mem.u32(entry) != 0 && {
                             let head = e.mem.u32(entry);
@@ -7273,8 +7275,8 @@ fn fill_item_from_entry(
     e.call(ITEM_SET_FORM, &args![result, form]);
     if entry != 0 {
         let copy_lists = !(item_change_get_script(e, Ptr::new(entry)) == 0
-            && item_change_get_hot_key(e, Ptr::new(entry)) < 0
-            && item_change_get_item_ownership(e, Ptr::new(entry))
+            && e.inline_helper().call(0x004b_d7a0, &args![entry]).i32() < 0
+            && e.inline_helper().call(0x004b_d740, &args![entry]).u32()
                 == e.get(this, InventoryChanges::pRef).addr());
         if copy_lists && e.mem.u32(entry) != 0 && {
             let head = e.mem.u32(entry);
@@ -8667,7 +8669,7 @@ pub fn inventory_changes_duplicate_all_items(
     if reference == 0 || flag == 0 {
         return;
     }
-    let destination = inventory_changes_get_inventory_changes(e, reference);
+    let destination = e.inline_helper().call(0x004b_f220, &args![reference]).u32();
     if destination == 0 {
         return;
     }

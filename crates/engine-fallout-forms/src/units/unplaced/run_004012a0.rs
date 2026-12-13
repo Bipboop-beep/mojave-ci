@@ -248,7 +248,7 @@ pub fn fn_00401350(e: &mut Engine, this: Ptr) {
         e.call(0x0050_f9a0, &args![this, cast]);
     }
     e.call(0x0048_4ab0, &args![this, 1u32]);
-    fn_004016a0(e, this);
+    e.inline_helper().call(0x0040_16a0, &args![this]);
 }
 
 // Translated from 00401510 (decompiled, FalloutNV.exe 1.4.0.525)

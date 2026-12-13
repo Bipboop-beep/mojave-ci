@@ -1021,7 +1021,7 @@ pub fn fn_005eb6a0(
 /// node or the end.
 pub fn fn_005eb900(e: &mut Engine, this: Ptr, rank: u8) -> u32 {
     let mut found = 0u32;
-    let mut node = this.addr() + 0x48;
+    let mut node = this.addr().wrapping_add(0x48);
     while found == 0 && node != 0 {
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         if e.mem.u32(slot) == 0 {

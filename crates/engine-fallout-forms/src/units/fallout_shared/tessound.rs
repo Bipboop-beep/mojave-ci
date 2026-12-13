@@ -274,13 +274,13 @@ pub fn tes_sound_get_pass_through_sound(e: &mut Engine, index: i32) -> u32 {
                     TEXT_WALK
                 }
             };
-            let material = fn_005e2b50(e, index);
+            let material = e.inline_helper().call(0x005e_2b50, &args![index]).u32();
             e.call(
                 SPRINTF_S,
                 &args![name, 0x28u32, FORMAT_BRUSH_MOVE, material, movement],
             );
         } else {
-            let material = fn_005e2b50(e, index);
+            let material = e.inline_helper().call(0x005e_2b50, &args![index]).u32();
             e.call(
                 SPRINTF_S,
                 &args![name, 0x28u32, FORMAT_BRUSH_WALK, material],

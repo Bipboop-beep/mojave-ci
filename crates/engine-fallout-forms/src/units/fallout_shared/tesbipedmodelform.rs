@@ -463,7 +463,7 @@ pub fn tes_biped_model_form_get_icon(e: &mut Engine, form: u32, reference: u32) 
         return e.vcall(biped + 0x4c, 0x14, &args![]).u32();
     }
     let sex = owner_sex(e, reference);
-    tes_biped_model_form_get_icon_ov2(e, Ptr::new(biped), sex)
+    e.inline_helper().call(0x0048_1190, &args![biped, sex]).u32()
 }
 
 // Translated from 00480ef0 (decompiled, FalloutNV.exe 1.4.0.525)

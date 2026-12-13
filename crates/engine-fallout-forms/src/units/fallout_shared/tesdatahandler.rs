@@ -3495,7 +3495,9 @@ pub fn fn_00462d40(
 pub fn fn_00462d80(e: &mut Engine, this: Ptr, buffer: Ptr, size: u32) -> u32 {
     e.with_stack(4, |e, component| {
         e.mem.set_u32(component.addr(), 1);
-        fn_00462dc0(e, this, buffer, size, component, 1)
+        e.inline_helper()
+            .call(0x0046_2dc0, &args![this, buffer, size, component, 1u32])
+            .u32()
     })
 }
 

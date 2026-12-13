@@ -601,11 +601,11 @@ pub fn bgs_ragdoll_save(e: &mut Engine, this: Ptr) {
             e.mem.set_u8(data.addr() + 8 + i as u32, byte);
         }
         if e.call(SAVE_SWAPS, &args![]).bool() {
-            fn_005ee510(e, data);
+            e.inline_helper().call(0x005e_e510, &args![data]);
         }
         e.call(ADD_CHUNK_DATA, &args![SIG_DATA, data, 0xeu32]);
         if e.call(SAVE_SWAPS, &args![]).bool() {
-            fn_005ee510(e, data);
+            e.inline_helper().call(0x005e_e510, &args![data]);
         }
     });
     for (field, chunk) in [(0x144, SIG_XNAM), (0x140, SIG_TNAM)] {
@@ -615,13 +615,13 @@ pub fn bgs_ragdoll_save(e: &mut Engine, this: Ptr) {
             e.call(ADD_CHUNK_WORD, &args![chunk, id]);
         }
     }
-    let feedback = Ptr::new(base + 0x44);
+    let feedback = base + 0x44;
     if e.call(SAVE_SWAPS, &args![]).bool() {
-        fn_005ee380(e, feedback);
+        e.inline_helper().call(0x005e_e380, &args![feedback]);
     }
     e.call(ADD_CHUNK_DATA, &args![SIG_RAFD, feedback, 0x3cu32]);
     if e.call(SAVE_SWAPS, &args![]).bool() {
-        fn_005ee380(e, feedback);
+        e.inline_helper().call(0x005e_e380, &args![feedback]);
     }
     if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, base + 0x80)) != 0 {
         let count = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, base + 0x80));
@@ -630,13 +630,13 @@ pub fn bgs_ragdoll_save(e: &mut Engine, this: Ptr) {
             .u32();
         e.call(ADD_CHUNK_SHORTS, &args![SIG_RAFB, first, count]);
     }
-    let pose = Ptr::new(base + 0x124);
+    let pose = base + 0x124;
     if e.call(SAVE_SWAPS, &args![]).bool() {
-        fn_005ee580(e, pose);
+        e.inline_helper().call(0x005e_e580, &args![pose]);
     }
     e.call(ADD_CHUNK_DATA, &args![SIG_RAPS, pose, 0x18u32]);
     if e.call(SAVE_SWAPS, &args![]).bool() {
-        fn_005ee580(e, pose);
+        e.inline_helper().call(0x005e_e580, &args![pose]);
     }
     if e.call(STRING_LENGTH, &args![base + 0x11c]).u32() != 0 {
         let length = e.call(STRING_LENGTH, &args![base + 0x11c]).u32();
