@@ -202,6 +202,8 @@ fn copy_copies_items_and_queues_the_cached_models() {
     .goes_by_address(&[0x0041_a250, 0x0082_5c00])
     .goes_by_address(&[0x005f_5f80])
     .goes_by_address(&[0x0040_3e60])
+    // The model loader's queue by name, which the copy's cached models go to.
+    .goes_by_address(&[0x0044_4040])
     .setup(|e, _| {
         let this = rig(e);
         e.register(0x0040_1000, |e, a| e.mem.alloc(a[0]).into_ret());

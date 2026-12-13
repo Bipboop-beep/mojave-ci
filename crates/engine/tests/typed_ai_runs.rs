@@ -2854,6 +2854,7 @@ fn process_level_move_follows_the_cell() {
     .family(&AI)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0045_11e0, 0x008d_6f30])
+    .goes_by_address(&[0x0044_5750])
     .inputs(&[Input::Of(&LEVEL_VARIANTS)])
     .setup(|e, case| {
         let variant = case.word(0);

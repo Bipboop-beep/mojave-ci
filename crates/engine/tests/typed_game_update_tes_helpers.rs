@@ -141,7 +141,9 @@ fn world(e: &mut Engine, seed: u32) {
     macro_rules! register {
         ($($k:literal)*) => {$(e.register(STAND_INS[$k], stand_in::<$k>);)*};
     }
-    register!(0 1 2 3 4 5 6 7 8);
+    // The cells' toggle (`00557990`, 7) runs as itself in a Diff: the cell references' family
+    // holds it. The loop test counts it in place.
+    register!(0 1 2 3 4 5 6 8);
     for k in 0..STAND_INS.len() as u32 {
         answer(e, k, 0x5100_0000 + 0x100 * (seed & 0xff) + k);
     }
@@ -635,7 +637,18 @@ fn show_cell(e: &mut Engine, n: u32) -> u32 {
         let child = if (i + n) % 5 == 4 {
             0
         } else {
-            let node = patterned(e, 0x40);
+            // Child 7, whose children the cells' toggle (`00557990`) walks: a node with none (its
+            // count at +0xa6, 0065893a).
+            const TOGGLED: u32 = 7;
+            const NODE_SIZE: u32 = 0xa8;
+            const CHILD_COUNT: u32 = 0xa6;
+            let node = if i == TOGGLED {
+                let node = patterned(e, NODE_SIZE);
+                e.mem.set_u16(node + CHILD_COUNT, 0);
+                node
+            } else {
+                patterned(e, 0x40)
+            };
             let made = e.mem.u32(NODES);
             e.mem.set_u32(NODES + 4 + 4 * made, node);
             e.mem.set_u32(NODES, made + 1);
@@ -698,6 +711,7 @@ fn tes_show_kind() {
     .family(&dispatch::DISPATCH)
     .family(&scene::SCENE)
     .goes_by_address(&[0x004e_7ff0])
+    .goes_by_address(&[0x0055_7990])
     .inputs(&[
         Input::Of(SEEDS),
         Input::Of(&[0, 1, 2]),
@@ -726,6 +740,7 @@ fn tes_show_kind_reaches_every_loop() {
                 for everything in [0u32, 1] {
                     let mut e = Engine::new();
                     let tes = show_world(&mut e, *seed, interior);
+                    e.register(STAND_INS[CELL_TOGGLE as usize], stand_in::<CELL_TOGGLE>);
                     e.call(0x0045_6d00, &args![tes, kind, 1u32, everything]);
                     let toggles = e.mem.u32(COUNTS + 4 * CELL_TOGGLE);
                     let made = e.mem.u32(NODES);

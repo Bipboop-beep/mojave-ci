@@ -1281,6 +1281,7 @@ fn bp_005e45e0_queue_files() {
         bgsbodypart::bgs_body_part_queue_files(Ptr, u32, u32)
     ))
     .goes_by_address(&[0x0040_48e0])
+    .goes_by_address(&[QUEUE_MODEL])
     .cases()
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {

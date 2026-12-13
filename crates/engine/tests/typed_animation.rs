@@ -3093,6 +3093,7 @@ fn animation_idle_and_skin_helpers() {
         0x006e_5cc0,
         0x006f_a820,
     ])
+    .goes_by_address(&[0x0044_54d0])
     .inputs(&[Input::Word])
     .setup(|e, case| {
         e.register(0x0040_5430, no_op);
@@ -3991,6 +3992,7 @@ fn animation_object_destruct() {
             0x006e_5cc0,
             0x00ec_5fce,
         ])
+        .goes_by_address(&[0x0044_5430])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
             animation_object_pages(e);

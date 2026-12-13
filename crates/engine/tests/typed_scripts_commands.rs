@@ -339,6 +339,7 @@ fn scripts_parameter_wrappers() {
     // 005d24a0: an object, updated when not null.
     Diff::new(entry!(0x005d_24a0, commands::fn_005d24a0(commands::ScriptArgs) -> bool))
         .family(&scripts::SCRIPTS)
+        .goes_by_address(&[0x0054_6b10])
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {
             world(e);
@@ -566,6 +567,7 @@ fn scripts_preload_magic_effect() {
     .family(&scripts::SCRIPTS)
     .goes_by_address(&[0x0048_cee0, 0x0063_3c90])
     .goes_by_address(&[0x0040_c110])
+    .goes_by_address(&[0x0044_4040])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .setup(|e, case| {
         world(e);

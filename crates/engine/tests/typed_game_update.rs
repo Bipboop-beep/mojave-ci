@@ -4775,6 +4775,7 @@ fn game_update_player_update_extenders() {
         .goes_by_address(&[
             0x004a_4040,
             0x0056_9160,
+            0x0057_b460,
             0x0093_e770,
             0x0094_4400,
             0x0095_f6a0,
@@ -4853,6 +4854,7 @@ fn game_update_player_update_asks_the_jg_pre_update_seam() {
         .goes_by_address(&[
             0x004a_4040,
             0x0056_9160,
+            0x0057_b460,
             0x0093_e770,
             0x0094_4400,
             0x0095_f6a0,
@@ -8415,6 +8417,8 @@ impl GridDiff for Diff {
             .translation_calls_plainly(GRID_PLAIN)
             .goes_by_address(GRID_PLAIN)
             .goes_by_address(&[0x0055_9450])
+            // The cell's steps the grid's stand-ins answer.
+            .goes_by_address(&[0x0055_35f0, 0x0055_46a0])
     }
 }
 

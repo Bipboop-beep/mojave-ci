@@ -12353,6 +12353,9 @@ impl MapWorlds3 for Diff {
         put: fn(&mut Engine, u32),
     ) -> Diff {
         self.in_arena_and(args, CALLEES, &[0x0070_27b0, 0x0070_2680], variants, put)
+            // The cell's north rotation and the reference's base type test, which the map's
+            // stand-ins answer.
+            .goes_by_address(&[0x0055_5b10, 0x0057_b4b0])
             .max_cases(32)
             .max_calls(calls)
     }

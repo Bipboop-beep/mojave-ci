@@ -1846,6 +1846,7 @@ fn main_world(e: &mut Engine) {
 /// its own tests, so these go by address in `main`'s test, where the old stubs stay.
 const RUN_MAIN_TYPED: &[u32] = &[
     0x0044_6e10,
+    0x0044_8420,
     0x004d_a4d0,
     0x004d_c560,
     0x004d_c590,
@@ -2454,6 +2455,8 @@ fn idle_init_tes() {
 fn idle_init_scene_graph() {
     Diff::new(entry!(0x0086d590, unit::main_init_scene_graph(Ptr)))
         .family(&engine_typed::scripts::SCRIPTS)
+        // The cell references' stand-ins below.
+        .goes_by_address(&[0x0054_6780, 0x0057_cf00])
         .goes_by_address(&[
             0x0087_7a30,
             0x0086_e520,
