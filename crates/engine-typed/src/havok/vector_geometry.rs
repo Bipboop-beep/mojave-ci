@@ -996,10 +996,9 @@ pub fn write_box_feature_pair(
     let negative_a = movmskps(cmpltps(a, [0.0; 4]));
     b[axis_b as usize] = 1.0;
     let negative_b = movmskps(cmpltps(b, [0.0; 4]));
-    #[allow(clippy::cast_possible_truncation)] // 00db0e28-00db0e3e build both bytes in CL and AL.
-    let first = (((negative_a as u8) | 0xf8) << 4) | axis_a as u8;
-    #[allow(clippy::cast_possible_truncation)]
-    let second = (((!negative_b) as u8 & 7) << 4).wrapping_add(axis_b as u8);
+    // 00db0e28-00db0e3e build both bytes in CL and AL.
+    let first = (((negative_a | 0xf8) << 4) | axis_a).to_le_bytes()[0];
+    let second = (((!negative_b & 7) << 4).wrapping_add(axis_b)).to_le_bytes()[0];
     e.mem.set_u8(out.addr(), first);
     e.mem.set_u8(out.addr() + 1, second);
 }
