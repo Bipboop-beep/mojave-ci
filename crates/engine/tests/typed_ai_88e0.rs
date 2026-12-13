@@ -810,6 +810,7 @@ fn cut_limb_cuts() {
             vec![s.this]
         })
         .goes_by_address(&[0x0043_fa80, 0x004a_3f70, 0x0055_3fc0])
+        .goes_by_address(&[0x004b_5820, 0x00cb_2fc0, 0x0052_4c40])
         .run()
         .assert_same();
 }

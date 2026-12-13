@@ -35,7 +35,7 @@ fn destroy_from_0063fa90() {
     .with_destroy(0x008c_a500)
     .run()
     .assert_same();
-    Diff::new(entry!(0x008c_a710, destroy::common_message_queue_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&AI).with_destroy(0x008c_a480).run().assert_same();
+    Diff::new(entry!(0x008c_a710, destroy::common_message_queue_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x008c_a480).run().assert_same();
     Diff::new(entry!(0x008d_1620, destroy::bs_player_distance_check_controller_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x008d_1650).run().assert_same();
     Diff::new(entry!(0x008d_44d0, destroy::creature_scalar_deleting_destructor(Ptr, u32) -> Ptr))
         .family(&AI)

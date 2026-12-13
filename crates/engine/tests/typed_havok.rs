@@ -11,6 +11,11 @@
 //! except the sphere's box, whose translation sums through the x87 at the thread's precision: its
 //! radius and tolerance are ordinary floats.
 
+/// A word's size, the step `snapshot` reads regions by.
+const WORD: u32 = 4;
+#[path = "typed_lifecycle/snapshot.rs"]
+mod snapshot;
+
 #[path = "typed_havok/finish.rs"]
 mod finish;
 #[path = "typed_havok/members.rs"]

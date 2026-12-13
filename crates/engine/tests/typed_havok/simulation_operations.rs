@@ -3,8 +3,7 @@
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::{entry, Engine, Ptr, Ret};
 
-#[path = "../typed_lifecycle/snapshot.rs"]
-mod snapshot;
+use super::snapshot;
 
 const WORD: u32 = 4;
 const DATA: u32 = 0x3430_0000;

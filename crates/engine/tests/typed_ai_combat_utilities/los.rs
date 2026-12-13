@@ -940,6 +940,7 @@ fn calculate_projectile_los_straight_and_arc_segments() {
         words
     })
     .goes_by_address(&[0x004a_3f70, 0x0055_3ee0])
+    .goes_by_address(&[0x004b_5820])
     .run()
     .assert_same();
 }
@@ -1068,6 +1069,7 @@ fn check_projectile_arc_ov2_straight_and_arc_attempts() {
         words
     })
     .goes_by_address(&[0x004a_3f70, 0x0055_3ee0])
+    .goes_by_address(&[0x004b_5820])
     .run()
     .assert_same();
 }

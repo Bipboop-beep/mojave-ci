@@ -638,6 +638,7 @@ fn load_binary_loads_targets_from_new_and_old_files() {
         .max_cases(1024)
         .setup(load_binary_setup)
         .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x0052_ce40])
         .run()
         .assert_same();
 }

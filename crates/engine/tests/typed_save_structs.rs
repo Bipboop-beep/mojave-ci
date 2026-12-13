@@ -297,6 +297,7 @@ fn structs_00854b80() {
             }
             vec![this, block(e, 0x10, &[0x4142_4344; 4])]
         })
+        .goes_by_address(&[0x0047_3180])
         .run()
         .assert_same();
 }
@@ -1011,6 +1012,7 @@ fn structs_00853e10() {
         e.register(0x0062_0b80, |_, _| ret(0));
         vec![this]
     })
+    .goes_by_address(&[0x0047_3180])
     .run()
     .assert_same();
 }

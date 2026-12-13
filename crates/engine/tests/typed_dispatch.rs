@@ -2330,9 +2330,10 @@ fn extra_kind() {
 // both share would pass them. These check the three sums the batch's translation fixes are about
 // against values worked out by hand from the x87's rules: under 24-bit precision each `FADD` and `FMUL`
 // rounds to 24 bits (ties to even) before the next, under 53-bit to 53 bits, and `FSTP` to a float.
-// The typed versions are native maths (`f64` locals rounded where the exe stores a float): they give
-// the 53-bit results under both control words, one ulp from the exe's on the main thread here, where
-// the float rule accepts it (ADR-0014). The engine has the translations only
+// `rotate` keeps the active precision for each product and sum (`FMUL` and `FADDP` from 004b450c to
+// 004b4591), so it gives the exe's results under both control words. `multiply` is native maths
+// (`f64` locals rounded where the exe stores a float): it gives the 53-bit results under both, one
+// ulp from the exe's on the main thread here, where the float rule accepts it (ADR-0014). The engine has the translations only
 // ([`Engine::new_untyped_for_test`]): with the family on, as it is by default, a call by address would
 // reach the typed version.
 
@@ -2399,7 +2400,7 @@ fn rotate_at_24_bits_rounds_each_sum() {
             math::rotate(e, Ptr::new(m), Ptr::new(out), Ptr::new(v));
             e.mem.u32(out)
         });
-        assert_eq!(got, ONE + 1, "typed, control word {word:04x}");
+        assert_eq!(got, expected, "typed, control word {word:04x}");
     }
 }
 

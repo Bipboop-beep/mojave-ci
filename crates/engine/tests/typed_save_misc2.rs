@@ -1449,6 +1449,7 @@ fn history_0084ded0_constructs() {
         let this = e.mem.alloc(0x10);
         vec![this]
     })
+    .goes_by_address(&[0x0084_b5c0])
     .run()
     .assert_same();
 }
@@ -1504,6 +1505,7 @@ fn history_0084df90_frees_the_notes() {
         });
         vec![array]
     })
+    .goes_by_address(&[0x006f_2290])
     .run()
     .assert_same();
 }

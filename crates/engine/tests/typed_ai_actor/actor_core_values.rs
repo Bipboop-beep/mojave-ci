@@ -870,6 +870,7 @@ fn actor_core_value_getters_and_setters() {
     ))
     .on_world(&[], actor_only)
     .integer_only()
+    .goes_by_address(&[0x004b_fc80])
     .run()
     .assert_same();
 }

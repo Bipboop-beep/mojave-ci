@@ -277,6 +277,7 @@ fn magic_copy_from() {
             e.mem.set_u32(source + 0x100 + 0xa4, 0);
             vec![this, source]
         })
+        .goes_by_address(&[0x0046_9800])
         .run()
         .assert_same();
 }

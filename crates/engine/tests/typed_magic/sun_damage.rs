@@ -429,6 +429,7 @@ fn save_size_save_and_load_by_version() {
             .goes_by_address(&[0x0085_79b0])
             .inputs(&[])
             .setup(setup)
+            .goes_by_address(&[0x0085_7a10])
             .run()
             .assert_same();
         Diff::new(entry!(0x0082_a420, sun::sun_load_game(Ptr, u32)))

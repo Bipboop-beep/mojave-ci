@@ -224,7 +224,7 @@ const DOUBLES: &[(u32, &[u32], Kind)] = &[
     (0x0093_7ab0, &[0, 3, 0xfffe], Kind::Plain), // ModifierList::GetSaveSize
     (0x0093_78d0, UNREAD, Kind::Moves), // ModifierList::SaveGame
     (0x0093_79c0, UNREAD, Kind::Moves), // ModifierList::LoadGame
-    (0x0093_7c60, UNREAD, Kind::Plain), // ModifierList::LoadGame_ov2
+    (0x0093_7c60, UNREAD, Kind::Typed), // ModifierList::LoadGame_ov2
     (0x0093_7b30, UNREAD, Kind::Plain), // the revert forwarder
     (0x0093_7d50, UNREAD, Kind::Plain), // the buffer revert
     (0x0086_4980, &[0, 1, 0xe, 0x7f80_0001], Kind::Read), // the load buffer's reader

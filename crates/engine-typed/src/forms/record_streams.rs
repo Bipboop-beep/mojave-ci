@@ -1424,7 +1424,15 @@ pub fn tesfaction_invoke_offset(e: &mut Engine, this: Ptr, buffer: Ptr) {
         0x0048_4d60,
         crate::forms::tesform::write_flags(e, crate::word_as(this), crate::word_as(buffer))
     );
-    e.call(0x0048_c9d0, &engine_core::args![base + FIELD_24, buffer]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_c9d0,
+        crate::forms::record_values::tesreactionform_invoke_frame_bytes(
+            e,
+            crate::word_as(base + FIELD_24),
+            crate::word_as(buffer)
+        )
+    );
     if component_flag_set(buffer, e, ARGUMENT) {
         engine_core::typed_call!(
             crate::save::FAMILY,
@@ -1832,7 +1840,11 @@ pub fn tes_save_load_game_add_form_to_deferred_deletions_list(
     let slot = e.mem.alloc(BLOCK_BYTES);
     e.mem.set_u32(slot, form.addr());
     let list = this.addr() + FIELD_34;
-    if !e.call(0x005f_65d0, &engine_core::args![list, slot]).bool() {
+    if !engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005f_65d0,
+        crate::forms::record_values::get_offset(e, crate::word_as(list), crate::word_as(slot))
+    ) {
         e.call(0x005a_e3d0, &args![list, slot]);
     }
     e.mem.free(slot);
@@ -1845,7 +1857,11 @@ pub fn tessaveloadgame_update_list_contains(e: &mut Engine, this: Ptr, form: Ptr
     let slot = e.mem.alloc(BLOCK_BYTES);
     e.mem.set_u32(slot, form.addr());
     let list = this.addr() + FIELD_34;
-    if e.call(0x005f_65d0, &engine_core::args![list, slot]).bool() {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005f_65d0,
+        crate::forms::record_values::get_offset(e, crate::word_as(list), crate::word_as(slot))
+    ) {
         e.call(0x0090_5330, &args![list, slot]);
     }
     e.mem.free(slot);
@@ -2068,7 +2084,11 @@ pub fn tessaveloadgame_update_list_contains_2(e: &mut Engine, this: Ptr, form: P
     let slot = e.mem.alloc(BLOCK_BYTES);
     e.mem.set_u32(slot, form.addr());
     let list = this.addr() + FIELD_68;
-    if !e.call(0x005f_65d0, &engine_core::args![list, slot]).bool() {
+    if !engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005f_65d0,
+        crate::forms::record_values::get_offset(e, crate::word_as(list), crate::word_as(slot))
+    ) {
         e.call(0x005a_e3d0, &args![list, slot]);
     }
     e.mem.free(slot);
@@ -2231,7 +2251,11 @@ pub fn tes_save_load_game_add_created_base_object(e: &mut Engine, this: Ptr, for
     let cell = e.mem.alloc(BLOCK_BYTES);
     let form_id = component_form_key(e, form);
     e.mem.set_u32(cell, form_id);
-    if !e.call(0x005f_65d0, &engine_core::args![list, cell]).bool() {
+    if !engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005f_65d0,
+        crate::forms::record_values::get_offset(e, crate::word_as(list), crate::word_as(cell))
+    ) {
         let form_id = component_form_key(e, form);
         e.mem.set_u32(cell, form_id);
         e.call(0x005a_e3d0, &args![list, cell]);

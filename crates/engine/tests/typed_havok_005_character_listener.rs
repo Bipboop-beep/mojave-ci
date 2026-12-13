@@ -151,6 +151,7 @@ mod character_listener {
             e.mem.set_u32(this + 0x6c, 5);
             vec![this, 0, event]
         })
+        .goes_by_address(&[0x0092_6980])
         .run()
         .assert_same();
     }

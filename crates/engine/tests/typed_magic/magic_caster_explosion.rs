@@ -450,6 +450,7 @@ fn an_actor_explosion_pushes_or_knocks_down() {
         e.register_double(CONSOLE_PRINT, ok);
         vec![this, actor, 1, 2, 3, explosion_item(e), 1.5f32.to_bits()]
     })
+    .goes_by_address(&[0x0052_4c40])
     .run()
     .assert_same();
 }

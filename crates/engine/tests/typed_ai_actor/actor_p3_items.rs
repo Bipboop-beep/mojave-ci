@@ -97,6 +97,7 @@ fn actor_p3_gold_and_items() {
             Arg::Word,
         ],
     )
+    .goes_by_address(&[0x004b_ddd0])
     .run()
     .assert_same();
 }

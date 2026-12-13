@@ -322,6 +322,7 @@ fn save_size_save_and_load_by_version() {
             .goes_by_address(&[0x0085_79b0])
             .inputs(&[Input::Flag])
             .setup(setup)
+            .goes_by_address(&[0x0085_7a10])
             .run()
             .assert_same();
         Diff::new(entry!(0x0082_7d30, script::script_load_game(Ptr, u32)))

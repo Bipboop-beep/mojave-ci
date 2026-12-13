@@ -2768,6 +2768,7 @@ fn tes_object_land_load_vertices_into_arrays_reads_the_chunks() {
         let _ = file;
         vec![this]
     })
+    .goes_by_address(&[0x0047_39b0])
     .run()
     .assert_same();
 }

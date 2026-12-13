@@ -1170,6 +1170,7 @@ fn init_load_game_remakes_the_light() {
         });
         vec![this, 0x77, 3]
     })
+    .goes_by_address(&[0x0085_a3d0])
     .run()
     .assert_same();
 }

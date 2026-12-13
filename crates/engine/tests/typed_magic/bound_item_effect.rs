@@ -660,6 +660,7 @@ fn save_size_counts_the_displaced_items() {
         e.mem.set_u32(this + 0x50 + 4 * 9, shirt);
         vec![this, 0x77]
     })
+    .goes_by_address(&[0x0086_2110])
     .run()
     .assert_same();
 }
@@ -692,6 +693,7 @@ fn save_game_writes_presence_bytes_and_the_state() {
         e.set(Ptr::new(this), BoundItemEffect::bSetupItem, 1);
         vec![this, 0x77]
     })
+    .goes_by_address(&[0x0086_2110])
     .run()
     .assert_same();
 }
@@ -743,6 +745,7 @@ fn load_game_reads_the_items_and_drops_formless_ones() {
         e.register(super::DELETE_ITEM, ok);
         vec![this, 0x77]
     })
+    .goes_by_address(&[0x0086_2110])
     .run()
     .assert_same();
 }
@@ -797,6 +800,7 @@ fn init_load_game_requeues_models_and_unequips_displaced_items() {
         e.register(super::DELETE_ITEM, ok);
         vec![this, 0x77]
     })
+    .goes_by_address(&[0x004b_ed00])
     .run()
     .assert_same();
 }

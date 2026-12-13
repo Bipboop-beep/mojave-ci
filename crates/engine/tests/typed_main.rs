@@ -1449,6 +1449,7 @@ fn main_entry() {
         })
         .goes_by_address(&[0x00a6_2090])
         .goes_by_address(&[0x0046_14e0, 0x0046_50a0])
+        .goes_by_address(&[0x004e_0800])
         .run()
         .assert_same();
     // The single-instance check ends it early.

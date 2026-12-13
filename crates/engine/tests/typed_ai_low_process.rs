@@ -2997,6 +2997,7 @@ fn procedure_steps() {
             0x0076_1540,
             0x0076_b610,
         ])
+        .goes_by_address(&[0x0084_54f0])
         .run()
         .assert_same();
 }
@@ -3129,6 +3130,7 @@ fn packages() {
     .in_world(&MOST, |w| w.process_actor_package())
     .goes_by_address(&[0x0067_5920, 0x0076_b610])
     .goes_by_address(&[0x004f_1540, 0x0072_6bf0, 0x0076_1540])
+    .goes_by_address(&[0x0084_54f0])
     .run()
     .assert_same();
 }
@@ -3249,6 +3251,7 @@ fn patrols_copies_and_clears() {
             0x0076_1540,
             0x0076_b610,
         ])
+        .goes_by_address(&[0x0084_54f0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -4152,6 +4155,7 @@ fn location_callback_and_object_test() {
     })
     .local_at(0x0090_5820, 1, 4)
     .goes_by_address(&[0x0040_1030])
+    .goes_by_address(&[0x004b_ddd0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -4841,6 +4845,7 @@ fn escort_activate_acquire_and_missed_packages() {
         w.seed_acquire_inventory(e);
         callback_words(&mut w)
     })
+    .goes_by_address(&[0x004b_ddd0])
     .run()
     .assert_same();
     // `MOST`, as its reach row: the levelled base asked.

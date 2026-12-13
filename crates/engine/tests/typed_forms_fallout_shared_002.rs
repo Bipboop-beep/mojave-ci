@@ -785,6 +785,7 @@ fn bgs_004f8fe0_addon_node_save() {
             vec![this]
         })
         .goes_by_address(&[0x0084_e3a0])
+        .goes_by_address(&[0x0048_a520])
         .run()
         .assert_same();
 }
@@ -2177,6 +2178,7 @@ fn ac_0066e390_save_game() {
         }
         vec![this, 0x9000]
     })
+    .goes_by_address(&[0x008d_7070])
     .run()
     .assert_same();
 }
@@ -2300,6 +2302,7 @@ fn ac_0066e440_load_game() {
         }
         vec![this, 0x9000]
     })
+    .goes_by_address(&[0x008d_7140])
     .run()
     .assert_same();
 }

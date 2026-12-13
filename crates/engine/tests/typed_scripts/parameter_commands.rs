@@ -5,7 +5,7 @@ use engine_core::typed::leaf::LEAVES;
 use engine_typed::{
     interface::INTERFACE,
     pathing,
-    scripts::{commands::ScriptArgs, parameter_commands as commands},
+    scripts::{commands::ScriptArgs, parameter_commands as commands, SCRIPTS},
 };
 
 const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];

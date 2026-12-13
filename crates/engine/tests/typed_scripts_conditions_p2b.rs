@@ -389,6 +389,7 @@ fn script_get_armor_rating_upper_condition_function_is_the_translation() {
         set_answer(e, 0x0051_4410, case.word(2) * 2);
         vec![REF, 0, 0, result(e)]
     })
+    .goes_by_address(&[0x0051_4410])
     .run()
     .assert_same();
 }

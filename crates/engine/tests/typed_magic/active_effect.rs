@@ -1079,6 +1079,7 @@ fn save_game_writes_the_effect_and_its_hit_effects() {
         e.set(this, effect::ActiveEffect::pHitEffects, hits);
         vec![this.addr(), 0]
     })
+    .goes_by_address(&[0x0085_7a10])
     .run()
     .assert_same();
 }
@@ -1248,6 +1249,7 @@ fn save_active_effect_writes_its_size_id_and_index() {
         e.set(this, effect::ActiveEffect::pEffect, 0x555);
         vec![this.addr(), 0]
     })
+    .goes_by_address(&[0x0085_7a10])
     .run()
     .assert_same();
 }
@@ -1309,6 +1311,7 @@ fn list_size_counts_the_effects() {
         e.register_double(SOUND_OBJECT, |e, a| ret(e.mem.u32(a[0] + SAVING_RECORD)));
         vec![effects, 0]
     })
+    .goes_by_address(&[0x0086_2110])
     .run()
     .assert_same();
 }
@@ -1331,6 +1334,7 @@ fn save_effect_list_writes_a_block_and_a_count() {
             let effects = list(e, items);
             vec![effects, 0]
         })
+        .goes_by_address(&[0x0086_2110, 0x0085_7a10])
         .run()
         .assert_same();
 }
@@ -1364,6 +1368,7 @@ fn load_effect_list_reverts_then_inserts() {
             answer(e, RT_CAST, 0);
             vec![head, 0]
         })
+        .goes_by_address(&[0x0086_2110])
         .run()
         .assert_same();
 }

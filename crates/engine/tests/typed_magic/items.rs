@@ -378,6 +378,7 @@ fn magic_alchemy_item_save_components() {
             let object = alchemy(e, 3, 0, 0, 0);
             vec![object + 0x30 + c.word(0)]
         })
+        .goes_by_address(&[0x0048_a520])
         .run()
         .assert_same();
 }
@@ -713,6 +714,7 @@ fn magic_ingredient_item_save_components() {
             world(e);
             vec![ingredient(e) + 0x30 + c.word(0)]
         })
+        .goes_by_address(&[0x0048_a520])
         .run()
         .assert_same();
 }

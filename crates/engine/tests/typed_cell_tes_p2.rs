@@ -1706,6 +1706,7 @@ fn fn_00459100_counts_the_save_size() {
             e.register(0x0040_fbe0, zero);
             vec![this]
         })
+        .goes_by_address(&[0x0086_2110])
         .run()
         .assert_same();
 }
@@ -2866,6 +2867,7 @@ fn tes_save_game_writes_this_class() {
                 .set_u32(list, if case.word(0) & 4 != 0 { node } else { 0 });
             vec![this]
         })
+        .goes_by_address(&[0x0086_2110])
         .run()
         .assert_same();
 }

@@ -36,6 +36,8 @@ const LOCK_ENTER: u32 = 0x0040_fbf0;
 /// `00a615c0` and `00a61ec0` (`thiscall`, no stack word; unit `NiMain/bstexturepalette.cpp`).
 const PALETTE_CLEAR: u32 = 0x00a6_15c0;
 const PALETTE_ENTRY_CLEAR: u32 = 0x00a6_1ec0;
+/// `00a62030`, which `00a62090` calls first (`00a62091`).
+const PALETTE_RELEASE: u32 = 0x00a6_2030;
 /// Size of one entry of the array at `011f4464`.
 const ENTRY_SIZE: u32 = 0xb28;
 
@@ -176,6 +178,7 @@ mod tests_b043 {
         assert_eq!(
             log[1..],
             [
+                (PALETTE_RELEASE, vec![]),
                 (PALETTE_ENTRY_CLEAR, vec![block + 4 + ENTRY_SIZE]),
                 (PALETTE_ENTRY_CLEAR, vec![block + 4]),
                 (DEALLOCATE, vec![MEMORY_MANAGER, block]),

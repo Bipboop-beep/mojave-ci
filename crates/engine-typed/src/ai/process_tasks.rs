@@ -2755,11 +2755,15 @@ pub fn middlehighprocess_test_reference_call(e: &mut Engine, reference: u32, act
     }
     let already = e.with_stack(FRAME_BYTES, |e, slot| {
         e.mem.set_u32(slot.addr(), reference);
-        e.call(
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
             0x005f_65d0,
-            &engine_core::args![FOUND_FURNITURE_LIST, slot.addr()],
+            crate::forms::record_values::get_offset(
+                e,
+                crate::word_as(FOUND_FURNITURE_LIST),
+                crate::word_as(slot.addr())
+            )
         )
-        .bool()
     });
     if (already
         || (!engine_core::typed_call!(

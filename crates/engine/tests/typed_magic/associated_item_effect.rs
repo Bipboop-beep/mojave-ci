@@ -99,6 +99,7 @@ fn save_game_writes_the_item_id_after_the_effect() {
         e.register(0x0085_7a10, ok);
         vec![this, 0x77]
     })
+    .goes_by_address(&[0x0085_7a10])
     .run()
     .assert_same();
 }

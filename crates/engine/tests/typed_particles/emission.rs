@@ -1123,6 +1123,7 @@ fn particles_emit_particles() {
             let ages = block(e, 0xc, &[QUARTER, case.word(2), HALF]);
             vec![em, ONE, case.word(0), ages]
         })
+        .goes_by_address(&[0x0052_4c40])
         .run()
         .assert_same();
     }
@@ -1308,6 +1309,7 @@ fn particles_volume_position_velocity() {
             let info = block(e, 0x1c, &[HALF, ONE, MINUS_ONE, 0, 0, 0, 0]);
             vec![v, position, info]
         })
+        .goes_by_address(&[0x0052_4c40])
         .run()
         .assert_same();
     }
@@ -1357,6 +1359,7 @@ fn particles_box_position_velocity() {
         .inputs(&shape_inputs())
         .max_cases(96)
         .setup(|e, case| shape_words(e, case, shape_rands(case)))
+        .goes_by_address(&[0x0052_4c40])
         .run()
         .assert_same();
     }
@@ -1373,6 +1376,7 @@ fn particles_sphere_position_velocity() {
         .inputs(&shape_inputs())
         .max_cases(96)
         .setup(|e, case| shape_words(e, case, shape_rands(case)))
+        .goes_by_address(&[0x0052_4c40])
         .run()
         .assert_same();
     }
@@ -1389,6 +1393,7 @@ fn particles_cylinder_position_velocity() {
         .inputs(&shape_inputs())
         .max_cases(96)
         .setup(|e, case| shape_words(e, case, shape_rands(case)))
+        .goes_by_address(&[0x0052_4c40])
         .run()
         .assert_same();
     }
@@ -1537,6 +1542,7 @@ fn particles_mesh_position_velocity() {
             vec![m, p, v]
         })
         .goes_by_address(&[0x00aa_13e0])
+        .goes_by_address(&[0x0052_4c40])
         .run()
         .assert_same();
     }
@@ -1586,6 +1592,7 @@ fn particles_face_emit() {
             let (p, v) = position_velocity(e, case, 6);
             vec![m, g, p, v]
         })
+        .goes_by_address(&[0x0052_4c40])
         .run()
         .assert_same();
     }
@@ -1666,6 +1673,7 @@ fn particles_vertex_emit() {
             let (p, v) = position_velocity(e, case, 3);
             vec![m, g, p, v]
         })
+        .goes_by_address(&[0x0052_4c40])
         .run()
         .assert_same();
     }
@@ -1719,6 +1727,7 @@ fn particles_edge_emit() {
             let (p, v) = position_velocity(e, case, 6);
             vec![m, g, p, v]
         })
+        .goes_by_address(&[0x0052_4c40])
         .run()
         .assert_same();
     }
@@ -1747,6 +1756,7 @@ fn particles_into_system() {
             let (p, v) = position_velocity(e, case, 4);
             vec![m, g, p, v]
         })
+        .goes_by_address(&[0x0052_4c40])
         .run()
         .assert_same();
     }

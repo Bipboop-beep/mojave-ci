@@ -1588,6 +1588,7 @@ fn game_0084a880() {
         let this = e.mem.alloc(0x250);
         vec![this, form]
     })
+    .goes_by_address(&[0x0046_9800])
     .run()
     .assert_same();
 }
@@ -1939,6 +1940,7 @@ fn game_00847df0() {
             e.mem.set_u32(this + 0x10, OPS + 0x800);
             vec![this, OPS + 0x900, c.word(0)]
         })
+        .goes_by_address(&[0x0084_b5c0])
         .run()
         .assert_same();
 }

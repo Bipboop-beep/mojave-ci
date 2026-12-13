@@ -2,14 +2,10 @@ use super::components::{
     component_list_item, component_list_of_forms, component_setting_pointer,
     component_setting_value, component_talking_actor_extra,
 };
+use super::file_records::component_reference_3d;
 use crate::native::{float_precision, Main24, Real};
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
-
-pub(super) fn component_reference_3d(e: &mut Engine, reference: u32) -> u32 {
-    const SLOT: u32 = 0x1d0;
-    e.vcall(reference, SLOT, &args![]).u32()
-}
 
 pub(super) fn component_save_swapped_block(e: &mut Engine, signature: u32, data: u32, size: u32) {
     if (engine_core::typed_call!(
@@ -468,7 +464,11 @@ pub fn tes_data_handler_create_thread_safe_files(e: &mut Engine, this: Ptr) {
             0x0047_1cd0,
             crate::forms::operations::tesfile_address_of_flag_bit_4(e, crate::word_as(file))
         ) {
-            e.call(0x0047_39b0, &engine_core::args![file]).ptr::<()>();
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0047_39b0,
+                crate::forms::file_records::tes_file_get_thread_safe_file(e, crate::word_as(file))
+            );
         }
         node = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
@@ -2110,8 +2110,16 @@ pub fn tes_ammo_copy_from_form(e: &mut Engine, this: Ptr, other: Ptr) {
             0x0055_9450,
             engine_core::typed::leaf::word_at_0(e, cast + offset)
         );
-        e.call(0x0040_37f0, &engine_core::args![base + offset, text, 0u32])
-            .bool();
+        engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37f0,
+            crate::magic::effect_processing::bs_string_set(
+                e,
+                crate::word_as(base + offset),
+                crate::word_as(text),
+                crate::word_as(0u32)
+            )
+        );
     }
     loop {
         let list = engine_core::typed_call!(
@@ -4030,7 +4038,7 @@ pub fn tes_condition_update_frame_bytes(e: &mut Engine, this: Ptr, targets: u32)
             let second = engine_core::typed_call!(crate::dispatch::FAMILY, 0x0046_0140, crate::dispatch::refs::at_10(e, crate::word_as(target))).addr();
             let reference = engine_core::typed_call!(crate::scripts::FAMILY, 0x0061_01b0, crate::scripts::quest_records::quest_target_get_reference(e, crate::word_as(target), 1u8); words target, 1u32).addr();
             let player = e.mem.u32(PLAYER);
-            e.call(0x0095_2d60, &engine_core::args![player, reference, second, u32::from(flag)]);
+            engine_core::typed_call!(crate::ai::FAMILY, 0x0095_2d60, crate::ai::process_tasks::player_character_build_path_to_target(e, crate::word_as(player), crate::word_as(reference), crate::word_as(second), crate::word_as(u32::from(flag))));
             e.call(0x0090_5820, &engine_core::args![targets, target_slot]);
         }
     });

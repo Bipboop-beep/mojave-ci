@@ -1413,6 +1413,7 @@ fn magic_save_size() {
             }
             vec![]
         })
+        .goes_by_address(&[0x0086_2110])
         .run()
         .assert_same();
 }

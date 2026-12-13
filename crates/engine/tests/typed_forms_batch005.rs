@@ -1449,6 +1449,7 @@ fn constructible_object_init_item() {
         e.mem.set_u32(this + 0xb0, case.word(3));
         vec![this]
     })
+    .goes_by_address(&[0x0051_a9a0])
     .run()
     .assert_same();
 }
@@ -1580,6 +1581,7 @@ fn constructible_object_save() {
             }
             vec![this]
         })
+        .goes_by_address(&[0x0048_a520])
         .run()
         .assert_same();
 }
@@ -1794,6 +1796,7 @@ fn head_part_save() {
             e.mem.set_u32(this + 0x4c, next);
             vec![this]
         })
+        .goes_by_address(&[0x0048_a520])
         .run()
         .assert_same();
 }
@@ -2072,6 +2075,7 @@ fn explosion_init_item() {
             }
             vec![this]
         })
+        .goes_by_address(&[0x0048_7490, 0x0048_3210])
         .run()
         .assert_same();
 }
@@ -2133,6 +2137,7 @@ fn explosion_load() {
             let (this, file) = ex_load_world(e, case.word(0), chunks, case.word(1) != 0);
             vec![this, file]
         })
+        .goes_by_address(&[0x004f_aaa0])
         .run()
         .assert_same();
 }
@@ -3119,6 +3124,7 @@ fn camera_shot_init_item() {
             e.register(CS_NAME, |_, _| 0x0aaeu32.into_ret());
             vec![this]
         })
+        .goes_by_address(&[0x0048_7490])
         .run()
         .assert_same();
 }

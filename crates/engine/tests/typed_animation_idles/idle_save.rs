@@ -145,7 +145,7 @@ fn save_buffer_writes_the_three_fields() {
         0x0049_7bc0,
         idle_save::idle_save_buffer(Ptr<AnimIdle>, Ptr, u32)
     ))
-    .runtime()
+    .save_runtime()
     .goes_by_address(&[0x0086_5e50])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
@@ -171,7 +171,7 @@ fn load_buffer_reads_the_fields_and_starts_a_state_2_idle() {
         0x0049_7c10,
         idle_save::idle_load_buffer(Ptr<AnimIdle>, Ptr, Ptr<Animation>)
     ))
-    .runtime()
+    .save_runtime()
     .goes_by_address(&[LOAD_BUFFER_FIELD])
     .inputs(&[Input::Of(&[0, 2, 3]), Input::Of(&[0, 1])])
     .setup(|e, case| {
@@ -205,7 +205,7 @@ fn size_of_a_null_idle_without_blocks() {
         0x0049_74c0,
         idle_save::idle_save_size_of(u32, Ptr<AnimIdle>) -> u16
     ))
-    .runtime()
+    .save_runtime()
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
         world_for(e);
@@ -224,7 +224,7 @@ fn size_of_an_idle_with_a_form_and_blocks() {
         0x0049_74c0,
         idle_save::idle_save_size_of(u32, Ptr<AnimIdle>) -> u16
     ))
-    .runtime()
+    .save_runtime()
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
         world_for(e);
@@ -247,7 +247,7 @@ fn size_of_an_idle_with_a_sequence_logs_when_asked() {
         0x0049_74c0,
         idle_save::idle_save_size_of(u32, Ptr<AnimIdle>) -> u16
     ))
-    .runtime()
+    .save_runtime()
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
         world_for(e);
@@ -270,7 +270,7 @@ fn save_size_counts_the_state_and_the_sequence() {
         0x0049_7100,
         idle_save::idle_save_size(Ptr<AnimIdle>) -> u16
     ))
-    .runtime()
+    .save_runtime()
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         world_for(e);
@@ -292,7 +292,7 @@ fn sequence_map_of_reads_the_map_pointer() {
         0x0049_7280,
         idle_save::sequence_map_of(Ptr<Animation>) -> Ptr
     ))
-    .runtime()
+    .save_runtime()
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         world_for(e);
@@ -316,7 +316,7 @@ fn skip_next_blend_sets_the_flag() {
         0x0049_74a0,
         idle_save::skip_next_blend(Ptr<Animation>)
     ))
-    .runtime()
+    .save_runtime()
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
         world_for(e);
@@ -334,7 +334,7 @@ fn save_state_of_an_idle_without_a_sequence() {
         0x0049_7180,
         idle_save::idle_save_state(Ptr<AnimIdle>, f32, Ptr<Animation>)
     ))
-    .runtime()
+    .save_runtime()
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
         world_for(e);
@@ -353,7 +353,7 @@ fn save_state_of_an_idle_with_a_sequence_and_an_entry() {
         0x0049_7180,
         idle_save::idle_save_state(Ptr<AnimIdle>, f32, Ptr<Animation>)
     ))
-    .runtime()
+    .save_runtime()
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
         world_for(e);
@@ -383,7 +383,7 @@ fn save_state_of_an_idle_without_an_entry() {
         0x0049_7180,
         idle_save::idle_save_state(Ptr<AnimIdle>, f32, Ptr<Animation>)
     ))
-    .runtime()
+    .save_runtime()
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
         world_for(e);
@@ -412,7 +412,7 @@ fn load_state_without_a_sequence_leaves_a_state_0_idle_loaded() {
         0x0049_72a0,
         idle_save::idle_load_state(Ptr<AnimIdle>, f32, Ptr<Animation>)
     ))
-    .runtime()
+    .save_runtime()
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
         world_for(e);
@@ -432,7 +432,7 @@ fn load_state_skips_the_sequence_bytes_when_the_add_fails() {
         0x0049_72a0,
         idle_save::idle_load_state(Ptr<AnimIdle>, f32, Ptr<Animation>)
     ))
-    .runtime()
+    .save_runtime()
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
         world_for(e);
@@ -455,7 +455,7 @@ fn load_state_in_state_2_starts_the_entrys_sequence() {
         0x0049_72a0,
         idle_save::idle_load_state(Ptr<AnimIdle>, f32, Ptr<Animation>)
     ))
-    .runtime()
+    .save_runtime()
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
         world_for(e);
@@ -480,7 +480,7 @@ fn load_state_in_state_3_keeps_the_entrys_sequence() {
         0x0049_72a0,
         idle_save::idle_load_state(Ptr<AnimIdle>, f32, Ptr<Animation>)
     ))
-    .runtime()
+    .save_runtime()
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
         world_for(e);
@@ -507,7 +507,7 @@ fn save_of_an_idle_without_a_form_or_blocks() {
         0x0049_75e0,
         idle_save::idle_save(u32, Ptr<AnimIdle>, Ptr<Animation>, f32)
     ))
-    .runtime()
+    .save_runtime()
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
         world_for(e);
@@ -526,7 +526,7 @@ fn save_of_an_idle_with_a_form_in_a_block_logs_the_size() {
         0x0049_75e0,
         idle_save::idle_save(u32, Ptr<AnimIdle>, Ptr<Animation>, f32)
     ))
-    .runtime()
+    .save_runtime()
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
         world_for(e);
@@ -550,7 +550,7 @@ fn save_of_an_idle_with_a_sequence_and_an_entry() {
         0x0049_75e0,
         idle_save::idle_save(u32, Ptr<AnimIdle>, Ptr<Animation>, f32)
     ))
-    .runtime()
+    .save_runtime()
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
         world_for(e);
@@ -585,7 +585,7 @@ fn load_of_a_save_without_an_idle() {
         0x0049_77e0,
         idle_save::idle_load(Ptr, Ptr<Animation>, f32) -> Ptr
     ))
-    .runtime()
+    .save_runtime()
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
         world_for(e);
@@ -606,7 +606,7 @@ fn load_of_an_unknown_form_logs_and_skips() {
         0x0049_77e0,
         idle_save::idle_load(Ptr, Ptr<Animation>, f32) -> Ptr
     ))
-    .runtime()
+    .save_runtime()
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
         world_for(e);
@@ -629,7 +629,7 @@ fn load_of_a_block_checks_its_tag_and_length() {
         0x0049_77e0,
         idle_save::idle_load(Ptr, Ptr<Animation>, f32) -> Ptr
     ))
-    .runtime()
+    .save_runtime()
     .inputs(&[Input::Of(&[0x424c_4f4b, 0xdead_beef])])
     .setup(|e, case| {
         world_for(e);

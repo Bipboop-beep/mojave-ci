@@ -3787,6 +3787,7 @@ fn game_update_player_update() {
         })
         .goes_by_address(NATIVES_BY_ADDRESS)
         .goes_by_address(&[0x004a_3f70, 0x0054_74b0])
+        .goes_by_address(&[0x0093_a740, 0x0095_00a0])
         .run()
         .assert_same();
 }
@@ -4145,6 +4146,7 @@ fn game_update_player_update_aims() {
         })
         .goes_by_address(NATIVES_BY_ADDRESS)
         .goes_by_address(&[0x004a_3f70])
+        .goes_by_address(&[0x0093_a740])
         .run()
         .assert_same();
 }
@@ -4416,6 +4418,7 @@ fn game_update_player_update_activation() {
         })
         .goes_by_address(NATIVES_BY_ADDRESS)
         .goes_by_address(&[0x004a_3f70, 0x0054_74b0])
+        .goes_by_address(&[0x0093_a740, 0x0095_00a0])
         .run()
         .assert_same();
 }
@@ -4599,6 +4602,7 @@ fn game_update_player_update_waits() {
         })
         .goes_by_address(NATIVES_BY_ADDRESS)
         .goes_by_address(&[0x004a_3f70])
+        .goes_by_address(&[0x0093_a740, 0x0095_00a0])
         .run()
         .assert_same();
 }
@@ -4795,6 +4799,7 @@ fn game_update_player_update_extenders() {
         })
         .goes_by_address(NATIVES_BY_ADDRESS)
         .goes_by_address(&[0x004a_3f70])
+        .goes_by_address(&[0x0093_a740, 0x0095_00a0])
         .run()
         .assert_same();
 }
@@ -4876,6 +4881,7 @@ fn game_update_player_update_asks_the_jg_pre_update_seam() {
         })
         .goes_by_address(NATIVES_BY_ADDRESS)
         .goes_by_address(&[0x004a_3f70])
+        .goes_by_address(&[0x0093_a740, 0x0095_00a0])
         .run()
         .assert_same();
     for on in [false, true] {
@@ -4992,6 +4998,7 @@ fn game_update_player_update_through_its_slot() {
         })
         .goes_by_address(NATIVES_BY_ADDRESS)
         .goes_by_address(&[0x004a_3f70, 0x0054_74b0])
+        .goes_by_address(&[0x0093_a740, 0x0095_00a0])
         .run()
         .assert_same();
 }
@@ -8780,6 +8787,7 @@ fn grid_cell_array_walks() {
             grid_cell_world(e);
             vec![filled_grid(e, case.word(0))]
         })
+        .goes_by_address(&[0x0054_6fb0])
         .run()
         .assert_same();
     Diff::new(entry!(

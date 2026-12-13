@@ -178,7 +178,7 @@ fn saved_controller(e: &mut Engine, stage: u32, version: u32) -> Vec<u32> {
 
 fn controller_diff(entry: (u32, AbiFn)) -> Diff {
     Diff::new(entry)
-        .runtime()
+        .save_runtime()
         .translation_calls_plainly(&[0x0065_3290])
 }
 
@@ -244,7 +244,7 @@ fn save_size_of_an_empty_animation() {
         0x0049_97f0,
         save_game::fn_004997f0(Ptr<Animation>, Ptr) -> u16
     ))
-    .runtime()
+    .save_runtime()
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
         world_for(e);
@@ -263,7 +263,7 @@ fn save_size_of_an_animation_with_a_slot_and_a_queued_idle() {
         0x0049_97f0,
         save_game::fn_004997f0(Ptr<Animation>, Ptr) -> u16
     ))
-    .runtime()
+    .save_runtime()
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
         world_for(e);
@@ -295,7 +295,7 @@ fn save_size_of_an_animation_with_a_slot_and_a_queued_idle() {
 #[test]
 fn saved_sequence_key_is_the_word_at_011c61bc() {
     Diff::new(entry!(0x0049_9b70, save_game::fn_00499b70() -> u32))
-        .runtime()
+        .save_runtime()
         .inputs(&[])
         .setup(|e, _case| {
             world_for(e);
@@ -309,7 +309,7 @@ fn saved_sequence_key_is_the_word_at_011c61bc() {
 #[test]
 fn saved_sequence_lookup_is_the_word_at_011c61c0() {
     Diff::new(entry!(0x0049_9b80, save_game::fn_00499b80() -> u32))
-        .runtime()
+        .save_runtime()
         .inputs(&[])
         .setup(|e, _case| {
             world_for(e);
@@ -329,7 +329,7 @@ fn save_game_of_an_empty_animation() {
         0x0049_9b90,
         save_game::animation_save_game(Ptr<Animation>, Ptr)
     ))
-    .runtime()
+    .save_runtime()
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
         world_for(e);
@@ -351,7 +351,7 @@ fn save_game_of_a_full_animation_in_a_block() {
         0x0049_9b90,
         save_game::animation_save_game(Ptr<Animation>, Ptr)
     ))
-    .runtime()
+    .save_runtime()
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
         world_for(e);
@@ -393,7 +393,7 @@ fn load_game_of_a_block() {
         0x0049_a1c0,
         save_game::fn_0049a1c0(Ptr<Animation>, Ptr)
     ))
-    .runtime()
+    .save_runtime()
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
         world_for(e);
@@ -437,7 +437,7 @@ fn load_game_of_a_slot_that_comes_back() {
         0x0049_a1c0,
         save_game::fn_0049a1c0(Ptr<Animation>, Ptr)
     ))
-    .runtime()
+    .save_runtime()
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
         world_for(e);
@@ -468,7 +468,7 @@ fn reset_of_an_animation_clears_the_idles() {
         0x0049_a920,
         save_game::fn_0049a920(Ptr<Animation>, u32)
     ))
-    .runtime()
+    .save_runtime()
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
         world_for(e);
@@ -490,7 +490,7 @@ fn save_animation_size_for_an_actor() {
         0x0049_aa20,
         save_game::fn_0049aa20(Ptr, Ptr<Animation>) -> u16
     ))
-    .runtime()
+    .save_runtime()
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         world_for(e);
@@ -514,7 +514,7 @@ fn save_animation_writes_the_length_then_the_animation() {
         0x0049_aa80,
         save_game::animation_save_animation(Ptr, Ptr<Animation>)
     ))
-    .runtime()
+    .save_runtime()
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, case| {
         world_for(e);
@@ -533,7 +533,7 @@ fn save_animation_writes_the_length_then_the_animation() {
 #[test]
 fn load_of_a_length_consumes_the_bytes() {
     Diff::new(entry!(0x0049_ab00, save_game::fn_0049ab00(Ptr, u32)))
-        .runtime()
+        .save_runtime()
         .inputs(&[Input::Of(&[0, 0x20])])
         .setup(|e, case| {
             world_for(e);

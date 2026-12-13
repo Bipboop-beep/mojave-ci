@@ -428,6 +428,7 @@ fn scripts_locals_size() {
         e.mem.set_u32(this, master);
         vec![this]
     })
+    .goes_by_address(&[0x0086_2110])
     .run()
     .assert_same();
 }
@@ -2387,6 +2388,7 @@ fn scripts_old_save_format() {
         e.mem.set_u32(this + 0x10, effect);
         vec![this]
     })
+    .goes_by_address(&[0x0086_2110])
     .run()
     .assert_same();
 }
@@ -2456,6 +2458,7 @@ fn scripts_old_load_format() {
         e.mem.set_u8(stream + 26, u8::from(variant != 0));
         vec![this]
     })
+    .goes_by_address(&[0x0086_2110])
     .run()
     .assert_same();
 }

@@ -833,6 +833,7 @@ fn ragdoll_range_rounding_by_thread() {
             .set_f32(RAGDOLL_RANGE + SETTING_VALUE, case.word(0) as f32);
         vec![w.actor, 1, 0]
     })
+    .goes_by_address(&[0x00c7_a8d0])
     .run()
     .assert_same();
 }
@@ -986,6 +987,7 @@ fn actor_p6_ragdoll_update_and_controller_flags() {
             vec![w.actor, case.word(1), 0x0bad_5eed]
         },
     )
+    .goes_by_address(&[0x00c7_a8d0])
     .run()
     .assert_same();
 }
@@ -1167,6 +1169,7 @@ fn actor_p6_vats_rays() {
             ]
         },
     )
+    .goes_by_address(&[0x004a_3f70])
     .run()
     .assert_same();
 }

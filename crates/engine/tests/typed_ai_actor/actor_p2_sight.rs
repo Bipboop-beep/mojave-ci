@@ -646,7 +646,7 @@ fn sight_stand_ins(e: &mut Engine) {
         0x0045_7990 => LENGTH, 0x0056_f930 => REFERENCE,
         0x004a_7290 => SQUARED, 0x004b_13c0 => Z_ANGLE, 0x004b_15e0 => DIFFERENCE,
         0x004a_3c20 => NOTHING, 0x0062_a190 => NOTHING, 0x0059_ceb0 => NOTHING,
-        0x004a_3da0 => NOTHING, 0x004a_3eb0 => NOTHING, 0x004a_3f70 => NOTHING,
+        0x004a_3da0 => NOTHING, 0x004a_3eb0 => NOTHING,
         0x0050_0a20 => NOTHING, 0x0059_ce80 => NOTHING,
         0x0062_8950 => NOTHING, 0x0062_85e0 => NOTHING, 0x0062_8640 => NOTHING,
         0x005d_bf20 => NOTHING, 0x0062_7920 => NOTHING, 0x0062_19c0 => NOTHING,

@@ -620,6 +620,7 @@ fn attach_light_builds_places_and_attaches_the_light() {
             let this = attach_rig(e, scenario, is_player);
             vec![this]
         })
+        .goes_by_address(&[0x0050_dd50])
         .run()
         .assert_same();
 }

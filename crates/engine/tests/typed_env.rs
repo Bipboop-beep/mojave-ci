@@ -296,6 +296,7 @@ fn init_havok_system_builds_the_singletons() {
             e.mem.set_u32(ERROR_SINGLETON, 0);
             vec![]
         })
+        .goes_by_address(&[0x00cb_1410])
         .run()
         .assert_same();
 }
@@ -461,6 +462,7 @@ fn havok_error_constructor_disables_the_start_up_reports() {
         e.mem.set_u8(this + 0x20, 0x41);
         vec![this]
     })
+    .goes_by_address(&[0x00cb_1410])
     .run()
     .assert_same();
 }
@@ -1078,6 +1080,7 @@ fn disable_report_appends_the_base_name_and_line() {
         let file = put(e, "C:\\deep\\Thing.cpp");
         vec![error_object(e), file, c.word(0)]
     })
+    .goes_by_address(&[0x00cb_1410])
     .run()
     .assert_same();
 }
@@ -1261,6 +1264,7 @@ fn the_reader_read_forwards_to_its_file() {
         let (stream, _) = stream_with_file(e, 1);
         vec![stream, c.word(0), c.word(1)]
     })
+    .goes_by_address(&[0x0046_2d80])
     .run()
     .assert_same();
 }
@@ -1461,6 +1465,7 @@ fn the_writer_writes_through_its_file() {
         let (stream, _) = stream_with_file(e, 1);
         vec![stream, c.word(0), c.word(1)]
     })
+    .goes_by_address(&[0x0047_3180])
     .run()
     .assert_same();
 }

@@ -3245,6 +3245,7 @@ fn update_ages_fades_and_follows_the_state() {
             vec![this, case.f32(1).to_bits()]
         })
         .goes_by_address(&[0x0043_fa80])
+        .goes_by_address(&[0x0085_f750])
         .run()
         .assert_same();
 }
@@ -3621,6 +3622,7 @@ fn hit_target_records_lodges_or_drops_the_arrow() {
             if variant & 1 != 0 { target } else { 0 },
         ]
     })
+    .goes_by_address(&[0x00c8_06b0, 0x0052_4c40])
     .run()
     .assert_same();
 }
@@ -3959,6 +3961,7 @@ fn finish_init_load_game_defers_finishes_or_drops() {
         e.register(0x005b_5e40, |_, _| Ret::default());
         vec![this, 1, 2]
     })
+    .goes_by_address(&[0x0085_f710, 0x004b_66d0, 0x004b_6980])
     .run()
     .assert_same();
 }
@@ -4016,6 +4019,7 @@ fn get_save_size_counts_the_saved_bytes() {
         }
         vec![this, case.word(1)]
     })
+    .goes_by_address(&[0x0086_2110])
     .run()
     .assert_same();
 }
@@ -4106,6 +4110,7 @@ fn save_game_writes_the_arrow() {
             e.register(0x004b_6810, |_, _| Ret::default());
             vec![this, case.word(1)]
         })
+        .goes_by_address(&[0x0086_2110, 0x004b_66d0, 0x004b_6810])
         .run()
         .assert_same();
 }
@@ -4199,6 +4204,7 @@ fn load_game_reads_the_arrow_back() {
             let this = arrow_without_node(e, 0x7600_0000);
             vec![this, case.word(1), case.word(2)]
         })
+        .goes_by_address(&[0x0086_2110])
         .run()
         .assert_same();
 }

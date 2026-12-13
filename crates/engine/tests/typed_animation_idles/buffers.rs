@@ -180,7 +180,7 @@ fn save_to_buffer_of_an_animation_with_a_slot_and_an_idle() {
         0x0049_ab40,
         buffers::fn_0049ab40(Ptr<Animation>, Ptr)
     ))
-    .runtime()
+    .save_runtime()
     .family(&engine_typed::save::SAVE)
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {
@@ -221,7 +221,7 @@ fn load_from_buffer_of_an_empty_animation() {
         0x0049_b050,
         buffers::fn_0049b050(Ptr<Animation>, Ptr)
     ))
-    .runtime()
+    .save_runtime()
     .family(&engine_typed::save::SAVE)
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _case| {

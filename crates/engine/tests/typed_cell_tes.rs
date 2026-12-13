@@ -1247,6 +1247,7 @@ fn fn_00452ff0_loads_the_grid_array() {
             e.register(0x0070_5e80, answer_control);
             vec![this]
         })
+        .goes_by_address(&[0x00c6_b540])
         .run()
         .assert_same();
 }
@@ -1997,6 +1998,7 @@ fn fn_00454450_leaves_the_interior() {
             let pos = position(e, 2048.0, 2048.0);
             vec![this, pos]
         })
+        .goes_by_address(&[0x00c6_b540])
         .run()
         .assert_same();
 }

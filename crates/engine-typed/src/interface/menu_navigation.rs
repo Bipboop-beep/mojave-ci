@@ -4782,7 +4782,14 @@ pub fn startmenu_read_global(e: &mut Engine) {
         let handler = e.mem.u32(DATA_HANDLER_OBJECT);
         e.call(0x0046_3070, &args![handler, 1u32]);
         let handler = e.mem.u32(DATA_HANDLER_OBJECT);
-        e.call(0x0046_5040, &args![handler]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0046_5040,
+            crate::forms::record_values::tesdatahandler_invoke_list_getter_6377_e0(
+                e,
+                crate::word_as(handler)
+            )
+        );
         let form = Ptr::<()>::new(e.mem.u32(FLAGGED_FORM_OBJECT));
         engine_core::typed_call!(crate::interface::FAMILY, 0x007d_6bd0, crate::interface::methods::startmenu_test_form_fn_570_f40(e, crate::word_as(form), crate::word_as(saved)); words form, saved);
         engine_core::typed_call!(
@@ -4791,7 +4798,11 @@ pub fn startmenu_read_global(e: &mut Engine) {
             crate::ai::process_lists::publish_calendar(e, crate::word_as(PROCESS_LISTS_OBJECT))
         );
         let handler = e.mem.u32(DATA_HANDLER_OBJECT);
-        e.call(0x0046_14e0, &args![handler]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0046_14e0,
+            crate::forms::record_values::initialize_npc_values(e, crate::word_as(handler))
+        );
     }
     let idle_manager = e.mem.u32(IDLE_MANAGER_OBJECT);
     e.call(0x0060_03c0, &args![idle_manager]);

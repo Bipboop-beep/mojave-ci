@@ -212,27 +212,79 @@ impl Common for Diff {
     }
 }
 
+/// The forms family's members the idle runtime's modules call with `typed_call!`.
+const FORMS_CALLEES: &[u32] = &[
+    0x0044_a670,
+    0x0045_6610,
+    0x0046_fd50,
+    0x0047_aab0,
+    0x0047_b470,
+    0x0047_d3b0,
+    0x0048_39c0,
+    0x0048_7f50,
+    0x0048_ef40,
+    0x0049_37a0,
+    0x0049_37c0,
+    0x0049_37e0,
+    0x0049_3830,
+    0x0049_38c0,
+    0x0049_c5d0,
+    0x004b_07b0,
+    0x004b_07e0,
+    0x004b_c280,
+    0x004d_8a00,
+    0x004e_e9f0,
+    0x004f_5d90,
+    0x004f_d3c0,
+    0x0050_7b00,
+    0x0050_8100,
+    0x0050_8d90,
+    0x0052_ce40,
+    0x0059_8040,
+    0x005e_39b0,
+    0x005f_4d60,
+    0x005f_5f80,
+    0x005f_f770,
+    0x0085_79b0,
+    0x0085_79e0,
+    0x0085_7a10,
+    0x0085_7bd0,
+    0x0085_f010,
+    0x0086_2110,
+];
+
 /// The families the idle runtime's modules name in their `typed_call!`s, beyond
 /// [`Common::common`]'s.
 pub trait Runtime {
     fn runtime(self) -> Diff;
+    /// [`Runtime::runtime`] for the save tests, whose world stands in for the save game's
+    /// forms members (`00857a10`, `00857aa0`, `00862110`): the forms family's callees go by
+    /// address instead.
+    fn save_runtime(self) -> Diff;
+}
+
+fn runtime_beside_forms(diff: Diff) -> Diff {
+    diff.common()
+        .family(&AI)
+        .family(&AI_QUERIES)
+        .family(&cell_refs::CELL_REFS)
+        .family(&distant_terrain::DISTANT_TERRAIN)
+        .family(&DRAW)
+        .family(&EXTRA_DATA)
+        .family(&GAME_UPDATE)
+        .family(&engine_typed::interface::INTERFACE)
+        .family(&MULTIBOUND)
+        .family(&SCENE)
+        .family(&SCENE_NODE)
 }
 
 impl Runtime for Diff {
     fn runtime(self) -> Diff {
-        self.common()
-            .family(&AI)
-            .family(&AI_QUERIES)
-            .family(&cell_refs::CELL_REFS)
-            .family(&distant_terrain::DISTANT_TERRAIN)
-            .family(&DRAW)
-            .family(&EXTRA_DATA)
-            .family(&FORMS)
-            .family(&GAME_UPDATE)
-            .family(&engine_typed::interface::INTERFACE)
-            .family(&MULTIBOUND)
-            .family(&SCENE)
-            .family(&SCENE_NODE)
+        runtime_beside_forms(self).family(&FORMS)
+    }
+
+    fn save_runtime(self) -> Diff {
+        runtime_beside_forms(self).goes_by_address(FORMS_CALLEES)
     }
 }
 

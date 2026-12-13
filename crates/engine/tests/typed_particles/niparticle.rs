@@ -3209,6 +3209,7 @@ fn spawn_spawn_particle_spawns_into_the_target() {
             source,
         ]
     })
+    .goes_by_address(&[0x0052_4c40])
     .run()
     .assert_same();
 }

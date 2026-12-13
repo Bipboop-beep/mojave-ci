@@ -1170,6 +1170,7 @@ fn save_load_and_finish_init() {
         .goes_by_address(&[0x0085_79b0])
         .inputs(&[])
         .setup(setup)
+        .goes_by_address(&[0x0085_7a10])
         .run()
         .assert_same();
     Diff::new(entry!(0x0082_b290, tk::tk_load_game(Ptr, u32)))

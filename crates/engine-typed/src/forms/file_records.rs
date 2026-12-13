@@ -709,8 +709,15 @@ pub fn test_form_list(e: &mut Engine, this: Ptr, form: u32) -> bool {
             0x0050_0940,
             crate::scripts::run::plus_18(e, crate::word_as(list))
         );
-        e.call(0x005f_65d0, &engine_core::args![member, slot])
-            .bool()
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_65d0,
+            crate::forms::record_values::get_offset(
+                e,
+                crate::word_as(member),
+                crate::word_as(slot)
+            )
+        )
     })
 }
 
@@ -3583,11 +3590,15 @@ pub fn test_member(e: &mut Engine, this: Ptr, form: u32) -> bool {
     }
     e.with_stack(FRAME_BYTES, |e, slot| {
         e.mem.set_u32(slot.addr(), form);
-        e.call(
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
             0x005f_65d0,
-            &engine_core::args![this.byte_add(FIELD_88), slot],
+            crate::forms::record_values::get_offset(
+                e,
+                crate::word_as(this.byte_add(FIELD_88)),
+                crate::word_as(slot)
+            )
         )
-        .bool()
     })
 }
 

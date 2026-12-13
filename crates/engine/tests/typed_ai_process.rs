@@ -363,7 +363,7 @@ const DOUBLES_2: &[(u32, &[u32], Kind)] = &[
     (0x0093_78d0, UNREAD, Kind::Moves), // ModifierList::SaveGame
     (0x0093_79c0, UNREAD, Kind::Moves), // ModifierList::LoadGame
     (0x0093_7b50, UNREAD, Kind::Plain), // ModifierList::SaveGame_ov2
-    (0x0093_7c60, UNREAD, Kind::Plain), // ModifierList::LoadGame_ov2
+    (0x0093_7c60, UNREAD, Kind::Typed), // ModifierList::LoadGame_ov2
     (0x0093_70b0, UNREAD, Kind::Plain),
     (0x0093_7030, UNREAD, Kind::Typed),  // their destructor
     (0x0046_ffb0, UNREAD, Kind::Plain),  // BSSimpleList's destructor
@@ -2247,7 +2247,9 @@ fn low_process_reaches() {
         &MOST,
         World::low_buffer,
         &["locations added", "the modifiers loaded"],
-        |e, _, _| vec![calls(e, 0x005a_e3d0) > 0, calls(e, 0x0093_7c60) > 0],
+        // The locations' count is the one read `LoadGame_ov2` makes itself (`009107a1`);
+        // `ModifierList::LoadGame_ov2` (`00910813`) reads its own count with a second.
+        |e, _, _| vec![calls(e, 0x005a_e3d0) > 0, calls(e, 0x0086_4a60) > 1],
     );
     reaches(
         0x0091_0a60,

@@ -28,6 +28,11 @@ mod rtti_records;
 #[path = "speedtree/crt_fixture.rs"]
 mod crt_fixture;
 
+/// A word's size, the step `snapshot` reads regions by.
+const WORD: u32 = 4;
+#[path = "typed_lifecycle/snapshot.rs"]
+mod snapshot;
+
 #[path = "typed_forms/chunks.rs"]
 mod chunks;
 #[path = "typed_ai/locks.rs"]
@@ -371,7 +376,6 @@ fn pop_node(e: &mut Engine, node: u32) {
 /// The world every case starts from.
 fn world(e: &mut Engine) {
     e.register(0x0057_4900, |_, _| ret(0));
-    e.register(0x005f_65d0, |_, _| ret(0));
     const WARNINGS: u32 = 0x0120_2d6c;
     e.map(WARNINGS, 4);
     locks::install(e);

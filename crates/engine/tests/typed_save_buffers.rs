@@ -172,6 +172,7 @@ fn load_form_008644b0_reads_the_header_and_the_size() {
         });
         vec![this, file]
     })
+    .goes_by_address(&[0x0046_2d80])
     .run()
     .assert_same();
 }
@@ -201,6 +202,7 @@ fn load_form_00864540_loads_the_data_from_the_file() {
         });
         vec![this, file]
     })
+    .goes_by_address(&[0x0046_2d80])
     .run()
     .assert_same();
 }
@@ -523,6 +525,7 @@ fn load_game_00864740_loads_the_size_and_the_bytes() {
         });
         vec![this, file]
     })
+    .goes_by_address(&[0x0046_2d80])
     .run()
     .assert_same();
 }
@@ -552,6 +555,7 @@ fn load_game_00864790_loads_the_bytes() {
         });
         vec![this, file, size]
     })
+    .goes_by_address(&[0x0046_2d80])
     .run()
     .assert_same();
 }
