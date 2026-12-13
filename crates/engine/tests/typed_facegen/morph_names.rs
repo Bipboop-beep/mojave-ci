@@ -11,7 +11,8 @@ pub(super) fn install(e: &mut Engine) {
     const MODIFIERS: u32 = 0x0119_b458;
     const CUSTOM_NAME: u32 = 0x0119_b49c;
     const PHONEMES: u32 = 0x0119_b4a0;
-    const END: u32 = PHONEMES + 16 * WORD;
+    const PHONEME_COUNT: u32 = 16;
+    const END: u32 = PHONEMES + PHONEME_COUNT * WORD;
     e.map(EXPRESSIONS, END - EXPRESSIONS);
 
     // The single custom name ends where the first phoneme begins.

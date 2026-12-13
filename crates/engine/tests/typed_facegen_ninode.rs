@@ -305,8 +305,6 @@ fn world(e: &mut Engine) {
         e.mem.set_u8(a[0] + 8, 0);
         ret(a[0])
     });
-    // The timer's frame time (its float at +0xc).
-    e.register(0x0084_d030, |e, a| st0(f64::from(e.mem.f32(a[0] + 0xc))));
     // The tests.
     e.register(0x0045_6610, |e, _| ret(knob(e, K_CULLED)));
     e.register(0x009d_7c60, |e, _| ret(knob(e, K_NODE_TEST)));
@@ -335,6 +333,7 @@ fn world(e: &mut Engine) {
     e.register(0x0041_3f40, |e, a| ret(e.mem.u32(a[0])));
     e.register(0x0043_b1b0, |_, a| ret(a[0] + 1));
     morph_names::install(e);
+    // The viewer strings: the names, the lines, the array's add (recorded).
     e.register(0x00a7_d330, |_, a| ret(a[0] + 1));
     e.register(0x00a7_d550, |_, a| ret(a[0] ^ a[1]));
     e.register(0x0096_a610, |e, a| {
