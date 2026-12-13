@@ -410,7 +410,7 @@ pub fn bhk_rigid_body_cinfo_endian(e: &mut Engine, this: Ptr<BhkRigidBodyCinfo>)
     for word in 0..16 {
         swap_word(e, base + 0x30 + 4 * word);
     }
-    fn_00c8cdb0(e, Ptr::new(base + 0x70));
+    e.inline_helper().call(0x00c8_cdb0, &args![base + 0x70]);
     for word in 0..4 {
         swap_word(e, base + 0xa0 + 4 * word);
     }
@@ -2174,7 +2174,7 @@ pub fn bhk_rigid_body_copy_members(
     }
     let scale = f32::from_bits(x87_quiet_bits(e.mem.u32(arg.addr() + 0x10)));
     if scale != 1.0 {
-        bhk_rigid_body_cinfo_scale(e, Ptr::new(cinfo), scale);
+        e.inline_helper().call(0x00c8_cdf0, &args![cinfo, scale]);
     }
     let body = e.get(this, BhkRigidBody::phkObject);
     let frame_link = e.mem.u32(body.addr() + 0x210);

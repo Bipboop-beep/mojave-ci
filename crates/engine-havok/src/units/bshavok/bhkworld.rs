@@ -388,7 +388,7 @@ pub fn bhk_world_shutdown(e: &mut Engine) {
     let tls = e.tls();
     let saved_tls = e.mem.u32(tls + 0x2b4);
     e.mem.set_u32(tls + 0x2b4, 0x10);
-    bhk_on_startup_callback_invoke(e);
+    e.inline_helper().call(0x00c6_6570, &args![]);
     e.call(0x00c6_d340, &[]);
     e.call(0x00c6_d3c0, &[]);
     let collision_filter = e.global::<Ptr>(0x0126_77a8);
@@ -2338,12 +2338,13 @@ pub fn fn_00c69010(e: &mut Engine, this: Ptr<BhkWorld>, cinfo: Ptr) -> Ptr<BhkWo
     let tau_ratio = e.global::<f32>(0x0126_7b38);
     e.set_global(0x0126_7b38, if tau_ratio < 1.0 { tau_ratio } else { 1.0 });
     fn_00c67f20(e, Ptr::new(base + 0x90));
-    let cinfo_base = if cinfo.is_null() {
+    let cinfo_base: Ptr = if cinfo.is_null() {
         Ptr::NULL
     } else {
         Ptr::new(cinfo.addr() + 0xf0)
     };
-    bhk_world_init(e, this, cinfo_base);
+    e.inline_helper()
+        .call(0x00c6_6c90, &args![this, cinfo_base]);
     let world = hk_world(e, this.cast());
     let tau = e.mem.f32(world + 0x1e4);
     e.set(this, BhkWorld::fOriginalTau, tau);

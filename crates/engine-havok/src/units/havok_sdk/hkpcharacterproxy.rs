@@ -1157,7 +1157,7 @@ pub fn fn_00cad500(e: &mut Engine, this: Ptr<HkpCharacterProxy>, cinfo: Ptr) {
     store4(e, me + 0x40, up);
     let in_world = e.mem.u32(phantom + 8);
     if in_world != 0 {
-        hkp_character_proxy_set_position(e, this, cinfo);
+        e.inline_helper().call(0x00ca_c920, &args![this, cinfo]);
     }
     store4(e, me + 0x20, [0.0; 4]);
     let mut index = 0;
