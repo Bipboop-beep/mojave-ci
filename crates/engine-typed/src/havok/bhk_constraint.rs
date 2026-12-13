@@ -440,7 +440,8 @@ pub fn bhk_constraint_link(e: &mut Engine, this: Ptr, flag: u32) {
             e,
             crate::word_as(this),
             crate::word_as(flag)
-        )
+        );
+        words this, flag
     );
 }
 

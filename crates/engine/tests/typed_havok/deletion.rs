@@ -110,7 +110,11 @@ impl DeletionDiff for Diff {
                                 e.mem.set_u32(world + list + WORD, 1);
                             }
                         }
+                        // 00ca4a90 frees the strips block (00aa10f0, from 00ca4490) and the
+                        // object itself (00aa4060).
                         for helper in [
+                            0x00aa_10f0,
+                            0x00aa_4060,
                             0x00c9_05b0,
                             0x00c9_9590,
                             0x00cd_2210,
@@ -1006,8 +1010,7 @@ fn deletion_from_00e05970() {
 #[test]
 fn adjustment_from_00ca4510() {
     Diff::new(entry!(0x00ca_4510,deletion::delete_from_secondary_base_1(Ptr,u32) -> u32))
-        .family(&HAVOK)
-        .with_delete(0x10, Base::Jump(0x00ca_4a90))
+        .with_delete(0x10, Base::Native)
         .run()
         .assert_same();
     Diff::new(entry!(0x00cb_fc00,deletion::delete_from_secondary_base_2(Ptr,u32) -> u32))

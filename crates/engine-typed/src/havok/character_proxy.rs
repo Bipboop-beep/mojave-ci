@@ -417,7 +417,8 @@ pub fn bhk_character_proxy_link(e: &mut Engine, this: Ptr<BhkCharacterProxy>, li
             e,
             crate::word_as(this),
             crate::word_as(linked)
-        )
+        );
+        words this, linked
     );
 }
 

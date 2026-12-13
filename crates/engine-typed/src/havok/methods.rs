@@ -209,7 +209,8 @@ pub fn bhk_world_link(e: &mut Engine, this: Ptr, linked: u32) {
             e,
             crate::word_as(this),
             crate::word_as(linked)
-        )
+        );
+        words this, linked
     );
 }
 
@@ -721,7 +722,8 @@ pub fn bhk_shape_link(e: &mut Engine, this: Ptr, flag: u32) {
             e,
             crate::word_as(this),
             crate::word_as(flag)
-        )
+        );
+        words this, flag
     );
 }
 

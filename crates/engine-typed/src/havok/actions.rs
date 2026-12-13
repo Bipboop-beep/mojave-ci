@@ -91,7 +91,8 @@ pub fn bhk_action_link(e: &mut Engine, this: Ptr, link: u32) {
             e,
             crate::word_as(this),
             crate::word_as(link)
-        )
+        );
+        words this, link
     );
 }
 
