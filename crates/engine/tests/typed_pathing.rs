@@ -18252,6 +18252,10 @@ const NATIVES_BY_ADDRESS: &[u32] = &[
     0x009a_7c40,
 ];
 
+/// The open queue's pop of its best entry (`00996ce0`), native in the AI family, which the info
+/// searches reach by `typed_call!`.
+const OPEN_QUEUE_POP: &[u32] = &[0x0099_6ce0];
+
 /// The lock-free family's helpers this file's typed code reaches with `typed_call!`; their own
 /// differential tests are in `typed_lockfree.rs`.
 const LOCKFREE_HELPERS: &[u32] = &[
@@ -22778,6 +22782,7 @@ fn pb_build() {
         pathbuilder::build_between_infos(Ptr<_>, u32, u32) -> bool
     ))
     .goes_by_address(LOCKFREE_HELPERS)
+    .goes_by_address(OPEN_QUEUE_POP)
     .common()
     .cell_refs()
     .plain(0x006c_8f50)
@@ -30939,6 +30944,7 @@ fn infos_search_case(e: &mut Engine, case: &Case) -> u32 {
 fn infos_search() {
     Diff::new(entry!(0x006b_9180, info_search::search(Ptr) -> u32))
         .goes_by_address(LOCKFREE_HELPERS)
+        .goes_by_address(OPEN_QUEUE_POP)
         .common()
         .plain(0x006b_9180)
         .inputs(&[Input::Of(&[0, 1, 2])])
@@ -30954,6 +30960,7 @@ fn infos_run() {
         info_search::run(Ptr, u32, u32, u8) -> bool
     ))
     .goes_by_address(LOCKFREE_HELPERS)
+    .goes_by_address(OPEN_QUEUE_POP)
     .common()
     .goes_by_address(&[0x0040_fc90])
     .plain(0x006b_8f40)
@@ -31000,6 +31007,7 @@ fn infos_run_from_locations() {
         info_search::run_from_locations(Ptr, u32, Ptr, u32, Ptr, u32, u32, u32, u32) -> bool
     ))
     .goes_by_address(LOCKFREE_HELPERS)
+    .goes_by_address(OPEN_QUEUE_POP)
     .common()
     .goes_by_address(&[0x0040_fc90])
     .plain(0x006b_8c50)
@@ -34192,6 +34200,7 @@ fn pathfind_paths_build_low_path() {
         pathfind_paths::pathing_build_low_path(Ptr<_>, Ptr<_>, Ptr<_>, u32, u32) -> bool
     ))
     .goes_by_address(LOCKFREE_HELPERS)
+    .goes_by_address(OPEN_QUEUE_POP)
     .common()
     // The memset (`00403d30`), the thread id (`0040fc90`) and the empty destructor (`00483710`)
     // are dispatch/CRT members, but the shared `stand_ins` doubles other members of those
@@ -38553,6 +38562,7 @@ fn pb26_build_nav_mesh_info_path() {
         builder_build::build_nav_mesh_info_path(Ptr<_>, u32, u32) -> bool
     ))
     .goes_by_address(LOCKFREE_HELPERS)
+    .goes_by_address(OPEN_QUEUE_POP)
     .common()
     .plain(0x006c_94c0)
     // The cross-family calls the info search reaches: the memset wrapper, the thread query and
@@ -38593,6 +38603,7 @@ fn pb26_build_teleport_door_path() {
         builder_build::build_teleport_door_path(Ptr<_>) -> bool
     ))
     .goes_by_address(LOCKFREE_HELPERS)
+    .goes_by_address(OPEN_QUEUE_POP)
     .common()
     .plain(0x006c_9b20)
     .translation_calls_plainly(&tds_plain(0x006f_3460))
@@ -38656,6 +38667,7 @@ fn pb26_build_nav_mesh_info_path_in_space() {
         builder_build::build_nav_mesh_info_path_in_space(Ptr<_>, u32, u32, u32, u32) -> bool
     ))
     .goes_by_address(LOCKFREE_HELPERS)
+    .goes_by_address(OPEN_QUEUE_POP)
     .common()
     .plain(0x006c_e8b0)
     // The virtual node's position copy: the translation of `006f4e40` calls it plainly, the

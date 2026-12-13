@@ -370,8 +370,6 @@ const DOUBLES_2: &[(u32, &[u32], Kind)] = &[
     (0x0047_0470, UNREAD, Kind::Plain),  // its clear
     (0x0090_5330, UNREAD, Kind::Remove), // its remove
     (0x007b_3fa0, UNREAD, Kind::Plain),  // the acquire records' delete
-    (0x009a_5eb0, UNREAD, Kind::Plain),  // CombatTimer's save of a buffer
-    (0x009a_5f20, UNREAD, Kind::Plain),  // its load
     (0x0086_5f20, &[0, 0x40, 0x1234], Kind::Plain), // the save buffer's count start
     (0x0086_5ff0, UNREAD, Kind::Plain),  // its count
     (0x0086_48a0, IDS, Kind::Plain),     // the load buffer's form id
@@ -715,8 +713,10 @@ impl World {
         // The globals.
         for page in [
             0x0108_5000,
+            0x0108_e000,
             0x0101_2000,
             0x0101_7000,
+            0x011f_1000,
             0x011f_4000,
             0x011d_e000,
             0x011d_d000,

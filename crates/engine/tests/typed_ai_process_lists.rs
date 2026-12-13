@@ -4520,7 +4520,7 @@ fn process_lists_p3_crime_save_and_load() {
         process_lists::processlists_load_game(Ptr, u32)
     ))
     .common()
-    .goes_by_address(&[0x0086_4980])
+    .goes_by_address(&[0x0086_4980, 0x0043_00a0])
     .inputs(&[Input::Of(&SEEDS[..8]), Input::Of(&[0, 0x12, 0x20])])
     .setup(|e, case| {
         save_callees(e);
