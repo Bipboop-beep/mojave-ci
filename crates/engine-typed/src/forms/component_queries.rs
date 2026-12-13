@@ -5640,19 +5640,57 @@ pub fn bs_simple_array_update_get_form_type(e: &mut Engine, race: Ptr, sex: i32,
             engine_core::typed::leaf::word_at_4(e, objects)
         );
         while node != 0 {
-            if engine_core::typed_call!(crate::dispatch::FAMILY, 0x0040_1170, crate::dispatch::form_words::byte_at_4(e, crate::word_as(node)); registers node).u32() == LIMIT {
-let matches = ((engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_c110, crate::cell_refs::methods::tes_race_address_of_offset(e, crate::word_as(node))) == race.addr()) && (engine_core::typed_call!(crate::forms::FAMILY, 0x005f_0cc0, crate::forms::actor_base::get_sex(e, crate::word_as(node))) == sex)) && (((!require_flag) || engine_core::typed_call!(crate::forms::FAMILY, 0x0046_1580, crate::forms::methods::tesdatahandler_get_offset(e, crate::word_as(node + COMPONENT_ACTOR_BASE_DATA), crate::word_as(ARGUMENT)))));
-if matches {
-let player = e.mem.u32(PLAYER_SINGLETON);
-let player_base = engine_core::typed_call!(engine_core::typed::leaf::FAMILY, 0x007a_f430, engine_core::typed::leaf::word_at_20(e, player));
-if node != player_base {
-e.with_stack(FRAME_BYTES, |e, slot| {
-e.mem.set_u32(slot.addr(), node);
-engine_core::typed_call!(crate::ai::FAMILY, 0x007c_b2e0, crate::ai::components::hitdata_update_array_reserve_slot(e, crate::word_as(list), crate::word_as(slot)));
-});
-}
-}
-}
+            let kind = engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x0040_1170,
+                crate::dispatch::form_words::byte_at_4(e, crate::word_as(node));
+                registers node
+            )
+            .u32();
+            if kind == LIMIT {
+                let matches = engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004a_c110,
+                    crate::cell_refs::methods::tes_race_address_of_offset(e, crate::word_as(node))
+                ) == race.addr()
+                    && engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x005f_0cc0,
+                        crate::forms::actor_base::get_sex(e, crate::word_as(node))
+                    ) == sex
+                    && (!require_flag
+                        || engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            0x0046_1580,
+                            crate::forms::methods::tesdatahandler_get_offset(
+                                e,
+                                crate::word_as(node + COMPONENT_ACTOR_BASE_DATA),
+                                crate::word_as(ARGUMENT)
+                            )
+                        ));
+                if matches {
+                    let player = e.mem.u32(PLAYER_SINGLETON);
+                    let player_base = engine_core::typed_call!(
+                        engine_core::typed::leaf::FAMILY,
+                        0x007a_f430,
+                        engine_core::typed::leaf::word_at_20(e, player)
+                    );
+                    if node != player_base {
+                        e.with_stack(FRAME_BYTES, |e, slot| {
+                            e.mem.set_u32(slot.addr(), node);
+                            engine_core::typed_call!(
+                                crate::ai::FAMILY,
+                                0x007c_b2e0,
+                                crate::ai::components::hitdata_update_array_reserve_slot(
+                                    e,
+                                    crate::word_as(list),
+                                    crate::word_as(slot)
+                                )
+                            );
+                        });
+                    }
+                }
+            }
             node = engine_core::typed_call!(
                 engine_core::typed::leaf::FAMILY,
                 0x007a_f430,
