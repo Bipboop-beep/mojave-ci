@@ -371,7 +371,7 @@ pub(super) fn component_new_limits_data(e: &mut Engine) -> u32 {
     .addr()
 }
 
-pub(super) fn component_havok_allocate(e: &mut Engine, bytes: u32) -> u32 {
+fn component_havok_allocate(e: &mut Engine, bytes: u32) -> u32 {
     const FIELD_10: u32 = 0x10;
     const SLOT: u32 = 4;
     let router = engine_core::typed_call!(
@@ -383,7 +383,7 @@ pub(super) fn component_havok_allocate(e: &mut Engine, bytes: u32) -> u32 {
     e.vcall(allocator, SLOT, &args![bytes]).u32()
 }
 
-fn component_new_constraint_data(e: &mut Engine) -> u32 {
+pub(super) fn component_new_constraint_data(e: &mut Engine) -> u32 {
     const DATA_SIZE: u32 = 0x140;
     const FIELD_4: u32 = 4;
     let block = component_havok_allocate(e, DATA_SIZE);

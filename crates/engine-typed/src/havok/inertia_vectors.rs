@@ -1,6 +1,6 @@
 use super::components::{
-    component_allocator, component_copy_float, component_havok_allocate, component_new_limits_data,
-    component_release_semaphore,
+    component_allocator, component_copy_float, component_new_constraint_data,
+    component_new_limits_data, component_release_semaphore,
 };
 use super::wheel_constraint::bump as component_count_up;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
@@ -175,22 +175,6 @@ fn component_leave_scope(e: &mut Engine, old: u32) {
     const SCOPE_WORD: u32 = 0x2b4;
     let word = e.tls() + SCOPE_WORD;
     e.mem.set_u32(word, old);
-}
-
-fn component_new_constraint_data(e: &mut Engine) -> u32 {
-    const DATA_SIZE: u32 = 0x140;
-    const FIELD_4: u32 = 4;
-    let block = component_havok_allocate(e, DATA_SIZE);
-    e.mem.set_u16(
-        block + FIELD_4,
-        u16::from_le_bytes([DATA_SIZE.to_le_bytes()[0], DATA_SIZE.to_le_bytes()[1]]),
-    );
-    engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00cd_f2f0,
-        crate::havok::ragdoll::ragdoll_constructor(e, crate::word_as(block))
-    )
-    .addr()
 }
 
 fn component_parent_word(e: &mut Engine, skeleton: u32, index: i32) -> u16 {
