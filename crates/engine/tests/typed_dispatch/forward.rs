@@ -1950,7 +1950,8 @@ fn forward_from_00844500() {
         const BUFFER: u32 = 4;
         let this = e.mem.alloc(BUFFER + 4);
         e.mem.set_u32(this + BUFFER, c.word(0));
-        e.register(0x00aa_10f0, |_, _| Ret::default());
+        super::ni_allocator::install(e);
+        e.register(super::ni_allocator::FREE, |_, _| Ret::default());
         vec![this]
     })
     .run()

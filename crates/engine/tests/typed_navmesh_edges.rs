@@ -22,6 +22,9 @@ use engine_typed::dispatch::DISPATCH;
 use engine_typed::navmesh_edges::{self, NAVMESH_EDGES};
 use engine_typed::pathing::PATHING;
 
+#[path = "typed_dispatch/ni_allocator.rs"]
+mod ni_allocator;
+
 fn ret(eax: u32) -> Ret {
     Ret {
         eax,
@@ -156,10 +159,9 @@ fn stand_ins(e: &mut Engine) {
         ret(0)
     });
     e.register(0x00aa_1070, |e, a| ret(e.mem.alloc(a[0].max(1))));
-    e.register(0x00aa_10f0, |e, a| {
-        if a[0] != 0 {
-            e.mem.free(a[0]);
-        }
+    ni_allocator::install(e);
+    e.register(ni_allocator::FREE, |e, a| {
+        e.mem.free(a[1]);
         ret(0)
     });
     e.register(0x0042_f5d0, |e, a| {

@@ -242,15 +242,18 @@ fn gamebryo_heap(e: &mut Engine, allocate: AbiFn, free: AbiFn) {
     }
     let vtable = e.mem.alloc(0xc);
     e.mem.set_u32(vtable + 4, 0x00ff_e100);
-    e.mem.set_u32(vtable + 8, 0x00ff_e104);
+    e.mem.set_u32(vtable + 8, GAMEBRYO_FREE_FN);
     let allocator = e.mem.alloc(4);
     e.mem.set_u32(allocator, vtable);
     let holder = e.mem.alloc(4);
     e.mem.set_u32(holder, allocator);
     e.mem.set_u32(0x011f_6080, holder);
     e.register(0x00ff_e100, allocate);
-    e.register(0x00ff_e104, free);
+    e.register(GAMEBRYO_FREE_FN, free);
 }
+
+/// The Gamebryo allocator's free (vtable +8), which NiAlloc's free (`00aa10f0`) calls too.
+const GAMEBRYO_FREE_FN: u32 = 0x00ff_e104;
 
 fn ret(eax: u32) -> Ret {
     Ret {
@@ -14623,15 +14626,16 @@ fn xs_load_game_buffered_leveled_creature() {
 
 /// What the part 5 range calls by address in other units, each a stand-in that counts: the menu
 /// topic's forward, the said-once list's add, the actor cause's reference taken and released, the
-/// map's empty-all, its table's free, the shared array's element constructions and destructions,
-/// and the world's array and reference vtables' free and delete slots.
+/// map's empty-all, its table's free (the Gamebryo allocator's, which the native `00aa10f0` calls),
+/// the shared array's element constructions and destructions, and the world's array and reference
+/// vtables' free and delete slots.
 const XT_NOTED: &[u32] = &[
     0x0083_df80,
     0x005a_e3d0,
     0x0044_bbc0,
     0x0066_e2b0,
     0x0043_8af0,
-    0x00aa_10f0,
+    GAMEBRYO_FREE_FN,
     0x0043_0000,
     XT_FREE_FN,
     XT_REF_DELETE_FN,
@@ -14671,6 +14675,14 @@ const XT_EXE_VTABLES: [u32; 2] = [0x0101_59d4, 0x0101_5a08];
 /// lookup (with `map_step`), the patrol reference's test, the map table's allocation, the array's
 /// add-a-slot and shrink tests, the memory manager's reallocation, and the world vtables' slots.
 fn xt_stand_ins(e: &mut Engine, map_step: bool) {
+    gamebryo_heap(
+        e,
+        |e, a| {
+            let size = e.mem.u32(a[1]);
+            xd_new(e, &[size])
+        },
+        noted,
+    );
     for &addr in XT_NOTED {
         e.register(addr, noted);
     }

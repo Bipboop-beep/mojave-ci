@@ -676,7 +676,14 @@ pub fn bhkliquidaction_destruct_2(e: &mut Engine, this: Ptr) {
         )
     );
     e.mem.set_u32(this.addr(), VTABLE_TI_MAP_BASE);
-    e.call(0x00b6_01a0, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00b6_01a0,
+        crate::dispatch::object_callbacks::remove_all_initialize_bucket_count(
+            e,
+            crate::word_as(this)
+        )
+    );
     let buckets = e.mem.u32(this.addr() + OFFSET_8);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,

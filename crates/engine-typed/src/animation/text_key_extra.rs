@@ -102,7 +102,6 @@ const STRINGS_SET_AT: u32 = 0x0096_ae90;
 /// `cdecl`, size) and its free (`00aa10f0`, `cdecl`, pointer).
 const NI_SPRINTF: u32 = 0x00a3_05b0;
 const CHAR_ALLOCATE: u32 = 0x00aa_1070;
-const CHAR_FREE: u32 = 0x00aa_10f0;
 /// `"m_uiNumKeys"`, `"Time"`, `"Text"`, `"%s : %s"` and `"TextKey"`.
 const NUM_KEYS_NAME_TEXT: u32 = 0x0109_7164;
 const TIME_NAME_TEXT: u32 = 0x0109_7e74;
@@ -538,8 +537,16 @@ pub fn get_viewer_strings(e: &mut Engine, this: Ptr<NiTextKeyExtraData>, strings
             0x00aa_10f0,
             crate::dispatch::object_callbacks::release(e, crate::word_as(time_text))
         );
-        e.call(CHAR_FREE, &args![text_text]);
-        e.call(CHAR_FREE, &args![buffer]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_10f0,
+            crate::dispatch::object_callbacks::release(e, crate::word_as(text_text))
+        );
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_10f0,
+            crate::dispatch::object_callbacks::release(e, crate::word_as(buffer))
+        );
         index = index.wrapping_add(1);
     }
 }

@@ -13,6 +13,9 @@ use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::leaf;
 use engine_typed::save::{self, structs};
 
+#[path = "typed_dispatch/ni_allocator.rs"]
+mod ni_allocator;
+
 const LOG: u32 = 0x0300_0000;
 const MAX_CALLS: usize = 0x400;
 /// The answer the stand-ins read from their object.
@@ -81,8 +84,9 @@ fn world(e: &mut Engine) {
         ret(0)
     });
     e.register(0x00aa_1070, |e, a| ret(e.mem.alloc(a[0].clamp(4, 0x1000))));
-    e.register(0x00aa_10f0, |e, a| {
-        log(e, 0x10f0, a[0]);
+    ni_allocator::install(e);
+    e.register(ni_allocator::FREE, |e, a| {
+        log(e, 0x10f0, a[1]);
         ret(0)
     });
     e.register(0x0040_3d30, |e, a| {

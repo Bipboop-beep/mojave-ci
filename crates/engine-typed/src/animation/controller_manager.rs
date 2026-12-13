@@ -120,7 +120,6 @@ const SEQUENCE_CONSTRUCT: u32 = 0x00a3_2a10;
 const SEQUENCE_COPY_BLEND_POSE: u32 = 0x00a3_2fa0;
 const MAP_GET_NEXT: u32 = 0x00b5_7f20;
 const MAP_GET_AT: u32 = 0x0085_3130;
-const MAP_REMOVE_ALL: u32 = 0x00b6_01a0;
 const SET_REALLOC: u32 = 0x00e8_e3a0;
 const SET_ADD: u32 = 0x00e8_ea60;
 const ARRAY_ALLOCATE: u32 = 0x00c1_d790;
@@ -527,7 +526,14 @@ pub fn string_pointer_map_destructor(e: &mut Engine, this: Ptr) {
         )
     );
     e.mem.set_u32(this.addr(), MAP_BASE_VTABLE);
-    e.call(MAP_REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00b6_01a0,
+        crate::dispatch::object_callbacks::remove_all_initialize_bucket_count(
+            e,
+            crate::word_as(this)
+        )
+    );
     let table = e.mem.u32(this.addr() + MAP_HASH_TABLE);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -579,7 +585,14 @@ pub fn pointer_map_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: 
         )
     );
     e.mem.set_u32(this.addr(), MAP_BASE_VTABLE);
-    e.call(MAP_REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00b6_01a0,
+        crate::dispatch::object_callbacks::remove_all_initialize_bucket_count(
+            e,
+            crate::word_as(this)
+        )
+    );
     let table = e.mem.u32(this.addr() + MAP_HASH_TABLE);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,

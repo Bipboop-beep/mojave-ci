@@ -17,6 +17,9 @@ use engine_core::typed::diff::{Case, Diff, Input};
 use engine_core::typed::leaf;
 use engine_typed::save::{self, references_map, refs};
 
+#[path = "typed_dispatch/ni_allocator.rs"]
+mod ni_allocator;
+
 /// The log the stand-ins write (a count, then `(tag, word)` pairs).
 const LOG: u32 = 0x0300_0000;
 /// The other vtable's slots: past `.text`, one function per slot.
@@ -712,7 +715,8 @@ mod references_map_tests {
         }
         words(e, ARRAY, &ARRAY_SLOTS);
         e.register(0x00aa_1070, |e, a| ret(dirty(e, a[0])));
-        e.register(0x00aa_10f0, |_, _| ret(0));
+        ni_allocator::install(e);
+        e.register(ni_allocator::FREE, |_, _| ret(0));
         e.register(0x00aa_3e40, |e, a| {
             let fails = e.mem.u32(FAILS);
             e.mem.set_u32(FAILS, fails.saturating_sub(1));

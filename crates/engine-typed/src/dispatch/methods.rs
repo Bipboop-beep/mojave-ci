@@ -719,7 +719,14 @@ pub fn remove_all_destruct(e: &mut Engine, this: u32, flags: u32) -> u32 {
         )
     );
     e.mem.set_u32(this, MAP_BASE_VTABLE);
-    e.call(0x00b6_01a0, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00b6_01a0,
+        crate::dispatch::object_callbacks::remove_all_initialize_bucket_count(
+            e,
+            crate::word_as(this)
+        )
+    );
     let buckets = e.mem.u32(this + FIELD_8);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
