@@ -215,7 +215,7 @@ fn restart_sequence(e: &mut Engine, reference: u32, sequence: u32) {
 /// form type: +0x70 for types 0x15, 0x17 and 0x1C, +0x84 for type 0x1B;
 /// otherwise null.
 pub fn bgs_open_close_form_get_as_open_close_form(e: &mut Engine, form: u32) -> u32 {
-    if form == 0 || !bgs_open_close_form_is_open_close_form(e, form) {
+    if form == 0 || !e.inline_helper().call(0x0047_a490, &args![form]).bool() {
         return 0;
     }
     match e.call(GET_FORM_TYPE, &args![form]).u32().wrapping_sub(0x15) {

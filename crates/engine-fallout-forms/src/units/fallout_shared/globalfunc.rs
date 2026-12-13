@@ -986,7 +986,9 @@ pub fn fn_004b2780(
         e.call(PICK_SET_ROOT, &args![object, 0u32]);
         e.call(PICK_OBJECTS, &args![object, PICK_STATE, PICK_STATE, 0u32]);
     }
-    fn_004b2800(e, object, origin, direction, distance, node)
+    e.inline_helper()
+        .call(0x004b_2800, &args![object, origin, direction, distance, node])
+        .bool()
 }
 
 // Translated from 004b2800 (decompiled, FalloutNV.exe 1.4.0.525)

@@ -1217,7 +1217,10 @@ pub fn tes_object_weap_get_form_health(e: &mut Engine, this: Ptr, with_mods: u8)
     // TESHealthForm sub-object at +0x94, TESHealthForm::iHealth (Xbox PDB).
     let health_form = this.addr() + WEAPON_HEALTH_FORM;
     if with_mods != 0 {
-        let bonus = tes_object_weap_get_mod_effect_value(e, this, MOD_EFFECT_HEALTH, 0);
+        let bonus = e
+            .inline_helper()
+            .call(0x004b_cf60, &args![this, MOD_EFFECT_HEALTH, 0u8])
+            .f32();
         let health = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, health_form));
         let total = health as f64 + bonus as f64;
         float_to_int(e, total)
@@ -1399,7 +1402,7 @@ pub fn fn_004bd350(e: &mut Engine, this: Ptr<ItemChange>) -> f32 {
 /// mod object whose slot bit (1, 2, 4) is set in `GetModSlots`, rounded
 /// with `fn_004bd510(price, 0.1)`.
 pub fn item_change_get_item_value(e: &mut Engine, this: Ptr<ItemChange>) -> f32 {
-    let health = item_change_get_item_health(e, this, true);
+    let health = e.inline_helper().call(0x004b_cdb0, &args![this, true]).f32();
     let form = container_object(e, this);
     let value = e.call(GET_FORM_VALUE, &args![form]).i32();
     let mut price = e.call(CALC_ITEM_PRICE, &args![value as f32, health]).f32();
@@ -1417,11 +1420,14 @@ pub fn item_change_get_item_value(e: &mut Engine, this: Ptr<ItemChange>) -> f32 
         )
         .u32();
     if weapon != 0 {
-        let slots = item_change_get_mod_slots(e, this) as u32;
+        let slots = e.inline_helper().call(0x004b_d820, &args![this]).u8() as u32;
         if slots != 0 {
             for bit in [1u32, 2, 4] {
                 if slots & bit != 0 {
-                    let mod_object = fn_004bd570(e, Ptr::new(weapon), bit);
+                    let mod_object = e
+                        .inline_helper()
+                        .call(0x004b_d570, &args![Ptr::<()>::new(weapon), bit])
+                        .u32();
                     let word = typed_call!(
                         leaf::FAMILY,
                         0x0072_6070,
@@ -1435,7 +1441,9 @@ pub fn item_change_get_item_value(e: &mut Engine, this: Ptr<ItemChange>) -> f32 
         }
     }
     let step: f32 = e.global(PRICE_STEP);
-    fn_004bd510(e, price, step)
+    e.inline_helper()
+        .call(0x004b_d510, &args![price, step])
+        .f32()
 }
 
 // Translated from 004bd510 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1771,7 +1779,7 @@ pub fn item_change_get_modified_attack_damage(
     let form = container_object(e, this);
     let form_type = e.call(FORM_TYPE, &args![form]).u32();
     if form_type == 0x28 {
-        let health = item_change_get_item_health(e, this, false);
+        let health = e.inline_helper().call(0x004b_cdb0, &args![this, false]).f32();
         let base = e.call(GET_FORM_HEALTH, &args![form]).u32();
         let ratio = (health as f64 / base as f64) as f32;
         e.call(
@@ -1968,7 +1976,10 @@ pub fn tes_object_weap_get_form_weight(e: &mut Engine, this: Ptr, with_mods: u8)
     if with_mods == 0 {
         return weight;
     }
-    let bonus = tes_object_weap_get_mod_effect_value(e, this, 4, 0);
+    let bonus = e
+        .inline_helper()
+        .call(0x004b_cf60, &args![this, 4u32, 0u8])
+        .f32();
     (weight as f64 - bonus as f64) as f32
 }
 

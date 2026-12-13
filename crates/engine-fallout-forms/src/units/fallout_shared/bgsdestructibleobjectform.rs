@@ -198,7 +198,7 @@ const SETTING_POINTER: u32 = 0x0040_3e20;
 pub(crate) fn health_percentage(e: &mut Engine, health: f32, max: u32) -> u8 {
     let hundred: f64 = e.global(HUNDRED);
     let ratio = (health as f64 * hundred / max as f64) as f32;
-    let rounded = fn_00476b20(e, ratio);
+    let rounded = e.inline_helper().call(0x0047_6b20, &args![ratio]).f32();
     fistp_chop(rounded as f64) as u8
 }
 
@@ -322,7 +322,7 @@ pub fn bgs_destructible_object_form_get_model_swap_index(
     form: Ptr,
     model: u32,
 ) -> u32 {
-    let component = bgs_destructible_object_form_get_destruction_form(e, form);
+    let component: Ptr = e.inline_helper().call(0x0047_5400, &args![form]).ptr();
     if component.is_null() {
         return u32::MAX;
     }
@@ -790,7 +790,8 @@ pub fn bgs_destructible_object_form_update_current_damage_stage(
         return false;
     }
     let node = e.vcall(reference.addr(), 0x1d0, &args![]).ptr::<()>();
-    bgs_destructible_object_form_update_damage_stage_nodes(e, node, damage_stage as u8);
+    e.inline_helper()
+        .call(0x0047_6ec0, &args![node, damage_stage as u8]);
     true
 }
 

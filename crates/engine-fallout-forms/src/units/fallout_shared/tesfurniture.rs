@@ -343,7 +343,7 @@ pub fn tes_furniture_copy(e: &mut Engine, this: Ptr<TESFurniture>, source: Ptr) 
     e.call(COPY_ALL_COMPONENTS, &args![this, source]);
     let flags = e.mem.u32(furniture + 0x90);
     e.set(this, TESFurniture::iFurnFlags, flags);
-    tes_furniture_verify_markers(e, this);
+    e.inline_helper().call(0x0050_9350, &args![this]);
 }
 
 // Translated from 00509350 (decompiled, FalloutNV.exe 1.4.0.525)

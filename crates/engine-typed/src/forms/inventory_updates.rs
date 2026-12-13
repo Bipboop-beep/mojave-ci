@@ -1,3 +1,4 @@
+use crate::native::Real;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
 fn component_checked_cast(e: &mut Engine, object: u32, from: u32, to: u32) -> u32 {
@@ -55,7 +56,7 @@ pub(super) fn component_health_percentage(e: &mut Engine, health: f32, max: u32)
     const HUNDRED: u32 = 0x0101_7a40;
     let hundred = e.mem.f64(HUNDRED);
     let ratio = crate::native::to_float((f64::from(health) * hundred) / f64::from(max));
-    let rounded = e.call(0x0047_6b20, &args![ratio]).f32();
+    let rounded = e.inline_helper().call(0x0047_6b20, &args![ratio]).f32();
     engine_core::x87::fistp_chop(f64::from(rounded)).to_le_bytes()[0]
 }
 
