@@ -486,7 +486,11 @@ pub fn hk_monitor_stream_reset(e: &mut Engine, stream: Ptr) {
 
 // Typed from 00cb2d70
 pub fn hk_rotation_is_ok(e: &mut Engine, this: Ptr, result: u32) -> u32 {
-    e.call(0x00cd_4af0, &args![this, result]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00cd_4af0,
+        crate::havok::constraint_context::hk_matrix3_is_ok(e, this, crate::word_as(result))
+    );
     result
 }
 

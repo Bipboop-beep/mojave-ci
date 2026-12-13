@@ -8530,11 +8530,6 @@ fn answer_zero(_: &mut Engine, _: &[u32]) -> Ret {
     Ret::default()
 }
 
-/// A callee that answers its first word.
-fn answer_first(_: &mut Engine, a: &[u32]) -> Ret {
-    ret(a.first().copied().unwrap_or(0))
-}
-
 /// The thread's memory router (a native family member): its TLS index and `TlsGetValue`,
 /// which hands the router's block at `LOG + 0x3f00`; the allocator is the word at +0x10.
 fn router_world(e: &mut Engine) {
@@ -8552,9 +8547,10 @@ fn hkpworld_c_set_simulation_time_diff() {
     .inputs(&[Input::F32])
     .setup(|e, c| {
         world(e);
-        e.register(0x00cf_86e0, answer_zero);
+        let simulation = block(e, 0x24, &[0; 9]);
+        e.mem.set_u32(simulation + 0x14, 1.5f32.to_bits());
         let this = block(e, 0x350, &[0; 0xd4]);
-        e.mem.set_u32(this + 8, 0x1234_5678);
+        e.mem.set_u32(this + 8, simulation);
         vec![this, bits(c, 0)]
     })
     .run()
@@ -8565,12 +8561,16 @@ fn hkpworld_c_set_simulation_time_diff() {
 fn hkpworld_c_simulation_test_diff() {
     Diff::new(entry!(0x00c9_1060, hkpworld_c::simulation_test(Ptr) -> u32))
         .hk()
-        .inputs(&[Input::Word])
+        // Whether the simulation's two times are equal.
+        .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             world(e);
-            e.register(0x00cf_86f0, answer_first);
+            let later = if c.word(0) == 0 { 1.5f32 } else { 2.5 };
+            let simulation = block(e, 0x24, &[0; 9]);
+            e.mem.set_u32(simulation + 0x14, 1.5f32.to_bits());
+            e.mem.set_u32(simulation + 0x20, later.to_bits());
             let this = block(e, 0x350, &[0; 0xd4]);
-            e.mem.set_u32(this + 8, c.word(0));
+            e.mem.set_u32(this + 8, simulation);
             vec![this]
         })
         .run()
@@ -19251,15 +19251,6 @@ fn havok_caching_shape_phantom_add_overlapping_collidable() {
     .inputs(&[Input::Of(&[0x1111, 0]), Input::Of(&[0, 1])])
     .setup(|e, c| {
         agent_world(e);
-        e.register(0x00cf_a7d0, |e, a| {
-            let table = 0x0700_0000;
-            e.mem.set_u32(a[0], table);
-            if e.mem.u32(LOG + 0x3f84) == 1 {
-                e.mem.set_u32(a[0] + 0x64, 0x5000);
-            }
-            log(e, 0xa7d0, a[1]);
-            ret(0)
-        });
         // The table: the index byte and the five-word entries.
         e.map(0x0700_0000, 0x4000);
         let first = e.mem.alloc(0x40);
@@ -19282,6 +19273,8 @@ fn havok_caching_shape_phantom_add_overlapping_collidable() {
         let manager = e.mem.alloc(0x100);
         let record = e.mem.alloc(0x80);
         e.mem.set_u32(manager + 0x78, record);
+        // The table the record names, which `00cfa7d0` copies into the local.
+        e.mem.set_u32(record, 0x0700_0000);
         let capacity = if c.word(1) == 1 {
             0x8000_0001
         } else {
@@ -19290,8 +19283,10 @@ fn havok_caching_shape_phantom_add_overlapping_collidable() {
         let p = phantom(e, &[(0x1111, 0x2222)], capacity, 0);
         e.mem.set_u32(p + 8, manager);
         e.mem.set_u32(p + 0x10, other);
-        // The local's word at +0x84 is read after the record set-up: give it 0 or a block.
-        e.mem.set_u32(LOG + 0x3f84, c.word(1));
+        // The local's word at +0x84, copied from the record's +0x64: 0 or a block.
+        if c.word(1) == 1 {
+            e.mem.set_u32(record + 0x64, 0x5000);
+        }
         let allocator = object(
             e,
             0x40,

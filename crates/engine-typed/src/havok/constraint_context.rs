@@ -1,128 +1,16 @@
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 use crate::native::Real;
-
-fn component_allocate_agent(e: &mut Engine, size: u32) -> u32 {
-    const SLOT: u32 = 4;
-    const FIELD_4: u32 = 4;
-    let allocator = component_allocator(e);
-    let block = e.vcall(allocator, SLOT, &args![size]).u32();
-    e.mem.set_u16(
-        block + FIELD_4,
-        u16::from_le_bytes([size.to_le_bytes()[0], size.to_le_bytes()[1]]),
-    );
-    block
-}
-
-fn component_allocator(e: &mut Engine) -> u32 {
-    const FIELD_10: u32 = 0x10;
-    let router = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    e.mem.u32(router + FIELD_10)
-}
-
-fn component_construct_cinfo(e: &mut Engine, block: u32) {
-    const FIELD_4: u32 = 4;
-    const FIELD_8: u32 = 8;
-    const FIELD_C: u32 = 0xc;
-    const FIELD_10: u32 = 0x10;
-    const CINFO_VTABLE: u32 = 0x010c_9d60;
-    e.mem.set_u32(block + FIELD_4, 0);
-    e.mem.set_u32(block + FIELD_8, 1);
-    e.mem.set_u32(block + FIELD_C, 0);
-    e.mem.set_u32(block + FIELD_10, 0);
-    e.mem.set_u32(block, CINFO_VTABLE);
-}
-
-fn component_copy_through_x87(e: &mut Engine, to: u32, from: u32) {
-    let bits = engine_core::x87::x87_quiet_bits(e.mem.u32(from));
-    e.mem.set_u32(to, bits);
-}
-
-fn component_increment(e: &mut Engine, counter: u32) {
-    let count = e.mem.u32(counter);
-    e.mem.set_u32(counter, count.wrapping_add(1));
-}
-
-fn component_push_command(e: &mut Engine, kit: Ptr, command: u32) {
-    const STEP: u32 = 4;
-    const SCHEME_COMMANDS: u32 = 0x1c;
-    const ARGUMENT: u32 = 0x10;
-    let scheme = e.mem.u32(kit.addr().wrapping_add(STEP));
-    {
-        let array = scheme.wrapping_add(SCHEME_COMMANDS);
-        component_push_word_with(e, array, command, ARGUMENT)
-    };
-}
-
-fn component_push_word_with(e: &mut Engine, array: u32, value: u32, allocator_slot: u32) {
-    const ARGUMENT: u32 = 4;
-    const STEP: u32 = 4;
-    const STRIDE: u32 = 4;
-    component_make_room_with(e, array, ARGUMENT, allocator_slot);
-    let size = e.mem.u32(array.wrapping_add(STEP));
-    let data = e.mem.u32(array);
-    e.mem
-        .set_u32(data.wrapping_add(size.wrapping_mul(STRIDE)), value);
-    e.mem
-        .set_u32(array.wrapping_add(STEP), size.wrapping_add(1));
-}
-
-fn component_release_array(e: &mut Engine, array: u32, element_size: u32) {
-    const FIELD_8: u32 = 8;
-    const FIELD_4: u32 = 4;
-    const SLOT: u32 = 0x10;
-    const CAPACITY_MASK: u32 = 0x3fff_ffff;
-    const RECORD: u32 = 0x8000_0000;
-    let alloc = component_allocator(e);
-    let capacity = e.mem.u32(array + FIELD_8);
-    e.mem.set_u32(array + FIELD_4, 0);
-    if (i32::from_ne_bytes(capacity.to_ne_bytes())) >= 0 {
-        let data = e.mem.u32(array);
-        e.vcall(
-            alloc,
-            SLOT,
-            &args![data, (capacity & CAPACITY_MASK).wrapping_mul(element_size)],
-        );
-    }
-    e.mem.set_u32(array, 0);
-    e.mem.set_u32(array + FIELD_8, RECORD);
-}
-
-fn component_release_reference(e: &mut Engine, object: u32) {
-    const STEP: u32 = 4;
-    const SLOT: u32 = 4;
-    if (object != 0) && (e.call(0x00fd_f1c4, &args![object.wrapping_add(STEP)]).u32() == 0) {
-        e.vcall(object, SLOT, &args![]);
-    }
-}
-
-fn component_make_room_with(e: &mut Engine, array: u32, element_size: u32, allocator_slot: u32) {
-    const STEP: u32 = 8;
-    const CAPACITY_MASK: u32 = 0x3fff_ffff;
-    const STEP_2: u32 = 4;
-    let router = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    let capacity = e.mem.u32(array.wrapping_add(STEP)) & CAPACITY_MASK;
-    if e.mem.u32(array.wrapping_add(STEP_2)) == capacity {
-        let allocator = e.mem.u32(router.wrapping_add(allocator_slot));
-        engine_core::typed_call!(
-            crate::havok::FAMILY,
-            0x00c9_0940,
-            crate::havok::world::reserve_more(
-                e,
-                crate::word_as(allocator),
-                crate::word_as(array),
-                crate::word_as(element_size)
-            )
-        );
-    }
-}
+use super::components::{
+    component_allocate_agent,
+    component_allocator,
+    component_construct_cinfo,
+    component_copy_through_x87,
+    component_increment,
+    component_push_command,
+    component_push_word_with,
+    component_release_array_2,
+    component_release_reference,
+};
 
 pub(super) fn component_havok_allocate(e: &mut Engine, size: u32) -> u32 {
     const FIELD_10: u32 = 0x10;
@@ -2179,7 +2067,7 @@ pub fn hka_detect_ragdoll_penetration_scalar_deleting_destructor(
     const FIELD_4: u32 = 4;
     const SLOT: u32 = 8;
     let me = this.addr();
-    component_release_array(e, me + FIELD_18, ARGUMENT);
+    component_release_array_2(e, me + FIELD_18, ARGUMENT);
     e.mem.set_u32(me, BASE_VTABLE);
     if (flags & 1) != 0 {
         let alloc = component_allocator(e);

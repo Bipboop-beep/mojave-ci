@@ -502,7 +502,11 @@ pub fn add_overlapping_collidable(e: &mut Engine, this: Ptr, collidable: Ptr) {
         let b = local.addr();
         let words = e.mem.bytes(record, 0x50);
         e.mem.write(b + 0x20, &words);
-        e.call(0x00cf_a7d0, &args![b + 0x20, record]);
+        typed_call!(
+            FAMILY,
+            0x00cf_a7d0,
+            crate::havok::constraint_context::initialize_offset(e, Ptr::new(b + 0x20), Ptr::new(record))
+        );
         let table = e.mem.u32(b + 0x20);
         e.mem.set_u32(b + 0x34, 0);
         let first = e.mem.u32(c);

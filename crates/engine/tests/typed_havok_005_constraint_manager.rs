@@ -114,9 +114,7 @@ mod constraint_manager {
             e.mem.set_u32(thread + SCOPE_WORD, 0x77);
             e.register(MEMORY_ALLOCATE, |e, a| e.mem.alloc(a[1]).into_ret());
             let constraint_type = c.word(0);
-            for constructor in [0x009b_a550u32, 0x00cc_7f10] {
-                e.register(constructor, |_, a| a[0].into_ret());
-            }
+            e.register(0x009b_a550, |_, a| a[0].into_ret());
             vec![constraint_type]
         })
         .run()

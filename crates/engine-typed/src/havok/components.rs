@@ -19,7 +19,7 @@ fn component_finish_construction(e: &mut Engine, this: Ptr) -> Ptr {
     this
 }
 
-fn component_release_reference(e: &mut Engine, object: u32) {
+pub(super) fn component_release_reference(e: &mut Engine, object: u32) {
     const STEP: u32 = 4;
     const SLOT: u32 = 4;
     if (object != 0) && (e.call(0x00fd_f1c4, &args![object.wrapping_add(STEP)]).u32() == 0) {
@@ -205,7 +205,7 @@ fn component_big_array_release(e: &mut Engine, array: u32, element_shift: u32) {
     e.mem.set_u32(array + FIELD_8, RECORD);
 }
 
-fn component_increment(e: &mut Engine, counter: u32) {
+pub(super) fn component_increment(e: &mut Engine, counter: u32) {
     let count = e.mem.u32(counter);
     e.mem.set_u32(counter, count.wrapping_add(1));
 }
@@ -287,7 +287,7 @@ fn component_push_pointer(e: &mut Engine, array: u32, value: u32) {
     e.mem.set_u32(array + FIELD_4, size.wrapping_add(1));
 }
 
-fn component_allocator(e: &mut Engine) -> u32 {
+pub(super) fn component_allocator(e: &mut Engine) -> u32 {
     const FIELD_10: u32 = 0x10;
     let router = engine_core::typed_call!(
         crate::havok::FAMILY,
@@ -399,7 +399,7 @@ fn component_new_constraint_data(e: &mut Engine) -> u32 {
     .addr()
 }
 
-fn component_construct_cinfo(e: &mut Engine, block: u32) {
+pub(super) fn component_construct_cinfo(e: &mut Engine, block: u32) {
     const FIELD_4: u32 = 4;
     const FIELD_8: u32 = 8;
     const FIELD_C: u32 = 0xc;
@@ -902,7 +902,7 @@ fn release_u16_array(e: &mut Engine, base: u32) {
     e.mem.set_u32(base + FIELD_2C, RECORD);
 }
 
-fn component_allocate_agent(e: &mut Engine, size: u32) -> u32 {
+pub(super) fn component_allocate_agent(e: &mut Engine, size: u32) -> u32 {
     const SLOT: u32 = 4;
     const FIELD_4: u32 = 4;
     let allocator = component_allocator(e);
@@ -985,7 +985,7 @@ fn component_make_room_with(e: &mut Engine, array: u32, element_size: u32, alloc
     }
 }
 
-fn component_push_word_with(e: &mut Engine, array: u32, value: u32, allocator_slot: u32) {
+pub(super) fn component_push_word_with(e: &mut Engine, array: u32, value: u32, allocator_slot: u32) {
     const ARGUMENT: u32 = 4;
     const STEP: u32 = 4;
     const STRIDE: u32 = 4;
@@ -998,7 +998,7 @@ fn component_push_word_with(e: &mut Engine, array: u32, value: u32, allocator_sl
         .set_u32(array.wrapping_add(STEP), size.wrapping_add(1));
 }
 
-fn component_push_command(e: &mut Engine, kit: Ptr, command: u32) {
+pub(super) fn component_push_command(e: &mut Engine, kit: Ptr, command: u32) {
     const STEP: u32 = 4;
     const SCHEME_COMMANDS: u32 = 0x1c;
     const ARGUMENT: u32 = 0x10;
@@ -1071,7 +1071,7 @@ fn component_entity_removed(e: &mut Engine, this: Ptr, entity: u32) {
     );
 }
 
-fn component_copy_through_x87(e: &mut Engine, to: u32, from: u32) {
+pub(super) fn component_copy_through_x87(e: &mut Engine, to: u32, from: u32) {
     let bits = engine_core::x87::x87_quiet_bits(e.mem.u32(from));
     e.mem.set_u32(to, bits);
 }
@@ -1083,7 +1083,7 @@ fn component_word_address(e: &Engine, this: Ptr, index: u32) -> u32 {
         .wrapping_add(index.wrapping_mul(STRIDE))
 }
 
-fn component_release_array_2(e: &mut Engine, array: u32, element_size: u32) {
+pub(super) fn component_release_array_2(e: &mut Engine, array: u32, element_size: u32) {
     const FIELD_8: u32 = 8;
     const FIELD_4: u32 = 4;
     const SLOT: u32 = 0x10;
