@@ -2613,8 +2613,11 @@ pub fn combat_group_find_target_near_location(
     let limit = (radius as f64 * radius as f64) as f32;
     let count = e.call(TARGET_COUNT, &args![this]).u32();
     for index in 0..count {
-        let target = fn_009871c0(e, this, index);
-        if only_recent && !fn_009897a0(e, target) {
+        let target = e
+            .inline_helper()
+            .call(0x0098_71c0, &args![this, index])
+            .ptr::<CombatTarget>();
+        if only_recent && !e.inline_helper().call(0x0098_97a0, &args![target]).bool() {
             continue;
         }
         let actor = e.get(target, CombatTarget::pActor);

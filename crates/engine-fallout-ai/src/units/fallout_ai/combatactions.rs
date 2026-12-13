@@ -1124,7 +1124,8 @@ pub fn fn_0097c150(e: &mut Engine, this: Ptr, index: u32) -> u32 {
 pub fn fn_0097c280(e: &mut Engine, _this: Ptr, controller: u32, word: u32) {
     let procedure = new_procedure(e, 0x48, PROCEDURE_009D0890, &[]);
     e.call(SET_ACTION_PROCEDURE, &args![controller, procedure]);
-    combat_action_move_start_movement_procedure(e, controller, word);
+    e.inline_helper()
+        .call(0x0097_bed0, &args![controller, word]);
 }
 
 // Translated from 0097c310 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1218,7 +1219,8 @@ pub fn combat_action_move_and_attack_grenade_execute(
 ) {
     let procedure = new_procedure(e, 0x3c, ATTACK_GRENADE, &[]);
     e.call(SET_ACTION_PROCEDURE, &args![controller, procedure]);
-    combat_action_move_start_movement_procedure(e, controller, word);
+    e.inline_helper()
+        .call(0x0097_bed0, &args![controller, word]);
 }
 
 // Translated from 0097c6b0 (decompiled, FalloutNV.exe 1.4.0.525)

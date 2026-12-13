@@ -7911,10 +7911,10 @@ pub fn fn_0095c730(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
     e.mem.set_u8(player + 0x64c, third_person);
     if e.call(0x0095_0bb0, &args![this, 1u32]).u32() != 0 {
         if e.mem.u8(player + 0x64d) != 0 {
-            player_character_force_temp_3rd_person(e, this, 1);
+            e.inline_helper().call(0x0095_0340, &args![this, 1u8]);
         }
         let hide = u8::from(e.mem.u8(player + 0x64a) == 0);
-        fn_00951a10(e, this, hide);
+        e.inline_helper().call(0x0095_1a10, &args![this, hide]);
     }
     if e.global::<f32>(INVENTORY_ALPHA) < 1.0 {
         e.set_global(INVENTORY_ALPHA, 1.0f32);

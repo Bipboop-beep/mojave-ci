@@ -144,41 +144,47 @@ pub fn ai_linear_task_thread_manager_create_threads(
             .call(SETTING_VALUE, &args![FIRST_THREAD_PROCESSOR_SETTING])
             .u32();
         let processor = e.mem.u32(processor);
-        ai_linear_task_thread_manager_add_thread(
-            e,
-            this,
-            0,
-            processor,
-            FIRST_THREAD_TASK,
-            Ptr::new(FIRST_THREAD_NAME),
-            THREAD_STACK_SIZE,
+        e.inline_helper().call(
+            0x008c_74d0,
+            &args![
+                this,
+                0i32,
+                processor,
+                FIRST_THREAD_TASK,
+                Ptr::<()>::new(FIRST_THREAD_NAME),
+                THREAD_STACK_SIZE
+            ],
         );
         let processor = e
             .call(SETTING_VALUE, &args![SECOND_THREAD_PROCESSOR_SETTING])
             .u32();
         let processor = e.mem.u32(processor);
-        ai_linear_task_thread_manager_add_thread(
-            e,
-            this,
-            1,
-            processor,
-            SECOND_THREAD_TASK,
-            Ptr::new(SECOND_THREAD_NAME),
-            THREAD_STACK_SIZE,
+        e.inline_helper().call(
+            0x008c_74d0,
+            &args![
+                this,
+                1i32,
+                processor,
+                SECOND_THREAD_TASK,
+                Ptr::<()>::new(SECOND_THREAD_NAME),
+                THREAD_STACK_SIZE
+            ],
         );
     } else {
         let processor = e
             .call(SETTING_VALUE, &args![FIRST_THREAD_PROCESSOR_SETTING])
             .u32();
         let processor = e.mem.u32(processor);
-        ai_linear_task_thread_manager_add_thread(
-            e,
-            this,
-            0,
-            processor,
-            SINGLE_THREAD_TASK,
-            Ptr::new(SINGLE_THREAD_NAME),
-            THREAD_STACK_SIZE,
+        e.inline_helper().call(
+            0x008c_74d0,
+            &args![
+                this,
+                0i32,
+                processor,
+                SINGLE_THREAD_TASK,
+                Ptr::<()>::new(SINGLE_THREAD_NAME),
+                THREAD_STACK_SIZE
+            ],
         );
     }
     let first = e.mem.u32(this.addr());

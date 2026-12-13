@@ -4384,7 +4384,11 @@ pub fn combat_state_check_movement(
             }
         }
         if check {
-            let reach = fn_009a0be0(e, this).to_bits();
+            let reach = e
+                .inline_helper()
+                .call(0x009a_0be0, &args![this])
+                .f32()
+                .to_bits();
             let target_location = location_target(e, this).addr() + 8;
             let squared = e.call(0x0052_7a40, &args![location, target_location]).f64();
             if x87_mul(x87_load32(reach), x87_m32(reach)) < squared {
@@ -4777,13 +4781,15 @@ pub fn fn_009a0c50(e: &mut Engine, this: Ptr<CombatState>, replace: u8) {
     let minimum = x87_store32(x87_mul(x87_load32(range), x87_m32(e.mem.u32(factor))));
     e.with_stack(0x10, |e, world| {
         let location = e.call(GET_WORLD_LOCATION, &args![attacker, world]).u32();
-        fn_009a0910(
-            e,
-            this,
-            location,
-            3,
-            f32::from_bits(x87_quiet_bits(minimum)),
-            f32::from_bits(x87_quiet_bits(range)),
+        e.inline_helper().call(
+            0x009a_0910,
+            &args![
+                this,
+                location,
+                3u8,
+                f32::from_bits(x87_quiet_bits(minimum)),
+                f32::from_bits(x87_quiet_bits(range))
+            ],
         );
     });
 }
@@ -5293,7 +5299,8 @@ pub fn combat_state_init_load_game(e: &mut Engine, this: Ptr<CombatState>, buffe
     e.set(this, CombatState::pLastTarget, resolved);
     let queued = e.get(this, CombatState::iQueuedPathCheck);
     if queued != -1 {
-        fn_009a1400(e, this, queued as u32);
+        e.inline_helper()
+            .call(0x009a_1400, &args![this, queued as u32]);
     }
     for index in 0u32..7 {
         let dps = x87_quiet_bits(e.mem.u32(member(this, 0x3c + 4 * index)));

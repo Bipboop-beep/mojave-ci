@@ -1496,8 +1496,9 @@ pub fn combat_manager_load_game(e: &mut Engine, this: Ptr, buffer: Ptr) {
             e.call(LOAD_FORM_ID, &args![buffer, word]);
             e.mem.u32(word.addr())
         });
-        let map = Ptr::new(e.mem.u32(me.wrapping_add(0x10)));
-        ni_t_map_base_actor_int64_set_at(e, map, id, 0, 0);
+        let map = Ptr::<()>::new(e.mem.u32(me.wrapping_add(0x10)));
+        e.inline_helper()
+            .call(0x0084_4310, &args![map, id, 0u32, 0u32]);
         i = i.wrapping_add(1);
     }
     e.call(0x009a_5ff0, &args![me.wrapping_add(0x20), buffer]);

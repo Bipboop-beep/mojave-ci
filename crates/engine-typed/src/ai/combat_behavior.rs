@@ -984,11 +984,12 @@ fn component_goal_within_reach(
         .wide(),
     )
     .to_bits();
-    e.call(
-        0x009c_efd0,
-        &args![this, f32::from_bits(distance), reach, 0u32],
-    )
-    .bool()
+    e.inline_helper()
+        .call(
+            0x009c_efd0,
+            &args![this, f32::from_bits(distance), reach, 0u32],
+        )
+        .bool()
 }
 
 fn component_copy_point_3(e: &mut Engine, from: u32, to: u32) {

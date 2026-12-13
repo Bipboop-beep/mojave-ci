@@ -498,7 +498,10 @@ pub fn fn_00996370(e: &mut Engine, this: Ptr, position: Ptr, key: Ptr, entry: Pt
         return true;
     }
     let entry_key = e.mem.u32(current.wrapping_add(0x1c));
-    let bucket = fn_00996840(e, this, entry_key);
+    let bucket = e
+        .inline_helper()
+        .call(0x0099_6840, &args![this, entry_key])
+        .u32();
     let mut i = bucket.wrapping_add(1);
     while i < 0x7f7 {
         let head = e.mem.u32(this.addr().wrapping_add(i.wrapping_mul(4)));

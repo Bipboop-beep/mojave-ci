@@ -589,7 +589,8 @@ fn location_for(e: &mut Engine, this: Ptr, second: u32) -> u32 {
 pub fn fn_00983280(e: &mut Engine, this: Ptr, owner: u32, second: u32) {
     e.call(LOCK_FOR_WRITE, &args![this.addr() + 0x14]);
     let location = location_for(e, this, second);
-    fn_00982e70(e, Ptr::new(location), owner, second);
+    e.inline_helper()
+        .call(0x0098_2e70, &args![Ptr::<()>::new(location), owner, second]);
     e.call(SECOND_SET_RESERVED, &args![second, 1u32]);
     e.call(UNLOCK_WRITE, &args![this.addr() + 0x14]);
 }
@@ -625,7 +626,10 @@ pub fn fn_00983400(e: &mut Engine, this: Ptr, value: u8) {
 pub fn fn_00983420(e: &mut Engine, this: Ptr, owner: u32, second: u32) -> bool {
     e.call(LOCK_FOR_WRITE, &args![this.addr() + 0x14]);
     let location = location_for(e, this, second);
-    let added = fn_00982f40(e, Ptr::new(location), owner, second);
+    let added = e
+        .inline_helper()
+        .call(0x0098_2f40, &args![Ptr::<()>::new(location), owner, second])
+        .bool();
     e.call(SECOND_SET_RESERVED, &args![second, u32::from(added)]);
     e.call(UNLOCK_WRITE, &args![this.addr() + 0x14]);
     added

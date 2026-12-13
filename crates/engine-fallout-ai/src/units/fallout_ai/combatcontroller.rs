@@ -524,16 +524,18 @@ pub fn fn_0097d770(e: &mut Engine, this: Ptr<CombatController>) {
     let object = e.mem.u32(OBJECT_011C3F2C);
     if !e.call(0x0042_26e0, &args![object]).bool() {
         e.call(SET_TARGET_00980830, &args![this, 0u32]);
-        combat_controller_set_movement_procedure(e, this, Ptr::NULL);
+        e.inline_helper()
+            .call(0x0098_01b0, &args![this, Ptr::<()>::NULL]);
         let attacker = attacker_of(e, this);
         e.call(0x008b_3d30, &args![attacker]);
         let attacker = attacker_of(e, this);
         e.call(ACTOR_SET_IRON_SIGHTS, &args![attacker, 0u32, 0u32, 0u32]);
-        combat_controller_set_action_procedure(e, this, Ptr::NULL);
+        e.inline_helper()
+            .call(0x0098_0110, &args![this, Ptr::<()>::NULL]);
     }
 
-    fn_00980360(e, this);
-    fn_00980550(e, this);
+    e.inline_helper().call(0x0098_0360, &args![this]);
+    e.inline_helper().call(0x0098_0550, &args![this]);
 
     if !e.get(this, CombatController::pCombatGroup).is_null() {
         let group = e.get(this, CombatController::pCombatGroup);
@@ -1461,7 +1463,10 @@ pub fn combat_controller_determine_power_attack_deltas(
     e.set(this, CombatController::bHasForwardAttacks, false);
     for index in 0..5u32 {
         let action = index + 0x5c;
-        let distance = fn_00980090(e, this, action);
+        let distance = e
+            .inline_helper()
+            .call(0x0098_0090, &args![this, action])
+            .f32();
         let range_slot = this.addr() + 0xfc + 4 * index;
         if forward_allowed && distance as f64 > zero {
             let attacker = attacker_of(e, this);
@@ -1472,7 +1477,10 @@ pub fn combat_controller_determine_power_attack_deltas(
             e.mem.set_f32(range_slot, 0.0);
         }
         let attacker = attacker_of(e, this);
-        let hit_time = fn_0097feb0(e, Ptr::new(attacker), action);
+        let hit_time = e
+            .inline_helper()
+            .call(0x0097_feb0, &args![Ptr::<()>::new(attacker), action])
+            .f32();
         e.mem.set_f32(this.addr() + 0x110 + 4 * index, hit_time);
     }
     e.set(this, CombatController::bDeterminedPowerAttackDeltas, true);

@@ -1653,7 +1653,7 @@ pub fn fn_009b12d0(e: &mut Engine, this: Ptr) {
 // open: compiler SEH cleanup after sound-handle construction failure is not modeled.
 // Translation incomplete: 009b1090 - compiler SEH cleanup after sound-handle construction failure
 pub fn explosion_start_sounds(e: &mut Engine, this: Ptr) {
-    explosion_stop_sounds(e, this);
+    e.inline_helper().call(0x009b_11c0, &args![this]);
     for (getter, offset) in [(0x004f_d3c0, 0xac), (0x0091_85e0, 0xb8)] {
         let base = e.call(0x0041_81e0, &args![this]).u32();
         if e.call(getter, &args![base]).u32() != 0 {
@@ -1959,8 +1959,11 @@ pub fn fn_009b0f80(e: &mut Engine, this: Ptr) -> f32 {
 /// eligible actor targets with their closest body-part hit distance. The
 /// target-found flag is set after the scan even when the phantom is empty.
 pub fn fn_009afcc0(e: &mut Engine, this: Ptr) {
-    let player = Ptr::new(e.global::<u32>(0x011d_ea3c));
-    let player_target = fn_009b0e00(e, this, player, 0, 1);
+    let player = Ptr::<()>::new(e.global::<u32>(0x011d_ea3c));
+    let player_target = e
+        .inline_helper()
+        .call(0x009b_0e00, &args![this, player, 0u8, 1u8])
+        .ptr::<()>();
     let phantom = typed_call!(
         leaf::FAMILY,
         0x0055_9450,
@@ -2001,10 +2004,15 @@ pub fn fn_009afcc0(e: &mut Engine, this: Ptr) {
                     } else if reference == e.mem.u32(this.addr() + 0xc8) {
                         Ptr::new(0)
                     } else {
-                        fn_009b0e00(e, this, Ptr::new(reference), 0, flags as u8)
+                        e.inline_helper()
+                            .call(
+                                0x009b_0e00,
+                                &args![this, Ptr::<()>::new(reference), 0u8, flags as u8],
+                            )
+                            .ptr::<()>()
                     };
                     if !record.is_null() && e.vcall(reference, 0x100, &args![]).bool() {
-                        let damage = fn_009b0f80(e, this);
+                        let damage = e.inline_helper().call(0x009b_0f80, &args![this]).f32();
                         if damage as f64 > e.global::<f64>(0x0101_2060) {
                             let position = e.vcall(this.addr(), 0x1f4, &args![]).u32();
                             let distance = e.with_stack(12, |e, point| {
@@ -2016,7 +2024,10 @@ pub fn fn_009afcc0(e: &mut Engine, this: Ptr) {
                                     .u32();
                                 e.call(0x0045_7990, &args![coordinate]).f32()
                             });
-                            fn_009b1510(e, this, record, Ptr::new(av_object), distance);
+                            e.inline_helper().call(
+                                0x009b_1510,
+                                &args![this, record, Ptr::<()>::new(av_object), distance],
+                            );
                         }
                     }
                 }
