@@ -633,6 +633,7 @@ fn actor_p4_alert_weapon_position_and_face() {
         0x008a_5340,
         actor_alert::weapon_position(Ptr<_>, Ptr<_>, u8) -> Ptr
     ))
+    .goes_by_address(&[0x0052_4c40])
     .on_world(&[2, 3, 7], &[&[0, 0x101], &[0, 1]], true, |e, w, case| {
         // The process gone once the weapon entry is asked: the `"Weapon"` node's branch.
         if case.word(2) != 0 {

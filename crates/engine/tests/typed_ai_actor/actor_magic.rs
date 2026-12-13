@@ -735,6 +735,7 @@ fn actor_magic_spells() {
         .assert_same();
     // The spell's kind: a power (2) or not.
     Diff::new(entry!(0x008c_3400, actor_magic::remove_spell(Ptr, Ptr) -> bool))
+        .goes_by_address(&[0x0048_d8d0])
         .on_world(BOTH, &[Input::Flag, Input::Of(&[2, 0])], |e, w, case| {
             answer(e, SPELL_TARGET, case.word(1));
             answer_slot(e, w.form, 0x18, 0x18, case.word(2));
