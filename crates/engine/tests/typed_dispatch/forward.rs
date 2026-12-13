@@ -614,8 +614,15 @@ fn forward_from_004dd130() {
     .with_forward(1, 0x004e_dcc0, false)
     .run()
     .assert_same();
+    // Its target, NiAlloc's free (00aa10f0), is native: it runs, and the allocator's free stands in.
     Diff::new(entry!(0x004e_de70, forward::forward_free(u32)))
-        .with_forward(1, 0x00aa_10f0, false)
+        .family(&DISPATCH)
+        .inputs(&[Input::Of(WORDS)])
+        .setup(|e, c| {
+            super::ni_allocator::install(e);
+            e.register(super::ni_allocator::FREE, |_, _| Ret::default());
+            vec![c.word(0)]
+        })
         .run()
         .assert_same();
     Diff::new(entry!(

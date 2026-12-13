@@ -1263,6 +1263,7 @@ fn replace() {
         ]
     })
     .goes_by_address(&[0x00aa_1460])
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -1949,6 +1950,7 @@ fn destruct() {
             vec![data]
         })
         .goes_by_address(&[0x00aa_1460])
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }

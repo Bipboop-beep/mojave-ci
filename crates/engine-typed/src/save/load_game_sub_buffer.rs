@@ -101,13 +101,13 @@ pub fn fn_00865840(e: &mut Engine, this: Ptr) -> u32 {
     e.mem.set_u32(this.addr(), 0x0108_22a8);
     e.call(BASE_TEARDOWN, &args![this]);
     let block = e.mem.u32(this.addr().wrapping_add(8));
+    // The exe returns the free's EAX: the allocator's (00aa110a).
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x00aa_10f0,
-        crate::dispatch::object_callbacks::release(e, crate::word_as(block))
-    );
-    // 00aa10f0's translation answers no EAX, so its call by address returns 0.
-    0
+        crate::dispatch::object_callbacks::release(e, crate::word_as(block)); registers block
+    )
+    .u32()
 }
 
 // Typed from 008657e0

@@ -1104,13 +1104,13 @@ pub fn ni_t_map_base_destruct(e: &mut Engine, this: Ptr) -> u32 {
     e.mem.set_u32(this.addr(), MAP_VTABLE);
     e.call(0x0043_8af0, &args![this]);
     let table = e.mem.u32(this.addr().wrapping_add(OFFSET_8));
+    // The exe returns the free's EAX: the allocator's (00aa110a).
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x00aa_10f0,
-        crate::dispatch::object_callbacks::release(e, crate::word_as(table))
-    );
-    // 00aa10f0's translation answers no EAX, so its call by address returns 0.
-    0
+        crate::dispatch::object_callbacks::release(e, crate::word_as(table)); registers table
+    )
+    .u32()
 }
 
 // Typed from 004b0100
@@ -1120,13 +1120,13 @@ pub fn ni_t_map_base_destruct_2(e: &mut Engine, this: Ptr) -> u32 {
     e.mem.set_u32(this.addr(), MAP_VTABLE);
     e.call(0x0043_8af0, &args![this]);
     let table = e.mem.u32(this.addr().wrapping_add(OFFSET_8));
+    // The exe returns the free's EAX: the allocator's (00aa110a).
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x00aa_10f0,
-        crate::dispatch::object_callbacks::release(e, crate::word_as(table))
-    );
-    // 00aa10f0's translation answers no EAX, so its call by address returns 0.
-    0
+        crate::dispatch::object_callbacks::release(e, crate::word_as(table)); registers table
+    )
+    .u32()
 }
 
 // Typed from 004b07b0

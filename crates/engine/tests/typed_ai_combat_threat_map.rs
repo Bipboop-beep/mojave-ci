@@ -1061,6 +1061,7 @@ fn resolve_map_lifecycle_and_expiry() {
         };
         vec![map, c.word(1)]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 
@@ -1566,6 +1567,7 @@ fn non_empty_loop_counts_and_direct_entrypoints() {
         let t = new_threat(e, 0, 1.0, 0.0, 0.0, 0.0, [0.0; 3], 0.0);
         vec![new_custom_map(e, 2, &[(1, t), (2, 0)])]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 

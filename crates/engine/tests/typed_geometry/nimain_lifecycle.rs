@@ -59,6 +59,7 @@ fn built_object_and_instance() {
             e.mem.set_u32(BUILT_OBJECT_SLOT, 0x7000);
             vec![]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a7_f810, lifecycle::instance_construct(Ptr) -> Ptr))
@@ -105,6 +106,7 @@ fn buffer_pair_store_and_free() {
             e.mem.set_u32(this + 0x4c, 9);
             vec![this]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -506,6 +508,7 @@ fn pool_block_and_lines_data() {
             e.mem.set_u32(block + 4, c.word(0));
             vec![block]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -627,6 +630,7 @@ fn block_chains_and_shutdown() {
             e.mem.set_u8(0x011f_5b80, 1);
             vec![]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }

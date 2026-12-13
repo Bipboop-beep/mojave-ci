@@ -255,7 +255,8 @@ fn stand_ins(e: &mut Engine) {
 }
 
 /// The dispatch family's functions the draw, render and shader families' typed code calls: `compose`,
-/// `invert_non_uniform`, `inverse_4x4`, `normalize`, the RTTI cast, the two immediate renders and the node pool's lock.
+/// `invert_non_uniform`, `inverse_4x4`, `normalize`, the RTTI cast, the two immediate renders, the node pool's lock
+/// and NiAlloc's allocate and free (`00aa10b0`, `00aa1110`).
 const DISPATCH_CALLED: &[u32] = &[
     0x0062_c250,
     0x004b_4880,
@@ -265,6 +266,8 @@ const DISPATCH_CALLED: &[u32] = &[
     0x00a8_0610,
     0x00a7_1d70,
     0x0040_fbf0,
+    0x00aa_10b0,
+    0x00aa_1110,
 ];
 
 trait Common {

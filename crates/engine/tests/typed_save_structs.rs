@@ -331,6 +331,7 @@ fn structs_00854db0() {
             let this = block(e, 0x10, &[0, 0, 0x1234, 0]);
             vec![this]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -349,6 +350,7 @@ fn structs_00854d50() {
             });
             vec![block(e, 0x10, &[0, 0, 0x1234, 0])]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -386,6 +388,7 @@ fn structs_00854cb0() {
         });
         vec![block(e, 0x10, &[0, 0, 0x1234, 0]), c.word(0)]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -408,6 +411,7 @@ fn structs_00854de0() {
         });
         vec![block(e, 0x10, &[0, 0, 0x1234, 0]), c.word(0)]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -707,6 +711,7 @@ fn structs_008538b0() {
             world(e);
             vec![stats_map(e)]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -726,6 +731,7 @@ fn structs_00853880() {
         let this = stats_map(e);
         vec![this, c.word(0)]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
