@@ -577,7 +577,6 @@ pub fn fn_00704470(e: &mut Engine, object: u32) {
 
 /// The terminal geometry holder (`011db63c`, an `NiPointer`) and its fade (`006d2c40`).
 const TERMINAL_GEOMETRY: u32 = 0x011d_b63c;
-/// `FORenderedMenu`'s destructor body (`007fad10`).
 
 // Typed from 00705fc0
 pub fn fn_00705fc0(e: &mut Engine, this: Ptr, value: u32) -> u32 {

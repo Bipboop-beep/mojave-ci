@@ -778,7 +778,7 @@ pub fn interface_manager_enter_rendered_menu(
             let current = e.get(this, InterfaceManagerFields::pCurrentRenderedMenu);
             if current.addr() != named {
                 let current = e.get(this, InterfaceManagerFields::pCurrentRenderedMenu);
-                fn_007182b0(e, current.addr());
+                e.call(0x0071_82b0, &engine_core::args![current.addr()]);
             }
         }
         e.set(this, InterfaceManagerFields::bIsInRenderedMenu, false);

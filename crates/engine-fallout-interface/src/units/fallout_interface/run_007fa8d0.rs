@@ -176,7 +176,7 @@ pub fn fn_007faa20(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn fn_007fad10(e: &mut Engine, this: Ptr) {
     let t = this.addr();
     e.mem.set_u32(t, FO_RENDERED_MENU_VTABLE);
-    fn_007fadf0(e, this);
+    e.call(0x007f_adf0, &engine_core::args![this]);
     for offset in [0xd4u32, 0xbc, 0x24, 0x1c, 0x14, 0x10, 0x0c, 0x08, 0x04] {
         e.call(NI_POINTER_DESTRUCT, &args![t + offset]);
     }

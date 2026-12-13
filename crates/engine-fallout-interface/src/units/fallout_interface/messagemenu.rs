@@ -1929,7 +1929,10 @@ pub fn fn_007ab000(e: &mut Engine, this: u32, out: u32, pos: u32, count: u32) ->
         let copy = e
             .call(0x007a_b230, &engine_core::args![this, frame.addr() + 0xb])
             .u32();
-        fn_007ab050(e, out, this, pos, count, copy);
+        e.call(
+            0x007a_b050,
+            &engine_core::args![out, this, pos, count, copy],
+        );
     });
     out
 }

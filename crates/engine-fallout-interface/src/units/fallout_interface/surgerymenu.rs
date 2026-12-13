@@ -1165,7 +1165,7 @@ pub fn fn_007e5e30(_e: &mut Engine, _this: Ptr, limb: i32) -> u32 {
 /// scar (+0xe8) is the root's `"ScarMesh"`.
 pub fn surgery_menu_switch_skin_geometry(e: &mut Engine, this: Ptr, old: i32, new: i32) {
     let skin_of = |e: &mut Engine, limb: i32| {
-        let index = fn_007e5e30(e, this, limb);
+        let index = e.call(0x007e_5e30, &engine_core::args![this, limb]).u32();
         let me = e.global::<u32>(SURGERY_MENU_ME);
         typed_call!(
             leaf::FAMILY,
@@ -1709,7 +1709,9 @@ fn milliseconds_since(e: &mut Engine, start: u32) -> f64 {
 /// The skin geometry of the limb (`pSkinGeometry` +0xc8 of `owner` at `007e5e30`'s
 /// index, through `00559450`).
 fn limb_skin(e: &mut Engine, this: Ptr, owner: u32, limb: u32) -> u32 {
-    let index = fn_007e5e30(e, this, limb as i32);
+    let index = e
+        .call(0x007e_5e30, &engine_core::args![this, limb as i32])
+        .u32();
     typed_call!(
         leaf::FAMILY,
         0x0055_9450,
@@ -2600,7 +2602,7 @@ fn show_chosen_limb(e: &mut Engine, this: Ptr, old: i32) {
     let limb = e.mem.u32(base + 0xc0) as i32;
     e.call(0x007e_5ee0, &engine_core::args![this, old, limb]);
     let limb = e.mem.u32(base + 0xc0) as i32;
-    let index = fn_007e5e30(e, this, limb);
+    let index = e.call(0x007e_5e30, &engine_core::args![this, limb]).u32();
     let me = e.global::<u32>(SURGERY_MENU_ME);
     let skin = typed_call!(
         leaf::FAMILY,

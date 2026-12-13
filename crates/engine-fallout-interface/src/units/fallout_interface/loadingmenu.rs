@@ -2025,7 +2025,9 @@ pub fn fn_0078adc0(e: &mut Engine, this: Ptr<LoadingMenu>, list: u32) {
             leaf::array_element(e, list, index)
         );
         let screen = e.mem.u32(slot);
-        if fn_0078ab20(e, this, screen) {
+        if e.call(0x0078_ab20, &engine_core::args![this, screen])
+            .bool()
+        {
             let slot = typed_call!(
                 leaf::FAMILY,
                 0x0087_7a30,

@@ -1642,7 +1642,7 @@ pub fn fo_pipboy_manager_on_menu_open(e: &mut Engine, this: Ptr<FOPipboyManager>
         return;
     }
     e.call(MENU_STATE_007FA8D0, &args![this, 0u32]);
-    fo_pipboy_manager_reset_colors(e, this);
+    e.call(0x007f_7f40, &engine_core::args![this]);
     e.set_global(MENU_OPEN_BYTE_011D890A, 1u8);
     e.set_global(PIPBOY_OPEN_011DB378, 1u8);
     e.call(ISOLATE_MENU_ELEMENTS, &args![1u32, 1u32]);

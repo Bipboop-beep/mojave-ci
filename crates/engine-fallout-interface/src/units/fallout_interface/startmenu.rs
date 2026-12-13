@@ -4179,7 +4179,7 @@ fn audio_level_slider(
         e.call(FLOAT_TABLE_SET, &args![index, value]);
         e.call(FLOAT_SET, &args![target, value]);
     } else {
-        let current = fn_007d1d00(e, index as i32);
+        let current = e.call(0x007d_1d00, &engine_core::args![index as i32]).f32();
         let first = range_ratio(f64::from(current), min, max);
         store_slider_step(e, option, 0x14, first);
         let default = setting_float(e, default_setting);
