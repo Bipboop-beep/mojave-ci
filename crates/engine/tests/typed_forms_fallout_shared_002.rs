@@ -3281,12 +3281,13 @@ fn cm_0058ba40_destroy_root_path_array_forms() {
         e.register_double(CM_PATHS_COUNT, |_, _| ret(2));
         e.register_double(0x005e_03d0, |_, _| Ret::default());
         let this = e.mem.alloc(0x40);
+        // The root array that 00863db0 releases: its base (+4) and size (+0xc).
+        let root = e.mem.alloc(8);
+        e.mem.set_u32(this + 4, root);
         e.mem.set_u32(this + 0xc, 2);
         let paths = this + 0x18;
         let data = e.mem.alloc(0x20);
         e.mem.set_u32(paths + 4, data);
-        // The array's size (+0xc), which 00863db0 clears that many entries of.
-        e.mem.set_u32(paths + 0xc, 2);
         let first = vtable_object(e, 0x40, &[0x10]);
         let second = vtable_object(e, 0x40, &[0x10]);
         e.mem.set_u32(data, first);

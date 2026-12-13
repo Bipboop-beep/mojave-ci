@@ -1085,11 +1085,22 @@ fn destroy_registries() {
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, case| {
             world(e);
-            for (i, global) in [FORM_MAP, EDITOR_ID_MAP, FORM_LIST].into_iter().enumerate() {
+            for (i, global) in [FORM_MAP, EDITOR_ID_MAP].into_iter().enumerate() {
                 if case.word(i) != 0 {
                     let object = form(e, 0x7f, 0, i as u32);
                     e.mem.set_u32(global, object);
                 }
+            }
+            // The form list, an array that `00863db0` releases: two entries at its base (+4), its
+            // size (+0xc) and capacity (+0x10).
+            if case.word(2) != 0 {
+                let list = form(e, 0x7f, 0, 2);
+                let entries = e.mem.alloc(8);
+                e.mem.set_u32(entries, 0x0101_0001);
+                e.mem.set_u32(entries + 4, 0x0101_0002);
+                e.mem.set_u32(list + 4, entries);
+                e.mem.set_u32(list + 0x10, 2);
+                e.mem.set_u32(FORM_LIST, list);
             }
             vec![]
         })
@@ -6916,13 +6927,16 @@ fn ob_answer_at(addr: u32) -> u32 {
     OB_ANSWERS + 4 * index as u32
 }
 
-/// `path` as the form's model path: `004895b0` casts the form to `TESModel` (`00ec43fb`, standing
-/// in) and reads the model's name from its slot 0x14.
-fn ob_model_path(e: &mut Engine, path: u32) {
+/// `path` as `form`'s model path: `004895b0` casts the form from `TESForm` to `TESModel` (the crt
+/// family's `00ec43fb`, reading the records [`give_casts`] gives it) and reads the model's name
+/// from its slot 0x14.
+fn set_ob_model_path(e: &mut Engine, form: u32, path: u32) {
+    const TYPE_TES_MODEL: u32 = 0x0118_31e8;
+    Rtti::name_types(e, &[TYPE_TES_MODEL]);
     let model = ob_object(e, VTABLE);
     e.mem.set_u32(VTABLE + 0x14, VT_FN + 0x14);
     e.mem.set_u32(SLOT_ANSWERS + 0x14, path);
-    e.register_double(0x00ec_43fb, move |_, _| ret(model));
+    give_casts(e, form, &[TYPE_TES_FORM], &[(TYPE_TES_MODEL, model)]);
 }
 
 fn ob_answer<const A: u32>(e: &mut Engine, _: &[u32]) -> Ret {
@@ -8071,7 +8085,7 @@ fn ob_clone_3d() {
             set_ob_answer(e, 0x0043_abf0, created);
             set_ob_answer(e, 0x0055_d520, 0x0101_5555);
             let path = c_string(e, b"meshes\\box.nif");
-            ob_model_path(e, path);
+            set_ob_model_path(e, this, path);
             vec![this, reference, case.word(4)]
         })
         .run()
@@ -8116,8 +8130,9 @@ fn ob_model_path_slot() {
         .setup(|e, case| {
             ob_world(e);
             e.mem.set_u32(SLOT_ANSWERS + 0x17c, case.word(0));
-            ob_model_path(e, case.word(1));
-            vec![ob_object(e, VTABLE)]
+            let this = ob_object(e, VTABLE);
+            set_ob_model_path(e, this, case.word(1));
+            vec![this]
         })
         .run()
         .assert_same();
@@ -8134,9 +8149,10 @@ fn ob_register_model() {
             ob_world(e);
             let node = ob_object(e, VTABLE);
             e.mem.set_u32(SLOT_ANSWERS + 0x174, node);
-            ob_model_path(e, case.word(1));
+            let this = ob_object(e, VTABLE);
+            set_ob_model_path(e, this, case.word(1));
             e.mem.set_u32(0x011c_3b3c, 0x0123_4567);
-            vec![ob_object(e, VTABLE), case.word(0)]
+            vec![this, case.word(0)]
         })
         .run()
         .assert_same();
@@ -8264,8 +8280,9 @@ fn ob_register_model_again() {
             ob_world(e);
             let node = ob_object(e, VTABLE);
             e.mem.set_u32(SLOT_ANSWERS + 0x174, node);
-            ob_model_path(e, 0x0101_2345);
-            vec![ob_object(e, VTABLE), case.word(0)]
+            let this = ob_object(e, VTABLE);
+            set_ob_model_path(e, this, 0x0101_2345);
+            vec![this, case.word(0)]
         })
         .run()
         .assert_same();
@@ -8496,7 +8513,11 @@ fn ob_register_form_model() {
         ])
         .setup(|e, case| {
             ob_world(e);
-            let this = ob_object(e, VTABLE);
+            // Large enough for an NPC's pointers at 0x1c4 and 0x1c8 (both null), which `00603bb0`
+            // releases for a form of type 0x2a.
+            let this = e.mem.alloc(0x1d0);
+            e.mem.set_u32(this, VTABLE);
+            e.mem.set_f64(this + OB_SCALE_AT, 1.0);
             e.mem
                 .set_u8(this + 4, if case.word(0) == 1 { 0x2a } else { 0x15 });
             if case.word(0) == 0 {
@@ -8518,7 +8539,7 @@ fn ob_register_form_model() {
             };
             set_ob_answer(e, 0x0057_15d0, path);
             set_ob_answer(e, 0x0048_0e60, path);
-            ob_model_path(e, path);
+            set_ob_model_path(e, this, path);
             let found = match case.word(3) {
                 0 => 0,
                 n => {
@@ -8553,13 +8574,14 @@ fn ob_model_path() {
             ob_world(e);
             set_ob_answer(e, 0x0057_15d0, case.word(1));
             set_ob_answer(e, 0x0048_0e60, case.word(2));
-            ob_model_path(e, case.word(3));
+            let this = ob_object(e, VTABLE);
+            set_ob_model_path(e, this, case.word(3));
             let reference = if case.word(0) != 0 {
                 ob_object(e, VTABLE)
             } else {
                 0
             };
-            vec![ob_object(e, VTABLE), reference]
+            vec![this, reference]
         })
         .run()
         .assert_same();
