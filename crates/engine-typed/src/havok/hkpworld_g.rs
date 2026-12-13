@@ -17,7 +17,6 @@ use engine_core::sync_direct;
 use engine_core::x87::x87_quiet;
 use engine_core::{args, Engine};
 
-
 /// The profiling stream's TLS index (`0126835c`).
 const PROFILE_SLOT: u32 = 0x0126_835c;
 /// `getPenetrations`' labels: its own and the broad-phase second record, the narrow phase's and

@@ -20,7 +20,6 @@ use engine_core::x87::{x87_quiet, x87_quiet_bits};
 use engine_core::{args, typed_call, Engine};
 use std::cmp::Ordering;
 
-
 /// `hkReferencedObject::addReference` and `removeReference` (`00c90510`, `00c905b0`, `this`).
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;

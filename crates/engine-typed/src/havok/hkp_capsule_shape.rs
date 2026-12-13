@@ -23,7 +23,6 @@ const VERTEX_B: u32 = 0x30;
 /// `m_radius`.
 const RADIUS: u32 = 0x10;
 
-
 /// The `hkClass` the capsule passes to it.
 const CAPSULE_CLASS: u32 = 0x0126_8940;
 /// The closest-points helper `00d22700` calls (`00d231b0`, cdecl, five words: two points, two
