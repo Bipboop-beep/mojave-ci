@@ -129,6 +129,7 @@ pub mod cylinder_shape;
 pub mod decal_caster;
 pub mod deletion;
 pub mod destroy;
+pub mod display_streams;
 pub mod fields;
 pub mod filter;
 pub mod finish;
@@ -1589,6 +1590,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(deletion::funcs());
     all.extend(finish::funcs());
     all.extend(destroy::funcs());
+    all.extend(display_streams::funcs());
     all.extend(fields::funcs());
     all.extend(lifecycle::funcs());
     all.extend(listeners::funcs());
