@@ -714,7 +714,7 @@ fn geometry_box_feature_mask() {
     Diff::new(entry!(0x00db_0e50, vector_geometry::box_feature_mask(Ptr, u32) -> u32))
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(BASE_VALUES), Input::Of(SAMPLE_WORDS)])
-        .setup(|e, c| geometry_case(e, c, &[Argument::Vectors, Argument::Index]))
+        .setup(|e, c| geometry_case(e, c, &[Argument::Vectors, Argument::Scalar]))
         .run()
         .assert_same();
 }
@@ -1061,6 +1061,39 @@ fn geometry_accumulate_vehicle_impulse() {
         );
         vehicle_data(e, c.word(0), params[0], c.word(1));
         params
+    })
+    .run()
+    .assert_same();
+}
+
+/// Factors whose two x87 products (00e37701, 00e37704) round differently at 24 and 53 bits.
+const VEHICLE_ROUNDING: [[u32; 3]; 3] = [
+    [0x3fe3_ca82, 0x3fee_c9d2, 0x3f80_8a05],
+    [0x3ffe_ed8d, 0x3fbb_ab6c, 0x3fd8_7fd2],
+    [0x3fff_d631, 0x3fe4_b2d2, 0x3f88_d6af],
+];
+
+#[test]
+fn geometry_accumulate_vehicle_impulse_rounds_by_thread() {
+    const SCALE: u32 = 0xbc;
+    const DATA: u32 = 0x1c;
+    const MASS: u32 = 0x6c;
+    Diff::new(entry!(
+        0x00e3_76e0,
+        vector_geometry::accumulate_vehicle_impulse(Ptr, f32, u32)
+    ))
+    .control_words(ROUNDING_BY_THREAD)
+    .inputs(&[Input::Of(&[0, 1, 2])])
+    .setup(|e, c| {
+        constants(e);
+        let [scale, mass, factor] = VEHICLE_ROUNDING[c.word(0) as usize];
+        let this = vector_block(e, 0, 0, ONE);
+        let output = vector_block(e, 2, 0, ONE);
+        vehicle_data(e, 1, this, ONE);
+        let data = e.mem.u32(this + DATA);
+        e.mem.set_u32(this + SCALE, scale);
+        e.mem.set_u32(data + MASS, mass);
+        vec![this, factor, output]
     })
     .run()
     .assert_same();

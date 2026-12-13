@@ -541,16 +541,17 @@ pub fn hkp_vehicle_instance_per_wheel_behavior(
 // Translated from 00e376e0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Adds a scaled vector into `output + 0x20`: unless the float at data `+0x6c` is zero (a NaN
 /// counts as nonzero), `output[0x20..0x30] += splat((this[0xbc] * data[0x6c]) * factor) *
-/// data[0x30..0x40] * data[0x180..0x190]` (the scalar in x87, rounded to `float`; the vectors
-/// per lane in `f32`).
+/// data[0x30..0x40] * data[0x180..0x190]` (the scalar's two products at the x87 precision, then
+/// rounded to `float`; the vectors per lane in `f32`).
 pub fn fn_00e376e0(e: &mut Engine, this: Ptr, factor: f32, output: u32) {
     let t = this.addr();
     let data = e.mem.u32(t + 0x1c);
-    let mass = e.mem.f32(data + 0x6c);
-    if mass == 0.0 {
+    let mass = e.mem.u32(data + 0x6c);
+    if f32::from_bits(mass) == 0.0 {
         return;
     }
-    let scalar = ((f64::from(e.mem.f32(t + 0xbc)) * f64::from(mass)) * f64::from(factor)) as f32;
+    let product = x87_mul(x87_load32(e.mem.u32(t + 0xbc)), x87_m32(mass));
+    let scalar = f32::from_bits(x87_store32(x87_mul(product, x87_m32(factor.to_bits()))));
     let first = load_vec(e, data + 0x30);
     let second = load_vec(e, data + 0x180);
     let old = load_vec(e, output + 0x20);
@@ -2389,6 +2390,28 @@ mod tests {
         e.mem.set_f32(data + 0x6c, 0.0);
         e.call(0x00e3_76e0, &args![this, 0.5f32, output]);
         assert_eq!(load_vec(&e, output + 0x20), [4.0, 7.0, 19.0, 25.0]);
+    }
+
+    /// 00e37701 and 00e37704: both products round to the running precision before the float
+    /// store, so on the main thread's 24 bits the scalar is a unit of the last place above the
+    /// 53-bit one.
+    #[test]
+    fn fn_00e376e0_rounds_both_products_to_the_running_precision() {
+        let (mut e, _) = setup();
+        let (this, data) = vehicle(&mut e, 0);
+        e.mem.set_u32(this + 0xbc, 0x3fe3_ca82);
+        e.mem.set_u32(data + 0x6c, 0x3fee_c9d2);
+        store_vec(&mut e, data + 0x30, [1.0; 4]);
+        store_vec(&mut e, data + 0x180, [1.0; 4]);
+        let output = e.mem.alloc(0x40);
+        let factor = f32::from_bits(0x3f80_8a05);
+        for (word, scalar) in [(0x007f, 0x4055_5ef6), (0x027f, 0x4055_5ef5)] {
+            store_vec(&mut e, output + 0x20, [0.0; 4]);
+            crate::x87::set_control_word(word);
+            e.call(0x00e3_76e0, &args![this, factor, output]);
+            crate::x87::set_control_word(crate::x87::DEFAULT_CONTROL_WORD);
+            assert_eq!(load_vec(&e, output + 0x20), [f32::from_bits(scalar); 4]);
+        }
     }
 
     #[test]

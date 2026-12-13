@@ -257,44 +257,13 @@ fn perpendicular(e: &Engine, vector: u32) -> [u32; 4] {
 }
 
 fn reciprocal_length(e: &Engine, sum: f32) -> f32 {
-    let zero: f32 = e.global(ZERO_FLOAT);
-    let three: f32 = e.global(THREE_FLOAT);
-    let half: f32 = e.global(HALF_FLOAT);
+    let zero = e.mem.f32(ZERO_FLOAT);
+    let three = e.mem.f32(THREE_FLOAT);
+    let half = e.mem.f32(HALF_FLOAT);
     let estimate = engine_core::x87::rsqrt_estimate(sum);
     let step = three - (sum * estimate) * estimate;
     let value = (half * estimate) * step;
     if sum == zero {
-        0.0
-    } else {
-        value
-    }
-}
-
-fn reciprocal_length_from_memory(e: &Engine, squared: f32) -> f32 {
-    let zero = f32::from_bits(e.mem.u32(ZERO_FLOAT));
-    let half = f32::from_bits(e.mem.u32(HALF_FLOAT));
-    let three = f32::from_bits(e.mem.u32(THREE_FLOAT));
-    refined_inverse_length(squared, zero, half, three)
-}
-
-fn refined_inverse_length(squared: f32, zero: f32, half: f32, three: f32) -> f32 {
-    let estimate = engine_core::x87::rsqrt_estimate(squared);
-    let step = three - (squared * estimate) * estimate;
-    let value = (half * estimate) * step;
-    if squared == zero {
-        0.0
-    } else {
-        value
-    }
-}
-
-fn refined_rsqrt(e: &Engine, x: f32) -> f32 {
-    let zero = e.mem.f32(ZERO_FLOAT);
-    let three = e.mem.f32(THREE_FLOAT);
-    let half = e.mem.f32(HALF_FLOAT);
-    let r = engine_core::x87::rsqrt_estimate(x);
-    let value = (half * r) * (three - (x * r) * r);
-    if x == zero {
         0.0
     } else {
         value
@@ -399,14 +368,6 @@ fn set_centres_of_mass_sse(e: &mut Engine, state: u32, transform: u32, translati
     store4(e, state + 0x50, centre);
     e.mem.set_u32(state + 0x4c, time);
     e.mem.set_f32(state + 0x5c, 0.0);
-}
-
-fn shuffle_c9(v: Lanes) -> Lanes {
-    [v[1], v[2], v[0], v[3]]
-}
-
-fn shuffle_d2(v: Lanes) -> Lanes {
-    [v[2], v[0], v[1], v[3]]
 }
 
 fn shuffle_lanes(dest: Lanes, src: Lanes, imm: u8) -> Lanes {
@@ -551,7 +512,7 @@ pub fn rotate_scaled_vector(e: &mut Engine, this: Ptr, transform: Ptr, vector: P
 pub fn perpendicular_unit_vector(e: &mut Engine, this: Ptr, vector: Ptr) {
     let bits = perpendicular(e, vector.addr());
     let u: Lanes = bits.map(f32::from_bits);
-    let scale = refined_rsqrt(e, sum_xyz(mul4(u, u)));
+    let scale = reciprocal_length(e, sum_xyz(mul4(u, u)));
     let mut result = mul4([scale; 4], u);
     result[3] = 0.0;
     store4(e, this.addr(), result);
@@ -756,8 +717,8 @@ pub fn character_motion_apply_point_impulse(e: &mut Engine, this: Ptr, impulse: 
     let centre = load4(e, me + CENTER_OF_MASS);
     let r = engine_core::sse::subps(load4(e, point.addr()), centre);
     let j = load4(e, impulse.addr());
-    let first = engine_core::sse::mulps(shuffle_c9(j), shuffle_d2(r));
-    let second = engine_core::sse::mulps(shuffle_d2(j), shuffle_c9(r));
+    let first = engine_core::sse::mulps(rotate_c9(j), rotate_d2(r));
+    let second = engine_core::sse::mulps(rotate_d2(j), rotate_c9(r));
     let inertia = load4(e, me + INERTIA_AND_MASS_INV);
     let torque = engine_core::sse::mulps(engine_core::sse::subps(second, first), inertia);
     let angular = load4(e, me + ANGULAR_VELOCITY);
@@ -798,8 +759,8 @@ pub fn character_motion_get_projected_point_velocity(
     let n = load4(e, normal.addr());
     let linear = load4(e, me + LINEAR_VELOCITY);
     let along = engine_core::sse::mulps(linear, n);
-    let first = engine_core::sse::mulps(shuffle_c9(n), shuffle_d2(r));
-    let second = engine_core::sse::mulps(shuffle_d2(n), shuffle_c9(r));
+    let first = engine_core::sse::mulps(rotate_c9(n), rotate_d2(r));
+    let second = engine_core::sse::mulps(rotate_d2(n), rotate_c9(r));
     let angular = load4(e, me + ANGULAR_VELOCITY);
     let turning = engine_core::sse::mulps(engine_core::sse::subps(first, second), angular);
     let turning_sum =
@@ -1057,7 +1018,7 @@ pub fn normalise_edge_cross_product(e: &mut Engine, a: u32, b: u32, c: u32, out:
         mul4(rotate_d2(ab), rotate_c9(bc)),
     );
     let squared = sum_xyz(mul4(n, n));
-    let factor = reciprocal_length_from_memory(e, squared);
+    let factor = reciprocal_length(e, squared);
     store4(e, out, mul4([factor; 4], n));
 }
 
@@ -1393,11 +1354,12 @@ pub fn sample_quadratic_spline(
 pub fn accumulate_vehicle_impulse(e: &mut Engine, this: Ptr, factor: f32, output: u32) {
     let t = this.addr();
     let data = e.mem.u32(t + 0x1c);
-    let mass = e.mem.f32(data + 0x6c);
-    if mass == 0.0 {
+    let mass = e.mem.u32(data + 0x6c);
+    if f32::from_bits(mass) == 0.0 {
         return;
     }
-    let scalar = ((f64::from(e.mem.f32(t + 0xbc)) * f64::from(mass)) * f64::from(factor)) as f32;
+    let product = x87_mul(x87_load32(e.mem.u32(t + 0xbc)), x87_m32(mass));
+    let scalar = f32::from_bits(x87_store32(x87_mul(product, x87_m32(factor.to_bits()))));
     let first = load4(e, data + 0x30);
     let second = load4(e, data + 0x180);
     let old = load4(e, output + 0x20);

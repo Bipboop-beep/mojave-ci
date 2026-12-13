@@ -1705,7 +1705,7 @@ fn ray_walks_the_node_tree_and_scales_the_distance() {
     .goes_by_address(ray::CALLEES)
     .goes_by_address(&[0x0046_1130, 0x0062_0b80])
     .goes_by_address(&[0x0056_09f0])
-    .goes_by_address(&[0x004a_3d20])
+    .goes_by_address(&[0x004a_3d20, 0x00c7_f690])
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 16, 32, 64, 128, 256, 512,
     ])])
@@ -3378,6 +3378,7 @@ fn hit_target_records_lodges_or_drops_the_arrow() {
         0x0056_0d30,
         0x006f_a820,
         0x00a5_9c60,
+        0x00c7_f690,
     ])
     .goes_by_address(&[0x0056_09f0, 0x005d_43c0])
     .goes_by_address(&[0x004a_3d20, 0x004b_5a20])
