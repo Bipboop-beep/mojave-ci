@@ -2142,7 +2142,7 @@ fn process_lists_construct() {
 fn process_lists_destroy() {
     Diff::new(entry!(0x0096_d290, process_lists::destroy(Ptr)))
         .common()
-        .goes_by_address(&[0x004e_e840, 0x0063_f7b0])
+        .goes_by_address(&[0x0043_b460, 0x004e_e840, 0x0063_f7b0])
         .goes_by_address(&[0x004e_de70, 0x0096_a930, 0x00ec_5fce])
         .inputs(&[])
         .setup(|e, _case| {
@@ -2244,10 +2244,9 @@ fn p2_callees(e: &mut Engine) {
         }
         ret(0)
     });
-    e.register(0x0090_5330, |e, a| {
+    // The list's removal (`00905330`) runs; the node it unlinks goes to `004702f0`.
+    e.register(0x0047_02f0, |e, a| {
         log_words(e, 0x98, a);
-        let value = e.mem.u32(a[1]);
-        remove_value_from_list(e, a[0], value);
         ret(0)
     });
     e.register(0x0086_61e0, |e, a| {
@@ -2634,32 +2633,6 @@ fn process_lists_p2_distance_list_compare() {
     .assert_same();
 }
 
-/// A list with `value` removed from it (the remove stand-in): the head node's contents are
-/// replaced by its successor's when the head goes.
-fn remove_value_from_list(e: &mut Engine, list: u32, value: u32) {
-    let mut node = list;
-    let mut previous = 0u32;
-    while node != 0 && e.mem.u32(node) != 0 {
-        if e.mem.u32(node) == value {
-            let next = e.mem.u32(node + 4);
-            if previous == 0 {
-                if next != 0 {
-                    e.mem.set_u32(node, e.mem.u32(next));
-                    e.mem.set_u32(node + 4, e.mem.u32(next + 4));
-                } else {
-                    e.mem.set_u32(node, 0);
-                    e.mem.set_u32(node + 4, 0);
-                }
-            } else {
-                e.mem.set_u32(previous + 4, next);
-            }
-            return;
-        }
-        previous = node;
-        node = e.mem.u32(node + 4);
-    }
-}
-
 /// The head node of a list dropped (the pop-front stand-in).
 fn pop_front(e: &mut Engine, list: u32) {
     let next = e.mem.u32(list + 4);
@@ -2719,10 +2692,9 @@ fn crime_world(e: &mut Engine, seed: u32) -> u32 {
     });
     e.register(0x0047_eb90, logged::<0xb0>);
     e.register(0x009e_b9a0, logged::<0xb1>);
-    e.register(0x0090_5330, |e, a| {
+    // The list's removal (`00905330`) runs; the node it unlinks goes to `004702f0`.
+    e.register(0x0047_02f0, |e, a| {
         log_words(e, 0x98, a);
-        let value = e.mem.u32(a[1]);
-        remove_value_from_list(e, a[0], value);
         ret(0)
     });
     lists
@@ -4072,10 +4044,9 @@ fn muzzle_flash_callees(e: &mut Engine) {
         log_words(e, 0xe3, a);
         ret(if a[0] == 0 { 0 } else { e.mem.u32(a[0] + 0x20) })
     });
-    e.register(0x0090_5330, |e, a| {
+    // The list's removal (`00905330`) runs; the node it unlinks goes to `004702f0`.
+    e.register(0x0047_02f0, |e, a| {
         log_words(e, 0xe4, a);
-        let value = e.mem.u32(a[1]);
-        remove_value_from_list(e, a[0], value);
         ret(0)
     });
     e.register(0x0040_1000, |e, a| {
@@ -4595,10 +4566,9 @@ fn process_lists_p3_dialog_projectiles_and_crimes() {
         .inputs(&[Input::Of(&SEEDS[..8])])
         .setup(|e, case| {
             let lists = world(e, case.word(0));
-            e.register(0x0090_5330, |e, a| {
+            // The list's removal (`00905330`) runs; the node it unlinks goes to `004702f0`.
+            e.register(0x0047_02f0, |e, a| {
                 log_words(e, 0xe4, a);
-                let value = e.mem.u32(a[1]);
-                remove_value_from_list(e, a[0], value);
                 ret(0)
             });
             e.register(0x00ec_43fb, |e, a| {

@@ -246,19 +246,6 @@ fn base_world(e: &mut Engine, seed: u32) {
         Ret::default()
     });
     e.register(0x006a_7f50, |e, a| ret_f(e.mem.f32(a[0])));
-    e.register(0x009a_4690, |e, a| {
-        let t = a[0];
-        if t >= 0x1_0000 {
-            e.mem.set_u32(t, a[1]);
-            e.mem.set_u32(t + 4, a[2]);
-            if a[6] == 0 {
-                e.mem.set_u32(t + 8, a[3]);
-            }
-            e.mem.set_u32(t + 0xc, a[4]);
-            e.mem.set_u32(t + 0x10, a[5]);
-        }
-        Ret::default()
-    });
 }
 
 fn install_vector_math(e: &mut Engine) {

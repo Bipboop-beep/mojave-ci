@@ -196,15 +196,6 @@ fn cast_if(e: &mut Engine, a: &[u32]) -> Ret {
     }
 }
 
-/// The said-once list's removal: the record's first node unlinked.
-fn unlink(e: &mut Engine, _: &[u32]) -> Ret {
-    let record = e.mem.u32(RECORD_AT);
-    let head = e.mem.u32(record + 0xc);
-    let next = e.mem.u32(head + 4);
-    e.mem.set_u32(record + 0xc, next);
-    ret(0)
-}
-
 /// An object with its own vtable of stand-in slots answering 0.
 fn object(e: &mut Engine) -> u32 {
     let vt = e.mem.alloc(2 * VT_SLOTS);
@@ -293,7 +284,7 @@ fn base(e: &mut Engine) -> Base {
     e.register(0x004b_1480, |_, a| ret_f(a[0]));
     e.register(0x0040_1000, operator_new);
     e.register(0x0065_3270, cast_if);
-    e.register(0x0090_5330, unlink);
+    e.register(0x0047_02f0, |_, _| ret(0));
     e.register(0x0044_dee0, |e, a| {
         e.mem.set_u32(a[0], 0);
         ret(a[0])
@@ -367,6 +358,7 @@ impl Common for Diff {
             .family(&AI_QUERIES)
             .family(&GAME_UPDATE)
             .goes_by_address(BY_ADDRESS)
+            .goes_by_address(&[0x0047_02f0])
     }
 }
 

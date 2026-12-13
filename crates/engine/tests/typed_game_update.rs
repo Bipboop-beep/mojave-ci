@@ -303,13 +303,9 @@ fn script_world(e: &mut Engine) {
         e.mem.set_u32(a[0] + 4, after);
         ret(0)
     });
-    e.register(0x0090_5330, |e, a| {
-        fold(e, HASH, 0x5330, &[a[0], e.mem.u32(a[1])]);
-        let node = e.mem.u32(a[0] + 4);
-        if node != 0 {
-            let after = e.mem.u32(node + 4);
-            e.mem.set_u32(a[0] + 4, after);
-        }
+    // The list's removal (`00905330`) runs; the node it unlinks goes to `004702f0`.
+    e.register(0x0047_02f0, |e, a| {
+        fold(e, HASH, 0x02f0, &[a[0], a[1]]);
         ret(0)
     });
     // A reference's 3D, actor tests, container, inventory, destroyed.
@@ -708,7 +704,7 @@ fn game_update_cell_run_scripts() {
         scripts::cell_run_scripts(u32, u8, u32) -> u8
     ))
     .common()
-    .goes_by_address(&[0x0063_f7b0])
+    .goes_by_address(&[0x0047_02f0, 0x0063_f7b0, 0x0082_56d0, 0x0090_5330])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -3783,6 +3779,7 @@ fn game_update_player_update() {
             let p = player_world(e, case.word(0));
             vec![p, case.word(1)]
         })
+        .goes_by_address(&[0x0094_df80])
         .goes_by_address(NATIVES_BY_ADDRESS)
         .run()
         .assert_same();
@@ -4408,6 +4405,7 @@ fn game_update_player_update_activation() {
             let p = activation_world(e, case.word(0), case.word(1), case.word(2));
             vec![p, 0x3d88_8889]
         })
+        .goes_by_address(&[0x0094_df80])
         .goes_by_address(NATIVES_BY_ADDRESS)
         .run()
         .assert_same();
@@ -4590,6 +4588,7 @@ fn game_update_player_update_waits() {
             let p = wait_world(e, case.word(0), case.word(1));
             vec![p, 0x3d88_8889]
         })
+        .goes_by_address(&[0x0094_df80])
         .goes_by_address(NATIVES_BY_ADDRESS)
         .run()
         .assert_same();
@@ -4785,6 +4784,7 @@ fn game_update_player_update_extenders() {
             let p = pressed_world(e, case.word(0), case.word(1));
             vec![p, 0x3d88_8889]
         })
+        .goes_by_address(&[0x0094_df80])
         .goes_by_address(NATIVES_BY_ADDRESS)
         .run()
         .assert_same();
@@ -4865,6 +4865,7 @@ fn game_update_player_update_asks_the_jg_pre_update_seam() {
             e.on_site_for_test(0x0094_3748, jg_pre_update_seam);
             vec![p, 0x3d88_8889]
         })
+        .goes_by_address(&[0x0094_df80])
         .goes_by_address(NATIVES_BY_ADDRESS)
         .run()
         .assert_same();
@@ -4980,6 +4981,7 @@ fn game_update_player_update_through_its_slot() {
             e.mem.set_u8(PW_CELL + 0x24, 1);
             vec![e.mem.alloc(0x40)]
         })
+        .goes_by_address(&[0x0094_df80])
         .goes_by_address(NATIVES_BY_ADDRESS)
         .run()
         .assert_same();
@@ -5798,6 +5800,7 @@ impl StepsPass for Diff {
             .goes_by_address(PW_OTHER)
             .goes_by_address(&[0x0044_ddc0])
             .goes_by_address(&[0x0049_94f0])
+            .goes_by_address(&[0x0090_5330])
             .goes_by_address(CELL_WORLD_SPACE)
             .ignore_calls(&in_place)
     }

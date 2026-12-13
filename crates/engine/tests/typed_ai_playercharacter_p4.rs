@@ -277,6 +277,7 @@ const CALLEES: &[u32] = &[
     0x0043_d4d0,
     0x0046_4f30,
     0x0047_0000,
+    0x0047_02f0,
     0x0047_4a00,
     0x0047_4a40,
     0x0047_bcf0,
@@ -339,7 +340,6 @@ const CALLEES: &[u32] = &[
     0x0086_7ea0,
     0x008a_8170,
     0x009e_b660,
-    0x0090_5330,
     0x0093_a740,
     0x0095_0340,
     0x0095_0a60,
@@ -349,7 +349,6 @@ const CALLEES: &[u32] = &[
     0x0098_6740,
     0x0098_67d0,
     0x0098_69a0,
-    0x0099_1e80,
     0x009f_1350,
     0x009f_84d0,
     0x00aa_1070,
@@ -407,7 +406,9 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0056_8cb0, |e: &mut Engine, _| {
         ret(e.mem.f32(RADIUS_VALUE).to_bits())
     });
-    e.register(0x0099_1e80, |e: &mut Engine, _| {
+    // `CombatManager::CreateCombatGroup` (`00991e80`) runs; its group constructor answers the
+    // created group.
+    e.register(0x0098_5d10, |e: &mut Engine, _| {
         ret(e.mem.u32(CREATED_GROUP))
     });
     e.register(0x0086_7950, |e: &mut Engine, _| {
@@ -1371,25 +1372,6 @@ fn pc_p4_combat_clean_up() {
         e.register(0x0043_5e00, |e: &mut Engine, a| Ret {
             st0: f64::from(e.mem.f32(a[0])),
             ..Ret::default()
-        });
-        e.register(0x0090_5330, |e: &mut Engine, a| {
-            let value = e.mem.u32(a[1]);
-            let mut node = a[0];
-            while node != 0 && e.mem.u32(node) != 0 {
-                if e.mem.u32(node) == value {
-                    let next = e.mem.u32(node + 4);
-                    if next != 0 {
-                        e.mem.set_u32(node, e.mem.u32(next));
-                        e.mem.set_u32(node + 4, e.mem.u32(next + 4));
-                    } else {
-                        e.mem.set_u32(node, 0);
-                        e.mem.set_u32(node + 4, 0);
-                    }
-                    break;
-                }
-                node = e.mem.u32(node + 4);
-            }
-            ret(0)
         });
         let dialogue = e.mem.alloc(0x10);
         e.mem.set_u32(0x011f_1708, dialogue);
