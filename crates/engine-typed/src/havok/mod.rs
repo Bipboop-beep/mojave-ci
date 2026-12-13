@@ -185,6 +185,7 @@ pub mod run_0061fba0;
 pub(crate) mod sdk;
 pub mod shapes;
 pub mod solver;
+pub mod symmetric_agents;
 pub mod transform_shape;
 pub mod triangle_shape;
 pub mod unary_action;
@@ -1596,5 +1597,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(operations::funcs());
     all.extend(components::funcs());
     all.extend(records::funcs());
+    all.extend(symmetric_agents::funcs());
     all
 }

@@ -28032,3 +28032,6 @@ fn havok_rigid_body_set_shape() {
 
 #[path = "typed_havok/listeners.rs"]
 mod listeners;
+
+#[path = "typed_havok/symmetric_agents.rs"]
+mod symmetric_agents;
