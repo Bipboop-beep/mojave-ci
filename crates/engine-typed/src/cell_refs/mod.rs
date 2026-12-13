@@ -91,6 +91,7 @@ pub mod script;
 pub mod tes;
 pub mod tes_p2;
 pub mod tesland;
+pub mod tesobjectcell;
 
 use crate::{dispatch, draw, game_update, slot_target};
 use engine_core::ptr::Ptr;
@@ -454,6 +455,7 @@ entry!(0x008d_0360, answers_true(u32) -> bool),
     all.extend(refr_lifecycle::funcs());
     all.extend(refr_animation::funcs());
     all.extend(refr_ownership::funcs());
+    all.extend(tesobjectcell::funcs());
     all.extend(destroy::funcs());
     all.extend(fields::funcs());
     all.extend(lifecycle::funcs());
