@@ -239,7 +239,7 @@ fn component_finish_beam(e: &mut Engine, this: Ptr) -> Ptr {
     this
 }
 
-fn component_controller_state(e: &mut Engine, controller: u32) -> u32 {
+pub(super) fn component_controller_state(e: &mut Engine, controller: u32) -> u32 {
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0058_6150,
@@ -248,7 +248,7 @@ fn component_controller_state(e: &mut Engine, controller: u32) -> u32 {
     .addr()
 }
 
-fn component_attacker_of(e: &mut Engine, this: Ptr) -> u32 {
+pub(super) fn component_attacker_of(e: &mut Engine, this: Ptr) -> u32 {
     engine_core::typed_call!(
         super::FAMILY,
         0x0097_ae90,
