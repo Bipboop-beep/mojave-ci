@@ -1918,7 +1918,7 @@ pub fn fn_00c68900(e: &mut Engine, object: Ptr, request: Ptr, callback: u32) {
             while index < e.mem.u16(node + 0xa6) as u32 {
                 let children = e.mem.u32(node + 0xa0);
                 let child = e.mem.u32(children + index * 4);
-                fn_00c68900(e, Ptr::new(child), request, callback);
+                e.call(0x00c6_8900, &engine_core::args![child, request, callback]);
                 index += 1;
             }
         }
@@ -2197,7 +2197,7 @@ pub fn fn_00c68e90(e: &mut Engine, object: Ptr, request: Ptr) {
     let kind = e.mem.u32(request.addr() + 8);
     let callback = e.mem.u32(kind.wrapping_mul(4).wrapping_add(0x011a_fe88));
     if callback != 0 {
-        fn_00c68900(e, object, request, callback);
+        e.call(0x00c6_8900, &engine_core::args![object, request, callback]);
     }
 }
 
@@ -2725,7 +2725,7 @@ fn send_object_request(
         e.mem.set_u32(base + 0x10, word_10);
         let callback = e.mem.u32(REQUEST_CALLBACK_TABLE + kind * 4);
         if callback != 0 {
-            fn_00c68900(e, object, request, callback);
+            e.call(0x00c6_8900, &engine_core::args![object, request, callback]);
         }
         e.mem.u32(base + 0xc)
     }))
@@ -2950,7 +2950,7 @@ pub fn bhk_world_add_objects_and_move_controller(
             e.mem.set_u32(base + 0x18, 1);
             let callback = e.mem.u32(REQUEST_CALLBACK_TABLE);
             if callback != 0 {
-                fn_00c68900(e, other, request, callback);
+                e.call(0x00c6_8900, &engine_core::args![other, request, callback]);
             }
         });
     }
@@ -2988,7 +2988,7 @@ pub fn bhk_world_add_objects(
             e.mem.set_u32(base + 8, 0xa);
             let callback = e.mem.u32(REQUEST_CALLBACK_TABLE + 0xa * 4);
             if callback != 0 {
-                fn_00c68900(e, object, request, callback);
+                e.call(0x00c6_8900, &engine_core::args![object, request, callback]);
             }
         }
         let attach = flag_b != 0 && e.mem.u32(object.addr() + 0x1c) != 0;
@@ -2999,7 +2999,7 @@ pub fn bhk_world_add_objects(
         e.mem.set_u32(base + 0x18, 1);
         let callback = e.mem.u32(REQUEST_CALLBACK_TABLE);
         if callback != 0 {
-            fn_00c68900(e, object, request, callback);
+            e.call(0x00c6_8900, &engine_core::args![object, request, callback]);
         }
     });
     true
@@ -3061,8 +3061,16 @@ pub fn fn_00c6a0b0(e: &mut Engine, object: Ptr, value: u8, flag: u8, skip_check:
 /// in the word at `+0xC`; `cdecl` without `this`, true when it was sent. The
 /// executable's name for it is unknown.
 pub fn fn_00c6a120(e: &mut Engine, object: Ptr, value: f32, flag: u8, skip_check: u8) -> bool {
-    send_object_request(e, object, skip_check, 0xf, flag, x87_quiet_bits(value.to_bits()), 0)
-        .is_some()
+    send_object_request(
+        e,
+        object,
+        skip_check,
+        0xf,
+        flag,
+        x87_quiet_bits(value.to_bits()),
+        0,
+    )
+    .is_some()
 }
 
 // Translated from 00c6a190 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3070,8 +3078,16 @@ pub fn fn_00c6a120(e: &mut Engine, object: Ptr, value: f32, flag: u8, skip_check
 /// `value` in the word at `+0xC`; `cdecl` without `this`, true when it was
 /// sent. The executable's name for it is unknown.
 pub fn fn_00c6a190(e: &mut Engine, object: Ptr, value: f32, flag: u8, skip_check: u8) -> bool {
-    send_object_request(e, object, skip_check, 0x10, flag, x87_quiet_bits(value.to_bits()), 0)
-        .is_some()
+    send_object_request(
+        e,
+        object,
+        skip_check,
+        0x10,
+        flag,
+        x87_quiet_bits(value.to_bits()),
+        0,
+    )
+    .is_some()
 }
 
 // Translated from 00c6a200 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3296,7 +3312,7 @@ pub fn bhk_world_set_debug_display(e: &mut Engine, this: Ptr<BhkWorld>, object: 
             e.mem.set_u32(base + 0xc, flag as u32);
             let callback = e.mem.u32(REQUEST_CALLBACK_TABLE + 6 * 4);
             if callback != 0 {
-                fn_00c68900(e, object, request, callback);
+                e.call(0x00c6_8900, &engine_core::args![object, request, callback]);
             }
         });
     }

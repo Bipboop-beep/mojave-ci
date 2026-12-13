@@ -213,7 +213,9 @@ fn streams(e: &mut Engine, seed: u32) -> (u32, u32) {
 
 fn archive(e: &mut Engine, seed: u32) -> (u32, u32, u32, u32) {
     const SIZES: [u32; 4] = [1, 2, 4, 8];
+    const ARCHIVE_WRITER: u32 = 8;
     let sink = object(e, WORD, &[(0x10, WRITE)], &[]);
+    let next_sink = object(e, WORD, &[(0x10, WRITE)], &[]);
     let stream = object(e, 0x10, &[], &[0, sink, u32::from(seed != 0)]);
     let copy = e.mem.alloc(ARCHIVE_BLOCK);
     e.register_double(WRITE, move |e, a| {
@@ -221,6 +223,7 @@ fn archive(e: &mut Engine, seed: u32) -> (u32, u32, u32, u32) {
             let value = e.mem.u8(a[1] + i);
             e.mem.set_u8(copy + i, value);
         }
+        e.mem.set_u32(stream + ARCHIVE_WRITER, next_sink);
         passed(a[2])
     });
     let position = e.mem.alloc(3 * ARCHIVE_BLOCK);
@@ -245,7 +248,6 @@ fn display_streams_visit_request_targets() {
         display_streams::visit_request_targets(Ptr, Ptr, u32)
     ))
     .goes_by_address(INDIRECT)
-    .translation_calls_plainly(&[0x00c6_8900])
     .inputs(&[Input::Of(SCENARIOS)])
     .setup(|e, c: &Case| {
         let seed = c.word(0);
@@ -262,7 +264,6 @@ fn display_streams_visit_request_targets() {
 fn display_streams_bhk_world_remove_objects() {
     Diff::new(entry!(0x00c6_9ee0, display_streams::bhk_world_remove_objects(Ptr, u8, u8) -> u8))
         .goes_by_address(INDIRECT)
-        .translation_calls_plainly(&[0x00c6_8900])
         .inputs(&[Input::Of(SCENARIOS)])
         .setup(|e, c: &Case| {
             let seed = c.word(0);
@@ -279,7 +280,6 @@ fn display_streams_bhk_world_remove_objects() {
 fn display_streams_bhk_world_update_position() {
     Diff::new(entry!(0x00c6_9f50, display_streams::bhk_world_update_position(Ptr, u8, u8) -> bool))
         .goes_by_address(INDIRECT)
-        .translation_calls_plainly(&[0x00c6_8900])
         .inputs(&[Input::Of(SCENARIOS)])
         .setup(|e, c: &Case| {
             let seed = c.word(0);
@@ -296,7 +296,6 @@ fn display_streams_bhk_world_update_position() {
 fn display_streams_bhk_world_adjust_force_add_count() {
     Diff::new(entry!(0x00c6_9fc0, display_streams::bhk_world_adjust_force_add_count(Ptr, u8, u8, u8) -> bool))
        .goes_by_address(INDIRECT)
-       .translation_calls_plainly(&[0x00c6_8900])
 
        .inputs(&[Input::Of(SCENARIOS),Input::Of(SAMPLES)])
        .setup(|e,c:&Case|{
@@ -313,7 +312,6 @@ fn display_streams_bhk_world_adjust_force_add_count() {
 fn display_streams_set_request_byte() {
     Diff::new(entry!(0x00c6_a040, display_streams::set_request_byte(Ptr, u8, u8, u8) -> bool))
         .goes_by_address(INDIRECT)
-        .translation_calls_plainly(&[0x00c6_8900])
         .inputs(&[Input::Of(SCENARIOS), Input::Of(SAMPLES)])
         .setup(|e, c: &Case| {
             let seed = c.word(0);
@@ -330,7 +328,6 @@ fn display_streams_set_request_byte() {
 fn display_streams_set_secondary_byte() {
     Diff::new(entry!(0x00c6_a0b0, display_streams::set_secondary_byte(Ptr, u8, u8, u8) -> bool))
         .goes_by_address(INDIRECT)
-        .translation_calls_plainly(&[0x00c6_8900])
         .inputs(&[Input::Of(SCENARIOS), Input::Of(SAMPLES)])
         .setup(|e, c: &Case| {
             let seed = c.word(0);
@@ -347,7 +344,6 @@ fn display_streams_set_secondary_byte() {
 fn display_streams_set_primary_float() {
     Diff::new(entry!(0x00c6_a120, display_streams::set_primary_float(Ptr, f32, u8, u8) -> bool))
         .goes_by_address(INDIRECT)
-        .translation_calls_plainly(&[0x00c6_8900])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(SCENARIOS), Input::Of(SAMPLES)])
         .setup(|e, c: &Case| {
@@ -365,7 +361,6 @@ fn display_streams_set_primary_float() {
 fn display_streams_set_secondary_float() {
     Diff::new(entry!(0x00c6_a190, display_streams::set_secondary_float(Ptr, f32, u8, u8) -> bool))
         .goes_by_address(INDIRECT)
-        .translation_calls_plainly(&[0x00c6_8900])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(SCENARIOS), Input::Of(SAMPLES)])
         .setup(|e, c: &Case| {
@@ -385,7 +380,6 @@ fn display_streams_bhk_world_set_disabled() {
         entry!(0x00c6_a200, display_streams::bhk_world_set_disabled(Ptr, u8, u8, u8) -> bool),
     )
     .goes_by_address(INDIRECT)
-    .translation_calls_plainly(&[0x00c6_8900])
     .inputs(&[Input::Of(SCENARIOS), Input::Of(SAMPLES)])
     .setup(|e, c: &Case| {
         let seed = c.word(0);
@@ -402,7 +396,6 @@ fn display_streams_bhk_world_set_disabled() {
 fn display_streams_bhk_world_activate() {
     Diff::new(entry!(0x00c6_a270, display_streams::bhk_world_activate(Ptr, u8, u8, u8) -> bool))
         .goes_by_address(INDIRECT)
-        .translation_calls_plainly(&[0x00c6_8900])
         .inputs(&[Input::Of(SCENARIOS), Input::Of(SAMPLES)])
         .setup(|e, c: &Case| {
             let seed = c.word(0);
@@ -419,7 +412,6 @@ fn display_streams_bhk_world_activate() {
 fn display_streams_bhk_world_kill_havok() {
     Diff::new(entry!(0x00c6_a2e0, display_streams::bhk_world_kill_havok(Ptr, u8, u8) -> bool))
         .goes_by_address(INDIRECT)
-        .translation_calls_plainly(&[0x00c6_8900])
         .inputs(&[Input::Of(SCENARIOS)])
         .setup(|e, c: &Case| {
             let seed = c.word(0);
@@ -438,7 +430,6 @@ fn display_streams_bhk_world_set_motion() {
         entry!(0x00c6_a350, display_streams::bhk_world_set_motion(Ptr, u32, u8, u8, u8) -> bool),
     )
     .goes_by_address(INDIRECT)
-    .translation_calls_plainly(&[0x00c6_8900])
     .inputs(&[Input::Of(SCENARIOS)])
     .setup(|e, c: &Case| {
         let seed = c.word(0);
@@ -455,7 +446,6 @@ fn display_streams_bhk_world_set_motion() {
 fn display_streams_set_request_word() {
     Diff::new(entry!(0x00c6_a3d0, display_streams::set_request_word(Ptr, u32, u8, u8) -> bool))
         .goes_by_address(INDIRECT)
-        .translation_calls_plainly(&[0x00c6_8900])
         .inputs(&[Input::Of(SCENARIOS), Input::Of(SAMPLES)])
         .setup(|e, c: &Case| {
             let seed = c.word(0);
@@ -472,7 +462,6 @@ fn display_streams_set_request_word() {
 fn display_streams_query_request_state() {
     Diff::new(entry!(0x00c6_a440, display_streams::query_request_state(Ptr, u8, u8) -> bool))
         .goes_by_address(INDIRECT)
-        .translation_calls_plainly(&[0x00c6_8900])
         .inputs(&[Input::Of(SCENARIOS)])
         .setup(|e, c: &Case| {
             let seed = c.word(0);
@@ -489,7 +478,6 @@ fn display_streams_query_request_state() {
 fn display_streams_send_word_pair() {
     Diff::new(entry!(0x00c6_a4c0, display_streams::send_word_pair(Ptr, u32, u32, u8, u8) -> bool))
         .goes_by_address(INDIRECT)
-        .translation_calls_plainly(&[0x00c6_8900])
         .inputs(&[Input::Of(SCENARIOS), Input::Of(SAMPLES)])
         .setup(|e, c: &Case| {
             let seed = c.word(0);
@@ -1243,7 +1231,6 @@ fn display_streams_hk_oarchive_write16() {
         display_streams::hk_oarchive_write16(Ptr, u32)
     ))
     .goes_by_address(INDIRECT)
-    .translation_calls_plainly(&[0x00d6_0600])
     .inputs(&[Input::Of(SCENARIOS), Input::Of(SAMPLES)])
     .setup(|e, c: &Case| {
         let seed = c.word(0);
@@ -1263,7 +1250,6 @@ fn display_streams_hk_oarchive_write16u() {
         display_streams::hk_oarchive_write16u(Ptr, u32)
     ))
     .goes_by_address(INDIRECT)
-    .translation_calls_plainly(&[0x00d6_0600])
     .inputs(&[Input::Of(SCENARIOS), Input::Of(SAMPLES)])
     .setup(|e, c: &Case| {
         let seed = c.word(0);
@@ -1283,7 +1269,6 @@ fn display_streams_hk_oarchive_write32() {
         display_streams::hk_oarchive_write32(Ptr, u32)
     ))
     .goes_by_address(INDIRECT)
-    .translation_calls_plainly(&[0x00d6_0600])
     .inputs(&[Input::Of(SCENARIOS), Input::Of(SAMPLES)])
     .setup(|e, c: &Case| {
         let seed = c.word(0);
@@ -1303,7 +1288,6 @@ fn display_streams_hk_oarchive_write32u() {
         display_streams::hk_oarchive_write32u(Ptr, u32)
     ))
     .goes_by_address(INDIRECT)
-    .translation_calls_plainly(&[0x00d6_0600])
     .inputs(&[Input::Of(SCENARIOS), Input::Of(SAMPLES)])
     .setup(|e, c: &Case| {
         let seed = c.word(0);
@@ -1323,7 +1307,6 @@ fn display_streams_hk_oarchive_write64u() {
         display_streams::hk_oarchive_write64u(Ptr, u64)
     ))
     .goes_by_address(INDIRECT)
-    .translation_calls_plainly(&[0x00d6_0600])
     .inputs(&[Input::Of(SCENARIOS), Input::Of(SAMPLES)])
     .setup(|e, c: &Case| {
         let seed = c.word(0);
@@ -1343,7 +1326,6 @@ fn display_streams_hk_oarchive_write_float32() {
         display_streams::hk_oarchive_write_float32(Ptr, u32)
     ))
     .goes_by_address(INDIRECT)
-    .translation_calls_plainly(&[0x00d6_0600])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(SCENARIOS), Input::Of(SAMPLES)])
     .setup(|e, c: &Case| {

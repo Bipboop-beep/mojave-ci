@@ -64,8 +64,6 @@ const CONTAINER_HAS_OBJECTS: u32 = 0x004c_ffe0;
 const INVENTORY_CHANGES_REMOVE_GOLD: u32 = 0x004c_b4b0;
 /// `InventoryChanges::GetInventoryItem`.
 const GET_INVENTORY_ITEM: u32 = 0x004d_0650;
-/// `bhkWorld::Activate` (cdecl).
-const BHK_WORLD_ACTIVATE: u32 = 0x00c6_a270;
 /// `GarbageCollector::Add` (cdecl).
 const GARBAGE_COLLECTOR_ADD: u32 = 0x0086_7f90;
 /// `TESObjectCELL::RemoveReference`.
@@ -294,7 +292,17 @@ pub fn actor_has_objects(
 // Typed from 00892460
 pub fn actor_remove_picked_up_object_from_world(e: &mut Engine, refr: Ptr, delete_it: u8) {
     let world = e.vcall(refr.addr(), 0x1d0, &args![]).u32();
-    e.call(BHK_WORLD_ACTIVATE, &args![world, 1u32, 1u32, 0u32]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_a270,
+        crate::havok::display_streams::bhk_world_activate(
+            e,
+            crate::word_as(world),
+            crate::word_as(1u32),
+            crate::word_as(1u32),
+            crate::word_as(0u32)
+        )
+    );
     if delete_it == 0 {
         engine_core::typed_call!(
             crate::refr_3d::FAMILY,
@@ -7724,9 +7732,6 @@ const PROCESS_SLOT_630: u32 = 0x630;
 const CONTROLLER_START_HIGH: u32 = 0x0097_da50;
 /// Combat controller start for the other process levels (`0097e4b0`).
 const CONTROLLER_START_OTHER: u32 = 0x0097_e4b0;
-/// `bhkWorld::SetMotion` (Xbox PDB), cdecl: the world object (from `Actor`
-/// slot `0x1d0`) and four flags.
-const BHK_WORLD_SET_MOTION: u32 = 0x00c6_a350;
 /// `Actor` virtual slot `0x1d0` (no arguments).
 const ACTOR_SLOT_1D0: u32 = 0x1d0;
 /// `Actor` virtual slot `0xc4` (`MobileObject::SetDelete`, Xbox PDB).
@@ -7840,7 +7845,18 @@ pub fn actor_resurrect(
         });
         e.vcall(this.addr(), ACTOR_SLOT_INIT_HAVOK, &args![]);
         let world = e.vcall(this.addr(), ACTOR_SLOT_1D0, &args![]).u32();
-        e.call(BHK_WORLD_SET_MOTION, &args![world, 1u32, 1u32, 0u32, 1u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_a350,
+            crate::havok::display_streams::bhk_world_set_motion(
+                e,
+                crate::word_as(world),
+                crate::word_as(1u32),
+                crate::word_as(1u32),
+                crate::word_as(0u32),
+                crate::word_as(1u32)
+            )
+        );
         if process != 0 {
             e.vcall(process, PROCESS_SLOT_410, &args![3u32]);
         }
@@ -11586,7 +11602,18 @@ fn apply_death_impulse(
             dispatch::math::normalize(e, word_as(direction))
         );
     }
-    e.call(BHK_WORLD_SET_MOTION, &args![node, 1u32, 1u32, 1u32, 1u32]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_a350,
+        crate::havok::display_streams::bhk_world_set_motion(
+            e,
+            crate::word_as(node),
+            crate::word_as(1u32),
+            crate::word_as(1u32),
+            crate::word_as(1u32),
+            crate::word_as(1u32)
+        )
+    );
     let zero = 0.0f32;
     typed_call!(
         game_update::FAMILY,

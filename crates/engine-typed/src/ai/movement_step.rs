@@ -677,7 +677,18 @@ fn resync_collision(e: &mut Engine, actor: u32, skeleton: u32, key: u32, second:
         )
     });
     if !in_world {
-        e.call(0x00c6_a350, &args![collision, 1u32, 1u32, 1u32, 1u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_a350,
+            crate::havok::display_streams::bhk_world_set_motion(
+                e,
+                crate::word_as(collision),
+                crate::word_as(1u32),
+                crate::word_as(1u32),
+                crate::word_as(1u32),
+                crate::word_as(1u32)
+            )
+        );
         let word = e.vcall(body, 0x94, &[]).u32();
         let made = e.call(0x0062_1480, &args![word]).u32();
         e.call(0x00c8_dac0, &args![body, made]);

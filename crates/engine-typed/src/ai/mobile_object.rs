@@ -1724,7 +1724,16 @@ pub fn release_havok(e: &mut Engine, this: Ptr) -> u8 {
     let mut result = e.vcall(object, 0x2a0, &[]).u8();
     let node = loaded_3d(e, object);
     if node != 0 {
-        e.call(0x00c6_9ee0, &args![node, 1u32, 0u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_9ee0,
+            crate::havok::display_streams::bhk_world_remove_objects(
+                e,
+                crate::word_as(node),
+                crate::word_as(1u32),
+                crate::word_as(0u32)
+            )
+        );
         result |= 1;
     }
     result
@@ -1832,7 +1841,16 @@ pub fn sync_controller_world(e: &mut Engine, this: Ptr, _unused: u32) {
         }
         let changed = old_world != world;
         if changed && old_world != 0 {
-            e.call(0x00c6_9ee0, &args![node, 1u32, 0u32]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_9ee0,
+                crate::havok::display_streams::bhk_world_remove_objects(
+                    e,
+                    crate::word_as(node),
+                    crate::word_as(1u32),
+                    crate::word_as(0u32)
+                )
+            );
         }
         if world == 0 {
             return;
@@ -1863,7 +1881,16 @@ pub fn sync_controller_world(e: &mut Engine, this: Ptr, _unused: u32) {
                 e.call(0x00c6_b540, &args![world, 0u32]);
             }
         } else {
-            e.call(0x00c6_9f50, &args![node, 1u32, 0u32]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_9f50,
+                crate::havok::display_streams::bhk_world_update_position(
+                    e,
+                    crate::word_as(node),
+                    crate::word_as(1u32),
+                    crate::word_as(0u32)
+                )
+            );
         }
         if actor {
             let ragdoll = e.mem.u32(at(object, 0xac));

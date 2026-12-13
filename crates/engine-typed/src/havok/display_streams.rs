@@ -87,7 +87,11 @@ fn send_object_request(
         e.mem.set_u32(base + REQUEST_EXTRA, word_10);
         let callback = e.mem.u32(REQUEST_CALLBACK_TABLE + kind * WORD);
         if callback != 0 {
-            typed_call!(crate::havok::FAMILY, 0x00c6_8900, crate::havok::display_streams::visit_request_targets(e, object, request, callback); inline);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_8900,
+                crate::havok::display_streams::visit_request_targets(e, object, request, callback)
+            );
         }
         e.mem.u32(base + REQUEST_VALUE)
     }))
@@ -136,7 +140,11 @@ fn format_and_write(e: &mut Engine, this: Ptr, format: u32, words: &[u32]) -> Pt
 fn write_one(e: &mut Engine, this: Ptr, value: u64, size: i32) {
     e.with_stack(8, |e, slot| {
         e.mem.set_u64(slot.addr(), value);
-        typed_call!(crate::havok::FAMILY, 0x00d6_0600, crate::havok::display_streams::hk_oarchive_write_array_generic(e, this, slot, size, 1); inline);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00d6_0600,
+            crate::havok::display_streams::hk_oarchive_write_array_generic(e, this, slot, size, 1)
+        );
     });
 }
 
@@ -182,7 +190,16 @@ pub fn visit_request_targets(e: &mut Engine, object: Ptr, request: Ptr, callback
             while index < e.mem.u16(node + NODE_COUNT) as u32 {
                 let children = e.mem.u32(node + NODE_CHILDREN);
                 let child = e.mem.u32(children + index * WORD);
-                typed_call!(crate::havok::FAMILY, 0x00c6_8900, crate::havok::display_streams::visit_request_targets(e, Ptr::new(child), request, callback); inline);
+                typed_call!(
+                    crate::havok::FAMILY,
+                    0x00c6_8900,
+                    crate::havok::display_streams::visit_request_targets(
+                        e,
+                        Ptr::new(child),
+                        request,
+                        callback
+                    )
+                );
                 index += 1;
             }
         }
@@ -807,8 +824,8 @@ pub fn hk_oarchive_write_array_generic(
     size: i32,
     count: i32,
 ) {
-    let writer = e.mem.u32(this.addr() + ARCHIVE_WRITER);
     if e.mem.u8(this.addr() + ARCHIVE_SWAPS) == 0 {
+        let writer = e.mem.u32(this.addr() + ARCHIVE_WRITER);
         e.vcall(writer, WRITER_SEND, &args![data, size.wrapping_mul(count)]);
         return;
     }
@@ -838,6 +855,8 @@ pub fn hk_oarchive_write_array_generic(
                 )
             );
             swap_elements(e, buffer.addr(), size, chunk_count);
+            // 00d60772 reads the writer from `this` again for every block.
+            let writer = e.mem.u32(this.addr() + ARCHIVE_WRITER);
             e.vcall(writer, WRITER_SEND, &args![buffer, chunk_bytes]);
         });
         source = source.wrapping_add(chunk_bytes as u32);
