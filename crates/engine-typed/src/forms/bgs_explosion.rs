@@ -86,8 +86,6 @@ const ENCHANTABLE_INIT_ITEM: u32 = 0x0048_3210;
 /// `TESModel::LoadModelChunk`.
 const MODEL_LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 const FILE_GET_CHUNK_BYTES: u32 = 0x0047_2890;
-/// Queues a model for loading.
-const QUEUE_MODEL: u32 = 0x0044_3d30;
 /// `ModelLoader::LoadFile`.
 const MODEL_LOADER_LOAD_FILE: u32 = 0x0044_7080;
 /// The impact data set's material index and its entry.
@@ -929,9 +927,20 @@ pub fn queue_files(e: &mut Engine, this: Ptr, first: u32, second: u32) {
             crate::cell_refs::tes_p2::fn_0045c6b0(e, crate::word_as(explosion))
         );
         let loader = e.global::<u32>(MODEL_LOADER);
-        e.call(
-            QUEUE_MODEL,
-            &args![loader, model, first, second, multiplier, 1u32, 0u32, 0u32],
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_3d30,
+            crate::cell_refs::reference_queries::model_loader_queue_model(
+                e,
+                crate::word_as(loader),
+                crate::word_as(model),
+                crate::word_as(first),
+                crate::word_as(second),
+                crate::word_as(multiplier),
+                crate::word_as(1u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
         );
     }
     // `Data.pImpactDataSet`, at +0x2C of the component.
@@ -959,18 +968,20 @@ pub fn queue_files(e: &mut Engine, this: Ptr, first: u32, second: u32) {
                 crate::cell_refs::tes_p2::fn_0045c6b0(e, crate::word_as(explosion))
             );
             let loader = e.global::<u32>(MODEL_LOADER);
-            e.call(
-                QUEUE_MODEL,
-                &args![
-                    loader,
-                    shared_model,
-                    first,
-                    second,
-                    multiplier,
-                    1u32,
-                    0u32,
-                    0u32
-                ],
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_3d30,
+                crate::cell_refs::reference_queries::model_loader_queue_model(
+                    e,
+                    crate::word_as(loader),
+                    crate::word_as(shared_model),
+                    crate::word_as(first),
+                    crate::word_as(second),
+                    crate::word_as(multiplier),
+                    crate::word_as(1u32),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32)
+                )
             );
         }
     }

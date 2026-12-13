@@ -3513,7 +3513,7 @@ pub(crate) fn attach_child(e: &mut Engine, parent: Ptr, child: Ptr) {
 /// What `Load3D` does to a new node before it gets its flag: the two flag
 /// setters, in this order.
 pub(crate) fn prepare_node(e: &mut Engine, node: Ptr) {
-    fn_00546780(e, node, 1);
+    e.inline_helper().call(0x0054_6780, &args![node, 1u8]);
     e.call(0x0054_67c0, &engine_core::args![node, true]);
 }
 
@@ -3651,7 +3651,7 @@ pub fn tes_object_cell_load_3d(e: &mut Engine, this: Ptr<TESObjectCELL>) -> Ptr 
         e.call(NODE_SET_TRANSLATION, &args![root, ZERO_VECTOR]);
         e.call(NODE_SET_ROTATION, &args![root, IDENTITY_MATRIX]);
         e.call(0x0054_67c0, &engine_core::args![root, true]);
-        fn_00546780(e, root, 1);
+        e.inline_helper().call(0x0054_6780, &args![root, 1u8]);
         // Child 0.
         let node = new_ni_node(e);
         prepare_node(e, node);

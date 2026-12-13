@@ -36,10 +36,8 @@ const CELL_INIT_STATICS: u32 = 0x0054_1b80;
 const CELL_STATICS_TEARDOWN: u32 = 0x0054_1c00;
 const KILL_ALL_FLAG_OWNER: u32 = 0x011c_3f2c;
 const RETURN_RENDERED_TEXTURE: u32 = 0x00b6_da10;
-const CELL_MOVE_EXTERIOR_WORLD: u32 = 0x0055_46a0;
 const CELL_ATTACH_TO_WORLD: u32 = 0x0055_2970;
 const CELL_GET_LAND: u32 = 0x0054_6fb0;
-const CELL_FUNCTION_5535F0: u32 = 0x0055_35f0;
 const LAND_INIT_DISTANT_TEXTURE_BLENDING: u32 = 0x0054_00e0;
 const LAND_FUNCTION_53FA40: u32 = 0x0053_fa40;
 const CELL_FUNCTION_5549D0: u32 = 0x0055_49d0;
@@ -203,9 +201,13 @@ pub fn grid_cell_array_set_center(e: &mut Engine, this: u32, x: i32, y: i32) -> 
             y.wrapping_shl(12) as f32,
         );
         e.mem.set_f32(this.wrapping_add(WORLD_CENTER + 8), 0.0);
-        e.call(
-            CELL_MOVE_EXTERIOR_WORLD,
-            &args![this.wrapping_add(WORLD_CENTER)],
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_46a0,
+            crate::cell_refs::reference_queries::tes_object_cell_move_exterior_world(
+                e,
+                crate::word_as(this.wrapping_add(WORLD_CENTER))
+            )
         );
         e.mem.set_u8(this.wrapping_add(LAND_ATTACHED), 0);
     }
@@ -291,7 +293,14 @@ pub fn fn_004ba7d0(e: &mut Engine, this: u32) {
                         0x0053_74f0,
                         crate::cell_refs::tesland::fn_005374f0(e, crate::word_as(land))
                     );
-                    e.call(CELL_FUNCTION_5535F0, &args![cell]);
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0055_35f0,
+                        crate::cell_refs::reference_queries::tesobjectcell_update_cell_havok_world(
+                            e,
+                            crate::word_as(cell)
+                        )
+                    );
                 }
             }
         }

@@ -574,7 +574,15 @@ fn unload_old_3d(e: &mut Engine, f: &Frame, me: u32, actor: u32, old: u32) {
         0x0057_2a50,
         crate::refr_3d::queries::tes_object_refr_kill_light(e, crate::word_as(me), 0u8)
     );
-    e.call(0x0057_2e50, &args![me, 0u32]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_2e50,
+        crate::cell_refs::reference_queries::tes_object_refr_set_animation(
+            e,
+            crate::word_as(me),
+            crate::word_as(0u32)
+        )
+    );
     if actor != 0 {
         typed_call!(
             FAMILY,

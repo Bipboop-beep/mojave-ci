@@ -2326,7 +2326,7 @@ pub fn update_cell_seen_data(e: &mut Engine, this: u32, position: u32) {
         }
         let rotation = e.call(0x0055_5ad0, &args![cell]).f64();
         if rotation != e.global::<f64>(ZERO) {
-            e.call(0x0055_5b10, &args![cell, position, local_position, 1u32]);
+            typed_call!(crate::cell_refs::FAMILY, 0x0055_5b10, crate::cell_refs::reference_queries::tes_object_cell_adjust_coord_for_north_rotation(e, crate::word_as(cell), crate::word_as(position), crate::word_as(local_position), crate::word_as(1u32)));
             typed_call!(
                 crate::dispatch::FAMILY,
                 0x0040_1050,

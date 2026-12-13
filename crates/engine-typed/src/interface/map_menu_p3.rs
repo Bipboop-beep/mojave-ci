@@ -286,7 +286,6 @@ const SET_PLAYER_MAP_MARKER: u32 = 0x0095_2e60;
 const ALLOCATE: u32 = 0x0040_1000;
 const BS_STRISTR: u32 = 0x004b_75a0;
 const ADJUST_MAP_MARKER_COORD: u32 = 0x0058_8e40;
-const ADJUST_FOR_NORTH_ROTATION: u32 = 0x0055_5b10;
 const QUEST_TARGET_GET_REFERENCE: u32 = 0x0061_01b0;
 const OBJECTIVE_TARGETS: u32 = 0x007d_6bb0;
 const FONT_CALCULATE_STRING_DIMENSIONS: u32 = 0x00a1_b020;
@@ -317,7 +316,6 @@ const MENU_RENDER_TEMPLATE: u32 = 0x00a1_ddb0;
 const LIST_ADD_TAIL: u32 = 0x0090_5820;
 const REFR_GET_INTERIOR: u32 = 0x0057_5d10;
 const LOCAL_MAP_READY: u32 = 0x0076_b610;
-const REFERENCE_SKIPPED_B: u32 = 0x0057_b4b0;
 const CELL_GET_SEEN_VALUE: u32 = 0x0055_6870;
 const REFERENCE_TELEPORT: u32 = 0x0056_8e50;
 const CHILD_LIST_REMOVE: u32 = 0x0057_c730;
@@ -2568,10 +2566,7 @@ pub fn map_menu_update_local_map(e: &mut Engine, this: Ptr) {
             set_point_at(e, original, position);
             set_point_at(e, rotated, position);
             let north = field(e, at, NORTH_CELL);
-            e.call(
-                ADJUST_FOR_NORTH_ROTATION,
-                &args![north, original, rotated, 1u32],
-            );
+            typed_call!(crate::cell_refs::FAMILY, 0x0055_5b10, crate::cell_refs::reference_queries::tes_object_cell_adjust_coord_for_north_rotation(e, crate::word_as(north), crate::word_as(original), crate::word_as(rotated), crate::word_as(1u32)));
             [e.mem.u32(rotated), e.mem.u32(rotated.wrapping_add(4))]
         });
         let column = local_grid_cell(e, rotated[0], 0x800);
@@ -2656,8 +2651,14 @@ fn add_door_marker(e: &mut Engine, at: u32, reference: u32) {
         crate::forms::FAMILY,
         0x0047_7ba0,
         crate::forms::fields::test_bit_23_at_8(e, crate::word_as(reference))
-    ) || e.call(REFERENCE_SKIPPED_B, &args![reference]).bool()
-        || door == 0
+    ) || typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_b4b0,
+        crate::cell_refs::reference_queries::tesobjectrefr_test_argument_2(
+            e,
+            crate::word_as(reference)
+        )
+    ) || door == 0
         || typed_call!(
             crate::forms::FAMILY,
             0x0051_7fd0,
@@ -2673,7 +2674,7 @@ fn add_door_marker(e: &mut Engine, at: u32, reference: u32) {
         set_point_at(e, point, position);
         let north = field(e, at, NORTH_CELL);
         if north != 0 {
-            e.call(ADJUST_FOR_NORTH_ROTATION, &args![north, point, point, 1u32]);
+            typed_call!(crate::cell_refs::FAMILY, 0x0055_5b10, crate::cell_refs::reference_queries::tes_object_cell_adjust_coord_for_north_rotation(e, crate::word_as(north), crate::word_as(point), crate::word_as(point), crate::word_as(1u32)));
         }
         let mut alpha = float_constant(e, FULL_ALPHA_FLOAT);
         let [x, y, z] = point_at(e, point);
@@ -2790,7 +2791,7 @@ fn tracked_map_position(e: &mut Engine, at: u32, reference: u32) -> (u32, u32) {
         set_point_at(e, world, position);
         let north = field(e, at, NORTH_CELL);
         if north != 0 {
-            e.call(ADJUST_FOR_NORTH_ROTATION, &args![north, world, world, 1u32]);
+            typed_call!(crate::cell_refs::FAMILY, 0x0055_5b10, crate::cell_refs::reference_queries::tes_object_cell_adjust_coord_for_north_rotation(e, crate::word_as(north), crate::word_as(world), crate::word_as(world), crate::word_as(1u32)));
         }
         let space = e.call(REFR_GET_WORLD_SPACE, &args![reference]).u32();
         let [x, y, z] = point_at(e, world);
@@ -2977,7 +2978,7 @@ fn label_position(e: &mut Engine, at: u32, tracked: u32) -> (u32, u32) {
         set_point_at(e, world, position);
         let north = field(e, at, NORTH_CELL);
         if north != 0 {
-            e.call(ADJUST_FOR_NORTH_ROTATION, &args![north, world, world, 1u32]);
+            typed_call!(crate::cell_refs::FAMILY, 0x0055_5b10, crate::cell_refs::reference_queries::tes_object_cell_adjust_coord_for_north_rotation(e, crate::word_as(north), crate::word_as(world), crate::word_as(world), crate::word_as(1u32)));
         }
         let space = e.call(REFR_GET_WORLD_SPACE, &args![tracked]).u32();
         let [x, y, z] = point_at(e, world);
@@ -3872,9 +3873,16 @@ fn interior_texture(e: &mut Engine, position: u32, cell: u32, side: i32, offsets
     let texture = position.wrapping_add(0x34);
     let point = point_at(e, position);
     set_point_at(e, rotated, point);
-    e.call(
-        ADJUST_FOR_NORTH_ROTATION,
-        &args![cell, position, rotated, 1u32],
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_5b10,
+        crate::cell_refs::reference_queries::tes_object_cell_adjust_coord_for_north_rotation(
+            e,
+            crate::word_as(cell),
+            crate::word_as(position),
+            crate::word_as(rotated),
+            crate::word_as(1u32)
+        )
     );
     let x = float_to_int(e, e.mem.u32(rotated));
     let cell_x = x.wrapping_sub(0x800) >> 0xc;

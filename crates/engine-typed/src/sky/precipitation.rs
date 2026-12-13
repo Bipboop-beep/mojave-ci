@@ -38,7 +38,6 @@ const PRECIP_ACCUMULATOR: u32 = 0x011a_e5d0;
 /// find and after-load calls (`004472a0`, `0045a5e0`), and the `NiPointer` assignment
 /// from another pointer (`006e5cc0`).
 const MODEL_LOADER: u32 = 0x011c_3b3c;
-const MODEL_LOADER_QUEUE_MODEL: u32 = 0x0044_4040;
 const MODEL_LOADER_LOAD_FILE: u32 = 0x0044_7080;
 const MODEL_LOADER_FIND_MODEL: u32 = 0x0044_72a0;
 const STRING_COMPARE: u32 = 0x0040_4dc0;
@@ -389,9 +388,20 @@ pub fn precipitation_load(e: &mut Engine, this: Ptr<Precipitation>, model: Ptr) 
     {
         let path = e.vcall(model.addr(), SLOT_MODEL_PATH, &args![]).u32();
         let loader = e.global::<u32>(MODEL_LOADER);
-        e.call(
-            MODEL_LOADER_QUEUE_MODEL,
-            &args![loader, path, 0u32, 0u32, 0u32, 0u32, 0u32, 0u32],
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_4040,
+            crate::cell_refs::reference_queries::model_loader_queue_model_by_name(
+                e,
+                crate::word_as(loader),
+                crate::word_as(path),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
         );
         e.set(this, Precipitation::pQueuedModel, model.addr());
     } else {

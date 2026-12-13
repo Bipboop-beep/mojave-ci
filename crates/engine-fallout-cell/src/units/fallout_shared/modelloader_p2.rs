@@ -1656,7 +1656,7 @@ pub fn queued_character_queue_models(e: &mut Engine, this: Ptr<QueuedCharacter>)
                 0u32
             ],
         );
-        queued_actor_queue_models(e, this.cast());
+        e.inline_helper().call(0x0044_12e0, &args![this]);
     });
 }
 
@@ -1847,7 +1847,7 @@ pub fn queued_creature_queue_models(e: &mut Engine, this: Ptr<QueuedReference>) 
             MODEL_LOADER_QUEUE_CREATURE_PARTS,
             &args![loader, animation_data, priority, this, reference],
         );
-        queued_actor_queue_models(e, this);
+        e.inline_helper().call(0x0044_12e0, &args![this]);
     });
 }
 
@@ -1906,7 +1906,7 @@ pub fn queued_player_queue_models(e: &mut Engine, this: Ptr<QueuedCharacter>) {
         let priority = task_priority(e, this.cast());
         let player = e.global::<u32>(SPECIAL_REFERENCE);
         e.call(PLAYER_QUEUE_FILES, &args![player, priority, this]);
-        queued_character_queue_models(e, this);
+        e.inline_helper().call(0x0044_1560, &args![this]);
     });
 }
 
@@ -3783,7 +3783,10 @@ pub fn fn_00444d40(
     reference: Ptr,
 ) {
     with_task_pointer(e, 0, |e, holder| {
-        fn_00444dc0(e, this, form, holder, priority, parent, reference);
+        e.inline_helper().call(
+            0x0044_4dc0,
+            &args![this, form, holder, priority, parent, reference],
+        );
     });
 }
 
@@ -4127,7 +4130,8 @@ pub fn model_loader_cancel_references_for_cell(e: &mut Engine, this: Ptr<ModelLo
                     if found {
                         let found_reference = e.mem.u32(reference.addr());
                         if e.call(REFERENCE_CELL, &args![found_reference]).u32() == cell.addr() {
-                            model_loader_cancel_reference(e, this, Ptr::new(found_reference));
+                            e.inline_helper()
+                                .call(0x0044_5570, &args![this, found_reference]);
                         }
                     }
                 });

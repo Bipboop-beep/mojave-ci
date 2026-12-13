@@ -41,10 +41,6 @@ const RTTI_TES_VALUE_FORM: u32 = 0x0118_6b6c;
 const GET_REFERENCE_NAME: u32 = 0x0055_d520;
 /// `ModelLoader::FindModel` (Xbox PDB), `thiscall` on the model loader (`path, key slot`): `AL`.
 const MODEL_LOADER_FIND_MODEL: u32 = 0x0044_72a0;
-/// `ModelLoader::QueueModel` (Xbox PDB), `thiscall` (`path, 5, 0, 0, 1, 0, 0`).
-const MODEL_LOADER_QUEUE_MODEL: u32 = 0x0044_4040;
-/// Method of the cell unit (`00546b10`, `thiscall`, `-1, 0`).
-const CELL_UPDATE: u32 = 0x0054_6b10;
 
 /// `cdecl` (`p, q, r, s, v`), result in `ST0`: `((v - r) / (s - r)) * (q - p) + p`.
 const LERP: u32 = 0x004b_3ab0;
@@ -427,9 +423,20 @@ pub fn script_preload_magic_effect(e: &mut Engine, a: ScriptArgs) -> bool {
             .bool()
         {
             let path = e.vcall(model, MODEL_PATH_SLOT, &args![]).u32();
-            e.call(
-                MODEL_LOADER_QUEUE_MODEL,
-                &args![loader, path, 5u32, 0u32, 0u32, 1u32, 0u32, 0u32],
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_4040,
+                crate::cell_refs::reference_queries::model_loader_queue_model_by_name(
+                    e,
+                    crate::word_as(loader),
+                    crate::word_as(path),
+                    crate::word_as(5u32),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(1u32),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32)
+                )
             );
         }
         typed_call!(
@@ -478,7 +485,16 @@ pub fn fn_005d24a0(e: &mut Engine, a: ScriptArgs) -> bool {
         return false;
     };
     if object != 0 {
-        e.call(CELL_UPDATE, &args![object, 0xffff_ffffu32, 0u32]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_6b10,
+            crate::cell_refs::reference_queries::tes_object_cell_set_detach_time(
+                e,
+                crate::word_as(object),
+                crate::word_as(0xffff_ffffu32),
+                crate::word_as(0u32)
+            )
+        );
     }
     true
 }

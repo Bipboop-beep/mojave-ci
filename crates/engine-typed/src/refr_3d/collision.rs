@@ -565,7 +565,15 @@ pub fn fn_0056f700(e: &mut Engine, this: Ptr) {
             0x0056_51e0,
             crate::forms::fallout_shared::form_flag_80000(e, crate::word_as(me))
         ))
-        && !e.call(0x0044_5750, &args![model_loader(e), me]).bool()
+        && typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_5750,
+            crate::cell_refs::reference_queries::model_loader_has_queued_reference(
+                e,
+                crate::word_as(model_loader(e)),
+                crate::word_as(me)
+            )
+        ) == 0
         && !typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, me))
         && !saving_other
     {

@@ -6718,7 +6718,15 @@ pub fn processlists_update_3d_after_resting(e: &mut Engine, this: Ptr) {
             }
             let navigator: u32 = e.global(0x011c_3b3c);
             if e.vcall(actor, SLOT_GET_NODE, &[]).u32() == 0
-                && !e.call(0x0044_5750, &args![navigator, actor]).bool()
+                && typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0044_5750,
+                    crate::cell_refs::reference_queries::model_loader_has_queued_reference(
+                        e,
+                        crate::word_as(navigator),
+                        crate::word_as(actor)
+                    )
+                ) == 0
                 && !typed_call!(leaf::FAMILY, 0x0044_0da0, leaf::form_flag_800(e, actor))
                 && !typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, actor))
                 && typed_call!(

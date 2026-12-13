@@ -71,8 +71,6 @@ const FRIEND_HITS_INIT: u32 = 0x0043_5c40;
 const SAVED_ANIMATION_INIT: u32 = 0x0043_5a60;
 const SAVED_HAVOK_DATA_INIT: u32 = 0x0043_5b50;
 
-/// The friend hits' `AddHit` and `GetHitCount` (`thiscall(extra)`).
-const FRIEND_HITS_ADD_HIT: u32 = 0x0043_5d40;
 /// `NiPointer<T>::operator=(T*)` (`thiscall(at, object)`).
 const NI_POINTER_ASSIGN: u32 = 0x0066_b0d0;
 /// `SaveGameWarning` (`cdecl(message)`), its two messages, and `ExtraSavedAnimation::DeleteBuffer`
@@ -664,7 +662,11 @@ pub fn add_friend_hit(e: &mut Engine, this: u32) -> u32 {
         }
         extra => extra,
     };
-    e.call(FRIEND_HITS_ADD_HIT, &args![extra]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_5d40,
+        crate::cell_refs::reference_queries::extra_friend_hits_add_hit(e, crate::word_as(extra))
+    );
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_5e20,

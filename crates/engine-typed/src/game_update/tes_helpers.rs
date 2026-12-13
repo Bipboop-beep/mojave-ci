@@ -75,7 +75,6 @@ pub(super) const LISTED_CELLS_SETTING: u32 = 0x011c_3e38;
 const GRIDS_TO_LOAD: u32 = 0x011c_63cc;
 pub(super) const TES_CELLS_38: u32 = 0x38;
 pub(super) const TES_CELLS_3C: u32 = 0x3c;
-const CELL_TOGGLE: u32 = 0x0055_7990;
 
 fn setting(e: &Engine, setting: u32) -> u32 {
     e.mem.u32(setting.wrapping_add(SETTING_VALUE))
@@ -455,7 +454,16 @@ pub fn show_kind(e: &mut Engine, this: Ptr, kind: i32, on: u8, everything: u8) {
         };
         if cell != 0 && (0..=KIND_LAST).contains(&kind) {
             hide_cell_node(e, cell, kind, hide);
-            e.call(CELL_TOGGLE, &args![cell, u32::from(hide), kind]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0055_7990,
+                crate::cell_refs::reference_queries::tesobjectcell_invoke_cell_child_node(
+                    e,
+                    crate::word_as(cell),
+                    crate::word_as(u32::from(hide)),
+                    crate::word_as(kind)
+                )
+            );
         }
         index += 1;
     }

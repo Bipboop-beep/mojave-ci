@@ -116,7 +116,6 @@ const EXCLUDED_DOOR: u32 = 0x011c_a258;
 const ARRAY_APPEND: u32 = 0x007c_b2e0;
 const LIST_INSERT_FRONT: u32 = 0x005a_e3d0;
 const GAME_TIME: u32 = 0x011d_e7b8;
-const CELL_SET_DETACH_TIME: u32 = 0x0054_6b10;
 const DETACHED_FOREVER: u32 = u32::MAX;
 const BASE_DESTRUCTION: u32 = 0x0047_5400;
 const DESTRUCTION_APPLY: u32 = 0x0047_7090;
@@ -1145,7 +1144,16 @@ pub fn reattach_references(e: &mut Engine, this: u32) -> u8 {
         }
     }
     lock_leave(e, this);
-    e.call(CELL_SET_DETACH_TIME, &args![this, 0u32, 0u32]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_6b10,
+        crate::cell_refs::reference_queries::tes_object_cell_set_detach_time(
+            e,
+            crate::word_as(this),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
+    );
     detach.answer
 }
 

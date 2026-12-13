@@ -743,7 +743,15 @@ pub fn projectile_change_process_level(e: &mut Engine, this: Ptr<Projectile>) ->
     );
     let wants_processing = e.vcall(object, 0x1d0, &args![]).u32() != 0 || {
         let list = e.global::<u32>(0x011c_3b3c);
-        e.call(0x0044_5750, &args![list, this]).bool()
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_5750,
+            crate::cell_refs::reference_queries::model_loader_has_queued_reference(
+                e,
+                crate::word_as(list),
+                crate::word_as(this)
+            )
+        ) != 0
     };
     if wants_processing {
         let tes = e.global::<u32>(TES);

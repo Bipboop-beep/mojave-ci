@@ -1324,8 +1324,6 @@ const IMAGE_SPACE_INSTANCE_STOP: u32 = 0x0052_93f0;
 
 const IMAGE_SPACE_DOF_TRIGGER: u32 = 0x0052_a150;
 
-const IMAGE_SPACE_DRB_TRIGGER: u32 = 0x0052_a780;
-
 const IRON_SIGHTS_ACTIVE: u32 = 0x011f_9423;
 
 const ACTOR_MOVER_NEW: u32 = 0x009e_9d00;
@@ -2333,13 +2331,24 @@ pub fn player_character_update_image_space_vats(e: &mut Engine, this: Ptr<Player
             let at_cf38c = setting_float(e, VATS_DRB_SETTING_A);
             let at_cec04 = setting_float(e, VATS_DRB_SETTING_B);
             let strength = setting_float(e, VATS_DOF_STRENGTH_SETTING);
-            e.call(
-                IMAGE_SPACE_DRB_TRIGGER,
-                &args![
-                    fade, strength, 0u32, 0.0f32, at_cec04, at_cf38c, 0.0f32, 0.0f32, point, 0.0f32
-                ],
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0052_a780,
+                crate::cell_refs::reference_queries::drb_trigger(
+                    e,
+                    crate::word_as(fade),
+                    crate::word_as(strength),
+                    crate::word_as(0u32),
+                    crate::word_as(0.0f32),
+                    crate::word_as(at_cec04),
+                    crate::word_as(at_cf38c),
+                    crate::word_as(0.0f32),
+                    crate::word_as(0.0f32),
+                    crate::word_as(point),
+                    crate::word_as(0.0f32)
+                )
             )
-            .u32()
+            .addr()
         });
         e.set(this, PlayerCharacter::pVatsDRBInstance, Ptr::new(instance));
         if instance != 0 {

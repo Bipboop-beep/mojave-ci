@@ -3882,7 +3882,7 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                                         )
                                             as u32);
                                         if level != 5
-                                            && !e.call(0x0057_b460, &args![reference]).bool()
+                                            && !typed_call!(crate::cell_refs::FAMILY, 0x0057_b460, crate::cell_refs::reference_queries::tesobjectrefr_test_argument(e, crate::word_as(reference)))
                                         {
                                             allow = false;
                                         }

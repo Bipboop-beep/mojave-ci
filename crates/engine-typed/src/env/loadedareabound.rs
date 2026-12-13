@@ -47,7 +47,6 @@ const SHAPE_COMBINE: u32 = 0x0062_8cc0;
 /// the map item's free (`006b8310`: the map's item manager, the item), the simple array's
 /// init and release (`006b3eb0`, `008454f0`) and the array release body (`0062a0b0`).
 const ARRAY_CAPACITY: u32 = 0x0062_a100;
-const ELEMENT_COPY: u32 = 0x0055_9a00;
 const BUCKETS_ALLOCATE: u32 = 0x00aa_1070;
 const BUCKETS_FREE: u32 = 0x00aa_10f0;
 const ARRAY_RELEASE_BODY: u32 = 0x0062_a0b0;
@@ -488,7 +487,8 @@ pub fn fn_00629ad0(e: &mut Engine, this: Ptr, allocator: Ptr, value: Ptr) {
         .mem
         .u32(this.addr())
         .wrapping_add(e.mem.u32(this.addr() + 4).wrapping_mul(4));
-    e.call(ELEMENT_COPY, &args![destination, 1u32, value, 0u32]);
+    // 00629b04 pushes a zero byte as a fourth word, which 00559a00 does not read.
+    typed_call!(crate::cell_refs::FAMILY, 0x0055_9a00, crate::cell_refs::reference_queries::tesobjectcell_initialize_stride(e, crate::word_as(destination), 1, value); words destination, 1u32, value; unused 0u32);
     e.mem
         .set_u32(this.addr() + 4, e.mem.u32(this.addr() + 4).wrapping_add(1));
 }

@@ -3741,7 +3741,15 @@ pub fn tesobjectrefr_invoke_minus_one_float(e: &mut Engine, this: Ptr) {
     const MINUS_ONE_FLOAT: u32 = 0x0101_2054;
     let manager = component_manager_of_reference(e, this.addr());
     let marker = e.mem.f32(MINUS_ONE_FLOAT);
-    e.call(0x0055_fe70, &args![Ptr::<()>::new(manager), marker]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_fe70,
+        crate::cell_refs::reference_queries::tesobjectrefr_update_save_position(
+            e,
+            crate::word_as(Ptr::<()>::new(manager)),
+            crate::word_as(marker)
+        )
+    );
 }
 
 // Typed from 00563650

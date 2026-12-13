@@ -659,7 +659,7 @@ pub fn tes_object_cell_attach_to_world(e: &mut Engine, this: Ptr<TESObjectCELL>,
         let world = e.call(CELL_HAVOK_WORLD, &args![this]).ptr::<()>();
         if !world.is_null() {
             if !e.call(CELL_IS_INTERIOR, &args![this]).bool() {
-                fn_005535f0(e, this);
+                e.inline_helper().call(0x0055_35f0, &args![this]);
             }
             let suppressed = e.call(VISUAL_DEBUGGER_SUPPRESSED, &[]).bool();
             e.call(

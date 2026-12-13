@@ -1114,11 +1114,25 @@ pub fn use_ammo(e: &mut Engine, this: Ptr, amount: u32) -> u32 {
                     for which in [1u32, 0] {
                         let player = e.mem.u32(PLAYER);
                         let biped = typed_call!(FAMILY, 0x0095_0b00, super::methods::player_character_get_biped(e, crate::word_as(player), crate::word_as(which)); words player, which);
-                        e.call(0x004a_b5b0, &args![biped]);
+                        typed_call!(
+                            crate::cell_refs::FAMILY,
+                            0x004a_b5b0,
+                            crate::cell_refs::reference_queries::biped_anim_remove_biped_weapon(
+                                e,
+                                crate::word_as(biped)
+                            )
+                        );
                     }
                 } else if e.vcall(actor, 0x1e8, &[]).u32() != 0 {
                     let biped = e.vcall(actor, 0x1e8, &[]).u32();
-                    e.call(0x004a_b5b0, &args![biped]);
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x004a_b5b0,
+                        crate::cell_refs::reference_queries::biped_anim_remove_biped_weapon(
+                            e,
+                            crate::word_as(biped)
+                        )
+                    );
                 }
                 let process = process_of(e, actor);
                 e.vcall(process, 0x160, &args![0u32, 0u32, 0u32]);
