@@ -841,6 +841,8 @@ impl Common for Diff {
                 0x0042_2720,
                 0x0069_3d50,
             ])
+            // Forms natives whose direct branches typed_forms runs.
+            .goes_by_address(&[0x005f_65d0, 0x0061_a2d0])
             // The exe's bodies [`real_bodies`] puts in the slots, answered in place.
             .ignore_calls(&[IS_ACTOR, IS_NOT_ACTOR, DEAD_TIME, SLOT_610_BODY])
             .max_calls(MAX_CALLS)

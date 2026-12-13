@@ -3549,10 +3549,13 @@ pub fn bstempeffectsimpledecal_forward_queued_file_pointer_assign(e: &mut Engine
 // Typed from 0068e740
 pub fn bstempeffectsimpledecal_forward_to_member_property_list_clear(e: &mut Engine, this: Ptr) {
     const OFFSET: u32 = 0x24;
-    const BSTEMPEFFECTSIMPLEDECAL_FORWARD_TO_MEMBER_PROPERTY_LIST_CLEAR_TARGET: u32 = 0x004a_4650;
-    e.call(
-        BSTEMPEFFECTSIMPLEDECAL_FORWARD_TO_MEMBER_PROPERTY_LIST_CLEAR_TARGET,
-        &args![this.addr().wrapping_add(OFFSET)],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004a_4650,
+        crate::forms::record_values::update_free_node(
+            e,
+            crate::word_as(this.addr().wrapping_add(OFFSET))
+        )
     );
 }
 

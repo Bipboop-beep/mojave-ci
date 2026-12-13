@@ -741,6 +741,7 @@ fn head_part_compare_checks_each_item_is_held() {
             }
             vec![this, other]
         })
+        .goes_by_address(&[0x005f_65d0])
         .run()
         .assert_same();
 }

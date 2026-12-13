@@ -6753,7 +6753,14 @@ pub fn invoke_holder(e: &mut Engine, this: Ptr) {
                     crate::dispatch::form_words::flag_8(e, crate::word_as(this))
                 )
             {
-                e.call(0x005f_f610, &args![this]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x005f_f610,
+                    crate::forms::record_values::ni_form_array_invoke_loose_idle_array(
+                        e,
+                        crate::word_as(this)
+                    )
+                );
             }
         }
     }

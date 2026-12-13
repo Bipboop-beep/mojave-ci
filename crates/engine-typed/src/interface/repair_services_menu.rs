@@ -75,7 +75,6 @@ const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
 const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
 const TILE_GET_CHILD_BY_ID: u32 = 0x00a0_3eb0;
 const TILE_TEXT_TO_TRAIT: u32 = 0x00a0_1860;
-const GET_TOPIC: u32 = 0x0061_a2d0;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// The list box (`ListBox<ItemChange *>`) helpers: the current item (`007a1910`), the walk
 /// (`007314c0`, `RET 0xc`), the fill from an inventory (`00719ef0`, `RET 0x18`).
@@ -527,7 +526,16 @@ pub fn fn_007b78a0(e: &mut Engine, this: Ptr) -> bool {
 
 // Typed from 007b78e0
 pub fn repair_services_menu_close(e: &mut Engine) {
-    let topic = e.call(GET_TOPIC, &args![5u32, 5u32]).u32();
+    let topic = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0061_a2d0,
+        crate::forms::record_values::tes_topic_get_topic(
+            e,
+            crate::word_as(5u32),
+            crate::word_as(5u32)
+        )
+    ))
+    .u32();
     typed_call!(
         crate::interface::FAMILY,
         0x0076_40a0,

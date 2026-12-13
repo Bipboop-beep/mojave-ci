@@ -980,6 +980,7 @@ fn script_get_disabled_condition_function_is_the_translation() {
         }
         vec![reference, record, 0, result(e)]
     })
+    .goes_by_address(&[0x005f_65d0])
     .run()
     .assert_same();
 }
@@ -1653,6 +1654,7 @@ fn script_is_current_furniture_obj_condition_function_is_the_translation() {
         set_answer(e, 0x005f_65d0, u32::from(mode == 2));
         vec![reference, form, 0, result(e)]
     })
+    .goes_by_address(&[0x005f_65d0])
     .run()
     .assert_same();
 }

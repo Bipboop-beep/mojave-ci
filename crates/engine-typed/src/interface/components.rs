@@ -1025,7 +1025,17 @@ pub fn container_menu_first_pass_filter_func(e: &mut Engine, item: u32) -> bool 
             crate::ai::actor_update::current_weapon(e, crate::word_as(player))
         );
         let mods = e.call(0x0047_4a40, &args![weapon.wrapping_add(STEP)]).u32();
-        return e.call(0x0058_ff60, &args![mods, object]).i32() < 0;
+        return engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0058_ff60,
+            crate::forms::record_values::bgs_list_form_get_item_index(
+                e,
+                crate::word_as(mods),
+                crate::word_as(object)
+            )
+        ))
+        .i32()
+            < 0;
     }
     let biped = e.call(0x0048_0db0, &args![object]).u32();
     let playable = engine_core::typed_call!(

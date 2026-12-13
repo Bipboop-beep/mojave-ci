@@ -1758,6 +1758,7 @@ fn fn_0045bc60_clears_the_list() {
             e.register(0x004a_4650, zero);
             vec![case.word(0)]
         })
+        .goes_by_address(&[0x004a_4650])
         .run()
         .assert_same();
 }

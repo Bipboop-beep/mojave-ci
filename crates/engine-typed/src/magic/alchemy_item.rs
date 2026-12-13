@@ -138,7 +138,6 @@ const HAS_FLAG: u32 = 0x0040_29d0;
 /// list's `contains` (`005f65d0`, thiscall: the address of a word holding the form).
 const FORM_BY_EDITOR_ID: u32 = 0x0048_3a00;
 const WATER_LIST: u32 = 0x0101_1e20;
-const LIST_CONTAINS: u32 = 0x005f_65d0;
 
 /// The `MagicItem` subobject's object.
 fn object_of(this: u32) -> Ptr<AlchemyItem> {
@@ -628,7 +627,16 @@ pub fn is_water(e: &mut Engine, this: Ptr<AlchemyItem>) -> bool {
             0x0050_0940,
             scripts::run::plus_18(e, Ptr::new(list))
         );
-        e.call(LIST_CONTAINS, &args![items, local]).bool()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_65d0,
+            crate::forms::record_values::get_offset(
+                e,
+                crate::word_as(items),
+                crate::word_as(local)
+            )
+        ))
+        .bool()
     })
 }
 

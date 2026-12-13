@@ -2676,7 +2676,8 @@ pub fn fn_00857370(
                         e.mem.set_u8(tail, 0);
                     }
                 }
-                fn_00857950(e, this, file, Ptr::NULL);
+                e.inline_helper()
+                    .call(0x0085_7950, &args![this, file, 0u32]);
                 let opens_default_name = e
                     .call(STRNICMP, &args![trimmed, SAVE_NAME_PREFIX, 5u32])
                     .i32()
@@ -2762,13 +2763,17 @@ pub fn fn_00857950(e: &mut Engine, this: Ptr<TESSaveLoadGame>, file: Ptr, name: 
     if file.is_null() {
         return;
     }
-    let mut stream = fn_00857370(e, this, file, name, 3);
+    let mut stream = e
+        .inline_helper()
+        .call(0x0085_7370, &args![this, file, name, 3u32])
+        .ptr::<()>();
     if stream.is_null() {
         stream = file;
     }
     let path = e.vcall(stream.addr(), FILE_GET_NAME, &args![]).u32();
     e.call(FILE_DELETE, &args![path]);
-    fn_008578b0(e, this, stream, 3);
+    e.inline_helper()
+        .call(0x0085_78b0, &args![this, stream, 3u32]);
 }
 
 // Translated from 008579b0 (decompiled, FalloutNV.exe 1.4.0.525)

@@ -648,8 +648,8 @@ pub fn fn_005098e0(e: &mut Engine, this: Ptr) -> bool {
 /// `TESFurniture::GetMarkerTargetOffset` (Xbox PDB): writes the offset (three
 /// `float`s) into `result` and returns it. The default is the three words at
 /// `011f426c`. For a marker type `1..=0x28` x and y come from the settings
-/// that the type's 16-byte table entry (`01189fa0`) points to, and z is
-/// `(scale - 1.0)` times the third setting. `this` is unused.
+/// that the type's 16-byte table entry (`01189fa0`) points to (through `FLD`/`FSTP`, which
+/// quiets a signalling NaN), and z is `(scale - 1.0)` times the third setting. `this` is unused.
 pub fn tes_furniture_get_marker_target_offset(
     e: &mut Engine,
     _this: Ptr<TESFurniture>,
@@ -664,16 +664,20 @@ pub fn tes_furniture_get_marker_target_offset(
         let entry = MARKER_OFFSET_TABLE + (marker_type - 1) * 16;
         let setting_x = e.mem.u32(entry);
         let address_x = setting_float_address(e, setting_x);
-        x = e.mem.u32(address_x);
+        x = x87_quiet_bits(e.mem.u32(address_x));
         let setting_y = e.mem.u32(entry + 4);
         let address_y = setting_float_address(e, setting_y);
-        y = e.mem.u32(address_y);
+        y = x87_quiet_bits(e.mem.u32(address_y));
         let setting_z = e.mem.u32(entry + 8);
         let address_z = setting_float_address(e, setting_z);
-        let third = e.mem.f32(address_z);
+        let third = e.mem.u32(address_z);
         let one: f64 = e.global(ONE);
-        // FLD float, FSUB double, FMUL float, FSTP float: computed in f64.
-        z = ((((scale as f64) - one) * third as f64) as f32).to_bits();
+        // 00509995..005099a0: FLD dword, FSUB qword, FMUL dword, FSTP dword, each rounded to the
+        // thread's precision.
+        z = x87_store32(x87_mul(
+            x87_sub(x87_load32(scale.to_bits()), one),
+            x87_m32(third),
+        ));
     }
     e.mem.set_u32(result.addr(), x);
     e.mem.set_u32(result.addr() + 4, y);
@@ -1278,6 +1282,50 @@ mod tests {
         assert_eq!(e.mem.f32(out.addr() + 8), 6.0);
         e.call(0x0050_9920, &args![f, out, 0x28u32, 2.5f32]);
         assert_eq!(e.mem.f32(out.addr() + 8), 0.0);
+    }
+
+    #[test]
+    fn marker_target_offset_rounds_at_the_threads_precision_and_quiets_nans() {
+        // z = (scale - 1) * height, scale 1.5 * 2^24 and height 1 + 2^-23. At 24 bits (main) the
+        // difference is a tie that rounds up to 1.5 * 2^24 and the product, 1.5 * 2^24 + 3, a tie
+        // that rounds up again; at 53 bits the difference is kept and the product, just below
+        // 1.5 * 2^24 + 2, is stored as that. FLD and FSTP quiet the signalling NaN in x.
+        const SIGNALLING_NAN: u32 = 0x7f80_0001;
+        const QUIET_NAN: u32 = 0x7fc0_0001;
+        let scale = 1.5 * 2f32.powi(24);
+        let height = 1.0 + 2f32.powi(-23);
+        for (word, z) in [
+            (0x007f, scale + 4.0),
+            (engine_core::x87::DEFAULT_CONTROL_WORD, scale + 2.0),
+        ] {
+            let mut e = Engine::new();
+            for page in [0x011f_4000, 0x0118_9000, 0x0101_2000] {
+                e.map(page, 0x1000);
+            }
+            e.set_global(ONE, 1.0f64);
+            let setting = |e: &mut Engine, bits: u32| {
+                let setting = e.mem.alloc(8);
+                e.mem.set_u32(setting + 4, bits);
+                setting
+            };
+            let x = setting(&mut e, SIGNALLING_NAN);
+            let y = setting(&mut e, 2.0f32.to_bits());
+            let z_setting = setting(&mut e, height.to_bits());
+            e.mem.set_u32(MARKER_OFFSET_TABLE, x);
+            e.mem.set_u32(MARKER_OFFSET_TABLE + 4, y);
+            e.mem.set_u32(MARKER_OFFSET_TABLE + 8, z_setting);
+            e.register_double(SETTING_FLOAT, |_, a| Ret {
+                eax: a[0] + 4,
+                ..Ret::default()
+            });
+            let f = furniture(&mut e, 0);
+            let out = e.mem.alloc(12);
+            engine_core::x87::set_control_word(word);
+            e.call(0x0050_9920, &args![f, out, 1u32, scale]);
+            engine_core::x87::set_control_word(engine_core::x87::DEFAULT_CONTROL_WORD);
+            assert_eq!(e.mem.u32(out), QUIET_NAN, "{word:04x}");
+            assert_eq!(e.mem.f32(out + 8), z, "{word:04x}");
+        }
     }
 
     /// What the `Activate` test world answers.

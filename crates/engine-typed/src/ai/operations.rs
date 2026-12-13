@@ -604,7 +604,16 @@ pub fn high_process_process_guard_warn(e: &mut Engine, this: Ptr, actor: u32, st
             crate::cell_refs::refr_ownership::owner(e, crate::word_as(guard))
         );
     }
-    let value = e.call(0x0061_a2d0, &args![ARGUMENT, ARGUMENT_2]).u32();
+    let value = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0061_a2d0,
+        crate::forms::record_values::tes_topic_get_topic(
+            e,
+            crate::word_as(ARGUMENT),
+            crate::word_as(ARGUMENT_2)
+        )
+    ))
+    .u32();
     engine_core::typed_call!(
         super::FAMILY,
         0x0090_2c60,

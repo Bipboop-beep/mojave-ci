@@ -47,7 +47,6 @@ const CARAVAN_DECK_TYPE: u32 = 0x0118_643c;
 const LIST_HEAD: u32 = 0x0059_bb30;
 const LIST_COUNT: u32 = 0x005a_e380;
 const LIST_ADD: u32 = 0x005a_e3d0;
-const LIST_FIND: u32 = 0x005f_65d0;
 
 // Typed from 0059a370
 /// `TESCaravanCard`'s constructor: the base and member constructors by address, the vtables, the
@@ -322,7 +321,17 @@ pub fn deck_differs(e: &mut Engine, this: Ptr, form: u32) -> bool {
         }
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let own_list = e.call(LIST_HEAD, &args![this]).u32();
-        if !e.call(LIST_FIND, &args![own_list, slot]).bool() {
+        if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_65d0,
+            crate::forms::record_values::get_offset(
+                e,
+                crate::word_as(own_list),
+                crate::word_as(slot)
+            )
+        ))
+        .bool()
+        {
             return true;
         }
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));

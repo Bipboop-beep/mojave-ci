@@ -3109,6 +3109,7 @@ fn packages() {
         low_process::change_package(Ptr, Ptr, Ptr)
     ))
     .in_world(&MOST, |w| w.process_actor_package())
+    .goes_by_address(&[0x0061_b320])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3116,6 +3117,7 @@ fn packages() {
         low_process::start_new_package(Ptr, Ptr, Ptr)
     ))
     .in_world(&MOST, |w| w.process_actor_package())
+    .goes_by_address(&[0x0061_b320])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3154,6 +3156,7 @@ fn targets_greetings_and_schedules() {
         low_process::package_done(Ptr, Ptr, Ptr)
     ))
     .in_world(&MANY, |w| w.process_actor_package())
+    .goes_by_address(&[0x0061_b320])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3178,6 +3181,7 @@ fn targets_greetings_and_schedules() {
         0x0042_ee00,
         0x004f_1540,
     ])
+    .goes_by_address(&[0x0061_b320])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -4781,7 +4785,7 @@ fn followers_locations_and_travels() {
         words.extend([w.objects[7], time]);
         words
     })
-    .goes_by_address(&[0x0076_b610])
+    .goes_by_address(&[0x0076_b610, 0x005f_65d0])
     .run()
     .assert_same();
     Diff::new(entry!(

@@ -258,7 +258,7 @@ pub fn fn_0048c9d0(e: &mut Engine, this: Ptr, buffer: Ptr) {
     }
     let mut count = 0u32;
     let start = e.call(0x0086_5f20, &args![buffer]).u32();
-    let mut node = this.addr() + 4;
+    let mut node = this.addr().wrapping_add(4);
     while node != 0 {
         let item = node_item(e, node);
         if item != 0 {
@@ -483,7 +483,7 @@ pub fn tes_reaction_form_copy_component(e: &mut Engine, this: Ptr, other: u32) {
     if source == 0 {
         return;
     }
-    tes_reaction_form_free_reaction_list(e, this);
+    e.inline_helper().call(0x0048_bb10, &args![this]);
     let mut target = reaction_list(e, this);
     let mut node = reaction_list(e, Ptr::new(source));
     e.with_stack(4, |e, copy_at| {

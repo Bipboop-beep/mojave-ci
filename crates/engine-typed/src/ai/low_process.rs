@@ -1062,7 +1062,6 @@ const ACTOR_TYPE: u32 = 0x0118_46d4;
 const PATHING_REQUEST_SIZE: u32 = 0xb4;
 
 /// More callees called by address (not typed yet).
-const CREATE_DIALOGUE_ITEM: u32 = 0x0061_b320;
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
 const REFERENCE_WORLD_SPACE: u32 = 0x0057_5d70;
 const COMBAT_UPDATE_PACKAGE_DATA: u32 = 0x0098_0ae0;
@@ -1228,12 +1227,7 @@ pub fn process_greet(
     if e.mem.u32(topic.wrapping_add(8)) & TOPIC_HAS_DIALOGUE == 0 {
         return;
     }
-    let item = e
-        .call(
-            CREATE_DIALOGUE_ITEM,
-            &args![topic, actor, speaker, 0u32, 0u32, 1u32],
-        )
-        .u32();
+    let item = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x0061_b320, crate::forms::record_values::tes_topic_create_dialogue_item(e, crate::word_as(topic), crate::word_as(actor), crate::word_as(speaker), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(1u32)); words topic, actor, speaker, 0u32, 0u32, 1u32)).u32();
     if item == 0 {
         return;
     }

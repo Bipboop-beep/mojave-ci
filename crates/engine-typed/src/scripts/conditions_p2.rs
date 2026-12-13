@@ -1321,7 +1321,16 @@ pub fn script_get_killer_object_condition_function(
                         0x0050_0940,
                         crate::scripts::run::plus_18(e, crate::word_as(param1))
                     );
-                    e.call(NODE_TEST_5F65D0, &args![list_node, slot]).bool()
+                    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x005f_65d0,
+                        crate::forms::record_values::get_offset(
+                            e,
+                            crate::word_as(list_node),
+                            crate::word_as(slot)
+                        )
+                    ))
+                    .bool()
                 });
                 if found {
                     set_result(e, result, 1.0);
@@ -1619,7 +1628,6 @@ const ACTOR_KILLER_OFFSET: u32 = 0xc0;
 /// `ExtraDataList::GetDismembermentExtra`, then an unnamed getter that
 /// `GetKillerObject` chains on its result.
 const EXTRA_LIST_GET_DISMEMBERMENT_EXTRA: u32 = 0x0042_e8c0;
-const NODE_TEST_5F65D0: u32 = 0x005f_65d0;
 /// `tesreactionform`: `this` the object at `param1 + 0x24`, one argument.
 const REACTION_FORM_GET_VALUE: u32 = 0x0048_c1b0;
 /// Virtual (vtable `+0x3f8`) on a reference: an object (or null) that `fn_005a4240` and

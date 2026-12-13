@@ -986,7 +986,10 @@ pub fn fn_0060e0d0(e: &mut Engine, this: Ptr, flags: u32, second: u32) {
                 e.call(LOAD_FORM_DATA, &args![this, index_slot, 1u32]);
                 e.call(LOAD_FORM_DATA, &args![this, byte_slot, 1u32]);
                 let index = e.mem.u8(index_slot);
-                let stage = fn_0060db40(e, this, index);
+                let stage = e
+                    .inline_helper()
+                    .call(0x0060_db40, &args![this, index])
+                    .u32();
                 if stage != 0 {
                     let byte = u32::from(e.mem.u8(byte_slot));
                     e.call(STAGE_SET_BYTE_1, &args![stage, byte]);
@@ -1143,7 +1146,10 @@ pub fn fn_0060eaf0(e: &mut Engine, this: Ptr, buffer: Ptr) {
                 e.call(BUFFER_READ, &args![buffer, index_slot, 1u32]);
                 e.call(BUFFER_READ, &args![buffer, byte_slot, 1u32]);
                 let index = e.mem.u8(index_slot);
-                let stage = fn_0060db40(e, this, index);
+                let stage = e
+                    .inline_helper()
+                    .call(0x0060_db40, &args![this, index])
+                    .u32();
                 if stage != 0 {
                     let byte = u32::from(e.mem.u8(byte_slot));
                     e.call(STAGE_SET_BYTE_1, &args![stage, byte]);

@@ -75,8 +75,6 @@ const ITEM_CHANGE_HAS_MOD: u32 = 0x004b_da70;
 
 const LIST_APPEND: u32 = 0x005a_e3d0;
 
-const LIST_CONTAINS: u32 = 0x005f_65d0;
-
 const MAGIC_CASTER_OFFSET: u32 = 0x88;
 
 const MAGIC_TARGET_OFFSET: u32 = 0x94;
@@ -189,8 +187,6 @@ const SHOW_MESSAGE: u32 = 0x0070_52f0;
 const PICKER_SET_BYTE_10: u32 = 0x0063_2d20;
 
 const PERK_RANK_CHANGED: u32 = 0x005e_b6a0;
-
-const PERK_REMOVED: u32 = 0x005e_b800;
 
 const PERK_ENTRY_TYPE: u32 = 0x0062_f2f0;
 
@@ -1052,7 +1048,13 @@ pub fn fn_00963790(e: &mut Engine, this: Ptr<PlayerCharacter>, perk: u32, rank: 
     e.mem.set_u8(data + 4, rank);
     e.with_stack(4, |e, cell| {
         e.mem.set_u32(cell.addr(), data);
-        if !e.call(LIST_CONTAINS, &args![list, cell]).bool() {
+        if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_65d0,
+            crate::forms::record_values::get_offset(e, crate::word_as(list), crate::word_as(cell))
+        ))
+        .bool()
+        {
             e.call(LIST_APPEND, &args![list, cell]);
         }
     });
@@ -1084,7 +1086,7 @@ pub fn fn_00963900(e: &mut Engine, this: Ptr<PlayerCharacter>, perk: u32, compan
     if data == 0 {
         return;
     }
-    e.call(PERK_REMOVED, &args![perk, this, u32::from(companion)]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x005e_b800, crate::forms::record_values::bgsperk_invoke_player_count_5_a4910(e, crate::word_as(perk), crate::word_as(this), crate::word_as(u32::from(companion))); words perk, this, u32::from(companion));
     list_remove_item(e, list, data);
     typed_call!(
         crate::interface::FAMILY,
@@ -1529,7 +1531,17 @@ pub fn player_character_add_note(e: &mut Engine, this: Ptr<PlayerCharacter>, not
         let list = this.addr() + NOTES_LIST_OFFSET;
         e.with_stack(4, |e, cell| {
             e.mem.set_u32(cell.addr(), note);
-            if !e.call(LIST_CONTAINS, &args![list, cell]).bool() {
+            if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005f_65d0,
+                crate::forms::record_values::get_offset(
+                    e,
+                    crate::word_as(list),
+                    crate::word_as(cell)
+                )
+            ))
+            .bool()
+            {
                 e.call(LIST_APPEND, &args![list, cell]);
                 // The seam at `0x00966AF9` (JIP LN NVSE's AddNote), a new note: words the note;
                 // the answer is not used.
@@ -1610,7 +1622,12 @@ pub fn fn_00966c10(e: &mut Engine, this: Ptr<PlayerCharacter>, note: u32) -> boo
     let list = this.addr() + NOTES_LIST_OFFSET;
     e.with_stack(4, |e, cell| {
         e.mem.set_u32(cell.addr(), note);
-        e.call(LIST_CONTAINS, &args![list, cell]).bool()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_65d0,
+            crate::forms::record_values::get_offset(e, crate::word_as(list), crate::word_as(cell))
+        ))
+        .bool()
     })
 }
 

@@ -257,6 +257,8 @@ const NOTHING: [u32; 43] = [
 /// Callees whose answer is the world's yes or no.
 const YES_OR_NO: [u32; 3] = [0x0055_f5b0, 0x005c_0860, 0x0045_11e0];
 /// The process classes' constructors (high, middle high, middle low, low).
+/// The process lists' (`011e0e80`) temporary change list, at +0x78.
+const TEMP_CHANGE_LIST: u32 = 0x011e_0e80 + 0x78;
 const PROCESS_CONSTRUCTORS: [u32; 3] = [0x008d_7510, 0x0091_3fe0, 0x0090_6dc0];
 /// The RTTI descriptors the casts name.
 const TYPE_ACTOR: u32 = 0x0118_46d4;
@@ -407,8 +409,6 @@ fn stand_ins(e: &mut Engine) {
     crate::locks::install(e);
     e.register(0x00ad_7480, make_sound);
     e.register(0x00ad_73b0, make_sound);
-    // The temporary change list's search: always there, so nothing is pushed.
-    e.register(0x005f_65d0, |_, _| ret(1));
 }
 
 /// An object of `size` bytes with its own vtable of stand-in slots answering 0.
@@ -465,6 +465,8 @@ fn world(e: &mut Engine, v: u32) -> World {
     set_answer(e, T_FLAG_TEST, u32::from(on(FLAG_TEST)));
 
     let this = object(e, OBJECT_SIZE);
+    // Already in the process lists' temporary change list, so nothing is pushed there.
+    e.mem.set_u32(TEMP_CHANGE_LIST, this);
     magic_target(e, this);
     answer(e, this, 0x100, u32::from(on(ACTOR)));
     answer(e, this, 0x198, 0x5198);

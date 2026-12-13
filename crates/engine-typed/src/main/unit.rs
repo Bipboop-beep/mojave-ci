@@ -1238,7 +1238,11 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         );
     }
     let data_handler = e.global::<u32>(0x011c_3f2c);
-    e.call(0x0046_14e0, &args![data_handler]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0046_14e0,
+        crate::forms::record_values::initialize_npc_values(e, crate::word_as(data_handler))
+    );
     let object = e.global::<u32>(0x011d_df38);
     typed_call!(crate::interface::FAMILY, 0x007d_6bd0, crate::interface::methods::startmenu_test_form_fn_570_f40(e, crate::word_as(object), true); words object, 1u32);
     typed_call!(leaf::FAMILY, 0x0040_fbe0, leaf::nothing(e); words 0x0108_2924u32);
@@ -1294,7 +1298,15 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
     {
         let data_handler = e.global::<u32>(0x011c_3f2c);
         // TESDataHandler::SetMasterFileLargeBuffer (Xbox PDB)
-        e.call(0x0046_50a0, &args![data_handler, u32::MAX]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0046_50a0,
+            crate::forms::record_values::tes_data_handler_set_master_file_large_buffer(
+                e,
+                crate::word_as(data_handler),
+                crate::word_as(u32::MAX)
+            )
+        );
         typed_call!(leaf::FAMILY, 0x0040_fbe0, leaf::nothing(e));
         typed_call!(
             crate::interface::FAMILY,
@@ -3294,7 +3306,16 @@ fn init_tes_body(e: &mut Engine, this: u32, node: u32, scope: u32) {
                 );
                 let name = typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(text)); words text; unused 0u32);
                 let handler = e.global::<u32>(DATA_HANDLER);
-                let file = e.call(0x0046_2f40, &args![handler, name]).u32();
+                let file = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0046_2f40,
+                    crate::forms::record_values::tes_data_handler_get_list_file(
+                        e,
+                        crate::word_as(handler),
+                        crate::word_as(name)
+                    )
+                ))
+                .u32();
                 if file != 0 {
                     typed_call!(crate::forms::FAMILY, 0x0047_1d00, crate::forms::components::tesfile_clear_flag_bit_4(e, crate::word_as(file), true); words file, 1u32);
                     found_file = true;
@@ -3319,7 +3340,16 @@ fn init_tes_body(e: &mut Engine, this: u32, node: u32, scope: u32) {
     }
     if !found_file {
         let handler = e.global::<u32>(DATA_HANDLER);
-        let file = e.call(0x0046_2f40, &args![handler, 0x0108_2ba0u32]).u32();
+        let file = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0046_2f40,
+            crate::forms::record_values::tes_data_handler_get_list_file(
+                e,
+                crate::word_as(handler),
+                crate::word_as(0x0108_2ba0u32)
+            )
+        ))
+        .u32();
         if file != 0 {
             typed_call!(crate::forms::FAMILY, 0x0047_1d00, crate::forms::components::tesfile_clear_flag_bit_4(e, crate::word_as(file), true); words file, 1u32);
         }
@@ -3443,7 +3473,14 @@ fn init_tes_body(e: &mut Engine, this: u32, node: u32, scope: u32) {
     }
     log_message(e, 0x0108_2b14);
     let handler = e.global::<u32>(DATA_HANDLER);
-    e.call(0x0046_5040, &args![handler]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0046_5040,
+        crate::forms::record_values::tesdatahandler_invoke_list_getter_6377_e0(
+            e,
+            crate::word_as(handler)
+        )
+    );
     let setting = 0x011d_ee60u32;
     if engine_core::abi::RetVal::into_ret(typed_call!(
         crate::cell_refs::FAMILY,

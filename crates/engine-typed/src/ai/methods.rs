@@ -311,7 +311,14 @@ pub fn ai_task_thread_on_startup(e: &mut Engine, this: Ptr) {
         )
     );
     let files = e.mem.u32(THREAD_SAFE_FILES_OWNER);
-    e.call(0x0046_2ee0, &args![files]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0046_2ee0,
+        crate::forms::record_values::tes_data_handler_create_thread_safe_files(
+            e,
+            crate::word_as(files)
+        )
+    );
 }
 
 // Typed from 008c9e40
@@ -731,7 +738,11 @@ pub fn falloutcharacterprogression_update_player_level(e: &mut Engine, this: Ptr
     );
     e.mem.set_u8(address, 0);
     let handler = e.mem.u32(DATA_HANDLER_POINTER);
-    e.call(0x0046_14e0, &args![handler]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0046_14e0,
+        crate::forms::record_values::initialize_npc_values(e, crate::word_as(handler))
+    );
     engine_core::typed_call!(
         super::FAMILY,
         0x0097_5ea0,
@@ -1520,7 +1531,16 @@ pub fn highprocess_invoke_package_type(e: &mut Engine, _this: Ptr, actor: u32) {
     const SLOT_2: u32 = 0x214;
     const LIMIT: u32 = 6;
     const SLOT_3: u32 = 0x1dc;
-    let item = e.call(0x0061_a2d0, &args![1u32, ARGUMENT]).u32();
+    let item = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0061_a2d0,
+        crate::forms::record_values::tes_topic_get_topic(
+            e,
+            crate::word_as(1u32),
+            crate::word_as(ARGUMENT)
+        )
+    ))
+    .u32();
     let player = e.mem.u32(PLAYER);
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,

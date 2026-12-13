@@ -708,7 +708,15 @@ pub fn fn_0060ca30(e: &mut Engine, this: Ptr, on: u8) {
 /// Lowers a miscellaneous stat by one (`cdecl`: the stat): `MiscStatManager::ModVal(stat, -1)`
 /// (`004d5e10`, `cdecl`).
 pub fn fn_0060cad0(e: &mut Engine, stat: u32) {
-    e.call(0x004d_5e10, &args![stat, 0xffff_ffffu32]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004d_5e10,
+        crate::forms::record_values::misc_stat_manager_mod_val(
+            e,
+            crate::word_as(stat),
+            crate::word_as(0xffff_ffffu32)
+        )
+    );
 }
 
 // Typed from 0060c120

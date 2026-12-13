@@ -49,8 +49,6 @@ const CELL_UPDATE: u32 = 0x0054_6b10;
 /// `cdecl` (`p, q, r, s, v`), result in `ST0`: `((v - r) / (s - r)) * (q - p) + p`.
 const LERP: u32 = 0x004b_3ab0;
 
-/// `MiscStatManager::ModVal` (Xbox PDB), `cdecl` (`stat id, amount`).
-const MISC_STAT_MOD_VAL: u32 = 0x004d_5e10;
 /// `ImageSpaceModifierInstanceForm::Trigger` (Xbox PDB), `cdecl` (`modifier, strength, 0`).
 const IMAGE_SPACE_MODIFIER_TRIGGER: u32 = 0x0052_99a0;
 /// `thiscall` on a reference, no arguments (`0055f970`): unloads its 3D.
@@ -495,7 +493,15 @@ pub fn script_mod_pc_misc_stat(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([stat, amount]) = parse_params(e, a, [0, 0]) else {
         return false;
     };
-    e.call(MISC_STAT_MOD_VAL, &args![stat, amount]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004d_5e10,
+        crate::forms::record_values::misc_stat_manager_mod_val(
+            e,
+            crate::word_as(stat),
+            crate::word_as(amount)
+        )
+    );
     true
 }
 

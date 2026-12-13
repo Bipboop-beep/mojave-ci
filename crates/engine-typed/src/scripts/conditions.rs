@@ -92,8 +92,6 @@ const ITEM_CHANGE_GET_SCRIPT_LOCALS: u32 = 0x004b_dea0;
 /// Destructor with a delete flag: `this` the `ItemChange`, flag 1.
 /// `ScriptLocals::GetVariable`: `this` and (variable, 0), the value in ST0.
 const SCRIPT_LOCALS_GET_VARIABLE: u32 = 0x005a_9140;
-/// True when the singly linked list starting at `this` holds the item whose address is the argument.
-const LIST_CONTAINS: u32 = 0x005f_65d0;
 
 /// `TESWeather`: interpolates a per-weather byte and returns the `float` in ST0.
 const WEATHER_INTERPOLATE: u32 = 0x004e_d230;
@@ -2077,7 +2075,16 @@ pub fn script_is_current_furniture_obj_condition_function(
                         crate::scripts::run::plus_18(e, crate::word_as(form))
                     ))
                     .ptr::<()>();
-                    e.call(LIST_CONTAINS, &args![list, local]).bool()
+                    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x005f_65d0,
+                        crate::forms::record_values::get_offset(
+                            e,
+                            crate::word_as(list),
+                            crate::word_as(local)
+                        )
+                    ))
+                    .bool()
                 });
                 if listed {
                     set_result(e, result, 1.0);
@@ -3592,7 +3599,16 @@ pub fn script_is_in_list_condition_function(
                     crate::scripts::run::plus_18(e, crate::word_as(list_form))
                 ))
                 .ptr::<()>();
-                e.call(LIST_CONTAINS, &args![list, local]).bool()
+                engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x005f_65d0,
+                    crate::forms::record_values::get_offset(
+                        e,
+                        crate::word_as(list),
+                        crate::word_as(local)
+                    )
+                ))
+                .bool()
             });
             if listed {
                 set_result(e, result, 1.0);
@@ -3670,7 +3686,16 @@ pub fn script_get_is_used_item_condition_function(
                     crate::scripts::run::plus_18(e, crate::word_as(form))
                 ))
                 .ptr::<()>();
-                e.call(LIST_CONTAINS, &args![list, local]).bool()
+                engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x005f_65d0,
+                    crate::forms::record_values::get_offset(
+                        e,
+                        crate::word_as(list),
+                        crate::word_as(local)
+                    )
+                ))
+                .bool()
             });
             if listed {
                 set_result(e, result, 1.0);
@@ -4240,7 +4265,16 @@ pub fn script_is_weapon_in_list_condition_function(
                     crate::scripts::run::plus_18(e, crate::word_as(list_form))
                 ))
                 .ptr::<()>();
-                e.call(LIST_CONTAINS, &args![list, local]).bool()
+                engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x005f_65d0,
+                    crate::forms::record_values::get_offset(
+                        e,
+                        crate::word_as(list),
+                        crate::word_as(local)
+                    )
+                ))
+                .bool()
             });
             if listed {
                 set_result(e, result, 1.0);

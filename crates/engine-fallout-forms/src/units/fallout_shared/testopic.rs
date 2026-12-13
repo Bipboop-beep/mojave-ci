@@ -871,7 +871,10 @@ pub fn fn_0061a7d0(
     let original = topic.addr();
     let mut topic = original;
     if topic != 0 && e.call(0x0061_9df0, &args![topic]).bool() {
-        topic = tes_topic_get_topic(e, 1, 5).addr();
+        topic = e
+            .inline_helper()
+            .call(0x0061_a2d0, &args![1u32, 5i32])
+            .u32();
     }
     e.mem.set_u8(said.addr(), 0);
     if topic == 0 || typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, topic)) {
@@ -1459,7 +1462,12 @@ fn create_item(e: &mut Engine, f: &Frame) -> u32 {
     let target = f.get(e, F_TARGET);
     let previous = f.get(e, F_PREVIOUS_TOPIC);
     let list = f.get(e, F_LIST_ARG);
-    tes_topic_create_dialogue_item(e, Ptr::new(topic), speaker, target, previous, list, 0)
+    e.inline_helper()
+        .call(
+            0x0061_b320,
+            &args![topic, speaker, target, previous, list, 0u8],
+        )
+        .u32()
 }
 
 /// One pass of `CreateConversation`'s inner loop: the next topic.

@@ -779,8 +779,6 @@ const GET_BARTER_MULTIPLIERS: u32 = 0x0064_9050;
 /// `InterfaceManager::PlayMenuSound` (`00717280`, cdecl) and `Interface::PlayMenuSound`
 /// (`00706f30`, cdecl).
 const MANAGER_PLAY_MENU_SOUND: u32 = 0x0071_7280;
-/// `TESTopic::GetTopic` (`0061a2d0`, cdecl, two words).
-const GET_TOPIC: u32 = 0x0061_a2d0;
 const CONSOLE_PRINT: u32 = 0x0070_3c00;
 const SHOW_MESSAGE_BOX: u32 = 0x0070_3e80;
 const INVENTORY_GET_GOLD_AMOUNT: u32 = 0x004c_b320;
@@ -845,8 +843,6 @@ const SECURITY_COOKIE: u32 = 0x011c_16bc;
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
 /// `TESDataHandler::RemoveItemBarterContainer` (`0046f640`, `RET 0xc`).
 const REMOVE_ITEM_BARTER_CONTAINER: u32 = 0x0046_f640;
-/// `MiscStatManager::ModVal` (`004d5e10`, cdecl, two words).
-const MISC_STAT_MOD_VAL: u32 = 0x004d_5e10;
 /// The `ItemChange` destructor (`004bc5f0`).
 const ITEM_CHANGE_DESTRUCT: u32 = 0x004b_c5f0;
 /// `InventoryChanges::RemoveGold` (`004cb4b0`, `RET 0xc`) and
@@ -1315,7 +1311,16 @@ pub fn fn_0072d6d0(e: &mut Engine) {
     }
     let mut topic = 0;
     if e.get(barter_menu(e), BarterMenu::bItemsTraded) != 0 {
-        topic = e.call(GET_TOPIC, &args![5u32, 4u32]).u32();
+        topic = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_a2d0,
+            crate::forms::record_values::tes_topic_get_topic(
+                e,
+                crate::word_as(5u32),
+                crate::word_as(4u32)
+            )
+        ))
+        .u32();
     }
     typed_call!(
         crate::interface::FAMILY,
@@ -3330,7 +3335,15 @@ fn complete_transaction_body(e: &mut Engine, this: Ptr<BarterMenu>, base: u32) {
         crate::dispatch::methods::object_get_2(e, crate::word_as(whole))
     ))
     .u32();
-    e.call(MISC_STAT_MOD_VAL, &args![0x27u32, size]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004d_5e10,
+        crate::forms::record_values::misc_stat_manager_mod_val(
+            e,
+            crate::word_as(0x27u32),
+            crate::word_as(size)
+        )
+    );
     let zero: f64 = e.global(ZERO_DOUBLE);
     let amount = x87_load32(e.mem.u32(base + 0x84));
     // FCOMP against 0.0: TEST AH,0x41; JNZ, then TEST AH,5; JP.

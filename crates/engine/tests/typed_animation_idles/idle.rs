@@ -12,8 +12,9 @@
 //! anim action, the two-byte strings and the log, each logged with its words.
 
 use super::{
-    actor_at, animation_at, block, dirty, idle_at, idle_form_at, loaded_world, vtable, world_for,
-    Runtime, ANIM_ACTION, GATE_OBJECT, HELD_ANSWER, IDLE_SEQUENCE_ANSWER, VTABLE_ANIM_IDLE,
+    actor_at, animation_at, block, dirty, hand_out_anim_objects, idle_at, idle_form_at,
+    loaded_world, vtable, world_for, Runtime, ANIM_ACTION, GATE_OBJECT, HELD_ANSWER,
+    IDLE_SEQUENCE_ANSWER, VTABLE_ANIM_IDLE,
 };
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -65,8 +66,9 @@ fn constructor_with_a_model() {
     .setup(|e, case| {
         world_for(e);
         let (object_a, object_b, add_on, kf_model, name, _kf) = loaded_world(e, 0);
-        let _ = (object_a, object_b, add_on, kf_model);
+        let _ = (add_on, kf_model);
         let form = idle_form_at(e, name);
+        hand_out_anim_objects(e, form, &[object_a, object_b]);
         let animation = animation_at(e);
         let actor = actor_at(e, animation);
         let idle = dirty(e, 0x38);
@@ -95,8 +97,9 @@ fn constructor_without_an_actor() {
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         world_for(e);
-        let (.., name, _kf) = loaded_world(e, 0);
+        let (object_a, object_b, .., name, _kf) = loaded_world(e, 0);
         let form = idle_form_at(e, name);
+        hand_out_anim_objects(e, form, &[object_a, object_b]);
         let animation = animation_at(e);
         let idle = dirty(e, 0x38);
         vec![idle, form, 4, 1, 0, case.word(0) as u8 as u32, animation]

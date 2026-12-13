@@ -1851,7 +1851,11 @@ pub fn fn_00453dc0(e: &mut Engine, this: Ptr<TES>, cell: Ptr, pos: Ptr) {
             crate::game_update::tes_cells::clean_up_unused_textures(e, this.addr(), 0)
         );
         let handler: u32 = e.global(DATA_HANDLER);
-        e.call(0x0046_0360, &args![handler]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0046_0360,
+            crate::forms::record_values::tesdatahandler_close_tes(e, crate::word_as(handler))
+        );
         let node = e.call(CELL_LOAD_3D, &args![current]).u32();
         typed_call!(
             crate::scene::FAMILY,
@@ -2661,7 +2665,6 @@ const WORLD_SPACE_MIN_X: u32 = 0x0045_65f0;
 const WORLD_SPACE_MIN_Y: u32 = 0x0081_2870;
 const WORLD_SPACE_MAX_X: u32 = 0x009b_88a0;
 const WORLD_SPACE_MAX_Y: u32 = 0x009b_88c0;
-const REGION_LIST_CONTAINS: u32 = 0x005f_65d0;
 const REFERENCE_GET_WORLD_SPACE: u32 = 0x0057_5d70;
 const TIME_OBJECT_ADVANCE: u32 = 0x0086_7a40;
 const CELL_GET_COC_PLACEMENT_INFO: u32 = 0x0054_cfd0;
@@ -2948,12 +2951,16 @@ pub fn tes_test_all_cells(e: &mut Engine, this: Ptr<TES>, mode: i32) {
             let regions = typed_call!(crate::cell_refs::FAMILY, 0x0054_7110, crate::cell_refs::components::tes_object_cell_get_region_list(e, crate::word_as(cell), true); words cell, 1u32).addr();
             if !e.get(this, TES::pTACRegionFilter).is_null()
                 && (regions == 0
-                    || !e
-                        .call(
-                            REGION_LIST_CONTAINS,
-                            &args![regions + 4, this.addr() + TES::pTACRegionFilter.off],
+                    || !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x005f_65d0,
+                        crate::forms::record_values::get_offset(
+                            e,
+                            crate::word_as(regions + 4),
+                            crate::word_as(this.addr() + TES::pTACRegionFilter.off)
                         )
-                        .bool())
+                    ))
+                    .bool())
             {
                 found = false;
             }

@@ -709,7 +709,7 @@ pub fn fn_005eac70(e: &mut Engine, this: Ptr) {
 /// empties the list (`00470470`) and clears the conditions at +0x40
 /// (`00680fe0`).
 pub fn fn_005eaca0(e: &mut Engine, this: Ptr) {
-    let mut node = this.addr() + 0x48;
+    let mut node = this.addr().wrapping_add(0x48);
     while node != 0 {
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let entry = e.mem.u32(slot);
@@ -718,7 +718,7 @@ pub fn fn_005eaca0(e: &mut Engine, this: Ptr) {
         }
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
-    e.call(0x0047_0470, &args![this.addr() + 0x48]);
+    e.call(0x0047_0470, &args![this.addr().wrapping_add(0x48)]);
     e.call(0x0068_0fe0, &args![this.addr() + 0x40]);
 }
 
@@ -731,7 +731,7 @@ pub fn fn_005ead20(e: &mut Engine, this: Ptr) {
         return;
     }
     e.call(0x0068_0a20, &args![this.addr() + 0x40, this]);
-    let mut node = this.addr() + 0x48;
+    let mut node = this.addr().wrapping_add(0x48);
     while node != 0 {
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let entry = e.mem.u32(slot);
@@ -1671,7 +1671,7 @@ pub fn bgs_perk_save(e: &mut Engine, this: Ptr) {
     e.call(TEXTURE_SAVE, &args![base + 0x2c, CHUNK_ICON]);
     e.call(CONDITION_SAVE, &args![base + 0x40]);
     save_swapped_block(e, CHUNK_DATA, base + 0x38, 5);
-    let mut node = base + 0x48;
+    let mut node = base.wrapping_add(0x48);
     while node != 0 {
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let entry = e.mem.u32(slot);
@@ -1704,7 +1704,7 @@ pub fn fn_005eb1b0(e: &mut Engine, this: Ptr, other: Ptr) {
     e.call(COPY_BYTES, &args![base + 0x38, source + 0x38, 5u32]);
     e.call(COPY_ALL_COMPONENTS, &args![this, other]);
     e.call(CONDITIONS_COPY, &args![base + 0x40, source + 0x40, 0u32]);
-    let mut node = source + 0x48;
+    let mut node = source.wrapping_add(0x48);
     while node != 0 {
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let entry = e.mem.u32(slot);
@@ -1817,7 +1817,7 @@ pub fn fn_005eb7e0(_e: &mut Engine, this: Ptr) -> u32 {
 /// for each item of the player's list (`fn_005eb7e0`): with the player when
 /// the entry's slot 0x10 reports 2, else with that item.
 pub fn fn_005eb800(e: &mut Engine, this: Ptr, actor: u32, flag: u8) {
-    let mut node = this.addr() + 0x48;
+    let mut node = this.addr().wrapping_add(0x48);
     while node != 0 {
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let entry = e.mem.u32(slot);
@@ -1856,7 +1856,7 @@ pub fn fn_005eb800(e: &mut Engine, this: Ptr, actor: u32, flag: u8) {
 /// rank + 1 (`004f1540`) is `rank` and whose slot 0x10 reports 2 goes to
 /// its slot 0x30 with `actor` and the flag byte.
 pub fn fn_005eb980(e: &mut Engine, this: Ptr, actor: u32, rank: u8, flag: u8) {
-    let mut node = this.addr() + 0x48;
+    let mut node = this.addr().wrapping_add(0x48);
     while node != 0 {
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let entry = e.mem.u32(slot);

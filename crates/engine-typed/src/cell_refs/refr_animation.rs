@@ -135,7 +135,6 @@ const ANIMATION_LOAD: u32 = 0x0048_ffd0;
 const BASE_VALUE: u32 = 0x0056_8ad0;
 const ANIMATION_SET: u32 = 0xc4;
 const ANIMATION_SET_PACKAGE: u32 = 0x0071_7e50;
-const CREATURE_SET_3D: u32 = 0x005f_bdd0;
 const PATH_SIZE: u32 = 0x104;
 /// The doubles and floats the exe reads: `0.0`, `-1.0` and `FLT_MAX`.
 const ZERO_DOUBLE: u32 = 0x0101_2060;
@@ -794,7 +793,15 @@ fn character_animation(
         });
     }
     if creature {
-        e.call(CREATURE_SET_3D, &args![base, loaded]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_bdd0,
+            crate::forms::record_values::tescreature_update_offset(
+                e,
+                crate::word_as(base),
+                crate::word_as(loaded)
+            )
+        );
     }
     Some((animation, node))
 }

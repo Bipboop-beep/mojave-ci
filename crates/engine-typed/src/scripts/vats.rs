@@ -14,8 +14,6 @@ const VATS: u32 = 0x011f_2250;
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
 /// `"GetVATSValue %d, %d -> %0.2f"`.
 const DEBUG_FORMAT: u32 = 0x0103_4044;
-/// The form list's contains test (`005f65d0`, `RET 4`).
-const LIST_CONTAINS: u32 = 0x005f_65d0;
 /// `CombatUtilities::GetDistanceBetweenFacingActors` (`009a64d0`, cdecl: actor, other, 0).
 const DISTANCE_BETWEEN_FACING_ACTORS: u32 = 0x009a_64d0;
 const CONSOLE_PRINT: u32 = 0x0070_3c00;
@@ -36,7 +34,12 @@ fn form_list_contains(e: &mut Engine, form: u32, item: u32) -> bool {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), item);
         let list = typed_call!(FAMILY, 0x0050_0940, super::run::plus_18(e, Ptr::new(form)));
-        e.call(LIST_CONTAINS, &args![list, slot]).bool()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_65d0,
+            crate::forms::record_values::get_offset(e, crate::word_as(list), crate::word_as(slot))
+        ))
+        .bool()
     })
 }
 
