@@ -108,6 +108,7 @@ fn animation_bspline_data_load_binary() {
         e.mem.set_u32(stream + 0x24c, input);
         vec![this, stream]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }

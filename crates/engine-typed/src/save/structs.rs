@@ -198,7 +198,12 @@ pub fn fn_00854ce0(e: &mut Engine, this: Ptr, count: u32) -> Ptr {
     e.mem.set_u32(t, FORM_MAP_BASE_VTABLE);
     e.mem.set_u32(t.wrapping_add(4), count);
     e.mem.set_u32(t.wrapping_add(0xc), 0);
-    let buckets = e.call(0x00aa1070, &args![count << 2]).u32();
+    let buckets = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(count << 2))
+    ))
+    .u32();
     e.mem.set_u32(t.wrapping_add(8), buckets);
     typed_call!(
         crate::crt::FAMILY,

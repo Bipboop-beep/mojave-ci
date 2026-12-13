@@ -76,7 +76,6 @@ const WORLD_FIRE_SET_MOTION_TYPE: u32 = 0x00d0_06e0;
 const ENTITY_FIRE_SET_MOTION_TYPE: u32 = 0x00cf_fda0;
 /// The `float` helpers of `createDynamicRigidMotion` (cdecl `(float, float)`, result in ST0).
 const FLOAT_MIN: u32 = 0x00c9_e0f0;
-const FLOAT_MAX: u32 = 0x00c9_8210;
 /// `hkUFloat8::operator=(const float&)` (`00ca9360`, `this`, `(pointer to float)`).
 const UFLOAT8_ASSIGN: u32 = 0x00ca_9360;
 /// The motion constructors `createDynamicRigidMotion` selects (`this` = the buffer,
@@ -647,8 +646,26 @@ pub fn create_dynamic_rigid_motion(
             let (a, b, c) = (diagonal(e, 0), diagonal(e, 0x14), diagonal(e, 0x28));
             let inner_min = e.call(FLOAT_MIN, &args![b, c]).f32();
             let smallest = e.call(FLOAT_MIN, &args![a, inner_min]).f32();
-            let inner_max = e.call(FLOAT_MAX, &args![b, c]).f32();
-            let largest = e.call(FLOAT_MAX, &args![a, inner_max]).f64();
+            let inner_max = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00c9_8210,
+                crate::dispatch::runtime_objects::greater_float(
+                    e,
+                    crate::word_as(b),
+                    crate::word_as(c)
+                )
+            ))
+            .f32();
+            let largest = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00c9_8210,
+                crate::dispatch::runtime_objects::greater_float(
+                    e,
+                    crate::word_as(a),
+                    crate::word_as(inner_max)
+                )
+            ))
+            .f64();
             // `FCOMPP` then `TEST AH,0x41`: box unless `smallest > largest * 0.8`.
             let above = at_precision!(
                 R::narrow(f64::from(smallest))

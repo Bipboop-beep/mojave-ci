@@ -15,8 +15,6 @@ use engine_core::{args, typed_call, Engine};
 /// `NiTMapBase` one (`0049c100` and `0049c570` set it).
 const VTABLE_ANIM_SEQUENCE_MAP: u32 = 0x0101_ded0;
 const VTABLE_MAP_BASE: u32 = 0x0101_def0;
-/// The bucket array's allocator and its release (`NiTPointerAllocator`).
-const ARRAY_ALLOC: u32 = 0x00aa_1070;
 const ARRAY_FREE: u32 = 0x00aa_10f0;
 /// `operator delete` (`00401030`, the draw family's).
 /// `NiTMapBase::RemoveAll` (`00438af0`).
@@ -97,7 +95,12 @@ pub fn map_base_construct(
     e.set(this, NiTPointerMap::m_uiHashSize, hash_size);
     e.set(this, NiTPointerMap::m_uiCount, 0);
     let bytes = hash_size.wrapping_shl(2);
-    let table = e.call(ARRAY_ALLOC, &args![bytes]).u32();
+    let table = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(bytes))
+    ))
+    .u32();
     e.set(this, NiTPointerMap::m_ppkHashTable, table);
     typed_call!(
         crate::crt::FAMILY,

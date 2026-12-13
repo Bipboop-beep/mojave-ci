@@ -2295,6 +2295,7 @@ fn tes_object_land_make_land_tri_strips_builds_a_quadrant() {
         e.set_global(0x011c_9ef4, coordinates);
         vec![this, case.word(0)]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -2436,6 +2437,7 @@ fn fn_005374f0_builds_and_hides_the_quadrant_meshes() {
             }
             vec![this]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }

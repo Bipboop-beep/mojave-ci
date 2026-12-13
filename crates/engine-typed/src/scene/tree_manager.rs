@@ -60,7 +60,6 @@ const MODEL_MAP_BASE_VTABLE: u32 = 0x0106_64c4;
 const BUCKETS: u32 = 0x25;
 /// `NiTMapBase::RemoveAll` and `RemoveAt`, and the Ni allocator the bucket table comes from.
 const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
-const NI_MALLOC: u32 = 0x00aa_1070;
 
 /// A `LockFreeMap`'s slots.
 const SLOT_FIND: u32 = 0x08;
@@ -909,7 +908,12 @@ pub fn construct_model_map_base(
     e.set(this, ModelMap::vtable, MODEL_MAP_BASE_VTABLE);
     e.set(this, ModelMap::m_uiHashSize, buckets);
     e.set(this, ModelMap::m_uiCount, 0);
-    let table = e.call(NI_MALLOC, &args![buckets << 2]).ptr();
+    let table = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(buckets << 2))
+    ))
+    .ptr();
     e.set(this, ModelMap::m_ppkHashTable, table);
     let size = e.get(this, ModelMap::m_uiHashSize) << 2;
     typed_call!(

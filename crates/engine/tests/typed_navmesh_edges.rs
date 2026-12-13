@@ -14,6 +14,8 @@
 //! and the C runtime's square root. The exe's constants and the vtables the code reads are written at
 //! their addresses. Everything else runs translated.
 
+#[path = "typed_lifecycle/allocator.rs"]
+mod allocator;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{memory_differences_beside_stack, Case, Diff, Input};
@@ -155,7 +157,10 @@ fn stand_ins(e: &mut Engine) {
         }
         ret(0)
     });
-    e.register(0x00aa_1070, |e, a| ret(e.mem.alloc(a[0].max(1))));
+    allocator::install(e, |e, a| {
+        let size = allocator::size(e, a);
+        ret(e.mem.alloc(size.max(1)))
+    });
     e.register(0x00aa_10f0, |e, a| {
         if a[0] != 0 {
             e.mem.free(a[0]);

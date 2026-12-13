@@ -227,8 +227,6 @@ const SET_RENDER_STATE: u32 = 0x00e7_f430;
 /// The precipitation pass's render states, in order.
 const PRECIP_RENDER_STATES: [(u32, u32); 6] =
     [(7, 1), (0xe, 0), (0x17, 4), (0x1b, 1), (0x13, 5), (0x14, 6)];
-/// The stage delete (`00e7ecd0`).
-const STAGE_DELETE: u32 = 0x00e7_ecd0;
 
 /// An `NiPointer` assignment: nothing when the slot already holds the object; else the old one
 /// released, the slot set and the new object's count incremented.
@@ -252,7 +250,14 @@ fn stage_release(e: &mut Engine, stage: u32) {
         let left = e.mem.u32(stage + 0x60).wrapping_sub(1);
         e.mem.set_u32(stage + 0x60, left);
         if left == 0 {
-            e.call(STAGE_DELETE, &args![stage]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00e7_ecd0,
+                crate::dispatch::runtime_objects::ni_fixed_string_update_body(
+                    e,
+                    crate::word_as(stage)
+                )
+            );
         }
     }
 }

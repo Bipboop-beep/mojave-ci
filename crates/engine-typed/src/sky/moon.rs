@@ -46,7 +46,6 @@ const POINT2_CONSTRUCTOR: u32 = 0x0045_2dc0;
 const COLOR_A_CONSTRUCTOR: u32 = 0x0041_4430;
 /// `-1.0` (`double`, `0101a6b0`).
 const MINUS_ONE: u32 = 0x0101_a6b0;
-const NI_ALLOC: u32 = 0x00aa_1070;
 /// `NiTriShape::NiTriShape` (`00a74410`, nine words) and the `NiNode` constructor
 /// (`00a5ecb0`).
 const NI_TRI_SHAPE_CONSTRUCTOR: u32 = 0x00a7_4410;
@@ -512,8 +511,8 @@ pub fn moon_initialize(e: &mut Engine, this: Ptr, root: Ptr, _unused_2: u32) {
                 put_words(e, array.wrapping_add(0x10 * i), &red);
             }
         }
-        let triangles = e.call(NI_ALLOC, &args![0x0cu32]).u32();
-        let shadow_triangles = e.call(NI_ALLOC, &args![0x0cu32]).u32();
+        let triangles = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::dispatch::FAMILY, 0x00aa_1070, crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(0x0cu32)))).u32();
+        let shadow_triangles = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::dispatch::FAMILY, 0x00aa_1070, crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(0x0cu32)))).u32();
         let indices = [0u16, 1, 2, 2, 1, 3];
         for list in [triangles, shadow_triangles] {
             for i in 0..6u32 {

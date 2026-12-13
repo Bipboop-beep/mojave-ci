@@ -13,8 +13,6 @@ use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine};
 
-/// `00aa1070` (cdecl, byte count): the allocator the map tables come from.
-const ALLOCATE_TABLE: u32 = 0x00aa_1070;
 /// `00438af0(this)`: the base teardown.
 const BASE_TEARDOWN: u32 = 0x0043_8af0;
 /// `00aa10f0(pointer)`: releases a block (cdecl, one argument).
@@ -65,7 +63,12 @@ pub fn fn_008656c0(e: &mut Engine, this: Ptr, bucket_count: u32) -> Ptr {
     e.mem.set_u32(t.wrapping_add(4), bucket_count);
     e.mem.set_u32(t.wrapping_add(0xc), 0);
     let bytes = e.mem.u32(t.wrapping_add(4)) << 2;
-    let table = e.call(ALLOCATE_TABLE, &args![bytes]).u32();
+    let table = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(bytes))
+    ))
+    .u32();
     e.mem.set_u32(t.wrapping_add(8), table);
     let bytes = e.mem.u32(t.wrapping_add(4)) << 2;
     let table = e.mem.u32(t.wrapping_add(8));

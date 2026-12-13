@@ -15,8 +15,6 @@ const OPERATOR_NEW: u32 = 0x0040_1000;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 /// `00438af0(this)`: removes all the map's items.
 const REMOVE_ALL: u32 = 0x0043_8af0;
-/// `00aa1070(bytes)`: allocates the bucket table.
-const ALLOC_BUCKETS: u32 = 0x00aa_1070;
 /// `00aa10f0(buckets)`: frees the bucket table.
 const FREE_BUCKETS: u32 = 0x00aa_10f0;
 /// `0069b920(item)`: constructs a map item.
@@ -118,7 +116,12 @@ pub fn vertex_map_base_new(e: &mut Engine, this: Ptr, bucket_count: u32) -> Ptr 
     e.mem.set_u32(this.addr(), VERTEX_MAP_BASE_VTABLE);
     e.mem.set_u32(this.addr() + 4, bucket_count);
     e.mem.set_u32(this.addr() + 0xc, 0);
-    let buckets = e.call(ALLOC_BUCKETS, &args![bytes]).u32();
+    let buckets = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(bytes))
+    ))
+    .u32();
     e.mem.set_u32(this.addr() + 8, buckets);
     typed_call!(
         crt::FAMILY,

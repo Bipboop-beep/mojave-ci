@@ -18,7 +18,6 @@ use engine_core::{args, typed_call, Engine};
 /// The map's node release (`00438af0`, another unit's helper), its bucket allocation
 /// (`00aa1070`) and free (`00aa10f0`).
 const BUCKETS_RELEASE: u32 = 0x0043_8af0;
-const BUCKETS_ALLOCATE: u32 = 0x00aa_1070;
 const BUCKETS_FREE: u32 = 0x00aa_10f0;
 
 /// `BSStringT<char>`'s members: its constructor from a pointer (`004037f0`), length
@@ -349,7 +348,12 @@ pub fn fn_004386b0(e: &mut Engine, this: u32, hash_size: u32) -> u32 {
     e.mem.set_u32(this, NI_T_MAP_BASE_VTABLE);
     e.mem.set_u32(this + MAP_HASH_SIZE, hash_size);
     e.mem.set_u32(this + MAP_COUNT, 0);
-    let buckets = e.call(BUCKETS_ALLOCATE, &args![hash_size << 2]).u32();
+    let buckets = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(hash_size << 2))
+    ))
+    .u32();
     e.mem.set_u32(this + MAP_BUCKETS, buckets);
     let size = e.mem.u32(this + MAP_HASH_SIZE) << 2;
     typed_call!(

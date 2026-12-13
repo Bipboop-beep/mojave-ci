@@ -33,7 +33,12 @@ fn component_map_base_construct(e: &mut Engine, this: Ptr, vtable: u32, bucket_c
     e.mem.set_u32(t + FIELD_4, bucket_count);
     e.mem.set_u32(t + FIELD_C, 0);
     let bytes = e.mem.u32(t + FIELD_4) << SHIFT;
-    let table = e.call(0x00aa_1070, &args![bytes]).u32();
+    let table = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(bytes))
+    ))
+    .u32();
     e.mem.set_u32(t + FIELD_8, table);
     let bytes = e.mem.u32(t + FIELD_4) << SHIFT;
     let table = e.mem.u32(t + FIELD_8);

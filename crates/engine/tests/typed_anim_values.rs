@@ -1794,6 +1794,7 @@ fn values_path_total_length() {
                 vec![o]
             })
             .control_words(&[word])
+            .goes_by_address(&[0x00aa_1070])
             .run()
             .assert_same();
     });

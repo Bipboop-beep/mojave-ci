@@ -4207,6 +4207,7 @@ fn library_allocate_words() {
             vec![case.word(0)]
         })
         .expect_stops(|case| case.word(0) >= 0x4000_0000)
+        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
 }

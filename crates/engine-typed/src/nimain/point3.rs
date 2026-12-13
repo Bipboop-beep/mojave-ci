@@ -6,8 +6,6 @@ use super::plane::widen;
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, AbiFn, Engine};
 
-/// `00aa1070` (unnamed, `cdecl`, one word): allocates the text of a viewer string.
-const ALLOCATE_TEXT: u32 = 0x00aa_1070;
 /// `NiSprintf` (`00a305b0`, `cdecl`: buffer, size, format, then the format's arguments).
 const NI_SPRINTF: u32 = 0x00a3_05b0;
 /// `"%s = (%g,%g,%g)"`.
@@ -20,7 +18,12 @@ const FORMAT_POINT: u32 = 0x0109_aff4;
 pub fn get_viewer_string(e: &mut Engine, this: Ptr<NiPoint3>, name: Ptr) -> Ptr {
     let length = u32::try_from(e.mem.cstr(name.addr()).len()).unwrap_or(u32::MAX);
     let size = length.wrapping_add(0x40);
-    let text = e.call(ALLOCATE_TEXT, &args![size]).u32();
+    let text = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(size))
+    ))
+    .u32();
     let at = this.addr();
     let z = widen(e.mem.u32(at + 8));
     let y = widen(e.mem.u32(at + 4));

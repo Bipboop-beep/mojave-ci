@@ -66,10 +66,6 @@ const POS_KEY_SAVE: u32 = 0x00a2_7450;
 const ROT_KEY_SAVE: u32 = 0x00a2_8720;
 const BYTE_KEY_SAVE: u32 = 0x00a2_95f0;
 const COLOR_KEY_SAVE: u32 = 0x00a2_9660;
-/// The base equal functions (`cdecl`, two keys) of the float (`00a26b00`: time and value),
-/// rotation (`00a28a80`: time and quaternion) and one-byte keys (`00a291a0`: time and byte),
-/// and the four-float comparison (`00a92660`, `thiscall`, the other floats).
-const FLOAT_KEYS_EQUAL: u32 = 0x00a2_6b00;
 const ROT_KEYS_EQUAL: u32 = 0x00a2_8a80;
 const BYTE_KEYS_EQUAL: u32 = 0x00a2_91a0;
 const FOUR_FLOATS_EQUAL: u32 = 0x00a9_2660;
@@ -664,7 +660,16 @@ pub fn tcb_rot_keys_save(e: &mut Engine, stream: u32, keys: u32, count: u32) {
 /// function (`00a26b00`; its answer when false), then the floats at +8..+0x18 (tension,
 /// continuity, bias and the two tangents). Answers 1 or 0.
 pub fn tcb_float_key_equal(e: &mut Engine, first: u32, second: u32) -> u32 {
-    let equal = e.call(FLOAT_KEYS_EQUAL, &args![first, second]).u32();
+    let equal = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a2_6b00,
+        crate::dispatch::runtime_objects::query_offset(
+            e,
+            crate::word_as(first),
+            crate::word_as(second)
+        )
+    ))
+    .u32();
     if equal & 0xff == 0 {
         return equal;
     }
@@ -874,7 +879,16 @@ pub fn colour_keys_save(e: &mut Engine, stream: u32, keys: u32, count: u32) {
 // Typed from 00a2d1d0
 /// A jump to `00a26b00`, the float keys' equal function (`cdecl`, two keys).
 pub fn float_key_equal(e: &mut Engine, first: u32, second: u32) -> u32 {
-    e.call(FLOAT_KEYS_EQUAL, &args![first, second]).u32()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a2_6b00,
+        crate::dispatch::runtime_objects::query_offset(
+            e,
+            crate::word_as(first),
+            crate::word_as(second)
+        )
+    ))
+    .u32()
 }
 
 // Typed from 00a2d1e0

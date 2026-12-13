@@ -1205,6 +1205,7 @@ fn rt_dyn_cast_except() {
             stand_in(e, 0x00ec_7894, 0x7894, 2, 0);
             case.words()
         })
+        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
 }

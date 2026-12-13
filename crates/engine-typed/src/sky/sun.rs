@@ -165,8 +165,6 @@ const SUN_GLARE_SIZE_SETTING: u32 = 0x011c_ce50;
 /// `-1.0` (`double`, `0101a6b0`) and the point the normals are copied from (`011f426c`).
 const MINUS_ONE: u32 = 0x0101_a6b0;
 const QUAD_NORMAL: u32 = 0x011f_426c;
-/// The triangle lists' allocation (`00aa1070`).
-const NI_ALLOC_BUFFER: u32 = 0x00aa_1070;
 /// `NiTriShape::NiTriShape` (`00a74410`), the billboard node's constructor and mode setter
 /// (`0051cf00`, `0051d000`) and `NiDirectionalLight`'s constructor (`00a75c20`).
 const TRI_SHAPE_CONSTRUCT: u32 = 0x00a7_4410;
@@ -321,7 +319,12 @@ fn quad_texture_coordinates(e: &mut Engine) -> u32 {
 
 /// The two triangles (0, 1, 2) and (2, 1, 3) in a 12-byte `00aa1070` block.
 fn quad_triangles(e: &mut Engine) -> u32 {
-    let triangles = e.call(NI_ALLOC_BUFFER, &args![0xcu32]).u32();
+    let triangles = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(0xcu32))
+    ))
+    .u32();
     let indices = [0u16, 1, 2, 2, 1, 3];
     for index in 0..6u32 {
         e.mem

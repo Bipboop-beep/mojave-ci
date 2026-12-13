@@ -2475,20 +2475,59 @@ fn forward_from_009ed010() {
         .with_forward(1, 0x00fd_f3c8, false)
         .run()
         .assert_same();
+    // 009f9bb0 runs: it allocates the format at 009f9bcf (`CALL [0x00fdf460]`), copies it at
+    // 009f9bf4 (`CALL 0x00ec44d0`) and adds a reference through +0x3c's slot 4 at 009f9c09.
+    const MEMCPY: u32 = 0x00ec_44d0;
+    const FORMAT_BYTES: u32 = 0x10;
     Diff::new(entry!(0x009f_9d50, forward::forward_26(Ptr, Ptr) -> u32))
         .family(&DISPATCH)
-        .inputs(&[Input::Flag, Input::Of(WORDS)])
+        .goes_by_address(&[MEMCPY])
+        .inputs(&[
+            Input::Flag,
+            Input::Of(&[0, FORMAT_BYTES]),
+            Input::Flag,
+            Input::Flag,
+        ])
         .setup(|e, c| {
             const MEDIA_TYPE_BYTES: u32 = 0x48;
-            const COPY_MEDIA_TYPE: u32 = 0x009f_9bb0;
+            const UNKNOWN: u32 = 0x3c;
+            const FORMAT_SIZE: u32 = 0x40;
+            const FORMAT_BLOCK: u32 = 0x44;
+            const CO_TASK_MEM_ALLOC: u32 = 0x00fd_f460;
+            const ADD_REF_SLOT: u32 = 4;
+            const ADD_REF: u32 = 0x3630_0004;
             let destination = e.mem.alloc(MEDIA_TYPE_BYTES);
             let source = if c.word(0) == 0 {
                 destination
             } else {
                 e.mem.alloc(MEDIA_TYPE_BYTES)
             };
-            let hr = c.word(1);
-            e.register_double(COPY_MEDIA_TYPE, move |_, _| result(hr, 0));
+            let size = c.word(1);
+            if source != destination && size != 0 {
+                let format = e.mem.alloc(size);
+                e.mem.set_u32(source + FORMAT_SIZE, size);
+                e.mem.set_u32(source + FORMAT_BLOCK, format);
+            }
+            let allocation_fails = c.word(2) != 0;
+            e.register_double(CO_TASK_MEM_ALLOC, move |e, a| {
+                result(
+                    if allocation_fails {
+                        0
+                    } else {
+                        e.mem.alloc(a[0])
+                    },
+                    0,
+                )
+            });
+            e.register_double(MEMCPY, |_, a| result(a[0], 0));
+            if source != destination && c.word(3) != 0 {
+                let vtable = e.mem.alloc(ADD_REF_SLOT + 4);
+                e.mem.set_u32(vtable + ADD_REF_SLOT, ADD_REF);
+                let unknown = e.mem.alloc(4);
+                e.mem.set_u32(unknown, vtable);
+                e.mem.set_u32(source + UNKNOWN, unknown);
+                e.register_double(ADD_REF, |_, _| result(1, 0));
+            }
             vec![destination, source]
         })
         .run()

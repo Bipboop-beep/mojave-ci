@@ -217,6 +217,7 @@ fn set_value() {
         let key = key_string(e, case.word(1), 2);
         vec![map, item, key, 0x7a00_0000 + case.word(0)]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }

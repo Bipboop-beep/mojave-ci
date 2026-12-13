@@ -266,6 +266,7 @@ fn bs_shader_precipitation_pass() {
         set(e, 0x0120_05c8, pixel);
         vec![0x1000]
     })
+    .goes_by_address(&[0x00e7_ecd0])
     .run()
     .assert_same();
 }

@@ -85,7 +85,6 @@ const QUATERNION_FROM_ROTATION: u32 = 0x00a6_df40;
 /// `NiTransformInterpolator::NiTransformInterpolator` (00a3fae0, a `NiQuatTransform` by value)
 /// and the constructor from a data object (00a3fa30).
 const TRANSFORM_INTERPOLATOR_CONSTRUCT: u32 = 0x00a3_fae0;
-const TRANSFORM_INTERPOLATOR_FROM_DATA: u32 = 0x00a3_fa30;
 
 /// `NiSingleInterpController::LoadBinary` (00a38f80), `00a645b0` (thiscall on the stream) and
 /// `NiStream::GetObjectFromLinkID` (00a63430).
@@ -250,8 +249,16 @@ pub fn link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
         crate::crt::ni_file::allocate(e, 0x48u32)
     );
     let interpolator = if block != 0 {
-        e.call(TRANSFORM_INTERPOLATOR_FROM_DATA, &args![block, data])
-            .u32()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a3_fa30,
+            crate::dispatch::runtime_objects::ni_transform_interpolator_construct(
+                e,
+                crate::word_as(block),
+                crate::word_as(data)
+            )
+        ))
+        .u32()
     } else {
         0
     };

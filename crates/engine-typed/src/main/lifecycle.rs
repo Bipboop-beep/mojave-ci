@@ -88,7 +88,17 @@ pub fn set_event_invoke_memcpy(e: &mut Engine, this: Ptr, source: Ptr) {
 pub fn query_member_forward(e: &mut Engine, this: Ptr, first: u32, second: u32) -> u32 {
     const OFFSET_104: u32 = 0x104;
     let member = this.addr().wrapping_add(OFFSET_104);
-    e.call(0x009f_c990, &args![member, first, second]).u32()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_c990,
+        crate::dispatch::runtime_objects::e_pointer_query_e_pointer(
+            e,
+            crate::word_as(member),
+            crate::word_as(first),
+            crate::word_as(second)
+        )
+    ))
+    .u32()
 }
 
 // Typed from 00831fb0

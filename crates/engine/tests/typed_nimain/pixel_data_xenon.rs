@@ -29,6 +29,7 @@ fn pixel_data_allocate_data() {
         });
         vec![this, c.word(0), c.word(1), c.word(2)]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }

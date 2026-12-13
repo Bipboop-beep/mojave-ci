@@ -21,8 +21,6 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 /// `memmove_s` (`00ec7ce3`) and the checked-iterator invalid-parameter handler (`00ec7c56`).
 const MEMMOVE_S: u32 = 0x00ec_7ce3;
 const INVALID_PARAMETER: u32 = 0x00ec_7c56;
-/// `_CxxThrowException` (`00ec7894`).
-const CXX_THROW_EXCEPTION: u32 = 0x00ec_7894;
 /// `std::exception` constructor from message pointer (`00ec78f1`), `std::bad_alloc` vtable and
 /// throw info.
 const EXCEPTION_FROM_MESSAGE: u32 = 0x00ec_78f1;
@@ -107,13 +105,21 @@ pub(super) fn advance_checked_iterator(e: &mut Engine, iterator: Ptr<CheckedIter
 }
 
 /// Throws `std::bad_alloc` built from a null message pointer.
-fn throw_bad_alloc(e: &mut Engine) -> ! {
+pub(crate) fn throw_bad_alloc(e: &mut Engine) -> ! {
     e.with_stack(4, |e, message| {
         e.mem.set_u32(message.addr(), 0);
         e.with_stack(0x0c, |e, exception| {
             e.call(EXCEPTION_FROM_MESSAGE, &args![exception, message]);
             e.mem.set_u32(exception.addr(), BAD_ALLOC_VTABLE);
-            e.call(CXX_THROW_EXCEPTION, &args![exception, BAD_ALLOC_THROW_INFO]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00ec_7894,
+                crate::dispatch::runtime_objects::cxx_throw_exception(
+                    e,
+                    crate::word_as(exception),
+                    crate::word_as(BAD_ALLOC_THROW_INFO)
+                )
+            );
         });
     });
     unreachable!("_CxxThrowException does not return")
@@ -459,9 +465,14 @@ pub(super) fn throw_speedtree_length_error(e: &mut Engine, message: u32) {
                 forms::std_exceptions::logic_error_construct(e, error.addr(), text.addr())
             );
             e.mem.set_u32(error.addr(), LENGTH_ERROR_VTABLE);
-            e.call(
-                CXX_THROW_EXCEPTION,
-                &args![error, VECTOR_TOO_LONG_THROW_INFO],
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00ec_7894,
+                crate::dispatch::runtime_objects::cxx_throw_exception(
+                    e,
+                    crate::word_as(error),
+                    crate::word_as(VECTOR_TOO_LONG_THROW_INFO)
+                )
             );
         });
     });

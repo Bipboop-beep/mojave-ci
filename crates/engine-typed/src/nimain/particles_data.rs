@@ -208,8 +208,11 @@ pub fn scalar_deleting_destructor(
     this: Ptr<NiParticlesData>,
     flags: u32,
 ) -> Ptr<NiParticlesData> {
-    const DESTRUCTOR_BODY: u32 = 0x00a9_6800;
-    e.call(DESTRUCTOR_BODY, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a9_6800,
+        crate::dispatch::runtime_objects::destruct_2(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         engine_core::typed_call!(
             crate::crt::FAMILY,
@@ -587,7 +590,15 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiParticlesData>, stream: Ptr) {
         if user_version(e) > 0x11 {
             stream_read(e, stream, l1, 1, 1, l2);
             if e.mem.u8(l1) != 0 {
-                let indices = e.call(NI_ALLOC, &args![u32::from(count(e))]).u32();
+                let indices = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00aa_1070,
+                    crate::dispatch::runtime_objects::allocate_bytes(
+                        e,
+                        crate::word_as(u32::from(count(e)))
+                    )
+                ))
+                .u32();
                 e.mem.set_u32(this.wrapping_add(0x64), indices);
                 engine_core::typed_call!(
                     crate::crt::FAMILY,
@@ -599,7 +610,15 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiParticlesData>, stream: Ptr) {
             stream_read(e, stream, offset_count, 1, 1, l2);
             let offsets = e.mem.u8(offset_count);
             if offsets != 0 {
-                let array = e.call(NI_ALLOC, &args![u32::from(offsets) << 4]).u32();
+                let array = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00aa_1070,
+                    crate::dispatch::runtime_objects::allocate_bytes(
+                        e,
+                        crate::word_as(u32::from(offsets) << 4)
+                    )
+                ))
+                .u32();
                 e.mem.set_u32(this.wrapping_add(0x68), array);
                 let mut i = 0u16;
                 if e.mem.u8(offset_count) != 0 {

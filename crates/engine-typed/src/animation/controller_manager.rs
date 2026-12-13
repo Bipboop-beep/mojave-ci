@@ -266,7 +266,12 @@ fn construct_manager_fields(e: &mut Engine, this: Ptr, cumulative: u8) {
     e.mem.set_u32(a + STRING_MAP, MAP_BASE_VTABLE);
     e.mem.set_u32(a + 0x54, 0x25);
     e.mem.set_u32(a + 0x5c, 0);
-    let table = e.call(TABLE_ALLOCATE, &args![0x94u32]).u32();
+    let table = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(0x94u32))
+    ))
+    .u32();
     e.mem.set_u32(a + 0x58, table);
     let buckets = e.mem.u32(a + 0x54);
     e.call(MEMSET, &args![table, 0u32, buckets * 4]);

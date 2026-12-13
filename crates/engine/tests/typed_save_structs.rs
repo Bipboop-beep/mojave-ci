@@ -7,6 +7,8 @@
 //! list objects with their vtables, stand-ins that log the calls and answer from their object,
 //! and the buffers the report writes into.
 
+#[path = "typed_lifecycle/allocator.rs"]
+mod allocator;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -80,7 +82,10 @@ fn world(e: &mut Engine) {
         log(e, 0x1030, a[0]);
         ret(0)
     });
-    e.register(0x00aa_1070, |e, a| ret(e.mem.alloc(a[0].clamp(4, 0x1000))));
+    allocator::install(e, |e, a| {
+        let size = allocator::size(e, a);
+        ret(e.mem.alloc(size.clamp(4, 0x1000)))
+    });
     e.register(0x00aa_10f0, |e, a| {
         log(e, 0x10f0, a[0]);
         ret(0)
@@ -308,6 +313,7 @@ fn structs_00854ce0() {
             let count = c.word(0) & 7;
             vec![block(e, 0x10, &[0; 4]), count]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -360,6 +366,7 @@ fn structs_00854c80() {
             world(e);
             vec![block(e, 0x10, &[0; 4]), c.word(0) & 7]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -664,6 +671,7 @@ fn structs_00853810() {
             e.register(0x0096_a2d0, slot);
             vec![block(e, 0x20, &[0; 8])]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }

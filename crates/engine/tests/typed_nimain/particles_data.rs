@@ -114,6 +114,7 @@ fn particles_data_scalar_deleting_destructor() {
         let this = e.mem.alloc(0x70);
         vec![this, c.word(0)]
     })
+    .goes_by_address(&[0x00a9_6800])
     .run()
     .assert_same();
 }
@@ -282,6 +283,7 @@ fn particles_data_load_binary() {
         e.register(GET_RTTI_TARGET, |_, _| 0x011f_5f0cu32.into_ret());
         vec![this, stream]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }

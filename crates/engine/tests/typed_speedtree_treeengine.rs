@@ -345,6 +345,7 @@ fn allocation_checks_the_pair_count_before_multiplying() {
             vec![c.word(0), 0]
         })
         .expect_stops(|c| c.word(0) == 0x2000_0000)
+        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
 }
@@ -488,6 +489,7 @@ fn allocate_pair_storage_checks_empty_and_oversized_requests() {
             vec![block(e, 24, &[0, 0, 0, 10, 20, 30]), c.word(0)]
         })
         .expect_stops(|c| c.word(0) > 3)
+        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
 }
@@ -539,6 +541,7 @@ fn pair_insert_grows_or_shifts_the_tail() {
         vec![this, e.mem.u32(this), data + index * 8, count, value]
     })
     .expect_stops(|c| c.word(0) == 1)
+    .goes_by_address(&[0x00ec_7894])
     .run()
     .assert_same();
 }
@@ -1562,6 +1565,7 @@ fn tree_parser_checks_the_header_and_checks_for_a_leaf_section_after_the_end() {
             vec![this, file(e, &data)]
         })
         .expect_stops(|c| c.word(0) <= 2)
+        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
 }
@@ -1610,6 +1614,7 @@ fn tree_info_parser_accepts_each_defined_tag() {
             vec![this, file(e, &data)]
         })
         .expect_stops(|c| c.word(0) != 0)
+        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
 }
@@ -1643,6 +1648,7 @@ fn branch_info_parser_replaces_the_old_range_and_requires_its_end() {
         vec![this, file(e, &file_words(words))]
     })
     .expect_stops(|c| c.word(0) == 2)
+    .goes_by_address(&[0x00ec_7894])
     .run()
     .assert_same();
 }
@@ -1683,6 +1689,7 @@ fn leaf_cluster_parser_replaces_the_array_and_checks_every_delimiter() {
         vec![this, file(e, &file_words(words))]
     })
     .expect_stops(|c| (2..=4).contains(&c.word(0)))
+    .goes_by_address(&[0x00ec_7894])
     .run()
     .assert_same();
 }
@@ -1722,6 +1729,7 @@ fn lod_info_parser_defaults_only_zero_reduction() {
             vec![this, file(e, &data)]
         })
         .expect_stops(|c| c.word(1) != 0)
+        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
 }
@@ -1759,6 +1767,7 @@ fn texture_control_parser_checks_each_token_and_visits_each_branch() {
         vec![this, file(e, &data)]
     })
     .expect_stops(|c| c.word(0) >= 2)
+    .goes_by_address(&[0x00ec_7894])
     .run()
     .assert_same();
 }
@@ -1791,6 +1800,7 @@ fn flare_parser_checks_every_tag_and_reads_integer_and_float_fields() {
             vec![this, file(e, &data)]
         })
         .expect_stops(|c| c.word(0) > 1)
+        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
 }

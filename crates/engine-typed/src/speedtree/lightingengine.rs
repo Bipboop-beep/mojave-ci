@@ -14,7 +14,7 @@ use engine_core::x87::{
     x87_add, x87_div, x87_load32, x87_m32, x87_mul, x87_mul_store32, x87_quiet_bits, x87_store32,
     x87_sub,
 };
-use engine_core::{args, typed_call, Engine};
+use engine_core::{typed_call, Engine};
 
 fn fld(e: &Engine, at: u32) -> f64 {
     x87_load32(e.mem.u32(at))
@@ -50,7 +50,15 @@ fn throw_parse_error(e: &mut Engine) -> ! {
                     0u32
                 )
             );
-            e.call(0x00ec_7894, &args![error, 0x0117_0384u32]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00ec_7894,
+                crate::dispatch::runtime_objects::cxx_throw_exception(
+                    e,
+                    crate::word_as(error),
+                    crate::word_as(0x0117_0384u32)
+                )
+            );
         });
     });
     unreachable!("_CxxThrowException does not return (00ec7894)")

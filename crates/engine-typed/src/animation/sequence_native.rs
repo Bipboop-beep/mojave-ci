@@ -84,10 +84,6 @@ const ATEXIT: u32 = 0x00ec_658f;
 /// `InterlockedIncrement` and `InterlockedDecrement` (import slots).
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
-/// The `char` allocation (`00aa1070`, `cdecl`, size) and free (`00aa10f0`, `cdecl`),
-/// `strcpy_s` (`00ec65a6`, `cdecl`, (destination, size, source)), the memory manager
-/// (`011f6238`) and its `Deallocate` (`00aa4060`, `thiscall`, the block).
-const CHAR_ALLOCATE: u32 = 0x00aa_1070;
 const CHAR_FREE: u32 = 0x00aa_10f0;
 const STRCPY_S: u32 = 0x00ec_65a6;
 /// The sized delete (`00aa1460`, `cdecl`, (block, size)).
@@ -366,7 +362,12 @@ pub fn fn_00a47a20(e: &mut Engine, this: Ptr<NiSequence>, name: u32, controller:
     let t = this.addr();
     let index = u32::from(e.mem.u16(t.wrapping_add(NAMES + ARRAY_SIZE)));
     let size = string_length(e, name).wrapping_add(1);
-    let copy = e.call(CHAR_ALLOCATE, &args![size]).u32();
+    let copy = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(size))
+    ))
+    .u32();
     e.with_stack(4, |e, slot| {
         let slot = slot.addr();
         e.mem.set_u32(slot, copy);
@@ -484,7 +485,12 @@ pub fn fn_00a47bd0(
     e.set(this, NiSequence::m_spTextKeys, 0);
     if name != 0 {
         let length = string_length(e, name).wrapping_add(1);
-        let copy = e.call(CHAR_ALLOCATE, &args![length]).u32();
+        let copy = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_1070,
+            crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(length))
+        ))
+        .u32();
         e.set(this, NiSequence::m_pcName, copy);
         e.call(STRCPY_S, &args![copy, length, name]);
     } else {

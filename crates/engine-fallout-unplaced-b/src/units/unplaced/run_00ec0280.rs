@@ -205,14 +205,19 @@ pub fn fn_00ec0cd0(
 ) -> u8 {
     let base = this.addr();
     if e.mem.u32(base) == 0
-        && fn_00ec0ac0(
-            e,
-            this,
-            name,
-            u32::from(quiet as u8),
-            u32::from(check_size as u8),
-            0,
-        ) == 0
+        && e.inline_helper()
+            .call(
+                0x00ec_0ac0,
+                &args![
+                    this,
+                    name,
+                    u32::from(quiet as u8),
+                    u32::from(check_size as u8),
+                    0u32
+                ],
+            )
+            .u8()
+            == 0
     {
         return 0;
     }

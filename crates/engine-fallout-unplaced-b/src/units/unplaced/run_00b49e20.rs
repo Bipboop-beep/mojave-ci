@@ -909,7 +909,7 @@ pub fn fn_00b4ab80(e: &mut Engine, state: u32) {
 /// static descriptors (`011ad770`, `011ad784`, `011ad798`), the bit buffer emptied, the
 /// last end-of-block length 8, and `fn_00b4ab80`.
 pub fn fn_00b4aad0(e: &mut Engine, state: u32) {
-    fn_00b4ab70(e);
+    e.inline_helper().call(0x00b4_ab70, &args![]);
     for (descriptor, tree, statics) in [
         (
             TS_LITERAL_DESCRIPTOR,
@@ -933,7 +933,7 @@ pub fn fn_00b4aad0(e: &mut Engine, state: u32) {
     e.mem.set_u16(state + TS_BIT_BUFFER, 0);
     e.mem.set_u32(state + TS_BIT_COUNT, 0);
     e.mem.set_u32(state + TS_LAST_END_LENGTH, 8);
-    fn_00b4ab80(e, state);
+    e.inline_helper().call(0x00b4_ab80, &args![state]);
 }
 
 // Translated from 00b4ac50 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -942,7 +942,8 @@ pub fn fn_00b4aad0(e: &mut Engine, state: u32) {
 /// type (`flag` in 3 bits), then `fn_00b4dca0` with the header.
 pub fn fn_00b4ac50(e: &mut Engine, state: u32, buffer: u32, length: u32, last: u32) {
     send_bits(e, state, last, 3);
-    fn_00b4dca0(e, state, buffer, length, 1);
+    e.inline_helper()
+        .call(0x00b4_dca0, &args![state, buffer, length, 1u32]);
 }
 
 // Translated from 00b4ad90 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -954,7 +955,7 @@ pub fn fn_00b4ac50(e: &mut Engine, state: u32, buffer: u32, length: u32, last: u
 pub fn fn_00b4ad90(e: &mut Engine, state: u32) {
     send_bits(e, state, 2, 3);
     send_bits(e, state, 0, 7);
-    fn_00b4daf0(e, state);
+    e.inline_helper().call(0x00b4_daf0, &args![state]);
     let room = e
         .mem
         .i32(state + TS_LAST_END_LENGTH)
@@ -963,7 +964,7 @@ pub fn fn_00b4ad90(e: &mut Engine, state: u32) {
     if room < 9 {
         send_bits(e, state, 2, 3);
         send_bits(e, state, 0, 7);
-        fn_00b4daf0(e, state);
+        e.inline_helper().call(0x00b4_daf0, &args![state]);
     }
     e.mem.set_u32(state + TS_LAST_END_LENGTH, 7);
 }
@@ -1001,7 +1002,8 @@ pub fn fn_00b4b250(e: &mut Engine, state: u32, buffer: u32, length: u32, last: u
         optimal = fixed;
     }
     if length.wrapping_add(4) <= optimal && buffer != 0 {
-        fn_00b4ac50(e, state, buffer, length, last);
+        e.inline_helper()
+            .call(0x00b4_ac50, &args![state, buffer, length, last]);
     } else if fixed == optimal {
         send_bits(e, state, last.wrapping_add(2), 3);
         fn_00b4d210(e, state, STATIC_LITERAL_TREE, STATIC_DISTANCE_TREE);
@@ -1347,7 +1349,10 @@ pub fn fn_00b4be40(e: &mut Engine, tree: u32, max_code: i32, counts: u32) {
                 let value = u32::from(e.mem.u16(slot));
                 let advanced = e.mem.u16(slot).wrapping_add(1);
                 e.mem.set_u16(slot, advanced);
-                let reversed = fn_00b4dab0(e, value, length as i32);
+                let reversed = e
+                    .inline_helper()
+                    .call(0x00b4_dab0, &args![value, length])
+                    .u32();
                 e.mem.set_u16(entry, reversed as u16);
             }
             n += 1;

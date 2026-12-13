@@ -226,7 +226,6 @@ const UNLOCK_SOUND: u32 = 0x0102_b13c;
 const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
 const SOUND_FADE_OUT: u32 = 0x00ad_8da0;
 const CONTROL_RUMBLE: u32 = 0x00a2_55b0;
-const CONTROL_STOP_RUMBLE: u32 = 0x00a2_5810;
 const GET_EXPERIENCE: u32 = 0x0067_05b0;
 const PLAYER_SLOT_REWARD_XP: u32 = 0x488;
 const ALIGNMENT_FOR_KARMA: u32 = 0x0047_e040;
@@ -2730,7 +2729,11 @@ fn idle_turning(e: &mut Engine, idle: &mut Idle) {
     let base = idle.base;
     if e.mem.u8(base + FORCE_LOCK_SUCCESS) == 0 && !keeps_turning(e, idle) {
         let device = controls_device(e);
-        e.call(CONTROL_STOP_RUMBLE, &args![device]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a2_5810,
+            crate::dispatch::runtime_objects::clear(e, crate::word_as(device))
+        );
         e.mem.set_u32(base + LOCK_STATE, 2);
         return;
     }
@@ -2859,7 +2862,11 @@ fn idle_turning(e: &mut Engine, idle: &mut Idle) {
         e.mem.set_u32(base + LOCK_STATE, 4);
     }
     let device = controls_device(e);
-    e.call(CONTROL_STOP_RUMBLE, &args![device]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a2_5810,
+        crate::dispatch::runtime_objects::clear(e, crate::word_as(device))
+    );
 }
 
 /// The unlocking of state 3 with a target.
@@ -3027,7 +3034,11 @@ fn idle_bending(e: &mut Engine, idle: &Idle) {
     if !bending_input(e, idle) {
         e.call(SOUND_FADE_OUT, &args![LOOP_SOUND, 0x1f4u32]);
         let device = controls_device(e);
-        e.call(CONTROL_STOP_RUMBLE, &args![device]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00a2_5810,
+            crate::dispatch::runtime_objects::clear(e, crate::word_as(device))
+        );
         e.mem.set_u32(base + LOCK_STATE, 2);
         return;
     }
@@ -3197,7 +3208,11 @@ fn idle_bending(e: &mut Engine, idle: &Idle) {
     let broken = e.mem.u32(base + PICK_BREAK_ANIM);
     activate_sequence(e, manager, broken);
     let device = controls_device(e);
-    e.call(CONTROL_STOP_RUMBLE, &args![device]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a2_5810,
+        crate::dispatch::runtime_objects::clear(e, crate::word_as(device))
+    );
     e.mem.set_u32(base + LOCK_STATE, 5);
 }
 

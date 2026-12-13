@@ -17139,6 +17139,7 @@ fn lock_pick_menu_do_idle_diff() {
     )
     .goes_by_address(&[0x0043_c490, 0x0050_8100])
     .goes_by_address(&[0x0047_aab0, 0x0095_f530])
+    .goes_by_address(&[0x00a2_5810])
     .run()
     .assert_same();
 }

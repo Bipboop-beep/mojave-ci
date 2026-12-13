@@ -721,6 +721,7 @@ fn changes_map_bucket_count_uses_the_fix_only_when_the_site_answers() {
             e.register(0x00aa_1070, |e, a| ret(e.mem.alloc(a[0])));
             vec![block(e, OBJECT_BYTES, &[0; 4])]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -761,6 +762,7 @@ fn changes_map_00845b90() {
             changes_world(e);
             vec![block(e, 0x10, &[0; 4]), c.word(0) & 0x3f]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -2420,6 +2422,7 @@ fn global_data_0084d2a0() {
             });
             vec![block(e, 0x10, &[0; 4]), c.word(0) & 0x3f]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }

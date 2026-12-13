@@ -308,8 +308,11 @@ pub fn fn_00a5b5a0(e: &mut Engine, this: Ptr<NiGlobalStringTable>, handle: Ptr, 
     let context = e.tls().wrapping_add(TLS_CONTEXT);
     let saved = e.mem.u32(context);
     e.mem.set_u32(context, STRING_CONTEXT);
-    let string = Ptr::new(e.mem.u32(handle.addr()));
-    let index = fn_00a5b270(e, string, length);
+    let string = e.mem.u32(handle.addr());
+    let index = e
+        .inline_helper()
+        .call(0x00a5_b270, &args![string, length])
+        .u32();
     let section = critical_section(this);
     e.call(ENTER_CRITICAL_SECTION, &args![section]);
     let slots = bucket(this, index);
@@ -317,7 +320,7 @@ pub fn fn_00a5b5a0(e: &mut Engine, this: Ptr<NiGlobalStringTable>, handle: Ptr, 
         let collisions = e.mem.u32(BUCKET_COLLISIONS);
         e.mem.set_u32(BUCKET_COLLISIONS, collisions.wrapping_add(1));
     }
-    fn_00a5b4b0(e, slots, handle);
+    e.inline_helper().call(0x00a5_b4b0, &args![slots, handle]);
     let inserted = e.mem.u32(INSERTED_STRINGS);
     e.mem.set_u32(INSERTED_STRINGS, inserted.wrapping_add(1));
     e.call(LEAVE_CRITICAL_SECTION, &args![section]);
@@ -398,8 +401,9 @@ pub fn fn_00a5b690(e: &mut Engine, string: Ptr) -> Ptr {
     e.call(MEMCPY, &args![handle, string, length.wrapping_add(1)]);
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), handle);
-        let table = Ptr::new(e.mem.u32(STRING_TABLE));
-        fn_00a5b5a0(e, table, slot, length);
+        let table = e.mem.u32(STRING_TABLE);
+        e.inline_helper()
+            .call(0x00a5_b5a0, &args![table, slot, length]);
     });
     let section = e.mem.u32(STRING_TABLE).wrapping_add(CRITICAL_SECTION);
     e.call(LEAVE_CRITICAL_SECTION, &args![section]);

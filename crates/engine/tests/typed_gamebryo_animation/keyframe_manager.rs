@@ -319,6 +319,7 @@ fn fn_00a4da20_constructs_the_manager() {
             }
             vec![manager]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -417,6 +418,7 @@ fn create_object_allocates_and_constructs() {
     .goes_by_address(&[0x00a4_da20])
     .translation_calls_plainly(&[0x00a4_da20])
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }

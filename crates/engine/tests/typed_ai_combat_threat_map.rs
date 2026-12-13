@@ -1,6 +1,8 @@
 //! Differential tests for `engine_typed::ai::combat_threat_map` (36 functions: `00405430` and
 //! `009a44e0`..`009a5e80`) against `engine_fallout_ai::units::fallout_ai::combatthreatmap`.
 
+#[path = "typed_lifecycle/allocator.rs"]
+mod allocator;
 use engine as _;
 use engine_core::entry;
 use engine_core::prelude::*;
@@ -202,7 +204,10 @@ fn base_world(e: &mut Engine, seed: u32) {
         log(e, 0x0040_1030, a[0]);
         Ret::default()
     });
-    e.register(0x00aa_1070, |e, a| ret(dirty(e, a[0].max(4))));
+    allocator::install(e, |e, a| {
+        let size = allocator::size(e, a);
+        ret(dirty(e, size.max(4)))
+    });
     e.register(0x00aa_10f0, |e, a| {
         log(e, 0x00aa_10f0, a[0]);
         Ret::default()
@@ -1034,6 +1039,7 @@ fn resolve_map_lifecycle_and_expiry() {
         install_lock_hooks(e);
         vec![dirty(e, 0x18)]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 
@@ -1669,6 +1675,7 @@ fn non_empty_loop_counts_and_direct_entrypoints() {
         base_world(e, c.word(0));
         vec![dirty(e, 0x10), c.word(0)]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 
@@ -1685,6 +1692,7 @@ fn non_empty_loop_counts_and_direct_entrypoints() {
         base_world(e, c.word(0));
         vec![dirty(e, 0x10), c.word(0)]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 

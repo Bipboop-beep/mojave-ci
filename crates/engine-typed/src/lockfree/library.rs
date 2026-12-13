@@ -140,7 +140,6 @@ const OPERATOR_NEW: u32 = super::OPERATOR_NEW;
 /// `bad_alloc`'s size, its throw information and `__CxxThrowException@8` (`stdcall(object, info)`).
 const BAD_ALLOC_SIZE: u32 = 0xc;
 const BAD_ALLOC_THROW_INFO: u32 = 0x0114_0ef8;
-const CXX_THROW_EXCEPTION: u32 = 0x00ec_7894;
 
 // Typed from 0044d670
 /// `allocator<T>::allocate` for a 4-byte `T` (`cdecl(count)`): 0 bytes for none; a `bad_alloc`
@@ -150,7 +149,15 @@ pub fn allocate_words(e: &mut Engine, count: u32) -> u32 {
     if count != 0 && u32::MAX / count < WORD_SIZE {
         e.with_stack(BAD_ALLOC_SIZE, |e, exception| {
             let _: Ptr = typed_call!(FAMILY, 0x0044_d6c0, bad_alloc_construct(e, exception, 0));
-            e.call(CXX_THROW_EXCEPTION, &args![exception, BAD_ALLOC_THROW_INFO]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00ec_7894,
+                crate::dispatch::runtime_objects::cxx_throw_exception(
+                    e,
+                    crate::word_as(exception),
+                    crate::word_as(BAD_ALLOC_THROW_INFO)
+                )
+            );
         });
     }
     e.call(OPERATOR_NEW, &args![count.wrapping_mul(WORD_SIZE)])

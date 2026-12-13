@@ -206,14 +206,16 @@ pub fn game_setting_collection_close(e: &mut Engine, this: Ptr) -> bool {
     true
 }
 
-/// The setting's type from its name word at `+8`.
-const SETTING_TYPE_OF_NAME: u32 = 0x00c3_3090;
-
 // Typed from 004f8940
 /// The setting's type, `00c33090` of the name word at `+8`.
 pub fn fn_004f8940(e: &mut Engine, this: Ptr) -> u32 {
     let name = e.mem.u32(this.addr() + 8);
-    e.call(SETTING_TYPE_OF_NAME, &args![name]).u32()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c3_3090,
+        crate::dispatch::runtime_objects::get_u32_4(e, crate::word_as(name))
+    ))
+    .u32()
 }
 
 const FILE_GET_CHUNK_DATA: u32 = 0x0047_27f0;

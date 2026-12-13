@@ -71,7 +71,7 @@ pub fn fn_00a62030(e: &mut Engine) {
 /// 0xb28-byte entries from the last to the first (count in the word in front of it) and the
 /// block, count word included, goes back to the memory manager; the pointer is cleared.
 pub fn fn_00a62090(e: &mut Engine) {
-    fn_00a62030(e);
+    e.inline_helper().call(0x00a6_2030, &args![]);
     let object = e.mem.u32(PALETTE_OBJECT);
     if object != 0 {
         e.call(PALETTE_CLEAR, &args![object]);

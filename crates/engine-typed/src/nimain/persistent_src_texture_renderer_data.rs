@@ -48,8 +48,6 @@ const NI_PERSISTENT_SRC_TEXTURE_RENDERER_DATA_RTTI: u32 = 0x011f_5f04;
 /// it instead of the pixels (`ms_bToolModeStreaming` in the Xbox PDB, by its use; not
 /// confirmed).
 const TOOL_MODE_STREAMING: u32 = 0x011f_5f00;
-/// `00aa1070` and `00aa10f0` (`cdecl`, one word): the Ni allocation and free.
-const NEW_BLOCK: u32 = 0x00aa_1070;
 const FREE_BLOCK: u32 = 0x00aa_10f0;
 /// `NiStream::GetObjectFromLinkID` (Xbox PDB) and `00a645b0` (`thiscall` on the stream, no
 /// stack word): the next link id's object, and the reading of a link id.
@@ -129,7 +127,12 @@ pub fn allocate_data(
     let size = pixel_bytes
         .wrapping_add(levels.wrapping_mul(12))
         .wrapping_add(4);
-    let block = e.call(NEW_BLOCK, &args![size]).u32();
+    let block = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(size))
+    ))
+    .u32();
     e.set(this, NiPersistentSrcTextureRendererData::m_pucPixels, block);
     let widths = block.wrapping_add(pixel_bytes);
     e.set(this, NiPersistentSrcTextureRendererData::m_puiWidth, widths);
@@ -618,7 +621,12 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiPersistentSrcTextureRendererData>
         let size = face_size.wrapping_mul(e.get(this, D::m_uiFaces));
         e.set(this, D::m_uiPristineMaxOffsetInBytes, face_size);
         e.set(this, D::m_uiPristinePadOffsetInBytes, pad);
-        let copy = e.call(NEW_BLOCK, &args![size]).u32();
+        let copy = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_1070,
+            crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(size))
+        ))
+        .u32();
         e.set(this, D::m_pucPristinePixels, copy);
         let pixels = e.get(this, D::m_pucPixels);
         engine_core::typed_call!(

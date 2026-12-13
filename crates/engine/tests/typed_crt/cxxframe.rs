@@ -424,6 +424,7 @@ fn call_unexpected_catch() {
             e.mem.set_u32(EBP + 8, case.word(0));
             vec![EBP]
         })
+        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
 }
@@ -799,6 +800,7 @@ fn find_handler() {
             case.word(1),
         ]
     })
+    .goes_by_address(&[0x00ec_7894])
     .run()
     .assert_same();
 }

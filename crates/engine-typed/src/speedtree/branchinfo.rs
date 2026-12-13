@@ -8,7 +8,6 @@ use engine_core::x87::x87_quiet;
 use engine_core::{args, Engine};
 
 use super::branch::OPERATOR_DELETE;
-const CXX_THROW_EXCEPTION: u32 = 0x00ec_7894;
 const DEFAULT_THIRTY_PERCENT: u32 = 0x0101_7870;
 const DEFAULT_RADIAL_INFLUENCE: u32 = 0x0101_8f5c;
 const DEFAULT_RADIAL_INFLUENCE_VARIANCE: u32 = 0x0101_7b78;
@@ -285,7 +284,15 @@ fn throw_malformed(e: &mut Engine, message: u32) -> ! {
                 0x00b0_9480,
                 tree_file::construct_parse_error(e, exception, text, 0)
             );
-            e.call(CXX_THROW_EXCEPTION, &args![exception, PARSE_THROW_INFO]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00ec_7894,
+                crate::dispatch::runtime_objects::cxx_throw_exception(
+                    e,
+                    crate::word_as(exception),
+                    crate::word_as(PARSE_THROW_INFO)
+                )
+            );
         });
     });
     unreachable!("__CxxThrowException does not return (00ec7894)")

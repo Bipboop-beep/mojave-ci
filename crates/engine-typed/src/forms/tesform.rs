@@ -1641,7 +1641,6 @@ const DEFAULT_NAME: u32 = 0x0101_1584;
 const SLOT_TAKE_NAME: u32 = 0x134;
 const SLOT_COPY_FROM: u32 = 0x108;
 const FORMAT_STRING: u32 = 0x0040_6f60;
-const ALLOCATE_BUCKETS: u32 = 0x00aa_1070;
 const MAP_BASE_DESTROY: u32 = 0x0048_6a60;
 const CHAR_KEY_MAP_BASE_DESTROY: u32 = 0x0048_6dc0;
 const NI_T_MAP_DESTROY: u32 = 0x0048_6d60;
@@ -2183,7 +2182,12 @@ pub fn map_base_construct(e: &mut Engine, this: u32, buckets: u32) -> u32 {
     e.mem.set_u32(this, MAP_BASE_VTABLE);
     e.mem.set_u32(this.wrapping_add(4), buckets);
     e.mem.set_u32(this.wrapping_add(0xc), 0);
-    let array = e.call(ALLOCATE_BUCKETS, &args![buckets << 2]).u32();
+    let array = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(buckets << 2))
+    ))
+    .u32();
     e.mem.set_u32(this.wrapping_add(8), array);
     let bytes = e.mem.u32(this.wrapping_add(4)).wrapping_shl(2);
     typed_call!(

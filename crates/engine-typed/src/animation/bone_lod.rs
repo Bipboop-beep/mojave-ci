@@ -77,9 +77,6 @@ const MAP_GET_AT: u32 = 0x00a5_3c30;
 const ARRAY_SET_SIZE: u32 = 0x00a9_0180;
 const ARRAY_SET_AT: u32 = 0x00ba_3aa0;
 const SET_REALLOC: u32 = 0x00a3_11e0;
-/// The `cdecl` allocate (`00aa1070`) and free (`00aa10f0`), `operator new` (`00aa13e0`) and the
-/// sized delete (`00aa1460`).
-const ALLOCATE: u32 = 0x00aa_1070;
 const FREE: u32 = 0x00aa_10f0;
 /// The allocator at `011f6238` whose `00aa3e40` hands out the sets and skin infos and whose
 /// `00aa4060` takes them back.
@@ -209,7 +206,15 @@ fn set_add_inline(e: &mut Engine, set: u32, value: u32) {
         };
         if size != alloced {
             let block = if size != 0 {
-                let block = e.call(ALLOCATE, &args![size.wrapping_mul(4)]).u32();
+                let block = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00aa_1070,
+                    crate::dispatch::runtime_objects::allocate_bytes(
+                        e,
+                        crate::word_as(size.wrapping_mul(4))
+                    )
+                ))
+                .u32();
                 let mut index = 0u32;
                 while index < e.mem.u32(set.wrapping_add(SET_USED)) {
                     let item = set_item(e, set, index);

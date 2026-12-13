@@ -916,6 +916,7 @@ fn path_interp_copy_members() {
         e.mem.set_u32(destination + 0x24, (-1.0f32).to_bits());
         vec![this, destination, 0x5555]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }

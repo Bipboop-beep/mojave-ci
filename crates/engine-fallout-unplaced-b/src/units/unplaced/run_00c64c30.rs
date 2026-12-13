@@ -377,12 +377,8 @@ pub fn bs_attach_points_copy_members(e: &mut Engine, this: Ptr, destination: Ptr
     let count = u32::from(e.mem.u16(this.addr() + 0x18));
     for index in 0..count {
         let pair = array_element(e, this.addr() + ATTACH_POINTS_ARRAY, index);
-        bs_attach_points_add_pair(
-            e,
-            destination,
-            Ptr::new(pair),
-            Ptr::new(pair.wrapping_add(4)),
-        );
+        e.inline_helper()
+            .call(0x00c6_5490, &args![destination, pair, pair.wrapping_add(4)]);
     }
 }
 
@@ -415,7 +411,8 @@ pub fn bs_attach_points_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
             e.mem.set_u32(second, empty);
             e.call(STREAM_LOAD_FIXED_STRING, &args![stream, first]);
             e.call(STREAM_LOAD_FIXED_STRING, &args![stream, second]);
-            bs_attach_points_add_pair(e, this, Ptr::new(first), Ptr::new(second));
+            e.inline_helper()
+                .call(0x00c6_5490, &args![this, first, second]);
             let handle = e.mem.u32(second);
             release_fixed_string(e, handle);
             let handle = e.mem.u32(first);

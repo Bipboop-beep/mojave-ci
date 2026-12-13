@@ -701,6 +701,7 @@ fn sub_buffer_008656c0_builds_the_bucket_table() {
         e.mem.set_u32(this + 0xc, 0x99);
         vec![this, c.word(0)]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -720,6 +721,7 @@ fn sub_buffer_00865660_builds_the_derived_map() {
         let this = e.mem.alloc(0x10);
         vec![this, c.word(0)]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -735,6 +737,7 @@ fn sub_buffer_00865200_builds_the_map_with_37_buckets() {
             let this = e.mem.alloc(0x10);
             vec![this]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }

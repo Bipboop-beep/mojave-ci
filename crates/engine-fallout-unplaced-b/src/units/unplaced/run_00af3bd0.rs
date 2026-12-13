@@ -53,10 +53,14 @@ fn fold(e: &mut Engine, c: u8) -> u8 {
 // Translation incomplete: 00af3bd0 - the /GS stack cookie check (00ec408c) is not translated.
 pub fn fn_00af3bd0(e: &mut Engine, text: Ptr, pattern: Ptr) -> u32 {
     e.with_stack(NAME_BUFFER, |e, text_name| {
-        fn_00af4070(e, text_name, text);
+        e.inline_helper().call(0x00af_4070, &args![text_name, text]);
         e.with_stack(NAME_BUFFER, |e, pattern_name| {
-            fn_00af4070(e, pattern_name, pattern);
-            (fn_00af3c40(e, text_name, pattern_name) == 1) as u32
+            e.inline_helper()
+                .call(0x00af_4070, &args![pattern_name, pattern]);
+            (e.inline_helper()
+                .call(0x00af_3c40, &args![text_name, pattern_name])
+                .i32()
+                == 1) as u32
         })
     })
 }

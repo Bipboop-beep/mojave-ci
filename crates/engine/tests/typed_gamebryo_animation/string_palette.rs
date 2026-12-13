@@ -210,6 +210,7 @@ fn string_palette_load_binary() {
         });
         vec![this, stream]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }

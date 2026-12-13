@@ -145,7 +145,6 @@ pub fn material_destruct(e: &mut Engine, this: Ptr) {
 /// and `_memset`.
 const MEMORY_MANAGER_OBJECT: u32 = 0x011f_6238;
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
-const ALLOCATE_BLOCK: u32 = 0x00aa_1070;
 /// `011f5e34`: where `00a8fa50` keeps its object; `011f5d30` the byte it clears.
 const TABLE_OBJECT_SLOT: u32 = 0x011f_5e34;
 const TABLE_OBJECT_FLAG: u32 = 0x011f_5d30;
@@ -170,7 +169,12 @@ pub fn table_object_build(e: &mut Engine) {
     e.mem.set_u32(block, 0x0109_f72c);
     e.mem.set_u32(block + 4, 0x25);
     e.mem.set_u32(block + 0xc, 0);
-    let buffer = e.call(ALLOCATE_BLOCK, &args![0x94u32]).u32();
+    let buffer = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(0x94u32))
+    ))
+    .u32();
     let count = e.mem.u32(block + 4);
     e.mem.set_u32(block + 8, buffer);
     let bytes = count.wrapping_mul(4);
@@ -405,8 +409,6 @@ pub fn flush_interface_object(e: &mut Engine) {
     e.mem.set_u8(object.wrapping_add(BUSY), 0);
 }
 
-/// `00aa1070` (`cdecl`, the size): the allocator of the pool's buffer.
-const POOL_ALLOCATE: u32 = 0x00aa_1070;
 /// The `MemoryManager` singleton and its `Deallocate`.
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const DEALLOCATE: u32 = 0x00aa_4060;
@@ -434,7 +436,12 @@ pub fn pool_block_construct(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
     let base = this.addr();
     e.mem.set_u32(base, size);
     let buffer = if size != 0 {
-        e.call(POOL_ALLOCATE, &args![size]).u32()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_1070,
+            crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(size))
+        ))
+        .u32()
     } else {
         0
     };
@@ -640,7 +647,12 @@ pub fn lines_data_construct(
         return this;
     }
     let count = super::low_half(vertices);
-    let block = e.call(POOL_ALLOCATE, &args![u32::from(count)]).u32();
+    let block = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(u32::from(count)))
+    ))
+    .u32();
     e.mem.set_u32(base + LINES_FLAGS, block);
     let mut i = 0u16;
     while i < count {

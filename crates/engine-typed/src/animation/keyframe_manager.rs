@@ -50,7 +50,6 @@ const OLD_LINKS: u32 = 0x011f_3fb0;
 /// (`00aa3e40`) and `Deallocate` (`00aa4060`), `00aa13e0` (cdecl, one word: the Ni
 /// allocator), the sized delete (`00aa1460`) and `memset` (`00ec61c0`).
 const MAP_REMOVE_ALL: u32 = 0x00b6_01a0;
-const NI_ALLOC: u32 = 0x00aa_1070;
 const NI_FREE: u32 = 0x00aa_10f0;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
@@ -347,7 +346,12 @@ pub fn fn_00a4da20(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(map, MAP_BASE_VTABLE);
     e.mem.set_u32(map.wrapping_add(MAP_BUCKET_COUNT), 0x25);
     e.mem.set_u32(map.wrapping_add(MAP_COUNT), 0);
-    let buckets = e.call(NI_ALLOC, &args![0x94u32]).u32();
+    let buckets = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(0x94u32))
+    ))
+    .u32();
     let size = e
         .mem
         .u32(map.wrapping_add(MAP_BUCKET_COUNT))

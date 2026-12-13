@@ -31,9 +31,6 @@ pub fn keys_equal(e: &mut Engine, _this: Ptr, a: u32, b: u32) -> bool {
     order == 0
 }
 
-/// `00aa1d60` (`cdecl`: the address and a count of 8-byte values): reverses each value's bytes.
-const SWAP_EIGHT_BYTES: u32 = 0x00aa_1d60;
-
 /// Reverses the four bytes at `at` (byte 0 with 3, then 1 with 2).
 fn swap_four(e: &mut Engine, at: u32) {
     let first = e.mem.u8(at);
@@ -68,7 +65,15 @@ pub fn swap_components(e: &mut Engine, buffer: Ptr, count: u32, sizes: Ptr, size
                 }
                 4 => swap_four(e, at),
                 8 => {
-                    e.call(SWAP_EIGHT_BYTES, &args![at, 1u32]);
+                    engine_core::typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x00aa_1d60,
+                        crate::dispatch::runtime_objects::initialize_high(
+                            e,
+                            crate::word_as(at),
+                            crate::word_as(1u32)
+                        )
+                    );
                 }
                 16 | 64 => {
                     for group in 0..size >> 2 {
@@ -552,11 +557,6 @@ pub fn message_box(e: &mut Engine, text: Ptr, caption: Ptr) -> u32 {
     0
 }
 
-/// `NiBinaryStream`'s constructor (`00aa1d10`), `NiAlloc` (`00aa1070`, `cdecl`), the
-/// `NiMemStream` vtable and its read and write functions, and its fields: `m_pBuffer` (+0x10),
-/// `m_uiPos` (+0x14), `m_uiEnd` (+0x18), `m_uiAllocSize` (+0x1c), `m_bUserMemory` (+0x20) and
-/// `m_bFreeze` (+0x21).
-const NI_ALLOC: u32 = 0x00aa_1070;
 const MEM_STREAM_VTABLE: u32 = 0x010a_256c;
 const MEM_STREAM_READ: u32 = 0x00aa_2e60;
 const MEM_STREAM_WRITE: u32 = 0x00aa_2ea0;
@@ -581,7 +581,12 @@ pub fn mem_stream_construct(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(t, MEM_STREAM_VTABLE);
     e.mem
         .set_u32(t.wrapping_add(ALLOC_SIZE), DEFAULT_BUFFER_SIZE);
-    let buffer = e.call(NI_ALLOC, &args![DEFAULT_BUFFER_SIZE]).u32();
+    let buffer = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(DEFAULT_BUFFER_SIZE))
+    ))
+    .u32();
     e.mem.set_u32(t.wrapping_add(BUFFER), buffer);
     e.mem.set_u32(t.wrapping_add(POS), 0);
     e.mem.set_u32(t.wrapping_add(END), 0);

@@ -41,9 +41,6 @@ image! {
     }
 }
 
-/// `NiBinaryStream`'s constructor (`00aa1d10`) and destructor (`00aa1d30`), `thiscall`.
-/// The `cdecl` allocate (size) and free (block).
-const ALLOCATE: u32 = 0x00aa_1070;
 const FREE: u32 = 0x00aa_10f0;
 /// The memory manager and its deallocate (`thiscall`, the block).
 const MEMORY_MANAGER: u32 = 0x011f_6238;
@@ -153,7 +150,12 @@ pub fn write_body(e: &mut Engine, this: Ptr<NiMemStream>, source: u32, count: u3
         } else {
             allocated.wrapping_add(allocated)
         };
-        let grown = e.call(ALLOCATE, &args![size]).u32();
+        let grown = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_1070,
+            crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(size))
+        ))
+        .u32();
         let old = e.get(this, NiMemStream::m_pBuffer);
         let end = e.get(this, NiMemStream::m_uiEnd);
         typed_call!(
@@ -254,7 +256,12 @@ pub fn swap_write(
     if count == 0 {
         return 0;
     }
-    let copy = e.call(ALLOCATE, &args![count]).u32();
+    let copy = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(count))
+    ))
+    .u32();
     typed_call!(
         crate::crt::FAMILY,
         0x00ec_44d0,

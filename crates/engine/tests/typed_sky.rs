@@ -1784,6 +1784,7 @@ fn moon_initialize_builds_the_quads_and_nodes() {
             e.mem.set_u32(this + 4, root);
             vec![this, root, 9]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -3408,6 +3409,7 @@ fn sun_initialize_builds_the_quads_the_light_and_the_pick() {
             e.mem.set_f32(this + 0x20, 0.75);
             vec![this, parent]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }

@@ -2820,10 +2820,12 @@ fn lock_map() {
     };
     Diff::new(entry!(0x0091_37b0, low_process::lock_map_construct(Ptr, u32) -> Ptr))
         .in_world(&FEW, buckets)
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
     Diff::new(entry!(0x0091_3810, low_process::lock_map_base_construct(Ptr, u32) -> Ptr))
         .in_world(&FEW, buckets)
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
     Diff::new(entry!(0x0091_3880, low_process::lock_map_destructor(Ptr)))

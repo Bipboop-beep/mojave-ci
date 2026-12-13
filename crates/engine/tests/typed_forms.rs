@@ -1076,6 +1076,7 @@ fn create_registries() {
             e.mem.set_u32(NEW_FAILS, case.word(3));
             vec![]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -2394,6 +2395,7 @@ fn construct() {
             }
             vec![f]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -2654,6 +2656,7 @@ fn form_map_construct() {
             world(e);
             vec![e.mem.alloc(0x10), case.word(0)]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -2680,6 +2683,7 @@ fn map_base_construct() {
             world(e);
             vec![e.mem.alloc(0x10), case.word(0)]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -7456,6 +7460,7 @@ fn ob_bound_object_construct() {
             e.mem.set_u16(0x011c_9128, 0x9abc);
             vec![ob_fresh(e)]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -8203,6 +8208,7 @@ fn ob_bound_anim_object_construct() {
             e.mem.set_u32(0x011c_912c, case.word(0));
             vec![ob_fresh(e)]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -8292,6 +8298,7 @@ fn ob_bound_tree_object_construct() {
             e.mem.set_u32(0x011c_912c, case.word(0));
             vec![ob_fresh(e)]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -8351,6 +8358,7 @@ fn ob_object_construct() {
             e.mem.set_u32(FORM_COUNT, case.word(0));
             vec![ob_fresh(e)]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -11471,6 +11479,7 @@ fn pf_construct() {
             e.mem.set_u8(0x011c_54b8, 1);
             vec![ob_garbage(e, 0x80)]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -15818,6 +15827,7 @@ fn av_register_info() {
         }
         words
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -15885,6 +15895,7 @@ fn av_register_all() {
         e.mem.set_u8(AV_REGISTERED, case.word(0) as u8);
         vec![]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -15988,6 +15999,7 @@ fn av_info_construct() {
         e.mem.write(this, &[0xcd; AV_SIZE as usize]);
         vec![this, case.word(0), case.word(1)]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -16406,6 +16418,7 @@ fn caravan_card_construct() {
             e.mem.set_u8(0x011c_54b8, 1);
             vec![caravan_card(e)]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -17031,6 +17044,7 @@ fn media_controller_construct() {
             e.register(0x0047_0470, |_, _| Ret::default());
             vec![e.mem.alloc(0xb8)]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -17553,6 +17567,7 @@ fn media_media_set_construct() {
             e.register(0x0040_37f0, |_, _| Ret::default());
             vec![e.mem.alloc(0xc4)]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -18204,6 +18219,7 @@ fn media_ammo_effect_construct() {
             e.register(0x004f_15a0, |_, _| Ret::default());
             vec![e.mem.alloc(0x30)]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }

@@ -26,10 +26,6 @@ const ITEM_VALUE: u32 = 8;
 const SLOT_HASH: u32 = 0x4;
 const SLOT_EQUAL: u32 = 0x8;
 const SLOT_SET_VALUE: u32 = 0xc;
-/// The allocator (`cdecl(size)`), `strcpy_s` (`cdecl(dest, size, src)`), one step of the string
-/// hash (`thiscall(byte, hash)`), the map's removal of every item (`thiscall`) and the block free
-/// (`cdecl(block)`).
-const ALLOCATE: u32 = 0x00aa_1070;
 const HASH_STEP: u32 = 0x0065_9210;
 const REMOVE_ALL: u32 = 0x0043_8af0;
 const FREE: u32 = 0x00aa_10f0;
@@ -113,7 +109,12 @@ pub fn set_value(e: &mut Engine, this: Ptr, item: u32, key: u32, value: u32) {
     if e.mem.u8(this.addr() + OWNS_KEYS) != 0 {
         let size =
             typed_call!(crt::FAMILY, 0x00ec_6130, crt::string::strlen(e, key)).wrapping_add(1);
-        let copy = e.call(ALLOCATE, &args![size]).u32();
+        let copy = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_1070,
+            crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(size))
+        ))
+        .u32();
         e.mem.set_u32(item + ITEM_KEY, copy);
         let dest = e.mem.u32(item + ITEM_KEY);
         typed_call!(

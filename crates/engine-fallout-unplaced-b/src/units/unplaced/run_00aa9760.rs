@@ -75,7 +75,7 @@ pub fn fn_00aa98f0(e: &mut Engine, this: Ptr, data: Ptr) {
         .wrapping_sub(size.wrapping_add(8));
     e.mem.set_u32(heap + HEAP_BLOCK_MEM_ALLOCATED, allocated);
     e.call(FREE_LIST_ADD, &args![this, block]);
-    fn_00aa9bd0(e, this, Ptr::new(block));
+    e.inline_helper().call(0x00aa_9bd0, &args![this, block]);
     e.call(LEAVE_CRITICAL_SECTION, &args![heap + HEAP_CRITICAL_SECTION]);
 }
 

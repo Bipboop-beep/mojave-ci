@@ -2705,7 +2705,12 @@ pub fn tesland_construct(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
     e.mem.set_u32(this.addr() + FIELD_4, hash_size);
     e.mem.set_u32(this.addr() + FIELD_C, 0);
     let size = hash_size << SHIFT;
-    let table = e.call(0x00aa_1070, &args![size]).u32();
+    let table = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(size))
+    ))
+    .u32();
     e.mem.set_u32(this.addr() + FIELD_8, table);
     let table = e.mem.u32(this.addr() + FIELD_8);
     let size = (e.mem.u32(this.addr() + FIELD_4)) << SHIFT;

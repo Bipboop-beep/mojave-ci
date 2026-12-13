@@ -1029,6 +1029,7 @@ fn get_viewer_strings_lists_each_target_with_its_value() {
         });
         vec![this, strings]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }

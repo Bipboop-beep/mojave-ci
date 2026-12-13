@@ -45,8 +45,6 @@ const OBJECT_IS_EQUAL: u32 = 0x00a5_d470;
 const OBJECT_LOAD_BINARY: u32 = 0x00a5_d610;
 const OBJECT_GET_VIEWER_STRINGS: u32 = 0x00a5_d6e0;
 const OBJECT_SAVE_BINARY: u32 = 0x00a8_9af0;
-/// The `cdecl` allocate (size), free (block) and sized delete (block, size).
-const ALLOCATE: u32 = 0x00aa_1070;
 const FREE: u32 = 0x00aa_10f0;
 /// `NiGetViewerString` (`cdecl`, the text) and its unsigned overload (`cdecl`, name, value).
 const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
@@ -158,7 +156,15 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiBSplineData>, stream: Ptr) {
     );
     let count = e.get(this, NiBSplineData::m_uiControlPointCount);
     if count != 0 {
-        let block = e.call(ALLOCATE, &args![count.wrapping_mul(4)]).u32();
+        let block = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_1070,
+            crate::dispatch::runtime_objects::allocate_bytes(
+                e,
+                crate::word_as(count.wrapping_mul(4))
+            )
+        ))
+        .u32();
         let bytes = e
             .get(this, NiBSplineData::m_uiControlPointCount)
             .wrapping_mul(4);
@@ -175,7 +181,15 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiBSplineData>, stream: Ptr) {
     );
     let count = e.get(this, NiBSplineData::m_uiCompactControlPointCount);
     if count != 0 {
-        let block = e.call(ALLOCATE, &args![count.wrapping_mul(2)]).u32();
+        let block = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_1070,
+            crate::dispatch::runtime_objects::allocate_bytes(
+                e,
+                crate::word_as(count.wrapping_mul(2))
+            )
+        ))
+        .u32();
         let bytes = e
             .get(this, NiBSplineData::m_uiCompactControlPointCount)
             .wrapping_mul(2);

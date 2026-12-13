@@ -26,9 +26,6 @@ const SIN: u32 = 0x00ec_a060;
 
 /// `[010173f0]`: the `npos` the string assignments pass as their count.
 const STRING_NPOS: u32 = 0x0101_73f0;
-/// The exception object constructor (`00b09480`: this, message string, flag), the base
-/// exception constructor (`00ec78e0`) and `_CxxThrowException` (`00ec7894`; it does not return).
-const THROW: u32 = 0x00ec_7894;
 /// The throw information of the file's `throw` statements (`01170384`) and of the "frond
 /// vertices exceed" exception (`0117105c`), and that exception's vtable (`010a307c`).
 const THROW_INFO: u32 = 0x0117_0384;
@@ -395,7 +392,15 @@ fn throw_formatted(e: &mut Engine, format: u32, value: u32) {
             0x00b0_9480,
             tree_file::construct_parse_error(e, object, text, 0)
         );
-        e.call(THROW, &args![object, THROW_INFO]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_7894,
+            crate::dispatch::runtime_objects::cxx_throw_exception(
+                e,
+                crate::word_as(object),
+                crate::word_as(THROW_INFO)
+            )
+        );
     });
 }
 
@@ -418,7 +423,15 @@ fn throw_default_reached(e: &mut Engine) {
             0x00b0_9480,
             tree_file::construct_parse_error(e, object, message, 0)
         );
-        e.call(THROW, &args![object, THROW_INFO]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_7894,
+            crate::dispatch::runtime_objects::cxx_throw_exception(
+                e,
+                crate::word_as(object),
+                crate::word_as(THROW_INFO)
+            )
+        );
     });
 }
 
@@ -1155,7 +1168,15 @@ pub fn compute(e: &mut Engine, this: Ptr, geometry: Ptr, lighting: Ptr) {
                 0x0044_a500,
                 forms::debug_string::copy_construct(e, exception + 0x0C, text.addr())
             );
-            e.call(THROW, &args![exception, OVERFLOW_THROW_INFO]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00ec_7894,
+                crate::dispatch::runtime_objects::cxx_throw_exception(
+                    e,
+                    crate::word_as(exception),
+                    crate::word_as(OVERFLOW_THROW_INFO)
+                )
+            );
         });
         return;
     }

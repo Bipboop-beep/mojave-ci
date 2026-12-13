@@ -157,6 +157,7 @@ fn swap_components() {
         stand_in(e, 0x00aa_1d60, 0x1d60, CONTROL);
         vec![TEXT, case.word(1), BUFFER, sizes.len() as u32]
     })
+    .goes_by_address(&[0x00aa_1d60])
     .run()
     .assert_same();
 }
@@ -671,6 +672,7 @@ fn mem_stream_construct() {
             stand_in(e, 0x00aa_1070, 0x1070, CONTROL);
             vec![OBJECT]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }

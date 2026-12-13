@@ -48,7 +48,6 @@ const FLAGS: u32 = 0x8;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_MANAGER_FREE: u32 = 0x00aa_4060;
-const ALLOCATE: u32 = 0x00aa_1070;
 const FREE: u32 = 0x00aa_10f0;
 const MEMSET: u32 = 0x00ec_61c0;
 const VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x0040_1050;
@@ -319,7 +318,12 @@ pub fn create_interps_and_links(e: &mut Engine, this: Ptr, interps: u16, links: 
     }
     let link_count = u32::from(links);
     let bytes = link_count * 4;
-    let array = e.call(ALLOCATE, &args![bytes]).u32();
+    let array = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(bytes))
+    ))
+    .u32();
     e.mem.set_u32(object.wrapping_add(LINKS), array);
     e.call(MEMSET, &args![array, 0u32, bytes]);
     for i in 0..link_count {

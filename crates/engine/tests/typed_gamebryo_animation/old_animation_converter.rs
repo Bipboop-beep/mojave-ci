@@ -200,6 +200,7 @@ fn convert_path_controller_links_the_interpolator() {
         vec![old]
     })
     .goes_by_address(&[0x00aa_13e0])
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }

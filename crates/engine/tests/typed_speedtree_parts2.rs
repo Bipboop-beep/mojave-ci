@@ -329,8 +329,9 @@ fn vector(e: &mut Engine, this: u32, width: u32, len: u32, cap: u32) -> (u32, u3
 fn storage_setup(e: &mut Engine, c: &Case) -> Vec<u32> {
     world(e);
     let this = object(e, 0x18, &[42; 6]);
-    e.register(0x00ec_7894, |_, a| {
-        assert_eq!(a[1], 0x0114_0cb0);
+    // `_CxxThrowException`'s `RaiseException` (`call [0xfdf154]` at `00ec78d6`).
+    e.register(0x00fd_f154, |e, a| {
+        assert_eq!(e.mem.u32(a[3] + 8), 0x0114_0cb0);
         panic!("vector length error");
     });
     vec![this, c.word(0)]
@@ -345,6 +346,7 @@ fn vector_storage_counts() {
         .inputs(&[Input::Of(&[0, 3, 0x1555_5556])])
         .setup(storage_setup)
         .expect_stops(|c| c.word(0) > 3)
+        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b1_f590, vector_storage::buy_records(Ptr, u32) -> bool))
@@ -354,6 +356,7 @@ fn vector_storage_counts() {
         .inputs(&[Input::Of(&[0, 3, 0x0aaa_aaab])])
         .setup(storage_setup)
         .expect_stops(|c| c.word(0) > 3)
+        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b1_eb00, vector_storage::buy_nested_records(Ptr, u32) -> bool))
@@ -363,6 +366,7 @@ fn vector_storage_counts() {
         .inputs(&[Input::Of(&[0, 3, 0x0492_4925])])
         .setup(storage_setup)
         .expect_stops(|c| c.word(0) > 3)
+        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
     Diff::new(entry!(0x00b2_e080, vector_storage::buy_string_records(Ptr, u32) -> bool))
@@ -372,6 +376,7 @@ fn vector_storage_counts() {
         .inputs(&[Input::Of(&[0, 3, 0x030c_30c4])])
         .setup(storage_setup)
         .expect_stops(|c| c.word(0) > 3)
+        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
 }
@@ -1055,6 +1060,7 @@ fn wind_chunk() {
         vec![e.mem.alloc(0x1c), file(e, &bytes, count, 0)]
     })
     .expect_stops(|c| c.word(0) != 0)
+    .goes_by_address(&[0x00ec_7894])
     .run()
     .assert_same();
 }
@@ -1108,6 +1114,7 @@ fn shadow_chunk() {
         ]
     })
     .expect_stops(|c| c.word(0) == 0)
+    .goes_by_address(&[0x00ec_7894])
     .run()
     .assert_same();
 }
@@ -1340,6 +1347,7 @@ fn lighting_chunk() {
         vec![this, word_file(e, &values)]
     })
     .expect_stops(|c| c.word(0) == 0)
+    .goes_by_address(&[0x00ec_7894])
     .run()
     .assert_same();
 }
@@ -1510,6 +1518,7 @@ fn leaf_chunks() {
         ]
     })
     .expect_stops(|c| c.word(0) >= 2)
+    .goes_by_address(&[0x00ec_7894])
     .run()
     .assert_same();
 }

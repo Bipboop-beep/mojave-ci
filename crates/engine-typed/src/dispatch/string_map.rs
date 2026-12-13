@@ -5,7 +5,7 @@
 use super::FAMILY;
 use crate::draw_f;
 use engine_core::ptr::Ptr;
-use engine_core::{args, typed_call, Engine};
+use engine_core::{typed_call, Engine};
 
 /// The vtables, outermost class first.
 const MAP_VTABLE: u32 = 0x0101_2298;
@@ -17,8 +17,6 @@ const BUCKET_COUNT: u32 = 4;
 const BUCKETS: u32 = 8;
 const ENTRY_COUNT: u32 = 0xc;
 const COPIES_KEYS: u32 = 0x10;
-/// The bucket array's allocator (`cdecl(size)`).
-const ALLOCATE: u32 = 0x00aa_1070;
 /// The bit of the deleting destructor's flags that frees the object.
 const DELETE_FLAG: u32 = 1;
 
@@ -82,7 +80,12 @@ pub fn hash_map_new(e: &mut Engine, this: Ptr, buckets: u32) -> Ptr {
     e.mem.set_u32(at(BUCKET_COUNT), buckets);
     e.mem.set_u32(at(ENTRY_COUNT), 0);
     let size = e.mem.u32(at(BUCKET_COUNT)) << 2;
-    let array = e.call(ALLOCATE, &args![size]).u32();
+    let array = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(size))
+    ))
+    .u32();
     e.mem.set_u32(at(BUCKETS), array);
     let size = e.mem.u32(at(BUCKET_COUNT)) << 2;
     let array = e.mem.u32(at(BUCKETS));

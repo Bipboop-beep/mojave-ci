@@ -333,7 +333,6 @@ pub fn scene_light(e: &mut Engine, index: u32, light: Ptr, value: f32) {
 /// A pass stage's reference count (+0x60) and `00e7ecd0` (`thiscall(stage)`), which deletes one whose count fell
 /// to 0; a shader property's texture (its slot 0xb4).
 const STAGE_COUNT: u32 = 0x60;
-const STAGE_DELETE: u32 = 0x00e7_ecd0;
 const SLOT_PROPERTY_TEXTURE: u32 = 0xb4;
 
 // Typed from 00bb1b20
@@ -368,7 +367,11 @@ pub fn setup_textures(e: &mut Engine, this: Ptr, state: Ptr) {
         .wrapping_sub(1);
     e.set_global(stage.wrapping_add(STAGE_COUNT), left);
     if left == 0 {
-        e.call(STAGE_DELETE, &args![stage]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00e7_ecd0,
+            crate::dispatch::runtime_objects::ni_fixed_string_update_body(e, crate::word_as(stage))
+        );
     }
 }
 

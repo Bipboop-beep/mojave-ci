@@ -440,6 +440,7 @@ fn vector_insert_capacity_overflow(entry: (u32, AbiFn), element_size: u32) {
             });
             vec![vector, proxy, first, c.word(0), first]
         })
+        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
 }
@@ -501,6 +502,7 @@ fn int_vector_insert_n_matches() {
             }
         }
     })
+    .goes_by_address(&[0x00ec_7894])
     .run()
     .assert_same();
 }
@@ -696,6 +698,7 @@ fn bit_vector_too_long_throws_the_length_error_payload() {
         };
         vec![this]
     })
+    .goes_by_address(&[0x00ec_7894])
     .run();
     report.assert_same();
     assert_eq!(
@@ -721,6 +724,7 @@ fn throw_vector_too_long_matches() {
             e.register(CXX_THROW_EXCEPTION, |_, _| panic!("cxx throw"));
             vec![]
         })
+        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
 }
@@ -799,6 +803,7 @@ fn struct_vector_insert_n_matches() {
             }
         }
     })
+    .goes_by_address(&[0x00ec_7894])
     .run()
     .assert_same();
 }
@@ -1041,6 +1046,7 @@ fn int_allocate_matches() {
         init_world(e);
         vec![case.word(0), 0]
     })
+    .goes_by_address(&[0x00ec_7894])
     .run()
     .assert_same();
 }
@@ -1081,6 +1087,7 @@ fn struct_allocate_matches() {
         init_world(e);
         vec![case.word(0), 0]
     })
+    .goes_by_address(&[0x00ec_7894])
     .run()
     .assert_same();
 }
@@ -1925,6 +1932,7 @@ fn short_vectors_insert_n_matches() {
             }
         }
     })
+    .goes_by_address(&[0x00ec_7894])
     .run()
     .assert_same();
 }
@@ -2007,6 +2015,7 @@ fn word_vectors_insert_n_matches() {
             }
         }
     })
+    .goes_by_address(&[0x00ec_7894])
     .run()
     .assert_same();
 }
@@ -2038,6 +2047,7 @@ fn short_vector_buy_matches() {
         let (v, _, _) = make_short_vector(e, &[], 0);
         vec![v, case.word(0)]
     })
+    .goes_by_address(&[0x00ec_7894])
     .run()
     .assert_same();
 }
@@ -2115,6 +2125,7 @@ fn short_vector_insert_n_matches() {
             }
         }
     })
+    .goes_by_address(&[0x00ec_7894])
     .run()
     .assert_same();
 }
@@ -2406,6 +2417,7 @@ fn short_allocate_matches() {
         init_world(e);
         vec![case.word(0), 0]
     })
+    .goes_by_address(&[0x00ec_7894])
     .run()
     .assert_same();
 }

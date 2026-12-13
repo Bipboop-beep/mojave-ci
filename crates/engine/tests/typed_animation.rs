@@ -3973,6 +3973,7 @@ fn animation_object_construct() {
         e.register(0x0040_3d30, no_op);
         vec![block(e, 0x13c, &[case.word(0)])]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }

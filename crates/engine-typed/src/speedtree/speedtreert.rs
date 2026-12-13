@@ -216,7 +216,15 @@ fn throw_formatted<const N: usize>(e: &mut Engine, format: u32, arguments: [u32;
                     0x0044_a730,
                     forms::debug_string::tidy(e, text.addr(), true, 0)
                 );
-                e.call(CXX_THROW_EXCEPTION, &args![exception, EXCEPTION_THROW_INFO]);
+                engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00ec_7894,
+                    crate::dispatch::runtime_objects::cxx_throw_exception(
+                        e,
+                        crate::word_as(exception),
+                        crate::word_as(EXCEPTION_THROW_INFO)
+                    )
+                );
             });
         });
     });

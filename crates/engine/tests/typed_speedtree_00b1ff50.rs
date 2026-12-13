@@ -434,6 +434,7 @@ fn insert_vertices() {
             value,
         ]
     })
+    .goes_by_address(&[0x00ec_7894])
     .run()
     .assert_same();
 }
@@ -486,6 +487,7 @@ fn insert_guide_vectors() {
             value,
         ]
     })
+    .goes_by_address(&[0x00ec_7894])
     .run()
     .assert_same();
 }
@@ -538,6 +540,7 @@ fn insert_textures() {
             value,
         ]
     })
+    .goes_by_address(&[0x00ec_7894])
     .run()
     .assert_same();
 }
@@ -590,6 +593,7 @@ fn insert_vectors() {
             value,
         ]
     })
+    .goes_by_address(&[0x00ec_7894])
     .run()
     .assert_same();
 }
@@ -642,6 +646,7 @@ fn insert_float_vectors() {
             value,
         ]
     })
+    .goes_by_address(&[0x00ec_7894])
     .run()
     .assert_same();
 }
@@ -843,6 +848,7 @@ fn allocate_vertices() {
             world(e);
             vec![c.word(0), 0]
         })
+        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
 }
@@ -858,6 +864,7 @@ fn allocate_vectors() {
             world(e);
             vec![c.word(0), 0]
         })
+        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
 }
@@ -873,6 +880,7 @@ fn allocate_textures() {
             world(e);
             vec![c.word(0), 0]
         })
+        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
 }
@@ -888,6 +896,7 @@ fn allocate_vec3s() {
             world(e);
             vec![c.word(0), 0]
         })
+        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
 }
@@ -903,6 +912,7 @@ fn allocate_words() {
             world(e);
             vec![c.word(0), 0]
         })
+        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
 }
@@ -1693,6 +1703,7 @@ fn buy_words() {
             e.mem.write(at, &[0x6b; 0x18]);
             vec![at, c.word(0)]
         })
+        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
 }
@@ -1750,6 +1761,7 @@ fn allocation_boundary(diff: Diff, size: u32) {
             e.register(0x00aa_3e40, |_, _| ret(0));
             vec![u32::MAX / size + c.word(0), 0]
         })
+        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
 }

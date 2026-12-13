@@ -1306,6 +1306,7 @@ fn spline_map() {
 fn stage() {
     Diff::new(entry!(0x00fd_e350, static_exit::release_stage()))
         .with_stage()
+        .goes_by_address(&[0x00e7_ecd0])
         .run()
         .assert_same();
 }

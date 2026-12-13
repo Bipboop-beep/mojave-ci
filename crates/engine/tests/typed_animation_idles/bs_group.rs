@@ -17,9 +17,14 @@ use engine_core::typed::diff::{Diff, Input};
 use engine_typed::animation::bs_group;
 use engine_typed::animation::helpers::Animation;
 
-/// The sequence base constructor, the group clear and kill, the manager's deactivate-all and activate, the begin and end times, the
+/// What the sequence base constructor (`00a316a0`, which runs) calls and reads: `NiObject`'s
+/// constructor (`00a5d3a0`, at 00a316a3) and the begin key time, FLT_MAX at `01096548` (the `FLD`
+/// at 00a316cf).
+const OBJECT_CONSTRUCT: u32 = 0x00a5_d3a0;
+const BEGIN_KEY_TIME: u32 = 0x0109_6548;
+const PAGE: u32 = 0x1000;
+/// The group clear and kill, the manager's deactivate-all and activate, the begin and end times, the
 /// node's world translation and the INI collection's getter.
-const SEQUENCE_BASE_CONSTRUCT: u32 = 0x00a3_16a0;
 const SEQUENCE_ACTIVATE: u32 = 0x00a3_4f20;
 const ENSURE_COLLECTION: u32 = 0x0044_f570;
 const INI_COLLECTION_INSTANCE: u32 = 0x011f_96a0;
@@ -36,9 +41,13 @@ fn world_for(e: &mut Engine) {
     super::world_for(e);
     // The exit path's constant page.
     e.map(0x011c_1000, 0x1000);
-    e.register(SEQUENCE_BASE_CONSTRUCT, |e, a| {
-        log_call(e, SEQUENCE_BASE_CONSTRUCT, a);
-        ret(0)
+    if !e.mem.is_mapped(BEGIN_KEY_TIME) {
+        e.map(BEGIN_KEY_TIME & !(PAGE - 1), PAGE);
+    }
+    e.mem.set_f32(BEGIN_KEY_TIME, f32::MAX);
+    e.register(OBJECT_CONSTRUCT, |e, a| {
+        log_call(e, OBJECT_CONSTRUCT, a);
+        ret(a[0])
     });
     e.register(SEQUENCE_ACTIVATE, |e, a| {
         log_call(e, SEQUENCE_ACTIVATE, a);

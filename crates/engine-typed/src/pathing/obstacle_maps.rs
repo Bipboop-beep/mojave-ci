@@ -19,8 +19,6 @@ const RIGID_BODY_MAP_BASE_VTABLE: u32 = 0x0106_c68c;
 const TASK_MAP_VTABLE: u32 = 0x0106_c620;
 const TASK_MAP_BASE_VTABLE: u32 = 0x0106_c6ac;
 
-/// Callees.
-const BUCKETS_ALLOCATE: u32 = 0x00aa_1070;
 const MEMSET: u32 = 0x0040_3d30;
 const MAP_CLEAR: u32 = 0x0043_8af0;
 const BUCKETS_FREE: u32 = 0x00aa_10f0;
@@ -68,7 +66,12 @@ fn construct_map_base(e: &mut Engine, this: Ptr, buckets: u32, vtable: u32) -> P
     e.mem.set_u32(this.addr() + HASH_SIZE, buckets);
     e.mem.set_u32(this.addr() + COUNT, 0);
     let bytes = buckets << 2;
-    let table = e.call(BUCKETS_ALLOCATE, &args![bytes]).u32();
+    let table = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(bytes))
+    ))
+    .u32();
     e.mem.set_u32(this.addr() + HASH_TABLE, table);
     let bytes = e.mem.u32(this.addr() + HASH_SIZE) << 2;
     e.call(MEMSET, &args![table, 0u32, bytes]);

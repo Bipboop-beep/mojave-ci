@@ -400,6 +400,7 @@ fn colour_map_reads_and_unpacks() {
             let stream = stream(e, &bytes);
             vec![this, stream]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -533,6 +534,7 @@ fn tga_file_reads_rows() {
             let stream = stream(e, &[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
             vec![this, stream, 0]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }
@@ -660,6 +662,7 @@ fn bmp_file_reads_rows() {
             let stream = stream(e, &bytes);
             vec![this, stream, reuse]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
 }

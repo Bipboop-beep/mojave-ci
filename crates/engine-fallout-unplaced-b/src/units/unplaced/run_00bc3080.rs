@@ -558,7 +558,7 @@ pub fn fn_00bc3800(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 pub fn fn_00bc3830(e: &mut Engine, this: Ptr, process: u32) -> u32 {
     let block = e.call(NI_ALLOCATE, &args![FOG_SIZE]).u32();
     let clone = if block != 0 {
-        fn_00bc37b0(e, Ptr::new(block)).addr()
+        e.inline_helper().call(0x00bc_37b0, &args![block]).u32()
     } else {
         0
     };

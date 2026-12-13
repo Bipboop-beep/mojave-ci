@@ -70,7 +70,6 @@ const THREAT_IN_WINDOW: u32 = 0x009a_4960;
 const THREAT_WEIGHT: u32 = 0x009a_49b0;
 const TIME_STAMP_SAVE: u32 = 0x009a_5f90;
 const TIME_STAMP_LOAD: u32 = 0x009a_5ff0;
-const NI_ALLOCATE_TABLE: u32 = 0x00aa_1070;
 const NI_FREE_TABLE: u32 = 0x00aa_10f0;
 const LOCK_INIT: u32 = 0x00aa_5fc0;
 const LOCK_ENTER: u32 = 0x00aa_5ff0;
@@ -1742,7 +1741,12 @@ pub fn ni_tmap_base_construct(e: &mut Engine, this: Ptr<NiTMap>, hash_size: u32)
     e.set(this, NiTMap::hash_size, hash_size);
     e.set(this, NiTMap::count, 0);
     let bytes = e.get(this, NiTMap::hash_size).wrapping_shl(2);
-    let table = e.call(NI_ALLOCATE_TABLE, &args![bytes]).u32();
+    let table = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(bytes))
+    ))
+    .u32();
     e.set(this, NiTMap::hash_table, table);
     let bytes = e.get(this, NiTMap::hash_size).wrapping_shl(2);
     let table = e.get(this, NiTMap::hash_table);

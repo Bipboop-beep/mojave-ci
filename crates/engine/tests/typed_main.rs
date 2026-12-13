@@ -989,6 +989,7 @@ fn main_global_wrappers() {
         .with_destructor_world()
         .inputs(&[Input::Of(&[1, 2]), Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| vec![main_object_for_teardown(e, c.word(0)), c.word(1)])
+        .goes_by_address(&[0x00a2_2bf0])
         .run()
         .assert_same();
 }
@@ -1160,6 +1161,7 @@ fn task_queues() {
             e.mem.set_u32(0x011f_35cc, object);
             vec![c.word(0)]
         })
+        .goes_by_address(&[0x00a2_2bf0])
         .run()
         .assert_same();
 }
@@ -1436,6 +1438,7 @@ fn main_entry() {
             main_world(e);
             vec![0, 0, 0, 0]
         })
+        .goes_by_address(&[0x00a6_2090])
         .run()
         .assert_same();
     // The single-instance check ends it early.
@@ -1569,6 +1572,7 @@ fn main_entry() {
             e.mem.set_u32(ANSWER, u32::MAX);
             vec![0, 0, 0, 0]
         })
+        .goes_by_address(&[0x00a6_2090])
         .run()
         .assert_same();
     // The game is in the background: audio and the loading thread are suspended.
@@ -1668,6 +1672,7 @@ fn main_entry() {
             e.register(0x00fd_f2fc, |_: &mut Engine, _: &[u32]| ret(1));
             vec![0, 0, 0, 0]
         })
+        .goes_by_address(&[0x00a6_2090])
         .run()
         .assert_same();
 }
@@ -2155,6 +2160,7 @@ fn idle_queues_and_audio() {
             world(e);
             vec![e.mem.alloc(0x40), c.word(1)]
         })
+        .goes_by_address(&[0x00a2_2bf0])
         .run()
         .assert_same();
     // 0086cd80: the shutdown object absent, present with byte +4 zero, present with it set.
@@ -2199,6 +2205,7 @@ fn idle_queues_and_audio() {
                 e.mem.set_u32(0x011f_35cc, task);
                 Vec::new()
             })
+            .goes_by_address(&[0x00a2_2bf0])
             .run()
             .assert_same();
     }
@@ -2298,6 +2305,7 @@ fn idle_main_destructor() {
             .with_destructor_world()
             .goes_by_address(&[GET_CONTROLS])
             .setup(move |e, _| vec![main_object_for_teardown(e, processors)])
+            .goes_by_address(&[0x00a2_2bf0])
             .run()
             .assert_same();
     }
@@ -2867,6 +2875,7 @@ fn idle_poll_controls() {
                 e.mem.set_u8(this + 6, u8::from(case == 3));
                 vec![this]
             })
+            .goes_by_address(&[0x00a2_57c0])
             .run()
             .assert_same();
     }
@@ -3963,6 +3972,7 @@ fn main_p2_frame_helpers() {
             e.register(GET_CONTROLS, |_: &mut Engine, _: &[u32]| ret(CONFIG));
             vec![e.mem.alloc(0x10), 0]
         })
+        .goes_by_address(&[0x00a2_37b0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_1d10, main_p2::fn_00871d10(Ptr, i32, i32) -> bool))

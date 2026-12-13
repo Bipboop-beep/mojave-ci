@@ -63,7 +63,6 @@ const EH3_CACHE: u32 = 0x0127_0740;
 /// `_CxxThrowException` (`00ec7894`, stdcall: object, throw information) and `__non_rtti_object`'s
 /// throw information (`0117fc10`).
 const NON_RTTI_TEXT: u32 = 0x010f_1ee4;
-const CXX_THROW_EXCEPTION: u32 = 0x00ec_7894;
 const NON_RTTI_THROW_INFO: u32 = 0x0117_fc10;
 /// Whether the processor takes `MXCSR`'s denormals-are-zero bit (`011c2538`) and the one
 /// `MXCSR` value the engine models.
@@ -1072,7 +1071,15 @@ pub fn rt_dyn_cast_except(e: &mut Engine, ebp: u32) -> u32 {
     pop(e, &mut r);
     push(e, &mut r, NON_RTTI_THROW_INFO);
     push(e, &mut r, object);
-    e.call(CXX_THROW_EXCEPTION, &args![object, NON_RTTI_THROW_INFO]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_7894,
+        crate::dispatch::runtime_objects::cxx_throw_exception(
+            e,
+            crate::word_as(object),
+            crate::word_as(NON_RTTI_THROW_INFO)
+        )
+    );
     panic!("00ec44b5: _CxxThrowException returned");
 }
 

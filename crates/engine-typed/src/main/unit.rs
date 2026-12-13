@@ -1780,7 +1780,11 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         0x006a_29a0,
         crate::pathing::navmeshrender::shutdown(e)
     );
-    e.call(0x00a6_2090, &args![]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a6_2090,
+        crate::dispatch::runtime_objects::release_global_objects(e)
+    );
     e.call(0x00bc_2960, &args![]);
     // Renderer::Kill (Xbox PDB)
     typed_call!(crate::cell_refs::FAMILY, 0x004d_a4d0, crate::cell_refs::methods::renderer_kill(e, 1u8); words 1u32);
@@ -2934,7 +2938,11 @@ fn log_message(e: &mut Engine, text: u32) {
 
 // Typed from 0086c850
 pub fn fn_0086c850(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x00a2_2bf0, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a2_2bf0,
+        crate::dispatch::runtime_objects::invoke_offset(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -5138,7 +5146,15 @@ pub fn main_on_idle_poll_controls(e: &mut Engine, this: Ptr) {
         0x007f_df30,
         crate::interface::fields::controls_get_instance(e)
     );
-    e.call(0x00a2_57c0, &args![controls, seconds]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a2_57c0,
+        crate::dispatch::runtime_objects::invoke_ftol2(
+            e,
+            crate::word_as(controls),
+            crate::word_as(seconds)
+        )
+    );
     if main_flag(e, this, MAIN_FLY_CAMERA) {
         return;
     }

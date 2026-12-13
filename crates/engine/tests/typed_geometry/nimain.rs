@@ -172,6 +172,7 @@ mod objects {
                 e.register(MEMSET, |_, _| Ret::default());
                 vec![]
             })
+            .goes_by_address(&[0x00aa_1070])
             .run()
             .assert_same();
     }

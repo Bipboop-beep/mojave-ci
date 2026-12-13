@@ -50,8 +50,6 @@ const OPERATOR_NEW: u32 = 0x0040_1000;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 /// `_invalid_parameter_noinfo` (no words), the checked containers' failed check.
 const INVALID_PARAMETER: u32 = 0x00ec_7c56;
-/// `_CxxThrowException` (the object and its throw information); it does not return in the game.
-const CXX_THROW_EXCEPTION: u32 = 0x00ec_7894;
 
 /// The string's `npos` (`.rdata`).
 const STRING_NPOS: u32 = 0x0101_73f0;
@@ -160,12 +158,10 @@ const MOVE_BYTES_BACKWARD: u32 = 0x00ab_4490;
 /// pairs and of string vectors, the pairs' backward copy; and the element members (`thiscall`, one
 /// word: the source): a string's copy construction and assignment, a string vector's assignment.
 const COPY_STRINGS: u32 = 0x00ad_5a80;
-const COPY_CONSTRUCT_STRINGS: u32 = 0x00ad_66e0;
 const COPY_CONSTRUCT_STRING_RANGE: u32 = 0x00ad_68c0;
 const COPY_CONSTRUCT_PAIRS: u32 = 0x00ad_6d30;
 const COPY_CONSTRUCT_VECTORS: u32 = 0x00ad_6e20;
 const COPY_PAIRS_BACKWARD: u32 = 0x00ad_6800;
-const ASSIGN_STRING: u32 = 0x00ad_6bb0;
 const ASSIGN_STRING_VECTOR: u32 = 0x00ad_61e0;
 
 /// The `length_error` the tree throws: its constructor (`thiscall`: the message string), its
@@ -1737,7 +1733,15 @@ pub fn map_insert_at(
             e.call(STRING_FROM_TEXT, &args![message, MAP_TOO_LONG_TEXT]);
             e.call(LENGTH_ERROR_CONSTRUCT, &args![object, message]);
             e.mem.set_u32(object, LENGTH_ERROR_VTABLE);
-            e.call(CXX_THROW_EXCEPTION, &args![object, LENGTH_ERROR_THROW_INFO]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00ec_7894,
+                crate::dispatch::runtime_objects::cxx_throw_exception(
+                    e,
+                    crate::word_as(object),
+                    crate::word_as(LENGTH_ERROR_THROW_INFO)
+                )
+            );
         });
         return out;
     }
@@ -2145,10 +2149,19 @@ pub fn strings_insert_n(e: &mut Engine, this: Ptr, _proxy: u32, at: u32, count: 
         return;
     }
     let copy = |e: &mut Engine, first: u32, last: u32, to: u32| {
-        e.call(
-            COPY_CONSTRUCT_STRINGS,
-            &args![first, last, to, allocator, 0u32, 0u32],
-        )
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ad_66e0,
+            crate::dispatch::runtime_objects::query_string_size(
+                e,
+                crate::word_as(first),
+                crate::word_as(last),
+                crate::word_as(to),
+                crate::word_as(allocator),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
+        ))
         .u32()
     };
     let grow = Grow {
@@ -2941,7 +2954,15 @@ pub fn strings_copy_backward(e: &mut Engine, first: u32, last: u32, destination:
     while from != first {
         from = from.wrapping_sub(0x1c);
         to = to.wrapping_sub(0x1c);
-        e.call(ASSIGN_STRING, &args![to, from]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ad_6bb0,
+            crate::dispatch::runtime_objects::swap_strings(
+                e,
+                crate::word_as(to),
+                crate::word_as(from)
+            )
+        );
     }
     start
 }
@@ -2958,7 +2979,15 @@ fn allocate(e: &mut Engine, count: u32, element: u32) -> u32 {
             let object = message + 4;
             e.call(EXCEPTION_FROM_MESSAGE, &args![object, message]);
             e.mem.set_u32(object, BAD_ALLOC_VTABLE);
-            e.call(CXX_THROW_EXCEPTION, &args![object, BAD_ALLOC_THROW_INFO]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00ec_7894,
+                crate::dispatch::runtime_objects::cxx_throw_exception(
+                    e,
+                    crate::word_as(object),
+                    crate::word_as(BAD_ALLOC_THROW_INFO)
+                )
+            );
         });
     }
     e.call(OPERATOR_NEW, &args![count.wrapping_mul(element)])
@@ -3086,10 +3115,19 @@ pub fn strings_uninitialized_copy(
     destination: u32,
     allocator: u32,
 ) -> u32 {
-    e.call(
-        COPY_CONSTRUCT_STRINGS,
-        &args![first, last, destination, allocator, 0u32, 0u32],
-    )
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ad_66e0,
+        crate::dispatch::runtime_objects::query_string_size(
+            e,
+            crate::word_as(first),
+            crate::word_as(last),
+            crate::word_as(destination),
+            crate::word_as(allocator),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
+    ))
     .u32()
 }
 

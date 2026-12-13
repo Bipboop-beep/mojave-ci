@@ -25,7 +25,6 @@ const STRING_NPOS: u32 = 0x0101_73f0;
 const EXCEPTION_FROM_MESSAGE: u32 = 0x00ec_78f1;
 const BAD_ALLOC_VTABLE: u32 = 0x0101_76f8;
 const BAD_ALLOC_THROW_INFO: u32 = 0x0114_0ef8;
-const CXX_THROW_EXCEPTION: u32 = 0x00ec_7894;
 const FLOAT_VECTOR_TIDY: u32 = 0x0065_f240;
 const FLOAT_VECTOR_RELEASE: u32 = 0x0065_d6e0;
 /// The float vector's own helpers used by its copy constructor: the proxy construction
@@ -115,7 +114,15 @@ fn throw_bad_alloc(e: &mut Engine) -> ! {
         e.with_stack(0xC, |e, exception| {
             e.call(EXCEPTION_FROM_MESSAGE, &args![exception, message]);
             e.mem.set_u32(exception.addr(), BAD_ALLOC_VTABLE);
-            e.call(CXX_THROW_EXCEPTION, &args![exception, BAD_ALLOC_THROW_INFO]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00ec_7894,
+                crate::dispatch::runtime_objects::cxx_throw_exception(
+                    e,
+                    crate::word_as(exception),
+                    crate::word_as(BAD_ALLOC_THROW_INFO)
+                )
+            );
         });
     });
     unreachable!("__CxxThrowException does not return (00ec7894)")

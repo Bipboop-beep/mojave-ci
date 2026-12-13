@@ -673,6 +673,7 @@ fn manager_lock_paths_of_the_model_map() {
             e.mem.set_u32(LOCK_DEPTH, case.word(4));
             vec![map, key, model]
         })
+        .goes_by_address(&[0x00aa_1070])
         .run()
         .assert_same();
     // The look-up: found or not, the entry's model present or not.
@@ -1301,6 +1302,7 @@ fn manager_part_vector() {
         world(e);
         vec![junk(e, 4), case.word(0)]
     })
+    .goes_by_address(&[0x00ec_7894])
     .run()
     .assert_same();
     Diff::new(entry!(0x0065_8ca0, manager::part_allocate(u32) -> u32))
@@ -1310,6 +1312,7 @@ fn manager_part_vector() {
             world(e);
             vec![case.word(0)]
         })
+        .goes_by_address(&[0x00ec_7894])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1414,6 +1417,7 @@ fn manager_string_map() {
         );
         vec![map, key, 0x4440]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1429,6 +1433,7 @@ fn manager_string_map() {
         let key = text(e, [b"Head".as_slice(), b""][case.word(1) as usize]);
         vec![map, item, key, 0x4440]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1555,6 +1560,7 @@ fn manager_string_map() {
     .face_gen()
     .inputs(&sizes)
     .setup(construct_setup)
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1564,6 +1570,7 @@ fn manager_string_map() {
     .face_gen()
     .inputs(&sizes)
     .setup(construct_setup)
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
     let base_setup = |e: &mut Engine, case: &Case| {
@@ -1577,6 +1584,7 @@ fn manager_string_map() {
     .face_gen()
     .inputs(&sizes[..1])
     .setup(base_setup)
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1586,6 +1594,7 @@ fn manager_string_map() {
     .face_gen()
     .inputs(&sizes[..1])
     .setup(base_setup)
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }

@@ -2522,7 +2522,10 @@ pub fn fn_00b47a20(e: &mut Engine, state: u32) {
             .wrapping_add(e.mem.u32(state + DS_STRING_START))
             .wrapping_add(e.mem.u32(state + DS_LOOKAHEAD));
         let stream = e.mem.u32(state + DS_STREAM);
-        let read = fn_00b47c50(e, stream, at, more);
+        let read = e
+            .inline_helper()
+            .call(0x00b4_7c50, &args![stream, at, more])
+            .u32();
         let ahead = e.mem.u32(state + DS_LOOKAHEAD).wrapping_add(read);
         e.mem.set_u32(state + DS_LOOKAHEAD, ahead);
         if e.mem.u32(state + DS_LOOKAHEAD) >= 3 {

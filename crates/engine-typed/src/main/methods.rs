@@ -71,7 +71,12 @@ pub fn ni_t_map_base_construct(e: &mut Engine, this: Ptr, buckets: u32) -> Ptr {
     e.mem.set_u32(base + FIELD_4, buckets);
     e.mem.set_u32(base + FIELD_C, 0);
     let size = e.mem.u32(base + FIELD_4) << SHIFT;
-    let block = e.call(0x00aa_1070, &args![size]).u32();
+    let block = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(size))
+    ))
+    .u32();
     e.mem.set_u32(base + FIELD_8, block);
     let size = e.mem.u32(base + FIELD_4) << SHIFT;
     let block = e.mem.u32(base + FIELD_8);
@@ -291,7 +296,12 @@ pub fn impactmixer_construct(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
     e.mem.set_u32(base + FIELD_4, size);
     e.mem.set_u32(base + FIELD_C, 0);
     let bytes = e.mem.u32(base + FIELD_4) << SHIFT;
-    let buckets = e.call(0x00aa_1070, &args![bytes]).u32();
+    let buckets = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(bytes))
+    ))
+    .u32();
     e.mem.set_u32(base + FIELD_8, buckets);
     let bytes = e.mem.u32(base + FIELD_4) << SHIFT;
     let buckets = e.mem.u32(base + FIELD_8);
@@ -438,7 +448,12 @@ pub fn bgsreconstructformsinallfilesmap_construct(
     e.mem.set_u32(t + FIELD_4, bucket_count);
     e.mem.set_u32(t + FIELD_C, 0);
     let bytes = e.mem.u32(t + FIELD_4) << SHIFT;
-    let table = e.call(0x00aa_1070, &args![bytes]).u32();
+    let table = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(bytes))
+    ))
+    .u32();
     e.mem.set_u32(t + FIELD_8, table);
     let bytes = e.mem.u32(t + FIELD_4) << SHIFT;
     let table = e.mem.u32(t + FIELD_8);

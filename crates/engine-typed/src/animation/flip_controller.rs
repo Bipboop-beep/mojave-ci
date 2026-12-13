@@ -58,9 +58,6 @@ const SCALED_TIME_RESET: u32 = 0x0109_6324;
 /// `"%d"`.
 const FORMAT_DECIMAL: u32 = 0x0102_0764;
 
-/// `00aa13e0` (`cdecl`, one word): allocates from the Ni allocator; `00aa1070` and `00aa10f0`
-/// allocate and free through the allocator at `011f6080`; `NiSprintf` (`00a305b0`).
-const NI_MALLOC: u32 = 0x00aa_1070;
 const NI_FREE: u32 = 0x00aa_10f0;
 const NI_SPRINTF: u32 = 0x00a3_05b0;
 /// `005e0ba0` (`cdecl`: count): a pointer array of that many elements; `004b0220` (`cdecl`: the
@@ -256,7 +253,12 @@ pub fn get_ctlr_id(e: &mut Engine, this: Ptr) -> u32 {
     if id != 0 {
         return id;
     }
-    let buffer = e.call(NI_MALLOC, &args![0xfu32]).u32();
+    let buffer = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(0xfu32))
+    ))
+    .u32();
     let map = e.mem.u32(this.wrapping_add(AFFECTED_MAP));
     e.mem.set_u32(this.wrapping_add(CONTROLLER_ID), buffer);
     e.call(NI_SPRINTF, &args![buffer, 0xfu32, FORMAT_DECIMAL, map]);

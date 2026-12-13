@@ -301,7 +301,6 @@ pub fn has_multi_target_emitter(e: &mut Engine, object: Ptr) -> bool {
 /// destructor body (`00a5e930`).
 const ARRAY_VTABLE: u32 = 0x010c_30b8;
 const MASTER_VTABLE: u32 = 0x010c_2fb4;
-const BLOCK_ALLOCATE: u32 = 0x00aa_1070;
 const BLOCK_FREE: u32 = 0x00aa_10f0;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_FREE: u32 = 0x00aa_4060;
@@ -325,8 +324,15 @@ pub fn array_new(e: &mut Engine, this: Ptr, max_size: u16, grow_by: u16) -> Ptr 
     e.mem.set_u16(a + ARRAY_SIZE, 0);
     e.mem.set_u16(a + ARRAY_USED, 0);
     let block = if max_size > 0 {
-        e.call(BLOCK_ALLOCATE, &args![u32::from(max_size) << 2])
-            .u32()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_1070,
+            crate::dispatch::runtime_objects::allocate_bytes(
+                e,
+                crate::word_as(u32::from(max_size) << 2)
+            )
+        ))
+        .u32()
     } else {
         0
     };

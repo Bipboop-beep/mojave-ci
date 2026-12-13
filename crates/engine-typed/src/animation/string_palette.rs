@@ -43,9 +43,6 @@ image! {
 const VTABLE: u32 = 0x0109_832c;
 /// The class's size, in the allocator's calls.
 const OBJECT_SIZE: u32 = 0x14;
-/// `operator new` (`cdecl`, the size), the sized delete (`cdecl`, (block, size)), the `char`
-/// allocation (`cdecl`, size) and its free (`cdecl`, pointer).
-const CHAR_ALLOCATE: u32 = 0x00aa_1070;
 const CHAR_FREE: u32 = 0x00aa_10f0;
 /// `NiObject`'s constructor (`00a5d3a0`) and destructor body (`00a5d3d0`), `thiscall` without
 /// stack words; `NiObject::IsEqual` (`00a5d470`; a bool), the base `SaveBinary` (`00a89af0`)
@@ -246,7 +243,12 @@ pub fn load_binary(e: &mut Engine, this: Ptr<NiStringPalette>, stream: Ptr) {
         );
         let size = e.get(this, NiStringPalette::m_uiAllocatedSize);
         if size != 0 {
-            let buffer = e.call(CHAR_ALLOCATE, &args![size]).u32();
+            let buffer = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00aa_1070,
+                crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(size))
+            ))
+            .u32();
             let size = e.get(this, NiStringPalette::m_uiAllocatedSize);
             e.set(this, NiStringPalette::m_pcBuffer, buffer);
             stream_read(e, stream, buffer, size, 1, size_word);

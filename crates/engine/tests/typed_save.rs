@@ -11,6 +11,8 @@
 //! What stands in: the save buffer's append (`00865570`, logged with the three bytes it is given) and
 //! the other vtable's slots. The allocator (`00401000`) runs as it is, on both sides.
 
+#[path = "typed_lifecycle/allocator.rs"]
+mod allocator;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};
@@ -711,7 +713,10 @@ mod references_map_tests {
             words(e, vtable, &slots);
         }
         words(e, ARRAY, &ARRAY_SLOTS);
-        e.register(0x00aa_1070, |e, a| ret(dirty(e, a[0])));
+        crate::allocator::install(e, |e, a| {
+            let size = crate::allocator::size(e, a);
+            ret(dirty(e, size))
+        });
         e.register(0x00aa_10f0, |_, _| ret(0));
         e.register(0x00aa_3e40, |e, a| {
             let fails = e.mem.u32(FAILS);

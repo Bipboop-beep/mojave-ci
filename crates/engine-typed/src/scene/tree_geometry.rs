@@ -20,8 +20,6 @@ use engine_core::x87::{
 };
 use engine_core::{args, typed_call, Engine};
 
-/// The geometry arrays' allocation (`cdecl(size)`).
-const ALLOCATE_ARRAY: u32 = 0x00aa_1070;
 /// The empty constructor of the points and colours, which the vector constructor iterator runs.
 const POINT_CONSTRUCT: u32 = 0x0068_15c0;
 
@@ -222,7 +220,12 @@ fn new_elements(e: &mut Engine, count: u32, size: u32) -> u32 {
 }
 
 fn allocate_array(e: &mut Engine, bytes: u32) -> u32 {
-    e.call(ALLOCATE_ARRAY, &args![bytes]).u32()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(bytes))
+    ))
+    .u32()
 }
 
 /// Fills the record with the level of one kind of geometry.

@@ -55,7 +55,6 @@ const OBJECT_SIZE: u32 = 0x50;
 /// The `NiNew`-style allocation and the matching frees (`cdecl`), and the `char` allocation the
 /// control-ID string uses.
 const NI_FREE: u32 = 0x00aa_10f0;
-const NI_ALLOCATE_CHARS: u32 = 0x00aa_1070;
 /// The memory manager and its allocate (`thiscall`, size).
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
@@ -204,7 +203,12 @@ pub fn get_ctlr_id(e: &mut Engine, this: Ptr) -> u32 {
     if id != 0 {
         return id;
     }
-    let buffer = e.call(NI_ALLOCATE_CHARS, &args![0x32u32]).u32();
+    let buffer = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1070,
+        crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(0x32u32))
+    ))
+    .u32();
     e.mem.set_u32(at.wrapping_add(CTRL_ID), buffer);
     let member = e.mem.u32(at.wrapping_add(MEMBER));
     if let Some(&format) = CTLR_ID_FORMATS.get(member as usize) {

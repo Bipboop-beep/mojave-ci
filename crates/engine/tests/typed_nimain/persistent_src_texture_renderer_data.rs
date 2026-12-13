@@ -99,6 +99,7 @@ fn persistent_allocate_data() {
         let this = e.mem.alloc(0x94);
         vec![this, c.word(0), c.word(1), c.word(2)]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
@@ -406,6 +407,7 @@ fn persistent_load_binary() {
         }
         vec![this, stream]
     })
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }

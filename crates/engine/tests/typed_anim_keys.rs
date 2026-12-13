@@ -1389,6 +1389,7 @@ fn bd_key_equal_and_copy() {
         }
         vec![first, second]
     })
+    .goes_by_address(&[0x00a2_6b00])
     .run()
     .assert_same();
 
@@ -1503,6 +1504,7 @@ fn bd_key_equal_and_copy() {
         .common()
         .inputs(&[Input::Word, Input::Word])
         .setup(bd_thunk_setup(0x00a2_6b00))
+        .goes_by_address(&[0x00a2_6b00])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a2_d680, run_00a2bde0::rot_key_equal(u32, u32) -> u32))

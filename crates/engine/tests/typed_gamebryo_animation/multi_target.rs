@@ -413,6 +413,7 @@ fn array_set_up_builds_interpolators_and_links() {
         vec![e.mem.alloc(0x44), case.word(0), case.word(1)]
     })
     .goes_by_address(&[0x00aa_1420])
+    .goes_by_address(&[0x00aa_1070])
     .run()
     .assert_same();
 }
