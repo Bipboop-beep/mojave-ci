@@ -2309,14 +2309,22 @@ pub fn hkp_convex_radius_viewer_invoke_find_world(e: &mut Engine, this: Ptr, wor
 pub fn hkgpconvexhull_query_implementation(e: &mut Engine, this: Ptr) -> Ptr {
     const IMPLEMENTATION: u32 = 8;
     let implementation = Ptr::<()>::new(e.mem.u32(this.byte_add(IMPLEMENTATION).addr()));
-    e.call(0x00d7_a180, &args![implementation]).ptr::<()>()
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d7_a180,
+        crate::havok::convex_hulls::vertex_average(e, implementation.cast())
+    )
 }
 
 // Typed from 00d75850
 pub fn hkgpconvexhull_invoke_implementation(e: &mut Engine, this: Ptr) {
     const IMPLEMENTATION: u32 = 8;
     let implementation = Ptr::<()>::new(e.mem.u32(this.byte_add(IMPLEMENTATION).addr()));
-    e.call(0x00d7_ac40, &args![implementation, 0u8]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d7_ac40,
+        crate::havok::convex_hulls::impl_reset(e, implementation.cast(), 0u8)
+    );
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00d7_4dd0,
@@ -2350,7 +2358,11 @@ pub fn hkgpconvexhull_test_implementation(
 pub fn hkgp_convex_hull_build_mass_properties(e: &mut Engine, this: Ptr) -> bool {
     const IMPLEMENTATION: u32 = 8;
     let implementation = Ptr::<()>::new(e.mem.u32(this.byte_add(IMPLEMENTATION).addr()));
-    e.call(0x00d7_b600, &args![implementation]).bool()
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d7_b600,
+        crate::havok::convex_hulls::impl_build_mass_properties(e, implementation.cast())
+    )
 }
 
 // Typed from 00d76940
@@ -2460,7 +2472,11 @@ pub fn hkgp_convex_hull_clone(e: &mut Engine, this: Ptr) -> Ptr {
         (Ptr::<()>::NULL).addr(),
     );
     let source = Ptr::<()>::new(e.mem.u32(this.byte_add(IMPLEMENTATION).addr()));
-    let cloned = e.call(0x00d7_f720, &args![source]).ptr::<()>();
+    let cloned = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d7_f720,
+        crate::havok::convex_hulls::impl_clone(e, source.cast())
+    );
     e.mem
         .set_u32(created.byte_add(IMPLEMENTATION).addr(), cloned.addr());
     let extra = e.mem.u32(this.byte_add(EXTRA_WORD).addr());
@@ -2488,7 +2504,16 @@ pub fn hkgp_convex_hull_impl_get_oriented_bounding_box(
 ) {
     const IMPLEMENTATION: u32 = 8;
     let implementation = Ptr::<()>::new(e.mem.u32(this.byte_add(IMPLEMENTATION).addr()));
-    e.call(0x00d8_1340, &args![implementation, first, second]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d8_1340,
+        crate::havok::convex_hulls::impl_get_oriented_rectangle(
+            e,
+            implementation.cast(),
+            first,
+            second
+        )
+    );
 }
 
 // Typed from 00d77bd0
@@ -2500,8 +2525,16 @@ pub fn hkgpconvexhull_test_implementation_2(
 ) -> bool {
     const IMPLEMENTATION: u32 = 8;
     let implementation = Ptr::<()>::new(e.mem.u32(this.byte_add(IMPLEMENTATION).addr()));
-    e.call(0x00d8_2ad0, &args![implementation, count, options])
-        .bool()
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d8_2ad0,
+        crate::havok::convex_hulls::impl_decimate_vertices(
+            e,
+            implementation.cast(),
+            count,
+            options
+        )
+    )
 }
 
 // Typed from 00d790a0
@@ -2515,17 +2548,18 @@ pub fn hkgpconvexhull_query_implementation_2(
 ) -> u32 {
     const IMPLEMENTATION: u32 = 8;
     let implementation = Ptr::<()>::new(e.mem.u32(this.byte_add(IMPLEMENTATION).addr()));
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00d8_3430,
-        &args![
-            implementation,
+        crate::havok::convex_hulls::impl_split_by_plane(
+            e,
+            implementation.cast(),
             first,
             second,
             third,
             engine_core::x87::x87_quiet(fourth)
-        ],
+        )
     )
-    .u32()
 }
 
 // Typed from 00d7c950
