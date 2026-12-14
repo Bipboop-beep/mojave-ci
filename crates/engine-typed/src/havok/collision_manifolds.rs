@@ -300,7 +300,7 @@ impl Placement {
     fn load(e: &Engine, this: Ptr<HkpConvexTransformShape>) -> Self {
         let base = this.addr() + TRANSFORM;
         Placement {
-            columns: std::array::from_fn(|index| load4(e, base + 0x10 * index as u32)),
+            columns: [0, 0x10, 0x20].map(|offset| load4(e, base + offset)),
             translation: load4(e, base + 0x30),
         }
     }
@@ -932,8 +932,8 @@ fn store_agent3_funcs(
         this,
         AGENT3_FUNC.wrapping_add(index.wrapping_mul(AGENT3_FUNCS_SIZE)),
     );
-    for (word, value) in words.iter().enumerate() {
-        e.mem.set_u32(entry + 4 * word as u32, *value);
+    for (word, value) in (0u32..).zip(words) {
+        e.mem.set_u32(entry + 4 * word, *value);
     }
     e.mem.set_u32(entry + 0x40, symmetric);
 }
@@ -1054,11 +1054,9 @@ pub fn reset_dispatch_tables(e: &mut Engine, this: Ptr<HkpCollisionDispatcher>) 
             e.mem.set_u8(dispatcher_address(this, table + index), 0);
         }
     }
-    for (slot, function) in DEFAULT_AGENT2_FUNCS.into_iter().enumerate() {
-        e.mem.set_u32(
-            dispatcher_address(this, AGENT2_FUNC + 4 * slot as u32),
-            function,
-        );
+    for (slot, function) in (0u32..).zip(DEFAULT_AGENT2_FUNCS) {
+        e.mem
+            .set_u32(dispatcher_address(this, AGENT2_FUNC + 4 * slot), function);
     }
 
     e.mem
@@ -1102,6 +1100,7 @@ pub fn reset_dispatch_tables(e: &mut Engine, this: Ptr<HkpCollisionDispatcher>) 
 }
 
 // Typed from 00cfb2a0
+#[allow(clippy::too_many_arguments)]
 pub fn hkp_collision_dispatcher_internal_register_collision_agent(
     e: &mut Engine,
     this: Ptr<HkpCollisionDispatcher>,
@@ -1165,7 +1164,8 @@ pub fn hkp_collision_dispatcher_internal_register_collision_agent(
     for a in first_a..end_a {
         for b in first_b..end_b {
             let pair = (a as u32).wrapping_mul(TYPE_COUNT).wrapping_add(b as u32);
-            e.mem.set_u8(table.wrapping_add(pair), value as u8);
+            e.mem
+                .set_u8(table.wrapping_add(pair), value.to_le_bytes()[0]);
             if debug_table == 0 {
                 continue;
             }
@@ -1174,9 +1174,9 @@ pub fn hkp_collision_dispatcher_internal_register_collision_agent(
             if e.get(this, HkpCollisionDispatcher::m_checkEnabled) && total_depth > existing {
                 format_override_warning(e, entry, type_a, type_b);
             }
-            e.mem.set_u8(entry, original_a as u8);
-            e.mem.set_u8(entry + 1, original_b as u8);
-            e.mem.set_u8(entry + 2, total_depth as u8);
+            e.mem.set_u8(entry, original_a.to_le_bytes()[0]);
+            e.mem.set_u8(entry + 1, original_b.to_le_bytes()[0]);
+            e.mem.set_u8(entry + 2, total_depth.to_le_bytes()[0]);
         }
     }
 }
@@ -1495,10 +1495,11 @@ pub fn register_symmetric_agent(
     type_b: i32,
 ) -> u32 {
     e.set(this, HkpCollisionDispatcher::m_agent3Registered, true);
-    let words: [u32; 16] = std::array::from_fn(|word| e.mem.u32(funcs.addr() + 4 * word as u32));
-    let predictive = words[0xc] as u8 != 0;
-    let ignore_symmetric = (words[0xc] >> 8) as u8 != 0;
-    let reuse_previous = (words[0xc] >> 16) as u8 != 0;
+    let words: [u32; 16] =
+        std::array::from_fn(|word| e.mem.u32(funcs.addr() + 4 * u32::try_from(word).unwrap()));
+    let predictive = words[0xc] & 0xff != 0;
+    let ignore_symmetric = words[0xc] & 0xff00 != 0;
+    let reuse_previous = words[0xc] & 0xff0000 != 0;
     let mut symmetric = 0u32;
     if type_a != type_b && !ignore_symmetric {
         symmetric = 2;
@@ -1842,7 +1843,7 @@ pub fn hkp_simple_constraint_contact_mgr_reserve_contact_points_impl(
     if (total as i32) > (limit as i32) {
         return 1;
     }
-    let sum = e.mem.u8(base + 0x10).wrapping_add(count as u8);
+    let sum = e.mem.u8(base + 0x10).wrapping_add(count.to_le_bytes()[0]);
     e.mem.set_u16(base + 0x10, u16::from(sum));
     0
 }
@@ -1878,7 +1879,7 @@ pub fn hkp_simple_contact_constraint_data_free_contact_point(
     typed_call!(crate::havok::FAMILY, 0x00cf_d950, crate::havok::collision_manifolds::hkp_simple_contact_constraint_atom_util_remove_at_and_copy(e, Ptr::new(atom), index as i32));
     let stride = u32::from(e.mem.u8(atom + 0xa));
     let slot = stride
-        .wrapping_mul(i32::from(index as i16) as u32)
+        .wrapping_mul(i32::from(crate::word_as::<i16>(index)) as u32)
         .wrapping_add(atom)
         .wrapping_add(u32::from(e.mem.u16(atom + 6)) << 5)
         .wrapping_add(0x3f);
@@ -1916,7 +1917,10 @@ pub fn hkp_simple_contact_constraint_data_free_contact_point(
             e.mem.set_u32(owner + OWNER_COUNTER_THIRD, third_counter);
             let block = e.mem.u32(constraint + 0x30);
             for (offset, share) in [(0x16u32, second), (0x18, third), (0x14, size)] {
-                let value = e.mem.u16(block + offset).wrapping_sub(share as u16);
+                let value = e
+                    .mem
+                    .u16(block + offset)
+                    .wrapping_sub(crate::word_as(share));
                 e.mem.set_u16(block + offset, value);
             }
         }
@@ -2096,10 +2100,10 @@ pub fn hkp_simple_contact_constraint_atom_util_remove_at_and_copy(
     let base = atom.addr();
     let count = i32::from(e.mem.u16(base + 4));
     let stride = u32::from(e.mem.u8(base + 10));
-    let scaled = stride.wrapping_mul(i32::from(index as i16) as u32);
+    let scaled = stride.wrapping_mul(i32::from(crate::word_as::<i16>(index)) as u32);
     let header = u32::from(e.mem.u16(base + 6)) << 5;
     let last = count.wrapping_sub(1);
-    e.mem.set_u16(base + 4, last as u16);
+    e.mem.set_u16(base + 4, crate::word_as(last));
     let mut point = (index as u32)
         .wrapping_shl(5)
         .wrapping_add(base)
@@ -2416,6 +2420,7 @@ pub fn hk_agent_nn_machine_allocate_entry(e: &mut Engine, track: Ptr) -> Ptr {
 }
 
 // Typed from 00cfe8a0
+#[allow(clippy::too_many_arguments)]
 pub fn hk_agent_nn_machine_create_agent(
     e: &mut Engine,
     track: Ptr,
@@ -2483,13 +2488,13 @@ pub fn hk_agent_nn_machine_create_agent(
             .wrapping_add((i32::from(value as i8) << 6) as u32)
             .wrapping_add(0x1c20);
         e.mem.set_u32(ctx + 0x60, pointer);
-        e.mem.set_u8(entry + 1, agent_type as u8);
+        e.mem.set_u8(entry + 1, agent_type.to_le_bytes()[0]);
         let record = dispatcher.wrapping_add(agent_type.wrapping_mul(0x50));
         let data = if e.mem.u32(record + 0x16d8) == 0 {
-            e.mem.set_u8(entry, flags as u8 | 2);
+            e.mem.set_u8(entry, flags.to_le_bytes()[0] | 2);
             entry + 0x20
         } else {
-            e.mem.set_u8(entry, flags as u8 | 4);
+            e.mem.set_u8(entry, flags.to_le_bytes()[0] | 4);
             copy_float(e, WARP_MISMATCH_TIME, entry + 0x18);
             for word in 0..4 {
                 e.mem.set_u32(entry + 0x20 + 4 * word, 0);
@@ -2543,7 +2548,8 @@ pub fn hk_agent_nn_machine_destroy_agent(
             let data = e.mem.u32(array);
             let moved = e.mem.u32(data + index * 8);
             let side_of_moved = u32::from(e.mem.u32(moved + 0x10) != collidable);
-            e.mem.set_u16(moved + 4 + side_of_moved * 2, index as u16);
+            e.mem
+                .set_u16(moved + 4 + side_of_moved * 2, crate::word_as(index));
         }
         let allocator = router_allocator(e);
         let wanted = rounded_capacity(e.mem.i32(array + 4));
@@ -2728,7 +2734,7 @@ pub fn hk_agent_nn_machine_process_track(e: &mut Engine, passed_on: u32, track: 
         let cursor = e.mem.u32(stream + 4);
         if cursor < e.mem.u32(stream + 0xc) {
             e.mem.set_u32(cursor, MINIMUM_TIME_LABEL);
-            e.mem.set_f32(cursor + 4, f64::from(count) as f32);
+            e.mem.set_f32(cursor + 4, crate::native::to_float(f64::from(count)));
             e.mem.set_u32(stream + 4, cursor + 8);
         }
     });
@@ -2974,8 +2980,8 @@ pub fn register_sphere_agents(e: &mut Engine, dispatcher: u32) {
     ] {
         e.with_stack(0x14, |e, record| {
             let record = record.addr();
-            for (slot, function) in functions.into_iter().enumerate() {
-                e.mem.set_u32(record + 4 * slot as u32, function);
+            for (slot, function) in (0u32..).zip(functions) {
+                e.mem.set_u32(record + 4 * slot, function);
             }
             e.mem.set_u8(record + 0x10, flipped);
             e.mem.set_u8(record + 0x11, 1);
@@ -3434,8 +3440,7 @@ pub fn hkp_convex_translate_shape_get_aabb_impl(
         &args![transform, x87_quiet(tolerance), out],
     );
     let t = translation(e, this);
-    let columns: [Vec4; 3] =
-        std::array::from_fn(|index| load4(e, transform.addr() + 0x10 * index as u32));
+    let columns = [0, 0x10, 0x20].map(|offset| load4(e, transform.addr() + offset));
     let world: Vec4 = std::array::from_fn(|lane| {
         (t[1] * columns[1][lane] + t[0] * columns[0][lane]) + t[2] * columns[2][lane]
     });
@@ -3498,8 +3503,8 @@ pub fn hkp_convex_translate_shape_cast_ray_with_collector_impl(
             [0.0, 1.0, 0.0, 0.0],
             [0.0, 0.0, 1.0, 0.0],
         ];
-        for (index, column) in identity.into_iter().enumerate() {
-            store4(e, local_transform + 0x10 * index as u32, column);
+        for (index, column) in (0u32..).zip(identity) {
+            store4(e, local_transform + 0x10 * index, column);
         }
         store4(e, local_transform + 0x30, t);
         let motion = e.mem.u32(cd_body.addr() + 8);
