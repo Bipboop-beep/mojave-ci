@@ -1359,7 +1359,11 @@ pub fn construct_4(e: &mut Engine, this: Ptr) -> Ptr {
 
 // Typed from 00937030
 pub fn destruct_2(e: &mut Engine, this: Ptr) {
-    e.call(0x0093_70b0, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0093_70b0,
+        crate::ai::combat_decisions::modifier_list_delete_all_modifiers(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::scene::FAMILY,
         0x0046_ffb0,

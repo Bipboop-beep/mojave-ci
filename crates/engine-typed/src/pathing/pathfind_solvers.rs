@@ -138,7 +138,6 @@ const MAX_COST_SEARCH_BUILD_NODE_PATH: u32 = 0x006a_b4a0;
 const NAVMESH_LIST_FILL: u32 = 0x006d_91d0;
 /// `cdecl (request, distance, flag)`: whether a covered move for the request's destination is
 /// possible.
-const COVERED_MOVE_CHECK: u32 = 0x0099_d480;
 
 /// `double` `2.0`.
 const TWO: u32 = 0x0101_1590;
@@ -2349,8 +2348,17 @@ pub fn fn_006d2c80(
                 0x006d_1bc0,
                 super::pathfind_accessors::set_embedded_location(e, Ptr::new(copy), Ptr::new(next))
             );
-            if e.call(COVERED_MOVE_CHECK, &args![copy, distance, 1u32])
-                .bool()
+            if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0099_d480,
+                crate::ai::combat_decisions::choose_cover_candidate(
+                    e,
+                    crate::word_as(copy),
+                    crate::word_as(distance),
+                    crate::word_as(1u32)
+                )
+            ))
+            .bool()
             {
                 let cover_point = typed_call!(
                     crate::sky::FAMILY,

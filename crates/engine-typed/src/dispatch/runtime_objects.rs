@@ -149,7 +149,15 @@ pub fn invoke_member_count(e: &mut Engine, this: Ptr, actor: u32) {
         );
         let controller = e.vcall(member, SLOT, &args![]).u32();
         if controller != 0 {
-            e.call(0x0098_0a30, &args![controller, actor]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0098_0a30,
+                crate::ai::combat_decisions::notify_actor_detected(
+                    e,
+                    crate::word_as(controller),
+                    crate::word_as(actor)
+                )
+            );
         }
         i += FIELD_1;
     }

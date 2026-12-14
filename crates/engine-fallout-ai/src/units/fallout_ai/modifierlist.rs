@@ -231,7 +231,7 @@ pub fn fn_00937280(e: &mut Engine, this: Ptr<ModifierList>, kind: i8, modifier: 
         let collection = if block == 0 {
             0
         } else {
-            fn_00937d70(e, Ptr::new(block)).addr()
+            e.call(0x00937d70, &args![Ptr::<()>::new(block)]).u32()
         };
         e.set(this, ModifierList::pFastModifiers, collection);
     }

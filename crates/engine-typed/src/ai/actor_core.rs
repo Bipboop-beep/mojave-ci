@@ -525,8 +525,22 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
             0x008c_5090,
             actor_magic::delete_cast_powers(e, Ptr::new(actor))
         );
-        e.call(0x0093_70b0, &args![actor.wrapping_add(0xd0)]);
-        e.call(0x0093_70b0, &args![actor.wrapping_add(0xe0)]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0093_70b0,
+            crate::ai::combat_decisions::modifier_list_delete_all_modifiers(
+                e,
+                crate::word_as(actor.wrapping_add(0xd0))
+            )
+        );
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0093_70b0,
+            crate::ai::combat_decisions::modifier_list_delete_all_modifiers(
+                e,
+                crate::word_as(actor.wrapping_add(0xe0))
+            )
+        );
         typed_call!(
             FAMILY,
             0x008b_3180,

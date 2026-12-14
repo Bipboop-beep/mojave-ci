@@ -280,7 +280,7 @@ fn component_timer_expired(e: &mut Engine, timer: u32) -> bool {
     e.call(0x008d_7f80, &args![timer]).bool()
 }
 
-fn component_setting_value_address(e: &mut Engine, setting: u32) -> u32 {
+pub(super) fn component_setting_value_address(e: &mut Engine, setting: u32) -> u32 {
     engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x0040_3e20,
@@ -1841,7 +1841,15 @@ pub fn combatcontroller_invoke_p_combat_plan(e: &mut Engine, this: Ptr) {
             super::lifecycle::combatcontroller_reserve_cover_location(e, crate::word_as(state))
         );
     } else {
-        e.call(0x009a_03d0, &args![state, 0u32]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009a_03d0,
+            crate::ai::combat_decisions::combat_state_clear_cover_location(
+                e,
+                crate::word_as(state),
+                crate::word_as(0u32)
+            )
+        );
     }
 }
 

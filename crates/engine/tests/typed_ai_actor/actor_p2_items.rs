@@ -148,7 +148,6 @@ fn stand_ins(e: &mut Engine) {
         0x00ad_8570,
         0x00a5_9400,
         0x009a_c9c0,
-        0x0097_f6d0,
         0x008d_5cb0,
         0x0049_94f0,
         0x0056_acb0,

@@ -775,7 +775,12 @@ pub fn fn_0082fb70(e: &mut Engine) {
     let in_combat = if combat_manager == 0 {
         0u8
     } else {
-        e.call(0x0099_2d90, &args![combat_manager]).u8()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0099_2d90,
+            crate::ai::combat_decisions::search_combat_state(e, crate::word_as(combat_manager))
+        ))
+        .u8()
     };
     if (typed_call!(
         crate::interface::FAMILY,

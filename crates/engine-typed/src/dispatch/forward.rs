@@ -4469,14 +4469,20 @@ pub fn middlehighprocess_forward_to_member_controller_set_value_450(
 
 // Typed from 00937b30
 pub fn modifierlist_forward(e: &mut Engine, this: Ptr) {
-    const MODIFIERLIST_FORWARD_TARGET: u32 = 0x0093_70b0;
-    e.call(MODIFIERLIST_FORWARD_TARGET, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0093_70b0,
+        crate::ai::combat_decisions::modifier_list_delete_all_modifiers(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00937d50
 pub fn forward_18(e: &mut Engine, this: Ptr, _unused_1: u32) {
-    const FORWARD_18_TARGET: u32 = 0x0093_70b0;
-    e.call(FORWARD_18_TARGET, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0093_70b0,
+        crate::ai::combat_decisions::modifier_list_delete_all_modifiers(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00938160

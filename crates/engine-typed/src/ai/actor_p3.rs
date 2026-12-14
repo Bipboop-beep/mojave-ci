@@ -7062,7 +7062,7 @@ const ACTOR_REACH_WORKER: u32 = 0x009a_60e0;
 /// (the address `SETTING_GET_VALUE_POINTER` is called on).
 const REACH_MULTIPLIER_SETTING: u32 = 0x011c_e194;
 /// `0097f6d0`: thiscall on the combat controller, taking one flag.
-const CONTROLLER_SET_FLAG: u32 = 0x0097_f6d0;
+
 /// The setting object whose value the fatigue is compared with.
 const FATIGUE_SETTING: u32 = 0x011c_e118;
 /// Process virtual slot `0x72c`: reacts to damage (attacker, amount).
@@ -7643,7 +7643,15 @@ pub fn fn_0089f580(e: &mut Engine, this: Ptr<Actor>) {
             let controller = typed_call!(FAMILY, 0x008a_0330, fn_008a0330(e, this))
                 .into_ret()
                 .u32();
-            e.call(CONTROLLER_SET_FLAG, &args![controller, 0u32]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0097_f6d0,
+                crate::ai::combat_decisions::reset_attack_deltas(
+                    e,
+                    crate::word_as(controller),
+                    crate::word_as(0u32)
+                )
+            );
         }
     }
 }
@@ -7727,7 +7735,7 @@ const PROCESS_SLOT_64C: u32 = 0x64c;
 /// Process virtual slot `0x630` (takes the target).
 const PROCESS_SLOT_630: u32 = 0x630;
 /// Combat controller start for the high process level (`0097da50`).
-const CONTROLLER_START_HIGH: u32 = 0x0097_da50;
+
 /// Combat controller start for the other process levels (`0097e4b0`).
 const CONTROLLER_START_OTHER: u32 = 0x0097_e4b0;
 /// `bhkWorld::SetMotion` (Xbox PDB), cdecl: the world object (from `Actor`
@@ -7746,7 +7754,7 @@ const PROCESS_SLOT_290: u32 = 0x290;
 /// Process virtual slot `0x410`.
 const PROCESS_SLOT_410: u32 = 0x410;
 /// `ModifierList::DeleteAllModifiers` (Xbox PDB).
-const MODIFIER_LIST_DELETE_ALL: u32 = 0x0093_70b0;
+
 /// `Actor` virtual slot `0x208` (`fn_0089fb80`).
 const ACTOR_SLOT_208: u32 = 0x208;
 /// `Actor` virtual slots `0x240`, `0x248` and `0x24c`: the process-level
@@ -7851,8 +7859,22 @@ pub fn actor_resurrect(
     }
 
     e.vcall(this.addr(), ACTOR_SLOT_4C, &args![4u32]);
-    e.call(MODIFIER_LIST_DELETE_ALL, &args![this.byte_add(0xd0)]);
-    e.call(MODIFIER_LIST_DELETE_ALL, &args![this.byte_add(0xe0)]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0093_70b0,
+        crate::ai::combat_decisions::modifier_list_delete_all_modifiers(
+            e,
+            crate::word_as(this.byte_add(0xd0))
+        )
+    );
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0093_70b0,
+        crate::ai::combat_decisions::modifier_list_delete_all_modifiers(
+            e,
+            crate::word_as(this.byte_add(0xe0))
+        )
+    );
     e.mem.set_u8(this.addr() + 0x118, 0);
     typed_call!(
         dispatch::FAMILY,
@@ -8347,9 +8369,15 @@ pub fn fn_0089fcf0(
             }
         }
         if group != 0 {
-            e.call(
-                COMBAT_MANAGER_ADD_GROUP_MEMBER,
-                &args![manager, this, group],
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0099_22b0,
+                crate::ai::combat_decisions::combat_manager_add_group_member(
+                    e,
+                    crate::word_as(manager),
+                    crate::word_as(this),
+                    crate::word_as(group)
+                )
             );
         }
     }
@@ -8546,7 +8574,11 @@ pub fn fn_008a03a0(e: &mut Engine, this: Ptr<Actor>) {
     .i32()
         == 0
     {
-        e.call(CONTROLLER_START_HIGH, &args![controller]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0097_da50,
+            crate::ai::combat_decisions::update_combat_controller(e, crate::word_as(controller))
+        );
     } else {
         e.call(CONTROLLER_START_OTHER, &args![controller]);
     }

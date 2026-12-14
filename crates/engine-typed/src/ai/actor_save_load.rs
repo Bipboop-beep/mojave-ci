@@ -106,8 +106,7 @@ const VERSION_7B_FIELDS: [(u32, u32); 1] = [(0x118, 1)];
 const MOBILE_PROCESS_LEVEL: u32 = 0x0093_34b0;
 /// `ModifierList`'s save size, save, load and revert.
 const MODIFIER_SAVE_SIZE: u32 = 0x0093_7ab0;
-const MODIFIER_SAVE_GAME: u32 = 0x0093_78d0;
-const MODIFIER_LOAD_GAME: u32 = 0x0093_79c0;
+
 /// The save/load game's form id writer and reader.
 const LOAD_FORM_ID: u32 = 0x0085_7aa0;
 /// The form list's count, its add, its head's removal and the removal after a node.
@@ -496,9 +495,13 @@ pub fn save_game_old(e: &mut Engine, this: Ptr, flags: u32) {
             }
         }
         if current_version(e) >= 0x44 && flags & SAVES_MODIFIERS != 0 {
-            e.call(
-                MODIFIER_SAVE_GAME,
-                &args![this.addr().wrapping_add(MODIFIERS)],
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0093_78d0,
+                crate::ai::combat_decisions::modifier_list_save_game(
+                    e,
+                    crate::word_as(this.addr().wrapping_add(MODIFIERS))
+                )
             );
         }
         if current_version(e) >= 0x45 {
@@ -739,9 +742,13 @@ pub fn load_game_old(e: &mut Engine, this: Ptr, flags: u32, extra_flags: u32) {
             e.mem.set_u32(this.addr().wrapping_add(0x148), form);
         }
         if current_version(e) >= 0x44 && flags & SAVES_MODIFIERS != 0 {
-            e.call(
-                MODIFIER_LOAD_GAME,
-                &args![this.addr().wrapping_add(MODIFIERS)],
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0093_79c0,
+                crate::ai::combat_decisions::modifier_list_load_game(
+                    e,
+                    crate::word_as(this.addr().wrapping_add(MODIFIERS))
+                )
             );
         }
         if current_version(e) >= 0x45 {

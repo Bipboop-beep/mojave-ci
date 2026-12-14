@@ -1,4 +1,6 @@
 //! Combat decisions and saved state, actor modifiers and package updates.
+use super::actor_package::field;
+use super::components::component_setting_value_address as setting_value_address;
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleArray, NiPoint3};
 use engine_core::x87::{
@@ -332,7 +334,7 @@ struct CandidateCheck {
 }
 const ACTOR: u32 = 0xb0;
 const ACTOR_HEAD_TRACK: u32 = 0xbc;
-const ADD_MODIFIER: u32 = 0x0093_7380;
+
 const ARRAY_SIZE: u32 = 0x0044_ddc0;
 const BGS_EXPLOSION_TYPE: u32 = 0x0118_620c;
 const BLOCK_HEADER: u32 = 0x424c_4f4b;
@@ -481,7 +483,7 @@ const TIME_SINCE: u32 = 0x0043_5e00;
 const TIME_STAMP_LOAD: u32 = 0x009a_5ff0;
 const TIME_STAMP_SAVE: u32 = 0x009a_5f90;
 const TOPIC: u32 = 0x8c;
-const TOPIC_GET_TOPIC: u32 = 0x0061_a2d0;
+
 const TRAILING_TIMERS: [u32; 11] = [
     0x1cc, 0x1d4, 0x1dc, 0x1e4, 0x1ec, 0x1f4, 0x1fc, 0x20c, 0x204, 0x214, 0x21c,
 ];
@@ -492,7 +494,7 @@ const TYPE_TES_TOPIC: u32 = 0x0118_4720;
 const UNSET_MAGNITUDE: u32 = 0x0108_d9b0;
 const UPDATE_ENABLED: u32 = 0x011a_4880;
 const USE_IDLE_MANAGER: u32 = 0xa0;
-const USE_SAVE_GAME_BLOCKS: u32 = 0x0086_2110;
+
 const WAITING_FOR_LIP_FILE: u32 = 0x98;
 const WORD_AT_8_GETTER: u32 = ARRAY_SIZE;
 const ZERO: u32 = 0x0101_2060;
@@ -760,7 +762,7 @@ fn check_cover_candidate(
     let speed = engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_2c40, crate::pathing::pathfind_accessors::max_distance(e, crate::word_as(check.request)); registers check.request).f64();
     let travel = x87_store32(x87_div(distance, speed));
     let last = x87_store32(engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_6d90, crate::pathing::pathfind_request_fields::crouch_height(e, crate::word_as(check.request)); registers check.request).f64());
-    let stamp = time_stamp_word(e, 0.0f32.to_bits());
+    let stamp = stamp_word(e, 0.0f32.to_bits());
     let (x, y, z) = (e.mem.u32(point), e.mem.u32(point + 4), e.mem.u32(point + 8));
     let manager: u32 = e.global(STATE_COMBAT_MANAGER);
     let threat_map = engine_core::typed_call!(
@@ -1153,10 +1155,6 @@ fn fast_slot_index(e: &Engine, kind: i8) -> u32 {
 fn fast_slots(e: &Engine, this: Ptr<ModifierList>) -> u32 {
     let collection = e.get(this, ModifierList::pFastModifiers);
     e.mem.u32(collection)
-}
-
-fn field(this: Ptr, offset: u32) -> u32 {
-    this.addr().wrapping_add(offset)
 }
 
 fn float_copy(e: &Engine, address: u32) -> u32 {
@@ -1613,14 +1611,6 @@ fn setting_float(e: &mut Engine, setting: u32) -> f32 {
     x87_quiet(e.mem.f32(value))
 }
 
-fn setting_value_address(e: &mut Engine, setting: u32) -> u32 {
-    engine_core::typed_call!(
-        crate::game_update::FAMILY,
-        0x0040_3e20,
-        crate::game_update::readers::setting_float(e, crate::word_as(setting))
-    )
-}
-
 fn source_still_fighting(e: &mut Engine, actor: u32, source: u32) -> bool {
     if source == 0 || e.vcall(source, SLOT_ACTOR_0X218, &args![]).u8() == 0 {
         return true;
@@ -1719,21 +1709,6 @@ fn threat_position(e: &mut Engine, threat: u32, source: bool, scratch: u32) -> u
         GET_THREAT_TARGET_POSITION
     };
     e.call(function, &args![threat, scratch]).u32()
-}
-
-fn time_stamp_word(e: &mut Engine, bits: u32) -> u32 {
-    e.with_stack(4, |e, stamp| {
-        engine_core::typed_call!(
-            crate::cell_refs::FAMILY,
-            0x0043_5de0,
-            crate::cell_refs::methods::extradataobjects_construct(
-                e,
-                crate::word_as(stamp),
-                crate::word_as(bits)
-            )
-        );
-        e.mem.u32(stamp.addr())
-    })
 }
 
 fn watchable_target(e: &mut Engine, this: Ptr) -> u32 {
@@ -1854,7 +1829,15 @@ pub fn replace_modifier_source(e: &mut Engine, this: Ptr<ModifierList>, source: 
         } else {
             0
         };
-        e.call(ADD_MODIFIER, &args![this, modifier]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0093_7380,
+            crate::ai::process_tasks::modifierlist_update_actor_value_info(
+                e,
+                crate::word_as(this),
+                crate::word_as(modifier)
+            )
+        );
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
 }
@@ -2425,7 +2408,13 @@ pub fn update_combat_controller(e: &mut Engine, this: Ptr<CombatController>) {
     if attacker == 0 || typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, attacker)) == 0 {
         return;
     }
-    if e.call(0x0098_1450, &args![this]).bool() {
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0098_1450,
+        crate::ai::process_tasks::combatcontroller_test_b_stop_combat(e, crate::word_as(this))
+    ))
+    .bool()
+    {
         e.vcall(attacker, 0x434, &args![0u32]);
         return;
     }
@@ -2459,7 +2448,7 @@ pub fn update_combat_controller(e: &mut Engine, this: Ptr<CombatController>) {
     }
     {
         let parameters = args![this];
-        e.inline_helper().call(0x0097_f390, &parameters);
+        e.call(0x0097_f390, &parameters);
     };
     let target = engine_core::typed_call!(
         crate::magic::FAMILY,
@@ -2669,7 +2658,7 @@ pub fn update_combat_controller(e: &mut Engine, this: Ptr<CombatController>) {
             );
             {
                 let parameters = args![this];
-                e.inline_helper().call(0x0097_f390, &parameters);
+                e.call(0x0097_f390, &parameters);
             };
             engine_core::typed_call!(
                 super::FAMILY,
@@ -3561,7 +3550,7 @@ pub fn load_combat_controller(e: &mut Engine, this: Ptr<CombatController>, buffe
         typed_call!(crate::ai::FAMILY, 0x0098_23c0, crate::ai::combat_decisions::load_combat_procedure(e, this.cast(), this.byte_add(0x84), buffer); inline);
         typed_call!(crate::ai::FAMILY, 0x0098_23c0, crate::ai::combat_decisions::load_combat_procedure(e, this.cast(), this.byte_add(0x88), buffer); inline);
         let count = engine_core::typed_call!(crate::save::FAMILY, 0x0086_4a60, crate::save::load_game_buffer::load_variable(e, crate::word_as(buffer)));
-        e.call(0x006f_2290, &args![background(this), count, 1u32]);
+        engine_core::typed_call!(crate::ai::FAMILY, 0x006f_2290, crate::ai::process_tasks::bs_simple_array_tes_object_weap_set_size(e, crate::word_as(background(this)), crate::word_as(count), crate::word_as(1u32)));
         let mut index: u32 = 0;
         while index < count {
             let slot = engine_core::typed_call!(crate::pathing::FAMILY, 0x006a_7ad0, crate::pathing::search::element(e, crate::word_as(background(this)), crate::word_as(index)));
@@ -4513,20 +4502,7 @@ pub fn find_available_cover(
             let key = e.mem.u32(cover.wrapping_add(0x68));
             let manager: u32 = e.global(STATE_COMBAT_MANAGER);
             let cover_map = engine_core::typed_call!(super::FAMILY, 0x0096_11e0, super::actor_frame::word_at_18(e, crate::word_as(manager)));
-            if e.call(
-                0x0098_35d0,
-                &args![
-                    cover_map,
-                    key,
-                    cover.wrapping_add(0x14),
-                    controller,
-                    size,
-                    cover.wrapping_add(0x70),
-                    1u32,
-                    flag
-                ],
-            )
-            .bool()
+            if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::ai::FAMILY, 0x0098_35d0, crate::ai::process_tasks::combatcovermap_test_lock_for_read(e, crate::word_as(cover_map), crate::word_as(key), crate::word_as(cover.wrapping_add(0x14)), crate::word_as(controller), crate::word_as(size), crate::word_as(cover.wrapping_add(0x70)), crate::word_as(1u32), crate::word_as(flag)))).bool()
             {
                 return true;
             }
@@ -5129,10 +5105,16 @@ pub fn load_combat_state(e: &mut Engine, this: Ptr<CombatState>, buffer: u32) {
         0x0086_4a60,
         crate::save::load_game_buffer::load_variable(e, crate::word_as(buffer))
     );
-    {
-        let parameters = args![this.at(CombatState::EmbeddedWeaponsArray), count, 1];
-        e.inline_helper().call(0x006f_2290, &parameters);
-    };
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x006f_2290,
+        super::process_tasks::bs_simple_array_tes_object_weap_set_size(
+            e,
+            this.at(CombatState::EmbeddedWeaponsArray).cast(),
+            count,
+            1u8
+        )
+    );
     for index in 0..count {
         let element = engine_core::typed_call!(
             crate::pathing::FAMILY,
@@ -5421,7 +5403,16 @@ pub fn dialogue_save_size(e: &mut Engine, this: Ptr) -> u16 {
     ));
     let start = size;
     let manager = save_load_game(e);
-    if e.call(USE_SAVE_GAME_BLOCKS, &args![manager]).bool() {
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0086_2110,
+        crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(
+            e,
+            crate::word_as(manager)
+        )
+    ))
+    .bool()
+    {
         size = size.wrapping_add(4);
         size = size.wrapping_add(2);
     }
@@ -5484,7 +5475,7 @@ pub fn save_dialogue_legacy(e: &mut Engine, this: Ptr) {
             start = engine_core::typed_call!(crate::scene::FAMILY, 0x0082_5c00, crate::scene::frame::word_at_14(e, crate::word_as(manager)));
         }
         let manager = save_load_game(e);
-        if e.call(USE_SAVE_GAME_BLOCKS, &args![manager]).bool() {
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x0086_2110, crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(e, crate::word_as(manager)))).bool() {
             let header = ebp - 0x24;
             e.mem.set_u32(header, BLOCK_HEADER);
             engine_core::typed_call!(crate::forms::FAMILY, 0x0085_79b0, crate::forms::operations::tessaveloadgame_invoke_memcpy(e, crate::word_as(manager), crate::word_as(header), 4u32));
@@ -5557,7 +5548,7 @@ pub fn save_dialogue_legacy(e: &mut Engine, this: Ptr) {
             }
         }
         let manager = save_load_game(e);
-        if e.call(USE_SAVE_GAME_BLOCKS, &args![manager]).bool() {
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x0086_2110, crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(e, crate::word_as(manager)))).bool() {
             let manager = save_load_game(e);
             let now = engine_core::typed_call!(crate::scene::FAMILY, 0x0082_5c00, crate::scene::frame::word_at_14(e, crate::word_as(manager)));
             if now > block.wrapping_add(0xffff) {
@@ -5581,7 +5572,16 @@ pub fn dialogue_package_load_game(e: &mut Engine, this: Ptr) {
         e.mem.set_u16(length, 0);
         let mut start = 0u32;
         let manager = save_load_game(e);
-        if e.call(USE_SAVE_GAME_BLOCKS, &args![manager]).bool() {
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0086_2110,
+            crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(
+                e,
+                crate::word_as(manager)
+            )
+        ))
+        .bool()
+        {
             let header = ebp - 0x28;
             let manager = save_load_game(e);
             engine_core::typed_call!(
@@ -5799,7 +5799,16 @@ pub fn dialogue_package_load_game(e: &mut Engine, this: Ptr) {
             }
         }
         let manager = save_load_game(e);
-        if e.call(USE_SAVE_GAME_BLOCKS, &args![manager]).bool() {
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0086_2110,
+            crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(
+                e,
+                crate::word_as(manager)
+            )
+        ))
+        .bool()
+        {
             let length = e.mem.u16(length);
             check_load_block(e, start, length);
         }
@@ -6518,7 +6527,16 @@ pub fn set_spectator_watching(e: &mut Engine, this: Ptr, actor: Ptr, watching: u
         }
         && { x87_load32(e.mem.u32(base + CONVERSATION_TIMER)) <= e.global::<f64>(SPECTATOR_ZERO) };
     if talks {
-        let topic = e.call(TOPIC_GET_TOPIC, &args![6u32, 0u32]).u32();
+        let topic = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_a2d0,
+            crate::forms::record_values::tes_topic_get_topic(
+                e,
+                crate::word_as(6u32),
+                crate::word_as(0u32)
+            )
+        ))
+        .u32();
         if topic != 0 {
             engine_core::typed_call!(
                 crate::cell_refs::FAMILY,

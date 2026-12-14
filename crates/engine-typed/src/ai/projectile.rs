@@ -4821,7 +4821,15 @@ pub fn fn_009bca60(
             }
         }
         if owner != 0 {
-            e.call(0x0097_f720, &args![owner, this]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0097_f720,
+                crate::ai::combat_decisions::notify_combat_state(
+                    e,
+                    crate::word_as(owner),
+                    crate::word_as(this)
+                )
+            );
         }
         if desired_target != 0 {
             e.set(this, Projectile::pDesiredTarget, desired_target);

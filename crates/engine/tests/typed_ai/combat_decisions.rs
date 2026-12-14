@@ -114,7 +114,6 @@ const MINUS_ONE_DOUBLE: u32 = 0x0101_a6b0;
 const FLOAT_MIN: u32 = 0x0040_ebd0;
 const MODIFIER_COPY: u32 = 0x0093_6fd0;
 const MODIFIER_SET_VALUE: u32 = 0x004f_5d90;
-const MODIFIER_VALUE: u32 = 0x006b_9130;
 const MOVE_COUNT: u32 = 0x0042_f5a0;
 const N025_EXPIRED: u32 = 1;
 const N025_EXTERNAL: &[u32] = &[
@@ -414,15 +413,10 @@ const PLAN_GOAL: u32 = 0x0084_e3a0;
 const PLAN_START: u32 = 0x0099_4050;
 const PLAN_TIMER_DELAY: u32 = 0x0101_e2bc;
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
-const POINT_ADD_IN_PLACE: u32 = 0x0063_c8a0;
-const POINT_LENGTH_SQUARED: u32 = 0x004a_7290;
-const POINT_SCALE_IN_PLACE: u32 = 0x0043_9180;
-const POINT_SUBTRACT: u32 = 0x0043_9ef0;
 const QUARTER_PI_DOUBLE: u32 = 0x0103_b100;
 const RADIUS_OF: u32 = 0x0040_19d0;
 const RANDOM: u32 = 0x0048_7f50;
 const RANGE_SQUARED_DOUBLE: u32 = 0x0108_d658;
-const READ_FLOAT: u32 = 0x006a_7f50;
 const REALLOCATE_SLOT: u32 = 0x0670_000c;
 const REFERENCE_STEP: u32 = 0x0057_bd60;
 const RELEASE_PROCEDURE: u32 = 0x0097_f270;
@@ -431,7 +425,7 @@ const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const SAVED_FORM: u32 = 0x004f_d3e0;
 const SAVE_END_VARIABLE_SIZED: u32 = 0x0086_5ff0;
 const SAVE_LOAD_COUNT_SLOT: u32 = 0x0082_5c00;
-const SAVE_LOAD_GAME: u32 = 0x011d_df38;
+const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
 const SAVE_LOAD_READ: u32 = 0x0085_79e0;
 const SAVE_LOAD_WRITE: u32 = 0x0085_79b0;
 const SAVE_LOGGING_SETTING: u32 = 0x011d_e4e8;
@@ -499,7 +493,6 @@ const THREE_QUARTERS_DOUBLE: u32 = 0x0101_de30;
 const TIMER_EXPIRED: u32 = 0x008d_7f80;
 const TIMER_RESET: u32 = 0x0091_0b10;
 const TIMER_RUNNING: u32 = 0x0097_fa50;
-const TIMER_VALUE: u32 = 0x0084_d030;
 const TIME_STAMP_ELAPSED: u32 = 0x0043_5e00;
 const TIME_STAMP_SET: u32 = 0x0043_5de0;
 const TOPIC_GET_TOPIC: u32 = 0x0061_a2d0;
@@ -516,6 +509,11 @@ const WORD_AT_1C_GETTER: u32 = 0x0044_1110;
 const ZERO: u32 = 0x0101_2060;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const DECISION_CALLS: &[u32] = &[
+    0x0061_a2d0,
+    0x006f_2290,
+    0x0086_2110,
+    0x0093_7380,
+    0x0098_35d0,
     0x0040_1000,
     0x0040_1030,
     0x0040_1050,
@@ -877,10 +875,6 @@ fn combat_state(e: &mut Engine, slots: u32, stamp: f32) -> Ptr {
     e.mem.set_f32(0x0101_2054, -1.0);
     e.map(0x0101_2060, 8);
     e.set_global(0x0101_2060, 0.0f64);
-    e.register_double(READ_FLOAT, |e, a| Ret {
-        st0: f64::from(e.mem.f32(a[0])),
-        ..Ret::default()
-    });
     e.register_double(TIMER_EXPIRED, |_, _| 1u32.into_ret());
     e.register_double(0x008a_cbe0, |_, _| Ret {
         st0: 10.0,
@@ -1010,10 +1004,6 @@ fn b019_engine(e: &mut Engine) {
     });
     e.register_double(OPERATOR_NEW, |e, a| Ret {
         eax: e.mem.alloc(a[0]),
-        ..Ret::default()
-    });
-    e.register_double(MODIFIER_VALUE, |e, a| Ret {
-        st0: f64::from(e.mem.f32(a[0] + 4)),
         ..Ret::default()
     });
     e.register_double(MODIFIER_SET_VALUE, |e, a| {
@@ -1546,16 +1536,6 @@ fn watched_target(e: &mut Engine, watchable: u32) -> u32 {
     spectator_object(e, 0x10, &[(SLOT_TARGET_WATCHABLE, 0x0674_0100)])
 }
 
-fn n023_calls(e: &Engine, callee: u32) -> Vec<Vec<u32>> {
-    e.call_log
-        .as_ref()
-        .unwrap()
-        .iter()
-        .filter(|c| c.0 == callee)
-        .map(|c| c.1.clone())
-        .collect()
-}
-
 fn n023_object(e: &mut Engine, words: &[u32]) -> u32 {
     if !e.mem.is_mapped(VTABLE) {
         let slots: Vec<u32> = (0..0x140).map(|i| virtual_slot(4 * i)).collect();
@@ -1739,33 +1719,6 @@ fn event_world(e: &mut Engine) {
             ..Ret::default()
         }
     });
-    e.register_double(POINT_ADD_IN_PLACE, |e, a| {
-        for i in 0..3 {
-            let v = e.mem.f32(a[0] + 4 * i) + e.mem.f32(a[1] + 4 * i);
-            e.mem.set_f32(a[0] + 4 * i, v);
-        }
-        a[0].into_ret()
-    });
-    e.register_double(POINT_SCALE_IN_PLACE, |e, a| {
-        for i in 0..3 {
-            let v = e.mem.f32(a[0] + 4 * i) * f32::from_bits(a[1]);
-            e.mem.set_f32(a[0] + 4 * i, v);
-        }
-        a[0].into_ret()
-    });
-    e.register_double(POINT_SUBTRACT, |e, a| {
-        for i in 0..3 {
-            let v = e.mem.f32(a[0] + 4 * i) - e.mem.f32(a[2] + 4 * i);
-            e.mem.set_f32(a[1] + 4 * i, v);
-        }
-        a[1].into_ret()
-    });
-    e.register_double(POINT_LENGTH_SQUARED, |e, a| Ret {
-        st0: (0..3)
-            .map(|i| f64::from(e.mem.f32(a[0] + 4 * i)).powi(2))
-            .sum(),
-        ..Ret::default()
-    });
     e.register_double(RADIUS_OF, |_, a| Ret {
         st0: f64::from(f32::from_bits(a[0])).sqrt(),
         ..Ret::default()
@@ -1921,9 +1874,6 @@ fn save_engine(e: &mut Engine) -> std::rc::Rc<std::cell::RefCell<Vec<(u32, u32)>
         record.borrow_mut().push((a[2], value));
         Ret::default()
     });
-    e.register_double(MODIFIER_VALUE, |e, a| {
-        f64::from(e.mem.f32(a[0] + 4)).into_ret()
-    });
     e.register_double(NODE_ITEM_ADDRESS, |_, a| a[0].into_ret());
     e.register_double(NEXT_NODE, |e, a| e.mem.u32(a[0] + 4).into_ret());
 
@@ -2037,7 +1987,6 @@ fn prepare_a_pretend_combatant_gets_a_group_and_a_controller_with_the_flag(
     }
 
     let _ = e.call(0x0099_23d0, &args![m, actor, 3u32]).u32();
-    let _ = n023_calls(&e, GROUP_CONSTRUCT)[0][0];
 
     e.register_double(OPERATOR_NEW, |e, a| {
         if a[0] == 0x188 {
@@ -2431,7 +2380,6 @@ fn prepare_add_combatant_reuses_or_builds_a_controller(e: &mut Engine, stage: u3
     let _ = e
         .call(0x0099_2110, &args![m, newcomer, target, 0u32, 0u32])
         .u32();
-    let _ = n023_calls(&e, GROUP_CONSTRUCT)[0][0];
 
     e.register_double(GROUP_ADD_TARGET, |_, _| Ret::default());
     args![m, newcomer, target, 0u32, 0u32].to_vec()
@@ -2830,7 +2778,7 @@ fn prepare_save_size_counts_the_parts(e: &mut Engine, stage: u32) -> Vec<u32> {
     }
 
     e.call(0x009e_f560, &args![this]);
-    let _ = e.call_log.take().unwrap();
+    e.call_log.take();
     let _ = (0x000d_i32 - 0xfff0) as u32;
 
     let record = e.mem.alloc(0x10);
@@ -2956,10 +2904,9 @@ fn prepare_stops_or_starts_a_conversation(e: &mut Engine, stage: u32) -> Vec<u32
     e.set_global(SPECTATOR_CONVERSATION_DELAY + 4, 12.0f32);
     e.register_double(TOPIC_GET_TOPIC, |_, _| 0x7070u32.into_ret());
     e.register_double(REFERENCE_STEP, spectator_nothing);
-    e.register_double(TIMER_VALUE, |_, _| Ret {
-        st0: 0.5,
-        ..Ret::default()
-    });
+    const CONVERSATION_CLOCK: u32 = 0x011f_6394;
+    e.map(CONVERSATION_CLOCK, 0x10);
+    e.mem.set_f32(CONVERSATION_CLOCK + 0xc, 0.5);
     let target = watched_target(e, 1);
     let this = package(e, &[(0x11, target, 1, 1)]);
 
@@ -3042,10 +2989,6 @@ fn prepare_an_explosion_goes_ahead_unless_someone_protected_is_caught(
         st0: 6.0,
         ..Ret::default()
     });
-    e.register_double(0x006a_78f0, |e, a| Ret {
-        st0: f64::from(e.mem.f32(a[0])),
-        ..Ret::default()
-    });
     e.register_double(0x0064_79a0, |_, a| Ret {
         st0: f64::from(f32::from_bits(a[0])),
         ..Ret::default()
@@ -3066,20 +3009,21 @@ fn prepare_an_explosion_goes_ahead_unless_someone_protected_is_caught(
     e.mem.set_f32(actor + 0xc, 1.0);
     e.mem.set_u32(actor + 0xa4, VTABLE);
     e.mem.set_u32(actor + 0xa8, 2);
-    let explosion = e.mem.alloc(4);
-    e.mem.set_f32(explosion, 3.0);
+    const EXPLOSION_RADIUS: u32 = 0x78;
+    let explosion = e.mem.alloc(EXPLOSION_RADIUS + 4);
+    e.mem.set_f32(explosion + EXPLOSION_RADIUS, 3.0);
     let point = e.mem.alloc(12);
     let m = crowd(e, &[(actor, 0)]);
     if stage == 0 {
         return args![m, actor, 0u32, point, 0.5f32].to_vec();
     }
 
-    e.mem.set_f32(explosion, 1.0);
+    e.mem.set_f32(explosion + EXPLOSION_RADIUS, 1.0);
     if stage == 1 {
         return args![m, actor, explosion, point, 0.5f32].to_vec();
     }
 
-    e.mem.set_f32(explosion, 3.0);
+    e.mem.set_f32(explosion + EXPLOSION_RADIUS, 3.0);
 
     e.mem.set_f32(EXPLOSION_MIN_RADIUS + 4, 7.0);
     if stage == 2 {
@@ -3755,7 +3699,7 @@ fn prepare_losing_the_reason_restarts_or_clears_the_stamp(e: &mut Engine, stage:
     }
 
     e.call(0x0099_2d90, &[this.addr()]);
-    let _ = e.call_log.take().unwrap();
+    e.call_log.take();
 
     e.register_double(TIMER_RUNNING, |_, _| 1u32.into_ret());
     ([this.addr()]).to_vec()
@@ -3926,14 +3870,6 @@ fn prepare_h16_seams_in_the_constructor_variant_0(e: &mut Engine, stage: u32) ->
     );
     stub(e, OPERATOR_NEW, 0x0050_0000);
     stub(e, 0x0099_7600, 0x0060_0000);
-    e.on_site(
-        SiteSlot::new(Owner::Jip, 0x0097_d55f),
-        record_controller_clear,
-    );
-    e.on_site(
-        SiteSlot::new(Owner::Jip, 0x0097_d71f),
-        record_controller_setup,
-    );
     e.set_jip_patches(word);
     HOOK_REQUESTS.with(|s| s.borrow_mut().clear());
 
@@ -4020,14 +3956,6 @@ fn prepare_h16_seams_in_the_constructor_variant_1(e: &mut Engine, stage: u32) ->
     );
     stub(e, OPERATOR_NEW, 0x0050_0000);
     stub(e, 0x0099_7600, 0x0060_0000);
-    e.on_site(
-        SiteSlot::new(Owner::Jip, 0x0097_d55f),
-        record_controller_clear,
-    );
-    e.on_site(
-        SiteSlot::new(Owner::Jip, 0x0097_d71f),
-        record_controller_setup,
-    );
     e.set_jip_patches(word);
     HOOK_REQUESTS.with(|s| s.borrow_mut().clear());
 
@@ -4114,14 +4042,6 @@ fn prepare_h16_seams_in_the_constructor_variant_2(e: &mut Engine, stage: u32) ->
     );
     stub(e, OPERATOR_NEW, 0x0050_0000);
     stub(e, 0x0099_7600, 0x0060_0000);
-    e.on_site(
-        SiteSlot::new(Owner::Jip, 0x0097_d55f),
-        record_controller_clear,
-    );
-    e.on_site(
-        SiteSlot::new(Owner::Jip, 0x0097_d71f),
-        record_controller_setup,
-    );
     e.set_jip_patches(word);
     HOOK_REQUESTS.with(|s| s.borrow_mut().clear());
 
@@ -4208,14 +4128,6 @@ fn prepare_h16_seams_in_the_constructor_variant_3(e: &mut Engine, stage: u32) ->
     );
     stub(e, OPERATOR_NEW, 0x0050_0000);
     stub(e, 0x0099_7600, 0x0060_0000);
-    e.on_site(
-        SiteSlot::new(Owner::Jip, 0x0097_d55f),
-        record_controller_clear,
-    );
-    e.on_site(
-        SiteSlot::new(Owner::Jip, 0x0097_d71f),
-        record_controller_setup,
-    );
     e.set_jip_patches(word);
     HOOK_REQUESTS.with(|s| s.borrow_mut().clear());
 

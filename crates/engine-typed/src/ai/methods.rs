@@ -3957,7 +3957,15 @@ pub fn combatstate_invoke_clear_cover_location(e: &mut Engine, this: Ptr) {
             crate::scripts::fields::tesscriptfunctions_read_u8_at_1(e, crate::word_as(cover))
         ) != 0))
     {
-        e.call(0x009a_03d0, &args![this, 0u32]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009a_03d0,
+            crate::ai::combat_decisions::combat_state_clear_cover_location(
+                e,
+                crate::word_as(this),
+                crate::word_as(0u32)
+            )
+        );
     }
     let cover = e.mem.u32(this.byte_add(P_SECONDARY_COVER_LOCATION).addr());
     if (cover != 0)
@@ -3967,7 +3975,15 @@ pub fn combatstate_invoke_clear_cover_location(e: &mut Engine, this: Ptr) {
             crate::scripts::fields::tesscriptfunctions_read_u8_at_1(e, crate::word_as(cover))
         ) != 0))
     {
-        e.call(0x009a_0470, &args![this, 0u32]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009a_0470,
+            crate::ai::combat_decisions::combat_state_clear_secondary_cover_location(
+                e,
+                crate::word_as(this),
+                crate::word_as(0u32)
+            )
+        );
     }
 }
 

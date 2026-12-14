@@ -4194,7 +4194,12 @@ pub fn fn_0099d030(
         e.call(0x006d_3100, &args![request, cover]);
         e.call(0x006d_61e0, &args![request, flags]);
         e.call(0x0070_5b10, &args![request, kind]);
-        let found = fn_0099d480(e, request, f32::from_bits(x87_quiet_bits(search_radius)), 0);
+        let found = e
+            .call(
+                0x0099d480,
+                &args![request, f32::from_bits(x87_quiet_bits(search_radius)), 0],
+            )
+            .bool();
         e.mem.set_u8(local(0x131), u8::from(found));
         if found {
             let result = e.call(0x0063_77e0, &args![request]).u32();
@@ -4256,7 +4261,7 @@ pub fn combat_state_build_covered_move_request(
             e.call(0x006e_4f10, &args![request, position]);
         }
         let points = e.call(0x006e_4fb0, &args![request]).u32();
-        fn_0099cb70(e, this, points);
+        e.call(0x0099cb70, &args![this, points]);
     }
     let unreachable = e.call(0x006e_4f90, &args![request]).u32();
     combat_state_build_unreachable_cover_locations_array(e, this, unreachable);
@@ -4295,7 +4300,7 @@ pub fn fn_0099e060(
     radius: f32,
     flags: u32,
 ) -> bool {
-    combat_state_clear_secondary_cover_location(e, this, 0);
+    e.call(0x009a0470, &args![this, 0]);
     let block = e.call(OPERATOR_NEW, &args![0x78u32]).u32();
     let cover = if block != 0 {
         e.call(0x006d_3150, &args![block]).u32()
@@ -4306,19 +4311,23 @@ pub fn fn_0099e060(
     e.with_stack(0x20, |e, location| {
         e.call(0x0097_ee20, &engine_core::args![location.cast::<()>()]);
         let cover = e.get(this, CombatState::pSecondaryCoverLocation);
-        let found = fn_0099d030(
-            e,
-            this,
-            member(this, 0x128),
-            cover,
-            location.addr(),
-            kind,
-            point,
-            x87_quiet(radius),
-            flags,
-        );
+        let found = e
+            .call(
+                0x0099d030,
+                &args![
+                    this,
+                    member(this, 0x128),
+                    cover,
+                    location.addr(),
+                    kind,
+                    point,
+                    x87_quiet(radius),
+                    flags
+                ],
+            )
+            .bool();
         if !found {
-            combat_state_clear_secondary_cover_location(e, this, 0);
+            e.call(0x009a0470, &args![this, 0]);
             return false;
         }
         let cover = e.get(this, CombatState::pSecondaryCoverLocation);
@@ -5060,7 +5069,7 @@ pub fn combat_state_boost_confidence(e: &mut Engine, this: Ptr<CombatState>, res
     }
     let cover = e.get(this, CombatState::pCoverLocation);
     if cover != 0 && e.mem.u32(cover + 4) == 0xc {
-        combat_state_clear_cover_location(e, this, 0);
+        e.call(0x009a03d0, &args![this, 0]);
     }
 }
 
@@ -7184,8 +7193,11 @@ pub fn fn_0099f6d0(e: &mut Engine, this: Ptr<CombatState>) -> bool {
         e.call(0x0048_3710, &args![PICKUP_SEARCH_OBJECT_011F1A60]);
         let found = search.best != 0;
         if found {
-            combat_state_set_combat_item(e, this, 3, search.container, search.container_ammo);
-            combat_state_set_combat_item(e, this, 4, search.best, search.best_form);
+            e.call(
+                0x009a06c0,
+                &args![this, 3, search.container, search.container_ammo],
+            );
+            e.call(0x009a06c0, &args![this, 4, search.best, search.best_form]);
         }
         e.call(0x0093_e510, &args![iterator]);
         found

@@ -1147,7 +1147,15 @@ pub fn use_ammo(e: &mut Engine, this: Ptr, amount: u32) -> u32 {
         );
         let controller = e.vcall(actor, 0x428, &[]).u32();
         if controller != 0 {
-            e.call(0x0097_f6d0, &args![controller, 0u32]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0097_f6d0,
+                crate::ai::combat_decisions::reset_attack_deltas(
+                    e,
+                    crate::word_as(controller),
+                    crate::word_as(0u32)
+                )
+            );
         }
         if typed_call!(FAMILY, 0x0056_6950, movement::force_next_update(e, this)) != 0 {
             e.call(0x008d_5cb0, &args![actor, 7u32]);

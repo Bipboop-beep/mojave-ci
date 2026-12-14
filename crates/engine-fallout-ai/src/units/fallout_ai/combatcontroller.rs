@@ -532,8 +532,8 @@ pub fn fn_0097d770(e: &mut Engine, this: Ptr<CombatController>) {
         combat_controller_set_action_procedure(e, this, Ptr::NULL);
     }
 
-    fn_00980360(e, this);
-    fn_00980550(e, this);
+    e.call(0x00980360, &args![this]);
+    e.call(0x00980550, &args![this]);
 
     if !e.get(this, CombatController::pCombatGroup).is_null() {
         let group = e.get(this, CombatController::pCombatGroup);
@@ -762,8 +762,8 @@ pub fn fn_0097da50(e: &mut Engine, this: Ptr<CombatController>) {
     }
 
     if replan {
-        fn_00980550(e, this);
-        fn_00980360(e, this);
+        e.call(0x00980550, &args![this]);
+        e.call(0x00980360, &args![this]);
         let group = e.get(this, CombatController::pCombatGroup);
         let attacker_field = e.get(this, CombatController::pAttacker);
         let chosen = e
@@ -996,7 +996,7 @@ pub fn combat_controller_stop_combat(
             e.call(SET_TARGET_00980830, &args![this, chosen]);
             if e.get(this, CombatController::pTarget).is_null() {
                 e.call(0x0098_0250, &engine_core::args![this]);
-                fn_00980550(e, this);
+                e.call(0x00980550, &args![this]);
                 e.call(AFTER_TARGET_CHANGE_0097F200, &args![this]);
             }
         }
@@ -1891,7 +1891,7 @@ pub fn fn_00980830(e: &mut Engine, this: Ptr<CombatController>, target: Ptr) {
                 e.call(0x0099_7cf0, &args![state]);
             }
         }
-        fn_0097f8c0(e, this);
+        e.call(0x0097f8c0, &args![this]);
     }
 }
 
@@ -1908,7 +1908,7 @@ pub fn fn_00980a30(e: &mut Engine, this: Ptr<CombatController>, actor: Ptr) {
     movement_vcall(e, this, 0x10, &args![actor]);
     if e.get(this, CombatController::pTarget) == actor {
         let target = e.get(this, CombatController::pTarget);
-        combat_controller_stop_combat(e, this, target);
+        e.call(0x0097f4d0, &args![this, target]).bool();
     }
 }
 
@@ -2179,8 +2179,8 @@ pub fn fn_00981380(e: &mut Engine, this: Ptr<CombatController>) {
         if e.vcall(process, 0xb4, &args![attacker, package]).bool() {
             e.call(0x005c_1ae0, &args![this]);
         } else if e.mem.u32(package.addr()) != 0 {
-            let package = Ptr::new(e.mem.u32(package.addr()));
-            combat_controller_update_package_data(e, this, package);
+            let package = e.mem.u32(package.addr());
+            e.call(0x00980ae0, &args![this, package]);
         } else {
             e.call(PACKAGE_SET_00898200, &args![this, 0u32]);
             e.call(PACKAGE_SET_0067A720, &args![this, 0u32]);
@@ -2606,14 +2606,14 @@ pub fn fn_00981d00(e: &mut Engine, this: Ptr<CombatController>, buffer: Ptr) {
         e.set(this, CombatController::pCombatGroup, Ptr::new(group));
         let state = e.get(this, CombatController::pCombatState);
         e.call(0x009a_2040, &args![state, buffer]);
-        fn_009823c0(e, this.cast(), this.byte_add(0x84), buffer);
-        fn_009823c0(e, this.cast(), this.byte_add(0x88), buffer);
+        e.call(0x009823c0, &args![this, this.byte_add(0x84), buffer]);
+        e.call(0x009823c0, &args![this, this.byte_add(0x88), buffer]);
         let count = e.call(0x0086_4a60, &args![buffer]).u32();
         e.call(0x006f_2290, &args![background(this), count, 1u32]);
         let mut index: u32 = 0;
         while index < count {
             let slot = e.call(ARRAY_ELEMENT, &args![background(this), index]).u32();
-            fn_009823c0(e, this.cast(), Ptr::new(slot), buffer);
+            e.call(0x009823c0, &args![this, slot, buffer]);
             index += 1;
         }
         e.mem.set_u8(has_plan, 0);

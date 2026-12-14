@@ -348,7 +348,18 @@ pub fn could_be_following(e: &mut Engine, this: Ptr, other: u32) -> bool {
 pub fn start_speech(e: &mut Engine, this: Ptr, a: u32, b: u32, c: u32, d: u8) {
     let object = e.vcall(this.addr(), 0x428, &[]).u32();
     if object != 0 {
-        e.call(0x0097_f820, &args![object, a, b, c, d]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0097_f820,
+            crate::ai::combat_decisions::send_combat_event(
+                e,
+                crate::word_as(object),
+                crate::word_as(a),
+                crate::word_as(b),
+                crate::word_as(c),
+                crate::word_as(d)
+            )
+        );
     }
 }
 
