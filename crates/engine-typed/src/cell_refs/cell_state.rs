@@ -3242,7 +3242,7 @@ pub fn construct_loaded_data(e: &mut Engine, this: Ptr<LoadedCellData>) -> Ptr<L
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0055_8d40,
-        crate::cell_refs::components::tesobjectcell_construct_3(
+        crate::cell_refs::lifecycle::tesobjectcell_construct_3(
             e,
             loaded_part(this, LoadedCellData::AnimatedRefMap),
             MAP_BUCKETS
@@ -3251,7 +3251,7 @@ pub fn construct_loaded_data(e: &mut Engine, this: Ptr<LoadedCellData>) -> Ptr<L
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0055_8d70,
-        crate::cell_refs::components::tesobjectcell_construct_4(
+        crate::cell_refs::lifecycle::tesobjectcell_construct_4(
             e,
             loaded_part(this, LoadedCellData::EmittanceSourceRefMap),
             MAP_BUCKETS
@@ -3260,7 +3260,7 @@ pub fn construct_loaded_data(e: &mut Engine, this: Ptr<LoadedCellData>) -> Ptr<L
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0055_8d40,
-        crate::cell_refs::components::tesobjectcell_construct_3(
+        crate::cell_refs::lifecycle::tesobjectcell_construct_3(
             e,
             loaded_part(this, LoadedCellData::EmittanceLightRefMap),
             MAP_BUCKETS
@@ -3269,7 +3269,7 @@ pub fn construct_loaded_data(e: &mut Engine, this: Ptr<LoadedCellData>) -> Ptr<L
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0055_8da0,
-        crate::cell_refs::components::tesobjectcell_construct_5(
+        crate::cell_refs::lifecycle::tesobjectcell_construct_5(
             e,
             loaded_part(this, LoadedCellData::MultiboundRefMap),
             MAP_BUCKETS
