@@ -1869,7 +1869,8 @@ fn queue_engine(e: &mut Engine) {
     let stream = e.mem.alloc(0x20);
     let records = e.mem.alloc(0x60);
     e.mem.set_u32(stream + 4, records);
-    e.mem.set_u32(stream + 0xc, records + 0x60);
+    // RDTSC records hold the host clock; compare the full-stream branch, as agent_world does.
+    e.mem.set_u32(stream + 0xc, records);
     e.mem.set_u32(TLS_TABLE + 4 * MONITOR_INDEX, stream);
 }
 
