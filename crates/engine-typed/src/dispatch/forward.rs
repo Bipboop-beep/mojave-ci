@@ -5785,10 +5785,14 @@ pub fn hkp_motion_set_center_of_mass_in_local(e: &mut Engine, this: Ptr, centre:
 // Typed from 00c863a0
 pub fn hkp_motion_set_position(e: &mut Engine, this: Ptr, position: u32) {
     const OFFSET: u32 = 0x10;
-    const HKP_MOTION_SET_POSITION_TARGET: u32 = 0x00cf_20d0;
-    e.call(
-        HKP_MOTION_SET_POSITION_TARGET,
-        &args![position, this.addr().wrapping_add(OFFSET)],
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cf_20d0,
+        crate::havok::vector_geometry::swept_transform_util_warp_to_position(
+            e,
+            crate::word_as(position),
+            crate::word_as(this.addr().wrapping_add(OFFSET))
+        )
     );
 }
 

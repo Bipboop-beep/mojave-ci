@@ -3004,7 +3004,6 @@ mod controller_area {
         .assert_same();
     }
 
-    const SET_TRANSFORMED_INVERSE_POS: u32 = 0x00c7_f690;
     const TRIANGLE_PREPARE: u32 = 0x00cd_72a0;
     const CAPSULE_VS_TRIANGLE: u32 = 0x00cd_6520;
     const UNSET_HEIGHT: u32 = 0x0102_efc4;
@@ -3064,7 +3063,6 @@ mod controller_area {
             // listener's height slot before storing or averaging into it.
             e.map(UNSET_HEIGHT, 4);
             e.set_global(UNSET_HEIGHT, 0u32);
-            e.register(SET_TRANSFORMED_INVERSE_POS, nothing);
             e.register(TRIANGLE_PREPARE, nothing);
             let passes = matches!(case, 3);
             e.register_double(CAPSULE_VS_TRIANGLE, move |e, a| {
@@ -3306,13 +3304,6 @@ mod controller_area {
                 for lane in 0..4u32 {
                     e.mem.set_u32(ZERO_VECTOR + 4 * lane, 0);
                 }
-                e.register(SET_TRANSFORMED_INVERSE_POS, |e, a| {
-                    for word in 0..4 {
-                        let w = e.mem.u32(a[2] + 4 * word);
-                        e.mem.set_u32(a[0] + 4 * word, w);
-                    }
-                    Ret::default()
-                });
                 let this = controller(e);
                 e.mem.set_f32(this + 0x564, 8.0);
                 e.mem.set_f32(this + 0x5f0, 1.5);

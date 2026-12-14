@@ -1279,7 +1279,7 @@ mod capsule_shape {
                 Ptr,
             ) -> bool
         ))
-        .goes_by_address(&[0x00ec_6040])
+        .goes_by_address(&[0x00ec_6040, CLOSEST_POINT_ON_SEGMENT])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| closest_setup(e, c.word(0)))
         .run()

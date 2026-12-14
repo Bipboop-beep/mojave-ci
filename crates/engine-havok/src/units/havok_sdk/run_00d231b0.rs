@@ -163,10 +163,10 @@ fn copy_entry(e: &mut Engine, context: u32, from: u32, to: u32) {
     }
 }
 
-/// Runs `fn_00d23480` with a scratch result byte: whether `point` is behind `plane`.
+/// Runs `00d23480` with a scratch result byte: whether `point` is behind `plane`.
 fn behind_plane(e: &mut Engine, plane: u32, point: u32) -> bool {
     let result = e.mem.alloc(8);
-    fn_00d23480(e, ptr(result), ptr(plane), ptr(point));
+    e.call(0x00d2_3480, &args![result, plane, point]);
     let behind = e.mem.u8(result) != 0;
     e.mem.free(result);
     behind

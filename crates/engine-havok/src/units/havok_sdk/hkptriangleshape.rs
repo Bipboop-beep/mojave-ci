@@ -656,12 +656,9 @@ pub fn hkp_triangle_shape_weld_contact_point_impl(
     // The separating normal in shape space.
     let local_normal = inverse_rotate(columns, normal_in);
     let triangle_normal = e.with_stack(0x10, |e, scratch| {
-        fn_00d1ff80(
-            e,
-            Ptr::new(me + VERTEX_A),
-            Ptr::new(me + VERTEX_B),
-            Ptr::new(me + VERTEX_C),
-            scratch,
+        e.call(
+            0x00d1_ff80,
+            &args![me + VERTEX_A, me + VERTEX_B, me + VERTEX_C, scratch.addr()],
         );
         load_vec(e, scratch.addr())
     });
