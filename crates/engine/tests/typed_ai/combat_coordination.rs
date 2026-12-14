@@ -144,6 +144,7 @@ const EXTRA_DATA_0X6F: u32 = 0x0041_fe90;
 const EXTRA_DATA_LIST: u32 = 0x005d_43c0;
 const FACTION_RELEASE: u32 = 0x0047_eb90;
 const FAKE_IS_ACTOR: u32 = 0x7000_0100;
+const FAKE_SLOT_160: u32 = 0x7000_0308;
 const FAKE_SLOT_24: u32 = 0x7000_0300;
 const FAKE_SLOT_25C: u32 = 0x7000_0304;
 const FIND_CLOSEST_POINT_ON_NAVMESH: u32 = 0x006d_6f80;
@@ -177,7 +178,6 @@ const FURNITURE_MARKER_VALUE: u32 = 0x0050_9490;
 const GAME: u32 = 0x0500_0000;
 const GAME_TIME: u32 = 0x0043_5dd0;
 const GAME_TIME_NOW: u32 = 0x0043_5dd0;
-const GET_CURRENT_PROCESS_TYPE: u32 = 0x0093_1850;
 const GET_MARKER_USED: u32 = 0x0056_7f80;
 const GET_PROCESS: u32 = 0x008d_8520;
 const GET_TARGET: u32 = 0x0040_30b0;
@@ -542,6 +542,7 @@ const PLACE_BLOCK: u32 = 0x006e_6da0;
 const PLAN_TIMER_DELAY: u32 = 0x0101_e2bc;
 const PLAYER: u32 = 0x011d_ea3c;
 const PLAYER_IN_COMBAT: u32 = 0xdf0;
+const PLAYER_SLEEP_TIME: u32 = 0x654;
 const POINTER_ARRAY_CONSTRUCT: u32 = 0x005e_04c0;
 const POINTER_ARRAY_DESTRUCT: u32 = 0x005e_04f0;
 const POINTS_EQUAL: u32 = 0x0043_90c0;
@@ -739,6 +740,7 @@ const COORDINATION_CALLS: &[u32] = &[
     0x0040_1460,
     0x0042_e800,
     0x0042_fc00,
+    0x0045_cd60,
     0x005b_b4d0,
     0x005f_2370,
     0x0049_5740,
@@ -1130,11 +1132,8 @@ struct Package {
     guard_576d30: bool,
     has_process: bool,
     process_type: u32,
-    later_process_type: u32,
     is_actor: bool,
     process_me: bool,
-    hands_over: bool,
-    resting: bool,
 }
 struct Connections {
     planner: u32,
@@ -2294,15 +2293,6 @@ fn n025_members(e: &mut Engine, group: u32, members: &[u32]) {
     e.register_double(MEMBER_AT, |e, a| n025_ret(e.mem.u32(a[0] + 4) + 0x14 * a[1]));
 }
 
-fn n025_sequence(e: &mut Engine, addr: u32, results: Vec<u32>) {
-    let mut next = 0;
-    e.register_double(addr, move |_, _| {
-        let value = results[next.min(results.len() - 1)];
-        next += 1;
-        n025_ret(value)
-    });
-}
-
 fn n025_st0(value: f64) -> Ret {
     Ret {
         st0: value,
@@ -2627,6 +2617,14 @@ fn ret_f64(v: f64) -> Ret {
     }
 }
 
+fn package_mob(e: &mut Engine) -> Ptr {
+    object_with_slots(
+        e,
+        0x1c4,
+        &[(0x100, FAKE_IS_ACTOR), (0x160, FAKE_SLOT_160), (0x25c, FAKE_SLOT_25C)],
+    )
+}
+
 fn run_package(
     e: &mut Engine,
     scene: &Package,
@@ -2639,31 +2637,23 @@ fn run_package(
     e.set_global(TASKS_PLAYER_CHARACTER, player.addr());
 
     let process = object_with_slots(e, 0x300, &[(0x24, FAKE_SLOT_24)]);
-    let mob = object_with_slots(e, 0x1c4, &[(0x100, FAKE_IS_ACTOR), (0x25c, FAKE_SLOT_25C)]);
+    // 00931850 reads the process's level at +0x28 (0045cd60).
+    e.mem.set_u32(process.addr() + 0x28, scene.process_type);
+    let mob = package_mob(e);
     e.mem.set_u8(mob.addr() + 0xbc, u8::from(scene.process_me));
+    if scene.has_process {
+        e.mem.set_u32(mob.addr() + 0x68, process.addr());
+    }
     quiet(e, &[FAKE_SLOT_24, FAKE_SLOT_25C]);
+    // 008b0520 answers false at once for an actor whose slot 0x160 holds.
+    e.register_double(FAKE_SLOT_160, |_, _| ok(1));
     let is_actor = scene.is_actor;
     e.register_double(FAKE_IS_ACTOR, move |_, _| ok(u32::from(is_actor)));
     let guard = scene.guard_576d30;
     e.register_double(0x0057_6d30, move |_, _| ok(u32::from(guard)));
     e.register_double(0x0044_0d80, |_, _| ok(0));
     e.register_double(0x0044_0da0, |_, _| ok(0));
-    let (has_process, process_addr) = (scene.has_process, process.addr());
-    e.register_double(TASKS_GET_PROCESS, move |_, _| {
-        ok(if has_process { process_addr } else { 0 })
-    });
-
-    let (process_type, later_type) = (scene.process_type, scene.later_process_type);
-    let mut asked = 0;
-    e.register_double(GET_CURRENT_PROCESS_TYPE, move |_, _| {
-        asked += 1;
-        ok(if asked == 1 { process_type } else { later_type })
-    });
-    let hands_over = scene.hands_over;
-    e.register_double(0x008b_0520, move |_, _| ok(u32::from(hands_over)));
-    let resting = scene.resting;
-    e.register_double(0x0094_df60, move |_, _| ok(u32::from(resting)));
-    quiet(e, &[0x0088_b510, 0x0088_b5a0]);
+    e.register_double(TASKS_GET_PROCESS, |e, a| ok(e.mem.u32(a[0] + 0x68)));
 
     let owner = e.mem.alloc(0x20);
     let first = e.mem.alloc(8);
@@ -2675,7 +2665,6 @@ fn run_package(
     e.register_double(0x0042_2700, move |_, _| ok(owner));
     e.register_double(NODE_DATA, |_, a| ok(a[0]));
     e.register_double(TASKS_NODE_NEXT, |e, a| ok(e.mem.u32(a[0] + 4)));
-    e.register_double(0x0096_a2d0, |_, a| ok(a[0]));
     e.register_double(0x0090_5820, |e, a| {
         let item = e.mem.u32(a[1]);
         list_append(e, a[0], item);
@@ -2687,7 +2676,6 @@ fn run_package(
         Ret::default()
     });
 
-    e.register_double(0x008b_c860, |_, a| ok(u32::from(a[0] == 0xb000)));
     quiet(e, &[0x0042_2690, 0x0047_0470, 0x0047_02f0, 0x0042_2720]);
     e.register_double(0x0082_56d0, |_, a| ok(u32::from(a[0] != 0)));
 
@@ -3662,16 +3650,12 @@ fn prepare_movement_mob_routes_by_actor_state_and_increments_for_each_message(
     const ACTOR_CHECK: u32 = 0x7000_022c;
     tasks_engine(e);
     e.register_double(ACTOR_CHECK, |_, _| ok(1));
-    let sleeping_calls = Rc::new(RefCell::new(Vec::new()));
-    let seen_sleeping = sleeping_calls.clone();
-    e.register_double(0x0094_df60, move |_, a| {
-        seen_sleeping.borrow_mut().push(a.to_vec());
-        ok(1)
-    });
-    quiet(e, &[ACTOR_UPDATE, 0x009b_ec10, 0x009a_e580]);
+    quiet(e, &[ACTOR_UPDATE, 0x009a_e580]);
     let actor = object_with_slots(e, 0x1c4, &[(0x100, ACTOR_CHECK), (0x348, ACTOR_UPDATE)]);
     e.mem.set_u8(actor.addr() + ACTOR_PROCESS_ME, 1);
-    let player: Ptr = Ptr::new(e.mem.alloc(0x40));
+    // 0094df60: the player sleeps while its sleep time (+0x654) is above 0.
+    let player: Ptr = Ptr::new(e.mem.alloc(PLAYER_SLEEP_TIME + 4));
+    e.mem.set_i32(player.addr() + PLAYER_SLEEP_TIME, 1);
     e.set_global(TASKS_PLAYER_CHARACTER, player.addr());
     let not_actor = object_with_slots(
         e,
@@ -4704,11 +4688,15 @@ fn prepare_package_mob_message_without_a_follower_owner_does_no_cleanup(
     e: &mut Engine,
 ) -> Vec<u32> {
     let scene = Package::new();
-    let (_, _, _, _) = run_package(e, &scene, &[0xa000]);
+    // A follower without a process: 008bc860 answers false at once.
+    let follower = e.mem.alloc(0x70);
+    let (_, first, _, _) = run_package(e, &scene, &[follower]);
     e.register_double(0x005d_43c0, |_, _| ok(0));
     let this: Ptr<PackageUpdateTaskData> = e.new_object();
-    let mob = object_with_slots(e, 0x1c4, &[(0x100, FAKE_IS_ACTOR), (0x25c, FAKE_SLOT_25C)]);
+    let mob = package_mob(e);
     e.mem.set_u8(mob.addr() + 0xbc, 1);
+    let process = e.mem.u32(first.addr() + 0x68);
+    e.mem.set_u32(mob.addr() + 0x68, process);
     log_calls(e);
     args![this, mob].to_vec()
 }
@@ -4913,7 +4901,6 @@ fn prepare_constructor_with_and_without_a_reference_variant_0(e: &mut Engine) ->
         &[
             0x0067_07c0,
             LIST_ITEM,
-            0x0096_a2d0,
             0x0067_0fc0,
             0x0082_6b40,
             0x0082_6b90,
@@ -4923,7 +4910,6 @@ fn prepare_constructor_with_and_without_a_reference_variant_0(e: &mut Engine) ->
             0x0067_0b30,
             0x0067_2fc0,
             0x007b_3fa0,
-            0x0098_4f60,
             0x0068_00b0,
             SET_TARGET_REFERENCE,
             0x0067_4d70,
@@ -4954,7 +4940,6 @@ fn prepare_constructor_with_and_without_a_reference_variant_1(e: &mut Engine) ->
         &[
             0x0067_07c0,
             LIST_ITEM,
-            0x0096_a2d0,
             0x0067_0fc0,
             0x0082_6b40,
             0x0082_6b90,
@@ -4964,7 +4949,6 @@ fn prepare_constructor_with_and_without_a_reference_variant_1(e: &mut Engine) ->
             0x0067_0b30,
             0x0067_2fc0,
             0x007b_3fa0,
-            0x0098_4f60,
             0x0068_00b0,
             SET_TARGET_REFERENCE,
             0x0067_4d70,
@@ -4995,7 +4979,6 @@ fn prepare_constructor_with_and_without_a_reference_variant_2(e: &mut Engine) ->
         &[
             0x0067_07c0,
             LIST_ITEM,
-            0x0096_a2d0,
             0x0067_0fc0,
             0x0082_6b40,
             0x0082_6b90,
@@ -5005,7 +4988,6 @@ fn prepare_constructor_with_and_without_a_reference_variant_2(e: &mut Engine) ->
             0x0067_0b30,
             0x0067_2fc0,
             0x007b_3fa0,
-            0x0098_4f60,
             0x0068_00b0,
             SET_TARGET_REFERENCE,
             0x0067_4d70,
@@ -5036,7 +5018,6 @@ fn prepare_constructor_with_and_without_a_reference_variant_3(e: &mut Engine) ->
         &[
             0x0067_07c0,
             LIST_ITEM,
-            0x0096_a2d0,
             0x0067_0fc0,
             0x0082_6b40,
             0x0082_6b90,
@@ -5046,7 +5027,6 @@ fn prepare_constructor_with_and_without_a_reference_variant_3(e: &mut Engine) ->
             0x0067_0b30,
             0x0067_2fc0,
             0x007b_3fa0,
-            0x0098_4f60,
             0x0068_00b0,
             SET_TARGET_REFERENCE,
             0x0067_4d70,
@@ -6657,11 +6637,8 @@ impl Package {
             guard_576d30: false,
             has_process: true,
             process_type: 0,
-            later_process_type: 0,
             is_actor: true,
             process_me: true,
-            hands_over: false,
-            resting: false,
         }
     }
 }
