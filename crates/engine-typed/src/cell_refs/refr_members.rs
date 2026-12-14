@@ -103,7 +103,6 @@ const START_LOCATION_POSITION: u32 = 4;
 /// 1, its test of a link (a flag byte it writes) and its destructor.
 const VISITED_SIZE: u32 = 0x10;
 const VISITED_ARGUMENT: u32 = 0x25;
-const VISITED_TEST: u32 = 0x0057_c850;
 const SEEN_SIZE: u32 = 4;
 /// `__RTDynamicCast(object, 0, TESForm, TESObjectREFR, 0)`.
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
@@ -377,7 +376,16 @@ pub fn check_enable_parent_loop(e: &mut Engine, this: u32) -> bool {
                 }
                 e.mem.set_u8(seen, 0);
                 if link != 0
-                    && e.call(VISITED_TEST, &args![visited, link, seen]).bool()
+                    && typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0057_c850,
+                        crate::cell_refs::reference_updates::tesobjectrefr_get_slot_2(
+                            e,
+                            crate::word_as(visited),
+                            crate::word_as(link),
+                            crate::word_as(seen)
+                        )
+                    )
                     && e.mem.u8(seen) != 0
                 {
                     link = 0;

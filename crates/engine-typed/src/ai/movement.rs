@@ -933,10 +933,28 @@ pub fn is_in_faction(e: &mut Engine, this: Ptr, faction: u32) -> bool {
     if changes == 0 {
         return in_base;
     }
-    if in_base && !e.call(0x0043_7080, &args![changes, faction]).bool() {
+    if in_base
+        && !typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_7080,
+            crate::cell_refs::reference_updates::extra_faction_changes_get_is_expelled(
+                e,
+                crate::word_as(changes),
+                crate::word_as(faction)
+            )
+        )
+    {
         return true;
     }
-    e.call(0x0043_7010, &args![changes, faction]).bool()
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_7010,
+        crate::cell_refs::reference_updates::extra_faction_changes_get_is_in_faction(
+            e,
+            crate::word_as(changes),
+            crate::word_as(faction)
+        )
+    )
 }
 
 /// Whether the player sleeps or rests ([`is_sleeping_or_resting`] as a typed call).

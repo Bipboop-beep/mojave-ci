@@ -224,7 +224,12 @@ pub fn fn_004a4e90(e: &mut Engine, kind: u32, size: Ptr, word: u32) -> u32 {
         match kind {
             1 => {
                 e.call(POINT3_SCALED, &args![s, scaled, two]);
-                fn_004a5040(e, Ptr::new(scaled), word)
+                e.inline_helper()
+                    .call(
+                        0x004a_5040,
+                        &engine_core::args![Ptr::<()>::new(scaled), word],
+                    )
+                    .u32()
             }
             2 => {
                 let first = x87_quiet_bits(e.mem.u32(s));
@@ -234,8 +239,20 @@ pub fn fn_004a4e90(e: &mut Engine, kind: u32, size: Ptr, word: u32) -> u32 {
                 let x = x87_quiet_bits(e.mem.u32(s));
                 let z = x87_quiet_bits(e.mem.u32(s + 8));
                 let made = e.call(POINT2_SET, &args![point, x, z]).u32();
-                fn_004a4f40(e, Ptr::new(made), Ptr::new(half_size), f32::from_bits(two));
-                fn_004a4f80(e, Ptr::new(half_size), word)
+                e.inline_helper().call(
+                    0x004a_4f40,
+                    &engine_core::args![
+                        Ptr::<()>::new(made),
+                        Ptr::<()>::new(half_size),
+                        f32::from_bits(two)
+                    ],
+                );
+                e.inline_helper()
+                    .call(
+                        0x004a_4f80,
+                        &engine_core::args![Ptr::<()>::new(half_size), word],
+                    )
+                    .u32()
             }
             _ => 0,
         }

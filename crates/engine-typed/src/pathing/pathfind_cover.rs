@@ -40,10 +40,8 @@ const POINT3_DEFAULT_CONSTRUCTOR: u32 = 0x0068_15c0;
 const COVER_LOCATION_ARRAY_CONSTRUCT: u32 = 0x006d_ae60;
 /// `cdecl (angle)`, `float` in `ST0`: one of the two trigonometric functions of an angle in
 /// radians; `004e44b0` and `004e44d0` apply the same one.
-const ANGLE_SIN: u32 = 0x004e_44d0;
 /// `cdecl (angle)`, `float` in `ST0`: the other one; `004e4470`, `004e4490` and `005b9e80`
 /// apply it.
-const ANGLE_COS: u32 = 0x004e_4490;
 /// `ECX` = request: the address of its `Origin` location (+0x0C).
 const REQUEST_ORIGIN: u32 = 0x0048_d150;
 /// `ECX` = location, stack (out): copies the position (+4) to `out`, returns `out`.
@@ -275,13 +273,13 @@ pub fn fn_006d33c0(e: &mut Engine, request: Ptr<PathingRequest>, out: Ptr) {
     // `FMUL` of the callee's `ST0` (a float widened, so the product is exact in an `f64`)
     // times the radius, stored as a float argument: the x87 model's on the main thread, the
     // plain product else, rounded to a float either way.
-    let y_scale = e.call(ANGLE_SIN, &args![angle]).f64();
+    let y_scale = typed_call!(crate::cell_refs::FAMILY, 0x004e_44d0, crate::cell_refs::reference_updates::teswater_query_crt_sin(e, crate::word_as(angle)); registers angle).f64();
     let y = if float_precision() {
         to_float(x87_mul(y_scale, f64::from(radius)))
     } else {
         to_float(y_scale * f64::from(radius))
     };
-    let x_scale = e.call(ANGLE_COS, &args![angle]).f64();
+    let x_scale = typed_call!(crate::cell_refs::FAMILY, 0x004e_4490, crate::cell_refs::reference_updates::teswater_query_crt_cos(e, crate::word_as(angle)); registers angle).f64();
     let x = if float_precision() {
         to_float(x87_mul(x_scale, f64::from(radius)))
     } else {

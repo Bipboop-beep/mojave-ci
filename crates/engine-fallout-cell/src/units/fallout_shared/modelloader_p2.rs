@@ -1680,9 +1680,10 @@ pub fn queued_character_background_clone(e: &mut Engine, this: Ptr<QueuedCharact
         if cloned && e.call(GET_CLONED_3D, &args![this]).u32() != 0 {
             let node = e.call(GET_CLONED_3D, &args![this]).u32();
             let reference = e.get(this, QueuedCharacter::pRef);
-            fn_00441780(e, reference, node);
+            e.inline_helper()
+                .call(0x0044_1780, &engine_core::args![reference, node]);
             e.call(0x0044_18b0, &engine_core::args![this]);
-            fn_004417c0(e);
+            e.inline_helper().call(0x0044_17c0, &[]);
         }
         cloned
     })

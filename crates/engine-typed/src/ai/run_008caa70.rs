@@ -1358,7 +1358,6 @@ pub fn process_level_move(e: &mut Engine, this: Ptr) -> bool {
 }
 
 const BLEND: u32 = 0x0064_6660;
-const CELL_WATER_HEIGHT: u32 = 0x0054_71e0;
 const CONTROLLER_WORLD: u32 = 0x0062_1ad0;
 const OBJECT_WAKE: u32 = 0x00b6_b910;
 const SET_CONTROLLER_POSITION: u32 = 0x0056_20e0;
@@ -1618,7 +1617,7 @@ pub fn place_controller(e: &mut Engine, this: Ptr, shooter: Ptr, value: f32) {
         return;
     }
     if cell != 0 && world != 0 {
-        let height = e.call(CELL_WATER_HEIGHT, &args![cell]).f64();
+        let height = typed_call!(crate::cell_refs::FAMILY, 0x0054_71e0, crate::cell_refs::reference_updates::tes_object_cell_get_water_height(e, crate::word_as(cell)); registers cell).f64();
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0057_b1d0,
@@ -2253,7 +2252,6 @@ const HIT_ACTOR: u32 = 0x005a_c750;
 const ANGLE_SET: u32 = 0x004a_0c90;
 const PITCH_SET: u32 = 0x0052_4ac0;
 const MATRIX_PRODUCT: u32 = 0x0043_f8d0;
-const ORIENTATION: u32 = 0x0043_9f50;
 const PICK_CONSTRUCT: u32 = 0x0062_40d0;
 const PICK_BLOCKED: u32 = 0x00c7_ff40;
 
@@ -2416,7 +2414,16 @@ fn actor_hit(
         .call(MATRIX_PRODUCT, &args![heading, local(0x144), pitch])
         .u32();
     copy_words(e, heading, product, 9);
-    e.call(ORIENTATION, &args![heading, 1u32, direction]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_9f50,
+        crate::cell_refs::reference_updates::multibound_matrix_get_axis(
+            e,
+            crate::word_as(heading),
+            1u32,
+            crate::word_as(direction)
+        )
+    );
     e.call(NORMALIZE, &args![direction]);
     let two = x87_quiet_bits(e.mem.u32(FLOAT_TWO));
     let reach = x87_quiet_bits(e.mem.u32(distance));

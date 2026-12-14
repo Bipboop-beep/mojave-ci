@@ -93,7 +93,6 @@ const LOCATION_POINT: u32 = 0x005c_3420;
 const FORM_FLAG_800: u32 = 0x0044_0da0;
 const WORD_AT_8: u32 = 0x0044_ddc0;
 const ARRAY_ELEMENT: u32 = 0x0087_7a30;
-const TELEPORT_WORLDSPACE: u32 = 0x0043_a320;
 const LOCK_CAN_UNLOCK: u32 = 0x0050_2450;
 const WORD_AT_20: u32 = 0x007a_f430;
 const NODE_HAS_POSITION: u32 = 0x0059_bb30;
@@ -117,7 +116,14 @@ fn teleport_worldspace(e: &mut Engine, door: u32) -> u32 {
             crate::word_as(door)
         )
     );
-    e.call(TELEPORT_WORLDSPACE, &args![data]).u32()
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_a320,
+        crate::cell_refs::reference_updates::door_teleport_data_get_teleport_world_space(
+            e,
+            crate::word_as(data)
+        )
+    )
 }
 
 /// The door's destination cell (`0043a2b0` on its teleport data).

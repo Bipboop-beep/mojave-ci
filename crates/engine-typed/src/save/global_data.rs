@@ -881,7 +881,6 @@ pub fn fn_0084c330(e: &mut Engine, kind: u32, buffer: u32, flag: u8) -> bool {
 const POSITION_PLAYER: u32 = 0x0093_c200;
 const CENTER_ON_CELL: u32 = 0x0093_db60;
 const BORDER_OBJECT: u32 = 0x011e_08e0;
-const WORLD_TEST_POSITION: u32 = 0x0058_8d10;
 const HANDLER_CELL_AT: u32 = 0x0046_1c20;
 const CELL_REMOVE_REFERENCE: u32 = 0x0054_ca90;
 const STRING_TEXT: u32 = 0x0040_8da0;
@@ -1105,7 +1104,7 @@ pub fn fn_0084c5a0(e: &mut Engine, buffer: u32) {
                     crate::game_update::readers::setting_byte(e, crate::word_as(BORDER_OBJECT))
                 );
                 if e.mem.u8(byte_at) != 0
-                    && !e.call(WORLD_TEST_POSITION, &args![space, position]).bool()
+                    && !typed_call!(crate::cell_refs::FAMILY, 0x0058_8d10, crate::cell_refs::reference_updates::tesworldspace_test_region_point_build_xy(e, crate::word_as(space), crate::word_as(position)))
                 {
                     placed = false;
                 }

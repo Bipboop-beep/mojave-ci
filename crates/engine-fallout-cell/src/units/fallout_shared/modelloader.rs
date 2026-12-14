@@ -1691,9 +1691,10 @@ pub(crate) fn queued_texture_run_in_context(e: &mut Engine, this: Ptr<QueuedText
     if !file.is_null() {
         // Slot 0x18 of the file: its name.
         let name = e.vcall(file.addr(), 0x18, &args![]).u32();
-        let saved = fn_0043c410(e);
+        let saved = e.inline_helper().call(0x0043_c410, &[]).u32();
         if e.call(0x0043_c3d0, &engine_core::args![this]).bool() {
-            fn_0043c3f0(e, 1);
+            e.inline_helper()
+                .call(0x0043_c3f0, &engine_core::args![1u32]);
         }
         if e.call(STRSTR, &args![name, ENVIRONMENT_MAP_SUFFIX]).u32() != 0 {
             let setting = e.call(0x0043_c4b0, &[]).u32();
@@ -1718,7 +1719,8 @@ pub(crate) fn queued_texture_run_in_context(e: &mut Engine, this: Ptr<QueuedText
                 .u32();
             e.call(NI_POINTER_ASSIGN, &args![slot, texture]);
         }
-        fn_0043c3f0(e, saved);
+        e.inline_helper()
+            .call(0x0043_c3f0, &engine_core::args![saved]);
     } else if queued_file_entry(e, this) != 0 {
         let file_entry = queued_file_entry(e, this);
         let size = e.call(FILE_ENTRY_GET_SIZE, &args![file_entry]).u32();

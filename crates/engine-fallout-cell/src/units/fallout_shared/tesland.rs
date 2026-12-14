@@ -5693,10 +5693,19 @@ pub fn fn_0053d2e0(
         e.inline_helper()
             .call(0x0053_a510, &args![info])
             .ptr::<()>();
-        if !tes_object_land_get_coord_data(e, this, info.cast(), position, false) {
+        if !e
+            .inline_helper()
+            .call(0x0053_b550, &args![this, info.cast::<()>(), position, false])
+            .bool()
+        {
             return false;
         }
-        fn_0053caf0(e, this, info.cast(), out_position, out_normal)
+        e.inline_helper()
+            .call(
+                0x0053_caf0,
+                &engine_core::args![this, info.cast::<()>(), out_position, out_normal],
+            )
+            .bool()
     })
 }
 
@@ -6005,7 +6014,11 @@ pub fn fn_0053e210(e: &mut Engine, this: Ptr<TESObjectLAND>, position: Ptr) -> u
         e.inline_helper()
             .call(0x0053_a510, &args![info])
             .ptr::<()>();
-        if !tes_object_land_get_coord_data(e, this, info.cast(), position, false) {
+        if !e
+            .inline_helper()
+            .call(0x0053_b550, &args![this, info.cast::<()>(), position, false])
+            .bool()
+        {
             return 0;
         }
         let quadrant = e.get(info.cast::<CoordData>(), CoordData::Quadrant);
@@ -6058,13 +6071,31 @@ fn blend_land(
 ) -> bool {
     e.with_stack(12, |e, normal| {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, normal));
-        let known =
-            land != 0 && fn_0053d2e0(e, Ptr::new(land), blend.position, blend.candidate, normal);
+        let known = land != 0
+            && e.inline_helper()
+                .call(
+                    0x0053_d2e0,
+                    &engine_core::args![
+                        Ptr::<()>::new(land),
+                        blend.position,
+                        blend.candidate,
+                        normal
+                    ],
+                )
+                .bool();
         if !known {
             write_point3(e, blend.candidate, 0.0, 0.0, 1.0);
         }
     });
-    if land != 0 && fn_0053e210(e, Ptr::new(land), blend.position) != 0 {
+    if land != 0
+        && e.inline_helper()
+            .call(
+                0x0053_e210,
+                &engine_core::args![Ptr::<()>::new(land), blend.position],
+            )
+            .u8()
+            != 0
+    {
         copy_words(e, blend.candidate.addr(), out.addr(), 3);
         mark_normal_set(e, this, quadrant, vertex);
         return true;

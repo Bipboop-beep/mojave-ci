@@ -345,7 +345,6 @@ pub(crate) fn camera_direction_words(e: &Engine, camera: u32) -> [u32; 3] {
 // ---- The camera handed to the scene renderer as the draw starts. ----
 
 /// `NiMatrix3::GetCol` (`00439f50`, `thiscall(matrix, column, out)`), by address.
-const MATRIX_COLUMN: u32 = 0x0043_9f50;
 /// The render object's check for a named extra (`004a0e10`, `thiscall(object, name, 1)`), the name
 /// "SetCameraData" (`010231b8`) and the render object's slot that takes the camera data (0x18c).
 const HAS_EXTRA: u32 = 0x004a_0e10;
@@ -358,9 +357,15 @@ const SLOT_SET_CAMERA_DATA: u32 = 0x18c;
 fn rotation_column(e: &mut Engine, camera: u32, column: u32, out: u32) -> u32 {
     e.with_stack(0x0c, |e, local| {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, local.addr()));
-        e.call(
-            MATRIX_COLUMN,
-            &args![camera.wrapping_add(0x68), column, local],
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_9f50,
+            crate::cell_refs::reference_updates::multibound_matrix_get_axis(
+                e,
+                crate::word_as(camera.wrapping_add(0x68)),
+                crate::word_as(column),
+                crate::word_as(local)
+            )
         );
         for word in 0..3u32 {
             let value = e.global::<u32>(local.addr().wrapping_add(4 * word));

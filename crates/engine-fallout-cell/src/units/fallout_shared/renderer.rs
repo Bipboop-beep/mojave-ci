@@ -1278,7 +1278,8 @@ fn renderer_init_body(e: &mut Engine, window: u32, instance: u32, path: u32) -> 
     e.set_global(POST_PIXEL_BLEND_X8R8G8B8, (result >= 0) as u8);
 
     let gamma = setting_float(e, F_GAMMA);
-    fn_004dc2d0(e, gamma);
+    e.inline_helper()
+        .call(0x004d_c2d0, &engine_core::args![gamma]);
 
     // RendererInfo.txt: the device information block.
     let shader_level = e.call(SHADER_LEVEL_STRING, &args![]).u32();
@@ -1930,7 +1931,10 @@ pub fn fn_004dc710(e: &mut Engine, _unused_1: u32) -> u8 {
                 continue;
             }
             let format = e.call(0x004d_c270, &[]).u32();
-            let format = fn_004dcbe0(e, format);
+            let format = e
+                .inline_helper()
+                .call(0x004d_cbe0, &engine_core::args![format])
+                .u32();
             if e.mem.u32(mode.wrapping_add(0xc)) != format {
                 continue;
             }

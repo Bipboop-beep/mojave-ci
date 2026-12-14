@@ -502,7 +502,16 @@ fn rotate_to_player(e: &mut Engine, actor: u32, offset: u32, wrapped: u32) {
     e.mem.set_u32(wrapped, angle);
     let high = x87_quiet_bits(e.mem.u32(PI));
     let low = x87_quiet_bits(e.mem.u32(MINUS_PI));
-    e.call(0x004e_44f0, &[wrapped, low, high]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004e_44f0,
+        crate::cell_refs::reference_updates::bs_wrap(
+            e,
+            crate::word_as(wrapped),
+            crate::word_as(low),
+            crate::word_as(high)
+        )
+    );
     let wrapped_angle = f32::from_bits(x87_quiet_bits(e.mem.u32(wrapped)));
     let size = typed_call!(
         pathing::FAMILY,
@@ -803,7 +812,14 @@ pub fn frame_update(e: &mut Engine, this: Ptr, delta: f32) {
         ai_queries::queries::word_at_40(e, actor)
     );
     if cell != 0 {
-        e.call(0x0054_baf0, &args![cell]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_baf0,
+            crate::cell_refs::reference_updates::tesobjectcell_invoke_extra_list_get_entry_29(
+                e,
+                crate::word_as(cell)
+            )
+        );
     }
     e.vcall(actor, 0x178, &[]);
 }

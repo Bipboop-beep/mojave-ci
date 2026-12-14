@@ -236,9 +236,9 @@ fn grass_chance_checks_every_water_mode_parent_slope_and_scaled_thread_rounding(
     const GRASS_TABLE: u32 = 0x0300_3000;
     const SLOT_ANSWER: u32 = 0x0300_4000;
     const HUNDRED: u32 = 0x0101_7a40;
-    const WATER: u32 = 0x0054_71e0;
+    const WATER: u32 = 0x50;
     const HEIGHT: u32 = 0x0053_f180;
-    const VECTORS: u32 = 0x0053_d2e0;
+    const VECTORS: u32 = 0x0053_caf0;
     let setup = |e: &mut Engine, case: &engine_core::typed::diff::Case| {
         let scenario = case.word(1);
         install_region_lists(e, u32::from(scenario == 11));
@@ -320,28 +320,32 @@ fn grass_chance_checks_every_water_mode_parent_slope_and_scaled_thread_rounding(
         const LIST_BYTES: u32 = 0x20;
         // The land `00546fb0` answers for a cell that is neither interior nor persistent: the cell.
         const CELL_LAND: u32 = 0x4c;
-        let cell = e
-            .mem
-            .alloc((CELL_EXTRA + LIST_BYTES).max(CELL_LAND + WORD_SIZE));
+        let cell = e.mem.alloc(
+            (CELL_EXTRA + LIST_BYTES)
+                .max(CELL_LAND + WORD_SIZE)
+                .max(WATER + WORD_SIZE),
+        );
         e.register_double(CELL_FROM_COORD, move |_, _| {
             (if scenario == 2 { 0 } else { cell }).into_ret()
         });
-        e.mem.set_u8(cell + 0x24, u8::from(scenario == 3));
+        e.mem.set_u8(cell + 0x24, 2 | u8::from(scenario == 3));
         e.mem.set_u32(cell + CELL_LAND, cell);
-        e.register_double(WATER, move |_, _| {
-            (if scenario == 14 {
-                f64::from(0.1f32)
-            } else {
-                10.000_000_000_1
-            })
-            .into_ret()
-        });
+        e.mem
+            .set_f32(cell + WATER, if scenario == 14 { 0.1 } else { 10.0 });
+        e.map(0x0102_31b0, 8);
+        e.map(0x0101_5f5c, 4);
+        e.set_global(0x0102_31b0, -f64::MAX);
+        e.set_global(0x0101_5f5c, -f32::MAX);
         e.register_double(HEIGHT, move |e, a| {
             e.mem.set_f32(a[2], height);
             Ret::default()
         });
         e.register_double(0x0053_a5e0, move |_, _| {
             (if scenario == 4 { 0 } else { texture }).into_ret()
+        });
+        e.register(0x0053_a510, |_, a| a[0].into_ret());
+        e.register_double(0x0053_b550, move |_, _| {
+            (7..=13).contains(&scenario).into_ret()
         });
         e.register_double(VECTORS, move |e, a| {
             for (index, value) in [0.2f32, -0.3, 0.5].into_iter().enumerate() {

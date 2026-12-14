@@ -105,7 +105,6 @@ const BS_SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 /// `00404040` (cdecl, one `float`, returns `ST0`).
 const ROUND: u32 = 0x0040_4040;
 /// `004e75d0` (thiscall, one word: a 0x24-byte buffer; returns a pointer).
-const FILL_BUFFER: u32 = 0x004e_75d0;
 /// `00933150` (thiscall on the actor, five words).
 const ACTOR_SOUND: u32 = 0x0093_3150;
 /// `EffectItemList::GetEffectItemIndex` (`00406e70`, thiscall: the effect item).
@@ -1386,7 +1385,15 @@ pub fn fn_00804cd0(e: &mut Engine, this: Ptr<ActiveEffect>) {
                 0x004f_d3e0,
                 crate::multibound::getters::world_space(e, crate::word_as(pointer))
             );
-            let result = e.call(FILL_BUFFER, &args![object, buffer]).u32();
+            let result = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004e_75d0,
+                crate::cell_refs::reference_updates::copy_water_matrix(
+                    e,
+                    crate::word_as(object),
+                    crate::word_as(buffer)
+                )
+            );
             let word = e.mem.u32(result + 4);
             looping = u8::from(
                 typed_call!(

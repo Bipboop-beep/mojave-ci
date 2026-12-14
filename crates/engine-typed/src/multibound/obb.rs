@@ -31,7 +31,6 @@ const AABB_GET_VIEWER_STRINGS: u32 = 0x00c3_8220;
 /// `NiMatrix3::LoadBinary`, `SaveBinary`, `operator==` and `GetViewerString`.
 const MATRIX_LOAD_BINARY: u32 = 0x00a5_9a30;
 const MATRIX_SAVE_BINARY: u32 = 0x00a5_9a90;
-const MATRIX_EQUALS: u32 = 0x004d_9ae0;
 const MATRIX_GET_VIEWER_STRING: u32 = 0x00a5_98f0;
 /// `NiGetViewerString` and the word at `01202818` it is given.
 const GET_VIEWER_STRING: u32 = 0x00a7_d330;
@@ -224,14 +223,15 @@ pub fn is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> bool {
     if !equal {
         return false;
     }
-    e.call(
-        MATRIX_EQUALS,
-        &args![
-            this.addr().wrapping_add(AXIS),
-            other.addr().wrapping_add(AXIS)
-        ],
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004d_9ae0,
+        crate::cell_refs::reference_updates::ni_matrix3_operator_eq(
+            e,
+            crate::word_as(this.addr().wrapping_add(AXIS)),
+            crate::word_as(other.addr().wrapping_add(AXIS))
+        )
     )
-    .bool()
 }
 
 // Typed from 00c36500

@@ -146,7 +146,6 @@ const SCENE_POINT: u32 = 0x011a_9478;
 // Callees of the grid code, by address.
 const DATA_HANDLER_GET_CELL: u32 = 0x0046_1c20;
 const DATA_HANDLER_UNLOAD_CELL: u32 = 0x0046_2290;
-const CELL_ATTACH_LIGHTS: u32 = 0x0054_ba80;
 const CELL_DETACH: u32 = 0x0055_2bd0;
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 const CELL_ATTACH_TO_WORLD: u32 = 0x0055_2970;
@@ -1950,7 +1949,7 @@ pub fn fn_00453dc0(e: &mut Engine, this: Ptr<TES>, cell: Ptr, pos: Ptr) {
                 );
             });
         }
-        e.call(CELL_ATTACH_LIGHTS, &args![current, 1u32]);
+        typed_call!(crate::cell_refs::FAMILY, 0x0054_ba80, crate::cell_refs::reference_updates::tes_object_cell_attach_lights(e, crate::word_as(current), 1u8); words current, 1u32);
         typed_call!(
             crate::game_update::FAMILY,
             0x0045_4c20,
@@ -2567,7 +2566,11 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
         let sky = e.get(this, TES::pSky).addr();
         e.call(0x0063_ddb0, &args![sky, second]);
     }
-    e.call(0x0045_1cf0, &args![this]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_1cf0,
+        crate::cell_refs::reference_updates::tes_update_grid_lights(e, crate::word_as(this)); inline
+    );
     typed_call!(
         crate::game_update::FAMILY,
         0x0045_5400,
@@ -2743,7 +2746,6 @@ const IO_MANAGER_LOAD_QUEUED_PRIORITY: u32 = 0x0045_6520;
 const SCENE_INFO_TOTALS: u32 = 0x004a_8bb0;
 const SCENE_INFO_BUILD_M_NUMBER: u32 = 0x004a_9120;
 const TEXTURE_IS_LOADED: u32 = 0x0059_bb30;
-const CELL_GET_LIGHT_COUNT: u32 = 0x0054_bb90;
 const SAVE_LOAD_GAME_TEST_ALL_CELLS: u32 = 0x0086_1f20;
 const LAND_GET_LAND_HEIGHT: u32 = 0x0053_f180;
 
@@ -3344,7 +3346,14 @@ fn test_print_cell(e: &mut Engine, cell: u32, elapsed: f32) {
         0x0042_5fd0,
         crate::game_update::frame::cell_is_interior(e, crate::word_as(cell))
     ) {
-        let lights = e.call(CELL_GET_LIGHT_COUNT, &args![cell]).u32();
+        let lights = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_bb90,
+            crate::cell_refs::reference_updates::tesobjectcell_query_form_type_1e(
+                e,
+                crate::word_as(cell)
+            )
+        );
         let m_number_text = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, m_number));
         let name = e.vcall(cell, FORM_SLOT_NAME, &args![]).u32();
         e.call(
@@ -3361,7 +3370,14 @@ fn test_print_cell(e: &mut Engine, cell: u32, elapsed: f32) {
                 actors
             ],
         );
-        let lights = e.call(CELL_GET_LIGHT_COUNT, &args![cell]).u32();
+        let lights = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_bb90,
+            crate::cell_refs::reference_updates::tesobjectcell_query_form_type_1e(
+                e,
+                crate::word_as(cell)
+            )
+        );
         let m_number_text = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, m_number));
         let name = e.vcall(cell, FORM_SLOT_NAME, &args![]).u32();
         let output_file: u32 = e.global(TEST_OUTPUT_FILE);
@@ -3750,8 +3766,7 @@ pub fn fn_004570d0(
             0x005f_36f0,
             crate::ai::movement::word_at_34(e, crate::word_as(tes))
         );
-        return e
-            .call(0x0055_3bf0, &args![interior, target, second, third, fourth])
+        return typed_call!(crate::cell_refs::FAMILY, 0x0055_3bf0, crate::cell_refs::reference_updates::tesobjectcell_test_cell_reference_nodes(e, crate::word_as(interior), crate::word_as(target), crate::word_as(second), crate::word_as(third), crate::word_as(fourth)); registers interior, target, second, third, fourth)
             .u8();
     }
     let mut x = 0u32;
@@ -3771,8 +3786,18 @@ pub fn fn_004570d0(
             );
             let cell = e.mem.u32(slot);
             if cell != 0
-                && e.call(0x0055_3bf0, &args![cell, target, second, third, fourth])
-                    .bool()
+                && typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0055_3bf0,
+                    crate::cell_refs::reference_updates::tesobjectcell_test_cell_reference_nodes(
+                        e,
+                        crate::word_as(cell),
+                        crate::word_as(target),
+                        crate::word_as(second),
+                        crate::word_as(third),
+                        crate::word_as(fourth)
+                    )
+                )
             {
                 result = 1;
             }
@@ -3999,7 +4024,17 @@ pub fn fn_004573f0(e: &mut Engine, this: Ptr<TES>, pos: Ptr, out: Ptr, third: u3
             )
         )
         .addr();
-        e.call(0x0053_d2e0, &args![land, pos, out, third]).bool()
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0053_d2e0,
+            crate::cell_refs::reference_updates::tesland_test_coord_data_size(
+                e,
+                crate::word_as(land),
+                crate::word_as(pos),
+                crate::word_as(out),
+                crate::word_as(third)
+            )
+        )
     } else {
         false
     }

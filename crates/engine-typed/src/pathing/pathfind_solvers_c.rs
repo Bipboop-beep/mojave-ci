@@ -348,13 +348,13 @@ pub fn random_point_near_origin(e: &mut Engine, request: Ptr, out: Ptr) {
         0x0047_6b70,
         crate::forms::operations::random_float(e, crate::word_as(minimum), crate::word_as(maximum))
     );
-    let y_scale = e.call(0x004e_44d0, &args![angle]).f64();
+    let y_scale = typed_call!(crate::cell_refs::FAMILY, 0x004e_44d0, crate::cell_refs::reference_updates::teswater_query_crt_sin(e, crate::word_as(angle)); registers angle).f64();
     let y = if float_precision() {
         scaled_radius::<f32>(y_scale, radius)
     } else {
         scaled_radius::<f64>(y_scale, radius)
     };
-    let x_scale = e.call(0x004e_4490, &args![angle]).f64();
+    let x_scale = typed_call!(crate::cell_refs::FAMILY, 0x004e_4490, crate::cell_refs::reference_updates::teswater_query_crt_cos(e, crate::word_as(angle)); registers angle).f64();
     let x = if float_precision() {
         scaled_radius::<f32>(x_scale, radius)
     } else {

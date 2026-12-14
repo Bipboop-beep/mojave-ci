@@ -311,7 +311,7 @@ fn component_form_flag(e: &mut Engine, form: u32, mask: u32) -> bool {
     )
 }
 
-fn component_reference_node(e: &mut Engine, reference: u32) -> u32 {
+pub(super) fn component_reference_node(e: &mut Engine, reference: u32) -> u32 {
     const SLOT: u32 = 0x1d0;
     e.vcall(reference, SLOT, &args![]).u32()
 }
@@ -333,7 +333,7 @@ pub(super) fn component_assign_slot(e: &mut Engine, slot: u32, value: u32) {
     );
 }
 
-fn component_setting_int(e: &mut Engine, setting: u32) -> u32 {
+pub(super) fn component_setting_int(e: &mut Engine, setting: u32) -> u32 {
     let value = engine_core::typed_call!(
         crate::multibound::FAMILY,
         0x0043_d4d0,
@@ -425,7 +425,7 @@ fn component_slot_assign(e: &mut Engine, slot: Ptr, value: Ptr) {
     );
 }
 
-fn component_checked_cast(e: &mut Engine, object: Ptr, target: u32) -> Ptr {
+pub(super) fn component_checked_cast(e: &mut Engine, object: Ptr, target: u32) -> Ptr {
     const RTTI_TES_FORM: u32 = 0x0118_3028;
     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::crt::FAMILY,
@@ -491,7 +491,7 @@ fn component_child_node(e: &mut Engine, cell: Ptr, index: u32) -> u32 {
     )
 }
 
-fn component_lock_enter(e: &mut Engine, cell: Ptr) {
+pub(super) fn component_lock_enter(e: &mut Engine, cell: Ptr) {
     engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x0054_1ac0,
@@ -499,7 +499,7 @@ fn component_lock_enter(e: &mut Engine, cell: Ptr) {
     );
 }
 
-fn component_lock_leave(e: &mut Engine, cell: Ptr) {
+pub(super) fn component_lock_leave(e: &mut Engine, cell: Ptr) {
     engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x0054_1ae0,
@@ -507,7 +507,7 @@ fn component_lock_leave(e: &mut Engine, cell: Ptr) {
     );
 }
 
-fn component_first_node(e: &mut Engine, cell: Ptr) -> u32 {
+pub(super) fn component_first_node(e: &mut Engine, cell: Ptr) -> u32 {
     engine_core::typed_call!(
         crate::ai::FAMILY,
         0x0096_04f0,
@@ -516,7 +516,7 @@ fn component_first_node(e: &mut Engine, cell: Ptr) -> u32 {
     .addr()
 }
 
-fn component_node_item_2(e: &mut Engine, node: u32) -> Ptr {
+pub(super) fn component_node_item_2(e: &mut Engine, node: u32) -> Ptr {
     let address = engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
         0x0068_15c0,
@@ -688,7 +688,7 @@ fn component_form_get_file(e: &mut Engine, form: u32, index: u32) -> Ptr {
     .ptr::<()>()
 }
 
-fn component_cell_coordinate(e: &mut Engine, value: f32) -> i32 {
+pub(super) fn component_cell_coordinate(e: &mut Engine, value: f32) -> i32 {
     const SHIFT: i32 = 0xc;
     engine_core::typed_call!(
         crate::crt::FAMILY,
@@ -1648,7 +1648,15 @@ pub fn queued_texture_queue_me(e: &mut Engine, this: Ptr) {
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_c100, crate::cell_refs::operations::modelloader_invoke_set_flag_bit_4(e, crate::word_as(this), crate::word_as(added)); words this, added);
     }
     let loader = e.mem.u32(FILE_MAP_OWNER);
-    if e.call(0x0043_c130, &args![Ptr::<()>::new(loader)]).u8() != 0 {
+    if engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_c130,
+        crate::cell_refs::reference_updates::modelloader_get_tls_queued_flag(
+            e,
+            crate::word_as(Ptr::<()>::new(loader))
+        )
+    ) != 0
+    {
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_c0d0, crate::cell_refs::operations::modelloader_invoke_set_flag_bit_2(e, crate::word_as(this), crate::word_as(1u8)); words this, 1u8);
     }
     let queue = e.mem.u32(TASK_QUEUE);
@@ -3753,7 +3761,14 @@ pub fn tesobjectrefr_test_in_order(e: &mut Engine, this: Ptr, form: Ptr) -> bool
 // Typed from 0055f880
 pub fn tesobjectrefr_query_in_order_2(e: &mut Engine, this: Ptr) -> u16 {
     let manager = component_manager_of_reference(e, this.addr());
-    0u16.wrapping_add(e.call(0x0055_fdb0, &args![Ptr::<()>::new(manager)]).u16())
+    0u16.wrapping_add(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_fdb0,
+        crate::cell_refs::reference_updates::tesobjectrefr_query_manager_has_sequences(
+            e,
+            crate::word_as(Ptr::<()>::new(manager))
+        )
+    ))
 }
 
 // Typed from 0055f900
@@ -4375,7 +4390,14 @@ pub fn tesobjectrefr_test_global_tes(e: &mut Engine, this: Ptr) -> bool {
     engine_core::typed_call!(crate::game_update::FAMILY, 0x0045_3860, crate::game_update::tes_helpers::lock_step(e, crate::word_as(manager), 1u8); words manager, 1u32);
     let node = component_node_of(e, me);
     if node != 0 {
-        e.call(0x0057_6760, &args![this]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_6760,
+            crate::cell_refs::reference_updates::tes_object_refr_clean_up_traps(
+                e,
+                crate::word_as(this)
+            )
+        );
         e.call(0x00c6_9ee0, &args![node, 1u32, 0u32]);
         removed = true;
     }

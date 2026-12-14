@@ -69,7 +69,6 @@ const SYNCHRONIZED: u32 = 24;
 const DETACH_CLEARED: u32 = 25;
 const ATEXITS: u32 = 26;
 const DROPS: u32 = 27;
-const CLEARS: u32 = 28;
 const DISTANCES: u32 = 29;
 const ADDED: u32 = 30;
 const OWNED: u32 = 31;
@@ -88,7 +87,8 @@ const ORIGIN: u32 = 0x011f_426c;
 const MARKER_FORM: u32 = 0x011c_3f40;
 const GAME_LOADER: u32 = 0x011d_df38;
 const PLAYER: u32 = 0x011d_ea3c;
-const PAGES: [u32; 9] = [
+const PAGES: [u32; 10] = [
+    0x0101_5000,
     0x0102_3000,
     0x0101_6000,
     0x011c_a000,
@@ -100,7 +100,7 @@ const PAGES: [u32; 9] = [
     W,
 ];
 
-/// A cell: its flags (interior bit), exterior data, land, water height (a double), detach time,
+/// A cell: its flags (interior bit), exterior data, land, water height, detach time,
 /// encounter zone and world space.
 const CELL_SIZE: u32 = 0x100;
 const CELL_FLAGS: u32 = 0x24;
@@ -109,7 +109,7 @@ const CELL_DATA: u32 = 0x48;
 const CELL_FORM_FLAGS: u32 = 8;
 const FORM_PERSISTENT: u32 = 0x400;
 const CELL_LAND: u32 = 0x4c;
-const CELL_WATER: u32 = 0x68;
+const CELL_WATER: u32 = 0x50;
 const CELL_DETACH: u32 = 0x70;
 const CELL_ZONE: u32 = 0x74;
 const CELL_LIST: u32 = 0xac;
@@ -247,6 +247,7 @@ fn push_node(e: &mut Engine, list: u32, item: u32) {
 
 fn stand_ins(e: &mut Engine) {
     super::next_id_lock(e);
+    e.register(0x0040_1030, super::nothing);
     const TWO_PI: u32 = 0x0101_ff48;
     e.map(TWO_PI, 8);
     e.mem.set_f64(TWO_PI, f64::from(std::f32::consts::TAU));
@@ -299,16 +300,11 @@ fn stand_ins(e: &mut Engine) {
     // Teleport data.
     e.register(0x0041_8460, of_list::<R_TELEPORT>);
     e.register(0x0071_7e50, |_, a| ret(a[0] + T_POSITION));
-    e.register(0x0043_a320, at::<T_WORLD>);
     // The land, its height (`(land, point, out)`) and the cell's water height.
     e.register(0x0053_f180, |e, a| {
         let h = e.mem.u32(a[0]);
         e.mem.set_u32(a[2], h);
         Ret::default()
-    });
-    e.register(0x0054_71e0, |e, a| Ret {
-        st0: f64::from_bits(e.mem.u64(a[0] + CELL_WATER)),
-        ..Ret::default()
     });
     // The distance test (`cdecl(position, point, radius)`): out of range (0 or 1) when the x is
     // above the radius; the radius kept.
@@ -345,11 +341,6 @@ fn stand_ins(e: &mut Engine) {
             node = e.mem.u32(node);
         }
         ret(node)
-    });
-    e.register(0x0055_9c30, |e, a| {
-        count::<CLEARS>(e, a);
-        e.mem.set_u32(a[0], 0);
-        Ret::default()
     });
     e.register(0x00ec_658f, |e, a| {
         count::<ATEXITS>(e, a);
@@ -569,6 +560,11 @@ fn reference(e: &mut Engine, d: &mut Draw, vt: u32, markers: &[u32], cells: [u32
         base(e, d, kind)
     };
     e.mem.set_u32(r + R_BASE, b);
+    const CELL_FALLBACK: u32 = 0x18;
+    let fallback = e.mem.alloc(4);
+    e.mem.set_u32(fallback, VT_FN + 4);
+    e.mem.set_u32(r + CELL_FALLBACK, fallback);
+    e.mem.set_u32(r + CELL_FALLBACK + 4, 0);
     e.mem
         .set_u32(r + R_CELL, [cells[0], cells[1], 0][d.next(3) as usize]);
     // The extra list's `ScriptLocals`: none, or ones with an action list.
@@ -802,13 +798,11 @@ fn world(e: &mut Engine, seed: u32, interior: bool) -> World {
         e.mem
             .set_u32(main + CELL_FORM_FLAGS, flags | FORM_PERSISTENT);
     }
-    e.mem.set_u64(
+    e.mem.set_f64(0x0102_31b0, -f64::MAX);
+    e.mem.set_f32(0x0101_5f5c, -f32::MAX);
+    e.mem.set_u32(
         main + CELL_WATER,
-        [
-            0x4024_0000_0000_0001,
-            0xc059_0000_0000_0000,
-            0x7ff0_0000_0000_0001,
-        ][d.next(3) as usize],
+        [0x4120_0000, 0xc2c8_0000, 0x7f80_0001][d.next(3) as usize],
     );
     e.mem.set_u32(
         main + CELL_DETACH,
@@ -868,6 +862,7 @@ impl WalksCase for Diff {
     fn walks_case(self) -> Diff {
         self.family(&CELL_REFS)
             .family(&leaf::LEAVES)
+            .goes_by_address(&[0x0045_18e0, 0x006b_8310])
             // The other families' functions run as their translations or stand in.
             .goes_by_address(&[
                 0x0057_2230,
@@ -1126,7 +1121,7 @@ fn visited_cells_drop() {
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             stand_ins(e);
-            let list = junk(e, 12);
+            let list = e.mem.alloc(12);
             if case.word(0) == 1 {
                 push_node(e, list, 0x0717_0000);
             }

@@ -1134,7 +1134,16 @@ pub fn is_in_combatant_faction(e: &mut Engine, this: Ptr) -> bool {
 /// expelled by the changes, and flag 4 set.
 fn combatant(e: &mut Engine, changes: u32, entry: u32) -> bool {
     let faction = e.mem.u32(entry);
-    (changes == 0 || !e.call(0x0043_7080, &args![changes, faction]).bool())
+    (changes == 0
+        || !typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_7080,
+            crate::cell_refs::reference_updates::extra_faction_changes_get_is_expelled(
+                e,
+                crate::word_as(changes),
+                crate::word_as(faction)
+            )
+        ))
         && typed_call!(
             forms::FAMILY,
             0x0047_d7e0,

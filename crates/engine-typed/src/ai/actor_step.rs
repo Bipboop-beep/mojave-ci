@@ -1289,7 +1289,6 @@ pub fn notice_target(e: &mut Engine, this: u32, force: u8) {
 /// `pActorsGeneratedDetectionEvent` (+0x3dc), its time stamp's age (`00435e00` on its +0x10, a
 /// float), the setting for its life (`011ce558`) and `operator delete` (`00401030`).
 const DETECTION_EVENT: u32 = 0x3dc;
-const STAMP_AGE: u32 = 0x0043_5e00;
 const DETECTION_EVENT_LIFE: u32 = 0x011c_e558;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 
@@ -1303,7 +1302,14 @@ pub fn check_expired_detection_event(e: &mut Engine, this: Ptr) {
     if event == 0 {
         return;
     }
-    let age = e.call(STAMP_AGE, &args![event.wrapping_add(0x10)]).f32();
+    let age = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_5e00,
+        crate::cell_refs::reference_updates::extradataobjects_query(
+            e,
+            crate::word_as(event.wrapping_add(0x10))
+        )
+    );
     let life = setting_float(e, DETECTION_EVENT_LIFE);
     if life < age {
         let event = e.mem.u32(at);

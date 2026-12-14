@@ -19,14 +19,12 @@ const LOWEST_HEIGHT: u32 = 0x0101_5f5c;
 /// path and answers whether water covers it.
 const CELL_WATER_HEIGHT_AT: u32 = 0x0054_7250;
 /// `TESObjectCELL::GetWaterHeight`, a float in ST0.
-const CELL_GET_WATER_HEIGHT: u32 = 0x0054_71e0;
 /// `TESWorldSpace::GetCellFromWorldCoord(position)` and `GetCellFromCellCoord(x, y)`.
 const WORLD_SPACE_CELL_AT_POSITION: u32 = 0x0058_7550;
 pub(super) const WORLD_SPACE_CELL_AT_COORDINATES: u32 = 0x0058_75a0;
 /// A world space's default water height (+0x7c).
 const WORLD_SPACE_WATER_HEIGHT: u32 = 0x7c;
 /// The `TESObjectCELL` function `0045cda0` runs on every loaded cell.
-const CELL_VISIT: u32 = 0x0055_8c90;
 /// An object's held pointer (+0x28) and the word at +4 of what it holds.
 const HELD: u32 = 0x28;
 const HELD_WORD: u32 = 4;
@@ -93,7 +91,14 @@ pub fn water_height(e: &mut Engine, this: Ptr, position: Ptr, cell: Ptr) -> f32 
             if typed_call!(FAMILY, 0x0042_5fd0, frame::cell_is_interior(e, cell)) {
                 return e.mem.f32(LOWEST_HEIGHT);
             }
-            e.call(CELL_GET_WATER_HEIGHT, &args![cell]).f32()
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_71e0,
+                crate::cell_refs::reference_updates::tes_object_cell_get_water_height(
+                    e,
+                    crate::word_as(cell)
+                )
+            )
         } else {
             let interior = e.mem.u32(this.addr().wrapping_add(TES_INTERIOR_CELL));
             if interior != 0 {
@@ -113,7 +118,14 @@ pub fn water_height(e: &mut Engine, this: Ptr, position: Ptr, cell: Ptr) -> f32 
                     world_space_water_height(e, Ptr::new(space))
                 );
             }
-            e.call(CELL_GET_WATER_HEIGHT, &args![cell]).f32()
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_71e0,
+                crate::cell_refs::reference_updates::tes_object_cell_get_water_height(
+                    e,
+                    crate::word_as(cell)
+                )
+            )
         };
         let centre_x = typed_call!(FAMILY, 0x0054_4c30, frame::cell_grid_x(e, cell));
         let centre_y = typed_call!(FAMILY, 0x0054_4c60, frame::cell_grid_y(e, cell));
@@ -153,7 +165,14 @@ pub fn world_space_water_height(e: &mut Engine, this: Ptr) -> f32 {
 pub fn visit_loaded_cells(e: &mut Engine, this: Ptr) {
     let interior = e.mem.u32(this.addr().wrapping_add(TES_INTERIOR_CELL));
     if interior != 0 {
-        e.call(CELL_VISIT, &args![interior]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_8c90,
+            crate::cell_refs::reference_updates::tesobjectcell_invoke_cell_references_2(
+                e,
+                crate::word_as(interior)
+            )
+        );
         return;
     }
     let mut x = 0u32;
@@ -164,7 +183,14 @@ pub fn visit_loaded_cells(e: &mut Engine, this: Ptr) {
             let slot = grid_slot(e, grid, x, y);
             let cell = e.mem.u32(slot);
             if cell != 0 {
-                e.call(CELL_VISIT, &args![cell]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0055_8c90,
+                    crate::cell_refs::reference_updates::tesobjectcell_invoke_cell_references_2(
+                        e,
+                        crate::word_as(cell)
+                    )
+                );
             }
             y = y.wrapping_add(1);
         }

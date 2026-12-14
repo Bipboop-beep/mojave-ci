@@ -655,7 +655,7 @@ pub fn bs_temp_effect_debris_destructor(e: &mut Engine, this: Ptr) {
     let model = e.mem.u32(base + FIELD_1C);
     if model != 0 {
         let loader = e.mem.u32(MODEL_LOADER);
-        e.call(0x0044_5300, &args![loader, model, 0u32, 1u32]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_5300, crate::cell_refs::reference_updates::model_loader_release_model(e, crate::word_as(loader), crate::word_as(model), 0u8, crate::word_as(1u32)); words loader, model, 0u32, 1u32);
     }
     if (engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
@@ -994,7 +994,7 @@ pub fn bs_temp_effect_particle_destructor(e: &mut Engine, this: Ptr) {
     let filename = e.mem.u32(base + FIELD_1C);
     if filename != 0 {
         let loader = e.mem.u32(MODEL_LOADER);
-        e.call(0x0044_5300, &args![loader, filename, 0u32, 1u32]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_5300, crate::cell_refs::reference_updates::model_loader_release_model(e, crate::word_as(loader), crate::word_as(filename), 0u8, crate::word_as(1u32)); words loader, filename, 0u32, 1u32);
     }
     if (engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,

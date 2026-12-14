@@ -5603,7 +5603,10 @@ pub fn fn_00562140(e: &mut Engine, this: Ptr<TESObjectREFR>, buffer: Ptr) {
     {
         return;
     }
-    if fn_00563530(e, this) {
+    if e.inline_helper()
+        .call(0x0056_3530, &engine_core::args![this])
+        .bool()
+    {
         return;
     }
     e.call(0x0056_21f0, &engine_core::args![buffer, 0x1000_0000u32]);

@@ -383,7 +383,6 @@ const RAY_CONSTRUCT: u32 = 0x004a_3c20;
 const MATRIX_ROTATION: u32 = 0x004a_0c90;
 const MAKE_X_ROTATION: u32 = 0x0052_4ac0;
 const MATRIX_MULTIPLY: u32 = 0x0043_f8d0;
-const MATRIX_COLUMN: u32 = 0x0043_9f50;
 const RAY_SET_START: u32 = 0x004a_3da0;
 const HINGE_CREATE_DATA: u32 = 0x00cb_dcb0;
 /// `004b4f00` (unnamed): `thiscall`; the body's transform; `00632b40` (`RET 4`) copies it
@@ -527,7 +526,16 @@ fn aim(e: &mut Engine, this: Ptr, locals: [u32; 5]) {
         .u32();
     let words = e.mem.bytes(result, 0x24);
     e.mem.write(matrix, &words);
-    e.call(MATRIX_COLUMN, &args![matrix, 1u32, direction]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_9f50,
+        crate::cell_refs::reference_updates::multibound_matrix_get_axis(
+            e,
+            crate::word_as(matrix),
+            1u32,
+            crate::word_as(direction)
+        )
+    );
     typed_call!(
         crate::dispatch::FAMILY,
         0x004a_0c10,
@@ -1349,7 +1357,16 @@ fn hinge_and_test(
         0x0046_1130,
         crate::forms::unplaced_members::member_68(e, crate::word_as(own_node))
     );
-    e.call(MATRIX_COLUMN, &args![transform, 1u32, column]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_9f50,
+        crate::cell_refs::reference_updates::multibound_matrix_get_axis(
+            e,
+            crate::word_as(transform),
+            1u32,
+            crate::word_as(column)
+        )
+    );
     let axis = at(0x6f0);
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, axis));
     engine_core::typed_call!(

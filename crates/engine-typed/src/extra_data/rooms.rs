@@ -56,10 +56,6 @@ const GUARDED_REF_DATA_INIT: u32 = 0x0043_0f30;
 const PATROL_DATA_COMPARE: u32 = 0x0067_c720;
 /// `NiPointer<T>::operator=(T*)` (`thiscall(at, object)`).
 const NI_POINTER_ASSIGN: u32 = 0x0066_b0d0;
-/// The master room search's visited set (`NiTMap<TESObjectREFR *, bool>`, 0x10 bytes; its
-/// constructor and destructor body the part 5 file's, [`super::arrays`]): `GetAt(key, &value)` and
-/// `SetAt(key, value)`.
-const VISITED_FIND: u32 = 0x0057_c850;
 
 /// A reference's extra data list (`005d43c0`, in place), a room data's lists and master flag, a
 /// portal's two rooms (`009707f0` and `00420ba0`, in place).
@@ -939,7 +935,16 @@ pub fn find_master_room(e: &mut Engine, this: u32, visited: u32) -> u32 {
             if room == 0 {
                 break;
             }
-            if !e.call(VISITED_FIND, &args![visited, room, seen]).bool() {
+            if !typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_c850,
+                crate::cell_refs::reference_updates::tesobjectrefr_get_slot_2(
+                    e,
+                    crate::word_as(visited),
+                    crate::word_as(room),
+                    crate::word_as(seen)
+                )
+            ) {
                 let seen_value = u32::from(e.mem.u8(seen.addr()));
                 typed_call!(
                     crate::save::FAMILY,

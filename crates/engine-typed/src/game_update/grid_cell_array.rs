@@ -41,7 +41,6 @@ const CELL_ATTACH_TO_WORLD: u32 = 0x0055_2970;
 const CELL_FUNCTION_5535F0: u32 = 0x0055_35f0;
 const LAND_INIT_DISTANT_TEXTURE_BLENDING: u32 = 0x0054_00e0;
 const LAND_FUNCTION_53FA40: u32 = 0x0053_fa40;
-const CELL_FUNCTION_5549D0: u32 = 0x0055_49d0;
 
 /// The grid's side, through its getter as the exe reads it.
 #[inline]
@@ -436,7 +435,7 @@ pub fn fn_004bae20(e: &mut Engine, this: u32, flag: u8) {
             let cell = cell_in(e, slot);
             if cell != 0 && typed_call!(FAMILY, 0x0045_0ff0, super::cells::cell_is_loaded(e, cell))
             {
-                e.call(CELL_FUNCTION_5549D0, &args![cell, u32::from(flag)]);
+                typed_call!(crate::cell_refs::FAMILY, 0x0055_49d0, crate::cell_refs::reference_updates::tesobjectcell_invoke_reference_update_for_flag(e, crate::word_as(cell), crate::word_as(u32::from(flag))); words cell, u32::from(flag));
             }
             y += 1;
         }

@@ -517,7 +517,7 @@ pub fn projectile_pick_auto_water(
     {
         return false;
     }
-    let height = x87_store32(e.call(0x0054_71e0, &args![cell]).f64());
+    let height = x87_store32(typed_call!(crate::cell_refs::FAMILY, 0x0054_71e0, crate::cell_refs::reference_updates::tes_object_cell_get_water_height(e, crate::word_as(cell)); registers cell).f64());
     e.with_stack(0x24, |e, frame| {
         let start = frame.addr();
         let end = start + 0xc;
@@ -2395,7 +2395,7 @@ pub fn fn_009c6160(e: &mut Engine, this: Ptr<Projectile>, _unused_0: u32) {
                 crate::dispatch::lifecycle::set_value_offset(e, crate::word_as(controller), 0u32)
             );
             let height = if cell != 0 {
-                x87_store32(e.call(0x0054_71e0, &args![cell]).f64())
+                x87_store32(typed_call!(crate::cell_refs::FAMILY, 0x0054_71e0, crate::cell_refs::reference_updates::tes_object_cell_get_water_height(e, crate::word_as(cell)); registers cell).f64())
             } else {
                 x87_store32(0.0)
             };
@@ -3716,7 +3716,16 @@ pub fn fn_009beb00(e: &mut Engine, this: Ptr<Projectile>) {
             0x0046_1130,
             crate::forms::unplaced_members::member_68(e, crate::word_as(root))
         );
-        e.call(0x0043_9f50, &args![body, 1u32, velocity]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_9f50,
+            crate::cell_refs::reference_updates::multibound_matrix_get_axis(
+                e,
+                crate::word_as(body),
+                1u32,
+                crate::word_as(velocity)
+            )
+        );
         let speed = to_float(f64::from(typed_call!(
             super::FAMILY,
             0x0096_69c0,
@@ -5799,7 +5808,7 @@ fn add_character_controller(
         return;
     }
     if cell != 0 {
-        let height = to_float(e.call(0x0054_71e0, &args![cell]).f64());
+        let height = to_float(typed_call!(crate::cell_refs::FAMILY, 0x0054_71e0, crate::cell_refs::reference_updates::tes_object_cell_get_water_height(e, crate::word_as(cell)); registers cell).f64());
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0057_b1d0,
@@ -7004,7 +7013,16 @@ pub fn projectile_run_target_pick(e: &mut Engine, this: Ptr<Projectile>) -> bool
             let word = e.mem.u32(rotation + offset);
             e.mem.set_u32(heading + offset, word);
         }
-        e.call(0x0043_9f50, &args![heading, 1u32, direction]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_9f50,
+            crate::cell_refs::reference_updates::multibound_matrix_get_axis(
+                e,
+                crate::word_as(heading),
+                1u32,
+                crate::word_as(direction)
+            )
+        );
         typed_call!(
             crate::dispatch::FAMILY,
             0x004a_0c10,

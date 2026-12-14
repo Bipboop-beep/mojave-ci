@@ -68,7 +68,6 @@ const PLAYER: u32 = 0x011d_ea3c;
 const RUNNING_TOTAL_ADD: u32 = 0x0080_fae0;
 const RUNNING_TOTAL_TAKE: u32 = 0x0080_fc90;
 const CELL_ADD_REFERENCE: u32 = 0x0054_8230;
-const CELL_WATER_HEIGHT: u32 = 0x0054_71e0;
 const CONTROLLER_WORLD: u32 = 0x0062_1ad0;
 const CONTROLLER_SET_POSITION: u32 = 0x0056_20e0;
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
@@ -668,7 +667,7 @@ pub fn fn_00819ca0(e: &mut Engine, this: Ptr) {
         return;
     }
     if cell != 0 && world != 0 {
-        let height = x87_store32(e.call(CELL_WATER_HEIGHT, &args![cell]).f64());
+        let height = x87_store32(typed_call!(crate::cell_refs::FAMILY, 0x0054_71e0, crate::cell_refs::reference_updates::tes_object_cell_get_water_height(e, crate::word_as(cell)); registers cell).f64());
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0057_b1d0,

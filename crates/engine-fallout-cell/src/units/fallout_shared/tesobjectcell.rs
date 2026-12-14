@@ -2009,8 +2009,21 @@ pub fn fn_00543df0(
                 && e.call(FORM_ID_IN_WORLD_SPACE, &args![world, label]).bool()
                 && (with_children != 0 || persistent_flag(e, cell))
         }
-        2 | 4 => !persistent_flag(e, cell) && with_children != 0 && label == fn_005441b0(e, this),
-        3 | 5 => !persistent_flag(e, cell) && label == fn_00544210(e, this),
+        2 | 4 => {
+            !persistent_flag(e, cell)
+                && with_children != 0
+                && label
+                    == e.inline_helper()
+                        .call(0x0054_41b0, &engine_core::args![this])
+                        .u32()
+        }
+        3 | 5 => {
+            !persistent_flag(e, cell)
+                && label
+                    == e.inline_helper()
+                        .call(0x0054_4210, &engine_core::args![this])
+                        .u32()
+        }
         _ => false,
     }
 }
@@ -4251,7 +4264,10 @@ pub fn fn_00547250(e: &mut Engine, this: Ptr<TESObjectCELL>, position: Ptr, heig
         e.mem.set_f32(height.addr(), lowest);
         return false;
     }
-    let water = tes_object_cell_get_water_height(e, this);
+    let water = e
+        .inline_helper()
+        .call(0x0054_71e0, &engine_core::args![this])
+        .f32();
     e.mem.set_f32(height.addr(), water);
     // Locals: the position (3 floats), two 12-byte buffers, and the copy of
     // the reference's rotation the function never reads.

@@ -58,7 +58,6 @@ const RTTI_TES_FORM: u32 = 0x0118_3028;
 const RTTI_TES_OBJECT_REFR: u32 = 0x0118_41cc;
 const RTTI_BHK_RIGID_BODY: u32 = 0x0126_81c0;
 
-const TIME_STAMP_AGE: u32 = 0x0043_5e00;
 const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 const SCALED_EXPLOSION_RADIUS: u32 = 0x0047_7900;
 const FIND_RIGID_BODY_NODE: u32 = 0x004b_5260;
@@ -599,7 +598,7 @@ pub fn threat_linear_velocity(e: &mut Engine, this: Ptr<CombatThreat>, result: P
     let stamp = this
         .byte_add(CombatThreat::cached_velocity_stamp.off)
         .addr();
-    let age = e.call(TIME_STAMP_AGE, &args![stamp]).f64();
+    let age = typed_call!(crate::cell_refs::FAMILY, 0x0043_5e00, crate::cell_refs::reference_updates::extradataobjects_query(e, crate::word_as(stamp)); registers stamp).f64();
     if age < e.mem.f64(AGE_LIMIT) {
         copy_words3(e, cache, result.addr());
         return result;

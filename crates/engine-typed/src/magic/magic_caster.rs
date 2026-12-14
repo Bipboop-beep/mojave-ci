@@ -34,7 +34,6 @@ const DEFAULT_POINT: u32 = 0x011f_426c;
 /// `MagicItem::GetAVEffect` (`this`; 0): the effect setting of the item's actor-value effect.
 const GET_AV_EFFECT: u32 = 0x0040_a300;
 /// `ModelLoader::ReleaseModel` (`ECX` = the loader; model, 0, 1).
-const MODEL_LOADER_RELEASE: u32 = 0x0044_5300;
 /// The `ModelLoader*` global.
 const MODEL_LOADER: u32 = 0x011c_3b3c;
 const MAGIC_NODE_STOP: u32 = 0x004d_ef90;
@@ -440,7 +439,7 @@ pub fn magic_caster_interrupt_cast(e: &mut Engine, this: Ptr) {
         {
             let model = e.vcall(setting.wrapping_add(0x18), 0x14, &[]).u32();
             let loader = e.global::<u32>(MODEL_LOADER);
-            e.call(MODEL_LOADER_RELEASE, &args![loader, model, 0u32, 1u32]);
+            typed_call!(crate::cell_refs::FAMILY, 0x0044_5300, crate::cell_refs::reference_updates::model_loader_release_model(e, crate::word_as(loader), crate::word_as(model), 0u8, crate::word_as(1u32)); words loader, model, 0u32, 1u32);
         }
     }
     e.vcall(this.addr(), 0x40, &args![0u32]);

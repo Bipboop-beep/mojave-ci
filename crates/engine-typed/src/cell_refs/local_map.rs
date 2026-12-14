@@ -226,7 +226,6 @@ const LAND_MIN_MAX_HEIGHT: u32 = 0x0053_f440;
 /// reference of a base form (`thiscall(cell, form, 1)`) and the base form whose reference turns the
 /// picture (`011ca254`).
 const ADJUST_FOR_NORTH: u32 = 0x0055_5b10;
-const FIRST_REFERENCE_OF: u32 = 0x0054_cf20;
 const NORTH_FORM: u32 = 0x011c_a254;
 /// The z angle among a reference's angles.
 const ANGLE_Z: u32 = 8;
@@ -1135,7 +1134,7 @@ pub fn take_interior_local_map_picture(
 /// `product`, copied back.
 fn turn_to_north(e: &mut Engine, this: u32, matrix: u32, north: u32, product: u32) {
     let form = e.global::<u32>(NORTH_FORM);
-    let reference = e.call(FIRST_REFERENCE_OF, &args![this, form, 1u32]).u32();
+    let reference = typed_call!(crate::cell_refs::FAMILY, 0x0054_cf20, crate::cell_refs::reference_updates::tesobjectcell_query_in_order(e, crate::word_as(this), crate::word_as(form), 1u8); words this, form, 1u32).addr();
     let mut angle = 0;
     if reference != 0 {
         let angles = typed_call!(

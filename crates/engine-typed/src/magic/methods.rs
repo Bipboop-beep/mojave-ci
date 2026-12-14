@@ -1401,7 +1401,7 @@ pub fn magic_model_hit_effect_destructor(e: &mut Engine, this: Ptr) {
     if (name != 0) && (e.mem.i8(name) != 0) {
         let loader = e.mem.u32(MODEL_LOADER);
         let name = e.mem.u32(this.byte_add(P_FILENAME).addr());
-        e.call(0x0044_5300, &args![loader, name, 0u32, 1u32]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_5300, crate::cell_refs::reference_updates::model_loader_release_model(e, crate::word_as(loader), crate::word_as(name), 0u8, crate::word_as(1u32)); words loader, name, 0u32, 1u32);
         if e.mem.u8(this.byte_add(B_OWN_PATH).addr()) != 0 {
             let name = e.mem.u32(this.byte_add(P_FILENAME).addr());
             engine_core::typed_call!(

@@ -1017,11 +1017,20 @@ pub fn bgs_decal_manager_issue_decal_occlusion_query(
         let direction = f + DIRECTION;
         let position = f + POSITION;
         let origin = f + ORIGIN;
-        fn_004a0d60(e, decal, Ptr::new(direction));
+        e.inline_helper().call(
+            0x004a_0d60,
+            &engine_core::args![decal, Ptr::<()>::new(direction)],
+        );
         fn_004a0c10(e, Ptr::new(direction));
         let scale = e.global::<f32>(DIRECTION_SCALE);
         e.call(POINT3_SCALE_IN_PLACE, &args![direction, scale]);
-        let copy = fn_004a0d30(e, decal, Ptr::new(origin)).addr();
+        let copy = e
+            .inline_helper()
+            .call(
+                0x004a_0d30,
+                &engine_core::args![decal, Ptr::<()>::new(origin)],
+            )
+            .u32();
         e.call(POINT3_ADD, &args![copy, position, direction]);
 
         let negated = fn_004a0bd0(e, Ptr::new(direction), Ptr::new(f + NEGATED)).addr();
@@ -1892,7 +1901,10 @@ pub fn bgs_decal_manager_add_geometry_decal_recurse(
             let refused = e.with_stack(0x30, |e, frame| {
                 let f = frame.addr();
                 let (entry_origin, offset, squared) = (f, f + 0x0c, f + 0x18);
-                fn_004a0d30(e, Ptr::new(entry), Ptr::new(entry_origin));
+                e.inline_helper().call(
+                    0x004a_0d30,
+                    &engine_core::args![Ptr::<()>::new(entry), Ptr::<()>::new(entry_origin)],
+                );
                 let extent = e.call(DECAL_WIDTH_GETTER, &args![entry]).f32();
                 e.call(POINT3_SUBTRACT, &args![p, offset, entry_origin]);
                 let result = fn_004a1f90(e, Ptr::new(squared), Ptr::new(offset), Ptr::new(offset));

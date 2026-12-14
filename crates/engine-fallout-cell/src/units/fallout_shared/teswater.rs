@@ -2610,7 +2610,14 @@ fn scroll_and_render_noise(
         TESWaterForm::fTexScroll2R,
         TESWaterForm::fTexScroll2G,
     ] {
-        bs_wrap(e, Ptr::new(address_of(water_form, field)), 0.0, 1.0);
+        e.inline_helper().call(
+            0x004e_44f0,
+            &engine_core::args![
+                Ptr::<()>::new(address_of(water_form, field)),
+                0.0f32,
+                1.0f32
+            ],
+        );
     }
 
     // The three scroll rows (four words each from +0x34, +0x44, +0x54 of the
@@ -3453,7 +3460,10 @@ pub fn fn_004e52f0(e: &mut Engine, this: Ptr<TESWaterSystem>, reference: u32) {
         let node = reference_node(e, reference);
         let rotate = e.call(NODE_WORLD_ROTATE, &args![node]).u32();
         copy_words(e, rotate, frame + 0x0c, 9);
-        tes_water_system_remove_placeable_water(e, this, reference, frame, frame + 0x0c);
+        e.inline_helper().call(
+            0x004e_5370,
+            &engine_core::args![this, reference, frame, frame + 0x0c],
+        );
     });
 }
 
@@ -4378,7 +4388,8 @@ pub fn tes_water_system_update_water_sounds(e: &mut Engine, this: Ptr<TESWaterSy
                 }
                 i += 1;
             }
-            fn_004e7530(e, sum, count as f32);
+            e.inline_helper()
+                .call(0x004e_7530, &engine_core::args![sum, count as f32]);
             let position = e.call(PLAYER_POSITION, &args![player]).u32();
             let value = (e.mem.f32(sum) as f64 - e.mem.f32(position) as f64) as f32;
             e.mem.set_f32(sum, value);
@@ -4406,7 +4417,8 @@ pub fn tes_water_system_update_water_sounds(e: &mut Engine, this: Ptr<TESWaterSy
         if fraction as f64 > one {
             fraction = 1.0;
         }
-        fn_004e7560(e, sum);
+        e.inline_helper()
+            .call(0x004e_7560, &engine_core::args![sum]);
         let remaining = one - fraction as f64;
         let radius = e.call(0x004e_7600, &engine_core::args![this.addr()]).u32();
         let distance = (radius as f64 * remaining) as f32;
@@ -4483,10 +4495,16 @@ pub fn tes_water_system_update_water_sounds(e: &mut Engine, this: Ptr<TESWaterSy
                         e.call(WATER_TYPE_SOUND, &args![water_type]).u32()
                     };
                     let water_sound_a = water_sound(e);
-                    let copy = fn_004e75d0(e, water_sound_a, buffer_a);
+                    let copy = e
+                        .inline_helper()
+                        .call(0x004e_75d0, &engine_core::args![water_sound_a, buffer_a])
+                        .u32();
                     let first_word = e.mem.u32(copy + 4);
                     let audio_flags = e.call(SOUND_FLAGS_TO_AUDIO_FLAGS, &args![first_word]).u32();
-                    let copy = fn_004e75d0(e, water_sound_a, buffer_b);
+                    let copy = e
+                        .inline_helper()
+                        .call(0x004e_75d0, &engine_core::args![water_sound_a, buffer_b])
+                        .u32();
                     let second_word = e.mem.u32(copy + 4);
                     let mask = if second_word & 0x40 != 0 {
                         0x07ff_ffff
@@ -4957,7 +4975,8 @@ fn set_silhouette_color(e: &mut Engine, sorter_slot: u32) {
             ],
         );
         let accumulator = pointer_in_slot(e, sorter_slot);
-        fn_004ea880(e, accumulator, value.addr());
+        e.inline_helper()
+            .call(0x004e_a880, &engine_core::args![accumulator, value.addr()]);
     });
 }
 
@@ -5273,7 +5292,13 @@ pub fn tes_water_system_add_ripple(
         e.mem.set_u32(player_point + 4, word);
         e.mem.set_f32(ripple_point, x);
         e.mem.set_f32(ripple_point + 4, y);
-        let separation = fn_004e8880(e, player_point, difference, ripple_point);
+        let separation = e
+            .inline_helper()
+            .call(
+                0x004e_8880,
+                &engine_core::args![player_point, difference, ripple_point],
+            )
+            .u32();
         let distance = e.call(POINT2_LENGTH, &args![separation]).f32();
         let quad_size = setting_float(e, SETTING_WADING_WATER_QUAD_SIZE);
         // Not within the quad size (an unordered distance counts as outside).
@@ -5343,7 +5368,8 @@ pub fn tes_water_system_add_ripple(
         let offset = e
             .call(NI_POINT2_CONSTRUCT, &args![first_offset, half, half])
             .u32();
-        fn_004e88d0(e, ripple_point, offset);
+        e.inline_helper()
+            .call(0x004e_88d0, &engine_core::args![ripple_point, offset]);
         e.call(
             POINT2_ARRAY_APPEND,
             &args![DISPLACEMENT_POINTS_A, ripple_point],
@@ -5352,7 +5378,8 @@ pub fn tes_water_system_add_ripple(
         let offset = e
             .call(NI_POINT2_CONSTRUCT, &args![second_offset, half, half])
             .u32();
-        fn_004e8910(e, ripple_point, offset);
+        e.inline_helper()
+            .call(0x004e_8910, &engine_core::args![ripple_point, offset]);
         e.call(
             POINT2_ARRAY_APPEND,
             &args![DISPLACEMENT_POINTS_B, ripple_point],
@@ -5500,7 +5527,9 @@ fn update_wading_actor(
             item = if memory == 0 {
                 0
             } else {
-                fn_004e8e40(e, Ptr::new(memory)).addr()
+                e.inline_helper()
+                    .call(0x004e_8e40, &engine_core::args![Ptr::<()>::new(memory)])
+                    .u32()
             };
             copy_words(e, actor_position, item + 0x10, 3);
             e.call(MAP_SET_AT, &args![map, actor, item]);
@@ -7679,9 +7708,12 @@ fn finish_group_depth(
         &args![DEPTH_PASS_RESET_STATE, 0u32, 0u32, 0u32],
     );
     fn_004ecb40(e, 1);
-    fn_004ecb10(e, 10);
-    fn_004ecb10(e, 11);
-    fn_004ecb10(e, 12);
+    e.inline_helper()
+        .call(0x004e_cb10, &engine_core::args![10u32]);
+    e.inline_helper()
+        .call(0x004e_cb10, &engine_core::args![11u32]);
+    e.inline_helper()
+        .call(0x004e_cb10, &engine_core::args![12u32]);
     assign_slot(e, camera_slot, 0);
 }
 
@@ -7902,7 +7934,8 @@ pub fn fn_004ecef0(
             0x004e_d110,
             &engine_core::args![projection, projection_source],
         );
-        fn_004ed140(e, view, product, projection);
+        e.inline_helper()
+            .call(0x004e_d140, &engine_core::args![view, product, projection]);
         e.call(D3DX_MATRIX_INVERSE, &args![inverse, 0u32, product]);
         e.call(D3DX_MATRIX_TRANSPOSE, &args![product, inverse]);
         for (i, value) in [plane_a, plane_b, plane_c, plane_d].into_iter().enumerate() {

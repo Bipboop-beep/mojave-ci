@@ -4776,7 +4776,7 @@ fn xd_stand_ins_with(e: &mut Engine, map_step: bool) {
     }
     constructors! {
         0x0043_61e0 => 0x7d, 0x0043_6300 => 0x8a,
-        0x0043_6420 => 0x83, 0x0043_6540 => 0x86, 0x0043_5fa0 => 0x4c,
+        0x0043_6420 => 0x83, 0x0043_6540 => 0x86,
         0x0043_60c0 => 0x4f, 0x0043_6660 => 0x87, 0x0040_ec00 => 0x02,
     }
     xe_stand_ins(e);
@@ -7184,13 +7184,11 @@ const XF_NOTED: &[u32] = &[
     0x0043_8ca0,
     0x0069_dfd0,
     0x0067_dd20,
-    0x004a_4e90,
     0x0048_4e60,
     0x0046_1630,
     0x0067_c6c0,
     0x0058_f210,
     0x004d_93c0,
-    0x0043_a420,
     0x0043_8c10,
     0x0058_9560,
     0x0067_dc80,
@@ -7199,11 +7197,36 @@ const XF_NOTED: &[u32] = &[
     0x0040_37d0,
 ];
 
+/// Give the reference maps one bucket. Its virtual hash and equality slots drive
+/// the existing hit, miss and value cases through the real GetAt traversal.
+fn visited_slots(e: &mut Engine, lookup: fn(&mut Engine, &[u32]) -> Ret) {
+    const HASH: u32 = 0x030f_0100;
+    const EQUAL: u32 = 0x030f_0104;
+    for table in [0x0103_0f6c, 0x0101_59e8] {
+        e.map(table, 12);
+        e.mem.set_u32(table + 4, HASH);
+        e.mem.set_u32(table + 8, EQUAL);
+    }
+    e.register_double(HASH, move |e, a| {
+        let bucket = e.mem.alloc(4);
+        let node = e.mem.alloc(12);
+        e.mem.set_u32(a[0] + 8, bucket);
+        let found = lookup(e, &[a[0], a[1], node + 8]).bool();
+        e.mem.set_u32(bucket, if found { node } else { 0 });
+        e.mem.set_u32(node + 4, a[1]);
+        ret(0)
+    });
+    e.register(EQUAL, |_, a| ret(u32::from(a[1] == a[2])));
+}
+
 /// The stand-ins of the extra data world and these three's: the file, the forms, the log and chunk
 /// adds, the coins.
 fn xf_stand_ins(e: &mut Engine) {
     for &addr in XF_NOTED {
         e.register(addr, noted);
+    }
+    for factory in [0x004a_5040, 0x004a_5100, 0x004a_4f80] {
+        e.register(factory, noted);
     }
     e.register(0x0047_26b0, xf_chunk);
     e.register(0x0047_27f0, xf_chunk_word);
@@ -7233,7 +7256,7 @@ fn xf_stand_ins(e: &mut Engine) {
     // `CheckEnableParentLoop` (`0056aac0`, this family's) runs as itself: its visited set stands
     // in, its answer the byte it writes, a coin.
     e.register(0x0084_d310, nothing);
-    e.register(0x0057_c850, |e, a| {
+    visited_slots(e, |e, a| {
         let seen = xf_draw(e, 2);
         e.mem.set_u8(a[2], seen as u8);
         ret(1)
@@ -7639,6 +7662,7 @@ fn xf_save_list() {
     Diff::new(entry!(0x0041_2970, extra_data::save::save_list(u32)))
         .goes_by_address(BATCH_NATIVES)
         .xf_case()
+        .goes_by_address(&[0x0040_1500])
         .goes_by_address(&[0x0060_ce80])
         .goes_by_address(&[
             0x0040_47f0,
@@ -9605,7 +9629,6 @@ fn xp_stand_ins(e: &mut Engine) {
     for &addr in XP_NOTED {
         e.register(addr, noted);
     }
-    e.register(0x0057_c850, xp_visited_find);
     e.register(0x0067_c720, |e, a| {
         ret((e.mem.u32(a[0]) ^ e.mem.u32(a[1])) & 1)
     });
@@ -9741,6 +9764,7 @@ fn xp_references(e: &mut Engine, d: &mut Draw) -> Vec<u32> {
 /// them (placed or not).
 fn xp_rooms_world(e: &mut Engine, seed: u32) -> (ExtraWorld, Vec<u32>) {
     let w = xd_world(e, seed);
+    visited_slots(e, xp_visited_find);
     e.register(0x0084_d310, xp_visited_insert);
     let mut d = Draw(seed.wrapping_mul(0x6c07_8965) ^ 0x0042_08b0);
     let refs = xp_references(e, &mut d);
@@ -10096,6 +10120,7 @@ impl XpShapes for Diff {
             .setup(|e, case| {
                 let (w, refs) = xp_rooms_world(e, case.word(0));
                 let visited = junk(e, 0x10);
+                e.mem.set_u32(visited, 0x0101_59e8);
                 let n = case.word(1) & 1;
                 e.mem.set_u32(XP_VISITED, n);
                 e.mem.set_u32(XP_VISITED + 4, refs[0]);
@@ -21830,3 +21855,5 @@ fn joined_nodes(e: &mut Engine) {
 mod reference_lifecycle;
 #[path = "typed_cell_refs/reference_streams.rs"]
 mod reference_streams;
+#[path = "typed_cell_refs/reference_updates.rs"]
+mod reference_updates;

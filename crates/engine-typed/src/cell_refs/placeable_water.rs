@@ -65,7 +65,6 @@ const WATER_FILTER_INFO: u32 = 0x0005_0000 | 0xb;
 const QUATERNION_NEW: u32 = 0x0062_40d0;
 const QUATERNION_FROM_NODE: u32 = 0x0056_1500;
 /// The cell's water height (`thiscall(cell)`, `ST0`).
-const CELL_WATER_HEIGHT: u32 = 0x0054_71e0;
 /// The box's half extents: 2048 across (`01018bfc`) and 500 high (`01013d84`), both in `.rdata`,
 /// so the `FLD`/`FSTP dword` that pushes each passes it unchanged; the radius (`011b153c`, in
 /// `.data`, 0.05 in the exe), which the same pair quiets when it is a signalling NaN.
@@ -340,7 +339,7 @@ fn cell_box(e: &mut Engine, ebp: u32, me: u32, world: u32) {
     let y = cell_y.wrapping_shl(CELL_SHIFT).wrapping_add(HALF_CELL);
     e.mem.set_f32(position + 4, to_float(f64::from(y)));
     let cell = parent_cell(e, me);
-    let water_height = e.call(CELL_WATER_HEIGHT, &args![cell]).f64();
+    let water_height = typed_call!(crate::cell_refs::FAMILY, 0x0054_71e0, crate::cell_refs::reference_updates::tes_object_cell_get_water_height(e, crate::word_as(cell)); registers cell).f64();
     let z = x87_sub(water_height, e.global::<f64>(WATER_DEPTH));
     e.mem.set_u32(position + 8, x87_store32(z));
     havok_vector(e, position_vector, position);

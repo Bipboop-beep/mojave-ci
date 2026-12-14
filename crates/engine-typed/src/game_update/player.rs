@@ -2356,7 +2356,16 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
         for (i, word) in (0u32..).zip(words.iter()) {
             e.mem.set_u32(forward.wrapping_add(4 * i), *word);
         }
-        e.call(0x0043_9f50, &args![matrix, 1u32, right]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_9f50,
+            crate::cell_refs::reference_updates::multibound_matrix_get_axis(
+                e,
+                crate::word_as(matrix),
+                1u32,
+                crate::word_as(right)
+            )
+        );
         if e.mem.u32(this.wrapping_add(8)) & 0x10 == 0 {
             e.mem.set_f32(right.wrapping_add(8), 0.0);
             typed_call!(
@@ -2365,7 +2374,16 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                 dispatch::math::normalize(e, Ptr::new(right))
             );
         } else {
-            e.call(0x0043_9f50, &args![matrix, 0u32, forward]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_9f50,
+                crate::cell_refs::reference_updates::multibound_matrix_get_axis(
+                    e,
+                    crate::word_as(matrix),
+                    0u32,
+                    crate::word_as(forward)
+                )
+            );
         }
         let mut grab_flag = false; // -0x1ed
         if e.mem.u32(this.wrapping_add(F_GRAB_TYPE)) == 2 {

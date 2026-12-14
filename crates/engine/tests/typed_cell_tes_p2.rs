@@ -9,6 +9,8 @@
 //! is a mapped page of words the stand-ins answer from: a `fn` item can't capture the setup's
 //! allocations, so the setup writes what they should answer there.
 
+#[path = "typed_ai/locks.rs"]
+mod locks;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -2039,14 +2041,24 @@ fn fn_0045a350_clears_the_preloaded_forms() {
         .assert_same();
 }
 
+fn empty_model_map(e: &mut Engine, loader: u32) {
+    const FIND: u32 = 0x00ff_70f8;
+    let table = vtable_with(e, 12, 8, FIND);
+    let map = e.mem.alloc(4);
+    e.mem.set_u32(map, table);
+    e.mem.set_u32(loader, map);
+    e.register(FIND, zero);
+}
+
 #[test]
 fn fn_0045a5e0_releases_the_model() {
     Diff::new(entry!(0x0045_a5e0, tes_p2::fn_0045a5e0(Ptr, u32)))
         .family(&CELL_REFS)
         .inputs(&[Input::Word])
         .setup(|e, case| {
-            e.register(0x0044_5300, zero);
-            vec![0x1000, case.word(0)]
+            let loader = e.mem.alloc(4);
+            empty_model_map(e, loader);
+            vec![loader, case.word(0)]
         })
         .run()
         .assert_same();
@@ -2542,7 +2554,9 @@ fn fn_0045a520_releases_the_preloaded_models() {
             let this = e.mem.alloc(0xc4);
             e.mem.set_u8(CONTROL + 0x100, u8::from(case.word(0) != 0));
             e.register(0x0040_3df0, |_, _| ret(CONTROL + 0x100));
-            e.register(0x0044_5300, zero);
+            let loader = e.mem.alloc(4);
+            empty_model_map(e, loader);
+            e.set_global(0x011c_3b3c, loader);
             e.register(0x0066_b0d0, store_second_in_first);
             vec![this]
         })
@@ -2768,7 +2782,7 @@ fn fn_0045ac80_empties_the_particle_cache() {
             e.register(0x0045_cec0, zero);
             e.register(0x0066_7120, zero);
             e.register(0x0040_1030, zero);
-            e.register(0x0044_5300, zero);
+            empty_model_map(e, loader);
             vec![this]
         })
         .run()
@@ -2994,6 +3008,14 @@ fn tes_load_game_reads_this_class() {
 fn fn_00459750_finishes_the_buffered_cells() {
     Diff::new(entry!(0x0045_9750, tes_p2::fn_00459750(Ptr<TES>)))
         .family(&CELL_REFS)
+        .goes_by_address(&[
+            0x0054_1ac0,
+            0x0040_fbe0,
+            0x0096_04f0,
+            0x0068_15c0,
+            0x0072_6070,
+            0x0054_1ae0,
+        ])
         .goes_by_address(&[0x0055_9450])
         .goes_by_address(&[0x0043_d4d0])
         .inputs(&[Input::Flag])
@@ -3004,7 +3026,8 @@ fn fn_00459750_finishes_the_buffered_cells() {
             let exterior = e.mem.alloc(0x10);
             e.mem.set_u32(this + 0x38, interior);
             e.mem.set_u32(this + 0x3c, exterior);
-            let cell = e.mem.alloc(0x30);
+            locks::install(e);
+            let cell = e.mem.alloc(0xb4);
             e.mem
                 .set_u8(cell + 0x26, if case.word(0) != 0 { 6 } else { 2 });
             e.mem.set_u32(interior, cell);
@@ -3012,7 +3035,6 @@ fn fn_00459750_finishes_the_buffered_cells() {
             e.mem.set_u32(CONTROL, cell);
             e.mem.set_u32(CONTROL + 0x100, 2);
             e.register(0x0043_d4d0, |_, _| ret(CONTROL + 0x100));
-            e.register(0x0054_ba00, zero);
             e.register(0x0062_8da0, zero);
             e.mem
                 .set_u32(this + 0xc0, if case.word(0) != 0 { 0x1234 } else { 0 });
@@ -3213,7 +3235,7 @@ fn tes_preload_addon_nodes_loads_the_models() {
         e.set_global(0x011c_3b3c, loader);
         e.mem.set_u32(CONTROL + 0x10c, CONTROL + 0x800);
         e.register(0x0044_7080, answer_control_268);
-        e.register(0x0044_5300, zero);
+        empty_model_map(e, loader);
         e.register(0x0044_3d30, zero);
         e.register(0x0068_a830, answer_control_44);
         e.register(0x0040_30d0, zero);

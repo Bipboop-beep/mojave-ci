@@ -47,7 +47,6 @@ const MAP_MARKER_DATA_LOAD: u32 = 0x0043_8ca0;
 const RAGDOLL_DATA_LOAD: u32 = 0x004d_94a0;
 const NAVMESH_PORTAL_LOAD: u32 = 0x0069_dfd0;
 const PACKAGE_EVENT_ACTION_LOAD: u32 = 0x0067_dd20;
-const PRIMITIVE_CREATE: u32 = 0x004a_4e90;
 
 /// A chunk's four letters as the word the file holds.
 const fn tag(name: &[u8; 4]) -> u32 {
@@ -1109,7 +1108,16 @@ fn load_primitive(e: &mut Engine, this: u32, file: u32) {
             typed_call!(FAMILY, 0x0041_4290, records::swap_primitive(e, at));
         }
         let kind = e.mem.u32(at + 0x1c);
-        let primitive = e.call(PRIMITIVE_CREATE, &args![kind, at, at + 0x0c]).u32();
+        let primitive = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_4e90,
+            crate::cell_refs::reference_updates::bgsprimitive_query_point3_scaled(
+                e,
+                crate::word_as(kind),
+                crate::word_as(at),
+                crate::word_as(at + 0x0c)
+            )
+        );
         if primitive != 0 {
             typed_call!(
                 FAMILY,

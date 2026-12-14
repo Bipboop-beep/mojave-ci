@@ -931,7 +931,7 @@ pub fn magic_caster_find_targets(
         {
             let model = e.vcall(av_setting.wrapping_add(0x18), 0x14, &[]).u32();
             let loader = e.global::<u32>(0x011c_3b3c);
-            e.call(0x0044_5300, &args![loader, model, 0u32, 1u32]);
+            typed_call!(crate::cell_refs::FAMILY, 0x0044_5300, crate::cell_refs::reference_updates::model_loader_release_model(e, crate::word_as(loader), crate::word_as(model), 0u8, crate::word_as(1u32)); words loader, model, 0u32, 1u32);
         }
         e.vcall(this.addr(), 0x40, &args![0u32]);
         e.vcall(this.addr(), 0x48, &args![0u32]);

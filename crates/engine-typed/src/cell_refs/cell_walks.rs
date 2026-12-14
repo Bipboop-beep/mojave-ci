@@ -75,11 +75,9 @@ const COC_MARKER_244: u32 = 0x011c_a244;
 const COC_MARKER_248: u32 = 0x011c_a248;
 const FORM_TYPE_COC_FALLBACK: u8 = 0x20;
 const TELEPORT_POSITION: u32 = 0x0071_7e50;
-const TELEPORT_WORLD_SPACE: u32 = 0x0043_a320;
 /// The cell's land, the land's height at a point (`thiscall(land, point, out)`) and the cell's
 /// water height (`ST0`).
 const LAND_HEIGHT: u32 = 0x0053_f180;
-const CELL_WATER_HEIGHT: u32 = 0x0054_71e0;
 /// A point's z, and a vector's size.
 const POINT_Z: u32 = 8;
 const VECTOR_SIZE: u32 = 12;
@@ -100,7 +98,6 @@ const WALK_BEST_POSITION: u32 = 0x011c_a1ec;
 const WALK_BEST_ROOM: u32 = 0x0118_b6f4;
 const ORIGIN: u32 = 0x011f_426c;
 const LIST_ADD: u32 = 0x0055_97d0;
-const LIST_CLEAR: u32 = 0x0055_9c30;
 /// The world space's own walk (`thiscall(world, point_a, limit_a, point_b, limit_b, callback,
 /// context)`).
 const WORLD_SPACE_WALK: u32 = 0x0058_85f0;
@@ -421,7 +418,7 @@ fn raise_to_ground(e: &mut Engine, cell: u32, land: u32, out: u32) {
     e.with_stack(4, |e, height| {
         e.mem.set_f32(height.addr(), 0.0);
         e.call(LAND_HEIGHT, &args![land, out, height]);
-        let water = f32::from_bits(x87_store32(e.call(CELL_WATER_HEIGHT, &args![cell]).f64()));
+        let water = f32::from_bits(x87_store32(typed_call!(crate::cell_refs::FAMILY, 0x0054_71e0, crate::cell_refs::reference_updates::tes_object_cell_get_water_height(e, crate::word_as(cell)); registers cell).f64()));
         if e.mem.f32(height.addr()) < water {
             e.mem.set_f32(height.addr(), water);
         }
@@ -533,7 +530,14 @@ pub fn references_in_range_through_doors(
         });
     }
     if e.global::<u32>(WALK_DEPTH) == 0 {
-        e.call(LIST_CLEAR, &args![WALK_VISITED]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_9c30,
+            crate::cell_refs::reference_updates::remove_all_update_m_ui_count(
+                e,
+                crate::word_as(WALK_VISITED)
+            )
+        );
         let world = e.global::<u32>(WALK_BEST_WORLD);
         if !found && world != 0 {
             let room = pushed(e.global::<f32>(WALK_BEST_ROOM));
@@ -578,7 +582,14 @@ fn note_door(e: &mut Engine, item: u32, ranges: Ranges, doors: u32) {
     if teleport == 0 {
         return;
     }
-    let world = e.call(TELEPORT_WORLD_SPACE, &args![teleport]).u32();
+    let world = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_a320,
+        crate::cell_refs::reference_updates::door_teleport_data_get_teleport_world_space(
+            e,
+            crate::word_as(teleport)
+        )
+    );
     let mut target = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_a2b0,

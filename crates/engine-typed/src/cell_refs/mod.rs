@@ -82,6 +82,7 @@ pub mod queue;
 pub mod records;
 pub mod reference_lifecycle;
 pub mod reference_streams;
+pub mod reference_updates;
 pub mod refr_animation;
 pub mod refr_lifecycle;
 pub mod refr_members;
@@ -464,6 +465,7 @@ entry!(0x008d_0360, answers_true(u32) -> bool),
     all.extend(records::funcs());
     all.extend(reference_lifecycle::funcs());
     all.extend(reference_streams::funcs());
+    all.extend(reference_updates::funcs());
     all
 }
 

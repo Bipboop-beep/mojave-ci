@@ -136,7 +136,6 @@ const EXTRA_SET_PACKAGE_TARGET: u32 = 0x0041_cab0;
 const EXTRA_SCRIPT_LOCALS: u32 = 0x0041_8830;
 const SCRIPT_RUN: u32 = 0x005a_c1e0;
 const IS_AN_OWNER: u32 = 0x0057_85e0;
-const TELEPORT_WORLD_SPACE: u32 = 0x0043_a320;
 
 // Typed from 009137b0
 /// The `NiTMap<LowProcess*, LP_LOCK_DATA>` constructor: its base's ([`lock_map_base_construct`]),
@@ -935,10 +934,18 @@ pub fn lock_door(e: &mut Engine, door: Ptr, actor: Ptr) -> bool {
         )
     );
     let flag = teleport != 0
-        && (e.call(TELEPORT_WORLD_SPACE, &args![teleport]).u32() != 0 || {
-            let cell = e.mem.u32(actor.wrapping_add(0x40));
-            cell == 0 || e.mem.u8(cell.wrapping_add(0x24)) & 1 == 0
-        });
+        && (typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_a320,
+            crate::cell_refs::reference_updates::door_teleport_data_get_teleport_world_space(
+                e,
+                crate::word_as(teleport)
+            )
+        ) != 0
+            || {
+                let cell = e.mem.u32(actor.wrapping_add(0x40));
+                cell == 0 || e.mem.u8(cell.wrapping_add(0x24)) & 1 == 0
+            });
     if e.call(IS_AN_OWNER, &args![door, actor, u32::from(flag)])
         .bool()
         && typed_call!(

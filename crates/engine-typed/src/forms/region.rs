@@ -217,9 +217,7 @@ const DATA_OBJECT_JUNK_CHUNK: u32 = 0x4a4f_4452;
 const DATA_OBJECT_TYPE_CHUNK: u32 = 0x544f_4452;
 const GET_CELL: u32 = 0x0046_1bc0;
 const TEXTURE_AT_POINT: u32 = 0x0053_a5e0;
-const WATER_HEIGHT: u32 = 0x0054_71e0;
 const LAND_HEIGHT: u32 = 0x0053_f180;
-const LAND_VECTORS: u32 = 0x0053_d2e0;
 const DENSITY_SLOT: u32 = 0x180;
 const LOWER_SLOPE_SLOT: u32 = 0x198;
 const UPPER_SLOPE_SLOT: u32 = 0x19c;
@@ -345,7 +343,7 @@ fn grass_chance<R: Real>(e: &mut Engine, this: Ptr, point: Ptr, world: u32, scal
         }
         let grass = e.mem.u32(this.byte_add(OBJECT).addr());
         let distance = R::narrow(f64::from(e.vcall(grass, WATER_DISTANCE_SLOT, &[]).u16()));
-        let water = R::load(x87_store32(e.call(WATER_HEIGHT, &args![cell]).f64()));
+        let water = R::load(x87_store32(typed_call!(crate::cell_refs::FAMILY, 0x0054_71e0, crate::cell_refs::reference_updates::tes_object_cell_get_water_height(e, crate::word_as(cell)); registers cell).f64()));
         let land = engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0054_6fb0,
@@ -403,10 +401,7 @@ fn grass_chance<R: Real>(e: &mut Engine, this: Ptr, point: Ptr, world: u32, scal
             )
         )
         .addr();
-        if e.call(
-            LAND_VECTORS,
-            &args![land, point, frame, frame.byte_add(VECTOR_SIZE)],
-        )
+        if typed_call!(crate::cell_refs::FAMILY, 0x0053_d2e0, crate::cell_refs::reference_updates::tesland_test_coord_data_size(e, crate::word_as(land), crate::word_as(point), crate::word_as(frame), crate::word_as(frame.byte_add(VECTOR_SIZE))); registers land, point, frame, frame.byte_add(VECTOR_SIZE))
         .u8()
             != 0
         {

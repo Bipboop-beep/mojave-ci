@@ -450,7 +450,14 @@ pub fn voice_update(
         ai_queries::queries::word_at_40(e, this)
     );
     if cell != 0 {
-        e.call(0x0054_baf0, &args![cell]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_baf0,
+            crate::cell_refs::reference_updates::tesobjectcell_invoke_extra_list_get_entry_29(
+                e,
+                crate::word_as(cell)
+            )
+        );
     }
     e.vcall(this, 0x178, &[]);
 }

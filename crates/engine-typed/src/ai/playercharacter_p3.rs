@@ -180,8 +180,6 @@ const MESSAGE_DURATION: u32 = 0x0101_62c0;
 
 const PERK_ENTRY_COMPARE: u32 = 0x005e_b550;
 
-const MAP_LOOKUP: u32 = 0x0057_c850;
-
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
 
 const PICKER_SET_BYTE_10: u32 = 0x0063_2d20;
@@ -203,7 +201,16 @@ pub fn fn_00962810(e: &mut Engine, this: Ptr<PlayerCharacter>, form: Ptr) -> u8 
         e.mem.set_u8(found.addr(), 0xff);
         if form.addr() != 0 {
             let key = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form));
-            e.call(MAP_LOOKUP, &args![this.addr() + 0x854, key, found]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_c850,
+                crate::cell_refs::reference_updates::tesobjectrefr_get_slot_2(
+                    e,
+                    crate::word_as(this.addr() + 0x854),
+                    crate::word_as(key),
+                    crate::word_as(found)
+                )
+            );
         }
         e.mem.u8(found.addr())
     })
@@ -2680,8 +2687,6 @@ const ARC_SINE: u32 = 0x004b_5530;
 
 const PROJECTILE_LINE_OF_SIGHT: u32 = 0x009a_6e90;
 
-const MATRIX_READ_COLUMN: u32 = 0x0043_9f50;
-
 const WEAPON_PROJECTILE_COUNT: u32 = 0x0052_5b20;
 
 const VATS_JITTER_UPPER_SETTING: u32 = 0x011c_f438;
@@ -3358,9 +3363,15 @@ fn aim_offsets_in_frame(
         if !in_vats_target {
             let column = f.at(0xffff_fef8);
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, column));
-            e.call(
-                MATRIX_READ_COLUMN,
-                &args![WOBBLE_RESULT_MATRIX, 1u32, column],
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_9f50,
+                crate::cell_refs::reference_updates::multibound_matrix_get_axis(
+                    e,
+                    crate::word_as(WOBBLE_RESULT_MATRIX),
+                    1u32,
+                    crate::word_as(column)
+                )
             );
             let angle = typed_call!(crate::forms::FAMILY, 0x004b_13c0, crate::forms::operations::get_z_angle_from_vector(e, crate::word_as(column)); registers column).f64();
             heading_delta = to_float(angle + f64::from(heading_delta));

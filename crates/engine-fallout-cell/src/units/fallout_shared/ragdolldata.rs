@@ -227,7 +227,13 @@ pub fn rag_doll_data_update_reference_from_data(
             if e.vcall(reference.addr(), 0x100, &[]).bool() {
                 e.call(ACTOR_PREPARE, &args![this, reference]);
             }
-            clean = fn_004d9dc0(e, this, Ptr::new(object), placed);
+            clean = e
+                .inline_helper()
+                .call(
+                    0x004d_9dc0,
+                    &engine_core::args![this, Ptr::<()>::new(object), placed],
+                )
+                .u8();
             if root != 0 {
                 let position = e.vcall(reference.addr(), 0x1f4, &[]).u32();
                 let node = e.call(NODE_43C490, &args![root]).u32();

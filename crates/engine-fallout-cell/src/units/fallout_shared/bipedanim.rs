@@ -1387,7 +1387,8 @@ pub fn fn_004abad0(e: &mut Engine, this: Ptr<BipedAnim>, form: Ptr, item: Ptr, s
                         &engine_core::args![this, index, 1u8, Ptr::<()>::NULL],
                     );
                 } else {
-                    fn_004aaf90(e, this, current);
+                    e.inline_helper()
+                        .call(0x004a_af90, &engine_core::args![this, current]);
                 }
             }
         }

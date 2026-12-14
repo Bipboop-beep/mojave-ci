@@ -752,7 +752,8 @@ pub fn tes_object_cell_detach(e: &mut Engine, this: Ptr<TESObjectCELL>, detach_h
             e.call(SCENE_ATTACH_EXTERIOR, &args![scene, this]);
         }
         if detach_havok {
-            fn_00553700(e, this);
+            e.inline_helper()
+                .call(0x0055_3700, &engine_core::args![this]);
         }
         e.call(CELL_SET_ADDON_NODES_ATTACHED, &args![this, 0u32]);
         let node = e.call(CELL_LOAD_3D, &args![this]).u32();
@@ -2152,7 +2153,7 @@ pub fn fn_00554960(e: &mut Engine, this: Ptr<TESObjectCELL>, flag: u8) {
 /// Walks the list at `+0xac` of the cell; stops at the first node without an
 /// item and calls `00577390(item, flag)` on every item before it.
 pub fn fn_005549d0(e: &mut Engine, this: Ptr<TESObjectCELL>, flag: u8) {
-    let mut node = this.addr() + CELL_LIST_AC;
+    let mut node = this.addr().wrapping_add(CELL_LIST_AC);
     while node != 0 {
         let item = node_item(e, Ptr::new(node));
         if item.is_null() {

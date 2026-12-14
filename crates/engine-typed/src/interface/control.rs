@@ -293,7 +293,11 @@ fn component_audio_level_slider(
     if component_menu_exists_with_flag(e, ARGUMENT) {
         let ratio = component_slider_ratio(e, option);
         let value = component_range_value(min, max, ratio);
-        e.call(0x0045_04f0, &engine_core::args![index, value]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_04f0,
+            crate::cell_refs::reference_updates::tes_set_record_2(e, index, value)
+        );
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x004e_d780,

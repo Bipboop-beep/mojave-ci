@@ -2749,7 +2749,10 @@ pub fn fn_00568480(e: &mut Engine, this: Ptr<TESObjectREFR>) {
 /// rotation about z (`00430830` + 8), summed in `double` and rounded to
 /// `float` as the exe does.
 fn marker_heading(e: &mut Engine, this: u32, entry: u32) -> f32 {
-    let own = fn_00568650(e, Ptr::new(entry));
+    let own = e
+        .inline_helper()
+        .call(0x0056_8650, &engine_core::args![Ptr::<()>::new(entry)])
+        .f32();
     let rotation = e.call(ROTATION_OF, &args![this]).u32();
     (f64::from(e.mem.f32(rotation + 8)) + f64::from(own)) as f32
 }
