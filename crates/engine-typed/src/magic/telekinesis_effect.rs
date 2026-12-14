@@ -863,7 +863,7 @@ pub fn tk_let_go(e: &mut Engine, this: Ptr) {
             )
         );
         let mass = x87_store32(engine_core::typed_call!(crate::forms::FAMILY, 0x004b_5400, crate::forms::methods::globalfunc_query_body_of_object(e, crate::word_as(reference)); registers reference).f64());
-        e.call(0x005d_bf20, &args![local(0x80), mass]);
+        typed_call!(crate::scripts::FAMILY, 0x005d_bf20, crate::scripts::command_queries::axis_vector(e, crate::word_as(local(0x80)), crate::word_as(mass)));
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x0062_7920,

@@ -209,7 +209,7 @@ fn world_with_scripts(e: &mut Engine) {
             0x004f_b090,
             0x0052_6eb0,
             0x0055_a2d0,
-            0x005e_0200,
+            0x005e_0830,
             0x0065_19f0,
             0x0066_29f0,
             0x0066_4940,

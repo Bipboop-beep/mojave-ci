@@ -1662,7 +1662,11 @@ pub fn fn_007073d0(e: &mut Engine, name: u32, dest: u32) -> bool {
                 crate::cell_refs::operations::modelloader_read_global_5(e)
             )
             .addr();
-            setting = e.call(0x005e_02b0, &args![owner, buffer]).u32();
+            setting = typed_call!(
+                crate::scripts::FAMILY,
+                0x005e_02b0,
+                crate::scripts::command_queries::find_entry(e, crate::word_as(owner), buffer)
+            );
         }
         if setting == 0 {
             return false;

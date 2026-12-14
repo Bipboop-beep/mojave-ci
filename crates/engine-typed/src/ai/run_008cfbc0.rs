@@ -487,7 +487,7 @@ pub fn push(
             );
             e.call(0x0062_aea0, &args![along]);
             let impulse = local(0x50);
-            e.call(0x005d_bf20, &args![impulse, x87_quiet_bits(speed)]);
+            typed_call!(crate::scripts::FAMILY, 0x005d_bf20, crate::scripts::command_queries::axis_vector(e, crate::word_as(impulse), crate::word_as(x87_quiet_bits(speed))));
             typed_call!(
                 crate::havok::FAMILY,
                 0x0062_7920,

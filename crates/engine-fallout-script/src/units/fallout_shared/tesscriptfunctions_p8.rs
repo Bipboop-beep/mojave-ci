@@ -807,7 +807,7 @@ pub fn fn_005dbe40(e: &mut Engine, this: Ptr, mask: u32) -> bool {
 pub fn fn_005dbe60(e: &mut Engine, this: Ptr, output: Ptr) {
     e.with_stack(16, |e, result| {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, result));
-        fn_005dbec0(e, this, result);
+        e.call(0x005d_bec0, &args![this, result]);
         e.call(VECTOR_STORE_THREE, &args![output, result]);
     });
 }
@@ -819,7 +819,7 @@ pub fn fn_005dbe60(e: &mut Engine, this: Ptr, output: Ptr) {
 pub fn fn_005dbec0(e: &mut Engine, this: Ptr, output: Ptr) {
     e.with_stack(16, |e, weight| {
         let t = e.mem.f32(this.addr() + 0x40);
-        fn_005dbf20(e, weight, t);
+        e.call(0x005d_bf20, &args![weight, t]);
         const SECOND_VECTOR: u32 = 0x10;
         e.inline_helper().call(
             0x005d_bf70,

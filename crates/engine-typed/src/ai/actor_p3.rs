@@ -16872,8 +16872,6 @@ const PICK_SLOT_C8: u32 = 0xc8;
 const PICK_DATA_GET_RIGID_BODY: u32 = 0x00c6_6fd0;
 /// `0062aea0`: thiscall, constructs a structure.
 const OBJECT_CONSTRUCT_62AEA0: u32 = 0x0062_aea0;
-/// `005dbf20`: thiscall on a structure, takes a `float`.
-const OBJECT_FN_5DBF20: u32 = 0x005d_bf20;
 /// `GetTickCount` (the import slot).
 const IMPORT_GET_TICK_COUNT: u32 = 0x00fd_f060;
 /// Deadline (a tick count) before which the combat dialogue is not started
@@ -19092,7 +19090,11 @@ fn hit_me_ragdoll_impulse(e: &mut Engine, s: &mut HitMe, ready: bool) {
             .into_ret()
             .u32();
     }
-    e.call(OBJECT_FN_5DBF20, &args![strength, impulse as f32]);
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_bf20,
+        crate::scripts::command_queries::axis_vector(e, crate::word_as(strength), impulse as f32)
+    );
     typed_call!(
         havok::FAMILY,
         0x0062_7920,

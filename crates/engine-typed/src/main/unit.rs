@@ -746,14 +746,22 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         0x0087_7950,
         crate::main_unit::main_p2::fn_00877950(e)
     );
-    e.call(0x005e_0200, &args![key_owner, 0x0108_2990u32]);
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005e_0200,
+        crate::scripts::command_queries::guarded_step(e, crate::word_as(key_owner), 0x0108_2990)
+    );
     let object = typed_call!(
         crate::cell_refs::FAMILY,
         0x0044_f560,
         crate::cell_refs::operations::modelloader_read_global_5(e)
     )
     .addr();
-    e.call(0x005e_0200, &args![object, path]);
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005e_0200,
+        crate::scripts::command_queries::guarded_step(e, crate::word_as(object), path)
+    );
     let source = typed_call!(
         crate::cell_refs::FAMILY,
         0x004d_c110,
@@ -786,7 +794,11 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         crate::forms::operations::ini_pref_setting_collection_read_global(e)
     )
     .addr();
-    e.call(0x005e_0200, &args![object, path]);
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005e_0200,
+        crate::scripts::command_queries::guarded_step(e, crate::word_as(object), path)
+    );
     let source = typed_call!(
         crate::cell_refs::FAMILY,
         0x004d_c110,
@@ -819,14 +831,22 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         crate::game_update::tes_settings::renderer_collection(e)
     )
     .addr();
-    e.call(0x005e_0200, &args![object, path]);
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005e_0200,
+        crate::scripts::command_queries::guarded_step(e, crate::word_as(object), path)
+    );
     let object = typed_call!(
         crate::forms::FAMILY,
         0x004d_e490,
         crate::forms::operations::ini_pref_setting_collection_read_global(e)
     )
     .addr();
-    e.call(0x005e_0200, &args![object, path]);
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005e_0200,
+        crate::scripts::command_queries::guarded_step(e, crate::word_as(object), path)
+    );
     raise_single_processor_count(e);
 
     jip_custom_ini(e);

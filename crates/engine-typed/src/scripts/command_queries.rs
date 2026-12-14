@@ -2,6 +2,7 @@
 use super::commands::{
     cast_to_actor, console_print, echo_enabled, on_off, parse, player, ScriptArgs,
 };
+use super::run::{list_is_empty, list_item as node_item};
 use engine_core::prelude::*;
 struct LocalMapFrame {
     node: u32,
@@ -89,7 +90,6 @@ const FALLOFF_MAX_ANGLE: u32 = 0x0102_49d8;
 const FALLOUT_INI_NAME: u32 = 0x011a_2ff0;
 const FALLOUT_PREFS_INI_NAME: u32 = 0x011a_2ff8;
 const FILE_FIND_FORM: u32 = 0x0047_34d0;
-const FILE_GET_THREAD_SAFE_FILE: u32 = 0x0047_39b0;
 const FLAG_011CAE47: u32 = 0x011c_ae47;
 const FLAG_SET_BY_LOOP: u32 = 0x0010_0000;
 const FLOAT_FN_004B5510: u32 = 0x004b_5510;
@@ -98,7 +98,6 @@ const FLOAT_MINUS_ONE: u32 = 0x0101_2054;
 const FN_004818E0: u32 = 0x0048_18e0;
 const FN_00482090: u32 = 0x0048_2090;
 const FN_004821A0: u32 = 0x0048_21a0;
-const FN_004A5FF0: u32 = 0x004a_5ff0;
 const FN_004A8BB0: u32 = 0x004a_8bb0;
 const FN_004CBA70: u32 = 0x004c_ba70;
 const FN_00575400: u32 = 0x0057_5400;
@@ -209,7 +208,6 @@ const MSG_TOGGLING_WATER: u32 = 0x0103_9ed8;
 const MSG_VIEWER_NEEDS_REFERENCE: u32 = 0x0103_9dd0;
 const MSG_VIEWER_NODE_WITHOUT_CHILDREN: u32 = 0x0103_9e08;
 const NI_ALLOC_SHORTS: u32 = 0x00aa_1070;
-const NI_AV_OBJECT_ATTACH_PROPERTY: u32 = 0x0043_9410;
 const NI_COLOR_A_CONSTRUCT: u32 = 0x0041_4430;
 const NI_COLOR_A_ZERO_CONSTRUCT: u32 = 0x004a_7800;
 const NI_MATRIX_FROM_Z_ANGLE: u32 = 0x004a_0c90;
@@ -219,7 +217,6 @@ const NI_POINTER_DESTRUCT: u32 = 0x0045_cec0;
 const NI_TEXTURING_PROPERTY_CONSTRUCT: u32 = 0x00a6_aa40;
 const NI_TRI_SHAPE_CONSTRUCT: u32 = 0x00a7_4410;
 const NODE_ATTACH_CHILD_SLOT: u32 = 0xdc;
-const NODE_SET_LOCAL_ROTATE: u32 = 0x0043_fa80;
 const NODE_SET_LOCAL_TRANSLATE_XYZ: u32 = 0x004b_c1f0;
 const OBJECT_011DE29C: u32 = 0x011d_e29c;
 const OBJECT_ACTION_005F64F0: u32 = 0x005f_64f0;
@@ -272,7 +269,6 @@ const RTTI_BGS_TALKING_ACTIVATOR: u32 = 0x0118_9e04;
 const RTTI_TES_BOUND_OBJECT: u32 = 0x0118_3108;
 const RTTI_TES_OBJECT_REFR: u32 = 0x0118_41cc;
 const SCENE_GRAPH_CALLBACK: u32 = 0x004d_78c0;
-const SCENE_GRAPH_WINDOW_ADD_OBJECT: u32 = 0x004d_64c0;
 const SCENE_GRAPH_WINDOW_FILL: u32 = 0x004d_65a0;
 const SEEN_DATA_DRAW_SLOT: u32 = 0x4;
 const SETTING_GRIDS_TO_LOAD: u32 = 0x011c_63cc;
@@ -516,10 +512,6 @@ pub(crate) fn list_append(e: &mut Engine, list: Ptr, element: u32) {
         e.mem.set_u32(cell.addr(), element);
         e.call(LIST_APPEND, &args![list, cell]);
     });
-}
-
-pub(crate) fn list_is_empty(e: &mut Engine, node: u32) -> bool {
-    typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node))
 }
 
 fn local_map_tile(e: &mut Engine, frame: &LocalMapFrame, index: i32) {
@@ -819,7 +811,15 @@ fn local_map_tile(e: &mut Engine, frame: &LocalMapFrame, index: i32) {
             crate::forms::region::set_base_clamp_mode(e, crate::word_as(property), 0u32)
         );
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0053_3fb0, crate::cell_refs::tesland::fn_00533fb0(e, crate::word_as(property), crate::word_as(2u32)); words property, 2u32);
-        e.call(NI_AV_OBJECT_ATTACH_PROPERTY, &args![shape, property]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_9410,
+            crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(
+                e,
+                crate::word_as(shape),
+                crate::word_as(property)
+            )
+        );
         engine_core::typed_call!(
             crate::scene::FAMILY,
             0x0066_b0d0,
@@ -1023,11 +1023,6 @@ fn new_scene_graph_window(e: &mut Engine, inputs: impl FnOnce(&mut Engine) -> (u
 
 pub(crate) fn ni_pointer_get(e: &mut Engine, slot: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot))
-}
-
-pub(crate) fn node_item(e: &mut Engine, node: u32) -> u32 {
-    let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-    e.mem.u32(slot)
 }
 
 fn parse_locals<const N: usize>(e: &mut Engine, a: ScriptArgs, init: [u32; N]) -> (bool, [u32; N]) {
@@ -1369,7 +1364,12 @@ fn reload_form_from_file(e: &mut Engine, form: u32) -> bool {
     if file == 0 {
         return false;
     }
-    let file = e.call(FILE_GET_THREAD_SAFE_FILE, &args![file]).u32();
+    let file = typed_call!(
+        crate::forms::FAMILY,
+        0x0047_39b0,
+        crate::forms::file_records::tes_file_get_thread_safe_file(e, crate::word_as(file))
+    )
+    .addr();
     engine_core::typed_call!(crate::forms::FAMILY, 0x0047_0c70, crate::forms::operations::tes_file_open_tes(e, crate::word_as(file), 0u32, 0u8); words file, 0u32, 0u32);
     e.call(FILE_FIND_FORM, &args![file, form]);
     e.vcall(form, 0x18, &args![]);
@@ -1378,7 +1378,16 @@ fn reload_form_from_file(e: &mut Engine, form: u32) -> bool {
 }
 
 fn scene_graph_add(e: &mut Engine, window: u32, object: u32, title: u32) {
-    e.call(SCENE_GRAPH_WINDOW_ADD_OBJECT, &args![window, object, title]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x004d_64c0,
+        crate::forms::file_records::tvm_setimagelist_update_item_text(
+            e,
+            crate::word_as(window),
+            object,
+            title
+        )
+    );
 }
 
 fn set_interface_object_word(e: &mut Engine, value: u32) {
@@ -2760,7 +2769,15 @@ pub fn toggle_seen_data(e: &mut Engine) -> bool {
                     let identity = e.mem.bytes(MATRIX_011A9448, 36);
                     e.mem.write(matrix.addr(), &identity);
                     e.call(NI_MATRIX_FROM_Z_ANGLE, &args![matrix, angle]);
-                    e.call(NODE_SET_LOCAL_ROTATE, &args![node, matrix]);
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0043_fa80,
+                        crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+                            e,
+                            crate::word_as(node),
+                            matrix
+                        )
+                    );
                 });
             }
         }
@@ -2964,7 +2981,15 @@ pub fn script_test_local_map(e: &mut Engine, a: ScriptArgs) -> bool {
         );
         let angle = (f64::from(e.mem.f32(data + 8)) + north) as f32;
         e.call(NI_MATRIX_FROM_Z_ANGLE, &args![matrix, angle]);
-        e.call(NODE_SET_LOCAL_ROTATE, &args![triangle, matrix]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_fa80,
+            crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+                e,
+                crate::word_as(triangle),
+                matrix
+            )
+        );
     });
     e.vcall(node, NODE_ATTACH_CHILD_SLOT, &args![triangle, 1u32]);
     engine_core::typed_call!(
@@ -3926,8 +3951,7 @@ pub fn create_marker(e: &mut Engine, a: ScriptArgs) -> bool {
                 });
                 let block = engine_core::typed_call!(crate::crt::FAMILY, 0x00aa_13e0, crate::crt::ni_file::allocate(e, 0xfcu32));
                 let created = if block != 0 {
-                    e.call(FN_004A5FF0, &args![block, position, point, matrix])
-                        .u32()
+                    typed_call!(crate::cell_refs::FAMILY, 0x004a_5ff0, crate::cell_refs::reference_lifecycle::ni_object_construct(e, crate::word_as(block), crate::word_as(position), crate::word_as(point), matrix)).addr()
                 } else {
                     0
                 };

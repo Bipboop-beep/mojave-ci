@@ -39,9 +39,6 @@ const VECTOR_DOT: u32 = 0x0062_b0a0;
 const VECTOR_LENGTH_SQUARED: u32 = 0x0063_0100;
 const VECTOR_LENGTH: u32 = 0x0063_0b40;
 const VECTOR_COPY: u32 = 0x004a_3f10;
-/// `hkSimdReal`'s constructor from a float, its float, and its value in all four lanes
-/// (`thiscall(this, out)`; answers `out`).
-const SIMD_REAL_CONSTRUCT: u32 = 0x005d_bf20;
 const SHAPE_MATERIAL: u32 = 0x0062_05a0;
 /// An `hkpRigidBody`'s transform, and its `bhkRigidBody` (`cdecl`).
 const BODY_TRANSFORM: u32 = 0x004b_4f00;
@@ -500,7 +497,11 @@ fn random_velocity(e: &mut Engine, speed: u32, work: u32) -> Ptr {
     let z = x87_store32(x87_sub(random_float(e, RANDOM_SIGNED), 0.25));
     construct_vector(e, velocity.addr(), [x, y, z, 0]);
     typed_call!(FAMILY, 0x0066_c930, normalize(e, velocity));
-    e.call(SIMD_REAL_CONSTRUCT, &args![factor, speed]);
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005d_bf20,
+        crate::scripts::command_queries::axis_vector(e, factor, crate::word_as(speed))
+    );
     typed_call!(
         havok::FAMILY,
         0x0062_7920,
