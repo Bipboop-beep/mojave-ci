@@ -398,7 +398,7 @@ const ALL_FORMS_MAP: u32 = 0x011c_54c0;
 const BAD_FORMS_FLAG: u32 = 0x011c_54b9;
 const BAD_FORM_LIST_CLEAR: u32 = 0x0055_9c30;
 const BAD_FORM_LIST_FIND: u32 = 0x0049_c680;
-const BASE_FORM_011CA23C: u32 = 0x011c_a23c;
+const PLACED_EXTRA_LIST_BASE_FORM: u32 = 0x011c_a23c;
 const BASE_VTABLE_ADDED_TO_CELL: u32 = 0x16c;
 const BASE_VTABLE_REMOVED_FROM_CELL: u32 = 0x170;
 const BIPED_MODEL_TYPE_DESCRIPTOR: u32 = 0x0118_3978;
@@ -1187,9 +1187,9 @@ const NAM_PATH_FORMAT: u32 = 0x0101_8810;
 const NAV_MESH_MEMBER: u32 = 0x0059_bb30;
 const NO_PREFIX: u32 = 0x0101_1584;
 const NPC_TYPE_DESCRIPTOR_FOR_DEFAULTS: u32 = 0x0118_3a1c;
-const OBJECT_011DDF38: u32 = 0x011d_df38;
-const OBJECT_011DEA0C: u32 = 0x011d_ea0c;
-const OBJECT_011E0E80: u32 = 0x011e_0e80;
+const BGS_SAVE_LOAD_GAME: u32 = 0x011d_df38;
+const MODEL_CHECK_MENU: u32 = 0x011d_ea0c;
+const PROCESS_LISTS: u32 = 0x011e_0e80;
 const OBJECT_LIST_CONSTRUCT: u32 = 0x0051_00d0;
 const OBJECT_TYPE_DESCRIPTOR: u32 = 0x0118_3128;
 const OLD_FILE_VERSION_LIMIT: u32 = 0x0101_8a90;
@@ -1215,9 +1215,9 @@ const READ_FILE: u32 = 0x00fd_f080;
 const READ_HEADER_STATUS: u32 = 0x0047_1400;
 const RECORD_FLAG_DELETED: u32 = 0x20;
 const RECORD_FLAG_PARTIAL: u32 = 0x4000;
-const RECORD_TAG_01187014: u32 = 0x0118_7014;
-const RECORD_TAG_01187020: u32 = 0x0118_7020;
-const RECORD_TAG_011873C8: u32 = 0x0118_73c8;
+const FIRST_HEADER_TAG: u32 = 0x0118_7014;
+const GROUP_HEADER_TAG: u32 = 0x0118_7020;
+const OTHER_HEADER_ONLY_TAG: u32 = 0x0118_73c8;
 const REFERENCE_CONSTRUCT: u32 = 0x0055_a2f0;
 const REFERENCE_CREATE: u32 = 0x0056_4480;
 const REFERENCE_FORM_TYPES: [u32; 8] = [0x3a, 0x3b, 0x3c, 0x3d, 0x3e, 0x3f, 0x40, 0x69];
@@ -1260,12 +1260,12 @@ const SCOPE_GUARD_KIND: u32 = 0x30;
 const SCRIPT_EFFECT_CONSTRUCT: u32 = 0x0040_7020;
 const SEEK_FROM_END: u32 = 0x010a_2488;
 const SEEK_MODE: u32 = 0x010a_2480;
-const SETTING_011C3F80: u32 = 0x011c_3f80;
-const SETTING_011C3FA8: u32 = 0x011c_3fa8;
-const SETTING_011C3FD4: u32 = 0x011c_3fd4;
-const SETTING_011C4054: u32 = 0x011c_4054;
-const SETTING_011C4060: u32 = 0x011c_4060;
-const SETTING_011C4080: u32 = 0x011c_4080;
+const SETTING_CHECK_ICONS: u32 = 0x011c_3f80;
+const SETTING_LOAD_MODELS: u32 = 0x011c_3fa8;
+const SETTING_REPORT_MISSING_MODELS: u32 = 0x011c_3fd4;
+const SETTING_REPORT_UNSELECTED_MODELS: u32 = 0x011c_4054;
+const SETTING_CHECK_TEXTURES: u32 = 0x011c_4060;
+const SETTING_PRINT_COLLISION_INFO: u32 = 0x011c_4080;
 const SETTING_SKIP_ICON_CHECK: u32 = 0x011c_3f98;
 const SETTING_SKIP_MODEL_CHECK: u32 = 0x011c_408c;
 const SKILL_STEP_617EA0: u32 = 0x0061_7ea0;
@@ -1657,7 +1657,7 @@ fn cell_at_reference_position(e: &mut Engine, this: Ptr<TESDataHandler>, referen
 }
 
 fn check_biped_icon(e: &mut Engine, form: u32, biped: u32, buffer: u32) {
-    if !setting_is_set(e, SETTING_011C3F80) {
+    if !setting_is_set(e, SETTING_CHECK_ICONS) {
         return;
     }
     let icon = engine_core::typed_call!(
@@ -1693,7 +1693,7 @@ fn check_biped_icon(e: &mut Engine, form: u32, biped: u32, buffer: u32) {
 }
 
 fn check_form_icon(e: &mut Engine, form: u32, icon: u32, buffer: u32) {
-    if !setting_is_set(e, SETTING_011C3F80) {
+    if !setting_is_set(e, SETTING_CHECK_ICONS) {
         return;
     }
     if engine_core::typed_call!(crate::dispatch::FAMILY, 0x0040_1170, crate::dispatch::form_words::byte_at_4(e, crate::word_as(form)); registers form).u32() == 0x1e
@@ -1738,7 +1738,7 @@ fn check_form_icon(e: &mut Engine, form: u32, icon: u32, buffer: u32) {
 }
 
 fn check_form_texture(e: &mut Engine, form: u32, texture: u32, buffer: u32) {
-    if !setting_is_set(e, SETTING_011C4060) {
+    if !setting_is_set(e, SETTING_CHECK_TEXTURES) {
         return;
     }
     if engine_core::typed_call!(
@@ -1917,7 +1917,10 @@ fn check_model_step(
         crate::forms::component_parts::string_part_length(e, crate::word_as(model))
     ) == 0
     {
-        if check.kind != 0xc && check.kind != 6 && setting_is_set(e, SETTING_011C4054) {
+        if check.kind != 0xc
+            && check.kind != 6
+            && setting_is_set(e, SETTING_REPORT_UNSELECTED_MODELS)
+        {
             let expected_empty = match check.kind {
                 0 => true,
                 0xb => e
@@ -1944,13 +1947,13 @@ fn check_model_step(
     };
     e.call(FORMAT_S, &args![path, 0x104u32, format, model_path]);
     if !file_exists(e, path) {
-        if setting_is_set(e, SETTING_011C3FD4) {
+        if setting_is_set(e, SETTING_REPORT_MISSING_MODELS) {
             report_missing_model(e, this, check, model, prefix, kind_name);
         }
     } else if check.bound != 0
-        && (setting_is_set(e, SETTING_011C3FA8)
+        && (setting_is_set(e, SETTING_LOAD_MODELS)
             || check.load_all
-            || setting_is_set(e, SETTING_011C4080))
+            || setting_is_set(e, SETTING_PRINT_COLLISION_INFO))
     {
         load_and_check_model(e, this, check, model, prefix, kind_name, counter);
     }
@@ -1991,7 +1994,7 @@ fn decompress_current_form_inner(e: &mut Engine, this: Ptr<TESFile>, block: Ptr)
     if e.get(form, Form::length) == 0 {
         return;
     }
-    let header_only_tag: u32 = e.global(RECORD_TAG_01187020);
+    let header_only_tag: u32 = e.global(GROUP_HEADER_TAG);
     if e.get(form, Form::form) == header_only_tag
         || !engine_core::typed_call!(
             crate::forms::FAMILY,
@@ -2520,8 +2523,8 @@ fn load_and_check_model(
             editor_id
         ],
     );
-    typed_call!(crate::interface::FAMILY,0x0070_3c00,crate::interface::interface_cpp::print_formatted(e,crate::word_as(message),&[]);words message);
-    let menu = e.global::<u32>(OBJECT_011DEA0C);
+    typed_call!(crate::interface::FAMILY, 0x0070_3c00, crate::interface::interface_cpp::fn_00703c00(e, &args![message]); words message);
+    let menu = e.global::<u32>(MODEL_CHECK_MENU);
     e.call(MENU_STEP_86FF70, &args![menu]);
     let reference = if engine_core::typed_call!(crate::dispatch::FAMILY, 0x0040_1170, crate::dispatch::form_words::byte_at_4(e, crate::word_as(bound)); registers bound).u32() == FORM_TYPE_NPC {
         construct_reference(e, 0x1c8, CHARACTER_CONSTRUCT)
@@ -2542,8 +2545,8 @@ fn load_and_check_model(
     let bound_type = engine_core::typed_call!(crate::dispatch::FAMILY, 0x0040_1170, crate::dispatch::form_words::byte_at_4(e, crate::word_as(bound)); registers bound).u32();
     let mut skip_load = false;
     if bound_type == FORM_TYPE_NPC || bound_type == FORM_TYPE_CREATURE {
-        let load = !setting_is_set(e, SETTING_011C4080)
-            || setting_is_set(e, SETTING_011C3FA8)
+        let load = !setting_is_set(e, SETTING_PRINT_COLLISION_INFO)
+            || setting_is_set(e, SETTING_LOAD_MODELS)
             || check.load_all;
         if !load {
             skip_load = true;
@@ -2605,7 +2608,7 @@ fn load_and_check_model(
             .u32();
         typed_call!(crate::forms::FAMILY, 0x0046_e910, crate::forms::plugin_loading::check_textures_recurse(e, this, scene, model_path); inline);
     }
-    if setting_is_set(e, SETTING_011C4080)
+    if setting_is_set(e, SETTING_PRINT_COLLISION_INFO)
         && engine_core::typed_call!(crate::dispatch::FAMILY, 0x0040_1170, crate::dispatch::form_words::byte_at_4(e, crate::word_as(bound)); registers bound).u32() != FORM_TYPE_NPC
         && engine_core::typed_call!(crate::dispatch::FAMILY, 0x0040_1170, crate::dispatch::form_words::byte_at_4(e, crate::word_as(bound)); registers bound).u32() != FORM_TYPE_CREATURE
     {
@@ -3801,7 +3804,7 @@ fn load_reference(
                 0x0096_d470,
                 crate::ai::process_lists::remove_reference(
                     e,
-                    crate::word_as(OBJECT_011E0E80),
+                    crate::word_as(PROCESS_LISTS),
                     crate::word_as(mobile),
                     3u32
                 )
@@ -5973,7 +5976,7 @@ pub fn unload_cell(e: &mut Engine, _this: Ptr<TESDataHandler>, cell: Ptr) {
     }
     engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_ada0, crate::cell_refs::fields::modelloader_write_task_manager_flag(e, 1u8); words 1u32);
     let mut remembered = 0u8;
-    let object: u32 = e.global(OBJECT_011DDF38);
+    let object: u32 = e.global(BGS_SAVE_LOAD_GAME);
     if engine_core::typed_call!(
         crate::extra_data::FAMILY,
         0x0042_ce10,
@@ -5990,7 +5993,7 @@ pub fn unload_cell(e: &mut Engine, _this: Ptr<TESDataHandler>, cell: Ptr) {
         0x0097_40a0,
         crate::ai::process_lists::remove_effects_of_reference(
             e,
-            crate::word_as(OBJECT_011E0E80),
+            crate::word_as(PROCESS_LISTS),
             crate::word_as(cell)
         )
     );
@@ -6072,7 +6075,7 @@ pub fn unload_cell(e: &mut Engine, _this: Ptr<TESDataHandler>, cell: Ptr) {
             )
         );
     }
-    let object: u32 = e.global(OBJECT_011DDF38);
+    let object: u32 = e.global(BGS_SAVE_LOAD_GAME);
     if engine_core::typed_call!(
         crate::extra_data::FAMILY,
         0x0042_ce10,
@@ -6551,7 +6554,7 @@ pub fn place_reference_in_world(
                     reference = construct_reference(e, 0x68, REFERENCE_CONSTRUCT);
                 }
             }
-            if base_form == e.global::<u32>(BASE_FORM_011CA23C) && extra_list_value != 0 {
+            if base_form == e.global::<u32>(PLACED_EXTRA_LIST_BASE_FORM) && extra_list_value != 0 {
                 let extra_list = engine_core::typed_call!(
                     crate::scripts::FAMILY,
                     0x005d_43c0,
@@ -6883,15 +6886,15 @@ pub fn check_models(e: &mut Engine, this: Ptr<TESDataHandler>, load_all: u8) {
         return;
     }
     engine_core::typed_call!(crate::forms::FAMILY, 0x0046_e880, crate::forms::lifecycle::tesdatahandler_set_b_checking_models(e, crate::word_as(this), crate::word_as(1u8)); words this, 1u8);
-    if setting_is_set(e, SETTING_011C3FA8) {
-        let menu = e.global::<u32>(OBJECT_011DEA0C);
+    if setting_is_set(e, SETTING_LOAD_MODELS) {
+        let menu = e.global::<u32>(MODEL_CHECK_MENU);
         engine_core::typed_call!(
             crate::main_unit::FAMILY,
             0x0087_1dc0,
             crate::main_unit::main_p2::main_render_menu_background(e, crate::word_as(menu))
         );
     }
-    if setting_is_set(e, SETTING_011C4080) {
+    if setting_is_set(e, SETTING_PRINT_COLLISION_INFO) {
         e.call(
             MESSAGE_OUTPUT,
             &args![COLLISION_INFO_FILE, COLLISION_INFO_HEADER],
@@ -7967,7 +7970,7 @@ pub fn check_first_header(e: &mut Engine, this: Ptr<TESFile>) {
     {
         return;
     }
-    let tag: u32 = e.global(RECORD_TAG_01187014);
+    let tag: u32 = e.global(FIRST_HEADER_TAG);
     if e.get(form, Form::form) == tag {
         let stream = engine_core::typed_call!(
             crate::forms::FAMILY,
@@ -7980,7 +7983,7 @@ pub fn check_first_header(e: &mut Engine, this: Ptr<TESFile>) {
         typed_call!(
             crate::forms::FAMILY,
             0x0047_0650,
-            crate::forms::file_records::form_endian(e, form)
+            crate::forms::file_records::form_endian(e, form.cast())
         );
         if e.get(form, Form::form) == tag {
             let stream = engine_core::typed_call!(
@@ -8019,7 +8022,7 @@ pub fn advance_header(e: &mut Engine, this: Ptr<TESFile>) -> bool {
         crate::ai::fields::explosion_return_constant(e, crate::word_as(this))
     );
     let fileoffset = e.get(this, TESFile::m_fileoffset);
-    if tag == e.global::<u32>(RECORD_TAG_01187020) || tag == e.global::<u32>(RECORD_TAG_011873C8) {
+    if tag == e.global::<u32>(GROUP_HEADER_TAG) || tag == e.global::<u32>(OTHER_HEADER_ONLY_TAG) {
         e.set(
             this,
             TESFile::m_fileoffset,
@@ -8449,7 +8452,7 @@ pub fn find_form(e: &mut Engine, this: Ptr<TESFile>, form: Ptr) -> bool {
     }
     engine_core::typed_call!(crate::forms::FAMILY, 0x0047_1f80, crate::forms::components::tes_file_tes_rewind(e, crate::word_as(this), crate::word_as(1u8)); words this, 1u8);
     let current = this.at(TESFile::m_currentform);
-    while e.get(current, Form::form) == e.global::<u32>(RECORD_TAG_01187014) {
+    while e.get(current, Form::form) == e.global::<u32>(FIRST_HEADER_TAG) {
         {
             let parameters = args![this, 1];
             e.inline_helper().call(0x0047_2150, &parameters).bool()
@@ -8463,7 +8466,7 @@ pub fn find_form(e: &mut Engine, this: Ptr<TESFile>, form: Ptr) -> bool {
         if tag == 0 {
             return false;
         }
-        if tag == e.global::<u32>(RECORD_TAG_01187020) {
+        if tag == e.global::<u32>(GROUP_HEADER_TAG) {
             if e.vcall(form.addr(), 0x110, &args![current, 1u32, 0u32])
                 .bool()
             {
@@ -8553,7 +8556,7 @@ pub fn start_and_end_groups_for_form(e: &mut Engine, this: Ptr<TESFile>, form: P
         }
         let made = e.with_stack(0x18, |e, header| {
             e.vcall(form.addr(), 0x114, &args![header, group]);
-            if e.get(header.cast::<Form>(), Form::form) == e.global::<u32>(RECORD_TAG_01187020) {
+            if e.get(header.cast::<Form>(), Form::form) == e.global::<u32>(GROUP_HEADER_TAG) {
                 engine_core::typed_call!(
                     crate::forms::FAMILY,
                     0x0047_3310,
