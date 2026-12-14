@@ -1,5 +1,10 @@
 //! Combat decisions and saved state, actor modifiers and package updates.
 use super::actor_package::field;
+use super::combat_coordination::{
+    constant_bits, game_time_bits, location_target, logged_form, member, new_location_target,
+    setting_bits as state_setting_bits, state_attacker, state_controller, target,
+    CombatLocationTarget, CombatState,
+};
 use super::components::component_setting_value_address as setting_value_address;
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleArray, NiPoint3};
@@ -118,155 +123,6 @@ layout! {
 }
 layout! {
 
-    pub struct CombatState: 0x22c {
-
-        0x000 bBlocking: bool,
-
-        0x004 iLocationUnreachable: i32,
-
-        0x008 fThreatRatio: f32,
-
-        0x00c pCombatWeapons: u32,
-
-
-        0x024 EmbeddedWeaponsArray: Inline<BSSimpleArray>,
-
-        0x034 pCurrentEmbeddedWeapon: u32,
-
-        0x038 iHasCombatWeapon: u32,
-
-        0x03c fCombatWeaponsDPS: f32,
-
-        0x054 fUnarmedDPS: f32,
-
-        0x058 fMaxCombatWeaponDPS: f32,
-
-        0x05c fMaxRangedWeaponDPS: f32,
-
-        0x060 fMaxModifiedCombatWeaponDPS: f32,
-
-        0x064 fDisarmedDPS: f32,
-
-        0x068 fBetterWeaponOutOfRangeDistance: f32,
-
-        0x06c iTargetDetectionLevel: i32,
-
-        0x070 bTargetLineOfSight: u8,
-
-        0x071 bTarget360LineOfSight: u8,
-
-        0x072 bTargetBlocked: u8,
-
-        0x073 cTargetFlushed: i8,
-
-        0x074 bTargetSpaceDifferent: u8,
-
-        0x075 bHasHandToHandEquip: u8,
-
-        0x076 bGrenadeThrowHighArc: u8,
-
-        0x077 bInventoryDirty: u8,
-
-        0x078 pExplosiveProjectileBlocked: u32,
-
-        0x07c eTargetSegmentInView: u32,
-
-        0x080 fThreatScore: f32,
-
-        0x084 LastSeenTargetLocation: Inline<NiPoint3>,
-
-        0x090 iCombatPermissions: u32,
-
-        0x094 fLastTargetDetectedTimeStamp: u32,
-
-        0x098 fLastTarget360LineOfSightTimeStamp: u32,
-
-        0x09c fLastAttackTimeStamp: u32,
-
-        0x0a0 fLastDamagedByAttackerTimeStamp: u32,
-
-        0x0a4 fFiringStartedTimeStamp: u32,
-
-        0x0a8 AttackDialogueTimer: Inline<CombatTimer>,
-
-        0x0c0 fThreatsConsideredTimeStamp: u32,
-
-        0x0c4 pLocationTarget: u32,
-
-        0x0c8 cStartingConfidence: u8,
-
-        0x0c9 cCurrentConfidence: u8,
-
-        0x0cc fConfidenceModifier: f32,
-
-        0x0d0 fCombatStrength: f32,
-
-        0x0d4 fDamagePerSecond: f32,
-
-        0x0d8 cFleeState: u8,
-
-        0x0dc iLastFleeDoor: u32,
-
-        0x0e0 fLastFleeDoorTimeStamp: u32,
-
-        0x0e4 pCoverLocation: u32,
-
-        0x0e8 pSecondaryCoverLocation: u32,
-
-        0x0ec CoverSearchInfo: Inline<CombatCoverSearchInfo>,
-
-        0x128 SecondaryCoverSearchInfo: Inline<CombatCoverSearchInfo>,
-
-        0x164 UnreachableCoverLocations: Inline<BSSimpleArray>,
-
-        0x174 UnreachableLocations: Inline<BSSimpleArray>,
-
-        0x184 fLastDodgeSearch: u32,
-
-        0x188 cLastDodgeDirection: u8,
-
-        0x18c pCombatLocation: u32,
-
-        0x190 pCombatItems: u32,
-
-        0x1a4 pUsableCombatItems: u32,
-
-        0x1ac UsableCombatItemTimers: Inline<CombatTimer>,
-
-        0x1bc iHasCombatItem: u32,
-
-        0x1c0 pLastTarget: u32,
-
-        0x1c4 pCombatController: u32,
-
-        0x1c8 bInitializing: u8,
-
-        0x1cc TargetUnreachableTimer: Inline<CombatTimer>,
-
-        0x1d4 FindBetterWeaponTimer: Inline<CombatTimer>,
-
-        0x1dc ExplosiveProjectileBlockedTimer: Inline<CombatTimer>,
-
-        0x1e4 CombatPermissionsTimer5sec: Inline<CombatTimer>,
-
-        0x1ec CombatPermissionsTimer10sec: Inline<CombatTimer>,
-
-        0x1f4 GuardSneakTimer: Inline<CombatTimer>,
-
-        0x1fc DynamicCoverLostTimer: Inline<CombatTimer>,
-
-        0x204 CombatStrengthUpdateTimer: Inline<CombatTimer>,
-
-        0x20c ThreatRatioUpdateTimer: Inline<CombatTimer>,
-
-        0x214 EmbeddedWeaponUpdateTimer: Inline<CombatTimer>,
-
-        0x21c UpdateInventoryTimer: Inline<CombatTimer>,
-
-        0x224 spPathCheckQueue: u32,
-
-        0x228 iQueuedPathCheck: i32,
-    }
 
 
     pub struct CombatCoverSearchInfo: 0x3c {
@@ -305,20 +161,6 @@ layout! {
     }
 
 
-    pub struct CombatLocationTarget: 0x20 {
-
-        0x00 cType: u8,
-
-        0x01 bNearTarget: u8,
-
-        0x04 pRef: u32,
-
-        0x08 WorldLoc: u32,
-
-        0x18 fMinDistance: f32,
-
-        0x1c fMaxDistance: f32,
-    }
 }
 struct CandidateCheck {
     request: u32,
@@ -447,7 +289,6 @@ const SPECTATOR_HALF: u32 = 0x0101_6248;
 const SPECTATOR_POINT: u32 = 0x011f_426c;
 const SPECTATOR_ZERO: u32 = 0x0101_2060;
 const STATE_COMBAT_MANAGER: u32 = 0x011f_1958;
-const STATE_SET_LOCATION: u32 = 0x009a_0910;
 const TALKING_ACTIVATOR: u32 = 0xb8;
 const TALKING_ACTOR: u32 = 0x94;
 const TARGET_ACTOR: u32 = 0xb4;
@@ -653,7 +494,7 @@ fn check_cover_candidate(
         return false;
     }
     let point = local(0x1d0);
-    e.call(0x005c_3420, &args![candidate, point]);
+    engine_core::typed_call!(crate::scripts::FAMILY, 0x005c_3420, crate::scripts::quest_commands::copy_position_words(e, crate::word_as(candidate), crate::word_as(point)); registers candidate, point);
     let size = x87_store32(engine_core::typed_call!(
         crate::pathing::FAMILY,
         0x0069_ef80,
@@ -683,7 +524,11 @@ fn check_cover_candidate(
         );
         return false;
     }
-    let goal_point = e.call(0x005c_3420, &args![check.goal, local(0x2c0)]).u32();
+    let goal_point = {
+        let arg0 = check.goal;
+        let arg1 = local(0x2c0);
+        engine_core::typed_call!(crate::scripts::FAMILY, 0x005c_3420, crate::scripts::quest_commands::copy_position_words(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    }.u32();
     let to_goal = local(0x1c4);
     engine_core::typed_call!(
         crate::pathing::FAMILY,
@@ -706,7 +551,11 @@ fn check_cover_candidate(
         );
         return false;
     }
-    let start_point = e.call(0x005c_3420, &args![check.start, local(0x2cc)]).u32();
+    let start_point = {
+        let arg0 = check.start;
+        let arg1 = local(0x2cc);
+        engine_core::typed_call!(crate::scripts::FAMILY, 0x005c_3420, crate::scripts::quest_commands::copy_position_words(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    }.u32();
     let from_start = local(0x1b0);
     engine_core::typed_call!(
         crate::pathing::FAMILY,
@@ -809,7 +658,11 @@ fn check_cover_candidate(
             e.inline_helper().call(0x0099_cb00, &parameters).bool()
         }
     } else {
-        let goal_point = e.call(0x005c_3420, &args![check.goal, local(0x2dc)]).u32();
+        let goal_point = {
+            let arg0 = check.goal;
+            let arg1 = local(0x2dc);
+            engine_core::typed_call!(crate::scripts::FAMILY, 0x005c_3420, crate::scripts::quest_commands::copy_position_words(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+        }.u32();
         {
             let parameters = args![location, goal_point, 0];
             e.inline_helper().call(0x0099_cc60, &parameters).bool()
@@ -1138,10 +991,6 @@ fn clear_cover_location_at(
     e.set(this, field, 0);
 }
 
-fn constant_bits(e: &Engine, addr: u32) -> u32 {
-    x87_quiet_bits(e.global::<u32>(addr))
-}
-
 fn fast_slot_index(e: &Engine, kind: i8) -> u32 {
     e.mem
         .u32(FAST_SLOT_INDEX.wrapping_add((i32::from(kind) as u32).wrapping_mul(4)))
@@ -1161,15 +1010,6 @@ fn float_pair(e: &mut Engine, function: u32, a: u32, b: u32) -> u32 {
     let second = float_copy(e, b);
     let value = e.call(function, &args![first, second]).f64();
     x87_store32(value)
-}
-
-fn game_time_bits(e: &mut Engine) -> u32 {
-    engine_core::typed_call!(
-        crate::cell_refs::FAMILY,
-        0x0043_5dd0,
-        crate::cell_refs::fields::extradataobjects_read_hit_clock(e)
-    )
-    .to_bits()
 }
 
 fn group_at(e: &mut Engine, this: Ptr, i: u32) -> u32 {
@@ -1327,33 +1167,11 @@ fn load_indexes(e: &mut Engine, this: Ptr, item_slot: u32, response_slot: u32) {
     }
 }
 
-fn location_target(e: &Engine, this: Ptr<CombatState>) -> Ptr<CombatLocationTarget> {
-    Ptr::new(e.get(this, CombatState::pLocationTarget))
-}
-
-fn logged_form(e: &mut Engine, record: u32) -> (u32, u32, u32, u32) {
-    let id = e.mem.u32(record);
-    let form = engine_core::typed_call!(
-        crate::forms::FAMILY,
-        0x0048_39c0,
-        crate::forms::tesform::form_by_id(e, crate::word_as(id))
-    );
-    let name = e.vcall(form, 0x130, &args![]).u32();
-    let id = e.mem.u32(record);
-    let version = u32::from(e.mem.u8(record.wrapping_add(9)));
-    let flags = e.mem.u32(record.wrapping_add(5));
-    (id, name, version, flags)
-}
-
 fn logging(e: &mut Engine) -> bool {
     let value = e
         .call(BOOL_SETTING_VALUE, &args![SAVE_LOGGING_SETTING])
         .u32();
     e.mem.u8(value) != 0
-}
-
-fn member(this: Ptr<CombatState>, off: u32) -> u32 {
-    this.addr().wrapping_add(off)
 }
 
 fn movement_vcall(e: &mut Engine, this: Ptr<CombatController>, slot: u32, words: &[u32]) {
@@ -1394,35 +1212,6 @@ fn new_controller(e: &mut Engine, site: u32, actor: Ptr, group: u32, flag: u32) 
         )
     )
     .addr()
-}
-
-fn new_location_target(e: &mut Engine, this: Ptr<CombatState>, kind: u8, reference: u32) {
-    let block = engine_core::typed_call!(
-        crate::crt::FAMILY,
-        0x0040_1000,
-        crate::crt::crt_a::operator_new(e, 0x20u32)
-    )
-    .addr();
-    let target = if block != 0 {
-        engine_core::typed_call!(
-            super::FAMILY,
-            0x009a_08d0,
-            super::lifecycle::combat_location_target_construct(
-                e,
-                crate::word_as(Ptr::<()>::new(block))
-            )
-        )
-        .addr()
-    } else {
-        0
-    };
-    e.set(this, CombatState::pLocationTarget, target);
-    e.set(location_target(e, this), CombatLocationTarget::cType, kind);
-    e.set(
-        location_target(e, this),
-        CombatLocationTarget::pRef,
-        reference,
-    );
 }
 
 fn new_modifier(e: &mut Engine, kind: u8, value_bits: u32) -> u32 {
@@ -1540,10 +1329,9 @@ fn set_location_target(
             .u32();
         e.call(0x0043_a3c0, &args![location, point, worldspace]);
         let state = e.get(this, CombatController::pCombatState);
-        e.call(
-            STATE_SET_LOCATION,
-            &args![state, location, flag, x87_quiet(first), x87_quiet(second)],
-        );
+        let arg0 = x87_quiet(first);
+        let arg1 = x87_quiet(second);
+        engine_core::typed_call!(crate::ai::FAMILY, 0x009a_0910, crate::ai::combat_coordination::set_location_target(e, crate::word_as(state), crate::word_as(location), crate::word_as(flag), crate::word_as(arg0), crate::word_as(arg1)); registers state, location, flag, arg0, arg1);
     });
 }
 
@@ -1656,33 +1444,6 @@ fn stamp_word(e: &mut Engine, bits: u32) -> u32 {
         );
         e.mem.u32(stamp.addr())
     })
-}
-
-fn state_attacker(e: &mut Engine, this: Ptr<CombatState>) -> u32 {
-    let controller = state_controller(e, this);
-    engine_core::typed_call!(
-        super::FAMILY,
-        0x0097_ae90,
-        super::fields::combatactions_read_u32_at_bc(e, crate::word_as(controller))
-    )
-}
-
-fn state_controller(e: &Engine, this: Ptr<CombatState>) -> u32 {
-    e.get(this, CombatState::pCombatController)
-}
-
-fn state_setting_bits(e: &mut Engine, setting: u32) -> u32 {
-    let value = setting_value_address(e, setting);
-    x87_quiet_bits(e.mem.u32(value))
-}
-
-fn target(e: &mut Engine, this: Ptr<CombatState>) -> u32 {
-    let controller = state_controller(e, this);
-    engine_core::typed_call!(
-        crate::magic::FAMILY,
-        0x0040_30b0,
-        crate::magic::alchemy_item::addiction_item(e, crate::word_as(controller))
-    )
 }
 
 fn target_map(e: &mut Engine) -> u32 {
@@ -4362,7 +4123,7 @@ pub fn combat_manager_save_game(e: &mut Engine, this: Ptr, buffer: Ptr) {
                 let second = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, group));
                 e.mem.set_u32(f + 0x14, second);
                 engine_core::typed_call!(crate::save::FAMILY, 0x0086_5e50, crate::save::savegame_buffer::save_bytes(e, crate::word_as(buffer), crate::word_as(f + 0x14), 4u32, 0u32));
-                e.call(0x0098_de90, &args![group, buffer]);
+                engine_core::typed_call!(crate::ai::FAMILY, 0x0098_de90, crate::ai::combat_coordination::combat_group_save_game(e, crate::word_as(group), crate::word_as(buffer)); registers group, buffer);
                 saved = saved.wrapping_add(1);
             }
             i = i.wrapping_add(1);
@@ -4659,8 +4420,14 @@ pub fn choose_cover_candidate(
         let cover = engine_core::typed_call!(crate::pathing::FAMILY, 0x0068_efb0, crate::pathing::navmesh::info(e, crate::word_as(request)));
         let search_info = engine_core::typed_call!(crate::dispatch::FAMILY, 0x004f_8960, crate::dispatch::refs::word_108(e, crate::word_as(request)));
         let difference = local(0x2c);
-        let start_point = e.call(0x005c_3420, &args![start, local(0x28c)]).u32();
-        let goal_point = e.call(0x005c_3420, &args![goal, local(0x280)]).u32();
+        let start_point = {
+            let arg0 = local(0x28c);
+            engine_core::typed_call!(crate::scripts::FAMILY, 0x005c_3420, crate::scripts::quest_commands::copy_position_words(e, crate::word_as(start), crate::word_as(arg0)); registers start, arg0)
+        }.u32();
+        let goal_point = {
+            let arg0 = local(0x280);
+            engine_core::typed_call!(crate::scripts::FAMILY, 0x005c_3420, crate::scripts::quest_commands::copy_position_words(e, crate::word_as(goal), crate::word_as(arg0)); registers goal, arg0)
+        }.u32();
         engine_core::typed_call!(crate::pathing::FAMILY, 0x0043_9ef0, crate::pathing::point::subtract(e, crate::word_as(goal_point), crate::word_as(difference), crate::word_as(start_point)));
         let squared = x87_store32(engine_core::typed_call!(crate::pathing::FAMILY, 0x004a_7290, crate::pathing::point::length_squared(e, crate::word_as(difference)); registers difference).f64());
         if x87_load32(squared) < x87_mul(x87_load32(r), x87_m32(r)) {
@@ -4698,12 +4465,15 @@ pub fn choose_cover_candidate(
             )
             .u32();
         let centre = local(0x18);
-        let from = e.call(0x005c_3420, &args![start, local(0x298)]).u32();
+        let from = {
+            let arg0 = local(0x298);
+            engine_core::typed_call!(crate::scripts::FAMILY, 0x005c_3420, crate::scripts::quest_commands::copy_position_words(e, crate::word_as(start), crate::word_as(arg0)); registers start, arg0)
+        }.u32();
         engine_core::typed_call!(crate::pathing::FAMILY, 0x0043_9e90, crate::pathing::point::add(e, crate::word_as(from), crate::word_as(centre), crate::word_as(scaled)));
         let centre_location = local(0x84);
         e.call(0x006d_d0d0, &args![centre_location, centre, start]);
         let goal_point = local(0x44);
-        e.call(0x005c_3420, &args![goal, goal_point]);
+        engine_core::typed_call!(crate::scripts::FAMILY, 0x005c_3420, crate::scripts::quest_commands::copy_position_words(e, crate::word_as(goal), crate::word_as(goal_point)); registers goal, goal_point);
         let mut preferred = 0u8;
         if (engine_core::typed_call!(super::FAMILY, 0x008d_8660, super::fields::middle_high_process_get_idle_done_once(e, crate::word_as(request))) != 0) {
             let source = engine_core::typed_call!(super::FAMILY, 0x0092_3000, super::actor_step::member_at_d4(e, crate::word_as(request)));
@@ -4713,7 +4483,10 @@ pub fn choose_cover_candidate(
         let cover_request = local(0x17c);
         engine_core::typed_call!(crate::pathing::FAMILY, 0x006e_4080, crate::pathing::cover_request::cover_request_new(e, crate::word_as(cover_request)));
         engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_3ac0, crate::pathing::pathfind_array_entries::set_origin(e, crate::word_as(cover_request), crate::word_as(centre_location)));
-        let start_point = e.call(0x005c_3420, &args![start, local(0x2b0)]).u32();
+        let start_point = {
+            let arg0 = local(0x2b0);
+            engine_core::typed_call!(crate::scripts::FAMILY, 0x005c_3420, crate::scripts::quest_commands::copy_position_words(e, crate::word_as(start), crate::word_as(arg0)); registers start, arg0)
+        }.u32();
         {let parameters=args![Ptr::<()>::new(cover_request), Ptr::<()>::new(start_point)]; e.inline_helper().call(0x0099_e010,&parameters);};
         engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_ad40, crate::pathing::pathfind_misc::copy_point_to_b0(e, crate::word_as(cover_request), crate::word_as(goal_point)));
         let inner = x87_quiet_bits(e.mem.u32(local(0x30)));

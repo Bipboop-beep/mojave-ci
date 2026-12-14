@@ -1655,7 +1655,7 @@ fn consider_pickup(
     }
 }
 
-fn constant_bits(e: &Engine, addr: u32) -> u32 {
+pub(super) fn constant_bits(e: &Engine, addr: u32) -> u32 {
     x87_quiet_bits(e.global::<u32>(addr))
 }
 
@@ -2101,7 +2101,7 @@ fn flee_through_door(
     false
 }
 
-fn game_time_bits(e: &mut Engine) -> u32 {
+pub(super) fn game_time_bits(e: &mut Engine) -> u32 {
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_5dd0,
@@ -2161,11 +2161,11 @@ fn load_cast(e: &mut Engine, buffer: u32, target: u32) -> u32 {
     cast(e, form, target)
 }
 
-fn location_target(e: &Engine, this: Ptr<CombatState>) -> Ptr<CombatLocationTarget> {
+pub(super) fn location_target(e: &Engine, this: Ptr<CombatState>) -> Ptr<CombatLocationTarget> {
     Ptr::new(e.get(this, CombatState::pLocationTarget))
 }
 
-fn logged_form(e: &mut Engine, record: u32) -> (u32, u32, u32, u32) {
+pub(super) fn logged_form(e: &mut Engine, record: u32) -> (u32, u32, u32, u32) {
     let id = e.mem.u32(record);
     let form = engine_core::typed_call!(
         crate::forms::FAMILY,
@@ -2198,7 +2198,7 @@ fn may_use(e: &mut Engine, reference: u32, actor: u32) -> bool {
             .bool()
 }
 
-fn member(this: Ptr<CombatState>, off: u32) -> u32 {
+pub(super) fn member(this: Ptr<CombatState>, off: u32) -> u32 {
     this.addr().wrapping_add(off)
 }
 
@@ -2221,7 +2221,12 @@ fn new_list(e: &mut Engine) -> u32 {
     }
 }
 
-fn new_location_target(e: &mut Engine, this: Ptr<CombatState>, kind: u8, reference: u32) {
+pub(super) fn new_location_target(
+    e: &mut Engine,
+    this: Ptr<CombatState>,
+    kind: u8,
+    reference: u32,
+) {
     let block = engine_core::typed_call!(
         crate::crt::FAMILY,
         0x0040_1000,
@@ -2869,7 +2874,7 @@ fn setting(e: &mut Engine, getter: u32, setting: u32) -> u32 {
     e.call(getter, &args![setting]).u32()
 }
 
-fn setting_bits(e: &mut Engine, setting: u32) -> u32 {
+pub(super) fn setting_bits(e: &mut Engine, setting: u32) -> u32 {
     let value = setting_value_address(e, setting);
     x87_quiet_bits(e.mem.u32(value))
 }
@@ -2964,7 +2969,7 @@ fn start_change_time(e: &mut Engine, base: u32) -> bool {
     true
 }
 
-fn state_attacker(e: &mut Engine, this: Ptr<CombatState>) -> u32 {
+pub(super) fn state_attacker(e: &mut Engine, this: Ptr<CombatState>) -> u32 {
     let controller = state_controller(e, this);
     engine_core::typed_call!(
         super::FAMILY,
@@ -2973,11 +2978,11 @@ fn state_attacker(e: &mut Engine, this: Ptr<CombatState>) -> u32 {
     )
 }
 
-fn state_controller(e: &Engine, this: Ptr<CombatState>) -> u32 {
+pub(super) fn state_controller(e: &Engine, this: Ptr<CombatState>) -> u32 {
     e.get(this, CombatState::pCombatController)
 }
 
-fn target(e: &mut Engine, this: Ptr<CombatState>) -> u32 {
+pub(super) fn target(e: &mut Engine, this: Ptr<CombatState>) -> u32 {
     let controller = state_controller(e, this);
     engine_core::typed_call!(
         crate::magic::FAMILY,
