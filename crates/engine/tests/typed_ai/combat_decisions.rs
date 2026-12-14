@@ -1,6 +1,7 @@
-use combat_decisions::{CombatController, CombatState, ModifierList};
+use combat_decisions::{CombatController, ModifierList};
 use engine_core::abi::RetVal;
 use engine_core::typed::diff::{Case, Diff, Input};
+use engine_typed::ai::combat_coordination::CombatState;
 
 use engine_core::{args, entry, Engine, Ptr, Ret};
 use engine_typed::ai::combat_decisions;
