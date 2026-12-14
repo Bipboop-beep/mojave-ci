@@ -92,8 +92,9 @@ the original's own code and recordings of the original game. Judge it by how it 
 
 ## Get involved
 
-- **Play and report:** try it and [open an issue](https://github.com/slaterain/nv-rs/issues)
-  for anything that differs from the original. [Reporting bugs](CONTRIBUTING.md#reporting-bugs) is the short
+- **Play and report:** report bugs in this fork to [fork Issues](https://github.com/phase-1ne/nv-rs/issues)
+  and bugs in the upstream release to [upstream Issues](https://github.com/slaterain/nv-rs/issues).
+  [Reporting bugs](CONTRIBUTING.md#reporting-bugs) is the short
   guide: get a build running, what to write down, and what to leave out.
 - **Contribute a native batch:** [choose a batch](NATIVE-BATCHES.md#start-here) and check
   [upstream claims](https://github.com/slaterain/nv-rs/issues) before starting. For this fork,
