@@ -21,8 +21,6 @@ use engine_core::{args, layout, typed_call, Engine};
 use super::FAMILY;
 
 /// Sets the cinfo on the Havok proxy (`00cac9a0`, one stack argument).
-const COPY_INFO_TO_PROXY: u32 = 0x00ca_c9a0;
-const HKP_CHARACTER_PROXY_DESTRUCT: u32 = 0x00ca_db00;
 /// `hkpEntity` / `hkpPhantom` listener removal (`00c9c670`, `00d07c10`): the listener
 /// is the single stack argument.
 const ENTITY_REMOVE_LISTENER: u32 = 0x00c9_c670;
@@ -258,7 +256,11 @@ pub fn ahkp_character_proxy_scalar_deleting_destructor(
     this: Ptr<AhkpCharacterProxy>,
     flags: u8,
 ) -> Ptr<AhkpCharacterProxy> {
-    e.call(HKP_CHARACTER_PROXY_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00ca_db00,
+        crate::havok::world_queries::destroy_proxy(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         let heap = allocator(e);
         let size = e.get(this, AhkpCharacterProxy::m_memSizeAndFlags);
@@ -443,7 +445,15 @@ pub fn bhk_character_proxy_create_cinfo(
         e.set(this, BhkCharacterProxy::pInfo, Ptr::<()>::new(info));
         let hk_object = e.get(this, BhkCharacterProxy::phkObject).addr();
         if hk_object != 0 {
-            e.call(COPY_INFO_TO_PROXY, &args![hk_object, info]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00ca_c9a0,
+                crate::havok::world_queries::copy_proxy_info(
+                    e,
+                    crate::word_as(hk_object),
+                    crate::word_as(info)
+                )
+            );
         }
     }
     let info = e.get(this, BhkCharacterProxy::pInfo).addr();

@@ -5422,7 +5422,14 @@ pub fn tessaveloadgame_invoke_process_lists_fn(e: &mut Engine, this: Ptr, settle
                 crate::game_update::cell_frame::cell_havok_world(e, crate::word_as(cell))
             );
             if world != 0 {
-                e.call(0x00c6_a870, &args![world]);
+                engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x00c6_a870,
+                    crate::havok::world_queries::bhk_world_deactivate_all_islands(
+                        e,
+                        crate::word_as(world)
+                    )
+                );
             }
         }
     }

@@ -1863,7 +1863,15 @@ pub fn invoke_proxy_fill_info(e: &mut Engine, this: Ptr, destination: Ptr) {
     }
     let proxy = e.mem.u32(this.addr() + FIELD_8);
     if proxy != 0 {
-        e.call(0x00ca_c9a0, &args![proxy, destination]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00ca_c9a0,
+            crate::havok::world_queries::copy_proxy_info(
+                e,
+                crate::word_as(proxy),
+                crate::word_as(destination)
+            )
+        );
     }
 }
 

@@ -202,6 +202,11 @@ const WORLD_STEP_DONE: u32 = 0x00c9_1060;
 const WORLD_STEP_MULTITHREADED: u32 = 0x00c9_3ae0;
 const WRAPPED_CONSTRAINT_DATA: u32 = 0x00cd_f6c0;
 const WORLD_CALLS: &[u32] = &[
+    0x0043_9410,
+    0x00cd_25d0,
+    0x00cb_f6b0,
+    0x00cc_0d60,
+    0x00c8_5770,
     0x0040_3e20,
     0x0040_ebd0,
     0x0043_b300,
@@ -529,7 +534,8 @@ fn pick_fixture(e: &mut Engine, world: u32) -> (Ptr<BhkWorld>, u32, u32) {
     e.set_global(GLOBAL_WORLD_FLOAT, 0.5f32);
     let stream = e.mem.alloc(0x40);
     e.mem.set_u32(stream + 4, stream + 0x20);
-    e.mem.set_u32(stream + 0xc, stream + 0x38);
+    // RDTSC records use the host clock; compare the no-room path (agent_world precedent).
+    e.mem.set_u32(stream + 0xc, stream + 0x20);
     e.set_global(GLOBAL_PROFILE_SLOT, 3u32);
     e.register_double(TLS_GET_VALUE, move |_, a| {
         assert_eq!(a, [3]);
@@ -874,6 +880,7 @@ fn constraint_object(e: &mut Engine, data: u32, owner: u32, first: u32, second: 
 }
 
 fn engine(e: &mut Engine) {
+    e.call_log = Some(Vec::new());
     e.map(0x0100_0000, 0x0030_0000);
     e.map(0x00fd_f000, 0x1000);
 }
@@ -990,7 +997,7 @@ fn rig(e: &mut Engine) -> Rig {
     e.register_double(PROXY_MEMORY_ROUTER, move |_, _| router.into_ret());
     let stream = e.mem.alloc(0x400);
     e.mem.set_u32(stream + 4, stream + 0x40);
-    e.mem.set_u32(stream + 0xc, stream + 0x3f0);
+    e.mem.set_u32(stream + 0xc, stream + 0x40);
     e.mem.set_u32(MONITOR_SLOT, 5);
     e.register_double(PROXY_TLS_GET_VALUE, move |_, _| stream.into_ret());
     noop(e, &[FREE]);
@@ -5137,7 +5144,7 @@ fn world_check_proxy_support() {
         world_queries::check_proxy_support(Ptr<HkpCharacterProxy>, Ptr, Ptr)
     ))
     .goes_by_address(WORLD_CALLS)
-    .translation_calls_plainly(&[0x00ca_d440, 0x00ca_dca0])
+    .translation_calls_plainly(&[0x00ca_d440])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -5172,7 +5179,7 @@ fn world_hkp_character_proxy_check_support_with_collector() {
         )
     ))
     .goes_by_address(WORLD_CALLS)
-    .translation_calls_plainly(&[0x00ca_d440, 0x00ca_dca0, 0x00ca_e7f0])
+    .translation_calls_plainly(&[0x00ca_d440])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5220,7 +5227,7 @@ fn world_hkp_character_proxy_check_support() {
         world_queries::hkp_character_proxy_check_support(Ptr<HkpCharacterProxy>, Ptr, Ptr)
     ))
     .goes_by_address(WORLD_CALLS)
-    .translation_calls_plainly(&[0x00ca_d440, 0x00ca_dca0, 0x00ca_e7f0, 0x00ca_e900])
+    .translation_calls_plainly(&[0x00ca_d440])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -5383,7 +5390,7 @@ fn world_bhk_util_functions_gather_rigid_bodies() {
 fn world_find_holder_with_scratch() {
     Diff::new(entry!(0x00c8_12d0, world_queries::find_holder_with_scratch(Ptr, u32) -> u32))
         .goes_by_address(WORLD_CALLS)
-        .translation_calls_plainly(&[0x00c8_0b20, 0x00c8_0c00])
+        .translation_calls_plainly(&[0x00c8_0b20])
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -5417,7 +5424,6 @@ fn world_nearest_manifold_point() {
         world_queries::nearest_manifold_point(Ptr<HkpCharacterProxy>, Ptr) -> i32
     ))
     .goes_by_address(WORLD_CALLS)
-    .translation_calls_plainly(&[0x00ca_fd90])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5470,7 +5476,7 @@ fn world_bhk_world_update_debug_color() {
 fn world_enable_constraint() {
     Diff::new(entry!(0x00c8_0700, world_queries::enable_constraint(Ptr)))
        .goes_by_address(WORLD_CALLS)
-       .translation_calls_plainly(&[0x00c8_0570])
+
 
        .inputs(&[Input::Of(&[0,1,2,3,4,5,6,7])])
        .max_calls(4096)
@@ -5629,7 +5635,6 @@ fn world_bhk_util_functions_replace_constraints() {
         world_queries::bhk_util_functions_replace_constraints(Ptr, u32)
     ))
     .goes_by_address(WORLD_CALLS)
-    .translation_calls_plainly(&[0x00c8_0a30, 0x00c8_0aa0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
     .max_calls(4096)
@@ -5849,7 +5854,7 @@ fn world_bhk_world_add_ov2() {
         world_queries::bhk_world_add_ov2(Ptr<BhkWorld>, Ptr)
     ))
     .goes_by_address(WORLD_CALLS)
-    .translation_calls_plainly(&[0x00c6_76e0, 0x00c6_7850, 0x00c6_8a40, 0x00c6_aac0])
+    .translation_calls_plainly(&[0x00c6_8a40])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6043,7 +6048,6 @@ fn world_remove_action() {
         world_queries::remove_action(Ptr<BhkWorld>, Ptr) -> bool
     ))
     .goes_by_address(WORLD_CALLS)
-    .translation_calls_plainly(&[0x00c6_8f50])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6132,13 +6136,6 @@ fn world_bhk_world_add_ov3() {
         world_queries::bhk_world_add_ov3(Ptr<BhkWorld>, Ptr)
     ))
     .goes_by_address(WORLD_CALLS)
-    .translation_calls_plainly(&[
-        0x00c6_74d0,
-        0x00c6_76e0,
-        0x00c6_7850,
-        0x00c6_8b50,
-        0x00c6_aac0,
-    ])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -6345,7 +6342,6 @@ fn world_bhk_collision_agent_update() {
         world_queries::bhk_collision_agent_update(Ptr, Ptr)
     ))
     .goes_by_address(WORLD_CALLS)
-    .translation_calls_plainly(&[0x00c6_6f10])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6364,7 +6360,6 @@ fn world_bhk_world_add() {
         world_queries::bhk_world_add(Ptr<BhkWorld>, Ptr)
     ))
     .goes_by_address(WORLD_CALLS)
-    .translation_calls_plainly(&[0x00c6_74d0, 0x00c6_76e0, 0x00c6_7850, 0x00c6_aac0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13])])
     .max_calls(4096)
@@ -6416,7 +6411,7 @@ fn world_create_world() {
         world_queries::create_world(Ptr<BhkWorld>, Ptr) -> Ptr<BhkWorld>
     ))
     .goes_by_address(WORLD_CALLS)
-    .translation_calls_plainly(&[0x00c6_6c90, 0x00c6_7f20])
+    .translation_calls_plainly(&[0x00c6_6c90])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6519,7 +6514,6 @@ fn world_destroy_world() {
         world_queries::destroy_world(Ptr<BhkWorld>)
     ))
     .goes_by_address(WORLD_CALLS)
-    .translation_calls_plainly(&[0x00c6_7f20])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6637,16 +6631,7 @@ fn world_bhk_world_update() {
         world_queries::bhk_world_update(Ptr<BhkWorld>) -> bool
     ))
     .goes_by_address(WORLD_CALLS)
-    .translation_calls_plainly(&[
-        0x00c6_6a00,
-        0x00c6_6e20,
-        0x00c6_74d0,
-        0x00c6_7850,
-        0x00c6_7aa0,
-        0x00c6_a540,
-        0x00c6_a640,
-        0x00c6_aac0,
-    ])
+    .translation_calls_plainly(&[0x00c6_a540])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)

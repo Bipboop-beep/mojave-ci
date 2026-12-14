@@ -5184,7 +5184,16 @@ pub fn fn_0086f260(e: &mut Engine, _this: Ptr) {
         crate::forms::fields::tesobjectweap_read_global_u8(e)
     ));
     let seconds = timer_seconds(e);
-    e.call(0x00c6_6760, &args![seconds, flag, stepping]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_6760,
+        crate::havok::world_queries::bhk_world_accumulate_step(
+            e,
+            seconds.to_bits(),
+            flag as u8,
+            stepping as u8
+        )
+    );
     typed_call!(FAMILY, 0x0086_f330, fn_0086f330(e));
     let scaled = if byte_flag(e, IN_MENU_FLAG) {
         0.0

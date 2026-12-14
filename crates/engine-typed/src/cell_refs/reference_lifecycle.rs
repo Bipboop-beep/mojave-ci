@@ -2538,7 +2538,12 @@ pub fn tes_object_cell_pick(e: &mut Engine, this: Ptr, query: Ptr) -> u32 {
     if world.is_null() || (!e.vcall(world.addr(), SLOT, &args![query]).bool()) {
         return 0;
     }
-    let shape = e.call(0x00c6_6fd0, &args![query]).u32();
+    let shape = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_6fd0,
+        crate::havok::world_queries::bhk_pick_data_get_hk_rigid_body(e, crate::word_as(query))
+    )
+    .addr();
     let entry = engine_core::typed_call!(
         crate::forms::FAMILY,
         0x004b_5a80,

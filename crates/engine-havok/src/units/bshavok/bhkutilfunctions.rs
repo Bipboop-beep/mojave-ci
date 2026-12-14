@@ -506,7 +506,9 @@ pub fn fn_00c7fcc0(e: &mut Engine, node: Ptr, ray: u32, best: Ptr, flag: u32) ->
         let mut index = 0;
         while index < child_count(e, children) {
             let child = child_at(e, children, index);
-            result |= fn_00c7fcc0(e, Ptr::new(child), ray, best, flag);
+            result |= e
+                .call(0x00c7_fcc0, &args![Ptr::<()>::new(child), ray, best, flag])
+                .bool();
             index += 1;
         }
     }
@@ -626,7 +628,9 @@ pub fn fn_00c7ff40(e: &mut Engine, object: Ptr, layer: u32) -> u32 {
         let mut index = 0;
         while index < child_count(e, children) {
             let child = child_at(e, children, index);
-            found = fn_00c7ff40(e, Ptr::new(child), layer);
+            found = e
+                .call(0x00c7_ff40, &args![Ptr::<()>::new(child), layer])
+                .u32();
             index += 1;
             if found != 0 {
                 break;
@@ -819,7 +823,7 @@ pub fn bhk_util_functions_find_next_collision_object(e: &mut Engine, object: Ptr
     while index < child_count(e, children) && found == 0 {
         let child = child_at(e, children, index);
         if child != 0 {
-            found = bhk_util_functions_find_next_collision_object(e, Ptr::new(child));
+            found = e.call(0x00c8_02d0, &args![Ptr::<()>::new(child)]).u32();
         }
         index += 1;
     }
@@ -852,7 +856,7 @@ pub fn bhk_util_functions_set_c_o_use_vel(e: &mut Engine, flag: u32, object: Ptr
     while index < child_count(e, children) {
         let child = child_at(e, children, index);
         if child != 0 {
-            bhk_util_functions_set_c_o_use_vel(e, flag, Ptr::new(child));
+            e.call(0x00c8_0330, &args![flag, Ptr::<()>::new(child)]);
         }
         index += 1;
     }
@@ -906,7 +910,7 @@ pub fn bhk_util_functions_damp_bodies_velocity(e: &mut Engine, object: Ptr, scal
     while index < child_count(e, children) {
         let child = child_at(e, children, index);
         let passed = f32::from_bits(x87_quiet_bits(scale_bits));
-        bhk_util_functions_damp_bodies_velocity(e, Ptr::new(child), passed);
+        e.call(0x00c8_03a0, &args![Ptr::<()>::new(child), passed]);
         index += 1;
     }
 }
@@ -945,7 +949,7 @@ pub fn fn_00c804d0(e: &mut Engine, object: Ptr, value: u32) {
     let mut index = 0;
     while index < child_count(e, children) {
         let child = child_at(e, children, index);
-        fn_00c804d0(e, Ptr::new(child), value);
+        e.call(0x00c8_04d0, &args![Ptr::<()>::new(child), value]);
         index += 1;
     }
 }
@@ -1090,7 +1094,7 @@ pub fn fn_00c80700(e: &mut Engine, node: Ptr) {
     let mut index = 0;
     while index < child_count(e, children) {
         let child = child_at(e, children, index);
-        fn_00c80700(e, Ptr::new(child));
+        e.call(0x00c8_0700, &args![Ptr::<()>::new(child)]);
         index += 1;
     }
 }
@@ -1174,7 +1178,7 @@ fn constraint_step(e: &mut Engine, cell: u32, item: u32) {
             e.call(IMPORT_INTERLOCKED_INCREMENT, &args![item + 4]);
             e.with_stack(4, |e, slot| {
                 e.mem.set_u32(slot.addr(), item);
-                fn_00c80570(e, Ptr::new(cell), slot);
+                e.call(0x00c8_0570, &args![Ptr::<()>::new(cell), slot]);
             });
             if e.call(IMPORT_INTERLOCKED_DECREMENT, &args![item + 4]).u32() == 0 {
                 e.vcall(item, 4, &args![]);
@@ -1206,7 +1210,7 @@ pub fn bhk_util_functions_gather_rigid_bodies(e: &mut Engine, node: Ptr, array: 
     let mut index = 0;
     while index < child_count(e, children) {
         let child = child_at(e, children, index);
-        bhk_util_functions_gather_rigid_bodies(e, Ptr::new(child), array);
+        e.call(0x00c8_0930, &args![Ptr::<()>::new(child), array]);
         index += 1;
     }
 }
@@ -1232,7 +1236,7 @@ fn push_word(e: &mut Engine, array: u32, value: u32) {
 /// No map name, cdecl stack `(node, array)`: appends the answer of `00c7fb50` for the node to
 /// the pointer array the way [`bhk_util_functions_gather_rigid_bodies`] does.
 pub fn fn_00c809e0(e: &mut Engine, node: Ptr, array: Ptr) {
-    let found = fn_00c7fb50(e, node);
+    let found = e.call(0x00c7_fb50, &args![node]).u32();
     push_word(e, array.addr(), found);
 }
 
@@ -1406,7 +1410,12 @@ pub fn fn_00c80c00(e: &mut Engine, node: Ptr, array: Ptr, max_depth: u32, depth:
         let next_node = e.mem.u32(last.wrapping_sub(8));
         let next_depth = e.mem.u32(last.wrapping_sub(4));
         e.mem.set_u32(array.addr() + 8, count - 1);
-        return fn_00c80c00(e, Ptr::new(next_node), array, max_depth, next_depth);
+        return e
+            .call(
+                0x00c8_0c00,
+                &args![Ptr::<()>::new(next_node), array, max_depth, next_depth],
+            )
+            .u32();
     }
     found
 }
@@ -1453,7 +1462,7 @@ pub fn bhk_util_functions_replace_constraints(e: &mut Engine, node: Ptr, mode: u
         let mut index = 0;
         while index < child_count(e, children) {
             let child = child_at(e, children, index);
-            bhk_util_functions_replace_constraints(e, Ptr::new(child), 8);
+            e.call(0x00c8_0ce0, &args![Ptr::<()>::new(child), 8]);
             index += 1;
         }
     }
@@ -1577,20 +1586,18 @@ fn replace_one(e: &mut Engine, cell: u32, item: u32, frame: u32) {
         if created != 0 {
             e.call(IMPORT_INTERLOCKED_INCREMENT, &args![created + 4]);
         }
-        bs_simple_list_ni_pointer_bhk_serializable_add_tail(
-            e,
-            Ptr::new(cell),
-            Ptr::new(frame + 0x18),
+        e.call(
+            0x00c8_0aa0,
+            &args![Ptr::<()>::new(cell), Ptr::<()>::new(frame + 0x18),],
         );
     } else {
         if created != 0 {
             e.call(IMPORT_INTERLOCKED_INCREMENT, &args![created + 4]);
         }
         let next = e.mem.u32(cell + 4);
-        bs_simple_list_ni_pointer_bhk_serializable_add_head(
-            e,
-            Ptr::new(next),
-            Ptr::new(frame + 0x18),
+        e.call(
+            0x00c8_0a30,
+            &args![Ptr::<()>::new(next), Ptr::<()>::new(frame + 0x18),],
         );
     }
     e.call(RELEASE_SLOT, &args![frame + 0x18]);
@@ -1674,7 +1681,7 @@ pub fn fn_00c812d0(e: &mut Engine, node: Ptr, max_depth: u32) -> u32 {
         let block = e.vcall(me, 4, &args![0x20u32]).u32();
         e.mem.set_u32(me + 4, block);
         e.mem.set_u32(me + 0xc, 0x20);
-        let found = fn_00c80c00(e, node, array, max_depth, 0);
+        let found = e.call(0x00c8_0c00, &args![node, array, max_depth, 0]).u32();
         e.mem.set_u32(me, VTABLE_ARRAY);
         let data = e.mem.u32(me + 4);
         if data != 0 {

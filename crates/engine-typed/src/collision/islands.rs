@@ -24,7 +24,6 @@ use engine_core::{args, typed_call, Engine};
 /// `bhkRagdollController::GetRBForBones` (`thiscall(controller, array)`) and
 /// `bhkUtilFunctions::GatherRigidBodies` (`cdecl(node, array)`), by address.
 const GET_RB_FOR_BONES: u32 = 0x00c7_be20;
-const GATHER_RIGID_BODIES: u32 = 0x00c8_0930;
 
 /// The reference's ragdoll controller (+0xac) and its slot of its 3D (+0x1d0).
 const RAGDOLL_CONTROLLER: u32 = 0xac;
@@ -82,7 +81,15 @@ pub fn consolidate_sim_islands(e: &mut Engine, reference: Ptr) {
             e.call(GET_RB_FOR_BONES, &args![controller, bodies]);
         } else {
             let node = e.vcall(reference.addr(), SLOT_GET_3D, &[]).u32();
-            e.call(GATHER_RIGID_BODIES, &args![node, bodies]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c8_0930,
+                crate::havok::world_queries::bhk_util_functions_gather_rigid_bodies(
+                    e,
+                    crate::word_as(node),
+                    crate::word_as(bodies)
+                )
+            );
         }
         if size(e, bodies) != 0 {
             let first = body_at(e, bodies, 0);

@@ -807,7 +807,10 @@ pub fn fn_00cacf10(e: &mut Engine, this: Ptr<HkpCharacterProxy>, hit: Ptr) -> i3
     let mut index = 0;
     while index < size {
         let entry = manifold.wrapping_add(index as u32 * ROOT_CD_POINT_SIZE);
-        let distance = x87_quiet(fn_00cafd90(e, this, hit, Ptr::new(entry)));
+        let distance = x87_quiet(
+            e.call(0x00ca_fd90, &args![this, hit, Ptr::<()>::new(entry)])
+                .f32(),
+        );
         if nearest > distance {
             nearest = distance;
             best = index;
@@ -1500,13 +1503,15 @@ fn integrate_rounds(
         if has_out {
             let motion = e.vcall(phantom, 0x10, &args![]).u32();
             copy_bytes(e, motion + 0x30, f + 0x30, 16);
-            hkp_character_proxy_linear_cast(
-                e,
-                this,
-                iteration != 0,
-                Ptr::new(f + 0x60),
-                cast_collector,
-                start_collector,
+            e.call(
+                0x00ca_caa0,
+                &args![
+                    this,
+                    iteration != 0,
+                    Ptr::<()>::new(f + 0x60),
+                    cast_collector,
+                    start_collector,
+                ],
             );
         } else {
             e.vcall(phantom, 0x38, &args![f + 0x30, f + 0x60, c1, c2]);
@@ -1515,7 +1520,10 @@ fn integrate_rounds(
             e.call(SORT_HITS, &args![c1]);
             let hits = e.mem.u32(c1 + 0x10);
             let count = e.mem.i32(c1 + 0x14);
-            fn_00cac890(e, this, Ptr::new(hits), count, Ptr::new(me + 0x20));
+            e.call(
+                0x00ca_c890,
+                &args![this, Ptr::<()>::new(hits), count, Ptr::<()>::new(me + 0x20)],
+            );
         }
         profile_record(e, LABEL_UPDATE_MANIFOLD);
         e.vcall(me, 0xc, &args![c2, c1, has_out]);
@@ -1548,13 +1556,16 @@ fn integrate_rounds(
                     &args![hit, planes.wrapping_add(plane_offset), remaining],
                 );
                 let slope = x87_quiet(e.mem.f32(me + 0xa4));
-                fn_00cadca0(
-                    e,
-                    Ptr::new(f + 0x18),
-                    index as u32,
-                    slope,
-                    Ptr::new(me + 0x40),
-                );
+                e.call(
+                    0x00ca_dca0,
+                    &args![
+                        Ptr::<()>::new(f + 0x18),
+                        index as u32,
+                        slope,
+                        Ptr::<()>::new(me + 0x40),
+                    ],
+                )
+                .bool();
                 plane_offset = plane_offset.wrapping_add(0x40);
                 hit_offset = hit_offset.wrapping_add(ROOT_CD_POINT_SIZE);
                 index += 1;
@@ -1616,7 +1627,7 @@ fn integrate_rounds(
         e.mem.set_u32(f + 0xb4, second_slab);
         e.call(SIMPLEX_SOLVE, &args![f + 0xd0, f + 0x90]);
         profile_record(e, LABEL_APPLY_SURFACE);
-        hkp_character_proxy_apply_surface_interactions(e, this, step, velocity, out, limit);
+        e.call(0x00ca_cf80, &args![this, step, velocity, out, limit]);
         profile_record(e, LABEL_CAST_MOVE);
         let old = load4(e, me + 0x20);
         let solved = load4(e, f + 0x90);
@@ -1631,13 +1642,15 @@ fn integrate_rounds(
             if has_out {
                 let motion = e.vcall(phantom, 0x10, &args![]).u32();
                 copy_bytes(e, motion + 0x30, f + 0x30, 16);
-                hkp_character_proxy_linear_cast(
-                    e,
-                    this,
-                    true,
-                    Ptr::new(f + 0x60),
-                    cast_collector,
-                    Ptr::new(0),
+                e.call(
+                    0x00ca_caa0,
+                    &args![
+                        this,
+                        true,
+                        Ptr::<()>::new(f + 0x60),
+                        cast_collector,
+                        Ptr::<()>::new(0),
+                    ],
                 );
             } else {
                 e.vcall(phantom, 0x38, &args![f + 0x30, f + 0x60, c1, 0u32]);
@@ -1648,7 +1661,10 @@ fn integrate_rounds(
                 e.call(SORT_HITS, &args![c1]);
                 let hits = e.mem.u32(c1 + 0x10);
                 let count = e.mem.i32(c1 + 0x14);
-                fn_00cac890(e, this, Ptr::new(hits), count, Ptr::new(f + 0x90));
+                e.call(
+                    0x00ca_c890,
+                    &args![this, Ptr::<()>::new(hits), count, Ptr::<()>::new(f + 0x90)],
+                );
                 drop_known_hits(e, this, c1, f);
                 if e.mem.i32(c1 + 0x14) > 0 {
                     adopt_first_hit(e, this, c1, has_out);
@@ -1666,14 +1682,18 @@ fn integrate_rounds(
             store4(e, f + 0x30, add4(solved, current));
         } else {
             e.mem.set_f64(f + 0xc0, time_left as f64);
-            let used = fn_00cacc50(
-                e,
-                this,
-                Ptr::new(f + 0x90),
-                cast_collector,
-                Ptr::new(f + 0x60),
-                Ptr::new(f + 0x30),
-            );
+            let used = e
+                .call(
+                    0x00ca_cc50,
+                    &args![
+                        this,
+                        Ptr::<()>::new(f + 0x90),
+                        cast_collector,
+                        Ptr::<()>::new(f + 0x60),
+                        Ptr::<()>::new(f + 0x30),
+                    ],
+                )
+                .f32();
             time_left = (e.mem.f64(f + 0xc0) - used as f64) as f32;
         }
         let solved = load4(e, f + 0x90);
@@ -1728,7 +1748,9 @@ fn integrate_rounds(
 /// `f + 0xC0` becomes 1.
 fn drop_known_hits(e: &mut Engine, this: Ptr<HkpCharacterProxy>, collector: u32, f: u32) {
     let hits = e.mem.u32(collector + 0x10);
-    let mut index = fn_00cacf10(e, this, Ptr::new(hits));
+    let mut index = e
+        .call(0x00ca_cf10, &args![this, Ptr::<()>::new(hits)])
+        .i32();
     while index != -1 {
         let size = e.mem.i32(collector + 0x14).wrapping_sub(1);
         e.mem.set_i32(collector + 0x14, size);
@@ -1742,7 +1764,9 @@ fn drop_known_hits(e: &mut Engine, this: Ptr<HkpCharacterProxy>, collector: u32,
             return;
         }
         let data = e.mem.u32(collector + 0x10);
-        index = fn_00cacf10(e, this, Ptr::new(data));
+        index = e
+            .call(0x00ca_cf10, &args![this, Ptr::<()>::new(data)])
+            .i32();
     }
 }
 
@@ -1944,7 +1968,10 @@ pub fn hkp_character_proxy_check_support(
     e.with_stack(0x3a0, |e, frame| {
         let f = frame.addr();
         construct_collector(e, f, f + 0x20);
-        hkp_character_proxy_check_support_with_collector(e, this, direction, info, Ptr::new(f));
+        e.call(
+            0x00ca_e900,
+            &args![this, direction, info, Ptr::<()>::new(f)],
+        );
         destruct_collector(e, f, false);
     });
 }
@@ -1985,7 +2012,16 @@ fn fill_support_planes(e: &mut Engine, this: Ptr<HkpCharacterProxy>, array: u32)
                 &args![hit, planes.wrapping_add(plane_offset), 0.0f32],
             );
             let slope = x87_quiet(e.mem.f32(me + 0xa4));
-            fn_00cadca0(e, Ptr::new(array), index as u32, slope, Ptr::new(me + 0x40));
+            e.call(
+                0x00ca_dca0,
+                &args![
+                    Ptr::<()>::new(array),
+                    index as u32,
+                    slope,
+                    Ptr::<()>::new(me + 0x40)
+                ],
+            )
+            .bool();
             plane_offset = plane_offset.wrapping_add(0x40);
             hit_offset = hit_offset.wrapping_add(ROOT_CD_POINT_SIZE);
             index += 1;
@@ -2070,7 +2106,7 @@ fn support_check_body(
     let me = this.addr();
     profile_record(e, LABEL_CHECK_SUPPORT);
     if e.mem.u8(me + 0xb0) != 0 {
-        fn_00cae7f0(e, this, collector);
+        e.call(0x00ca_e7f0, &args![this, collector]);
     }
     fill_support_planes(e, this, f + 0x20);
     make_vector_array(e, this, f + 0x40, f + 0x20);
@@ -2340,7 +2376,13 @@ pub fn hkp_character_proxy_update_manifold(
         let mut candidate = slab;
         let mut j = 0i32;
         while j < temp_count {
-            let distance = x87_quiet(fn_00cafd90(e, this, Ptr::new(candidate), Ptr::new(entry)));
+            let distance = x87_quiet(
+                e.call(
+                    0x00ca_fd90,
+                    &args![this, Ptr::<()>::new(candidate), Ptr::<()>::new(entry)],
+                )
+                .f32(),
+            );
             if nearest > distance {
                 nearest = distance;
                 best = j;
@@ -2380,7 +2422,9 @@ pub fn hkp_character_proxy_update_manifold(
         for _ in 0..temp_count {
             let distance = e.mem.f32(point + 0x1c);
             if distance == nearest_overall {
-                let found = fn_00cacf10(e, this, Ptr::new(point));
+                let found = e
+                    .call(0x00ca_cf10, &args![this, Ptr::<()>::new(point)])
+                    .i32();
                 if found >= 0 {
                     let entry = e
                         .mem
@@ -2402,7 +2446,7 @@ pub fn hkp_character_proxy_update_manifold(
     // The first point of the cast, if it is new.
     if e.mem.i32(second + 0x14) > 0 {
         let hit = e.mem.u32(second + 0x10);
-        if fn_00cacf10(e, this, Ptr::new(hit)) == -1 {
+        if e.call(0x00ca_cf10, &args![this, Ptr::<()>::new(hit)]).i32() == -1 {
             fn_00cad480(e, this, Ptr::new(hit));
             append_point(e, me, hit);
         }
@@ -2444,12 +2488,16 @@ fn prune_close_points(e: &mut Engine, this: Ptr<HkpCharacterProxy>) {
         let mut other_offset = offset.wrapping_sub(ROOT_CD_POINT_SIZE);
         while j >= 0 {
             let data = e.mem.u32(me + 0x74);
-            let distance = fn_00cafd90(
-                e,
-                this,
-                Ptr::new(data.wrapping_add(offset)),
-                Ptr::new(data.wrapping_add(other_offset)),
-            );
+            let distance = e
+                .call(
+                    0x00ca_fd90,
+                    &args![
+                        this,
+                        Ptr::<()>::new(data.wrapping_add(offset)),
+                        Ptr::<()>::new(data.wrapping_add(other_offset)),
+                    ],
+                )
+                .f32();
             let tenth: f64 = e.global(DOUBLE_TENTH);
             if (distance as f64) < tenth {
                 let data = e.mem.u32(me + 0x74);
