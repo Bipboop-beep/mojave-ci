@@ -2129,28 +2129,50 @@ fn container(
     (shape + 0x10, asked)
 }
 
+const CLOCKWISE_OCTAHEDRON_POSITIONS: [[f32; 4]; 6] = [
+    [0.0, 0.0, 1.0, 1.0],
+    [0.0, 0.0, -1.0, 1.0],
+    [1.0, 0.0, 0.0, 1.0],
+    [0.0, 1.0, 0.0, 1.0],
+    [-1.0, 0.0, 0.0, 1.0],
+    [0.0, -1.0, 0.0, 1.0],
+];
+
+const CLOCKWISE_OCTAHEDRON_CORNERS: [[usize; 3]; 8] = [
+    [0, 3, 2],
+    [0, 4, 3],
+    [0, 5, 4],
+    [0, 2, 5],
+    [1, 2, 3],
+    [1, 3, 4],
+    [1, 4, 5],
+    [1, 5, 2],
+];
+
 fn clockwise_octahedron(e: &mut Engine) -> u32 {
     let (mesh, _, triangles) = pooled_mesh(
         e,
-        &[
-            [0.0, 0.0, 1.0, 1.0],
-            [0.0, 0.0, -1.0, 1.0],
-            [1.0, 0.0, 0.0, 1.0],
-            [0.0, 1.0, 0.0, 1.0],
-            [-1.0, 0.0, 0.0, 1.0],
-            [0.0, -1.0, 0.0, 1.0],
-        ],
-        &[
-            [0, 3, 2],
-            [0, 4, 3],
-            [0, 5, 4],
-            [0, 2, 5],
-            [1, 2, 3],
-            [1, 3, 4],
-            [1, 4, 5],
-            [1, 5, 2],
-        ],
+        &CLOCKWISE_OCTAHEDRON_POSITIONS,
+        &CLOCKWISE_OCTAHEDRON_CORNERS,
     );
+    link_triangles(e, &triangles);
+    mesh
+}
+
+/// Two closed octahedra in one mesh, the second moved 2 along x, so its vertex at (-1, 0, 0) lands
+/// on the first's at (1, 0, 0) as a vertex of its own.
+fn touching_octahedra(e: &mut Engine) -> u32 {
+    let moved = CLOCKWISE_OCTAHEDRON_POSITIONS.map(|[x, y, z, w]| [x + 2.0, y, z, w]);
+    let shift = CLOCKWISE_OCTAHEDRON_POSITIONS.len();
+    let positions: Vec<[f32; 4]> = CLOCKWISE_OCTAHEDRON_POSITIONS
+        .into_iter()
+        .chain(moved)
+        .collect();
+    let corners: Vec<[usize; 3]> = CLOCKWISE_OCTAHEDRON_CORNERS
+        .into_iter()
+        .chain(CLOCKWISE_OCTAHEDRON_CORNERS.map(|corner| corner.map(|index| index + shift)))
+        .collect();
+    let (mesh, _, triangles) = pooled_mesh(e, &positions, &corners);
     link_triangles(e, &triangles);
     mesh
 }
@@ -6041,10 +6063,8 @@ fn prepare_triangulator_insert_edge_00e26010_flips_through_many_triangles(
     args![triangulator, out, from.0, from.1, to.0, to.1, 1u8, 0u32].to_vec()
 }
 
-fn prepare_mesh_cut_and_cap_00e1de00_cuts_a_closed_mesh_and_closes_both_halves(
-    e: &mut Engine,
-    stage: u32,
-) -> Vec<u32> {
+/// The engine 00e1de00 runs on, the mesh `mesh_of` builds, the plane z = 0 and an out word.
+fn cut_and_cap_inputs(e: &mut Engine, mesh_of: fn(&mut Engine) -> u32) -> (u32, u32, u32) {
     engine(e);
     install_heap(e);
     install_hk_map(e);
@@ -6054,11 +6074,26 @@ fn prepare_mesh_cut_and_cap_00e1de00_cuts_a_closed_mesh_and_closes_both_halves(
     e.mem.set_f32(0x0101_7718, 3.0);
     e.mem.set_f32(0x0101_6248, 0.5);
     install_reporter(e, 0);
-    let mesh = clockwise_octahedron(e);
+    let mesh = mesh_of(e);
     let plane = e.mem.alloc(0x10);
     put_vec(e, plane, [0.0, 0.0, 1.0, 0.0]);
     let out = e.mem.alloc(4);
     e.mem.set_u32(out, 0xdead);
+    (mesh, out, plane)
+}
+
+fn prepare_mesh_cut_and_cap_00e1de00_joins_the_vertices_where_two_rings_touch(
+    e: &mut Engine,
+) -> Vec<u32> {
+    let (mesh, out, plane) = cut_and_cap_inputs(e, touching_octahedra);
+    args![mesh, out, plane].to_vec()
+}
+
+fn prepare_mesh_cut_and_cap_00e1de00_cuts_a_closed_mesh_and_closes_both_halves(
+    e: &mut Engine,
+    stage: u32,
+) -> Vec<u32> {
+    let (mesh, out, plane) = cut_and_cap_inputs(e, clockwise_octahedron);
     if stage == 0 {
         return args![mesh, out, plane].to_vec();
     }
@@ -7762,11 +7797,12 @@ fn mesh_mesh_cut_and_cap() {
             0x00e2_7b50,
         ])
         .control_words(ROUNDING_BY_THREAD)
-        .inputs(&[Input::Of(&[0, 1])])
+        .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
             0 => prepare_mesh_cut_and_cap_00e1de00_cuts_a_closed_mesh_and_closes_both_halves(e, 0),
             1 => prepare_mesh_cut_and_cap_00e1de00_cuts_a_closed_mesh_and_closes_both_halves(e, 1),
+            2 => prepare_mesh_cut_and_cap_00e1de00_joins_the_vertices_where_two_rings_touch(e),
             _ => unreachable!(),
         })
         .run()
