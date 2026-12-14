@@ -1,7 +1,7 @@
 //! Skeleton pose operations, compressed animation samples and spline tracks.
 // The executable narrows registers to byte/word lanes and x87 values at float stores.
 // Entry arguments retain the executable's ABI.
-#![allow(clippy::cast_possible_truncation, clippy::too_many_arguments)]
+#![allow(clippy::too_many_arguments)]
 
 use super::agents::{profile_record, time_stamp_low};
 use super::bv_tree_agent3::zip_with;
@@ -10,6 +10,7 @@ use super::contacts::shufps;
 use super::convex_vertices_shape::init_empty_array as init_array;
 use super::height_field_bv_tree::allocator as memory_allocator;
 use super::sdk::{add4, load4, mul4, store4, sub4, Lanes as Vec4};
+use engine_core::estimate::rcp;
 use engine_core::prelude::*;
 use engine_core::x87::{rsqrt_estimate, x87_quiet, x87_quiet_bits};
 
@@ -218,6 +219,7 @@ fn and_bits(v: Vec4, mask: [u32; 4]) -> Vec4 {
     std::array::from_fn(|lane| f32::from_bits(v[lane].to_bits() & mask[lane]))
 }
 
+#[allow(clippy::cast_possible_truncation)]
 fn blend(first: f32, second: f32, first_weight: f32, second_weight: f32) -> f32 {
     (f64::from(second) * f64::from(second_weight) + f64::from(first) * f64::from(first_weight))
         as f32
@@ -306,6 +308,7 @@ fn compose_translation_and_rotation(e: &mut Engine, parent: u32, local: u32, out
     );
 }
 
+#[allow(clippy::cast_possible_truncation)]
 fn compress_lane(
     e: &mut Engine,
     ctx: &TrackContext,
@@ -592,6 +595,7 @@ pub(crate) fn profile_record_stamp(e: &mut Engine, label: u32) -> Option<u32> {
     Some(stamp)
 }
 
+#[allow(clippy::cast_possible_truncation)]
 fn distance(a: f32, b: f32) -> f32 {
     ((f64::from(a) - f64::from(b)) as f32).abs()
 }
@@ -698,6 +702,7 @@ fn header_bytes(e: &Engine, at: u32) -> [u8; 4] {
     ]
 }
 
+#[allow(clippy::cast_possible_truncation)]
 fn initialize_in_frame(
     e: &mut Engine,
     frame: u32,
@@ -936,6 +941,7 @@ fn inverse_compose(e: &mut Engine, a: u32, b: u32, out: u32) {
     store4(e, out + 0x20, mul(b_scale, inverse_scale));
 }
 
+#[allow(clippy::cast_possible_truncation)]
 fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
     std::array::from_fn(|lane| e.mem.u32(addr + 4 * lane as u32))
 }
@@ -1121,14 +1127,8 @@ fn pose_parent_word(e: &Engine, pose: u32, index: i32) -> u16 {
         .u16(parents.wrapping_add((index as u32).wrapping_mul(2)))
 }
 
-fn pose_rcp_estimate(x: f32) -> f32 {
-    use std::arch::x86_64::{_mm_cvtss_f32, _mm_rcp_ss, _mm_set_ss};
-
-    unsafe { _mm_cvtss_f32(_mm_rcp_ss(_mm_set_ss(x))) }
-}
-
 fn pose_refined_reciprocal(x: f32) -> f32 {
-    let r = pose_rcp_estimate(x);
+    let r = rcp(x);
     (r + r) - (r * x) * r
 }
 
@@ -1214,6 +1214,7 @@ fn quiet_word(e: &Engine, at: u32) -> u32 {
     x87_quiet_bits(e.mem.u32(at))
 }
 
+#[allow(clippy::cast_possible_truncation)]
 fn read_vector_track(
     e: &mut Engine,
     this: u32,
@@ -1253,6 +1254,7 @@ fn read_vector_track(
     e.mem.set_u32(cursor, align_four(at));
 }
 
+#[allow(clippy::cast_possible_truncation)]
 fn recompose_description(e: &mut Engine, input: &RecomposeInput) -> u32 {
     let description = e.mem.alloc(0x20);
     let words = [
@@ -1341,6 +1343,7 @@ fn release_array(e: &mut Engine, array: u32, element_size: u32) {
     e.mem.set_u32(array + 8, NOT_OWNED);
 }
 
+#[allow(clippy::cast_possible_truncation)]
 fn report_compression(e: &mut Engine, frame: u32, this: u32, source: u32) {
     let stream = frame + STREAM;
     let buffer = frame + MESSAGE_BUFFER;
@@ -1699,6 +1702,7 @@ fn spline_mul(a: Vec4, b: Vec4) -> Vec4 {
     zip_with(a, b, |x, y| x * y)
 }
 
+#[allow(clippy::cast_possible_truncation)]
 fn store_bits(e: &mut Engine, addr: u32, v: [u32; 4]) {
     for (lane, value) in v.into_iter().enumerate() {
         e.mem.set_u32(addr + 4 * lane as u32, value);
@@ -2291,6 +2295,7 @@ pub fn accumulated_scale(e: &mut Engine, skeleton: Ptr, transforms: u32, index: 
 }
 
 // Typed from 00cdd660
+#[allow(clippy::cast_possible_truncation)]
 pub fn normalize_rotations(e: &mut Engine, transforms: u32, count: i32) {
     let groups = (count.wrapping_add((count >> 31) & 3) >> 2) as u32;
     let mut cursor = transforms;
@@ -2477,6 +2482,7 @@ pub fn write_flagged_bones(e: &mut Engine, skeleton: Ptr, poses: u32, out: u32) 
 }
 
 // Typed from 00cde450
+#[allow(clippy::cast_possible_truncation)]
 pub fn hka_skeleton_utils_get_descendants(
     e: &mut Engine,
     skeleton: Ptr,
@@ -2635,6 +2641,7 @@ pub fn interpolate_transform(e: &mut Engine, from: u32, to: u32, weight: u32, ou
 }
 
 // Typed from 00e2f7c0
+#[allow(clippy::cast_possible_truncation)]
 pub fn hka_animation_get_frame_and_delta(
     e: &mut Engine,
     this: Ptr,
@@ -2724,6 +2731,7 @@ pub fn hka_wavelet_compressed_animation_clear_all_cache_keys(
 }
 
 // Typed from 00e2fac0
+#[allow(clippy::cast_possible_truncation)]
 pub fn hka_wavelet_compressed_animation_get_data_chunks(
     e: &mut Engine,
     this: Ptr,
@@ -2849,6 +2857,7 @@ pub fn swap_spline_endian(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 00e300b0
+#[allow(clippy::cast_possible_truncation)]
 pub fn decompress(
     e: &mut Engine,
     dest: u32,
@@ -2931,6 +2940,7 @@ pub fn decompress(
 }
 
 // Typed from 00e30200
+#[allow(clippy::cast_possible_truncation)]
 pub fn sample_wavelet_chunks(
     e: &mut Engine,
     frame: u32,
@@ -3173,6 +3183,7 @@ pub fn retrieve_from_cache(
 }
 
 // Typed from 00e30980
+#[allow(clippy::cast_possible_truncation)]
 pub fn hka_wavelet_compressed_animation_sample_partial_tracks(
     e: &mut Engine,
     this: Ptr,
@@ -3445,6 +3456,7 @@ pub fn find_outlying_lanes(
 }
 
 // Typed from 00e31410
+#[allow(clippy::cast_possible_truncation)]
 pub fn vector_mean(e: &mut Engine, out: u32, array: u32) -> u32 {
     let size = e.mem.u32(array + 4) as i32;
     store4(e, out, [0.0; 4]);
@@ -3635,7 +3647,7 @@ pub fn write_quantized_track(e: &mut Engine, this: Ptr, first: u32, second: u32,
         let frames = e.mem.u32(this + 0x28).wrapping_sub(1) as i32;
         let half = e.mem.f64(HALF_F64);
         let key = truncate_to_int((value / scale) * f64::from(frames) + half);
-        push_back_byte(e, array, key as u8);
+        push_back_byte(e, array, key.to_le_bytes()[0]);
     }
 }
 
@@ -3727,6 +3739,7 @@ pub fn hka_spline_compressed_animation_constructor(
 }
 
 // Typed from 00e32d90
+#[allow(clippy::cast_possible_truncation)]
 pub fn find_knot_span(
     e: &mut Engine,
     last_index: u32,
@@ -3813,6 +3826,7 @@ pub fn hka_spline_compressed_animation_get_max_size_of_combined_data_chunks(
 }
 
 // Typed from 00e33440
+#[allow(clippy::cast_possible_truncation)]
 pub fn evaluate_basis(e: &mut Engine, time: f32, degree: i32, knots: u32, points: u32, out: u32) {
     const SAVED: usize = 6;
     const TEMPORARY: usize = 7;
@@ -3857,6 +3871,7 @@ pub fn evaluate_basis(e: &mut Engine, time: f32, degree: i32, knots: u32, points
 }
 
 // Typed from 00e33760
+#[allow(clippy::cast_possible_truncation)]
 pub fn blend_cubic_points(
     e: &mut Engine,
     time: f32,
@@ -3893,6 +3908,7 @@ pub fn blend_cubic_points(
 }
 
 // Typed from 00e33a30
+#[allow(clippy::cast_possible_truncation)]
 pub fn fill_static_lanes(
     e: &mut Engine,
     cursor: u32,
@@ -4282,6 +4298,7 @@ pub fn fill_default_lanes(e: &mut Engine, mask: u8, statics: u32, defaults: u32,
 }
 
 // Typed from 00e34720
+#[allow(clippy::cast_possible_truncation)]
 pub fn hka_spline_compressed_animation_get_block_and_time(
     e: &mut Engine,
     this: Ptr,
@@ -4336,6 +4353,7 @@ pub fn get_num_data_chunks(e: &mut Engine, this: Ptr, frame: u32, _unused_2: u32
 }
 
 // Typed from 00e349c0
+#[allow(clippy::cast_possible_truncation)]
 pub fn decompress_ov2(
     e: &mut Engine,
     dest: Ptr,
@@ -4752,6 +4770,7 @@ pub fn swap_animation_endian(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 00e354b0
+#[allow(clippy::cast_possible_truncation)]
 pub fn sample_delta_chunks(
     e: &mut Engine,
     frame: u32,
@@ -4904,6 +4923,7 @@ pub fn sample_delta_chunks(
 }
 
 // Typed from 00e359f0
+#[allow(clippy::cast_possible_truncation)]
 pub fn sample_partial_tracks(
     e: &mut Engine,
     this: Ptr,
