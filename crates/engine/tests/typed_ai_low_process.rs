@@ -1934,7 +1934,12 @@ impl World {
                     e.mem.set_u32(vt + slot, body);
                 }
             }
+            // The sandbox's start (`009f3af0`, an AI member that runs as itself) asks the actor's
+            // process for its location reference (slot 0x514): none. No draw, so the stream's
+            // other words stay where they were.
+            e.mem.set_u32(vt + 0x514, VT_FN + 0x514);
         }
+        e.register_double(VT_FN + 0x514, |_, _| ret(0));
         // The globals: the pursue distance, the sandbox's least time, the hours of a day, the
         // changed forms (none) and the data handler (none).
         e.map(0x0101_7000, 0x1000);
