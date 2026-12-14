@@ -136,9 +136,6 @@ const LOS_MAP_FIND_TRIANGLE: u32 = 0x006e_1770;
 const MAX_COST_SEARCH_BUILD_NODE_PATH: u32 = 0x006a_b4a0;
 /// `cdecl (navmesh list)`: fills the list.
 const NAVMESH_LIST_FILL: u32 = 0x006d_91d0;
-/// `cdecl (request, distance, flag)`: whether a covered move for the request's destination is
-/// possible.
-
 /// `double` `2.0`.
 const TWO: u32 = 0x0101_1590;
 /// Global unit vectors `fn_006d12a0` scales to get a point on a circle.

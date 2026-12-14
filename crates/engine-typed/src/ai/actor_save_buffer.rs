@@ -110,8 +110,6 @@ const FIELD_V13: (u32, u32) = (0x120, 4);
 /// `MobileObject`'s load and finish of the initial load of the buffer format.
 const MOBILE_LOAD: u32 = 0x0093_2a00;
 const MOBILE_FINISH_INIT_LOAD: u32 = 0x0093_2b70;
-/// The modifier list's save, load and revert of the buffer format.
-
 /// `operator new`, the list's append (`005ae3d0`), `__RTDynamicCast` and the reference's extra
 /// data list (`005d43c0`).
 const LIST_APPEND: u32 = 0x005a_e3d0;

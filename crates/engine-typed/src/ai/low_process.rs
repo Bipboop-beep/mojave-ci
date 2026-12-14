@@ -2792,8 +2792,6 @@ const ACTOR_MODIFIERS: u32 = 0xd0;
 /// The change flag of the damage modifiers, and of the old block a load before version 0x33 skips.
 const MODIFIERS_CHANGED: u32 = 0x0020_0000;
 const OLD_EXTRA_BLOCK: u32 = 0x0080_0000;
-/// `ModifierList`'s destructor, save size, save and load, save and load of a buffer, and revert.
-
 /// The save/load game's numeric id writer and reader (`SaveNumericID`, `LoadNumericID`).
 const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
 /// `CombatTimer`'s save and load of a buffer.

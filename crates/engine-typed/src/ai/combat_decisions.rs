@@ -528,12 +528,7 @@ fn actor_from_form_id(e: &mut Engine, id: u32) -> u32 {
 }
 
 fn array_bytes(count: u32) -> u32 {
-    let product = u64::from(count) * 4;
-    if product >> 32 != 0 {
-        0xffff_ffff
-    } else {
-        product as u32
-    }
+    count.saturating_mul(4)
 }
 
 fn attacker_of(e: &mut Engine, this: Ptr<CombatController>) -> u32 {
@@ -1724,8 +1719,8 @@ fn watchable_target(e: &mut Engine, this: Ptr) -> u32 {
 }
 
 fn widen_bounds(e: &mut Engine, threat: u32, source: bool, high: u32, low: u32, scratch: [u32; 6]) {
-    for (i, at) in scratch.iter().enumerate() {
-        let axis = 4 * (i as u32 % 3);
+    for (i, at) in (0u32..).zip(scratch.iter()) {
+        let axis = 4 * (i % 3);
         let (function, bound) = if i < 3 {
             (FLOAT_MAX, high)
         } else {
@@ -1916,10 +1911,10 @@ pub fn modifier_list_save_game(e: &mut Engine, this: Ptr<ModifierList>) {
             }
             let item_address = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
             let item = e.mem.u32(item_address);
-            if {
-                let parameters = args![this, item];
-                e.inline_helper().call(0x0093_7870, &parameters).bool()
-            } {
+            if e.inline_helper()
+                .call(0x0093_7870, &args![this, item])
+                .bool()
+            {
                 count = count.wrapping_add(1);
             }
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
@@ -2004,6 +1999,7 @@ pub fn modifier_list_load_game(e: &mut Engine, this: Ptr<ModifierList>) {
 }
 
 // Typed from 00937ab0
+#[allow(clippy::cast_possible_truncation)] // 16-bit stores of the size, as the exe's.
 pub fn modifier_list_get_save_size(e: &mut Engine, this: Ptr<ModifierList>) -> u16 {
     let mut size: u16 = 0;
     let per_modifier: u16 = 5;
@@ -2249,7 +2245,7 @@ pub fn combat_controller_combat_controller(
     let count: i32 = e.global(CONTROLLER_COUNT);
     let remainder = count.wrapping_rem(10);
     let one_tenth: f64 = e.global(ONE_TENTH);
-    let stagger = (remainder as f64 * one_tenth) as f32;
+    let stagger = f32::from_bits(x87_store32(remainder as f64 * one_tenth));
     let count: i32 = e.global(CONTROLLER_COUNT);
     e.set_global(CONTROLLER_COUNT, count.wrapping_add(1));
 
@@ -3159,7 +3155,8 @@ pub fn combat_controller_update_package_data(
         let attacker = e.get(this, CombatController::pAttacker);
         let mut reference = e.vcall(process, 0x94, &args![attacker, 0u32]).u32();
         let attacker = e.get(this, CombatController::pAttacker);
-        let mut radius = e.vcall(process, 0xa4, &args![attacker]).f64() as f32;
+        let mut radius =
+            f32::from_bits(x87_store32(e.vcall(process, 0xa4, &args![attacker]).f64()));
         if reference == 0 || reference == e.get(this, CombatController::pAttacker).addr() {
             reference = e.vcall(process, 0x128, &[]).u32();
             if reference == 0
@@ -3221,9 +3218,10 @@ pub fn combat_controller_update_package_data(
                 let offset = setting_float(e, if force { 0x011c_e588 } else { 0x011c_e218 });
                 let data = typed_call!(leaf::FAMILY, 0x0067_1d10, leaf::word_at_30(e, package));
                 let count = e.call(WORD_AT_8_GETTER, &args![data]).i32() as f32;
-                let distance = (count as f64 * scale as f64 + offset as f64) as f32;
-                let distance = engine_core::typed_call!(crate::draw_f::FAMILY, 0x0040_4010, crate::draw_f::helpers::float_max(e, crate::word_as(x87_quiet(distance)), crate::word_as(x87_quiet(minimum))); registers x87_quiet(distance), x87_quiet(minimum))
-                    .f64() as f32;
+                let distance =
+                    f32::from_bits(x87_store32(count as f64 * scale as f64 + offset as f64));
+                let distance = f32::from_bits(x87_store32(engine_core::typed_call!(crate::draw_f::FAMILY, 0x0040_4010, crate::draw_f::helpers::float_max(e, crate::word_as(x87_quiet(distance)), crate::word_as(x87_quiet(minimum))); registers x87_quiet(distance), x87_quiet(minimum))
+                    .f64()));
                 if use_reference {
                     set_location_target_ref(e, this, reference, 1, count, distance);
                 } else {
@@ -3270,9 +3268,9 @@ pub fn combat_controller_update_package_data(
                     0x0040_3e20,
                     crate::game_update::readers::setting_float(e, 0x011c_e630u32)
                 );
-                let scaled = (distance as f64 * e.mem.f32(scale) as f64) as f32;
+                let scaled = f32::from_bits(x87_store32(distance as f64 * e.mem.f32(scale) as f64));
                 let minimum = setting_float(e, 0x011c_ec10);
-                let scaled = engine_core::typed_call!(crate::draw_f::FAMILY, 0x0040_4010, crate::draw_f::helpers::float_max(e, crate::word_as(x87_quiet(scaled)), crate::word_as(minimum)); registers x87_quiet(scaled), minimum).f64() as f32;
+                let scaled = f32::from_bits(x87_store32(engine_core::typed_call!(crate::draw_f::FAMILY, 0x0040_4010, crate::draw_f::helpers::float_max(e, crate::word_as(x87_quiet(scaled)), crate::word_as(minimum)); registers x87_quiet(scaled), minimum).f64()));
                 if use_reference {
                     set_location_target_ref(e, this, reference, 1, distance, scaled);
                 } else {
@@ -3410,7 +3408,8 @@ pub fn combat_controller_update_look_at_target(e: &mut Engine, this: Ptr<CombatC
             let height = e.mem.f32(own.wrapping_add(8)) as f64
                 - e.mem.f32(position.wrapping_add(8)) as f64
                 + e.mem.f32(ahead.wrapping_add(8)) as f64;
-            e.mem.set_f32(ahead.wrapping_add(8), height as f32);
+            e.mem
+                .set_f32(ahead.wrapping_add(8), f32::from_bits(x87_store32(height)));
             let (x, y, z) = (
                 e.mem.u32(ahead),
                 e.mem.u32(ahead.wrapping_add(4)),
@@ -3520,7 +3519,7 @@ pub fn save_combat_controller(e: &mut Engine, this: Ptr<CombatController>, buffe
             0xff
         } else {
             let action = e.get(this, CombatController::pCurrentAction);
-            e.call(0x0059_bb30, &args![action]).u32() as u8
+            e.call(0x0059_bb30, &args![action]).u8()
         };
         e.mem.set_u8(action_byte, action);
         save_bytes(e, buffer, action_byte, 1);
@@ -3997,10 +3996,10 @@ pub fn combat_manager_target_localactor(e: &mut Engine, this: Ptr, actor: Ptr, g
     let me = this.addr();
     let mut mask = e.with_stack(8, |e, value| {
         let map: Ptr = Ptr::new(e.mem.u32(me.wrapping_add(0x10)));
-        if {
-            let parameters = args![map, actor.addr(), value];
-            e.inline_helper().call(0x0099_3a00, &parameters).bool()
-        } {
+        if e.inline_helper()
+            .call(0x0099_3a00, &args![map, actor.addr(), value])
+            .bool()
+        {
             u64::from(e.mem.u32(value.addr())) | u64::from(e.mem.u32(value.addr() + 4)) << 32
         } else {
             0
@@ -4022,10 +4021,10 @@ pub fn clear_group_flag(e: &mut Engine, this: Ptr, actor: Ptr, group: Ptr) {
     let me = this.addr();
     let found = e.with_stack(8, |e, value| {
         let map: Ptr = Ptr::new(e.mem.u32(me.wrapping_add(0x10)));
-        if {
-            let parameters = args![map, actor.addr(), value];
-            e.inline_helper().call(0x0099_3a00, &parameters).bool()
-        } {
+        if e.inline_helper()
+            .call(0x0099_3a00, &args![map, actor.addr(), value])
+            .bool()
+        {
             Some(u64::from(e.mem.u32(value.addr())) | u64::from(e.mem.u32(value.addr() + 4)) << 32)
         } else {
             None
@@ -4046,6 +4045,8 @@ pub fn clear_group_flag(e: &mut Engine, this: Ptr, actor: Ptr, group: Ptr) {
 }
 
 // Typed from 00992ba0
+/// The exe's thiscall takes ten stack words (`RET 0x28`).
+#[allow(clippy::too_many_arguments)]
 pub fn count_nearby_actors(
     e: &mut Engine,
     this: Ptr,
@@ -4554,6 +4555,8 @@ pub fn sum_member_positions(e: &mut Engine, this: Ptr<CombatState>, points: u32)
 }
 
 // Typed from 0099d030
+/// The exe's thiscall takes seven stack words (`RET 0x1c`).
+#[allow(clippy::too_many_arguments)]
 pub fn find_available_cover(
     e: &mut Engine,
     this: Ptr<CombatState>,
@@ -5135,7 +5138,7 @@ pub fn save_combat_state(e: &mut Engine, this: Ptr<CombatState>, buffer: u32) {
         let mut present = 0u8;
         for index in 0u32..5 {
             if e.mem.u32(me + 0x190 + 4 * index) != 0 {
-                present |= (1u32 << index) as u8;
+                present |= 1u8 << index;
             }
         }
         e.mem.set_u8(flags.addr(), present);
@@ -5654,6 +5657,7 @@ pub fn save_dialogue_legacy(e: &mut Engine, this: Ptr) {
             if now > block.wrapping_add(0xffff) {
                 e.call(PRINT, &args![0x0101_5318u32, DIALOGUE_SOURCE_FILE, 0x231u32]);
             }
+            #[allow(clippy::cast_possible_truncation)] // A 16-bit store, as the exe's.
             e.mem.set_u16(block, now.wrapping_sub(block) as u16);
         }
     });
@@ -6484,8 +6488,8 @@ pub fn center_spectator_event(e: &mut Engine, this: Ptr) {
                     (0xb4, 0xc0),
                     (0xcc, 0xd8),
                 ];
-                for (i, (target_scratch, source_scratch)) in scratch.iter().enumerate() {
-                    let axis = 4 * (i as u32 % 3);
+                for (i, (target_scratch, source_scratch)) in (0u32..).zip(scratch.iter()) {
+                    let axis = 4 * (i % 3);
                     let (function, bound) = if i < 3 {
                         (FLOAT_MAX, high)
                     } else {
@@ -6798,7 +6802,7 @@ pub fn update_spectator_package(e: &mut Engine, this: Ptr, actor: Ptr) {
 
 // Typed from 009f86f0
 pub fn spectator_save_size(e: &mut Engine, this: Ptr) -> u16 {
-    let size = engine_core::typed_call!(crate::forms::FAMILY, 0x0067_8fd0, crate::forms::package_save::save_size(e, crate::word_as(this)); registers this).u32() as u16;
+    let size = engine_core::typed_call!(crate::forms::FAMILY, 0x0067_8fd0, crate::forms::package_save::save_size(e, crate::word_as(this)); registers this).u16();
     size.wrapping_add(8)
 }
 

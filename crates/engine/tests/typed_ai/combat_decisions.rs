@@ -2605,7 +2605,7 @@ fn prepare_fast_slot_store_follows_value_and_zero_rule(e: &mut Engine, stage: u3
 
     e.call(0x0093_7280, &args![this, FAST_KIND, zero]);
 
-    let _ = fast_slots(&e, this);
+    let _ = fast_slots(e, this);
 
     let other = modifier(e, FAST_KIND, 3.0);
     args![this, FAST_KIND, other].to_vec()
@@ -2635,7 +2635,7 @@ fn prepare_spectator_save_load_and_init(e: &mut Engine, stage: u32) -> Vec<u32> 
 
     e.call(0x009f_87d0, &args![this, 0x55u32]);
 
-    let saves = spectator_calls_to(&e, DIALOGUE_SAVE_DATA);
+    let saves = spectator_calls_to(e, DIALOGUE_SAVE_DATA);
     let _own: Vec<(u32, u32)> = saves
         .iter()
         .filter(|a| (this..this + 0xb4).contains(&a[1]))
@@ -2837,7 +2837,7 @@ fn prepare_update_look_at_target_picks_the_highest_slot_or_the_path(
 ) -> Vec<u32> {
     engine(e);
     let this = controller(e);
-    let _ = attacker(&e, this);
+    let _ = attacker(e, this);
     stubs(e, &[ACTOR_SET_LOOK_AT_TARGET, ACTOR_CLEAR_LOOK_AT_TARGET]);
     e.register_double(SETTING_VALUE, |_, a| ret(a[0]));
     e.map(0x011c_e000, 0x1000);
@@ -3321,7 +3321,7 @@ fn prepare_set_target_first_target_starts_dialogue(e: &mut Engine, stage: u32) -
     set_target_doubles(e);
     let _ = e.get(this, CombatController::pCombatGroup).addr();
     let _ = e.get(this, CombatController::pCombatState).addr();
-    let _ = attacker(&e, this);
+    let _ = attacker(e, this);
     if stage == 0 {
         return args![this, 0x9000u32].to_vec();
     }
@@ -3336,7 +3336,7 @@ fn prepare_set_target_losing_the_target_and_destructing(e: &mut Engine, stage: u
     let this = controller(e);
     set_target_doubles(e);
     let _ = e.get(this, CombatController::pCombatGroup).addr();
-    let _ = attacker(&e, this);
+    let _ = attacker(e, this);
     e.set(this, CombatController::pTarget, Ptr::new(0x9000));
     if stage == 0 {
         return args![this, 0u32].to_vec();
@@ -3489,14 +3489,14 @@ fn prepare_expires_drops_and_refreshes_threats(e: &mut Engine) -> Vec<u32> {
     );
 
     e.mem
-        .set_u32(threat(&e, this, 0) + THREAT_LAST_PERCEIVED_TIME, 4000);
+        .set_u32(threat(e, this, 0) + THREAT_LAST_PERCEIVED_TIME, 4000);
 
     e.mem
-        .set_u32(threat(&e, this, 1) + THREAT_LAST_PERCEIVED_TIME, 7000);
+        .set_u32(threat(e, this, 1) + THREAT_LAST_PERCEIVED_TIME, 7000);
     e.mem
-        .set_u32(threat(&e, this, 2) + THREAT_LAST_PERCEIVED_TIME, 7000);
+        .set_u32(threat(e, this, 2) + THREAT_LAST_PERCEIVED_TIME, 7000);
     e.mem
-        .set_u32(threat(&e, this, 3) + THREAT_LAST_PERCEIVED_TIME, 9000);
+        .set_u32(threat(e, this, 3) + THREAT_LAST_PERCEIVED_TIME, 9000);
     let actor = e.mem.alloc(0x80);
     args![this, actor].to_vec()
 }
@@ -3732,10 +3732,10 @@ fn prepare_a_far_group_adds_its_strength_once_a_member_was_seen(e: &mut Engine) 
 fn prepare_centers_the_event_on_the_positions(e: &mut Engine, stage: u32) -> Vec<u32> {
     event_world(e);
     let this = package(e, &[(0, 0, 0, 0), (1, 2, 1, 1), (3, 0, 0, 1)]);
-    let first = threat(&e, this, 1);
+    let first = threat(e, this, 1);
     set_point(e, first + THREAT_SOURCE_POSITION, [0.0, 0.0, 0.0]);
     set_point(e, first + THREAT_TARGET_POSITION, [4.0, 2.0, 0.0]);
-    let second = threat(&e, this, 2);
+    let second = threat(e, this, 2);
     set_point(e, second + THREAT_TARGET_POSITION, [-4.0, 6.0, 0.0]);
     if stage == 0 {
         return args![this].to_vec();
@@ -3757,7 +3757,7 @@ fn prepare_centers_the_event_on_the_positions(e: &mut Engine, stage: u32) -> Vec
 fn prepare_a_single_source_sets_both_bounds(e: &mut Engine) -> Vec<u32> {
     event_world(e);
     let this = package(e, &[(1, 0, 1, 0)]);
-    let only = threat(&e, this, 0);
+    let only = threat(e, this, 0);
     set_point(e, only + THREAT_SOURCE_POSITION, [7.0, 8.0, 9.0]);
     args![this].to_vec()
 }
@@ -4296,7 +4296,7 @@ fn prepare_update_package_data_location_for_type_e(e: &mut Engine, stage: u32) -
 
     e.call(0x0098_0ae0, &args![this, package]);
 
-    let _ = attacker(&e, this);
+    let _ = attacker(e, this);
 
     e.mem.set_u16(package + 0x24, 4);
     stub(e, 0x0090_1c50, 0);
@@ -4317,7 +4317,7 @@ fn prepare_update_package_data_other_types_use_the_radius(e: &mut Engine, stage:
     let this = controller(e);
     let package = package_doubles(e, 0x0600_0000);
     let _ = e.get(this, CombatController::pCombatState).addr();
-    let me = attacker(&e, this);
+    let me = attacker(e, this);
     stub(e, 0x0041_ca90, 3);
 
     stub(e, 0x7200_0094, me);

@@ -7061,8 +7061,6 @@ const ACTOR_REACH_WORKER: u32 = 0x009a_60e0;
 /// The setting object the reach is multiplied by for a special idle of kind 4
 /// (the address `SETTING_GET_VALUE_POINTER` is called on).
 const REACH_MULTIPLIER_SETTING: u32 = 0x011c_e194;
-/// `0097f6d0`: thiscall on the combat controller, taking one flag.
-
 /// The setting object whose value the fatigue is compared with.
 const FATIGUE_SETTING: u32 = 0x011c_e118;
 /// Process virtual slot `0x72c`: reacts to damage (attacker, amount).
@@ -7734,8 +7732,6 @@ const PLAYER_COMBAT_LIST_COUNT: u32 = 0x008a_8230;
 const PROCESS_SLOT_64C: u32 = 0x64c;
 /// Process virtual slot `0x630` (takes the target).
 const PROCESS_SLOT_630: u32 = 0x630;
-/// Combat controller start for the high process level (`0097da50`).
-
 /// Combat controller start for the other process levels (`0097e4b0`).
 const CONTROLLER_START_OTHER: u32 = 0x0097_e4b0;
 /// `bhkWorld::SetMotion` (Xbox PDB), cdecl: the world object (from `Actor`
@@ -7753,8 +7749,6 @@ const ACTOR_SLOT_INIT_HAVOK: u32 = 0x1c4;
 const PROCESS_SLOT_290: u32 = 0x290;
 /// Process virtual slot `0x410`.
 const PROCESS_SLOT_410: u32 = 0x410;
-/// `ModifierList::DeleteAllModifiers` (Xbox PDB).
-
 /// `Actor` virtual slot `0x208` (`fn_0089fb80`).
 const ACTOR_SLOT_208: u32 = 0x208;
 /// `Actor` virtual slots `0x240`, `0x248` and `0x24c`: the process-level
