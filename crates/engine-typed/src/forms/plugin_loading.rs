@@ -1460,10 +1460,16 @@ fn add_plugin_file(e: &mut Engine, this: Ptr<TESDataHandler>, directory: Ptr, fr
         crate::ai::actor_p2_trap::byte_at_2c(e, crate::word_as(stream))
     ) != 0)
     {
-        let length = {
-            let parameters = args![Ptr::<()>::new(stream), Ptr::<()>::new(summary), 0x100];
-            e.call(0x0046_2d80, &parameters).u32()
-        };
+        let length = typed_call!(
+            crate::forms::FAMILY,
+            0x0046_2d80,
+            crate::forms::file_records::tesdatahandler_update_frame_bytes(
+                e,
+                Ptr::new(stream),
+                Ptr::new(summary),
+                0x100
+            )
+        );
         e.mem.set_u8(summary + length, 0);
         engine_core::typed_call!(
             crate::dispatch::FAMILY,
@@ -7971,10 +7977,11 @@ pub fn check_first_header(e: &mut Engine, this: Ptr<TESFile>) {
         let answer = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x008d_0360, crate::cell_refs::answers_true(e, crate::word_as(stream)); registers stream).u8();
         engine_core::typed_call!(crate::forms::FAMILY, 0x0047_1e10, crate::forms::components::tesfile_clear_flag_bit_40(e, crate::word_as(this), crate::word_as(answer != 0)); words this, answer != 0);
     } else {
-        {
-            let parameters = args![form];
-            e.call(0x0047_0650, &parameters);
-        };
+        typed_call!(
+            crate::forms::FAMILY,
+            0x0047_0650,
+            crate::forms::file_records::form_endian(e, form)
+        );
         if e.get(form, Form::form) == tag {
             let stream = engine_core::typed_call!(
                 crate::forms::FAMILY,
@@ -8371,10 +8378,11 @@ pub fn start_form(e: &mut Engine, this: Ptr<TESFile>, form: Ptr) {
 pub fn easy_write(e: &mut Engine, this: Ptr<TESFile>, data: u32, size: u32) -> u32 {
     if data != 0 {
         let file = e.get(this, TESFile::m_pFile);
-        if {
-            let parameters = args![file, data, size];
-            e.call(0x0047_3180, &parameters).u32()
-        } < size
+        if typed_call!(
+            crate::forms::FAMILY,
+            0x0047_3180,
+            crate::forms::file_records::bs_file_update_bsfile_write(e, file, data, size)
+        ) < size
         {
             let error_slot = engine_core::typed_call!(
                 crate::crt::FAMILY,
