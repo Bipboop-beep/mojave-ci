@@ -4,6 +4,9 @@
 //! setting values, the shader hit effect's constructor and the process lists. The leaf family's
 //! list and word helpers run as the game's; so do this family's own functions.
 
+use super::effect_updates::{
+    formula_engine, FALLOFF_FIRST_FACTOR, FALLOFF_FLOOR, FALLOFF_MULTIPLIER, FALLOFF_SECOND_FACTOR,
+};
 use super::SavedEffect;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -57,9 +60,18 @@ struct World {
 }
 
 /// A sun damage effect (spell type 4) whose target answers a reference through slot +4; the
-/// reference is the player when `is_player`; every non-family callee is a stand-in and the
-/// formula answers `damage`.
+/// reference is the player when `is_player`. The real falloff formula runs at noon;
+/// its settings select the requested damage.
 fn world(e: &mut Engine, is_player: bool, damage: f64) -> World {
+    formula_engine(
+        e,
+        &[
+            (FALLOFF_FLOOR, 1.0),
+            (FALLOFF_FIRST_FACTOR, 1.0),
+            (FALLOFF_SECOND_FACTOR, 1.0),
+            (FALLOFF_MULTIPLIER, damage as f32 / 4.0),
+        ],
+    );
     for page in [
         0x0101_2000,
         0x0101_6000,
@@ -126,31 +138,25 @@ fn world(e: &mut Engine, is_player: bool, damage: f64) -> World {
     e.mem.set_u32(hit_vtable + SLOT_C4, HIT_C4_FN);
     let hit = e.mem.alloc(0x6c);
     e.mem.set_u32(hit, hit_vtable);
-    let settings = e.mem.alloc(8);
-    e.mem.set_f32(settings, 30.0);
-    e.mem.set_f32(settings + 4, 40.0);
     e.register(0x0059_bb30, |e, a| e.mem.u32(a[0] + 0x24).into_ret());
     e.register_double(REFERENCE_FN, move |_, _| reference.into_ret());
     e.register(0x008d_6f30, |_, _| 0x7700u32.into_ret());
     e.register(0x0057_5d10, |_, _| 0u32.into_ret());
     e.register(0x0045_4b10, |_, _| 0u32.into_ret());
     e.register(0x0045_18e0, |_, _| 0u32.into_ret());
-    e.register_double(0x0040_3e20, move |_, a| {
-        if a[0] == SETTING_011D1944 {
-            settings.into_ret()
-        } else {
-            (settings + 4).into_ret()
-        }
-    });
     e.register(0x0044_edb0, |_, _| 0u32.into_ret());
     e.register(0x0082_5c00, |_, _| 0u32.into_ret());
-    e.register(0x0096_6a20, |_, _| 1.0f64.into_ret());
+    e.register(0x0096_6a20, |_, _| 12.0f64.into_ret());
     e.register(0x0059_5ea0, |_, _| 2.0f64.into_ret());
-    e.register(0x0059_6030, |_, _| 3.0f64.into_ret());
+    e.register(0x0059_6030, |_, _| 18.0f64.into_ret());
+    e.register_double(0x004d_d130, |_, a| {
+        f64::from(f32::from_bits(a[0]))
+            .powf(f64::from(f32::from_bits(a[1])))
+            .into_ret()
+    });
     e.register(0x0049_5460, |_, _| 4.0f64.into_ret());
     e.register(0x0057_b0a0, |_, _| 10.0f64.into_ret());
     e.register_double(POSITION_FN, move |_, _| position.into_ret());
-    e.register_double(0x0064_9390, move |_, _| damage.into_ret());
     super::effect_shader(e, 0x8800);
     e.register(0x0055_b980, |e, a| e.mem.u32(a[0] + 0x2c).into_ret());
     e.register_double(0x00aa_13e0, move |_, _| hit.into_ret());
@@ -310,7 +316,7 @@ fn is_causing_damage_only_for_the_player_target() {
                 },
             );
             if c.word(0) & 2 != 0 {
-                e.register(0x0064_9390, |_, _| 0.0f64.into_ret());
+                e.set_global(FALLOFF_MULTIPLIER + 4, 0.0f32);
             }
             vec![w.this]
         })

@@ -62,6 +62,16 @@ fn slot_fn(slot: u32) -> u32 {
 /// The world of `CheckTarget`, `Start`, `Finish` and the saves: the actor slots, the target and
 /// caster getters, the effect's words, the save singleton.
 fn world(e: &mut Engine, scenario: u32) -> (u32, u32, u32) {
+    super::effect_updates::formula_engine(
+        e,
+        &[(
+            super::effect_updates::TARGET_LEVEL_MULTIPLIER,
+            if scenario & 0x10 != 0 { 2.0 } else { 0.1 },
+        )],
+    );
+    let cap = e.mem.alloc(4);
+    e.mem.set_u32(cap, 30);
+    e.register_double(0x0043_d4d0, move |_, _| cap.into_ret());
     e.map(0x011d_e000, 0x1000);
     e.set_global::<u32>(SAVE_LOAD_GAME, 0x4444);
     let (actor, holder) = actor(e);
@@ -96,9 +106,6 @@ fn world(e: &mut Engine, scenario: u32) -> (u32, u32, u32) {
         ..Ret::default()
     });
     e.register(0x0087_f9f0, |_, _| 0xffff_0007u32.into_ret());
-    e.register_double(0x0064_94d0, move |_, _| {
-        u32::from((scenario >> 4) & 1 != 0).into_ret()
-    });
     e.register_double(0x00ec_43fb, move |_, a| {
         if (scenario >> 5) & 1 != 0 && a[0] != 0 {
             0x1234u32.into_ret()

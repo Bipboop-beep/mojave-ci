@@ -395,17 +395,17 @@ const SCENE_NODE: u32 = 0x0abc_0000;
 const SCRAP_ALLOCATE: u32 = 0x00aa_54a0;
 const SCRAP_DEALLOCATE: u32 = 0x00aa_5610;
 const SELF: u32 = 0x0068_15c0;
-const CATEGORY_BASE: u32 = 0x011d_158c;
-const FALLOFF_SECOND_FACTOR: u32 = 0x011d_164c;
-const TARGET_LEVEL_MULTIPLIER: u32 = 0x011d_1704;
-const FALLOFF_MULTIPLIER: u32 = 0x011d_1764;
-const FALLOFF_FLOOR: u32 = 0x011d_1938;
-const CATEGORY_FIRST_LIMIT: u32 = 0x011d_19c0;
-const FALLOFF_FIRST_FACTOR: u32 = 0x011d_1b68;
-const CATEGORY_FOURTH_LIMIT: u32 = 0x011d_1b80;
-const CATEGORY_MULTIPLIER: u32 = 0x011d_1b98;
-const CATEGORY_SECOND_LIMIT: u32 = 0x011d_1cc4;
-const CATEGORY_THIRD_LIMIT: u32 = 0x011d_1d0c;
+pub(super) const CATEGORY_BASE: u32 = 0x011d_158c;
+pub(super) const FALLOFF_SECOND_FACTOR: u32 = 0x011d_164c;
+pub(super) const TARGET_LEVEL_MULTIPLIER: u32 = 0x011d_1704;
+pub(super) const FALLOFF_MULTIPLIER: u32 = 0x011d_1764;
+pub(super) const FALLOFF_FLOOR: u32 = 0x011d_1938;
+pub(super) const CATEGORY_FIRST_LIMIT: u32 = 0x011d_19c0;
+pub(super) const FALLOFF_FIRST_FACTOR: u32 = 0x011d_1b68;
+pub(super) const CATEGORY_FOURTH_LIMIT: u32 = 0x011d_1b80;
+pub(super) const CATEGORY_MULTIPLIER: u32 = 0x011d_1b98;
+pub(super) const CATEGORY_SECOND_LIMIT: u32 = 0x011d_1cc4;
+pub(super) const CATEGORY_THIRD_LIMIT: u32 = 0x011d_1d0c;
 const SETTING_ASSOCIATED_COUNT: u32 = 0x0040_87e0;
 const SETTING_BYTE_GETTER: u32 = 0x0040_8d60;
 const SETTING_COUNTER_ADJUST: u32 = 0x0040_86e0;
@@ -1081,7 +1081,7 @@ fn states(e: &mut Engine, model: (u8, u8), associated: (u8, u8)) -> Ptr {
     magic_item(e, &[a, b])
 }
 
-fn effect_item(e: &mut Engine, setting: u32, level: u32, cost: f32) -> u32 {
+pub(super) fn effect_item(e: &mut Engine, setting: u32, level: u32, cost: f32) -> u32 {
     let item = e.mem.alloc(0x24);
     e.mem.set_u32(item + 0x14, setting);
     e.mem.set_u32(item + 0x18, level);
@@ -1098,7 +1098,7 @@ fn setting(e: &mut Engine, path: u32, flags: u32) -> u32 {
     setting
 }
 
-fn b066_rig(e: &mut Engine) {
+pub(super) fn b066_rig(e: &mut Engine) {
     e.map(MODEL_LOADER, 4);
     e.set_global(MODEL_LOADER, B066_LOADER);
     e.put_vtable(MODEL_TABLE, &[0, 0, 0, 0, 0, MODEL_PATH_SLOT]);
@@ -1173,7 +1173,7 @@ fn answer(e: &mut Engine, addr: u32, eax: u32) {
     });
 }
 
-fn magic_item(e: &mut Engine, items: &[u32]) -> Ptr {
+pub(super) fn magic_item(e: &mut Engine, items: &[u32]) -> Ptr {
     let this = e.mem.alloc(0x20);
     let mut node = this + 0x10;
     for (i, item) in items.iter().enumerate() {
@@ -2209,7 +2209,7 @@ fn processing_scene(e: &mut Engine) -> (Ptr<Decal>, u32) {
     (decal, geometry)
 }
 
-fn formula_engine(e: &mut Engine, settings: &[(u32, f32)]) {
+pub(super) fn formula_engine(e: &mut Engine, settings: &[(u32, f32)]) {
     e.map(0x011d_1000, 0x1000);
     e.map(0x0101_7000, 0x8000);
     e.set_global(HUNDRED_DOUBLE, 100.0f64);

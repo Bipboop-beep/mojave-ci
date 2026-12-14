@@ -1,6 +1,10 @@
 //! `SpellItem`'s three slots of its `MagicItem` and `EffectItemList` parts
 //! (`magic::enchantment_item`): the flag tests and the level, against their translations.
 
+use super::effect_updates::{
+    formula_engine, CATEGORY_BASE, CATEGORY_FIRST_LIMIT, CATEGORY_FOURTH_LIMIT,
+    CATEGORY_MULTIPLIER, CATEGORY_SECOND_LIMIT, CATEGORY_THIRD_LIMIT,
+};
 use super::{ret, st0};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -12,6 +16,17 @@ const COST_FN: u32 = 0x00ff_e008;
 /// A `SpellItem` of 0x6b bytes and the address of its part at `part`, whose vtable's slot 8 answers
 /// `cost`. `0040e210` answers `answer`, the two level callees words of their own.
 fn spell(e: &mut Engine, part: u32, _answer: u32, cost: f64) -> u32 {
+    formula_engine(
+        e,
+        &[
+            (CATEGORY_BASE, 1.0),
+            (CATEGORY_MULTIPLIER, 2.0),
+            (CATEGORY_FIRST_LIMIT, 5.0),
+            (CATEGORY_SECOND_LIMIT, 10.0),
+            (CATEGORY_THIRD_LIMIT, 20.0),
+            (CATEGORY_FOURTH_LIMIT, 40.0),
+        ],
+    );
     let at = e.mem.alloc(0x60);
     for i in 0..0x60 {
         e.mem.set_u8(at + i, 0x6b);
@@ -21,7 +36,6 @@ fn spell(e: &mut Engine, part: u32, _answer: u32, cost: f64) -> u32 {
     e.mem.set_u32(at + part, vt);
     e.register_double(COST_FN, move |_, _| st0(cost));
     e.register(0x0063_9b40, |_, a| ret(a[0] ^ 0x6b6b_0001));
-    e.register(0x0064_91d0, |_, a| ret(a[0] ^ 0x6b6b_0002));
     at + part
 }
 

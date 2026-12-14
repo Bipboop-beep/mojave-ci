@@ -298,7 +298,6 @@ fn start_gives_the_caster_the_negated_magnitude_when_detrimental_or_zero() {
             globals(e);
             pointers(e);
             quiet_start3d(e);
-            e.register(0x0082_c000, ok);
             // The message's target (no one) is not the player's, so it shows nothing.
             e.map(PLAYER & !(PAGE - 1), PAGE);
             e.set_global(PLAYER, 0x0700_0000u32);
@@ -329,7 +328,6 @@ fn actor(e: &mut Engine, base: u32, has_3d: u32, dead: u32, value: u32) -> u32 {
 fn update_doubles(e: &mut Engine, _caster: u32, target: u32) {
     globals(e);
     pointers(e);
-    e.register(0x0082_c660, ok);
     e.register(0x0070_5cf0, |_, _| ret(0));
     e.register(0x0049_5460, |_, _| st0(2.0));
     super::target_of_effect(e, target);
@@ -691,7 +689,6 @@ fn finish_init_load_game_passes_the_word_then_starts_the_3d() {
     .setup(|e, case| {
         pointers(e);
         quiet_start3d(e);
-        e.register(0x0082_cd10, ok);
         let this = e.mem.alloc(0x5c);
         vec![this, case.word(0)]
     })

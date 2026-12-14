@@ -83,9 +83,6 @@ fn world(e: &mut Engine, scenario: u32) -> (u32, u32) {
         ACTOR_39C_FN,
         ACTOR_3AC_FN,
         COPY_DATA_FN,
-        0x0082_c000,
-        0x0082_c660,
-        0x0082_c810,
         0x0058_6150,
     ] {
         e.register(callee, |_, _| Ret::default());
