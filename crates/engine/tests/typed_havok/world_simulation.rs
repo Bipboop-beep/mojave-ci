@@ -523,16 +523,6 @@ fn broad_phase_world(e: &mut Engine) -> (u32, u32, u32) {
     (world, broad_phase, dispatcher)
 }
 
-fn calls(e: &Engine, addr: u32) -> Vec<Vec<u32>> {
-    e.call_log
-        .as_ref()
-        .unwrap()
-        .iter()
-        .filter(|(a, _)| *a == addr)
-        .map(|(_, w)| w.clone())
-        .collect()
-}
-
 fn collide_fixture(e: &mut Engine) -> (u32, Ptr<HkpContinuousSimulation>, u32, u32) {
     let world = continuous_world(e);
     let this = simulation(e, world);
@@ -583,7 +573,7 @@ fn continuous_engine(e: &mut Engine) {
     e.register_double(FREE_FN, |_, _| Ret::default());
     e.register_double(CAN_ALLOCATE_FN, |_, _| ret(1));
     e.mem.set_u32(STREAM + 4, STREAM_RECORDS);
-    e.mem.set_u32(STREAM + 0xc, STREAM_RECORDS + 0x400);
+    e.mem.set_u32(STREAM + 0xc, STREAM_RECORDS);
     e.set_global(PROFILE_SLOT, 5u32);
     e.register_double(TLS_GET_VALUE, |_, a| {
         assert_eq!(a, [5]);
@@ -1610,8 +1600,6 @@ fn prepare_the_bp_updates_keep_their_locals_at_the_exe_frame_offsets(
     }
 
     e.call(0x00cb_59f0, &args![world, entity]);
-
-    let _ = &calls(&e, OBJECT_SLOT_14)[0];
 
     let phantom = object(e, 0x40);
     let _ = next_aligned_frame(e, 0x40);
@@ -3079,7 +3067,14 @@ fn prepare_cleaning_up_sorts_squeezes_and_activates_or_deactivates(
 }
 
 fn prepare_cleaning_up_merges_an_island_with_equal_state_bits_set(e: &mut Engine) -> Vec<u32> {
-    let _ = island_state_rig(e, &[WORLD_CHECK_DETERMINISM, INTERNAL_MERGE_TWO_ISLANDS]);
+    let _ = island_state_rig(
+        e,
+        &[
+            WORLD_CHECK_DETERMINISM,
+            AGENT_APPEND_TRACK,
+            WORLD_AFTER_MERGE,
+        ],
+    );
     let w = world(e);
     let (small, mine) = (island(e, 0, &[]), island(e, 1, &[]));
     let (small_entity, my_entity) = (entity(e, small), entity(e, mine));
@@ -3090,7 +3085,7 @@ fn prepare_cleaning_up_merges_an_island_with_equal_state_bits_set(e: &mut Engine
     array(e, w + WORLD_DIRTY_ISLANDS, &[mine], 4);
     e.mem.set_u32(w + WORLD_MIN_ISLAND_SIZE, 10);
     e.mem.set_u8(w + WORLD_WANT_ISLANDS, 1);
-    e.mem.set_u8(small + ISLAND_FLAGS_26, 4);
+    e.mem.set_u8(small + ISLAND_FLAGS_26, 0b0101);
 
     e.mem.set_u8(mine + ISLAND_FLAGS_26, 0b0001_0101);
     args![w].to_vec()

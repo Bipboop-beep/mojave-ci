@@ -693,9 +693,7 @@ pub fn hk_algorithm_quick_sort_recursive_hkp_simulation_island(
                 }
             }
             if low < upper {
-                hk_algorithm_quick_sort_recursive_hkp_simulation_island(
-                    e, array, low, upper, compare,
-                );
+                e.call(0x00dd_7d00, &args![array, low, upper, compare]);
             }
             low = lower;
             if lower >= high {
@@ -835,20 +833,15 @@ pub fn hkp_world_operation_util_internal_activate_island(
         } else {
             by_constraints
         };
-        let partner = find_small_sparse_active_island(
-            e,
-            Ptr::new(world),
-            Ptr::new(world + WORLD_ACTIVE_ISLANDS),
-            wanted,
-            Ptr::new(island),
+        let partner = Ptr::<()>::new(
+            e.call(
+                0x00cb3d10,
+                &args![world, world + WORLD_ACTIVE_ISLANDS, wanted, island],
+            )
+            .u32(),
         );
         if !partner.is_null() {
-            hkp_world_operation_util_internal_merge_two_islands(
-                e,
-                Ptr::new(world),
-                partner,
-                Ptr::new(island),
-            );
+            e.call(0x00cb4c60, &args![world, partner, island]);
             return;
         }
     }
@@ -973,12 +966,9 @@ pub fn hkp_world_operation_util_cleanup_dirty_islands(e: &mut Engine, world: Ptr
     }
     if (count as i32) > 1 {
         let array = e.mem.u32(world + WORLD_DIRTY_ISLANDS);
-        hk_algorithm_quick_sort_recursive_hkp_simulation_island(
-            e,
-            array,
-            0,
-            (count as i32).wrapping_sub(1),
-            DIRTY_ISLAND_LESS,
+        e.call(
+            0x00dd7d00,
+            &args![array, 0, (count as i32).wrapping_sub(1), DIRTY_ISLAND_LESS],
         );
     }
     let mut index = 0u32;
@@ -1012,18 +1002,9 @@ pub fn hkp_world_operation_util_cleanup_dirty_islands(e: &mut Engine, world: Ptr
         let state = flags & 3;
         if wanted_state != state {
             if wanted_state != 0 {
-                hkp_world_operation_util_internal_activate_island(
-                    e,
-                    Ptr::new(world),
-                    Ptr::new(island),
-                    1,
-                );
+                e.call(0x00cb5100, &args![world, island, 1]);
             } else {
-                hkp_world_operation_util_internal_deactivate_island(
-                    e,
-                    Ptr::new(world),
-                    Ptr::new(island),
-                );
+                e.call(0x00cb5310, &args![world, island]);
             }
         } else if flags & 0x30 != 0 {
             e.mem.set_u8(island + ISLAND_FLAGS_26, flags & 0xcf);
@@ -1034,12 +1015,12 @@ pub fn hkp_world_operation_util_cleanup_dirty_islands(e: &mut Engine, world: Ptr
             } else {
                 by_constraints
             };
-            let partner = find_small_sparse_active_island(
-                e,
-                Ptr::new(world),
-                Ptr::new(world + WORLD_ACTIVE_ISLANDS),
-                wanted,
-                Ptr::new(island),
+            let partner = Ptr::<()>::new(
+                e.call(
+                    0x00cb3d10,
+                    &args![world, world + WORLD_ACTIVE_ISLANDS, wanted, island],
+                )
+                .u32(),
             );
             if !partner.is_null() {
                 let entities = e.mem.u32(island + ISLAND_ENTITIES);
@@ -1168,23 +1149,13 @@ pub fn hkp_world_operation_util_internal_merge_two_islands(
         if kept_state == 0 {
             e.mem
                 .set_u8(kept + ISLAND_FLAGS_26, (kept_flags & 0xf7) | 4);
-            hkp_world_operation_util_internal_activate_island(
-                e,
-                Ptr::new(world),
-                Ptr::new(kept),
-                0,
-            );
+            e.call(0x00cb5100, &args![world, kept, 0]);
         } else {
             let gone_flags = e.mem.u8(gone + ISLAND_FLAGS_26);
             if gone_flags & 3 == 0 {
                 e.mem
                     .set_u8(gone + ISLAND_FLAGS_26, (gone_flags & 0xf7) | 4);
-                hkp_world_operation_util_internal_activate_island(
-                    e,
-                    Ptr::new(world),
-                    Ptr::new(gone),
-                    0,
-                );
+                e.call(0x00cb5100, &args![world, gone, 0]);
             }
         }
     }
@@ -1517,22 +1488,26 @@ fn split_simulation_island_body(
     let mut only_one_group = false;
     if marked {
         if e.mem.u8(world + WORLD_RANKING_ENABLED) == 0 {
-            fn_00cb49e0(
-                e,
-                world,
-                union_find,
-                island + ISLAND_ENTITIES,
-                sizes,
-                flags_holder,
+            e.call(
+                0x00cb49e0,
+                &args![
+                    world,
+                    union_find,
+                    island + ISLAND_ENTITIES,
+                    sizes,
+                    flags_holder
+                ],
             );
         } else {
-            fn_00cb4890(
-                e,
-                island + ISLAND_ENTITIES,
-                union_find,
-                world,
-                sizes,
-                flags_holder,
+            e.call(
+                0x00cb4890,
+                &args![
+                    island + ISLAND_ENTITIES,
+                    union_find,
+                    world,
+                    sizes,
+                    flags_holder
+                ],
             );
             only_one_group = e.mem.u32(sizes + 4) == 1;
         }
@@ -1542,13 +1517,15 @@ fn split_simulation_island_body(
             &args![flags, 0u32, e.mem.u32(sizes + 4).wrapping_add(1)],
         );
     } else {
-        fn_00cb49e0(
-            e,
-            world,
-            union_find,
-            island + ISLAND_ENTITIES,
-            sizes,
-            flags_holder,
+        e.call(
+            0x00cb49e0,
+            &args![
+                world,
+                union_find,
+                island + ISLAND_ENTITIES,
+                sizes,
+                flags_holder
+            ],
         );
     }
     if only_one_group {
@@ -1703,12 +1680,7 @@ fn split_simulation_island_body(
                     e.mem.set_u32(info + 8, second_counter);
                     e.mem.set_u32(info + 0xc, third_counter);
                     let instance = e.mem.u32(record);
-                    hkp_constraint_owner_add_constraint_info(
-                        e,
-                        Ptr::new(target),
-                        Ptr::new(instance),
-                        Ptr::new(info),
-                    );
+                    e.call(0x00cb74d0, &args![target, instance, info]);
                     e.mem.free(info);
                     done += 1;
                     record = record.wrapping_add(CONSTRAINT_RECORD_BYTES);
@@ -1985,7 +1957,7 @@ pub fn hkp_world_operation_util_split_simulation_island_ov2(
             (((created_flags & 0xf3) | (state << 2)) & 0xfc) | state,
         );
         if state != 0 && wanted_state == 0 {
-            hkp_world_operation_util_mark_island_inactive(e, Ptr::new(world), Ptr::new(created));
+            e.call(0x00cb5420, &args![world, created]);
         }
         let byte = e
             .mem
@@ -2012,11 +1984,7 @@ pub fn hkp_world_operation_util_split_simulation_islands(e: &mut Engine, world: 
         let data = e.mem.u32(world + WORLD_ACTIVE_ISLANDS);
         let island = e.mem.u32(data.wrapping_add((index as u32).wrapping_mul(4)));
         if e.mem.u8(island + ISLAND_FLAGS_25) & 3 != 0 {
-            hkp_world_operation_util_split_simulation_island_ov2(
-                e,
-                Ptr::new(world),
-                Ptr::new(island),
-            );
+            e.call(0x00cb6e70, &args![world, island]);
         }
         index = index.wrapping_sub(1);
     }

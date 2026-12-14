@@ -155,7 +155,15 @@ pub fn remove_entity(e: &mut Engine, this: Ptr, result: Ptr, entity: Ptr) -> Ptr
     }
     e.mem
         .set_i32(world.wrapping_add(WORLD_CRITICAL_OPERATIONS_LOCK_COUNT), 1);
-    e.call(REMOVE_ENTITY_SI, &args![this, entity]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb5c10,
+        crate::havok::world_simulation::remove_entity_bp(
+            e,
+            crate::word_as(this),
+            crate::word_as(entity)
+        )
+    );
     typed_call!(
         FAMILY,
         0x00d0_05a0,

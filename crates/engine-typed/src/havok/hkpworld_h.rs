@@ -320,7 +320,15 @@ pub fn remove_phantom(e: &mut Engine, this: Ptr, phantom: u32) {
         super::listeners::world_phantom_removed(e, this, phantom)
     );
     e.call(PHANTOM_BEFORE_REMOVE, &args![phantom]);
-    e.call(REMOVE_PHANTOM_BP, &args![this, phantom]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb5d00,
+        crate::havok::world_simulation::remove_phantom_bp(
+            e,
+            crate::word_as(this),
+            crate::word_as(phantom)
+        )
+    );
     remove_phantom_from_list(e, world, phantom);
     if e.mem.u16(phantom.wrapping_add(4)) == 0 {
         e.vcall(phantom, 0x34, &args![]);

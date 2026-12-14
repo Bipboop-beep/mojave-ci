@@ -240,7 +240,15 @@ pub fn rigid_body_set_shape(e: &mut Engine, this: Ptr, shape: Ptr) -> bool {
         let count = e.mem.u32(world.wrapping_add(0x94)).wrapping_add(1);
         e.mem.set_u32(world.wrapping_add(0x94), count);
         let world = e.mem.u32(t.wrapping_add(8));
-        e.call(REMOVE_ENTITY_BROAD_PHASE, &args![world, this]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cb5c10,
+            crate::havok::world_simulation::remove_entity_bp(
+                e,
+                crate::word_as(world),
+                crate::word_as(this)
+            )
+        );
     }
     let old = e.mem.u32(t.wrapping_add(0x10));
     e.mem.set_u32(t.wrapping_add(0x10), shape.addr());
@@ -297,7 +305,15 @@ pub fn rigid_body_set_shape(e: &mut Engine, this: Ptr, shape: Ptr) -> bool {
     );
     let world = e.mem.u32(t.wrapping_add(8));
     if world != 0 {
-        e.call(ADD_ENTITY_BROAD_PHASE, &args![world, this]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cb59f0,
+            crate::havok::world_simulation::add_entity_bp(
+                e,
+                crate::word_as(world),
+                crate::word_as(this)
+            )
+        );
         let world = e.mem.u32(t.wrapping_add(8));
         unlock_world(e, world);
     }
@@ -618,9 +634,16 @@ pub fn rigid_body_set_motion_type(e: &mut Engine, this: Ptr, first: u32, second:
         });
         return;
     }
-    e.call(
-        SET_RIGID_BODY_MOTION_TYPE,
-        &args![this, first, second, third],
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb6f70,
+        crate::havok::world_simulation::set_rigid_body_motion_type(
+            e,
+            crate::word_as(this),
+            crate::word_as(first),
+            crate::word_as(second),
+            crate::word_as(third)
+        )
     );
     let world = e.mem.u32(this.addr().wrapping_add(8));
     if world != 0 {

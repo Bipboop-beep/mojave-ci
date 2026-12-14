@@ -1809,7 +1809,16 @@ pub fn hkp_world_operation_util_merge_islands(e: &mut Engine, world: Ptr, first:
     } else {
         let first_island = e.mem.u32(first.addr() + ENTITY_ISLAND);
         let second_island = e.mem.u32(second.addr() + ENTITY_ISLAND);
-        e.call(0x00cb_4c60, &args![world_addr, first_island, second_island]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cb4c60,
+            crate::havok::world_simulation::internal_merge_two_islands(
+                e,
+                crate::word_as(world_addr),
+                crate::word_as(first_island),
+                crate::word_as(second_island)
+            )
+        );
     }
 }
 

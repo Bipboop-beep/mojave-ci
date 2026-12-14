@@ -562,7 +562,16 @@ pub fn remove_constraint(e: &mut Engine, this: Ptr, result: Ptr, constraint: u32
         }
     }
     e.call(ADD_REFERENCE, &args![constraint]);
-    e.call(REMOVE_CONSTRAINT_SI, &args![this, constraint, 1u32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb3dd0,
+        crate::havok::world_simulation::remove_constraint_immediately(
+            e,
+            crate::word_as(this),
+            crate::word_as(constraint),
+            crate::word_as(1u32)
+        )
+    );
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00cf_3040,

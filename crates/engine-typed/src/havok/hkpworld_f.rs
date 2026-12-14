@@ -307,7 +307,15 @@ pub fn add_phantom(e: &mut Engine, this: Ptr, phantom: u32) -> u32 {
     }
     begin_critical_section(e, this);
     prepare_phantom(e, this, phantom);
-    e.call(ADD_PHANTOM_BROAD_PHASE, &args![this, phantom]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb5b10,
+        crate::havok::world_simulation::add_phantom_bp(
+            e,
+            crate::word_as(this),
+            crate::word_as(phantom)
+        )
+    );
     typed_call!(
         super::FAMILY,
         0x00d0_0780,

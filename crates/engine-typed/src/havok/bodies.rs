@@ -173,7 +173,15 @@ pub fn activate(e: &mut Engine, this: Ptr) {
     }
     e.mem.set_u16(me.wrapping_add(0xea), 0);
     e.mem.set_u16(me.wrapping_add(0xec), 0);
-    e.call(ACTIVATE_ISLAND, &args![world, island]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb5500,
+        crate::havok::world_simulation::queue_dirty_island(
+            e,
+            crate::word_as(world),
+            crate::word_as(island)
+        )
+    );
     let world = e.mem.u32(me.wrapping_add(8));
     let [first, second, third] =
         [0x305u32, 0x306, 0x307].map(|at| u32::from(e.mem.u8(world.wrapping_add(at))));

@@ -297,7 +297,7 @@ pub(super) fn component_allocator(e: &mut Engine) -> u32 {
     e.mem.u32(router + FIELD_10)
 }
 
-fn component_add_word(e: &mut Engine, addr: u32, delta: u32) -> u32 {
+pub(super) fn component_add_word(e: &mut Engine, addr: u32, delta: u32) -> u32 {
     let value = e.mem.u32(addr).wrapping_add(delta);
     e.mem.set_u32(addr, value);
     value
