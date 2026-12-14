@@ -212,6 +212,7 @@ fn stand_ins(e: &mut Engine) {
     for page in [
         0x0101_2000,
         0x0101_7000,
+        0x0101_8000,
         0x0101_d000,
         0x0102_1000,
         0x0102_3000,
@@ -244,7 +245,7 @@ fn stand_ins(e: &mut Engine) {
     }
     slots!(0x2f8 0x0 0x8 0x10 0x1b8 0x20 0x24 0x28 0x44 0x48 0x94 0x100 0x130 0x1d0 0x1e4 0x1f4 0x214
         0x218 0x220 0x224 0x22c 0x230 0x250 0x28c 0x2a0 0x2a8 0x2c4 0x2d8 0x2e8 0x338 0x360 0x38c
-        0x398 0x3ac 0x40c 0x4b4 0x6fc 0x148 0x428 0x534 0x610);
+        0x398 0x3ac 0x40c 0x4b4 0x6fc 0x148 0x428 0x534 0x5f0 0x610);
     e.register(VT_FN + 0x2c, slot_float::<0x2c>);
     e.register(VT_FN + 0x2bc, slot_float::<0x2bc>);
     e.register(VT_FN + 0x458, slot_float::<0x458>);
@@ -476,7 +477,7 @@ fn world(e: &mut Engine, seed: u32, real_slots: bool) -> World {
     stand_ins(e);
     let mut r = Rng(0x9e37_79b9_7f4a_7c15 ^ ((u64::from(seed) << 20) | u64::from(seed)));
     let actor = object(e, 0x400);
-    let process = object(e, 0x300);
+    let process = object(e, 0x46c);
     let controller = object(e, 0x700);
     let node = object(e, 0x100);
     let fade = object(e, 0x40);
@@ -1633,13 +1634,17 @@ fn move_pass_with_the_step_in_its_slot() {
     .setup(|e, case| {
         let w = world(e, case.word(0), case.word(2) != 0);
         real(e, w.actor, 0x348, 0x0088_6cb0);
-        // The pass's callees: the process's move and the steps of an object that is not an actor.
-        e.register(0x008e_51b0, logged::<0x7b>);
+        e.mem.set_f32(0x0101_8204, 1.2);
+        e.mem.set_f32(0x011e_02a0, 1.0);
+        e.register(0x0047_6b70, |_, a| Ret {
+            st0: f64::from(f32::from_bits(a[0])),
+            ..Ret::default()
+        });
         e.register(0x009a_e580, logged::<0x7b>);
         lists_of(e, w.actor);
         vec![0x55, case.word(1), case.word(2), 0]
     })
-    .goes_by_address(&[0x00cb_8fe0])
+    .goes_by_address(&[0x00cb_8fe0, 0x0047_6b70, 0x0084_d030, 0x0040_3e20])
     .run()
     .assert_same();
 }

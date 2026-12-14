@@ -1814,7 +1814,15 @@ pub fn sync_controller_world(e: &mut Engine, this: Ptr, _unused: u32) {
                 && typed_call!(FAMILY, 0x0087_eeb0, movement::turret_behavior(e, this)) == 0
             {
                 let process = process_of(e, object);
-                e.call(0x008e_4e50, &args![process, object]);
+                typed_call!(
+                    FAMILY,
+                    0x008e_4e50,
+                    super::active_process::attach_shape_phantom(
+                        e,
+                        Ptr::new(process),
+                        Ptr::new(object)
+                    )
+                );
             }
         }
         let held = typed_call!(

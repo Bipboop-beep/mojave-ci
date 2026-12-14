@@ -173,7 +173,11 @@ pub fn creature_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32
 
 // Typed from 008d9890
 pub fn high_process_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x008d_98e0, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x008d_98e0,
+        super::active_process::destructor(e, this.cast())
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 

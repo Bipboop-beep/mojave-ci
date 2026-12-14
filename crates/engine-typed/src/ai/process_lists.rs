@@ -99,7 +99,6 @@ const NODE_TEST: u32 = 0x0055_2470;
 /// The player's followers: the float the kept ones get (`01084838`).
 const FOLLOWER_DELAY: u32 = 0x0108_4838;
 const MILLISECONDS_PER_SECOND: u32 = 0x0101_7b70;
-const PROCESS_MOVE: u32 = 0x008e_51b0;
 const MOVE_220: u32 = 0x009a_e580;
 /// The detection pass: the spread's upper end (5.0, a float), the call for an empty level or the
 /// first index (`008c8bb0`), `TESObjectREFR::GetDistanceFromReference` (`005723b0`), the test
@@ -745,7 +744,15 @@ pub fn movement_pass(e: &mut Engine, _this: Ptr, time: f32, flag: u8, level: u32
                 }
                 if level == 0 {
                     let process = e.mem.u32(object.wrapping_add(0x68));
-                    e.call(PROCESS_MOVE, &args![process, object]);
+                    typed_call!(
+                        FAMILY,
+                        0x008e_51b0,
+                        super::active_process::check_for_closed_door(
+                            e,
+                            Ptr::new(process),
+                            Ptr::new(object)
+                        )
+                    );
                 }
             } else if mobile_object::slot_224(e, object) {
                 // Slot 0x224 in place for its known bodies (`008d0360`, `005725b0`), as `Move` does.
@@ -1767,7 +1774,7 @@ const GLOBAL_CRIME_LIST_ARRAY: u32 = 0x44;
 /// The temporary actor the change list works on (`011e0e38`).
 const TEMP_CHANGE_ACTOR: u32 = 0x011e_0e38;
 
-fn list_is_empty(e: &mut Engine, list: u32) -> bool {
+pub(super) fn list_is_empty(e: &mut Engine, list: u32) -> bool {
     typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, list))
 }
 fn node_value(e: &mut Engine, node: u32) -> u32 {

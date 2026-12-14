@@ -45,7 +45,6 @@ fn destroy_from_0063fa90() {
     Diff::new(
         entry!(0x008d_9890, destroy::high_process_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
-    .family(&AI)
     .with_destroy(0x008d_98e0)
     .run()
     .assert_same();
