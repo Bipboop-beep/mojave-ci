@@ -36,7 +36,6 @@ const LOAD_TEXTURE_CHUNK: u32 = 0x0048_e3d0;
 /// The message icon's loader.
 /// `TESScriptableForm::InitItem`.
 const SCRIPTABLE_INIT_ITEM: u32 = 0x0048_cd90;
-/// `BGSDestructibleObjectForm::LoadChunk`.
 
 const SCRIPTABLE_SAVE: u32 = 0x0048_cca0;
 

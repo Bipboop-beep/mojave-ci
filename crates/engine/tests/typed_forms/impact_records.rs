@@ -258,7 +258,6 @@ const FORM_START_FORM: u32 = 0x0048_55a0;
 const FORM_TYPE_BYTE: u32 = 0x0040_1170;
 const FORTY_EIGHT_DOUBLE: u32 = 0x0103_57a0;
 const FREE: u32 = 0x0040_1030;
-const FTOL: u32 = 0x00ec_62c0;
 const FULL_TURN: u32 = 0x0101_ff48;
 const FULL_TURN_FLOAT: u32 = 0x0101_ff50;
 const FIRE_RATE_FACTOR: u32 = 0x004e_4620;
@@ -340,7 +339,7 @@ const MAP_LOOKUP: u32 = 0x0085_3130;
 const MAP_NEXT: u32 = 0x006b_7f20;
 const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 const MAP_REMOVE_AT: u32 = 0x0040_5430;
-const MAP_SET_AT: u32 = 0x0084_4700;
+const MAP_SET_AT: u32 = 0x006f_9a80;
 const MARKER_CONTROLLER: u32 = 0x011c_6324;
 const MARKER_CONTROLLER_CLASS: u32 = 0x011f_36ac;
 const MARKER_ROOT: u32 = 0x011c_6328;
@@ -643,7 +642,17 @@ const WORLD_MODEL_MOD_3: u32 = 0x2B0;
 const WORLD_TRANSFORM: u32 = 0x0046_1130;
 const ZERO: u32 = 0x0101_2060;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
-const RECORDS_CALLS: &[u32] = &[
+pub(super) const RECORDS_CALLS: &[u32] = &[
+    0x0043_9410,
+    0x0048_a520,
+    0x00aa_1070,
+    0x004b_5f60,
+    0x004b_5f70,
+    0x004b_5f80,
+    0x004b_5f90,
+    0x0048_3210,
+    0x0047_b8e0,
+    0x0060_5d40,
     0x0040_4090,
     0x0047_4bc0,
     0x0047_4da0,
@@ -1231,7 +1240,7 @@ fn knockdown_world(e: &mut Engine) -> Ptr {
     target
 }
 
-fn formula_engine(e: &mut Engine) {
+pub(super) fn formula_engine(e: &mut Engine) {
     for page in [
         0x0101_1000,
         0x0101_2000,
@@ -1249,6 +1258,7 @@ fn formula_engine(e: &mut Engine) {
         0x0118_a000,
         0x0119_b000,
         0x011d_e000,
+        0x0127_0000,
     ] {
         e.map(page, 0x1000);
     }
@@ -1301,13 +1311,6 @@ fn formula_engine(e: &mut Engine) {
             first
         };
         result.into_ret()
-    });
-    e.register_double(FTOL, |_, a| {
-        let value = f64::take(a, &mut 0);
-        Ret {
-            eax: value as i32 as u32,
-            ..Ret::default()
-        }
     });
     e.set_global(PLAYER_REFERENCE, Ptr::<()>::NULL);
 }
@@ -2592,7 +2595,7 @@ fn init_rig(e: &mut Engine, flag_set: bool) -> u32 {
             (a[0] + 0x0900_0000).into_ret()
         }
     });
-    e.register_double(DYNAMIC_CAST, |_, a| a[0].into_ret());
+    e.register_double(RT_DYNAMIC_CAST, |_, a| a[0].into_ret());
     e.register_double(FORM_ID, |_, _| 0x4444u32.into_ret());
     e.register_double(LOG, |_, _| Ret::default());
     e.put_vtable(0x0f00_f000, &[0; 0x4d]);
@@ -3075,7 +3078,7 @@ fn n045_engine(e: &mut Engine) {
         e.register_double(addr, ok);
     }
     e.register_double(FORM_ID, |e, a| e.mem.u32(a[0] + 0xc).into_ret());
-    e.register_double(DYNAMIC_CAST, |_, a| a[0].into_ret());
+    e.register_double(RT_DYNAMIC_CAST, |_, a| a[0].into_ret());
     e.register_double(MEMCMP, |e, a| {
         u32::from(e.mem.bytes(a[0], a[2]) != e.mem.bytes(a[1], a[2])).into_ret()
     });
@@ -5848,7 +5851,7 @@ fn prepare_swap_init_item_resolves_the_pairs_and_drops_empty_maps(e: &mut Engine
         Ret::default()
     });
     e.register_double(LOOKUP_FORM, |_, a| n085_ret(a[0]));
-    e.register_double(DYNAMIC_CAST, |_, a| {
+    e.register_double(RT_DYNAMIC_CAST, |_, a| {
         n085_ret(if a[0] & 0xf0 == 0x10 {
             a[0] + 0x1000
         } else {
@@ -9208,6 +9211,7 @@ fn records_tes_weather_save() {
         impact_records::tes_weather_save(Ptr<TESWeather>)
     ))
     .goes_by_address(RECORDS_CALLS)
+    .translation_calls_plainly(&[0x0058_2040])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {

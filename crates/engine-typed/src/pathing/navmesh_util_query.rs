@@ -25,9 +25,6 @@ const RANDOM_POINT_BASE: u32 = 0x011f_426c;
 /// `EdgeExtraInfo::Portal.pOtherMesh` (`+4`).
 const EDGE_INFO_OTHER_MESH: u32 = 0x04;
 
-/// Callees.
-/// `NiPoint3::operator%` (`this`, out, other), not native anywhere.
-
 /// `BSSimpleArray::iSize` (`0044ddc0`).
 #[inline(always)]
 fn array_size(e: &mut Engine, array: Ptr) -> u32 {

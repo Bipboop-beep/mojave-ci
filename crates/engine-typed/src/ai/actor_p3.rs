@@ -4725,8 +4725,6 @@ const ONE_DOUBLE: u32 = 0x0101_2070;
 /// Third entry word of the group table: how the group's sequence is used
 /// (`+8`), indexed by group number times `0x24`.
 const ANIM_GROUP_TABLE_MODE: u32 = 0x0119_77e0;
-/// `CombatFormulas` call (`006477e0`, cdecl, the weapon condition word;
-/// result in ST0).
 
 /// The "slot mode" word of an animation group number (which animation slot
 /// the group plays in).

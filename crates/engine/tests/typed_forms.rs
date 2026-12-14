@@ -4450,8 +4450,7 @@ const AB_IN_PLACE: &[u32] = &[
 ];
 /// The floats the combat formulas answer (`ST0`), a double each.
 const FLOAT_ANSWERS: u32 = 0x0300_5000;
-const FLOAT_CALLEES: [u32; 3] = [
-    0x0064_4ce0, // CalcWeaponDamage
+const FLOAT_CALLEES: [u32; 2] = [
     0x0064_7cf0, // the clothing's rating
     0x0064_6360, // CalcArmorRating
 ];
@@ -4496,14 +4495,13 @@ fn ab_world(e: &mut Engine) {
     ] {
         register_answer(e, address);
     }
-    e.register(FLOAT_CALLEES[0], float_answer::<0>);
-    e.register(FLOAT_CALLEES[1], float_answer::<1>);
-    e.register(FLOAT_CALLEES[2], float_answer::<2>);
+    e.register(FLOAT_CALLEES[0], float_answer::<1>);
+    e.register(FLOAT_CALLEES[1], float_answer::<2>);
     // Adding a value just above 2^-21
     // to the armour's 11 rounds up at 24 bits, but down after a 53-bit sum.
     let rating = f64::from_bits(0x3ea0_0000_0002_0000);
-    for (i, v) in [7.25f64, 3.5, rating].into_iter().enumerate() {
-        e.mem.set_f64(FLOAT_ANSWERS + 8 * i as u32, v);
+    for (i, v) in [(1u32, 3.5), (2, rating)] {
+        e.mem.set_f64(FLOAT_ANSWERS + 8 * i, v);
     }
     // LoadString: two characters and a zero into the buffer it is given.
     e.register(0x0086_49a0, |e, a| {
@@ -5123,6 +5121,9 @@ fn ab_get_desirability() {
     Diff::new(entry!(0x005f_0d60, actor_base::get_desirability(u32, u32) -> f32))
         .goes_by_address(LOCKFREE_HELPERS)
         .ab()
+        .goes_by_address(impact_records::RECORDS_CALLS)
+        .goes_by_address(&[0x0040_6d70])
+        .translation_calls_plainly(&[0x0064_6880])
         .inputs(&[
             Input::Of(&[0x29, 0x28, 0x1a, 0x18, 0x1e, 0x2a, 0xff]),
             Input::Flag,
@@ -5131,11 +5132,29 @@ fn ab_get_desirability() {
         ])
         .setup(|e, case| {
             ab_world(e);
+            impact_records::formula_engine(e);
             let a = actor_base_form(e, 0x2a, 0, 0x0100_0001, 0, false);
             const ARMOR_EXTRA: u32 = 0x17c;
             const ARMOR_RATING: u32 = 0x178;
             const HUNDRED: u32 = 0x0101_7a40;
-            let item = e.mem.alloc(ARMOR_EXTRA + 4);
+            const WEAPON_SIZE: u32 = 0x388;
+            const ACTOR_VALUE_OWNER: u32 = 0x100;
+            const TYPE_ACTOR_VALUE_OWNER: u32 = 0x0119_9c1c;
+            Rtti::name_types(e, &[TYPE_ACTOR_VALUE_OWNER]);
+            let owner = a + ACTOR_VALUE_OWNER;
+            e.mem.set_u32(owner, VTABLE);
+            give_casts(e, owner, &[TYPE_ACTOR_VALUE_OWNER], &[]);
+            let owner_table = e.mem.u32(owner);
+            e.mem.set_u32(owner_table + 0xc, VT_FN + 0xc);
+            e.register_double(VT_FN + 0xc, |_, _| 80.0f32.into_ret());
+            e.set_global(0x011c_e2c0, 2.0f32);
+            e.set_global(0x011c_fcb0, 0.25f32);
+            e.set_global(0x011c_faec, 0.75f32);
+            e.register_double(0x0040_6d70, |_, _| ret(0));
+            e.register_double(0x0052_5a90, |_, _| ret(0));
+            e.register_double(0x0064_6d00, |_, _| 1.0f32.into_ret());
+            let item = e.mem.alloc(WEAPON_SIZE);
+            e.mem.set_u32(item + 0x9c, VTABLE);
             e.mem.set_f32(item + ARMOR_EXTRA, 11.0);
             e.mem.set_u16(item + ARMOR_RATING, 30_075);
             e.mem.set_f64(HUNDRED, 100.0);

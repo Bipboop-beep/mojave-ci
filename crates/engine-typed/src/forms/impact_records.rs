@@ -2806,10 +2806,6 @@ fn x87_compare(st0: f64, operand: f64) -> u8 {
     }
 }
 
-fn x87_truncate_to_i32(value: f64) -> i32 {
-    fistp_chop(value)
-}
-
 // Typed from 00475400
 pub fn bgs_destructible_object_form_get_destruction_form(e: &mut Engine, form: Ptr) -> Ptr {
     if form.is_null() {
@@ -9520,7 +9516,7 @@ pub fn adjusted_form_byte(e: &mut Engine, this: Ptr, add_mod: bool) -> u8 {
         let mod_value = e
             .call(WEAPON_GET_MOD_EFFECT_VALUE, &args![this, 13u32, 0u32])
             .f64();
-        crate::word_as::<u8>((x87_truncate_to_i32(mod_value))).wrapping_add(base)
+        crate::word_as::<u8>(fistp_chop(mod_value)).wrapping_add(base)
     } else {
         base
     }
