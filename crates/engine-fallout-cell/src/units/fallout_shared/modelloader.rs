@@ -9000,6 +9000,8 @@ mod tests {
             vec![
                 0x0043_d6b0,
                 TASK_POINTER_CONSTRUCT,
+                0x0043_cc80,
+                0x0043_cca0,
                 QUEUE_TABLE_ADD,
                 TASK_POINTER_DESTRUCT
             ]
