@@ -1946,7 +1946,15 @@ pub fn hkp_world_operation_util_remove_entity_si(e: &mut Engine, world: Ptr, ent
         && (e.mem.u32(island + ISLAND_ENTITY_COUNT) == 0))
         && ((e.mem.u8(world.addr() + WORLD_WANT_ISLANDS)) != 0)
     {
-        e.call(0x00cb_4000, &args![world.addr(), island]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cb4000,
+            crate::havok::world_simulation::remove_island_slot(
+                e,
+                crate::word_as(world.addr()),
+                crate::word_as(island)
+            )
+        );
         e.vcall(island, SLOT, &args![1u32]);
     }
 }
@@ -3465,7 +3473,16 @@ pub fn entity_removed_callback(e: &mut Engine, this: Ptr, entity: Ptr) {
     const FIELD_8: u32 = 8;
     if (e.mem.u32(this.addr() + FIELD_8)) != 0 {
         let world = e.mem.u32(entity.addr() + FIELD_8);
-        e.call(0x00cb_3dd0, &args![world, this, 1u32]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cb3dd0,
+            crate::havok::world_simulation::remove_constraint_immediately(
+                e,
+                crate::word_as(world),
+                crate::word_as(this),
+                crate::word_as(1u32)
+            )
+        );
     }
 }
 

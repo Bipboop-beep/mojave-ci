@@ -57,8 +57,6 @@ const ENTITY_SWEPT_TRANSFORM: u32 = 0xf0;
 
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
-const ADD_ENTITY_SI: u32 = 0x00cb_4640;
-const ADD_ENTITY_BP: u32 = 0x00cb_59f0;
 const ENQUEUE_OPERATION: u32 = 0x00c9_1160;
 const UPDATE_MOTION_FILTER: u32 = 0x00c9_0ed0;
 const FLUSH_PENDING: u32 = 0x00c9_1120;
@@ -255,7 +253,16 @@ pub fn add_entity(e: &mut Engine, this: Ptr, entity: Ptr, second: u32) -> Ptr {
         .set_u32(world.wrapping_add(WORLD_LAST_ENTITY_UID), uid);
     e.mem.set_u32(at.wrapping_add(ENTITY_UID), uid);
     e.call(ADD_REFERENCE, &args![at]);
-    e.call(ADD_ENTITY_SI, &args![world, at, second]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb4640,
+        crate::havok::world_simulation::add_entity_si(
+            e,
+            crate::word_as(world),
+            crate::word_as(at),
+            crate::word_as(second)
+        )
+    );
     let byte_305 = u32::from(e.mem.u8(world.wrapping_add(DYNAMICS_BYTES_305)));
     let byte_306 = u32::from(e.mem.u8(world.wrapping_add(DYNAMICS_BYTES_305 + 1)));
     let byte_307 = i32::from(e.mem.u8(world.wrapping_add(DYNAMICS_BYTES_305 + 2)));
@@ -269,7 +276,11 @@ pub fn add_entity(e: &mut Engine, this: Ptr, entity: Ptr, second: u32) -> Ptr {
         lock.wrapping_add(1),
     );
     e.mem.set_u8(world.wrapping_add(WORLD_CRITICAL_ALLOWED), 1);
-    e.call(ADD_ENTITY_BP, &args![world, at]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb59f0,
+        crate::havok::world_simulation::add_entity_bp(e, crate::word_as(world), crate::word_as(at))
+    );
     typed_call!(
         FAMILY,
         0x00d0_0500,

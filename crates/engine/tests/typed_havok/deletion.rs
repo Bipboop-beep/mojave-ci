@@ -86,12 +86,20 @@ impl DeletionDiff for Diff {
                         if matches!(base, Base::Contact) {
                             const CONTACT_ATOM: u32 = 0x3c;
                             const POINT_COUNT: u32 = 4;
-                            const REMOVE: u32 = 0x00cb_3dd0;
+                            const WORLD: u32 = 0xc;
+                            const OWNER: u32 = 0x4c;
+                            const WORLD_BYTES: u32 = 0x350;
+                            const ISLAND_BYTES: u32 = 0x80;
+                            const REMOVE: u32 = 0x00d2_7820;
                             const RELEASE: u32 = 0x00cf_40b0;
 
                             let atom = e.mem.alloc(POINT_COUNT + 2);
                             e.mem.set_u32(this + CONTACT_ATOM, atom);
                             e.mem.set_u16(atom + POINT_COUNT, (c.word(0) & 1) as u16);
+                            let world = e.mem.alloc(WORLD_BYTES);
+                            let owner = e.mem.alloc(ISLAND_BYTES);
+                            e.mem.set_u32(this + WORLD, world);
+                            e.mem.set_u32(this + OWNER, owner);
                             for callee in [REMOVE, RELEASE] {
                                 e.register(callee, |_, _| ret(0));
                             }

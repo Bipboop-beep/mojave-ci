@@ -1073,7 +1073,16 @@ pub fn hkp_simple_constraint_contact_mgr_destructor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(base, RECORD);
     if e.mem.u16(atom + FIELD_4) != 0 {
         let world = e.mem.u32(base + FIELD_C);
-        e.call(0x00cb_3dd0, &args![world, base + FIELD_44, 1u32]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cb3dd0,
+            crate::havok::world_simulation::remove_constraint_immediately(
+                e,
+                crate::word_as(world),
+                crate::word_as(base + FIELD_44),
+                crate::word_as(1u32)
+            )
+        );
     }
     e.mem.set_u32(base + FIELD_58, 0);
     e.mem.set_u32(base + FIELD_5C, 0);
@@ -1367,9 +1376,26 @@ pub fn hkp_continuous_simulation_reset_collision_information_for_entities(
     if (flags & 1) != 0 {
         if count == 1 {
             let entity = e.mem.u32(entities);
-            e.call(0x00d0_c3e0, &args![this, entity]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00d0c3e0,
+                crate::havok::world_simulation::cancel_entity_events(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(entity)
+                )
+            );
         } else {
-            e.call(0x00d0_c290, &args![this, entities, count]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00d0c290,
+                crate::havok::world_simulation::cancel_body_events(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(entities),
+                    crate::word_as(count)
+                )
+            );
         }
     }
 }

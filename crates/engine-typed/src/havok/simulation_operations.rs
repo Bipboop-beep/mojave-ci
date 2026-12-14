@@ -436,7 +436,11 @@ pub fn hkp_default_world_maintenance_mgr_perform_maintenance(
     const LABEL_NO_SPLIT: u32 = 0x010c_d36c;
     const LABEL_END: u32 = 0x0107_6f38;
     super::sdk::monitor_start_record(e, LABEL_FIRST, LABEL_MAINTENANCE);
-    e.call(0x00cb_6f30, &args![world]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb6f30,
+        crate::havok::world_simulation::split_simulation_islands(e, crate::word_as(world))
+    );
     if component_pass_is_due(e, this.addr(), step.addr()) {
         super::sdk::monitor_record(e, LABEL_NO_SPLIT);
         e.inline_helper()

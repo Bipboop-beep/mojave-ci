@@ -30,7 +30,6 @@ const FLUSH_PENDING_OPERATIONS: u32 = 0x00c9_1120;
 const FLUSH_PENDING_BODY_OPERATIONS: u32 = 0x00c9_1140;
 const FIND_AGENT: u32 = 0x00cf_dd70;
 const ADD_PAIRS: u32 = 0x00cf_7080;
-const ADD_PHANTOM_BROAD_PHASE: u32 = 0x00cb_5b10;
 const PHANTOM_AFTER_ADD: u32 = 0x00d0_7b90;
 const ISLAND_REMOVE_ACTION: u32 = 0x00d0_7130;
 
@@ -307,7 +306,15 @@ pub fn add_phantom(e: &mut Engine, this: Ptr, phantom: u32) -> u32 {
     }
     begin_critical_section(e, this);
     prepare_phantom(e, this, phantom);
-    e.call(ADD_PHANTOM_BROAD_PHASE, &args![this, phantom]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb5b10,
+        crate::havok::world_simulation::add_phantom_bp(
+            e,
+            crate::word_as(this),
+            crate::word_as(phantom)
+        )
+    );
     typed_call!(
         super::FAMILY,
         0x00d0_0780,

@@ -23,9 +23,8 @@ const LOCK_COUNT_DOWN: u32 = 0x00c9_1190;
 const FLUSH_PENDING: u32 = 0x00c9_1120;
 const FLUSH_BODY_PENDING: u32 = 0x00c9_1140;
 const ENQUEUE_OPERATION: u32 = 0x00c9_1160;
-/// The phantom remove's steps after its listeners (`00d07b50`, `00cb5d00`).
+/// The phantom removal callback after its listeners (`00d07b50`).
 const PHANTOM_BEFORE_REMOVE: u32 = 0x00d0_7b50;
-const REMOVE_PHANTOM_BP: u32 = 0x00cb_5d00;
 /// The step's beginning (`00d022b0`).
 const STEP_BEGIN_ST: u32 = 0x00d0_22b0;
 /// The constraint add's steps (`00cf3e60`, `00cb3ca0`) and the action add (`00c97370`).
@@ -320,7 +319,15 @@ pub fn remove_phantom(e: &mut Engine, this: Ptr, phantom: u32) {
         super::listeners::world_phantom_removed(e, this, phantom)
     );
     e.call(PHANTOM_BEFORE_REMOVE, &args![phantom]);
-    e.call(REMOVE_PHANTOM_BP, &args![this, phantom]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb5d00,
+        crate::havok::world_simulation::remove_phantom_bp(
+            e,
+            crate::word_as(this),
+            crate::word_as(phantom)
+        )
+    );
     remove_phantom_from_list(e, world, phantom);
     if e.mem.u16(phantom.wrapping_add(4)) == 0 {
         e.vcall(phantom, 0x34, &args![]);

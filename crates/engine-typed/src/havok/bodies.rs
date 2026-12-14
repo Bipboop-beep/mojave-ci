@@ -148,9 +148,7 @@ pub fn proxy_phantom(e: &mut Engine, this: Ptr) -> u32 {
     e.mem.u32(this.addr().wrapping_add(0x30))
 }
 
-/// `hkpSimulationIsland::activate`'s world operation (`00cb5500`, cdecl `(world, island)`) and
 /// `hkpMotion`'s deactivation flags setter (`00c90ed0`, `thiscall(motion, three bytes)`).
-const ACTIVATE_ISLAND: u32 = 0x00cb_5500;
 const SET_DEACTIVATION_FLAGS: u32 = 0x00c9_0ed0;
 
 // Typed from 00c9c1d0
@@ -173,7 +171,15 @@ pub fn activate(e: &mut Engine, this: Ptr) {
     }
     e.mem.set_u16(me.wrapping_add(0xea), 0);
     e.mem.set_u16(me.wrapping_add(0xec), 0);
-    e.call(ACTIVATE_ISLAND, &args![world, island]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb5500,
+        crate::havok::world_simulation::queue_dirty_island(
+            e,
+            crate::word_as(world),
+            crate::word_as(island)
+        )
+    );
     let world = e.mem.u32(me.wrapping_add(8));
     let [first, second, third] =
         [0x305u32, 0x306, 0x307].map(|at| u32::from(e.mem.u8(world.wrapping_add(at))));
