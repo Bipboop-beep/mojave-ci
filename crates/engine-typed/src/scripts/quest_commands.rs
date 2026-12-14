@@ -1445,6 +1445,7 @@ pub fn script_toggle_char_controller_shape_function(e: &mut Engine, a: ScriptArg
 }
 
 // Typed from 005c0b10
+#[allow(clippy::cast_possible_truncation)] // The executable stores the product as f32.
 pub fn script_set_angle_base(e: &mut Engine, reference: Ptr, axis: u8, degrees: f32) {
     if reference.is_null() {
         return;
@@ -1779,6 +1780,7 @@ pub fn place_at_player(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005c4b30
+#[allow(clippy::cast_possible_truncation)] // Ring angles and pick heights are f32 stores.
 pub fn place_at_reference(
     e: &mut Engine,
     this_obj: Ptr,
@@ -2136,6 +2138,7 @@ pub fn script_toggle_cell_node(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005c5840
+#[allow(clippy::cast_possible_truncation)] // Converted FOV values are stored as f32.
 pub fn script_set_camera_fov(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([world_bits, first_person_bits]) = parse_into(e, a, [0f32.to_bits(), 0f32.to_bits()])
     else {
@@ -2804,6 +2807,7 @@ pub fn set_player_option(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005c6b60
+#[allow(clippy::cast_possible_truncation)] // The health difference is stored as f32.
 pub fn restore_actor_health(e: &mut Engine, a: ScriptArgs) -> bool {
     if a.this_obj.is_null() || !e.vcall(a.this_obj.addr(), 0x100, &args![]).bool() {
         return true;
@@ -3769,6 +3773,7 @@ pub fn set_flee_location(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005d0e30
+#[allow(clippy::cast_possible_truncation)] // Actor base setters receive the low 16 bits.
 pub fn set_actor_levels(e: &mut Engine, a: ScriptArgs) -> bool {
     let actor = actor_of(e, a.this_obj.addr());
     if actor == 0 {
@@ -3926,6 +3931,7 @@ pub fn set_player_flags(e: &mut Engine, a: ScriptArgs) -> bool {
 }
 
 // Typed from 005d15d0
+#[allow(clippy::cast_possible_truncation)] // The four local indices fit in u32.
 pub fn play_movie(e: &mut Engine, a: ScriptArgs) -> bool {
     let audio = engine_core::typed_call!(
         crate::game_update::FAMILY,
@@ -4529,6 +4535,7 @@ pub fn script_set_combat_action_cost_function(e: &mut Engine, a: ScriptArgs) -> 
 }
 
 // Typed from 005d5850
+#[allow(clippy::cast_possible_truncation)] // Combat text size is stored as f32.
 pub fn script_toggle_combat_debug_function(e: &mut Engine, a: ScriptArgs) -> bool {
     e.with_stack(0x204, |e, block| {
         let buffer = block.addr();
@@ -5100,6 +5107,7 @@ pub fn reset_dialogue_flags(e: &mut Engine) -> bool {
 }
 
 // Typed from 005d9bc0
+#[allow(clippy::cast_possible_truncation)] // The blend fraction is stored as f32.
 pub fn blend_face(e: &mut Engine, actor: Ptr, source: Ptr, percent: i32) {
     if actor.is_null() || source.is_null() {
         return;
