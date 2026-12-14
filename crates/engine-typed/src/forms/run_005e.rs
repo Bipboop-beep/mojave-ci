@@ -760,7 +760,6 @@ pub fn head_part_destruct(e: &mut Engine, this: Ptr) {
 /// `BGSIdleMarker`'s vtable and its idle collection's (by their RTTI).
 const IDLE_MARKER_VTABLE: u32 = 0x0104_664c;
 const IDLE_MARKER_COLLECTION_VTABLE: u32 = 0x0104_6638;
-const GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 /// The form vtable slots the load calls: the editor id read and the bounds load.
 const SET_EDITOR_ID_SLOT: u32 = 0x134;
 const LOAD_BOUNDS_SLOT: u32 = 0xe0;
@@ -922,7 +921,7 @@ pub fn idle_marker_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     )
                 );
                 e.with_stack(size.wrapping_add(15) & !15, |e, block| {
-                    e.call(GET_CHUNK_DATA_SIZED, &args![file, block, 0x200u32]);
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(block), crate::word_as(0x200u32)); registers file, block, 0x200u32);
                     e.vcall(base, SET_EDITOR_ID_SLOT, &args![block]);
                 });
             }
@@ -930,10 +929,7 @@ pub fn idle_marker_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 e.vcall(base, LOAD_BOUNDS_SLOT, &args![file]);
             }
             CHUNK_IDLF => {
-                e.call(
-                    GET_CHUNK_DATA_SIZED,
-                    &args![file, base.wrapping_add(0x34), 1u32],
-                );
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(base.wrapping_add(0x34)), crate::word_as(1u32)); registers file, base.wrapping_add(0x34), 1u32);
             }
             CHUNK_IDLC => {
                 if typed_call!(
@@ -945,10 +941,7 @@ pub fn idle_marker_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     )
                 ) == 1
                 {
-                    e.call(
-                        GET_CHUNK_DATA_SIZED,
-                        &args![file, base.wrapping_add(0x35), 1u32],
-                    );
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(base.wrapping_add(0x35)), crate::word_as(1u32)); registers file, base.wrapping_add(0x35), 1u32);
                 } else {
                     e.with_stack(4, |e, word| {
                         e.mem.set_u32(word.addr(), 0);
@@ -1012,7 +1005,7 @@ pub fn idle_marker_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     ) == bytes
                     {
                         let array = e.mem.u32(base.wrapping_add(0x38));
-                        e.call(GET_CHUNK_DATA_SIZED, &args![file, array, bytes]);
+                        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(array), crate::word_as(bytes)); registers file, array, bytes);
                         if (typed_call!(
                             crate::forms::FAMILY,
                             0x0040_1680,
@@ -1068,7 +1061,7 @@ pub fn idle_marker_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                             0x10u32
                         )
                     );
-                    e.call(GET_CHUNK_DATA_SIZED, &args![file, data, 0x10u32]);
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(data), crate::word_as(0x10u32)); registers file, data, 0x10u32);
                     if (typed_call!(
                         crate::forms::FAMILY,
                         0x0040_1680,
@@ -1517,7 +1510,7 @@ pub fn note_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     )
                 );
                 e.with_stack(size.wrapping_add(15) & !15, |e, block| {
-                    e.call(GET_CHUNK_DATA_SIZED, &args![file, block, 0x200u32]);
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(block), crate::word_as(0x200u32)); registers file, block, 0x200u32);
                     e.vcall(base, SET_EDITOR_ID_SLOT, &args![block]);
                 });
             }
@@ -1568,7 +1561,7 @@ pub fn note_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             CHUNK_DATA => {
                 e.with_stack(4, |e, byte| {
                     e.mem.set_u8(byte.addr(), 0);
-                    e.call(GET_CHUNK_DATA_SIZED, &args![file, byte, 1u32]);
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(byte), crate::word_as(1u32)); registers file, byte, 1u32);
                     let note_type = u32::from(e.mem.u8(byte.addr()));
                     e.call(NOTE_SET_TYPE, &args![this, note_type]);
                 });
@@ -1591,7 +1584,7 @@ pub fn note_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 );
                 if size != 0 {
                     e.with_stack(size.wrapping_add(15) & !15, |e, block| {
-                        e.call(GET_CHUNK_DATA_SIZED, &args![file, block, size]);
+                        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(block), crate::word_as(size)); registers file, block, size);
                         if typed_call!(
                             crate::forms::FAMILY,
                             0x005e_9160,
@@ -2601,7 +2594,6 @@ const EMPTY_EDITOR_ID: u32 = 0x0101_1584;
 const VOICE_TYPE_VTABLE: u32 = 0x0104_733c;
 /// The cast `005f02a0` and `005f02f0` do (`01186318`, `.?AVBGSVoiceType@@`).
 const VOICE_TYPE_TYPE: u32 = 0x0118_6318;
-const FILE_GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 /// The chunk tags of a voice type.
 const SIG_EDID: u32 = 0x4449_4445;
 const SIG_OBND: u32 = 0x444e_424f;
@@ -2722,7 +2714,7 @@ pub fn voice_type_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     )
                 );
                 e.with_stack(size, |e, buffer| {
-                    e.call(FILE_GET_CHUNK_DATA_SIZED, &args![file, buffer, 0x200u32]);
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(0x200u32)); registers file, buffer, 0x200u32);
                     e.vcall(this.addr(), 0x134, &args![buffer]);
                 });
             }
@@ -2730,10 +2722,7 @@ pub fn voice_type_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 e.vcall(this.addr(), 0xe0, &args![file]);
             }
             SIG_DNAM => {
-                e.call(
-                    FILE_GET_CHUNK_DATA_SIZED,
-                    &args![file, this.byte_add(0x18), 1u32],
-                );
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(this.byte_add(0x18)), crate::word_as(1u32)); registers file, this.byte_add(0x18), 1u32);
             }
             _ => {}
         }

@@ -39,7 +39,6 @@ const LIST_APPEND: u32 = 0x0090_5820;
 /// The case-blind compare (cdecl: zero when
 /// equal). The strings' length is the `strlen` wrapper `0044a670`, this family's.
 const STRING_COMPARE_NO_CASE: u32 = 0x0040_4dc0;
-const FILE_CHUNK_DATA: u32 = 0x0047_2890;
 /// The chunk of the KF file names ("KFFZ").
 const CHUNK_KF_FILE_NAMES: u32 = 0x5a46_464b;
 
@@ -132,7 +131,7 @@ pub fn load_names(e: &mut Engine, this: u32, component: u32, file: u32) {
     }
     let size = super::form_components::chunk_size(e, file);
     let buffer = e.call(OPERATOR_NEW, &args![size]).u32();
-    e.call(FILE_CHUNK_DATA, &args![file, buffer, 0u32]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(0u32)); registers file, buffer, 0u32);
     let mut name = buffer;
     while e.mem.u8(name) != 0 {
         typed_call!(FAMILY, 0x0047_fd20, add_name(e, this, name));

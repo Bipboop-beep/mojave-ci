@@ -6,7 +6,6 @@ use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine};
 
-const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
 const CURRENT_SCRIPT_VARIABLE: u32 = 0x011c_b8ec;
 /// The `SCRIPT_REFERENCED_OBJECT` constructor (`00500910`), the word at +0x44 / +0x4c getters
 /// (`005d43c0`, `005d43e0`) and the list insertion (`00905820`).
@@ -59,7 +58,6 @@ const SCRIPT_RUN: u32 = 0x005a_c1e0;
 /// `TESForm::GetThreadSafeFile` (`004739b0`), `TESFile::SetOffset` (`004723a0`), the file's
 /// record type (`00472660`), the form type (`00401170`) and the form type table
 /// (`01187000`).
-const FILE_SET_OFFSET: u32 = 0x0047_23a0;
 const FORM_TYPE_TABLE: u32 = 0x0118_7000;
 /// The log-entry cache: the item and its text (`011cb86c`, `011cb8a0`).
 const LOG_ENTRY_ITEM: u32 = 0x011c_b86c;
@@ -92,7 +90,7 @@ pub fn stage_item_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 0x0050_0940,
                 super::run::plus_18(e, Ptr::new(script))
             );
-            e.call(FILE_GET_CHUNK_DATA, &args![file, header, 0u32]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(header), crate::word_as(0u32)); registers file, header, 0u32);
             if (typed_call!(
                 crate::forms::FAMILY,
                 0x0040_1680,
@@ -131,7 +129,7 @@ pub fn stage_item_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                         crate::word_as(size)
                     )
                 );
-                e.call(FILE_GET_CHUNK_DATA, &args![file, buffer, 0u32]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(0u32)); registers file, buffer, 0u32);
                 typed_call!(
                     crate::scripts::FAMILY,
                     0x005a_ae70,
@@ -193,7 +191,7 @@ pub fn stage_item_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     )
                 );
                 e.with_stack(size, |e, buffer| {
-                    e.call(FILE_GET_CHUNK_DATA, &args![file, buffer, 0x200u32]);
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(0x200u32)); registers file, buffer, 0x200u32);
                     let variable: u32 = e.global(CURRENT_SCRIPT_VARIABLE);
                     engine_core::typed_call!(
                         crate::magic::FAMILY,
@@ -217,7 +215,7 @@ pub fn stage_item_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 crate::forms::fields::tesdatahandler_read_u32_at_264(e, crate::word_as(file))
             );
             e.mem.set_u32(this.addr() + RECORD_OFFSET, offset);
-            e.call(FILE_GET_CHUNK_DATA, &args![file, this, 1u32]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(this), crate::word_as(1u32)); registers file, this, 1u32);
         }
         _ => {}
     }
@@ -628,7 +626,7 @@ pub fn stage_item_get_log_entry(e: &mut Engine, this: Ptr, quest: u32) -> u32 {
         )
         .addr();
         let offset = e.mem.u32(this.addr() + RECORD_OFFSET);
-        if e.call(FILE_SET_OFFSET, &args![file, offset]).u32() & 0xff == 0 {
+        if engine_core::typed_call!(crate::forms::FAMILY, 0x0047_23a0, crate::forms::plugin_loading::set_offset(e, crate::word_as(file), crate::word_as(offset)); registers file, offset).u32() & 0xff == 0 {
             return 0;
         }
         let record = typed_call!(
@@ -669,7 +667,7 @@ pub fn stage_item_get_log_entry(e: &mut Engine, this: Ptr, quest: u32) -> u32 {
                         )
                     );
                     e.with_stack(size, |e, buffer| {
-                        e.call(FILE_GET_CHUNK_DATA, &args![file, buffer, size]);
+                        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(size)); registers file, buffer, size);
                         engine_core::typed_call!(
                             crate::magic::FAMILY,
                             0x0040_37f0,

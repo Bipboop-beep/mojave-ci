@@ -81,7 +81,6 @@ const GET_IMPACT_DATA_SET: u32 = 0x0051_6bf0;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// `TESModel::LoadModelChunk`.
 const MODEL_LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
-const FILE_GET_CHUNK_BYTES: u32 = 0x0047_2890;
 /// Queues a model for loading.
 const QUEUE_MODEL: u32 = 0x0044_3d30;
 /// `ModelLoader::LoadFile`.
@@ -565,7 +564,7 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     )
                 );
                 let buffer = e.mem.alloc(size.max(1));
-                e.call(FILE_GET_CHUNK_BYTES, &args![file, buffer, 0x200u32]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(0x200u32)); registers file, buffer, 0x200u32);
                 e.vcall(object, FORM_SET_EDITOR_ID_SLOT, &args![buffer]);
                 e.mem.free(buffer);
             }

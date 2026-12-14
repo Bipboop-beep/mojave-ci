@@ -29,7 +29,6 @@ const OBJECT_TABLE: u32 = 0x0118_c360;
 const SET_FORM_TYPE: u32 = 0x004f_15a0;
 const EDITOR_ID: u32 = 0x0103_2da4;
 const JG_SEAM: u32 = 0x0058_d7bc;
-const GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 /// `00401680` (`ECX` = file): whether the file's data needs its byte order swapped.
 /// The `DATA` chunk code.
 const CHUNK_DATA: u32 = 0x4154_4144;
@@ -193,10 +192,7 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             break;
         }
         if chunk == CHUNK_DATA {
-            e.call(
-                GET_CHUNK_DATA_SIZED,
-                &args![file, base + OBJECTS_OFFSET, 0x88u32],
-            );
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(base + OBJECTS_OFFSET), crate::word_as(0x88u32)); registers file, base + OBJECTS_OFFSET, 0x88u32);
             if (typed_call!(
                 crate::forms::FAMILY,
                 0x0040_1680,

@@ -26,7 +26,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 const BODY_PART_VTABLE: u32 = 0x0104_5404;
 
 /// `TESFile::GetChunkData` (Xbox PDB, `_ov3`): `(file, buffer, size)`.
-const CHUNK_DATA: u32 = 0x0047_2890;
 /// Whether the file's byte order is swapped (the byte at +0x299).
 /// `TESModel::LoadModelChunk` (Xbox PDB, cdecl `(model, file)`).
 const LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
@@ -156,7 +155,7 @@ fn read_chunk(e: &mut Engine, file: Ptr, buffers: &mut Vec<u32>) -> u32 {
     );
     let buffer = e.mem.alloc(size);
     buffers.push(buffer);
-    e.call(CHUNK_DATA, &args![file, buffer, 0u32]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(0u32)); registers file, buffer, 0u32);
     buffer
 }
 
@@ -275,7 +274,7 @@ fn load_chunks(e: &mut Engine, base: u32, file: Ptr, buffers: &mut Vec<u32>) -> 
     {
         typed_call!(FAMILY, 0x005e_3fe0, fn_005e3fe0(e, Ptr::new(data)));
     }
-    e.call(CHUNK_DATA, &args![file, data, 0x54u32]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(data), crate::word_as(0x54u32)); registers file, data, 0x54u32);
     if (typed_call!(
         crate::forms::FAMILY,
         0x0040_1680,

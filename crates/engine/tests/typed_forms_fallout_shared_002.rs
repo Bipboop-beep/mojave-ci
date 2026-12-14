@@ -42,7 +42,9 @@ trait Cases {
 
 impl Cases for Diff {
     fn cases(self) -> Diff {
-        self.family(&FORMS).family(&leaf::LEAVES)
+        self.family(&FORMS)
+            .family(&leaf::LEAVES)
+            .goes_by_address(&[chunks::READ_DATA])
     }
 }
 
@@ -1180,11 +1182,9 @@ fn body_part_file(e: &mut Engine, file: u32, version: u32, tags: Vec<u32>) {
     const VERSION: u32 = 0x254;
     e.mem.set_u16(file + VERSION, version as u16);
     chunks::record(e, file, 0, tags, 8);
-    e.register_double(CHUNK_DATA, |e, a| {
-        if a[2] == 0 {
-            e.mem.set_u32(a[1], 0x1111_1111);
-            e.mem.set_u32(a[1] + 4, 0x2222_2222);
-        }
+    chunks::read_data(e, |e, a| {
+        e.mem.set_u32(a[1], 0x1111_1111);
+        e.mem.set_u32(a[1] + 4, 0x2222_2222);
         Ret::default()
     });
 
@@ -2672,7 +2672,7 @@ fn cp_0058a9e0_load() {
                 ],
             );
             e.register_double(CP_CONDITIONS_OF, |_, a| ret(a[0] + 0x18));
-            e.register_double(0x0047_2890, |e, a| {
+            chunks::read_data(e, |e, a| {
                 if a[2] == 4 {
                     e.mem.set_u32(a[1], 0x0303);
                 }

@@ -58,7 +58,6 @@ const GAME_TIME_OBJECT: u32 = 0x011d_e7b8;
 
 /// Stores the form type byte at +4 (JIP LN may replace it).
 const SET_FORM_TYPE: u32 = 0x004f_15a0;
-const FILE_GET_CHUNK_BYTES: u32 = 0x0047_2890;
 const SWAP_WORD: u32 = 0x0050_3210;
 /// Type descriptors of `TESForm` and `BGSEncounterZone`.
 const TYPE_TES_FORM: u32 = 0x0118_3028;
@@ -67,7 +66,6 @@ const TYPE_BGS_ENCOUNTER_ZONE: u32 = 0x0118_40dc;
 const SETTING_FLOAT_POINTER: u32 = 0x0040_3e20;
 const SETTING_VALUE_POINTER: u32 = 0x0043_d4d0;
 /// `TESDataHandler::AddFormToDataHandler`.
-const ADD_FORM_TO_DATA_HANDLER: u32 = 0x0046_03b0;
 /// The logging function.
 const LOG_MESSAGE: u32 = 0x005b_5e40;
 /// `"Unable to find owner form (%08X) on encounter zone '%s' (%08X)."`
@@ -183,10 +181,7 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         }
         match chunk {
             CHUNK_DATA => {
-                e.call(
-                    FILE_GET_CHUNK_BYTES,
-                    &args![file, this.addr() + OWNER, DATA_SIZE],
-                );
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(this.addr() + OWNER), crate::word_as(DATA_SIZE)); registers file, this.addr() + OWNER, DATA_SIZE);
                 if (typed_call!(
                     crate::forms::FAMILY,
                     0x0040_1680,
@@ -211,7 +206,7 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     )
                 );
                 let buffer = e.mem.alloc(size.max(1));
-                e.call(FILE_GET_CHUNK_BYTES, &args![file, buffer, 0x200u32]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(0x200u32)); registers file, buffer, 0x200u32);
                 e.vcall(this.addr(), FORM_SET_EDITOR_ID_SLOT, &args![buffer]);
                 e.mem.free(buffer);
             }
@@ -535,5 +530,5 @@ pub fn create_no_zone(e: &mut Engine) {
     e.vcall(zone, FORM_SET_EDITOR_ID_SLOT, &args![NO_ZONE_EDITOR_ID]);
     let zone = e.global::<u32>(NO_ZONE);
     let handler = e.global::<u32>(DATA_HANDLER);
-    e.call(ADD_FORM_TO_DATA_HANDLER, &args![handler, zone]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0046_03b0, crate::forms::plugin_loading::add_form_to_data_handler(e, crate::word_as(handler), crate::word_as(zone)); registers handler, zone);
 }

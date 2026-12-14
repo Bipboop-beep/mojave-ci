@@ -1001,7 +1001,7 @@ pub fn condition_item_load(e: &mut Engine, this: Ptr, file: Ptr) {
             crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
         ) == CHUNK_CTDA
     {
-        e.call(0x0047_2890, &args![file, this, ITEM_SIZE]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(this), crate::word_as(ITEM_SIZE)); registers file, this, ITEM_SIZE);
         if typed_call!(
             crate::forms::FAMILY,
             0x0040_1680,

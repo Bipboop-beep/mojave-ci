@@ -99,7 +99,6 @@ const FLAG_PAIR_LOW: u32 = 0x0400_0000;
 
 const TEXTURE_LOAD: u32 = 0x0048_e3d0;
 const MODEL_LOAD: u32 = 0x0048_92d0;
-const GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 /// `__RTDynamicCast(object, vfdelta, source, target, isReference)` and the type descriptors of
 /// `TESForm`, `EffectSetting`, `TESObjectLIGH`, `TESSound` and `TESEffectShader`.
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
@@ -468,7 +467,7 @@ pub fn load(e: &mut Engine, this: Ptr<EffectSetting>, file: Ptr) -> bool {
                     )
                 );
                 e.with_stack(size, |e, buffer| {
-                    e.call(GET_CHUNK_DATA_SIZED, &args![file, buffer, 0x200u32]);
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(0x200u32)); registers file, buffer, 0x200u32);
                     e.vcall(this.addr(), SLOT_SET_EDITOR_ID, &args![buffer]);
                 });
             }
@@ -480,7 +479,7 @@ pub fn load(e: &mut Engine, this: Ptr<EffectSetting>, file: Ptr) -> bool {
                     crt::mem::memset_wrapper(e, data, 0, DATA_SIZE)
                 );
                 e.set(this, EffectSetting::fSpeed, 1.0);
-                e.call(GET_CHUNK_DATA_SIZED, &args![file, data, DATA_SIZE]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(data), crate::word_as(DATA_SIZE)); registers file, data, DATA_SIZE);
                 if (typed_call!(
                     crate::forms::FAMILY,
                     0x0040_1680,

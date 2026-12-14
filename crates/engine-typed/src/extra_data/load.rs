@@ -19,7 +19,6 @@ use crate::{cell_refs, forms};
 use engine_core::x87::x87_quiet_bits;
 use engine_core::{args, typed_call, Engine, Ptr};
 
-const GET_CHUNK_DATA: u32 = 0x0047_2890;
 const FILE_NAME: u32 = 0x0089_1170;
 /// The `TESFile`'s current chunk size (+0x25c) and byte-swap flag (+0x299).
 const FILE_CHUNK_SIZE: u32 = 0x25c;
@@ -142,7 +141,7 @@ fn file_word(e: &mut Engine, file: u32) -> u32 {
 
 /// `size` bytes of the current chunk's data into `buffer` (`TESFile::GetChunkData`, `00472890`).
 fn file_bytes(e: &mut Engine, file: u32, buffer: u32, size: u32) {
-    e.call(GET_CHUNK_DATA, &args![file, buffer, size]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(size)); registers file, buffer, size);
 }
 
 /// The current chunk's size, in place (`00401660`'s `MOV EAX,[ECX+0x25c]`).

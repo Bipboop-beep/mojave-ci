@@ -16,6 +16,8 @@ const LENGTH_READ: u32 = 0x14;
 const POS: u32 = 0x18;
 const BUFFER: u32 = 0x20;
 const TRUE_POS: u32 = 0x150;
+const OWNER: u32 = TRUE_POS + WORD;
+pub const READ_DATA: u32 = 0x00b0_0650;
 const FILE_OFFSET: u32 = 0x264;
 const CHUNK_OFFSET: u32 = 0x26c;
 const FORM_HEADER: u32 = 0x18;
@@ -47,7 +49,7 @@ pub(super) fn stream(e: &mut Engine, file: u32, kind: u32, chunks: Vec<(u32, u32
         e.mem.set_u32(file + field, 0);
     }
 
-    let stream = e.mem.alloc(TRUE_POS + WORD);
+    let stream = e.mem.alloc(OWNER + WORD);
     let table = e.mem.alloc(SEEK + WORD);
     let buffer = e.mem.alloc(len.max(WORD));
     let mut offset = 0;
@@ -62,6 +64,7 @@ pub(super) fn stream(e: &mut Engine, file: u32, kind: u32, chunks: Vec<(u32, u32
         offset += HEADER + u32::from(size);
     }
     e.mem.set_u32(file + FILE, stream);
+    e.mem.set_u32(stream + OWNER, file);
     e.mem.set_u32(stream, table);
     e.mem.set_u32(stream + HANDLE, stream);
     e.mem.set_u8(stream + GOOD, u8::from(len != 0));
@@ -77,4 +80,15 @@ pub(super) fn stream(e: &mut Engine, file: u32, kind: u32, chunks: Vec<(u32, u32
         Ret::default()
     });
     buffer
+}
+
+pub fn read_data(e: &mut Engine, mut fill: impl FnMut(&mut Engine, &[u32]) -> Ret + 'static) {
+    e.register_double(READ_DATA, move |e, words| {
+        let file = e.mem.u32(words[0] + OWNER);
+        fill(e, &[file, words[1], words[2]]);
+        Ret {
+            eax: words[2],
+            ..Ret::default()
+        }
+    });
 }

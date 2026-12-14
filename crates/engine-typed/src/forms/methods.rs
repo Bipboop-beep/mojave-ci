@@ -543,7 +543,7 @@ pub fn tesfile_initialize_file_header_info(e: &mut Engine, this: Ptr, index: u8)
 pub fn tesfile_query_decompress_current_form(e: &mut Engine, this: Ptr) -> u32 {
     const P_DECOMPRESSED_FORM_BUFFER: u32 = 0x420;
     if (Ptr::<()>::new(e.mem.u32(this.byte_add(P_DECOMPRESSED_FORM_BUFFER).addr()))).is_null() {
-        e.call(0x0047_40a0, &args![this]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_40a0, crate::forms::plugin_loading::decompress_current_form(e, crate::word_as(this)); registers this);
     }
     (Ptr::<()>::new(e.mem.u32(this.byte_add(P_DECOMPRESSED_FORM_BUFFER).addr()))).addr()
 }
@@ -5663,7 +5663,7 @@ pub fn test_memcmp(e: &mut Engine, this: Ptr, other: u32) -> bool {
 // Typed from 00593450
 pub fn tes_file_invoke_tes_file_get_chunk_data(e: &mut Engine, this: Ptr, file: Ptr) {
     const ARGUMENT: u32 = 0x24;
-    e.call(0x0047_2890, &args![file, this, ARGUMENT]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(this), crate::word_as(ARGUMENT)); registers file, this, ARGUMENT);
     if (engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0040_1680,
@@ -5812,7 +5812,7 @@ pub fn bgs_entry_point_function_data_one_value_load(e: &mut Engine, this: Ptr, f
     {
         return false;
     }
-    e.call(0x0047_2890, &args![file, this.addr() + FIELD_4, 0u32]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(this.addr() + FIELD_4), crate::word_as(0u32)); registers file, this.addr() + FIELD_4, 0u32);
     if (engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0040_1680,
@@ -7452,7 +7452,7 @@ pub fn tesnpc_test_file_get_form_type(e: &mut Engine, this: Ptr, file: Ptr) -> b
         return false;
     }
     let offset = e.mem.u32(this.byte_add(I_FILE_OFFSET).addr());
-    if !e.call(0x0047_23a0, &args![file, offset]).bool() {
+    if !engine_core::typed_call!(crate::forms::FAMILY, 0x0047_23a0, crate::forms::plugin_loading::set_offset(e, crate::word_as(file), crate::word_as(offset)); registers file, offset).bool() {
         return false;
     }
     let record_type = engine_core::typed_call!(

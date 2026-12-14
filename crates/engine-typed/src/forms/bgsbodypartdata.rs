@@ -101,14 +101,12 @@ const FORM_LOAD_OBJECT_BOUND_SLOT: u32 = 0xe0;
 const FORM_SLOT_128: u32 = 0x128;
 const FORM_SET_ALTERED_SLOT: u32 = 0xc8;
 /// `TESFile::GetChunkData_ov3` (Xbox PDB): `thiscall` (file, buffer, size).
-const FILE_GET_CHUNK_BYTES: u32 = 0x0047_2890;
 /// `TESModel::LoadModelChunk` (Xbox PDB), `cdecl` (model, file).
 const MODEL_LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 /// A per-thread warning counter (`cdecl`, no arguments: the word at `+0x2B8` of the thread's TLS
 /// block; `0046e8a0`).
 const THREAD_WARNING_COUNT: u32 = 0x0046_e8a0;
 /// `TESDataHandler::AddFormToDataHandler` (Xbox PDB), `thiscall` (handler, form).
-const ADD_FORM_TO_DATA_HANDLER: u32 = 0x0046_03b0;
 /// Appends the word at the pointer to a list (`thiscall` (list, pointer), `005ae3d0`).
 const LIST_APPEND: u32 = 0x005a_e3d0;
 /// The `index`-th child getters of the limb functions (`thiscall` (container, index), `0043b4a0`
@@ -452,7 +450,7 @@ pub fn bgs_body_part_data_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     )
                 );
                 let buffer = e.mem.alloc(size.max(1));
-                e.call(FILE_GET_CHUNK_BYTES, &args![file, buffer, 0x200u32]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(0x200u32)); registers file, buffer, 0x200u32);
                 e.vcall(object, FORM_SET_EDITOR_ID_SLOT, &args![buffer]);
                 e.mem.free(buffer);
             }
@@ -631,7 +629,7 @@ pub fn bgs_body_part_data_generate_default_body_part_data(e: &mut Engine) {
         e.vcall(data, FORM_SET_EDITOR_ID_SLOT, &args![editor_id]);
         let handler = e.global::<u32>(DATA_HANDLER);
         let data = e.global::<u32>(global);
-        e.call(ADD_FORM_TO_DATA_HANDLER, &args![handler, data]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0046_03b0, crate::forms::plugin_loading::add_form_to_data_handler(e, crate::word_as(handler), crate::word_as(data)); registers handler, data);
         let data = e.global::<u32>(global);
         e.vcall(data, FORM_SET_ALTERED_SLOT, &args![0u32]);
         if global == PLAYER_BODY_PART_DATA {

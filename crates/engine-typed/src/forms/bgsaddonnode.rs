@@ -32,8 +32,6 @@ const MISSING_SOUND_FORMAT: u32 = 0x0102_4394;
 /// the record reader hands out.
 const MASTER_PARTICLE_SYSTEM_COUNT: u32 = 0x011c_8054;
 
-const FILE_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
-
 /// The chunk types the record reader handles (four characters, little-endian).
 const CHUNK_EDID: u32 = 0x4449_4445;
 const CHUNK_OBND: u32 = 0x444e_424f;
@@ -169,7 +167,7 @@ pub fn fn_004f8d50(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 );
                 // `__alloca_probe_16` (`00ec5ec0`): the buffer on the stack.
                 e.with_stack((size.wrapping_add(15) & !15).max(16), |e, text| {
-                    e.call(FILE_CHUNK_DATA_SIZED, &args![file, text, 0x200u32]);
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(text), crate::word_as(0x200u32)); registers file, text, 0x200u32);
                     e.vcall(this.addr(), 0x134, &args![text]);
                 });
             }
@@ -198,7 +196,7 @@ pub fn fn_004f8d50(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 );
                 // `__alloca_probe_16` (`00ec5ec0`): the buffer on the stack.
                 e.with_stack((size.wrapping_add(15) & !15).max(16), |e, data| {
-                    e.call(FILE_CHUNK_DATA_SIZED, &args![file, data, size]);
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(data), crate::word_as(size)); registers file, data, size);
                     let word = typed_call!(
                         crate::magic::FAMILY,
                         0x0040_3570,
@@ -216,10 +214,7 @@ pub fn fn_004f8d50(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 });
             }
             CHUNK_DNAM => {
-                e.call(
-                    FILE_CHUNK_DATA_SIZED,
-                    &args![file, this.addr() + DATA, 4u32],
-                );
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(this.addr() + DATA), crate::word_as(4u32)); registers file, this.addr() + DATA, 4u32);
                 if (typed_call!(
                     crate::forms::FAMILY,
                     0x0040_1680,

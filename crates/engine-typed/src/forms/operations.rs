@@ -31,7 +31,7 @@ pub fn tesdatahandler_invoke_files_list_destroy(e: &mut Engine, this: Ptr) {
         crate::forms::lifecycle::tesdatahandler_address_of_list_files(e, crate::word_as(this))
     ))
     .ptr::<()>();
-    e.call(0x0047_3270, &args![files]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_3270, crate::forms::plugin_loading::destroy_item_list(e, crate::word_as(files)); registers files);
 }
 
 // Typed from 00460110
@@ -186,10 +186,7 @@ pub fn tes_file_open_tes(e: &mut Engine, this: Ptr, open_mode: u32, write_flag: 
     const M__FILENAME: u32 = 0x20;
     let directory = this.byte_add(M__PATH);
     let file_name = this.byte_add(M__FILENAME);
-    e.call(
-        0x0047_0ca0,
-        &args![this, directory, file_name, open_mode, write_flag],
-    )
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_0ca0, crate::forms::plugin_loading::open_tes_file(e, crate::word_as(this), crate::word_as(directory), crate::word_as(file_name), crate::word_as(open_mode), crate::word_as(write_flag)); registers this, directory, file_name, open_mode, write_flag)
     .bool()
 }
 
@@ -252,7 +249,7 @@ pub fn tes_file_get_tes_form_no_ret(e: &mut Engine, this: Ptr) {
             0x0047_20d0,
             crate::forms::lifecycle::tesfile_clear_m_currentchunk_id(e, crate::word_as(this))
         );
-        e.call(0x0047_2d30, &args![this]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2d30, crate::forms::plugin_loading::read_chunk_header(e, crate::word_as(this)); registers this);
     }
 }
 
@@ -291,7 +288,7 @@ pub fn tes_file_get_tes_form(e: &mut Engine, this: Ptr) -> u32 {
 pub fn tes_file_get_tes_chunk(e: &mut Engine, this: Ptr) -> u32 {
     const M_CURRENTCHUNK_ID: u32 = 0x258;
     if (e.mem.u32(this.byte_add(M_CURRENTCHUNK_ID).addr()) == 0)
-        && (!e.call(0x0047_2d30, &args![this]).bool())
+        && (!engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2d30, crate::forms::plugin_loading::read_chunk_header(e, crate::word_as(this)); registers this).bool())
     {
         return 0;
     }
@@ -301,7 +298,7 @@ pub fn tes_file_get_tes_chunk(e: &mut Engine, this: Ptr) -> u32 {
 // Typed from 004727f0
 pub fn tes_file_get_chunk_data(e: &mut Engine, this: Ptr, buffer: Ptr) -> bool {
     const ARGUMENT_3: u32 = 4;
-    let read = e.call(0x0047_2890, &args![this, buffer, ARGUMENT_3]).bool();
+    let read = engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(this), crate::word_as(buffer), crate::word_as(ARGUMENT_3)); registers this, buffer, ARGUMENT_3).bool();
     if (engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0040_1680,
@@ -320,7 +317,7 @@ pub fn tes_file_get_chunk_data(e: &mut Engine, this: Ptr, buffer: Ptr) -> bool {
 // Typed from 00472840
 pub fn tes_file_get_chunk_data_ov2(e: &mut Engine, this: Ptr, buffer: Ptr) -> bool {
     const ARGUMENT_3: u32 = 2;
-    let read = e.call(0x0047_2890, &args![this, buffer, ARGUMENT_3]).bool();
+    let read = engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(this), crate::word_as(buffer), crate::word_as(ARGUMENT_3)); registers this, buffer, ARGUMENT_3).bool();
     if (engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0040_1680,
@@ -407,7 +404,7 @@ pub fn tesfile_test_form_header_size(e: &mut Engine, this: Ptr) -> bool {
         form.byte_add(LENGTH).addr(),
         length.wrapping_sub(header_size),
     );
-    e.call(0x0047_21d0, &args![this]).bool()
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_21d0, crate::forms::plugin_loading::advance_header(e, crate::word_as(this)); registers this).bool()
 }
 
 // Typed from 00473d70
@@ -5071,7 +5068,7 @@ pub fn tes_response_load(e: &mut Engine, this: Ptr, file: Ptr) {
     {
         return;
     }
-    e.call(0x0047_2890, &args![file, this, RESPONSE_DATA_SIZE]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(this), crate::word_as(RESPONSE_DATA_SIZE)); registers file, this, RESPONSE_DATA_SIZE);
     if engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0040_1680,

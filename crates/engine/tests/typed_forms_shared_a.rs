@@ -14,6 +14,9 @@
 #[path = "speedtree/crt_fixture.rs"]
 mod crt_fixture;
 
+#[path = "typed_forms/chunks.rs"]
+mod chunks;
+
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -257,7 +260,7 @@ fn world(e: &mut Engine, seed: u32) {
         word(engine_core::x87::fistp_chop(value) as u32)
     });
     e.register(0x0042_f5d0, |_, _| word(SAVE_AREA));
-    e.register(0x0047_2890, |e, a| {
+    chunks::read_data(e, |e, a| {
         e.mem.write(a[1], b"Name\0");
         Ret::default()
     });
@@ -405,6 +408,7 @@ fn load_full_name() {
         form_components::load_full_name(u32, u32)
     ))
     .forms()
+    .goes_by_address(&[chunks::READ_DATA])
     .inputs(&[
         Input::Of(&[0, 1, 2, 3]),
         Input::Of(&[0, 1, 5, 16, 17, 0xffff_fff0, 0xffff_fff8]),
@@ -415,6 +419,7 @@ fn load_full_name() {
         world(e, 0);
         // 0: no file; 1: no component; 2: another chunk; 3: `FULL`.
         let file = block(e, 0x300);
+        chunks::record(e, file, 0, vec![], 0);
         e.mem.set_u32(
             file + CHUNK_TYPE,
             if case.word(0) == 2 {

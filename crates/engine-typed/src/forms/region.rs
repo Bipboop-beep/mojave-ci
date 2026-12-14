@@ -70,7 +70,6 @@ const OTHER_MASK: u32 = 0x011c_7ef8;
 const FIELD_WORD: u32 = 4;
 const WORD_MASK: u32 = 0xffff;
 const SHIFT_MASK: u32 = 0x1f;
-const READ_CHUNK: u32 = 0x0047_2890;
 const ICON: u32 = 0x4e4f_4349;
 const MAP_CHUNK: u32 = 0x504d_4452;
 const LOAD_TEXTURE: u32 = 0x0048_e3d0;
@@ -506,7 +505,7 @@ pub fn load_region(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 e.with_stack(
                     size.wrapping_add(STACK_ALIGNMENT - 1) & !(STACK_ALIGNMENT - 1),
                     |e, block| {
-                        e.call(READ_CHUNK, &args![file, block, EDITOR_ID_LIMIT]);
+                        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(block), crate::word_as(EDITOR_ID_LIMIT)); registers file, block, EDITOR_ID_LIMIT);
                         e.vcall(this.addr(), EDITOR_ID_SLOT, &args![block]);
                     },
                 );
@@ -748,7 +747,7 @@ pub fn load_sound_data(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     match chunk {
         SOUND_MUSIC_CHUNK => {
             e.with_stack(SECOND_WORD, |e, word| {
-                e.call(READ_CHUNK, &args![file, word, 0u32]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(word), crate::word_as(0u32)); registers file, word, 0u32);
             });
         }
         SOUND_TYPE_CHUNK => {
@@ -836,10 +835,7 @@ pub fn load_sound_data(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             let count = size / SOUND_RECORD_SIZE;
             let array = allocate_sound_array(e, count);
-            e.call(
-                READ_CHUNK,
-                &args![file, array, count.wrapping_mul(SOUND_RECORD_SIZE)],
-            );
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(array), crate::word_as(count.wrapping_mul(SOUND_RECORD_SIZE))); registers file, array, count.wrapping_mul(SOUND_RECORD_SIZE));
             e.with_stack(SECOND_WORD, |e, slot| {
                 for index in 0..count {
                     let block = allocate(e, SOUND_RECORD_SIZE);
@@ -1340,7 +1336,7 @@ pub fn load_grass_data(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         return true;
     }
     let buffer = allocate(e, count.saturating_mul(POINT_SIZE));
-    e.call(READ_CHUNK, &args![file, buffer, size]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(size)); registers file, buffer, size);
     for index in 0..count {
         let record = buffer.byte_add(index * POINT_SIZE);
         if (typed_call!(
@@ -1989,7 +1985,7 @@ pub fn load_points(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             )
         );
     }
-    e.call(READ_CHUNK, &args![file, points, size]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(points), crate::word_as(size)); registers file, points, size);
     e.mem.set_u32(this.addr().wrapping_add(POINT_LIST_COUNT), 0);
     for index in 0..count {
         let at = points.byte_add(index * POINT_SIZE);
@@ -2179,7 +2175,7 @@ pub fn load_imposter_data(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
     );
     let count = size / SECOND_WORD;
     let ids = allocate(e, count * SECOND_WORD);
-    e.call(READ_CHUNK, &args![file, ids, size]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(ids), crate::word_as(size)); registers file, ids, size);
     e.with_stack(SECOND_WORD, |e, slot| {
         for index in 0..count {
             e.mem.set_u32(
@@ -2359,7 +2355,7 @@ pub fn load_region_data(e: &mut Engine, this: Ptr, file: Ptr, region: Ptr) -> bo
                     0x0040_3d30,
                     crt::mem::memset_wrapper(e, header, 0, HEADER_SIZE)
                 );
-                e.call(READ_CHUNK, &args![file, header, HEADER_SIZE]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(header), crate::word_as(HEADER_SIZE)); registers file, header, HEADER_SIZE);
                 if (typed_call!(
                     crate::forms::FAMILY,
                     0x0040_1680,
@@ -3246,7 +3242,7 @@ pub fn load_map_data(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         crate::forms::records::get_tes_file_m_actual_chunk_size(e, crate::word_as(file))
     );
     e.with_stack(size, |e, buffer| {
-        e.call(READ_CHUNK, &args![file, buffer, 0u32]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(0u32)); registers file, buffer, 0u32);
         engine_core::typed_call!(
             crate::magic::FAMILY,
             0x0040_37f0,

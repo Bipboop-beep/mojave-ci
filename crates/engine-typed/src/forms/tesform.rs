@@ -68,7 +68,6 @@ const FORM_LIST_CLEAR: u32 = 0x0086_3db0;
 const EDITOR_ID_MAP_CONSTRUCT: u32 = 0x0048_6ab0;
 const MAP_CLEAR: u32 = 0x0043_8af0;
 const BGS_ADD_CHANGE: u32 = 0x0084_a690;
-const FILE_START_FORM: u32 = 0x0047_2e60;
 const COMPONENTS_INIT: u32 = 0x0047_c070;
 /// A `FormComponentCollection`, built on the stack: 0x26 pointers, zeroed by its constructor
 /// (`0047c050`, through `0047c540`'s `memset`).
@@ -610,7 +609,7 @@ pub fn write_to_file(e: &mut Engine, this: u32, file: u32) -> u8 {
         return 0;
     }
     if typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, this)) {
-        e.call(FILE_START_FORM, &args![file, this]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2e60, crate::forms::plugin_loading::start_form(e, crate::word_as(file), crate::word_as(this)); registers file, this);
         typed_call!(
             crate::forms::FAMILY,
             0x0047_3090,
@@ -1664,8 +1663,6 @@ const SLOT_ATTACK_DAMAGE_GET: u32 = 0x10;
 const ATTRIBUTES_SIZE: u32 = 7;
 const ATTRIBUTES_SAVE: u32 = 0x0048_0100;
 const ATTRIBUTES_LOAD: u32 = 0x0048_0130;
-const FILE_READ_CHUNK: u32 = 0x0047_2890;
-const CREATE_FORM_OF_TYPE: u32 = 0x0046_5110;
 const DEFAULT_NAME: u32 = 0x0101_1584;
 const SLOT_TAKE_NAME: u32 = 0x134;
 const SLOT_COPY_FROM: u32 = 0x108;
@@ -2024,7 +2021,7 @@ pub fn load_data(e: &mut Engine, this: u32, file: u32, destination: u32, start: 
     e.with_stack(u32::from(size).max(1), |e, buffer| {
         let buffer = buffer.addr();
         let at = |offset: u16| buffer.wrapping_add(u32::from(offset));
-        e.call(FILE_READ_CHUNK, &args![file, buffer, u32::from(size)]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(u32::from(size))); registers file, buffer, u32::from(size));
         let copied = typed_call!(FAMILY, 0x0048_65f0, smaller_half(e, size, start));
         copy_memory(e, destination, buffer, u32::from(copied));
         let [uses, value, health, weight, quality, attack_damage, attributes, clip_rounds] =
@@ -2110,7 +2107,7 @@ pub fn components_data_size(e: &mut Engine, this: u32) -> u32 {
 /// under the original. The new form or 0.
 pub fn copy_form(e: &mut Engine, this: u32, _unused: u32, map: u32) -> u32 {
     let form_type = form_type(e, this);
-    let created = e.call(CREATE_FORM_OF_TYPE, &args![form_type]).u32();
+    let created = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_5110, crate::forms::plugin_loading::create_form_of_type(e, crate::word_as(form_type)); registers form_type).u32();
     if created != 0 {
         e.with_stack(8, |e, saved| {
             let saved = saved.addr();

@@ -37,7 +37,6 @@ const TYPE_CAMERA_PATH: u32 = 0x0118_c268;
 const TYPE_CAMERA_SHOT: u32 = 0x0118_6334;
 /// `005b5e40` (`cdecl`, variadic): writes a warning.
 const WARN: u32 = 0x005b_5e40;
-const FILE_CHUNK_DATA: u32 = 0x0047_2890;
 /// Chunk words.
 const CHUNK_OBND: u32 = 0x444e_424f;
 const CHUNK_CTDA: u32 = 0x4144_5443;
@@ -417,7 +416,7 @@ pub fn bgs_camera_path_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 );
                 // `__alloca_probe_16` (`00ec5ec0`): the buffer on the stack.
                 e.with_stack((size.wrapping_add(15) & !15).max(16), |e, text| {
-                    e.call(FILE_CHUNK_DATA, &args![file, text, 0x200u32]);
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(text), crate::word_as(0x200u32)); registers file, text, 0x200u32);
                     e.vcall(base, 0x134, &args![text]);
                 });
             }
@@ -433,7 +432,7 @@ pub fn bgs_camera_path_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                             8u32
                         )
                     );
-                    e.call(FILE_CHUNK_DATA, &args![file, ids, 8u32]);
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(ids), crate::word_as(8u32)); registers file, ids, 8u32);
                     if (typed_call!(
                         crate::forms::FAMILY,
                         0x0040_1680,

@@ -728,7 +728,7 @@ pub fn tes_file_tes_file(
         {
             log(e, &args![MESSAGE_NOT_VALID_TES_FILE, file_name]);
         }
-        if !tes_file_close_tes(e, this) {
+        if !e.call(0x0047_1130, &args![this]).bool() {
             log(e, &args![MESSAGE_CLOSE_FAILED, file_name]);
         }
     }
@@ -742,7 +742,7 @@ pub fn tes_file_tes_file(
 /// compiler's exception-unwinding frame is not translated.
 pub fn fn_004709f0(e: &mut Engine, this: Ptr<TESFile>) {
     e.set(this, TESFile::bCloseFileOverride, true);
-    tes_file_close_tes(e, this);
+    e.call(0x0047_1130, &args![this]).bool();
     let first = masters_list(e, this);
     delete_list_items(e, first);
     let list = masters_list(e, this);
@@ -958,7 +958,7 @@ fn open_with_scratch(
     let size = e.vcall(file.addr(), 0x28, &args![]).u32();
     e.set(this, TESFile::m_filesize, size);
     if open_mode == 0 {
-        fn_00471e60(e, this);
+        e.call(0x0047_1e60, &args![this]);
     }
     e.call(
         0x0047_1f80,
@@ -1421,7 +1421,7 @@ pub fn fn_00472100(e: &mut Engine, this: Ptr<TESFile>) -> bool {
 /// (0x1000) of its flags set. Answers whether a record was read.
 pub fn tes_file_next_form(e: &mut Engine, this: Ptr<TESFile>, skip_flagged: u8) -> bool {
     e.call(FREE_DECOMPRESSED_FORM, &args![this]);
-    let mut read = fn_004721d0(e, this);
+    let mut read = e.call(0x0047_21d0, &args![this]).bool();
     let form = this.at(TESFile::m_currentform);
     while read
         && skip_flagged != 0
@@ -1429,7 +1429,7 @@ pub fn tes_file_next_form(e: &mut Engine, this: Ptr<TESFile>, skip_flagged: u8) 
         && e.get(form, Form::form) != e.global::<u32>(RECORD_TAG_011873C8)
         && e.get(form, Form::flags) & RECORD_FLAG_SKIPPED_BY_NEXT_FORM != 0
     {
-        read = fn_004721d0(e, this);
+        read = e.call(0x0047_21d0, &args![this]).bool();
     }
     read
 }
@@ -1823,7 +1823,7 @@ pub fn tes_file_read_chunk_header(e: &mut Engine, this: Ptr<TESFile>) -> bool {
         if id == CHUNK_ID_XXXX {
             let real_size = header.byte_add(8);
             e.mem.set_u32(real_size.addr(), 0);
-            tes_file_get_chunk_data_ov3(e, this, real_size, 0);
+            e.call(0x0047_2890, &args![this, real_size, 0]).bool();
             if e.call(MUST_ENDIAN_CONVERT, &args![this]).bool() {
                 e.call(SWAP_U32, &args![real_size, 0u32]);
             }
@@ -1842,7 +1842,7 @@ pub fn tes_file_read_chunk_header(e: &mut Engine, this: Ptr<TESFile>) -> bool {
 /// form version), remembers the file offset it is written at
 /// (`m_saveformoffset`) and writes the header there.
 pub fn tes_file_start_form(e: &mut Engine, this: Ptr<TESFile>, form: Ptr) {
-    tes_file_start_and_end_groups_for_form(e, this, form);
+    e.call(0x0047_36c0, &args![this, form]);
     let save = this.at(TESFile::m_saveform);
     let flags = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, form));
     e.set(save, Form::flags, flags & SAVED_FORM_FLAGS_MASK);
@@ -1861,7 +1861,7 @@ pub fn tes_file_start_form(e: &mut Engine, this: Ptr<TESFile>, form: Ptr) {
     let position = e.call(0x0047_20a0, &engine_core::args![file]).u32();
     e.set(this, TESFile::m_saveformoffset, position);
     e.set(this, TESFile::m_savechunkoffset, 0);
-    tes_file_easy_write(e, this, save.addr(), 0x18);
+    e.call(0x0047_3110, &args![this, save.addr(), 0x18]).u32();
 }
 
 // Translated from 00472f60 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2413,7 +2413,7 @@ pub fn tes_file_get_thread_safe_file_for_thread(
         let created = if block != 0 {
             let name = e.call(FILE_NAME, &args![this]).u32();
             let directory = e.call(FILE_DIRECTORY, &args![this]).u32();
-            tes_file_tes_file(e, Ptr::new(block), Ptr::new(directory), Ptr::new(name), 0)
+            e.call(0x0047_0710, &args![block, directory, name, 0]).ptr()
         } else {
             Ptr::NULL
         };
@@ -2424,7 +2424,7 @@ pub fn tes_file_get_thread_safe_file_for_thread(
         e.call(0x0047_3210, &engine_core::args![new_file, compile_index]);
         let handler: u32 = e.global(DATA_HANDLER);
         let table = e.call(HANDLER_FILE_TABLE, &args![handler]).u32();
-        tes_file_gen_index_table(e, new_file, Ptr::new(table), 0);
+        e.call(0x0047_1870, &args![new_file, table, 0]).bool();
         fn_00473cb0(e, new_file, this);
         e.call(0x0047_0c70, &engine_core::args![new_file, 0u32, 0u8]);
         if e.get(this, TESFile::pThreadSafeFileMap).is_null() {

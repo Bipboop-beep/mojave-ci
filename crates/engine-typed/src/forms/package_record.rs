@@ -76,7 +76,6 @@ const CHUNK_PLDT: u32 = 0x5444_4c50;
 const CHUNK_PSDT: u32 = 0x5444_5350;
 const CHUNK_PKPT: u32 = 0x5450_4b50;
 
-const FILE_READ: u32 = 0x0047_2890;
 /// The most the `EDID` read takes.
 const EDITOR_ID_ROOM: u32 = 0x200;
 /// The form's `EDID` and `OBND` slots; the data object's deleting destructor and save slots.
@@ -235,7 +234,7 @@ fn read_chunk<R>(
             crt::mem::memset_wrapper(e, buffer, 0, size)
         );
         let buffer = buffer.addr();
-        e.call(FILE_READ, &args![file, buffer, size]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(size)); registers file, buffer, size);
         if e.mem.u8(at(file, FILE_SWAPPED)) != 0 {
             swap(e, buffer);
         }
@@ -327,7 +326,7 @@ fn load_chunk(e: &mut Engine, this: u32, file: u32, chunk: u32) {
             let size = super::form_components::chunk_size(e, file);
             e.with_stack(size.wrapping_add(15) & !15, |e, buffer| {
                 let buffer = buffer.addr();
-                e.call(FILE_READ, &args![file, buffer, EDITOR_ID_ROOM]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(EDITOR_ID_ROOM)); registers file, buffer, EDITOR_ID_ROOM);
                 e.vcall(this, SLOT_SET_EDITOR_ID, &args![buffer]);
             });
         }

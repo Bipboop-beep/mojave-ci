@@ -4749,7 +4749,7 @@ pub fn tesworldspace_find_in_file_fast(e: &mut Engine, this: Ptr, file: Ptr) -> 
         && (!data.is_null())
     {
         let position = e.mem.u32(data.byte_add(I_FILE_OFFSET).addr());
-        if (position != 0) && e.call(0x0047_23a0, &args![file, position]).bool() {
+        if (position != 0) && engine_core::typed_call!(crate::forms::FAMILY, 0x0047_23a0, crate::forms::plugin_loading::set_offset(e, crate::word_as(file), crate::word_as(position)); registers file, position).bool() {
             let record_type = engine_core::typed_call!(
                 crate::forms::FAMILY,
                 0x0047_2660,

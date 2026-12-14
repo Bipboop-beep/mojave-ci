@@ -1407,7 +1407,7 @@ pub fn tes_file_read_form_header(e: &mut Engine, this: Ptr) -> bool {
         let mut master = Ptr::<()>::NULL;
         if !((Ptr::<()>::new(e.mem.u32(this.byte_add(M_P_MASTER_PTRS).addr()))).is_null()) {
             let index = (e.mem.u32(form.byte_add(I_FORM_ID).addr()) >> SHIFT).wrapping_add(1);
-            master = e.call(0x0047_1a10, &args![this, index]).ptr::<()>();
+            master = engine_core::typed_call!(crate::forms::FAMILY, 0x0047_1a10, crate::forms::plugin_loading::get_index_file(e, crate::word_as(this), crate::word_as(index)); registers this, index).ptr::<()>();
         }
         let mod_index = if !master.is_null() {
             engine_core::typed_call!(
@@ -1438,7 +1438,7 @@ pub fn tes_file_read_form_header(e: &mut Engine, this: Ptr) -> bool {
 // Typed from 00472fe0
 pub fn tes_file_add_tes_form(e: &mut Engine, this: Ptr, form: Ptr) -> u32 {
     const M_P_FILE: u32 = 0x10;
-    e.call(0x0047_36c0, &args![this, form]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_36c0, crate::forms::plugin_loading::start_and_end_groups_for_form(e, crate::word_as(this), crate::word_as(form)); registers this, form);
     let file = Ptr::<()>::new(e.mem.u32(this.byte_add(M_P_FILE).addr()));
     component_seek_from_end(e, file, 0);
     let size = engine_core::typed_call!(
@@ -1451,7 +1451,7 @@ pub fn tes_file_add_tes_form(e: &mut Engine, this: Ptr, form: Ptr) -> u32 {
         0x0047_3070,
         crate::forms::fields::tesfile_read_save_buffer(e, crate::word_as(form))
     );
-    let result = e.call(0x0047_3110, &args![this, data, size]).u32();
+    let result = engine_core::typed_call!(crate::forms::FAMILY, 0x0047_3110, crate::forms::plugin_loading::easy_write(e, crate::word_as(this), crate::word_as(data), crate::word_as(size)); registers this, data, size).u32();
     if (engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0047_3070,
@@ -1488,7 +1488,7 @@ pub fn tesfile_update_m_saveform(e: &mut Engine, this: Ptr) -> u32 {
     let file = Ptr::<()>::new(e.mem.u32(this.byte_add(M_P_FILE).addr()));
     let position = e.mem.u32(this.byte_add(M_SAVEFORMOFFSET).addr());
     component_seek(e, file, position);
-    e.call(0x0047_3110, &args![this, save.addr(), ARGUMENT_3])
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_3110, crate::forms::plugin_loading::easy_write(e, crate::word_as(this), crate::word_as(save.addr()), crate::word_as(ARGUMENT_3)); registers this, save.addr(), ARGUMENT_3)
         .u32()
 }
 
@@ -1531,7 +1531,7 @@ pub fn tes_file_start_group(e: &mut Engine, this: Ptr, group_header: Ptr) {
         );
         e.mem
             .set_u32(group.byte_add(I_GROUP_OFFSET).addr(), position);
-        e.call(0x0047_3110, &args![this, group.addr(), ARGUMENT_3]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_3110, crate::forms::plugin_loading::easy_write(e, crate::word_as(this), crate::word_as(group.addr()), crate::word_as(ARGUMENT_3)); registers this, group.addr(), ARGUMENT_3);
         component_count_form(e, this);
     }
 }
@@ -1562,7 +1562,7 @@ pub fn tes_file_end_group(e: &mut Engine, this: Ptr) {
         e.mem
             .set_u32(group.byte_add(LENGTH).addr(), end.wrapping_sub(start));
         component_seek(e, file, start);
-        e.call(0x0047_3110, &args![this, group.addr(), ARGUMENT_3]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_3110, crate::forms::plugin_loading::easy_write(e, crate::word_as(this), crate::word_as(group.addr()), crate::word_as(ARGUMENT_3)); registers this, group.addr(), ARGUMENT_3);
     }
     engine_core::typed_call!(
         crate::forms::FAMILY,

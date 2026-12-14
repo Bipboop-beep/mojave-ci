@@ -208,7 +208,7 @@ pub fn reset(e: &mut Engine, this: Ptr, first: u8, second: u8) {
     } {
         let cell = interior_cell(e, this.addr());
         let handler = e.global::<u32>(DATA_HANDLER);
-        e.call(UNLOAD_CELL, &args![handler, cell]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0046_2290, crate::forms::plugin_loading::unload_cell(e, crate::word_as(handler), crate::word_as(cell)); registers handler, cell);
     }
     typed_call!(
         FAMILY,

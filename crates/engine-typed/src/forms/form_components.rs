@@ -19,9 +19,8 @@ use super::component_parts;
 use super::{tesform, FAMILY};
 use crate::{crt, magic};
 use engine_core::typed::leaf;
-use engine_core::{args, typed_call, Engine, Ptr};
+use engine_core::{typed_call, Engine, Ptr};
 
-const FILE_CHUNK_DATA: u32 = 0x0047_2890;
 /// The chunk `FULL`.
 const CHUNK_FULL: u32 = 0x4c4c_5546;
 /// The string setter at `00489100` (`thiscall`: the text, null for none).
@@ -103,7 +102,7 @@ pub fn load_full_name(e: &mut Engine, component: u32, file: u32) {
         end - base
     );
     e.with_stack(reserved, |e, buffer| {
-        e.call(FILE_CHUNK_DATA, &args![file, buffer, 0u32]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(0u32)); registers file, buffer, 0u32);
         typed_call!(
             crate::forms::FAMILY,
             0x0048_9100,

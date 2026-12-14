@@ -69,7 +69,6 @@ const DEFAULT_BOUND: u32 = 0x011c_9124;
 const BIG_ENDIAN: u32 = 0x011c_54ba;
 /// A file's byte that says its current chunk is byte-swapped (`00401680`).
 const FILE_SWAPPED_AT: u32 = 0x299;
-const FILE_READ_CHUNK: u32 = 0x0047_2890;
 /// `operator new(size)` and `operator delete(ptr)`.
 const OPERATOR_NEW: u32 = 0x0040_1000;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
@@ -521,7 +520,7 @@ pub fn load_bound(e: &mut Engine, this: u32, file: u32) {
         return;
     }
     let bound = at(this, BOUND_MIN);
-    e.call(FILE_READ_CHUNK, &args![file, bound, BOUND_SIZE]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(bound), crate::word_as(BOUND_SIZE)); registers file, bound, BOUND_SIZE);
     if e.mem.u8(at(file, FILE_SWAPPED_AT)) != 0 {
         typed_call!(FAMILY, 0x0050_ed30, swap_bound(e, bound));
     }

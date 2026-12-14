@@ -78,7 +78,7 @@ pub fn bgs_camera_path_manager_scalar_deleting_destructor(
 
 // Typed from 004601a0
 pub fn tesdatahandler_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0047_09f0, &args![this]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_09f0, crate::forms::plugin_loading::destroy_file(e, crate::word_as(this)); registers this);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 

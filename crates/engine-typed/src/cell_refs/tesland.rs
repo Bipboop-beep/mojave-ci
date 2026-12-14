@@ -143,9 +143,6 @@ const PROPERTY_SET_MODE: u32 = 0x0043_9360;
 const FORM_SET_FORM_TYPE: u32 = 0x004f_15a0;
 const CELL_QUADRANT_TEST: u32 = 0x0054_4590;
 const WORLD_SPACE_FIND_LAND_DATA: u32 = 0x0058_5ee0;
-const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
-const FILE_FIND_FORM: u32 = 0x0047_34d0;
-const FILE_SET_OFFSET: u32 = 0x0047_23a0;
 const SWAP_WORD: u32 = 0x0050_3210;
 const LAND_SET_VERTEX_OPACITY: u32 = 0x0053_a8a0;
 const LAND_FLUSH_WARNINGS: u32 = 0x0053_a940;
@@ -1663,7 +1660,7 @@ fn read_additional_texture_chunk(
             0x0040_3d30,
             crate::crt::mem::memset_wrapper(e, crate::word_as(record), crate::word_as(0u32), 8u32)
         );
-        e.call(FILE_GET_CHUNK_DATA, &args![file, record, 8u32]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(record), crate::word_as(8u32)); registers file, record, 8u32);
         if file_needs_swap(e, file) {
             typed_call!(FAMILY, 0x0053_5a60, fn_00535a60(e, record));
         }
@@ -1737,7 +1734,7 @@ fn read_base_texture_chunk(
             0x0040_3d30,
             crate::crt::mem::memset_wrapper(e, crate::word_as(record), crate::word_as(0u32), 8u32)
         );
-        e.call(FILE_GET_CHUNK_DATA, &args![file, record, 8u32]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(record), crate::word_as(8u32)); registers file, record, 8u32);
         if file_needs_swap(e, file) {
             typed_call!(FAMILY, 0x0053_5a60, fn_00535a60(e, record));
         }
@@ -1798,7 +1795,7 @@ fn read_vertex_texture_chunk(
                 crate::crt::crt_a::operator_new(e, crate::word_as(size))
             )
             .addr();
-            e.call(FILE_GET_CHUNK_DATA, &args![file, entries, size]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(entries), crate::word_as(size)); registers file, entries, size);
             for i in 0..size >> 3 {
                 let entry = entries.wrapping_add(8 * i);
                 if file_needs_swap(e, file) {
@@ -1861,7 +1858,7 @@ fn read_mopp_chunk(e: &mut Engine, this: u32, file: u32) {
         crate::crt::crt_a::operator_new(e, crate::word_as(size))
     )
     .addr();
-    e.call(FILE_GET_CHUNK_DATA, &args![file, code, size]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(code), crate::word_as(size)); registers file, code, size);
     let data = loaded_data(e, this);
     let old = e.mem.u32(data.wrapping_add(LoadedLandData::pMoppCode.off));
     if old != 0 {
@@ -1939,10 +1936,7 @@ pub fn tes_object_land_load(e: &mut Engine, this: u32, file: u32) -> bool {
             match chunk {
                 CHUNK_DATA => {
                     let from_world_space = typed_call!(FAMILY, 0x0053_4140, fn_00534140(e, this));
-                    e.call(
-                        FILE_GET_CHUNK_DATA,
-                        &args![file, this.wrapping_add(TESObjectLAND::Data.off), 4u32],
-                    );
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(this.wrapping_add(TESObjectLAND::Data.off)), crate::word_as(4u32)); registers file, this.wrapping_add(TESObjectLAND::Data.off), 4u32);
                     if file_needs_swap(e, file) {
                         e.call(
                             SWAP_WORD,
@@ -1955,7 +1949,7 @@ pub fn tes_object_land_load(e: &mut Engine, this: u32, file: u32) -> bool {
                 CHUNK_HEIGHTS => {
                     if load_geometry && flag(e, this, FLAG_HEIGHTS) {
                         e.with_stack(0x448, |e, buffer| {
-                            e.call(FILE_GET_CHUNK_DATA, &args![file, buffer, 0u32]);
+                            engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(0u32)); registers file, buffer, 0u32);
                             if file_needs_swap(e, file) {
                                 e.call(SWAP_WORD, &args![buffer]);
                             }
@@ -1966,7 +1960,7 @@ pub fn tes_object_land_load(e: &mut Engine, this: u32, file: u32) -> bool {
                 CHUNK_NORMALS => {
                     if load_geometry && flag(e, this, FLAG_HEIGHTS) {
                         e.with_stack(0xcc3, |e, buffer| {
-                            e.call(FILE_GET_CHUNK_DATA, &args![file, buffer, 0u32]);
+                            engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(0u32)); registers file, buffer, 0u32);
                             read_normal_chunk(e, this, buffer.addr());
                         });
                     }
@@ -1979,7 +1973,7 @@ pub fn tes_object_land_load(e: &mut Engine, this: u32, file: u32) -> bool {
                 CHUNK_COLORS => {
                     if load_geometry && flag(e, this, FLAG_COLORS) {
                         e.with_stack(0xcc3, |e, buffer| {
-                            e.call(FILE_GET_CHUNK_DATA, &args![file, buffer, 0u32]);
+                            engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(0u32)); registers file, buffer, 0u32);
                             read_color_chunk(e, this, buffer.addr());
                         });
                     }
@@ -2198,7 +2192,7 @@ pub fn tes_object_land_load_vertices_into_arrays(e: &mut Engine, this: u32) -> b
             crate::forms::file_records::tes_file_get_thread_safe_file(e, crate::word_as(form_file))
         )
         .addr();
-        if !e.call(FILE_FIND_FORM, &args![file, this]).bool() {
+        if !engine_core::typed_call!(crate::forms::FAMILY, 0x0047_34d0, crate::forms::plugin_loading::find_form(e, crate::word_as(file), crate::word_as(this)); registers file, this).bool() {
             failed = true;
         }
         if !failed
@@ -2283,7 +2277,7 @@ pub fn tes_object_land_load_vertices_into_arrays(e: &mut Engine, this: u32) -> b
         typed_call!(crate::cell_refs::FAMILY, 0x0043_b2b0, crate::cell_refs::methods::message_handler_inc_disable_warning_count(e, 1u8); words 1u32);
         return false;
     }
-    if !e.call(FILE_SET_OFFSET, &args![file, offset]).bool() {
+    if !engine_core::typed_call!(crate::forms::FAMILY, 0x0047_23a0, crate::forms::plugin_loading::set_offset(e, crate::word_as(file), crate::word_as(offset)); registers file, offset).bool() {
         return false;
     }
     let mut got_heights = false;
@@ -2298,7 +2292,7 @@ pub fn tes_object_land_load_vertices_into_arrays(e: &mut Engine, this: u32) -> b
             CHUNK_DATA => {
                 if typed_call!(FAMILY, 0x0053_4140, fn_00534140(e, this)) {
                     e.with_stack(4, |e, value| {
-                        e.call(FILE_GET_CHUNK_DATA, &args![file, value, 4u32]);
+                        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(value), crate::word_as(4u32)); registers file, value, 4u32);
                         if file_needs_swap(e, file) {
                             e.call(SWAP_WORD, &args![value]);
                         }
@@ -2318,7 +2312,7 @@ pub fn tes_object_land_load_vertices_into_arrays(e: &mut Engine, this: u32) -> b
             CHUNK_HEIGHTS => {
                 if flag(e, this, FLAG_HEIGHTS) {
                     e.with_stack(0x448, |e, buffer| {
-                        e.call(FILE_GET_CHUNK_DATA, &args![file, buffer, 0x448u32]);
+                        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(0x448u32)); registers file, buffer, 0x448u32);
                         if file_needs_swap(e, file) {
                             e.call(SWAP_WORD, &args![buffer]);
                         }
@@ -2330,7 +2324,7 @@ pub fn tes_object_land_load_vertices_into_arrays(e: &mut Engine, this: u32) -> b
             CHUNK_NORMALS => {
                 if flag(e, this, FLAG_HEIGHTS) {
                     e.with_stack(0xcc3, |e, buffer| {
-                        e.call(FILE_GET_CHUNK_DATA, &args![file, buffer, 0xcc3u32]);
+                        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(0xcc3u32)); registers file, buffer, 0xcc3u32);
                         read_normal_chunk(e, this, buffer.addr());
                     });
                     got_normals = true;
@@ -2339,7 +2333,7 @@ pub fn tes_object_land_load_vertices_into_arrays(e: &mut Engine, this: u32) -> b
             CHUNK_COLORS => {
                 if flag(e, this, FLAG_COLORS) {
                     e.with_stack(0xcc3, |e, buffer| {
-                        e.call(FILE_GET_CHUNK_DATA, &args![file, buffer, 0xcc3u32]);
+                        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(0xcc3u32)); registers file, buffer, 0xcc3u32);
                         read_color_chunk(e, this, buffer.addr());
                     });
                 }

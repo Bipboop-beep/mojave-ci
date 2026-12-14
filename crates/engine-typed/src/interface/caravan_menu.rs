@@ -73,7 +73,6 @@ const CURSOR_HIDDEN_HEIGHT: u32 = 0x0102_4100;
 /// The data handler (`TESDataHandler *` global, `011c3f2c`).
 const DATA_HANDLER: u32 = 0x011c_3f2c;
 /// `0046f310` (`this` = data handler, actor): fills the barter container with the actor's items.
-const FILL_BARTER_CONTAINER: u32 = 0x0046_f310;
 /// `InventoryChanges::GetGoldAmount` (`this` only).
 const GET_GOLD_AMOUNT: u32 = 0x004c_b320;
 /// The byte at +4 of a form (its type; `00401170`).
@@ -134,7 +133,6 @@ const ENTRY_SET_ACTOR: u32 = 0x0048_21a0;
 const ITEM_CHANGE_CONSTRUCT: u32 = 0x004b_c550;
 const ITEM_CHANGE_DESTRUCT: u32 = 0x004b_c5f0;
 /// `RemoveItemBarterContainer` (`this` = data handler, item, count, owner).
-const REMOVE_BARTER_ITEM: u32 = 0x0046_f640;
 
 /// The destructor's model and scene calls: the model loader and its release (`0045a5e0`), the
 /// scene node by index (`004a9130`), its refresh (`00b5d180`), a root's release (`00572160`) and
@@ -1406,7 +1404,7 @@ pub fn caravan_menu_prepare_caravan_data(e: &mut Engine, this: Ptr<CaravanMenu>)
 /// [`caravan_menu_prepare_betting_currency`]).
 fn add_money(e: &mut Engine, this: Ptr<CaravanMenu>, actor: u32, total: u32) {
     let handler = e.global::<u32>(DATA_HANDLER);
-    e.call(FILL_BARTER_CONTAINER, &args![handler, actor]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0046_f310, crate::forms::plugin_loading::create_barter_container(e, crate::word_as(handler), crate::word_as(actor)); registers handler, actor);
     let handler = e.global::<u32>(DATA_HANDLER);
     let changes = typed_call!(
         super::FAMILY,
@@ -1471,7 +1469,7 @@ pub fn fn_0074cc70(e: &mut Engine, this: Ptr<CaravanMenu>, won: u8) {
     let handler = e.global::<u32>(DATA_HANDLER);
     if won != 0 {
         let challenger = word_at(e, menu, CHALLENGER);
-        e.call(FILL_BARTER_CONTAINER, &args![handler, challenger]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0046_f310, crate::forms::plugin_loading::create_barter_container(e, crate::word_as(handler), crate::word_as(challenger)); registers handler, challenger);
         let changes = typed_call!(
             super::FAMILY,
             0x0074_0960,
@@ -1492,7 +1490,7 @@ pub fn fn_0074cc70(e: &mut Engine, this: Ptr<CaravanMenu>, won: u8) {
                 let data = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
                 let item = e.mem.u32(data);
                 let handler = e.global::<u32>(DATA_HANDLER);
-                e.call(REMOVE_BARTER_ITEM, &args![handler, item, count, owner]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0046_f640, crate::forms::plugin_loading::remove_item_barter_container(e, crate::word_as(handler), crate::word_as(item), crate::word_as(count), crate::word_as(owner)); registers handler, item, count, owner);
                 engine_core::typed_call!(
                     crate::forms::FAMILY,
                     0x0048_1680,
@@ -1529,17 +1527,14 @@ pub fn fn_0074cc70(e: &mut Engine, this: Ptr<CaravanMenu>, won: u8) {
                     let owner =
                         typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, challenger));
                     let handler = e.global::<u32>(DATA_HANDLER);
-                    e.call(
-                        REMOVE_BARTER_ITEM,
-                        &args![handler, change, remaining, owner],
-                    );
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0046_f640, crate::forms::plugin_loading::remove_item_barter_container(e, crate::word_as(handler), crate::word_as(change), crate::word_as(remaining), crate::word_as(owner)); registers handler, change, remaining, owner);
                 } else {
                     let challenger = word_at(e, menu, CHALLENGER);
                     let owner =
                         typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, challenger));
                     let gold = e.call(GET_GOLD_AMOUNT, &args![changes]).u32();
                     let handler = e.global::<u32>(DATA_HANDLER);
-                    e.call(REMOVE_BARTER_ITEM, &args![handler, change, gold, owner]);
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0046_f640, crate::forms::plugin_loading::remove_item_barter_container(e, crate::word_as(handler), crate::word_as(change), crate::word_as(gold), crate::word_as(owner)); registers handler, change, gold, owner);
                     let gold = e.call(GET_GOLD_AMOUNT, &args![changes]).i32();
                     let rest = remaining.wrapping_sub(gold) as u32;
                     let caps = engine_core::typed_call!(
@@ -1560,7 +1555,7 @@ pub fn fn_0074cc70(e: &mut Engine, this: Ptr<CaravanMenu>, won: u8) {
         }
     } else {
         let player = e.global::<u32>(PLAYER);
-        e.call(FILL_BARTER_CONTAINER, &args![handler, player]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0046_f310, crate::forms::plugin_loading::create_barter_container(e, crate::word_as(handler), crate::word_as(player)); registers handler, player);
         let changes = typed_call!(
             super::FAMILY,
             0x0074_0960,

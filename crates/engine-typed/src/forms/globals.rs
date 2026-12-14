@@ -36,7 +36,6 @@ const GLOBAL_TYPE_SHORT: u8 = 0x73;
 /// (`004037f0`: text, length).
 /// `TESForm::cFormType`'s setter (`004f15a0`).
 const SET_FORM_TYPE: u32 = 0x004f_15a0;
-const FILE_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 /// The file's actual chunk size (+0x25C): the one-line body `00401660`, done here in place.
 const FILE_CHUNK_SIZE: u32 = 0x25c;
 /// JIP LN NVSE's G52 seam in the reader (a fix row): the address the translation checks.
@@ -265,7 +264,7 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             0x4449_4445 => {
                 let size = e.mem.u32(file.addr() + FILE_CHUNK_SIZE);
                 e.with_stack(size, |e, buffer| {
-                    e.call(FILE_CHUNK_DATA_SIZED, &args![file, buffer, 0x200u32]);
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(0x200u32)); registers file, buffer, 0x200u32);
                     e.vcall(base, 0x134, &args![buffer]);
                 });
             }
@@ -275,7 +274,7 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             }
             // FNAM
             0x4d41_4e46 => {
-                e.call(FILE_CHUNK_DATA_SIZED, &args![file, base + TYPE, 1u32]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(base + TYPE), crate::word_as(1u32)); registers file, base + TYPE, 1u32);
             }
             // FLTV
             0x5654_4c46 => {

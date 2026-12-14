@@ -3737,7 +3737,7 @@ pub fn exterior_cell_loader_task_cancel(e: &mut Engine, this: Ptr) {
             )
         )
     {
-        e.call(0x0046_2290, &args![e.mem.u32(DATA_HANDLER_GLOBAL), cell]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0046_2290, crate::forms::plugin_loading::unload_cell(e, crate::word_as(e.mem.u32(DATA_HANDLER_GLOBAL)), crate::word_as(cell)); registers e.mem.u32(DATA_HANDLER_GLOBAL), cell);
     }
     let x = e.mem.u16(data);
     let y = e.mem.u16(data + FIELD_4);

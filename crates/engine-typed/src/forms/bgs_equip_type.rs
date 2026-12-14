@@ -42,7 +42,6 @@ const FIRST_ICON_ID: u32 = 0x258;
 /// `this + 4`.
 /// The data handler (`011c3f2c`) and its `AddFormToDataHandler` (`004603b0`).
 const DATA_HANDLER: u32 = 0x011c_3f2c;
-const ADD_FORM_TO_DATA_HANDLER: u32 = 0x0046_03b0;
 
 /// `other` cast from `BaseFormComponent` to `BGSEquipType`, 0 when it is not one.
 fn cast_to_equip_type(e: &mut Engine, other: u32) -> u32 {
@@ -279,7 +278,7 @@ pub fn generate_default_menu_icons(e: &mut Engine) {
                     )
                 );
                 let data_handler = e.global::<u32>(DATA_HANDLER);
-                e.call(ADD_FORM_TO_DATA_HANDLER, &args![data_handler, icon]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0046_03b0, crate::forms::plugin_loading::add_form_to_data_handler(e, crate::word_as(data_handler), crate::word_as(icon)); registers data_handler, icon);
             }
             e.set_global(DEFAULT_MENU_ICONS + equip_type * 4, icon);
         }

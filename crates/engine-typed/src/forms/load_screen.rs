@@ -436,7 +436,7 @@ pub fn category_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             0x4449_4445 => {
                 let size = e.mem.u32(file.addr() + FILE_CHUNK_SIZE);
                 e.with_stack((size.wrapping_add(15) & !15).max(16), |e, text| {
-                    e.call(0x0047_2890, &args![file, text, 0x200u32]);
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(text), crate::word_as(0x200u32)); registers file, text, 0x200u32);
                     e.vcall(base, 0x134, &args![text]);
                 });
             }

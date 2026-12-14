@@ -461,20 +461,15 @@ fn world(e: &mut Engine) {
         0x0084_a7c0,
         0x0084_a690,
         0x0084_a780,
-        0x0047_2e60,
-        0x0047_3110,
-        0x0047_36c0,
         0x0040_37f0,
         0x005b_5e40,
         0x0085_7aa0,
         0x0086_5e50,
         0x0040_4dc0,
-        0x0047_1a10,
         0x0084_aad0,
         0x00b4_6360,
         0x00b4_7370,
         0x004f_15a0,
-        0x0046_5110,
         0x0040_37d0,
         0x0040_6f60,
         0x00aa_10f0,
@@ -503,7 +498,7 @@ fn world(e: &mut Engine) {
         e.mem.set_u32(a[0] + 0x10, left);
         ret(e.mem.u32(DEFLATE_STATUS))
     });
-    e.register(0x0047_2890, |e, a| {
+    chunks::read_data(e, |e, a| {
         for i in 0..a[2] {
             e.mem.set_u8(a[1] + i, (i * 13 + 5) as u8);
         }
@@ -787,6 +782,7 @@ fn file(e: &mut Engine, master: bool) -> u32 {
     let stream = e.mem.alloc(4);
     e.mem.set_u32(stream, VTABLE);
     e.mem.set_u32(f + STREAM, stream);
+    chunks::record(e, f, 0, vec![], 0);
     e.mem.set_u32(f + FILE_FLAGS, 0x40 | u32::from(master));
     f
 }
@@ -890,6 +886,7 @@ fn data(e: &mut Engine, size: u32) -> u32 {
 /// every thread).
 fn forms_cases(d: Diff) -> Diff {
     d.family(&FORMS)
+        .goes_by_address(&[chunks::READ_DATA])
         .family(&leaf::LEAVES)
         .family(&CRT)
         .goes_by_address(&[
@@ -5746,7 +5743,7 @@ const AI_OWN_IN_PLACE: &[u32] = &[
 fn ai_world(e: &mut Engine) {
     package_world(e);
     e.register(VT_FN + 4, slot_answer::<4>);
-    e.register(0x0047_2890, |e, a| {
+    chunks::read_data(e, |e, a| {
         let size = e.mem.u32(AI_CHUNK_SIZE);
         copy_bytes(e, a[1], AI_CHUNK, size);
         ret(1)
@@ -16943,7 +16940,7 @@ fn globals_load() {
             let tags = vec![0x444e_424f, 0x4d41_4e46, 0x5654_4c46, 0x0101_0101];
             let form_type = case.word(0);
 
-            e.register(0x0047_2890, |_, _| Ret::default());
+            chunks::read_data(e, |_, _| Ret::default());
             let f = form(e, 0x20, 0, 1);
             e.mem.set_u32(f, VTABLE);
             e.mem.set_u32(VTABLE + 0xe0, 0x0000_10e0);
@@ -17637,7 +17634,7 @@ fn media_controller_load() {
                 0x4d41_4e47,
                 0x4d41_4e5a,
             ];
-            e.register(0x0047_2890, |e, a| {
+            chunks::read_data(e, |e, a| {
                 if a[2] == 4 {
                     e.mem.set_u32(a[1], e.mem.u32(a[0] + chunks::TAG));
                 }
@@ -18309,7 +18306,7 @@ fn media_ammo_effect_load() {
                     vec![]
                 };
 
-                e.register(0x0047_2890, |_, _| Ret::default());
+                chunks::read_data(e, |_, _| Ret::default());
                 e.register(0x005a_6b10, |_, _| Ret::default());
                 let this = e.mem.alloc(0x30);
                 e.mem.set_u32(this, VTABLE);
@@ -18786,7 +18783,7 @@ fn ls_category_load_save_copy_compare() {
             world(e);
             let tags = vec![0x4449_4445u32, 0x444e_424f, 0x4c4c_5546, 0x4154_4144];
             let form_type = case.word(0);
-            e.register(0x0047_2890, |_, _| Ret::default());
+            chunks::read_data(e, |_, _| Ret::default());
             let this = e.mem.alloc(0x28);
             e.mem.set_u32(this, VTABLE);
             e.mem.set_u32(VTABLE + 0xe0, 0x0000_10e0);
