@@ -994,7 +994,7 @@ pub fn fn_009f8020(e: &mut Engine, this: Ptr, actor: Ptr) {
             if aimed != 0
                 && aimed != typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, threat))
             {
-                fn_009f8330(e, this, actor);
+                e.inline_helper().call(0x009f_8330, &args![this, actor]);
                 changed = true;
             }
         }
@@ -1103,14 +1103,15 @@ pub fn fn_009f8330(e: &mut Engine, this: Ptr, source: Ptr) {
     }
     if found == 0 {
         let size = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, list));
-        fn_009f8b30(e, Ptr::new(list), size.wrapping_add(1), 1);
+        e.inline_helper()
+            .call(0x009f_8b30, &args![list, size.wrapping_add(1), 1u8]);
         found = threat_at(e, this, size);
     }
     e.call(
         0x009f_6c20,
         &engine_core::args![Ptr::<()>::new(found), source],
     );
-    fn_009f76e0(e, this);
+    e.inline_helper().call(0x009f_76e0, &args![this]);
 }
 
 // Translated from 009f8420 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1354,7 +1355,8 @@ pub fn fn_009f8a10(e: &mut Engine, this: Ptr, buffer: Ptr) {
     let mut index = 0u32;
     while index < count {
         let threat = threat_at(e, this, index);
-        fn_009f7230(e, Ptr::new(threat), buffer.addr());
+        e.inline_helper()
+            .call(0x009f_7230, &args![threat, buffer.addr()]);
         index = index.wrapping_add(1);
     }
 }

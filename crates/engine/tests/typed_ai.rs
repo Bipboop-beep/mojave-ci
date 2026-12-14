@@ -4,3 +4,5 @@ use engine as _;
 mod process_tasks;
 #[path = "typed_ai/combat_groups.rs"]
 mod combat_groups;
+#[path = "typed_ai/combat_procedures.rs"]
+mod combat_procedures;

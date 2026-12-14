@@ -69,8 +69,6 @@ const PAIR_LOOKUP_OBJECT: u32 = 0x011e_0e80;
 /// Other units: arrays, lists, savers and loaders, constructors.
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 const LIST_REMOVE_AFTER: u32 = 0x0090_5330;
-const TIME_STAMP_SAVE: u32 = 0x009a_5f90;
-const TIME_STAMP_LOAD: u32 = 0x009a_5ff0;
 const REMOVE_OLD_HITS: u32 = 0x0043_5e40;
 const MODEL_SWAP_INDEX: u32 = 0x0047_5920;
 const TELEPORT_NEW: u32 = 0x0043_a160;
@@ -452,7 +450,15 @@ fn save_payload(e: &mut Engine, buffer: u32, extra: u32, kind: u8, flag: u32) {
             );
             for index in 0..n {
                 let hit = element(e, array, index);
-                e.call(TIME_STAMP_SAVE, &args![hit, buffer]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x009a_5f90,
+                    crate::ai::combat_procedures::combat_time_stamp_save_game(
+                        e,
+                        crate::word_as(hit),
+                        crate::word_as(buffer)
+                    )
+                );
             }
         }
         // The dismembered limbs: fields, a form and the counted records, each with its forms.
@@ -1217,7 +1223,15 @@ fn load_payload(
             typed_call!(FAMILY, 0x0042_f5f0, arrays::set_size(e, array, n, 1));
             for index in 0..n {
                 let hit = element(e, array, index);
-                e.call(TIME_STAMP_LOAD, &args![hit, buffer]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x009a_5ff0,
+                    crate::ai::combat_procedures::combat_time_stamp_load_game(
+                        e,
+                        crate::word_as(hit),
+                        crate::word_as(buffer)
+                    )
+                );
             }
             if array_count(e, array) == 0 {
                 typed_call!(FAMILY, 0x0042_2670, followers::remove_friend_hits(e, this));

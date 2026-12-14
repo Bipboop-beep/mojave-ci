@@ -866,7 +866,15 @@ pub fn detection_event_save_game(e: &mut Engine, this: Ptr, buffer: Ptr) {
             0u32
         )
     );
-    e.call(0x009a_5f90, &args![this.addr() + OFFSET_10, buffer]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_5f90,
+        crate::ai::combat_procedures::combat_time_stamp_save_game(
+            e,
+            crate::word_as(this.addr() + OFFSET_10),
+            crate::word_as(buffer)
+        )
+    );
     engine_core::typed_call!(
         crate::save::FAMILY,
         0x0086_5e50,
@@ -914,7 +922,15 @@ pub fn highprocess_invoke_load_bytes(e: &mut Engine, this: Ptr, buffer: Ptr) {
             crate::word_as(ARGUMENT_3_2)
         )
     );
-    e.call(0x009a_5ff0, &args![this.addr() + OFFSET_10, buffer]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_5ff0,
+        crate::ai::combat_procedures::combat_time_stamp_load_game(
+            e,
+            crate::word_as(this.addr() + OFFSET_10),
+            crate::word_as(buffer)
+        )
+    );
     engine_core::typed_call!(
         crate::save::FAMILY,
         0x0086_4980,
@@ -4192,7 +4208,15 @@ pub fn combatstate_invoke_save_data(e: &mut Engine, this: Ptr, buffer: u32) {
             0u32
         )
     );
-    e.call(0x009a_5f90, &args![me + OFFSET_4, buffer]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_5f90,
+        crate::ai::combat_procedures::combat_time_stamp_save_game(
+            e,
+            crate::word_as(me + OFFSET_4),
+            crate::word_as(buffer)
+        )
+    );
 }
 
 // Typed from 009a2d50
@@ -4210,7 +4234,15 @@ pub fn combatstate_invoke_load_data(e: &mut Engine, this: Ptr, buffer: u32) {
             crate::word_as(ARGUMENT_3)
         )
     );
-    e.call(0x009a_5ff0, &args![me + OFFSET_4, buffer]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_5ff0,
+        crate::ai::combat_procedures::combat_time_stamp_load_game(
+            e,
+            crate::word_as(me + OFFSET_4),
+            crate::word_as(buffer)
+        )
+    );
 }
 
 // Typed from 009a2d80
@@ -4226,7 +4258,15 @@ pub fn combatstate_invoke_world_location_save(e: &mut Engine, this: Ptr, buffer:
             crate::word_as(buffer)
         )
     );
-    e.call(0x009a_5f90, &args![me + OFFSET_10, buffer]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_5f90,
+        crate::ai::combat_procedures::combat_time_stamp_save_game(
+            e,
+            crate::word_as(me + OFFSET_10),
+            crate::word_as(buffer)
+        )
+    );
 }
 
 // Typed from 009a2db0
@@ -4242,7 +4282,15 @@ pub fn combatstate_invoke_world_location_load(e: &mut Engine, this: Ptr, buffer:
             crate::word_as(buffer)
         )
     );
-    e.call(0x009a_5ff0, &args![me + OFFSET_10, buffer]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_5ff0,
+        crate::ai::combat_procedures::combat_time_stamp_load_game(
+            e,
+            crate::word_as(me + OFFSET_10),
+            crate::word_as(buffer)
+        )
+    );
 }
 
 // Typed from 009a3130
@@ -5301,12 +5349,33 @@ pub fn combat_procedure_search_save_game(e: &mut Engine, this: Ptr, buffer: u32)
             crate::word_as(buffer)
         )
     );
-    e.call(0x009a_5eb0, &args![me + SEARCH_LOOKING_TIMER, buffer]);
-    e.call(
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
         0x009a_5eb0,
-        &args![me + SEARCH_CHECK_DESTINATION_TIMER, buffer],
+        crate::ai::combat_procedures::combat_timer_save_game(
+            e,
+            crate::word_as(me + SEARCH_LOOKING_TIMER),
+            crate::word_as(buffer)
+        )
     );
-    e.call(0x009a_5eb0, &args![me + SEARCH_CHECK_DOOR_TIMER, buffer]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_5eb0,
+        crate::ai::combat_procedures::combat_timer_save_game(
+            e,
+            crate::word_as(me + SEARCH_CHECK_DESTINATION_TIMER),
+            crate::word_as(buffer)
+        )
+    );
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_5eb0,
+        crate::ai::combat_procedures::combat_timer_save_game(
+            e,
+            crate::word_as(me + SEARCH_CHECK_DOOR_TIMER),
+            crate::word_as(buffer)
+        )
+    );
     let door = e.mem.u32(me + SEARCH_DOOR);
     engine_core::typed_call!(
         crate::save::FAMILY,
@@ -5353,12 +5422,33 @@ pub fn combat_procedure_search_load_game(e: &mut Engine, this: Ptr, buffer: u32)
             crate::word_as(buffer)
         )
     );
-    e.call(0x009a_5f20, &args![me + SEARCH_LOOKING_TIMER, buffer]);
-    e.call(
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
         0x009a_5f20,
-        &args![me + SEARCH_CHECK_DESTINATION_TIMER, buffer],
+        crate::ai::combat_procedures::combat_timer_load_game(
+            e,
+            crate::word_as(me + SEARCH_LOOKING_TIMER),
+            crate::word_as(buffer)
+        )
     );
-    e.call(0x009a_5f20, &args![me + SEARCH_CHECK_DOOR_TIMER, buffer]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_5f20,
+        crate::ai::combat_procedures::combat_timer_load_game(
+            e,
+            crate::word_as(me + SEARCH_CHECK_DESTINATION_TIMER),
+            crate::word_as(buffer)
+        )
+    );
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_5f20,
+        crate::ai::combat_procedures::combat_timer_load_game(
+            e,
+            crate::word_as(me + SEARCH_CHECK_DOOR_TIMER),
+            crate::word_as(buffer)
+        )
+    );
     engine_core::typed_call!(
         crate::save::FAMILY,
         0x0086_48e0,

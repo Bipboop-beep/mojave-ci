@@ -1271,18 +1271,20 @@ pub fn start_search_package(
     let package = if memory == 0 {
         0
     } else {
-        e.call(
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
             0x009f_66b0,
-            &args![
-                memory,
-                place_x,
-                place_y,
-                place_z,
-                reference,
-                u32::from(flag)
-            ],
+            crate::ai::combat_procedures::search_package_search_package(
+                e,
+                crate::word_as(memory),
+                crate::word_as(place_x),
+                crate::word_as(place_y),
+                crate::word_as(place_z),
+                crate::word_as(reference),
+                crate::word_as(u32::from(flag))
+            )
         )
-        .u32()
+        .addr()
     };
     typed_call!(
         forms::FAMILY,

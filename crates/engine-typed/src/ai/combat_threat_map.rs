@@ -65,8 +65,6 @@ const FLOAT_REMAP: u32 = 0x0064_79a0;
 const THREAT_SET_UP: u32 = 0x009a_4690;
 const THREAT_IN_WINDOW: u32 = 0x009a_4960;
 const THREAT_WEIGHT: u32 = 0x009a_49b0;
-const TIME_STAMP_SAVE: u32 = 0x009a_5f90;
-const TIME_STAMP_LOAD: u32 = 0x009a_5ff0;
 const NI_FREE_TABLE: u32 = 0x00aa_10f0;
 const LOCK_INIT: u32 = 0x00aa_5fc0;
 const LOCK_ENTER: u32 = 0x00aa_5ff0;
@@ -868,13 +866,23 @@ pub fn threat_save(e: &mut Engine, this: Ptr<CombatThreat>, buffer: Ptr) {
             0u32
         )
     );
-    e.call(
-        TIME_STAMP_SAVE,
-        &args![this.byte_add(CombatThreat::start_time.off), buffer],
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_5f90,
+        crate::ai::combat_procedures::combat_time_stamp_save_game(
+            e,
+            crate::word_as(this.byte_add(CombatThreat::start_time.off)),
+            crate::word_as(buffer)
+        )
     );
-    e.call(
-        TIME_STAMP_SAVE,
-        &args![this.byte_add(CombatThreat::end_time.off), buffer],
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_5f90,
+        crate::ai::combat_procedures::combat_time_stamp_save_game(
+            e,
+            crate::word_as(this.byte_add(CombatThreat::end_time.off)),
+            crate::word_as(buffer)
+        )
     );
     typed_call!(
         crate::save::FAMILY,
@@ -902,13 +910,23 @@ pub fn threat_load(e: &mut Engine, this: Ptr<CombatThreat>, buffer: Ptr) {
             4u32
         )
     );
-    e.call(
-        TIME_STAMP_LOAD,
-        &args![this.byte_add(CombatThreat::start_time.off), buffer],
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_5ff0,
+        crate::ai::combat_procedures::combat_time_stamp_load_game(
+            e,
+            crate::word_as(this.byte_add(CombatThreat::start_time.off)),
+            crate::word_as(buffer)
+        )
     );
-    e.call(
-        TIME_STAMP_LOAD,
-        &args![this.byte_add(CombatThreat::end_time.off), buffer],
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_5ff0,
+        crate::ai::combat_procedures::combat_time_stamp_load_game(
+            e,
+            crate::word_as(this.byte_add(CombatThreat::end_time.off)),
+            crate::word_as(buffer)
+        )
     );
     typed_call!(
         crate::save::FAMILY,

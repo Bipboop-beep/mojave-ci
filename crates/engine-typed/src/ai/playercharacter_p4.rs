@@ -74,7 +74,6 @@ const GROUP_REMOVE_TARGET: u32 = 0x0098_6500;
 const GROUP_ADD_MEMBER: u32 = 0x0098_67d0;
 const START_DIALOGUE: u32 = 0x0098_39b0;
 const PROCESS_LISTS_ACTOR_NODE: u32 = 0x0096_e290;
-const PACKAGE_0X18_UPDATE: u32 = 0x009f_84d0;
 const GROUP_METHOD_9869A0: u32 = 0x0098_69a0;
 const LIST_REMOVE: u32 = 0x0090_5330;
 
@@ -841,7 +840,7 @@ pub fn fn_00967da0(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
                     crate::ai_queries::queries::package_type(e, crate::word_as(package))
                 ) {
                     0x18 => {
-                        e.call(PACKAGE_0X18_UPDATE, &args![package, the_player]);
+                        engine_core::typed_call!(crate::ai::FAMILY, 0x009f_84d0, crate::ai::combat_procedures::spectatorpackage_invoke_threat_info_list_2(e, crate::word_as(package), crate::word_as(the_player)));
                         typed_call!(
                             super::FAMILY,
                             0x008a_6ce0,

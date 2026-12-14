@@ -1635,7 +1635,6 @@ fn move_pass_with_the_step_in_its_slot() {
         real(e, w.actor, 0x348, 0x0088_6cb0);
         // The pass's callees: the process's move and the steps of an object that is not an actor.
         e.register(0x008e_51b0, logged::<0x7b>);
-        e.register(0x009a_e580, logged::<0x7b>);
         lists_of(e, w.actor);
         vec![0x55, case.word(1), case.word(2), 0]
     })

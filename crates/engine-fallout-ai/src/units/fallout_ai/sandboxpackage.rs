@@ -813,7 +813,7 @@ pub fn sand_box_actor_package_data_should_pick_new_procedure(
     if fn_009f3c90(e, this, Ptr::NULL) {
         return true;
     }
-    if fn_009f3d50(e, this) && fn_009f3e20(e, this) != 0 {
+    if fn_009f3d50(e, this) && e.inline_helper().call(0x009f_3e20, &args![this]).u8() != 0 {
         let activity = e.mem.u32(base + ACTIVITY);
         let wanted = e
             .mem
@@ -823,7 +823,10 @@ pub fn sand_box_actor_package_data_should_pick_new_procedure(
     let hour = e.call(CALENDAR_GET_HOUR, &args![CALENDAR]).f64();
     let hour = f32::from_bits(x87_store32(hour));
     let last = f32::from_bits(x87_quiet_bits(e.mem.u32(base + LAST_TIME_CHANGED)));
-    let passed = sand_box_actor_package_data_get_time_difference(e, this, last, hour);
+    let passed = e
+        .inline_helper()
+        .call(0x009f_41f0, &args![this, last, hour])
+        .f32();
     let passed = x87_load32(x87_store32(f64::from(passed)));
     let duration = x87_load32(e.mem.u32(base + PROCEDURE_DURATION));
     // FCOMPP of the duration with the time passed, C0 and C2 tested: true
@@ -1655,7 +1658,8 @@ pub fn fn_009f4700(e: &mut Engine, this: Ptr, actor: Ptr, package: Ptr) {
         e.mem
             .set_u32(base + NEXT_TIME_TO_SCAN_WORLD, time.wrapping_add(delay));
     }
-    let in_activity = fn_009f3d50(e, this) && fn_009f3e20(e, this) != 0;
+    let in_activity =
+        fn_009f3d50(e, this) && e.inline_helper().call(0x009f_3e20, &args![this]).u8() != 0;
     let mut weights = [0i32; 6];
     if in_activity {
         let activity = e.mem.u32(base + ACTIVITY);

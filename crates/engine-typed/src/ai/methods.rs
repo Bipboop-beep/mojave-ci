@@ -4956,12 +4956,44 @@ pub fn load_game(e: &mut Engine, this: Ptr, buffer: u32) {
             crate::word_as(ARGUMENT)
         )
     );
-    e.call(0x009a_5f20, &args![t + COVERED_MOVE_SEARCH_TIMER, buffer]);
-    e.call(0x009a_5f20, &args![t + HIDING_TIMER, buffer]);
-    e.call(0x009a_5f20, &args![t + CHECK_COVER_TIMER, buffer]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_5f20,
+        crate::ai::combat_procedures::combat_timer_load_game(
+            e,
+            crate::word_as(t + COVERED_MOVE_SEARCH_TIMER),
+            crate::word_as(buffer)
+        )
+    );
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_5f20,
+        crate::ai::combat_procedures::combat_timer_load_game(
+            e,
+            crate::word_as(t + HIDING_TIMER),
+            crate::word_as(buffer)
+        )
+    );
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_5f20,
+        crate::ai::combat_procedures::combat_timer_load_game(
+            e,
+            crate::word_as(t + CHECK_COVER_TIMER),
+            crate::word_as(buffer)
+        )
+    );
     let version = e.vcall(buffer, SLOT, &args![]).u8();
     if version >= LIMIT {
-        e.call(0x009a_5f20, &args![t + CHECK_DESTINATION_TIMER, buffer]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009a_5f20,
+            crate::ai::combat_procedures::combat_timer_load_game(
+                e,
+                crate::word_as(t + CHECK_DESTINATION_TIMER),
+                crate::word_as(buffer)
+            )
+        );
     }
     engine_core::typed_call!(
         crate::save::FAMILY,

@@ -1034,7 +1034,7 @@ pub fn fn_00996860(e: &mut Engine, this: Ptr) -> u32 {
     e.with_stack(0x14, |e, connections| {
         e.call(0x0099_6c00, &engine_core::args![connections]);
         let mut previous = e.mem.u32(current);
-        let taken = fn_00996ce0(e, Ptr::new(open));
+        let taken = e.inline_helper().call(0x0099_6ce0, &args![open]).u32();
         e.mem.set_u32(current, taken);
         if e.mem.u32(current) == 0 {
             e.call(0x0099_6c80, &engine_core::args![connections]);
@@ -1088,7 +1088,7 @@ pub fn fn_00996860(e: &mut Engine, this: Ptr) -> u32 {
                 }
             }
             previous = e.mem.u32(current);
-            let taken = fn_00996ce0(e, Ptr::new(open));
+            let taken = e.inline_helper().call(0x0099_6ce0, &args![open]).u32();
             e.mem.set_u32(current, taken);
         }
         e.mem.set_u32(current, previous);

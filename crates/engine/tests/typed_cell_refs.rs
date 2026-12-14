@@ -590,6 +590,10 @@ const SEEDS: &[u32] = &[
     74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95,
 ];
 
+/// `CombatTimeStamp`'s save and load (`009a5f90`, `009a5ff0`), native in the AI family, which the
+/// buffered extra data's save and load reach by `typed_call!`.
+const COMBAT_TIME_STAMP_SAVE_LOAD: &[u32] = &[0x009a_5f90, 0x009a_5ff0];
+
 /// The pass against its translation, over the seeds' worlds and both values of `flag`.
 #[test]
 fn references_after_load() {
@@ -14159,6 +14163,7 @@ fn xs_save_game_buffered() {
         0x0042_6a30,
         extra_data::buffered::save_game_buffered(u32, u32)
     ))
+    .goes_by_address(COMBAT_TIME_STAMP_SAVE_LOAD)
     .goes_by_address(BATCH_NATIVES)
     .xs_buffered()
     .goes_by_address(&[
@@ -14182,6 +14187,7 @@ fn xs_load_game_buffered() {
         0x0042_8150,
         extra_data::buffered::load_game_buffered(u32, u32)
     ))
+    .goes_by_address(COMBAT_TIME_STAMP_SAVE_LOAD)
     .goes_by_address(BATCH_NATIVES)
     .xs_buffered()
     .goes_by_address(&[
@@ -14346,6 +14352,7 @@ fn xs_save_game_buffered_jip_arm() {
         0x0042_6a30,
         extra_data::buffered::save_game_buffered(u32, u32)
     ))
+    .goes_by_address(COMBAT_TIME_STAMP_SAVE_LOAD)
     .goes_by_address(BATCH_NATIVES)
     .xs_case()
     .goes_by_address(&[
@@ -14377,6 +14384,7 @@ fn xs_load_game_buffered_jip_arm() {
         0x0042_8150,
         extra_data::buffered::load_game_buffered(u32, u32)
     ))
+    .goes_by_address(COMBAT_TIME_STAMP_SAVE_LOAD)
     .goes_by_address(BATCH_NATIVES)
     .xs_case()
     .goes_by_address(&[
@@ -14652,6 +14660,7 @@ fn xs_load_game_buffered_leveled_creature() {
         0x0042_8150,
         extra_data::buffered::load_game_buffered(u32, u32)
     ))
+    .goes_by_address(COMBAT_TIME_STAMP_SAVE_LOAD)
     .goes_by_address(BATCH_NATIVES)
     .xs_case()
     .goes_by_address(&[

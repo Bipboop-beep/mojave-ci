@@ -45,6 +45,8 @@ const MAX_CALLS: usize = 20_000;
 const PLAYER: u32 = 0x011d_ea3c;
 const UPDATES_DISABLED: u32 = 0x011e_0e34;
 const FRAME_TIME: u32 = 0x011f_6394 + 0xc;
+/// `FLT_MAX` (`float`), negated into a new crime's time stamp by `009eb420`.
+const CRIME_FLOAT_MAX: u32 = 0x0109_2b60;
 const REST_AMOUNT: u32 = 0x0101_62c0;
 /// The float the player's followers get (`01084838`), the tasklet switch's value (`011f126c` +4), the
 /// fader manager, the two settings the detection pass reads (+4: their values) and where the
@@ -356,7 +358,6 @@ fn stand_ins(e: &mut Engine) {
     // The movement pass: the milliseconds, the process's move and the two other objects' moves.
     e.register(0x0082_5c00, logged::<0x25>);
     e.register(0x008e_51b0, logged::<0x26>);
-    e.register(0x009a_e580, logged::<0x28>);
     // The detection pass: the distance to the player (the float at the actor's +0xf0), the test
     // before the check, the fader's alpha, the random spread (half the upper end), the reaction
     // test, the settings' values (+4), the insert near the player, the report and the removal of
@@ -1152,7 +1153,7 @@ fn process_lists_movement_pass() {
         process_lists::movement_pass(Ptr<_>, f32, u8, u32)
     ))
     .common()
-    .goes_by_address(&[0x007d_f1f0])
+    .goes_by_address(&[0x007d_f1f0, 0x0084_d030])
     // `008d8520` (the actor's process) is read in place.
     .ignore_calls(&[0x0071_7e50, 0x008d_8520])
     .inputs(&[
@@ -1884,9 +1885,12 @@ fn process_lists_more_branches_are_reached() {
             let lists = world_at_the_game_lists(&mut e, seed);
             no_nulls(&mut e, lists);
             with_processes(&mut e, lists);
+            // `009ae580`, the slot 0x220 move, runs as itself: the call log shows the pass reached it.
+            e.call_log = Some(Vec::new());
             e.call(0x0096_db30, &[0x55, 0x3c88_8889, 0, level]);
+            let log = e.call_log.take().unwrap_or_default();
             hit[11] |= count(&e, 0x8000 | 0x2f8) > 0;
-            hit[12] |= count(&e, 0x28) > 0;
+            hit[12] |= log.iter().any(|(a, _)| *a == 0x009a_e580);
             hit[13] |= level == 0 && count(&e, 0x26) > 0;
         }
         for i in [0u32, 1, 2, 3, 5] {
@@ -4397,7 +4401,11 @@ fn save_callees(e: &mut Engine) {
     });
     e.register(0x009e_bfe0, logged::<0xf9>);
     e.register(0x009e_c1a0, logged::<0xfa>);
-    e.register(0x009e_b420, |e, a| {
+    // The crime's constructor (`009eb420`) runs: the initializer of its time stamp field (`004300a0`)
+    // stands in, and it reads the exe's `FLT_MAX` at `01092b60`.
+    e.map(CRIME_FLOAT_MAX & !0xfff, 0x1000);
+    e.mem.set_f32(CRIME_FLOAT_MAX, f32::MAX);
+    e.register(0x0043_00a0, |e, a| {
         log_words(e, 0xfb, a);
         ret(a[0])
     });
@@ -4508,7 +4516,7 @@ fn process_lists_p3_crime_save_and_load() {
         process_lists::processlists_load_game(Ptr, u32)
     ))
     .common()
-    .goes_by_address(&[0x0086_4980])
+    .goes_by_address(&[0x0086_4980, 0x0043_00a0])
     .inputs(&[Input::Of(&SEEDS[..8]), Input::Of(&[0, 0x12, 0x20])])
     .setup(|e, case| {
         save_callees(e);

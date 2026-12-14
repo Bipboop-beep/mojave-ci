@@ -108,10 +108,6 @@ const PROCESS_LISTS_ACTOR_ARRAY: u32 = 0x0087_1a30;
 const PROCESS_LISTS_ACTOR_COUNT: u32 = 0x0047_2380;
 /// The actor's level toward another (`008a8230`).
 const LEVEL_TOWARD_ACTOR: u32 = 0x008a_8230;
-/// `Crime::Crime` (Xbox PDB, 0x3c bytes), the crime's witness count (`009ebab0`), its witness
-/// added unless present (`009eb9c0`), the test and the append of an alarm package's records
-/// (`009ec810`, `009ec830`) and the alarm package's constructor (`009ec670`, 0x88 bytes).
-const CRIME_CONSTRUCTOR: u32 = 0x009e_b500;
 const CRIME_HAS_WITNESS: u32 = 0x009e_c810;
 const CRIME_APPEND_WITNESS: u32 = 0x009e_c830;
 const ALARM_PACKAGE_CONSTRUCTOR: u32 = 0x009e_c670;
@@ -292,11 +288,21 @@ fn new_crime(e: &mut Engine, kind: u32, words: [u32; 5]) -> u32 {
     if block == 0 {
         return 0;
     }
-    e.call(
-        CRIME_CONSTRUCTOR,
-        &args![block, kind, words[0], words[1], words[2], words[3], words[4]],
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009e_b500,
+        crate::ai::combat_procedures::crime_crime(
+            e,
+            crate::word_as(block),
+            crate::word_as(kind),
+            crate::word_as(words[0]),
+            crate::word_as(words[1]),
+            crate::word_as(words[2]),
+            crate::word_as(words[3]),
+            crate::word_as(words[4])
+        )
     )
-    .u32()
+    .addr()
 }
 
 /// The crime added to `victim`'s player crime list at the calendar's hour (the hour read first).

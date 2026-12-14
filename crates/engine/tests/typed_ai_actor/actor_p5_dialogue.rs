@@ -182,7 +182,14 @@ const PLAIN_FLOATS: [u32; 5] = [0x3f80_0000, 0x4040_0000, 0, 0xbf00_0000, 0x3dcc
 fn stand_ins(e: &mut Engine) {
     e.map(ANSWERS, 0x1000);
     e.map(0, 0x1000);
-    for page in [0x0101_2000, 0x0118_a000, 0x011a_9000, 0x011d_e000] {
+    for page in [
+        0x0101_2000,
+        0x0101_6000,
+        0x0108_b000,
+        0x0118_a000,
+        0x011a_9000,
+        0x011d_e000,
+    ] {
         e.map(page, 0x1000);
     }
     e.mem.set_u64(0x0101_2060, 0);
@@ -203,6 +210,8 @@ fn stand_ins(e: &mut Engine) {
         answer(e, a[0], 0x128, later);
         Ret::default()
     });
+    // The starter's slot 0x200 that `DialoguePackage`'s constructor calls (`009ede49`).
+    e.register(VT_FN + 0x200, nothing);
     e.register(VT_FN + 0x2f4, |e, a| {
         if e.mem.u8(a[0] + TAKES) != 0 {
             e.mem.set_u32(a[0] + CURRENT, a[1]);
@@ -217,7 +226,9 @@ fn stand_ins(e: &mut Engine) {
         0x0067_2aa0 0x0067_2c40 0x0067_29d0 0x0067_2b70 0x0048_3710 0x0057_bd60
         0x00ad_8ce0 0x0079_8450 0x0067_a6b0 0x0067_f030 0x0067_f4d0 0x0067_f3c0 0x0067_f1f0
         0x0067_f110 0x0049_6080 0x00c9_0090 0x00a5_9540 0x004f_0110);
-    at!(this_back => 0x009e_dd80 0x0067_ff70 0x0083_b850);
+    at!(this_back => 0x0067_07c0 0x0067_ff70 0x0083_b850);
+    at!(nothing => 0x0041_a250);
+    at!(nothing => 0x0057_23b0);
     e.register(0x005d_43c0, |_, a| ret(a[0] + 0x44));
     e.register(0x0057_4900, |_, _| ret(1));
     e.register(0x0042_e110, tagged::<TALKING>);
@@ -459,6 +470,8 @@ fn world(e: &mut Engine, seed: u32) -> World {
 
 /// The other families' typed callees, by address in these tests (stand-ins).
 const BY_ADDRESS: &[u32] = &[
+    0x0041_a250,
+    0x0067_07c0,
     0x0040_1170,
     0x00aa_13e0,
     0x0042_e060,

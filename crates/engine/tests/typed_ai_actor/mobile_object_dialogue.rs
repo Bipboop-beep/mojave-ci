@@ -42,6 +42,7 @@ const SNAN: u32 = 0x7f80_0001;
 /// The other families' typed functions these call, which go by address here (each family's own
 /// tests run them).
 const BY_ADDRESS: &[u32] = &[
+    0x0067_07c0,
     0x0049_8910,
     0x0049_bf10,
     0x0070_3150,
@@ -268,6 +269,8 @@ fn base(e: &mut Engine) -> Base {
         0x144 0x178 0x1b8 0x1d0 0x1e0 0x1e4 0x1f4 0x214 0x22c 0x230 0x244 0x248 0x24c 0x268 0x27c 0x288
         0x2d0 0x2d8 0x2ec 0x2f4 0x2f8 0x300 0x30c 0x310 0x318 0x374 0x494 0x624 0x634 0x644 0x650
         0x674 0x710 0x714 0x744 0x748 0x74c 0x750);
+    // The starter's slot 0x200 that `DialoguePackage`'s constructor calls (`009ede49`).
+    e.register(VT_FN + 0x200, |_, _| Ret::default());
     e.register(VT_FN + 0x284, slot_float::<0x284>);
     e.register(VT_FN + 0x2bc, slot_float::<0x2bc>);
     e.register(VT_FN + 0x48c, sound_handle);
@@ -277,7 +280,7 @@ fn base(e: &mut Engine) -> Base {
     stands!(0x005e_3fa0 0x00ad_73b0 0x00ad_8830 0x00ad_9060 0x00ad_bfd0 0x0040_48e0 0x0054_baf0
         0x00ad_8ce0 0x0049_8910
         0x0085_a2e0 0x0057_bd40 0x0057_ad20 0x005d_43c0 0x0057_9200 0x0061_f170 0x005a_c750
-        0x0057_4900 0x0051_6bf0 0x0083_b850 0x0083_b9a0 0x009e_dd80 0x0082_6b40
+        0x0057_4900 0x0051_6bf0 0x0083_b850 0x0083_b9a0 0x0067_07c0 0x0082_6b40
         0x0082_6b90 0x0067_f030 0x0067_f3c0 0x0067_0b30 0x007b_3fa0
         0x0057_bd60 0x0049_bf10 0x0047_a520 0x004b_c4a0 0x005b_7470 0x0065_3cf0 0x0070_5210
         0x0083_c820 0x0042_eef0 0x0061_f440 0x0083_c850 0x0070_3150
@@ -610,8 +613,6 @@ fn mobile_object_dialogue_conversation_starts() {
         if bit(v, 0x400) {
             set_answer(e, 0x0040_1000, 0xc);
         }
-        let package = e.mem.alloc(0xd0);
-        set_answer(e, 0x009e_dd80, package);
         set_answer(e, 0x0067_f030, 0x006f_0000);
         set_answer(e, 0x0067_ff70, 0x0070_0000);
         vec![
@@ -661,8 +662,6 @@ fn mobile_object_dialogue_conversation_starts() {
         if bit(v, 0x40) {
             set_answer(e, 0x0040_1000, 0xd0);
         }
-        let package = e.mem.alloc(0x20);
-        set_answer(e, 0x009e_dd80, package);
         e.mem.set_u32(source + 0x1c, 2);
         set_answer(e, 0x0067_efd0, 1);
         set_answer(e, 0x0067_2dd0, 0x0074_0000);

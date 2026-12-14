@@ -601,7 +601,7 @@ pub fn explosion_initialize(e: &mut Engine, this: Ptr) {
                 }
 
                 let base = e.call(0x0041_81e0, &args![this]).u32();
-                let radiation_radius = fn_009ad5a0(e, Ptr::new(base));
+                let radiation_radius = e.inline_helper().call(0x009a_d5a0, &args![base]).f32();
                 let zero = e.global::<f64>(0x0101_2060);
                 if radiation_radius as f64 > zero {
                     let base = e.call(0x0041_81e0, &args![this]).u32();
@@ -610,7 +610,7 @@ pub fn explosion_initialize(e: &mut Engine, this: Ptr) {
                     if radiation as f64 > zero {
                         fn_009b13a0(e, this);
                         let base = e.call(0x0041_81e0, &args![this]).u32();
-                        let radius = fn_009ad5a0(e, Ptr::new(base));
+                        let radius = e.inline_helper().call(0x009a_d5a0, &args![base]).f32();
                         let extra = e.call(0x005d_43c0, &args![this]).u32();
                         e.call(0x0042_2220, &args![extra, radius]);
                         e.vcall(this.addr(), 0x48, &args![0x4000_0000u32]);
@@ -962,7 +962,7 @@ pub fn explosion_init_3d(e: &mut Engine, this: Ptr) {
                 e.vcall(collision, 0xdc, &args![value_node, 1u32]);
 
                 let action_data = frame + 0x44;
-                fn_009ae0f0(e, Ptr::new(action_data));
+                e.inline_helper().call(0x009a_e0f0, &args![action_data]);
                 let target = e.call(0x004a_e750, &args![body]).u32();
                 e.mem.set_u32(action_data + 4, target);
                 for (offset, address) in [
@@ -1821,7 +1821,7 @@ pub fn explosion_ctor_ov2(
         let radius = e.call(0x0047_7900, &args![base]).f32();
         e.mem.set_f32(this.addr() + 0x94, radius);
         let base = e.call(0x0041_81e0, &args![this]).ptr::<()>();
-        let radius = quiet_f32(fn_009ac550(e, base));
+        let radius = quiet_f32(e.inline_helper().call(0x009a_c550, &args![base]).f32());
         e.mem.set_f32(this.addr() + 0x98, radius);
         let base = e.call(0x0041_81e0, &args![this]).u32();
         let flag = e.call(0x0047_7950, &args![base, 0x40u32]).u8();

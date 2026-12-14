@@ -1051,7 +1051,7 @@ pub fn fn_00985b10(e: &mut Engine, this: Ptr, buffer: Ptr, _unused_2: u32) {
 /// `0108d598`, plus the `double` at `01020758` (10) when the entry has a
 /// target ID.
 pub fn fn_00985b40(e: &mut Engine, this: Ptr<CombatSearchLocation>, location: Ptr) -> f32 {
-    let remaining = fn_00985bb0(e, this);
+    let remaining = e.inline_helper().call(0x0098_5bb0, &args![this]).f32();
     let distance = e.call(DISTANCE_SQUARED, &args![location, this]).f32();
     let cap: f32 = e.global(0x0108_d5a0);
     let distance = e.call(0x0040_ebd0, &args![distance, cap]).f32();
@@ -1087,7 +1087,7 @@ pub fn fn_00985be0(e: &mut Engine, this: Ptr<CombatSearchLocation>, result: Ptr)
     e.with_stack(0x20, |e, scratch| {
         // The game first builds an all-zero colour that is overwritten.
         e.call(0x0041_4430, &args![scratch, 0.0f32, 0.0f32, 0.0f32, 0.0f32]);
-        let remaining = fn_00985bb0(e, this) as f64;
+        let remaining = e.inline_helper().call(0x0098_5bb0, &args![this]).f32() as f64;
         let upper: f64 = e.global(0x0101_e2c0);
         let lower: f64 = e.global(0x0101_db88);
         let chosen = scratch.byte_add(0x10);
@@ -2638,7 +2638,7 @@ pub fn combat_group_find_target_near_location(
     let count = e.call(TARGET_COUNT, &args![this]).u32();
     for index in 0..count {
         let target = fn_009871c0(e, this, index);
-        if only_recent && !fn_009897a0(e, target) {
+        if only_recent && !e.inline_helper().call(0x0098_97a0, &args![target]).bool() {
             continue;
         }
         let actor = e.get(target, CombatTarget::pActor);
@@ -3157,7 +3157,7 @@ pub fn fn_00990500(e: &mut Engine, this: Ptr<CombatGroupData>) -> f32 {
     let zero: f64 = e.global(ZERO_DOUBLE);
     if e.get(this, CombatGroupData::fMemberHealthPercentage) as f64 == zero {
         let group = e.get(this, CombatGroupData::pCombatGroup);
-        let value = fn_0098a4d0(e, group);
+        let value = e.inline_helper().call(0x0098_a4d0, &args![group]).f32();
         e.set(this, CombatGroupData::fMemberHealthPercentage, value);
     }
     e.get(this, CombatGroupData::fMemberHealthPercentage)
@@ -3648,7 +3648,7 @@ fn centre_from_locations(e: &mut Engine, this: Ptr<CombatGroup>, locations: u32,
         let location = e
             .call(SEARCH_LOCATION_AT, &args![this, 0u32])
             .ptr::<CombatSearchLocation>();
-        let _ = fn_00985bb0(e, location);
+        let _ = e.inline_helper().call(0x0098_5bb0, &args![location]).f32();
         copy_location(e, centre_field, location.cast());
         let point = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, location));
         copy_point(e, focal_field, point);
@@ -3662,7 +3662,7 @@ fn centre_from_locations(e: &mut Engine, this: Ptr<CombatGroup>, locations: u32,
         let location = e
             .call(SEARCH_LOCATION_AT, &args![this, index])
             .ptr::<CombatSearchLocation>();
-        let score = fn_00985bb0(e, location);
+        let score = e.inline_helper().call(0x0098_5bb0, &args![location]).f32();
         if best_score < score {
             best_score = score;
             best_index = index;
@@ -3685,7 +3685,7 @@ fn centre_from_locations(e: &mut Engine, this: Ptr<CombatGroup>, locations: u32,
             if larger_squared < squared {
                 continue;
             }
-            let score = fn_00985bb0(e, location);
+            let score = e.inline_helper().call(0x0098_5bb0, &args![location]).f32();
             e.with_stack(0xc, |e, scaled| {
                 let point = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, location));
                 let result = e.call(POINT_SCALE, &args![point, scaled, score]).u32();
@@ -3990,7 +3990,7 @@ pub fn combat_group_find_search_location(
             let entry = e
                 .call(SEARCH_LOCATION_AT, &args![this, index])
                 .ptr::<CombatSearchLocation>();
-            let score = fn_00985bb0(e, entry);
+            let score = e.inline_helper().call(0x0098_5bb0, &args![entry]).f32();
             let mut bonus = 0.0f32;
             if !reference.is_null()
                 && typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, entry))
@@ -4010,7 +4010,10 @@ pub fn combat_group_find_search_location(
                 continue;
             }
             // The game adds `bonus` to this and stores it in a local it never reads.
-            let _ = fn_00985b40(e, entry, location);
+            let _ = e
+                .inline_helper()
+                .call(0x0098_5b40, &args![entry, location])
+                .f32();
             if best > score {
                 continue;
             }
@@ -4079,7 +4082,7 @@ pub fn fn_0098bd70(e: &mut Engine, this: Ptr<CombatGroup>, position: Ptr) {
             if !within {
                 continue;
             }
-            let remaining = fn_00985bb0(e, entry);
+            let remaining = e.inline_helper().call(0x0098_5bb0, &args![entry]).f32();
             if remaining as f64 > thirty {
                 let score = e.get(entry, CombatSearchLocation::fScore);
                 let lowered = (score as f64 - (remaining as f64 - thirty)) as f32;
@@ -4093,13 +4096,15 @@ pub fn fn_0098bd70(e: &mut Engine, this: Ptr<CombatGroup>, position: Ptr) {
             if target.is_null() {
                 continue;
             }
-            fn_0098c060(
-                e,
-                this,
-                target,
-                excess_detected,
-                excess_noticed,
-                excess_attacked,
+            e.inline_helper().call(
+                0x0098_c060,
+                &args![
+                    this,
+                    target,
+                    excess_detected,
+                    excess_noticed,
+                    excess_attacked
+                ],
             );
             // (excess slot, location of the target, time stamp field)
             for (excess, location, stamp) in [
@@ -4242,7 +4247,7 @@ pub fn fn_0098c0d0(e: &mut Engine, this: Ptr<CombatGroup>) {
         let entry = e
             .call(SEARCH_LOCATION_ELEMENT, &args![array, index])
             .ptr::<CombatSearchLocation>();
-        let remaining = fn_00985bb0(e, entry);
+        let remaining = e.inline_helper().call(0x0098_5bb0, &args![entry]).f32();
         if remaining < 0.0 || e.get(entry, CombatSearchLocation::iTargetID) != 0 {
             e.call(SEARCH_LOCATION_REMOVE, &args![array, index, 1u32]);
             index = index.wrapping_sub(1);
@@ -4254,7 +4259,10 @@ pub fn fn_0098c0d0(e: &mut Engine, this: Ptr<CombatGroup>) {
         let target = fn_009871c0(e, this, target_index);
         e.with_stack(0x80, |e, frame| {
             let (detected, noticed, attacked) = (frame, frame.byte_add(4), frame.byte_add(8));
-            fn_0098c060(e, this, target, detected, noticed, attacked);
+            e.inline_helper().call(
+                0x0098_c060,
+                &args![this, target, detected, noticed, attacked],
+            );
             let a = e.mem.f32(detected.addr());
             let b = e.mem.f32(noticed.addr());
             let c = e.mem.f32(attacked.addr());
@@ -5537,7 +5545,8 @@ pub fn combat_group_load_game(e: &mut Engine, this: Ptr<CombatGroup>, buffer: Pt
         let target = e
             .call(TARGET_AT, &args![targets, index])
             .ptr::<CombatTarget>();
-        combat_target_load_game(e, target, buffer, this.addr());
+        e.inline_helper()
+            .call(0x0098_5800, &args![target, buffer, this]);
     }
     let members = this.byte_add(CombatGroup::MEMBER_ARRAY);
     let count = e.call(LOAD_SIZED_VALUE, &args![buffer]).u32();

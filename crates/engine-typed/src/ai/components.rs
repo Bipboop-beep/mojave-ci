@@ -256,7 +256,7 @@ fn component_attacker_of(e: &mut Engine, this: Ptr) -> u32 {
     )
 }
 
-fn component_attacker(e: &mut Engine, this: Ptr) -> u32 {
+pub(super) fn component_attacker(e: &mut Engine, this: Ptr) -> u32 {
     const P_COMBAT_CONTROLLER: u32 = 0x1c4;
     let controller = e.mem.u32(this.byte_add(P_COMBAT_CONTROLLER).addr());
     engine_core::typed_call!(
@@ -276,11 +276,11 @@ pub(super) fn component_target(e: &mut Engine, this: Ptr) -> u32 {
     )
 }
 
-fn component_timer_expired(e: &mut Engine, timer: u32) -> bool {
+pub(super) fn component_timer_expired(e: &mut Engine, timer: u32) -> bool {
     e.call(0x008d_7f80, &args![timer]).bool()
 }
 
-fn component_setting_value_address(e: &mut Engine, setting: u32) -> u32 {
+pub(super) fn component_setting_value_address(e: &mut Engine, setting: u32) -> u32 {
     engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x0040_3e20,
@@ -288,12 +288,12 @@ fn component_setting_value_address(e: &mut Engine, setting: u32) -> u32 {
     )
 }
 
-fn component_setting_bits(e: &mut Engine, setting: u32) -> u32 {
+pub(super) fn component_setting_bits(e: &mut Engine, setting: u32) -> u32 {
     let value = component_setting_value_address(e, setting);
     engine_core::x87::x87_quiet_bits(e.mem.u32(value))
 }
 
-fn component_timer_start(e: &mut Engine, timer: u32, delay_bits: u32) {
+pub(super) fn component_timer_start(e: &mut Engine, timer: u32, delay_bits: u32) {
     engine_core::typed_call!(
         super::FAMILY,
         0x008d_7f40,
@@ -312,7 +312,14 @@ fn component_update_strength_and_threat_ratio(e: &mut Engine, this: Ptr) {
     const RECORD_2: u32 = 0x011c_f804;
     let strength_timer = this.addr().wrapping_add(ARGUMENT);
     if component_timer_expired(e, strength_timer) {
-        e.call(0x009a_1010, &args![this]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009a_1010,
+            crate::ai::combat_procedures::combatstate_update_f_damage_per_second(
+                e,
+                crate::word_as(this)
+            )
+        );
         let delay = component_setting_bits(e, RECORD);
         component_timer_start(e, strength_timer, delay);
     }
@@ -397,7 +404,7 @@ fn component_finish_construct(e: &mut Engine, this: Ptr) {
     );
 }
 
-fn component_reduce_damage(e: &mut Engine, hit: Ptr, ignore_block: u32) {
+pub(super) fn component_reduce_damage(e: &mut Engine, hit: Ptr, ignore_block: u32) {
     e.call(0x009b_5a30, &args![hit, ignore_block]);
 }
 
@@ -2076,7 +2083,15 @@ pub fn combatmanager_invoke_slot(e: &mut Engine, this: Ptr, actor: Ptr, other: P
         .u32()
             == LIMIT)
     {
-        e.call(0x009f_8330, &args![object, other]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009f_8330,
+            crate::ai::combat_procedures::spectatorpackage_invoke_threat_info_list(
+                e,
+                crate::word_as(object),
+                crate::word_as(other)
+            )
+        );
     }
     engine_core::typed_call!(
         super::FAMILY,

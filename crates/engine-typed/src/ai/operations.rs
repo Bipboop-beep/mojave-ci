@@ -2305,7 +2305,14 @@ pub fn combatcontroller_invoke_p_combat_state(e: &mut Engine, this: Ptr) {
         crate::ai::process_tasks::combatcontroller_update_p_current_weapon(e, crate::word_as(this))
     );
     let state = Ptr::<()>::new(e.mem.u32(this.byte_add(P_COMBAT_STATE).addr()));
-    e.call(0x0099_7c30, &args![state]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0099_7c30,
+        crate::ai::combat_procedures::combatstate_update_b_has_hand_to_hand_equip(
+            e,
+            crate::word_as(state)
+        )
+    );
     let attacker = Ptr::<()>::new(e.mem.u32(this.byte_add(P_ATTACKER).addr()));
     if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         super::FAMILY,
@@ -3028,7 +3035,16 @@ pub fn combat_group_strategy_flank_can_execute(
         return false;
     }
     let time = engine_core::x87::x87_quiet_bits(e.mem.u32(TIME_FLANK_FALL_BACK));
-    if !e.call(0x0098_a470, &args![group, ARGUMENT, time]).bool() {
+    if !engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0098_a470,
+        crate::ai::combat_procedures::combat_group_check_group_strategy_chosen_time_stamp(
+            e,
+            crate::word_as(group),
+            crate::word_as(ARGUMENT),
+            crate::word_as(time)
+        )
+    ) {
         return false;
     }
     if engine_core::typed_call!(
@@ -3068,7 +3084,16 @@ pub fn combat_group_strategy_ambush_can_execute(
         return false;
     }
     let time = engine_core::x87::x87_quiet_bits(e.mem.u32(TIME_AMBUSH_ADVANCE));
-    if !e.call(0x0098_a470, &args![group, ARGUMENT, time]).bool() {
+    if !engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0098_a470,
+        crate::ai::combat_procedures::combat_group_check_group_strategy_chosen_time_stamp(
+            e,
+            crate::word_as(group),
+            crate::word_as(ARGUMENT),
+            crate::word_as(time)
+        )
+    ) {
         return false;
     }
     if engine_core::typed_call!(
@@ -3752,7 +3777,11 @@ pub fn hit_data_constructor(e: &mut Engine, this: Ptr) -> Ptr {
         0x0068_15c0,
         engine_core::typed::leaf::same_word(e, this.addr().wrapping_add(HIT_DIRECTION))
     );
-    e.call(0x009b_4dc0, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009b_4dc0,
+        crate::ai::combat_procedures::hit_data_clear_data(e, crate::word_as(this))
+    );
     this
 }
 
@@ -4313,7 +4342,13 @@ pub fn combatprocedureattackmelee_update_empty_hook(e: &mut Engine, this: Ptr, s
     const P_COMBAT_CONTROLLER: u32 = 4;
     let current = e.mem.u32(this.byte_add(E_MANEUVER_STATE).addr());
     if current != state {
-        if ((state == 0) && (current == LIMIT)) && e.call(0x009c_fd70, &args![this]).bool() {
+        if ((state == 0) && (current == LIMIT))
+            && engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x009c_fd70,
+                crate::ai::combat_procedures::is_target_moving_away(e, crate::word_as(this))
+            )
+        {
             return;
         }
         if (state == LIMIT) || (e.mem.u32(this.byte_add(E_MANEUVER_STATE).addr()) == LIMIT) {

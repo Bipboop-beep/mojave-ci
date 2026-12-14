@@ -480,7 +480,7 @@ pub fn update(e: &mut Engine, this: Ptr<CombatProcedureAttackRanged>) {
                 }
                 2 => {
                     if e.call(TIMER_EXPIRED, &args![t + COOLDOWN_TIMER]).bool() {
-                        fn_009d1b90(e, combat_state);
+                        e.inline_helper().call(0x009d_1b90, &args![combat_state]);
                         e.call(0x009d_1bc0, &engine_core::args![this, automatic]);
                         e.set(this, CombatProcedureAttackRanged::eState, 1);
                     }
@@ -639,7 +639,7 @@ pub fn update(e: &mut Engine, this: Ptr<CombatProcedureAttackRanged>) {
         if e.get(this, CombatProcedureAttackRanged::eState) == 2 {
             return;
         }
-        if !aim_at_target(e, this) && !too_close {
+        if !e.inline_helper().call(0x009d_1de0, &args![this]).bool() && !too_close {
             return;
         }
         if !e.call(TIMER_EXPIRED, &args![t + FIRE_DELAY_TIMER]).bool() {
