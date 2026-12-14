@@ -8,11 +8,11 @@
 //! built, a 3D or none, and one of two vtables: `TESObjectREFR`'s own slots (the exe functions at
 //! 0x100, 0x224 and 0x1d0, so the typed side's direct branches run) or stand-ins that answer words
 //! kept in the reference. The seed also sets the game loader's word (0 to 4, and 6: its bit 1 is
-//! the flag), whether `TES` accepts the cell and whether the cell has a 3D.
+//! the flag) and whether `TES` accepts the cell. The cell has an already-loaded 3D.
 //!
-//! What stands in: the work the pass hands on (`Load3D`, the cell's scripts and the steps after
+//! `Load3D` runs on the loaded scene. What stands in: the cell's scripts and the steps after
 //! them, the lock, `TES`'s test and priority, `SetActionFlag`, the cast, the process lists, the
-//! attach, the cell's state) and `Script::InitActionList`'s callees; the reattach check
+//! attach, the cell's state and `Script::InitActionList`'s callees; the reattach check
 //! (`0054df30`, this family's) runs as itself and stops at the game loader's flag, which the stand-in
 //! answers set at its first ask. The model loader's queue
 //! (`00444850`, this family's) runs as itself on a loader with two stand-in maps, its own callees
