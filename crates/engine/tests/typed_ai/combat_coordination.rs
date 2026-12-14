@@ -97,7 +97,6 @@ const CHOICE_ARRAY_DESTROY_ITEMS: u32 = 0x0072_ba80;
 const CHOICE_ARRAY_GROW: u32 = 0x006f_31f0;
 const CHOICE_ARRAY_MOVE_ITEMS: u32 = 0x006c_8bd0;
 const CHOICE_FULL_SCORE: u32 = 0x0084_e3a0;
-const CHOICE_INIT_LOAD_GAME: u32 = 0x009a_4f40;
 const CHOICE_SET_FULL_SCORE: u32 = 0x0041_fd00;
 const CHOICE_TARGET: u32 = 0x0055_9450;
 const CHOOSE_STRATEGY: u32 = 0x0099_00f0;
@@ -272,6 +271,7 @@ const MOVE_COUNT: u32 = 0x0042_f5a0;
 const MOVE_MODE_1_WALK_MULT: u32 = 0x0101_6088;
 const MOVE_MODE_4_RUN_MULT: u32 = 0x0103_20e4;
 const MOVE_MODE_FLAGS: u32 = 0x011a_4884;
+const MOVER_SLOTS: u32 = 0x7600_0000;
 const N023_VTABLE: u32 = 0x0e00_0000;
 const N025_EXPIRED: u32 = 1;
 const N025_EXTERNAL: &[u32] = &[
@@ -354,7 +354,6 @@ const N025_EXTERNAL: &[u32] = &[
     0x0056_7d20,
     0x0056_8e50,
     0x0056_9160,
-    0x0057_5610,
     0x0057_5650,
     0x0057_5ca0,
     0x0057_85e0,
@@ -367,7 +366,6 @@ const N025_EXTERNAL: &[u32] = &[
     0x005d_c960,
     0x005e_04c0,
     0x005e_04f0,
-    0x005f_9b50,
     0x0063_3c90,
     0x0063_77e0,
     0x0064_50c0,
@@ -450,13 +448,11 @@ const N025_EXTERNAL: &[u32] = &[
     0x0072_ba80,
     0x0078_81d0,
     0x007a_f430,
-    0x007c_b2e0,
     0x0081_9a50,
     0x0082_5c00,
     0x0084_4160,
     0x0084_5460,
     0x0084_54f0,
-    0x0084_b5c0,
     0x0084_e3a0,
     0x0086_48a0,
     0x0086_48e0,
@@ -466,71 +462,28 @@ const N025_EXTERNAL: &[u32] = &[
     0x0086_5df0,
     0x0086_5e50,
     0x0086_5f60,
-    0x0088_c600,
-    0x008a_0b10,
-    0x008a_1710,
     0x008a_6650,
-    0x008a_cbe0,
-    0x008b_06d0,
-    0x008b_3880,
-    0x008b_38d0,
-    0x008b_c9d0,
-    0x008b_e1b0,
-    0x008b_e600,
     0x008d_8520,
-    0x008d_8660,
-    0x008d_f900,
     0x008e_eaa0,
-    0x0090_3600,
-    0x0090_52c0,
-    0x0090_57d0,
-    0x0092_3000,
-    0x0093_e510,
-    0x0096_11e0,
-    0x0096_8630,
-    0x0096_a2d0,
-    0x0097_ae90,
     0x0097_ede0,
-    0x0097_ee60,
     0x0097_ee90,
-    0x0097_f200,
     0x0097_fd40,
-    0x0098_0070,
-    0x0098_1340,
-    0x0098_1420,
-    0x0098_2c20,
-    0x0098_2ca0,
-    0x0098_35d0,
-    0x0098_3720,
-    0x0098_6a80,
     0x0098_9140,
     0x0098_9700,
     0x0098_cb30,
     0x0098_cc20,
     0x0098_f1f0,
-    0x0099_0890,
     0x0099_2530,
-    0x0099_28c0,
     0x0099_5890,
     0x009a_0240,
     0x009a_0260,
-    0x009a_0510,
-    0x009a_05b0,
     0x009a_3950,
     0x009a_3a80,
     0x009a_3c50,
-    0x009a_3d00,
-    0x009a_5670,
     0x009a_5eb0,
     0x009a_5f20,
     0x009a_5f90,
     0x009a_5ff0,
-    0x009a_68b0,
-    0x009a_69c0,
-    0x009a_7940,
-    0x009a_7fa0,
-    0x009a_93e0,
-    0x009a_9630,
     0x00aa_13e0,
     0x00ec_43fb,
     // Callees of this file's older functions that the batch n025_calls directly.
@@ -589,6 +542,7 @@ const PLACEMENT_NEW: u32 = 0x006e_6da0;
 const PLACE_BLOCK: u32 = 0x006e_6da0;
 const PLAN_TIMER_DELAY: u32 = 0x0101_e2bc;
 const PLAYER: u32 = 0x011d_ea3c;
+const PLAYER_IN_COMBAT: u32 = 0xdf0;
 const POINTER_ARRAY_CONSTRUCT: u32 = 0x005e_04c0;
 const POINTER_ARRAY_DESTRUCT: u32 = 0x005e_04f0;
 const POINTS_EQUAL: u32 = 0x0043_90c0;
@@ -785,6 +739,8 @@ const WRITE_POSITION: u32 = 0x0082_5c00;
 const ZERO: u32 = 0x0101_2060;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const COORDINATION_CALLS: &[u32] = &[
+    CHOICE_ARRAY_DESTROY_ITEMS,
+    CHOICE_ARRAY_MOVE_ITEMS,
     0x005f_2370,
     0x0049_5740,
     0x005f_65d0,
@@ -1982,7 +1938,6 @@ fn init_doubles(e: &mut Engine) {
     e.register_double(LOOKUP_FORM, |_, a| (a[0] + 0x1000).into_ret());
     e.register_double(RT_DYNAMIC_CAST, |_, a| a[0].into_ret());
     e.register_double(SET_TARGETED, load_nothing);
-    e.register_double(CHOICE_INIT_LOAD_GAME, load_nothing);
     e.register_double(PROCEDURE_TEST, |_, a| (a[0] == 7).into_ret());
     e.register_double(SET_MARKER_RESERVED, load_nothing);
     e.register_double(EXTRA_DATA_LIST, |_, a| (a[0] + 0x44).into_ret());
@@ -3745,10 +3700,19 @@ fn prepare_the_nodes_below_are_counted_recursively(e: &mut Engine, stage: u32) -
     args![window, a].to_vec()
 }
 
-fn prepare_move_modes_and_forced_sneak(e: &mut Engine) -> Vec<u32> {
+fn prepare_move_modes_and_forced_sneak(e: &mut Engine, mode: u32) -> Vec<u32> {
     engine(e);
     let this = controller(e);
-    let _ = attacker(&e, this);
+    let attacker = attacker(e, this);
+    // 00884f80 clears the run (0x2000) and walk (0x1000) flags of the cached values at
+    // process+0x2c, word +0x44; 009815f0 calls 008b39f0 or 008b3a80, which reach the mover's
+    // (+0x190) slots 4 and 8.
+    let cached = e.mem.alloc(0x48);
+    e.mem.set_u32(cached + 0x44, 0x3301);
+    e.mem.set_u32(e.mem.u32(attacker + 0x68) + 0x2c, cached);
+    let mover = object(e, MOVER_SLOTS, 0x10);
+    e.mem.set_u32(attacker + ACTOR_MOVER, mover);
+    stubs(e, &[MOVER_SLOTS + 4, MOVER_SLOTS + 8]);
     e.map(0x0101_6000, 0x1000);
     e.map(0x0103_2000, 0x1000);
     e.set_global(MOVE_MODE_1_WALK_MULT, 1.5f32);
@@ -3756,12 +3720,11 @@ fn prepare_move_modes_and_forced_sneak(e: &mut Engine) -> Vec<u32> {
     for (mode, flags) in [(1u32, 0x100u32), (4, 0x200), (2, 0)] {
         e.mem.set_u32(MOVE_MODE_FLAGS + 4 * mode, flags);
     }
-    stubs(e, &[0x0088_4f80, 0x008b_39f0, 0x008b_3a80]);
     let _ = logged(e, |e| {
         e.call(0x0098_1570, &args![this, 1u32]);
     });
 
-    args![this, 4u32].to_vec()
+    args![this, mode].to_vec()
 }
 
 fn prepare_manager_constructor_initializes_each_tasklet_and_clears_its_worker_flag(
@@ -4089,7 +4052,11 @@ fn prepare_pruning_and_shut_down(e: &mut Engine, stage: u32) -> Vec<u32> {
     e.mem.set_f32(0x011c_d348 + 4, 30.0);
     e.register_double(0x0040_3e20, |_, a| (a[0] + 4).into_ret());
     e.map(0x011d_e000, 0x1000);
-    let player = flee_object(e, 0x0a00_0000, &[(0x100, word(1)), (0x22c, word(0))]);
+    flee_object(e, 0x0a00_0000, &[(0x100, word(1)), (0x22c, word(0))]);
+    // 00953c50 reads the player's combat byte +0xdf0 and copies +0xdf1 out.
+    let player = e.mem.alloc(PLAYER_IN_COMBAT + 2);
+    e.mem.set_u32(player, 0x0a00_0000);
+    e.mem.set_u8(player + PLAYER_IN_COMBAT + 1, 1);
     e.set_global(FLEE_PLAYER, player);
     let stranger = flee_object(e, 0x0a20_0000, &[(0x100, word(1)), (0x22c, word(0))]);
     let thing = flee_object(e, 0x0a40_0000, &[(0x100, word(0)), (0x22c, word(0))]);
@@ -4106,7 +4073,6 @@ fn prepare_pruning_and_shut_down(e: &mut Engine, stage: u32) -> Vec<u32> {
     e.call(0x009f_1830, &args![this, combat]);
     let _ = e.call_log.take().unwrap();
 
-    e.register_double(0x0095_3c50, |_, _| word(0));
     e.call(0x009f_1990, &args![this]);
     e.register_double(0x0043_5dd0, |_, _| flee_st0(200.0));
 
@@ -7164,9 +7130,9 @@ fn coordination_combat_controller_set_move_mode() {
     .family(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0])])
+    .inputs(&[Input::Of(&[4, 1, 2])])
     .max_calls(4096)
-    .setup(|e, _| prepare_move_modes_and_forced_sneak(e))
+    .setup(|e, c| prepare_move_modes_and_forced_sneak(e, c.word(0)))
     .run()
     .assert_same();
 }
