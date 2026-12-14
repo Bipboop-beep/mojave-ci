@@ -608,7 +608,15 @@ pub fn highprocess_update_base_load(e: &mut Engine, this: Ptr, buffer: Ptr) {
     const TYPE_TES_OBJECT_STAT: u32 = 0x0118_6568;
     const FIELD_28: u32 = 0x28;
     const FIELD_30: u32 = 0x30;
-    e.call(0x006d_c910, &args![this, buffer]);
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006d_c910,
+        crate::pathing::path_messages::load_path_record(
+            e,
+            crate::word_as(this),
+            crate::word_as(buffer)
+        )
+    );
     engine_core::typed_call!(
         crate::save::FAMILY,
         0x0086_4980,

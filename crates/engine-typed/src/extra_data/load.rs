@@ -45,7 +45,6 @@ const OCCLUSION_PLANE_INIT: u32 = 0x00c3_35d0;
 /// Other units' loaders and the objects' own calls.
 const MAP_MARKER_DATA_LOAD: u32 = 0x0043_8ca0;
 const RAGDOLL_DATA_LOAD: u32 = 0x004d_94a0;
-const NAVMESH_PORTAL_LOAD: u32 = 0x0069_dfd0;
 const PACKAGE_EVENT_ACTION_LOAD: u32 = 0x0067_dd20;
 
 /// A chunk's four letters as the word the file holds.
@@ -713,7 +712,17 @@ pub fn load_chunk(e: &mut Engine, this: u32, file: u32, buffer: u32) {
             let size = file_chunk_size(e, file);
             let data = e.call(OPERATOR_NEW, &args![size]).u32();
             file_bytes(e, file, data, size);
-            e.call(NAVMESH_PORTAL_LOAD, &args![portal, buffer, file, data]);
+            engine_core::typed_call!(
+                crate::pathing::FAMILY,
+                0x0069_dfd0,
+                crate::pathing::path_messages::nav_mesh_triangle_edge_portal_load(
+                    e,
+                    crate::word_as(portal),
+                    crate::word_as(buffer),
+                    crate::word_as(file),
+                    crate::word_as(data)
+                )
+            );
             e.call(OPERATOR_DELETE, &args![data]);
         }),
         T_XNDP => load_old_portal(e, this, file),

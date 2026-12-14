@@ -49,10 +49,6 @@ const LOCATION_COPY_POSITION: u32 = 0x005c_3420;
 /// `ECX` = location: `PathingLocation::ResolveToClosestNavmeshAndTriangle` (Xbox PDB), returns
 /// whether it found one.
 const LOCATION_RESOLVE_CLOSEST: u32 = 0x006d_dc00;
-/// `ECX` = the search `fn_006d34d0` runs: constructor.
-const RANDOM_POINT_SEARCH_CONSTRUCT: u32 = 0x006a_8a80;
-/// `ECX` = the same search: destructor.
-const RANDOM_POINT_SEARCH_DESTRUCT: u32 = 0x006a_8b40;
 /// `ECX` = the same search, stack (request, start, path nodes, goal nodes): builds the node
 /// path.
 const RANDOM_POINT_SEARCH_BUILD_NODE_PATH: u32 = 0x006a_8b60;
@@ -387,7 +383,11 @@ pub fn fn_006d34d0(e: &mut Engine, request: Ptr<PathingRequest>, out: Ptr) -> bo
         let start_triangle = e.mem.u16(triangle);
         e.mem.set_u16(start + 4, start_triangle);
         let search = at(-0x212c);
-        e.call(RANDOM_POINT_SEARCH_CONSTRUCT, &args![search]);
+        engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006a_8a80,
+            crate::pathing::path_messages::new_close_point_search(e, crate::word_as(search))
+        );
         let path_nodes = at(-0x8c);
         typed_call!(
             FAMILY,
@@ -413,7 +413,14 @@ pub fn fn_006d34d0(e: &mut Engine, request: Ptr<PathingRequest>, out: Ptr) -> bo
                 0x006a_bc50,
                 super::max_cost::scrap_array_dtor(e, Ptr::new(path_nodes))
             );
-            e.call(RANDOM_POINT_SEARCH_DESTRUCT, &args![search]);
+            engine_core::typed_call!(
+                crate::pathing::FAMILY,
+                0x006a_8b40,
+                crate::pathing::path_messages::destroy_close_point_search(
+                    e,
+                    crate::word_as(search)
+                )
+            );
             typed_call!(
                 crate::extra_data::FAMILY,
                 0x0042_fa40,
@@ -473,7 +480,11 @@ pub fn fn_006d34d0(e: &mut Engine, request: Ptr<PathingRequest>, out: Ptr) -> bo
             0x006a_bc50,
             super::max_cost::scrap_array_dtor(e, Ptr::new(path_nodes))
         );
-        e.call(RANDOM_POINT_SEARCH_DESTRUCT, &args![search]);
+        engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006a_8b40,
+            crate::pathing::path_messages::destroy_close_point_search(e, crate::word_as(search))
+        );
         typed_call!(
             crate::extra_data::FAMILY,
             0x0042_fa40,

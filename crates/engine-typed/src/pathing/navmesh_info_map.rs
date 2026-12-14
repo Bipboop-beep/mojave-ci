@@ -35,8 +35,6 @@ const ALLOCATE: u32 = 0x0040_1000;
 const DEALLOCATE: u32 = 0x0040_1030;
 /// `004b9ba0` (unnamed in the engine map): a map's first position.
 const MAP_FIRST: u32 = 0x004b_9ba0;
-/// `006b6390` (`NavMeshInfo` scalar deleting destructor; `thiscall`, `RET 4`).
-const NAV_MESH_INFO_DELETE: u32 = 0x006b_6390;
 /// `006a7ad0` (`thiscall`, `RET 4`): the address of an array's element.
 const ARRAY_AT: u32 = 0x006a_7ad0;
 /// `00484730` (`thiscall`, `RET 4`): the `TESForm` step `006b68b0` runs first with its byte.
@@ -96,8 +94,6 @@ const SPLIT_CELL_KEY: u32 = 0x0058_7520;
 const NAV_MESH_STEP: u32 = 0x0069_86d0;
 /// The global holding the object whose list `006b6580` counts form type 0x43 in.
 const FORM_LIST: u32 = 0x011c_54c4;
-/// `006b5490` (`NavMeshInfo::InitDoorPointers`).
-const INIT_DOOR_POINTERS: u32 = 0x006b_5490;
 /// `006953b0` (`NavMesh::FixPortalsFromNavMeshDeletion`; cdecl, one word).
 const FIX_PORTALS: u32 = 0x0069_53b0;
 /// `00693d70` (`thiscall`, `RET 4`): the info of an id, or null.
@@ -113,8 +109,6 @@ const TRIANGLE_COUNT: u32 = 0x0069_5370;
 const TRIANGLE_AT: u32 = 0x0069_3d30;
 /// `0069e090` (`ECX` only): whether an edge link has a non-null word and a halfword other than -1.
 const EDGE_LINK_SET: u32 = 0x0069_e090;
-/// `006b5a90` (`ECX` only): a navmesh's door count.
-const DOOR_COUNT: u32 = 0x006b_5a90;
 /// `0068f6b0` (`thiscall`, `RET 4`: a halfword index): the address of a navmesh's door entry.
 const DOOR_AT: u32 = 0x0068_f6b0;
 /// `006b5560` (`thiscall`, `RET 4`: the navmesh): rebuilds a `NavMeshInfo` from its navmesh.
@@ -498,7 +492,15 @@ pub fn clear(e: &mut Engine, this: Ptr) {
             );
             let info = e.mem.u32(value);
             if info != 0 {
-                e.call(NAV_MESH_INFO_DELETE, &args![info, 1u32]);
+                engine_core::typed_call!(
+                    crate::pathing::FAMILY,
+                    0x006b_6390,
+                    crate::pathing::path_messages::nav_mesh_info_destructor(
+                        e,
+                        crate::word_as(info),
+                        crate::word_as(1u32)
+                    )
+                );
             }
         }
         e.call(MAP_REMOVE_ALL, &args![info_map]);
@@ -610,7 +612,14 @@ pub fn init_item(e: &mut Engine, this: Ptr) {
             }
             if e.mem.u8(this.addr() + 0x3c) == 0 {
                 let info = e.mem.u32(info_slot);
-                e.call(INIT_DOOR_POINTERS, &args![info]);
+                engine_core::typed_call!(
+                    crate::pathing::FAMILY,
+                    0x006b_5490,
+                    crate::pathing::path_messages::nav_mesh_info_init_door_pointers(
+                        e,
+                        crate::word_as(info)
+                    )
+                );
             }
         }
         let mut index: u32 = 0;
@@ -634,7 +643,15 @@ pub fn init_item(e: &mut Engine, this: Ptr) {
             );
             let info = e.mem.u32(element);
             if info != 0 {
-                e.call(NAV_MESH_INFO_DELETE, &args![info, 1u32]);
+                engine_core::typed_call!(
+                    crate::pathing::FAMILY,
+                    0x006b_6390,
+                    crate::pathing::path_messages::nav_mesh_info_destructor(
+                        e,
+                        crate::word_as(info),
+                        crate::word_as(1u32)
+                    )
+                );
             }
             index = index.wrapping_add(1);
         }
@@ -726,7 +743,7 @@ pub fn delete_nav_mesh_info(e: &mut Engine, this: Ptr, key: u32) {
         }
         let info = e.mem.u32(info_slot);
         if info != 0 {
-            e.call(NAV_MESH_INFO_DELETE, &args![info, 1u32]);
+            engine_core::typed_call!(crate::pathing::FAMILY, 0x006b_6390, crate::pathing::path_messages::nav_mesh_info_destructor(e, crate::word_as(info), crate::word_as(1u32)));
         }
         typed_call!(
             ai::FAMILY,
@@ -1038,7 +1055,13 @@ fn portals_disagree(
     let mut index: u32 = 0;
     loop {
         let nav_mesh = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, mesh));
-        if index >= e.call(DOOR_COUNT, &args![nav_mesh]).u32() {
+        if index
+            >= engine_core::typed_call!(
+                crate::pathing::FAMILY,
+                0x006b_5a90,
+                crate::pathing::path_messages::bounds_array_count(e, crate::word_as(nav_mesh))
+            )
+        {
             break;
         }
         let nav_mesh = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, mesh));
@@ -1081,7 +1104,13 @@ fn portals_disagree(
         let mut door_index: u32 = 0;
         loop {
             let nav_mesh = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, mesh));
-            if door_index >= e.call(DOOR_COUNT, &args![nav_mesh]).u32() {
+            if door_index
+                >= engine_core::typed_call!(
+                    crate::pathing::FAMILY,
+                    0x006b_5a90,
+                    crate::pathing::path_messages::bounds_array_count(e, crate::word_as(nav_mesh))
+                )
+            {
                 break;
             }
             let nav_mesh = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, mesh));
@@ -1286,7 +1315,15 @@ pub fn check_map(e: &mut Engine, this: Ptr) {
             );
             let info = e.mem.u32(element);
             if info != 0 {
-                e.call(NAV_MESH_INFO_DELETE, &args![info, 1u32]);
+                engine_core::typed_call!(
+                    crate::pathing::FAMILY,
+                    0x006b_6390,
+                    crate::pathing::path_messages::nav_mesh_info_destructor(
+                        e,
+                        crate::word_as(info),
+                        crate::word_as(1u32)
+                    )
+                );
             }
             index = index.wrapping_add(1);
         }

@@ -1185,7 +1185,11 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         0x0047_d0b0,
         crate::forms::actor_base_data::path_manager_instance(e)
     );
-    e.call(0x006e_b8c0, &args![path_manager]);
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006e_b8c0,
+        crate::pathing::path_messages::initialize_manager(e, crate::word_as(path_manager))
+    );
     if setting_byte(e, 0x011d_73e4) != 0 {
         let obstacles = typed_call!(
             crate::pathing::FAMILY,
@@ -1706,7 +1710,11 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         0x0047_d0b0,
         crate::forms::actor_base_data::path_manager_instance(e)
     );
-    e.call(0x006e_b980, &args![path_manager]);
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006e_b980,
+        crate::pathing::path_messages::stop_manager(e, crate::word_as(path_manager))
+    );
     typed_call!(
         crate::facegen::FAMILY,
         0x0065_1ab0,
@@ -4796,7 +4804,11 @@ pub fn fn_0086e650(e: &mut Engine, this: Ptr) {
             0x0047_d0b0,
             crate::forms::actor_base_data::path_manager_instance(e)
         );
-        e.call(0x006e_bc50, &args![object]);
+        engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006e_bc50,
+            crate::pathing::path_messages::update_manager(e, crate::word_as(object))
+        );
     }
     let object = typed_call!(
         crate::cell_refs::FAMILY,

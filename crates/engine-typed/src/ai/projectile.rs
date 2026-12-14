@@ -3457,7 +3457,11 @@ pub fn fn_009bc870(e: &mut Engine, this: Ptr) -> bool {
 
 // Typed from 009bc890
 pub fn fn_009bc890(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0080_0190, &args![this]);
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x0080_0190,
+        crate::pathing::path_messages::actor_pathing_message_destruct(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         typed_call!(
             crate::draw_f::FAMILY,

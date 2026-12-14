@@ -44,7 +44,7 @@ pub fn fn_006e9c60(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
 // Translated from 006e9c90 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Destroys the data then frees it only when the scalar delete flag is set.
 pub fn pathing_task_data_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_006e9e20(e, this);
+    e.call(0x006e_9e20, &args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }
@@ -72,7 +72,10 @@ pub fn pathing_task_data_construct(e: &mut Engine, this: Ptr, request: u32, sour
             0x006e_bf30,
             &args![temporaries, Ptr::<()>::new(temporaries.addr() + 4)],
         );
-        fn_006e9db0(e, this, Ptr::new(request), e.mem.u32(temporaries.addr()));
+        e.call(
+            0x006e_9db0,
+            &args![this, request, e.mem.u32(temporaries.addr())],
+        );
         e.call(0x006e_bf90, &args![Ptr::<()>::new(temporaries.addr() + 4)]);
     });
     this
@@ -712,13 +715,11 @@ pub fn fn_006eac70(e: &mut Engine, this: Ptr, source_a: u32, source_b: u32) -> b
             0
         } else {
             e.call(0x006e_bf30, &args![token_copy, token_slot]);
-            pathing_task_data_construct(
-                e,
-                Ptr::new(allocation),
-                request_slot,
-                e.mem.u32(token_copy),
+            e.call(
+                0x006e_9cc0,
+                &args![allocation, request_slot, e.mem.u32(token_copy)],
             )
-            .addr()
+            .u32()
         };
         e.mem.set_u32(data_ref, data);
         e.call(0x006c_5e40, &args![guard]);
@@ -1165,7 +1166,7 @@ pub fn fn_006eb850(e: &mut Engine, this: Ptr) {
 // Translated from 006eb890 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Destroys the manager implementation and conditionally frees its storage.
 pub fn fn_006eb890(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    path_manager_impl_destruct(e, this);
+    e.call(0x006e_ab30, &args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }
@@ -1183,10 +1184,10 @@ pub fn fn_006eb8c0(e: &mut Engine, this: Ptr) -> bool {
             &args![guard, 0x2du32, 1u32, 0x0106_d560u32, 0x56au32],
         );
         let allocation = e.call(0x0040_1000, &args![0x14c0u32]).u32();
-        let implementation = if allocation == 0 {
+        let implementation: Ptr = if allocation == 0 {
             Ptr::NULL
         } else {
-            path_manager_impl_construct(e, Ptr::new(allocation))
+            Ptr::new(e.call(0x006e_aa30, &args![allocation]).u32())
         };
         e.mem.set_u32(this.addr(), implementation.addr());
         let initialized = e.call(0x006e_abe0, &args![implementation]).bool();
@@ -1201,7 +1202,7 @@ pub fn fn_006eb980(e: &mut Engine, this: Ptr) {
     e.call(0x006e_ac40, &args![e.mem.u32(this.addr())]);
     let implementation = e.mem.u32(this.addr());
     if implementation != 0 {
-        fn_006eb890(e, Ptr::new(implementation), 1);
+        e.call(0x006e_b890, &args![implementation, 1u32]);
     }
     e.mem.set_u32(this.addr(), 0);
 }
@@ -1231,12 +1232,15 @@ pub fn fn_006eb9d0(
         let accepted = if e.mem.u8(setting) != 0 && asynchronous != 0 {
             e.call(0x006e_bf30, &args![listener_copy, listener_slot]);
             e.call(0x0055_9a40, &args![request_copy, request_slot]);
-            fn_006eac70(
-                e,
-                Ptr::new(e.mem.u32(this.addr())),
-                e.mem.u32(request_copy),
-                e.mem.u32(listener_copy),
+            e.call(
+                0x006e_ac70,
+                &args![
+                    e.mem.u32(this.addr()),
+                    e.mem.u32(request_copy),
+                    e.mem.u32(listener_copy)
+                ],
             )
+            .bool()
         } else {
             let allocation = e.call(0x00aa_13e0, &args![0x44u32]).u32();
             let solution = if allocation == 0 {
@@ -1304,7 +1308,7 @@ pub fn fn_006ebc20(e: &mut Engine, this: Ptr, key: u32, start: Ptr, goal: Ptr, o
 // Translated from 006ebc50 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Updates the owned implementation.
 pub fn fn_006ebc50(e: &mut Engine, this: Ptr) {
-    fn_006eae40(e, Ptr::new(e.mem.u32(this.addr())))
+    e.call(0x006e_ae40, &args![e.mem.u32(this.addr())]);
 }
 
 // Translated from 006ebc70 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1334,13 +1338,13 @@ pub fn fn_006ebcd0(e: &mut Engine, this: Ptr) {
 // Translated from 006ebcf0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Cancels the owned implementation.
 pub fn fn_006ebcf0(e: &mut Engine, this: Ptr) {
-    fn_006eb440(e, Ptr::new(e.mem.u32(this.addr())))
+    e.call(0x006e_b440, &args![e.mem.u32(this.addr())]);
 }
 
 // Translated from 006ebd10 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `PathManager::ClearInventoryPointersFromCurrentRequests` (Xbox PDB): forwards the key.
 pub fn fn_006ebd10(e: &mut Engine, this: Ptr, key: u32) {
-    fn_006eb6b0(e, Ptr::new(e.mem.u32(this.addr())), key)
+    e.call(0x006e_b6b0, &args![e.mem.u32(this.addr()), key]);
 }
 
 // Translated from 006ebd30 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1377,7 +1381,7 @@ pub fn fn_006ebde0(e: &mut Engine, this: Ptr) -> bool {
 // Translated from 006ebe00 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Runs the object destructor, freeing storage only for delete flag bit zero.
 pub fn fn_006ebe00(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_006ebd30(e, this);
+    e.call(0x006e_bd30, &args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }
@@ -1770,7 +1774,7 @@ pub fn path_result_array_deleting_destructor(e: &mut Engine, this: Ptr, flags: u
 // Translated from 006eca80 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `BSTCommonLLMessageQueue<PathingMessage>::_scalar_deleting_destructor_` (Xbox PDB).
 pub fn linked_message_queue_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_006ec130(e, this);
+    e.call(0x006e_c130, &args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }
@@ -1780,7 +1784,7 @@ pub fn linked_message_queue_deleting_destructor(e: &mut Engine, this: Ptr, flags
 // Translated from 006ecab0 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Static message queue scalar deleting destructor.
 pub fn static_message_queue_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_006ec3f0(e, this);
+    e.call(0x006e_c3f0, &args![this]);
     if flags & 1 != 0 {
         e.call(0x0040_1030, &args![this]);
     }

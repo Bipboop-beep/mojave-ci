@@ -959,7 +959,15 @@ pub fn highprocess_invoke_base_save(e: &mut Engine, this: Ptr, buffer: Ptr) {
     const FIELD_2C: u32 = 0x2c;
     const OFFSET_28: u32 = 0x28;
     const OFFSET_30: u32 = 0x30;
-    e.call(0x006d_c890, &args![this, buffer]);
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006d_c890,
+        crate::pathing::path_messages::save_path_record(
+            e,
+            crate::word_as(this),
+            crate::word_as(buffer)
+        )
+    );
     engine_core::typed_call!(
         crate::save::FAMILY,
         0x0086_5e50,
