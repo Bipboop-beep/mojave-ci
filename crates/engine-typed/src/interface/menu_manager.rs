@@ -128,7 +128,6 @@ const NEW_TIMER: u32 = 0x0071_64c0;
 /// The menus' creators `ReloadMenu` calls that no family types.
 const HUD_MAIN_MENU_CREATE: u32 = 0x0076_bfe0;
 const START_MENU_CREATE: u32 = 0x007c_b7d0;
-const LEVEL_UP_MENU_CREATE: u32 = 0x0078_4c80;
 const CONTAINER_MENU_CREATE: u32 = 0x0075_b310;
 const BOOK_MENU_CREATE: u32 = 0x0073_ad50;
 /// The start menu's class (`0070ede0` answers it) and the map menu's (`00720df0`).

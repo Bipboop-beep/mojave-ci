@@ -134,10 +134,6 @@ const TILE_GET_MENU: u32 = 0x00a0_3c90;
 const SET_CURRENT_FOCUS_TARGET: u32 = 0x0071_5860;
 /// The embedded list's sort (`0083fd60`, `thiscall`, `RET 4`).
 const LIST_SORT: u32 = 0x0083_fd60;
-/// `ListBox<StartMenu::Option_P>::InitTilePosition` (`007269d0`, `thiscall`, `RET 4`; the
-/// template code the instances share).
-const INIT_TILE_POSITION: u32 = 0x0072_69d0;
-
 /// `"_num_filtered"`, `"_current_value"`, `"_SetInCode"`, `"_enabled"`.
 const NUM_FILTERED_TEXT: u32 = 0x0106_f8d0;
 const CURRENT_VALUE_TEXT: u32 = 0x0107_02d8;

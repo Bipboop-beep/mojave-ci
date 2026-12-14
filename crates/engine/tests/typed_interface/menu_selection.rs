@@ -936,6 +936,7 @@ const SELECTION_CALLS: &[u32] = &[
     0x0040_1460,
     0x0040_37b0,
     0x0040_37d0,
+    0x0040_37f0,
     0x0040_3940,
     0x0040_3ba0,
     0x0040_3d30,
@@ -1045,6 +1046,8 @@ const SELECTION_CALLS: &[u32] = &[
     0x0070_79f0,
     0x0070_7ad0,
     0x0070_7e10,
+    0x0071_4f70,
+    0x0071_8630,
     0x0071_8b60,
     0x0071_9060,
     0x0071_90e0,
@@ -1119,12 +1122,14 @@ const SELECTION_CALLS: &[u32] = &[
     0x0078_7760,
     0x0078_7780,
     0x0078_77a0,
+    0x0078_78d0,
     0x0078_79f0,
     0x0078_7aa0,
     0x0078_7b70,
     0x0078_7d80,
     0x0078_80a0,
     0x0078_8a90,
+    0x0078_aa90,
     0x0078_d020,
     0x007a_1910,
     0x007a_62e0,
@@ -1153,6 +1158,11 @@ const SELECTION_CALLS: &[u32] = &[
     0x007d_0bd0,
     0x007d_0e40,
     0x007d_1b30,
+    0x007d_4ce0,
+    0x007d_5f80,
+    0x007d_61e0,
+    0x007d_62e0,
+    0x007d_6550,
     0x007d_6d70,
     0x007d_7630,
     0x007d_7a80,
@@ -1161,6 +1171,7 @@ const SELECTION_CALLS: &[u32] = &[
     0x007d_c0a0,
     0x007e_1110,
     0x007e_6760,
+    0x007f_7f40,
     0x0082_56d0,
     0x0082_5c00,
     0x0082_fa30,
@@ -6975,7 +6986,6 @@ fn selection_advancement_do_click() {
         menu_selection::advancement_do_click(Ptr, u32, u32)
     ))
     .goes_by_address(SELECTION_CALLS)
-    .translation_calls_plainly(&[0x0078_78d0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)

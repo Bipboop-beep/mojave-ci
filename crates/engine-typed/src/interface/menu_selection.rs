@@ -9,7 +9,6 @@ use super::control::{
     component_set_float as set_float, component_set_string_2 as set_string,
     component_setting_float as setting_float,
 };
-use super::map_menu_p2::map_tile as hacking_tile;
 use super::map_menu_p3::above;
 use engine_core::prelude::*;
 
@@ -150,7 +149,6 @@ const ADD_USER_TRAIT: u32 = 0x00a0_0940;
 const ADVANCEMENT_MENU_RENDER_TEMPLATE: u32 = 0x00a1_ddb0;
 const ADVANCEMENT_MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
 const ADVANCEMENT_ONE_DOUBLE: u32 = 0x0101_2070;
-const ADVANCEMENT_SHOW_TUTORIAL: u32 = 0x0071_8630;
 const ADVANCEMENT_TILE_ADD_NEEDS_UPDATE: u32 = 0x00a0_7530;
 const ADVANCEMENT_TILE_GET_CHILD_BY_ID: u32 = 0x00a0_3eb0;
 const ADVANCEMENT_TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
@@ -197,7 +195,6 @@ const CURRENT_PAGE_TEXT: u32 = 0x0107_3cc8;
 const CURRENT_VALUE_TEXT: u32 = 0x0107_02d8;
 const CURR_POINTS: u32 = 0x54;
 const DEFAULT_INTERVAL: u32 = 0x0101_3974;
-const DISPLAY_OPTION: u32 = 0x007d_4ce0;
 const DLC_CALL_WITH_CALLBACK: u32 = 0x00af_2b10;
 const DLC_OPEN: u32 = 0x00af_28f0;
 const DOUBLE_ONE: u32 = 0x0101_2070;
@@ -211,7 +208,6 @@ const ENABLED_TRAIT: StaticTrait = StaticTrait {
 };
 const END_PAGE_TEXT: u32 = 0x0107_3d24;
 const ENTRY_TEXT: u32 = 0xe0;
-const FADE: u32 = 0x007d_61e0;
 const FADE_DEADLINE: u32 = 0x011d_ac60;
 const FILE_CHARACTERS: u32 = 0x198;
 const FILE_FINDER_GET_FILE: u32 = 0x00af_df20;
@@ -233,7 +229,6 @@ const FN_007CE970: u32 = 0x007c_e970;
 const FN_007CFDC0: u32 = 0x007c_fdc0;
 const FN_007CFE40: u32 = 0x007c_fe40;
 const FN_007D3AA0: u32 = 0x007d_3aa0;
-const FN_007D62E0: u32 = 0x007d_62e0;
 const FN_007D6E90: u32 = 0x007d_6e90;
 const FN_007D8040: u32 = 0x007d_8040;
 const FN_007D80F0: u32 = 0x007d_80f0;
@@ -249,7 +244,6 @@ const FULL_ALPHA_DOUBLE: u32 = 0x0101_e568;
 const FULL_ALPHA_FLOAT: u32 = 0x0102_3cd8;
 const GAMEPAD_BUTTON_TO_KEY: u32 = 0x0071_89c0;
 const GARBAGE_CHARACTERS: u32 = 0x0107_2ae0;
-const GET_ENTER_STACK: u32 = 0x0071_4f70;
 const GET_EXPERIENCE_POINTS: u32 = 0x0067_05b0;
 const GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ae_5680;
 const GLOBAL_OBJECT_011DEA3C: u32 = 0x011d_ea3c;
@@ -280,7 +274,6 @@ const HEADER_SETTING_ONE: u32 = 0x011d_33cc;
 const HEADER_SETTING_TWO: u32 = 0x011d_430c;
 const HELP_TABLE_OFFSET: u32 = 0x4d4;
 const HEX_PREFIX: u32 = 0x0107_2a50;
-const HIDE_OPTIONS_CONTAINER: u32 = 0x007d_5f80;
 const HIGHLIGHT_BOX_TEXT: u32 = 0x0106_f898;
 const HIGHLIGHT_Y_TEXT: u32 = 0x0106_f8c0;
 const HIGHLIGHT_Y_TRAIT: StaticTrait = StaticTrait {
@@ -338,7 +331,6 @@ const LIST_BOX_SET_ENABLED: u32 = 0x007d_74f0;
 const LIST_COUNT_005AE380: u32 = 0x005a_e380;
 const LOADING_BYTE: u32 = 0x011a_0294;
 const LOADING_MENU: u32 = 0x011d_a0c0;
-const LOADING_MENU_HANDLER: u32 = 0x0078_aa90;
 const LOADING_MENU_UPDATE: u32 = 0x0078_9820;
 const LOCKOUT_SETTING_ONE: u32 = 0x011d_31bc;
 const LOCKOUT_SETTING_TWO: u32 = 0x011d_30e4;
@@ -356,7 +348,6 @@ const MENU_FADE_STATE: u32 = 0x0059_bb30;
 const MENU_FILE: u32 = 0x0107_2990;
 const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
 const MENU_REFRESH_A: u32 = 0x007d_6160;
-const MENU_REFRESH_C: u32 = 0x007d_6550;
 const MENU_RENDER_TEMPLATE: u32 = 0x00a1_ddb0;
 const MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
 const MENU_TILES: u32 = 0x2c;
@@ -417,7 +408,6 @@ const PERK_IS_ATTAINABLE: u32 = 0x005e_ba00;
 const PERK_LIST_HOLDER: u32 = 0x011c_3f2c;
 const PERK_TEMPLATE_TEXT: u32 = 0x0107_3db8;
 const PERK_UPDATE_CALLBACK: u32 = 0x0078_6240;
-const PIPBOY_RESET_COLORS: u32 = 0x007f_7f40;
 const PLAIN_FORMAT: u32 = 0x0101_9f08;
 const PLAYER: u32 = 0x011d_ea3c;
 const PLAY_MENU_SOUND: u32 = 0x0071_7280;
@@ -525,7 +515,6 @@ const START_MENU_CLASS_GETTER: u32 = 0x0070_ede0;
 const START_MENU_START_FADE_OUT: u32 = 0x00a1_d910;
 const START_RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const START_SETTING_STRING: u32 = 0x0040_3df0;
-const START_STRING_SET: u32 = 0x0040_37f0;
 const START_TILE_ADD_USER_TRAIT: u32 = 0x00a0_0940;
 const START_TILE_GET_MENU: u32 = 0x00a0_3c90;
 const START_TILE_GET_MENU_BY_CLASS: u32 = 0x00a0_9030;
@@ -608,7 +597,6 @@ const TRAIT_X: i32 = 0xfa1;
 const TRAIT_Y: i32 = 0xfa2;
 const TUTORIAL_IS_SHOWING: u32 = 0x0071_8840;
 const TUTORIAL_MENU_CREATE: u32 = 0x007e_8890;
-const TUTORIAL_SHOW_MESSAGE: u32 = 0x0071_8630;
 const TYPE_DESCRIPTOR_BOUND_OBJECT: u32 = 0x0118_3108;
 const TYPE_DESCRIPTOR_FORM: u32 = 0x0118_3028;
 const TYPE_DESCRIPTOR_FORM_DERIVED_A: u32 = 0x0118_6130;
@@ -1120,7 +1108,7 @@ fn finish_hacking_create(e: &mut Engine, reference: u32, root: u32, menu: u32, d
             } else {
                 0
             };
-            let slot = me_hacking(e).wrapping_add(IO_LINES + 4 * i as u32);
+            let slot = me_hacking(e).wrapping_add(IO_LINES + 4 * super::word(i));
             e.mem.set_u32(slot, line);
         }
     }
@@ -1176,6 +1164,11 @@ fn gamepad_arrow(e: &mut Engine, base: u32, id: u32) -> bool {
         e.vcall(base, 0xc, &args![id, arrow]);
     }
     true
+}
+
+fn hacking_tile(e: &Engine, menu: u32, index: u32) -> u32 {
+    let table = menu.wrapping_add(TILES);
+    e.mem.u32(table.wrapping_add(4 * index))
 }
 
 fn highlight_outside(e: &mut Engine, container: Ptr, highlighted: Ptr) -> (bool, bool) {
@@ -1793,7 +1786,7 @@ fn perk_effect_element(e: &mut Engine, tile: u32, node: u32, data: u32, previous
 }
 
 fn perk_level(e: &mut Engine, perk: u32) -> i32 {
-    i32::from(engine_core::typed_call!(crate::pathing::FAMILY, 0x006a_abf0, crate::pathing::los::flag_byte(e, crate::word_as(perk)); registers perk).u32() as u8 as i8)
+    i32::from(crate::word_as::<i8>(engine_core::typed_call!(crate::pathing::FAMILY, 0x006a_abf0, crate::pathing::los::flag_byte(e, crate::word_as(perk)); registers perk).u32()))
 }
 
 fn perk_qualifies(e: &mut Engine, perk: u32) -> bool {
@@ -2033,11 +2026,11 @@ fn player_actor_value(e: &mut Engine, index: u32) -> u32 {
 
 fn player_level(e: &mut Engine) -> i32 {
     let player = level_up_player(e);
-    i32::from(engine_core::typed_call!(
+    i32::from(crate::word_as::<u16>(engine_core::typed_call!(
         crate::ai::FAMILY,
         0x0087_f9f0,
         crate::ai::actor_core_values::base_calculated_level(e, crate::word_as(player))
-    ) as u16)
+    )))
 }
 
 fn prepare_words(e: &mut Engine, this: Ptr<HackingMenu>, count: u32, path: Ptr, candidates: Ptr) {
@@ -2268,7 +2261,7 @@ fn prepare_words(e: &mut Engine, this: Ptr<HackingMenu>, count: u32, path: Ptr, 
                     0x0055_9450,
                     leaf::word_at_0(e, rows.wrapping_add(8 * row))
                 );
-                e.mem.set_u8(data.wrapping_add(column), shared as u8);
+                e.mem.set_u8(data.wrapping_add(column), crate::word_as(shared));
                 column += 1;
                 second = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, second));
             }
@@ -2300,7 +2293,7 @@ fn push_array(e: &mut Engine, array: u32, item: u32) {
 }
 
 fn range_value(min: f32, max: f32, ratio: f32) -> f32 {
-    ((f64::from(max) - f64::from(min)) * f64::from(ratio) + f64::from(min)) as f32
+    super::narrow((f64::from(max) - f64::from(min)) * f64::from(ratio) + f64::from(min))
 }
 
 fn row_array_size(count: u32) -> u32 {
@@ -2380,7 +2373,7 @@ fn show_current_points(e: &mut Engine, base: u32) {
 
 fn slider_ratio(e: &Engine, option: Ptr) -> f32 {
     let value = f64::from(e.mem.u32(option.addr() + 0x14) as i32);
-    (value / last_step(e, option)) as f32
+    super::narrow(value / last_step(e, option))
 }
 
 fn slider_step_index(e: &mut Engine, scaled: f32) -> u32 {
@@ -2653,7 +2646,7 @@ fn start_menu_create_inner_body(
             e,
             Ptr::new(tile),
             START_TRAIT_Y,
-            (f64::from(y) + offset) as f32,
+            super::narrow(f64::from(y) + offset),
             1,
         );
     }
@@ -2728,10 +2721,11 @@ fn start_menu_create_inner_body(
             if e.call(START_MENU_CLASS_GETTER, &args![]).u32() == entry {
                 break;
             }
-            if {
+            let enabled = {
                 let parameters = args![entry];
                 e.inline_helper().call(0x007c_c5f0, &parameters).bool()
-            } {
+            };
+            if enabled {
                 let tile = e.call(START_TILE_GET_MENU_BY_CLASS, &args![entry]).u32();
                 if tile != 0 && e.call(START_TILE_GET_MENU, &args![tile]).u32() != 0 {
                     let menu = e.call(START_TILE_GET_MENU, &args![tile]).u32();
@@ -3038,7 +3032,7 @@ fn write_file_lines(
             e.mem.set_u8(cursor + 0xc, 0);
         }
         e.with_stack(8, |e, address| {
-            typed_call!(crate::interface::FAMILY, 0x0076_8970, crate::interface::menu_selection::write_hex_address(e, Ptr::new(base), cursor as u16, address); inline);
+            typed_call!(crate::interface::FAMILY, 0x0076_8970, crate::interface::menu_selection::write_hex_address(e, Ptr::new(base), crate::word_as(cursor), address); inline);
             e.call(
                 STRING_SPRINTF,
                 &args![text, FILE_LINE_FORMAT, address, cursor],
@@ -3160,12 +3154,12 @@ pub fn list_box_init_tile_position(e: &mut Engine, this: Ptr<ListBox>, tile: Ptr
             });
             let spacing_trait = text_to_trait(e, TEXT_VERTICAL_SPACING);
             let spacing = tile_value(e, tile, spacing_trait);
-            height = (f64::from(spacing) + f64::from(text_height)) as f32;
+            height = super::narrow(f64::from(spacing) + f64::from(text_height));
         }
     }
     set_tile_value(e, tile, TRAIT_HEIGHT, height, 0);
     let total = e.get(this, ListBox::fTotalListHeight);
-    let total = (f64::from(total) + f64::from(height)) as f32;
+    let total = super::narrow(f64::from(total) + f64::from(height));
     e.set(this, ListBox::fTotalListHeight, total);
 }
 
@@ -3579,7 +3573,7 @@ pub fn terminal_do_click(e: &mut Engine, this: Ptr<HackingMenu>, id: i32, tile: 
                 .into_iter()
                 .enumerate()
             {
-                log_setting(e, strings + 8 * (i as u32 + 1), setting);
+                log_setting(e, strings + 8 * (super::word(i) + 1), setting);
             }
 
             e.site(0x0076_717a, &[base]);
@@ -4213,7 +4207,7 @@ pub fn write_hex_address(e: &mut Engine, _this: Ptr, value: u16, buffer: Ptr) {
         )
     );
     for i in 0..4u32 {
-        let digit = ((u32::from(value) & (0xf << (4 * i))) >> (4 * i)) as u8;
+        let digit: u8 = crate::word_as((u32::from(value) & (0xf << (4 * i))) >> (4 * i));
         let character = if digit < 10 {
             digit + 0x30
         } else {
@@ -5030,7 +5024,7 @@ pub fn terminal_flash_cursor(e: &mut Engine, this: Ptr<HackingMenu>) {
         );
         let period = x87_m32(e.global::<u32>(FLASH_PERIOD));
         let next_time = engine_core::x87::fistp_chop64(x87_add(f64::from(now), period));
-        e.set_global(NEXT_FLASH_TIME, next_time as u32);
+        e.set_global(NEXT_FLASH_TIME, super::low_dword_signed(next_time) as u32);
     } else if e.get(this, HackingMenu::pCursorVis) == 0 {
         let cursor = hacking_tile(e, base, 4);
         let value = engine_core::typed_call!(
@@ -5246,7 +5240,7 @@ pub fn construct_terminal_io(
                 crate::multibound::getters::setting_value(e, crate::word_as(setting))
             );
             let word = e.mem.u32(word);
-            e.mem.set_u32(values.addr() + 4 * i as u32, word);
+            e.mem.set_u32(values.addr() + 4 * super::word(i), word);
         }
         e.mem.u32(values.addr().wrapping_add(4 * u32::from(kind)))
     });
@@ -5757,10 +5751,11 @@ pub fn advancement_do_click(e: &mut Engine, this: Ptr, id: u32, tile: u32) {
                     typed_call!(crate::interface::FAMILY, 0x0078_67a0, crate::interface::menu_selection::advancement_apply_perk_effects(e, this, tile); inline);
                 }
             }
-            let selected = {
-                let parameters = args![perks];
-                e.inline_helper().call(0x0078_78d0, &parameters).u32()
-            };
+            let selected = typed_call!(
+                super::FAMILY,
+                0x0078_78d0,
+                super::lanes::levelupmenu_query_offset(e, perks)
+            );
             let slot = page_slot(e, base, CURR_POINTS);
             e.mem.set_u32(slot, selected);
             show_current_points(e, base);
@@ -5853,7 +5848,7 @@ pub fn advancement_do_gamepad(e: &mut Engine, this: Ptr, button: u32, _unused: u
                 e.vcall(base, 0xc, &args![0xcu32, item]);
                 1
             } else if e.mem.u32(base + CURRENT_PAGE) == 0 {
-                e.vcall(base, 0x38, &args![3u32, 1.0f32.to_bits()]).u32() as u8
+                crate::word_as(e.vcall(base, 0x38, &args![3u32, 1.0f32.to_bits()]).u32())
             } else {
                 0
             }
@@ -5865,7 +5860,7 @@ pub fn advancement_do_gamepad(e: &mut Engine, this: Ptr, button: u32, _unused: u
                 e.vcall(base, 0xc, &args![8u32, 0u32]);
                 1
             } else if e.mem.u32(base + CURRENT_PAGE) == 0 {
-                e.vcall(base, 0x38, &args![4u32, 1.0f32.to_bits()]).u32() as u8
+                crate::word_as(e.vcall(base, 0x38, &args![4u32, 1.0f32.to_bits()]).u32())
             } else {
                 0
             }
@@ -6791,7 +6786,7 @@ pub fn list_box_scroll_to_highlight(e: &mut Engine, this: Ptr<ListBox>) {
         let step: i32 = if above { -1 } else { 1 };
         let value_trait = text_to_trait(e, TEXT_CURRENT_VALUE);
         let value = tile_value(e, scroll_bar, value_trait);
-        let moved = (f64::from(step) + f64::from(value)) as f32;
+        let moved = super::narrow(f64::from(step) + f64::from(value));
         let value_trait = text_to_trait(e, TEXT_CURRENT_VALUE);
         set_tile_value(e, scroll_bar, value_trait, moved, 0);
         let value_trait = text_to_trait(e, TEXT_CURRENT_VALUE);
@@ -8502,17 +8497,17 @@ pub fn update_range_slider(e: &mut Engine, option: Ptr) {
         let diff = f64::from(current) - f64::from(setting_float(e, SETTING_MINIMUM_011DAB98));
         let max = setting_float(e, SETTING_MAXIMUM_011DAB60);
         let min = setting_float(e, SETTING_MINIMUM_011DAB98);
-        let first = (diff / (f64::from(max) - f64::from(min))) as f32;
+        let first = super::narrow(diff / (f64::from(max) - f64::from(min)));
         let last = last_step(e, option);
-        let value = slider_step_index(e, (last * f64::from(first)) as f32);
+        let value = slider_step_index(e, super::narrow(last * f64::from(first)));
         e.mem.set_u32(option.addr() + 0x14, value);
         let min = setting_float(e, SETTING_MINIMUM_011DAB98);
         let diff = 1.0 - f64::from(min);
         let max = setting_float(e, SETTING_MAXIMUM_011DAB60);
         let min = setting_float(e, SETTING_MINIMUM_011DAB98);
-        let second = (diff / (f64::from(max) - f64::from(min))) as f32;
+        let second = super::narrow(diff / (f64::from(max) - f64::from(min)));
         let last = last_step(e, option);
-        let default = slider_step_index(e, (last * f64::from(second)) as f32);
+        let default = slider_step_index(e, super::narrow(last * f64::from(second)));
         e.mem.set_u32(option.addr() + 0x18, default);
     }
 }
@@ -8926,7 +8921,7 @@ pub fn delete_highlighted_save(e: &mut Engine) {
                 e.set(
                     menu.cast::<StartMenu>(),
                     StartMenu::fSaveLoadThreshold,
-                    lowered as f32,
+                    super::narrow(lowered),
                 );
             }
         }

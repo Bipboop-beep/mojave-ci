@@ -64,8 +64,6 @@ const RENDERED_MENU_SIZE: u32 = 0xf0;
 /// `InterfaceManager::EnterRenderedMenu` (Xbox PDB), on the manager.
 /// The object `00408d60` is called on.
 const RENDERED_MENUS_FLAG_OWNER: u32 = 0x011d_b620;
-/// `HackingMenu::Create` (Xbox PDB), `cdecl`: one word.
-const HACKING_MENU_CREATE: u32 = 0x0076_5b80;
 /// `ComputersMenu::Create` (Xbox PDB), `cdecl`: one word.
 const COMPUTERS_MENU_CREATE: u32 = 0x0075_7b70;
 /// `__RTDynamicCast` (`00ec43fb`): object, vfptr delta, source type,
