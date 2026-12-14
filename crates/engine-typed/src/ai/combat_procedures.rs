@@ -6,7 +6,7 @@ use super::components::{
 use crate::native::Real;
 use engine_core::{args, entry, AbiFn, Engine, Ptr};
 
-fn component_time_stamp_age(e: &mut Engine, stamp: Ptr) -> f32 {
+pub(super) fn component_time_stamp_age(e: &mut Engine, stamp: Ptr) -> f32 {
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_5e00,

@@ -536,7 +536,7 @@ fn component_melee_style(e: &mut Engine, controller: u32) -> bool {
     value == e.mem.f64(ONE)
 }
 
-fn component_base_cost(e: &mut Engine, this: Ptr, controller: u32, word: u32) -> f64 {
+pub(super) fn component_base_cost(e: &mut Engine, this: Ptr, controller: u32, word: u32) -> f64 {
     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::ai::FAMILY,
         0x0097_9e40,

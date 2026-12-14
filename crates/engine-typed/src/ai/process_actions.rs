@@ -190,20 +190,6 @@ fn component_apply_actor_value_change(
     component_report_change_from(e, this, actor_value, old, delta, source);
 }
 
-fn component_base_cost(e: &mut Engine, this: Ptr, controller: u32, word: u32) -> f64 {
-    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
-        crate::ai::FAMILY,
-        0x0097_9e40,
-        crate::ai::actor_state::combat_action_get_cost(
-            e,
-            crate::word_as(this),
-            crate::word_as(controller),
-            crate::word_as(word)
-        )
-    ))
-    .f64()
-}
-
 fn component_background_count(e: &mut Engine, this: Ptr) -> u32 {
     const STEP: u32 = 0x8c;
     engine_core::typed_call!(
@@ -2858,7 +2844,7 @@ pub fn combat_action_attack_grenade_get_cost(
 
 // Typed from 0097bcc0
 pub fn combat_action_move_get_cost(e: &mut Engine, this: Ptr, controller: u32, index: u32) -> f32 {
-    let cost = crate::native::to_float(component_base_cost(e, this, controller, index)).to_bits();
+    let cost = crate::native::to_float(super::combat_behavior::component_base_cost(e, this, controller, index)).to_bits();
     let planner = engine_core::typed_call!(
         crate::forms::FAMILY,
         0x005e_3fc0,

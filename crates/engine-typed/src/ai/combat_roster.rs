@@ -478,14 +478,6 @@ fn log_actor_message(e: &mut Engine, actor: Ptr, format: u32) {
     e.call(LOG_MESSAGE, &args![format, form_id, name]);
 }
 
-fn time_stamp_age(e: &mut Engine, stamp: Ptr) -> f32 {
-    engine_core::typed_call!(
-        crate::cell_refs::FAMILY,
-        0x0043_5e00,
-        crate::cell_refs::reference_updates::extradataobjects_query(e, crate::word_as(stamp))
-    )
-}
-
 // Typed from 0069cfe0
 pub fn copy_search_doors(e: &mut Engine, this: Ptr<BSSimpleArray>, other: Ptr<BSSimpleArray>) {
     let size = e.get(this, BSSimpleArray::iSize);
@@ -1131,7 +1123,7 @@ pub fn advance_last_seen_time(
     if target.is_null() {
         return false;
     }
-    let age = time_stamp_age(e, target.byte_add(CombatTarget::fLastSeenTimeStamp.off));
+    let age = super::combat_procedures::component_time_stamp_age(e, target.byte_add(CombatTarget::fLastSeenTimeStamp.off));
     let later = time > age;
     if !later {
         return false;
