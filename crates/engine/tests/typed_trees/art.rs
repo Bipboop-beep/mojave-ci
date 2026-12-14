@@ -337,7 +337,18 @@ fn art_create() {
     .constructs_node_over_create_tree()
     .locals(ART_LOCALS)
     .locals(LEAVES_LOCALS)
-    .goes_by_address(&[0x0062_99a0, 0x00a8_0fa0])
+    .goes_by_address(&[
+        0x0062_99a0,
+        0x00a8_0fa0,
+        0x0062_2290,
+        0x0062_6870,
+        0x00c6_b910,
+        0x00c6_b950,
+        0x00c6_b980,
+        0x00c8_5750,
+        0x00c8_7c30,
+        0x00c8_c5b0,
+    ])
     .goes_by_address(&[0x0056_ea40])
     .inputs(ART)
     .float_sweep(FLOAT_SWEEP)
@@ -421,7 +432,18 @@ fn art_create_rounding() {
     .constructs_node_over_create_tree()
     .locals(ART_LOCALS)
     .locals(LEAVES_LOCALS)
-    .goes_by_address(&[0x0062_99a0, 0x00a8_0fa0])
+    .goes_by_address(&[
+        0x0062_99a0,
+        0x00a8_0fa0,
+        0x0062_2290,
+        0x0062_6870,
+        0x00c6_b910,
+        0x00c6_b950,
+        0x00c6_b980,
+        0x00c8_5750,
+        0x00c8_7c30,
+        0x00c8_c5b0,
+    ])
     .goes_by_address(&[0x0056_ea40])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(ROUNDING)

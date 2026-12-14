@@ -1161,7 +1161,7 @@ fn sequence_world(e: &mut Engine, optional: bool, jip: bool) -> u32 {
 fn the_three_sequences_call_their_steps_in_order() {
     for jip in [false, true] {
         Diff::new(entry!(0x008c_7bd0, run_008c7790::sequence_1()))
-            .goes_by_address(&[0x008c_80d0])
+            .goes_by_address(&[0x008c_80d0, 0x0047_72f0])
             .goes_by_address(&[
                 0x0040_8d60,
                 0x0040_fba0,
@@ -1199,7 +1199,7 @@ fn the_three_sequences_call_their_steps_in_order() {
             .run()
             .assert_same();
         Diff::new(entry!(0x008c_7da0, run_008c7790::sequence_2()))
-            .goes_by_address(&[0x008c_80d0])
+            .goes_by_address(&[0x008c_80d0, 0x0047_72f0])
             .goes_by_address(&[
                 0x0040_8d60,
                 0x0045_37b0,
@@ -1228,7 +1228,7 @@ fn the_three_sequences_call_their_steps_in_order() {
             .run()
             .assert_same();
         Diff::new(entry!(0x008c_7f50, run_008c7790::sequence_3()))
-            .goes_by_address(&[0x008c_80d0])
+            .goes_by_address(&[0x008c_80d0, 0x0047_72f0])
             .goes_by_address(&[
                 0x0045_3550,
                 0x0045_37b0,
