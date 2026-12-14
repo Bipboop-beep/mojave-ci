@@ -3225,6 +3225,7 @@ fn doors() {
     Diff::new(entry!(0x0090_d480, low_process::lock_door(Ptr, Ptr) -> bool))
         .in_world(&MOST, |w| w.door_actor())
         .goes_by_address(&[0x0056_9140])
+        .goes_by_address(&[0x0040_1170, 0x0041_8660])
         .run()
         .assert_same();
 }
@@ -3461,6 +3462,7 @@ fn acquire_lists_procedures_and_loads() {
     Diff::new(entry!(0x0091_1f00, low_process::process_sandbox(Ptr, Ptr)))
         .in_world(&MOST, |w| w.process_actor())
         .ignore_calls(&[NI_POINTER_GET])
+        .goes_by_address(&[0x0041_e410])
         .run()
         .assert_same();
     Diff::new(entry!(

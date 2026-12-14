@@ -349,6 +349,7 @@ fn actor_p5_factions_rank_set_change_and_store() {
         &[Input::Of(&FACTION_PICKS), Input::Of(&[3, 0xff, 0x80])],
         |w, case| vec![w.a, w.faction(case.word(1)), case.word(2)],
     )
+    .goes_by_address(&[0x0043_6e10, 0x0043_6f20, 0x0043_6f80])
     .run()
     .assert_same();
     Diff::new(entry!(
