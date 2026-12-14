@@ -2880,7 +2880,7 @@ fn idle_poll_controls() {
             .family(&leaf::LEAVES)
             .goes_by_address(&[TIMER_FRAME_SECONDS, 0x0070_9bc0])
             .goes_by_address(&[0x0070_2680])
-            .goes_by_address(&[0x004a_4040])
+            .goes_by_address(&[0x004a_4040, 0x007d_1360])
             .setup(move |e, _| {
                 world(e);
                 e.mem.set_u32(ANSWER, case & 1);
