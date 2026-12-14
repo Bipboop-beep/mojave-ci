@@ -72,7 +72,6 @@ const CURSOR_HIDDEN_HEIGHT: u32 = 0x0102_4100;
 
 /// The data handler (`TESDataHandler *` global, `011c3f2c`).
 const DATA_HANDLER: u32 = 0x011c_3f2c;
-/// `0046f310` (`this` = data handler, actor): fills the barter container with the actor's items.
 /// `InventoryChanges::GetGoldAmount` (`this` only).
 const GET_GOLD_AMOUNT: u32 = 0x004c_b320;
 /// The byte at +4 of a form (its type; `00401170`).
@@ -132,7 +131,6 @@ const ENTRY_SET_ACTOR: u32 = 0x0048_21a0;
 /// `ItemChange` construction and destruction (`004bc550`, `004bc5f0`).
 const ITEM_CHANGE_CONSTRUCT: u32 = 0x004b_c550;
 const ITEM_CHANGE_DESTRUCT: u32 = 0x004b_c5f0;
-/// `RemoveItemBarterContainer` (`this` = data handler, item, count, owner).
 
 /// The destructor's model and scene calls: the model loader and its release (`0045a5e0`), the
 /// scene node by index (`004a9130`), its refresh (`00b5d180`), a root's release (`00572160`) and
