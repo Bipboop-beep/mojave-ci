@@ -1863,6 +1863,7 @@ const RUN_MAIN_TYPED: &[u32] = &[
     0x004e_2190,
     0x007d_6bd0,
     0x007f_fe00,
+    0x0086_6ff0,
     0x0086_7090,
     0x004f_b090,
     0x0052_6eb0,
@@ -3936,7 +3937,7 @@ fn main_p2_frame_helpers() {
     for threads in [1u32, 2] {
         Diff::new(entry!(0x0087_05d0, main_p2::fn_008705d0(Ptr)))
             .with_main_stubs()
-            .family(&leaf::LEAVES)
+            .goes_by_address(resource_management::RESOURCES_CALLS)
             .goes_by_address(&[
                 0x0043_d4d0,
                 0x0045_3a70,
@@ -3951,6 +3952,7 @@ fn main_p2_frame_helpers() {
             .inputs(&[Input::Word])
             .setup(move |e, _| {
                 p2_world(e);
+                resource_management::space_world(e);
                 e.mem.set_u32(0x011c_3ea4, threads);
                 vec![e.mem.alloc(0x40)]
             })

@@ -80,9 +80,6 @@ const FAS_FADE_START_TIME: u32 = 0x011d_d044;
 const FILE_CURRENT_FORM: u32 = 0x0046_2270;
 const FILE_FOR_TEMP_ID: u32 = 0x0047_4060;
 const FILE_GET_OPTIMIZED: u32 = 0x0047_1ca0;
-const FILE_MAP_ADD_CELL_FORM: u32 = 0x0084_2600;
-const FILE_MAP_ADD_FORM: u32 = 0x0084_2310;
-const FILE_MAP_CONSTRUCT: u32 = 0x0084_2180;
 const FILE_MAP_GET_AT: u32 = 0x0085_3130;
 const FILE_MAP_NITMAP_BASE_DESTRUCT: u32 = 0x0084_4e80;
 const FILE_MAP_SET_AT: u32 = 0x0084_4700;
@@ -117,7 +114,6 @@ const FORM_TEST_00565450: u32 = 0x0056_5450;
 const FORM_TYPE: u32 = 0x0040_1170;
 const FORM_VTABLE: u32 = 0x0700_0000;
 const GET_CURRENT_PROCESS_TYPE: u32 = 0x0093_1850;
-const GET_FILE_FOR_FORM_ID: u32 = 0x0084_3fe0;
 const GET_LOCATION_CELL_OR_WORLD: u32 = 0x0084_6190;
 const GET_SAVED_ACQUIRE_OBJECT: u32 = 0x008d_8520;
 const GET_SOUND: u32 = 0x0046_16c0;
@@ -198,7 +194,6 @@ const SCOPE_GUARD_LEAVE_00404EE0: u32 = 0x0040_4ee0;
 const SCRAP_ARRAY_BASE_CONSTRUCT: u32 = 0x0084_5430;
 const SEEK: u32 = 0x0ed0_0014;
 const SEEK_ARGUMENT_010A2480: u32 = 0x010a_2480;
-const SEEN_DATA_CONSTRUCT: u32 = 0x0087_9940;
 const SETTING_VALUE: u32 = 0x0040_3e20;
 const SET_SAVED_ACQUIRE_OBJECT: u32 = 0x0040_7800;
 const SKY_GET_GAME_HOUR: u32 = 0x0096_6a20;
@@ -440,6 +435,7 @@ pub(super) const RESOURCES_CALLS: &[u32] = &[
     0x0089_05f0,
     0x008d_6f30,
     0x008d_8520,
+    0x0090_6dc0,
     0x0093_1850,
     0x0096_11e0,
     0x0096_6a20,
@@ -456,6 +452,12 @@ pub(super) const RESOURCES_CALLS: &[u32] = &[
     0x00ad_7c50,
     0x00ad_7fa0,
     0x00ad_8100,
+    ARRAY_ELEMENT,
+    ARRAY_NEXT_INDEX,
+    ALLOCATE,
+    0x0084_4c90,
+    FILE_FOR_TEMP_ID,
+    HANDLER_GET_COMPILED_FILE,
 ];
 
 type Entries = Rc<RefCell<Vec<(u32, u32, u32)>>>;
@@ -669,32 +671,28 @@ fn array(e: &mut Engine, buffer: u32, size: u32, allocated: u32) -> u32 {
 }
 
 fn rig(e: &mut Engine, file: u32, known: u32) -> (Ptr, u32) {
+    let entries = n088_rig(e);
     e.register_double(FORM_GET_FILE, move |_, _| file.into_ret());
-    e.register_double(GET_FILE_FOR_FORM_ID, move |_, _| file.into_ret());
+    e.register_double(FORM_BY_ID, |_, _| 0u32.into_ret());
+    e.register_double(FILE_FOR_TEMP_ID, move |_, _| file.into_ret());
+    e.register_double(HANDLER_GET_COMPILED_FILE, move |_, _| file.into_ret());
+    e.map(0x011c_3000, 0x1000);
+    e.map(0x0118_7000, 0x1000);
+    e.set_global(TAG_BY_FORM_TYPE + 0xc * 0x20, 0x4f42_4a53u32);
     e.register_double(FORM_TYPE_NAME, |_, _| 0x0300_0000u32.into_ret());
     e.register_double(NAME_SLOT, |_, _| 0x0300_1000u32.into_ret());
     e.register_double(AUDIO_FORM_ID, |_, _| 0x0001_2345u32.into_ret());
     e.register_double(FORM_KEY_00460140, |_, a| (a[0] ^ 0xff).into_ret());
-    e.register_double(CELL_GET_WORLD_SPACE, |_, _| 0x0c00_0000u32.into_ret());
-    e.register_double(FILE_MAP_GET_AT, move |e, a| {
-        e.mem.set_u32(a[2], known);
-        u32::from(known != 0).into_ret()
-    });
-    e.register_double(AUDIO_ALLOCATE, |_, _| 0x0d00_0000u32.into_ret());
-    e.register_double(FILE_MAP_CONSTRUCT, |_, a| a[0].into_ret());
-    for callee in [
-        SAVE_GAME_WARNING,
-        FILE_MAP_SET_AT,
-        FILE_MAP_ADD_FORM,
-        FILE_MAP_ADD_CELL_FORM,
-    ] {
-        e.register_double(callee, |_, _| Ret::default());
-    }
-    e.put_vtable(0x0090_1000, &[0; 0x4d]);
-    e.mem.set_u32(0x0090_1000 + 0x130, NAME_SLOT);
-    let form = e.mem.alloc(0x20);
-    e.mem.set_u32(form, 0x0090_1000);
+    let world = form(e, 0x41, 0x0001_2345, false);
+    e.register_double(CELL_GET_WORLD_SPACE, move |_, _| world.into_ret());
+    e.register_double(SAVE_GAME_WARNING, |_, _| Ret::default());
+    let form = form(e, 0x20, 0x0001_2345, false);
+    e.mem.set_u32(FORM_VTABLE + 0x130, NAME_SLOT);
     let this = Ptr::new(e.mem.alloc(0x34));
+    if known != 0 {
+        let map = e.mem.alloc(0x1c);
+        entries.borrow_mut().push((this.addr(), file, map));
+    }
     (this, form)
 }
 
@@ -1593,7 +1591,6 @@ fn prepare_int_load_game_ov2_builds_the_chain(e: &mut Engine) -> Vec<u32> {
         Ret::default()
     });
     e.register_double(AUDIO_ALLOCATE, |e, a| e.mem.alloc(a[0]).into_ret());
-    e.register_double(SEEN_DATA_CONSTRUCT, |_, a| a[0].into_ret());
     let first = section(e, 0, 0, 0);
     args![first, 0x8000u32].to_vec()
 }
@@ -2014,7 +2011,6 @@ fn prepare_int_load_game_reads_the_count_and_chains_sections(e: &mut Engine) -> 
         Ret::default()
     });
     e.register_double(AUDIO_ALLOCATE, |e, a| e.mem.alloc(a[0]).into_ret());
-    e.register_double(SEEN_DATA_CONSTRUCT, |_, a| a[0].into_ret());
     let first = section(e, 0, 0, 0);
     args![first, 0xffffu32].to_vec()
 }
@@ -2169,11 +2165,13 @@ fn prepare_reconstruct_every_file(e: &mut Engine) -> Vec<u32> {
     e.mem.set_u32(this + 0x30, 0x40);
 
     e.put_vtable(0x0620_0000, &{
-        let mut s = vec![0u32; 0xf4 / 4];
+        let mut s = vec![0x7000_0000u32; 0x270 / 4];
         s[0x88 / 4] = 0x7000_0088;
         s[0xf0 / 4] = 0x7000_00f0;
         s
     });
+    e.register_double(0x7000_0000, |_, _| Ret::default());
+    e.register_double(ENTRY_TEST_MASK, |_, _| Ret::default());
     e.register_double(0x7000_00f0, |e, a| ret(u32::from(e.mem.u32(a[0] + 4) == 1)));
     e.register_double(0x7000_0088, |_, _| Ret::default());
     e.register_double(0x0040_13e0, |e, a| ret(u32::from(e.mem.u32(a[0] + 4) == 2)));
@@ -2196,32 +2194,25 @@ fn prepare_reconstruct_every_file(e: &mut Engine) -> Vec<u32> {
         })
     });
     let l = list.clone();
-    e.register_double(0x0084_32e0, move |e, a| {
+    e.register_double(ARRAY_ELEMENT, move |e, a| {
         let f = l.borrow()[a[1] as usize];
         e.mem.set_u32(slots + 4 * a[1], f);
         ret(slots + 4 * a[1])
     });
     let l = list.clone();
-    e.register_double(0x0084_3380, move |_, a| {
+    e.register_double(0x0084_4c90, move |_, a| {
         l.borrow_mut().remove(a[1] as usize);
         Ret::default()
     });
 
     let keep = forms[3];
     e.register_double(0x007a_f430, move |_, a| ret(u32::from(a[0] == keep)));
-    quiet(
-        e,
-        &[
-            ARRAY_REALLOCATE,
-            ARRAY_DESTROY,
-            0x0055_0890,
-            0x0084_27f0,
-            0x0084_3c90,
-        ],
-    );
+    quiet(e, &[ARRAY_REALLOCATE, ARRAY_DESTROY, 0x0055_0890]);
     e.register_double(0x0045_16b0, |_, _| ret(0x1203));
     e.register_double(0x0047_39b0, |_, a| ret(a[0] + 0x100));
-    map_doubles(e, vec![(0x10, 0x20), (0x11, 0x21)]);
+    let first_map = e.mem.alloc(0x1c);
+    let second_map = e.mem.alloc(0x1c);
+    map_doubles(e, vec![(0x10, first_map), (0x11, second_map)]);
     ([this]).to_vec()
 }
 
@@ -3652,6 +3643,7 @@ impl<'a> World<'a> {
 #[test]
 fn resources_movie_screen_size() {
     Diff::new(entry!(0x0086_7390, resource_management::movie_screen_size(Ptr) -> u32))
+        .family(&engine_typed::main_unit::MAIN)
         .goes_by_address(RESOURCES_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -3672,6 +3664,7 @@ fn resources_bgs_movie_player_get_screen_width() {
     Diff::new(
         entry!(0x0086_72f0, resource_management::bgs_movie_player_get_screen_width(Ptr) -> u32),
     )
+    .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -3692,6 +3685,7 @@ fn resources_bgs_movie_player_get_screen_height() {
     Diff::new(
         entry!(0x0086_7340, resource_management::bgs_movie_player_get_screen_height(Ptr) -> u32),
     )
+    .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -3710,6 +3704,7 @@ fn resources_bgs_movie_player_get_screen_height() {
 #[test]
 fn resources_any_cell_flags() {
     Diff::new(entry!(0x0084_1990, resource_management::any_cell_flags(Ptr, u32) -> bool))
+        .family(&engine_typed::main_unit::MAIN)
         .goes_by_address(RESOURCES_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -3725,6 +3720,7 @@ fn resources_any_cell_flags() {
 #[test]
 fn resources_forward_stream_slot_four() {
     Diff::new(entry!(0x0083_1ee0, resource_management::forward_stream_slot_four(Ptr) -> u32))
+        .family(&engine_typed::main_unit::MAIN)
         .goes_by_address(RESOURCES_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
@@ -3736,6 +3732,7 @@ fn resources_forward_stream_slot_four() {
 #[test]
 fn resources_forward_stream_slot_eight() {
     Diff::new(entry!(0x0083_1f10, resource_management::forward_stream_slot_eight(Ptr) -> u32))
+        .family(&engine_typed::main_unit::MAIN)
         .goes_by_address(RESOURCES_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
@@ -3749,6 +3746,7 @@ fn resources_invoke_stream_operation() {
     Diff::new(
         entry!(0x0083_1eb0, resource_management::invoke_stream_operation(Ptr, u32, u32) -> u32),
     )
+    .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -3760,6 +3758,7 @@ fn resources_invoke_stream_operation() {
 #[test]
 fn resources_any_form_flags() {
     Diff::new(entry!(0x0084_1660, resource_management::any_form_flags(Ptr, u32) -> bool))
+        .family(&engine_typed::main_unit::MAIN)
         .goes_by_address(RESOURCES_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -3778,6 +3777,7 @@ fn resources_store_table_entry() {
         0x0083_74e0,
         resource_management::store_table_entry(u32, u32)
     ))
+    .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -3789,6 +3789,7 @@ fn resources_store_table_entry() {
 #[test]
 fn resources_insert_form_entry() {
     Diff::new(entry!(0x0084_31c0, resource_management::insert_form_entry(Ptr, u32, u32) -> u32))
+        .family(&engine_typed::main_unit::MAIN)
         .goes_by_address(RESOURCES_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -3807,6 +3808,7 @@ fn resources_set_reconstruction_flag() {
         0x0084_3c10,
         resource_management::set_reconstruction_flag(Ptr, bool)
     ))
+    .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -3828,6 +3830,7 @@ fn resources_enter_and_leave_table_scope() {
             u32, u32, u32, u32, u32, u32, u32, u32, u32
         )
     ))
+    .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -3842,6 +3845,7 @@ fn resources_interior_subblock_map() {
         0x0084_17e0,
         resource_management::interior_subblock_map(Ptr, u32, u32, u32, u32)
     ))
+    .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .translation_calls_plainly(&[0x0084_1250])
     .inputs(&[Input::Of(&[0])])
@@ -3854,6 +3858,7 @@ fn resources_interior_subblock_map() {
 #[test]
 fn resources_file_has_flags() {
     Diff::new(entry!(0x0084_1e20, resource_management::file_has_flags(Ptr, u32) -> bool))
+        .family(&engine_typed::main_unit::MAIN)
         .goes_by_address(RESOURCES_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -3872,6 +3877,7 @@ fn resources_exterior_subblock_map() {
         0x0084_18b0,
         resource_management::exterior_subblock_map(Ptr, u32, u32, u32, u32, u32, u32)
     ))
+    .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .translation_calls_plainly(&[0x0084_1250])
     .inputs(&[Input::Of(&[0, 1])])
@@ -3891,6 +3897,7 @@ fn resources_exterior_cell_map() {
         0x0084_1580,
         resource_management::exterior_cell_map(Ptr, u32, u32, u32, u32, u32, u32)
     ))
+    .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .translation_calls_plainly(&[0x0084_1250])
     .inputs(&[Input::Of(&[0])])
@@ -3906,6 +3913,7 @@ fn resources_play_stranger_cue() {
         0x0082_ee10,
         resource_management::play_stranger_cue()
     ))
+    .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -3922,6 +3930,7 @@ fn resources_bgs_reconstruct_world_spaces_map_add_cell_form_ov2() {
             Ptr, u32, u32, u32, u32, u32, u32
         )
     ))
+    .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .translation_calls_plainly(&[0x0084_1250])
     .inputs(&[Input::Of(&[0])])
@@ -3939,6 +3948,7 @@ fn resources_bgs_reconstruct_forms_in_file_map_add_cell_form_ov2() {
             Ptr, u32, u32, u32, u32, u32, u32
         )
     ))
+    .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .translation_calls_plainly(&[0x0084_1250])
     .inputs(&[Input::Of(&[0])])
@@ -3951,6 +3961,7 @@ fn resources_bgs_reconstruct_forms_in_file_map_add_cell_form_ov2() {
 #[test]
 fn resources_form_entry_at() {
     Diff::new(entry!(0x0084_3330, resource_management::form_entry_at(Ptr, u32) -> u32))
+        .family(&engine_typed::main_unit::MAIN)
         .goes_by_address(RESOURCES_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -3969,6 +3980,7 @@ fn resources_destroy_forms_in_file() {
         0x0084_21f0,
         resource_management::destroy_forms_in_file(Ptr)
     ))
+    .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -3983,6 +3995,7 @@ fn resources_bgs_movie_player_create() {
         0x0086_6ff0,
         resource_management::bgs_movie_player_create()
     ))
+    .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -4003,6 +4016,7 @@ fn resources_bgs_reconstruct_world_spaces_map_add_cell_form() {
             Ptr, u32, u32, u32, u32
         )
     ))
+    .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .translation_calls_plainly(&[0x0084_1250])
     .inputs(&[Input::Of(&[0])])
@@ -4017,6 +4031,7 @@ fn resources_construct_scrap_array() {
     Diff::new(
         entry!(0x0084_4f00, resource_management::construct_scrap_array(Ptr, u32, u32, u32) -> Ptr),
     )
+    .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4028,6 +4043,7 @@ fn resources_construct_scrap_array() {
 #[test]
 fn resources_sound_loop_points() {
     Diff::new(entry!(0x0082_d740, resource_management::sound_loop_points(u32, Ptr, Ptr) -> bool))
+        .family(&engine_typed::main_unit::MAIN)
         .goes_by_address(RESOURCES_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .max_calls(4096)
@@ -4049,6 +4065,7 @@ fn resources_fallout_audio_mysterious_stranger_appears() {
         0x0082_ed80,
         resource_management::fallout_audio_mysterious_stranger_appears()
     ))
+    .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4065,6 +4082,7 @@ fn resources_bgs_reconstruct_cell_blocks_map_add_cell_form_ov2() {
             Ptr, u32, u32, u32, u32, u32, u32
         )
     ))
+    .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .translation_calls_plainly(&[0x0084_1250])
     .inputs(&[Input::Of(&[0, 1])])
@@ -4084,6 +4102,7 @@ fn resources_bgs_reconstruct_cell_blocks_map_add_cell_form() {
         0x0084_1b20,
         resource_management::bgs_reconstruct_cell_blocks_map_add_cell_form(Ptr, u32, u32, u32, u32)
     ))
+    .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .translation_calls_plainly(&[0x0084_1250])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -4105,7 +4124,9 @@ fn resources_bgs_reconstruct_forms_in_all_files_map_add_form() {
         0x0084_3630,
         resource_management::bgs_reconstruct_forms_in_all_files_map_add_form(Ptr, u32, u32)
     ))
+    .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
+    .translation_calls_plainly(&[0x0084_1250])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4127,6 +4148,7 @@ fn resources_bgs_reconstruct_forms_in_file_map_add_cell_form() {
             Ptr, u32, u32, u32, u32
         )
     ))
+    .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .translation_calls_plainly(&[0x0084_1250])
     .inputs(&[Input::Of(&[0, 1])])
@@ -4146,6 +4168,7 @@ fn resources_int_seen_data_load_game_ov2() {
         0x0087_a570,
         resource_management::int_seen_data_load_game_ov2(Ptr<IntSeenData>, u32)
     ))
+    .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4160,6 +4183,7 @@ fn resources_set_audio_space() {
         0x0082_eae0,
         resource_management::set_audio_space(u32)
     ))
+    .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
@@ -4180,6 +4204,7 @@ fn resources_bgs_movie_player_mute_audio() {
         0x0086_71a0,
         resource_management::bgs_movie_player_mute_audio(Ptr)
     ))
+    .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -4199,6 +4224,7 @@ fn resources_fallout_audio_clear_acoustic_space() {
         0x0082_eb70,
         resource_management::fallout_audio_clear_acoustic_space(u32)
     ))
+    .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
@@ -4221,6 +4247,7 @@ fn resources_int_seen_data_save_game_ov2() {
         0x0087_a4e0,
         resource_management::int_seen_data_save_game_ov2(Ptr<IntSeenData>, u32)
     ))
+    .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4237,6 +4264,7 @@ fn resources_bgs_reconstruct_forms_in_all_files_map_add_reference_ov2() {
             Ptr, u32, u32, u32, u32, u32
         )
     ))
+    .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .translation_calls_plainly(&[0x0084_1250])
     .inputs(&[Input::Of(&[0, 1, 2])])
@@ -4257,6 +4285,7 @@ fn resources_interior_cell_map() {
         0x0084_1460,
         resource_management::interior_cell_map(Ptr, u32, u32, u32, u32)
     ))
+    .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .translation_calls_plainly(&[0x0084_1250])
     .inputs(&[Input::Of(&[0, 1, 2])])
@@ -4277,6 +4306,7 @@ fn resources_delete_file_maps() {
         0x0084_35a0,
         resource_management::delete_file_maps(Ptr)
     ))
+    .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4288,6 +4318,7 @@ fn resources_delete_file_maps() {
 #[test]
 fn resources_stream_length() {
     Diff::new(entry!(0x0082_f570, resource_management::stream_length(Ptr, Ptr) -> u64))
+        .family(&engine_typed::main_unit::MAIN)
         .goes_by_address(RESOURCES_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -4306,6 +4337,7 @@ fn resources_int_seen_data_save_game() {
         0x0087_a330,
         resource_management::int_seen_data_save_game(Ptr<IntSeenData>, u8)
     ))
+    .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4319,6 +4351,7 @@ fn resources_in_hearing_range() {
     Diff::new(
         entry!(0x0082_eca0, resource_management::in_hearing_range(u32, f32, f32, f32, f32) -> bool),
     )
+    .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
@@ -4344,6 +4377,7 @@ fn resources_int_seen_data_load_game() {
         0x0087_a3e0,
         resource_management::int_seen_data_load_game(Ptr<IntSeenData>, u32)
     ))
+    .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4360,7 +4394,9 @@ fn resources_bgs_reconstruct_forms_in_all_files_map_add_reference() {
             Ptr, u32, u32, u32
         )
     ))
+    .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
+    .translation_calls_plainly(&[0x0084_1250])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4379,6 +4415,7 @@ fn resources_resize_form_array() {
         0x0084_4ae0,
         resource_management::resize_form_array(Ptr, u32, u8)
     ))
+    .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
@@ -4401,6 +4438,7 @@ fn resources_read_stream_bytes() {
     Diff::new(
         entry!(0x0082_f3c0, resource_management::read_stream_bytes(Ptr, u32, u32, u32, Ptr) -> u32),
     )
+    .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -4417,7 +4455,8 @@ fn resources_read_stream_bytes() {
 #[test]
 fn resources_fallout_audio_resolve_sound_name() {
     Diff::new(entry!(0x0082_d280, resource_management::fallout_audio_resolve_sound_name(u32, u32, Ptr, Ptr) -> bool))
-       .goes_by_address(RESOURCES_CALLS)
+       .family(&engine_typed::main_unit::MAIN)
+    .goes_by_address(RESOURCES_CALLS)
 
 
        .inputs(&[Input::Of(&[0,1,2,3,4])])
@@ -4438,6 +4477,7 @@ fn resources_reconstruct_all_files() {
         0x0084_39e0,
         resource_management::reconstruct_all_files(Ptr)
     ))
+    .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4456,6 +4496,7 @@ fn resources_fallout_audio_apply_settings_from_master_file() {
             Ptr,
         ) -> u32
     ))
+    .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -4477,6 +4518,7 @@ fn resources_bgs_reconstruct_forms_in_file_map_add_form() {
         0x0084_2310,
         resource_management::bgs_reconstruct_forms_in_file_map_add_form(Ptr, u32, u32)
     ))
+    .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .translation_calls_plainly(&[0x0084_1250])
     .control_words(ROUNDING_BY_THREAD)
@@ -4505,6 +4547,7 @@ fn resources_finish_form_entry() {
         0x0084_3c90,
         resource_management::finish_form_entry(Ptr, u32)
     ))
+    .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
@@ -4527,6 +4570,7 @@ fn resources_fallout_audio_update_region_sounds() {
         0x0082_d7c0,
         resource_management::fallout_audio_update_region_sounds()
     ))
+    .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
@@ -4603,6 +4647,7 @@ fn resources_bgs_reconstruct_forms_in_file_map_reconstruct_forms() {
         0x0084_27f0,
         resource_management::bgs_reconstruct_forms_in_file_map_reconstruct_forms(Ptr, u32, u32)
     ))
+    .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
