@@ -249,6 +249,7 @@ fn color_interp_get_channel_posed() {
         words(e, this + COLOR_VALUE, &color);
         vec![this, case.word(2)]
     })
+    .goes_by_address(&[0x004a_4cc0])
     .run()
     .assert_same();
 }
@@ -522,6 +523,7 @@ fn color_interp_update() {
         let value = block(e, 0x10, &[0xdead_beef; 4]);
         vec![this, time.to_bits(), 0, value]
     })
+    .goes_by_address(&[0x004a_4cc0])
     .run()
     .assert_same();
 }

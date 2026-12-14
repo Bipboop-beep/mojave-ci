@@ -382,6 +382,7 @@ fn tes_reset() {
             e.mem.set_u32(tes + 0x90, 0);
             vec![tes, case.word(1), case.word(2)]
         })
+        .goes_by_address(&[0x0046_2290])
         .run()
         .assert_same();
 }
@@ -531,6 +532,7 @@ fn tes_save_world() {
             };
             vec![patterned(e, 0x10), name]
         })
+        .goes_by_address(&[0x00c6_7430])
         .run()
         .assert_same();
 }

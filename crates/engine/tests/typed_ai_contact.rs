@@ -339,6 +339,7 @@ fn contact_listener_casts_a_ray_for_a_collision_box() {
         vec![c.listener, 0, c.hit]
     })
     .goes_by_address(&[0x004a_3970])
+    .goes_by_address(&[0x0052_4ac0])
     .run()
     .assert_same();
 }

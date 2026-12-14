@@ -841,6 +841,7 @@ fn actor_p6_faction_and_contacts() {
     Diff::new(entry!(0x008b_8f20, actor_p6::add_faction_change(Ptr, u32)))
         .on_world(&[Input::Of(&[7, 0])], |w, case| vec![w.actor, case.word(1)])
         .moves_floats()
+        .goes_by_address(&[0x0043_6e10])
         .run()
         .assert_same();
     Diff::new(entry!(0x008b_8f90, actor_p6::controller_contacts(Ptr)))

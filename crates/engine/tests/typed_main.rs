@@ -1450,6 +1450,7 @@ fn main_entry() {
         .goes_by_address(&[0x00a6_2090])
         .goes_by_address(&[0x0046_14e0, 0x0046_50a0])
         .goes_by_address(&[0x004e_0800])
+        .goes_by_address(&[0x004b_7920, 0x004b_8cf0])
         .run()
         .assert_same();
     // The single-instance check ends it early.
@@ -2839,6 +2840,7 @@ fn idle_timer_update() {
                 );
                 vec![e.mem.alloc(0x20)]
             })
+            .goes_by_address(&[0x00c6_6760])
             .run()
             .assert_same();
     }
@@ -3036,6 +3038,7 @@ fn idle_ai_tasks() {
             );
             vec![e.mem.alloc(0x20)]
         })
+        .goes_by_address(&[0x0054_ae30])
         .run()
         .assert_same();
     }
@@ -3073,6 +3076,7 @@ fn idle_process_lists() {
             let this = e.mem.alloc(0x20);
             vec![this]
         })
+        .goes_by_address(&[0x008c_94e0])
         .run()
         .assert_same();
     }
@@ -3320,6 +3324,7 @@ fn idle_frame_update() {
                 );
                 vec![this]
             })
+            .goes_by_address(&[0x0057_ab70, 0x008c_a070, 0x008c_a300])
             .run()
             .assert_same();
     }
@@ -3957,6 +3962,7 @@ fn main_p2_frame_helpers() {
                 e.mem.set_u32(0x011c_3ea4, threads);
                 vec![e.mem.alloc(0x40)]
             })
+            .goes_by_address(&[0x008c_94e0])
             .run()
             .assert_same();
     }
@@ -4131,6 +4137,7 @@ fn main_p2_teardown() {
             vec![e.mem.alloc(0x40), c.word(1)]
         })
         .goes_by_address(&[0x0046_14e0])
+        .goes_by_address(&[0x0054_ca90])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_7730, main_p2::main_init_sky()))
@@ -4991,6 +4998,7 @@ fn main_p2_start_cell() {
             vec![c.word(0), c.word(1), c.word(2)]
         })
         .goes_by_address(&[0x0043_fa80])
+        .goes_by_address(&[0x0054_8230, 0x0054_cfd0])
         .run()
         .assert_same();
 }

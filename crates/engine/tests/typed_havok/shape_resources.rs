@@ -4980,6 +4980,7 @@ fn shape_bhk_ni_tri_strips_shape_build_display_geometry() {
         1 => prepare_build_display_geometry_does_nothing_without_parts(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00c8_11f0])
     .run()
     .assert_same();
 }

@@ -3826,6 +3826,7 @@ fn resources_interior_subblock_map() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_cell_maps_find_or_make_their_children(e, 4))
+    .goes_by_address(&[0x0054_4210])
     .run()
     .assert_same();
 }
@@ -3862,6 +3863,7 @@ fn resources_exterior_subblock_map() {
         1 => prepare_cell_maps_find_or_make_their_children(e, 6),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0054_42c0])
     .run()
     .assert_same();
 }
@@ -3911,6 +3913,7 @@ fn resources_bgs_reconstruct_world_spaces_map_add_cell_form_ov2() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_world_spaces_and_file_maps_add_cell_forms(e, 1))
+    .goes_by_address(&[0x0054_4280, 0x0054_42c0])
     .run()
     .assert_same();
 }
@@ -3929,6 +3932,7 @@ fn resources_bgs_reconstruct_forms_in_file_map_add_cell_form_ov2() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_world_spaces_and_file_maps_add_cell_forms(e, 4))
+    .goes_by_address(&[0x0054_4280, 0x0054_42c0])
     .run()
     .assert_same();
 }
@@ -3997,6 +4001,7 @@ fn resources_bgs_reconstruct_world_spaces_map_add_cell_form() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_world_spaces_and_file_maps_add_cell_forms(e, 0))
+    .goes_by_address(&[0x0054_41b0, 0x0054_4210])
     .run()
     .assert_same();
 }
@@ -4067,6 +4072,7 @@ fn resources_bgs_reconstruct_cell_blocks_map_add_cell_form_ov2() {
         1 => prepare_cell_blocks_maps_add_persistent_forms_to_their_own_map(e, 5),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0054_4280, 0x0054_42c0])
     .run()
     .assert_same();
 }
@@ -4089,6 +4095,7 @@ fn resources_bgs_reconstruct_cell_blocks_map_add_cell_form() {
         3 => prepare_cell_blocks_maps_add_persistent_forms_to_their_own_map(e, 3),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0054_41b0, 0x0054_4210])
     .run()
     .assert_same();
 }
@@ -4133,6 +4140,7 @@ fn resources_bgs_reconstruct_forms_in_file_map_add_cell_form() {
         1 => prepare_world_spaces_and_file_maps_add_cell_forms(e, 3),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0054_41b0, 0x0054_4210])
     .run()
     .assert_same();
 }
@@ -4250,6 +4258,7 @@ fn resources_bgs_reconstruct_forms_in_all_files_map_add_reference_ov2() {
         2 => prepare_add_reference_ov2_and_the_file_of_a_form_id(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0054_4280, 0x0054_42c0])
     .run()
     .assert_same();
 }
@@ -4380,6 +4389,7 @@ fn resources_bgs_reconstruct_forms_in_all_files_map_add_reference() {
         2 => prepare_add_reference_warns_without_a_file(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0054_41b0, 0x0054_4210])
     .run()
     .assert_same();
 }
@@ -4512,6 +4522,7 @@ fn resources_bgs_reconstruct_forms_in_file_map_add_form() {
         9 => prepare_file_map_add_form_places_each_kind(e, 9),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0054_41b0, 0x0054_4210, 0x0054_4280, 0x0054_42c0])
     .run()
     .assert_same();
 }
@@ -4632,6 +4643,7 @@ fn resources_bgs_reconstruct_forms_in_file_map_reconstruct_forms() {
         2 => prepare_reconstruct_forms_stores_and_follows_group_offsets(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0046_7bd0, 0x0047_23a0])
     .run()
     .assert_same();
 }

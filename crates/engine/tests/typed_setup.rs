@@ -1195,6 +1195,7 @@ fn setup_world_frame() {
         ])
         .max_cases(500)
         .setup(world_world)
+        .goes_by_address(&[0x0054_68f0])
         .run()
         .assert_same();
 }
@@ -1244,6 +1245,7 @@ fn setup_world_parts() {
         .goes_by_address(&[0x004e_2190])
         .inputs(&inputs)
         .setup(first_only)
+        .goes_by_address(&[0x0054_68f0])
         .run()
         .assert_same();
 }

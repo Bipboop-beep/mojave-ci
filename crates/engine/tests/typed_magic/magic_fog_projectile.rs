@@ -321,6 +321,7 @@ fn constructor_initialises_the_fog() {
             if with_light { 0x4400 } else { 0 },
         ]
     })
+    .goes_by_address(&[0x0054_8230, 0x0055_32a0])
     .run()
     .assert_same();
 }
@@ -619,6 +620,7 @@ fn controller_setup_asks_the_reference_first() {
             });
             vec![this]
         })
+        .goes_by_address(&[0x004b_5260])
         .run()
         .assert_same();
 }
@@ -866,6 +868,7 @@ fn init_load_game_resolves_the_records() {
         }
         vec![this, 0x77, 3]
     })
+    .goes_by_address(&[0x0054_8230])
     .run()
     .assert_same();
 }
@@ -921,6 +924,7 @@ fn finish_init_load_game_sets_the_filter() {
         }
         vec![this, 0x77, 3]
     })
+    .goes_by_address(&[0x004b_5260])
     .run()
     .assert_same();
 }

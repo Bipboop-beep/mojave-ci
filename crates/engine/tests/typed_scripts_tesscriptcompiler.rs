@@ -594,6 +594,7 @@ fn compile_data_get_variable_resolves_words() {
         };
         vec![d, w]
     })
+    .goes_by_address(&[0x0046_1700])
     .run()
     .assert_same();
 }

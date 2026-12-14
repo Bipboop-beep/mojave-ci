@@ -173,6 +173,7 @@ fn tes_settings_water_height() {
         };
         vec![tes, position, given]
     })
+    .goes_by_address(&[0x0054_7250])
     .run()
     .assert_same();
 }

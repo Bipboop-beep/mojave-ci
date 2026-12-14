@@ -1044,6 +1044,7 @@ fn blackjack_init_casino_data_diff() {
     ])
     .goes_by_address(&[0x0040_8da0, 0x0050_4e00, 0x0050_4e20, 0x0091_4ae0])
     .goes_by_address(&[0x0044_7080])
+    .goes_by_address(&[0x004b_7240])
     .run()
     .assert_same();
 }

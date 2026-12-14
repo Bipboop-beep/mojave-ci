@@ -5784,6 +5784,7 @@ fn patch_hk_version_patch_manager_prepare_patches() {
 6=>prepare_prepare_patches_undoes_the_patches_it_collected_on_the_scratch_world(e),
 _=>unreachable!(),
 })
+       .goes_by_address(&[0x00dc_7d20, 0x00dc_80c0, 0x00dc_8270, 0x00dc_85a0])
        .run().assert_same();
 }
 
@@ -5817,6 +5818,7 @@ fn patch_apply_patches_finally() {
             3 => prepare_apply_patches_finally_stops_on_an_existing_class_and_removes_classes(e, 1),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00dc_73f0, 0x00dc_7600, 0x00dc_7d20])
         .run()
         .assert_same();
 }

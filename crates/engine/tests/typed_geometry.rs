@@ -2501,6 +2501,7 @@ fn pick_geometry() {
         let w = pick_world(e, c);
         vec![w.origin, w.direction, w.pick, w.geometry]
     })
+    .goes_by_address(&[0x004b_3800])
     .run()
     .assert_same();
 }
@@ -2550,6 +2551,7 @@ fn pick_geometry_second_shape() {
         let w = pick_world_second_shape(e, c);
         vec![w.origin, w.direction, w.pick, w.geometry]
     })
+    .goes_by_address(&[0x004b_3800])
     .run()
     .assert_same();
 }
@@ -2575,6 +2577,7 @@ fn pick_strips_and_shape_second_shape() {
                 let w = pick_world_second_shape(e, c);
                 vec![w.origin, w.direction, w.pick, w.geometry]
             })
+            .goes_by_address(&[0x004b_3800])
             .run()
             .assert_same();
     }
@@ -2597,6 +2600,7 @@ fn pick_strips() {
             let w = pick_world(e, c);
             vec![w.origin, w.direction, w.pick, w.geometry]
         })
+        .goes_by_address(&[0x004b_3800])
         .run()
         .assert_same();
 }

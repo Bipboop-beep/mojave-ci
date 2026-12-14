@@ -5217,6 +5217,7 @@ fn character_special_book_menu_load_button_and_text_images() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_images_load_into_their_slots(e))
+    .goes_by_address(&[0x004b_7240])
     .run()
     .assert_same();
 }
@@ -5266,6 +5267,7 @@ fn character_slot_machine_menu_do_idle() {
         12 => prepare_do_idle_closing_settles_the_chips(e, 0),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0048_18e0, 0x0048_21a0])
     .run()
     .assert_same();
 }
@@ -5285,6 +5287,7 @@ fn character_slot_machine_menu_initialize_casino_data() {
         1 => prepare_initialize_casino_data_makes_the_textures_and_models(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0044_7080, 0x004b_7240])
     .run()
     .assert_same();
 }
@@ -5657,6 +5660,7 @@ fn character_special_book_menu_init_book() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_init_book_builds_every_page(e))
+    .goes_by_address(&[0x004b_7660])
     .run()
     .assert_same();
 }
@@ -5687,6 +5691,7 @@ fn character_slot_machine_menu_prepare_3d_elements() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_prepare_3d_elements_builds_the_model(e))
+    .goes_by_address(&[0x0052_4ac0])
     .run()
     .assert_same();
 }
@@ -5786,6 +5791,7 @@ fn character_recolor_hair() {
         2 => prepare_hair_recolour_rebuild_detaches_and_rebuilds_the_head(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0060_62e0, 0x0061_41f0])
     .run()
     .assert_same();
 }

@@ -8199,6 +8199,7 @@ fn coordination_record_better_equipment() {
         1 => prepare_record_better_equipment_records_a_better_weapon(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0064_6060])
     .run()
     .assert_same();
 }

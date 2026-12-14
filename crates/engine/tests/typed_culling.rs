@@ -3063,6 +3063,7 @@ fn billboard_rotate_to_camera() {
         let (n, camera) = rotate_world(e, case);
         vec![n, camera]
     })
+    .goes_by_address(&[0x0053_d1a0])
     .run()
     .assert_same();
 }
@@ -3124,6 +3125,7 @@ fn billboard_camera_frame() {
         let out = e.mem.alloc(0x24);
         vec![camera, at, out, out + 0xc, out + 0x18]
     })
+    .goes_by_address(&[0x0053_d1a0])
     .run()
     .assert_same();
 }
@@ -3526,6 +3528,7 @@ fn plane_through_points() {
         let p2 = if case.word(9) != 0 { p1 } else { point(e, 6) };
         vec![e.mem.alloc(0x10), p0, p1, p2]
     })
+    .goes_by_address(&[0x0053_d1a0])
     .run()
     .assert_same();
 }

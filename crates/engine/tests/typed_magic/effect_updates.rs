@@ -4730,6 +4730,7 @@ fn effects_value_modifier_effect_check_adjust_no_negative_magnitude() {
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
     .setup(|e, c| prepare_check_adjust_keeps_the_value_from_going_negative(e, c.word(0)))
+    .goes_by_address(&[0x005d_1260])
     .run()
     .assert_same();
 }
@@ -4823,6 +4824,7 @@ fn effects_turn_emitters() {
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_emitters_are_turned_half_about_y(e))
+        .goes_by_address(&[0x0043_f850])
         .run()
         .assert_same();
 }
@@ -4997,6 +4999,7 @@ fn effects_magic_item_finished_loading() {
         1 => prepare_default_models_and_animations(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0044_71c0, 0x0044_72a0])
     .run()
     .assert_same();
 }
@@ -5041,6 +5044,7 @@ fn effects_magic_item_preload() {
         13 => prepare_preload_the_last_arm_skips_what_does_not_apply(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0044_4f10, 0x0044_7080, 0x0044_71c0])
     .run()
     .assert_same();
 }
@@ -5102,6 +5106,7 @@ fn effects_magic_shader_hit_effect_magic_shader_hit_effect() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_constructor_builds_the_members_and_loads_the_add_ons(e))
+    .goes_by_address(&[0x0044_7080])
     .run()
     .assert_same();
 }
@@ -5147,6 +5152,7 @@ fn effects_bstempeffectsimpledecal_clip_mesh() {
         7 => prepare_clip_mesh_stops_when_the_decal_is_full(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x004b_3800])
     .run()
     .assert_same();
 }
@@ -5275,6 +5281,7 @@ fn effects_bstempeffectsimpledecal_create_debug_box() {
         6 => prepare_debug_box_in_model_space_hangs_under_the_target(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0044_1130])
     .run()
     .assert_same();
 }
@@ -5330,6 +5337,7 @@ fn effects_bstempeffectsimpledecal_finalize_geometry() {
         12 => prepare_finalize_fails_without_a_shape_or_a_parent(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0044_1130])
     .run()
     .assert_same();
 }
@@ -5352,6 +5360,7 @@ fn effects_magic_shader_hit_effect_init() {
         4 => prepare_init_restarts_the_players_particles_and_attaches_add_ons(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0044_7080, 0x0044_72a0])
     .run()
     .assert_same();
 }

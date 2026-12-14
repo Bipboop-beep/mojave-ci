@@ -1195,6 +1195,7 @@ fn the_three_sequences_call_their_steps_in_order() {
                 vec![]
             })
             .max_cases(4)
+            .goes_by_address(&[0x0047_72f0])
             .run()
             .assert_same();
         Diff::new(entry!(0x008c_7da0, run_008c7790::sequence_2()))
@@ -1562,6 +1563,7 @@ fn contact_hit_checks_the_owner_and_dispatches() {
     .setup(|e, case| contact_world(e, case.word(0)))
     .max_cases(16)
     .goes_by_address(&[0x004a_3970])
+    .goes_by_address(&[0x0052_5340])
     .run()
     .assert_same();
 }
@@ -1608,6 +1610,7 @@ fn arrow_contact_passes_a_flying_arrows_contact() {
         })
         .max_cases(16)
         .goes_by_address(&[0x004a_3970])
+        .goes_by_address(&[0x0052_5340])
         .run()
         .assert_same();
 }
@@ -2245,6 +2248,7 @@ fn arrow_destructor_releases_the_list_force_and_record() {
             e.register(0x0040_1030, |_, _| Ret::default());
             vec![this]
         })
+        .goes_by_address(&[0x004b_5260])
         .run()
         .assert_same();
 }
@@ -2550,6 +2554,7 @@ fn hit_reference_sticks_into_a_reference() {
         e.register(OTHER_SLOTS + 0xf0, |_, _| Ret::default());
         vec![this, body]
     })
+    .goes_by_address(&[0x004b_5260])
     .run()
     .assert_same();
 }
@@ -2660,6 +2665,7 @@ fn apply_collision_dispatches_by_type() {
         });
         vec![this]
     })
+    .goes_by_address(&[0x004b_5260])
     .run()
     .assert_same();
 }
@@ -2774,6 +2780,7 @@ fn hit_bounce_sends_the_bounce_off() {
         let body = slots_object(e, 0x20, OTHER_SLOTS);
         vec![this, body]
     })
+    .goes_by_address(&[0x004b_5260, 0x0052_5340])
     .run()
     .assert_same();
 }
@@ -3334,6 +3341,7 @@ fn hit_ground_record_records_and_casts() {
         vec![this, point, normal]
     })
     .max_cases(16)
+    .goes_by_address(&[0x0052_5340])
     .run()
     .assert_same();
 }
@@ -3624,6 +3632,7 @@ fn hit_target_records_lodges_or_drops_the_arrow() {
         ]
     })
     .goes_by_address(&[0x00c8_06b0, 0x0052_4c40])
+    .goes_by_address(&[0x004b_5260, 0x0052_4ac0, 0x0052_5340])
     .run()
     .assert_same();
 }

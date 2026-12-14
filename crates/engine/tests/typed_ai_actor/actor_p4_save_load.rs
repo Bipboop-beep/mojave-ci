@@ -731,6 +731,7 @@ fn actor_p4_save_load_revert_and_init_loads() {
     .on_world(&[2, 3, 4, 6, 7, 8, 11, 14, 23, 29, 36, 40], |_, w| {
         vec![w.actor, w.flags, 0x33]
     })
+    .goes_by_address(&[0x0054_8230])
     .run()
     .assert_same();
     Diff::new(entry!(

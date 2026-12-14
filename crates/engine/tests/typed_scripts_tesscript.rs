@@ -1805,6 +1805,7 @@ fn scripts_script_load() {
         register_file(e, u32::from(variant == 8));
         vec![this, FILE]
     })
+    .goes_by_address(&[0x0047_2890])
     .run()
     .assert_same();
 }

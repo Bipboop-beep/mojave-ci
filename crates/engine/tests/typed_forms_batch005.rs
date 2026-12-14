@@ -1523,6 +1523,7 @@ fn constructible_object_load() {
         let (this, file) = co_load_world(e, chunks);
         vec![this, file]
     })
+    .goes_by_address(&[0x0047_81e0])
     .run()
     .assert_same();
 }
@@ -1548,6 +1549,7 @@ fn constructible_object_load_of_a_null_object() {
         );
         vec![0, file]
     })
+    .goes_by_address(&[0x0047_81e0])
     .run()
     .assert_same();
 }
@@ -1586,6 +1588,7 @@ fn constructible_object_save() {
             vec![this]
         })
         .goes_by_address(&[0x0048_a520])
+        .goes_by_address(&[0x0047_7f20])
         .run()
         .assert_same();
 }
@@ -3558,6 +3561,7 @@ fn camera_shot_init_camera() {
         let mode = case.word(3);
         vec![this, target, mode]
     })
+    .goes_by_address(&[0x004b_70f0])
     .run()
     .assert_same();
 }

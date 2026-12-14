@@ -6403,6 +6403,7 @@ fn world_bhk_world_deactivate_all_islands() {
         2 => prepare_deactivate_all_islands_with_no_islands_allocates_nothing(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00cb_5420, 0x00cb_55d0])
     .run()
     .assert_same();
 }
@@ -6545,6 +6546,7 @@ fn world_flush_entity_additions() {
         3 => prepare_add_entity_batch_leaves_quiet_owners_asleep_and_needs_a_world(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00cb_6e70])
     .run()
     .assert_same();
 }

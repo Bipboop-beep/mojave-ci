@@ -5758,6 +5758,7 @@ fn motion_solve_bone_axis() {
             16 => prepare_the_look_at_pull_needs_the_byte_and_the_second_record(e, 1),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00cd_a8e0])
         .run()
         .assert_same();
 }
@@ -5783,6 +5784,7 @@ fn motion_adjust_current_target() {
         7 => prepare_the_locals_sit_in_one_aligned_frame_at_the_exe_offsets(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00cd_a180, 0x00cd_a8e0])
     .run()
     .assert_same();
 }
@@ -5929,6 +5931,7 @@ fn motion_add_act_con() {
         3 => prepare_add_act_con_references_a_constraint_or_action_and_adds_it_to_the_list(e, 3),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00c8_0a30])
     .run()
     .assert_same();
 }
@@ -6016,6 +6019,7 @@ fn motion_update_quaternion_target() {
             5 => prepare_the_turn_and_the_axis_sit_in_one_aligned_frame_at_the_exe_offsets(e, 1),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00cd_a8e0])
         .run()
         .assert_same();
 }
@@ -6100,6 +6104,7 @@ fn motion_get_capsule_bone_shape_info() {
             4 => prepare_capsule_bone_shape_info_follows_the_chain_to_slot_0xb4(e, 4),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00c8_02d0])
         .run()
         .assert_same();
 }
@@ -6295,6 +6300,7 @@ fn motion_init_grab_ik() {
             2 => prepare_init_grab_ik_without_the_flag_or_a_skeleton_skips_the_lookups(e, 1),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00cd_d390])
         .run()
         .assert_same();
 }
@@ -6335,6 +6341,7 @@ fn motion_copy_pose_to_3d() {
         3 => prepare_copy_pose_to_3d_reports_a_moved_object_and_forces_the_motion_type(e, 3),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00c8_02d0, 0x00c8_0330])
     .run()
     .assert_same();
 }
@@ -6376,6 +6383,7 @@ fn motion_init_look_ik() {
             4 => prepare_an_existing_share_object_keeps_its_skeleton(e),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00cd_a110, 0x00cd_a340])
         .run()
         .assert_same();
 }
@@ -6618,6 +6626,7 @@ fn motion_collect_collision_nodes() {
        .inputs(&[Input::Of(&[0])])
        .max_calls(4096)
        .setup(|e,_| prepare_collect_collision_nodes_records_the_node_and_the_children_that_have_a_collision_object(e))
+       .goes_by_address(&[0x00c8_02d0])
        .run().assert_same();
 }
 
@@ -6642,6 +6651,7 @@ fn motion_create_skeleton_pose() {
         2 => prepare_create_skeleton_pose_keeps_an_existing_skeleton(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00c8_02d0, 0x00cd_a110])
     .run()
     .assert_same();
 }
@@ -6659,6 +6669,7 @@ fn motion_set_sg_pose_local_space() {
     .setup(|e, _| {
         prepare_set_sg_pose_local_space_composes_flagged_bones_and_stores_the_body_transforms(e)
     })
+    .goes_by_address(&[0x00cd_a690])
     .run()
     .assert_same();
 }
@@ -6744,6 +6755,7 @@ fn motion_init_bone_params() {
             6 => prepare_the_first_record_takes_the_vectors_of_the_extra_object(e, 1),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00cd_a180, 0x00cd_d390])
         .run()
         .assert_same();
 }
@@ -6761,6 +6773,7 @@ fn motion_get_sg_pose_local_space() {
     .setup(|e, _| {
         prepare_get_sg_pose_local_space_converts_the_bodies_and_composes_flagged_children(e)
     })
+    .goes_by_address(&[0x00cd_a340])
     .run()
     .assert_same();
 }
@@ -6875,6 +6888,7 @@ fn motion_init_pose_matching() {
         }
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00cd_d390])
     .run()
     .assert_same();
 }
@@ -6913,6 +6927,7 @@ fn motion_do_foot_ik() {
             5 => prepare_do_foot_ik_limits_the_offset_and_counts_down_the_decay(e, 2),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00cd_a180])
         .run()
         .assert_same();
 }
@@ -7004,6 +7019,7 @@ fn motion_init_foot_ik() {
             5 => prepare_init_foot_ik_stops_without_names_flag_or_record(e, 2),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00c8_02d0, 0x00cd_d390])
         .run()
         .assert_same();
 }
@@ -7030,6 +7046,7 @@ fn motion_initialize_controller() {
         5 => prepare_bhk_ragdoll_controller_init_allocates_the_share_data(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00c8_02d0])
     .run()
     .assert_same();
 }

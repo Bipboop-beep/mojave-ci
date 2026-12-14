@@ -317,6 +317,7 @@ fn start_gives_the_caster_the_negated_magnitude_when_detrimental_or_zero() {
             e.register_double(0x0900_1004, |_, _| ret(0));
             vec![this]
         })
+        .goes_by_address(&[0x005d_1260])
         .run()
         .assert_same();
 }

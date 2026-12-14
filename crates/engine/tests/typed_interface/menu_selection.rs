@@ -6973,6 +6973,7 @@ fn selection_start_choose_back() {
             }
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x0076_4e40])
         .run()
         .assert_same();
 }
@@ -7169,6 +7170,7 @@ fn selection_start_do_click() {
         20 => prepare_a_click_on_the_downloads_placeholder_opens_the_marketplace(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0076_4e40])
     .run()
     .assert_same();
 }

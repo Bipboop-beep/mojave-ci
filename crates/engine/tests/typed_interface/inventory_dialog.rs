@@ -4061,6 +4061,7 @@ fn interaction_list_box_int_synchronize() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_synchronize_numbers_the_unfiltered_items(e))
+    .goes_by_address(&[0x0072_69d0])
     .run()
     .assert_same();
 }
@@ -4195,6 +4196,7 @@ fn interaction_list_box_terminal_menu_item_synchronize() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_synchronize_numbers_the_unfiltered_tiles(e))
+    .goes_by_address(&[0x0072_69d0])
     .run()
     .assert_same();
 }
@@ -4562,6 +4564,7 @@ fn interaction_inventory_menu_is_item_repairable() {
         3 => prepare_repairable_stack_and_group(e, 3),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0047_6b20])
     .run()
     .assert_same();
 }
@@ -4659,6 +4662,7 @@ fn interaction_list_box_int_add_item() {
         3 => prepare_add_item_inserts_sorted_with_a_compare_function(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0072_69d0])
     .run()
     .assert_same();
 }
@@ -4901,6 +4905,7 @@ fn interaction_dialog_menu_create() {
             4 => prepare_create_sets_the_menu_up_and_shows_the_tutorial(e),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x0052_9c90])
         .run()
         .assert_same();
 }

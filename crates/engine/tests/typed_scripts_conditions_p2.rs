@@ -1873,6 +1873,7 @@ fn script_has_flames_condition_function_is_the_translation() {
         set_answer(e, 0x0057_8400, case.word(1));
         vec![reference, 0, 0, result(e)]
     })
+    .goes_by_address(&[0x0057_8400])
     .run()
     .assert_same();
 }

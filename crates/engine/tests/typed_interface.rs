@@ -1773,6 +1773,7 @@ fn interface_create_container_menu_diff() {
         .in_arena(&[Arg::Word, Arg::Word], CALLEES, &[])
         // `TESObjectREFR::GetOwner`, the cell references' (their test runs it).
         .goes_by_address(&[0x0056_7790])
+        .goes_by_address(&[0x0057_85e0])
         .run()
         .assert_same();
 }
@@ -3163,6 +3164,7 @@ fn interface_copy_or_deep_copy_node_diff() {
         .in_arena(&[Arg::Word], CALLEES, &[])
         .goes_by_address(&[0x0045_7ba0])
         .goes_by_address(&[0x004a_d050, 0x004a_d270])
+        .goes_by_address(&[0x004b_5bf0])
         .run()
         .assert_same();
 }
@@ -9932,6 +9934,7 @@ fn stats_menu_do_gamepad_every_key_diff() {
     .goes_by_address(&[0x004e_4430])
     .max_cases(260)
     .max_calls(2000)
+    .goes_by_address(&[0x0057_8870])
     .run()
     .assert_same();
 }
@@ -11612,6 +11615,7 @@ fn map_menu_update_current_page_diff() {
     .goes_by_address(&[0x0054_95f0, 0x0058_6440, 0x005e_8d40])
     .goes_by_address(&[0x0043_8ed0, 0x004e_4430, 0x005e_91d0])
     .goes_by_address(&[0x0095_2d60])
+    .goes_by_address(&[0x0058_6400])
     .run()
     .assert_same();
 }
@@ -12729,6 +12733,7 @@ fn map_menu_update_world_map_diff() {
     .goes_by_address(&[0x0043_8f30, 0x0058_6440])
     .goes_by_address(&[0x0043_8eb0, 0x0043_8ed0, 0x0043_8ef0])
     .goes_by_address(&[0x0095_2d60])
+    .goes_by_address(&[0x0058_6400])
     .run()
     .assert_same();
 }
@@ -12743,6 +12748,7 @@ fn map_menu_update_local_map_diff() {
     .goes_by_address(&[0x0047_7ba0, 0x005e_b7e0])
     .goes_by_address(&[0x0054_95f0])
     .goes_by_address(&[0x0051_7fd0])
+    .goes_by_address(&[0x0055_6870])
     .run()
     .assert_same();
 }
@@ -12886,6 +12892,7 @@ fn map_menu_fn_0079ffb0_diff() {
         0x0051_7fd0,
     ])
     .goes_by_address(&[0x0043_9410])
+    .goes_by_address(&[0x0055_6870, 0x0058_75a0])
     .run()
     .assert_same();
 }
@@ -14270,6 +14277,7 @@ fn barter_menu_fn_0072dc30_diff() {
     .goes_by_address(&[0x0040_1000, 0x004b_71d0, 0x0089_1d70])
     .goes_by_address(&[0x004b_e2d0])
     .max_calls(2000)
+    .goes_by_address(&[0x0046_f310])
     .run()
     .assert_same();
 }
@@ -14502,6 +14510,7 @@ fn barter_menu_complete_transaction_diff() {
     .goes_by_address(&[0x00ec_7d40])
     .max_calls(400)
     .goes_by_address(&[0x004d_5e10])
+    .goes_by_address(&[0x0046_f640])
     .run()
     .assert_same();
 }
@@ -14549,6 +14558,7 @@ fn barter_menu_fn_00730690_diff() {
     .goes_by_address(&[0x00ec_7d40])
     .goes_by_address(&[0x004b_e2d0])
     .goes_by_address(&[0x004b_ddd0])
+    .goes_by_address(&[0x0046_f310])
     .run()
     .assert_same();
 }
@@ -16574,6 +16584,7 @@ fn item_mod_menu_init_item_mod_menu_diff() {
     )
     .goes_by_address(&[0x004b_e060, 0x004b_e2d0])
     .goes_by_address(&[0x004b_ddd0])
+    .goes_by_address(&[0x0047_6b20])
     .run()
     .assert_same();
 }
@@ -17257,6 +17268,7 @@ fn lock_pick_menu_prepare_3d_elements_diff() {
         e.mem.set_u32(0x011d_a24c, arena::object(9));
     })
     .goes_by_address(&[0x0043_fa80])
+    .goes_by_address(&[0x0052_4ac0])
     .run()
     .assert_same();
 }

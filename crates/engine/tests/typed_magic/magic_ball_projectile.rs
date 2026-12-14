@@ -1169,6 +1169,7 @@ fn init_load_game_remakes_the_light() {
         vec![this, 0x77, 3]
     })
     .goes_by_address(&[0x0085_a3d0])
+    .goes_by_address(&[0x0054_8230])
     .run()
     .assert_same();
 }
@@ -1242,6 +1243,7 @@ fn finish_init_load_game_sets_the_collision_filter() {
         e.mem.set_u32(PLAYER, player);
         vec![this, 0x77, 3]
     })
+    .goes_by_address(&[0x004b_5260])
     .run()
     .assert_same();
 }
@@ -1310,6 +1312,7 @@ fn constructor_initialises_fields_and_counts_other_casters() {
             case.word(1),
         ]
     })
+    .goes_by_address(&[0x0054_8230, 0x0055_32a0])
     .run()
     .assert_same();
 }

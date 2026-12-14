@@ -5172,6 +5172,7 @@ fn simulation_set_rigid_body_motion_type() {
         6 => prepare_set_rigid_body_motion_type_from_fixed_merges_with_the_partners(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00cf_f290])
     .run()
     .assert_same();
 }
@@ -5211,6 +5212,7 @@ fn simulation_internal_merge_two_islands() {
         2 => prepare_merging_activates_the_inactive_island_first_when_the_other_is_active(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00cf_f290])
     .run()
     .assert_same();
 }

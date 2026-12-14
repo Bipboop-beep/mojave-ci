@@ -2693,6 +2693,7 @@ fn path_get_node_location() {
         1 => prepare_node_location_by_index(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x005c_3420])
     .run()
     .assert_same();
 }
@@ -2788,6 +2789,7 @@ fn path_get_next_node_location() {
         2 => prepare_next_node_location(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x005c_3420])
     .run()
     .assert_same();
 }
@@ -3140,6 +3142,7 @@ fn path_advance_tether() {
         2 => prepare_tether_advances_or_sits_at_the_path_end(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x005c_3420])
     .run()
     .assert_same();
 }
@@ -3160,6 +3163,7 @@ fn path_update_while_player_waits() {
         2 => prepare_update_while_player_waits_moves_to_the_end(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x005c_3420])
     .run()
     .assert_same();
 }
@@ -3180,6 +3184,7 @@ fn path_move_toward_tether() {
         1 => prepare_move_delta_turned_towards_the_tether(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0052_4ac0])
     .run()
     .assert_same();
 }
@@ -3261,6 +3266,7 @@ fn path_turn_toward_heading() {
         2 => prepare_heading_step_is_limited_by_the_turn_rate(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x005c_3420])
     .run()
     .assert_same();
 }
@@ -3280,6 +3286,7 @@ fn path_set_initial_tether() {
         1 => prepare_tether_placed_at_the_start_distance(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x005c_3420])
     .run()
     .assert_same();
 }
@@ -3341,6 +3348,7 @@ fn path_needs_avoidance() {
         2 => prepare_avoidance_check_needs_a_moving_process(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0055_2470])
     .run()
     .assert_same();
 }

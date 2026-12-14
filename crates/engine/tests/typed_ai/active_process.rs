@@ -11901,6 +11901,7 @@ fn actor_aim_at_target() {
             3 => prepare_aiming_keeps_its_points_at_the_exe_frame_offsets(e),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x0052_57a0])
         .run()
         .assert_same();
 }
@@ -12372,6 +12373,7 @@ fn actor_evaluate_order_acquire_list() {
 9=>prepare_test_high_process_evaluate_order_acquire_list_forced_and_creature_actors(e, 2),
 _=>unreachable!(),
 })
+       .goes_by_address(&[0x0057_85e0])
        .run().assert_same();
 }
 
@@ -12505,6 +12507,7 @@ fn actor_process_flee() {
         5 => prepare_test_high_process_process_flee_arrival_goes_to_the_actor(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x009f_1440, 0x009f_1830])
     .run()
     .assert_same();
 }
@@ -12530,6 +12533,7 @@ fn actor_check_if_there_someone_talk_with() {
         7 => prepare_test_high_process_check_if_there_someone_talk_with_timers(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0064_65f0])
     .run()
     .assert_same();
 }

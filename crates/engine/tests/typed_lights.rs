@@ -3378,6 +3378,7 @@ mod scene_light {
                 vec![l, 0x7777, case.word(13) + 2]
             })
             .goes_by_address(&[0x00aa_13e0])
+            .goes_by_address(&[0x0053_d1a0])
             .run()
             .assert_same();
         }

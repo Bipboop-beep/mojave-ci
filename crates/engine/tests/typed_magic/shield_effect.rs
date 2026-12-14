@@ -205,6 +205,7 @@ fn start_adds_the_magnitude_when_flagged_or_instant() {
             let (this, _) = world(e, c.word(0));
             vec![this]
         })
+        .goes_by_address(&[0x005d_1260])
         .run()
         .assert_same();
 }
@@ -238,6 +239,7 @@ fn finish_takes_the_magnitude_back_when_flagged() {
             let (this, _) = world(e, c.word(0));
             vec![this]
         })
+        .goes_by_address(&[0x005d_1260])
         .run()
         .assert_same();
 }

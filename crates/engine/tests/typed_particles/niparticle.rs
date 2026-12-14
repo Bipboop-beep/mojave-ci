@@ -1950,6 +1950,7 @@ fn vortex_direction_crosses_unless_the_point_is_on_the_axis() {
         let result = e.mem.alloc(12);
         vec![0u32, result, center, axis, point]
     })
+    .goes_by_address(&[0x0053_d1a0])
     .run()
     .assert_same();
 }
@@ -2007,6 +2008,7 @@ fn vortex_update_with_max_distance_pushes_within_the_squared_maximum() {
         let data = vortex_data(e, case.word(0));
         vec![this, TEN, data]
     })
+    .goes_by_address(&[0x0053_d1a0])
     .run()
     .assert_same();
 }
@@ -2035,6 +2037,7 @@ fn vortex_update_without_attenuation_pushes_every_particle_with_time() {
         let data = vortex_data(e, case.word(0));
         vec![this, case.word(2), data]
     })
+    .goes_by_address(&[0x0053_d1a0])
     .run()
     .assert_same();
 }
@@ -2077,6 +2080,7 @@ fn vortex_update_skips_hands_over_or_attenuates() {
             let data = vortex_data(e, case.word(0));
             vec![this, case.word(5), data]
         })
+        .goes_by_address(&[0x0053_d1a0])
         .run()
         .assert_same();
 }

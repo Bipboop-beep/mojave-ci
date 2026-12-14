@@ -1960,6 +1960,7 @@ fn values_path_update() {
             vec![o, c.word(0), 0x1234, out]
         })
         .control_words(&[word])
+        .goes_by_address(&[0x0053_d1a0])
         .run()
         .assert_same();
     });

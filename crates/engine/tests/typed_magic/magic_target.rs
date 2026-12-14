@@ -854,6 +854,7 @@ fn magic_target_update_wear_off() {
         e.mem.set_u32(FOUND_FORM, form);
         vec![this, 0.5f32.to_bits()]
     })
+    .goes_by_address(&[0x0052_9ae0])
     .run()
     .assert_same();
 }
@@ -1193,6 +1194,7 @@ fn magic_target_check_addiction() {
         e.mem.set_u32(FOUND_FORM, form);
         vec![this, if missing == 1 { 0 } else { chem }]
     })
+    .goes_by_address(&[0x0052_99a0])
     .run()
     .assert_same();
 }

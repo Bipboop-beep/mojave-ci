@@ -823,6 +823,7 @@ fn actor_p5_reactions_gun_skill_with_the_o19_seam() {
         e.mem.set_u32(SEAM_ANSWER, case.word(3));
         vec![w.actor, case.word(1)]
     })
+    .goes_by_address(&[0x0064_6910])
     .run()
     .assert_same();
 }

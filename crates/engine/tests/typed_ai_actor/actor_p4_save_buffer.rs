@@ -585,6 +585,7 @@ fn actor_p4_save_buffer_revert() {
             vec![w.actor, w.buffer]
         })
         .goes_by_address(&[0x0057_7330])
+        .goes_by_address(&[0x0057_b520])
         .run()
         .assert_same();
 }

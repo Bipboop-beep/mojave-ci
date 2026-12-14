@@ -379,6 +379,7 @@ fn magic_alchemy_item_save_components() {
             vec![object + 0x30 + c.word(0)]
         })
         .goes_by_address(&[0x0048_a520])
+        .goes_by_address(&[0x0047_7f20])
         .run()
         .assert_same();
 }
@@ -507,6 +508,7 @@ fn magic_alchemy_item_init_item() {
         e.mem.set_u32(FILE, c.word(4) * 0x0300_0800);
         vec![object]
     })
+    .goes_by_address(&[0x0047_8be0])
     .run()
     .assert_same();
 }
@@ -531,6 +533,7 @@ fn magic_alchemy_item_load_chunk() {
         let file = file(e, 4, c.word(1));
         vec![object + 0x30, file, c.word(0)]
     })
+    .goes_by_address(&[0x0047_2890, 0x0047_81e0])
     .run()
     .assert_same();
 }
@@ -563,6 +566,7 @@ fn magic_alchemy_item_load_chunk_of_a_null_object() {
         let file = file(e, 0xbeef, 3);
         vec![0x30, file, c.word(0)]
     })
+    .goes_by_address(&[0x0047_2890, 0x0047_81e0])
     .run()
     .assert_same();
 }
@@ -715,6 +719,7 @@ fn magic_ingredient_item_save_components() {
             vec![ingredient(e) + 0x30 + c.word(0)]
         })
         .goes_by_address(&[0x0048_a520])
+        .goes_by_address(&[0x0047_7f20])
         .run()
         .assert_same();
 }
@@ -749,6 +754,7 @@ fn magic_ingredient_item_init_item() {
             e.mem.set_u32(object + 8, (c.word(0) * 8) | 0x20);
             vec![object]
         })
+        .goes_by_address(&[0x0047_8be0])
         .run()
         .assert_same();
 }

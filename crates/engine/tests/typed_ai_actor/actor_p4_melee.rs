@@ -910,6 +910,7 @@ fn actor_p4_melee_pickup_sound_and_eye_vector() {
     .on_world(&[0, 8, 44], &[Input::Of(&[0, 1])], |_, w, case| {
         vec![w.actor, w.eye, w.eye + 0x10, case.word(1)]
     })
+    .goes_by_address(&[0x0052_4ac0])
     .run()
     .assert_same();
 }
@@ -938,6 +939,7 @@ fn actor_p4_melee_swing() {
             &[],
             |_, w, case| vec![w.actor, case.word(0) >> 5 & 1],
         )
+        .goes_by_address(&[0x004b_5260, 0x0052_4ac0])
         .run()
         .assert_same();
 }

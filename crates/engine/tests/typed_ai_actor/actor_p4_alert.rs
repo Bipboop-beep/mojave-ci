@@ -659,6 +659,7 @@ fn actor_p4_alert_havok_weapon() {
     .on_world(&[0, 2, 3, 8, 10, 16, 24, 26, 30], &[], false, |_, w, _| {
         vec![w.actor]
     })
+    .goes_by_address(&[0x004b_5260])
     .run()
     .assert_same();
     Diff::new(entry!(

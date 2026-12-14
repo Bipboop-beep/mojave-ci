@@ -667,6 +667,7 @@ fn magic_load() {
             let file = plugin_file(e, c.word(0), c.word(1) != 0, SCRIPTS[c.word(2) as usize]);
             vec![this, file]
         })
+        .goes_by_address(&[0x0047_2890])
         .run()
         .assert_same();
 }

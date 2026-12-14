@@ -813,6 +813,7 @@ fn facegen_model_files_clear_body_textures() {
             });
             vec![case.word(0)]
         })
+        .goes_by_address(&[0x0061_47e0])
         .run()
         .assert_same();
 }
@@ -1019,6 +1020,7 @@ fn facegen_model_files_queue_face() {
             vec![npc, 0x0700_0002, 0x0700_0003]
         })
         .max_cases(200)
+        .goes_by_address(&[0x0061_41f0])
         .run()
         .assert_same();
 }

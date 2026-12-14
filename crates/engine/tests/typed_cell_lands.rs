@@ -2650,6 +2650,7 @@ fn tes_object_land_load_reads_the_record() {
         e.mem.set_u32(file + 0xc, u32::from(case.word(0) == 3));
         vec![this, file]
     })
+    .goes_by_address(&[0x0047_2890])
     .run()
     .assert_same();
 }
@@ -2848,6 +2849,7 @@ fn tes_object_land_load_vertices_into_arrays_reads_the_chunks() {
         vec![this]
     })
     .goes_by_address(&[0x0047_39b0])
+    .goes_by_address(&[0x0047_23a0, 0x0047_2890, 0x0047_34d0])
     .run()
     .assert_same();
 }

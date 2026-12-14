@@ -409,6 +409,7 @@ fn actor_p2_items_weapon_condition_effects() {
         }
         vec![w.actor, force]
     })
+    .goes_by_address(&[0x0047_6ec0])
     .run()
     .assert_same();
 }
@@ -505,6 +506,7 @@ fn actor_p2_items_damage_equipment() {
         set(e, PERCENT, health.to_bits());
         vec![w.actor, entry, amount.to_bits(), 0]
     })
+    .goes_by_address(&[0x0047_6ec0])
     .run()
     .assert_same();
 }

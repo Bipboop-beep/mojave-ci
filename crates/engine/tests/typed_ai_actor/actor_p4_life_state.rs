@@ -997,6 +997,7 @@ fn actor_p4_life_state_collision_sound() {
         },
     )
     .max_cases(96)
+    .goes_by_address(&[0x004b_5260])
     .run()
     .assert_same();
 }

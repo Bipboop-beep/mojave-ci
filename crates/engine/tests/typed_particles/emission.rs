@@ -1124,6 +1124,7 @@ fn particles_emit_particles() {
             vec![em, ONE, case.word(0), ages]
         })
         .goes_by_address(&[0x0052_4c40])
+        .goes_by_address(&[0x0052_5340])
         .run()
         .assert_same();
     }
@@ -1543,6 +1544,7 @@ fn particles_mesh_position_velocity() {
         })
         .goes_by_address(&[0x00aa_13e0])
         .goes_by_address(&[0x0052_4c40])
+        .goes_by_address(&[0x0052_5340])
         .run()
         .assert_same();
     }
@@ -1593,6 +1595,7 @@ fn particles_face_emit() {
             vec![m, g, p, v]
         })
         .goes_by_address(&[0x0052_4c40])
+        .goes_by_address(&[0x0052_5340])
         .run()
         .assert_same();
     }
@@ -1729,6 +1732,7 @@ fn particles_edge_emit() {
             vec![m, g, p, v]
         })
         .goes_by_address(&[0x0052_4c40])
+        .goes_by_address(&[0x0052_5340])
         .run()
         .assert_same();
     }

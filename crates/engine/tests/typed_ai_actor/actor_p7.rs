@@ -1028,6 +1028,7 @@ fn actor_p7_crime_against_a_victim_and_its_tests() {
         }
         vec![w.actor, w.other, 0x11, 0x22]
     })
+    .goes_by_address(&[0x0057_85e0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1430,6 +1431,7 @@ fn actor_p7_fake_weapon_hit_sound() {
         }
         vec![w.actor, 0x7f80_0001, 0x4120_0000, 2, 3, 0x10, 1]
     })
+    .goes_by_address(&[0x004b_5260])
     .run()
     .assert_same();
 }

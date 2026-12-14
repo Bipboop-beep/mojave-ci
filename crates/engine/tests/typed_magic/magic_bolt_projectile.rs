@@ -477,6 +477,7 @@ fn constructor_builds_the_bolt() {
         0x0081_3f30,
         0x0055_9450,
     ])
+    .goes_by_address(&[0x0054_8230, 0x0055_32a0])
     .run()
     .assert_same();
 }
@@ -1327,6 +1328,7 @@ fn init_load_game_finds_the_target_and_restarts_the_sound() {
         }
         vec![this, 0x77, 3]
     })
+    .goes_by_address(&[0x0054_8230])
     .run()
     .assert_same();
 }

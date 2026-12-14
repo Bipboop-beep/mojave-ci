@@ -973,6 +973,7 @@ fn step_pending_actions() {
             let w = world(e, case.word(0), case.word(1) != 0);
             vec![w.actor]
         })
+        .goes_by_address(&[0x0052_4db0])
         .run()
         .assert_same();
 }
@@ -1024,6 +1025,7 @@ fn step_update_3d_model() {
         let w = world(e, case.word(0), case.word(1) != 0);
         vec![w.process, w.actor]
     })
+    .goes_by_address(&[0x0061_3fd0])
     .run()
     .assert_same();
 }
@@ -1137,6 +1139,7 @@ fn step_flash_update() {
         let w = world(e, case.word(0), case.word(2) != 0);
         vec![w.flash, case.word(1), w.actor]
     })
+    .goes_by_address(&[0x0057_8060, 0x0057_8170])
     .run()
     .assert_same();
 }
@@ -1191,6 +1194,7 @@ fn step_update_flashes() {
             let w = world(e, case.word(0), false);
             vec![w.lists, case.word(1)]
         })
+        .goes_by_address(&[0x0057_8060, 0x0057_8170])
         .run()
         .assert_same();
     // A signalling NaN frame time reaches `MuzzleFlash::Update` (`009bb080`, a stand-in here: this

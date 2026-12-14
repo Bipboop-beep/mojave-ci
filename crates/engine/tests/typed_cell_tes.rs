@@ -1909,6 +1909,7 @@ fn fn_00453dc0_switches_the_loaded_cell() {
         let pos = position(e, 2048.0, 2048.0);
         vec![this, cell, pos]
     })
+    .goes_by_address(&[0x00c6_a640])
     .run()
     .assert_same();
 }
@@ -2014,6 +2015,7 @@ fn fn_00454450_leaves_the_interior() {
             vec![this, pos]
         })
         .goes_by_address(&[0x00c6_b540])
+        .goes_by_address(&[0x00c6_a640])
         .run()
         .assert_same();
 }

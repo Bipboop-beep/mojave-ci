@@ -553,6 +553,7 @@ fn contact() {
             vec![listener, CONTACT]
         })
         .goes_by_address(&[0x0043_fa80])
+        .goes_by_address(&[0x004b_29b0])
         .run()
         .assert_same();
 }
@@ -911,6 +912,7 @@ fn start_takes_the_interface_reference() {
                 e.mem.set_u32(this + REFERENCE, 0x99);
                 vec![this]
             })
+            .goes_by_address(&[0x005d_1260])
             .run()
             .assert_same();
     }
@@ -996,6 +998,7 @@ fn create_spring_with_and_without_an_object() {
             }
             vec![this]
         })
+        .goes_by_address(&[0x004b_5260])
         .run()
         .assert_same();
 }

@@ -962,6 +962,7 @@ fn actor_p4_ammo_pain_and_ground() {
         actor_ammo::trigger_pain(Ptr<_>, u8, u8)
     ))
     .check(pain_check())
+    .goes_by_address(&[0x0052_99a0])
     .run()
     .assert_same();
     Diff::new(entry!(0x008a_7f40, actor_ammo::set_pain_timer(Ptr<_>, f32)))

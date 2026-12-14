@@ -1463,6 +1463,7 @@ fn process_update_process_lists() {
             vec![lists]
         })
         .goes_by_address(NATIVES_BY_ADDRESS)
+        .goes_by_address(&[0x0047_72f0])
         .run()
         .assert_same();
 }
@@ -1607,6 +1608,7 @@ fn process_update_crimes() {
             e.mem.set_u32(lists + 0x103b0, case.word(1));
             vec![lists]
         })
+        .goes_by_address(&[0x009e_b8a0, 0x009e_ba30])
         .run()
         .assert_same();
 }

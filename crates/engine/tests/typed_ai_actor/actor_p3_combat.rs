@@ -132,6 +132,7 @@ fn actor_p3_kill_and_resurrect() {
         actor_p3::actor_kill(Ptr<Actor>, Ptr<Actor>, f32)
     ))
     .in_world(0x0089_d900, &[Arg::This, Arg::Ptr, Arg::Float])
+    .goes_by_address(&[0x0055_32a0])
     .run()
     .assert_same();
     Diff::new(entry!(0x0089_f580, actor_p3::fn_0089f580(Ptr<Actor>)))
@@ -268,6 +269,7 @@ fn actor_p3_life_state() {
     Diff::new(entry!(0x008a_1a40, actor_p3::fn_008a1a40(Ptr<Actor>, u32)))
         .in_world(0x008a_1a40, &[Arg::This, Arg::Word])
         .control_words(&[MAIN_THREAD])
+        .goes_by_address(&[0x0057_b520])
         .run()
         .assert_same();
     Diff::new(entry!(

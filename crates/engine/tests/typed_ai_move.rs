@@ -1031,6 +1031,7 @@ fn move_mobile_object() {
         vec![w.actor, case.word(1), w.input, case.word(2)]
     })
     .goes_by_address(NATIVES_BY_ADDRESS)
+    .goes_by_address(&[0x0052_4ac0])
     .run()
     .assert_same();
 }
@@ -1059,6 +1060,7 @@ fn move_actor() {
         vec![w.actor, case.word(1), w.input, case.word(2)]
     })
     .goes_by_address(NATIVES_BY_ADDRESS)
+    .goes_by_address(&[0x0052_4ac0])
     .run()
     .assert_same();
 }
@@ -1083,6 +1085,7 @@ fn move_step() {
             vec![w.actor, case.word(1), 0]
         })
         .goes_by_address(&[0x00cb_8fe0])
+        .goes_by_address(&[0x0052_4ac0, 0x0055_32a0, 0x00c8_04d0])
         .run()
         .assert_same();
 }
@@ -1647,6 +1650,7 @@ fn move_pass_with_the_step_in_its_slot() {
         vec![0x55, case.word(1), case.word(2), 0]
     })
     .goes_by_address(&[0x00cb_8fe0, 0x0047_6b70, 0x0084_d030, 0x0040_3e20])
+    .goes_by_address(&[0x0055_32a0, 0x00c8_04d0])
     .run()
     .assert_same();
 }

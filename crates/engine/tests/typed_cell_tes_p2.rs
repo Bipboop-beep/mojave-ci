@@ -779,6 +779,7 @@ fn tes_pick_runs_the_cell_pick() {
             vec![this, pick_data]
         })
         .goes_by_address(&[0x0045_43c0, 0x004b_5a80, 0x0055_9450, 0x00c6_6fb0])
+        .goes_by_address(&[0x00c6_6fd0])
         .run()
         .assert_same();
 }
@@ -842,6 +843,7 @@ fn tes_pick_ov2_chooses_the_pick() {
         vec![this, pick, case.word(1)]
     })
     .goes_by_address(&[0x0045_43c0, 0x004b_5a80, 0x00c6_6fb0])
+    .goes_by_address(&[0x00c6_6fd0])
     .run()
     .assert_same();
 }

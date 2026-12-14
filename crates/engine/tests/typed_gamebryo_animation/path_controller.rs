@@ -521,6 +521,7 @@ fn path_controller_calc_ref_frame() {
         let matrix = block(e, 0x24, &[0x6666_6666; 9]);
         vec![this, c.word(1), c.word(2), c.word(3), matrix]
     })
+    .goes_by_address(&[0x0053_d1a0])
     .run()
     .assert_same();
 }
@@ -974,6 +975,7 @@ fn path_controller_update() {
             let update = block(e, 4, &[c.word(0)]);
             vec![this, update]
         })
+        .goes_by_address(&[0x0053_d1a0])
         .run()
         .assert_same();
 }

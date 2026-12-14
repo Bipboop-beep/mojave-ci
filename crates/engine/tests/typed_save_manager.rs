@@ -1242,6 +1242,7 @@ fn save_00851b40() {
         vec![e.mem.alloc(4), buffer]
     })
     .goes_by_address(MANAGER_BY_ADDRESS)
+    .goes_by_address(&[0x0057_8870])
     .run()
     .assert_same();
 }

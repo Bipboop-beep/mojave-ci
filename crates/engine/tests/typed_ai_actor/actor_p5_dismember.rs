@@ -682,6 +682,7 @@ fn actor_p5_dismember_ray_and_node() {
     })
     .control_words(&[OTHER_THREADS])
     .goes_by_address(&[0x00c8_06b0])
+    .goes_by_address(&[0x0052_5340])
     .run()
     .assert_same();
     Diff::new(entry!(

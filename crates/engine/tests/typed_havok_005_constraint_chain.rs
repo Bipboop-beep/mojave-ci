@@ -320,6 +320,7 @@ mod constraint_chain {
                     vec![this, world]
                 }
             })
+            .goes_by_address(&[0x00c6_b320])
             .run()
             .assert_same();
     }
@@ -345,6 +346,7 @@ mod constraint_chain {
                 e.register(WORLD_REMOVE, |_, _| answer(1));
                 vec![this]
             })
+            .goes_by_address(&[0x00c6_8d50])
             .run()
             .assert_same();
     }
