@@ -57,10 +57,11 @@ const TIMER: u32 = 0x011f_6394;
 const CURRENT_OBJECT: u32 = 0x011d_f1a8;
 const TASKS_ENABLED: u32 = 0x011d_fa19;
 const TASKS_SECOND_FLAG: u32 = 0x011d_fa18;
+const PROCESS_ACTOR_LIST: u32 = 0x011e_0f00;
 /// The C runtime's `__sse2_available` (`_ftol2`'s SSE2 path).
 const SSE2_AVAILABLE: u32 = 0x0127_0a6c;
 
-const PAGES: [u32; 18] = [
+const PAGES: [u32; 19] = [
     0x0101_1000,
     0x0101_2000,
     0x0101_6000,
@@ -75,6 +76,7 @@ const PAGES: [u32; 18] = [
     0x011d_d000,
     0x011d_e000,
     0x011d_f000,
+    0x011e_0000,
     0x011f_2000,
     0x011f_4000,
     0x011f_6000,
@@ -421,6 +423,11 @@ fn world(e: &mut Engine, seed: u32, full: bool) -> World {
     };
     e.mem.set_u32(actor + 0x68, w);
 
+    e.mem.set_u32(PROCESS_ACTOR_LIST, actor);
+    let player_node = e.mem.alloc(8);
+    e.mem.set_u32(player_node, player);
+    e.mem.set_u32(PROCESS_ACTOR_LIST + 4, player_node);
+
     let kind = b.pick(&[0, 1, 2]);
     let received = b.pick(&[0, 1, 1]);
     let receive = b.func(e, move |e, a| {
@@ -652,7 +659,7 @@ fn doubles(e: &mut Engine, b: &mut Builder, w: World, cells: [u32; 2], node: u32
         e.register_double(at, this);
     }
 
-    for at in [0x0040_1000, 0x00aa_13e0] {
+    for at in [0x0040_1000, 0x00aa_1070, 0x00aa_13e0] {
         e.register_double(at, |e, a| ret(e.mem.alloc(a[0])));
     }
     e.register_double(0x0067_0b90, |e, _| ret(e.mem.alloc(0x80)));
@@ -917,6 +924,13 @@ const BY_ADDRESS: &[u32] = &[
     0x0043_7bf0,
     0x004b_13c0,
     0x0087_a730,
+    0x004b_4500,
+    0x0084_d030,
+    0x0040_3e20,
+    0x0045_7910,
+    0x0069_ef80,
+    0x0076_b610,
+    0x0084_54f0,
 ];
 
 /// The common part of every Diff here, and the worlds it runs over: the seed first, then the other
