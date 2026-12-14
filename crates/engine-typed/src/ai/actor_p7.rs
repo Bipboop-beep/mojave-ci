@@ -113,9 +113,6 @@ const LEVEL_TOWARD_ACTOR: u32 = 0x008a_8230;
 /// (`009ec810`, `009ec830`) and the alarm package's constructor (`009ec670`, 0x88 bytes).
 const CRIME_CONSTRUCTOR: u32 = 0x009e_b500;
 const CRIME_ADD_WITNESS: u32 = 0x009e_b9c0;
-const CRIME_HAS_WITNESS: u32 = 0x009e_c810;
-const CRIME_APPEND_WITNESS: u32 = 0x009e_c830;
-const ALARM_PACKAGE_CONSTRUCTOR: u32 = 0x009e_c670;
 /// `FleePackage::AddAvoidedRef` (Xbox PDB) and the log line (`00703c00`, `cdecl`) with `_sprintf`.
 const FLEE_PACKAGE_ADD_AVOIDED_REF: u32 = 0x009f_1310;
 const LOG_MESSAGE: u32 = 0x0070_3c00;

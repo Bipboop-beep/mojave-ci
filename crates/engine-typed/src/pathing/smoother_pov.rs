@@ -3559,7 +3559,6 @@ const NODE_MAP_CTOR: u32 = 0x006b_3de0;
 const QUEUE_CTOR: u32 = 0x006b_9470;
 const MAP_DTOR: u32 = 0x0048_3710;
 const QUEUE_REMOVE: u32 = 0x006a_1fb0;
-const BUCKET_INDEX: u32 = 0x0099_6840;
 const NODE_HEAP_ALLOC: u32 = 0x006a_1f90;
 const PARENT_LINK_CTOR: u32 = 0x006b_1d80;
 const ARRAY_INIT: u32 = 0x006b_3eb0;

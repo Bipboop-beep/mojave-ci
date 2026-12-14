@@ -997,11 +997,8 @@ fn add_choice(e: &mut Engine, data: u32, target: u32, procedure: u32) {
                 &engine_core::args![item, Ptr::<()>::new(target), procedure, 1u32],
             )
             .ptr();
-        e.call(
-            0x009f_6340,
-            &args![Ptr::new(data + POTENTIAL_TARGETS), item],
-        )
-        .u32();
+        e.call(0x009f_6340, &args![data + POTENTIAL_TARGETS, item])
+            .u32();
     });
 }
 

@@ -45,9 +45,6 @@ const PACKAGE_IS_NEVER_TO_RUN: u32 = 0x0067_4e40;
 const PACKAGE_SET_IS_CREATED: u32 = 0x0067_4d70;
 /// The add at the head of a `BSSimpleList` of the word at an address (`thiscall(list, &word)`).
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
-/// What the crime list's remover runs on each crime with its word (`thiscall(crime, word)`), the
-/// list's node free and its scalar deleting destructor.
-const CRIME_REMOVE_ENTRY: u32 = 0x009e_ba00;
 /// `BSSimpleList::Remove` of the item equal to the word at an address (`thiscall(list, &word)`).
 const SIMPLE_LIST_REMOVE_VALUE: u32 = 0x0090_5330;
 /// A package's type (`0041ca90`'s signed byte at +0x20) and its time stamp (+0x38, `0041d8a0`).

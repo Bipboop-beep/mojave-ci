@@ -686,7 +686,7 @@ pub fn fn_00995ef0(e: &mut Engine, this: Ptr, parent: u32, node: Ptr) {
         while j < typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, children)) {
             let slot = e.call(ARRAY_AT, &args![children, j]).u32();
             let child = e.mem.u32(slot);
-            e.call(0x0099_5ef0, &args![this, node_item, Ptr::new(child)]);
+            e.call(0x0099_5ef0, &args![this, node_item, child]);
             j = j.wrapping_add(1);
         }
         e.call(0x0099_66f0, &engine_core::args![children]);

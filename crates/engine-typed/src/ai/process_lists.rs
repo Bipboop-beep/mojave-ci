@@ -1721,7 +1721,6 @@ pub fn player_flag(e: &mut Engine, this: Ptr) -> u8 {
 /// list members, the task manager, the lock, the lip manager and the movement semaphore.
 const PROCESS_ARRAY_CONSTRUCT: u32 = 0x0096_a850;
 const ARRAY_ADD_ACTOR: u32 = 0x0096_a970;
-const TASK_MANAGER_CONSTRUCT: u32 = 0x008c_9330;
 const QUERY_PERFORMANCE_FREQUENCY: u32 = 0x00fd_f0a4;
 const PERFORMANCE_FREQUENCY: u32 = 0x011e_0e20;
 const LIST_REMOVE: u32 = 0x0090_5330;
@@ -3146,8 +3145,6 @@ const ALARM_DISTANCE_SETTING: u32 = 0x011c_dbec;
 const LOCATION_OF: u32 = 0x0056_8e50;
 const WORLD_SPACE: u32 = 0x0057_5d70;
 const LIST_SORT: u32 = 0x0083_fd60;
-const IS_CRIME_IN_LIST: u32 = 0x009e_c810;
-const REMOVE_CRIME: u32 = 0x009e_c850;
 
 /// Whether `actor` is within the alarm distance of `reference`: `005723b0` (the distance
 /// between two references) is not above the integer setting.
@@ -6100,11 +6097,8 @@ pub fn fn_00974e90(e: &mut Engine, this: Ptr, kind: u32, test: u32) -> bool {
 
 const BUFFER_START_VARIABLE_SIZED_VALUE: u32 = 0x0086_5f20;
 const BUFFER_LOAD_VARIABLE_SIZED_VALUE: u32 = 0x0086_4a60;
-/// Crime save, load, constructor and the load's second pass.
-const CRIME_SAVE_GAME: u32 = 0x009e_bfe0;
-const CRIME_LOAD_GAME: u32 = 0x009e_c1a0;
+/// Crime constructor.
 const CRIME_CONSTRUCT: u32 = 0x009e_b420;
-const CRIME_LOAD_FIXUP: u32 = 0x009e_c400;
 const CELL_ADD_REFERENCE: u32 = 0x0054_8230;
 
 // Typed from 00974fc0

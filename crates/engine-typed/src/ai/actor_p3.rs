@@ -3287,8 +3287,6 @@ pub fn actor_initiate_surface_package(e: &mut Engine, this: Ptr<Actor>) {
 /// Process virtual slot `0x25c` (a `float`).
 const PROCESS_SLOT_25C: u32 = 0x25c;
 
-/// `FleePackage::FleePackage` (this, avoided reference, 0, 0).
-const FLEE_PACKAGE_CONSTRUCT: u32 = 0x009f_0e00;
 /// `FleePackage::AddAvoidedRef`.
 const FLEE_PACKAGE_ADD_AVOIDED_REF: u32 = 0x009f_1310;
 /// Process virtual slots used by `fn_00897de0`: `0xe4` returns a `float`,

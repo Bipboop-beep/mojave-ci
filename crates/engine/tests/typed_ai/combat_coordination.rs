@@ -815,6 +815,7 @@ const COORDINATION_CALLS: &[u32] = &[
     0x0040_6d00,
     0x0040_77c0,
     0x0040_8d60,
+    0x0040_9140,
     0x0040_ebd0,
     0x0040_fbe0,
     0x0040_fc90,
@@ -982,6 +983,7 @@ const COORDINATION_CALLS: &[u32] = &[
     0x006e_6da0,
     0x006e_bf30,
     0x006e_cd40,
+    0x006f_2290,
     0x006f_31f0,
     0x006f_4ed0,
     0x0070_31c0,
@@ -1001,10 +1003,13 @@ const COORDINATION_CALLS: &[u32] = &[
     0x0082_6b40,
     0x0082_6b90,
     0x0084_54f0,
+    0x0084_b5c0,
     0x0084_d030,
     0x0084_e3a0,
     0x0085_79b0,
     0x0085_79e0,
+    0x0085_7a10,
+    0x0086_2110,
     0x0086_48a0,
     0x0086_48e0,
     0x0086_4980,
@@ -3834,10 +3839,12 @@ fn prepare_search_area_moves_when_the_radius_or_the_center_changed_enough(
 }
 
 fn prepare_a_node_chain_becomes_two_arrays_back_to_front(e: &mut Engine, stage: u32) -> Vec<u32> {
+    array_doubles(e);
     let nodes_array = e.mem.alloc(0x40);
     let links_array = e.mem.alloc(0x40);
+    e.call(SIMPLE_ARRAY_INIT, &args![nodes_array, 0u32, 0u32]);
+    e.call(SIMPLE_ARRAY_INIT, &args![links_array, 0u32, 0u32]);
     e.register_double(ARRAY_SET_SIZE, |_, _| Ret::default());
-    e.register_double(ARRAY_ELEMENT, |_, a| (a[0] + 4 * a[1]).into_ret());
 
     let chain: Vec<u32> = (0..3).map(|_| e.mem.alloc(0x14)).collect();
     for (index, node) in chain.iter().enumerate() {
@@ -3855,8 +3862,12 @@ fn prepare_a_node_chain_becomes_two_arrays_back_to_front(e: &mut Engine, stage: 
         &args![0u32, chain[0], nodes_array, links_array],
     );
 
-    let _nodes: Vec<u32> = (0..3).map(|i| e.mem.u32(nodes_array + 4 * i)).collect();
-    let _links: Vec<u32> = (0..2).map(|i| e.mem.u32(links_array + 4 * i)).collect();
+    let _nodes: Vec<u32> = (0..3)
+        .map(|i| e.mem.u32(e.mem.u32(nodes_array + ARRAY_BUFFER) + 4 * i))
+        .collect();
+    let _links: Vec<u32> = (0..2)
+        .map(|i| e.mem.u32(e.mem.u32(links_array + ARRAY_BUFFER) + 4 * i))
+        .collect();
 
     args![0u32, 0u32, nodes_array, links_array].to_vec()
 }
@@ -6370,7 +6381,6 @@ fn prepare_h16_seam_decides_the_applicable_test_variant_0(e: &mut Engine, stage:
 
     let c = connections(e, true, &[(3, 0x30, 0x300)]);
     entry_answer(e, 0);
-    e.on_site(SiteSlot::new(Owner::Jip, 0x0099_51b3), at_h16);
     e.set_jip_patches(word);
     H16.with(|s| *s.borrow_mut() = (Vec::new(), answer));
     if stage == 1 {
@@ -6387,7 +6397,6 @@ fn prepare_h16_seam_decides_the_applicable_test_variant_0(e: &mut Engine, stage:
 
     let c = connections(e, true, &[(3, 0x30, 0x300)]);
     entry_answer(e, 0);
-    e.on_site(SiteSlot::new(Owner::Jip, 0x0099_51b3), at_h16);
     e.set_jip_patches(word);
     H16.with(|s| *s.borrow_mut() = (Vec::new(), answer));
     if stage == 2 {
@@ -6404,7 +6413,6 @@ fn prepare_h16_seam_decides_the_applicable_test_variant_0(e: &mut Engine, stage:
 
     let c = connections(e, true, &[(3, 0x30, 0x300)]);
     entry_answer(e, 0);
-    e.on_site(SiteSlot::new(Owner::Jip, 0x0099_51b3), at_h16);
     e.set_jip_patches(word);
     H16.with(|s| *s.borrow_mut() = (Vec::new(), answer));
     args![c.planner, c.node, c.out].to_vec()
@@ -6441,7 +6449,6 @@ fn prepare_h16_seam_decides_the_applicable_test_variant_1(e: &mut Engine, stage:
 
     let c = connections(e, true, &[(3, 0x30, 0x300)]);
     entry_answer(e, 0);
-    e.on_site(SiteSlot::new(Owner::Jip, 0x0099_51b3), at_h16);
     e.set_jip_patches(word);
     H16.with(|s| *s.borrow_mut() = (Vec::new(), answer));
     if stage == 1 {
@@ -6458,7 +6465,6 @@ fn prepare_h16_seam_decides_the_applicable_test_variant_1(e: &mut Engine, stage:
 
     let c = connections(e, true, &[(3, 0x30, 0x300)]);
     entry_answer(e, 0);
-    e.on_site(SiteSlot::new(Owner::Jip, 0x0099_51b3), at_h16);
     e.set_jip_patches(word);
     H16.with(|s| *s.borrow_mut() = (Vec::new(), answer));
     if stage == 2 {
@@ -6475,7 +6481,6 @@ fn prepare_h16_seam_decides_the_applicable_test_variant_1(e: &mut Engine, stage:
 
     let c = connections(e, true, &[(3, 0x30, 0x300)]);
     entry_answer(e, 0);
-    e.on_site(SiteSlot::new(Owner::Jip, 0x0099_51b3), at_h16);
     e.set_jip_patches(word);
     H16.with(|s| *s.borrow_mut() = (Vec::new(), answer));
     args![c.planner, c.node, c.out].to_vec()
@@ -6512,7 +6517,6 @@ fn prepare_h16_seam_decides_the_applicable_test_variant_2(e: &mut Engine, stage:
 
     let c = connections(e, true, &[(3, 0x30, 0x300)]);
     entry_answer(e, 0);
-    e.on_site(SiteSlot::new(Owner::Jip, 0x0099_51b3), at_h16);
     e.set_jip_patches(word);
     H16.with(|s| *s.borrow_mut() = (Vec::new(), answer));
     if stage == 1 {
@@ -6529,7 +6533,6 @@ fn prepare_h16_seam_decides_the_applicable_test_variant_2(e: &mut Engine, stage:
 
     let c = connections(e, true, &[(3, 0x30, 0x300)]);
     entry_answer(e, 0);
-    e.on_site(SiteSlot::new(Owner::Jip, 0x0099_51b3), at_h16);
     e.set_jip_patches(word);
     H16.with(|s| *s.borrow_mut() = (Vec::new(), answer));
     if stage == 2 {
@@ -6546,7 +6549,6 @@ fn prepare_h16_seam_decides_the_applicable_test_variant_2(e: &mut Engine, stage:
 
     let c = connections(e, true, &[(3, 0x30, 0x300)]);
     entry_answer(e, 0);
-    e.on_site(SiteSlot::new(Owner::Jip, 0x0099_51b3), at_h16);
     e.set_jip_patches(word);
     H16.with(|s| *s.borrow_mut() = (Vec::new(), answer));
     args![c.planner, c.node, c.out].to_vec()
@@ -6583,7 +6585,6 @@ fn prepare_h16_seam_decides_the_applicable_test_variant_3(e: &mut Engine, stage:
 
     let c = connections(e, true, &[(3, 0x30, 0x300)]);
     entry_answer(e, 0);
-    e.on_site(SiteSlot::new(Owner::Jip, 0x0099_51b3), at_h16);
     e.set_jip_patches(word);
     H16.with(|s| *s.borrow_mut() = (Vec::new(), answer));
     if stage == 1 {
@@ -6600,7 +6601,6 @@ fn prepare_h16_seam_decides_the_applicable_test_variant_3(e: &mut Engine, stage:
 
     let c = connections(e, true, &[(3, 0x30, 0x300)]);
     entry_answer(e, 0);
-    e.on_site(SiteSlot::new(Owner::Jip, 0x0099_51b3), at_h16);
     e.set_jip_patches(word);
     H16.with(|s| *s.borrow_mut() = (Vec::new(), answer));
     if stage == 2 {
@@ -6617,7 +6617,6 @@ fn prepare_h16_seam_decides_the_applicable_test_variant_3(e: &mut Engine, stage:
 
     let c = connections(e, true, &[(3, 0x30, 0x300)]);
     entry_answer(e, 0);
-    e.on_site(SiteSlot::new(Owner::Jip, 0x0099_51b3), at_h16);
     e.set_jip_patches(word);
     H16.with(|s| *s.borrow_mut() = (Vec::new(), answer));
     args![c.planner, c.node, c.out].to_vec()
@@ -8054,7 +8053,7 @@ fn coordination_ai_task_manager_process() {
         combat_coordination::ai_task_manager_process(Ptr)
     ))
     .goes_by_address(COORDINATION_CALLS)
-    .translation_calls_plainly(&[0x008c_8240, 0x008c_a010, 0x008c_a040])
+    .translation_calls_plainly(&[0x008c_8240, 0x008c_9ae0, 0x008c_a010, 0x008c_a040])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
