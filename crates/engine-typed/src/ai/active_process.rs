@@ -2800,7 +2800,7 @@ fn aim_in_frame(
             crate::pathing::point::length_squared(e, crate::word_as(offset))
         );
         let within = f64::from(reach) * f64::from(reach) < f64::from(squared);
-        engine_core::typed_call!(super::FAMILY, 0x008b_b650, super::actor_p6::set_iron_sights(e, crate::word_as(attacker), crate::word_as(within as u32), 0u8, 0u8); words attacker, within as u32, 0u32, 0u32);
+        engine_core::typed_call!(super::FAMILY, 0x008b_b650, super::actor_p6::set_iron_sights(e, crate::word_as(attacker), crate::word_as(u32::from(within)), 0u8, 0u8); words attacker, u32::from(within), 0u32, 0u32);
         let arc = e.global::<f32>(0x0108_8250);
         engine_core::typed_call!(
             super::FAMILY,
@@ -18458,7 +18458,7 @@ pub fn process_wander(
                         SPRINTF_FUNCTION,
                         &args![buffer, WANDERING_FORMAT, name, x, y],
                     );
-                    typed_call!(crate::interface::FAMILY,0x0070_3c00,crate::interface::interface_cpp::print_formatted(e,buffer.addr(),&[]);words buffer);
+                    typed_call!(crate::interface::FAMILY, 0x0070_3c00, crate::interface::interface_cpp::fn_00703c00(e, &args![buffer]); words buffer);
                 });
             }
         });
@@ -20475,7 +20475,7 @@ pub fn wander_one_hour(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, _unus
                         SPRINTF_FUNCTION,
                         &args![buffer, WANDERING_FORMAT, name, x, y],
                     );
-                    typed_call!(crate::interface::FAMILY,0x0070_3c00,crate::interface::interface_cpp::print_formatted(e,buffer.addr(),&[]);words buffer);
+                    typed_call!(crate::interface::FAMILY, 0x0070_3c00, crate::interface::interface_cpp::fn_00703c00(e, &args![buffer]); words buffer);
                 });
             }
         });
@@ -23746,7 +23746,7 @@ pub fn initialize_loaded_process(e: &mut Engine, this: Ptr, buffer: u32) {
     while node != 0 {
         let entry = list_item(e, node);
         if entry != 0 {
-            engine_core::typed_call!(super::FAMILY, 0x008d_74a0, super::components::highprocess_update_offset(e, crate::word_as(entry)); words entry, buffer);
+            engine_core::typed_call!(super::FAMILY, 0x008d_74a0, super::components::highprocess_update_offset(e, crate::word_as(entry)); words entry; unused buffer);
         }
         node = list_next(e, node);
     }
@@ -23756,7 +23756,7 @@ pub fn initialize_loaded_process(e: &mut Engine, this: Ptr, buffer: u32) {
     resolve_detection_list(e, who_detects_me);
     let event = e.mem.u32(base + 0x3dc);
     if event != 0 {
-        engine_core::typed_call!(super::FAMILY, 0x008d_7340, super::components::tes_object_refr_update_offset(e, crate::word_as(event)); words event, buffer);
+        engine_core::typed_call!(super::FAMILY, 0x008d_7340, super::components::tes_object_refr_update_offset(e, crate::word_as(event)); words event; unused buffer);
     }
     if e.mem.u32(base + 0x2e4) != 0 && actor != 0 && actor != e.mem.u32(PLAYER) {
         let has_3d = e.vcall(actor, REFERENCE_SLOT_GET_3D, &args![]).u32();
@@ -24181,7 +24181,7 @@ pub fn evaluate_detection_pair(
                 if engine_core::typed_call!(super::FAMILY, 0x008b_06d0, super::actor_reactions::should_attack_actor(e, crate::word_as(other), crate::word_as(actor), false, crate::word_as(result), false); words other, actor, 0u32, result, 0u32)
                 {
                     let scaled = f64::from(strength) / f64::from(own_strength);
-                    let roll_input = truncate_float(trigger) as u32 & 0xff;
+                    let roll_input = crate::word_as::<u32>(truncate_float(trigger)) & 0xff;
                     let roll = engine_core::typed_call!(crate::forms::FAMILY, 0x0047_eeb0, crate::forms::ai_form::copied_setting(e, crate::word_as(roll_input)); registers roll_input).f64();
                     if roll > scaled {
                         list_append(e, base + AVOID_ACTOR_LIST, other);
@@ -24687,7 +24687,7 @@ pub fn process_use_idle_marker(e: &mut Engine, this: Ptr, actor: u32, marker: u3
                 )
                 .u32();
         }
-        e.vcall(base, 0x350, &args![actor, steps, outside as u32]);
+        e.vcall(base, 0x350, &args![actor, steps, u32::from(outside)]);
         return;
     }
     let limit_height = e.global::<f32>(0x0101_6410);
