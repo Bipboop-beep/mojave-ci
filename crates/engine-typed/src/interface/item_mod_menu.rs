@@ -69,7 +69,6 @@ const LAST_ROW: u32 = 0x011d_9fd0;
 const MENU_DESTRUCTOR: u32 = 0x00a1_c520;
 /// `ItemChange`'s object (`0044ddc0` is done in place), `GetWorn`, `SetIsModding` and
 /// `RemoveIsModding`.
-const ITEM_SET_IS_MODDING: u32 = 0x004b_db40;
 /// `GetObjectInList` (`this`, object, flag, flag); `GetInventoryChanges` is above.
 const GET_OBJECT_IN_LIST: u32 = 0x004b_fba0;
 /// The health rounding `00476b20` (cdecl float) and the damage rounding `004bd510`
@@ -83,9 +82,7 @@ const CALC_ARMOR_RATING: u32 = 0x0064_6360;
 const SET_FOCUS_TARGET: u32 = 0x0071_5860;
 /// The `100.0` double.
 const FULL_HEALTH: u32 = 0x0101_7a40;
-/// The effect of a slot's mod (`004bd880`, slot) and `TESObjectWEAP::GetModEffectValue`
-/// (this, effect, flag; ST0).
-const WEAPON_MOD_EFFECT: u32 = 0x004b_d880;
+/// `TESObjectWEAP::GetModEffectValue` (this, effect, flag; ST0).
 const WEAPON_MOD_EFFECT_VALUE: u32 = 0x004b_cf60;
 
 /// The player (`PlayerCharacter *` global).
@@ -551,9 +548,15 @@ pub fn item_mod_menu_item_mod_item(e: &mut Engine, _this: Ptr, item: u32) -> boo
                 result = 0;
             }
         }
-        if e.call(WEAPON_MOD_EFFECT, &args![weapon, u32::from(slot)])
-            .u32()
-            == 0xa
+        if engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_d880,
+            crate::forms::inventory_stacks::find_mod_object(
+                e,
+                crate::word_as(weapon),
+                u32::from(slot)
+            )
+        ) == 0xa
             && result != 0
         {
             let health = f64::from(typed_call!(
@@ -899,7 +902,14 @@ pub fn item_mod_menu_init_item_mod_menu(e: &mut Engine, item: u32, flag: u8) {
             )
         )
     {
-        e.call(ITEM_SET_IS_MODDING, &args![mod_item(e)]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_db40,
+            crate::forms::inventory_stacks::item_change_set_is_modding(
+                e,
+                crate::word_as(mod_item(e))
+            )
+        );
         let extra = first_extra_list(e, mod_item(e));
         let count = word_at_4(e, mod_item(e));
         let object = word_at_8(e, mod_item(e));

@@ -580,6 +580,7 @@ fn loaded_refs_item_change_cleanup() {
         vec![this]
     })
     .goes_by_address(BY_ADDRESS)
+    .goes_by_address(&[0x004b_c5f0])
     .run()
     .assert_same();
 }

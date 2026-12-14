@@ -55,7 +55,6 @@ const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
 const TYPE_BOUND_OBJECT: u32 = 0x0118_3108;
 const TYPE_ARMOUR: u32 = 0x0118_3a34;
 const TYPE_CLOTHING: u32 = 0x0118_6fcc;
-const GET_WORN_ITEM: u32 = 0x004c_8c10;
 /// A worn item's threshold, rating and value (in ST0).
 const WORN_ITEM_THRESHOLD: u32 = 0x004b_e0b0;
 const WORN_ITEM_RATING: u32 = 0x004b_df90;
@@ -268,7 +267,7 @@ fn add_worn_armour(e: &mut Engine, this: Ptr, total: u32, per_item: u32) {
         return;
     }
     for slot in 0..0x14u32 {
-        let item = e.call(GET_WORN_ITEM, &args![changes, slot, 0u32]).u32();
+        let item = engine_core::typed_call!(crate::forms::FAMILY, 0x004c_8c10, crate::forms::inventory_stacks::worn_item_at_slot(e, crate::word_as(changes), crate::word_as(slot), 0u8); words changes, slot, 0u32);
         if item == 0 {
             continue;
         }
@@ -858,7 +857,7 @@ pub fn clothing_value(e: &mut Engine, this: Ptr) -> f32 {
     );
     if changes != 0 {
         for slot in 0..0x14u32 {
-            let item = e.call(GET_WORN_ITEM, &args![changes, slot, 0u32]).u32();
+            let item = engine_core::typed_call!(crate::forms::FAMILY, 0x004c_8c10, crate::forms::inventory_stacks::worn_item_at_slot(e, crate::word_as(changes), crate::word_as(slot), 0u8); words changes, slot, 0u32);
             if item == 0 {
                 continue;
             }

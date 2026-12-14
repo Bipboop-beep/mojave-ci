@@ -271,7 +271,7 @@ pub fn worn_weapon_value(e: &mut Engine, this: Ptr) -> f32 {
         }
     } else {
         let changes = e.call(0x004b_f220, &args![actor]).u32();
-        let worn = e.call(0x004c_8c10, &args![changes, 5u32, 0u32]).u32();
+        let worn = engine_core::typed_call!(crate::forms::FAMILY, 0x004c_8c10, crate::forms::inventory_stacks::worn_item_at_slot(e, crate::word_as(changes), crate::word_as(5u32), 0u8); words changes, 5u32, 0u32);
         if worn != 0 {
             form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, worn));
             let item_health = e.call(0x004b_cdb0, &args![worn, 1u32]).f64();

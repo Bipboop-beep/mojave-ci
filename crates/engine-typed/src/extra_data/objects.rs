@@ -165,8 +165,6 @@ const LIGHT_DELETE: u32 = 0x0041_8f10;
 const ACTOR_LIST_DELETE: u32 = 0x0047_02f0;
 const AUDIO_BUOY_DATA_DELETE: u32 = 0x007b_3fa0;
 const SCRIPT_LOCALS_DELETE: u32 = 0x0041_af70;
-/// The inventory changes' destructor body.
-const INVENTORY_CHANGES_DROP: u32 = 0x004b_f150;
 const FILE_POS_ROT_NEW: u32 = 0x0069_2710;
 /// The word compare the guards' search matches with (`009a3830`, which the dispatch family's search
 /// does in place).
@@ -1173,7 +1171,11 @@ pub fn container_changes_drop(e: &mut Engine, this: u32) {
 /// The inventory changes' scalar deleting destructor: their destructor (`004bf150`), then
 /// `operator delete` for bit 0 of `flags`. Answers `this`.
 pub fn inventory_changes_delete(e: &mut Engine, this: u32, flags: u32) -> u32 {
-    e.call(INVENTORY_CHANGES_DROP, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_f150,
+        crate::forms::inventory_stacks::destroy_inventory(e, crate::word_as(this))
+    );
     free_when(e, this, flags)
 }
 

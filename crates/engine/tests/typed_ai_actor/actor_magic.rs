@@ -685,6 +685,7 @@ fn actor_magic_permanent_magic() {
         vec![w.actor, case.word(1)]
     })
     .control_words(&[MAIN_THREAD])
+    .goes_by_address(&[0x004c_8c10])
     .run()
     .assert_same();
     // The flag byte's bit 4 decides the first list's dispel.
@@ -697,6 +698,7 @@ fn actor_magic_permanent_magic() {
         vec![w.actor]
     })
     .control_words(&[MAIN_THREAD])
+    .goes_by_address(&[0x004c_8c10])
     .run()
     .assert_same();
     Diff::new(entry!(0x008c_2e30, actor_magic::flag_byte_40_bit_4(Ptr) -> bool))
@@ -710,6 +712,7 @@ fn actor_magic_permanent_magic() {
     ))
     .on_world(BOTH, &[], |_, w, _| vec![w.actor])
     .control_words(&[MAIN_THREAD])
+    .goes_by_address(&[0x004c_8c10])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -718,6 +721,7 @@ fn actor_magic_permanent_magic() {
     ))
     .on_world(BOTH, &[], |_, w, _| vec![w.actor])
     .control_words(&[MAIN_THREAD])
+    .goes_by_address(&[0x004c_8c10])
     .run()
     .assert_same();
 }

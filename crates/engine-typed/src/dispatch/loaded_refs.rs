@@ -65,7 +65,6 @@ const TABLE_ALLOCATE: u32 = 0x00aa_1070;
 const TABLE_FREE: u32 = 0x00aa_10f0;
 const MAP_CLEAR: u32 = 0x0043_8af0;
 const CONTAINER_CAN_HOLD_TYPE: u32 = 0x0048_1f30;
-const ITEM_CHANGE_RELEASE: u32 = 0x004b_c5f0;
 const NEXT_INVENTORY_ITEM: u32 = 0x004d_4830;
 const CONTAINER_CAN_ACTIVATE: u32 = 0x0051_6cd0;
 
@@ -550,7 +549,11 @@ pub fn item_change_init(e: &mut Engine, this: u32) -> u32 {
 /// `004bc5f0`.
 pub fn item_change_cleanup(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, 0);
-    e.call(ITEM_CHANGE_RELEASE, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_c5f0,
+        crate::forms::inventory_stacks::release_extra_list(e, crate::word_as(this))
+    );
 }
 
 // Typed from 005272d0

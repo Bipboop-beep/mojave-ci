@@ -125,7 +125,6 @@ const SOUND_HANDLE_IS_PLAYING: u32 = 0x00ad_8930;
 const SOUND_HANDLE_FADE_OUT_AND_RELEASE: u32 = 0x00ad_8da0;
 const SOUND_HANDLE_RELEASE: u32 = 0x00ad_8d10;
 const INVENTORY_WORN_ITEM: u32 = 0x004c_8c10;
-const FORM_WEAPON_MOD_KIND: u32 = 0x004b_d880;
 const INVENTORY_APPLY_EQUIP: u32 = 0x004b_ffe0;
 const NPC_INIT_WORN_OBJECT: u32 = 0x0060_61b0;
 const MAGIC_ITEM_PRELOAD: u32 = 0x0040_a420;
@@ -1608,7 +1607,15 @@ pub fn add_worn_item(e: &mut Engine, this: Ptr, item: Ptr, count: i32, extra: Pt
                 let mut mod_active = 0u32;
                 if list != 0 {
                     for mask in [1u8, 2, 4] {
-                        if e.call(FORM_WEAPON_MOD_KIND, &args![form, mask]).u32() == 2
+                        if engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            0x004b_d880,
+                            crate::forms::inventory_stacks::find_mod_object(
+                                e,
+                                crate::word_as(form),
+                                u32::from(mask)
+                            )
+                        ) == 2
                             && typed_call!(
                                 extra_data::FAMILY,
                                 0x0041_8c00,

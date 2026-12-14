@@ -78,9 +78,6 @@ const REGISTER_OBJECT: u32 = 0x0084_aa30;
 const CREATURE_ACTOR_NEW: u32 = 0x0060_1170;
 const CREATURE_NEW: u32 = 0x005f_7230;
 const INVENTORY_CHANGES: u32 = 0x004b_f220;
-const CHANGES_FIX_A: u32 = 0x004d_1440;
-const CHANGES_FIX_B: u32 = 0x004d_1610;
-const CHANGES_FIX_C: u32 = 0x004d_1960;
 const PROCEDURE_TYPE: u32 = 0x0096_11e0;
 const CALCULATE_PROCEDURE_TYPE: u32 = 0x0067_77b0;
 
@@ -1861,9 +1858,21 @@ fn load_leveled_creature(e: &mut Engine, this: u32, buffer: u32, owner: u32, mar
     }
     if not_allowed {
         let changes = e.call(INVENTORY_CHANGES, &args![owner]).u32();
-        e.call(CHANGES_FIX_A, &args![changes]);
-        e.call(CHANGES_FIX_B, &args![changes]);
-        e.call(CHANGES_FIX_C, &args![changes]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004d_1440,
+            crate::forms::inventory_stacks::collect_leveled_objects(e, crate::word_as(changes))
+        );
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004d_1610,
+            crate::forms::inventory_stacks::convert_container_objects(e, crate::word_as(changes))
+        );
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004d_1960,
+            crate::forms::inventory_stacks::collect_scripted_stacks(e, crate::word_as(changes))
+        );
         if typed_call!(FAMILY, 0x0042_cde0, classes::list_at_is_empty(e, changes)) {
             typed_call!(
                 FAMILY,

@@ -541,6 +541,7 @@ fn actor_p4_save_buffer_save_and_load() {
         actor_save_buffer::load_game_buffer(Ptr, u32)
     ))
     .on_world(&[2, 3, 4, 6, 8, 13, 17, 27], |_, w| vec![w.actor, w.buffer])
+    .goes_by_address(&[0x004c_8c10])
     .run()
     .assert_same();
 }

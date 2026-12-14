@@ -100,7 +100,6 @@ const INVENTORY_WALK: u32 = 0x0057_5510;
 const NEXT_ITEM: u32 = 0x004c_a330;
 const ITERATOR_DELETE: u32 = 0x004b_f630;
 const ITEM_HAS_MODS: u32 = 0x004b_d820;
-const ITEM_COPY: u32 = 0x004b_c810;
 const STRING_LENGTH: u32 = 0x0044_a670;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const MODDED_SUFFIX: u32 = 0x0103_45e8;
@@ -835,7 +834,15 @@ pub fn fn_00719ef0(
                                 )
                                 .addr()
                             };
-                            e.call(ITEM_COPY, &args![copy, item]);
+                            engine_core::typed_call!(
+                                crate::forms::FAMILY,
+                                0x004b_c810,
+                                crate::forms::inventory_stacks::share_extra_lists(
+                                    e,
+                                    crate::word_as(copy),
+                                    crate::word_as(item)
+                                )
+                            );
                             item = copy;
                             e.mem.set_u32(item.wrapping_add(ITEM_COUNT), 1);
                         } else if count > 1 {

@@ -51,7 +51,6 @@ const ALCHEMY_HAS_FLAG: u32 = 0x0040_29d0;
 const DISTANCE_BETWEEN_FACING_ACTORS: u32 = 0x009a_64d0;
 const MAGNITUDE_AND_DURATION: u32 = 0x0064_82f0;
 const DURATION_ONLY: u32 = 0x0064_8810;
-const AT_LEAST: u32 = 0x004b_d510;
 const ALCHEMY_MAGNITUDE_SCALE: u32 = 0x008b_ebb0;
 const ALCHEMY_DURATION_SCALE: u32 = 0x008b_ec80;
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
@@ -646,11 +645,26 @@ pub fn magic_caster_find_targets(
                                 }
                                 let one = 1.0f32.to_bits();
                                 let magnitude = x87_quiet_bits(e.mem.u32(second.addr()));
-                                let magnitude =
-                                    x87_store32(e.call(AT_LEAST, &args![magnitude, one]).f64());
+                                let magnitude = x87_store32(f64::from(engine_core::typed_call!(
+                                    crate::forms::FAMILY,
+                                    0x004b_d510,
+                                    crate::forms::inventory_stacks::round_to_multiple(
+                                        e,
+                                        crate::word_as(magnitude),
+                                        crate::word_as(one)
+                                    )
+                                )));
                                 e.mem.set_u32(second.addr(), magnitude);
                                 let time = x87_quiet_bits(e.mem.u32(first.addr()));
-                                let time = x87_store32(e.call(AT_LEAST, &args![time, one]).f64());
+                                let time = x87_store32(f64::from(engine_core::typed_call!(
+                                    crate::forms::FAMILY,
+                                    0x004b_d510,
+                                    crate::forms::inventory_stacks::round_to_multiple(
+                                        e,
+                                        crate::word_as(time),
+                                        crate::word_as(one)
+                                    )
+                                )));
                                 e.mem.set_u32(first.addr(), time);
                                 let magnitude = x87_quiet_bits(e.mem.u32(second.addr()));
                                 typed_call!(

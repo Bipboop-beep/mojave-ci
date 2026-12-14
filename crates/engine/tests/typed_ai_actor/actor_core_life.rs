@@ -843,6 +843,7 @@ fn actor_core_destruction() {
         })
         .integer_only()
         .goes_by_address(&[0x0058_db10, 0x0082_2a80, 0x006e_bd10])
+        .goes_by_address(&[0x004c_8c10])
         .run()
         .assert_same();
 }
@@ -910,6 +911,7 @@ fn actor_core_default_inventory() {
         .on_world(&[], |_, w, _| vec![w.actor])
         .max_cases(16)
         .integer_only()
+        .goes_by_address(&[0x004d_1960])
         .run()
         .assert_same();
 }

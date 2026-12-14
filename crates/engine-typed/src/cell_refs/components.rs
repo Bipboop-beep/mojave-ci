@@ -4384,7 +4384,16 @@ pub fn tes_object_refr_get_inventory_item(
         crate::extra_data::access::container_changes(e, crate::word_as(list))
     );
     if changes != 0 {
-        e.call(0x004d_0650, &args![changes, first, second]).u32()
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004d_0650,
+            crate::forms::inventory_stacks::inventory_changes_get_inventory_item(
+                e,
+                crate::word_as(changes),
+                crate::word_as(first),
+                crate::word_as(second)
+            )
+        )
     } else {
         0
     }

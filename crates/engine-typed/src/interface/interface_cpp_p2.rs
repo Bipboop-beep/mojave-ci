@@ -2803,7 +2803,11 @@ fn populate_item_stats(e: &mut Engine, frame: u32, item: u32, display: u32) {
             } else {
                 0.0
             };
-            let rounded = e.call(ROUND_DIVIDE, &args![damage, 1.0f32]).f32();
+            let rounded = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_d510,
+                crate::forms::inventory_stacks::round_to_multiple(e, damage, 1.0f32)
+            );
             let rounded = float_to_int(e, rounded);
             format_word(e, weapon_text, 0x80, FORMAT_INTEGER, super::bits(rounded));
             tile_set_text(e, cells[1], value_trait, weapon_text);

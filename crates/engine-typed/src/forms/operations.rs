@@ -1723,7 +1723,11 @@ pub fn inventorychanges_test_in_order(e: &mut Engine, this: Ptr) -> bool {
 // Typed from 004d4de0
 pub fn inventorychanges_construct(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
     const NI_MAP_VTABLE: u32 = 0x0102_0924;
-    e.call(0x004d_4e40, &args![this, size]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004d_4e40,
+        crate::forms::inventory_stacks::build_form_map(e, crate::word_as(this), size)
+    );
     e.mem.set_u32(this.addr(), NI_MAP_VTABLE);
     this
 }

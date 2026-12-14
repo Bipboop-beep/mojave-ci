@@ -245,7 +245,11 @@ fn component_setting_float(e: &mut Engine, setting: u32) -> f32 {
 }
 
 fn component_slider_step_index(e: &mut Engine, scaled: f32) -> u32 {
-    let stepped = e.call(0x004b_d510, &args![scaled, 1.0f32]).f64();
+    let stepped = f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_d510,
+        crate::forms::inventory_stacks::round_to_multiple(e, scaled, 1.0f32)
+    ));
     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00ec_62c0,
@@ -2562,7 +2566,11 @@ pub fn menu_option_list_add_slider_option(
     e.inline_helper().call(0x007b_3760, &args![option, value]);
     let count = max.wrapping_sub(min).wrapping_add(1);
     let scaled = crate::native::to_float(f64::from(count) * f64::from(fraction));
-    let rounded = e.call(0x004b_d510, &args![scaled, 1.0f32]).f32();
+    let rounded = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_d510,
+        crate::forms::inventory_stacks::round_to_multiple(e, scaled, 1.0f32)
+    );
     let tile = e.mem.u32(option.addr());
     engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(tile), crate::word_as(ARGUMENT), crate::word_as(rounded), 1u8); words tile, ARGUMENT, rounded, 1u32);
     option

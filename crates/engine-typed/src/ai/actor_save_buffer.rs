@@ -557,7 +557,7 @@ fn check_equipment(e: &mut Engine, this: Ptr) {
                 0x0088_e0f0,
                 actor_p2_equip::biped_slot_entry(e, Ptr::new(equipment), word_as(index))
             );
-            let worn = e.call(0x004c_8c10, &args![changes, index, 0u32]).u32();
+            let worn = engine_core::typed_call!(crate::forms::FAMILY, 0x004c_8c10, crate::forms::inventory_stacks::worn_item_at_slot(e, crate::word_as(changes), crate::word_as(index), 0u8); words changes, index, 0u32);
             let worn_form = entry_form(e, worn);
             if item != 0
                 && (u32::from(typed_call!(
@@ -591,7 +591,7 @@ fn check_equipment(e: &mut Engine, this: Ptr) {
     {
         let name = e.call(0x0055_d520, &args![this]).u32();
         if e.call(0x00ec_7750, &args![name, NAME_LILY]).u32() != 0 {
-            let worn = e.call(0x004c_8c10, &args![changes, 5u32, 0u32]).u32();
+            let worn = engine_core::typed_call!(crate::forms::FAMILY, 0x004c_8c10, crate::forms::inventory_stacks::worn_item_at_slot(e, crate::word_as(changes), crate::word_as(5u32), 0u8); words changes, 5u32, 0u32);
             let worn_form = entry_form(e, worn);
             if process_call(e, this, 0x148, &args![]).u32() != 0 {
                 let weapon = process_call(e, this, 0x148, &args![]).u32();

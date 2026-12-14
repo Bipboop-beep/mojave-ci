@@ -73,7 +73,6 @@ const START_DIALOGUE: u32 = 0x0098_39b0;
 const PROCESS_LISTS_ACTOR_NODE: u32 = 0x0096_e290;
 
 const ITEM_CHANGE_CONSTRUCTOR: u32 = 0x004b_c550;
-const ITEM_CHANGE_DELETE_ALL_EXTRA: u32 = 0x004b_c780;
 const LIST_ADD: u32 = 0x005a_e3d0;
 const LIST_NODE_CONSTRUCT: u32 = 0x0096_a2d0;
 const EXTRA_DATA_LIST_CONSTRUCT: u32 = 0x0041_0360;
@@ -1425,7 +1424,11 @@ pub fn player_character_clear_rock_it_ammo(e: &mut Engine, this: Ptr<PlayerChara
     let mut index = 0;
     while index < array_count(e, array) {
         let item = array_item(e, array, index);
-        e.call(ITEM_CHANGE_DELETE_ALL_EXTRA, &args![item]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_c780,
+            crate::forms::inventory_stacks::item_change_delete_all_extra(e, crate::word_as(item))
+        );
         index += 1;
     }
     typed_call!(

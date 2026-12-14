@@ -1681,11 +1681,26 @@ pub fn projectile_load_game(e: &mut Engine, this: Ptr<Projectile>, buffer: Ptr) 
                 };
                 e.set(this, Projectile::pSecondaryItemChange, item);
                 let item = e.get(this, Projectile::pSecondaryItemChange);
-                e.call(0x004b_ee00, &args![item, buffer]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x004b_ee00,
+                    crate::forms::inventory_stacks::load_stack_buffer(
+                        e,
+                        crate::word_as(item),
+                        crate::word_as(buffer)
+                    )
+                );
                 let item = e.get(this, Projectile::pSecondaryItemChange);
                 if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item)) == 0 {
                     let item = e.get(this, Projectile::pSecondaryItemChange);
-                    e.call(0x004b_c780, &args![item]);
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x004b_c780,
+                        crate::forms::inventory_stacks::item_change_delete_all_extra(
+                            e,
+                            crate::word_as(item)
+                        )
+                    );
                     let item = e.get(this, Projectile::pSecondaryItemChange);
                     if item != 0 {
                         typed_call!(

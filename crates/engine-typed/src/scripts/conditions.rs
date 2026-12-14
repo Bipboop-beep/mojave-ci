@@ -1851,7 +1851,8 @@ pub fn script_get_equipped_condition_function(
                 let inventory = e.call(GET_INVENTORY_CHANGES, &args![actor]).ptr::<()>();
                 // InventoryChanges::WearingObject
                 if !inventory.is_null()
-                    && e.call(0x004b_fda0, &args![inventory, item, 0u32]).u32() != 0
+                    && engine_core::typed_call!(crate::forms::FAMILY, 0x004b_fda0, crate::forms::inventory_stacks::inventory_changes_wearing_object(e, crate::word_as(inventory), crate::word_as(item), 0u8); words inventory, item, 0u32)
+                        != 0
                 {
                     set_result(e, result, 1.0);
                     break;

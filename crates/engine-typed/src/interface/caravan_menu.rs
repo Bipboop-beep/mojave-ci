@@ -74,8 +74,6 @@ const CURSOR_HIDDEN_HEIGHT: u32 = 0x0102_4100;
 const DATA_HANDLER: u32 = 0x011c_3f2c;
 /// `0046f310` (`this` = data handler, actor): fills the barter container with the actor's items.
 const FILL_BARTER_CONTAINER: u32 = 0x0046_f310;
-/// `InventoryChanges::GetGoldAmount` (`this` only).
-const GET_GOLD_AMOUNT: u32 = 0x004c_b320;
 /// The smaller of two integers (cdecl).
 /// `NiObject::Clone_ov2` (`this` only).
 const OBJECT_CLONE: u32 = 0x00a5_d680;
@@ -129,7 +127,6 @@ const ENTRY_FILL: u32 = 0x0048_18e0;
 const ENTRY_SET_ACTOR: u32 = 0x0048_21a0;
 /// `ItemChange` construction and destruction (`004bc550`, `004bc5f0`).
 const ITEM_CHANGE_CONSTRUCT: u32 = 0x004b_c550;
-const ITEM_CHANGE_DESTRUCT: u32 = 0x004b_c5f0;
 /// `RemoveItemBarterContainer` (`this` = data handler, item, count, owner).
 const REMOVE_BARTER_ITEM: u32 = 0x0046_f640;
 
@@ -1417,7 +1414,14 @@ fn add_money(e: &mut Engine, this: Ptr<CaravanMenu>, actor: u32, total: u32) {
         0x0074_0960,
         fn_00740960(e, Ptr::new(handler))
     );
-    let gold = e.call(GET_GOLD_AMOUNT, &args![changes]).u32();
+    let gold = crate::geometry::word_of(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004c_b320,
+        crate::forms::inventory_stacks::inventory_changes_get_gold_amount(
+            e,
+            crate::word_as(changes)
+        )
+    ));
     e.mem.set_u32(this.addr() + total, gold);
     let mut node = e.mem.u32(changes);
     while node != 0 {
@@ -1537,7 +1541,14 @@ pub fn fn_0074cc70(e: &mut Engine, this: Ptr<CaravanMenu>, won: u8) {
                     crate::forms::tesform::form_by_id(e, crate::word_as(CAPS_FORM_ID))
                 );
                 e.call(ITEM_CHANGE_CONSTRUCT, &args![change, caps, 0u32]);
-                let gold = e.call(GET_GOLD_AMOUNT, &args![changes]).i32();
+                let gold = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x004c_b320,
+                    crate::forms::inventory_stacks::inventory_changes_get_gold_amount(
+                        e,
+                        crate::word_as(changes)
+                    )
+                );
                 if gold > remaining {
                     let challenger = word_at(e, menu, CHALLENGER);
                     let owner =
@@ -1551,10 +1562,24 @@ pub fn fn_0074cc70(e: &mut Engine, this: Ptr<CaravanMenu>, won: u8) {
                     let challenger = word_at(e, menu, CHALLENGER);
                     let owner =
                         typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, challenger));
-                    let gold = e.call(GET_GOLD_AMOUNT, &args![changes]).u32();
+                    let gold = crate::geometry::word_of(engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x004c_b320,
+                        crate::forms::inventory_stacks::inventory_changes_get_gold_amount(
+                            e,
+                            crate::word_as(changes)
+                        )
+                    ));
                     let handler = e.global::<u32>(DATA_HANDLER);
                     e.call(REMOVE_BARTER_ITEM, &args![handler, change, gold, owner]);
-                    let gold = e.call(GET_GOLD_AMOUNT, &args![changes]).i32();
+                    let gold = engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x004c_b320,
+                        crate::forms::inventory_stacks::inventory_changes_get_gold_amount(
+                            e,
+                            crate::word_as(changes)
+                        )
+                    );
                     let rest = remaining.wrapping_sub(gold) as u32;
                     let caps = engine_core::typed_call!(
                         crate::forms::FAMILY,
@@ -1564,7 +1589,11 @@ pub fn fn_0074cc70(e: &mut Engine, this: Ptr<CaravanMenu>, won: u8) {
                     let challenger = word_at(e, menu, CHALLENGER);
                     actor_remove_item(e, challenger, caps, rest);
                 }
-                e.call(ITEM_CHANGE_DESTRUCT, &args![change]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x004b_c5f0,
+                    crate::forms::inventory_stacks::release_extra_list(e, crate::word_as(change))
+                );
                 engine_core::typed_call!(
                     crate::forms::FAMILY,
                     0x0048_1680,

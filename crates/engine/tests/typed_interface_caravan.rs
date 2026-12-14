@@ -1038,6 +1038,7 @@ fn caravan_prepare_betting_currency() {
         interface::caravan_menu::caravan_menu_prepare_betting_currency(Ptr<CaravanMenu>)
     ))
     .in_caravan(&[Arg::Ptr], &[0, 1, 2, 3], put_caravan, 4000)
+    .goes_by_address(&[0x004c_b320])
     .run()
     .assert_same();
 }
@@ -1210,6 +1211,7 @@ fn caravan_pay_ante() {
     .in_caravan(&[Arg::Ptr, Arg::Byte], &[0, 1, 2, 3], put_caravan, 4000)
     .goes_by_address(&[0x0048_1610])
     .goes_by_address(&[0x0048_1680])
+    .goes_by_address(&[0x004b_c5f0, 0x004c_b320])
     .run()
     .assert_same();
 }
@@ -1430,7 +1432,7 @@ fn caravan_prepare_ante_menu() {
     .in_caravan(&[Arg::Ptr], &[0, 1, 2, 3], put_caravan, 4000)
     .goes_by_address(&[0x0043_8170, 0x004a_8f20, 0x0064_7b70, 0x009a_4320])
     .goes_by_address(&[0x0043_81b0, 0x0047_aab0, 0x007c_b2e0, 0x0094_4460])
-    .goes_by_address(&[0x0043_fa80])
+    .goes_by_address(&[0x0043_fa80, 0x004c_b320])
     .run()
     .assert_same();
 }
