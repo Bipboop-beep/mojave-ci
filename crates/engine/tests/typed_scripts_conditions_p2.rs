@@ -1304,6 +1304,7 @@ fn script_is_facing_up_condition_function_is_the_translation() {
         conditions::script_is_facing_up_condition_function(Ptr<_>, u32, u32, Ptr<_>) -> bool
     ))
     .common()
+    .goes_by_address(&[0x00c6_b7b0])
     .goes_by_address(&[0x0043_fcd0])
     .inputs(&[
         Input::Flag,
@@ -1352,6 +1353,7 @@ fn script_is_left_up_condition_function_is_the_translation() {
         conditions::script_is_left_up_condition_function(Ptr<_>, u32, u32, Ptr<_>) -> bool
     ))
     .common()
+    .goes_by_address(&[0x00c6_b860])
     .goes_by_address(&[0x0043_fcd0])
     .inputs(&[Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {

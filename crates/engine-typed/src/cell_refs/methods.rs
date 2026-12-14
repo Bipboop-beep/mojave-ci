@@ -3549,7 +3549,11 @@ pub fn tes_object_refr_has_addon_flags(e: &mut Engine, object: u32) -> bool {
 pub fn tesobjectrefr_invoke_slot_2(e: &mut Engine, this: Ptr, flag: u8) {
     const SLOT: u32 = 0x1d0;
     let model = e.vcall(this.addr(), SLOT, &args![]).u32();
-    e.call(0x00c6_bd00, &args![model, flag]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_bd00,
+        crate::havok::shape_resources::bhk_ni_collision_object_reset_sim(e, Ptr::new(model), flag)
+    );
 }
 
 // Typed from 00578950

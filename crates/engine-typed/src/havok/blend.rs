@@ -961,8 +961,6 @@ pub fn bhk_blend_collision_object_add_viewer_strings(e: &mut Engine, this: Ptr, 
 
 // ---- havok-002: bhkBlendCollisionObjectAddRotation (00c8ff70-00c90240) ----
 
-/// `bhkNiCollisionObject::SetWorldObject` (Xbox PDB, `00c6b980`, `(this, object)`).
-const SET_WORLD_OBJECT: u32 = 0x00c6_b980;
 /// The matrix product at `0043f8d0` (`this` = the left operand, `(result, right)`; answers
 /// the result).
 const MATRIX_MULTIPLY: u32 = 0x0043_f8d0;
@@ -1148,8 +1146,24 @@ pub fn bhk_blend_collision_object_add_rotation_copy_from(e: &mut Engine, this: P
     if held != 0 {
         e.call(INTERLOCKED_INCREMENT, &args![held + 4]);
     }
-    e.call(SET_WORLD_OBJECT, &args![other, 0u32]);
-    e.call(SET_WORLD_OBJECT, &args![this, held]);
+    typed_call!(
+        super::FAMILY,
+        0x00c6_b980,
+        super::shape_resources::bhk_ni_collision_object_set_world_object(
+            e,
+            crate::word_as(other),
+            Ptr::NULL
+        )
+    );
+    typed_call!(
+        super::FAMILY,
+        0x00c6_b980,
+        super::shape_resources::bhk_ni_collision_object_set_world_object(
+            e,
+            crate::word_as(this),
+            Ptr::new(held)
+        )
+    );
     copy_float(e, other + 0x1c, me + 0x1c);
     copy_float(e, other + 0x18, me + 0x18);
     let word = e.mem.u32(other + 0x24);

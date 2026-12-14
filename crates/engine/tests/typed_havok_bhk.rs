@@ -3162,7 +3162,6 @@ mod add_rotation_area {
     const COUNT_CLASS: u32 = 0x0126_7e60;
     const RTTI_CLASS: u32 = 0x0126_7e64;
     const COLLISION_COPY: u32 = 0x00c6_57f0;
-    const SET_WORLD_OBJECT: u32 = 0x00c6_b980;
     const MATRIX_MULTIPLY: u32 = 0x0043_f8d0;
     const MATRIX_GET_VIEWER_STRING: u32 = 0x00a5_98f0;
     const REFRESH_WORLD_DATA: u32 = 0x00a6_8bf0;
@@ -3378,7 +3377,7 @@ e.map(0x0126_7e60,4);
                 e.mem.set_u32(a[0], value);
                 answer(value)
             });
-            e.register(SET_WORLD_OBJECT, nothing);
+            e.register(0x00a2_9680, nothing);
             e.register(0x0900_008c, nothing);
             e.register(0x0900_0004, nothing);
             let held = object(e, 0x40, &[(4, 0x0900_0004)], &[]);

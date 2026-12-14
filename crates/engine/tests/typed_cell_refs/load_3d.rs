@@ -880,6 +880,7 @@ const LOAD_SEEDS: std::ops::Range<u32> = 0..512;
 
 /// The functions the load reaches by `typed_call!` that run in other tests: they stand in here.
 const BY_ADDRESS: &[u32] = &[
+    0x00c6_bd00,
     0x0041_0220,
     // The form type (`dispatch`).
     0x0040_1170,

@@ -158,6 +158,16 @@ pub(super) fn fail_allocation(e: &mut Engine, nth: u32) {
 
 /// What the stand-in at `at` logged.
 pub(super) fn logged(e: &Engine, at: u32) -> Vec<u32> {
+    if at == 0x00c6_b980 {
+        return e
+            .call_log
+            .as_ref()
+            .unwrap()
+            .iter()
+            .filter(|(callee, _)| *callee == at)
+            .flat_map(|(_, words)| words[..2].iter().copied())
+            .collect();
+    }
     (0..e.mem.u32(LOG))
         .filter(|i| e.mem.u32(LOG + 4 + 8 * i) == at)
         .map(|i| e.mem.u32(LOG + 8 + 8 * i))
@@ -273,7 +283,6 @@ pub(super) fn construct_world(e: &mut Engine) {
             (0x0051_d020, 4),
             (EXTRA_DATA_FLOATS, 5),
             (0x00a5_bca0, 2),
-            (0x00c6_b980, 2),
         ],
     );
     e.mem.set_u32(NODE_VTABLE + 0xf4, 0x00a5_ee30);
@@ -326,14 +335,19 @@ const CONSTRUCT: &[Input] = &[
     Input::Of(&[1, 0, 2, 3]),
     Input::Of(&[0, 1, 2, 3, 4, 5, 6]),
 ];
-const MODEL_BODY: u32 = 0x1234_5670;
-const OTHER_BODY: u32 = 0x1234_5680;
-const GIVEN_BODY: u32 = 0x1234_5690;
+const MODEL_BODY: u32 = 0x2234_5670;
+const OTHER_BODY: u32 = 0x2234_5680;
+const GIVEN_BODY: u32 = 0x2234_5690;
 
 fn construct_setup(e: &mut Engine, case: &Case) -> Vec<u32> {
     node_world(e);
     construct_world(e);
     fail_allocation(e, case.word(3));
+    for body in [MODEL_BODY, OTHER_BODY, GIVEN_BODY] {
+        e.map(body, 0x10);
+        e.mem.set_u32(body + 4, 1);
+        e.mem.set_u32(body + 8, 0);
+    }
     let body = case.word(2);
     let model_body = if body == 0 { 0 } else { MODEL_BODY };
     let levels = [case.word(0) as u16, case.word(1) as u16];

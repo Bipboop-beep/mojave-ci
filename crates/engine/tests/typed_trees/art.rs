@@ -241,7 +241,11 @@ fn art_world(e: &mut Engine, case: &Case) {
     }
     stand_in(e, 0x00b5_5560, 1, |_, a| (a[0] + 0x1000).into_ret());
     stand_in(e, PACK_GEOMETRY, 2, |_, a| (a[0] ^ a[1]).into_ret());
-    stand_in(e, CREATE_TREE_BODY, 2, |e, _| counted(e, 1).into_ret());
+    stand_in(e, CREATE_TREE_BODY, 2, |e, _| {
+        let body = counted(e, 1);
+        e.mem.set_u32(body + 8, 0);
+        body.into_ret()
+    });
     stand_in(e, UPDATE, 1, |e, a| {
         log_words(e, UPDATE, a[1], 2);
         let last = u32::from(e.mem.u8(a[1] + 8));
@@ -260,6 +264,9 @@ fn art_setup(e: &mut Engine, case: &Case) -> Vec<u32> {
     art_world(e, case);
     let missing = case.word(3);
     let body = if missing == 2 { 0 } else { counted(e, 2) };
+    if body != 0 {
+        e.mem.set_u32(body + 8, 0);
+    }
     let counts = [1, 2].map(|i| levels(case.word(i)).len() as u16);
     let model = model(e, 2, counts, body);
     e.mem.set_u32(model + TYPE, case.word(0));

@@ -107,7 +107,6 @@ const ADDON_SET_VALUE: u32 = 0x0057_84f0;
 const NODE_SET_BYTE: u32 = 0x00ba_9120;
 const ORIENTATION_OF: u32 = 0x0056_fa00;
 const NODE_UPDATE_SWITCH: u32 = 0x00c6_a040;
-const NODE_STEP_1: u32 = 0x00c6_bd00;
 const NODE_SHADER_STEP: u32 = 0x00b5_5b80;
 const DOOR_TELEPORT: u32 = 0x0056_8e50;
 const CREATURE_STEP: u32 = 0x008d_4b60;
@@ -642,7 +641,11 @@ fn set_up_3d(e: &mut Engine, this: u32, addon: u8, loading: bool, frame: Ptr, en
         move_to_bound(e, this, frame);
     }
     let node = held(e, slot);
-    e.call(NODE_STEP_1, &args![node, 1u32]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_bd00,
+        crate::havok::shape_resources::bhk_ni_collision_object_reset_sim(e, Ptr::new(node), 1)
+    );
     let node = held(e, slot);
     let fade = as_node(e, node);
     if fade != 0 && e.vcall(fade, SLOT_IS_FADE_NODE, &args![]).u32() != 0 {

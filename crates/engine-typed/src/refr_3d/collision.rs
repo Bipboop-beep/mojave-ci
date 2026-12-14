@@ -285,7 +285,15 @@ pub fn fn_0056eab0(e: &mut Engine, this: Ptr) {
         } else {
             0
         };
-        e.call(0x00c6_b980, &args![collision_object, body]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_b980,
+            crate::havok::shape_resources::bhk_ni_collision_object_set_world_object(
+                e,
+                crate::word_as(collision_object),
+                crate::word_as(body)
+            )
+        );
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0056_d730,
@@ -493,7 +501,15 @@ pub fn fn_0056f140(e: &mut Engine, this: Ptr) {
         typed_call!(crate::forms::FAMILY, 0x0051_9230, crate::forms::operations::clear_2(e, crate::word_as(flags), 2u32, 1u8); words flags, 2u32, 1u32);
         let node = node_of(e, me);
         e.call(NODE_ADD_EXTRA_DATA, &args![node, flags]);
-        e.call(0x00c6_b980, &args![collision_object, body]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_b980,
+            crate::havok::shape_resources::bhk_ni_collision_object_set_world_object(
+                e,
+                crate::word_as(collision_object),
+                crate::word_as(body)
+            )
+        );
         let node = node_of(e, me);
         typed_call!(
             crate::havok::FAMILY,

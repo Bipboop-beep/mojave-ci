@@ -189,6 +189,7 @@ pub mod reorient_action;
 pub mod rigid_body;
 pub mod run_0061fba0;
 pub(crate) mod sdk;
+pub mod shape_resources;
 pub mod shapes;
 pub mod simulation_operations;
 pub mod solver;
@@ -1616,5 +1617,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(vehicle_meshes::funcs());
     all.extend(world_simulation::funcs());
     all.extend(world_queries::funcs());
+    all.extend(shape_resources::funcs());
     all
 }

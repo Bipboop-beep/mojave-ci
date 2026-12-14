@@ -39,8 +39,6 @@ const ADD_ADDON_NODES: u32 = 0x0057_7e20;
 const REMOVE_ADDON_NODES: u32 = 0x0057_8300;
 /// `TESObjectREFR::GetOrientation` (Xbox PDB), `thiscall` (`NiMatrix3`
 /// buffer): returns the buffer.
-/// `bhkNiCollisionObject::ResetSim` (Xbox PDB), `cdecl` (`object, 1`).
-const RESET_SIM: u32 = 0x00c6_bd00;
 /// `TESObjectREFR::SetLocationOnReference` (Xbox PDB), `thiscall` (the
 /// address of three floats).
 const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
@@ -1159,7 +1157,15 @@ pub fn script_move_to_function_base(
                             )
                         );
                     });
-                    e.call(RESET_SIM, &args![node, 1u32]);
+                    typed_call!(
+                        crate::havok::FAMILY,
+                        0x00c6_bd00,
+                        crate::havok::shape_resources::bhk_ni_collision_object_reset_sim(
+                            e,
+                            Ptr::new(node),
+                            1
+                        )
+                    );
                     e.with_stack(UPDATE_DATA_SIZE, |e, update_data| {
                         typed_call!(
                             crate::game_update::FAMILY,

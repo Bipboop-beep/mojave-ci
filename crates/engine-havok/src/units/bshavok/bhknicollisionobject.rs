@@ -445,7 +445,7 @@ pub fn fn_00c6ba30(
         e.with_stack(4, |e, held| {
             e.call(NI_POINTER_ASSIGN, &args![held, clone]);
             let held_object = e.mem.u32(held.addr());
-            bhk_ni_collision_object_set_world_object(e, destination, Ptr::new(held_object));
+            e.call(0x00c6_b980, &args![destination, held_object]);
             release_reference(e, held_object);
         });
         release_reference(e, body);
@@ -568,7 +568,7 @@ pub fn bhk_ni_collision_object_reset_sim(e: &mut Engine, node: Ptr, recurse: boo
             while remaining != 0 {
                 let child = child_at(e, as_node, remaining - 1);
                 remaining -= 1;
-                bhk_ni_collision_object_reset_sim(e, Ptr::new(child), true);
+                e.call(0x00c6_bd00, &args![child, true]);
             }
         }
     }
@@ -772,7 +772,7 @@ pub fn bhk_ni_collision_object_synchronize_rec(e: &mut Engine, node: Ptr, flag: 
         let mut index = 0;
         loop {
             let child = child_at(e, as_node, index);
-            bhk_ni_collision_object_synchronize_rec(e, Ptr::new(child), flag);
+            e.call(0x00c6_c110, &args![child, flag]);
             let count = child_count(e, as_node);
             index += 1;
             if index >= count {
@@ -847,7 +847,7 @@ pub fn bhk_ni_collision_object_set_rigid_body_name(e: &mut Engine, node: Ptr) {
         let count = child_count(e, as_node);
         for index in 0..count {
             let child = child_at(e, as_node, index);
-            bhk_ni_collision_object_set_rigid_body_name(e, Ptr::new(child));
+            e.call(0x00c6_c210, &args![child]);
         }
     }
 }
@@ -936,7 +936,7 @@ pub fn bhk_ni_collision_object_synchronize(e: &mut Engine, node: Ptr, argument: 
     let word = e.tls() + THREAD_SYNCHRONIZE_ARGUMENT;
     let previous = e.mem.u32(word);
     e.mem.set_u32(word, argument);
-    bhk_ni_collision_object_synchronize_rec(e, node, 0);
+    e.call(0x00c6_c110, &args![node, 0u32]);
     e.mem.set_u32(word, previous);
 }
 

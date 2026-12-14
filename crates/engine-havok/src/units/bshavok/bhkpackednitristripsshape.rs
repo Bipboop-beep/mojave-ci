@@ -437,10 +437,10 @@ pub fn bhk_packed_ni_tri_strips_shape_create_cinfo(
     e.mem.set_u8(created.addr(), u8::from(empty));
     if empty {
         let block = allocate_aligned(e, 0x30);
-        let cinfo = fn_00ca5580(e, Ptr::new(block));
+        let cinfo = e.call(0x00ca_5580, &args![block]).ptr();
         e.set(this, BhkPackedNiTriStripsShape::pInfo, cinfo);
         if !e.get(this, BhkPackedNiTriStripsShape::phkObject).is_null() {
-            bhk_packed_ni_tri_strips_shape_copy_cinfo(e, this, cinfo);
+            e.call(0x00ca_5360, &args![this, cinfo]);
         }
     }
     let info = e.get(this, BhkPackedNiTriStripsShape::pInfo);
@@ -526,7 +526,7 @@ pub fn fn_00ca5a80(e: &mut Engine, this: Ptr<BhkPackedNiTriStripsShape>, destroy
     if destroy as u8 != 0 {
         let cinfo = e.get(this, BhkPackedNiTriStripsShape::pInfo).addr();
         if cinfo != 0 {
-            fn_00ca5620(e, Ptr::new(cinfo));
+            e.call(0x00ca_5620, &args![cinfo]);
             let shift = u32::from(e.mem.u8(cinfo - 1));
             e.call(MEMORY_MANAGER_FREE, &args![MEMORY_MANAGER, cinfo - shift]);
         }
@@ -596,7 +596,7 @@ fn append_index(e: &mut Engine, array: u32, value: u32) {
     let index = u32::from(e.mem.u16(array + 0xa));
     if index >= u32::from(e.mem.u16(array + 8)) {
         let step = u32::from(e.mem.u16(array + 0xe));
-        fn_00a5b790(e, Ptr::new(array), step + index);
+        e.call(0x00a5_b790, &args![array, step + index]);
     }
     let data = e.mem.u32(array + 4);
     let size = u32::from(e.mem.u16(array + 0xa));

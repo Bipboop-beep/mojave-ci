@@ -28147,3 +28147,5 @@ mod world_simulation;
 mod world_queries;
 #[path = "typed_havok/animation_tracks.rs"]
 mod animation_tracks;
+#[path = "typed_havok/shape_resources.rs"]
+mod shape_resources;

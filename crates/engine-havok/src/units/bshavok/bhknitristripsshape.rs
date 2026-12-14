@@ -1016,7 +1016,7 @@ fn load_old_mesh_shape(e: &mut Engine, this: Ptr<BhkNiTriStripsShape>, stream: u
         let constant = x87_quiet_bits(e.mem.u32(CINFO_FLOAT));
         e.mem.set_u32(cinfo + 4, constant);
         e.call(STREAM_READ_MULTIPLE_LINK_IDS, &args![stream_ptr]);
-        fn_00ca73c0(e, block);
+        e.call(0x00ca_73c0, &args![block]);
     });
 }
 

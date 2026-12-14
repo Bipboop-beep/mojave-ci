@@ -154,7 +154,7 @@ fn leaves_class_constants() {
 #[test]
 fn leaves_collision_objects() {
     const CONSTRUCT_FOR: &[(u32, usize)] = &[(0x00a8_10d0, 2)];
-    const DESTRUCT: &[(u32, usize)] = &[(SET_WORLD_OBJECT, 2)];
+    const DESTRUCT: &[(u32, usize)] = &[];
     Diff::new(entry!(0x0066_b640, tree_collision::construct_collision_object(Ptr) -> Ptr))
         .of_a_wrapper(&[])
         .goes_by_address(&[0x00a8_0fa0])
@@ -404,12 +404,13 @@ pub(super) fn leaves_world(e: &mut Engine) {
             (0x0056_e6c0, 1),
             (0x00a5_d3a0, 1),
             (0x0056_e690, 1),
-            (SET_WORLD_OBJECT, 2),
             (WARN, 1),
         ],
     );
     stand_in(e, PHANTOM_INIT, 1, |e, a| {
         log_words(e, PHANTOM_INIT, a[1], 2);
+        let object = e.mem.alloc(0x90);
+        e.mem.set_u32(a[0] + 8, object);
         Ret::default()
     });
     stand_in(e, 0x00a8_10d0, 2, |_, a| a[0].into_ret());
@@ -580,9 +581,17 @@ pub(super) const LEAVES_LOCALS: &[(u32, usize, u32)] = &[
     (0x0048_3710, 0, 0xc),
 ];
 
-// A missing child reaches hkReferencedObject::addReference with a null pointer.
+// Missing shape children and collision wrappers are dereferenced by the exe.
 fn missing_child(case: &Case) -> bool {
-    case.word(0) == 1 && matches!(case.word(1), SPHERE | BOX) && case.word(2) == 1
+    let collision_allocation = match case.word(1) {
+        SPHERE | BOX => 4,
+        CAPSULE | 5..=7 => 3,
+        3 => 2,
+        _ => 0,
+    };
+    case.word(0) == 1
+        && ((matches!(case.word(1), SPHERE | BOX) && case.word(2) == 1)
+            || (collision_allocation != 0 && case.word(2) == collision_allocation))
 }
 
 #[test]
@@ -638,9 +647,6 @@ fn leaves_make_havok_leaves_reaches_every_branch() {
             }),
             ("no phantom", |e| {
                 logged(e, SET_WORLD_OBJECT).get(1) == Some(&0)
-            }),
-            ("no collision object", |e| {
-                logged(e, SET_WORLD_OBJECT).first() == Some(&0)
             }),
         ],
     );

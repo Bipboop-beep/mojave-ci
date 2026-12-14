@@ -784,8 +784,6 @@ const VALUE_FORM_GET_FORM_VALUE: u32 = 0x0048_e8a0;
 const OWNER_VALUE_SETTING: u32 = 0x011d_0f78;
 /// `TESObjectWEAP::GetFormClipRounds` (takes a flag).
 const WEAPON_GET_FORM_CLIP_ROUNDS: u32 = 0x004f_e160;
-/// `bhkNiCollisionObject::ResetSim` (cdecl, world and flag).
-const RESET_SIM: u32 = 0x00c6_bd00;
 /// `Actor` virtual slot `0x3c4` (no arguments).
 const ACTOR_SLOT_3C4: u32 = 0x3c4;
 /// `Actor` virtual slot `0x428` (returns an object that takes `1`).
@@ -1343,7 +1341,11 @@ pub fn fn_008929a0(
 
     if !result.is_null() {
         let world = e.vcall(result.addr(), 0x1d0, &args![]).u32();
-        e.call(RESET_SIM, &args![world, 1u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_bd00,
+            crate::havok::shape_resources::bhk_ni_collision_object_reset_sim(e, Ptr::new(world), 1)
+        );
         if !e.vcall(this.addr(), ACTOR_SLOT_22C, &args![0u32]).bool() {
             let result_base = base_form(e, result);
             typed_call!(

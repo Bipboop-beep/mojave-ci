@@ -2258,7 +2258,7 @@ fn phantom_object(e: &Engine, this: Ptr<Ctl>) -> u32 {
 }
 
 /// Releases a fixed-string handle unless it is the empty one.
-fn release_fixed_string(e: &mut Engine, handle: u32) {
+pub(super) fn release_fixed_string(e: &mut Engine, handle: u32) {
     if handle != e.global::<u32>(EMPTY_FIXED_STRING) {
         e.call(INTERLOCKED_DECREMENT, &args![handle.wrapping_sub(8)]);
     }

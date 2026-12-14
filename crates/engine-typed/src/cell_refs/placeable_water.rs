@@ -85,9 +85,6 @@ const BSX_FLAGS_SIZE: u32 = 0x10;
 const NODE_ADD_EXTRA_DATA: u32 = 0x00a5_bca0;
 const BSX_FLAG_HAVOK: u32 = 2;
 const BSX_FLAG_ON: u32 = 1;
-/// The collision object's body set (`thiscall(collision, body)`) and the body's node and its owner
-/// set (`thiscall(body, node, 0)`).
-const COLLISION_SET_BODY: u32 = 0x00c6_b980;
 /// The shape kind (`0043b230`'s answer) the exe makes no body for.
 const SHAPE_KIND_SKIPPED: u32 = 0x1b;
 /// The log (`cdecl(format, ...)`) and its two messages ("No collision object for placeable water
@@ -265,7 +262,15 @@ fn water_body(e: &mut Engine, me: u32, cinfo: u32, position: u32, rotation: u32)
         e.call(NODE_ADD_EXTRA_DATA, &args![node, flags]);
     }
     typed_call!(crate::forms::FAMILY, 0x0051_9230, crate::forms::operations::clear_2(e, crate::word_as(flags), crate::word_as(BSX_FLAG_HAVOK), crate::word_as(BSX_FLAG_ON)); words flags, BSX_FLAG_HAVOK, BSX_FLAG_ON);
-    e.call(COLLISION_SET_BODY, &args![collision, body]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_b980,
+        crate::havok::shape_resources::bhk_ni_collision_object_set_world_object(
+            e,
+            crate::word_as(collision),
+            crate::word_as(body)
+        )
+    );
     let node = slot_3d(e, me);
     typed_call!(
         crate::havok::FAMILY,
