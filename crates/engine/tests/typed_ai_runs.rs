@@ -1749,6 +1749,7 @@ fn push_scales_the_speed_and_marks_the_arrow() {
         0x0048_3710,
         0x004a_3e00,
         0x004a_e750,
+        0x005d_bf20,
         0x0062_7920,
         0x0081_f1e0,
     ])

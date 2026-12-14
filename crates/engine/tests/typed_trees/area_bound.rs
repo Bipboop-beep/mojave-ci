@@ -1170,7 +1170,7 @@ fn area_bound_update() {
         0x0062_9ab0,
         0x0062_9f10,
     ])
-    .goes_by_address(&[0x005d_be10, 0x0062_86d0])
+    .goes_by_address(&[0x005d_be10, 0x005d_bf20, 0x0062_86d0])
     .goes_by_address(&[0x007c_b2e0])
     .inputs(UPDATE_INPUTS)
     .float_sweep(FLOAT_SWEEP)

@@ -262,6 +262,7 @@ fn a_body_gets_the_explosions_impulse() {
         0x0045_8620,
         0x0045_bb20,
         0x004a_3e00,
+        0x005d_bf20,
         0x0062_7920,
         0x009d_9f40,
         0x00c9_c1d0,

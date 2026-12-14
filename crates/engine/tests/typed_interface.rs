@@ -7394,6 +7394,8 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x0059_49d4, "scripts"),
         (0x005a_cb9d, "scripts"),
         (0x005b_46aa, "scripts"),
+        (0x005b_4dbc, "scripts"),
+        (0x005b_54e7, "scripts"),
         // The worn-items renewal of the combat style command: JIP LN NVSE's
         // LockEquipment seam around its call, kept with e.site and the caller mark.
         (0x005c_d736, "scripts"),
