@@ -6771,7 +6771,7 @@ pub fn best_weapon(
                 crate::word_as(0u32),
                 crate::word_as(0u32)
             )
-        ))
+        ; words best, 0u32, 0u32))
         .f32();
         e.mem.set_f32(out, score);
         if result != 0 {
@@ -9915,7 +9915,7 @@ pub fn tesnpc_init_worn(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr, biped: Pt
                 crate::word_as(slot),
                 crate::word_as(0u32)
             )
-        ))
+        ; words changes, slot, 0u32))
         .u32();
         if entry != 0 {
             let item = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, entry));
@@ -10067,7 +10067,7 @@ pub fn update_face_visibility(e: &mut Engine, _this: Ptr<TESNPC>, actor: Ptr, no
             crate::word_as(0u32),
             crate::word_as(0u32)
         )
-    ))
+    ; words changes, 0u32, 0u32))
     .u32();
     if worn != 0 {
         engine_core::typed_call!(crate::scene::FAMILY, 0x0045_0f90, crate::scene::trees::set_app_culled(e, crate::word_as(biped_node), 1u8); words biped_node, 1u32);
@@ -10131,7 +10131,7 @@ pub fn update_face_visibility(e: &mut Engine, _this: Ptr<TESNPC>, actor: Ptr, no
             crate::word_as(1u32),
             crate::word_as(0u32)
         )
-    ))
+    ; words changes, 1u32, 0u32))
     .u32();
     if slot_one != 0 {
         engine_core::typed_call!(
@@ -10155,7 +10155,7 @@ pub fn update_face_visibility(e: &mut Engine, _this: Ptr<TESNPC>, actor: Ptr, no
                 crate::word_as(10u32),
                 crate::word_as(0u32)
             )
-        ))
+        ; words changes, 10u32, 0u32))
         .u32();
         if slot_ten != 0 {
             engine_core::typed_call!(

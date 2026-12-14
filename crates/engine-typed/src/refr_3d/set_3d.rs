@@ -1039,7 +1039,7 @@ fn attach_creature_models(e: &mut Engine, me: u32, base: u32, node: u32) {
                     crate::word_as(0u32),
                     crate::word_as(0u32)
                 )
-            ))
+            ; words loader, buffer, 3u32, 1u32, 0u32, 0u32, 0u32))
             .u32();
             if model != 0 {
                 let cloning = f.at(-0x180);
@@ -1273,7 +1273,7 @@ pub fn tes_object_refr_get_tes_model(e: &mut Engine, this: Ptr) -> u32 {
                         crate::word_as(u32::from(flags)),
                         crate::word_as(0u32)
                     )
-                ))
+                ; words weapon, u32::from(flags), 0u32))
                 .u32();
             } else {
                 model = { let arg0 = weapon; engine_core::typed_call!(crate::forms::FAMILY, 0x0052_2d80, crate::forms::impact_records::world_model_path(e, crate::word_as(arg0)); registers arg0) }.u32();

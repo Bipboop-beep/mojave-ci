@@ -4747,7 +4747,7 @@ pub fn caravan_menu_prepare_shared_3d_elements(e: &mut Engine, this: Ptr<Caravan
             crate::word_as(0u32),
             crate::word_as(0u32)
         )
-    ))
+    ; words loader, TABLE_MODEL_PATH, 0u32, 1u32, 0u32, 0u32, 0u32))
     .u32();
     e.mem.set_u32(menu + TABLE_GEOMETRY, table);
     let block = engine_core::typed_call!(
@@ -5090,7 +5090,7 @@ pub fn caravan_menu_prepare_deck_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
                 crate::word_as(0u32),
                 crate::word_as(0u32)
             )
-        ))
+        ; words loader, path, 0u32, 1u32, 0u32, 0u32, 0u32))
         .u32();
         e.mem.set_u32(menu + target, model);
     }
@@ -5412,7 +5412,7 @@ pub fn caravan_menu_prepare_ante_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
                 crate::word_as(0u32),
                 crate::word_as(0u32)
             )
-        ))
+        ; words loader, buffer, 0u32, 1u32, 0u32, 0u32, 0u32))
         .u32();
         e.mem.set_u32(target, model);
     };

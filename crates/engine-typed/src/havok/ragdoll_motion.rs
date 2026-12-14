@@ -4575,7 +4575,7 @@ pub fn copy_pose_to_3d(
                 crate::word_as(0u32),
                 crate::word_as(1u32)
             )
-        );
+        ; words object, 4u32, 1u32, 0u32, 1u32);
     }
     if object != 0 && node != 0 {
         typed_call!(crate::havok::FAMILY, 0x00c7_bcb0, crate::havok::ragdoll_motion::copy_pose_to_3d_rec(e, object, node, transforms); inline);

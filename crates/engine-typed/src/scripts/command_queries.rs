@@ -553,7 +553,7 @@ fn local_map_tile(e: &mut Engine, frame: &LocalMapFrame, index: i32) {
                 let word = e.mem.u32(frame.position + 4 * i);
                 e.mem.set_u32(adjusted + 4 * i, word);
             }
-            engine_core::typed_call!(crate::cell_refs::FAMILY, CELL_ADJUST_COORD_FOR_NORTH_ROTATION, crate::cell_refs::reference_queries::tes_object_cell_adjust_coord_for_north_rotation(e, crate::word_as(cell), crate::word_as(frame.position), crate::word_as(adjusted), crate::word_as(1u32)));
+            engine_core::typed_call!(crate::cell_refs::FAMILY, CELL_ADJUST_COORD_FOR_NORTH_ROTATION, crate::cell_refs::reference_queries::tes_object_cell_adjust_coord_for_north_rotation(e, crate::word_as(cell), crate::word_as(frame.position), crate::word_as(adjusted), crate::word_as(1u32)); words cell, frame.position, adjusted, 1u32);
             let adjusted_x = e.mem.f32(adjusted);
             let base_x = (float_to_int(e, adjusted_x).wrapping_sub(0x800)) >> 12;
             let adjusted_y = e.mem.f32(adjusted + 4);
@@ -578,7 +578,7 @@ fn local_map_tile(e: &mut Engine, frame: &LocalMapFrame, index: i32) {
                     crate::word_as(cell_y),
                     crate::word_as(0u32)
                 )
-            );
+            ; words cell, cell_x, cell_y, 0u32);
             engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0054_e750,
@@ -1670,7 +1670,7 @@ pub fn remove_item(e: &mut Engine, a: ScriptArgs) -> bool {
             if e.call(ACTOR_IS_ITEM_EQUIPPED, &args![actor, item]).bool() {
                 let changes = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, GET_INVENTORY_CHANGES, crate::forms::component_queries::inventory_changes_get_inventory_changes(e, crate::word_as(a.this_obj)))).u32();
                 if changes != 0 {
-                    worn = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, WEARING_OBJECT, crate::forms::inventory_stacks::inventory_changes_wearing_object(e, crate::word_as(changes), crate::word_as(item), crate::word_as(0u32)))).u32();
+                    worn = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, WEARING_OBJECT, crate::forms::inventory_stacks::inventory_changes_wearing_object(e, crate::word_as(changes), crate::word_as(item), crate::word_as(0u32)); words changes, item, 0u32)).u32();
                     if worn != 0 {
                         engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_ab70, crate::extra_data::setters::set_can_not_wear(e, crate::word_as(worn), false); words worn, 0u32);
                     }
@@ -1745,7 +1745,7 @@ pub fn transfer_items(e: &mut Engine, a: ScriptArgs) -> bool {
                         crate::word_as(base),
                         crate::word_as(0u32)
                     )
-                ))
+                ; words changes, base, 0u32))
                 .u32();
             }
         }
@@ -2954,7 +2954,7 @@ pub fn script_test_local_map(e: &mut Engine, a: ScriptArgs) -> bool {
                 crate::word_as(adjusted),
                 crate::word_as(1u32)
             )
-        );
+        ; words cell, source, adjusted, 1u32);
         let adjusted_x = e.mem.f32(adjusted);
         let cell_x = (float_to_int(e, adjusted_x).wrapping_sub(0x800)) >> 12;
         let adjusted_y = e.mem.f32(adjusted + 4);
@@ -3037,7 +3037,7 @@ pub fn script_test_local_map(e: &mut Engine, a: ScriptArgs) -> bool {
             crate::word_as(red),
             crate::word_as(1u32)
         )
-    ))
+    ; words top[0], top[1], top[2], right[0], right[1], right[2], left[0], left[1], left[2], red, 1u32))
     .u32();
     engine_core::typed_call!(
         crate::animation::FAMILY,

@@ -1298,7 +1298,7 @@ pub fn magic_projectile_clone3_d_ov2(e: &mut Engine, path: u32) -> u32 {
                 crate::word_as(0u32),
                 crate::word_as(0u32)
             )
-        ))
+        ; words loader, path, 0u32, 1u32, 0u32, 0u32, 0u32))
         .u32();
     }
     if model == 0 {

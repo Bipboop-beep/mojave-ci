@@ -425,7 +425,7 @@ pub fn spawn_part_model(
             crate::word_as(0u32),
             crate::word_as(0u32)
         )
-    ))
+    ; words loader, path, 0u32, 1u32, 0u32, 0u32, 0u32))
     .u32();
     let mut clone = 0;
     if model != 0 {

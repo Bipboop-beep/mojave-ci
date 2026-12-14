@@ -1014,7 +1014,7 @@ pub fn draw_line(e: &mut Engine, from: Ptr, to: Ptr, colour: u32) {
             crate::word_as(colour),
             crate::word_as(1u32)
         )
-    ))
+    ; words from, colour, to, colour, 1u32))
     .u32();
     with_frame(e, 0x20, &[from.addr(), to.addr(), colour], |e, ebp| {
         let pointer = ebp - 0x10;

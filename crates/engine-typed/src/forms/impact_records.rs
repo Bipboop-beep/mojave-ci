@@ -2451,7 +2451,7 @@ fn swap_in_replacement_model(
             crate::word_as(swap_flags),
             crate::word_as(0u32)
         )
-    ))
+    ; words swap_flags, 0u32))
     .u8();
     e.vcall(reference.addr(), 0x1cc, &args![0u32, 1u32]);
     if flag_b != 0 {
@@ -2465,7 +2465,7 @@ fn swap_in_replacement_model(
             crate::word_as(swap_flags),
             crate::word_as(flag_c as u32)
         )
-    );
+    ; words swap_flags, flag_c as u32);
     let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
     let list = engine_core::typed_call!(
         crate::scripts::FAMILY,
@@ -2550,7 +2550,7 @@ fn swap_in_replacement_model(
                 crate::word_as(1u32),
                 crate::word_as(0u32)
             )
-        );
+        ; words new_root, 1u32, 1u32, 0u32);
     }
     if had_preloaded_model {
         engine_core::typed_call!(
@@ -3170,7 +3170,7 @@ pub fn apply_stage_damage(
                 crate::word_as(setting_a),
                 crate::word_as(threat_key)
             )
-        ))
+        ; words this, u32::from(new_percentage), setting_b, setting_a, threat_key))
         .f32();
         let limit = setting_float(e, 0x011c_eabc);
         if (limit as f64) < result as f64 {
@@ -7337,7 +7337,7 @@ pub fn queue_impact_resources(e: &mut Engine, this: Ptr, first: u32, second: u32
                     crate::word_as(0u32),
                     crate::word_as(0u32)
                 )
-            );
+            ; words loader, model, first, second, 1u32, 1u32, 0u32, 0u32);
         }
         let texture_set = engine_core::typed_call!(
             crate::multibound::FAMILY,
@@ -8828,7 +8828,7 @@ pub fn combat_formulas_calc_weapon_damage(
                     crate::word_as(1u32),
                     crate::word_as(slot)
                 )
-            );
+            ; words item_change, 1u32, slot);
             e.mem.f32(slot.addr())
         });
     }

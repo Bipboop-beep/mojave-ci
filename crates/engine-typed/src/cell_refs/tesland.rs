@@ -3652,7 +3652,7 @@ fn save_textures(e: &mut Engine, this: u32) {
                             crate::word_as(vertex),
                             crate::word_as(layer)
                         )
-                    ))
+                    ; words this, quadrant, vertex, layer))
                     .f32();
                     if opacity > 0.0 {
                         entries.push((vertex as u16, opacity));

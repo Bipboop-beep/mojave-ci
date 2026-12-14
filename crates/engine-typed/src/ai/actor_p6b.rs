@@ -1289,7 +1289,7 @@ fn debug_line(e: &mut Engine, colour: u32, from: u32, to: u32) {
             crate::word_as(colour),
             crate::word_as(1u32)
         )
-    ))
+    ; words from, colour, to, colour, 1u32))
     .u32();
     let seconds = e.mem.f32(0x0101_7b78);
     let tes = e.mem.u32(0x011d_ea10);

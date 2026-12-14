@@ -2375,7 +2375,7 @@ pub fn map_menu_update_world_map(e: &mut Engine, this: Ptr) {
                 crate::word_as(root),
                 crate::word_as(0u32)
             )
-        ))
+        ; words root, 0u32))
         .u32();
         e.mem.set_u32(MARKER_INDEX, 0);
         let mut node = list;

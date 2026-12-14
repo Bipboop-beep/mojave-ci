@@ -1403,7 +1403,7 @@ pub(crate) fn queue_associated_item(e: &mut Engine, task: Ptr, setting: u32) {
         crate::dispatch::forward::effectitem_forward(e, crate::word_as(setting), 0x40000u32)
     ) {
         if engine_core::typed_call!(crate::dispatch::FAMILY, 0x0040_1170, crate::dispatch::form_words::byte_at_4(e, crate::word_as(item)); registers item).u32() == 0x2a {
-            let list = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, BUILD_DEFAULT_MODEL_LIST, crate::forms::actor_inventory::tesnpc_build_default_model_list(e, crate::word_as(item), crate::word_as(1u32), crate::word_as(1u32)))).u32();
+            let list = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, BUILD_DEFAULT_MODEL_LIST, crate::forms::actor_inventory::tesnpc_build_default_model_list(e, crate::word_as(item), crate::word_as(1u32), crate::word_as(1u32)); words item, 1u32, 1u32)).u32();
             let key = typed_call!(crate::cell_refs::FAMILY, 0x0043_cc60, crate::cell_refs::model_requests::task_priority_byte(e, task.cast()); inline) as u32;
             let owner = e.global::<u32>(FILE_MAP_OWNER);
             engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_63b0, crate::cell_refs::model_requests::queue_models(e, crate::word_as(owner), crate::word_as(list), engine_core::Ptr::new(0), crate::word_as(key), crate::word_as(task), 0u32));
@@ -1570,7 +1570,7 @@ pub(crate) fn queue_model(e: &mut Engine, model: u32, parent: Ptr, lod_mult: u32
             crate::word_as(0u32),
             crate::word_as(0u32)
         )
-    );
+    ; words owner, model, key, parent, lod_mult, 1u32, 0u32, 0u32);
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -4856,7 +4856,7 @@ pub fn model_loader_queue_animations(
                     crate::word_as(1u32),
                     crate::word_as(creature)
                 )
-            ))
+            ; words this, path, 1u32, 1u32, creature))
             .u32();
             queue_and_delete_list(e, this, list, key, parent);
         } else if e.vcall(actor.addr(), 0x218, &args![]).bool() {
@@ -4911,7 +4911,7 @@ pub fn queue_models(
                             crate::word_as(0u32),
                             crate::word_as(0u32)
                         )
-                    );
+                    ; words this, name, key, parent, 0u32, 1u32, 0u32, 0u32);
                 } else {
                     let entry = {
                         let parameters = args![entries, index];
@@ -4932,7 +4932,7 @@ pub fn queue_models(
                             crate::word_as(0u32),
                             crate::word_as(0u32)
                         )
-                    );
+                    ; words this, name, entry, key, parent, 0u32, 1u32, 0u32, 0u32);
                 }
             });
         }

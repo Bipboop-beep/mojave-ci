@@ -3670,7 +3670,7 @@ pub fn write_quantized_bounds(
                             crate::word_as(byte),
                             crate::word_as(array)
                         )
-                    );
+                    ; words byte, array);
                 } else {
                     let word = e
                         .call(QUANTISE_WORD, &args![low_word, high_word, value])
@@ -3697,7 +3697,7 @@ pub fn write_quantized_track(e: &mut Engine, this: Ptr, first: u32, second: u32,
             crate::word_as(second),
             crate::word_as(array)
         )
-    );
+    ; words second, array);
     if last < 0 {
         return;
     }

@@ -1363,7 +1363,7 @@ pub fn build_kf_file_list(e: &mut Engine, this: u32, selector: u32) -> u32 {
                         crate::word_as(1u32),
                         crate::word_as(selector)
                     )
-                ))
+                ; words loader, model, 1u32, 1u32, selector))
                 .u32();
             } else {
                 e.with_stack(PATH_SIZE, |e, path| {
@@ -1472,7 +1472,7 @@ pub fn build_kf_file_list(e: &mut Engine, this: u32, selector: u32) -> u32 {
                         crate::word_as(1u32),
                         crate::word_as(selector)
                     )
-                ))
+                ; words loader, model, 1u32, 1u32, selector))
                 .u32();
                 let model = e.vcall(model_holder, SLOT_MODEL_PATH, &args![]).u32();
                 e.with_stack(PATH_SIZE, |e, path| {

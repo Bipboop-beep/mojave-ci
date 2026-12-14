@@ -1642,7 +1642,7 @@ fn hinge_and_test(
                 crate::word_as(color),
                 crate::word_as(1u32)
             )
-        ))
+        ; words position, color, sum, color, 1u32))
         .u32();
         let time = typed_call!(
             crate::game_update::FAMILY,

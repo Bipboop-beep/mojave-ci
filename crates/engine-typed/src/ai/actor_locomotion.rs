@@ -429,7 +429,7 @@ fn locomotion_lists(
             crate::word_as(1u32),
             crate::word_as(options)
         )
-    ))
+    ; words loader, buffer, 0u32, 1u32, options))
     .u32();
     if list == 0 {
         return;
@@ -483,7 +483,7 @@ fn locomotion_lists(
             crate::word_as(0u32),
             crate::word_as(0u32)
         )
-    ))
+    ; words loader, buffer, 0u32, 0u32, 0u32))
     .u32();
     if list != 0 {
         install_list(e, list, animation, replacement, false);

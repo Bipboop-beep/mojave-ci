@@ -896,7 +896,7 @@ pub fn combat_utilities_add_los_debug_geomtry(
                 crate::word_as(color_buf),
                 crate::word_as(1u32)
             )
-        ))
+        ; words from, color_buf, end, color_buf, 1u32))
         .u32();
         add_temp_debug_object(e, line);
 
@@ -911,7 +911,7 @@ pub fn combat_utilities_add_los_debug_geomtry(
                     crate::word_as(hit_color_buf),
                     crate::word_as(1u32)
                 )
-            ))
+            ; words size, hit_color_buf, 1u32))
             .u32();
             typed_call!(
                 scene::FAMILY,
@@ -936,7 +936,7 @@ pub fn combat_utilities_add_los_debug_geomtry(
                     crate::word_as(hit_color_buf),
                     crate::word_as(1u32)
                 )
-            ))
+            ; words end, hit_color_buf, to, hit_color_buf, 1u32))
             .u32();
             add_temp_debug_object(e, line2);
         }

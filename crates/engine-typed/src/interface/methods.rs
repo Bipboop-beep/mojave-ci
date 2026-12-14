@@ -1922,7 +1922,7 @@ pub fn startmenu_query_file_entry_list_get_at(
             crate::word_as(index),
             crate::word_as(u32::from(flag))
         )
-    ))
+    ; words this, index, u32::from(flag)))
     .u32();
     if item == 0 {
         0

@@ -209,7 +209,7 @@ fn clone_form_without_script(e: &mut Engine, form: u32) -> u32 {
         crate::forms::FAMILY,
         CREATE_FORM_OF_TYPE,
         crate::forms::plugin_loading::create_form_of_type(e, crate::word_as(kind))
-    ))
+    ; words kind))
     .u32();
     e.vcall(cloned, 0x108, &args![form]);
     engine_core::typed_call!(
@@ -1960,7 +1960,7 @@ pub fn inventory_changes_remove_all_objects_worn(
             if reference != 0 {
                 engine_core::typed_call!(crate::magic::FAMILY, 0x0082_48e0, crate::magic::magic_target::dispel_source(e, crate::word_as(reference + 0x94), crate::word_as(form), true); words reference + 0x94, form, 1u32);
             }
-            engine_core::typed_call!(crate::forms::FAMILY, INVENTORY_REMOVE_ITEM, crate::forms::actor_inventory::unequip_item(e, crate::word_as(this), crate::word_as(removed), crate::word_as(form), crate::word_as(count), crate::word_as(reference), crate::word_as(worn_extra), crate::word_as(0u32), crate::word_as(1u32), crate::word_as(entry), crate::word_as(0u32)));
+            engine_core::typed_call!(crate::forms::FAMILY, INVENTORY_REMOVE_ITEM, crate::forms::actor_inventory::unequip_item(e, crate::word_as(this), crate::word_as(removed), crate::word_as(form), crate::word_as(count), crate::word_as(reference), crate::word_as(worn_extra), crate::word_as(0u32), crate::word_as(1u32), crate::word_as(entry), crate::word_as(0u32)); words this, removed, form, count, reference, worn_extra, 0u32, 1u32, entry, 0u32);
             if e.mem.u8(removed.addr()) != 0 {
                 cursor = e.get(this, InventoryChanges::changes).addr();
             } else {

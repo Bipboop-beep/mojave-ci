@@ -1225,7 +1225,7 @@ pub fn combat_state_destruct(e: &mut Engine, this: Ptr) {
             crate::word_as(this),
             crate::word_as(0u32)
         )
-    );
+    ; words this, 0u32);
     engine_core::typed_call!(
         crate::ai::FAMILY,
         0x009a_0470,
@@ -1234,7 +1234,7 @@ pub fn combat_state_destruct(e: &mut Engine, this: Ptr) {
             crate::word_as(this),
             crate::word_as(0u32)
         )
-    );
+    ; words this, 0u32);
     engine_core::typed_call!(
         super::FAMILY,
         0x009a_0680,

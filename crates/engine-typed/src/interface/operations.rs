@@ -2176,7 +2176,7 @@ pub fn list_box_get_tile_at(e: &mut Engine, this: Ptr, index: u32, by_position: 
             crate::word_as(index),
             crate::word_as(by_position)
         )
-    ))
+    ; words this, index, by_position))
     .ptr::<()>();
     if item.is_null() {
         Ptr::<()>::NULL

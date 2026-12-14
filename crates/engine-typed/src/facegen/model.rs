@@ -597,7 +597,7 @@ fn load_model_mesh_timed(
                 crate::word_as(1u32),
                 crate::word_as(1u32)
             )
-        ))
+        ; words loader, model.wrapping_add(7), 0u32, 1u32, 0u32, 1u32, 1u32))
         .u32();
         if root == 0 {
             e.call(PRINT_MESSAGE, &args![LOAD_FAILED_MESSAGE, model]);

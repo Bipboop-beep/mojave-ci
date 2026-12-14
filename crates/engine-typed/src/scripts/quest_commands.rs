@@ -3568,7 +3568,7 @@ pub fn unequip_worn_item(e: &mut Engine, a: ScriptArgs) -> bool {
                 crate::word_as(item),
                 crate::word_as(0u32)
             )
-        ))
+        ; words changes, item, 0u32))
         .u32();
         if worn == 0 {
             return true;

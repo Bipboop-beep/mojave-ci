@@ -692,7 +692,7 @@ pub(crate) fn initialize_references(e: &mut Engine, this: Ptr<TESObjectCELL>) {
             crate::word_as(loader),
             crate::word_as(0u32)
         )
-    ))
+    ; words loader, 0u32))
     .u8();
     let mut node = reference_list(e, cell);
     let mut previous = Ptr::NULL;
@@ -843,7 +843,7 @@ pub(crate) fn initialize_references(e: &mut Engine, this: Ptr<TESObjectCELL>) {
             crate::word_as(loader),
             crate::word_as(previous_flag as u32)
         )
-    );
+    ; words loader, previous_flag as u32);
     if engine_core::typed_call!(
         crate::draw::FAMILY,
         0x0047_c850,
@@ -4131,7 +4131,7 @@ pub fn tes_object_cell_load_3d(e: &mut Engine, this: Ptr<TESObjectCELL>) -> Ptr 
                     crate::word_as(loader),
                     crate::word_as(0u32)
                 )
-            ))
+            ; words loader, 0u32))
             .u8();
             engine_core::typed_call!(
                 crate::save::FAMILY,
@@ -4156,7 +4156,7 @@ pub fn tes_object_cell_load_3d(e: &mut Engine, this: Ptr<TESObjectCELL>) -> Ptr 
                     crate::word_as(loader),
                     crate::word_as(previous)
                 )
-            );
+            ; words loader, previous);
         }
         e.call(CELL_SET_STATE, &args![this, 3u32]);
     }
@@ -4415,7 +4415,7 @@ pub fn tes_object_cell_attach_to_world(e: &mut Engine, this: Ptr<TESObjectCELL>,
                 crate::word_as(this),
                 crate::word_as(1u32)
             )
-        );
+        ; words this, 1u32);
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0055_77b0, crate::cell_refs::cell_state::tes_object_cell_process_addon_nodes_for_refs(e, crate::word_as(this), 1u8); words this, 1u32);
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
@@ -4425,7 +4425,7 @@ pub fn tes_object_cell_attach_to_world(e: &mut Engine, this: Ptr<TESObjectCELL>,
                 crate::word_as(this),
                 crate::word_as(1u32)
             )
-        );
+        ; words this, 1u32);
         let render = engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0055_2ba0,
@@ -4581,7 +4581,7 @@ pub fn tes_object_cell_detach(e: &mut Engine, this: Ptr<TESObjectCELL>, detach_h
                 crate::word_as(this),
                 crate::word_as(0u32)
             )
-        );
+        ; words this, 0u32);
         let scene: u32 = e.global(SCENE_SINGLETON);
         if engine_core::typed_call!(
             crate::game_update::FAMILY,
@@ -4666,7 +4666,7 @@ pub fn tes_object_cell_detach(e: &mut Engine, this: Ptr<TESObjectCELL>, detach_h
                 crate::word_as(this),
                 crate::word_as(0u32)
             )
-        );
+        ; words this, 0u32);
         let render = engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0055_2ba0,
@@ -4945,7 +4945,7 @@ pub fn ray_test_children(
                     crate::word_as(child),
                     crate::word_as(0u32)
                 )
-            ))
+            ; words loaded_object, a, b, limit, child, 0u32))
             .bool()
             {
                 hit = true;
@@ -5777,7 +5777,7 @@ pub fn restore_cell_flags(e: &mut Engine, this: Ptr<TESObjectCELL>, buffer: Ptr)
                 crate::word_as(0u32),
                 crate::word_as(0u32)
             )
-        );
+        ; words this, 0u32, 0u32);
     }
 }
 

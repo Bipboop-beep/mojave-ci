@@ -125,7 +125,7 @@ pub fn fn_00571760(e: &mut Engine, this: Ptr, item: u32) {
                             crate::word_as(0u32),
                             crate::word_as(entry)
                         )
-                    ))
+                    ; words loader, path, 1u32, 0u32, entry))
                     .u32();
                     let animation = e.vcall(me, 0x1e4, &args![]).u32();
                     typed_call!(

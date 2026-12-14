@@ -2384,7 +2384,7 @@ pub fn tes_preload_addon_nodes(e: &mut Engine, this: Ptr<TES>) {
                 ) {
                     let name = e.vcall(node + 0x30, 0x14, &args![]).u32();
                     let model_loader: u32 = e.global(MODEL_LOADER);
-                    let model = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, MODEL_LOADER_LOAD_FILE, crate::cell_refs::model_requests::model_loader_load_file(e, crate::word_as(model_loader), crate::word_as(name), crate::word_as(0u32), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32)))).u32();
+                    let model = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, MODEL_LOADER_LOAD_FILE, crate::cell_refs::model_requests::model_loader_load_file(e, crate::word_as(model_loader), crate::word_as(name), crate::word_as(0u32), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32)); words model_loader, name, 0u32, 1u32, 0u32, 0u32, 0u32)).u32();
                     if model != 0 {
                         let first = typed_call!(
                             crate::magic::FAMILY,
@@ -2872,7 +2872,7 @@ pub fn tes_setup_temporary_particle_cache(e: &mut Engine, this: Ptr<TES>) {
                         crate::word_as(0u32),
                         crate::word_as(0u32)
                     )
-                ))
+                ; words model_loader, name, 0u32, 1u32, 0u32, 0u32, 0u32))
                 .u32();
                 typed_call!(
                     FAMILY,

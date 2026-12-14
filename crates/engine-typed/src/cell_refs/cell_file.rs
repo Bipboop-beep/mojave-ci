@@ -521,7 +521,7 @@ pub fn load_temp_data_from_file(e: &mut Engine, this: u32, file: u32) -> bool {
                 && e.mem.u32(record_of(file).wrapping_add(RECORD_FLAGS)) & RECORD_FLAG_20 != 0;
             if form == 0 && !known && !flagged {
                 let handler = e.global::<u32>(DATA_HANDLER_POINTER);
-                if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, DATA_HANDLER_LOAD_FORM, crate::forms::plugin_loading::load_record_by_id(e, crate::word_as(handler), crate::word_as(file), crate::word_as(0u32), crate::word_as(form), crate::word_as(0u32)))).bool()
+                if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, DATA_HANDLER_LOAD_FORM, crate::forms::plugin_loading::load_record_by_id(e, crate::word_as(handler), crate::word_as(file), crate::word_as(0u32), crate::word_as(form), crate::word_as(0u32)); words handler, file, 0u32, form, 0u32)).bool()
                 {
                     loaded = false;
                 }

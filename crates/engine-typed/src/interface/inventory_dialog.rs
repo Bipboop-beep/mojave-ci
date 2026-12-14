@@ -1041,7 +1041,7 @@ fn companion_is_full(e: &mut Engine, actor: u32, count: i32) -> bool {
             crate::word_as(actor),
             crate::word_as(0u32)
         )
-    ))
+    ; words actor, 0u32))
     .f64();
     let player = player_actor(e);
     let flag = engine_core::typed_call!(crate::game_update::FAMILY, 0x004d_1360, crate::game_update::readers::weight_mode_one(e, crate::word_as(player)); registers player).u8();
@@ -1665,7 +1665,7 @@ fn gamepad_wheel_shown(e: &mut Engine, this: Ptr<InventoryMenu>) {
                 crate::word_as(item),
                 crate::word_as(true)
             )
-        ))
+        ; words item, true))
         .f64();
         health == e.global::<f64>(INVENTORY_ZERO_DOUBLE)
     };
@@ -2561,7 +2561,7 @@ fn rounded_health(e: &mut Engine, item: u32) -> f64 {
             crate::word_as(item),
             crate::word_as(1u32)
         )
-    ))
+    ; words item, 1u32))
     .f64();
     let arg0 = x87_store32(health);
     engine_core::typed_call!(crate::forms::FAMILY, 0x0047_6b20, crate::forms::impact_records::round_health_up(e, crate::word_as(arg0)); registers arg0).f64()
@@ -8007,7 +8007,7 @@ pub fn inventory_menu_is_item_repairable(
             crate::word_as(item),
             crate::word_as(1u32)
         )
-    ))
+    ; words item, 1u32))
     .f64();
 
     if health.partial_cmp(&full) != Some(std::cmp::Ordering::Less) {

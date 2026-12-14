@@ -393,7 +393,7 @@ pub fn create_bounding_box3d_node(e: &mut Engine, _this: Ptr, obstacle: u32, nod
                 crate::word_as(at(0x40)),
                 crate::word_as(1u32)
             )
-        ))
+        ; words at(0x7c), at(0x64), at(0x70), at(0x18), at(0x30), at(0x4c), at(0x8c), at(0x24), at(0x40), 1u32))
         .u32();
         pointer_init(e, shape_slot, shape);
         let data = pointer_get(e, obstacle);

@@ -514,7 +514,7 @@ pub fn nav_mesh_render_new(e: &mut Engine, this: Ptr<NavMeshRender>) -> Ptr<NavM
             set_up_material(e, triangle_slot, triangle_alpha);
 
             let point_size = e.global::<f32>(POINT_SHAPE_SIZE);
-            let shape = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, MAKE_TRI_POINT, crate::forms::impact_records::make_tri_point(e, crate::word_as(point_size), crate::word_as(style_colour(this, index)), crate::word_as(1u32)))).u32();
+            let shape = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, MAKE_TRI_POINT, crate::forms::impact_records::make_tri_point(e, crate::word_as(point_size), crate::word_as(style_colour(this, index)), crate::word_as(1u32)); words point_size, style_colour(this, index), 1u32)).u32();
             let shape_slot = this + VERT_POINTS + 4 * index;
             pointer_assign(e, shape_slot, shape);
             let material = deref(e, edge_slot);

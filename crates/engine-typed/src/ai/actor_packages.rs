@@ -339,7 +339,7 @@ pub fn set_weapon_out(e: &mut Engine, this: Ptr, out: u8) {
             crate::word_as(0u32),
             crate::word_as(1u32)
         )
-    ))
+    ; words loader, model, 1u32, 0u32, 1u32))
     .u32();
     typed_call!(
         crate::animation::FAMILY,

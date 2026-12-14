@@ -89,7 +89,7 @@ pub fn refresh_model(e: &mut Engine, this: Ptr, placement: u32) {
                 crate::word_as(0u32),
                 crate::word_as(0u32)
             )
-        ))
+        ; words loader, name, 0u32, 1u32, 0u32, 0u32, 0u32))
         .u32();
         if model != 0 {
             let clone = e.call(CLONE, &args![model]).u32();

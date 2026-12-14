@@ -4640,7 +4640,7 @@ fn draw_impact_debug(e: &mut Engine, data: Ptr<ImpactData>, vats_hit: bool) {
             )
         )
         .addr();
-        let line = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x004b_3890, crate::forms::impact_records::build_segment(e, crate::word_as(data.byte_add(4)), crate::word_as(color), crate::word_as(end), crate::word_as(color), crate::word_as(1u32)))).u32();
+        let line = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x004b_3890, crate::forms::impact_records::build_segment(e, crate::word_as(data.byte_add(4)), crate::word_as(color), crate::word_as(end), crate::word_as(color), crate::word_as(1u32)); words data.byte_add(4), color, end, color, 1u32)).u32();
         let time = setting_float(e, SETTING_DEBUG_OBJECT_TIME);
         let tes: u32 = e.global(TES);
         typed_call!(
@@ -5247,7 +5247,7 @@ fn draw_launch_debug(e: &mut Engine, this: Ptr<Projectile>) {
             0x0045_bb80,
             crate::draw::packet::world_translate(e, crate::word_as(root))
         );
-        let line = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x004b_3890, crate::forms::impact_records::build_segment(e, crate::word_as(position), crate::word_as(color), crate::word_as(end), crate::word_as(color), crate::word_as(1u32)))).u32();
+        let line = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x004b_3890, crate::forms::impact_records::build_segment(e, crate::word_as(position), crate::word_as(color), crate::word_as(end), crate::word_as(color), crate::word_as(1u32)); words position, color, end, color, 1u32)).u32();
         let time = setting_float(e, SETTING_DEBUG_OBJECT_TIME);
         let tes: u32 = e.global(TES);
         typed_call!(
@@ -7712,7 +7712,7 @@ pub fn projectile_run_target_pick(e: &mut Engine, this: Ptr<Projectile>) -> bool
                 )
             )
             .addr();
-            let line = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x004b_3890, crate::forms::impact_records::build_segment(e, crate::word_as(start), crate::word_as(color), crate::word_as(end), crate::word_as(color), crate::word_as(1u32)))).u32();
+            let line = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x004b_3890, crate::forms::impact_records::build_segment(e, crate::word_as(start), crate::word_as(color), crate::word_as(end), crate::word_as(color), crate::word_as(1u32)); words start, color, end, color, 1u32)).u32();
             let time = setting_float(e, SETTING_DEBUG_OBJECT_TIME);
             let tes: u32 = e.global(TES);
             typed_call!(

@@ -697,7 +697,7 @@ pub fn prepare(e: &mut Engine, this: Ptr<BGSTerrainChunk>) {
             crate::word_as(SHADER_FLAG_21),
             crate::word_as(1u32)
         )
-    );
+    ; words property, SHADER_FLAG_21, 1u32);
     typed_call!(
         FAMILY,
         0x006f_b940,

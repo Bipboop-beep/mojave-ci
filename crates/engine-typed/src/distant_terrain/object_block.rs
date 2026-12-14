@@ -1161,7 +1161,7 @@ fn prepare_regular_geometry(e: &mut Engine, block: Ptr<BGSDistantObjectBlock>, m
             crate::word_as(SHADER_FLAG_22),
             crate::word_as(1u32)
         )
-    );
+    ; words shader_property, SHADER_FLAG_22, 1u32);
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         BS_SHADER_PROPERTY_SET_FLAG,
@@ -1171,7 +1171,7 @@ fn prepare_regular_geometry(e: &mut Engine, block: Ptr<BGSDistantObjectBlock>, m
             crate::word_as(SHADER_FLAG_21),
             crate::word_as(0u32)
         )
-    );
+    ; words shader_property, SHADER_FLAG_21, 0u32);
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         BS_SHADER_PROPERTY_SET_FLAG,
@@ -1181,7 +1181,7 @@ fn prepare_regular_geometry(e: &mut Engine, block: Ptr<BGSDistantObjectBlock>, m
             crate::word_as(0u32),
             crate::word_as(0u32)
         )
-    );
+    ; words shader_property, 0u32, 0u32);
     let target = |e: &mut Engine| held(e, Ptr::new(mesh));
     let shader_property = clone_shader_property(e, &target, shader_property);
     prepare_geometry_for_renderer(e, block, target, shader_property);
@@ -1238,7 +1238,7 @@ pub fn prepare_stinger_subtree(e: &mut Engine, this: Ptr<BGSDistantObjectBlock>,
             crate::word_as(SHADER_FLAG_22),
             crate::word_as(1u32)
         )
-    );
+    ; words shader_property, SHADER_FLAG_22, 1u32);
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         BS_SHADER_PROPERTY_SET_FLAG,
@@ -1248,7 +1248,7 @@ pub fn prepare_stinger_subtree(e: &mut Engine, this: Ptr<BGSDistantObjectBlock>,
             crate::word_as(SHADER_FLAG_37),
             crate::word_as(1u32)
         )
-    );
+    ; words shader_property, SHADER_FLAG_37, 1u32);
     let target = |_: &mut Engine| geometry;
     let shader_property = clone_shader_property(e, &target, shader_property);
     prepare_geometry_for_renderer(e, this, target, shader_property);

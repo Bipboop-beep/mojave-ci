@@ -1781,7 +1781,7 @@ pub fn interface_load_model_file(e: &mut Engine, path: u32, loaded_by_loader: u3
                 crate::word_as(0u32),
                 crate::word_as(0u32)
             )
-        ))
+        ; words loader, path, 0u32, 1u32, 0u32, 0u32, 0u32))
         .u32();
     }
     if typed_call!(

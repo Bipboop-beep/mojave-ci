@@ -1381,7 +1381,7 @@ fn consider_pickup(
                 crate::word_as(item),
                 crate::word_as(0u32)
             )
-        ))
+        ; words item, 0u32))
         .f64()
     } else {
         let extra = engine_core::typed_call!(
@@ -1525,7 +1525,7 @@ fn consider_pickup(
                 }
             }
             if engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_7790, crate::cell_refs::refr_ownership::owner(e, crate::word_as(reference))) != 0
-                && !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_85e0, crate::cell_refs::scene_effects::tes_object_refr_is_an_owner(e, crate::word_as(reference), crate::word_as(search.state_attacker), crate::word_as(1u32)))).bool()
+                && !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_85e0, crate::cell_refs::scene_effects::tes_object_refr_is_an_owner(e, crate::word_as(reference), crate::word_as(search.state_attacker), crate::word_as(1u32)); words reference, search.state_attacker, 1u32)).bool()
             {
                 return;
             }
@@ -2065,7 +2065,7 @@ fn flee_through_door(
                     crate::word_as(near),
                     crate::word_as(0u32)
                 )
-            ))
+            ; words group, door_location, near, 0u32))
             .u32()
                 != 0
             {
@@ -6608,7 +6608,7 @@ pub fn combat_state_update_threat_ratio(e: &mut Engine, this: Ptr<CombatState>) 
                     crate::word_as(distance),
                     crate::word_as(1u32)
                 )
-            ))
+            ; words group, location, distance, 1u32))
             .u32()
         });
         if found != 0 {
@@ -8726,7 +8726,7 @@ pub fn choose_scored_procedure(e: &mut Engine, this: Ptr, actor: Ptr, package: P
                 crate::word_as(marker),
                 crate::word_as(0u32)
             )
-        );
+        ; words object, marker, 0u32);
     }
     e.mem.set_u32(base + CURRENT_TARGET_OBJECT, 0);
     e.mem.set_u8(base + CURRENT_TARGET_MARKER, 0x7f);
@@ -8989,7 +8989,7 @@ pub fn choose_scored_procedure(e: &mut Engine, this: Ptr, actor: Ptr, package: P
                     crate::word_as(marker),
                     crate::word_as(1u32)
                 )
-            );
+            ; words object, marker, 1u32);
         }
     } else {
         e.mem.set_u32(base + PROCEDURE, 0xffff_ffff);
@@ -9677,7 +9677,7 @@ pub fn sand_box_actor_package_data_init_load_game(e: &mut Engine, this: Ptr, buf
                     crate::word_as(marker),
                     crate::word_as(1u32)
                 )
-            );
+            ; words target, marker, 1u32);
         } else {
             dropped = true;
         }

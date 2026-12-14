@@ -1241,7 +1241,7 @@ fn new_modifier(e: &mut Engine, kind: u8, value_bits: u32) -> u32 {
                 crate::word_as(kind),
                 crate::word_as(f32::from_bits(value_bits))
             )
-        ))
+        ; words block, kind, f32::from_bits(value_bits)))
         .u32()
     }
 }

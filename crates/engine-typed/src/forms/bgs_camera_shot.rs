@@ -792,7 +792,7 @@ pub fn init_camera(e: &mut Engine, this: Ptr, target: u32, blend_mode: u32) {
                 crate::word_as(0u32),
                 crate::word_as(0u32)
             )
-        ))
+        ; words loader, name, 0u32, 1u32, 1u32, 0u32, 0u32))
         .u32();
         typed_call!(
             crate::scene::FAMILY,

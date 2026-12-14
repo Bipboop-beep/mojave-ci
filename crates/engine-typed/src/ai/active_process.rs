@@ -13991,7 +13991,7 @@ pub fn process_observe_combat(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr
         }
         engine_core::typed_call!(crate::ai::FAMILY, 0x009f_8020, crate::ai::combat_decisions::update_spectator_package(e, crate::word_as(observe), crate::word_as(actor)); registers observe, actor);
         if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(super::FAMILY, 0x008b_3bb0, super::actor_pathing::is_pathing_complete(e, crate::word_as(actor)))).bool() {
-            engine_core::typed_call!(crate::ai::FAMILY, 0x009f_7f20, crate::ai::actor_state::spectatorpackage_invoke_threat_info_list(e, crate::word_as(observe), crate::word_as(actor), crate::word_as(1u32)));
+            engine_core::typed_call!(crate::ai::FAMILY, 0x009f_7f20, crate::ai::actor_state::spectatorpackage_invoke_threat_info_list(e, crate::word_as(observe), crate::word_as(actor), crate::word_as(1u32)); words observe, actor, 1u32);
             engine_core::typed_call!(crate::ai::FAMILY, 0x009f_7d70, crate::ai::combat_decisions::set_spectator_watching(e, crate::word_as(observe), crate::word_as(actor), crate::word_as(1u32)); registers observe, actor, 1u32);
             let now = engine_core::typed_call!(crate::scene::FAMILY, 0x0082_5c00, crate::scene::frame::word_at_14(e, crate::word_as(FRAME_TIMER)));
             let limit = e
@@ -14046,7 +14046,7 @@ pub fn process_observe_combat(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr
                 engine_core::typed_call!(crate::pathing::FAMILY, 0x006e_55e0, crate::pathing::requests::hide_dtor(e, crate::word_as(hide)));
             }
         } else if e.vcall(a, ACTOR_SLOT_IS_CREATURE, &args![]).bool() {
-            engine_core::typed_call!(crate::ai::FAMILY, 0x009f_7f20, crate::ai::actor_state::spectatorpackage_invoke_threat_info_list(e, crate::word_as(observe), crate::word_as(actor), crate::word_as(1u32)));
+            engine_core::typed_call!(crate::ai::FAMILY, 0x009f_7f20, crate::ai::actor_state::spectatorpackage_invoke_threat_info_list(e, crate::word_as(observe), crate::word_as(actor), crate::word_as(1u32)); words observe, actor, 1u32);
             engine_core::typed_call!(crate::ai::FAMILY, 0x009f_7d70, crate::ai::combat_decisions::set_spectator_watching(e, crate::word_as(observe), crate::word_as(actor), crate::word_as(1u32)); registers observe, actor, 1u32);
         }
         engine_core::typed_call!(super::FAMILY, 0x008b_3b90, super::actor_pathing::is_pathing_failed(e, crate::word_as(actor)));
@@ -21552,7 +21552,7 @@ pub fn update_process(e: &mut Engine, this: Ptr, actor: Ptr, delta: f32) {
                                 crate::word_as(delta),
                                 crate::word_as(1u32)
                             )
-                        ))
+                        ; words this, actor_local, delta, 1u32))
                         .bool();
                     }
                     7 => {

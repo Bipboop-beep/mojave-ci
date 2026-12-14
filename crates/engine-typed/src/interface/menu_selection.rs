@@ -2676,7 +2676,7 @@ fn start_menu_create_inner_body(
                 crate::word_as(this.byte_add(0x84)),
                 crate::word_as(1u32)
             )
-        );
+        ; words this.byte_add(0x84), 1u32);
         e.call(APPLY_USER_OPTIONS, &args![this]);
         let background = e.mem.u32(this.addr() + 0x5c);
         let model = engine_core::typed_call!(
@@ -5973,7 +5973,7 @@ pub fn advancement_apply_perk_effects(e: &mut Engine, this: Ptr, tile: u32) {
             crate::word_as(perk),
             crate::word_as(rank)
         )
-    ))
+    ; words perk, rank))
     .u32();
     let previous = if rank > 1 {
         engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
@@ -5984,7 +5984,7 @@ pub fn advancement_apply_perk_effects(e: &mut Engine, this: Ptr, tile: u32) {
                 crate::word_as(perk),
                 crate::word_as(rank - 1)
             )
-        ))
+        ; words perk, rank - 1))
         .u32()
     } else {
         0
@@ -7218,7 +7218,7 @@ pub fn start_do_click(e: &mut Engine, this: Ptr<StartMenu>, code: i32, tile: Ptr
             .bool()
         {
             fade(e, pending.cast(), 0xe, 0);
-            engine_core::typed_call!(crate::interface::FAMILY, INT_LIST_SET_ENABLED, crate::interface::menu_lists::int_set_enabled(e, crate::word_as(pending.byte_add(0x144)), crate::word_as(0u32)));
+            engine_core::typed_call!(crate::interface::FAMILY, INT_LIST_SET_ENABLED, crate::interface::menu_lists::int_set_enabled(e, crate::word_as(pending.byte_add(0x144)), crate::word_as(0u32)); words pending.byte_add(0x144), 0u32);
         }
         fade(e, this.cast(), 1, 0);
         engine_core::typed_call!(
@@ -7229,7 +7229,7 @@ pub fn start_do_click(e: &mut Engine, this: Ptr<StartMenu>, code: i32, tile: Ptr
                 crate::word_as(this.byte_add(0xb4)),
                 crate::word_as(0u32)
             )
-        );
+        ; words this.byte_add(0xb4), 0u32);
         engine_core::typed_call!(
             crate::interface::FAMILY,
             LIST_BOX_DESELECT_ALL,
@@ -7238,7 +7238,7 @@ pub fn start_do_click(e: &mut Engine, this: Ptr<StartMenu>, code: i32, tile: Ptr
                 crate::word_as(this.byte_add(0xb4)),
                 crate::word_as(1u32)
             )
-        );
+        ; words this.byte_add(0xb4), 1u32);
         engine_core::typed_call!(
             crate::interface::FAMILY,
             SAVE_LOAD_LIST_SET_ENABLED,
@@ -7247,7 +7247,7 @@ pub fn start_do_click(e: &mut Engine, this: Ptr<StartMenu>, code: i32, tile: Ptr
                 crate::word_as(this.byte_add(0x174)),
                 crate::word_as(1u32)
             )
-        );
+        ; words this.byte_add(0x174), 1u32);
         e.vcall(this.addr() + 0x174, 0, &args![0u32]);
         engine_core::typed_call!(crate::interface::FAMILY, 0x0075_f6f0, crate::interface::methods::creditsmenu_set_step(e, crate::word_as(this), 0x4_0000u32, 0u8); words this, 0x4_0000u32, 0u32);
         e.call(UPDATE_HIGHLIGHTED_SAVE_GAME_INFO, &args![this]);
@@ -7259,7 +7259,7 @@ pub fn start_do_click(e: &mut Engine, this: Ptr<StartMenu>, code: i32, tile: Ptr
                 crate::word_as(this.byte_add(0x174)),
                 crate::word_as(0u32)
             )
-        );
+        ; words this.byte_add(0x174), 0u32);
         fade(e, this.cast(), 6, 0);
         engine_core::typed_call!(
             crate::interface::FAMILY,
@@ -7269,7 +7269,7 @@ pub fn start_do_click(e: &mut Engine, this: Ptr<StartMenu>, code: i32, tile: Ptr
                 crate::word_as(this.byte_add(0xe4)),
                 crate::word_as(0u32)
             )
-        );
+        ; words this.byte_add(0xe4), 0u32);
         fade(e, this.cast(), 7, 0);
         engine_core::typed_call!(
             crate::interface::FAMILY,
@@ -7279,7 +7279,7 @@ pub fn start_do_click(e: &mut Engine, this: Ptr<StartMenu>, code: i32, tile: Ptr
                 crate::word_as(this.byte_add(0x84)),
                 crate::word_as(1u32)
             )
-        );
+        ; words this.byte_add(0x84), 1u32);
         engine_core::typed_call!(
             crate::interface::FAMILY,
             LIST_BOX_DESELECT_ALL,
@@ -7288,7 +7288,7 @@ pub fn start_do_click(e: &mut Engine, this: Ptr<StartMenu>, code: i32, tile: Ptr
                 crate::word_as(this.byte_add(0x84)),
                 crate::word_as(1u32)
             )
-        );
+        ; words this.byte_add(0x84), 1u32);
         fade(e, this.cast(), 5, 0);
         if menu_flag(e, this.cast(), 2) {
             engine_core::typed_call!(
@@ -7348,7 +7348,7 @@ pub fn start_do_click(e: &mut Engine, this: Ptr<StartMenu>, code: i32, tile: Ptr
                         crate::word_as(list),
                         crate::word_as(0u32)
                     )
-                );
+                ; words list, 0u32);
             }
             e.call(choose, &args![]);
             let now = engine_core::typed_call!(
@@ -7594,7 +7594,7 @@ pub fn start_do_gamepad(e: &mut Engine, this: Ptr<StartMenu>, button: i32, _unus
                         crate::word_as(options),
                         crate::word_as(1u32)
                     )
-                );
+                ; words options, 1u32);
                 engine_core::typed_call!(
                     crate::interface::FAMILY,
                     LIST_BOX_DESELECT_ALL,
@@ -7603,7 +7603,7 @@ pub fn start_do_gamepad(e: &mut Engine, this: Ptr<StartMenu>, button: i32, _unus
                         crate::word_as(options),
                         crate::word_as(1u32)
                     )
-                );
+                ; words options, 1u32);
                 engine_core::typed_call!(
                     crate::interface::FAMILY,
                     0x0073_14c0,
@@ -8103,7 +8103,7 @@ pub fn populate_keyboard_controls(e: &mut Engine, this: Ptr<StartMenu>) {
             crate::word_as(options),
             crate::word_as(1u32)
         )
-    );
+    ; words options, 1u32);
     e.with_stack(4, |e, counter| {
         e.mem.set_u32(counter.addr(), 0);
         while (e.mem.u32(counter.addr()) as i32) < 0x1c {
@@ -8528,7 +8528,7 @@ pub fn start_choose_back(e: &mut Engine) {
                     crate::word_as(menu.byte_add(0xe4)),
                     crate::word_as(0u32)
                 )
-            );
+            ; words menu.byte_add(0xe4), 0u32);
             let menu = start_menu_global(e);
             fade(e, menu, 7, 0);
             let menu = start_menu_global(e);
@@ -8557,7 +8557,7 @@ pub fn start_choose_back(e: &mut Engine) {
                     crate::word_as(menu.byte_add(0xb4)),
                     crate::word_as(0u32)
                 )
-            );
+            ; words menu.byte_add(0xb4), 0u32);
         }
         BackStage::Downloads => {
             let menu = start_menu_global(e);
@@ -8571,7 +8571,7 @@ pub fn start_choose_back(e: &mut Engine) {
                     crate::word_as(menu.byte_add(0x144)),
                     crate::word_as(0u32)
                 )
-            );
+            ; words menu.byte_add(0x144), 0u32);
         }
         BackStage::SaveLoad => {
             let menu = start_menu_global(e);
@@ -8592,7 +8592,7 @@ pub fn start_choose_back(e: &mut Engine) {
                     crate::word_as(menu.byte_add(0x174)),
                     crate::word_as(0u32)
                 )
-            );
+            ; words menu.byte_add(0x174), 0u32);
             let menu = start_menu_global(e);
             fade(e, menu, 6, 0);
             let menu = start_menu_global(e);
@@ -8629,7 +8629,7 @@ pub fn start_choose_back(e: &mut Engine) {
             crate::word_as(menu.byte_add(0x84)),
             crate::word_as(1u32)
         )
-    );
+    ; words menu.byte_add(0x84), 1u32);
     let menu = start_menu_global(e);
     engine_core::typed_call!(
         crate::interface::FAMILY,
@@ -8639,7 +8639,7 @@ pub fn start_choose_back(e: &mut Engine) {
             crate::word_as(menu.byte_add(0x84)),
             crate::word_as(1u32)
         )
-    );
+    ; words menu.byte_add(0x84), 1u32);
     let menu = start_menu_global(e);
     fade(e, menu, 5, 0);
     let menu = start_menu_global(e);

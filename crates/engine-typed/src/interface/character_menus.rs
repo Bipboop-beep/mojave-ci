@@ -3483,7 +3483,7 @@ pub fn race_sex_menu_create(e: &mut Engine, mode: u32) -> u32 {
                     crate::word_as(slot),
                     crate::word_as(0u32)
                 )
-            ))
+            ; words changes, slot, 0u32))
             .u32();
             e.mem.set_u32(SAVED_WORN_ITEMS + 4 * slot, worn);
             if worn != 0 {
@@ -6705,7 +6705,7 @@ pub fn special_book_menu_init_book(e: &mut Engine, this: Ptr) {
             crate::word_as(0u32),
             crate::word_as(0u32)
         )
-    ))
+    ; words loader, BOOK_MODEL_PATH, 0u32, 1u32, 0u32, 0u32, 0u32))
     .u32();
     e.mem.set_u32(book(e) + BOOK_GEOMETRY, model);
     let geometry = e.mem.u32(book(e) + BOOK_GEOMETRY);

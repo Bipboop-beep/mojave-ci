@@ -1047,7 +1047,7 @@ pub fn clone3d(e: &mut Engine, this: Ptr, reference: u32, flag: u8) -> u32 {
             crate::word_as(0u32),
             crate::word_as(0u32)
         )
-    ))
+    ; words loader, path, 0u32, 1u32, 0u32, 0u32, 0u32))
     .u32();
     e.with_stack(CLONING_PROCESS_SIZE, |e, process| {
         typed_call!(

@@ -835,7 +835,7 @@ pub fn create_ragdoll_instance(
             crate::word_as(0u32),
             crate::word_as(1u32)
         )
-    ))
+    ; words loader, model_file, lod, 1u32, 0u32, 0u32, 1u32))
     .u32();
     let frame = e.mem.alloc(FRAME_SIZE);
     let name = frame.wrapping_add(NAME_BUFFER);

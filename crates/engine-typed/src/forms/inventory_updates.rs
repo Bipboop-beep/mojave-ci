@@ -1393,7 +1393,7 @@ pub fn item_change_get_modified_attack_damage(
                 crate::word_as(this),
                 crate::word_as(1u32)
             )
-        ))
+        ; words attacker, form, ratio, scale, 0u32, u32::from(flag), this, 1u32))
         .f32()
     } else {
         engine_core::typed_call!(
@@ -2729,7 +2729,7 @@ pub fn tes_object_cont_can_activate(
                 crate::word_as(actor),
                 crate::word_as(1u32)
             )
-        ))
+        ; words reference, actor, 1u32))
         .u32()
         .to_le_bytes()[0])
             != 0)

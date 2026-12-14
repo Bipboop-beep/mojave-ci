@@ -616,7 +616,7 @@ pub fn get_desirability(e: &mut Engine, this: u32, form: u32) -> f32 {
                         crate::word_as(0u32),
                         crate::word_as(0u32)
                     )
-                ))
+                ; words owner, weapon, one, one, 0u32, 0u32, 0u32, 0u32))
                 .f64();
                 return stored(damage);
             }

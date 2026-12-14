@@ -1775,7 +1775,7 @@ fn handle_loaded_model(e: &mut Engine, this: Ptr<TESObjectREFR>, model: u32) {
                     crate::word_as(0u32),
                     crate::word_as(1u32)
                 )
-            );
+            ; words model, 5u32, 1u32, 0u32, 1u32);
         }
         e.mem.free(probe);
     }
@@ -1793,7 +1793,7 @@ fn handle_loaded_model(e: &mut Engine, this: Ptr<TESObjectREFR>, model: u32) {
                 crate::word_as(0u32),
                 crate::word_as(1u32)
             )
-        );
+        ; words model, 5u32, 1u32, 0u32, 1u32);
     } else if engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0056_4c10,
@@ -2402,7 +2402,7 @@ fn position_changed(e: &mut Engine, node: Ptr, node_owner: u32, refr: u32, scrat
             crate::word_as(flag_object),
             crate::word_as(0u32)
         )
-    ))
+    ; words flag_object, 0u32))
     .u8();
     let node_position = engine_core::typed_call!(
         crate::draw::FAMILY,
@@ -2418,7 +2418,7 @@ fn position_changed(e: &mut Engine, node: Ptr, node_owner: u32, refr: u32, scrat
             crate::word_as(flag_object),
             crate::word_as(old_flag)
         )
-    );
+    ; words flag_object, old_flag);
     e.vcall(refr, 0x48, &args![4u32]);
 
     let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, refr));
@@ -2480,7 +2480,7 @@ fn position_changed(e: &mut Engine, node: Ptr, node_owner: u32, refr: u32, scrat
                 crate::word_as(flag_object),
                 crate::word_as(0u32)
             )
-        ))
+        ; words flag_object, 0u32))
         .u8();
         e.call(SET_LOCATION_ON_REFERENCE, &args![refr, saved]);
         engine_core::typed_call!(
@@ -2491,7 +2491,7 @@ fn position_changed(e: &mut Engine, node: Ptr, node_owner: u32, refr: u32, scrat
                 crate::word_as(flag_object),
                 crate::word_as(old_flag)
             )
-        );
+        ; words flag_object, old_flag);
         engine_core::typed_call!(
             crate::animation::FAMILY,
             0x0044_0460,
@@ -3158,7 +3158,7 @@ fn rotation_changed(e: &mut Engine, node_owner: u32, refr: u32, scratch: u32) {
             crate::word_as(flag_object),
             crate::word_as(0u32)
         )
-    ))
+    ; words flag_object, 0u32))
     .u8();
     let [x, y, z] = [
         e.mem.u32(angles),
@@ -3184,7 +3184,7 @@ fn rotation_changed(e: &mut Engine, node_owner: u32, refr: u32, scratch: u32) {
             crate::word_as(flag_object),
             crate::word_as(old_flag)
         )
-    );
+    ; words flag_object, old_flag);
 }
 
 fn say_play_sound(
@@ -7707,7 +7707,7 @@ pub fn tes_object_refr_remove_addon_nodes(e: &mut Engine, node: u32) -> bool {
                 crate::word_as(1u32),
                 crate::word_as(1u32)
             )
-        );
+        ; words node, 1u32, 1u32);
         let addon = addon_for_node(e, node);
         if addon != 0
             && engine_core::typed_call!(

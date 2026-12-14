@@ -1575,7 +1575,7 @@ pub fn hudmainmenu_invoke_global(e: &mut Engine, resource: Ptr) {
             crate::word_as(0u32),
             crate::word_as(0u32)
         )
-    ))
+    ; words loader, filename, 0u32, 1u32, 0u32, 0u32, 0u32))
     .u32();
     e.vcall(owner, SLOT_2, &args![model, 1u32]);
     let camera = engine_core::typed_call!(

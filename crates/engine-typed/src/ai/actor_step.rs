@@ -1729,7 +1729,7 @@ pub fn update_reparent_weapon(e: &mut Engine, this: Ptr, actor: u32) {
                             crate::word_as(0u32),
                             crate::word_as(kind)
                         )
-                    ))
+                    ; words loader, model, 1u32, 0u32, kind))
                     .u32();
                     let animation = e.mem.u32(process.wrapping_add(0x1c0));
                     typed_call!(

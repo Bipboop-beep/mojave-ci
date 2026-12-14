@@ -2631,7 +2631,7 @@ pub fn middle_high_process_clear_knock_state(e: &mut Engine, this: Ptr, actor: u
             crate::word_as(0u32),
             crate::word_as(1u32)
         )
-    );
+    ; words holder, 0u32, 1u32);
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00c9_bdf0,
@@ -3441,7 +3441,7 @@ let setting = if sex == 1 { SETTING } else { SETTING_2 };
 let text = engine_core::typed_call!(crate::game_update::FAMILY, 0x0040_3df0, crate::game_update::readers::setting_string(e, crate::word_as(setting)));
 e.vcall(base + FIELD_DC, SLOT, &args![text]);
 let folder = engine_core::typed_call!(crate::game_update::FAMILY, 0x0040_3df0, crate::game_update::readers::setting_string(e, crate::word_as(SETTING_3)));
-let list = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_7330, crate::cell_refs::model_requests::model_loader_build_kf_file_list(e, crate::word_as(loader), crate::word_as(folder), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(ARGUMENT_3)))).u32();
+let list = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_7330, crate::cell_refs::model_requests::model_loader_build_kf_file_list(e, crate::word_as(loader), crate::word_as(folder), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(ARGUMENT_3)); words loader, folder, 1u32, 0u32, ARGUMENT_3)).u32();
 e.with_stack(FRAME_BYTES_2, |e, buffer| {
 let buffer = buffer.addr();
 let folder = engine_core::typed_call!(crate::game_update::FAMILY, 0x0040_3df0, crate::game_update::readers::setting_string(e, crate::word_as(SETTING_3)));
@@ -3466,7 +3466,7 @@ let folder = engine_core::typed_call!(crate::game_update::FAMILY, 0x0040_3df0, c
 let path = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(folder)); words folder; unused 0u32);
 engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_4040, crate::cell_refs::reference_queries::model_loader_queue_model_by_name(e, crate::word_as(loader), crate::word_as(path), crate::word_as(first), crate::word_as(second), crate::word_as(0u32), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(0u32)); words loader, path, first, second, 0u32, 1u32, 0u32, 0u32);
 let model = engine_core::typed_call!(crate::refr_3d::FAMILY, 0x0057_15d0, crate::refr_3d::set_3d::tes_object_refr_get_model(e, crate::word_as(this)));
-let list = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_7330, crate::cell_refs::model_requests::model_loader_build_kf_file_list(e, crate::word_as(loader), crate::word_as(model), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(ARGUMENT_3)))).u32();
+let list = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_7330, crate::cell_refs::model_requests::model_loader_build_kf_file_list(e, crate::word_as(loader), crate::word_as(model), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(ARGUMENT_3)); words loader, model, 1u32, 0u32, ARGUMENT_3)).u32();
 engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_6500, crate::cell_refs::model_requests::drain_file_list(e, crate::word_as(loader), crate::word_as(list), crate::word_as(first), crate::word_as(second), crate::word_as(0u32)));
 if list != 0 {
 engine_core::typed_call!(crate::scene::FAMILY, 0x0047_02f0, crate::scene::containers::list_delete(e, crate::word_as(list), 1u32));

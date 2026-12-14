@@ -468,7 +468,7 @@ pub fn precipitation_load_ov2(e: &mut Engine, this: Ptr<Precipitation>, path: Pt
             crate::word_as(0u32),
             crate::word_as(0u32)
         )
-    ))
+    ; words loader, path, 0u32, 1u32, 0u32, 0u32, 0u32))
     .u32();
     if model == 0 {
         return;

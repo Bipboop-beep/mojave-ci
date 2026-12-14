@@ -825,7 +825,7 @@ fn finish_associated_form(e: &mut Engine, setting: u32, associated: u32, count: 
                     crate::word_as(1u32),
                     crate::word_as(1u32)
                 )
-            ))
+            ; words form, 1u32, 1u32))
             .u32();
             let mut node = list;
             while node != 0
@@ -968,7 +968,7 @@ fn finish_model_with_animations(e: &mut Engine, form: u32, count: i32) {
                             crate::word_as(0u32),
                             crate::word_as(0u32)
                         )
-                    ))
+                    ; words loader, model_path, 0u32, 0u32, 0u32))
                     .u32();
                     let mut node = files;
                     while node != 0 {
@@ -1267,7 +1267,7 @@ fn preload_associated_form(e: &mut Engine, setting: u32, associated: u32) {
                     crate::word_as(1u32),
                     crate::word_as(1u32)
                 )
-            ))
+            ; words form, 1u32, 1u32))
             .u32();
             let mut node = list;
             while node != 0
@@ -1370,7 +1370,7 @@ fn preload_model_with_animations(e: &mut Engine, form: u32) {
                 crate::word_as(0u32),
                 crate::word_as(0u32)
             )
-        ))
+        ; words loader, model_path, 0u32, 0u32, 0u32))
         .u32();
         let mut node = files;
         while node != 0 {
@@ -1514,7 +1514,7 @@ fn release_model_file(e: &mut Engine, path: u32, unload: u8) {
             crate::word_as(u32::from(unload)),
             crate::word_as(1u32)
         )
-    );
+    ; words loader, path, u32::from(unload), 1u32);
 }
 
 fn remove_texture_image(e: &mut Engine, buffer: u32, name: u32) {
@@ -1688,7 +1688,7 @@ fn unload_associated_form(e: &mut Engine, setting: u32, associated: u32, unload:
                     crate::word_as(1u32),
                     crate::word_as(1u32)
                 )
-            ))
+            ; words form, 1u32, 1u32))
             .u32();
             let mut node = list;
             while node != 0
@@ -1789,7 +1789,7 @@ fn unload_model_with_animations(e: &mut Engine, form: u32, unload: u8) {
                     crate::word_as(0u32),
                     crate::word_as(0u32)
                 )
-            ))
+            ; words loader, model_path, 0u32, 0u32, 0u32))
             .u32();
             let mut node = files;
             while node != 0 {
@@ -2606,7 +2606,7 @@ pub fn place_debris_node(
             crate::word_as(0u32),
             crate::word_as(0u32)
         )
-    ))
+    ; words loader, path, 0u32, 1u32, 0u32, 0u32, 0u32))
     .u32();
     if crate::crt::low_byte(from_cache) != 0 {
         let cache = e.global::<u32>(0x011d_ea10);
@@ -2985,7 +2985,7 @@ pub fn bs_temp_effect_particle_init(
         let position = argument(0x30);
         let filename = e.mem.u32(base + 0x1c);
         let loader = e.global::<u32>(PARTICLE_MODEL_LOADER);
-        let model = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, PARTICLE_MODEL_LOADER_LOAD_FILE, crate::cell_refs::model_requests::model_loader_load_file(e, crate::word_as(loader), crate::word_as(filename), crate::word_as(0u32), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(1u32)))).u32();
+        let model = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, PARTICLE_MODEL_LOADER_LOAD_FILE, crate::cell_refs::model_requests::model_loader_load_file(e, crate::word_as(loader), crate::word_as(filename), crate::word_as(0u32), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(1u32)); words loader, filename, 0u32, 1u32, 0u32, 0u32, 1u32)).u32();
         let loaded = local(0x10);
         engine_core::typed_call!(crate::animation::FAMILY, 0x0063_3c90, crate::animation::queued::pointer_init(e, crate::word_as(loaded), crate::word_as(model)));
         if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, loaded)) == 0 {
@@ -5223,7 +5223,7 @@ pub fn magic_model_hit_effect_init(e: &mut Engine, this: Ptr<MagicModelHitEffect
             crate::word_as(0u32),
             crate::word_as(0u32)
         )
-    ))
+    ; words loader, name, 0u32, 1u32, 0u32, 0u32, 0u32))
     .u32();
     if model != 0 {
         let root = engine_core::typed_call!(
@@ -5262,7 +5262,7 @@ pub fn magic_model_hit_effect_init(e: &mut Engine, this: Ptr<MagicModelHitEffect
             crate::word_as(0u32),
             crate::word_as(1u32)
         )
-    );
+    ; words loader, name, 0u32, 1u32);
     if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x30)) == 0 {
         return false;
     }

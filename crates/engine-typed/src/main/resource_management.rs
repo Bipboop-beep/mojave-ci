@@ -2495,7 +2495,7 @@ pub fn bgs_reconstruct_forms_in_file_map_reconstruct_forms(
                 crate::word_as(file),
                 crate::word_as(1u32)
             )
-        );
+        ; words file, 1u32);
     }
 
     e.with_stack(0xa8, |e, frame| {
@@ -2511,7 +2511,7 @@ pub fn bgs_reconstruct_forms_in_file_map_reconstruct_forms(
         let cell_data = ebp - 0x84;
         let record = ebp - 0x94;
         let next = |e: &mut Engine| {
-            engine_core::typed_call!(crate::forms::FAMILY, FILE_NEXT_FORM, crate::forms::component_queries::tes_file_next_form(e, crate::word_as(file), crate::word_as(1u32)));
+            engine_core::typed_call!(crate::forms::FAMILY, FILE_NEXT_FORM, crate::forms::component_queries::tes_file_next_form(e, crate::word_as(file), crate::word_as(1u32)); words file, 1u32);
         };
         let skip = |e: &mut Engine| {
             engine_core::typed_call!(crate::forms::FAMILY, 0x0047_3660, crate::forms::operations::tesfile_test_form_header_size(e, crate::word_as(file)));

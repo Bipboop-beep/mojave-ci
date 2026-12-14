@@ -5394,7 +5394,7 @@ fn scan_file_for_cell(
                         crate::word_as(file),
                         crate::word_as(1u32)
                     )
-                ))
+                ; words file, 1u32))
                 .bool();
             } else {
                 advanced = engine_core::typed_call!(
@@ -5415,7 +5415,7 @@ fn scan_file_for_cell(
                     crate::word_as(file),
                     crate::word_as(1u32)
                 )
-            ))
+            ; words file, 1u32))
             .bool();
         }
         form = if advanced {
@@ -5478,7 +5478,7 @@ fn scan_file_for_cell(
                     crate::word_as(file),
                     crate::word_as(1u32)
                 )
-            ))
+            ; words file, 1u32))
             .bool();
         } else if record_type == cell_type {
             let mut chunk = engine_core::typed_call!(
@@ -5611,7 +5611,7 @@ fn scan_file_for_cell(
                     crate::word_as(file),
                     crate::word_as(1u32)
                 )
-            ))
+            ; words file, 1u32))
             .bool();
         } else if record_type == group_type {
             match e.mem.u32(form + 0xc) {
@@ -5625,7 +5625,7 @@ fn scan_file_for_cell(
                                 crate::word_as(file),
                                 crate::word_as(1u32)
                             )
-                        ))
+                        ; words file, 1u32))
                         .bool();
                     } else {
                         let label = e.mem.u32(form + 8);
@@ -5645,7 +5645,7 @@ fn scan_file_for_cell(
                             crate::word_as(file),
                             crate::word_as(1u32)
                         )
-                    ))
+                    ; words file, 1u32))
                     .bool();
                 }
                 6 => {
@@ -6591,7 +6591,7 @@ pub fn load_file_records(e: &mut Engine, this: Ptr<TESDataHandler>, file: Ptr, f
                     crate::word_as(file),
                     crate::word_as(1u32)
                 )
-            ))
+            ; words file, 1u32))
             .bool();
         }
         if !more {

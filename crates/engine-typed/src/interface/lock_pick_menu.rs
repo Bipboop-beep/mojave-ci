@@ -1323,7 +1323,7 @@ pub fn lock_pick_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
             crate::word_as(0u32),
             crate::word_as(0u32)
         )
-    ))
+    ; words loader, LOCK_MODEL_FILE, 0u32, 1u32, 0u32, 0u32, 0u32))
     .u32();
     let loader: u32 = e.global(MODEL_LOADER);
     let pick = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
@@ -1339,7 +1339,7 @@ pub fn lock_pick_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
             crate::word_as(0u32),
             crate::word_as(0u32)
         )
-    ))
+    ; words loader, PICK_MODEL_FILE, 0u32, 1u32, 0u32, 0u32, 0u32))
     .u32();
     for word in 0..9 {
         let value: u32 = e.global(IDENTITY_MATRIX + 4 * word);

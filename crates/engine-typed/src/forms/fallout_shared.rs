@@ -3976,7 +3976,7 @@ fn scatter_points(e: &mut Engine, ebp: u32) {
                     crate::word_as(position),
                     crate::word_as(0u32)
                 )
-            ))
+            ; words land, land_data, position, 0u32))
             .bool();
             let tes = e.global::<u32>(TES_POINTER);
             typed_call!(

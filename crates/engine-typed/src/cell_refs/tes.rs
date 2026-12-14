@@ -3901,7 +3901,7 @@ pub fn fn_004571c0(
                 crate::word_as(fourth),
                 crate::word_as(flag)
             )
-        ))
+        ; words interior, target, second, third, fourth, flag))
         .bool();
     }
     let mut x = 0u32;

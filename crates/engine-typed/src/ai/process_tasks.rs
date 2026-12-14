@@ -553,7 +553,7 @@ pub fn init_camera_shake(e: &mut Engine) {
                     crate::word_as(0u32),
                     crate::word_as(0u32)
                 )
-            ))
+            ; words loader, path, 0u32, 1u32, 0u32, 0u32, 0u32))
             .u32();
             e.mem.set_u32(SHAKE_MODEL, model);
             let made = engine_core::typed_call!(

@@ -873,7 +873,7 @@ pub fn queued_character_queue_models(e: &mut Engine, this: Ptr) {
                 crate::word_as(0u32),
                 crate::word_as(0u32)
             )
-        );
+        ; words loader, animation_data, priority, this, reference, 0u32, 0u32);
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_12e0, crate::cell_refs::reference_queries::queued_actor_queue_models(e, crate::word_as(this)); inline);
     });
 }
@@ -1022,7 +1022,7 @@ pub fn queued_creature_queue_models(e: &mut Engine, this: Ptr) {
                 crate::word_as(1u32),
                 crate::word_as(0u32)
             )
-        );
+        ; words loader, animation_data, priority, this, reference, 1u32, 0u32);
         let reference = Ptr::<()>::new(e.mem.u32(this.byte_add(P_REF).addr()));
         let priority = u32::from(engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_cc60, crate::cell_refs::model_requests::task_priority_byte(e, crate::word_as(this)); inline)).u8());
         let loader = e.mem.u32(MODEL_LOADER);
