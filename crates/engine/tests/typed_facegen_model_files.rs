@@ -932,6 +932,7 @@ fn facegen_model_files_queue_face() {
             0x0048_e660,
             0x0048_e6c0,
         ])
+        .goes_by_address(&[0x0044_36c0, 0x0044_7bf0, 0x0044_8080])
         .inputs(&[
             // Eyes, hair, the head part texture.
             Input::Flag,

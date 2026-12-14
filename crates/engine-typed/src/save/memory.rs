@@ -14,9 +14,8 @@ use engine_core::{args, typed_call, Engine};
 const GARBAGE_COLLECTOR_CLEAR_ALL: u32 = 0x0086_8d70;
 /// `00c459d0` (cdecl, one word).
 const MAIN_FREE: u32 = 0x00c4_59d0;
-/// The model loader pointer and its free.
+/// The model loader pointer.
 const MODEL_LOADER: u32 = 0x011c_3b3c;
-const MODEL_LOADER_FREE: u32 = 0x0044_8620;
 /// The `TES` pointer and its texture clean-up.
 const TES: u32 = 0x011d_ea10;
 
@@ -51,7 +50,7 @@ pub fn memory_level_manager_free_released_objects(e: &mut Engine, face_gen: u8) 
         );
     }
     let loader = e.mem.u32(MODEL_LOADER);
-    e.call(MODEL_LOADER_FREE, &args![loader, 1u32]);
+    typed_call!(crate::cell_refs::FAMILY, 0x0044_8620, crate::cell_refs::model_requests::remove_unused_models(e, Ptr::new(loader), 1); words loader, 1u32);
     let tes = e.mem.u32(TES);
     typed_call!(
         crate::game_update::FAMILY,

@@ -368,7 +368,7 @@ fn node_item(e: &mut Engine, node: u32) -> u32 {
 /// Hands the list's files to `00446500` and deletes the list afterwards (the
 /// pattern `QueueAnimations` repeats for each list it builds).
 fn queue_and_delete_list(e: &mut Engine, this: Ptr, list: u32, key: u32, parent: Ptr) {
-    fn_00446500(e, this, Ptr::new(list), key, parent, 0);
+    e.call(0x0044_6500, &args![this, list, key, parent, 0u32]);
     if list != 0 {
         e.call(LIST_DELETE, &args![list, 1u32]);
     }
@@ -428,14 +428,9 @@ pub fn model_loader_queue_creature_parts(
             e.mem.set_u8(separator + 1, 0);
         }
         let entries = e.call(MODEL_ENTRIES, &args![part]).u32();
-        fn_004463b0(
-            e,
-            this,
-            Ptr::new(list),
-            Ptr::new(entries),
-            key,
-            parent,
-            directory.addr(),
+        e.call(
+            0x0044_63b0,
+            &args![this, list, entries, key, parent, directory],
         );
         if actor.is_null() {
             return;
@@ -702,7 +697,7 @@ fn queue_special_animations(
                 &args![separator, room, SPECIAL_ANIMS_DIRECTORY],
             );
         }
-        fn_00446500(e, this, Ptr::new(list), key, parent, directory.addr());
+        e.call(0x0044_6500, &args![this, list, key, parent, directory]);
     });
     if list != 0 {
         e.call(LIST_DELETE, &args![list, 1u32]);
@@ -1685,25 +1680,36 @@ pub fn model_loader_build_kf_file_list(
                         .call(GET_ROOT_FILENAME_LIST, &args![manager, path, index])
                         .u32();
                     if list == 0 {
-                        list = model_loader_copy_filename_list(e, this, source, 0);
+                        list = e
+                            .inline_helper()
+                            .call(MODEL_LOADER_COPY_FILENAME_LIST, &args![this, source, 0u32])
+                            .u32();
                     } else {
-                        model_loader_copy_filename_list(e, this, source, list);
+                        e.inline_helper()
+                            .call(MODEL_LOADER_COPY_FILENAME_LIST, &args![this, source, list]);
                     }
                 }
             } else if creature != 0 && append_creature != 0 {
                 let source = e
                     .call(GET_ROOT_FILENAME_LIST, &args![manager, path, 0u32])
                     .u32();
-                list = model_loader_copy_filename_list(e, this, source, 0);
+                list = e
+                    .inline_helper()
+                    .call(MODEL_LOADER_COPY_FILENAME_LIST, &args![this, source, 0u32])
+                    .u32();
                 let source = e
                     .call(GET_ROOT_FILENAME_LIST, &args![manager, path, creature])
                     .u32();
-                model_loader_copy_filename_list(e, this, source, list);
+                e.inline_helper()
+                    .call(MODEL_LOADER_COPY_FILENAME_LIST, &args![this, source, list]);
             } else {
                 let source = e
                     .call(GET_ROOT_FILENAME_LIST, &args![manager, path, creature])
                     .u32();
-                list = model_loader_copy_filename_list(e, this, source, 0);
+                list = e
+                    .inline_helper()
+                    .call(MODEL_LOADER_COPY_FILENAME_LIST, &args![this, source, 0u32])
+                    .u32();
             }
             list
         } else {
@@ -1965,7 +1971,10 @@ fn queue_egm_part(e: &mut Engine, queue: &FaceGenQueue, path: u32, index: u32) {
             start_face_gen_pair(e, first, second, queue.parent);
         } else {
             let name = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, name_object));
-            model_loader_queue_face_gen_file(e, queue.this, name, queue.key, queue.parent, 1);
+            e.call(
+                0x0044_7a40,
+                &args![queue.this, name, queue.key, queue.parent, 1u32],
+            );
         }
         e.call(NAME_OBJECT_DESTRUCT, &args![name_object]);
     });
@@ -2056,7 +2065,7 @@ pub fn model_loader_queue_tri_file(
                                 0x0055_9450,
                                 leaf::word_at_0(e, tri_name)
                             );
-                            model_loader_queue_face_gen_file(e, this, name, key, parent, 1);
+                            e.call(0x0044_7a40, &args![this, name, key, parent, 1u32]);
                             e.call(NAME_OBJECT_DESTRUCT, &args![tri_name]);
                         });
                     }
@@ -2373,7 +2382,7 @@ pub fn model_loader_load_addons(e: &mut Engine, this: Ptr, node: u32) {
         if child != 0 {
             let sub = e.vcall(child, 0xc, &args![]).u32();
             if sub != 0 {
-                model_loader_load_addons(e, this, sub);
+                e.call(0x0044_8a90, &args![this, sub]);
             }
         }
         index += 1;

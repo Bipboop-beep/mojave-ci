@@ -108,7 +108,6 @@ const NI_COLOR_A_CONSTRUCT: u32 = 0x0041_4430;
 const NI_MATERIAL_PROPERTY_CONSTRUCT: u32 = 0x00a7_5650;
 const NI_MATERIAL_SET_AMBIENT: u32 = 0x004b_c450;
 const BS_SHADER_NO_LIGHTING_CONSTRUCT: u32 = 0x00b6_fc90;
-const BS_SHADER_PROPERTY_SET_FLAG: u32 = 0x0044_1130;
 const NI_AV_OBJECT_REMOVE_PROPERTY: u32 = 0x00a5_b230;
 const NI_AV_OBJECT_SET_NAME: u32 = 0x00a5_b950;
 const NI_NODE_CLEAR_CHILDREN: u32 = 0x004d_ef90;
@@ -539,7 +538,7 @@ pub fn nav_mesh_render_new(e: &mut Engine, this: Ptr<NavMeshRender>) -> Ptr<NavM
             let property = new_no_lighting_property(e);
             pointer_construct(e, shader_slot, property);
             let property = deref(e, shader_slot);
-            e.call(BS_SHADER_PROPERTY_SET_FLAG, &args![property, 0x20u32, 0u32]);
+            typed_call!(crate::cell_refs::FAMILY, 0x0044_1130, crate::cell_refs::model_requests::bs_shader_property_set_flag(e, Ptr::new(property), 0x20, 0); words property, 0x20u32, 0u32);
             let target = deref(e, shape_slot);
             e.call(NI_AV_OBJECT_REMOVE_PROPERTY, &args![target, 3u32]);
             let property = deref(e, shader_slot);
@@ -1588,7 +1587,7 @@ fn set_up_shader_property(e: &mut Engine, slot: u32, construct: bool) {
         pointer_assign(e, slot, property);
     }
     let property = deref(e, slot);
-    e.call(BS_SHADER_PROPERTY_SET_FLAG, &args![property, 0x20u32, 0u32]);
+    typed_call!(crate::cell_refs::FAMILY, 0x0044_1130, crate::cell_refs::model_requests::bs_shader_property_set_flag(e, Ptr::new(property), 0x20, 0); words property, 0x20u32, 0u32);
 }
 
 // Typed from 006a37a0

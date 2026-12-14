@@ -349,10 +349,11 @@ const INIT_ANIMATION_CALLEES: &[u32] = &[
     0x008a_16d0,
     0x004b_f220,
     0x004c_8c10,
-    0x0044_7330,
     0x0044_7300,
     0x0044_7850,
     0x0060_0700,
+    0x0040_4eb0,
+    0x0040_4ee0,
 ];
 /// Those that answer a float in `ST0` (0.0).
 const INIT_ANIMATION_FLOATS: &[u32] = &[0x0075_9450, 0x0056_8ad0];
@@ -956,7 +957,14 @@ fn tes_object_refr_load_3d() {
         .goes_by_address(&[0x0052_7080])
         .goes_by_address(&[0x0041_d6d0])
         .goes_by_address(&[0x0050_8100, 0x0050_8d70, 0x005d_43c0, 0x0098_adb0])
-        .goes_by_address(&[0x0040_ab30, 0x0044_7300, 0x0093_7090, 0x0094_4300])
+        .goes_by_address(&[
+            0x0040_ab30,
+            0x0044_7300,
+            0x0093_7090,
+            0x0094_4300,
+            0x0040_4eb0,
+            0x0040_4ee0,
+        ])
         .goes_by_address(&[0x0056_5090, 0x0070_58c0, 0x0070_5b10, 0x00a5_bdd0])
         .goes_by_address(&[
             0x0043_b4a0,

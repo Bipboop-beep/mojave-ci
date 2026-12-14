@@ -2772,6 +2772,27 @@ fn tes_add_temporary_particle_object_to_cache_links_an_entry() {
     .assert_same();
 }
 
+fn model_loader_with_loaded_object(e: &mut Engine, object: u32) {
+    const FIND_MODEL: u32 = 0x00ff_7080;
+    const MODEL_BYTES: u32 = 0x10;
+    const MODEL_REFERENCE_COUNT: u32 = 4;
+    const MODEL_OBJECT: u32 = 0xc;
+    let model = e.mem.alloc(MODEL_BYTES);
+    e.mem.set_u32(model + MODEL_REFERENCE_COUNT, 1);
+    e.mem.set_u32(model + MODEL_OBJECT, object);
+    let map = e.mem.alloc(8);
+    let vtable = vtable_with(e, 0xc, 8, FIND_MODEL);
+    e.mem.set_u32(map, vtable);
+    e.mem.set_u32(map + 4, model);
+    e.register(FIND_MODEL, |e, a| {
+        e.mem.set_u32(a[2], e.mem.u32(a[0] + 4));
+        ret(1)
+    });
+    let loader = e.mem.alloc(0x10);
+    e.mem.set_u32(loader, map);
+    e.set_global(0x011c_3b3c, loader);
+}
+
 #[test]
 fn tes_setup_temporary_particle_cache_fills_once() {
     Diff::new(entry!(
@@ -2780,6 +2801,7 @@ fn tes_setup_temporary_particle_cache_fills_once() {
     ))
     .family(&CELL_REFS)
     .goes_by_address(&[0x0044_ddc0])
+    .goes_by_address(&[0x0040_b460, 0x0043_b230, 0x0055_9450])
     .goes_by_address(&[
         0x0040_1000,
         0x0040_3df0,
@@ -2798,10 +2820,12 @@ fn tes_setup_temporary_particle_cache_fills_once() {
         e.register(0x0040_4ee0, zero);
         e.mem.set_u8(CONTROL + 0x100, 1);
         e.register(0x0040_3df0, |_, _| ret(CONTROL + 0x100));
-        let loader = e.mem.alloc(0x10);
-        e.set_global(0x011c_3b3c, loader);
-        e.mem.set_u32(CONTROL + 8, 0x9000);
-        e.register(0x0044_7080, answer_control_8);
+        model_loader_with_loaded_object(e, 0x9000);
+        e.register(engine_core::sync_direct::INTERLOCKED_INCREMENT, |e, a| {
+            let count = e.mem.u32(a[0]).wrapping_add(1);
+            e.mem.set_u32(a[0], count);
+            ret(count)
+        });
         vec![this]
     })
     .run()
@@ -2856,7 +2880,6 @@ control_answers!(
     answer_control_40 => 10,
     answer_control_44 => 11,
     answer_control_264 => 66,
-    answer_control_268 => 67,
     answer_control_272 => 68,
 );
 
@@ -3280,10 +3303,7 @@ fn tes_preload_addon_nodes_loads_the_models() {
         const ADDON_FLAGS: u32 = 0x5a;
         e.mem
             .set_u8(node + ADDON_FLAGS, u8::from(case.word(0) == 1));
-        let loader = e.mem.alloc(0x10);
-        e.set_global(0x011c_3b3c, loader);
-        e.mem.set_u32(CONTROL + 0x10c, CONTROL + 0x800);
-        e.register(0x0044_7080, answer_control_268);
+        model_loader_with_loaded_object(e, CONTROL + 0x800);
         e.register(0x0044_5300, zero);
         e.register(0x0044_3d30, zero);
         e.register(0x0068_a830, answer_control_44);

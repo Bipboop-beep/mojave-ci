@@ -2122,7 +2122,7 @@ pub fn queued_model_queue_me_ov2(e: &mut Engine, this: Ptr<QueuedModel>, block: 
             for index in 0..count {
                 let texture = e.mem.u32(textures + index * 4);
                 if texture != 0 {
-                    let key = fn_0043cc60(e, this.cast());
+                    let key = e.call(0x0043_cc60, &args![this]).u8();
                     let owner = e.global::<u32>(FILE_MAP_OWNER);
                     e.call(
                         MODEL_LOADER_QUEUE_TEXTURE,
@@ -2141,7 +2141,7 @@ pub fn queued_model_queue_me_ov2(e: &mut Engine, this: Ptr<QueuedModel>, block: 
                 let item_slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
                 let texture_set = e.mem.u32(item_slot);
                 if texture_set != 0 && e.mem.u32(texture_set) != 0 {
-                    let key = fn_0043cc60(e, this.cast());
+                    let key = e.call(0x0043_cc60, &args![this]).u8();
                     let target = e.mem.u32(texture_set);
                     e.call(QUEUE_TEXTURE_SET, &args![target, key as u32, this, 0u32]);
                 }
@@ -2156,13 +2156,14 @@ pub fn queued_model_queue_me_ov2(e: &mut Engine, this: Ptr<QueuedModel>, block: 
 // Translated from 0043cc60 (decompiled, FalloutNV.exe 1.4.0.525)
 /// The priority byte of a task's key: the low byte of [`fn_0043cc80`].
 pub fn fn_0043cc60(e: &mut Engine, this: Ptr<IOTask>) -> u8 {
-    fn_0043cc80(e, this) as u8
+    e.call(0x0043_cc80, &args![this]).u64() as u8
 }
 
 // Translated from 0043cc80 (decompiled, FalloutNV.exe 1.4.0.525)
 /// The task's `Key` shifted right by 16 ([`fn_0043cca0`] on `this + 0x10`).
 pub fn fn_0043cc80(e: &mut Engine, this: Ptr<IOTask>) -> u64 {
-    fn_0043cca0(e, this.byte_add(IOTask::Key.off))
+    e.call(0x0043_cca0, &args![this.byte_add(IOTask::Key.off)])
+        .u64()
 }
 
 // Translated from 0043cca0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2441,8 +2442,8 @@ pub(crate) fn queued_model_finish_in_context(e: &mut Engine, this: Ptr<QueuedMod
 /// distance of the queued model replaces the range. The node gets the range
 /// times the fade range scale and the range itself.
 ///
-/// The floating-point steps follow the x87 code: values are computed in
-/// `f64` and rounded to `f32` where the game stores a `float`.
+/// The floating-point steps use the running thread's x87 control word and
+/// round to `f32` where the game stores a `float`.
 pub(crate) fn fade_range(e: &mut Engine, this: Ptr<QueuedModel>, fade_node: Ptr) {
     // The update record of the game's stack frame (12 bytes).
     e.with_stack(NiUpdateData::SIZE, |e, update| {
@@ -2458,19 +2459,21 @@ pub(crate) fn fade_range(e: &mut Engine, this: Ptr<QueuedModel>, fade_node: Ptr)
             let vector = e.call(GET_BOUND_MAX, &args![out, object]).u32();
             e.mem.f32(vector + 8)
         });
-        radius = (depth as f64 * e.global::<f64>(HALF)) as f32;
+        radius = f32::from_bits(x87_store32(x87_mul(depth as f64, e.global::<f64>(HALF))));
     }
     // The game first stores `FLT_MAX` (`01016970`) into the limit; it is
     // overwritten at once.
     let cells_setting = fn_0043d4d0(e, Ptr::new(CELL_COUNT_SETTING));
     let cells = e.mem.u32(cells_setting.addr());
     let world_size = (cells << 12) as f64;
-    let limit = (world_size * e.global::<f64>(HALF)
-        - (radius as f64 + e.global::<f64>(LOADED_AREA_MARGIN))) as f32;
+    let limit = f32::from_bits(x87_store32(x87_sub(
+        x87_mul(world_size, e.global::<f64>(HALF)),
+        x87_add(radius as f64, e.global::<f64>(LOADED_AREA_MARGIN)),
+    )));
     let scale = e
         .call(SETTING_VALUE_POINTER, &args![VISUAL_DISTANCE_SCALE_SETTING])
         .u32();
-    let scaled = (radius as f64 * e.mem.f32(scale) as f64) as f32;
+    let scaled = f32::from_bits(x87_store32(x87_mul(radius as f64, e.mem.f32(scale) as f64)));
     // `radius == 0`, `limit <= scaled` and unordered compares take the limit.
     let mut range = if radius != 0.0 && scaled < limit {
         scaled
@@ -2484,7 +2487,7 @@ pub(crate) fn fade_range(e: &mut Engine, this: Ptr<QueuedModel>, fade_node: Ptr)
     let scale = e
         .call(SETTING_VALUE_POINTER, &args![FADE_RANGE_SCALE_SETTING])
         .u32();
-    let far = (range as f64 * e.mem.f32(scale) as f64) as f32;
+    let far = f32::from_bits(x87_store32(x87_mul(range as f64, e.mem.f32(scale) as f64)));
     e.call(FADE_NODE_SET_RANGE, &args![fade_node, far, range]);
     let lod_fade_mult = e.get(this, QueuedModel::eLODFadeMult);
     e.call(
@@ -2666,7 +2669,7 @@ pub fn fn_0043d6b0(e: &mut Engine, this: Ptr, task: Ptr<IOTask>) {
     // The task pointer of the game's stack frame.
     e.with_stack(4, |e, holder| {
         e.call(TASK_POINTER_CONSTRUCT, &args![holder, task]);
-        let priority = fn_0043cc80(e, task) as u8;
+        let priority = e.call(0x0043_cc80, &args![task]).u64() as u8;
         // IOManager + 0x64: the table of queues (not in the Xbox layout).
         let queues = e.mem.u32(this.addr() + 0x64);
         e.call(QUEUE_TABLE_ADD, &args![queues, priority as u32, holder]);
@@ -3001,7 +3004,7 @@ pub(crate) fn kf_model_pointer(this: Ptr<QueuedKF>) -> Ptr {
 /// the priority of the parent's key and the given LOD multiplier (the other
 /// three arguments are constant in every caller of this part).
 pub(crate) fn queue_model(e: &mut Engine, model: u32, parent: Ptr, lod_mult: u32) {
-    let key = fn_0043cc60(e, parent.cast()) as u32;
+    let key = e.call(0x0043_cc60, &args![parent]).u8() as u32;
     let owner = e.global::<u32>(FILE_MAP_OWNER);
     e.call(
         MODEL_LOADER_QUEUE_MODEL,
@@ -3060,7 +3063,7 @@ pub fn queued_tree_model_queue_me(e: &mut Engine, this: Ptr<QueuedTreeModel>) {
                 let text = e.call(TEXTURE_TEXT, &args![icon]).u32();
                 e.call(STRING_APPEND, &args![path, PATH_BUFFER_SIZE, text]);
                 e.call(NORMALIZE_PATH, &args![path, normalized, PATH_BUFFER_SIZE]);
-                let key = fn_0043cc60(e, this.cast()) as u32;
+                let key = e.call(0x0043_cc60, &args![this]).u8() as u32;
                 let owner = e.global::<u32>(FILE_MAP_OWNER);
                 e.call(
                     MODEL_LOADER_QUEUE_TEXTURE_BY_NAME,
@@ -3181,11 +3184,14 @@ pub fn io_task_generate_key(e: &mut Engine, this: Ptr<IOTask>) {
         .call(0x0043_dc10, &engine_core::args![this.cast::<()>()])
         .u32()
         & 0xffff;
-    let priority = fn_0043cc80(e, this) as u8;
+    let priority = e.call(0x0043_cc80, &args![this]).u64() as u8;
     let second = e
         .call(0x0043_dc30, &engine_core::args![this.cast::<()>()])
         .u32();
-    fn_0043dbb0(e, this, 3, second, priority, first as u16);
+    e.call(
+        0x0043_dbb0,
+        &args![this, 3i8, second, priority, first as u16],
+    );
 }
 
 // Translated from 0043dbb0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3348,7 +3354,7 @@ pub(crate) fn queue_associated_item(e: &mut Engine, task: Ptr, setting: u32) {
             let list = e
                 .call(BUILD_DEFAULT_MODEL_LIST, &args![item, 1u32, 1u32])
                 .u32();
-            let key = fn_0043cc60(e, task.cast()) as u32;
+            let key = e.call(0x0043_cc60, &args![task]).u8() as u32;
             let owner = e.global::<u32>(FILE_MAP_OWNER);
             e.call(
                 MODEL_LOADER_QUEUE_MODEL_LIST,
@@ -3361,7 +3367,7 @@ pub(crate) fn queue_associated_item(e: &mut Engine, task: Ptr, setting: u32) {
         } else if e.call(FORM_TYPE, &args![item]).u32() == 0x2b {
             // The animation part of the item is at +0xdc.
             let animations = item + 0xdc;
-            let key = fn_0043cc60(e, task.cast()) as u32;
+            let key = e.call(0x0043_cc60, &args![task]).u8() as u32;
             let owner = e.global::<u32>(FILE_MAP_OWNER);
             e.call(
                 MODEL_LOADER_QUEUE_ANIMATIONS,
@@ -4505,11 +4511,11 @@ pub fn queued_helmet_queue_me(e: &mut Engine, this: Ptr<QueuedHelmet>) {
         let biped = e.get(this, QueuedHelmet::pBipedAnim);
         if e.call(BIPED_ANIM_SLOT_IN_USE, &args![biped, index]).bool() {
             let biped = e.get(this, QueuedHelmet::pBipedAnim);
-            let entry = fn_0043f220(e, biped, index);
+            let entry = e.call(0x0043_f220, &args![biped, index]).ptr::<()>();
             // The dword at +4 of the biped's slot entry.
             let model_data = e.mem.u32(entry.addr() + 4);
             let loader = e.global::<u32>(FILE_MAP_OWNER);
-            let key = fn_0043cc60(e, this.cast()) as u32;
+            let key = e.call(0x0043_cc60, &args![this]).u8() as u32;
             e.call(
                 MODEL_LOADER_QUEUE_HELMET_MODEL,
                 &args![
@@ -4525,7 +4531,7 @@ pub fn queued_helmet_queue_me(e: &mut Engine, this: Ptr<QueuedHelmet>) {
                     0.0f32
                 ],
             );
-            let key = fn_0043cc60(e, this.cast()) as u32;
+            let key = e.call(0x0043_cc60, &args![this]).u8() as u32;
             e.call(
                 MODEL_LOADER_QUEUE_EGM_FILE,
                 &args![loader, model_data, key, this, 0xffff_ffffu32],
@@ -4834,7 +4840,7 @@ pub(crate) fn helmet_orient_child(
         let product = frame.byte_add(HELMET_FRAME_PRODUCT);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, rotation));
         let angle = e.global::<f32>(HELMET_ROTATION_ANGLE);
-        ni_matrix3_make_y_rotation(e, rotation, angle);
+        e.call(0x0043_f850, &args![rotation, angle]);
         let local_rotate = e.call(LOCAL_ROTATE_ADDRESS, &args![child]).ptr();
         let result = ni_matrix3_multiply(e, local_rotate, product, rotation);
         e.inline_helper().call(0x0043_fa80, &args![child, result]);
@@ -8994,6 +9000,8 @@ mod tests {
             vec![
                 0x0043_d6b0,
                 TASK_POINTER_CONSTRUCT,
+                0x0043_cc80,
+                0x0043_cca0,
                 QUEUE_TABLE_ADD,
                 TASK_POINTER_DESTRUCT
             ]

@@ -1,6 +1,6 @@
 //! Field tests, component operations, and calls through object slots.
 
-use engine_core::{args, entry, AbiFn, Engine, Ptr};
+use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 
 // Typed from 00800700
 pub fn initialize_offset(e: &mut Engine, this: Ptr) {
@@ -53,7 +53,12 @@ pub fn invoke_biped_entry(e: &mut Engine, _this: Ptr, actor: u32, slot: u32, vis
     if biped == 0 {
         return;
     }
-    let entry = e.call(0x0043_f220, &args![biped, slot]).u32();
+    let entry = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_f220,
+        crate::cell_refs::model_requests::biped_slot(e, Ptr::new(biped), slot)
+    )
+    .addr();
     let object = e.mem.u32(entry + FIELD_8);
     if object != 0 {
         engine_core::typed_call!(crate::scene::FAMILY, 0x0045_0f90, crate::scene::trees::set_app_culled(e, crate::word_as(object), crate::word_as(u32::from(visible == 0))); words object, u32::from(visible == 0));

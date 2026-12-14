@@ -69,7 +69,6 @@ const EXTERIOR_WORLD: u32 = 0x011c_a0d8;
 const CENTRE_ONLY: u32 = 0x011c_3c0c;
 const QUADRANT_FLAGS_FIRST: u32 = 0x0101_7830;
 const QUADRANT_FLAGS_SECOND: u32 = 0x0101_784c;
-const MARK: u32 = 0x0044_1130;
 const OPERATION_FIRST: u32 = 0x2e;
 const OPERATION_SECOND: u32 = 0x34;
 /// The cell's quadrant list (its list 2) and an object's slot 0x18 (the marked object).
@@ -544,7 +543,7 @@ fn mark_cell(e: &mut Engine, this: u32, x: u32, y: u32, operation: u32, flag: u3
                 0x00a5_9d30,
                 cell_refs::scenegraph::get_property(e, object, context as i32)
             );
-            e.call(MARK, &args![target, operation, flag]);
+            typed_call!(cell_refs::FAMILY, 0x0044_1130, cell_refs::model_requests::bs_shader_property_set_flag(e, Ptr::new(target), operation, crate::word_as(flag)); words target, operation, flag);
         }
     }
 }

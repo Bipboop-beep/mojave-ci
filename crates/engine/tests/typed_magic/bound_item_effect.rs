@@ -471,7 +471,7 @@ fn summon_remembers_the_worn_items_an_armor_displaces() {
         0x0088_c650,
         0x00ec_43fb,
     ])
-    .goes_by_address(&[0x005d_43c0])
+    .goes_by_address(&[0x005d_43c0, 0x0044_7080])
     .goes_by_address(&[super::DELETE_ITEM])
     .setup(|e, _| {
         let this = rig(e);

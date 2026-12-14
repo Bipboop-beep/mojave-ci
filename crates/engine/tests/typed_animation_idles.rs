@@ -39,7 +39,7 @@ use engine_typed::game_update::GAME_UPDATE;
 use engine_typed::multibound::MULTIBOUND;
 use engine_typed::scene::SCENE;
 use engine_typed::scene_node::SCENE_NODE;
-use engine_typed::{cell_refs, crt, dispatch, distant_terrain, draw_f};
+use engine_typed::{crt, dispatch, distant_terrain, draw_f};
 
 // The list node pool: the free list's head and the spin lock's word, and the imports the lock
 // makes.
@@ -212,6 +212,24 @@ impl Common for Diff {
     }
 }
 
+/// The cell_refs family's members the idle runtime's modules call with `typed_call!`: the world
+/// stands in for the model loader's loads (`004471c0`, `00445200`), members of that family, so its
+/// callees go by address.
+const CELL_REFS_CALLEES: &[u32] = &[
+    0x0040_3550,
+    0x0043_b1d0,
+    0x0043_bac0,
+    0x0043_be10,
+    0x0043_c490,
+    0x0044_71c0,
+    0x0044_afe0,
+    0x0044_b030,
+    0x0044_b070,
+    0x0044_f560,
+    0x0045_a5e0,
+    0x0053_7bd0,
+];
+
 /// The forms family's members the idle runtime's modules call with `typed_call!`.
 const FORMS_CALLEES: &[u32] = &[
     0x0044_a670,
@@ -267,7 +285,7 @@ fn runtime_beside_forms(diff: Diff) -> Diff {
     diff.common()
         .family(&AI)
         .family(&AI_QUERIES)
-        .family(&cell_refs::CELL_REFS)
+        .goes_by_address(CELL_REFS_CALLEES)
         .family(&distant_terrain::DISTANT_TERRAIN)
         .family(&DRAW)
         .family(&EXTRA_DATA)

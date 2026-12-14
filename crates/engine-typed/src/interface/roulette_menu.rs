@@ -7,6 +7,7 @@
 //! as the helpers do them: the translations and these natives must round at the same points, so
 //! each `FLD`/`FSTP`/`FMUL`/`FDIV` is the same helper call with the same words.
 
+use super::blackjack_menu::load_model;
 use crate::interface::interface_cpp::in_place as cpp_in_place;
 use crate::interface::interface_ranges::in_place;
 use engine_core::prelude::*;
@@ -222,7 +223,6 @@ const SEQUENCE_NAME_C: u32 = 0x0107_602c;
 /// `NiControllerManager::DeactivateAll` (`0048fef0`, `RET 4`), `NiTimeController::StartAnimations`
 /// (`00a6d2d0`, `cdecl`), `ShadowSceneNode::AddAllLightsFromNode_Recurse` (`00b5ca70`,
 /// `RET 8`) and the slot machine's camera maker (`007c2180`, `thiscall`).
-const MODEL_LOADER_LOAD_FILE: u32 = 0x0044_7080;
 const NI_OBJECT_CLONE: u32 = 0x00a5_d680;
 const SEQUENCE_BY_NAME: u32 = 0x0047_a520;
 const START_ANIMATIONS: u32 = 0x00a6_d2d0;
@@ -2716,16 +2716,6 @@ fn idle_betting(e: &mut Engine, this: Ptr, x: u32, y: u32) {
         refuse(e, 0x011d_2424);
         typed_call!(super::FAMILY, 0x007b_9480, roulette_menu_close(e));
     }
-}
-
-/// `ModelLoader::LoadFile(path, 0, 1, 0, 0, 0)` on the loader at `011c3b3c`.
-pub(super) fn load_model(e: &mut Engine, path: u32) -> u32 {
-    let loader = e.global::<u32>(MODEL_LOADER);
-    e.call(
-        MODEL_LOADER_LOAD_FILE,
-        &args![loader, path, 0u32, 1u32, 0u32, 0u32, 0u32],
-    )
-    .u32()
 }
 
 // Typed from 007b94c0

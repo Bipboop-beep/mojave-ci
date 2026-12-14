@@ -380,7 +380,8 @@ fn world(e: &mut Engine, seed: u32) -> World {
     set_answer(e, GROUP_INDEX, r.pick(&[0, 2, 5]));
     let list = e.mem.alloc(8);
     set_answer(e, LIST, r.pick(&[list, list, 0]));
-    set_answer(e, HEAD, 0xc1c1);
+    // `0043cc60` ends in `movzx eax,al` (0043cc6f): its answer is a byte.
+    set_answer(e, HEAD, 0xc1);
     for index in 0..3 {
         let value = r.pick(&VALUE_FLOATS);
         set_answer(e, VALUES + index, value);
@@ -446,6 +447,9 @@ impl OnWorld for Diff {
                 0x0049_7280,
                 0x0049_c390,
                 0x0040_1030,
+                0x0043_cc60,
+                0x0044_6500,
+                0x0044_65f0,
             ])
             .stack_bytes(0x104)
             .inputs(&inputs)

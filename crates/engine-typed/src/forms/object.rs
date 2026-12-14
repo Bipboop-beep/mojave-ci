@@ -99,8 +99,6 @@ const CLONE_DATA_TABLE: u32 = 0x011f_426c;
 const SCALE_ZERO_MESSAGE: u32 = 0x0102_97d0;
 const SCALE_INVALID_MESSAGE: u32 = 0x0102_9798;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
-/// The model's scale (`ST0`).
-const LOADER_FIND: u32 = 0x0044_72a0;
 /// A model holder's constructor, destructor and set.
 const HOLDER_CONSTRUCT: u32 = 0x0063_3c90;
 const PROCESS_SIZE: u32 = 0x1c;
@@ -639,7 +637,16 @@ fn clone_scaled(
     let model = e.mem.alloc(4);
     e.call(HOLDER_CONSTRUCT, &args![model, 0u32]);
     let loader = e.mem.u32(MODEL_LOADER);
-    e.call(LOADER_FIND, &args![loader, name, model]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_72a0,
+        crate::cell_refs::model_requests::model_loader_find_model(
+            e,
+            Ptr::new(loader),
+            name,
+            Ptr::new(model)
+        )
+    );
     if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, model)) == 0 {
         let block = e.call(OPERATOR_NEW, &args![0x10u32]).u32();
         let created = if block != 0 {
@@ -1164,7 +1171,16 @@ pub fn register_form_model(e: &mut Engine, this: u32, reference: u32) {
             let model = e.mem.alloc(4);
             e.call(HOLDER_CONSTRUCT, &args![model, 0u32]);
             let mut held = false;
-            if e.call(LOADER_FIND, &args![loader, name, model]).bool() {
+            if typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_72a0,
+                crate::cell_refs::model_requests::model_loader_find_model(
+                    e,
+                    Ptr::new(loader),
+                    name,
+                    Ptr::new(model)
+                )
+            ) {
                 let found = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, model));
                 let count = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, found));
                 held = i32::from_ne_bytes(count.to_ne_bytes()) > 0;

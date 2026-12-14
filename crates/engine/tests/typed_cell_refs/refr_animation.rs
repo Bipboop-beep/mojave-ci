@@ -187,9 +187,9 @@ const CALLEES: &[(u32, Kind)] = &[
     (0x0047_aa60, Fixed(NONE)),
     (0x0041_8200, Fixed(&[Word(0), Object, Object])),
     (0x0041_ae10, Fixed(NONE)),
-    (0x0044_7330, Fixed(&[Word(0x0b10_0000)])),
+    (0x0040_4eb0, Fixed(NONE)),
     (0x0044_7300, Fixed(&[Word(0x0b20_0000)])),
-    (0x0044_7850, Fixed(NONE)),
+    (0x0040_4ee0, Fixed(NONE)),
     (0x0060_0700, Fixed(&[Word(0x0b30_0000)])),
     (0x008a_1710, Fixed(&[Word(0), Word(0x0b40_0000)])),
     (0x005f_0cc0, Fixed(&[Word(0), Word(1), Word(2)])),
@@ -197,6 +197,8 @@ const CALLEES: &[(u32, Kind)] = &[
 
 /// The `typed_call!`s into families these Diffs do not name: here they go to their stand-ins.
 const BY_ADDRESS: &[u32] = &[
+    0x0040_4eb0,
+    0x0040_4ee0,
     0x0040_1000,
     0x0048_4e60,
     0x0047_c850,
@@ -268,6 +270,33 @@ fn stand_ins(e: &mut Engine) {
     crate::locks::install(e);
     e.register(0x00a5_b690, |_, a| ret(a[0]));
     e.map(0x0109_b220, 4);
+    e.register_double(0x0044_7850, |e, a| {
+        const NODE_SIZE: u32 = 8;
+        const NEXT: u32 = 4;
+        let destination = if a[2] == 0 {
+            e.mem.alloc(NODE_SIZE)
+        } else {
+            a[2]
+        };
+        let mut tail = destination;
+        while e.mem.u32(tail + NEXT) != 0 {
+            tail = e.mem.u32(tail + NEXT);
+        }
+        let mut source = a[1];
+        while source != 0 {
+            if e.mem.u32(tail) != 0 {
+                let next = e.mem.alloc(NODE_SIZE);
+                e.mem.set_u32(tail + NEXT, next);
+                tail = next;
+            }
+            let text = e.mem.cstr(e.mem.u32(source));
+            let copy = e.mem.alloc(text.len() as u32 + 1);
+            e.mem.set_cstr(copy, &text);
+            e.mem.set_u32(tail, copy);
+            source = e.mem.u32(source + NEXT);
+        }
+        ret(destination)
+    });
     for (i, &(addr, kind)) in (0u32..).zip(CALLEES) {
         let at = answer_at(addr);
         let count = COUNTS + 4 * i;
@@ -497,6 +526,23 @@ fn world(e: &mut Engine, seed: u32) -> u32 {
     }
     e.set_global(MODEL_LOADER, 0x0b50_0000u32);
     e.set_global(IDLE_MANAGER, 0x0b60_0000u32);
+    const DISK_LIST: u32 = 0x0b20_0000;
+    const ROOT_LIST: u32 = 0x0b30_0000;
+    const NODE_SIZE: u32 = 8;
+    const NEXT: u32 = 4;
+    e.map(DISK_LIST, NODE_SIZE);
+    e.map(ROOT_LIST, 2 * NODE_SIZE);
+    for (index, name) in [b"idle.kf".as_slice(), b"walk.kf".as_slice()]
+        .iter()
+        .enumerate()
+    {
+        let text = e.mem.alloc(name.len() as u32 + 1);
+        e.mem.set_cstr(text, name);
+        let node = ROOT_LIST + index as u32 * NODE_SIZE;
+        e.mem.set_u32(node, text);
+        e.mem
+            .set_u32(node + NEXT, if index == 0 { node + NODE_SIZE } else { 0 });
+    }
 
     let class = match d.next(3) {
         0 => vt,
