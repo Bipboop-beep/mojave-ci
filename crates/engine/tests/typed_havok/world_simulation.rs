@@ -338,6 +338,7 @@ const SIMULATION_CALLS: &[u32] = &[
     0x00cb_3ca0,
     0x00cb_3d10,
     0x00cb_3dd0,
+    0x00cb_3fd0,
     0x00cb_4230,
     0x00cb_4640,
     0x00cb_4740,
