@@ -840,6 +840,16 @@ impl Common for Diff {
                 0x0042_2690,
                 0x0042_2720,
                 0x0069_3d50,
+                0x0086_2110,
+                0x0085_7a10,
+                0x0086_5df0,
+                0x0086_5f20,
+                0x0086_48e0,
+                0x0086_48a0,
+                0x0048_39c0,
+                0x0086_4a60,
+                0x00ec_43fb,
+                0x0063_f7b0,
             ])
             // Forms natives whose direct branches typed_forms runs.
             .goes_by_address(&[0x005f_65d0, 0x0061_a2d0])
@@ -2111,12 +2121,14 @@ fn process_lists_construct() {
         .common()
         .goes_by_address(&[0x004e_e810])
         .goes_by_address(&[0x0090_6160])
+        .goes_by_address(&[0x006c_7850, 0x0043_b460])
         .inputs(&[])
         .setup(|e, _case| {
             const TLS_ALLOC: u32 = 0x00fd_f048;
             e.register(TLS_ALLOC, |_, _| ret(7));
 
             log_ready(e);
+            locks::install(e);
             map(e, 0x011d_1530);
             e.mem.set_f32(0x011d_1534, 1.5);
             e.register(0x0096_a850, logged::<0x80>);
@@ -2155,6 +2167,7 @@ fn process_lists_destroy() {
             map(e, MESSAGE_QUEUE_VTABLE);
             e.mem.set_u32(MESSAGE_QUEUE_VTABLE + POP_SLOT, POP);
             e.register_double(POP, generic::<0x90>);
+            map(e, 0x011c_3f2c);
             e.register(0x0063_f7b0, |e, a| {
                 log_words(e, 0x8b, a);
                 let next = e.mem.u32(a[0] + 4);
@@ -3041,10 +3054,40 @@ fn process_lists_p2_alarms_and_packages() {
     .setup(|e, case| {
         let lists = world(e, case.word(0));
         p2_more(e);
-        with_processes(e, lists);
-        e.mem.set_u32(lists + 0x20, 0);
-        e.mem.set_u32(lists + 0x30, 8);
-        let crime = e.mem.alloc(0x10);
+        let crime = e.mem.alloc(0x3c);
+        let elements = e.mem.u32(lists + 8);
+        let mut packages = Vec::new();
+        for index in 0..2 {
+            let actor = moving_actor(e, 0);
+            answer(e, actor, 0x100, 1);
+            let package = e.mem.alloc(0x88);
+            e.mem.set_u8(package + 0xc, 0x15);
+            append(e, package + 0x80, crime);
+            e.mem.set_u32(actor + 0x70, package);
+            e.mem.set_u32(elements + 4 * index, actor);
+            packages.push(package);
+        }
+        e.mem.set_u32(lists + 0x30, 2);
+        e.register(0x0041_ca90, |e, a| ret(u32::from(e.mem.u8(a[0] + 0xc))));
+        e.register(0x005f_65d0, |e, a| {
+            let value = e.mem.u32(a[1]);
+            let mut node = a[0];
+            while node != 0 {
+                if e.mem.u32(node) == value {
+                    return ret(1);
+                }
+                node = e.mem.u32(node + 4);
+            }
+            ret(0)
+        });
+        assert_eq!(
+            process_lists::get_actors_process_crime_alarm(e, Ptr::new(lists), crime, 1),
+            0
+        );
+        for package in packages {
+            assert_eq!(e.mem.u32(package + 0x80), 0);
+            append(e, package + 0x80, crime);
+        }
         vec![lists, crime, case.word(1)]
     })
     .run()
@@ -4330,18 +4373,24 @@ fn bare_lists(e: &mut Engine) -> u32 {
     e.mem.alloc(0x10400)
 }
 
-/// Five crime lists on `lists`, each with `counts[i]` crime objects holding their own words at +8,
-/// +0xc and +0x10.
+/// Five crime lists with live victim and criminal forms and an embedded known-actor list.
 fn crime_lists(e: &mut Engine, lists: u32, counts: &[u32; 5]) -> Vec<u32> {
     let mut crimes = Vec::new();
     for (i, &count) in counts.iter().enumerate() {
         let list = e.mem.alloc(8);
         e.mem.set_u32(lists + 0x44 + 4 * i as u32, list);
         for j in 0..count {
-            let crime = object(e, 0x40);
-            e.mem.set_u32(crime + 8, i as u32);
-            e.mem.set_u32(crime + 0xc, j);
-            e.mem.set_u32(crime + 0x10, (i as u32) ^ j);
+            let crime = e.mem.alloc(0x3c);
+            let victim = object(e, 0x100);
+            let criminal = object(e, 0x100);
+            e.mem.set_u32(victim + 0xc, 0x100 + i as u32);
+            e.mem.set_u32(criminal + 0xc, 0x200 + j);
+            e.mem.set_u32(crime, 1);
+            e.mem.set_u32(crime + 4, i as u32);
+            e.mem.set_u32(crime + 8, victim);
+            e.mem.set_u32(crime + 0xc, criminal);
+            e.mem.set_u8(crime + 0x10, (j & 1) as u8);
+            append(e, crime + 0x1c, criminal);
             append(e, list, crime);
             crimes.push(crime);
         }
@@ -4369,6 +4418,10 @@ fn seed_effect_save(e: &mut Engine, lists: u32) {
 fn save_callees(e: &mut Engine) {
     e.map(LOG, 0x4000);
     e.map(0x011d_e000, 0x1000);
+    map(e, 0x0108_e360);
+    e.mem.set_f32(0x0108_e360, f32::MAX);
+    map(e, 0x011f_1bf0);
+    e.mem.set_f32(0x011f_1bf0, 1.75);
     e.mem.set_u32(0x011d_e45c, STREAM_BUFFER);
     e.register(VT_FN, slot::<0>);
     e.map(STREAM_BUFFER, 0x1000);
@@ -4376,6 +4429,8 @@ fn save_callees(e: &mut Engine) {
         log_words(e, 0xf0, a);
         ret(0)
     });
+    e.register(0x0085_7a10, logged::<0x10b>);
+    e.register(0x0086_5df0, logged::<0x10c>);
     e.register(0x0082_5c00, |e, a| {
         log_words(e, 0xf1, a);
         ret(STREAM_BUFFER)
@@ -4390,6 +4445,25 @@ fn save_callees(e: &mut Engine) {
     e.register(0x0086_4a60, |e, a| {
         log_words(e, 0xf8, a);
         ret(2)
+    });
+    let loaded_form = object(e, 0x100);
+    const LOADED_ID: u32 = 0x9000;
+    e.mem.set_u32(loaded_form + 0xc, LOADED_ID);
+    e.register(0x0086_48e0, |e, a| {
+        log_words(e, 0x10d, a);
+        e.mem.set_u32(a[1], LOADED_ID);
+        ret(0)
+    });
+    e.register(0x0086_48a0, logged::<0x10e>);
+    e.mem.set_u32(ANSWERS + 4 * (0x10e & 0x3f), LOADED_ID);
+    e.register_double(0x0048_39c0, move |_, a| {
+        ret(if a[0] == LOADED_ID { loaded_form } else { 0 })
+    });
+    e.register(0x00ec_43fb, |_, a| ret(a[0]));
+    e.register(0x0040_1000, |e, a| ret(e.mem.alloc(a[0])));
+    e.register(0x005a_e3d0, |e, a| {
+        append(e, a[0], e.mem.u32(a[1]));
+        ret(0)
     });
     e.register(0x009e_b420, |e, a| {
         log_words(e, 0xfb, a);

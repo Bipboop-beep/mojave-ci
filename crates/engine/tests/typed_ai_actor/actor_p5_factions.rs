@@ -21,6 +21,7 @@ use engine_typed::ai::{actor_factions, AI};
 const PLAYER: u32 = 0x011d_ea3c;
 /// The actors' slot 0x48 stand-in.
 const SLOT_48: u32 = 0x00ff_4048;
+const CRIME_SIZE: u32 = 0x3c;
 const SEEDS: [u32; 24] = seeds();
 
 const fn seeds() -> [u32; 24] {
@@ -86,6 +87,22 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0043_7080, |e, a| ret(e.mem.u32(a[1] + 0x14) >> 1 & 1));
     e.register(0x0043_7010, |e, a| ret(e.mem.u32(a[1] + 0x14) >> 2 & 1));
     e.register(0x0055_d520, |_, _| ret(0x4e4e));
+    e.register(0x0040_1000, |e, a| ret(e.mem.alloc(a[0])));
+    e.register(0x005a_e3d0, |e, a| {
+        let mut node = a[0];
+        while e.mem.u32(node) != 0 {
+            let next = e.mem.u32(node + 4);
+            if next == 0 {
+                let next = e.mem.alloc(8);
+                e.mem.set_u32(node + 4, next);
+                node = next;
+                break;
+            }
+            node = next;
+        }
+        e.mem.set_u32(node, e.mem.u32(a[1]));
+        ret(0)
+    });
     for at in [
         0x005f_da00,
         0x005f_da50,
@@ -182,7 +199,7 @@ fn world(e: &mut Engine, seed: u32) -> World {
     let held = e.mem.u32(a + 0x4c);
     let second_a = if held == 0 { 0 } else { e.mem.u32(held + 0xc) };
     let buffer = e.mem.alloc(0x200);
-    let out = e.mem.alloc(0x10);
+    let out = e.mem.alloc(CRIME_SIZE);
     World {
         a,
         b,
@@ -223,6 +240,8 @@ impl Common for Diff {
                 0x0042_e760,
                 0x0067_33e0,
                 0x0048_c1b0,
+                0x0040_1000,
+                0x005a_e3d0,
             ])
             .control_words(&[OTHER_THREADS])
             .inputs(&inputs)
@@ -308,7 +327,7 @@ fn actor_p5_factions_crimes_sums_and_rank() {
         0x008b_8360,
         actor_factions::set_factions_that_care_about_crime(Ptr<_>, Ptr<_>, Ptr<_>) -> u8
     ))
-    .on_world(&[], |w, _| vec![w.a, w.b, 0x0c0c])
+    .on_world(&[], |w, _| vec![w.a, w.b, w.out])
     .run()
     .assert_same();
     Diff::new(entry!(
