@@ -7245,8 +7245,9 @@ impl SiteScan {
 /// `e.site` at `seam`, or marks its call there as the caller of a hooked function
 /// (`e.mark_caller(hook, seam)`, a seam around a call) with the hook the seam's translation marks
 /// it with ([`translation_marks`]): with the address or a constant holding it, or through a
-/// function of the family's sources that calls `e.site` and is given the address or holds it.
-/// Comments don't count: the text read is each line's code up to its `//`.
+/// function of the family's sources that calls `e.site` and is given the address or holds it, or
+/// through a table of the family's sources with a row `site: <seam>,` that the code reads as
+/// `e.site(spec.site, ..)`. Comments don't count: the text read is each line's code up to its `//`.
 fn body_calls_site(scan: &SiteScan, start: u32, seam: u32) -> bool {
     let mut names = vec![
         format!("0x{:04x}_{:04x}", seam >> 16, seam & 0xffff),
@@ -7257,9 +7258,15 @@ fn body_calls_site(scan: &SiteScan, start: u32, seam: u32) -> bool {
             names.push(name.clone());
         }
     }
+    let in_table = |n: &String| {
+        scan.sources
+            .iter()
+            .any(|source| bare_code(source).contains(&format!("site:{n},")))
+    };
     let calls_site = |text: &str| {
         names.iter().any(|n| {
             text.contains(&format!(".site({n},"))
+                || (text.contains(".site(spec.site,") && in_table(n))
                 || text.contains(&format!(".site({n})"))
                 || text.split(".mark_caller(").skip(1).any(|call| {
                     call.split(')')
