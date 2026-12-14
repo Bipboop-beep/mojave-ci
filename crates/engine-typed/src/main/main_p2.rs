@@ -1810,7 +1810,11 @@ pub fn fn_00872940(e: &mut Engine, this: Ptr, target: u32) {
         )
     );
     if is_menu_visible(e, 0x424) {
-        e.call(0x007c_9ca0, &args![]);
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x007c_9ca0,
+            crate::interface::character_menus::render_book_scene(e)
+        ));
     }
 }
 

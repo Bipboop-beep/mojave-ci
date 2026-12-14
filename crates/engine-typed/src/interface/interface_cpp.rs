@@ -2340,7 +2340,7 @@ const VATS_MENU_CLOSE: u32 = 0x007e_bd50;
 /// `RaceSexMenu::Create` (Xbox PDB, `cdecl`) and the words the deferred
 /// path writes: the pending menu kind (`011d8950`) and its argument
 /// (`011d8960`).
-const RACE_SEX_MENU_CREATE: u32 = 0x007a_c730;
+
 const PENDING_MENU_KIND: u32 = 0x011d_8950;
 const PENDING_MENU_ARGUMENT: u32 = 0x011d_8960;
 /// The pending menu kind of the race/sex menu.
@@ -2899,7 +2899,9 @@ pub fn interface_create_race_sex_menu(e: &mut Engine, argument: u32) {
         e.set_global::<u32>(PENDING_MENU_KIND, PENDING_RACE_SEX);
         e.set_global::<u32>(PENDING_MENU_ARGUMENT, argument);
     } else {
-        e.call(RACE_SEX_MENU_CREATE, &args![argument]);
+        engine_core::abi::RetVal::into_ret(
+            engine_core::typed_call!(crate::interface::FAMILY, 0x007a_c730, crate::interface::character_menus::race_sex_menu_create(e, crate::word_as(argument)); words argument),
+        );
     }
 }
 

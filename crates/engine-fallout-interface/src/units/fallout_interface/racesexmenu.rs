@@ -1578,7 +1578,7 @@ fn create_contents(e: &mut Engine, this: Ptr<RaceSexMenu>, mode: i32, by_race: b
                 &args![list, captions[index as usize], sub_list],
             );
         }
-        race_sex_menu_add_face_sliders(e, this);
+        e.call(0x007a_faf0, &args![this]);
 
         let projector = frame.addr() + 0x2c;
         e.call(STRING_CONSTRUCT, &args![projector]);
@@ -1672,7 +1672,7 @@ fn create_contents(e: &mut Engine, this: Ptr<RaceSexMenu>, mode: i32, by_race: b
         }
         e.call(SOUND_HANDLE_PLAY, &args![base + 0xf0, 0u32]);
         e.call(SOUND_HANDLE_PLAY, &args![base + 0xfc, 0u32]);
-        race_sex_menu_set_active_list(e, this, active_list);
+        e.call(0x007a_f180, &args![this, active_list]).u8();
         e.call(MENU_PREP_FOR_VISIBILITY, &args![this, 0u32]);
         e.call(STRING_DESTROY, &args![projector]);
         e.call(
@@ -1812,7 +1812,7 @@ pub fn race_sex_menu_close(e: &mut Engine) {
                     let index = e.call(CURRENT_LIST_INDEX, &args![me]).u32();
                     let list = e.mem.u32(me + 0x28 + 4 * index);
                     e.call(OPTION_LIST_REFRESH, &args![list]);
-                    race_sex_menu_update_scroll_arrows(e, Ptr::new(me));
+                    e.call(0x007a_f6b0, &args![Ptr::<()>::new(me)]);
                 }
             }
         }
@@ -2025,7 +2025,7 @@ fn do_click(e: &mut Engine, this: Ptr<RaceSexMenu>, button: i32, tile: u32, by_r
                             typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, option));
                         let player_base = e.mem.u32(base + 0xd8);
                         e.call(SET_HAIR, &args![player_base, object]);
-                        fn_007b2b50(e, this, true);
+                        e.call(0x007b_2b50, &args![this, true]).bool();
                         changed = true;
                     }
                 }
@@ -2047,7 +2047,7 @@ fn do_click(e: &mut Engine, this: Ptr<RaceSexMenu>, button: i32, tile: u32, by_r
                             e.call(HEAD_PART_LIST_ADD, &args![parts, slot]);
                         });
                     }
-                    fn_007b1e70(e, this, true, true, false);
+                    e.call(0x007b_1e70, &args![this, true, true, false]);
                     changed = true;
                 }
                 0x21 => {
@@ -2060,7 +2060,7 @@ fn do_click(e: &mut Engine, this: Ptr<RaceSexMenu>, button: i32, tile: u32, by_r
                             typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, option));
                         let player_base = e.mem.u32(base + 0xd8);
                         e.call(SET_HEAD, &args![player_base, object]);
-                        fn_007b27c0(e, this);
+                        e.call(0x007b_27c0, &args![this]).bool();
                         changed = true;
                     }
                 }
@@ -2068,7 +2068,7 @@ fn do_click(e: &mut Engine, this: Ptr<RaceSexMenu>, button: i32, tile: u32, by_r
                     let id = word_at_four(e, option);
                     if id < 0x14 {
                         let id = word_at_four(e, option);
-                        race_sex_menu_set_active_list(e, this, id as i32);
+                        e.call(0x007a_f180, &args![this, id as i32]).u8();
                     }
                 }
             }
@@ -2083,14 +2083,14 @@ fn do_click(e: &mut Engine, this: Ptr<RaceSexMenu>, button: i32, tile: u32, by_r
     if button == 4 {
         let list = option_list(e, base, list_index);
         let target = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, list));
-        race_sex_menu_set_active_list(e, this, target as i32);
+        e.call(0x007a_f180, &args![this, target as i32]).u8();
     } else if button == 5 {
         if list_index == e.mem.u32(base + 0x120) {
             show_confirmation(e, PopupText::String(base + 0x98), CLOSE_CALLBACK, 1);
         } else {
             let list = option_list(e, base, list_index);
             let target = e.call(LIST_PARENT_TARGET, &args![list]).u32();
-            race_sex_menu_set_active_list(e, this, target as i32);
+            e.call(0x007a_f180, &args![this, target as i32]).u8();
         }
     } else {
         let tile_word = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, tile));
@@ -2103,11 +2103,11 @@ fn do_click(e: &mut Engine, this: Ptr<RaceSexMenu>, button: i32, tile: u32, by_r
         } else if button == 2 && e.call(TILE_IS_TRUE, &args![tile, TRAIT_VISIBLE]).u8() != 0 {
             let list = option_list(e, base, list_index);
             e.call(OPTION_LIST_SCROLL_BY, &args![list, 1u32]);
-            race_sex_menu_update_scroll_arrows(e, this);
+            e.call(0x007a_f6b0, &args![this]);
         } else if button == 3 && e.call(TILE_IS_TRUE, &args![tile, TRAIT_VISIBLE]).u8() != 0 {
             let list = option_list(e, base, list_index);
             e.call(OPTION_LIST_SCROLL_BY, &args![list, u32::MAX]);
-            race_sex_menu_update_scroll_arrows(e, this);
+            e.call(0x007a_f6b0, &args![this]);
         }
     }
 }
@@ -2199,7 +2199,9 @@ pub fn race_sex_menu_do_still_down(e: &mut Engine, this: Ptr<RaceSexMenu>, butto
             let target = x87_add(start as f64, product) as f32;
             let rounded = e.call(ROUND_TO_STEP, &args![target, 1.0f32]).f32();
             let value = e.call(FTOL, &args![rounded as f64]).i32();
-            if menu_option_set_value(e, Ptr::new(option), value) {
+            if e.call(0x007b_3760, &args![Ptr::<()>::new(option), value])
+                .bool()
+            {
                 e.mem.set_u32(base + 0xc4, option);
                 e.mem.set_u32(base + 0xc0, tile);
                 e.call(SLIDER_RELEASE, &args![this]);
@@ -2219,7 +2221,7 @@ pub fn race_sex_menu_do_still_down(e: &mut Engine, this: Ptr<RaceSexMenu>, butto
         // 7ae3c0..7ae3cf: FLD float, FDIV float, FMUL double, FSTP float.
         let ratio = x87_div(x87_load32(delta.to_bits()), x87_m32(width.to_bits()));
         let angle = x87_mul(ratio, e.global::<f64>(TWO_PI_DOUBLE)) as f32;
-        let moved = race_sex_menu_rotate_player(e, this, angle, 0);
+        let moved = e.call(0x007b_1970, &args![this, angle, 0]).u8();
         e.call(0x007a_dc60, &engine_core::args![this, 5u32, moved != 0]);
         let interface = e.call(INTERFACE_SINGLETON, &args![]).u32();
         let x = e.call(POINTER_X, &args![interface]).f32();
@@ -2326,7 +2328,7 @@ pub fn race_sex_menu_do_idle(e: &mut Engine, this: Ptr<RaceSexMenu>) {
             // 7ae61a..7ae63e: FILD, FMUL float, FILD qword, FMULP, FSTP float.
             let velocity = x87_m32(e.mem.u32(base + 0xcc));
             let step = x87_mul(x87_mul(direction as f64, velocity), elapsed_ms) as f32;
-            let moved = race_sex_menu_zoom_player(e, this, step, 0);
+            let moved = e.call(0x007b_1b60, &args![this, step, 0]).u8();
             e.call(0x007a_dc60, &engine_core::args![this, 6u32, moved != 0]);
         } else {
             if turn_size > dead_zone && turn_size > zoom_size {
@@ -2348,7 +2350,7 @@ pub fn race_sex_menu_do_idle(e: &mut Engine, this: Ptr<RaceSexMenu>) {
                     x87_mul(rotated, elapsed_ms),
                     e.global::<f64>(MILLISECONDS_DOUBLE),
                 ) as f32;
-                let moved = race_sex_menu_rotate_player(e, this, angle, 0);
+                let moved = e.call(0x007b_1970, &args![this, angle, 0]).u8();
                 e.call(0x007a_dc60, &engine_core::args![this, 5u32, moved != 0]);
             }
             e.mem.set_f32(base + 0xcc, 0.0);
@@ -2403,7 +2405,7 @@ pub fn race_sex_menu_do_idle(e: &mut Engine, this: Ptr<RaceSexMenu>) {
             if (target as f64) < rest as f64 + step as f64 {
                 step = (target as f64 - rest as f64) as f32;
             }
-            let moved = race_sex_menu_zoom_player(e, this, step, 0);
+            let moved = e.call(0x007b_1b60, &args![this, step, 0]).u8();
             e.call(0x007a_dc60, &engine_core::args![this, 6u32, moved != 0]);
         } else if (target as f64) < rest as f64 {
             // 7aea79..7aea91: FILD qword, FMUL double, FSUBR float, FSTP float; 7aeab0..7aeabf:
@@ -2415,7 +2417,7 @@ pub fn race_sex_menu_do_idle(e: &mut Engine, this: Ptr<RaceSexMenu>) {
             if target as f64 > rest as f64 + step as f64 {
                 step = (target as f64 - rest as f64) as f32;
             }
-            let moved = race_sex_menu_zoom_player(e, this, step, 0);
+            let moved = e.call(0x007b_1b60, &args![this, step, 0]).u8();
             e.call(0x007a_dc60, &engine_core::args![this, 6u32, moved != 0]);
         } else {
             e.mem.set_f32(base + 0xcc, 0.0);
@@ -2582,7 +2584,7 @@ pub fn race_sex_menu_do_gamepad(
             let index = e.call(CURRENT_LIST_INDEX, &args![this]).u32();
             let list = option_list(e, base, index);
             let target = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, list));
-            if race_sex_menu_set_active_list(e, this, target as i32) != 0 {
+            if e.call(0x007a_f180, &args![this, target as i32]).u8() != 0 {
                 play_ui_sound(e, SOUND_MENU_OK);
             }
             true
@@ -2598,10 +2600,10 @@ pub fn race_sex_menu_do_gamepad(
             let list = option_list(e, base, index as u32);
             let handled = if button == 0xd {
                 let target = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, list));
-                race_sex_menu_set_active_list(e, this, target as i32)
+                e.call(0x007a_f180, &args![this, target as i32]).u8()
             } else {
                 let target = e.call(LIST_PARENT_TARGET, &args![list]).u32();
-                race_sex_menu_set_active_list(e, this, target as i32)
+                e.call(0x007a_f180, &args![this, target as i32]).u8()
             };
             if handled != 0 {
                 play_ui_sound(e, SOUND_PIPBOY_MODE);
@@ -2648,7 +2650,7 @@ pub fn race_sex_menu_set_active_list(e: &mut Engine, this: Ptr<RaceSexMenu>, lis
         e.inline_helper()
             .call(0x007a_f520, &engine_core::args![this]);
     }
-    race_sex_menu_update_scroll_arrows(e, this);
+    e.call(0x007a_f6b0, &args![this]);
     let interface = e.call(INTERFACE_SINGLETON, &args![]).u32();
     if e.call(RENDERED_MENU_GETTER, &args![interface]).u32() != 0 && list < 4 {
         let interface = e.call(INTERFACE_SINGLETON, &args![]).u32();
@@ -3024,7 +3026,7 @@ pub fn race_sex_menu_on_hair_color_slider_change(
             );
             let slot = e.call(SETTING_INT_POINTER, &args![color_setting]).u32();
             let color = e.mem.u32(slot);
-            race_sex_menu_set_hair_color_sliders(e, this, color);
+            e.call(0x007a_fa40, &args![this, color]);
             e.call(STRING_DESTROY, &args![text]);
         });
     } else {
@@ -3036,7 +3038,7 @@ pub fn race_sex_menu_on_hair_color_slider_change(
             &engine_core::args![Ptr::<()>::new(colour_option), caption],
         );
     }
-    fn_007b3660(e, this);
+    e.call(0x007b_3660, &args![this]);
 }
 
 // Translated from 007afa40 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -3057,7 +3059,8 @@ pub fn race_sex_menu_set_hair_color_sliders(e: &mut Engine, this: Ptr<RaceSexMen
                 0x20 => color >> 16 & 0xff,
                 _ => continue,
             };
-            menu_option_set_value(e, Ptr::new(option), value as i32);
+            e.call(0x007b_3760, &args![Ptr::<()>::new(option), value as i32])
+                .bool();
         }
     });
 }
@@ -3545,10 +3548,10 @@ pub fn race_sex_menu_add_face_sliders(e: &mut Engine, this: Ptr<RaceSexMenu>) {
                 .f32();
             add_face_slider(e, this, slot_address(slot), value, 0x23, selector);
         }
-        fn_007b18f0(e, this, 0x22);
-        fn_007b18f0(e, this, 0x23);
+        e.call(0x007b_18f0, &args![this, 0x22]);
+        e.call(0x007b_18f0, &args![this, 0x23]);
         if e.call(0x007a_dc30, &engine_core::args![this, 8u32]).bool() {
-            fn_007b1e70(e, this, true, true, false);
+            e.call(0x007b_1e70, &args![this, true, true, false]);
             e.call(0x007a_dc60, &engine_core::args![this, 8u32, false]);
         }
         if e.call(0x007a_dc30, &engine_core::args![this, 9u32]).bool() {
@@ -3639,13 +3642,16 @@ pub fn fn_007b16d0(
                     (e.mem.i32(range), e.mem.i32(range + 4))
                 };
                 if value < min {
-                    menu_option_set_value(e, Ptr::new(option), min);
+                    e.call(0x007b_3760, &args![Ptr::<()>::new(option), min])
+                        .bool();
                     changed = true;
                 } else if value > max {
-                    menu_option_set_value(e, Ptr::new(option), max);
+                    e.call(0x007b_3760, &args![Ptr::<()>::new(option), max])
+                        .bool();
                     changed = true;
                 } else if option != e.mem.u32(base + 0xc4) {
-                    menu_option_set_value(e, Ptr::new(option), value);
+                    e.call(0x007b_3760, &args![Ptr::<()>::new(option), value])
+                        .bool();
                 }
                 e.call(
                     EH_VECTOR_DESTRUCTOR_ITERATOR,
@@ -3670,7 +3676,7 @@ pub fn fn_007b18f0(e: &mut Engine, this: Ptr<RaceSexMenu>, which: u32) {
     };
     let mut counter = 0u32;
     loop {
-        if !fn_007b16d0(e, this, from, to, selector) {
+        if !e.call(0x007b_16d0, &args![this, from, to, selector]).bool() {
             break;
         }
         let before = counter;
@@ -4548,7 +4554,7 @@ pub fn fn_007b3660(e: &mut Engine, this: Ptr<RaceSexMenu>) {
     let color = (red & 0xff) | (green & 0xff) << 8 | (blue & 0xff) << 16;
     let player_base = e.mem.u32(base + 0xd8);
     e.call(0x007b_3720, &engine_core::args![player_base, color]);
-    fn_007b2b50(e, this, false);
+    e.call(0x007b_2b50, &args![this, false]).bool();
 }
 
 // Translated from 007b3720 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -5663,19 +5669,19 @@ fn slider_release(e: &mut Engine, this: Ptr<RaceSexMenu>, by_race: bool) {
     let base = this.addr();
     let option = e.mem.u32(base + 0xc4);
     if e.call(CURRENT_LIST_INDEX, &args![this]).u32() == 6 {
-        race_sex_menu_on_hair_color_slider_change(e, this, option);
+        e.call(0x007a_f900, &args![this, option]);
     } else if word_at_four(e, option) == 0x22 || word_at_four(e, option) == 0x23 {
         e.inline_helper()
             .call(0x007a_f770, &engine_core::args![this, option]);
         let option = e.mem.u32(base + 0xc4);
         let id = word_at_four(e, option);
-        fn_007b18f0(e, this, id);
+        e.call(0x007b_18f0, &args![this, id]);
         if e.call(0x007a_dc30, &engine_core::args![this, 8u32]).bool() {
             let option = e.mem.u32(base + 0xc4);
             if word_at_four(e, option) == 0x22 {
-                fn_007b1e70(e, this, false, true, false);
+                e.call(0x007b_1e70, &args![this, false, true, false]);
             } else {
-                fn_007b1e70(e, this, false, false, true);
+                e.call(0x007b_1e70, &args![this, false, false, true]);
             }
             e.call(0x007a_dc60, &engine_core::args![this, 8u32, false]);
         }
@@ -5700,18 +5706,18 @@ fn slider_release(e: &mut Engine, this: Ptr<RaceSexMenu>, by_race: bool) {
             let list = e.mem.u32(base + 0x28 + 4 * index);
             menu_option_list_update_current_selection(e, Ptr::new(list));
         }
-        fn_007b18f0(e, this, 0x22);
-        fn_007b18f0(e, this, 0x23);
-        fn_007b1e70(e, this, true, true, false);
+        e.call(0x007b_18f0, &args![this, 0x22]);
+        e.call(0x007b_18f0, &args![this, 0x23]);
+        e.call(0x007b_1e70, &args![this, true, true, false]);
         e.inline_helper()
             .call(0x007b_25a0, &engine_core::args![this]);
-        fn_007b2b50(e, this, true);
-        fn_007b27c0(e, this);
+        e.call(0x007b_2b50, &args![this, true]).bool();
+        e.call(0x007b_27c0, &args![this]).bool();
         e.call(0x007a_dc60, &engine_core::args![this, 8u32, false]);
         e.call(0x007a_dc60, &engine_core::args![this, 9u32, false]);
         let player_base = e.mem.u32(base + 0xd8);
         let color = e.call(HAIR_COLOR_GETTER, &args![player_base]).u32();
-        race_sex_menu_set_hair_color_sliders(e, this, color);
+        e.call(0x007a_fa40, &args![this, color]);
         let list = e.mem.u32(base + 0x40);
         let colour = e
             .inline_helper()
@@ -5733,7 +5739,8 @@ fn slider_release(e: &mut Engine, this: Ptr<RaceSexMenu>, by_race: bool) {
                 );
                 e.mem.i32(range.addr())
             });
-            menu_option_set_value(e, Ptr::new(colour), min);
+            e.call(0x007b_3760, &args![Ptr::<()>::new(colour), min])
+                .bool();
         }
         e.call(0x007a_dc60, &engine_core::args![this, 0u32, true]);
     } else if word_at_four(e, option) == 0x1a {

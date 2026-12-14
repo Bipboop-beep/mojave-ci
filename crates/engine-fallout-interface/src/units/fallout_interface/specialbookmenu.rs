@@ -755,8 +755,9 @@ pub fn special_book_menu_do_click(e: &mut Engine, this: Ptr, button: u32, _unuse
     match button {
         0 | 1 => {
             if e.mem.u8(base + ANIM_FINISHED) != 0 {
-                special_book_menu_turn_page(e, this, u8::from(button == 0));
-                special_book_menu_refresh_page(e, this);
+                e.call(0x007c_9dc0, &args![this, u8::from(button == 0)])
+                    .bool();
+                e.call(0x007c_acd0, &args![this]);
             }
         }
         2 | 3 => {
@@ -786,7 +787,7 @@ pub fn special_book_menu_do_click(e: &mut Engine, this: Ptr, button: u32, _unuse
             if value != base_value {
                 play_sound_held(e, SPECIAL_NUMBER_SOUND);
             }
-            special_book_menu_refresh_page(e, this);
+            e.call(0x007c_acd0, &args![this]);
         }
         4 => {
             if e.inline_helper()
@@ -794,7 +795,7 @@ pub fn special_book_menu_do_click(e: &mut Engine, this: Ptr, button: u32, _unuse
                 .u32()
                 == e.mem.u32(base + AVAILABLE_POINTS)
             {
-                special_book_menu_close(e);
+                e.call(0x007c_6120, &args![]);
             } else {
                 play_sound(e, ACTIVATE_NOTHING_SOUND);
             }
@@ -810,7 +811,7 @@ pub fn special_book_menu_do_click(e: &mut Engine, this: Ptr, button: u32, _unuse
                 e.mem.set_u32(base + INDEX_STATE, index);
                 play_sound(e, SPECIAL_FOCUS_SOUND);
             }
-            special_book_menu_refresh_page(e, this);
+            e.call(0x007c_acd0, &args![this]);
         }
         7 => {
             if e.mem.i32(base + STATE) == 8 && e.mem.i32(base + INDEX_STATE) < 7 {
@@ -818,7 +819,7 @@ pub fn special_book_menu_do_click(e: &mut Engine, this: Ptr, button: u32, _unuse
                 e.mem.set_u32(base + INDEX_STATE, index);
                 play_sound(e, SPECIAL_FOCUS_SOUND);
             }
-            special_book_menu_refresh_page(e, this);
+            e.call(0x007c_acd0, &args![this]);
         }
         _ => {}
     }
@@ -1288,7 +1289,7 @@ pub fn special_book_menu_init_book(e: &mut Engine, this: Ptr) {
             build_step(e, base, ebp, step);
         }
     });
-    special_book_menu_load_button_and_text_images(e, this);
+    e.call(0x007c_add0, &args![this]);
     for page in 0..9u32 {
         let texts = base + (page << 5) + PAGE_TEXT_ITEMS;
         run_items(e, |_| texts, 0);
@@ -1391,13 +1392,27 @@ fn build_step(e: &mut Engine, this: u32, ebp: u32, step: Build) {
     match step {
         Build::Button(click, refresh, name, slot) => {
             let made = make(e, 0x14, &|e, memory| {
-                fn_007ca080(e, Ptr::new(memory), click, refresh, name).addr()
+                Ptr::<()>::new(
+                    e.call(
+                        0x007c_a080,
+                        &args![Ptr::<()>::new(memory), click, refresh, name],
+                    )
+                    .u32(),
+                )
+                .addr()
             });
             e.mem.set_u32(local(ebp, slot), made);
         }
         Build::Text(callback, first, second, value, slot) => {
             let made = make(e, 0x18, &|e, memory| {
-                fn_007ca2c0(e, Ptr::new(memory), callback, first, second, value).addr()
+                Ptr::<()>::new(
+                    e.call(
+                        0x007c_a2c0,
+                        &args![Ptr::<()>::new(memory), callback, first, second, value],
+                    )
+                    .u32(),
+                )
+                .addr()
             });
             e.mem.set_u32(local(ebp, slot), made);
         }
@@ -1650,7 +1665,13 @@ pub fn special_book_menu_actor_value_button_actor_value_button(
     count: i32,
     items: &[u32],
 ) -> u32 {
-    fn_007ca080(e, Ptr::new(this), click, refresh, name);
+    Ptr::<()>::new(
+        e.call(
+            0x007c_a080,
+            &args![Ptr::<()>::new(this), click, refresh, name],
+        )
+        .u32(),
+    );
     e.call(ARRAY_CONSTRUCT, &args![this + 0x14]);
     e.mem.set_u32(this + 0x24, value);
     let size = (items.len() as u32) * 4;

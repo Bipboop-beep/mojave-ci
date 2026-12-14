@@ -4382,7 +4382,9 @@ pub fn special_book_menu_increase_actor_value(e: &mut Engine, item: u32) {
         }
     }
     let book_menu = Ptr::<()>::new(e.mem.u32(SPECIAL_BOOK_MENU));
-    e.call(0x007c_acd0, &args![book_menu]);
+    engine_core::abi::RetVal::into_ret(
+        engine_core::typed_call!(crate::interface::FAMILY, 0x007c_acd0, crate::interface::character_menus::special_book_menu_refresh_page(e, crate::word_as(book_menu)); words book_menu),
+    );
 }
 
 // Typed from 007cac30
@@ -4398,7 +4400,11 @@ pub fn specialbookmenu_invoke_special_book_menu(e: &mut Engine, _unused_1: u32) 
         }
         .u32();
         if used == (e.mem.u32(e.mem.u32(SPECIAL_BOOK_MENU) + AVAILABLE_POINTS)) {
-            e.call(0x007c_6120, &[]);
+            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x007c_6120,
+                crate::interface::character_menus::special_book_menu_close(e)
+            ));
             return;
         }
     }

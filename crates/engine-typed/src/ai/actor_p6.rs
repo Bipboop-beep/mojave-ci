@@ -403,7 +403,9 @@ pub fn condition_modified(
     let zero = double_at(e, ZERO_DOUBLE);
     let limb = (0x19..=0x1e).contains(&index);
     if e.vcall(actor, 0x360, &[]).u8() != 0 && limb && actor == e.mem.u32(PLAYER) {
-        e.call(0x007e_5810, &args![index]);
+        engine_core::abi::RetVal::into_ret(
+            engine_core::typed_call!(crate::interface::FAMILY, 0x007e_5810, crate::interface::character_menus::surgery_menu_reset_limb(e, crate::word_as(index)); words index),
+        );
     }
     let falls = f64::from(change) < zero;
     let crippled = f64::from(value) <= zero && f64::from(previous) > zero;

@@ -1,4 +1,5 @@
 //! Character appearance, surgery and rendered menu state.
+use super::{control::component_set_hidden as set_hidden, roulette_menu::load_model};
 use engine_core::prelude::*;
 layout! {
 
@@ -490,7 +491,7 @@ const GET_SCREEN_HEIGHT: u32 = 0x0071_5da0;
 const GET_SCREEN_WIDTH: u32 = 0x0071_5d40;
 const GET_SOUND_HANDLE_BY_NAME_ON_AUDIO: u32 = 0x00ad_7550;
 const GET_SURGERY_AUTO_ATTEMPT_PERCENTAGES: u32 = 0x0064_8fa0;
-const GET_TOPIC: u32 = 0x0061_a2d0;
+
 const GET_WORN_ITEM: u32 = 0x004c_8c10;
 const GOOD_DECAL_NAME: u32 = 0x0107_77e0;
 const HALF: u32 = 0x0101_6248;
@@ -544,7 +545,6 @@ const MINUS_HALF: u32 = 0x0102_295c;
 const MIN_BET: u32 = 0x011a_082c;
 const MODEL: u32 = 0x011d_a9fc;
 const MODEL_LOADER: u32 = 0x011c_3b3c;
-const MODEL_LOADER_LOAD_FILE: u32 = 0x0044_7080;
 const MODEL_ROTATION: u32 = 0x0101_ff38;
 const MODEL_X: u32 = 0x0105_478c;
 const MODEL_Y: u32 = 0x0107_678c;
@@ -641,7 +641,7 @@ const SET_ACTOR_BASE_VALUE: u32 = 0x0093_a7c0;
 const SET_CURRENT_FOCUS_TARGET: u32 = 0x0071_5860;
 const SET_CURSOR_POSITION: u32 = 0x0071_51b0;
 const SET_NAME: u32 = 0x00a5_b950;
-const SET_ROTATE: u32 = 0x0043_fa80;
+
 const SET_ROTATION: u32 = 0x004b_c1f0;
 const SET_TRANSLATE: u32 = 0x004b_c1f0;
 const SEVENTY_FIVE_DOUBLE: u32 = 0x0107_31a8;
@@ -1141,7 +1141,7 @@ fn add_book_light(e: &mut Engine, distance: u32) {
                     crate::game_update::cell_frame::light_set_color(e, crate::word_as(light), made)
                 ),
                 _ => {
-                    e.call(LIGHT_POSITION, &args![light, made]);
+                    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x0050_dd50, crate::forms::file_records::update_after_change(e, crate::word_as(light), crate::word_as(made)); words light, made));
                 }
             }
         });
@@ -2460,15 +2460,6 @@ fn limb_skin(e: &mut Engine, this: Ptr, owner: u32, limb: u32) -> u32 {
     )
 }
 
-fn load_model(e: &mut Engine, path: u32) -> u32 {
-    let loader = e.global::<u32>(MODEL_LOADER);
-    e.call(
-        MODEL_LOADER_LOAD_FILE,
-        &args![loader, path, 0u32, 1u32, 0u32, 0u32, 0u32],
-    )
-    .u32()
-}
-
 fn local(ebp: u32, offset: i32) -> u32 {
     ebp.wrapping_add(offset as u32)
 }
@@ -2982,10 +2973,6 @@ fn set_cursor_fade(e: &mut Engine, value: u32) {
     );
     let cursor = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, interface));
     engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_12d0, crate::dispatch::tile::set_float(e, crate::word_as(cursor), crate::word_as(0xfa9u32), crate::word_as(value), 1u8); words cursor, 0xfa9u32, value, 1u32);
-}
-
-fn set_hidden(e: &mut Engine, node: u32, hidden: u32) {
-    engine_core::typed_call!(crate::scene::FAMILY, 0x0045_0f90, crate::scene::trees::set_app_culled(e, crate::word_as(node), crate::word_as(hidden)); words node, hidden);
 }
 
 fn set_property_color(e: &mut Engine, scratch: u32, property: u32, color: u32) {
@@ -3633,7 +3620,7 @@ pub fn race_sex_menu_close(e: &mut Engine) {
             crate::interface::interface_cpp::fn_00705100(e)
         ) != 0
         {
-            let topic = e.call(GET_TOPIC, &args![5u32, 4u32]).u32();
+            let topic = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x0061_a2d0, crate::forms::record_values::tes_topic_get_topic(e, crate::word_as(5u32), crate::word_as(4u32)); words 5u32, 4u32)).u32();
             engine_core::typed_call!(
                 crate::interface::FAMILY,
                 0x0076_40a0,
@@ -4703,7 +4690,7 @@ pub fn race_sex_menu_rotate_player(
                 .u32();
             crate::dispatch::copy_words(e, multiplied, matrix, 9);
             let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0xd4));
-            e.call(SET_ROTATE, &args![node, matrix]);
+            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_fa80, crate::cell_refs::reference_lifecycle::modelloader_initialize_count(e, crate::word_as(node), crate::word_as(matrix)); words node, matrix));
             e.inline_helper()
                 .call(0x007b_1ae0, &engine_core::args![this]);
             1
@@ -5852,7 +5839,7 @@ pub fn slot_machine_menu_prepare_3d_elements(e: &mut Engine, this: Ptr<SlotMachi
             .call(SLOTS_MATRIX_MULTIPLY, &args![first, product, second])
             .u32();
         let node = model(e);
-        e.call(SET_ROTATE, &args![node, made]);
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_fa80, crate::cell_refs::reference_lifecycle::modelloader_initialize_count(e, crate::word_as(node), crate::word_as(made)); words node, made));
     });
     let x = x87_quiet_bits(e.global::<u32>(MODEL_X));
     let y = x87_quiet_bits(e.global::<u32>(MODEL_Y));

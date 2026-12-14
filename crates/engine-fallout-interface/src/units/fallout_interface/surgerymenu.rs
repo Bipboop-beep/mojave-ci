@@ -154,7 +154,7 @@ pub fn surgery_menu_close(e: &mut Engine) {
             walk_list(e, LIMB_WOUNDS, |e, node| {
                 let wound = node_item(e, node);
                 let limb = e.mem.u32(wound + 4);
-                surgery_menu_reset_limb(e, limb);
+                e.call(0x007e_5810, &args![limb]);
                 true
             });
             let manager = e.call(INTERFACE_MANAGER, &args![]).u32();
@@ -386,7 +386,7 @@ pub fn surgery_menu_reset_limb(e: &mut Engine, limb: u32) {
         let wound = node_item(e, node);
         if e.mem.u32(wound + 4) == limb {
             let wound = node_item(e, node);
-            surgery_menu_limb_wound_reset_limb(e, Ptr::new(wound));
+            e.call(0x007e_5780, &args![Ptr::<()>::new(wound)]);
             return false;
         }
         true
@@ -402,7 +402,7 @@ pub fn surgery_menu_reset_all_limbs(e: &mut Engine) {
     }
     walk_list(e, LIMB_WOUNDS, |e, node| {
         let wound = node_item(e, node);
-        surgery_menu_limb_wound_reset_limb(e, Ptr::new(wound));
+        e.call(0x007e_5780, &args![Ptr::<()>::new(wound)]);
         true
     });
 }
@@ -415,7 +415,7 @@ pub fn surgery_menu_reset_all_limbs(e: &mut Engine) {
 /// `00759450`.
 pub fn surgery_menu_get_limb_percent_from_sequences(e: &mut Engine, this: Ptr) -> f32 {
     let base = this.addr();
-    let wound = surgery_menu_get_current_limb_wound(e, this);
+    let wound = e.call(0x007e_5720, &args![this]).u32();
     if wound == 0 {
         let which = e.call(TEXT_TO_TRAIT, &args![VALUE_TRAIT_NAME]).u32();
         let tile = e.mem.u32(base + 0x70);
@@ -455,7 +455,7 @@ pub fn surgery_menu_get_limb_percent_from_sequences(e: &mut Engine, this: Ptr) -
 /// at time 0.
 pub fn surgery_menu_set_limb_sequences(e: &mut Engine, _this: Ptr, fraction: f32) {
     let me = e.global::<u32>(SURGERY_MENU_ME);
-    let wound = surgery_menu_get_current_limb_wound(e, Ptr::new(me));
+    let wound = e.call(0x007e_5720, &args![Ptr::<()>::new(me)]).u32();
     let list = e.mem.u32(wound);
     walk_list(e, list, |e, node| {
         let item = node_item(e, node);
@@ -1487,7 +1487,7 @@ pub fn surgery_menu_prepare_sequences(e: &mut Engine, root: u32) {
         let mut existed = true;
         if controller != 0 {
             e.mem.set_u32(me(e) + 0xe4, controller);
-            let wound = surgery_menu_get_current_limb_wound(e, Ptr::new(me(e)));
+            let wound = e.call(0x007e_5720, &args![Ptr::<()>::new(me(e))]).u32();
             let holder = local(0x30);
             if wound == 0 {
                 existed = false;
@@ -1611,7 +1611,7 @@ pub fn surgery_menu_prepare_sequences(e: &mut Engine, root: u32) {
             }
             _ => {}
         }
-        let wound = surgery_menu_get_current_limb_wound(e, Ptr::new(me(e)));
+        let wound = e.call(0x007e_5720, &args![Ptr::<()>::new(me(e))]).u32();
         if wound != 0 && e.mem.u32(me(e) + 0xc4) != 0 {
             let list = e.mem.u32(wound);
             walk_list(e, list, |e, node| {
@@ -1745,7 +1745,7 @@ fn limb_skin(e: &mut Engine, this: Ptr, owner: u32, limb: u32) -> u32 {
 /// wobbles (`00c5d320` of the clock) and is updated. Answers 0 when burning, else 100.
 pub fn surgery_menu_update_flesh(e: &mut Engine, this: Ptr) -> f32 {
     let base = this.addr();
-    let wound = surgery_menu_get_current_limb_wound(e, this);
+    let wound = e.call(0x007e_5720, &args![this]).u32();
     if typed_call!(
         leaf::FAMILY,
         0x0055_9450,
@@ -1848,7 +1848,7 @@ pub fn surgery_menu_update_flesh(e: &mut Engine, this: Ptr) -> f32 {
                     for (i, &word) in words.iter().enumerate() {
                         store_double(e, quad + 0x20 + 8 * i as u32, word);
                     }
-                    if fn_007e5420(e, quad, 4, point) != 0 {
+                    if e.call(0x007e_5420, &args![quad, 4, point]).u32() != 0 {
                         burning = true;
                     }
                 }
@@ -1889,7 +1889,10 @@ pub fn surgery_menu_update_flesh(e: &mut Engine, this: Ptr) -> f32 {
                 }
             } else {
                 let (x, y) = (e.mem.u32(cursor), e.mem.u32(cursor + 4));
-                surgery_menu_place_decal(e, this, f32::from_bits(x), f32::from_bits(y), 0);
+                e.call(
+                    0x007e_5ff0,
+                    &args![this, f32::from_bits(x), f32::from_bits(y), 0],
+                );
                 if !e.call(SOUND_IS_PLAYING, &args![base + 0x94]).bool() {
                     e.call(SOUND_PLAY, &args![base + 0x94, 0u32]);
                 }
@@ -2025,7 +2028,10 @@ fn close_wound(e: &mut Engine, this: Ptr, wound: u32, cursor: u32) {
         // FCOMP with 0.1; TEST AH,5: below it only.
         if mean < e.global::<f64>(TENTH_DOUBLE) {
             let (x, y) = (e.mem.u32(cursor), e.mem.u32(cursor + 4));
-            surgery_menu_place_decal(e, this, f32::from_bits(x), f32::from_bits(y), 1);
+            e.call(
+                0x007e_5ff0,
+                &args![this, f32::from_bits(x), f32::from_bits(y), 1],
+            );
         }
     }
 }
@@ -2277,7 +2283,7 @@ pub fn surgery_menu_update_tool_location(e: &mut Engine, this: Ptr, burning: boo
             let y = e.call(FTOL2, &args![y]).i32();
             let x = x87_load32(e.mem.u32(base + 0x74));
             let x = e.call(FTOL2, &args![x]).i32();
-            surgery_menu_place_tool_in_window(e, this, x, y);
+            e.call(0x007e_42c0, &args![this, x, y]);
             let scale = x87_store32(e.call(CURSOR_SCALE_0070ECB0, &args![]).f64());
             let tile = e.mem.u32(base + 0x44);
             let width = e.call(TILE_00A01440, &args![tile]).f64();
@@ -2314,11 +2320,11 @@ pub fn surgery_menu_update_tool_location(e: &mut Engine, this: Ptr, burning: boo
                 let tile = e.mem.u32(base + 0x44);
                 let left = e.call(TILE_GET_FLOAT, &args![tile, 0xfa1u32]).f64();
                 let left = e.call(FTOL2, &args![left]).i32().wrapping_add(step_x);
-                surgery_menu_place_tool_in_window(e, this, left, top);
+                e.call(0x007e_42c0, &args![this, left, top]);
             } else {
                 let y = e.call(CURSOR_Y_0073B020, &args![manager]).i32();
                 let x = e.call(CURSOR_X_00747D00, &args![manager]).i32();
-                surgery_menu_place_tool_in_window(e, this, x, y);
+                e.call(0x007e_42c0, &args![this, x, y]);
             }
         }
     });
@@ -2360,7 +2366,7 @@ pub fn surgery_menu_do_idle(e: &mut Engine, this: Ptr) {
     let which = e.call(TEXT_TO_TRAIT, &args![IS_TOP_MENU_NAME]).u32();
     let tile = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, base));
     e.call(TILE_SET_INT, &args![tile, which, 1u32]);
-    surgery_menu_update_animations(e, this);
+    e.call(0x007e_5a90, &args![this]);
     let mut idle = false;
     e.call(INTERFACE_MANAGER, &args![]);
     if e.call(GAMEPAD_IN_USE_004B71D0, &args![]).bool() {
@@ -2373,8 +2379,8 @@ pub fn surgery_menu_do_idle(e: &mut Engine, this: Ptr) {
             e.mem.set_u32(base + 0x78, x87_store32(y));
         }
         if e.call(CHECK_MENU_BUTTON, &args![9u32, 1u32]).i32() == 0 {
-            surgery_menu_update_tool_location(e, this, true);
-            surgery_menu_burn_flesh(e, this);
+            e.call(0x007e_3890, &args![this, true]);
+            e.call(0x007e_28b0, &args![this]);
         } else {
             idle = true;
         }
@@ -2388,7 +2394,7 @@ pub fn surgery_menu_do_idle(e: &mut Engine, this: Ptr) {
             let y = e.call(CURSOR_Y_0073B020, &args![manager]).i32();
             e.mem.set_u32(base + 0x78, x87_store32(f64::from(y)));
         }
-        let inside = fn_007e4540(e, this);
+        let inside = e.call(0x007e_4540, &args![this]).bool();
         let alpha = if inside { 0u32 } else { 0xff };
         let manager = e.call(INTERFACE_MANAGER, &args![]).u32();
         let menu_tile = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, manager));
@@ -2399,8 +2405,8 @@ pub fn surgery_menu_do_idle(e: &mut Engine, this: Ptr) {
             held || (e.call(CONTROL_STATE, &args![device, 4u32, 1u32]).u32() != 0 && inside);
         e.mem.set_u8(base + 0x91, u8::from(buried));
         if buried {
-            surgery_menu_update_tool_location(e, this, true);
-            surgery_menu_burn_flesh(e, this);
+            e.call(0x007e_3890, &args![this, true]);
+            e.call(0x007e_28b0, &args![this]);
         } else {
             idle = true;
         }
@@ -2426,7 +2432,7 @@ pub fn surgery_menu_do_idle(e: &mut Engine, this: Ptr) {
         let now = e.call(MILLISECONDS, &args![CLOCK_011F6394]).u32();
         e.mem.set_u32(base + 0xb0, now);
         e.mem.set_u32(base + 0x8c, now);
-        surgery_menu_update_tool_location(e, this, false);
+        e.call(0x007e_3890, &args![this, false]);
         for offset in [0x94u32, 0xa0] {
             if e.call(SOUND_IS_PLAYING, &args![base + offset]).bool() {
                 e.call(SOUND_STOP, &args![base + offset]);
@@ -2493,7 +2499,7 @@ fn play_named_sound(e: &mut Engine, name: u32) {
 /// with 0x10, -1, 0) and the timer is now. Tile +0x50's `"_Value"` shows the luck `"%"`.
 pub fn surgery_menu_burn_flesh(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    let _flesh = surgery_menu_update_flesh(e, this);
+    let _flesh = e.call(0x007e_2de0, &args![this]).f32();
     let movement = x87_quiet_bits(e.mem.u32(base + 0x84));
     e.call(PAIN_CHANGE_PER_SECOND, &args![movement]);
     let old = x87_quiet_bits(e.mem.u32(base + 0xac));
@@ -2624,7 +2630,7 @@ fn show_chosen_limb(e: &mut Engine, this: Ptr, old: i32) {
         0x0055_9450,
         leaf::word_at_0(e, me.wrapping_add(0xc8).wrapping_add(index.wrapping_mul(4)))
     );
-    surgery_menu_prepare_sequences(e, skin);
+    e.call(0x007e_4920, &args![skin]);
 }
 
 /// The extra data of an inventory entry for equipping: its list's first item, or 0.
@@ -2694,7 +2700,7 @@ pub fn surgery_menu_do_click(e: &mut Engine, this: Ptr, tile: u32, _unused: u32)
                     &args![success, damage, luck, u32::from(affected), condition],
                 );
                 let hundred = q(e.global::<u32>(HUNDRED_01016410));
-                let percent = surgery_menu_get_limb_percent_from_sequences(e, this);
+                let percent = e.call(0x007e_58e0, &args![this]).f32();
                 let healed = x87_add(
                     x87_mul(f64::from(percent), e.global::<f64>(HUNDRED_DOUBLE)),
                     x87_m32(e.mem.u32(success)),
@@ -2706,7 +2712,7 @@ pub fn surgery_menu_do_click(e: &mut Engine, this: Ptr, tile: u32, _unused: u32)
                     1.0,
                     x87_div(x87_load32(capped), e.global::<f64>(HUNDRED_DOUBLE)),
                 ));
-                surgery_menu_set_limb_sequences(e, this, f32::from_bits(q(left)));
+                e.call(0x007e_59f0, &args![this, f32::from_bits(q(left))]);
                 let shown = e
                     .inline_helper()
                     .call(0x007e_5590, &engine_core::args![this])
@@ -2723,7 +2729,7 @@ pub fn surgery_menu_do_click(e: &mut Engine, this: Ptr, tile: u32, _unused: u32)
                 e.vcall(player, 0x3ac, &args![0x10u32, hurt, 0u32]);
             });
             let me = e.global::<u32>(SURGERY_MENU_ME);
-            let wound = surgery_menu_get_current_limb_wound(e, Ptr::new(me));
+            let wound = e.call(0x007e_5720, &args![Ptr::<()>::new(me)]).u32();
             e.mem.set_u8(wound + 0xc, 1);
         }
         4 => {

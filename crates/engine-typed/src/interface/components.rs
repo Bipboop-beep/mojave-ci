@@ -244,11 +244,17 @@ fn component_refresh_face_of_open_menu(e: &mut Engine) {
     const ARGUMENT_2: u32 = 0x22;
     const ARGUMENT_2_2: u32 = 0x23;
     let me = Ptr::<()>::new(e.mem.u32(RACE_SEX_MENU_ME));
-    e.call(0x007b_18f0, &args![me, ARGUMENT_2]);
+    engine_core::abi::RetVal::into_ret(
+        engine_core::typed_call!(crate::interface::FAMILY, 0x007b_18f0, crate::interface::character_menus::refresh_face_sliders(e, crate::word_as(me), crate::word_as(ARGUMENT_2)); words me, ARGUMENT_2),
+    );
     let me = Ptr::<()>::new(e.mem.u32(RACE_SEX_MENU_ME));
-    e.call(0x007b_18f0, &args![me, ARGUMENT_2_2]);
+    engine_core::abi::RetVal::into_ret(
+        engine_core::typed_call!(crate::interface::FAMILY, 0x007b_18f0, crate::interface::character_menus::refresh_face_sliders(e, crate::word_as(me), crate::word_as(ARGUMENT_2_2)); words me, ARGUMENT_2_2),
+    );
     let me = Ptr::<()>::new(e.mem.u32(RACE_SEX_MENU_ME));
-    e.call(0x007b_1e70, &args![me, true, true, false]);
+    engine_core::abi::RetVal::into_ret(
+        engine_core::typed_call!(crate::interface::FAMILY, 0x007b_1e70, crate::interface::character_menus::update_head(e, crate::word_as(me), crate::word_as(true), crate::word_as(true), crate::word_as(false)); words me, true, true, false),
+    );
 }
 
 fn component_set_cursor_fade(e: &mut Engine, value: u32) {
@@ -278,9 +284,13 @@ fn component_turn_from_button(e: &mut Engine, forward: u8) {
         && ((e.mem.u8(e.mem.u32(SPECIAL_BOOK_MENU) + ANIM_FINISHED)) != 0)
     {
         let book_menu = Ptr::<()>::new(e.mem.u32(SPECIAL_BOOK_MENU));
-        e.call(0x007c_9dc0, &args![book_menu, forward]);
+        engine_core::abi::RetVal::into_ret(
+            engine_core::typed_call!(crate::interface::FAMILY, 0x007c_9dc0, crate::interface::character_menus::special_book_menu_turn_page(e, crate::word_as(book_menu), crate::word_as(forward)); words book_menu, forward),
+        );
         let book_menu = Ptr::<()>::new(e.mem.u32(SPECIAL_BOOK_MENU));
-        e.call(0x007c_acd0, &args![book_menu]);
+        engine_core::abi::RetVal::into_ret(
+            engine_core::typed_call!(crate::interface::FAMILY, 0x007c_acd0, crate::interface::character_menus::special_book_menu_refresh_page(e, crate::word_as(book_menu)); words book_menu),
+        );
     }
 }
 
