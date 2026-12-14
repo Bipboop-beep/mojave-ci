@@ -1470,11 +1470,12 @@ fn array_engine(e: &mut Engine) {
     e.register_double(0x0055_d520, |_, _| 0xcafeu32.into_ret());
     // The manager's 009926c0, 009926e0 and 00992700 pass their words on to these (dis 009926d2,
     // 009926f2, 0099270e).
-    // The target add and removal (00992a50, 00992b00) run as themselves; their map lookup finds
-    // no mask (00993a00, called at 00992a75 and 00992b25) and the store keeps nothing (00844310,
-    // at 00992ae7 and 00992b8f).
-    e.register_double(0x0099_3a00, |_, _| 0u32.into_ret());
-    e.register_double(0x0084_4310, |_, _| Ret::default());
+    // The target add and removal (00992a50, 00992b00) run as themselves, over the manager's
+    // actor map (+0x10, read at 00992a72 and 00992b22): a real empty one, as their translations
+    // call its lookup (00993a00) and store (00844310) plainly.
+    e.map(MANAGER, 0x1000);
+    let targets = super::combat_decisions::actor_map(e, 1);
+    e.mem.set_u32(MANAGER + 0x10, targets);
     e.register_double(MANAGER_ADD_MEMBER, |_, _| Ret::default());
 }
 
@@ -7394,6 +7395,7 @@ fn coordination_drop_invalid_targets() {
     .family(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .translation_calls_plainly(&[0x0098_6560, 0x0098_71c0, 0x0098_7220, 0x0098_9970])
+    .translation_calls_plainly(&[0x0084_4310, 0x0099_3a00])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)

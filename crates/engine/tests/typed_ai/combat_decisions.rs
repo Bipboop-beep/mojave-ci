@@ -1479,7 +1479,7 @@ fn n023_manager(e: &mut Engine) -> u32 {
     m
 }
 
-fn actor_map(e: &mut Engine, buckets: u32) -> u32 {
+pub(crate) fn actor_map(e: &mut Engine, buckets: u32) -> u32 {
     map_vtable(e, MAP_VTABLE);
     let map = e.mem.alloc(0x10);
     let table = e.mem.alloc(4 * buckets);
