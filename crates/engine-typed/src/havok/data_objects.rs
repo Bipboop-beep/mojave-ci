@@ -3786,10 +3786,16 @@ pub fn hkp_mopp_default_assembler_add_terminals(
         loop {
             let value = e.mem.u32(node + 0x30 + 4 * index as u32);
             if value != 0 && e.mem.u32(second + 0x44 + 4 * index as u32) != 0 {
-                {
-                    let parameters = args![this, index as u32, value as i32];
-                    e.call(0x00e0_6bc0, &parameters);
-                };
+                typed_call!(
+                    crate::havok::FAMILY,
+                    0x00e0_6bc0,
+                    crate::havok::vehicle_meshes::hkpmoppdefaultassembler_invoke_offset(
+                        e,
+                        this,
+                        index as u32,
+                        value as i32
+                    )
+                );
             }
             index += 1;
             if index >= e.mem.i32(node + 0x2c) {
@@ -4155,10 +4161,13 @@ pub fn hkp_mopp_default_assembler_assemble_non_terminal_command(
         .u32(info.addr() + 0x34)
         .wrapping_sub(e.mem.u32(second.addr() + 0x34));
     if difference != 0 {
-        {
-            let parameters = args![this, difference];
-            e.call(0x00e0_6d70, &parameters);
-        };
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00e0_6d70,
+            crate::havok::vehicle_meshes::hkp_mopp_default_assembler_check_and_add_properties(
+                e, this, difference
+            )
+        );
     }
     {
         let parameters = args![this, node, second, info];
@@ -6457,7 +6466,11 @@ pub fn hk_monitor_stream_analyzer_write_statistics_details_to_tga(
         let image = e.mem.u32(image_slot);
         if image != 0 {
             let (width, height) = (e.mem.u32(layout + 0x14), e.mem.u32(height_slot));
-            {let parameters=args![image, stream, width, height]; e.call(0x00e0_c150,&parameters).bool()};
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00e0_c150,
+                crate::havok::vehicle_meshes::save_to_tga(e, image, stream, width, height)
+            );
             let allocator = heap_allocator(e);
             e.call(EASY_FREE, &args![allocator, image]);
         }
