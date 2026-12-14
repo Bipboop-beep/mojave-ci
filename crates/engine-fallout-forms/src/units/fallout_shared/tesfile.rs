@@ -715,7 +715,12 @@ pub fn tes_file_tes_file(
     let version: f32 = e.global(DEFAULT_HEADER_VERSION);
     e.set(header, FileHeader::fVersion, version);
 
-    if tes_file_open_tes_ov2(e, this, directory, file_name, open_mode, 0) {
+    if e.call(
+        0x0047_0ca0,
+        &args![this, directory, file_name, open_mode, 0u8],
+    )
+    .bool()
+    {
         let info = this.at(TESFile::m_FileInfo);
         let size_high = e.get(info, Win32FindData::nFileSizeHigh);
         let size_low = e.get(info, Win32FindData::nFileSizeLow);
@@ -966,7 +971,12 @@ fn open_with_scratch(
         if version as f64 != expected {
             let fallback: f32 = e.global(FALLBACK_HEADER_VERSION);
             e.call(0x0047_1110, &engine_core::args![this, fallback]);
-            opened = tes_file_open_tes_ov2(e, this, directory, file_name, open_mode, 0);
+            opened = e
+                .call(
+                    0x0047_0ca0,
+                    &args![this, directory, file_name, open_mode, 0u8],
+                )
+                .bool();
         }
     }
     opened

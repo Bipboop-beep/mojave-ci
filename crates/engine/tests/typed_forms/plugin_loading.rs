@@ -1189,6 +1189,7 @@ fn do_nothing(e: &mut Engine, addrs: &[u32]) {
 }
 
 fn engine(e: &mut Engine) {
+    start_log(e);
     for page in [
         0x0101_9000,
         0x0101_a000,
@@ -1848,15 +1849,8 @@ fn placement_setup(e: &mut Engine, base_type: u32, reference_answers: &[(u32, u3
 }
 
 fn probe_form(e: &mut Engine, answers: &[(u32, u32)]) -> Probe {
-    thread_local! {
-        static PROBES: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
-    }
-    let index = PROBES.with(|count| {
-        count.set(count.get() + 1);
-        count.get()
-    });
-    let base = 0x0310_0000 + 0x1000 * index;
     let vtable = e.mem.alloc(0x600);
+    let base = vtable;
     for slot in (0..0x600u32).step_by(4) {
         e.mem.set_u32(vtable + slot, base + slot);
         let answer = answers
@@ -2435,7 +2429,9 @@ fn size_check_setup(e: &mut Engine, name: &[u8], low: u32, high: u32) -> Ptr<TES
     file
 }
 
-fn start_log(_e: &mut Engine) {}
+fn start_log(e: &mut Engine) {
+    e.call_log = Some(Vec::new());
+}
 
 fn stream_file(e: &mut Engine, record_flags: &'static [u32]) -> Ptr<TESFile> {
     let mut next = 0;
@@ -5701,7 +5697,6 @@ fn record_append_master_file() {
         plugin_loading::append_master_file(Ptr<TESDataHandler>, Ptr) -> bool
     ))
     .goes_by_address(RECORD_CALLS)
-    .translation_calls_plainly(&[0x0046_0360, 0x0046_2d80])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5773,7 +5768,7 @@ fn record_open_tes_file() {
         plugin_loading::open_tes_file(Ptr<TESFile>, Ptr, Ptr, u32, u8) -> bool
     ))
     .goes_by_address(RECORD_CALLS)
-    .translation_calls_plainly(&[0x0047_0650, 0x0047_1e60])
+    .translation_calls_plainly(&[0x0047_1e60])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
@@ -5920,7 +5915,6 @@ fn record_easy_write() {
         plugin_loading::easy_write(Ptr<TESFile>, u32, u32) -> u32
     ))
     .goes_by_address(RECORD_CALLS)
-    .translation_calls_plainly(&[0x0047_3180])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6083,7 +6077,6 @@ fn record_check_models() {
     .goes_by_address(RECORD_CALLS)
     .translation_calls_plainly(&[
         0x0046_e8a0,
-        0x0046_e910,
         0x0046_ebd0,
         0x0046_ebf0,
         0x0046_f0c0,
@@ -6197,7 +6190,7 @@ fn record_start_form() {
         plugin_loading::start_form(Ptr<TESFile>, Ptr)
     ))
     .goes_by_address(RECORD_CALLS)
-    .translation_calls_plainly(&[0x0047_3110, 0x0047_3180, 0x0047_36c0])
+    .translation_calls_plainly(&[0x0047_3110, 0x0047_36c0])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_start_form_fills_the_save_header_and_writes_it(e))
@@ -6250,7 +6243,6 @@ fn record_check_first_header() {
         plugin_loading::check_first_header(Ptr<TESFile>)
     ))
     .goes_by_address(RECORD_CALLS)
-    .translation_calls_plainly(&[0x0047_0650])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6467,9 +6459,7 @@ fn record_get_thread_safe_file_for_thread() {
     ))
     .goes_by_address(RECORD_CALLS)
     .translation_calls_plainly(&[
-        0x0047_0650,
         0x0047_0710,
-        0x0047_0ca0,
         0x0047_1130,
         0x0047_1870,
         0x0047_1e60,
@@ -6595,7 +6585,7 @@ fn record_tes_file() {
         plugin_loading::tes_file(Ptr<TESFile>, Ptr, Ptr, u32) -> Ptr<TESFile>
     ))
     .goes_by_address(RECORD_CALLS)
-    .translation_calls_plainly(&[0x0047_0650, 0x0047_0ca0, 0x0047_1130, 0x0047_1e60])
+    .translation_calls_plainly(&[0x0047_1130, 0x0047_1e60])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)

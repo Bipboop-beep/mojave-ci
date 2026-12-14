@@ -6792,7 +6792,7 @@ pub fn tes_data_handler_check_textures_recurse(
         while index < count {
             let child = e.call(NODE_CHILD_AT, &args![node, index]).u32();
             if child != 0 {
-                tes_data_handler_check_textures_recurse(e, this, child, path);
+                e.call(0x0046_e910, &args![this, child, path]);
             }
             index += 1;
         }
@@ -7399,7 +7399,7 @@ fn load_and_check_model(
         let scene = e
             .vcall(reference, REFERENCE_VTABLE_SLOT_1D0, &args![])
             .u32();
-        tes_data_handler_check_textures_recurse(e, this, scene, model_path);
+        e.call(0x0046_e910, &args![this, scene, model_path]);
     }
     if setting_is_set(e, SETTING_011C4080)
         && e.call(FORM_GET_TYPE, &args![bound]).u32() != FORM_TYPE_NPC

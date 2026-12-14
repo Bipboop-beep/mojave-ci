@@ -1468,7 +1468,7 @@ fn add_plugin_file(e: &mut Engine, this: Ptr<TESDataHandler>, directory: Ptr, fr
     {
         let length = {
             let parameters = args![Ptr::<()>::new(stream), Ptr::<()>::new(summary), 0x100];
-            e.inline_helper().call(0x0046_2d80, &parameters).u32()
+            e.call(0x0046_2d80, &parameters).u32()
         };
         e.mem.set_u8(summary + length, 0);
         engine_core::typed_call!(
@@ -7923,7 +7923,7 @@ pub fn check_first_header(e: &mut Engine, this: Ptr<TESFile>) {
     } else {
         {
             let parameters = args![form];
-            e.inline_helper().call(0x0047_0650, &parameters);
+            e.call(0x0047_0650, &parameters);
         };
         if e.get(form, Form::form) == tag {
             let stream = engine_core::typed_call!(
@@ -8323,7 +8323,7 @@ pub fn easy_write(e: &mut Engine, this: Ptr<TESFile>, data: u32, size: u32) -> u
         let file = e.get(this, TESFile::m_pFile);
         if {
             let parameters = args![file, data, size];
-            e.inline_helper().call(0x0047_3180, &parameters).u32()
+            e.call(0x0047_3180, &parameters).u32()
         } < size
         {
             let error_slot = engine_core::typed_call!(
