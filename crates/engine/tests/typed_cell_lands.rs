@@ -46,6 +46,7 @@ fn one(_: &mut Engine, _: &[u32]) -> Ret {
 /// Maps every page of this unit's globals, constants, strings and vtables.
 fn map_unit(e: &mut Engine) {
     locks::install(e);
+    e.register(0x00aa_1070, allocate);
     for page in [
         0x0101_1000,
         0x0101_2000,
@@ -150,14 +151,6 @@ fn default_blocks(e: &mut Engine) {
     e.set_global(0x011c_9f04, texture);
 }
 
-/// `WorldSpace::FindLandDataInFile`: the file in the answer cell and the offset.
-fn find_land_data(e: &mut Engine, a: &[u32]) -> Ret {
-    let file = e.mem.u32(0x0301_0400);
-    e.mem.set_u32(a[3], file);
-    e.mem.set_u32(a[4], 0x30);
-    ret(1)
-}
-
 /// The word a stand-in answers from a fixed mapped cell.
 fn answer0(e: &mut Engine, _a: &[u32]) -> Ret {
     ret(e.mem.u32(0x0301_0400))
@@ -184,6 +177,31 @@ fn land(e: &mut Engine) -> u32 {
 /// A loaded-data object of its own.
 fn loaded(e: &mut Engine) -> u32 {
     e.mem.alloc(0xa4)
+}
+
+fn percent_rows(e: &mut Engine) -> u32 {
+    const VERTICES: u32 = 17 * 17;
+    const LAYERS: u32 = 6;
+    const WORD: u32 = 4;
+    let rows = e.mem.alloc(VERTICES * WORD);
+    for vertex in 0..VERTICES {
+        let row = e.mem.alloc(LAYERS * WORD);
+        e.mem.set_u32(rows + vertex * WORD, row);
+        for layer in 0..LAYERS {
+            e.mem.set_f32(row + layer * WORD, 0.5);
+        }
+    }
+    rows
+}
+
+fn loaded_data_callees(diff: Diff) -> Diff {
+    diff.goes_by_address(&[
+        0x0063_3c90,
+        0x0066_b0d0,
+        0x0045_2dc0,
+        0x00aa_1070,
+        0x0040_3d30,
+    ])
 }
 
 // ---------------------------------------------------------------------------
@@ -964,13 +982,6 @@ fn third_word(e: &mut Engine, a: &[u32]) -> Ret {
 /// The word at +0xc of its first argument.
 fn fourth_word(e: &mut Engine, a: &[u32]) -> Ret {
     ret(e.mem.u32(a[0] + 0xc))
-}
-
-fn float_half(_e: &mut Engine, _a: &[u32]) -> Ret {
-    Ret {
-        st0: 0.5,
-        ..Ret::default()
-    }
 }
 
 /// A lock's index check: reads the words so a bad one shows.
@@ -2007,6 +2018,7 @@ fn fn_00538c00_builds_a_mopp_object() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
+    .translation_calls_plainly(&[0x0054_0bc0])
     .goes_by_address(&[0x0040_1460, 0x0044_edb0, 0x0062_99a0, 0x00c8_5750])
     .goes_by_address(&[0x004a_4840])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -2068,6 +2080,7 @@ fn fn_00538c00_builds_a_mopp_object() {
 #[test]
 fn fn_00539500_allocates_the_loaded_data() {
     Diff::new(entry!(0x0053_9500, tesland::fn_00539500(u32, u32) -> bool))
+        .pass(loaded_data_callees)
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
         .goes_by_address(&[
@@ -2115,6 +2128,7 @@ fn fn_00539500_allocates_the_loaded_data() {
 #[test]
 fn fn_005348c0_copies_another_land() {
     Diff::new(entry!(0x0053_48c0, tesland::fn_005348c0(u32, u32)))
+        .pass(loaded_data_callees)
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
         .goes_by_address(&[
@@ -2419,11 +2433,17 @@ fn fn_005374f0_builds_and_hides_the_quadrant_meshes() {
             e.mem.set_u32(cell + 0xb0, case.word(0) >> 1);
             let data = loaded(e);
             e.mem.set_u32(this + 0x28, data);
+            for quadrant in 0..4 {
+                let layers = e.mem.alloc(6 * 4);
+                e.mem.set_u32(data + 0x30 + 4 * quadrant, layers);
+                let percent = percent_rows(e);
+                e.mem.set_u32(data + 0x40 + 4 * quadrant, percent);
+            }
             for field in [4u32, 8, 0xc] {
                 let array = e.mem.alloc(0x10);
                 e.mem.set_u32(data + field, array);
                 for quadrant in 0..4 {
-                    let block = e.mem.alloc(0x100);
+                    let block = e.mem.alloc(17 * 17 * 16);
                     e.mem.set_u32(array + 4 * quadrant, block);
                 }
             }
@@ -2520,6 +2540,7 @@ fn tes_object_land_load_reads_the_record() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
+    .pass(loaded_data_callees)
     .goes_by_address(&[
         0x0040_1000,
         0x0040_1050,
@@ -2581,6 +2602,7 @@ fn tes_object_land_load_vertices_reads_the_arrays() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
+    .pass(loaded_data_callees)
     .goes_by_address(&[
         0x0040_1000,
         0x0040_1050,
@@ -2633,6 +2655,7 @@ fn tes_object_land_load_vertices_into_arrays_reads_the_chunks() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0058_6390, 0x0046_0140])
     .goes_by_address(&[0x0040_b460])
     .goes_by_address(&[
         0x0040_1000,
@@ -2790,6 +2813,7 @@ fn tes_object_land_save_writes_the_record() {
     Diff::new(entry!(0x0053_8110, tesland::tes_object_land_save(u32)))
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
+        .translation_calls_plainly(&[0x0053_a700])
         .goes_by_address(&[
             0x0040_6d90,
             0x0048_3d70,
@@ -2850,7 +2874,7 @@ fn tes_object_land_save_writes_the_record() {
                     e.mem.set_u32(texture + 0xc, 0x7100 + layer);
                     e.mem.set_u32(block + 4 * layer, texture);
                 }
-                let percent = e.mem.alloc(0x100);
+                let percent = percent_rows(e);
                 e.mem.set_u32(data + 0x40 + 4 * quadrant, percent);
             }
             let default_texture = e.mem.alloc(0x40);

@@ -2452,6 +2452,7 @@ fn tes_init_distant_texture_blending_refreshes_scene_objects() {
     ))
     .family(&CELL_REFS)
     .goes_by_address(&[0x0043_d4d0, 0x0045_cb90, 0x004b_a490])
+    .goes_by_address(&[0x004f_d3e0, 0x0058_6170])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         batch_pages(e);
@@ -2462,9 +2463,13 @@ fn tes_init_distant_texture_blending_refreshes_scene_objects() {
         e.register(0x0043_d4d0, |_, _| ret(CONTROL + 0x100));
         // An exterior cell that is not persistent, with the land `00546fb0` answers at +0x4c.
         const CELL_LAND: u32 = 0x4c;
-        const LAND: u32 = 0x6000;
+        let land = terrain_fixture::land(e, 8.0, 0, 0, 0);
+        let data = e.mem.u32(land + 0x28);
+        e.mem.set_u32(data, 0);
+        e.set_global(0x011d_ea10, this);
+        e.register_double(0x004f_d3e0, zero);
         let cell = e.mem.alloc(CELL_LAND + 4);
-        e.mem.set_u32(cell + CELL_LAND, LAND);
+        e.mem.set_u32(cell + CELL_LAND, land);
         let slot = e.mem.alloc(0x10);
         e.mem
             .set_u32(slot, if case.word(0) == 0 { 0 } else { cell });
@@ -3092,6 +3097,7 @@ fn tes_run_cell_test_walks_the_world_spaces() {
     ))
     .family(&CELL_REFS)
     .family(&engine_typed::crt::CRT)
+    .goes_by_address(&[0x0085_3130])
     .goes_by_address(&[
         0x0043_d4d0,
         0x0040_fbe0,

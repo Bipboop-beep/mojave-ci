@@ -1175,7 +1175,7 @@ fn install_float_helpers(e: &mut Engine) {
     e.register_double(IS_FINITE, |_, a| ret(double(a).is_finite() as u32));
     e.register_double(IS_NAN, |_, a| ret(double(a).is_nan() as u32));
     e.register_double(FLOAT_ROUND, |_, a| {
-        ret(f32::from_bits(a[0]).round_ties_even() as i32 as u32)
+        ret(engine_core::x87::fistp(f64::from(f32::from_bits(a[0]))) as u32)
     });
 }
 
@@ -2915,7 +2915,7 @@ fn prepare_deleting_all_cells_calls_every_destructor_and_empties_the_map(
     }
 
     e.call(0x0058_77e0, &args![w]);
-    let _destroyed: Vec<_> = calls_to(&e, 0x7300_0010);
+    let _destroyed: Vec<_> = calls_to(e, 0x7300_0010);
 
     table.borrow_mut().extend([(map, 1, a)]);
     e.mem.set_u32(w.addr() + 8, 0x4000);
@@ -3186,7 +3186,7 @@ fn prepare_saves_before_a_group_header_depends_on_the_group_type(
 
     logged(e);
 
-    let _casts: Vec<u32> = calls_to(&e, RT_DYNAMIC_CAST).iter().map(|c| c[3]).collect();
+    let _casts: Vec<u32> = calls_to(e, RT_DYNAMIC_CAST).iter().map(|c| c[3]).collect();
 
     e.register_double(FORM_BY_ID, |_, _| ret(0));
 
@@ -3273,7 +3273,7 @@ fn prepare_materials_keep_the_colors_of_a_land_with_vertex_colors(e: &mut Engine
     let (this, data, _nodes) = material_world(e);
     e.set(this, TESObjectLAND::Data, 0x2);
     let colors = e.get(data, LoadedLandData::ppColorsA);
-    e.mem.set_f32(element(&e, colors, 0), 0.25);
+    e.mem.set_f32(element(e, colors, 0), 0.25);
     args![this].to_vec()
 }
 
@@ -3411,7 +3411,7 @@ fn prepare_update_mesh_refreshes_the_materials_of_a_quadrant(e: &mut Engine) -> 
     let (this, data, _node, _property, _locked) = update_world(e, 9);
 
     let normals = e.get(data, LoadedLandData::ppNormals);
-    let block = element(&e, normals, 1);
+    let block = element(e, normals, 1);
     e.mem.set_u32(block, 0xabcd_0123);
     e.mem.set_u32(block + 0xd88, 0x7777_8888);
     set_default_texture(e, data, 1, 0xa0);
@@ -3676,7 +3676,7 @@ fn prepare_assigning_persistent_refs_to_a_cell_uses_the_fixed_list_and_the_mobil
     }
 
     e.call(0x0058_8150, &args![w, cell]);
-    let _added: Vec<u32> = calls_to(&e, CELL_ADD_REFERENCE)
+    let _added: Vec<u32> = calls_to(e, CELL_ADD_REFERENCE)
         .iter()
         .map(|a| a[1])
         .collect();
@@ -4633,7 +4633,7 @@ fn prepare_opacities_move_up_through_the_x87_stack(e: &mut Engine) -> Vec<u32> {
 
     set_default_texture(e, data, 0, 0x1000);
     set_layers(e, data, 0, &[0x2000, 0, 0, 0, 0, 0]);
-    let row = opacity_row(&e, data, 0, 5);
+    let row = opacity_row(e, data, 0, 5);
     e.mem.set_u32(row, 0x7f80_0001);
     args![this].to_vec()
 }
@@ -4842,7 +4842,7 @@ fn prepare_blending_without_a_terrain_manager_or_meshes_does_nothing(
 
     e.register_double(TES_GET_WORLD_SPACE, |_, _| terrain_ret(0x6000));
     e.register_double(WORLD_SPACE_GET_TERRAIN_MANAGER, |_, _| terrain_ret(0x7000));
-    let data = loaded_data(&e, this);
+    let data = loaded_data(e, this);
     e.set(data, LoadedLandData::ppMesh, Ptr::NULL);
     args![this].to_vec()
 }
@@ -4951,7 +4951,7 @@ fn prepare_coord_data_picks_the_nearest_of_the_triangle(e: &mut Engine) -> Vec<u
     let (this, data) = terrain(e);
 
     let vertices = e.get(data, LoadedLandData::ppVertices);
-    let at = element(&e, vertices, 0) + 12 * 36;
+    let at = element(e, vertices, 0) + 12 * 36;
     put_v3(e, at, [0.0, 0.0, 0.0]);
     let at = position(e, 300.0, 200.0);
     let info = coord_info(e);

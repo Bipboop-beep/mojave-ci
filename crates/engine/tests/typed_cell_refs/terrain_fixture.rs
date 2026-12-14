@@ -97,6 +97,31 @@ pub fn world_lookup(e: &mut Engine, cell: u32) {
     world_lookup_with(e, false, move |_, _| cell.into_ret());
 }
 
+pub fn world_map(e: &mut Engine, world: u32, cells: &[(u32, u32)]) {
+    const HASH: u32 = 0x0fef_0040;
+    const EQUAL: u32 = 0x0fef_0044;
+    const CELL_MAP: u32 = 0x30;
+    let table = e.mem.alloc(WORD);
+    let map = e.mem.alloc(3 * WORD);
+    let vtable = e.mem.alloc(3 * WORD);
+    e.mem.set_u32(vtable + WORD, HASH);
+    e.mem.set_u32(vtable + 2 * WORD, EQUAL);
+    e.mem.set_u32(map, vtable);
+    e.mem.set_u32(map + 2 * WORD, table);
+    e.mem.set_u32(world + CELL_MAP, map);
+    let mut head = 0;
+    for &(key, cell) in cells {
+        let node = e.mem.alloc(3 * WORD);
+        e.mem.set_u32(node, head);
+        e.mem.set_u32(node + WORD, key);
+        e.mem.set_u32(node + 2 * WORD, cell);
+        head = node;
+    }
+    e.mem.set_u32(table, head);
+    e.register_double(HASH, |_, _| 0u32.into_ret());
+    e.register_double(EQUAL, |_, a| (a[1] == a[2]).into_ret());
+}
+
 pub fn world_lookup_with(
     e: &mut Engine,
     coordinates: bool,

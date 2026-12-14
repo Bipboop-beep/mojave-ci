@@ -23,10 +23,7 @@
 //! update run as their translations: the `NiNode` vtable's place in `.rdata` holds the world's
 //! vtable.
 
-#[allow(dead_code)]
-#[path = "terrain_fixture.rs"]
-mod terrain_fixture;
-use super::{ret, Draw, VT_FN};
+use super::{ret, terrain_fixture, Draw, VT_FN};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input, MAIN_THREAD, OTHER_THREADS};
 use engine_core::typed::leaf;
@@ -59,9 +56,8 @@ const NORTH_ANSWER: u32 = MAP + 0x24;
 const RESTORE_ANSWER: u32 = MAP + 0x28;
 const NO_CAMERA: u32 = MAP + 0x2c;
 const NO_ACCUMULATOR: u32 = MAP + 0x30;
-/// The camera the constructor made last, and the buffer the land answers elsewhere.
+/// The camera the constructor made last.
 const CAMERA_MADE: u32 = MAP + 0x34;
-const ELSEWHERE: u32 = MAP + 0x40;
 const NO_NODE: u32 = MAP + 0x48;
 /// The Euler angles the camera's rotation was made from.
 const EULER_ANGLES: u32 = MAP + 0x50;
@@ -160,7 +156,6 @@ const SCENE_DRAW: u32 = 0x00b6_c0d0;
 const IMAGE_SPACE_RENDER: u32 = 0x00b8_c830;
 const MATRIX_FROM_EULER: u32 = 0x00a5_9540;
 const MATRIX_FROM_ANGLE: u32 = 0x004a_0c90;
-const LAND_MIN_MAX_HEIGHT: u32 = 0x0053_f440;
 const ADJUST_FOR_NORTH: u32 = 0x0055_5b10;
 const FIRST_REFERENCE_OF: u32 = 0x0054_cf20;
 const CELL_TREE_WALK: u32 = 0x0055_70d0;

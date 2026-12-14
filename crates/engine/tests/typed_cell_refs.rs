@@ -45,6 +45,9 @@
 mod locks;
 #[path = "typed_havok/serializable.rs"]
 mod serializable;
+#[allow(dead_code)]
+#[path = "typed_cell_refs/terrain_fixture.rs"]
+mod terrain_fixture;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Case, Diff, Input};

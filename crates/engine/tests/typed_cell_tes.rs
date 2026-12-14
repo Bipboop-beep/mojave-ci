@@ -1180,6 +1180,7 @@ fn fn_00452580_follows_the_position_across_the_grid() {
 fn fn_00452ed0_tests_all_cells_loaded() {
     Diff::new(entry!(0x0045_2ed0, engine_typed::game_update::tes_buffers::all_cells_in_grid_loaded(u32) -> bool))
     .family(&CELL_REFS)
+    .goes_by_address(&[0x0085_3130])
     .goes_by_address(&[0x0043_d4d0, 0x0045_4e20, 0x004b_a490, 0x004f_d3e0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
@@ -1908,6 +1909,7 @@ fn fn_00453dc0_switches_the_loaded_cell() {
 fn fn_00454450_leaves_the_interior() {
     Diff::new(entry!(0x0045_4450, tes::fn_00454450(Ptr<tes::TES>, Ptr)))
         .family(&CELL_REFS)
+        .goes_by_address(&[0x0085_3130])
         .translation_calls_plainly(&[0x0045_1cf0])
         .goes_by_address(&[
             0x008d_8520,

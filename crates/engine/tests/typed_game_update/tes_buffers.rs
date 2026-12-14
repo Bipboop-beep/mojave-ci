@@ -309,7 +309,6 @@ fn contains_selects_a_buffer_by_the_interior_bit() {
 
 #[test]
 fn grid_checks_slots_and_looks_up_missing_cells() {
-    const LOOKUP: u32 = 0x0058_75a0;
     const GRID: u32 = 8;
     const GRID_X: u32 = 0x24;
     const GRID_Y: u32 = 0x28;

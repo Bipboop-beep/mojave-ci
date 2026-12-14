@@ -324,9 +324,13 @@ fn grass_chance_checks_every_water_mode_parent_slope_and_scaled_thread_rounding(
         let cell = e
             .mem
             .alloc((CELL_EXTRA + LIST_BYTES).max(CELL_LAND + WORD_SIZE));
-        terrain_fixture::world_lookup_with(e, true, move |_, _| {
-            (if scenario == 2 { 0 } else { cell }).into_ret()
-        });
+        let world = e.mem.alloc(0x50);
+        let cells = if scenario == 2 {
+            vec![]
+        } else {
+            vec![(0, cell)]
+        };
+        terrain_fixture::world_map(e, world, &cells);
         e.mem.set_u8(cell + 0x24, u8::from(scenario == 3));
         let land = terrain_fixture::land(e, height, texture, 0, 0);
         e.mem.set_u32(cell + CELL_LAND, land);
@@ -338,11 +342,6 @@ fn grass_chance_checks_every_water_mode_parent_slope_and_scaled_thread_rounding(
             })
             .into_ret()
         });
-        e.register_double(0x0053_f1e0, move |e, a| {
-            e.mem.set_f32(a[2], height);
-            Ret::default()
-        });
-
         e.register_double(VECTORS, move |e, a| {
             for (index, value) in [0.2f32, -0.3, 0.5].into_iter().enumerate() {
                 e.mem.set_f32(a[2] + index as u32 * WORD_SIZE, value);
@@ -388,13 +387,21 @@ fn grass_chance_checks_every_water_mode_parent_slope_and_scaled_thread_rounding(
         let point = dirty_point(e);
         e.mem.set_f32(point, 11.5);
         e.mem.set_f32(point + Y, 20.25);
-        vec![this, point, 7, u32::from((11..=13).contains(&scenario))]
+        vec![this, point, world, u32::from((11..=13).contains(&scenario))]
     };
     Diff::new(entry!(0x004f_59f0, region::grass_generate_chance(Ptr, Ptr, u32, u8) -> f64))
         .record()
         .family(&engine_typed::game_update::GAME_UPDATE)
         .family(&engine_typed::cell_refs::CELL_REFS)
-        .translation_calls_plainly(&[0x00ec_a228, 0x00ed_9b1e, 0x0040_19d0])
+        .goes_by_address(&[0x0085_3130])
+        .translation_calls_plainly(&[
+            0x00ec_a228,
+            0x00ed_9b1e,
+            0x0040_19d0,
+            0x0053_f1e0,
+            0x0053_a5a0,
+            0x0053_a700,
+        ])
         .ignore_calls(&[0x00ed_27c5, 0x00ec_605d])
         .control_words(&ROUNDING_BY_THREAD)
         .max_cases(4000)
