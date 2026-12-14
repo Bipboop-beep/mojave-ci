@@ -1366,6 +1366,7 @@ const ACTOR_CALLS: &[u32] = &[
     0x00ec_62c0,
     0x00ec_7595,
     0x00ec_adb8,
+    0x00ed_2795,
 ];
 
 struct Talk {
@@ -1380,6 +1381,8 @@ struct Scene {
 struct PairScene {
     process: u32,
     actor: u32,
+    other: u32,
+    state: u32,
 }
 struct UseScene {
     process: u32,
@@ -1923,6 +1926,7 @@ fn back_up_world(e: &mut Engine) -> (Ptr<HighProcess>, u32, u32) {
 fn bare(_e: &mut Engine) {}
 
 fn block(e: &mut Engine) -> Ptr<HighProcess> {
+    e.call_log.get_or_insert_with(Vec::new);
     Ptr::new(e.mem.alloc(0x800))
 }
 
@@ -2450,6 +2454,7 @@ fn empty_detection_lists(e: &mut Engine, process: u32) {
 }
 
 fn engine(e: &mut Engine) {
+    e.call_log.get_or_insert_with(Vec::new);
     e.map(STATE_PLAYER_POINTER, 4);
     e.map(COMBAT_MANAGER_POINTER, 4);
     for (address, value) in [
@@ -3683,7 +3688,12 @@ fn pair_scene(e: &mut Engine) -> PairScene {
     let process = slots_object(e, 0x500, &[(0x504, 0x00aa_d0c0, state)]);
 
     actions_stub(e, 0x008d_8520, process);
-    PairScene { process, actor }
+    PairScene {
+        process,
+        actor,
+        other,
+        state,
+    }
 }
 
 fn phantom_world(e: &mut Engine, source: u32) -> (Ptr<HighProcess>, u32) {
@@ -10400,6 +10410,84 @@ fn prepare_test_process_activate_one_hour_early_exits_and_walking(
     args![p, actor, 0u32].to_vec()
 }
 
+fn prepare_detection_pair_branches(e: &mut Engine, stage: u32) -> Vec<u32> {
+    let scene = pair_scene(e);
+    let (actor, other) = (scene.actor, scene.other);
+    match stage {
+        0 => {}
+        1 | 2 => {
+            e.register_double(0x008b_06d0, move |e, a| {
+                e.mem.set_u32(a[3], 0);
+                ret(u32::from(a[0] == actor && a[1] == other))
+            });
+            if stage == 2 {
+                actions_stub(e, 0x00aa_d020, 1);
+                actions_stub(e, 0x0059_f610, 1);
+            }
+        }
+        3 | 4 => {
+            e.register_double(0x008b_06d0, move |e, a| {
+                e.mem.set_u32(a[3], 0);
+                ret(u32::from(a[0] == other && a[1] == actor))
+            });
+            stub_float(e, 0x0047_eeb0, if stage == 3 { 0.75 } else { 0.25 });
+        }
+        5..=7 | 17 | 18 => {
+            actions_stub(e, 0x0070_5cf0, 1);
+            actions_stub(e, 0x0082_5c00, 5);
+            stub_float(e, 0x004a_7290, if stage == 6 { 30.0 } else { 20.0 });
+            if stage == 7 {
+                actions_stub(e, 0x008a_78f0, 1);
+            }
+            if stage >= 17 {
+                float_settings(e, &[(0x011c_d45c, -10.0)]);
+                e.mem.set_i32(scene.state + 8, i32::from(stage == 18));
+                actions_stub(e, 0x00aa_d030, 1);
+            }
+        }
+        8..=10 => {
+            actions_stub(e, 0x00aa_d030, 1);
+            actions_stub(e, 0x00aa_d040, 0x9300);
+            actions_stub(e, 0x005a_4320, 1);
+            actions_stub(e, 0x0099_2530, 1);
+            if stage == 9 {
+                actions_stub(e, 0x0095_3c20, 5);
+                e.register_double(0x0098_65b0, |_, a| ret(u32::from(a[0] == 0x8100)));
+            }
+            if stage == 10 {
+                let existing = e.mem.alloc(0x14);
+                e.mem.set_u32(existing + 4, 0x8100);
+                e.mem.set_u32(scene.process + 0x27c, existing);
+            }
+        }
+        11 => actions_stub(e, 0x0044_0da0, 1),
+        12 => actions_stub(e, 0x008b_8e90, 1),
+        13 | 14 => {
+            float_settings(e, &[(0x011c_d45c, 25.0)]);
+            if stage == 14 {
+                actions_stub(e, 0x0088_1510, 0x4242);
+            }
+        }
+        15 => e.mem.set_u8(scene.state + 0x1f, 1),
+        16 => actions_stub(e, 0x0043_7bd0, 1),
+        19 => actions_stub(e, 0x00aa_d060, 1),
+        20 => actions_stub(e, 0x00aa_d000, 0),
+        21 => actions_stub(e, 0x00aa_d0c0, 0),
+        _ => unreachable!(),
+    }
+    args![
+        scene.process,
+        other,
+        actor,
+        0u32,
+        0u32,
+        0u32,
+        3.0f32,
+        1.0f32
+    ]
+    .to_vec()
+}
+
 fn prepare_test_fn_008ff350_stops_early(e: &mut Engine, stage: u32) -> Vec<u32> {
     let scene = pair_scene(e);
     if stage == 0 {
@@ -11578,7 +11666,6 @@ fn actor_clear_combat_head_track_target() {
         active_process::clear_combat_head_track_target(Ptr)
     ))
     .goes_by_address(ACTOR_CALLS)
-    .translation_calls_plainly(&[0x0090_14d0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -11594,7 +11681,6 @@ fn actor_set_head_track_target() {
         active_process::set_head_track_target(Ptr, u32, u32)
     ))
     .goes_by_address(ACTOR_CALLS)
-    .translation_calls_plainly(&[0x0090_14d0])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -11613,7 +11699,6 @@ fn actor_process_escort() {
         active_process::process_escort(Ptr<HighProcess>, Ptr)
     ))
     .goes_by_address(ACTOR_CALLS)
-    .translation_calls_plainly(&[0x008d_f1e0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
@@ -11811,7 +11896,6 @@ fn actor_create_avoid_array() {
         active_process::create_avoid_array(Ptr<HighProcess>, Ptr) -> Ptr
     ))
     .goes_by_address(ACTOR_CALLS)
-    .translation_calls_plainly(&[0x0090_5450])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -12080,7 +12164,6 @@ fn actor_react_to_combat_situation() {
         entry!(0x008f_fe50, active_process::react_to_combat_situation(Ptr, u32, u32) -> bool),
     )
     .goes_by_address(ACTOR_CALLS)
-    .translation_calls_plainly(&[0x008f_6120])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
@@ -12127,7 +12210,6 @@ fn actor_check_for_closed_door() {
         active_process::check_for_closed_door(Ptr<HighProcess>, Ptr)
     ))
     .goes_by_address(ACTOR_CALLS)
-    .translation_calls_plainly(&[0x008e_5620])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -12540,7 +12622,6 @@ fn actor_process_flee_non_combat() {
 fn actor_process_guard() {
     Diff::new(entry!(0x0090_2290, active_process::process_guard(Ptr, u32)))
         .goes_by_address(ACTOR_CALLS)
-        .translation_calls_plainly(&[0x008f_74c0, 0x0090_26c0, 0x0090_2c80])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
         .max_calls(4096)
@@ -12593,7 +12674,6 @@ fn actor_attach_shape_phantom() {
         active_process::attach_shape_phantom(Ptr<HighProcess>, Ptr)
     ))
     .goes_by_address(ACTOR_CALLS)
-    .translation_calls_plainly(&[0x008e_5100])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -12867,7 +12947,6 @@ fn actor_process_guard_wait_to_attack() {
         active_process::process_guard_wait_to_attack(Ptr, u32, u32)
     ))
     .goes_by_address(ACTOR_CALLS)
-    .translation_calls_plainly(&[0x008f_74c0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
     .max_calls(4096)
@@ -13204,14 +13283,16 @@ fn actor_evaluate_detection_pair() {
         active_process::evaluate_detection_pair(Ptr, u32, u32, u32, u32, u32, f32, f32)
     ))
     .goes_by_address(ACTOR_CALLS)
-    .translation_calls_plainly(&[0x008f_5410, 0x008f_6120, 0x008f_fe50])
+    .translation_calls_plainly(&[0x008f_5410])
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0, 1])])
+    .inputs(&[Input::Of(&[
+        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23,
+    ])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_test_fn_008ff350_stops_early(e, 0),
         1 => prepare_test_fn_008ff350_stops_early(e, 1),
-        _ => unreachable!(),
+        stage => prepare_detection_pair_branches(e, stage - 2),
     })
     .run()
     .assert_same();
@@ -13239,7 +13320,7 @@ fn actor_process_use_item_at() {
 fn actor_evaluate_detection() {
     Diff::new(entry!(0x008f_5480, active_process::evaluate_detection(Ptr, Ptr) -> bool))
         .goes_by_address(ACTOR_CALLS)
-        .translation_calls_plainly(&[0x008f_5410, 0x008f_6120])
+        .translation_calls_plainly(&[0x008f_5410])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -13347,7 +13428,6 @@ fn actor_process_wander() {
 fn actor_process_use_weapon() {
     Diff::new(entry!(0x008f_7730, active_process::process_use_weapon(Ptr, Ptr) -> bool))
         .goes_by_address(ACTOR_CALLS)
-        .translation_calls_plainly(&[0x008f_74c0])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
         .max_calls(4096)

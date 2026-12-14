@@ -3171,7 +3171,7 @@ fn clear_head_track_slot(e: &mut Engine, this: Ptr, index: u32, restore_default:
     } else {
         {
             let parameters = args![this];
-            e.inline_helper().call(0x0090_14d0, &parameters);
+            e.call(0x0090_14d0, &parameters);
         };
     }
 }
@@ -4551,7 +4551,7 @@ fn door_search(e: &mut Engine, actor: Ptr, slot: u32) -> u32 {
         let phantom = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
         let shape = engine_core::typed_call!(crate::scene::FAMILY, 0x004a_e6a0, crate::scene::containers::proxy_list_count(e, crate::word_as(phantom)));
         let converted = {
-            let out = {let parameters=args![Ptr::<()>::new(shape), Ptr::<()>::new(local(0x44))]; e.inline_helper().call(0x008e_5620,&parameters).ptr::<()>()}.addr();
+            let out = {let parameters=args![Ptr::<()>::new(shape), Ptr::<()>::new(local(0x44))]; e.call(0x008e_5620,&parameters).ptr::<()>()}.addr();
             [e.mem.u32(out), e.mem.u32(out + 4), e.mem.u32(out + 8)]
         };
         for (index, word) in converted.iter().enumerate() {
@@ -5554,16 +5554,45 @@ fn escort_run(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, wait_flag: u32
             )
         );
         should_wait = e.with_stack(12, |e, coordinates| {
-            let coordinates = engine_core::typed_call!(crate::forms::FAMILY, 0x0067_5de0, crate::forms::package_place::location_coord(e, crate::word_as(package), crate::word_as(coordinates), crate::word_as(actor)));
+            let coordinates = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0067_5de0,
+                crate::forms::package_place::location_coord(
+                    e,
+                    crate::word_as(package),
+                    crate::word_as(coordinates),
+                    crate::word_as(actor)
+                )
+            );
             e.with_stack(0x34, |e, location| {
-                engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_cee0, crate::pathing::location::new_at(e, crate::word_as(location), crate::word_as(coordinates), crate::word_as(cell), crate::word_as(world)));
-                let wait = typed_call!(crate::ai::FAMILY, 0x008d_f1e0, crate::ai::active_process::should_wait_for_escort_target(e,
-                    this,
-                    actor,
-                    Ptr::new(escorted),
-                    location,
-                    Ptr::new(wait_flag)); inline);
-                engine_core::typed_call!(crate::forms::FAMILY, 0x004f_f7e0, crate::forms::fields::write_save_game_vtable(e, crate::word_as(location)));
+                engine_core::typed_call!(
+                    crate::pathing::FAMILY,
+                    0x006d_cee0,
+                    crate::pathing::location::new_at(
+                        e,
+                        crate::word_as(location),
+                        crate::word_as(coordinates),
+                        crate::word_as(cell),
+                        crate::word_as(world)
+                    )
+                );
+                let wait = typed_call!(
+                    crate::ai::FAMILY,
+                    0x008d_f1e0,
+                    crate::ai::active_process::should_wait_for_escort_target(
+                        e,
+                        this,
+                        actor,
+                        Ptr::new(escorted),
+                        location,
+                        Ptr::new(wait_flag)
+                    )
+                );
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x004f_f7e0,
+                    crate::forms::fields::write_save_game_vtable(e, crate::word_as(location))
+                );
                 wait
             })
         });
@@ -9052,7 +9081,7 @@ fn new_start_combat_states(e: &mut Engine) -> u32 {
     } else {
         {
             let parameters = args![Ptr::<()>::new(block)];
-            e.inline_helper().call(0x008f_6120, &parameters).ptr::<()>()
+            e.call(0x008f_6120, &parameters).ptr::<()>()
         }
         .addr()
     }
@@ -9898,7 +9927,7 @@ fn set_head_track_slot(e: &mut Engine, this: Ptr, index: u32, target: u32) {
         e.mem.set_u8(base + HEAD_TRACKING_TARGET_FLAGS + index, 1);
         {
             let parameters = args![this];
-            e.inline_helper().call(0x0090_14d0, &parameters);
+            e.call(0x0090_14d0, &parameters);
         };
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_4db0, crate::cell_refs::refr_lifecycle::set_targeted(e, crate::word_as(target), 1u8); words target, 1u32);
     } else {
@@ -12518,7 +12547,17 @@ fn use_weapon_attack(
         }
     }
     if ready && aim_target != 0 && location != aim_target {
-        ready = typed_call!(crate::ai::FAMILY, 0x008f_74c0, crate::ai::active_process::aim_at_target(e, this, Ptr::new(actor), Ptr::new(aim_target), 0); inline);
+        ready = typed_call!(
+            crate::ai::FAMILY,
+            0x008f_74c0,
+            crate::ai::active_process::aim_at_target(
+                e,
+                this,
+                Ptr::new(actor),
+                Ptr::new(aim_target),
+                0
+            )
+        );
     }
     if ready
         && engine_core::typed_call!(
@@ -12570,7 +12609,17 @@ fn use_weapon_attack(
             &args![0u32],
         );
         if aim_target != 0 {
-            typed_call!(crate::ai::FAMILY, 0x008f_74c0, crate::ai::active_process::aim_at_target(e, this, Ptr::new(actor), Ptr::new(aim_target), 0); inline);
+            typed_call!(
+                crate::ai::FAMILY,
+                0x008f_74c0,
+                crate::ai::active_process::aim_at_target(
+                    e,
+                    this,
+                    Ptr::new(actor),
+                    Ptr::new(aim_target),
+                    0
+                )
+            );
         }
         if !e
             .vcall(
@@ -14790,7 +14839,7 @@ pub fn attach_shape_phantom(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) 
             if memory != 0 {
                 {
                     let parameters = args![Ptr::<()>::new(memory), half_extents];
-                    e.inline_helper().call(0x008e_5100, &parameters).ptr::<()>()
+                    e.call(0x008e_5100, &parameters).ptr::<()>()
                 }
                 .addr()
             } else {
@@ -19383,7 +19432,12 @@ pub fn recover_stolen_items(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) 
             e.mem.u32(player_position + 8),
         ];
         engine_core::typed_call!(super::FAMILY, 0x008b_b520, super::actor_p6::rotate_towards(e, crate::word_as(actor), crate::word_as(words[0]), crate::word_as(words[1]), crate::word_as(words[2]), 0u8); words actor, words[0], words[1], words[2], 0u32);
-        let topic = e.call(GET_TOPIC, &args![2u32, 9u32]).u32();
+        let topic = typed_call!(
+            crate::forms::FAMILY,
+            0x0061_a2d0,
+            crate::forms::record_values::tes_topic_get_topic(e, 2, 9)
+        )
+        .addr();
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0057_bd60,
@@ -21392,7 +21446,7 @@ pub fn evaluate_detection(e: &mut Engine, this: Ptr, actor: Ptr) -> bool {
                                 let record = if block == 0 {
                                     0
                                 } else {
-                                    {let parameters=args![Ptr::<()>::new(block)]; e.inline_helper().call(0x008f_6120,&parameters).ptr::<()>()}.addr()
+                                    {let parameters=args![Ptr::<()>::new(block)]; e.call(0x008f_6120,&parameters).ptr::<()>()}.addr()
                                 };
                                 e.mem.set_u32(record, player);
                                 e.mem.set_u8(record + 9, send_alarm);
@@ -21420,7 +21474,7 @@ pub fn evaluate_detection(e: &mut Engine, this: Ptr, actor: Ptr) -> bool {
                             let record = if block == 0 {
                                 0
                             } else {
-                                {let parameters=args![Ptr::<()>::new(block)]; e.inline_helper().call(0x008f_6120,&parameters).ptr::<()>()}.addr()
+                                {let parameters=args![Ptr::<()>::new(block)]; e.call(0x008f_6120,&parameters).ptr::<()>()}.addr()
                             };
                             e.mem.set_u32(record + 4, player_group);
                             list_append_at(e, base + 0x27c, record, local(0x9c));
@@ -22282,7 +22336,17 @@ pub fn process_use_weapon(e: &mut Engine, this: Ptr, actor: Ptr) -> bool {
         }
         if wants_aim || moving || (can_reload && in_attack_range) {
             if aim_target != 0 {
-                typed_call!(crate::ai::FAMILY, 0x008f_74c0, crate::ai::active_process::aim_at_target(e, this, Ptr::new(actor), Ptr::new(aim_target), 0); inline);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x008f_74c0,
+                    crate::ai::active_process::aim_at_target(
+                        e,
+                        this,
+                        Ptr::new(actor),
+                        Ptr::new(aim_target),
+                        0
+                    )
+                );
             }
             if aim_target != 0 {
                 e.vcall(
@@ -24172,7 +24236,11 @@ pub fn evaluate_detection_pair(
     {
         list_append(e, base + AGGRO_RADIUS_LIST, other);
     }
-    typed_call!(crate::ai::FAMILY, 0x008f_fe50, crate::ai::active_process::react_to_combat_situation(e, this, actor, other); inline);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x008f_fe50,
+        crate::ai::active_process::react_to_combat_situation(e, this, actor, other)
+    );
 }
 
 // Typed from 008ffe50
@@ -24906,10 +24974,18 @@ pub fn process_guard(e: &mut Engine, this: Ptr, actor: u32) {
             );
         }
         1 => {
-            typed_call!(crate::ai::FAMILY, 0x0090_26c0, crate::ai::active_process::guard_find_intruder(e, this, actor, state, inside as u8); inline)
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0090_26c0,
+                crate::ai::active_process::guard_find_intruder(e, this, actor, state, inside as u8)
+            )
         }
         2 => {
-            typed_call!(crate::ai::FAMILY, 0x0090_2c80, crate::ai::active_process::process_guard_wait_to_attack(e, this, actor, state); inline)
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0090_2c80,
+                crate::ai::active_process::process_guard_wait_to_attack(e, this, actor, state)
+            )
         }
         _ => {}
     }
@@ -25275,7 +25351,11 @@ pub fn process_guard_wait_to_attack(e: &mut Engine, this: Ptr, actor: u32, state
     let chosen = if in_range { target } else { guard };
     e.vcall(base, 0x628, &args![chosen]);
     if in_range {
-        typed_call!(crate::ai::FAMILY, 0x008f_74c0, crate::ai::active_process::aim_at_target(e, this, Ptr::new(actor), Ptr::new(target), 0); inline);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x008f_74c0,
+            crate::ai::active_process::aim_at_target(e, this, Ptr::new(actor), Ptr::new(target), 0)
+        );
     } else {
         engine_core::typed_call!(
             super::FAMILY,
@@ -25962,7 +26042,7 @@ pub fn create_avoid_array(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) ->
     let area = node_item(e, list);
     {
         let parameters = args![array, Ptr::<()>::new(area)];
-        e.inline_helper().call(0x0090_5450, &parameters).u32()
+        e.call(0x0090_5450, &parameters).u32()
     };
     node_next(e, list);
     array
