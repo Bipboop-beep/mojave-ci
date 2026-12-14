@@ -52,7 +52,6 @@ const ADJUST_HEALTH_MODIFIER: u32 = 0x0088_08a0;
 /// `011d1b8c` (the force scale).
 const BODY_POSITION: u32 = 0x0063_10c0;
 const BODY_MASS: u32 = 0x004b_4ea0;
-const MASS_VECTOR: u32 = 0x005d_bf20;
 
 const CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef20;
 const PUSH_THRESHOLD_SETTING: u32 = 0x011d_180c;
@@ -667,7 +666,15 @@ pub fn fn_00818150(
         );
         let mass = x87_store32(e.call(BODY_MASS, &args![body]).f64());
         let factor = at(0x70);
-        e.call(MASS_VECTOR, &args![factor, mass]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_bf20,
+            crate::scripts::command_queries::axis_vector(
+                e,
+                crate::word_as(factor),
+                crate::word_as(mass)
+            )
+        );
         typed_call!(
             crate::havok::FAMILY,
             0x0062_7920,

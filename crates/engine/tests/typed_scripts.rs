@@ -7282,6 +7282,8 @@ fn scripts_dialogue_item_deleting_destructor_frees_on_bit_0() {
     .assert_same();
 }
 
+#[path = "typed_scripts/command_queries.rs"]
+mod command_queries;
 #[path = "typed_scripts/gameplay_commands.rs"]
 mod gameplay_commands;
 #[path = "typed_scripts/parameter_commands.rs"]

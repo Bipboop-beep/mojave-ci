@@ -87,10 +87,8 @@ const PICK_CONSTRUCT: u32 = 0x004a_3c20;
 const PICK_SET_START: u32 = 0x004a_3da0;
 const PICK_SET_END: u32 = 0x004a_3eb0;
 const PICK_BLOCKED: u32 = 0x0063_2ce0;
-const PICK_HIT_POINT: u32 = 0x005d_be60;
 const QUERY_CONSTRUCT: u32 = 0x0062_a190;
 const BOX_START: u32 = 0x0062_8950;
-const VECTOR_FROM_FLOAT: u32 = 0x005d_bf20;
 const WORLD_LOCK: u32 = 0x0062_19c0;
 const ANGLE_DIFFERENCE: u32 = 0x004b_15e0;
 
@@ -608,7 +606,15 @@ fn rays(e: &mut Engine, sight: &Sight, eye_level: u8) -> bool {
     }
     for (corner, lanes) in [(box_min, sight.at(0x260)), (box_max, sight.at(0x270))] {
         let margin = pushed(e.mem.u32(BOX_MARGIN));
-        e.call(VECTOR_FROM_FLOAT, &args![lanes, margin]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_bf20,
+            crate::scripts::command_queries::axis_vector(
+                e,
+                crate::word_as(lanes),
+                crate::word_as(margin)
+            )
+        );
         typed_call!(
             havok::FAMILY,
             0x0062_7920,
@@ -804,7 +810,15 @@ pub fn point_in_sight(
         } else {
             let (hit_point, difference) = (under(0x19c), under(0x1a8));
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, hit_point));
-            e.call(PICK_HIT_POINT, &args![pick, hit_point]);
+            typed_call!(
+                crate::scripts::FAMILY,
+                0x005d_be60,
+                crate::scripts::command_queries::store_interpolation(
+                    e,
+                    crate::word_as(pick),
+                    crate::word_as(hit_point)
+                )
+            );
             typed_call!(
                 pathing::FAMILY,
                 0x0043_9ef0,

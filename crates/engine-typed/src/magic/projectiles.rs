@@ -395,7 +395,6 @@ const LAYER_SETTING_OTHER: u32 = 0x011c_e798;
 const REFERENCE_FLOAT_LIMIT: u32 = 0x011c_f114;
 const IMPULSE_SCALE_SETTING: u32 = 0x011c_e224;
 const NORMALIZE_VECTOR: u32 = 0x0062_aea0;
-const VECTOR_FROM_FLOAT: u32 = 0x005d_bf20;
 
 /// The setting the impulse scale is multiplied by for a collision layer (the exe's jump table
 /// on `layer - 2`).
@@ -503,7 +502,7 @@ pub fn apply_impulse(
             crate::dispatch::math::havok_vector(e, crate::word_as(other), crate::word_as(first))
         );
         e.call(NORMALIZE_VECTOR, &args![vector]);
-        e.call(VECTOR_FROM_FLOAT, &args![scaled, scale]);
+        typed_call!(crate::scripts::FAMILY, 0x005d_bf20, crate::scripts::command_queries::axis_vector(e, crate::word_as(scaled), crate::word_as(scale)));
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x0062_7920,

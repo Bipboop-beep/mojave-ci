@@ -14,9 +14,6 @@ use engine_core::x87::{
 };
 use engine_core::{args, typed_call, Engine};
 
-/// `hkSimdReal`'s value in all four lanes (`00561240`, `thiscall(this, out)`; answers `out`), and its
-/// constructor from a float.
-const SIMD_REAL_CONSTRUCT: u32 = 0x005d_bf20;
 /// `hkVector4::set`, `setAll` and its copy; `hkAabb`'s constructor.
 const VECTOR_SET: u32 = 0x004b_4d50;
 const VECTOR_COPY: u32 = 0x004a_3f10;
@@ -514,7 +511,15 @@ fn turn_back(e: &mut Engine, this: Ptr<LoadedAreaBound>, wall: u32, body: u32, f
         } else {
             x87_mul(dampen, e.global::<f64>(MINUS_ONE))
         };
-        e.call(SIMD_REAL_CONSTRUCT, &args![scale, x87_store32(factor)]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_bf20,
+            crate::scripts::command_queries::axis_vector(
+                e,
+                scale,
+                crate::word_as(x87_store32(factor))
+            )
+        );
         typed_call!(FAMILY, 0x0062_7920, scale_by(e, velocity, scale));
         let z = component(e, velocity.addr(), 2);
         let turned = x87_mul(x87_load32(e.mem.u32(z)), e.global::<f64>(MINUS_ONE));

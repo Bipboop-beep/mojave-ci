@@ -6432,7 +6432,15 @@ fn apply_update_force(e: &mut Engine, this: Ptr<Projectile>, time: f32) {
             super::methods::query_called_around(e, crate::word_as(world))
         );
         e.call(0x004a_3f10, &args![force, gravity]);
-        e.call(0x005d_bf20, &args![factor, scale]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_bf20,
+            crate::scripts::command_queries::axis_vector(
+                e,
+                crate::word_as(factor),
+                crate::word_as(scale)
+            )
+        );
         typed_call!(
             crate::havok::FAMILY,
             0x0062_7920,
@@ -7803,7 +7811,7 @@ pub fn fn_009c0d80(
             let point = at(0x524);
             let handle = at(0x534);
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, point));
-            e.call(0x005d_be60, &args![pick, point]);
+            typed_call!(crate::scripts::FAMILY, 0x005d_be60, crate::scripts::command_queries::store_interpolation(e, crate::word_as(pick), crate::word_as(point)));
             if typed_call!(
                 crate::extra_data::FAMILY,
                 0x0041_81e0,
@@ -9519,7 +9527,15 @@ pub fn fn_009c2e80(
         {
             e.call(0x0062_aea0, &args![push]);
         }
-        e.call(0x005d_bf20, &args![factor, x87_quiet(impulse)]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_bf20,
+            crate::scripts::command_queries::axis_vector(
+                e,
+                crate::word_as(factor),
+                crate::word_as(x87_quiet(impulse))
+            )
+        );
         typed_call!(
             crate::havok::FAMILY,
             0x0062_7920,

@@ -28,9 +28,15 @@ mod tes_buffers;
 #[path = "typed_game_update/tes_cells.rs"]
 mod tes_cells;
 
-/// The forms and scene families' functions these tests reach through `typed_call!`: their own tests
+/// Other families' functions these tests reach through `typed_call!`: their own tests
 /// run them, so here they go by address.
-const NATIVES_BY_ADDRESS: &[u32] = &[0x0045_6610, 0x0046_1130, 0x0046_ffb0];
+const NATIVES_BY_ADDRESS: &[u32] = &[
+    0x0045_6610,
+    0x0046_1130,
+    0x0046_ffb0,
+    0x005d_f510,
+    0x005d_f560,
+];
 
 /// Knobs and the stand-ins' hashes.
 const CONFIG: u32 = 0x0300_0000;

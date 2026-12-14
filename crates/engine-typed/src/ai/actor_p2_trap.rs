@@ -984,7 +984,7 @@ pub fn do_trap(e: &mut Engine, this: Ptr, trap: Ptr, trap_data: Ptr) {
                 let reach = vector_words(e, at(0x19c));
                 set_vector_words(e, record, reach);
                 let scalar = quiet(e.mem.u32(SPEED_SCALAR));
-                let scalar = e.call(0x005d_bf20, &args![at(0x1e0), scalar]).u32();
+                let scalar = typed_call!(crate::scripts::FAMILY, 0x005d_bf20, crate::scripts::command_queries::axis_vector(e, crate::word_as(at(0x1e0)), crate::word_as(scalar))).addr();
                 let root = e.call(0x0063_0b40, &args![velocity, at(0x1f0)]).u32();
                 let scaled = typed_call!(
                     FAMILY,
@@ -1020,7 +1020,7 @@ pub fn do_trap(e: &mut Engine, this: Ptr, trap: Ptr, trap_data: Ptr) {
                 e.call(0x00cb_9650, &args![root]);
                 e.call(0x0062_aea0, &args![velocity]);
                 let spread = quiet(e.mem.u32(SPREAD));
-                e.call(0x005d_bf20, &args![at(0x220), spread]);
+                typed_call!(crate::scripts::FAMILY, 0x005d_bf20, crate::scripts::command_queries::axis_vector(e, crate::word_as(at(0x220)), crate::word_as(spread)));
                 typed_call!(
                     FAMILY,
                     0x0089_10c0,
