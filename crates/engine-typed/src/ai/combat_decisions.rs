@@ -1874,7 +1874,12 @@ pub fn store_modifier_slot(e: &mut Engine, this: Ptr<ModifierList>, kind: i8, mo
         let collection = if block == 0 {
             0
         } else {
-            typed_call!(crate::ai::FAMILY, 0x0093_7d70, crate::ai::combat_decisions::construct_modifier_collection(e, Ptr::new(block)); inline).addr()
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0093_7d70,
+                crate::ai::combat_decisions::construct_modifier_collection(e, Ptr::new(block))
+            )
+            .addr()
         };
         e.set(this, ModifierList::pFastModifiers, collection);
     }
@@ -1987,10 +1992,15 @@ pub fn modifier_list_load_game(e: &mut Engine, this: Ptr<ModifierList>) {
             let kind = e.mem.u8(kind_at);
             let value = x87_quiet_bits(e.mem.u32(value_at));
             let modifier = new_modifier(e, kind, value);
-            {
-                let parameters = args![this, modifier];
-                e.inline_helper().call(0x0093_7380, &parameters);
-            };
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x0093_7380,
+                super::process_tasks::modifierlist_update_actor_value_info(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(modifier)
+                )
+            );
             index += 1;
         }
     });
@@ -2446,10 +2456,11 @@ pub fn update_combat_controller(e: &mut Engine, this: Ptr<CombatController>) {
         e.vcall(attacker, 0x434, &args![0u32]);
         return;
     }
-    {
-        let parameters = args![this];
-        e.call(0x0097_f390, &parameters);
-    };
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0097_f390,
+        super::process_tasks::combatcontroller_update_p_current_weapon(e, this.cast())
+    );
     let target = engine_core::typed_call!(
         crate::magic::FAMILY,
         0x0040_30b0,
@@ -2582,8 +2593,16 @@ pub fn update_combat_controller(e: &mut Engine, this: Ptr<CombatController>) {
     }
 
     if replan {
-        typed_call!(crate::ai::FAMILY, 0x0098_0550, crate::ai::combat_decisions::release_combat_plan(e, this); inline);
-        typed_call!(crate::ai::FAMILY, 0x0098_0360, crate::ai::combat_decisions::replace_background_procedures(e, this); inline);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0098_0550,
+            crate::ai::combat_decisions::release_combat_plan(e, this)
+        );
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0098_0360,
+            crate::ai::combat_decisions::replace_background_procedures(e, this)
+        );
         let group = e.get(this, CombatController::pCombatGroup);
         let attacker_field = e.get(this, CombatController::pAttacker);
         let chosen = e
@@ -2656,10 +2675,11 @@ pub fn update_combat_controller(e: &mut Engine, this: Ptr<CombatController>) {
                 0x0099_a9a0,
                 super::methods::combatstate_invoke_clear_cover_location(e, crate::word_as(state))
             );
-            {
-                let parameters = args![this];
-                e.call(0x0097_f390, &parameters);
-            };
+            engine_core::typed_call!(
+                super::FAMILY,
+                0x0097_f390,
+                super::process_tasks::combatcontroller_update_p_current_weapon(e, this.cast())
+            );
             engine_core::typed_call!(
                 super::FAMILY,
                 0x0097_e3e0,
@@ -2767,7 +2787,11 @@ pub fn combat_controller_stop_combat(
                     0x0098_0250,
                     super::operations::combatcontroller_invoke_in_order(e, crate::word_as(this))
                 );
-                typed_call!(crate::ai::FAMILY, 0x0098_0550, crate::ai::combat_decisions::release_combat_plan(e, this); inline);
+                typed_call!(
+                    crate::ai::FAMILY,
+                    0x0098_0550,
+                    crate::ai::combat_decisions::release_combat_plan(e, this)
+                );
                 engine_core::typed_call!(
                     super::FAMILY,
                     0x0097_f200,
@@ -3005,7 +3029,11 @@ pub fn set_combat_target(e: &mut Engine, this: Ptr<CombatController>, target: Pt
                 e.call(0x0099_7cf0, &args![state]);
             }
         }
-        typed_call!(crate::ai::FAMILY, 0x0097_f8c0, crate::ai::combat_decisions::notify_active_procedure(e, this); inline);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0097_f8c0,
+            crate::ai::combat_decisions::notify_active_procedure(e, this)
+        );
     }
 }
 
@@ -3019,7 +3047,11 @@ pub fn notify_actor_detected(e: &mut Engine, this: Ptr<CombatController>, actor:
     movement_vcall(e, this, 0x10, &args![actor]);
     if e.get(this, CombatController::pTarget) == actor {
         let target = e.get(this, CombatController::pTarget);
-        typed_call!(crate::ai::FAMILY, 0x0097_f4d0, crate::ai::combat_decisions::combat_controller_stop_combat(e, this, target); inline);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0097_f4d0,
+            crate::ai::combat_decisions::combat_controller_stop_combat(e, this, target)
+        );
     }
 }
 
@@ -3298,7 +3330,7 @@ pub fn current_process_package(e: &mut Engine, this: Ptr<CombatController>) {
             engine_core::typed_call!(crate::scripts::FAMILY, 0x005c_1ae0, crate::scripts::fields::tesscriptfunctions_write_u8_at_125_1(e, crate::word_as(this)));
         } else if e.mem.u32(package.addr()) != 0 {
             let package = Ptr::new(e.mem.u32(package.addr()));
-            typed_call!(crate::ai::FAMILY, 0x0098_0ae0, crate::ai::combat_decisions::combat_controller_update_package_data(e, this, package); inline);
+            typed_call!(crate::ai::FAMILY, 0x0098_0ae0, crate::ai::combat_decisions::combat_controller_update_package_data(e, this, package));
         } else {
             engine_core::typed_call!(super::FAMILY, 0x0089_8200, super::actor_p3::fn_00898200(e, crate::word_as(this), 0u8); words this, 0u32);
             engine_core::typed_call!(crate::forms::FAMILY, 0x0067_a720, crate::forms::package_flags::set_pack_flag_4000000(e, crate::word_as(this), 0u8); words this, 0u32);
@@ -3546,23 +3578,85 @@ pub fn load_combat_controller(e: &mut Engine, this: Ptr<CombatController>, buffe
         let group = e.call(0x0099_1d60, &args![manager, word]).u32();
         e.set(this, CombatController::pCombatGroup, Ptr::new(group));
         let state = e.get(this, CombatController::pCombatState);
-        engine_core::typed_call!(super::FAMILY, 0x009a_2040, load_combat_state(e, crate::word_as(state), crate::word_as(buffer)));
-        typed_call!(crate::ai::FAMILY, 0x0098_23c0, crate::ai::combat_decisions::load_combat_procedure(e, this.cast(), this.byte_add(0x84), buffer); inline);
-        typed_call!(crate::ai::FAMILY, 0x0098_23c0, crate::ai::combat_decisions::load_combat_procedure(e, this.cast(), this.byte_add(0x88), buffer); inline);
-        let count = engine_core::typed_call!(crate::save::FAMILY, 0x0086_4a60, crate::save::load_game_buffer::load_variable(e, crate::word_as(buffer)));
-        engine_core::typed_call!(crate::ai::FAMILY, 0x006f_2290, crate::ai::process_tasks::bs_simple_array_tes_object_weap_set_size(e, crate::word_as(background(this)), crate::word_as(count), crate::word_as(1u32)));
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x009a_2040,
+            load_combat_state(e, crate::word_as(state), crate::word_as(buffer))
+        );
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0098_23c0,
+            crate::ai::combat_decisions::load_combat_procedure(
+                e,
+                this.cast(),
+                this.byte_add(0x84),
+                buffer
+            )
+        );
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0098_23c0,
+            crate::ai::combat_decisions::load_combat_procedure(
+                e,
+                this.cast(),
+                this.byte_add(0x88),
+                buffer
+            )
+        );
+        let count = engine_core::typed_call!(
+            crate::save::FAMILY,
+            0x0086_4a60,
+            crate::save::load_game_buffer::load_variable(e, crate::word_as(buffer))
+        );
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x006f_2290,
+            crate::ai::process_tasks::bs_simple_array_tes_object_weap_set_size(
+                e,
+                crate::word_as(background(this)),
+                crate::word_as(count),
+                crate::word_as(1u32)
+            )
+        );
         let mut index: u32 = 0;
         while index < count {
-            let slot = engine_core::typed_call!(crate::pathing::FAMILY, 0x006a_7ad0, crate::pathing::search::element(e, crate::word_as(background(this)), crate::word_as(index)));
-            typed_call!(crate::ai::FAMILY, 0x0098_23c0, crate::ai::combat_decisions::load_combat_procedure(e, this.cast(), Ptr::new(slot), buffer); inline);
+            let slot = engine_core::typed_call!(
+                crate::pathing::FAMILY,
+                0x006a_7ad0,
+                crate::pathing::search::element(
+                    e,
+                    crate::word_as(background(this)),
+                    crate::word_as(index)
+                )
+            );
+            typed_call!(
+                crate::ai::FAMILY,
+                0x0098_23c0,
+                crate::ai::combat_decisions::load_combat_procedure(
+                    e,
+                    this.cast(),
+                    Ptr::new(slot),
+                    buffer
+                )
+            );
             index += 1;
         }
         e.mem.set_u8(has_plan, 0);
         load_bytes(e, buffer, has_plan, 1);
         if e.mem.u8(has_plan) != 0 {
-            let block = engine_core::typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt::crt_a::operator_new(e, 0x18u32)).addr();
+            let block = engine_core::typed_call!(
+                crate::crt::FAMILY,
+                0x0040_1000,
+                crate::crt::crt_a::operator_new(e, 0x18u32)
+            )
+            .addr();
             let plan = if block != 0 {
-                engine_core::typed_call!(super::FAMILY, 0x0099_3d60, super::lifecycle::clear_field_4(e, crate::word_as(block), crate::word_as(this))).addr()
+                engine_core::typed_call!(
+                    super::FAMILY,
+                    0x0099_3d60,
+                    super::lifecycle::clear_field_4(e, crate::word_as(block), crate::word_as(this))
+                )
+                .addr()
             } else {
                 0
             };
@@ -3577,7 +3671,10 @@ pub fn load_combat_controller(e: &mut Engine, this: Ptr<CombatController>, buffe
         load_bytes(e, buffer, action_byte, 1);
         let action = e.mem.i8(action_byte) as i32;
         if action != -1 {
-            let action = {let parameters=args![action]; e.inline_helper().call(0x0098_2070,&parameters).u32()};
+            let action = {
+                let parameters = args![action];
+                e.inline_helper().call(0x0098_2070, &parameters).u32()
+            };
             e.set(this, CombatController::pCurrentAction, Ptr::new(action));
         }
     });
@@ -3834,18 +3931,24 @@ pub fn check_explosion(
     let (x, y, z) = (e.mem.u32(p), e.mem.u32(p + 4), e.mem.u32(p + 8));
     let (own, same_group, other) = e.with_stack(0x10, |e, counts| {
         let c = counts.addr();
-        typed_call!(crate::ai::FAMILY, 0x0099_2ba0, crate::ai::combat_decisions::count_nearby_actors(e,
-            this,
-            x,
-            y,
-            z,
-            f32::from_bits(x87_quiet_bits(reach)),
-            f32::from_bits(x87_quiet_bits(height.to_bits())),
-            actor,
-            Ptr::new(c),
-            Ptr::new(c + 4),
-            Ptr::new(c + 8),
-            Ptr::new(c + 0xc)); inline);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0099_2ba0,
+            crate::ai::combat_decisions::count_nearby_actors(
+                e,
+                this,
+                x,
+                y,
+                z,
+                f32::from_bits(x87_quiet_bits(reach)),
+                f32::from_bits(x87_quiet_bits(height.to_bits())),
+                actor,
+                Ptr::new(c),
+                Ptr::new(c + 4),
+                Ptr::new(c + 8),
+                Ptr::new(c + 0xc)
+            )
+        );
         (e.mem.u32(c), e.mem.u32(c + 4), e.mem.u32(c + 0xc))
     });
     let reaction: Ptr = Ptr::new(engine_core::typed_call!(
@@ -4521,7 +4624,7 @@ pub fn find_available_cover(
         engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_3100, crate::pathing::pathfind_cover::set_cover_location(e, crate::word_as(request), crate::word_as(cover)));
         engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_61e0, crate::pathing::pathfind_cover_objects::set_avoid_node_array(e, crate::word_as(request), crate::word_as(flags)));
         engine_core::typed_call!(crate::interface::FAMILY, 0x0070_5b10, crate::interface::interface_cpp_p2::fn_00705b10(e, crate::word_as(request), crate::word_as(kind)));
-        let found = typed_call!(crate::ai::FAMILY, 0x0099_d480, crate::ai::combat_decisions::choose_cover_candidate(e, request, f32::from_bits(x87_quiet_bits(search_radius)), 0); inline);
+        let found = typed_call!(crate::ai::FAMILY, 0x0099_d480, crate::ai::combat_decisions::choose_cover_candidate(e, request, f32::from_bits(x87_quiet_bits(search_radius)), 0));
         e.mem.set_u8(local(0x131), u8::from(found));
         if found {
             let result = engine_core::typed_call!(crate::sky::FAMILY, 0x0063_77e0, crate::sky::precipitation::member_at_c8(e, crate::word_as(request))).addr();
@@ -6683,7 +6786,11 @@ pub fn update_spectator_package(e: &mut Engine, this: Ptr, actor: Ptr) {
         index = index.wrapping_add(1);
     }
     if changed {
-        typed_call!(crate::ai::FAMILY, 0x009f_76e0, crate::ai::combat_decisions::center_spectator_event(e, this); inline);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x009f_76e0,
+            crate::ai::combat_decisions::center_spectator_event(e, this)
+        );
     }
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -6764,7 +6871,15 @@ pub fn spectator_package_save_game(e: &mut Engine, this: Ptr, buffer: Ptr) {
     let mut index = 0u32;
     while index < count {
         let threat = spectator_threat_at(e, this, index);
-        typed_call!(crate::ai::FAMILY, 0x009f_70b0, crate::ai::combat_decisions::spectator_threat_info_save_game(e, Ptr::new(threat), buffer); inline);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x009f_70b0,
+            crate::ai::combat_decisions::spectator_threat_info_save_game(
+                e,
+                Ptr::new(threat),
+                buffer
+            )
+        );
         index = index.wrapping_add(1);
     }
 }
@@ -6828,7 +6943,15 @@ pub fn spectator_package_load_game(e: &mut Engine, this: Ptr, buffer: Ptr) {
     let mut index = 0u32;
     while index < count {
         let threat = spectator_threat_at(e, this, index);
-        typed_call!(crate::ai::FAMILY, 0x009f_7170, crate::ai::combat_decisions::spectator_threat_info_load_game(e, Ptr::new(threat), buffer); inline);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x009f_7170,
+            crate::ai::combat_decisions::spectator_threat_info_load_game(
+                e,
+                Ptr::new(threat),
+                buffer
+            )
+        );
         index = index.wrapping_add(1);
     }
 }

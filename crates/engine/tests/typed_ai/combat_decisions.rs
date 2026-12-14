@@ -98,6 +98,7 @@ const LIST_REMOVE: u32 = 0x0090_5330;
 const LIST_REMOVE_HEAD: u32 = 0x0063_f7b0;
 const LOADED_FORM: u32 = 0x004f_d3c0;
 const LOAD_BYTES: u32 = 0x0086_4980;
+const LOAD_FORM_ID: u32 = 0x0086_48a0;
 const LOAD_FORM_ID_INTO: u32 = 0x0086_48e0;
 const LOAD_NUMERIC_ID: u32 = 0x0048_4d40;
 const LOAD_VARIABLE_SIZED_VALUE: u32 = 0x0086_4a60;
@@ -509,6 +510,9 @@ const WORD_AT_1C_GETTER: u32 = 0x0044_1110;
 const ZERO: u32 = 0x0101_2060;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const DECISION_CALLS: &[u32] = &[
+    0x0041_6870,
+    0x0098_1450,
+    0x0097_f390,
     0x0061_a2d0,
     0x006f_2290,
     0x0086_2110,
@@ -3241,6 +3245,7 @@ fn prepare_new_load_restores_the_conversation(e: &mut Engine) -> Vec<u32> {
     let this: Ptr = Ptr::new(e.mem.alloc(0xd0));
     let buffer = n026_object(e, 0x0a10_0000, &[(0, word(3))]);
     quiet(e, &[0x0067_98c0, LOAD_FORM_ID_INTO, 0x0083_c330]);
+    e.register_double(LOAD_FORM_ID, |_, _| word(0x21));
     e.register_double(LOAD_FORM_ID_INTO, |_, _| word(0x21));
     e.register_double(FORM_FOR_ID, |_, a| (a[0] + 1).into_ret());
     e.register_double(RT_DYNAMIC_CAST, |_, a| (a[0] + 1).into_ret());
@@ -4638,7 +4643,6 @@ fn decision_notify_actor_detected() {
         combat_decisions::notify_actor_detected(Ptr<CombatController>, Ptr)
     ))
     .goes_by_address(DECISION_CALLS)
-    .translation_calls_plainly(&[0x0097_f4d0, 0x0098_0550])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4830,7 +4834,7 @@ fn decision_modifier_list_load_game() {
         combat_decisions::modifier_list_load_game(Ptr<ModifierList>)
     ))
     .goes_by_address(DECISION_CALLS)
-    .translation_calls_plainly(&[0x0093_7380, 0x0093_75b0])
+    .translation_calls_plainly(&[0x0093_75b0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4860,7 +4864,6 @@ fn decision_current_process_package() {
         combat_decisions::current_process_package(Ptr<CombatController>)
     ))
     .goes_by_address(DECISION_CALLS)
-    .translation_calls_plainly(&[0x0098_0ae0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -4911,7 +4914,6 @@ fn decision_combat_controller_stop_combat() {
         combat_decisions::combat_controller_stop_combat(Ptr<CombatController>, Ptr) -> bool
     ))
     .goes_by_address(DECISION_CALLS)
-    .translation_calls_plainly(&[0x0098_0550])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4946,7 +4948,6 @@ fn decision_store_modifier_slot() {
         combat_decisions::store_modifier_slot(Ptr<ModifierList>, i8, u32)
     ))
     .goes_by_address(DECISION_CALLS)
-    .translation_calls_plainly(&[0x0093_7d70])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -4968,7 +4969,7 @@ fn decision_spectator_package_load_game() {
         combat_decisions::spectator_package_load_game(Ptr, Ptr)
     ))
     .goes_by_address(DECISION_CALLS)
-    .translation_calls_plainly(&[0x009f_7170, 0x009f_8b30])
+    .translation_calls_plainly(&[0x009f_8b30])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_spectator_save_load_and_init(e, 1))
@@ -4983,7 +4984,6 @@ fn decision_spectator_package_save_game() {
         combat_decisions::spectator_package_save_game(Ptr, Ptr)
     ))
     .goes_by_address(DECISION_CALLS)
-    .translation_calls_plainly(&[0x009f_70b0])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_spectator_save_load_and_init(e, 0))
@@ -5156,7 +5156,7 @@ fn decision_check_explosion() {
         entry!(0x0099_2720, combat_decisions::check_explosion(Ptr, Ptr, Ptr, Ptr, f32) -> bool),
     )
     .goes_by_address(DECISION_CALLS)
-    .translation_calls_plainly(&[0x0099_2ba0, 0x0099_3a80])
+    .translation_calls_plainly(&[0x0099_3a80])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
@@ -5263,7 +5263,6 @@ fn decision_set_combat_target() {
         combat_decisions::set_combat_target(Ptr<CombatController>, Ptr)
     ))
     .goes_by_address(DECISION_CALLS)
-    .translation_calls_plainly(&[0x0097_f8c0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5284,7 +5283,7 @@ fn decision_load_combat_controller() {
         combat_decisions::load_combat_controller(Ptr<CombatController>, Ptr)
     ))
     .goes_by_address(DECISION_CALLS)
-    .translation_calls_plainly(&[0x0098_2070, 0x0098_23c0])
+    .translation_calls_plainly(&[0x0098_2070])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5321,7 +5320,7 @@ fn decision_update_spectator_package() {
         combat_decisions::update_spectator_package(Ptr, Ptr)
     ))
     .goes_by_address(DECISION_CALLS)
-    .translation_calls_plainly(&[0x009f_76e0, 0x009f_8330])
+    .translation_calls_plainly(&[0x009f_8330])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -5346,13 +5345,7 @@ fn decision_find_available_cover() {
         ) -> bool
     ))
     .goes_by_address(DECISION_CALLS)
-    .translation_calls_plainly(&[
-        0x0099_cb00,
-        0x0099_cc60,
-        0x0099_d310,
-        0x0099_d480,
-        0x0099_e010,
-    ])
+    .translation_calls_plainly(&[0x0099_cb00, 0x0099_cc60, 0x0099_d310, 0x0099_e010])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5497,7 +5490,6 @@ fn decision_load_combat_state() {
     ))
     .goes_by_address(DECISION_CALLS)
     .translation_calls_plainly(&[
-        0x006f_2290,
         0x009a_2c60,
         0x009a_2ea0,
         0x009a_3050,
@@ -5568,7 +5560,6 @@ fn decision_update_combat_controller() {
         combat_decisions::update_combat_controller(Ptr<CombatController>)
     ))
     .goes_by_address(DECISION_CALLS)
-    .translation_calls_plainly(&[0x0097_f390, 0x0098_0360, 0x0098_0550])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
