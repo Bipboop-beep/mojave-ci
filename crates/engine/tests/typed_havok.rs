@@ -9691,6 +9691,7 @@ fn havok_step_multithreaded() {
         hkpworld_e::step_multithreaded(Ptr, u32, u32, f32) -> u32
     ))
     .hk()
+    .translation_calls_plainly(&[0x00d0_44f0])
     .inputs(&[
         Input::Of(&[0, 0x55]),
         Input::Of(&[0, 1, 2]),

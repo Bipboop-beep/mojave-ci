@@ -600,7 +600,6 @@ fn deletion_from_00d67930() {
     .run()
     .assert_same();
     Diff::new(entry!(0x00db_c640,deletion::hkdataobjectnative_deleting_destructor(Ptr,u8) -> Ptr))
-        .family(&HAVOK)
         .with_delete(0, Base::DataWorld)
         .run()
         .assert_same();
@@ -954,12 +953,10 @@ fn deletion_from_00e05970() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00e2_f210,deletion::hkresourcehandle_deleting_destructor_1(Ptr,u8) -> Ptr))
-        .family(&HAVOK)
         .with_delete(0, Base::ResourceHandle)
         .run()
         .assert_same();
     Diff::new(entry!(0x00e2_f240,deletion::hkresourcehandle_deleting_destructor_2(Ptr,u8) -> Ptr))
-        .family(&HAVOK)
         .with_delete(0, Base::ResourceContainer)
         .run()
         .assert_same();

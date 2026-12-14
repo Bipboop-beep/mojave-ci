@@ -268,6 +268,8 @@ const PATCH_CALLS: &[u32] = &[
     0x00d0_5190,
     0x00d0_56a0,
     0x00d0_56d0,
+    0x00d0_57a0,
+    0x00d0_57f0,
     0x00d0_5840,
     0x00d0_5b50,
     0x00d4_6d40,
@@ -510,7 +512,7 @@ fn resolver(w: &mut World) -> u32 {
             ..Ret::default()
         }
     });
-    object(&mut w.e, &[(0, FIND_OBJECT_SLOT)])
+    object(w.e, &[(0, FIND_OBJECT_SLOT)])
 }
 
 fn object(e: &mut Engine, slots: &[(u32, u32)]) -> u32 {
@@ -1593,6 +1595,7 @@ fn install_class_names(e: &mut Engine) {
     e.register_double(UTILITY_CLASS_GET_NAME, |_, a| answer(a[0] + 0x5000));
 }
 
+#[allow(clippy::too_many_arguments)]
 fn array_native(
     e: &mut Engine,
     world: u32,
@@ -1941,7 +1944,7 @@ fn resolving_handle(w: &mut World, own: u32, links: [[u32; 4]; 2]) -> u32 {
         Ret::default()
     });
     object(
-        &mut w.e,
+        w.e,
         &[
             (0x18, GET_OBJECT_SLOT),
             (0x28, REMOVE_LINK_SLOT),
@@ -2160,27 +2163,27 @@ fn prepare_initialize_job_type_fills_a_job_type_entry(e: &mut Engine) -> Vec<u32
 }
 
 fn prepare_collectors_walk_the_container_tree(e: &mut Engine, stage: u32) -> Vec<u32> {
-    let mut w = world(e);
+    let w = world(e);
 
     w.e.register_double(0x0900_0020, find_container_double);
     w.e.register_double(0x0900_0021, find_resource_double);
     let slots = [(0x34, 0x0900_0020), (0x20, 0x0900_0021)];
-    let c1 = object(&mut w.e, &slots);
-    let c2 = object(&mut w.e, &slots);
-    let root = object(&mut w.e, &slots);
-    let kids = pointers(&mut w.e, &[c1, c2], 2);
-    let none = pointers(&mut w.e, &[], 1);
+    let c1 = object(w.e, &slots);
+    let c2 = object(w.e, &slots);
+    let root = object(w.e, &slots);
+    let kids = pointers(w.e, &[c1, c2], 2);
+    let none = pointers(w.e, &[], 1);
     w.e.mem.set_u32(root + 0x30, kids);
     w.e.mem.set_u32(c1 + 0x30, none);
     w.e.mem.set_u32(c2 + 0x30, none);
-    let resources = pointers(&mut w.e, &[0xe1, 0xe2], 2);
-    let r1 = pointers(&mut w.e, &[0xe3], 1);
-    let empty = pointers(&mut w.e, &[], 1);
+    let resources = pointers(w.e, &[0xe1, 0xe2], 2);
+    let r1 = pointers(w.e, &[0xe3], 1);
+    let empty = pointers(w.e, &[], 1);
     w.e.mem.set_u32(root + 0x38, resources);
     w.e.mem.set_u32(c1 + 0x38, r1);
     w.e.mem.set_u32(c2 + 0x38, empty);
 
-    let array = pointers(&mut w.e, &[], 8);
+    let array = pointers(w.e, &[], 8);
     if stage == 0 {
         return args![root, array].to_vec();
     }
@@ -2191,7 +2194,7 @@ fn prepare_collectors_walk_the_container_tree(e: &mut Engine, stage: u32) -> Vec
         .map(|i| w.e.mem.u32(list + 4 * i))
         .collect();
 
-    let array = pointers(&mut w.e, &[], 8);
+    let array = pointers(w.e, &[], 8);
     if stage == 1 {
         return args![root, array].to_vec();
     }
@@ -2202,7 +2205,7 @@ fn prepare_collectors_walk_the_container_tree(e: &mut Engine, stage: u32) -> Vec
         .map(|i| w.e.mem.u32(list + 4 * i))
         .collect();
 
-    let full = pointers(&mut w.e, &[7], 1);
+    let full = pointers(w.e, &[7], 1);
     args![c1, full].to_vec()
 }
 
@@ -2229,7 +2232,7 @@ fn prepare_add_job_queue_locked_puts_the_job_on_the_front_or_back_and_wakes_its_
 }
 
 fn prepare_clear_and_remove_external_links(e: &mut Engine, stage: u32) -> Vec<u32> {
-    let mut w = world(e);
+    let w = world(e);
     w.e.register_double(UTILITY_STRING_COMPARE, |e, a| {
         let (x, y) = (e.mem.cstr(a[0]), e.mem.cstr(a[1]));
         Ret {
@@ -2241,7 +2244,7 @@ fn prepare_clear_and_remove_external_links(e: &mut Engine, stage: u32) -> Vec<u3
     let data = w.e.mem.alloc(0x18);
     let names: Vec<u32> = [&b"one"[..], b"two", b"three"]
         .iter()
-        .map(|n| text(&mut w.e, n))
+        .map(|n| text(w.e, n))
         .collect();
     for (i, name) in names.iter().enumerate() {
         w.e.mem.set_u32(data + 8 * i as u32, *name | 1);
@@ -2250,7 +2253,7 @@ fn prepare_clear_and_remove_external_links(e: &mut Engine, stage: u32) -> Vec<u3
     w.e.mem.set_u32(this + 0x10, data);
     w.e.mem.set_u32(this + 0x14, 3);
 
-    let one = text(&mut w.e, b"one");
+    let one = text(w.e, b"one");
     if stage == 0 {
         return args![this, one].to_vec();
     }
@@ -2258,14 +2261,14 @@ fn prepare_clear_and_remove_external_links(e: &mut Engine, stage: u32) -> Vec<u3
     w.e.call(0x00e2_e430, &args![this, one]);
 
     w.log.borrow_mut().clear();
-    let unknown = text(&mut w.e, b"zzz");
+    let unknown = text(w.e, b"zzz");
     if stage == 1 {
         return args![this, unknown].to_vec();
     }
 
     w.e.call(0x00e2_e430, &args![this, unknown]);
 
-    let two = text(&mut w.e, b"two");
+    let two = text(w.e, b"two");
     if stage == 2 {
         return args![this, two].to_vec();
     }
@@ -2422,7 +2425,7 @@ fn prepare_the_small_map_resizes_by_the_requested_count(e: &mut Engine, stage: u
 
     e.call(0x00dc_3600, &args![map, blocks, 0x40u32, 1u32, 5u32]);
     e.mem.set_u32(map + 4, 0x8000_0001);
-    let _ = calls(&e, ALLOCATOR_BLOCKS + 8).len();
+    let _ = calls(e, ALLOCATOR_BLOCKS + 8).len();
     if stage == 2 {
         return args![map, blocks, 16i32].to_vec();
     }
@@ -2514,7 +2517,7 @@ fn prepare_finish_add_and_get_next_job_adds_the_job_then_finds_one(e: &mut Engin
 }
 
 fn prepare_container_try_to_resolve_links_visits_every_resource(e: &mut Engine) -> Vec<u32> {
-    let mut w = world(e);
+    let w = world(e);
     w.e.register_double(0x0900_0020, find_container_double);
     w.e.register_double(0x0900_0021, find_resource_double);
     w.e.register_double(RESOLVE_SLOT, {
@@ -2524,11 +2527,11 @@ fn prepare_container_try_to_resolve_links_visits_every_resource(e: &mut Engine) 
             Ret::default()
         }
     });
-    let root = object(&mut w.e, &[(0x34, 0x0900_0020), (0x20, 0x0900_0021)]);
-    let first = object(&mut w.e, &[(0x34, RESOLVE_SLOT)]);
-    let second = object(&mut w.e, &[(0x34, RESOLVE_SLOT)]);
-    let none = pointers(&mut w.e, &[], 1);
-    let resources = pointers(&mut w.e, &[first, second], 2);
+    let root = object(w.e, &[(0x34, 0x0900_0020), (0x20, 0x0900_0021)]);
+    let first = object(w.e, &[(0x34, RESOLVE_SLOT)]);
+    let second = object(w.e, &[(0x34, RESOLVE_SLOT)]);
+    let none = pointers(w.e, &[], 1);
+    let resources = pointers(w.e, &[first, second], 2);
     w.e.mem.set_u32(root + 0x30, none);
     w.e.mem.set_u32(root + 0x38, resources);
     args![root, 0x5555u32].to_vec()
@@ -2569,9 +2572,9 @@ fn prepare_uid_from_class_version_destructor_frees_the_interned_strings(
 }
 
 fn prepare_destroy_resource_and_container_remove_one_entry(e: &mut Engine, stage: u32) -> Vec<u32> {
-    let mut w = world(e);
+    let w = world(e);
     let this = w.e.mem.alloc(0x40);
-    let resources = pointers(&mut w.e, &[0x1000, 0x2000, 0x3000], 4);
+    let resources = pointers(w.e, &[0x1000, 0x2000, 0x3000], 4);
     w.e.mem.set_u32(this + 0x10, w.e.mem.u32(resources));
     w.e.mem.set_u32(this + 0x14, 3);
     if stage == 0 {
@@ -2589,7 +2592,7 @@ fn prepare_destroy_resource_and_container_remove_one_entry(e: &mut Engine, stage
     w.e.call(0x00e2_e670, &args![this, 0x9000u32]);
 
     w.log.borrow_mut().clear();
-    let containers = pointers(&mut w.e, &[0xa000, 0xb000, 0xc000], 4);
+    let containers = pointers(w.e, &[0xa000, 0xb000, 0xc000], 4);
     w.e.mem.set_u32(this + 0x1c, w.e.mem.u32(containers));
     w.e.mem.set_u32(this + 0x20, 3);
     args![this, 0xa000u32].to_vec()
@@ -2629,7 +2632,7 @@ fn prepare_try_to_resolve_links_stores_targets_and_stops_at_its_own_object(
     e: &mut Engine,
 ) -> Vec<u32> {
     let mut w = world(e);
-    install_class_doubles(&mut w.e);
+    install_class_doubles(w.e);
     let base_class = w.e.mem.alloc(8);
     let derived_class = w.e.mem.alloc(8);
     w.e.mem.set_u32(derived_class + 4, base_class);
@@ -2638,7 +2641,7 @@ fn prepare_try_to_resolve_links_stores_targets_and_stops_at_its_own_object(
     let mut cells = Vec::new();
     for name in [&b"first"[..], b"second"] {
         let member = w.e.mem.alloc(8);
-        let name = text(&mut w.e, name);
+        let name = text(w.e, name);
         w.e.mem.set_u32(member, name);
         w.e.mem.set_u32(member + 4, base_class);
         let cell = w.e.mem.alloc(8);
@@ -2670,15 +2673,15 @@ fn prepare_try_to_resolve_links_stores_targets_and_stops_at_its_own_object(
 
 fn prepare_try_to_resolve_links_reports_a_class_mismatch_and_goes_on(e: &mut Engine) -> Vec<u32> {
     let mut w = world(e);
-    install_class_doubles(&mut w.e);
+    install_class_doubles(w.e);
     let member_class = w.e.mem.alloc(8);
     let other_class = w.e.mem.alloc(8);
-    let name_a = text(&mut w.e, b"MemberClass");
-    let name_b = text(&mut w.e, b"OtherClass");
+    let name_a = text(w.e, b"MemberClass");
+    let name_b = text(w.e, b"OtherClass");
     w.e.mem.set_u32(member_class, name_a);
     w.e.mem.set_u32(other_class, name_b);
     let member = w.e.mem.alloc(8);
-    let member_name = text(&mut w.e, b"m");
+    let member_name = text(w.e, b"m");
     w.e.mem.set_u32(member, member_name);
     w.e.mem.set_u32(member + 4, member_class);
     let cell = w.e.mem.alloc(8);
@@ -2870,12 +2873,12 @@ fn prepare_create_container_returns_an_existing_one_or_makes_a_new_one(
     e: &mut Engine,
     stage: u32,
 ) -> Vec<u32> {
-    let mut w = world(e);
+    let w = world(e);
     w.e.register_double(FIND_CONTAINER_SLOT, |e, a| Ret {
         eax: e.mem.u32(a[0] + 0x30) * u32::from(a[1] == 0x77),
         ..Ret::default()
     });
-    let this = object(&mut w.e, &[(0x34, FIND_CONTAINER_SLOT)]);
+    let this = object(w.e, &[(0x34, FIND_CONTAINER_SLOT)]);
     w.e.mem.set_u32(this + 0x30, 0x4321);
     if stage == 0 {
         return args![this, 0x77u32].to_vec();
@@ -2995,7 +2998,7 @@ fn prepare_the_data_type_comes_from_the_member_type_and_subtype(
 }
 
 fn prepare_container_constructors_and_destructor(e: &mut Engine) -> Vec<u32> {
-    let mut w = world(e);
+    let w = world(e);
     let this = w.e.mem.alloc(0x40);
     w.e.call(0x00e2_eb70, &args![this, 0x4242u32]);
 
@@ -3003,7 +3006,7 @@ fn prepare_container_constructors_and_destructor(e: &mut Engine) -> Vec<u32> {
     let other = w.e.mem.alloc(0x40);
     let child_a = w.e.mem.alloc(0x20);
     let child_b = w.e.mem.alloc(0x20);
-    let children = pointers(&mut w.e, &[child_a, child_b], 2);
+    let children = pointers(w.e, &[child_a, child_b], 2);
     w.e.mem.set_u32(other + 0x1c, w.e.mem.u32(children));
     w.e.mem.set_u32(other + 0x20, 2);
     w.e.call(0x00e2_ebc0, &args![other, 0x9999u32]);
@@ -3012,11 +3015,11 @@ fn prepare_container_constructors_and_destructor(e: &mut Engine) -> Vec<u32> {
     w.e.call(0x00e2_ebc0, &args![other, 0u32]);
 
     w.log.borrow_mut().clear();
-    let resources = pointers(&mut w.e, &[0x5000, 0], 2);
+    let resources = pointers(w.e, &[0x5000, 0], 2);
     w.e.mem.set_u32(this + 0x10, w.e.mem.u32(resources));
     w.e.mem.set_u32(this + 0x14, 2);
     w.e.mem.set_u32(this + 0x18, 2);
-    let kids = pointers(&mut w.e, &[0x6000], 1);
+    let kids = pointers(w.e, &[0x6000], 1);
     w.e.mem.set_u32(this + 0x1c, w.e.mem.u32(kids));
     w.e.mem.set_u32(this + 0x20, 1);
     w.e.mem.set_u32(this + 0x24, 1);
@@ -3490,16 +3493,16 @@ fn prepare_member_records_get_the_destination_classes_the_source_members_have(
 }
 
 fn prepare_parent_to_moves_a_container_between_parents(e: &mut Engine) -> Vec<u32> {
-    let mut w = world(e);
+    let w = world(e);
     w.e.register_double(GET_PARENT_SLOT, |e, a| Ret {
         eax: e.mem.u32(a[0] + 0xc),
         ..Ret::default()
     });
     let slots = [(0x24, GET_PARENT_SLOT)];
-    let me = object(&mut w.e, &slots);
-    let old_parent = object(&mut w.e, &slots);
-    let new_parent = object(&mut w.e, &slots);
-    let old_children = pointers(&mut w.e, &[0x7000, me, 0x8000], 4);
+    let me = object(w.e, &slots);
+    let old_parent = object(w.e, &slots);
+    let new_parent = object(w.e, &slots);
+    let old_children = pointers(w.e, &[0x7000, me, 0x8000], 4);
     w.e.mem
         .set_u32(old_parent + 0x1c, w.e.mem.u32(old_children));
     w.e.mem.set_u32(old_parent + 0x20, 3);
@@ -3508,18 +3511,18 @@ fn prepare_parent_to_moves_a_container_between_parents(e: &mut Engine) -> Vec<u3
 }
 
 fn prepare_parent_to_refuses_a_circular_dependency(e: &mut Engine) -> Vec<u32> {
-    let mut w = world(e);
+    let w = world(e);
     w.e.register_double(GET_PARENT_SLOT, |e, a| Ret {
         eax: e.mem.u32(a[0] + 0xc),
         ..Ret::default()
     });
     let slots = [(0x24, GET_PARENT_SLOT)];
-    let me = object(&mut w.e, &slots);
-    let child = object(&mut w.e, &slots);
+    let me = object(w.e, &slots);
+    let child = object(w.e, &slots);
 
     w.e.mem.set_u32(child + 0xc, me);
-    let me_name = text(&mut w.e, b"me");
-    let child_name = text(&mut w.e, b"child");
+    let me_name = text(w.e, b"me");
+    let child_name = text(w.e, b"child");
     w.e.mem.set_u32(me + 8, me_name);
     w.e.mem.set_u32(child + 8, child_name);
     args![me, child].to_vec()
@@ -3542,7 +3545,7 @@ fn prepare_the_constructor_builds_the_rings_hooks_and_queues(e: &mut Engine) -> 
 }
 
 fn prepare_external_links_split_the_path_at_dots(e: &mut Engine) -> Vec<u32> {
-    let mut w = world(e);
+    let w = world(e);
 
     let outer = w.e.mem.alloc(0x10);
     let inner_class = w.e.mem.alloc(0x10);
@@ -3605,14 +3608,14 @@ fn prepare_external_links_split_the_path_at_dots(e: &mut Engine) -> Vec<u32> {
     let paths = [&b"inner.value"[..], b"plain", b"missing.x"];
     let targets = [&b"t0"[..], b"t1", b"t2"];
     for i in 0..3 {
-        let path = text(&mut w.e, paths[i]);
-        let target = text(&mut w.e, targets[i]);
+        let path = text(w.e, paths[i]);
+        let target = text(w.e, targets[i]);
         w.e.mem.set_u32(data + 8 * i as u32, path | 1);
         w.e.mem.set_u32(data + 8 * i as u32 + 4, target | 1);
     }
     w.e.mem.set_u32(this + 0x10, data);
     w.e.mem.set_u32(this + 0x14, 3);
-    let out = pointers(&mut w.e, &[], 4);
+    let out = pointers(w.e, &[], 4);
     let out_data = w.e.mem.alloc(0x40);
     w.e.mem.set_u32(out, out_data);
     w.e.mem.set_u32(out + 4, 9);
@@ -3965,7 +3968,7 @@ fn prepare_a_missing_class_is_defined_parent_first_with_the_classes_its_members_
     let _ = f.e.call(0x00dc_5440, &args![w.cloner, names[1]]).u32();
 
     let _ = w.destination_class(&mut f, names[2], vec![]);
-    let _ = calls(&f.e, SOURCE_FIND_SLOT).len();
+    let _ = calls(f.e, SOURCE_FIND_SLOT).len();
     args![w.cloner, names[2]].to_vec()
 }
 
