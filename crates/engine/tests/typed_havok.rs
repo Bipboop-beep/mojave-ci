@@ -9704,10 +9704,11 @@ fn havok_step_multithreaded() {
         e.mem.set_u32(KNOBS + 4, c.word(2));
         e.register(0x00d0_22b0, knob_slot);
         e.register(0x00d0_3290, knob_slot_second);
-        e.register(0x00d0_5190, |e, a| {
-            log(e, 0x5190, a[0]);
-            ret(1)
-        });
+        let queue = e.mem.alloc(0x1b0);
+        let shared = e.mem.alloc(0x170);
+        e.mem.set_u32(queue + 0x18, shared);
+        e.mem.set_u8(queue + 0x90, 0xff);
+        e.mem.set_u32(0x0126_87c8, 0);
         let world = hk_world(e);
         e.mem.set_u32(world + 0x50, 0);
         let tree = match c.word(1) {
@@ -9720,7 +9721,7 @@ fn havok_step_multithreaded() {
         let simulation = object(e, 0x40, &[], &[0x66]);
         e.mem.set_u32(world + W_SIMULATION, simulation);
         let listener = object(e, 0x40, &[], &[0x88]);
-        vec![world, 0x0bad_0006, listener, eight(c, 3, 0)]
+        vec![world, queue, listener, eight(c, 3, 0)]
     })
     .run()
     .assert_same();

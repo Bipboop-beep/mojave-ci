@@ -1747,12 +1747,12 @@ pub fn copier_fill_native_members(
                                             ARRAY_VALUE_AS_OBJECT,
                                             &args![element, f + OBJECT_TEMP],
                                         );
-                                        result = copier_fill_native_members(
-                                            e,
-                                            this,
-                                            native,
-                                            converted.ptr(),
-                                        );
+                                        result = e
+                                            .call(
+                                                0x00dc_2d60,
+                                                &args![this, native, converted.u32()],
+                                            )
+                                            .u32();
                                         e.call(DATA_OBJECT_DESTRUCT, &args![f + OBJECT_TEMP]);
                                         offset = offset.wrapping_add(object_size as u32);
                                         index += 1;
