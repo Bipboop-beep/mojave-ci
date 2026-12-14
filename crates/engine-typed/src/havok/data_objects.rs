@@ -1,4 +1,9 @@
 //! Havok data dictionary, monitor trees and MOPP command assembly.
+use super::height_field_bv_tree::allocator as router_allocator;
+use super::height_field_bv_tree::allocator as assembler_router_allocator;
+use super::height_field_bv_tree::allocator as heap_allocator;
+use super::hkdataobjectdict_b::array_push_word;
+use super::hkdataobjectdict_e::release_object_if_set;
 use engine_core::prelude::*;
 use engine_core::x87::rsqrt_estimate;
 
@@ -152,8 +157,6 @@ const SNPRINTF: u32 = 0x00cb_0f60;
 const SORT_COMPARE: u32 = 0x00e1_0740;
 const SPLIT_LANE_FILL: u32 = 0x0101_1d78;
 const START_TIME: u32 = 0x40;
-const STREAM_PUT_CHAR: u32 = 0x00cc_01a0;
-const STRING_DUP: u32 = 0x00cb_1410;
 const STRING_MAP_FIND_ITERATOR: u32 = 0x00d8_7580;
 const STRING_MAP_GET_ITERATOR: u32 = 0x00d8_7410;
 const STRING_MAP_GET_NEXT: u32 = 0x00d8_7480;
@@ -325,15 +328,6 @@ fn array_push_slot(e: &mut Engine, array: u32) -> u32 {
     slot
 }
 
-pub fn array_push_word(e: &mut Engine, array: u32, value: u32) {
-    array_grow_if_full(e, array, 4);
-    let size = e.mem.u32(array + 4);
-    let data = e.mem.u32(array);
-    e.mem
-        .set_u32(data.wrapping_add(size.wrapping_mul(4)), value);
-    e.mem.set_u32(array + 4, size.wrapping_add(1));
-}
-
 fn array_push_word_from(e: &mut Engine, array: u32, source: u32) {
     let allocator = assembler_router_allocator(e);
     if e.mem.u32(array + 4) == e.mem.u32(array + 8) & 0x3fff_ffff {
@@ -385,15 +379,6 @@ pub fn array_reserve(e: &mut Engine, array: u32, wanted: i32, element_size: u32)
             )
         );
     }
-}
-
-fn assembler_router_allocator(e: &mut Engine) -> u32 {
-    let router = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    e.mem.u32(router + 0x10)
 }
 
 fn build_root_info(e: &mut Engine, info: Ptr, node: Ptr, origin: Ptr) {
@@ -541,15 +526,6 @@ fn generator_used(e: &Engine, this: u32) -> u32 {
     e.mem.u32(generator + 0xc)
 }
 
-fn heap_allocator(e: &mut Engine) -> u32 {
-    let router = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    e.mem.u32(router + 0x10)
-}
-
 fn indent_deeper(e: &mut Engine, array: u32) {
     let data = e.mem.u32(array);
     let size = e.mem.u32(array + 4);
@@ -587,7 +563,12 @@ pub fn intern_string(e: &mut Engine, map: u32, name: u32) -> u32 {
         .call(STRING_MAP_GET_WITH_DEFAULT, &args![map, name, 0u32])
         .u32();
     if interned == 0 {
-        interned = e.call(STRING_DUP, &args![name]).u32();
+        interned = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cb_1410,
+            crate::havok::entity_simulation::hk_string_str_dup(e, crate::word_as(name))
+        ))
+        .u32();
         e.call(STRING_MAP_INSERT, &args![map, interned, interned]);
     }
     interned
@@ -721,7 +702,15 @@ fn push_words(e: &mut Engine, array: u32, words: [u32; 3]) {
 }
 
 fn put_char(e: &mut Engine, stream: u32, character: u32) {
-    e.call(STREAM_PUT_CHAR, &args![stream, character]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cc_01a0,
+        crate::havok::entity_simulation::hk_ostream_shl_ov2(
+            e,
+            crate::word_as(stream),
+            crate::word_as(character)
+        )
+    );
 }
 
 fn put_spaces(e: &mut Engine, stream: u32, count: i32) {
@@ -779,12 +768,6 @@ pub fn release_object(e: &mut Engine, object: u32) {
     }
 }
 
-pub fn release_object_if_set(e: &mut Engine, object: u32) {
-    if object != 0 {
-        release_object(e, object);
-    }
-}
-
 fn reserve_at_least(e: &mut Engine, allocator: u32, array: u32, wanted: u32, element: u32) {
     let capacity = e.mem.u32(array + 8) & CAPACITY_MASK;
     if (capacity as i32) < wanted as i32 {
@@ -822,15 +805,6 @@ fn reserve_one_more(e: &mut Engine, allocator: u32, array: u32, element: u32) {
             )
         );
     }
-}
-
-pub fn router_allocator(e: &mut Engine) -> u32 {
-    let router = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    e.mem.u32(router + 0x10)
 }
 
 fn significant_bits(mut value: u32) -> i32 {
@@ -2373,7 +2347,7 @@ pub fn hk_data_object_dict_assign_ov3(
         let copy = if text == 0 {
             0
         } else {
-            e.call(STRING_DUP, &args![text]).u32()
+            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1410, crate::havok::entity_simulation::hk_string_str_dup(e, crate::word_as(text)))).u32()
         };
         let slot = object_dict_value_slot(e, this, access.addr());
         e.mem.set_u32(slot, copy);

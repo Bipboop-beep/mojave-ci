@@ -20,9 +20,7 @@ const STRING_MAP_GET_WITH_DEFAULT: u32 = 0x00d8_7800;
 const DATA_CLASS_GET_NAME: u32 = 0x00db_a680;
 /// The object tracker's rename method (`0x00dc_8f20`) and its teardown (`0x00dc_7750`).
 const TRACKER_RENAME: u32 = 0x00dc_8f20;
-const TRACKER_TEARDOWN: u32 = 0x00dc_7750;
 /// `StructArrayImplementation::_findOrAdd`.
-const FIND_OR_ADD: u32 = 0x00dc_b5d0;
 /// `hkDataWorldDict::tracker` (`+8`) and the tracker's interned names map (`+0x4c`).
 const WORLD_TRACKER: u32 = 0x08;
 const TRACKER_INTERNED_NAMES: u32 = 0x4c;
@@ -125,7 +123,11 @@ pub fn hk_data_world_dict_destruct(e: &mut Engine, this: Ptr) {
     let tracker = e.mem.u32(this.addr().wrapping_add(WORLD_TRACKER));
     e.mem.set_u32(this.addr(), 0x010d_7510);
     if tracker != 0 {
-        e.call(TRACKER_TEARDOWN, &args![tracker]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00dc_7750,
+            crate::havok::data_objects::release_reference_tracker(e, crate::word_as(tracker))
+        );
         let allocator = router_allocator(e);
         e.vcall(allocator, 8, &args![tracker, 0x88u32]);
     }
@@ -219,7 +221,16 @@ pub fn struct_array_object_assign_ov7(
     _unused_3: u32,
 ) {
     let array = e.mem.u32(this.wrapping_add(0xc));
-    let found = e.call(FIND_OR_ADD, &args![array, name]).i32();
+    let found = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00dc_b5d0,
+        crate::havok::data_objects::struct_array_implementation_find_or_add(
+            e,
+            crate::word_as(array),
+            crate::word_as(name)
+        )
+    ))
+    .i32();
     let array = e.mem.u32(this.wrapping_add(0xc));
     let records = e.mem.u32(array.wrapping_add(0xc));
     let implementation = e.mem.u32(

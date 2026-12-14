@@ -181,7 +181,17 @@ fn object_dict_value_slot(e: &Engine, this: Ptr<HkDataObjectDict>, access: u32) 
 /// `0x10`), then the word at the value slot of the record it names.
 pub fn hk_data_object_dict_as_array(e: &mut Engine, this: Ptr<HkDataObjectDict>, name: u32) -> u32 {
     e.with_stack(8, |e, access| {
-        e.call(0x00dc_ba40, &args![this, access.addr(), name, 0x10u32]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00dc_ba40,
+            crate::havok::data_objects::hk_data_object_dict_read_access(
+                e,
+                crate::word_as(this),
+                crate::word_as(access.addr()),
+                crate::word_as(name),
+                crate::word_as(0x10u32)
+            )
+        );
         let slot = object_dict_value_slot(e, this, access.addr());
         e.mem.u32(slot)
     })

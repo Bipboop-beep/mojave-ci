@@ -258,7 +258,7 @@ pub fn draw_number(e: &mut Engine, image: u32, number: i32, width: u32) {
     let mut at = image;
     loop {
         let digit = (number / divisor) % 10;
-        fn_00e0c1c0(e, digit as u32, width, at);
+        e.call(0x00e0_c1c0, &args![digit as u32, width, at]);
         divisor /= 10;
         at = at.wrapping_add(0x1c);
         if divisor < 1 {
@@ -476,7 +476,10 @@ pub fn fn_00e0c700(e: &mut Engine, node: Ptr, index: u32, scale: f32) {
     let mut at = 0u32;
     while (at as i32) < child_count(e, node) {
         let child = child_at(e, node, at);
-        fn_00e0c700(e, Ptr::new(child), index, x87_quiet(scale));
+        e.call(
+            0x00e0_c700,
+            &args![Ptr::<()>::new(child), index, x87_quiet(scale)],
+        );
         at += 1;
     }
 }
@@ -505,13 +508,17 @@ pub fn hk_monitor_stream_analyzer_find_max_timer_name_indent(
     let mut at = 0u32;
     while (at as i32) < child_count(e, node) {
         let child = child_at(e, node, at);
-        let answer = hk_monitor_stream_analyzer_find_max_timer_name_indent(
-            e,
-            Ptr::new(child),
-            depth.wrapping_add(1),
-            width,
-            only_open,
-        );
+        let answer = e
+            .call(
+                0x00e0_c860,
+                &args![
+                    Ptr::<()>::new(child),
+                    depth.wrapping_add(1),
+                    width,
+                    only_open
+                ],
+            )
+            .i32();
         if answer > best {
             best = answer;
         }
@@ -612,12 +619,14 @@ pub fn hk_write_rec(e: &mut Engine, stream: u32, node: Ptr, depth: u32, scale: f
     let mut at = 0u32;
     while (at as i32) < child_count(e, node) {
         let child = child_at(e, node, at);
-        hk_write_rec(
-            e,
-            stream,
-            Ptr::new(child),
-            depth.wrapping_add(1),
-            x87_quiet(scale),
+        e.call(
+            0x00e0_c8e0,
+            &args![
+                stream,
+                Ptr::<()>::new(child),
+                depth.wrapping_add(1),
+                x87_quiet(scale)
+            ],
         );
         at += 1;
     }
@@ -695,7 +704,9 @@ pub fn fn_00e0cc40(e: &mut Engine, fallback: u32, start: u32, time: f64, index: 
         candidate = fallback;
     }
     while candidate != 0 {
-        let deeper = fn_00e10820(e, candidate, quiet_f64(time), index);
+        let deeper = e
+            .call(0x00e1_0820, &args![candidate, quiet_f64(time), index])
+            .u32();
         if deeper == 0 {
             break;
         }
@@ -976,13 +987,15 @@ pub fn fn_00e0d180(
             let count = e.mem.u16(child + COUNTS + 2 * source_index);
             e.mem.set_u32(target + 4 * dest_index, x87_store32(sum));
             e.mem.set_u16(target + COUNTS + 2 * dest_index, count);
-            fn_00e0d180(
-                e,
-                target,
-                child,
-                dest_index as i32,
-                source_index,
-                x87_quiet(scale),
+            e.call(
+                0x00e0_d180,
+                &args![
+                    target,
+                    child,
+                    dest_index as i32,
+                    source_index,
+                    x87_quiet(scale)
+                ],
             );
             let children = child_count(e, source);
             if (index as i32) < children - 1 {
@@ -1043,7 +1056,7 @@ pub fn fn_00e0d880(e: &mut Engine, dest: u32, source: u32) {
             e.mem
                 .set_u16(target + COUNTS + 2 * slot, count.wrapping_add(added));
         }
-        fn_00e0d880(e, target, child);
+        e.call(0x00e0_d880, &args![target, child]);
         at += 1;
     }
 }
@@ -1253,7 +1266,9 @@ pub fn output_stats_for_frame(
     let mut previous = 0u32;
     while limit_end > cursor {
         let query = x87_add(cursor, x87_m32(time.to_bits()));
-        let node = fn_00e0cc40(e, root, previous, query, index);
+        let node = e
+            .call(0x00e0_cc40, &args![root, previous, query, index])
+            .u32();
         previous = node;
         if node != 0 {
             let allocator = heap_allocator(e);
@@ -1312,14 +1327,16 @@ pub fn get_node_sampled_at_tick(
             } else {
                 e.mem.u32(selector + 8)
             };
-            output_stats_for_frame(
-                e,
-                count,
-                root,
-                local,
-                x87_quiet(start),
-                x87_quiet(f32::from_bits(step)),
-                index,
+            e.call(
+                0x00e0_cec0,
+                &args![
+                    count,
+                    root,
+                    local,
+                    x87_quiet(start),
+                    x87_quiet(f32::from_bits(step)),
+                    index
+                ],
             );
             if (sample as i32) < e.mem.i32(local + 4) {
                 let data = e.mem.u32(local);
@@ -1384,9 +1401,9 @@ pub fn hk_monitor_stream_analyzer_make_statistics_tree_for_multiple_frames(
                 .u32(root + CHILDREN)
                 .wrapping_add(index.wrapping_mul(4));
             let first_word = e.mem.u32(record);
-            let tree = hk_monitor_stream_analyzer_make_statistics_tree_for_single_frame(
-                e, begin, end, record, first_word, flag,
-            );
+            let tree = e
+                .call(0x00e0_e630, &args![begin, end, record, first_word, flag])
+                .u32();
             offset = offset.wrapping_add(0x24);
             e.mem.set_u32(slot, tree);
             index += 1;
@@ -1420,24 +1437,12 @@ pub fn fn_00e0f5e0(e: &mut Engine, this: Ptr, a: u32, b: u32) {
         reserve_at_least(e, allocator, array, frames, 4);
         e.mem.set_u32(array + 4, frames);
         for index in 0..frames as i32 {
-            let data = hk_monitor_stream_analyzer_make_statistics_tree_for_multiple_frames(
-                e,
-                this,
-                index as u32,
-                0,
-            );
+            let data = e.call(0x00e0_ee00, &args![this, index as u32, 0]).u32();
             let slots = e.mem.u32(array);
             e.mem
                 .set_u32(slots.wrapping_add((index as u32).wrapping_mul(4)), data);
         }
-        hk_monitor_stream_analyzer_write_statistics_details_to_tga(
-            e,
-            Ptr::new(array),
-            a,
-            this,
-            b,
-            0,
-        );
+        e.call(0x00e0_e470, &args![Ptr::<()>::new(array), a, this, b, 0]);
         for index in 0..frames as i32 {
             let slots = e.mem.u32(array);
             let tree = e
@@ -1542,9 +1547,7 @@ pub fn hk_monitor_stream_analyzer_write_statistics(e: &mut Engine, this: Ptr, a:
         e.mem.set_u32(array + 8, NOT_OWNED);
         let mut index = 0u32;
         while (index as i32) < e.mem.i32(analyzer + 4) {
-            let tree = hk_monitor_stream_analyzer_make_statistics_tree_for_multiple_frames(
-                e, this, index, 0,
-            );
+            let tree = e.call(0x00e0_ee00, &args![this, index, 0]).u32();
             let allocator = heap_allocator(e);
             push_word(e, allocator, array, tree);
             index += 1;
@@ -1643,7 +1646,8 @@ pub fn hk_monitor_stream_analyzer_write_raw_statistics(e: &mut Engine, this: Ptr
     let analyzer = this.addr();
     e.with_stack(0xc, |e, array| {
         let array = array.addr();
-        indenter_indenter(e, Ptr::new(array));
+        e.call(0x00e1_08b0, &args![Ptr::<()>::new(array)])
+            .ptr::<()>();
         let first = e.mem.u32(analyzer);
         let frames = e.mem.u32(first + 4);
         let (threads, spus) = (e.mem.u32(analyzer + 0x18), e.mem.u32(analyzer + 0x1c));
@@ -1908,7 +1912,7 @@ pub fn hk_build_size_per_name(e: &mut Engine, node: Ptr, map: u32) {
     if child_count(e, node) > 0 {
         loop {
             let child = child_at(e, node, index);
-            hk_build_size_per_name(e, Ptr::new(child), map);
+            e.call(0x00e0_f880, &args![Ptr::<()>::new(child), map]);
             let child_name = e.mem.u32(child + NODE_NAME);
             let target = match find_node_by_name(e, entry + 0x64, child_name) {
                 Some(found) => found,
@@ -1974,7 +1978,7 @@ pub fn print_statistics_by_type(e: &mut Engine, stream: u32, node: Ptr, threshol
         e.mem.set_u32(array + 8, NOT_OWNED);
         let leftover = e.mem.u32(scratch);
         e.call(SIZE_MAP_NEW, &args![map, leftover]);
-        hk_build_size_per_name(e, node, map);
+        e.call(0x00e0_f880, &args![node, map]);
         let entries = e.mem.u32(map + 4);
         let router = e.call(MEMORY_ROUTER, &args![]).u32();
         let allocator = e.mem.u32(router + 0xc);
@@ -2220,14 +2224,9 @@ pub fn hk_monitor_stream_analyzer_show_combined_thread_summary_rec(
             let mut index = 0u32;
             while (index as i32) < child_count(e, node) {
                 let child = child_at(e, node, index);
-                hk_monitor_stream_analyzer_show_combined_thread_summary_rec(
-                    e,
-                    stream,
-                    child,
-                    depth.wrapping_add(1),
-                    threads,
-                    spus,
-                    config,
+                e.call(
+                    0x00e0_d2c0,
+                    &args![stream, child, depth.wrapping_add(1), threads, spus, config],
                 );
                 index += 1;
             }
@@ -2256,13 +2255,12 @@ pub fn hk_monitor_stream_analyzer_show_combined_thread_summary_for_single_frame(
 ) {
     let width = e.mem.u32(config + 8);
     let only_open = e.mem.u8(config + 0x10);
-    let indent = hk_monitor_stream_analyzer_find_max_timer_name_indent(
-        e,
-        Ptr::new(node),
-        0,
-        width,
-        only_open,
-    );
+    let indent = e
+        .call(
+            0x00e0_c860,
+            &args![Ptr::<()>::new(node), 0, width, only_open],
+        )
+        .i32();
     e.mem.set_u32(config, indent as u32);
     e.with_stack(0x18, |e, block| {
         let block = block.addr();
@@ -2301,9 +2299,7 @@ pub fn hk_monitor_stream_analyzer_show_combined_thread_summary_for_single_frame(
         let data = e.mem.u32(array);
         e.call(STREAM_PUT_STRING, &args![stream, data]);
         e.call(PRINTF, &args![stream, 0x0109_5188u32]);
-        hk_monitor_stream_analyzer_show_combined_thread_summary_rec(
-            e, stream, node, 0, threads, spus, config,
-        );
+        e.call(0x00e0_d2c0, &args![stream, node, 0, threads, spus, config]);
         close_text(e, text, array);
     });
 }
@@ -2596,14 +2592,16 @@ pub fn draw_statistics(
             } else {
                 e.mem.u32(selector + 8)
             };
-            output_stats_for_frame(
-                e,
-                width as u32,
-                tree,
-                array,
-                x87_quiet(start),
-                x87_quiet(f32::from_bits(step)),
-                index,
+            e.call(
+                0x00e0_cec0,
+                &args![
+                    width as u32,
+                    tree,
+                    array,
+                    x87_quiet(start),
+                    x87_quiet(f32::from_bits(step)),
+                    index
+                ],
             );
             let sampled = e.mem.i32(array + 4);
             let mut column = 0i32;
@@ -2780,7 +2778,7 @@ pub fn hk_monitor_stream_analyzer_write_statistics_details_to_texture(
                     let at = image.wrapping_add(
                         (row.wrapping_sub(strip).wrapping_mul(width) as u32).wrapping_mul(4),
                     );
-                    draw_number(e, at, frame, width as u32);
+                    e.call(0x00e0_c210, &args![at, frame, width as u32]);
                 }
                 let mut thread = 0i32;
                 let mut offset = 0u32;
@@ -2805,19 +2803,21 @@ pub fn hk_monitor_stream_analyzer_write_statistics_details_to_texture(
                             .wrapping_add((thread as u32).wrapping_mul(4)),
                     );
                     let records = e.mem.u32(e.mem.u32(analyzer).wrapping_add(offset));
-                    draw_statistics(
-                        e,
-                        records,
-                        frame as u32,
-                        tree + CHILDREN,
-                        out,
-                        rows,
-                        names,
-                        width as u32,
-                        inner,
-                        f32::from_bits(total),
-                        f32::from_bits(start),
-                        map,
+                    e.call(
+                        0x00e0_daf0,
+                        &args![
+                            records,
+                            frame as u32,
+                            tree + CHILDREN,
+                            out,
+                            rows,
+                            names,
+                            width as u32,
+                            inner,
+                            f32::from_bits(total),
+                            f32::from_bits(start),
+                            map
+                        ],
                     );
                     offset = offset.wrapping_add(0xc);
                     thread += 1;
@@ -2957,14 +2957,9 @@ pub fn hk_monitor_stream_analyzer_write_statistics_details_to_tga(
         let (image_slot, height_slot) = (locals.addr(), locals.addr() + 4);
         e.mem.set_u32(image_slot, 0);
         e.mem.set_u32(height_slot, 0);
-        hk_monitor_stream_analyzer_write_statistics_details_to_texture(
-            e,
-            trees,
-            layout,
-            analyzer,
-            image_slot,
-            height_slot,
-            limit_out,
+        e.call(
+            0x00e0_e0c0,
+            &args![trees, layout, analyzer, image_slot, height_slot, limit_out],
         );
         let image = e.mem.u32(image_slot);
         if image != 0 {
@@ -3113,12 +3108,14 @@ pub fn hk_monitor_stream_analyzer_make_statistics_tree_for_single_frame(
                             break 'commands;
                         }
                     }
-                    hk_monitor_stream_analyzer_node_set_timers(
-                        e,
-                        Ptr::new(node),
-                        Ptr::new(record),
-                        Ptr::new(top),
-                        Ptr::new(at),
+                    e.call(
+                        0x00e0_c5e0,
+                        &args![
+                            Ptr::<()>::new(node),
+                            Ptr::<()>::new(record),
+                            Ptr::<()>::new(top),
+                            Ptr::<()>::new(at)
+                        ],
                     );
                     node = e.mem.u32(node + 0x48);
                     pop_timer(e, stack_a, stack_b);
@@ -3156,12 +3153,14 @@ pub fn hk_monitor_stream_analyzer_make_statistics_tree_for_single_frame(
                         break 'commands;
                     }
                     let top = top_record(e, stack_b);
-                    hk_monitor_stream_analyzer_node_set_timers(
-                        e,
-                        Ptr::new(node),
-                        Ptr::new(record),
-                        Ptr::new(top),
-                        Ptr::new(at),
+                    e.call(
+                        0x00e0_c5e0,
+                        &args![
+                            Ptr::<()>::new(node),
+                            Ptr::<()>::new(record),
+                            Ptr::<()>::new(top),
+                            Ptr::<()>::new(at)
+                        ],
                     );
                     node = e.mem.u32(node + 0x48);
                     node = create_new_node(e, node, word + 2, 0, search);
@@ -3179,22 +3178,26 @@ pub fn hk_monitor_stream_analyzer_make_statistics_tree_for_single_frame(
                     if e.mem.u8(e.mem.u32(top)) != b'S' {
                         break 'commands;
                     }
-                    hk_monitor_stream_analyzer_node_set_timers(
-                        e,
-                        Ptr::new(node),
-                        Ptr::new(record),
-                        Ptr::new(top),
-                        Ptr::new(at),
+                    e.call(
+                        0x00e0_c5e0,
+                        &args![
+                            Ptr::<()>::new(node),
+                            Ptr::<()>::new(record),
+                            Ptr::<()>::new(top),
+                            Ptr::<()>::new(at)
+                        ],
                     );
                     node = e.mem.u32(node + 0x48);
                     pop_timer(e, stack_a, stack_b);
                     let top = top_record(e, stack_b);
-                    hk_monitor_stream_analyzer_node_set_timers(
-                        e,
-                        Ptr::new(node),
-                        Ptr::new(record),
-                        Ptr::new(top),
-                        Ptr::new(at),
+                    e.call(
+                        0x00e0_c5e0,
+                        &args![
+                            Ptr::<()>::new(node),
+                            Ptr::<()>::new(record),
+                            Ptr::<()>::new(top),
+                            Ptr::<()>::new(at)
+                        ],
                     );
                     node = e.mem.u32(node + 0x48);
                     pop_timer(e, stack_a, stack_b);
@@ -3313,7 +3316,7 @@ pub fn hk_monitor_stream_analyzer_write_statistics_details(
             loop {
                 let data = e.mem.u32(root_children);
                 let frame_node = e.mem.u32(data.wrapping_add(index.wrapping_mul(4)));
-                fn_00e0d880(e, node, frame_node);
+                e.call(0x00e0_d880, &args![node, frame_node]);
                 index += 1;
                 if (index as i32) >= e.mem.i32(root_children + 4) {
                     break;
@@ -3350,7 +3353,7 @@ pub fn hk_monitor_stream_analyzer_write_statistics_details(
                 e.call(PRINTF, &args![stream, format]);
             }
             let scale = x87_quiet(f32::from_bits(e.mem.u32(scalar)));
-            hk_write_rec(e, stream, Ptr::new(node), 0, scale);
+            e.call(0x00e0_c8e0, &args![stream, Ptr::<()>::new(node), 0, scale]);
         }
         hk_monitor_stream_analyzer_node_destructor(e, Ptr::new(node));
         if flags & 2 != 0 {
@@ -3506,7 +3509,7 @@ pub fn hk_monitor_stream_analyzer_write_statistics_details(
                                     let slots = e.mem.u32(local);
                                     let dest =
                                         e.mem.u32(slots.wrapping_add(thread.wrapping_mul(4)));
-                                    fn_00e0d880(e, dest, source);
+                                    e.call(0x00e0_d880, &args![dest, source]);
                                 }
                                 thread += 1;
                                 if (thread as i32) >= e.mem.i32(trees + 4) {
@@ -3543,13 +3546,14 @@ pub fn hk_monitor_stream_analyzer_write_statistics_details(
                             }
                         }
                         let first = e.mem.u32(e.mem.u32(local));
-                        hk_monitor_stream_analyzer_show_combined_thread_summary_for_single_frame(
-                            e, first, threads, spus, stream, config,
-                        );
+                        e.call(0x00e0_d640, &args![first, threads, spus, stream, config]);
                         if e.mem.u32(ratio_slot) != 0 {
                             let first = e.mem.u32(e.mem.u32(local));
                             let threshold = x87_quiet(f32::from_bits(e.mem.u32(BY_TYPE_THRESHOLD)));
-                            print_statistics_by_type(e, stream, Ptr::new(first), threshold);
+                            e.call(
+                                0x00e0_fc50,
+                                &args![stream, Ptr::<()>::new(first), threshold],
+                            );
                         }
                         let mut index = 0u32;
                         if e.mem.i32(trees + 4) > 0 {
@@ -3615,7 +3619,7 @@ pub fn hk_monitor_stream_analyzer_write_statistics_details(
                                             .u32(tree + CHILDREN)
                                             .wrapping_add(frame_index.wrapping_mul(4)),
                                     );
-                                    fn_00e0d880(e, node, source);
+                                    e.call(0x00e0_d880, &args![node, source]);
                                     e.call(PRINTF, &args![stream, 0x0101_2648u32]);
                                     e.call(PRINTF, &args![stream, 0x010e_aba4u32]);
                                     e.call(
@@ -3631,15 +3635,16 @@ pub fn hk_monitor_stream_analyzer_write_statistics_details(
                                         ) + NODE_NAME,
                                     );
                                     e.call(PRINTF, &args![stream, 0x010c_e5ccu32, frame_name]);
-                                    hk_write_rec(e, stream, Ptr::new(node), 0, 1.0);
+                                    e.call(
+                                        0x00e0_c8e0,
+                                        &args![stream, Ptr::<()>::new(node), 0, 1.0],
+                                    );
                                     if flags & 8 != 0 {
                                         let threshold =
                                             x87_quiet(f32::from_bits(e.mem.u32(BY_TYPE_THRESHOLD)));
-                                        print_statistics_by_type(
-                                            e,
-                                            stream,
-                                            Ptr::new(node),
-                                            threshold,
+                                        e.call(
+                                            0x00e0_fc50,
+                                            &args![stream, Ptr::<()>::new(node), threshold],
                                         );
                                     }
                                     hk_monitor_stream_analyzer_node_destructor(e, Ptr::new(node));
@@ -3701,7 +3706,10 @@ pub fn hk_monitor_stream_analyzer_write_statistics_details(
                                         .u32(tree + CHILDREN)
                                         .wrapping_add(frame_index.wrapping_mul(4)),
                                 );
-                                hk_write_rec(e, stream, Ptr::new(frame_node), 0, 1.0);
+                                e.call(
+                                    0x00e0_c8e0,
+                                    &args![stream, Ptr::<()>::new(frame_node), 0, 1.0],
+                                );
                             }
                             let shifted = e.mem.u32(scalar);
                             e.mem.set_u32(scalar, shifted.wrapping_add(1));

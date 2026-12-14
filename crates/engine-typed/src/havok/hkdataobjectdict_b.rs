@@ -30,7 +30,7 @@ fn array_grow_if_full(e: &mut Engine, array: u32, element_size: i32) {
 }
 
 /// `hkArray<void*>::pushBack` as the exe inlines it.
-fn array_push_word(e: &mut Engine, array: u32, value: u32) {
+pub(crate) fn array_push_word(e: &mut Engine, array: u32, value: u32) {
     array_grow_if_full(e, array, 4);
     let size = e.mem.u32(array + 4);
     let data = e.mem.u32(array);

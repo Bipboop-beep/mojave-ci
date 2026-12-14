@@ -6362,8 +6362,15 @@ pub fn hk_data_world_dict_construct(e: &mut Engine, this: Ptr) -> Ptr {
     let allocator = component_allocator(e);
     let block = e.vcall(allocator, SLOT, &args![ARGUMENT]).u32();
     let tracker_ptr = if block != 0 {
-        e.call(0x00dc_7fd0, &args![Ptr::<()>::new(block)])
-            .ptr::<()>()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00dc_7fd0,
+            crate::havok::data_objects::initialize_reference_tracker(
+                e,
+                crate::word_as(Ptr::<()>::new(block))
+            )
+        ))
+        .ptr::<()>()
     } else {
         Ptr::<()>::NULL
     };

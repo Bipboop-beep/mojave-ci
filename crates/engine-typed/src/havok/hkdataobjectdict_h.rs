@@ -19,8 +19,6 @@ const STRING_MAP_GET_WITH_DEFAULT: u32 = 0x00d8_7800;
 
 const STRING_MAP_INSERT: u32 = 0x00d8_74d0;
 /// `hkDataObjectDict::_writeAccess` and `_readAccess`.
-const WRITE_ACCESS: u32 = 0x00dc_9710;
-const READ_ACCESS: u32 = 0x00dc_ba40;
 
 /// `hkArray::reserve` growth as the exe inlines it: when the capacity (without its flag bits) is
 /// below `wanted`, `hkArrayUtil::_reserve` gets the larger of `wanted` and twice the capacity.
@@ -123,7 +121,17 @@ pub fn hk_data_object_dict_assign(e: &mut Engine, this: Ptr, name: u32, object: 
         e.mem.set_u32(object.wrapping_add(8), count);
     }
     e.with_stack(8, |e, access| {
-        e.call(WRITE_ACCESS, &args![this, access.addr(), name, 8u32]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00dc_9710,
+            crate::havok::data_objects::hk_data_object_dict_write_access(
+                e,
+                crate::word_as(this),
+                crate::word_as(access.addr()),
+                crate::word_as(name),
+                crate::word_as(8u32)
+            )
+        );
         let index = e.mem.u32(access.addr().wrapping_add(4));
         let records = e.mem.u32(this.addr().wrapping_add(0x10));
         let slot = (index << 4).wrapping_add(records) + 8;
@@ -217,7 +225,17 @@ pub fn struct_array_object_get_member_value(
 /// the value slot of the record it names; any other type gives 0.
 pub fn hk_data_object_dict_as_int(e: &mut Engine, this: Ptr, name: u32) -> u64 {
     e.with_stack(8, |e, access| {
-        e.call(READ_ACCESS, &args![this, access.addr(), name, 0u32]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00dc_ba40,
+            crate::havok::data_objects::hk_data_object_dict_read_access(
+                e,
+                crate::word_as(this),
+                crate::word_as(access.addr()),
+                crate::word_as(name),
+                crate::word_as(0u32)
+            )
+        );
         let info = e.mem.u32(access.addr());
         let member_type = e.mem.u32(info.wrapping_add(0x10));
         if member_type.wrapping_sub(1) <= 1 {

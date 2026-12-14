@@ -26,7 +26,6 @@ const MEM_SET: u32 = 0x00ec_61c0;
 /// `hkMapBase<unsigned long,unsigned long>::findKey` on the multi-map's index map.
 const POINTER_MAP_FIND_KEY: u32 = 0x00cb_18f0;
 /// `hkDataObjectDict::_writeAccess`.
-const WRITE_ACCESS: u32 = 0x00dc_9710;
 
 /// The tracker's interned-name map (`+0x4c`).
 const INTERNED_NAMES: u32 = 0x4c;
@@ -259,9 +258,16 @@ pub fn hk_data_object_dict_assign_ov2(e: &mut Engine, this: Ptr, name: u32, arra
     add_object_reference(e, array);
     let array_type = e.vcall(array, 4, &args![]).u32();
     e.with_stack(8, |e, access| {
-        e.call(
-            WRITE_ACCESS,
-            &args![this, access.addr(), name, array_type | 0x10],
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00dc_9710,
+            crate::havok::data_objects::hk_data_object_dict_write_access(
+                e,
+                crate::word_as(this),
+                crate::word_as(access.addr()),
+                crate::word_as(name),
+                crate::word_as(array_type | 0x10)
+            )
         );
         let slot = object_dict_value_slot(e, this.addr(), access.addr());
         e.mem.set_u32(slot, array);

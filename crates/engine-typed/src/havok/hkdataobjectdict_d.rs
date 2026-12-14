@@ -22,11 +22,9 @@ const STRING_MAP_GET_WITH_DEFAULT: u32 = 0x00d8_7800;
 const STRING_MAP_INSERT: u32 = 0x00d8_74d0;
 
 /// `ObjectTracker::findTrackedObjectsByBase` (`0x00dc_92d0`).
-const TRACKER_FIND_OBJECTS_BY_BASE: u32 = 0x00dc_92d0;
 /// `ObjectTracker::retractCastedObject` (`0x00dc_ab50`).
 const TRACKER_RETRACT_CASTED_OBJECT: u32 = 0x00dc_ab50;
 /// `hkDataObjectDict::_readAccess` (`0x00dc_ba40`).
-const OBJECT_DICT_READ_ACCESS: u32 = 0x00dc_ba40;
 
 /// The interned copy of `name` through the tracker's interned-name map (`+0x4c`): the copy already
 /// there, or a `strDup` of it inserted into the map. A null name stays null.
@@ -151,9 +149,17 @@ pub fn set_class_version(e: &mut Engine, _this: Ptr, class_handle: u32, version:
 pub fn find_objects_by_exact_class(e: &mut Engine, this: Ptr, class_name: u32, out: u32) {
     let tracker = e.mem.u32(this.addr().wrapping_add(8));
     e.mem.set_u32(out.wrapping_add(4), 0);
-    e.call(
-        TRACKER_FIND_OBJECTS_BY_BASE,
-        &args![tracker, class_name, 0u32, 1u32, out],
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00dc_92d0,
+        crate::havok::data_objects::object_tracker_find_tracked_objects_by_base(
+            e,
+            crate::word_as(tracker),
+            crate::word_as(class_name),
+            crate::word_as(0u32),
+            crate::word_as(1u32),
+            crate::word_as(out)
+        )
     );
 }
 
@@ -163,9 +169,17 @@ pub fn find_objects_by_exact_class(e: &mut Engine, this: Ptr, class_name: u32, o
 pub fn find_objects_by_base_class(e: &mut Engine, this: Ptr, class_name: u32, out: u32) {
     let tracker = e.mem.u32(this.addr().wrapping_add(8));
     e.mem.set_u32(out.wrapping_add(4), 0);
-    e.call(
-        TRACKER_FIND_OBJECTS_BY_BASE,
-        &args![tracker, class_name, 1u32, 1u32, out],
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00dc_92d0,
+        crate::havok::data_objects::object_tracker_find_tracked_objects_by_base(
+            e,
+            crate::word_as(tracker),
+            crate::word_as(class_name),
+            crate::word_as(1u32),
+            crate::word_as(1u32),
+            crate::word_as(out)
+        )
     );
 }
 
@@ -203,7 +217,17 @@ pub fn get_num_members(e: &mut Engine, this: Ptr) -> i32 {
 pub fn as_real(e: &mut Engine, this: Ptr, name: u32) -> f64 {
     e.with_stack(8, |e, access| {
         let access = access.addr();
-        e.call(OBJECT_DICT_READ_ACCESS, &args![this, access, name, 3u32]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00dc_ba40,
+            crate::havok::data_objects::hk_data_object_dict_read_access(
+                e,
+                crate::word_as(this),
+                crate::word_as(access),
+                crate::word_as(name),
+                crate::word_as(3u32)
+            )
+        );
         let index = e.mem.u32(access.wrapping_add(4));
         let records = e.mem.u32(this.addr().wrapping_add(0x10));
         let slot = (index << 4).wrapping_add(records) + 8;
