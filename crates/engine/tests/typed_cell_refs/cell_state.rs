@@ -7780,7 +7780,7 @@ fn state_tes_object_cell_load_3d() {
         cell_state::tes_object_cell_load_3d(Ptr<TESObjectCELL>) -> Ptr
     ))
     .goes_by_address(STATE_CALLS)
-    .translation_calls_plainly(&[0x0054_5cb0, 0x0054_6780])
+    .translation_calls_plainly(&[0x0054_6780])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {

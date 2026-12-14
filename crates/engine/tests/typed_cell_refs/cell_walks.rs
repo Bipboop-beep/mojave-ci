@@ -465,7 +465,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0043_b480, at::<0>);
     e.register(0x0043_b4a0, |e, a| ret(e.mem.u32(a[0] + 4 + 4 * a[1])));
     e.register(0x0056_f930, at::<0>);
-    e.register(0x0045_6630, at::<4>);
     e.register(0x0093_3840, at::<R_DIALOGUE>);
     e.register(0x00c6_c3d0, count::<SYNCHRONIZED>);
 }
@@ -1574,19 +1573,22 @@ fn marker_seeds_reach_every_branch() {
     assert_eq!(total[TAKEN as usize], total[PICKED_UP as usize]);
 }
 
-/// A scene node whose children are the seed's references' 3D: `{count, children...}`, each child
-/// `{reference, flag}`.
+/// A scene node whose children hold their reference and the real scene flags at +0x30.
 fn scene_node(e: &mut Engine, d: &mut Draw, w: &World) -> u32 {
     let refs: Vec<u32> = w.refs.iter().copied().filter(|r| *r != 0).collect();
     let node = junk(e, 4 + 4 * (refs.len() as u32 + 1));
     e.mem.set_u32(node, refs.len() as u32 + 1);
     for (i, r) in refs.iter().enumerate() {
-        let child = junk(e, 8);
+        const SCENE_FLAGS: u32 = 0x30;
+        const CELL_WORLD_FLAG: u32 = 0x0010_0000;
+        let child = junk(e, SCENE_FLAGS + 4);
         words(
             e,
             child,
             &[[*r, 0][usize::from(d.next(6) == 0)], d.next(4) / 3],
         );
+        e.mem
+            .set_u32(child + SCENE_FLAGS, e.mem.u32(child + 4) * CELL_WORLD_FLAG);
         e.mem.set_u32(node + 4 + 4 * i as u32, child);
     }
     e.mem.set_u32(node + 4 + 4 * refs.len() as u32, 0);

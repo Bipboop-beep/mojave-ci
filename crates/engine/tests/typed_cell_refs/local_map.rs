@@ -469,6 +469,7 @@ fn matrix(e: &mut Engine, at: u32, words: [u32; 9]) {
 /// The stand-ins of every picture test; with `parents`, those of the scene and culling families'
 /// functions that only the pictures' callers reach.
 fn stand_ins(e: &mut Engine, parents: bool) {
+    crate::locks::install(e);
     e.map(MAP, 0x1000);
     for page in PAGES {
         e.map(page, 0x1000);

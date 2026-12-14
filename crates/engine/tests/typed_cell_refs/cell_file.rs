@@ -1069,6 +1069,7 @@ fn unload_temp_data() {
         .goes_by_address(&[0x0084_9730, 0x0084_a700])
         .goes_by_address(&[0x0052_70b0, 0x0063_f7b0])
         .goes_by_address(&[0x0046_4f60, 0x0047_1c20])
+        .goes_by_address(&[0x0096_04f0, 0x0040_1170])
         .inputs(&[Input::Of(REF_SEEDS)])
         .setup(|e, case| vec![ref_world(e, case.word(0))])
         .run()

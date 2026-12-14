@@ -347,7 +347,6 @@ fn stand_ins(e: &mut Engine) {
     // The ragdoll controller's test (its first word), the node's test, the dialogue with the
     // player, the ragdoll update's ragdoll animation (its first call) and controller test, the
     // fade-in skip.
-    e.register(0x0045_6630, logged::<0x20>);
     // The interface's dialogue test (`IsInDialoguewithPlayer`'s first question; the process's
     // slot 0x2d8 its second).
     e.register(0x0070_50d0, logged::<0x21>);
@@ -612,7 +611,7 @@ fn seed_passes(e: &mut Engine, seed: u32, actors: &[u32]) {
         e.mem.set_u32(a + 0xac, ragdoll);
         let vt = e.mem.u32(a);
         if e.mem.u32(vt + VT_SLOTS + 0x1d0) != 0 {
-            let node = object(e, 0x20);
+            let node = object(e, 0x34);
             answer(e, node, 0x10, r.pick(&[0, 1, 1]));
             answer(e, a, 0x1d0, node);
         }
@@ -685,6 +684,18 @@ fn seed_passes(e: &mut Engine, seed: u32, actors: &[u32]) {
     e.mem.set_u8(TASKLET_BYTE, r.pick(&[0, 1]) as u8);
     for tag in [0x20, 0x21, 0x29, 0x2e, 0x2f, 0x30, 0x35, 0x38] {
         e.mem.set_u32(ANSWERS + 4 * tag, r.pick(&[0, 0, 1]));
+    }
+    for &a in actors.iter().filter(|&&a| a != 0) {
+        let vtable = e.mem.u32(a);
+        let node = e.mem.u32(vtable + VT_SLOTS + 0x1d0);
+        if node != 0 {
+            const SCENE_FLAGS: u32 = 0x30;
+            const CELL_WORLD_FLAG: u32 = 0x0010_0000;
+            e.mem.set_u32(
+                node + SCENE_FLAGS,
+                e.mem.u32(ANSWERS + 4 * 0x20) * CELL_WORLD_FLAG,
+            );
+        }
     }
     e.mem
         .set_u32(ANSWERS + 4 * 0x25, r.pick(&[0, 1500, 123_456]));

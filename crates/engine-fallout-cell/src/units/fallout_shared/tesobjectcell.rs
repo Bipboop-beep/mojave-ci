@@ -3666,7 +3666,7 @@ pub fn tes_object_cell_load_3d(e: &mut Engine, this: Ptr<TESObjectCELL>) -> Ptr 
         SCOPE_ENTER,
         &args![scope, 0x1au32, 1u32, SOURCE_FILE, 0xd84u32],
     );
-    let mut root = tes_object_cell_get_3d(e, this);
+    let mut root = e.call(0x0054_5cb0, &args![this]).ptr();
     if root.is_null() {
         e.call(CELL_SET_STATE, &args![this, 2u32]);
         e.set(this, TESObjectCELL::bCellDetached, false);

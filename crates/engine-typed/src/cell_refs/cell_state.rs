@@ -3861,9 +3861,11 @@ pub fn tes_object_cell_attach_multi_bound_nodes(e: &mut Engine, this: Ptr<TESObj
 pub fn tes_object_cell_load_3d(e: &mut Engine, this: Ptr<TESObjectCELL>) -> Ptr {
     let scope = Ptr::<()>::new(e.mem.alloc(4));
     engine_core::typed_call!(crate::scene::FAMILY, 0x0040_4eb0, crate::scene::helpers::scope_enter(e, crate::word_as(scope), 0x1au32, 1u8, crate::word_as(SOURCE_FILE), 0xd84u32); words scope, 0x1au32, 1u32, SOURCE_FILE, 0xd84u32);
-    let mut root = Ptr::new(
-        typed_call!(crate::multibound::FAMILY,0x0054_5cb0,crate::multibound::getters::cell_3d(e,this.cast()); inline),
-    );
+    let mut root = Ptr::new(typed_call!(
+        crate::multibound::FAMILY,
+        0x0054_5cb0,
+        crate::multibound::getters::cell_3d(e, this.cast())
+    ));
     if root.is_null() {
         e.call(CELL_SET_STATE, &args![this, 2u32]);
         e.set(this, TESObjectCELL::bCellDetached, false);
