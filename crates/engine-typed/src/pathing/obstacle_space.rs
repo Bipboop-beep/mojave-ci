@@ -407,7 +407,15 @@ pub fn prepare_obstacle(e: &mut Engine, data: u32) -> bool {
             0x0043_7c10,
             crate::cell_refs::methods::extradataobjects_construct_2(e, crate::word_as(aabb))
         );
-        typed_call!(crate::havok::FAMILY, 0x00c8_d390, crate::havok::ragdoll_motion::get_aabb_local(e, crate::word_as(rigid_body), Ptr::new(aabb)));
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_d390,
+            crate::havok::ragdoll_motion::get_aabb_local(
+                e,
+                crate::word_as(rigid_body),
+                Ptr::new(aabb)
+            )
+        );
         e.call(
             MATRIX_TO_EULER_ANGLES,
             &args![transform, at(0xbc), at(0xb8), at(0xb4)],

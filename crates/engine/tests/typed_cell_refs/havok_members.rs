@@ -8,7 +8,7 @@
 //! the allocator's slot, the world objects' slot 0x9c (answering a word from a seed), the base
 //! classes' constructors (each writes its own mark over the vtable word, as theirs do, so the
 //! derived vtable's store shows its order) and destructors, the rigid body's member constructor
-//! (its mark at +0x14) and `Init`, the vector copy and the byte store (doing their work) and the
+//! (its mark at +0x14), the vector copy and the byte store (doing their work) and the
 //! sized free.
 
 use super::{nothing, ret, CELL_REFS};
@@ -32,7 +32,6 @@ const TLS_GET_VALUE: u32 = 0x00fd_f044;
 const COPY_VECTOR4: u32 = 0x004a_3f10;
 
 const WORLD_OBJECT_BASE_NEW: u32 = 0x004b_5120;
-const RIGID_BODY_INIT: u32 = 0x00c8_d650;
 const FREE_SIZED: u32 = 0x00aa_1460;
 /// Where the stand-in slots are registered: `SLOT_FN + slot`.
 const SLOT_FN: u32 = 0x00ff_8000;
@@ -106,9 +105,7 @@ fn world(e: &mut Engine, seed: u32) {
         };
         e.mem.set_u32(IDENTITY_QUATERNION + i, value);
     }
-    for addr in [RIGID_BODY_INIT, FREE_SIZED] {
-        e.register(addr, nothing);
-    }
+    e.register(FREE_SIZED, nothing);
     e.register(WORLD_OBJECT_BASE_NEW, marks::<0x004b_5120>);
     e.register(COPY_VECTOR4, |e, a| {
         for i in (0..16).step_by(4) {
@@ -131,6 +128,62 @@ fn world_object(e: &mut Engine, answer: u32) -> u32 {
     e.mem.set_u32(object, vtable);
     e.mem.set_u32(object + ANSWER, answer);
     object
+}
+
+pub(super) const RIGID_BODY_INIT_CALLEES: &[u32] = &[0x00ca_8c90, 0x00ca_8420];
+pub(super) const RIGID_BODY_POST_INIT: u32 = 0x00ff_81bc;
+
+pub(super) fn install_rigid_body_init(e: &mut Engine) {
+    for (address, bits) in [
+        (0x0104_da4c, 0x3400_0000),
+        (0x0103_0ff4, 0x3e19_999a),
+        (0x0101_3974, 0x447a_0000),
+        (0x010c_608c, 0x3ffd_70a4),
+        (0x0101_7d00, 0x3a83_126f),
+        (0x0104_ffb8, 0xba83_126f),
+        (0x0101_1d78, 0),
+    ] {
+        e.map(address, 4);
+        e.mem.set_u32(address, bits);
+    }
+    for (address, bits) in [
+        (0x0101_8a90, 0x3fc9_9999_a000_0000),
+        (0x0101_7b70, 0x408f_4000_0000_0000),
+        (0x0102_e958, 0x3fff_d70a_4000_0000),
+    ] {
+        e.map(address, 8);
+        e.mem.set_u64(address, bits);
+    }
+    const SET_OBJECT: u32 = 0x00ff_818c;
+    const VTABLE: u32 = 0x0103_01b4;
+    for (slot, target) in [(0x8c, SET_OBJECT), (0xbc, RIGID_BODY_POST_INIT)] {
+        e.map(VTABLE + slot, 4);
+        e.mem.set_u32(VTABLE + slot, target);
+    }
+    e.register(SET_OBJECT, |e, a| {
+        e.mem.set_u32(a[0] + 8, a[1]);
+        Ret::default()
+    });
+    e.register(RIGID_BODY_POST_INIT, nothing);
+    e.register(0x00ca_8c90, |e, a| {
+        e.mem.set_u32(a[0] + 0x10, 0);
+        ret(a[0])
+    });
+    for address in [0x00ca_8420, 0x00c9_05b0, 0x00a2_9680] {
+        e.register(address, nothing);
+    }
+}
+
+fn rigid_body_init_world(e: &mut Engine) {
+    install_rigid_body_init(e);
+    let table = patterned(e, 0x20);
+    let allocator = patterned(e, 0x10);
+    e.mem
+        .set_u32(table + SLOT_ALLOCATE, SLOT_FN + SLOT_ALLOCATE);
+    e.mem.set_u32(allocator, table);
+    e.mem.set_u32(ROUTER + 0x10, allocator);
+    e.register(TLS_GET_VALUE, |_, _| ret(ROUTER));
+    e.register(SLOT_FN + SLOT_ALLOCATE, |e, a| ret(patterned(e, a[1])));
 }
 
 #[test]
@@ -304,11 +357,14 @@ fn havok_rigid_body_new() {
         havok_members::rigid_body_new(Ptr, Ptr) -> Ptr
     ))
     .family(&CELL_REFS)
+    .family(&havok::HAVOK)
+    .goes_by_address(RIGID_BODY_INIT_CALLEES)
     .goes_by_address(&[0x004e_e810])
     .goes_by_address(&[0x004b_5120])
     .inputs(&[Input::Of(SEEDS)])
     .setup(|e, case| {
         world(e, case.word(0));
+        rigid_body_init_world(e);
         vec![patterned(e, 0x1c), patterned(e, 0xe0)]
     })
     .run()
@@ -552,6 +608,7 @@ fn the_havok_seeds_reach_every_branch() {
     assert!(freed.iter().all(|&n| n > 0), "kept and freed: {freed:?}");
     let mut e = Engine::new_untyped_for_test();
     world(&mut e, 3);
+    rigid_body_init_world(&mut e);
     let object = patterned(&mut e, 0x1c);
     let cinfo = patterned(&mut e, 0xe0);
     e.call(0x0056_d380, &args![object, cinfo]);

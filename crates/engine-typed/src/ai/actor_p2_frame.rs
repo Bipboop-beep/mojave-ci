@@ -428,7 +428,11 @@ pub fn pick_count_override(e: &mut Engine) -> u8 {
 pub fn ragdoll_face_step(e: &mut Engine, this: Ptr, _unused: u32) {
     let actor = this.addr();
     let controller = e.mem.u32(actor.wrapping_add(RAGDOLL_CONTROLLER));
-    typed_call!(crate::havok::FAMILY, 0x00c7_d630, crate::havok::ragdoll_motion::do_ragdoll_anim(e, Ptr::new(controller), 1u32));
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c7_d630,
+        crate::havok::ragdoll_motion::do_ragdoll_anim(e, Ptr::new(controller), 1u32)
+    );
     let face = typed_call!(
         FAMILY,
         0x008a_dcb0,

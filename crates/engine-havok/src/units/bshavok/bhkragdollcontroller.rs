@@ -3454,7 +3454,10 @@ pub fn bhk_ragdoll_controller_init(e: &mut Engine, this: Ptr, node: u32, name: u
                 let skeleton = e.call(CONSTRUCT_SKELETON, &args![first, second]).u32();
                 e.mem.set_u32(share + 8, skeleton);
                 let skeleton_transform = e.mem.u32(skeleton + 0x24);
-                e.call(0x00c7_4dd0, &args![skeleton_transform, collision_node + 0x34]);
+                e.call(
+                    0x00c7_4dd0,
+                    &args![skeleton_transform, collision_node + 0x34],
+                );
                 let object = e.mem.u32(collision + 0x10);
                 let cast = if object == 0 {
                     0

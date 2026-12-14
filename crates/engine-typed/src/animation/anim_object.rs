@@ -2072,7 +2072,14 @@ pub fn start_group_ov2(e: &mut Engine, this: Ptr, sequence: Ptr, group: u16, slo
                     let ragdoll = e.mem.u32(reference_object + 0xac);
                     if typed_call!(FAMILY, 0x0049_55a0, ragdoll_byte(e, Ptr::new(ragdoll))) != 0 {
                         let ragdoll = e.mem.u32(reference_object + 0xac);
-                        typed_call!(crate::havok::FAMILY, 0x00c7_5b40, crate::havok::ragdoll_motion::convert_bone_transforms(e, Ptr::new(ragdoll)));
+                        typed_call!(
+                            crate::havok::FAMILY,
+                            0x00c7_5b40,
+                            crate::havok::ragdoll_motion::convert_bone_transforms(
+                                e,
+                                Ptr::new(ragdoll)
+                            )
+                        );
                     }
                 }
                 let manager = ni_pointer_get(e, a + Animation::sp_manager.off);

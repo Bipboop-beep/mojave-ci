@@ -1425,7 +1425,11 @@ fn hinge_and_test(
     } else {
         0
     };
-    typed_call!(crate::havok::FAMILY, 0x00c8_ef80, crate::havok::ragdoll_motion::add_act_con(e, crate::word_as(hit_body), constraint));
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_ef80,
+        crate::havok::ragdoll_motion::add_act_con(e, crate::word_as(hit_body), constraint)
+    );
     let cell = typed_call!(
         crate::ai_queries::FAMILY,
         0x008d_6f30,
@@ -1436,7 +1440,15 @@ fn hinge_and_test(
         0x0045_43c0,
         crate::game_update::cell_frame::cell_havok_world(e, crate::word_as(cell))
     );
-    typed_call!(crate::havok::FAMILY, 0x00c8_dac0, crate::havok::ragdoll_motion::add_act_con_to_world(e, crate::word_as(hit_body), crate::word_as(world)));
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_dac0,
+        crate::havok::ragdoll_motion::add_act_con_to_world(
+            e,
+            crate::word_as(hit_body),
+            crate::word_as(world)
+        )
+    );
 
     let cell = typed_call!(
         crate::ai_queries::FAMILY,
