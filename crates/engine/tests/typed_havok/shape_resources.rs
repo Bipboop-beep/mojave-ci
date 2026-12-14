@@ -134,6 +134,8 @@ const SHAPE_RTTI: u32 = 0x0126_867c;
 const SLOT_A: u32 = 0x0900_1000;
 const SLOT_B: u32 = 0x0900_1004;
 const SLOT_C: u32 = 0x0900_1008;
+// The sub-part record 00ccc080 builds at esp+0x44 and passes to slot 0x34; its last field is at +0x50.
+const MESH_PART_RECORD_SIZE: u32 = 0x54;
 const SPEED_FACTOR_DOUBLE: u32 = 0x0101_a6b0;
 const STATIC_ACCESSOR: u32 = 0x0065_3290;
 const STICK_DECAY_DOUBLE: u32 = 0x0106_b9e8;
@@ -1050,7 +1052,7 @@ fn strips_engine(e: &mut Engine) {
     });
 }
 
-fn init_doubles(e: &mut Engine, records: &Chunks, log: &SlotLog) {
+fn init_doubles(e: &mut Engine, log: &SlotLog) {
     e.map(HK_SHAPE_FLOAT, 4);
     e.mem.set_u32(HK_SHAPE_FLOAT, 0x3f00_0000);
     let vtable = e.mem.alloc(0x100);
@@ -1063,9 +1065,8 @@ fn init_doubles(e: &mut Engine, records: &Chunks, log: &SlotLog) {
         }
     });
     noop(e, &[HK_SHAPE_SET_VECTOR, STRIPS_HAVOK_RELEASE]);
-    let (records, log) = (records.clone(), log.clone());
-    e.register_double(SLOT_C, move |e, a| {
-        records.borrow_mut().push(e.mem.bytes(a[1], 0x54));
+    let log = log.clone();
+    e.register_double(SLOT_C, move |_, a| {
         log.borrow_mut().push((SLOT_C, a.to_vec()));
         Ret::default()
     });
@@ -3538,9 +3539,8 @@ fn prepare_save_binary_writes_the_links_then_the_words_and_clears_the_info_varia
 
 fn prepare_init_builds_the_havok_shape_from_the_sub_parts(e: &mut Engine) -> Vec<u32> {
     mesh_engine(e);
-    let records = Chunks::default();
     let log = log_slots(e, &[SLOT_A, SLOT_B]);
-    init_doubles(e, &records, &log);
+    init_doubles(e, &log);
     let (cinfo, _data) = init_cinfo(
         e,
         &[
@@ -3556,9 +3556,8 @@ fn prepare_init_builds_the_havok_shape_from_the_sub_parts(e: &mut Engine) -> Vec
 
 fn prepare_init_without_sub_parts_makes_no_records(e: &mut Engine) -> Vec<u32> {
     mesh_engine(e);
-    let records = Chunks::default();
     let log = log_slots(e, &[SLOT_A, SLOT_B]);
-    init_doubles(e, &records, &log);
+    init_doubles(e, &log);
     let (cinfo, _) = init_cinfo(e, &[]);
     let this = extended_object_with_slots(e, &[(0x8c, SLOT_A), (0xbc, SLOT_B)]);
     args![this, cinfo].to_vec()
@@ -5103,6 +5102,7 @@ fn shape_bhk_extended_mesh_shape_init() {
         shape_resources::bhk_extended_mesh_shape_init(Ptr, u32)
     ))
     .goes_by_address(SHAPE_CALLS)
+    .local_at(SLOT_C, 1, MESH_PART_RECORD_SIZE)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
