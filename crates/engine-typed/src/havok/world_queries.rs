@@ -4,6 +4,7 @@ use super::blend_controller::leave_scope;
 use super::components::component_memory_router as memory_router;
 use super::convex_transform_shape::{copy_bytes, mulps_lane};
 use super::height_field_bv_tree::sse;
+use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::x87::rsqrt_estimate;
 layout! {
@@ -636,7 +637,7 @@ fn entity_owner_target(e: &mut Engine, entity: u32) -> u32 {
 }
 
 fn fcom_below_or_equal(st0: f64, src: f64) -> bool {
-    !(st0 > src)
+    st0.partial_cmp(&src) != Some(std::cmp::Ordering::Greater)
 }
 
 fn fild_unsigned(e: &Engine, count: u32) -> f64 {
@@ -846,7 +847,8 @@ fn lanes_within_tolerance(e: &Engine, a: [f32; 4], b: [f32; 4]) -> bool {
     let tolerance: f32 = e.global(TOLERANCE);
     let diff = sub4(a, b);
     (0..3).all(|i| {
-        let magnitude = f32::from_bits(diff[i].to_bits() & e.mem.u32(ABS_MASK + 4 * i as u32));
+        let magnitude =
+            f32::from_bits(diff[i].to_bits() & e.mem.u32(ABS_MASK + 4 * u32::try_from(i).unwrap()));
         magnitude <= tolerance
     })
 }
@@ -938,6 +940,7 @@ fn push_word(e: &mut Engine, array: u32, value: u32) {
     e.mem.set_u32(array + 4, count.wrapping_add(1));
 }
 
+#[allow(clippy::too_many_arguments)]
 fn ray_test(
     e: &mut Engine,
     node: u32,
@@ -960,7 +963,7 @@ fn ray_test(
     }
     let layer = (filter >> 8) & 0x1f;
     if layer == 1 {
-        if flag as u8 != 0 {
+        if flag.to_le_bytes()[0] != 0 {
             return;
         }
     } else if layer.wrapping_sub(2) > 0xe {
@@ -1190,7 +1193,7 @@ fn replace_one(e: &mut Engine, cell: u32, item: u32, frame: u32) {
     );
     let mut difference = [0u32; 4];
     for (lane, slot) in difference.iter_mut().enumerate() {
-        let lane = lane as u32;
+        let lane = u32::try_from(lane).unwrap();
         let a = e.mem.u32(frame + 0x64 + lane * 4);
         let b = e.mem.u32(frame + 0x74 + lane * 4);
         *slot = sse(a, b, |x, y| x - y);
@@ -1373,7 +1376,8 @@ fn stack_allocate(e: &mut Engine, bytes: u32) -> u32 {
 
 fn store4(e: &mut Engine, addr: u32, v: [f32; 4]) {
     for (i, lane) in v.iter().enumerate() {
-        e.mem.set_f32(addr.wrapping_add(4 * i as u32), *lane);
+        e.mem
+            .set_f32(addr.wrapping_add(4 * u32::try_from(i).unwrap()), *lane);
     }
 }
 
@@ -1457,7 +1461,7 @@ fn support_check_body(
             store4(e, f + 0xc0, solved);
             let along = dot3(direction, solved);
             let slope_cosine = e.mem.f32(me + 0xa4) as f64;
-            let rest = (1.0f64 - along as f64 * along as f64) as f32;
+            let rest = to_float(1.0f64 - along as f64 * along as f64);
             let status = if (rest as f64) < slope_cosine * slope_cosine {
                 1
             } else {
@@ -1491,7 +1495,7 @@ fn support_check_body(
             if contributing <= 0 {
                 e.mem.set_u32(s, 0);
             } else {
-                let inverse = (1.0f64 / contributing as f64) as f32;
+                let inverse = to_float(1.0f64 / contributing as f64);
                 let normal = normalized(e, load4(e, s + 0x10));
                 store4(e, s + 0x10, normal);
                 let averaged = scaled(load4(e, s + 0x20), inverse);
@@ -1578,7 +1582,7 @@ fn support_variant_body(e: &mut Engine, this: Ptr<HkpCharacterProxy>, v: u32, s:
         if contributing <= 0 {
             e.mem.set_u8(s, 0);
         } else {
-            let inverse = (1.0f64 / contributing as f64) as f32;
+            let inverse = to_float(1.0f64 / contributing as f64);
             let normal = normalized(e, load4(e, s + 0x10));
             store4(e, s + 0x10, normal);
             let averaged = scaled(load4(e, s + 0x20), inverse);
@@ -1590,6 +1594,7 @@ fn support_variant_body(e: &mut Engine, this: Ptr<HkpCharacterProxy>, v: u32, s:
     release_array_with_slab(e, f + 0x1c, 6);
 }
 
+#[allow(clippy::too_many_arguments)]
 fn surface_interaction_step(
     e: &mut Engine,
     this: Ptr<HkpCharacterProxy>,
@@ -1653,12 +1658,12 @@ fn surface_interaction_step(
     let closing = dot3(relative, normal);
     e.mem.set_f32(frame + 0x68, closing);
     let nine_tenths: f64 = e.global(DOUBLE_NINE_TENTHS);
-    let mut push = (-(closing as f64) * nine_tenths) as f32;
+    let mut push = to_float(-(closing as f64) * nine_tenths);
     let distance = position[3];
     if distance < 0.0 {
         let step_value = e.mem.f32(step + 0xc);
         let four_tenths: f64 = e.global(DOUBLE_FOUR_TENTHS);
-        push = ((distance as f64 * step_value as f64) * four_tenths + push as f64) as f32;
+        push = to_float((distance as f64 * step_value as f64) * four_tenths + push as f64);
     }
     let mut impulse = [0.0f32; 4];
     store4(e, frame + 0x90, position);
@@ -1682,9 +1687,9 @@ fn surface_interaction_step(
         );
         let along = dot3(load4(e, frame + 0xb0), load4(e, frame + 0xa0));
         let inverse_mass = e.mem.f32(owner + 0x1ac);
-        let denominator = (along as f64 + inverse_mass as f64) as f32;
-        let mut strength = (push as f64 / denominator as f64) as f32;
-        let strength_limit = (-(e.mem.f32(me + 0x6c) as f64) * e.mem.f32(step + 8) as f64) as f32;
+        let denominator = to_float(along as f64 + inverse_mass as f64);
+        let mut strength = to_float(push as f64 / denominator as f64);
+        let strength_limit = to_float(-(e.mem.f32(me + 0x6c) as f64) * e.mem.f32(step + 8) as f64);
         if strength_limit > strength {
             strength = strength_limit;
         }
@@ -1695,11 +1700,11 @@ fn surface_interaction_step(
     let product = mul4(mul4([step_scaled; 4], velocity_vector), normal);
     let mut along_velocity = product[2] + (product[1] + product[0]);
     if closing < 0.0 {
-        along_velocity = (along_velocity as f64 - closing as f64) as f32;
+        along_velocity = to_float(along_velocity as f64 - closing as f64);
     }
     let negative_epsilon: f32 = e.global(NEGATIVE_EPSILON);
     if along_velocity < negative_epsilon {
-        along_velocity = (along_velocity as f64 * e.mem.f32(me + 0x70) as f64) as f32;
+        along_velocity = to_float(along_velocity as f64 * e.mem.f32(me + 0x70) as f64);
         impulse = add4(scaled(normal, along_velocity), impulse);
     }
     store4(e, frame + 0x80, impulse);
@@ -1753,7 +1758,7 @@ pub fn bhk_memory_allocator_block_alloc(e: &mut Engine, _this: Ptr, size: u32) -
         .u32();
     let padding = 0x10 - (raw & 0xf);
     let aligned = raw.wrapping_add(padding);
-    e.mem.set_u8(aligned - 1, padding as u8);
+    e.mem.set_u8(aligned - 1, padding.to_le_bytes()[0]);
     Ptr::new(aligned)
 }
 
@@ -2194,7 +2199,7 @@ pub fn bhk_collision_agent_update_shape_transform(e: &mut Engine, agent: Ptr, tr
     }
     let mut offset = [0.0f32; 4];
     for (i, value) in offset.iter_mut().enumerate() {
-        *value = e.mem.f32(vector + i as u32 * 4);
+        *value = e.mem.f32(vector + u32::try_from(i).unwrap() * 4);
     }
     if material != 0 {
         let scale = e.mem.f32(material + 0x18);
@@ -2204,7 +2209,7 @@ pub fn bhk_collision_agent_update_shape_transform(e: &mut Engine, agent: Ptr, tr
             }
             let multiplier = e.mem.f32(material + 0x1c);
             for component in &mut offset {
-                *component *= multiplier as f64 as f32;
+                *component *= to_float(multiplier as f64);
             }
             let zero_vector = [
                 e.global::<f32>(0x0126_7e30),
@@ -2222,7 +2227,9 @@ pub fn bhk_collision_agent_update_shape_transform(e: &mut Engine, agent: Ptr, tr
         e.vcall(shape, 0xd4, &args![vectors.addr() + 16]);
         let mut result = [0u8; 16];
         for i in 0..4 {
-            let base = e.mem.f32(vectors.addr() + 16 + i as u32 * 4);
+            let base = e
+                .mem
+                .f32(vectors.addr() + 16 + u32::try_from(i).unwrap() * 4);
             result[i * 4..i * 4 + 4].copy_from_slice(&(base + offset[i]).to_le_bytes());
         }
         e.mem.write(vectors.addr() + 16, &result);
@@ -2753,7 +2760,8 @@ pub fn initialize_world_info(e: &mut Engine, this: Ptr) -> Ptr {
     let scalar = e.mem.u32(0x0104_da48);
     e.mem.set_u32(base + 0x24, scalar);
     for (lane, word) in [unit, second, unit, unit].into_iter().enumerate() {
-        e.mem.set_u32(base + 0x10 + lane as u32 * 4, word);
+        e.mem
+            .set_u32(base + 0x10 + u32::try_from(lane).unwrap() * 4, word);
     }
     let flag = e.mem.u8(0x011a_fe5c);
     e.mem.set_u8(base + 0xd1, flag);
@@ -3784,7 +3792,7 @@ pub fn bhk_world_update(e: &mut Engine, this: Ptr<BhkWorld>) -> bool {
         }
         let scale = e.global::<f32>(GLOBAL_STEP_SCALE) as f64;
         let factor = e.global::<f32>(GLOBAL_STEP_FACTOR) as f64;
-        e.set_global(GLOBAL_STEP_DELTA, (scale * factor) as f32);
+        e.set_global(GLOBAL_STEP_DELTA, to_float(scale * factor));
         let step_time = e.global::<f32>(GLOBAL_STEP_TIME);
         {
             let parameters = args![this, step_time];
@@ -4415,7 +4423,7 @@ pub fn bhk_util_functions_set_c_o_use_vel(e: &mut Engine, flag: u32, object: Ptr
         let word = e.mem.u16(tracker + 0xc);
         e.mem.set_u16(
             tracker + 0xc,
-            if flag as u8 != 0 {
+            if flag.to_le_bytes()[0] != 0 {
                 word | 0x20
             } else {
                 word & 0xffdf
@@ -5043,7 +5051,7 @@ pub fn reweight_hits(
         let dot = dot3(normal, direction);
         e.mem.set_f32(
             hit.wrapping_add(0x1c),
-            (weight as f64 * -(dot as f64)) as f32,
+            to_float(weight as f64 * -(dot as f64)),
         );
         hit = hit.wrapping_add(ROOT_CD_POINT_SIZE);
         remaining -= 1;
@@ -5079,12 +5087,15 @@ pub fn copy_proxy_info(e: &mut Engine, this: Ptr<HkpCharacterProxy>, cinfo: Ptr)
     copy_quiet(e, out + 0x60, me + 0x70);
     let cosine = x87_quiet(e.get(this, HkpCharacterProxy::m_maxSlopeCosine));
     let one: f32 = e.global(FLOAT_ONE);
-    let slope = if !(cosine.abs() >= one) {
-        engine_core::typed_call!(
+    let slope = if !matches!(
+        cosine.abs().partial_cmp(&one),
+        Some(std::cmp::Ordering::Greater | std::cmp::Ordering::Equal)
+    ) {
+        to_float(engine_core::typed_call!(
             crate::crt::FAMILY,
             0x00ec_a1d0,
             crate::crt::math_a::ci_acos(e, cosine as f64)
-        ) as f32
+        ))
     } else if 0.0 < cosine {
         0.0
     } else {
@@ -5198,9 +5209,9 @@ pub fn blend_proxy_result(
     let length_squared = dot3(a, a);
     let along = dot3(load4(e, hit + 0x10), a);
     let length = x87_quiet(length_squared.sqrt());
-    let cosine = (along as f64 / length as f64) as f32;
-    let travelled = (keep_distance as f64 / -(cosine as f64)) as f32;
-    let t = (fraction as f64 - travelled as f64 / length as f64) as f32;
+    let cosine = to_float(along as f64 / length as f64);
+    let travelled = to_float(keep_distance as f64 / -(cosine as f64));
+    let t = to_float(fraction as f64 - travelled as f64 / length as f64);
     let upper = if t < 1.0 { t } else { 1.0 };
     let zero: f64 = e.global(DOUBLE_ZERO);
     let blend = if (upper as f64) < zero { 0.0 } else { upper };
@@ -5211,7 +5222,7 @@ pub fn blend_proxy_result(
     let move_toward = scaled(target, blend);
     store4(e, result.addr(), add4(keep, move_toward));
     let weight = e.mem.f32(displacement.addr() + 0x20);
-    (weight as f64 * blend as f64) as f32
+    to_float(weight as f64 * blend as f64)
 }
 
 // Typed from 00cacd60
@@ -5229,7 +5240,7 @@ pub fn hkp_character_proxy_extract_surface_constraint_info(
     let distance = x87_quiet(e.mem.f32(r + 0xc));
     let keep_distance = e.mem.f32(me + 0x58);
     e.mem
-        .set_f32(r + 0xc, (distance as f64 - keep_distance as f64) as f32);
+        .set_f32(r + 0xc, to_float(distance as f64 - keep_distance as f64));
     copy_quiet(e, r + 0x20, me + 0x38);
     copy_quiet(e, r + 0x2c, me + 0x34);
     copy_quiet(e, r + 0x24, me + 0x50);
@@ -5261,7 +5272,7 @@ pub fn hkp_character_proxy_extract_surface_constraint_info(
         let rate = x87_quiet(e.mem.f32(r + 0xc));
         let along = dot3(velocity, plane);
         e.mem
-            .set_f32(r + 0xc, (rate as f64 - along as f64 * time as f64) as f32);
+            .set_f32(r + 0xc, to_float(rate as f64 - along as f64 * time as f64));
         if e.mem.u8(owner + 0xe8) == 5 {
             e.mem.set_u32(r + 0x30, 2);
         }
@@ -5273,7 +5284,7 @@ pub fn hkp_character_proxy_extract_surface_constraint_info(
     let depth = e.mem.f32(r + 0xc);
     if negative_epsilon > depth {
         let recovery = x87_quiet(e.mem.f32(me + 0xa8));
-        let speed = (recovery as f64 * -(x87_quiet(depth) as f64)) as f32;
+        let speed = to_float(recovery as f64 * -(x87_quiet(depth) as f64));
         let normal = load4(e, p + 0x10);
         let velocity = load4(e, r + 0x10);
         store4(e, r + 0x10, add4(scaled(normal, speed), velocity));
@@ -5375,11 +5386,11 @@ pub fn initialize_proxy(e: &mut Engine, this: Ptr<HkpCharacterProxy>, cinfo: Ptr
     copy_quiet(e, me + 0x6c, source + 0x5c);
     copy_quiet(e, me + 0x70, source + 0x60);
     let slope = x87_quiet(e.mem.f32(source + 0x64));
-    let cosine = engine_core::typed_call!(
+    let cosine = to_float(engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00ec_9f70,
         crate::crt::trig::ci_cos(e, slope as f64)
-    ) as f32;
+    ));
     e.mem.set_f32(me + 0xa4, cosine);
     copy_quiet(e, me + 0xa8, source + 0x68);
     let iterations = e.mem.u32(source + 0x6c);
@@ -5581,7 +5592,7 @@ pub fn refresh_manifold(e: &mut Engine, this: Ptr<HkpCharacterProxy>, collector:
             e.mem.set_u32(f + 0x10 + offset, word);
         }
         let widened =
-            ((tolerance + e.mem.f32(me + 0x58) as f64) + e.mem.f32(f + 0x18) as f64) as f32;
+            to_float((tolerance + e.mem.f32(me + 0x58) as f64) + e.mem.f32(f + 0x18) as f64);
         for offset in [0x20u32, 0x30, 0x40] {
             copy_bytes(e, f + 0x10 + offset, input + offset, 16);
         }
@@ -5710,10 +5721,10 @@ pub fn measure_contact_separation(
     let first = hit.addr();
     let second = other.addr();
     let dot = dot3(load4(e, first + 0x10), load4(e, second + 0x10));
-    let flat = (1.0f64 - dot as f64) as f32;
-    let angle_term = (sensitivity as f64 * sensitivity as f64 * flat as f64) as f32;
-    let gap = (e.mem.f32(first + 0x1c) as f64 - e.mem.f32(second + 0x1c) as f64) as f32;
-    let gap_squared = (gap as f64 * gap as f64) as f32;
+    let flat = to_float(1.0f64 - dot as f64);
+    let angle_term = to_float(sensitivity as f64 * sensitivity as f64 * flat as f64);
+    let gap = to_float(e.mem.f32(first + 0x1c) as f64 - e.mem.f32(second + 0x1c) as f64);
+    let gap_squared = to_float(gap as f64 * gap as f64);
     let mut velocity_first = [0.0f32; 4];
     let mut velocity_second = [0.0f32; 4];
     let first_collidable = e.mem.u32(first + 0x48);
@@ -5736,7 +5747,7 @@ pub fn measure_contact_separation(
     let squared = dot3(difference, difference);
     let tenth: f64 = e.global(DOUBLE_TENTH);
     let ten: f64 = e.global(DOUBLE_TEN);
-    ((squared as f64 * tenth + angle_term as f64 * ten) + gap_squared as f64) as f32
+    to_float((squared as f64 * tenth + angle_term as f64 * ten) + gap_squared as f64)
 }
 
 pub fn funcs() -> Vec<(u32, AbiFn)> {

@@ -5190,8 +5190,8 @@ pub fn fn_0086f260(e: &mut Engine, _this: Ptr) {
         crate::havok::world_queries::bhk_world_accumulate_step(
             e,
             seconds.to_bits(),
-            flag as u8,
-            stepping as u8
+            flag.to_le_bytes()[0],
+            stepping.to_le_bytes()[0]
         )
     );
     typed_call!(FAMILY, 0x0086_f330, fn_0086f330(e));

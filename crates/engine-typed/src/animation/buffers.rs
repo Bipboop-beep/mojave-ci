@@ -40,8 +40,6 @@ const SLOT_PROCESS_HELD_OBJECT: u32 = 0x3e8;
 const SLOT_SAVE_BUFFER_OWNER: u32 = 0x8;
 const SLOT_LOAD_BUFFER_OWNER: u32 = 0xc;
 const PLAYER_SINGLETON: u32 = 0x011d_ea3c;
-/// The scene's next collision object (`00c802d0`), its flagged byte (`0047b470`) and the
-/// collision object's use-velocity set (`00c80330`).
 
 // Typed from 0049ab40
 /// Writes the animation into a `BGSSaveGameBuffer` (the map has no name for it), `thiscall

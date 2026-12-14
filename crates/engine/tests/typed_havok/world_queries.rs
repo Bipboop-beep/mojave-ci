@@ -1060,7 +1060,6 @@ fn dying_world(e: &mut Engine) -> (Ptr<BhkWorld>, u32) {
 
 fn support_rig(e: &mut Engine, solved: [f32; 4], flag_offset: u32, velocity_offset: u32) -> Rig {
     let rig = rig(e);
-    let e = e;
     let me = rig.proxy.addr();
     let extract = 0x0900_0e00;
     vtable(e, PROXY_VTABLE, &[(0x10, extract)]);
@@ -1491,7 +1490,7 @@ fn prepare_proxy_checks_the_support_with_a_collector(e: &mut Engine, stage: u32)
 
     e.call(0x00ca_e900, &args![proxy, direction, info, collector]);
 
-    let _ = load4(&e, info + 0x10);
+    let _ = load4(e, info + 0x10);
 
     e.register_double(SIMPLEX_SOLVE, |e, a| {
         store4(e, a[1] + 0x10, [0.0, -1.0, 0.0, 0.0]);
@@ -1678,7 +1677,7 @@ fn prepare_next_collision_object_is_found_depth_first(e: &mut Engine, stage: u32
 
     e.call(0x00c8_02d0, &args![root]);
 
-    let _ = movement_calls_to(&e, CHILDREN_D).len();
+    let _ = movement_calls_to(e, CHILDREN_D).len();
     if stage == 1 {
         return args![later].to_vec();
     }
@@ -1775,7 +1774,7 @@ fn prepare_holder_search_with_its_own_array_frees_the_block(
     }
 
     e.call(0x00c8_12d0, &args![root, 5u32]);
-    let _ = movement_calls_to(&e, ALLOC_D);
+    let _ = movement_calls_to(e, ALLOC_D);
 
     args![root, 0u32].to_vec()
 }
@@ -2179,7 +2178,7 @@ fn prepare_ray_test_keeps_the_nearest_hit(e: &mut Engine, stage: u32) -> Vec<u32
 
     e.call(0x00c7_fcc0, &args![node, far, best, 0u32]);
 
-    let _ = movement_calls_to(&e, RAY_CAST);
+    let _ = movement_calls_to(e, RAY_CAST);
 
     let farther = ray(e, 7.0, 0x2222);
     if stage == 1 {
@@ -2225,7 +2224,7 @@ fn prepare_ray_test_filters_by_kind_and_layer(e: &mut Engine, stage: u32) -> Vec
     ][0];
 
     e.mem.set_u32(body + 0x2c, filter);
-    let _before = movement_calls_to(&e, RAY_CAST).len();
+    let _before = movement_calls_to(e, RAY_CAST).len();
     if stage == 0 {
         return args![node, probe, best, flag].to_vec();
     }
@@ -2246,7 +2245,7 @@ fn prepare_ray_test_filters_by_kind_and_layer(e: &mut Engine, stage: u32) -> Vec
     ][1];
 
     e.mem.set_u32(body + 0x2c, filter);
-    let _before = movement_calls_to(&e, RAY_CAST).len();
+    let _before = movement_calls_to(e, RAY_CAST).len();
     if stage == 1 {
         return args![node, probe, best, flag].to_vec();
     }
@@ -2267,7 +2266,7 @@ fn prepare_ray_test_filters_by_kind_and_layer(e: &mut Engine, stage: u32) -> Vec
     ][2];
 
     e.mem.set_u32(body + 0x2c, filter);
-    let _before = movement_calls_to(&e, RAY_CAST).len();
+    let _before = movement_calls_to(e, RAY_CAST).len();
     if stage == 2 {
         return args![node, probe, best, flag].to_vec();
     }
@@ -2288,7 +2287,7 @@ fn prepare_ray_test_filters_by_kind_and_layer(e: &mut Engine, stage: u32) -> Vec
     ][3];
 
     e.mem.set_u32(body + 0x2c, filter);
-    let _before = movement_calls_to(&e, RAY_CAST).len();
+    let _before = movement_calls_to(e, RAY_CAST).len();
     if stage == 3 {
         return args![node, probe, best, flag].to_vec();
     }
@@ -2309,7 +2308,7 @@ fn prepare_ray_test_filters_by_kind_and_layer(e: &mut Engine, stage: u32) -> Vec
     ][4];
 
     e.mem.set_u32(body + 0x2c, filter);
-    let _before = movement_calls_to(&e, RAY_CAST).len();
+    let _before = movement_calls_to(e, RAY_CAST).len();
     if stage == 4 {
         return args![node, probe, best, flag].to_vec();
     }
@@ -2330,7 +2329,7 @@ fn prepare_ray_test_filters_by_kind_and_layer(e: &mut Engine, stage: u32) -> Vec
     ][5];
 
     e.mem.set_u32(body + 0x2c, filter);
-    let _before = movement_calls_to(&e, RAY_CAST).len();
+    let _before = movement_calls_to(e, RAY_CAST).len();
     if stage == 5 {
         return args![node, probe, best, flag].to_vec();
     }
@@ -2351,7 +2350,7 @@ fn prepare_ray_test_filters_by_kind_and_layer(e: &mut Engine, stage: u32) -> Vec
     ][6];
 
     e.mem.set_u32(body + 0x2c, filter);
-    let _before = movement_calls_to(&e, RAY_CAST).len();
+    let _before = movement_calls_to(e, RAY_CAST).len();
     if stage == 6 {
         return args![node, probe, best, flag].to_vec();
     }
@@ -2372,7 +2371,7 @@ fn prepare_ray_test_filters_by_kind_and_layer(e: &mut Engine, stage: u32) -> Vec
     ][7];
 
     e.mem.set_u32(body + 0x2c, filter);
-    let _ = movement_calls_to(&e, RAY_CAST).len();
+    let _ = movement_calls_to(e, RAY_CAST).len();
     args![node, probe, best, flag].to_vec()
 }
 
@@ -2393,7 +2392,7 @@ fn prepare_ray_test_combines_the_transforms_of_transformed_holders(
 
     e.call(0x00c7_fcc0, &args![node, probe, best, 0u32]);
 
-    let _ = movement_calls_to(&e, NI_TO_HAVOK)[0].clone();
+    let _ = movement_calls_to(e, NI_TO_HAVOK)[0].clone();
 
     answer(e, IS_SCALED, 1);
     e.mem.set_u32(holder + 0x18, 2.0f32.to_bits());
@@ -2705,7 +2704,7 @@ fn prepare_layer_search_finds_the_first_wrapper_with_the_layer(
 
     e.call(0x00c7_ff40, &args![0u32, 9u32]);
 
-    let _ = movement_calls_to(&e, CHILDREN_D).len();
+    let _ = movement_calls_to(e, CHILDREN_D).len();
     args![first, 3u32].to_vec()
 }
 
@@ -3299,7 +3298,7 @@ fn prepare_thread_setup_builds_the_router_once(e: &mut Engine, stage: u32) -> Ve
     let _ = e.mem.u32(slot);
     let _ = e.mem.u32(slot + 4);
 
-    let _ = order(&e).len();
+    let _ = order(e).len();
     args![slot].to_vec()
 }
 
@@ -3704,7 +3703,7 @@ fn prepare_damping_keeps_nan_payloads_and_handles_a_missing_body(
     e.call(0x00c8_03a0, &args![root, 2.0f32.to_bits()]);
 
     e.mem.set_u32(wrapper + 8, 0);
-    let _ = movement_calls_to(&e, SET_LINEAR_VELOCITY).len();
+    let _ = movement_calls_to(e, SET_LINEAR_VELOCITY).len();
     if stage == 2 {
         return args![root, 2.0f32.to_bits()].to_vec();
     }
@@ -4454,7 +4453,7 @@ fn prepare_proxy_linear_cast_goes_to_the_world_or_to_the_agents(
 
     e.call(0x00ca_caa0, &args![proxy, false, input, c1, c2]);
 
-    let _ = proxy_calls(&e, cast_fn);
+    let _ = proxy_calls(e, cast_fn);
 
     e.register_double(kind_fn, |_, _| 1u32.into_ret());
     let shape_a = e.mem.alloc(0x20);

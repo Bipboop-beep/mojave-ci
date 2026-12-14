@@ -1214,9 +1214,6 @@ pub fn bhk_character_controller_move_as_projectile(e: &mut Engine, this: Ptr<Ctl
     });
 }
 
-/// `bhkutilfunctions` function `00c7ffd0` (cdecl, the body): an object whose slot 0xE0
-/// gives the material for a key.
-
 /// The last object of the `+0xC` parent chain starting at `object`.
 fn root_of(e: &Engine, object: u32) -> u32 {
     let mut root = object;
