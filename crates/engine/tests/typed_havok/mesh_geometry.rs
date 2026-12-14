@@ -338,6 +338,7 @@ type MapStore = Rc<RefCell<std::collections::HashMap<(u32, u32), u32>>>;
 type CallLog = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
 type Log = Rc<RefCell<Vec<(u32, Vec<u32>)>>>;
 type Frees = Rc<RefCell<Vec<(u32, u32)>>>;
+type HullBuilds = Rc<RefCell<Vec<(u32, u32, u8, u8, [f32; 4])>>>;
 type InertiaVec4 = [f32; 4];
 type ExtendedVec4 = [f32; 4];
 type GeometryVec4 = [f32; 4];
@@ -1213,10 +1214,7 @@ fn calls(e: &Engine, address: u32) -> Vec<Vec<u32>> {
         .collect()
 }
 
-fn install_hull_functions(
-    e: &mut Engine,
-    dimensions: u32,
-) -> Rc<RefCell<Vec<(u32, u32, u8, u8, [f32; 4])>>> {
+fn install_hull_functions(e: &mut Engine, dimensions: u32) -> HullBuilds {
     let vtable = e.mem.alloc(0x10);
     e.mem.set_u32(vtable, 0x0900_0020);
     e.register_double(0x0900_0020, |_, _| Ret::default());
@@ -1228,7 +1226,7 @@ fn install_hull_functions(
             ..Ret::default()
         }
     });
-    let builds: Rc<RefCell<Vec<(u32, u32, u8, u8, [f32; 4])>>> = Rc::new(RefCell::new(Vec::new()));
+    let builds: HullBuilds = Rc::new(RefCell::new(Vec::new()));
     let log = Rc::clone(&builds);
     e.register_double(0x00d7_71c0, move |e, a| {
         log.borrow_mut().push((
@@ -2243,7 +2241,7 @@ fn prepare_the_geometry_of_a_cube_has_the_inertia_of_a_cube_00ced6b0(
 
     e.call(0x00ce_d6b0, &args![cube, 2.0f32, out]);
     near_rows(
-        rows_at(&e, out + INERTIA),
+        rows_at(e, out + INERTIA),
         [
             [1.0 / 3.0, 0.0, 0.0],
             [0.0, 1.0 / 3.0, 0.0],
@@ -3077,7 +3075,7 @@ fn prepare_the_moved_rows_are_made_orthonormal_again(e: &mut Engine, stage: u32)
     let h = std::f32::consts::FRAC_1_SQRT_2;
     let expected = [[h, h, 0.0, 0.0], [-h, h, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0]];
     for (k, row) in expected.into_iter().enumerate() {
-        let found = load_vec4(&e, work + 0x10 * k as u32);
+        let found = load_vec4(e, work + 0x10 * k as u32);
         for (got, want) in found.iter().zip(row) {
             assert_close(*got, want, 1e-6);
         }
@@ -3107,7 +3105,7 @@ fn prepare_the_axes_are_the_solved_rows_made_right_handed(e: &mut Engine, stage:
         &args![record, matrix, outputs[0], outputs[1], outputs[2]],
     );
 
-    let axes = outputs.map(|at| load_vec4(&e, at));
+    let axes = outputs.map(|at| load_vec4(e, at));
     assert_eigenvectors(&axes, &original);
 
     let [x, y, z] = axes;
@@ -3383,7 +3381,7 @@ fn prepare_a_hollow_box_is_the_outer_box_less_the_inner_one_00cece50(
 
     let scale = 12.0 / 33.0;
     near_record(
-        &e,
+        e,
         out,
         (33.0, 12.0),
         [0.0; 3],
@@ -3479,7 +3477,7 @@ fn prepare_a_cylinder_has_the_tensor_of_a_solid_cylinder_00cef6d0(
 
     let pi = f64::from(std::f32::consts::PI);
     near_record(
-        &e,
+        e,
         out,
         (2.0 * pi, 5.0),
         [0.0; 3],
@@ -3599,7 +3597,7 @@ fn prepare_the_recursive_sphere_holds_every_point(e: &mut Engine, stage: u32) ->
     }
 
     e.call(0x00d5_beb0, &args![out, points, 4u32, 0u32, 0.0f32]);
-    let sphere = load_vec4(&e, out);
+    let sphere = load_vec4(e, out);
     for centre in &sphere[..3] {
         assert_close(*centre, 2.0 / 3.0, 2e-3);
     }
@@ -3610,7 +3608,7 @@ fn prepare_the_recursive_sphere_holds_every_point(e: &mut Engine, stage: u32) ->
 
     e.call(0x00d5_beb0, &args![out, points, 0u32, 0u32, 0.5f32]);
 
-    let _ = load_vec4(&e, points);
+    let _ = load_vec4(e, points);
     args![out, points + 0x10, 0u32, 1u32, 0.5f32].to_vec()
 }
 
@@ -3649,7 +3647,7 @@ fn prepare_the_box_in_the_basis_takes_three_points_per_run(e: &mut Engine, stage
         0x00d5_ae60,
         &args![points, basis, 4u32, 16u32, half, centre],
     );
-    let _ = load_vec4(&e, half);
+    let _ = load_vec4(e, half);
 
     args![points, basis, 2u32, 16u32, half, centre].to_vec()
 }
@@ -3796,7 +3794,7 @@ fn prepare_point_masses_give_the_summed_squares_about_their_mean_00cedcb0(
     }
 
     e.call(0x00ce_dcb0, &args![points, 12i32, 4i32, 4.0f32, out]);
-    let _ = rows_at(&e, out + INERTIA);
+    let _ = rows_at(e, out + INERTIA);
 
     let _ = logged_calls(&log, GEOMETRY_ARRAY_RESERVE);
 
@@ -4004,7 +4002,7 @@ fn prepare_the_faces_of_a_plate_share_the_mass_by_area_00cefb90(
 
     let _ = e.call(0x00ce_fb90, &args![square, 1e-6f32, 1u8, 12.0f32, out]);
 
-    let rows = rows_at(&e, out + INERTIA);
+    let rows = rows_at(e, out + INERTIA);
     near(rows[0][1], 0.0);
     near(rows[0][2], 0.0);
     near(rows[1][2], 0.0);
@@ -4170,7 +4168,7 @@ fn prepare_group_regions_groups_triangles_into_regions_of_similar_planes(
 
     let part = |e: &Engine, triangle: u32| e.mem.u32(triangle + 0x34);
 
-    let _ = [part(&e, first), part(&e, third), part(&e, fourth)];
+    let _ = [part(e, first), part(e, third), part(e, fourth)];
 
     let _ = e.mem.u32(mesh + 0xcc);
     let seeds = e.mem.u32(mesh + 0xd8);
@@ -4232,12 +4230,12 @@ fn prepare_mesh_fix_bindings_00e14d10_joins_matching_open_edges_and_reports_them
 
     let _reports = reports.borrow();
 
-    let _numbers: Vec<u32> = calls(&e, STRING_BUFFER_APPEND_INT)
+    let _numbers: Vec<u32> = calls(e, STRING_BUFFER_APPEND_INT)
         .iter()
         .map(|call| call[1])
         .collect();
 
-    let _texts: Vec<u32> = calls(&e, STRING_BUFFER_APPEND)
+    let _texts: Vec<u32> = calls(e, STRING_BUFFER_APPEND)
         .iter()
         .map(|call| call[1])
         .collect();
@@ -4454,16 +4452,16 @@ fn prepare_the_obb_of_other_hulls_is_the_smaller_of_the_two_bases(
 
     e.call(0x00d5_d270, &args![0x7000u32, half, transform, mode]);
 
-    let extents = load_vec4(&e, half);
+    let extents = load_vec4(e, half);
     volumes.push(extents[0] * extents[1] * extents[2]);
 
-    let rows = [0, 1, 2].map(|k| load_vec4(&e, transform + 0x10 * k));
-    let centre = load_vec4(&e, transform + 0x30);
+    let rows = [0, 1, 2].map(|k| load_vec4(e, transform + 0x10 * k));
+    let centre = load_vec4(e, transform + 0x30);
     for p in &vertices {
-        for k in 0..3 {
-            let _ = (p[0] - centre[0]) * rows[k][0]
-                + (p[1] - centre[1]) * rows[k][1]
-                + (p[2] - centre[2]) * rows[k][2];
+        for row in &rows {
+            let _ = (p[0] - centre[0]) * row[0]
+                + (p[1] - centre[1]) * row[1]
+                + (p[2] - centre[2]) * row[2];
         }
     }
 
@@ -4542,7 +4540,7 @@ fn prepare_triangle_properties_cover_the_flat_the_degenerate_and_the_slab_case_0
     );
 
     near_record(
-        &e,
+        e,
         out,
         (0.0, 12.0),
         [1.0 / 3.0, 1.0 / 3.0, 0.0],
@@ -4570,7 +4568,7 @@ fn prepare_triangle_properties_cover_the_flat_the_degenerate_and_the_slab_case_0
     );
 
     near_record(
-        &e,
+        e,
         out,
         (0.1, 12.0),
         [1.0 / 3.0, 1.0 / 3.0, 0.0],
@@ -4635,20 +4633,14 @@ fn prepare_a_sphere_adds_its_properties_at_the_transform_and_spheres_accumulate_
 
     e.call(0x00ce_ff00, &args![sphere, above, 0.0f32, out]);
     let volume = sphere_volume(2.0);
-    near_record(
-        &e,
-        out,
-        (volume, volume),
-        [0.0, 0.0, 5.0],
-        [1.6 * volume; 3],
-    );
+    near_record(e, out, (volume, volume), [0.0, 0.0, 5.0], [1.6 * volume; 3]);
     if stage == 1 {
         return args![sphere, below, 0.0f32, out].to_vec();
     }
 
     e.call(0x00ce_ff00, &args![sphere, below, 0.0f32, out]);
     near_record(
-        &e,
+        e,
         out,
         (2.0 * volume, 2.0 * volume),
         [0.0; 3],
@@ -4837,7 +4829,7 @@ fn prepare_boxes_capsules_and_cylinders_are_built_from_the_shape_record_00ceff00
     e.call(0x00ce_ff00, &args![capsule, origin, 0.0f32, capsule_out]);
     let volume = sphere_volume(1.0) + 2.0 * f64::from(std::f32::consts::PI);
     near_record(
-        &e,
+        e,
         capsule_out,
         (volume, volume),
         [0.0; 3],
@@ -4884,7 +4876,7 @@ fn prepare_a_triangle_asks_00c98210_for_its_thickness_and_a_hull_gathers_its_ver
 
     e.call(0x00ce_ff00, &args![triangle, origin, 0.75f32, out]);
 
-    let centre = inertia_load_vec(&e, out + CENTRE);
+    let centre = inertia_load_vec(e, out + CENTRE);
     near(centre[0], 1.0 / 3.0);
     near(centre[1], 1.0 / 3.0);
 
@@ -4942,12 +4934,12 @@ fn prepare_mesh_create_offset_00e1c940_moves_the_clone_along_its_vertex_normals(
     let mut positions = Vec::new();
     let mut vertex = e.mem.u32(clone + 0x14);
     while vertex != 0 {
-        positions.push(vec_at(&e, vertex + 0x10));
+        positions.push(vec_at(e, vertex + 0x10));
 
         vertex = e.mem.u32(vertex);
     }
     positions.sort_by(|x, y| x.partial_cmp(y).unwrap());
-    for (_index, _expected) in [[0.0, 0.0], [0.0, 1.0], [1.0, 0.0]].into_iter().enumerate() {}
+    for _expected in [[0.0, 0.0], [0.0, 1.0], [1.0, 0.0]].into_iter() {}
 
     e.mem.set_u32(mesh + 0x38, 0x1234);
     args![mesh, 2.0f32, 2i32].to_vec()
@@ -5014,7 +5006,7 @@ fn prepare_sample_surface_samples_the_surface_with_a_subdivision_of_the_bounding
     e.call(0x00e1_4620, &args![mesh, 1i32, 0.5f32, out, 0u8]);
 
     let mut centres: Vec<[f32; 4]> = (0..8)
-        .map(|index| vec_at(&e, e.mem.u32(out) + 16 * index))
+        .map(|index| vec_at(e, e.mem.u32(out) + 16 * index))
         .collect();
     centres.sort_by(|a, b| a.partial_cmp(b).unwrap());
     let mut expected = Vec::new();
@@ -5056,7 +5048,7 @@ fn prepare_the_mean_and_covariance_are_weighted_by_the_triangle_areas(
         &args![vertices, 3i32, 16u32, covariance, mean, 0u32],
     );
     let third = 2.0f32 / 3.0;
-    let found = load_vec4(&e, mean);
+    let found = load_vec4(e, mean);
     assert_close(found[0], third, 1e-6);
     assert_close(found[1], third, 1e-6);
     assert_close(found[2], 0.0, 1e-6);
@@ -5067,7 +5059,7 @@ fn prepare_the_mean_and_covariance_are_weighted_by_the_triangle_areas(
         [0.0, 0.0, 0.0],
     ];
     for (r, row) in expected.into_iter().enumerate() {
-        let found = load_vec4(&e, covariance + 0x10 * r as u32);
+        let found = load_vec4(e, covariance + 0x10 * r as u32);
         for (k, value) in row.into_iter().enumerate() {
             assert_close(found[k], value, 1e-5);
         }
@@ -5138,7 +5130,7 @@ fn prepare_filter_sample_edges_keeps_the_edges_whose_sample_line_hits_nothing(
     let _ = [0.0, 2.0, 1.0, 1.0];
 
     let _points: Vec<[f32; 4]> = (0..6)
-        .map(|index| vec_at(&e, e.mem.u32(out) + 16 * index))
+        .map(|index| vec_at(e, e.mem.u32(out) + 16 * index))
         .collect();
 
     hit.set(1);
@@ -5201,8 +5193,8 @@ fn prepare_mesh_explode_parts_00e1b820_makes_one_mesh_per_part(
         .map(|index| e.mem.u32(e.mem.u32(array) + 4 * index))
         .collect();
 
-    let list = triangle_list(&e, meshes[0]);
-    assert_links_symmetric(&e, &list);
+    let list = triangle_list(e, meshes[0]);
+    assert_links_symmetric(e, &list);
     let _linked: Vec<u32> = list
         .iter()
         .flat_map(|triangle| (0..3).map(move |edge| (triangle, edge)))
@@ -5367,7 +5359,7 @@ fn prepare_sample_edges_samples_the_vertices_and_the_edges_of_the_mesh(
     e.call(0x00e1_7010, &args![mesh, params, out]);
 
     let mut points: Vec<[f32; 4]> = (0..3)
-        .map(|index| vec_at(&e, e.mem.u32(out) + 16 * index))
+        .map(|index| vec_at(e, e.mem.u32(out) + 16 * index))
         .collect();
     points.sort_by(|x, y| x.partial_cmp(y).unwrap());
 
@@ -5382,7 +5374,7 @@ fn prepare_sample_edges_samples_the_vertices_and_the_edges_of_the_mesh(
     e.call(0x00e1_7010, &args![mesh, params, out]);
 
     let mut points: Vec<[f32; 4]> = (0..3)
-        .map(|index| vec_at(&e, e.mem.u32(out) + 16 * index))
+        .map(|index| vec_at(e, e.mem.u32(out) + 16 * index))
         .collect();
     points.sort_by(|x, y| x.partial_cmp(y).unwrap());
 
@@ -5437,12 +5429,12 @@ fn prepare_mesh_clip_triangles_00e19d60_splits_at_the_first_contact(
     {
         let _reports = reports.borrow();
     }
-    let _texts: Vec<u32> = calls(&e, STRING_BUFFER_APPEND)
+    let _texts: Vec<u32> = calls(e, STRING_BUFFER_APPEND)
         .iter()
         .map(|call| call[1])
         .collect();
 
-    let _floats: Vec<u32> = calls(&e, STRING_BUFFER_APPEND_FLOAT)
+    let _floats: Vec<u32> = calls(e, STRING_BUFFER_APPEND_FLOAT)
         .iter()
         .map(|call| call[1])
         .collect();
@@ -5608,9 +5600,9 @@ fn prepare_mesh_retriangulate_from_planes_00e21100_rebuilds_each_part_from_its_b
 
     e.call(0x00e2_1100, &args![mesh]);
 
-    let list = triangle_list(&e, mesh);
+    let list = triangle_list(e, mesh);
 
-    let mut corners = corners_of(&e, list[0]);
+    let mut corners = corners_of(e, list[0]);
     corners.sort_unstable();
     let mut expected = vertices.clone();
     expected.sort_unstable();
@@ -5697,7 +5689,7 @@ fn prepare_mesh_split_geometry_00e160f0_cuts_the_pieces_along_the_candidates(
     let _triangles: Vec<[[f32; 3]; 3]> = (0..3)
         .map(|piece| {
             std::array::from_fn(|corner| {
-                let at = vec_at(&e, vertices + 0x30 * piece + 0x10 * corner as u32);
+                let at = vec_at(e, vertices + 0x30 * piece + 0x10 * corner as u32);
                 [at[0], at[1], at[2]]
             })
         })
@@ -5747,8 +5739,8 @@ fn prepare_mesh_cut_00e1bd30_splits_the_triangles_along_the_plane(
 
     e.call(0x00e1_bd30, &args![mesh, out, plane, 0u8]);
 
-    let list = triangle_list(&e, mesh);
-    assert_links_symmetric(&e, &list);
+    let list = triangle_list(e, mesh);
+    assert_links_symmetric(e, &list);
 
     let (mesh, _, _) = pooled_mesh(
         e,
@@ -5799,7 +5791,7 @@ fn prepare_triangulator_insert_point_00e27ea0_respects_marked_edges(
         &args![triangulator, out, 0x7fffu32, 5000u32, 1u8, located, 1u8],
     );
 
-    let _marks: u32 = triangulator_triangles(&e, triangulator)
+    let _marks: u32 = triangulator_triangles(e, triangulator)
         .iter()
         .map(|t| (e.mem.u16(*t + 0x20) & 7).count_ones())
         .sum();
@@ -5847,30 +5839,30 @@ fn prepare_mesh_fill_holes_00e1f4e0_fills_open_rings_and_closes_what_is_left(
     }
 
     e.call(0x00e1_f4e0, &args![mesh, config]);
-    let list = triangle_list(&e, mesh);
+    let list = triangle_list(e, mesh);
 
-    assert_links_symmetric(&e, &list);
+    assert_links_symmetric(e, &list);
     e.call(0x00e1_2920, &args![mesh]);
     let added = list
         .iter()
         .copied()
         .find(|triangle| !triangles.contains(triangle))
         .unwrap();
-    let mut corners = corners_of(&e, added);
+    let mut corners = corners_of(e, added);
     corners.sort_unstable();
-    let mut expected = vec![vertices[0], vertices[1], vertices[2]];
+    let mut expected = [vertices[0], vertices[1], vertices[2]];
     expected.sort_unstable();
 
     {
         let reports = reports.borrow();
         let _lines: Vec<u32> = reports.iter().map(|report| report[5]).collect();
     }
-    let _numbers: Vec<u32> = calls(&e, STRING_BUFFER_APPEND_INT)
+    let _numbers: Vec<u32> = calls(e, STRING_BUFFER_APPEND_INT)
         .iter()
         .map(|call| call[1])
         .collect();
 
-    let _texts: Vec<u32> = calls(&e, STRING_BUFFER_APPEND)
+    let _texts: Vec<u32> = calls(e, STRING_BUFFER_APPEND)
         .iter()
         .map(|call| call[1])
         .collect();
@@ -5878,16 +5870,16 @@ fn prepare_mesh_fill_holes_00e1f4e0_fills_open_rings_and_closes_what_is_left(
     let (mesh, vertices, triangles) = tetrahedron_without_base(e);
     e.mem.set_u32(config + 4, 0);
     e.mem.set_u32(config + 8, 1);
-    let _ = calls(&e, HULL_BEST_PLANE).len();
+    let _ = calls(e, HULL_BEST_PLANE).len();
     if stage == 1 {
         return args![mesh, config].to_vec();
     }
 
     e.call(0x00e1_f4e0, &args![mesh, config]);
 
-    let list = triangle_list(&e, mesh);
+    let list = triangle_list(e, mesh);
 
-    assert_links_symmetric(&e, &list);
+    assert_links_symmetric(e, &list);
 
     let ears: Vec<u32> = list
         .iter()
@@ -5898,7 +5890,7 @@ fn prepare_mesh_fill_holes_00e1f4e0_fills_open_rings_and_closes_what_is_left(
     let mut closing = vec![];
     let mut flat = vec![];
     for ear in &ears {
-        let mut corners = corners_of(&e, *ear);
+        let mut corners = corners_of(e, *ear);
         corners.sort_unstable();
         corners.dedup();
         if corners.len() == 3 {
@@ -5908,9 +5900,9 @@ fn prepare_mesh_fill_holes_00e1f4e0_fills_open_rings_and_closes_what_is_left(
         }
     }
 
-    let mut corners = corners_of(&e, closing[0]);
+    let mut corners = corners_of(e, closing[0]);
     corners.sort_unstable();
-    let mut expected = vec![vertices[0], vertices[1], vertices[2]];
+    let mut expected = [vertices[0], vertices[1], vertices[2]];
     expected.sort_unstable();
 
     for _triangle in &triangles {
@@ -5922,7 +5914,7 @@ fn prepare_mesh_fill_holes_00e1f4e0_fills_open_rings_and_closes_what_is_left(
             .count()
     };
 
-    let _numbers: Vec<u32> = calls(&e, STRING_BUFFER_APPEND_INT)
+    let _numbers: Vec<u32> = calls(e, STRING_BUFFER_APPEND_INT)
         .iter()
         .skip(4)
         .map(|call| call[1])
@@ -5968,10 +5960,10 @@ fn prepare_mesh_append_from_geometry_00e1ce10_welds_vertices_and_links_the_trian
 
     e.call(0x00e1_ce10, &args![mesh, geometry, transform, 3u32]);
 
-    let list = triangle_list(&e, mesh);
+    let list = triangle_list(e, mesh);
     let (second, first) = (list[0], list[1]);
 
-    assert_links_symmetric(&e, &[first, second]);
+    assert_links_symmetric(e, &[first, second]);
 
     let mesh = new_mesh(e);
     e.mem.set_f32(mesh + 0x10c, 0.001);
@@ -6003,7 +5995,7 @@ fn prepare_the_symmetric_eigen_solver_finds_the_axes(e: &mut Engine, stage: u32)
 
     e.call(0x00d5_a6e0, &args![record, matrix, 30i32]);
 
-    let axes = [0, 1, 2].map(|k| load_vec4(&e, matrix + 0x10 * k));
+    let axes = [0, 1, 2].map(|k| load_vec4(e, matrix + 0x10 * k));
     assert_eigenvectors(&axes, &original);
 
     let matrix = geometry_rows_at(e, &original);
@@ -6058,7 +6050,7 @@ fn prepare_triangulator_insert_edge_00e26010_flips_through_many_triangles(
     ] {
         insert_grid_point(e, triangulator, x, y, 1, 0);
     }
-    let _ = triangulator_triangles(&e, triangulator).len();
+    let _ = triangulator_triangles(e, triangulator).len();
     let out = e.mem.alloc(0xc);
     args![triangulator, out, from.0, from.1, to.0, to.1, 1u8, 0u32].to_vec()
 }
@@ -6100,9 +6092,9 @@ fn prepare_mesh_cut_and_cap_00e1de00_cuts_a_closed_mesh_and_closes_both_halves(
 
     let _ = e.call(0x00e1_de00, &args![mesh, out, plane]).u32();
 
-    let list = triangle_list(&e, mesh);
+    let list = triangle_list(e, mesh);
 
-    assert_links_symmetric(&e, &list);
+    assert_links_symmetric(e, &list);
     e.call(0x00e1_2920, &args![mesh]);
 
     for side in [0u32, 1] {
@@ -6116,20 +6108,20 @@ fn prepare_mesh_cut_and_cap_00e1de00_cuts_a_closed_mesh_and_closes_both_halves(
             .iter()
             .copied()
             .filter(|t| {
-                corners_of(&e, *t)
+                corners_of(e, *t)
                     .iter()
                     .all(|vertex| e.mem.f32(vertex + 0x18) == 0.0)
             })
             .collect();
 
         for triangle in flat {
-            let _ = vec_at(&e, triangle + 0x20);
+            let _ = vec_at(e, triangle + 0x20);
         }
     }
 
     for triangle in &list {
         let _ = e.mem.u32(triangle + 0x30);
-        for vertex in corners_of(&e, *triangle) {
+        for vertex in corners_of(e, *triangle) {
             let _ = e.mem.f32(vertex + 0x18);
         }
     }
