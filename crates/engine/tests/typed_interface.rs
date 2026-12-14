@@ -6202,6 +6202,30 @@ const SLOT_WORDS_NOT_COMPARED: &[(&str, &str)] = &[
         "ai/actor_p3.rs",
         "let function = e.mem.u32(vtable.wrapping_add(0x28));",
     ),
+    (
+        "ai/active_process.rs",
+        "let aggression_slot = e.mem.u32(owner_vtable + 8);",
+    ),
+    (
+        "ai/active_process.rs",
+        "let confidence_slot = e.mem.u32(owner_vtable + 0xc);",
+    ),
+    (
+        "ai/active_process.rs",
+        "let value_slot = e.mem.u32(owner_vtable + 8);",
+    ),
+    (
+        "havok/object_patches.rs",
+        "let find_class = e.mem.u32(world_vtable + 0x24);",
+    ),
+    (
+        "havok/object_patches.rs",
+        "let class_of_object = e.mem.u32(instance_vtable + 0x10);",
+    ),
+    (
+        "havok/object_patches.rs",
+        "let lookup = e.mem.u32(name_vtable + 0x10);",
+    ),
 ];
 
 /// The scan of the typed sources for [`bodies_answered_in_place`].
