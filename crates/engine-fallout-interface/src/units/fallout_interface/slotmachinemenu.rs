@@ -691,7 +691,7 @@ pub fn slot_machine_menu_create(
     let menu = slot_menu(e);
     e.call(MENU_SET_MENU_TILE, &args![menu, tile, 0u32]);
     let me = Ptr::<SlotMachineMenu>::new(slot_menu(e));
-    if !fn_007c1450(e, me) {
+    if !e.call(0x007c_1450, &args![me]).bool() {
         e.call(DEBUG_MESSAGE, &args![CREATION_FAILED_TEXT]);
         return 0;
     }
@@ -776,7 +776,7 @@ pub fn slot_machine_menu_create(
         .u32();
     e.call(TILE_SET_INT, &args![child, 0xfa3u32, 0u32]);
     let me = Ptr::<SlotMachineMenu>::new(slot_menu(e));
-    fn_007c5e60(e, me);
+    e.call(0x007c_5e60, &args![me]);
     for (offset, setting) in [
         (0xacu32, 0x011d_2fd0u32),
         (0xb0, 0x011d_3354),
@@ -795,12 +795,12 @@ pub fn slot_machine_menu_create(
         e.call(TILE_SET_STRING, &args![target, 0xfc4u32, text, 1u32]);
     }
     let me = Ptr::<SlotMachineMenu>::new(slot_menu(e));
-    if !slot_machine_menu_initialize_casino_data(e, me) {
+    if !e.call(0x007c_1490, &args![me]).bool() {
         e.call(0x007c_2420, &[]);
         return 0;
     }
     let me = Ptr::<SlotMachineMenu>::new(slot_menu(e));
-    slot_machine_menu_prepare_3d_elements(e, me);
+    e.call(0x007c_1af0, &args![me]);
     let menu = slot_menu(e);
     e.call(MENU_PREP_FOR_VISIBILITY, &args![menu, 0u32]);
     tile
@@ -894,7 +894,7 @@ pub fn slot_machine_menu_initialize_casino_data(
             .set_u32(base + REEL_GEOMETRY + 4 * reel as u32, geometry);
     }
     e.set(this, SlotMachineMenu::bRunScriptOnExit, false);
-    slot_machine_menu_setup_active_reels(e, this)
+    e.call(0x007c_16b0, &args![this]).bool()
 }
 
 // Translated from 007c16b0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1113,7 +1113,7 @@ pub fn slot_machine_menu_prepare_3d_elements(e: &mut Engine, this: Ptr<SlotMachi
         e.call(START_ANIMATIONS, &args![geometry]);
     }
     reset_model_translate(e);
-    let camera = fn_007c2180(e, this.cast());
+    let camera = e.call(0x007c_2180, &args![this]).u32();
     e.call(NI_POINTER_ASSIGN, &args![CAMERA_011DA9D0, camera]);
     let scene = e.call(SCENE_00450B80, &args![1u32]).u32();
     let node = model(e);
@@ -1126,8 +1126,8 @@ pub fn slot_machine_menu_prepare_3d_elements(e: &mut Engine, this: Ptr<SlotMachi
     let node = model(e);
     let scene = e.call(SCENE_00450B80, &args![1u32]).u32();
     e.call(ADD_ALL_LIGHTS_FROM_NODE, &args![scene, node, radius]);
-    fn_007c4d70(e, this);
-    fn_007c40b0(e, this);
+    e.call(0x007c_4d70, &args![this]);
+    e.call(0x007c_40b0, &args![this]);
 }
 
 /// `ActivateSequence(sequence, 0, 1, 1.0, 0.0, 0)` on a given manager (7c1eee, 7c205c: the
@@ -1353,7 +1353,7 @@ pub fn slot_machine_menu_do_click(
             let result = e.get(this, SlotMachineMenu::eSpinResult) as u32;
             let lucky = e.call(LUCK_007C58F0, &args![this, result]).bool();
             e.set(this, SlotMachineMenu::bLucky, lucky);
-            let result = slot_machine_menu_interpret_spin(e, this);
+            let result = e.call(0x007c_5760, &args![this]).u32();
             e.set(this, SlotMachineMenu::eSpinResult, result as i32);
             e.set(this, SlotMachineMenu::eSlotState, 1);
             e.call(MISC_STAT_INCREMENT, &args![0x2au32]);
@@ -1566,7 +1566,7 @@ fn idle_spinning(e: &mut Engine, this: Ptr<SlotMachineMenu>) {
     // `FCOMPP; TEST AH,1; JNZ`: on once the time is not below the length (ordered).
     if spin_time(e) >= length && e.mem.u8(base + 0xf8) == 1 {
         e.set(this, SlotMachineMenu::bSwapTextures, false);
-        fn_007c4d70(e, this);
+        e.call(0x007c_4d70, &args![this]);
     }
     let lever = e.get(this, SlotMachineMenu::pSlotLeverAnim);
     let length = e.call(SEQUENCE_LENGTH_00508100, &args![lever]).f64();
@@ -1575,7 +1575,7 @@ fn idle_spinning(e: &mut Engine, this: Ptr<SlotMachineMenu>) {
         let length = e.call(SEQUENCE_LENGTH_00508100, &args![reels]).f64();
         if spin_time(e) >= length {
             e.set(this, SlotMachineMenu::eSlotState, 2);
-            fn_007c40b0(e, this);
+            e.call(0x007c_40b0, &args![this]);
         }
     }
 }
@@ -1584,7 +1584,7 @@ fn idle_spinning(e: &mut Engine, this: Ptr<SlotMachineMenu>) {
 fn idle_paying(e: &mut Engine, this: Ptr<SlotMachineMenu>) {
     let base = this.addr();
     let mut winnings = 0i32;
-    let result = slot_machine_menu_interpret_spin(e, this);
+    let result = e.call(0x007c_5760, &args![this]).u32();
     e.set(this, SlotMachineMenu::eSpinResult, result as i32);
     let bet = e.get(this, SlotMachineMenu::iCurrentBet);
     let result = e.get(this, SlotMachineMenu::eSpinResult);
@@ -1634,7 +1634,7 @@ fn idle_paying(e: &mut Engine, this: Ptr<SlotMachineMenu>) {
     let data = e.global::<u32>(CASINO_DATA_011DA9A8);
     let total = (e.mem.u32(data.wrapping_add(4)) as i32).wrapping_add(winnings);
     e.mem.set_u32(data.wrapping_add(4), total as u32);
-    fn_007c5e60(e, this);
+    e.call(0x007c_5e60, &args![this]);
     let won = e.get(this, SlotMachineMenu::eSpinResult) > 3;
     e.with_stack(0x104, |e, buffer| {
         let buffer = buffer.addr();

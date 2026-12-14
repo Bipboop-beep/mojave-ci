@@ -3884,8 +3884,9 @@ pub fn forenderedmenu_forward_to_member_pointer_set(e: &mut Engine, this: Ptr, t
 
 // Typed from 007fe910
 pub fn forenderedmenuracesex_forward(e: &mut Engine, this: Ptr, argument: u32) {
-    const FORENDEREDMENURACESEX_FORWARD_TARGET: u32 = 0x007a_f180;
-    e.call(FORENDEREDMENURACESEX_FORWARD_TARGET, &args![this, argument]);
+    engine_core::abi::RetVal::into_ret(
+        engine_core::typed_call!(crate::interface::FAMILY, 0x007a_f180, crate::interface::character_menus::race_sex_menu_set_active_list(e, crate::word_as(this), crate::word_as(argument)); words this, argument),
+    );
 }
 
 // Typed from 007fe930

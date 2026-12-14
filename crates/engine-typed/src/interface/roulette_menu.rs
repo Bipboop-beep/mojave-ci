@@ -226,7 +226,7 @@ const MODEL_LOADER_LOAD_FILE: u32 = 0x0044_7080;
 const NI_OBJECT_CLONE: u32 = 0x00a5_d680;
 const SEQUENCE_BY_NAME: u32 = 0x0047_a520;
 const START_ANIMATIONS: u32 = 0x00a6_d2d0;
-const MAKE_CAMERA: u32 = 0x007c_2180;
+
 /// The raised geometry height (`0101e2bc`) and the light radius scale (`0101db80`).
 const RAISED_HEIGHT: u32 = 0x0101_e2bc;
 const LIGHT_SCALE: u32 = 0x0101_db80;
@@ -2719,7 +2719,7 @@ fn idle_betting(e: &mut Engine, this: Ptr, x: u32, y: u32) {
 }
 
 /// `ModelLoader::LoadFile(path, 0, 1, 0, 0, 0)` on the loader at `011c3b3c`.
-fn load_model(e: &mut Engine, path: u32) -> u32 {
+pub(super) fn load_model(e: &mut Engine, path: u32) -> u32 {
     let loader = e.global::<u32>(MODEL_LOADER);
     e.call(
         MODEL_LOADER_LOAD_FILE,
@@ -2913,7 +2913,7 @@ pub fn roulette_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
         e.call(START_ANIMATIONS, &args![table]);
     }
     if e.mem.u32(CAMERA_NODE) == 0 {
-        let camera = e.call(MAKE_CAMERA, &args![this]).u32();
+        let camera = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::interface::FAMILY, 0x007c_2180, crate::interface::character_menus::create_slot_camera(e, crate::word_as(this)); words this)).u32();
         typed_call!(
             crate::scene::FAMILY,
             0x0066_b0d0,

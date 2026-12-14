@@ -70,6 +70,7 @@ use engine_core::AbiFn;
 pub mod barter_menu;
 pub mod blackjack_menu;
 pub mod caravan_menu;
+pub mod character_menus;
 pub mod companion_wheel_menu;
 pub mod components;
 pub mod control;
@@ -130,6 +131,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     let mut all = barter_menu::funcs();
     all.extend(blackjack_menu::funcs());
     all.extend(caravan_menu::funcs());
+    all.extend(character_menus::funcs());
     all.extend(companion_wheel_menu::funcs());
     all.extend(conversation::funcs());
     all.extend(dialogue_item::funcs());

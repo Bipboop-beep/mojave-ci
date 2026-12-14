@@ -4655,7 +4655,6 @@ const CAMERA_OBJECT_NAME: u32 = 0x0107_1308;
 const BET_TO_DECK: u32 = 0x0107_132c;
 const DECK_TO_PLAY: u32 = 0x0107_131c;
 const PLAY_TO_BET: u32 = 0x0107_1310;
-const MAKE_CAMERA: u32 = 0x007c_2180;
 
 /// `0047a520(manager, name)` with the name as a stack `NiFixedString` (made with `00438170`,
 /// released with `004381b0`).
@@ -4781,7 +4780,7 @@ pub fn caravan_menu_prepare_shared_3d_elements(e: &mut Engine, this: Ptr<Caravan
         leaf::word_at_0(e, CAMERA_POINTER)
     ) == 0
     {
-        let camera = e.call(MAKE_CAMERA, &args![menu]).u32();
+        let camera = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::interface::FAMILY, 0x007c_2180, crate::interface::character_menus::create_slot_camera(e, crate::word_as(menu)); words menu)).u32();
         typed_call!(
             scene::FAMILY,
             0x0066_b0d0,

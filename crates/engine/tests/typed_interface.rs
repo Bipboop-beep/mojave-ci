@@ -2019,7 +2019,13 @@ fn interface_create_race_sex_menu_diff() {
         0x0070_5870,
         interface::interface_cpp::interface_create_race_sex_menu(u32)
     ))
-    .in_arena(&[Arg::Word], CALLEES, &[0x0070_5100])
+    .in_arena_of_translations(&[Arg::Word], CALLEES, &[0x0070_5100])
+    .goes_by_address(&[0x0070_5100, 0x0076_3ff0, 0x007a_c730])
+    .setup(|e, case| {
+        arena::world(e, case.word(0), CALLEES, &[]);
+        e.register_double(0x007a_c730, |_, _| Ret::default());
+        args![[arena::object(5), 0, 1, 0x3eb, 0x7fff][case.word(1) as usize]].to_vec()
+    })
     .run()
     .assert_same();
 }
@@ -2681,8 +2687,22 @@ fn interface_finish_load_game_diff() {
         0x0070_6a90,
         interface::interface_cpp_p2::interface_finish_load_game()
     ))
-    .in_arena(&[], CALLEES, &[0x0070_6ac0])
-    .goes_by_address(&[0x0040_37d0])
+    .in_arena_of_translations(&[], CALLEES, &[0x0070_6ac0])
+    .goes_by_address(&[
+        0x0040_37d0,
+        0x007d_d710,
+        0x007d_f4e0,
+        0x007d_f5d0,
+        0x0079_f640,
+        0x0070_6ac0,
+        0x007a_1490,
+        0x007e_5890,
+    ])
+    .setup(|e, case| {
+        arena::world(e, case.word(0), CALLEES, &[]);
+        e.register_double(0x007e_5890, |_, _| Ret::default());
+        Vec::new()
+    })
     .run()
     .assert_same();
 }
@@ -3526,7 +3546,8 @@ fn fn_00709ae0_diff() {
         0x0070_9ae0,
         interface::interface_cpp_p2::fn_00709ae0()
     ))
-    .in_arena(&[], CALLEES, &[])
+    .in_arena_of_translations(&[], CALLEES, &[])
+    .goes_by_address(&[0x007e_47a0])
     .run()
     .assert_same();
 }
@@ -3552,7 +3573,8 @@ fn fn_00709b00_diff() {
         0x0070_9b00,
         interface::interface_cpp_p2::fn_00709b00()
     ))
-    .in_arena(&[], CALLEES, &[])
+    .in_arena_of_translations(&[], CALLEES, &[])
+    .goes_by_address(&[0x007c_19c0])
     .run()
     .assert_same();
 }
@@ -7412,6 +7434,7 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x007d_0c3e, "interface"),
         (0x007d_333b, "interface"),
         (0x007d_33ce, "interface"),
+        (0x007c_6f86, "interface"),
         (0x00a7_d7c3, "nimain"),
         (0x0040_6720, "magic"),
         (0x0040_686d, "magic"),
@@ -17546,6 +17569,8 @@ fn menu_console_on_enter_menu_mode_diff() {
     .assert_same();
 }
 
+#[path = "typed_interface/character_menus.rs"]
+mod character_menus;
 #[path = "typed_interface/menu_navigation.rs"]
 mod menu_navigation;
 #[path = "typed_interface/menu_selection.rs"]

@@ -2055,10 +2055,6 @@ const DECK_OBJECT_NAME: u32 = 0x0107_0a3c;
 const CONTROLLER_RTTI: u32 = 0x011f_36ac;
 const SEQUENCE: u32 = 0x0047_a520;
 const START_ANIMATIONS: u32 = 0x00a6_d2d0;
-/// The camera maker `007c2180` (`thiscall`), `NiAVObject::GetWorldBound` (`0043d450`)
-/// and the bound's radius (`0084d030`, `ST0`), `3.0` (`double`, `01021928`) and
-/// `ShadowSceneNode::AddAllLightsFromNode_Recurse` (`00b5ca70`, `RET 8`).
-const MAKE_CAMERA: u32 = 0x007c_2180;
 const THREE: u32 = 0x0102_1928;
 
 /// One model's animation sequences: the model's offset, where its controller is kept,
@@ -2312,7 +2308,7 @@ pub fn black_jack_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
         update_table_model_at(e, ebp - 0x1c);
     });
     if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, CAMERA_HOLDER)) == 0 {
-        let camera = e.call(MAKE_CAMERA, &args![this]).u32();
+        let camera = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::interface::FAMILY, 0x007c_2180, crate::interface::character_menus::create_slot_camera(e, crate::word_as(this)); words this)).u32();
         engine_core::typed_call!(
             crate::scene::FAMILY,
             0x0066_b0d0,

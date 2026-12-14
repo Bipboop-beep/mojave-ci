@@ -197,7 +197,7 @@ fn component_set_pressed_option_value(e: &mut Engine, base: u32, value: i32) -> 
         .bool()
 }
 
-fn component_set_hidden(e: &mut Engine, node: u32, hidden: u32) {
+pub(super) fn component_set_hidden(e: &mut Engine, node: u32, hidden: u32) {
     engine_core::typed_call!(crate::scene::FAMILY, 0x0045_0f90, crate::scene::trees::set_app_culled(e, crate::word_as(node), crate::word_as(hidden)); words node, hidden);
 }
 

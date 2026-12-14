@@ -2369,7 +2369,9 @@ pub fn menu_option_set_range(e: &mut Engine, this: Ptr, min: i32, max: i32) {
         crate::interface::control::menu_option_get_value(e, crate::word_as(this))
     ) < min
     {
-        e.call(0x007b_3760, &args![this, min]);
+        engine_core::abi::RetVal::into_ret(
+            engine_core::typed_call!(crate::interface::FAMILY, 0x007b_3760, crate::interface::character_menus::menu_option_set_value(e, crate::word_as(this), crate::word_as(min)); words this, min),
+        );
     }
     if engine_core::typed_call!(
         crate::interface::FAMILY,
@@ -2377,7 +2379,9 @@ pub fn menu_option_set_range(e: &mut Engine, this: Ptr, min: i32, max: i32) {
         crate::interface::control::menu_option_get_value(e, crate::word_as(this))
     ) > max
     {
-        e.call(0x007b_3760, &args![this, max]);
+        engine_core::abi::RetVal::into_ret(
+            engine_core::typed_call!(crate::interface::FAMILY, 0x007b_3760, crate::interface::character_menus::menu_option_set_value(e, crate::word_as(this), crate::word_as(max)); words this, max),
+        );
     }
 }
 
