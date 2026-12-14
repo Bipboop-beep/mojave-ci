@@ -36,6 +36,7 @@ const NATIVES_BY_ADDRESS: &[u32] = &[
 
 const VT_FN: u32 = 0x00ff_4000;
 const VT_SLOTS: u32 = 0x800;
+const HIGH_PROCESS_BYTES: u32 = 0x46c;
 /// The log (a count, then tag and word pairs) and the stand-ins' answers (one word a tag).
 const LOG: u32 = 0x0300_0000;
 const ANSWERS: u32 = LOG + 0x3f00;
@@ -480,7 +481,7 @@ fn actor(e: &mut Engine, r: &mut Rng, followers: &[u32]) -> u32 {
     e.mem.set_u8(a + 0xbc, r.pick(&[0, 1, 1]) as u8);
     let level = r.pick(&[0, 0, 0, 1, 0xffff_ffff]);
     if level != 0xffff_ffff {
-        let process = object(e, 0x46c);
+        let process = object(e, HIGH_PROCESS_BYTES);
         e.mem.set_u32(process + 0x28, level);
         e.mem.set_u32(a + 0x68, process);
     }
@@ -506,7 +507,7 @@ fn follower(e: &mut Engine, r: &mut Rng) -> u32 {
     }
     let level = r.pick(&[0, 1, 2, 0xffff_ffff]);
     if level != 0xffff_ffff {
-        let process = object(e, 0x400);
+        let process = object(e, HIGH_PROCESS_BYTES);
         e.mem.set_u32(process + 0x28, level);
         e.mem.set_u32(f + 0x68, process);
     }
@@ -1155,7 +1156,7 @@ fn process_lists_movement_pass() {
         process_lists::movement_pass(Ptr<_>, f32, u8, u32)
     ))
     .common()
-    .goes_by_address(&[0x007d_f1f0])
+    .goes_by_address(&[0x007d_f1f0, 0x0084_d030])
     // `008d8520` (the actor's process) is read in place.
     .ignore_calls(&[0x0071_7e50, 0x008d_8520])
     .inputs(&[
@@ -1331,7 +1332,7 @@ fn with_processes(e: &mut Engine, lists: u32) {
     for i in 0..8 {
         let a = e.mem.u32(elements + 4 * i);
         if a != 0 && e.mem.u32(a + 0x68) == 0 {
-            let process = object(e, 0x400);
+            let process = object(e, HIGH_PROCESS_BYTES);
             e.mem.set_u32(a + 0x68, process);
         }
     }
@@ -1890,7 +1891,7 @@ fn process_lists_more_branches_are_reached() {
             e.call(0x0096_db30, &[0x55, 0x3c88_8889, 0, level]);
             hit[11] |= count(&e, 0x8000 | 0x2f8) > 0;
             hit[12] |= count(&e, 0x28) > 0;
-            hit[13] |= level == 0 && count(&e, 0x26) > 0;
+            hit[13] |= level == 0 && count(&e, 0x66) > 0;
         }
         for i in [0u32, 1, 2, 3, 5] {
             let mut e = Engine::new_untyped_for_test();

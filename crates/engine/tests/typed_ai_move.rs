@@ -1644,7 +1644,7 @@ fn move_pass_with_the_step_in_its_slot() {
         lists_of(e, w.actor);
         vec![0x55, case.word(1), case.word(2), 0]
     })
-    .goes_by_address(&[0x00cb_8fe0, 0x0047_6b70])
+    .goes_by_address(&[0x00cb_8fe0, 0x0047_6b70, 0x0084_d030, 0x0040_3e20])
     .run()
     .assert_same();
 }
