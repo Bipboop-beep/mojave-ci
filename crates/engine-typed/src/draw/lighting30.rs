@@ -261,7 +261,7 @@ const FIRST_ACTIVE_LIGHT: u32 = 0x00b7_0600;
 const VECTOR_LENGTH: u32 = 0x00b7_19e0;
 const TRANSFORM_POINT: u32 = 0x0043_9ef0;
 const LENGTH: u32 = 0x0045_7990;
-const CLAMP_LOW: u32 = 0x0068_b050;
+
 const CLAMP_HIGH: u32 = 0x00b7_19c0;
 
 /// The alpha scaled by the light (the material constants' alpha in the pass types 0x1bd to 0x1c3 outside
@@ -322,7 +322,7 @@ fn light_alpha(e: &mut Engine, fallback: u32, property: u32) {
             let ratio = narrow(
                 distance / f64::from(f32::from_bits(packet::light_value_word(e, data, 0xe0))),
             );
-            let low = e.call(CLAMP_LOW, &args![0.0f64, ratio.to_bits()]).f64();
+            let low = engine_core::typed_call!(crate::magic::FAMILY, 0x0068b050, crate::magic::effect_updates::larger_value(e, 0.0f64, crate::word_as(ratio.to_bits())); registers 0.0f64, ratio.to_bits()).f64();
             let clamped = narrow(e.call(CLAMP_HIGH, &args![1.0f64, low]).f64());
             let rest = 1.0 - clamped;
             let other_length = e.call(VECTOR_LENGTH, &args![other]).f64();

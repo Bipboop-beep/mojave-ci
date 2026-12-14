@@ -377,6 +377,7 @@ fn find_targets_applies_the_spell() {
         0x0081_5d00,
         targets::magic_caster_find_targets(Ptr, f32, u32, u8, f32, u8)
     ))
+    .goes_by_address(&[0x0040_a300])
     .goes_by_address(&[0x0081_8af0, 0x0081_5410])
     .family(&leaf::LEAVES)
     .goes_by_address(&[

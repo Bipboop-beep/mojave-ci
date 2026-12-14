@@ -707,14 +707,16 @@ pub fn magic_shader_hit_effect_init(e: &mut Engine, this: Ptr<MagicShaderHitEffe
         }
         e.mem.set_u32(at(FRAME_NODE), 0);
         e.mem.set_u32(at(FRAME_NODE_2), 0);
-        fn_00820c10(
-            e,
-            this,
-            at(FRAME_FIRST_FLAG),
-            at(FRAME_SECOND_FLAG),
-            at(FRAME_RADIUS),
-            at(FRAME_NODE),
-            at(FRAME_NODE_2),
+        e.call(
+            0x00820c10,
+            &args![
+                this,
+                at(FRAME_FIRST_FLAG),
+                at(FRAME_SECOND_FLAG),
+                at(FRAME_RADIUS),
+                at(FRAME_NODE),
+                at(FRAME_NODE_2),
+            ],
         );
         if e.mem.u32(at(FRAME_NODE)) == 0
             || e.mem.u32(at(FRAME_NODE_2)) == 0
@@ -2001,14 +2003,16 @@ pub fn magic_shader_hit_effect_update_position(e: &mut Engine, this: Ptr<MagicSh
                 e.vcall(target, 0x1d0, &[]).u32()
             }
         } else {
-            fn_00820c10(
-                e,
-                this,
-                local(0x11),
-                local(0x11),
-                local(0x10),
-                local(0x18),
-                local(0x1c),
+            e.call(
+                0x00820c10,
+                &args![
+                    this,
+                    local(0x11),
+                    local(0x11),
+                    local(0x10),
+                    local(0x18),
+                    local(0x1c),
+                ],
             );
             e.mem.u32(local(0x1c))
         };

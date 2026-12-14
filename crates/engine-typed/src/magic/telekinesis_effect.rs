@@ -28,15 +28,9 @@ const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
 /// A global object whose controls `Update` reads (`011dea0c`), its `00877720` (thiscall, no
 /// stack word) and the test `00a24660(control, word)` on what that returns.
 const CONTROLS_GLOBAL: u32 = 0x011d_ea0c;
-/// `ValueModifierEffect`'s constructor (`0082ba60`), `Start` (`0082c000`), `Update`
-/// (`0082c660`, seconds), `Finish` (`0082c810`), `GetSaveSize` (`00802d90`), `SaveGame`
-/// (`00802db0`), `LoadGame` (`00802dd0`), `FinishInitLoadGame` (`0082cd10`) and its destructor
-/// body (`0080d930`).
-const VALUE_MODIFIER_EFFECT_START: u32 = 0x0082_c000;
-const VALUE_MODIFIER_EFFECT_UPDATE: u32 = 0x0082_c660;
-const VALUE_MODIFIER_EFFECT_FINISH: u32 = 0x0082_c810;
+
 const VALUE_MODIFIER_EFFECT_GET_SAVE_SIZE: u32 = 0x0080_2d90;
-const VALUE_MODIFIER_EFFECT_FINISH_INIT_LOAD_GAME: u32 = 0x0082_cd10;
+
 /// `TelekinesisEffect`'s vtable (`0107c48c`).
 const TELEKINESIS_EFFECT_VTABLE: u32 = 0x0107_c48c;
 /// `ActiveEffect`'s virtual slot +0x44 (`CopyData`, Xbox PDB order).
@@ -233,7 +227,7 @@ pub fn tk_copy(e: &mut Engine, this: Ptr) -> u32 {
 
 // Typed from 0082a670
 pub fn tk_start(e: &mut Engine, this: Ptr) {
-    e.call(VALUE_MODIFIER_EFFECT_START, &args![this]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082c000, crate::magic::effect_updates::value_modifier_effect_start(e, crate::word_as(this)); registers this);
     let reference = engine_core::typed_call!(
         crate::interface::FAMILY,
         0x0070_3390,
@@ -625,7 +619,7 @@ fn control_down(e: &mut Engine, control: u32) -> bool {
 /// `00960520(seconds)` runs. `bFirstUpdate` is then cleared.
 pub fn tk_update(e: &mut Engine, this: Ptr, seconds: f32) {
     let seconds_bits = x87_quiet_bits(seconds.to_bits());
-    e.call(VALUE_MODIFIER_EFFECT_UPDATE, &args![this, seconds_bits]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082c660, crate::magic::effect_updates::value_modifier_effect_update(e, crate::word_as(this), crate::word_as(seconds_bits)); registers this, seconds_bits);
     let player = e.global::<u32>(PLAYER);
     let grab = typed_call!(FAMILY, 0x0082_aa90, tk_player_slot_634(e, Ptr::new(player)));
     if typed_call!(
@@ -788,7 +782,7 @@ pub fn tk_finish(e: &mut Engine, this: Ptr) {
             crate::word_as(shader)
         )
     );
-    e.call(VALUE_MODIFIER_EFFECT_FINISH, &args![this]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082c810, crate::magic::effect_updates::value_modifier_effect_finish(e, crate::word_as(this)); registers this);
 }
 
 // Typed from 0082afa0
@@ -1040,10 +1034,7 @@ pub fn tk_load_game(e: &mut Engine, this: Ptr, word: u32) {
 
 // Typed from 0082b300
 pub fn tk_finish_init_load_game(e: &mut Engine, this: Ptr, word: u32) {
-    e.call(
-        VALUE_MODIFIER_EFFECT_FINISH_INIT_LOAD_GAME,
-        &args![this, word],
-    );
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082cd10, crate::magic::effect_updates::value_modifier_effect_finish_init_load_game(e, crate::word_as(this), crate::word_as(word)); registers this, word);
     let id = field(e, this, REFERENCE);
     if id != 0 {
         let form = engine_core::typed_call!(

@@ -27,6 +27,9 @@ const ACTOR_39C_FN: u32 = 0x0ef2_0010;
 const ACTOR_3AC_FN: u32 = 0x0ef2_0020;
 const COPY_DATA_FN: u32 = 0x0ef2_0030;
 const IS_ACTOR_FN: u32 = 0x0ef2_0040;
+const VALUE_FN: u32 = 0x0ef2_0050;
+const MODIFY_FN: u32 = 0x0ef2_0060;
+const CURRENT_VALUE_FN: u32 = 0x0ef2_0070;
 
 /// A shield effect (magnitude 3.0, duration and spell type from `scenario`, additional value
 /// 7) whose target is an actor with slot stand-ins, the effect setting's flag 2 from
@@ -39,6 +42,10 @@ fn world(e: &mut Engine, scenario: u32) -> (u32, u32) {
     e.set_global::<u32>(SAVE_GAME, 0x3000);
     let own_vtable = e.mem.alloc(0x100);
     e.mem.set_u32(own_vtable + 0x44, COPY_DATA_FN);
+    e.mem.set_u32(own_vtable + 0x60, VALUE_FN);
+    e.mem.set_u32(own_vtable + 0x64, MODIFY_FN);
+    e.register_double(VALUE_FN, |e, a| e.mem.u32(a[0] + 0x48).into_ret());
+    e.register_double(MODIFY_FN, |_, _| Ret::default());
     let this = e.mem.alloc(0x50);
     e.mem.set_u32(this, own_vtable);
     e.mem.set_u32(this + SPELL, super::BASE_SPELL);
@@ -57,8 +64,15 @@ fn world(e: &mut Engine, scenario: u32) -> (u32, u32) {
     e.mem.set_u32(actor_vtable + SLOT_3B4, ACTOR_3B4_FN);
     e.mem.set_u32(actor_vtable + SLOT_39C, ACTOR_39C_FN);
     e.mem.set_u32(actor_vtable + SLOT_3AC, ACTOR_3AC_FN);
+    e.mem.set_u32(actor_vtable + 0x22c, ACTOR_3B4_FN);
     let actor = e.mem.alloc(0x200);
     e.mem.set_u32(actor, actor_vtable);
+    let values = e.mem.alloc(0x10);
+    e.mem.set_u32(values + 0xc, CURRENT_VALUE_FN);
+    e.mem.set_u32(actor + 0xa4, values);
+    e.register_double(CURRENT_VALUE_FN, |_, _| 5.0f64.into_ret());
+    let caster = super::actor_caster(e, actor, true);
+    e.mem.set_u32(this + CASTER, caster);
     // The magic target 0x94 past the actor: `GetTargetAsActor` gives the actor back.
     let target = actor + 0x94;
     let target_vtable = e.mem.alloc(0x10);
@@ -83,9 +97,6 @@ fn world(e: &mut Engine, scenario: u32) -> (u32, u32) {
         ACTOR_39C_FN,
         ACTOR_3AC_FN,
         COPY_DATA_FN,
-        0x0082_c000,
-        0x0082_c660,
-        0x0082_c810,
         0x0058_6150,
     ] {
         e.register(callee, |_, _| Ret::default());
@@ -185,6 +196,7 @@ fn copy_data_copies_the_additional_value_to_a_shield() {
 fn start_adds_the_magnitude_when_flagged_or_instant() {
     let scenarios: &'static [u32] = &[0, 1, 2, 3, 4, 5, 6, 7];
     Diff::new(entry!(0x0082_8120, shield::shield_start(Ptr)))
+        .goes_by_address(&[0x0055_b980, 0x007d_f210, 0x0066_fd90, 0x0047_f060])
         .family(&magic::MAGIC)
         .goes_by_address(&[0x0082_5c00])
         .goes_by_address(&[super::SETTING_FLAG])
@@ -217,6 +229,7 @@ fn update_adds_magnitude_times_seconds() {
 fn finish_takes_the_magnitude_back_when_flagged() {
     let scenarios: &'static [u32] = &[0, 2, 4, 6];
     Diff::new(entry!(0x0082_8260, shield::shield_finish(Ptr)))
+        .goes_by_address(&[0x007d_f210, 0x0066_fd90, 0x0047_f060])
         .family(&magic::MAGIC)
         .goes_by_address(&[0x0082_5c00])
         .goes_by_address(&[super::SETTING_FLAG])

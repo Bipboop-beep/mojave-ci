@@ -22,14 +22,7 @@ const ABSORB_EFFECT_VTABLE: u32 = 0x0107_92ac;
 /// shader / node, 1), engine map names.
 const BOLT_STOP: u32 = 0x00bc_1470;
 const BOLT_START: u32 = 0x00bc_18d0;
-/// The `ValueModifierEffect` methods the overrides call first: `Start` (`0082c000`),
-/// `Update` (`0082c660`, `RET 4`), `Finish` (`0082c810`), `FinishInitLoadGame` (`0082cd10`,
-/// `RET 4`), `ShowAttributeReductionMessage` (`0082be10`) and
-/// `CheckAdjustNoNegativeMagnitude` (`0082ce70`, `RET 4`), engine map names.
-const BASE_START: u32 = 0x0082_c000;
-const BASE_UPDATE: u32 = 0x0082_c660;
-const BASE_FINISH: u32 = 0x0082_c810;
-const BASE_FINISH_INIT_LOAD_GAME: u32 = 0x0082_cd10;
+
 const CHECK_ADJUST_NO_NEGATIVE_MAGNITUDE: u32 = 0x0082_ce70;
 /// The `double` 0.0 (`01012060`) the magnitude (+0x20) is compared with.
 const DOUBLE_ZERO: u32 = 0x0101_2060;
@@ -317,7 +310,7 @@ fn magnitude_is_zero(e: &mut Engine, this: Ptr) -> bool {
 
 // Typed from 00803070
 pub fn absorb_effect_start(e: &mut Engine, this: Ptr) {
-    e.call(BASE_START, &args![this]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082c000, crate::magic::effect_updates::value_modifier_effect_start(e, crate::word_as(this)); registers this);
     if is_detrimental(e, this) || magnitude_is_zero(e, this) {
         let caster = caster_actor(e, this);
         let magnitude = f64::from(typed_call!(
@@ -343,7 +336,7 @@ pub fn absorb_effect_start(e: &mut Engine, this: Ptr) {
 pub fn absorb_effect_update(e: &mut Engine, this: Ptr, elapsed: f32) {
     let base = this.addr();
     let elapsed_bits = elapsed.to_bits();
-    e.call(BASE_UPDATE, &args![this, x87_quiet_bits(elapsed_bits)]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082c660, crate::magic::effect_updates::value_modifier_effect_update(e, crate::word_as(this), crate::word_as(x87_quiet_bits(elapsed_bits))); registers this, x87_quiet_bits(elapsed_bits));
     let caster = caster_actor(e, this);
     let target = if e.call(TARGET_OF, &args![this]).u32() != 0 {
         let target = e.call(TARGET_OF, &args![this]).u32();
@@ -459,7 +452,7 @@ pub fn absorb_effect_update(e: &mut Engine, this: Ptr, elapsed: f32) {
 
 // Typed from 008033b0
 pub fn absorb_effect_finish(e: &mut Engine, this: Ptr) {
-    e.call(BASE_FINISH, &args![this]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082c810, crate::magic::effect_updates::value_modifier_effect_finish(e, crate::word_as(this)); registers this);
     if is_detrimental(e, this) {
         let caster = caster_actor(e, this);
         let magnitude = f64::from(typed_call!(
@@ -888,7 +881,7 @@ pub fn absorb_effect_update3_d(e: &mut Engine, this: Ptr, elapsed: f32) {
 
 // Typed from 00803d00
 pub fn absorb_effect_finish_init_load_game(e: &mut Engine, this: Ptr, argument: u32) {
-    e.call(BASE_FINISH_INIT_LOAD_GAME, &args![this, argument]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082cd10, crate::magic::effect_updates::value_modifier_effect_finish_init_load_game(e, crate::word_as(this), crate::word_as(argument)); registers this, argument);
     typed_call!(FAMILY, 0x0080_34c0, absorb_effect_start3_d(e, this));
 }
 

@@ -134,6 +134,7 @@ fn copy_builds_a_chameleon_effect() {
 #[test]
 fn start_fades_by_the_clamped_value() {
     Diff::new(entry!(0x0080_add0, effect::chameleon_effect_start(Ptr)))
+        .goes_by_address(&[0x0082_c000])
         .goes_by_address(&[0x0040_ebd0, 0x0082_2b40, 0x008c_4640])
         .goes_by_address(&[0x005b_9b00])
         .goes_by_address(&[0x005b_9b00])
@@ -152,6 +153,7 @@ fn start_fades_by_the_clamped_value() {
 #[test]
 fn finish_restores_the_alpha() {
     Diff::new(entry!(0x0080_aef0, effect::chameleon_effect_finish(Ptr)))
+        .goes_by_address(&[0x0082_c810])
         .goes_by_address(&[0x0040_ebd0, 0x0082_2b40, 0x008c_4640])
         .goes_by_address(&[0x005b_9b00])
         .goes_by_address(&[0x005b_9b00])
@@ -197,6 +199,7 @@ fn finish_init_load_game_fades_the_actor() {
         0x0080_b0c0,
         effect::chameleon_effect_finish_init_load_game(Ptr, u32)
     ))
+    .goes_by_address(&[0x0082_cd10])
     .goes_by_address(&[0x0040_ebd0, 0x008c_4640])
     .goes_by_address(&[0x005b_9b00])
     .goes_by_address(&[0x005b_9b00])

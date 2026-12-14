@@ -15,14 +15,6 @@ use engine_core::{args, entry, AbiFn, Engine};
 
 /// `0059bb30` (thiscall): the effect's target (+0x24).
 const EFFECT_TARGET: u32 = 0x0059_bb30;
-/// `MagicFormulas::CheckTargetLevelMagnitude` (`006494d0`, cdecl: level, magnitude).
-const CHECK_TARGET_LEVEL_MAGNITUDE: u32 = 0x0064_94d0;
-/// `ValueModifierEffect::Start` (`0082c000`).
-const VALUE_MODIFIER_EFFECT_START: u32 = 0x0082_c000;
-/// `ValueModifierEffect::Update` (`0082c660`, thiscall: one `float`).
-const VALUE_MODIFIER_EFFECT_UPDATE: u32 = 0x0082_c660;
-/// `ValueModifierEffect::Finish` (`0082c810`).
-const VALUE_MODIFIER_EFFECT_FINISH: u32 = 0x0082_c810;
 
 /// The effect's target as an actor (`00822b40` of `0059bb30`), null without a target.
 pub(super) fn target_actor(e: &mut Engine, this: u32) -> u32 {
@@ -106,13 +98,13 @@ pub fn calm_effect_check_target(e: &mut Engine, this: Ptr, target: u32) -> bool 
         ))
         .u16(),
     );
-    e.call(CHECK_TARGET_LEVEL_MAGNITUDE, &args![level, magnitude])
+    engine_core::typed_call!(crate::magic::FAMILY, 0x006494d0, crate::magic::effect_updates::magic_formulas_check_target_level_magnitude(e, crate::word_as(level), crate::word_as(magnitude)); registers level, magnitude)
         .bool()
 }
 
 // Typed from 0080aa90
 pub fn calm_effect_start(e: &mut Engine, this: Ptr) {
-    e.call(VALUE_MODIFIER_EFFECT_START, &args![this]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082c000, crate::magic::effect_updates::value_modifier_effect_start(e, crate::word_as(this)); registers this);
     let actor = target_actor(e, this.addr());
     if actor != 0 && e.vcall(actor, 0x428, &[]).u32() != 0 {
         let controller = e.vcall(actor, 0x428, &[]).u32();
@@ -126,10 +118,7 @@ pub fn calm_effect_start(e: &mut Engine, this: Ptr) {
 
 // Typed from 0080ab10
 pub fn calm_effect_update(e: &mut Engine, this: Ptr, seconds: f32) {
-    e.call(
-        VALUE_MODIFIER_EFFECT_UPDATE,
-        &args![this, x87_quiet_bits(seconds.to_bits())],
-    );
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082c660, crate::magic::effect_updates::value_modifier_effect_update(e, crate::word_as(this), crate::word_as(x87_quiet_bits(seconds.to_bits()))); registers this, x87_quiet_bits(seconds.to_bits()));
     let actor = target_actor(e, this.addr());
     if actor == 0 {
         return;
@@ -156,7 +145,7 @@ pub fn calm_effect_update(e: &mut Engine, this: Ptr, seconds: f32) {
 
 // Typed from 0080abf0
 pub fn calm_effect_finish(e: &mut Engine, this: Ptr) {
-    e.call(VALUE_MODIFIER_EFFECT_FINISH, &args![this]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082c810, crate::magic::effect_updates::value_modifier_effect_finish(e, crate::word_as(this)); registers this);
     let actor = target_actor(e, this.addr());
     if actor != 0 && e.vcall(actor, 0x428, &[]).u32() != 0 {
         let controller = e.vcall(actor, 0x428, &[]).u32();

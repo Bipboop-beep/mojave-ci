@@ -12,10 +12,6 @@ use super::FAMILY;
 use engine_core::ptr::Ptr;
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
-/// `ValueModifierEffect::Start` (`0082c000`).
-const VALUE_MODIFIER_EFFECT_START: u32 = 0x0082_c000;
-/// `ValueModifierEffect::Finish` (`0082c810`).
-const VALUE_MODIFIER_EFFECT_FINISH: u32 = 0x0082_c810;
 /// `0059bb30` (thiscall): the effect's target (+0x24).
 const EFFECT_TARGET: u32 = 0x0059_bb30;
 /// The player pointer (`011dea3c`).
@@ -92,13 +88,13 @@ fn clear_for_the_player(e: &mut Engine, this: Ptr) {
 
 // Typed from 0080ce60
 pub fn detect_life_effect_start(e: &mut Engine, this: Ptr) {
-    e.call(VALUE_MODIFIER_EFFECT_START, &args![this]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082c000, crate::magic::effect_updates::value_modifier_effect_start(e, crate::word_as(this)); registers this);
     clear_for_the_player(e, this);
 }
 
 // Typed from 0080d0e0
 pub fn detect_life_effect_finish(e: &mut Engine, this: Ptr) {
-    e.call(VALUE_MODIFIER_EFFECT_FINISH, &args![this]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082c810, crate::magic::effect_updates::value_modifier_effect_finish(e, crate::word_as(this)); registers this);
     clear_for_the_player(e, this);
 }
 

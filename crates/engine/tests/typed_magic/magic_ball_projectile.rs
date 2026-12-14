@@ -1073,7 +1073,6 @@ fn init_load_game_remakes_the_light() {
     .setup(|e, case| {
         world(e);
         let word = case.word(0);
-        const AV_EFFECT: u32 = 0x0040_a300;
         const INIT_REFERENCE: u32 = 0x0055_f5f0;
         const DEFER_DELETE: u32 = 0x0085_a3d0;
         e.register(DEFER_DELETE, ok);
@@ -1101,7 +1100,6 @@ fn init_load_game_remakes_the_light() {
                 0
             })
         });
-        e.register(AV_EFFECT, |_, _| ret(0));
         e.register(INIT_REFERENCE, ok);
         e.register(LOAD, ok);
         let this = object(

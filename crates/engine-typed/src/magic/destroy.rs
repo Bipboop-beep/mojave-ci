@@ -309,7 +309,7 @@ pub fn bstempeffectsimpledecal_scalar_deleting_destructor(
     flags: u32,
 ) -> Ptr {
     const OBJECT_BYTES: u32 = 0x144;
-    e.call(0x0068_b080, &args![this]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0068b080, crate::magic::effect_updates::bstempeffectsimpledecal_destructor(e, crate::word_as(this)); registers this);
     release_after_destruction(e, this, flags, Storage::Sized(OBJECT_BYTES))
 }
 
@@ -360,7 +360,7 @@ pub fn magic_shader_hit_effect_scalar_deleting_destructor(
     flags: u32,
 ) -> Ptr {
     const OBJECT_BYTES: u32 = 0x6c;
-    e.call(0x0081_f770, &args![this]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0081f770, crate::magic::effect_updates::magic_shader_hit_effect_destructor(e, crate::word_as(this)); registers this);
     release_after_destruction(e, this, flags, Storage::Sized(OBJECT_BYTES))
 }
 

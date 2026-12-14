@@ -33,8 +33,7 @@ const PROJECTILE_LAUNCH: u32 = 0x0081_e040;
 const SPEED_SETTING: u32 = 0x011d_16f8;
 /// The costliest effect of an effect list (`004064d0`, three words).
 const GET_COSTLIEST_EFFECT: u32 = 0x0040_64d0;
-/// `MagicItem::GetAVEffect` (`0040a300`, `this`; 0).
-const GET_AV_EFFECT: u32 = 0x0040_a300;
+
 /// `0.5`, `0.7` and `0.0` (`double`).
 const HALF: u32 = 0x0101_1588;
 const SEVEN_TENTHS: u32 = 0x0104_ee98;
@@ -70,7 +69,7 @@ pub fn magic_caster_fire_projectile(e: &mut Engine, this: Ptr) {
         )
         .u32();
     let spell = e.vcall(base, 0x34, &[]).u32();
-    let setting = e.call(GET_AV_EFFECT, &args![spell, 0u32]).u32();
+    let setting = engine_core::typed_call!(crate::magic::FAMILY, 0x0040a300, crate::magic::effect_updates::magic_item_get_av_effect(e, crate::word_as(spell), crate::word_as(0u32)); registers spell, 0u32).u32();
     if effect == 0 || reference == 0 {
         return;
     }

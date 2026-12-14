@@ -348,7 +348,7 @@ pub fn night_eye_effect_start(e: &mut Engine, this: Ptr) {
             crate::word_as(1.0f32.to_bits())
         )
     );
-    e.call(0x0082_c000, &args![this]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082c000, crate::magic::effect_updates::value_modifier_effect_start(e, crate::word_as(this)); registers this);
     if component_targets_the_player(e, this) {
         engine_core::typed_call!(
             crate::magic::FAMILY,
@@ -360,7 +360,7 @@ pub fn night_eye_effect_start(e: &mut Engine, this: Ptr) {
 
 // Typed from 00825860
 pub fn night_eye_effect_finish(e: &mut Engine, this: Ptr) {
-    e.call(0x0082_c810, &args![this]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082c810, crate::magic::effect_updates::value_modifier_effect_finish(e, crate::word_as(this)); registers this);
     if component_targets_the_player(e, this) {
         engine_core::typed_call!(
             crate::magic::FAMILY,

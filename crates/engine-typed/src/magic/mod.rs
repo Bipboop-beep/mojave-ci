@@ -54,6 +54,7 @@ pub mod effect_item_list;
 pub mod effect_processing;
 pub mod effect_setting;
 pub mod effect_setting_collection;
+pub mod effect_updates;
 pub mod enchantment_item;
 pub mod fields;
 pub mod fog_projectile;
@@ -112,6 +113,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(effect_processing::funcs());
     all.extend(effect_setting::funcs());
     all.extend(effect_setting_collection::funcs());
+    all.extend(effect_updates::funcs());
     all.extend(enchantment_item::funcs());
     all.extend(ingredient_item::funcs());
     all.extend(magic_target::funcs());

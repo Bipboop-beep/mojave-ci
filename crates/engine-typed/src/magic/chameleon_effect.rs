@@ -17,12 +17,7 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 /// `ChameleonEffect`'s vtable (stored by its constructor).
 const CHAMELEON_EFFECT_VTABLE: u32 = 0x0107_994c;
-/// `ValueModifierEffect::Start` (`0082c000`).
-const VALUE_MODIFIER_EFFECT_START: u32 = 0x0082_c000;
-/// `ValueModifierEffect::Finish` (`0082c810`).
-const VALUE_MODIFIER_EFFECT_FINISH: u32 = 0x0082_c810;
-/// `ValueModifierEffect::FinishInitLoadGame` (`0082cd10`, thiscall: one word).
-const VALUE_MODIFIER_EFFECT_FINISH_INIT_LOAD_GAME: u32 = 0x0082_cd10;
+
 /// `00404010` (cdecl: two `float`s, returns `ST0`): the larger (`FCOMPP` order kept by the
 /// callee).
 const FLOAT_MAX: u32 = 0x0040_4010;
@@ -129,7 +124,7 @@ pub fn chameleon_effect_copy(e: &mut Engine, this: Ptr) -> u32 {
 // Typed from 0080add0
 pub fn chameleon_effect_start(e: &mut Engine, this: Ptr) {
     let actor = target_actor(e, this.addr());
-    e.call(VALUE_MODIFIER_EFFECT_START, &args![this]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082c000, crate::magic::effect_updates::value_modifier_effect_start(e, crate::word_as(this)); registers this);
     if actor == 0 {
         return;
     }
@@ -150,7 +145,7 @@ pub fn chameleon_effect_start(e: &mut Engine, this: Ptr) {
 
 // Typed from 0080aef0
 pub fn chameleon_effect_finish(e: &mut Engine, this: Ptr) {
-    e.call(VALUE_MODIFIER_EFFECT_FINISH, &args![this]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082c810, crate::magic::effect_updates::value_modifier_effect_finish(e, crate::word_as(this)); registers this);
     let actor = target_actor(e, this.addr());
     if actor == 0 {
         return;
@@ -208,10 +203,7 @@ pub fn fn_0080b040(e: &mut Engine, caster: u32, spell: u32, item: u32) -> u32 {
 
 // Typed from 0080b0c0
 pub fn chameleon_effect_finish_init_load_game(e: &mut Engine, this: Ptr, actor: u32) {
-    e.call(
-        VALUE_MODIFIER_EFFECT_FINISH_INIT_LOAD_GAME,
-        &args![this, actor],
-    );
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082cd10, crate::magic::effect_updates::value_modifier_effect_finish_init_load_game(e, crate::word_as(this), crate::word_as(actor)); registers this, actor);
     if typed_call!(
         crate::scripts::FAMILY,
         0x005b_9b00,

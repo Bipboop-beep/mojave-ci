@@ -121,6 +121,7 @@ fn fire_projectile_launches_from_an_actor_or_a_reference() {
         0x0081_8610,
         projectile::magic_caster_fire_projectile(Ptr)
     ))
+    .goes_by_address(&[0x0040_a300])
     .goes_by_address(&[0x0081_5410])
     .family(&leaf::LEAVES)
     .goes_by_address(&[

@@ -505,7 +505,7 @@ pub fn magic_item_invoke_query(e: &mut Engine, this: Ptr) {
     ) {
         return;
     }
-    e.call(0x0040_c030, &args![this.addr().wrapping_add(STEP), this]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0040c030, crate::magic::effect_updates::magic_item_magic_item_init_item(e, crate::word_as(this.addr().wrapping_add(STEP)), crate::word_as(this)); registers this.addr().wrapping_add(STEP), this);
     engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, 1u32);
 }
 
@@ -519,7 +519,7 @@ pub fn magic_item_object_init_item(e: &mut Engine, this: Ptr) {
     ) {
         return;
     }
-    e.call(0x0040_c030, &args![this.addr() + FIELD_30, this]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0040c030, crate::magic::effect_updates::magic_item_magic_item_init_item(e, crate::word_as(this.addr() + FIELD_30), crate::word_as(this)); registers this.addr() + FIELD_30, this);
     engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, 1u32);
 }
 
@@ -1044,7 +1044,7 @@ pub fn value_and_conditions_effect_get_save_size(e: &mut Engine, this: Ptr, word
 // Typed from 0080cea0
 pub fn night_eye_effect_update(e: &mut Engine, this: Ptr, seconds: f32) {
     let seconds = engine_core::x87::x87_quiet_bits(seconds.to_bits());
-    e.call(0x0082_c660, &args![this, seconds]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082c660, crate::magic::effect_updates::value_modifier_effect_update(e, crate::word_as(this), crate::word_as(seconds)); registers this, seconds);
 }
 
 // Typed from 0080f350
@@ -1507,7 +1507,7 @@ pub fn magic_projectile_init_load_game(e: &mut Engine, this: Ptr, first: u32, se
     e.mem
         .set_u32(this.byte_add(P_DOMINANT_EFFECT).addr(), dominant);
     let spell = e.mem.u32(this.byte_add(P_SPELL).addr());
-    let setting = e.call(0x0040_a300, &args![spell, 0u32]).u32();
+    let setting = engine_core::typed_call!(crate::magic::FAMILY, 0x0040a300, crate::magic::effect_updates::magic_item_get_av_effect(e, crate::word_as(spell), crate::word_as(0u32)); registers spell, 0u32).u32();
     e.mem.set_u32(this.byte_add(P_AV_EFFECT).addr(), setting);
     e.vcall(base, SLOT, &args![0u32]);
     engine_core::typed_call!(
@@ -1644,7 +1644,7 @@ pub fn magic_shader_hit_effect_finish_init_load_game(
             0x0044_ddc0,
             engine_core::typed::leaf::word_at_8(e, effect)
         );
-        let setting = e.call(0x0040_a300, &args![item, 0u32]).u32();
+        let setting = engine_core::typed_call!(crate::magic::FAMILY, 0x0040a300, crate::magic::effect_updates::magic_item_get_av_effect(e, crate::word_as(item), crate::word_as(0u32)); registers item, 0u32).u32();
         let found = engine_core::typed_call!(
             crate::magic::FAMILY,
             0x0040_7820,

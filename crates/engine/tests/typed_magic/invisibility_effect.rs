@@ -145,6 +145,7 @@ fn create_constructs_or_answers_null() {
 fn start_fades_by_value_and_player() {
     Diff::new(entry!(0x0080_e110, effect::invisibility_effect_start(Ptr)))
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0082_c000])
         .goes_by_address(&[0x0082_2b40, 0x00ec_43fb])
         .goes_by_address(&[0x005b_9b00])
         .goes_by_address(&[0x005b_9b00])
@@ -168,6 +169,7 @@ fn start_fades_by_value_and_player() {
 fn finish_fades_back_and_makes_the_hit_effect() {
     Diff::new(entry!(0x0080_e230, effect::invisibility_effect_finish(Ptr)))
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0082_c810])
         .goes_by_address(&[
             0x0048_cee0,
             0x004b_3ab0,
@@ -241,6 +243,7 @@ fn finish_init_load_game_fades_or_updates() {
         effect::invisibility_effect_finish_init_load_game(Ptr, u32)
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0082_cd10])
     .goes_by_address(&[0x008c_4640])
     .goes_by_address(&[0x005b_9b00])
     .goes_by_address(&[0x005b_9b00])

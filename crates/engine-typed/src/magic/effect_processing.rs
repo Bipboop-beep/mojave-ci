@@ -3240,7 +3240,7 @@ pub fn magic_model_hit_effect_constructor(
         0x0044_ddc0,
         engine_core::typed::leaf::word_at_8(e, effect)
     );
-    let av_effect = e.call(0x0040_a300, &args![item, 0u32]).u32();
+    let av_effect = engine_core::typed_call!(crate::magic::FAMILY, 0x0040a300, crate::magic::effect_updates::magic_item_get_av_effect(e, crate::word_as(item), crate::word_as(0u32)); registers item, 0u32).u32();
     let object = av_effect.wrapping_add(STEP);
     let name = e.vcall(object, SLOT, &args![]).u32();
     e.mem.set_u32(this.byte_add(P_FILENAME).addr(), name);
@@ -4004,13 +4004,13 @@ pub fn value_and_conditions_effect_modify_actor_value(
     if body_part != u32::MAX {
         let scaled = component_scaled_by_setting(e, value, BODY_PART_MULT);
         let body_part = e.mem.u32(this.byte_add(E_TARGET_BODY_PART).addr());
-        e.call(0x0082_ca50, &args![this, actor, value_bits, body_part]);
-        e.call(0x0082_ca50, &args![this, actor, scaled, u32::MAX]);
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0082ca50, crate::magic::effect_updates::value_modifier_effect_modify_actor_value(e, crate::word_as(this), crate::word_as(actor), crate::word_as(value_bits), crate::word_as(body_part)); registers this, actor, value_bits, body_part);
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0082ca50, crate::magic::effect_updates::value_modifier_effect_modify_actor_value(e, crate::word_as(this), crate::word_as(actor), crate::word_as(scaled), crate::word_as(u32::MAX)); registers this, actor, scaled, u32::MAX);
     } else {
-        e.call(0x0082_ca50, &args![this, actor, value_bits, u32::MAX]);
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0082ca50, crate::magic::effect_updates::value_modifier_effect_modify_actor_value(e, crate::word_as(this), crate::word_as(actor), crate::word_as(value_bits), crate::word_as(u32::MAX)); registers this, actor, value_bits, u32::MAX);
         let scaled = component_scaled_by_setting(e, value, LIMB_MULT);
         for actor_value in FIRST..COUNT {
-            e.call(0x0082_ca50, &args![this, actor, scaled, actor_value]);
+            engine_core::typed_call!(crate::magic::FAMILY, 0x0082ca50, crate::magic::effect_updates::value_modifier_effect_modify_actor_value(e, crate::word_as(this), crate::word_as(actor), crate::word_as(scaled), crate::word_as(actor_value)); registers this, actor, scaled, actor_value);
         }
     }
 }

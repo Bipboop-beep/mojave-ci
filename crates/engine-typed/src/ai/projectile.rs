@@ -9270,10 +9270,7 @@ fn add_impact_effect(
         0x008d_6f30,
         crate::ai_queries::queries::word_at_40(e, crate::word_as(this))
     );
-    e.call(
-        0x0068_90b0,
-        &args![cell, scale, model, dx, dy, dz, lx, ly, lz, 1.0f32, 7u32, 0u32],
-    );
+    engine_core::typed_call!(crate::magic::FAMILY, 0x006890b0, crate::magic::effect_updates::create_particle(e, crate::word_as(cell), crate::word_as(scale), crate::word_as(model), crate::word_as(dx), crate::word_as(dy), crate::word_as(dz), crate::word_as(lx), crate::word_as(ly), crate::word_as(lz), crate::word_as(1.0f32), crate::word_as(7u32), crate::word_as(0u32)); registers cell, scale, model, dx, dy, dz, lx, ly, lz, 1.0f32, 7u32, 0u32);
 }
 
 // Typed from 009c2c80

@@ -492,7 +492,6 @@ pub fn is_valid_effect_for_enchantment(e: &mut Engine, form: u32, extra: u32, ef
     }
 }
 
-const SPELL_LEVEL_OF_COST: u32 = 0x0064_91d0;
 const MAGIC_ITEM_PART: u32 = 0x18;
 const EFFECT_LIST_PART: u32 = 0x24;
 /// The flags the three slots test, and the effect list's slot whose float the level is made from.
@@ -515,7 +514,7 @@ pub fn spell_level(e: &mut Engine, this: u32) -> u32 {
         );
     }
     let cost = e.vcall(this, SLOT_COST, &args![0u32]).f64();
-    e.call(SPELL_LEVEL_OF_COST, &args![x87_store32(cost)]).u32()
+    engine_core::typed_call!(crate::magic::FAMILY, 0x006491d0, crate::magic::effect_updates::effect_category(e, crate::word_as(x87_store32(cost))); registers x87_store32(cost)).u32()
 }
 
 // Typed from 0040e650

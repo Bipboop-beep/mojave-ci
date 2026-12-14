@@ -552,7 +552,7 @@ pub fn magic_item_get_av_effect(e: &mut Engine, this: Ptr, minimum_level: i32) -
 /// loaded or any qualifying setting's associated item is not loaded; true otherwise
 /// (also for an empty list).
 pub fn magic_item_is_loaded(e: &mut Engine, this: Ptr) -> bool {
-    let effect = magic_item_get_av_effect(e, this, 0);
+    let effect = e.call(0x0040a300, &args![this, 0]).u32();
     if effect_model_missing(e, effect) {
         return false;
     }
@@ -579,7 +579,7 @@ pub fn magic_item_is_loaded(e: &mut Engine, this: Ptr) -> bool {
 /// `MagicItem::IsLoadingOrLoaded` (Xbox PDB): like `IsLoaded`, but a missing model or
 /// associated item that is queued (`IsEffectQueued`, `IsAssociatedItemQueued`) counts.
 pub fn magic_item_is_loading_or_loaded(e: &mut Engine, this: Ptr) -> bool {
-    let effect = magic_item_get_av_effect(e, this, 0);
+    let effect = e.call(0x0040a300, &args![this, 0]).u32();
     if effect_model_missing(e, effect)
         && !e
             .call(EFFECT_SETTING_IS_EFFECT_QUEUED, &args![effect])
@@ -613,7 +613,7 @@ pub fn magic_item_is_loading_or_loaded(e: &mut Engine, this: Ptr) -> bool {
 /// effect's model or a qualifying setting's associated item) and everything missing is
 /// queued; false when nothing is missing or something missing is not queued.
 pub fn magic_item_is_loading(e: &mut Engine, this: Ptr) -> bool {
-    let effect = magic_item_get_av_effect(e, this, 0);
+    let effect = e.call(0x0040a300, &args![this, 0]).u32();
     let mut all_loaded = true;
     if effect_model_missing(e, effect) {
         all_loaded = false;
@@ -809,11 +809,11 @@ fn unload_model_with_animations(e: &mut Engine, form: u32, unload: u8) {
 /// setting is told (`00408730`); and a 0x40000 setting whose counter is neither positive
 /// nor negative lowers the global count (`0040bed0`).
 pub fn magic_item_unload(e: &mut Engine, this: Ptr, unload: u8) {
-    if !magic_item_is_loading_or_loaded(e, this) {
+    if !e.call(0x0040b580, &args![this]).bool() {
         return;
     }
-    let effect = magic_item_get_av_effect(e, this, 0);
-    let loading = magic_item_is_loading(e, this);
+    let effect = e.call(0x0040a300, &args![this, 0]).u32();
+    let loading = e.call(0x0040b6b0, &args![this]).bool();
     if effect != 0
         && e.call(MODEL_PATH_LENGTH, &args![effect.wrapping_add(0x18)])
             .u32()
@@ -1228,8 +1228,8 @@ fn finish_associated_form(e: &mut Engine, setting: u32, associated: u32, count: 
 pub fn magic_item_finished_loading(e: &mut Engine, this: Ptr) {
     let effect = e.call(MAGIC_ITEM_GET_AV_EFFECT, &args![this, 0u32]).u32();
     if !e.call(MAGIC_ITEM_IS_LOADING, &args![this]).bool() {
-        magic_item_preload(e, this, 1);
-        magic_item_unload(e, this, 1);
+        e.call(0x0040a420, &args![this, 1]);
+        e.call(0x0040b800, &args![this, 1]);
         return;
     }
     if effect != 0 {

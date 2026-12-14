@@ -253,24 +253,26 @@ pub fn fn_006890b0(
         e.call(NI_MATRIX3_MULTIPLY, &args![facing, rotation, spin]);
         let node = e.call(CELL_NODE_00456FC0, &args![cell, 4u32]).u32();
         let r: Vec<u32> = (0..9).map(|i| e.mem.u32(rotation + 4 * i)).collect();
-        bs_temp_effect_particle_init(
-            e,
-            Ptr::new(effect),
-            node,
-            r[0],
-            r[1],
-            r[2],
-            r[3],
-            r[4],
-            r[5],
-            r[6],
-            r[7],
-            r[8],
-            position_x,
-            position_y,
-            position_z,
-            f32::from_bits(x87_quiet_bits(scale.to_bits())),
-            flags,
+        e.call(
+            0x00689310,
+            &args![
+                effect,
+                node,
+                r[0],
+                r[1],
+                r[2],
+                r[3],
+                r[4],
+                r[5],
+                r[6],
+                r[7],
+                r[8],
+                position_x,
+                position_y,
+                position_z,
+                f32::from_bits(x87_quiet_bits(scale.to_bits())),
+                flags,
+            ],
         );
     });
     e.call(PROCESS_LISTS_ADD_TEMP_EFFECT, &args![PROCESS_LISTS, effect]);
@@ -381,7 +383,7 @@ pub fn bs_temp_effect_particle_init(
         }
         if flags & 4 != 0 {
             let object = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x18));
-            let longest = fn_00689840(e, this, object);
+            let longest = e.call(0x00689840, &args![this, object]).f64() as f32;
             let mut lifetime = x87_store32(f64::from(longest));
             let minus_one: f64 = e.global(MINUS_ONE);
             // FCOMP; TEST AH,0x44; JNP: kept unless equal.
@@ -419,7 +421,7 @@ pub fn bs_temp_effect_particle_init(
             e.call(NI_AV_OBJECT_UPDATE_PROPERTIES, &args![object]);
         }
         let object = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x18));
-        fn_0068aa50(e, this, object);
+        e.call(0x0068aa50, &args![this, object]);
         let object = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x18));
         e.call(NI_TIME_CONTROLLER_START_ANIMATIONS, &args![object]);
         if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x20)) != 0 {
@@ -542,7 +544,7 @@ pub fn fn_00689840(e: &mut Engine, this: Ptr, object: u32) -> f32 {
         while i < count {
             let child = e.call(CHILD_AT, &args![node, i]).u32();
             if child != 0 {
-                let range = fn_00689840(e, this, child);
+                let range = e.call(0x0068_9840, &args![this, child]).f64() as f32;
                 let larger = e
                     .call(
                         FLOAT_MAX_00404010,
@@ -784,24 +786,26 @@ pub fn fn_00689210(
     };
     let node = e.call(CELL_NODE_00456FC0, &args![cell, 4u32]).u32();
     let r = rotation;
-    bs_temp_effect_particle_init(
-        e,
-        Ptr::new(effect),
-        node,
-        r[0],
-        r[1],
-        r[2],
-        r[3],
-        r[4],
-        r[5],
-        r[6],
-        r[7],
-        r[8],
-        position[0],
-        position[1],
-        position[2],
-        f32::from_bits(x87_quiet_bits(scale.to_bits())),
-        flags,
+    e.call(
+        0x00689310,
+        &args![
+            effect,
+            node,
+            r[0],
+            r[1],
+            r[2],
+            r[3],
+            r[4],
+            r[5],
+            r[6],
+            r[7],
+            r[8],
+            position[0],
+            position[1],
+            position[2],
+            f32::from_bits(x87_quiet_bits(scale.to_bits())),
+            flags,
+        ],
     );
     e.call(PROCESS_LISTS_ADD_TEMP_EFFECT, &args![PROCESS_LISTS, effect]);
     effect

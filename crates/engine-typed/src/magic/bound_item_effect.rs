@@ -77,8 +77,7 @@ const MODEL_LOADER_QUEUE_MODEL: u32 = 0x0044_4040;
 const MODEL_LOADER_RELEASE_MODEL: u32 = 0x0044_5300;
 /// `ModelLoader::LoadFile` (`00447080`, thiscall: six words).
 const MODEL_LOADER_LOAD_FILE: u32 = 0x0044_7080;
-/// `MagicItem::GetAVEffect` (`0040a300`, thiscall: one word).
-const MAGIC_ITEM_GET_AV_EFFECT: u32 = 0x0040_a300;
+
 /// `EffectItemList::GetCostliestEffect` (`004064d0`, thiscall: two words).
 const EFFECT_ITEM_LIST_GET_COSTLIEST_EFFECT: u32 = 0x0040_64d0;
 /// `0059bb30` (thiscall): the effect's target (+0x24).
@@ -274,7 +273,7 @@ fn copy_item_change(e: &mut Engine, change: u32) -> u32 {
 /// (`GetCostliestEffect` of the spell's list with the effect item's +0xc word and 0).
 fn setting_and_costliest(e: &mut Engine, this: Ptr<BoundItemEffect>) -> (u32, u32) {
     let spell = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, this));
-    let setting = e.call(MAGIC_ITEM_GET_AV_EFFECT, &args![spell, 0u32]).u32();
+    let setting = engine_core::typed_call!(crate::magic::FAMILY, 0x0040a300, crate::magic::effect_updates::magic_item_get_av_effect(e, crate::word_as(spell), crate::word_as(0u32)); registers spell, 0u32).u32();
     let item = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));
     let item_setting = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, item));
     let spell = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, this));

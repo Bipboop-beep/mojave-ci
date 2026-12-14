@@ -22,11 +22,6 @@ const DURATION: u32 = 0x20;
 const CASTER: u32 = 0x28;
 const SPELL_TYPE: u32 = 0x2c;
 
-/// `ValueModifierEffect::Start`, `::Update` (one float), `::Finish` (engine map, `0082c000`,
-/// `0082c660`, `0082c810`; thiscall).
-const VALUE_MODIFIER_EFFECT_START: u32 = 0x0082_c000;
-const VALUE_MODIFIER_EFFECT_UPDATE: u32 = 0x0082_c660;
-const VALUE_MODIFIER_EFFECT_FINISH: u32 = 0x0082_c810;
 /// `ValueModifierEffect::GetSaveSize`, `::SaveGame`, `::LoadGame` (engine map, `00802d90`,
 /// `00802db0`, `00802dd0`; thiscall, one word each).
 const VALUE_MODIFIER_EFFECT_GET_SAVE_SIZE: u32 = 0x0080_2d90;
@@ -197,7 +192,7 @@ pub fn shield_copy_data(e: &mut Engine, this: Ptr, target: u32) {
 /// value (`008282e0`).
 pub fn shield_start(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    e.call(VALUE_MODIFIER_EFFECT_START, &args![this]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082c000, crate::magic::effect_updates::value_modifier_effect_start(e, crate::word_as(this)); registers this);
     if !setting_flag_2(e, this) {
         let duration = x87_load32(e.mem.u32(base + DURATION));
         let compared: f64 = e.global(COMPARED_DOUBLE);
@@ -222,10 +217,7 @@ pub fn shield_start(e: &mut Engine, this: Ptr) {
 /// (`008282e0`).
 pub fn shield_update(e: &mut Engine, this: Ptr, seconds: f32) {
     let base = this.addr();
-    e.call(
-        VALUE_MODIFIER_EFFECT_UPDATE,
-        &args![this, x87_quiet(seconds)],
-    );
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082c660, crate::magic::effect_updates::value_modifier_effect_update(e, crate::word_as(this), crate::word_as(x87_quiet(seconds))); registers this, x87_quiet(seconds));
     if setting_flag_2(e, this) {
         return;
     }
@@ -255,7 +247,7 @@ pub fn shield_update(e: &mut Engine, this: Ptr, seconds: f32) {
 /// value (`008282e0` with `-fMagnitude`, `FCHS`).
 pub fn shield_finish(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    e.call(VALUE_MODIFIER_EFFECT_FINISH, &args![this]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082c810, crate::magic::effect_updates::value_modifier_effect_finish(e, crate::word_as(this)); registers this);
     if !setting_flag_2(e, this) {
         return;
     }

@@ -19,12 +19,7 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 const INVISIBILITY_EFFECT_VTABLE: u32 = 0x0107_a21c;
 /// `0059bb30` (`thiscall`): the effect's magic target.
 const GET_MAGIC_TARGET: u32 = 0x0059_bb30;
-/// `ValueModifierEffect::Start` (`0082c000`, `thiscall`).
-const VALUE_MODIFIER_EFFECT_START: u32 = 0x0082_c000;
-/// `ValueModifierEffect::Finish` (`0082c810`, `thiscall`).
-const VALUE_MODIFIER_EFFECT_FINISH: u32 = 0x0082_c810;
-/// `ValueModifierEffect::FinishInitLoadGame` (`0082cd10`, `thiscall`, `RET 4`).
-const VALUE_MODIFIER_EFFECT_FINISH_INIT_LOAD_GAME: u32 = 0x0082_cd10;
+
 /// The player (`PlayerCharacter *`, `011dea3c`).
 const PLAYER: u32 = 0x011d_ea3c;
 /// RTTI type descriptors `.?AVBaseProcess@@` and `.?AVHighProcess@@`.
@@ -133,7 +128,7 @@ pub fn invisibility_effect_copy(e: &mut Engine, this: Ptr) -> u32 {
 // Typed from 0080e110
 pub fn invisibility_effect_start(e: &mut Engine, this: Ptr) {
     let actor = target_actor(e, this);
-    e.call(VALUE_MODIFIER_EFFECT_START, &args![this]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082c000, crate::magic::effect_updates::value_modifier_effect_start(e, crate::word_as(this)); registers this);
     if actor == 0 {
         return;
     }
@@ -158,7 +153,7 @@ pub fn invisibility_effect_start(e: &mut Engine, this: Ptr) {
 /// setting's model hit effect (kept for `ProcessLists::AddTempEffect` when its slot +0xC4
 /// says so, deleted through slot 0 otherwise).
 pub fn invisibility_effect_finish(e: &mut Engine, this: Ptr) {
-    e.call(VALUE_MODIFIER_EFFECT_FINISH, &args![this]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082c810, crate::magic::effect_updates::value_modifier_effect_finish(e, crate::word_as(this)); registers this);
     let actor = target_actor(e, this);
     if actor == 0 {
         return;
@@ -300,10 +295,7 @@ pub fn fn_0080e4c0(e: &mut Engine, caster: u32, spell: u32, effect: u32) -> u32 
 /// (slots +0x41C and +0x384, when `005b9b00` answers true and the actor is the player) or
 /// has `Actor::UpdateAlpha` run on the actor.
 pub fn invisibility_effect_finish_init_load_game(e: &mut Engine, this: Ptr, actor: u32) {
-    e.call(
-        VALUE_MODIFIER_EFFECT_FINISH_INIT_LOAD_GAME,
-        &args![this, actor],
-    );
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082cd10, crate::magic::effect_updates::value_modifier_effect_finish_init_load_game(e, crate::word_as(this), crate::word_as(actor)); registers this, actor);
     if is_player_fade(e, actor) {
         player_fade_out(e, actor);
     } else {

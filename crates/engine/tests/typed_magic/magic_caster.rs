@@ -6,6 +6,7 @@
 //! lights and the other units' functions. Where a test names the magic family, the batch's own
 //! functions run natively in the typed run.
 
+use super::effect_updates::magic_item;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::magic::{self, magic_caster};
@@ -520,8 +521,22 @@ fn interrupt_cast_stops_the_node_and_releases_the_model() {
     ))
     .family(&magic::MAGIC)
     .goes_by_address(&[0x0045_3470, 0x0048_cee0])
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
+    .goes_by_address(&[
+        0x0040_3e60,
+        0x0082_5c00,
+        0x00ec_62c0,
+        0x00ec_62f6,
+        0x0082_56d0,
+        0x0068_15c0,
+        0x0084_e3a0,
+        0x0072_6070,
+    ])
+    .inputs(&[Input::Of(&[
+        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
+    ])])
     .setup(|e, case| {
+        e.map(0x0101_2000, 0x1000);
+        e.map(0x0127_0000, 0x1000);
         let w = case.word(0);
         e.map(0x011c_3000, 0x1000);
         e.mem.set_u32(0x011c_3b3c, 0x1234);
@@ -556,12 +571,16 @@ fn interrupt_cast_stops_the_node_and_releases_the_model() {
         e.register_double(0x0300_0048, ok);
         e.register_double(0x0045_3470, move |_, _| ret(u32::from(stopped)));
         e.register_double(0x004d_ef90, ok);
-        let setting = e.mem.alloc(0x40);
+        let setting = e.mem.alloc(0x80);
         let setting_vt = e.mem.alloc(0x200);
         e.mem.set_u32(setting + 0x18, setting_vt);
         e.mem.set_u32(setting_vt + 0x14, 0x0300_0114);
         e.register_double(0x0300_0114, ok);
-        e.register_double(0x0040_a300, move |_, _| ret(setting));
+        let effect = super::effect_lists::item(e, [1, 0, 0, 1, 0], setting, 0, 1.0);
+        let spell = magic_item(e, &[effect]).addr();
+        e.register_double(0x0300_0034, move |_, _| {
+            ret(if w & 4 != 0 { spell } else { 0 })
+        });
         e.register_double(0x0048_cee0, move |_, _| ret(if w & 8 != 0 { 1 } else { 0 }));
         e.register_double(0x0044_5300, ok);
         vec![this]
@@ -582,8 +601,11 @@ fn release_cast_handles_a_failed_check() {
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x00ec_43fb, SETTING_STRING])
+    .goes_by_address(&[0x0040_3e60, 0x0082_5c00, 0x00ec_62c0, 0x00ec_62f6])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
+        e.map(0x0101_2000, 0x1000);
+        e.map(0x0127_0000, 0x1000);
         let w = case.word(0);
         e.register(0x0040_1030, |_, _| ret(0));
         e.map(0x0101_6000, 0x1000);
@@ -609,7 +631,20 @@ fn release_cast_handles_a_failed_check() {
         e.register_double(0x0300_0024, ok);
         e.register_double(0x0300_0040, ok);
         e.register_double(0x0300_0048, ok);
-        e.register_double(0x0300_0034, |_, _| ret(0x4444));
+        let setting = e.mem.alloc(0x80);
+        let effects = if w & 1 != 0 {
+            vec![super::effect_lists::item(
+                e,
+                [1, 0, 0, 1, 0],
+                setting,
+                0,
+                1.0,
+            )]
+        } else {
+            vec![]
+        };
+        let spell = magic_item(e, &effects).addr();
+        e.register_double(0x0300_0034, move |_, _| ret(spell));
         e.register_double(0x0300_0028, |ee, a| {
             // CheckCast fills the word and fails.
             ee.mem.set_u32(a[3], 0x20);
@@ -623,9 +658,6 @@ fn release_cast_handles_a_failed_check() {
         e.register_double(0x0300_0100, move |_, _| ret(u32::from(is_actor)));
         e.register_double(0x0300_002c, move |_, _| ret(stats));
         e.register_double(0x0300_0360, move |_, _| ret(u32::from(w & 2 != 0)));
-        e.register_double(0x0040_a300, move |_, _| {
-            ret(if w & 1 != 0 { 0x1000 } else { 0 })
-        });
         // The spell's type name (`0040bef0`, native) reads a game setting's string: none here,
         // so the name is empty.
         e.register_double(SETTING_STRING, |_, _| ret(0));

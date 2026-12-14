@@ -53,8 +53,7 @@ const WATER_VALUE: u32 = 0x004e_d230;
 const REFERENCE_WATER_HEIGHT: u32 = 0x0057_b0a0;
 /// The reference's vtable slot +0x1F4 (no stack words): the address of its position.
 const SLOT_POSITION: u32 = 0x1f4;
-/// `00649390` (cdecl, seven words): the sun damage, in `ST0`.
-const SUN_DAMAGE_FORMULA: u32 = 0x0064_9390;
+
 /// The `MagicShaderHitEffect` constructor (`0081f580`; thiscall, three words: reference,
 /// shader, float) and the float it gets (`01012054`).
 const SHADER_HIT_EFFECT_CONSTRUCTOR: u32 = 0x0081_f580;
@@ -587,18 +586,7 @@ pub fn sun_damage(e: &mut Engine, this: Ptr) -> f64 {
         0x0049_5460,
         crate::animation::transform::scale_of(e, crate::word_as(this))
     )));
-    e.call(
-        SUN_DAMAGE_FORMULA,
-        &args![
-            magnitude,
-            x87_quiet_bits(first),
-            x87_quiet_bits(second),
-            x87_quiet_bits(third),
-            u32::from(always),
-            x87_quiet_bits(blended),
-            u32::from(under_water)
-        ],
-    )
+    engine_core::typed_call!(crate::magic::FAMILY, 0x00649390, crate::magic::effect_updates::falloff_between_limits(e, crate::word_as(magnitude), crate::word_as(x87_quiet_bits(first)), crate::word_as(x87_quiet_bits(second)), crate::word_as(x87_quiet_bits(third)), crate::word_as(u32::from(always)), crate::word_as(x87_quiet_bits(blended)), crate::word_as(u32::from(under_water))); registers magnitude, x87_quiet_bits(first), x87_quiet_bits(second), x87_quiet_bits(third), u32::from(always), x87_quiet_bits(blended), u32::from(under_water))
     .f64()
 }
 

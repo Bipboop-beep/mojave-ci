@@ -267,6 +267,7 @@ fn start_dispels_without_an_actor_or_item() {
         effect::bound_item_effect_start(Ptr<BoundItemEffect>)
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_a300])
     .goes_by_address(&[0x0067_33e0, 0x0080_4210])
     .setup(|e, _| {
         let this = rig(e);
@@ -287,6 +288,7 @@ fn start_loads_the_setting_model_and_reads_its_time() {
     ))
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0048_cee0, 0x0067_33e0, 0x0082_2b40])
+    .goes_by_address(&[0x0040_a300])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         let this = rig(e);
@@ -559,6 +561,7 @@ fn finish_releases_armor_slots_and_makes_the_hit_effect() {
         effect::bound_item_effect_finish(Ptr<BoundItemEffect>)
     ))
     .family(&leaf::LEAVES)
+    .goes_by_address(&[0x0040_a300])
     .goes_by_address(&[
         0x0048_3710,
         0x0048_cee0,

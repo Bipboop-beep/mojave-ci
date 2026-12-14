@@ -20,8 +20,6 @@ const TURN_UNDEAD_EFFECT_VTABLE: u32 = 0x0107_c53c;
 const SLOT_COPY_DATA: u32 = 0x44;
 /// The effect's target (`0059bb30`, thiscall; folded code: the word at +0x24).
 const EFFECT_TARGET: u32 = 0x0059_bb30;
-/// `MagicFormulas::CheckTargetLevelMagnitude` (engine map), cdecl (level, magnitude).
-const CHECK_TARGET_LEVEL_MAGNITUDE: u32 = 0x0064_94d0;
 /// `__RTDynamicCast` (CRT), cdecl, and the type descriptors of `MagicTarget` and `Creature`.
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TYPE_MAGIC_TARGET: u32 = 0x011a_0ef8;
@@ -183,9 +181,14 @@ pub fn turn_undead_check_target(e: &mut Engine, this: Ptr, target: u32) -> bool 
         ))
         .u16(),
     );
-    if !e
-        .call(CHECK_TARGET_LEVEL_MAGNITUDE, &args![level, magnitude])
-        .bool()
+    if !engine_core::typed_call!(
+        FAMILY,
+        0x0064_94d0,
+        super::effect_updates::magic_formulas_check_target_level_magnitude(
+            e, crate::word_as(level), crate::word_as(magnitude)
+        ); registers level, magnitude
+    )
+    .bool()
     {
         return false;
     }

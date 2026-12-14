@@ -15,9 +15,7 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 /// `LimbConditionEffect`'s vtable (`0107a3fc`).
 const LIMB_CONDITION_EFFECT_VTABLE: u32 = 0x0107_a3fc;
-/// `ValueModifierEffect::ModifyActorValue` (`0082ca50`, `thiscall`, `RET 0xC`:
-/// actor, `float` value, actor value index).
-const VALUE_MODIFIER_EFFECT_MODIFY_ACTOR_VALUE: u32 = 0x0082_ca50;
+
 /// `__RTDynamicCast` and the RTTI type descriptors `.?AVActiveEffect@@` and
 /// `.?AVLimbConditionEffect@@`.
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
@@ -144,10 +142,7 @@ pub fn limb_condition_effect_modify_actor_value(
             x87_m32(e.mem.u32(setting)),
         ));
         let value = x87_quiet_bits(value.to_bits());
-        e.call(
-            VALUE_MODIFIER_EFFECT_MODIFY_ACTOR_VALUE,
-            &args![this, actor, value, part],
-        );
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0082ca50, crate::magic::effect_updates::value_modifier_effect_modify_actor_value(e, crate::word_as(this), crate::word_as(actor), crate::word_as(value), crate::word_as(part)); registers this, actor, value, part);
     } else {
         let setting = typed_call!(
             crate::game_update::FAMILY,
@@ -159,10 +154,7 @@ pub fn limb_condition_effect_modify_actor_value(
             x87_m32(e.mem.u32(setting)),
         ));
         for index in FIRST_LIMB_VALUE..END_LIMB_VALUE {
-            e.call(
-                VALUE_MODIFIER_EFFECT_MODIFY_ACTOR_VALUE,
-                &args![this, actor, x87_quiet_bits(scaled), index],
-            );
+            engine_core::typed_call!(crate::magic::FAMILY, 0x0082ca50, crate::magic::effect_updates::value_modifier_effect_modify_actor_value(e, crate::word_as(this), crate::word_as(actor), crate::word_as(x87_quiet_bits(scaled)), crate::word_as(index)); registers this, actor, x87_quiet_bits(scaled), index);
         }
     }
 }

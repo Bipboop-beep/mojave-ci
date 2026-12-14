@@ -1353,13 +1353,7 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
                             crate::forms::fields::read_f32_at_30(e, crate::word_as(impact))
                         )));
                         let cell = parent_cell(e, actor);
-                        e.call(
-                            0x0068_90b0,
-                            &args![
-                                cell, radius, name, off[0], off[1], off[2], at[0], at[1], at[2],
-                                1.0f32, 7u32, 0u32
-                            ],
-                        );
+                        engine_core::typed_call!(crate::magic::FAMILY, 0x006890b0, crate::magic::effect_updates::create_particle(e, crate::word_as(cell), crate::word_as(radius), crate::word_as(name), crate::word_as(off[0]), crate::word_as(off[1]), crate::word_as(off[2]), crate::word_as(at[0]), crate::word_as(at[1]), crate::word_as(at[2]), crate::word_as(1.0f32), crate::word_as(7u32), crate::word_as(0u32)); registers cell, radius, name, off[0], off[1], off[2], at[0], at[1], at[2], 1.0f32, 7u32, 0u32);
                     }
                 }
             }

@@ -1244,7 +1244,7 @@ const WEIGHT_FIRST: u32 = 0x010a_e8b8;
 const WEIGHT_THIRD: u32 = 0x010a_e8b0;
 const POINT_DIFFERENCE: u32 = 0x0043_9ef0;
 const POINT_LENGTH: u32 = 0x0045_7990;
-const FLOAT_HELPER: u32 = 0x0068_b050;
+
 const DOUBLE_HELPER: u32 = 0x00b7_19c0;
 const COLOUR_LUMINANCE: u32 = 0x00b7_19e0;
 
@@ -1390,7 +1390,7 @@ fn ambient_emittance_now(e: &mut Engine, property: Ptr, rendering: Ptr, block: P
                 let length = e.call(POINT_LENGTH, &args![difference]).f64();
                 let radius = f32::from_bits(packet::light_value_word(e, values, 0xe0));
                 let ratio = narrow(length / f64::from(radius));
-                let raised = e.call(FLOAT_HELPER, &args![0.0f64, ratio.to_bits()]).f64();
+                let raised = engine_core::typed_call!(crate::magic::FAMILY, 0x0068b050, crate::magic::effect_updates::larger_value(e, 0.0f64, crate::word_as(ratio.to_bits())); registers 0.0f64, ratio.to_bits()).f64();
                 let limited = e.call(DOUBLE_HELPER, &args![1.0f64, raised]).f64();
                 let falloff = 1.0 - narrow(limited);
                 let brightness = e.call(COLOUR_LUMINANCE, &args![scaled]).f64();

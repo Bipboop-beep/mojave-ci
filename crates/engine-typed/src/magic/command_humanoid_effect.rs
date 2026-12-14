@@ -17,8 +17,6 @@ const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const MAGIC_TARGET_TYPE: u32 = 0x011a_0ef8;
 /// `Character`'s RTTI type descriptor (`.?AVCharacter@@`).
 const CHARACTER_TYPE: u32 = 0x011a_0f14;
-/// `MagicFormulas::CheckTargetLevelMagnitude` (`006494d0`, cdecl: level, magnitude).
-const CHECK_TARGET_LEVEL_MAGNITUDE: u32 = 0x0064_94d0;
 
 // Typed from 0080bac0
 pub fn command_humanoid_effect_copy(e: &mut Engine, this: Ptr) -> u32 {
@@ -76,7 +74,7 @@ pub fn command_humanoid_effect_check_target(e: &mut Engine, this: Ptr, target: u
         ))
         .u16(),
     );
-    e.call(CHECK_TARGET_LEVEL_MAGNITUDE, &args![level, magnitude])
+    engine_core::typed_call!(crate::magic::FAMILY, 0x006494d0, crate::magic::effect_updates::magic_formulas_check_target_level_magnitude(e, crate::word_as(level), crate::word_as(magnitude)); registers level, magnitude)
         .bool()
 }
 

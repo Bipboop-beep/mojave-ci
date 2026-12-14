@@ -368,3 +368,5 @@ mod summon_creature;
 
 #[path = "typed_magic/effect_processing.rs"]
 mod effect_processing;
+#[path = "typed_magic/effect_updates.rs"]
+mod effect_updates;

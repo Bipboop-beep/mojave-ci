@@ -56,7 +56,7 @@ const AT_LEAST: u32 = 0x004b_d510;
 const ALCHEMY_MAGNITUDE_SCALE: u32 = 0x008b_ebb0;
 const ALCHEMY_DURATION_SCALE: u32 = 0x008b_ec80;
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
-const GET_AV_EFFECT: u32 = 0x0040_a300;
+
 const START_EFFECT_SHADER: u32 = 0x0068_90b0;
 const SET_IDLE: u32 = 0x0068_9920;
 /// The player reference pointer.
@@ -766,7 +766,7 @@ pub fn magic_caster_find_targets(
                 effect_node = if next != 0 { next.wrapping_sub(4) } else { 0 };
             }
         }
-        let av_setting = e.call(GET_AV_EFFECT, &args![spell, 0u32]).u32();
+        let av_setting = engine_core::typed_call!(crate::magic::FAMILY, 0x0040a300, crate::magic::effect_updates::magic_item_get_av_effect(e, crate::word_as(spell), crate::word_as(0u32)); registers spell, 0u32).u32();
         let explosion = e
             .call(GET_COSTLIEST_EFFECT, &args![list_of_effects, 1u32, 1u32])
             .u32();

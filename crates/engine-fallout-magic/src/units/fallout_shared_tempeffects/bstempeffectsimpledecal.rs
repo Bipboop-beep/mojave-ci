@@ -730,7 +730,7 @@ pub fn fn_0068ad20(
     let limit = e.call(0x004e_4470, &args![radians]).f64() as f32;
     e.set_global(CLIP_ANGLE_LIMIT, limit);
     let floor: f64 = e.global(CLIP_ANGLE_FLOOR);
-    let limit = fn_0068b050(e, floor, limit) as f32;
+    let limit = e.call(0x0068b050, &args![floor, limit]).f64() as f32;
     e.set_global(CLIP_ANGLE_LIMIT, limit);
     let parallax = e.mem.u8(info_address + info::PARALLAX_OCCLUSION);
     e.mem.set_u8(t + Decal::bUseParallaxOcclusion.off, parallax);
@@ -794,7 +794,7 @@ pub fn bstempeffectsimpledecal_destructor(e: &mut Engine, this: Ptr<Decal>) {
         }
         ni_pointer_assign(e, t + Decal::sp3D.off, Ptr::NULL);
     }
-    bstempeffectsimpledecal_clean_up_memory(e, this);
+    e.call(0x0068b220, &args![this]);
     if e.get(this, Decal::bValidDecal) {
         let count = e.global::<u32>(VALID_DECAL_COUNT).wrapping_sub(1);
         e.set_global(VALID_DECAL_COUNT, count);
@@ -814,7 +814,7 @@ pub fn bstempeffectsimpledecal_destructor(e: &mut Engine, this: Ptr<Decal>) {
 /// geometry and, when that succeeded, runs the base `Initialize`.
 pub fn bstempeffectsimpledecal_initialize(e: &mut Engine, this: Ptr<Decal>) {
     let target = ni_pointer_get(e, this.addr() + Decal::spTargetNode.off);
-    if bstempeffectsimpledecal_process_geometry(e, this, target) {
+    if e.call(0x0068b4c0, &args![this, target]).bool() {
         e.call(BASE_INITIALIZE, &args![this]);
     }
 }
@@ -1093,7 +1093,7 @@ pub fn bstempeffectsimpledecal_process_geometry(
     let back = (-(depth as f64 - along_normal as f64)) as f32;
     store_plane(e, plane_scratch, planes + 0x50, [dx, dy, dz], back);
 
-    bstempeffectsimpledecal_clip_mesh(e, this, geometry);
+    e.call(0x0068d230, &args![this, geometry]);
 
     if e.get(this, Decal::iDecalTriangleCount) == 0 {
         e.set(this, Decal::bFinished, true);
@@ -1165,9 +1165,9 @@ pub fn bstempeffectsimpledecal_process_geometry(
         i += 1;
     }
 
-    bstempeffectsimpledecal_resize_data_arrays(e, this);
-    let data = bstempeffectsimpledecal_create_tri_data(e, this);
-    let shape = bstempeffectsimpledecal_create_tri_shape(e, data);
+    e.call(0x0068e760, &args![this]);
+    let data = e.call(0x0068ca90, &args![this]).ptr::<()>();
+    let shape = e.call(0x0068ca10, &args![data]).ptr::<()>();
     ni_pointer_assign(e, t + Decal::sp3D.off, shape);
     if !ni_pointer_get(e, t + Decal::sp3D.off).is_null() {
         e.set(this, Decal::pFinalVertexArray, Ptr::NULL);
@@ -1451,7 +1451,7 @@ pub fn bstempeffectsimpledecal_finalize_geometry(e: &mut Engine, this: Ptr<Decal
         e.call(DECAL_NODE_MEMBER_ADD, &args![member, holder]);
         e.call(NI_POINTER_RELEASE, &args![holder]);
     });
-    bstempeffectsimpledecal_clean_up_memory(e, this);
+    e.call(0x0068b220, &args![this]);
     e.set(this, Decal::bFinalize, false);
     e.set(this, Decal::bValidDecal, true);
     e.set(this, Decal::bFinished, true);
@@ -1863,17 +1863,21 @@ pub fn bstempeffectsimpledecal_clip_mesh(e: &mut Engine, this: Ptr<Decal>, geome
                 copy_words(e, polygon_normals, normals + a * 12, 3);
                 copy_words(e, polygon_normals + 12, normals + b * 12, 3);
                 copy_words(e, polygon_normals + 24, normals + c * 12, 3);
-                let clipped = bstempeffectsimpledecal_clip_polygon(
-                    e,
-                    this,
-                    3,
-                    Ptr::new(polygon_indices),
-                    Ptr::new(polygon_vertices),
-                    Ptr::new(polygon_normals),
-                    Ptr::new(polygon_indices),
-                    Ptr::new(polygon_vertices),
-                    Ptr::new(polygon_normals),
-                );
+                let clipped = e
+                    .call(
+                        0x0068d660,
+                        &args![
+                            this,
+                            3i32,
+                            polygon_indices,
+                            polygon_vertices,
+                            polygon_normals,
+                            polygon_indices,
+                            polygon_vertices,
+                            polygon_normals,
+                        ],
+                    )
+                    .i32();
                 if clipped != 0
                     && !fn_0068cb60(
                         e,
@@ -1926,49 +1930,31 @@ pub fn bstempeffectsimpledecal_clip_polygon(
         &args![temp_normals, 12u32, 9i32, EMPTY_CONSTRUCTOR],
     );
     let (ti, tv, tn) = (
-        Ptr::new(temp_indices),
-        Ptr::new(temp_vertices),
-        Ptr::new(temp_normals),
+        Ptr::<()>::new(temp_indices),
+        Ptr::<()>::new(temp_vertices),
+        Ptr::<()>::new(temp_normals),
     );
-    let mut result = bstempeffectsimpledecal_clip_polygon_against_plane(
-        e,
-        Ptr::new(planes),
-        count,
-        indices_in,
-        vertices_in,
-        normals_in,
-        ti,
-        tv,
-        tn,
-    );
-    if result != 0 {
-        result = bstempeffectsimpledecal_clip_polygon_against_plane(
-            e,
-            Ptr::new(planes + 0x10),
-            result,
-            ti,
-            tv,
-            tn,
-            indices_out,
-            vertices_out,
-            normals_out,
-        );
-        if result != 0 {
-            result = bstempeffectsimpledecal_clip_polygon_against_plane(
-                e,
-                Ptr::new(planes + 0x20),
-                result,
-                indices_out,
-                vertices_out,
-                normals_out,
+    let mut result = e
+        .call(
+            0x0068d820,
+            &args![
+                planes,
+                count,
+                indices_in,
+                vertices_in,
+                normals_in,
                 ti,
                 tv,
                 tn,
-            );
-            if result != 0 {
-                result = bstempeffectsimpledecal_clip_polygon_against_plane(
-                    e,
-                    Ptr::new(planes + 0x30),
+            ],
+        )
+        .i32();
+    if result != 0 {
+        result = e
+            .call(
+                0x0068d820,
+                &args![
+                    planes + 0x10,
                     result,
                     ti,
                     tv,
@@ -1976,11 +1962,15 @@ pub fn bstempeffectsimpledecal_clip_polygon(
                     indices_out,
                     vertices_out,
                     normals_out,
-                );
-                if result != 0 {
-                    result = bstempeffectsimpledecal_clip_polygon_against_plane(
-                        e,
-                        Ptr::new(planes + 0x50),
+                ],
+            )
+            .i32();
+        if result != 0 {
+            result = e
+                .call(
+                    0x0068d820,
+                    &args![
+                        planes + 0x20,
                         result,
                         indices_out,
                         vertices_out,
@@ -1988,11 +1978,15 @@ pub fn bstempeffectsimpledecal_clip_polygon(
                         ti,
                         tv,
                         tn,
-                    );
-                    if result != 0 {
-                        result = bstempeffectsimpledecal_clip_polygon_against_plane(
-                            e,
-                            Ptr::new(planes + 0x40),
+                    ],
+                )
+                .i32();
+            if result != 0 {
+                result = e
+                    .call(
+                        0x0068d820,
+                        &args![
+                            planes + 0x30,
                             result,
                             ti,
                             tv,
@@ -2000,7 +1994,41 @@ pub fn bstempeffectsimpledecal_clip_polygon(
                             indices_out,
                             vertices_out,
                             normals_out,
-                        );
+                        ],
+                    )
+                    .i32();
+                if result != 0 {
+                    result = e
+                        .call(
+                            0x0068d820,
+                            &args![
+                                planes + 0x50,
+                                result,
+                                indices_out,
+                                vertices_out,
+                                normals_out,
+                                ti,
+                                tv,
+                                tn,
+                            ],
+                        )
+                        .i32();
+                    if result != 0 {
+                        result = e
+                            .call(
+                                0x0068d820,
+                                &args![
+                                    planes + 0x40,
+                                    result,
+                                    ti,
+                                    tv,
+                                    tn,
+                                    indices_out,
+                                    vertices_out,
+                                    normals_out,
+                                ],
+                            )
+                            .i32();
                     }
                 }
             }

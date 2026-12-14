@@ -123,10 +123,7 @@ const NODE_RELEASE: u32 = 0x004d_ef90;
 const WORLD_SPACE: u32 = 0x0057_5d70;
 const CELL_ADD_REFERENCE: u32 = 0x0054_8230;
 const NEW_PROCESS_SIZE: u32 = 0xb4;
-/// The finish init load's effect: its item, its model path's length, the clone, the parent world
-/// space (`TESWorldSpace::GetParentWorldSimple`), the byte at `011dea2a` that holds the light back
-/// and the light.
-const EFFECT_ITEM: u32 = 0x0040_a300;
+
 const NEW_LIGHT_SIZE: u32 = 0x1c;
 const TYPE_ACTIVE_EFFECT: u32 = 0x011a_0d1c;
 const TYPE_REANIMATE_EFFECT: u32 = 0x011a_146c;
@@ -1232,7 +1229,7 @@ pub fn finish_init_load_game(e: &mut Engine, this: Ptr, first: u32, second: u32)
 /// [`finish_init_load_game`]'s effect clone and light.
 fn attach_effect(e: &mut Engine, this: Ptr, holder: u32) {
     let held = e.vcall(holder, 0x34, &[]).u32();
-    let effect = e.call(EFFECT_ITEM, &args![held, 0u32]).u32();
+    let effect = engine_core::typed_call!(crate::magic::FAMILY, 0x0040a300, crate::magic::effect_updates::magic_item_get_av_effect(e, crate::word_as(held), crate::word_as(0u32)); registers held, 0u32).u32();
     if effect == 0
         || typed_call!(
             crate::forms::FAMILY,

@@ -765,6 +765,7 @@ fn actor_p2_equip_queues_or_equips_at_once() {
         actor_p2_equip::queue_un_equip_object(Ptr, Ptr, i32, Ptr, u8, u8, u8)
     ))
     .queued(&QUEUE_UN_EQUIP)
+    .goes_by_address(&[0x0040_b800])
     .run()
     .assert_same();
 }
@@ -870,12 +871,14 @@ fn actor_p2_equip_takes_items_off_and_adds_worn_ones() {
     .on_world(&REMOVE, false, |w, _| {
         vec![w.actor, w.item, 2, w.list, 1, 1]
     })
+    .goes_by_address(&[0x0040_b800])
     .run()
     .assert_same();
     Diff::new(entry!(
         0x0088_db20,
         actor_p2_equip::add_worn_item(Ptr, Ptr, i32, Ptr, u8) -> u8
     ))
+    .goes_by_address(&[0x0040_a420])
     .on_world(&ADD_WORN, false, |w, _| vec![w.actor, w.item, 1, w.list, 1])
     .run()
     .assert_same();

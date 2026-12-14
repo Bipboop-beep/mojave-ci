@@ -434,11 +434,9 @@ pub fn value_modifier_effect_start(e: &mut Engine, this: Ptr<ActiveEffect>) {
     let player = e.global::<u32>(PLAYER);
     if now {
         let magnitude = x87_quiet_bits(magnitude_bits(e, this));
-        let limited = value_modifier_effect_check_adjust_no_negative_magnitude(
-            e,
-            this,
-            f32::from_bits(magnitude),
-        );
+        let limited = e
+            .call(0x0082ce70, &args![this, f32::from_bits(magnitude),])
+            .f64();
         set_magnitude_bits(e, this, x87_store32(limited));
         if which(e, this) == HEALTH && target == e.global::<u32>(PLAYER) {
             let lost = player_health_lost(e);
@@ -524,11 +522,9 @@ pub fn value_modifier_effect_finish(e: &mut Engine, this: Ptr<ActiveEffect>) {
         let zero = e.global::<f64>(ZERO);
         if target != 0 && x87_m32(magnitude_bits(e, this)) > zero {
             let negated = x87_quiet_bits(magnitude_bits(e, this)) ^ SIGN;
-            let kept = value_modifier_effect_check_adjust_no_negative_magnitude(
-                e,
-                this,
-                f32::from_bits(negated),
-            );
+            let kept = e
+                .call(0x0082ce70, &args![this, f32::from_bits(negated),])
+                .f64();
             let mut restored = x87_store32(x87_add(kept, x87_m32(magnitude_bits(e, this))));
             if e.vcall(this.addr(), 0x60, &[]).u32() == HEALTH {
                 let health = e.call(ACTOR_HEALTH, &args![target]).f64();
