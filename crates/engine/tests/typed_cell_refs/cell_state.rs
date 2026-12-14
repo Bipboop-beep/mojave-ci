@@ -621,6 +621,7 @@ const STATE_CALLS: &[u32] = &[
     0x0044_0da0,
     0x0044_4850,
     0x0044_a670,
+    0x0044_ddc0,
     0x0045_0b80,
     0x0045_0f90,
     0x0045_0fd0,
@@ -774,6 +775,7 @@ const STATE_CALLS: &[u32] = &[
     0x0055_32a0,
     0x0055_3300,
     0x0055_33c0,
+    0x0055_33f0,
     0x0055_3440,
     0x0055_3480,
     0x0055_34f0,
@@ -801,7 +803,13 @@ const STATE_CALLS: &[u32] = &[
     0x0055_8690,
     0x0055_8b40,
     0x0055_8b60,
+    0x0055_8d40,
+    0x0055_8d70,
+    0x0055_8da0,
+    0x0055_8f20,
+    0x0055_9020,
     0x0055_9120,
+    0x0055_91d0,
     0x0055_9450,
     0x0055_9460,
     0x0055_94b0,
@@ -1336,6 +1344,7 @@ fn duplicate_engine(e: &mut Engine) {
 }
 
 fn engine(e: &mut Engine) {
+    start_log(e);
     for page in [
         0x0101_6000,
         0x0101_8000,
@@ -2033,6 +2042,7 @@ fn loaded_cell(e: &mut Engine, interior: bool) -> (Ptr<TESObjectCELL>, Ptr<Loade
 }
 
 fn loaded_engine(e: &mut Engine) {
+    start_log(e);
     e.map(0x0100_0000, 0x0030_0000);
     e.map(LOADED_TEST_VTABLE, 0x1000);
     for slot in (0..0x300).step_by(4) {
@@ -2471,7 +2481,7 @@ fn start_log(e: &mut Engine) {
 }
 
 fn take_log(e: &mut Engine) -> Vec<(u32, Vec<u32>)> {
-    e.call_log.take().unwrap()
+    std::mem::take(e.call_log.as_mut().unwrap())
 }
 
 fn terrain_setup(e: &mut Engine) {
@@ -7738,7 +7748,7 @@ fn state_build_interior_world() {
         cell_state::build_interior_world(Ptr<TESObjectCELL>)
     ))
     .goes_by_address(STATE_CALLS)
-    .translation_calls_plainly(&[0x0055_32a0, 0x0055_33f0])
+    .translation_calls_plainly(&[0x0055_32a0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -7757,7 +7767,7 @@ fn state_build_interior_world() {
 fn state_build_exterior_world() {
     Diff::new(entry!(0x0055_4010, cell_state::build_exterior_world(Ptr) -> Ptr))
         .goes_by_address(STATE_CALLS)
-        .translation_calls_plainly(&[0x0055_32a0, 0x0055_33f0])
+        .translation_calls_plainly(&[0x0055_32a0])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)

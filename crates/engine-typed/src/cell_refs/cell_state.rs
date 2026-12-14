@@ -1,4 +1,9 @@
 //! Cell records, loaded data and world preparation.
+use self::list_item as node_item;
+use super::components::{
+    component_is_interior as is_interior, component_slot_assign as slot_assign,
+};
+use super::reference_lifecycle::component_persistent_flag as persistent_flag;
 use engine_core::prelude::*;
 use engine_core::types::BSSimpleList;
 layout! {
@@ -873,14 +878,6 @@ fn interior_section(e: &mut Engine, cell: Ptr<TESObjectCELL>, x: i32, y: i32) ->
     .addr()
 }
 
-pub(crate) fn is_interior(e: &mut Engine, cell: Ptr) -> bool {
-    engine_core::typed_call!(
-        crate::game_update::FAMILY,
-        0x0042_5fd0,
-        crate::game_update::frame::cell_is_interior(e, crate::word_as(cell))
-    )
-}
-
 pub(crate) fn list_is_end(e: &mut Engine, node: Ptr) -> bool {
     node.is_null() || typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node))
 }
@@ -1062,21 +1059,8 @@ pub(crate) fn new_ni_node(e: &mut Engine) -> Ptr {
     }
 }
 
-fn node_item(e: &mut Engine, node: Ptr) -> Ptr {
-    let address = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-    Ptr::new(e.mem.u32(address))
-}
-
 fn packed_cell_flags(e: &Engine, this: Ptr<TESObjectCELL>) -> u8 {
     (e.get(this, TESObjectCELL::cCellFlags) & 0x60) | e.get(this, TESObjectCELL::cCellGameFlags)
-}
-
-pub(crate) fn persistent_flag(e: &mut Engine, cell: Ptr) -> bool {
-    engine_core::typed_call!(
-        crate::cell_refs::FAMILY,
-        0x0055_16c0,
-        crate::cell_refs::cell_members::is_persistent(e, crate::word_as(cell))
-    )
 }
 
 fn position_as_integer(e: &mut Engine, position: Ptr, index: u32) -> i32 {
@@ -1502,14 +1486,6 @@ pub(crate) fn set_array_element(e: &mut Engine, array: Ptr, index: u32, value: P
             )
         );
     });
-}
-
-pub(crate) fn slot_assign(e: &mut Engine, slot: Ptr, value: Ptr) {
-    engine_core::typed_call!(
-        crate::scene::FAMILY,
-        0x0066_b0d0,
-        crate::scene::helpers::pointer_assign(e, crate::word_as(slot), crate::word_as(value))
-    );
 }
 
 pub(crate) fn slot_get(e: &mut Engine, slot: Ptr) -> Ptr {
@@ -4117,7 +4093,7 @@ pub fn tes_object_cell_update_morph_controllers_only(e: &mut Engine, node: Ptr) 
                 crate::dispatch::scene::child(e, crate::word_as(children), crate::word_as(index))
             ))
             .ptr();
-            typed_call!(crate::cell_refs::FAMILY, 0x0055_2790, crate::cell_refs::cell_state::tes_object_cell_update_morph_controllers_only(e, child); inline);
+            typed_call!(crate::cell_refs::FAMILY, 0x0055_2790, crate::cell_refs::cell_state::tes_object_cell_update_morph_controllers_only(e, child));
         }
     }
 }
@@ -4530,7 +4506,7 @@ pub fn build_interior_world(e: &mut Engine, this: Ptr<TESObjectCELL>) {
                 } else {
                     e.call(LISTENER_OBJECT_CONSTRUCT, &args![block]).u32()
                 };
-                {let parameters=args![world, listener]; e.inline_helper().call(0x0055_33f0,&parameters);};
+                e.call(0x0055_33f0, &args![world, listener]);
                 if e.global::<u32>(LISTENER_SINGLETON) == 0 {
                     let block = engine_core::typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt::crt_a::operator_new(e, 8u32)).addr();
                     let singleton = if block == 0 {
@@ -4752,7 +4728,7 @@ pub fn build_exterior_world(e: &mut Engine, centre: Ptr) -> Ptr {
             } else {
                 e.call(LISTENER_OBJECT_CONSTRUCT, &args![block]).u32()
             };
-            {let parameters=args![world, listener]; e.inline_helper().call(0x0055_33f0,&parameters);};
+            e.call(0x0055_33f0, &args![world, listener]);
             if e.global::<u32>(LISTENER_SINGLETON) == 0 {
                 let block = engine_core::typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt::crt_a::operator_new(e, 8u32)).addr();
                 let singleton = if block == 0 {

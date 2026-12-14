@@ -417,7 +417,7 @@ fn component_slot_get(e: &mut Engine, slot: Ptr) -> Ptr {
     ))
 }
 
-fn component_slot_assign(e: &mut Engine, slot: Ptr, value: Ptr) {
+pub(super) fn component_slot_assign(e: &mut Engine, slot: Ptr, value: Ptr) {
     engine_core::typed_call!(
         crate::scene::FAMILY,
         0x0066_b0d0,

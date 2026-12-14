@@ -594,7 +594,7 @@ pub fn tes_object_cell_update_morph_controllers_only(e: &mut Engine, node: Ptr) 
         let count = e.call(NODE_CHILD_COUNT, &args![children]).u32();
         for index in 0..count {
             let child = e.call(NODE_CHILD_AT, &args![children, index]).ptr();
-            tes_object_cell_update_morph_controllers_only(e, child);
+            e.call(0x0055_2790, &args![child]);
         }
     }
 }
