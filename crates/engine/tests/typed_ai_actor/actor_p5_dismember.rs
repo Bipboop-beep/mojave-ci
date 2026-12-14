@@ -167,7 +167,6 @@ const COMPOSED: u32 = 0x0d;
 const CAST: u32 = 0x0f;
 const HUMANOID: u32 = 0x10;
 const ROLL: u32 = 0x11;
-const PART_LIST: u32 = 0x12;
 const DISMEMBERED: u32 = 0x13;
 const ESSENTIAL: u32 = 0x14;
 const KIND: u32 = 0x15;
@@ -222,7 +221,7 @@ fn stand_ins(e: &mut Engine) {
         0x0043_fcd0 => 0x01, 0x00c8_06b0 => 0x03, 0x004a_e750 => 0x04,
         0x004b_5a20 => 0x05, 0x005e_3fa0 => 0x06, 0x005d_8a70 => 0x09, 0x0048_cee0 => 0x0a,
         0x0044_7080 => 0x0b, 0x00a5_d2c0 => 0x0c, 0x0062_c250 => 0x0d, 0x00ec_43fb => 0x0f,
-        0x005f_bf20 => 0x10, 0x009b_1720 => 0x12, 0x0057_3090 => 0x13, 0x0046_1580 => 0x14,
+        0x005f_bf20 => 0x10, 0x0057_3090 => 0x13, 0x0046_1580 => 0x14,
         0x0040_1170 => 0x15, 0x0045_6610 => 0x17, 0x0087_a730 => 0x18, 0x0040_fc90 => 0x19,
         0x0044_edb0 => 0x1a,
         0x0052_5340 => 0x20, 0x0062_40d0 => 0x21, 0x009a_c9c0 => 0x24, 0x004f_a6f0 => 0x25,
@@ -401,7 +400,7 @@ fn world(e: &mut Engine, seed: u32) -> World {
     let vt = e.mem.u32(attacker_owner);
     e.mem.set_u32(attacker + 0xa4, vt);
     answer(e, attacker_owner, 8, r.pick(&[0, 1, 0xffff_fff0]));
-    let list_owner = object(e, 0x40);
+    let list_owner = object(e, 0xb0);
     answer(e, list_owner, 0x220, r.pick(&[0, 1, 1]));
     e.mem.set_u32(hit, r.pick(&[0, attacker, attacker]));
     e.mem.set_u32(hit + 8, r.pick(&[0, list_owner]));
@@ -492,7 +491,14 @@ fn world(e: &mut Engine, seed: u32) -> World {
     set_answer(e, CAST, r.pick(&[0, 0xca57]));
     set_answer(e, HUMANOID, r.pick(&[0, 1]));
     set_answer(e, ROLL, r.pick(&[0, 30, 99, 250]));
-    set_answer(e, PART_LIST, r.pick(&[0, list[0], list[0]]));
+    // The explosion's records (+0xa4), walked by `009b1720` (run): one naming the actor, with the
+    // part list's first node inline at +8, or none.
+    let record = e.mem.alloc(0x10);
+    e.mem.set_u32(record, actor);
+    e.mem.set_u32(record + 8, entries[0]);
+    e.mem.set_u32(record + 0xc, list[1]);
+    e.mem
+        .set_u32(list_owner + 0xa4, r.pick(&[0, record, record]));
     set_answer(e, DISMEMBERED, r.pick(&[0, 0, 1]));
     set_answer(e, ESSENTIAL, r.pick(&[0, 0, 0, 1]));
     set_answer(e, KIND, r.pick(&[0x28, 0]));
@@ -683,6 +689,7 @@ fn actor_p5_dismember_ray_and_node() {
     .control_words(&[OTHER_THREADS])
     .goes_by_address(&[0x00c8_06b0])
     .goes_by_address(&[0x0052_5340])
+    .goes_by_address(&[0x00c7_f690])
     .run()
     .assert_same();
     Diff::new(entry!(

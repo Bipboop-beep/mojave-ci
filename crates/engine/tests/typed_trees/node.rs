@@ -9,6 +9,8 @@ use engine_typed::{ai, ai_queries, cell_refs, pathing, setup};
 pub(super) const NODE_VTABLE: u32 = 0x0106_68e4;
 pub(super) const NODE_SIZE: u32 = 0xf8;
 pub(super) const NI_NODE_VTABLE: u32 = 0x0109_b5ac;
+/// `NiBillboardNode`'s vtable, which its constructor stores (0051cf3a).
+pub(super) const BILLBOARD_NODE_VTABLE: u32 = 0x0102_bf44;
 /// `BSTreeNode`'s members after `BSFadeNode`'s.
 pub(super) const MODEL: u32 = 0xe4;
 const BRANCH_LEVELS: u32 = 0xe8;
@@ -312,14 +314,6 @@ pub(super) fn construct_world(e: &mut Engine) {
         e.mem.set_u32(a[0] + 4, 0);
         a[0].into_ret()
     });
-    // `NiBillboardNode`'s answers another address than the block's, of an object without a parent.
-    stand_in(e, 0x0051_cf00, 1, |e, a| {
-        let node = a[0] + 0x20;
-        e.mem.set_u32(node, NI_NODE_VTABLE);
-        e.mem.set_u32(node + 4, 0);
-        e.mem.set_u32(node + 0x18, 0);
-        node.into_ret()
-    });
     // `NiTArray::SetAt` (the scene family's) runs, its empty pointer already made (`011c5f38`, its
     // guard's bit 0 set); the pointer test it calls (`00631820`) stands in: whether two differ.
     e.map(0x011c_5000, 0x1000);
@@ -416,7 +410,12 @@ fn node_construct_reaches_every_branch() {
                 logged(e, 0x00ec_782f).len() == 10
             }),
             ("no levels", |e| logged(e, 0x00ec_782f).is_empty()),
-            ("no billboard node", |e| logged(e, 0x0051_cf00).is_empty()),
+            // The node's flag setter (0051d000, 0051d013) is handed the null block.
+            ("no billboard node", |e| {
+                logged(e, 0x0051_d020).first() == Some(&0)
+            }),
+            // Each part and the billboard node run NiNode's constructor (0051cf2b), which
+            // builds its children's array (00a5eccb).
             ("one part missing", |e| {
                 e.call_log
                     .as_ref()
@@ -424,7 +423,10 @@ fn node_construct_reaches_every_branch() {
                     .iter()
                     .filter(|(at, _)| *at == 0x004a_ff00)
                     .count()
-                    == 1
+                    == 2
+                    && logged(e, 0x0051_d020)
+                        .first()
+                        .is_some_and(|&node| node != 0)
             }),
             ("no collision", |e| logged(e, 0x00c6_b980).is_empty()),
             ("the model's body", |e| {

@@ -36,9 +36,6 @@ const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const COPY_VECTOR: u32 = 0x004b_4db0;
 /// The shared zero vector the Cinfo copy takes when there is no Havok capsule.
 const ZERO_VECTOR: u32 = 0x0126_7e30;
-/// The Havok closest point on a line segment (`00d230e0`, cdecl: the point, the two end
-/// points, the result vector).
-const CLOSEST_POINT_ON_SEGMENT: u32 = 0x00d2_30e0;
 /// `NiGetViewerString` (`00a7d330`, cdecl: name) and the string array's resize (`0096ad30`)
 /// and store (`0096ae90`).
 const GET_VIEWER_STRING: u32 = 0x00a7_d330;
@@ -505,9 +502,16 @@ pub fn bhk_capsule_shape_get_closest_points(
         let base = scratch.addr();
         store_vec(e, base, vertex_a);
         store_vec(e, base + 0x10, vertex_b);
-        e.call(
-            CLOSEST_POINT_ON_SEGMENT,
-            &args![sphere, base, base + 0x10, base + 0x20],
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00d2_30e0,
+            crate::havok::vector_geometry::line_segment_closest_point(
+                e,
+                crate::word_as(sphere),
+                crate::word_as(base),
+                crate::word_as(base + 0x10),
+                crate::word_as(base + 0x20)
+            )
         );
         load_vec(e, base + 0x20)
     });

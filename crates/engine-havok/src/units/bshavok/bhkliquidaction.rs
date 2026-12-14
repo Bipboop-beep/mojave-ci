@@ -329,7 +329,7 @@ pub fn bhk_liquid_action_destruct(e: &mut Engine, this: Ptr<BhkLiquidAction>) {
         if list != 0 {
             e.with_stack(4, |e, slot| {
                 e.mem.set_u32(slot.addr(), me);
-                fn_00cbc810(e, Ptr::new(list), slot);
+                e.inline_helper().call(0x00cb_c810, &args![list, slot]);
             });
             if e.mem.u32(list + 4) == 0 && e.mem.u32(list) == 0 {
                 let key = e.get(this, BhkLiquidAction::pTargetObject);
@@ -909,7 +909,7 @@ pub fn bhk_liquid_action_init(e: &mut Engine, this: Ptr<BhkLiquidAction>, info: 
             if node != 0 {
                 let target = e.mem.u32(node + 0x18);
                 if target != 0 {
-                    e.call(0x00cb_cbd0, &args![this, target]);
+                    e.inline_helper().call(0x00cb_cbd0, &args![this, target]);
                 }
             }
         }

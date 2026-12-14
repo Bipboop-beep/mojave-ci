@@ -2607,6 +2607,7 @@ fn initial_0084eb80_saves_the_initial_data() {
         let buffer = e.mem.alloc(0x100);
         vec![buffer, form, flags]
     })
+    .goes_by_address(&[0x0057_5d70])
     .run()
     .assert_same();
 }
@@ -2751,6 +2752,7 @@ fn initial_0084f8e0_creates_the_reference() {
         e.mem.set_u8(data + 0x2c, 3);
         vec![0x7777, data, 0]
     })
+    .goes_by_address(&[0x004f_e1d0])
     .run()
     .assert_same();
 }

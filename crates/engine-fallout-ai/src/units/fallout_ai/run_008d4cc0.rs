@@ -102,7 +102,10 @@ fn scaled_group_value(e: &mut Engine, this: u32, group: u32) -> f32 {
     if !e.vcall(this, 0x358, &[]).bool() {
         let value = e.vcall(this + VALUES, 0xc, &args![0x15u32]).f64();
         let scaled = x87_mul(value, e.mem.f64(PERCENT_DOUBLE));
-        let factor = fn_008d4f70(e, this, group);
+        let factor = e
+            .inline_helper()
+            .call(0x008d_4f70, &args![this, group])
+            .f64();
         result = x87_store32(x87_mul(factor, scaled));
     }
     f32::from_bits(result)

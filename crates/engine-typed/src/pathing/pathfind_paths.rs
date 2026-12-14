@@ -99,8 +99,6 @@ const NODE_ARRAY_A_DEFAULT_CONSTRUCT: u32 = 0x006a_bbb0;
 const NODE_ARRAY_B_CONSTRUCT: u32 = 0x006a_d250;
 /// `ECX` = array: destructor of the second kind.
 const NODE_ARRAY_B_DESTRUCT: u32 = 0x006a_bde0;
-/// `ECX` = node array, stack (first, count, 0): removes entries.
-const NODE_ARRAY_REMOVE: u32 = 0x0049_f3c0;
 /// `ECX` = path array, stack (0): called before the capacity check (`0084_54f0`).
 const PATH_ARRAY_PREPARE: u32 = 0x0084_54f0;
 /// `ECX` = path array, stack (capacity): reserves room.
@@ -1271,7 +1269,17 @@ fn smooth_path(e: &mut Engine, ebp: u32, path: u32, nodes: u32) {
         if i + 2 < j {
             let removed = j - i - 2;
             e.call(PATH_ARRAY_REMOVE, &args![path, i + 1, removed, 0u32]);
-            e.call(NODE_ARRAY_REMOVE, &args![nodes, i, removed, 0u32]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0049_f3c0,
+                crate::cell_refs::reference_queries::bgsautowater_update_step(
+                    e,
+                    crate::word_as(nodes),
+                    crate::word_as(i),
+                    crate::word_as(removed),
+                    crate::word_as(0u32)
+                )
+            );
         }
         i += 1;
     }

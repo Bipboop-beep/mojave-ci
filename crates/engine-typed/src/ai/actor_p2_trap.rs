@@ -282,7 +282,7 @@ pub fn weapon_hit_effects(e: &mut Engine, this: Ptr, damage: f32, hit: Ptr, atta
         if weapon_node == 0 || held_form == 0 {
             return;
         }
-        if e.call(0x004c_0c30, &args![held_form]).bool() {
+        if engine_core::typed_call!(crate::forms::FAMILY, 0x004c_0c30, crate::forms::component_queries::inventorychanges_get_weapon_type(e, crate::word_as(held_form))) {
             return;
         }
         let setting = typed_call!(
@@ -842,7 +842,7 @@ pub fn do_trap(e: &mut Engine, this: Ptr, trap: Ptr, trap_data: Ptr) {
             } else if controller != 0 {
                 let linear = typed_call!(crate::magic::FAMILY, 0x0080_7080, crate::magic::bhk_character_listener_spell::bhk_character_proxy_get_hk_linear_velocity(e, crate::word_as(controller)));
                 assign(e, direction, linear);
-                e.call(0x0096_1190, &args![direction, velocity]);
+                engine_core::typed_call!(crate::ai::FAMILY, 0x0096_1190, crate::ai::process_actions::playercharacter_initialize_count(e, crate::word_as(direction), crate::word_as(velocity)));
                 let range = if x87_load32(min_velocity) != zero {
                     x87_quiet_bits(min_velocity)
                 } else {
@@ -875,7 +875,7 @@ pub fn do_trap(e: &mut Engine, this: Ptr, trap: Ptr, trap_data: Ptr) {
                 0x004a_3e00,
                 dispatch::math::havok_vector(e, Ptr::new(velocity), Ptr::new(own))
             );
-            e.call(0x0096_1190, &args![velocity, position]);
+            engine_core::typed_call!(crate::ai::FAMILY, 0x0096_1190, crate::ai::process_actions::playercharacter_initialize_count(e, crate::word_as(velocity), crate::word_as(position)));
             let lane = typed_call!(
                 dispatch::FAMILY,
                 0x0056_0d30,
@@ -1015,7 +1015,7 @@ pub fn do_trap(e: &mut Engine, this: Ptr, trap: Ptr, trap_data: Ptr) {
             }
             if died && actor != player {
                 let root = e.vcall(actor, 0x1d0, &args![]).u32();
-                e.call(0x00c6_a350, &args![root, 1u32, 1u32, 0u32, 1u32]);
+                typed_call!(crate::havok::FAMILY, 0x00c6_a350, crate::havok::display_streams::bhk_world_set_motion(e, crate::word_as(root), crate::word_as(1u32), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(1u32)));
                 let root = e.vcall(actor, 0x1d0, &args![]).u32();
                 e.call(0x00cb_9650, &args![root]);
                 e.call(0x0062_aea0, &args![velocity]);

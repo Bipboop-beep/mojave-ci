@@ -244,7 +244,11 @@ pub fn controller_update(e: &mut Engine, this: Ptr, flag: u8) -> u8 {
         crate::ai::playercharacter_p4::fn_00969930(e, crate::word_as(player))
     );
     let near = e.mem.u32(slot);
-    let radius = e.call(0x0056_8cb0, &args![near]).f32();
+    let radius = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_8cb0,
+        crate::cell_refs::reference_streams::tes_object_refr_get_radius(e, crate::word_as(near))
+    );
     let radius_squared = crate::native::to_float(f64::from(radius) * f64::from(radius));
     let distance_squared = e.with_stack(0x18, |e, points| {
         let near_point = points.addr();
@@ -2032,7 +2036,14 @@ pub fn ammo_effect_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     tesform::load_data(e, base, file.addr(), base + 0x24, 0xc)
                 );
                 if e.mem.u8(file.addr() + FILE_SWAPPED) != 0 {
-                    e.call(0x005a_6b10, &args![base + 0x24]);
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x005a_6b10,
+                        crate::forms::actor_forms::tesloadscreen_call_member_swap_word_in_place(
+                            e,
+                            crate::word_as(base + 0x24)
+                        )
+                    );
                 }
             }
             // EDID
@@ -2082,7 +2093,14 @@ pub fn ammo_effect_save(e: &mut Engine, this: Ptr) {
         crate::forms::methods::tes_full_name_save(e, crate::word_as(base + 0x18))
     );
     if e.mem.u8(BIG_ENDIAN) != 0 {
-        e.call(0x005a_6b10, &args![base + 0x24]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005a_6b10,
+            crate::forms::actor_forms::tesloadscreen_call_member_swap_word_in_place(
+                e,
+                crate::word_as(base + 0x24)
+            )
+        );
     }
     typed_call!(
         FAMILY,
@@ -2090,7 +2108,14 @@ pub fn ammo_effect_save(e: &mut Engine, this: Ptr) {
         tesform::save_data_chunk(e, base, base + 0x24, 0xcu32)
     );
     if e.mem.u8(BIG_ENDIAN) != 0 {
-        e.call(0x005a_6b10, &args![base + 0x24]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005a_6b10,
+            crate::forms::actor_forms::tesloadscreen_call_member_swap_word_in_place(
+                e,
+                crate::word_as(base + 0x24)
+            )
+        );
     }
     typed_call!(FAMILY, 0x0048_5680, tesform::close_form(e, base));
 }
@@ -2199,7 +2224,15 @@ pub fn ammo_effects_apply(e: &mut Engine, kind: u32, effects: u32, value: f32) -
         if operation == 1 {
             e.call(0x005a_e3d0, &args![copy, slot]);
         } else {
-            e.call(0x0090_5820, &args![copy, slot]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5820,
+                crate::ai::actor_state::highprocess_update_operator_new(
+                    e,
+                    crate::word_as(copy),
+                    crate::word_as(slot)
+                )
+            );
         }
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }

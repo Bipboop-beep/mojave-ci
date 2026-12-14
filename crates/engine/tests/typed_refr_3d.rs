@@ -828,6 +828,8 @@ impl ReferenceDiff for Diff {
             .family(&leaf::LEAVES)
             .family(&engine_typed::pathing::PATHING)
             .translation_calls_plainly(&[0x0040_19d0])
+            // The cell references' biped weapon removal, queued reference test and animation set.
+            .goes_by_address(&[0x004a_b5b0, 0x0044_5750, 0x0057_2e50])
             .goes_by_address(&[
                 0x0040_ab30,
                 0x004a_ae30,
@@ -1081,7 +1083,6 @@ fn collision_world(e: &mut Engine, kind: u32, layer: u32, wrapped: bool) -> u32 
         0x0056_e950,
         0x00c4_2f70,
         0x0056_d580,
-        0x00c9_ddb0,
         0x00c9_d990,
     ] {
         e.register(address, constructed);
@@ -1146,7 +1147,7 @@ fn collision_wrapper_builds_the_companion_and_adds_the_body() {
     Diff::new(entry!(0x0056_f140, collision::fn_0056f140(Ptr)))
         .in_world()
         .goes_by_address(&[0x00c6_b980])
-        .goes_by_address(&[0x00c8_5c10, 0x00c9_d990])
+        .goes_by_address(&[0x00c8_5c10, 0x00c9_d990, 0x00c9_ddb0])
         .goes_by_address(&[0x0051_9230, 0x0056_d610, 0x0056_d730, 0x00c8_f510])
         .inputs(&[Input::Of(&[0, BOX_BYTES, COMPANION_BYTES, WRAPPER_BYTES])])
         .setup(|e, c| {
@@ -1433,6 +1434,7 @@ fn set_3d_tes_object_refr_set_3d() {
     })
     .goes_by_address(&[0x0043_fa80])
     .goes_by_address(&[0x004a_4c50])
+    .goes_by_address(&[0x0056_8e50])
     .run()
     .assert_same();
 }
@@ -1825,6 +1827,7 @@ fn queries_tes_object_refr_get_distance_from_reference() {
         let other = world(e, case.word(0).wrapping_add(100));
         vec![r, other, case.word(1), case.word(2)]
     })
+    .goes_by_address(&[0x0057_5d70])
     .run()
     .assert_same();
 }
@@ -1843,6 +1846,7 @@ fn queries_tes_object_refr_get_delta_for_angle() {
         let angle = f32::from_bits(case.word(0));
         vec![r, out, angle.to_bits()]
     })
+    .goes_by_address(&[0x004b_1480])
     .run()
     .assert_same();
 }

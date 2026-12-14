@@ -857,6 +857,7 @@ fn blackjack_do_idle_diff() {
         0x00734db0,
         interface::blackjack_menu::black_jack_menu_do_idle(Ptr)
     ))
+    .goes_by_address(&[0x0090_5820])
     .in_blackjack(
         &[Arg::Object],
         &[1, 2, 3, 4, 7, 8, 9, 0xa, 0xb, 0xc, 0xd],

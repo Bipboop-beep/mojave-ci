@@ -328,7 +328,8 @@ pub fn hk_geometry_utility_create_geometry_from_plane_equations(
                 e.mem.set_u32(record + 4, count as u32);
                 e.mem.set_u32(record, data);
                 e.mem.set_u32(record + 8, 0x10);
-                hk_geometry_utility_create_convex_geometry(e, record, geometry);
+                e.inline_helper()
+                    .call(0x00d5_a5e0, &args![record, geometry]);
             });
         } else {
             e.mem.set_u32(geometry + 0x10, 0);
@@ -2181,7 +2182,8 @@ pub fn hk_geometry_utility_calc_obb(
             e.mem.set_u32(geometry + offset + 4, 0);
             e.mem.set_u32(geometry + offset + 8, 0x8000_0000);
         }
-        hk_geometry_utility_create_convex_geometry(e, vertices, geometry);
+        e.inline_helper()
+            .call(0x00d5_a5e0, &args![vertices, geometry]);
         let triangles = e.mem.i32(geometry + 0x10);
         let total = triangles.wrapping_mul(3);
         e.mem.set_u32(array, 0);

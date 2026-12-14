@@ -772,7 +772,10 @@ pub fn hk_kd_tree_builder_build_tree_recursive(
     }
     if count == 1 {
         let source = e.mem.u32(tree);
-        fn_00df32d0(e, table, source, destination, slot, start as u32);
+        e.call(
+            0x00df_32d0,
+            &args![table, source, destination, slot, start as u32],
+        );
         return count;
     }
     if count <= 4 {

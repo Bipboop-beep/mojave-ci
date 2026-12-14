@@ -366,9 +366,9 @@ pub fn water_depth(e: &mut Engine, this: Ptr, z: f32, cell: Ptr) -> f32 {
                 0x008d_6f30,
                 ai_queries::queries::word_at_40(e, actor)
             ) {
-        x87_store32(e.call(0x0054_71e0, &args![cell]).f64())
+        x87_store32(typed_call!(crate::cell_refs::FAMILY, 0x0054_71e0, crate::cell_refs::reference_updates::tes_object_cell_get_water_height(e, crate::word_as(cell)); registers cell).f64())
     } else {
-        x87_store32(e.call(0x0057_b0a0, &args![actor]).f64())
+        x87_store32(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_b0a0, crate::cell_refs::reference_streams::tes_object_refr_get_relevant_water_height(e, crate::word_as(actor)); registers actor).f64())
     };
     let mut depth = 0u32;
     // `FCOMPP` of `z` with the water, `TEST AH, 5`, `JP`: only a lower `z` (no NaN) goes on.

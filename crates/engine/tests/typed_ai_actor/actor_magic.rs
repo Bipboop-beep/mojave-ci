@@ -310,7 +310,6 @@ stand_ins!(
     0x0082_48e0,
     0x0082_5c00,
     0x008c_1f80,
-    0x0090_5330,
     0x0095_0a60,
     0x0095_d0b0,
     0x00ad_8ce0,
@@ -594,6 +593,7 @@ impl Common for Diff {
         self.family(&AI)
             .family(&leaf::LEAVES)
             .goes_by_address(BY_ADDRESS)
+            .goes_by_address(&[0x0047_02f0])
             .inputs(&inputs)
             .setup(move |e, case| {
                 let w = world(e, case.word(0));
@@ -644,6 +644,7 @@ fn actor_magic_hit_and_enchantment_casts() {
         0x008c_2190,
         actor_magic::cast_on_hit(Ptr, Ptr, Ptr, Ptr, Ptr) -> bool
     ))
+    .goes_by_address(&[0x004b_dcc0, 0x004b_dd80])
     .on_world(PLAYERS, &[Input::Of(&[0, 1, 2, 3])], |e, w, case| {
         let shape = case.word(1);
         let change = if shape == 1 || shape == 2 {
@@ -666,6 +667,7 @@ fn actor_magic_hit_and_enchantment_casts() {
         0x008c_2630,
         actor_magic::cast_enchantment(Ptr, Ptr, u32)
     ))
+    .goes_by_address(&[0x004b_dcc0, 0x004b_dd80])
     .on_world(BOTH, &[Input::Of(&[0x18, 0x1a, 0x28])], |e, w, case| {
         answer(e, TYPE_BYTE, case.word(1));
         vec![w.actor, w.form, 0]
@@ -681,10 +683,12 @@ fn actor_magic_permanent_magic() {
         0x008c_26e0,
         actor_magic::cast_permanent_magic(Ptr, bool)
     ))
+    .goes_by_address(&[0x004b_f220])
     .on_world(BOTH, &[Input::Flag], |_, w, case| {
         vec![w.actor, case.word(1)]
     })
     .control_words(&[MAIN_THREAD])
+    .goes_by_address(&[0x004c_8c10])
     .run()
     .assert_same();
     // The flag byte's bit 4 decides the first list's dispel.
@@ -692,14 +696,17 @@ fn actor_magic_permanent_magic() {
         0x008c_2b60,
         actor_magic::dispel_permanent_magic(Ptr)
     ))
+    .goes_by_address(&[0x004b_f220])
     .on_world(BOTH, &[Input::Flag], |e, w, case| {
         answer(e, FLAG_TEST, case.word(1));
         vec![w.actor]
     })
     .control_words(&[MAIN_THREAD])
+    .goes_by_address(&[0x004c_8c10])
     .run()
     .assert_same();
     Diff::new(entry!(0x008c_2e30, actor_magic::flag_byte_40_bit_4(Ptr) -> bool))
+        .goes_by_address(&[0x004b_f220])
         .on_world(BOTH, &[], |_, w, _| vec![w.form])
         .control_words(&[MAIN_THREAD])
         .run()
@@ -708,16 +715,20 @@ fn actor_magic_permanent_magic() {
         0x008c_2e50,
         actor_magic::preload_permanent_magic(Ptr)
     ))
+    .goes_by_address(&[0x004b_f220])
     .on_world(BOTH, &[], |_, w, _| vec![w.actor])
     .control_words(&[MAIN_THREAD])
+    .goes_by_address(&[0x004c_8c10])
     .run()
     .assert_same();
     Diff::new(entry!(
         0x008c_30a0,
         actor_magic::unload_permanent_magic(Ptr)
     ))
+    .goes_by_address(&[0x004b_f220])
     .on_world(BOTH, &[], |_, w, _| vec![w.actor])
     .control_words(&[MAIN_THREAD])
+    .goes_by_address(&[0x004c_8c10])
     .run()
     .assert_same();
 }
@@ -726,6 +737,7 @@ fn actor_magic_permanent_magic() {
 fn actor_magic_spells() {
     // Whether the target holds the spell already.
     Diff::new(entry!(0x008c_32f0, actor_magic::add_spell(Ptr, Ptr) -> bool))
+        .goes_by_address(&[0x0048_d830])
         .on_world(BOTH, &[Input::Flag], |e, w, case| {
             answer(e, SPELL_TARGET, case.word(1));
             vec![w.actor, w.form]
@@ -735,7 +747,7 @@ fn actor_magic_spells() {
         .assert_same();
     // The spell's kind: a power (2) or not.
     Diff::new(entry!(0x008c_3400, actor_magic::remove_spell(Ptr, Ptr) -> bool))
-        .goes_by_address(&[0x0048_d8d0])
+        .goes_by_address(&[0x0048_d8d0, 0x0048_d830])
         .on_world(BOTH, &[Input::Flag, Input::Of(&[2, 0])], |e, w, case| {
             answer(e, SPELL_TARGET, case.word(1));
             answer_slot(e, w.form, 0x18, 0x18, case.word(2));

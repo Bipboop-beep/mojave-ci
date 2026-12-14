@@ -655,7 +655,7 @@ pub fn bs_temp_effect_debris_destructor(e: &mut Engine, this: Ptr) {
     let model = e.mem.u32(base + FIELD_1C);
     if model != 0 {
         let loader = e.mem.u32(MODEL_LOADER);
-        e.call(0x0044_5300, &args![loader, model, 0u32, 1u32]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_5300, crate::cell_refs::reference_updates::model_loader_release_model(e, crate::word_as(loader), crate::word_as(model), 0u8, crate::word_as(1u32)); words loader, model, 0u32, 1u32);
     }
     if (engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
@@ -706,13 +706,32 @@ pub fn bs_temp_effect_debris_destructor(e: &mut Engine, this: Ptr) {
             0x0055_9450,
             engine_core::typed::leaf::word_at_0(e, this.addr() + FIELD_18)
         );
-        e.call(0x00c6_a270, &args![node, 1u32, 1u32, 0u32]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_a270,
+            crate::havok::display_streams::bhk_world_activate(
+                e,
+                crate::word_as(node),
+                crate::word_as(1u32),
+                crate::word_as(1u32),
+                crate::word_as(0u32)
+            )
+        );
         let node = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
             0x0055_9450,
             engine_core::typed::leaf::word_at_0(e, this.addr() + FIELD_18)
         );
-        e.call(0x00c6_9ee0, &args![node, 1u32, 0u32]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_9ee0,
+            crate::havok::display_streams::bhk_world_remove_objects(
+                e,
+                crate::word_as(node),
+                crate::word_as(1u32),
+                crate::word_as(0u32)
+            )
+        );
     } else {
         let node = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
@@ -994,7 +1013,7 @@ pub fn bs_temp_effect_particle_destructor(e: &mut Engine, this: Ptr) {
     let filename = e.mem.u32(base + FIELD_1C);
     if filename != 0 {
         let loader = e.mem.u32(MODEL_LOADER);
-        e.call(0x0044_5300, &args![loader, filename, 0u32, 1u32]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_5300, crate::cell_refs::reference_updates::model_loader_release_model(e, crate::word_as(loader), crate::word_as(filename), 0u8, crate::word_as(1u32)); words loader, filename, 0u32, 1u32);
     }
     if (engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,

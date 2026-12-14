@@ -253,7 +253,7 @@ pub fn fn_009ac5a0(e: &mut Engine, this: Ptr) {
     {
         e.call(0x0092_ed60, &args![this, 0u32]);
     }
-    explosion_stop_sounds(e, this);
+    e.inline_helper().call(0x009b_11c0, &args![this]);
     e.call(0x0042_f780, &args![this.addr() + 0xd0, 0u32]);
     let actor_cause = e.mem.u32(this.addr() + 0xdc);
     if actor_cause != 0 {
@@ -601,7 +601,7 @@ pub fn explosion_initialize(e: &mut Engine, this: Ptr) {
                 }
 
                 let base = e.call(0x0041_81e0, &args![this]).u32();
-                let radiation_radius = fn_009ad5a0(e, Ptr::new(base));
+                let radiation_radius = e.inline_helper().call(0x009a_d5a0, &args![base]).f32();
                 let zero = e.global::<f64>(0x0101_2060);
                 if radiation_radius as f64 > zero {
                     let base = e.call(0x0041_81e0, &args![this]).u32();
@@ -610,7 +610,7 @@ pub fn explosion_initialize(e: &mut Engine, this: Ptr) {
                     if radiation as f64 > zero {
                         fn_009b13a0(e, this);
                         let base = e.call(0x0041_81e0, &args![this]).u32();
-                        let radius = fn_009ad5a0(e, Ptr::new(base));
+                        let radius = e.inline_helper().call(0x009a_d5a0, &args![base]).f32();
                         let extra = e.call(0x005d_43c0, &args![this]).u32();
                         e.call(0x0042_2220, &args![extra, radius]);
                         e.vcall(this.addr(), 0x48, &args![0x4000_0000u32]);
@@ -696,7 +696,7 @@ pub fn explosion_initialize(e: &mut Engine, this: Ptr) {
                 }
             }
 
-            explosion_start_sounds(e, this);
+            e.inline_helper().call(0x009b_1090, &args![this]);
             let first_valid = e.call(0x00ad_8ce0, &args![this.addr() + 0xac]).bool();
             // 009ad2c5: JIP's G125 (its own) skips the shake while its hit effects are off; the
             // seam answers 1 to skip (words: the explosion). One load while JIP is not
@@ -962,7 +962,7 @@ pub fn explosion_init_3d(e: &mut Engine, this: Ptr) {
                 e.vcall(collision, 0xdc, &args![value_node, 1u32]);
 
                 let action_data = frame + 0x44;
-                fn_009ae0f0(e, Ptr::new(action_data));
+                e.inline_helper().call(0x009a_e0f0, &args![action_data]);
                 let target = e.call(0x004a_e750, &args![body]).u32();
                 e.mem.set_u32(action_data + 4, target);
                 for (offset, address) in [
@@ -978,7 +978,9 @@ pub fn explosion_init_3d(e: &mut Engine, this: Ptr) {
                 let action = if raw == 0 {
                     0
                 } else {
-                    bhk_liquid_action_ctor(e, Ptr::new(raw), Ptr::new(action_data)).addr()
+                    e.inline_helper()
+                        .call(0x009a_e140, &args![raw, action_data])
+                        .u32()
                 };
                 e.call(0x00c8_ef80, &args![body, action]);
                 e.call(0x0056_d730, &args![cinfo]);
@@ -1456,7 +1458,8 @@ pub fn fn_009ae4d0(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, row));
         for index in 0..3u32 {
             e.call(0x0043_9f50, &args![source, index, row]);
-            fn_009ae540(e, Ptr::new(this.addr() + index * 16), row.cast());
+            e.inline_helper()
+                .call(0x009a_e540, &args![this.addr() + index * 16, row]);
         }
     });
     this
@@ -1653,7 +1656,7 @@ pub fn fn_009b12d0(e: &mut Engine, this: Ptr) {
 // open: compiler SEH cleanup after sound-handle construction failure is not modeled.
 // Translation incomplete: 009b1090 - compiler SEH cleanup after sound-handle construction failure
 pub fn explosion_start_sounds(e: &mut Engine, this: Ptr) {
-    explosion_stop_sounds(e, this);
+    e.inline_helper().call(0x009b_11c0, &args![this]);
     for (getter, offset) in [(0x004f_d3c0, 0xac), (0x0091_85e0, 0xb8)] {
         let base = e.call(0x0041_81e0, &args![this]).u32();
         if e.call(getter, &args![base]).u32() != 0 {
@@ -1818,7 +1821,7 @@ pub fn explosion_ctor_ov2(
         let radius = e.call(0x0047_7900, &args![base]).f32();
         e.mem.set_f32(this.addr() + 0x94, radius);
         let base = e.call(0x0041_81e0, &args![this]).ptr::<()>();
-        let radius = quiet_f32(fn_009ac550(e, base));
+        let radius = quiet_f32(e.inline_helper().call(0x009a_c550, &args![base]).f32());
         e.mem.set_f32(this.addr() + 0x98, radius);
         let base = e.call(0x0041_81e0, &args![this]).u32();
         let flag = e.call(0x0047_7950, &args![base, 0x40u32]).u8();
@@ -1893,7 +1896,9 @@ pub fn fn_009b0e00(e: &mut Engine, this: Ptr, reference: Ptr, first: u8, second:
     let record = if allocation.is_null() {
         allocation
     } else {
-        fn_009b0f40(e, allocation)
+        e.inline_helper()
+            .call(0x009b_0f40, &args![allocation])
+            .ptr::<()>()
     };
     e.mem.set_u32(record.addr(), reference.addr());
     e.mem.set_u8(record.addr() + 4, first);
@@ -1959,8 +1964,11 @@ pub fn fn_009b0f80(e: &mut Engine, this: Ptr) -> f32 {
 /// eligible actor targets with their closest body-part hit distance. The
 /// target-found flag is set after the scan even when the phantom is empty.
 pub fn fn_009afcc0(e: &mut Engine, this: Ptr) {
-    let player = Ptr::new(e.global::<u32>(0x011d_ea3c));
-    let player_target = fn_009b0e00(e, this, player, 0, 1);
+    let player = Ptr::<()>::new(e.global::<u32>(0x011d_ea3c));
+    let player_target = e
+        .inline_helper()
+        .call(0x009b_0e00, &args![this, player, 0u8, 1u8])
+        .ptr::<()>();
     let phantom = typed_call!(
         leaf::FAMILY,
         0x0055_9450,
@@ -2001,10 +2009,15 @@ pub fn fn_009afcc0(e: &mut Engine, this: Ptr) {
                     } else if reference == e.mem.u32(this.addr() + 0xc8) {
                         Ptr::new(0)
                     } else {
-                        fn_009b0e00(e, this, Ptr::new(reference), 0, flags as u8)
+                        e.inline_helper()
+                            .call(
+                                0x009b_0e00,
+                                &args![this, Ptr::<()>::new(reference), 0u8, flags as u8],
+                            )
+                            .ptr::<()>()
                     };
                     if !record.is_null() && e.vcall(reference, 0x100, &args![]).bool() {
-                        let damage = fn_009b0f80(e, this);
+                        let damage = e.inline_helper().call(0x009b_0f80, &args![this]).f32();
                         if damage as f64 > e.global::<f64>(0x0101_2060) {
                             let position = e.vcall(this.addr(), 0x1f4, &args![]).u32();
                             let distance = e.with_stack(12, |e, point| {
@@ -2016,7 +2029,10 @@ pub fn fn_009afcc0(e: &mut Engine, this: Ptr) {
                                     .u32();
                                 e.call(0x0045_7990, &args![coordinate]).f32()
                             });
-                            fn_009b1510(e, this, record, Ptr::new(av_object), distance);
+                            e.inline_helper().call(
+                                0x009b_1510,
+                                &args![this, record, Ptr::<()>::new(av_object), distance],
+                            );
                         }
                     }
                 }
@@ -2206,7 +2222,8 @@ pub fn fn_009b0920(e: &mut Engine, this: Ptr, rigid_body: Ptr) {
             0x0045_bb20,
             &args![scaled_direction.u32(), scaled_impulse, linear_scale],
         );
-        fn_009b0bf0(e, rigid_body, Ptr::new(scaled_direction.u32()));
+        e.inline_helper()
+            .call(0x009b_0bf0, &args![rigid_body, scaled_direction.u32()]);
 
         // 009b0b26..009b0b7a: three `RandomFloat(lower, 1)` draws (00476b70, the lower bound
         // read from 01012054 before each). Each result is stored into the argument slot left
@@ -2233,7 +2250,8 @@ pub fn fn_009b0920(e: &mut Engine, this: Ptr, rigid_body: Ptr) {
             0x0045_bb20,
             &args![angular_magnitude.u32(), scaled_torque, angular_scale],
         );
-        fn_009b0c90(e, rigid_body, Ptr::new(scaled_torque.u32()));
+        e.inline_helper()
+            .call(0x009b_0c90, &args![rigid_body, scaled_torque.u32()]);
     });
 }
 
@@ -2834,7 +2852,8 @@ pub fn fn_009b2e60(e: &mut Engine, count: u32, flags: u32) -> Ptr {
 /// Starts the recursive sort only for signed counts greater than one.
 pub fn fn_009b2e90(e: &mut Engine, records: Ptr, count: i32, state: u8) {
     if count > 1 {
-        fn_009b2ed0(e, records, 0, count - 1, state);
+        e.inline_helper()
+            .call(0x009b_2ed0, &args![records, 0i32, count - 1, state]);
     }
 }
 
@@ -2862,10 +2881,18 @@ pub fn fn_009b2ed0(e: &mut Engine, records: Ptr, mut first: i32, last: i32, stat
             };
             e.call(0x0062_12c0, &args![pivot, address(middle)]);
             loop {
-                while fn_009b3080(e, comparator, address(low), pivot) {
+                while e
+                    .inline_helper()
+                    .call(0x009b_3080, &args![comparator, address(low), pivot])
+                    .bool()
+                {
                     low = low.wrapping_add(1);
                 }
-                while fn_009b3080(e, comparator, pivot, address(high)) {
+                while e
+                    .inline_helper()
+                    .call(0x009b_3080, &args![comparator, pivot, address(high)])
+                    .bool()
+                {
                     high = high.wrapping_sub(1);
                 }
                 if high >= low {
@@ -3637,7 +3664,8 @@ pub fn explosion_apply_effects(e: &mut Engine, this: Ptr) {
             explosion_process_targets(e, this);
         }
         e.call(0x009a_fc10, &engine_core::args![frame.point(0x40)]);
-        fn_009b2d30(e, frame.point(0x28));
+        e.inline_helper()
+            .call(0x009b_2d30, &args![frame.point(0x28)]);
     });
 }
 
@@ -3808,7 +3836,10 @@ pub fn explosion_process_targets(e: &mut Engine, this: Ptr) {
                     }
                 };
                 if apply {
-                    fn_009b0d70(e, this, Ptr::new(actor), power);
+                    e.inline_helper().call(
+                        0x009b_0d70,
+                        &engine_core::args![this, Ptr::<()>::new(actor), power],
+                    );
                 }
             }
             if e.vcall(actor, 0x22c, &args![0u32]).bool() {

@@ -297,8 +297,26 @@ pub fn ray(
         if own_transform {
             e.vcall(body, 0xf4, &args![transform]);
         }
-        e.call(0x00c7_f690, &args![input, transform, from]);
-        e.call(0x00c7_f690, &args![input + 0x10, transform, to]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c7_f690,
+            crate::havok::vector_geometry::set_transformed_inverse_pos(
+                e,
+                crate::word_as(input),
+                crate::word_as(transform),
+                crate::word_as(from)
+            )
+        );
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c7_f690,
+            crate::havok::vector_geometry::set_transformed_inverse_pos(
+                e,
+                crate::word_as(input + 0x10),
+                crate::word_as(transform),
+                crate::word_as(to)
+            )
+        );
         let cast = typed_call!(
             crate::dispatch::FAMILY,
             0x004a_e750,

@@ -361,7 +361,9 @@ pub fn update(e: &mut Engine, this: Ptr<CombatProcedureAttackRanged>) {
         let automatic = e.call(WEAPON_TEST_524B40, &args![weapon]).u8();
         let bursts = automatic != 0 || e.call(WEAPON_TEST_645C80, &args![weapon]).bool();
         let mut too_close = false;
-        calculate_targeted_point(e, this, Ptr::new(targeted), 0);
+        e.inline_helper()
+            .call(0x009d_1c90, &args![this, Ptr::<()>::new(targeted), 0u32])
+            .ptr::<()>();
         let object = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, attacker));
         let mut can_fire = e.vcall(object, SLOT_TEST_3F8, &args![]).bool()
             || e.call(ACTOR_IS_ATTACKING, &args![attacker]).bool();
@@ -480,7 +482,7 @@ pub fn update(e: &mut Engine, this: Ptr<CombatProcedureAttackRanged>) {
                 }
                 2 => {
                     if e.call(TIMER_EXPIRED, &args![t + COOLDOWN_TIMER]).bool() {
-                        fn_009d1b90(e, combat_state);
+                        e.inline_helper().call(0x009d_1b90, &args![combat_state]);
                         e.call(0x009d_1bc0, &engine_core::args![this, automatic]);
                         e.set(this, CombatProcedureAttackRanged::eState, 1);
                     }
@@ -639,7 +641,7 @@ pub fn update(e: &mut Engine, this: Ptr<CombatProcedureAttackRanged>) {
         if e.get(this, CombatProcedureAttackRanged::eState) == 2 {
             return;
         }
-        if !aim_at_target(e, this) && !too_close {
+        if !e.inline_helper().call(0x009d_1de0, &args![this]).bool() && !too_close {
             return;
         }
         if !e.call(TIMER_EXPIRED, &args![t + FIRE_DELAY_TIMER]).bool() {
@@ -995,7 +997,10 @@ pub fn get_targeted_point(
     }
     if state <= 2 {
         e.with_stack(0xc, |e, point| {
-            let computed = calculate_targeted_point(e, this, point, argument);
+            let computed = e
+                .inline_helper()
+                .call(0x009d_1c90, &args![this, point, argument])
+                .ptr::<()>();
             copy_point(e, computed.addr(), t + TARGETED_POINT);
         });
         copy_point(e, t + TARGETED_POINT, out);

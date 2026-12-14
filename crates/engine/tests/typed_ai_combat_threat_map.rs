@@ -12,6 +12,9 @@ use engine_core::x87::{x87_add, x87_m32, x87_mul, x87_quiet_bits, x87_store32, x
 use engine_typed::ai::{combat_threat_map, AI};
 use engine_typed::{dispatch, pathing, save};
 
+#[path = "typed_dispatch/ni_allocator.rs"]
+mod ni_allocator;
+
 /// Page holding the call log and stand-in answers for each case.
 const LOG: u32 = 0x0300_0000;
 const SEED_SLOT: u32 = 0x0300_3f00;
@@ -28,6 +31,8 @@ const FLOAT_MAX_DOUBLE: u32 = 0x0102_31b0;
 const AGE_LIMIT: u32 = 0x0102_6998;
 const HALF: u32 = 0x0101_6248;
 const FLOAT_MAX: u32 = 0x0108_e2b0;
+/// `FLT_MAX` (`float`): the bound `009a5f90` and `009a5ff0` hold a saved time stamp within.
+const TIME_STAMP_LIMIT: u32 = 0x0108_e360;
 const FLOAT_1024: u32 = 0x0102_36e0;
 const ZERO_VECTOR: u32 = 0x011f_426c;
 
@@ -107,6 +112,7 @@ const NATIVES_BY_ADDRESS: &[u32] = &[
     0x0043_5dd0,
     0x004f_d3c0,
     0x005d_43c0,
+    0x00aa_10f0,
 ];
 
 fn ret(eax: u32) -> Ret {
@@ -185,6 +191,7 @@ fn base_world(e: &mut Engine, seed: u32) {
     e.set_global(AGE_LIMIT, f64::from(0.33f32));
     e.set_global(HALF, 0.5f32);
     e.set_global(FLOAT_MAX, f32::MAX);
+    e.set_global(TIME_STAMP_LIMIT, f32::MAX);
     e.set_global(FLOAT_1024, 1024.0f32);
     put_vec3(e, ZERO_VECTOR, [0.0, 0.0, 0.0]);
 
@@ -208,8 +215,9 @@ fn base_world(e: &mut Engine, seed: u32) {
         let size = allocator::size(e, a);
         ret(dirty(e, size.max(4)))
     });
-    e.register(0x00aa_10f0, |e, a| {
-        log(e, 0x00aa_10f0, a[0]);
+    ni_allocator::install(e);
+    e.register(ni_allocator::FREE, |e, a| {
+        log(e, 0x00aa_10f0, a[1]);
         Ret::default()
     });
     e.register(0x0040_3d30, |e, a| {
@@ -251,19 +259,6 @@ fn base_world(e: &mut Engine, seed: u32) {
         Ret::default()
     });
     e.register(0x006a_7f50, |e, a| ret_f(e.mem.f32(a[0])));
-    e.register(0x009a_4690, |e, a| {
-        let t = a[0];
-        if t >= 0x1_0000 {
-            e.mem.set_u32(t, a[1]);
-            e.mem.set_u32(t + 4, a[2]);
-            if a[6] == 0 {
-                e.mem.set_u32(t + 8, a[3]);
-            }
-            e.mem.set_u32(t + 0xc, a[4]);
-            e.mem.set_u32(t + 0x10, a[5]);
-        }
-        Ret::default()
-    });
 }
 
 fn install_vector_math(e: &mut Engine) {
@@ -758,10 +753,6 @@ fn threat_score_branches_and_rounding() {
     .setup(|e, c| {
         base_world(e, c.word(0));
         install_vector_math(e);
-        e.register(0x009a_4960, |e, a| {
-            log(e, 0x009a_4960, a[1]);
-            ret(u32::from(f32::from_bits(a[1]) <= 200.0))
-        });
         e.register(0x009a_49b0, |e, a| {
             log(e, 0x009a_49b0, a[2]);
             let bonus = (e.mem.u32(SEED_SLOT) + 1) as f32;
@@ -788,6 +779,7 @@ fn threat_score_branches_and_rounding() {
         put_vec3(e, p, pt);
         vec![threat, p, 0x55, c.word(1), extra.to_bits(), c.word(3)]
     })
+    .goes_by_address(&[0x0043_5e00])
     .run()
     .assert_same();
 }
@@ -906,6 +898,7 @@ fn threat_linear_velocity_all_paths() {
         vec![threat, out]
     })
     .goes_by_address(&[0x004b_5260])
+    .goes_by_address(&[0x0043_5e00, 0x0056_0d50])
     .run()
     .assert_same();
 }
@@ -938,6 +931,7 @@ fn avoid_node_builders_and_serialization() {
         let threat = new_threat(e, reference, rad, 0.0, 0.0, 3.5, vel, 100.0);
         vec![threat, dirty(e, 0x24), 0x88]
     })
+    .goes_by_address(&[0x0043_5e00])
     .run()
     .assert_same();
 
@@ -974,10 +968,6 @@ fn avoid_node_builders_and_serialization() {
             log(e, 0x0086_5e51, e.mem.u32(a[1]));
             Ret::default()
         });
-        e.register(0x009a_5f90, |e, a| {
-            log(e, 0x009a_5f90, e.mem.u32(a[0]));
-            Ret::default()
-        });
         let t = new_threat(e, 0, 2.5, 11.0, 22.0, 9.0, [0.0; 3], 0.0);
         vec![t, 0x7777]
     })
@@ -994,10 +984,6 @@ fn avoid_node_builders_and_serialization() {
         base_world(e, c.word(0));
         e.register(0x0086_4980, |e, a| {
             e.mem.set_f32(a[1], (a[1] & 0xff) as f32);
-            Ret::default()
-        });
-        e.register(0x009a_5ff0, |e, a| {
-            e.mem.set_f32(a[0], 77.0);
             Ret::default()
         });
         vec![dirty(e, 0x30), 0x7777]
@@ -1235,6 +1221,7 @@ fn filtering_and_adding_threats() {
         e.mem.set_f32(reference + 0xe4, dur);
         vec![new_custom_map(e, 2, &[]), reference]
     })
+    .goes_by_address(&[0x0047_7900])
     .run()
     .assert_same();
 
@@ -1270,6 +1257,7 @@ fn filtering_and_adding_threats() {
         };
         vec![map, reference, 0x4444, c.word(1)]
     })
+    .goes_by_address(&[0x0047_7900])
     .run()
     .assert_same();
 }
@@ -1304,7 +1292,6 @@ fn map_queries_and_save_load() {
         install_custom_map(e, false);
         install_lock_hooks(e);
         install_vector_math(e);
-        e.register(0x009a_4960, |_, _| ret(1));
         e.register(0x009a_49b0, |e, a| ret_f(e.mem.f32(a[0] + 0x10)));
         setting_slot(e, SETTING_SPEED_SCALE, 10.0);
         let map = if c.word(0) == 0 {
@@ -1331,6 +1318,7 @@ fn map_queries_and_save_load() {
             0.0f32.to_bits(),
         ]
     })
+    .goes_by_address(&[0x0043_5e00])
     .run()
     .assert_same();
 
@@ -1356,7 +1344,6 @@ fn map_queries_and_save_load() {
         install_custom_map(e, false);
         install_lock_hooks(e);
         install_vector_math(e);
-        e.register(0x009a_4960, |_, _| ret(1));
         e.register(0x009a_49b0, |e, a| ret_f(e.mem.f32(a[0] + 0x10)));
         e.register(0x005d_43c0, |_, a| ret(a[0] + 0x44));
         e.register(0x0042_ea20, |_, a| ret(a[0]));
@@ -1413,6 +1400,7 @@ fn map_queries_and_save_load() {
         let other = new_ref(e, 3, [0.0; 3], 0, 0, 0);
         vec![map, p, other, c.word(1)]
     })
+    .goes_by_address(&[0x0043_5e00])
     .run()
     .assert_same();
 
@@ -1437,10 +1425,6 @@ fn map_queries_and_save_load() {
         });
         e.register(0x0086_5e50, |e, a| {
             log(e, 0x0086_5e50, e.mem.u32(a[1]));
-            Ret::default()
-        });
-        e.register(0x009a_5f90, |e, a| {
-            log(e, 0x009a_5f90, e.mem.u32(a[0]));
             Ret::default()
         });
         let map = if c.word(0) == 0 {
@@ -1495,13 +1479,9 @@ fn map_queries_and_save_load() {
         });
         e.register(0x0086_4980, |e, a| {
             e.mem.set_f32(a[1], 3.0);
-            Ret::default()
-        });
-        e.register(0x009a_5ff0, |e, a| {
-            e.mem.set_f32(a[0], 4.0);
             // Mode 3 mutates `&form_id` during `threat_load` to verify `id` is reloaded (`009a5b2a`).
-            if e.mem.u32(SEED_SLOT) == 3 {
-                let slot = e.mem.u32(FORM_ID_SLOT);
+            let slot = e.mem.u32(FORM_ID_SLOT);
+            if e.mem.u32(SEED_SLOT) == 3 && slot != 0 {
                 let new_id = if e.mem.u32(CALL_SEQ_SLOT) == 1 {
                     0x101
                 } else {
@@ -1730,7 +1710,6 @@ fn non_empty_loop_counts_and_direct_entrypoints() {
     install_custom_map(&mut e, false);
     install_lock_hooks(&mut e);
     install_vector_math(&mut e);
-    e.register(0x009a_4960, |_, _| ret(1));
     e.register(0x009a_49b0, |e, a| ret_f(e.mem.f32(a[0] + 0x10)));
     setting_slot(&mut e, SETTING_SPEED_SCALE, 10.0);
     let r1 = new_ref(&mut e, 1, [0.0; 3], 0, 0, 0);

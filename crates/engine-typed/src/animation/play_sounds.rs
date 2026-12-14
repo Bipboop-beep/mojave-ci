@@ -32,7 +32,6 @@ const KEY_TEXT: u32 = 0x0071_7e50;
 const SOUND_BY_NAME: u32 = 0x0046_16c0;
 const ACTOR_NODE: u32 = 0x1d0;
 const PLAY_HIT_SHADER: u32 = 0x0096_2290;
-const SOUND_DATA: u32 = 0x004e_75d0;
 const HANDLE_BY_ID: u32 = 0x00ad_73b0;
 const HANDLE_SET_NODE: u32 = 0x00ad_8f20;
 const HANDLE_SET_POSITION: u32 = 0x00ad_8b60;
@@ -405,7 +404,15 @@ fn key_play(
 
 /// The sound's data word at `+4` of what `004e75d0(sound, out)` returns.
 fn data_flags(e: &mut Engine, sound: u32, out: u32) -> u32 {
-    let data = e.call(SOUND_DATA, &args![sound, out]).u32();
+    let data = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004e_75d0,
+        crate::cell_refs::reference_updates::copy_water_matrix(
+            e,
+            crate::word_as(sound),
+            crate::word_as(out)
+        )
+    );
     e.mem.u32(data.wrapping_add(4))
 }
 

@@ -1729,6 +1729,7 @@ fn facegen_files_read_linear_controls() {
         e.mem.zero(LINEAR, 0x60);
         vec![LINEAR, OBJECT, TABLE]
     }))
+    .goes_by_address(&[0x0060_b410])
     .run()
     .assert_same();
 }

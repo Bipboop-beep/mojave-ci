@@ -4866,7 +4866,10 @@ pub fn middle_high_process_get_target_for_package(
                 result = actor;
             } else {
                 let data = typed_call!(leaf::FAMILY, 0x0067_1d10, leaf::word_at_30(e, package));
-                result = middle_high_process_set_target_data(e, this, actor, package, data);
+                result = e
+                    .inline_helper()
+                    .call(0x0091_ae00, &args![this, actor, package, data])
+                    .u32();
             }
         }
         28 => {
@@ -4876,7 +4879,10 @@ pub fn middle_high_process_get_target_for_package(
         }
         _ => {
             let data = typed_call!(leaf::FAMILY, 0x0067_1d10, leaf::word_at_30(e, package));
-            result = middle_high_process_set_target_data(e, this, actor, package, data);
+            result = e
+                .inline_helper()
+                .call(0x0091_ae00, &args![this, actor, package, data])
+                .u32();
         }
     }
     result
@@ -5650,7 +5656,12 @@ pub fn middle_high_process_update_ov2(
                             || !e.call(REFERENCE_IS_FURNITURE, &args![location]).bool());
                 }
                 2 => go_on = middle_high_process_process_activate_one_hour(e, this, actor),
-                5 => go_on = middle_high_process_process_eat_one_hour(e, this, actor),
+                5 => {
+                    go_on = e
+                        .inline_helper()
+                        .call(0x0091_d790, &args![this, actor])
+                        .bool()
+                }
                 6 => {
                     get_up_if_sitting(e, p, actor);
                     let seconds = x87_quiet(e.global::<f32>(ACCOMPANY_SECONDS));
@@ -7149,7 +7160,8 @@ pub fn middle_high_process_process_combat_one_hour(
         }
     } else {
         let seconds = x87_quiet(e.global::<f32>(ACCOMPANY_SECONDS));
-        middle_high_process_process_follow_one_hour(e, this, actor, seconds.to_bits(), 0);
+        e.inline_helper()
+            .call(0x0091_d3c0, &args![this, actor, seconds.to_bits(), 0u8]);
     }
     if target != 0 && !e.vcall(target, 0x22c, &args![0u32]).bool() {
         let target_process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, target));
@@ -7299,7 +7311,7 @@ pub fn middle_high_process_set_current_weapon(
             }
             e.mem.set_u32(p + 0x114, weapon);
             e.mem.set_u32(p + 0x130, 0);
-            middle_high_process_set_weapon_flags(e, this);
+            e.inline_helper().call(0x0091_e780, &args![this]);
             let weapon_now = word(e, p, 0x114);
             let form = if weapon_now != 0 {
                 typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, weapon_now))

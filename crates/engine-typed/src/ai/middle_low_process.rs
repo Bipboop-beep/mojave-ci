@@ -70,8 +70,6 @@ const MODIFIERS_CHANGED: u32 = 0x0010_0000;
 /// yet).
 const LOW_CHECK_FOR_NEW_PACKAGE: u32 = 0x0090_a1a0;
 /// `ModifierList`'s functions on the modifier lists.
-const MODIFIER_GET: u32 = 0x0093_7730;
-const MODIFIER_ADJUST: u32 = 0x0093_7480;
 const MODIFIER_GET_SAVE_SIZE: u32 = 0x0093_7ab0;
 /// `ActorValue::CheckClampDamageModifier` (`cdecl`: owner, value, float; ST0).
 const CHECK_CLAMP_DAMAGE_MODIFIER: u32 = 0x0066_eea0;
@@ -180,9 +178,16 @@ pub fn get_actor_float_value(e: &mut Engine, this: Ptr, actor: u32, code: u32, e
     if skips {
         return base;
     }
-    let modifier = e
-        .call(MODIFIER_GET, &args![temporary_modifiers(this), code & 0xff])
-        .st0;
+    let modifiers = temporary_modifiers(this);
+    let modifier = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0093_7730,
+        crate::ai::process_actions::modifier_list_get_modifier(
+            e,
+            crate::word_as(modifiers),
+            crate::word_as(code)
+        )
+    );
     // `FADD qword` of the stored base, then `FSTP dword`: one rounding to a float on either thread.
     f64::from(to_float(modifier + base))
 }
@@ -200,9 +205,16 @@ pub fn get_actor_value(e: &mut Engine, this: Ptr, actor: u32, code: u32, extra: 
     if skips {
         return base;
     }
-    let modifier = e
-        .call(MODIFIER_GET, &args![temporary_modifiers(this), code & 0xff])
-        .st0;
+    let modifiers = temporary_modifiers(this);
+    let modifier = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0093_7730,
+        crate::ai::process_actions::modifier_list_get_modifier(
+            e,
+            crate::word_as(modifiers),
+            crate::word_as(code)
+        )
+    );
     let whole = i32::from_ne_bytes(truncate(e, modifier).to_ne_bytes());
     whole.wrapping_add(base)
 }
@@ -216,21 +228,19 @@ pub fn temp_mod_actor_value_float(e: &mut Engine, this: Ptr, _unused: u32, code:
         return;
     }
     let amount = x87_quiet_bits(amount.to_bits());
-    e.call(
-        MODIFIER_ADJUST,
-        &args![temporary_modifiers(this), code & 0xff, amount, 2u32],
-    );
+    engine_core::typed_call!(crate::ai::FAMILY, 0x0093_7480, crate::ai::actor_state::modifier_list_adjust_modifier(e, crate::word_as(temporary_modifiers(this)), crate::word_as(code & 0xff), crate::word_as(amount), crate::word_as(2u32)); words temporary_modifiers(this), code & 0xff, amount, 2u32);
 }
 
 // Typed from 0092cf10
 /// `MiddleLowProcess::GetTemporaryModifier` (Xbox PDB): the temporary modifiers'
 /// `ModifierList::GetModifier`; its ST0.
 pub fn get_temporary_modifier(e: &mut Engine, this: Ptr, code: u8) -> f64 {
-    e.call(
-        MODIFIER_GET,
-        &args![temporary_modifiers(this), u32::from(code)],
+    let modifiers = temporary_modifiers(this);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0093_7730,
+        crate::ai::process_actions::modifier_list_get_modifier(e, crate::word_as(modifiers), code)
     )
-    .st0
 }
 
 // Typed from 0092ea30
@@ -371,10 +381,7 @@ pub fn temp_mod_actor_value(e: &mut Engine, this: Ptr, _unused: u32, code: u32, 
         return;
     }
     let amount = int_to_float(amount).to_bits();
-    e.call(
-        MODIFIER_ADJUST,
-        &args![temporary_modifiers(this), code & 0xff, amount, 2u32],
-    );
+    engine_core::typed_call!(crate::ai::FAMILY, 0x0093_7480, crate::ai::actor_state::modifier_list_adjust_modifier(e, crate::word_as(temporary_modifiers(this)), crate::word_as(code & 0xff), crate::word_as(amount), crate::word_as(2u32)); words temporary_modifiers(this), code & 0xff, amount, 2u32);
 }
 
 // Typed from 0092cf30
@@ -399,10 +406,7 @@ pub fn damage_mod_actor_value_ov2(e: &mut Engine, this: Ptr, actor: u32, code: u
     let clamped = to_float(clamped).to_bits();
     let kind = u32::from(value_has_flag(e, code, DAMAGE_KIND_FLAG));
     let modifiers = this.addr().wrapping_add(DAMAGE_MODIFIERS);
-    e.call(
-        MODIFIER_ADJUST,
-        &args![modifiers, code & 0xff, clamped, kind],
-    );
+    engine_core::typed_call!(crate::ai::FAMILY, 0x0093_7480, crate::ai::actor_state::modifier_list_adjust_modifier(e, crate::word_as(modifiers), crate::word_as(code & 0xff), crate::word_as(clamped), crate::word_as(kind)); words modifiers, code & 0xff, clamped, kind);
 }
 
 /// The combat rounds: the rounds setting's float (`FLD`) combined by `combine`, truncated.
@@ -1399,7 +1403,15 @@ fn update_finish_package(e: &mut Engine, process: u32, actor: u32, package: &mut
                     )
                 );
             }
-            e.call(0x0090_5330, &args![list, slot]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5330,
+                crate::ai::combat_behavior::remove_list_item_by_pointer(
+                    e,
+                    crate::word_as(list),
+                    crate::word_as(slot)
+                )
+            );
         });
     }
     if current_package(e, process) != 0 {

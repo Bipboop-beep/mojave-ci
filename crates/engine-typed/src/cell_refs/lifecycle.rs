@@ -158,7 +158,15 @@ pub fn ni_property_pointer_list_add_head(e: &mut Engine, this: Ptr, property: Pt
             crate::word_as(property)
         )
     );
-    e.call(0x0049_fa20, &args![this, node]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0049_fa20,
+        crate::forms::inventory_updates::initialize_offset(
+            e,
+            crate::word_as(this),
+            crate::word_as(node)
+        )
+    );
 }
 
 // Typed from 0043aa40
@@ -837,7 +845,14 @@ pub fn bipedanim_call_member_field_9c(e: &mut Engine, node: Ptr) {
     const FIELD_9C: u32 = 0x9c;
     let array = node.byte_add(FIELD_9C);
     e.call(0x004a_fc80, &args![array]);
-    e.call(0x004a_fe50, &args![array]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_fe50,
+        crate::cell_refs::reference_streams::bipedanim_update_ni_pointer_differs(
+            e,
+            crate::word_as(array)
+        )
+    );
 }
 
 // Typed from 004af880
@@ -1185,7 +1200,11 @@ pub fn tesland_destruct(e: &mut Engine, this: Ptr) {
     const FIELD_C: u32 = 0xc;
     e.mem.set_u32(this.addr(), BINARY_EXTRA_DATA_VTABLE);
     let data = e.mem.u32(this.addr() + FIELD_C);
-    e.call(0x00aa_10f0, &args![data]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(data))
+    );
     e.mem.set_u32(this.addr() + FIELD_C, 0);
     e.call(0x00a7_b300, &args![this]);
 }
@@ -1234,7 +1253,11 @@ pub fn tesland_destruct_3(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), MAP_BASE_VTABLE);
     e.call(0x0043_8af0, &args![this]);
     let table = e.mem.u32(this.addr() + OFFSET_8);
-    e.call(0x00aa_10f0, &args![table]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(table))
+    );
 }
 
 // Typed from 00541a60
@@ -1301,7 +1324,14 @@ pub fn check_within_multi_bound_task_check_within_multi_bound_task(
         )
     );
     e.mem.set_u8(this.addr() + OFFSET_24, 0);
-    let multi_bound = e.call(0x0056_9920, &args![reference]).u32();
+    let multi_bound = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_9920,
+        crate::cell_refs::reference_streams::tes_object_refr_get_multi_bound(
+            e,
+            crate::word_as(reference)
+        )
+    );
     engine_core::typed_call!(
         crate::scene::FAMILY,
         0x0066_b0d0,
@@ -1568,7 +1598,11 @@ pub fn tesobjectcell_destruct_4(e: &mut Engine, this: Ptr) {
         .set_u32(this.addr(), NI_T_MAP_BASE_REFERENCE_REFERENCE_VTABLE);
     e.call(0x0043_8af0, &args![this]);
     let table = e.mem.u32(this.addr() + M_PPK_HASH_TABLE);
-    e.call(0x00aa_10f0, &args![table]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(table))
+    );
 }
 
 // Typed from 00559ff0
@@ -1579,7 +1613,11 @@ pub fn tesobjectcell_destruct_5(e: &mut Engine, this: Ptr) {
         .set_u32(this.addr(), NI_T_MAP_BASE_QUEUED_ATTACH_VTABLE);
     e.call(0x0043_8af0, &args![this]);
     let table = e.mem.u32(this.addr() + M_PPK_HASH_TABLE);
-    e.call(0x00aa_10f0, &args![table]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(table))
+    );
 }
 
 // Typed from 0055a0c0
@@ -1885,7 +1923,11 @@ pub fn tesobjectrefr_destruct_2(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE_NI_MAP_BASE_REFR_BOOL);
     e.call(0x0043_8af0, &args![this]);
     let buckets = e.mem.u32(this.addr() + OFFSET_8);
-    e.call(0x00aa_10f0, &args![buckets]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(buckets))
+    );
 }
 
 // Typed from 0057ca30
@@ -1895,7 +1937,11 @@ pub fn tesobjectrefr_destruct_3(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE_NI_MAP_BASE_UINT_BOOL);
     e.call(0x0043_8af0, &args![this]);
     let buckets = e.mem.u32(this.addr() + OFFSET_8);
-    e.call(0x00aa_10f0, &args![buckets]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(buckets))
+    );
 }
 
 // Typed from 0086d490

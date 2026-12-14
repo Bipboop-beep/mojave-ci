@@ -325,6 +325,7 @@ fn decal_node_destructor() {
             vec![this]
         })
         .goes_by_address(BY_ADDRESS)
+        .goes_by_address(&[0x0090_5330])
         .run()
         .assert_same();
 }
@@ -543,6 +544,7 @@ fn decal_node_on_visible() {
         vec![this, case.word(1)]
     })
     .goes_by_address(BY_ADDRESS)
+    .goes_by_address(&[0x004b_2960])
     .run()
     .assert_same();
 }

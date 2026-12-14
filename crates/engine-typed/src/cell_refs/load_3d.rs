@@ -93,20 +93,15 @@ const WATER_WITHOUT_MULTIBOUND_FORMAT: u32 = 0x0103_00b0;
 const WATER_LOG: u32 = 0x0101_9f08;
 
 const WORLD_OBJECT: u32 = 0x0059_bb30;
-const SET_3D_FLAGGED: u32 = 0x0044_1780;
-const FLAGGED_DONE: u32 = 0x0044_17c0;
 const LOADED_FLAG_PRIMITIVE: u32 = 4;
 const LOADED_FLAG_ADDON: u32 = 2;
-const DESTRUCTION_STAGE_TEST: u32 = 0x0047_6f50;
 const TEXTURE_SWAP_APPLY: u32 = 0x0048_afe0;
 const CREATURE_NODE_FLAG: u32 = 0x008d_4ab0;
 const ADDON_STEP_FALSE: u32 = 0x0057_7e20;
 const ADDON_STEP_TRUE: u32 = 0x0057_8300;
 const NODE_SET_BYTE: u32 = 0x00ba_9120;
 const ORIENTATION_OF: u32 = 0x0056_fa00;
-const NODE_UPDATE_SWITCH: u32 = 0x00c6_a040;
 const NODE_SHADER_STEP: u32 = 0x00b5_5b80;
-const DOOR_TELEPORT: u32 = 0x0056_8e50;
 const CREATURE_STEP: u32 = 0x008d_4b60;
 const ANIMATION_GROUP_TEST: u32 = 0x0049_4710;
 const ROTATION_ABOUT_Z: u32 = 0x004a_0c90;
@@ -116,14 +111,11 @@ const SET_FLAG_RECURSE: u32 = 0x00ba_91a0;
 const SOUND_TEST: u32 = 0x00ad_8ce0;
 const SOUND_SET_NODE: u32 = 0x00ad_8f20;
 const LIGHT_SET_ADD: u32 = 0x004e_d8c0;
-const REFERENCE_MULTIBOUND: u32 = 0x0056_9920;
-const ROOM_OF: u32 = 0x0056_99b0;
 const ROOM_HAS_MULTIBOUND: u32 = 0x0057_c6a0;
 const FORMAT: u32 = 0x0040_6d00;
 /// Overridable: called by address.
 const LOG: u32 = 0x005b_5e40;
 const FACE_ID: u32 = 0x8f;
-const FACE_SET_NODE: u32 = 0x0043_7f90;
 
 /// The virtual slots: the reference's, its base form's, the primitive's, a node's and the rest, named
 /// for their place in the load.
@@ -276,7 +268,11 @@ pub fn load_3d(e: &mut Engine, this: u32, flag: u8) -> u32 {
             join_room(e, this, frame);
         }
         if flag != 0 {
-            e.call(FLAGGED_DONE, &args![]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_17c0,
+                crate::cell_refs::reference_updates::modelloader_clear_tls_clone_reference(e)
+            );
         }
         if multibound
             && base_form_is(e, this, u32::from(FORM_TYPE_23))
@@ -298,7 +294,15 @@ pub fn load_3d(e: &mut Engine, this: u32, flag: u8) -> u32 {
         );
         if face != 0 {
             let node = held(e, slot);
-            e.call(FACE_SET_NODE, &args![face, node]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_7f90,
+                crate::cell_refs::reference_updates::extra_securitron_face_apply_face(
+                    e,
+                    crate::word_as(face),
+                    crate::word_as(node)
+                )
+            );
         }
         let node = held(e, slot);
         typed_call!(
@@ -417,7 +421,15 @@ fn load_body(e: &mut Engine, this: u32, flag: u8, loading: bool, frame: Ptr, ent
             crate::refr_3d::set_3d::fn_00570f70(e, crate::word_as(this), crate::word_as(node))
         );
     } else {
-        e.call(SET_3D_FLAGGED, &args![this, node]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_1780,
+            crate::cell_refs::reference_updates::modelloader_initialize_tls_clone_reference(
+                e,
+                crate::word_as(this),
+                crate::word_as(node)
+            )
+        );
         if held(e, slot) != 0 {
             let node = held(e, slot);
             typed_call!(
@@ -563,9 +575,16 @@ fn set_up_destruction(e: &mut Engine, this: u32, slot: u32) {
     }
     let base = base_form(e, this);
     let destruction = { let arg0 = base; engine_core::typed_call!(crate::forms::FAMILY, 0x0047_5400, crate::forms::impact_records::bgs_destructible_object_form_get_destruction_form(e, crate::word_as(arg0)); registers arg0) }.u32();
-    if e.call(DESTRUCTION_STAGE_TEST, &args![destruction, this, 0u32])
-        .bool()
-    {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_6f50,
+        crate::forms::inventory_updates::bgs_destructible_object_form_update_current_damage_stage(
+            e,
+            crate::word_as(destruction),
+            crate::word_as(this),
+            crate::word_as(0u32)
+        )
+    ) {
         typed_call!(crate::cell_refs::FAMILY, 0x0057_a3c0, crate::cell_refs::operations::tes_object_refr_update_addon_node_sounds(e, crate::word_as(this), 0u8); words this, 0u32);
     }
 }
@@ -679,8 +698,23 @@ fn set_up_3d(e: &mut Engine, this: u32, addon: u8, loading: bool, frame: Ptr, en
     if base_form_is(e, this, FORM_TYPE_NPC) {
         base_form(e, this);
     }
-    if e.call(DOOR_TELEPORT, &args![this]).u32() != 0 {
-        let door = e.call(DOOR_TELEPORT, &args![this]).u32();
+    if engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_8e50,
+        crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+            e,
+            crate::word_as(this)
+        )
+    ) != 0
+    {
+        let door = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_8e50,
+            crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                e,
+                crate::word_as(this)
+            )
+        );
         if typed_call!(
             crate::cell_refs::FAMILY,
             0x0043_a2b0,
@@ -690,7 +724,14 @@ fn set_up_3d(e: &mut Engine, this: u32, addon: u8, loading: bool, frame: Ptr, en
             )
         ) != 0
         {
-            let door = e.call(DOOR_TELEPORT, &args![this]).u32();
+            let door = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_8e50,
+                crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                    e,
+                    crate::word_as(this)
+                )
+            );
             let cell = typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0043_a2b0,
@@ -788,7 +829,17 @@ fn set_translate(e: &mut Engine, node: u32, point: u32) {
 fn move_to_bound(e: &mut Engine, this: u32, frame: Ptr) {
     let slot = local(frame, ROOT);
     let node = held(e, slot);
-    e.call(NODE_UPDATE_SWITCH, &args![node, 0u32, 1u32, 1u32]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_a040,
+        crate::havok::display_streams::set_request_byte(
+            e,
+            crate::word_as(node),
+            crate::word_as(0u32),
+            crate::word_as(1u32),
+            crate::word_as(1u32)
+        )
+    );
     for at in UPDATE_DATA {
         let data = local(frame, at);
         typed_call!(
@@ -804,7 +855,17 @@ fn move_to_bound(e: &mut Engine, this: u32, frame: Ptr) {
         );
     }
     let node = held(e, slot);
-    e.call(NODE_UPDATE_SWITCH, &args![node, 1u32, 1u32, 1u32]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_a040,
+        crate::havok::display_streams::set_request_byte(
+            e,
+            crate::word_as(node),
+            crate::word_as(1u32),
+            crate::word_as(1u32),
+            crate::word_as(1u32)
+        )
+    );
     let node = held(e, slot);
     let bound = typed_call!(leaf::FAMILY, 0x0043_d450, leaf::world_bound(e, node));
     let center = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, bound));
@@ -1270,14 +1331,28 @@ fn join_room(e: &mut Engine, this: u32, frame: Ptr) {
     if master == 0 {
         return;
     }
-    let bound = e.call(REFERENCE_MULTIBOUND, &args![this]).u32();
+    let bound = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_9920,
+        crate::cell_refs::reference_streams::tes_object_refr_get_multi_bound(
+            e,
+            crate::word_as(this)
+        )
+    );
     let pointer = local(frame, MULTIBOUND);
     typed_call!(
         animation::FAMILY,
         0x0063_3c90,
         animation::queued::pointer_init(e, Ptr::new(pointer), Ptr::new(bound))
     );
-    let room = e.call(ROOM_OF, &args![master]).u32();
+    let room = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_99b0,
+        crate::cell_refs::reference_streams::tes_object_refr_get_multi_bound_room(
+            e,
+            crate::word_as(master)
+        )
+    );
     let room = typed_call!(
         crate::cell_refs::FAMILY,
         0x0045_c650,
@@ -1294,8 +1369,22 @@ fn join_room(e: &mut Engine, this: u32, frame: Ptr) {
         dispatch::refs::release_held(e, Ptr::new(pointer))
     );
     if missing {
-        let bound = e.call(REFERENCE_MULTIBOUND, &args![this]).u32();
-        let room = e.call(ROOM_OF, &args![master]).u32();
+        let bound = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_9920,
+            crate::cell_refs::reference_streams::tes_object_refr_get_multi_bound(
+                e,
+                crate::word_as(this)
+            )
+        );
+        let room = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_99b0,
+            crate::cell_refs::reference_streams::tes_object_refr_get_multi_bound_room(
+                e,
+                crate::word_as(master)
+            )
+        );
         typed_call!(
             FAMILY,
             0x0056_c810,

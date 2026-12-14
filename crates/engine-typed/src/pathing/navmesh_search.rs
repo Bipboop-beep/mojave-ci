@@ -95,17 +95,10 @@ const SCRAP_HEAP_CONSTRUCT: u32 = 0x00aa_5410;
 const GET_THREAD_SCRAP_HEAP: u32 = 0x00aa_42e0;
 /// `00996840(map, key)`: the node map bucket of a key.
 const NODE_MAP_BUCKET: u32 = 0x0099_6840;
-/// `009a3c50(array, size, count)`: reallocates a 0x14-byte element array.
-const REALLOCATE_NODES: u32 = 0x009a_3c50;
 const RADIUS_SETTING: u32 = 0x011d_6ef0;
 const FIND_PREDICATE: u32 = 0x009a_3830;
-/// `0057b460(door)`: a test on the door reference; a door that passes cannot be crossed when
-/// the request does not ignore locks.
-const DOOR_TEST_57B460: u32 = 0x0057_b460;
 /// `00502450(lock, actor lock data, door, &flag)`: `DoorLock::CanActorUnlockDoorLock`.
 const DOOR_LOCK_CAN_UNLOCK: u32 = 0x0050_2450;
-/// `004e44f0(&value, minimum, maximum)` (cdecl): `BSWrap` (map name).
-const BS_WRAP: u32 = 0x004e_44f0;
 
 /// Triangle flag of a closed door.
 const TRIANGLE_DOOR_FLAG: u32 = 0x1000;
@@ -920,7 +913,16 @@ fn array_set_size(
 
 /// [`array_set_size`]'s reallocation of a 0x14-byte element array (`009a3c50`).
 fn reallocate_nodes(e: &mut Engine, this: Ptr<SimpleArray>, size: u32, count: u32) {
-    e.call(REALLOCATE_NODES, &args![this, size, count]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_3c50,
+        crate::ai::combat_groups::update_move_items(
+            e,
+            crate::word_as(this),
+            crate::word_as(size),
+            crate::word_as(count)
+        )
+    );
 }
 
 /// [`array_set_size`]'s reallocation of a 12-byte element array (`006dc590`).
@@ -1318,7 +1320,14 @@ fn connect_edge<R: Real>(
         );
         if door != 0 {
             if typed_call!(FAMILY, 0x006a_79a0, ignore_locks(e, request)) == 0 {
-                if e.call(DOOR_TEST_57B460, &args![door]).bool() {
+                if typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_b460,
+                    crate::cell_refs::reference_queries::tesobjectrefr_test_argument(
+                        e,
+                        crate::word_as(door)
+                    )
+                ) {
                     return;
                 }
                 let lock = this.byte_add(TEMP_DOOR_LOCK);
@@ -1637,9 +1646,15 @@ fn connect_edge<R: Real>(
         e.mem.set_f32(turn_at, turn_value);
         let minimum = float_global(e, MINUS_PI_FLOAT);
         let maximum = float_global(e, PI_FLOAT);
-        e.call(
-            BS_WRAP,
-            &args![turn_at, minimum.to_bits(), maximum.to_bits()],
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004e_44f0,
+            crate::cell_refs::reference_updates::bs_wrap(
+                e,
+                crate::word_as(turn_at),
+                crate::word_as(minimum.to_bits()),
+                crate::word_as(maximum.to_bits())
+            )
         );
         let wrapped = engine_core::x87::x87_quiet_bits(e.mem.u32(turn_at));
         let turn = typed_call!(

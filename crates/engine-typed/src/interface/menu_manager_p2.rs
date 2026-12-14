@@ -88,9 +88,7 @@ const TILE_ADD_NEEDS_UPDATE: u32 = 0x00a0_7530;
 pub(super) const TILE_BYTE_35: u32 = 0x35;
 /// `ListBox<StartMenu::Option *>::InitTilePosition` (thiscall on the list box: the tile).
 pub(super) const INIT_TILE_POSITION: u32 = 0x0072_69d0;
-/// The page step's rounding (`004bd510`, cdecl: the step, 1.0) and `SetTotalListHeight`'s
-/// (`004e4430`, cdecl: a float), each a float in `ST0`.
-const SCROLL_ROUND: u32 = 0x004b_d510;
+/// `SetTotalListHeight`'s rounding (`004e4430`, cdecl: a float, in `ST0`).
 pub(super) const ROUND_FLOAT: u32 = 0x004e_4430;
 
 /// `ListBox` (Xbox PDB): its embedded list (`+4` the first node's item, `+8` its next) and fields.
@@ -809,7 +807,11 @@ fn page_step(e: &mut Engine, this: Ptr, up: bool) -> i32 {
     let container = e.mem.u32(at.wrapping_add(CONTAINER));
     let delta = tile_float(e, container, scroll_delta);
     let step = numerator / delta;
-    let rounded = e.call(SCROLL_ROUND, &args![step, 1.0f32]).f64();
+    let rounded = f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_d510,
+        crate::forms::inventory_stacks::round_to_multiple(e, step, 1.0f32)
+    ));
     ftol2(e, rounded)
 }
 

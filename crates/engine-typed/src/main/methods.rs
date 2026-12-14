@@ -29,7 +29,15 @@ pub fn ni_t_pointer_list_base_add_head(e: &mut Engine, this: Ptr, element: Ptr) 
     );
     let value = e.mem.u32(element.addr());
     e.mem.set_u32(node + FIELD_8, value);
-    e.call(0x0049_fa20, &args![this, node]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0049_fa20,
+        crate::forms::inventory_updates::initialize_offset(
+            e,
+            crate::word_as(this),
+            crate::word_as(node)
+        )
+    );
 }
 
 // Typed from 007b5330
@@ -387,7 +395,16 @@ pub fn bgs_reconstruct_forms_in_all_files_map_get_file_for_form_id(
         return file;
     }
     let handler = e.mem.u32(DATA_HANDLER);
-    e.call(0x0046_5010, &args![handler, form_id >> SHIFT]).u32()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0046_5010,
+        crate::forms::component_queries::tes_data_handler_get_compiled_file(
+            e,
+            crate::word_as(handler),
+            crate::word_as(form_id >> SHIFT)
+        )
+    )
+    .addr()
 }
 
 // Typed from 00844c20

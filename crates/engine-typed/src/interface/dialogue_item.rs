@@ -33,7 +33,6 @@ layout! {
     }
 }
 
-const LIST_ADD: u32 = 0x0090_5820;
 const ITERATOR_DESTRUCTOR: u32 = 0x0061_f440;
 /// The `BSStringT<char>` destructor `004037d0` (`thiscall`).
 const RUN_RESULT: u32 = 0x0061_f170;
@@ -47,7 +46,6 @@ const INDEX_TOO_LARGE_MESSAGE: u32 = 0x0107_dc20;
 /// (`TESSaveLoadGame::SaveNumericID`: address, size), `008579e0` (read: address, size) and
 /// `00857aa0` (`TESSaveLoadGame::LoadNumericID`: address, size).
 const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
-const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
 /// The type descriptors the casts use: the source `01183028` and the targets for `pInfo`
 /// (`01184738`), `pTopic` (`01184720`), `pQuest` (`01186500`) and `pSpeaker` (`011841cc`).
 const FORM_TYPE: u32 = 0x0118_3028;
@@ -188,7 +186,15 @@ pub fn dialogue_item_constructor(
                 0
             };
             e.mem.set_u32(item, response);
-            e.call(LIST_ADD, &args![this, item]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5820,
+                crate::ai::actor_state::highprocess_update_operator_new(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(item)
+                )
+            );
             node = word_at_28(e, node);
         }
         e.call(ITERATOR_DESTRUCTOR, &args![iterator]);
@@ -507,7 +513,15 @@ pub fn dialogue_item_load_game(e: &mut Engine, this: Ptr<DialogueItem>) {
                 0x0083_d550,
                 super::dialogue_response::fn_0083d550(e, Ptr::new(response))
             );
-            e.call(LIST_ADD, &args![this, response_at]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5820,
+                crate::ai::actor_state::highprocess_update_operator_new(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(response_at)
+                )
+            );
             index = index.wrapping_add(1);
         }
         let loader = save_load(e);
@@ -543,7 +557,16 @@ pub fn dialogue_item_load_game(e: &mut Engine, this: Ptr<DialogueItem>) {
             (DialogueItem::pQuest, QUEST_TYPE),
         ] {
             let loader = save_load(e);
-            e.call(LOAD_NUMERIC_ID, &args![loader, id_at, 4u32]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0085_7aa0,
+                crate::forms::actor_forms::tes_save_load_game_load_numeric_id(
+                    e,
+                    crate::word_as(loader),
+                    crate::word_as(id_at),
+                    crate::word_as(4u32)
+                )
+            );
             let form = e.mem.u32(id_at);
             if form != 0 {
                 let cast = cast_form(e, form, target);
@@ -551,7 +574,16 @@ pub fn dialogue_item_load_game(e: &mut Engine, this: Ptr<DialogueItem>) {
             }
         }
         let loader = save_load(e);
-        e.call(LOAD_NUMERIC_ID, &args![loader, id_at, 4u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_7aa0,
+            crate::forms::actor_forms::tes_save_load_game_load_numeric_id(
+                e,
+                crate::word_as(loader),
+                crate::word_as(id_at),
+                crate::word_as(4u32)
+            )
+        );
         let speaker = e.mem.u32(id_at);
         e.set(this, DialogueItem::pSpeaker, speaker);
     });
@@ -616,7 +648,15 @@ pub fn dialogue_item_load_game_ov2(e: &mut Engine, this: Ptr<DialogueItem>, buff
                     buffer
                 )
             );
-            e.call(LIST_ADD, &args![this, response_at]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5820,
+                crate::ai::actor_state::highprocess_update_operator_new(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(response_at)
+                )
+            );
             index = index.wrapping_add(1);
         }
         e.mem.set_u16(index_at, 0xffff);

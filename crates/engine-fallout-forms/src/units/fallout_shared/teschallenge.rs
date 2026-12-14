@@ -212,11 +212,11 @@ pub fn tes_challenge_save(e: &mut Engine, this: Ptr) {
     e.call(SAVE_SCRIPTABLE, &args![at + 0x2c]);
     e.call(SAVE_DESCRIPTION, &args![at + 0x24]);
     if e.call(SAVE_SWAPS, &args![]).u8() != 0 {
-        fn_005f5480(e, Ptr::new(at + 0x54));
+        e.inline_helper().call(0x005f_5480, &args![at + 0x54]);
     }
     e.call(FORM_SAVE_DATA, &args![this, at + 0x54, 0x18u32]);
     if e.call(SAVE_SWAPS, &args![]).u8() != 0 {
-        fn_005f5480(e, Ptr::new(at + 0x54));
+        e.inline_helper().call(0x005f_5480, &args![at + 0x54]);
     }
     for (offset, chunk) in [(0x74u32, CHUNK_SNAM), (0x78, CHUNK_XNAM)] {
         let form = e.mem.u32(at + offset);

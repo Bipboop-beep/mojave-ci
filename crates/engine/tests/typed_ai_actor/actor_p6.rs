@@ -45,7 +45,7 @@ const SEEDS: [u32; 12] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
 /// The callees that answer the seed's word: the exe's functions called by address, the other
 /// families' typed functions and the [`ACTOR_PARTS`].
-const CALLEES: [u32; 106] = [
+const CALLEES: [u32; 105] = [
     0x0046_4f30,
     0x0057_15d0,
     0x0040_6d30,
@@ -55,7 +55,6 @@ const CALLEES: [u32; 106] = [
     0x004b_5a20,
     0x004b_5400,
     0x0062_be90,
-    0x009b_4dc0,
     0x009b_58d0,
     0x007e_5810,
     0x0077_eaf0,
@@ -89,7 +88,7 @@ const CALLEES: [u32; 106] = [
     0x0052_4d10,
     0x004b_d8d0,
     0x0044_6390,
-    0x008d_6a80,
+    0x004f_0110,
     0x0095_0110,
     0x008b_2c10,
     0x008b_2bf0,
@@ -351,6 +350,7 @@ fn stand_ins(e: &mut Engine, apart: bool) {
         0x011d_e000,
         0x011e_0000,
         0x011f_2000,
+        0x011f_4000,
     ] {
         e.map(page, 0x1000);
     }

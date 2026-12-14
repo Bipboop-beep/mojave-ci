@@ -38,7 +38,6 @@ const PRECIP_ACCUMULATOR: u32 = 0x011a_e5d0;
 /// find and after-load calls (`004472a0`, `0045a5e0`), and the `NiPointer` assignment
 /// from another pointer (`006e5cc0`).
 const MODEL_LOADER: u32 = 0x011c_3b3c;
-const MODEL_LOADER_QUEUE_MODEL: u32 = 0x0044_4040;
 const MODEL_LOADER_LOAD_FILE: u32 = 0x0044_7080;
 const STRING_COMPARE: u32 = 0x0040_4dc0;
 const SNOW_MODEL_PATH: u32 = 0x0104_ed9c;
@@ -388,9 +387,20 @@ pub fn precipitation_load(e: &mut Engine, this: Ptr<Precipitation>, model: Ptr) 
     {
         let path = e.vcall(model.addr(), SLOT_MODEL_PATH, &args![]).u32();
         let loader = e.global::<u32>(MODEL_LOADER);
-        e.call(
-            MODEL_LOADER_QUEUE_MODEL,
-            &args![loader, path, 0u32, 0u32, 0u32, 0u32, 0u32, 0u32],
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_4040,
+            crate::cell_refs::reference_queries::model_loader_queue_model_by_name(
+                e,
+                crate::word_as(loader),
+                crate::word_as(path),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
         );
         e.set(this, Precipitation::pQueuedModel, model.addr());
     } else {
@@ -915,7 +925,7 @@ pub fn precipitation_update(e: &mut Engine, this: Ptr<Precipitation>, elapsed: f
                     0x0045_bb80,
                     draw::packet::world_translate(e, node)
                 );
-                let water = e.call(0x0057_b0a0, &args![player]).f64();
+                let water = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_b0a0, crate::cell_refs::reference_streams::tes_object_refr_get_relevant_water_height(e, crate::word_as(player)); registers player).f64();
                 let z = x87_load32(e.mem.u32(position.wrapping_add(8)));
                 if z < water {
                     underwater = true;
@@ -959,7 +969,6 @@ pub fn precipitation_update(e: &mut Engine, this: Ptr<Precipitation>, elapsed: f
 const CHILD_RTTI_EMITTER_CONTROLLER: u32 = 0x0120_24e8;
 const CHILD_RTTI_EMITTER: u32 = 0x0120_2540;
 const CHILD_BIRTH_RATE_INTERPOLATOR: u32 = 0x0063_9b60;
-const CHILD_FIRST_CHILD: u32 = 0x004d_7d70;
 const CHILD_RTTI_CHILD_WITH_MODEL: u32 = 0x0120_2530;
 const CHILD_RTTI_CHILD_WITH_EXTENT: u32 = 0x0120_2528;
 const CHILD_RTTI_MODEL_NODE: u32 = 0x0120_2538;
@@ -1394,7 +1403,15 @@ fn build_child_body(e: &mut Engine, root: u32, snow: u32, at: &dyn Fn(u32) -> u3
     if child_is_kind_of(e, CHILD_RTTI_MODEL_NODE, root) {
         let mut index = 0u32;
         loop {
-            let child = e.call(CHILD_FIRST_CHILD, &args![root, index]).u32();
+            let child = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004d_7d70,
+                crate::forms::inventory_updates::update_list_next(
+                    e,
+                    crate::word_as(root),
+                    crate::word_as(index)
+                )
+            );
             index = index.wrapping_add(1);
             if child == 0 {
                 break;
@@ -1553,7 +1570,15 @@ fn build_child_body(e: &mut Engine, root: u32, snow: u32, at: &dyn Fn(u32) -> u3
     } else {
         let mut index = 0u32;
         loop {
-            let child = e.call(CHILD_FIRST_CHILD, &args![root, index]).u32();
+            let child = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004d_7d70,
+                crate::forms::inventory_updates::update_list_next(
+                    e,
+                    crate::word_as(root),
+                    crate::word_as(index)
+                )
+            );
             index = index.wrapping_add(1);
             if child == 0 {
                 break;

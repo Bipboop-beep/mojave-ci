@@ -716,7 +716,10 @@ fn position_changed(e: &mut Engine, node: Ptr, node_owner: u32, refr: u32, scrat
             e.call(0x00a5_9c60, &args![model, direction]);
             let body = e.call(0x006f_a820, &args![node]).u32();
             if body != 0 {
-                let velocity = bhk_rigid_body_gethk_max_linear_velocity(e, Ptr::new(body));
+                let velocity = e
+                    .inline_helper()
+                    .call(0x0057_7b50, &engine_core::args![body])
+                    .f32();
                 let scaled = (velocity as f64 * e.global::<f64>(VELOCITY_SCALE)) as f32;
                 if scaled as f64 > e.global::<f64>(VELOCITY_LIMIT) {
                     e.call(
@@ -924,14 +927,19 @@ pub fn bhk_rigid_body_gethk_max_linear_velocity(e: &mut Engine, this: Ptr) -> f3
     let info = e.call(0x00ca_86c0, &args![object]).u32();
     if info != 0 {
         let rigid = e.call(0x0046_0140, &args![info]).u32();
-        fn_00577bf0(e, Ptr::new(rigid + 0xac))
+        e.inline_helper()
+            .call(0x0057_7bf0, &args![rigid + 0xac])
+            .f32()
     } else {
         let velocity = e
             .call(0x0057_7c10, &engine_core::args![Ptr::<()>::new(object)])
             .f32();
         let temporary = e.mem.alloc(4);
-        let byte_cell = fn_00577bd0(e, Ptr::new(temporary), velocity);
-        let result = fn_00577bf0(e, Ptr::new(byte_cell));
+        let byte_cell = e
+            .inline_helper()
+            .call(0x0057_7bd0, &args![temporary, velocity])
+            .u32();
+        let result = e.inline_helper().call(0x0057_7bf0, &args![byte_cell]).f32();
         e.mem.free(temporary);
         result
     }
@@ -3109,7 +3117,7 @@ pub fn fn_0057b0d0(e: &mut Engine, this: Ptr, water_arg: u32, flag: u8) {
     if is_actor_ref(e, me) {
         let process = e.call(0x0093_06d0, &args![me]).u32();
         if process != 0 {
-            let height = tes_object_refr_get_relevant_water_height(e, this);
+            let height = e.inline_helper().call(0x0057_b0a0, &args![this]).f32();
             e.call(
                 0x0057_b1d0,
                 &engine_core::args![Ptr::<()>::new(process), height],
@@ -3406,7 +3414,10 @@ pub fn tes_object_refr_remove_from_all_water(e: &mut Engine, this: Ptr, flag: u8
     // pParentCell (Xbox PDB) +0x40
     let cell = e.mem.u32(me + 0x40);
     if cell != 0 && e.call(0x0045_18e0, &args![cell]).bool() {
-        let height = tes_object_refr_get_relevant_water_height(e, this);
+        let height = e
+            .inline_helper()
+            .call(0x0057_b0a0, &engine_core::args![this])
+            .f32();
         e.call(WATER_REMOVE_FROM_GROUP, &args![water, 0u32, me, height]);
     }
     let tes = global_word(e, GLOBAL_TES);
@@ -3418,7 +3429,10 @@ pub fn tes_object_refr_remove_from_all_water(e: &mut Engine, this: Ptr, flag: u8
     if e.vcall(me, SLOT_IS_ACTOR, &args![]).bool() {
         let controller = e.call(0x0093_06d0, &args![me]).u32();
         if controller != 0 {
-            let height = tes_object_refr_get_relevant_water_height(e, this);
+            let height = e
+                .inline_helper()
+                .call(0x0057_b0a0, &engine_core::args![this])
+                .f32();
             e.call(
                 0x0057_b1d0,
                 &engine_core::args![Ptr::<()>::new(controller), height],

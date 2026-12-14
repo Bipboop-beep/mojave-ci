@@ -695,7 +695,8 @@ fn list_controller_detail(e: &mut Engine, this: Ptr, item: u32, controller: u32)
         e.set_global::<u32>(PREVIOUS_MANAGER, previous);
         e.set_global::<u32>(LAST_MANAGER, manager);
         let parent = e.mem.u32(item);
-        fn_004d8690(e, this, parent, manager);
+        e.inline_helper()
+            .call(0x004d_8690, &args![this, parent, manager]);
     } else {
         let interpolators = e.call(IS_KIND_OF, &args![0x011f_36bcu32, controller]).u32();
         if interpolators != 0 {
@@ -820,14 +821,19 @@ pub fn fn_004d75b0(e: &mut Engine, window: u32, message: u32, wparam: u32, lpara
                         let flags = e.mem.u32(header + 0xe);
                         let key = u32::from(e.mem.u16(header + 0xc));
                         let parameter = e.mem.u32(key_item + 0x24);
-                        fn_004d7890(e, parameter, 3, key, flags) != 0
+                        e.inline_helper()
+                            .call(0x004d_7890, &args![parameter, 3u32, key, flags])
+                            .u32()
+                            != 0
                     }
                     0xffff_fe6e => {
                         if e.global::<u32>(TREE_CALLBACK) != 0 {
                             let old_parameter = e.mem.u32(header + 0x34);
-                            fn_004d7890(e, old_parameter, 1, 0, 0);
+                            e.inline_helper()
+                                .call(0x004d_7890, &args![old_parameter, 1u32, 0u32, 0u32]);
                             let new_parameter = e.mem.u32(header + 0x5c);
-                            fn_004d7890(e, new_parameter, 0, 0, 0);
+                            e.inline_helper()
+                                .call(0x004d_7890, &args![new_parameter, 0u32, 0u32, 0u32]);
                         }
                         true
                     }
@@ -839,7 +845,8 @@ pub fn fn_004d75b0(e: &mut Engine, window: u32, message: u32, wparam: u32, lpara
                         let highlighted = send_message(e, tree, TVM_GETNEXTITEM, 8, current);
                         e.mem.set_u32(block + 0x4, highlighted);
                         let parameter = e.mem.u32(block + 0x24);
-                        fn_004d7890(e, parameter, 2, 0, 0);
+                        e.inline_helper()
+                            .call(0x004d_7890, &args![parameter, 2u32, 0u32, 0u32]);
                         if e.mem.u32(block + 0x4) == 0 {
                             let tree = e.mem.u32(header);
                             let current = e.mem.u32(block + 0x4);
@@ -980,7 +987,10 @@ pub fn fn_004d7ab0(e: &mut Engine, this: Ptr, parent: u32, object: u32) {
             < e.call(0x004d_7d50, &engine_core::args![Ptr::<()>::new(owner)])
                 .u32()
         {
-            let modifier = fn_004d7d70(e, Ptr::new(owner), index);
+            let modifier = e
+                .inline_helper()
+                .call(0x004d_7d70, &args![owner, index])
+                .u32();
             if modifier != 0 {
                 e.mem.set_u32(item, group);
                 insert_named_object(e, base, item, buffer, modifier, 0, list);
@@ -1119,7 +1129,7 @@ pub fn fn_004d80b0(e: &mut Engine, this: Ptr, parent: u32, object: u32) {
             } else {
                 let several = e.call(IS_KIND_OF, &args![0x0126_81a8u32, wrapper]).u32();
                 if several != 0 {
-                    let count = fn_004d8560(e, Ptr::new(several));
+                    let count = e.inline_helper().call(0x004d_8560, &args![several]).u32();
                     if count != 0 {
                         let mut index = 0u32;
                         while index < count {
@@ -1254,14 +1264,16 @@ pub fn fn_004d8690(e: &mut Engine, this: Ptr, parent: u32, manager: u32) {
         if e.call(0x0053_7bd0, &args![manager]).u32() != 0 {
             let palette_item = insert_group(e, base, item, parent, 0x0102_0eec);
             let palette = e.call(0x0053_7bd0, &args![manager]).u32();
-            fn_004d8a40(e, this, palette_item, palette);
+            e.inline_helper()
+                .call(0x004d_8a40, &args![this, palette_item, palette]);
         }
         let active = insert_group(e, base, item, parent, 0x0102_0ed8);
         let mut index = 0u32;
         while index < e.call(0x0049_5d00, &args![manager]).u32() {
             let sequence = e.call(0x0049_5d20, &args![manager, index]).u32();
             if sequence != 0 && e.call(0x0080_41a0, &args![sequence]).u32() != 0 {
-                fn_004d8b90(e, this, active, sequence);
+                e.inline_helper()
+                    .call(0x004d_8b90, &args![this, active, sequence]);
             }
             index += 1;
         }
@@ -1272,7 +1284,8 @@ pub fn fn_004d8690(e: &mut Engine, this: Ptr, parent: u32, manager: u32) {
         while index < e.call(0x0049_5d00, &args![manager]).u32() {
             let sequence = e.call(0x0049_5d20, &args![manager, index]).u32();
             if sequence != 0 && e.call(0x0080_41a0, &args![sequence]).u32() == 0 {
-                fn_004d8b90(e, this, inactive, sequence);
+                e.inline_helper()
+                    .call(0x004d_8b90, &args![this, inactive, sequence]);
             }
             index += 1;
         }

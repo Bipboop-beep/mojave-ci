@@ -18,9 +18,6 @@ const DOORS_VTABLE: u32 = 0x0106_d988;
 /// `operator new` (`00401000`, cdecl `(size)`) and `operator delete` (`00401030`).
 const OPERATOR_NEW: u32 = 0x0040_1000;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
-/// `0069cfe0` (thiscall `(source, dest)`, `RET 4`): the folded `CopyTo` body (Xbox PDB name
-/// `BSSimpleArray<CombatSearchDoor,1024>::SetSize`) — copies `source`'s elements into `dest`.
-const DOORS_COPY_TO: u32 = 0x0069_cfe0;
 /// `0076b610` (`thiscall`): whether the array is empty; `00558dd0`, `006a1420` and `006cedb0`
 /// (`thiscall`): the address of an element, of the first and of the last.
 const IS_EMPTY: u32 = 0x0076_b610;
@@ -254,5 +251,13 @@ pub fn doors_init(e: &mut Engine, this: Ptr<SimpleArray>, capacity: u32, count: 
 /// (shared by identical-code folding) is `0069cfe0(target, this + 0xB4)` (`thiscall(this,
 /// target)`).
 pub fn copy_to_9d9ee0(e: &mut Engine, this: Ptr, target: Ptr) {
-    e.call(DOORS_COPY_TO, &args![target, this.addr() + 0xb4]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0069_cfe0,
+        crate::ai::combat_roster::copy_search_doors(
+            e,
+            crate::word_as(target),
+            crate::word_as(this.addr() + 0xb4)
+        )
+    );
 }

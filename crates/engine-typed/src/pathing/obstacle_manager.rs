@@ -16,7 +16,6 @@ const NI_POINTER_RELEASE: u32 = 0x0045_cec0;
 const NI_POINTER_COPY: u32 = 0x0055_9a40;
 const NI_POINTER_SET: u32 = 0x0066_b0d0;
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
-const LIST_REMOVE: u32 = 0x0090_5330;
 const ARRAY_ADD: u32 = 0x007c_b2e0;
 const ARRAY_CLEAR: u32 = 0x0084_54f0;
 const ARRAY_IS_EMPTY: u32 = 0x0076_b610;
@@ -1017,7 +1016,15 @@ pub fn handle_queued_refs_to_add(e: &mut Engine, this: Ptr) {
         let mut index = 0;
         while index < array_size(e, handled) {
             let element = array_at(e, handled, index);
-            e.call(LIST_REMOVE, &args![queue, element]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5330,
+                crate::ai::combat_behavior::remove_list_item_by_pointer(
+                    e,
+                    crate::word_as(queue),
+                    crate::word_as(element)
+                )
+            );
             index += 1;
         }
         typed_call!(
@@ -1515,7 +1522,15 @@ pub fn handle_doors_to_add(e: &mut Engine, this: Ptr) -> bool {
                     map_set_copy(e, manager + CLOSED_DOOR_MAP, form_id, array);
                     handled = true;
                 }
-                e.call(LIST_REMOVE, &args![queue, reference_slot]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0090_5330,
+                    crate::ai::combat_behavior::remove_list_item_by_pointer(
+                        e,
+                        crate::word_as(queue),
+                        crate::word_as(reference_slot)
+                    )
+                );
                 node = queue;
                 pointer_release(e, array);
             } else {

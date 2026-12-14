@@ -408,6 +408,7 @@ fn path_interp_destruct() {
                 .set_u32(this + 0x20, if c.word(2) != 0 { 0x4444 } else { 0 });
             vec![this]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }

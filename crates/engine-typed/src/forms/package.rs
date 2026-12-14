@@ -124,7 +124,6 @@ const TYPE_TES_PACKAGE: u32 = 0x0118_46a0;
 /// The location type that stands for the actor's linked reference, and that reference's getter
 /// (`ECX` = the actor).
 const LOCATION_TYPE_LINKED_REFERENCE: i32 = 6;
-const LINKED_REFERENCE: u32 = 0x0056_9b80;
 /// `PackageLocation`: its size, deleting destructor (flags) and copy (source, 0).
 const LOCATION_SIZE: u32 = 0xc;
 const LOCATION_COPY: u32 = 0x0067_f4d0;
@@ -153,13 +152,6 @@ const SLOT_DELETE: u32 = 0;
 const CREATED_IDS: u32 = 0xff00_0000;
 /// The exe's 0.0 the acquire radius is compared with.
 const ZERO: f64 = 0.0;
-/// `InitItem`'s callees: the loader's warning count (a thread's field, read by `0046e8a0`), the
-/// location's, target's, conditions' and idle collection's `InitItem` (each `ECX` = the object: the
-/// package), the data object's `InitItem` slot, the RTTI cast and the types it casts between, the
-/// warning logger (which a fix may replace), its two messages, the form's name slot, the event
-/// action's `InitItem` (the package), the location's type setter.
-const WARNING_COUNT: u32 = 0x0046_e8a0;
-const LOCATION_INIT_ITEM: u32 = 0x0067_f760;
 const SLOT_DATA_INIT_ITEM: u32 = 0x10;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TYPE_TES_FORM: u32 = 0x0118_3028;
@@ -169,7 +161,6 @@ const TEXT_NO_COMBAT_STYLE: u32 = 0x0106_8688;
 const TEXT_WARNINGS_GENERATED: u32 = 0x0106_8620;
 const SLOT_FORM_NAME: u32 = 0x130;
 const EVENT_ACTION_INIT_ITEM: u32 = 0x0067_e190;
-const LOCATION_SET_TYPE: u32 = 0x0067_f140;
 /// The location type `InitItem` gives the types that decide their location as they run.
 const LOCATION_TYPE_SIX: u32 = 6;
 /// The form's flags (+8) and their bit 8 (initialised); the flags' never-to-run and script bits;
@@ -1185,7 +1176,15 @@ pub fn linked_reference_allows(e: &mut Engine, this: u32, actor: u32) -> bool {
         }
         _ => false,
     };
-    !needs_linked || e.call(LINKED_REFERENCE, &args![actor]).u32() != 0
+    !needs_linked
+        || engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_9b80,
+            crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link_c(
+                e,
+                crate::word_as(actor)
+            )
+        ) != 0
 }
 
 // Typed from 00673890
@@ -1233,11 +1232,23 @@ pub fn init_item(e: &mut Engine, this: u32) {
     ) {
         return;
     }
-    let warnings_before = e.call(WARNING_COUNT, &[]).u32();
+    let warnings_before = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0046_e8a0,
+        crate::forms::inventory_updates::tesdatahandler_get_offset(e)
+    );
     for get_location in [primary_location, read_second_location] {
         if get_location(e, this) != 0 {
             let location = get_location(e, this);
-            e.call(LOCATION_INIT_ITEM, &args![location, this]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0067_f760,
+                crate::forms::component_queries::package_location_init_item(
+                    e,
+                    crate::word_as(location),
+                    crate::word_as(this)
+                )
+            );
         }
     }
     if read_target(e, this) != 0 {
@@ -1330,7 +1341,12 @@ pub fn init_item(e: &mut Engine, this: u32) {
         e.call(EVENT_ACTION_INIT_ITEM, &args![at(this, action), this]);
     }
 
-    if e.call(WARNING_COUNT, &[]).u32() != warnings_before {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0046_e8a0,
+        crate::forms::inventory_updates::tesdatahandler_get_offset(e)
+    ) != warnings_before
+    {
         let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));
         let name = e.vcall(this, SLOT_FORM_NAME, &[]).u32();
         e.call(WARNING, &args![TEXT_WARNINGS_GENERATED, name, id]);
@@ -1342,24 +1358,56 @@ pub fn init_item(e: &mut Engine, this: u32) {
         9 => {
             if typed_call!(FAMILY, 0x0067_4d20, specific_flag_2(e, this)) {
                 let location = primary_location(e, this);
-                e.call(LOCATION_SET_TYPE, &args![location, LOCATION_TYPE_SIX]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0067_f140,
+                    crate::forms::entry_conditions::package_location_set_loc_type(
+                        e,
+                        crate::word_as(location),
+                        crate::word_as(LOCATION_TYPE_SIX)
+                    )
+                );
             }
         }
         0xc => {
             if typed_call!(FAMILY, 0x0067_3890, specific_flag_40(e, this)) {
                 let location = primary_location(e, this);
-                e.call(LOCATION_SET_TYPE, &args![location, LOCATION_TYPE_SIX]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0067_f140,
+                    crate::forms::entry_conditions::package_location_set_loc_type(
+                        e,
+                        crate::word_as(location),
+                        crate::word_as(LOCATION_TYPE_SIX)
+                    )
+                );
             }
         }
         0xd => {
             let data = e.mem.u32(at(this, DATA));
             if e.mem.u8(at(data, 5)) != 0 {
                 let location = primary_location(e, this);
-                e.call(LOCATION_SET_TYPE, &args![location, LOCATION_TYPE_SIX]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0067_f140,
+                    crate::forms::entry_conditions::package_location_set_loc_type(
+                        e,
+                        crate::word_as(location),
+                        crate::word_as(LOCATION_TYPE_SIX)
+                    )
+                );
             }
             if primary_location(e, this) == 0 {
                 let made = new_location(e);
-                e.call(LOCATION_SET_TYPE, &args![made, LOCATION_TYPE_SIX]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0067_f140,
+                    crate::forms::entry_conditions::package_location_set_loc_type(
+                        e,
+                        crate::word_as(made),
+                        crate::word_as(LOCATION_TYPE_SIX)
+                    )
+                );
                 typed_call!(FAMILY, 0x0067_1d30, set_location(e, this, made));
                 if made != 0 {
                     typed_call!(

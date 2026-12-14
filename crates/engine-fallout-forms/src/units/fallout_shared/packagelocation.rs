@@ -410,7 +410,8 @@ pub fn package_location_copy(
         return;
     }
     let source_type = e.call(0x0067_8ca0, &engine_core::args![source]).i32();
-    package_location_set_loc_type(e, this, source_type);
+    e.inline_helper()
+        .call(0x0067_f140, &engine_core::args![this, source_type]);
     match e.call(0x0067_8ca0, &engine_core::args![this]).i32() {
         0 => {
             let radius = e.call(0x0067_f1c0, &engine_core::args![source]).u32();

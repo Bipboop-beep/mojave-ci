@@ -101,6 +101,7 @@ fn start_locks_the_reference_or_dispels() {
             e.register(0x0080_4210, ok);
             vec![super::effect_with_magnitude(e, 0x48, magnitude)]
         })
+        .goes_by_address(&[0x0056_90a0])
         .run()
         .assert_same();
 }

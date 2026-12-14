@@ -2681,14 +2681,12 @@ pub fn reset_accum_root(e: &mut Engine, this: Ptr) {
 
 // ---- Model queue, cloning check and skinned-node search ----------------------------
 
-const SIMPLE_LIST_PUSH_BACK: u32 = 0x0090_5820;
 const SOURCE_FILE: u32 = 0x0101_d930;
 const SPRINTF_S: u32 = 0x0040_6d00;
 const SPECIAL_ANIMS_FORMAT: u32 = 0x0101_7f74;
 const SPECIAL_ANIMS_FOLDER: u32 = 0x0101_3448;
 const SETTING_CLONING: u32 = 0x011c_5778;
 const FLAG_OBJECT_GLOBAL: u32 = 0x011d_df38;
-const PLAYER_REFERENCE: u32 = 0x0047_b200;
 
 /// Runs `body` between the scope guard's constructor (tag 0x33, source line `line` of
 /// the animation source file) and its destructor.
@@ -2792,7 +2790,11 @@ pub fn should_queue_sequence_cloning(e: &mut Engine, this: Ptr) -> bool {
     ) {
         return false;
     }
-    let player_reference = e.call(PLAYER_REFERENCE, &args![]).u32();
+    let player_reference = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_b200,
+        crate::forms::inventory_updates::bgsopencloseform_get_tls_index_word_offset(e)
+    );
     if e.mem.u32(a + Animation::p_actor_ref.off) == player_reference {
         return false;
     }
@@ -2854,9 +2856,14 @@ pub fn queue_kf_model(e: &mut Engine, this: Ptr, kf: u32) {
             );
             e.with_stack(4, |e, cell| {
                 e.mem.set_u32(cell.addr(), kf);
-                e.call(
-                    SIMPLE_LIST_PUSH_BACK,
-                    &args![this.addr() + Animation::kf_model_list.off, cell],
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0090_5820,
+                    crate::ai::actor_state::highprocess_update_operator_new(
+                        e,
+                        crate::word_as(this.addr() + Animation::kf_model_list.off),
+                        crate::word_as(cell)
+                    )
                 );
             });
         }
@@ -3682,7 +3689,6 @@ pub fn animation_construct(e: &mut Engine, this: Ptr) -> Ptr {
 
 // ---- The Animation object's destructor and set-up -------------------------------------
 
-const MODEL_LOADER_CANCEL_REPLACEMENT_KF_LIST: u32 = 0x0044_5430;
 const REMOVE_CONTROLLER: u32 = 0x00a5_c480;
 const RTTI_CONTROLLER_FIRST: u32 = 0x011f_36bc;
 const RTTI_CONTROLLER_SECOND: u32 = 0x011f_36e4;
@@ -3699,9 +3705,14 @@ pub fn animation_destruct(e: &mut Engine, this: Ptr) {
     let a = this.addr();
     typed_call!(FAMILY, 0x0048_ff50, shutdown_all_anim_idles(e, this));
     let loader = model_loader(e);
-    e.call(
-        MODEL_LOADER_CANCEL_REPLACEMENT_KF_LIST,
-        &args![loader, this],
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_5430,
+        crate::cell_refs::reference_queries::model_loader_cancel_replacement_kf_list(
+            e,
+            crate::word_as(loader),
+            crate::word_as(this)
+        )
     );
     if ni_pointer_get(e, a + Animation::sp_manager.off) != 0 {
         let first = if ni_pointer_get(e, a + Animation::p_anim_root.off) != 0 {
@@ -4408,7 +4419,15 @@ fn add_animation_body(
         );
         e.with_stack(4, |e, cell| {
             e.mem.set_u32(cell.addr(), kf);
-            e.call(SIMPLE_LIST_PUSH_BACK, &args![a + 0x104, cell]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5820,
+                crate::ai::actor_state::highprocess_update_operator_new(
+                    e,
+                    crate::word_as(a + 0x104),
+                    crate::word_as(cell)
+                )
+            );
         });
         return true;
     }
@@ -4595,11 +4614,14 @@ const RTTI_CAST_TARGET: u32 = 0x011f_36fc;
 const DOUBLE_MINUS_ONE: u32 = 0x0101_a6b0;
 const SLOT_HAS_PROCESS: u32 = 0x100;
 const LOG_IDLE_FREE_ANIMATING: u32 = 0x0101_da98;
-const SIMPLE_LIST_REMOVE_ITEM: u32 = 0x0090_5330;
 
 /// The elapsed time of a sequence (`00493770`, a stored `float`).
 fn sequence_elapsed(e: &mut Engine, sequence: u32) -> f64 {
-    e.call(0x0049_3770, &args![sequence]).f64()
+    f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0049_3770,
+        crate::forms::inventory_updates::query_first_value(e, crate::word_as(sequence))
+    ))
 }
 
 /// `section < elapsed` where an unordered pair (a NaN) counts as "not before".
@@ -4822,7 +4844,15 @@ fn update_replay_delays(e: &mut Engine, this: Ptr, delta_time: f32) {
             };
             let item = e.with_stack(4, |e, item| {
                 e.mem.set_u32(item.addr(), delay);
-                e.call(SIMPLE_LIST_REMOVE_ITEM, &args![list, item]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0090_5330,
+                    crate::ai::combat_behavior::remove_list_item_by_pointer(
+                        e,
+                        crate::word_as(list),
+                        crate::word_as(item)
+                    )
+                );
                 e.mem.u32(item.addr())
             });
             typed_call!(

@@ -1127,7 +1127,7 @@ fn recompute_first_pass(e: &mut Engine, manager: u32, frame: u32, cache: u32) ->
         let patch = e
             .mem
             .u32(patches.wrapping_add((index as u32).wrapping_mul(4)));
-        if fn_00db7cb0(e, Ptr::new(patch)) == 0 {
+        if e.inline_helper().call(0x00db_7cb0, &args![patch]).u32() == 0 {
             release_recompute_locals(e, frame, false);
             return Some(1);
         }
@@ -1970,7 +1970,7 @@ pub fn hk_version_patch_manager_prepare_patches(
                 let patch = e
                     .mem
                     .u32(patches.wrapping_add((index as u32).wrapping_mul(4)));
-                if fn_00db7cb0(e, Ptr::new(patch)) == 0 {
+                if e.inline_helper().call(0x00db_7cb0, &args![patch]).u32() == 0 {
                     release_prepare_locals(e, s, false);
                     return 1;
                 }

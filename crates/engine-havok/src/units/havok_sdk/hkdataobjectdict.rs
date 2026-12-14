@@ -1968,6 +1968,7 @@ pub fn hk_data_world_dict_new_class(
     let name = e.mem.u32(description);
     let version = e.mem.u32(description + 4);
     let class = e
+        .inline_helper()
         .call(0x00dc_abb0, &args![block, world, name, version])
         .u32();
     let parent_name = e.mem.u32(description + 8);
@@ -2092,6 +2093,7 @@ pub fn hk_data_world_dict_wrap_class(
         .u32();
     let name = e.call(HK_CLASS_GET_NAME, &args![hk_class]).u32();
     let class = e
+        .inline_helper()
         .call(0x00dc_abb0, &args![block, world, name, version])
         .u32();
     let parent_class = e.call(HK_CLASS_GET_PARENT, &args![hk_class]).u32();
@@ -2463,7 +2465,8 @@ pub fn hk_data_world_dict_remove_class(
         e.call(DATA_CLASS_DESTRUCT, &args![empty.addr()]);
     });
     let tracker_address = world_tracker(e, this);
-    e.call(0x00dc_bdd0, &args![tracker_address, class]);
+    e.inline_helper()
+        .call(0x00dc_bdd0, &args![tracker_address, class]);
     release_object(e, class);
 }
 
@@ -3940,8 +3943,8 @@ pub fn hk_data_class_dict_construct(
     e.mem.set_u32(this, 0x010d_73c8);
     e.mem.set_u32(this + 0xc, world);
     let tracker_address = e.mem.u32(world + 8);
-    e.call(0x00dc_8d70, &args![tracker_address, this + 0x10, name])
-        .u32();
+    e.inline_helper()
+        .call(0x00dc_8d70, &args![tracker_address, this + 0x10, name]);
     e.mem.set_u32(this + 0x14, version);
     e.mem.set_u32(this + 0x18, 0);
     for array in [0x1cu32, 0x28, 0x34] {
@@ -4399,7 +4402,8 @@ pub fn struct_array_implementation_set_object(e: &mut Engine, this: u32, index: 
             let value_first = e.mem.u32(answer);
             let value_second = e.mem.u32(answer + 4);
             let array = e.mem.u32(record + 4);
-            hk_data_array_impl_set(e, array, index, value_first, value_second);
+            e.inline_helper()
+                .call(0x00dc_af70, &args![array, index, value_first, value_second]);
             record_index += 1;
         }
     });
@@ -4723,12 +4727,14 @@ pub fn struct_array_object_assign(e: &mut Engine, this: u32, name: u32, value: u
     let (implementation, object_index) = struct_object_assign_target(e, this, name);
     let value_first = e.mem.u32(value);
     let value_second = e.mem.u32(value + 4);
-    hk_data_array_impl_set(
-        e,
-        implementation,
-        object_index as i32,
-        value_first,
-        value_second,
+    e.inline_helper().call(
+        0x00dc_af70,
+        &args![
+            implementation,
+            object_index as i32,
+            value_first,
+            value_second
+        ],
     );
 }
 

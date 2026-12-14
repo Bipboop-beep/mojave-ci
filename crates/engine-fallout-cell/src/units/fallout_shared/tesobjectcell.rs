@@ -1043,7 +1043,7 @@ pub fn tes_object_cell_save_edit(e: &mut Engine, this: Ptr<TESObjectCELL>, file:
     e.vcall(this.addr(), 0x2c, &[]);
     e.call(FILE_ADD_FORM, &args![file, this]);
     start_cell_group(e, this, file);
-    e.call(0x00542040, &engine_core::args![this, file]);
+    e.inline_helper().call(0x0054_2040, &args![this, file]);
     true
 }
 
@@ -2018,11 +2018,17 @@ pub fn fn_00543df0(
         2 | 4 => {
             !persistent_flag(e, cell)
                 && with_children != 0
-                && label == e.call(0x005441b0, &engine_core::args![this]).u32()
+                && label
+                    == e.inline_helper()
+                        .call(0x0054_41b0, &engine_core::args![this])
+                        .u32()
         }
         3 | 5 => {
             !persistent_flag(e, cell)
-                && label == e.call(0x00544210, &engine_core::args![this]).u32()
+                && label
+                    == e.inline_helper()
+                        .call(0x0054_4210, &engine_core::args![this])
+                        .u32()
         }
         _ => false,
     }
@@ -3536,7 +3542,7 @@ pub(crate) fn attach_child(e: &mut Engine, parent: Ptr, child: Ptr) {
 /// What `Load3D` does to a new node before it gets its flag: the two flag
 /// setters, in this order.
 pub(crate) fn prepare_node(e: &mut Engine, node: Ptr) {
-    fn_00546780(e, node, 1);
+    e.inline_helper().call(0x0054_6780, &args![node, 1u8]);
     e.call(0x0054_67c0, &engine_core::args![node, true]);
 }
 
@@ -3674,7 +3680,7 @@ pub fn tes_object_cell_load_3d(e: &mut Engine, this: Ptr<TESObjectCELL>) -> Ptr 
         e.call(NODE_SET_TRANSLATION, &args![root, ZERO_VECTOR]);
         e.call(NODE_SET_ROTATION, &args![root, IDENTITY_MATRIX]);
         e.call(0x0054_67c0, &engine_core::args![root, true]);
-        fn_00546780(e, root, 1);
+        e.inline_helper().call(0x0054_6780, &args![root, 1u8]);
         // Child 0.
         let node = new_ni_node(e);
         prepare_node(e, node);
@@ -4274,7 +4280,10 @@ pub fn fn_00547250(e: &mut Engine, this: Ptr<TESObjectCELL>, position: Ptr, heig
         e.mem.set_f32(height.addr(), lowest);
         return false;
     }
-    let water = tes_object_cell_get_water_height(e, this);
+    let water = e
+        .inline_helper()
+        .call(0x0054_71e0, &engine_core::args![this])
+        .f32();
     e.mem.set_f32(height.addr(), water);
     // Locals: the position (3 floats), two 12-byte buffers, and the copy of
     // the reference's rotation the function never reads.

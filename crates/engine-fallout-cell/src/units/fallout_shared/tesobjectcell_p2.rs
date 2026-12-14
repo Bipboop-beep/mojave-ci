@@ -1208,12 +1208,8 @@ pub fn fn_005479c0(
             let list = extra_list(e, neighbour);
             e.call(EXTRA_LIST_GET_CANOPY_MASK, &args![list, texture_slot, slot]);
             if e.mem.u32(texture_slot.addr()) == 0 {
-                tes_object_cell_create_canopy_shadow_mask_for_cell(
-                    e,
-                    neighbour,
-                    texture_slot,
-                    slot,
-                );
+                e.inline_helper()
+                    .call(0x0054_7830, &args![neighbour, texture_slot, slot]);
             }
         }
         let rect = e.mem.u32(slot.addr());
@@ -1297,7 +1293,8 @@ pub fn fn_00547ad0(
             radius = 300;
         }
         if e.mem.u32(texture_slot.addr()) == 0 {
-            tes_object_cell_create_canopy_shadow_mask_for_cell(e, this, texture_slot, rect_slot);
+            e.inline_helper()
+                .call(0x0054_7830, &args![this, texture_slot, rect_slot]);
         }
         e.with_stack(0x78, |e, coordinates| {
             e.call(COORDINATE_DATA_CONSTRUCT, &args![coordinates]);
@@ -1845,7 +1842,7 @@ pub fn tes_object_cell_attach_reference_3d(
             if form_type(e, base) == FORM_TYPE_1E {
                 node = e.call(0x0054_95d0, &engine_core::args![this]).u32();
                 let base = base_form(e, reference);
-                if !e.call(0x0054_9630, &args![base]).bool() {
+                if !e.inline_helper().call(0x0054_9630, &args![base]).bool() {
                     e.call(CELL_ADD_MULTI_BOUND_REF, &args![this, reference]);
                 }
                 break 'select;
@@ -1883,7 +1880,7 @@ pub fn tes_object_cell_attach_reference_3d(
             let base = base_form(e, reference);
             if !base.is_null() && form_type(e, base) == FORM_TYPE_1E {
                 let base = base_form(e, reference);
-                if !e.call(0x0054_9630, &args![base]).bool() {
+                if !e.inline_helper().call(0x0054_9630, &args![base]).bool() {
                     e.call(CELL_ADD_MULTI_BOUND_REF, &args![this, reference]);
                     handled = true;
                 }
@@ -1964,7 +1961,10 @@ pub fn tes_object_cell_attach_reference_3d(
     if !e.call(ATTACHES_ARE_QUEUED, &args![]).bool() {
         e.call(0x0054_96b0, &args![this, reference, Ptr::<()>::new(node)]);
     } else {
-        fn_0054abd0(e, reference, Ptr::new(node));
+        e.inline_helper().call(
+            0x0054_abd0,
+            &engine_core::args![reference, Ptr::<()>::new(node)],
+        );
     }
     let node_3d = e.call(REFERENCE_GET_3D, &args![reference]).u32();
     let fade_node = e.vcall(node_3d, NODE_SLOT_GET_FADE_NODE, &args![]).u32();
@@ -2292,7 +2292,10 @@ fn attach_or_queue(e: &mut Engine, reference: Ptr, node: u32, target: impl Fn(&m
         e.vcall(target, NODE_SLOT_ATTACH_CHILD, &args![node, 1u32]);
     } else {
         let target = target(e);
-        fn_0054abd0(e, reference, Ptr::new(target));
+        e.inline_helper().call(
+            0x0054_abd0,
+            &engine_core::args![reference, Ptr::<()>::new(target)],
+        );
     }
 }
 
@@ -2306,7 +2309,8 @@ fn leave_portal_graph(e: &mut Engine, this: Ptr<TESObjectCELL>, reference: Ptr, 
             let parent = e.call(NODE_PARENT, &args![node]).u32();
             e.vcall(parent, NODE_SLOT_DETACH_CHILD, &args![node]);
         } else {
-            fn_0054abd0(e, reference, Ptr::NULL);
+            e.inline_helper()
+                .call(0x0054_abd0, &engine_core::args![reference, Ptr::<()>::NULL]);
         }
     }
 }

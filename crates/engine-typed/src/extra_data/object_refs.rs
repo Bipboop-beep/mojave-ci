@@ -132,7 +132,6 @@ const TYPE_REFERENCE: u32 = 0x0118_41cc;
 
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 const LIST_COUNT: u32 = 0x005a_e380;
-const LIST_REMOVE_AFTER: u32 = 0x0090_5330;
 /// `BSStringT<char>`'s constructor, `Set(text, length)`, clear, `Set(other)` and length.
 /// The empty C string `ExtraActivateRef`'s constructor sets its text to.
 const EMPTY_STRING: u32 = 0x0101_1584;
@@ -901,7 +900,15 @@ fn drop_unresolved(e: &mut Engine, node: u32, previous: u32, item_slot: u32) -> 
         );
         node
     } else {
-        e.call(LIST_REMOVE_AFTER, &args![previous, item_slot]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5330,
+            crate::ai::combat_behavior::remove_list_item_by_pointer(
+                e,
+                crate::word_as(previous),
+                crate::word_as(item_slot)
+            )
+        );
         next_node(e, previous)
     };
     let item = e.mem.u32(item_slot);
@@ -1218,7 +1225,15 @@ pub fn reflected_remove(e: &mut Engine, this: u32, reference: u32) {
                         crate::sky::runs::pop_first_node(e, crate::word_as(node))
                     );
                 } else {
-                    e.call(LIST_REMOVE_AFTER, &args![previous, item_slot]);
+                    engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0090_5330,
+                        crate::ai::combat_behavior::remove_list_item_by_pointer(
+                            e,
+                            crate::word_as(previous),
+                            crate::word_as(item_slot)
+                        )
+                    );
                 }
                 let removed = e.mem.u32(item_slot);
                 e.call(OPERATOR_DELETE, &args![removed]);

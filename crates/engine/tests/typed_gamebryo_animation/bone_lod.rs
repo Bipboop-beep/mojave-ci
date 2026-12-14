@@ -447,7 +447,7 @@ fn bone_lod_process_clone() {
             });
             vec![this, cloning]
         })
-        .goes_by_address(&[0x00aa_1070])
+        .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -496,7 +496,7 @@ fn bone_lod_load_binary() {
             let this = e.call(CONSTRUCT, &args![block]).u32();
             vec![this, stream]
         })
-        .goes_by_address(&[0x00aa_1070])
+        .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -579,6 +579,7 @@ fn bone_lod_free_sets() {
             let this = controller(e, 1, 0, &[bones, 0], &[skins], &[3]);
             vec![this]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -689,6 +690,7 @@ fn bone_lod_scalar_deleting_destructor() {
         vec![this, case.word(0)]
     })
     .goes_by_address(&[0x00aa_1460])
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }

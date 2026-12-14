@@ -48,7 +48,6 @@ const EMPTY_SETTING_VALUE: u32 = 0x0120_2800;
 
 /// Exe callees reached by `e.call` or `e.vcall` (plus cross-chunk stubs while unpopulated).
 const REFR_GET_DISTANCE_FROM_REFERENCE: u32 = 0x0057_23b0;
-const PROCESS_ANGLE_8E26A0: u32 = 0x008e_26a0;
 const WEAPON_VALUE_6447F0: u32 = 0x0064_47f0;
 const CALC_WEAPON_REACH: u32 = 0x0064_63e0;
 const ANIMATION_SEQUENCE_DATA: u32 = 0x0048_f7f0;
@@ -65,8 +64,9 @@ const GET_Z_ANGLE_FROM_VECTOR: u32 = 0x004b_13c0;
 /// Scratch page for stand-in vtable callbacks and state.
 const STATE: u32 = 0x0300_0000;
 const DISTANCE_SLOT: u32 = STATE;
-const PROCESS_ANGLE_SLOT: u32 = STATE + 0x10;
 const WEAPON_REACH_VAL_SLOT: u32 = STATE + 0x14;
+/// The angle `008e26a0` answers from the process (`fld [ecx+0xe0]`).
+const PROCESS_ANGLE: u32 = 0xe0;
 const HEADING_SLOT: u32 = STATE + 0x20;
 const ANIM_ENTRY_SLOT: u32 = STATE + 0x24;
 const ACTION_FLAG_SLOT: u32 = STATE + 0x2c;
@@ -213,9 +213,6 @@ fn setup_world(e: &mut Engine) {
     // Non-native callees.
     e.register(REFR_GET_DISTANCE_FROM_REFERENCE, |e, _| {
         ret_f(e.mem.f32(DISTANCE_SLOT))
-    });
-    e.register(PROCESS_ANGLE_8E26A0, |e, _| {
-        ret_f(e.mem.f32(PROCESS_ANGLE_SLOT))
     });
     e.register(WEAPON_VALUE_6447F0, |e, _| {
         ret_f(e.mem.f32(WEAPON_REACH_VAL_SLOT))
@@ -512,6 +509,7 @@ fn get_weapon_reach_branches_and_rounding() {
         };
         vec![actor, weapon]
     })
+    .goes_by_address(&[0x0064_63e0])
     .run()
     .assert_same();
 }
@@ -571,6 +569,7 @@ fn compute_face_target_distance_branches_and_rounding() {
         }
         vec![attacker, target, c.word(0)]
     })
+    .goes_by_address(&[0x0064_63e0])
     .run()
     .assert_same();
 }
@@ -654,7 +653,7 @@ fn compute_face_target_location_branches() {
     ])
     .setup(|e, c| {
         setup_world(e);
-        e.mem.set_f32(PROCESS_ANGLE_SLOT, f32::from_bits(c.word(1)));
+        let angle = c.word(1);
         let mode = c.word(0);
         let actor = alloc_ref(
             e,
@@ -678,6 +677,7 @@ fn compute_face_target_location_branches() {
         if mode != 0 {
             let proc = e.mem.alloc(0x100);
             e.mem.set_u32(actor + 0x94, proc);
+            e.mem.set_u32(proc + PROCESS_ANGLE, angle);
             let owner = e.mem.alloc(0x30);
             e.set_global(TARGET_MAP_OWNER, owner);
             let map_vt = e.mem.alloc(0x10);
@@ -698,6 +698,7 @@ fn compute_face_target_location_branches() {
                 // multibound::getters::world_space reads TES::pWorldSpace (+0x88).
                 e.mem.set_u32(ctrl + 0x88, flagged_obj);
                 e.mem.set_u32(actor + 0x94, ctrl);
+                e.mem.set_u32(ctrl + PROCESS_ANGLE, angle);
 
                 let arr_buf = e.mem.alloc(4);
                 e.mem.set_u32(arr_buf, actor);
@@ -884,6 +885,7 @@ fn is_target_within_firing_arc_branches_and_rounding() {
         }
         vec![actor, point, c.word(0), c.word(1)]
     })
+    .goes_by_address(&[0x004b_1480, 0x004b_54c0])
     .run()
     .assert_same();
 }

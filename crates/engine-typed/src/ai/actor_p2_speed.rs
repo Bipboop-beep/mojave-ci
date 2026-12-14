@@ -83,8 +83,6 @@ const UPPER_OTHERWISE: u32 = 0x011c_d9b4;
 const LOWER_ALL: u32 = 0x011c_d5f0;
 const LOWER_OTHERWISE: u32 = 0x011c_df9c;
 const INTERPOLATION: u32 = 0x011c_d354;
-/// `TESObjectREFR::GetScale` (`ST0`), `GetWorldSpace` and `GetDistanceFromReference` (`ST0`).
-const WORLD_SPACE: u32 = 0x0057_5d70;
 /// The slot the speeds weigh; the worn item's delete.
 const ARMOR_SLOT: u32 = 2;
 
@@ -683,8 +681,22 @@ pub fn adjust_speed_for_following(
         0x008d_6f30,
         ai_queries::queries::word_at_40(e, target)
     );
-    e.call(WORLD_SPACE, &args![actor]);
-    let target_world = e.call(WORLD_SPACE, &args![target]).u32();
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d70,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(actor)
+        )
+    );
+    let target_world = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d70,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(target)
+        )
+    );
     let interior = (target_cell != 0
         && typed_call!(
             game_update::FAMILY,
@@ -700,7 +712,15 @@ pub fn adjust_speed_for_following(
     let same_area = if interior {
         target_cell == cell
     } else {
-        target_world == e.call(WORLD_SPACE, &args![actor]).u32()
+        target_world
+            == engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_5d70,
+                crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                    e,
+                    crate::word_as(actor)
+                )
+            )
     };
     if !same_area {
         return;

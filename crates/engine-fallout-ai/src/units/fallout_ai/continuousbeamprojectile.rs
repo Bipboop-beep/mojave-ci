@@ -170,8 +170,11 @@ pub fn fn_009ab390(e: &mut Engine, this: Ptr, time: f32) {
             e.mem.set_u32(angle_z, x87_store32(heading));
             if shooter == e.global::<u32>(PLAYER_POINTER) {
                 let offset = ebp - 0x2c;
-                let player = Ptr::new(e.global::<u32>(PLAYER_POINTER));
-                let point = fn_009ab970(e, player, Ptr::new(ebp - 0x74));
+                let player = e.global::<u32>(PLAYER_POINTER);
+                let point = e
+                    .inline_helper()
+                    .call(0x009a_b970, &args![player, ebp - 0x74])
+                    .ptr::<()>();
                 e.call(0x0043_9ef0, &args![point, offset, base + 0x30]);
                 e.call(0x004a_0c10, &args![offset]);
                 let z = e.call(0x004b_13c0, &args![offset]).f64();

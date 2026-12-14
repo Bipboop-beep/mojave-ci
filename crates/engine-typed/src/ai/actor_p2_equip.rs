@@ -104,20 +104,15 @@ const SHOW_MESSAGE: u32 = 0x0070_52f0;
 const CREATE_MESSAGE: u32 = 0x0040_3df0;
 const CREATE_MESSAGE_ALT: u32 = 0x004c_69f0;
 const EXTRA_LIST_CAN_NOT_WEAR: u32 = 0x0041_8b10;
-const INVENTORY_CHANGES_OF: u32 = 0x004b_f220;
 const BIPED_MODEL_OF: u32 = 0x0048_0db0;
 const PLAYER_AMMO_SWAP_HELPER: u32 = 0x0094_62c0;
 const ITEM_HAS_MOD_EFFECT_ACTIVE: u32 = 0x004b_da70;
 const FORM_CLIP_ROUNDS: u32 = 0x004f_e160;
-const ITEM_CHANGE_CONSTRUCT: u32 = 0x004b_c550;
-const BOOK_READ: u32 = 0x0051_5040;
 const POTION_NOTIFY: u32 = 0x005f_5950;
 const PLAYER_POISON_CHOICE: u32 = 0x0095_e6f0;
 const ACTOR_DRINK_POTION: u32 = 0x008c_1f80;
-const PLAYER_NOTIFY_EQUIPPED: u32 = 0x0095_ea30;
 const BIPED_FILLS_SLOT: u32 = 0x0048_0af0;
 const DATA_HANDLER_GET_SOUND: u32 = 0x0046_16c0;
-const MARKER_ANGLE: u32 = 0x0056_8650;
 const MATRIX_MAKE_ROTATION: u32 = 0x004a_0c90;
 const SET_MARKER_USED: u32 = 0x0056_8020;
 const CONTROLLER_SET_POSITION: u32 = 0x0056_20e0;
@@ -128,7 +123,6 @@ const SOUND_HANDLE_IS_PLAYING: u32 = 0x00ad_8930;
 const SOUND_HANDLE_FADE_OUT_AND_RELEASE: u32 = 0x00ad_8da0;
 const SOUND_HANDLE_RELEASE: u32 = 0x00ad_8d10;
 const INVENTORY_WORN_ITEM: u32 = 0x004c_8c10;
-const FORM_WEAPON_MOD_KIND: u32 = 0x004b_d880;
 
 /// A word's low byte (a byte argument or answer).
 #[allow(clippy::cast_possible_truncation)]
@@ -513,7 +507,14 @@ pub fn equip_object(
         }
         return;
     }
-    let changes = e.call(INVENTORY_CHANGES_OF, &args![actor]).u32();
+    let changes = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_f220,
+        crate::forms::component_queries::inventory_changes_get_inventory_changes(
+            e,
+            crate::word_as(actor)
+        )
+    );
     let held_count = typed_call!(
         dispatch::FAMILY,
         0x004c_8f30,
@@ -704,8 +705,17 @@ pub fn equip_object(
             let change = if storage == 0 {
                 0
             } else {
-                e.call(ITEM_CHANGE_CONSTRUCT, &args![storage, form, count])
-                    .u32()
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x004b_c550,
+                    crate::forms::component_queries::item_change_item_change(
+                        e,
+                        crate::word_as(storage),
+                        crate::word_as(form),
+                        crate::word_as(count)
+                    )
+                )
+                .addr()
             };
             let process = process_of(e, actor);
             e.vcall(process, 0x168, &args![change]);
@@ -746,7 +756,15 @@ pub fn equip_object(
                 ))
                 .i32()
                     != -1
-                && e.call(BOOK_READ, &args![form, actor]).bool()
+                && engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0051_5040,
+                    crate::forms::inventory_updates::tes_object_book_read(
+                        e,
+                        crate::word_as(form),
+                        crate::word_as(actor)
+                    )
+                )
             {
                 e.vcall(
                     actor,
@@ -823,7 +841,7 @@ pub fn equip_object(
             let answer = e.site(0x0088_cd11, &words);
             if add_worn_item_unless(e, answer, words) != 0 {
                 if is_player && flag_a == 0 {
-                    e.call(PLAYER_NOTIFY_EQUIPPED, &args![player, form, list]);
+                    engine_core::typed_call!(crate::ai::FAMILY, 0x0095_ea30, crate::ai::process_actions::playercharacter_call_member_form_get_type(e, crate::word_as(player), crate::word_as(form)); words player, form; unused list);
                 } else {
                     typed_call!(
                         FAMILY,
@@ -934,7 +952,11 @@ pub fn put_in_chair_bed_quick(
     ) {
         return 0;
     }
-    let angle = e.call(MARKER_ANGLE, &args![at]).f32();
+    let angle = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_8650,
+        crate::cell_refs::reference_updates::tesobjectrefr_get_offset(e, crate::word_as(at))
+    );
     e.vcall(actor, 0x2c4, &args![angle]);
     let scale = typed_call!(
         crate::cell_refs::FAMILY,
@@ -963,7 +985,11 @@ pub fn put_in_chair_bed_quick(
             )
         );
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, matrix));
-        let angle = e.call(MARKER_ANGLE, &args![at]).f32();
+        let angle = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_8650,
+            crate::cell_refs::reference_updates::tesobjectrefr_get_offset(e, crate::word_as(at))
+        );
         e.call(MATRIX_MAKE_ROTATION, &args![matrix, angle]);
         let result = typed_call!(
             dispatch::FAMILY,
@@ -1449,7 +1475,14 @@ pub fn add_worn_item(e: &mut Engine, this: Ptr, item: Ptr, count: i32, extra: Pt
         e.vcall(actor, 0x1e8, &[]).u32()
     };
     let biped = e.call(BIPED_MODEL_OF, &args![form]).u32();
-    e.call(INVENTORY_CHANGES_OF, &args![actor]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_f220,
+        crate::forms::component_queries::inventory_changes_get_inventory_changes(
+            e,
+            crate::word_as(actor)
+        )
+    );
     let mut blocked = false;
     if biped != 0 && biped_data != 0 {
         for slot in 0..BIPED_SLOTS {
@@ -1590,7 +1623,15 @@ pub fn add_worn_item(e: &mut Engine, this: Ptr, item: Ptr, count: i32, extra: Pt
                 let mut mod_active = 0u32;
                 if list != 0 {
                     for mask in [1u8, 2, 4] {
-                        if e.call(FORM_WEAPON_MOD_KIND, &args![form, mask]).u32() == 2
+                        if engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            0x004b_d880,
+                            crate::forms::inventory_stacks::find_mod_object(
+                                e,
+                                crate::word_as(form),
+                                u32::from(mask)
+                            )
+                        ) == 2
                             && typed_call!(
                                 extra_data::FAMILY,
                                 0x0041_8c00,
@@ -1631,7 +1672,14 @@ pub fn add_worn_item(e: &mut Engine, this: Ptr, item: Ptr, count: i32, extra: Pt
             _ => {}
         }
     }
-    let changes = e.call(INVENTORY_CHANGES_OF, &args![actor]).u32();
+    let changes = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_f220,
+        crate::forms::component_queries::inventory_changes_get_inventory_changes(
+            e,
+            crate::word_as(actor)
+        )
+    );
     engine_core::typed_call!(crate::forms::FAMILY, 0x004b_ffe0, crate::forms::actor_inventory::equip_item(e, crate::word_as(changes), crate::word_as(form), crate::word_as(count), crate::word_as(actor), crate::word_as(list), crate::word_as(0u32), crate::word_as(flag)); registers changes, form, count, actor, list, 0u32, flag);
     if e.vcall(actor, 0x218, &[]).bool() && !is_player && form_type(e, form) != WEAPON {
         let data = e.vcall(actor, 0x1e8, &[]).u32();

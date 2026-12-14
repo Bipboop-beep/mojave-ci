@@ -415,7 +415,7 @@ pub fn bhk_ragdoll_controller_reset_pose(
         );
     });
     if (mode != LIMIT) && (mode != 0) {
-        e.call(0x00c6_a350, &args![world, mode, 1u32, 0u32, 1u32]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c6_a350, crate::havok::display_streams::bhk_world_set_motion(e, crate::word_as(world), crate::word_as(mode), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(1u32)); words world, mode, 1u32, 0u32, 1u32);
     }
     if (flag & MASK) != 0 {
         engine_core::typed_call!(
@@ -1044,9 +1044,19 @@ pub fn hkdebugdisplay_invoke_qs_transform_from_transform(
                 crate::word_as(transform)
             )
         );
-        e.call(
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
             0x00c9_8780,
-            &engine_core::args![this, local, from, to, colour, id_a, id_b],
+            crate::havok::world_shapes::hkdebugdisplay_invoke_transform_point(
+                e,
+                crate::word_as(this),
+                crate::word_as(local),
+                crate::word_as(from),
+                crate::word_as(to),
+                crate::word_as(colour),
+                crate::word_as(id_a),
+                crate::word_as(id_b)
+            )
         );
     });
 }
@@ -1068,7 +1078,16 @@ pub fn hkdebugdisplay_invoke_transform_point(
     const VALUE: u32 = 0xf;
     e.with_stack(FRAME_BYTES, |e, block| {
         let local = (block.addr() + FIELD_F) & (!VALUE);
-        e.call(0x00c7_f7a0, &args![local, transform, point]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c7_f7a0,
+            crate::havok::vector_geometry::rotate_scaled_vector(
+                e,
+                crate::word_as(local),
+                crate::word_as(transform),
+                crate::word_as(point)
+            )
+        );
         e.call(
             0x00c9_8b60,
             &args![
@@ -2118,7 +2137,7 @@ pub fn hkp_havok_snapshot_save(
             0x00d4_c220,
             crate::havok::lifecycle::hkpphysicsdata_construct(e, crate::word_as(data))
         );
-        e.call(0x00d4_c2d0, &engine_core::args![data, source, extra]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00d4_c2d0, crate::havok::collision_agents::hkpphysicsdata_install_table_and_call(e, crate::word_as(data), crate::word_as(source), crate::word_as(extra)); words data, source, extra);
         let status = e
             .call(
                 0x00cc_0d30,
@@ -2155,7 +2174,15 @@ pub fn hk_fixed_constraint_cinfo_fix(e: &mut Engine, this: Ptr, transform: u32) 
         let second = frame + FIELD_64;
         e.vcall(holder, SLOT, &args![]);
         let data = e.mem.u32(holder + FIELD_4);
-        e.call(0x00d5_1720, &engine_core::args![kit, data]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d5_1720,
+            crate::havok::collision_agents::hkp_constraint_construction_kit_begin(
+                e,
+                crate::word_as(kit),
+                crate::word_as(data)
+            )
+        );
         let body_a = e.mem.u32(holder + FIELD_C);
         let body_b = e.mem.u32(holder + FIELD_10);
         engine_core::typed_call!(
@@ -2184,8 +2211,16 @@ pub fn hk_fixed_constraint_cinfo_fix(e: &mut Engine, this: Ptr, transform: u32) 
         e.mem.set_u32(holder + FIELD_14, answer);
         let answer = e.call(0x00d5_1d40, &args![kit, second]).u32();
         e.mem.set_u32(holder + FIELD_18, answer);
-        e.call(0x00d5_1bc0, &engine_core::args![kit]);
-        e.call(0x00d5_1f90, &engine_core::args![kit]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d5_1bc0,
+            crate::havok::constraint_context::update_argument_2(e, crate::word_as(kit))
+        );
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d5_1f90,
+            crate::havok::constraint_context::update_argument_4(e, crate::word_as(kit))
+        );
         let float = engine_core::x87::x87_quiet_bits(e.mem.u32(KIT_FLOAT));
         e.call(0x00d5_2ae0, &args![kit, float]);
         engine_core::typed_call!(

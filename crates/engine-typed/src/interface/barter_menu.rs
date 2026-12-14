@@ -774,22 +774,14 @@ const GET_BARTER_MULTIPLIERS: u32 = 0x0064_9050;
 const MANAGER_PLAY_MENU_SOUND: u32 = 0x0071_7280;
 const CONSOLE_PRINT: u32 = 0x0070_3c00;
 const SHOW_MESSAGE_BOX: u32 = 0x0070_3e80;
-const INVENTORY_GET_GOLD_AMOUNT: u32 = 0x004c_b320;
 /// `_snprintf`-like formatter (`00406d00`, cdecl, variadic) and copier (`00406d30`,
 /// cdecl, three words).
 const FORMAT_TEXT: u32 = 0x0040_6d00;
-/// `InventoryChanges::GetInventoryChanges` (`004bf220`, cdecl),
-/// `InventoryChanges::GetItemGroup` (`004d4b00`, `RET 8`).
-const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 const GET_ITEM_GROUP: u32 = 0x004d_4b00;
-const ITEM_CHANGE_CONSTRUCT: u32 = 0x004b_c550;
-const ITEM_GET_VALUE: u32 = 0x004b_d400;
 /// `005ae3d0` (`thiscall`, `RET 4`): adds the word at the given address to a list.
 const LOCAL_LIST_ADD: u32 = 0x005a_e3d0;
 /// `007d6e90` (`thiscall`): the list's highlighted tile.
 const LIST_HIGHLIGHTED: u32 = 0x007d_6e90;
-/// `ItemChange::GetIconOne` (`004be200`, `thiscall`, `RET 8`) on the clicked item.
-const ITEM_DESCRIPTION: u32 = 0x004b_e200;
 /// `TESBipedModelForm::GetFormAsBipedModel` (`00480db0`, cdecl) and `GetPlayable`
 /// (`00480d90`).
 const AS_BIPED_MODEL: u32 = 0x0048_0db0;
@@ -797,12 +789,7 @@ const AS_BIPED_MODEL: u32 = 0x0048_0db0;
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const CAST_SOURCE_TYPE: u32 = 0x0118_3108;
 const CAST_TARGET_TYPE: u32 = 0x0118_3158;
-/// `TESValueForm::GetFormValue` (`0048e8a0`, cdecl) and `BGSEquipType::GetEquipType`
-/// (`00479430`, cdecl).
-const GET_FORM_VALUE: u32 = 0x0048_e8a0;
 const REFERENCE_DESTRUCT: u32 = 0x0055_a430;
-/// `00905330` (`thiscall`, `RET 4`) on the item's extra list: removes an entry.
-const EXTRA_REMOVE: u32 = 0x0090_5330;
 /// `BGSEntryPoint::HandleEntryPoint` (`005e58f0`, cdecl, variadic).
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
 const ROUND_PAIR: u32 = 0x004b_d510;
@@ -812,9 +799,6 @@ const WHEEL_DIRECTION: u32 = 0x0070_ec70;
 /// instances share; `RET 4`: the address of an item word).
 /// `00406ce0` (cdecl, a `float`, `ST0`).
 const ROUND_VALUE: u32 = 0x0040_6ce0;
-/// `00905820` (`thiscall` on a `BSSimpleList`, `RET 4`: the address of an item word):
-/// adds the item.
-const LIST_APPEND: u32 = 0x0090_5820;
 /// `"%d"` (`01020764`).
 const INTEGER_FORMAT: u32 = 0x0102_0764;
 /// The amount's alphas: 64.0 (`0101e6ec`) and 255.0 (`01023cd8`).
@@ -831,11 +815,6 @@ const SECURITY_COOKIE: u32 = 0x011c_16bc;
 /// `Script::SetActionFlag` (`005ac750`, cdecl, three words).
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
 /// `TESDataHandler::RemoveItemBarterContainer` (`0046f640`, `RET 0xc`).
-/// The `ItemChange` destructor (`004bc5f0`).
-const ITEM_CHANGE_DESTRUCT: u32 = 0x004b_c5f0;
-/// `InventoryChanges::RemoveGold` (`004cb4b0`, `RET 0xc`) and
-/// `InventoryChanges::GetObjectCount` (`004c8f30`, `RET 4`).
-const INVENTORY_REMOVE_GOLD: u32 = 0x004c_b4b0;
 /// `"ITMBottlecapsUp"` (`0107087c`) and `"ITMBottlecapsDown"` (`01070868`).
 const CAPS_UP_SOUND: u32 = 0x0107_087c;
 const CAPS_DOWN_SOUND: u32 = 0x0107_0868;
@@ -1564,7 +1543,14 @@ pub fn barter_menu_update_caps_labels(e: &mut Engine, this: Ptr<BarterMenu>) {
         0x0074_0960,
         crate::interface::caravan_menu::fn_00740960(e, crate::word_as(handler))
     );
-    let caps = e.call(INVENTORY_GET_GOLD_AMOUNT, &args![container]).i32();
+    let caps = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004c_b320,
+        crate::forms::inventory_stacks::inventory_changes_get_gold_amount(
+            e,
+            crate::word_as(container)
+        )
+    );
     e.set(this, BarterMenu::iVendorCaps, caps);
     // The frame below `EBP`: the buffer is at `EBP - 0x48`.
     e.with_stack(0x48, |e, frame| {
@@ -1696,8 +1682,17 @@ fn readd_transaction_items(
                 let count = item_count(e, item);
                 let item = node_item(e, node);
                 let object = item_object(e, item);
-                e.call(ITEM_CHANGE_CONSTRUCT, &args![block, object, count])
-                    .u32()
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x004b_c550,
+                    crate::forms::component_queries::item_change_item_change(
+                        e,
+                        crate::word_as(block),
+                        crate::word_as(object),
+                        crate::word_as(count)
+                    )
+                )
+                .addr()
             } else {
                 0
             };
@@ -1767,7 +1762,14 @@ pub fn fn_0072dc30(e: &mut Engine, this: Ptr<BarterMenu>, form: u32) {
             let group = group.addr();
             super::menu_manager::empty_list(e, group);
             let player = e.global::<u32>(PLAYER);
-            let inventory = e.call(GET_INVENTORY_CHANGES, &args![player]).u32();
+            let inventory = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_f220,
+                crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                    e,
+                    crate::word_as(player)
+                )
+            );
             let handler = e.global::<u32>(DATA_HANDLER);
             let container = typed_call!(
                 crate::interface::FAMILY,
@@ -2006,7 +2008,17 @@ pub fn barter_menu_do_enter(e: &mut Engine, this: Ptr<BarterMenu>, id: i32, tile
                 )
             );
             let item = e.global::<u32>(BARTER_CURRENT_ITEM);
-            let text = e.call(ITEM_DESCRIPTION, &args![item, 0u32, 1u32]).u32();
+            let text = typed_call!(
+                crate::forms::FAMILY,
+                0x004b_e200,
+                crate::forms::component_queries::item_change_get_icon_one(
+                    e,
+                    crate::word_as(item),
+                    0u32
+                );
+                words item, 0u32;
+                unused 1u32
+            );
             let description = barter_tile(e, this, 0x14);
             set_string(e, description, 0xfcc, text);
             let description = barter_tile(e, this, 0x14);
@@ -2176,7 +2188,16 @@ pub fn barter_menu_vendor_first_pass_filter_func(e: &mut Engine, item: u32) -> b
             0x28 | 0x29 => filtered = vendor_refuses(e, vendor, 1),
             0x2e => filtered = true,
             0x31 => {
-                filtered = if object != 0 && e.call(GET_FORM_VALUE, &args![object]).i32() > 0 {
+                filtered = if object != 0
+                    && engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0048_e8a0,
+                        crate::forms::inventory_updates::tes_value_form_get_form_value(
+                            e,
+                            crate::word_as(object)
+                        )
+                    ) > 0
+                {
                     vendor_refuses(e, vendor, 0x400)
                 } else {
                     true
@@ -2370,7 +2391,15 @@ pub fn barter_menu_remove_stolen_items(e: &mut Engine, _unused_1: u32, item: u32
             );
             let slot = node;
             let extras = word_at_0(e, item);
-            e.call(EXTRA_REMOVE, &args![extras, slot]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5330,
+                crate::ai::combat_behavior::remove_list_item_by_pointer(
+                    e,
+                    crate::word_as(extras),
+                    crate::word_as(slot)
+                )
+            );
             node = next_node(e, node);
         }
         typed_call!(
@@ -2466,7 +2495,11 @@ fn sort_side_value(e: &mut Engine, item: u32, value: u32, multiplier: u32, buyin
 
 // Typed from 0072ed00
 pub fn barter_menu_get_sort_value(e: &mut Engine, tile: u32, item: u32) -> f32 {
-    let value = e.call(ITEM_GET_VALUE, &args![item]).f64();
+    let value = f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_d400,
+        crate::forms::inventory_updates::item_change_get_item_value(e, crate::word_as(item))
+    ));
     let value = x87_store32(value);
     let original = x87_quiet_bits(value);
     let me = barter_menu(e).addr();
@@ -3116,8 +3149,17 @@ pub fn barter_menu_add_transact_item(e: &mut Engine, this: Ptr<BarterMenu>, coun
         let change = if block != 0 {
             let item = e.global::<u32>(BARTER_CURRENT_ITEM);
             let object = item_object(e, item);
-            e.call(ITEM_CHANGE_CONSTRUCT, &args![block, object, count])
-                .u32()
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_c550,
+                crate::forms::component_queries::item_change_item_change(
+                    e,
+                    crate::word_as(block),
+                    crate::word_as(object),
+                    crate::word_as(count)
+                )
+            )
+            .addr()
         } else {
             0
         };
@@ -3127,7 +3169,15 @@ pub fn barter_menu_add_transact_item(e: &mut Engine, this: Ptr<BarterMenu>, coun
             let extras = word_at_0(e, change);
             e.call(LOCAL_LIST_ADD, &args![extras, extra_local]);
         }
-        e.call(LIST_APPEND, &args![list, entry_local]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5820,
+            crate::ai::actor_state::highprocess_update_operator_new(
+                e,
+                crate::word_as(list),
+                crate::word_as(entry_local)
+            )
+        );
     });
 }
 
@@ -3150,7 +3200,15 @@ pub fn barter_menu_remove_transact_item(e: &mut Engine, this: Ptr<BarterMenu>, c
     // The frame below `EBP`: the entry at `EBP - 0xc`.
     e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), entry);
-        e.call(EXTRA_REMOVE, &args![list, local]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5330,
+            crate::ai::combat_behavior::remove_list_item_by_pointer(
+                e,
+                crate::word_as(list),
+                crate::word_as(local)
+            )
+        );
         let entry = e.mem.u32(local.addr());
         if entry != 0 {
             typed_call!(
@@ -3364,8 +3422,24 @@ fn complete_transaction_body(e: &mut Engine, this: Ptr<BarterMenu>, base: u32) {
                 0x0048_39c0,
                 crate::forms::tesform::form_by_id(e, 0xfu32)
             );
-            e.call(ITEM_CHANGE_CONSTRUCT, &args![change, caps, 0u32]);
-            let inventory = e.call(GET_INVENTORY_CHANGES, &args![buyer]).u32();
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_c550,
+                crate::forms::component_queries::item_change_item_change(
+                    e,
+                    crate::word_as(change),
+                    crate::word_as(caps),
+                    crate::word_as(0u32)
+                )
+            );
+            let inventory = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_f220,
+                crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                    e,
+                    crate::word_as(buyer)
+                )
+            );
             if inventory != 0 {
                 let vendor = e.get(this, BarterMenu::pVendorRef);
                 let vendor_caps = e.get(this, BarterMenu::iVendorCaps);
@@ -3380,16 +3454,34 @@ fn complete_transaction_body(e: &mut Engine, this: Ptr<BarterMenu>, base: u32) {
                 engine_core::typed_call!(crate::forms::FAMILY, 0x0046_f640, crate::forms::plugin_loading::remove_item_barter_container(e, crate::word_as(handler), crate::word_as(change), crate::word_as(bounded), crate::word_as(vendor)); registers handler, change, bounded, vendor);
             }
             play_transaction_sound(e, CAPS_UP_SOUND);
-            e.call(ITEM_CHANGE_DESTRUCT, &args![change]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_c5f0,
+                crate::forms::inventory_stacks::release_extra_list(e, crate::word_as(change))
+            );
         });
     } else if amount < zero {
         let player = e.global::<u32>(PLAYER);
-        let inventory = e.call(GET_INVENTORY_CHANGES, &args![player]).u32();
+        let inventory = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_f220,
+            crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                e,
+                crate::word_as(player)
+            )
+        );
         if inventory != 0 {
             let player = e.global::<u32>(PLAYER);
-            e.call(
-                INVENTORY_REMOVE_GOLD,
-                &args![inventory, player, whole.wrapping_neg(), buyer],
+            typed_call!(
+                crate::forms::FAMILY,
+                0x004c_b4b0,
+                crate::forms::component_queries::inventory_changes_remove_gold(
+                    e,
+                    crate::word_as(inventory),
+                    crate::word_as(player),
+                    crate::word_as(whole.wrapping_neg()),
+                    crate::word_as(buyer)
+                )
             );
         }
         play_transaction_sound(e, CAPS_DOWN_SOUND);
@@ -3409,7 +3501,14 @@ fn complete_transaction_body(e: &mut Engine, this: Ptr<BarterMenu>, base: u32) {
     if weapon != 0 {
         let object = item_object(e, weapon);
         let player = e.global::<u32>(PLAYER);
-        let inventory = e.call(GET_INVENTORY_CHANGES, &args![player]).u32();
+        let inventory = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_f220,
+            crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                e,
+                crate::word_as(player)
+            )
+        );
         if engine_core::abi::RetVal::into_ret(typed_call!(
             crate::dispatch::FAMILY,
             0x004c_8f30,
@@ -3669,7 +3768,15 @@ fn page_step(e: &mut Engine, this: Ptr<ListBox>, up: bool) -> i32 {
         )
     ));
     let step = x87_store32(x87_div(numerator, delta));
-    let rounded = e.call(ROUND_PAIR, &args![step, x87_store32(1.0)]).f64();
+    let rounded = f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_d510,
+        crate::forms::inventory_stacks::round_to_multiple(
+            e,
+            crate::word_as(step),
+            crate::word_as(x87_store32(1.0))
+        )
+    ));
     engine_core::abi::RetVal::into_ret(typed_call!(
         crate::crt::FAMILY,
         0x00ec_62c0,

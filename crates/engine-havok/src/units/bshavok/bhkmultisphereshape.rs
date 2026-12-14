@@ -446,7 +446,7 @@ pub fn bhk_multi_sphere_shape_create_cinfo(e: &mut Engine, this: Ptr, created: P
         let has_shape = e.mem.u32(me + 8) != 0;
         e.mem.set_u32(me + 0xc, block);
         if has_shape {
-            bhk_multi_sphere_shape_copy_cinfo(e, this, block);
+            e.inline_helper().call(0x00cb_7c60, &args![this, block]);
         }
     }
     let info = e.mem.u32(me + 0xc);

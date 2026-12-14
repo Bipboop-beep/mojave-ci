@@ -2353,6 +2353,7 @@ fn atmosphere_update_sets_the_fog_and_the_camera() {
         words.extend(case.words().into_iter().skip(1));
         words
     })
+    .goes_by_address(&[0x0057_b0a0])
     .run()
     .assert_same();
 }
@@ -2972,6 +2973,7 @@ fn precipitation_load_queues_an_accepted_model() {
     .family(&SKY)
     .goes_by_address(&[0x0055_9450])
     .goes_by_address(&[0x0048_cee0])
+    .goes_by_address(&[0x0044_4040])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let scenario = case.word(0);
@@ -3416,6 +3418,7 @@ fn sun_initialize_builds_the_quads_the_light_and_the_pick() {
             vec![this, parent]
         })
         .goes_by_address(&[0x00aa_1070])
+        .goes_by_address(&[0x0051_cf00])
         .run()
         .assert_same();
 }
@@ -3793,6 +3796,7 @@ fn precipitation_child_builder_quads_with_a_box_emitter() {
     })
     .goes_by_address(&[0x0043_9410])
     .goes_by_address(&[0x0052_4c40])
+    .goes_by_address(&[0x004d_7d70])
     .run()
     .assert_same();
 }
@@ -3841,6 +3845,7 @@ fn precipitation_child_builder_model_with_a_sphere_emitter() {
     })
     .goes_by_address(&[0x0043_9410])
     .goes_by_address(&[0x0052_4c40])
+    .goes_by_address(&[0x004d_7d70])
     .run()
     .assert_same();
 }
@@ -3863,6 +3868,7 @@ fn precipitation_child_builder_cylinder_and_mesh_emitters() {
     })
     .goes_by_address(&[0x0043_9410])
     .goes_by_address(&[0x0052_4c40])
+    .goes_by_address(&[0x004d_7d70])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3891,6 +3897,7 @@ fn precipitation_child_builder_cylinder_and_mesh_emitters() {
         build_child(e, &scene, case.word(0))
     })
     .goes_by_address(&[0x0043_9410])
+    .goes_by_address(&[0x004d_7d70])
     .run()
     .assert_same();
 }
@@ -3933,6 +3940,7 @@ fn precipitation_child_builder_without_an_emitter_or_shape() {
         e.register(BUILD_DELETING_SLOT, |_, _| Ret::default());
         build_child(e, &scene, case.word(0))
     })
+    .goes_by_address(&[0x004d_7d70])
     .run()
     .assert_same();
 }

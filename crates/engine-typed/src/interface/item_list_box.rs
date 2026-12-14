@@ -85,7 +85,6 @@ const TILE_GET_MENU: u32 = 0x00a0_3c90;
 const RENDER_TEMPLATE: u32 = 0x00a1_ddb0;
 /// The allocator (cdecl: size).
 const ALLOCATE: u32 = 0x0040_1000;
-const LIST_APPEND: u32 = 0x0090_5820;
 /// The local list's append of the word at an address, its remove-all and destructor (thiscall).
 const LOCAL_APPEND: u32 = 0x005a_e3d0;
 /// `InterfaceManager::SetCurrentFocusTarget` (thiscall: tile, trait, 1).
@@ -100,7 +99,6 @@ const SET_FOCUS_TARGET: u32 = 0x0071_5860;
 const INVENTORY_WALK: u32 = 0x0057_5510;
 const ITERATOR_DELETE: u32 = 0x004b_f630;
 const ITEM_HAS_MODS: u32 = 0x004b_d820;
-const ITEM_COPY: u32 = 0x004b_c810;
 const STRING_LENGTH: u32 = 0x0044_a670;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const MODDED_SUFFIX: u32 = 0x0103_45e8;
@@ -265,7 +263,15 @@ pub fn list_box_add_item(
         let item = allocate_item(e, tile, data);
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), item);
-            e.call(LIST_APPEND, &args![list, slot]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5820,
+                crate::ai::actor_state::highprocess_update_operator_new(
+                    e,
+                    crate::word_as(list),
+                    crate::word_as(slot)
+                )
+            );
         });
         if flag(e, this, 0) {
             e.call(INIT_TILE_POSITION, &args![this, tile]);
@@ -827,7 +833,15 @@ pub fn fn_00719ef0(
                                 )
                                 .addr()
                             };
-                            e.call(ITEM_COPY, &args![copy, item]);
+                            engine_core::typed_call!(
+                                crate::forms::FAMILY,
+                                0x004b_c810,
+                                crate::forms::inventory_stacks::share_extra_lists(
+                                    e,
+                                    crate::word_as(copy),
+                                    crate::word_as(item)
+                                )
+                            );
                             item = copy;
                             e.mem.set_u32(item.wrapping_add(ITEM_COUNT), 1);
                         } else if count > 1 {

@@ -140,7 +140,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x00e6_b8f0, answer_at::<0x618>);
     e.register(0x00a9_0180, answer_at::<0x61c>);
     e.register(0x00ba_3aa0, answer_at::<0x620>);
-    e.register(0x00b5_7ea0, answer_at::<0x624>);
     e.register(0x0053_7d60, answer_at::<0x62c>);
     e.register(0x00e7_6660, answer_at::<0x630>);
     e.register(0x00e6_9b40, answer_at::<0x634>);
@@ -172,12 +171,9 @@ fn stand_ins(e: &mut Engine) {
         }
         ret(a[0])
     });
-    // The allocators: a fresh block (00aa10b0, 00aa13e0 and 00aa1070 through the Gamebryo heap;
-    // 00aa3e40 on the manager) and the frees (00aa10f0, 00aa1110, 00aa4060), each marked.
-    e.register(0x00aa_10b0, |e, a| {
-        mark(e, a);
-        ret(e.mem.alloc(a[0].clamp(4, 0x4000)))
-    });
+    // The allocators: a fresh block (the native 00aa1070, 00aa10b0 and 00aa13e0 through the
+    // Gamebryo heap; 00aa3e40 on the manager) and the frees (00aa4060, and the Gamebryo heap's,
+    // which the native 00aa10f0 and 00aa1110 reach), each marked.
     gamebryo_heap(
         e,
         |e, a| {
@@ -185,19 +181,16 @@ fn stand_ins(e: &mut Engine) {
             mark(e, &[size]);
             ret(e.mem.alloc(size.clamp(4, 0x4000)))
         },
-        |_, _| ret(0),
+        |e, a| {
+            mark(e, a);
+            ret(0)
+        },
     );
     e.register(0x00aa_3e40, |e, a| {
         mark(e, a);
         ret(e.mem.alloc(a[1].clamp(4, 0x4000)))
     });
-    for addr in [
-        0x00aa_10f0u32,
-        0x00aa_1110,
-        0x00aa_4060,
-        0x00fd_f05c,
-        0x00fd_f100,
-    ] {
+    for addr in [0x00aa_4060u32, 0x00fd_f05c, 0x00fd_f100] {
         e.register(addr, |e, a| {
             mark(e, a);
             ret(0)
@@ -258,7 +251,8 @@ fn stand_ins(e: &mut Engine) {
 }
 
 /// The dispatch family's functions the draw, render and shader families' typed code calls: `compose`,
-/// `invert_non_uniform`, `inverse_4x4`, `normalize`, the RTTI cast, the two immediate renders and the node pool's lock.
+/// `invert_non_uniform`, `inverse_4x4`, `normalize`, the RTTI cast, the two immediate renders, the node pool's lock
+/// and NiAlloc's allocate and free (`00aa10b0`, `00aa1110`).
 const DISPATCH_CALLED: &[u32] = &[
     0x0062_c250,
     0x004b_4880,
@@ -268,6 +262,8 @@ const DISPATCH_CALLED: &[u32] = &[
     0x00a8_0610,
     0x00a7_1d70,
     0x0040_fbf0,
+    0x00aa_10b0,
+    0x00aa_1110,
 ];
 
 trait Common {
@@ -1573,7 +1569,48 @@ fn chip_world(e: &mut Engine, real: bool) -> (u32, u32) {
     set(e, group + 0x30, records);
     set(e, group + 0x40, chip_array);
     e.mem.set_u16(group + 0x34, 2);
+    // The group's record and chip maps (+0xc, +0x1c), which the native `SetAt` (00b57ea0) fills.
+    map_at(e, group + 0xc);
+    map_at(e, group + 0x1c);
     (data, group)
+}
+
+/// A `NiTMap` of one bucket at `map` (its table at +8, its count at +0xc), whose vtable's hash (+4)
+/// answers bucket 0, key test (+8) answers whether the keys are equal, value set (+0xc) stores the key
+/// and the value at +4 and +8 of the node, and new node (+0x14) answers a fresh node; each marked.
+fn map_at(e: &mut Engine, map: u32) {
+    const HASH: u32 = 0x00ff_3050;
+    const KEY_TEST: u32 = 0x00ff_3054;
+    const VALUE_SET: u32 = 0x00ff_3058;
+    const NEW_NODE: u32 = 0x00ff_305c;
+    const NODE_BYTES: u32 = 0xc;
+    let vt = e.mem.alloc(0x18);
+    set(e, vt + 4, HASH);
+    set(e, vt + 8, KEY_TEST);
+    set(e, vt + 0xc, VALUE_SET);
+    set(e, vt + 0x14, NEW_NODE);
+    set(e, map, vt);
+    set(e, map + 4, 1);
+    let table = e.mem.alloc(4);
+    set(e, map + 8, table);
+    e.register(HASH, |e, a| {
+        mark(e, a);
+        ret(0)
+    });
+    e.register(KEY_TEST, |e, a| {
+        mark(e, a);
+        ret(u32::from(a[1] == a[2]))
+    });
+    e.register(VALUE_SET, |e, a| {
+        mark(e, a);
+        set(e, a[1] + 4, a[2]);
+        set(e, a[1] + 8, a[3]);
+        ret(0)
+    });
+    e.register(NEW_NODE, |e, a| {
+        mark(e, a);
+        ret(e.mem.alloc(NODE_BYTES))
+    });
 }
 
 /// `create_chip` (`00e95550`): one stream (key from the data or from the stride; the record found,

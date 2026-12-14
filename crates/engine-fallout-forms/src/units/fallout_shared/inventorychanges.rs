@@ -739,7 +739,9 @@ fn new_item_change(e: &mut Engine, form: u32, number: u32) -> u32 {
     if item == 0 {
         return 0;
     }
-    item_change_item_change(e, Ptr::new(item), Ptr::new(form), number as i32).addr()
+    e.inline_helper()
+        .call(0x004b_c550, &args![item, form, number])
+        .u32()
 }
 
 /// `delete item` of an `ItemChange` through `004459e0(item, 1)`, nothing for
@@ -1185,8 +1187,14 @@ pub fn item_change_get_item_health(e: &mut Engine, this: Ptr<ItemChange>, as_per
         .u32();
     let mut base_health = e.vcall(health_form, 0x10, &args![]).i32();
     if weapon != 0 {
-        let mod_active = item_change_has_mod_effect_active_ov2(e, this, MOD_EFFECT_HEALTH as u8);
-        base_health = tes_object_weap_get_form_health(e, Ptr::new(weapon), mod_active as u8);
+        let mod_active = e
+            .inline_helper()
+            .call(0x004b_da70, &args![this, MOD_EFFECT_HEALTH as u8])
+            .bool();
+        base_health = e
+            .inline_helper()
+            .call(0x004b_cf00, &args![weapon, mod_active as u8])
+            .i32();
     }
     let extra = first_item(e, this);
     if extra != 0 {
@@ -1217,7 +1225,10 @@ pub fn tes_object_weap_get_form_health(e: &mut Engine, this: Ptr, with_mods: u8)
     // TESHealthForm sub-object at +0x94, TESHealthForm::iHealth (Xbox PDB).
     let health_form = this.addr() + WEAPON_HEALTH_FORM;
     if with_mods != 0 {
-        let bonus = tes_object_weap_get_mod_effect_value(e, this, MOD_EFFECT_HEALTH, 0);
+        let bonus = e
+            .inline_helper()
+            .call(0x004b_cf60, &args![this, MOD_EFFECT_HEALTH, 0u8])
+            .f32();
         let health = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, health_form));
         let total = health as f64 + bonus as f64;
         float_to_int(e, total)
@@ -1287,7 +1298,10 @@ pub fn item_change_set_item_health(
         )
         .u32();
     let form_health = e.call(GET_FORM_HEALTH, &args![form]).i32();
-    let current = item_change_get_item_health(e, this, false);
+    let current = e
+        .inline_helper()
+        .call(0x004b_cdb0, &args![this, false])
+        .f32();
     let current = float_to_int(e, current as f64);
     // InventoryChanges::pRef (Xbox PDB) +4.
     let owner = typed_call!(
@@ -1399,7 +1413,10 @@ pub fn fn_004bd350(e: &mut Engine, this: Ptr<ItemChange>) -> f32 {
 /// mod object whose slot bit (1, 2, 4) is set in `GetModSlots`, rounded
 /// with `fn_004bd510(price, 0.1)`.
 pub fn item_change_get_item_value(e: &mut Engine, this: Ptr<ItemChange>) -> f32 {
-    let health = item_change_get_item_health(e, this, true);
+    let health = e
+        .inline_helper()
+        .call(0x004b_cdb0, &args![this, true])
+        .f32();
     let form = container_object(e, this);
     let value = e.call(GET_FORM_VALUE, &args![form]).i32();
     let mut price = e.call(CALC_ITEM_PRICE, &args![value as f32, health]).f32();
@@ -1417,11 +1434,14 @@ pub fn item_change_get_item_value(e: &mut Engine, this: Ptr<ItemChange>) -> f32 
         )
         .u32();
     if weapon != 0 {
-        let slots = item_change_get_mod_slots(e, this) as u32;
+        let slots = e.inline_helper().call(0x004b_d820, &args![this]).u8() as u32;
         if slots != 0 {
             for bit in [1u32, 2, 4] {
                 if slots & bit != 0 {
-                    let mod_object = fn_004bd570(e, Ptr::new(weapon), bit);
+                    let mod_object = e
+                        .inline_helper()
+                        .call(0x004b_d570, &args![Ptr::<()>::new(weapon), bit])
+                        .u32();
                     let word = typed_call!(
                         leaf::FAMILY,
                         0x0072_6070,
@@ -1435,7 +1455,9 @@ pub fn item_change_get_item_value(e: &mut Engine, this: Ptr<ItemChange>) -> f32 
         }
     }
     let step: f32 = e.global(PRICE_STEP);
-    fn_004bd510(e, price, step)
+    e.inline_helper()
+        .call(0x004b_d510, &args![price, step])
+        .f32()
 }
 
 // Translated from 004bd510 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1580,9 +1602,15 @@ pub fn item_change_has_mod_effect_active(
     for slot_bit in [1u32, 2, 4] {
         if e.call(EXTRA_GET_WEAPON_MOD_SLOT_ACTIVE, &args![extra, slot_bit])
             .bool()
-            && fn_004bd880(e, Ptr::new(weapon), slot_bit) == effect as u32
+            && e.inline_helper()
+                .call(0x004b_d880, &args![weapon, slot_bit])
+                .u32()
+                == effect as u32
         {
-            let value = fn_004bd9d0(e, Ptr::new(weapon), slot_bit, 0);
+            let value = e
+                .inline_helper()
+                .call(0x004b_d9d0, &args![weapon, slot_bit, 0u32])
+                .f32();
             e.mem.set_f32(value_out.addr(), value);
             return true;
         }
@@ -1632,7 +1660,7 @@ pub fn item_change_has_mod_effect_active_ov2(
     for slot_bit in [1u32, 2, 4] {
         if e.call(EXTRA_GET_WEAPON_MOD_SLOT_ACTIVE, &args![extra, slot_bit])
             .bool()
-            && fn_004bd880(e, Ptr::new(weapon), slot_bit) == effect as u32
+            && e.call(0x004bd880, &args![weapon, slot_bit]).u32() == effect as u32
         {
             return true;
         }
@@ -1771,7 +1799,10 @@ pub fn item_change_get_modified_attack_damage(
     let form = container_object(e, this);
     let form_type = e.call(FORM_TYPE, &args![form]).u32();
     if form_type == 0x28 {
-        let health = item_change_get_item_health(e, this, false);
+        let health = e
+            .inline_helper()
+            .call(0x004b_cdb0, &args![this, false])
+            .f32();
         let base = e.call(GET_FORM_HEALTH, &args![form]).u32();
         let ratio = (health as f64 / base as f64) as f32;
         e.call(
@@ -1800,7 +1831,10 @@ pub fn fn_004bdf90(e: &mut Engine, this: Ptr<ItemChange>, _unused_1: u32) -> f32
         let ratio = if form_health == 0.0 {
             0.0f32
         } else {
-            let health = item_change_get_item_health(e, this, false);
+            let health = e
+                .inline_helper()
+                .call(0x004b_cdb0, &args![this, false])
+                .f32();
             (health as f64 / form_health as f64) as f32
         };
         let rating = e.call(ARMOR_RATING_FLOAT, &args![form]).f32();
@@ -1844,7 +1878,10 @@ pub fn fn_004be0b0(e: &mut Engine, this: Ptr<ItemChange>, _unused_1: u32) -> f32
         let ratio = if form_health as f64 == zero {
             0.0f32
         } else {
-            let health = item_change_get_item_health(e, this, false);
+            let health = e
+                .inline_helper()
+                .call(0x004b_cdb0, &args![this, false])
+                .f32();
             (health as f64 / form_health as f64) as f32
         };
         let threshold = e
@@ -1885,7 +1922,7 @@ pub fn fn_004be1a0(e: &mut Engine, this: Ptr<ItemChange>) -> u32 {
 /// too the string object `011d33f0` as a `char *`.
 pub fn item_change_get_icon_one(e: &mut Engine, this: Ptr<ItemChange>, variant: u32) -> u32 {
     let mut icon = 0u32;
-    let owner = item_change_get_item_ownership(e, this);
+    let owner = e.inline_helper().call(0x004b_d740, &args![this]).u32();
     let form = container_object(e, this);
     let biped = e
         .call(
@@ -1968,7 +2005,10 @@ pub fn tes_object_weap_get_form_weight(e: &mut Engine, this: Ptr, with_mods: u8)
     if with_mods == 0 {
         return weight;
     }
-    let bonus = tes_object_weap_get_mod_effect_value(e, this, 4, 0);
+    let bonus = e
+        .inline_helper()
+        .call(0x004b_cf60, &args![this, 4u32, 0u8])
+        .f32();
     (weight as f64 - bonus as f64) as f32
 }
 
@@ -2334,7 +2374,7 @@ pub fn item_change_load_game_ov2(e: &mut Engine, this: Ptr<ItemChange>, buffer: 
     e.set(this, ItemChange::pContainerObj, Ptr::new(cast));
     let number = this.addr() + 4;
     e.call(LOAD_BUFFER_LOAD_DATA, &args![buffer, number, 4u32]);
-    item_change_delete_all_extra(e, this);
+    e.call(0x004bc780, &args![this]);
     let lists = e.call(LOAD_BUFFER_LOAD_SIZED, &args![buffer]).u32();
     if lists != 0 {
         if list_head(e, this) == 0 {
@@ -2434,7 +2474,7 @@ pub fn fn_004bf150(e: &mut Engine, this: Ptr<InventoryChanges>) {
             break;
         }
         cursor = list_next(e, cursor);
-        item_change_delete_all_extra(e, Ptr::new(item));
+        e.call(0x004bc780, &args![item]);
         delete_item_change(e, item);
     }
     let list = e.get(this, InventoryChanges::pListofChanges).addr();
@@ -2470,7 +2510,9 @@ pub fn inventory_changes_get_inventory_changes(e: &mut Engine, reference: u32) -
             let created = if memory == 0 {
                 0
             } else {
-                inventory_changes_inventory_changes(e, Ptr::new(memory), Ptr::new(reference)).addr()
+                e.inline_helper()
+                    .call(0x004b_efb0, &args![memory, reference])
+                    .u32()
             };
             let extra_list = e.call(REFR_EXTRA_LIST, &args![reference]).u32();
             e.call(EXTRA_SET_CONTAINER_CHANGES, &args![extra_list, created]);
@@ -2690,11 +2732,15 @@ pub fn inventory_changes_set_hot_key_item(
             return;
         }
         let player = e.global::<u32>(PLAYER_GLOBAL);
-        if fn_004bfb30(e, player, hot_key) != 0 {
+        if e.inline_helper()
+            .call(0x004b_fb30, &args![player, hot_key])
+            .u32()
+            != 0
+        {
             e.inline_helper()
                 .call(0x004b_fb70, &engine_core::args![player, hot_key, 0u32]);
         }
-        inventory_changes_remove_hot_key_item(e, this, item, -1);
+        e.call(0x004bf330, &args![this, item, -1]);
         let form = container_object(e, item);
         let entry = inventory_changes_get_object_in_list(e, this, form, 1, 0);
         if entry != 0 {
@@ -3054,7 +3100,7 @@ pub fn fn_004bffe0(
                 .inline_helper()
                 .call(0x004b_c8f0, &args![entry, false])
                 .i32();
-            in_lists = counted + item_change_get_extra_total_default_count(e, Ptr::new(entry));
+            in_lists = counted + e.call(0x004bc980, &args![entry]).i32();
         }
         let mut free = total - in_lists;
         if entry != 0 && e.mem.u32(entry) != 0 {
@@ -3682,7 +3728,7 @@ pub fn fn_004c1520(
                 .inline_helper()
                 .call(0x004b_c8f0, &args![entry, false])
                 .i32();
-            in_lists = counted + item_change_get_extra_total_default_count(e, Ptr::new(entry));
+            in_lists = counted + e.call(0x004bc980, &args![entry]).i32();
         }
         let mut free = total - in_lists;
         if entry != 0 && e.mem.u32(entry) != 0 {
@@ -3931,12 +3977,10 @@ pub fn fn_004c1c90(
                     let list = reference_extra_list(e, reference);
                     if e.call(EXTRA_HAS_WEAPON_MODS, &args![list]).bool() {
                         let base = reference_base_form(e, reference);
-                        let bonus = tes_object_weap_get_mod_effect_value(
-                            e,
-                            Ptr::new(base),
-                            MOD_EFFECT_HEALTH,
-                            0,
-                        );
+                        let bonus = e
+                            .inline_helper()
+                            .call(0x004b_cf60, &args![base, MOD_EFFECT_HEALTH, 0u8])
+                            .f32();
                         health = truncate_to_low_word(health as f64 + bonus as f64);
                     }
                     let scaled =
@@ -4663,7 +4707,9 @@ pub fn fn_004c6d40(
         e.mem.set_u32(slot.addr(), 0);
         e.mem.set_u32(slot.addr() + 4, 0);
         while count > 0 {
-            let form = fn_004c6ba0(e, this, form_type, slot.addr() + 4);
+            let form = e
+                .call(0x004c6ba0, &args![this, form_type, slot.addr() + 4])
+                .u32();
             let mut taken = e.mem.u32(slot.addr() + 4) as i32;
             if taken > count {
                 taken = count;
@@ -4826,9 +4872,12 @@ fn drop_referenced_item(
         e.vcall(*result, 0x48, &args![0x400u32]);
     }
     let entry_form = e.mem.u32(entry + 8);
-    let placed = inventory_changes_drop_item_into_world(
-        e, this, actor, entry_form, count, *result, position, rotation,
-    );
+    let placed = e
+        .call(
+            0x004c6dd0,
+            &args![this, actor, entry_form, count, *result, position, rotation],
+        )
+        .u32();
     if keep_placed {
         *result = placed;
     }
@@ -5103,7 +5152,7 @@ pub fn fn_004c37d0(
             }
             if entry != 0 && !e.inline_helper().call(0x004b_ddd0, &args![entry, 0]).bool() {
                 let total = in_container.wrapping_add(entry_number(e, entry));
-                let defaults = item_change_get_extra_total_default_count(e, Ptr::new(entry));
+                let defaults = e.call(0x004bc980, &args![entry]).i32();
                 let listed = e
                     .inline_helper()
                     .call(0x004b_c8f0, &args![entry, false])
@@ -5366,13 +5415,7 @@ pub fn fn_004c37d0(
                                 };
                                 let key =
                                     e.call(EXTRA_GET_HOT_KEY, &args![extra_item]).u8() as i8 as i32;
-                                inventory_changes_set_hot_key_item(
-                                    e,
-                                    this,
-                                    Ptr::new(entry),
-                                    head_item,
-                                    key,
-                                );
+                                e.call(0x004bf800, &args![this, entry, head_item, key]);
                             }
                             extra_item = 0;
                             {
@@ -5409,9 +5452,15 @@ pub fn fn_004c37d0(
                                 || e.call(EXTRA_GET_REFERENCE_POINTER, &args![split]).u32() == 0
                             {
                                 let entry_form = e.mem.u32(entry + 8);
-                                result = inventory_changes_drop_item_into_world(
-                                    e, this, actor, entry_form, item_count, 0, position, rotation,
-                                );
+                                result = e
+                                    .call(
+                                        0x004c6dd0,
+                                        &args![
+                                            this, actor, entry_form, item_count, 0, position,
+                                            rotation
+                                        ],
+                                    )
+                                    .u32();
                                 e.vcall(result, 0x48, &args![0x400u32]);
                                 if split != 0
                                     && e.call(EXTRA_ITEMS_IN_LIST, &args![split]).u32() != 0
@@ -5498,7 +5547,7 @@ pub fn fn_004c37d0(
                                 && !e.call(IS_MENU_VISIBLE, &args![0x40bu32, 0u32]).bool()
                                 && !e.call(IS_MENU_VISIBLE, &args![0x422u32, 0u32]).bool()
                             {
-                                item_change_delete_all_extra(e, Ptr::new(temp));
+                                e.call(0x004bc780, &args![temp]);
                             }
                             delete_item_change(e, temp);
                             temp = 0;
@@ -5605,9 +5654,12 @@ pub fn fn_004c37d0(
                         }
                     }
                     if drop_flag != 0 {
-                        result = inventory_changes_drop_item_into_world(
-                            e, this, actor, form, taken, 0, position, rotation,
-                        );
+                        result = e
+                            .call(
+                                0x004c6dd0,
+                                &args![this, actor, form, taken, 0, position, rotation],
+                            )
+                            .u32();
                         after_drop_checks(e, actor, result);
                         delete_item_change(e, temp);
                         temp = 0;
@@ -5802,9 +5854,15 @@ pub fn fn_004c37d0(
                                         == 0
                                 {
                                     let entry_form = e.mem.u32(entry + 8);
-                                    result = inventory_changes_drop_item_into_world(
-                                        e, this, actor, entry_form, taken, 0, position, rotation,
-                                    );
+                                    result = e
+                                        .call(
+                                            0x004c6dd0,
+                                            &args![
+                                                this, actor, entry_form, taken, 0, position,
+                                                rotation
+                                            ],
+                                        )
+                                        .u32();
                                     after_drop_checks(e, actor, result);
                                     if dropped_extra != 0
                                         && e.call(EXTRA_ITEMS_IN_LIST, &args![dropped_extra]).u32()
@@ -5867,7 +5925,7 @@ pub fn fn_004c37d0(
                                 temp = 0;
                             } else {
                                 if delete_extras != 0 {
-                                    item_change_delete_all_extra(e, Ptr::new(temp));
+                                    e.call(0x004bc780, &args![temp]);
                                 }
                                 delete_item_change(e, temp);
                                 temp = 0;
@@ -5911,9 +5969,12 @@ pub fn fn_004c37d0(
                 return result;
             }
             if drop_flag != 0 {
-                result = inventory_changes_drop_item_into_world(
-                    e, this, actor, form, count, 0, position, rotation,
-                );
+                result = e
+                    .call(
+                        0x004c6dd0,
+                        &args![this, actor, form, count, 0, position, rotation],
+                    )
+                    .u32();
                 after_drop_checks(e, actor, result);
             } else if target != 0 {
                 let item_owner = removal_owner(e, actor);
@@ -5984,7 +6045,7 @@ pub fn fn_004c37d0(
                     && !e.call(IS_MENU_VISIBLE, &args![0x40bu32, 0u32]).bool()
                     && !e.call(IS_MENU_VISIBLE, &args![0x40bu32, 0u32]).bool()
                 {
-                    item_change_delete_all_extra(e, Ptr::new(entry));
+                    e.call(0x004bc780, &args![entry]);
                 }
                 let list = e.get(this, InventoryChanges::pListofChanges).addr();
                 list_call_with_item(e, LIST_REMOVE, list, entry);
@@ -6274,7 +6335,7 @@ pub fn fn_004c7400(
             }
         }
         if use_worn != 0 {
-            let worn = fn_004c8c10(e, this, 5, 0);
+            let worn = e.call(0x004c8c10, &args![this, 5, 0]).u32();
             if worn != 0 {
                 let list = e.mem.u32(worn);
                 let first = e.mem.u32(list);
@@ -6322,7 +6383,7 @@ pub fn fn_004c7400(
                     e.vcall(owner, 0x100, &args![]);
                     let (ammo, ammo_asked) = e.with_stack(4, |e, flag| {
                         e.mem.set_u8(flag.addr(), 0);
-                        let ammo = fn_004c7300(e, this, weapon, flag.addr());
+                        let ammo = e.call(0x004c7300, &args![this, weapon, flag.addr()]).u32();
                         (ammo, e.mem.u8(flag.addr()))
                     });
                     if ammo_asked != 0 && ammo == 0 {
@@ -6351,7 +6412,8 @@ pub fn fn_004c7400(
                         };
                         if has_extras {
                             if limit_slot != 0 {
-                                let health = fn_004bd350(e, Ptr::new(entry));
+                                let health =
+                                    e.inline_helper().call(0x004b_d350, &args![entry]).f32();
                                 let limit = e.vcall(limit_slot + 0x24, 0x8, &args![0u32]).f32();
                                 if health < limit {
                                     limit_slot = 0;
@@ -6412,7 +6474,7 @@ pub fn fn_004c7400(
                 e.vcall(owner, 0x100, &args![]);
                 let (ammo, ammo_asked) = e.with_stack(4, |e, flag| {
                     e.mem.set_u8(flag.addr(), 0);
-                    let ammo = fn_004c7300(e, this, weapon, flag.addr());
+                    let ammo = e.call(0x004c7300, &args![this, weapon, flag.addr()]).u32();
                     (ammo, e.mem.u8(flag.addr()))
                 });
                 if ammo_asked != 0 && ammo == 0 {
@@ -6512,7 +6574,7 @@ pub fn fn_004c8c10(e: &mut Engine, this: Ptr<InventoryChanges>, slot: i32, armor
                 if e.inline_helper().call(0x004b_cb70, &args![item]).bool()
                     && entry_number(e, item) < 0
                 {
-                    item_change_set_worn(e, Ptr::new(item), 0, 0, 1);
+                    e.call(0x004be3d0, &args![item, 0, 0, 1]);
                 }
                 while extra_node != 0 && list_item(e, extra_node) != 0 && !found {
                     worn_extra = list_item(e, extra_node);
@@ -6650,7 +6712,7 @@ pub fn fn_004c8220(
         let mut best = e.global::<f32>(NEGATIVE_FLOAT_MAX);
         let mut result = 0u32;
         if use_worn != 0 {
-            let worn = fn_004c8c10(e, this, slot, 0);
+            let worn = e.call(0x004c8c10, &args![this, slot, 0]).u32();
             if worn != 0 {
                 let list = e.mem.u32(worn);
                 let first = e.mem.u32(list);
@@ -6858,7 +6920,7 @@ pub fn fn_004c8fd0(e: &mut Engine, this: Ptr<InventoryChanges>, include_all: u8)
                 } {
                     count += 1;
                 } else {
-                    count += item_change_get_amount_non_default_extra(e, Ptr::new(entry));
+                    count += e.call(0x004bca80, &args![entry]).i32();
                     if e.inline_helper().call(0x004b_ccb0, &args![entry]).bool() {
                         count += 1;
                     }
@@ -6937,7 +6999,7 @@ pub fn fn_004c8fd0(e: &mut Engine, this: Ptr<InventoryChanges>, include_all: u8)
             }
         }
         if entry != 0 && entry_number(e, entry) > 0 && listed_here {
-            count += item_change_get_amount_non_default_extra(e, Ptr::new(entry));
+            count += e.call(0x004bca80, &args![entry]).i32();
             if e.inline_helper().call(0x004b_ccb0, &args![entry]).bool() {
                 count += 1;
             }
@@ -6957,7 +7019,7 @@ pub fn fn_004c8fd0(e: &mut Engine, this: Ptr<InventoryChanges>, include_all: u8)
                 if !leveled {
                     let changes = e.get(this, InventoryChanges::pListofChanges).addr();
                     list_call_with_item(e, LIST_REMOVE, changes, entry);
-                    item_change_delete_all_extra(e, Ptr::new(entry));
+                    e.call(0x004bc780, &args![entry]);
                     delete_item_change(e, entry);
                     count = first_pass_count;
                     node = e.get(this, InventoryChanges::pListofChanges).addr();
@@ -7031,8 +7093,7 @@ pub fn fn_004c94f0(e: &mut Engine, this: Ptr<InventoryChanges>, index: i32) -> u
                     result = 0;
                 } else if object != 0
                     && running == index
-                    && (entry == 0
-                        || item_change_get_amount_non_default_extra(e, Ptr::new(entry)) == 0)
+                    && (entry == 0 || e.call(0x004bca80, &args![entry]).i32() == 0)
                 {
                     result = new_default_item_change(e);
                     if entry != 0 {
@@ -7057,8 +7118,8 @@ pub fn fn_004c94f0(e: &mut Engine, this: Ptr<InventoryChanges>, index: i32) -> u
                     if entry != 0 {
                         let copy_lists =
                             !(e.inline_helper().call(0x004b_de40, &args![entry]).u32() == 0
-                                && item_change_get_hot_key(e, Ptr::new(entry)) < 0
-                                && item_change_get_item_ownership(e, Ptr::new(entry))
+                                && e.inline_helper().call(0x004b_d7a0, &args![entry]).i32() < 0
+                                && e.inline_helper().call(0x004b_d740, &args![entry]).u32()
                                     == e.get(this, InventoryChanges::pRef).addr());
                         if copy_lists && e.mem.u32(entry) != 0 && {
                             let head = e.mem.u32(entry);
@@ -7081,7 +7142,7 @@ pub fn fn_004c94f0(e: &mut Engine, this: Ptr<InventoryChanges>, index: i32) -> u
                 } else {
                     let mut non_default = 0i32;
                     if e.mem.u32(entry) != 0 {
-                        non_default = item_change_get_amount_non_default_extra(e, Ptr::new(entry));
+                        non_default = e.call(0x004bca80, &args![entry]).i32();
                     }
                     if index < non_default + running {
                         let mut cursor = e.mem.u32(entry);
@@ -7108,7 +7169,7 @@ pub fn fn_004c94f0(e: &mut Engine, this: Ptr<InventoryChanges>, index: i32) -> u
                             cursor = list_next(e, cursor);
                         }
                     } else {
-                        running += item_change_get_amount_non_default_extra(e, Ptr::new(entry));
+                        running += e.call(0x004bca80, &args![entry]).i32();
                         let counts_as_one = entry_counts_as_one(e, entry);
                         if !counts_as_one
                             && e.inline_helper()
@@ -7208,8 +7269,7 @@ pub fn fn_004c94f0(e: &mut Engine, this: Ptr<InventoryChanges>, index: i32) -> u
                         let head = e.mem.u32(item);
                         if head != 0
                             && list_item(e, head) != 0
-                            && item_change_get_amount_non_default_extra(e, Ptr::new(item)) + running
-                                > index
+                            && e.call(0x004bca80, &args![item]).i32() + running > index
                         {
                             let mut cursor = e.mem.u32(item);
                             while cursor != 0 && list_item(e, cursor) != 0 && result == 0 {
@@ -7239,11 +7299,10 @@ pub fn fn_004c94f0(e: &mut Engine, this: Ptr<InventoryChanges>, index: i32) -> u
                                 cursor = list_next(e, cursor);
                             }
                         } else if entry_number(e, item) == in_lists {
-                            running += item_change_get_amount_non_default_extra(e, Ptr::new(item));
+                            running += e.call(0x004bca80, &args![item]).i32();
                         } else {
                             if entry_number(e, item) > in_lists {
-                                let non_default =
-                                    item_change_get_amount_non_default_extra(e, Ptr::new(item));
+                                let non_default = e.call(0x004bca80, &args![item]).i32();
                                 if non_default > 0 {
                                     running += non_default;
                                 }
@@ -7354,8 +7413,8 @@ fn fill_item_from_entry(
     e.call(ITEM_SET_FORM, &args![result, form]);
     if entry != 0 {
         let copy_lists = !(e.inline_helper().call(0x004b_de40, &args![entry]).u32() == 0
-            && item_change_get_hot_key(e, Ptr::new(entry)) < 0
-            && item_change_get_item_ownership(e, Ptr::new(entry))
+            && e.inline_helper().call(0x004b_d7a0, &args![entry]).i32() < 0
+            && e.inline_helper().call(0x004b_d740, &args![entry]).u32()
                 == e.get(this, InventoryChanges::pRef).addr());
         if copy_lists && e.mem.u32(entry) != 0 && {
             let head = e.mem.u32(entry);
@@ -7494,15 +7553,14 @@ pub fn inventory_changes_get_next_oei_fast_inventory_item(
                     {
                         e.mem.set_u32(iterator + 0xc, 0);
                     } else if object != 0
-                        && (entry == 0
-                            || item_change_get_amount_non_default_extra(e, Ptr::new(entry)) == 0)
+                        && (entry == 0 || e.call(0x004bca80, &args![entry]).i32() == 0)
                     {
                         let created = new_default_item_change(e);
                         e.mem.set_u32(iterator + 0xc, created);
                         fill_item_from_entry(e, this, created, entry, count, object);
                     } else if entry != 0 {
                         if e.mem.u32(entry) != 0 {
-                            item_change_get_amount_non_default_extra(e, Ptr::new(entry));
+                            e.call(0x004bca80, &args![entry]).i32();
                         }
                         if e.mem.u32(iterator + 0x1c) == 0 {
                             let head = e.mem.u32(entry);
@@ -7541,7 +7599,7 @@ pub fn inventory_changes_get_next_oei_fast_inventory_item(
                     } else {
                         // Not reachable: `entry` is nonzero here; the game's
                         // code still has this stack counting branch.
-                        item_change_get_amount_non_default_extra(e, Ptr::new(entry));
+                        e.call(0x004bca80, &args![entry]).i32();
                         let counts_as_one = entry_counts_as_one(e, entry);
                         if !counts_as_one
                             && e.inline_helper()
@@ -7655,7 +7713,7 @@ pub fn inventory_changes_get_next_oei_fast_inventory_item(
                         e.mem.set_u32(iterator + 0x20, 0);
                         let head = e.mem.u32(item);
                         if head != 0 && list_item(e, head) != 0 {
-                            item_change_get_amount_non_default_extra(e, Ptr::new(item));
+                            e.call(0x004bca80, &args![item]).i32();
                             if e.mem.u32(iterator + 0x24) == 0 {
                                 let head = e.mem.u32(item);
                                 e.mem.set_u32(iterator + 0x24, head);
@@ -7689,11 +7747,11 @@ pub fn inventory_changes_get_next_oei_fast_inventory_item(
                             let cursor = e.mem.u32(iterator + 0x24);
                             advance = cursor == 0 || list_item(e, cursor) == 0;
                         } else if entry_number(e, item) == in_lists {
-                            item_change_get_amount_non_default_extra(e, Ptr::new(item));
+                            e.call(0x004bca80, &args![item]).i32();
                         }
                         if e.mem.u32(iterator + 0xc) == 0 {
                             if entry_number(e, item) > in_lists {
-                                item_change_get_amount_non_default_extra(e, Ptr::new(item));
+                                e.call(0x004bca80, &args![item]).i32();
                             }
                             if e.mem.u32(iterator + 0xc) == 0
                                 && entry_number(e, item) - in_lists > 0
@@ -7915,7 +7973,7 @@ pub fn inventory_changes_remove_gold(
     count: i32,
     target: u32,
 ) {
-    let container = fn_004bffb0(e, this);
+    let container = e.inline_helper().call(0x004b_ffb0, &args![this]).u32();
     let mut node = if container != 0 {
         e.call(CONTAINER_OBJECT_LIST, &args![container]).u32()
     } else {
@@ -7925,11 +7983,13 @@ pub fn inventory_changes_remove_gold(
         let object = list_item(e, node);
         let form = e.mem.u32(object + 4);
         if form != 0 && e.call(IS_GOLD, &args![form]).bool() {
-            e.call(
+            e.inline_helper().call(
                 0x004c_37d0,
-                &engine_core::args![this, actor, form, 0, count, 0, 0, target, 0, 0, 1, 0, 0],
-            )
-            .u32();
+                &args![
+                    this, actor, form, 0u32, count, 0u32, 0u32, target, 0u32, 0u32, 1u32, 0u32,
+                    0u32
+                ],
+            );
             return;
         }
         node = list_next(e, node);
@@ -7939,11 +7999,13 @@ pub fn inventory_changes_remove_gold(
         let item_slot = list_item(e, node);
         let form = e.mem.u32(item_slot + 8);
         if form != 0 && e.call(IS_GOLD, &args![form]).bool() {
-            e.call(
+            e.inline_helper().call(
                 0x004c_37d0,
-                &engine_core::args![this, actor, form, 0, count, 0, 0, target, 0, 0, 1, 0, 0],
-            )
-            .u32();
+                &args![
+                    this, actor, form, 0u32, count, 0u32, 0u32, target, 0u32, 0u32, 1u32, 0u32,
+                    0u32
+                ],
+            );
             return;
         }
         node = list_next(e, node);
@@ -8541,9 +8603,9 @@ pub fn fn_004cbbc0(e: &mut Engine, this: Ptr<InventoryChanges>) {
                     }
                 } else if worn && leveled {
                     if entry_number(e, entry) < 0 {
-                        item_change_set_worn(e, Ptr::new(entry), 0, 0, 1);
+                        e.call(0x004be3d0, &args![entry, 0, 0, 1]);
                     }
-                    let other_lists = item_change_get_amount_non_default_extra(e, Ptr::new(entry));
+                    let other_lists = e.call(0x004bca80, &args![entry]).i32();
                     if other_lists > 1 {
                         let mut cursor = e.mem.u32(entry);
                         while cursor != 0 && list_item(e, cursor) != 0 {
@@ -8771,7 +8833,7 @@ pub fn inventory_changes_duplicate_all_items(
     if reference == 0 || flag == 0 {
         return;
     }
-    let destination = inventory_changes_get_inventory_changes(e, reference);
+    let destination = e.inline_helper().call(0x004b_f220, &args![reference]).u32();
     if destination == 0 {
         return;
     }
@@ -8831,7 +8893,7 @@ pub fn inventory_changes_duplicate_all_items(
         let entry = list_item(e, node);
         if entry != 0 && entry_number(e, entry) > 0 {
             let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, entry));
-            item_change_remove_leveled_item_extra(e, Ptr::new(entry));
+            e.call(0x004bcd10, &args![entry]);
             let new_item;
             if e.inline_helper().call(0x004b_de40, &args![entry]).u32() == 0 {
                 let number = entry_number(e, entry);
@@ -8947,7 +9009,7 @@ pub fn inventory_changes_container_has_objects(
 ) -> bool {
     let mut total = 0i32;
     if form_id != 0 {
-        return fn_004cfe20(e, this, form_id);
+        return e.call(0x004cfe20, &args![this, form_id]).bool();
     }
     let mut actor_obj = 0u32;
     if actor != 0 && e.vcall(actor, 0x100, &args![]).bool() {
@@ -9585,7 +9647,7 @@ pub fn fn_004ce380(
                 if owner == 0 {
                     owner = reference_base_form(e, actor);
                 }
-                fn_004bd5c0(e, Ptr::new(created), Ptr::new(owner));
+                e.call(0x004bd5c0, &args![created, owner]);
                 let head = e.mem.u32(created);
                 let extra = list_item(e, head);
                 e.call(EXTRA_SET_COUNT, &args![extra, remaining as u32 & 0xffff]);
@@ -10000,7 +10062,10 @@ pub fn fn_004d0900(e: &mut Engine, this: Ptr<InventoryChanges>, with_mods: u8) -
             let mut weight;
             if form_type_of(e, form) == FORM_TYPE_WEAPON && entry != 0 {
                 let with_mod = item_change_has_mod_effect_active_ov2(e, Ptr::new(entry), 4);
-                weight = tes_object_weap_get_form_weight(e, Ptr::new(form), with_mod as u8);
+                weight = e
+                    .inline_helper()
+                    .call(0x004b_e380, &args![form, with_mod as u8])
+                    .f32();
                 weight = heavy_weapon_adjusted(e, weight);
             } else {
                 weight = e
@@ -10051,7 +10116,10 @@ pub fn fn_004d0900(e: &mut Engine, this: Ptr<InventoryChanges>, with_mods: u8) -
             if form_type_of(e, form) == FORM_TYPE_WEAPON {
                 is_weapon = true;
                 let with_mod = item_change_has_mod_effect_active_ov2(e, Ptr::new(entry), 4);
-                mod_weight = tes_object_weap_get_form_weight(e, Ptr::new(form), with_mod as u8);
+                mod_weight = e
+                    .inline_helper()
+                    .call(0x004b_e380, &args![form, with_mod as u8])
+                    .f32();
                 weight = e
                     .call(WEIGHT_FORM_GET_WEIGHT, &args![form, with_mods as u32])
                     .f32();
@@ -10095,7 +10163,7 @@ pub fn fn_004d0900(e: &mut Engine, this: Ptr<InventoryChanges>, with_mods: u8) -
                             for slot_bit in [1u32, 2, 4] {
                                 if e.call(EXTRA_GET_WEAPON_MOD_SLOT_ACTIVE, &args![extra, slot_bit])
                                     .bool()
-                                    && fn_004bd880(e, Ptr::new(weapon), slot_bit) == 4
+                                    && e.call(0x004bd880, &args![weapon, slot_bit]).u32() == 4
                                 {
                                     let held =
                                         e.call(EXTRA_GET_COUNT, &args![extra]).u16() as i16 as i32;
@@ -10264,7 +10332,10 @@ pub fn fn_004d1180(e: &mut Engine, this: Ptr<InventoryChanges>, actor: u32) -> f
             let mut weight;
             if form_type_of(e, form) == FORM_TYPE_WEAPON {
                 let with_mod = item_change_has_mod_effect_active_ov2(e, Ptr::new(entry), 4);
-                weight = tes_object_weap_get_form_weight(e, Ptr::new(form), with_mod as u8);
+                weight = e
+                    .inline_helper()
+                    .call(0x004b_e380, &args![form, with_mod as u8])
+                    .f32();
                 weight = heavy_weapon_adjusted(e, weight);
             } else {
                 let player = e.global::<u32>(PLAYER_GLOBAL);
@@ -10385,7 +10456,7 @@ pub fn fn_004d1440(e: &mut Engine, this: Ptr<InventoryChanges>) {
             leveled = e.mem.u32(object + 4);
         }
         if leveled != 0 {
-            if !fn_004d1380(e, this, index) {
+            if !e.call(0x004d1380, &args![this, index]).bool() {
                 e.with_stack(0xc, |e, temporary| {
                     e.call(CONTAINER_TEMP_CONSTRUCT, &args![temporary]);
                     let count = e.mem.u32(object);
@@ -11093,7 +11164,9 @@ pub fn fn_004d26d0(
                         cursor = list_next(e, cursor);
                     }
                     cursor = e.mem.u32(entry);
-                    if !(has_type_0x2f && fn_004be1a0(e, Ptr::new(entry)) == 4) {
+                    if !(has_type_0x2f
+                        && e.inline_helper().call(0x004b_e1a0, &args![entry]).u32() == 4)
+                    {
                         while cursor != 0 && list_item(e, cursor) != 0 {
                             let extra = list_item(e, cursor);
                             e.call(EXTRA_SET_OWNER_EXTRA, &args![extra, owner]);
@@ -11106,7 +11179,7 @@ pub fn fn_004d26d0(
                                     as i32);
                         }
                     } else {
-                        if fn_004be1a0(e, Ptr::new(entry)) == 4
+                        if e.inline_helper().call(0x004b_e1a0, &args![entry]).u32() == 4
                             && e.inline_helper().call(0x004b_de40, &args![entry]).u32() != 0
                         {
                             e.call(ITEM_SET_NUMBER, &args![entry, 1u32]);
@@ -11258,7 +11331,7 @@ pub fn fn_004d3960(e: &mut Engine, this: Ptr<InventoryChanges>) -> u16 {
         }
         let entry = list_item(e, cursor);
         if entry != 0 {
-            size = size.wrapping_add(fn_004be5a0(e, Ptr::new(entry)));
+            size = size.wrapping_add(e.call(0x004be5a0, &args![entry]).u16());
         }
         cursor = list_next(e, cursor);
     }
@@ -11304,7 +11377,7 @@ pub fn fn_004d3ab0(e: &mut Engine, this: Ptr<InventoryChanges>) {
             }
             let entry = list_item(e, cursor);
             if entry != 0 {
-                fn_004be6f0(e, Ptr::new(entry));
+                e.call(0x004be6f0, &args![entry]);
                 let count = e.mem.u16(count_slot);
                 e.mem.set_u16(count_slot, count.wrapping_add(1));
             }
@@ -11399,7 +11472,7 @@ pub fn inventory_changes_load_game(e: &mut Engine, this: Ptr<InventoryChanges>) 
             let list = e.mem.u32(this.addr());
             list_call_with_item(e, LIST_ADD, list, item);
         } else {
-            item_change_delete_all_extra(e, Ptr::new(item));
+            e.call(0x004bc780, &args![item]);
             delete_item_change(e, item);
         }
     }
@@ -11596,9 +11669,9 @@ pub fn fn_004d4160(e: &mut Engine, this: Ptr<InventoryChanges>, buffer: u32) {
         let entries = e.call(LOAD_BUFFER_LOAD_SIZED, &args![buffer]).u32();
         for _ in 0..entries {
             let mut item = new_empty_item_change(e);
-            item_change_load_game_ov2(e, Ptr::new(item), buffer);
+            e.call(0x004bee00, &args![item, buffer]);
             if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item)) == 0 {
-                item_change_delete_all_extra(e, Ptr::new(item));
+                e.call(0x004bc780, &args![item]);
                 delete_item_change(e, item);
                 item = 0;
             }
@@ -11725,7 +11798,7 @@ pub fn fn_004d4530(
             e.call(ITEM_SET_FORM, &args![item, object_form]);
             offered += 1;
             let stop = e.call(callback, &args![item, user_data]).u8() != 0;
-            fn_004bc5f0(e, Ptr::new(item.addr()));
+            e.call(0x004bc5f0, &args![item.addr()]);
             stop
         });
         if stop {
@@ -11765,7 +11838,7 @@ pub fn fn_004d4530(
             let stop = e.call(callback, &args![item, user_data]).u8() != 0;
             // The item shares the entry's lists: it must not free them.
             e.mem.set_u32(item.addr(), 0);
-            fn_004bc5f0(e, Ptr::new(item.addr()));
+            e.call(0x004bc5f0, &args![item.addr()]);
             stop
         });
         if stop {

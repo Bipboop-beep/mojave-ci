@@ -15,6 +15,9 @@ use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::leaf;
 use engine_typed::save::{self, structs};
 
+#[path = "typed_dispatch/ni_allocator.rs"]
+mod ni_allocator;
+
 const LOG: u32 = 0x0300_0000;
 const MAX_CALLS: usize = 0x400;
 /// The answer the stand-ins read from their object.
@@ -86,8 +89,9 @@ fn world(e: &mut Engine) {
         let size = allocator::size(e, a);
         ret(e.mem.alloc(size.clamp(4, 0x1000)))
     });
-    e.register(0x00aa_10f0, |e, a| {
-        log(e, 0x10f0, a[0]);
+    ni_allocator::install(e);
+    e.register(ni_allocator::FREE, |e, a| {
+        log(e, 0x10f0, a[1]);
         ret(0)
     });
     e.register(0x0040_3d30, |e, a| {
@@ -334,6 +338,7 @@ fn structs_00854db0() {
             let this = block(e, 0x10, &[0, 0, 0x1234, 0]);
             vec![this]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -352,6 +357,7 @@ fn structs_00854d50() {
             });
             vec![block(e, 0x10, &[0, 0, 0x1234, 0])]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -390,6 +396,7 @@ fn structs_00854cb0() {
         });
         vec![block(e, 0x10, &[0, 0, 0x1234, 0]), c.word(0)]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -412,6 +419,7 @@ fn structs_00854de0() {
         });
         vec![block(e, 0x10, &[0, 0, 0x1234, 0]), c.word(0)]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -712,6 +720,7 @@ fn structs_008538b0() {
             world(e);
             vec![stats_map(e)]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -731,6 +740,7 @@ fn structs_00853880() {
         let this = stats_map(e);
         vec![this, c.word(0)]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }

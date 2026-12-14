@@ -595,12 +595,18 @@ pub fn fn_009f7500(e: &mut Engine, this: Ptr, other: Ptr) {
         0x0044_ddc0,
         leaf::word_at_8(e, source + THREAT_INFO_LIST)
     );
-    fn_009f8b30(e, Ptr::new(base + THREAT_INFO_LIST), count, 1);
+    e.inline_helper().call(
+        0x009f_8b30,
+        &engine_core::args![Ptr::<()>::new(base + THREAT_INFO_LIST), count, 1],
+    );
     let mut index: i32 = 0;
     while index < count as i32 {
         let from = threat_at(e, Ptr::new(source), index as u32);
         let to = threat_at(e, this, index as u32);
-        fn_009f7630(e, Ptr::new(to), Ptr::new(from));
+        e.inline_helper().call(
+            0x009f_7630,
+            &engine_core::args![Ptr::<()>::new(to), Ptr::<()>::new(from)],
+        );
         index = index.wrapping_add(1);
     }
 }
@@ -994,7 +1000,7 @@ pub fn fn_009f8020(e: &mut Engine, this: Ptr, actor: Ptr) {
             if aimed != 0
                 && aimed != typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, threat))
             {
-                fn_009f8330(e, this, actor);
+                e.inline_helper().call(0x009f_8330, &args![this, actor]);
                 changed = true;
             }
         }
@@ -1103,14 +1109,15 @@ pub fn fn_009f8330(e: &mut Engine, this: Ptr, source: Ptr) {
     }
     if found == 0 {
         let size = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, list));
-        fn_009f8b30(e, Ptr::new(list), size.wrapping_add(1), 1);
+        e.inline_helper()
+            .call(0x009f_8b30, &args![list, size.wrapping_add(1), 1u8]);
         found = threat_at(e, this, size);
     }
     e.call(
         0x009f_6c20,
         &engine_core::args![Ptr::<()>::new(found), source],
     );
-    e.call(0x009f76e0, &args![this]);
+    e.inline_helper().call(0x009f_76e0, &args![this]);
 }
 
 // Translated from 009f8420 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1190,7 +1197,10 @@ pub fn fn_009f8570(e: &mut Engine, this: Ptr) -> Ptr {
             &args![array, size.wrapping_add(1), 1u32],
         );
         let element = e.call(SHAPE_ARRAY_AT_006A1400, &args![array, size]).u32();
-        fn_009f6f30(e, Ptr::new(threat), Ptr::new(element));
+        e.inline_helper().call(
+            0x009f_6f30,
+            &engine_core::args![Ptr::<()>::new(threat), Ptr::<()>::new(element)],
+        );
         index = index.wrapping_add(1);
     }
     Ptr::new(array)
@@ -1332,7 +1342,10 @@ pub fn spectator_package_load_game(e: &mut Engine, this: Ptr, buffer: Ptr) {
         e.call(LOAD_DATA, &args![buffer, base + offset, size]);
     }
     let count = e.call(LOAD_VARIABLE_SIZED_VALUE, &args![buffer]).u32();
-    fn_009f8b30(e, Ptr::new(base + THREAT_INFO_LIST), count, 1);
+    e.inline_helper().call(
+        0x009f_8b30,
+        &engine_core::args![Ptr::<()>::new(base + THREAT_INFO_LIST), count, 1],
+    );
     let mut index = 0u32;
     while index < count {
         let threat = threat_at(e, this, index);
@@ -1354,7 +1367,8 @@ pub fn fn_009f8a10(e: &mut Engine, this: Ptr, buffer: Ptr) {
     let mut index = 0u32;
     while index < count {
         let threat = threat_at(e, this, index);
-        fn_009f7230(e, Ptr::new(threat), buffer.addr());
+        e.inline_helper()
+            .call(0x009f_7230, &args![threat, buffer.addr()]);
         index = index.wrapping_add(1);
     }
 }
@@ -1425,7 +1439,8 @@ pub fn fn_009f8b30(e: &mut Engine, this: Ptr, size: u32, shrink: u8) {
     } else if size < e.mem.u32(base + ARRAY_SIZE) {
         let old = e.mem.u32(base + ARRAY_SIZE);
         let first = item(e, size);
-        fn_009f8f60(e, this, Ptr::new(first), old.wrapping_sub(size));
+        e.inline_helper()
+            .call(0x009f_8f60, &args![this, first, old.wrapping_sub(size)]);
         e.mem.set_u32(base + ARRAY_SIZE, size);
         if shrink != 0 && size <= e.mem.u32(base + ARRAY_ALLOC_SIZE) >> 2 {
             e.call(0x009f_9040, &engine_core::args![this, size, size]);

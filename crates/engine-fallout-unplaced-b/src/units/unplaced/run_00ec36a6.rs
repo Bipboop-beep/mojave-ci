@@ -408,15 +408,17 @@ pub fn translator_guard_handler(
         e.call(0x00ec_3cdf, &engine_core::args![guard, record]);
     }
     let continuation = e.with_stack(4, |e, local| {
-        call_se_translator(
-            e,
-            Ptr::new(GET_CONTINUATION_CODE),
-            local,
-            Ptr::new(0),
-            0,
-            0,
-            0,
-            0,
+        e.inline_helper().call(
+            0x00ec_3d9c,
+            &args![
+                Ptr::<()>::new(GET_CONTINUATION_CODE),
+                local,
+                0u32,
+                0u32,
+                0u32,
+                0u32,
+                0u32
+            ],
         );
         e.mem.u32(local.addr())
     });

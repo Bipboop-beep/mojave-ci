@@ -477,7 +477,15 @@ fn install_list(e: &mut Engine, list: u32, animation: u32, replacement: u32, fir
     if replacement == 0 {
         if first {
             let loader = e.mem.u32(MODEL_LOADER);
-            e.call(0x0044_5430, &args![loader, animation]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_5430,
+                crate::cell_refs::reference_queries::model_loader_cancel_replacement_kf_list(
+                    e,
+                    crate::word_as(loader),
+                    crate::word_as(animation)
+                )
+            );
         }
         let loader = e.mem.u32(MODEL_LOADER);
         typed_call!(

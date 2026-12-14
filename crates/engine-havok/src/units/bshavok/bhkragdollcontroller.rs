@@ -4087,7 +4087,7 @@ pub fn bhk_ragdoll_share_data_destruct(e: &mut Engine, this: Ptr) {
     }
     let block = e.mem.u32(object + 0x1c);
     if block != 0 {
-        fn_00c75100(e, Ptr::new(block));
+        e.inline_helper().call(0x00c7_5100, &args![block]);
         let distance = u32::from(e.mem.u8(block.wrapping_sub(1)));
         e.call(
             MEMORY_DEALLOCATE,
@@ -5427,7 +5427,8 @@ pub fn fn_00c7b4f0(e: &mut Engine, this: Ptr, node: u32, records: u32, map: u32)
         }
     }
     let number = u32::from(e.mem.u16(records + 8));
-    fn_00c74910(e, Ptr::new(map), node, number);
+    e.inline_helper()
+        .call(0x00c7_4910, &args![map, node, number]);
     let slot = e.call(ARRAY_APPEND, &args![records]).u32();
     let data = e.mem.u32(records + 4);
     e.mem
@@ -6003,7 +6004,7 @@ pub fn bhk_ragdoll_controller_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x00c7_d900, &args![this]);
+    e.inline_helper().call(0x00c7_d900, &args![this]);
     if flags & 1 != 0 && this.addr() != 0 {
         let pad = u32::from(e.mem.u8(this.addr().wrapping_sub(1)));
         e.call(

@@ -1235,7 +1235,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
         if byte(e, this.wrapping_add(F_BEING_CHASED)) {
             let value = e.vcall(this, 0x2b4, &args![]).f64();
             if value <= zero {
-                e.call(0x0096_2190, &args![this]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0096_2190,
+                    crate::ai::actor_state::playercharacter_clear(e, crate::word_as(this))
+                );
                 let tes_object = e.mem.u32(this.wrapping_add(F_PROCESS));
                 let amount = setting(e, CHASE_SETTING);
                 e.vcall(tes_object, 0x2c8, &args![amount]);
@@ -1434,7 +1438,15 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
             e.mem.set_u8(this.wrapping_add(F_AI_ACTIVATE), 0);
             e.mem.set_u32(PENDING_ACTIVATION, 0u32);
             if !byte(e, this.wrapping_add(F_THIRD_PERSON)) {
-                e.call(0x0095_0340, &args![this, 1u32]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0095_0340,
+                    crate::ai::process_actions::player_character_force_temp_3rd_person(
+                        e,
+                        crate::word_as(this),
+                        1u8
+                    )
+                );
             }
         }
         let controlled = engine_core::typed_call!(
@@ -2386,7 +2398,16 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
         for (i, word) in (0u32..).zip(words.iter()) {
             e.mem.set_u32(forward.wrapping_add(4 * i), *word);
         }
-        e.call(0x0043_9f50, &args![matrix, 1u32, right]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_9f50,
+            crate::cell_refs::reference_updates::multibound_matrix_get_axis(
+                e,
+                crate::word_as(matrix),
+                1u32,
+                crate::word_as(right)
+            )
+        );
         if e.mem.u32(this.wrapping_add(8)) & 0x10 == 0 {
             e.mem.set_f32(right.wrapping_add(8), 0.0);
             typed_call!(
@@ -2395,7 +2416,16 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                 dispatch::math::normalize(e, Ptr::new(right))
             );
         } else {
-            e.call(0x0043_9f50, &args![matrix, 0u32, forward]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_9f50,
+                crate::cell_refs::reference_updates::multibound_matrix_get_axis(
+                    e,
+                    crate::word_as(matrix),
+                    0u32,
+                    crate::word_as(forward)
+                )
+            );
         }
         let mut grab_flag = false; // -0x1ed
         if e.mem.u32(this.wrapping_add(F_GRAB_TYPE)) == 2 {
@@ -3262,7 +3292,14 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                     show_text(e, WAIT_MESSAGE_ENEMIES_NEAR, icon);
                 } else {
                     let player = e.mem.u32(PLAYER_SINGLETON);
-                    let interior = e.call(0x0057_5d10, &args![player]).u8();
+                    let interior = engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0057_5d10,
+                        crate::cell_refs::reference_streams::tes_object_refr_get_interior(
+                            e,
+                            crate::word_as(player)
+                        )
+                    );
                     if typed_call!(
                         crate::ai::FAMILY,
                         0x0097_64a0,
@@ -3364,7 +3401,14 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
             .set_u8(this.wrapping_add(F_THIRD_PERSON), saved_third_person);
         e.mem.set_u8(this.wrapping_add(F_THIRD_PERSON_SAVED), 0);
         if e.mem.u8(this.wrapping_add(0x658)) != 0 {
-            e.call(0x0094_df80, &args![this]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0094_df80,
+                crate::ai::combat_behavior::playercharacter_update_setting_float_pointer(
+                    e,
+                    crate::word_as(this)
+                )
+            );
         }
         if e.mem.u8(WORLD_FLAG) != 0 || {
             let setting = FREE_FLIGHT_SETTING.wrapping_add(4);
@@ -3959,7 +4003,7 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                                         )
                                             as u32);
                                         if level != 5
-                                            && !e.call(0x0057_b460, &args![reference]).bool()
+                                            && !typed_call!(crate::cell_refs::FAMILY, 0x0057_b460, crate::cell_refs::reference_queries::tesobjectrefr_test_argument(e, crate::word_as(reference)))
                                         {
                                             allow = false;
                                         }
@@ -4113,7 +4157,15 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                     } else {
                         e.mem.set_f32(ORBIT_HEADING, 0.0f32);
                     }
-                    e.call(0x0095_0340, &args![this, 1u32]);
+                    engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0095_0340,
+                        crate::ai::process_actions::player_character_force_temp_3rd_person(
+                            e,
+                            crate::word_as(this),
+                            1u8
+                        )
+                    );
                     e.mem.set_u8(VANITY_ORBITING, 1);
                     e.mem.set_u8(VANITY_ON, 1);
                     e.call(0x0077_1700, &args![0x14u32]);
@@ -4163,7 +4215,15 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
             0x0050_8070,
             crate::forms::fields::read_f32_at_110(e, crate::word_as(animation_third_person))
         );
-        e.call(0x004c_0c90, &args![animation_first_person, value]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004c_0c90,
+            crate::forms::inventory_updates::inventorychanges_set_animation_minimum_double(
+                e,
+                crate::word_as(animation_first_person),
+                crate::word_as(value)
+            )
+        );
         // Seam (JohnnyGuitar's `HandlePreRenderEvent`, `WriteRelCall(0x943748, ..)` over the
         // dialogue test): no words, no answer read. Asked only while JG's events are in.
         if e.jg_events() {

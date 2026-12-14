@@ -36,7 +36,6 @@ const SET_COVER_LOCATION: u32 = 0x006d_30b0;
 /// (`0069cfe0`).
 const WORD_ARRAY_SET_SIZE: u32 = 0x006f_2290;
 const POINT_ARRAY_SET_SIZE: u32 = 0x0069_cea0;
-const POINT_ARRAY_COPY_TO: u32 = 0x0069_cfe0;
 
 /// The member constructors both constructors run after the base: the vtable, the two points
 /// (`006815c0`) and the two arrays.
@@ -277,7 +276,15 @@ pub fn covered_move_copy_to(
         uint_array_copy_to(e, Ptr::<SimpleArray>::new(t + 0xe4), unreachable)
     );
     let targets = typed_call!(FAMILY, 0x006e_4fb0, target_array_4fb0(e, dest));
-    e.call(POINT_ARRAY_COPY_TO, &args![t + 0xf4, targets]);
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0069_cfe0,
+        crate::ai::combat_roster::copy_search_doors(
+            e,
+            crate::word_as(t + 0xf4),
+            crate::word_as(targets)
+        )
+    );
 }
 
 // Typed from 006e4ef0

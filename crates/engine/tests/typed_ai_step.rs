@@ -314,7 +314,6 @@ fn stand_ins(e: &mut Engine) {
         (0x005c_cb20, logged::<0x90>),
         (0x0057_3170, logged::<0x91>),
         (0x0093_34b0, logged::<0x92>),
-        (0x008f_e8f0, logged::<0x93>),
         (0x0057_4400, logged::<0x94>),
     ] {
         e.register(addr, f);
@@ -339,32 +338,10 @@ fn stand_ins(e: &mut Engine) {
         e.mem.set_u32(a[0], a[1]);
         ret(a[0])
     });
-    // The list's removal of a value (`00905330(list, &value)`, as the exe's: the node holding it
-    // unlinked; the first node takes the next one's item and link, or is emptied when alone). The
-    // muzzle flashes' walk stays on the first node while it removes there, so a stand-in that
-    // removed nothing would loop for ever.
-    e.register(0x0090_5330, |e, a| {
+    // The list's removal of a value (`00905330(list, &value)`) runs: the node it unlinks goes to
+    // `004702f0(node, 1)`.
+    e.register(0x0047_02f0, |e, a| {
         log_words(e, 0x76, a);
-        let (list, value) = (a[0], e.mem.u32(a[1]));
-        if value == 0 || (e.mem.u32(list) == 0 && e.mem.u32(list + 4) == 0) {
-            return ret(0);
-        }
-        let (mut previous, mut node) = (list, list);
-        while node != 0 && e.mem.u32(node) != value {
-            previous = node;
-            node = e.mem.u32(node + 4);
-        }
-        if node == list {
-            let next = e.mem.u32(list + 4);
-            if next == 0 {
-                e.mem.set_u32(list, 0);
-            } else {
-                e.mem.set_u32(list + 4, e.mem.u32(next + 4));
-                e.mem.set_u32(list, e.mem.u32(next));
-            }
-        } else if node != 0 {
-            e.mem.set_u32(previous + 4, e.mem.u32(node + 4));
-        }
         ret(0)
     });
     // The head's two words (`00607370(base, &first, &second)`).
@@ -965,6 +942,7 @@ fn block(e: &mut Engine, seed: u32) -> u32 {
 #[test]
 fn step_pending_actions() {
     Diff::new(entry!(0x008b_a600, actor_step::pending_actions(Ptr<_>)))
+        .goes_by_address(&[0x004b_f220, 0x004c_0c30])
         .common()
         .goes_by_address(&[0x0044_6390, 0x005f_f160])
         .inputs(&[Input::Of(&SEEDS), Input::Flag])
@@ -1016,6 +994,7 @@ fn step_update_3d_model() {
         0x008f_69e0,
         actor_step::update_3d_model(Ptr<_>, Ptr<_>)
     ))
+    .goes_by_address(&[0x0060_7420])
     .common()
     .goes_by_address(&[0x005d_43c0, 0x005d_9f90])
     .goes_by_address(&[0x005b_9b00, 0x005d_d560, 0x0060_7370, 0x0060_56f0])
@@ -1082,6 +1061,7 @@ fn step_expired_detection_event() {
         let w = world(e, case.word(0), false);
         vec![w.process]
     })
+    .goes_by_address(&[0x0043_5e00])
     .run()
     .assert_same();
 }
@@ -1180,7 +1160,7 @@ fn step_flash_fire() {
 fn step_update_flashes() {
     Diff::new(entry!(0x0097_8890, actor_step::update_flashes(Ptr<_>, f32)))
         .common()
-        .goes_by_address(&[0x0040_1030, 0x0050_7e10, 0x0052_4d10])
+        .goes_by_address(&[0x0040_1030, 0x0047_02f0, 0x0050_7e10, 0x0052_4d10])
         .goes_by_address(&[
             0x0048_cee0,
             0x004f_d420,
@@ -1204,7 +1184,7 @@ fn step_update_flashes() {
         .family(&leaf::LEAVES)
         .family(&engine_typed::sky::SKY)
         .goes_by_address(BY_ADDRESS)
-        .goes_by_address(&[0x009b_b080])
+        .goes_by_address(&[0x0090_5330, 0x009b_b080])
         .ignore_calls(IN_PLACE)
         .goes_by_address(&[0x008d_9f70])
         .max_calls(8000)
@@ -1492,6 +1472,8 @@ fn count(e: &Engine, tag: u32) -> u32 {
 fn step_bodies_reach_their_branches() {
     const DELETE_FLASH: u32 = 0x009b_adc0;
     const PLAYER_3D: u32 = 0x0095_0be0;
+    // `HighProcess::FadeIn` runs as itself, so its call shows the branch.
+    const FADE_IN: u32 = 0x008f_e8f0;
     // (row, function, which words: 0 actor, 1 process and actor, 2 flash and the time and actor,
     // 3 flash and actor, 4 the process lists and the time, 5 process, 6 actor and 0, 7 process and
     // actor and 0; the tag that shows it)
@@ -1577,7 +1559,7 @@ fn step_bodies_reach_their_branches() {
         ("008fec10: the alpha", 0x008f_ec10, 1, 0x8000 | 0x41c),
         ("008fec10: moved", 0x008f_ec10, 1, 0x90),
         ("008fec10: activated", 0x008f_ec10, 1, 0x91),
-        ("008fec10: faded in", 0x008f_ec10, 1, 0x93),
+        ("008fec10: faded in", 0x008f_ec10, 1, FADE_IN),
         ("008fec10: disabled", 0x008f_ec10, 1, 0x94),
         ("008fec10: slot 0xc4", 0x008f_ec10, 1, 0x8000 | 0xc4),
         ("00903f90: the event freed", 0x0090_3f90, 5, 0x51),
@@ -1625,7 +1607,7 @@ fn step_bodies_reach_their_branches() {
                 for (row, t) in rows.iter().zip(taken.iter_mut()) {
                     if (row.1, row.2) == (function, kind) {
                         let hit = match row.3 {
-                            DELETE_FLASH | PLAYER_3D => {
+                            DELETE_FLASH | PLAYER_3D | FADE_IN => {
                                 calls.iter().any(|(target, _)| *target == row.3)
                             }
                             tag => count(&e, tag) > 0,

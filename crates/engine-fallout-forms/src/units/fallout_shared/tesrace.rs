@@ -248,7 +248,7 @@ pub fn fn_00613810(e: &mut Engine, this: Ptr, hair: u32) {
         return;
     }
     let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, hair));
-    if fn_006137b0(e, this, id) != 0 {
+    if e.inline_helper().call(0x0061_37b0, &args![this, id]).u32() != 0 {
         return;
     }
     let list = e.call(HAIR_LIST, &args![this]).u32();
@@ -264,7 +264,7 @@ pub fn fn_00613910(e: &mut Engine, this: Ptr, eyes: u32) {
         return;
     }
     let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, eyes));
-    if fn_006138b0(e, this, id) != 0 {
+    if e.inline_helper().call(0x0061_38b0, &args![this, id]).u32() != 0 {
         return;
     }
     let list = e.call(EYE_LIST, &args![this]).u32();
@@ -427,12 +427,18 @@ pub fn tes_race_get_face_gen_data(
     }
     for part in 0..8u32 {
         e.with_stack(4, |e, slot| {
-            let model = fn_00613970(e, this, sex as i32, part as i32).addr();
+            let model = e
+                .inline_helper()
+                .call(0x0061_3970, &args![this, sex, part])
+                .u32();
             e.mem.set_u32(slot.addr(), model);
             e.call(0x0096_a610, &args![data + 0x94, slot]);
         });
         e.with_stack(4, |e, slot| {
-            let texture = fn_00613b20(e, this, sex as i32, part as i32).addr();
+            let texture = e
+                .inline_helper()
+                .call(0x0061_3b20, &args![this, sex, part])
+                .u32();
             e.mem.set_u32(slot.addr(), texture);
             e.call(0x0096_a610, &args![data + 0xa4, slot]);
         });
@@ -482,9 +488,15 @@ pub fn tes_race_get_face_gen_data(
             }
         }
     }
-    let model = fn_00613970(e, this, sex as i32, 6).addr();
+    let model = e
+        .inline_helper()
+        .call(0x0061_3970, &args![this, sex, 6u32])
+        .u32();
     e.mem.set_u32(data + 0xd8, model);
-    let model = fn_00613970(e, this, sex as i32, 7).addr();
+    let model = e
+        .inline_helper()
+        .call(0x0061_3970, &args![this, sex, 7u32])
+        .u32();
     e.mem.set_u32(data + 0xdc, model);
     if e.mem.u32(data + 0x8c) == 0 {
         let list = e.call(EYE_LIST, &args![race]).u32();
@@ -634,14 +646,20 @@ pub fn tes_race_kill_egt_data(e: &mut Engine, this: Ptr) {
         e.call(STRING_INIT, &args![egt]);
         e.with_stack(0x108, |e, path| {
             for part in 0..8 {
-                let male = fn_00613970(e, this, 0, part).addr();
+                let male = e
+                    .inline_helper()
+                    .call(0x0061_3970, &args![this, 0u32, part])
+                    .u32();
                 if male != 0 {
                     let model_path = e.vcall(male, 0x14, &args![]).u32();
                     if e.mem.i8(model_path) != 0 {
                         kill_model_egt(e, egt, path, male);
                     }
                 }
-                let female = fn_00613970(e, this, 1, part).addr();
+                let female = e
+                    .inline_helper()
+                    .call(0x0061_3970, &args![this, 1u32, part])
+                    .u32();
                 if female != 0 {
                     let model_path = e.vcall(female, 0x14, &args![]).u32();
                     if e.mem.i8(model_path) != 0 && e.vcall(female, 0xc, &args![male]).bool() {
@@ -883,7 +901,11 @@ pub fn tes_race_get_body_texture(
         }
     }
     let result = 'body: {
-        if !fn_00614640(e, this, npc, part, texture_path) {
+        if !e
+            .inline_helper()
+            .call(0x0061_4640, &args![this, npc, part, texture_path])
+            .bool()
+        {
             break 'body false;
         }
         let tes = e.global::<u32>(0x011d_ea10);
@@ -901,7 +923,9 @@ pub fn tes_race_get_body_texture(
         {
             e.call(0x0061_47e0, &args![this, npc, mod_name]);
         };
-        if tes_race_get_body_mod_texture_file_name(e, this, npc, mod_name, mod_path)
+        if e.inline_helper()
+            .call(0x0061_48f0, &args![this, npc, mod_name, mod_path])
+            .bool()
             && from_scratch == 0
         {
             let tes = e.global::<u32>(0x011d_ea10);
@@ -1086,14 +1110,7 @@ fn read_two_words(e: &mut Engine, file: Ptr, pair: Ptr) -> (u32, u32) {
 /// be a non-zero multiple of 4), each given the file's compile index,
 /// looked up and cast to `target`; found forms are added (`add`), missing
 /// ones print `message`.
-fn load_form_list(
-    e: &mut Engine,
-    this: Ptr,
-    file: Ptr,
-    target: u32,
-    message: u32,
-    add: fn(&mut Engine, Ptr, u32),
-) {
+fn load_form_list(e: &mut Engine, this: Ptr, file: Ptr, target: u32, message: u32, add: u32) {
     let size = e.call(CHUNK_SIZE, &args![file]).u32();
     if size % 4 != 0 {
         return;
@@ -1121,7 +1138,7 @@ fn load_form_list(
             )
             .u32();
         if cast != 0 {
-            add(e, this, cast);
+            e.inline_helper().call(add, &args![this, cast]);
         } else {
             let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));
             let name = e.vcall(this.addr(), 0x130, &args![]).u32();
@@ -1366,13 +1383,17 @@ pub fn tes_race_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
             CHUNK_VTCK => {
                 if e.call(CHUNK_SIZE, &args![file]).u32() == 4 {
                     let male = e.global::<u32>(0x011c_b298);
-                    fn_00610c70(e, this, 0, male);
+                    e.inline_helper()
+                        .call(0x0061_0c70, &args![this, 0u32, male]);
                     let female = e.global::<u32>(0x011c_b29c);
-                    fn_00610c70(e, this, 1, female);
+                    e.inline_helper()
+                        .call(0x0061_0c70, &args![this, 1u32, female]);
                 } else if e.call(CHUNK_SIZE, &args![file]).u32() == 8 {
                     let (male, female) = e.with_stack(8, |e, pair| read_two_words(e, file, pair));
-                    fn_00610c70(e, this, 0, male);
-                    fn_00610c70(e, this, 1, female);
+                    e.inline_helper()
+                        .call(0x0061_0c70, &args![this, 0u32, male]);
+                    e.inline_helper()
+                        .call(0x0061_0c70, &args![this, 1u32, female]);
                 }
             }
             CHUNK_CNAM => {
@@ -1435,10 +1456,10 @@ pub fn tes_race_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 }
             }
             CHUNK_HNAM => {
-                load_form_list(e, this, file, 0x0118_63a0, 0x0104_b658, fn_00613810);
+                load_form_list(e, this, file, 0x0118_63a0, 0x0104_b658, 0x0061_3810);
             }
             CHUNK_ENAM => {
-                load_form_list(e, this, file, 0x0118_6388, 0x0104_b618, fn_00613910);
+                load_form_list(e, this, file, 0x0118_6388, 0x0104_b618, 0x0061_3910);
             }
             _ => load_indexed_part(e, race, file, chunk, sex, index, head_parts, separate),
         }
@@ -1660,11 +1681,11 @@ pub fn fn_00611e50(e: &mut Engine, this: Ptr) {
     e.call(SPELL_LIST_SAVE, &args![base + 0x2c]);
     e.call(REACTION_SAVE, &args![base + 0x40]);
     if e.call(SAVE_SWAPS_BYTES, &[]).u32() as u8 != 0 {
-        fn_00611db0(e, Ptr::new(base + 0x50));
+        e.inline_helper().call(0x0061_1db0, &args![base + 0x50]);
     }
     e.call(SAVE_DATA, &args![this, base + 0x50, 0x24u32]);
     if e.call(SAVE_SWAPS_BYTES, &[]).u32() as u8 != 0 {
-        fn_00611db0(e, Ptr::new(base + 0x50));
+        e.inline_helper().call(0x0061_1db0, &args![base + 0x50]);
     }
     for (offset, tag) in [(0x504u32, CHUNK_ONAM), (0x508, CHUNK_YNAM)] {
         let form = e.mem.u32(base + offset);
@@ -1789,9 +1810,9 @@ pub fn fn_00612c90(e: &mut Engine, this: Ptr, other: u32) {
             .u8();
         e.mem.set_u8(base + 0x9c + sex as u32, byte);
     }
-    let value = fn_00613120(e, Ptr::new(source));
+    let value = e.inline_helper().call(0x0061_3120, &args![source]).f32();
     e.mem.set_u32(base + 0xa0, x87_store32(f64::from(value)));
-    let value = fn_00613160(e, Ptr::new(source));
+    let value = e.inline_helper().call(0x0061_3160, &args![source]).f32();
     e.mem.set_u32(base + 0xa4, x87_store32(f64::from(value)));
     let attributes = e.call(ATTRIBUTES, &args![source]).u32();
     e.vcall(base + 0x74, 8, &args![attributes]);
@@ -1827,25 +1848,39 @@ pub fn fn_00612c90(e: &mut Engine, this: Ptr, other: u32) {
     e.mem.set_u32(base + 0x70, word);
     for sex in 0..2i32 {
         for part in 0..8i32 {
-            let model = fn_00613970(e, Ptr::new(source), sex, part);
-            let name = e.vcall(model.addr(), 0x14, &[]).u32();
+            let model = e
+                .inline_helper()
+                .call(0x0061_3970, &args![source, sex, part])
+                .u32();
+            let name = e.vcall(model, 0x14, &[]).u32();
             {
                 e.call(0x0061_39b0, &args![this, sex, part, name]);
             };
-            let texture = fn_00613b20(e, Ptr::new(source), sex, part);
+            let texture = e
+                .inline_helper()
+                .call(0x0061_3b20, &args![source, sex, part])
+                .u32();
             let text = e.call(PATH_TEXT, &args![texture]).u32();
-            fn_00613b60(e, this, sex, part, text);
+            e.inline_helper()
+                .call(0x0061_3b60, &args![this, sex, part, text]);
         }
     }
     for sex in 0..2i32 {
         for part in 0..3i32 {
-            let texture = fn_00613bb0(e, Ptr::new(source), sex, part);
+            let texture = e
+                .inline_helper()
+                .call(0x0061_3bb0, &args![source, sex, part])
+                .u32();
             let text = e.call(PATH_TEXT, &args![texture]).u32();
-            fn_00613c00(e, this, sex, part, text);
+            e.inline_helper()
+                .call(0x0061_3c00, &args![this, sex, part, text]);
         }
         for part in 0..3i32 {
-            let model = fn_00613a20(e, Ptr::new(source), sex, part);
-            let name = e.vcall(model.addr(), 0x14, &[]).u32();
+            let model = e
+                .inline_helper()
+                .call(0x0061_3a20, &args![source, sex, part])
+                .u32();
+            let name = e.vcall(model, 0x14, &[]).u32();
             {
                 e.call(0x0061_3a60, &args![this, sex, part, name]);
             };
@@ -1999,12 +2034,12 @@ pub fn fn_006131c0(e: &mut Engine, this: Ptr, other: u32) -> bool {
             return true;
         }
     }
-    let mine = f64::from(fn_00613120(e, this));
-    if mine != f64::from(fn_00613120(e, Ptr::new(source))) {
+    let mine = f64::from(e.inline_helper().call(0x0061_3120, &args![this]).f32());
+    if mine != f64::from(e.inline_helper().call(0x0061_3120, &args![source]).f32()) {
         return true;
     }
-    let mine = f64::from(fn_00613160(e, this));
-    if mine != f64::from(fn_00613160(e, Ptr::new(source))) {
+    let mine = f64::from(e.inline_helper().call(0x0061_3160, &args![this]).f32());
+    if mine != f64::from(e.inline_helper().call(0x0061_3160, &args![source]).f32()) {
         return true;
     }
     let attributes = e.call(ATTRIBUTES, &args![source]).u32();
@@ -2019,11 +2054,17 @@ pub fn fn_006131c0(e: &mut Engine, this: Ptr, other: u32) -> bool {
     }
     for sex in 0..2u32 {
         for part in 0..8u32 {
-            let theirs = fn_00613970(e, Ptr::new(source), sex as i32, part as i32).addr();
+            let theirs = e
+                .inline_helper()
+                .call(0x0061_3970, &args![source, sex, part])
+                .u32();
             if part_differs(e, base + 0xb0 + sex * 0xc0 + part * 0x18, theirs) {
                 return true;
             }
-            let theirs = fn_00613b20(e, Ptr::new(source), sex as i32, part as i32).addr();
+            let theirs = e
+                .inline_helper()
+                .call(0x0061_3b20, &args![source, sex, part])
+                .u32();
             if part_differs(e, base + 0x230 + sex * 0x60 + part * 0xc, theirs) {
                 return true;
             }
@@ -2045,10 +2086,7 @@ pub fn fn_006131c0(e: &mut Engine, this: Ptr, other: u32) -> bool {
             return true;
         }
     }
-    for (list_of, holds) in [
-        (HAIR_LIST, fn_006137b0 as fn(&mut Engine, Ptr, u32) -> u32),
-        (EYE_LIST, fn_006138b0),
-    ] {
+    for (list_of, holds) in [(HAIR_LIST, 0x0061_37b0u32), (EYE_LIST, 0x0061_38b0)] {
         let mut node = e.call(list_of, &args![source]).u32();
         let list = e.call(list_of, &args![this]).u32();
         let mine = e.call(LIST_COUNT, &args![list]).u32();
@@ -2063,7 +2101,7 @@ pub fn fn_006131c0(e: &mut Engine, this: Ptr, other: u32) -> bool {
             let at = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
             let form = e.mem.u32(at);
             let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form));
-            if holds(e, this, id) == 0 {
+            if e.inline_helper().call(holds, &args![this, id]).u32() == 0 {
                 return true;
             }
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));

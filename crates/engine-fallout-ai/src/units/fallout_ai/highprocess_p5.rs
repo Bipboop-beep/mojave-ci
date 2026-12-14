@@ -969,7 +969,7 @@ pub fn high_process_remove_avoid_pathing_node(
             let list = e.get(this, HighProcess::pListOfAvoidAreas);
             let freed = e.with_stack(4, |e, slot| {
                 e.mem.set_u32(slot.addr(), area);
-                fn_00905330(e, list, slot);
+                e.inline_helper().call(0x0090_5330, &args![list, slot]);
                 e.mem.u32(slot.addr())
             });
             operator_delete_block(e, freed);

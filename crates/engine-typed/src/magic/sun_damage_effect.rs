@@ -28,8 +28,6 @@ const SLOT_COPY_DATA: u32 = 0x44;
 const ACTIVE_EFFECT_TARGET: u32 = 0x0059_bb30;
 /// The magic target's vtable slot +4 (no stack words): its reference.
 const TARGET_SLOT_REFERENCE: u32 = 0x4;
-/// `TESObjectREFR::GetInterior` (engine map, `00575d10`; thiscall): a byte.
-const REFERENCE_IS_INTERIOR: u32 = 0x0057_5d10;
 /// The player (`PlayerCharacter*` global at `011dea3c`); its `MagicTarget` base is at +0x94.
 const PLAYER: u32 = 0x011d_ea3c;
 const PLAYER_MAGIC_TARGET: u32 = 0x94;
@@ -49,8 +47,6 @@ const PLAYER_SLOT_338: u32 = 0x338;
 const TES: u32 = 0x011d_ea10;
 /// `004ed230` (thiscall, three words): a float in `ST0`.
 const WATER_VALUE: u32 = 0x004e_d230;
-/// `TESObjectREFR::GetRelevantWaterHeight` (engine map, `0057b0a0`; thiscall): a float in `ST0`.
-const REFERENCE_WATER_HEIGHT: u32 = 0x0057_b0a0;
 /// The reference's vtable slot +0x1F4 (no stack words): the address of its position.
 const SLOT_POSITION: u32 = 0x1f4;
 
@@ -253,7 +249,14 @@ pub fn sun_update(e: &mut Engine, this: Ptr, seconds: f32) {
         crate::ai_queries::queries::word_at_40(e, crate::word_as(reference))
     );
     let player: u32 = e.global(PLAYER);
-    if e.call(REFERENCE_IS_INTERIOR, &args![reference]).bool()
+    if (engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d10,
+        crate::cell_refs::reference_streams::tes_object_refr_get_interior(
+            e,
+            crate::word_as(reference)
+        )
+    ) != 0)
         && (cell == 0
             || !engine_core::typed_call!(
                 crate::game_update::FAMILY,
@@ -533,7 +536,14 @@ pub fn sun_damage(e: &mut Engine, this: Ptr) -> f64 {
     if reference == 0 {
         return 0.0;
     }
-    if e.call(REFERENCE_IS_INTERIOR, &args![reference]).bool()
+    if (engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d10,
+        crate::cell_refs::reference_streams::tes_object_refr_get_interior(
+            e,
+            crate::word_as(reference)
+        )
+    ) != 0)
         && (cell == 0
             || !engine_core::typed_call!(
                 crate::game_update::FAMILY,
@@ -573,7 +583,7 @@ pub fn sun_damage(e: &mut Engine, this: Ptr) -> f64 {
         0x0045_18e0,
         crate::scene::frame::cell_has_water(e, crate::word_as(cell))
     ) {
-        let height = e.call(REFERENCE_WATER_HEIGHT, &args![reference]).f64();
+        let height = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_b0a0, crate::cell_refs::reference_streams::tes_object_refr_get_relevant_water_height(e, crate::word_as(reference)); registers reference).f64();
         let position = e.vcall(reference, SLOT_POSITION, &args![]).u32();
         let z = x87_load32(e.mem.u32(position + 8));
         // FCOMP; TEST AH,0x41; JP: set when below or equal (ordered).

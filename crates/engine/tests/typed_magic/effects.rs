@@ -144,6 +144,7 @@ fn non_actor_caster_deleting_destructor_drops_it() {
             e.mem.set_u32(this + 0x20, 0x6000);
             vec![this, c.word(0)]
         })
+        .goes_by_address(&[0x0057_6760])
         .run()
         .assert_same();
     }
@@ -169,6 +170,7 @@ fn non_actor_caster_deleting_destructor_drops_it() {
         e.mem.set_u32(this + 0x20, 0x6000);
         vec![this]
     })
+    .goes_by_address(&[0x0057_6760])
     .run()
     .assert_same();
     Diff::new(entry!(

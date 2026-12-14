@@ -49,10 +49,7 @@ const GET_ASSOCIATED_SKILL: u32 = 0x0040_65e0;
 const IS_VALID_EFFECT_FOR_ENCHANTMENT: u32 = 0x0040_9720;
 const ALCHEMY_HAS_FLAG: u32 = 0x0040_29d0;
 const DISTANCE_BETWEEN_FACING_ACTORS: u32 = 0x009a_64d0;
-const MAGNITUDE_AND_DURATION: u32 = 0x0064_82f0;
-const MAGNITUDE_ONLY: u32 = 0x0064_8620;
 const DURATION_ONLY: u32 = 0x0064_8810;
-const AT_LEAST: u32 = 0x004b_d510;
 const ALCHEMY_MAGNITUDE_SCALE: u32 = 0x008b_ebb0;
 const ALCHEMY_DURATION_SCALE: u32 = 0x008b_ec80;
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
@@ -622,23 +619,27 @@ pub fn magic_caster_find_targets(
                                 };
                                 'computed: {
                                     if !has(e, 0x80) && !has(e, 0x100) {
-                                        e.call(
-                                            MAGNITUDE_AND_DURATION,
-                                            &args![
-                                                first, second, duration, value, 6u32, 0u32, 0u32,
-                                                0u32, 0u32, 0u32
-                                            ],
+                                        typed_call!(
+                                            crate::forms::FAMILY,
+                                            0x0064_82f0,
+                                            crate::forms::component_queries::gameplayformulas_update_float_pair(
+                                                e,
+                                                crate::word_as(first),
+                                                crate::word_as(second),
+                                                crate::word_as(duration),
+                                                crate::word_as(value),
+                                                6,
+                                                false,
+                                                0.0,
+                                                0.0,
+                                                0.0,
+                                                false
+                                            )
                                         );
                                         break 'computed;
                                     }
                                     if !has(e, 0x80) && has(e, 0x100) {
-                                        e.call(
-                                            MAGNITUDE_ONLY,
-                                            &args![
-                                                second, duration, value, 6u32, 0u32, 0u32, 0u32,
-                                                0u32, 0u32
-                                            ],
-                                        );
+                                        engine_core::typed_call!(crate::forms::FAMILY, 0x0064_8620, crate::forms::entry_conditions::gameplayformulas_update_record(e, crate::word_as(second), crate::word_as(duration), crate::word_as(value), crate::word_as(6u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32)));
                                         break 'computed;
                                     }
                                     if has(e, 0x80) && !has(e, 0x100) {
@@ -653,11 +654,26 @@ pub fn magic_caster_find_targets(
                                 }
                                 let one = 1.0f32.to_bits();
                                 let magnitude = x87_quiet_bits(e.mem.u32(second.addr()));
-                                let magnitude =
-                                    x87_store32(e.call(AT_LEAST, &args![magnitude, one]).f64());
+                                let magnitude = x87_store32(f64::from(engine_core::typed_call!(
+                                    crate::forms::FAMILY,
+                                    0x004b_d510,
+                                    crate::forms::inventory_stacks::round_to_multiple(
+                                        e,
+                                        crate::word_as(magnitude),
+                                        crate::word_as(one)
+                                    )
+                                )));
                                 e.mem.set_u32(second.addr(), magnitude);
                                 let time = x87_quiet_bits(e.mem.u32(first.addr()));
-                                let time = x87_store32(e.call(AT_LEAST, &args![time, one]).f64());
+                                let time = x87_store32(f64::from(engine_core::typed_call!(
+                                    crate::forms::FAMILY,
+                                    0x004b_d510,
+                                    crate::forms::inventory_stacks::round_to_multiple(
+                                        e,
+                                        crate::word_as(time),
+                                        crate::word_as(one)
+                                    )
+                                )));
                                 e.mem.set_u32(first.addr(), time);
                                 let magnitude = x87_quiet_bits(e.mem.u32(second.addr()));
                                 typed_call!(
@@ -931,7 +947,7 @@ pub fn magic_caster_find_targets(
         {
             let model = e.vcall(av_setting.wrapping_add(0x18), 0x14, &[]).u32();
             let loader = e.global::<u32>(0x011c_3b3c);
-            e.call(0x0044_5300, &args![loader, model, 0u32, 1u32]);
+            typed_call!(crate::cell_refs::FAMILY, 0x0044_5300, crate::cell_refs::reference_updates::model_loader_release_model(e, crate::word_as(loader), crate::word_as(model), 0u8, crate::word_as(1u32)); words loader, model, 0u32, 1u32);
         }
         e.vcall(this.addr(), 0x40, &args![0u32]);
         e.vcall(this.addr(), 0x48, &args![0u32]);

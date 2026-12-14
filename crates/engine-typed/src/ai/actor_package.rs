@@ -67,7 +67,6 @@ const CREATE_ACTOR_PACKAGE_DATA: u32 = 0x008c_6ca0;
 const CALCULATE_PROCEDURE_TYPE: u32 = 0x0067_77b0;
 /// The save/load game's `SaveNumericID`, byte writer, `LoadNumericID` (a byte answer) and byte
 /// reader (`thiscall`, an address and a size).
-const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
 /// `BGSSaveLoadGame::AddChangedFormID` (`thiscall`, two ids) and the changed id's lookup
 /// (`thiscall`, one id).
 const ADD_CHANGED_FORM_ID: u32 = 0x0084_aa30;
@@ -406,7 +405,16 @@ pub fn load_game(e: &mut Engine, this: Ptr, _word: u32, _unused: u32) {
     e.with_stack(8, |e, locals| {
         let id_at = locals.addr();
         let save_load = save_load_game(e);
-        let answer = e.call(LOAD_NUMERIC_ID, &args![save_load, id_at, 4u32]).u8();
+        let answer = u8::from(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_7aa0,
+            crate::forms::actor_forms::tes_save_load_game_load_numeric_id(
+                e,
+                crate::word_as(save_load),
+                crate::word_as(id_at),
+                crate::word_as(4u32)
+            )
+        ));
         typed_call!(FAMILY, 0x008c_5ef0, clear(e, this));
         let id = e.mem.u32(id_at);
         let failed = if id != 0 {

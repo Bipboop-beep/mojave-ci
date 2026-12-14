@@ -83,6 +83,9 @@ pub mod placeable_water;
 pub mod queue;
 pub mod records;
 pub mod reference_lifecycle;
+pub mod reference_queries;
+pub mod reference_streams;
+pub mod reference_updates;
 pub mod refr_animation;
 pub mod refr_lifecycle;
 pub mod refr_members;
@@ -470,6 +473,9 @@ entry!(0x008d_0360, answers_true(u32) -> bool),
     all.extend(components::funcs());
     all.extend(records::funcs());
     all.extend(reference_lifecycle::funcs());
+    all.extend(reference_streams::funcs());
+    all.extend(reference_updates::funcs());
+    all.extend(reference_queries::funcs());
     all
 }
 
@@ -480,8 +486,6 @@ const TES_POINTER: u32 = 0x011d_ea10;
 /// The three-float vector constructor and the call that sets the cell 3D's translation from it.
 const VECTOR3_CONSTRUCT: u32 = 0x0043_d410;
 const NODE_SET_LOCAL_TRANSLATE: u32 = 0x00a5_9c60;
-/// The pass the accepted cell runs instead (`0054bc10`).
-const CELL_ACCEPTED_PASS: u32 = 0x0054_bc10;
 /// The cell's reference lock.
 const CELL_LOCK_ENTER: u32 = 0x0054_1ac0;
 const CELL_LOCK_LEAVE: u32 = 0x0054_1ae0;
@@ -522,8 +526,7 @@ const CELL_ATTACH_REFERENCE_3D: u32 = 0x0054_8880;
 /// The base form type whose flag `0x40000000` (the word at +0x48, `00452440` through `00452460` and
 /// `00624700`) keeps its reference's 3D from being attached here.
 const FORM_TYPE_23: u8 = 0x23;
-/// The step for a cell loaded with the flag set, and the cell's state (`cCellState = 6`).
-const CELL_AFTER_ATTACH: u32 = 0x0055_35f0;
+/// The cell's state (`cCellState = 6`).
 const CELL_SET_STATE: u32 = 0x0045_12a0;
 /// `Script::InitActionList`'s callees: the extra list's `ScriptLocals` (`00418830`), the script run
 /// manager's instance and its `InitActionList` (`(manager, master script, reference, locals)`).
@@ -640,7 +643,14 @@ pub fn references_after_load(e: &mut Engine, this: u32, flag: u8) {
                 e.call(NODE_SET_LOCAL_TRANSLATE, &args![node_3d, vector]);
             });
         }
-        e.call(CELL_ACCEPTED_PASS, &args![this]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_bc10,
+            crate::cell_refs::reference_queries::tesobjectcell_invoke_reference_prepare_56_f700(
+                e,
+                crate::word_as(this)
+            )
+        );
     } else {
         e.call(CELL_LOCK_ENTER, &args![this]);
         let tes = e.global::<u32>(TES_POINTER);
@@ -673,7 +683,14 @@ pub fn references_after_load(e: &mut Engine, this: u32, flag: u8) {
         e.call(CELL_LOCK_LEAVE, &args![this]);
     }
     if flag != 0 {
-        e.call(CELL_AFTER_ATTACH, &args![this]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_35f0,
+            crate::cell_refs::reference_queries::tesobjectcell_update_cell_havok_world(
+                e,
+                crate::word_as(this)
+            )
+        );
     }
     e.call(CELL_SET_STATE, &args![this, 6u32]);
 }

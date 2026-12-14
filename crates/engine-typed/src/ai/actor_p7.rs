@@ -107,13 +107,6 @@ const PROCESS_LISTS_ACTOR_ARRAY: u32 = 0x0087_1a30;
 const PROCESS_LISTS_ACTOR_COUNT: u32 = 0x0047_2380;
 /// The actor's level toward another (`008a8230`).
 const LEVEL_TOWARD_ACTOR: u32 = 0x008a_8230;
-/// `Crime::Crime` (Xbox PDB, 0x3c bytes), the crime's witness count (`009ebab0`), its witness
-/// added unless present (`009eb9c0`), the test and the append of an alarm package's records
-/// (`009ec810`, `009ec830`) and the alarm package's constructor (`009ec670`, 0x88 bytes).
-const CRIME_CONSTRUCTOR: u32 = 0x009e_b500;
-const CRIME_ADD_WITNESS: u32 = 0x009e_b9c0;
-/// `FleePackage::AddAvoidedRef` (Xbox PDB) and the log line (`00703c00`, `cdecl`) with `_sprintf`.
-const FLEE_PACKAGE_ADD_AVOIDED_REF: u32 = 0x009f_1310;
 const LOG_MESSAGE: u32 = 0x0070_3c00;
 const SPRINTF: u32 = 0x00ec_623a;
 /// The package's flag 0x200000 (`00441b00`), the setters of its flags 2 and 4 (`00826b40`,
@@ -122,11 +115,8 @@ const PACKAGE_GET_FLAG_200000: u32 = 0x0044_1b00;
 /// The comparison `008c1680` searches the member array with.
 const ARRAY_COMPARE_CALLBACK: u32 = 0x009a_3830;
 const SIMPLE_ARRAY_VTABLE: u32 = 0x0108_4fec;
-/// The combat controller's flag (`00981420`) and group (`004fb070`), and the group's fills of the
-/// target and member arrays (`00986760`, `00986b00`).
+/// The combat controller's flag (`00981420`) and group (`004fb070`).
 const COMBAT_CONTROLLER_GET_FLAG: u32 = 0x0098_1420;
-const COMBAT_GROUP_FILL_TARGET_ARRAY: u32 = 0x0098_6760;
-const COMBAT_GROUP_FILL_MEMBER_ARRAY: u32 = 0x0098_6b00;
 /// `Actor::FakeWeaponHitSound`'s callees: the first collision object under a node (`cdecl`), the
 /// sound request's constructor, the target's object and its kind, and the impact mixer's play.
 const HIT_SOUND_REQUEST_CONSTRUCTOR: u32 = 0x0062_40d0;
@@ -290,11 +280,21 @@ fn new_crime(e: &mut Engine, kind: u32, words: [u32; 5]) -> u32 {
     if block == 0 {
         return 0;
     }
-    e.call(
-        CRIME_CONSTRUCTOR,
-        &args![block, kind, words[0], words[1], words[2], words[3], words[4]],
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009e_b500,
+        crate::ai::combat_procedures::crime_crime(
+            e,
+            crate::word_as(block),
+            crate::word_as(kind),
+            crate::word_as(words[0]),
+            crate::word_as(words[1]),
+            crate::word_as(words[2]),
+            crate::word_as(words[3]),
+            crate::word_as(words[4])
+        )
     )
-    .u32()
+    .addr()
 }
 
 /// The crime added to `victim`'s player crime list at the calendar's hour (the hour read first).
@@ -798,7 +798,15 @@ fn guard_alarm_target(e: &mut Engine, guard: u32, record: u32) {
     let running = current_package(e, target);
     let flee = cast(e, running, CAST_FROM_PACKAGE, CAST_TO_FLEE_PACKAGE);
     if flee != 0 {
-        e.call(FLEE_PACKAGE_ADD_AVOIDED_REF, &args![flee, guard]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x009f_1310,
+            super::combat_groups::flee_package_add_avoided_ref(
+                e,
+                crate::word_as(flee),
+                crate::word_as(guard)
+            )
+        );
     }
 }
 
@@ -853,7 +861,15 @@ fn build_alarm_package(
     aim_package(e, alarm, aimed);
     hand_package(e, actor, alarm);
     if record != 0 {
-        e.call(CRIME_ADD_WITNESS, &args![record, actor]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x009e_b9c0,
+            super::combat_groups::alarmpackage_update_list_contains(
+                e,
+                crate::word_as(record),
+                crate::word_as(actor)
+            )
+        );
     }
     let own = process_field(e, actor);
     e.vcall(own, 0x284, &args![process_argument]);
@@ -1118,7 +1134,15 @@ pub fn steal_alarm(
         0x0097_21f0,
         super::process_lists::file_crime(e, crate::word_as(PROCESS_LISTS), crate::word_as(crime))
     );
-    e.call(CRIME_ADD_WITNESS, &args![crime, witness]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009e_b9c0,
+        super::combat_groups::alarmpackage_update_list_contains(
+            e,
+            crate::word_as(crime),
+            crate::word_as(witness)
+        )
+    );
     let stamp_when = e.mem.u8(actor.wrapping_add(ATTACK_ON_NEXT_THEFT)) != 0
         || typed_call!(
             FAMILY,
@@ -1301,7 +1325,15 @@ pub fn alarm_crime_1(e: &mut Engine, this: Ptr, victim: Ptr, first: u32, second:
     let victim_process = process(e, victim_actor);
     e.vcall(victim_process, 0x114, &args![1u32]);
     add_to_crime_list(e, victim, crime);
-    e.call(CRIME_ADD_WITNESS, &args![crime, actor]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009e_b9c0,
+        super::combat_groups::alarmpackage_update_list_contains(
+            e,
+            crate::word_as(crime),
+            crate::word_as(actor)
+        )
+    );
     typed_call!(
         FAMILY,
         0x0097_21f0,
@@ -1403,7 +1435,15 @@ pub fn attack_alarm(e: &mut Engine, this: Ptr, attacker: Ptr, minor: bool, _unre
         .call(PROCESS_LISTS_WITNESSES, &args![PROCESS_LISTS, crime])
         .u32();
     add_to_crime_list(e, actor, crime);
-    e.call(CRIME_ADD_WITNESS, &args![crime, actor]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009e_b9c0,
+        super::combat_groups::alarmpackage_update_list_contains(
+            e,
+            crate::word_as(crime),
+            crate::word_as(actor)
+        )
+    );
     typed_call!(
         FAMILY,
         0x0097_21f0,
@@ -1430,7 +1470,15 @@ pub fn attack_alarm(e: &mut Engine, this: Ptr, attacker: Ptr, minor: bool, _unre
                 if angry {
                     let topic = begin_witness_line(e, actor, crime, witness, 0xd);
                     witness_says(e, witness, topic);
-                    e.call(CRIME_ADD_WITNESS, &args![crime, witness]);
+                    engine_core::typed_call!(
+                        super::FAMILY,
+                        0x009e_b9c0,
+                        super::combat_groups::alarmpackage_update_list_contains(
+                            e,
+                            crate::word_as(crime),
+                            crate::word_as(witness)
+                        )
+                    );
                 } else {
                     let topic = begin_witness_line(e, actor, crime, witness, 0xf);
                     let is_victim = actor == word_8(e, crime);
@@ -1546,7 +1594,15 @@ pub fn alarm_crime_4(e: &mut Engine, this: Ptr, other: Ptr) {
         0x0097_21f0,
         super::process_lists::file_crime(e, crate::word_as(PROCESS_LISTS), crate::word_as(crime))
     );
-    e.call(CRIME_ADD_WITNESS, &args![crime, actor]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009e_b9c0,
+        super::combat_groups::alarmpackage_update_list_contains(
+            e,
+            crate::word_as(crime),
+            crate::word_as(actor)
+        )
+    );
     typed_call!(
         FAMILY,
         0x008b_8360,
@@ -1564,7 +1620,15 @@ pub fn alarm_crime_4(e: &mut Engine, this: Ptr, other: Ptr) {
     if witnesses != 0 {
         while let Some(witness) = witness_at(e, node) {
             if let Some(witness) = witness {
-                e.call(CRIME_ADD_WITNESS, &args![crime, actor]);
+                engine_core::typed_call!(
+                    super::FAMILY,
+                    0x009e_b9c0,
+                    super::combat_groups::alarmpackage_update_list_contains(
+                        e,
+                        crate::word_as(crime),
+                        crate::word_as(actor)
+                    )
+                );
                 if typed_call!(
                     FAMILY,
                     0x008b_8360,
@@ -1578,7 +1642,15 @@ pub fn alarm_crime_4(e: &mut Engine, this: Ptr, other: Ptr) {
                 {
                     let topic = begin_witness_line(e, actor, crime, witness, 0xe);
                     witness_says(e, witness, topic);
-                    e.call(CRIME_ADD_WITNESS, &args![crime, witness]);
+                    engine_core::typed_call!(
+                        super::FAMILY,
+                        0x009e_b9c0,
+                        super::combat_groups::alarmpackage_update_list_contains(
+                            e,
+                            crate::word_as(crime),
+                            crate::word_as(witness)
+                        )
+                    );
                     if would_help(e, witness, actor) {
                         let target = record_reference(e, crime);
                         witness_reacts(e, witness, target);
@@ -1969,10 +2041,7 @@ pub fn update_combat_links(e: &mut Engine, this: Ptr) {
     {
         return;
     }
-    for (field, fill) in [
-        (TARGET_ARRAY, COMBAT_GROUP_FILL_TARGET_ARRAY),
-        (MEMBER_ARRAY, COMBAT_GROUP_FILL_MEMBER_ARRAY),
-    ] {
+    for field in [TARGET_ARRAY, MEMBER_ARRAY] {
         if e.mem.u32(actor.wrapping_add(field)) == 0 {
             let array = new_actor_array(e);
             e.mem.set_u32(actor.wrapping_add(field), array);
@@ -1983,7 +2052,27 @@ pub fn update_combat_links(e: &mut Engine, this: Ptr) {
             0x004f_b070,
             crate::forms::bgs_explosion::word_at_80(e, crate::word_as(controller))
         );
-        e.call(fill, &args![group, array]);
+        if field == TARGET_ARRAY {
+            typed_call!(
+                super::FAMILY,
+                0x0098_6760,
+                super::combat_roster::list_target_addresses(
+                    e,
+                    crate::word_as(group),
+                    crate::word_as(array)
+                )
+            );
+        } else {
+            typed_call!(
+                super::FAMILY,
+                0x0098_6b00,
+                super::combat_roster::list_member_addresses(
+                    e,
+                    crate::word_as(group),
+                    crate::word_as(array)
+                )
+            );
+        }
     }
 }
 

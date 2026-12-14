@@ -25,7 +25,6 @@ const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
 const POSITION: u32 = 0x14;
 const VERSION: u32 = 0x80;
 const LOADING_RECORD: u32 = 0x84;
-const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
 /// The debug switches setting, whose value byte (+4) turns the size messages on.
 const DEBUG_SWITCH: u32 = 0x011d_e4e8 + 4;
 /// The save block's tag (`KOLB` as the stream holds it).
@@ -204,7 +203,16 @@ fn read_value(e: &mut Engine, size: u32) -> u32 {
 fn read_id(e: &mut Engine) -> u32 {
     e.with_stack(4, |e, local| {
         let save = save_load(e);
-        e.call(LOAD_NUMERIC_ID, &args![save, local, 4u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_7aa0,
+            crate::forms::actor_forms::tes_save_load_game_load_numeric_id(
+                e,
+                crate::word_as(save),
+                crate::word_as(local),
+                crate::word_as(4u32)
+            )
+        );
         e.mem.u32(local.addr())
     })
 }
@@ -1024,7 +1032,6 @@ const ITEM_DROPPER_VERSION: u8 = 0x46;
 /// A reference's slot that answers whether it is an actor's, and an object's slot run on it.
 const SLOT_IS_ACTOR: u32 = 0x100;
 const SLOT_158: u32 = 0x158;
-const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
 /// A reference's extra list (+0x44).
 const REFERENCE_EXTRA_LIST: u32 = 0x44;
 
@@ -1228,7 +1235,15 @@ fn fix_dropped_items(e: &mut Engine, this: u32, reference: u32) {
                 }
             } else {
                 e.mem.set_u32(removed, item);
-                e.call(LIST_REMOVE_ITEM, &args![previous, removed]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0090_5330,
+                    crate::ai::combat_behavior::remove_list_item_by_pointer(
+                        e,
+                        crate::word_as(previous),
+                        crate::word_as(removed)
+                    )
+                );
                 node = node_next(e, previous);
             }
         }

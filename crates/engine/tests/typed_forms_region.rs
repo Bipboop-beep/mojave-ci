@@ -120,7 +120,6 @@ const SOUND_INCIDENTAL_CHUNK: u32 = 0x4953_4452;
 const SOUND_BATTLE_CHUNK: u32 = 0x4253_4452;
 const SOUND_CHUNK: u32 = 0x4453_4452;
 const SOUND_MUSIC_CHUNK: u32 = 0x444d_4452;
-const SWAP_SOUND: u32 = 0x005a_6b10;
 
 #[test]
 fn region_loading_dispatches_all_chunks_and_restarts_cleanup_after_removal() {
@@ -200,10 +199,6 @@ fn region_loading_dispatches_all_chunks_and_restarts_cleanup_after_removal() {
                 e.mem.set_u32(a[0], RELEASED);
                 a[0].into_ret()
             });
-            e.register(0x0090_5330, |e, a| {
-                remove_list_item(e, a[0], e.mem.u32(a[1]));
-                Ret::default()
-            });
             e.mem.set_u32(TEST_VTABLE + 0x134, VIRTUAL_NAME);
             e.mem.set_u32(TEST_VTABLE + 0xe0, ROOT_FN);
             e.register(VIRTUAL_NAME, |e, a| {
@@ -238,8 +233,8 @@ fn grass_chance_checks_every_water_mode_parent_slope_and_scaled_thread_rounding(
     const GRASS_TABLE: u32 = 0x0300_3000;
     const SLOT_ANSWER: u32 = 0x0300_4000;
     const HUNDRED: u32 = 0x0101_7a40;
-    const WATER: u32 = 0x0054_71e0;
-    const VECTORS: u32 = 0x0053_d2e0;
+    const WATER: u32 = 0x50;
+    const VECTORS: u32 = 0x0053_caf0;
     let setup = |e: &mut Engine, case: &engine_core::typed::diff::Case| {
         let scenario = case.word(1);
         install_region_lists(e, u32::from(scenario == 11));
@@ -320,9 +315,11 @@ fn grass_chance_checks_every_water_mode_parent_slope_and_scaled_thread_rounding(
         const LIST_BYTES: u32 = 0x20;
         // The land `00546fb0` answers for a cell that is neither interior nor persistent: the cell.
         const CELL_LAND: u32 = 0x4c;
-        let cell = e
-            .mem
-            .alloc((CELL_EXTRA + LIST_BYTES).max(CELL_LAND + WORD_SIZE));
+        let cell = e.mem.alloc(
+            (CELL_EXTRA + LIST_BYTES)
+                .max(CELL_LAND + WORD_SIZE)
+                .max(WATER + WORD_SIZE),
+        );
         let world = e.mem.alloc(0x50);
         let cells = if scenario == 2 {
             vec![]
@@ -330,16 +327,17 @@ fn grass_chance_checks_every_water_mode_parent_slope_and_scaled_thread_rounding(
             vec![(0, cell)]
         };
         terrain_fixture::world_map(e, world, &cells);
-        e.mem.set_u8(cell + 0x24, u8::from(scenario == 3));
+        e.mem.set_u8(cell + 0x24, 2 | u8::from(scenario == 3));
         let land = terrain_fixture::land(e, height, texture, 0, 0);
         e.mem.set_u32(cell + CELL_LAND, land);
-        e.register_double(WATER, move |_, _| {
-            (if scenario == 14 {
-                f64::from(0.1f32)
-            } else {
-                10.000_000_000_1
-            })
-            .into_ret()
+        e.mem
+            .set_f32(cell + WATER, if scenario == 14 { 0.1 } else { 10.0 });
+        e.map(0x0102_31b0, 8);
+        e.map(0x0101_5f5c, 4);
+        e.set_global(0x0102_31b0, -f64::MAX);
+        e.set_global(0x0101_5f5c, -f32::MAX);
+        e.register_double(0x0053_b550, move |_, _| {
+            (7..=13).contains(&scenario).into_ret()
         });
         e.register_double(VECTORS, move |e, a| {
             for (index, value) in [0.2f32, -0.3, 0.5].into_iter().enumerate() {
@@ -437,13 +435,6 @@ fn sound_io_fixture(e: &mut Engine, count: u32, swaps: bool, fail_on: u32) -> u3
     });
     e.register(SWAP_WORD, |e, a| {
         e.mem.set_u32(a[0], e.mem.u32(a[0]).swap_bytes());
-        Ret::default()
-    });
-    e.register(SWAP_SOUND, |e, a| {
-        for offset in (0..SOUND_RECORD_SIZE).step_by(WORD_SIZE as usize) {
-            e.mem
-                .set_u32(a[0] + offset, e.mem.u32(a[0] + offset).swap_bytes());
-        }
         Ret::default()
     });
     let this = list_item(e, 7, 0);
@@ -684,10 +675,6 @@ fn battle_media_picker_keeps_vanilla_selection_and_honors_the_entry_seam() {
                 draw += 1;
                 u32::from(mode != 0 && !(mode == 2 && draw == 2)).into_ret()
             });
-            e.register(0x0090_5330, |e, a| {
-                remove_list_item(e, a[0], e.mem.u32(a[1]));
-                Ret::default()
-            });
             let fixed = case.word(2);
             e.set_jip_patches(if fixed == 0 {
                 0
@@ -711,27 +698,6 @@ fn battle_media_picker_keeps_vanilla_selection_and_honors_the_entry_seam() {
         })
         .run()
         .assert_same();
-}
-
-fn remove_list_item(e: &mut Engine, head: u32, item: u32) {
-    let mut node = head;
-    while node != 0 {
-        if e.mem.u32(node) == item {
-            let next = e.mem.u32(node + WORD_SIZE);
-            e.mem
-                .set_u32(node, if next == 0 { 0 } else { e.mem.u32(next) });
-            e.mem.set_u32(
-                node + WORD_SIZE,
-                if next == 0 {
-                    0
-                } else {
-                    e.mem.u32(next + WORD_SIZE)
-                },
-            );
-            break;
-        }
-        node = e.mem.u32(node + WORD_SIZE);
-    }
 }
 
 #[test]
@@ -1129,14 +1095,21 @@ fn full_mask_reuses_cache_or_fills_every_pixel_channel_before_creating_the_prope
                 e.mem.set_u32(a[0] + 0x60, 1);
                 a[0].into_ret()
             });
-            const RANDOM_RANGE: u32 = 0x0047_6b90;
             initialized_random_generator(e);
-            let mut draws = 0;
-            e.register_double(RANDOM_RANGE, move |_, a| {
-                assert_eq!(&a[1..], &[0, 255.0f32.to_bits()]);
+            // 00476b90 runs: it draws a word below -1 through 00476be0 (00476be7, 00476bec call
+            // 0x00aa5230), stood in with words spread over the range, and divides it by the
+            // exe's 2^32 (00476bbc).
+            const RANDOM_BELOW: u32 = 0x00aa_5230;
+            const SPREAD: u32 = 0x9e37_79b9;
+            let mut draws = 0u32;
+            e.register_double(RANDOM_BELOW, move |_, a| {
+                assert_eq!(a[1], u32::MAX);
                 draws += 1;
-                (((draws * 17) % 256) as f32 + 0.75).into_ret()
+                draws.wrapping_mul(SPREAD).into_ret()
             });
+            const TWO_POW_32: u32 = 0x0101_a6b8;
+            e.map(TWO_POW_32, 8);
+            e.mem.set_f64(TWO_POW_32, 4_294_967_296.0);
             e.register(0x0043_8170, |e, a| {
                 e.mem.set_u32(a[0], a[1]);
                 a[0].into_ret()
@@ -1175,7 +1148,6 @@ fn full_mask_reuses_cache_or_fills_every_pixel_channel_before_creating_the_prope
 fn imposter_membership_uses_player_regions_then_cell_fallback_and_scans_empty_items() {
     const PLAYER: u32 = 0x011d_ea3c;
     const GET_WORLD_LOCATION: u32 = 0x0057_5650;
-    const LOCATION_CELL: u32 = 0x0052_7900;
     Diff::new(entry!(0x004f_2640, region::player_has_imposter(u32) -> bool))
         .record()
         .goes_by_address(&[0x0054_7110, 0x0057_5650])
@@ -1211,11 +1183,16 @@ fn imposter_membership_uses_player_regions_then_cell_fallback_and_scans_empty_it
                 node = e.mem.u32(node + WORD_SIZE);
                 index += 1;
             }
+            // The location's space (+0xc) is the player's memory as a cell: 00527900 runs and
+            // answers a space whose form type is a cell's.
+            const LOCATION_SPACE: u32 = 0xc;
+            const FORM_TYPE: u32 = 4;
+            const CELL: u8 = 0x39;
+            e.mem.set_u8(player + FORM_TYPE, CELL);
             e.register(GET_WORLD_LOCATION, |e, a| {
-                e.mem.set_u32(a[1], a[0]);
+                e.mem.set_u32(a[1] + LOCATION_SPACE, a[0]);
                 a[1].into_ret()
             });
-            e.register(LOCATION_CELL, |e, a| e.mem.u32(a[0]).into_ret());
             const INTERIOR: u32 = 0x24;
             const EXTRA: u32 = 0x28;
             const REGION_LIST: u32 = 4;
@@ -2002,15 +1979,20 @@ fn weather_load_restores_warnings_and_reports_only_signed_count_growth_with_a_fo
             2 => (7, 6),
             _ => (i32::MAX, i32::MIN),
         };
-        let mut first = true;
-        e.register_double(0x0046_e8a0, move |_, _| {
-            let count = if first { before } else { after };
-            first = false;
-            count.into_ret()
-        });
-        for at in [0x0043_b2b0, 0x0058_2940, 0x005b_5e40] {
+        // 0046e8a0 reads the thread's warning count (it runs); the weather load (00582940) sets
+        // what it reads afterwards.
+        const TLS_WARNING_COUNT: u32 = 0x2b8;
+        let count = e.tls() + TLS_WARNING_COUNT;
+        e.mem
+            .set_u32(count, u32::from_ne_bytes(before.to_ne_bytes()));
+        for at in [0x0043_b2b0, 0x005b_5e40] {
             e.register(at, |_, _| Ret::default());
         }
+        e.register_double(0x0058_2940, move |e, _| {
+            e.mem
+                .set_u32(count, u32::from_ne_bytes(after.to_ne_bytes()));
+            Ret::default()
+        });
         e.put_vtable(TEST_VTABLE, &[VIRTUAL_NAME]);
         e.mem.set_u32(TEST_VTABLE + 0x130, VIRTUAL_NAME);
         e.register(VIRTUAL_NAME, |_, _| 0x1234_5678u32.into_ret());
@@ -3088,22 +3070,6 @@ fn install_region_lists(e: &mut Engine, fail_on: u32) {
             } else {
                 insert_list_item(e, a[0], item);
             }
-        }
-        Ret::default()
-    });
-    e.register(GRASS_LIST_ADD, |e, a| {
-        let item = e.mem.u32(a[1]);
-        if item != 0 {
-            let mut node = a[0];
-            while e.mem.u32(node + WORD_SIZE) != 0 {
-                node = e.mem.u32(node + WORD_SIZE);
-            }
-            if e.mem.u32(node) != 0 {
-                let tail = e.mem.alloc(NODE_SIZE);
-                e.mem.set_u32(node + WORD_SIZE, tail);
-                node = tail;
-            }
-            e.mem.set_u32(node, item);
         }
         Ret::default()
     });

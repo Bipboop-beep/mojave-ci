@@ -83,9 +83,6 @@ const EDITOR_FORM: u32 = 0x170;
 const WORLD_SPACE_TYPE: u32 = 0x41;
 const CELL_TYPE: u32 = 0x39;
 const NPC_TYPE: u32 = 0x2a;
-const VALUE_RECORD: u32 = 0x0066_e920;
-/// The value's floor (`00404040`, `cdecl(float)`, `ST0`).
-const FLOOR: u32 = 0x0040_4040;
 
 /// A double constant of the exe (a memory operand of an x87 instruction).
 fn double_at(e: &Engine, at: u32) -> f64 {
@@ -416,7 +413,14 @@ pub fn check_breath_timer(e: &mut Engine, this: Ptr) -> bool {
         actor_p6b::endurance(e, Ptr::new(actor))
     ));
     let level = ftol(e, level);
-    let limit = x87_store32(e.call(0x0064_8a10, &args![level]).f64());
+    let limit = x87_store32(f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_8a10,
+        crate::forms::entry_conditions::game_play_formulas_swim_breath_time(
+            e,
+            crate::word_as(level)
+        )
+    )));
     if process_word(e, actor) != 0 {
         let process = process_word(e, actor);
         let timer = e.vcall(process, 0x300, &[]).f64();
@@ -521,7 +525,14 @@ pub fn set_editor_location_here(e: &mut Engine, this: Ptr) {
             return;
         }
     }
-    let world_space = e.call(0x0057_5d70, &args![actor]).u32();
+    let world_space = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d70,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(actor)
+        )
+    );
     e.mem.set_u32(actor.wrapping_add(EDITOR_FORM), world_space);
 }
 
@@ -649,7 +660,15 @@ pub fn remove_disposition_modifier(e: &mut Engine, this: Ptr, target: u32) {
         let list = actor.wrapping_add(DISPOSITION_MODIFIERS);
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), item);
-            e.call(0x0090_5330, &args![list, slot]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5330,
+                crate::ai::combat_behavior::remove_list_item_by_pointer(
+                    e,
+                    crate::word_as(list),
+                    crate::word_as(slot)
+                )
+            );
         });
     }
 }
@@ -1122,7 +1141,12 @@ fn passed(e: &mut Engine, this: Ptr, index: u32, amount: f32, source: u32) -> u3
 /// floor (`00404040`) truncated.
 pub fn value_floor(e: &mut Engine, this: Ptr, index: u32) -> i32 {
     let value = x87_store32(e.vcall(this.addr(), 4, &args![index]).f64());
-    let floor = e.call(FLOOR, &args![f32::from_bits(value)]).f64();
+    let floor = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_4040,
+        crate::draw_f::helpers::float_floor(e, crate::word_as(f32::from_bits(value)))
+    ))
+    .f64();
     crt::signed(ftol(e, floor))
 }
 
@@ -1131,14 +1155,7 @@ pub fn value_floor(e: &mut Engine, this: Ptr, index: u32) -> i32 {
 /// actor's slot 0x48 sets the flag 0x400000 (`thiscall`, `RET 8`).
 pub fn add_modifier(e: &mut Engine, this: Ptr, kind: u8, amount: f32) {
     let actor = this.addr();
-    e.call(
-        0x0093_75e0,
-        &args![
-            actor.wrapping_add(MODIFIERS_E0),
-            u32::from(kind),
-            pushed(amount.to_bits())
-        ],
-    );
+    engine_core::typed_call!(crate::ai::FAMILY, 0x0093_75e0, crate::ai::actor_state::modifierlist_invoke_modifier_set_value(e, crate::word_as(actor.wrapping_add(MODIFIERS_E0)), crate::word_as(u32::from(kind)), crate::word_as(pushed(amount.to_bits()))); words actor.wrapping_add(MODIFIERS_E0), u32::from(kind), pushed(amount.to_bits()));
     e.vcall(actor, 0x48, &args![0x0040_0000u32]);
 }
 
@@ -1163,7 +1180,14 @@ pub fn change_value_490(e: &mut Engine, this: Ptr, index: u32, amount: f32) {
         if below_zero(e, amount) {
             amount = 0;
         } else {
-            let record = e.call(VALUE_RECORD, &args![index]).u32();
+            let record = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0066_e920,
+                crate::forms::component_queries::actor_value_info_by_index(
+                    e,
+                    crate::word_as(index)
+                )
+            );
             if record != 0 {
                 let maximum = f64::from(e.mem.i32(record.wrapping_add(0x98)));
                 // `FCOMPP` of the amount with the maximum, `TEST AH, 1`: ordered and not below.
@@ -1192,7 +1216,12 @@ pub fn adjusted_change(e: &mut Engine, this: Ptr, index: u32, value: i32, source
         pass_value(e, this, index, value, source)
     );
     let adjusted = x87_store32(f64::from(adjusted));
-    let floor = e.call(FLOOR, &args![f32::from_bits(adjusted)]).f64();
+    let floor = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_4040,
+        crate::draw_f::helpers::float_floor(e, crate::word_as(f32::from_bits(adjusted)))
+    ))
+    .f64();
     crt::signed(ftol(e, floor))
 }
 
@@ -1342,10 +1371,7 @@ pub fn change_value(e: &mut Engine, this: Ptr, index: u32, amount: f32, source: 
 
 /// The modifier list's (+0xd0) change of `index` (its low byte) by `amount` (`00937480`, with 2).
 fn modify(e: &mut Engine, actor: u32, index: u32, amount: f32) {
-    e.call(
-        0x0093_7480,
-        &args![actor.wrapping_add(MODIFIERS_D0), index & 0xff, amount, 2u32],
-    );
+    engine_core::typed_call!(crate::ai::FAMILY, 0x0093_7480, crate::ai::actor_state::modifier_list_adjust_modifier(e, crate::word_as(actor.wrapping_add(MODIFIERS_D0)), crate::word_as(index & 0xff), crate::word_as(amount), crate::word_as(2u32)); words actor.wrapping_add(MODIFIERS_D0), index & 0xff, amount, 2u32);
 }
 
 /// The two modifier changes (`00880c70`, `00880e00`) after the modifier list's change: for actor

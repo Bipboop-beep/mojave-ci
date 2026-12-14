@@ -186,7 +186,7 @@ pub fn bhk_multithreaded_system_init_mt_system(
     let context = e.tls() + THREAD_CONTEXT;
     let previous = e.mem.u32(context);
     e.mem.set_u32(context, THREAD_CONTEXT_VALUE);
-    fn_00cbf2f0(e, this);
+    e.inline_helper().call(0x00cb_f2f0, &args![this]);
     let owner = e.mem.u32(thread_id.addr());
     e.set(this, BhkMultithreadedSystem::uiMTResourceOwner, owner);
 
@@ -230,7 +230,7 @@ pub fn bhk_multithreaded_system_init_mt_system(
         e.set(this, BhkMultithreadedSystem::pJobQueue, Ptr::new(queue));
         e.call(JOB_QUEUE_INSTALL, &args![queue]);
 
-        fn_00cbf490(e, Ptr::new(queue_info));
+        e.inline_helper().call(0x00cb_f490, &args![queue_info]);
 
         // The pool info's word array is released without being reset.
         let allocator = havok_allocator(e);

@@ -391,8 +391,8 @@ pub fn hit_data_initialize_explosion_data(
     let health_damage = e.get(hit, HitData::fHealthDamage);
     e.set(hit, HitData::fTotalDamage, x87_quiet_bits(health_damage));
     reduce_damage(e, hit, 1);
-    hit_data_check_critical_strike(e, hit);
-    hit_data_determine_outcome(e, hit);
+    e.inline_helper().call(0x009b_7060, &args![hit]);
+    e.inline_helper().call(0x009b_73d0, &args![hit]);
 }
 
 /// The minimum damage store in [`hit_data_reduce_damage`] (`0x9B6335`). JIP LN NVSE's G77 (JIP's own:
@@ -1610,7 +1610,10 @@ fn unarmed_damage(
     let multiplier = power_multiplier(e, hit, aggressor, power_attack, animation_type);
     let multiplier = x87_quiet_bits(multiplier);
     if !e.call(AGGRESSOR_TEST_004997B0, &args![aggressor]).bool() {
-        fn_009b7840(e, hit, f32::from_bits(x87_quiet_bits(multiplier)));
+        e.inline_helper().call(
+            0x009b_7840,
+            &args![hit, f32::from_bits(x87_quiet_bits(multiplier))],
+        );
     }
 }
 
@@ -1866,7 +1869,10 @@ pub fn hit_data_set_targeted_limb(e: &mut Engine, hit: Ptr<HitData>, projectile:
                     let value = e.mem.u32(impact.wrapping_add(4 + 4 * word));
                     set_field(e, hit, HIT_LOCATION + 4 * word, value);
                 }
-                let direction = fn_009b7010(e, Ptr::new(projectile), Ptr::new(ebp - 0x3c));
+                let direction = e
+                    .inline_helper()
+                    .call(0x009b_7010, &args![projectile, ebp - 0x3c])
+                    .ptr::<()>();
                 for word in 0..3 {
                     let value = e.mem.u32(direction.addr() + 4 * word);
                     set_field(e, hit, HIT_DIRECTION + 4 * word, value);
@@ -2013,9 +2019,15 @@ fn node_limb(e: &mut Engine, hit: Ptr<HitData>, body: u32) -> u32 {
 /// `005dc980`).
 fn add_part(e: &mut Engine, random: Ptr, parts: u32, limb: u32) {
     let part = e.call(GET_BODY_PART, &args![parts, limb]).u32();
-    if part != 0 && !fn_009b79d0(e, random, part) {
+    if part != 0
+        && !e
+            .inline_helper()
+            .call(0x009b_79d0, &args![random, part])
+            .bool()
+    {
         let weight = e.call(0x005d_c980, &args![part]).u8();
-        fn_009b7990(e, random, part, u32::from(weight));
+        e.inline_helper()
+            .call(0x009b_7990, &args![random, part, u32::from(weight)]);
     }
 }
 
@@ -2162,7 +2174,10 @@ fn apply_part(e: &mut Engine, hit: Ptr<HitData>, part: u32) {
         let damage = x87_store32(x87_mul(f64::from(factor), x87_m32(damage)));
         e.set(hit, HitData::fTargetedLimbDamage, damage);
     }
-    fn_009b7840(e, hit, f32::from_bits(x87_quiet_bits(bonus)));
+    e.inline_helper().call(
+        0x009b_7840,
+        &args![hit, f32::from_bits(x87_quiet_bits(bonus))],
+    );
 }
 
 // Translated from 009b7040 (decompiled, FalloutNV.exe 1.4.0.525)

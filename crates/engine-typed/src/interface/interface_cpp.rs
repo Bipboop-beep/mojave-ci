@@ -270,9 +270,6 @@ const DOUBLE_112: u32 = 0x0106_ebd0;
 const DOUBLE_ZERO: u32 = 0x0101_2060;
 /// `00450f90`: sets a flag (byte argument) on a node.
 const SET_NODE_FLAG: u32 = 0x0045_0f90;
-/// `00905820` on the manager's sub-object at `+0x4c4`; argument: the
-/// address of a tile pointer.
-const SUBOBJECT_ADD_TILE: u32 = 0x0090_5820;
 /// Offset of that sub-object in the manager.
 const MANAGER_SUBOBJECT: u32 = 0x4c4;
 
@@ -316,7 +313,6 @@ const FADER_MANAGER_GLOBAL: u32 = 0x011d_8804;
 /// both on the manager.
 const POP_FROM_ENTER_STACK: u32 = 0x0071_4fd0;
 const ADD_TO_ENTER_STACK: u32 = 0x0071_4d90;
-const STRING_STRISTR: u32 = 0x004b_75a0;
 const SPRINTF: u32 = 0x00ec_623a;
 /// `Controls::Poll` (Xbox PDB), on the controls object.
 const CONTROLS_POLL: u32 = 0x00a2_3010;
@@ -726,9 +722,14 @@ pub fn fn_00702990(e: &mut Engine, tile: u32, flag_a: u8, flag_b: u8, flag_c: u8
                 if flag_c != 0 && flag_b == 0 && !is_112 {
                     e.with_stack(4, |e, slot| {
                         e.mem.set_u32(slot.addr(), tile_110);
-                        e.call(
-                            SUBOBJECT_ADD_TILE,
-                            &args![manager.wrapping_add(MANAGER_SUBOBJECT), slot],
+                        engine_core::typed_call!(
+                            crate::ai::FAMILY,
+                            0x0090_5820,
+                            crate::ai::actor_state::highprocess_update_operator_new(
+                                e,
+                                crate::word_as(manager.wrapping_add(MANAGER_SUBOBJECT)),
+                                crate::word_as(slot)
+                            )
                         );
                     });
                 }
@@ -1407,8 +1408,16 @@ pub fn interface_get_control_push_text_for(
         } else {
             e.mem.u32(setting.wrapping_add(8))
         };
-        let is_trigger =
-            name != 0 && e.call(STRING_STRISTR, &args![name, 0x0106_ebd8u32]).u32() != 0;
+        let is_trigger = name != 0
+            && engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_75a0,
+                crate::forms::component_queries::bs_stristr(
+                    e,
+                    crate::word_as(name),
+                    crate::word_as(0x0106_ebd8u32)
+                )
+            ) != 0;
         let characters = e.mem.u32(string.addr());
         let label = in_place::setting_text(
             e,

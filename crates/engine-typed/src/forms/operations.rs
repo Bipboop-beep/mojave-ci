@@ -554,7 +554,14 @@ pub fn bgs_destructible_object_form_is_destructible(e: &mut Engine, form: Ptr) -
     if component.is_null() {
         return false;
     }
-    e.call(0x0047_5a00, &args![component]).bool()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_5a00,
+        crate::forms::component_queries::bgs_destructible_object_form_has_valid_stages(
+            e,
+            crate::word_as(component)
+        )
+    )
 }
 
 // Typed from 00476ab0
@@ -579,7 +586,16 @@ pub fn random_float(e: &mut Engine, min: f32, max: f32) -> f32 {
         crate::forms::methods::bgsdestructibleobjectform_initialize_globals(e)
     ))
     .ptr::<()>();
-    e.call(0x0047_6b90, &args![generator, min, max]).f32()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_6b90,
+        crate::forms::inventory_updates::bgsdestructibleobjectform_query_two_pow_32(
+            e,
+            crate::word_as(generator),
+            crate::word_as(min),
+            crate::word_as(max)
+        )
+    )
 }
 
 // Typed from 00478600
@@ -954,7 +970,15 @@ pub fn testexture_get_as_normal_file(e: &mut Engine, this: Ptr, result: Ptr) -> 
         0x0040_8da0,
         crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(this))
     );
-    e.call(0x0048_e5b0, &args![result, path]).u32()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_e5b0,
+        crate::forms::inventory_updates::tes_texture_get_as_normal_file(
+            e,
+            crate::word_as(result),
+            crate::word_as(path)
+        )
+    )
 }
 
 // Typed from 0049c5d0
@@ -1438,13 +1462,32 @@ pub fn construct_2(e: &mut Engine, this: Ptr, day: u32, month: u32, third: u32) 
 
 // Typed from 004b13c0
 pub fn get_z_angle_from_vector(e: &mut Engine, vector: Ptr) -> f32 {
-    let angle = e.call(0x004b_1550, &args![vector]).f32();
-    e.call(0x004b_1480, &args![angle]).f32()
+    let angle = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_1550,
+        crate::forms::component_queries::get_unclamped_z_angle_from_vector(
+            e,
+            crate::word_as(vector)
+        )
+    );
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_1480,
+        crate::forms::inventory_updates::clamp_angle(e, crate::word_as(angle))
+    )
 }
 
 // Typed from 004b1500
 pub fn globalfunc_query(e: &mut Engine, a: f32, b: f32) -> f32 {
-    e.call(0x004b_1520, &args![a, b]).f32()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_1520,
+        crate::forms::inventory_updates::globalfunc_query_crt_fmod(
+            e,
+            crate::word_as(a),
+            crate::word_as(b)
+        )
+    )
 }
 
 // Typed from 004b5040
@@ -1457,7 +1500,15 @@ pub fn bhk_mouse_spring_action_bhk_mouse_spring_action(e: &mut Engine, this: Ptr
         crate::forms::operations::globalfunc_destruct(e, crate::word_as(this))
     );
     e.mem.set_u32(this.addr(), BHK_MOUSE_SPRING_ACTION_VTABLE);
-    e.call(0x00c8_7260, &args![this, arg]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7260,
+        crate::havok::world_shapes::bhk_mouse_spring_action_init(
+            e,
+            crate::word_as(this),
+            crate::word_as(arg)
+        )
+    );
     let count = e.mem.u32(BHK_MOUSE_SPRING_ACTION_OBJECT_COUNT);
     e.mem
         .set_u32(BHK_MOUSE_SPRING_ACTION_OBJECT_COUNT, count.wrapping_add(1));
@@ -1639,7 +1690,11 @@ pub fn ni_t_map_vertex_dist_new_item(e: &mut Engine, this: Ptr) -> u32 {
 
 // Typed from 004be060
 pub fn inventorychanges_query(e: &mut Engine, this: Ptr) -> f32 {
-    e.call(0x004b_e080, &args![this]).f32()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_e080,
+        crate::forms::inventory_updates::inventorychanges_get_armor_rating(e, crate::word_as(this))
+    )
 }
 
 // Typed from 004be2d0
@@ -1677,13 +1732,28 @@ pub fn item_change_get_full_name(e: &mut Engine, this: Ptr) -> u32 {
 
 // Typed from 004c0bf0
 pub fn inventorychanges_test_in_order(e: &mut Engine, this: Ptr) -> bool {
-    e.call(0x004c_0c30, &args![this]).bool() && (!e.call(0x004c_0c60, &args![this]).bool())
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004c_0c30,
+        crate::forms::component_queries::inventorychanges_get_weapon_type(e, crate::word_as(this))
+    ) && (!engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004c_0c60,
+        crate::forms::component_queries::inventorychanges_get_weapon_type_2(
+            e,
+            crate::word_as(this)
+        )
+    ))
 }
 
 // Typed from 004d4de0
 pub fn inventorychanges_construct(e: &mut Engine, this: Ptr, size: u32) -> Ptr {
     const NI_MAP_VTABLE: u32 = 0x0102_0924;
-    e.call(0x004d_4e40, &args![this, size]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004d_4e40,
+        crate::forms::inventory_stacks::build_form_map(e, crate::word_as(this), size)
+    );
     e.mem.set_u32(this.addr(), NI_MAP_VTABLE);
     this
 }
@@ -1933,7 +2003,11 @@ pub fn bgs_debris_destruct(e: &mut Engine, this: Ptr) {
 
 // Typed from 004faa00
 pub fn construct_5(e: &mut Engine, this: Ptr) -> Ptr {
-    e.call(0x004f_aa20, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004f_aa20,
+        crate::forms::inventory_updates::clear_offset(e, crate::word_as(this))
+    );
     this
 }
 
@@ -2055,7 +2129,11 @@ pub fn bgs_projectile_construct(e: &mut Engine, this: Ptr) -> Ptr {
         )
     );
     e.call(0x004f_15a0, &args![this, FORM_TYPE_PROJECTILE]);
-    e.call(0x004f_d050, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004f_d050,
+        crate::forms::inventory_updates::bgsprojectile_update_data_pointer(e, crate::word_as(this))
+    );
     this
 }
 
@@ -2077,7 +2155,14 @@ pub fn bgsprojectile_destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(object + MODEL, MODEL_VTABLE);
     e.mem.set_u32(object + PRELOADABLE, PRELOADABLE_VTABLE);
     e.mem.set_u32(object + DESTRUCTIBLE, DESTRUCTIBLE_VTABLE);
-    e.call(0x004f_d090, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004f_d090,
+        crate::forms::inventory_updates::bgsprojectile_set_muzzle_flash_model(
+            e,
+            crate::word_as(this)
+        )
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0048_9070,
@@ -2908,7 +2993,11 @@ pub fn tes_furniture_init_item(e: &mut Engine, this: Ptr) {
         let arg1 = this;
         engine_core::typed_call!(crate::forms::FAMILY, 0x0047_8be0, crate::forms::impact_records::bgs_destructible_object_form_init_item(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
     };
-    e.call(0x0050_9350, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_9350,
+        crate::forms::inventory_updates::tes_furniture_verify_markers(e, crate::word_as(this))
+    );
     engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, 1u32);
 }
 
@@ -3426,7 +3515,11 @@ pub fn tesobjectweap_address_of_data(e: &mut Engine, this: Ptr) -> bool {
 // Typed from 00527a00
 pub fn bgs_world_location_is_location_loaded(e: &mut Engine, this: Ptr) -> bool {
     const TES_SINGLETON: u32 = 0x011d_ea10;
-    let cell = e.call(0x0052_7900, &args![this]).u32();
+    let cell = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0052_7900,
+        crate::forms::inventory_updates::bgs_world_location_get_cell(e, crate::word_as(this))
+    );
     if cell == 0 {
         return false;
     }
@@ -3460,7 +3553,14 @@ pub fn bgs_world_location_load_game(e: &mut Engine, this: Ptr, buffer: Ptr) {
     );
     e.mem.set_u32(this.byte_add(P_SPACE).addr(), space);
     let space = e.mem.u32(this.byte_add(P_SPACE).addr());
-    if !e.call(0x0052_7b20, &args![space]).bool() {
+    if !engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0052_7b20,
+        crate::forms::inventory_updates::bgsworldlocation_test_cell_flag_0(
+            e,
+            crate::word_as(space)
+        )
+    ) {
         e.mem.set_u32(this.byte_add(P_SPACE).addr(), 0);
     }
 }
@@ -3537,7 +3637,14 @@ pub fn base_form_component_construct_2(e: &mut Engine, this: Ptr) -> Ptr {
         crate::forms::fields::construct_base_component(e, crate::word_as(this))
     );
     e.mem.set_u32(this.addr(), MODIFIABLE_COUNT_FORM_VTABLE);
-    e.call(0x0058_2000, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0058_2000,
+        crate::forms::actor_forms::tes_image_space_modifiable_count_form_initialize_data_component(
+            e,
+            crate::word_as(this)
+        )
+    );
     this
 }
 
@@ -3697,7 +3804,11 @@ pub fn bgs_texture_set_destruct(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base, RECORD);
     e.mem.set_u32(base + FIELD_30, RECORD_2);
-    e.call(0x0059_24d0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0059_24d0,
+        crate::forms::entry_conditions::clear_data_clear(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00ec_5fce,
@@ -4069,7 +4180,15 @@ pub fn bgs_quest_perk_entry_save(e: &mut Engine, this: Ptr) {
     const FIELD_8: u32 = 8;
     const CHUNK_DATA: u32 = 0x4154_4144;
     const ARGUMENT: u32 = 8;
-    e.call(0x005e_9620, &args![this, 0u8]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005e_9620,
+        crate::forms::actor_forms::bgsperk_update_frame_bytes(
+            e,
+            crate::word_as(this),
+            crate::word_as(0u8)
+        )
+    );
     let base = this.addr();
     let quest = e.mem.u32(base + FIELD_8);
     if e.mem.u32(base + FIELD_8) != 0 {
@@ -4132,7 +4251,15 @@ pub fn bgsperk_construct_2(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn bgs_ability_perk_entry_save(e: &mut Engine, this: Ptr) {
     const FIELD_8: u32 = 8;
     const CHUNK_DATA: u32 = 0x4154_4144;
-    e.call(0x005e_9620, &args![this, 1u8]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005e_9620,
+        crate::forms::actor_forms::bgsperk_update_frame_bytes(
+            e,
+            crate::word_as(this),
+            crate::word_as(1u8)
+        )
+    );
     let ability = e.mem.u32(this.addr() + FIELD_8);
     if ability != 0 {
         let id = engine_core::typed_call!(
@@ -4206,7 +4333,15 @@ pub fn bgs_entry_point_perk_entry_clear_data(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     let conditions = e.mem.u32(base + FIELD_10);
     if conditions != 0 {
-        e.call(0x005e_a2c0, &args![Ptr::<()>::new(conditions), ARGUMENT_2]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005e_a2c0,
+            crate::forms::entry_conditions::bgsperk_destruct(
+                e,
+                crate::word_as(conditions),
+                crate::word_as(ARGUMENT_2)
+            )
+        );
     }
     let data = e.mem.u32(base + FIELD_C);
     if data != 0 {
@@ -4327,7 +4462,15 @@ pub fn player_character_update_quest_test(e: &mut Engine, this: Ptr, state: u32)
             }
         }
         let player = e.mem.u32(PLAYER);
-        e.call(0x0095_2a20, &args![player, this]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0095_2a20,
+            crate::ai::actor_state::playercharacter_update_frame_bytes(
+                e,
+                crate::word_as(player),
+                crate::word_as(this)
+            )
+        );
     }
     if ((state == LIMIT) && (e.mem.u32(base + FIELD_20) == 1))
         && (!engine_core::typed_call!(
@@ -4366,7 +4509,14 @@ pub fn construct_6(e: &mut Engine, this: Ptr) -> Ptr {
     const FIELD_4: u32 = 4;
     const FIELD_40: u32 = 0x40;
     e.mem.set_u8(this.addr(), 0);
-    e.call(0x005e_d790, &args![Ptr::<()>::new(this.addr() + FIELD_4)]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005e_d790,
+        crate::forms::entry_conditions::initialize_offset_2(
+            e,
+            crate::word_as(this.addr() + FIELD_4)
+        )
+    );
     e.call(0x005e_ee30, &args![this.addr() + FIELD_40]);
     this
 }
@@ -4377,7 +4527,14 @@ pub fn construct_7(e: &mut Engine, this: Ptr) -> Ptr {
     const FIELD_20: u32 = 0x20;
     const FIELD_30: u32 = 0x30;
     e.mem.set_u8(this.addr(), 0);
-    e.call(0x005e_d8c0, &args![Ptr::<()>::new(this.addr() + FIELD_4)]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005e_d8c0,
+        crate::forms::actor_forms::initialize_count(
+            e,
+            crate::word_as(Ptr::<()>::new(this.addr() + FIELD_4))
+        )
+    );
     e.call(0x005e_ede0, &args![this.addr() + FIELD_20]);
     e.call(0x005e_efc0, &args![this.addr() + FIELD_30]);
     this
@@ -4828,7 +4985,16 @@ pub fn tesnpc_update_nrows(e: &mut Engine, this: Ptr, rows: u32, columns: u32) {
 
 // Typed from 0060b3f0
 pub fn tesnpc_invoke(e: &mut Engine, this: Ptr, count: u32) {
-    e.call(0x0060_b410, &args![this, count, 0.0f32]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0060_b410,
+        crate::forms::actor_forms::tesnpc_update_vector_size(
+            e,
+            crate::word_as(this),
+            crate::word_as(count),
+            crate::word_as(0.0f32)
+        )
+    );
 }
 
 // Typed from 0060b8a0
@@ -4939,9 +5105,17 @@ pub fn tesnpc_query_offset_2(
 // Typed from 00616a60
 pub fn query_in_order_7(e: &mut Engine, this: Ptr, which: i32) -> f32 {
     if which == 1 {
-        e.call(0x0061_6a20, &args![this]).f32()
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_6a20,
+            crate::forms::entry_conditions::tes_reputation_get_offset(e, crate::word_as(this))
+        )
     } else {
-        e.call(0x0061_6a40, &args![this]).f32()
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_6a40,
+            crate::forms::entry_conditions::tes_reputation_get_offset_2(e, crate::word_as(this))
+        )
     }
 }
 
@@ -5087,7 +5261,11 @@ pub fn tes_response_load(e: &mut Engine, this: Ptr, file: Ptr) {
         crate::forms::lifecycle::tes_file_get_b_must_endian_convert(e, crate::word_as(file))
     ) != 0
     {
-        e.call(0x0061_6c70, &args![this]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_6c70,
+            crate::forms::actor_forms::tesresponse_invoke_byte_swap_word(e, crate::word_as(this))
+        );
     }
 }
 
@@ -5255,7 +5433,16 @@ pub fn bs_simple_array_construct_2(e: &mut Engine, this: Ptr, reserve: u32, size
     }
     if size != 0 {
         let buffer = e.mem.u32(this.byte_add(P_BUFFER).addr());
-        e.call(0x0064_4490, &args![this, buffer, size]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0064_4490,
+            crate::forms::actor_forms::construct_3(
+                e,
+                crate::word_as(this),
+                crate::word_as(buffer),
+                crate::word_as(size)
+            )
+        );
         e.mem.set_u32(this.byte_add(I_SIZE).addr(), size);
     }
 }

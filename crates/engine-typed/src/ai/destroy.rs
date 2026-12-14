@@ -167,7 +167,11 @@ pub fn bs_player_distance_check_controller_scalar_deleting_destructor(
 
 // Typed from 008d44d0
 pub fn creature_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x008d_45f0, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x008d_45f0,
+        crate::ai::process_actions::creature_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -292,7 +296,11 @@ pub fn middlehighprocess_scalar_deleting_destructor_2(
 
 // Typed from 00937130
 pub fn modifierlist_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0093_7f40, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0093_7f40,
+        crate::ai::combat_behavior::modifierlist_update_free(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -360,13 +368,21 @@ pub fn combataction_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags:
 
 // Typed from 0097d740
 pub fn combatcontroller_scalar_deleting_destructor_1(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0097_d770, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0097_d770,
+        crate::ai::combat_behavior::combat_state_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 0097d960
 pub fn combatcontroller_scalar_deleting_destructor_2(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0099_7aa0, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0099_7aa0,
+        super::combat_groups::combat_state_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -382,7 +398,11 @@ pub fn combat_planner_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flag
 
 // Typed from 0097fc40
 pub fn combatcontroller_scalar_deleting_destructor_3(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0099_3f70, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0099_3f70,
+        crate::ai::combat_behavior::invoke_operator_delete(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -622,7 +642,11 @@ pub fn bhk_hinge_constraint_scalar_deleting_destructor(
     flags: u32,
 ) -> Ptr {
     const OBJECT_BYTES: u32 = 0x10;
-    e.call(0x00cb_d970, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_d970,
+        crate::havok::world_shapes::bhk_hinge_constraint_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Sized(OBJECT_BYTES))
 }
 

@@ -265,6 +265,7 @@ fn destructor_releases_controllers_and_frees_names() {
         }
         vec![t]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }

@@ -997,7 +997,8 @@ pub fn hkp_mopp_assembler_node_info_construct(
         e.mem.set_u32(this.addr() + 4 * word, value);
     }
     e.call(0x00e0_66f0, &args![this, second]);
-    e.call(0x00e0_94a0, &args![this, second, third]);
+    e.inline_helper()
+        .call(0x00e0_94a0, &args![this, second, third]);
     let depth = e.mem.u32(source.addr()).wrapping_add(1);
     e.mem.set_u32(this.addr(), depth);
     e.mem.set_u8(this.addr() + 4, 0);
@@ -1348,7 +1349,7 @@ pub fn hkp_mopp_default_assembler_assemble_non_terminal_command(
     info: Ptr,
     rescale: Ptr,
 ) -> i32 {
-    e.call(0x00e0_6b20, &args![node]);
+    e.inline_helper().call(0x00e0_6b20, &args![node]);
     let generator = e.mem.u32(this.addr() + 0x10);
     let start = e.mem.u32(generator + 0xc);
     let vector = Ptr::<()>::new(e.mem.u32(node.addr() + 0x60));
@@ -1382,7 +1383,8 @@ pub fn hkp_mopp_default_assembler_assemble_non_terminal_command(
         e.inline_helper()
             .call(0x00e0_6d70, &args![this, difference]);
     }
-    e.call(0x00e0_6db0, &args![this, node, second, info]);
+    e.inline_helper()
+        .call(0x00e0_6db0, &args![this, node, second, info]);
     e.call(0x00e0_7550, &args![this, node, info]);
     if e.mem.u8(rescale.addr()) != 0 {
         e.call(0x00e0_6cb0, &args![this, rescale]);
@@ -1613,7 +1615,7 @@ pub fn hkp_mopp_default_assembler_assemblesub_node(
         return result;
     }
     if e.mem.u8(node_addr + 4) != 0 {
-        e.call(0x00e0_6b20, &args![node]);
+        e.inline_helper().call(0x00e0_6b20, &args![node]);
         let allowed = e.with_stack(4, |e, flag| {
             let flag: Ptr = e
                 .call(0x00e0_6af0, &engine_core::args![this, flag, node, info])
@@ -1652,7 +1654,7 @@ pub fn hkp_mopp_default_assembler_assemblesub_node(
                     .i32()
             });
             if later_result >= 0 {
-                e.call(0x00e0_6aa0, &args![this, Ptr::<()>::new(later)]);
+                e.inline_helper().call(0x00e0_6aa0, &args![this, later]);
             }
         }
         let earlier = e.mem.u32(node_addr + 0x70);
@@ -1679,7 +1681,7 @@ pub fn hkp_mopp_default_assembler_assemblesub_node(
         if earlier_result < 0 {
             return -1;
         }
-        e.call(0x00e0_6aa0, &args![this, Ptr::<()>::new(earlier)]);
+        e.inline_helper().call(0x00e0_6aa0, &args![this, earlier]);
         if later_result < 0 {
             return -1;
         }
@@ -1829,7 +1831,8 @@ pub fn copy_code_and_embed_terminals(
         let data = e.mem.u32(terminals);
         let object = e.mem.u32(assembler + 0x1c);
         let size = e.vcall(object, 4, &args![data, count]).u32();
-        e.call(0x00e0_6a60, &args![Ptr::<()>::new(generator), size as i32]);
+        e.inline_helper()
+            .call(0x00e0_6a60, &args![generator, size as i32]);
         let router = e.call(MEMORY_ROUTER, &[]).u32();
         let cursor = e.mem.u32(router);
         let rounded = size.wrapping_add(0x7f) & 0xffff_ff80;
@@ -1849,12 +1852,9 @@ pub fn copy_code_and_embed_terminals(
     }
     let start = e.mem.u32(generator + 0xc);
     let length = e.mem.u32(source + 0xc);
-    e.call(
+    e.inline_helper().call(
         0x00e0_6a60,
-        &args![
-            Ptr::<()>::new(generator),
-            length.wrapping_add(padding) as i32
-        ],
+        &args![generator, length.wrapping_add(padding) as i32],
     );
     let from = e
         .mem
@@ -1872,14 +1872,8 @@ pub fn copy_code_and_embed_terminals(
         .mem
         .u32(generator + 0xc)
         .wrapping_sub(e.mem.u32(source + 0xc)) as i32;
-    e.call(
-        0x00e0_8320,
-        &args![
-            Ptr::<()>::new(generator + 0x14),
-            Ptr::<()>::new(source + 0x14),
-            offset
-        ],
-    );
+    e.inline_helper()
+        .call(0x00e0_8320, &args![generator + 0x14, source + 0x14, offset]);
     e.call(VALIDATE_JUMP_COMMANDS, &args![generator]);
     e.mem.u32(generator + 0xc).wrapping_sub(start) as i32
 }
@@ -2227,16 +2221,8 @@ pub fn hkp_mopp_default_assembler_assemble_sub_node_into_chunks(
                 e.mem.set_u32(record, generator);
                 let source = e.mem.u32(this_addr + 0x10);
                 let assembler = e.mem.u32(this_addr + 0x14);
-                e.call(
-                    0x00e0_8380,
-                    &args![
-                        Ptr::<()>::new(generator),
-                        Ptr::<()>::new(assembler),
-                        Ptr::<()>::new(source),
-                        terminals
-                    ],
-                )
-                .i32();
+                e.inline_helper()
+                    .call(0x00e0_8380, &args![generator, assembler, source, terminals]);
                 let source = e.mem.u32(this_addr + 0x10);
                 e.mem.set_u32(source + 0x18, 0);
                 array_release(e, terminals.addr());
@@ -2244,7 +2230,7 @@ pub fn hkp_mopp_default_assembler_assemble_sub_node_into_chunks(
             e.call(GENERATOR_DTOR, &args![temporary]);
         });
         e.mem.set_u32(this_addr + 0x10, saved);
-        e.call(0x00e0_8470, &args![this, node]).i32();
+        e.inline_helper().call(0x00e0_8470, &args![this, node]);
         return;
     }
     if e.mem.u8(node_addr + 4) != 0 {
@@ -2280,7 +2266,8 @@ pub fn hkp_mopp_default_assembler_assemble_sub_node_into_chunks(
 /// from `node` and `origin`, then depth -1, the byte at +4 clear, shift 0x10 at +0x24, zero at
 /// +0x28..+0x34, `updateOffsetAndSpread(node)` and `calcMaxExtentsSignificantBits`.
 fn build_root_info(e: &mut Engine, info: Ptr, node: Ptr, origin: Ptr) {
-    e.call(0x00e0_94a0, &args![info, node, origin]);
+    e.inline_helper()
+        .call(0x00e0_94a0, &args![info, node, origin]);
     e.mem.set_i32(info.addr(), -1);
     e.mem.set_u8(info.addr() + 4, 0);
     e.mem.set_u32(info.addr() + 0x24, 0x10);
@@ -2387,16 +2374,8 @@ pub fn hkp_mopp_default_assembler_assemble(
         }
         let assembler = e.mem.u32(this_addr + 0x14);
         e.mem.set_u32(this_addr + 0x10, saved);
-        e.call(
-            0x00e0_8380,
-            &args![
-                Ptr::<()>::new(saved),
-                Ptr::<()>::new(assembler),
-                temporary,
-                list
-            ],
-        )
-        .i32();
+        e.inline_helper()
+            .call(0x00e0_8380, &args![saved, assembler, temporary, list]);
         let table = e.mem.u32(this_addr + 0x14);
         let records = e.mem.u32(table + 0x10);
         let record = records.wrapping_add(e.mem.u32(node_addr + 0x40).wrapping_mul(8));
@@ -2523,7 +2502,7 @@ pub fn fn_00e090c0(e: &mut Engine, this: Ptr, settings: Ptr, generator: u32, thi
         store_lanes(e, at, lanes_op([factor; 4], direction, mul));
         e.mem.set_u32(at + 0x14, index);
     }
-    e.call(0x00e0_7d60, &args![this, settings]);
+    e.inline_helper().call(0x00e0_7d60, &args![this, settings]);
     e.mem.set_u32(this_addr + 8, third);
     e.mem.set_u32(this_addr + 0x10, generator);
     e.mem.set_u32(this_addr + 0xc, 0);

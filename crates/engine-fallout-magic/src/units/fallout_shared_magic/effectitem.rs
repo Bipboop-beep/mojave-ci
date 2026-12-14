@@ -166,8 +166,10 @@ pub fn effect_item_get_cost(e: &mut Engine, this: Ptr<EffectItem>, actor: Ptr) -
         let skill_value = e.call(0x0066_ef20, &args![owner, skill]).u32();
         cost = e.call(0x0064_9180, &args![cost, skill_value, first]).f32();
     }
-    let floored = fn_00404040(e, cost);
-    fn_00404010(e, floored, 1.0)
+    let floored = e.inline_helper().call(0x0040_4040, &args![cost]).f32();
+    e.inline_helper()
+        .call(0x0040_4010, &args![floored, 1.0f32])
+        .f32()
 }
 
 // Translated from 00404010 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -182,13 +184,14 @@ pub fn fn_00404010(_e: &mut Engine, first: f32, second: f32) -> f32 {
 pub fn fn_00404040(e: &mut Engine, value: f32) -> f32 {
     let mut truncated = e.inline_helper().call(0x0040_4090, &args![value]).f64() as f32;
     let zero: f64 = e.global(0x0101_2060);
-    let difference = value as f64 - truncated as f64;
+    // 0040405b and 00404076 subtract at the control word's precision and rounding.
+    let difference = x87_sub(value as f64, truncated as f64);
     if matches!(
         difference.partial_cmp(&zero),
         None | Some(std::cmp::Ordering::Less)
     ) {
         let one: f64 = e.global(0x0101_2070);
-        truncated = (truncated as f64 - one) as f32;
+        truncated = x87_sub(truncated as f64, one) as f32;
     }
     truncated
 }

@@ -13,6 +13,8 @@ const MAXIMUM_EMPTY: u32 = 0x0104_e140;
 const MINIMUM_EMPTY: u32 = 0x0104_e138;
 const SHAPE_TOLERANCE: u32 = 0x0101_e2bc;
 const MINUS_ONE: u32 = 0x0101_a6b0;
+/// The float -1 `hkpCollidable`'s constructor stores (from the walls' phantoms, `00cf2cb0`).
+const COLLIDABLE_MINUS_ONE: u32 = 0x0101_2054;
 const START: f32 = 3.40282e38;
 /// `hkpRigidBody::setLinearVelocity`'s tolerance and sign mask.
 const VELOCITY_TOLERANCE: u32 = 0x0101_7d00;
@@ -77,8 +79,14 @@ const SHAPE_BOX: u32 = 0x20;
 const WRAPPER_WORLD: u32 = 0x10;
 const WRAPPER_SLOT: u32 = 0x14;
 const WRAPPER_NEXT: u32 = 0x18;
-/// The phantoms the walls' construction hands out: an index, then six.
+/// The phantoms whose overlaps the walls' new phantoms get as the world adds them: an index, then
+/// six.
 const NEW_PHANTOMS: u32 = 0x0301_0000;
+/// An `hkpAabbPhantom`'s overlapping collidables: the array and its size.
+const PHANTOM_OVERLAPS: u32 = 0xd0;
+const PHANTOM_OVERLAP_COUNT: u32 = 0xd4;
+/// A `bhkAabbPhantom`'s `hkpAabbPhantom`.
+const WRAPPED_PHANTOM: u32 = 8;
 /// The bodies `AREA_MOVE_BODY` adds: a count, then each.
 const GROUP: u32 = 0x0301_0040;
 
@@ -107,6 +115,7 @@ fn area_world(e: &mut Engine) {
     world(e);
     e.map(NEW_PHANTOMS, 0x1000);
     for page in [
+        0x0101_2000,
         0x0101_7000,
         0x0101_a000,
         0x0101_e000,
@@ -124,6 +133,7 @@ fn area_world(e: &mut Engine) {
     e.set_global(MINIMUM_EMPTY, f64::from(START));
     e.set_global(SHAPE_TOLERANCE, 0.1f32);
     e.set_global(MINUS_ONE, -1.0f64);
+    e.set_global(COLLIDABLE_MINUS_ONE, -1.0f32);
     e.set_global(VELOCITY_TOLERANCE, 0.001f32);
     for lane in 0..4 {
         e.mem.set_u32(SIGN_MASK + 4 * lane, 0x7fff_ffff);
@@ -403,12 +413,6 @@ fn wall_stand_ins(e: &mut Engine) {
     e.map(CLASS, SET_INFO + 4);
     super::node::memory_router(e);
     e.register(START_OBJECT, |_, a| a[0].into_ret());
-    e.register(MAKE_AABB, |e, a| {
-        let index = e.mem.u32(NEW_PHANTOMS);
-        e.mem.set_u32(NEW_PHANTOMS, index + 1);
-        let phantom = e.mem.u32(NEW_PHANTOMS + 4 + 4 * (index % 6));
-        if phantom == 0 { a[0] } else { phantom }.into_ret()
-    });
     e.register(RELEASE, |_, _| Ret::default());
     super::node::slot(e, (CLASS, SET_OBJECT), 2, |e, a| {
         e.mem.set_u32(a[0] + 8, a[1]);
@@ -423,7 +427,21 @@ fn wall_stand_ins(e: &mut Engine) {
     });
     e.mem
         .set_u32(CLASS + SLOT_ADD_TO_WORLD, PHANTOM_ADD_TO_WORLD);
-    stand_in(e, PHANTOM_ADD_TO_WORLD, 2, |_, _| Ret::default());
+    // The phantom's construction (`00cf2cb0`, the Havok family's) leaves its overlaps empty; the
+    // world fills them as it adds the phantom.
+    stand_in(e, PHANTOM_ADD_TO_WORLD, 2, |e, a| {
+        let index = e.mem.u32(NEW_PHANTOMS);
+        e.mem.set_u32(NEW_PHANTOMS, index + 1);
+        let from = e.mem.u32(NEW_PHANTOMS + 4 + 4 * (index % 6));
+        if from != 0 {
+            let phantom = e.mem.u32(a[0] + WRAPPED_PHANTOM);
+            for field in [PHANTOM_OVERLAPS, PHANTOM_OVERLAP_COUNT] {
+                let word = e.mem.u32(from + field);
+                e.mem.set_u32(phantom + field, word);
+            }
+        }
+        Ret::default()
+    });
 }
 
 /// Locals of the walls' construction, by the callee that gets them.
@@ -1009,12 +1027,12 @@ fn touched(e: &mut Engine, case: &Case) -> Vec<u32> {
             for (i, collidable) in (0u32..).zip(overlapped) {
                 e.mem.set_u32(list + 4 * i, collidable);
             }
-            e.mem.set_u32(phantom + 0xd0, list);
+            e.mem.set_u32(phantom + PHANTOM_OVERLAPS, list);
             let size = (overlapping >> wall & 1) * overlapped.len() as u32;
-            e.mem.set_u32(phantom + 0xd4, size);
+            e.mem.set_u32(phantom + PHANTOM_OVERLAP_COUNT, size);
             e.mem.set_u32(NEW_PHANTOMS + 4 + 4 * wall, phantom);
             let wrapper = counted(e, 2);
-            e.mem.set_u32(wrapper + 8, phantom);
+            e.mem.set_u32(wrapper + WRAPPED_PHANTOM, phantom);
             wrapper
         })
         .collect();

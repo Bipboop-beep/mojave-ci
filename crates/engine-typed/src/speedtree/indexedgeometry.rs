@@ -56,7 +56,6 @@ const CONSTRUCT_SHORT_VECTOR: u32 = 0x00b3_36a0;
 const CONSTRUCT_POINTER_VECTOR: u32 = 0x00b1_7db0;
 const GROW_INT_VECTOR: u32 = 0x00b3_33e0;
 const GROW_SHORT_VECTOR: u32 = 0x00b3_37f0;
-const GROW_FLOAT_VECTOR: u32 = 0x0060_b410;
 const PUSH_FLOAT: u32 = 0x0065_78e0;
 const PUSH_COLOR_SLOW: u32 = 0x00b3_3240;
 const FILL_WORDS: u32 = 0x00ac_3450;
@@ -353,7 +352,16 @@ pub fn add_tex_coords(e: &mut Engine, this: Ptr, coords: Ptr, texture_index: i16
         |e: &Engine| texture_index > -1 && e.mem.u8(base.wrapping_add(RETAIN_TEX_COORDS)) != 0;
     if vertex_counter(e, base) == vector_len(e, tex_coords, 4) >> 1 {
         let size = vector_len(e, tex_coords, 4).wrapping_add(2);
-        e.call(GROW_FLOAT_VECTOR, &args![tex_coords, size, 0.0f32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0060_b410,
+            crate::forms::actor_forms::tesnpc_update_vector_size(
+                e,
+                crate::word_as(tex_coords),
+                crate::word_as(size),
+                crate::word_as(0.0f32)
+            )
+        );
         if retained(e) {
             let size = vector_len(e, indices, 1).wrapping_add(1);
             typed_call!(
@@ -362,7 +370,16 @@ pub fn add_tex_coords(e: &mut Engine, this: Ptr, coords: Ptr, texture_index: i16
                 super::basic_vectors::resize_bytes(e, Ptr::new(indices), size, 0)
             );
             let size = vector_len(e, originals, 4).wrapping_add(2);
-            e.call(GROW_FLOAT_VECTOR, &args![originals, size, 0.0f32]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0060_b410,
+                crate::forms::actor_forms::tesnpc_update_vector_size(
+                    e,
+                    crate::word_as(originals),
+                    crate::word_as(size),
+                    crate::word_as(0.0f32)
+                )
+            );
         }
     }
     let at = coords.addr();

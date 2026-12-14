@@ -594,7 +594,13 @@ pub fn tescontainer_update_extra_is_default(e: &mut Engine, this: Ptr, source: P
     let count = e.mem.i32(source.addr());
     e.mem.set_i32(this.addr(), count);
     let extra = e.mem.u32(source.byte_add(P_ITEM_EXTRA).addr());
-    if (extra != 0) && (!e.call(0x0040_e9c0, &engine_core::args![extra]).bool()) {
+    if (extra != 0)
+        && (!engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0040_e9c0,
+            crate::forms::inventory_updates::get_offset_2(e, crate::word_as(extra))
+        ))
+    {
         let copy = component_new_item_extra(e);
         e.mem.set_u32(this.byte_add(P_ITEM_EXTRA).addr(), copy);
         let source_extra = e.mem.u32(source.byte_add(P_ITEM_EXTRA).addr());
@@ -1769,7 +1775,15 @@ pub fn tessaveloadgame_destruct(e: &mut Engine, this: Ptr, file: Ptr, mode: u32)
             if !list.is_null() {
                 let cell = e.mem.alloc(BLOCK_BYTES);
                 e.mem.set_u32(cell, file.addr());
-                e.call(0x0090_5330, &args![list, cell]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0090_5330,
+                    crate::ai::combat_behavior::remove_list_item_by_pointer(
+                        e,
+                        crate::word_as(list),
+                        crate::word_as(cell)
+                    )
+                );
                 e.mem.free(cell);
             }
             e.vcall(file.addr(), SLOT, &args![1u32]);
@@ -1867,7 +1881,15 @@ pub fn tessaveloadgame_update_list_contains(e: &mut Engine, this: Ptr, form: Ptr
         0x005f_65d0,
         crate::forms::record_values::get_offset(e, crate::word_as(list), crate::word_as(slot))
     ) {
-        e.call(0x0090_5330, &args![list, slot]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5330,
+            crate::ai::combat_behavior::remove_list_item_by_pointer(
+                e,
+                crate::word_as(list),
+                crate::word_as(slot)
+            )
+        );
     }
     e.mem.free(slot);
 }
@@ -2559,7 +2581,11 @@ pub fn changes_map_destruct_2(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), CHANGES_MAP_ROOT_VTABLE);
     e.call(0x0043_8af0, &args![this]);
     let table = e.mem.u32(this.byte_add(M_PPK_HASH_TABLE).addr());
-    e.call(0x00aa_10f0, &args![table]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(table))
+    );
 }
 
 // Typed from 008636d0
@@ -2586,7 +2612,11 @@ pub fn tessaveloadgame_destruct_4(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), INTERIOR_MAP_ROOT_VTABLE);
     e.call(0x0043_8af0, &args![this]);
     let table = e.mem.u32(this.byte_add(M_PPK_HASH_TABLE).addr());
-    e.call(0x00aa_10f0, &args![table]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(table))
+    );
 }
 
 // Typed from 008637d0

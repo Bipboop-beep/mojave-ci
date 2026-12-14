@@ -57,9 +57,6 @@ const TEXT_OVERRUN_FORM: u32 = 0x0101_5588;
 const TEXT_UNDERRUN_FORM: u32 = 0x0101_5500;
 const TEXT_OVERRUN: u32 = 0x0101_54a0;
 const TEXT_UNDERRUN: u32 = 0x0101_5440;
-/// `00905820` (thiscall, one word: the address of the item): adds an item
-/// to the list.
-const LIST_ADD: u32 = 0x0090_5820;
 
 /// The scratch word a null setting object uses (`01202800`).
 const SCRATCH_SETTING: u32 = 0x0120_2800;
@@ -183,7 +180,15 @@ fn load_items(
         };
         e.mem.set_u32(slot, item);
         load_item(e, item);
-        e.call(LIST_ADD, &args![this, slot]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5820,
+            crate::ai::actor_state::highprocess_update_operator_new(
+                e,
+                crate::word_as(this),
+                crate::word_as(slot)
+            )
+        );
     }
 }
 

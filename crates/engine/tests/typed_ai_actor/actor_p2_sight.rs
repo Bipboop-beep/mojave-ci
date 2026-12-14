@@ -334,6 +334,7 @@ fn actor_p2_sight_restore_and_lookups() {
         e.mem.set_u32(WEAPON_REACH_SETTING + 4, case.word(0));
         vec![0]
     })
+    .goes_by_address(&[0x0064_63e0])
     .run()
     .assert_same();
 
@@ -367,6 +368,7 @@ fn actor_p2_sight_view_cone() {
         0x0088_c570,
         actor_p2_sight::is_point_in_view_cone(Ptr<_>, Ptr<_>, f32) -> bool
     ))
+    .goes_by_address(&[0x004b_15e0])
     .family(&AI)
     .family(&DISPATCH)
     .family(&PATHING)

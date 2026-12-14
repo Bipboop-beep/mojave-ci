@@ -42,7 +42,6 @@ const SETTING_SAVE_SIZE_LOG: u32 = 0x011d_e4e8;
 
 // Callees, by address.
 const NI_POINTER_DTOR: u32 = 0x0045_cec0;
-const REFERENCE_GET_WORLD_SPACE: u32 = 0x0057_5d70;
 const GRID_CELL_ARRAY_GET_ATTACHED: u32 = 0x004b_a5a0;
 const WORLD_SPACE_LOAD_CELL: u32 = 0x0058_5b30;
 const DATA_HANDLER_CREATE_CELL: u32 = 0x0046_1c20;
@@ -411,7 +410,14 @@ pub fn fn_00457d70(e: &mut Engine, this: Ptr<TES>, show: u8, form: Ptr, force_cl
                         );
                     }
                 } else {
-                    e.call(REFERENCE_GET_WORLD_SPACE, &args![form]);
+                    engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0057_5d70,
+                        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                            e,
+                            crate::word_as(form)
+                        )
+                    );
                 }
             }
             _ => {}
@@ -660,7 +666,11 @@ pub fn tes_set_world_space(e: &mut Engine, this: Ptr<TES>, world_space: Ptr) {
         0x0067_33e0,
         crate::multibound::getters::word_at_48(e, crate::word_as(world_space))
     );
-    e.call(0x0058_eeb0, &args![unknown]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0058_eeb0,
+        crate::forms::actor_forms::bgsimpactdataset_update_set_impact(e, crate::word_as(unknown))
+    );
     typed_call!(
         crate::game_update::FAMILY,
         0x0045_3940,
@@ -1469,8 +1479,6 @@ const RTTI_LOAD_TARGET: u32 = 0x0118_46e8;
 const SCRIPT_CONTEXT: u32 = 0x011d_df38;
 const SETTING_INTERIOR_CELL_BUFFER: u32 = 0x011c_3e38;
 const SETTING_EXTERIOR_CELL_BUFFER: u32 = 0x011c_3c90;
-const CELL_FINISH: u32 = 0x0054_ba00;
-const CELL_ADD_FURNITURE_TO_LIST: u32 = 0x0054_ca00;
 const WORLD_SPACE_GET_CELL: u32 = 0x0058_75a0;
 const DATA_HANDLER_PREPARE_INTERIORS: u32 = 0x0046_19b0;
 const DATA_HANDLER_INTERIOR_AT: u32 = 0x0046_1980;
@@ -1491,9 +1499,6 @@ const MILLISECONDS_PER_SECOND: u32 = 0x0101_7b70;
 const CELL_TEST_DELAY: u32 = 0x0101_7e70;
 const DATA_HANDLER_GET_ADDON_NODE: u32 = 0x0046_17e0;
 const MODEL_LOADER_LOAD_FILE: u32 = 0x0044_7080;
-const MODEL_LOADER_RELEASE_MODEL: u32 = 0x0044_5300;
-const MODEL_LOADER_QUEUE_FILE: u32 = 0x0044_3d30;
-const MODEL_LOADER_QUEUE_MODEL: u32 = 0x0044_4040;
 const ADDON_PARENT_CELL: u32 = 0x011d_ed58;
 const QUEUED_FILE_CTOR: u32 = 0x00c3_c590;
 const MODEL_LOADER: u32 = 0x011c_3b3c;
@@ -2021,7 +2026,7 @@ pub fn fn_00459750(e: &mut Engine, this: Ptr<TES>) {
                     let buffer = e.get(this, buffer_field);
                     let at = buffer.addr().wrapping_add((index as u32).wrapping_mul(4));
                     let cell = e.mem.u32(at);
-                    e.call(CELL_FINISH, &args![cell]);
+                    typed_call!(crate::cell_refs::FAMILY, 0x0054_ba00, crate::cell_refs::reference_updates::tesobjectcell_invoke_reference_test_57_a2_f0(e, crate::word_as(cell)));
                 }
             }
             index += 1;
@@ -2043,7 +2048,15 @@ pub fn tes_create_furniture_list(e: &mut Engine, this: Ptr<TES>) {
     let list = this.addr() + 0x94;
     let interior = e.get(this, TES::pInteriorCell);
     if !interior.is_null() {
-        e.call(CELL_ADD_FURNITURE_TO_LIST, &args![interior, list]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_ca00,
+            crate::cell_refs::reference_queries::tes_object_cell_add_furniture_to_list(
+                e,
+                crate::word_as(interior),
+                crate::word_as(list)
+            )
+        );
         return;
     }
     let mut x = 0u32;
@@ -2062,7 +2075,15 @@ pub fn tes_create_furniture_list(e: &mut Engine, this: Ptr<TES>) {
                 )
             );
             let cell = e.mem.u32(slot);
-            e.call(CELL_ADD_FURNITURE_TO_LIST, &args![cell, list]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_ca00,
+                crate::cell_refs::reference_queries::tes_object_cell_add_furniture_to_list(
+                    e,
+                    crate::word_as(cell),
+                    crate::word_as(list)
+                )
+            );
             y += 1;
         }
         x += 1;
@@ -2404,25 +2425,24 @@ pub fn tes_preload_addon_nodes(e: &mut Engine, this: Ptr<TES>) {
                     }
                     let name = e.vcall(node + 0x30, 0x14, &args![]).u32();
                     let model_loader: u32 = e.global(MODEL_LOADER);
-                    e.call(
-                        MODEL_LOADER_RELEASE_MODEL,
-                        &args![model_loader, name, 1u32, 1u32],
-                    );
+                    typed_call!(crate::cell_refs::FAMILY, 0x0044_5300, crate::cell_refs::reference_updates::model_loader_release_model(e, crate::word_as(model_loader), crate::word_as(name), 1u8, crate::word_as(1u32)); words model_loader, name, 1u32, 1u32);
                 } else {
                     let queued = ni_pointer_get(e, Ptr::new(slot));
                     let model_loader: u32 = e.global(MODEL_LOADER);
-                    e.call(
-                        MODEL_LOADER_QUEUE_FILE,
-                        &args![
-                            model_loader,
-                            node + 0x30,
-                            5u32,
-                            queued,
-                            0u32,
-                            1u32,
-                            0u32,
-                            0u32
-                        ],
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0044_3d30,
+                        crate::cell_refs::reference_queries::model_loader_queue_model(
+                            e,
+                            crate::word_as(model_loader),
+                            crate::word_as(node + 0x30),
+                            crate::word_as(5u32),
+                            crate::word_as(queued),
+                            crate::word_as(0u32),
+                            crate::word_as(1u32),
+                            crate::word_as(0u32),
+                            crate::word_as(0u32)
+                        )
                     );
                 }
             }
@@ -2542,7 +2562,17 @@ pub fn tes_preload_forms(e: &mut Engine, this: Ptr<TES>) {
         let weapons: u32 = e.global(WEAPON_QUEUE_OBJECT);
         if weapons != 0 {
             let queued = ni_pointer_get(e, Ptr::new(slot));
-            e.call(0x0052_5510, &args![weapons, 5u32, queued, 0u32]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0052_5510,
+                crate::forms::inventory_updates::tes_object_weap_queue_files(
+                    e,
+                    crate::word_as(weapons),
+                    crate::word_as(5u32),
+                    crate::word_as(queued),
+                    crate::word_as(0u32)
+                )
+            );
         }
         typed_call!(
             crate::scene::FAMILY,
@@ -2592,9 +2622,20 @@ pub fn fn_0045a370(e: &mut Engine, this: Ptr<TES>) {
             if e.mem.i8(text) != 0 {
                 let name = setting_text(e, setting);
                 let model_loader: u32 = e.global(MODEL_LOADER);
-                e.call(
-                    MODEL_LOADER_QUEUE_MODEL,
-                    &args![model_loader, name, 5u32, 0u32, 0u32, 1u32, 1u32, 0u32],
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0044_4040,
+                    crate::cell_refs::reference_queries::model_loader_queue_model_by_name(
+                        e,
+                        crate::word_as(model_loader),
+                        crate::word_as(name),
+                        crate::word_as(5u32),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32),
+                        crate::word_as(1u32),
+                        crate::word_as(1u32),
+                        crate::word_as(0u32)
+                    )
                 );
             }
         }
@@ -2663,7 +2704,7 @@ pub fn fn_0045a520(e: &mut Engine, this: Ptr<TES>) {
 // Typed from 0045a5e0
 /// `ModelLoader::ReleaseModel(name, 1, 1)` on the model loader `this`.
 pub fn fn_0045a5e0(e: &mut Engine, this: Ptr, name: u32) {
-    e.call(MODEL_LOADER_RELEASE_MODEL, &args![this, name, 1u32, 1u32]);
+    typed_call!(crate::cell_refs::FAMILY, 0x0044_5300, crate::cell_refs::reference_updates::model_loader_release_model(e, crate::word_as(this), crate::word_as(name), 1u8, crate::word_as(1u32)); words this, name, 1u32, 1u32);
 }
 
 // Typed from 0045a600

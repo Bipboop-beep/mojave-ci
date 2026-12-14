@@ -31,6 +31,12 @@ const PLAYER: u32 = 0x011d_ea3c;
 const FRAME_TIME: u32 = 0x011f_6394 + 0xc;
 const VATS_MODE: u32 = 0x011f_2250 + 8;
 const VATS_TARGET: u32 = 0x011f_21cc;
+/// VATS' word `009c8d60` takes its multiplier's target from (+0x10) and the setting it falls back to.
+const VATS_MULT_TARGET: u32 = 0x011f_2250 + 0x10;
+const VATS_MULT_SETTING: u32 = 0x011c_fcec;
+/// The floats `009443f0` and `00716440` load, which `009c8d60` divides.
+const VATS_MULT_GLOBAL: u32 = 0x011a_c3a4;
+const TIMER_RATE: u32 = 0x011a_c3a0;
 const DEFAULT_DAY: u32 = 0x0101_8f8c;
 /// The C runtime's `__sse2_available`.
 const SSE2_AVAILABLE: u32 = 0x0127_0a6c;
@@ -206,7 +212,10 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0042_e040, logged::<0x06>);
     e.register(0x0041_d7b0, logged::<0x07>);
     e.register(0x0067_8610, logged::<0x08>);
-    e.register(0x009c_8d60, logged_float::<0x0a>);
+    // `009c8d60`'s tests and value of VATS' target (`0058d630`, `00507b00`); the setting it falls
+    // back to (`00403e20`) and the floats it divides (`009443f0`, `00716440`) are read for real.
+    e.register(0x0058_d630, logged::<0x12>);
+    e.register(0x0050_7b00, logged_float::<0x0c>);
     e.register(0x0049_39d0, logged::<0x0d>);
     e.register(0x0047_f060, logged::<0x0e>);
     e.register(0x0040_6d70, |e, a| {
@@ -236,11 +245,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0040_4eb0, |e, a| {
         log_words(e, 0x300 | (a[1] & 0xff), a);
         ret(0)
-    });
-    e.register(0x004e_75d0, |e, a| {
-        log_words(e, 0x3ff, a);
-        e.mem.set_u32(a[1] + 4, 0);
-        ret(a[1])
     });
     macro_rules! generic_at {
         ($($i:literal => $a:literal),* $(,)?) => { $( e.register($a, generic::<$i>); )* };
@@ -310,10 +314,9 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0049_4740, logged::<0x15>);
     e.register(0x0049_6080, generic::<0x424>);
     e.register(0x009c_8950, generic::<0x425>);
-    // The death section's life state (`008a1800`) and weapon drop (`0089f580`), the AI family's, run
-    // as themselves: the fade in (`008fe8f0`) answers 0. The animations' pick (`00895110`) runs as
+    // The death section's life state (`008a1800`), weapon drop (`0089f580`) and fade in
+    // (`008fe8f0`), the AI family's, run as themselves. The animations' pick (`00895110`) runs as
     // itself; the player not in the third person prints its message (`005b5e40`, answers 0).
-    e.register(0x008f_e8f0, generic::<0x426>);
     e.register(0x005b_5e40, generic::<0x427>);
     // The mover's response (`008985d0`, the AI family's) runs as itself: the new package
     // (`00670b90`) is tag 0x24's word, its procedure (`006777b0`) and its flag (`00826b90`) answer 0.
@@ -517,6 +520,9 @@ fn world(e: &mut Engine, seed: u32, real_slots: bool) -> World {
     );
     e.mem.set_u32(VATS_MODE, r.pick(&[0, 0, 4]));
     e.mem.set_u32(VATS_TARGET, r.pick(&[0, actor, actor]));
+    e.mem.set_u32(VATS_MULT_TARGET, r.pick(&[0, actor, actor]));
+    e.map(VATS_MULT_SETTING & !0xfff, 0x1000);
+    e.mem.set_f32(VATS_MULT_SETTING + 4, 0.25);
     e.mem.set_u32(0x011d_e7b8 + 8, 0);
     e.mem
         .set_u32(DEFAULT_DAY, r.pick(&[0x4040_0000, 0x4080_0000]));
@@ -546,8 +552,13 @@ fn world(e: &mut Engine, seed: u32, real_slots: bool) -> World {
     // The actor's byte at +0x18d (`00566950`) from tag 0x10's answer.
     let byte = e.mem.u32(ANSWERS + 4 * 0x10) as u8;
     e.mem.set_u8(actor + 0x18d, byte);
+    e.map(VATS_MULT_GLOBAL & !0xfff, 0x1000);
     e.mem
-        .set_u32(ANSWERS + 4 * 0x0a, r.pick(&[0x3f80_0000, 0x3f00_0000]));
+        .set_u32(VATS_MULT_GLOBAL, r.pick(&[0x3f80_0000, 0x3f00_0000]));
+    e.mem
+        .set_u32(TIMER_RATE, r.pick(&[0x3f80_0000, 0x4000_0000]));
+    e.mem
+        .set_u32(ANSWERS + 4 * 0x0c, r.pick(&[0x3fc0_0000, 0, 0xbf80_0000]));
     e.mem.set_u32(
         ANSWERS + 4 * 0x0f,
         r.pick(&[0, 0x40, 0x800, 0x1080, 0xffff]),
@@ -859,6 +870,10 @@ const BY_ADDRESS: &[u32] = &[
     0x005d_43c0,
     0x0050_8100,
     0x0082_6b90,
+    0x0040_3e20,
+    0x0071_6440,
+    0x0058_d630,
+    0x0050_7b00,
 ];
 
 /// The common part of every test here, and of those whose bodies make calls the typed side does in
@@ -1035,6 +1050,7 @@ fn actor_frame_actor_values() {
         answer(e, w.process, 0x39c, case.word(1));
         vec![w.process, 0x0bad_ba5e, 3, w.actor]
     })
+    .goes_by_address(&[0x0040_4040])
     .run()
     .assert_same();
 }

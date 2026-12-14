@@ -89,17 +89,13 @@ const NODE_ITEM: u32 = 0x0068_15c0;
 /// (`0x01202540`), by the names their static initializers give them.
 const RTTI_BS_STRIP_PARTICLE_SYSTEM: u32 = 0x0120_2560;
 const RTTI_NI_PSYS_EMITTER: u32 = 0x0120_2540;
-const MODIFIER_AT: u32 = 0x004d_7d70;
 /// `00526ac0` (named `BSMultiBoundCapsule::QMultiBoundRadius` in the engine map; a
 /// folded getter): `thiscall`; a float in `ST0`.
 const EMITTER_SIZE: u32 = 0x0052_6ac0;
 /// `0.0` and `1.0` (`double`, `0x01012060` and `0x01012070`).
 const ZERO: u32 = 0x0101_2060;
 const ONE: u32 = 0x0101_2070;
-/// `00c6a3d0` (unnamed, `bhkworld.obj`): `cdecl`, four words.
-const SET_COLLISION_KEY: u32 = 0x00c6_a3d0;
 /// `004e75d0` (unnamed, `teswater`): `thiscall`, one word (`RET 4`); returns a pointer.
-const WATER_AT: u32 = 0x004e_75d0;
 const SOUND_PLAY: u32 = 0x00ad_8830;
 /// The `Setting`s `grenade_update` reads (`0x011cee0c` and `0x011cf534`).
 const SETTING_LIMIT_A: u32 = 0x011c_ee0c;
@@ -130,23 +126,18 @@ const ZERO_POINT: u32 = 0x011f_426c;
 const PROJECTILE_COLLIDE: u32 = 0x009c_43e0;
 /// `0047c850` (unnamed): `thiscall` on the object at `0x011de45c`; a `bool`.
 const PAUSE_OWNER: u32 = 0x011d_e45c;
-/// `bhkWorld::UpdatePosition` (`00c69f50`, Xbox PDB): `cdecl`, three words.
-const UPDATE_POSITION: u32 = 0x00c6_9f50;
 /// `0045bb20` (unnamed, `tes`): `thiscall`, two words (`RET 8`): an out point and a
 /// float; the point scaled.
 const POINT_SCALED: u32 = 0x0045_bb20;
 const POINT_SUBTRACT: u32 = 0x0043_9ef0;
 /// `00439f50` (unnamed, `multiboundmarkerdata`): `thiscall`, two words (`RET 8`): a
 /// column index and an out point.
-const MATRIX_COLUMN: u32 = 0x0043_9f50;
 /// `-1.0` (`float`, `0x01012054`) and `2.0` (`float`, `0x010162c0`).
 const MINUS_ONE: u32 = 0x0101_2054;
 const TWO_FLOAT: u32 = 0x0101_62c0;
 /// `00525340` (unnamed, `tesobjectweap`): `cdecl`, one word; normalizes the point.
 /// `00621a90` (unnamed) then `00460140` (`thiscall`, returns `this + 0x10`).
 const CONTACT_SHAPE: u32 = 0x0062_1a90;
-/// `bhkWorld::SetMotion` (`00c6a350`, Xbox PDB): `cdecl`, five words.
-const SET_MOTION: u32 = 0x00c6_a350;
 /// `00624020` (unnamed): `thiscall`; a collidable's word.
 const COLLIDABLE_WORD: u32 = 0x0062_4020;
 
@@ -247,7 +238,7 @@ pub fn ray_test(e: &mut Engine, this: Ptr) -> bool {
             .u32();
         let words = e.mem.bytes(product, 0x24);
         e.mem.write(rotation, &words);
-        e.call(MATRIX_COLUMN, &args![rotation, 1u32, direction]);
+        typed_call!(crate::cell_refs::FAMILY, 0x0043_9f50, crate::cell_refs::reference_updates::multibound_matrix_get_axis(e, crate::word_as(rotation), 1u32, crate::word_as(direction)));
         typed_call!(
             crate::dispatch::FAMILY,
             0x004a_0c10,
@@ -650,7 +641,15 @@ pub fn particle_size(e: &mut Engine, node: u32) -> f32 {
                     crate::forms::methods::get_offset_3(e, crate::word_as(node))
                 )
         {
-            let modifier = e.call(MODIFIER_AT, &args![node, index]).u32();
+            let modifier = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004d_7d70,
+                crate::forms::inventory_updates::update_list_next(
+                    e,
+                    crate::word_as(node),
+                    crate::word_as(index)
+                )
+            );
             if modifier != 0
                 && u8::from(typed_call!(
                     crate::draw_f::FAMILY,
@@ -906,7 +905,17 @@ pub fn grenade_update(e: &mut Engine, this: Ptr, time: f32) {
             crate::scripts::methods::tesscriptfunctions_initialize_globals_counter(e)
         );
         let node = e.vcall(p, 0x1d0, &[]).u32();
-        e.call(SET_COLLISION_KEY, &args![node, key, 1u32, 0u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_a3d0,
+            crate::havok::display_streams::set_request_word(
+                e,
+                crate::word_as(node),
+                crate::word_as(key),
+                crate::word_as(1u32),
+                crate::word_as(0u32)
+            )
+        );
         e.mem.set_u8(p + 0x150, 1);
         let has_world = if typed_call!(
             crate::extra_data::FAMILY,
@@ -939,7 +948,15 @@ pub fn grenade_update(e: &mut Engine, this: Ptr, time: f32) {
                     0x004f_d3e0,
                     crate::multibound::getters::world_space(e, crate::word_as(shooter))
                 );
-                let water = e.call(WATER_AT, &args![world, local]).u32();
+                let water = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x004e_75d0,
+                    crate::cell_refs::reference_updates::copy_water_matrix(
+                        e,
+                        crate::word_as(world),
+                        crate::word_as(local)
+                    )
+                );
                 let water_word = e.mem.u32(water + 0x4);
                 typed_call!(
                     crate::forms::FAMILY,
@@ -1326,7 +1343,16 @@ pub fn bounce(e: &mut Engine, this: Ptr) -> bool {
     {
         return true;
     }
-    e.call(UPDATE_POSITION, &args![node, 1u32, 0u32]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_9f50,
+        crate::havok::display_streams::bhk_world_update_position(
+            e,
+            crate::word_as(node),
+            crate::word_as(1u32),
+            crate::word_as(0u32)
+        )
+    );
     e.with_stack(0x80, |e, frame| {
         let base = frame.addr() + 0x80;
         let at = |offset: u32| base - offset;
@@ -1383,7 +1409,16 @@ pub fn bounce(e: &mut Engine, this: Ptr) -> bool {
             0x0046_1130,
             crate::forms::unplaced_members::member_68(e, crate::word_as(node))
         );
-        e.call(MATRIX_COLUMN, &args![rotate, 1u32, reflected]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_9f50,
+            crate::cell_refs::reference_updates::multibound_matrix_get_axis(
+                e,
+                crate::word_as(rotate),
+                1u32,
+                crate::word_as(reflected)
+            )
+        );
         let minus_one = x87_quiet_bits(e.mem.u32(MINUS_ONE));
         typed_call!(
             crate::pathing::FAMILY,
@@ -1718,7 +1753,18 @@ pub fn set_motion_when_asked(e: &mut Engine, this: Ptr) {
     }
     if set {
         let node = e.vcall(this.addr(), 0x1d0, &[]).u32();
-        e.call(SET_MOTION, &args![node, 5u32, 1u32, 0u32, 1u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_a350,
+            crate::havok::display_streams::bhk_world_set_motion(
+                e,
+                crate::word_as(node),
+                crate::word_as(5u32),
+                crate::word_as(1u32),
+                crate::word_as(0u32),
+                crate::word_as(1u32)
+            )
+        );
     }
 }
 

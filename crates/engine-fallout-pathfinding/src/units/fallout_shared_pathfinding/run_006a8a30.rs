@@ -189,7 +189,7 @@ const FREE_BLOCK: u32 = 0x0040_1030;
 /// flags; `RET 4`): the destructor `006a8b40`, then the block is freed
 /// (`00401030`) when bit 0 of `flags` is set. Returns `this`.
 pub fn fn_006a8b10(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_006a8b40(e, this);
+    e.call(0x006a_8b40, &args![this]);
     if flags & 1 != 0 {
         e.call(FREE_BLOCK, &args![this]);
     }

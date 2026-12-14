@@ -1410,7 +1410,15 @@ pub fn list_box_actor_value_add_item(
         let item = component_new_item(e, block, tile, value);
         e.with_stack(FRAME_BYTES, |e, slot| {
             e.mem.set_u32(slot.addr(), item);
-            e.call(0x0090_5820, &args![this.addr() + FIELD_4, slot]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5820,
+                crate::ai::actor_state::highprocess_update_operator_new(
+                    e,
+                    crate::word_as(this.addr() + FIELD_4),
+                    crate::word_as(slot)
+                )
+            );
         });
         if engine_core::typed_call!(
             crate::interface::FAMILY,
@@ -1542,7 +1550,7 @@ let block = engine_core::typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt
 let item = if block != 0 { engine_core::typed_call!(crate::interface::FAMILY, 0x007a_62e0, crate::interface::map_menu::fn_007a62e0(e, crate::word_as(block), crate::word_as(tile), crate::word_as(object_slot))).addr() } else { 0u32 };
 e.with_stack(FRAME_BYTES, |e, item_slot| {
 e.mem.set_u32(item_slot.addr(), item);
-e.call(0x0090_5820, &args![list, item_slot]);
+engine_core::typed_call!(crate::ai::FAMILY, 0x0090_5820, crate::ai::actor_state::highprocess_update_operator_new(e, crate::word_as(list), crate::word_as(item_slot)));
 });
 if engine_core::typed_call!(crate::interface::FAMILY, 0x0072_42c0, crate::interface::menu_manager_p2::fn_007242c0(e, crate::word_as(this), 0u32)) {
 engine_core::typed_call!(crate::interface::FAMILY, 0x007269d0, crate::interface::menu_selection::list_box_init_tile_position(e, crate::word_as(this), crate::word_as(tile)); registers this, tile);
@@ -3932,7 +3940,18 @@ pub fn racesexmenu_invoke_base_value_603_b50(e: &mut Engine, this: Ptr) {
         crate::forms::components::tesnpc_query_get_sex(e, crate::word_as(player_base))
     )
     .addr();
-    if e.call(0x005f_dfa0, &args![current, player_base]).u8() == 0 {
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005f_dfa0,
+        crate::forms::entry_conditions::tes_actor_base_test_actor(
+            e,
+            crate::word_as(current),
+            crate::word_as(player_base)
+        )
+    ))
+    .u8()
+        == 0
+    {
         let player_base = e.mem.u32(base + FIELD_D8);
         let sex = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::forms::FAMILY,
@@ -4026,7 +4045,18 @@ candidate = e.mem.u32(slot);
         0x0060_2150,
         crate::ai::actor_frame::process_animation(e, crate::word_as(player_base))
     );
-    if e.call(0x005f_c5f0, &args![current, player_base]).u8() == 0 {
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005f_c5f0,
+        crate::forms::entry_conditions::tes_actor_base_test_frame_bytes(
+            e,
+            crate::word_as(current),
+            crate::word_as(player_base)
+        )
+    ))
+    .u8()
+        == 0
+    {
         let race = engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_c110,
@@ -4540,7 +4570,7 @@ pub fn startmenu_invoke_option_list_set_enabled(
     const FIELD_1: u32 = 1;
     let confirm = this.byte_add(LIST_CONFIRM);
     e.vcall(confirm.addr(), SLOT, &args![]);
-    e.call(0x007d_74f0, &args![confirm, true]);
+    engine_core::typed_call!(crate::interface::FAMILY, 0x007d_74f0, crate::interface::menu_lists::option_set_enabled(e, crate::word_as(confirm), crate::word_as(true)); words confirm, true);
     let fade_value = e.mem.f32(FADE_TARGET_VALUE);
     e.inline_helper().call(
         0x007d_61e0,
@@ -4720,7 +4750,10 @@ pub fn startmenu_update_system_utility_instance(e: &mut Engine, this: Ptr) {
             0x007d_61e0,
             &args![this, 0u32, true, TRAIT_DEFAULT, fade_value],
         );
-        e.call(0x007d_74f0, &args![this.byte_add(LIST_MAIN), true]);
+        {
+            let word_0 = this.byte_add(LIST_MAIN);
+            engine_core::typed_call!(crate::interface::FAMILY, 0x007d_74f0, crate::interface::menu_lists::option_set_enabled(e, crate::word_as(word_0), crate::word_as(true)); words word_0, true)
+        };
     }
     if component_get_flag(e, this, FLAG_SHOWING_CREDITS) {
         let global = e.mem.u32(TES_GLOBAL_POINTER);
@@ -4728,7 +4761,10 @@ pub fn startmenu_update_system_utility_instance(e: &mut Engine, this: Ptr) {
             || (e.call(0x0052_6ac0, &args![global]).f64().partial_cmp(&zero)
                 != Some(std::cmp::Ordering::Greater))
         {
-            e.call(0x007d_7b50, &args![this.byte_add(LIST_MAIN), true]);
+            {
+                let word_0 = this.byte_add(LIST_MAIN);
+                engine_core::typed_call!(crate::interface::FAMILY, 0x007d_7b50, crate::interface::menu_lists::option_deselect_all(e, crate::word_as(word_0), crate::word_as(true)); words word_0, true)
+            };
             component_set_flag_2(e, this, FLAG_SHOWING_CREDITS, false);
         }
     }

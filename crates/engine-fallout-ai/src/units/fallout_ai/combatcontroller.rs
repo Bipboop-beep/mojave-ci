@@ -524,16 +524,18 @@ pub fn fn_0097d770(e: &mut Engine, this: Ptr<CombatController>) {
     let object = e.mem.u32(OBJECT_011C3F2C);
     if !e.call(0x0042_26e0, &args![object]).bool() {
         e.call(SET_TARGET_00980830, &args![this, 0u32]);
-        combat_controller_set_movement_procedure(e, this, Ptr::NULL);
+        e.inline_helper()
+            .call(0x0098_01b0, &args![this, Ptr::<()>::NULL]);
         let attacker = attacker_of(e, this);
         e.call(0x008b_3d30, &args![attacker]);
         let attacker = attacker_of(e, this);
         e.call(ACTOR_SET_IRON_SIGHTS, &args![attacker, 0u32, 0u32, 0u32]);
-        combat_controller_set_action_procedure(e, this, Ptr::NULL);
+        e.inline_helper()
+            .call(0x0098_0110, &args![this, Ptr::<()>::NULL]);
     }
 
-    e.call(0x00980360, &args![this]);
-    e.call(0x00980550, &args![this]);
+    e.inline_helper().call(0x0098_0360, &args![this]);
+    e.inline_helper().call(0x0098_0550, &args![this]);
 
     if !e.get(this, CombatController::pCombatGroup).is_null() {
         let group = e.get(this, CombatController::pCombatGroup);
@@ -1466,7 +1468,10 @@ pub fn combat_controller_determine_power_attack_deltas(
     e.set(this, CombatController::bHasForwardAttacks, false);
     for index in 0..5u32 {
         let action = index + 0x5c;
-        let distance = e.call(0x0098_0090, &args![this, action]).f32();
+        let distance = e
+            .inline_helper()
+            .call(0x0098_0090, &args![this, action])
+            .f32();
         let range_slot = this.addr() + 0xfc + 4 * index;
         if forward_allowed && distance as f64 > zero {
             let attacker = attacker_of(e, this);
@@ -1477,7 +1482,10 @@ pub fn combat_controller_determine_power_attack_deltas(
             e.mem.set_f32(range_slot, 0.0);
         }
         let attacker = attacker_of(e, this);
-        let hit_time = e.call(0x0097_feb0, &args![attacker, action]).f32();
+        let hit_time = e
+            .inline_helper()
+            .call(0x0097_feb0, &args![Ptr::<()>::new(attacker), action])
+            .f32();
         e.mem.set_f32(this.addr() + 0x110 + 4 * index, hit_time);
     }
     e.set(this, CombatController::bDeterminedPowerAttackDeltas, true);
@@ -2533,8 +2541,10 @@ pub fn fn_009819f0(e: &mut Engine, this: Ptr<CombatController>, buffer: Ptr) {
         save_bytes(e, buffer, group_word, 4);
         let state = e.get(this, CombatController::pCombatState);
         e.call(0x009a_17a0, &args![state, buffer]);
-        fn_00982350(e, this.cast(), this.byte_add(0x84), buffer);
-        fn_00982350(e, this.cast(), this.byte_add(0x88), buffer);
+        e.inline_helper()
+            .call(0x0098_2350, &args![this, this.byte_add(0x84), buffer]);
+        e.inline_helper()
+            .call(0x0098_2350, &args![this, this.byte_add(0x88), buffer]);
         let count = if background(this) != 0 {
             background_count(e, this)
         } else {
@@ -2544,7 +2554,8 @@ pub fn fn_009819f0(e: &mut Engine, this: Ptr<CombatController>, buffer: Ptr) {
         let mut index: u32 = 0;
         while index < count {
             let slot = e.call(ARRAY_ELEMENT, &args![background(this), index]).u32();
-            fn_00982350(e, this.cast(), Ptr::new(slot), buffer);
+            e.inline_helper()
+                .call(0x0098_2350, &args![this, slot, buffer]);
             index += 1;
         }
         let plan = !e.get(this, CombatController::pCombatPlan).is_null();
@@ -2636,7 +2647,10 @@ pub fn fn_00981d00(e: &mut Engine, this: Ptr<CombatController>, buffer: Ptr) {
         load_bytes(e, buffer, action_byte, 1);
         let action = e.mem.i8(action_byte) as i32;
         if action != -1 {
-            let action = fn_00982070(e, action);
+            let action = e
+                .inline_helper()
+                .call(0x0098_2070, &engine_core::args![action])
+                .u32();
             e.set(this, CombatController::pCurrentAction, Ptr::new(action));
         }
     });

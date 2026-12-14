@@ -521,6 +521,7 @@ fn animation_flip_destructor() {
             e.mem.set_u32(this + INTERPOLATOR, interpolator);
             vec![this]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -690,6 +691,7 @@ fn animation_flip_scalar_deleting_destructor() {
         vec![this, case.word(0)]
     })
     .goes_by_address(&[0x00aa_1460])
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }

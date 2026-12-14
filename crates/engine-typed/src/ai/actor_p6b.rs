@@ -421,7 +421,15 @@ pub fn remove_teammate(e: &mut Engine, this: Ptr, teammate: u32) {
     e.mem.set_u32(at, count.wrapping_sub(1));
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), teammate);
-        e.call(0x0090_5330, &args![this.addr().wrapping_add(0x5fc), slot]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5330,
+            crate::ai::combat_behavior::remove_list_item_by_pointer(
+                e,
+                crate::word_as(this.addr().wrapping_add(0x5fc)),
+                crate::word_as(slot)
+            )
+        );
     });
 }
 
@@ -530,7 +538,16 @@ pub fn fade_in(e: &mut Engine, this: Ptr) {
     let actor = this.addr();
     if process_type(e, actor) == 0 {
         let process = process(e, actor);
-        e.call(0x008f_e8f0, &args![process, actor, 0u32]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x008f_e8f0,
+            crate::ai::process_actions::high_process_fade_in(
+                e,
+                crate::word_as(process),
+                crate::word_as(actor),
+                0u8
+            )
+        );
     }
 }
 
@@ -540,7 +557,17 @@ pub fn fade_out(e: &mut Engine, this: Ptr) {
     let actor = this.addr();
     if process_type(e, actor) == 0 {
         let process = process(e, actor);
-        e.call(0x008f_e960, &args![process, actor, 0u32, 0u32]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x008f_e960,
+            crate::ai::process_actions::high_process_fade_out(
+                e,
+                crate::word_as(process),
+                crate::word_as(actor),
+                0u32,
+                0u8
+            )
+        );
     }
 }
 
@@ -1222,7 +1249,16 @@ fn eye_and_heading(
     let heading = e.vcall(actor, 0x2bc, &args![0u32]).f64();
     let angle = narrow(heading + wide(heading_offset));
     e.call(0x004a_0c90, &args![matrix, angle]);
-    e.call(0x0043_9f50, &args![matrix, 1u32, direction]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_9f50,
+        crate::cell_refs::reference_updates::multibound_matrix_get_axis(
+            e,
+            crate::word_as(matrix),
+            1u32,
+            crate::word_as(direction)
+        )
+    );
     typed_call!(
         dispatch::FAMILY,
         0x004a_0c10,

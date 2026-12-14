@@ -418,8 +418,16 @@ pub fn door_teleport_data_load_game(e: &mut Engine, this: Ptr) {
     );
     e.with_stack(FRAME_BYTES, |e, id| {
         let game = e.mem.u32(SAVE_LOAD_GAME);
-        e.call(0x0085_7aa0, &engine_core::args![game, id, ARGUMENT_2])
-            .bool();
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_7aa0,
+            crate::forms::actor_forms::tes_save_load_game_load_numeric_id(
+                e,
+                crate::word_as(game),
+                crate::word_as(id),
+                crate::word_as(ARGUMENT_2)
+            )
+        );
         let form_id = e.mem.u32(id.addr());
         e.mem.set_u32(this.addr(), form_id);
     });
@@ -791,10 +799,7 @@ pub fn modelloader_update_memory_context_enter(
         );
         let skinned = component_ni_pointer_get(e, skinned_slot);
         let biped = component_ni_pointer_get(e, biped_slot);
-        e.call(
-            0x0060_7420,
-            &args![base_form, reference, argument, biped, skinned],
-        );
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0060_7420, crate::forms::component_queries::tesnpc_invoke_log_message(e, crate::word_as(base_form), crate::word_as(reference), crate::word_as(argument), crate::word_as(biped), crate::word_as(skinned)));
         if reference.addr() != e.mem.u32(PLAYER_CHARACTER) {
             let form_id = engine_core::typed_call!(
                 engine_core::typed::leaf::FAMILY,
@@ -1308,9 +1313,14 @@ pub fn setting_collection_list_setting_remove(e: &mut Engine, this: Ptr, setting
     const SETTINGS_LIST_OFFSET: u32 = 0x10c;
     e.with_stack(FRAME_BYTES, |e, argument| {
         e.mem.set_u32(argument.addr(), setting);
-        e.call(
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
             0x0090_5330,
-            &args![this.byte_add(SETTINGS_LIST_OFFSET), argument],
+            crate::ai::combat_behavior::remove_list_item_by_pointer(
+                e,
+                crate::word_as(this.byte_add(SETTINGS_LIST_OFFSET)),
+                crate::word_as(argument)
+            )
         );
     });
 }
@@ -2776,7 +2786,15 @@ pub fn tesobjectrefr_update_list_remove(e: &mut Engine, this: Ptr, item: Ptr) {
     }
     e.with_stack(FRAME_BYTES, |e, slot| {
         e.mem.set_u32(slot.addr(), item.addr());
-        e.call(0x0090_5330, &args![this.addr() + FIELD_84C, slot]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5330,
+            crate::ai::combat_behavior::remove_list_item_by_pointer(
+                e,
+                crate::word_as(this.addr() + FIELD_84C),
+                crate::word_as(slot)
+            )
+        );
     });
 }
 
@@ -2824,7 +2842,16 @@ pub fn tesobjectrefr_update_form_save_data(e: &mut Engine, this: Ptr, record: Pt
             e.mem.set_u8(walk.byte_add(B_RECURSE).addr(), 1);
             e.mem
                 .set_u32(walk.byte_add(P_USER_DATA).addr(), record.addr());
-            e.call(0x00c6_8900, &args![obj3d, walk, ARGUMENT_2]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_8900,
+                crate::havok::display_streams::visit_request_targets(
+                    e,
+                    crate::word_as(obj3d),
+                    crate::word_as(walk),
+                    crate::word_as(ARGUMENT_2)
+                )
+            );
         });
     }
 }
@@ -2959,7 +2986,14 @@ pub fn tes_object_refr_get_editor_location(
     );
     e.mem.set_u32(space.addr(), starting);
     if e.mem.u32(space.addr()) == 0 {
-        let world = e.call(0x0057_5d70, &engine_core::args![this]).u32();
+        let world = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5d70,
+            crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                e,
+                crate::word_as(this)
+            )
+        );
         e.mem.set_u32(space.addr(), world);
         if e.mem.u32(space.addr()) == 0 {
             let parent = Ptr::<()>::new(e.mem.u32(this.byte_add(P_PARENT_CELL).addr()));
@@ -3032,7 +3066,7 @@ pub fn tes_object_refr_update_3d_position(e: &mut Engine, this: Ptr) {
         let record = frame.addr() + FIELD_24;
         let orientation = engine_core::typed_call!(crate::refr_3d::FAMILY, 0x0056_fa00, crate::refr_3d::collision::tes_object_refr_get_orientation(e, crate::word_as(this), crate::word_as(matrix))).addr();
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_fa80, crate::cell_refs::reference_lifecycle::modelloader_initialize_count(e, crate::word_as(obj3d), crate::word_as(orientation)));
-        e.call(0x00c6_9f50, &args![obj3d, 1u32, 0u32]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c6_9f50, crate::havok::display_streams::bhk_world_update_position(e, crate::word_as(obj3d), crate::word_as(1u32), crate::word_as(0u32)); words obj3d, 1u32, 0u32);
         engine_core::typed_call!(crate::game_update::FAMILY, 0x0043_d410, crate::game_update::frame::update_data_new(e, crate::word_as(record), 0.0f32, 0u8, 0u8); words record, 0.0f32, 0u32, 0u32);
         engine_core::typed_call!(crate::scene::FAMILY, 0x00a5_9c60, crate::scene::walk::update(e, crate::word_as(obj3d), crate::word_as(record)));
     });
@@ -3078,7 +3112,16 @@ pub fn tesobjectrefr_update_collision_root(e: &mut Engine, this: Ptr, record: Pt
         e.mem.set_u8(walk.byte_add(B_RECURSE).addr(), 1);
         e.mem
             .set_u32(walk.byte_add(P_USER_DATA).addr(), record.addr());
-        e.call(0x00c6_8900, &args![obj3d, walk, ARGUMENT]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_8900,
+            crate::havok::display_streams::visit_request_targets(
+                e,
+                crate::word_as(obj3d),
+                crate::word_as(walk),
+                crate::word_as(ARGUMENT)
+            )
+        );
     });
     let active = e.mem.u32(record.byte_add(I_ACTIVE_BONE_COUNT).addr());
     let inactive = e.mem.u32(record.byte_add(I_INACTIVE_BONE_COUNT).addr());
@@ -3158,7 +3201,7 @@ pub fn tes_object_refr_save_havok_data(e: &mut Engine, this: Ptr, buffer: Ptr) {
         e.mem.set_u8(walk.byte_add(B_RECURSE).addr(), 1);
         e.mem
             .set_u32(walk.byte_add(P_USER_DATA).addr(), record.addr());
-        e.call(0x00c6_8900, &args![obj3d, walk, ARGUMENT]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c6_8900, crate::havok::display_streams::visit_request_targets(e, crate::word_as(obj3d), crate::word_as(walk), crate::word_as(ARGUMENT)));
     });
 }
 
@@ -3430,7 +3473,15 @@ pub fn tes_object_refr_restore_rag_doll_data(e: &mut Engine, this: Ptr, data: u3
             );
         }
         if data != 0 {
-            e.call(0x004d_9910, &engine_core::args![data, this]).bool();
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004d_9910,
+                crate::cell_refs::reference_updates::rag_doll_data_update_reference_from_data(
+                    e,
+                    crate::word_as(data),
+                    crate::word_as(this)
+                )
+            );
         }
     } else {
         if data != 0 {

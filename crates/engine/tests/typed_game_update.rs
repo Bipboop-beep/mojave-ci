@@ -36,6 +36,7 @@ const NATIVES_BY_ADDRESS: &[u32] = &[
     0x0046_ffb0,
     0x005d_f510,
     0x005d_f560,
+    0x0098_69a0,
 ];
 
 /// Knobs and the stand-ins' hashes.
@@ -310,13 +311,9 @@ fn script_world(e: &mut Engine) {
         e.mem.set_u32(a[0] + 4, after);
         ret(0)
     });
-    e.register(0x0090_5330, |e, a| {
-        fold(e, HASH, 0x5330, &[a[0], e.mem.u32(a[1])]);
-        let node = e.mem.u32(a[0] + 4);
-        if node != 0 {
-            let after = e.mem.u32(node + 4);
-            e.mem.set_u32(a[0] + 4, after);
-        }
+    // The list's removal (`00905330`) runs; the node it unlinks goes to `004702f0`.
+    e.register(0x0047_02f0, |e, a| {
+        fold(e, HASH, 0x02f0, &[a[0], a[1]]);
         ret(0)
     });
     // A reference's 3D, actor tests, container, inventory, destroyed.
@@ -715,7 +712,7 @@ fn game_update_cell_run_scripts() {
         scripts::cell_run_scripts(u32, u8, u32) -> u8
     ))
     .common()
-    .goes_by_address(&[0x0063_f7b0])
+    .goes_by_address(&[0x0047_02f0, 0x0063_f7b0, 0x0082_56d0, 0x0090_5330])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -765,6 +762,7 @@ fn game_update_cell_run_scripts() {
 #[test]
 fn game_update_reference_run_script() {
     Diff::new(entry!(0x0056_5870, scripts::reference_run_script(u32) -> bool))
+        .goes_by_address(&[0x004b_f220])
         .common()
         .goes_by_address(&[0x0087_ce80])
         .goes_by_address(&[0x0057_5690])
@@ -801,6 +799,7 @@ fn game_update_reference_run_script() {
             vec![r]
         })
         .goes_by_address(&[0x0049_eea0])
+        .goes_by_address(&[0x0056_8bb0])
         .run()
         .assert_same();
 }
@@ -875,6 +874,7 @@ fn game_update_inventory_run_scripts() {
         vec![changes, owner]
     })
     .goes_by_address(&[0x0049_eea0])
+    .goes_by_address(&[0x0056_8bb0])
     .run()
     .assert_same();
 }
@@ -1043,6 +1043,7 @@ fn game_update_tes_passes() {
     Diff::new(entry!(0x0045_5690, cells::update_ref_sounds_pass(u32)))
         .pass(tes_pass)
         .goes_by_address(&[0x00ad_73b0])
+        .goes_by_address(&[0x004e_75d0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0045_5680, cells::clear_animation_count()))
@@ -1066,6 +1067,7 @@ fn game_update_grid_passes() {
     Diff::new(entry!(0x004b_ac20, cells::grid_ref_sounds(u32)))
         .pass(grid_pass)
         .goes_by_address(&[0x00ad_73b0])
+        .goes_by_address(&[0x004e_75d0])
         .run()
         .assert_same();
     Diff::new(entry!(0x004b_aab0, cells::grid_node_updates(u32)))
@@ -1141,6 +1143,7 @@ fn game_update_cell_passes() {
     Diff::new(entry!(0x0055_38e0, cells::cell_update_ref_sounds(u32)))
         .pass(cell_pass)
         .goes_by_address(&[0x00ad_73b0])
+        .goes_by_address(&[0x004e_75d0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0055_2840, cells::cell_node_update(u32)))
@@ -1210,6 +1213,7 @@ fn game_update_sound_readers() {
             }
             vec![r]
         })
+        .goes_by_address(&[0x004e_75d0])
         .run()
         .assert_same();
 }
@@ -1470,6 +1474,10 @@ const STEP_OTHER: &[u32] = &[
     0x0050_4e60,
     0x00c6_6230,
     0x0045_0fd0,
+    // The AI family's VATS multipliers and the player character's clear, which its own tests run.
+    0x009c_8cc0,
+    0x009c_8d60,
+    0x0096_2190,
 ];
 
 /// The steps' own page: knobs, vtables and their slots' stand-ins.
@@ -2721,6 +2729,7 @@ fn game_update_frame_steps() {
             e.mem.set_u32(tes + 0x34, u32::from(k == 5) * 0x0123_0000);
             vec![main]
         })
+        .goes_by_address(&[0x0057_5d70])
         .run()
         .assert_same();
     // The process lists' step: the interface flags, time frozen, one or several processors.
@@ -3187,6 +3196,10 @@ const PW_OTHER: &[u32] = &[
     0x009a_b9a0,
     // The combat manager's combatant count: the AI family's own tests run it.
     0x0099_31c0,
+    // The AI family's VATS multipliers and the player character's clear, which its own tests run.
+    0x009c_8cc0,
+    0x009c_8d60,
+    0x0096_2190,
 ];
 
 /// What a stand-in answers: nothing (Z), a flag (B), a rare flag (R, one case in eight), a small
@@ -3795,11 +3808,13 @@ fn game_update_player_update() {
             let p = player_world(e, case.word(0));
             vec![p, case.word(1)]
         })
+        .goes_by_address(&[0x0094_df80])
         .goes_by_address(NATIVES_BY_ADDRESS)
         .goes_by_address(&[0x004a_3f70, 0x0054_74b0, 0x007d_0a70])
         .goes_by_address(&[0x0093_a740, 0x0095_00a0])
         .goes_by_address(&[0x0048_18e0, 0x0048_21a0])
         .goes_by_address(&[0x0052_4ac0, 0x0052_99a0, 0x0052_9c90])
+        .goes_by_address(&[0x0043_9f50, 0x004c_0c90, 0x0095_0340])
         .run()
         .assert_same();
 }
@@ -4162,6 +4177,7 @@ fn game_update_player_update_aims() {
         .goes_by_address(&[0x004a_3f70])
         .goes_by_address(&[0x0093_a740])
         .goes_by_address(&[0x0052_99a0, 0x0052_9c90])
+        .goes_by_address(&[0x0043_9f50, 0x004c_0c90, 0x0095_0340])
         .run()
         .assert_same();
 }
@@ -4431,10 +4447,12 @@ fn game_update_player_update_activation() {
             let p = activation_world(e, case.word(0), case.word(1), case.word(2));
             vec![p, 0x3d88_8889]
         })
+        .goes_by_address(&[0x0094_df80])
         .goes_by_address(NATIVES_BY_ADDRESS)
         .goes_by_address(&[0x004a_3f70, 0x0054_74b0])
         .goes_by_address(&[0x0093_a740, 0x0095_00a0])
         .goes_by_address(&[0x0052_4ac0, 0x0052_99a0, 0x0052_9c90])
+        .goes_by_address(&[0x0043_9f50, 0x004c_0c90, 0x0057_5d10, 0x0095_0340])
         .run()
         .assert_same();
 }
@@ -4616,10 +4634,12 @@ fn game_update_player_update_waits() {
             let p = wait_world(e, case.word(0), case.word(1));
             vec![p, 0x3d88_8889]
         })
+        .goes_by_address(&[0x0094_df80])
         .goes_by_address(NATIVES_BY_ADDRESS)
         .goes_by_address(&[0x004a_3f70])
         .goes_by_address(&[0x0093_a740, 0x0095_00a0])
         .goes_by_address(&[0x0052_4ac0, 0x0052_99a0, 0x0052_9c90])
+        .goes_by_address(&[0x0043_9f50, 0x004c_0c90, 0x0057_5d10, 0x0095_0340])
         .run()
         .assert_same();
 }
@@ -4804,6 +4824,7 @@ fn game_update_player_update_extenders() {
         .goes_by_address(&[
             0x004a_4040,
             0x0056_9160,
+            0x0057_b460,
             0x0093_e770,
             0x0094_4400,
             0x0095_f6a0,
@@ -4814,10 +4835,12 @@ fn game_update_player_update_extenders() {
             let p = pressed_world(e, case.word(0), case.word(1));
             vec![p, 0x3d88_8889]
         })
+        .goes_by_address(&[0x0094_df80])
         .goes_by_address(NATIVES_BY_ADDRESS)
         .goes_by_address(&[0x004a_3f70])
         .goes_by_address(&[0x0093_a740, 0x0095_00a0])
         .goes_by_address(&[0x0052_4ac0, 0x0052_99a0, 0x0052_9c90])
+        .goes_by_address(&[0x0043_9f50, 0x004c_0c90, 0x0057_5d10, 0x0095_0340])
         .run()
         .assert_same();
 }
@@ -4885,6 +4908,7 @@ fn game_update_player_update_asks_the_jg_pre_update_seam() {
         .goes_by_address(&[
             0x004a_4040,
             0x0056_9160,
+            0x0057_b460,
             0x0093_e770,
             0x0094_4400,
             0x0095_f6a0,
@@ -4897,10 +4921,12 @@ fn game_update_player_update_asks_the_jg_pre_update_seam() {
             e.on_site_for_test(0x0094_3748, jg_pre_update_seam);
             vec![p, 0x3d88_8889]
         })
+        .goes_by_address(&[0x0094_df80])
         .goes_by_address(NATIVES_BY_ADDRESS)
         .goes_by_address(&[0x004a_3f70])
         .goes_by_address(&[0x0093_a740, 0x0095_00a0])
         .goes_by_address(&[0x0052_4ac0, 0x0052_99a0, 0x0052_9c90])
+        .goes_by_address(&[0x0043_9f50, 0x004c_0c90, 0x0057_5d10, 0x0095_0340])
         .run()
         .assert_same();
     for on in [false, true] {
@@ -5015,10 +5041,12 @@ fn game_update_player_update_through_its_slot() {
             e.mem.set_u8(PW_CELL + 0x24, 1);
             vec![e.mem.alloc(0x40)]
         })
+        .goes_by_address(&[0x0094_df80])
         .goes_by_address(NATIVES_BY_ADDRESS)
         .goes_by_address(&[0x004a_3f70, 0x0054_74b0])
         .goes_by_address(&[0x0093_a740, 0x0095_00a0])
         .goes_by_address(&[0x0052_4ac0, 0x0052_99a0, 0x0052_9c90])
+        .goes_by_address(&[0x0043_9f50, 0x004c_0c90, 0x0095_0340])
         .run()
         .assert_same();
 }
@@ -5045,6 +5073,7 @@ fn game_update_controls() {
             let c = controls_world(e, case.word(2));
             vec![c, case.word(0), case.word(1)]
         })
+        .goes_by_address(&[0x00a2_34c0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a2_4560, controls::device_state(u32, i32, u8, u32) -> i32))
@@ -5059,6 +5088,7 @@ fn game_update_controls() {
             let c = controls_world(e, case.word(3));
             vec![c, case.word(0), case.word(1), case.word(2)]
         })
+        .goes_by_address(&[0x00a2_34c0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a2_4180, controls::keyboard_state(u32, i32, u32) -> bool))
@@ -5072,6 +5102,7 @@ fn game_update_controls() {
             let c = controls_world(e, case.word(2));
             vec![c, case.word(0), case.word(1)]
         })
+        .goes_by_address(&[0x00a2_34c0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a2_3a50, controls::mouse_state(u32, i32, u32) -> bool))
@@ -5088,6 +5119,7 @@ fn game_update_controls() {
             e.mem.set_u32(c + 0x1b2c, case.word(3));
             vec![c, case.word(0), case.word(1)]
         })
+        .goes_by_address(&[0x00a2_34c0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a2_3e10, controls::gamepad_state(u32, i32, u32) -> bool))
@@ -5105,6 +5137,7 @@ fn game_update_controls() {
             e.set_pad_dead_zone_left(case.word(3) as i32);
             vec![c, case.word(0), case.word(1)]
         })
+        .goes_by_address(&[0x00a2_34c0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a2_4080, controls::button_mask(u32, u32) -> u32))
@@ -5116,6 +5149,7 @@ fn game_update_controls() {
             let c = controls_world(e, 1);
             vec![c, case.word(0)]
         })
+        .goes_by_address(&[0x00a2_34c0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a2_4280, controls::set_control_held(u32, i32)))
@@ -5134,6 +5168,7 @@ fn game_update_controls() {
             e.mem.set_u32(c + 0x54, case.word(2));
             vec![c, case.word(0)]
         })
+        .goes_by_address(&[0x00a2_34c0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a2_3d40, controls::gamepad_press(u32, i32)))
@@ -5146,6 +5181,7 @@ fn game_update_controls() {
             let c = controls_world(e, case.word(1));
             vec![c, case.word(0)]
         })
+        .goes_by_address(&[0x00a2_34c0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a2_3390, controls::axis_value(u32, i32, u32) -> i32))
@@ -5159,6 +5195,7 @@ fn game_update_controls() {
             let c = controls_world(e, case.word(2));
             vec![c, case.word(0), case.word(1)]
         })
+        .goes_by_address(&[0x00a2_34c0])
         .run()
         .assert_same();
 }
@@ -5836,6 +5873,7 @@ impl StepsPass for Diff {
             .goes_by_address(PW_OTHER)
             .goes_by_address(&[0x0044_ddc0])
             .goes_by_address(&[0x0049_94f0])
+            .goes_by_address(&[0x0090_5330])
             .goes_by_address(CELL_WORLD_SPACE)
             .ignore_calls(&in_place)
     }
@@ -5917,12 +5955,14 @@ fn game_update_steps_actions() {
         .goes_by_address(&[0x0096_2950])
         .inputs(&[Input::Of(PW_SEEDS)])
         .setup(|e, case| vec![steps_world(e, case.word(0))])
+        .goes_by_address(&[0x00c6_a0b0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0096_2350, player_steps::activate_dropped(u32)))
         .player_steps()
         .inputs(&[Input::Of(PW_SEEDS)])
         .setup(|e, case| vec![steps_world(e, case.word(0))])
+        .goes_by_address(&[0x00c6_a270, 0x00c6_a350])
         .run()
         .assert_same();
 }
@@ -5959,6 +5999,7 @@ fn game_update_steps_border_and_combat() {
         .player_steps()
         .inputs(&[Input::Of(PW_SEEDS)])
         .setup(|e, case| vec![steps_world(e, case.word(0))])
+        .goes_by_address(&[0x0057_5d70])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -5975,7 +6016,7 @@ fn game_update_steps_border_and_combat() {
         player_steps::update_player_combat(u32, f32)
     ))
     .player_steps()
-    .goes_by_address(&[0x005a_4320])
+    .goes_by_address(&[0x005a_4320, 0x0098_69a0])
     .inputs(&[
         Input::Of(PW_SEEDS),
         Input::Of(&[0x3d88_8889, 0xbf80_0000, 0x7fc0_0000]),
@@ -7276,6 +7317,10 @@ const CF_OTHER: &[u32] = &[
     0x0045_0b80,
     0x004b_9ba0,
     0x004a_0ea0,
+    // The AI family's VATS multipliers and the player character's clear, which its own tests run.
+    0x009c_8cc0,
+    0x009c_8d60,
+    0x0096_2190,
 ];
 
 /// The worlds' seeds: 40 worlds, each knob a bit field of `mix(seed)` (see [`cf_world`]).
@@ -8073,6 +8118,7 @@ fn game_update_animation_step() {
         cf_world(e, case.word(0));
         vec![CF_ANIM_REF, CF_SEQS + 0x80 * case.word(1)]
     })
+    .goes_by_address(&[0x00c6_a270, 0x00c6_a350])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -8454,6 +8500,8 @@ impl GridDiff for Diff {
             .translation_calls_plainly(GRID_PLAIN)
             .goes_by_address(GRID_PLAIN)
             .goes_by_address(&[0x0055_9450])
+            // The cell's steps the grid's stand-ins answer.
+            .goes_by_address(&[0x0055_35f0, 0x0055_46a0])
     }
 }
 
@@ -8880,6 +8928,7 @@ fn grid_cell_array_walks() {
             );
             vec![filled_grid(e, case.word(0)), case.word(1)]
         })
+        .goes_by_address(&[0x0055_49d0])
         .run()
         .assert_same();
 }

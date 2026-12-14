@@ -261,7 +261,7 @@ pub fn fn_00cbbb10(
             e.call(REMOVE_REFERENCE_UNCHECKED, &args![previous]);
         }
         e.mem.set_u32(OBJECT_01268360, object);
-        fn_00cbb9f0(e);
+        e.inline_helper().call(0x00cb_b9f0, &[]);
         let startup = e.mem.u32(STARTUP_OBJECT);
         e.vcall(startup, 0xc, &args![]);
         e.mem.set_u8(INITIALISED, 1);

@@ -79,29 +79,9 @@ const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// The list box (`ListBox<ItemChange *>`) helpers: the current item (`007a1910`), the walk
 /// (`007314c0`, `RET 0xc`), the fill from an inventory (`00719ef0`, `RET 0x18`).
 const LIST_BOX_CURRENT_ITEM: u32 = 0x007a_1910;
-/// `ItemChange` methods (`thiscall`): `GetItemHealth` (`RET 4`, `ST0`), `GetWorn` (`RET 4`),
-/// `HasModEffectActive` (`RET 4`), `GetIconOne` (`RET 4`), `GetScript` (`004bde40`), the
-/// extra data lists (`00559450`), `006317a0` (`RET 4`: a tile list's element), `005ae3d0`
-/// (`RET 4`: an append), `00905330` (`RET 4`: a removal).
-const GET_ITEM_HEALTH: u32 = 0x004b_cdb0;
 const HAS_MOD_EFFECT_ACTIVE: u32 = 0x004b_da70;
-const GET_ICON_ONE: u32 = 0x004b_e200;
 const LIST_APPEND: u32 = 0x005a_e3d0;
-const LIST_REMOVE: u32 = 0x0090_5330;
 const EXTRA_COMPARE_FOR_CONTAINER: u32 = 0x0041_26c0;
-/// Form and actor functions: the type (`00401170`), `TESValueForm::GetFormValue` (`cdecl`),
-/// `GamePlayFormulas::GetRepairCost` (`cdecl`, three words), `Actor::GetGoldAmount`
-/// (`00891d70`), `Actor::PayGoldToActor` (`RET 8`), `ActorValueOwner::GetClampedActorValue`
-/// (`RET 4`), `TESBipedModelForm::GetFormAsBipedModel` (`cdecl`),
-/// `TESBipedModelForm::GetPlayable`, `TESContainer::IsGold` (`cdecl`),
-/// `TESHealthForm::GetFormAsHealthForm` (`cdecl`), `TESHealthForm::GetFormHealth` (`cdecl`),
-/// `TESObjectWEAP::GetFormHealth` (`RET 4`), the armour values `004be060` and `004be180`
-/// (`ST0`), `CombatFormulas::CalcArmorRating` (`cdecl`: a word and a `float`, `ST0`),
-/// `CombatFormulas::CalcWeaponDamageForDisplay` (`cdecl`, four words, `ST0`), `004bd510`,
-/// `0040ebd0`, `00404010` (`cdecl`, two `float`s, `ST0`), `_ftol2`, `__RTDynamicCast`,
-/// `InventoryChanges::GetInventoryChanges` (`cdecl`), `InventoryChanges::GetObjectInList`
-/// (`RET 0xc`), `0043d4d0` (`thiscall` on a setting: its value's address).
-const GET_FORM_VALUE: u32 = 0x0048_e8a0;
 const GET_REPAIR_COST: u32 = 0x0064_8230;
 const GET_CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef20;
 const GET_FORM_AS_BIPED_MODEL: u32 = 0x0048_0db0;
@@ -111,7 +91,6 @@ const CALC_ARMOR_RATING: u32 = 0x0064_6360;
 const CALC_WEAPON_DAMAGE_FOR_DISPLAY: u32 = 0x0064_50f0;
 const ROUND_FLOAT: u32 = 0x004b_d510;
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
-const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 const GET_OBJECT_IN_LIST: u32 = 0x004b_fba0;
 /// `BSAudio::QInstance`, `BSAudio::GetSoundHandleByName` (`RET 0xc`),
 /// `BSSoundHandle::Play` (`RET 4`), the sound handle's destructor.
@@ -557,9 +536,21 @@ pub fn repair_services_menu_init_func(e: &mut Engine, tile: u32, item: u32) {
         return;
     }
     let form = e.mem.u32(item.wrapping_add(8));
-    let price = e.call(GET_FORM_VALUE, &args![form]).i32();
+    let price = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_e8a0,
+        crate::forms::inventory_updates::tes_value_form_get_form_value(e, crate::word_as(form))
+    );
     let price = x87_store32(f64::from(price));
-    let health = x87_store32(e.call(GET_ITEM_HEALTH, &args![item, 1u32]).f64());
+    let health = x87_store32(f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_cdb0,
+        crate::forms::component_queries::item_change_get_item_health(
+            e,
+            crate::word_as(item),
+            crate::word_as(1u32)
+        )
+    )));
     let skill = services_tile(e, VENDOR_REPAIR_SKILL);
     let cost = e.call(GET_REPAIR_COST, &args![skill, health, price]).i32();
     let player = e.mem.u32(PLAYER);
@@ -636,7 +627,15 @@ pub fn repair_services_menu_init_func(e: &mut Engine, tile: u32, item: u32) {
         Some(std::cmp::Ordering::Less) | None
     );
     tile_set_int(e, tile, 0xfa3, u32::from(shown));
-    let health = e.call(GET_ITEM_HEALTH, &args![item, 1u32]).f64();
+    let health = f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_cdb0,
+        crate::forms::component_queries::item_change_get_item_health(
+            e,
+            crate::word_as(item),
+            crate::word_as(1u32)
+        )
+    ));
     let factor: f64 = e.global(SIX_TENTHS_DOUBLE);
     let bar = x87_store32(x87_mul(health, factor));
     let child = e.call(TILE_GET_CHILD_BY_ID, &args![tile, 0x12u32]).u32();
@@ -699,7 +698,15 @@ pub fn repair_services_menu_filter_func(e: &mut Engine, item: u32) -> bool {
     if e.call(GET_FORM_AS_HEALTH_FORM, &args![form]).u32() == 0 {
         return true;
     }
-    let health = e.call(GET_ITEM_HEALTH, &args![item, 1u32]).f64();
+    let health = f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_cdb0,
+        crate::forms::component_queries::item_change_get_item_health(
+            e,
+            crate::word_as(item),
+            crate::word_as(1u32)
+        )
+    ));
     let value = in_place::setting_value_address(e, VENDOR_SKILL_HIGH_SETTING);
     let ten: f64 = e.global(TEN_DOUBLE);
     let limit = x87_mul(x87_m32(e.mem.u32(value)), ten);
@@ -748,13 +755,45 @@ pub fn fn_007b7c40(e: &mut Engine, first: u32, second: u32) -> i32 {
     } else {
         let first_item = e.mem.u32(first.wrapping_add(4));
         let second_item = e.mem.u32(second.wrapping_add(4));
-        let a = e.call(GET_ITEM_HEALTH, &args![first_item, 0u32]).f64();
-        let b = e.call(GET_ITEM_HEALTH, &args![second_item, 0u32]).f64();
+        let a = f64::from(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_cdb0,
+            crate::forms::component_queries::item_change_get_item_health(
+                e,
+                crate::word_as(first_item),
+                crate::word_as(0u32)
+            )
+        ));
+        let b = f64::from(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_cdb0,
+            crate::forms::component_queries::item_change_get_item_health(
+                e,
+                crate::word_as(second_item),
+                crate::word_as(0u32)
+            )
+        ));
         if b > a {
             order = 1;
         } else {
-            let a = e.call(GET_ITEM_HEALTH, &args![first_item, 0u32]).f64();
-            let b = e.call(GET_ITEM_HEALTH, &args![second_item, 0u32]).f64();
+            let a = f64::from(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_cdb0,
+                crate::forms::component_queries::item_change_get_item_health(
+                    e,
+                    crate::word_as(first_item),
+                    crate::word_as(0u32)
+                )
+            ));
+            let b = f64::from(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_cdb0,
+                crate::forms::component_queries::item_change_get_item_health(
+                    e,
+                    crate::word_as(second_item),
+                    crate::word_as(0u32)
+                )
+            ));
             if b < a {
                 order = -1;
             } else if engine_core::typed_call!(
@@ -955,7 +994,14 @@ pub fn repair_services_menu_repair_item(e: &mut Engine, this: Ptr, item: u32) {
     }
     let form = e.mem.u32(item.wrapping_add(8));
     let player = e.mem.u32(PLAYER);
-    let changes = e.call(GET_INVENTORY_CHANGES, &args![player]).u32();
+    let changes = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_f220,
+        crate::forms::component_queries::inventory_changes_get_inventory_changes(
+            e,
+            crate::word_as(player)
+        )
+    );
     let entry = e
         .call(GET_OBJECT_IN_LIST, &args![changes, form, 1u32, 0u32])
         .u32();
@@ -1058,7 +1104,15 @@ pub fn repair_services_menu_repair_item(e: &mut Engine, this: Ptr, item: u32) {
             }
         } else if count == 1 {
             let lists = e.mem.u32(entry);
-            e.call(LIST_REMOVE, &args![lists, old_slot]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5330,
+                crate::ai::combat_behavior::remove_list_item_by_pointer(
+                    e,
+                    crate::word_as(lists),
+                    crate::word_as(old_slot)
+                )
+            );
         }
         if stacked || count == 1 {
             let list = e.mem.u32(new_slot);
@@ -1233,7 +1287,15 @@ pub fn repair_services_menu_do_enter(e: &mut Engine, this: Ptr, id: i32, tile: u
     tile_set_int(e, button, 0xfaf, u32::from(enabled));
     let tile38 = e.mem.u32(base.wrapping_add(0x38));
     tile_set_int(e, tile38, 0xfa3, 1);
-    let icon = e.call(GET_ICON_ONE, &args![item, 0u32]).u32();
+    let icon = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_e200,
+        crate::forms::component_queries::item_change_get_icon_one(
+            e,
+            crate::word_as(item),
+            crate::word_as(0u32)
+        )
+    );
     let tile34 = e.mem.u32(base.wrapping_add(0x34));
     typed_call!(
         crate::dispatch::FAMILY,
@@ -1248,7 +1310,15 @@ pub fn repair_services_menu_do_enter(e: &mut Engine, this: Ptr, id: i32, tile: u
     );
     let tile34 = e.mem.u32(base.wrapping_add(0x34));
     tile_set_int(e, tile34, 0xfa3, 1);
-    let health = e.call(GET_ITEM_HEALTH, &args![item, 1u32]).f64();
+    let health = f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_cdb0,
+        crate::forms::component_queries::item_change_get_item_health(
+            e,
+            crate::word_as(item),
+            crate::word_as(1u32)
+        )
+    ));
     let hundred: f64 = e.global(HUNDRED_DOUBLE);
     let condition = x87_store32(x87_div(health, hundred));
     let tile3c = e.mem.u32(base.wrapping_add(0x3c));

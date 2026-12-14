@@ -279,13 +279,11 @@ const ANIMATION_KIND: u32 = 0x005f_2420;
 const ANIMATION_KIND_TABLE: u32 = 0x0119_77e4;
 const HAS_MOD_EFFECT_ACTIVE: u32 = 0x004b_da70;
 const GET_FORM_CLIP_ROUNDS: u32 = 0x004f_e160;
-const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 const PACK_ANIM_GROUP: u32 = 0x005f_2370;
 const PICK_BEST_ANIMATION: u32 = 0x0049_5740;
 const ANIM_GROUP_GET_TYPE: u32 = 0x005f_2440;
 const IDLE_POINTER_CONSTRUCTOR: u32 = 0x0063_3c90;
 const CURRENT_WEAPON_ANIM_TYPE: u32 = 0x0051_f610;
-const WEAPON_FORM_TEST: u32 = 0x004c_0c30;
 const WEAPON_FORM_PREPARE: u32 = 0x0052_3150;
 const WEAPON_FORM_STATE: u32 = 0x0052_5620;
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
@@ -685,7 +683,14 @@ fn equip_or_reload(e: &mut Engine, actor: u32, animation: u32, equipped_form: u3
             )
             .i32();
     }
-    let inventory = e.call(GET_INVENTORY_CHANGES, &args![actor]).u32();
+    let inventory = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_f220,
+        crate::forms::component_queries::inventory_changes_get_inventory_changes(
+            e,
+            crate::word_as(actor)
+        )
+    );
     let mut count = 0i32;
     if inventory != 0 && ammo != 0 {
         let form = entry_form(e, ammo);
@@ -843,7 +848,11 @@ fn weapon_form_setup(e: &mut Engine, actor: u32) {
     if form == 0 {
         return;
     }
-    if e.call(WEAPON_FORM_TEST, &args![form]).bool() {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004c_0c30,
+        crate::forms::component_queries::inventorychanges_get_weapon_type(e, crate::word_as(form))
+    ) {
         e.call(WEAPON_FORM_PREPARE, &args![form, actor]);
         let process = process_of(e, actor);
         let entry = weapon_entry(e, process);
@@ -960,7 +969,6 @@ fn equip_weapon(e: &mut Engine, actor: u32, animation: u32, equipped: u32, form:
 // ---- The 3D model update and the target notice ----------------------------------------------
 
 const PALETTE_REMOVE: u32 = 0x00a6_e8e0;
-const INIT_HEAD: u32 = 0x0060_7420;
 const RELOAD_GUARD: u32 = 0x011c_5cb4;
 const FIRST_PERSON: u32 = 0x004e_af60;
 const SET_SCALE_VALUE: u32 = 0x0056_7490;
@@ -1123,7 +1131,18 @@ fn rebuild_head(e: &mut Engine, process: u32, actor: u32, flags: u8, node: u32) 
         );
         (e.mem.u32(at), e.mem.u32(at.wrapping_add(4)))
     });
-    e.call(INIT_HEAD, &args![base, actor, face, first, second]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0060_7420,
+        crate::forms::component_queries::tesnpc_invoke_log_message(
+            e,
+            crate::word_as(base),
+            crate::word_as(actor),
+            crate::word_as(face),
+            crate::word_as(first),
+            crate::word_as(second)
+        )
+    );
     // `0084e3a0`: the form's word at +0xc; the race's (+0x10c) word at +4.
     if e.mem.u32(base.wrapping_add(0xc)) == 7 {
         let race = e.mem.u32(base.wrapping_add(0x110));
@@ -1293,7 +1312,6 @@ pub fn notice_target(e: &mut Engine, this: u32, force: u8) {
 /// `pActorsGeneratedDetectionEvent` (+0x3dc), its time stamp's age (`00435e00` on its +0x10, a
 /// float), the setting for its life (`011ce558`) and `operator delete` (`00401030`).
 const DETECTION_EVENT: u32 = 0x3dc;
-const STAMP_AGE: u32 = 0x0043_5e00;
 const DETECTION_EVENT_LIFE: u32 = 0x011c_e558;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 
@@ -1307,7 +1325,14 @@ pub fn check_expired_detection_event(e: &mut Engine, this: Ptr) {
     if event == 0 {
         return;
     }
-    let age = e.call(STAMP_AGE, &args![event.wrapping_add(0x10)]).f32();
+    let age = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_5e00,
+        crate::cell_refs::reference_updates::extradataobjects_query(
+            e,
+            crate::word_as(event.wrapping_add(0x10))
+        )
+    );
     let life = setting_float(e, DETECTION_EVENT_LIFE);
     if life < age {
         let event = e.mem.u32(at);
@@ -2173,7 +2198,6 @@ pub fn flash_fire(e: &mut Engine, this: Ptr) {
 /// before its update) and parent reference (`00441110`: +0x1c), the list's removal of a value
 /// (`00905330`, the value's address) and the flash's deleting destructor (`008d9f70`).
 const LISTS_FLASHES: u32 = 0x68;
-const LIST_REMOVE: u32 = 0x0090_5330;
 
 // Typed from 00978890
 /// The process lists' own muzzle flashes updated (`thiscall(lists, delta)`, `RET 4`): each flash
@@ -2207,7 +2231,15 @@ pub fn update_flashes(e: &mut Engine, this: Ptr, delta: f32) {
             if remove {
                 e.with_stack(4, |e, local| {
                     e.mem.set_u32(local.addr(), item);
-                    e.call(LIST_REMOVE, &args![list, local]);
+                    engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0090_5330,
+                        crate::ai::combat_behavior::remove_list_item_by_pointer(
+                            e,
+                            crate::word_as(list),
+                            crate::word_as(local)
+                        )
+                    );
                 });
                 typed_call!(
                     FAMILY,
@@ -2315,7 +2347,6 @@ const FADE_PLAYER_SETTING: u32 = 0x011c_d7c8;
 const FADE_ACTOR_SETTING: u32 = 0x011c_dab8;
 const REFERENCE_ACTIVATE: u32 = 0x0057_3170;
 const DESIRED_PROCESS_LEVEL: u32 = 0x0093_34b0;
-const FADE_IN: u32 = 0x008f_e8f0;
 const REFERENCE_DISABLE: u32 = 0x0057_4400;
 
 /// The fade's alpha (as a float field) and its store.
@@ -2456,7 +2487,16 @@ pub fn fade_update(e: &mut Engine, this: Ptr, actor: u32) -> bool {
                 set_alpha(e, process, 0.0);
                 activate_reference(e, process, actor);
                 if actor == player || e.call(DESIRED_PROCESS_LEVEL, &args![actor]).u32() == 0 {
-                    e.call(FADE_IN, &args![process, actor, 1u32]);
+                    engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x008f_e8f0,
+                        crate::ai::process_actions::high_process_fade_in(
+                            e,
+                            crate::word_as(process),
+                            crate::word_as(actor),
+                            1u8
+                        )
+                    );
                 } else {
                     e.mem.set_u32(process.wrapping_add(FADE_STATE), 0);
                     return true;

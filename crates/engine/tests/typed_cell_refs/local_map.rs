@@ -52,7 +52,7 @@ const LAND_ANSWER: u32 = MAP + 0x14;
 const HEIGHTS_ELSEWHERE: u32 = MAP + 0x18;
 const LOWEST: u32 = MAP + 0x1c;
 const HIGHEST: u32 = MAP + 0x20;
-const NORTH_ANSWER: u32 = MAP + 0x24;
+const CELL_REFERENCES: u32 = 0xac;
 const RESTORE_ANSWER: u32 = MAP + 0x28;
 const NO_CAMERA: u32 = MAP + 0x2c;
 const NO_ACCUMULATOR: u32 = MAP + 0x30;
@@ -135,8 +135,6 @@ const PAGES: [u32; 16] = [
 ];
 
 /// The callees that stand in.
-const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
-const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const CULLING_BASE_NEW: u32 = 0x00a6_9400;
 
 const TEXTURE_MANAGER_CREATE: u32 = 0x00b6_e110;
@@ -156,8 +154,10 @@ const SCENE_DRAW: u32 = 0x00b6_c0d0;
 const IMAGE_SPACE_RENDER: u32 = 0x00b8_c830;
 const MATRIX_FROM_EULER: u32 = 0x00a5_9540;
 const MATRIX_FROM_ANGLE: u32 = 0x004a_0c90;
-const ADJUST_FOR_NORTH: u32 = 0x0055_5b10;
-const FIRST_REFERENCE_OF: u32 = 0x0054_cf20;
+
+/// The cell's extra list (+0x28, `004610d0`), which the north rotation's lookup asks first.
+const CELL_EXTRA_LIST: u32 = 0x0046_10d0;
+const CELL_EXTRA: u32 = 0x28;
 const TREES_RESTORE_CAMERA: u32 = 0x0052_4c90;
 /// The other families' functions where the pictures run: `NiCamera`'s constructor (the culling
 /// family's) stands in, since it gives the camera the exe's vtable in `.rdata` and its world data;
@@ -472,17 +472,7 @@ fn stand_ins(e: &mut Engine, parents: bool) {
     for page in PAGES {
         e.map(page, 0x1000);
     }
-    // The reference counts' interlocked imports.
-    e.register(INTERLOCKED_INCREMENT, |e, a| {
-        let n = e.mem.u32(a[0]).wrapping_add(1);
-        e.mem.set_u32(a[0], n);
-        ret(n)
-    });
-    e.register(INTERLOCKED_DECREMENT, |e, a| {
-        let n = e.mem.u32(a[0]).wrapping_sub(1);
-        e.mem.set_u32(a[0], n);
-        ret(n)
-    });
+    super::locks::install(e);
     // Destroyed objects are logged in order.
     e.register(VT_FN + 4, |e, a| {
         let n = e.mem.u32(DESTROYED);
@@ -564,14 +554,12 @@ fn stand_ins(e: &mut Engine, parents: bool) {
     // The land's two points, into the out argument or into a buffer of its own: the address of the
     // two floats answered.
 
-    // The position turned: x and y swapped, z kept.
-    e.register(ADJUST_FOR_NORTH, |e, a| {
-        let (x, y) = (e.mem.u32(a[1]), e.mem.u32(a[1] + 4));
-        e.mem.set_u32(a[2], y);
-        e.mem.set_u32(a[2] + 4, x);
-        count::<ADJUSTED>(e, a)
+    // `AdjustCoordForNorthRotation` (`00555b10`) runs: the cell's extra list holds no rotation, so
+    // the position is copied.
+    e.register(CELL_EXTRA_LIST, |e, a| {
+        count::<ADJUSTED>(e, a);
+        ret(a[0] + CELL_EXTRA)
     });
-    e.register(FIRST_REFERENCE_OF, answer::<NORTH_ANSWER>);
     e.register(VT_FN + 0x1d0, |e, a| {
         count::<TREE_WALK>(e, a);
         ret(0)
@@ -743,10 +731,11 @@ fn picture_world(e: &mut Engine, p: Picture, parents: bool) -> [u32; 2] {
         0
     } else {
         let r = junk(e, 0x40);
+        e.mem.set_u32(r + 0x20, e.mem.u32(NORTH_FORM));
+        e.mem.set_u32(r + 8, 0);
         e.mem.set_u32(r + 0x24 + 8, NORTH_ANGLES[p.north - 1]);
         r
     };
-    e.mem.set_u32(NORTH_ANSWER, north);
     // The camera the trees' update gets back: its world rotation and translate distinct floats.
     let restore = object(e, vtable, 1);
     for (word, at) in (0u16..).zip((CAMERA_WORLD..CAMERA_WORLD_END).step_by(4)) {
@@ -767,6 +756,11 @@ fn picture_world(e: &mut Engine, p: Picture, parents: bool) -> [u32; 2] {
     }
 
     let cell = junk(e, 0xe0);
+    const CELL_LOCK: u32 = 0x80;
+    e.mem.set_u32(cell + CELL_LOCK, 0);
+    e.mem.set_u32(cell + CELL_LOCK + 4, 0);
+    e.mem.set_u32(cell + CELL_REFERENCES, north);
+    e.mem.set_u32(cell + CELL_REFERENCES + 4, 0);
     e.mem.set_u8(cell + 0x24, 0x6a | u8::from(p.interior));
     const REFERENCE_LIST: u32 = 0xac;
     const REFERENCE_LOCK: u32 = 0x80;
@@ -781,6 +775,12 @@ fn picture_world(e: &mut Engine, p: Picture, parents: bool) -> [u32; 2] {
     e.mem.set_u8(base + 4, 0x25);
     e.mem.set_u32(cell + REFERENCE_LIST, reference);
     e.mem.set_u32(cell + REFERENCE_LIST + 4, 0);
+    // The extra list's presence bits, all clear: no extra data, so no lookup takes its lock.
+    const EXTRA_PRESENT: u32 = 8;
+    const EXTRA_PRESENT_LEN: u32 = 0x15;
+    for at in 0..EXTRA_PRESENT_LEN {
+        e.mem.set_u8(cell + CELL_EXTRA + EXTRA_PRESENT + at, 0);
+    }
     // An exterior cell's land, which `00546fb0` reads at +0x4c; without one the cell is persistent
     // (form flag 0x400), so `00546fb0` answers none instead of building a land.
     if !p.interior {
@@ -866,7 +866,7 @@ impl PictureCase for Diff {
     fn whole_picture_case(self) -> Diff {
         self.picture_families()
             .goes_by_address(SCENE_AND_CULLING)
-            .goes_by_address(&[0x004e_20b0])
+            .goes_by_address(&[0x004e_20b0, CELL_EXTRA_LIST])
             .max_cases(SEEDS.len())
     }
 }
@@ -1116,6 +1116,7 @@ fn a_refused_node_stops_at_the_null_node() {
         vec![cell, p.grid[0], p.grid[1], out]
     })
     .expect_stops(|_| true)
+    .goes_by_address(&[CELL_EXTRA_LIST])
     .run()
     .assert_same();
 }

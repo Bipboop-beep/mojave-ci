@@ -53,7 +53,6 @@ const SLOT_SAVE_LINK_ID: u32 = 0x30;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
-const TABLE_FREE: u32 = 0x00aa_10f0;
 const MEMSET: u32 = 0x00ec_61c0;
 const VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x0040_1050;
 const BLEND_INTERPOLATOR_CONSTRUCTOR: u32 = 0x00a4_09b0;
@@ -282,7 +281,11 @@ pub fn destructor(e: &mut Engine, this: Ptr) {
         }
     }
     let targets = e.mem.u32(object.wrapping_add(TARGETS));
-    e.call(TABLE_FREE, &args![targets]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(targets))
+    );
     e.call(TIME_CONTROLLER_DESTRUCT, &args![object]);
 }
 

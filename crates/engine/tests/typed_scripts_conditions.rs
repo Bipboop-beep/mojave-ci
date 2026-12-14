@@ -857,6 +857,7 @@ fn script_get_los_condition_function_is_the_translation() {
         vec![reference, target, 0, result(e)]
     })
     .goes_by_address(&[0x004a_3f70])
+    .goes_by_address(&[0x0098_ddd0])
     .run()
     .assert_same();
 }
@@ -1411,6 +1412,7 @@ fn script_get_item_count_condition_function_is_the_translation() {
         0x0059_d8e0,
         conditions::script_get_item_count_condition_function(Ptr<_>, Ptr<_>, u32, Ptr<_>) -> bool
     ))
+    .goes_by_address(&[0x004b_f220])
     .common()
     .goes_by_address(&[0x00ec_7d40])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
@@ -1445,6 +1447,7 @@ fn script_get_equipped_condition_function_is_the_translation() {
         0x0059_da90,
         conditions::script_get_equipped_condition_function(Ptr<_>, Ptr<_>, u32, Ptr<_>) -> bool
     ))
+    .goes_by_address(&[0x004b_f220])
     .common()
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
@@ -1465,6 +1468,7 @@ fn script_get_equipped_condition_function_is_the_translation() {
         }
         vec![reference, form, 0, result(e)]
     })
+    .goes_by_address(&[0x004b_fda0])
     .run()
     .assert_same();
 }
@@ -1475,6 +1479,7 @@ fn script_get_gold_condition_function_is_the_translation() {
         0x0059_dbe0,
         conditions::script_get_gold_condition_function(Ptr<_>, u32, u32, Ptr<_>) -> bool
     ))
+    .goes_by_address(&[0x004b_f220])
     .common()
     .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
@@ -2278,6 +2283,7 @@ fn script_get_should_attack_condition_function_is_the_translation() {
         ) -> bool
     ))
     .common()
+    .goes_by_address(&[0x0099_2640])
     .inputs(&[
         Input::Flag,
         Input::Flag,
@@ -2395,6 +2401,7 @@ fn script_get_in_worldspace_condition_function_is_the_translation() {
         );
         vec![reference, worldspace, other, result(e)]
     })
+    .goes_by_address(&[0x0057_5d70])
     .run()
     .assert_same();
 }

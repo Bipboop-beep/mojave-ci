@@ -1892,7 +1892,16 @@ pub fn biped_anim_run_biped_3d_detach(e: &mut Engine, node: Ptr) {
         crate::ai::actor_frame::word_at_18(e, crate::word_as(node))
     ) != 0
     {
-        e.call(0x00c6_9ee0, &args![node, 1u32, 0u32]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_9ee0,
+            crate::havok::display_streams::bhk_world_remove_objects(
+                e,
+                crate::word_as(node),
+                crate::word_as(1u32),
+                crate::word_as(0u32)
+            )
+        );
         let parent = engine_core::typed_call!(
             crate::ai::FAMILY,
             0x0096_11e0,
@@ -3384,7 +3393,15 @@ pub fn tesobjectrefr_invoke_in_order(e: &mut Engine, this: Ptr, transform: Ptr) 
     );
     if object != 0 {
         engine_core::typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words this);
-        e.call(0x00c9_e910, &args![object, transform]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c9_e910,
+            crate::havok::world_shapes::hkp_shape_phantom_set_transform(
+                e,
+                crate::word_as(object),
+                crate::word_as(transform)
+            )
+        );
         engine_core::typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words this);
     }
 }
@@ -3535,8 +3552,19 @@ pub fn tesobjectrefr_test_in_order(e: &mut Engine, this: Ptr) -> bool {
     {
         return false;
     }
-    let owner = e.call(0x004b_f220, &args![this]).u32();
-    e.call(0x004d_0360, &args![owner]).u8() != 0
+    let owner = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_f220,
+        crate::forms::component_queries::inventory_changes_get_inventory_changes(
+            e,
+            crate::word_as(this)
+        )
+    );
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004d_0360,
+        crate::forms::inventory_stacks::find_script_on_form(e, crate::word_as(owner))
+    )
 }
 
 // Typed from 005784b0
@@ -3875,7 +3903,15 @@ pub fn tesworldspace_invoke_get_persistent_cell_3(e: &mut Engine, this: Ptr, lis
         crate::ai::movement::word_at_34(e, crate::word_as(this))
     );
     if cell != 0 {
-        e.call(0x0054_b830, &args![cell, list]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_b830,
+            crate::cell_refs::reference_queries::tesobjectcell_update_reference_get_map_marker_data(
+                e,
+                crate::word_as(cell),
+                crate::word_as(list)
+            )
+        );
     }
 }
 
@@ -3890,7 +3926,15 @@ pub fn tesworldspace_invoke_get_persistent_cell_4(e: &mut Engine, this: Ptr, lis
         crate::ai::movement::word_at_34(e, crate::word_as(this))
     );
     if cell != 0 {
-        e.call(0x0054_b8c0, &args![cell, list]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_b8c0,
+            crate::cell_refs::reference_queries::tesobjectcell_update_reference_get_marker_data_228(
+                e,
+                crate::word_as(cell),
+                crate::word_as(list)
+            )
+        );
     }
 }
 

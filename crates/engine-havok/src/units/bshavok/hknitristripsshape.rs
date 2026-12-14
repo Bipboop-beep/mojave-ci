@@ -106,12 +106,13 @@ fn entry_is_empty(e: &Engine, entry: u32) -> bool {
     e.mem.u32(entry) == 0 && e.mem.u32(entry + 4) == 0
 }
 
-/// Assigns an empty entry (a local with both words set to 0) over the entry at `entry`.
+/// Assigns an empty entry (a local with both words set to 0) over the entry at `entry`, as the
+/// exe's inlined copies of `fn_00ca47a0` do.
 fn assign_empty(e: &mut Engine, entry: u32) {
     e.with_stack(8, |e, empty| {
         e.mem.set_u32(empty.addr(), 0);
         e.mem.set_u32(empty.addr() + 4, 0);
-        fn_00ca47a0(e, entry, empty.addr());
+        assign_entry(e, entry, empty.addr());
     });
 }
 
@@ -153,6 +154,13 @@ pub fn fn_00ca4490(e: &mut Engine, this: u32) {
 /// `+4`, virtual slot 4 when it reaches 0) and the new one is counted; the second word is
 /// always copied. Answers `this`.
 pub fn fn_00ca47a0(e: &mut Engine, this: u32, source: u32) -> u32 {
+    assign_entry(e, this, source);
+    this
+}
+
+/// `fn_00ca47a0`'s body, which `00ca47f0`'s copy and emptying loops after the allocation and
+/// `00ca49a0` inline instead of calling it.
+fn assign_entry(e: &mut Engine, this: u32, source: u32) {
     let old = e.mem.u32(this);
     if old != e.mem.u32(source) {
         if old != 0 {
@@ -166,7 +174,6 @@ pub fn fn_00ca47a0(e: &mut Engine, this: u32, source: u32) -> u32 {
     }
     let extra = e.mem.u32(source + 4);
     e.mem.set_u32(this + 4, extra);
-    this
 }
 
 // Translated from 00ca47f0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -187,7 +194,13 @@ pub fn ni_t_large_array_hk_ni_tri_strips_data_set_size(e: &mut Engine, this: u32
         loop {
             let entry = e.mem.u32(this + 4).wrapping_add(index.wrapping_mul(8));
             if !entry_is_empty(e, entry) {
-                assign_empty(e, entry);
+                // 00ca4862 calls fn_00ca47a0 here; the later loops inline it.
+                e.with_stack(8, |e, empty| {
+                    e.mem.set_u32(empty.addr(), 0);
+                    e.mem.set_u32(empty.addr() + 4, 0);
+                    e.inline_helper()
+                        .call(0x00ca_47a0, &args![entry, empty.addr()]);
+                });
                 let count = e.mem.u32(this + 0x10).wrapping_sub(1);
                 e.mem.set_u32(this + 0x10, count);
             }
@@ -209,7 +222,7 @@ pub fn ni_t_large_array_hk_ni_tri_strips_data_set_size(e: &mut Engine, this: u32
             let mut index = 0u32;
             loop {
                 let destination = e.mem.u32(this + 4).wrapping_add(index * 8);
-                fn_00ca47a0(e, destination, old.wrapping_add(index * 8));
+                assign_entry(e, destination, old.wrapping_add(index * 8));
                 index += 1;
                 if index >= e.mem.u32(this + 0xc) {
                     break;

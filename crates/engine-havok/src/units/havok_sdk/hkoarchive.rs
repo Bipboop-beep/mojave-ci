@@ -94,8 +94,8 @@ pub fn hk_oarchive_write_array_generic(
     size: i32,
     count: i32,
 ) {
-    let writer = e.mem.u32(this.addr() + 8);
     if e.mem.u8(this.addr() + 0xc) == 0 {
+        let writer = e.mem.u32(this.addr() + 8);
         e.vcall(writer, 0x10, &args![data, size.wrapping_mul(count)]);
         return;
     }
@@ -116,6 +116,8 @@ pub fn hk_oarchive_write_array_generic(
         e.with_stack(0x200, |e, buffer| {
             e.call(MEMORY_COPY, &args![buffer, source, chunk_bytes]);
             swap_elements(e, buffer.addr(), size, chunk_count);
+            // 00d60772 reads the writer from `this` again for every block.
+            let writer = e.mem.u32(this.addr() + 8);
             e.vcall(writer, 0x10, &args![buffer, chunk_bytes]);
         });
         source = source.wrapping_add(chunk_bytes as u32);
@@ -199,7 +201,7 @@ pub fn fn_00d608a0(e: &mut Engine, this: Ptr, first: u32, second: u32, swap: u8)
 fn write_one(e: &mut Engine, this: Ptr, value: u64, size: i32) {
     e.with_stack(8, |e, slot| {
         e.mem.set_u64(slot.addr(), value);
-        hk_oarchive_write_array_generic(e, this, slot, size, 1);
+        e.call(0x00d6_0600, &engine_core::args![this, slot, size, 1]);
     });
 }
 

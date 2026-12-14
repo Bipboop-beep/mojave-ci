@@ -45,8 +45,6 @@ const PACKAGE_IS_NEVER_TO_RUN: u32 = 0x0067_4e40;
 const PACKAGE_SET_IS_CREATED: u32 = 0x0067_4d70;
 /// The add at the head of a `BSSimpleList` of the word at an address (`thiscall(list, &word)`).
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
-/// `BSSimpleList::Remove` of the item equal to the word at an address (`thiscall(list, &word)`).
-const SIMPLE_LIST_REMOVE_VALUE: u32 = 0x0090_5330;
 /// A package's type (`0041ca90`'s signed byte at +0x20) and its time stamp (+0x38, `0041d8a0`).
 const PACKAGE_TYPE: u32 = 0x20;
 const PACKAGE_TIME_STAMP: u32 = 0x38;
@@ -570,7 +568,15 @@ pub fn prune_run_once_packages(e: &mut Engine, this: u32, flag: i8) {
         let packages = word_at(e, extra, EXTRA_PAYLOAD);
         let removed = e.with_stack(4, |e, local| {
             e.mem.set_u32(local.addr(), entry);
-            e.call(SIMPLE_LIST_REMOVE_VALUE, &args![packages, local]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5330,
+                crate::ai::combat_behavior::remove_list_item_by_pointer(
+                    e,
+                    crate::word_as(packages),
+                    crate::word_as(local)
+                )
+            );
             e.mem.u32(local.addr())
         });
         e.call(OPERATOR_DELETE, &args![removed]);

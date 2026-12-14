@@ -58,7 +58,8 @@ const PART: u32 = object(16);
 const RECORD: u32 = object(17);
 const FLOATS: u32 = object(18);
 const TRANSFORM: u32 = FLOATS;
-const DEGREES: u32 = FLOATS + 0x100;
+/// The body part data's angles in degrees, which `009f8300` copies out.
+const PART_ANGLES: u32 = 0x94;
 const BOUND: u32 = FLOATS + 0x200;
 const FACTOR: u32 = FLOATS + 0x300;
 const SKIN: u32 = object(19);
@@ -115,7 +116,6 @@ const DOUBLES: &[(u32, &[u32])] = &[
     (0x00a5_b950, &[0]),
     (0x0043_d410, &[0]),
     (0x0047_6a80, &[0]),
-    (0x009f_8300, &[DEGREES]),
     (0x00a5_9540, &[0]),
     (0x0046_1130, &[TRANSFORM]),
     (0x0062_c250, &[TRANSFORM, TRANSFORM + 0x80]),
@@ -470,7 +470,7 @@ fn world(e: &mut Engine, seed: u32, whole: bool) {
     }
     for at in [0, 4, 8] {
         let angle = ANGLES[(r.next() % 5) as usize];
-        e.mem.set_f32(DEGREES + at, angle);
+        e.mem.set_f32(PART + PART_ANGLES + at, angle);
     }
     for at in (0..0x10).step_by(4) {
         let word = r.pick(&FLOAT_WORDS);
@@ -626,6 +626,7 @@ fn actor_p5_limbs_hide_show_and_remove() {
     .on_world(&[Input::Of(&[1, 3])], true, |case| {
         vec![ACTOR, case.word(1)]
     })
+    .goes_by_address(&[0x00c6_9ee0])
     .run()
     .assert_same();
 }
@@ -638,6 +639,7 @@ fn actor_p5_limbs_velocity_and_clear() {
     ))
     .on_world(&[], false, |_| vec![ACTOR])
     .control_words(&[OTHER_THREADS])
+    .goes_by_address(&[0x00c6_a270])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -684,8 +686,9 @@ fn actor_p5_limbs_piece() {
         },
     )
     .max_cases(24)
-    .goes_by_address(&[0x0043_fa80, 0x00c6_bd00])
-    .goes_by_address(&[0x004b_5260])
+    .goes_by_address(&[0x0043_fa80, 0x00c6_9ee0, 0x00c6_a200, 0x00c6_a350])
+    .goes_by_address(&[0x004a_af30])
+    .goes_by_address(&[0x00c6_bd00, 0x004b_5260])
     .run()
     .assert_same();
 }

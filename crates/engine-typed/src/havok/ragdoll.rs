@@ -132,9 +132,6 @@ const ADD_REFERENCE: u32 = 0x00c9_0510;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 /// `hkpConstraintData::getConstraintInfoUtil` (`00d21a60`, cdecl `(atoms, size, info)`).
 const GET_CONSTRAINT_INFO_UTIL: u32 = 0x00d2_1a60;
-/// `hkVector4::setTransformedInversePos` (`00c7f690`, `this` = the result, `(transform, vector)`,
-/// `RET 8`).
-const SET_TRANSFORMED_INVERSE_POS: u32 = 0x00c7_f690;
 /// `hkRotation::isOrthonormal` (`00cb2e70`, `this` = the rotation, `(result byte, epsilon)`,
 /// `RET 8`).
 const IS_ORTHONORMAL: u32 = 0x00cb_2e70;
@@ -333,13 +330,25 @@ pub fn ragdoll_set_in_world_space(
             );
         }
     }
-    e.call(
-        SET_TRANSFORMED_INVERSE_POS,
-        &args![data.wrapping_add(0x50), transform_a, pivot],
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c7_f690,
+        crate::havok::vector_geometry::set_transformed_inverse_pos(
+            e,
+            crate::word_as(data.wrapping_add(0x50)),
+            crate::word_as(transform_a),
+            crate::word_as(pivot)
+        )
     );
-    e.call(
-        SET_TRANSFORMED_INVERSE_POS,
-        &args![data.wrapping_add(0x90), transform_b, pivot],
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c7_f690,
+        crate::havok::vector_geometry::set_transformed_inverse_pos(
+            e,
+            crate::word_as(data.wrapping_add(0x90)),
+            crate::word_as(transform_b),
+            crate::word_as(pivot)
+        )
     );
     for row in 0..3 {
         copy_vec(

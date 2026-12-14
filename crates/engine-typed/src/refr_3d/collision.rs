@@ -381,8 +381,17 @@ pub fn fn_0056f140(e: &mut Engine, this: Ptr) {
         let object = e.call(HAVOK_ALLOCATE, &args![0x30u32]).u32();
         let box_shape = if object != 0 {
             let radius: f32 = e.global(0x011b_153c);
-            e.call(0x00c9_ddb0, &args![object, f.at(-0x80), radius])
-                .u32()
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c9_ddb0,
+                crate::havok::inertia_vectors::hkp_box_shape_construct(
+                    e,
+                    crate::word_as(object),
+                    crate::word_as(f.at(-0x80)),
+                    radius
+                )
+            )
+            .addr()
         } else {
             0
         };
@@ -581,7 +590,15 @@ pub fn fn_0056f700(e: &mut Engine, this: Ptr) {
             0x0056_51e0,
             crate::forms::fallout_shared::form_flag_80000(e, crate::word_as(me))
         ))
-        && !e.call(0x0044_5750, &args![model_loader(e), me]).bool()
+        && typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_5750,
+            crate::cell_refs::reference_queries::model_loader_has_queued_reference(
+                e,
+                crate::word_as(model_loader(e)),
+                crate::word_as(me)
+            )
+        ) == 0
         && !typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, me))
         && !saving_other
     {

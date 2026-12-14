@@ -27,7 +27,8 @@ pub fn actor_value_cache_set_cached_actor_value_out_of_date(
             .addr()
             .wrapping_add((actor_value as u32).wrapping_mul(8));
         e.mem.set_u8(entry, 1);
-        actor_value_cache_set_related_actor_values_out_of_date(e, this, actor_value as u32);
+        e.inline_helper()
+            .call(0x008c_6f70, &args![this, actor_value as u32]);
     }
 }
 

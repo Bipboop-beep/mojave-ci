@@ -22,7 +22,10 @@
 //! extra data's zone, the parent cell's and the world space's stand in) and the marker's owner set
 //! (`00567ad0`: the extra data's owner set stands in and counts, the reference's slot 0x48 too).
 
-use super::{give_persistence, persistence_stand_ins, ret, terrain_fixture, Draw, VT_FN};
+use super::{
+    give_persistence, nothing, persistence_stand_ins, ret, terrain_fixture, Draw, CELL_SET_FLAGS,
+    VT_FN,
+};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input, MAIN_THREAD, OTHER_THREADS};
 use engine_core::typed::leaf;
@@ -69,7 +72,6 @@ const SYNCHRONIZED: u32 = 24;
 const DETACH_CLEARED: u32 = 25;
 const ATEXITS: u32 = 26;
 const DROPS: u32 = 27;
-const CLEARS: u32 = 28;
 const DISTANCES: u32 = 29;
 const OWNED: u32 = 31;
 const MARKED_CHANGED: u32 = 32;
@@ -87,7 +89,8 @@ const ORIGIN: u32 = 0x011f_426c;
 const MARKER_FORM: u32 = 0x011c_3f40;
 const GAME_LOADER: u32 = 0x011d_df38;
 const PLAYER: u32 = 0x011d_ea3c;
-const PAGES: [u32; 9] = [
+const PAGES: [u32; 10] = [
+    0x0101_5000,
     0x0102_3000,
     0x0101_6000,
     0x011c_a000,
@@ -99,7 +102,7 @@ const PAGES: [u32; 9] = [
     W,
 ];
 
-/// A cell: its flags (interior bit), exterior data, land, water height (a double), detach time,
+/// A cell: its flags (interior bit), exterior data, land, water height, detach time,
 /// encounter zone and world space.
 const CELL_SIZE: u32 = 0x100;
 const CELL_FLAGS: u32 = 0x24;
@@ -108,7 +111,7 @@ const CELL_DATA: u32 = 0x48;
 const CELL_FORM_FLAGS: u32 = 8;
 const FORM_PERSISTENT: u32 = 0x400;
 const CELL_LAND: u32 = 0x4c;
-const CELL_WATER: u32 = 0x68;
+const CELL_WATER: u32 = 0x50;
 const CELL_DETACH: u32 = 0x70;
 const CELL_ZONE: u32 = 0x74;
 const CELL_LIST: u32 = 0xac;
@@ -247,6 +250,7 @@ fn push_node(e: &mut Engine, list: u32, item: u32) {
 
 fn stand_ins(e: &mut Engine) {
     super::next_id_lock(e);
+    e.register(0x0040_1030, super::nothing);
     const TWO_PI: u32 = 0x0101_ff48;
     e.map(TWO_PI, 8);
     e.mem.set_f64(TWO_PI, f64::from(std::f32::consts::TAU));
@@ -297,14 +301,11 @@ fn stand_ins(e: &mut Engine) {
     // The cast object's part (+0x3c) slot 4: its word at +4.
     e.register(VT_FN + 4, at::<4>);
     // Teleport data.
-    e.register(0x0056_8e50, at::<R_TELEPORT>);
+    e.register(0x0041_8460, of_list::<R_TELEPORT>);
     e.register(0x0071_7e50, |_, a| ret(a[0] + T_POSITION));
-    e.register(0x0043_a320, at::<T_WORLD>);
+
     // The cell's water height.
-    e.register(0x0054_71e0, |e, a| Ret {
-        st0: f64::from_bits(e.mem.u64(a[0] + CELL_WATER)),
-        ..Ret::default()
-    });
+
     // The distance test (`cdecl(position, point, radius)`): out of range (0 or 1) when the x is
     // above the radius; the radius kept.
     e.register(0x004b_5440, |e, a| {
@@ -341,11 +342,6 @@ fn stand_ins(e: &mut Engine) {
         }
         ret(node)
     });
-    e.register(0x0055_9c30, |e, a| {
-        count::<CLEARS>(e, a);
-        e.mem.set_u32(a[0], 0);
-        Ret::default()
-    });
     e.register(0x00ec_658f, |e, a| {
         count::<ATEXITS>(e, a);
         ret(0)
@@ -371,11 +367,14 @@ fn stand_ins(e: &mut Engine) {
     });
     // The reattach check.
     e.register(0x0086_7e30, |e, _| ret(e.mem.u32(NOW)));
-    e.register(0x0054_6b10, |e, a| {
+    // `SetDetachTime` (`00546b10`) runs: the extra list's store of the time, and the cell's flag
+    // setter (slot 0x4c, which a time of 0 reaches).
+    e.register(0x0042_1850, |e, a| {
         count::<DETACH_CLEARED>(e, a);
-        e.mem.set_u32(a[0] + CELL_DETACH, a[1] | a[2]);
+        e.mem.set_u32(a[0] - EXTRA_DATA + CELL_DETACH, a[1]);
         Ret::default()
     });
+    e.register(VT_FN + CELL_SET_FLAGS, nothing);
     e.register(0x0052_6100, |e, _| ret(e.mem.u32(DELAY)));
     e.register(0x0052_62a0, at::<0>);
     e.register(0x0052_6120, at::<4>);
@@ -389,7 +388,6 @@ fn stand_ins(e: &mut Engine) {
     // `GetEncounterZone`'s callees: the extra data's zone (the reference's word), the reference's
     // world space (its word). The parent
     // cell's runs as its translation, the cell's zone stands in above.
-    e.register(0x0057_5d70, at::<R_WORLD_SPACE>);
     e.register(0x0087_f4a0, at::<R_DEAD>);
     e.register(0x0057_2270, count::<DELETED>);
     e.register(0x0057_5830, |e, a| {
@@ -492,6 +490,10 @@ fn cell(e: &mut Engine, interior: bool, world: u32) -> u32 {
     // No encounter zone ([`world`] gives the main cell one).
     e.mem.set_u32(c + CELL_ZONE, 0);
     words(e, c + CELL_LIST, &[0, 0]);
+    let vtable = junk(e, CELL_SET_FLAGS + 4);
+    e.mem
+        .set_u32(vtable + CELL_SET_FLAGS, VT_FN + CELL_SET_FLAGS);
+    e.mem.set_u32(c, vtable);
     c
 }
 
@@ -573,6 +575,11 @@ fn reference(e: &mut Engine, d: &mut Draw, vt: u32, markers: &[u32], cells: [u32
         base(e, d, kind)
     };
     e.mem.set_u32(r + R_BASE, b);
+    const CELL_FALLBACK: u32 = 0x18;
+    let fallback = e.mem.alloc(4);
+    e.mem.set_u32(fallback, VT_FN + 4);
+    e.mem.set_u32(r + CELL_FALLBACK, fallback);
+    e.mem.set_u32(r + CELL_FALLBACK + 4, 0);
     e.mem
         .set_u32(r + R_CELL, [cells[0], cells[1], 0][d.next(3) as usize]);
     // The extra list's `ScriptLocals`: none, or ones with an action list.
@@ -606,6 +613,12 @@ fn reference(e: &mut Engine, d: &mut Draw, vt: u32, markers: &[u32], cells: [u32
     let file = [0, 2, 6][v[3] as usize];
     give_persistence(e, r, file | u32::from(v[8] == 1));
     // No world space of its own ([`world`] gives the cell's references theirs).
+    const CHILD_CELL: u32 = 0x18;
+    const GET_CELL: u32 = 0x00ff_c880;
+    let table = e.mem.alloc(4);
+    e.mem.set_u32(r + CHILD_CELL, table);
+    e.mem.set_u32(table, GET_CELL);
+    e.register(GET_CELL, at::<{ R_WORLD_SPACE - CHILD_CELL }>);
     e.mem.set_u32(r + R_WORLD_SPACE, 0);
     e.mem.set_u32(r + R_IS_ACTOR, u32::from(d.next(3) == 0));
     e.mem
@@ -800,13 +813,11 @@ fn world(e: &mut Engine, seed: u32, interior: bool) -> World {
         e.mem
             .set_u32(main + CELL_FORM_FLAGS, flags | FORM_PERSISTENT);
     }
-    e.mem.set_u64(
+    e.mem.set_f64(0x0102_31b0, -f64::MAX);
+    e.mem.set_f32(0x0101_5f5c, -f32::MAX);
+    e.mem.set_u32(
         main + CELL_WATER,
-        [
-            0x4024_0000_0000_0001,
-            0xc059_0000_0000_0000,
-            0x7ff0_0000_0000_0001,
-        ][d.next(3) as usize],
+        [0x4120_0000, 0xc2c8_0000, 0x7f80_0001][d.next(3) as usize],
     );
     e.mem.set_u32(
         main + CELL_DETACH,
@@ -836,8 +847,12 @@ fn world(e: &mut Engine, seed: u32, interior: bool) -> World {
             _ => 0,
         };
         e.mem.set_u32(r + R_ZONE, picked);
-        e.mem
-            .set_u32(r + R_WORLD_SPACE, [0, world_space][d.next(2) as usize]);
+        let fallback = if d.next(2) == 0 {
+            0
+        } else {
+            cell(e, false, world_space)
+        };
+        e.mem.set_u32(r + R_WORLD_SPACE, fallback);
     }
     World {
         cell: main,
@@ -871,8 +886,11 @@ impl WalksCase for Diff {
                 0x0045_cb90,
                 0x0043_9e90,
             ])
+            .goes_by_address(&[0x0045_18e0, 0x006b_8310])
             // The other families' functions run as their translations or stand in.
             .goes_by_address(&[
+                // bhkNiCollisionObject::Synchronize, run in typed_havok's world_shapes tests.
+                0x00c6_c3d0,
                 0x0057_2230,
                 0x0057_2270,
                 0x0057_2380,
@@ -884,6 +902,7 @@ impl WalksCase for Diff {
                 0x0055_0200,
                 0x0043_0830,
                 0x0042_ce10,
+                0x0042_1850,
                 0x0041_df90,
                 0x0041_de40,
                 0x0041_dfd0,
@@ -907,6 +926,8 @@ impl WalksCase for Diff {
                 0x0048_4580,
                 0x0046_9860,
                 0x008d_6f30,
+                0x0041_8460,
+                0x005d_43c0,
                 0x0093_3840,
                 0x0040_1000,
                 // `GetRefPersists`' file, save object test and data handler test.
@@ -1129,7 +1150,7 @@ fn visited_cells_drop() {
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, case| {
             stand_ins(e);
-            let list = junk(e, 12);
+            let list = e.mem.alloc(12);
             if case.word(0) == 1 {
                 push_node(e, list, 0x0717_0000);
             }
@@ -1390,6 +1411,7 @@ fn jip(e: &mut Engine, mode: u32) {
 #[test]
 fn reattach_references() {
     Diff::new(entry!(0x0054_df30, cell_walks::reattach_references(u32) -> u8))
+        .goes_by_address(&[0x004b_f220])
         .walks_case()
         .goes_by_address(&[0x0086_7e30])
         .goes_by_address(&[0x0052_6100, 0x0052_6120, 0x0052_62a0, 0x0063_f7b0])
@@ -1411,6 +1433,7 @@ fn reattach_references() {
             vec![w.cell]
         })
         .goes_by_address(&[0x0047_5400, 0x0047_7090])
+        .goes_by_address(&[0x004b_1480, 0x004d_0360])
         .run()
         .assert_same();
 }

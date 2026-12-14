@@ -32,8 +32,6 @@ const MISSING_GLOBAL_MESSAGE: u32 = 0x0101_4100;
 /// The target's byte order (`00401500` reads the byte at `011c54ba`).
 const BIG_ENDIAN: u32 = 0x011c_54ba;
 const FILE_BIG_ENDIAN: u32 = 0x299;
-const SWAP_COED: u32 = 0x005a_6b10;
-const IS_DEFAULT: u32 = 0x0040_e9c0;
 /// The extra's fields and size, the form type's byte and the global type.
 const OWNER: u32 = 0;
 const UNION: u32 = 4;
@@ -98,7 +96,14 @@ pub fn load(e: &mut Engine, this: u32, file: u32) -> bool {
         let copy = copy.addr();
         engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(copy), crate::word_as(SIZE)); registers file, copy, SIZE);
         if e.mem.u8(file.wrapping_add(FILE_BIG_ENDIAN)) != 0 {
-            e.call(SWAP_COED, &args![copy]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005a_6b10,
+                crate::forms::actor_forms::tesloadscreen_call_member_swap_word_in_place(
+                    e,
+                    crate::word_as(copy)
+                )
+            );
         }
         for field in [OWNER, UNION] {
             let value = e.mem.u32(copy.wrapping_add(field));
@@ -169,7 +174,11 @@ pub fn global_of_owner(e: &mut Engine, this: u32) -> u32 {
 /// swapped (`005a6b10`) before and after `TESForm::__AddChunkData` when the target's byte order
 /// needs it.
 pub fn save(e: &mut Engine, this: u32) {
-    if e.call(IS_DEFAULT, &args![this]).bool() {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0040_e9c0,
+        crate::forms::inventory_updates::get_offset_2(e, crate::word_as(this))
+    ) {
         return;
     }
     e.with_stack(SIZE, |e, record| {
@@ -192,7 +201,14 @@ pub fn save(e: &mut Engine, this: u32) {
         let health = x87_quiet_bits(e.mem.u32(this.wrapping_add(HEALTH)));
         e.mem.set_u32(record.wrapping_add(8), health);
         if e.mem.u8(BIG_ENDIAN) != 0 {
-            e.call(SWAP_COED, &args![record]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005a_6b10,
+                crate::forms::actor_forms::tesloadscreen_call_member_swap_word_in_place(
+                    e,
+                    crate::word_as(record)
+                )
+            );
         }
         typed_call!(
             FAMILY,
@@ -200,7 +216,14 @@ pub fn save(e: &mut Engine, this: u32) {
             tesform::add_chunk_data(e, SIG_COED, record, SIZE)
         );
         if e.mem.u8(BIG_ENDIAN) != 0 {
-            e.call(SWAP_COED, &args![record]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x005a_6b10,
+                crate::forms::actor_forms::tesloadscreen_call_member_swap_word_in_place(
+                    e,
+                    crate::word_as(record)
+                )
+            );
         }
     });
 }

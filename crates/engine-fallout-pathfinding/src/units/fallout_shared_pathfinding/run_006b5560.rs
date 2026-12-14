@@ -309,7 +309,7 @@ pub fn fn_006b5560(e: &mut Engine, this: Ptr, nav_mesh: Ptr) {
         e.mem.set_u32(base + 8, flags & 0xffff_fff7);
     }
 
-    let words = fn_006b5a90(e, nav_mesh);
+    let words = e.call(0x006b_5a90, &args![nav_mesh]).u32();
     let mut index = 0u32;
     while index < words {
         let word = e

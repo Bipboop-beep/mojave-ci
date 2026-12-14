@@ -98,7 +98,6 @@ const THREAD_DATA: u32 = 0x00c8_5750;
 const CACHE_VTABLE: u32 = 0x0106_d4bc;
 /// The next capacity (`009a3910`) and the resize (`009f6540`) of `006f31f0`'s push.
 const NEXT_CAPACITY: u32 = 0x009a_3910;
-const RESIZE: u32 = 0x009f_6540;
 /// `NavMeshSearchSLPoint`'s vtable (`0106b96c`) and its base constructor (`006a6a40`); the location
 /// member's constructor (`006dcbb0`) is `location::new`.
 const SL_POINT_SEARCH_VTABLE: u32 = 0x0106_b96c;
@@ -109,7 +108,6 @@ const PLACEMENT_NEW: u32 = 0x006e_6da0;
 const SMOOTHER_EDGE_NEW: u32 = 0x006a_eb70;
 /// The hash table clean-up (`00438af0`) and the block release (`00aa10f0`).
 const TABLE_CLEAN_UP: u32 = 0x0043_8af0;
-const RELEASE_BLOCK: u32 = 0x00aa_10f0;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 const EDGE_ASSIGN: u32 = 0x006d_bbb0;
 const SOLUTION_NODE: u32 = 0x006e_8f40;
@@ -579,7 +577,11 @@ fn drop_render_map(e: &mut Engine, map: Ptr<Counter>, vtable: u32) {
     e.set(map, Counter::vtable, vtable);
     e.call(0x0043_8af0, &args![map]);
     let buckets = e.get(map, Counter::bucket_array);
-    e.call(0x00aa_10f0, &args![buckets]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(buckets))
+    );
 }
 
 // Typed from 006a64b0
@@ -744,7 +746,11 @@ pub fn array_dtor_body(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), ARRAY_DTOR_BODY_VTABLE);
     e.call(TABLE_CLEAN_UP, &args![this]);
     let block = e.mem.u32(this.addr() + 8);
-    e.call(RELEASE_BLOCK, &args![block]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(block))
+    );
 }
 
 // Typed from 006919a0
@@ -1323,7 +1329,16 @@ pub fn array_push(e: &mut Engine, this: Ptr<SimpleArray>) -> u32 {
         } else {
             let capacity = e.call(NEXT_CAPACITY, &args![this]).u32();
             let count = e.get(this, SimpleArray::size);
-            e.call(RESIZE, &args![this, capacity, count]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x009f_6540,
+                crate::ai::combat_groups::update_move_elements(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(capacity),
+                    crate::word_as(count)
+                )
+            );
             e.set(this, SimpleArray::capacity, capacity);
         }
     }

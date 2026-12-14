@@ -71,10 +71,7 @@ const ACTIVE_EFFECT_TYPE: u32 = 0x011a_0d1c;
 const BOUND_ITEM_EFFECT_TYPE: u32 = 0x011a_0ed8;
 /// The `ModelLoader` pointer (`011c3b3c`).
 const MODEL_LOADER_POINTER: u32 = 0x011c_3b3c;
-/// `ModelLoader::QueueModel` (`00444040`, thiscall: seven words).
-const MODEL_LOADER_QUEUE_MODEL: u32 = 0x0044_4040;
 /// `ModelLoader::ReleaseModel` (`00445300`, thiscall: three words).
-const MODEL_LOADER_RELEASE_MODEL: u32 = 0x0044_5300;
 /// `EffectItemList::GetCostliestEffect` (`004064d0`, thiscall: two words).
 const EFFECT_ITEM_LIST_GET_COSTLIEST_EFFECT: u32 = 0x0040_64d0;
 /// `0059bb30` (thiscall): the effect's target (+0x24).
@@ -83,24 +80,9 @@ const EFFECT_TARGET: u32 = 0x0059_bb30;
 const TES_BIPED_MODEL_FORM_GET_BIPED_MODEL: u32 = 0x0048_11e0;
 /// `TESBipedModelForm::FillsBipedSlot` (`00480af0`, thiscall: three words).
 const TES_BIPED_MODEL_FORM_FILLS_BIPED_SLOT: u32 = 0x0048_0af0;
-/// `ItemChange::DeleteAllExtra` (`004bc780`).
-const ITEM_CHANGE_DELETE_ALL_EXTRA: u32 = 0x004b_c780;
-/// `004459e0` (thiscall: one word; with 1 here, an item change's deleting destructor).
-/// `ItemChange::ItemChange` (`004bc550`, thiscall: form, count).
-const ITEM_CHANGE_CONSTRUCTOR: u32 = 0x004b_c550;
-/// `ItemChange::ItemChange_ov2` (`004bc650`, thiscall: the item change to copy).
-const ITEM_CHANGE_COPY_CONSTRUCTOR: u32 = 0x004b_c650;
 /// `ItemChange::ItemChange_ov3` (`0076b630`, thiscall: no words).
-/// `004be5a0` (thiscall on an item change, returns `AX`; unnamed): its save size.
-const ITEM_CHANGE_SAVE_SIZE: u32 = 0x004b_e5a0;
-/// `004be6f0` (thiscall on an item change; unnamed): its save.
-const ITEM_CHANGE_SAVE: u32 = 0x004b_e6f0;
 /// `ExtraDataList::GetContainerChanges` (`00418520`).
 const EXTRA_DATA_LIST_GET_CONTAINER_CHANGES: u32 = 0x0041_8520;
-/// `00905330` (thiscall on an item change's list: the address of an extra-data list; unnamed).
-const LIST_REMOVE: u32 = 0x0090_5330;
-/// `InventoryChanges::GetInventoryChanges` (`004bf220`, cdecl: the reference).
-const INVENTORY_CHANGES_GET: u32 = 0x004b_f220;
 /// `InventoryChanges::WearingObject` (`004bfda0`, thiscall: form, flag).
 const INVENTORY_CHANGES_WEARING_OBJECT: u32 = 0x004b_fda0;
 /// `InventoryChanges::GetWornItem` (`004c8c10`, thiscall: slot, flag).
@@ -170,18 +152,26 @@ fn model_of(e: &mut Engine, model_form: u32) -> u32 {
 /// `ModelLoader::ReleaseModel(model, 0, 1)`.
 fn release_model(e: &mut Engine, model: u32) {
     let loader = model_loader(e);
-    e.call(
-        MODEL_LOADER_RELEASE_MODEL,
-        &args![loader, model, 0u32, 1u32],
-    );
+    typed_call!(crate::cell_refs::FAMILY, 0x0044_5300, crate::cell_refs::reference_updates::model_loader_release_model(e, crate::word_as(loader), crate::word_as(model), 0u8, crate::word_as(1u32)); words loader, model, 0u32, 1u32);
 }
 
 /// `ModelLoader::QueueModel(model, 0, 0, 0, 1, 1, 0)`.
 fn queue_model(e: &mut Engine, model: u32) {
     let loader = model_loader(e);
-    e.call(
-        MODEL_LOADER_QUEUE_MODEL,
-        &args![loader, model, 0u32, 0u32, 0u32, 1u32, 1u32, 0u32],
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_4040,
+        crate::cell_refs::reference_queries::model_loader_queue_model_by_name(
+            e,
+            crate::word_as(loader),
+            crate::word_as(model),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(1u32),
+            crate::word_as(1u32),
+            crate::word_as(0u32)
+        )
     );
 }
 
@@ -231,7 +221,11 @@ fn release_item_change(e: &mut Engine, change: u32, extra: u32) {
             crate::extra_data::setters::clear_script_locals(e, crate::word_as(extra))
         );
     }
-    e.call(ITEM_CHANGE_DELETE_ALL_EXTRA, &args![change]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_c780,
+        crate::forms::inventory_stacks::item_change_delete_all_extra(e, crate::word_as(change))
+    );
     if change != 0 {
         typed_call!(
             crate::cell_refs::FAMILY,
@@ -257,8 +251,16 @@ fn copy_item_change(e: &mut Engine, change: u32) -> u32 {
     if block == 0 {
         0
     } else {
-        e.call(ITEM_CHANGE_COPY_CONSTRUCTOR, &args![block, change])
-            .u32()
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_c650,
+            crate::forms::inventory_stacks::copy_item_change(
+                e,
+                crate::word_as(block),
+                crate::word_as(change)
+            )
+        )
+        .addr()
     }
 }
 
@@ -696,7 +698,14 @@ pub fn bound_item_effect_update(e: &mut Engine, this: Ptr<BoundItemEffect>, _unu
         );
         let armor = cast(e, item, TES_FORM_TYPE, TES_OBJECT_ARMO_TYPE);
         if armor != 0 {
-            let changes = e.call(INVENTORY_CHANGES_GET, &args![actor]).u32();
+            let changes = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_f220,
+                crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                    e,
+                    crate::word_as(actor)
+                )
+            );
             let extra = e
                 .call(
                     INVENTORY_CHANGES_WEARING_OBJECT,
@@ -824,8 +833,17 @@ pub fn fn_00808a30(e: &mut Engine, this: Ptr<BoundItemEffect>) {
                 let remembered = if block == 0 {
                     0
                 } else {
-                    e.call(ITEM_CHANGE_CONSTRUCTOR, &args![block, old, 0u32])
-                        .u32()
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x004b_c550,
+                        crate::forms::component_queries::item_change_item_change(
+                            e,
+                            crate::word_as(block),
+                            crate::word_as(old),
+                            crate::word_as(0u32)
+                        )
+                    )
+                    .addr()
                 };
                 e.set(this, BoundItemEffect::pDisplacedWeapon, remembered);
                 if extra != 0 {
@@ -985,7 +1003,15 @@ pub fn fn_00808a30(e: &mut Engine, this: Ptr<BoundItemEffect>) {
                     ) {
                         let lists =
                             typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, worn));
-                        e.call(LIST_REMOVE, &args![lists, local(0x20)]);
+                        engine_core::typed_call!(
+                            crate::ai::FAMILY,
+                            0x0090_5330,
+                            crate::ai::combat_behavior::remove_list_item_by_pointer(
+                                e,
+                                crate::word_as(lists),
+                                crate::word_as(local(0x20))
+                            )
+                        );
                     }
                 }
                 let copied = copy_item_change(e, worn);
@@ -1030,7 +1056,14 @@ pub fn fn_00808a30(e: &mut Engine, this: Ptr<BoundItemEffect>) {
                     1u8
                 )
             );
-            let changes = e.call(INVENTORY_CHANGES_GET, &args![actor]).u32();
+            let changes = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_f220,
+                crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                    e,
+                    crate::word_as(actor)
+                )
+            );
             let worn_list = e
                 .call(
                     INVENTORY_CHANGES_WEARING_OBJECT,
@@ -1095,7 +1128,14 @@ pub fn bound_item_effect_finish(e: &mut Engine, this: Ptr<BoundItemEffect>) {
         );
         let armor = cast(e, item, TES_FORM_TYPE, TES_OBJECT_ARMO_TYPE);
         if weapon != 0 {
-            let changes = e.call(INVENTORY_CHANGES_GET, &args![actor]).u32();
+            let changes = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_f220,
+                crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                    e,
+                    crate::word_as(actor)
+                )
+            );
             let worn = e
                 .call(
                     INVENTORY_CHANGES_WEARING_OBJECT,
@@ -1180,7 +1220,14 @@ pub fn bound_item_effect_finish(e: &mut Engine, this: Ptr<BoundItemEffect>) {
             }
         } else if armor != 0 {
             let sex = actor_sex(e, actor);
-            let changes = e.call(INVENTORY_CHANGES_GET, &args![actor]).u32();
+            let changes = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_f220,
+                crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                    e,
+                    crate::word_as(actor)
+                )
+            );
             let worn = e
                 .call(
                     INVENTORY_CHANGES_WEARING_OBJECT,
@@ -1437,14 +1484,22 @@ pub fn bound_item_effect_get_save_size(
     size = size.wrapping_add(1);
     let change = e.get(this, BoundItemEffect::pDisplacedWeapon);
     if change != 0 {
-        let own = e.call(ITEM_CHANGE_SAVE_SIZE, &args![change]).u16();
+        let own = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_e5a0,
+            crate::forms::inventory_stacks::stack_save_size(e, crate::word_as(change))
+        );
         size = size.wrapping_add(own);
     }
     for index in 0..DISPLACED_ITEM_COUNT {
         size = size.wrapping_add(1);
         let change = e.mem.u32(displaced_item(this, index));
         if change != 0 {
-            let own = e.call(ITEM_CHANGE_SAVE_SIZE, &args![change]).u16();
+            let own = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_e5a0,
+                crate::forms::inventory_stacks::stack_save_size(e, crate::word_as(change))
+            );
             size = size.wrapping_add(own);
         }
     }
@@ -1496,7 +1551,11 @@ pub fn bound_item_effect_save_game(e: &mut Engine, this: Ptr<BoundItemEffect>, a
         save_bytes(e, present, 1);
         if e.mem.u8(present) != 0 {
             let change = e.get(this, BoundItemEffect::pDisplacedWeapon);
-            e.call(ITEM_CHANGE_SAVE, &args![change]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_e6f0,
+                crate::forms::inventory_stacks::write_stack_block(e, crate::word_as(change))
+            );
         }
         for index in 0..DISPLACED_ITEM_COUNT {
             let change = e.mem.u32(displaced_item(this, index));
@@ -1504,7 +1563,11 @@ pub fn bound_item_effect_save_game(e: &mut Engine, this: Ptr<BoundItemEffect>, a
             save_bytes(e, present, 1);
             if e.mem.u8(present) != 0 {
                 let change = e.mem.u32(displaced_item(this, index));
-                e.call(ITEM_CHANGE_SAVE, &args![change]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x004b_e6f0,
+                    crate::forms::inventory_stacks::write_stack_block(e, crate::word_as(change))
+                );
             }
         }
         if save_version(e) >= 0x41 {
@@ -1662,9 +1725,20 @@ pub fn bound_item_effect_init_load_game(e: &mut Engine, this: Ptr<BoundItemEffec
                 e.set(this, BoundItemEffect::bWeaponCached, 1);
                 let model = model_of(e, weapon + 0x3c);
                 let loader = model_loader(e);
-                e.call(
-                    MODEL_LOADER_QUEUE_MODEL,
-                    &args![loader, model, 0u32, 0u32, 0u32, 1u32, 0u32, 0u32],
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0044_4040,
+                    crate::cell_refs::reference_queries::model_loader_queue_model_by_name(
+                        e,
+                        crate::word_as(loader),
+                        crate::word_as(model),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32),
+                        crate::word_as(1u32),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32)
+                    )
                 );
             }
         }

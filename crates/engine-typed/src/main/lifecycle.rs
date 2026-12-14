@@ -15,7 +15,11 @@ pub fn ni_t_map_base_destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), NI_T_MAP_BASE_VTABLE);
     e.call(0x0043_8af0, &args![this]);
     let block = e.mem.u32(this.addr() + OFFSET_8);
-    e.call(0x00aa_10f0, &args![block]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(block))
+    );
 }
 
 // Typed from 0082efb0
@@ -25,7 +29,11 @@ pub fn falloutaudio_destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), SOUND_HANDLE_MAP_BASE_VTABLE);
     e.call(0x0043_8af0, &args![this]);
     let table = e.mem.u32(this.addr() + M_PPK_HASH_TABLE);
-    e.call(0x00aa_10f0, &args![table]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(table))
+    );
 }
 
 // Typed from 0082f1b0
@@ -150,7 +158,11 @@ pub fn impactmixer_destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), MAP_BASE_VTABLE);
     e.call(0x0043_8af0, &args![this]);
     let buckets = e.mem.u32(this.addr() + OFFSET_8);
-    e.call(0x00aa_10f0, &args![buckets]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(buckets))
+    );
 }
 
 // Typed from 008411f0

@@ -20,8 +20,6 @@ use super::FAMILY;
 const BUILD_OBJECT: u32 = 0x00a5_9b50;
 /// `011f4aa8`: where `00a7e930` keeps the result.
 const BUILT_OBJECT_SLOT: u32 = 0x011f_4aa8;
-/// `00aa10f0` (`cdecl`, one word): frees a block.
-const FREE_BLOCK: u32 = 0x00aa_10f0;
 /// The vtable `00a7f810` stores and the global it keeps the object in.
 const INSTANCE_VTABLE: u32 = 0x0109_df2c;
 const INSTANCE_SLOT: u32 = 0x011f_4ab4;
@@ -37,7 +35,11 @@ pub fn build_object(e: &mut Engine) {
 /// Frees the block at `011f4aa8` (`00aa10f0`, also for null) and clears the pointer.
 pub fn free_object(e: &mut Engine) {
     let block = e.mem.u32(BUILT_OBJECT_SLOT);
-    e.call(FREE_BLOCK, &args![block]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(block))
+    );
     e.mem.set_u32(BUILT_OBJECT_SLOT, 0);
 }
 
@@ -62,7 +64,11 @@ pub fn instance_destruct(e: &mut Engine, this: Ptr) {
 /// `+0x50..+0x5c` (stored in the order `+0x5c`, `+0x58`, `+0x54`, `+0x50`).
 pub fn free_buffer_pair(e: &mut Engine, this: Ptr) {
     let block = e.mem.u32(this.addr() + 0x50);
-    e.call(FREE_BLOCK, &args![block]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(block))
+    );
     e.mem.set_u32(this.addr() + 0x5c, 0);
     e.mem.set_u32(this.addr() + 0x58, 0);
     e.mem.set_u32(this.addr() + 0x54, 0);
@@ -614,7 +620,11 @@ pub fn shutdown_module(e: &mut Engine) {
 /// Frees the buffer (+4) of a pool block with `NiFree`.
 pub fn pool_block_free(e: &mut Engine, this: Ptr) {
     let buffer = e.mem.u32(this.addr() + 4);
-    e.call(FREE_BLOCK, &args![buffer]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(buffer))
+    );
 }
 
 // Typed from 00a8a680

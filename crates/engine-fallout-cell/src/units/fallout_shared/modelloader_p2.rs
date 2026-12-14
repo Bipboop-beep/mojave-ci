@@ -591,7 +591,7 @@ fn ni_pointer_value(e: &mut Engine, slot: Ptr) -> u32 {
 
 /// The priority byte of a task (`0043cc60`), as the word the game pushes.
 fn task_priority(e: &mut Engine, task: Ptr) -> u32 {
-    e.call(0x0043_cc60, &args![task]).u8() as u32
+    u32::from(e.inline_helper().call(0x0043_cc60, &args![task]).u8())
 }
 
 // Translated from 0043fed0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1379,8 +1379,10 @@ pub fn queued_tree_use_distant_3d(e: &mut Engine, this: Ptr<QueuedReference>) {
         }
     }
     if property != 0 {
-        e.call(0x0044_1130, &args![property, 0xdu32, 1u8]);
-        e.call(0x0044_1130, &args![property, 0x16u32, 1u8]);
+        e.inline_helper()
+            .call(0x0044_1130, &args![property, 0xdu32, 1u8]);
+        e.inline_helper()
+            .call(0x0044_1130, &args![property, 0x16u32, 1u8]);
     }
     e.vcall(this.addr(), 0x34, &args![node]);
 }
@@ -1523,7 +1525,7 @@ pub fn queued_actor_queue_models(e: &mut Engine, this: Ptr<QueuedReference>) {
                 index += 1;
             }
         }
-        e.call(0x0044_0050, &args![this]);
+        e.inline_helper().call(0x0044_0050, &args![this]);
     });
 }
 
@@ -1657,7 +1659,7 @@ pub fn queued_character_queue_models(e: &mut Engine, this: Ptr<QueuedCharacter>)
                 0u32
             ],
         );
-        queued_actor_queue_models(e, this.cast());
+        e.inline_helper().call(0x0044_12e0, &args![this]);
     });
 }
 
@@ -1674,13 +1676,14 @@ pub fn queued_character_queue_models(e: &mut Engine, this: Ptr<QueuedCharacter>)
 pub fn queued_character_background_clone(e: &mut Engine, this: Ptr<QueuedCharacter>) -> bool {
     let context = e.get(this, QueuedCharacter::eContext);
     in_context(e, context, CHARACTER_BACKGROUND_CLONE_SOURCE_LINE, |e| {
-        let cloned = e.call(0x0044_0a90, &args![this]).bool();
+        let cloned = e.inline_helper().call(0x0044_0a90, &args![this]).bool();
         if cloned && e.call(GET_CLONED_3D, &args![this]).u32() != 0 {
             let node = e.call(GET_CLONED_3D, &args![this]).u32();
             let reference = e.get(this, QueuedCharacter::pRef);
-            fn_00441780(e, reference, node);
+            e.inline_helper()
+                .call(0x0044_1780, &engine_core::args![reference, node]);
             e.call(0x0044_18b0, &engine_core::args![this]);
-            fn_004417c0(e);
+            e.inline_helper().call(0x0044_17c0, &[]);
         }
         cloned
     })
@@ -1848,7 +1851,7 @@ pub fn queued_creature_queue_models(e: &mut Engine, this: Ptr<QueuedReference>) 
             MODEL_LOADER_QUEUE_CREATURE_PARTS,
             &args![loader, animation_data, priority, this, reference],
         );
-        queued_actor_queue_models(e, this);
+        e.inline_helper().call(0x0044_12e0, &args![this]);
     });
 }
 
@@ -1907,7 +1910,7 @@ pub fn queued_player_queue_models(e: &mut Engine, this: Ptr<QueuedCharacter>) {
         let priority = task_priority(e, this.cast());
         let player = e.global::<u32>(SPECIAL_REFERENCE);
         e.call(PLAYER_QUEUE_FILES, &args![player, priority, this]);
-        queued_character_queue_models(e, this);
+        e.inline_helper().call(0x0044_1560, &args![this]);
     });
 }
 
@@ -3164,7 +3167,7 @@ pub fn fn_00443d30(
     flag_third: u8,
 ) {
     with_task_pointer(e, 0, |e, holder| {
-        e.call(
+        e.inline_helper().call(
             0x0044_3dc0,
             &args![
                 this,
@@ -3312,7 +3315,7 @@ pub fn model_loader_queue_model(
     flag_third: u8,
 ) {
     with_task_pointer(e, 0, |e, holder| {
-        e.call(
+        e.inline_helper().call(
             0x0044_40d0,
             &args![
                 this,
@@ -3462,7 +3465,7 @@ pub fn fn_004442c0(
     flag_third: u8,
 ) {
     with_task_pointer(e, 0, |e, holder| {
-        e.call(
+        e.inline_helper().call(
             0x0044_4350,
             &args![
                 this,
@@ -3527,7 +3530,7 @@ pub fn fn_00444540(
     lod_mult: u32,
 ) {
     with_task_pointer(e, 0, |e, holder| {
-        e.call(
+        e.inline_helper().call(
             0x0044_45c0,
             &args![this, reference, form, holder, priority, parent, lod_mult],
         );
@@ -3798,7 +3801,10 @@ pub fn fn_00444d40(
     reference: Ptr,
 ) {
     with_task_pointer(e, 0, |e, holder| {
-        fn_00444dc0(e, this, form, holder, priority, parent, reference);
+        e.inline_helper().call(
+            0x0044_4dc0,
+            &args![this, form, holder, priority, parent, reference],
+        );
     });
 }
 
@@ -3834,8 +3840,8 @@ pub fn fn_00444dc0(
         if !reference.is_null() && e.call(REFERENCE_TEST_00564F00, &args![reference]).bool() {
             distance = e.global::<f32>(VISUAL_DISTANCE_LIMIT);
         }
-        let loader = Ptr::<()>::new(e.global::<u32>(MODEL_LOADER));
-        e.call(
+        let loader = e.global::<u32>(MODEL_LOADER);
+        e.inline_helper().call(
             0x0044_3dc0,
             &args![loader, model, holder, priority, parent, lod_mult, 1u8, 0u8, 0u8, distance],
         );
@@ -4133,7 +4139,8 @@ pub fn model_loader_cancel_references_for_cell(e: &mut Engine, this: Ptr<ModelLo
                     if found {
                         let found_reference = e.mem.u32(reference.addr());
                         if e.call(REFERENCE_CELL, &args![found_reference]).u32() == cell.addr() {
-                            model_loader_cancel_reference(e, this, Ptr::new(found_reference));
+                            e.inline_helper()
+                                .call(0x0044_5570, &args![this, found_reference]);
                         }
                     }
                 });

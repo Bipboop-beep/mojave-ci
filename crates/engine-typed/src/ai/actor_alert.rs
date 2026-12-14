@@ -234,7 +234,14 @@ pub fn weapon_position(e: &mut Engine, this: Ptr, result: Ptr, keep_world: u8) -
             0x0064_47f0,
             crate::forms::fields::combatformulas_read_f32_at_fc(e, crate::word_as(form))
         );
-        e.call(0x0064_63e0, &args![base]).f32()
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0064_63e0,
+            crate::forms::entry_conditions::combat_formulas_calc_weapon_reach(
+                e,
+                crate::word_as(base)
+            )
+        )
     } else {
         0.0
     };
@@ -502,7 +509,16 @@ fn rotate_to_player(e: &mut Engine, actor: u32, offset: u32, wrapped: u32) {
     e.mem.set_u32(wrapped, angle);
     let high = x87_quiet_bits(e.mem.u32(PI));
     let low = x87_quiet_bits(e.mem.u32(MINUS_PI));
-    e.call(0x004e_44f0, &[wrapped, low, high]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004e_44f0,
+        crate::cell_refs::reference_updates::bs_wrap(
+            e,
+            crate::word_as(wrapped),
+            crate::word_as(low),
+            crate::word_as(high)
+        )
+    );
     let wrapped_angle = f32::from_bits(x87_quiet_bits(e.mem.u32(wrapped)));
     let size = typed_call!(
         pathing::FAMILY,
@@ -803,7 +819,14 @@ pub fn frame_update(e: &mut Engine, this: Ptr, delta: f32) {
         ai_queries::queries::word_at_40(e, actor)
     );
     if cell != 0 {
-        e.call(0x0054_baf0, &args![cell]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_baf0,
+            crate::cell_refs::reference_updates::tesobjectcell_invoke_extra_list_get_entry_29(
+                e,
+                crate::word_as(cell)
+            )
+        );
     }
     e.vcall(actor, 0x178, &[]);
 }
@@ -934,7 +957,17 @@ pub fn set_havok_weapon_mode(e: &mut Engine, this: Ptr, mode: u8) -> u32 {
         e.call(0x00c8_9050, &[mode, link_value, root, keep]);
         found
     } else {
-        let made = e.call(0x00c8_9540, &[link_value, root, node, keep]).u32();
+        let made = engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_9540,
+            crate::havok::world_shapes::weapon_object_create_weapon_object(
+                e,
+                crate::word_as(link_value),
+                crate::word_as(root),
+                crate::word_as(node),
+                crate::word_as(keep)
+            )
+        );
         if made != 0 && mode == 0 {
             e.call(0x00c8_9050, &[mode, link_value, root, keep]);
         }

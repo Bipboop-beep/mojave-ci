@@ -237,10 +237,7 @@ pub fn matrix_drop(e: &mut Engine, this: u32) {
 /// The vector's constructor (`00449fd0`), its resize (`0060b3f0`: the count) and its resize with a
 /// value (`0060b410`: the count, the float), all `thiscall`.
 const VECTOR_CONSTRUCT: u32 = 0x0044_9fd0;
-const VECTOR_RESIZE_WITH: u32 = 0x0060_b410;
 const VECTOR_CONSTRUCT_AT: u32 = 0x0060_b8a0;
-const VECTOR_INSERT_N: u32 = 0x0060_b4d0;
-const ITERATOR_MOVED: u32 = 0x0060_b820;
 /// The iterators: begin (`0044a170`, `thiscall`: out iterator; answers it), end (`0065f550`), the
 /// const begin and end (`0065fd10`, `0065fd40`), made from a pointer and a container (`0065da80`,
 /// `thiscall` on the iterator: pointer, container), compared (`0065dfd0`, `thiscall`: the other;
@@ -354,12 +351,29 @@ pub fn insert(
         };
         let where_first = e.mem.u32(place);
         let where_second = e.mem.u32(place + 4);
-        e.call(
-            VECTOR_INSERT_N,
-            &args![this, where_first, where_second, 1u32, value],
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0060_b4d0,
+            crate::forms::actor_forms::tesnpc_update_vector_size_2(
+                e,
+                crate::word_as(this),
+                crate::word_as(where_first),
+                crate::word_as(where_second),
+                crate::word_as(1u32),
+                crate::word_as(value)
+            )
         );
         let begin = e.call(BEGIN, &args![this, second_begin]).u32();
-        e.call(ITERATOR_MOVED, &args![begin, result, offset]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0060_b820,
+            crate::forms::actor_forms::tesnpc_initialize(
+                e,
+                crate::word_as(begin),
+                crate::word_as(result),
+                crate::word_as(offset)
+            )
+        );
     });
     result
 }
@@ -795,9 +809,15 @@ pub fn subtract(e: &mut Engine, this: Ptr, result: u32, other: Ptr) -> u32 {
             .mem
             .u32(temporary + COLUMNS)
             .wrapping_mul(e.mem.u32(temporary + ROWS));
-        e.call(
-            VECTOR_RESIZE_WITH,
-            &args![temporary, count, x87_store32(0.0)],
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0060_b410,
+            crate::forms::actor_forms::tesnpc_update_vector_size(
+                e,
+                crate::word_as(temporary),
+                crate::word_as(count),
+                crate::word_as(x87_store32(0.0))
+            )
         );
         let first = e.mem.u32(temporary + FIRST);
         e.call(MAKE_ITERATOR, &args![at_out, first, temporary]);
@@ -925,9 +945,15 @@ pub fn block(
         e.call(VECTOR_CONSTRUCT, &args![part]);
         e.mem.set_u32(part + ROWS, rows);
         e.mem.set_u32(part + COLUMNS, columns);
-        e.call(
-            VECTOR_RESIZE_WITH,
-            &args![part, columns.wrapping_mul(rows), x87_store32(0.0)],
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0060_b410,
+            crate::forms::actor_forms::tesnpc_update_vector_size(
+                e,
+                crate::word_as(part),
+                crate::word_as(columns.wrapping_mul(rows)),
+                crate::word_as(x87_store32(0.0))
+            )
         );
         if rows > 0 && columns > 0 {
             let mut index = 0u32;
@@ -972,7 +998,16 @@ pub fn stack(e: &mut Engine, result: u32, top: u32, bottom: u32) -> u32 {
             .mem
             .u32(result.wrapping_add(COLUMNS))
             .wrapping_mul(e.mem.u32(result.wrapping_add(ROWS)));
-        e.call(VECTOR_RESIZE_WITH, &args![result, count, x87_store32(0.0)]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0060_b410,
+            crate::forms::actor_forms::tesnpc_update_vector_size(
+                e,
+                crate::word_as(result),
+                crate::word_as(count),
+                crate::word_as(x87_store32(0.0))
+            )
+        );
         return result;
     }
     if top_empty || bottom_empty {
@@ -1002,7 +1037,16 @@ pub fn stack(e: &mut Engine, result: u32, top: u32, bottom: u32) -> u32 {
             .mem
             .u32(stacked + COLUMNS)
             .wrapping_mul(e.mem.u32(stacked + ROWS));
-        e.call(VECTOR_RESIZE_WITH, &args![stacked, count, x87_store32(0.0)]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0060_b410,
+            crate::forms::actor_forms::tesnpc_update_vector_size(
+                e,
+                crate::word_as(stacked),
+                crate::word_as(count),
+                crate::word_as(x87_store32(0.0))
+            )
+        );
         let rows = e.mem.u32(top.wrapping_add(ROWS));
         let width = e.mem.u32(top.wrapping_add(COLUMNS));
         let source = typed_call!(super::FAMILY, 0x0065_78b0, float_at(e, Ptr::new(top), 0u32));

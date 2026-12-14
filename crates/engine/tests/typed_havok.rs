@@ -16,6 +16,8 @@ const WORD: u32 = 4;
 #[path = "typed_lifecycle/snapshot.rs"]
 mod snapshot;
 
+#[path = "typed_havok/can_share.rs"]
+mod can_share;
 #[path = "typed_havok/finish.rs"]
 mod finish;
 #[path = "typed_havok/members.rs"]
@@ -1463,6 +1465,23 @@ fn words_slot(e: &mut Engine, a: &[u32]) -> Ret {
     ret(0)
 }
 
+/// A pair sub-dispatcher's add (slot 4) and remove (slot 8): they log their words.
+const PAIR_ADD_SLOT: u32 = 0x0e0f_0004;
+const PAIR_REMOVE_SLOT: u32 = 0x0e0f_0008;
+
+/// A typed broad-phase dispatcher for `00cf7080` and `00cf70f0`: they index it by both handles'
+/// signed type bytes (`type_a * 8 + type_b`, 00cf70c2..00cf70cd), so every word from
+/// `i8::MIN` to `i8::MAX` of each holds one logging sub-dispatcher.
+fn pair_dispatcher(e: &mut Engine) -> u32 {
+    const TYPES: u32 = 0x100;
+    const SPAN: u32 = TYPES * 9 * 4;
+    let sub = object(e, 0x10, &[(4, PAIR_ADD_SLOT), (8, PAIR_REMOVE_SLOT)], &[]);
+    e.register(PAIR_ADD_SLOT, words_slot);
+    e.register(PAIR_REMOVE_SLOT, words_slot);
+    let table = block(e, SPAN, &[sub; (SPAN / 4) as usize]);
+    table + SPAN / 2
+}
+
 /// `acos` (`00eca1d0`): logs its argument (as a float) and answers the host's arc cosine.
 fn acos_slot(e: &mut Engine, a: &[u32]) -> Ret {
     let x = f64::from_bits(u64::from(a[0]) | u64::from(a[1]) << 32);
@@ -2416,6 +2435,7 @@ fn havok_apply_hard_keyframe() {
             };
             vec![body, position, rotation, guard]
         })
+        .goes_by_address(&[0x0057_7b50])
         .run()
         .assert_same();
     });
@@ -4355,6 +4375,7 @@ fn havok_force_update() {
     // or not; the floats.
     Diff::new(entry!(0x00cb_9770, world::force_update(Ptr, u32)))
         .hk()
+        .goes_by_address(&[0x0065_3290])
         .inputs(&inputs(&[
             &[
                 Input::Of(&[0x0008, 0x0000, 0xfff8]),
@@ -4367,10 +4388,24 @@ fn havok_force_update() {
         .max_cases(120)
         .setup(|e, c| {
             batch_world(e);
-            e.register(0x00cb_9290, words_slot);
+            // 00cb9290 runs: a target whose inner object (+0x1c) the cast (00653290) answers, with
+            // a limit (+0x18) below 1 and a receiver at middle (+0x10) + 8, reaches the force call.
+            const FORCE_SCALE: u32 = 0x0101_6410;
+            e.map(FORCE_SCALE & !0xfff, 0x1000);
+            e.mem.set_u32(FORCE_SCALE, HALF);
+            e.register(0x0065_3290, kind_slot);
+            e.register(0x0063_1100, words_slot);
+            let target = if c.word(1) == 0 {
+                0
+            } else {
+                let receiver = block(e, 4, &[0x7171_0001]);
+                let middle = block(e, 0xc, &[0, 0, receiver]);
+                let inner = block(e, 0x1c, &[0x5555_5555, 1, 0, 0, middle, 0, HALF]);
+                block(e, 0x20, &[0, 0, 0, 0, 0, 0, 0, inner])
+            };
             let controller = object(e, 0x60, &[], &[0x1234]);
             e.mem.set_u16(controller + 8, c.word(0) as u16);
-            e.mem.set_u32(controller + 0x2c, c.word(1));
+            e.mem.set_u32(controller + 0x2c, target);
             let delay = if c.word(2) == 0 {
                 played(c, 4, 0)
             } else {
@@ -4606,13 +4641,22 @@ fn havok_entity_added() {
         .setup(|e, c| {
             world(e);
             e.register(0x0065_3290, kind_slot);
-            e.register(0x00c9_a460, words_slot);
-            let slots: &[(u32, u32)] = if c.word(0) == 1 {
-                &[(0x24, 0x00c9_a430)]
+            // 00c9a460 runs: its reference count, list insert (00631540) and release.
+            e.register(0x00fd_f1c0, interlocked::<true>);
+            e.register(0x00fd_f1c4, interlocked::<false>);
+            e.register(0x0063_1540, words_slot);
+            // A stand-in slot answers the entity's owner (+0xc) as its body: 00c9a460 counts that
+            // body up and back down, and its count (the owner word) stays above 0.
+            const BODY_SLOT: u32 = 0x0e09_0024;
+            e.register_double(BODY_SLOT, |e, a| {
+                ret(if a[1] == 0 { 0 } else { e.mem.u32(a[1] + 0xc) })
+            });
+            let slot = if c.word(0) == 1 {
+                0x00c9_a430
             } else {
-                &[]
+                BODY_SLOT
             };
-            let this = object(e, 0x20, slots, &[0x01f0]);
+            let this = object(e, 0x20, &[(0x24, slot)], &[0x01f0]);
             let entity = listener_entity(e, c.word(1), 0x10);
             vec![this, entity]
         })
@@ -5177,6 +5221,7 @@ fn havok_apply_hard_keyframe_edges() {
             };
             vec![body, position, rotation, guard]
         })
+        .goes_by_address(&[0x0057_7b50])
         .run()
         .assert_same();
     });
@@ -5189,8 +5234,9 @@ fn havok_apply_hard_keyframe_edges() {
 const SOLVER_CHAINS: [u32; 3] = [0x00d8_93a0, 0x00d8_9690, 0x00d8_a3a0];
 
 /// The exe's vector callees the typed solver does in place: `00c6ccc0`, `00c6cce0`, `00891060`
-/// (with its word reads `006815c0` and its store `004a3c90`), `005dbf20` and `hkVector4::setMul3`.
-const SOLVER_IN_PLACE: [u32; 7] = [
+/// (with its word reads `006815c0` and its store `004a3c90`), `005dbf20`, `hkVector4::setMul3`
+/// and the accumulator table byte `00d921d0`.
+const SOLVER_IN_PLACE: [u32; 8] = [
     0x00c6_ccc0,
     0x00c6_cce0,
     0x0089_1060,
@@ -5198,6 +5244,7 @@ const SOLVER_IN_PLACE: [u32; 7] = [
     0x004a_3c90,
     0x005d_bf20,
     0x00c7_f750,
+    0x00d9_21d0,
 ];
 
 /// The C runtime's root and the typed calls it makes on the way (the exponent test, the
@@ -8597,11 +8644,6 @@ fn answer_zero(_: &mut Engine, _: &[u32]) -> Ret {
     Ret::default()
 }
 
-/// A callee that answers its first word.
-fn answer_first(_: &mut Engine, a: &[u32]) -> Ret {
-    ret(a.first().copied().unwrap_or(0))
-}
-
 /// The thread's memory router (a native family member): its TLS index and `TlsGetValue`,
 /// which hands the router's block at `LOG + 0x3f00`; the allocator is the word at +0x10.
 fn router_world(e: &mut Engine) {
@@ -8619,9 +8661,10 @@ fn hkpworld_c_set_simulation_time_diff() {
     .inputs(&[Input::F32])
     .setup(|e, c| {
         world(e);
-        e.register(0x00cf_86e0, answer_zero);
+        let simulation = block(e, 0x24, &[0; 9]);
+        e.mem.set_u32(simulation + 0x14, 1.5f32.to_bits());
         let this = block(e, 0x350, &[0; 0xd4]);
-        e.mem.set_u32(this + 8, 0x1234_5678);
+        e.mem.set_u32(this + 8, simulation);
         vec![this, bits(c, 0)]
     })
     .run()
@@ -8632,12 +8675,16 @@ fn hkpworld_c_set_simulation_time_diff() {
 fn hkpworld_c_simulation_test_diff() {
     Diff::new(entry!(0x00c9_1060, hkpworld_c::simulation_test(Ptr) -> u32))
         .hk()
-        .inputs(&[Input::Word])
+        // Whether the simulation's two times are equal.
+        .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             world(e);
-            e.register(0x00cf_86f0, answer_first);
+            let later = if c.word(0) == 0 { 1.5f32 } else { 2.5 };
+            let simulation = block(e, 0x24, &[0; 9]);
+            e.mem.set_u32(simulation + 0x14, 1.5f32.to_bits());
+            e.mem.set_u32(simulation + 0x20, later.to_bits());
             let this = block(e, 0x350, &[0; 0xd4]);
-            e.mem.set_u32(this + 8, c.word(0));
+            e.mem.set_u32(this + 8, simulation);
             vec![this]
         })
         .run()
@@ -10133,18 +10180,20 @@ fn havok_reenable_collision_between_entity_pair() {
     .setup(|e, c| {
         world(e);
         e.register(HP_FILTER_ANSWER, hp_filter_answer);
-        e.register(0x00cf_7080, words_slot);
         e.register(0x00cf_7690, words_slot);
         let world = block(e, 0x350, &[0x5555_5555; 0xd4]);
         e.mem
             .set_i32(world + 0x94, if c.word(0) == 1 { 1 } else { 0 });
         let broad = object(e, 0x10, &[], &[c.word(1)]);
         e.mem.set_u32(world + 0x58, broad);
-        e.mem.set_u32(world + 0x64, 0x0bad_0064);
+        let dispatcher = pair_dispatcher(e);
+        e.mem.set_u32(world + 0x64, dispatcher);
         let vt = vtable(e, &[(4, HP_FILTER_ANSWER)]);
         if c.word(4) == 1 {
             e.map(0, 0x1000);
             e.mem.set_u32(world + 0x7c, 0);
+            // 00cf70a8 reads the null filter's own vtable word as well as its base's at +8.
+            e.mem.set_u32(0, vt);
             e.mem.set_u32(8, vt);
             e.mem.set_u8(0x18, c.word(2) as u8);
         } else {
@@ -11718,7 +11767,6 @@ fn havok_hkp_world_add_physics_system() {
             0x00cf_7c10,
             0x00cf_7ae0,
             0x00d0_7950,
-            0x00cf_7080,
         ] {
             e.register(addr, hw_slot);
         }
@@ -11855,13 +11903,7 @@ fn havok_world_add_phantom_batch() {
             phantoms.push(p);
         }
         let data = block(e, 0x10, &phantoms);
-        for at in [
-            0x00d0_7950,
-            0x00c9_0510,
-            0x00d0_7b90,
-            0x00cf_7080,
-            0x00cf_7690,
-        ] {
+        for at in [0x00d0_7950, 0x00c9_0510, 0x00d0_7b90, 0x00cf_7690] {
             e.register(at, words_slot);
         }
         vec![w, data, count]
@@ -12155,10 +12197,6 @@ const WORLD_K_ARRAY_RESERVE: u32 = 0x00c9_08c0;
 
 const WORLD_K_QUEUE_ENQUEUE: u32 = 0x00cf_7690;
 
-const WORLD_K_REMOVE_PAIRS: u32 = 0x00cf_70f0;
-
-const WORLD_K_ADD_PAIRS: u32 = 0x00cf_7080;
-
 const WORLD_K_SORT_CONSTRAINT_SLAVES: u32 = 0x00c9_c860;
 
 const WORLD_K_COLLIDABLE_RESET_AGENTS: u32 = 0x00d0_8210;
@@ -12241,7 +12279,8 @@ fn world_k_filter_world(e: &mut Engine, lock: i32) -> u32 {
     let broad_phase = object(e, 0x10, &[(0x48, VT_FN + 0x48)], &[0]);
     e.register(VT_FN + 0x48, world_k_pair_query_slot);
     e.mem.set_u32(w + 0x58, broad_phase);
-    e.mem.set_u32(w + 0x64, 0x1234_5678);
+    let pairs = pair_dispatcher(e);
+    e.mem.set_u32(w + 0x64, pairs);
     let filter_vt = vtable(e, &[(4, VT_FN + 4)]);
     e.register(VT_FN + 4, world_k_filter_slot);
     let filter = block(e, 0x10, &[0, 0, filter_vt, 0]);
@@ -12304,8 +12343,9 @@ fn world_k_filter_entity(
     e.mem.set_u32(phantom, phantom_vt);
     // Removing the phantom must move both words of the surviving non-phantom pair.
     let other = block(e, 0x40, &[0; 0x10]);
+    let survivor = block(e, 8, &[0xabcd, 0]);
     e.mem.set_u32(pair_data + 4, collidable);
-    e.mem.set_u32(pair_data + 8, 0xabcd);
+    e.mem.set_u32(pair_data + 8, survivor);
     e.mem.set_u32(pair_data + 12, other);
     let entity = object(e, 0x220, &[], &[0x3333_3333; 0x87]);
     e.mem.set_u8(entity + 0xe8, entity_type);
@@ -12331,7 +12371,6 @@ fn world_k_filter_entity(
     for at in [
         WORLD_K_COLLIDABLE_RESET_AGENTS,
         WORLD_K_REMOVE_DUPLICATE_PAIRS,
-        WORLD_K_ADD_PAIRS,
     ] {
         e.register(at, words_slot);
     }
@@ -12346,7 +12385,7 @@ fn havok_world_update_collision_filter_on_entity() {
         0x00c9_46e0,
         hkpworld_k::update_collision_filter_on_entity(Ptr, u32, i32, u32)
     ))
-    .goes_by_address(&[0x00d0_81e0])
+    .goes_by_address(&[0x00d0_81e0, 0x00cf_7080])
     .allow_nan_payloads()
     .goes_by_address(&[0x00cc_1160, 0x00cf_eba0])
     .max_calls(MAX_CALLS)
@@ -12378,7 +12417,13 @@ fn havok_world_remove_entity_batch() {
         hkpworld_k::remove_entity_batch(Ptr, u32, i32)
     ))
     .allow_nan_payloads()
-    .goes_by_address(&[0x00cb_4740, 0x00d0_1a80, 0x00d0_05a0, 0x00cf_fab0])
+    .goes_by_address(&[
+        0x00cb_4740,
+        0x00d0_1a80,
+        0x00d0_05a0,
+        0x00cf_fab0,
+        0x00cf_70f0,
+    ])
     .max_calls(MAX_CALLS)
     .inputs(&[
         Input::Of(&[0, 1]),
@@ -12403,7 +12448,10 @@ fn havok_world_remove_entity_batch() {
         let broad_phase = object(e, 0x10, &[(0x20, VT_FN + 0x40)], &[0]);
         e.register(VT_FN + 0x40, world_k_remove_query_slot);
         e.mem.set_u32(w + 0x58, broad_phase);
-        e.mem.set_u32(w + 0x64, 0x1234_5678);
+        let dispatcher = pair_dispatcher(e);
+        e.mem.set_u32(w + 0x64, dispatcher);
+        let handle = block(e, 8, &[0, 0]);
+        words(e, KNOBS + 0x800, &[handle, handle]);
         let mut entities = Vec::new();
         for index in 0..2u32 {
             let entity = object(e, 0x220, &[], &[0x4444_4444; 0x87]);
@@ -12424,11 +12472,7 @@ fn havok_world_remove_entity_batch() {
         let list = block(e, 0x10, &entities);
         e.register(WORLD_K_ARRAY_RESERVE, world_k_reserve_slot);
         e.register(WORLD_K_QUEUE_ENQUEUE, words_slot);
-        for at in [
-            WORLD_K_REMOVE_PAIRS,
-            WORLD_K_SORT_CONSTRAINT_SLAVES,
-            WORLD_K_REMOVE_REFERENCE,
-        ] {
+        for at in [WORLD_K_SORT_CONSTRAINT_SLAVES, WORLD_K_REMOVE_REFERENCE] {
             e.register(at, words_slot);
         }
         vec![w, list, c.word(1)]
@@ -13184,7 +13228,6 @@ fn havok_struct_array_object_assign() {
         let value = block(e, 8, &[c.word(2), c.word(3)]);
         vec![this, 0, value]
     })
-    .translation_calls_plainly(&[0x00dc_af70])
     .run()
     .assert_same();
 }
@@ -14110,8 +14153,38 @@ fn havok_fn_00dc8e30() {
 }
 
 /// The string map's lookup: the name itself when it is odd, a miss (0) when it is even.
-fn string_get_default(_e: &mut Engine, a: &[u32]) -> Ret {
-    ret(if a[1] & 1 != 0 { a[1] } else { 0 })
+/// Stands in for the cached string map's slot search `00d87580`, under the native lookup
+/// `00d87800` and removal `00d87820`, which then read the map themselves. A key `value` holds
+/// becomes the map's only entry (one slot: hash word, key, value; `m_hashMod` 0) and answers slot
+/// 0; any other key answers `m_hashMod + 1`, a miss.
+fn string_map_find(e: &mut Engine, value: fn(&mut Engine, u32, u32) -> Option<u32>) {
+    const ELEM: u32 = 0;
+    const NUM_ELEMS: u32 = 4;
+    const HASH_MOD: u32 = 8;
+    const HASH_WORD: u32 = 0;
+    const KEY_WORD: u32 = 4;
+    const VALUE_WORD: u32 = 8;
+    const SLOT_BYTES: u32 = 0xc;
+    const HASH_MASK: u32 = 0x7fff_ffff;
+    e.register_double(0x00d8_7580, move |e, a| {
+        let (map, key) = (a[0], a[1]);
+        let Some(found) = value(e, map, key) else {
+            return ret(e.mem.u32(map + HASH_MOD).wrapping_add(1));
+        };
+        let table = e.mem.alloc(SLOT_BYTES);
+        e.mem.set_u32(table + HASH_WORD, key & HASH_MASK);
+        e.mem.set_u32(table + KEY_WORD, key);
+        e.mem.set_u32(table + VALUE_WORD, found);
+        e.mem.set_u32(map + ELEM, table);
+        e.mem.set_u32(map + NUM_ELEMS, 1);
+        e.mem.set_u32(map + HASH_MOD, 0);
+        ret(0)
+    });
+}
+
+/// Odd names are in the map, as themselves.
+fn odd_names_held(_e: &mut Engine, _map: u32, key: u32) -> Option<u32> {
+    (key & 1 != 0).then_some(key)
 }
 
 fn string_storage(e: &mut Engine, name: u32) {
@@ -14148,7 +14221,7 @@ fn havok_hk_data_object_dict_access_by_name() {
         let out = e.mem.alloc(8);
         e.mem.set_u32(out, 0xdead_beef);
         e.mem.set_u32(out + 4, 0xfeed_face);
-        e.register(0x00d8_7800, string_get_default);
+        string_map_find(e, odd_names_held);
         string_storage(e, c.word(0));
         e.register(0x00d8_74d0, string_insert);
         vec![this, out, c.word(0)]
@@ -14529,7 +14602,7 @@ fn havok_hk_data_object_dict_has_member() {
         e.mem.set_u32(dict + 0xc, class);
         e.mem.set_u32(dict + 0x10, records);
         e.mem.set_u32(dict + 0x14, c.word(1));
-        e.register(0x00d8_7800, string_get_default);
+        string_map_find(e, odd_names_held);
         string_storage(e, c.word(0));
         e.register(0x00d8_74d0, string_insert);
         vec![dict, c.word(0)]
@@ -14577,7 +14650,7 @@ fn havok_hk_data_class_dict_get_declared_member_index_by_name() {
     .setup(|e, c| {
         let tracker = e.mem.alloc(0x88);
         let class = dict_l_class_with_world(e, tracker, &[3, 0x101]);
-        e.register(0x00d8_7800, string_get_default);
+        string_map_find(e, odd_names_held);
         string_storage(e, c.word(0));
         e.register(0x00d8_74d0, string_insert);
         vec![class, c.word(0)]
@@ -14603,7 +14676,7 @@ fn havok_struct_array_object_intern() {
         e.mem.set_u32(this + 0xc, array);
         let out = e.mem.alloc(4);
         e.mem.set_u32(out, 0xdead_beef);
-        e.register(0x00d8_7800, string_get_default);
+        string_map_find(e, odd_names_held);
         string_storage(e, c.word(0));
         e.register(0x00d8_74d0, string_insert);
         vec![this, out, c.word(0)]
@@ -15217,19 +15290,19 @@ fn havok_dict_j_pointer_array_destruct() {
 // ---- Batch 8: the data object dictionary's size, destructors, world dictionary and struct
 // array pieces ----
 
-/// The string map's lookup for these tests: the key itself (an identity interning).
-fn dict_k_string_identity(_e: &mut Engine, a: &[u32]) -> Ret {
-    ret(a[1])
+/// Every key is in the string map, as itself (an identity interning).
+fn dict_k_string_identity(_e: &mut Engine, _map: u32, key: u32) -> Option<u32> {
+    Some(key)
 }
 
 /// The rename test's string map lookup: the key for the interned names, a record for the class
 /// handles (the tracker and the record are kept at `LOG + 0x3f80` / `+0x3f84`).
-fn dict_k_rename_map_get(e: &mut Engine, a: &[u32]) -> Ret {
+fn dict_k_rename_map_get(e: &mut Engine, map: u32, key: u32) -> Option<u32> {
     let tracker = e.mem.u32(LOG + 0x3f80);
-    if a[0] == tracker.wrapping_add(0x5c) {
-        ret(e.mem.u32(LOG + 0x3f84))
+    if map == tracker.wrapping_add(0x5c) {
+        Some(e.mem.u32(LOG + 0x3f84))
     } else {
-        ret(a[1])
+        Some(key)
     }
 }
 
@@ -15335,7 +15408,7 @@ fn havok_dict_k_hk_data_world_dict_find_class() {
         let tracker = block(e, 0x88, &[0; 0x22]);
         let this = block(e, 0xc, &[0; 3]);
         e.mem.set_u32(this + 8, tracker);
-        e.register(0x00d8_7800, dict_k_string_identity);
+        string_map_find(e, dict_k_string_identity);
         vec![this, c.word(0)]
     })
     .run()
@@ -15371,10 +15444,9 @@ fn havok_dict_k_hk_data_world_dict_rename_class() {
         // A class whose implementation's name slot answers the old name.
         let implementation = object(e, 0x10, &[], &[c.word(0)]);
         let class_handle = block(e, 4, &[implementation]);
-        e.register(0x00d8_7800, dict_k_rename_map_get);
+        string_map_find(e, dict_k_rename_map_get);
         string_storage(e, c.word(1));
         e.register(0x00d8_74d0, string_insert);
-        e.register(0x00d8_7820, dict_k_noop);
         vec![this, class_handle, c.word(1)]
     })
     .run()
@@ -15505,7 +15577,7 @@ fn havok_dict_k_struct_array_find() {
         let records = block(e, 0x20, &[0, 2, 3, 0, 0, 0]);
         let count = if c.word(1) != 0 { 3 } else { 0 };
         let this = dict_k_struct_array(e, records, count, class, 0);
-        e.register(0x00d8_7800, dict_k_string_identity);
+        string_map_find(e, dict_k_string_identity);
         vec![this, c.word(0)]
     })
     .run()
@@ -15535,7 +15607,7 @@ fn havok_dict_k_struct_array_object_assign_ov7() {
         let this = block(e, 0x20, &[0; 8]);
         e.mem.set_u32(this + 0xc, array);
         e.mem.set_u32(this + 0x10, c.word(2));
-        e.register(0x00d8_7800, dict_k_string_identity);
+        string_map_find(e, dict_k_string_identity);
         vec![this, c.word(0), c.word(1), 0]
     })
     .run()
@@ -17329,7 +17401,9 @@ fn havok_world_m_get_viewer_strings() {
 
 const WHEEL_COUNT: u32 = 0x0126_85e8;
 
-const WHEEL_DATA_CONSTRUCT: u32 = 0x00d4_edc0;
+const WHEEL_NEGATIVE_HALF: u32 = 0x0102_295c;
+
+const WHEEL_HALF: u32 = 0x0101_6248;
 
 const CONSTRAINT_COUNT: u32 = 0x0126_8188;
 
@@ -17369,7 +17443,7 @@ fn havok_wheel_constraint_destruct() {
         .setup(|e, _| {
             const WHEEL_TABLE: u32 = 0x010c_9a14;
             crate::serializable::install(e, WHEEL_TABLE);
-            lower_calls(e, &[WO_SERIALIZABLE_DESTRUCT]);
+            crate::serializable::destructor_calls(e);
             e.map(0x0126_8000, 0x1000);
             e.mem.set_u32(WHEEL_COUNT, 5);
             let this = block(e, 0x10, &[0x5555_5555; 4]);
@@ -17400,7 +17474,7 @@ fn havok_wheel_constraint_scalar_deleting_destructor() {
     .setup(|e, c| {
         const WHEEL_TABLE: u32 = 0x010c_9a14;
         crate::serializable::install(e, WHEEL_TABLE);
-        lower_calls(e, &[WO_SERIALIZABLE_DESTRUCT]);
+        crate::serializable::destructor_calls(e);
         e.map(0x0126_8000, 0x1000);
         e.mem.set_u32(WHEEL_COUNT, 3);
         e.register_double(CONSTRAINT_SIZED_DELETE, |_, _| Ret::default());
@@ -17477,7 +17551,8 @@ fn havok_wheel_constraint_cinfo_clone_data() {
     .setup(|e, c| {
         lower_calls(e, &[BV_ADD_REFERENCE, BV_REMOVE_REFERENCE]);
         havok_allocator(e);
-        e.register_double(WHEEL_DATA_CONSTRUCT, |_, a| ret(a[0]));
+        e.map(WHEEL_NEGATIVE_HALF, 4);
+        e.map(WHEEL_HALF, 4);
         let holder = block(e, 0x20, &[0; 8]);
         let source = block(e, 0x160, &[0x1111_1111; 0x58]);
         e.mem.set_u32(holder + 4, source);
@@ -17501,7 +17576,8 @@ fn havok_wheel_constraint_cinfo_create_data() {
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
             havok_allocator(e);
-            e.register_double(WHEEL_DATA_CONSTRUCT, |_, a| ret(a[0] + 0x10));
+            e.map(WHEEL_NEGATIVE_HALF, 4);
+            e.map(WHEEL_HALF, 4);
             let holder = block(e, 0x20, &[0; 8]);
             if c.word(0) != 0 {
                 e.mem.set_u32(holder + 4, 0x1234);
@@ -17679,7 +17755,7 @@ fn havok_unary_action_destructor() {
         .setup(|e, _| {
             const UNARY_ACTION_TABLE: u32 = 0x0102_009c;
             crate::serializable::install(e, UNARY_ACTION_TABLE);
-            lower_calls(e, &[WO_SERIALIZABLE_DESTRUCT]);
+            crate::serializable::destructor_calls(e);
             e.map(0x0126_8000, 0x1000);
             e.mem.set_u32(UA_COUNT, 9);
             let this = block(e, 0x20, &[0x5555_5555; 8]);
@@ -17901,7 +17977,7 @@ fn havok_unary_action_get_viewer_strings() {
     .goes_by_address(&[0x0096_ae90])
     .inputs(&[Input::Of(&[0, 4, 6])])
     .setup(|e, c| {
-        lower_calls(e, &[WO_SERIALIZABLE_GET_VIEWER]);
+        crate::members::viewer_strings_calls(e);
         world(e);
         e.register_double(UA_VIEWER, |_, _| ret(0x7e57));
         e.register_double(UA_FORMAT, |_, _| Ret::default());
@@ -19291,15 +19367,6 @@ fn havok_caching_shape_phantom_add_overlapping_collidable() {
     .inputs(&[Input::Of(&[0x1111, 0]), Input::Of(&[0, 1])])
     .setup(|e, c| {
         agent_world(e);
-        e.register(0x00cf_a7d0, |e, a| {
-            let table = 0x0700_0000;
-            e.mem.set_u32(a[0], table);
-            if e.mem.u32(LOG + 0x3f84) == 1 {
-                e.mem.set_u32(a[0] + 0x64, 0x5000);
-            }
-            log(e, 0xa7d0, a[1]);
-            ret(0)
-        });
         // The table: the index byte and the five-word entries.
         e.map(0x0700_0000, 0x4000);
         let first = e.mem.alloc(0x40);
@@ -19322,6 +19389,8 @@ fn havok_caching_shape_phantom_add_overlapping_collidable() {
         let manager = e.mem.alloc(0x100);
         let record = e.mem.alloc(0x80);
         e.mem.set_u32(manager + 0x78, record);
+        // The table the record names, which `00cfa7d0` copies into the local.
+        e.mem.set_u32(record, 0x0700_0000);
         let capacity = if c.word(1) == 1 {
             0x8000_0001
         } else {
@@ -19330,8 +19399,10 @@ fn havok_caching_shape_phantom_add_overlapping_collidable() {
         let p = phantom(e, &[(0x1111, 0x2222)], capacity, 0);
         e.mem.set_u32(p + 8, manager);
         e.mem.set_u32(p + 0x10, other);
-        // The local's word at +0x84 is read after the record set-up: give it 0 or a block.
-        e.mem.set_u32(LOG + 0x3f84, c.word(1));
+        // The local's word at +0x84, copied from the record's +0x64: 0 or a block.
+        if c.word(1) == 1 {
+            e.mem.set_u32(record + 0x64, 0x5000);
+        }
         let allocator = object(
             e,
             0x40,
@@ -20304,7 +20375,7 @@ fn havok_triangle_shape_destructor() {
             const TRIANGLE_SHAPE_TABLE: u32 = 0x010c_a3f4;
             crate::serializable::install(e, TRIANGLE_SHAPE_TABLE);
             e.map(0x0126_8000, 0x1000);
-            e.register(0x00c8_77b0, |_, _| Ret::default());
+            crate::serializable::destructor_calls(e);
             e.map(0x0126_8000, 0x1000);
             e.mem.set_u32(TS_COUNT_TRIANGLE, 9);
             let this = block(e, 0x20, &[0x5555_5555; 8]);
@@ -20352,7 +20423,7 @@ fn havok_triangle_shape_scalar_deleting_destructor() {
         const TRIANGLE_SHAPE_TABLE: u32 = 0x010c_a3f4;
         crate::serializable::install(e, TRIANGLE_SHAPE_TABLE);
         e.map(0x0126_8000, 0x1000);
-        e.register(0x00c8_77b0, |_, _| Ret::default());
+        crate::serializable::destructor_calls(e);
         e.map(0x0126_8000, 0x1000);
         e.mem.set_u32(TS_COUNT_TRIANGLE, 3);
         e.register_double(TS_SIZED_DELETE, |_, _| Ret::default());
@@ -20651,8 +20722,6 @@ const HF_REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 
 const HF_HK_HEIGHT_FIELD_CONSTRUCT: u32 = 0x00d2_48a0;
 
-const HF_HK_COLLECTION_CONSTRUCT: u32 = 0x00d2_6700;
-
 const HF_FLOAT_TO_INT: u32 = 0x00ec_62c0;
 
 const HF_VIEWER_STRING: u32 = 0x00a7_d330;
@@ -20743,7 +20812,6 @@ fn hf_init_doubles(e: &mut Engine) {
         e.mem.set_u32(a[0] + 0x14, 9);
         ret(a[0])
     });
-    e.register_double(HF_HK_COLLECTION_CONSTRUCT, |_, a| ret(a[0]));
     e.register_double(0x00c9_0510, |_, _| Ret::default());
     e.register_double(HF_FLOAT_TO_INT, |_, a| {
         let value = f64::from_bits(u64::from(a[0]) | u64::from(a[1]) << 32);
@@ -20764,7 +20832,7 @@ fn havok_hf_destructor() {
             const SAMPLED_FIELD_TABLE: u32 = 0x0104_dac4;
             crate::serializable::install(e, SAMPLED_FIELD_TABLE);
             e.map(0x0126_8000, 0x1000);
-            e.register(0x00c8_77b0, |_, _| Ret::default());
+            crate::serializable::destructor_calls(e);
             e.map(0x0126_8000, 0x1000);
             e.mem.set_u32(HF_COUNT_TRI, 9);
             let this = block(e, 0x20, &[0x5555_5555; 8]);
@@ -21099,7 +21167,6 @@ fn havok_hf_init() {
                 e.mem.set_u32(a[0] + 0x14, 9);
                 ret(a[0])
             });
-            e.register_double(HF_HK_COLLECTION_CONSTRUCT, |_, a| ret(a[0]));
             e.register_double(HF_FLOAT_TO_INT, |_, a| {
                 let value = f64::from_bits(u64::from(a[0]) | u64::from(a[1]) << 32);
                 ret(value as i32 as u32)
@@ -21159,19 +21226,13 @@ fn havok_hf_get_viewer_strings() {
 
 const WO_SERIALIZABLE_COUNT: u32 = 0x0126_810c;
 
-const WO_SERIALIZABLE_DESTRUCT: u32 = 0x00c8_77b0;
-
 const WO_SERIALIZABLE_COPY: u32 = 0x00c8_7600;
 
 const WO_SERIALIZABLE_SAVE: u32 = 0x00c8_7850;
 
-const WO_SERIALIZABLE_GET_VIEWER: u32 = 0x00c8_78c0;
-
 const WO_NI_IS_EQUAL: u32 = 0x00ba_87d0;
 
 const WO_NI_REGISTER: u32 = 0x00a8_1fe0;
-
-const WO_REF_LINK: u32 = 0x00c8_7c90;
 
 const WO_STREAM_LINKED: u32 = 0x00a6_3430;
 
@@ -21249,7 +21310,7 @@ fn havok_world_object_destruct() {
             crate::serializable::install(e, WORLD_OBJECT_TABLE);
             e.map(0x0126_8000, 0x1000);
             e.mem.set_u32(WO_SERIALIZABLE_COUNT, 3);
-            e.register_double(WO_SERIALIZABLE_DESTRUCT, |_, _| Ret::default());
+            crate::serializable::destructor_calls(e);
             let this = block(e, 0x20, &[0x5555_5555; 8]);
             vec![this]
         })
@@ -21477,7 +21538,7 @@ fn havok_world_object_link() {
         .setup(|e, c| {
             e.register_double(WO_INTERLOCKED_INC, |_, _| Ret::default());
             e.register_double(WO_INTERLOCKED_DEC, |_, _| Ret::default());
-            e.register_double(WO_REF_LINK, |_, _| Ret::default());
+            crate::members::reference_calls(e);
             e.register_double(0x0e07_00a0, |_, _| Ret::default());
             let linked = object(e, 0x100, &[(4, 0x0e07_0004)], &[1, 0, 0, 0]);
             e.mem.set_u32(linked + 4, 1);
@@ -21728,7 +21789,7 @@ fn havok_world_object_get_viewer_strings() {
         e.map(0x010c_5000, 0x1000);
         e.map(LAYER_NAMES, 0x80 * 4);
         world(e);
-        e.register_double(WO_SERIALIZABLE_GET_VIEWER, |_, _| Ret::default());
+        crate::members::viewer_strings_calls(e);
         e.register_double(WO_FORMAT_TEXT, |_, _| Ret::default());
         e.register_double(WO_NI_VIEWER_TEXT, |_, a| ret(0x9000 + a[0]));
         e.register_double(WO_NI_VIEWER, |_, _| ret(0x7000));
@@ -21772,8 +21833,6 @@ const TR_STREAM_LINKED: u32 = 0x00a6_3430;
 const TR_SHAPE_LINK_OBJECT: u32 = 0x00c8_4cc0;
 
 const TR_REGISTER: u32 = 0x00aa_0ad0;
-
-const TR_SHAPE_CAN_SHARE: u32 = 0x00c8_4ec0;
 
 const TR_SHAPE_GET_VIEWER: u32 = 0x00c8_51c0;
 
@@ -21850,7 +21909,7 @@ fn havok_transform_shape_destructor() {
             e.map(0x0126_8000, 0x1000);
             e.mem.set_u32(TR_COUNT_TRANSFORM, 9);
             e.map(0x0126_8000, 0x1000);
-            e.register(0x00c8_77b0, |_, _| Ret::default());
+            crate::serializable::destructor_calls(e);
             let this = block(e, 0x20, &[0x5555_5555; 8]);
             vec![this]
         })
@@ -22078,13 +22137,12 @@ fn havok_transform_shape_can_share() {
         .hk()
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
-            let base = c.word(0) != 0;
-            e.register_double(TR_SHAPE_CAN_SHARE, move |_, _| ret(u32::from(base)));
+            let other = crate::can_share::other(e, c.word(0) != 0);
             let child = object(e, 0x100, &[(0xd0, 0x0e08_00d0)], &[0; 8]);
             e.register_double(0x0e08_00d0, |e, a| ret(e.mem.u32(a[0] + 0x34)));
             e.mem.set_u32(child + 0x34, 1);
             let (this, _, _) = transform_shape(e, child);
-            vec![this, 1]
+            vec![this, other]
         })
         .run()
         .assert_same();
@@ -22799,6 +22857,7 @@ fn havok_env_acoustic_scalar_deleting_destructor() {
         e.register(0x0040_1030, |_, _| Ret::default());
         vec![this, c.word(0)]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -22815,6 +22874,7 @@ fn havok_env_acoustic_destructor_body() {
             e.register(0x00aa_10f0, |_, _| Ret::default());
             vec![this]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -23036,6 +23096,7 @@ fn havok_env_acoustic_map_scalar_deleting_destructor() {
         e.register(0x0040_1030, |_, _| Ret::default());
         vec![this, c.word(0)]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -23072,6 +23133,7 @@ fn havok_env_acoustic_map_destructor_body() {
         e.register(0x00aa_10f0, |_, _| Ret::default());
         vec![this]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -23090,6 +23152,7 @@ fn havok_env_acoustic_map_base_destructor_body() {
         e.register(0x00aa_10f0, |_, _| Ret::default());
         vec![this]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -23111,6 +23174,7 @@ fn havok_env_acoustic_map_base_scalar_deleting_destructor() {
         e.register(0x0040_1030, |_, _| Ret::default());
         vec![this, c.word(0)]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -24077,7 +24141,7 @@ fn havok_env_cell_mopp_bv_tree_shape_scalar_deleting_destructor() {
         crate::serializable::install(e, BV_TREE_TABLE);
         hf_counters(e);
         e.map(0x0126_8000, 0x1000);
-        e.register(0x00c8_77b0, |_, _| Ret::default());
+        crate::serializable::destructor_calls(e);
         let this = block(e, 0x20, &[0x5555_5555; 8]);
         e.register(0x00aa_1460, |_, _| Ret::default());
         vec![this, c.word(0)]
@@ -24115,7 +24179,7 @@ fn havok_env_cell_mopp_tri_sampled_shape_scalar_deleting_destructor() {
     .setup(|e, c| {
 const SAMPLED_FIELD_TABLE: u32 = 0x0104_dac4;
 crate::serializable::install(e, SAMPLED_FIELD_TABLE);
-e.register(0x00c8_77b0, |_,_| Ret::default());
+crate::serializable::destructor_calls(e);
         e.map(0x0126_8000, 0x1000);
         e.mem.set_u32(HF_COUNT_TRI, 9);
         e.register(0x00aa_1460, |_, _| Ret::default());
@@ -24927,6 +24991,7 @@ fn havok_env_contact_point_added() {
         e.register(0x0062_40b0, |_, _| 3u32.into_ret());
         vec![block(e, 0x10, &[0x5555_5555; 4]), event]
     })
+    .goes_by_address(&[0x0057_7bf0])
     .run()
     .assert_same();
 }
@@ -24948,6 +25013,7 @@ fn havok_env_impact_sound_level() {
         });
         vec![this]
     })
+    .goes_by_address(&[0x0057_7bf0])
     .run()
     .assert_same();
 }
@@ -25763,7 +25829,6 @@ fn havok_ragdoll_set_in_world_space() {
     .inputs(&SWEPT8)
     .setup(|e, c| {
         ragdoll_world(e);
-        e.register_double(0x00c7_f690, |_, _| Ret::default());
         let this = block(e, 0x140, &[0xcdcd_cdcd; 0x50]);
         let [transform_a, transform_b, pivot, axis_a, axis_b] =
             [0, 1, 2, 3, 4].map(|shift| swept(e, c, shift));
@@ -26887,15 +26952,23 @@ fn havok_rigid_body_cinfo_construct() {
 /// doubles into the buffer, and answers it.
 fn motion_construct_double(e: &mut Engine, address: u32) {
     const FIXED: u32 = 0x010c_6cdc;
+    const BOX: u32 = 0x010c_6dc4;
     const THIN_BOX: u32 = 0x010c_6e34;
-    for (table, methods) in [
-        (FIXED, [0x00d1_dec0u32, 0x00d1_dee0, 0x00c8_6380]),
-        (THIN_BOX, [0x00d1_e670u32, 0x00d1_e750, 0x00c8_6380]),
-    ] {
+    // The exe's slots; only 0x2c (`00c86380`) is not native and stands in. The box's and thin
+    // box's `setMass` (`00d1e670`) calls its slot 0x10, `setMassInv` (`00c86480`).
+    const UNTYPED_SLOT: u32 = 0x2c;
+    let fixed: &[(u32, u32)] = &[(0xc, 0x00d1_dec0), (0x1c, 0x00d1_dee0), (0x2c, 0x00c8_6380)];
+    let box_slots: &[(u32, u32)] = &[
+        (0xc, 0x00d1_e670),
+        (0x10, 0x00c8_6480),
+        (0x1c, 0x00d1_e750),
+        (0x2c, 0x00c8_6380),
+    ];
+    for (table, methods) in [(FIXED, fixed), (BOX, box_slots), (THIN_BOX, box_slots)] {
         e.map(table, 0x30);
-        for (slot, method) in [0xc, 0x1c, 0x2c].into_iter().zip(methods) {
+        for &(slot, method) in methods {
             e.mem.set_u32(table + slot, method);
-            if table != FIXED || slot == 0x2c {
+            if slot == UNTYPED_SLOT {
                 e.register_double(method, |_, _| Ret::default());
             }
         }
@@ -26975,13 +27048,11 @@ fn havok_rigid_body_create_dynamic_rigid_motion() {
         } else {
             0
         };
-        for constructor in [0x00d1_e690, 0x00d1_dfa0] {
-            motion_construct_double(e, constructor);
-        }
-        // The real float helpers, so the min/max selection decides the sphere or the box.
-        e.register_double(0x00c9_e0f0, |_, a| {
-            ret_f(f64::from(f32::from_bits(a[0]).min(f32::from_bits(a[1]))))
-        });
+        motion_construct_double(e, 0x00d1_dfa0);
+        // The box motion's constructor (00d1e690) runs and fills its diagonal with this 1.0.
+        e.set_global(0x0101_2068, 1.0f32);
+        // The min helper (00c9e0f0) runs natively; the max helper's double keeps the same
+        // selection, so the sphere or the box is decided as in the exe.
         e.register_double(0x00c9_8210, |_, a| {
             ret_f(f64::from(f32::from_bits(a[0]).max(f32::from_bits(a[1]))))
         });
@@ -27374,8 +27445,10 @@ fn havok_rigid_body_ctor_fixed_motion() {
             e.mem.set_u32(cinfo + 0xb0, c.word(4));
             motion_construct_double(e, 0x00d1_dfa0);
             e.register_double(0x00ca_9360, |_, _| Ret::default());
-            // The six-motion type's constructor (motion type 6), with its vtable's slots.
-            motion_construct_double(e, 0x00d1_e690);
+            // The box motion's constructor (00d1e690) runs on the base constructor's stand-in
+            // and fills its diagonal with this 1.0.
+            e.register_double(0x00c8_6530, |_, _| Ret::default());
+            e.set_global(0x0101_2068, 1.0f32);
             // The shape key level's limit: above the level, so the assertion block runs.
             e.register_double(0x00d2_1960, |_, _| ret(3));
             // The error reporter the assertion writes through.
@@ -28091,12 +28164,16 @@ fn havok_rigid_body_set_shape() {
 
 #[path = "typed_havok/animation_tracks.rs"]
 mod animation_tracks;
+#[path = "typed_havok/collision_agents.rs"]
+mod collision_agents;
 #[path = "typed_havok/collision_manifolds.rs"]
 mod collision_manifolds;
 #[path = "typed_havok/data_objects.rs"]
 mod data_objects;
 #[path = "typed_havok/entity_simulation.rs"]
 mod entity_simulation;
+#[path = "typed_havok/geometry_vectors.rs"]
+mod geometry_vectors;
 #[path = "typed_havok/listeners.rs"]
 mod listeners;
 #[path = "typed_havok/mesh_geometry.rs"]
@@ -28115,3 +28192,24 @@ mod vehicle_meshes;
 mod world_queries;
 #[path = "typed_havok/world_simulation.rs"]
 mod world_simulation;
+
+#[path = "typed_havok/allocator_tables.rs"]
+mod allocator_tables;
+#[path = "typed_havok/constraint_context.rs"]
+mod constraint_context;
+#[path = "typed_havok/convex_hulls.rs"]
+mod convex_hulls;
+#[path = "typed_havok/data_containers.rs"]
+mod data_containers;
+#[path = "typed_havok/display_streams.rs"]
+mod display_streams;
+#[path = "typed_havok/inertia_vectors.rs"]
+mod inertia_vectors;
+#[path = "typed_havok/mesh_pools.rs"]
+mod mesh_pools;
+#[path = "typed_havok/symmetric_agents.rs"]
+mod symmetric_agents;
+#[path = "typed_havok/vector_geometry.rs"]
+mod vector_geometry;
+#[path = "typed_havok/world_shapes.rs"]
+mod world_shapes;

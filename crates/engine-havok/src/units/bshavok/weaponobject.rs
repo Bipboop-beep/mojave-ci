@@ -295,7 +295,8 @@ pub fn weapon_object_update_rigid_body_transforms(e: &mut Engine, node: u32, roo
         e.call(HAVOK_TO_NI_TRANSFORM, &args![ni_transform, havok_transform]);
         let scale = x87_quiet_bits(e.mem.u32(root + 0x98));
         e.mem.set_u32(frame + 0x48, scale);
-        get_transform_recursive(e, target, root, chain);
+        e.inline_helper()
+            .call(0x00c8_84c0, &args![target, root, chain]);
         e.call(TRANSFORM_MULTIPLY, &args![ni_transform, product, chain]);
         e.call(QUATERNION_FROM_ROTATION, &args![quaternion, product]);
         e.call(POINT_TO_HAVOK, &args![position, product + 0x24]);
@@ -508,7 +509,7 @@ fn drop_attachments(e: &mut Engine, body: u32) -> bool {
         {
             e.vcall(item, 0xa0, &args![]);
         }
-        fn_00c88990(e, node);
+        e.inline_helper().call(0x00c8_8990, &args![node]);
     }
     kept
 }
@@ -547,7 +548,7 @@ pub fn weapon_object_constrain(
 ) {
     let (word, saved) = enter_scope(e);
     if node_a != 0 && node_b != 0 {
-        weapon_object_update_rigid_body_transforms(e, node_a, node_b);
+        e.inline_helper().call(0x00c8_8520, &args![node_a, node_b]);
         let object_a = e.call(FIND_NEXT_COLLISION_OBJECT, &args![node_a]).u32();
         let object_b = e.call(FIND_NEXT_COLLISION_OBJECT, &args![node_b]).u32();
         if object_a != 0 && object_b != 0 {

@@ -249,6 +249,7 @@ fn process_impacts() {
             );
             vec![this]
         })
+        .goes_by_address(&[0x009c_8b90])
         .run()
         .assert_same();
 }
@@ -339,7 +340,6 @@ fn bounce() {
             e.register(0x009d_9f00, |_, _| ret(0));
             e.register(0x004b_5260, |_, _| ret(0x4c00));
             e.register(0x005d_be10, |_, _| ret(0x0b));
-            e.register(0x009b_7010, |_, a| ret(a[1]));
             e.register(0x004a_3760, |_, a| ret(a[0]));
             e.register(0x004b_6190, |_, _| st0(0.25));
             e.register(0x0043_9ef0, |_, a| ret(a[1]));
@@ -395,6 +395,7 @@ fn bounce() {
             vec![this]
         })
         .goes_by_address(&[0x004b_5260, 0x0052_5340])
+        .goes_by_address(&[0x00c6_a0b0, 0x00c6_a350, 0x00c6_a3d0])
         .run()
         .assert_same();
 }
@@ -480,7 +481,6 @@ fn cut_doubles(e: &mut Engine) {
     const BLEND_SETTING: u32 = 0x011c_e1d0;
     const SETTING_DATA: u32 = 4;
     e.mem.set_f32(BLEND_SETTING + SETTING_DATA, 1.0);
-    e.register(0x009b_7010, |_, a| ret(a[1]));
     e.register(0x0070_c440, |_, a| ret(a[1]));
     e.register(0x0087_4480, |_, _| ret(0));
     e.register(0x005d_be10, |_, _| ret(0x0b));
@@ -722,6 +722,7 @@ const CUT_TYPED: &[u32] = &[
     0x008d_6f30,
     0x00a5_9c60,
     0x00aa_13e0,
+    0x00c7_f690,
     0x00c8_9ac0,
     0x00c8_9dd0,
     0x0043_81b0,
@@ -773,7 +774,14 @@ fn cut_limb_paths() {
             }
             vec![s.this]
         })
-        .goes_by_address(&[0x0043_fa80])
+        .goes_by_address(&[
+            0x0043_fa80,
+            0x00c6_9f50,
+            0x00c6_a0b0,
+            0x00c6_a350,
+            0x00c6_a3d0,
+        ])
+        .goes_by_address(&[0x0043_9f50])
         .goes_by_address(&[0x0052_4ac0])
         .run()
         .assert_same();
@@ -816,6 +824,8 @@ fn cut_limb_cuts() {
         .goes_by_address(&[0x0043_fa80, 0x004a_3f70, 0x0055_3fc0])
         .goes_by_address(&[0x004b_5820, 0x00cb_2fc0, 0x0052_4c40])
         .goes_by_address(&[0x004b_5260, 0x0052_4ac0])
+        .goes_by_address(&[0x00c6_9f50, 0x00c6_a350])
+        .goes_by_address(&[0x0043_9f50, 0x00cb_dcb0])
         .run()
         .assert_same();
 }

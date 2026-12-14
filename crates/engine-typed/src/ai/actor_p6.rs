@@ -1568,7 +1568,7 @@ fn player_view(e: &mut Engine, actor: u32, sights: u8) {
             game_update::readers::biped_flag_2000(e, object)
         ) {
             let held = held_item(e, actor);
-            if e.call(0x004b_d8d0, &args![held, 0xeu32, local]).u8() == 0 {
+            if { let word_0 = held; let word_1 = 0xeu32; let word_2 = local; u8::from(engine_core::typed_call!(crate::forms::FAMILY, 0x004b_d8d0, crate::forms::component_queries::item_change_has_mod_effect_active(e, crate::word_as(word_0), crate::word_as(word_1), crate::word_as(word_2)); words word_0, word_1, word_2)) } == 0 {
                 return;
             }
         }
@@ -1585,7 +1585,15 @@ fn player_view(e: &mut Engine, actor: u32, sights: u8) {
             ))
             .u32();
             let word = e.mem.u32(WOBBLE_TABLE.wrapping_add(index.wrapping_mul(4)));
-            e.call(0x008d_6a80, &args![word, node]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x008d_6a80,
+                crate::ai::actor_state::clear_gun_wobble(
+                    e,
+                    crate::word_as(word),
+                    crate::word_as(node)
+                )
+            );
             let player = e.mem.u32(PLAYER);
             if u8::from(engine_core::typed_call!(crate::ai::FAMILY, 0x0095_0460, crate::ai::process_tasks::player_character_force_temp_1st_person(e, crate::word_as(player), 1u8); words player, 1u32)) == 0 {
                 let node = player_first_person(e);
@@ -1597,7 +1605,15 @@ fn player_view(e: &mut Engine, actor: u32, sights: u8) {
             }
         } else {
             let node = player_first_person(e);
-            e.call(0x008d_6a80, &args![0u32, node]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x008d_6a80,
+                crate::ai::actor_state::clear_gun_wobble(
+                    e,
+                    crate::word_as(0u32),
+                    crate::word_as(node)
+                )
+            );
             let player = e.mem.u32(PLAYER);
             if typed_call!(FAMILY, 0x008b_bbd0, byte_650(e, Ptr::new(player))) == 0 {
                 let node = player_first_person(e);

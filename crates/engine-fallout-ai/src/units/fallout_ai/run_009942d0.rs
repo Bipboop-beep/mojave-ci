@@ -86,7 +86,11 @@ pub fn fn_009942d0(e: &mut Engine, this: Ptr, context: u32) {
         let current = step(e, this, index);
         let action = e.mem.u32(current);
         let value = e.mem.u32(step(e, this, index) + 0xc);
-        if !fn_00994350(e, this, index, action, value, context) {
+        if !e
+            .inline_helper()
+            .call(0x0099_4350, &args![this, index, action, value, context])
+            .bool()
+        {
             index = index.wrapping_sub(1);
         }
         index = index.wrapping_add(1);

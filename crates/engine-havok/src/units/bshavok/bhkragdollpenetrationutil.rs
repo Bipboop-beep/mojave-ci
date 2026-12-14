@@ -1313,7 +1313,8 @@ pub fn fn_00ca2020(e: &mut Engine, this: Ptr<ConstrainedSystem>) {
         e.vcall(phantom, 0, &args![1u32]);
     }
     e.mem.set_u32(tls, saved);
-    fn_00ca1fb0(e, Ptr::new(this.addr() + 0x14));
+    e.inline_helper()
+        .call(0x00ca_1fb0, &args![this.addr() + 0x14]);
 }
 
 // Translated from 00ca20e0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1325,7 +1326,7 @@ pub fn bhk_ragdoll_penetration_util_clear(e: &mut Engine, this: Ptr<BhkRagdollPe
     while index < e.get(this, BhkRagdollPenetrationUtil::iActiveSystemsSize) {
         let system = system_at(e, this, index);
         if !system.is_null() {
-            fn_00ca2020(e, system);
+            e.inline_helper().call(0x00ca_2020, &args![system]);
             e.call(HEAP_FREE, &args![HEAP_SINGLETON, system]);
         }
         index += 1;
@@ -1720,7 +1721,7 @@ pub fn bhk_ragdoll_penetration_util_scalar_deleting_destructor(
     this: Ptr<BhkRagdollPenetrationUtil>,
     flags: u8,
 ) -> Ptr<BhkRagdollPenetrationUtil> {
-    fn_00ca2140(e, this);
+    e.inline_helper().call(0x00ca_2140, &args![this]);
     if flags & 1 != 0 && !this.is_null() {
         let distance = u32::from(e.mem.u8(this.addr() - 1));
         e.call(HEAP_FREE, &args![HEAP_SINGLETON, this.addr() - distance]);

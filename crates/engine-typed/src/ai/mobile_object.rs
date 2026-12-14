@@ -584,7 +584,14 @@ fn warp_to_navmesh(
     );
     copy3(e, at(0x134), turned.addr());
     add_to(e, at(0x128), at(0x134));
-    let world = e.call(0x0057_5d70, &args![object]).u32();
+    let world = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d70,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(object)
+        )
+    );
     let cell = typed_call!(
         ai_queries::FAMILY,
         0x008d_6f30,
@@ -624,7 +631,14 @@ fn warp_to_navmesh(
             let loaded = e.mem.u32(object.wrapping_add(LOADED_DATA));
             e.mem.set_f32(loaded.wrapping_add(8), quiet(water));
         }
-        let water = e.call(0x0057_b0a0, &args![object]).f32();
+        let water = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_b0a0,
+            crate::cell_refs::reference_streams::tes_object_refr_get_relevant_water_height(
+                e,
+                crate::word_as(object)
+            )
+        );
         if f64::from(water) == e.mem.f64(NO_WATER) {
             let kind = if typed_call!(
                 FAMILY,
@@ -1326,7 +1340,14 @@ pub fn destructor(e: &mut Engine, this: Ptr) {
             extra_data::followers::clearing_data(e, handler)
         ) == 0
         {
-            e.call(0x0057_6760, &args![object]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_6760,
+                crate::cell_refs::reference_updates::tes_object_refr_clean_up_traps(
+                    e,
+                    crate::word_as(object)
+                )
+            );
         }
         let process = process_of(e, object);
         if process != 0 {
@@ -1420,7 +1441,15 @@ pub fn clean_up_other_mobile_objects(e: &mut Engine, this: Ptr, notify: u8) {
                     )
                 );
             } else if e.vcall(other, 0x220, &[]).bool() {
-                e.call(0x009b_28a0, &args![other, object]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x009b_28a0,
+                    crate::ai::combat_behavior::explosion_clear(
+                        e,
+                        crate::word_as(other),
+                        crate::word_as(object)
+                    )
+                );
             } else if notify != 0 {
                 notify_projectile(e, other, object);
             }
@@ -1611,7 +1640,15 @@ pub fn set_parent_cell(e: &mut Engine, this: Ptr, cell: Ptr) {
     if parent_cell(e, object) == cell.addr() {
         return;
     }
-    e.call(0x0057_5bb0, &args![object, cell]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5bb0,
+        crate::cell_refs::reference_streams::tes_object_refr_set_parent_cell(
+            e,
+            crate::word_as(object),
+            crate::word_as(cell)
+        )
+    );
     if cell.is_null() || e.call(0x0057_4900, &args![object]).bool() {
         return;
     }
@@ -1619,7 +1656,14 @@ pub fn set_parent_cell(e: &mut Engine, this: Ptr, cell: Ptr) {
     if controller == 0 {
         return;
     }
-    let height = e.call(0x0057_b0a0, &args![object]).f32();
+    let height = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_b0a0,
+        crate::cell_refs::reference_streams::tes_object_refr_get_relevant_water_height(
+            e,
+            crate::word_as(object)
+        )
+    );
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0057_b1d0,
@@ -1641,7 +1685,14 @@ pub fn set_parent_cell(e: &mut Engine, this: Ptr, cell: Ptr) {
             crate::word_as(controller)
         )
     ) == 5
-        && f64::from(e.call(0x0057_b0a0, &args![object]).f32()) == e.mem.f64(NO_WATER)
+        && f64::from(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_b0a0,
+            crate::cell_refs::reference_streams::tes_object_refr_get_relevant_water_height(
+                e,
+                crate::word_as(object)
+            )
+        )) == e.mem.f64(NO_WATER)
     {
         let loaded = e.mem.u32(at(object, LOADED_DATA));
         if loaded != 0 {
@@ -1728,7 +1779,16 @@ pub fn release_havok(e: &mut Engine, this: Ptr) -> u8 {
     let mut result = e.vcall(object, 0x2a0, &[]).u8();
     let node = loaded_3d(e, object);
     if node != 0 {
-        e.call(0x00c6_9ee0, &args![node, 1u32, 0u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_9ee0,
+            crate::havok::display_streams::bhk_world_remove_objects(
+                e,
+                crate::word_as(node),
+                crate::word_as(1u32),
+                crate::word_as(0u32)
+            )
+        );
         result |= 1;
     }
     result
@@ -1774,7 +1834,14 @@ pub fn sync_controller_world(e: &mut Engine, this: Ptr, _unused: u32) {
             let height = if cell == 0 {
                 0.0
             } else {
-                quiet(e.call(0x0054_71e0, &args![cell]).f32())
+                quiet(typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0054_71e0,
+                    crate::cell_refs::reference_updates::tes_object_cell_get_water_height(
+                        e,
+                        crate::word_as(cell)
+                    )
+                ))
             };
             typed_call!(
                 crate::cell_refs::FAMILY,
@@ -1844,7 +1911,16 @@ pub fn sync_controller_world(e: &mut Engine, this: Ptr, _unused: u32) {
         }
         let changed = old_world != world;
         if changed && old_world != 0 {
-            e.call(0x00c6_9ee0, &args![node, 1u32, 0u32]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_9ee0,
+                crate::havok::display_streams::bhk_world_remove_objects(
+                    e,
+                    crate::word_as(node),
+                    crate::word_as(1u32),
+                    crate::word_as(0u32)
+                )
+            );
         }
         if world == 0 {
             return;
@@ -1883,7 +1959,16 @@ pub fn sync_controller_world(e: &mut Engine, this: Ptr, _unused: u32) {
                 );
             }
         } else {
-            e.call(0x00c6_9f50, &args![node, 1u32, 0u32]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_9f50,
+                crate::havok::display_streams::bhk_world_update_position(
+                    e,
+                    crate::word_as(node),
+                    crate::word_as(1u32),
+                    crate::word_as(0u32)
+                )
+            );
         }
         if actor {
             let ragdoll = e.mem.u32(at(object, 0xac));
@@ -2074,7 +2159,14 @@ pub fn set_package_start_location(e: &mut Engine, this: Ptr) {
     let z = quiet(e.mem.f32(at(angles, 8)));
     let location = e.vcall(object, 0x1f4, &[]).u32();
     let cell = parent_cell(e, object);
-    let world = e.call(0x0057_5d70, &args![object]).u32();
+    let world = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d70,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(object)
+        )
+    );
     typed_call!(
         cell_refs::FAMILY,
         0x0056_ae10,

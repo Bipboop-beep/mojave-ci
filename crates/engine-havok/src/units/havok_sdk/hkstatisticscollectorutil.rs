@@ -305,7 +305,7 @@ pub fn fn_00cf62b0(e: &mut Engine, out: u32, member: u32) -> u32 {
         1..=0x12 | 0x15 | 0x18 | 0x1e | 0x1f | 0x20 => e.mem.set_u8(out, 1),
         MEMBER_STRUCT => {
             let class = e.call(MEMBER_GET_STRUCT_CLASS, &args![member]).u32();
-            hk_statistics_collector_util_is_class_simple(e, out, class);
+            e.inline_helper().call(0x00cf_6380, &args![out, class]);
         }
         _ => e.mem.set_u8(out, 0),
     }
@@ -327,7 +327,10 @@ pub fn fn_00cf6330(e: &mut Engine, out: u32, class: u32) -> u32 {
                 let member = e
                     .call(CLASS_GET_DECLARED_MEMBER, &args![class, index])
                     .u32();
-                let at = fn_00cf62b0(e, scratch, member);
+                let at = e
+                    .inline_helper()
+                    .call(0x00cf_62b0, &args![scratch, member])
+                    .u32();
                 if e.mem.u8(at) == 0 {
                     return false;
                 }
@@ -358,7 +361,10 @@ pub fn hk_statistics_collector_util_is_class_simple(e: &mut Engine, out: u32, cl
         e.mem.set_u32(frame + 8, out);
         e.mem.set_u32(scratch, class);
         loop {
-            let at = fn_00cf6330(e, scratch, class);
+            let at = e
+                .inline_helper()
+                .call(0x00cf_6330, &args![scratch, class])
+                .u32();
             if e.mem.u8(at) == 0 {
                 return false;
             }

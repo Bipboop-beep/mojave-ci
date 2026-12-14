@@ -19,6 +19,9 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 use std::time::Instant;
 
+#[path = "typed_dispatch/ni_allocator.rs"]
+mod ni_allocator;
+
 fn ret(eax: u32) -> Ret {
     Ret {
         eax,
@@ -26,8 +29,8 @@ fn ret(eax: u32) -> Ret {
     }
 }
 
-/// The game heap's allocate and free (`00401000`, `00401030`) and NiAlloc's (`00aa1070`,
-/// `00aa10f0`) as the test memory's.
+/// The game heap's allocate and free (`00401000`, `00401030`) and NiAlloc's allocate (`00aa1070`) as
+/// the test memory's; NiAlloc's free (`00aa10f0`) runs, and the allocator's free keeps the block.
 fn heap(e: &mut Engine) {
     e.register(0x0040_1000, |e, a| ret(e.mem.alloc(a[0].max(4))));
     e.register(0x0040_1030, |_, _| Ret::default());
@@ -35,7 +38,8 @@ fn heap(e: &mut Engine) {
         let size = allocator::size(e, a);
         ret(e.mem.alloc(size.max(4)))
     });
-    e.register(0x00aa_10f0, |_, _| Ret::default());
+    ni_allocator::install(e);
+    e.register(ni_allocator::FREE, |_, _| Ret::default());
 }
 
 /// The save-load mode object (`011de134`; `00424940` reads its byte at +0xc: 0, not sizing only).
@@ -114,7 +118,6 @@ fn in_square(square: u32) -> f32 {
 
 const GRID_Y: u32 = 0x70;
 const PLACE: u32 = 0x74;
-const WORLD_SPACE: u32 = 0x78;
 const PARENT_CELL: u32 = 0x7c;
 const INTERIOR: u32 = 0x80;
 
@@ -145,7 +148,14 @@ fn form(e: &mut Engine, vtable: u32, id: u32, f: Form, world: u32) -> u32 {
     e.mem.set_f32(place, in_square(f.x));
     e.mem.set_f32(place + 4, in_square(f.y));
     e.mem.set_u32(o + PLACE, place);
-    e.mem.set_u32(o + WORLD_SPACE, world);
+    if f.kind == 0x3a {
+        const CHILD_CELL: u32 = 0x18;
+        const GET_CELL: u32 = SLOT_FNS + 0x200;
+        let table = e.mem.alloc(4);
+        e.mem.set_u32(o + CHILD_CELL, table);
+        e.mem.set_u32(table, GET_CELL);
+        e.register(GET_CELL, |_, a| ret(a[0] - CHILD_CELL));
+    }
     e.mem.set_u32(o + CELL_WORLD_SPACE, world);
     o
 }
@@ -434,7 +444,6 @@ fn cleanup_world(e: &mut Engine, w: World) -> u32 {
     e.register(0x0054_4c30, |e, a| ret(e.mem.u32(a[0] + 0x24)));
     e.register(0x0054_4c60, |e, a| ret(e.mem.u32(a[0] + GRID_Y)));
     e.register(0x008d_6f30, |e, a| ret(e.mem.u32(a[0] + PARENT_CELL)));
-    e.register(0x0057_5d70, |e, a| ret(e.mem.u32(a[0] + WORLD_SPACE)));
     e.register(SLOT_FNS + 0xf0, |e, a| {
         ret(u32::from(e.mem.u8(a[0] + 4) == 0x3a))
     });
@@ -1032,6 +1041,7 @@ fn cleanup_expired_data_diff() {
     // ours: by address on both sides.
     .goes_by_address(&[
         0x0082_2510,
+        0x008d_6f30,
         0x0042_5fd0,
         0x0040_6d90,
         0x0040_6cc0,
@@ -1048,6 +1058,8 @@ fn cleanup_expired_data_diff() {
             if case.word(0) == 0 { small } else { larger },
         )]
     })
+    .goes_by_address(&[0x0046_23f0])
+    .goes_by_address(&[0x00ec_7595, 0x00ec_75b1])
     .run()
     .assert_same();
 }

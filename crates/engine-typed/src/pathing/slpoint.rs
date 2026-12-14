@@ -36,9 +36,7 @@ const STRAIGHT_LINE: u32 = 0x006d_7350;
 /// positions.
 const TRIANGLE_VERTICES: u32 = 0x0068_f160;
 /// `004e4450` (cdecl, a float; ST0): rounds up.
-const ROUND_UP: u32 = 0x004e_4450;
 /// `004e7560`: a 2D vector's length (ST0).
-const POINT2_LENGTH: u32 = 0x004e_7560;
 /// The `double` under which the segment counts as too short (`01032980`) and the `double` then
 /// added to its start's x (`01020758`).
 const MIN_LENGTH: u32 = 0x0103_2980;
@@ -661,7 +659,7 @@ pub fn sl_point_test(
                         f32::from_bits(y)
                     )
                 );
-                let flat_length = e.call(POINT2_LENGTH, &args![flat]).f64();
+                let flat_length = typed_call!(crate::cell_refs::FAMILY, 0x004e_7560, crate::cell_refs::reference_updates::teswater_unitize(e, crate::word_as(flat)); registers flat).f64();
                 e.mem.set_u32(ebp - 0x190, x87_store32(flat_length));
                 let squared = x87_mul(
                     x87_load32(e.mem.u32(ebp - 0x18c)),
@@ -996,7 +994,7 @@ pub fn sl_point_is_goal(e: &mut Engine, this: Ptr, node: Ptr) -> bool {
         );
         e.mem.set_u32(ebp - 0xb0, x87_store32(steps));
         let steps = x87_quiet_bits(e.mem.u32(ebp - 0xb0));
-        let rounded = e.call(ROUND_UP, &args![steps]).f64();
+        let rounded = typed_call!(crate::cell_refs::FAMILY, 0x004e_4450, crate::cell_refs::reference_updates::teswater_query_crt_ceil(e, crate::word_as(steps)); registers steps).f64();
         e.mem.set_u32(ebp - 0xc0, x87_store32(rounded));
         let chopped = typed_call!(
             crt::FAMILY,

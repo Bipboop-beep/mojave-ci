@@ -797,7 +797,8 @@ pub fn hkp_convex_radius_builder_build_display_geometries(
         }
         e.call(0x00de_3090, &engine_core::args![this]);
         e.mem.set_u32(out.addr() + 4, 0);
-        hkp_convex_radius_builder_build_shape_display(e, this, shape, Ptr::new(identity), out);
+        e.inline_helper()
+            .call(0x00de_3520, &args![this, shape, identity, out]);
     });
 }
 

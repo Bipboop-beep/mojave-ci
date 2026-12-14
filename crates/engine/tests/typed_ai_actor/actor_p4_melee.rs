@@ -911,6 +911,7 @@ fn actor_p4_melee_pickup_sound_and_eye_vector() {
         vec![w.actor, w.eye, w.eye + 0x10, case.word(1)]
     })
     .goes_by_address(&[0x0052_4ac0])
+    .goes_by_address(&[0x0043_9f50])
     .run()
     .assert_same();
 }
@@ -922,6 +923,8 @@ fn actor_p4_melee_explosion_push() {
         .on_world(&[0, 2, 5, 13, 30, 32, 33, 34], &[], |_, w, _| {
             vec![w.actor, w.record]
         })
+        .goes_by_address(&[0x00c6_a350])
+        .goes_by_address(&[0x0064_63e0, 0x0064_66e0])
         .run()
         .assert_same();
 }
@@ -940,6 +943,8 @@ fn actor_p4_melee_swing() {
             |_, w, case| vec![w.actor, case.word(0) >> 5 & 1],
         )
         .goes_by_address(&[0x004b_5260, 0x0052_4ac0])
+        .goes_by_address(&[0x004b_df00, 0x004b_e380, 0x004c_8c10])
+        .goes_by_address(&[0x0043_9f50, 0x0064_6310, 0x0064_63e0])
         .run()
         .assert_same();
 }

@@ -116,9 +116,12 @@ const PACKAGE: u64 = 1 << 3;
 const FLEE: u64 = 1 << 4;
 const TYPE_4: u64 = 1 << 5;
 const TYPE_1A: u64 = 1 << 6;
-/// The flee targets are not empty, and `009f1350` empties them.
+/// The flee targets are not empty, and (`EMPTIES`) their one target is the one `009f1350` removes.
 const TARGETS: u64 = 1 << 7;
 const EMPTIES: u64 = 1 << 8;
+/// The target `008a6730` removes is this plus the seed; a kept one is [`KEPT_TARGET`].
+const REMOVED_TARGET: u32 = 0x0600_0000;
+const KEPT_TARGET: u32 = 0x0530_0000;
 /// `00493bb0` holds.
 const ALIVE: u64 = 1 << 9;
 /// The actor's talking-to-player byte.
@@ -245,15 +248,6 @@ fn stand_ins(e: &mut Engine) {
         log_words(e, 0x3f, a);
         ret(e.mem.u8(a[0] + 0x20) as i8 as i32 as u32)
     });
-    // The flee target's removal: with its answer set, the package's target list empties.
-    e.register(0x009f_1350, |e, a| {
-        log_words(e, 0x03, a);
-        if answer_of(e, 0x03) != 0 {
-            e.mem.set_u32(a[0] + 0x98, 0);
-            e.mem.set_u32(a[0] + 0x9c, 0);
-        }
-        ret(0)
-    });
     // The location's constructor answers its object.
     e.register(0x0067_f030, |e, a| {
         log_words(e, 0x38, a);
@@ -356,8 +350,24 @@ fn world(e: &mut Engine, seed: u32, gates: u64) -> World {
     };
     e.mem.set_u8(package + 0x20, package_type);
     if on(TARGETS) {
-        e.mem
-            .set_u32(package + if odd { 0x98 } else { 0x9c }, 0x0530_0000);
+        // The flee targets' list (+0x98, its first node in place): the target in the first node, or
+        // on even seeds in a second one.
+        const FLEE_TARGETS: u32 = 0x98;
+        const NEXT: u32 = 4;
+        const NODE_SIZE: u32 = 8;
+        let target = if on(EMPTIES) {
+            REMOVED_TARGET + seed
+        } else {
+            KEPT_TARGET
+        };
+        if odd {
+            e.mem.set_u32(package + FLEE_TARGETS, target);
+        } else {
+            let node = e.mem.alloc(NODE_SIZE);
+            e.mem.set_u32(node, target);
+            e.mem.set_u32(node + NEXT, 0);
+            e.mem.set_u32(package + FLEE_TARGETS + NEXT, node);
+        }
     }
     if on(TARGET_WORD) {
         e.mem.set_u32(package + 0x30, 0x0540_0000);
@@ -385,7 +395,6 @@ fn world(e: &mut Engine, seed: u32, gates: u64) -> World {
     };
     let answers = [
         (0x02, current),
-        (0x03, u32::from(on(EMPTIES))),
         (0x04, flag(ALIVE)),
         (0x07, 0xabcd_0018),
         (0x08, flag(LOADED)),
@@ -532,8 +541,9 @@ fn actor_p4_packages_flee_targets() {
         actor_packages::remove_flee_target(Ptr<_>, u32)
     ))
     .on_world(&REMOVE_FLEE, &[], |w, _, case| {
-        vec![w.actor, 0x0600_0000 + case.word(0)]
+        vec![w.actor, REMOVED_TARGET + case.word(0)]
     })
+    .goes_by_address(&[0x0047_02f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -643,6 +653,7 @@ fn actor_p4_packages_heading_and_doors() {
         &[Input::Of(&HEADINGS)],
         |w, _, case| vec![w.actor, case.word(2)],
     )
+    .goes_by_address(&[0x004b_1480])
     .run()
     .assert_same();
     Diff::new(entry!(

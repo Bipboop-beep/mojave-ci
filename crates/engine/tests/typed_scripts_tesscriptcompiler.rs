@@ -780,6 +780,7 @@ fn get_next_expression_reads_command_lines() {
             Ptr<tesscriptcompiler::CompileData>,
         ) -> u32
     ))
+    .goes_by_address(&[LIST_ADD_TAIL])
     .family(&leaf::LEAVES)
     .goes_by_address(&[
         0x0040_1000,
@@ -975,6 +976,7 @@ fn get_referenced_object_finds_or_adds_objects() {
             u8,
         ) -> bool
     ))
+    .goes_by_address(&[LIST_ADD_TAIL])
     .family(&leaf::LEAVES)
     .goes_by_address(&[
         0x0040_1000,
@@ -1384,6 +1386,7 @@ fn compile_line_compiles_each_kind_of_line() {
             u32,
         ) -> bool
     ))
+    .goes_by_address(&[LIST_ADD_TAIL])
     .family(&leaf::LEAVES)
     .goes_by_address(&[
         0x0040_1000,

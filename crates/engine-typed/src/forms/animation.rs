@@ -35,7 +35,6 @@ const ANIMATION_VTABLE: u32 = 0x0101_bf50;
 const SLOT_CLEAR_DATA_COMPONENT: u32 = 4;
 /// The KF file names' list head.
 const NAMES: u32 = 4;
-const LIST_APPEND: u32 = 0x0090_5820;
 /// The case-blind compare (cdecl: zero when
 /// equal). The strings' length is the `strlen` wrapper `0044a670`, this family's.
 const STRING_COMPARE_NO_CASE: u32 = 0x0040_4dc0;
@@ -235,6 +234,14 @@ pub fn add_name(e: &mut Engine, this: u32, name: u32) {
                 engine_core::Ptr::new(name)
             )
         );
-        e.call(LIST_APPEND, &args![at(this, NAMES), slot]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5820,
+            crate::ai::actor_state::highprocess_update_operator_new(
+                e,
+                crate::word_as(at(this, NAMES)),
+                crate::word_as(slot)
+            )
+        );
     });
 }

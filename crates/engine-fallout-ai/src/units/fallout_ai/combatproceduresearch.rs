@@ -379,7 +379,10 @@ pub fn combat_procedure_search_display_debug_text(
             let looking_start = e.call(0x006a_7f50, &args![me + SEARCH_LOOKING_TIMER]).f64();
             if looking_start > area_start {
                 let space = e.with_stack(0x10, |e, location| {
-                    let location = fn_009d9f60(e, Ptr::new(group), location).addr();
+                    let location = e
+                        .inline_helper()
+                        .call(0x009d_9f60, &args![group, location])
+                        .u32();
                     typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, location))
                 });
                 let attacker_space = e.call(0x0057_5ca0, &args![attacker]).u32();
@@ -402,7 +405,11 @@ pub fn combat_procedure_search_display_debug_text(
         }
         _ => {}
     }
-    let travelled = fn_009da570(e, Ptr::new(group)).to_bits();
+    let travelled = e
+        .inline_helper()
+        .call(0x009d_a570, &args![group])
+        .f32()
+        .to_bits();
     let zero: f64 = e.global(0x0101_2060);
     if x87_load32(travelled) >= zero {
         let total = e.with_stack(4, |e, out| {
@@ -645,7 +652,10 @@ pub fn combat_procedure_search_update(e: &mut Engine, this: Ptr) {
                 let area_start = e.call(0x006a_7f50, &args![timer]).f64();
                 let looking_start = e.call(0x006a_7f50, &args![me + SEARCH_LOOKING_TIMER]).f64();
                 if looking_start > area_start {
-                    let location = fn_009d9f60(e, Ptr::new(group), Ptr::new(update.local(0x5b8)));
+                    let location = e
+                        .inline_helper()
+                        .call(0x009d_9f60, &args![group, update.local(0x5b8)])
+                        .ptr::<()>();
                     let space =
                         typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, location));
                     if space != e.call(0x0057_5ca0, &args![attacker]).u32() {
@@ -751,7 +761,10 @@ fn search_start(e: &mut Engine, update: &SearchUpdate) {
         e.call(0x0099_6e20, &args![this, 1u32]);
         return;
     }
-    let center = fn_009d9f60(e, Ptr::new(group), Ptr::new(update.local(0x1ac))).addr();
+    let center = e
+        .inline_helper()
+        .call(0x009d_9f60, &args![group, update.local(0x1ac)])
+        .u32();
     if update.grid != 0 {
         let space = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, center));
         if space == e.call(0x0057_5ca0, &args![attacker]).u32() {

@@ -657,7 +657,17 @@ pub fn write_ulong_array(e: &mut Engine, source: Ptr, count: i32, archive: Ptr, 
     const STRIDE_2: u32 = 4;
     const FIELD_4: u32 = 4;
     if size == LIMIT {
-        e.call(0x00d6_0600, &args![archive, source, size, count]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d6_0600,
+            crate::havok::display_streams::hk_oarchive_write_array_generic(
+                e,
+                crate::word_as(archive),
+                crate::word_as(source),
+                crate::word_as(size),
+                crate::word_as(count)
+            )
+        );
         return;
     }
     let router = engine_core::typed_call!(
@@ -679,7 +689,17 @@ pub fn write_ulong_array(e: &mut Engine, source: Ptr, count: i32, archive: Ptr, 
         e.mem
             .set_u32(top.wrapping_add(i.wrapping_mul(STRIDE)) + FIELD_4, 0);
     }
-    e.call(0x00d6_0600, &args![archive, top, size, count]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d6_0600,
+        crate::havok::display_streams::hk_oarchive_write_array_generic(
+            e,
+            crate::word_as(archive),
+            crate::word_as(top),
+            crate::word_as(size),
+            crate::word_as(count)
+        )
+    );
     let router = engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00c8_5750,
@@ -1325,7 +1345,16 @@ pub fn mesh_append_from_convex_hull(e: &mut Engine, this: Ptr, hull: Ptr) {
         e.mem.set_u32(g + FIELD_4, 0);
         e.mem.set_u32(g + FIELD_C, 0);
         e.mem.set_u32(g + FIELD_10, 0);
-        e.call(0x00d7_6410, &args![hull, 0u32, geometry]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d7_6410,
+            crate::havok::convex_hulls::generate_geometry(
+                e,
+                crate::word_as(hull),
+                crate::word_as(0u32),
+                crate::word_as(geometry)
+            )
+        );
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00e1_ce10,
@@ -2250,7 +2279,14 @@ pub fn hkx_attribute_holder_destructor(e: &mut Engine, this: Ptr) {
     let mut group = e.mem.u32(base + FIELD_8);
     let mut left = count;
     while left > 0 {
-        e.call(0x00df_d840, &engine_core::args![group]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00df_d840,
+            crate::havok::geometry_vectors::hkx_attribute_group_destructor(
+                e,
+                crate::word_as(group)
+            )
+        );
         group = group.wrapping_add(STEP);
         left -= 1;
     }
@@ -2386,7 +2422,15 @@ pub fn hkp_vehicle_ray_cast_wheel_collide_update_before_collision_detection(
         let aabb = frame.addr();
         e.vcall(t, SLOT, &args![vehicle, aabb]);
         let phantom = e.mem.u32(t + FIELD_10);
-        e.call(0x00cf_24a0, &engine_core::args![phantom, aabb]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cf_24a0,
+            crate::havok::inertia_vectors::hkp_aabb_phantom_set_aabb(
+                e,
+                crate::word_as(phantom),
+                crate::word_as(aabb)
+            )
+        );
     });
 }
 

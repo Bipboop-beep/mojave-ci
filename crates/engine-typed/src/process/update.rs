@@ -337,7 +337,6 @@ pub fn first_action_kind(e: &mut Engine, this: Ptr) -> u32 {
 /// `Crime::ClearActorKnowList` (`009eba30`), the crime's deleting destructor (`008f25e0`) and the
 /// list's removal of an item (`00905330`, with a stack word holding it).
 const CRIME_LISTS: u32 = 0x44;
-const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
 
 // Typed from 009723f0
 /// The crime update (`thiscall(lists)`; when the crime timer runs out): each of the five crime
@@ -356,7 +355,15 @@ pub fn update_crimes(e: &mut Engine, this: Ptr) {
                 engine_core::typed_call!(crate::ai::FAMILY, 0x009e_ba30, crate::ai::combat_coordination::crime_clear_actor_know_list(e, crate::word_as(crime)); registers crime);
                 let left = e.with_stack(4, |e, local| {
                     e.mem.set_u32(local.addr(), crime);
-                    e.call(LIST_REMOVE_ITEM, &args![head, local]);
+                    engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0090_5330,
+                        crate::ai::combat_behavior::remove_list_item_by_pointer(
+                            e,
+                            crate::word_as(head),
+                            crate::word_as(local)
+                        )
+                    );
                     e.mem.u32(local.addr())
                 });
                 if left != 0 {
@@ -386,7 +393,6 @@ pub fn update_crimes(e: &mut Engine, this: Ptr) {
 /// (`00566950`) and the free (`00401030`).
 const BARK_LIST: u32 = 0x011e_0098;
 const TICK_COUNT: u32 = 0x0045_7fe0;
-const BARK_CONDITION: u32 = 0x008d_5e30;
 const BARK_SAY: u32 = 0x008d_6050;
 const SPEAKER_FLAG: u32 = 0x0056_6950;
 const FREE: u32 = 0x0040_1030;
@@ -406,7 +412,15 @@ pub fn update_barks(e: &mut Engine) {
         let mut remove = false;
         if entry != 0 && e.mem.u32(entry) != 0 && e.mem.u32(entry.wrapping_add(8)) <= now {
             let speaker = e.mem.u32(entry);
-            if e.call(BARK_CONDITION, &args![entry]).bool()
+            if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x008d_5e30,
+                crate::ai::combat_behavior::followerbarks_get_m_e_bark_type(
+                    e,
+                    crate::word_as(entry)
+                )
+            ))
+            .bool()
                 && e.call(SPEAKER_FLAG, &args![speaker]).bool()
             {
                 let speaker = e.mem.u32(entry);

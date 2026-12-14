@@ -450,6 +450,7 @@ impl OnWorld for Diff {
                 0x0043_cc60,
                 0x0044_6500,
                 0x0044_65f0,
+                0x0044_5430,
             ])
             .stack_bytes(0x104)
             .inputs(&inputs)

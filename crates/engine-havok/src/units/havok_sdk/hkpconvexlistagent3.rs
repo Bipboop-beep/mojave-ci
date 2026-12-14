@@ -168,7 +168,7 @@ pub fn register_convex_list_agent(e: &mut Engine, dispatcher: Ptr) {
         for offset in [0x18, 0x1c, 0x20, 0x24, 0x28] {
             e.mem.set_u32(table_addr + offset, 0);
         }
-        fill_agent_table(e, table);
+        e.inline_helper().call(0x00d3_3140, &args![table]);
         e.call(REGISTER_AGENT, &args![dispatcher, table, 0x12u32, 0x16u32]);
         e.call(REGISTER_AGENT, &args![dispatcher, table, 0x16u32, 0x16u32]);
     });

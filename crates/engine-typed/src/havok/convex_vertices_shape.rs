@@ -44,7 +44,6 @@ const STREAM_SAVE_ARRAY: u32 = 0x00cf_0cf0;
 /// `hkGeometryUtility::createConvexGeometry` `(vertices, geometry)` (`00d5a5e0`).
 const HK_VERTICES_CONSTRUCT: u32 = 0x00d5_9bd0;
 const GET_ORIGINAL_VERTICES: u32 = 0x00d5_9200;
-const CREATE_CONVEX_GEOMETRY: u32 = 0x00d5_a5e0;
 /// `hkReferencedObject::removeReference` (`00c905b0`).
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 /// `NiGetViewerString` for a text (`00a7d330`, cdecl) and the string array's grow
@@ -624,7 +623,15 @@ pub fn bhk_convex_vertices_shape_build_display_geometry(
         e.mem.set_u32(view + 4, size);
         e.mem.set_u32(view + 8, 0x10);
         typed_call!(FAMILY, 0x00cc_e5e0, fn_00cce5e0(e, Ptr::new(geometry)));
-        e.call(CREATE_CONVEX_GEOMETRY, &args![view, geometry]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d5_a5e0,
+            crate::havok::collision_agents::hk_geometry_utility_create_convex_geometry(
+                e,
+                crate::word_as(view),
+                crate::word_as(geometry)
+            )
+        );
         e.vcall(
             this.addr(),
             0xdc,

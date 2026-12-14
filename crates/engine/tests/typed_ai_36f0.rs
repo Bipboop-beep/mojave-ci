@@ -228,6 +228,7 @@ fn particle_size() {
             e.mem.set_u32(root + 0x50, list);
             vec![root]
         })
+        .goes_by_address(&[0x004d_7d70])
         .run()
         .assert_same();
 }
@@ -454,6 +455,7 @@ fn set_motion_when_asked() {
         e.register(0x71d0, |_, _| ret(0x0d00));
         vec![this]
     })
+    .goes_by_address(&[0x00c6_a350])
     .run()
     .assert_same();
 }
@@ -597,6 +599,8 @@ fn grenade_update() {
             e.register(0x7100, |_, _| st0(1.5));
             vec![this, 0.25f32.to_bits()]
         })
+        .goes_by_address(&[0x00c6_a3d0])
+        .goes_by_address(&[0x004e_75d0])
         .run()
         .assert_same();
 }
@@ -765,6 +769,8 @@ fn bounce_grenade() {
             vec![this]
         })
         .goes_by_address(&[0x0052_5340])
+        .goes_by_address(&[0x00c6_9f50])
+        .goes_by_address(&[0x0043_9f50])
         .run()
         .assert_same();
 }
@@ -993,6 +999,7 @@ fn ray_test() {
         })
         .goes_by_address(&[0x004a_3f70])
         .goes_by_address(&[0x0052_4ac0])
+        .goes_by_address(&[0x0043_9f50])
         .run()
         .assert_same();
 }

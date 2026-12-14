@@ -110,10 +110,8 @@ const GET_LOCAL_TIME: u32 = 0x00fd_f0d8;
 const FIND_FIRST_FILE: u32 = 0x00fd_f070;
 const FIND_NEXT_FILE: u32 = 0x00fd_f068;
 const FIND_CLOSE: u32 = 0x00fd_f064;
-const OPEN_SAVE_FILE: u32 = 0x0085_0030;
 const FILE_ENTRY_COMPARE: u32 = 0x0084_fbe0;
 const LIST_SORT: u32 = 0x0083_fd60;
-const LIST_REMOVE: u32 = 0x0090_5330;
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 const LIST_COUNT: u32 = 0x005a_e380;
 const SHOW_NOTICE: u32 = 0x0070_52f0;
@@ -458,8 +456,18 @@ pub fn bgssaveloadmanager_save_game(
         let file = if open_file != 0 {
             Ptr::new(open_file)
         } else {
-            e.call(OPEN_SAVE_FILE, &args![this, name, 1u32, 2u32, device_id])
-                .ptr::<()>()
+            Ptr::new(engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x0085_0030,
+                crate::dispatch::object_callbacks::query_make_path(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(name),
+                    crate::word_as(1u32),
+                    crate::word_as(2u32),
+                    crate::word_as(device_id)
+                )
+            ))
         };
         if file.is_null() {
             typed_call!(FAMILY, 0x0085_0bf0, manager::fn_00850bf0(e, this));
@@ -610,8 +618,18 @@ pub fn fn_00850760(
         let file = if open_file != 0 {
             Ptr::new(open_file)
         } else {
-            e.call(OPEN_SAVE_FILE, &args![this, name, 0u32, 1u32, device_id])
-                .ptr::<()>()
+            Ptr::new(engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x0085_0030,
+                crate::dispatch::object_callbacks::query_make_path(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(name),
+                    crate::word_as(0u32),
+                    crate::word_as(1u32),
+                    crate::word_as(device_id)
+                )
+            ))
         };
         let mut loaded = false;
         if !file.is_null() {
@@ -901,7 +919,11 @@ pub fn fn_00850ba0(e: &mut Engine, _unused_this: Ptr) {
             0x0047_d0b0,
             crate::forms::actor_base_data::path_manager_instance(e)
         );
-        e.call(0x006e_bc50, &args![path_manager]);
+        engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006e_bc50,
+            crate::pathing::path_messages::update_manager(e, crate::word_as(path_manager))
+        );
     }
 }
 
@@ -917,7 +939,14 @@ pub fn fn_00850c20(e: &mut Engine, _unused_this: Ptr) {
         )
     );
     let model_loader = e.global::<u32>(MODEL_LOADER);
-    e.call(0x0044_8420, &args![model_loader]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_8420,
+        crate::cell_refs::reference_queries::modelloader_invoke_task_manager_before_cancel(
+            e,
+            crate::word_as(model_loader)
+        )
+    );
     typed_call!(
         crate::scripts::FAMILY,
         0x005b_4940,
@@ -1037,7 +1066,11 @@ pub fn fn_00850c20(e: &mut Engine, _unused_this: Ptr) {
             0x0047_d0b0,
             crate::forms::actor_base_data::path_manager_instance(e)
         );
-        e.call(0x006e_bc50, &args![path_manager]);
+        engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006e_bc50,
+            crate::pathing::path_messages::update_manager(e, crate::word_as(path_manager))
+        );
         let obstacles = typed_call!(
             crate::pathing::FAMILY,
             0x006c_0720,
@@ -1055,12 +1088,20 @@ pub fn fn_00850c20(e: &mut Engine, _unused_this: Ptr) {
         0x0047_d0b0,
         crate::forms::actor_base_data::path_manager_instance(e)
     );
-    e.call(0x006e_bcf0, &args![path_manager]);
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006e_bcf0,
+        crate::pathing::path_messages::cancel_manager(e, crate::word_as(path_manager))
+    );
 }
 
 // Typed from 00850d60
 pub fn fn_00850d60(e: &mut Engine, _unused_this: Ptr) {
-    e.call(0x005f_5880, &args![]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005f_5880,
+        crate::forms::component_queries::initialize_globals(e)
+    );
     let main = e.global::<u32>(MAIN);
     typed_call!(
         crate::main_unit::FAMILY,
@@ -1094,7 +1135,14 @@ pub fn fn_00850d60(e: &mut Engine, _unused_this: Ptr) {
     e.call(0x009c_a410, &args![VATS]);
 
     let player = e.global::<u32>(PLAYER);
-    let world_space = e.call(0x0057_5d70, &args![player]).u32();
+    let world_space = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d70,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(player)
+        )
+    );
     if world_space != 0 {
         // Virtual slot 0x1f4 of the player (`Actor::GetLocationOnReference` in the player's
         // vtable) returns a position.
@@ -1599,7 +1647,15 @@ pub fn fn_00851620(e: &mut Engine, this: Ptr, entry: Ptr) {
     }
     let removed = e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), entry.addr());
-        e.call(LIST_REMOVE, &args![list, slot]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5330,
+            crate::ai::combat_behavior::remove_list_item_by_pointer(
+                e,
+                crate::word_as(list),
+                crate::word_as(slot)
+            )
+        );
         e.mem.u32(slot.addr())
     });
     if removed != 0 {

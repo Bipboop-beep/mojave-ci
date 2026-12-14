@@ -15,8 +15,6 @@ const LOCK_FREE_QUEUE_VTABLE: u32 = 0x0106_c674;
 
 const QUEUE_THREAD_INTERFACE: u32 = 0x0044_9f80;
 const QUEUE_INTERFACE_MANAGER_CTOR: u32 = 0x006c_73b0;
-const QUEUE_INTERFACE_DESTROY: u32 = 0x006c_75c0;
-const QUEUE_INTERFACE_FREE_BATCH: u32 = 0x006c_7610;
 const SPIN_LOCK_LOCK: u32 = 0x0040_fbf0;
 const SPIN_LOCK_UNLOCK: u32 = 0x0040_fba0;
 const OPERATOR_NEW: u32 = 0x0040_1000;
@@ -381,7 +379,15 @@ pub fn interface_manager_dtor(e: &mut Engine, this: Ptr) {
         let entries = e.mem.u32(this.addr() + 8);
         let interface = e.mem.u32(entries + index * 8 + 4);
         if interface != 0 {
-            e.call(QUEUE_INTERFACE_DESTROY, &args![interface, 1u32]);
+            engine_core::typed_call!(
+                crate::pathing::FAMILY,
+                0x006c_75c0,
+                crate::pathing::path_messages::delete_work_list(
+                    e,
+                    crate::word_as(interface),
+                    crate::word_as(1u32)
+                )
+            );
         }
         index += 1;
     }
@@ -427,7 +433,11 @@ pub fn retire_node(e: &mut Engine, this: Ptr, node: u32) {
     let owner = e.mem.u32(this.addr() + P_OWNER);
     let batch = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, owner));
     if count == batch {
-        e.call(QUEUE_INTERFACE_FREE_BATCH, &args![this]);
+        engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006c_7610,
+            crate::pathing::path_messages::prune_work_list(e, crate::word_as(this))
+        );
     }
 }
 

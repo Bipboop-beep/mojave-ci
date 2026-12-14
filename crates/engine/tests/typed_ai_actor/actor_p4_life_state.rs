@@ -57,11 +57,10 @@ const FLOAT_CONSTANTS: [(u32, u32); 4] = [
     (0x0101_6970, 0x7f7f_ffff),
 ];
 
-/// The answers' tags that are not a callee's: the gate's value, the next block the allocator and
-/// the list's insert hand out.
+/// The answers' tags that are not a callee's: the gate's value and the next block the allocator
+/// hands out.
 const GATE: u32 = 0xf0;
 const NEW_NEXT: u32 = 0xf1;
-const NODE_NEXT: u32 = 0xf2;
 /// The actor's word (beside its extra data at +0x44) that the followers' stand-in answers.
 const FOLLOWERS_AT: u32 = 0x600;
 /// The reference's angles (`00430830`'s stand-in answers the reference plus this).
@@ -171,7 +170,6 @@ const STAND_INS: &[(u32, u32)] = &[
     (0x00c7_0c90, 0x0d),
     (0x00c7_a8d0, 0x0e),
     (0x00c8_0700, 0x0f),
-    (0x008f_e8f0, 0x10),
     (0x004b_5260, 0x12),
     (0x004a_e6a0, 0x13),
     (0x0062_05a0, 0x14),
@@ -188,7 +186,6 @@ const STAND_INS: &[(u32, u32)] = &[
     (0x0056_73e0, 0x22),
     (0x00c5_4550, 0x23),
     (0x0056_8ab0, 0x24),
-    (0x0098_ddd0, 0x25),
     (0x0062_9670, 0x26),
     (0x006d_ce10, 0x28),
     (0x004f_f7e0, 0x29),
@@ -282,7 +279,14 @@ fn stand_ins(e: &mut Engine) {
         log_words(e, 0x61, a);
         ret(a[0] + 0x44)
     });
-    for at in [0x0062_40d0, 0x009f_66b0, 0x0067_f030, 0x0067_ff70] {
+    for at in [
+        0x0062_40d0,
+        0x0067_07c0,
+        0x006e_4080,
+        0x006d_ae60,
+        0x0067_f030,
+        0x0067_ff70,
+    ] {
         e.register(at, |e, a| {
             log_words(e, 0x62, a);
             ret(a[0])
@@ -332,16 +336,6 @@ fn stand_ins(e: &mut Engine) {
             node = e.mem.u32(node + 4);
         }
         ret(found)
-    });
-    e.register(0x0090_5820, |e, a| {
-        log_words(e, 0x6b, a);
-        let new = take_block(e, NODE_NEXT, 8);
-        let item = e.mem.u32(a[1]);
-        e.mem.set_u32(new, item);
-        let next = e.mem.u32(a[0] + 4);
-        e.mem.set_u32(new + 4, next);
-        e.mem.set_u32(a[0] + 4, new);
-        ret(new)
     });
     // The script's variable found (`005ac6a0` writes it out) and its value (`005a9140`, `ST0`).
     e.register(0x005a_c6a0, |e, a| {
@@ -422,7 +416,9 @@ fn mover_actor(e: &mut Engine, r: &mut Rng) -> (u32, u32) {
     answer(e, process, 0x4bc, r.pick(&[0, 0, 1]));
     answer(e, process, 0x4c4, 3);
     answer(e, process, 0x4c8, furniture);
-    answer(e, process, 0x4d4, 0x0600_0200);
+    // The furniture marker: `0098ddd0` (run, not stood in) stores the zero point into it.
+    let marker = e.mem.alloc(0x10);
+    answer(e, process, 0x4d4, marker);
     answer(e, process, 0x280, 4);
     answer(e, process, 0x1b8, r.pick(&[0, 0x0600_0300]));
     (actor, process)
@@ -563,11 +559,9 @@ fn world(e: &mut Engine, seed: u32) -> World {
     // The settings' values (+4).
     e.mem.set_u32(SPACING_SETTING + 4, 0x4180_0000);
     e.mem.set_u32(SEARCH_SETTING + 4, 0x447a_2000);
-    // The pools: the allocator's (none left for some seeds) and the list's.
+    // The allocator's pool (none left for some seeds), which the list append's nodes come from too.
     let blocks = e.mem.alloc(0x400);
     set_answer(e, NEW_NEXT, r.pick(&[blocks, blocks, 0]));
-    let nodes = e.mem.alloc(0x100);
-    set_answer(e, NODE_NEXT, nodes);
     // The stand-ins' answers.
     let three_d = e.mem.alloc(0x10);
     set_answer(e, 0x01, 0x0600_0900);
@@ -676,6 +670,7 @@ const BY_ADDRESS: &[u32] = &[
     0x006e_7720,
     0x0043_0830,
     0x0040_1000,
+    0x0047_0440,
     0x0067_0fc0,
     0x0067_1d30,
     0x0067_a4a0,
@@ -869,6 +864,7 @@ fn actor_p4_life_state_cached_floats() {
         0x008a_c990,
         actor_life_state::set_cached_float_2c(Ptr<_>, f32)
     ))
+    .goes_by_address(&[0x004b_cdb0, 0x004b_f220])
     .on_world(&[1, 4], &[Input::Of(&FLOATS)], |w, case| {
         vec![w.process, case.word(1)]
     })
@@ -879,6 +875,7 @@ fn actor_p4_life_state_cached_floats() {
         0x008a_cb70,
         actor_life_state::set_cached_float_10(Ptr<_>, f32)
     ))
+    .goes_by_address(&[0x004b_cdb0, 0x004b_f220])
     .on_world(&[1, 4], &[Input::Of(&FLOATS)], |w, case| {
         vec![w.process, case.word(1)]
     })
@@ -889,6 +886,7 @@ fn actor_p4_life_state_cached_floats() {
         0x008a_c8b0,
         actor_life_state::second_base_height(Ptr<_>) -> f32
     ))
+    .goes_by_address(&[0x004b_cdb0, 0x004b_f220])
     .on_world(&[1, 2, 3, 4], &[], |w, _| vec![w.actor + 0xa8])
     .run()
     .assert_same();
@@ -896,8 +894,10 @@ fn actor_p4_life_state_cached_floats() {
         0x008a_c9d0,
         actor_life_state::worn_weapon_value(Ptr<_>) -> f32
     ))
+    .goes_by_address(&[0x004b_cdb0, 0x004b_f220])
     .on_world(&[1, 3, 4, 5, 8], &[], |w, _| vec![w.actor + 0xa8])
     .allow_nan_payloads()
+    .goes_by_address(&[0x004c_8c10])
     .run()
     .assert_same();
 }
@@ -1051,6 +1051,7 @@ fn actor_p4_life_state_moves() {
     )
     .allow_nan_payloads()
     .goes_by_address(&[0x005f_65d0, 0x0050_99c0])
+    .goes_by_address(&[0x0057_5d70])
     .run()
     .assert_same();
 }
@@ -1061,6 +1062,7 @@ fn actor_p4_life_state_search_package() {
         0x008a_d970,
         actor_life_state::start_search_package(Ptr<_>, u32, u32, u32, u32, bool)
     ))
+    .goes_by_address(&[0x0067_07c0, 0x006e_4080, 0x006d_ae60])
     .on_world_with_process(
         &[2, 8],
         &[Input::Of(&[0, 1]), Input::Of(&BOOLS)],

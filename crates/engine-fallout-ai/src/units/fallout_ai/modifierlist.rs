@@ -300,7 +300,8 @@ fn new_modifier(e: &mut Engine, kind: u8, value_bits: u32) -> u32 {
     if block == 0 {
         0
     } else {
-        e.call(0x0093_75b0, &args![block, kind, f32::from_bits(value_bits)])
+        e.inline_helper()
+            .call(0x0093_75b0, &args![block, kind, f32::from_bits(value_bits)])
             .u32()
     }
 }
@@ -335,12 +336,17 @@ pub fn modifier_list_adjust_modifier(
         return;
     }
     let value = e.call(MODIFIER_VALUE, &args![modifier]).f64();
-    let adjusted = fn_00937810(
-        e,
-        f32::from_bits(x87_store32(value)),
-        f32::from_bits(delta_bits),
-        mode,
-    );
+    let adjusted = e
+        .inline_helper()
+        .call(
+            0x0093_7810,
+            &args![
+                f32::from_bits(x87_store32(value)),
+                f32::from_bits(delta_bits),
+                mode
+            ],
+        )
+        .f64();
     let stored = x87_store32(x87_load32(x87_store32(adjusted)));
     e.call(MODIFIER_SET_VALUE, &args![modifier, stored]);
     let value = e.call(MODIFIER_VALUE, &args![modifier]).f64();
@@ -674,7 +680,10 @@ pub fn modifier_list_save_game(e: &mut Engine, this: Ptr<ModifierList>) {
             }
             let item_address = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
             let item = e.mem.u32(item_address);
-            if fn_00937870(e, this, item) {
+            if e.inline_helper()
+                .call(0x0093_7870, &args![this, item])
+                .bool()
+            {
                 count = count.wrapping_add(1);
             }
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
@@ -689,7 +698,7 @@ pub fn modifier_list_save_game(e: &mut Engine, this: Ptr<ModifierList>) {
             let item = e
                 .mem
                 .u32(fast_slots(e, this).wrapping_add((index as u32).wrapping_mul(4)));
-            fn_00937870(e, this, item);
+            e.inline_helper().call(0x0093_7870, &args![this, item]);
             count = count.wrapping_add(1);
             index += 1;
         }

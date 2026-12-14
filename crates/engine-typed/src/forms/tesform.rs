@@ -78,14 +78,11 @@ const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TYPE_TES_FORM: u32 = 0x0118_3028;
 const TYPE_BASE_FORM_COMPONENT: u32 = 0x0118_3040;
 const TYPE_TES_OBJECT_REFR: u32 = 0x0118_41cc;
-const SAVE_LOAD_LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
 /// The form-type table's name pointer of an entry (+4): what `00440e30` answers for a form.
 const FORM_ENUM_NAME: u32 = 4;
 /// The form's name key (JohnnyGuitar NVSE may replace it).
 const FORM_NAME_KEY: u32 = 0x0047_4cb0;
 const STRING_COMPARE: u32 = 0x0040_4dc0;
-const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
-const LIST_APPEND: u32 = 0x0090_5820;
 const LIST_PUSH_FRONT: u32 = 0x005a_e3d0;
 const BUFFER_REALLOC: u32 = 0x0042_f5d0;
 const COPY_MESSAGE: u32 = 0x0101_c930;
@@ -534,7 +531,15 @@ pub fn destroy_registries(e: &mut Engine) {
     ] {
         let object = e.mem.u32(global);
         if object != 0 {
-            e.call(clear, &args![object]);
+            if clear == FORM_LIST_CLEAR {
+                typed_call!(
+                    FAMILY,
+                    0x0086_3db0,
+                    super::component_queries::tessaveloadgame_release(e, Ptr::new(object))
+                );
+            } else {
+                e.call(clear, &args![object]);
+            }
             let object = e.mem.u32(global);
             if object != 0 {
                 e.vcall(object, 0, &args![1u32]);
@@ -972,7 +977,16 @@ pub fn save_numeric_id(e: &mut Engine, _this: u32, first: u32, second: u32) {
 /// `TESForm::LoadNumericID` (Xbox PDB): its two words to `TESSaveLoadGame`'s.
 pub fn load_numeric_id(e: &mut Engine, _this: u32, first: u32, second: u32) {
     let save_load = e.mem.u32(SAVE_LOAD_GAME);
-    e.call(SAVE_LOAD_LOAD_NUMERIC_ID, &args![save_load, first, second]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0085_7aa0,
+        crate::forms::actor_forms::tes_save_load_game_load_numeric_id(
+            e,
+            crate::word_as(save_load),
+            crate::word_as(first),
+            crate::word_as(second)
+        )
+    );
 }
 
 // Typed from 00484d60
@@ -1116,7 +1130,15 @@ pub fn set_file(e: &mut Engine, this: u32, file: u32) {
                 node = list_next(e, node);
             } else if last_master != 0 {
                 with_item(e, current, |e, slot| {
-                    e.call(LIST_REMOVE_ITEM, &args![last_master, slot]);
+                    engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0090_5330,
+                        crate::ai::combat_behavior::remove_list_item_by_pointer(
+                            e,
+                            crate::word_as(last_master),
+                            crate::word_as(slot)
+                        )
+                    );
                 });
                 node = list_next(e, last_master);
             } else {
@@ -1129,7 +1151,15 @@ pub fn set_file(e: &mut Engine, this: u32, file: u32) {
         }
         let first = list_first(this);
         with_item(e, file, |e, slot| {
-            e.call(LIST_APPEND, &args![first, slot]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5820,
+                crate::ai::actor_state::highprocess_update_operator_new(
+                    e,
+                    crate::word_as(first),
+                    crate::word_as(slot)
+                )
+            );
         });
     } else {
         let mut node = list_first(this);
@@ -1146,7 +1176,15 @@ pub fn set_file(e: &mut Engine, this: u32, file: u32) {
         }
         if last != 0 {
             with_item(e, file, |e, slot| {
-                e.call(LIST_APPEND, &args![last, slot]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0090_5820,
+                    crate::ai::actor_state::highprocess_update_operator_new(
+                        e,
+                        crate::word_as(last),
+                        crate::word_as(slot)
+                    )
+                );
             });
         } else {
             let first = list_first(this);
@@ -1638,7 +1676,6 @@ const ZLIB_INIT_ERROR: u32 = 0x0101_c8f4;
 const ZLIB_DEFLATE_ERROR: u32 = 0x0101_c8cc;
 const DEFLATE_INIT: u32 = 0x00b4_6360;
 const DEFLATE: u32 = 0x00b4_6b70;
-const DEFLATE_END: u32 = 0x00b4_7370;
 /// The form components the component data casts a form to (RTTI type descriptors), in the order
 /// the code lists them: uses, value, health, weight, quality, attack damage, attributes, clip
 /// rounds.
@@ -1840,7 +1877,11 @@ pub fn compress_save_buffer(e: &mut Engine) {
         e.call(OPERATOR_DELETE, &args![old_buffer]);
         e.mem.set_u32(SAVE_BUFFER, new_buffer);
         e.mem.set_u32(SAVE_BUFFER_SIZE, total);
-        e.call(DEFLATE_END, &args![stream]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00b4_7370,
+            crate::dispatch::object_callbacks::update_in_order_3(e, crate::word_as(stream))
+        );
         e.call(OPERATOR_DELETE, &args![packed]);
     });
 }

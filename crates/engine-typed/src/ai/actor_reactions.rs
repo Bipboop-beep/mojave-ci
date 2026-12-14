@@ -73,7 +73,6 @@ const GUN_SKILL_VATS: u32 = 0x184;
 /// The callees by address: `PlayerCharacter::IsTargetPerceivedAndHostile`,
 /// `BGSEntryPoint::HandleEntryPoint` (cdecl), `Animation::ReloadTargets`, `Actor::SetLifeState`
 /// and the extra data list (`005d43c0`).
-const IS_TARGET_PERCEIVED_AND_HOSTILE: u32 = 0x0093_dee0;
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
 /// The dialogue package's type.
 const DIALOGUE_PACKAGE: i32 = 0x1c;
@@ -447,8 +446,7 @@ pub fn should_attack_actor(
                 1 => {
                     reaction == 1
                         && (!teammate
-                            || e.call(IS_TARGET_PERCEIVED_AND_HOSTILE, &args![player, target])
-                                .bool())
+                            || engine_core::typed_call!(crate::ai::FAMILY, 0x0093_dee0, crate::ai::actor_state::player_character_is_target_perceived_and_hostile(e, crate::word_as(player), crate::word_as(target))) != 0)
                 }
                 2 => reaction <= 1,
                 3 => true,
@@ -640,7 +638,14 @@ pub fn init_lighting_property(e: &mut Engine, this: Ptr, node: Ptr) {
                     let grandchildren = e.vcall(child, 0xc, &args![]).u32();
                     if grandchildren != 0
                         && child_count(e, grandchildren) != 0
-                        && e.call(0x004b_2960, &args![grandchildren]).u32() != 0
+                        && u32::from(engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            0x004b_2960,
+                            crate::forms::inventory_updates::globalfunc_test_bound_radius(
+                                e,
+                                crate::word_as(grandchildren)
+                            )
+                        )) != 0
                     {
                         property = e.call(0x004b_5710, &args![grandchildren]).u32();
                         if property != 0 {
@@ -687,10 +692,16 @@ pub fn magic_target_slot_5ec(e: &mut Engine, this: Ptr, argument: u32) -> f32 {
 /// The `MagicTarget` thunk (`this` the actor + 0xa4): `ModifierList::GetModifier` (`00937730`)
 /// of the actor's permanent modifiers (`this + 0x2c`), as a float.
 pub fn magic_target_permanent_modifier(e: &mut Engine, this: Ptr, modifier: u8) -> f32 {
-    e.call(
+    let modifiers = this.addr().wrapping_add(0x2c);
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
         0x0093_7730,
-        &args![this.addr().wrapping_add(0x2c), modifier],
-    )
+        crate::ai::process_actions::modifier_list_get_modifier(
+            e,
+            crate::word_as(modifiers),
+            modifier
+        )
+    ))
     .f32()
 }
 

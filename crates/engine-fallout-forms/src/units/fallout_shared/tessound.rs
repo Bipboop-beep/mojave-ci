@@ -274,13 +274,13 @@ pub fn tes_sound_get_pass_through_sound(e: &mut Engine, index: i32) -> u32 {
                     TEXT_WALK
                 }
             };
-            let material = fn_005e2b50(e, index);
+            let material = e.inline_helper().call(0x005e_2b50, &args![index]).u32();
             e.call(
                 SPRINTF_S,
                 &args![name, 0x28u32, FORMAT_BRUSH_MOVE, material, movement],
             );
         } else {
-            let material = fn_005e2b50(e, index);
+            let material = e.inline_helper().call(0x005e_2b50, &args![index]).u32();
             e.call(
                 SPRINTF_S,
                 &args![name, 0x28u32, FORMAT_BRUSH_WALK, material],
@@ -444,7 +444,8 @@ pub fn fn_005e2d90(e: &mut Engine, this: Ptr, form: u32) -> bool {
 /// When saved data is byte-swapped (`00401500`): `005e3020` on the sound data (+0x44).
 fn swap_sound_data(e: &mut Engine, base: u32) {
     if e.call(SWAPS_BYTE_ORDER, &[]).bool() {
-        fn_005e3020(e, Ptr::new(base.wrapping_add(0x44)));
+        e.inline_helper()
+            .call(0x005e_3020, &args![base.wrapping_add(0x44)]);
     }
 }
 

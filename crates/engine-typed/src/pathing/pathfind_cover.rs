@@ -40,10 +40,8 @@ const POINT3_DEFAULT_CONSTRUCTOR: u32 = 0x0068_15c0;
 const COVER_LOCATION_ARRAY_CONSTRUCT: u32 = 0x006d_ae60;
 /// `cdecl (angle)`, `float` in `ST0`: one of the two trigonometric functions of an angle in
 /// radians; `004e44b0` and `004e44d0` apply the same one.
-const ANGLE_SIN: u32 = 0x004e_44d0;
 /// `cdecl (angle)`, `float` in `ST0`: the other one; `004e4470`, `004e4490` and `005b9e80`
 /// apply it.
-const ANGLE_COS: u32 = 0x004e_4490;
 /// `ECX` = request: the address of its `Origin` location (+0x0C).
 const REQUEST_ORIGIN: u32 = 0x0048_d150;
 /// `ECX` = location, stack (out): copies the position (+4) to `out`, returns `out`.
@@ -51,10 +49,6 @@ const LOCATION_COPY_POSITION: u32 = 0x005c_3420;
 /// `ECX` = location: `PathingLocation::ResolveToClosestNavmeshAndTriangle` (Xbox PDB), returns
 /// whether it found one.
 const LOCATION_RESOLVE_CLOSEST: u32 = 0x006d_dc00;
-/// `ECX` = the search `fn_006d34d0` runs: constructor.
-const RANDOM_POINT_SEARCH_CONSTRUCT: u32 = 0x006a_8a80;
-/// `ECX` = the same search: destructor.
-const RANDOM_POINT_SEARCH_DESTRUCT: u32 = 0x006a_8b40;
 /// `ECX` = the same search, stack (request, start, path nodes, goal nodes): builds the node
 /// path.
 const RANDOM_POINT_SEARCH_BUILD_NODE_PATH: u32 = 0x006a_8b60;
@@ -275,13 +269,13 @@ pub fn fn_006d33c0(e: &mut Engine, request: Ptr<PathingRequest>, out: Ptr) {
     // `FMUL` of the callee's `ST0` (a float widened, so the product is exact in an `f64`)
     // times the radius, stored as a float argument: the x87 model's on the main thread, the
     // plain product else, rounded to a float either way.
-    let y_scale = e.call(ANGLE_SIN, &args![angle]).f64();
+    let y_scale = typed_call!(crate::cell_refs::FAMILY, 0x004e_44d0, crate::cell_refs::reference_updates::teswater_query_crt_sin(e, crate::word_as(angle)); registers angle).f64();
     let y = if float_precision() {
         to_float(x87_mul(y_scale, f64::from(radius)))
     } else {
         to_float(y_scale * f64::from(radius))
     };
-    let x_scale = e.call(ANGLE_COS, &args![angle]).f64();
+    let x_scale = typed_call!(crate::cell_refs::FAMILY, 0x004e_4490, crate::cell_refs::reference_updates::teswater_query_crt_cos(e, crate::word_as(angle)); registers angle).f64();
     let x = if float_precision() {
         to_float(x87_mul(x_scale, f64::from(radius)))
     } else {
@@ -389,7 +383,11 @@ pub fn fn_006d34d0(e: &mut Engine, request: Ptr<PathingRequest>, out: Ptr) -> bo
         let start_triangle = e.mem.u16(triangle);
         e.mem.set_u16(start + 4, start_triangle);
         let search = at(-0x212c);
-        e.call(RANDOM_POINT_SEARCH_CONSTRUCT, &args![search]);
+        engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006a_8a80,
+            crate::pathing::path_messages::new_close_point_search(e, crate::word_as(search))
+        );
         let path_nodes = at(-0x8c);
         typed_call!(
             FAMILY,
@@ -415,7 +413,14 @@ pub fn fn_006d34d0(e: &mut Engine, request: Ptr<PathingRequest>, out: Ptr) -> bo
                 0x006a_bc50,
                 super::max_cost::scrap_array_dtor(e, Ptr::new(path_nodes))
             );
-            e.call(RANDOM_POINT_SEARCH_DESTRUCT, &args![search]);
+            engine_core::typed_call!(
+                crate::pathing::FAMILY,
+                0x006a_8b40,
+                crate::pathing::path_messages::destroy_close_point_search(
+                    e,
+                    crate::word_as(search)
+                )
+            );
             typed_call!(
                 crate::extra_data::FAMILY,
                 0x0042_fa40,
@@ -475,7 +480,11 @@ pub fn fn_006d34d0(e: &mut Engine, request: Ptr<PathingRequest>, out: Ptr) -> bo
             0x006a_bc50,
             super::max_cost::scrap_array_dtor(e, Ptr::new(path_nodes))
         );
-        e.call(RANDOM_POINT_SEARCH_DESTRUCT, &args![search]);
+        engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006a_8b40,
+            crate::pathing::path_messages::destroy_close_point_search(e, crate::word_as(search))
+        );
         typed_call!(
             crate::extra_data::FAMILY,
             0x0042_fa40,

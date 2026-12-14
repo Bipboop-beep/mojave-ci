@@ -396,7 +396,7 @@ pub fn hk_class_retrieve_member(
     out_default: Ptr,
     out_member: Ptr,
 ) -> u32 {
-    let total = hk_class_get_num_members(e, this);
+    let total = e.inline_helper().call(0x00d4_6f00, &args![this]).i32();
     let mut rest = index.wrapping_sub(total);
     let mut class = this.addr();
     if class == 0 {
@@ -442,7 +442,10 @@ pub fn hk_class_get_default(e: &mut Engine, this: Ptr, index: i32, writer: Ptr) 
     e.with_stack(8, |e, frame| {
         let default_slot = frame;
         let member_slot = frame.byte_add(4);
-        let failed = hk_class_retrieve_member(e, this, index, default_slot, member_slot);
+        let failed = e
+            .inline_helper()
+            .call(0x00d4_7130, &args![this, index, default_slot, member_slot])
+            .u32();
         if failed != 0 {
             return failed;
         }
@@ -616,7 +619,8 @@ pub fn hk_class_get_signature(e: &mut Engine, this: Ptr, flag: u32) -> u32 {
         let continue_to_parents = flag & 1 == 0;
         let mut class = this;
         while !class.is_null() {
-            hk_class_write_signature(e, class, writer.addr());
+            e.inline_helper()
+                .call(0x00d4_7490, &args![class, writer.addr()]);
             if !continue_to_parents {
                 break;
             }

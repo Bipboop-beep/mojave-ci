@@ -754,8 +754,24 @@ pub fn reload(e: &mut Engine, this: Ptr, weapon: u32, mode: i32, flag: u8) -> bo
         return false;
     }
     let act = e.vcall(actor, 0x1e4, &[]).u32();
-    let changes = e.call(0x004b_f220, &args![actor]).u32();
-    let item = e.call(0x004d_0650, &args![changes, ammo, 0u32]).u32();
+    let changes = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_f220,
+        crate::forms::component_queries::inventory_changes_get_inventory_changes(
+            e,
+            crate::word_as(actor)
+        )
+    );
+    let item = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004d_0650,
+        crate::forms::inventory_stacks::inventory_changes_get_inventory_item(
+            e,
+            crate::word_as(changes),
+            crate::word_as(ammo),
+            0u32
+        )
+    );
     let count = if item != 0 {
         typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, item))
     } else {
@@ -769,7 +785,17 @@ pub fn reload(e: &mut Engine, this: Ptr, weapon: u32, mode: i32, flag: u8) -> bo
         let block = typed_call!(crt::FAMILY, 0x0040_1000, crt::crt_a::operator_new(e, 0xc)).addr();
         change = if block != 0 {
             let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
-            e.call(0x004b_c550, &args![block, form, count]).u32()
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_c550,
+                crate::forms::component_queries::item_change_item_change(
+                    e,
+                    crate::word_as(block),
+                    crate::word_as(form),
+                    crate::word_as(count)
+                )
+            )
+            .addr()
         } else {
             0
         };
@@ -1123,11 +1149,25 @@ pub fn use_ammo(e: &mut Engine, this: Ptr, amount: u32) -> u32 {
                     for which in [1u32, 0] {
                         let player = e.mem.u32(PLAYER);
                         let biped = typed_call!(FAMILY, 0x0095_0b00, super::methods::player_character_get_biped(e, crate::word_as(player), crate::word_as(which)); words player, which);
-                        e.call(0x004a_b5b0, &args![biped]);
+                        typed_call!(
+                            crate::cell_refs::FAMILY,
+                            0x004a_b5b0,
+                            crate::cell_refs::reference_queries::biped_anim_remove_biped_weapon(
+                                e,
+                                crate::word_as(biped)
+                            )
+                        );
                     }
                 } else if e.vcall(actor, 0x1e8, &[]).u32() != 0 {
                     let biped = e.vcall(actor, 0x1e8, &[]).u32();
-                    e.call(0x004a_b5b0, &args![biped]);
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x004a_b5b0,
+                        crate::cell_refs::reference_queries::biped_anim_remove_biped_weapon(
+                            e,
+                            crate::word_as(biped)
+                        )
+                    );
                 }
                 let process = process_of(e, actor);
                 e.vcall(process, 0x160, &args![0u32, 0u32, 0u32]);

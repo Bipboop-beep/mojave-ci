@@ -946,7 +946,7 @@ pub fn tes_object_tree_create_billboard_geom_data(
 /// The pointers, the guard and the 0x104-byte name the game keeps on its
 /// stack are a block here.
 pub fn tes_object_tree_build_distant_3d(e: &mut Engine, this: Ptr, upright: u8) -> u32 {
-    if !fn_0051d250(e, this) {
+    if !e.inline_helper().call(0x0051_d250, &args![this]).bool() {
         return 0;
     }
     e.with_stack(0x118, |e, locals| {
@@ -999,7 +999,7 @@ pub fn tes_object_tree_build_distant_3d(e: &mut Engine, this: Ptr, upright: u8) 
         } else {
             let block = e.call(NI_NEW, &args![0xb4u32]).u32();
             let node = if block != 0 {
-                fn_0051cf00(e, Ptr::new(block)).addr()
+                e.inline_helper().call(0x0051_cf00, &args![block]).u32()
             } else {
                 0
             };
@@ -1145,7 +1145,7 @@ pub fn tes_object_tree_create_distant_3d(
             e.call(SCOPE_GUARD_DESTRUCT, &args![guard]);
             return;
         }
-        if !fn_0051d250(e, this) {
+        if !e.inline_helper().call(0x0051_d250, &args![this]).bool() {
             e.call(SCOPE_GUARD_DESTRUCT, &args![guard]);
             return;
         }
@@ -2207,7 +2207,9 @@ mod save_distant_tests {
         assert_eq!(r.eax, 0);
         e.mem.set_u32(this + 0x8c, 0.25f32.to_bits());
         let (r, log) = run(&mut e, 0x0051_cba0, &args![this, 1u32]);
-        assert_eq!((r.eax, log.len()), (0, 1));
+        // The billboard test (`0051d250`, at `0051cbd7`) is all that runs before it gives up.
+        assert_eq!((r.eax, log.len()), (0, 2));
+        assert_eq!(only(&log, 0x0051_d250).len(), 1);
     }
 
     #[test]

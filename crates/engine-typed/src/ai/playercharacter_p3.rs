@@ -180,8 +180,6 @@ const MESSAGE_DURATION: u32 = 0x0101_62c0;
 
 const PERK_ENTRY_COMPARE: u32 = 0x005e_b550;
 
-const MAP_LOOKUP: u32 = 0x0057_c850;
-
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
 
 const PICKER_SET_BYTE_10: u32 = 0x0063_2d20;
@@ -203,7 +201,16 @@ pub fn fn_00962810(e: &mut Engine, this: Ptr<PlayerCharacter>, form: Ptr) -> u8 
         e.mem.set_u8(found.addr(), 0xff);
         if form.addr() != 0 {
             let key = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form));
-            e.call(MAP_LOOKUP, &args![this.addr() + 0x854, key, found]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_c850,
+                crate::cell_refs::reference_updates::tesobjectrefr_get_slot_2(
+                    e,
+                    crate::word_as(this.addr() + 0x854),
+                    crate::word_as(key),
+                    crate::word_as(found)
+                )
+            );
         }
         e.mem.u8(found.addr())
     })
@@ -269,7 +276,15 @@ pub fn fn_00962880(e: &mut Engine, _this: Ptr<PlayerCharacter>) {
 fn list_remove_item(e: &mut Engine, list: u32, item: u32) {
     e.with_stack(4, |e, cell| {
         e.mem.set_u32(cell.addr(), item);
-        e.call(LIST_REMOVE, &args![list, cell]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5330,
+            crate::ai::combat_behavior::remove_list_item_by_pointer(
+                e,
+                crate::word_as(list),
+                crate::word_as(cell)
+            )
+        );
     });
 }
 
@@ -844,8 +859,7 @@ fn add_gun_wobble(e: &mut Engine, this: Ptr<PlayerCharacter>, frame: u32) {
             let clear = if flagged {
                 let item = e.vcall(process, 0x148, &args![]).u32();
                 e.with_stack(4, |e, out| {
-                    e.call(ITEM_CHANGE_HAS_MOD_EFFECT, &args![item, 0xeu32, out])
-                        .bool()
+                    { let word_0 = item; let word_1 = 0xeu32; let word_2 = out; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_d8d0, crate::forms::component_queries::item_change_has_mod_effect_active(e, crate::word_as(word_0), crate::word_as(word_1), crate::word_as(word_2)); words word_0, word_1, word_2) }
                 })
             } else {
                 true
@@ -1300,10 +1314,6 @@ pub fn fn_00963eb0(e: &mut Engine, this: Ptr<PlayerCharacter>, kind: u32, timer:
 
 const DOUBLE_MINUS_ONE: u32 = 0x0101_a6b0;
 
-const ITEM_CHANGE_HAS_MOD_EFFECT: u32 = 0x004b_d8d0;
-
-const LIST_REMOVE: u32 = 0x0090_5330;
-
 const SETTING_FLOAT_VALUE: u32 = 0x0045_0410;
 
 const VECTOR_SUBTRACT: u32 = 0x0043_9ef0;
@@ -1324,11 +1334,7 @@ const LIST_COUNT: u32 = 0x005a_e380;
 
 const IMAGE_SPACE_DOF_TRIGGER: u32 = 0x0052_a150;
 
-const IMAGE_SPACE_DRB_TRIGGER: u32 = 0x0052_a780;
-
 const IRON_SIGHTS_ACTIVE: u32 = 0x011f_9423;
-
-const ACTOR_MOVER_NEW: u32 = 0x009e_9d00;
 
 const ANIMATION_HOLDER_GET_GROUP: u32 = 0x0043_01b0;
 
@@ -1408,7 +1414,16 @@ pub fn fn_00964190(e: &mut Engine, this: Ptr<PlayerCharacter>) {
     )
     .addr();
     let mover = if block != 0 {
-        e.call(ACTOR_MOVER_NEW, &args![block, this]).u32()
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x009e_9d00,
+            super::combat_groups::actor_mover_construct(
+                e,
+                crate::word_as(block),
+                crate::word_as(this)
+            )
+        )
+        .addr()
     } else {
         0
     };
@@ -2362,13 +2377,24 @@ pub fn player_character_update_image_space_vats(e: &mut Engine, this: Ptr<Player
             let at_cf38c = setting_float(e, VATS_DRB_SETTING_A);
             let at_cec04 = setting_float(e, VATS_DRB_SETTING_B);
             let strength = setting_float(e, VATS_DOF_STRENGTH_SETTING);
-            e.call(
-                IMAGE_SPACE_DRB_TRIGGER,
-                &args![
-                    fade, strength, 0u32, 0.0f32, at_cec04, at_cf38c, 0.0f32, 0.0f32, point, 0.0f32
-                ],
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0052_a780,
+                crate::cell_refs::reference_queries::drb_trigger(
+                    e,
+                    crate::word_as(fade),
+                    crate::word_as(strength),
+                    crate::word_as(0u32),
+                    crate::word_as(0.0f32),
+                    crate::word_as(at_cec04),
+                    crate::word_as(at_cf38c),
+                    crate::word_as(0.0f32),
+                    crate::word_as(0.0f32),
+                    crate::word_as(point),
+                    crate::word_as(0.0f32)
+                )
             )
-            .u32()
+            .addr()
         });
         e.set(this, PlayerCharacter::pVatsDRBInstance, Ptr::new(instance));
         if instance != 0 {
@@ -2686,13 +2712,9 @@ const NODE_GET_POSITION: u32 = 0x0062_bfb0;
 
 const MATRIX_INVERSE: u32 = 0x004b_45b0;
 
-const ARC_TANGENT: u32 = 0x004b_1460;
-
 const ARC_SINE: u32 = 0x004b_5530;
 
 const PROJECTILE_LINE_OF_SIGHT: u32 = 0x009a_6e90;
-
-const MATRIX_READ_COLUMN: u32 = 0x0043_9f50;
 
 const WEAPON_PROJECTILE_COUNT: u32 = 0x0052_5b20;
 
@@ -3285,7 +3307,14 @@ fn aim_offsets_in_frame(
                 pitch_raw = to_float(-reference);
             } else {
                 let ratio = to_float(f64::from(e.mem.f32(vec_d)) / f64::from(direction_y));
-                heading_raw = e.call(ARC_TANGENT, &args![ratio]).f32();
+                heading_raw = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x004b_1460,
+                    crate::forms::inventory_updates::globalfunc_query_crt_arc_tangent(
+                        e,
+                        crate::word_as(ratio)
+                    )
+                );
                 let reference = aim_pitch(e, actor, vec_v);
                 let current = e.mem.f32(pitch_out);
                 pitch_raw = to_float(-reference - f64::from(current));
@@ -3299,7 +3328,14 @@ fn aim_offsets_in_frame(
                 );
             } else {
                 let ratio = to_float(f64::from(e.mem.f32(vec_d)) / f64::from(direction_y));
-                heading_raw = e.call(ARC_TANGENT, &args![ratio]).f32();
+                heading_raw = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x004b_1460,
+                    crate::forms::inventory_updates::globalfunc_query_crt_arc_tangent(
+                        e,
+                        crate::word_as(ratio)
+                    )
+                );
             }
             let z = e.mem.f32(vec_d + 8);
             pitch_raw = -e.call(ARC_SINE, &args![z]).f32();
@@ -3370,9 +3406,15 @@ fn aim_offsets_in_frame(
         if !in_vats_target {
             let column = f.at(0xffff_fef8);
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, column));
-            e.call(
-                MATRIX_READ_COLUMN,
-                &args![WOBBLE_RESULT_MATRIX, 1u32, column],
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_9f50,
+                crate::cell_refs::reference_updates::multibound_matrix_get_axis(
+                    e,
+                    crate::word_as(WOBBLE_RESULT_MATRIX),
+                    1u32,
+                    crate::word_as(column)
+                )
             );
             let angle = typed_call!(crate::forms::FAMILY, 0x004b_13c0, crate::forms::operations::get_z_angle_from_vector(e, crate::word_as(column)); registers column).f64();
             heading_delta = to_float(angle + f64::from(heading_delta));

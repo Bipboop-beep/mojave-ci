@@ -25,10 +25,6 @@ const PLAYER: u32 = 0x011d_ea3c;
 /// RTTI type descriptors `.?AVBaseProcess@@` and `.?AVHighProcess@@`.
 const TYPE_BASE_PROCESS: u32 = 0x0118_a6b8;
 const TYPE_HIGH_PROCESS: u32 = 0x0118_a6d4;
-/// `HighProcess::FadeOut` (`008fe960`, `thiscall`, `RET 0xC`).
-const HIGH_PROCESS_FADE_OUT: u32 = 0x008f_e960;
-/// `HighProcess::FadeIn` (`008fe8f0`, `thiscall`, `RET 8`).
-const HIGH_PROCESS_FADE_IN: u32 = 0x008f_e8f0;
 /// `0.0` (`double`, `01012060`), the comparison constant.
 const ZERO: u32 = 0x0101_2060;
 /// The `float` the player's slot +0x384 receives when fading out (`0107a214`).
@@ -140,7 +136,17 @@ pub fn invisibility_effect_start(e: &mut Engine, this: Ptr) {
         } else {
             let high = high_process(e, actor);
             if high != 0 && e.vcall(high, 0x610, &[]).u32() != 4 {
-                e.call(HIGH_PROCESS_FADE_OUT, &args![high, actor, 0u32, 0u32]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x008f_e960,
+                    crate::ai::process_actions::high_process_fade_out(
+                        e,
+                        crate::word_as(high),
+                        crate::word_as(actor),
+                        0u32,
+                        0u8
+                    )
+                );
             }
         }
     }
@@ -168,7 +174,16 @@ pub fn invisibility_effect_finish(e: &mut Engine, this: Ptr) {
     } else {
         let high = high_process(e, actor);
         if high != 0 && e.vcall(high, 0x610, &[]).u32() != 4 {
-            e.call(HIGH_PROCESS_FADE_IN, &args![high, actor, 0u32]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x008f_e8f0,
+                crate::ai::process_actions::high_process_fade_in(
+                    e,
+                    crate::word_as(high),
+                    crate::word_as(actor),
+                    0u8
+                )
+            );
         }
     }
     let fade = 0.0f32;

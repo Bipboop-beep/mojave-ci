@@ -14,6 +14,9 @@
 
 use engine as _;
 
+#[path = "typed_dispatch/ni_allocator.rs"]
+mod ni_allocator;
+
 #[path = "typed_geometry/dismember.rs"]
 mod dismember;
 #[path = "typed_geometry/nimain.rs"]
@@ -1260,6 +1263,7 @@ fn replace() {
         ]
     })
     .goes_by_address(&[0x00aa_1460])
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -1505,6 +1509,7 @@ fn lifecycle_globals(e: &mut Engine) {
     set(e, SINK, SINK + 0x10);
     // A new block's first 4 KB hold a pattern, as the exe's memory is not cleared: a write the code
     // should make but misses (or makes at the wrong place) shows.
+    ni_allocator::install(e);
     e.register(0x00aa_3e40, |e, a| {
         let bytes = a[1].clamp(4, 0x40_0000);
         let block = e.mem.alloc(bytes);
@@ -1522,7 +1527,7 @@ fn lifecycle_globals(e: &mut Engine) {
         0x00a8_9af0,
         0x00eb_5410,
         0x00a5_d3d0,
-        0x00aa_10f0,
+        ni_allocator::FREE,
         0x00aa_1460,
     ] {
         e.register(addr, |e, a| {
@@ -1945,6 +1950,7 @@ fn destruct() {
             vec![data]
         })
         .goes_by_address(&[0x00aa_1460])
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }

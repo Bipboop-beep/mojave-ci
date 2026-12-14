@@ -377,7 +377,15 @@ pub fn build_tree_single_threaded(e: &mut Engine, this: Ptr, tree_slot: Ptr, col
                 crate::word_as(mediator)
             )
         );
-        e.call(0x00d9_76d0, &engine_core::args![cinfo]).ptr::<()>();
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d9_76d0,
+            crate::havok::data_containers::hk_kd_tree_cinfo_hk_kd_tree_cinfo(
+                e,
+                crate::word_as(cinfo)
+            )
+        ))
+        .ptr::<()>();
         let world = e.mem.u32(this + FIELD_1C);
         let broad_phase = e.mem.u32(world + FIELD_58);
         e.vcall(
@@ -946,9 +954,14 @@ pub fn hk_cpu_split_simulation_island_job(
     let job = job.addr();
     let first = e.mem.u32(job + FIELD_14);
     let island = e.mem.u32(job + FIELD_18);
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00d9_42f0,
-        &engine_core::args![first, island.wrapping_add(STEP)],
+        crate::havok::data_containers::hk_cpu_split_simulation_island_job_update_island_call(
+            e,
+            crate::word_as(first),
+            crate::word_as(island.wrapping_add(STEP))
+        )
     );
     super::sdk::monitor_record(e, PROFILE_END);
     typed_call!(
@@ -1530,7 +1543,15 @@ pub fn step_vehicles_synchronously(
         crate::havok::agents::memory_router(e)
     );
     let allocator = e.mem.u32(router + FIELD_10);
-    e.call(0x00c8_5660, &engine_core::args![allocator, semaphore]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_5660,
+        crate::havok::world_shapes::hk_memory_router_aligned_free(
+            e,
+            crate::word_as(allocator),
+            crate::word_as(semaphore)
+        )
+    );
     e.vcall(
         this.addr(),
         SLOT_6,
@@ -1698,7 +1719,15 @@ pub fn copy_constraint_atoms_hinge(e: &mut Engine, source: Ptr) -> Ptr {
     const ATOMS: u32 = 0x10;
     const BYTES: u32 = 0x9c;
     clone_atoms(e, source, SIZE, ATOMS, BYTES, |e, block| {
-        e.call(0x00cb_e7b0, &args![block]).ptr::<()>()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cb_e7b0,
+            crate::havok::inertia_vectors::hkp_hinge_constraint_data_construct(
+                e,
+                crate::word_as(block)
+            )
+        ))
+        .ptr::<()>()
     })
 }
 
@@ -1708,7 +1737,15 @@ pub fn copy_constraint_atoms_limited_hinge(e: &mut Engine, source: Ptr) -> Ptr {
     const ATOMS: u32 = 0x10;
     const BYTES: u32 = 0xcc;
     clone_atoms(e, source, SIZE, ATOMS, BYTES, |e, block| {
-        e.call(0x00cb_9090, &args![block]).ptr::<()>()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cb_9090,
+            crate::havok::inertia_vectors::hkp_limited_hinge_constraint_data_construct(
+                e,
+                crate::word_as(block)
+            )
+        ))
+        .ptr::<()>()
     })
 }
 
@@ -1718,7 +1755,12 @@ pub fn copy_constraint_atoms_point_to_path(e: &mut Engine, source: Ptr) -> Ptr {
     const ATOMS: u32 = 0xc;
     const BYTES: u32 = 0xc;
     clone_atoms(e, source, SIZE, ATOMS, BYTES, |e, block| {
-        e.call(0x00de_e750, &args![block]).ptr::<()>()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00de_e750,
+            crate::havok::geometry_vectors::point_to_path_construct(e, crate::word_as(block))
+        ))
+        .ptr::<()>()
     })
 }
 
@@ -1728,7 +1770,12 @@ pub fn copy_constraint_atoms_prismatic(e: &mut Engine, source: Ptr) -> Ptr {
     const ATOMS: u32 = 0x10;
     const BYTES: u32 = 0xc0;
     clone_atoms(e, source, SIZE, ATOMS, BYTES, |e, block| {
-        e.call(0x00d4_fe80, &args![block]).ptr::<()>()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d4_fe80,
+            crate::havok::geometry_vectors::prismatic_constructor(e, crate::word_as(block))
+        ))
+        .ptr::<()>()
     })
 }
 
@@ -1753,7 +1800,15 @@ pub fn copy_constraint_atoms_stiff_spring(e: &mut Engine, source: Ptr) -> Ptr {
     const ATOMS: u32 = 0x10;
     const BYTES: u32 = 0x38;
     clone_atoms(e, source, SIZE, ATOMS, BYTES, |e, block| {
-        e.call(0x00d4_f0f0, &args![block]).ptr::<()>()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d4_f0f0,
+            crate::havok::collision_agents::hkp_stiff_spring_constraint_data_construct(
+                e,
+                crate::word_as(block)
+            )
+        ))
+        .ptr::<()>()
     })
 }
 
@@ -1763,7 +1818,15 @@ pub fn copy_constraint_atoms_wheel(e: &mut Engine, source: Ptr) -> Ptr {
     const ATOMS: u32 = 0x10;
     const BYTES: u32 = 0x124;
     clone_atoms(e, source, SIZE, ATOMS, BYTES, |e, block| {
-        e.call(0x00d4_edc0, &args![block]).ptr::<()>()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d4_edc0,
+            crate::havok::geometry_vectors::hkp_wheel_constraint_data_constructor(
+                e,
+                crate::word_as(block)
+            )
+        ))
+        .ptr::<()>()
     })
 }
 
@@ -1773,9 +1836,13 @@ pub fn copy_constraint_atoms_dual_transform(e: &mut Engine, source: Ptr) -> Ptr 
     const ATOMS: u32 = 0x10;
     const BYTES: u32 = 0x94;
     clone_atoms(e, source, SIZE, ATOMS, BYTES, |e, block| {
-        e.inline_helper()
-            .call(0x00d8_4bd0, &args![block])
-            .ptr::<()>()
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d8_4bd0,
+            crate::havok::allocator_tables::hkpconstraintdatacloningutil_construct(
+                e,
+                crate::word_as(block)
+            ); inline)
     })
 }
 
@@ -1785,7 +1852,15 @@ pub fn copy_constraint_atoms_short_block(e: &mut Engine, source: Ptr) -> Ptr {
     const ATOMS: u32 = 0x10;
     const BYTES: u32 = 0x70;
     clone_atoms(e, source, SIZE, ATOMS, BYTES, |e, block| {
-        e.call(0x00de_efd0, &args![block]).ptr::<()>()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00de_efd0,
+            crate::havok::data_containers::hkp_pulley_constraint_data_construct(
+                e,
+                crate::word_as(block)
+            )
+        ))
+        .ptr::<()>()
     })
 }
 
@@ -1795,7 +1870,15 @@ pub fn copy_constraint_atoms_hinge_limits(e: &mut Engine, source: Ptr) -> Ptr {
     const ATOMS: u32 = 0x10;
     const BYTES: u32 = 0x84;
     clone_atoms(e, source, SIZE, ATOMS, BYTES, |e, block| {
-        e.call(0x00d5_2fc0, &args![block]).ptr::<()>()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d5_2fc0,
+            crate::havok::collision_agents::hkp_hinge_limits_data_construct(
+                e,
+                crate::word_as(block)
+            )
+        ))
+        .ptr::<()>()
     })
 }
 

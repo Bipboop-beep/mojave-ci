@@ -196,7 +196,11 @@ pub fn set_heading(e: &mut Engine, this: Ptr, angle: f32) {
         }
     }
     #[allow(clippy::cast_possible_truncation)]
-    let mut heading = e.call(0x004b_1480, &args![quiet(angle)]).f64() as f32;
+    let mut heading = f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_1480,
+        crate::forms::inventory_updates::clamp_angle(e, crate::word_as(quiet(angle)))
+    )) as f32;
     if is_actor(e, object) && e.mem.u8(object.wrapping_add(TURRET_BEHAVIOR)) != 0 {
         // The translation's double steps, each stored as a float.
         #[allow(clippy::cast_possible_truncation)]
@@ -365,9 +369,23 @@ pub fn actor_move(e: &mut Engine, this: Ptr, delta: f32, movement: u32, flags: u
     let mut hurt = true;
     if !e.vcall(actor, 0x360, &[]).bool()
         && e.vcall(actor, 0x218, &[]).bool()
-        && e.call(0x0057_5d70, &args![this]).u32() != 0
+        && engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5d70,
+            crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                e,
+                crate::word_as(this)
+            )
+        ) != 0
     {
-        let world = e.call(0x0057_5d70, &args![this]).u32();
+        let world = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5d70,
+            crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                e,
+                crate::word_as(this)
+            )
+        );
         hurt = typed_call!(
             crate::cell_refs::FAMILY,
             0x0058_6320,
@@ -771,7 +789,11 @@ pub fn heading(e: &mut Engine, this: Ptr, skip_adjust: u8) -> f32 {
     // and the x87's choice of a NaN (a signalling NaN in memory loses to the quiet heading).
     let second = x87_m32(e.mem.u32(actor.wrapping_add(0x28)));
     let sum = f32::from_bits(x87_store32(x87_add(f64::from(heading), second)));
-    e.call(0x004b_1480, &args![sum]).f32()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_1480,
+        crate::forms::inventory_updates::clamp_angle(e, crate::word_as(sum))
+    )
 }
 
 // Typed from 008d4a80
@@ -919,10 +941,28 @@ pub fn is_in_faction(e: &mut Engine, this: Ptr, faction: u32) -> bool {
     if changes == 0 {
         return in_base;
     }
-    if in_base && !e.call(0x0043_7080, &args![changes, faction]).bool() {
+    if in_base
+        && !typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_7080,
+            crate::cell_refs::reference_updates::extra_faction_changes_get_is_expelled(
+                e,
+                crate::word_as(changes),
+                crate::word_as(faction)
+            )
+        )
+    {
         return true;
     }
-    e.call(0x0043_7010, &args![changes, faction]).bool()
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_7010,
+        crate::cell_refs::reference_updates::extra_faction_changes_get_is_in_faction(
+            e,
+            crate::word_as(changes),
+            crate::word_as(faction)
+        )
+    )
 }
 
 /// Whether the player sleeps or rests ([`is_sleeping_or_resting`] as a typed call).

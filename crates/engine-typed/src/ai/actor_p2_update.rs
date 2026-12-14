@@ -119,9 +119,6 @@ const ACTOR_SET_MOVE_MODE: u32 = 0x008b_39f0;
 const TRIGGER_FOLLOWER_BARK: u32 = 0x008d_5cb0;
 const PLAYER_UPDATE_0X952290: u32 = 0x0095_2290;
 const SET_VELOCITY_MODIFIER: u32 = 0x00c6_d4d0;
-const GET_RELEVANT_WATER_HEIGHT: u32 = 0x0057_b0a0;
-const SWIM_BREATH_TIME: u32 = 0x0064_8a10;
-const DAMAGE_RATE: u32 = 0x0064_8a50;
 const ANIMATION_FIELD_0X70F490: u32 = 0x0070_f490;
 const WEAPON_TYPE_0X51F5F0: u32 = 0x0051_f5f0;
 const WEAPON_SOUND_ITEM: u32 = 0x004e_75d0;
@@ -1126,7 +1123,14 @@ fn swim_and_water(e: &mut Engine, f: &Frame) {
         0x00ec_62c0,
         crt::math::ftol2_sse(e, endurance)
     ));
-    let breath_time = x87_store32(e.call(SWIM_BREATH_TIME, &args![ticks]).f64());
+    let breath_time = x87_store32(f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_8a10,
+        crate::forms::entry_conditions::game_play_formulas_swim_breath_time(
+            e,
+            crate::word_as(ticks)
+        )
+    )));
     let was_in_water = e.mem.u8(actor.wrapping_add(IN_WATER)) != 0;
     let just_entered = !was_in_water && in_water;
     e.mem
@@ -1177,7 +1181,14 @@ fn drowning_step(e: &mut Engine, f: &Frame, breath_time: u32) {
         if e.vcall(actor, SLOT_FLAG_360, &[]).bool() {
             let owner = actor.wrapping_add(VALUE_OWNER);
             let value = e.vcall(owner, 0, &args![0x10u32]).u32();
-            let rate = e.call(DAMAGE_RATE, &args![value]).f64();
+            let rate = f64::from(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0064_8a50,
+                crate::forms::entry_conditions::gameplayformulas_query_record(
+                    e,
+                    crate::word_as(value)
+                )
+            ));
             let step = frame_step(e);
             let damage = x87_store32(x87_mul(step, rate));
             e.vcall(
@@ -1239,7 +1250,7 @@ fn drowning_step(e: &mut Engine, f: &Frame, breath_time: u32) {
             0x0088_5d90,
             actor_p2_speed::speed_647f50(e, Ptr::new(actor))
         )));
-        let water = e.call(GET_RELEVANT_WATER_HEIGHT, &args![actor]).f64();
+        let water = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_b0a0, crate::cell_refs::reference_streams::tes_object_refr_get_relevant_water_height(e, crate::word_as(actor)); registers actor).f64();
         let position = e.vcall(actor, SLOT_POSITION, &[]).u32();
         let height = e.mem.u32(position.wrapping_add(8));
         // `FLD` of the height, `FSUBR double` of the water, stored; `FDIV dword` of the speed,
@@ -1485,7 +1496,7 @@ fn creature_mode(e: &mut Engine, f: &Frame, in_water: bool, wading: bool) {
         let value = indexed_float(e, controller.wrapping_add(0x4f0), 2);
         // `FCOMP` with 1.0, `TEST AH, 5`, `JP`: only below (no NaN).
         if x87_load32(value) < double_at(e, ONE) {
-            let water = e.call(GET_RELEVANT_WATER_HEIGHT, &args![actor]).f64();
+            let water = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_b0a0, crate::cell_refs::reference_streams::tes_object_refr_get_relevant_water_height(e, crate::word_as(actor)); registers actor).f64();
             if water == double_at(e, WATER_HEIGHT_UNSET) {
                 store_water_height(e, actor);
             }
@@ -1708,7 +1719,14 @@ fn splash_sound_and_effects(e: &mut Engine, f: &Frame) {
 /// z), turned by a random angle, with the splash settings' rate and count.
 fn splash_particles(e: &mut Engine, f: &Frame, at: [u32; 3]) {
     let actor = f.this.addr();
-    let water = e.call(GET_RELEVANT_WATER_HEIGHT, &args![actor]).f32();
+    let water = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_b0a0,
+        crate::cell_refs::reference_streams::tes_object_refr_get_relevant_water_height(
+            e,
+            crate::word_as(actor)
+        )
+    );
     let at_water = [at[0], at[1], water.to_bits()];
     let matrix_words = e.with_stack(0x24, |e, matrix| {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, matrix));

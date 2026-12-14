@@ -7,6 +7,8 @@
 //! Havok threads' control words. Callees outside the family are doubled; a callee that is a
 //! family member runs for real, as it does in play, so its own callees are doubled too.
 
+#[path = "typed_havok/can_share.rs"]
+mod can_share;
 #[path = "typed_havok/cloning.rs"]
 mod cloning;
 #[path = "typed_havok/serializable.rs"]
@@ -123,7 +125,7 @@ mod convex_shape {
             e.map(COUNT, 4);
             e.set_global(COUNT, 4u32);
             e.map(0x0126_8000, 0x1000);
-            e.register(0x00c8_77b0, |_, _| Ret::default());
+            crate::serializable::destructor_calls(e);
             vec![e.mem.alloc(0x20)]
         })
         .run()
@@ -302,7 +304,7 @@ mod convex_sweep_shape {
             e.map(COUNT_CONVEX, 4);
             e.set_global(COUNT_CONVEX, 4u32);
             e.map(0x0126_8000, 0x1000);
-            e.register(0x00c8_77b0, |_, _| Ret::default());
+            crate::serializable::destructor_calls(e);
             vec![e.mem.alloc(0x20)]
         })
         .run()
@@ -448,7 +450,7 @@ mod convex_sweep_shape {
             e.map(COUNT_CONVEX, 4);
             e.set_global(COUNT_CONVEX, 4u32);
             e.map(0x0126_8000, 0x1000);
-            e.register(0x00c8_77b0, |_, _| Ret::default());
+            crate::serializable::destructor_calls(e);
             e.register(SIZED_DELETE, nothing);
             vec![e.mem.alloc(0x20), c.word(0)]
         })
@@ -589,7 +591,7 @@ mod cylinder_shape {
             e.map(0x0126_8250, 4);
             e.set_global(0x0126_8250, 4u32);
             e.map(0x0126_8000, 0x1000);
-            e.register(0x00c8_77b0, |_, _| Ret::default());
+            crate::serializable::destructor_calls(e);
             vec![e.mem.alloc(0x20)]
         })
         .run()
@@ -630,7 +632,7 @@ mod cylinder_shape {
             e.map(0x0126_8250, 4);
             e.set_global(0x0126_8250, 4u32);
             e.map(0x0126_8000, 0x1000);
-            e.register(0x00c8_77b0, |_, _| Ret::default());
+            crate::serializable::destructor_calls(e);
             e.register(SIZED_DELETE, nothing);
             vec![e.mem.alloc(0x20), c.word(0)]
         })
@@ -978,7 +980,6 @@ mod convex_list_shape {
     const POOL_RELEASE: u32 = 0x00aa_4060;
     const CLONE_LOCK: u32 = 0x00c8_76f0;
     const CLONE_UNLOCK: u32 = 0x00c8_7700;
-    const SHAPE_CAN_SHARE: u32 = 0x00c8_4ec0;
     const SHAPE_LINK_OBJECT: u32 = 0x00c8_4cc0;
     const SHAPE_SAVE_BINARY: u32 = 0x00c8_4d50;
     const SHAPE_LOAD_BINARY: u32 = 0x00c8_4d00;
@@ -1163,7 +1164,7 @@ mod convex_list_shape {
             e.map(COUNT_CONVEX, 4);
             e.set_global(COUNT_CONVEX, 4u32);
             e.map(0x0126_8000, 0x1000);
-            e.register(0x00c8_77b0, |_, _| Ret::default());
+            crate::serializable::destructor_calls(e);
             vec![e.mem.alloc(0x20)]
         })
         .run()
@@ -1267,7 +1268,7 @@ mod convex_list_shape {
             e.map(COUNT_CONVEX, 4);
             e.set_global(COUNT_CONVEX, 4u32);
             e.map(0x0126_8000, 0x1000);
-            e.register(0x00c8_77b0, |_, _| Ret::default());
+            crate::serializable::destructor_calls(e);
             e.register(SIZED_DELETE, nothing);
             vec![e.mem.alloc(0x20), c.word(0)]
         })
@@ -1372,12 +1373,13 @@ mod convex_list_shape {
             list::bhk_convex_list_shape_can_share(Ptr, u32) -> u8
         ))
         .hk()
-        .inputs(&[Input::Of(&[0, 1, 2]), Input::Word])
+        // 0: the base agrees, the children refuse; 1: both agree; 2: the base refuses.
+        .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
             let (this, _, _) = shape(e, 2);
-            e.register(SHAPE_CAN_SHARE, |_, a| answer(a[1]));
-            e.mem.set_u32(0x0900_2100, u32::from(c.word(0) != 0));
-            vec![this, c.word(1)]
+            e.mem.set_u32(0x0900_2100, u32::from(c.word(0) == 1));
+            let other = crate::can_share::other(e, c.word(0) != 2);
+            vec![this, other]
         })
         .run()
         .assert_same();
@@ -1774,7 +1776,6 @@ mod convex_transform_shape {
     const POOL_ALLOCATE: u32 = 0x00aa_3e40;
     const CLONE_LOCK: u32 = 0x00c8_76f0;
     const CLONE_UNLOCK: u32 = 0x00c8_7700;
-    const SHAPE_CAN_SHARE: u32 = 0x00c8_4ec0;
     const SHAPE_LINK_OBJECT: u32 = 0x00c8_4cc0;
     const SHAPE_LOAD_BINARY: u32 = 0x00c8_4d00;
     const SHAPE_SAVE_BINARY: u32 = 0x00c8_4d50;
@@ -1784,7 +1785,7 @@ mod convex_transform_shape {
     const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
     const MATRIX_TO_ROTATION: u32 = 0x0062_4b10;
     const COPY_POINT: u32 = 0x0045_8620;
-    const HK_TRANSFORM_CONSTRUCT: u32 = 0x00d5_d7a0;
+    const ADD_REFERENCE: u32 = 0x00c9_0510;
     const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
     const NODE_CONSTRUCT: u32 = 0x00a5_ecb0;
     const FIXED_STRING_CREATE: u32 = 0x00a5_b690;
@@ -1891,7 +1892,7 @@ mod convex_transform_shape {
             e.map(COUNT_CONVEX, 4);
             e.set_global(COUNT_CONVEX, 4u32);
             e.map(0x0126_8000, 0x1000);
-            e.register(0x00c8_77b0, |_, _| Ret::default());
+            crate::serializable::destructor_calls(e);
             vec![e.mem.alloc(0x20)]
         })
         .run()
@@ -2105,15 +2106,16 @@ mod convex_transform_shape {
             tf::bhk_convex_transform_shape_can_share(Ptr, u32) -> u8
         ))
         .hk()
+        // 0: the base refuses; 1: the base agrees, the child refuses; 2: both agree.
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, c| {
-            e.register(SHAPE_CAN_SHARE, |_, a| answer(a[1]));
             let child = object_with_slots(e, 0x40, &[(0xd0, 0x0900_0170)]);
             e.register(0x0900_0170, |e, _| answer(e.mem.u32(0x0900_2101)));
             e.map(0x0900_2101, 4);
-            e.mem.set_u32(0x0900_2101, c.word(0));
+            e.mem.set_u32(0x0900_2101, c.word(0).saturating_sub(1));
             let (this, _, _) = transform_shape(e, child);
-            vec![this, c.word(0) % 2]
+            let other = crate::can_share::other(e, c.word(0) != 0);
+            vec![this, other]
         })
         .run()
         .assert_same();
@@ -2190,13 +2192,16 @@ mod convex_transform_shape {
             e.mem.set_u32(router + 0x10, allocator);
             route_memory(e, router);
             e.register(0x0900_0200, |e, a| answer(e.mem.alloc(a[1])));
-            e.register(HK_TRANSFORM_CONSTRUCT, |_, a| answer(a[0]));
+            e.register(ADD_REFERENCE, nothing);
             e.register(REMOVE_REFERENCE, nothing);
             let child = e.mem.alloc(0x40);
             e.mem.set_u32(child + 0x10, 0x23);
             let (this, _, _) = transform_shape(e, child);
             let cinfo = e.mem.alloc(0x60);
-            e.mem.set_u32(cinfo + 8, 0xc41d);
+            const CHILD_RADIUS: u32 = 0x10;
+            let hk_child = e.mem.alloc(0x20);
+            e.mem.set_f32(hk_child + CHILD_RADIUS, 0.05);
+            e.mem.set_u32(cinfo + 8, hk_child);
             vec![this, cinfo]
         })
         .run()
@@ -2352,7 +2357,7 @@ mod convex_transform_shape {
             e.map(COUNT_CONVEX, 4);
             e.set_global(COUNT_CONVEX, 4u32);
             e.map(0x0126_8000, 0x1000);
-            e.register(0x00c8_77b0, |_, _| Ret::default());
+            crate::serializable::destructor_calls(e);
             e.register(SIZED_DELETE, nothing);
             vec![e.mem.alloc(0x20), c.word(0)]
         })
@@ -2378,7 +2383,57 @@ mod convex_vertices_shape {
     const HK_VERTICES_CONSTRUCT: u32 = 0x00d5_9bd0;
     const GET_ORIGINAL_VERTICES: u32 = 0x00d5_9200;
 
-    const CREATE_CONVEX_GEOMETRY: u32 = 0x00d5_a5e0;
+    const BUILD_CONFIG_PAGE: u32 = 0x0106_e000;
+    const BUILD_CONFIG_DEFAULT_FLOAT: u32 = 0x0106_ea1c;
+    /// The import the hull implementation's constructor (`00d7f6a0`) counts its instances with,
+    /// and the page of the count (`0126914c`).
+    const INTERLOCKED_EXCHANGE_ADD: u32 = 0x00fd_f1ec;
+    const IMPLEMENTATION_COUNTER_PAGE: u32 = 0x0126_9000;
+    /// The `.rdata` words the hull build reads, as the exe holds them: among them the hull's vtable
+    /// (`00d76cac`) and its implementation's (+0x10, `00d7f6a9`).
+    const HULL_BUILD_WORDS: &[(u32, &[u32])] = &[
+        (
+            0x0101_1d78,
+            &[0x0000_0000, 0x0000_0000, 0x5453_414d, 0x4946_5245],
+        ),
+        (
+            0x0101_2068,
+            &[0x3f80_0000, 0x0000_0000, 0x0000_0000, 0x3ff0_0000],
+        ),
+        (
+            0x0101_6248,
+            &[0x3f00_0000, 0x7665_4c66, 0x6465_6c65, 0x6f74_6341],
+        ),
+        (
+            0x0101_dae8,
+            &[0x8000_0000, 0x3ee4_f8b5, 0x4d49_4e41, 0x4f49_5441],
+        ),
+        (
+            0x0102_295c,
+            &[0xbf00_0000, 0x3f80_0054, 0x0000_0000, 0x5f5c_3a44],
+        ),
+        (
+            0x0104_da48,
+            &[0x7f7f_ffee, 0x3400_0000, 0x6d61_4366, 0x4361_7265],
+        ),
+        (
+            0x0104_e148,
+            &[0xff7f_ffee, 0x0111_26e4, 0x0062_9a50, 0x006c_6a60],
+        ),
+        (
+            0x010c_7170,
+            &[0x3f80_0000, 0x3f80_0000, 0x3f80_0000, 0x3f80_0000],
+        ),
+        (
+            0x010d_36cc,
+            &[0x00d7_d1c0, 0x00c9_0350, 0x00c9_0360, 0x00d7_c950],
+        ),
+        (0x010d_36e0, &[0x00d7_f060, 0x00c9_0350, 0x00c9_0360]),
+        (
+            0x0126_7e30,
+            &[0x0000_0000, 0x0000_0000, 0x0000_0000, 0x0000_0000],
+        ),
+    ];
     const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
     const VIEWER_STRING: u32 = 0x00a7_d330;
     const VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
@@ -2404,7 +2459,12 @@ mod convex_vertices_shape {
         let allocator = object_with_slots(
             e,
             0x40,
-            &[(4, 0x0900_0200), (0xc, 0x0900_0202), (0x10, 0x0900_0201)],
+            &[
+                (4, 0x0900_0200),
+                (8, 0x0900_0201),
+                (0xc, 0x0900_0202),
+                (0x10, 0x0900_0201),
+            ],
         );
         e.register(0x0900_0200, |e, a| answer(e.mem.alloc(a[1])));
         e.register(0x0900_0202, |e, a| {
@@ -2499,7 +2559,7 @@ mod convex_vertices_shape {
             e.map(COUNT_CONVEX, 4);
             e.set_global(COUNT_CONVEX, 4u32);
             e.map(0x0126_8000, 0x1000);
-            e.register(0x00c8_77b0, |_, _| Ret::default());
+            crate::serializable::destructor_calls(e);
             vec![e.mem.alloc(0x20)]
         })
         .run()
@@ -2913,13 +2973,37 @@ mod convex_vertices_shape {
             cv::bhk_convex_vertices_shape_build_display_geometry(Ptr, u32, u32)
         ))
         .hk()
-        .inputs(&[Input::Of(&[0]), Input::Word, Input::Word])
+        // The hull build's sort (`00d7af90`) and vertex pool growth (`00d7c2a0`), which its
+        // translation calls as Rust.
+        .translation_calls_plainly(&[0x00d7_af90, 0x00d7_c2a0])
+        .goes_by_address(&[0x00a2_9680, 0x00ec_62c0])
+        .inputs(&[Input::Of(&[0, 2]), Input::Word, Input::Word])
         .setup(|e, c| {
             let word = scope_word(e);
             e.mem.set_u32(word, 0x77);
             install_allocator(e);
-            e.register(CREATE_CONVEX_GEOMETRY, nothing);
-            let (this, _) = vertices_shape(e);
+            // 00d5a5e0 runs: the build config loads its default float (00d74d40 fld [0106ea1c]),
+            // and the hull build answers -1 for no vertices, which skips the geometry, or a vertex
+            // count for two (00d5a606, 00d5a61b).
+            e.map(BUILD_CONFIG_PAGE, 0x1000);
+            e.set_global(BUILD_CONFIG_DEFAULT_FLOAT, 0x3f7f_f972u32);
+            e.map(IMPLEMENTATION_COUNTER_PAGE, 0x1000);
+            for &(at, words) in HULL_BUILD_WORDS {
+                e.map(at & !0xfff, 0x1000);
+                for (word_at, word) in (at..).step_by(4).zip(words) {
+                    e.mem.set_u32(word_at, *word);
+                }
+            }
+            e.register(INTERLOCKED_EXCHANGE_ADD, |e, a| {
+                let old = e.mem.u32(a[0]);
+                e.mem.set_u32(a[0], old.wrapping_add(a[1]));
+                answer(old)
+            });
+            let (this, havok) = vertices_shape(e);
+            // The Havok shape's vertex count (its slot 0x2c), kept in a word of its own.
+            const VERTEX_COUNT: u32 = 0x80;
+            e.mem.set_u32(havok + VERTEX_COUNT, c.word(0));
+            e.register(SLOT_2C, |e, a| answer(e.mem.u32(a[0] + VERTEX_COUNT)));
             vec![this, c.word(1), c.word(2)]
         })
         .run()
@@ -2977,7 +3061,7 @@ mod convex_vertices_shape {
             e.map(COUNT_CONVEX, 4);
             e.set_global(COUNT_CONVEX, 4u32);
             e.map(0x0126_8000, 0x1000);
-            e.register(0x00c8_77b0, |_, _| Ret::default());
+            crate::serializable::destructor_calls(e);
             e.register(SIZED_DELETE, nothing);
             vec![e.mem.alloc(0x20), c.word(0)]
         })

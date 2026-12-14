@@ -887,6 +887,7 @@ fn bsaudiomanager_00ad93f0() {
         }
         vec![this.addr()]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }

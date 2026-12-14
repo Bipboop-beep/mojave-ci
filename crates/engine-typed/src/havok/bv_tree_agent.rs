@@ -22,7 +22,6 @@ const LABEL_BV_TREE: u32 = 0x010c_ea04;
 const LABEL_QUERY_TREE: u32 = 0x010c_e7e0;
 const LABEL_NARROW_PHASE: u32 = 0x010c_e9f4;
 const LABEL_END: u32 = 0x0107_6f38;
-const MEM_MOVE: u32 = 0x00d2_cc70;
 const STATISTICS_ALLOCATED_SIZE: u32 = 0x00d0_6f80;
 /// The byte that turns on the cached box of the agent and the byte that selects the linear
 /// key merge over the sorted one.
@@ -307,9 +306,15 @@ fn insert_missing_agents(
                 );
             }
             let source = e.mem.u32(this + 0xc).wrapping_add(index.wrapping_mul(12));
-            e.call(
-                MEM_MOVE,
-                &args![source.wrapping_add(12), source, moved.wrapping_mul(12)],
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00d2_cc70,
+                crate::havok::collision_agents::hk_mem_util_mem_move(
+                    e,
+                    crate::word_as(source.wrapping_add(12)),
+                    crate::word_as(source),
+                    crate::word_as(moved.wrapping_mul(12))
+                )
             );
             e.mem.set_u32(this + 0x10, new_count);
             slot = e.mem.u32(this + 0xc).wrapping_add(index.wrapping_mul(12));

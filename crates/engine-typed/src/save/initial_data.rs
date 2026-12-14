@@ -32,9 +32,6 @@ const GET_LOCATION_CELL_OR_WORLD: u32 = 0x0084_6190;
 /// `TESWorldSpace::GetCellFromCellCoord(this, x, y)`.
 const WORLD_GET_CELL_FROM_CELL_COORD: u32 = 0x0058_75a0;
 
-const CELL_SET_DETACH_TIME: u32 = 0x0054_6b10;
-/// Reference world space and parent cell.
-const REFERENCE_GET_WORLD_SPACE: u32 = 0x0057_5d70;
 /// A bool asked when slot 0xfc answers true.
 const REFERENCE_FLAG_TEST: u32 = 0x0057_4900;
 /// `SaveGameWarning(format, ...)`.
@@ -50,7 +47,6 @@ const CAST_TARGET_TYPE: u32 = 0x0118_3108;
 const REFERENCE_SET_LOCATION: u32 = 0x0057_5830;
 /// Places a created reference.
 /// A bound object's name.
-const BOUND_OBJECT_NAME: u32 = 0x0044_0e30;
 /// `"UNKNOWN"`.
 const UNKNOWN_TEXT: u32 = 0x0101_5890;
 /// True skips placing the player.
@@ -59,9 +55,6 @@ const GAME_PLAYER_TEST: u32 = 0x0063_ef00;
 const REFERENCE_MOVE_TO_NEW_SPACE: u32 = 0x0057_3800;
 /// Creates a reference and sets its object and persistence.
 const REFERENCE_CREATE: u32 = 0x0056_4480;
-/// The reference type to create for a bound object of form type 0x33.
-const BOUND_OBJECT_REFERENCE_TYPE: u32 = 0x004f_e1d0;
-const EXPLOSION_CONSTRUCT: u32 = 0x009a_bf30;
 
 /// Warning formats.
 const WARNING_NO_EDITOR_LOCATION: u32 = 0x0107_f818;
@@ -579,7 +572,14 @@ pub fn fn_0084eb50(e: &mut Engine, this: Ptr) -> Ptr {
 
 /// The world space (or parent cell) of `reference`.
 fn reference_world_or_cell(e: &mut Engine, reference: u32) -> u32 {
-    let world = e.call(REFERENCE_GET_WORLD_SPACE, &args![reference]).u32();
+    let world = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d70,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(reference)
+        )
+    );
     if world != 0 {
         world
     } else {
@@ -1027,7 +1027,16 @@ pub fn bgs_save_load_initial_data_load_initial_data(
                 )
             );
             let detach_time = e.mem.u32(cell_data.addr() + 0xc);
-            e.call(CELL_SET_DETACH_TIME, &args![form, detach_time, 1u32]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_6b10,
+                crate::cell_refs::reference_queries::tes_object_cell_set_detach_time(
+                    e,
+                    crate::word_as(form),
+                    crate::word_as(detach_time),
+                    crate::word_as(1u32)
+                )
+            );
         });
         return data_type;
     }
@@ -1198,7 +1207,14 @@ fn load_created_reference(
     }
     if e.mem.u32(cell) == 0 && e.mem.u32(world) == 0 {
         let name = if bound != 0 {
-            e.call(BOUND_OBJECT_NAME, &args![bound]).u32()
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_0e30,
+                crate::cell_refs::reference_updates::modelloader_get_c_form_type(
+                    e,
+                    crate::word_as(bound)
+                )
+            )
         } else {
             UNKNOWN_TEXT
         };
@@ -1554,7 +1570,11 @@ pub fn bgs_save_load_initial_data_create_reference(
             0x2a => reference_type = 0x3b,
             0x2b => reference_type = 0x3c,
             0x33 => {
-                reference_type = e.call(BOUND_OBJECT_REFERENCE_TYPE, &args![bound]).u32();
+                reference_type = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x004f_e1d0,
+                    crate::forms::inventory_updates::query(e, crate::word_as(bound))
+                );
             }
             0x51 => {
                 let memory = typed_call!(
@@ -1564,7 +1584,12 @@ pub fn bgs_save_load_initial_data_create_reference(
                 )
                 .addr();
                 created = if memory != 0 {
-                    e.call(EXPLOSION_CONSTRUCT, &args![memory]).u32()
+                    engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x009a_bf30,
+                        crate::ai::combat_groups::explosion_ctor(e, crate::word_as(memory))
+                    )
+                    .addr()
                 } else {
                     0
                 };

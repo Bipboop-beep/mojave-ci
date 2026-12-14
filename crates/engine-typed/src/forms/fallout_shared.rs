@@ -1417,7 +1417,6 @@ pub fn image_space_differs(e: &mut Engine, this: u32, form: u32) -> bool {
 const FIRST_VALUE_LIMIT: u32 = 0x0101_8f98;
 const POINT_HALF: u32 = 0x0101_6248;
 /// `004a4f40` (the answer object and a float): scales the object into the answer.
-const SCALE_INTO: u32 = 0x004a_4f40;
 const SPELL_ARGUMENT: u32 = 0x0102_1d84;
 /// The address `00532ff0` answers.
 const MODIFIER_DEFAULT: u32 = 0x011c_9750;
@@ -1978,7 +1977,16 @@ pub fn scale_four(e: &mut Engine, answer: u32, scale: u32, value: u32) -> u32 {
 // Typed from 00532fd0
 /// The same operator for another class, `004a4f40` on `value`. Answers `answer`.
 pub fn scale_four_into(e: &mut Engine, answer: u32, scale: u32, value: u32) -> u32 {
-    e.call(SCALE_INTO, &args![value, answer, x87_quiet_bits(scale)]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_4f40,
+        crate::cell_refs::reference_updates::bgsprimitive_initialize_offset(
+            e,
+            crate::word_as(value),
+            crate::word_as(answer),
+            crate::word_as(x87_quiet_bits(scale))
+        )
+    );
     answer
 }
 
@@ -2344,9 +2352,9 @@ pub fn update_cell_seen_data(e: &mut Engine, this: u32, position: u32) {
             let word = e.mem.u32(position + 4 * i);
             e.mem.set_u32(local_position + 4 * i, word);
         }
-        let rotation = e.call(0x0055_5ad0, &args![cell]).f64();
+        let rotation = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0055_5ad0, crate::cell_refs::reference_streams::tesobjectcell_query_cell_is_interior(e, crate::word_as(cell)); registers cell).f64();
         if rotation != e.global::<f64>(ZERO) {
-            e.call(0x0055_5b10, &args![cell, position, local_position, 1u32]);
+            typed_call!(crate::cell_refs::FAMILY, 0x0055_5b10, crate::cell_refs::reference_queries::tes_object_cell_adjust_coord_for_north_rotation(e, crate::word_as(cell), crate::word_as(position), crate::word_as(local_position), crate::word_as(1u32)));
             typed_call!(
                 crate::dispatch::FAMILY,
                 0x0040_1050,
@@ -2387,7 +2395,7 @@ pub fn update_cell_seen_data(e: &mut Engine, this: u32, position: u32) {
                 for dy in -1i32..=1 {
                     let x = section_x.wrapping_add(dx);
                     let y = section_y.wrapping_add(dy);
-                    let section = e.call(0x0055_6ef0, &args![cell, x, y, 1u32]).u32();
+                    let section = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0055_6ef0, crate::cell_refs::reference_streams::tes_object_cell_get_int_seen_section(e, crate::word_as(cell), crate::word_as(x), crate::word_as(y), crate::word_as(1u32))).addr();
                     e.mem.set_u32(cells + 4 * count, section);
                     let z = e.mem.u32(local_position + 8);
                     build_point(
@@ -2516,7 +2524,7 @@ pub fn update_cell_seen_data(e: &mut Engine, this: u32, position: u32) {
                 section_center(y),
                 z,
             );
-            let section = e.call(0x0055_6ef0, &args![cell, x, y, 1u32]).u32();
+            let section = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0055_6ef0, crate::cell_refs::reference_streams::tes_object_cell_get_int_seen_section(e, crate::word_as(cell), crate::word_as(x), crate::word_as(y), crate::word_as(1u32))).addr();
             e.mem.set_u32(cells + 4 * count, section);
             count += 1;
         }
@@ -3248,7 +3256,7 @@ fn place_cell_points(e: &mut Engine, ebp: u32) {
         );
         return;
     }
-    let water = narrow(e.call(0x0054_71e0, &args![cell]).f64());
+    let water = narrow(typed_call!(crate::cell_refs::FAMILY, 0x0054_71e0, crate::cell_refs::reference_updates::tes_object_cell_get_water_height(e, crate::word_as(cell)); registers cell).f64());
     let land = engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0054_6fb0,
@@ -3675,10 +3683,20 @@ pub fn sqrt_rounded(e: &mut Engine, value: f32) -> f32 {
 // Typed from 0057ddb0
 pub fn point_key(e: &mut Engine, point: u32) -> u32 {
     let x = x87_quiet(e.mem.f32(point));
-    let value = e.call(0x0040_4040, &args![x]).f64();
+    let value = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_4040,
+        crate::draw_f::helpers::float_floor(e, crate::word_as(x))
+    ))
+    .f64();
     let high = ftol(e, value);
     let y = x87_quiet(e.mem.f32(point + 4));
-    let value = e.call(0x0040_4040, &args![y]).f64();
+    let value = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_4040,
+        crate::draw_f::helpers::float_floor(e, crate::word_as(y))
+    ))
+    .f64();
     let low = ftol(e, value);
     (unsigned(high) << 16) | (unsigned(low) & 0xffff)
 }
@@ -3928,10 +3946,24 @@ fn scatter_points(e: &mut Engine, ebp: u32) {
             );
             e.mem.set_f32(position + 4, py);
             let px = x87_quiet(e.mem.f32(position));
-            let px = narrow(e.call(0x0040_4040, &args![px]).f64());
+            let px = narrow(
+                engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::draw_f::FAMILY,
+                    0x0040_4040,
+                    crate::draw_f::helpers::float_floor(e, crate::word_as(px))
+                ))
+                .f64(),
+            );
             e.mem.set_f32(position, px);
             let py = x87_quiet(e.mem.f32(position + 4));
-            let py = narrow(e.call(0x0040_4040, &args![py]).f64());
+            let py = narrow(
+                engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::draw_f::FAMILY,
+                    0x0040_4040,
+                    crate::draw_f::helpers::float_floor(e, crate::word_as(py))
+                ))
+                .f64(),
+            );
             e.mem.set_f32(position + 4, py);
             e.mem.set_f32(position + 8, 0.0);
             let on_land = e
@@ -3963,7 +3995,14 @@ fn scatter_points(e: &mut Engine, ebp: u32) {
                 )
             );
             let h = x87_quiet(e.mem.f32(height));
-            let pz = narrow(e.call(0x0040_4040, &args![h]).f64());
+            let pz = narrow(
+                engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::draw_f::FAMILY,
+                    0x0040_4040,
+                    crate::draw_f::helpers::float_floor(e, crate::word_as(h))
+                ))
+                .f64(),
+            );
             e.mem.set_f32(position + 8, pz);
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, normal));
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, surface));
@@ -4503,7 +4542,15 @@ pub fn add_message_item(e: &mut Engine, this: u32, item: u32) {
     if item != 0 {
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), item);
-            e.call(0x0090_5820, &args![at(this, 0x30), slot.addr()]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5820,
+                crate::ai::actor_state::highprocess_update_operator_new(
+                    e,
+                    crate::word_as(at(this, 0x30)),
+                    crate::word_as(slot.addr())
+                )
+            );
         });
     }
 }

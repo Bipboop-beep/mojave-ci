@@ -56,7 +56,6 @@ const RUNNING_TOTAL: u32 = 0x011d_c778;
 const TOTAL_PART: u32 = 0x0040_4010;
 /// The player (`011dea3c`).
 const PLAYER: u32 = 0x011d_ea3c;
-const CELL_WATER_HEIGHT: u32 = 0x0054_71e0;
 /// The save/load manager (`011de45c`), its version byte (`008df040`), its word save
 /// (`008579b0`, `RET 8`) and load (`008579e0`, `RET 8`), and a `bool` (`0047c850`).
 const SAVE_LOAD_MANAGER: u32 = 0x011d_e45c;
@@ -92,9 +91,6 @@ const CONTROLLER_WORLD: u32 = 0x0062_1ad0;
 const CONTROLLER_SET_POSITION: u32 = 0x0056_20e0;
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
 const SET_WIREFRAME: u32 = 0x00b6_b910;
-const WORLD_SET_MOTION: u32 = 0x00c6_a350;
-const WORLD_REMOVE_OBJECTS: u32 = 0x00c6_9ee0;
-const WORLD_UPDATE_POSITION: u32 = 0x00c6_9f50;
 /// `00626cb0` (`RET 4`): sets the collision filter word on the controller's object.
 const OBJECT_SET_FILTER: u32 = 0x0062_6cb0;
 /// The point helpers `00439ef0` (`RET 8`: a difference into an out point) and `00457990`
@@ -668,7 +664,7 @@ pub fn fn_0080feb0(e: &mut Engine, this: Ptr) {
         return;
     }
     if cell != 0 && world != 0 {
-        let height = x87_store32(e.call(CELL_WATER_HEIGHT, &args![cell]).f64());
+        let height = x87_store32(typed_call!(crate::cell_refs::FAMILY, 0x0054_71e0, crate::cell_refs::reference_updates::tes_object_cell_get_water_height(e, crate::word_as(cell)); registers cell).f64());
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0057_b1d0,
@@ -724,13 +720,33 @@ pub fn fn_0080feb0(e: &mut Engine, this: Ptr) {
             let object = typed_call!(FAMILY, 0x0081_0660, fn_00810660(e, Ptr::new(controller)));
             e.call(SET_WIREFRAME, &args![object, 1u32]);
         }
-        e.call(WORLD_SET_MOTION, &args![node, 4u32, 1u32, 0u32, 1u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_a350,
+            crate::havok::display_streams::bhk_world_set_motion(
+                e,
+                crate::word_as(node),
+                crate::word_as(4u32),
+                crate::word_as(1u32),
+                crate::word_as(0u32),
+                crate::word_as(1u32)
+            )
+        );
         changed = true;
     }
     let [x, y, mut z] = position_words(e, this);
     if old_world != world {
         if old_world != 0 {
-            e.call(WORLD_REMOVE_OBJECTS, &args![node, 1u32, 0u32]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_9ee0,
+                crate::havok::display_streams::bhk_world_remove_objects(
+                    e,
+                    crate::word_as(node),
+                    crate::word_as(1u32),
+                    crate::word_as(0u32)
+                )
+            );
         }
         z = x87_store32(x87_add(x87_load32(z), e.mem.f64(EIGHT)));
         changed = true;
@@ -757,7 +773,16 @@ pub fn fn_0080feb0(e: &mut Engine, this: Ptr) {
     } else {
         // `changed` starts true and is only ever set true, so this is never reached; it is
         // translated as the exe has it.
-        e.call(WORLD_UPDATE_POSITION, &args![node, 1u32, 0u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_9f50,
+            crate::havok::display_streams::bhk_world_update_position(
+                e,
+                crate::word_as(node),
+                crate::word_as(1u32),
+                crate::word_as(0u32)
+            )
+        );
     }
 }
 

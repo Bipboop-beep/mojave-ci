@@ -379,12 +379,13 @@ pub fn bhk_character_proxy_integrate(e: &mut Engine, this: Ptr, step_info: u32) 
     );
 }
 
-/// `bhkCharacterProxy` destructor body (`00cabf50`).
-const CHARACTER_PROXY_DESTRUCT: u32 = 0x00ca_bf50;
-
 // Typed from 00c6d010
 pub fn bhk_character_proxy_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    e.call(CHARACTER_PROXY_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ca_bf50,
+        crate::dispatch::object_callbacks::bhk_character_proxy_destroy(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         typed_call!(
             crate::crt::FAMILY,
@@ -566,7 +567,6 @@ const LIST_SHAPE_RTTI: u32 = 0x0126_81a8;
 const VTABLE_SHAPE: u32 = 0x0103_0bf4;
 const VTABLE_SHAPE_COLLECTION: u32 = 0x010c_44e4;
 const VTABLE_LIST_SHAPE: u32 = 0x010c_485c;
-const LIST_SHAPE_INIT: u32 = 0x00c8_b090;
 const COUNT_SHAPE: u32 = 0x0126_80f8;
 const COUNT_SHAPE_COLLECTION: u32 = 0x0126_86d0;
 const COUNT_LIST_SHAPE: u32 = 0x0126_81a0;
@@ -586,7 +586,15 @@ pub fn fn_00c6d290(e: &mut Engine, this: Ptr, info: u32) -> Ptr {
     e.mem.set_u32(me, VTABLE_SHAPE_COLLECTION);
     increment_count(e, COUNT_SHAPE_COLLECTION);
     e.mem.set_u32(me, VTABLE_LIST_SHAPE);
-    e.call(LIST_SHAPE_INIT, &args![this, info]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_b090,
+        crate::havok::world_shapes::bhk_list_shape_init(
+            e,
+            crate::word_as(this),
+            crate::word_as(info)
+        )
+    );
     increment_count(e, COUNT_LIST_SHAPE);
     this
 }
@@ -2030,7 +2038,11 @@ pub fn fn_00c705c0(e: &mut Engine, this: Ptr<Ctl>) {
         0x00ca_95e0,
         crate::dispatch::lifecycle::hk_base_object_destruct(e, crate::word_as(me + 0x3e0))
     );
-    e.call(CHARACTER_PROXY_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ca_bf50,
+        crate::dispatch::object_callbacks::bhk_character_proxy_destroy(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00c70c60
@@ -2234,8 +2246,6 @@ pub fn fn_00c70bd0(e: &mut Engine, this: Ptr<Ctl>) {
     }
 }
 
-/// The Havok proxy position setter.
-const HKP_SET_POSITION: u32 = 0x00ca_c920;
 /// `float` default radius when the capsule has no Havok shape (0.1) and the capsule's RTTI.
 const DEFAULT_RADIUS: u32 = 0x010c_72bc;
 const CAPSULE_SHAPE_RTTI: u32 = 0x0126_832c;
@@ -2427,7 +2437,15 @@ pub fn bhk_character_controller_set_position_ov2(e: &mut Engine, this: Ptr<Ctl>,
                 0x00ca_c110,
                 crate::havok::bodies::un_mark_write(e, crate::word_as(this))
             );
-            e.call(HKP_SET_POSITION, &args![proxy, rotated + 0x10]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00ca_c920,
+                crate::havok::world_shapes::hkp_character_proxy_set_position(
+                    e,
+                    crate::word_as(proxy),
+                    crate::word_as(rotated + 0x10)
+                )
+            );
             for word in 0..4 {
                 e.mem.set_u32(proxy + 0x20 + 4 * word, 0);
             }
@@ -2506,8 +2524,6 @@ const FLOAT_NEGATIVE_ZERO: u32 = 0x010c_4990;
 /// `double` 0.5 and -1.0.
 const HALF: u32 = 0x0101_1588;
 const MINUS_ONE: u32 = 0x0101_a6b0;
-const MATRIX3_MUL: u32 = 0x00cd_5680;
-const PHANTOM_SET_TRANSFORM: u32 = 0x00c9_e910;
 
 // Typed from 00c6e420
 pub fn bhk_character_controller_apply_pitch_and_roll(
@@ -2547,7 +2563,11 @@ pub fn bhk_character_controller_apply_pitch_and_roll(
             store4(e, at(0x20), [one, zero, zero, zero]);
             store4(e, at(0x30), [zero, c, negative_zero - s, zero]);
             store4(e, at(0x40), [zero, s, c, zero]);
-            e.call(MATRIX3_MUL, &args![at(0x50), at(0x20)]);
+            typed_call!(
+                FAMILY,
+                0x00cd_5680,
+                crate::havok::constraint_context::hk_matrix3_mul(e, Ptr::new(at(0x50)), Ptr::new(at(0x20)))
+            );
         }
         let roll = e.get(this, Ctl::fRollAngle);
         if roll != 0.0 && (e.get(this, Ctl::iFlags) >> 0x1a) & 1 != 0 {
@@ -2557,13 +2577,25 @@ pub fn bhk_character_controller_apply_pitch_and_roll(
             store4(e, at(0x20), [c, zero, s, zero]);
             store4(e, at(0x30), [zero, one, zero, zero]);
             store4(e, at(0x40), [negative_zero - s, zero, c, zero]);
-            e.call(MATRIX3_MUL, &args![at(0x50), at(0x20)]);
+            typed_call!(
+                FAMILY,
+                0x00cd_5680,
+                crate::havok::constraint_context::hk_matrix3_mul(e, Ptr::new(at(0x50)), Ptr::new(at(0x20)))
+            );
         }
         if phantom != 0 {
             let hk = e.mem.u32(phantom + 8);
             if hk != 0 {
                 typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words phantom);
-                e.call(PHANTOM_SET_TRANSFORM, &args![hk, at(0x50)]);
+                engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x00c9_e910,
+                    crate::havok::world_shapes::hkp_shape_phantom_set_transform(
+                        e,
+                        crate::word_as(hk),
+                        crate::word_as(at(0x50))
+                    )
+                );
                 typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words phantom);
             }
         }
@@ -2795,11 +2827,7 @@ pub fn bhk_character_controller_kill_display_geometry(e: &mut Engine, this: Ptr<
 /// Offset of the `bhkCharacterListener` base in the controller: the listener callbacks
 /// get `controller + 0x410` as `this`.
 const LISTENER: u32 = 0x410;
-/// `00c6c720` on the listener `(index, z)`.
-const RECORD_SUPPORT_HEIGHT: u32 = 0x00c6_c720;
-/// `hkVector4::setTransformedInversePos` (`00c7f690`), the triangle preparation
-/// (`00cd72a0`) and the capsule-triangle collision (`00cd6520`).
-const SET_TRANSFORMED_INVERSE_POS: u32 = 0x00c7_f690;
+/// The triangle preparation (`00cd72a0`) and the capsule-triangle collision (`00cd6520`).
 const TRIANGLE_PREPARE: u32 = 0x00cd_72a0;
 const CAPSULE_VS_TRIANGLE: u32 = 0x00cd_6520;
 /// `double` 3.0.
@@ -2873,9 +2901,15 @@ fn is_step(e: &mut Engine, this: Ptr<Ctl>, point: u32, f: u32) -> bool {
     }
     if e.get(this, Ctl::iFlags) & 1 != 0 && result {
         let z = x87_quiet(e.mem.f32(point + 8));
-        e.call(
-            RECORD_SUPPORT_HEIGHT,
-            &args![this.addr() + LISTENER, index, z.to_bits()],
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_c720,
+            crate::havok::world_shapes::flt_min_initialize_step(
+                e,
+                crate::word_as(this.addr() + LISTENER),
+                crate::word_as(index),
+                crate::word_as(z.to_bits())
+            )
         );
     }
     result
@@ -3084,13 +3118,25 @@ fn ray_against_body(
     e.mem.set_f32(f + 0x70, x);
     let y = crate::native::to_float(position[1] as f64 - reach as f64 * direction[1] as f64);
     e.mem.set_f32(f + 0x74, y);
-    e.call(
-        SET_TRANSFORMED_INVERSE_POS,
-        &args![f + 0x80, f + 0xc0, f + 0x60],
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c7_f690,
+        crate::havok::vector_geometry::set_transformed_inverse_pos(
+            e,
+            crate::word_as(f + 0x80),
+            crate::word_as(f + 0xc0),
+            crate::word_as(f + 0x60)
+        )
     );
-    e.call(
-        SET_TRANSFORMED_INVERSE_POS,
-        &args![f + 0x90, f + 0xc0, f + 0x70],
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c7_f690,
+        crate::havok::vector_geometry::set_transformed_inverse_pos(
+            e,
+            crate::word_as(f + 0x90),
+            crate::word_as(f + 0xc0),
+            crate::word_as(f + 0x70)
+        )
     );
     e.vcall(shape, 0x20, &args![f + 0x1b, f + 0x80, f + 0x100]);
     let hit = 1.0 > e.mem.f32(f + 0x110);
@@ -3394,25 +3440,49 @@ pub fn bhk_character_controller_check_inside_of_object(e: &mut Engine, this: Ptr
                     e.mem.set_u32(f + 0x44, 0);
                     e.mem.set_u32(f + 0xb0, 0);
                     let transform = e.mem.u32(collidable + 8);
-                    e.call(
-                        SET_TRANSFORMED_INVERSE_POS,
-                        &args![f + 0x20, transform, f + 0x60],
+                    typed_call!(
+                        crate::havok::FAMILY,
+                        0x00c7_f690,
+                        crate::havok::vector_geometry::set_transformed_inverse_pos(
+                            e,
+                            crate::word_as(f + 0x20),
+                            crate::word_as(transform),
+                            crate::word_as(f + 0x60)
+                        )
                     );
                     let transform = e.mem.u32(collidable + 8);
-                    e.call(
-                        SET_TRANSFORMED_INVERSE_POS,
-                        &args![f + 0x30, transform, f + 0xc0],
+                    typed_call!(
+                        crate::havok::FAMILY,
+                        0x00c7_f690,
+                        crate::havok::vector_geometry::set_transformed_inverse_pos(
+                            e,
+                            crate::word_as(f + 0x30),
+                            crate::word_as(transform),
+                            crate::word_as(f + 0xc0)
+                        )
                     );
                     let outward = cast_three_rays(e, f, shape, step, f + 0x1b);
                     let transform = e.mem.u32(collidable + 8);
-                    e.call(
-                        SET_TRANSFORMED_INVERSE_POS,
-                        &args![f + 0x20, transform, f + 0xc0],
+                    typed_call!(
+                        crate::havok::FAMILY,
+                        0x00c7_f690,
+                        crate::havok::vector_geometry::set_transformed_inverse_pos(
+                            e,
+                            crate::word_as(f + 0x20),
+                            crate::word_as(transform),
+                            crate::word_as(f + 0xc0)
+                        )
                     );
                     let transform = e.mem.u32(collidable + 8);
-                    e.call(
-                        SET_TRANSFORMED_INVERSE_POS,
-                        &args![f + 0x30, transform, f + 0x60],
+                    typed_call!(
+                        crate::havok::FAMILY,
+                        0x00c7_f690,
+                        crate::havok::vector_geometry::set_transformed_inverse_pos(
+                            e,
+                            crate::word_as(f + 0x30),
+                            crate::word_as(transform),
+                            crate::word_as(f + 0x60)
+                        )
                     );
                     if !outward && cast_three_rays(e, f, shape, step, f + 0x1a) {
                         return true;

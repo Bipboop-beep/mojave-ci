@@ -623,8 +623,9 @@ pub fn update(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
     e.mem.set_u32(t + 0x5c, minus_one);
     e.call(EMPTY_HOOK, &args![COMBAT_HOOK_OBJECT]);
     let controller = controller_of(e, this);
-    fn_009d0610(e, restrictions_of(this), controller);
-    fn_009cf570(e, this);
+    e.inline_helper()
+        .call(0x009d_0610, &args![restrictions_of(this), controller]);
+    e.inline_helper().call(0x009c_f570, &args![this]);
     e.call(EMPTY_HOOK, &args![t]);
 
     let unreachable_timer = t + TARGET_UNREACHABLE_TIMER;
@@ -658,9 +659,13 @@ pub fn update(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
     // The compiler's switch on the maneuver state (table `009cc474`).
     match e.call(WORD_AT_10, &args![t]).u32() {
         0 => fn_009cd430(e, this),
-        1 => fn_009cde10(e, this),
+        1 => {
+            e.inline_helper().call(0x009c_de10, &args![this]);
+        }
         2 => handle_dodge(e, this),
-        3 => fn_009cdf80(e, this),
+        3 => {
+            e.inline_helper().call(0x009c_df80, &args![this]);
+        }
         4 => fn_009ce1d0(e, this),
         _ => {}
     }
@@ -670,8 +675,16 @@ pub fn update(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
     {
         true
     } else {
-        let facing = get_facing_target_distance(e, this).to_bits();
-        let reach = get_current_attack_reach(e, this).to_bits();
+        let facing = e
+            .inline_helper()
+            .call(0x009c_fd20, &args![this])
+            .f32()
+            .to_bits();
+        let reach = e
+            .inline_helper()
+            .call(0x009c_e560, &args![this])
+            .f32()
+            .to_bits();
         let margin = x87_sub(x87_load32(facing), x87_m32(reach));
         let distance = setting_bits(e, SETTING_COMBAT_DISTANCE);
         let scale = e.call(GET_SCALE, &args![attacker]).f64();
@@ -734,8 +747,8 @@ pub fn fn_009cc510(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
         return;
     }
     e.set(this, CombatProcedureAttackMelee::eCurrentAttack, 0xff);
-    let facing = get_facing_target_distance(e, this);
-    let reach = get_current_attack_reach(e, this);
+    let facing = e.inline_helper().call(0x009c_fd20, &args![this]).f32();
+    let reach = e.inline_helper().call(0x009c_e560, &args![this]).f32();
     let animation = e.vcall(attacker, SLOT_ANIMATION, &args![]).u32();
     let attacker_action = e.call(GET_ANIM_ACTION, &args![attacker]).u32();
     let target_action = e.call(GET_ANIM_ACTION, &args![target]).u32();
@@ -748,7 +761,11 @@ pub fn fn_009cc510(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
     let target_recoiling = target_action == 8 || target_action == 0xa;
     let target_byte_104 = e.call(ACTOR_BYTE_104, &args![target]).u8() != 0;
     let target_blocked = e.call(GET_BLOCKED, &args![target]).bool();
-    if !fn_009cefd0(e, this, facing, reach, 0) {
+    if !e
+        .inline_helper()
+        .call(0x009c_efd0, &args![this, facing, reach, 0u32])
+        .bool()
+    {
         return;
     }
 
@@ -981,7 +998,13 @@ pub fn fn_009ccb20(
             reach = x87_store32(x87_add(x87_load32(reach), double_at(e, HUNDRED_DOUBLE)));
         }
     }
-    let in_reach = fn_009cefd0(e, this, facing, f32::from_bits(reach), 0);
+    let in_reach = e
+        .inline_helper()
+        .call(
+            0x009c_efd0,
+            &args![this, facing, f32::from_bits(reach), 0u32],
+        )
+        .bool();
     if !attacking {
         if e.mem.u8(shout.addr()) != 0 {
             attack = select_power_attack(
@@ -1144,7 +1167,7 @@ pub fn fn_009ccfb0(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
     if target_recoiling && !busy {
         e.call(SET_BLOCK, &args![attacker, 0u32]);
         e.call(0x009c_f6d0, &engine_core::args![this, 3u32]);
-        fn_009cf570(e, this);
+        e.inline_helper().call(0x009c_f570, &args![this]);
         return;
     }
     if !busy {
@@ -1185,8 +1208,8 @@ pub fn fn_009cd150(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
             .call(CONTROLLER_TEST_1900, &args![target_controller])
             .bool();
     }
-    let facing = get_facing_target_distance(e, this);
-    let reach = get_current_attack_reach(e, this);
+    let facing = e.inline_helper().call(0x009c_fd20, &args![this]).f32();
+    let reach = e.inline_helper().call(0x009c_e560, &args![this]).f32();
     // A local the function clears and never sets.
     let keep_anyway = false;
     let busy = target_is_busy(e, target);
@@ -1247,9 +1270,12 @@ pub fn fn_009cd430(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
     }
     let attacker = e.call(GET_ATTACKER, &args![t]).u32();
     let target = e.call(GET_TARGET, &args![t]).u32();
-    let facing = get_facing_target_distance(e, this);
-    let reach = get_current_attack_reach(e, this);
-    if fn_009cefd0(e, this, facing, reach, 0) {
+    let facing = e.inline_helper().call(0x009c_fd20, &args![this]).f32();
+    let reach = e.inline_helper().call(0x009c_e560, &args![this]).f32();
+    if e.inline_helper()
+        .call(0x009c_efd0, &args![this, facing, reach, 0u32])
+        .bool()
+    {
         let controller = controller_of(e, this);
         if !e.call(CONTROLLER_TEST_F2D0, &args![controller]).bool()
             && e.call(UTILITY_TEST_9A6AE0, &args![attacker, target, 0u32])
@@ -1268,15 +1294,19 @@ pub fn fn_009cd430(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
     }
     // A local the function sets to 0 and never changes.
     let check_power_attack = false;
-    if outside_attack_range(e, this, facing, reach, 0) {
+    if e.inline_helper()
+        .call(0x009c_f030, &args![this, facing, reach, 0u32])
+        .bool()
+    {
         let margin = x87_sub(x87_load32(facing.to_bits()), x87_m32(reach.to_bits()));
         let minimum = setting_bits(e, SETTING_COMBAT_MIN_ENGAGE_DISTANCE);
         // FLD minimum; FCOMP margin; TEST AH,5; JNP: backs away when the
         // minimum is less.
-        if x87_load32(minimum) < margin || is_target_moving_away(e, this) {
+        if x87_load32(minimum) < margin || e.inline_helper().call(0x009c_fd70, &args![this]).bool()
+        {
             e.call(0x009c_e190, &engine_core::args![this]);
         } else {
-            fn_009cdf00(e, this);
+            e.inline_helper().call(0x009c_df00, &args![this]);
         }
         return;
     }
@@ -1289,7 +1319,7 @@ pub fn fn_009cd430(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
                 .call(IS_POWER_ATTACK_ACTION, &args![u32::from(group)])
                 .bool()
             {
-                fn_009cdf00(e, this);
+                e.inline_helper().call(0x009c_df00, &args![this]);
             }
             return;
         }
@@ -1359,8 +1389,8 @@ pub fn maneuver_decision(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) 
     // is less (or unordered).
     if x87_load32(chance) >= x87_load32(roll) {
         let attacker_idle = e.call(GET_ANIM_ACTION, &args![attacker]).u32() == 2;
-        let facing = get_facing_target_distance(e, this);
-        let reach = get_current_attack_reach(e, this);
+        let facing = e.inline_helper().call(0x009c_fd20, &args![this]).f32();
+        let reach = e.inline_helper().call(0x009c_e560, &args![this]).f32();
         let moves = e
             .call(RESTRICTED_MOVES, &args![t + MOVEMENT_RESTRICTIONS])
             .u16();
@@ -1514,7 +1544,7 @@ pub fn handle_dodge(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
         return;
     }
     e.call(EMPTY_HOOK, &args![t]);
-    check_movement_restrictions_distance(e, this);
+    e.inline_helper().call(0x009c_fc90, &args![this]);
     let target_action = if target == 0 {
         u32::MAX
     } else {
@@ -1522,7 +1552,7 @@ pub fn handle_dodge(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
     };
     if target_action == 2 && e.call(WORD_AT_14, &args![t]).u32() == 2 {
         e.call(0x009c_f6d0, &engine_core::args![this, 3u32]);
-        fn_009cf570(e, this);
+        e.inline_helper().call(0x009c_f570, &args![this]);
     }
     if !e
         .call(
@@ -1539,12 +1569,15 @@ pub fn handle_dodge(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
         e.call(0x009c_d410, &engine_core::args![this]);
         return;
     }
-    let facing = get_facing_target_distance(e, this);
-    let reach = get_current_attack_reach(e, this);
+    let facing = e.inline_helper().call(0x009c_fd20, &args![this]).f32();
+    let reach = e.inline_helper().call(0x009c_e560, &args![this]).f32();
     if mode & 4 != 0 || mode & 8 != 0 {
         // FLD facing; FLD reach; FCOMPP; TEST AH,5; JP.
         if x87_load32(reach.to_bits()) < x87_load32(facing.to_bits()) {
-            if outside_attack_range(e, this, facing, reach, 0) {
+            if e.inline_helper()
+                .call(0x009c_f030, &args![this, facing, reach, 0u32])
+                .bool()
+            {
                 if e.call(TIMER_EXPIRED, &args![t + DODGE_TIMER]).bool() {
                     e.call(0x009c_fc60, &engine_core::args![this]);
                     e.call(0x009c_e190, &engine_core::args![this]);
@@ -1624,9 +1657,12 @@ pub fn fn_009cde10(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
     }
     let elapsed = e.call(TIMER_ELAPSED, &args![t + MANEUVER_TIMER]).f64();
     if elapsed > double_at(e, HALF_DOUBLE) {
-        let facing = get_facing_target_distance(e, this);
-        let reach = get_current_attack_reach(e, this);
-        if outside_attack_range(e, this, facing, reach, 0) {
+        let facing = e.inline_helper().call(0x009c_fd20, &args![this]).f32();
+        let reach = e.inline_helper().call(0x009c_e560, &args![this]).f32();
+        if e.inline_helper()
+            .call(0x009c_f030, &args![this, facing, reach, 0u32])
+            .bool()
+        {
             e.call(0x009c_d410, &engine_core::args![this]);
             return;
         }
@@ -1636,9 +1672,9 @@ pub fn fn_009cde10(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
     if react {
         if e.call(WORD_AT_14, &args![t]).u32() == 2 {
             e.call(0x009c_f6d0, &engine_core::args![this, 3u32]);
-            fn_009cf570(e, this);
+            e.inline_helper().call(0x009c_f570, &args![this]);
         }
-        maneuver_decision(e, this);
+        e.inline_helper().call(0x009c_d5e0, &args![this]);
     }
 }
 
@@ -1653,15 +1689,15 @@ pub fn fn_009cdf00(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
     let target = e.call(GET_TARGET, &args![t]).u32();
     e.call(SET_MOVE_MODE, &args![t, 1u32]);
     e.with_stack(0xc, |e, location| {
-        let reach = get_current_attack_reach(e, this);
+        let reach = e.inline_helper().call(0x009c_e560, &args![this]).f32();
         let position = e.vcall(target, SLOT_POSITION, &args![]).u32();
         e.call(
             COMPUTE_FACE_TARGET_LOCATION,
             &args![location, attacker, target, position, reach],
         );
-        fn_009ce5b0(e, this, location.addr());
+        e.inline_helper().call(0x009c_e5b0, &args![this, location]);
     });
-    fn_009cdf80(e, this);
+    e.inline_helper().call(0x009c_df80, &args![this]);
 }
 
 /// The test `fn_009cdf80` and `fn_009ce1d0` share: with a path goal (and
@@ -1692,7 +1728,12 @@ fn goal_within_reach(
         .u32();
     let length = e.call(POINT_LENGTH, &args![difference]).f64();
     let distance = x87_store32(x87_sub(length, x87_m32(extent)));
-    fn_009cefd0(e, this, f32::from_bits(distance), reach, 0)
+    e.inline_helper()
+        .call(
+            0x009c_efd0,
+            &args![this, f32::from_bits(distance), reach, 0u32],
+        )
+        .bool()
 }
 
 // Translated from 009cdf80 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1710,8 +1751,8 @@ pub fn fn_009cdf80(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
     }
     let attacker = e.call(GET_ATTACKER, &args![t]).u32();
     let target = e.call(GET_TARGET, &args![t]).u32();
-    let facing = get_facing_target_distance(e, this);
-    let reach = get_current_attack_reach(e, this);
+    let facing = e.inline_helper().call(0x009c_fd20, &args![this]).f32();
+    let reach = e.inline_helper().call(0x009c_e560, &args![this]).f32();
     let mode = e.call(ACTOR_MOVE_FLAGS, &args![attacker]).u16();
     if !e.call(IS_PATHING, &args![attacker]).bool() {
         e.call(0x009c_d410, &engine_core::args![this]);
@@ -1721,7 +1762,7 @@ pub fn fn_009cdf80(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
         let location = frame.addr();
         let goal = location + 0xc;
         let difference = location + 0x18;
-        let reach2 = get_current_attack_reach(e, this);
+        let reach2 = e.inline_helper().call(0x009c_e560, &args![this]).f32();
         let position = e.vcall(target, SLOT_POSITION, &args![]).u32();
         e.call(
             COMPUTE_FACE_TARGET_LOCATION,
@@ -1735,25 +1776,32 @@ pub fn fn_009cdf80(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
             }
             return;
         }
-        if outside_attack_range(e, this, facing, reach, 0) && {
-            let controller = controller_of(e, this);
-            e.call(CONTROLLER_TEST_F2D0, &args![controller]).bool()
-        } {
+        if e.inline_helper()
+            .call(0x009c_f030, &args![this, facing, reach, 0u32])
+            .bool()
+            && {
+                let controller = controller_of(e, this);
+                e.call(CONTROLLER_TEST_F2D0, &args![controller]).bool()
+            }
+        {
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, goal));
             let done = e.call(IS_WAITING_ON_PATH, &args![attacker]).bool()
                 || goal_within_reach(e, this, attacker, target, reach, goal, difference);
             if !done {
-                fn_009ce5b0(e, this, location);
+                e.inline_helper().call(0x009c_e5b0, &args![this, location]);
             }
             return;
         }
-        if fn_009cefd0(e, this, facing, reach, 0) {
+        if e.inline_helper()
+            .call(0x009c_efd0, &args![this, facing, reach, 0u32])
+            .bool()
+        {
             let go_on = mode & 2 != 0 && {
                 let minimum = setting_bits(e, SETTING_COMBAT_MIN_ENGAGE_DISTANCE);
                 x87_load32(minimum) > x87_load32(facing.to_bits())
             };
             if go_on {
-                fn_009cf570(e, this);
+                e.inline_helper().call(0x009c_f570, &args![this]);
             } else {
                 e.call(0x009c_d410, &engine_core::args![this]);
             }
@@ -1790,14 +1838,18 @@ pub fn fn_009ce1d0(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
     }
     let attacker = e.call(GET_ATTACKER, &args![t]).u32();
     let target = e.call(GET_TARGET, &args![t]).u32();
-    let facing = get_facing_target_distance(e, this);
-    let reach = get_current_attack_reach(e, this);
-    let moving_away = is_target_moving_away(e, this);
+    let facing = e.inline_helper().call(0x009c_fd20, &args![this]).f32();
+    let reach = e.inline_helper().call(0x009c_e560, &args![this]).f32();
+    let moving_away = e.inline_helper().call(0x009c_fd70, &args![this]).bool();
     let object = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, attacker));
-    let repath = if outside_attack_range(e, this, facing, reach, 0) && {
-        let controller = controller_of(e, this);
-        e.call(CONTROLLER_TEST_F2D0, &args![controller]).bool()
-    } {
+    let repath = if e
+        .inline_helper()
+        .call(0x009c_f030, &args![this, facing, reach, 0u32])
+        .bool()
+        && {
+            let controller = controller_of(e, this);
+            e.call(CONTROLLER_TEST_F2D0, &args![controller]).bool()
+        } {
         true
     } else {
         let controller = controller_of(e, this);
@@ -1808,7 +1860,7 @@ pub fn fn_009ce1d0(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
             let location = frame.addr();
             let goal = location + 0xc;
             let difference = location + 0x18;
-            let reach2 = get_current_attack_reach(e, this);
+            let reach2 = e.inline_helper().call(0x009c_e560, &args![this]).f32();
             let position = e.vcall(target, SLOT_POSITION, &args![]).u32();
             e.call(
                 COMPUTE_FACE_TARGET_LOCATION,
@@ -1833,10 +1885,14 @@ pub fn fn_009ce1d0(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
         e.call(SET_BLOCK, &args![attacker, 0u32]);
         return;
     }
-    if fn_009cefd0(e, this, facing, reach, 0) && {
-        let controller = controller_of(e, this);
-        e.call(CONTROLLER_TEST_F2D0, &args![controller]).bool()
-    } {
+    if e.inline_helper()
+        .call(0x009c_efd0, &args![this, facing, reach, 0u32])
+        .bool()
+        && {
+            let controller = controller_of(e, this);
+            e.call(CONTROLLER_TEST_F2D0, &args![controller]).bool()
+        }
+    {
         let move_in = moving_away && {
             let minimum = setting_bits(e, SETTING_COMBAT_MIN_ENGAGE_DISTANCE);
             let twice = x87_add(x87_load32(minimum), x87_load32(minimum));
@@ -1845,7 +1901,7 @@ pub fn fn_009ce1d0(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
             x87_load32(facing.to_bits()) < twice
         };
         if move_in {
-            fn_009cdf00(e, this);
+            e.inline_helper().call(0x009c_df00, &args![this]);
         } else {
             e.call(0x009c_d410, &engine_core::args![this]);
         }
@@ -1857,7 +1913,12 @@ pub fn fn_009ce1d0(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
                 x87_load32(reach.to_bits()),
                 x87_load32(reach.to_bits()),
             ));
-            fn_009cefd0(e, this, facing, f32::from_bits(twice), 0)
+            e.inline_helper()
+                .call(
+                    0x009c_efd0,
+                    &args![this, facing, f32::from_bits(twice), 0u32],
+                )
+                .bool()
         }
         && {
             let controller = controller_of(e, this);
@@ -1989,7 +2050,7 @@ pub fn fn_009ce5b0(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>, point:
             let controller = controller_of(e, this);
             let combat_state = e.call(GET_COMBAT_STATE, &args![controller]).u32();
             if e.call(COMBAT_STATE_TEST_F2F0, &args![combat_state]).bool() {
-                let reach = get_current_attack_reach(e, this);
+                let reach = e.inline_helper().call(0x009c_e560, &args![this]).f32();
                 distance = x87_store32(
                     e.call(
                         COMPUTE_FACE_TARGET_DISTANCE,
@@ -2064,7 +2125,10 @@ pub fn select_power_attack(
         }
         let controller = controller_of(e, this);
         let grenade_out_of_reach = e.call(CONTROLLER_TEST_8220, &args![controller]).bool()
-            && !fn_009cefd0(e, this, facing, reach, 0);
+            && !e
+                .inline_helper()
+                .call(0x009c_efd0, &args![this, facing, reach, 0u32])
+                .bool();
         let scale = if grenade_out_of_reach {
             x87_store32(e.call(STYLE_GRENADE_SCALE, &args![style]).f64())
         } else {
@@ -2076,7 +2140,7 @@ pub fn select_power_attack(
         if x87_load32(speed) <= double_at(e, ZERO_DOUBLE) {
             speed = 1.0f32.to_bits();
         }
-        let velocity = x87_store32(get_moving_target_velocity(e, this));
+        let velocity = x87_store32(e.inline_helper().call(0x009c_fe90, &args![this]).f64());
         let scaled_reach = x87_store32(x87_mul(x87_load32(reach.to_bits()), x87_m32(scale)));
         let owner = attacker + ACTOR_VALUE_OWNER;
         let both_values = e.vcall(owner, SLOT_GET_ACTOR_VALUE, &args![0x1du32]).f64()
@@ -2516,7 +2580,9 @@ pub fn fn_009cf570(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
         0 => {
             e.call(0x009c_ced0, &engine_core::args![this]);
         }
-        1 => fn_009ccfb0(e, this),
+        1 => {
+            e.inline_helper().call(0x009c_cfb0, &args![this]);
+        }
         2 => {
             e.call(0x009c_d3d0, &engine_core::args![this]);
         }
@@ -2536,7 +2602,7 @@ pub fn fn_009cf570(e: &mut Engine, this: Ptr<CombatProcedureAttackMelee>) {
             if target != 0 && e.vcall(target, SLOT_TEST_22C, &args![0u32]).bool() {
                 return;
             }
-            fn_009cc510(e, this);
+            e.inline_helper().call(0x009c_c510, &args![this]);
         }
         _ => {}
     }
@@ -2855,7 +2921,11 @@ pub fn is_target_moving_away(e: &mut Engine, this: Ptr<CombatProcedureAttackMele
         let target = e.call(GET_TARGET, &args![t]).u32();
         let position = e.vcall(target, SLOT_POSITION, &args![]).u32();
         e.call(POINT_SUM, &args![position, heading, velocity]);
-        let facing = get_facing_target_distance(e, this).to_bits();
+        let facing = e
+            .inline_helper()
+            .call(0x009c_fd20, &args![this])
+            .f32()
+            .to_bits();
         let attacker = e.call(GET_ATTACKER, &args![t]).u32();
         let position = e.vcall(attacker, SLOT_POSITION, &args![]).u32();
         e.call(POINT_DIFFERENCE, &args![position, difference, heading]);
@@ -3115,7 +3185,9 @@ pub fn fn_009cff90(
             e.mem.set_u32(point + i * 4, word);
         }
         let clear = if e.mem.u8(r + step.anim_flag) != 0 {
-            fn_009d0590(e, this, actor, point)
+            e.inline_helper()
+                .call(0x009d_0590, &args![this, actor, point])
+                .bool()
         } else {
             false
         };
@@ -3177,7 +3249,10 @@ pub fn fn_009d0610(e: &mut Engine, this: Ptr<CombatMovementRestrictions>, contro
     {
         let direction = e.get(this, CombatMovementRestrictions::cCurrentUpdate);
         let actor = e.call(CONTROLLER_ACTOR, &args![controller]).u32();
-        let step = fn_009cff90(e, this, actor, direction);
+        let step = e
+            .inline_helper()
+            .call(0x009c_ff90, &args![this, actor, direction])
+            .u32();
         let current = e.get(this, CombatMovementRestrictions::cCurrentUpdate);
         e.set(
             this,

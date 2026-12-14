@@ -739,7 +739,16 @@ pub fn dismember_for_hit(e: &mut Engine, this: Ptr, hit: u32, first_extra: u32, 
             count += 1;
         }
     } else if list_owner != 0 && e.vcall(list_owner, 0x220, &[]).bool() {
-        let mut node = e.call(0x009b_1720, &args![list_owner, actor]).u32();
+        let mut node = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009b_1720,
+            crate::ai::combat_behavior::explosion_get_step(
+                e,
+                crate::word_as(list_owner),
+                crate::word_as(actor)
+            )
+        ))
+        .u32();
         while node != 0
             && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node))
             && count < 7

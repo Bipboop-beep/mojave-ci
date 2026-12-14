@@ -659,7 +659,7 @@ pub fn tes_object_cell_attach_to_world(e: &mut Engine, this: Ptr<TESObjectCELL>,
         let world = e.call(CELL_HAVOK_WORLD, &args![this]).ptr::<()>();
         if !world.is_null() {
             if !e.call(CELL_IS_INTERIOR, &args![this]).bool() {
-                fn_005535f0(e, this);
+                e.inline_helper().call(0x0055_35f0, &args![this]);
             }
             let suppressed = e.call(VISUAL_DEBUGGER_SUPPRESSED, &[]).bool();
             e.call(
@@ -752,7 +752,8 @@ pub fn tes_object_cell_detach(e: &mut Engine, this: Ptr<TESObjectCELL>, detach_h
             e.call(SCENE_ATTACH_EXTERIOR, &args![scene, this]);
         }
         if detach_havok {
-            fn_00553700(e, this);
+            e.inline_helper()
+                .call(0x0055_3700, &engine_core::args![this]);
         }
         e.call(CELL_SET_ADDON_NODES_ATTACHED, &args![this, 0u32]);
         let node = e.call(CELL_LOAD_3D, &args![this]).u32();
@@ -2162,7 +2163,7 @@ pub fn fn_00554960(e: &mut Engine, this: Ptr<TESObjectCELL>, flag: u8) {
 /// Walks the list at `+0xac` of the cell; stops at the first node without an
 /// item and calls `00577390(item, flag)` on every item before it.
 pub fn fn_005549d0(e: &mut Engine, this: Ptr<TESObjectCELL>, flag: u8) {
-    let mut node = this.addr() + CELL_LIST_AC;
+    let mut node = this.addr().wrapping_add(CELL_LIST_AC);
     while node != 0 {
         let item = node_item(e, Ptr::new(node));
         if item.is_null() {
@@ -2619,7 +2620,10 @@ pub fn tes_object_cell_adjust_coord_for_north_rotation(
     } else {
         1.0
     };
-    let rotation = fn_00555ad0(e, this);
+    let rotation = e
+        .inline_helper()
+        .call(0x0055_5ad0, &engine_core::args![this])
+        .f32();
     let angle = (rotation as f64 * sign as f64) as f32;
     let epsilon: f64 = e.global(ROTATION_EPSILON);
     if angle as f64 == epsilon {
@@ -2750,7 +2754,9 @@ fn seen_bit_index(e: &mut Engine, position: Ptr, interior: u32) -> (u32, u32) {
 
 /// Helper: `GetIntSeenSection(x, y, 0)` of an interior cell.
 fn interior_section(e: &mut Engine, cell: Ptr<TESObjectCELL>, x: i32, y: i32) -> u32 {
-    tes_object_cell_get_int_seen_section(e, cell, x, y, 0).addr()
+    e.inline_helper()
+        .call(0x0055_6ef0, &engine_core::args![cell, x, y, 0u32])
+        .u32()
 }
 
 /// Helper: the exterior half of [`tes_object_cell_get_seen_value`].

@@ -1197,6 +1197,7 @@ fn save_load_and_finish_init() {
         .goes_by_address(&[0x0085_79e0])
         .inputs(&[])
         .setup(setup)
+        .goes_by_address(&[0x0085_7aa0])
         .run()
         .assert_same();
     for id in [0u32, 1] {

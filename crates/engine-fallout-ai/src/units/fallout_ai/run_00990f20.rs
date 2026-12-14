@@ -332,7 +332,7 @@ pub fn fn_00991500(e: &mut Engine, this: Ptr<CombatManager>, skip_update: u8) {
         );
         if skip_update == 0 {
             let step = e.call(0x0084_d030, &args![STEP_SOURCE]).f32();
-            fn_009915e0(e, step);
+            e.inline_helper().call(0x0099_15e0, &args![step]);
             let manager = this.addr();
             let mut index = 0u32;
             while index < group_count(e, manager) {

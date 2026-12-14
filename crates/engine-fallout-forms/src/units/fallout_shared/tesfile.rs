@@ -1421,7 +1421,7 @@ pub fn fn_00472100(e: &mut Engine, this: Ptr<TESFile>) -> bool {
 /// (0x1000) of its flags set. Answers whether a record was read.
 pub fn tes_file_next_form(e: &mut Engine, this: Ptr<TESFile>, skip_flagged: u8) -> bool {
     e.call(FREE_DECOMPRESSED_FORM, &args![this]);
-    let mut read = e.call(0x0047_21d0, &args![this]).bool();
+    let mut read = e.inline_helper().call(0x0047_21d0, &args![this]).bool();
     let form = this.at(TESFile::m_currentform);
     while read
         && skip_flagged != 0
@@ -1429,7 +1429,7 @@ pub fn tes_file_next_form(e: &mut Engine, this: Ptr<TESFile>, skip_flagged: u8) 
         && e.get(form, Form::form) != e.global::<u32>(RECORD_TAG_011873C8)
         && e.get(form, Form::flags) & RECORD_FLAG_SKIPPED_BY_NEXT_FORM != 0
     {
-        read = e.call(0x0047_21d0, &args![this]).bool();
+        read = e.inline_helper().call(0x0047_21d0, &args![this]).bool();
     }
     read
 }
@@ -2142,7 +2142,7 @@ pub fn tes_file_find_form(e: &mut Engine, this: Ptr<TESFile>, form: Ptr) -> bool
     e.call(0x0047_1f80, &engine_core::args![this, 1u8]);
     let current = this.at(TESFile::m_currentform);
     while e.get(current, Form::form) == e.global::<u32>(RECORD_TAG_01187014) {
-        tes_file_next_form(e, this, 1);
+        e.inline_helper().call(0x0047_2150, &args![this, 1u32]);
     }
     let type_index = e.vcall(form.addr(), 0x8c, &args![]).u32();
     let wanted_tag = e.mem.u32(FORM_TAG_TABLE + type_index.wrapping_mul(12));
@@ -2156,14 +2156,14 @@ pub fn tes_file_find_form(e: &mut Engine, this: Ptr<TESFile>, form: Ptr) -> bool
             if e.vcall(form.addr(), 0x110, &args![current, 1u32, 0u32])
                 .bool()
             {
-                tes_file_next_form(e, this, 1);
+                e.inline_helper().call(0x0047_2150, &args![this, 1u32]);
             } else {
                 e.call(0x0047_3660, &engine_core::args![this]);
             }
         } else if tag == wanted_tag && e.get(current, Form::iFormID) == wanted_id {
             return true;
         } else {
-            tes_file_next_form(e, this, 1);
+            e.inline_helper().call(0x0047_2150, &args![this, 1u32]);
         }
     }
 }
@@ -2410,7 +2410,7 @@ pub fn tes_file_get_thread_safe_file_for_thread(
     }
     if copy == 0 {
         let block = e.call(OPERATOR_NEW, &args![TES_FILE_SIZE]).u32();
-        let created = if block != 0 {
+        let created: Ptr<TESFile> = if block != 0 {
             let name = e.call(FILE_NAME, &args![this]).u32();
             let directory = e.call(FILE_DIRECTORY, &args![this]).u32();
             e.call(0x0047_0710, &args![block, directory, name, 0]).ptr()
@@ -2425,7 +2425,7 @@ pub fn tes_file_get_thread_safe_file_for_thread(
         let handler: u32 = e.global(DATA_HANDLER);
         let table = e.call(HANDLER_FILE_TABLE, &args![handler]).u32();
         e.call(0x0047_1870, &args![new_file, table, 0]).bool();
-        fn_00473cb0(e, new_file, this);
+        e.inline_helper().call(0x0047_3cb0, &args![new_file, this]);
         e.call(0x0047_0c70, &engine_core::args![new_file, 0u32, 0u8]);
         if e.get(this, TESFile::pThreadSafeFileMap).is_null() {
             let block = e.call(OPERATOR_NEW, &args![0x10u32]).u32();
@@ -2620,7 +2620,7 @@ pub fn fn_00473ff0(e: &mut Engine, key: u32, file: Ptr<TESFile>) -> bool {
     if !found || registered == 0 {
         return true;
     }
-    let mut expected = fn_00473c70(e, file).addr();
+    let mut expected = e.inline_helper().call(0x0047_3c70, &args![file]).u32();
     if expected == 0 {
         expected = file.addr();
     }

@@ -357,6 +357,7 @@ fn after_draw_merge_detection_lists() {
         vec![e.mem.u32(actor + 0x68), actor]
     })
     .goes_by_address(NATIVES_BY_ADDRESS)
+    .goes_by_address(&[0x008d_6fc0])
     .run()
     .assert_same();
 }
@@ -393,6 +394,7 @@ fn after_draw_merge_detection() {
             vec![lists(e, &objects)]
         })
         .goes_by_address(NATIVES_BY_ADDRESS)
+        .goes_by_address(&[0x008d_6fc0])
         .run()
         .assert_same();
 }

@@ -69,7 +69,7 @@ const NO_BLOCK: u32 = CONTROL + 8;
 const COLLISION_ANSWER: u32 = CONTROL + 0xc;
 const FLAGS_ANSWER: u32 = CONTROL + 0x10;
 const NAME_ANSWER: u32 = CONTROL + 0x14;
-const HEIGHT_ANSWER: u32 = CONTROL + 0x18;
+const CELL_HEIGHT: u32 = 0x50;
 /// The memory router `TlsGetValue` answers for the index at [`ROUTER_INDEX_GLOBAL`], and the byte
 /// the body's slot 0x9c answers.
 const ROUTER_ANSWER: u32 = CONTROL + 0x20;
@@ -124,13 +124,12 @@ const GET_3D: u32 = 0x0043_fcd0;
 /// The callees by address.
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
 const BASE_IS_CELL_WATER: u32 = 0x0045_2440;
-const BOX_SHAPE_NEW: u32 = 0x00c9_ddb0;
 const COPY_VECTOR4: u32 = 0x004a_3f10;
 
 const QUATERNION_NEW: u32 = 0x0062_40d0;
 const QUATERNION_FROM_NODE: u32 = 0x0056_1500;
 const QUATERNION_FROM_ROTATION: u32 = 0x00a6_df40;
-const CELL_WATER_HEIGHT: u32 = 0x0054_71e0;
+const UNSET_WATER: u32 = 0x0102_31b0;
 const WORLD_OBJECT_BASE_NEW: u32 = 0x004b_5120;
 
 const NODE_GET_EXTRA_DATA: u32 = 0x00a5_bdd0;
@@ -319,7 +318,7 @@ fn stand_ins(e: &mut Engine) {
         nothing,
     );
     e.register(BASE_IS_CELL_WATER, |e, _| ret(e.mem.u32(IS_CELL_WATER)));
-    for addr in [BOX_SHAPE_NEW, QUATERNION_NEW, BSX_FLAGS_NEW] {
+    for addr in [QUATERNION_NEW, BSX_FLAGS_NEW] {
         e.register(addr, construct);
     }
     e.register(WORLD_OBJECT_BASE_NEW, |e, a| {
@@ -363,10 +362,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(QUATERNION_FROM_ROTATION, |e, a| {
         copy_vector(e, a[1], a[0]);
         Ret::default()
-    });
-    e.register(CELL_WATER_HEIGHT, |e, _| Ret {
-        st0: f64::from_bits(e.mem.u64(HEIGHT_ANSWER)),
-        ..Ret::default()
     });
     e.register(NODE_GET_EXTRA_DATA, |e, _| ret(e.mem.u32(FLAGS_ANSWER)));
     e.register(NODE_ADD_EXTRA_DATA, count::<FLAGS_ADDED>);
@@ -423,7 +418,7 @@ fn water_world(e: &mut Engine, w: Water, height: u64) -> u32 {
     e.mem.set_u32(NO_HAVOK_BLOCK, w.no_havok_block);
     e.mem.set_u32(NO_BLOCK, w.no_block);
     e.mem.set_u32(NO_BODY, u32::from(w.no_body));
-    e.mem.set_u64(HEIGHT_ANSWER, height);
+    e.set_global(UNSET_WATER, -f64::MAX);
     e.mem.set_u32(NAME_ANSWER, 0x0713_5790);
     let flags = if w.flags { junk(e, 0x10) } else { 0 };
     e.mem.set_u32(FLAGS_ANSWER, flags);
@@ -477,6 +472,15 @@ fn water_world(e: &mut Engine, w: Water, height: u64) -> u32 {
     let cell = if w.cell {
         let cell = junk(e, 0x60);
         e.mem.set_u8(cell + 0x24, 0x6a);
+        // 00547225 loads a single. Keep the same exact tie-case difference at
+        // 0056cba2 by putting its sub-float remainder in the double operand.
+        if height == HEIGHTS[TIE_HEIGHT as usize] {
+            e.mem.set_f32(cell + CELL_HEIGHT, -498.0);
+            e.mem.set_f64(WATER_DEPTH, 2.0 - f64::from_bits(height));
+        } else {
+            e.mem
+                .set_f32(cell + CELL_HEIGHT, f64::from_bits(height) as f32);
+        }
         let data = junk(e, 0x10);
         words(e, data, &w.grid);
         e.mem.set_u32(cell + 0x48, data);
@@ -557,6 +561,7 @@ impl InitHavokCase for Diff {
             // The cell's Havok world and grid (the game update family's) as their translations: the
             // typed world reads the exterior world in place where the translation reads it through
             // `00559450`, which this function also calls itself, so the read can't be ignored here.
+            .goes_by_address(&[0x0045_18e0, 0x0042_5fd0])
             .goes_by_address(&[BASE_IS_CELL_WATER, 0x0045_43c0, 0x0054_4c30, 0x0054_4c60])
             // The forms family's: the Havok array's memory router (`004a4840`, which `00540750` asks)
             // and its release (`0057cb20`, from `0057caf0`).

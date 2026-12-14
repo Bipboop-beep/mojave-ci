@@ -26,7 +26,6 @@ const DOOR_INIT: u32 = 0x0069_2520;
 const OBSTACLES_INIT: u32 = 0x0082_2860;
 const VERTEX_CONSTRUCT: u32 = 0x0069_b9d0;
 const TRIANGLE_GROW: u32 = 0x006f_31f0;
-const TRIANGLE_CONSTRUCT: u32 = 0x0064_4490;
 const EDGE_INFO_CONSTRUCT: u32 = 0x0069_2320;
 const EDGE_INFO_COPY_CONSTRUCT: u32 = 0x0069_1c60;
 const AVOID_NODE_GROW: u32 = 0x0069_25b0;
@@ -36,7 +35,6 @@ const POINTER_ASSIGN: u32 = 0x006e_5cc0;
 const POINTER_RELEASE: u32 = 0x0045_cec0;
 /// `00438af0` (thiscall, map): removes every item; `00aa10f0` (cdecl): frees the bucket table.
 const REMOVE_ALL: u32 = 0x0043_8af0;
-const FREE_TABLE: u32 = 0x00aa_10f0;
 /// `0065de30` (one word, 0) and `006b8310`: the POV item's value reset and free.
 const POV_RESET_VALUE: u32 = 0x0065_de30;
 const POV_FREE_ITEM: u32 = 0x006b_8310;
@@ -137,7 +135,11 @@ pub fn pov_map_base_drop(e: &mut Engine, this: Ptr<Counter>) {
     e.set(this, Counter::vtable, MAP_ITEM_BASE_VTABLE);
     e.call(REMOVE_ALL, &args![this]);
     let table = e.get(this, Counter::bucket_array);
-    e.call(FREE_TABLE, &args![table]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(table))
+    );
 }
 
 // Typed from 00691f30
@@ -215,7 +217,16 @@ pub fn triangle_array_add(e: &mut Engine, this: Ptr<SimpleArray>, value: Ptr) ->
     let index = e.call(TRIANGLE_GROW, &args![this]).u32();
     let buffer = e.get(this, SimpleArray::data);
     let element = index.wrapping_shl(4).wrapping_add(buffer);
-    e.call(TRIANGLE_CONSTRUCT, &args![this, element, 1u32]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_4490,
+        crate::forms::actor_forms::construct_3(
+            e,
+            crate::word_as(this),
+            crate::word_as(element),
+            crate::word_as(1u32)
+        )
+    );
     let buffer = e.get(this, SimpleArray::data);
     let element = index.wrapping_shl(4).wrapping_add(buffer);
     for word in 0..4 {

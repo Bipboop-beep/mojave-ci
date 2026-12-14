@@ -266,7 +266,11 @@ fn stand_ins(e: &mut Engine) {
         e.mem.set_u32(a[0] + 4, n.wrapping_add(a[2]));
         Ret::default()
     });
-    e.register(0x0057_c850, visited_test);
+    super::visited_slots(e, visited_test);
+    e.register(0x0043_8af0, |e, a| {
+        e.mem.set_u32(a[0] + 0xc, 0);
+        Ret::default()
+    });
     e.register(0x0045_bad0, |e, a| {
         ret(u32::from(e.mem.u32(a[1] + A_RTTI) == a[0]))
     });
@@ -721,7 +725,8 @@ fn set_parent_flag_0() {
 fn check_enable_parent_loop() {
     Diff::new(entry!(0x0056_aac0, refr_members::check_enable_parent_loop(u32) -> bool))
         .on_reference()
-        .goes_by_address(&[0x0084_d310])
+        .goes_by_address(&[0x0084_d310, 0x0040_3d30])
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }

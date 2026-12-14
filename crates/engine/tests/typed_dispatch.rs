@@ -14,6 +14,10 @@
 mod allocator;
 #[path = "typed_dispatch/forward.rs"]
 mod forward;
+/// The word the snapshot steps by.
+const WORD: u32 = 4;
+#[path = "typed_lifecycle/snapshot.rs"]
+mod snapshot;
 
 #[allow(dead_code)]
 #[path = "speedtree/crt_fixture.rs"]
@@ -2095,6 +2099,7 @@ fn location_on_reference() {
     .inputs(&ACTOR)
     .max_cases(128)
     .setup(location_words)
+    .goes_by_address(&[0x0057_b0a0])
     .run()
     .assert_same();
     // Under the main thread's, as play has the floats ([`play`]): the ceiling and the rise are a
@@ -2110,6 +2115,7 @@ fn location_on_reference() {
     .inputs(&ACTOR)
     .max_cases(128)
     .setup(|e, case| location_words(e, &folded(case, play)))
+    .goes_by_address(&[0x0057_b0a0])
     .run();
     println!("location_on_reference on the main thread: {report}");
     report.assert_same();
@@ -4696,7 +4702,8 @@ fn master_frees(e: &mut Engine) {
         log(e, 0x1070, size);
         ret(e.mem.alloc(size.max(4)))
     });
-    e.register(0x00aa_10f0, logged_free::<0x10f0>);
+    ni_allocator::install(e);
+    e.register(ni_allocator::FREE, |e, a| logged_free::<0x10f0>(e, &a[1..]));
     e.register(0x00aa_4060, logged_free::<0x4060>);
     e.register(0x00aa_1460, logged_free::<0x1460>);
     e.register(0x004b_0220, logged_free::<0x0220>);
@@ -5021,7 +5028,8 @@ fn misc_018_read_setting() {
             e.mem.set_cstr(a[1], b"text");
             1u32.into_ret()
         });
-        e.register_double(0x00c3_3170, |_, _| Ret::default());
+        // The setting's string set (`00c33170`, native) takes its block from the memory manager.
+        e.register_double(0x00aa_3e40, |e, a| e.mem.alloc(a[1].max(4)).into_ret());
         let this = e.mem.alloc(0x110);
         if case.word(0) & 1 != 0 {
             e.mem.set_u32(this + 0x108, 0x5000);
@@ -5039,6 +5047,7 @@ fn misc_018_read_setting() {
     .goes_by_address(&[0x0040_1660, 0x0047_26b0, 0x0047_26f0])
     .inputs(&[Input::Flag, Input::Flag, Input::Of(&[0, 1, 2, 3])])
     .setup(world)
+    .goes_by_address(&[0x00ec_6130, 0x00ec_6370, 0x00ec_65a6])
     .run()
     .assert_same();
 }
@@ -5512,5 +5521,10 @@ fn misc_018_int_seen_sections() {
     .assert_same();
 }
 
+#[path = "typed_dispatch/object_callbacks.rs"]
+mod object_callbacks;
 #[path = "typed_dispatch/runtime_objects.rs"]
 mod runtime_objects;
+
+#[path = "typed_dispatch/ni_allocator.rs"]
+mod ni_allocator;

@@ -764,7 +764,9 @@ fn stamp_age(e: &mut Engine, slot: Ptr) -> f32 {
     let stamp = e.mem.u32(slot.addr());
     e.with_stack(4, |e, holder| {
         e.mem.set_u32(holder.addr(), stamp);
-        e.inline_helper().call(0x0043_5e00, &args![holder]).f32()
+        e.inline_helper()
+            .call(0x0043_5e00, &engine_core::args![holder])
+            .f32()
     })
 }
 
@@ -791,7 +793,7 @@ fn record_hit(e: &mut Engine, hits: Ptr<BSSimpleArray>) {
 /// `011cd78c` (a hit is also recorded when there is none, or when the
 /// comparison is unordered).
 pub fn extra_friend_hits_add_hit(e: &mut Engine, this: Ptr<ExtraFriendHits>) {
-    e.call(0x0043_5e40, &args![this]);
+    e.inline_helper().call(0x0043_5e40, &args![this]);
     let hits = this.at(ExtraFriendHits::Hits);
     let count = array_size(e, hits) as i32;
     if count > 0 {

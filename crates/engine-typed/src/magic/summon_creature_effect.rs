@@ -52,8 +52,6 @@ const SLOT_1FC: u32 = 0x1fc;
 const SLOT_260: u32 = 0x260;
 /// The process's vtable slot +0x694 (one word, here 1).
 const PROCESS_SLOT_694: u32 = 0x694;
-/// `HighProcess::FadeAndDelete` (engine map, `008feab0`; thiscall, one word).
-const FADE_AND_DELETE: u32 = 0x008f_eab0;
 /// The player (`PlayerCharacter*` global at `011dea3c`); its `MagicTarget` base is at +0x94.
 const PLAYER: u32 = 0x011d_ea3c;
 const PLAYER_MAGIC_TARGET: u32 = 0x94;
@@ -80,8 +78,6 @@ const TYPE_ACTOR: u32 = 0x0118_46d4;
 const MINIMUM_BOUND: u32 = 0x0102_40c0;
 const QUERY_LIFT: u32 = 0x0102_0758;
 const COLLECTOR_RESULT: u32 = 0x0062_1210;
-/// `TESObjectREFR::GetRelevantWaterHeight` (engine map, `0057b0a0`): a float in `ST0`.
-const REFERENCE_WATER_HEIGHT: u32 = 0x0057_b0a0;
 /// The pick helpers (thiscall): constructor (`004a3c20`), `008c71b0` (one word),
 /// `004a39f0` (one word), `004a3f70` (one word), the two ends (`004a3da0`, `004a3eb0`, one
 /// word each), `TES::Pick` (engine map, `00458420`, one word, on the object at `011dea10`),
@@ -95,16 +91,12 @@ const PICK_RESULT: u32 = 0x005c_53f0;
 /// places a new reference.
 const DATA_HANDLER: u32 = 0x011c_3f2c;
 const CREATE_REFERENCE: u32 = 0x0046_98a0;
-/// `TESObjectREFR::GetWorldSpace` (engine map, `00575d70`), `::SetLocationOnReference`
-/// (`00575830`, one word), `::SetDelete` (`00564930`, one word), `0055d520` (its name).
-const REFERENCE_WORLD_SPACE: u32 = 0x0057_5d70;
 const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
 const REFERENCE_NAME: u32 = 0x0055_d520;
 const PRINT: u32 = 0x005b_5e40;
 /// The save game object (`011de45c`), `TESSaveLoadGame::SaveNumericID` and `::LoadNumericID`
 /// (engine map, `00857a10`, `00857aa0`), its raw write (`008579b0`) and read (`008579e0`).
 const SAVE_GAME: u32 = 0x011d_e45c;
-const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
 /// The magic target's vtable slot +8 (no stack words): its effect list.
 const SLOT_ACTIVE_EFFECT_LIST: u32 = 0x8;
 /// The float the oldest search starts from (`01015f5c`).
@@ -437,7 +429,15 @@ pub fn summon_finish(e: &mut Engine, this: Ptr) {
                 );
             }
             let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, creature));
-            e.call(FADE_AND_DELETE, &args![process, creature]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x008f_eab0,
+                crate::ai::process_actions::high_process_fade_and_delete(
+                    e,
+                    crate::word_as(process),
+                    crate::word_as(creature)
+                )
+            );
             engine_core::typed_call!(
                 crate::magic::FAMILY,
                 0x0080_b9e0,
@@ -900,7 +900,7 @@ pub fn summon_fits(e: &mut Engine, this: Ptr, _unused: u32, spot: u32) -> bool {
             if shape != 0 {
                 e.vcall(shape, 0, &args![1u32]);
             }
-            let water = e.call(REFERENCE_WATER_HEIGHT, &args![actor]).f64();
+            let water = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_b0a0, crate::cell_refs::reference_streams::tes_object_refr_get_relevant_water_height(e, crate::word_as(actor)); registers actor).f64();
             let position = e.vcall(actor, SLOT_POSITION, &args![]).u32();
             let z = x87_load32(e.mem.u32(position + 8));
             // FCOMP; TEST AH,0x05; JP: fails only when below (ordered).
@@ -1026,7 +1026,14 @@ pub fn summon_do_summon(e: &mut Engine, this: Ptr, _unused: u32) {
         print_setting_name(e, this, NO_ASSOCIATED_CREATURE);
         return;
     }
-    let world_space = e.call(REFERENCE_WORLD_SPACE, &args![actor]).u32();
+    let world_space = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d70,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(actor)
+        )
+    );
     let cell = engine_core::typed_call!(
         crate::ai_queries::FAMILY,
         0x008d_6f30,
@@ -1239,7 +1246,16 @@ pub fn summon_load_game(e: &mut Engine, this: Ptr, argument: u32) {
     );
     e.with_stack(4, |e, id| {
         let save = save_game(e);
-        let answer = e.call(LOAD_NUMERIC_ID, &args![save, id, 4u32]).u8();
+        let answer = u8::from(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_7aa0,
+            crate::forms::actor_forms::tes_save_load_game_load_numeric_id(
+                e,
+                crate::word_as(save),
+                crate::word_as(id),
+                crate::word_as(4u32)
+            )
+        ));
         let creature = e.mem.u32(id.addr());
         e.mem.set_u32(base + SUMMONED_CREATURE, creature);
         let save = save_game(e);

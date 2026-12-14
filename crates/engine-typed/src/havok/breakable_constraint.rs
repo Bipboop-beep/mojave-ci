@@ -22,8 +22,6 @@ use super::FAMILY;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_FREE: u32 = 0x00aa_4060;
-/// The base constructor of the 0x10-byte serializable object (`00c87c30`).
-const MANAGER_SAVE_BINARY: u32 = 0x00cf_4bc0;
 /// Reference count increment and decrement of a Havok object (`00c90510`, `00c905b0`).
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
@@ -553,7 +551,15 @@ pub fn hk_breakable_constraint_cinfo_save_binary(
     );
     let data = e.get(this, HkBreakableConstraintCinfo::pData).addr();
     let child = e.mem.u32(data + 0x18);
-    e.call(MANAGER_SAVE_BINARY, &args![stream, child]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00cf_4bc0,
+        crate::dispatch::object_callbacks::save_binary_update_constraint_manager_get_info(
+            e,
+            crate::word_as(stream),
+            crate::word_as(child)
+        )
+    );
     write_to_stream(e, stream.addr(), data + 0x20, 4);
     write_to_stream(e, stream.addr(), data + 0x24, 1);
 }

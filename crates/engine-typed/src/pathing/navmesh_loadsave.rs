@@ -108,8 +108,6 @@ const INFO_ARRAY_34: u32 = 0x34;
 /// `TESFile::GetChunkData` (engine map, `_ov3`): `(buffer, size)`.
 /// Byte-swaps the `u16` at the address (cdecl, second word unused).
 const SWAP_U16: u32 = 0x0040_7a90;
-/// Byte-swaps three `u32` (a point).
-const SWAP_POINT: u32 = 0x005a_6b10;
 /// Byte-swaps a door portal (a `u32`, then a `u16` at +4).
 const SWAP_DOOR_PORTAL: u32 = 0x0041_41e0;
 /// The allocator (cdecl, size) and its free (cdecl, block).
@@ -712,7 +710,14 @@ fn load_chunk(
                         0x006a_1440,
                         super::navmesh::entry_12(e, Ptr::<SimpleArray>::new(vertices), index)
                     );
-                    e.call(SWAP_POINT, &args![vertex]);
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x005a_6b10,
+                        crate::forms::actor_forms::tesloadscreen_call_member_swap_word_in_place(
+                            e,
+                            crate::word_as(vertex)
+                        )
+                    );
                 }
             }
         }

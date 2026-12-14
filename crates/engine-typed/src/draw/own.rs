@@ -505,9 +505,6 @@ pub(crate) fn return_reflection(e: &mut Engine) {
 /// `engine_core::real_threads`'s device functions); `D3DTS_WORLD`.
 const DEVICE_SET_INDICES: u32 = 0x1a0;
 const TRANSFORM_WORLD: u32 = 0x100;
-const FREE: u32 = 0x00aa_10f0;
-const ALLOCATE_ALIGNED: u32 = 0x00aa_10b0;
-const FREE_ALIGNED: u32 = 0x00aa_1110;
 const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 /// The vertex manager's critical section (+0x80), staging block (+0x40) and its capacity (+0x44).
 const STAGING_SECTION: u32 = 0x80;
@@ -630,7 +627,11 @@ pub(crate) fn leave_staging(e: &mut Engine, manager: u32) {
 #[inline(always)]
 pub(crate) fn grow_staging(e: &mut Engine, manager: u32, size: u32) {
     let old = e.global::<u32>(manager.wrapping_add(STAGING_BLOCK));
-    e.call(FREE, &args![old]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(old))
+    );
     let block = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x00aa_1070,
@@ -645,8 +646,21 @@ pub(crate) fn grow_staging(e: &mut Engine, manager: u32, size: u32) {
 /// one kept at +0x28 with its size at +0x24 (condition 5). Answers the new buffer.
 #[inline(always)]
 pub(crate) fn renew_bone_buffer(e: &mut Engine, skin: u32, old: u32, size: u32) -> u32 {
-    e.call(FREE_ALIGNED, &args![old]);
-    let buffer = e.call(ALLOCATE_ALIGNED, &args![size, 0x10u32]).u32();
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1110,
+        crate::dispatch::object_callbacks::release_2(e, crate::word_as(old))
+    );
+    let buffer = engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10b0,
+        crate::dispatch::object_callbacks::initialize_allocate_slot(
+            e,
+            crate::word_as(size),
+            crate::word_as(0x10u32)
+        )
+    )
+    .addr();
     e.set_global(skin.wrapping_add(0x28), buffer);
     e.set_global(skin.wrapping_add(0x24), size);
     buffer

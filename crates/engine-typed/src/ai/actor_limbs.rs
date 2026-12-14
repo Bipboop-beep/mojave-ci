@@ -505,8 +505,27 @@ fn piece_in_frame(
         while child_index < child_count(e, limb) {
             let node = child(e, limb, child_index);
             if node != 0 {
-                e.call(0x00c6_9ee0, &args![node, 1u32, 1u32]);
-                e.call(0x00c6_a200, &args![node, 1u32, 1u32, 1u32]);
+                typed_call!(
+                    crate::havok::FAMILY,
+                    0x00c6_9ee0,
+                    crate::havok::display_streams::bhk_world_remove_objects(
+                        e,
+                        crate::word_as(node),
+                        crate::word_as(1u32),
+                        crate::word_as(1u32)
+                    )
+                );
+                typed_call!(
+                    crate::havok::FAMILY,
+                    0x00c6_a200,
+                    crate::havok::display_streams::bhk_world_set_disabled(
+                        e,
+                        crate::word_as(node),
+                        crate::word_as(1u32),
+                        crate::word_as(1u32),
+                        crate::word_as(1u32)
+                    )
+                );
             }
             child_index += 1;
         }
@@ -539,7 +558,18 @@ fn piece_in_frame(
             0x00a5_9c60,
             scene::walk::update(e, Ptr::new(clone), out_word)
         );
-        e.call(0x00c6_a350, &args![clone, 1u32, 1u32, 1u32, 1u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_a350,
+            crate::havok::display_streams::bhk_world_set_motion(
+                e,
+                crate::word_as(clone),
+                crate::word_as(1u32),
+                crate::word_as(1u32),
+                crate::word_as(1u32),
+                crate::word_as(1u32)
+            )
+        );
         e.vcall(havok, 0xd0, &args![clone, 1u32, 0u32, 0u32, 1u32]);
         let actor_root = e.vcall(this, 0x1d0, &args![]).u32();
         add_limb_velocity(e, actor_root, clone, burst);
@@ -675,7 +705,16 @@ fn clone_limb(e: &mut Engine, this: u32, limb: u32, cloning: u32) -> u32 {
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let item = e.mem.u32(slot);
         let table = e.vcall(this, 0x1e8, &args![]).u32();
-        let found = e.call(0x004a_af30, &args![table, item]).u32();
+        let found = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_af30,
+            crate::cell_refs::reference_updates::bipedanim_get_slot_count(
+                e,
+                crate::word_as(table),
+                crate::word_as(item)
+            )
+        )
+        .addr();
         matched = if found != 0 { e.mem.u8(found + 0xc) } else { 0 };
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
@@ -939,10 +978,26 @@ fn vats_notifications(e: &mut Engine, actor_value: i32, clone: u32) {
         crate::sky::precipitation::word_at_3c(e, crate::word_as(target))
     ) == 2
     {
-        e.call(0x0058_cbc0, &args![target, clone]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0058_cbc0,
+            crate::forms::component_queries::update_pointer_set(
+                e,
+                crate::word_as(target),
+                crate::word_as(clone)
+            )
+        );
     }
     if parent_cell(e, target) == 2 {
-        e.call(0x0058_ccf0, &args![target, clone]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0058_ccf0,
+            crate::forms::component_queries::update_pointer_set_2(
+                e,
+                crate::word_as(target),
+                crate::word_as(clone)
+            )
+        );
     }
 }
 
@@ -1202,7 +1257,17 @@ pub fn update_dismembered_limb_vel(e: &mut Engine, this: Ptr) {
         return;
     }
     if count != 0 {
-        e.call(0x00c6_a270, &args![nodes, 1u32, 1u32, 0u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_a270,
+            crate::havok::display_streams::bhk_world_activate(
+                e,
+                crate::word_as(nodes),
+                crate::word_as(1u32),
+                crate::word_as(1u32),
+                crate::word_as(0u32)
+            )
+        );
     }
     e.with_stack(0x70, |e, frame| {
         let frame = frame.addr();
@@ -1315,7 +1380,16 @@ pub fn clear_dismembered_limbs(e: &mut Engine, this: Ptr) {
             0x00ec_a6d3,
             crt::str2::atol(e, Ptr::new(name + PREFIX_LENGTH))
         ) as u32;
-        e.call(0x00c6_9ee0, &args![node, 1u32, 1u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_9ee0,
+            crate::havok::display_streams::bhk_world_remove_objects(
+                e,
+                crate::word_as(node),
+                crate::word_as(1u32),
+                crate::word_as(1u32)
+            )
+        );
         e.vcall(nodes, 0xf0, &args![index]);
         mask = (mask | 1u32.wrapping_shl(number)) & 0xffff;
     }
@@ -1362,7 +1436,17 @@ pub fn clear_dismembered_limbs(e: &mut Engine, this: Ptr) {
             while child_index < child_count(e, limb) {
                 let node = child(e, limb, child_index);
                 if node != 0 {
-                    e.call(0x00c6_a200, &args![node, 0u32, 1u32, 1u32]);
+                    typed_call!(
+                        crate::havok::FAMILY,
+                        0x00c6_a200,
+                        crate::havok::display_streams::bhk_world_set_disabled(
+                            e,
+                            crate::word_as(node),
+                            crate::word_as(0u32),
+                            crate::word_as(1u32),
+                            crate::word_as(1u32)
+                        )
+                    );
                     if havok != 0 {
                         e.vcall(havok, 0xd0, &args![node, 1u32, 0u32, 0u32, 1u32]);
                     }
@@ -1562,7 +1646,16 @@ pub fn remove_limb(e: &mut Engine, this: Ptr, part_index: u32) -> bool {
         return false;
     }
     set_app_culled(e, world, 1);
-    e.call(0x00c6_9ee0, &args![world, 1u32, 1u32]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_9ee0,
+        crate::havok::display_streams::bhk_world_remove_objects(
+            e,
+            crate::word_as(world),
+            crate::word_as(1u32),
+            crate::word_as(1u32)
+        )
+    );
     typed_call!(
         FAMILY,
         0x0097_4290,

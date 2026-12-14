@@ -102,10 +102,7 @@ const BS_SOUND_HANDLE_RELEASE: u32 = 0x00ad_8d10;
 const BS_SOUND_HANDLE_SET_POSITION: u32 = 0x00ad_8b60;
 /// `BSSoundHandle::Play` (`00ad8830`, one word).
 const BS_SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
-/// `00404040` (cdecl, one `float`, returns `ST0`).
-const ROUND: u32 = 0x0040_4040;
 /// `004e75d0` (thiscall, one word: a 0x24-byte buffer; returns a pointer).
-const FILL_BUFFER: u32 = 0x004e_75d0;
 /// `00933150` (thiscall on the actor, five words).
 const ACTOR_SOUND: u32 = 0x0093_3150;
 /// `EffectItemList::GetEffectItemIndex` (`00406e70`, thiscall: the effect item).
@@ -119,8 +116,6 @@ const HUNDRED: u32 = 0x0101_7a40;
 
 /// The `TESSaveLoadGame` pointer (`011de45c`).
 const SAVE_LOAD_GAME_POINTER: u32 = 0x011d_e45c;
-/// `TESSaveLoadGame::LoadNumericID` (`00857aa0`, address, size).
-const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
 /// `00408d60` (thiscall on a setting): the address of its value (+4).
 const SETTING_VALUE_ADDRESS: u32 = 0x0040_8d60;
 /// The setting whose value byte enables the size reports.
@@ -1265,7 +1260,12 @@ pub fn active_effect_adjust_effectiveness(e: &mut Engine, this: Ptr<ActiveEffect
         crate::animation::transform::scale_of(e, crate::word_as(this))
     ));
     let scaled = x87_store32(x87_mul(value, x87_m32(factor.to_bits())));
-    let result = e.call(ROUND, &args![x87_quiet_bits(scaled)]).f64();
+    let result = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_4040,
+        crate::draw_f::helpers::float_floor(e, crate::word_as(x87_quiet_bits(scaled)))
+    ))
+    .f64();
     // FCOMP; TEST AH,5; JP: 1.0 only when below.
     let magnitude = if result < one {
         x87_store32(1.0)
@@ -1276,7 +1276,12 @@ pub fn active_effect_adjust_effectiveness(e: &mut Engine, this: Ptr<ActiveEffect
             crate::animation::transform::scale_of(e, crate::word_as(this))
         ));
         let scaled = x87_store32(x87_mul(value, x87_m32(factor.to_bits())));
-        let result = e.call(ROUND, &args![x87_quiet_bits(scaled)]).f64();
+        let result = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_4040,
+            crate::draw_f::helpers::float_floor(e, crate::word_as(x87_quiet_bits(scaled)))
+        ))
+        .f64();
         x87_store32(result)
     };
     typed_call!(
@@ -1386,7 +1391,15 @@ pub fn fn_00804cd0(e: &mut Engine, this: Ptr<ActiveEffect>) {
                 0x004f_d3e0,
                 crate::multibound::getters::world_space(e, crate::word_as(pointer))
             );
-            let result = e.call(FILL_BUFFER, &args![object, buffer]).u32();
+            let result = typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004e_75d0,
+                crate::cell_refs::reference_updates::copy_water_matrix(
+                    e,
+                    crate::word_as(object),
+                    crate::word_as(buffer)
+                )
+            );
             let word = e.mem.u32(result + 4);
             looping = u8::from(
                 typed_call!(
@@ -1639,7 +1652,16 @@ pub fn active_effect_load_game(e: &mut Engine, this: Ptr<ActiveEffect>, argument
         }
         for (slot, field) in [(0x14u32, 0x28u32), (0x10, 0x24), (0x18, 0x3c)] {
             let game = save_load_game(e);
-            e.call(LOAD_NUMERIC_ID, &args![game, local(slot), 4u32]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0085_7aa0,
+                crate::forms::actor_forms::tes_save_load_game_load_numeric_id(
+                    e,
+                    crate::word_as(game),
+                    crate::word_as(local(slot)),
+                    crate::word_as(4u32)
+                )
+            );
             let id = e.mem.u32(local(slot));
             e.mem.set_u32(base + field, id);
         }
@@ -1830,7 +1852,16 @@ pub fn active_effect_load_active_effect(e: &mut Engine, argument: u32) -> u32 {
             load_bytes(e, local(0xc), 2);
         }
         let game = save_load_game(e);
-        e.call(LOAD_NUMERIC_ID, &args![game, local(8), 4u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_7aa0,
+            crate::forms::actor_forms::tes_save_load_game_load_numeric_id(
+                e,
+                crate::word_as(game),
+                crate::word_as(local(8)),
+                crate::word_as(4u32)
+            )
+        );
         load_bytes(e, local(0xd), 1);
         let id = e.mem.u32(local(8));
         let spell = engine_core::typed_call!(

@@ -96,6 +96,7 @@ pub mod map_menu;
 pub mod map_menu_p2;
 pub mod map_menu_p3;
 pub mod menu_console;
+pub mod menu_lists;
 pub mod menu_manager;
 pub mod menu_manager_p2;
 pub mod menu_navigation;
@@ -163,6 +164,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(item_mod_menu::funcs());
     all.extend(lock_pick_menu::funcs());
     all.extend(menu_console::funcs());
+    all.extend(menu_lists::funcs());
     all.extend(destroy::funcs());
     all.extend(fields::funcs());
     all.extend(lifecycle::funcs());

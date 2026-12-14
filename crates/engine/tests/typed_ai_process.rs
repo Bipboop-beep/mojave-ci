@@ -316,7 +316,7 @@ const DOUBLES: &[(u32, &[u32], Kind)] = &[
         &[0, PROCESS, OTHER, FORM_A, FORM_B],
         Kind::Typed,
     ),
-    (0x008d_9fa0, UNREAD, Kind::Plain), // the level copies
+    (0x008d_9fa0, UNREAD, Kind::Typed), // HighProcess's level copy
     (0x0091_4c60, UNREAD, Kind::Plain),
     (0x0093_7160, UNREAD, Kind::Typed), // the middle-low copy's modifier list copy
     (0x0090_7510, UNREAD, Kind::Typed), // LowProcess's level copy
@@ -370,8 +370,6 @@ const DOUBLES_2: &[(u32, &[u32], Kind)] = &[
     (0x0047_0470, UNREAD, Kind::Plain),  // its clear
     (0x0090_5330, UNREAD, Kind::Remove), // its remove
     (0x007b_3fa0, UNREAD, Kind::Plain),  // the acquire records' delete
-    (0x009a_5eb0, UNREAD, Kind::Plain),  // CombatTimer's save of a buffer
-    (0x009a_5f20, UNREAD, Kind::Plain),  // its load
     (0x0086_5f20, &[0, 0x40, 0x1234], Kind::Plain), // the save buffer's count start
     (0x0086_5ff0, UNREAD, Kind::Plain),  // its count
     (0x0086_48a0, IDS, Kind::Plain),     // the load buffer's form id
@@ -383,8 +381,9 @@ const DOUBLES_2: &[(u32, &[u32], Kind)] = &[
 /// The callees `LowProcess`'s functions' translations call and the typed code does in place or
 /// leaves out: the actor value's flag (`00406d70`), the buffer's change and revert flags and their
 /// test, the leaves of the locations list's walk and the empty test, the save/load game's loading
-/// test (`0055f5b0`, its second ask and the form's flag `00440d80` before it left out) and the
-/// combat timer's reset.
+/// test (`0055f5b0`, its second ask and the form's flag `00440d80` before it left out), the
+/// combat timer's reset, and a modifier's actor value and value (`009373f0`, `006b9130`), which
+/// `ModifierList::GetModifier` reads.
 const LOW_IN_PLACE: &[u32] = &[
     0x0040_6d70,
     0x0042_8110,
@@ -396,6 +395,8 @@ const LOW_IN_PLACE: &[u32] = &[
     0x0055_f5b0,
     0x0044_0d80,
     0x0091_0b10,
+    0x0093_73f0,
+    0x006b_9130,
 ];
 
 /// The callees the translations call and the typed code does in place (their bodies are one load,
@@ -491,13 +492,18 @@ fn scripted_calls(
 ) -> impl Iterator<Item = (u32, u32, Kind)> {
     rows.iter()
         .enumerate()
-        .filter(|(_, (_, _, kind))| *kind != Kind::Typed)
+        .filter(|(_, (addr, _, kind))| {
+            *kind != Kind::Typed && !REACH_DOUBLES.iter().any(|(a, _)| a == addr)
+        })
         .map(move |(k, &(addr, _, kind))| (addr, block(base + k), kind))
 }
 
-/// The AI family's `ModifierList` functions the reach tests double, where no family is on, as
-/// they were before they ran as themselves in the Diffs.
+/// The AI family's functions the reach tests double, where no family is on, as they were before
+/// they ran as themselves in the Diffs: to count their calls (and, for the remove, to end a loop
+/// until empty). The script leaves them out.
 const REACH_DOUBLES: &[(u32, Kind)] = &[
+    (0x0093_7730, Kind::Plain),
+    (0x0090_5330, Kind::Remove),
     (0x0093_7160, Kind::Plain),
     (0x0093_7ab0, Kind::Plain),
     (0x0093_78d0, Kind::Moves),
@@ -647,6 +653,38 @@ fn register(e: &mut Engine, addr: u32, block: u32, kind: Kind) {
     });
 }
 
+/// The process's lists (`ObjectList` +0x5c, `GenericLocationsList` +0x6c and the temporary two at
+/// +0x74 and +0x7c) end at their first node: the list removal (`00905330`) runs as itself, and random
+/// words are no chain (an item of 0 with a next is no list either: the removal leaves it, and a loop
+/// until empty would not end).
+fn end_process_lists(e: &mut Engine, object: u32) {
+    const NEXT: u32 = 4;
+    for list in [0x5c, 0x6c, 0x74, 0x7c] {
+        e.mem.set_u32(object + list + NEXT, 0);
+    }
+}
+
+/// The modifier lists `ModifierList::GetModifier` (`00937730`, running as itself) searches
+/// (`00937760`): an object's at +0x94, +0xb8 and +0xd0 (`00907359`, `0092ce53`, `00907320`). Each
+/// holds one modifier (its actor value the low byte of the random word at the head, `009373fa`; its
+/// value the random word after it, `006b913a`) and no index table (+0xc, `00937773`).
+fn modifier_lists(e: &mut Engine, object: u32) {
+    const NEXT: u32 = 4;
+    const INDEX_TABLE: u32 = 0xc;
+    const VALUE: u32 = 4;
+    for list in [0x94, 0xb8, 0xd0] {
+        let head = object + list;
+        let modifier = e.mem.alloc(VALUE + 4);
+        let actor_value = e.mem.u8(head);
+        e.mem.set_u8(modifier, actor_value);
+        let value = e.mem.u32(head + NEXT);
+        e.mem.set_u32(modifier + VALUE, value);
+        e.mem.set_u32(head, modifier);
+        e.mem.set_u32(head + NEXT, 0);
+        e.mem.set_u32(head + INDEX_TABLE, 0);
+    }
+}
+
 /// The world of one seed, made the same on both engines.
 struct World {
     objects: [u32; 5],
@@ -668,8 +706,9 @@ impl World {
         e.map(CONTROL, 0x2000);
         e.map(BUFFER, 0x2_0000);
         // `MiddleHighProcess::GetProcedureIndexRunning` (`0091ec20`, in slot 0x280 below) asks slots
-        // 0x20c and 0x21c too: stand-ins answering 0.
-        for slot in SLOTS.into_iter().chain([0x20c, 0x21c]) {
+        // 0x20c and 0x21c too, and `HighProcess`'s level copy (`008d9fa0`) slot 0x78 (`008d9ff8`):
+        // stand-ins answering 0.
+        for slot in SLOTS.into_iter().chain([0x20c, 0x21c, 0x78]) {
             e.register_double(VT_FN + slot, move |e, a| {
                 let n = e.mem.u32(SLOT_COUNTS + slot);
                 e.mem.set_u32(SLOT_COUNTS + slot, n + 1);
@@ -721,6 +760,13 @@ impl World {
                 let word = w.word();
                 e.mem.set_u32(o + offset, word);
             }
+            // No high process lists (+0x25c, +0x260): `HighProcess`'s level copy (`008d9fa0`) walks
+            // them, and random words are no list.
+            for list in [0x25c, 0x260] {
+                e.mem.set_u32(o + list, 0);
+            }
+            end_process_lists(e, o);
+            modifier_lists(e, o);
             for slot in SLOTS {
                 e.mem.set_u32(vt + slot, VT_FN + slot);
                 let answers: &[u32] = match slot {
@@ -745,6 +791,7 @@ impl World {
             // holds `MiddleHighProcess`' body (`0091ec20`) instead of `BaseProcess`' when real.
             e.mem.set_u32(vt + 0x20c, VT_FN + 0x20c);
             e.mem.set_u32(vt + 0x21c, VT_FN + 0x21c);
+            e.mem.set_u32(vt + 0x78, VT_FN + 0x78);
             if i == 0 && seed % 2 == 1 && e.mem.u32(vt + 0x280) == 0x008d_0450 {
                 e.mem.set_u32(vt + 0x280, 0x0091_ec20);
             }
@@ -803,8 +850,10 @@ impl World {
         // The globals.
         for page in [
             0x0108_5000,
+            0x0108_e000,
             0x0101_2000,
             0x0101_7000,
+            0x011f_1000,
             0x011f_4000,
             0x011d_e000,
             0x011d_d000,
@@ -944,10 +993,16 @@ impl World {
                 let form = self.one_of2(&forms);
                 e.mem.set_u32(o + at, form);
             }
-            // `ObjectList` and `TempObjectList`: a record or none, then the node or the end.
+            // `ObjectList` and `TempObjectList`: a record or none, then the node or the end (only
+            // behind a record: the removal, `00905330`, runs as itself and leaves an empty head, so
+            // a list emptied by it would never end).
             for at in [0x5c, 0x74] {
                 let record = self.one_of2(&[0, FORM_A, OTHER]);
-                let next = self.pick2(&[0, node]);
+                let next = if self.pick2(&[0, node]) != 0 && record != 0 {
+                    node
+                } else {
+                    0
+                };
                 e.mem.set_u32(o + at, record);
                 e.mem.set_u32(o + at + 4, next);
             }
@@ -1588,6 +1643,7 @@ fn low_process_values_and_life() {
         .in_world(&MANY, |w| w.process_and(0))
         .ignore_calls(LOW_IN_PLACE)
         .goes_by_address(NATIVES_BY_ADDRESS)
+        .goes_by_address(&[0x0047_02f0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1600,6 +1656,7 @@ fn low_process_values_and_life() {
     })
     .ignore_calls(LOW_IN_PLACE)
     .goes_by_address(NATIVES_BY_ADDRESS)
+    .goes_by_address(&[0x0047_02f0])
     .run()
     .assert_same();
     // `MiddleLowProcess`'s, which call them first.
@@ -1624,6 +1681,7 @@ fn low_process_values_and_life() {
         .in_world(&MANY, |w| w.process_and(0))
         .ignore_calls(LOW_IN_PLACE)
         .goes_by_address(NATIVES_BY_ADDRESS)
+        .goes_by_address(&[0x0047_02f0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1633,6 +1691,7 @@ fn low_process_values_and_life() {
     .in_world(&MANY, |w| w.process_and(1))
     .ignore_calls(LOW_IN_PLACE)
     .goes_by_address(NATIVES_BY_ADDRESS)
+    .goes_by_address(&[0x0047_02f0])
     .run()
     .assert_same();
 }
@@ -1679,6 +1738,7 @@ fn low_process_save_and_load() {
         .in_world(&MANY, revert_words)
         .ignore_calls(LOW_IN_PLACE)
         .goes_by_address(NATIVES_BY_ADDRESS)
+        .goes_by_address(&[0x0047_02f0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1705,6 +1765,7 @@ fn low_process_save_and_load() {
     .in_world(&MANY, revert_words)
     .ignore_calls(LOW_IN_PLACE)
     .goes_by_address(NATIVES_BY_ADDRESS)
+    .goes_by_address(&[0x0047_02f0])
     .run()
     .assert_same();
 }
@@ -1778,12 +1839,14 @@ fn low_process_save_and_load_of_a_buffer() {
     Diff::new(entry!(0x0091_0630, low_process::load_game_buffer(Ptr, u32)))
         .in_world(&MOST, World::low_buffer)
         .ignore_calls(LOW_IN_PLACE)
+        .goes_by_address(&[0x0066_e920])
         .run()
         .assert_same();
     Diff::new(entry!(0x0091_0a60, low_process::revert_buffer(Ptr, u32)))
         .in_world(&MANY, World::low_buffer)
         .ignore_calls(LOW_IN_PLACE)
         .goes_by_address(NATIVES_BY_ADDRESS)
+        .goes_by_address(&[0x0047_02f0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1800,6 +1863,7 @@ fn low_process_save_and_load_of_a_buffer() {
     ))
     .in_world(&MANY, World::low_buffer)
     .ignore_calls(LOW_IN_PLACE)
+    .goes_by_address(&[0x0066_e920])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1809,6 +1873,7 @@ fn low_process_save_and_load_of_a_buffer() {
     .in_world(&MANY, World::low_buffer)
     .ignore_calls(LOW_IN_PLACE)
     .goes_by_address(NATIVES_BY_ADDRESS)
+    .goes_by_address(&[0x0047_02f0])
     .run()
     .assert_same();
 }

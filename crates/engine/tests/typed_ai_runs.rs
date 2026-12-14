@@ -296,6 +296,7 @@ const CHILD_VARIANTS: [u32; 16] = [
 #[test]
 fn child_test_reads_the_flag_the_part_names_and_the_height() {
     Diff::new(entry!(0x008d_40e0, run_008d40e0::is_child(Ptr, u8) -> bool))
+        .goes_by_address(&[0x004b_75a0, 0x0061_3a20])
         .family(&AI)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0041_81e0, 0x0056_7400, 0x005f_0cc0])
@@ -489,6 +490,7 @@ fn object_construct_and_forward_hand_this_on() {
             });
             vec![e.mem.alloc(WORD)]
         })
+        .goes_by_address(&[0x0064_8b50])
         .run()
         .assert_same();
     Diff::new(entry!(0x008d_4380, run_008d40e0::forward(Ptr)))
@@ -1161,7 +1163,8 @@ fn sequence_world(e: &mut Engine, optional: bool, jip: bool) -> u32 {
 fn the_three_sequences_call_their_steps_in_order() {
     for jip in [false, true] {
         Diff::new(entry!(0x008c_7bd0, run_008c7790::sequence_1()))
-            .goes_by_address(&[0x008c_80d0, 0x0047_72f0])
+            .goes_by_address(&[0x008c_80d0, 0x0099_1500, 0x0099_1dc0])
+            .goes_by_address(&[0x0047_72f0])
             .goes_by_address(&[
                 0x0040_8d60,
                 0x0040_fba0,
@@ -1199,7 +1202,8 @@ fn the_three_sequences_call_their_steps_in_order() {
             .run()
             .assert_same();
         Diff::new(entry!(0x008c_7da0, run_008c7790::sequence_2()))
-            .goes_by_address(&[0x008c_80d0, 0x0047_72f0])
+            .goes_by_address(&[0x008c_80d0, 0x0099_1500, 0x0099_1dc0])
+            .goes_by_address(&[0x0047_72f0])
             .goes_by_address(&[
                 0x0040_8d60,
                 0x0045_37b0,
@@ -1228,7 +1232,8 @@ fn the_three_sequences_call_their_steps_in_order() {
             .run()
             .assert_same();
         Diff::new(entry!(0x008c_7f50, run_008c7790::sequence_3()))
-            .goes_by_address(&[0x008c_80d0, 0x0047_72f0])
+            .goes_by_address(&[0x008c_80d0, 0x0099_1500, 0x0099_1dc0])
+            .goes_by_address(&[0x0047_72f0])
             .goes_by_address(&[
                 0x0045_3550,
                 0x0045_37b0,
@@ -1288,6 +1293,7 @@ fn listener_constructor_destructor_and_thunk() {
         let this = e.mem.alloc(0x654);
         vec![this, case.word(0)]
     })
+    .goes_by_address(&[0x0055_3380])
     .run()
     .assert_same();
     Diff::new(entry!(0x008d_1160, run_008d10e0::destroy_listener(Ptr)))
@@ -1312,6 +1318,7 @@ fn listener_constructor_destructor_and_thunk() {
         e.register(0x0055_3380, |_, _| Ret::default());
         vec![case.word(0), case.word(1)]
     })
+    .goes_by_address(&[0x0055_3380])
     .run()
     .assert_same();
 }
@@ -1320,9 +1327,18 @@ fn listener_constructor_destructor_and_thunk() {
 fn process_list_add_and_distance_controller() {
     Diff::new(entry!(0x008d_15b0, run_008d10e0::add_to_process_list(u32)))
         .family(&AI)
+        .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0047_02f0])
         .inputs(&[Input::Of(&[0, 0x1234])])
         .setup(|e, case| {
-            e.register(0x0090_5330, |_, _| Ret::default());
+            // 00905330 runs on the process list (011dfe14), whose head holds the item 0x1234;
+            // the node it unlinks goes to 004702f0.
+            e.map(0x011d_f000, 0x1000);
+            let second = e.mem.alloc(8);
+            e.mem.set_u32(second, 0x5678);
+            e.mem.set_u32(0x011d_fe14, 0x1234);
+            e.mem.set_u32(0x011d_fe18, second);
+            e.register(0x0047_02f0, |_, _| Ret::default());
             vec![case.word(0)]
         })
         .run()
@@ -1711,7 +1727,7 @@ fn ray_walks_the_node_tree_and_scales_the_distance() {
     .goes_by_address(ray::CALLEES)
     .goes_by_address(&[0x0046_1130, 0x0062_0b80])
     .goes_by_address(&[0x0056_09f0])
-    .goes_by_address(&[0x004a_3d20])
+    .goes_by_address(&[0x004a_3d20, 0x00c7_f690])
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 16, 32, 64, 128, 256, 512,
     ])])
@@ -2189,6 +2205,7 @@ fn arrow_destructor_releases_the_list_force_and_record() {
             0x0042_26e0,
             0x0043_fcd0,
             0x0046_10f0,
+            0x0047_02f0,
             0x005b_e5c0,
             0x005d_e0f0,
             0x006f_a820,
@@ -2221,11 +2238,19 @@ fn arrow_destructor_releases_the_list_force_and_record() {
             e.register(OTHER_SLOTS + 0x6a8, |_, _| Ret::default());
             e.register(BODY_SLOTS + 0xf0, |_, _| Ret::default());
             e.mem.set_u8(this + 0xc0, u8::from(variant & 4 != 0));
-            e.register(0x0046_10f0, |_, _| Ret {
-                eax: 0x5150,
+            // 004610f0's list (008caccd) reaches 00905330 (008cace8) for real: the arrow heads
+            // it with one node after, so the head takes that node's item and the node goes to
+            // 004702f0 (0090542a).
+            let list = e.mem.alloc(8);
+            let after = e.mem.alloc(8);
+            e.mem.set_u32(list, this);
+            e.mem.set_u32(list + 4, after);
+            e.mem.set_u32(after, 0x5150);
+            e.register_double(0x0046_10f0, move |_, _| Ret {
+                eax: list,
                 ..Ret::default()
             });
-            e.register(0x0090_5330, |_, _| Ret::default());
+            e.register(0x0047_02f0, |_, _| Ret::default());
             e.register_double(0x0043_fcd0, move |_, _| Ret {
                 eax: if variant & 2 != 0 { 0x3d00 } else { 0 },
                 ..Ret::default()
@@ -2469,7 +2494,7 @@ fn hit_actor_attaches_the_arrow_to_the_bone() {
             e.register(OTHER_SLOTS + 0x6a4, |_, _| Ret::default());
             vec![this, 0]
         })
-        .goes_by_address(&[0x0043_fa80])
+        .goes_by_address(&[0x0043_fa80, 0x00c6_9ee0])
         .run()
         .assert_same();
 }
@@ -2555,6 +2580,7 @@ fn hit_reference_sticks_into_a_reference() {
         vec![this, body]
     })
     .goes_by_address(&[0x004b_5260])
+    .goes_by_address(&[0x00c6_a350])
     .run()
     .assert_same();
 }
@@ -2781,6 +2807,7 @@ fn hit_bounce_sends_the_bounce_off() {
         vec![this, body]
     })
     .goes_by_address(&[0x004b_5260, 0x0052_5340])
+    .goes_by_address(&[0x00c6_a350])
     .run()
     .assert_same();
 }
@@ -2846,6 +2873,7 @@ fn hit_fall_takes_the_actor_controller_group() {
         e.register(0x0057_3ed0, |_, _| Ret::default());
         vec![this, 0]
     })
+    .goes_by_address(&[0x00c6_a350])
     .run()
     .assert_same();
 }
@@ -2866,6 +2894,7 @@ fn process_level_move_follows_the_cell() {
     .family(&AI)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0045_11e0, 0x008d_6f30])
+    .goes_by_address(&[0x0044_5750])
     .inputs(&[Input::Of(&LEVEL_VARIANTS)])
     .setup(|e, case| {
         let variant = case.word(0);
@@ -3102,6 +3131,8 @@ fn place_controller_builds_or_places_the_controller() {
         vec![this, shooter, case.f32(2).to_bits()]
     })
     .max_cases(16)
+    .goes_by_address(&[0x00c6_9ee0, 0x00c6_a350])
+    .goes_by_address(&[0x0054_71e0])
     .run()
     .assert_same();
 }
@@ -3254,6 +3285,7 @@ fn update_ages_fades_and_follows_the_state() {
         })
         .goes_by_address(&[0x0043_fa80])
         .goes_by_address(&[0x0085_f750])
+        .goes_by_address(&[0x004b_54c0])
         .run()
         .assert_same();
 }
@@ -3393,6 +3425,7 @@ fn hit_target_records_lodges_or_drops_the_arrow() {
         0x0056_0d30,
         0x006f_a820,
         0x00a5_9c60,
+        0x00c7_f690,
     ])
     .goes_by_address(&[0x0056_09f0, 0x005d_43c0])
     .goes_by_address(&[0x004a_3d20, 0x004b_5a20])
@@ -3631,7 +3664,8 @@ fn hit_target_records_lodges_or_drops_the_arrow() {
             if variant & 1 != 0 { target } else { 0 },
         ]
     })
-    .goes_by_address(&[0x00c8_06b0, 0x0052_4c40])
+    .goes_by_address(&[0x00c8_06b0, 0x0052_4c40, 0x00c6_a350])
+    .goes_by_address(&[0x0043_9f50, 0x0064_66e0])
     .goes_by_address(&[0x004b_5260, 0x0052_4ac0, 0x0052_5340])
     .run()
     .assert_same();

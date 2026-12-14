@@ -55,11 +55,9 @@ const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
 const TYPE_BOUND_OBJECT: u32 = 0x0118_3108;
 const TYPE_ARMOUR: u32 = 0x0118_3a34;
 const TYPE_CLOTHING: u32 = 0x0118_6fcc;
-const GET_WORN_ITEM: u32 = 0x004c_8c10;
 /// A worn item's threshold, rating and value (in ST0).
 const WORN_ITEM_THRESHOLD: u32 = 0x004b_e0b0;
 const WORN_ITEM_RATING: u32 = 0x004b_df90;
-const ITEM_VALUE: u32 = 0x004b_d400;
 /// The setting capping the armour rating, the clothing value's settings (scale, base for armour
 /// and for clothing), its cap (a double) and the float it becomes, and `008d3290`'s setting.
 const SETTING_ARMOUR_CAP: u32 = 0x011d_1020;
@@ -68,10 +66,6 @@ const SETTINGS_CLOTHING_VALUE: [u32; 2] = [0x011d_0d14, 0x011d_043c];
 const CLOTHING_CAP_COMPARE: u32 = 0x0101_7a40;
 const CLOTHING_CAP_VALUE: u32 = 0x0101_6410;
 const SETTING_OF_8D3290: u32 = 0x011c_d0fc;
-/// `CombatFormulas::CalcHandToHandDamage`.
-const CALC_HAND_TO_HAND_DAMAGE: u32 = 0x0064_6310;
-/// `SpectatorPackage::SpectatorPackage`.
-const SPECTATOR_PACKAGE_CONSTRUCT: u32 = 0x009f_72f0;
 /// The three animation globals the update makes its objects from.
 const ANIMATION_WORDS: [u32; 3] = [0x011c_6240, 0x011c_6244, 0x011c_6248];
 
@@ -273,7 +267,7 @@ fn add_worn_armour(e: &mut Engine, this: Ptr, total: u32, per_item: u32) {
         return;
     }
     for slot in 0..0x14u32 {
-        let item = e.call(GET_WORN_ITEM, &args![changes, slot, 0u32]).u32();
+        let item = engine_core::typed_call!(crate::forms::FAMILY, 0x004c_8c10, crate::forms::inventory_stacks::worn_item_at_slot(e, crate::word_as(changes), crate::word_as(slot), 0u8); words changes, slot, 0u32);
         if item == 0 {
             continue;
         }
@@ -348,14 +342,16 @@ pub fn armor_rating(e: &mut Engine, this: Ptr) -> f32 {
 /// the two stack floats it writes, the first truncated (`_ftol2`).
 pub fn hand_to_hand_damage(e: &mut Engine, this: Ptr) -> i32 {
     let first = e.with_stack(8, |e, block| {
-        e.call(
-            CALC_HAND_TO_HAND_DAMAGE,
-            &args![
-                value_owner(this),
-                0u32,
-                block.addr().wrapping_add(4),
-                block.addr()
-            ],
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0064_6310,
+            crate::forms::entry_conditions::combat_formulas_calc_hand_to_hand_damage(
+                e,
+                crate::word_as(value_owner(this)),
+                crate::word_as(0u32),
+                crate::word_as(block.addr().wrapping_add(4)),
+                crate::word_as(block.addr())
+            )
         );
         e.mem.f32(block.addr().wrapping_add(4))
     });
@@ -474,7 +470,12 @@ pub fn start_spectator_package(e: &mut Engine, this: Ptr) {
     )
     .addr();
     let package = if block != 0 {
-        e.call(SPECTATOR_PACKAGE_CONSTRUCT, &args![block]).u32()
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009f_72f0,
+            crate::ai::actor_state::spectator_package_spectator_package(e, crate::word_as(block))
+        )
+        .addr()
     } else {
         0
     };
@@ -674,7 +675,15 @@ fn start_target_package(
     } else {
         0
     };
-    e.call(0x0067_f140, &args![location, 0u32]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0067_f140,
+        crate::forms::entry_conditions::package_location_set_loc_type(
+            e,
+            crate::word_as(location),
+            crate::word_as(0u32)
+        )
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0067_f3c0,
@@ -848,7 +857,7 @@ pub fn clothing_value(e: &mut Engine, this: Ptr) -> f32 {
     );
     if changes != 0 {
         for slot in 0..0x14u32 {
-            let item = e.call(GET_WORN_ITEM, &args![changes, slot, 0u32]).u32();
+            let item = engine_core::typed_call!(crate::forms::FAMILY, 0x004c_8c10, crate::forms::inventory_stacks::worn_item_at_slot(e, crate::word_as(changes), crate::word_as(slot), 0u8); words changes, slot, 0u32);
             if item == 0 {
                 continue;
             }
@@ -862,7 +871,14 @@ pub fn clothing_value(e: &mut Engine, this: Ptr) -> f32 {
                 None
             };
             if let Some([scale, base]) = settings {
-                let value = e.call(ITEM_VALUE, &args![item]).f64();
+                let value = f64::from(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x004b_d400,
+                    crate::forms::inventory_updates::item_change_get_item_value(
+                        e,
+                        crate::word_as(item)
+                    )
+                ));
                 let scale_at = setting_value(e, scale);
                 let product = f64::from(e.mem.f32(scale_at)) * value;
                 let base_at = setting_value(e, base);

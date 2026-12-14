@@ -464,7 +464,15 @@ pub fn common_message_queue_destructor(e: &mut Engine, this: Ptr) {
             0x008c_8190,
             super::lifecycle::aitaskmanager_initialize(e, crate::word_as(msg))
         );
-        while e.call(0x006e_c390, &args![this, msg]).bool() {}
+        while engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x006e_c390,
+            crate::ai::combat_behavior::bst_common_message_queue_actor_pathing_message_try_pop(
+                e,
+                crate::word_as(this),
+                crate::word_as(msg)
+            )
+        ) {}
     });
     engine_core::typed_call!(
         super::FAMILY,
@@ -654,9 +662,14 @@ pub fn detection_state_save_game(e: &mut Engine, this: Ptr, buffer: Ptr) {
             0u32
         )
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
         0x009a_5f90,
-        &engine_core::args![this.addr() + FIELD_18, buffer],
+        crate::ai::combat_procedures::combat_time_stamp_save_game(
+            e,
+            crate::word_as(this.addr() + FIELD_18),
+            crate::word_as(buffer)
+        )
     );
     engine_core::typed_call!(
         crate::save::FAMILY,
@@ -778,9 +791,14 @@ pub fn detection_state_load_game(e: &mut Engine, this: Ptr, buffer: Ptr) {
             crate::word_as(ARGUMENT_2)
         )
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
         0x009a_5ff0,
-        &engine_core::args![this.addr() + FIELD_18, buffer],
+        crate::ai::combat_procedures::combat_time_stamp_load_game(
+            e,
+            crate::word_as(this.addr() + FIELD_18),
+            crate::word_as(buffer)
+        )
     );
     engine_core::typed_call!(
         crate::save::FAMILY,
@@ -867,7 +885,15 @@ pub fn middle_high_process_clear_current_furniture(e: &mut Engine, this: Ptr, fu
     const FIELD_140: u32 = 0x140;
     e.with_stack(FRAME_BYTES, |e, slot| {
         e.mem.set_u32(slot.addr(), furniture.addr());
-        e.call(0x0090_5330, &args![this.byte_add(FIELD_D0), slot]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5330,
+            crate::ai::combat_behavior::remove_list_item_by_pointer(
+                e,
+                crate::word_as(this.byte_add(FIELD_D0)),
+                crate::word_as(slot)
+            )
+        );
     });
     if (e.mem.u32(this.addr() + FIELD_140)) == furniture.addr() {
         e.mem.set_u32(this.addr() + FIELD_140, 0);
@@ -881,7 +907,15 @@ pub fn high_process_remove_spoken_to_actor(e: &mut Engine, this: Ptr, actor: Ptr
     let list = Ptr::<()>::new(e.mem.u32(this.byte_add(P_LAST_SPOKE_TO_LIST).addr()));
     e.with_stack(FRAME_BYTES, |e, slot| {
         e.mem.set_u32(slot.addr(), actor.addr());
-        e.call(0x0090_5330, &args![list, slot]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5330,
+            crate::ai::combat_behavior::remove_list_item_by_pointer(
+                e,
+                crate::word_as(list),
+                crate::word_as(slot)
+            )
+        );
     });
 }
 
@@ -1008,7 +1042,7 @@ pub fn highprocess_test_reference_flag_4000(e: &mut Engine, reference: Ptr) -> b
         engine_core::typed::leaf::word_at_20(e, reference)
     );
     if (engine_core::typed_call!(crate::dispatch::FAMILY, 0x0040_1170, crate::dispatch::form_words::byte_at_4(e, crate::word_as(form)); registers form).i32() == LIMIT)
-        && (e.call(0x0056_8e50, &engine_core::args![reference]).u32() != 0)
+        && (engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_8e50, crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(e, crate::word_as(reference))) != 0)
     {
         e.with_stack(FRAME_BYTES, |e, slot| {
             e.mem.set_u32(slot.addr(), reference.addr());
@@ -1778,9 +1812,31 @@ pub fn bst_common_ll_message_queue_actor_pathing_message_destructor(e: &mut Engi
     const FRAME_BYTES: u32 = 0x10;
     e.mem.set_u32(this.addr(), LL_QUEUE_VTABLE);
     e.with_stack(FRAME_BYTES, |e, message| {
-        e.call(0x006e_9bd0, &args![message]);
-        while e.call(0x006e_c390, &args![this, message]).bool() {}
-        e.call(0x0080_0190, &args![message]);
+        engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006e_9bd0,
+            crate::pathing::path_messages::actor_pathing_message_construct(
+                e,
+                crate::word_as(message)
+            )
+        );
+        while engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x006e_c390,
+            crate::ai::combat_behavior::bst_common_message_queue_actor_pathing_message_try_pop(
+                e,
+                crate::word_as(this),
+                crate::word_as(message)
+            )
+        ) {}
+        engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x0080_0190,
+            crate::pathing::path_messages::actor_pathing_message_destruct(
+                e,
+                crate::word_as(message)
+            )
+        );
     });
     engine_core::typed_call!(
         super::FAMILY,
@@ -2269,10 +2325,10 @@ pub fn middle_high_process_set_furniture(
             crate::extra_data::classes::flag_2_of_244(e, crate::word_as(save_load))
         ) {
             let furniture = e.mem.u32(p.wrapping_add(ARGUMENT_2));
-            e.call(
-                0x0056_8150,
-                &engine_core::args![furniture, u32::from(index), 1u32],
-            );
+            {
+                let word_1 = u32::from(index);
+                engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_8150, crate::cell_refs::reference_streams::tes_object_refr_set_marker_reserved(e, crate::word_as(furniture), crate::word_as(word_1), crate::word_as(1u32)); words furniture, word_1, 1u32)
+            };
         }
     }
 }
@@ -2892,7 +2948,14 @@ pub fn modifierlist_update_actor_value_info(e: &mut Engine, this: Ptr, modifier:
         )
         .to_ne_bytes(),
     );
-    let info = e.call(0x0066_e920, &args![i32::from(kind)]).u32();
+    let info = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0066_e920,
+        crate::forms::component_queries::actor_value_info_by_index(
+            e,
+            crate::word_as(i32::from(kind))
+        )
+    );
     if (info != 0) && ((e.mem.u32(info + FIELD_44) & 1) != 0) {
         e.inline_helper()
             .call(0x0093_7280, &args![this, kind, modifier]);
@@ -2920,7 +2983,14 @@ pub fn modifierlist_update_actor_value_info_2(e: &mut Engine, this: Ptr, modifie
         )
         .to_ne_bytes(),
     );
-    let info = e.call(0x0066_e920, &args![i32::from(kind)]).u32();
+    let info = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0066_e920,
+        crate::forms::component_queries::actor_value_info_by_index(
+            e,
+            crate::word_as(i32::from(kind))
+        )
+    );
     if ((info != 0) && ((e.mem.u32(info + FIELD_44) & 1) != 0))
         && (e.mem.u32(this.byte_add(P_FAST_MODIFIERS).addr()) != 0)
     {
@@ -2933,11 +3003,27 @@ pub fn modifierlist_update_actor_value_info_2(e: &mut Engine, this: Ptr, modifie
             .to_ne_bytes(),
         );
         let collection = e.mem.u32(this.byte_add(P_FAST_MODIFIERS).addr());
-        e.call(0x0093_8060, &args![collection, i32::from(kind)]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0093_8060,
+            crate::ai::combat_behavior::modifierlist_clear(
+                e,
+                crate::word_as(collection),
+                crate::word_as(i32::from(kind))
+            )
+        );
     } else {
         e.with_stack(FRAME_BYTES, |e, slot| {
             e.mem.set_u32(slot.addr(), modifier);
-            e.call(0x0090_5330, &args![this, slot]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5330,
+                crate::ai::combat_behavior::remove_list_item_by_pointer(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(slot)
+                )
+            );
             let item = e.mem.u32(slot.addr());
             engine_core::typed_call!(
                 crate::draw_f::FAMILY,
@@ -3407,7 +3493,15 @@ pub fn playercharacter_initialize_globals(e: &mut Engine) {
                 );
             }
             let value = e.mem.u32(player.byte_add(P_PENDING_POISON).addr());
-            e.call(0x004b_dd20, &args![held, value]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_dd20,
+                crate::forms::component_queries::inventorychanges_set_rank(
+                    e,
+                    crate::word_as(held),
+                    crate::word_as(value)
+                )
+            );
             let value = e.mem.u32(player.byte_add(P_PENDING_POISON).addr());
             e.vcall(
                 player.addr(),
@@ -3649,7 +3743,7 @@ pub fn combat_action_attack_grenade_flush_target_execute(
             super::methods::combatactions_get(e, crate::word_as(Ptr::<()>::new(target)))
         )
         .addr();
-        e.call(0x009c_aee0, &args![block, location, flag]).u32()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::ai::FAMILY, 0x009c_aee0, crate::ai::combat_behavior::combatprocedureattackgrenade_construct(e, crate::word_as(block), crate::word_as(location), crate::word_as(flag)); words block, location, flag)).u32()
     } else {
         0u32
     };

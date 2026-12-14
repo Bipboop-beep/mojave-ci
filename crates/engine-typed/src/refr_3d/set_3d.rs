@@ -74,7 +74,11 @@ pub fn tes_object_refr_set_3d(e: &mut Engine, this: Ptr, new_node: u32, log_unlo
         e.vcall(process, 0x79c, &args![0u32]);
         e.vcall(process, 0x794, &args![0u32]);
         e.vcall(process, 0x7a4, &args![0u32]);
-        e.call(0x0092_b7f0, &args![process]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0092_b7f0,
+            crate::ai::actor_state::middlehighprocess_clear(e, crate::word_as(process))
+        );
     }
     let loaded = e.mem.u32(me + 0x64);
     if loaded != 0 {
@@ -402,10 +406,24 @@ pub fn tes_object_refr_set_3d(e: &mut Engine, this: Ptr, new_node: u32, log_unlo
             0x0047_c850,
             crate::draw::shapes::answers_false(e, crate::word_as(save_load))
         ) && new_node == 0
-            && e.call(0x0056_8e50, &args![me]).u32() != 0
+            && engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_8e50,
+                crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                    e,
+                    crate::word_as(me)
+                )
+            ) != 0
         {
             // the teleport data of the reference and the cell it leads to
-            let teleport = e.call(0x0056_8e50, &args![me]).u32();
+            let teleport = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_8e50,
+                crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                    e,
+                    crate::word_as(me)
+                )
+            );
             if typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0043_a2b0,
@@ -415,7 +433,14 @@ pub fn tes_object_refr_set_3d(e: &mut Engine, this: Ptr, new_node: u32, log_unlo
                 )
             ) != 0
             {
-                let teleport = e.call(0x0056_8e50, &args![me]).u32();
+                let teleport = engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0056_8e50,
+                    crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                        e,
+                        crate::word_as(me)
+                    )
+                );
                 let cell = typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0043_a2b0,
@@ -576,7 +601,7 @@ fn unload_old_3d(e: &mut Engine, f: &Frame, me: u32, actor: u32, old: u32) {
             ) {
                 let mut has_animation = false;
                 if !super::is_actor(e, me) {
-                    has_animation = e.call(0x0056_3530, &args![me]).bool();
+                    has_animation = typed_call!(crate::cell_refs::FAMILY, 0x0056_3530, crate::cell_refs::reference_updates::tesobjectrefr_test_extra_get_last_sequence(e, crate::word_as(me)));
                 }
                 if has_animation {
                     typed_call!(
@@ -617,7 +642,15 @@ fn unload_old_3d(e: &mut Engine, f: &Frame, me: u32, actor: u32, old: u32) {
         0x0057_2a50,
         crate::refr_3d::queries::tes_object_refr_kill_light(e, crate::word_as(me), 0u8)
     );
-    e.call(0x0057_2e50, &args![me, 0u32]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_2e50,
+        crate::cell_refs::reference_queries::tes_object_refr_set_animation(
+            e,
+            crate::word_as(me),
+            crate::word_as(0u32)
+        )
+    );
     if actor != 0 {
         typed_call!(
             FAMILY,

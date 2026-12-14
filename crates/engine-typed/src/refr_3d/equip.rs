@@ -62,7 +62,7 @@ pub fn fn_00571760(e: &mut Engine, this: Ptr, item: u32) {
             slots = u32::from(e.call(0x004b_d820, &args![worn]).u8());
             // the float the effect check fills (ebp-0x10), starting at 0.0
             has_effect = e.with_stack(4, |e, value| {
-                e.call(0x004b_d8d0, &args![worn, 0xeu32, value]).bool()
+                { let word_0 = worn; let word_1 = 0xeu32; let word_2 = value; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_d8d0, crate::forms::component_queries::item_change_has_mod_effect_active(e, crate::word_as(word_0), crate::word_as(word_1), crate::word_as(word_2)); words word_0, word_1, word_2) }
             });
         }
         if biped != 0 {
@@ -316,7 +316,7 @@ pub fn tes_object_refr_remove_weapon(e: &mut Engine, this: Ptr) {
         crate::extra_data::access::container_changes(e, crate::word_as(extra))
     );
     if changes != 0 {
-        let entry = e.call(0x004c_8c10, &args![changes, 5u32, 0u32]).u32();
+        let entry = engine_core::typed_call!(crate::forms::FAMILY, 0x004c_8c10, crate::forms::inventory_stacks::worn_item_at_slot(e, crate::word_as(changes), crate::word_as(5u32), 0u8); words changes, 5u32, 0u32);
         if entry != 0 {
             worn_form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, entry));
             typed_call!(
@@ -362,7 +362,14 @@ pub fn tes_object_refr_remove_weapon(e: &mut Engine, this: Ptr) {
         biped = typed_call!(crate::ai::FAMILY, 0x0095_0b00, crate::ai::methods::player_character_get_biped(e, crate::word_as(player), 1u8); words player, 1u32);
         e.call(0x009c_8950, &args![0x011f_2250u32, 0u32, 1u32]);
         if biped != 0 {
-            e.call(0x004a_b5b0, &args![biped]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_b5b0,
+                crate::cell_refs::reference_queries::biped_anim_remove_biped_weapon(
+                    e,
+                    crate::word_as(biped)
+                )
+            );
         }
         biped = typed_call!(crate::ai::FAMILY, 0x0095_0b00, crate::ai::methods::player_character_get_biped(e, crate::word_as(player), 0u8); words player, 0u32);
         if (typed_call!(
@@ -386,7 +393,14 @@ pub fn tes_object_refr_remove_weapon(e: &mut Engine, this: Ptr) {
     let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
     if biped != 0 {
         typed_call!(FAMILY, 0x0057_2220, fn_00572220(e, 1));
-        e.call(0x004a_b5b0, &args![biped]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_b5b0,
+            crate::cell_refs::reference_queries::biped_anim_remove_biped_weapon(
+                e,
+                crate::word_as(biped)
+            )
+        );
         typed_call!(FAMILY, 0x0057_2220, fn_00572220(e, 0));
     } else {
         let mut weapon_found = false;

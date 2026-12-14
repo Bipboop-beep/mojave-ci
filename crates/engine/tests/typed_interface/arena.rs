@@ -771,6 +771,8 @@ const ENTER_STACK: u32 = 0x0071_4f70;
 const OTHER_FAMILIES: &[u32] = &[
     MANAGER,
     READY,
+    // The AI family's list append, which its own tests run.
+    0x0090_5820,
     // The C runtime's `strcpy_s` and `strcat_s` wrappers and its rounding to an integer.
     0x0040_6d30,
     0x0040_6d50,

@@ -609,7 +609,16 @@ fn copy_by_arm(e: &mut Engine, list: u32, extra: u32, kind: u8) {
         }
         0x4c => {
             let existing = get_or_add(e, list, 0x4c, 0x30, |e, block| {
-                e.call(0x0043_5fa0, &args![block, 0u32]).u32()
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_5fa0,
+                    crate::cell_refs::reference_updates::extradataobjects_construct(
+                        e,
+                        crate::word_as(block),
+                        engine_core::Ptr::new(0)
+                    )
+                )
+                .addr()
             });
             // The payload from +0xc to +0x2f (nine words) copied whole.
             copy_words(e, extra, existing, 0x0c, 0x30);
@@ -726,7 +735,14 @@ fn copy_by_arm(e: &mut Engine, list: u32, extra: u32, kind: u8) {
         }
         0x6b => {
             let word = word_at(e, extra, 0x0c);
-            let converted = e.call(0x004a_4d40, &args![word]).u32();
+            let converted = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_4d40,
+                crate::cell_refs::reference_streams::bgsprimitive_query_get_size_413_fc0(
+                    e,
+                    crate::word_as(word)
+                )
+            );
             typed_call!(
                 FAMILY,
                 0x0041_fa60,
@@ -866,7 +882,15 @@ fn copy_by_arm(e: &mut Engine, list: u32, extra: u32, kind: u8) {
             let mut node = extra.wrapping_add(0x20);
             while node != 0 {
                 if e.mem.u32(node) != 0 {
-                    e.call(0x0090_5820, &args![into, node]);
+                    engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0090_5820,
+                        crate::ai::actor_state::highprocess_update_operator_new(
+                            e,
+                            crate::word_as(into),
+                            crate::word_as(node)
+                        )
+                    );
                 }
                 node = next_node(e, node);
             }

@@ -16,6 +16,9 @@ use engine_core::typed::diff::{Diff, Input};
 use engine_typed::scene::{containers, SCENE};
 use engine_typed::{ai, animation, crt, dispatch, draw_f, save};
 
+#[path = "typed_dispatch/ni_allocator.rs"]
+mod ni_allocator;
+
 #[path = "speedtree/exit_fixture.rs"]
 mod exit_fixture;
 
@@ -30,7 +33,6 @@ const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_FREE: u32 = 0x00aa_4060;
 const MALLOC_ALLOCATE: u32 = 0x0096_afc0;
 const NEW_ALLOCATE: u32 = 0x005e_0ba0;
-const MALLOC_DEALLOCATE: u32 = 0x00aa_10f0;
 const LARGE_ARRAY_SET_AT_GROW: u32 = 0x0086_4240;
 const ADD_NODE_HEAD: u32 = 0x0049_fa20;
 const BODIES: [u32; 1] = [0x0046_4f40];
@@ -77,9 +79,10 @@ fn allocates<const SIZE: usize>(e: &mut Engine, a: &[u32]) -> Ret {
 
 /// The stand-ins every test has.
 fn stand_ins(e: &mut Engine) {
+    ni_allocator::install(e);
     for addr in [
         MEMORY_FREE,
-        MALLOC_DEALLOCATE,
+        ni_allocator::FREE,
         ADD_NODE_HEAD,
         SIMPLE_ARRAY_SET_UP,
         DESTROY_ELEMENTS,
@@ -510,6 +513,7 @@ fn list_add_head() {
             e.mem.set_u32(item, 0x7600_0000 + case.word(0));
             vec![list, item]
         })
+        .goes_by_address(&[0x0049_fa20])
         .run()
         .assert_same();
 }

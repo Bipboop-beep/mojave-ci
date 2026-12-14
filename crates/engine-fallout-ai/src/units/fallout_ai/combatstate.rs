@@ -573,7 +573,7 @@ pub fn fn_00997520(
     other: Ptr<CombatCoverSearchInfo>,
 ) {
     if other.is_null() {
-        fn_009975c0(e, this);
+        e.inline_helper().call(0x0099_75c0, &args![this]);
         return;
     }
     copy_words(e, this.addr(), other.addr(), 3);
@@ -767,7 +767,7 @@ pub fn fn_00997c30(e: &mut Engine, this: Ptr<CombatState>) {
     let attacker = attacker(e, this);
     let equipped = e.call(0x0097_f310, &args![attacker, 0u32]).u8();
     e.set(this, CombatState::bHasHandToHandEquip, equipped);
-    fn_009993c0(e, this);
+    e.inline_helper().call(0x0099_93c0, &args![this]);
     e.call(0x0099_7cb0, &engine_core::args![this]);
     let confidence = e.vcall(attacker.wrapping_add(0xa4), 0x8, &args![1u32]).u8();
     e.set(this, CombatState::cStartingConfidence, confidence);
@@ -881,7 +881,9 @@ pub fn fn_00997cf0(e: &mut Engine, this: Ptr<CombatState>) {
                 e.call(0x0097_f200, &args![controller]);
             }
         }
-        if !fn_00998980(e, this) && e.get(this, CombatState::cTargetFlushed) == -1 {
+        if !e.inline_helper().call(0x0099_8980, &args![this]).bool()
+            && e.get(this, CombatState::cTargetFlushed) == -1
+        {
             e.set(this, CombatState::cTargetFlushed, 0);
         }
     }
@@ -1286,7 +1288,10 @@ pub fn fn_00998a50(e: &mut Engine, this: Ptr<CombatState>) {
         if (timer_running(e, embedded_timer) && timer_expired(e, embedded_timer))
             || e.get(this, CombatState::bInitializing) != 0
         {
-            let cancelled = fn_009990c0(e, Ptr::new(embedded_timer));
+            let cancelled = e
+                .inline_helper()
+                .call(0x0099_90c0, &args![embedded_timer])
+                .bool();
             let chance = setting_bits(e, 0x011c_ec7c);
             if e.call(0x004d_ff00, &args![chance]).bool()
                 || e.get(this, CombatState::bInitializing) != 0
@@ -1421,11 +1426,16 @@ pub fn fn_00998a50(e: &mut Engine, this: Ptr<CombatState>) {
         timer_stop(e, unreachable_timer);
     }
 
-    fn_00999260(e, this);
+    e.inline_helper().call(0x0099_9260, &args![this]);
     let controller = state_controller(e, this);
     if e.call(0x0098_1990, &args![controller]).bool() {
         let controller = state_controller(e, this);
-        if !fn_00999120(e, controller) && e.get(this, CombatState::cFleeState) == 0 {
+        if !e
+            .inline_helper()
+            .call(0x0099_9120, &args![controller])
+            .bool()
+            && e.get(this, CombatState::cFleeState) == 0
+        {
             e.set(this, CombatState::cFleeState, 1);
             e.call(0x008a_6840, &args![attacker, 0u32]);
             let controller = state_controller(e, this);
@@ -2245,7 +2255,7 @@ pub fn fn_0099a720(e: &mut Engine, this: Ptr<CombatState>) {
         let delay = setting_bits(e, 0x011c_e058);
         timer_start(e, member(this, 0x1d4), delay);
     }
-    fn_009993c0(e, this);
+    e.inline_helper().call(0x0099_93c0, &args![this]);
 }
 
 // Translated from 0099a780 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2346,7 +2356,7 @@ pub fn fn_0099a8d0(e: &mut Engine, this: Ptr<CombatState>) {
         }
     }
     e.call(0x0099_9100, &engine_core::args![this]);
-    fn_009993c0(e, this);
+    e.inline_helper().call(0x0099_93c0, &args![this]);
 }
 
 // Translated from 0099a9a0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2424,7 +2434,11 @@ pub fn combat_state_get_last_seen_target_firing_location(
     this: Ptr<CombatState>,
     out: Ptr<NiPoint3>,
 ) -> bool {
-    if !fn_0099ab50(e, this, out) {
+    if !e
+        .inline_helper()
+        .call(0x0099_ab50, &args![this, out])
+        .bool()
+    {
         return false;
     }
     let target = target(e, this);
@@ -2503,17 +2517,26 @@ pub fn combat_state_find_combat_location(
             let current = e.get(this, CombatState::pCombatLocation);
             if e.call(0x0082_5c00, &args![current]).u32() == kind {
                 let current = e.get(this, CombatState::pCombatLocation);
-                fn_009973a0(e, location, Ptr::new(current));
+                e.inline_helper().call(
+                    0x0099_73a0,
+                    &engine_core::args![location, Ptr::<()>::new(current)],
+                );
                 let current_cover = e.get(this, CombatState::pCoverLocation);
                 if current_cover != 0 {
                     let current_cover = e.get(this, CombatState::pCoverLocation);
                     if e.mem.u32(current_cover + 4) == kind {
                         let current_cover = e.get(this, CombatState::pCoverLocation);
-                        fn_00997480(e, Ptr::new(cover), Ptr::new(current_cover));
+                        e.inline_helper().call(
+                            0x0099_7480,
+                            &engine_core::args![
+                                Ptr::<()>::new(cover),
+                                Ptr::<()>::new(current_cover)
+                            ],
+                        );
                     }
                 }
                 if e.mem.u8(LOCATION_TYPE_TABLE + 8 * kind) == 0 {
-                    combat_location_update_ref_location(e, location);
+                    e.inline_helper().call(0x0099_7440, &args![location]);
                     found = true;
                 }
             }
@@ -2613,7 +2636,8 @@ fn find_location_of_kind(e: &mut Engine, this: Ptr<CombatState>, context: FindCo
             }
             if e.call(0x0097_ee90, &args![this]).bool() {
                 if !e.call(0x0097_fd40, &args![this]).bool() {
-                    combat_location_set_ref(e, location, target);
+                    e.inline_helper()
+                        .call(0x0099_7400, &args![location, target]);
                     return true;
                 }
                 false
@@ -2709,7 +2733,8 @@ fn find_location_of_kind(e: &mut Engine, this: Ptr<CombatState>, context: FindCo
             if e.mem.u32(location_target + 4) != 0 {
                 let location_target = e.get(this, CombatState::pLocationTarget);
                 let reference = e.mem.u32(location_target + 4);
-                combat_location_set_ref(e, location, reference);
+                e.inline_helper()
+                    .call(0x0099_7400, &args![location, reference]);
                 let location_target = e.get(this, CombatState::pLocationTarget);
                 let object = e.mem.u32(location_target + 4);
                 if e.vcall(object, 0x100, &args![]).bool() {
@@ -2769,7 +2794,8 @@ fn find_location_of_kind(e: &mut Engine, this: Ptr<CombatState>, context: FindCo
                 return false;
             }
             let reference = e.mem.u32(item);
-            combat_location_set_ref(e, location, reference);
+            e.inline_helper()
+                .call(0x0099_7400, &args![location, reference]);
             let reference = e.mem.u32(item);
             let size = e.call(0x0057_1600, &args![reference]).f64();
             let reach = e.call(0x008b_e420, &args![attacker]).f64();
@@ -4183,7 +4209,7 @@ pub fn fn_0099d030(
         e.call(0x0048_3710, &args![COVER_SEARCH_OBJECT_011F1A63]);
         let request = local(0x12c);
         e.call(0x006e_4a50, &args![request]);
-        combat_state_build_covered_move_request(e, this, request);
+        e.inline_helper().call(0x0099_d310, &args![this, request]);
         let start = local(0x15c);
         e.call(0x006d_cd70, &args![start, attacker]);
         e.call(0x006d_3ac0, &args![request, start]);
@@ -4261,10 +4287,11 @@ pub fn combat_state_build_covered_move_request(
             e.call(0x006e_4f10, &args![request, position]);
         }
         let points = e.call(0x006e_4fb0, &args![request]).u32();
-        e.call(0x0099cb70, &args![this, points]);
+        e.inline_helper().call(0x0099_cb70, &args![this, points]);
     }
     let unreachable = e.call(0x006e_4f90, &args![request]).u32();
-    combat_state_build_unreachable_cover_locations_array(e, this, unreachable);
+    e.inline_helper()
+        .call(0x009a_0e10, &args![this, unreachable]);
     let cover = e.get(this, CombatState::pCoverLocation);
     if cover != 0 && e.mem.u8(cover.wrapping_add(1)) != 0 {
         let key = e.get(this, CombatState::pCoverLocation).wrapping_add(0x68);
@@ -4300,7 +4327,8 @@ pub fn fn_0099e060(
     radius: f32,
     flags: u32,
 ) -> bool {
-    e.call(0x009a0470, &args![this, 0]);
+    e.inline_helper()
+        .call(0x009a_0470, &engine_core::args![this, 0u8]);
     let block = e.call(OPERATOR_NEW, &args![0x78u32]).u32();
     let cover = if block != 0 {
         e.call(0x006d_3150, &args![block]).u32()
@@ -4312,9 +4340,10 @@ pub fn fn_0099e060(
         e.call(0x0097_ee20, &engine_core::args![location.cast::<()>()]);
         let cover = e.get(this, CombatState::pSecondaryCoverLocation);
         let found = e
+            .inline_helper()
             .call(
-                0x0099d030,
-                &args![
+                0x0099_d030,
+                &engine_core::args![
                     this,
                     member(this, 0x128),
                     cover,
@@ -4327,7 +4356,8 @@ pub fn fn_0099e060(
             )
             .bool();
         if !found {
-            e.call(0x009a0470, &args![this, 0]);
+            e.inline_helper()
+                .call(0x009a_0470, &engine_core::args![this, 0u8]);
             return false;
         }
         let cover = e.get(this, CombatState::pSecondaryCoverLocation);
@@ -4393,7 +4423,11 @@ pub fn combat_state_check_movement(
             }
         }
         if check {
-            let reach = fn_009a0be0(e, this).to_bits();
+            let reach = e
+                .inline_helper()
+                .call(0x009a_0be0, &args![this])
+                .f32()
+                .to_bits();
             let target_location = location_target(e, this).addr() + 8;
             let squared = e.call(0x0052_7a40, &args![location, target_location]).f64();
             if x87_mul(x87_load32(reach), x87_m32(reach)) < squared {
@@ -4403,7 +4437,10 @@ pub fn combat_state_check_movement(
     }
     if check_unreachable != 0 {
         let radius = f32::from_bits(constant_bits(e, MINUS_ONE));
-        if combat_state_is_location_unreachable(e, this, location, radius) {
+        if e.inline_helper()
+            .call(0x009a_0f40, &args![this, location, radius])
+            .bool()
+        {
             return false;
         }
     }
@@ -4438,7 +4475,7 @@ fn clear_cover_location_at(
     }
     if mark_unreachable != 0 {
         let key = e.mem.u32(e.get(this, field) + 0x68);
-        combat_state_add_unreachable_cover_location(e, this, key);
+        e.inline_helper().call(0x009a_0d00, &args![this, key]);
     }
     let cover = e.get(this, field);
     if e.call(0x005d_c960, &args![cover]).bool() {
@@ -4786,12 +4823,12 @@ pub fn fn_009a0c50(e: &mut Engine, this: Ptr<CombatState>, replace: u8) {
     let minimum = x87_store32(x87_mul(x87_load32(range), x87_m32(e.mem.u32(factor))));
     e.with_stack(0x10, |e, world| {
         let location = e.call(GET_WORLD_LOCATION, &args![attacker, world]).u32();
-        e.call(
+        e.inline_helper().call(
             0x009a_0910,
             &args![
                 this,
                 location,
-                3,
+                3u8,
                 f32::from_bits(x87_quiet_bits(minimum)),
                 f32::from_bits(x87_quiet_bits(range))
             ],
@@ -5017,7 +5054,7 @@ pub fn combat_state_update_threat_ratio(e: &mut Engine, this: Ptr<CombatState>) 
                 .u32()
         });
         if found != 0 {
-            combat_state_boost_confidence(e, this, 1);
+            e.inline_helper().call(0x009a_1280, &args![this, 1u8]);
         }
     }
 }
@@ -5071,7 +5108,7 @@ pub fn combat_state_boost_confidence(e: &mut Engine, this: Ptr<CombatState>, res
     }
     let cover = e.get(this, CombatState::pCoverLocation);
     if cover != 0 && e.mem.u32(cover + 4) == 0xc {
-        e.call(0x009a03d0, &args![this, 0]);
+        e.inline_helper().call(0x009a_03d0, &args![this, 0u8]);
     }
 }
 
@@ -5304,7 +5341,8 @@ pub fn combat_state_init_load_game(e: &mut Engine, this: Ptr<CombatState>, buffe
     e.set(this, CombatState::pLastTarget, resolved);
     let queued = e.get(this, CombatState::iQueuedPathCheck);
     if queued != -1 {
-        e.call(0x009a_1400, &args![this, queued as u32]).bool();
+        e.inline_helper()
+            .call(0x009a_1400, &args![this, queued as u32]);
     }
     for index in 0u32..7 {
         let dps = x87_quiet_bits(e.mem.u32(member(this, 0x3c + 4 * index)));
@@ -5433,12 +5471,15 @@ pub fn combat_cover_search_info_save_game(
 ) {
     let me = this.addr();
     e.call(SAVE_DATA, &args![buffer, me, 0xcu32, 0u32]);
-    e.call(SAVE_DATA, &args![buffer, me + 0xc, 0xcu32, 0u32]);
-    e.call(SAVE_DATA, &args![buffer, me + 0x18, 4u32, 0u32]);
-    e.call(SAVE_DATA, &args![buffer, me + 0x38, 1u32, 0u32]);
-    e.call(SAVE_DATA, &args![buffer, me + 0x30, 4u32, 0u32]);
-    e.call(SAVE_DATA, &args![buffer, me + 0x34, 4u32, 0u32]);
-    e.call(TIME_STAMP_SAVE, &args![me + 0x1c, buffer]);
+    e.call(
+        SAVE_DATA,
+        &args![buffer, me.wrapping_add(0xc), 0xcu32, 0u32],
+    );
+    e.call(SAVE_DATA, &args![buffer, me.wrapping_add(0x18), 4u32, 0u32]);
+    e.call(SAVE_DATA, &args![buffer, me.wrapping_add(0x38), 1u32, 0u32]);
+    e.call(SAVE_DATA, &args![buffer, me.wrapping_add(0x30), 4u32, 0u32]);
+    e.call(SAVE_DATA, &args![buffer, me.wrapping_add(0x34), 4u32, 0u32]);
+    e.call(TIME_STAMP_SAVE, &args![me.wrapping_add(0x1c), buffer]);
     let array = me.wrapping_add(0x20);
     let count = if array == 0 {
         0
@@ -5475,7 +5516,8 @@ pub fn combat_cover_search_info_load_game(
     e.call(LOAD_DATA, &args![buffer, me + 0x34, 4u32]);
     e.call(TIME_STAMP_LOAD, &args![me + 0x1c, buffer]);
     let count = e.call(LOAD_VARIABLE_SIZE, &args![buffer]).u32();
-    fn_009a32a0(e, Ptr::new(me + 0x20), count, 1);
+    e.inline_helper()
+        .call(0x009a_32a0, &args![me + 0x20, count, 1u32]);
     for index in 0..count {
         let location = e
             .call(
@@ -5687,7 +5729,8 @@ pub fn fn_009a3750(e: &mut Engine, this: Ptr, reserve: u32, size: u32) -> Ptr {
 /// assigned to `other`'s (`009052c0`, `006e4430`).
 pub fn fn_009a3780(e: &mut Engine, this: Ptr<BSSimpleArray>, other: Ptr<BSSimpleArray>) {
     let count = e.get(this, BSSimpleArray::iSize);
-    fn_009a32a0(e, other, count, 1);
+    e.inline_helper()
+        .call(0x009a_32a0, &args![other, count, 1u32]);
     let mut index = 0u32;
     while index < e.get(this, BSSimpleArray::iSize) {
         let source = index
@@ -5955,7 +5998,10 @@ pub fn fn_0099d480(e: &mut Engine, request: u32, radius: f32, keep_reservations:
         e.call(0x006e_4080, &args![cover_request]);
         e.call(0x006d_3ac0, &args![cover_request, centre_location]);
         let start_point = e.call(0x005c_3420, &args![start, local(0x2b0)]).u32();
-        fn_0099e010(e, Ptr::new(cover_request), Ptr::new(start_point));
+        e.inline_helper().call(
+            0x0099_e010,
+            &engine_core::args![Ptr::<()>::new(cover_request), Ptr::<()>::new(start_point)],
+        );
         e.call(0x006d_ad40, &args![cover_request, goal_point]);
         let inner = x87_quiet_bits(e.mem.u32(local(0x30)));
         e.call(0x006e_4340, &args![cover_request, inner]);
@@ -6183,10 +6229,14 @@ fn check_cover_candidate(
     let points = e.call(0x006e_4fb0, &args![check.request]).u32();
     let exposed = if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, points)) != 0 {
         let points = e.call(0x006e_4fb0, &args![check.request]).u32();
-        fn_0099cb00(e, location, points)
+        e.inline_helper()
+            .call(0x0099_cb00, &engine_core::args![location, points])
+            .bool()
     } else {
         let goal_point = e.call(0x005c_3420, &args![check.goal, local(0x2dc)]).u32();
-        fn_0099cc60(e, location, goal_point, 0)
+        e.inline_helper()
+            .call(0x0099_cc60, &args![location, goal_point, 0u8])
+            .bool()
     };
     if exposed {
         e.mem.set_u8(verdict, cover_verdict::EXPOSED);
@@ -6716,7 +6766,11 @@ pub fn combat_state_find_best_flee_location(
                 if x87_load32(target_to_ally) < x87_load32(target_to_us) {
                     continue;
                 }
-                if !combat_state_check_movement(e, this, theirs_now, 1, 0) {
+                if !e
+                    .inline_helper()
+                    .call(0x009a_02a0, &args![this, theirs_now, 1u8, 0u8])
+                    .bool()
+                {
                     continue;
                 }
                 if e.call(0x008a_6650, &args![actor, 0u32]).bool() {
@@ -6741,7 +6795,7 @@ pub fn combat_state_find_best_flee_location(
                 limit = x87_quiet_bits(to_ally);
             }
             if best != 0 {
-                combat_location_set_ref(e, out, best);
+                e.inline_helper().call(0x0099_7400, &args![out, best]);
                 set_flee_radius(e, out, best, attacker);
                 return true;
             }
@@ -6767,7 +6821,7 @@ pub fn combat_state_find_best_flee_location(
             let reference = e.mem.u32(e.get(this, CombatState::pLocationTarget) + 4);
             if reference != 0 {
                 let reference = e.mem.u32(e.get(this, CombatState::pLocationTarget) + 4);
-                combat_location_set_ref(e, out, reference);
+                e.inline_helper().call(0x0099_7400, &args![out, reference]);
                 let reference = e.mem.u32(e.get(this, CombatState::pLocationTarget) + 4);
                 if e.vcall(reference, 0x100, &args![]).bool() {
                     set_flee_radius(e, out, reference, attacker);
@@ -6869,11 +6923,19 @@ fn flee_through_door(
             }
             let door_location = local(0xc8);
             e.call(GET_WORLD_LOCATION, &args![candidate, door_location]);
-            if !combat_state_check_movement(e, this, door_location, 1, 0) {
+            if !e
+                .inline_helper()
+                .call(0x009a_02a0, &args![this, door_location, 1u8, 0u8])
+                .bool()
+            {
                 continue;
             }
             let destination = e.call(0x0043_a390, &args![teleport, local(0x100)]).u32();
-            if !combat_state_check_movement(e, this, destination, 1, 1) {
+            if !e
+                .inline_helper()
+                .call(0x009a_02a0, &args![this, destination, 1u8, 1u8])
+                .bool()
+            {
                 continue;
             }
             let near = setting_bits(e, 0x011c_e2f0);
@@ -6937,7 +6999,7 @@ fn sees_target(e: &mut Engine, this: Ptr<CombatState>, member: u32) -> bool {
     let controller = e.vcall(member, 0x428, &args![]).u32();
     if controller != 0 {
         let state = e.call(0x0058_6150, &args![controller]).u32();
-        if fn_00998980(e, Ptr::new(state)) {
+        if e.inline_helper().call(0x0099_8980, &args![state]).bool() {
             return true;
         }
     }
@@ -6989,7 +7051,11 @@ pub fn combat_state_find_los_location(
             if x87_load32(nearest) <= x87_load32(squared) {
                 continue;
             }
-            if !combat_state_check_movement(e, this, theirs, 1, 0) {
+            if !e
+                .inline_helper()
+                .call(0x009a_02a0, &args![this, theirs, 1u8, 0u8])
+                .bool()
+            {
                 continue;
             }
             best = member;
@@ -6998,7 +7064,7 @@ pub fn combat_state_find_los_location(
         if best == 0 {
             return false;
         }
-        combat_location_set_ref(e, out, best);
+        e.inline_helper().call(0x0099_7400, &args![out, best]);
         set_flee_radius(e, out, best, attacker);
         true
     })
@@ -7309,7 +7375,11 @@ fn consider_pickup(
     if x87_load32(reach_squared) <= x87_load32(distance) {
         return;
     }
-    if !combat_state_check_movement(e, this, theirs, 1, 0) {
+    if !e
+        .inline_helper()
+        .call(0x009a_02a0, &args![this, theirs, 1u8, 0u8])
+        .bool()
+    {
         return;
     }
     let reference = e.mem.u32(reference_slot);
@@ -7386,7 +7456,11 @@ fn consider_pickup(
                 if x87_load32(nearest) < x87_load32(sum) {
                     continue;
                 }
-                if !combat_state_check_movement(e, this, place, 1, 0) {
+                if !e
+                    .inline_helper()
+                    .call(0x009a_02a0, &args![this, place, 1u8, 0u8])
+                    .bool()
+                {
                     continue;
                 }
                 container = e.mem.u32(other_slot);
@@ -7555,15 +7629,16 @@ pub fn fn_009a17a0(e: &mut Engine, this: Ptr<CombatState>, buffer: u32) {
     });
     let cover = e.get(this, CombatState::pCoverLocation);
     if cover != 0 {
-        fn_009a2de0(e, Ptr::new(cover), buffer);
+        e.inline_helper().call(0x009a_2de0, &args![cover, buffer]);
     }
     let cover = e.get(this, CombatState::pSecondaryCoverLocation);
     if cover != 0 {
-        fn_009a2de0(e, Ptr::new(cover), buffer);
+        e.inline_helper().call(0x009a_2de0, &args![cover, buffer]);
     }
     let location = e.get(this, CombatState::pCombatLocation);
     if location != 0 {
-        fn_009a2bf0(e, Ptr::new(location), buffer);
+        e.inline_helper()
+            .call(0x009a_2bf0, &args![location, buffer]);
     }
     let target = e.get(this, CombatState::pLocationTarget);
     if target != 0 {
@@ -7573,13 +7648,15 @@ pub fn fn_009a17a0(e: &mut Engine, this: Ptr<CombatState>, buffer: u32) {
         );
     }
     if search_stamped(e, me + 0x108) {
-        combat_cover_search_info_save_game(e, this.at(CombatState::CoverSearchInfo), buffer);
+        e.inline_helper().call(
+            0x009a_2f50,
+            &args![this.at(CombatState::CoverSearchInfo), buffer],
+        );
     }
     if search_stamped(e, me + 0x144) {
-        combat_cover_search_info_save_game(
-            e,
-            this.at(CombatState::SecondaryCoverSearchInfo),
-            buffer,
+        e.inline_helper().call(
+            0x009a_2f50,
+            &args![this.at(CombatState::SecondaryCoverSearchInfo), buffer],
         );
     }
     let array = me.wrapping_add(0x164);
@@ -7656,7 +7733,7 @@ fn load_cover_location(
     };
     e.set(this, field, cover);
     let cover = e.get(this, field);
-    fn_009a2ea0(e, Ptr::new(cover), buffer);
+    e.inline_helper().call(0x009a_2ea0, &args![cover, buffer]);
     let cover = e.get(this, field);
     if e.call(0x005d_c960, &args![cover]).bool() {
         let cover = e.get(this, field);
@@ -7758,7 +7835,8 @@ pub fn fn_009a2040(e: &mut Engine, this: Ptr<CombatState>, buffer: u32) {
         };
         e.set(this, CombatState::pCombatLocation, location);
         let location = e.get(this, CombatState::pCombatLocation);
-        fn_009a2c60(e, Ptr::new(location), buffer);
+        e.inline_helper()
+            .call(0x009a_2c60, &args![location, buffer]);
     }
     if parts & 0x20 != 0 {
         let block = e.call(OPERATOR_NEW, &args![0x20u32]).u32();
@@ -7776,13 +7854,15 @@ pub fn fn_009a2040(e: &mut Engine, this: Ptr<CombatState>, buffer: u32) {
         );
     }
     if parts & 2 != 0 {
-        combat_cover_search_info_load_game(e, this.at(CombatState::CoverSearchInfo), buffer);
+        e.inline_helper().call(
+            0x009a_3050,
+            &args![this.at(CombatState::CoverSearchInfo), buffer],
+        );
     }
     if parts & 8 != 0 {
-        combat_cover_search_info_load_game(
-            e,
-            this.at(CombatState::SecondaryCoverSearchInfo),
-            buffer,
+        e.inline_helper().call(
+            0x009a_3050,
+            &args![this.at(CombatState::SecondaryCoverSearchInfo), buffer],
         );
     }
     let count = e.call(LOAD_VARIABLE_SIZE, &args![buffer]).u32();

@@ -997,7 +997,16 @@ pub fn levelupmenu_update_array_is_full(e: &mut Engine, this: Ptr) -> u32 {
                 crate::scene::helpers::array_next_capacity(e, crate::word_as(this))
             );
             let count = e.mem.u32(this.byte_add(I_SIZE).addr());
-            e.call(0x009a_3c50, &args![this, size, count]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x009a_3c50,
+                crate::ai::combat_groups::update_move_items(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(size),
+                    crate::word_as(count)
+                )
+            );
             e.mem.set_u32(this.byte_add(I_RESERVED_SIZE).addr(), size);
         }
     }
@@ -1867,7 +1876,11 @@ pub fn start_menu_option_list_box_get_highlight_target(
     if (direction == LIMIT) || (direction == LIMIT_2) {
         0
     } else {
-        e.call(0x007d_76e0, &args![this, direction]).u32()
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x007d_76e0,
+            crate::interface::menu_lists::option_get_highlight_target(e, this, direction)
+        )
     }
 }
 
@@ -2623,7 +2636,7 @@ pub fn fo_rendered_terminal_release_static_geometry(e: &mut Engine) {
     {
         let path = e.mem.u32(TERMINAL_MODEL_PATH);
         let loader = e.mem.u32(MODEL_LOADER);
-        e.call(0x0044_5300, &args![loader, path, 1u32, 1u32]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_5300, crate::cell_refs::reference_updates::model_loader_release_model(e, crate::word_as(loader), crate::word_as(path), 1u8, crate::word_as(1u32)); words loader, path, 1u32, 1u32);
     }
     engine_core::typed_call!(
         crate::scene::FAMILY,

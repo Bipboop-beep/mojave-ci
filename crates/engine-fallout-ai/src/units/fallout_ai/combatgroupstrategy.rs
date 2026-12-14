@@ -279,8 +279,8 @@ pub fn fn_00990040(
 /// strategy table.
 pub fn fn_00990070(e: &mut Engine) {
     for index in 0..4u32 {
-        let strategy = fn_0098fdf0(e, index);
-        e.set_global(STRATEGIES + index * 4, strategy.addr());
+        let strategy = e.inline_helper().call(0x0098_fdf0, &args![index]).u32();
+        e.set_global(STRATEGIES + index * 4, strategy);
     }
 }
 
@@ -312,7 +312,7 @@ pub fn fn_009900f0(e: &mut Engine, group: Ptr<CombatGroup>) -> Ptr<CombatGroupSt
     }
     e.with_stack(CombatGroupData::SIZE, |e, block| {
         let data = block.cast::<CombatGroupData>();
-        fn_00990320(e, data, group);
+        e.inline_helper().call(0x0099_0320, &args![data, group]);
         let current = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, group));
         let result = if typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, data))
             .into_ret()
@@ -415,7 +415,7 @@ pub fn fn_00990320(
         let members = e.mem.u32(base + DATA_MEMBER_COUNT);
         e.mem
             .set_u32(base + DATA_MEMBER_COUNT, members.wrapping_add(1));
-        let array = if fn_00990480(e, Ptr::new(object)) {
+        let array = if e.inline_helper().call(0x0099_0480, &args![object]).bool() {
             DATA_MELEE_MEMBERS
         } else {
             DATA_RANGED_MEMBERS

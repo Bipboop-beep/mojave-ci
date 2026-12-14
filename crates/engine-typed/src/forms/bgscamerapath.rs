@@ -45,8 +45,6 @@ const CHUNK_EDID: u32 = 0x4449_4445;
 const CHUNK_ANAM: u32 = 0x4d41_4e41;
 const CHUNK_SNAM: u32 = 0x4d41_4e53;
 
-/// `00905820` (`ECX` = list, `RET 4`): appends the item a pointer points at.
-const LIST_ADD_TAIL: u32 = 0x0090_5820;
 /// `004867a0` (`ECX` = form, `RET 8`: a byte, the references map): the form's duplicate.
 const FORM_DUPLICATE: u32 = 0x0048_67a0;
 /// `00864280` (`ECX` = form array, `RET 4`): sizes the array to a count.
@@ -473,7 +471,15 @@ pub fn bgs_camera_path_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     );
                     let shot = e.mem.u32(words.addr());
                     e.mem.set_u32(words.addr() + 4, shot);
-                    e.call(0x0090_5820, &args![base + 0x20, words.addr() + 4]);
+                    engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0090_5820,
+                        crate::ai::actor_state::highprocess_update_operator_new(
+                            e,
+                            crate::word_as(base + 0x20),
+                            crate::word_as(words.addr() + 4)
+                        )
+                    );
                 });
             }
             _ => {}
@@ -525,7 +531,15 @@ pub fn bgs_camera_path_init_item(e: &mut Engine, this: Ptr) {
         if shot == 0 {
             if previous != 0 {
                 let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-                e.call(0x0090_5330, &args![previous, item]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0090_5330,
+                    crate::ai::combat_behavior::remove_list_item_by_pointer(
+                        e,
+                        crate::word_as(previous),
+                        crate::word_as(item)
+                    )
+                );
                 node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, previous));
             } else {
                 typed_call!(
@@ -799,7 +813,15 @@ pub fn fn_0058a680(e: &mut Engine, this: Ptr, other: Ptr) {
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         e.with_stack(4, |e, local| {
             e.mem.set_u32(local.addr(), item);
-            e.call(LIST_ADD_TAIL, &args![shots, local]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5820,
+                crate::ai::actor_state::highprocess_update_operator_new(
+                    e,
+                    crate::word_as(shots),
+                    crate::word_as(local)
+                )
+            );
         });
     }
 }

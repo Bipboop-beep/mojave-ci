@@ -33,8 +33,6 @@ const NI_POINTER_FROM_RAW: u32 = 0x0063_3c90;
 const NI_POINTER_COPY: u32 = 0x0055_9a40;
 const NI_POINTER_DESTRUCT: u32 = 0x0045_cec0;
 const NI_POINTER_ASSIGN: u32 = 0x006e_5cc0;
-/// `0069cfe0`: copies the ignore-locations array `(source, dest)`.
-const ARRAY_COPY_TO: u32 = 0x0069_cfe0;
 
 /// Offsets of the members after the base.
 const LOS_GRID_MAP: u32 = 0xb0;
@@ -131,9 +129,14 @@ pub fn copy_new(
         0x0068_15c0,
         leaf::same_word(e, t + SEARCH_CENTER_OFFSET)
     );
-    e.call(
-        ARRAY_COPY_TO,
-        &args![s + IGNORE_LOCATIONS, t + IGNORE_LOCATIONS],
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0069_cfe0,
+        crate::ai::combat_roster::copy_search_doors(
+            e,
+            crate::word_as(s + IGNORE_LOCATIONS),
+            crate::word_as(t + IGNORE_LOCATIONS)
+        )
     );
     let search_radius = typed_call!(
         crate::ai::FAMILY,
@@ -189,9 +192,14 @@ pub fn copy_to(e: &mut Engine, this: Ptr<PathingRequestLOS>, dest: Ptr<PathingRe
         NI_POINTER_ASSIGN,
         &args![d + LOS_GRID_MAP, t + LOS_GRID_MAP],
     );
-    e.call(
-        ARRAY_COPY_TO,
-        &args![t + IGNORE_LOCATIONS, d + IGNORE_LOCATIONS],
+    typed_call!(
+        crate::ai::FAMILY,
+        0x0069_cfe0,
+        crate::ai::combat_roster::copy_search_doors(
+            e,
+            crate::word_as(t + IGNORE_LOCATIONS),
+            crate::word_as(d + IGNORE_LOCATIONS)
+        )
     );
     let radius = e.get(this, PathingRequestLOS::fIgnoreLocationRadius);
     e.set(dest, PathingRequestLOS::fIgnoreLocationRadius, radius);

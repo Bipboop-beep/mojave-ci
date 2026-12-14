@@ -266,15 +266,38 @@ pub fn worn_weapon_value(e: &mut Engine, this: Ptr) -> f32 {
         item = e.vcall(process, 0x148, &args![]).u32();
         if item != 0 {
             form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
-            let item_health = e.call(0x004b_cdb0, &args![item, 1u32]).f64();
+            let item_health = f64::from(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_cdb0,
+                crate::forms::component_queries::item_change_get_item_health(
+                    e,
+                    crate::word_as(item),
+                    crate::word_as(1u32)
+                )
+            ));
             health = x87_store32(x87_div(item_health, double_at(e, ITEM_HEALTH_DIVISOR)));
         }
     } else {
-        let changes = e.call(0x004b_f220, &args![actor]).u32();
-        let worn = e.call(0x004c_8c10, &args![changes, 5u32, 0u32]).u32();
+        let changes = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_f220,
+            crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                e,
+                crate::word_as(actor)
+            )
+        );
+        let worn = engine_core::typed_call!(crate::forms::FAMILY, 0x004c_8c10, crate::forms::inventory_stacks::worn_item_at_slot(e, crate::word_as(changes), crate::word_as(5u32), 0u8); words changes, 5u32, 0u32);
         if worn != 0 {
             form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, worn));
-            let item_health = e.call(0x004b_cdb0, &args![worn, 1u32]).f64();
+            let item_health = f64::from(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_cdb0,
+                crate::forms::component_queries::item_change_get_item_health(
+                    e,
+                    crate::word_as(worn),
+                    crate::word_as(1u32)
+                )
+            ));
             health = x87_store32(x87_div(item_health, double_at(e, ITEM_HEALTH_DIVISOR)));
             typed_call!(
                 crate::cell_refs::FAMILY,
@@ -861,7 +884,15 @@ fn leave_furniture(e: &mut Engine, actor: u32, process: u32) {
         crate::cell_refs::fields::tesobjectrefr_write_u8_at_e(e, crate::word_as(marker), 0u8)
     );
     let marker = e.vcall(process, 0x4d4, &args![]).u32();
-    e.call(0x0098_ddd0, &args![marker, ZERO_POINT]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0098_ddd0,
+        crate::ai::combat_behavior::combatgroup_initialize(
+            e,
+            crate::word_as(marker),
+            crate::word_as(ZERO_POINT)
+        )
+    );
     let marker = e.vcall(process, 0x4d4, &args![]).u32();
     e.vcall(process, 0x540, &args![0u32, 0x7fu32, marker]);
     typed_call!(
@@ -1040,7 +1071,7 @@ pub fn move_group(
                         && process(e, follower) != 0
                         && !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x005f_65d0, crate::forms::record_values::get_offset(e, crate::word_as(list), crate::word_as(reference_word)))).bool()
                     {
-                        e.call(0x0090_5820, &args![node, reference_word]);
+                        engine_core::typed_call!(crate::ai::FAMILY, 0x0090_5820, crate::ai::actor_state::highprocess_update_operator_new(e, crate::word_as(node), crate::word_as(reference_word)));
                     }
                     inner = list_next(e, inner);
                 }
@@ -1225,7 +1256,14 @@ pub fn set_byte_9b(e: &mut Engine, this: Ptr, value: u8) {
 /// `00430830`) and the position its slot 0x1f4 answers.
 pub fn move_group_to(e: &mut Engine, this: Ptr, reference: Ptr, spaced: bool, forced: bool) {
     let reference = reference.addr();
-    let world_space = e.call(0x0057_5d70, &args![reference]).u32();
+    let world_space = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d70,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(reference)
+        )
+    );
     let cell = parent_cell(e, reference);
     let angles = typed_call!(
         extra_data::FAMILY,
@@ -1276,18 +1314,20 @@ pub fn start_search_package(
     let package = if memory == 0 {
         0
     } else {
-        e.call(
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
             0x009f_66b0,
-            &args![
-                memory,
-                place_x,
-                place_y,
-                place_z,
-                reference,
-                u32::from(flag)
-            ],
+            crate::ai::combat_procedures::search_package_search_package(
+                e,
+                crate::word_as(memory),
+                crate::word_as(place_x),
+                crate::word_as(place_y),
+                crate::word_as(place_z),
+                crate::word_as(reference),
+                crate::word_as(u32::from(flag))
+            )
         )
-        .u32()
+        .addr()
     };
     typed_call!(
         forms::FAMILY,

@@ -85,14 +85,11 @@ const POOL_CONSTRUCT: u32 = 0x00aa_5410;
 const MEMORY_MANAGER: u32 = 0x0040_1020;
 const THREAD_SCRAP_HEAP: u32 = 0x00aa_42e0;
 const HASH_SLOT: u32 = 0x0099_6840;
-const REALLOC: u32 = 0x009f_6540;
 const TABLE_DTOR: u32 = 0x0048_3710;
 const CURRENT_THREAD: u32 = 0x0040_fc90;
 const FORM_FLAG_800: u32 = 0x0044_0da0;
 const WORD_AT_8: u32 = 0x0044_ddc0;
 const ARRAY_ELEMENT: u32 = 0x0087_7a30;
-const TELEPORT_DATA: u32 = 0x0056_8e50;
-const TELEPORT_WORLDSPACE: u32 = 0x0043_a320;
 const LOCK_CAN_UNLOCK: u32 = 0x0050_2450;
 const WORD_AT_20: u32 = 0x007a_f430;
 const NODE_HAS_POSITION: u32 = 0x0059_bb30;
@@ -108,13 +105,34 @@ const REFERENCE_POSITION_SLOT: u32 = 0x1f4;
 
 /// The door's destination worldspace (`0043a320` on its teleport data, `00568e50`).
 fn teleport_worldspace(e: &mut Engine, door: u32) -> u32 {
-    let data = e.call(TELEPORT_DATA, &args![door]).u32();
-    e.call(TELEPORT_WORLDSPACE, &args![data]).u32()
+    let data = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_8e50,
+        crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+            e,
+            crate::word_as(door)
+        )
+    );
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_a320,
+        crate::cell_refs::reference_updates::door_teleport_data_get_teleport_world_space(
+            e,
+            crate::word_as(data)
+        )
+    )
 }
 
 /// The door's destination cell (`0043a2b0` on its teleport data).
 fn teleport_cell(e: &mut Engine, door: u32) -> u32 {
-    let data = e.call(TELEPORT_DATA, &args![door]).u32();
+    let data = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_8e50,
+        crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+            e,
+            crate::word_as(door)
+        )
+    );
     typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_a2b0,
@@ -323,7 +341,16 @@ pub fn node_array_set_size(e: &mut Engine, this: Ptr, size: u32, shrink: bool) {
             e.set(array, SimpleArray::capacity, size);
         } else {
             let current = e.get(array, SimpleArray::size);
-            e.call(REALLOC, &args![this, size, current]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x009f_6540,
+                crate::ai::combat_groups::update_move_elements(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(size),
+                    crate::word_as(current)
+                )
+            );
             e.set(array, SimpleArray::capacity, size);
         }
         let current = e.get(array, SimpleArray::size);
@@ -349,7 +376,16 @@ pub fn node_array_set_size(e: &mut Engine, this: Ptr, size: u32, shrink: bool) {
         );
         e.set(array, SimpleArray::size, size);
         if shrink && size <= e.get(array, SimpleArray::capacity) >> 2 {
-            e.call(REALLOC, &args![this, size, size]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x009f_6540,
+                crate::ai::combat_groups::update_move_elements(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(size),
+                    crate::word_as(size)
+                )
+            );
             e.set(array, SimpleArray::capacity, size);
         }
     } else {
@@ -1109,7 +1145,14 @@ pub fn get_node_connections(e: &mut Engine, this: Ptr, node: u32, neighbours: Pt
             if result <= 1 {
                 let found_node = e.mem.u32(found);
                 e.mem.set_u32(found_node + DoorNode::door.off, door);
-                let data = e.call(TELEPORT_DATA, &args![door]).u32();
+                let data = engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0056_8e50,
+                    crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                        e,
+                        crate::word_as(door)
+                    )
+                );
                 let position = e.call(LINK_POSITION, &args![data]).u32();
                 let target = found_node + DoorNode::position.off;
                 for i in 0..3 {

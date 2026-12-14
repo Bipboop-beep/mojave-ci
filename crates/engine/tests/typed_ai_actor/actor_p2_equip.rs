@@ -139,8 +139,8 @@ const STAND_INS: &[(u32, u32)] = &[
     (0x0040_5da0, T_POISON),
     (0x005f_5950, T_ZERO),
     (0x0095_e6f0, T_ZERO),
+    (0x0082_4110, T_ZERO),
     (0x0080_f7d0, T_USE),
-    (0x0095_ea30, T_ZERO),
     (0x0070_5990, T_PIPBOY),
     (0x007f_a990, T_ZERO),
     (0x0046_16c0, T_SOUND),
@@ -214,6 +214,7 @@ const SIBLING_STAND_INS: &[(u32, u32)] = &[
 /// piece's own and the family's others (their stand-ins above, or the translations).
 const AI_BY_ADDRESS: &[u32] = &[
     0x0088_c830,
+    0x0095_ea30,
     0x0088_d2d0,
     0x0088_d7d0,
     0x0088_db20,
@@ -407,7 +408,7 @@ fn stand_ins(e: &mut Engine, siblings: bool) {
     macro_rules! slots {
         ($($s:literal)*) => { $( e.register(VT_FN + $s, slot::<$s>); )* };
     }
-    slots!(0x84 0x94 0xd8 0x148 0x14c 0x168 0x178 0x17c 0x1e4 0x1e8 0x218 0x22c 0x284 0x28c
+    slots!(0x14 0x84 0x94 0xd8 0x148 0x14c 0x168 0x178 0x17c 0x1e4 0x1e8 0x218 0x22c 0x284 0x28c
         0x2a8 0x2c4 0x360 0x384 0x390 0x3c4 0x3e4 0x3ec 0x428 0x458 0x4bc 0x4c0 0x4d8 0x614
         0x71c);
 }
@@ -437,6 +438,9 @@ fn world(e: &mut Engine, case: u32, siblings: bool) -> World {
         object(e, 0x900)
     };
     e.mem.set_u32(PLAYER, player);
+    // The player's `MagicCaster` (+0x88), whose slot 0x14 `0095ea30` calls (0095eacf).
+    let vt = e.mem.u32(player);
+    e.mem.set_u32(player + 0x88, vt);
     let base = e.mem.alloc(0x40);
     e.mem.set_u32(actor + 0x20, base);
     if case & NO_PROCESS == 0 {
@@ -757,6 +761,7 @@ fn actor_p2_equip_queues_or_equips_at_once() {
         0x0088_c650,
         actor_p2_equip::queue_equip_object(Ptr, Ptr, i32, Ptr, u8, u8, u8)
     ))
+    .goes_by_address(&[0x004b_f220])
     .queued(&QUEUE_EQUIP)
     .run()
     .assert_same();
@@ -764,6 +769,7 @@ fn actor_p2_equip_queues_or_equips_at_once() {
         0x0088_c790,
         actor_p2_equip::queue_un_equip_object(Ptr, Ptr, i32, Ptr, u8, u8, u8)
     ))
+    .goes_by_address(&[0x004b_f220])
     .queued(&QUEUE_UN_EQUIP)
     .goes_by_address(&[0x0040_b800])
     .run()
@@ -814,7 +820,9 @@ fn actor_p2_equip_equips_each_form_type() {
         0x0088_c830,
         actor_p2_equip::equip_object(Ptr, Ptr, i32, Ptr, u8, u8, u8)
     ))
+    .goes_by_address(&[0x004b_c550, 0x004b_f220])
     .on_world(&EQUIP, true, equip_words)
+    .goes_by_address(&[0x0051_5040])
     .run()
     .assert_same();
 }
@@ -861,6 +869,7 @@ fn actor_p2_equip_takes_items_off_and_adds_worn_ones() {
         0x0088_d7d0,
         actor_p2_equip::un_equip_object(Ptr, Ptr, i32, Ptr, u8, u8, u8) -> u8
     ))
+    .goes_by_address(&[0x004b_f220])
     .on_world(&UN_EQUIP, false, equip_words)
     .run()
     .assert_same();
@@ -868,6 +877,7 @@ fn actor_p2_equip_takes_items_off_and_adds_worn_ones() {
         0x0088_e110,
         actor_p2_equip::remove_item(Ptr, Ptr, i32, Ptr, u8, u8) -> u8
     ))
+    .goes_by_address(&[0x004b_f220])
     .on_world(&REMOVE, false, |w, _| {
         vec![w.actor, w.item, 2, w.list, 1, 1]
     })
@@ -879,7 +889,9 @@ fn actor_p2_equip_takes_items_off_and_adds_worn_ones() {
         actor_p2_equip::add_worn_item(Ptr, Ptr, i32, Ptr, u8) -> u8
     ))
     .goes_by_address(&[0x0040_a420])
+    .goes_by_address(&[0x004b_f220])
     .on_world(&ADD_WORN, false, |w, _| vec![w.actor, w.item, 1, w.list, 1])
+    .goes_by_address(&[0x004b_d880])
     .run()
     .assert_same();
 }
@@ -908,6 +920,7 @@ fn actor_p2_equip_puts_on_and_takes_off_furniture_quick() {
         vec![w.actor, w.furniture, w.marker, 0x1_0005, bit(case, MANY)]
     })
     .goes_by_address(&[0x0050_9920, 0x0050_99c0])
+    .goes_by_address(&[0x0056_8650])
     .run()
     .assert_same();
     Diff::new(entry!(

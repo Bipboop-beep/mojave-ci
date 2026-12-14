@@ -109,7 +109,7 @@ pub fn fn_0047bb50(e: &mut Engine, form: u32, other: u32) -> bool {
     if form == other {
         return true;
     }
-    let component = fn_0047bac0(e, other);
+    let component = e.inline_helper().call(0x0047_bac0, &args![other]).u32();
     if component == 0 {
         return false;
     }

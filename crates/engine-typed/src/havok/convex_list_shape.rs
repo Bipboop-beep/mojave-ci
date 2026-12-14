@@ -33,7 +33,6 @@ use super::FAMILY;
 const POOL: u32 = 0x011f_6238;
 const POOL_ALLOCATE: u32 = 0x00aa_3e40;
 const POOL_RELEASE: u32 = 0x00aa_4060;
-const SHAPE_CAN_SHARE: u32 = 0x00c8_4ec0;
 /// `NiStream` helpers: `00a63430` answers the next linked object, `00a63460` the number of
 /// links, `00a64670` reads the link ids.
 const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
@@ -386,7 +385,15 @@ pub fn fn_00ccfa00(e: &mut Engine, this: Ptr) {
 /// Havok object's virtual slot `0xD0` with `other`, the answers ANDed in a byte (children
 /// counted signed).
 pub fn bhk_convex_list_shape_can_share(e: &mut Engine, this: Ptr, other: u32) -> u8 {
-    let mut result = e.call(SHAPE_CAN_SHARE, &args![this, other]).u8();
+    let mut result = u8::from(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_4ec0,
+        crate::havok::world_shapes::bhk_shape_can_share(
+            e,
+            crate::word_as(this),
+            crate::word_as(other)
+        )
+    ));
     if result == 0 {
         return 0;
     }

@@ -486,6 +486,7 @@ fn multibound_add() {
             let (t, c) = pass_world(e, w);
             vec![t, c]
         })
+        .goes_by_address(&[0x0043_9f50])
         .run()
         .assert_same();
 }
@@ -1522,6 +1523,7 @@ fn multibound_obb_members() {
                 },
             ]
         })
+        .goes_by_address(&[0x004d_9ae0])
         .run()
         .assert_same();
     // The factory.
@@ -2852,6 +2854,7 @@ fn multibound_make_room() {
             vec![if c.word(1) == 1 { 0 } else { reference }]
         })
         .expect_stops(|c| c.word(1) == 2)
+        .goes_by_address(&[0x0056_9880])
         .run()
         .assert_same();
 }

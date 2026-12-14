@@ -139,8 +139,6 @@ pub fn new_references_map(e: &mut Engine, this: Ptr) -> Ptr {
 
 /// `NiTMapBase::RemoveAll` (`00438af0`, `thiscall`, one body for every map).
 const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
-/// `00aa10f0`: frees a block from `00aa1070` (cdecl, the block).
-const FREE: u32 = 0x00aa_10f0;
 
 /// The body of the three base destructors. The table is read after the map is emptied, as the exe
 /// reads it.
@@ -148,7 +146,11 @@ fn destroy_bucket_table(e: &mut Engine, this: Ptr, vtable: u32) {
     e.mem.set_u32(this.addr(), vtable);
     e.call(MAP_REMOVE_ALL, &args![this]);
     let table = e.mem.u32(this.addr().wrapping_add(8));
-    e.call(FREE, &args![table]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(table))
+    );
 }
 
 // Typed from 00853210
@@ -417,9 +419,6 @@ pub fn load_references_for_cell(e: &mut Engine, this: Ptr, cell: Ptr, reconstruc
 /// The word compare `00852a10` passes (`009a3830`, `cdecl(a, b)`: the words at `a` and `b` are
 /// equal).
 const ARRAY_COMPARE: u32 = 0x009a_3830;
-/// `TESWorldSpace::GetKeyForWorldCoord` (`00587440`, cdecl: the address of a position): the key of
-/// the cell there.
-const KEY_FOR_POSITION: u32 = 0x0058_7440;
 
 // Typed from 00852a10
 /// `BGSCellNumericIDArrayMap::RemoveReference` (Xbox PDB; `thiscall`, `RET 8`). The exe passes the
@@ -495,7 +494,14 @@ pub fn add_reference_to_world_cell_array_map(
         }
         e.mem.u32(slot.addr())
     });
-    let cell_key = e.call(KEY_FOR_POSITION, &args![position]).u32();
+    let cell_key = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0058_7440,
+        crate::cell_refs::reference_updates::tes_world_space_get_key_for_world_coord(
+            e,
+            crate::word_as(position)
+        )
+    );
     typed_call!(
         pathing::FAMILY,
         0x0085_2950,
@@ -524,7 +530,14 @@ pub fn remove_reference_from_world_cell_array_map(
         (found != 0).then(|| e.mem.u32(slot.addr()))
     });
     if let Some(map) = map {
-        let cell_key = e.call(KEY_FOR_POSITION, &args![position]).u32();
+        let cell_key = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0058_7440,
+            crate::cell_refs::reference_updates::tes_world_space_get_key_for_world_coord(
+                e,
+                crate::word_as(position)
+            )
+        );
         typed_call!(
             FAMILY,
             0x0085_2a10,

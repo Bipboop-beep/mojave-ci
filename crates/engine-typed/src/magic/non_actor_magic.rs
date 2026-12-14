@@ -30,7 +30,6 @@ const ACTIVE_EFFECT_LIST: u32 = 0x20;
 
 const DESTRUCTOR_FLAG_OBJECT: u32 = 0x011c_3f2c;
 /// `TESObjectREFR::CleanUpTraps` (engine map, thiscall).
-const REFERENCE_CLEAN_UP_TRAPS: u32 = 0x0057_6760;
 /// `00717e50` (thiscall on `011e0e80`): the object whose lists are walked.
 const LISTS_OBJECT: u32 = 0x0071_7e50;
 const LISTS_OWNER: u32 = 0x011e_0e80;
@@ -207,7 +206,14 @@ pub fn non_actor_magic_caster_destroy(e: &mut Engine, this: Ptr) {
     {
         let caster_object = e.mem.u32(base + CASTER_OBJECT);
         if caster_object != 0 {
-            e.call(REFERENCE_CLEAN_UP_TRAPS, &args![caster_object]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_6760,
+                crate::cell_refs::reference_updates::tes_object_refr_clean_up_traps(
+                    e,
+                    crate::word_as(caster_object)
+                )
+            );
         }
         typed_call!(FAMILY, 0x0082_5c20, drop_caster_from_holders(e, this));
     }

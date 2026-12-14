@@ -437,6 +437,7 @@ fn particles_are_scaled_through_the_tree() {
             e.register_double(CHILD_AT, move |_, _| ret(child));
             vec![this, node]
         })
+        .goes_by_address(&[0x004d_7d70])
         .run()
         .assert_same();
 }
@@ -621,6 +622,8 @@ fn controller_setup_asks_the_reference_first() {
             vec![this]
         })
         .goes_by_address(&[0x004b_5260])
+        .goes_by_address(&[0x00c6_a350])
+        .goes_by_address(&[0x0054_71e0])
         .run()
         .assert_same();
 }

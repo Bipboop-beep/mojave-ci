@@ -1138,7 +1138,10 @@ pub fn inflate(e: &mut Engine, stream: u32, flush: i32) -> i32 {
     if (e.mem.u32(state + STATE_WINDOW_SIZE) != 0
         || ((e.mem.u32(state + STATE_MODE) as i32) < 0x18
             && output_start != e.mem.u32(stream + STREAM_OUTPUT_LEFT)))
-        && fn_00b45c00(e, stream, output_start) != 0
+        && e.inline_helper()
+            .call(0x00b4_5c00, &args![stream, output_start])
+            .i32()
+            != 0
     {
         e.mem.set_u32(state + STATE_MODE, MODE_NO_MEMORY);
         return -4;
@@ -1303,12 +1306,16 @@ pub fn fn_00b45f50(e: &mut Engine, stream: u32) -> i32 {
                 e.mem.set_u32(state + STATE_BITS, bits);
             }
             e.mem.set_u32(state + STATE_HAVE, 0);
-            fn_00b460e0(e, state + STATE_HAVE, buffer, count);
+            e.inline_helper()
+                .call(0x00b4_60e0, &args![state + STATE_HAVE, buffer, count]);
         });
     }
     let have = e.mem.u32(stream + STREAM_INPUT_LEFT);
     let input = e.mem.u32(stream + STREAM_INPUT);
-    let scanned = fn_00b460e0(e, state + STATE_HAVE, input, have);
+    let scanned = e
+        .inline_helper()
+        .call(0x00b4_60e0, &args![state + STATE_HAVE, input, have])
+        .u32();
     let left = e.mem.u32(stream + STREAM_INPUT_LEFT).wrapping_sub(scanned);
     e.mem.set_u32(stream + STREAM_INPUT_LEFT, left);
     let next = e.mem.u32(stream + STREAM_INPUT).wrapping_add(scanned);
@@ -1617,7 +1624,7 @@ pub fn fn_00b46390(
         e.mem.set_u32(state + DS_STATUS, STATUS_FINISH);
         let message = e.mem.u32(MESSAGE_MEMORY_ERROR);
         e.mem.set_u32(stream + STREAM_MESSAGE, message);
-        fn_00b47370(e, stream);
+        e.inline_helper().call(0x00b4_7370, &args![stream]);
         return -4;
     }
     let literals = e.mem.u32(state + DS_LITERAL_BUFFER_SIZE);
@@ -2315,7 +2322,7 @@ pub fn fn_00b47490(e: &mut Engine, destination: u32, source: u32) -> i32 {
         || e.mem.u32(state + DS_HEAD) == 0
         || e.mem.u32(state + DS_PENDING_BUFFER) == 0
     {
-        fn_00b47370(e, destination);
+        e.inline_helper().call(0x00b4_7370, &args![destination]);
         return -4;
     }
     for (offset, size) in [

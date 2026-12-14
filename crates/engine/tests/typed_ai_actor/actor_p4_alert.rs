@@ -642,6 +642,7 @@ fn actor_p4_alert_weapon_position_and_face() {
         }
         vec![w.actor, w.result, case.word(1)]
     })
+    .goes_by_address(&[0x0064_63e0])
     .run()
     .assert_same();
     Diff::new(entry!(0x008a_5530, actor_alert::face_fade(Ptr<_>)))
@@ -660,6 +661,7 @@ fn actor_p4_alert_havok_weapon() {
         vec![w.actor]
     })
     .goes_by_address(&[0x004b_5260])
+    .goes_by_address(&[0x00c8_9540])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -673,6 +675,7 @@ fn actor_p4_alert_havok_weapon() {
         |_, w, case| vec![w.actor, case.word(1)],
     )
     .goes_by_address(&[0x004b_5260])
+    .goes_by_address(&[0x00c8_9540])
     .run()
     .assert_same();
 }
@@ -697,12 +700,14 @@ fn actor_p4_alert_frame_updates() {
             ]
         },
     )
+    .goes_by_address(&[0x004e_44f0])
     .run()
     .assert_same();
     Diff::new(entry!(0x008a_5d10, actor_alert::frame_update(Ptr<_>, f32)))
         .on_world(&SEEDS, &[], true, |_, w, case| {
             vec![w.actor, pick(case.word(0), 91, &QUIET_FLOATS)]
         })
+        .goes_by_address(&[0x0054_baf0])
         .run()
         .assert_same();
 }

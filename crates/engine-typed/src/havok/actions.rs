@@ -34,9 +34,6 @@ pub(super) fn count_up(e: &mut Engine, counter: u32) {
 
 // ---- bhkAction ----
 
-const SERIALIZABLE_DESTRUCTOR: u32 = 0x00c8_77b0;
-/// `bhkRefObject::Link` (Xbox PDB, `(this, link)`).
-const REF_OBJECT_LINK: u32 = 0x00c8_7c90;
 /// `bhkWorld` functions: `Add_ov3` (Xbox PDB, `(world, action)`) and the unnamed
 /// `bhkworld.obj` function `00c69580` (`(world, action)`, answers a byte).
 /// `bhkAction` class vtable and object counter.
@@ -55,7 +52,11 @@ pub fn bhk_action_destructor(e: &mut Engine, this: Ptr) {
     );
     let count: u32 = e.global(COUNT_ACTION);
     e.set_global(COUNT_ACTION, count.wrapping_sub(1));
-    e.call(SERIALIZABLE_DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_77b0,
+        crate::havok::world_shapes::bhk_serializable_destructor(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00c879e0
@@ -81,7 +82,16 @@ pub fn bhk_action_link(e: &mut Engine, this: Ptr, link: u32) {
             e.mem.set_u32(action + 0x10, back_pointer);
         }
     }
-    e.call(REF_OBJECT_LINK, &args![this, link]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7c90,
+        crate::havok::world_shapes::bhk_ref_object_link(
+            e,
+            crate::word_as(this),
+            crate::word_as(link)
+        );
+        words this, link
+    );
 }
 
 // Typed from 00c87a70
@@ -150,12 +160,18 @@ const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const STRINGS_GROW: u32 = 0x0096_ad30;
 /// The word the `bhkAction` class passes to `NiGetViewerString`.
 const ACTION_CLASS_NAME_POINTER: u32 = 0x0126_8158;
-/// `bhkAction`'s parent viewer strings (`00c878c0`).
-const ACTION_PARENT_GET_VIEWER_STRINGS: u32 = 0x00c8_78c0;
 
 // Typed from 00c87be0
 pub fn bhk_action_get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
-    e.call(ACTION_PARENT_GET_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_78c0,
+        crate::havok::world_shapes::bhk_serializable_get_viewer_strings(
+            e,
+            crate::word_as(this),
+            crate::word_as(strings)
+        )
+    );
     let class_name = e.global::<u32>(ACTION_CLASS_NAME_POINTER);
     let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
     let size = u32::from(e.mem.u16(strings.addr() + 0xa));
@@ -507,7 +523,6 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 const BINARY_ACTION_COPY_CINFO: u32 = 0x00c8_a800;
 /// `hkpAngularDashpotAction::hkpAngularDashpotAction` (Xbox PDB):
 /// `(this, bodyA, bodyB, 0)`; answers the constructed object.
-const HKP_ANGULAR_DASHPOT_CONSTRUCT: u32 = 0x00d4_dbe0;
 /// `hkReferencedObject` release (`00c905b0`, `this` only).
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 /// The word the `bhkAngularDashpotAction` class passes to `NiGetViewerString`.
@@ -746,12 +761,18 @@ pub fn bhk_angular_dashpot_action_init(e: &mut Engine, this: Ptr, info: Ptr) {
     e.mem.set_u16(block + 4, 0x40);
     let body_a = e.mem.u32(info.addr() + 4);
     let body_b = e.mem.u32(info.addr() + 8);
-    let action = e
-        .call(
-            HKP_ANGULAR_DASHPOT_CONSTRUCT,
-            &args![block, body_a, body_b, 0u32],
+    let action = typed_call!(
+        FAMILY,
+        0x00d4_dbe0,
+        super::geometry_vectors::hkp_angular_dashpot_action_construct(
+            e,
+            crate::word_as(block),
+            body_a,
+            body_b,
+            0
         )
-        .u32();
+    )
+    .addr();
     let strength = x87_quiet_bits(e.mem.u32(info.addr() + 0x20));
     e.mem.set_u32(action + 0x30, strength);
     let damping = x87_quiet_bits(e.mem.u32(info.addr() + 0x24));

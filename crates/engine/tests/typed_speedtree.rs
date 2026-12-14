@@ -2017,6 +2017,7 @@ fn emit_ring_case(segments: &'static [u32]) {
             c.word(2),
         ]
     })
+    .goes_by_address(&[0x0060_b410])
     .run()
     .assert_same();
 }
@@ -2058,6 +2059,7 @@ fn rounding_emit_ring() {
             let profile = block(e, 12, &[ONE, ONE, ONE]);
             vec![b, v, HALF, HALF, 0, g, profile, ONE, 0, 0, 0]
         })
+        .goes_by_address(&[0x0060_b410])
         .run()
         .assert_same();
     }
@@ -2511,6 +2513,7 @@ fn compute_case(k: usize) {
     .inputs(&[Input::Of(&GROWS[k..=k])])
     .max_calls(1_000_000)
     .setup(|e, c| grow_world(e, &grow_case(c.word(0))))
+    .goes_by_address(&[0x0060_b410])
     .run()
     .assert_same();
 }
@@ -2527,6 +2530,7 @@ fn speedtree_compute_trunk() {
     .inputs(&[Input::Of(&GROWS[..1])])
     .max_calls(1_000_000)
     .setup(|e, c| grow_world(e, &grow_case(c.word(0))))
+    .goes_by_address(&[0x0060_b410])
     .run()
     .assert_same();
 }
@@ -2878,6 +2882,7 @@ fn speedtree_add_tex_coords() {
         e.mem.set_u16(g + 0x22, if c.word(0) == 1 { 2 } else { 1 });
         vec![g, block(e, 8, &[c.word(4), 0x3f2a_aaab]), c.word(1)]
     })
+    .goes_by_address(&[0x0060_b410])
     .run()
     .assert_same();
 }
@@ -3250,6 +3255,7 @@ fn crt_direct_emit_ring() {
             0,
         ]
     })
+    .goes_by_address(&[0x0060_b410])
     .run()
     .assert_same();
 }
@@ -3363,6 +3369,7 @@ fn crt_direct_compute() {
     .inputs(&[Input::Of(&GROWS[..1])])
     .max_calls(1_000_000)
     .setup(|e, c| grow_world_with(e, &grow_case(c.word(0)), true))
+    .goes_by_address(&[0x0060_b410])
     .run()
     .assert_same();
 }

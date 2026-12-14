@@ -177,7 +177,11 @@ pub fn bgs_camera_path_manager_destroy_root_path_array_forms(e: &mut Engine, thi
     }
     e.call(0x005e_03d0, &args![paths]);
     e.mem.set_u32(DEFAULT_PATH, 0);
-    e.call(0x0086_3db0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0086_3db0,
+        crate::forms::component_queries::tessaveloadgame_release(e, crate::word_as(this))
+    );
 }
 
 /// This unit's functions, by exe address.

@@ -10,19 +10,12 @@ use engine_core::x87::{
 };
 use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
-/// `ClampAngle` (`004b1480`, cdecl, one float).
-const CLAMP_ANGLE: u32 = 0x004b_1480;
 /// `GetUnclampedZAngleFromVector` (`004b1550`, cdecl, one `NiPoint3*`).
 const GET_UNCLAMPED_Z_ANGLE_FROM_VECTOR: u32 = 0x004b_1550;
 /// `004b15e0` (cdecl: angle, angle, `float*`): angle difference.
 const ANGLE_DIFFERENCE: u32 = 0x004b_15e0;
 /// `TESObjectREFR::GetDistanceFromReference` (`005723b0`, thiscall: other, flag1, flag2).
 const REFR_GET_DISTANCE_FROM_REFERENCE: u32 = 0x0057_23b0;
-/// `CombatFormulas::CalcWeaponReach` (`006463e0`, cdecl, one float).
-const CALC_WEAPON_REACH: u32 = 0x0064_63e0;
-/// `Actor::GetForwardLength` (`008be420`, thiscall).
-/// `008e26a0` (thiscall on what vtable slot `0x428` returns): angle in degrees.
-const PROCESS_ANGLE_8E26A0: u32 = 0x008e_26a0;
 
 /// Player character pointer (`PlayerCharacter*`).
 const PLAYER_CHARACTER: u32 = 0x011d_ea3c;
@@ -113,7 +106,11 @@ fn axis_within_arc(
 ) -> bool {
     e.mem.set_u32(actor_angle_slot, x87_store32(actor_angle));
     let projected = f32::from_bits(x87_quiet_bits(e.mem.u32(projected_angle_slot)));
-    let clamped = e.call(CLAMP_ANGLE, &args![projected]).st0;
+    let clamped = f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_1480,
+        crate::forms::inventory_updates::clamp_angle(e, crate::word_as(projected))
+    ));
     e.mem.set_u32(projected_angle_slot, x87_store32(clamped));
     e.mem.set_u32(zero_out_slot, 0);
     let actor_f32 = f32::from_bits(x87_quiet_bits(e.mem.u32(actor_angle_slot)));
@@ -347,7 +344,11 @@ pub fn compute_face_target_location(
                 super::sectors::assign_melee_attack_sectors(e, target_actor, actor)
             )
         {
-            let angle = e.call(PROCESS_ANGLE_8E26A0, &args![process]).st0;
+            let angle = f64::from(engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x008e_26a0,
+                crate::ai::process_actions::get_offset(e, crate::word_as(process))
+            ));
             let angle_bits = x87_store32(angle);
             let to_radians = e.mem.f64(DOUBLE_DEGREES_TO_RADIANS);
             let radians_bits = x87_store32(x87_mul(x87_load32(angle_bits), to_radians));
@@ -434,12 +435,14 @@ pub fn get_weapon_reach(e: &mut Engine, actor: Ptr, weapon: Ptr) -> f32 {
         crate::forms::fields::combatformulas_read_f32_at_fc(e, crate::word_as(weapon))
     ))
     .st0;
-    let reach = e
-        .call(
-            CALC_WEAPON_REACH,
-            &args![f32::from_bits(x87_store32(value))],
+    let reach = f64::from(typed_call!(
+        crate::forms::FAMILY,
+        0x0064_63e0,
+        crate::forms::entry_conditions::combat_formulas_calc_weapon_reach(
+            e,
+            f32::from_bits(x87_store32(value))
         )
-        .st0;
+    ));
     f32::from_bits(x87_store32(x87_mul(reach, x87_m32(scale_bits))))
 }
 

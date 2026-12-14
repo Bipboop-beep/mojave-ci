@@ -72,7 +72,6 @@ const FORM_TYPE: u32 = 4;
 const FORM_TYPE_CELL: u32 = 0x39;
 const FORM_TYPE_LAND: u32 = 0x42;
 
-const FILE_NEXT_FORM: u32 = 0x0047_2150;
 /// `cdecl(form id, file)`: whether the file asks for the form.
 /// `TESWorldSpace::FindCellInFile` (Xbox PDB) `(world space, file, x, y)`: overridable.
 const WORLD_SPACE_FIND_CELL_IN_FILE: u32 = 0x0058_54f0;
@@ -88,10 +87,6 @@ const DATA_HANDLER_POINTER: u32 = 0x011c_3f2c;
 const TEMP_DATA_CELL: u32 = 0x011c_3f30;
 const DATA_HANDLER_LOADING_TEMP_DATA: u32 = 0x61a;
 const DATA_HANDLER_LOAD_FORM: u32 = 0x0046_7bd0;
-/// The game loader's flag setter (`(loader, flag)`, the old flag back), its test of a form id and
-/// `BGSSaveLoadGame::UnloadForm` (Xbox PDB) `(loader, form, 0)`, its test of a reference with a
-/// flags word (`(loader, reference, flags)`, the flags built with 8).
-const LOADER_SET_FLAG: u32 = 0x0046_23f0;
 const CHANGE_FLAGS_8: u32 = 8;
 
 /// The cell's two counts of references with visible distant 3D (16-bit words).
@@ -99,9 +94,6 @@ const CELL_VISIBLE_DISTANT: u32 = 0xa8;
 const CELL_LOADED_VISIBLE_DISTANT: u32 = 0xaa;
 /// The cell's step before the unload, its land and the land's setter, the step for a base form of
 /// type 0x23 with the flag `0x40000000` (`00452440`).
-const CELL_DROP_TYPE_23: u32 = 0x0055_8ba0;
-/// The list's removal of an item (`(node, &item)`) and of its head.
-const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
 /// The loaded references (a global) and their removal of one.
 const LOADED_REFERENCES: u32 = 0x011c_95c8;
 /// The actor's leave of its process.
@@ -156,7 +148,15 @@ fn has_tag(e: &Engine, record: u32, tag: u32) -> bool {
 /// `NextForm(1)`, its answer.
 #[inline]
 fn next_form(e: &mut Engine, file: u32) -> bool {
-    e.call(FILE_NEXT_FORM, &args![file, 1u32]).bool()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_2150,
+        crate::forms::component_queries::tes_file_next_form(
+            e,
+            crate::word_as(file),
+            crate::word_as(1u32)
+        )
+    )
 }
 
 /// `NextForm(1)` and the record it then stands at, or 0 when it failed.
@@ -253,7 +253,7 @@ fn live_node(e: &mut Engine, node: u32) -> bool {
 #[inline]
 fn set_loader_flag(e: &mut Engine, flag: u8) -> u8 {
     let loader = e.global::<u32>(GAME_LOADER_POINTER);
-    e.call(LOADER_SET_FLAG, &args![loader, flag]).u8()
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0046_23f0, crate::forms::inventory_updates::tesdatahandler_clear(e, crate::word_as(loader), crate::word_as(flag)); words loader, flag)
 }
 
 /// The game loader's flag 2 of its word at +0x244 (`0042ce10`).
@@ -547,7 +547,7 @@ pub fn load_temp_data_from_file(e: &mut Engine, this: u32, file: u32) -> bool {
         super::cell_members::set_thread_byte_25d(e, 0)
     );
     let loader = e.global::<u32>(GAME_LOADER_POINTER);
-    e.call(LOADER_SET_FLAG, &args![loader, saved]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0046_23f0, crate::forms::inventory_updates::tesdatahandler_clear(e, crate::word_as(loader), crate::word_as(saved)); words loader, saved);
     e.set_global(TEMP_DATA_CELL, 0u32);
     let handler = e.global::<u32>(DATA_HANDLER_POINTER);
     typed_call!(FAMILY, 0x0055_0890, set_loading_temp_data(e, handler, 0));
@@ -602,7 +602,15 @@ pub fn unload_temp_data(e: &mut Engine, this: u32) {
         if previous != 0 {
             e.with_stack(WORD, |e, slot| {
                 e.mem.set_u32(slot.addr(), reference);
-                e.call(LIST_REMOVE_ITEM, &args![previous, slot]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0090_5330,
+                    crate::ai::combat_behavior::remove_list_item_by_pointer(
+                        e,
+                        crate::word_as(previous),
+                        crate::word_as(slot)
+                    )
+                );
             });
             node = node_next(e, previous);
         } else {
@@ -615,7 +623,7 @@ pub fn unload_temp_data(e: &mut Engine, this: u32) {
         unload_reference(e, this, reference);
     }
     let loader = e.global::<u32>(GAME_LOADER_POINTER);
-    e.call(LOADER_SET_FLAG, &args![loader, saved]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0046_23f0, crate::forms::inventory_updates::tesdatahandler_clear(e, crate::word_as(loader), crate::word_as(saved)); words loader, saved);
     lock_leave(e, this);
 
     let land = engine_core::typed_call!(
@@ -728,7 +736,15 @@ fn unload_reference(e: &mut Engine, cell: u32, reference: u32) {
         if e.mem.u8(base.wrapping_add(FORM_TYPE)) == FORM_TYPE_23 {
             let base = base_form(e, reference);
             if super::base_is_cell_water(e, base) {
-                e.call(CELL_DROP_TYPE_23, &args![cell, reference]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0055_8ba0,
+                    crate::cell_refs::reference_updates::tesobjectcell_invoke_cell_references(
+                        e,
+                        crate::word_as(cell),
+                        crate::word_as(reference)
+                    )
+                );
             }
         }
     }

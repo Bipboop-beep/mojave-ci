@@ -5711,6 +5711,7 @@ fn world_draw_first() {
         let camera = if c.word(1) != 0 { d.w.camera } else { 0 };
         vec![camera, d.w.acc, 1]
     })
+    .goes_by_address(&[0x0043_9f50])
     .run()
     .assert_same();
 }
@@ -5758,6 +5759,7 @@ fn scene_draw() {
             let camera = if c.word(1) != 0 { d.w.camera } else { 0 };
             vec![camera, d.w.acc]
         })
+        .goes_by_address(&[0x0043_9f50])
         .run()
         .assert_same();
 }
@@ -6024,6 +6026,7 @@ fn second_half() {
             set(e, d.w.acc + 0x18c, c.word(4));
             vec![d.w.acc]
         })
+        .goes_by_address(&[0x0043_9f50])
         .run()
         .assert_same();
 }
@@ -6922,6 +6925,7 @@ fn hand_camera() {
             let camera = swept_camera(e, c, 1);
             vec![d.w.renderer, camera]
         })
+        .goes_by_address(&[0x0043_9f50])
         .run()
         .assert_same();
 }
@@ -6959,6 +6963,7 @@ fn rotation_columns() {
             let out = e.mem.alloc(0xc);
             vec![camera, out]
         })
+        .goes_by_address(&[0x0043_9f50])
         .run()
         .assert_same();
     Diff::new(entry!(0x004e_9c10, packet::rotation_column_1(u32, u32) -> u32))
@@ -6970,6 +6975,7 @@ fn rotation_columns() {
             let out = e.mem.alloc(0xc);
             vec![camera, out]
         })
+        .goes_by_address(&[0x0043_9f50])
         .run()
         .assert_same();
     Diff::new(entry!(0x004e_9c50, packet::rotation_column_2(u32, u32) -> u32))
@@ -6981,6 +6987,7 @@ fn rotation_columns() {
             let out = e.mem.alloc(0xc);
             vec![camera, out]
         })
+        .goes_by_address(&[0x0043_9f50])
         .run()
         .assert_same();
 }

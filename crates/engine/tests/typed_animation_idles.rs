@@ -25,6 +25,8 @@ mod group_data;
 
 #[path = "typed_animation/containers.rs"]
 mod containers;
+#[path = "typed_dispatch/ni_allocator.rs"]
+mod ni_allocator;
 
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -49,8 +51,6 @@ pub const GET_CURRENT_THREAD_ID: u32 = 0x00fd_f1d0;
 pub const INTERLOCKED_COMPARE_EXCHANGE: u32 = 0x00fd_f1bc;
 /// The dirty word the stand-ins fill fresh blocks with.
 pub const DIRTY: u32 = 0x5a5a_5a5a;
-/// The bucket arrays' release.
-pub const ARRAY_FREE: u32 = 0x00aa_10f0;
 /// The memory manager's allocate and free (`operator new` and `operator delete` free through
 /// them; the getter `00401020` runs as itself, and the typed side does it in place).
 pub const ALLOCATE: u32 = 0x00aa_3e40;
@@ -133,7 +133,8 @@ pub fn world(e: &mut Engine) {
         let size = allocator::size(e, a);
         ret(dirty(e, size))
     });
-    e.register(ARRAY_FREE, |_, _| ret(0));
+    ni_allocator::install(e);
+    e.register(ni_allocator::FREE, |_, _| ret(0));
     e.register(ALLOCATE, |e, a| ret(dirty(e, a[1].clamp(4, 0x400))));
     e.register(DEALLOCATE, |_, _| ret(0));
 }
@@ -428,11 +429,6 @@ pub fn runtime_stand_ins(e: &mut Engine) {
         log_call(e, MANAGER_BLEND_IN, a);
         ret(1)
     });
-    const RELEASE_MODEL: u32 = 0x0044_5300;
-    e.register(RELEASE_MODEL, |e, a| {
-        log_call(e, RELEASE_MODEL, a);
-        ret(0)
-    });
     // The thread test's pieces (`0087a730` the queue's test, `0044edb0` the other thread's
     // word, `008c7bc0`'s byte the executable holds at `011dfa18`).
     e.register(0x0087_a730, |e, a| {
@@ -478,8 +474,29 @@ pub fn runtime_stand_ins(e: &mut Engine) {
         log_call(e, 0x0044_5200, a);
         ret(e.mem.u32(LOAD_IDLE_KF_ANSWER))
     });
-    e.register(0x0044_54d0, |e, a| {
-        log_call(e, 0x0044_54d0, a);
+    // `CancelQueuedAnimIdle` (`004454d0`) and `ReleaseModel` (`00445300`) run on a model loader of
+    // their own: its maps of models (+0) and of queued idles (+0x10) log the name and find none
+    // (`Find`, slot 8, at 00445327 and 00445522).
+    const MODEL_FIND: u32 = 0x00ff_e10c;
+    const QUEUED_IDLE_FIND: u32 = 0x00ff_e108;
+    const MODELS: u32 = 0;
+    const QUEUED_IDLES: u32 = 0x10;
+    const FIND_SLOT: u32 = 8;
+    let loader = e.mem.alloc(QUEUED_IDLES + 4);
+    for (map_at, find) in [(MODELS, MODEL_FIND), (QUEUED_IDLES, QUEUED_IDLE_FIND)] {
+        let vtable = e.mem.alloc(FIND_SLOT + 4);
+        e.mem.set_u32(vtable + FIND_SLOT, find);
+        let map = e.mem.alloc(4);
+        e.mem.set_u32(map, vtable);
+        e.mem.set_u32(loader + map_at, map);
+    }
+    e.mem.set_u32(MODEL_LOADER, loader);
+    e.register(MODEL_FIND, |e, a| {
+        log_call(e, 0x0044_5300, &a[1..2]);
+        ret(0)
+    });
+    e.register(QUEUED_IDLE_FIND, |e, a| {
+        log_call(e, 0x0044_54d0, &a[1..2]);
         ret(0)
     });
     // The palette's add and remove and the task queue's attach and detach.

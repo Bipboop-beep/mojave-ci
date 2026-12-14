@@ -94,9 +94,6 @@ const SLOT_CHUNK_ID: u32 = 0x24;
 const SLOT_DATA: u32 = 0x28;
 /// The form's slot of its editor id.
 const SLOT_EDITOR_ID: u32 = 0x130;
-/// The components' `InitItem`s (thiscall on the component, the form): script, destructible data,
-/// model texture swap, pickup and putdown sounds; and `MagicItemObject::InitItem` (thiscall).
-const SCRIPT_INIT: u32 = 0x0048_cd90;
 const MODEL_INIT: u32 = 0x0048_aa80;
 const SOUNDS_INIT: u32 = 0x0047_b6a0;
 /// `__RTDynamicCast` (cdecl: object, offset, from, to, is a reference) and the type descriptors it
@@ -399,7 +396,15 @@ pub fn init_item(e: &mut Engine, this: Ptr<AlchemyItem>) {
     }
     let base = this.addr();
     let at = |offset: u32| base.wrapping_add(MAGIC_ITEM).wrapping_add(offset);
-    e.call(SCRIPT_INIT, &args![at(SCRIPT), this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_cd90,
+        crate::forms::inventory_updates::tes_scriptable_form_init_item(
+            e,
+            crate::word_as(at(SCRIPT)),
+            crate::word_as(this)
+        )
+    );
     {
         let arg0 = at(DESTRUCTIBLE);
         let arg1 = this;
@@ -501,7 +506,15 @@ pub fn load_chunk(e: &mut Engine, this: u32, file: Ptr<TESFile>, chunk: u32) {
                     crate::word_as(id)
                 )
             );
-            e.call(SCRIPT_INIT, &args![this.wrapping_add(SCRIPT), object]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0048_cd90,
+                crate::forms::inventory_updates::tes_scriptable_form_init_item(
+                    e,
+                    crate::word_as(this.wrapping_add(SCRIPT)),
+                    crate::word_as(object)
+                )
+            );
         }
         TAG_DEST | TAG_DSTD => {
             {

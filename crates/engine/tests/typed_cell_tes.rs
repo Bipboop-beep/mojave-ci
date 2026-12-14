@@ -1046,7 +1046,6 @@ fn grid_world(e: &mut Engine) -> u32 {
 
 /// The doubles a grid function's work is handed to.
 const GRID_DOUBLES: &[u32] = &[
-    0x0054_ca00,
     0x0047_0470,
     0x0045_c840,
     0x0045_c780,
@@ -1087,7 +1086,6 @@ const GRID_DOUBLES: &[u32] = &[
     0x0046_0360,
     0x00a5_a040,
     0x00a5_9c60,
-    0x0054_ba80,
     0x004b_aec0,
     0x0070_38b0,
     0x006c_0720,
@@ -1312,6 +1310,7 @@ fn fn_00453550_updates_the_world() {
             e.register(0x0070_50d0, answer_control);
             vec![this, case.f32(0).to_bits()]
         })
+        .goes_by_address(&[0x00c7_4550])
         .run()
         .assert_same();
 }
@@ -1412,6 +1411,7 @@ fn fn_004570d0_asks_the_loaded_cells() {
         tes::fn_004570d0(Ptr<tes::TES>, Ptr, u32, u32, f32) -> u8
     ))
     .family(&CELL_REFS)
+    .family(&engine_core::typed::leaf::LEAVES)
     .goes_by_address(&[0x0043_d4d0, 0x004b_a490, 0x005f_36f0])
     .inputs(&[Input::Of(&[0, CONTROL])])
     .setup(|e, case| {
@@ -1422,7 +1422,13 @@ fn fn_004570d0_asks_the_loaded_cells() {
         e.register(0x004b_a490, answer_slot);
         let cell = e.mem.alloc(0x40);
         e.mem.set_u32(SLOT, cell);
-        e.register(0x0055_3bf0, answer_control);
+        const GET_3D: u32 = 0x1d0;
+        const NODE: u32 = SLOT + 8;
+        let table = e.mem.alloc(GET_3D + 4);
+        e.mem.set_u32(cell, table);
+        e.mem.set_u32(table + GET_3D, NODE);
+        e.register(NODE, answer_control);
+        e.register(0x004b_2800, nothing);
         vec![this, case.word(0), 1, 2, 0.5f32.to_bits()]
     })
     .run()
@@ -1498,7 +1504,8 @@ fn fn_004573f0_reads_a_land_point() {
         e.register(0x0040_6d90, rounded_answer);
         grid_lookup(e, case.word(0));
         map_cell_with_land(e, case.word(0));
-        e.register(0x0053_d2e0, |_, _| ret(1));
+        e.register(0x0053_b550, |_, _| ret(1));
+        e.register(0x0053_caf0, |_, _| ret(1));
         let pos = position(e, 1.5, -2.5);
         let out = e.mem.alloc(12);
         vec![this, pos, out, 7]
@@ -1910,6 +1917,7 @@ fn fn_00453dc0_switches_the_loaded_cell() {
         vec![this, cell, pos]
     })
     .goes_by_address(&[0x00c6_a640])
+    .goes_by_address(&[0x0058_eeb0])
     .run()
     .assert_same();
 }
@@ -1920,7 +1928,20 @@ fn fn_00454450_leaves_the_interior() {
         .family(&CELL_REFS)
         .goes_by_address(&[0x0085_3130])
         .goes_by_address(loaded_scene::CALLS)
-        .translation_calls_plainly(&[0x0045_1cf0])
+        .goes_by_address(&[0x00b5_ddb0])
+        // `IsCellLoaded`, which the translation's cell under the position calls plainly once the
+        // grid has cells.
+        .translation_calls_plainly(&[0x0045_11e0])
+        // What the grid's cell reaches: `AddFurnitureToList`'s (`0054ca00`) lock and walk, and the
+        // model loader's count test's word at +0xa0 (`004fd400`).
+        .goes_by_address(&[
+            0x004f_d400,
+            0x0054_1ac0,
+            0x0054_1ae0,
+            0x0096_04f0,
+            0x0068_15c0,
+            0x0072_6070,
+        ])
         .goes_by_address(&[
             0x008d_8520,
             0x0055_9450,
@@ -1979,6 +2000,10 @@ fn fn_00454450_leaves_the_interior() {
             e.map(0x7000_0000, 0x1000);
             e.register(0x004f_d3e0, |_, _| ret(0x7200_0000));
             e.register(0x004ba490, |_, _| ret(0x7500_0000));
+            // The grid slot's cell, whose references the furniture list's walk (`0054ca00`, from
+            // 00459870 with no test for a null cell) reads: none.
+            let cell = e.mem.alloc(0x100);
+            e.mem.set_u32(0x7500_0000, cell);
             e.register(0x005f_36f0, |_, _| ret(0));
             e.register(0x0045_1530, |_, _| ret(0));
             e.register(0x0070_ec90, |_, _| ret(0x5a00_0000));
@@ -2016,6 +2041,7 @@ fn fn_00454450_leaves_the_interior() {
         })
         .goes_by_address(&[0x00c6_b540])
         .goes_by_address(&[0x00c6_a640])
+        .goes_by_address(&[0x0045_0ff0, 0x0058_eeb0])
         .run()
         .assert_same();
 }

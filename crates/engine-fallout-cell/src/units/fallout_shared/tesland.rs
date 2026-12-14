@@ -4579,9 +4579,13 @@ pub fn fn_0053a630(e: &mut Engine, this: Ptr<TESObjectLAND>, quadrant: u8, verte
         }
     }
     if best == 0 {
-        fn_0053a5a0(e, this, quadrant)
+        e.inline_helper()
+            .call(0x0053_a5a0, &args![this, quadrant])
+            .u32()
     } else {
-        fn_0053a700(e, this, quadrant, best - 1)
+        e.inline_helper()
+            .call(0x0053_a700, &args![this, quadrant, best - 1])
+            .u32()
     }
 }
 
@@ -4836,7 +4840,13 @@ pub fn fn_0053ace0(e: &mut Engine, this: Ptr<TESObjectLAND>, quadrant: u8, layer
 /// without a texture.
 pub fn fn_0053ae30(e: &mut Engine, this: Ptr<TESObjectLAND>, quadrant: u8, layer: u16) -> f32 {
     let mut total = 0.0f32;
-    if quadrant < 4 && layer < 6 && fn_0053a700(e, this, quadrant, layer) != 0 {
+    if quadrant < 4
+        && layer < 6
+        && e.inline_helper()
+            .call(0x0053_a700, &args![this, quadrant, layer])
+            .u32()
+            != 0
+    {
         for vertex in 0..QUADRANT_VERTICES {
             let opacity = e
                 .call(0x0053_a830, &args![this, quadrant, vertex as u16, layer])
@@ -4863,21 +4873,30 @@ pub fn fn_0053ae30(e: &mut Engine, this: Ptr<TESObjectLAND>, quadrant: u8, layer
 /// by their sum.
 pub fn fn_0053aeb0(e: &mut Engine, this: Ptr<TESObjectLAND>) {
     for quadrant in 0..4u32 {
-        let default_texture = fn_0053a5a0(e, this, quadrant as u8);
+        let default_texture = e
+            .inline_helper()
+            .call(0x0053_a5a0, &args![this, quadrant as u8])
+            .u32();
         let default_cast = texture_cast(e, default_texture);
         e.with_stack(0x484, |e, totals| {
             e.call(MEMORY_SET, &args![totals, 0u32, 0x484u32]);
             let data = loaded_data(e, this);
             let percent = percent_array(e, data, quadrant);
             for layer in 0..6u32 {
-                let texture = fn_0053a700(e, this, quadrant as u8, layer as u16);
+                let texture = e
+                    .inline_helper()
+                    .call(0x0053_a700, &args![this, quadrant as u8, layer as u16])
+                    .u32();
                 let layer_cast = texture_cast(e, texture);
                 if layer_cast != 0 {
                     for other in 0..6u32 {
                         if layer == other {
                             continue;
                         }
-                        let other_texture = fn_0053a700(e, this, quadrant as u8, other as u16);
+                        let other_texture = e
+                            .inline_helper()
+                            .call(0x0053_a700, &args![this, quadrant as u8, other as u16])
+                            .u32();
                         let other_cast = texture_cast(e, other_texture);
                         if other_cast == 0 {
                             continue;
@@ -4894,7 +4913,10 @@ pub fn fn_0053aeb0(e: &mut Engine, this: Ptr<TESObjectLAND>) {
                             e.mem.set_f32(row + 4 * layer, merged);
                             e.mem.set_f32(row + 4 * other, 0.0);
                         }
-                        fn_0053a760(e, this, quadrant as u8, other as u16, 0);
+                        e.inline_helper().call(
+                            0x0053_a760,
+                            &args![this, quadrant as u8, other as u16, 0u32],
+                        );
                     }
                     if default_cast != 0
                         && !e
@@ -4905,7 +4927,10 @@ pub fn fn_0053aeb0(e: &mut Engine, this: Ptr<TESObjectLAND>) {
                             let row = percent_row(e, percent, vertex);
                             e.mem.set_f32(row + 4 * layer, 0.0);
                         }
-                        fn_0053a760(e, this, quadrant as u8, layer as u16, 0);
+                        e.inline_helper().call(
+                            0x0053_a760,
+                            &args![this, quadrant as u8, layer as u16, 0u32],
+                        );
                     }
                 }
                 for vertex in 0..QUADRANT_VERTICES {
@@ -5727,16 +5752,21 @@ pub fn fn_0053d2e0(
             .call(0x0053_a510, &args![info])
             .ptr::<()>();
         if !e
-            .call(0x0053_b550, &args![this, info, position, false])
+            .inline_helper()
+            .call(
+                0x0053_b550,
+                &args![this, info.cast::<()>(), position, false],
+            )
             .bool()
         {
             return false;
         }
-        e.call(
-            0x0053_caf0,
-            &args![this, info.cast::<()>(), out_position, out_normal],
-        )
-        .bool()
+        e.inline_helper()
+            .call(
+                0x0053_caf0,
+                &engine_core::args![this, info.cast::<()>(), out_position, out_normal],
+            )
+            .bool()
     })
 }
 
@@ -6054,7 +6084,11 @@ pub fn fn_0053e210(e: &mut Engine, this: Ptr<TESObjectLAND>, position: Ptr) -> u
             .call(0x0053_a510, &args![info])
             .ptr::<()>();
         if !e
-            .call(0x0053_b550, &args![this, info, position, false])
+            .inline_helper()
+            .call(
+                0x0053_b550,
+                &args![this, info.cast::<()>(), position, false],
+            )
             .bool()
         {
             return 0;
@@ -6109,13 +6143,31 @@ fn blend_land(
 ) -> bool {
     e.with_stack(12, |e, normal| {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, normal));
-        let known =
-            land != 0 && fn_0053d2e0(e, Ptr::new(land), blend.position, blend.candidate, normal);
+        let known = land != 0
+            && e.inline_helper()
+                .call(
+                    0x0053_d2e0,
+                    &engine_core::args![
+                        Ptr::<()>::new(land),
+                        blend.position,
+                        blend.candidate,
+                        normal
+                    ],
+                )
+                .bool();
         if !known {
             write_point3(e, blend.candidate, 0.0, 0.0, 1.0);
         }
     });
-    if land != 0 && fn_0053e210(e, Ptr::new(land), blend.position) != 0 {
+    if land != 0
+        && e.inline_helper()
+            .call(
+                0x0053_e210,
+                &engine_core::args![Ptr::<()>::new(land), blend.position],
+            )
+            .u8()
+            != 0
+    {
         copy_words(e, blend.candidate.addr(), out.addr(), 3);
         mark_normal_set(e, this, quadrant, vertex);
         return true;

@@ -49,6 +49,11 @@ const PLAYER: u32 = 0x011d_ea3c;
 const FRAME_TIMER: u32 = 0x011f_6394;
 const VATS_STATE: u32 = 0x011f_2250;
 const VATS_TARGET: u32 = 0x011f_21cc;
+/// VATS' word `009c8d60` takes its multiplier's target from (`009c8d7a`), the setting it falls
+/// back to (`009c8dca`) and the float `009443f0` loads for it (`009443f3`).
+const VATS_MULT_TARGET: u32 = 0x10;
+const VATS_MULT_SETTING: u32 = 0x011c_fcec;
+const VATS_MULT_GLOBAL: u32 = 0x011a_c3a4;
 const SYSTEM_CLOCK: u32 = 0x011e_0e2c;
 const PROCEDURE_TABLES: u32 = 0x011a_3ff0;
 const IDLE_MANAGER: u32 = 0x011c_b6a0;
@@ -218,8 +223,10 @@ fn stand_ins(e: &mut Engine) {
         0x0102_9000,
         0x0102_f000,
         0x011a_3000,
+        0x011a_c000,
         0x011c_b000,
         0x011c_d000,
+        0x011c_f000,
         0x011d_e000,
         0x011d_f000,
         0x011e_0000,
@@ -278,7 +285,7 @@ fn stand_ins(e: &mut Engine) {
         0x004e_75d0 => 0x38, 0x005e_39b0 => 0x39, 0x0051_1840 => 0x3a, 0x0045_3a70 => 0x3b,
         0x00ad_7480 => 0x3c, 0x0041_8900 => 0x3d, 0x004f_15a0 => 0x3e, 0x0041_a280 => 0x3f,
         0x00ad_8f20 => 0x40, 0x0068_a7d0 => 0x41, 0x00ad_8830 => 0x42, 0x00ad_88f0 => 0x43,
-        0x00ad_8d10 => 0x44,
+        0x00ad_8d10 => 0x44, 0x0058_d630 => 0x45,
     );
     macro_rules! logged_float_at {
         ($($a:literal => $t:literal),* $(,)?) => { $( e.register($a, logged_float::<$t>); )* };
@@ -286,7 +293,7 @@ fn stand_ins(e: &mut Engine) {
     logged_float_at!(
         0x0056_7400 => 0x0a, 0x00c6_e280 => 0x0c, 0x0045_87d0 => 0x0d, 0x0057_23b0 => 0x18,
         0x0086_7da0 => 0x1a, 0x0086_7950 => 0x20, 0x0066_dda0 => 0x26, 0x0064_8b00 => 0x2b,
-        0x0064_8050 => 0x2d, 0x009c_8d60 => 0x2e, 0x004e_3d00 => 0x2f,
+        0x0064_8050 => 0x2d, 0x0050_7b00 => 0x2e, 0x004e_3d00 => 0x2f,
     );
     // The package's type (`MOVSX` of its byte +0x20) and the reference's extra list (+0x44), as the
     // exe's bodies answer them.
@@ -580,6 +587,15 @@ fn world(e: &mut Engine, seed: u32) -> World {
         let clock = e.mem.u32(SYSTEM_CLOCK);
         e.mem.set_u32(actor + 0x114, clock);
     }
+    // VATS' multiplier (`009c8d60`, the family's, running as itself), drawn last so the draws above
+    // stay: its target (+0x10, tested by `0058d630` at `009c8d86` and read by `00507b00` at
+    // `009c8da8`), the setting's value (+4, `009c8dd4` `fld [eax]`) and the float `009443f0` loads.
+    set_answer(e, 0x45, r.pick(&[0, 1]));
+    e.mem
+        .set_u32(VATS_STATE + VATS_MULT_TARGET, r.pick(&[actor, 0, actor]));
+    e.mem.set_f32(VATS_MULT_SETTING + 4, 0.25);
+    e.mem
+        .set_u32(VATS_MULT_GLOBAL, r.pick(&[0x3f80_0000, 0x3e80_0000]));
     World {
         actor,
         process,
@@ -637,6 +653,12 @@ const BY_ADDRESS: &[u32] = &[
     0x004e_3d00,
     0x0051_1840,
     0x005c_0880,
+    // `009c8d60`'s callees outside the families named: VATS' target's tests (`0058d630`,
+    // `00507b00`), the setting's value and the timer rate.
+    0x0058_d630,
+    0x0050_7b00,
+    0x0040_3e20,
+    0x0071_6440,
 ];
 
 /// The common part of every test here, and the world every Diff runs over.
@@ -1114,6 +1136,7 @@ fn update_timed_update() {
         .goes_by_address(&[0x005d_43c0])
         .goes_by_address(&[0x0068_a7d0])
         .max_cases(384)
+        .goes_by_address(&[0x004e_75d0])
         .run()
         .assert_same();
 }
@@ -1226,7 +1249,7 @@ fn update_branches_are_reached() {
             2,
             Call(0x8000 | 0x3dc),
         ),
-        ("008b3230: the VATS time", 0x008b_3230, 5, Call(0x2e)),
+        ("008b3230: the VATS time", 0x008b_3230, 5, Call(0x45)),
         (
             "008b3230: the animation's speed",
             0x008b_3230,

@@ -45,7 +45,6 @@ const STRING_FIND_LAST: u32 = 0x0040_ab30;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TYPE_TES_FORM: u32 = 0x0118_3028;
 const TYPE_TES_TEXTURE: u32 = 0x0118_3218;
-const LIST_REMOVE_AFTER: u32 = 0x0090_5330;
 
 /// `BaseFormComponent`'s vtable, which its constructor (`00402d30`) stores.
 const MODEL_VTABLE: u32 = 0x0101_cf44;
@@ -62,7 +61,6 @@ const WEIGHT_FORM_VTABLE: u32 = 0x0101_d874;
 const ANIM_SEQUENCE_BASE_VTABLE: u32 = 0x0101_d8e8;
 
 const MODEL_LIST_CLEAR: u32 = 0x0048_9b40;
-const WEIGHT_FORM_INITIALIZE: u32 = 0x0091_0b10;
 /// JIP LN NVSE's G83 seam at the call to the biped model form's icon path.
 const BIPED_ICON_PATH_SITE: u32 = 0x0048_e761;
 
@@ -451,7 +449,15 @@ pub fn resolve_form_list(e: &mut Engine, this: u32, buffer: u32) {
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         } else if previous != 0 {
             let item_at = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-            e.call(LIST_REMOVE_AFTER, &args![previous, item_at]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5330,
+                crate::ai::combat_behavior::remove_list_item_by_pointer(
+                    e,
+                    crate::word_as(previous),
+                    crate::word_as(item_at)
+                )
+            );
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, previous));
         } else {
             typed_call!(
@@ -746,7 +752,14 @@ pub fn weight_form_load_game(e: &mut Engine, this: u32, buffer: u32) {
 /// `this`.
 pub fn weight_form_construct(e: &mut Engine, this: u32) -> u32 {
     component_members::construct(e, this, WEIGHT_FORM_VTABLE);
-    e.call(WEIGHT_FORM_INITIALIZE, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0091_0b10,
+        crate::forms::entry_conditions::tes_weight_form_initialize_data_component(
+            e,
+            crate::word_as(this)
+        )
+    );
     this
 }
 

@@ -450,7 +450,14 @@ pub fn voice_update(
         ai_queries::queries::word_at_40(e, this)
     );
     if cell != 0 {
-        e.call(0x0054_baf0, &args![cell]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_baf0,
+            crate::cell_refs::reference_updates::tesobjectcell_invoke_extra_list_get_entry_29(
+                e,
+                crate::word_as(cell)
+            )
+        );
     }
     e.vcall(this, 0x178, &[]);
 }
@@ -889,11 +896,7 @@ pub fn start_conversation(
             0
         } else {
             let state = e.mem.u32(package_state);
-            e.call(
-                0x009e_dd80,
-                &args![storage, conversation, this, target, state, 1u32, 1u32],
-            )
-            .u32()
+            engine_core::typed_call!(crate::ai::FAMILY, 0x009e_dd80, crate::ai::combat_procedures::dialogue_package_dialogue_package(e, crate::word_as(storage), crate::word_as(conversation), crate::word_as(this), crate::word_as(target), crate::word_as(state), crate::word_as(1u32), crate::word_as(1u32)); words storage, conversation, this, target, state, 1u32, 1u32).addr()
         };
         e.mem.set_u32(package.wrapping_add(0x8c), package_word);
         if acquired != 0 {
@@ -1084,19 +1087,7 @@ pub fn start_package_dialogue(e: &mut Engine, this: Ptr, source: Ptr) -> bool {
             0x005f_36f0,
             movement::word_at_34(e, Ptr::new(source))
         ) == 0;
-        e.call(
-            0x009e_dd80,
-            &args![
-                storage,
-                conversation,
-                this,
-                target,
-                0u32,
-                0u32,
-                u32::from(flag)
-            ],
-        )
-        .u32()
+        engine_core::typed_call!(crate::ai::FAMILY, 0x009e_dd80, crate::ai::combat_procedures::dialogue_package_dialogue_package(e, crate::word_as(storage), crate::word_as(conversation), crate::word_as(this), crate::word_as(target), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(u32::from(flag))); words storage, conversation, this, target, 0u32, 0u32, u32::from(flag)).addr()
     };
     if source != 0 {
         copy_flags(e, package, source);
@@ -1350,7 +1341,15 @@ pub fn expire_said_once(e: &mut Engine, this: Ptr) {
         if expired {
             let payload = e.with_stack(4, |e, slot| {
                 e.mem.set_u32(slot.addr(), payload);
-                e.call(0x0090_5330, &args![node, slot]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0090_5330,
+                    crate::ai::combat_behavior::remove_list_item_by_pointer(
+                        e,
+                        crate::word_as(node),
+                        crate::word_as(slot)
+                    )
+                );
                 e.mem.u32(slot.addr())
             });
             typed_call!(
@@ -2187,7 +2186,11 @@ fn adjusted_heading(e: &mut Engine, this: u32, heading: u32) -> u32 {
             );
             let angle = e.mem.u32(entry.wrapping_add(0x58));
             let adjusted = stored(x87_sub(x87_load32(heading), x87_m32(angle)));
-            let normalised = e.call(0x004b_1480, &args![adjusted]).f64();
+            let normalised = f64::from(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_1480,
+                crate::forms::inventory_updates::clamp_angle(e, crate::word_as(adjusted))
+            ));
             return x87_store32(normalised);
         }
     }

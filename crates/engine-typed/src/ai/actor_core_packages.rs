@@ -60,7 +60,6 @@ const THREE_DOUBLE: u32 = 0x0102_1928;
 const LAST_SEEN: u32 = 0x120;
 const PLAYER_WAIT_PACKAGE: u32 = 0x208;
 
-const WORLD_SPACE: u32 = 0x0057_5d70;
 const PATHING_LOCATION_NEW: u32 = 0x006d_ce10;
 const FIND_POINT_NEAR: u32 = 0x006d_4570;
 const REQUEST_SET_RADIUS: u32 = 0x0050_7610;
@@ -436,7 +435,14 @@ pub fn move_to_navmesh_point(e: &mut Engine, this: Ptr, force: bool) -> bool {
         copy_point(e, position, target);
         let position = e.vcall(actor, 0x1f4, &[]).u32();
         let cell = parent_cell(e, actor);
-        let world_space = e.call(WORLD_SPACE, &args![actor]).u32();
+        let world_space = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5d70,
+            crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                e,
+                crate::word_as(actor)
+            )
+        );
         let found = typed_call!(
             pathing::FAMILY,
             0x006d_6f80,

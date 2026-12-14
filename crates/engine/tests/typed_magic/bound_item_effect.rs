@@ -186,6 +186,8 @@ fn destructor_releases_cached_models_and_item_changes() {
         super::active_effect_lifetime::stop_sound(e, true);
         vec![this]
     })
+    .goes_by_address(&[0x004b_c780])
+    .goes_by_address(&[0x0044_5300])
     .run()
     .assert_same();
 }
@@ -202,6 +204,8 @@ fn copy_copies_items_and_queues_the_cached_models() {
     .goes_by_address(&[0x0041_a250, 0x0082_5c00])
     .goes_by_address(&[0x005f_5f80])
     .goes_by_address(&[0x0040_3e60])
+    // The model loader's queue by name, which the copy's cached models go to.
+    .goes_by_address(&[0x0044_4040])
     .setup(|e, _| {
         let this = rig(e);
         e.register(0x0040_1000, |e, a| e.mem.alloc(a[0]).into_ret());
@@ -230,6 +234,7 @@ fn copy_copies_items_and_queues_the_cached_models() {
         super::active_effect_lifetime::copy_source(e, this);
         vec![this]
     })
+    .goes_by_address(&[0x004b_c650])
     .run()
     .assert_same();
 }
@@ -374,6 +379,7 @@ fn update_sets_up_a_worn_armor() {
         0x0080_8800,
         effect::bound_item_effect_update(Ptr<BoundItemEffect>, u32)
     ))
+    .goes_by_address(&[0x004b_f220])
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0041_ab70, 0x0067_33e0, 0x00ec_43fb])
@@ -400,6 +406,7 @@ fn summon_swaps_the_held_weapon() {
         0x0080_8a30,
         effect::fn_00808a30(Ptr<BoundItemEffect>)
     ))
+    .goes_by_address(&[0x004b_c550])
     .family(&leaf::LEAVES)
     .goes_by_address(&[
         0x0040_1000,
@@ -461,6 +468,7 @@ fn summon_remembers_the_worn_items_an_armor_displaces() {
         0x0080_8a30,
         effect::fn_00808a30(Ptr<BoundItemEffect>)
     ))
+    .goes_by_address(&[0x004b_f220])
     .family(&leaf::LEAVES)
     .goes_by_address(&[
         0x0040_1000,
@@ -505,6 +513,7 @@ fn summon_remembers_the_worn_items_an_armor_displaces() {
         e.register(0x0080_4210, ok);
         vec![this]
     })
+    .goes_by_address(&[0x004b_c650])
     .run()
     .assert_same();
 }
@@ -515,6 +524,7 @@ fn finish_gives_the_displaced_weapon_back() {
         0x0080_91a0,
         effect::bound_item_effect_finish(Ptr<BoundItemEffect>)
     ))
+    .goes_by_address(&[0x004b_f220])
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[
@@ -550,6 +560,7 @@ fn finish_gives_the_displaced_weapon_back() {
         e.register(0x0048_3710, ok);
         vec![this]
     })
+    .goes_by_address(&[0x004b_c780])
     .run()
     .assert_same();
 }
@@ -560,6 +571,7 @@ fn finish_releases_armor_slots_and_makes_the_hit_effect() {
         0x0080_91a0,
         effect::bound_item_effect_finish(Ptr<BoundItemEffect>)
     ))
+    .goes_by_address(&[0x004b_f220])
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_a300])
     .goes_by_address(&[
@@ -614,6 +626,8 @@ fn finish_releases_armor_slots_and_makes_the_hit_effect() {
         e.register(0x0070_37c0, ok);
         vec![this]
     })
+    .goes_by_address(&[0x004b_c780])
+    .goes_by_address(&[0x0044_5300])
     .run()
     .assert_same();
 }
@@ -663,7 +677,7 @@ fn save_size_counts_the_displaced_items() {
         e.mem.set_u32(this + 0x50 + 4 * 9, shirt);
         vec![this, 0x77]
     })
-    .goes_by_address(&[0x0086_2110])
+    .goes_by_address(&[0x0086_2110, 0x004b_e5a0])
     .run()
     .assert_same();
 }
@@ -696,7 +710,7 @@ fn save_game_writes_presence_bytes_and_the_state() {
         e.set(Ptr::new(this), BoundItemEffect::bSetupItem, 1);
         vec![this, 0x77]
     })
-    .goes_by_address(&[0x0086_2110])
+    .goes_by_address(&[0x0086_2110, 0x004b_e6f0])
     .run()
     .assert_same();
 }
@@ -804,7 +818,7 @@ fn init_load_game_requeues_models_and_unequips_displaced_items() {
         e.register(super::DELETE_ITEM, ok);
         vec![this, 0x77]
     })
-    .goes_by_address(&[0x004b_ed00])
+    .goes_by_address(&[0x004b_ed00, 0x004b_c650])
     .run()
     .assert_same();
 }
@@ -845,6 +859,7 @@ fn fn_0080a700_hands_the_item_to_another_bound_armor() {
         let effect = if case.word(0) != 0 { other } else { this };
         vec![actor, shirt, effect]
     })
+    .goes_by_address(&[0x004b_c650])
     .run()
     .assert_same();
 }

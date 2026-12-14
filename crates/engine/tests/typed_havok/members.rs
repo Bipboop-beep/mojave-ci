@@ -28,6 +28,20 @@ pub(super) fn reference_lock(e: &mut Engine) {
     }
 }
 
+/// What bhkSerializable's GetViewerStrings (`00c878c0`) reads and calls before it appends its
+/// class name: bhkRefObject's GetViewerStrings (`00c87de0`) and the class's RTTI word
+/// (`01268134`). The name lookup and the string array's calls stay with the caller.
+pub(super) fn viewer_strings_calls(e: &mut Engine) {
+    const REF_OBJECT_GET_VIEWER_STRINGS: u32 = 0x00c8_7de0;
+    const CLASS_RTTI: u32 = 0x0126_8134;
+    const CLASS_NAME: u32 = 0x5151_0134;
+    e.register(REF_OBJECT_GET_VIEWER_STRINGS, |_, _| Ret::default());
+    if !e.mem.is_mapped(CLASS_RTTI) {
+        e.map(CLASS_RTTI, 4);
+    }
+    e.mem.set_u32(CLASS_RTTI, CLASS_NAME);
+}
+
 #[path = "cloning.rs"]
 mod cloning;
 pub(super) use cloning::{clone_receiver, copy_members};

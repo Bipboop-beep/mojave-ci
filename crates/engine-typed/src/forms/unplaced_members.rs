@@ -54,11 +54,8 @@ const ENTRY_FIELD_6: u32 = 6;
 const ENTRY_EXTRA: u32 = 8;
 const EXTRA_SIZE: u32 = 0xc;
 const EXTRA_CONSTRUCT: u32 = 0x0040_e690;
-const EXTRA_EMPTY: u32 = 0x0040_e9c0;
-const EXTRA_DIFFER: u32 = 0x0040_e920;
 /// The list's store into an empty list and insert after a node.
 const LIST_SET_FIRST: u32 = 0x005a_e3d0;
-const LIST_INSERT_AFTER: u32 = 0x0090_5820;
 /// The leveled list's flags: vtable slots 0x10 and 0x14, getters `004877e0` and `004878a0`,
 /// setters `00487800`, `00487860` and `004878c0` (`0042e680` is the extra data family's).
 const SLOT_FLAG_10: u32 = 0x10;
@@ -258,7 +255,13 @@ pub fn copy_leveled_list(e: &mut Engine, this: u32, source: u32) {
                 e.mem.set_u16(copy.wrapping_add(field), value);
             }
             let extra = e.mem.u32(entry.wrapping_add(ENTRY_EXTRA));
-            if extra != 0 && e.call(EXTRA_EMPTY, &args![extra]).u8() == 0 {
+            if extra != 0
+                && u8::from(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0040_e9c0,
+                    crate::forms::inventory_updates::get_offset_2(e, crate::word_as(extra))
+                )) == 0
+            {
                 let new_extra = construct(e, EXTRA_SIZE, EXTRA_CONSTRUCT);
                 e.mem.set_u32(copy.wrapping_add(ENTRY_EXTRA), new_extra);
                 let extra = e.mem.u32(entry.wrapping_add(ENTRY_EXTRA));
@@ -277,7 +280,15 @@ pub fn copy_leveled_list(e: &mut Engine, this: u32, source: u32) {
             if tesform::list_node_empty(e, head) {
                 e.call(LIST_SET_FIRST, &args![to, copy_slot]);
             } else {
-                e.call(LIST_INSERT_AFTER, &args![to, copy_slot]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0090_5820,
+                    crate::ai::actor_state::highprocess_update_operator_new(
+                        e,
+                        crate::word_as(to),
+                        crate::word_as(copy_slot)
+                    )
+                );
                 to = actor_base_data::node_next(e, to);
             }
             from = actor_base_data::node_next(e, from);
@@ -332,13 +343,24 @@ fn entries_differ(e: &mut Engine, entry: u32, other: u32) -> bool {
     let extra = e.mem.u32(entry.wrapping_add(ENTRY_EXTRA));
     if extra != 0 && e.mem.u32(other.wrapping_add(ENTRY_EXTRA)) == 0 {
         let extra = e.mem.u32(entry.wrapping_add(ENTRY_EXTRA));
-        if e.call(EXTRA_EMPTY, &args![extra]).u8() == 0 {
+        if u8::from(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0040_e9c0,
+            crate::forms::inventory_updates::get_offset_2(e, crate::word_as(extra))
+        )) == 0
+        {
             return true;
         }
     }
     if e.mem.u32(entry.wrapping_add(ENTRY_EXTRA)) == 0 {
         let other_extra = e.mem.u32(other.wrapping_add(ENTRY_EXTRA));
-        if other_extra != 0 && e.call(EXTRA_EMPTY, &args![other_extra]).u8() == 0 {
+        if other_extra != 0
+            && u8::from(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0040_e9c0,
+                crate::forms::inventory_updates::get_offset_2(e, crate::word_as(other_extra))
+            )) == 0
+        {
             return true;
         }
     }
@@ -346,7 +368,15 @@ fn entries_differ(e: &mut Engine, entry: u32, other: u32) -> bool {
         let other_extra = e.mem.u32(other.wrapping_add(ENTRY_EXTRA));
         if other_extra != 0 {
             let extra = e.mem.u32(entry.wrapping_add(ENTRY_EXTRA));
-            return e.call(EXTRA_DIFFER, &args![extra, other_extra]).u8() != 0;
+            return u8::from(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0040_e920,
+                crate::forms::inventory_updates::get_offset(
+                    e,
+                    crate::word_as(extra),
+                    crate::word_as(other_extra)
+                )
+            )) != 0;
         }
     }
     false

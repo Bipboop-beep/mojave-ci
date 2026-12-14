@@ -4,7 +4,7 @@ use super::FAMILY;
 use crate::image;
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
-use engine_core::{args, typed_call, Engine};
+use engine_core::{typed_call, Engine};
 
 image! {
     pub struct Queue / QueueImage: 0x14 {
@@ -24,7 +24,16 @@ pub fn try_push(e: &mut Engine, this: Ptr<Queue>, message: u32) -> bool {
         return false;
     }
     e.with_stack(4, |e, slot| {
-        if !e.call(0x006e_cd00, &args![pool, slot, message]).bool() {
+        if !engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006e_cd00,
+            crate::pathing::path_messages::allocate_message_node(
+                e,
+                crate::word_as(pool),
+                crate::word_as(slot),
+                crate::word_as(message)
+            )
+        ) {
             return false;
         }
         if e.get(this, Queue::head) == 0 {
@@ -61,7 +70,15 @@ pub fn try_pop(e: &mut Engine, this: Ptr<Queue>, output: Ptr) -> bool {
         );
         let next = e.mem.u32(head.wrapping_add(NEXT));
         e.set(this, Queue::head, next);
-        e.call(0x006e_cb10, &args![e.get(this, Queue::pool), slot]);
+        engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006e_cb10,
+            crate::pathing::path_messages::recycle_message_node(
+                e,
+                crate::word_as(e.get(this, Queue::pool)),
+                crate::word_as(slot)
+            )
+        );
     });
     true
 }

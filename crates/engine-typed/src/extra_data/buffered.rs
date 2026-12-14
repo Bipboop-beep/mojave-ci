@@ -68,10 +68,6 @@ const OBJECT_MANAGER: u32 = 0x011d_df38;
 const PAIR_LOOKUP_OBJECT: u32 = 0x011e_0e80;
 /// Other units: arrays, lists, savers and loaders, constructors.
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
-const LIST_REMOVE_AFTER: u32 = 0x0090_5330;
-const TIME_STAMP_SAVE: u32 = 0x009a_5f90;
-const TIME_STAMP_LOAD: u32 = 0x009a_5ff0;
-const MODEL_SWAP_INDEX: u32 = 0x0047_5920;
 const TELEPORT_NEW: u32 = 0x0043_a160;
 const SELF_DAMAGE_STAGE: u32 = 0x0047_7bc0;
 const PAIR_LOOKUP: u32 = 0x0097_24e0;
@@ -80,13 +76,8 @@ const PACKAGE_NEW: u32 = 0x0067_0b90;
 const REGISTER_OBJECT: u32 = 0x0084_aa30;
 const CREATURE_ACTOR_NEW: u32 = 0x0060_1170;
 const CREATURE_NEW: u32 = 0x005f_7230;
-const INVENTORY_CHANGES: u32 = 0x004b_f220;
-const CHANGES_FIX_A: u32 = 0x004d_1440;
-const CHANGES_FIX_B: u32 = 0x004d_1610;
-const CHANGES_FIX_C: u32 = 0x004d_1960;
 const PROCEDURE_TYPE: u32 = 0x0096_11e0;
 const CALCULATE_PROCEDURE_TYPE: u32 = 0x0067_77b0;
-const CRIME_ITEM_FIX: u32 = 0x009e_b9c0;
 
 /// The load's constructors of the types it builds when the list has none: `(type, size,
 /// constructor)`. The ones of this family and the cell references' are typed calls ([`construct`]).
@@ -459,7 +450,15 @@ fn save_payload(e: &mut Engine, buffer: u32, extra: u32, kind: u8, flag: u32) {
             );
             for index in 0..n {
                 let hit = element(e, array, index);
-                e.call(TIME_STAMP_SAVE, &args![hit, buffer]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x009a_5f90,
+                    crate::ai::combat_procedures::combat_time_stamp_save_game(
+                        e,
+                        crate::word_as(hit),
+                        crate::word_as(buffer)
+                    )
+                );
             }
         }
         // The dismembered limbs: fields, a form and the counted records, each with its forms.
@@ -531,7 +530,15 @@ fn save_payload(e: &mut Engine, buffer: u32, extra: u32, kind: u8, flag: u32) {
             let form = word_at(e, extra, 0x10);
             save_form(e, buffer, form);
             let swap = word_at(e, extra, 0x0c);
-            let index = e.call(MODEL_SWAP_INDEX, &args![form, swap]).u32();
+            let index = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0047_5920,
+                crate::forms::inventory_updates::bgs_destructible_object_form_get_model_swap_index(
+                    e,
+                    crate::word_as(form),
+                    crate::word_as(swap)
+                )
+            );
             save_value(e, buffer, index, 4);
         }
         // The package: its form and target, a word and three bytes.
@@ -1224,7 +1231,15 @@ fn load_payload(
             typed_call!(FAMILY, 0x0042_f5f0, arrays::set_size(e, array, n, 1));
             for index in 0..n {
                 let hit = element(e, array, index);
-                e.call(TIME_STAMP_LOAD, &args![hit, buffer]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x009a_5ff0,
+                    crate::ai::combat_procedures::combat_time_stamp_load_game(
+                        e,
+                        crate::word_as(hit),
+                        crate::word_as(buffer)
+                    )
+                );
             }
             if array_count(e, array) == 0 {
                 typed_call!(FAMILY, 0x0042_2670, followers::remove_friend_hits(e, this));
@@ -1612,7 +1627,15 @@ fn load_form_byte_records(e: &mut Engine, this: u32, buffer: u32, marks: &[u8; 0
             previous = node;
             node = word_at(e, node, 4);
         } else if previous != 0 {
-            e.call(LIST_REMOVE_AFTER, &args![previous, node]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5330,
+                crate::ai::combat_behavior::remove_list_item_by_pointer(
+                    e,
+                    crate::word_as(previous),
+                    crate::word_as(node)
+                )
+            );
             node = word_at(e, previous, 4);
         } else {
             typed_call!(
@@ -1839,10 +1862,29 @@ fn load_leveled_creature(e: &mut Engine, this: u32, buffer: u32, owner: u32, mar
         remove(e, this, 0x2e);
     }
     if not_allowed {
-        let changes = e.call(INVENTORY_CHANGES, &args![owner]).u32();
-        e.call(CHANGES_FIX_A, &args![changes]);
-        e.call(CHANGES_FIX_B, &args![changes]);
-        e.call(CHANGES_FIX_C, &args![changes]);
+        let changes = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_f220,
+            crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                e,
+                crate::word_as(owner)
+            )
+        );
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004d_1440,
+            crate::forms::inventory_stacks::collect_leveled_objects(e, crate::word_as(changes))
+        );
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004d_1610,
+            crate::forms::inventory_stacks::convert_container_objects(e, crate::word_as(changes))
+        );
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004d_1960,
+            crate::forms::inventory_stacks::collect_scripted_stacks(e, crate::word_as(changes))
+        );
         if typed_call!(FAMILY, 0x0042_cde0, classes::list_at_is_empty(e, changes)) {
             typed_call!(
                 FAMILY,
@@ -2101,7 +2143,15 @@ pub fn fix_up_loaded(e: &mut Engine, this: u32, buffer: u32, form: u32) {
         let first = word_at(e, extra, 0x0c);
         each_node_item(e, first, |e, item| {
             if item != 0 {
-                e.call(CRIME_ITEM_FIX, &args![item, owner]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x009e_b9c0,
+                    crate::ai::combat_groups::alarmpackage_update_list_contains(
+                        e,
+                        crate::word_as(item),
+                        crate::word_as(owner)
+                    )
+                );
             }
         });
     }
@@ -2127,7 +2177,15 @@ fn fix_followers(e: &mut Engine, extra: u32) {
                 crate::sky::runs::pop_first_node(e, crate::word_as(node))
             );
         } else {
-            e.call(LIST_REMOVE_AFTER, &args![previous, node]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5330,
+                crate::ai::combat_behavior::remove_list_item_by_pointer(
+                    e,
+                    crate::word_as(previous),
+                    crate::word_as(node)
+                )
+            );
             node = word_at(e, previous, 4);
         }
     }

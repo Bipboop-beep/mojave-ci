@@ -70,8 +70,6 @@ const TYPE_BGS_IMPACT_DATA_SET: u32 = 0x0118_62dc;
 const TYPE_TES_BOUND_OBJECT: u32 = 0x0118_3108;
 const TYPE_BGS_EXPLOSION: u32 = 0x0118_620c;
 
-/// Writes the data block's defaults and swaps its byte order.
-const DATA_DEFAULTS: u32 = 0x004f_aa20;
 /// Shared accessors: the words at +0x84, +0x94, +0x90 and +0x70, and the setters of +0x80,
 /// +0x94 and +0x70.
 const GET_SOUND1: u32 = 0x004f_d3c0;
@@ -81,12 +79,9 @@ const GET_IMPACT_DATA_SET: u32 = 0x0051_6bf0;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// `TESModel::LoadModelChunk`.
 const MODEL_LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
-/// Queues a model for loading.
-const QUEUE_MODEL: u32 = 0x0044_3d30;
 /// `ModelLoader::LoadFile`.
 const MODEL_LOADER_LOAD_FILE: u32 = 0x0044_7080;
-/// The impact data set's material index and its entry.
-const IMPACT_INDEX_FOR_MATERIAL: u32 = 0x0058_e8f0;
+/// The impact data set's entry.
 const IMPACT_DATA_SET_GET: u32 = 0x0058_e9d0;
 /// `TESBoundObject::Clone3D`.
 const BOUND_OBJECT_CLONE3D: u32 = 0x0050_ee50;
@@ -203,7 +198,11 @@ pub fn get_sound_level_value(e: &mut Engine, this: Ptr) -> u32 {
 // Typed from 004fb7a0
 /// On an impact data set (`this`): the entry for `material`.
 pub fn impact_entry(e: &mut Engine, this: Ptr, material: u32) -> u32 {
-    let index = e.call(IMPACT_INDEX_FOR_MATERIAL, &args![material]).u32();
+    let index = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0058_e8f0,
+        crate::forms::entry_conditions::bgsimpactdataset_get_case(e, crate::word_as(material))
+    );
     e.call(IMPACT_DATA_SET_GET, &args![this, index]).u32()
 }
 
@@ -357,7 +356,11 @@ pub fn destructor_body(e: &mut Engine, this: Ptr) {
 pub fn initialize_data(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr() + IMPACT_PLACED_OBJECT, 0);
     let data = typed_call!(FAMILY, 0x004f_adc0, data_block(e, this));
-    e.call(DATA_DEFAULTS, &args![data]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004f_aa20,
+        crate::forms::inventory_updates::clear_offset(e, crate::word_as(data))
+    );
 }
 
 // Typed from 004fae10
@@ -946,9 +949,20 @@ pub fn queue_files(e: &mut Engine, this: Ptr, first: u32, second: u32) {
             crate::cell_refs::tes_p2::fn_0045c6b0(e, crate::word_as(explosion))
         );
         let loader = e.global::<u32>(MODEL_LOADER);
-        e.call(
-            QUEUE_MODEL,
-            &args![loader, model, first, second, multiplier, 1u32, 0u32, 0u32],
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_3d30,
+            crate::cell_refs::reference_queries::model_loader_queue_model(
+                e,
+                crate::word_as(loader),
+                crate::word_as(model),
+                crate::word_as(first),
+                crate::word_as(second),
+                crate::word_as(multiplier),
+                crate::word_as(1u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
         );
     }
     // `Data.pImpactDataSet`, at +0x2C of the component.
@@ -976,18 +990,20 @@ pub fn queue_files(e: &mut Engine, this: Ptr, first: u32, second: u32) {
                 crate::cell_refs::tes_p2::fn_0045c6b0(e, crate::word_as(explosion))
             );
             let loader = e.global::<u32>(MODEL_LOADER);
-            e.call(
-                QUEUE_MODEL,
-                &args![
-                    loader,
-                    shared_model,
-                    first,
-                    second,
-                    multiplier,
-                    1u32,
-                    0u32,
-                    0u32
-                ],
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_3d30,
+                crate::cell_refs::reference_queries::model_loader_queue_model(
+                    e,
+                    crate::word_as(loader),
+                    crate::word_as(shared_model),
+                    crate::word_as(first),
+                    crate::word_as(second),
+                    crate::word_as(multiplier),
+                    crate::word_as(1u32),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32)
+                )
             );
         }
     }

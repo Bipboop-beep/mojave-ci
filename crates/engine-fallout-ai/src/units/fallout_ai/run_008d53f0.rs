@@ -133,7 +133,7 @@ pub fn fn_008d53f0(
     let player = e.mem.u32(OBJECT_011DEA3C);
     let next = u32::from(e.call(GET_LEVEL, &args![player]).u16()) + 1;
     let state = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder));
-    fn_008d55e0(e, state, next);
+    e.inline_helper().call(0x008d_55e0, &args![state, next]);
 }
 
 /// `TESForm::SaveGameDataOLD` (`00484ce0`) and `TESForm::LoadGameDataOLD`

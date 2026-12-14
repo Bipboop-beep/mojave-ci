@@ -229,6 +229,7 @@ fn string_map_destruct_outer() {
         string_maps::string_map_destruct_outer(Ptr)
     ))
     .destructor()
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -237,6 +238,7 @@ fn string_map_destruct_outer() {
 fn string_map_destruct() {
     Diff::new(entry!(0x0048_6ca0, string_maps::string_map_destruct(Ptr)))
         .destructor()
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -274,6 +276,7 @@ fn string_map_destruct_frees_every_key() {
 fn form_map_destruct() {
     Diff::new(entry!(0x0048_6d60, string_maps::form_map_destruct(Ptr)))
         .destructor()
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -285,6 +288,7 @@ fn form_map_base_destruct() {
         string_maps::form_map_base_destruct(Ptr)
     ))
     .destructor()
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -293,6 +297,7 @@ fn form_map_base_destruct() {
 fn texture_map_destruct() {
     Diff::new(entry!(0x004a_9850, string_maps::texture_map_destruct(Ptr)))
         .destructor()
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -304,6 +309,7 @@ fn texture_map_base_destruct() {
         string_maps::texture_map_base_destruct(Ptr)
     ))
     .destructor()
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -315,6 +321,7 @@ fn cell_map_base_destruct() {
         string_maps::cell_map_base_destruct(Ptr)
     ))
     .destructor()
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }

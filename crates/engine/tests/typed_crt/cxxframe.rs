@@ -449,6 +449,7 @@ fn call_catch_block() {
         e.mem.set_u32(CTRL + 0xc, case.word(2));
         vec![CATCH_FN, case.word(0), NODE, CONTEXT, INFO, 2, 0x100]
     })
+    .goes_by_address(&[0x00ec_3fb3, 0x00ec_3fda])
     .run()
     .assert_same();
 }
@@ -487,6 +488,7 @@ fn call_catch_block_rethrown() {
             put(e, EBP + 8, &[case.word(1), NODE, 1, INFO]);
             vec![EBP]
         })
+        .goes_by_address(&[0x00ec_3fda])
         .run()
         .assert_same();
 }
@@ -522,6 +524,7 @@ fn call_catch_block_finally() {
             case.word(4),
         ]
     })
+    .goes_by_address(&[0x00ec_3fb3, 0x00ec_3fda])
     .run()
     .assert_same();
 }
@@ -623,6 +626,7 @@ fn catch_it() {
             case.word(1),
         ]
     })
+    .goes_by_address(&[0x00ec_3ca6, 0x00ec_3fb3, 0x00ec_3fda])
     .run()
     .assert_same();
 }
@@ -671,6 +675,7 @@ fn find_handler_for_foreign_exception() {
             case.word(6),
         ]
     })
+    .goes_by_address(&[0x00ec_3ca6, 0x00ec_3d9c, 0x00ec_3fda])
     .run()
     .assert_same();
 }
@@ -800,7 +805,7 @@ fn find_handler() {
             case.word(1),
         ]
     })
-    .goes_by_address(&[0x00ec_7894])
+    .goes_by_address(&[0x00ec_7894, 0x00ec_3ca6, 0x00ec_3fb3, 0x00ec_3fda])
     .run()
     .assert_same();
 }
@@ -861,6 +866,7 @@ fn internal_cxx_frame_handler() {
             case.word(1),
         ]
     })
+    .goes_by_address(&[0x00ec_3ca6, 0x00ec_3fb3, 0x00ec_3fda])
     .run()
     .assert_same();
 }

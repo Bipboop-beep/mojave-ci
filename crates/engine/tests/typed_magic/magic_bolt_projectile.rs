@@ -351,7 +351,7 @@ fn destructor_releases_everything() {
         0x0066_b0d0,
         0x0096_11e0,
     ])
-    .goes_by_address(&[0x0091_85e0])
+    .goes_by_address(&[0x0090_5330, 0x0091_85e0])
     .goes_by_address(&super::PROJECTILE_DESTRUCTOR_CALLS)
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
@@ -1126,6 +1126,8 @@ fn controller_setup_runs_the_steps_in_the_bolt_order() {
             });
             vec![this]
         })
+        .goes_by_address(&[0x00c6_a350])
+        .goes_by_address(&[0x0054_71e0])
         .run()
         .assert_same();
 }

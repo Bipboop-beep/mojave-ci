@@ -17,8 +17,6 @@ use engine_typed::pathing::PATHING;
 const SLOT_PROCESS_SET_IDLE: u32 = 0x390;
 /// The game's `remove at` of the controller manager's sequence array.
 const ARRAY_REMOVE_AT: u32 = 0x00a4_7540;
-/// The game's `remove at` of a string map, not reached with an empty name map.
-const STRING_MAP_REMOVE_AT: u32 = 0x00e9_1fd0;
 /// The blend time setting, at 0x011c_56fc, read as a float.
 const SETTING_BLEND_TIME: u32 = 0x011c_5700;
 /// The movement scale setting, at 0x011c_5724, read as a float.
@@ -32,8 +30,6 @@ const GAME_LOADER_POINTER: u32 = 0x011d_df38;
 /// The game's log calls, standing in for the real ones.
 const LOG_QUEUE_JUST_STARTED: u32 = 0x0101_dd28;
 const LOG_IDLE_FREE_JUST_STARTED: u32 = 0x0101_dd78;
-/// The simple list's push back, which parks a replay delay on the animation.
-const SIMPLE_LIST_PUSH_BACK: u32 = 0x0090_5820;
 
 /// The world for the special idle tests: the base world plus the helpers the
 /// queue, the replace and the frees reach.
@@ -67,11 +63,6 @@ fn world_for(e: &mut Engine) {
         e.mem.set_u32(element + 4, e.mem.u32(element + 4) + 1);
         ret(0)
     });
-    // The string map's `remove at`, not reached with an empty name map.
-    e.register(STRING_MAP_REMOVE_AT, |e, a| {
-        log_call(e, STRING_MAP_REMOVE_AT, a);
-        ret(0)
-    });
     // The queue's log calls, standing in for the real ones.
     e.register(LOG_QUEUE_JUST_STARTED, |e, a| {
         log_call(e, LOG_QUEUE_JUST_STARTED, a);
@@ -79,11 +70,6 @@ fn world_for(e: &mut Engine) {
     });
     e.register(LOG_IDLE_FREE_JUST_STARTED, |e, a| {
         log_call(e, LOG_IDLE_FREE_JUST_STARTED, a);
-        ret(0)
-    });
-    // The simple list's push back, which parks a replay delay on the animation.
-    e.register(SIMPLE_LIST_PUSH_BACK, |e, a| {
-        log_call(e, SIMPLE_LIST_PUSH_BACK, a);
         ret(0)
     });
 }

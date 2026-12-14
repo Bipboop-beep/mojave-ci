@@ -61,6 +61,7 @@ fn removes_only_the_requested_chunk_from_the_loaded_list() {
         }
         vec![w.chunks.get(index).map_or(0x4130, |chunk| chunk.addr())]
     })
+    .goes_by_address(&[0x0082_56d0])
     .run()
     .assert_same();
 }

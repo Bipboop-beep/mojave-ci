@@ -1014,12 +1014,14 @@ pub fn fn_00b4b250(e: &mut Engine, state: u32, buffer: u32, length: u32, last: u
             .mem
             .i32(state + TS_DISTANCE_DESCRIPTOR + 4)
             .wrapping_add(1);
-        fn_00b4c170(
-            e,
-            state,
-            literal_codes,
-            distance_codes,
-            max_index.wrapping_add(1),
+        e.inline_helper().call(
+            0x00b4_c170,
+            &args![
+                state,
+                literal_codes,
+                distance_codes,
+                max_index.wrapping_add(1)
+            ],
         );
         fn_00b4d210(e, state, state + TS_LITERAL_TREE, state + TS_DISTANCE_TREE);
     }
@@ -1548,17 +1550,21 @@ pub fn fn_00b4c170(
         send_bits(e, state, length, 3);
         rank += 1;
     }
-    fn_00b4c670(
-        e,
-        state,
-        state + TS_LITERAL_TREE,
-        literal_codes.wrapping_sub(1),
+    e.inline_helper().call(
+        0x00b4_c670,
+        &args![
+            state,
+            state + TS_LITERAL_TREE,
+            literal_codes.wrapping_sub(1)
+        ],
     );
-    fn_00b4c670(
-        e,
-        state,
-        state + TS_DISTANCE_TREE,
-        distance_codes.wrapping_sub(1),
+    e.inline_helper().call(
+        0x00b4_c670,
+        &args![
+            state,
+            state + TS_DISTANCE_TREE,
+            distance_codes.wrapping_sub(1)
+        ],
     );
 }
 
@@ -1741,7 +1747,7 @@ pub fn fn_00b4dbe0(e: &mut Engine, state: u32) {
 /// end-of-block length 8, with the flag the length and its complement (16 bits each, low
 /// byte first), then the bytes, one by one into the pending buffer.
 pub fn fn_00b4dca0(e: &mut Engine, state: u32, buffer: u32, length: u32, header: u32) {
-    fn_00b4dbe0(e, state);
+    e.inline_helper().call(0x00b4_dbe0, &args![state]);
     e.mem.set_u32(state + TS_LAST_END_LENGTH, 8);
     if header != 0 {
         tree_put_byte(e, state, length & 0xff);

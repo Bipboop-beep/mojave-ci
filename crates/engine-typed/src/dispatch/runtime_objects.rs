@@ -162,7 +162,11 @@ pub fn invoke_member_count(e: &mut Engine, this: Ptr, actor: u32) {
         i += FIELD_1;
     }
     if e.vcall(actor, SLOT_2, &args![]).bool() {
-        e.call(0x0098_6500, &args![this, actor]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0098_6500,
+            crate::ai::combat_roster::remove_target(e, crate::word_as(this), crate::word_as(actor))
+        );
     }
 }
 
@@ -750,13 +754,25 @@ pub fn destruct_2(e: &mut Engine, this: Ptr) -> u32 {
     let base = this.addr();
     let first = e.mem.u32(base + FIELD_4C);
     e.mem.set_u32(base, RECORD);
-    e.call(0x00aa_10f0, &args![first]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(first))
+    );
     let word = e.mem.u32(base + FIELD_54);
-    e.call(0x00aa_10f0, &args![word]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(word))
+    );
     let word = e.mem.u32(base + FIELD_58);
     e.call(0x00aa_4060, &args![MEMORY_MANAGER, word]);
     let word = e.mem.u32(base + FIELD_5C);
-    e.call(0x00aa_10f0, &args![word]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(word))
+    );
     let word = e.mem.u32(base + FIELD_60);
     e.call(0x00aa_4060, &args![MEMORY_MANAGER, word]);
     for offset in [FIELD_44, FIELD_48] {
@@ -768,7 +784,11 @@ pub fn destruct_2(e: &mut Engine, this: Ptr) -> u32 {
     for offset in [FIELD_64, FIELD_68] {
         let word = e.mem.u32(base + offset);
         if word != 0 {
-            e.call(0x00aa_10f0, &args![word]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00aa_10f0,
+                crate::dispatch::object_callbacks::release(e, crate::word_as(word))
+            );
         }
     }
     engine_core::typed_call!(crate::geometry::FAMILY, 0x00a6_7c70, crate::geometry::lifecycle::destruct(e, crate::word_as(this)); registers this).u32()
@@ -1933,7 +1953,7 @@ pub fn initialize_globals_6(e: &mut Engine) {
     e.mem.set_u32(GLOBAL_2, f);
 }
 
-fn component_float_setting(e: &mut Engine, setting: u32) -> u32 {
+pub(super) fn component_float_setting(e: &mut Engine, setting: u32) -> u32 {
     engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x0040_3e20,
@@ -2024,7 +2044,7 @@ pub(super) fn component_send_bits(e: &mut Engine, state: u32, value: u32, length
     }
 }
 
-fn component_array_element(e: &mut Engine, array: u32, index: u32) -> u32 {
+pub(super) fn component_array_element(e: &mut Engine, array: u32, index: u32) -> u32 {
     const FIELD_4: u32 = 4;
     const STRIDE: u32 = 4;
     let base = e.mem.u32(array + FIELD_4);

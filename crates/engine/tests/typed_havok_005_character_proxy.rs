@@ -39,8 +39,12 @@ mod character_proxy {
     const SERIALIZABLE_COPY_MEMBERS: u32 = 0x00c8_7600;
     const SERIALIZABLE_CLONE_LOCK: u32 = 0x00c8_76f0;
     const SERIALIZABLE_CLONE_UNLOCK: u32 = 0x00c8_7700;
-    const SERIALIZABLE_GET_VIEWER_STRINGS: u32 = 0x00c8_78c0;
-    const REF_OBJECT_LINK: u32 = 0x00c8_7c90;
+    /// What bhkSerializable's GetViewerStrings (`00c878c0`) and bhkRefObject's Link (`00c87c90`)
+    /// call and read once they run: the base's strings, the class's RTTI word, and the reference
+    /// increment (the decrement is `REMOVE_REFERENCE`).
+    const REF_OBJECT_GET_VIEWER_STRINGS: u32 = 0x00c8_7de0;
+    const SERIALIZABLE_RTTI: u32 = 0x0126_8134;
+    const REF_OBJECT_ADD_REFERENCE: u32 = 0x00c9_0510;
     const STREAM_BEFORE_LOAD: u32 = 0x00a6_45b0;
     const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
     const NI_OBJECT_REGISTER_STREAMABLES: u32 = 0x00a8_1fe0;
@@ -418,7 +422,8 @@ mod character_proxy {
         .inputs(&[Input::Of(&[0u32, 1])])
         .setup(|e, _| {
             let (this, hk, _, _) = proxy_with_phantom(e);
-            e.register(REF_OBJECT_LINK, nothing);
+            e.register(REF_OBJECT_ADD_REFERENCE, nothing);
+            e.register(REMOVE_REFERENCE, nothing);
             e.register(INTERLOCKED_INCREMENT, |_, _| answer(1));
             e.register(INTERLOCKED_DECREMENT, |_, _| answer(5));
             e.mem.set_u32(hk + 0xc0, 0xdead);
@@ -538,7 +543,9 @@ mod character_proxy {
             let strings = e.mem.alloc(0x20);
             e.mem.set_u16(strings + 8, 8);
             e.mem.set_u16(strings + 0xe, 4);
-            e.register(SERIALIZABLE_GET_VIEWER_STRINGS, nothing);
+            e.register(REF_OBJECT_GET_VIEWER_STRINGS, nothing);
+            e.map(SERIALIZABLE_RTTI, 4);
+            e.set_global(SERIALIZABLE_RTTI, 0x2222u32);
             e.register(NI_GET_VIEWER_STRING, |_, a| answer(a[0] + 0x10));
             e.register(COPY_POINT, nothing);
             e.register(NI_POINT3_GET_VIEWER_STRING, |_, a| answer(a[1]));

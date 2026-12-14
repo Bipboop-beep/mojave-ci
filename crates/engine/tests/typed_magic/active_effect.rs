@@ -680,6 +680,7 @@ fn adjust_effectiveness_scales_or_clamps_the_magnitude() {
         let factor = c.f32(1);
         vec![this.addr(), factor.to_bits()]
     })
+    .goes_by_address(&[0x0040_4040])
     .run()
     .assert_same();
 }
@@ -1118,6 +1119,7 @@ fn load_game_reads_the_effect_and_its_hit_effects() {
         e.mem.set_u8(BUFFER + 0x28, 1);
         vec![this_of(e), 0]
     })
+    .goes_by_address(&[0x0085_7aa0])
     .run()
     .assert_same();
 }
@@ -1281,6 +1283,7 @@ fn load_active_effect_makes_it_or_skips_it() {
         }
         vec![0]
     })
+    .goes_by_address(&[0x0085_7aa0])
     .run()
     .assert_same();
 }
@@ -1855,6 +1858,7 @@ fn start_sound_plays_through_the_actor_or_the_reference() {
         answer(e, SOUND_RELEASE, 0);
         vec![this.addr()]
     })
+    .goes_by_address(&[0x004e_75d0])
     .run()
     .assert_same();
 }

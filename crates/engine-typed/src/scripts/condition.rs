@@ -21,8 +21,6 @@ const COMPARISON: u32 = 4;
 const FUNCTION_DATA: u32 = 8;
 const FUNCTION_DATA_SIZE: u32 = 0x0c;
 const FLAG_GLOBAL: u8 = 0x04;
-/// The linked reference of the case-4 item (`00569b80`, `ECX` = reference).
-const LINKED_REFERENCE: u32 = 0x0056_9b80;
 /// The script function table's entry size (0x28) and its condition function (+0x20) and
 /// reference-function byte (+0x10).
 const FUNCTION_ENTRY_SIZE: u32 = 0x28;
@@ -251,7 +249,14 @@ pub fn condition_evaluate(e: &mut Engine, this: Ptr, subject: u32, target: u32, 
             runs_on = 0;
             target = 0;
             if subject != 0 {
-                runs_on = e.call(LINKED_REFERENCE, &args![subject]).u32();
+                runs_on = engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0056_9b80,
+                    crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link_c(
+                        e,
+                        crate::word_as(subject)
+                    )
+                );
             }
         }
         _ => {}
@@ -352,11 +357,6 @@ const RUN_ON_REFERENCE: u32 = 0x18;
 const PARAMS: u32 = 0xc;
 const ITEM_SIZE: u32 = 0x1c;
 const CHUNK_CTDA: u32 = 0x4144_5443;
-/// The list append (`00905820`, `ECX` = head node, one stack word: the address of the item
-/// pointer).
-const LIST_APPEND: u32 = 0x0090_5820;
-/// `005693d0(ECX = reference)`: a replacement for the reference argument when nonzero.
-const REFERENCE_REPLACEMENT: u32 = 0x0056_93d0;
 
 // Typed from 00680910
 /// `TESCondition::Save` (Xbox PDB): runs `TESConditionItem::Save` on every item of the list at
@@ -485,7 +485,15 @@ pub fn condition_list_copy(e: &mut Engine, this: Ptr, other: u32, second: u32) {
                 0x0068_1590,
                 condition_item_copy(e, Ptr::new(item), source, second)
             );
-            e.call(LIST_APPEND, &args![mine, slot]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5820,
+                crate::ai::actor_state::highprocess_update_operator_new(
+                    e,
+                    crate::word_as(mine),
+                    crate::word_as(slot)
+                )
+            );
         });
         if typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, mine)) != 0 {
             mine = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, mine));
@@ -575,7 +583,14 @@ pub fn condition_is_true_ov2(
     let mut failed = false;
     let mut reference = reference;
     if reference != 0 {
-        let replacement = e.call(REFERENCE_REPLACEMENT, &args![reference]).u32();
+        let replacement = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_93d0,
+            crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_x_target(
+                e,
+                crate::word_as(reference)
+            )
+        );
         if replacement != 0 {
             reference = replacement;
         }
@@ -781,7 +796,6 @@ const ANY_FILE: u32 = 0xffff_ffff;
 /// getter (`005eb680`).
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const LOG_WARNING: u32 = 0x005b_5e40;
-const FORM_STRING: u32 = 0x0044_0e30;
 /// `TESTopic::GetOwnerTopic` (`0061a310`), `00619d00` (topic, one word: the topic info; the
 /// quest), the `BSString` constructor (`004037b0`) and destructor (`004037d0`),
 /// `TESTopicInfo::GetInfoDisplayText` (`0061e2b0`), `sprintf` (`00ec623a`) and `_snprintf`
@@ -883,7 +897,14 @@ fn describe_owner(e: &mut Engine, owner: u32, buffer: Ptr, bounded: bool) {
     } else {
         let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, owner));
         let name = e.vcall(owner, 0x130, &args![]).u32();
-        let string = e.call(FORM_STRING, &args![owner]).u32();
+        let string = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_0e30,
+            crate::cell_refs::reference_updates::modelloader_get_c_form_type(
+                e,
+                crate::word_as(owner)
+            )
+        );
         print(e, &[FORMAT_FORM, string, name, id]);
     }
 }
@@ -1074,7 +1095,14 @@ pub fn condition_item_init_item(e: &mut Engine, this: Ptr, owner: u32) {
                     let owner_id =
                         typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, owner));
                     let name = e.vcall(owner, 0x130, &args![]).u32();
-                    let string = e.call(FORM_STRING, &args![owner]).u32();
+                    let string = typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0044_0e30,
+                        crate::cell_refs::reference_updates::modelloader_get_c_form_type(
+                            e,
+                            crate::word_as(owner)
+                        )
+                    );
                     e.call(
                         LOG_WARNING,
                         &args![FORMAT_NO_REFERENCE_OWNER, id, string, name, owner_id],

@@ -34,7 +34,6 @@ const NI_POINTER_DEFAULT_CONSTRUCT: u32 = 0x0066_94e0;
 const NI_POINTER_RELEASE: u32 = 0x0045_cec0;
 /// The idle path (`00445200`) and `DropIdle` (`004454d0`).
 const MODEL_LOADER_LOAD_IDLE_KF: u32 = 0x0044_5200;
-const MODEL_LOADER_DROP_IDLE: u32 = 0x0044_54d0;
 /// The data handler (`011c3f2c`) and `TESIdleForm::GetAnimObject(index)` (`0046fd50`).
 const DATA_HANDLER: u32 = 0x011c_3f2c;
 /// `LoadAndAttachAddOn(anim object, its +0x18 node, -1, actor, 0)` (`004aeed0`).
@@ -444,7 +443,15 @@ pub fn idle_detach(e: &mut Engine, idle: Ptr<AnimIdle>) {
     }
     if e.get(idle, AnimIdle::eFlags) == 0 {
         let loader = e.global::<u32>(0x011c_3b3c);
-        e.call(MODEL_LOADER_DROP_IDLE, &args![loader, idle]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_54d0,
+            crate::cell_refs::reference_queries::modelloader_invoke_p_queued_anim_idle_map(
+                e,
+                crate::word_as(loader),
+                crate::word_as(idle)
+            )
+        );
     }
     let object = e.global::<u32>(PIPBOY_QUERY_OBJECT);
     let actor = e.get(idle, AnimIdle::pActor);

@@ -516,11 +516,12 @@ pub fn writer_listener_cache_get_cached_data_object(
         let found = e.with_stack(8, |e, handle| {
             e.call(DATA_OBJECT_GET_HANDLE, &args![object, handle]);
             let (low, high) = (e.mem.u32(handle.addr()), e.mem.u32(handle.addr() + 4));
-            e.call(
-                0x00dc_36b0,
-                &args![this.at(ListenerCache::handles), low, high, u32::MAX],
-            )
-            .u32()
+            e.inline_helper()
+                .call(
+                    0x00db_e8c0,
+                    &args![this.at(ListenerCache::handles), low, high, u32::MAX],
+                )
+                .u32()
         });
         if found != 0xffff_ffff {
             let objects = this.at(ListenerCache::objects);
@@ -627,7 +628,9 @@ pub fn fn_00dbedb0(e: &mut Engine, this: Ptr<HkMapBase>, allocator: Ptr, count: 
             }
         }
     }
-    fn_00dbec60(e, this, allocator, slots);
+    // 00dbedca: a tail jump.
+    e.inline_helper()
+        .call(0x00db_ec60, &args![this, allocator, slots]);
 }
 
 // Translated from 00dbedd0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -653,7 +656,8 @@ pub fn writer_listener_cache_call_listener_and_cache(
             let (low, high) = (e.mem.u32(handle), e.mem.u32(handle + 4));
             let handles = this.at(ListenerCache::handles);
             let found = e
-                .call(0x00dc_36b0, &args![handles, low, high, u32::MAX])
+                .inline_helper()
+                .call(0x00db_e8c0, &args![handles, low, high, u32::MAX])
                 .u32();
             if found != 0xffff_ffff {
                 let objects = this.at(ListenerCache::objects);
@@ -672,7 +676,10 @@ pub fn writer_listener_cache_call_listener_and_cache(
                 let objects = this.at(ListenerCache::objects);
                 let count = e.get(objects, HkArrayBase::m_size);
                 let allocator = router_allocator(e, 0x10);
-                fn_00dbe810(e, handles, Ptr::new(allocator), low, high, count as u32);
+                e.inline_helper().call(
+                    0x00db_e810,
+                    &args![handles, allocator, low, high, count as u32],
+                );
                 let router = e.call(MEMORY_ROUTER, &args![]).u32();
                 let heap = e.mem.u32(router + 0x10);
                 let copy = e.vcall(heap, 4, &args![4u32]).u32();
@@ -967,7 +974,8 @@ pub fn fn_00dbf450(e: &mut Engine, this: Ptr<TagfileWriter>, object: Ptr, flag: 
         let frame = frame.addr();
         let cached = frame + OBJECT;
         let cache = this.at(TagfileWriter::cache);
-        writer_listener_cache_call_listener_and_cache(e, cache, Ptr::new(cached), object);
+        e.inline_helper()
+            .call(0x00db_edd0, &args![cache, cached, object]);
         if e.call(DATA_OBJECT_IS_NULL, &args![cached]).u32() != 0 {
             e.call(DATA_OBJECT_DESTRUCT, &args![cached]);
             return;
@@ -1191,7 +1199,10 @@ pub fn fn_00dbf450(e: &mut Engine, this: Ptr<TagfileWriter>, object: Ptr, flag: 
                 HkArrayBase::m_size,
                 old_size.wrapping_add(byte_count),
             );
-            writer_member_write_flags_to_bytes(e, flags, data.wrapping_add(old_size as u32));
+            e.inline_helper().call(
+                0x00db_f0d0,
+                &args![flags, data.wrapping_add(old_size as u32)],
+            );
         }
         // The flag array's storage is returned to the router's allocator and the array emptied.
         let allocator = router_allocator(e, 0xc);
@@ -1384,7 +1395,7 @@ pub fn writer_write_array_items(e: &mut Engine, this: Ptr<TagfileWriter>, array:
                 array_ensure_capacity(e, bytes, byte_count, 1);
                 let data = e.get(bytes, HkArrayBase::m_data).addr();
                 e.set(bytes, HkArrayBase::m_size, byte_count);
-                writer_member_write_flags_to_bytes(e, flags, data);
+                e.inline_helper().call(0x00db_f0d0, &args![flags, data]);
                 e.call(WRITE_RAW, &args![this, data, byte_count]);
                 let allocator = router_allocator(e, 0xc);
                 let capacity = e.get(bytes, HkArrayBase::m_capacityAndFlags);
@@ -1536,7 +1547,8 @@ pub fn writer_write_object(e: &mut Engine, this: Ptr<TagfileWriter>, object: Ptr
         let frame = frame.addr();
         let cached = frame + CACHED;
         let cache = this.at(TagfileWriter::cache);
-        writer_listener_cache_get_cached_data_object(e, cache, Ptr::new(cached), object);
+        e.inline_helper()
+            .call(0x00db_ebe0, &args![cache, cached, object]);
         if e.call(DATA_OBJECT_IS_NULL, &args![cached]).u32() != 0 {
             fn_00dbe790(e, this.cast(), 6, 0);
             e.call(DATA_OBJECT_DESTRUCT, &args![cached]);
@@ -1803,10 +1815,13 @@ pub fn hk_binary_tagfile_writer_save(
         e.call(0x00dc_0500, &engine_core::args![writer, stream, listener]);
         e.call(WRITE_32, &args![writer, 0xcab0_0d1eu32]);
         e.call(WRITE_32, &args![writer, 0xd011_faceu32]);
-        fn_00dbe790(e, writer.cast(), 1, 0);
-        fn_00dbe790(e, writer.cast(), 0, 0);
-        fn_00dbf450(e, writer, object, 0);
-        writer_write_object(e, writer, object);
+        e.inline_helper()
+            .call(0x00db_e790, &args![writer, 1u32, 0u32]);
+        e.inline_helper()
+            .call(0x00db_e790, &args![writer, 0u32, 0u32]);
+        e.inline_helper()
+            .call(0x00db_f450, &args![writer, object, 0u32]);
+        e.inline_helper().call(0x00dc_00b0, &args![writer, object]);
         e.vcall(stream.addr(), 0x14, &args![]);
         e.call(0x00dc_0460, &engine_core::args![writer]);
     });

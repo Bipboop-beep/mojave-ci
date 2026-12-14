@@ -848,6 +848,7 @@ fn script_get_map_marker_visible_condition_function_is_the_translation() {
         set_answer(e, 0x0043_8ef0, case.word(3));
         vec![if case.word(0) != 0 { REF } else { 0 }, 0, 0, result(e)]
     })
+    .goes_by_address(&[0x0056_9060])
     .run()
     .assert_same();
 }
@@ -1343,6 +1344,7 @@ fn fn_005a5bd0_is_the_translation() {
         0x005a_5bd0,
         conditions_p2b::fn_005a5bd0(u32, Ptr<_>, u32, Ptr<_>) -> bool
     ))
+    .goes_by_address(&[0x0061_55c0])
     .common()
     .goes_by_address(&[0x0040_8da0])
     .inputs(&[Input::Flag, Input::Of(&[0, 0x3fc0_0000]), Input::Flag])

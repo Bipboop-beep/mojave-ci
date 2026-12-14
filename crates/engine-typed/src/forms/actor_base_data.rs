@@ -46,17 +46,14 @@ const FLOATS_NEAR: u32 = 0x0040_eb10;
 const MESSAGE_LOG: u32 = 0x005b_5e40;
 const EXTRA_LIST_CLEAR_A: u32 = 0x0041_aeb0;
 const EXTRA_LIST_CLEAR_B: u32 = 0x0041_af50;
-const TLS_FLAG_ONE_SET: u32 = 0x0046_23f0;
 const TES_CONTAINER_SIZE: u32 = 0x0c;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const ATEXIT: u32 = 0x00ec_658f;
 const LIST_COUNT_ITEMS: u32 = 0x005a_e380;
 const LIST_TAKE_HEAD: u32 = 0x005a_e3d0;
-const LIST_APPEND: u32 = 0x0090_5820;
 const SAVE_LOAD_GAME_GLOBAL: u32 = 0x011d_e45c;
 const SAVE_DEBUG_SWITCH: u32 = 0x011d_e4e8;
 const SOURCE_FILE_PATH: u32 = 0x0101_b210;
-const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
 const TEXT_LOAD_HEADER_PLAIN: u32 = 0x0101_56a8;
 const TEXT_LOAD_HEADER_FORM: u32 = 0x0101_5718;
 const TEXT_LOAD_OVERRUN_PLAIN: u32 = 0x0101_54a0;
@@ -64,10 +61,6 @@ const TEXT_LOAD_OVERRUN_FORM: u32 = 0x0101_5588;
 const TEXT_LOAD_UNDERRUN_PLAIN: u32 = 0x0101_5440;
 const TEXT_LOAD_UNDERRUN_FORM: u32 = 0x0101_5500;
 const LEVEL_SOURCE_OBJECT: u32 = 0x011d_ea3c;
-const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
-const INVENTORY_CHANGES_STEP_A: u32 = 0x004d_1440;
-const INVENTORY_CHANGES_STEP_B: u32 = 0x004d_1610;
-const INVENTORY_CHANGES_STEP_C: u32 = 0x004d_1960;
 const GET_CHANGE: u32 = 0x0084_a6d0;
 const KARMA_ACTOR_VALUE: u32 = 0x17;
 const TES_ACTOR_BASE_DATA_VTABLE: u32 = 0x0101_b0dc;
@@ -130,7 +123,6 @@ const PATH_MANAGER_GUARD: u32 = 0x011c_5298;
 const PATH_MANAGER_OBJECT: u32 = 0x011c_5290;
 const PATH_MANAGER_ATEXIT: u32 = 0x00fc_8480;
 const PATH_MANAGER_CONSTRUCT: u32 = 0x006e_b820;
-const PATH_MANAGER_CLEAR_INVENTORY_POINTERS: u32 = 0x006e_bd10;
 
 // Field offsets.
 const BASE_FLAGS: u32 = 0x04;
@@ -372,7 +364,15 @@ pub fn copy_faction_list(e: &mut Engine, this: u32, source: u32) {
             let copy = e.call(OPERATOR_NEW, &args![8u32]).u32();
             copy_memory(e, copy, rank, 8);
             with_item(e, copy, |e, slot| {
-                e.call(LIST_APPEND, &args![tail, slot]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0090_5820,
+                    crate::ai::actor_state::highprocess_update_operator_new(
+                        e,
+                        crate::word_as(tail),
+                        crate::word_as(slot)
+                    )
+                );
             });
         }
         let next = node_next(e, tail);
@@ -576,9 +576,14 @@ pub fn apply_template(e: &mut Engine, this: u32, actor: u32) {
                 extra_data::access::container_changes(e, extra_list)
             );
             let manager = typed_call!(FAMILY, 0x0047_d0b0, path_manager_instance(e));
-            e.call(
-                PATH_MANAGER_CLEAR_INVENTORY_POINTERS,
-                &args![manager, changes],
+            engine_core::typed_call!(
+                crate::pathing::FAMILY,
+                0x006e_bd10,
+                crate::pathing::path_messages::clear_request_references(
+                    e,
+                    crate::word_as(manager),
+                    crate::word_as(changes)
+                )
             );
         }
         let extra_list = actor.wrapping_add(0x44);
@@ -617,10 +622,29 @@ pub fn apply_template(e: &mut Engine, this: u32, actor: u32) {
             0x0056_5730,
             cell_refs::script::init_script(e, actor)
         );
-        let changes = e.call(GET_INVENTORY_CHANGES, &args![actor]).u32();
-        e.call(INVENTORY_CHANGES_STEP_A, &args![changes]);
-        e.call(INVENTORY_CHANGES_STEP_B, &args![changes]);
-        e.call(INVENTORY_CHANGES_STEP_C, &args![changes]);
+        let changes = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_f220,
+            crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                e,
+                crate::word_as(actor)
+            )
+        );
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004d_1440,
+            crate::forms::inventory_stacks::collect_leveled_objects(e, crate::word_as(changes))
+        );
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004d_1610,
+            crate::forms::inventory_stacks::convert_container_objects(e, crate::word_as(changes))
+        );
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004d_1960,
+            crate::forms::inventory_stacks::collect_scripted_stacks(e, crate::word_as(changes))
+        );
         // `0042cde0`: the list its first word points at holds no item and no next node.
         let list = e.mem.u32(changes);
         if e.mem.u32(list.wrapping_add(4)) == 0 && e.mem.u32(list) == 0 {
@@ -654,13 +678,21 @@ pub fn path_manager_instance(e: &mut Engine) -> u32 {
 /// template (the component's slot 0x10), the flag put back; the new form.
 pub fn create_template_actor_base(e: &mut Engine, source: u32, template: u32) -> u32 {
     let handler = e.mem.u32(BGS_SAVE_LOAD_GAME);
-    let saved = e.call(TLS_FLAG_ONE_SET, &args![handler, 0u32]).u8();
+    let saved = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0046_23f0,
+        crate::forms::inventory_updates::tesdatahandler_clear(
+            e,
+            crate::word_as(handler),
+            crate::word_as(0u32)
+        )
+    );
     let form_type = form_type(e, source);
     let form = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_5110, crate::forms::plugin_loading::create_form_of_type(e, crate::word_as(form_type)); registers form_type).u32();
     e.vcall(form, 0x108, &args![source]);
     e.vcall(form.wrapping_add(0x30), 0x10, &args![template]);
     let handler = e.mem.u32(BGS_SAVE_LOAD_GAME);
-    e.call(TLS_FLAG_ONE_SET, &args![handler, saved]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0046_23f0, crate::forms::inventory_updates::tesdatahandler_clear(e, crate::word_as(handler), crate::word_as(saved)); words handler, saved);
     form
 }
 
@@ -1725,7 +1757,16 @@ pub fn load_game(e: &mut Engine, this: u32, flags: u32, _unused: u32) {
     for _ in 0..count {
         let (id, rank) = e.with_stack(8, |e, slot| {
             let slot = slot.addr();
-            e.call(LOAD_NUMERIC_ID, &args![save_load, slot, 4u32]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0085_7aa0,
+                crate::forms::actor_forms::tes_save_load_game_load_numeric_id(
+                    e,
+                    crate::word_as(save_load),
+                    crate::word_as(slot),
+                    crate::word_as(4u32)
+                )
+            );
             typed_call!(
                 crate::forms::FAMILY,
                 0x0085_79e0,

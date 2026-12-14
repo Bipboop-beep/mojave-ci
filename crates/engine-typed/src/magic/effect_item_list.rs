@@ -76,7 +76,6 @@ const EFFECT_ITEM_SIZE: u32 = 0x24;
 /// The size of `BuildMenuString`'s line buffer as its formatting calls give it.
 const LINE_SIZE: u32 = 0x80;
 
-const LIST_APPEND: u32 = 0x0090_5820;
 /// Thiscall on a list: the number of its nodes holding an item.
 const LIST_COUNT: u32 = 0x005a_e380;
 /// The `MagicItem` base constructor (thiscall).
@@ -97,9 +96,6 @@ pub(super) const ITEM_GET_EFFECT_NAME: u32 = 0x0040_4670;
 const CONDITION_IS_TRUE: u32 = 0x0068_0c60;
 pub(super) const SETTING_HAS_ACTOR_VALUE: u32 = 0x0040_3c60;
 pub(super) const SETTING_ARCHETYPE: u32 = 0x0081_0fd0;
-/// Cdecl (archetype, mask): whether the archetype's row has a flag of the mask.
-/// Cdecl (float): the effect cost's rounding (`ST0`).
-const COST_ROUND: u32 = 0x0040_4040;
 /// Cdecl (text, ...): the warning print.
 const PRINT_WARNING: u32 = 0x005b_5e40;
 /// `__RTDynamicCast` and the descriptors of `TESForm` and `EffectSetting`.
@@ -606,7 +602,15 @@ pub fn add_effect(e: &mut Engine, this: Ptr<EffectItemList>, item: u32) {
     }
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), item);
-        e.call(LIST_APPEND, &args![this.at(EffectItemList::effects), slot]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5820,
+            crate::ai::actor_state::highprocess_update_operator_new(
+                e,
+                crate::word_as(this.at(EffectItemList::effects)),
+                crate::word_as(slot)
+            )
+        );
     });
     if engine_core::typed_call!(
         crate::magic::FAMILY,
@@ -858,7 +862,12 @@ pub fn cost(e: &mut Engine, this: Ptr<EffectItemList>, actor: u32) -> f32 {
     let result = if x87_load32(total) < zero {
         0.0f32.to_bits()
     } else {
-        let rounded = e.call(COST_ROUND, &args![x87_quiet_bits(total)]).f64();
+        let rounded = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_4040,
+            crate::draw_f::helpers::float_floor(e, crate::word_as(x87_quiet_bits(total)))
+        ))
+        .f64();
         x87_store32(rounded)
     };
     f32::from_bits(x87_quiet_bits(result))

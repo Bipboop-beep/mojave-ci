@@ -1028,13 +1028,18 @@ pub fn fn_009fbb50(e: &mut Engine, this: Ptr, count: u32, pins: Ptr, fetched: Pt
             return VFW_E_ENUM_OUT_OF_SYNC;
         }
         let list = offset(this, 0x18);
-        if fn_009fd1c0(e, list, Ptr::new(pin)).is_null() {
+        if e.inline_helper()
+            .call(0x009f_d1c0, &args![list, Ptr::<()>::new(pin)])
+            .u32()
+            == 0
+        {
             let interface = pin.wrapping_add(0xc);
             e.mem.set_u32(cursor, interface);
             e.vcall(interface, 0x4, &args![]);
             handed = handed.wrapping_add(1);
             cursor = cursor.wrapping_add(4);
-            fn_009fd270(e, list, Ptr::new(pin));
+            e.inline_helper()
+                .call(0x009f_d270, &args![list, Ptr::<()>::new(pin)]);
             left = left.wrapping_sub(1);
         }
         if left == 0 {
@@ -1220,7 +1225,7 @@ pub fn fn_009fbfc0(
             )
             .u32();
         while hr == 0 {
-            let fetched = Ptr::new(e.mem.u32(type_slot.addr()));
+            let fetched = Ptr::<()>::new(e.mem.u32(type_slot.addr()));
             let result;
             if !media_type.is_null()
                 && e.call(TYPE_TEST_009F9A80, &args![fetched, media_type])
@@ -1229,7 +1234,10 @@ pub fn fn_009fbfc0(
             {
                 result = VFW_E_NO_ACCEPTABLE_TYPES;
             } else {
-                result = fn_009fbf00(e, this, receiver, fetched);
+                result = e
+                    .inline_helper()
+                    .call(0x009f_bf00, &args![this, receiver, fetched])
+                    .u32();
                 if failed(result) && !failed(kept) && !is_generic_failure(result) {
                     kept = result;
                 }
@@ -1264,7 +1272,10 @@ pub fn fn_009fbfc0(
 /// of `is_generic_failure`'s is returned, else `VFW_E_NO_ACCEPTABLE_TYPES`.
 pub fn fn_009fc0b0(e: &mut Engine, this: Ptr, receiver: Ptr, media_type: Ptr) -> u32 {
     if !media_type.is_null() && e.call(TYPE_TEST_009F9A50, &args![media_type]).u32() == 0 {
-        return fn_009fbf00(e, this, receiver, media_type);
+        return e
+            .inline_helper()
+            .call(0x009f_bf00, &args![this, receiver, media_type])
+            .u32();
     }
     e.with_stack(4, |e, enumerator_slot| {
         let mut result = VFW_E_NO_ACCEPTABLE_TYPES;
@@ -1887,7 +1898,7 @@ pub fn fn_009fd270(e: &mut Engine, this: Ptr, object: Ptr) -> Ptr {
 /// Generic list destructor shape: clears the list (`009fd140`), then
 /// deletes every spare node (from +0x14, next at +4).
 pub fn fn_009fd320(e: &mut Engine, this: Ptr) {
-    fn_009fd140(e, this);
+    e.inline_helper().call(0x009f_d140, &args![this]);
     let mut node = field(e, this, 0x14);
     while node != 0 {
         let current = node;
@@ -2921,13 +2932,14 @@ pub fn fn_009fe870(e: &mut Engine, this: Ptr) {
             }
         });
     }
-    fn_009fd140(e, list);
+    e.inline_helper().call(0x009f_d140, &args![list]);
     e.call(0x009f_cfe0, &engine_core::args![offset(this, 0x7c)]);
     e.call(0x009f_cfe0, &engine_core::args![offset(this, 0x78)]);
     e.call(0x009f_cfe0, &engine_core::args![offset(this, 0x6c)]);
     e.call(0x009f_cfe0, &engine_core::args![offset(this, 0x68)]);
-    fn_009fd320(e, list);
-    fn_009fd320(e, offset(this, 0x38));
+    e.inline_helper().call(0x009f_d320, &args![list]);
+    e.inline_helper()
+        .call(0x009f_d320, &args![offset(this, 0x38)]);
     e.call(DELETE_CRITICAL_SECTION, &args![offset(this, 0x1c)]);
     e.call(DELETE_CRITICAL_SECTION, &args![this]);
 }
@@ -3271,8 +3283,17 @@ fn enumerator_lookup(e: &mut Engine, this: Ptr, id: Ptr, out: Ptr, own: u32) -> 
     if out.is_null() {
         return E_POINTER;
     }
-    if fn_009f9980(e, id, Ptr::new(own)) == 0
-        && fn_009f9980(e, id, Ptr::new(INTERFACE_ID_01093F14)) == 0
+    if e.inline_helper()
+        .call(0x009f_9980, &args![id, Ptr::<()>::new(own)])
+        .u32()
+        == 0
+        && e.inline_helper()
+            .call(
+                0x009f_9980,
+                &args![id, Ptr::<()>::new(INTERFACE_ID_01093F14)],
+            )
+            .u32()
+            == 0
     {
         e.mem.set_u32(out.addr(), 0);
         return E_NOINTERFACE;
@@ -4907,7 +4928,7 @@ pub fn fn_009fcc60(e: &mut Engine, this: Ptr) -> u32 {
             return 0;
         }
         if field(e, this, 0x60) != 0 {
-            fn_009fb170(e, this);
+            e.inline_helper().call(0x009f_b170, &args![this]);
         }
         let mut size = field(e, this, 0x40).wrapping_add(field(e, this, 0x48));
         let alignment = field(e, this, 0x44);
@@ -5029,7 +5050,11 @@ pub fn fn_009fd2d0(e: &mut Engine, this: Ptr, other: Ptr) -> u32 {
         e.mem.set_u32(position.addr(), head);
         loop {
             let object = e.call(0x009f_d180, &engine_core::args![position]).u32();
-            if fn_009fd270(e, this, Ptr::new(object)).is_null() {
+            if e.inline_helper()
+                .call(0x009f_d270, &args![this, Ptr::<()>::new(object)])
+                .u32()
+                == 0
+            {
                 return 0;
             }
             if e.mem.u32(position.addr()) == 0 {
@@ -5375,10 +5400,15 @@ pub fn fn_009fe7e0(e: &mut Engine, this: Ptr, request: Ptr) -> u32 {
     enter(e, section);
     let hr = if field(e, this, 0x34) != 0 {
         VFW_E_WRONG_STATE
-    } else if !fn_009fd270(e, offset(this, 0x38), request).is_null() {
+    } else if e
+        .inline_helper()
+        .call(0x009f_d270, &args![offset(this, 0x38), request])
+        .u32()
+        != 0
+    {
         let event = field(e, this, 0x68);
         e.call(SET_EVENT, &args![event]);
-        fn_009fe780(e, this)
+        e.inline_helper().call(0x009f_e780, &args![this]).u32()
     } else {
         E_OUTOFMEMORY
     };
@@ -5437,7 +5467,10 @@ pub fn fn_009fe960(
         )
         .u32();
     if !failed(hr) {
-        hr = fn_009fe7e0(e, this, Ptr::new(block));
+        hr = e
+            .inline_helper()
+            .call(0x009f_e7e0, &args![this, Ptr::<()>::new(block)])
+            .u32();
         if !failed(hr) {
             return hr;
         }

@@ -209,13 +209,12 @@ const BY_ADDRESS: [u32; 60] = [
 const BY_ADDRESS_BELOW: [u32; 2] = [0x0041_0140, 0x0043_9ef0];
 
 /// Callees that answer nothing.
-const NOTHING: [u32; 41] = [
+const NOTHING: [u32; 40] = [
     0x0066_ca00,
     0x0086_5df0,
     0x0055_a2f0,
     0x0055_a430,
     0x0057_6760,
-    0x009b_28a0,
     0x00c6_d4b0,
     0x0057_5bb0,
     0x0057_b1d0,
@@ -643,8 +642,13 @@ fn world(e: &mut Engine, v: u32) -> World {
     const PROJECTILE_SIZE: u32 = 0x200;
     let projectile = object(e, PROJECTILE_SIZE);
     answer(e, projectile, 0x224, 1);
-    let explosion = object(e, 0x40);
+    // The explosion's clear (`009b28a0`, run) reads +0xc8 and +0xcc and walks its list at +0xa4,
+    // whose one record names the deleted object.
+    let explosion = object(e, 0xd0);
     answer(e, explosion, 0x220, 1);
+    let record = e.mem.alloc(8);
+    e.mem.set_u32(record, this);
+    e.mem.set_u32(explosion + 0xa4, record);
     let magic = object(e, PROJECTILE_SIZE);
     answer(e, magic, KIND, KIND_MAGIC_PROJECTILE);
     let second_actor = actor(e);
@@ -674,9 +678,12 @@ fn world(e: &mut Engine, v: u32) -> World {
     let handler = e.mem.alloc(0x700);
     e.mem.set_u8(handler + 0x61d, u8::from(on(YES)));
     e.set_global(DATA_HANDLER, handler);
-    const FLOAT_REMAINDER: u32 = 0x004b_1520;
-    e.register(FLOAT_REMAINDER, |_, a| {
-        ret_f(f64::from(f32::from_bits(a[0]) % f32::from_bits(a[1])))
+    // 004b1520 runs; the CRT's `fmod` it calls stands in.
+    const FMOD: u32 = 0x00ec_9130;
+    e.register(FMOD, |_, a| {
+        let x = f64::from_bits(u64::from(a[0]) | (u64::from(a[1]) << 32));
+        let y = f64::from_bits(u64::from(a[2]) | (u64::from(a[3]) << 32));
+        ret_f(x % y)
     });
     const FULL_TURN: u32 = 0x0101_ff48;
     const TURN_FLOAT: u32 = 0x0101_ff50;
@@ -805,11 +812,13 @@ fn mobile_object_construction_and_destruction_leave_the_process_lists() {
         vec![w.this, case.word(1)]
     })
     .plain()
+    .goes_by_address(&[0x0057_6760])
     .run()
     .assert_same();
     Diff::new(entry!(0x0092_ec40, mobile_object::destructor(Ptr)))
         .in_world(VARIANTS, &[], |_, w, _| vec![w.this])
         .plain()
+        .goes_by_address(&[0x0057_6760])
         .run()
         .assert_same();
     Diff::new(entry!(0x0093_1e80, mobile_object::delete_process(Ptr)))
@@ -942,6 +951,7 @@ fn mobile_object_controller_world_display_and_flags() {
     // The swimmer test's creature flag reads the form type (`00401170`) and the base flags
     // (`00461580`) in place.
     .ignore_calls(&[0x0040_1170, 0x0046_1580])
+    .goes_by_address(&[0x0057_5bb0, 0x0057_b0a0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -964,6 +974,7 @@ fn mobile_object_controller_world_display_and_flags() {
             |_, w, _| vec![w.this],
         )
         .plain()
+        .goes_by_address(&[0x00c6_9ee0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -982,7 +993,8 @@ fn mobile_object_controller_world_display_and_flags() {
         |_, w, _| vec![w.this, 0],
     )
     .plain()
-    .goes_by_address(&[0x00c7_d810, 0x00c6_b540])
+    .goes_by_address(&[0x00c7_d810, 0x00c6_b540, 0x00c6_9ee0, 0x00c6_9f50])
+    .goes_by_address(&[0x0054_71e0])
     .run()
     .assert_same();
     Diff::new(entry!(0x0093_15c0, mobile_object::show_controller(Ptr, u8)))
@@ -1078,6 +1090,7 @@ fn mobile_object_process_level_changes() {
     ))
     .in_world(&[0, YES], &[], |_, w, _| vec![w.this])
     .plain()
+    .goes_by_address(&[0x0057_5d70])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1152,6 +1165,7 @@ fn mobile_object_heading_and_looking_steps_round_once() {
             set_answer_f64(e, T_ANGLE, angle);
             vec![w.this, w.other]
         })
+        .goes_by_address(&[0x00ec_9010, 0x00ec_9130])
         .run()
         .assert_same();
     Diff::new(entry!(0x0093_1d30, mobile_object::turn_by(Ptr, f32)))

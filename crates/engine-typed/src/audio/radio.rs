@@ -58,7 +58,6 @@ const TASK_QUEUE: u32 = 0x0120_2d98;
 /// item's address), the membership test, the clear and the destructor bodies
 /// of a list, and the constructor of one.
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
-const LIST_REMOVE: u32 = 0x0090_5330;
 /// The float list's clear and destructor bodies (`008373d0` builds one).
 const FLOAT_LIST_CLEAR: u32 = 0x0083_7410;
 const SOUND_HANDLE_STOP: u32 = 0x00ad_88f0;
@@ -108,9 +107,6 @@ const SOUND_SET_COMPLETION: u32 = 0x00ad_8e60;
 const SOUND_SET_SYNCH_START: u32 = 0x00ad_8fd0;
 const SOUND_SET_FLAG: u32 = 0x004f_15a0;
 const AUDIO_SOUND_BY_FILE: u32 = 0x00ad_7480;
-/// The reference's worldspace, the vector subtract and its length, the sound form's
-/// byte, the actor's voice type and the topic info's speaker.
-const REFERENCE_WORLD_SPACE: u32 = 0x0057_5d70;
 const VECTOR_SUBTRACT: u32 = 0x0043_9ef0;
 /// The volume curve, the sound source cast and the RTTI cast.
 const VOLUME_CURVE: u32 = 0x004d_d150;
@@ -743,7 +739,15 @@ pub fn fallout_radio_clear_inactive_receivers(e: &mut Engine, force: u8) {
             let receiver = item_of(e, node);
             e.mem.set_u32(slot.addr(), receiver);
             let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-            e.call(LIST_REMOVE, &args![RECEIVER_LIST, item]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5330,
+                crate::ai::combat_behavior::remove_list_item_by_pointer(
+                    e,
+                    crate::word_as(RECEIVER_LIST),
+                    crate::word_as(item)
+                )
+            );
             node = RECEIVER_LIST;
             let mut station_node = STATION_LIST;
             while station_node != 0 && !is_empty(e, station_node) {
@@ -762,7 +766,15 @@ pub fn fallout_radio_clear_inactive_receivers(e: &mut Engine, force: u8) {
                     {
                         let receiver = e.mem.u32(slot.addr());
                         stop_and_release(e, receiver.wrapping_add(4));
-                        e.call(LIST_REMOVE, &args![station + STATION_USERS, slot]);
+                        engine_core::typed_call!(
+                            crate::ai::FAMILY,
+                            0x0090_5330,
+                            crate::ai::combat_behavior::remove_list_item_by_pointer(
+                                e,
+                                crate::word_as(station + STATION_USERS),
+                                crate::word_as(slot)
+                            )
+                        );
                     }
                 }
                 station_node = next_of(e, station_node);
@@ -2787,11 +2799,35 @@ fn update_station_in<R: Real>(e: &mut Engine, station: u32, ebp: u32) {
 /// passes `00425fd0`, another object (`008d6f30`).
 fn out_of_reach(e: &mut Engine, node: u32) -> bool {
     let player = e.global::<u32>(PLAYER);
-    if e.call(REFERENCE_WORLD_SPACE, &args![player]).u32() != 0 {
+    if engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d70,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(player)
+        )
+    ) != 0
+    {
         let player = e.global::<u32>(PLAYER);
-        let mine = e.call(REFERENCE_WORLD_SPACE, &args![player]).u32();
+        let mine = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5d70,
+            crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                e,
+                crate::word_as(player)
+            )
+        );
         let radio = radio_of(e, node);
-        if mine != e.call(REFERENCE_WORLD_SPACE, &args![radio]).u32() {
+        if mine
+            != engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_5d70,
+                crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                    e,
+                    crate::word_as(radio)
+                )
+            )
+        {
             return true;
         }
     }
@@ -3772,7 +3808,15 @@ pub fn fn_008363a0(e: &mut Engine, this: Ptr, value: u32) {
         if remove {
             if previous != 0 {
                 let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-                e.call(LIST_REMOVE, &args![previous, slot]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0090_5330,
+                    crate::ai::combat_behavior::remove_list_item_by_pointer(
+                        e,
+                        crate::word_as(previous),
+                        crate::word_as(slot)
+                    )
+                );
                 node = next_of(e, previous);
             } else {
                 typed_call!(
@@ -4194,7 +4238,15 @@ fn prune(e: &mut Engine, list: u32, keep: &mut dyn FnMut(&mut Engine, u32) -> bo
             node = next_of(e, node);
         } else if previous != 0 {
             let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-            e.call(LIST_REMOVE, &args![previous, slot]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5330,
+                crate::ai::combat_behavior::remove_list_item_by_pointer(
+                    e,
+                    crate::word_as(previous),
+                    crate::word_as(slot)
+                )
+            );
             node = next_of(e, previous);
         } else {
             typed_call!(

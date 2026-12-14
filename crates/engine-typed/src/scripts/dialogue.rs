@@ -34,9 +34,6 @@ const SOUND_HANDLE_SIZE: u32 = 0x0c;
 const MINUS_ONE: u32 = 0x0101_2054;
 const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
 
-/// `00952830` (the player character's; `ECX` = the player, three stack words).
-const PLAYER_SCRIPT_VALUE: u32 = 0x0095_2830;
-
 /// The two handlers' shared body: the actor `thisObj` is (by `__RTDynamicCast`), unless one of
 /// its checks (`00440da0`, `00440d80`, virtual slot `0x360`) is true, evaluates its package with
 /// `Actor::EvaluatePackage(0, reset)`. Always true.
@@ -700,6 +697,6 @@ pub fn player_command(e: &mut Engine, a: ScriptArgs) -> bool {
         return false;
     };
     let player: u32 = e.global(PLAYER);
-    e.call(PLAYER_SCRIPT_VALUE, &args![player, value, 1u32, 0u32]);
+    engine_core::typed_call!(crate::ai::FAMILY, 0x0095_2830, crate::ai::actor_state::playercharacter_test_frame_bytes(e, crate::word_as(player), crate::word_as(value), crate::word_as(1u32), crate::word_as(0u32)); words player, value, 1u32, 0u32);
     true
 }

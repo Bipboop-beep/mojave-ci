@@ -783,6 +783,7 @@ fn manager_model_map() {
         world(e);
         vec![junk(e, 0x24)]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -796,6 +797,7 @@ fn manager_model_map() {
         let map = model_map(e, 3, case.word(1), &[b"Head", b"Hat", b"Eyes"]);
         vec![map, case.word(0)]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(0x0064_fe10, manager::model_map_destruct(Ptr<_>)))
@@ -805,6 +807,7 @@ fn manager_model_map() {
             world(e);
             vec![model_map(e, 2, case.word(0), &[b"Head", b"Hat"])]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     // The dump: none to three nodes, some without an entry (an entry always has a model: the exe
@@ -833,6 +836,7 @@ fn manager_model_map() {
         };
         vec![map, output]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -844,6 +848,7 @@ fn manager_model_map() {
         world(e);
         vec![junk(e, 0x10)]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -856,6 +861,7 @@ fn manager_model_map() {
         world(e);
         vec![entry(e, true), case.word(0)]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(0x0065_01a0, manager::entry_destruct(Ptr<_>)))
@@ -864,6 +870,7 @@ fn manager_model_map() {
             world(e);
             vec![entry(e, true)]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_08e0, manager::set_limit(Ptr<_>, u32, u32)))
@@ -873,6 +880,7 @@ fn manager_model_map() {
             world(e);
             vec![model_map(e, 1, 0, &[]), case.word(0), case.word(1)]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -1417,7 +1425,7 @@ fn manager_string_map() {
         );
         vec![map, key, 0x4440]
     })
-    .goes_by_address(&[0x00aa_1070])
+    .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1433,7 +1441,7 @@ fn manager_string_map() {
         let key = text(e, [b"Head".as_slice(), b""][case.word(1) as usize]);
         vec![map, item, key, 0x4440]
     })
-    .goes_by_address(&[0x00aa_1070])
+    .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1450,6 +1458,7 @@ fn manager_string_map() {
         let item = junk(e, 0xc);
         vec![map, item]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
     // The destructors, on maps of three buckets holding three keys, copying keys or not.
@@ -1464,6 +1473,7 @@ fn manager_string_map() {
     .face_gen()
     .inputs(&[Input::Flag])
     .setup(map_setup)
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1473,6 +1483,7 @@ fn manager_string_map() {
     .face_gen()
     .inputs(&[Input::Flag])
     .setup(map_setup)
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1482,18 +1493,21 @@ fn manager_string_map() {
     .face_gen()
     .inputs(&[Input::Flag])
     .setup(map_setup)
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(0x0065_8e10, manager::ni_t_map_destruct(Ptr<_>)))
         .face_gen()
         .inputs(&[Input::Flag])
         .setup(map_setup)
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0065_8e70, manager::map_base_destruct(Ptr<_>)))
         .face_gen()
         .inputs(&[Input::Flag])
         .setup(map_setup)
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     let deleting_setup = |e: &mut Engine, case: &Case| {
@@ -1509,6 +1523,7 @@ fn manager_string_map() {
     .face_gen()
     .inputs(&flags)
     .setup(deleting_setup)
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1518,6 +1533,7 @@ fn manager_string_map() {
     .face_gen()
     .inputs(&flags)
     .setup(deleting_setup)
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1527,6 +1543,7 @@ fn manager_string_map() {
     .face_gen()
     .inputs(&flags)
     .setup(deleting_setup)
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1536,6 +1553,7 @@ fn manager_string_map() {
     .face_gen()
     .inputs(&flags)
     .setup(deleting_setup)
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1545,6 +1563,7 @@ fn manager_string_map() {
     .face_gen()
     .inputs(&flags)
     .setup(deleting_setup)
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
     // The constructors: hash sizes 0, 1 and the model map's 0x25; the copy-keys byte from a word.
@@ -1560,7 +1579,7 @@ fn manager_string_map() {
     .face_gen()
     .inputs(&sizes)
     .setup(construct_setup)
-    .goes_by_address(&[0x00aa_1070])
+    .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1570,7 +1589,7 @@ fn manager_string_map() {
     .face_gen()
     .inputs(&sizes)
     .setup(construct_setup)
-    .goes_by_address(&[0x00aa_1070])
+    .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])
     .run()
     .assert_same();
     let base_setup = |e: &mut Engine, case: &Case| {
@@ -1584,7 +1603,7 @@ fn manager_string_map() {
     .face_gen()
     .inputs(&sizes[..1])
     .setup(base_setup)
-    .goes_by_address(&[0x00aa_1070])
+    .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1594,7 +1613,7 @@ fn manager_string_map() {
     .face_gen()
     .inputs(&sizes[..1])
     .setup(base_setup)
-    .goes_by_address(&[0x00aa_1070])
+    .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])
     .run()
     .assert_same();
 }

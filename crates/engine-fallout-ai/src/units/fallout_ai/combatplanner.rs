@@ -498,7 +498,10 @@ pub fn fn_00996370(e: &mut Engine, this: Ptr, position: Ptr, key: Ptr, entry: Pt
         return true;
     }
     let entry_key = e.mem.u32(current.wrapping_add(0x1c));
-    let bucket = e.call(0x0099_6840, &args![this, entry_key]).u32();
+    let bucket = e
+        .inline_helper()
+        .call(0x0099_6840, &args![this, entry_key])
+        .u32();
     let mut i = bucket.wrapping_add(1);
     while i < 0x7f7 {
         let head = e.mem.u32(this.addr().wrapping_add(i.wrapping_mul(4)));
@@ -525,13 +528,17 @@ pub fn fn_00995dd0(e: &mut Engine, this: Ptr, node: u32, out: Ptr) {
         let first = e.call(0x0099_6320, &args![map]).u32();
         e.mem.set_u32(f, first);
         while e.mem.u32(f) != 0 {
-            fn_00996370(
-                e,
-                Ptr::new(map),
-                Ptr::new(f),
-                Ptr::new(f + 4),
-                Ptr::new(f + 8),
-            );
+            e.inline_helper()
+                .call(
+                    0x0099_6370,
+                    &args![
+                        Ptr::<()>::new(map),
+                        Ptr::<()>::new(f),
+                        Ptr::<()>::new(f + 4),
+                        Ptr::<()>::new(f + 8)
+                    ],
+                )
+                .bool();
             let entry = e.mem.u32(f + 8);
             if e.call(NODE_PARENT, &args![entry]).u32() == node {
                 e.call(ARRAY_APPEND, &args![out, f + 8]);
@@ -1037,7 +1044,7 @@ pub fn fn_00996860(e: &mut Engine, this: Ptr) -> u32 {
     e.with_stack(0x14, |e, connections| {
         e.call(0x0099_6c00, &engine_core::args![connections]);
         let mut previous = e.mem.u32(current);
-        let taken = fn_00996ce0(e, Ptr::new(open));
+        let taken = e.inline_helper().call(0x0099_6ce0, &args![open]).u32();
         e.mem.set_u32(current, taken);
         if e.mem.u32(current) == 0 {
             e.call(0x0099_6c80, &engine_core::args![connections]);
@@ -1091,7 +1098,7 @@ pub fn fn_00996860(e: &mut Engine, this: Ptr) -> u32 {
                 }
             }
             previous = e.mem.u32(current);
-            let taken = fn_00996ce0(e, Ptr::new(open));
+            let taken = e.inline_helper().call(0x0099_6ce0, &args![open]).u32();
             e.mem.set_u32(current, taken);
         }
         e.mem.set_u32(current, previous);
@@ -1138,7 +1145,10 @@ pub fn combat_planner_get_node_connections(e: &mut Engine, this: Ptr, node: Ptr,
                 .mem
                 .u32(state.wrapping_add(i.wrapping_mul(8)).wrapping_add(0x5c));
             let kind = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, goal));
-            let mut list = fn_009957f0(e, kind);
+            let mut list = e
+                .inline_helper()
+                .call(0x0099_57f0, &engine_core::args![kind])
+                .u32();
             let mut connected = false;
             while list != 0 {
                 let Some(step) = node_item(e, list) else {

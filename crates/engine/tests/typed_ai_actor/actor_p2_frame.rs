@@ -227,6 +227,7 @@ const ANIMATION_BY_ADDRESS: &[u32] = &[
     0x0040_fc90,
     0x0044_edb0,
     0x0057_15d0,
+    0x0057_2e50,
 ];
 
 #[test]

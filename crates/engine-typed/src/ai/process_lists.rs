@@ -70,7 +70,6 @@ const PARENT_CELL: u32 = 0x40;
 const PROCESS_ME: u32 = 0xbc;
 const FOLLOWER_LIST: u32 = 0xc;
 const CELL_TEST: u32 = 0x0045_0ff0;
-const LIST_ADD_ITEM: u32 = 0x0090_5820;
 const LIST_PUSH: u32 = 0x005a_e3d0;
 /// Actor slots: `IsActor` (+0x100), the 3D node (+0x1d0), the update with the time (+0x25c), the
 /// animation step (+0x268) and `Actor::Update` (+0x2f8); the process's package check (+0x24).
@@ -98,7 +97,6 @@ const RAGDOLL_CONTROLLER: u32 = 0xac;
 /// The player's followers: the float the kept ones get (`01084838`).
 const FOLLOWER_DELAY: u32 = 0x0108_4838;
 const MILLISECONDS_PER_SECOND: u32 = 0x0101_7b70;
-const MOVE_220: u32 = 0x009a_e580;
 /// The detection pass: the spread's upper end (5.0, a float), the call for an empty level or the
 /// first index (`008c8bb0`), `TESObjectREFR::GetDistanceFromReference` (`005723b0`), the test
 /// before a check (`00437bd0`), the fader manager and its alpha (`FaderManager::GetFaderAlpha`,
@@ -369,7 +367,15 @@ fn level_0_followers(e: &mut Engine, actor: u32) {
     let copy = new_list(e);
     let mut node = e.mem.u32(followers.wrapping_add(FOLLOWER_LIST));
     while node != 0 && e.mem.u32(node) != 0 {
-        e.call(LIST_ADD_ITEM, &args![copy, node]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5820,
+            crate::ai::actor_state::highprocess_update_operator_new(
+                e,
+                crate::word_as(copy),
+                crate::word_as(node)
+            )
+        );
         node = e.mem.u32(node.wrapping_add(4));
     }
     let player = e.mem.u32(PLAYER);
@@ -635,7 +641,15 @@ pub fn check_player_followers(e: &mut Engine) {
     let all = new_list(e);
     let mut node = e.mem.u32(followers.wrapping_add(FOLLOWER_LIST));
     while node != 0 && e.mem.u32(node) != 0 {
-        e.call(LIST_ADD_ITEM, &args![all, node]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5820,
+            crate::ai::actor_state::highprocess_update_operator_new(
+                e,
+                crate::word_as(all),
+                crate::word_as(node)
+            )
+        );
         node = e.mem.u32(node.wrapping_add(4));
     }
     let mut node = all;
@@ -763,7 +777,15 @@ pub fn movement_pass(e: &mut Engine, _this: Ptr, time: f32, flag: u8, level: u32
                     super::projectile::fn_009bec10(e, crate::word_as(object), 0.0f32)
                 );
             } else if e.vcall(object, SLOT_220, &[]).bool() {
-                e.call(MOVE_220, &args![object, 0.0f32]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x009a_e580,
+                    crate::ai::combat_procedures::explosion_update_record(
+                        e,
+                        crate::word_as(object),
+                        crate::word_as(0.0f32)
+                    )
+                );
             }
         }
         index = index.wrapping_add(1);
@@ -1183,7 +1205,6 @@ const DEAD_TIMER_SETTINGS: [u32; 2] = [0x011d_0a84, 0x011d_1530];
 const COLLECTED_SETTINGS: [u32; 2] = [0x011d_0cd8, 0x011d_0964];
 const SEEN_SETTINGS: [u32; 2] = [0x011d_09a0, 0x011d_08f8];
 const LARGEST_FLOAT: u32 = 0x0101_6970;
-const FADE_DEAD: u32 = 0x008f_eb60;
 const SLOT_610: u32 = 0x610;
 const SLOT_4B0: u32 = 0x4b0;
 /// The bodies `HighProcess` holds in those two slots.
@@ -1230,7 +1251,15 @@ pub fn remove_excess_dead(e: &mut Engine, this: Ptr, time: f32) {
                     collected = collected.wrapping_add(1);
                     e.with_stack(4, |e, local| {
                         e.mem.set_u32(local.addr(), actor);
-                        e.call(LIST_ADD_ITEM, &args![list, local]);
+                        engine_core::typed_call!(
+                            crate::ai::FAMILY,
+                            0x0090_5820,
+                            crate::ai::actor_state::highprocess_update_operator_new(
+                                e,
+                                crate::word_as(list),
+                                crate::word_as(local)
+                            )
+                        );
                     });
                 }
             }
@@ -1258,7 +1287,15 @@ pub fn remove_excess_dead(e: &mut Engine, this: Ptr, time: f32) {
                     let actor = e.mem.u32(node);
                     if actor != 0 {
                         let process = process_of(e, actor);
-                        e.call(FADE_DEAD, &args![process, actor]);
+                        engine_core::typed_call!(
+                            crate::ai::FAMILY,
+                            0x008f_eb60,
+                            crate::ai::process_actions::high_process_fade_and_disable(
+                                e,
+                                crate::word_as(process),
+                                crate::word_as(actor)
+                            )
+                        );
                         collected = collected.wrapping_sub(1);
                     }
                     node = e.mem.u32(node.wrapping_add(4));
@@ -1284,7 +1321,15 @@ pub fn remove_excess_dead(e: &mut Engine, this: Ptr, time: f32) {
                 }
                 if best != 0 {
                     let process = process_of(e, best);
-                    e.call(FADE_DEAD, &args![process, best]);
+                    engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x008f_eb60,
+                        crate::ai::process_actions::high_process_fade_and_disable(
+                            e,
+                            crate::word_as(process),
+                            crate::word_as(best)
+                        )
+                    );
                 }
             }
         }
@@ -1731,7 +1776,6 @@ const PROCESS_ARRAY_CONSTRUCT: u32 = 0x0096_a850;
 const ARRAY_ADD_ACTOR: u32 = 0x0096_a970;
 const QUERY_PERFORMANCE_FREQUENCY: u32 = 0x00fd_f0a4;
 const PERFORMANCE_FREQUENCY: u32 = 0x011e_0e20;
-const LIST_REMOVE: u32 = 0x0090_5330;
 /// `ProcessLists` members by offset (Xbox PDB names in the translation's layout).
 const GLOBAL_TEMP_EFFECT_LIST: u32 = 0x58;
 const MAGIC_EFFECT_LIST: u32 = 0x60;
@@ -1792,7 +1836,15 @@ fn list_push_value(e: &mut Engine, list: u32, value: u32) {
 fn list_remove_value(e: &mut Engine, list: u32, value: u32) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), value);
-        e.call(LIST_REMOVE, &args![list, slot.addr()]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5330,
+            crate::ai::combat_behavior::remove_list_item_by_pointer(
+                e,
+                crate::word_as(list),
+                crate::word_as(slot.addr())
+            )
+        );
     });
 }
 /// Whether `list` holds `value` (same convention).
@@ -2106,7 +2158,7 @@ pub fn remove_reference(e: &mut Engine, this: Ptr, actor: u32, level: u32) {
 /// The list delete on its own (`004702f0`), and the fast-travel advance's hour reads and
 /// doubles: the process's last processed hour (`007df1f0`), the hours in a day, the small time,
 /// the package type and the follow test (`008842c0`).
-fn list_delete(e: &mut Engine, list: u32) {
+pub(super) fn list_delete(e: &mut Engine, list: u32) {
     if list != 0 {
         typed_call!(
             crate::scene::FAMILY,
@@ -2246,7 +2298,14 @@ pub fn process_high_actors_for_fast_travel(e: &mut Engine, this: Ptr) {
                 0x008d_6f30,
                 crate::ai_queries::queries::word_at_40(e, crate::word_as(object))
             ) != 0
-                || e.call(WORLD_SPACE_OF, &args![object]).u32() != 0)
+                || engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_5d70,
+                    crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                        e,
+                        crate::word_as(object)
+                    )
+                ) != 0)
             && object != e.mem.u32(PLAYER)
             && process_of(e, object) != 0
             && !typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, object))
@@ -2262,7 +2321,6 @@ pub fn process_high_actors_for_fast_travel(e: &mut Engine, this: Ptr) {
         index = index.wrapping_add(1);
     }
 }
-const WORLD_SPACE_OF: u32 = 0x0057_5d70;
 
 // Typed from 0096e150
 /// Walks the list at `list`. For each node whose item answers true to vtable slot 0xfc
@@ -2791,7 +2849,6 @@ fn crime_known_by(e: &mut Engine, crime: u32) -> u32 {
     )
 }
 const ERROR_MESSAGE: u32 = 0x005b_5e40;
-const ELAPSED_TIME: u32 = 0x0043_5e00;
 
 // Typed from 00971fd0
 /// Takes out of the crime list `GlobalCrimeListArray[3]` (+0x50) every crime whose elapsed time
@@ -2822,7 +2879,14 @@ pub fn take_old_crimes(e: &mut Engine, this: Ptr, age: f32) -> u32 {
                     crate::word_as(out.addr())
                 )
             );
-            e.call(ELAPSED_TIME, &args![out.addr()]).f32()
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_5e00,
+                crate::cell_refs::reference_updates::extradataobjects_query(
+                    e,
+                    crate::word_as(out.addr())
+                )
+            )
         });
         // 2099 FCOMPP, 209d TEST AH,1, 20a0 JNZ: C0 is also set when unordered, so NaN keeps it.
         if age < elapsed || age.is_nan() || elapsed.is_nan() {
@@ -3150,8 +3214,6 @@ pub fn remove_actor_crimes(e: &mut Engine, this: Ptr, actor: u32) {
 /// package's crime test and removal (`009ec810`, `009ec850`) and the package the actor runs
 /// (`009344a0`).
 const ALARM_DISTANCE_SETTING: u32 = 0x011c_dbec;
-const LOCATION_OF: u32 = 0x0056_8e50;
-const WORLD_SPACE: u32 = 0x0057_5d70;
 const LIST_SORT: u32 = 0x0083_fd60;
 
 /// Whether `actor` is within the alarm distance of `reference`: `005723b0` (the distance
@@ -3229,7 +3291,14 @@ fn go_between_hears(e: &mut Engine, nodes: u32, actor: u32, cell: u32) -> bool {
         let item = node_item(e, node);
         let reference = e.mem.u32(item);
         if reference != 0 {
-            let holder = e.call(LOCATION_OF, &args![reference]).u32();
+            let holder = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_8e50,
+                crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                    e,
+                    crate::word_as(reference)
+                )
+            );
             if holder != 0 {
                 let location = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder));
                 let location_cell = typed_call!(
@@ -3245,8 +3314,21 @@ fn go_between_hears(e: &mut Engine, nodes: u32, actor: u32, cell: u32) -> bool {
                         crate::ai_queries::queries::word_at_40(e, crate::word_as(location))
                     ) == 0
                 {
-                    near = e.call(WORLD_SPACE, &args![location]).u32()
-                        == e.call(WORLD_SPACE, &args![actor]).u32();
+                    near = engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0057_5d70,
+                        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                            e,
+                            crate::word_as(location)
+                        )
+                    ) == engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0057_5d70,
+                        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                            e,
+                            crate::word_as(actor)
+                        )
+                    );
                 }
                 if near && within_alarm_distance(e, actor, location) {
                     return true;
@@ -3276,7 +3358,14 @@ pub fn send_actors_yell_alarm(e: &mut Engine, this: Ptr, reference: u32, nodes: 
         0x008d_6f30,
         crate::ai_queries::queries::word_at_40(e, crate::word_as(target))
     );
-    let target_space = e.call(WORLD_SPACE, &args![target]).u32();
+    let target_space = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d70,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(target)
+        )
+    );
     e.call(0x0063_2d20, &args![reference, 1u32]);
     if target == 0 {
         return list;
@@ -3302,7 +3391,14 @@ pub fn send_actors_yell_alarm(e: &mut Engine, this: Ptr, reference: u32, nodes: 
             0x008d_6f30,
             crate::ai_queries::queries::word_at_40(e, crate::word_as(actor))
         );
-        let space = e.call(WORLD_SPACE, &args![actor]).u32();
+        let space = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5d70,
+            crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                e,
+                crate::word_as(actor)
+            )
+        );
         let package = typed_call!(
             crate::ai_queries::FAMILY,
             0x0093_44a0,
@@ -3351,7 +3447,14 @@ pub fn send_actors_alarm(e: &mut Engine, this: Ptr, target: u32, nodes: u32) -> 
         0x008d_6f30,
         crate::ai_queries::queries::word_at_40(e, crate::word_as(target))
     );
-    let target_space = e.call(WORLD_SPACE, &args![target]).u32();
+    let target_space = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d70,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(target)
+        )
+    );
     if target == 0 {
         return list;
     }
@@ -3373,7 +3476,14 @@ pub fn send_actors_alarm(e: &mut Engine, this: Ptr, target: u32, nodes: u32) -> 
             0x008d_6f30,
             crate::ai_queries::queries::word_at_40(e, crate::word_as(actor))
         );
-        let space = e.call(WORLD_SPACE, &args![actor]).u32();
+        let space = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5d70,
+            crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                e,
+                crate::word_as(actor)
+            )
+        );
         if (typed_call!(
             crate::ai_queries::FAMILY,
             0x0049_3bb0,
@@ -4986,7 +5096,6 @@ pub fn highest_notice_value(e: &mut Engine, this: Ptr, reference: u32, skip_foll
     }
 }
 
-const DOOR_OR_CELL_REFERENCE: u32 = 0x0056_9b80;
 const PUT_ACTOR_IN: u32 = 0x0088_d2f0;
 const SET_POSITION: u32 = 0x0057_5830;
 const PLACEMENT_MANAGER: u32 = 0x0120_2d98;
@@ -5149,7 +5258,14 @@ pub fn place_actors_in_beds_or_chairs(e: &mut Engine, this: Ptr) {
             .u32()
                 == 6
         {
-            location_reference = e.call(DOOR_OR_CELL_REFERENCE, &args![actor]).u32();
+            location_reference = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_9b80,
+                crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link_c(
+                    e,
+                    crate::word_as(actor)
+                )
+            );
         }
         if location_reference == 0 {
             location_reference = if process_of(e, actor) == 0 {
@@ -5373,7 +5489,14 @@ pub fn place_actors_in_beds_or_chairs(e: &mut Engine, this: Ptr) {
                     0x008d_6f30,
                     crate::ai_queries::queries::word_at_40(e, crate::word_as(actor))
                 );
-                let world_space = e.call(WORLD_SPACE, &args![actor]).u32();
+                let world_space = engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_5d70,
+                    crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                        e,
+                        crate::word_as(actor)
+                    )
+                );
                 typed_call!(
                     crate::pathing::FAMILY,
                     0x006d_6f80,
@@ -6127,8 +6250,6 @@ pub fn fn_00974e90(e: &mut Engine, this: Ptr, kind: u32, test: u32) -> bool {
 
 const BUFFER_START_VARIABLE_SIZED_VALUE: u32 = 0x0086_5f20;
 const BUFFER_LOAD_VARIABLE_SIZED_VALUE: u32 = 0x0086_4a60;
-/// Crime constructor.
-const CRIME_CONSTRUCT: u32 = 0x009e_b420;
 
 // Typed from 00974fc0
 pub fn processlists_stop_all_actors_in_dialog(e: &mut Engine, this: Ptr) {
@@ -6602,7 +6723,12 @@ pub fn processlists_load_game(e: &mut Engine, this: Ptr, buffer: u32) {
             let crime = if memory == 0 {
                 0
             } else {
-                e.call(CRIME_CONSTRUCT, &args![memory]).u32()
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x009e_b420,
+                    crate::ai::combat_procedures::construct(e, crate::word_as(memory))
+                )
+                .addr()
             };
             engine_core::typed_call!(crate::ai::FAMILY, 0x009e_c1a0, crate::ai::combat_coordination::crime_load_game(e, crate::word_as(crime), crate::word_as(buffer)); registers crime, buffer);
             let list = e.mem.u32(slot);
@@ -6769,7 +6895,15 @@ pub fn processlists_update_3d_after_resting(e: &mut Engine, this: Ptr) {
             }
             let navigator: u32 = e.global(0x011c_3b3c);
             if e.vcall(actor, SLOT_GET_NODE, &[]).u32() == 0
-                && !e.call(0x0044_5750, &args![navigator, actor]).bool()
+                && typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0044_5750,
+                    crate::cell_refs::reference_queries::model_loader_has_queued_reference(
+                        e,
+                        crate::word_as(navigator),
+                        crate::word_as(actor)
+                    )
+                ) == 0
                 && !typed_call!(leaf::FAMILY, 0x0044_0da0, leaf::form_flag_800(e, actor))
                 && !typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, actor))
                 && typed_call!(

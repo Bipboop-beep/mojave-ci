@@ -341,7 +341,8 @@ pub fn fn_00e44de0(e: &mut Engine, this: Ptr, step: f32) {
     let count = e.mem.i32(gun + 0x30);
     for index in 0..count {
         let projectile = projectile_at(e, gun, index as u32);
-        fn_00e44d20(e, Ptr::new(projectile), x87_quiet(step));
+        e.inline_helper()
+            .call(0x00e4_4d20, &args![projectile, x87_quiet(step)]);
     }
 }
 

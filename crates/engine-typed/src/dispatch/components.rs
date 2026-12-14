@@ -1074,7 +1074,11 @@ pub fn ni_skin_instance_destruct(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     let block = e.mem.u32(base + FIELD_14);
     e.mem.set_u32(base, VTABLE_NI_SKIN_INSTANCE);
-    e.call(0x00aa_10f0, &args![block]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(block))
+    );
     let listener = e.mem.u32(GLOBAL);
     if listener != 0 {
         e.vcall(listener, SLOT, &args![base]);

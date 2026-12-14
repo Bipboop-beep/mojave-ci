@@ -300,6 +300,7 @@ fn save_size_save_and_load_by_version() {
             .goes_by_address(&[0x0085_79e0])
             .inputs(&[])
             .setup(setup)
+            .goes_by_address(&[0x0085_7aa0])
             .run()
             .assert_same();
     }

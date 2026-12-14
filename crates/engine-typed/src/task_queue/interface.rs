@@ -877,7 +877,15 @@ pub fn actor_havok_sync_parallel_array_task_func(e: &mut Engine, array: Ptr, ind
     {
         return;
     }
-    e.call(0x00c6_c3d0, &args![e.mem.u32(entry + 4), 2u32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_c3d0,
+        crate::havok::world_shapes::bhk_ni_collision_object_synchronize(
+            e,
+            crate::word_as(e.mem.u32(entry + 4)),
+            crate::word_as(2u32)
+        )
+    );
 }
 
 // Typed from 0087d030

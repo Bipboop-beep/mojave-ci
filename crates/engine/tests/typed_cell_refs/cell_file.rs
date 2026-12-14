@@ -57,7 +57,7 @@ const C_LOADED_REMOVE: u32 = 10;
 const C_LEAVE_PROCESS: u32 = 11;
 const C_SAVE_DROP: u32 = 12;
 const C_UNLOAD_FORM: u32 = 13;
-const C_DROP_23: u32 = 14;
+const DROP_23: u32 = 0x0055_8ba0;
 const C_COLLECT: u32 = 15;
 const C_SET_LAND: u32 = 16;
 const C_NAV_GET: u32 = 17;
@@ -429,7 +429,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0045_2440, |e, a| {
         ret(u32::from(e.mem.u32(a[0] + B_FLAGS) & 0x4000_0000 != 0))
     });
-    e.register(0x0055_8ba0, counted::<C_DROP_23>);
     e.register(0x0086_7f90, counted::<C_COLLECT>);
     e.register(0x0046_4f60, |e, a| {
         counted::<C_NAV_GET>(e, &[a[0], a[2]]);
@@ -728,12 +727,13 @@ fn find_in_master_file() {
 #[test]
 fn load_all_temp_data() {
     Diff::new(entry!(0x0055_0340, cell_file::load_all_temp_data(u32) -> bool))
+        .goes_by_address(&[0x0047_2150])
         .file_case()
         .goes_by_address(&[0x0084_9cc0])
         .goes_by_address(&[0x0047_1c20, 0x0047_3660])
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| vec![file_world(e, case.word(0), false).cell])
-        .goes_by_address(&[0x0047_39b0])
+        .goes_by_address(&[0x0047_39b0, 0x0046_23f0])
         .goes_by_address(&[0x0047_23a0, 0x0047_34d0, 0x0047_3ff0])
         .run()
         .assert_same();
@@ -755,10 +755,12 @@ fn load_temp_data_from_file() {
         0x0055_0500,
         cell_file::load_temp_data_from_file(u32, u32) -> bool
     ))
+    .goes_by_address(&[0x0047_2150])
     .on_cell_and_file()
     .goes_by_address(&[0x0084_9cc0])
     .goes_by_address(&[0x0047_1c20, 0x0047_3660])
     .goes_by_address(&[0x0047_3ff0])
+    .goes_by_address(&[0x0046_23f0])
     .run()
     .assert_same();
 }
@@ -784,6 +786,7 @@ fn group_holds_form_id() {
         0x0055_0e10,
         cell_file::group_holds_form_id(u32, u32) -> bool
     ))
+    .goes_by_address(&[0x0047_2150])
     .file_case()
     .inputs(&[
         Input::Of(SEEDS),
@@ -820,6 +823,7 @@ fn find_land_data_in_file() {
         0x0055_0f60,
         cell_file::find_land_data_in_file(u32) -> bool
     ))
+    .goes_by_address(&[0x0047_2150])
     .on_closed_file()
     .goes_by_address(&[0x0047_2660, 0x0047_3660])
     .run()
@@ -984,9 +988,11 @@ fn ref_world(e: &mut Engine, seed: u32) -> u32 {
     ];
     let n = d.next(7);
     let mut node = c + CELL_LIST;
-    let mut player = 0x0e20_0000;
+    const HELD: u32 = 0x64;
+    let mut player = e.mem.alloc(HELD + 4);
     for i in 0..n {
         let r = block(e, OBJECT_SIZE);
+        e.mem.set_u32(r + HELD, 0);
         e.mem.set_u32(r, vt);
         e.mem.set_u32(
             r + R_FLAGS,
@@ -1069,12 +1075,14 @@ const REF_SEEDS: &[u32] = &[
 fn unload_temp_data() {
     Diff::new(entry!(0x0055_08b0, cell_file::unload_temp_data(u32)))
         .file_case()
-        .goes_by_address(&[0x0084_9730, 0x0084_a700])
+        .goes_by_address(&[0x0084_9730, 0x0084_a700, 0x0096_04f0])
         .goes_by_address(&[0x0052_70b0, 0x0063_f7b0])
         .goes_by_address(&[0x0046_4f60, 0x0047_1c20])
         .goes_by_address(&[0x0096_04f0, 0x0040_1170])
         .inputs(&[Input::Of(REF_SEEDS)])
         .setup(|e, case| vec![ref_world(e, case.word(0))])
+        .goes_by_address(&[0x0046_23f0])
+        .goes_by_address(&[0x0090_5330])
         .run()
         .assert_same();
 }
@@ -1105,7 +1113,7 @@ fn the_reference_seeds_reach_every_branch() {
         C_POP,
         C_REMOVE_ITEM,
         C_LEAVE_PROCESS,
-        C_DROP_23,
+        DROP_23,
         C_COLLECT,
         C_SET_LAND,
         C_NAV_REMOVE,
@@ -1128,7 +1136,17 @@ fn the_reference_seeds_reach_every_branch() {
         e.call_log = Some(Vec::new());
         e.call(0x0055_08b0, &args![c]);
         for (n, k) in reached.iter_mut().zip(steps) {
-            *n += counts(&e, k);
+            *n += if k == DROP_23 {
+                u32::from(
+                    e.call_log
+                        .as_ref()
+                        .unwrap()
+                        .iter()
+                        .any(|call| call.0 == DROP_23),
+                )
+            } else {
+                counts(&e, k)
+            };
         }
         if navs != 0 {
             kept_nav += u32::from(e.mem.u32(navs + ARRAY_COUNT) > 0);

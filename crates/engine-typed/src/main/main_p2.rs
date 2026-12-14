@@ -2478,7 +2478,17 @@ pub fn main_init_start_cell(e: &mut Engine, cell_name: u32, position: u32) {
                 current = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, current));
             }
             if world_space != 0 {
-                cell = e.call(0x0058_5b30, &args![world_space, x, y]).u32();
+                cell = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0058_5b30,
+                    crate::cell_refs::reference_queries::tes_world_space_load_cell(
+                        e,
+                        crate::word_as(world_space),
+                        crate::word_as(x),
+                        crate::word_as(y)
+                    )
+                )
+                .addr();
                 if cell == 0 {
                     let handler = data_handler(e);
                     cell = e
@@ -3296,7 +3306,7 @@ fn draw_rest_in(
         if e.global::<u8>(0x011d_e9d1) != 0 {
             typed_call!(crate::game_update::FAMILY, 0x0043_d410, crate::game_update::frame::update_data_new(e, crate::word_as(temp), crate::word_as(0u32), 0u8, 0u8));
             typed_call!(crate::scene::FAMILY, 0x00a5_9c60, crate::scene::walk::update(e, crate::word_as(node), crate::word_as(temp)));
-            e.call(0x0054_6780, &args![node, 0u32]);
+            typed_call!(crate::cell_refs::FAMILY, 0x0054_6780, crate::cell_refs::reference_queries::tesobjectcell_invoke_node_set_flag_bits(e, crate::word_as(node), crate::word_as(0u32)));
             let owner = typed_call!(crate::ai::FAMILY, 0x0096_11e0, crate::ai::actor_frame::word_at_18(e, crate::word_as(root_child)));
             let position = typed_call!(crate::cell_refs::FAMILY, 0x0043_c490, crate::cell_refs::fields::modelloader_member_address_at_58(e, crate::word_as(owner))).addr();
             let words = [
@@ -3709,7 +3719,7 @@ fn rendered_menu_pass_in(e: &mut Engine, this: Ptr, interface_arg: u32) {
         let player_value = player(e);
         if u8::from(typed_call!(crate::ai::FAMILY, 0x0096_7ae0, crate::ai::playercharacter_p4::player_character_is_pipboy_active(e, crate::word_as(player_value)))) != 0 {
             typed_call!(crate::scene::FAMILY, 0x00a5_9c60, crate::scene::walk::update(e, crate::word_as(menu_screen), crate::word_as(point)));
-            e.call(0x0054_6780, &args![menu_screen, flag as u32]);
+            typed_call!(crate::cell_refs::FAMILY, 0x0054_6780, crate::cell_refs::reference_queries::tesobjectcell_invoke_node_set_flag_bits(e, crate::word_as(menu_screen), crate::word_as(flag as u32)));
             if scene_node != 0 {
                 let owner = typed_call!(crate::ai::FAMILY, 0x0096_11e0, crate::ai::actor_frame::word_at_18(e, crate::word_as(scene_node)));
                 if owner != 0 {
@@ -4272,7 +4282,15 @@ pub fn main_draw_world_mt_setup_1st_person(e: &mut Engine, this: Ptr) {
                 } else {
                     0
                 };
-                e.call(0x0054_6780, &args![node, 1u32]);
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0054_6780,
+                    crate::cell_refs::reference_queries::tesobjectcell_invoke_node_set_flag_bits(
+                        e,
+                        crate::word_as(node),
+                        crate::word_as(1u32)
+                    )
+                );
                 if pipboy_node != 0 {
                     let member = typed_call!(
                         crate::draw::FAMILY,
@@ -4756,7 +4774,19 @@ pub fn fn_00877a80(e: &mut Engine, this: Ptr, scrap_heap: u32) -> Ptr {
 pub fn fn_00877ac0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0108_2f04);
     e.with_stack(0x20, |e, task| {
-        while e.call(0x006e_c390, &args![this, task]).u32() & 0xff != 0 {}
+        while engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x006e_c390,
+            crate::ai::combat_behavior::bst_common_message_queue_actor_pathing_message_try_pop(
+                e,
+                crate::word_as(this),
+                crate::word_as(task)
+            )
+        ))
+        .u32()
+            & 0xff
+            != 0
+        {}
     });
     typed_call!(FAMILY, 0x0087_7b40, fn_00877b40(e, this));
 }

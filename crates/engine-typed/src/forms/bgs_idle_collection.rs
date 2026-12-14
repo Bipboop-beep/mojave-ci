@@ -30,8 +30,6 @@ const TYPE_BGS_IDLE_COLLECTION: u32 = 0x0118_69f8;
 /// `01186a18`).
 const CAST_SOURCE_TYPE: u32 = 0x0118_3028;
 const CAST_TARGET_TYPE: u32 = 0x0118_6a18;
-/// `005ff280`: whether an idle has an animation file.
-const CHECK_IDLE_FILE: u32 = 0x005f_f280;
 /// The forms' name slot (byte offset) and the warning printer (`005b5e40`).
 const NAME_SLOT: u32 = 0x130;
 const PRINT_WARNING: u32 = 0x005b_5e40;
@@ -262,7 +260,14 @@ pub fn init_item(e: &mut Engine, this: u32, owner: u32) {
                 crt::rtti::rt_dyn_cast(e, form, 0, CAST_SOURCE_TYPE, CAST_TARGET_TYPE, 0)
             );
             if idle != 0 {
-                if e.call(CHECK_IDLE_FILE, &args![idle]).bool() {
+                if engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x005f_f280,
+                    crate::forms::entry_conditions::tes_idle_form_check_idle_file(
+                        e,
+                        crate::word_as(idle)
+                    )
+                ) {
                     let slot = idle_slot(e, this, index);
                     e.mem.set_u32(slot, idle);
                 } else {

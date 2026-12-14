@@ -917,7 +917,15 @@ pub fn create_ragdoll_instance(
     if world_space != 0 && actor != e.mem.u32(PLAYER) {
         let area = typed_call!(FAMILY, 0x0087_eaa0, address_40(e, Ptr::new(world_space)));
         let controller = ragdoll(e, actor);
-        e.call(0x00c7_5ad0, &args![controller, area]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c7_5ad0,
+            crate::havok::world_shapes::bhkragdollcontroller_initialize_offset(
+                e,
+                crate::word_as(controller),
+                crate::word_as(area)
+            )
+        );
     }
     let controller = ragdoll(e, actor);
     typed_call!(
@@ -1022,7 +1030,16 @@ fn start_iks(e: &mut Engine, actor: u32, node: u32, frame: u32) {
             let factor = f64::from_bits(e.mem.u64(DEGREES_TO_RADIANS));
             let radians = x87_store32(x87_mul(degrees, factor));
             let controller = ragdoll(e, actor);
-            e.call(0x0060_7810, &args![controller, 1u32, radians]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0060_7810,
+                crate::forms::actor_forms::tesnpc_set_stride(
+                    e,
+                    crate::word_as(controller),
+                    crate::word_as(1u32),
+                    crate::word_as(radians)
+                )
+            );
             let controller = ragdoll(e, actor);
             typed_call!(crate::scripts::FAMILY, 0x005b_a4f0, crate::scripts::methods::tesscriptfunctions_set_offset_4(e, crate::word_as(controller), 1u8); words controller, 1u32);
             let controller = ragdoll(e, actor);
@@ -1211,7 +1228,14 @@ pub fn bip01_yaw_name(e: &mut Engine) -> u32 {
 // Typed from 0087e9b0
 /// A memory manager block released (`00553380`; `cdecl(block)`).
 pub fn free_block(e: &mut Engine, block: Ptr) {
-    e.call(0x0055_3380, &args![block]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_3380,
+        crate::cell_refs::reference_updates::tesobjectcell_invoke_memory_manager_get(
+            e,
+            crate::word_as(block)
+        )
+    );
 }
 
 // Typed from 0087e9d0
@@ -1289,7 +1313,14 @@ pub fn put_on_package(e: &mut Engine, this: Ptr, package: u32, leaving: u8, crea
         actor_frame::word_at_18(e, Ptr::new(package))
     ) == u32::MAX
     {
-        let target = e.call(0x0056_9b80, &args![actor]).u32();
+        let target = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_9b80,
+            crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link_c(
+                e,
+                crate::word_as(actor)
+            )
+        );
         typed_call!(
             forms::FAMILY,
             0x0067_77b0,
@@ -1445,7 +1476,14 @@ pub fn package_byte_be(e: &mut Engine, this: Ptr) -> u8 {
 /// `Actor::GetItemCountinContainer` (Xbox PDB; `thiscall(actor, item)`, `RET 4`): the count of
 /// `item` in the actor's inventory changes (`004bf220`, `004c8f30`), 0 without them.
 pub fn item_count_in_container(e: &mut Engine, this: Ptr, item: u32) -> u32 {
-    let changes = e.call(0x004b_f220, &args![this]).u32();
+    let changes = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_f220,
+        crate::forms::component_queries::inventory_changes_get_inventory_changes(
+            e,
+            crate::word_as(this)
+        )
+    );
     if changes == 0 {
         return 0;
     }
@@ -1524,7 +1562,11 @@ pub fn add_default_inventory(e: &mut Engine, this: Ptr) {
         extra_data::access::container_changes(e, list)
     );
     if changes != 0 {
-        e.call(0x004d_1960, &args![changes]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004d_1960,
+            crate::forms::inventory_stacks::collect_scripted_stacks(e, crate::word_as(changes))
+        );
     }
 }
 

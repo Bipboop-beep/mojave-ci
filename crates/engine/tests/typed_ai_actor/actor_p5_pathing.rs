@@ -144,8 +144,10 @@ fn world(e: &mut Engine, seed: u32) -> World {
 
 /// The thunks' typed calls, by address here (their translations, or the stand-ins): those to other
 /// thunks (the request's build, the stop clear, the wait for a path and the stop on the next
-/// update), to the `ActorMover` members and to the actor's byte +0x9b setter (`008ad8f0`).
+/// update), to the `ActorMover` members, to the actor's byte +0x9b setter (`008ad8f0`) and to the
+/// path manager's request clear (`006ebd10`).
 const BY_ADDRESS: &[u32] = &[
+    0x006e_bd10,
     0x0046_0140,
     0x0068_38b0,
     0x0040_1170,
@@ -323,6 +325,7 @@ fn actor_p5_pathing_requests_and_their_places() {
         |w, case| vec![w.actor, 0x600, 2, case.word(1), case.word(2), 6],
         false,
     )
+    .goes_by_address(&[0x0057_5d70])
     .run()
     .assert_same();
     Diff::new(entry!(

@@ -328,6 +328,7 @@ fn actor_p5_factions_crimes_sums_and_rank() {
         actor_factions::set_factions_that_care_about_crime(Ptr<_>, Ptr<_>, Ptr<_>) -> u8
     ))
     .on_world(&[], |w, _| vec![w.a, w.b, w.out])
+    .goes_by_address(&[0x0043_7010, 0x0043_7080])
     .run()
     .assert_same();
     Diff::new(entry!(

@@ -43,7 +43,6 @@ image! {
 const VTABLE: u32 = 0x0109_832c;
 /// The class's size, in the allocator's calls.
 const OBJECT_SIZE: u32 = 0x14;
-const CHAR_FREE: u32 = 0x00aa_10f0;
 /// `NiObject`'s constructor (`00a5d3a0`) and destructor body (`00a5d3d0`), `thiscall` without
 /// stack words; `NiObject::IsEqual` (`00a5d470`; a bool), the base `SaveBinary` (`00a89af0`)
 /// and `NiObject::LoadBinary` (`00a5d610`), `thiscall` with one word.
@@ -181,7 +180,11 @@ pub fn scalar_deleting_destructor(
 ) -> Ptr<NiStringPalette> {
     let buffer = e.get(this, NiStringPalette::m_pcBuffer);
     e.set(this, NiStringPalette::m_vtable, VTABLE);
-    e.call(CHAR_FREE, &args![buffer]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(buffer))
+    );
     e.call(OBJECT_DESTRUCT, &args![this]);
     if flags & 1 != 0 {
         engine_core::typed_call!(

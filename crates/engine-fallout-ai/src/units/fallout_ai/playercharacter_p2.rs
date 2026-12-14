@@ -2757,7 +2757,7 @@ pub fn player_character_update_first_person_zoom(e: &mut Engine, this: Ptr<Playe
         && pointer_target(e, player + 0x694) != 0
         && e.mem.u8(player + 0x64a) == 0
     {
-        fn_00951a10(e, this, 1);
+        e.inline_helper().call(0x0095_1a10, &args![this, 1u8]);
     }
 }
 
@@ -3993,7 +3993,10 @@ pub fn fn_009527b0(e: &mut Engine, this: Ptr<PlayerCharacter>, list: u32) {
         }
         let item_slot = list_item_slot(e, node);
         let item = e.mem.u32(item_slot);
-        if fn_00952830(e, this, item, 0, 1) {
+        if e.inline_helper()
+            .call(0x0095_2830, &engine_core::args![this, item, 0, 1])
+            .bool()
+        {
             added = true;
         }
         node = list_next(e, node);
@@ -4733,7 +4736,7 @@ fn focus_turn(
     let looking = e.call(0x0093_1d70, &args![player]).f64();
     e.set_global(FOCUS_SAVED_LOOKING, looking as f32);
     e.call(0x0095_0110, &args![this, 1u32]);
-    player_character_update_first_person_zoom(e, this);
+    e.inline_helper().call(0x0095_0290, &args![this]);
     e.call(0x0095_03d0, &args![this]);
     let camera = e.mem.u32(player + 0x190);
     e.call(0x009e_a3b0, &args![camera, 0x3fu32]);
@@ -7922,10 +7925,10 @@ pub fn fn_0095c730(e: &mut Engine, this: Ptr<PlayerCharacter>, buffer: u32) {
     e.mem.set_u8(player + 0x64c, third_person);
     if e.call(0x0095_0bb0, &args![this, 1u32]).u32() != 0 {
         if e.mem.u8(player + 0x64d) != 0 {
-            player_character_force_temp_3rd_person(e, this, 1);
+            e.inline_helper().call(0x0095_0340, &args![this, 1u8]);
         }
         let hide = u8::from(e.mem.u8(player + 0x64a) == 0);
-        fn_00951a10(e, this, hide);
+        e.inline_helper().call(0x0095_1a10, &args![this, hide]);
     }
     if e.global::<f32>(INVENTORY_ALPHA) < 1.0 {
         e.set_global(INVENTORY_ALPHA, 1.0f32);

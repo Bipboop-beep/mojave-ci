@@ -165,7 +165,6 @@ const SCRIPT_COMMANDS: u32 = 0x0119_0910;
 const CONSOLE_END_OPCODE: u32 = 0x0119_08f0;
 
 /// `BSStringT<char>`: constructor, destructor, `Set(text, length)` and the C-string assign.
-const LIST_ADD_TAIL: u32 = 0x0090_5820;
 /// The addresses of a compile data's lists: variables (+0x3C), referenced objects (+0x44) and
 /// lines (+0x50).
 const VARIABLE_LIST_OF: u32 = 0x005a_8080;
@@ -1134,7 +1133,15 @@ pub fn script_compiler_get_next_expression(
                 crate::forms::fields::tesrace_member_address_at_50(e, crate::word_as(data))
             )
             .addr();
-            e.call(LIST_ADD_TAIL, &args![lines, slot]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5820,
+                crate::ai::actor_state::highprocess_update_operator_new(
+                    e,
+                    crate::word_as(lines),
+                    crate::word_as(slot)
+                )
+            );
         });
         word_at(e, line, 0x410)
     })
@@ -1646,7 +1653,15 @@ pub fn script_compile_data_get_referenced_object(
                 crate::word_as(this)
             )
         );
-        e.call(LIST_ADD_TAIL, &args![list, slot]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5820,
+            crate::ai::actor_state::highprocess_update_operator_new(
+                e,
+                crate::word_as(list),
+                crate::word_as(slot)
+            )
+        );
     });
     let count = word_at(e, base, 0x2c);
     e.mem.set_u32(word.wrapping_add(0x200), count);
@@ -2369,7 +2384,15 @@ pub fn script_compiler_compile_line(
                     0x005a_8080,
                     crate::multibound::getters::address_3c(e, crate::word_as(data))
                 );
-                e.call(LIST_ADD_TAIL, &args![list, variable_at]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0090_5820,
+                    crate::ai::actor_state::highprocess_update_operator_new(
+                        e,
+                        crate::word_as(list),
+                        crate::word_as(variable_at)
+                    )
+                );
                 if word_at(e, line, 0x410) == 0x1f {
                     let variable = e.mem.u32(variable_at);
                     let id = e.mem.u32(variable);

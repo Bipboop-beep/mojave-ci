@@ -15,10 +15,6 @@ use engine_core::{args, typed_call, Engine};
 
 use super::FAMILY;
 
-/// The sound level of a sound property object: the unnamed getter at `00577bf0` that
-/// `00624050` calls on the member.
-const PROPERTY_SOUND_LEVEL: u32 = 0x0057_7bf0;
-
 /// `hkpContactListener`'s vtable (its RTTI name).
 const CONTACT_LISTENER_VTABLE: u32 = 0x0104_dd7c;
 /// Settings: `fMinSoundVel:Audio` (read through `00450410`) and
@@ -751,7 +747,14 @@ pub fn contact_point_added(e: &mut Engine, this: Ptr, event: Ptr) {
 
 // Typed from 00624050
 pub fn impact_sound_level(e: &mut Engine, this: Ptr) -> f32 {
-    e.call(PROPERTY_SOUND_LEVEL, &args![this.byte_add(4)]).f32()
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_7bf0,
+        crate::cell_refs::reference_updates::hk_u_float8_get_ufloat8_table(
+            e,
+            crate::word_as(this.byte_add(4))
+        )
+    )
 }
 
 // Typed from 006240f0

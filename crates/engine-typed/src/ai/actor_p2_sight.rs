@@ -76,12 +76,11 @@ const RAY_LAYER: u32 = 0x25;
 /// The actor's process (+0x68) and actor value owner (+0xa4).
 const VALUE_OWNER: u32 = 0xa4;
 
-/// The callees by address: the actor value's flag test, the weapon reach formula, the reference's
-/// distance and scale, the pick data's construction and setters, the ray query's construction and
-/// destruction, the filter word's parts, the vector copy and the box's start, the vector from a
-/// float, the cell world's lock, its counted object's word, the pick's entries' release,
-/// `TES::Pick`, the pick's blocked byte and hit point, and the angle helpers.
-const CALC_WEAPON_REACH: u32 = 0x0064_63e0;
+/// The callees by address: the actor value's flag test, the reference's distance and scale, the
+/// pick data's construction and setters, the ray query's construction and destruction, the filter
+/// word's parts, the vector copy and the box's start, the vector from a float, the cell world's
+/// lock, its counted object's word, the pick's entries' release, `TES::Pick`, the pick's blocked
+/// byte and hit point, and the angle helpers.
 const DISTANCE_FROM_REFERENCE: u32 = 0x0057_23b0;
 const PICK_CONSTRUCT: u32 = 0x004a_3c20;
 const PICK_SET_START: u32 = 0x004a_3da0;
@@ -90,7 +89,6 @@ const PICK_BLOCKED: u32 = 0x0063_2ce0;
 const QUERY_CONSTRUCT: u32 = 0x0062_a190;
 const BOX_START: u32 = 0x0062_8950;
 const WORLD_LOCK: u32 = 0x0062_19c0;
-const ANGLE_DIFFERENCE: u32 = 0x004b_15e0;
 
 /// A double constant of the exe (a memory operand of an x87 instruction).
 fn double_at(e: &Engine, at: u32) -> f64 {
@@ -165,7 +163,11 @@ pub fn weapon_reach(e: &mut Engine, _this: Ptr) -> f32 {
         game_update::readers::setting_float(e, WEAPON_REACH_SETTING)
     );
     let reach = pushed(e.mem.u32(value));
-    e.call(CALC_WEAPON_REACH, &args![reach]).f32()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_63e0,
+        crate::forms::entry_conditions::combat_formulas_calc_weapon_reach(e, crate::word_as(reach))
+    )
 }
 
 /// The view cone in radians as the exe stores it: the setting's degrees (`00403e20`) times
@@ -867,8 +869,16 @@ pub fn is_point_in_view_cone(e: &mut Engine, this: Ptr, point: Ptr, cone: f32) -
         );
         let angle = x87_store32(typed_call!(crate::forms::FAMILY, 0x004b_13c0, crate::forms::operations::get_z_angle_from_vector(e, crate::word_as(direction)); registers direction).f64());
         let heading = x87_store32(e.vcall(actor, 0x2bc, &args![0u32]).f64());
-        let words = args![heading, x87_quiet_bits(angle), direction + 0x10];
-        let difference = x87_store32(e.call(ANGLE_DIFFERENCE, &words).f64());
+        let difference = x87_store32(f64::from(typed_call!(
+            crate::forms::FAMILY,
+            0x004b_15e0,
+            crate::forms::component_queries::globalfunc_get_half_turn(
+                e,
+                crate::word_as(heading),
+                crate::word_as(x87_quiet_bits(angle)),
+                crate::word_as(direction + 0x10)
+            )
+        )));
         let magnitude = typed_call!(
             pathing::FAMILY,
             0x0040_8840,

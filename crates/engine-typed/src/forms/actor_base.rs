@@ -115,7 +115,6 @@ const EMPTY_STRING: u32 = 0x0101_1584;
 const NAME_BUFFER_SIZE: u32 = 0x104;
 /// The components' save functions the actor base's call by address.
 const SPELLS_SAVE_TO_BUFFER: u32 = 0x0048_e040;
-const SPELLS_LOAD_FROM_BUFFER: u32 = 0x0048_e140;
 const SPELLS_SAVE_SIZE: u32 = 0x0048_d8f0;
 const SPELLS_SAVE_GAME: u32 = 0x0048_da20;
 const SPELLS_LOAD_GAME: u32 = 0x0048_dca0;
@@ -125,7 +124,6 @@ const TYPE_TES_OBJECT_WEAP: u32 = 0x0118_3998;
 const TYPE_TES_OBJECT_CLOT: u32 = 0x0118_6fcc;
 const TYPE_TES_OBJECT_ARMO: u32 = 0x0118_3a34;
 const CALC_WEAPON_DAMAGE: u32 = 0x0064_4ce0;
-const CLOTHING_RATING: u32 = 0x0064_7cf0;
 const CALC_ARMOR_RATING: u32 = 0x0064_6360;
 const KEY_DESIRABILITY: u32 = 0x0101_6410;
 /// The value the global picks over the default for the player (`005f0f80`).
@@ -617,7 +615,11 @@ pub fn get_desirability(e: &mut Engine, this: u32, form: u32) -> f32 {
             let clothing = cast_form(e, form, TYPE_TES_OBJECT_CLOT);
             if clothing != 0 {
                 let value = e.mem.u32(at(clothing, 0x5c));
-                return stored(e.call(CLOTHING_RATING, &args![value]).f64());
+                return stored(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0064_7cf0,
+                    crate::forms::entry_conditions::object_get(e, crate::word_as(value))
+                ));
             }
         }
         0x18 => {
@@ -1103,9 +1105,14 @@ pub fn load_from_buffer(e: &mut Engine, this: u32, buffer: u32) {
         0x0047_ea70,
         actor_data_factions::load_from_buffer(e, at(this, ACTOR_BASE_DATA), buffer)
     );
-    e.call(
-        SPELLS_LOAD_FROM_BUFFER,
-        &args![at(this, SPELL_LIST), buffer],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_e140,
+        crate::forms::inventory_updates::tes_spell_list_load_game_ov2(
+            e,
+            crate::word_as(at(this, SPELL_LIST)),
+            crate::word_as(buffer)
+        )
     );
     typed_call!(
         FAMILY,

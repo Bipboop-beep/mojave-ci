@@ -337,7 +337,10 @@ pub fn hkp_packfile_data_get_contents_pointer(
     }
     if !e.call(0x00e0_5240, &engine_core::args![this]).bool() && source != 0 {
         let mut failed = false;
-        let mut index = fn_00e05950(e, Ptr::new(base + 0x10));
+        let mut index = e
+            .inline_helper()
+            .call(0x00e0_5950, &args![Ptr::<()>::new(base + 0x10)])
+            .i32();
         if index <= e.mem.i32(base + 0x18) {
             loop {
                 let entries = e.mem.u32(base + 0x10);

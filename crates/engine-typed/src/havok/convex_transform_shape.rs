@@ -29,7 +29,6 @@ use super::FAMILY;
 
 const POOL: u32 = 0x011f_6238;
 const POOL_ALLOCATE: u32 = 0x00aa_3e40;
-const SHAPE_CAN_SHARE: u32 = 0x00c8_4ec0;
 /// `NiStream` methods (`this` is the stream): `00a645b0` (unnamed, no arguments) and
 /// `GetObjectFromLinkID` (`00a63430`).
 const STREAM_UNNAMED_READ: u32 = 0x00a6_45b0;
@@ -39,7 +38,6 @@ const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
 const MATRIX_TO_ROTATION: u32 = 0x0062_4b10;
 /// The Havok transform shape constructor `(child, transform, 1)` (`00d5d7a0`) and
 /// `hkReferencedObject::removeReference` (`00c905b0`).
-const HK_TRANSFORM_CONSTRUCT: u32 = 0x00d5_d7a0;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const FIXED_STRING_CREATE: u32 = 0x00a5_b690;
 const SET_NAME: u32 = 0x00a5_b950;
@@ -396,7 +394,16 @@ pub fn bhk_convex_transform_shape_register_streamables(
 /// and the child's Havok object exists, that object's virtual slot `0xD0` with `other`
 /// decides.
 pub fn bhk_convex_transform_shape_can_share(e: &mut Engine, this: Ptr, other: u32) -> u8 {
-    if e.call(SHAPE_CAN_SHARE, &args![this, other]).u8() == 0 {
+    if u8::from(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_4ec0,
+        crate::havok::world_shapes::bhk_shape_can_share(
+            e,
+            crate::word_as(this),
+            crate::word_as(other)
+        )
+    )) == 0
+    {
         return 0;
     }
     let child = child_object(e, this);
@@ -484,12 +491,18 @@ pub fn bhk_convex_transform_shape_init(e: &mut Engine, this: Ptr, cinfo: u32) {
     let old = enter_scope(e);
     let block = allocate_havok(e, 0x60);
     let child = e.mem.u32(cinfo + 8);
-    let shape = e
-        .call(
-            HK_TRANSFORM_CONSTRUCT,
-            &args![block, child, cinfo + 0x10, 1u32],
+    let shape = typed_call!(
+        FAMILY,
+        0x00d5_d7a0,
+        super::geometry_vectors::hkp_convex_transform_shape_constructor(
+            e,
+            crate::word_as(block),
+            crate::word_as(child),
+            crate::word_as(cinfo + 0x10),
+            1
         )
-        .u32();
+    )
+    .addr();
     e.vcall(this.addr(), 0x8c, &args![shape]);
     e.call(REMOVE_REFERENCE, &args![shape]);
     e.vcall(this.addr(), 0xbc, &args![cinfo]);

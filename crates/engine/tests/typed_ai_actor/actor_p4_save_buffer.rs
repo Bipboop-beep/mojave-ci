@@ -535,6 +535,7 @@ impl OnWorld for Diff {
 #[test]
 fn actor_p4_save_buffer_save_and_load() {
     Diff::new(entry!(0x008a_af40, actor_save_buffer::save_game(Ptr, u32)))
+        .goes_by_address(&[0x004b_f220])
         .on_world(&[13, 22], |_, w| vec![w.actor, w.buffer])
         .run()
         .assert_same();
@@ -542,7 +543,10 @@ fn actor_p4_save_buffer_save_and_load() {
         0x008a_b3a0,
         actor_save_buffer::load_game_buffer(Ptr, u32)
     ))
+    .goes_by_address(&[0x004b_f220])
     .on_world(&[2, 3, 4, 6, 8, 13, 17, 27], |_, w| vec![w.actor, w.buffer])
+    .goes_by_address(&[0x004c_8c10])
+    .goes_by_address(&[0x0066_e920])
     .run()
     .assert_same();
 }
@@ -608,6 +612,7 @@ fn actor_p4_save_buffer_package_and_factions() {
         actor_save_buffer::is_in_combatant_faction(Ptr) -> bool
     ))
     .on_world(&[2, 7, 19, 26], |_, w| vec![w.actor])
+    .goes_by_address(&[0x0043_7080])
     .run()
     .assert_same();
 }

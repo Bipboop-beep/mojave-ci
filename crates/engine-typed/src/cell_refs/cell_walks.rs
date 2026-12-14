@@ -74,14 +74,9 @@ const COC_MARKER_24C: u32 = 0x011c_a24c;
 const COC_MARKER_244: u32 = 0x011c_a244;
 const COC_MARKER_248: u32 = 0x011c_a248;
 const FORM_TYPE_COC_FALLBACK: u8 = 0x20;
-/// A reference's teleport data (`thiscall(reference)`) and the teleport's position, world space and
-/// cell.
-const REFERENCE_TELEPORT_DATA: u32 = 0x0056_8e50;
 const TELEPORT_POSITION: u32 = 0x0071_7e50;
-const TELEPORT_WORLD_SPACE: u32 = 0x0043_a320;
 /// The cell's land, the land's height at a point (`thiscall(land, point, out)`) and the cell's
 /// water height (`ST0`).
-const CELL_WATER_HEIGHT: u32 = 0x0054_71e0;
 /// A point's z, and a vector's size.
 const POINT_Z: u32 = 8;
 const VECTOR_SIZE: u32 = 12;
@@ -102,7 +97,6 @@ const WALK_BEST_POSITION: u32 = 0x011c_a1ec;
 const WALK_BEST_ROOM: u32 = 0x0118_b6f4;
 const ORIGIN: u32 = 0x011f_426c;
 const LIST_ADD: u32 = 0x0055_97d0;
-const LIST_CLEAR: u32 = 0x0055_9c30;
 /// The world space's own walk (`thiscall(world, point_a, limit_a, point_b, limit_b, callback,
 /// context)`).
 /// Doors: their base form type, the excluded door form (a global), the array append
@@ -113,7 +107,6 @@ const EXCLUDED_DOOR: u32 = 0x011c_a258;
 const ARRAY_APPEND: u32 = 0x007c_b2e0;
 const LIST_INSERT_FRONT: u32 = 0x005a_e3d0;
 const GAME_TIME: u32 = 0x011d_e7b8;
-const CELL_SET_DETACH_TIME: u32 = 0x0054_6b10;
 const DETACHED_FOREVER: u32 = u32::MAX;
 const SET_LOCATION: u32 = 0x0057_5830;
 const DATA_HANDLER_POINTER: u32 = 0x011c_3f2c;
@@ -148,7 +141,6 @@ const TAKE_ITEM: u32 = 0x0057_4b30;
 /// The scene node walk: the reference's actor part (+0xac), its two byte tests, the child's flag
 /// test and the collision's synchronise (`cdecl(child, 2)`).
 const ACTOR_PART: u32 = 0xac;
-const SYNCHRONIZE: u32 = 0x00c6_c3d0;
 const SYNCHRONIZE_MODE: u32 = 2;
 
 /// The list's end (`008256d0`: both of the node's words 0).
@@ -378,12 +370,26 @@ pub fn determine_coc_placement(e: &mut Engine, this: u32, out_position: u32, out
 /// The position a door leads on to, written to `out` when the teleport's target has teleport data
 /// and the position is usable in the cell; whether it was.
 fn teleport_position(e: &mut Engine, cell: u32, item: u32, out: u32) -> bool {
-    let teleport = e.call(REFERENCE_TELEPORT_DATA, &args![item]).u32();
+    let teleport = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_8e50,
+        crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+            e,
+            crate::word_as(item)
+        )
+    );
     if teleport == 0 || first_word(e, teleport) == 0 {
         return false;
     }
     let target = first_word(e, teleport);
-    let data = e.call(REFERENCE_TELEPORT_DATA, &args![target]).u32();
+    let data = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_8e50,
+        crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+            e,
+            crate::word_as(target)
+        )
+    );
     if data == 0 {
         return false;
     }
@@ -412,7 +418,7 @@ fn raise_to_ground(e: &mut Engine, cell: u32, land: u32, out: u32) {
                 crate::word_as(height)
             )
         ));
-        let water = f32::from_bits(x87_store32(e.call(CELL_WATER_HEIGHT, &args![cell]).f64()));
+        let water = f32::from_bits(x87_store32(typed_call!(crate::cell_refs::FAMILY, 0x0054_71e0, crate::cell_refs::reference_updates::tes_object_cell_get_water_height(e, crate::word_as(cell)); registers cell).f64()));
         if e.mem.f32(height.addr()) < water {
             e.mem.set_f32(height.addr(), water);
         }
@@ -524,7 +530,14 @@ pub fn references_in_range_through_doors(
         });
     }
     if e.global::<u32>(WALK_DEPTH) == 0 {
-        e.call(LIST_CLEAR, &args![WALK_VISITED]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_9c30,
+            crate::cell_refs::reference_updates::remove_all_update_m_ui_count(
+                e,
+                crate::word_as(WALK_VISITED)
+            )
+        );
         let world = e.global::<u32>(WALK_BEST_WORLD);
         if !found && world != 0 {
             let room = pushed(e.global::<f32>(WALK_BEST_ROOM));
@@ -560,11 +573,25 @@ fn note_door(e: &mut Engine, item: u32, ranges: Ranges, doors: u32) {
     {
         return;
     }
-    let teleport = e.call(REFERENCE_TELEPORT_DATA, &args![item]).u32();
+    let teleport = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_8e50,
+        crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+            e,
+            crate::word_as(item)
+        )
+    );
     if teleport == 0 {
         return;
     }
-    let world = e.call(TELEPORT_WORLD_SPACE, &args![teleport]).u32();
+    let world = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_a320,
+        crate::cell_refs::reference_updates::door_teleport_data_get_teleport_world_space(
+            e,
+            crate::word_as(teleport)
+        )
+    );
     let mut target = typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_a2b0,
@@ -602,7 +629,14 @@ fn note_door(e: &mut Engine, item: u32, ranges: Ranges, doors: u32) {
 /// The walk on from a door's target with the room the door has left; its answer.
 fn walk_through(e: &mut Engine, door: u32, ranges: Ranges, callback: u32, context: u32) -> bool {
     let room = room_left(e, door, ranges);
-    let teleport = e.call(REFERENCE_TELEPORT_DATA, &args![door]).u32();
+    let teleport = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_8e50,
+        crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+            e,
+            crate::word_as(door)
+        )
+    );
     let at = e.call(TELEPORT_POSITION, &args![teleport]).u32();
     let target = typed_call!(
         crate::cell_refs::FAMILY,
@@ -706,7 +740,14 @@ pub fn door_references(e: &mut Engine, this: u32, list: u32) {
         let item = node_item(e, cursor);
         if item != 0
             && is_listed_door(e, item)
-            && e.call(REFERENCE_TELEPORT_DATA, &args![item]).u32() != 0
+            && engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_8e50,
+                crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                    e,
+                    crate::word_as(item)
+                )
+            ) != 0
         {
             add_by_address(e, ARRAY_APPEND, list, item);
         }
@@ -737,7 +778,16 @@ pub fn door_references_near(e: &mut Engine, this: u32, point: u32, radius: f32, 
             )
         {
             let base = base_form(e, item);
-            if is_door(e, base) && e.call(REFERENCE_TELEPORT_DATA, &args![item]).u32() != 0 {
+            if is_door(e, base)
+                && engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0056_8e50,
+                    crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                        e,
+                        crate::word_as(item)
+                    )
+                ) != 0
+            {
                 let at = position(e, item);
                 e.with_stack(VECTOR_SIZE, |e, offset| {
                     typed_call!(
@@ -781,7 +831,14 @@ pub fn usable_door_references(e: &mut Engine, this: u32, list: u32) {
         let item = node_item(e, cursor);
         if item != 0 && is_listed_door(e, item) {
             let base = base_form(e, item);
-            if e.call(REFERENCE_TELEPORT_DATA, &args![item]).u32() != 0
+            if engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_8e50,
+                crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                    e,
+                    crate::word_as(item)
+                )
+            ) != 0
                 || typed_call!(
                     crate::forms::FAMILY,
                     0x0051_94d0,
@@ -1156,7 +1213,16 @@ pub fn reattach_references(e: &mut Engine, this: u32) -> u8 {
         }
     }
     lock_leave(e, this);
-    e.call(CELL_SET_DETACH_TIME, &args![this, 0u32, 0u32]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_6b10,
+        crate::cell_refs::reference_queries::tes_object_cell_set_detach_time(
+            e,
+            crate::word_as(this),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
+    );
     detach.answer
 }
 
@@ -1467,5 +1533,13 @@ fn sync_child(e: &mut Engine, child: u32) {
     {
         return;
     }
-    e.call(SYNCHRONIZE, &args![child, SYNCHRONIZE_MODE]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_c3d0,
+        crate::havok::world_shapes::bhk_ni_collision_object_synchronize(
+            e,
+            crate::word_as(child),
+            crate::word_as(SYNCHRONIZE_MODE)
+        )
+    );
 }

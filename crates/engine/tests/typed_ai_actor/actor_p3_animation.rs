@@ -19,6 +19,7 @@ fn actor_p3_attacks() {
         0x0089_35f0,
         actor_p3::actor_queue_attack(Ptr<Actor>, u32) -> bool
     ))
+    .goes_by_address(&[0x0047_4a40])
     .in_world(0x0089_35f0, &[Arg::This, Arg::Word])
     .run()
     .assert_same();
@@ -26,6 +27,7 @@ fn actor_p3_attacks() {
         0x0089_3a40,
         actor_p3::actor_start_attack(Ptr<Actor>, u32) -> bool
     ))
+    .goes_by_address(&[0x0047_4a40])
     .in_world(0x0089_3a40, &[Arg::This, Arg::Word])
     .run()
     .assert_same();
@@ -36,6 +38,7 @@ fn actor_p3_attacks() {
         0x0089_3a40,
         actor_p3::actor_start_attack(Ptr<Actor>, u32) -> bool
     ))
+    .goes_by_address(&[0x0047_4a40])
     .family(&engine_typed::ai::AI)
     .goes_by_address(GOES_BY_ADDRESS)
     .inputs(&[Input::Of(&[0x30])])
@@ -68,15 +71,18 @@ fn actor_p3_attacks() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0089_4940, actor_p3::fn_00894940(Ptr<Actor>)))
+        .goes_by_address(&[0x0047_4a40])
         .in_world(0x0089_4940, &[Arg::This])
         .run()
         .assert_same();
     Diff::new(entry!(0x0089_4d90, actor_p3::fn_00894d90(Ptr<Actor>, u32)))
+        .goes_by_address(&[0x0047_4a40])
         .in_world(0x0089_4d90, &[Arg::This, Arg::Word])
         .control_words(&[MAIN_THREAD])
         .run()
         .assert_same();
     Diff::new(entry!(0x0089_4e90, actor_p3::fn_00894e90(Ptr<Actor>)))
+        .goes_by_address(&[0x0047_4a40])
         .in_world(0x0089_4e90, &[Arg::This])
         .control_words(&[MAIN_THREAD])
         .run()
@@ -85,6 +91,7 @@ fn actor_p3_attacks() {
         0x0089_4f90,
         actor_p3::fn_00894f90(Ptr<Actor>, u8) -> u32
     ))
+    .goes_by_address(&[0x0047_4a40])
     .in_world(0x0089_4f90, &[Arg::This, Arg::Byte])
     .run()
     .assert_same();
@@ -265,6 +272,7 @@ fn actor_p3_process_flags() {
         actor_p3::fn_008990f0(Ptr<Actor>) -> u32
     ))
     .in_world(0x0089_90f0, &[Arg::This])
+    .goes_by_address(&[0x0064_63e0])
     .run()
     .assert_same();
 }

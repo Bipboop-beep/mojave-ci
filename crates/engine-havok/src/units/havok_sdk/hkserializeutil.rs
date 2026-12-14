@@ -401,7 +401,7 @@ pub fn load_packfile(
                 e.mem.set_u32(buffer, 0);
                 e.mem.set_u32(buffer + 4, 0);
                 e.mem.set_u32(buffer + 8, 0x8000_0000);
-                load_stream_into_buffer(e, stream, buffer);
+                e.inline_helper().call(0x00d4_8680, &args![stream, buffer]);
                 let data = e.mem.u32(buffer);
                 let size = e.mem.u32(buffer + 4);
                 let resource = e
@@ -647,7 +647,14 @@ pub fn load_binary_tagfile_into_world(
     });
     if error_details != 0 {
         let patch_manager = e.mem.u32(PATCH_MANAGER_SINGLETON);
-        if check_tagfile_world(e, world, error_details, patch_manager, class_registry) == 0 {
+        if e.inline_helper()
+            .call(
+                0x00d4_8950,
+                &args![world, error_details, patch_manager, class_registry],
+            )
+            .u32()
+            == 0
+        {
             return 1;
         }
     }
@@ -797,8 +804,13 @@ fn load_in_frame(
         }
         if format == FORMAT_BINARY_TAGFILE as i32 {
             e.call(DICT_CONSTRUCTOR, &args![world]);
-            let failed =
-                load_binary_tagfile_into_world(e, world, error_details, class_registry, stream);
+            let failed = e
+                .inline_helper()
+                .call(
+                    0x00d4_8a90,
+                    &args![world, error_details, class_registry, stream],
+                )
+                .u32();
             if failed != 0 {
                 e.call(DICT_DESTRUCTOR, &args![world]);
                 e.call(STRING_PTR_DESTRUCTOR, &args![info + 4]);
@@ -983,8 +995,13 @@ fn load_on_heap_in_frame(
         FORMAT_XML_PACKFILE => {}
         FORMAT_BINARY_TAGFILE => {
             e.call(DICT_CONSTRUCTOR, &args![world]);
-            let failed =
-                load_binary_tagfile_into_world(e, world, error_details, class_registry, stream);
+            let failed = e
+                .inline_helper()
+                .call(
+                    0x00d4_8a90,
+                    &args![world, error_details, class_registry, stream],
+                )
+                .u32();
             if failed != 0 {
                 e.call(DICT_DESTRUCTOR, &args![world]);
                 e.call(STRING_PTR_DESTRUCTOR, &args![info + 4]);
@@ -1158,7 +1175,7 @@ pub fn hk_serialize_util_detect_format_ov2(e: &mut Engine, out: u32, stream: u32
     e.with_stack(0x10, |e, frame| {
         let info = frame.addr() + 4;
         e.call(STRING_PTR_CONSTRUCTOR, &args![info + 4]);
-        hk_serialize_util_detect_format(e, stream, info);
+        e.inline_helper().call(0x00d4_8af0, &args![stream, info]);
         let format = e.mem.u32(info);
         e.mem.set_u32(out, format);
         e.call(STRING_PTR_DESTRUCTOR, &args![info + 4]);

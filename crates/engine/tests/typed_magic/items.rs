@@ -509,6 +509,7 @@ fn magic_alchemy_item_init_item() {
         vec![object]
     })
     .goes_by_address(&[0x0047_8be0])
+    .goes_by_address(&[0x0048_cd90])
     .run()
     .assert_same();
 }
@@ -534,6 +535,7 @@ fn magic_alchemy_item_load_chunk() {
         vec![object + 0x30, file, c.word(0)]
     })
     .goes_by_address(&[0x0047_2890, 0x0047_81e0])
+    .goes_by_address(&[0x0048_cd90])
     .run()
     .assert_same();
 }
@@ -656,7 +658,7 @@ fn magic_alchemy_item_cost() {
     // the effect list's shapes.
     Diff::new(entry!(0x0040_3660, alchemy_item::cost(u32, u32) -> f64))
         .items()
-        .goes_by_address(&[super::SETTING_FLAG])
+        .goes_by_address(&[super::SETTING_FLAG, 0x0040_4040])
         .inputs(&[
             Input::Of(&[1, 0, 2, 3]),
             Input::Of(&[0, 0xffff_fff9, 0x7fff_ffff, 0x8000_0000, 0x0100_0001]),
@@ -755,6 +757,7 @@ fn magic_ingredient_item_init_item() {
             vec![object]
         })
         .goes_by_address(&[0x0047_8be0])
+        .goes_by_address(&[0x0048_cd90])
         .run()
         .assert_same();
 }

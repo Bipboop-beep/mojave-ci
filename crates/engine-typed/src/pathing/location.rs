@@ -14,12 +14,9 @@ use engine_core::{args, typed_call, Engine};
 const INTERIOR_CELL: u32 = 0x006b_77b0;
 /// `TESObjectREFR` helpers: the parent cell (`008d6f30`) and `GetWorldSpace` (`00575d70`).
 const REFERENCE_CELL: u32 = 0x008d_6f30;
-const REFERENCE_WORLD_SPACE: u32 = 0x0057_5d70;
 /// `TES` helpers: `005f36f0` returns the interior cell, `004fd3e0` is `TES::GetWorldSpace`.
 const TES_INTERIOR_CELL: u32 = 0x005f_36f0;
 const TES_WORLD_SPACE: u32 = 0x004f_d3e0;
-/// `BGSWorldLocation::GetCellOrWorld(&cell, &worldspace)`.
-const WORLD_LOCATION_CELL_OR_WORLD: u32 = 0x0052_7990;
 /// `TESWorldSpace::GetKeyForWorldCoord(position)` (cdecl) and `GetCellFromWorldCoord(position)`.
 const WORLD_SPACE_KEY_FOR_COORD: u32 = 0x0058_7440;
 const WORLD_SPACE_CELL_FROM_COORD: u32 = 0x0058_7550;
@@ -505,7 +502,14 @@ pub fn new_from_reference(
 ) -> Ptr<PathingLocation> {
     construct_base(e, this);
     let mut cell = e.call(REFERENCE_CELL, &args![reference]).u32();
-    let mut world_space = e.call(REFERENCE_WORLD_SPACE, &args![reference]).u32();
+    let mut world_space = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d70,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(reference)
+        )
+    );
     if cell == 0 && world_space == 0 && reference.addr() == e.global::<u32>(PLAYER_CHARACTER) {
         let tes: u32 = e.global(TES_SINGLETON);
         cell = e.call(TES_INTERIOR_CELL, &args![tes]).u32();
@@ -528,7 +532,14 @@ pub fn new_at_reference(
     reference: Ptr,
 ) -> Ptr<PathingLocation> {
     construct_base(e, this);
-    let world_space = e.call(REFERENCE_WORLD_SPACE, &args![reference]).u32();
+    let world_space = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d70,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(reference)
+        )
+    );
     let cell = e.call(REFERENCE_CELL, &args![reference]).u32();
     e.call(0x006d_d280, &args![this, point, cell, world_space]);
     this
@@ -644,9 +655,15 @@ pub fn new_from_world_location(
 ) -> Ptr<PathingLocation> {
     construct_base(e, this);
     e.with_stack(8, |e, out| {
-        e.call(
-            WORLD_LOCATION_CELL_OR_WORLD,
-            &args![world_location, out.addr(), out.addr() + 4],
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0052_7990,
+            crate::forms::inventory_updates::bgs_world_location_get_cell_or_world(
+                e,
+                crate::word_as(world_location),
+                crate::word_as(out.addr()),
+                crate::word_as(out.addr() + 4)
+            )
         );
         let cell = e.mem.u32(out.addr());
         let world_space = e.mem.u32(out.addr() + 4);

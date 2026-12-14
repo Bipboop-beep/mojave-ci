@@ -54,8 +54,6 @@ const WEATHER_RAIN_TO: u32 = 0x0101_7d00;
 
 /// `TESObjectREFR::GetDistanceFromReference`: `this` and (other, flag, flag).
 const REF_GET_DISTANCE_FROM_REFERENCE: u32 = 0x0057_23b0;
-/// `InventoryChanges::GetInventoryChanges`, one reference argument.
-const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 /// `InventoryChanges::GetObjectCount`, `this` the inventory changes, one item form argument.
 const INVENTORY_GET_OBJECT_COUNT: u32 = 0x004c_8f30;
 
@@ -81,8 +79,6 @@ const FORM_TYPE_REFERENCE_EXTRA: u32 = 0x69;
 const FORM_TYPE_ACTOR_FIRST: u32 = 0x3b;
 const FORM_TYPE_ACTOR_LAST: u32 = 0x3c;
 
-/// `TESObjectREFR::GetWorldSpace`.
-const REF_GET_WORLDSPACE: u32 = 0x0057_5d70;
 /// `ExtraDataList::GetReferencePointer`.
 const EXTRA_DATA_LIST_GET_REFERENCE_POINTER: u32 = 0x0041_c8d0;
 /// `TESObjectREFR::GetInventoryItem`: `this` and (base form, item id).
@@ -118,8 +114,6 @@ const VSLOT_FORM_GET_NAME: u32 = 0x130;
 /// Virtual `+0x68` of the component at `+0x30` of an `NPC_` / `CREA` base form: its voice type.
 const VSLOT_BASE_COMPONENT_VOICE_TYPE: u32 = 0x68;
 
-/// The attack test of the combat manager: `this` the manager and (actor, target), byte result.
-const COMBAT_MANAGER_CHECK: u32 = 0x0099_2640;
 const COMBAT_MANAGER: u32 = 0x011f_1958;
 /// `TESActorBaseData::GetFactionRank` on `base + 0x30`: (faction, is the player), -1 when not a
 /// member.
@@ -339,7 +333,7 @@ pub fn script_get_in_zone_condition_function(
         }
         if found.is_null() {
             // TESObjectREFR::GetWorldSpace
-            let worldspace = e.call(0x0057_5d70, &args![reference]).ptr::<()>();
+            let worldspace = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_5d70, crate::cell_refs::reference_streams::tes_object_refr_get_world_space(e, crate::word_as(reference)); registers reference).ptr::<()>();
             if !worldspace.is_null() {
                 found = engine_core::abi::RetVal::into_ret(typed_call!(
                     crate::cell_refs::FAMILY,
@@ -867,7 +861,15 @@ fn get_los_player_case(e: &mut Engine, player: Ptr, target: Ptr, result: Ptr) {
         e.with_stack(0x10, |e, bound| {
             e.call(0x0062_40d0, &args![bound]);
             let position = e.vcall(target.addr(), VSLOT_GET_POSITION, &args![]).u32();
-            e.call(0x0098_ddd0, &args![bound, position]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0098_ddd0,
+                crate::ai::combat_behavior::combatgroup_initialize(
+                    e,
+                    crate::word_as(bound),
+                    crate::word_as(position)
+                )
+            );
             typed_call!(
                 crate::sky::FAMILY,
                 0x0063_f790,
@@ -1756,7 +1758,14 @@ pub fn script_get_item_count_condition_function(
     let inventory = if reference.is_null() {
         Ptr::NULL
     } else {
-        e.call(GET_INVENTORY_CHANGES, &args![reference]).ptr::<()>()
+        engine_core::Ptr::<()>::new(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_f220,
+            crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                e,
+                crate::word_as(reference)
+            )
+        ))
     };
     if !inventory.is_null() {
         if !item.is_null() {
@@ -1844,10 +1853,18 @@ pub fn script_get_equipped_condition_function(
         }
         while !item.is_null() {
             if e.vcall(item.addr(), VSLOT_IS_BOUND_OBJECT, &args![]).bool() {
-                let inventory = e.call(GET_INVENTORY_CHANGES, &args![actor]).ptr::<()>();
+                let inventory = engine_core::Ptr::<()>::new(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x004b_f220,
+                    crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                        e,
+                        crate::word_as(actor)
+                    )
+                ));
                 // InventoryChanges::WearingObject
                 if !inventory.is_null()
-                    && e.call(0x004b_fda0, &args![inventory, item, 0u32]).u32() != 0
+                    && engine_core::typed_call!(crate::forms::FAMILY, 0x004b_fda0, crate::forms::inventory_stacks::inventory_changes_wearing_object(e, crate::word_as(inventory), crate::word_as(item), 0u8); words inventory, item, 0u32)
+                        != 0
                 {
                     set_result(e, result, 1.0);
                     break;
@@ -1898,7 +1915,14 @@ pub fn script_get_gold_condition_function(
             crate::cell_refs::script::has_container(e, crate::word_as(reference))
         ) != 0
     {
-        let inventory = e.call(GET_INVENTORY_CHANGES, &args![reference]).ptr::<()>();
+        let inventory = engine_core::Ptr::<()>::new(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_f220,
+            crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                e,
+                crate::word_as(reference)
+            )
+        ));
         if !inventory.is_null() {
             let count = e
                 .call(INVENTORY_GET_OBJECT_COUNT, &args![inventory, gold])
@@ -2807,9 +2831,16 @@ pub fn script_get_should_attack_condition_function(
                 != 0
         {
             let manager = e.global::<u32>(COMBAT_MANAGER);
-            if e.call(COMBAT_MANAGER_CHECK, &args![manager, actor, attack_target])
-                .bool()
-            {
+            if engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0099_2640,
+                crate::ai::combat_groups::combatmanager_test_group_target_count(
+                    e,
+                    crate::word_as(manager),
+                    crate::word_as(actor),
+                    crate::word_as(attack_target)
+                )
+            ) {
                 return true;
             }
         }
@@ -2958,7 +2989,7 @@ pub fn script_get_in_worldspace_condition_function(
         subject = reference;
     }
     if !worldspace.is_null()
-        && e.call(REF_GET_WORLDSPACE, &args![subject]).ptr::<()>() == worldspace
+        && engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_5d70, crate::cell_refs::reference_streams::tes_object_refr_get_world_space(e, crate::word_as(subject)); registers subject).ptr::<()>() == worldspace
     {
         set_result(e, result, 1.0);
     }

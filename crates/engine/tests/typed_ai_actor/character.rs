@@ -75,6 +75,14 @@ const PAGES: [u32; 10] = [
     0x011d_f000,
 ];
 
+/// The exe's point (`011f426c`) a new spectator package's event center starts from.
+const SPECTATOR_POINT: u32 = 0x011f_426c;
+/// The vtable (`01093980`) a new spectator package's threat list gets from `009f8ae0`, whose slot
+/// +4 allocates the list's elements of 0x34 bytes, and where that slot's stand-in is registered.
+const THREAT_LIST_VTABLE: u32 = 0x0109_3980;
+const THREAT_LIST_ALLOCATE_SLOT: u32 = 4;
+const THREAT_ELEMENT_BYTES: u32 = 0x34;
+const THREAT_LIST_ALLOCATE: u32 = 0x00ff_3000;
 /// The type the third face object has.
 const FACE_TYPE: u32 = 0x77;
 /// `TESObjectARMO` and `TESObjectCLOT` (the casts' target types).
@@ -147,6 +155,9 @@ const BY_ADDRESS: &[u32] = &[
     0x0082_6b40,
     0x0082_6b90,
     0x0087_a730,
+    0x0067_07c0,
+    0x0063_3c90,
+    0x0067_0fc0,
 ];
 
 fn ret(eax: u32) -> Ret {
@@ -281,6 +292,9 @@ doubles!(
     0x0087_b5c0,
     0x0087_a730,
     0x0042_26e0,
+    0x0067_07c0,
+    0x0063_3c90,
+    0x0067_0fc0,
 );
 
 /// Where a callee's answer is kept.
@@ -486,13 +500,25 @@ fn world(e: &mut Engine) -> World {
     e.register(0x0043_b1b0, first_word_at);
     e.register(0x00a4_1590, first_word_at);
     e.register(0x0048_af40, name_copy);
-    e.register(0x009f_72f0, first_word);
     e.register(0x0067_f030, first_word);
     e.register(0x0067_ff70, first_word);
     e.register(0x0065_3270, second_word);
     e.register(0x0086_4980, buffer_read);
     e.register(0x0045_6610, frozen_test);
     e.map(TABLE, 0x1000);
+    // The point the spectator package's constructor (`009f72f0`) copies to its event center.
+    e.map(SPECTATOR_POINT & !0xfff, 0x1000);
+    for (at, value) in (0..).step_by(4).zip([1.5f32, -2.25, 8.0]) {
+        e.mem.set_f32(SPECTATOR_POINT + at, value);
+    }
+    e.map(THREAT_LIST_VTABLE & !0xfff, 0x1000);
+    e.mem.set_u32(
+        THREAT_LIST_VTABLE + THREAT_LIST_ALLOCATE_SLOT,
+        THREAT_LIST_ALLOCATE,
+    );
+    e.register(THREAT_LIST_ALLOCATE, |e, a| {
+        ret(e.mem.alloc(a[1] * THREAT_ELEMENT_BYTES))
+    });
     for page in PAGES {
         e.map(page, 0x1000);
     }
@@ -758,6 +784,7 @@ fn character_armour_clothing_and_damage_values() {
             set_float_field(e, w.actor, 0x1bc, case.word(0));
             vec![w.actor]
         })
+        .goes_by_address(&[0x004c_8c10])
         .run()
         .assert_same();
     Diff::new(entry!(0x008d_22b0, character::armor_rating(Ptr) -> f32))
@@ -769,6 +796,7 @@ fn character_armour_clothing_and_damage_values() {
             e.mem.set_u32(ARMOUR_CAP, case.word(2));
             vec![w.actor]
         })
+        .goes_by_address(&[0x004c_8c10])
         .run()
         .assert_same();
     Diff::new(entry!(0x008d_3110, character::clothing_value(Ptr) -> f32))
@@ -780,6 +808,7 @@ fn character_armour_clothing_and_damage_values() {
             e.mem.set_f64(CLOTHING_CAP_COMPARE, cap);
             vec![w.actor]
         })
+        .goes_by_address(&[0x004b_d400, 0x004c_8c10])
         .run()
         .assert_same();
     Diff::new(entry!(0x008d_24a0, character::hand_to_hand_damage(Ptr) -> i32))
@@ -793,6 +822,7 @@ fn character_armour_clothing_and_damage_values() {
             e.mem.set_u32(HAND_TO_HAND, case.word(1));
             vec![if case.word(0) != 0 { w.actor } else { 0 }]
         })
+        .goes_by_address(&[0x0064_6310])
         .run()
         .assert_same();
     Diff::new(entry!(0x008d_3290, character::default_turning_speed(Ptr) -> f32))
@@ -968,6 +998,7 @@ fn character_target_packages() {
             let w = target_package_world(e, case);
             vec![w.actor, target_actor(e)]
         })
+        .goes_by_address(&[0x0067_f140])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -987,6 +1018,7 @@ fn character_target_packages() {
         let w = target_package_world(e, case);
         vec![w.actor, target_actor(e), 0x1111, 0x2222, case.word(5)]
     })
+    .goes_by_address(&[0x0067_f140])
     .run()
     .assert_same();
 }

@@ -1628,7 +1628,7 @@ fn parity_even(flags: u8, mask: u8) -> bool {
 /// compares it with the threshold; when it is degenerate the size drops (`this + 0x6c`),
 /// when not a new point is asked from `fn_00e62b20` (support points of a direction through
 /// the two objects), the better of the two supports (`fn_00e62c60` and its comparison) is
-/// appended to the simplex with `fn_00e62c10`, and the size grows. `EBX` (kept here as
+/// appended to the simplex with `00e62c10`, and the size grows. `EBX` (kept here as
 /// `visited`) remembers the largest size already tried so the search cannot loop; hitting
 /// the sizes again gives answer 1 with `code` 5. Written as a transcription of the exe's
 /// basic blocks (`pc` is the address of a block), with the SSE registers as `xmm[0..8]`, the
@@ -1806,7 +1806,7 @@ pub fn fn_00e62d30(e: &mut Engine, this: Ptr, output: Ptr, code: Ptr) -> u32 {
                         store_vec4(e, f + 0x50, xmm[0]);
                     }
                     fn_00e62b20(e, Ptr::new(esi), Ptr::new(f + 0x50), Ptr::new(f + 0x90));
-                    fn_00e62c10(e, Ptr::new(esi), Ptr::new(f + 0x90));
+                    e.call(0x00e6_2c10, &args![esi, f + 0x90]);
                     let eax = e.mem.u32(esi + 0x68);
                     xmm[0] = load_vec4(e, eax);
                     xmm[0] = mul4(xmm[0], xmm[0]);
@@ -1856,9 +1856,9 @@ pub fn fn_00e62d30(e: &mut Engine, this: Ptr, output: Ptr, code: Ptr) -> u32 {
                     x.fld_m32(e.mem.u32(f + 0x1c));
                     let flags = x.fcompp();
                     if parity_even(flags, 0x41) {
-                        fn_00e62c10(e, Ptr::new(esi), Ptr::new(f + 0x90));
+                        e.call(0x00e6_2c10, &args![esi, f + 0x90]);
                     } else {
-                        fn_00e62c10(e, Ptr::new(esi), Ptr::new(f + 0x130));
+                        e.call(0x00e6_2c10, &args![esi, f + 0x130]);
                     }
                     pc = 0x00e6_2e8d;
                 }
@@ -1995,9 +1995,9 @@ pub fn fn_00e62d30(e: &mut Engine, this: Ptr, output: Ptr, code: Ptr) -> u32 {
                     xmm[1] = load_vec4(e, f + 0xe0);
                     xmm[0] = subss(xmm[0], xmm[1]);
                     if xmm[0][0].to_bits() >> 31 != 0 {
-                        fn_00e62c10(e, Ptr::new(esi), Ptr::new(f + 0x90));
+                        e.call(0x00e6_2c10, &args![esi, f + 0x90]);
                     } else {
-                        fn_00e62c10(e, Ptr::new(esi), Ptr::new(f + 0x130));
+                        e.call(0x00e6_2c10, &args![esi, f + 0x130]);
                     }
                     pc = 0x00e6_2e0f;
                 }
@@ -2042,7 +2042,7 @@ pub fn fn_00e62d30(e: &mut Engine, this: Ptr, output: Ptr, code: Ptr) -> u32 {
                     if xmm[1][0].to_bits() >> 31 != 0 {
                         pc = 0x00e6_365f;
                     } else {
-                        fn_00e62c10(e, Ptr::new(esi), Ptr::new(f + 0x90));
+                        e.call(0x00e6_2c10, &args![esi, f + 0x90]);
                         pc = 0x00e6_2d57;
                     }
                 }

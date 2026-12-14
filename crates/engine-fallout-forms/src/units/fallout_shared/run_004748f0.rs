@@ -61,19 +61,19 @@ pub fn fn_00474a40(e: &mut Engine, this: Ptr) -> u32 {
 /// otherwise the first node; the word at the address `006815c0` gives for
 /// that node is returned. 0 when the form is neither.
 pub fn fn_00474920(e: &mut Engine, this: Ptr) -> u32 {
-    if fn_00474a00(e, this) != 0 {
-        return fn_00474a00(e, this);
+    if e.inline_helper().call(0x0047_4a00, &args![this]).u32() != 0 {
+        return e.inline_helper().call(0x0047_4a00, &args![this]).u32();
     }
-    if fn_00474a40(e, this) == 0 {
+    if e.inline_helper().call(0x0047_4a40, &args![this]).u32() == 0 {
         return 0;
     }
-    let list = fn_00474a40(e, this);
+    let list = e.inline_helper().call(0x0047_4a40, &args![this]).u32();
     let index = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, list));
-    let list = fn_00474a40(e, this);
+    let list = e.inline_helper().call(0x0047_4a40, &args![this]).u32();
     let first = e.call(0x0050_0940, &args![list]).u32();
     let count = e.call(0x005a_e380, &args![first]).u32();
     let item = if count > index {
-        let list = fn_00474a40(e, this);
+        let list = e.inline_helper().call(0x0047_4a40, &args![this]).u32();
         let mut node = e.call(0x0050_0940, &args![list]).u32();
         let mut step = 0u32;
         while step < index {
@@ -82,7 +82,7 @@ pub fn fn_00474920(e: &mut Engine, this: Ptr) -> u32 {
         }
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node))
     } else {
-        let list = fn_00474a40(e, this);
+        let list = e.inline_helper().call(0x0047_4a40, &args![this]).u32();
         let node = e.call(0x0050_0940, &args![list]).u32();
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node))
     };

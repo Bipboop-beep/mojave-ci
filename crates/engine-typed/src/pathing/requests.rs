@@ -779,9 +779,6 @@ const LOCATION_CONSTRUCT_FROM_ACTOR: u32 = 0x006d_cd70;
 const LOCK_DATA_CONSTRUCT_FROM_ACTOR: u32 = 0x0050_2670;
 /// The `BSSimpleArray` release (`008454f0(this, word)`).
 const ARRAY_RELEASE: u32 = 0x0084_54f0;
-/// An avoid node's save (`006dc890`) and load (`006dc910`).
-const AVOID_NODE_SAVE: u32 = 0x006d_c890;
-const AVOID_NODE_LOAD: u32 = 0x006d_c910;
 /// `MemoryManager` allocation (`00401000`) and the game's `operator delete` (`00401030`).
 const ALLOCATE: u32 = 0x0040_1000;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
@@ -1454,7 +1451,15 @@ pub fn request_save_game(e: &mut Engine, this: Ptr, buffer: u32) {
             0x006a_1400,
             super::pov_search::element_24_forward(e, Ptr::new(array), index)
         );
-        e.call(AVOID_NODE_SAVE, &args![node, buffer]);
+        engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006d_c890,
+            crate::pathing::path_messages::save_path_record(
+                e,
+                crate::word_as(node),
+                crate::word_as(buffer)
+            )
+        );
         index = index.wrapping_add(1);
     }
 }
@@ -1553,7 +1558,15 @@ pub fn request_load_game(e: &mut Engine, this: Ptr, buffer: u32) {
                 0x006a_1400,
                 super::pov_search::element_24_forward(e, Ptr::new(array), index)
             );
-            e.call(AVOID_NODE_LOAD, &args![node, buffer]);
+            engine_core::typed_call!(
+                crate::pathing::FAMILY,
+                0x006d_c910,
+                crate::pathing::path_messages::load_path_record(
+                    e,
+                    crate::word_as(node),
+                    crate::word_as(buffer)
+                )
+            );
             index = index.wrapping_add(1);
         }
     }

@@ -103,9 +103,6 @@ const FORM_SET_ALTERED_SLOT: u32 = 0xc8;
 /// `TESFile::GetChunkData_ov3` (Xbox PDB): `thiscall` (file, buffer, size).
 /// `TESModel::LoadModelChunk` (Xbox PDB), `cdecl` (model, file).
 const MODEL_LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
-/// A per-thread warning counter (`cdecl`, no arguments: the word at `+0x2B8` of the thread's TLS
-/// block; `0046e8a0`).
-const THREAD_WARNING_COUNT: u32 = 0x0046_e8a0;
 /// `TESDataHandler::AddFormToDataHandler` (Xbox PDB), `thiscall` (handler, form).
 /// Appends the word at the pointer to a list (`thiscall` (list, pointer), `005ae3d0`).
 const LIST_APPEND: u32 = 0x005a_e3d0;
@@ -367,7 +364,11 @@ pub fn bgs_body_part_data_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 } else {
                     0
                 };
-                let warnings = e.call(THREAD_WARNING_COUNT, &[]).u32();
+                let warnings = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0046_e8a0,
+                    crate::forms::inventory_updates::tesdatahandler_get_offset(e)
+                );
                 if !typed_call!(
                     crate::forms::FAMILY,
                     0x005e_4100,
@@ -402,7 +403,12 @@ pub fn bgs_body_part_data_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     e.call(PRINT_MESSAGE, &args![MESSAGE_TOO_FAR, name, id]);
                     recovering = true;
                 }
-                if e.call(THREAD_WARNING_COUNT, &[]).u32() != warnings {
+                if engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0046_e8a0,
+                    crate::forms::inventory_updates::tesdatahandler_get_offset(e)
+                ) != warnings
+                {
                     let (name, id) = name_and_id(e, this);
                     let part_name = typed_call!(
                         crate::dispatch::FAMILY,

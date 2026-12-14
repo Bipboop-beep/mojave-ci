@@ -1524,6 +1524,7 @@ fn constructible_object_load() {
         vec![this, file]
     })
     .goes_by_address(&[0x0047_81e0])
+    .goes_by_address(&[0x0048_cd90])
     .run()
     .assert_same();
 }
@@ -1761,6 +1762,7 @@ fn head_part_init_item() {
             let (part, _) = hp_init_world(e, &[0x1, 0x12, 0x3]);
             vec![part]
         })
+        .goes_by_address(&[0x0090_5330])
         .run()
         .assert_same();
 }
@@ -2057,6 +2059,7 @@ fn explosion_initialize_data() {
             e.mem.set_u32(this + 0x70, 0x1234);
             vec![this]
         })
+        .goes_by_address(&[0x004f_aa20])
         .run()
         .assert_same();
 }
@@ -2233,6 +2236,7 @@ fn explosion_queue_files() {
         bgs_explosion::queue_files(Ptr, u32, u32)
     ))
     .goes_by_address(&[0x0045_c6b0, 0x0048_cee0])
+    .goes_by_address(&[0x0044_3d30])
     .inputs(&[Input::Of(&[0]), Input::Of(&[7]), Input::Of(&[8])])
     .setup(|e, case| {
         e.map(0x011c_3000, 0x1000);
@@ -2267,6 +2271,7 @@ fn explosion_impact_entry() {
             e.mem.set_u32(set, 0x99);
             vec![set, case.word(1)]
         })
+        .goes_by_address(&[0x0058_e8f0])
         .run()
         .assert_same();
 }

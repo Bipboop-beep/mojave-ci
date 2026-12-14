@@ -787,6 +787,7 @@ fn facegen_model_files_precache_geometry() {
 #[test]
 fn facegen_model_files_clear_body_textures() {
     Diff::new(entry!(0x0065_70e0, model_files::clear_body_textures(u32)))
+        .goes_by_address(&[0x0061_48f0])
         .goes_by_address(BATCH_NATIVES)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Of(&[0x0700_0100, 0x0700_0200])])
@@ -934,6 +935,8 @@ fn facegen_model_files_queue_face() {
             0x0048_e6c0,
         ])
         .goes_by_address(&[0x0044_36c0, 0x0044_7bf0, 0x0044_8080])
+        // The model loader's queue (`00443d30`), stood in; the cell references' tests run it.
+        .goes_by_address(&[0x0044_3d30])
         .inputs(&[
             // Eyes, hair, the head part texture.
             Input::Flag,

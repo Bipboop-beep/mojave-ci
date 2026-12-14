@@ -517,7 +517,7 @@ pub fn projectile_pick_auto_water(
     {
         return false;
     }
-    let height = x87_store32(e.call(0x0054_71e0, &args![cell]).f64());
+    let height = x87_store32(typed_call!(crate::cell_refs::FAMILY, 0x0054_71e0, crate::cell_refs::reference_updates::tes_object_cell_get_water_height(e, crate::word_as(cell)); registers cell).f64());
     e.with_stack(0x24, |e, frame| {
         let start = frame.addr();
         let end = start + 0xc;
@@ -751,7 +751,15 @@ pub fn projectile_change_process_level(e: &mut Engine, this: Ptr<Projectile>) ->
     );
     let wants_processing = e.vcall(object, 0x1d0, &args![]).u32() != 0 || {
         let list = e.global::<u32>(0x011c_3b3c);
-        e.call(0x0044_5750, &args![list, this]).bool()
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_5750,
+            crate::cell_refs::reference_queries::model_loader_has_queued_reference(
+                e,
+                crate::word_as(list),
+                crate::word_as(this)
+            )
+        ) != 0
     };
     if wants_processing {
         let tes = e.global::<u32>(TES);
@@ -1681,11 +1689,26 @@ pub fn projectile_load_game(e: &mut Engine, this: Ptr<Projectile>, buffer: Ptr) 
                 };
                 e.set(this, Projectile::pSecondaryItemChange, item);
                 let item = e.get(this, Projectile::pSecondaryItemChange);
-                e.call(0x004b_ee00, &args![item, buffer]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x004b_ee00,
+                    crate::forms::inventory_stacks::load_stack_buffer(
+                        e,
+                        crate::word_as(item),
+                        crate::word_as(buffer)
+                    )
+                );
                 let item = e.get(this, Projectile::pSecondaryItemChange);
                 if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item)) == 0 {
                     let item = e.get(this, Projectile::pSecondaryItemChange);
-                    e.call(0x004b_c780, &args![item]);
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x004b_c780,
+                        crate::forms::inventory_stacks::item_change_delete_all_extra(
+                            e,
+                            crate::word_as(item)
+                        )
+                    );
                     let item = e.get(this, Projectile::pSecondaryItemChange);
                     if item != 0 {
                         typed_call!(
@@ -1727,7 +1750,15 @@ pub fn projectile_load_game(e: &mut Engine, this: Ptr<Projectile>, buffer: Ptr) 
             }
             e.with_stack(4, |e, slot| {
                 e.mem.set_u32(slot.addr(), data);
-                e.call(0x0090_5820, &args![base + IMPACT_LIST, slot]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0090_5820,
+                    crate::ai::actor_state::highprocess_update_operator_new(
+                        e,
+                        crate::word_as(base + IMPACT_LIST),
+                        crate::word_as(slot)
+                    )
+                );
             });
             index += 1;
         }
@@ -2165,14 +2196,32 @@ fn cast_node(e: &mut Engine, pick: u32, node: u32, phantoms_only: u8, ebp: u32) 
         )
     );
     let start = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, pick));
-    e.call(0x00c7_f690, &args![ray, transform, start]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c7_f690,
+        crate::havok::vector_geometry::set_transformed_inverse_pos(
+            e,
+            crate::word_as(ray),
+            crate::word_as(transform),
+            crate::word_as(start)
+        )
+    );
     let end = typed_call!(
         crate::cell_refs::FAMILY,
         0x0045_8820,
         crate::cell_refs::tes_p2::fn_00458820(e, crate::word_as(pick))
     )
     .addr();
-    e.call(0x00c7_f690, &args![ebp - 0x110, transform, end]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c7_f690,
+        crate::havok::vector_geometry::set_transformed_inverse_pos(
+            e,
+            crate::word_as(ebp - 0x110),
+            crate::word_as(transform),
+            crate::word_as(end)
+        )
+    );
     let cast = typed_call!(
         crate::dispatch::FAMILY,
         0x004a_e750,
@@ -2321,7 +2370,7 @@ pub fn projectile_aim_at_point(e: &mut Engine, this: Ptr<Projectile>, x: u32, y:
             let square = x87_mul(x87_load32(height), x87_m32(height));
             let rest = x87_sub(1.0, square);
             let ratio = x87_store32(x87_div(x87_m32(height), rest));
-            let angle = e.call(0x004b_1460, &args![x87_quiet_bits(ratio)]).f64();
+            let angle = f64::from(engine_core::typed_call!(crate::forms::FAMILY, 0x004b_1460, crate::forms::inventory_updates::globalfunc_query_crt_arc_tangent(e, crate::word_as(x87_quiet_bits(ratio)))));
             looking = x87_store32(-angle);
         }
         let heading = x87_store32(typed_call!(crate::forms::FAMILY, 0x004b_13c0, crate::forms::operations::get_z_angle_from_vector(e, crate::word_as(direction)); registers direction).f64());
@@ -2395,7 +2444,7 @@ pub fn fn_009c6160(e: &mut Engine, this: Ptr<Projectile>, _unused_0: u32) {
                 crate::dispatch::lifecycle::set_value_offset(e, crate::word_as(controller), 0u32)
             );
             let height = if cell != 0 {
-                x87_store32(e.call(0x0054_71e0, &args![cell]).f64())
+                x87_store32(typed_call!(crate::cell_refs::FAMILY, 0x0054_71e0, crate::cell_refs::reference_updates::tes_object_cell_get_water_height(e, crate::word_as(cell)); registers cell).f64())
             } else {
                 x87_store32(0.0)
             };
@@ -2454,7 +2503,16 @@ pub fn fn_009c6160(e: &mut Engine, this: Ptr<Projectile>, _unused_0: u32) {
     let mut moved = false;
     if current != cell_world {
         if current != 0 {
-            e.call(0x00c6_9ee0, &args![node, 1u32, 0u32]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_9ee0,
+                crate::havok::display_streams::bhk_world_remove_objects(
+                    e,
+                    crate::word_as(node),
+                    crate::word_as(1u32),
+                    crate::word_as(0u32)
+                )
+            );
         }
         moved = true;
     }
@@ -2462,7 +2520,16 @@ pub fn fn_009c6160(e: &mut Engine, this: Ptr<Projectile>, _unused_0: u32) {
         if moved {
             e.vcall(cell_world, 0xd0, &args![node, 1u32, 1u32, 0u32, 0u32]);
         } else {
-            e.call(0x00c6_9f50, &args![node, 1u32, 0u32]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_9f50,
+                crate::havok::display_streams::bhk_world_update_position(
+                    e,
+                    crate::word_as(node),
+                    crate::word_as(1u32),
+                    crate::word_as(0u32)
+                )
+            );
         }
     }
 }
@@ -2944,7 +3011,15 @@ pub fn fn_009bbef0(
                         typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
                     let item = e.vcall(process, 0x148, &args![]).u32();
                     if item != 0 {
-                        let health = e.call(0x004b_cdb0, &args![item, 0u32]).f64();
+                        let health = f64::from(engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            0x004b_cdb0,
+                            crate::forms::component_queries::item_change_get_item_health(
+                                e,
+                                crate::word_as(item),
+                                crate::word_as(0u32)
+                            )
+                        ));
                         let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
                         let form_health = typed_call!(
                             crate::forms::FAMILY,
@@ -2960,7 +3035,17 @@ pub fn fn_009bbef0(
                             to_float(health / form_health as f64),
                         );
                         let owner = if actor != 0 { actor + 0xA4 } else { 0 };
-                        let damage = e.call(0x004b_df00, &args![item, owner, 1.0f32, 1u32]).f64();
+                        let damage = f64::from(engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            0x004b_df00,
+                            crate::forms::inventory_updates::item_change_get_modified_attack_damage(
+                                e,
+                                crate::word_as(item),
+                                crate::word_as(owner),
+                                crate::word_as(1.0f32),
+                                crate::word_as(1u32)
+                            )
+                        ));
                         e.set(this, Projectile::fDamage, to_float(damage));
                         mod_active = e.call(0x004b_da70, &args![item, 0xCu32]).bool();
                     }
@@ -3205,7 +3290,15 @@ pub fn fn_009bc470(e: &mut Engine, this: Ptr<Projectile>) {
         crate::pathing::location::world_space(e, crate::word_as(VATS))
     ) == this.addr()
     {
-        e.call(0x009c_8b90, &args![VATS, 0u32]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009c_8b90,
+            crate::ai::combat_behavior::vats_update_p_camera(
+                e,
+                crate::word_as(VATS),
+                crate::word_as(0u32)
+            )
+        );
     }
     if typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, VATS)) == this.addr() {
         e.call(0x009c_8c40, &args![VATS, 0u32]);
@@ -3219,7 +3312,15 @@ pub fn fn_009bc470(e: &mut Engine, this: Ptr<Projectile>) {
         if list != 0 {
             e.with_stack(4, |e, slot| {
                 e.mem.set_u32(slot.addr(), this.addr());
-                e.call(0x0090_5330, &args![list, slot]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0090_5330,
+                    crate::ai::combat_behavior::remove_list_item_by_pointer(
+                        e,
+                        crate::word_as(list),
+                        crate::word_as(slot)
+                    )
+                );
             });
         }
     }
@@ -3387,7 +3488,11 @@ pub fn fn_009bc870(e: &mut Engine, this: Ptr) -> bool {
 
 // Typed from 009bc890
 pub fn fn_009bc890(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0080_0190, &args![this]);
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x0080_0190,
+        crate::pathing::path_messages::actor_pathing_message_destruct(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         typed_call!(
             crate::draw_f::FAMILY,
@@ -3486,7 +3591,16 @@ pub fn fn_009bd5c0(
         if shooter != 0 && is_actor(e, shooter) {
             let block = allocate(e, 0x1C);
             let cause = if block != 0 {
-                e.call(0x0066_e010, &args![block, shooter]).u32()
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0066_e010,
+                    crate::forms::component_queries::construct(
+                        e,
+                        crate::word_as(block),
+                        crate::word_as(shooter)
+                    )
+                )
+                .addr()
             } else {
                 0
             };
@@ -3709,21 +3823,50 @@ pub fn fn_009beb00(e: &mut Engine, this: Ptr<Projectile>) {
     e.with_stack(2 * NI_POINT3_SIZE, |e, locals| {
         let zero = locals.addr();
         let velocity = locals.addr() + NI_POINT3_SIZE;
-        e.call(0x00c6_a040, &args![root, 0u32, 1u32, 1u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_a040,
+            crate::havok::display_streams::set_request_byte(
+                e,
+                crate::word_as(root),
+                crate::word_as(0u32),
+                crate::word_as(1u32),
+                crate::word_as(1u32)
+            )
+        );
         typed_call!(
             crate::game_update::FAMILY,
             0x0043_d410,
             crate::game_update::frame::update_data_new(e, crate::word_as(zero), 0.0f32, 0u8, 0u8)
         );
         e.vcall(root, 0xB8, &args![zero]);
-        e.call(0x00c6_a040, &args![root, 1u32, 1u32, 1u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_a040,
+            crate::havok::display_streams::set_request_byte(
+                e,
+                crate::word_as(root),
+                crate::word_as(1u32),
+                crate::word_as(1u32),
+                crate::word_as(1u32)
+            )
+        );
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, velocity));
         let body = typed_call!(
             crate::forms::FAMILY,
             0x0046_1130,
             crate::forms::unplaced_members::member_68(e, crate::word_as(root))
         );
-        e.call(0x0043_9f50, &args![body, 1u32, velocity]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_9f50,
+            crate::cell_refs::reference_updates::multibound_matrix_get_axis(
+                e,
+                crate::word_as(body),
+                1u32,
+                crate::word_as(velocity)
+            )
+        );
         let speed = to_float(f64::from(typed_call!(
             super::FAMILY,
             0x0096_69c0,
@@ -4688,7 +4831,16 @@ pub fn fn_009bca60(
                 0x0045_3700,
                 crate::cell_refs::tes::fn_00453700(e, crate::word_as(projectile))
             ));
-            let value = e.call(0x004b_cf60, &args![weapon, 9u32, 0u32]).f64();
+            let value = f64::from(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_cf60,
+                crate::forms::inventory_updates::tes_object_weap_get_mod_effect_value(
+                    e,
+                    crate::word_as(weapon),
+                    crate::word_as(9u32),
+                    crate::word_as(0u32)
+                )
+            ));
             set_speed(e, projectile, value * speed);
         }
         if engine_core::abi::RetVal::into_ret(typed_call!(
@@ -4767,7 +4919,16 @@ pub fn fn_009bca60(
         if shooter != 0 && is_actor(e, shooter) {
             let block = allocate(e, 0x1C);
             let cause = if block != 0 {
-                e.call(0x0066_e010, &args![block, shooter]).u32()
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0066_e010,
+                    crate::forms::component_queries::construct(
+                        e,
+                        crate::word_as(block),
+                        crate::word_as(shooter)
+                    )
+                )
+                .addr()
             } else {
                 0
             };
@@ -5480,8 +5641,29 @@ pub fn fn_009be0a0(e: &mut Engine, this: Ptr<Projectile>) {
         return;
     }
     if test_flags(e, this, 8) {
-        e.call(0x00c6_a0b0, &args![root, 0u32, 1u32, 0u32]);
-        e.call(0x00c6_a350, &args![root, 4u32, 1u32, 0u32, 1u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_a0b0,
+            crate::havok::display_streams::set_secondary_byte(
+                e,
+                crate::word_as(root),
+                crate::word_as(0u32),
+                crate::word_as(1u32),
+                crate::word_as(0u32)
+            )
+        );
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_a350,
+            crate::havok::display_streams::bhk_world_set_motion(
+                e,
+                crate::word_as(root),
+                crate::word_as(4u32),
+                crate::word_as(1u32),
+                crate::word_as(0u32),
+                crate::word_as(1u32)
+            )
+        );
         return;
     }
     let body = typed_call!(
@@ -5507,7 +5689,18 @@ fn add_physical_projectile(
     let mut body = body;
     let mut rigid_body = 0u32;
     let object = e.vcall(this.addr(), 0x1D0, &args![]).u32();
-    e.call(0x00c6_a350, &args![object, 1u32, 1u32, 0u32, 1u32]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_a350,
+        crate::havok::display_streams::bhk_world_set_motion(
+            e,
+            crate::word_as(object),
+            crate::word_as(1u32),
+            crate::word_as(1u32),
+            crate::word_as(0u32),
+            crate::word_as(1u32)
+        )
+    );
     let setting = typed_call!(
         crate::game_update::FAMILY,
         0x0040_3e20,
@@ -5541,10 +5734,30 @@ fn add_physical_projectile(
                 crate::pathing::pathfind_accessors::min_distance(e, crate::word_as(base))
             ));
             let value = to_float(factor * e.mem.f32(setting) as f64);
-            e.call(0x00c6_a120, &args![root, value, 1u32, 0u32]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_a120,
+                crate::havok::display_streams::set_primary_float(
+                    e,
+                    crate::word_as(root),
+                    crate::word_as(value),
+                    crate::word_as(1u32),
+                    crate::word_as(0u32)
+                )
+            );
         } else {
             let value = setting_float(e, 0x011c_e308);
-            e.call(0x00c6_a120, &args![root, value, 1u32, 0u32]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_a120,
+                crate::havok::display_streams::set_primary_float(
+                    e,
+                    crate::word_as(root),
+                    crate::word_as(value),
+                    crate::word_as(1u32),
+                    crate::word_as(0u32)
+                )
+            );
         }
     }
     let setting = typed_call!(
@@ -5554,9 +5767,30 @@ fn add_physical_projectile(
     );
     if e.mem.f32(setting) as f64 != 0.0 {
         let value = setting_float(e, 0x011c_e5e8);
-        e.call(0x00c6_a190, &args![root, value, 1u32, 0u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_a190,
+            crate::havok::display_streams::set_secondary_float(
+                e,
+                crate::word_as(root),
+                crate::word_as(value),
+                crate::word_as(1u32),
+                crate::word_as(0u32)
+            )
+        );
     }
-    e.call(0x00c6_a4c0, &args![root, 6u32, 0u32, 1u32, 0u32]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_a4c0,
+        crate::havok::display_streams::send_word_pair(
+            e,
+            crate::word_as(root),
+            crate::word_as(6u32),
+            crate::word_as(0u32),
+            crate::word_as(1u32),
+            crate::word_as(0u32)
+        )
+    );
     if typed_call!(
         crate::setup::FAMILY,
         0x0087_4480,
@@ -5590,7 +5824,17 @@ fn add_physical_projectile(
                     crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(info))
                 )
             });
-            e.call(0x00c6_a3d0, &args![root, filter, 1u32, 0u32]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_a3d0,
+                crate::havok::display_streams::set_request_word(
+                    e,
+                    crate::word_as(root),
+                    crate::word_as(filter),
+                    crate::word_as(1u32),
+                    crate::word_as(0u32)
+                )
+            );
         } else {
             let shooter = typed_call!(
                 crate::setup::FAMILY,
@@ -5629,7 +5873,17 @@ fn add_physical_projectile(
                         )
                     )
                 });
-                e.call(0x00c6_a3d0, &args![root, filter, 1u32, 0u32]);
+                typed_call!(
+                    crate::havok::FAMILY,
+                    0x00c6_a3d0,
+                    crate::havok::display_streams::set_request_word(
+                        e,
+                        crate::word_as(root),
+                        crate::word_as(filter),
+                        crate::word_as(1u32),
+                        crate::word_as(0u32)
+                    )
+                );
             }
         }
     }
@@ -5823,7 +6077,7 @@ fn add_character_controller(
         return;
     }
     if cell != 0 {
-        let height = to_float(e.call(0x0054_71e0, &args![cell]).f64());
+        let height = to_float(typed_call!(crate::cell_refs::FAMILY, 0x0054_71e0, crate::cell_refs::reference_updates::tes_object_cell_get_water_height(e, crate::word_as(cell)); registers cell).f64());
         typed_call!(
             crate::cell_refs::FAMILY,
             0x0057_b1d0,
@@ -5886,7 +6140,18 @@ fn add_character_controller(
             );
             e.call(0x00b6_b910, &args![object, 1u32]);
         }
-        e.call(0x00c6_a350, &args![root, 4u32, 1u32, 0u32, 1u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_a350,
+            crate::havok::display_streams::bhk_world_set_motion(
+                e,
+                crate::word_as(root),
+                crate::word_as(4u32),
+                crate::word_as(1u32),
+                crate::word_as(0u32),
+                crate::word_as(1u32)
+            )
+        );
         reposition = true;
     }
     let position = e.vcall(this.addr(), 0x1F4, &args![]).u32();
@@ -5894,7 +6159,16 @@ fn add_character_controller(
     let mut z = f32::from_bits(z);
     if old_world != world {
         if old_world != 0 {
-            e.call(0x00c6_9ee0, &args![root, 1u32, 0u32]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_9ee0,
+                crate::havok::display_streams::bhk_world_remove_objects(
+                    e,
+                    crate::word_as(root),
+                    crate::word_as(1u32),
+                    crate::word_as(0u32)
+                )
+            );
         }
         let lift: f64 = e.global(0x0102_40b0);
         z = to_float(z as f64 + lift);
@@ -5922,7 +6196,16 @@ fn add_character_controller(
             );
             e.vcall(world, 0xD0, &args![root, 1u32, 0u32, filter, 0u32]);
         } else {
-            e.call(0x00c6_9f50, &args![root, 1u32, 0u32]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_9f50,
+                crate::havok::display_streams::bhk_world_update_position(
+                    e,
+                    crate::word_as(root),
+                    crate::word_as(1u32),
+                    crate::word_as(0u32)
+                )
+            );
         }
     });
 }
@@ -6140,7 +6423,7 @@ fn build_character_controller(e: &mut Engine, this: Ptr<Projectile>, root: u32, 
                 crate::word_as(this)
             )
         );
-        e.call(0x00c6_a0b0, &args![root, 0u32, 1u32, 0u32]);
+        typed_call!(crate::havok::FAMILY, 0x00c6_a0b0, crate::havok::display_streams::set_secondary_byte(e, crate::word_as(root), crate::word_as(0u32), crate::word_as(1u32), crate::word_as(0u32)));
         typed_call!(
             crate::havok::FAMILY,
             0x00c6_de10,
@@ -6191,7 +6474,11 @@ pub fn projectile_update(e: &mut Engine, this: Ptr<Projectile>, _unused_1: u32) 
             crate::setup::pass::word_fc(e, crate::word_as(this))
         ) == player
         {
-            let scale = e.call(0x009c_8cc0, &args![VATS]).f64();
+            let scale = f64::from(engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x009c_8cc0,
+                crate::ai::actor_state::vats_get_player_update_mult(e, crate::word_as(VATS))
+            ));
             time = to_float(scale * time as f64);
         } else {
             let target: u32 = e.global(0x011f_21cc);
@@ -6201,7 +6488,11 @@ pub fn projectile_update(e: &mut Engine, this: Ptr<Projectile>, _unused_1: u32) 
                 crate::setup::pass::word_fc(e, crate::word_as(this))
             ) == target
             {
-                let scale = e.call(0x009c_8d60, &args![VATS]).f64();
+                let scale = f64::from(engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x009c_8d60,
+                    crate::ai::actor_state::vats_get_target_update_mult(e, crate::word_as(VATS))
+                ));
                 time = to_float(scale * time as f64);
             }
         }
@@ -6554,9 +6845,22 @@ pub fn projectile_sync_3d_with_reference(
                 e.mem.set_u32(matrix + offset, word);
             }
             e.call(0x00a5_9400, &args![matrix, first, tilt, last]);
-            let vector = e.call(0x009b_7010, &args![this, vector]).u32();
+            let vector = engine_core::typed_call!(
+                super::FAMILY,
+                0x009b_7010,
+                super::combat_groups::hitdata_initialize_count(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(vector)
+                )
+            )
+            .addr();
             let sine = x87_quiet(e.mem.f32(vector + 8));
-            let angle = -e.call(0x004b_54c0, &args![sine]).f64();
+            let angle = -engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_54c0,
+                crate::forms::inventory_updates::ni_a_sin(e, crate::word_as(sine))
+            );
             e.mem.set_f32(tilt, to_float(angle));
             let first = x87_quiet(e.mem.f32(first));
             let tilt = x87_quiet(e.mem.f32(tilt));
@@ -7033,7 +7337,16 @@ pub fn projectile_run_target_pick(e: &mut Engine, this: Ptr<Projectile>) -> bool
             let word = e.mem.u32(rotation + offset);
             e.mem.set_u32(heading + offset, word);
         }
-        e.call(0x0043_9f50, &args![heading, 1u32, direction]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_9f50,
+            crate::cell_refs::reference_updates::multibound_matrix_get_axis(
+                e,
+                crate::word_as(heading),
+                1u32,
+                crate::word_as(direction)
+            )
+        );
         typed_call!(
             crate::dispatch::FAMILY,
             0x004a_0c10,
@@ -8429,7 +8742,16 @@ pub fn projectile_process_impacts(e: &mut Engine, this: Ptr<Projectile>) -> bool
                 )
             );
             let [vx, vy, vz] = e.with_stack(NI_POINT3_SIZE, |e, local| {
-                let vector = e.call(0x009b_7010, &args![this, local]).u32();
+                let vector = engine_core::typed_call!(
+                    super::FAMILY,
+                    0x009b_7010,
+                    super::combat_groups::hitdata_initialize_count(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(local)
+                    )
+                )
+                .addr();
                 point_words(e, vector)
             });
             let [lx, ly, lz] = point_words(e, impact.addr() + 4);
@@ -8867,7 +9189,11 @@ pub fn fn_009c20e0(
             let actor = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, cause));
             if typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor)) != 0 {
                 let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
-                let value = e.call(0x0058_e790, &args![data]).u32();
+                let value = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0058_e790,
+                    crate::forms::entry_conditions::query_value_address(e, crate::word_as(data))
+                );
                 let [x, y, z] = point_words(e, location.addr());
                 e.vcall(process, 0xFC, &args![actor, x, y, z, value, 0u32, 0u32]);
             }

@@ -20,9 +20,9 @@
 004a0370	1	NVTF
 004a03c0	1	NVTF
 004ab400	0	JIP
-004bd570	2	ITR
-004bd820	1	JIP
-004bda70	4	JIP
+004bd570	1	ITR
+004bd820	0	JIP
+004bda70	3	JIP
 004bf630	4	JIP
 004c6a10	0	fixes preset guard
 004ca200	1	JIP
@@ -115,8 +115,8 @@
 0095f6c0	1	nv-rs dragged bodies by time
 00960520	3	nv-rs dragged bodies by time
 009613c0	1	nv-rs dragged bodies by time
-00980110	1	ITR
-009801b0	1	ITR
+00980110	0	ITR
+009801b0	0	ITR
 00981520	0	ITR
 00986c60	0	ITR
 009ac5a0	0	fixes preset guard

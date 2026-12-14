@@ -363,13 +363,12 @@ pub fn combat_procedure_attack_grenade_get_targeted_point(
             words.extend([e.mem.u32(l), e.mem.u32(l + 4), e.mem.u32(l + 8)]);
             words.extend([high_arc, x87_store32(0.0)]);
             let time = x87_store32(e.call(0x009a_7e00, &words).f64());
-            combat_procedure_attack_grenade_check_explosion(
-                e,
-                this,
-                Ptr::new(explosion),
-                landing,
-                f32::from_bits(x87_quiet_bits(time)),
-            )
+            e.inline_helper()
+                .call(
+                    0x009c_b380,
+                    &args![this, explosion, landing, x87_quiet_bits(time)],
+                )
+                .bool()
         });
     }
     if !ok && e.mem.u8(me.wrapping_add(0x14)) != 0 {
@@ -440,7 +439,10 @@ pub fn combat_procedure_attack_grenade_update(e: &mut Engine, this: Ptr) {
     // +0x18, the explosion point +0x24.
     e.with_stack(0x30, |e, frame| {
         let f = frame.addr();
-        let point = combat_procedure_attack_grenade_calculate_targeted_point(e, this, Ptr::new(f));
+        let point = e
+            .inline_helper()
+            .call(0x009c_b6e0, &args![this, Ptr::<()>::new(f)])
+            .ptr::<()>();
         copy_point(e, me.wrapping_add(0x24), point.addr());
         let ranges = f + 0xc;
         for k in 0..3 {
@@ -496,13 +498,14 @@ pub fn combat_procedure_attack_grenade_update(e: &mut Engine, this: Ptr) {
                 e.vcall(target, 0x1f4, &[]).u32()
             };
             copy_point(e, f + 0x24, at);
-            if !combat_procedure_attack_grenade_check_explosion(
-                e,
-                this,
-                Ptr::new(explosion),
-                Ptr::new(f + 0x24),
-                f32::from_bits(x87_store32(0.0)),
-            ) {
+            if !e
+                .inline_helper()
+                .call(
+                    0x009c_b380,
+                    &args![this, explosion, f + 0x24, x87_store32(0.0)],
+                )
+                .bool()
+            {
                 return;
             }
         }

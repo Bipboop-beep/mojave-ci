@@ -62,10 +62,7 @@ const REFERENCE_SLOT_160: u32 = 0x160;
 const FORM_SLOT_94: u32 = 0x94;
 const REFERENCE_SLOT_22C: u32 = 0x22c;
 const TABLE_ALLOCATE: u32 = 0x00aa_1070;
-const TABLE_FREE: u32 = 0x00aa_10f0;
 const MAP_CLEAR: u32 = 0x0043_8af0;
-const TELEPORT_DOOR_PREDICATE: u32 = 0x0056_8e50;
-const ITEM_CHANGE_RELEASE: u32 = 0x004b_c5f0;
 const NEXT_INVENTORY_ITEM: u32 = 0x004d_4830;
 const CONTAINER_CAN_ACTIVATE: u32 = 0x0051_6cd0;
 
@@ -406,7 +403,16 @@ pub fn collection_add(e: &mut Engine, this: u32, reference: u32) {
                 map_add(e, map_of(this, RADIATION_MAP), reference)
             );
         }
-        if form_type == 0x1c && e.call(TELEPORT_DOOR_PREDICATE, &args![reference]).u32() != 0 {
+        if form_type == 0x1c
+            && engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_8e50,
+                crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                    e,
+                    crate::word_as(reference)
+                )
+            ) != 0
+        {
             typed_call!(
                 FAMILY,
                 0x0052_6bd0,
@@ -481,7 +487,16 @@ pub fn collection_remove(e: &mut Engine, this: u32, reference: u32) {
             map_remove(e, map_of(this, RADIATION_MAP), reference)
         );
     }
-    if form_type == 0x1c && e.call(TELEPORT_DOOR_PREDICATE, &args![reference]).u32() != 0 {
+    if form_type == 0x1c
+        && engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_8e50,
+            crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                e,
+                crate::word_as(reference)
+            )
+        ) != 0
+    {
         typed_call!(
             FAMILY,
             0x0052_6c40,
@@ -532,7 +547,11 @@ pub fn item_change_init(e: &mut Engine, this: u32) -> u32 {
 /// `004bc5f0`.
 pub fn item_change_cleanup(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, 0);
-    e.call(ITEM_CHANGE_RELEASE, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_c5f0,
+        crate::forms::inventory_stacks::release_extra_list(e, crate::word_as(this))
+    );
 }
 
 // Typed from 005272d0
@@ -898,7 +917,11 @@ pub fn ni_t_map_base_destruct(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, NI_T_MAP_BASE_VTABLE);
     e.call(MAP_CLEAR, &args![this]);
     let table = e.mem.u32(at(this, MAP_TABLE));
-    e.call(TABLE_FREE, &args![table]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(table))
+    );
 }
 
 // Typed from 005278d0

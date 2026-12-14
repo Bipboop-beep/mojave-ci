@@ -306,7 +306,7 @@ fn build_request_to_location(
 /// The end of a hold: crouch (state 2, move mode 2) when `009d4f50` and a
 /// half chance say so, otherwise hold (state 1).
 fn hold_or_crouch(e: &mut Engine, this: Ptr<CombatProcedureEngageTarget>) {
-    let crouch = fn_009d4f50(e, this) && {
+    let crouch = e.inline_helper().call(0x009d_4f50, &args![this]).bool() && {
         let half = quiet_global(e, HALF_FLOAT);
         e.call(RANDOM_CHANCE, &args![half]).bool()
     };
@@ -766,7 +766,7 @@ pub fn update(e: &mut Engine, this: Ptr<CombatProcedureEngageTarget>) {
                         return;
                     }
                 }
-                if fn_009d4f50(e, this) {
+                if e.inline_helper().call(0x009d_4f50, &args![this]).bool() {
                     if e.call(ACTOR_TEST_4997B0, &args![attacker]).bool() {
                         let half = quiet_global(e, HALF_FLOAT);
                         if e.call(RANDOM_CHANCE, &args![half]).bool() {

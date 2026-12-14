@@ -125,14 +125,6 @@ fn color_construct(e: &mut Engine, a: &[u32]) -> Ret {
     ret(a[0])
 }
 
-/// `NiColorA`'s default constructor: zeroes the four floats.
-fn color_default_construct(e: &mut Engine, a: &[u32]) -> Ret {
-    for i in 0..4 {
-        e.mem.set_u32(a[0] + 4 * i, 0);
-    }
-    ret(a[0])
-}
-
 /// The shared default blocks the allocators copy from, at their globals.
 fn default_blocks(e: &mut Engine) {
     let block = e.mem.alloc(0x10000);
@@ -898,6 +890,7 @@ fn tes_object_land_initialize_statics_builds_the_shared_blocks() {
         tesland::tes_object_land_initialize_statics()
     ))
     .family(&CELL_REFS)
+    .family(&engine_typed::extra_data::EXTRA_DATA)
     .family(&leaf::LEAVES)
     .goes_by_address(&[
         0x0040_1000,
@@ -945,7 +938,6 @@ fn tes_object_land_initialize_statics_builds_the_shared_blocks() {
         e.register(0x0043_9360, nothing);
         e.register(0x0040_3e20, |_, _| ret(STATICS_FLOAT_SETTING));
         e.register(0x005b_5e40, nothing);
-        e.register(0x004a_7800, color_default_construct);
         e.register(0x0045_2dc0, point2_construct);
         e.register(0x0045_cec0, nothing);
         vec![]
@@ -2090,6 +2082,7 @@ fn fn_00539500_allocates_the_loaded_data() {
     Diff::new(entry!(0x0053_9500, tesland::fn_00539500(u32, u32) -> bool))
         .goes_by_address(LOADED_DATA_CALLEES)
         .family(&CELL_REFS)
+        .family(&engine_typed::extra_data::EXTRA_DATA)
         .family(&leaf::LEAVES)
         .goes_by_address(&[
             0x0040_1000,
@@ -2107,7 +2100,6 @@ fn fn_00539500_allocates_the_loaded_data() {
 
             e.register(0x0054_4c30, |_, _| ret(2));
             e.register(0x0054_4c60, |_, _| ret(3));
-            e.register(0x004a_7800, color_default_construct);
             e.register(0x0040_3d30, mem_set);
             e.register(0x0040_1460, mem_copy);
             default_blocks(e);
@@ -2138,6 +2130,7 @@ fn fn_005348c0_copies_another_land() {
     Diff::new(entry!(0x0053_48c0, tesland::fn_005348c0(u32, u32)))
         .goes_by_address(LOADED_DATA_CALLEES)
         .family(&CELL_REFS)
+        .family(&engine_typed::extra_data::EXTRA_DATA)
         .family(&leaf::LEAVES)
         .goes_by_address(&[
             0x0040_1000,
@@ -2162,7 +2155,6 @@ fn fn_005348c0_copies_another_land() {
 
             e.register(0x0054_4c30, |_, _| ret(2));
             e.register(0x0054_4c60, |_, _| ret(3));
-            e.register(0x004a_7800, color_default_construct);
             e.register(0x0040_3d30, mem_set);
             e.register(0x0040_1460, mem_copy);
             default_blocks(e);
@@ -2599,6 +2591,7 @@ fn tes_object_land_load_reads_the_record() {
         tesland::tes_object_land_load(u32, u32) -> bool
     ))
     .family(&CELL_REFS)
+    .family(&engine_typed::extra_data::EXTRA_DATA)
     .family(&leaf::LEAVES)
     .goes_by_address(LOADED_DATA_CALLEES)
     .goes_by_address(&[
@@ -2632,7 +2625,6 @@ fn tes_object_land_load_reads_the_record() {
 
         e.register(0x0054_4c30, |_, _| ret(2));
         e.register(0x0054_4c60, |_, _| ret(3));
-        e.register(0x004a_7800, color_default_construct);
         e.register(0x0040_3d30, mem_set);
         e.register(0x0040_1460, mem_copy);
         default_blocks(e);
@@ -2662,6 +2654,7 @@ fn tes_object_land_load_vertices_reads_the_arrays() {
         tesland::tes_object_land_load_vertices(u32, bool) -> bool
     ))
     .family(&CELL_REFS)
+    .family(&engine_typed::extra_data::EXTRA_DATA)
     .family(&leaf::LEAVES)
     .goes_by_address(LOADED_DATA_CALLEES)
     .goes_by_address(&[
@@ -2687,7 +2680,6 @@ fn tes_object_land_load_vertices_reads_the_arrays() {
 
         e.register(0x0054_4c30, |_, _| ret(2));
         e.register(0x0054_4c60, |_, _| ret(3));
-        e.register(0x004a_7800, color_default_construct);
         e.register(0x0040_3d30, mem_set);
         e.register(0x0040_1460, mem_copy);
         default_blocks(e);

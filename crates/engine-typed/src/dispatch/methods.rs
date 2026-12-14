@@ -688,9 +688,20 @@ pub fn destruct(e: &mut Engine, this: u32, flags: u32) -> u32 {
     const FIELD_8: u32 = 8;
     const MEMORY_MANAGER: u32 = 0x011f_6238;
     e.mem.set_u32(this, MAP_BASE_VTABLE);
-    e.call(0x00b6_01a0, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00b6_01a0,
+        crate::dispatch::object_callbacks::remove_all_initialize_bucket_count(
+            e,
+            crate::word_as(this)
+        )
+    );
     let buckets = e.mem.u32(this + FIELD_8);
-    e.call(0x00aa_10f0, &args![buckets]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(buckets))
+    );
     if (flags & 1) != 0 {
         e.call(0x00aa_4060, &args![MEMORY_MANAGER, this]);
     }
@@ -704,11 +715,29 @@ pub fn remove_all_destruct(e: &mut Engine, this: u32, flags: u32) -> u32 {
     const FIELD_8: u32 = 8;
     const MEMORY_MANAGER: u32 = 0x011f_6238;
     e.mem.set_u32(this, POINTER_MAP_VTABLE);
-    e.call(0x00b6_01a0, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00b6_01a0,
+        crate::dispatch::object_callbacks::remove_all_initialize_bucket_count(
+            e,
+            crate::word_as(this)
+        )
+    );
     e.mem.set_u32(this, MAP_BASE_VTABLE);
-    e.call(0x00b6_01a0, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00b6_01a0,
+        crate::dispatch::object_callbacks::remove_all_initialize_bucket_count(
+            e,
+            crate::word_as(this)
+        )
+    );
     let buckets = e.mem.u32(this + FIELD_8);
-    e.call(0x00aa_10f0, &args![buckets]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(buckets))
+    );
     if (flags & 1) != 0 {
         e.call(0x00aa_4060, &args![MEMORY_MANAGER, this]);
     }
@@ -722,7 +751,11 @@ pub fn ni_t_array_destruct(e: &mut Engine, this: u32, flags: u32) -> u32 {
     const MEMORY_MANAGER: u32 = 0x011f_6238;
     let items = e.mem.u32(this + FIELD_4);
     e.mem.set_u32(this, ARRAY_VTABLE);
-    e.call(0x00aa_10f0, &args![items]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(items))
+    );
     if (flags & 1) != 0 {
         e.call(0x00aa_4060, &args![MEMORY_MANAGER, this]);
     }
@@ -862,7 +895,11 @@ pub fn remove_all_destruct_2(e: &mut Engine, this: u32, flags: u32) -> u32 {
         crate::animation::controller_manager::fixed_string_map_remove_all(e, crate::word_as(this))
     );
     let buckets = e.mem.u32(this + FIELD_8);
-    e.call(0x00aa_10f0, &args![buckets]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(buckets))
+    );
     if (flags & 1) != 0 {
         e.call(0x00aa_4060, &args![MEMORY_MANAGER, this]);
     }
@@ -957,7 +994,11 @@ pub fn ni_extra_data_destruct(e: &mut Engine, this: u32) -> u32 {
     const INTEGERS_EXTRA_DATA_VTABLE: u32 = 0x010a_0c7c;
     let values = e.mem.u32(this + FIELD_10);
     e.mem.set_u32(this, INTEGERS_EXTRA_DATA_VTABLE);
-    e.call(0x00aa_10f0, &args![values]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(values))
+    );
     e.mem.set_u32(this + FIELD_10, 0);
     e.call(0x00a7_b300, &args![this]).u32()
 }
@@ -1070,7 +1111,11 @@ pub fn destruct_2(e: &mut Engine, this: u32, flags: u32) -> u32 {
         crate::animation::controller_manager::fixed_string_map_remove_all(e, crate::word_as(this))
     );
     let buckets = e.mem.u32(this + HASH_TABLE);
-    e.call(0x00aa_10f0, &args![buckets]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(buckets))
+    );
     if (flags & 1) != 0 {
         e.call(0x00aa_4060, &args![MEMORY_MANAGER, this]);
     }
@@ -1740,7 +1785,11 @@ pub fn attach_point_array_deleting_dtor(e: &mut Engine, this: Ptr, flags: u32) -
     const MEMORY_MANAGER: u32 = 0x011f_6238;
     e.mem.set_u32(this.addr(), ARRAY_BASE_VTABLE);
     let base = e.mem.u32(this.addr() + FIELD_4);
-    e.call(0x00aa_10f0, &args![base]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(base))
+    );
     if (flags & 1) != 0 {
         e.call(0x00aa_4060, &args![MEMORY_MANAGER, this]);
     }
@@ -1917,7 +1966,11 @@ pub fn hk_array_clear(e: &mut Engine, this: Ptr) {
 // Typed from 00cc1710
 pub fn destruct_7(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const ARGUMENT: u32 = 0x18;
-    e.call(0x00cc_1520, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00cc_1520,
+        crate::dispatch::object_callbacks::bhk_pose_array_dtor(e, crate::word_as(this))
+    );
     if (flags & 1) != 0 {
         engine_core::typed_call!(
             crate::crt::FAMILY,
@@ -1935,7 +1988,11 @@ pub fn destruct_8(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const MEMORY_MANAGER: u32 = 0x011f_6238;
     let buffer = e.mem.u32(this.addr() + FIELD_4);
     e.mem.set_u32(this.addr(), VTABLE_LARGE_ARRAY);
-    e.call(0x00aa_10f0, &args![buffer]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(buffer))
+    );
     if (flags & 1) != 0 {
         e.call(0x00aa_4060, &args![MEMORY_MANAGER, this]);
     }
@@ -2054,7 +2111,11 @@ pub fn initialize_globals_5(e: &mut Engine) {
             e.call(0x00aa_4060, &args![MEMORY_MANAGER, node]);
         }
         let block = e.mem.u32(object);
-        e.call(0x00aa_10f0, &args![block]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_10f0,
+            crate::dispatch::object_callbacks::release(e, crate::word_as(block))
+        );
         e.call(0x00aa_4060, &args![MEMORY_MANAGER, object]);
     }
     e.mem.set_u32(OBJECT, 0);
@@ -2079,7 +2140,11 @@ pub fn destruct_10(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const MEMORY_MANAGER: u32 = 0x011f_6238;
     let buffer = e.mem.u32(this.addr() + FIELD_4);
     e.mem.set_u32(this.addr(), VTABLE_PICK_RECORD_ARRAY);
-    e.call(0x00aa_10f0, &args![buffer]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(buffer))
+    );
     if (flags & 1) != 0 {
         e.call(0x00aa_4060, &args![MEMORY_MANAGER, this]);
     }
@@ -2188,7 +2253,11 @@ pub fn set_global_locale(e: &mut Engine, locale: u32) {
     const GLOBAL_LOCALE: u32 = 0x0126_fb98;
     if e.mem.u8(REGISTERED) == 0 {
         e.mem.set_u8(REGISTERED, 1);
-        e.call(0x00ec_3b0f, &args![ARGUMENT]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_3b0f,
+            crate::dispatch::object_callbacks::std_atexit(e, crate::word_as(ARGUMENT))
+        );
     }
     e.mem.set_u32(GLOBAL_LOCALE, locale);
 }

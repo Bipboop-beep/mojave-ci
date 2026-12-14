@@ -58,17 +58,10 @@ const RTTI_TES_FORM: u32 = 0x0118_3028;
 const RTTI_TES_OBJECT_REFR: u32 = 0x0118_41cc;
 const RTTI_BHK_RIGID_BODY: u32 = 0x0126_81c0;
 
-const TIME_STAMP_AGE: u32 = 0x0043_5e00;
 const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
-const SCALED_EXPLOSION_RADIUS: u32 = 0x0047_7900;
-const RIGID_BODY_VELOCITY: u32 = 0x0056_0d50;
 const FLOAT_REMAP: u32 = 0x0064_79a0;
-const THREAT_SET_UP: u32 = 0x009a_4690;
 const THREAT_IN_WINDOW: u32 = 0x009a_4960;
 const THREAT_WEIGHT: u32 = 0x009a_49b0;
-const TIME_STAMP_SAVE: u32 = 0x009a_5f90;
-const TIME_STAMP_LOAD: u32 = 0x009a_5ff0;
-const NI_FREE_TABLE: u32 = 0x00aa_10f0;
 const LOCK_INIT: u32 = 0x00aa_5fc0;
 const LOCK_ENTER: u32 = 0x00aa_5ff0;
 const LOCK_FOR_WRITE: u32 = 0x00aa_6060;
@@ -353,17 +346,19 @@ pub fn threat_construct(
             crate::word_as(this.byte_add(CombatThreat::cached_velocity_stamp.off))
         )
     );
-    e.call(
-        THREAT_SET_UP,
-        &args![
-            this,
-            threat,
-            x87_quiet_bits(radius.to_bits()),
-            x87_quiet_bits(start_offset.to_bits()),
-            x87_quiet_bits(end_offset.to_bits()),
-            x87_quiet_bits(damage.to_bits()),
-            0u32
-        ],
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_4690,
+        crate::ai::combat_behavior::update_offset(
+            e,
+            crate::word_as(this),
+            crate::word_as(threat),
+            crate::word_as(x87_quiet_bits(radius.to_bits())),
+            crate::word_as(x87_quiet_bits(start_offset.to_bits())),
+            crate::word_as(x87_quiet_bits(end_offset.to_bits())),
+            crate::word_as(x87_quiet_bits(damage.to_bits())),
+            crate::word_as(0u32)
+        )
     );
     e.set(this, CombatThreat::cached_3d, Ptr::NULL);
     e.set(this, CombatThreat::cached_rigid_body, Ptr::NULL);
@@ -599,7 +594,7 @@ pub fn threat_linear_velocity(e: &mut Engine, this: Ptr<CombatThreat>, result: P
     let stamp = this
         .byte_add(CombatThreat::cached_velocity_stamp.off)
         .addr();
-    let age = e.call(TIME_STAMP_AGE, &args![stamp]).f64();
+    let age = typed_call!(crate::cell_refs::FAMILY, 0x0043_5e00, crate::cell_refs::reference_updates::extradataobjects_query(e, crate::word_as(stamp)); registers stamp).f64();
     if age < e.mem.f64(AGE_LIMIT) {
         copy_words3(e, cache, result.addr());
         return result;
@@ -658,7 +653,15 @@ pub fn threat_linear_velocity(e: &mut Engine, this: Ptr<CombatThreat>, result: P
     }
     let body = e.get(this, CombatThreat::cached_rigid_body);
     if !body.is_null() {
-        e.call(RIGID_BODY_VELOCITY, &args![body, cache]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_0d50,
+            crate::cell_refs::reference_streams::tesobjectrefr_invoke_vector_to_ni(
+                e,
+                crate::word_as(body),
+                crate::word_as(cache)
+            )
+        );
     } else {
         copy_words3(e, ZERO_VECTOR, cache);
     }
@@ -861,13 +864,23 @@ pub fn threat_save(e: &mut Engine, this: Ptr<CombatThreat>, buffer: Ptr) {
             0u32
         )
     );
-    e.call(
-        TIME_STAMP_SAVE,
-        &args![this.byte_add(CombatThreat::start_time.off), buffer],
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_5f90,
+        crate::ai::combat_procedures::combat_time_stamp_save_game(
+            e,
+            crate::word_as(this.byte_add(CombatThreat::start_time.off)),
+            crate::word_as(buffer)
+        )
     );
-    e.call(
-        TIME_STAMP_SAVE,
-        &args![this.byte_add(CombatThreat::end_time.off), buffer],
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_5f90,
+        crate::ai::combat_procedures::combat_time_stamp_save_game(
+            e,
+            crate::word_as(this.byte_add(CombatThreat::end_time.off)),
+            crate::word_as(buffer)
+        )
     );
     typed_call!(
         crate::save::FAMILY,
@@ -895,13 +908,23 @@ pub fn threat_load(e: &mut Engine, this: Ptr<CombatThreat>, buffer: Ptr) {
             4u32
         )
     );
-    e.call(
-        TIME_STAMP_LOAD,
-        &args![this.byte_add(CombatThreat::start_time.off), buffer],
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_5ff0,
+        crate::ai::combat_procedures::combat_time_stamp_load_game(
+            e,
+            crate::word_as(this.byte_add(CombatThreat::start_time.off)),
+            crate::word_as(buffer)
+        )
     );
-    e.call(
-        TIME_STAMP_LOAD,
-        &args![this.byte_add(CombatThreat::end_time.off), buffer],
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_5ff0,
+        crate::ai::combat_procedures::combat_time_stamp_load_game(
+            e,
+            crate::word_as(this.byte_add(CombatThreat::end_time.off)),
+            crate::word_as(buffer)
+        )
     );
     typed_call!(
         crate::save::FAMILY,
@@ -1115,7 +1138,17 @@ pub fn add_threat_from_ref(e: &mut Engine, this: Ptr<CombatThreatMap>, reference
     {
         return;
     }
-    let raw_radius = x87_quiet_bits(e.call(SCALED_EXPLOSION_RADIUS, &args![sub]).f32().to_bits());
+    let raw_radius = x87_quiet_bits(
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_7900,
+            crate::forms::inventory_updates::bgs_explosion_get_radius_bs_units(
+                e,
+                crate::word_as(sub)
+            )
+        )
+        .to_bits(),
+    );
     let damage = x87_quiet_bits(
         typed_call!(
             crate::pathing::FAMILY,
@@ -1216,9 +1249,15 @@ pub fn add_threat_from_object(
         return;
     }
     let raw_radius = x87_quiet_bits(
-        e.call(SCALED_EXPLOSION_RADIUS, &args![other])
-            .f32()
-            .to_bits(),
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_7900,
+            crate::forms::inventory_updates::bgs_explosion_get_radius_bs_units(
+                e,
+                crate::word_as(other)
+            )
+        )
+        .to_bits(),
     );
     let floor_q = x87_quiet_bits(setting_bits(e, SETTING_MIN_DAMAGE));
     let radius = x87_quiet_bits(
@@ -1276,9 +1315,19 @@ pub fn add_threat(
         ) != 0
         {
             let threat = e.mem.u32(slot.addr());
-            e.call(
-                THREAT_SET_UP,
-                &args![threat, reference, r, s, end, dmg, 1u32],
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x009a_4690,
+                crate::ai::combat_behavior::update_offset(
+                    e,
+                    crate::word_as(threat),
+                    crate::word_as(reference),
+                    crate::word_as(r),
+                    crate::word_as(s),
+                    crate::word_as(end),
+                    crate::word_as(dmg),
+                    crate::word_as(1u32)
+                )
             );
         } else {
             let mem = typed_call!(crt::FAMILY, 0x0040_1000, crt::crt_a::operator_new(e, 0x30));
@@ -1786,7 +1835,11 @@ pub fn ni_tmap_base_destruct(e: &mut Engine, this: Ptr<NiTMap>) {
     e.set(this, NiTMap::vtable, VTABLE_NI_TMAP_BASE);
     e.call(MAP_REMOVE_ALL, &args![this]);
     let table = e.get(this, NiTMap::hash_table);
-    e.call(NI_FREE_TABLE, &args![table]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(table))
+    );
 }
 
 // Typed from 009a5e80

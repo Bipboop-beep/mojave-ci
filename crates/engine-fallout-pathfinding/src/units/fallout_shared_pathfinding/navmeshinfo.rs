@@ -244,7 +244,7 @@ pub fn nav_mesh_info_destructor(
     this: Ptr<NavMeshInfo>,
     flags: u32,
 ) -> Ptr<NavMeshInfo> {
-    fn_006b4790(e, this);
+    e.call(0x006b_4790, &args![this]);
     if flags & 1 != 0 {
         e.call(DELETE, &args![this]);
     }

@@ -999,6 +999,7 @@ fn main_global_wrappers() {
         .inputs(&[Input::Of(&[1, 2]), Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| vec![main_object_for_teardown(e, c.word(0)), c.word(1)])
         .goes_by_address(&[0x00a2_2bf0])
+        .goes_by_address(&[0x006e_c390])
         .run()
         .assert_same();
 }
@@ -1153,6 +1154,7 @@ fn task_queues() {
             });
             vec![this]
         })
+        .goes_by_address(&[0x006e_c390])
         .run()
         .assert_same();
     // 0086c790: replaces the task object, old one present or not.
@@ -1451,6 +1453,7 @@ fn main_entry() {
         .goes_by_address(&[0x0046_14e0, 0x0046_50a0])
         .goes_by_address(&[0x004e_0800])
         .goes_by_address(&[0x004b_7920, 0x004b_8cf0])
+        .goes_by_address(&[0x0095_ee80])
         .run()
         .assert_same();
     // The single-instance check ends it early.
@@ -1596,6 +1599,7 @@ fn main_entry() {
         .goes_by_address(&[0x00a6_2090])
         .goes_by_address(&[0x0046_14e0, 0x0046_50a0])
         .goes_by_address(&[0x004e_0800])
+        .goes_by_address(&[0x0095_ee80])
         .run()
         .assert_same();
     // The game is in the background: audio and the loading thread are suspended.
@@ -1700,6 +1704,7 @@ fn main_entry() {
         .goes_by_address(&[0x00a6_2090])
         .goes_by_address(&[0x0046_14e0, 0x0046_50a0])
         .goes_by_address(&[0x004e_0800])
+        .goes_by_address(&[0x0095_ee80])
         .run()
         .assert_same();
 }
@@ -1869,11 +1874,14 @@ fn main_world(e: &mut Engine) {
 /// its own tests, so these go by address in `main`'s test, where the old stubs stay.
 const RUN_MAIN_TYPED: &[u32] = &[
     0x0044_6e10,
+    0x0044_8420,
     0x004d_a4d0,
     0x004d_c560,
     0x004d_c590,
     0x004e_2190,
     0x005e_0200,
+    0x006e_b8c0,
+    0x006e_b980,
     0x007d_6bd0,
     0x007f_fe00,
     0x0086_6ff0,
@@ -2335,6 +2343,7 @@ fn idle_main_destructor() {
             .goes_by_address(&[GET_CONTROLS])
             .setup(move |e, _| vec![main_object_for_teardown(e, processors)])
             .goes_by_address(&[0x00a2_2bf0])
+            .goes_by_address(&[0x006e_c390])
             .run()
             .assert_same();
     }
@@ -2367,6 +2376,7 @@ fn idle_renderer_check() {
 fn idle_init_tes() {
     for setting in [0u32, 5] {
         Diff::new(entry!(0x0086cf20, unit::main_init_tes(Ptr, u32)))
+            .goes_by_address(&[0x005f_5880])
             .goes_by_address(&[
                 0x0040_3df0,
                 0x0040_4eb0,
@@ -2484,6 +2494,8 @@ fn idle_init_tes() {
 fn idle_init_scene_graph() {
     Diff::new(entry!(0x0086d590, unit::main_init_scene_graph(Ptr)))
         .family(&engine_typed::scripts::SCRIPTS)
+        // The cell references' stand-ins below.
+        .goes_by_address(&[0x0054_6780, 0x0057_cf00])
         .goes_by_address(&[
             0x0087_7a30,
             0x0086_e520,
@@ -2628,6 +2640,7 @@ fn idle_init_scene_graph() {
             vec![e.mem.alloc(0x200)]
         })
         .goes_by_address(&[0x0043_9410])
+        .goes_by_address(&[0x0060_aeb0])
         .run()
         .assert_same();
 }
@@ -3088,6 +3101,7 @@ fn idle_process_lists() {
             vec![this]
         })
         .goes_by_address(&[0x008c_94e0])
+        .goes_by_address(&[0x0099_1dc0])
         .run()
         .assert_same();
     }
@@ -3099,6 +3113,8 @@ fn idle_process_lists() {
 fn idle_frame_update() {
     for (processors, elapsed) in [(1u32, 1000.0f64), (2, 0.0)] {
         Diff::new(entry!(0x0086e650, unit::fn_0086e650(Ptr)))
+            // The path manager's update (`006ebc50`), the pathing family's.
+            .goes_by_address(&[0x006e_bc50])
             .goes_by_address(&[
                 0x0086_a830,
                 0x0086_ef30,
@@ -3336,6 +3352,7 @@ fn idle_frame_update() {
                 vec![this]
             })
             .goes_by_address(&[0x0057_ab70, 0x008c_a070, 0x008c_a300])
+            .goes_by_address(&[0x0099_1500])
             .run()
             .assert_same();
     }
@@ -3974,6 +3991,7 @@ fn main_p2_frame_helpers() {
                 vec![e.mem.alloc(0x40)]
             })
             .goes_by_address(&[0x008c_94e0])
+            .goes_by_address(&[0x0099_1dc0])
             .run()
             .assert_same();
     }
@@ -4219,6 +4237,7 @@ fn main_p2_queues() {
             p2_world(e);
             vec![e.mem.alloc(0x30)]
         })
+        .goes_by_address(&[0x006e_c390])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_7b40, main_p2::fn_00877b40(Ptr)))
@@ -4300,6 +4319,7 @@ fn main_p2_queues() {
             p2_world(e);
             vec![e.mem.alloc(0x30), c.word(1)]
         })
+        .goes_by_address(&[0x006e_c390])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_7d80, main_p2::fn_00877d80(Ptr) -> Ptr))

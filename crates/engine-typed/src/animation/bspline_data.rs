@@ -45,7 +45,6 @@ const OBJECT_IS_EQUAL: u32 = 0x00a5_d470;
 const OBJECT_LOAD_BINARY: u32 = 0x00a5_d610;
 const OBJECT_GET_VIEWER_STRINGS: u32 = 0x00a5_d6e0;
 const OBJECT_SAVE_BINARY: u32 = 0x00a8_9af0;
-const FREE: u32 = 0x00aa_10f0;
 /// `NiGetViewerString` (`cdecl`, the text) and its unsigned overload (`cdecl`, name, value).
 const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const NI_GET_VIEWER_STRING_UNSIGNED: u32 = 0x00a7_d510;
@@ -125,9 +124,17 @@ pub fn scalar_deleting_destructor(
 ) -> Ptr<NiBSplineData> {
     let points = e.get(this, NiBSplineData::m_pafControlPoints);
     e.mem.set_u32(this.addr(), VTABLE);
-    e.call(FREE, &args![points]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(points))
+    );
     let compact = e.get(this, NiBSplineData::m_pasCompactControlPoints);
-    e.call(FREE, &args![compact]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(compact))
+    );
     e.call(OBJECT_DESTRUCT, &args![this]);
     if flags & 1 != 0 {
         engine_core::typed_call!(

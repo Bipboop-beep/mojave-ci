@@ -79,7 +79,6 @@ const DETAIL_DDS: u32 = 0x0106_57b0;
 const RENDERER_FINISH: u32 = 0x00e7_4120;
 const GEOMETRY_SHADER: u32 = 0x0040_30b0;
 const GEOMETRY_PROPERTY: u32 = 0x00a5_9d30;
-const BODY_TEXTURE_FILE: u32 = 0x0061_48f0;
 const REMOVE_TEXTURE: u32 = 0x00a6_1fb0;
 /// The memory-context scope (`thiscall` on a stack word: context, 1, the source file, the line)
 /// and its close; the manager's source file name.
@@ -95,7 +94,6 @@ const FTOL2: u32 = 0x00ec_62c0;
 /// The model loader's word and its queues: `QueueTexture` (file, two words), the model (seven
 /// words), `QueueEGMFile` and `QueueTRIFile` (model, two words, the part).
 const MODEL_LOADER: u32 = 0x011c_3b3c;
-const QUEUE_MODEL: u32 = 0x0044_3d30;
 /// `"Textures\"`, `strcat_s` (cdecl: buffer, size, text), a texture's file name (`thiscall`),
 /// `"EyeDefault.dds"`, `TESNPC::GetHeadPartModTextureFileName` (`thiscall`: 0, buffer, size), a
 /// model's check (`0048cee0`, `thiscall`), the part textures' two extra names (`0048e660`,
@@ -728,7 +726,17 @@ pub fn clear_body_textures(e: &mut Engine, npc: u32) {
             0x004a_c110,
             crate::cell_refs::methods::tes_race_address_of_offset(e, crate::word_as(npc))
         );
-        e.call(BODY_TEXTURE_FILE, &args![race, npc, name, file]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_48f0,
+            crate::forms::component_queries::tes_race_get_body_mod_texture_file_name(
+                e,
+                crate::word_as(race),
+                crate::word_as(npc),
+                crate::word_as(name),
+                crate::word_as(file)
+            )
+        );
         e.call(REMOVE_TEXTURE, &args![file]);
     });
 }
@@ -817,9 +825,20 @@ fn textures_path(e: &mut Engine, buffer: u32, texture: u32) {
 /// The model, EGM and TRI queues of the model at `model` with the part index `part`.
 fn queue_model_files(e: &mut Engine, model: u32, a2: u32, a3: u32, part: u32) {
     let loader = e.mem.u32(MODEL_LOADER);
-    e.call(
-        QUEUE_MODEL,
-        &args![loader, model, a2, a3, 0u32, 0u32, 0u32, 1u32],
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_3d30,
+        crate::cell_refs::reference_queries::model_loader_queue_model(
+            e,
+            crate::word_as(loader),
+            crate::word_as(model),
+            crate::word_as(a2),
+            crate::word_as(a3),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(1u32)
+        )
     );
     let loader = e.mem.u32(MODEL_LOADER);
     typed_call!(
@@ -892,9 +911,20 @@ fn queue_from_data(e: &mut Engine, npc: u32, data: u32, a2: u32, a3: u32) {
         if e.mem.u32(data + 0x80) != 0 {
             let model = model_of(e.mem.u32(data + 0x80));
             let loader = e.mem.u32(MODEL_LOADER);
-            e.call(
-                QUEUE_MODEL,
-                &args![loader, model, a2, a3, 0u32, 0u32, 0u32, 1u32],
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_3d30,
+                crate::cell_refs::reference_queries::model_loader_queue_model(
+                    e,
+                    crate::word_as(loader),
+                    crate::word_as(model),
+                    crate::word_as(a2),
+                    crate::word_as(a3),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(1u32)
+                )
             );
             let hair = e.mem.u32(data + 0x80);
             textures_path(e, hair_buffer, hair.wrapping_add(0x3c));

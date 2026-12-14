@@ -556,7 +556,7 @@ pub fn get_unclamped_z_angle_from_vector(e: &mut Engine, vector: Ptr<NiPoint3>) 
         return e.global(turn);
     }
     let ratio = (x as f64 / y as f64) as f32;
-    let mut angle = fn_004b1460(e, ratio);
+    let mut angle = e.inline_helper().call(0x004b_1460, &args![ratio]).f32();
     if y < 0.0 {
         let half_turn: f64 = e.global(HALF_TURN);
         angle = (angle as f64 + half_turn) as f32;
@@ -986,10 +986,12 @@ pub fn fn_004b2780(
         e.call(PICK_SET_ROOT, &args![object, 0u32]);
         e.call(PICK_OBJECTS, &args![object, PICK_STATE, PICK_STATE, 0u32]);
     }
-    <bool as engine_core::abi::RetVal>::from_ret(e.call(
-        0x004b_2800,
-        &args![object, origin, direction, distance, node],
-    ))
+    e.inline_helper()
+        .call(
+            0x004b_2800,
+            &args![object, origin, direction, distance, node],
+        )
+        .bool()
 }
 
 // Translated from 004b2800 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1017,7 +1019,7 @@ pub fn fn_004b2800(
     {
         return false;
     }
-    if !fn_004b2960(e, node) {
+    if !e.inline_helper().call(0x004b_2960, &args![node]).bool() {
         return false;
     }
     // The bound is copied (centre and radius) to a local; the vector from
@@ -3257,7 +3259,7 @@ pub fn prepare_object_with_no_lighting_recurse(e: &mut Engine, object: Ptr) {
         return;
     }
     let children = children_of(e, object);
-    if children != 0 && fn_004b2960(e, Ptr::new(children)) {
+    if children != 0 && e.inline_helper().call(0x004b_2960, &args![children]).bool() {
         let mut index = 0u32;
         while index < e.call(CHILD_COUNT, &args![children]).u32() {
             let child = e.call(CHILD_AT, &args![children, index]).u32();
@@ -3373,14 +3375,20 @@ fn swap_one_name(
     for index in 0..count {
         let name = e.mem.u32(table.wrapping_add(index.wrapping_mul(4)));
         let mut separator = 0u8;
-        let mut found = bs_stristr(e, Ptr::new(state.cursor), Ptr::new(name));
+        let mut found = e
+            .inline_helper()
+            .call(0x004b_75a0, &args![state.cursor, name])
+            .u32();
         while found != 0 {
             let length = e.call(STRING_LENGTH, &args![name]).u32();
             if let Some(c) = separator_after(e, found, length) {
                 separator = c;
                 break;
             }
-            found = bs_stristr(e, Ptr::new(found.wrapping_add(length)), Ptr::new(name));
+            found = e
+                .inline_helper()
+                .call(0x004b_75a0, &args![found.wrapping_add(length), name])
+                .u32();
         }
         if found == 0 {
             continue;

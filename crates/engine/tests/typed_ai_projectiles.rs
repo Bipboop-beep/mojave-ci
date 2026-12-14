@@ -243,6 +243,7 @@ fn flame_update_rotation() {
         }
         vec![this]
     })
+    .goes_by_address(&[0x004d_7d70])
     .run()
     .assert_same();
 }

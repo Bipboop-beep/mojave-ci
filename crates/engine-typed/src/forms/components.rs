@@ -286,7 +286,11 @@ pub(super) fn component_destroy_map_base(e: &mut Engine, this: Ptr, vtable: u32)
     e.mem.set_u32(this.addr(), vtable);
     e.call(0x0043_8af0, &args![this]);
     let table = e.mem.u32(this.byte_add(M_PPK_HASH_TABLE).addr());
-    e.call(0x00aa_10f0, &args![table]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(table))
+    );
 }
 
 pub(super) fn component_name_of(e: &mut Engine, object: Ptr) -> u32 {
@@ -439,7 +443,7 @@ fn component_cast_flora(e: &mut Engine, other: Ptr) -> u32 {
     )
 }
 
-fn component_cast_between_types(e: &mut Engine, object: u32, from: u32, to: u32) -> u32 {
+pub(super) fn component_cast_between_types(e: &mut Engine, object: u32, from: u32, to: u32) -> u32 {
     engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00ec_43fb,
@@ -645,7 +649,7 @@ fn component_copy_float(e: &mut Engine, source: u32, destination: u32) {
     e.mem.set_u32(destination, bits);
 }
 
-fn component_cast_caravan_card(e: &mut Engine, other: Ptr) -> u32 {
+pub(super) fn component_cast_caravan_card(e: &mut Engine, other: Ptr) -> u32 {
     const TYPE_FORM: u32 = 0x0118_3028;
     const TYPE_CARAVAN_CARD: u32 = 0x0118_c5c4;
     engine_core::typed_call!(
@@ -676,7 +680,7 @@ fn component_data_if_type(e: &mut Engine, this: Ptr, note_type: i32) -> u32 {
     }
 }
 
-fn component_cast_entry(e: &mut Engine, other: Ptr, target: u32) -> u32 {
+pub(super) fn component_cast_entry(e: &mut Engine, other: Ptr, target: u32) -> u32 {
     const TYPE_PERK_ENTRY: u32 = 0x0119_7530;
     engine_core::typed_call!(
         crate::crt::FAMILY,
@@ -692,7 +696,7 @@ fn component_cast_entry(e: &mut Engine, other: Ptr, target: u32) -> u32 {
     )
 }
 
-fn component_store_constant(e: &mut Engine, at: u32, constant: u32) {
+pub(super) fn component_store_constant(e: &mut Engine, at: u32, constant: u32) {
     let value = e.mem.f32(constant);
     e.mem.set_f32(at, engine_core::x87::x87_quiet(value));
 }
@@ -788,7 +792,7 @@ pub(super) fn component_setting_pointer(e: &mut Engine, setting: u32) -> u32 {
     )
 }
 
-fn component_setting(e: &mut Engine, setting: u32) -> f32 {
+pub(super) fn component_setting(e: &mut Engine, setting: u32) -> f32 {
     let pointer = component_setting_pointer(e, setting);
     e.mem.f32(pointer)
 }
@@ -2016,21 +2020,42 @@ pub fn tescontainer_test_extra_is_default(e: &mut Engine, this: Ptr, other: Ptr)
         return true;
     }
     let mine = e.mem.u32(this.byte_add(P_ITEM_EXTRA).addr());
-    if ((mine != 0) && (!e.call(0x0040_e9c0, &args![mine]).bool()))
+    if ((mine != 0)
+        && (!engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0040_e9c0,
+            crate::forms::inventory_updates::get_offset_2(e, crate::word_as(mine))
+        )))
         && (e.mem.u32(other.byte_add(P_ITEM_EXTRA).addr()) == 0)
     {
         return true;
     }
     if e.mem.u32(this.byte_add(P_ITEM_EXTRA).addr()) == 0 {
         let theirs = e.mem.u32(other.byte_add(P_ITEM_EXTRA).addr());
-        if (theirs != 0) && (!e.call(0x0040_e9c0, &args![theirs]).bool()) {
+        if (theirs != 0)
+            && (!engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0040_e9c0,
+                crate::forms::inventory_updates::get_offset_2(e, crate::word_as(theirs))
+            ))
+        {
             return true;
         }
     }
     let mine = e.mem.u32(this.byte_add(P_ITEM_EXTRA).addr());
     if mine != 0 {
         let theirs = e.mem.u32(other.byte_add(P_ITEM_EXTRA).addr());
-        if (theirs != 0) && e.call(0x0040_e920, &args![mine, theirs]).bool() {
+        if (theirs != 0)
+            && engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0040_e920,
+                crate::forms::inventory_updates::get_offset(
+                    e,
+                    crate::word_as(mine),
+                    crate::word_as(theirs)
+                )
+            )
+        {
             return true;
         }
     }
@@ -3228,9 +3253,21 @@ pub fn tes_flora_init_item(e: &mut Engine, this: Ptr) {
     if engine_core::typed_call!(crate::dispatch::FAMILY, 0x0040_13e0, crate::dispatch::form_words::flag_8(e, crate::word_as(this)); registers this).u8() != 0 {
         return;
     }
-    e.call(0x0051_0770, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0051_0770,
+        crate::forms::component_queries::tes_object_acti_init_item(e, crate::word_as(this))
+    );
     let form = component_component(this.addr(), 0);
-    e.call(0x0048_b720, &args![this.addr().wrapping_sub(STEP), form]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_b720,
+        crate::forms::inventory_updates::tes_produce_form_init_item(
+            e,
+            crate::word_as(this.addr().wrapping_sub(STEP)),
+            crate::word_as(form)
+        )
+    );
     engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, 1u32);
 }
 

@@ -563,7 +563,14 @@ pub fn load_game_buffer(e: &mut Engine, this: Ptr, buffer: u32) {
 /// [`load_game_buffer`]'s check of the equipment against the inventory's worn items.
 fn check_equipment(e: &mut Engine, this: Ptr) {
     let equipment = e.vcall(this.addr(), 0x1e8, &args![]).u32();
-    let changes = e.call(0x004b_f220, &args![this]).u32();
+    let changes = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_f220,
+        crate::forms::component_queries::inventory_changes_get_inventory_changes(
+            e,
+            crate::word_as(this)
+        )
+    );
     if equipment != 0 && changes != 0 {
         for index in 0..0x13u32 {
             let mut item = typed_call!(
@@ -571,7 +578,7 @@ fn check_equipment(e: &mut Engine, this: Ptr) {
                 0x0088_e0f0,
                 actor_p2_equip::biped_slot_entry(e, Ptr::new(equipment), word_as(index))
             );
-            let worn = e.call(0x004c_8c10, &args![changes, index, 0u32]).u32();
+            let worn = engine_core::typed_call!(crate::forms::FAMILY, 0x004c_8c10, crate::forms::inventory_stacks::worn_item_at_slot(e, crate::word_as(changes), crate::word_as(index), 0u8); words changes, index, 0u32);
             let worn_form = entry_form(e, worn);
             if item != 0
                 && (u32::from(typed_call!(
@@ -605,7 +612,7 @@ fn check_equipment(e: &mut Engine, this: Ptr) {
     {
         let name = e.call(0x0055_d520, &args![this]).u32();
         if e.call(0x00ec_7750, &args![name, NAME_LILY]).u32() != 0 {
-            let worn = e.call(0x004c_8c10, &args![changes, 5u32, 0u32]).u32();
+            let worn = engine_core::typed_call!(crate::forms::FAMILY, 0x004c_8c10, crate::forms::inventory_stacks::worn_item_at_slot(e, crate::word_as(changes), crate::word_as(5u32), 0u8); words changes, 5u32, 0u32);
             let worn_form = entry_form(e, worn);
             if process_call(e, this, 0x148, &args![]).u32() != 0 {
                 let weapon = process_call(e, this, 0x148, &args![]).u32();
@@ -1156,7 +1163,16 @@ pub fn is_in_combatant_faction(e: &mut Engine, this: Ptr) -> bool {
 /// expelled by the changes, and flag 4 set.
 fn combatant(e: &mut Engine, changes: u32, entry: u32) -> bool {
     let faction = e.mem.u32(entry);
-    (changes == 0 || !e.call(0x0043_7080, &args![changes, faction]).bool())
+    (changes == 0
+        || !typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_7080,
+            crate::cell_refs::reference_updates::extra_faction_changes_get_is_expelled(
+                e,
+                crate::word_as(changes),
+                crate::word_as(faction)
+            )
+        ))
         && typed_call!(
             forms::FAMILY,
             0x0047_d7e0,

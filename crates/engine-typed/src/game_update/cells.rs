@@ -45,7 +45,6 @@ const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 const SOUND_HANDLE_SIZE: u32 = 12;
 const SOUND_FLAGS: u32 = 0x2102;
 const SOUND_PRIORITY: u32 = 0xc0;
-const SOUND_LOOKUP: u32 = 0x004e_75d0;
 const SOUND_LOOKUP_SIZE: u32 = 0x24;
 /// A form's sound flags (+0x48, bit 1: a chance), chance (+0x68, signed), range in hundreds
 /// (+0x45) and id (+0xc); the sound holder of a reference (+0x1c).
@@ -352,7 +351,15 @@ pub fn sound_record_flag(e: &mut Engine, this: u32) -> bool {
         return false;
     }
     e.with_stack(SOUND_LOOKUP_SIZE, |e, out| {
-        let record = e.call(SOUND_LOOKUP, &args![holder, out]).u32();
+        let record = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004e_75d0,
+            crate::cell_refs::reference_updates::copy_water_matrix(
+                e,
+                crate::word_as(holder),
+                crate::word_as(out)
+            )
+        );
         e.mem.u32(record.wrapping_add(4)) & 2 != 0
     })
 }

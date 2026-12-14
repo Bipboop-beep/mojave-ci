@@ -110,7 +110,6 @@ const ANGLE_SCALE: u32 = 0x0107_34f8;
 
 /// The callees by address.
 const PROCESS_OF: u32 = 0x008d_6f30;
-const PROCESS_HEADING: u32 = 0x0055_5ad0;
 const PLAYER_MARKERS: u32 = 0x0094_8030;
 const REFERENCE_RADIUS: u32 = 0x0056_8cb0;
 const SETTING_STRING: u32 = 0x0040_3df0;
@@ -126,7 +125,6 @@ const LIST_SORT: u32 = 0x0083_fd60;
 const COMPASS_ORDER: u32 = 0x0077_b300;
 const PROCESS_ACTIVE: u32 = 0x0045_0ff0;
 const ENTRY_POINT: u32 = 0x005e_58f0;
-const HEADING_OF: u32 = 0x004b_1550;
 const LIST_ITEM: u32 = 0x0055_8dd0;
 /// The pools' iterators: the landmark and tick pools' (`0057cbe0`), the targets' (`00683520`).
 const POOL_NEXT: u32 = 0x0057_cbe0;
@@ -362,7 +360,14 @@ pub fn compass_angle(e: &mut Engine, x1: f32, y1: f32, z1: f32, x2: f32, y2: f32
         e.mem.set_f32(at + 8, z1 - z2);
         e.mem.set_f32(at + 4, y1 - y2);
         e.mem.set_f32(at, x1 - x2);
-        narrow(e.call(HEADING_OF, &args![at]).f64())
+        narrow(f64::from(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_1550,
+            crate::forms::component_queries::get_unclamped_z_angle_from_vector(
+                e,
+                crate::word_as(at)
+            )
+        )))
     });
     let me = player(e);
     let heading = e.vcall(me, SLOT_HEADING, &args![0u32]).f64();
@@ -528,7 +533,7 @@ pub fn update_compass(
     let player_heading = e.vcall(me, SLOT_HEADING, &args![0u32]).f64();
     let me = player(e);
     let process = e.call(PROCESS_OF, &args![me]).u32();
-    let process_heading = e.call(PROCESS_HEADING, &args![process]).f64();
+    let process_heading = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0055_5ad0, crate::cell_refs::reference_streams::tesobjectcell_query_cell_is_interior(e, crate::word_as(process)); registers process).f64();
     let sum = narrow(process_heading + player_heading);
     let degrees = narrow(f64::from(sum) * global_f64(e, DEGREES_PER_RADIAN));
     let magnitude = abs(e, degrees);

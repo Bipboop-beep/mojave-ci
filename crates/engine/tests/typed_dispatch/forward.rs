@@ -14,9 +14,10 @@ const WORDS: &[u32] = &[
     0xffc0_0001,
     0xffff_fffe,
 ];
-/// `BSStringT::Set` (004037f0) answers exactly 0 or 1: `xor eax,eax` then `setne al` (00403923 to
-/// 00403929).
-const SET_ANSWERS: &[u32] = &[0, 1];
+/// The answers of a callee that answers exactly 0 or 1: `BSStringT::Set` (004037f0: `xor eax,eax`
+/// then `setne al`, 00403923 to 00403929) and `bhkShape::CanShare` (00c84ec0: `mov eax,1` or
+/// `xor eax,eax`, 00c84efa and 00c84f02).
+const BOOL_ANSWERS: &[u32] = &[0, 1];
 const ST0: &[u32] = &[0x8000_0000, 0x3f80_0001, 0xff80_0000, 0x7fc0_0ace];
 const BASE: u32 = 0x0432_1800;
 
@@ -58,6 +59,7 @@ fn forwarding(diff: Diff, count: usize, target: u32) -> Diff {
 trait ForwardDiff {
     fn with_forward(self, count: usize, target: u32, float: bool) -> Self;
     fn with_set_forward(self, count: usize) -> Self;
+    fn with_bool_forward(self, count: usize, target: u32) -> Self;
     fn with_virtual(self, count: usize, position: usize, slot: u32, float: bool) -> Self;
 }
 impl ForwardDiff for Diff {
@@ -66,10 +68,13 @@ impl ForwardDiff for Diff {
     }
     fn with_set_forward(self, count: usize) -> Self {
         const SET: u32 = 0x0040_37f0;
+        self.with_bool_forward(count, SET)
+    }
+    fn with_bool_forward(self, count: usize, target: u32) -> Self {
         let d = self
             .family(&DISPATCH)
-            .inputs(&[Input::Of(SET_ANSWERS), Input::Of(&[0])]);
-        forwarding(d, count, SET)
+            .inputs(&[Input::Of(BOOL_ANSWERS), Input::Of(&[0])]);
+        forwarding(d, count, target)
     }
     fn with_virtual(self, count: usize, position: usize, slot: u32, float: bool) -> Self {
         const SLOT_TARGET: u32 = 0x0348_5670;
@@ -627,8 +632,15 @@ fn forward_from_004dd130() {
     .with_forward(1, 0x004e_dcc0, false)
     .run()
     .assert_same();
+    // Its target, NiAlloc's free (00aa10f0), is native: it runs, and the allocator's free stands in.
     Diff::new(entry!(0x004e_de70, forward::forward_free(u32)))
-        .with_forward(1, 0x00aa_10f0, false)
+        .family(&DISPATCH)
+        .inputs(&[Input::Of(WORDS)])
+        .setup(|e, c| {
+            super::ni_allocator::install(e);
+            e.register(super::ni_allocator::FREE, |_, _| Ret::default());
+            vec![c.word(0)]
+        })
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1963,7 +1975,8 @@ fn forward_from_00844500() {
         const BUFFER: u32 = 4;
         let this = e.mem.alloc(BUFFER + 4);
         e.mem.set_u32(this + BUFFER, c.word(0));
-        e.register(0x00aa_10f0, |_, _| Ret::default());
+        super::ni_allocator::install(e);
+        e.register(super::ni_allocator::FREE, |_, _| Ret::default());
         vec![this]
     })
     .run()
@@ -2816,7 +2829,7 @@ fn forward_from_00c876f0() {
     .run()
     .assert_same();
     Diff::new(entry!(0x00ca_6610, forward::bhk_ni_tri_strips_shape_can_share(Ptr, Ptr) -> u8))
-        .with_forward(2, 0x00c8_4ec0, false)
+        .with_bool_forward(2, 0x00c8_4ec0)
         .run()
         .assert_same();
     Diff::new(entry!(

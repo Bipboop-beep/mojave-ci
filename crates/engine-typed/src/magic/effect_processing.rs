@@ -116,7 +116,11 @@ pub fn effect_item_load(e: &mut Engine, this: Ptr, file: Ptr, effect_name: Ptr) 
                 )
             ) != 0)
             {
-                e.call(0x0058_e3a0, &engine_core::args![this]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0058_e3a0,
+                    crate::forms::actor_forms::invoke_swap_word(e, crate::word_as(this))
+                );
             }
             let setting = Ptr::<()>::new(e.mem.u32(this.byte_add(P_EFFECT_SETTING).addr()));
             if setting.is_null() {
@@ -589,8 +593,16 @@ pub fn bs_temp_effect_load_game(e: &mut Engine, this: Ptr) -> bool {
     );
     let id = e.with_stack(FRAME_BYTES, |e, slot| {
         let game = e.mem.u32(SAVE_LOAD_GAME);
-        e.call(0x0085_7aa0, &engine_core::args![game, slot, ARGUMENT])
-            .bool();
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_7aa0,
+            crate::forms::actor_forms::tes_save_load_game_load_numeric_id(
+                e,
+                crate::word_as(game),
+                crate::word_as(slot),
+                crate::word_as(ARGUMENT)
+            )
+        );
         e.mem.u32(slot.addr())
     });
     let form = engine_core::typed_call!(
@@ -699,7 +711,7 @@ pub fn bstempeffectdebris_invoke_slot(e: &mut Engine, this: Ptr, object: u32) {
                 0x004a_3a20,
                 crate::cell_refs::methods::bgsdecalmanager_get_shift(e, crate::word_as(made))
             );
-            e.call(0x00c6_a3d0, &args![target, value, 1u32, 1u32]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00c6_a3d0, crate::havok::display_streams::set_request_word(e, crate::word_as(target), crate::word_as(value), crate::word_as(1u32), crate::word_as(1u32)); words target, value, 1u32, 1u32);
         });
     }
     e.vcall(receiver, SLOT_4, &args![target, holder]);
@@ -1150,7 +1162,15 @@ pub fn magichiteffect_update_remove_hit_effect(e: &mut Engine, this: Ptr, hit_ef
     e.with_stack(FRAME_BYTES, |e, slot| {
         e.mem.set_u32(slot.addr(), hit_effect);
         let list = e.mem.u32(this.addr() + FIELD_40);
-        e.call(0x0090_5330, &args![list, slot]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5330,
+            crate::ai::combat_behavior::remove_list_item_by_pointer(
+                e,
+                crate::word_as(list),
+                crate::word_as(slot)
+            )
+        );
     });
 }
 
@@ -3366,8 +3386,16 @@ pub fn magic_model_hit_effect_load_game_ov2(e: &mut Engine, this: Ptr) -> u8 {
         let length = frame.addr().wrapping_add(STEP_2);
         let mut loaded = 1u8;
         let save_load = e.mem.u32(SAVE_LOAD_GAME);
-        e.call(0x0085_7aa0, &engine_core::args![save_load, id, ARGUMENT])
-            .bool();
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0085_7aa0,
+            crate::forms::actor_forms::tes_save_load_game_load_numeric_id(
+                e,
+                crate::word_as(save_load),
+                crate::word_as(id),
+                crate::word_as(ARGUMENT)
+            )
+        );
         let id_value = e.mem.u32(id);
         let form = engine_core::typed_call!(
             crate::forms::FAMILY,
@@ -3514,7 +3542,7 @@ pub fn magic_projectile_destructor(e: &mut Engine, this: Ptr) {
                 .wrapping_add(STEP);
             let path = e.vcall(model, SLOT, &args![]).u32();
             let loader = e.mem.u32(MODEL_LOADER);
-            e.call(0x0044_5300, &engine_core::args![loader, path, 0u32, 1u32]);
+            engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_5300, crate::cell_refs::reference_updates::model_loader_release_model(e, crate::word_as(loader), crate::word_as(path), crate::word_as(0u32), crate::word_as(1u32)); words loader, path, 0u32, 1u32);
         }
     }
     let game = e.mem.u32(GAME);
@@ -3739,11 +3767,16 @@ pub fn magic_shader_hit_effect_load_game_ov2(e: &mut Engine, this: Ptr) -> u8 {
         let shader_id = frame.addr();
         let mut loaded = 1u8;
         let save_load = e.mem.u32(SAVE_LOAD_GAME);
-        e.call(
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
             0x0085_7aa0,
-            &engine_core::args![save_load, target_id, ARGUMENT],
-        )
-        .bool();
+            crate::forms::actor_forms::tes_save_load_game_load_numeric_id(
+                e,
+                crate::word_as(save_load),
+                crate::word_as(target_id),
+                crate::word_as(ARGUMENT)
+            )
+        );
         let id = e.mem.u32(target_id);
         let form = engine_core::typed_call!(
             crate::forms::FAMILY,
@@ -3787,11 +3820,16 @@ pub fn magic_shader_hit_effect_load_game_ov2(e: &mut Engine, this: Ptr) -> u8 {
             loaded = 0;
         }
         let save_load = e.mem.u32(SAVE_LOAD_GAME);
-        e.call(
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
             0x0085_7aa0,
-            &engine_core::args![save_load, shader_id, ARGUMENT],
-        )
-        .bool();
+            crate::forms::actor_forms::tes_save_load_game_load_numeric_id(
+                e,
+                crate::word_as(save_load),
+                crate::word_as(shader_id),
+                crate::word_as(ARGUMENT)
+            )
+        );
         let id = e.mem.u32(shader_id);
         let form = engine_core::typed_call!(
             crate::forms::FAMILY,
@@ -4062,36 +4100,6 @@ pub fn value_modifier_effect_check_target(e: &mut Engine, _this: Ptr, target: u3
     (actor != 0) && (!e.vcall(actor, SLOT, &args![0u32]).bool())
 }
 
-/// `00404040`, which the translation of `00403f80` runs as a plain helper: `value` truncated
-/// through `00404090`, less the double one when `value` less the truncation is below the double
-/// zero or unordered (`FCOMP` / `TEST AH,1`), stored through a double into a float.
-fn component_floor(e: &mut Engine, value: f32) -> f32 {
-    const ZERO: u32 = 0x0101_2060;
-    const ONE: u32 = 0x0101_2070;
-    let truncated = crate::native::to_float(engine_core::typed_call!(
-        crate::magic::FAMILY,
-        0x0040_4090,
-        crate::magic::effect_processing::effectitem_query(e, value); inline
-    ))
-    .to_bits();
-    let difference = (crate::native::Main24::narrow(engine_core::x87::x87_m32(value.to_bits()))
-        - crate::native::Main24::narrow(engine_core::x87::x87_m32(truncated)))
-    .wide();
-    let floored = if difference >= e.mem.f64(ZERO) {
-        engine_core::x87::x87_m32(truncated)
-    } else {
-        (crate::native::Main24::narrow(engine_core::x87::x87_m32(truncated))
-            - crate::native::Main24::narrow(e.mem.f64(ONE)))
-        .wide()
-    };
-    crate::native::to_float(floored)
-}
-
-fn component_maximum_float(_e: &mut Engine, first: f32, second: f32) -> f32 {
-    let selected = if second < first { first } else { second };
-    engine_core::x87::x87_quiet(selected)
-}
-
 fn component_invalidate_cost(e: &mut Engine, this: Ptr) {
     const INVALID_COST: u32 = 0x0101_2054;
     const F_RAW_COST: u32 = 0x18;
@@ -4205,8 +4213,17 @@ pub fn effect_item_get_cost(e: &mut Engine, this: Ptr, actor: Ptr) -> f32 {
         ))
         .f32();
     }
-    let floored = component_floor(e, cost);
-    component_maximum_float(e, floored, 1.0f32)
+    // 00403fdc and 00403ff4 call both helpers.
+    let floored = engine_core::typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_4040,
+        crate::draw_f::helpers::float_floor(e, cost); inline
+    );
+    engine_core::typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_4010,
+        crate::draw_f::helpers::float_max(e, floored, 1.0f32); inline
+    )
 }
 
 // Typed from 00404210

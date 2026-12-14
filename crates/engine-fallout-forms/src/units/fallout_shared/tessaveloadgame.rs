@@ -3403,7 +3403,10 @@ pub fn fn_00858730(e: &mut Engine, this: Ptr<TESSaveLoadGame>, form: Ptr) -> boo
 
     let size = e.mem.u16(frame + SOURCE) as u32;
     let flags = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, change_data));
-    let flags = tes_save_load_game_check_new_reference(e, this.cast(), form, flags);
+    let flags = e
+        .inline_helper()
+        .call(0x0085_9120, &args![this, form, flags])
+        .u32();
     let version = e.mem.u8(frame + SOURCE + 3);
     e.call(SET_LOAD_VERSION, &args![this, version as u32]);
     let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form));
@@ -3456,7 +3459,9 @@ pub fn fn_00858730(e: &mut Engine, this: Ptr<TESSaveLoadGame>, form: Ptr) -> boo
     let queued = e.get(this, TESSaveLoadGame::m_iQueuedRemoveChanges);
     if queued != 0 {
         let changes = e.get(this, TESSaveLoadGame::m_pChanges);
-        fn_00855150(e, changes, form, queued);
+        e.inline_helper()
+            .call(0x0085_5150, &args![changes, form, queued])
+            .bool();
         e.set(this, TESSaveLoadGame::m_iQueuedRemoveChanges, 0);
     }
     e.call(SECTION_LEAVE, &args![LOAD_SECTION]);
@@ -3792,7 +3797,10 @@ pub fn tes_save_load_game_check_flags(
     form: Ptr,
     flags: u32,
 ) -> u32 {
-    let mut flags = tes_save_load_game_check_new_reference(e, this.cast(), form, flags);
+    let mut flags = e
+        .inline_helper()
+        .call(0x0085_9120, &args![this, form, flags])
+        .u32();
     let reference = dynamic_cast(e, form.addr(), RTTI_FORM, RTTI_REFERENCE);
     let cell = dynamic_cast(e, form.addr(), RTTI_FORM, RTTI_CELL);
     if cell != 0 {
@@ -3923,7 +3931,10 @@ pub fn fn_00859690(e: &mut Engine, this: Ptr<TESSaveLoadGame>, cell: Ptr) -> boo
     if !game_unavailable(e, this) {
         return false;
     }
-    let mut result = fn_00858730(e, this, cell);
+    let mut result = e
+        .inline_helper()
+        .call(0x0085_8730, &args![this, cell])
+        .bool();
     let out = e.mem.alloc(4);
     if e.call(CELL_IS_INTERIOR, &args![cell]).bool() {
         let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, cell));
@@ -4539,7 +4550,7 @@ pub fn fn_0085b170(e: &mut Engine, this: Ptr<TESSaveLoadGame>, form: Ptr) -> u32
             if entry != 0 && e.mem.u32(entry) != 0 {
                 let held = e.mem.u32(entry);
                 let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, held));
-                let mapped = fn_00857c70(e, this, id);
+                let mapped = e.inline_helper().call(0x0085_7c70, &args![this, id]).u32();
                 // The game shifts and adds: (hash << 6) + id + (hash << 16) - hash.
                 hash = hash
                     .wrapping_mul(ENTRY_HASH_MULTIPLIER)
@@ -5634,7 +5645,9 @@ pub fn fn_0085f900(e: &mut Engine, this: Ptr<TESSaveLoadGame>) {
                 );
                 let block = e.call(OPERATOR_NEW, &args![SAVE_GAME_FILE_SIZE]).u32();
                 let file = if block != 0 {
-                    fn_0085fb40(e, Ptr::new(block), Ptr::new(path), 0, 0x20000).addr()
+                    e.inline_helper()
+                        .call(0x0085_fb40, &args![block, path, 0u32, 0x20000u32])
+                        .u32()
                 } else {
                     0
                 };
@@ -5768,7 +5781,7 @@ pub(crate) fn save_file_time(e: &mut Engine, file: Ptr<SaveGameFile>) -> (u32, u
         }
         e.call(FIND_CLOSE_IMPORT, &args![handle]);
         let (low, high) = (e.mem.u32(time), e.mem.u32(time + 4));
-        fn_0085fe80(e, file, low, high);
+        e.inline_helper().call(0x0085_fe80, &args![file, low, high]);
         e.mem.free(find_data);
     }
     let result = (e.mem.u32(time), e.mem.u32(time + 4));
@@ -6705,7 +6718,10 @@ pub fn tes_save_load_game_save_header(
         picture_later = engine_core::save_picture::end();
         e.call(SAVE_LOCK_ENTER, &args![lock]);
         if screenshot != 0 {
-            pixel_bytes = fn_00861610(e, Ptr::new(screenshot), 0, 0);
+            pixel_bytes = e
+                .inline_helper()
+                .call(0x0086_1610, &args![screenshot, 0u32, 0u32])
+                .u32();
             e.mem
                 .set_u32(frame + IMAGE_SIZE, pixel_bytes.wrapping_add(8));
         }

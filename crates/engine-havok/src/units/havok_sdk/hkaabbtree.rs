@@ -811,7 +811,8 @@ pub fn fn_00d9be50(e: &mut Engine, this: Ptr, index: u32, bounds: Ptr) {
         return;
     }
     let joint = e.with_stack(4, |e, slot| {
-        fn_00d9b240(e, this, index, slot);
+        e.inline_helper()
+            .call(0x00d9_b240, &args![this, index, slot]);
         e.mem.u32(slot.addr())
     });
     let node = node_wide(e, manager, index);
@@ -820,7 +821,8 @@ pub fn fn_00d9be50(e: &mut Engine, this: Ptr, index: u32, bounds: Ptr) {
     store_vec(e, node, min);
     store_vec(e, node + 0x10, max);
     let root = e.mem.u32(me + 0x14);
-    fn_00d9afe0(e, this, root, index, joint);
+    e.inline_helper()
+        .call(0x00d9_afe0, &args![this, root, index, joint]);
 }
 
 // Translated from 00d9d110 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -841,13 +843,17 @@ pub fn fn_00d9d110(e: &mut Engine, this: Ptr, bounds: Ptr, data: u32) -> u32 {
         store_vec(e, at + 0x10, max);
         e.mem.set_u32(at + 0x20, data);
         e.mem.set_u32(at + 0x28, LEAF_WIDE);
-        fn_00d9cd80(
-            e,
-            Ptr::new(manager),
-            Ptr::new(me + 0x10),
-            Ptr::new(me + 0x14),
-            block,
-        )
+        e.inline_helper()
+            .call(
+                0x00d9_cd80,
+                &args![
+                    Ptr::<()>::new(manager),
+                    Ptr::<()>::new(me + 0x10),
+                    Ptr::<()>::new(me + 0x14),
+                    block
+                ],
+            )
+            .u32()
     });
     if e.mem.u32(me + 0x14) == NONE_WIDE {
         let node = node_wide(e, manager, index);
@@ -861,17 +867,20 @@ pub fn fn_00d9d110(e: &mut Engine, this: Ptr, bounds: Ptr, data: u32) -> u32 {
         return index;
     }
     let joint = e.with_stack(4, |e, slot| {
-        fn_00d9ce00(
-            e,
-            Ptr::new(manager),
-            Ptr::new(me + 0x10),
-            Ptr::new(me + 0x14),
-            slot,
+        e.inline_helper().call(
+            0x00d9_ce00,
+            &args![
+                Ptr::<()>::new(manager),
+                Ptr::<()>::new(me + 0x10),
+                Ptr::<()>::new(me + 0x14),
+                slot
+            ],
         );
         e.mem.u32(slot.addr())
     });
     let root = e.mem.u32(me + 0x14);
-    fn_00d9afe0(e, this, root, index, joint);
+    e.inline_helper()
+        .call(0x00d9_afe0, &args![this, root, index, joint]);
     let count = e.mem.u32(me + 0x18);
     e.mem.set_u32(me + 0x18, count.wrapping_add(1));
     index
@@ -1131,7 +1140,8 @@ pub fn fn_00d9c7d0(e: &mut Engine, this: Ptr, index: u32) {
     let root = e.mem.u32(me + 0x10);
     if e.mem.u16(root + 0x10) & LEAF_NARROW == 0 {
         let joint = e.with_stack(4, |e, slot| {
-            fn_00d9bb50(e, this, index, slot);
+            e.inline_helper()
+                .call(0x00d9_bb50, &args![this, index, slot]);
             e.mem.u16(slot.addr())
         });
         e.call(0x00d9_c2d0, &engine_core::args![manager, joint]);

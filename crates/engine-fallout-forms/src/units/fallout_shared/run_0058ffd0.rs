@@ -131,7 +131,7 @@ pub fn fn_00590120(e: &mut Engine, this: Ptr, buffer: u32) {
             return;
         }
         if e.mem.u32(this.addr() + 0x20) != 0 {
-            fn_0058ffd0(e, this);
+            e.inline_helper().call(0x0058_ffd0, &args![this]);
         }
         let count = frame + 0xc;
         e.mem.set_u32(count, 0);
@@ -140,7 +140,7 @@ pub fn fn_00590120(e: &mut Engine, this: Ptr, buffer: u32) {
         while index < e.mem.u32(count) {
             let id = e.call(LOAD_FORM_ID, &args![buffer]).u32();
             let form = e.call(LOOKUP_FORM, &args![id]).u32();
-            fn_00590010(e, this, form);
+            e.inline_helper().call(0x0059_0010, &args![this, form]);
             index += 1;
         }
     });
@@ -155,7 +155,7 @@ pub fn fn_005901c0(e: &mut Engine, this: Ptr, buffer: u32) {
     e.with_stack(4, |e, word| {
         let checker = e.call(BUFFER_0042CE30, &args![buffer, word]).u32();
         if e.call(FLAGS_HAVE, &args![checker, CHANGED_FLAG]).bool() {
-            fn_0058ffd0(e, this);
+            e.inline_helper().call(0x0058_ffd0, &args![this]);
         }
     });
 }

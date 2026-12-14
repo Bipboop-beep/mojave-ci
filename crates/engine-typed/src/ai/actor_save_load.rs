@@ -107,18 +107,13 @@ const MOBILE_PROCESS_LEVEL: u32 = 0x0093_34b0;
 /// `ModifierList`'s save size, save, load and revert.
 const MODIFIER_SAVE_SIZE: u32 = 0x0093_7ab0;
 /// The save/load game's form id writer and reader.
-const LOAD_FORM_ID: u32 = 0x0085_7aa0;
 /// The form list's count, its add, its head's removal and the removal after a node.
 const LIST_COUNT: u32 = 0x005a_e380;
 const LIST_ADD: u32 = 0x005a_e3d0;
-const LIST_REMOVE_AFTER: u32 = 0x0090_5330;
 const NPC_WORN_ITEMS: u32 = 0x0060_47c0;
 const CREATURE_WORN_ITEMS: u32 = 0x005f_9e00;
 /// The life state's resets: the dead actor's and the ragdoll's.
 const NODE_RELEASE: u32 = 0x004d_ef90;
-/// The init load's cell search: whether it is in a world, its world space, the float to int, the
-/// cell at a grid point and the cell's reference add.
-const WORLD_SPACE: u32 = 0x0057_5d70;
 const NEW_PROCESS_SIZE: u32 = 0xb4;
 
 const NEW_LIGHT_SIZE: u32 = 0x1c;
@@ -753,11 +748,29 @@ pub fn load_game_old(e: &mut Engine, this: Ptr, flags: u32, extra_flags: u32) {
                 &args![save_load, this.addr().wrapping_add(0xc4), 1u32],
             );
             let save_load = save_load_game(e);
-            e.call(LOAD_FORM_ID, &args![save_load, id_at, 4u32]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0085_7aa0,
+                crate::forms::actor_forms::tes_save_load_game_load_numeric_id(
+                    e,
+                    crate::word_as(save_load),
+                    crate::word_as(id_at),
+                    crate::word_as(4u32)
+                )
+            );
         }
         if current_version(e) >= 0x61 {
             let save_load = save_load_game(e);
-            e.call(LOAD_FORM_ID, &args![save_load, id_at, 4u32]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0085_7aa0,
+                crate::forms::actor_forms::tes_save_load_game_load_numeric_id(
+                    e,
+                    crate::word_as(save_load),
+                    crate::word_as(id_at),
+                    crate::word_as(4u32)
+                )
+            );
             let id = e.mem.u32(id_at);
             e.mem.set_u32(this.addr().wrapping_add(0x70), id);
         }
@@ -942,7 +955,15 @@ fn drop_unresolved(
                 crate::sky::runs::pop_first_node(e, crate::word_as(node))
             );
         } else {
-            e.call(LIST_REMOVE_AFTER, &args![kept, entry_at]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5330,
+                crate::ai::combat_behavior::remove_list_item_by_pointer(
+                    e,
+                    crate::word_as(kept),
+                    crate::word_as(entry_at)
+                )
+            );
             node = list_next(e, kept);
         }
         let entry = e.mem.u32(entry_at);
@@ -1106,7 +1127,14 @@ fn return_to_cell(e: &mut Engine, this: Ptr) {
     ) {
         return;
     }
-    let world = e.call(WORLD_SPACE, &args![this]).u32();
+    let world = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d70,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(this)
+        )
+    );
     if world == 0 {
         return;
     }

@@ -180,7 +180,11 @@ pub fn step(e: &mut Engine, this: Ptr, delta: f32, _unused: u32) {
         let step_bits = e.mem.u32(FRAME_TIMER + 0xc);
         if e.mem.u32(VATS_STATE + 8) == 4 && actor == e.mem.u32(VATS_TARGET) {
             let step = x87_load32(step_bits);
-            let multiplier = e.call(0x009c_8d60, &args![VATS_STATE]).f64();
+            let multiplier = f64::from(engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x009c_8d60,
+                crate::ai::actor_state::vats_get_target_update_mult(e, crate::word_as(VATS_STATE))
+            ));
             #[allow(clippy::cast_possible_truncation)]
             {
                 delta = (multiplier * step) as f32;
@@ -677,7 +681,18 @@ fn resync_collision(e: &mut Engine, actor: u32, skeleton: u32, key: u32, second:
         )
     });
     if !in_world {
-        e.call(0x00c6_a350, &args![collision, 1u32, 1u32, 1u32, 1u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_a350,
+            crate::havok::display_streams::bhk_world_set_motion(
+                e,
+                crate::word_as(collision),
+                crate::word_as(1u32),
+                crate::word_as(1u32),
+                crate::word_as(1u32),
+                crate::word_as(1u32)
+            )
+        );
         let word = e.vcall(body, 0x94, &[]).u32();
         let made = e.call(0x0062_1480, &args![word]).u32();
         typed_call!(
@@ -789,7 +804,15 @@ fn resync_collision(e: &mut Engine, actor: u32, skeleton: u32, key: u32, second:
             )
         );
     } else {
-        e.call(0x00c6_c3d0, &args![collision, 2u32]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_c3d0,
+            crate::havok::world_shapes::bhk_ni_collision_object_synchronize(
+                e,
+                crate::word_as(collision),
+                crate::word_as(2u32)
+            )
+        );
     }
     added
 }

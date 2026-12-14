@@ -330,7 +330,7 @@ pub fn flee_package_get_closest_avoided_ref(e: &mut Engine, this: Ptr, reference
         let gone = typed_call!(leaf::FAMILY, 0x0044_0da0, leaf::form_flag_800(e, candidate))
             || e.vcall(candidate, 0x22c, &args![0u32]).bool();
         if gone {
-            fn_009f1350(e, this, candidate);
+            e.inline_helper().call(0x009f_1350, &args![this, candidate]);
             node = field(this, AVOID_LIST);
         } else if x87_load32(distance) < x87_load32(best) {
             // `FCOMPP`/`TEST AH,5`/`JP`: only an ordered "below" wins.

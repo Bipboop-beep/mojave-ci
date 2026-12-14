@@ -1192,7 +1192,14 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
             0x0071_3d80,
             crate::ai::actor_update::thread_table(e)
         );
-        e.call(0x008c_7290, &args![manager]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x008c_7290,
+            crate::ai::combat_behavior::ai_linear_task_thread_manager_create_threads(
+                e,
+                crate::word_as(manager)
+            )
+        );
     }
     typed_call!(
         crate::pathing::FAMILY,
@@ -1204,7 +1211,11 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         0x0047_d0b0,
         crate::forms::actor_base_data::path_manager_instance(e)
     );
-    e.call(0x006e_b8c0, &args![path_manager]);
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006e_b8c0,
+        crate::pathing::path_messages::initialize_manager(e, crate::word_as(path_manager))
+    );
     if setting_byte(e, 0x011d_73e4) != 0 {
         let obstacles = typed_call!(
             crate::pathing::FAMILY,
@@ -1249,7 +1260,14 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         )
     );
     let player = e.global::<u32>(0x011d_ea3c);
-    e.call(0x0095_ee80, &args![player]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0095_ee80,
+        crate::ai::combat_behavior::player_character_preload_1st_person_anims_file_list(
+            e,
+            crate::word_as(player)
+        )
+    );
     let object = e.global::<u32>(0x011d_e45c);
     typed_call!(
         crate::dispatch::FAMILY,
@@ -1615,7 +1633,14 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         );
     }
     let object = e.global::<u32>(0x011c_3b3c);
-    e.call(0x0044_8420, &args![object]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_8420,
+        crate::cell_refs::reference_queries::modelloader_invoke_task_manager_before_cancel(
+            e,
+            crate::word_as(object)
+        )
+    );
     let processors = typed_call!(
         crate::multibound::FAMILY,
         0x0043_d4d0,
@@ -1718,7 +1743,11 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         0x0047_d0b0,
         crate::forms::actor_base_data::path_manager_instance(e)
     );
-    e.call(0x006e_b980, &args![path_manager]);
+    engine_core::typed_call!(
+        crate::pathing::FAMILY,
+        0x006e_b980,
+        crate::pathing::path_messages::stop_manager(e, crate::word_as(path_manager))
+    );
     typed_call!(
         crate::facegen::FAMILY,
         0x0065_1ab0,
@@ -3413,7 +3442,11 @@ fn init_tes_body(e: &mut Engine, this: u32, node: u32, scope: u32) {
     log_message(e, 0x0108_2b8c);
     let handler = e.global::<u32>(DATA_HANDLER);
     e.call(0x0046_3070, &args![handler, 0u32]);
-    e.call(0x005f_5880, &args![]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005f_5880,
+        crate::forms::component_queries::initialize_globals(e)
+    );
     let tes = e.global::<u32>(TES_OBJECT);
     typed_call!(
         crate::cell_refs::FAMILY,
@@ -3631,7 +3664,15 @@ fn new_plain_node(e: &mut Engine) -> u32 {
 
 /// Marks a node (`00546780(1)` and `005467c0(1)`).
 fn mark_node(e: &mut Engine, node: u32) {
-    e.call(0x0054_6780, &args![node, 1u32]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_6780,
+        crate::cell_refs::reference_queries::tesobjectcell_invoke_node_set_flag_bits(
+            e,
+            crate::word_as(node),
+            crate::word_as(1u32)
+        )
+    );
     typed_call!(
         crate::dispatch::FAMILY,
         0x0054_67c0,
@@ -3894,7 +3935,15 @@ fn init_scene_graph_body(e: &mut Engine, this: u32, scope: u32) {
     let node = new_plain_node(e);
     pointer_set(e, WEATHER_NODE_HOLDER, node);
     let held = pointer_get(e, WEATHER_NODE_HOLDER);
-    e.call(0x0054_6780, &args![held, 1u32]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_6780,
+        crate::cell_refs::reference_queries::tesobjectcell_invoke_node_set_flag_bits(
+            e,
+            crate::word_as(held),
+            crate::word_as(1u32)
+        )
+    );
     let held = pointer_get(e, WEATHER_NODE_HOLDER);
     typed_call!(
         crate::dispatch::FAMILY,
@@ -4099,7 +4148,15 @@ fn init_scene_graph_body(e: &mut Engine, this: u32, scope: u32) {
                 crate::word_as(texture)
             )
         );
-        e.call(0x0060_aeb0, &args![texturing, 0u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0060_aeb0,
+            crate::forms::actor_forms::tesnpc_update_operator_new(
+                e,
+                crate::word_as(texturing),
+                crate::word_as(0u32)
+            )
+        );
         typed_call!(
             crate::forms::FAMILY,
             0x004f_3200,
@@ -4117,7 +4174,11 @@ fn init_scene_graph_body(e: &mut Engine, this: u32, scope: u32) {
         );
         update_held_object(e, SCREEN_ELEMENT_HOLDER);
     }
-    e.call(0x0057_cf00, &args![]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_cf00,
+        crate::cell_refs::reference_queries::tes_terrain_lod_manager_init_grass(e)
+    );
     typed_call!(
         crate::scene::FAMILY,
         0x0040_4ee0,
@@ -4802,7 +4863,11 @@ pub fn fn_0086e650(e: &mut Engine, this: Ptr) {
             0x0047_d0b0,
             crate::forms::actor_base_data::path_manager_instance(e)
         );
-        e.call(0x006e_bc50, &args![object]);
+        engine_core::typed_call!(
+            crate::pathing::FAMILY,
+            0x006e_bc50,
+            crate::pathing::path_messages::update_manager(e, crate::word_as(object))
+        );
     }
     let object = typed_call!(
         crate::cell_refs::FAMILY,
@@ -4837,7 +4902,15 @@ pub fn fn_0086e650(e: &mut Engine, this: Ptr) {
             || byte_flag(e, FADER_ONE_FLAG)
             || main_flag(e, this, MAIN_FREEZE_TIME);
         let object = e.global::<u32>(0x011f_1958);
-        e.call(0x0099_1500, &args![object, u32::from(hold)]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0099_1500,
+            crate::ai::combat_behavior::invoke_scope_guard_construct(
+                e,
+                crate::word_as(object),
+                crate::word_as(u32::from(hold))
+            )
+        );
     }
     if typed_call!(crate::interface::FAMILY, 0x0071_4a00, crate::interface::methods::interfacemanager_read_global_worker_object(e); registers ).u8() != 0 {
         typed_call!(
@@ -5589,7 +5662,11 @@ pub fn main_on_idle_update_process_lists(e: &mut Engine, this: Ptr) {
         if processor_count(e) == 1 {
             engine_core::typed_call!(crate::ai::FAMILY, 0x008c_94e0, crate::ai::combat_coordination::ai_task_manager_process(e, crate::word_as(0x011e_0fe0u32)); registers 0x011e_0fe0u32);
             let object = e.global::<u32>(0x011f_1958);
-            e.call(0x0099_1dc0, &args![object]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0099_1dc0,
+                crate::ai::combat_behavior::invoke_member_at(e, crate::word_as(object))
+            );
         }
         typed_call!(
             crate::process::FAMILY,

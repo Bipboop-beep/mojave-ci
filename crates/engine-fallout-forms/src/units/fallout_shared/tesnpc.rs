@@ -295,7 +295,7 @@ pub fn tesnpc_tesnpc(e: &mut Engine, this: Ptr<TESNPC>) -> Ptr<TESNPC> {
     e.call(0x0096_a2d0, &args![base + 0x1dc]);
     e.call(0x0060_b9e0, &args![base + 0x1fc, 0u32, 1u32]);
     e.call(0x004f_15a0, &args![this, 0x2au32]);
-    tesnpc_initialize_data(e, this);
+    e.inline_helper().call(0x0060_1570, &args![this]);
     e.call(0x0047_ef50, &args![base + COMPONENT_AI_FORM, 0x32u32, 0u32]);
     e.call(0x0047_ee00, &args![base + COMPONENT_AI_FORM, 0u32, 0u32]);
     e.call(0x0047_eed0, &args![base + COMPONENT_AI_FORM, 2u32, 0u32]);
@@ -1105,7 +1105,8 @@ pub fn fn_00604210(e: &mut Engine, race: Ptr, sex: i32) -> f32 {
 // Translated from 00604250 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `TESNPC::GetWeight` (Xbox PDB): for the player's base form (form id 7)
 /// the stored weight, or the race's weight for the NPC's sex (`006042d0`)
-/// when the stored weight is 0.0 and the NPC has a race; for every other NPC
+/// when the stored weight is 0.0 and the NPC has a race (the exe asks for the
+/// race again after the sex, at `00604294`); for every other NPC
 /// the exe returns the float at `+0x1f4` (`00944300`, the height field).
 pub fn tesnpc_get_weight(e: &mut Engine, this: Ptr<TESNPC>) -> f32 {
     if typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this)) != PLAYER_BASE_FORM_ID {
@@ -1113,14 +1114,12 @@ pub fn tesnpc_get_weight(e: &mut Engine, this: Ptr<TESNPC>) -> f32 {
     }
     let zero: f64 = e.global(ZERO_DOUBLE);
     let weight = e.get(this, TESNPC::fWeight);
-    if weight as f64 == zero {
+    if weight as f64 == zero && e.call(NPC_GET_RACE, &args![this]).u32() != 0 {
+        let sex = e.call(GET_SEX, &args![this]).i32();
         let race = e.call(NPC_GET_RACE, &args![this]).u32();
-        if race != 0 {
-            let sex = e.call(GET_SEX, &args![this]).i32();
-            return e
-                .call(0x0060_42d0, &engine_core::args![Ptr::<()>::new(race), sex])
-                .f32();
-        }
+        return e
+            .call(0x0060_42d0, &engine_core::args![Ptr::<()>::new(race), sex])
+            .f32();
     }
     weight
 }
@@ -1261,7 +1260,7 @@ pub fn fn_006044e0(e: &mut Engine, this: Ptr<TESNPC>, index: i32, slot: Ptr) {
         return;
     }
     if index >= 1 {
-        let texture = bs_face_gen_manager_get_default_base_modulation_texture(e);
+        let texture = e.inline_helper().call(0x0060_45f0, &args![]).u32();
         e.call(NI_POINTER_ASSIGN, &args![slot, texture]);
         return;
     }
@@ -1586,7 +1585,7 @@ pub fn fn_00604ba0(e: &mut Engine, this: Ptr, template: Ptr) {
         return;
     }
     e.with_stack(TESNPC::SIZE, |e, default_npc| {
-        tesnpc_tesnpc(e, default_npc.cast());
+        e.inline_helper().call(0x0060_1170, &args![default_npc]);
         let mut source: u32 = 0;
         if !e.call(0x0047_cdd0, &args![this]).bool() {
             source = e.call(GET_TEMPLATE_FORM, &args![this]).u32();
@@ -1680,7 +1679,7 @@ pub fn fn_00604ba0(e: &mut Engine, this: Ptr, template: Ptr) {
             e.call(SET_WORD_AT_4, &args![component + 0xdc, race]);
             let height = e.call(0x0094_4300, &args![source]).f32();
             e.call(0x0094_42e0, &args![npc, height]);
-            let weight = tesnpc_get_weight(e, Ptr::new(source));
+            let weight = e.inline_helper().call(0x0060_4250, &args![source]).f32();
             e.call(0x0060_53f0, &engine_core::args![npc, weight]);
             let class = e.call(NPC_GET_CLASS, &args![source]).u32();
             e.call(NPC_SET_CLASS, &args![npc, class]);
@@ -2033,7 +2032,8 @@ pub fn fn_006056f0(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr) {
             if e.call(0x0060_5d50, &[]).u8() != 0 {
                 e.with_stack(4, |e, texture| {
                     e.call(NI_POINTER_CONSTRUCT, &args![texture, 0u32]);
-                    fn_006044e0(e, this, slot as i32, texture);
+                    e.inline_helper()
+                        .call(0x0060_44e0, &args![this, slot, texture]);
                     e.call(ARRAY_APPEND_NI_POINTER, &args![block + 0xc4, texture]);
                     e.call(NI_POINTER_DESTROY, &args![texture]);
                 });
@@ -3723,7 +3723,8 @@ pub fn fn_00607420(
                             &engine_core::args![Ptr::<()>::new(table), value],
                         );
                         let value = e.mem.f32(second);
-                        fn_00607810(e, Ptr::new(table), 0, value);
+                        e.inline_helper()
+                            .call(0x0060_7810, &args![table, 0u32, value]);
                         e.call(0x0064_9fe0, &args![first, second]);
                         e.call(0x0064_a070, &args![first, third]);
                         let (low, high) = (e.mem.f32(second), e.mem.f32(third));
@@ -3736,12 +3737,8 @@ pub fn fn_00607420(
         e.call(NI_POINTER_ASSIGN, &args![base + 0x1c8, head_b]);
         refresh_properties_and_update(e, root);
     }
-    {
-        e.call(
-            0x0060_62e0,
-            &engine_core::args![this, actor, Ptr::<()>::NULL],
-        );
-    };
+    e.inline_helper()
+        .call(0x0060_62e0, &args![this, actor, 0u32]);
 }
 
 /// `UpdateProperties` (`00a5a040`) then [`update_node`].
@@ -4701,7 +4698,7 @@ pub fn fn_0060a950(e: &mut Engine, this: Ptr<TESNPC>, eyes: Ptr) {
                     let held = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, texture));
                     e.call(0x005b_8fc0, &args![property, held]);
                     e.call(0x004f_3200, &args![property, 3u32]);
-                    fn_0060aeb0(e, Ptr::new(property), 2);
+                    e.inline_helper().call(0x0060_aeb0, &args![property, 2u32]);
                     for pointer in [left, right] {
                         let node =
                             typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer));
@@ -5813,13 +5810,9 @@ pub fn fn_0060b410(e: &mut Engine, this: Ptr<Fr2Matrix>, count: u32, value: f32)
             let proxy = e.mem.u32(end);
             let position = e.mem.u32(end + 4);
             let size = e.call(VECTOR_SIZE, &args![this]).u32();
-            fn_0060b4d0(
-                e,
-                this,
-                proxy,
-                position,
-                count.wrapping_sub(size),
-                Ptr::new(f),
+            e.inline_helper().call(
+                0x0060_b4d0,
+                &args![this, proxy, position, count.wrapping_sub(size), f],
             );
         } else {
             let size = e.call(VECTOR_SIZE, &args![this]).u32();
@@ -5828,7 +5821,10 @@ pub fn fn_0060b410(e: &mut Engine, this: Ptr<Fr2Matrix>, count: u32, value: f32)
                 let end_proxy = e.mem.u32(end);
                 let end_position = e.mem.u32(end + 4);
                 let begin = e.call(VECTOR_BEGIN, &args![this, f + 0x10]).u32();
-                let target = fn_0060b820(e, Ptr::new(begin), Ptr::new(f + 0x18), count);
+                let target = e
+                    .inline_helper()
+                    .call(0x0060_b820, &args![begin, f + 0x18, count])
+                    .ptr::<()>();
                 let proxy = e.mem.u32(target.addr());
                 let position = e.mem.u32(target.addr() + 4);
                 e.call(
@@ -5960,11 +5956,13 @@ pub fn fn_0060b4d0(
                 .get(this, Fr2Matrix::last)
                 .wrapping_add(count.wrapping_mul(4));
             e.set(this, Fr2Matrix::last, new_last);
-            fn_0060bb70(
-                e,
-                where_pointer,
-                new_last.wrapping_sub(count.wrapping_mul(4)),
-                slot,
+            e.inline_helper().call(
+                0x0060_bb70,
+                &args![
+                    where_pointer,
+                    new_last.wrapping_sub(count.wrapping_mul(4)),
+                    slot
+                ],
             );
         } else {
             let last = e.get(this, Fr2Matrix::last);
@@ -5977,12 +5975,15 @@ pub fn fn_0060b4d0(
                 )
                 .u32();
             e.set(this, Fr2Matrix::last, new_last);
-            fn_0060bba0(e, where_pointer, old_tail_start, last);
-            fn_0060bb70(
-                e,
-                where_pointer,
-                where_pointer.wrapping_add(count.wrapping_mul(4)),
-                slot,
+            e.inline_helper()
+                .call(0x0060_bba0, &args![where_pointer, old_tail_start, last]);
+            e.inline_helper().call(
+                0x0060_bb70,
+                &args![
+                    where_pointer,
+                    where_pointer.wrapping_add(count.wrapping_mul(4)),
+                    slot
+                ],
             );
         }
     });
@@ -7134,6 +7135,30 @@ mod tests {
         let block = e.mem.alloc(s.len() as u32 + 1);
         e.mem.set_cstr(block, s.as_bytes());
         block
+    }
+
+    #[test]
+    fn get_weight_asks_for_the_race_again_after_the_sex() {
+        const RACE_FEMALE_WEIGHT: u32 = 0x6c;
+        let mut e = engine();
+        let npc = new_npc(&mut e);
+        let race = e.mem.alloc(RACE_FEMALE_WEIGHT + 4);
+        e.mem.set_f32(race + RACE_FEMALE_WEIGHT, 1.25);
+        e.mem.set_u32(npc.addr() + 0xc, PLAYER_BASE_FORM_ID);
+        e.mem.set_u32(npc.addr() + 0x110, race);
+        e.mem.set_u32(npc.addr() + 0x34, 1);
+        started(&mut e);
+        let weight = e.call(0x0060_4250, &args![npc]).f32();
+        assert_eq!(weight, 1.25);
+        let asked: Vec<u32> = e
+            .call_log
+            .as_ref()
+            .unwrap()
+            .iter()
+            .map(|(addr, _)| *addr)
+            .filter(|addr| [NPC_GET_RACE, GET_SEX].contains(addr))
+            .collect();
+        assert_eq!(asked, vec![NPC_GET_RACE, GET_SEX, NPC_GET_RACE]);
     }
 
     #[test]

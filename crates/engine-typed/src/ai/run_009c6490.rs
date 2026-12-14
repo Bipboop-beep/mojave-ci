@@ -36,7 +36,6 @@ const FIND_FIRST_COLLISION_OBJECT: u32 = 0x004b_5260;
 const RAY_CONSTRUCT: u32 = 0x004a_3c20;
 const MATRIX_ROTATION: u32 = 0x004a_0c90;
 const MATRIX_MULTIPLY: u32 = 0x0043_f8d0;
-const MATRIX_COLUMN: u32 = 0x0043_9f50;
 const RAY_SET_START: u32 = 0x004a_3da0;
 /// `1000.0` (`float`, `0x01013974`): the ray's length.
 const RAY_LENGTH: u32 = 0x0101_3974;
@@ -359,7 +358,16 @@ pub fn contact_listener(e: &mut Engine, this: Ptr, _unused_1: u32, hit: u32) {
                         .u32();
                     let words = e.mem.bytes(product, 0x24);
                     e.mem.write(matrix, &words);
-                    e.call(MATRIX_COLUMN, &args![matrix, 1u32, direction]);
+                    typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0043_9f50,
+                        crate::cell_refs::reference_updates::multibound_matrix_get_axis(
+                            e,
+                            crate::word_as(matrix),
+                            1u32,
+                            crate::word_as(direction)
+                        )
+                    );
                     typed_call!(
                         crate::dispatch::FAMILY,
                         0x004a_0c10,

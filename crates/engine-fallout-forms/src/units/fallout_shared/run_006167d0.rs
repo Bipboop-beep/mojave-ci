@@ -35,9 +35,9 @@ fn setting_float(e: &mut Engine, setting: u32) -> f64 {
 /// either side of a comparison fails it).
 pub fn fn_00616950(e: &mut Engine, this: Ptr, positive: i32) -> u8 {
     let fraction = if positive == 1 {
-        fn_00616a20(e, this)
+        e.inline_helper().call(0x0061_6a20, &args![this]).f32()
     } else {
-        fn_00616a40(e, this)
+        e.inline_helper().call(0x0061_6a40, &args![this]).f32()
     };
     // FSTP float, then FLD float for each comparison.
     let fraction = x87_load32(fraction.to_bits());
@@ -77,8 +77,8 @@ pub fn fn_00616a40(e: &mut Engine, this: Ptr) -> f32 {
 /// by `table` (0, 1 or 2; any other value gives 0 unless both levels are 0).
 /// Both levels 0 give 1; a combination a table does not list gives 0.
 pub fn fn_00616a90(e: &mut Engine, this: Ptr, table: i8) -> u8 {
-    let positive = fn_00616950(e, this, 1) as i8;
-    let negative = fn_00616950(e, this, 0) as i8;
+    let positive = e.inline_helper().call(0x0061_6950, &args![this, 1u32]).u8() as i8;
+    let negative = e.inline_helper().call(0x0061_6950, &args![this, 0u32]).u8() as i8;
     if positive == 0 && negative == 0 {
         return 1;
     }
@@ -203,8 +203,8 @@ fn level_table_string(e: &mut Engine, this: Ptr, table: &[u32; 16], frame_size: 
         for (i, setting) in table.iter().enumerate() {
             e.mem.set_u32(start + 4 * i as u32, *setting);
         }
-        let positive = fn_00616950(e, this, 1) as i8;
-        let negative = fn_00616950(e, this, 0) as i8;
+        let positive = e.inline_helper().call(0x0061_6950, &args![this, 1u32]).u8() as i8;
+        let negative = e.inline_helper().call(0x0061_6950, &args![this, 0u32]).u8() as i8;
         let at = start
             .wrapping_add((i32::from(negative) << 4) as u32)
             .wrapping_add((i32::from(positive) * 4) as u32);

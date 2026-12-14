@@ -180,6 +180,7 @@ fn door_lock_constructor_and_destructor() {
         });
         vec![junk(e, 0x18), 0x0500_0000]
     })
+    .goes_by_address(&[0x0056_8e50])
     .run()
     .assert_same();
 
@@ -237,6 +238,7 @@ fn door_lock_set_from_door_ref() {
         }
         vec![this, 0x0500_0000]
     })
+    .goes_by_address(&[0x0056_8e50])
     .run()
     .assert_same();
 }

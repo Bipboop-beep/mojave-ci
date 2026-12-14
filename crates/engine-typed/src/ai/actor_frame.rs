@@ -53,7 +53,6 @@ const CALENDAR: u32 = 0x011d_e7b8;
 /// The VATS state (its mode at +8: `0044ddc0`), its target and its time multiplier (`009c8d60`).
 const VATS_STATE: u32 = 0x011f_2250;
 const VATS_TARGET: u32 = 0x011f_21cc;
-const VATS_MULTIPLIER: u32 = 0x009c_8d60;
 /// Actor fields: the process (+0x68), `bProcessMe` (+0xbc), the killer (+0xc0), the dead-body
 /// timers (+0xc8, +0xcc), `bDeadFlag` (+0x118), the swimming byte (+0x14d), the action value and
 /// its timer (+0x150, +0x154), the track flag (+0x15d), the container reset byte (+0x175) and the
@@ -140,7 +139,11 @@ fn vats_target(e: &Engine, actor: u32) -> bool {
 /// two floats, stored as a float: the same at either precision).
 fn vats_scaled(e: &mut Engine, actor: u32, value: f32) -> f32 {
     if vats_target(e, actor) {
-        let multiplier = e.call(VATS_MULTIPLIER, &args![VATS_STATE]).f32();
+        let multiplier = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009c_8d60,
+            crate::ai::actor_state::vats_get_target_update_mult(e, crate::word_as(VATS_STATE))
+        );
         multiplier * value
     } else {
         value
@@ -510,7 +513,12 @@ pub fn high_process_actor_value(
         .vcall(this.addr(), 0x39c, &args![base, index, actor])
         .f32();
     if e.mem.u32(SSE2_AVAILABLE) == 0 {
-        let floor = e.call(0x0040_4040, &args![value]).f64();
+        let floor = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::draw_f::FAMILY,
+            0x0040_4040,
+            crate::draw_f::helpers::float_floor(e, crate::word_as(value))
+        ))
+        .f64();
         let whole = typed_call!(
             crate::crt::FAMILY,
             0x00ec_62c0,

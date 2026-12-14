@@ -34,21 +34,17 @@ const MISC_STATS_SAVE: u32 = 0x004d_5fa0;
 const SKY_SAVE_GAME: u32 = 0x0063_eb70;
 /// `0059bb30` (`thiscall`): the word at +0x24.
 const TES_WORD_24: u32 = 0x0059_bb30;
-/// `TESObjectREFR::GetWorldSpace` (`00575d70`, `thiscall`).
-const REFR_GET_WORLD_SPACE: u32 = 0x0057_5d70;
 /// `0078d6b0` (`cdecl`, the buffer; loading-menu unit).
 /// `TESGlobal`'s value getter (`00526ac0`; result in ST0).
 const GLOBAL_GET_VALUE: u32 = 0x0052_6ac0;
 
 // ---- The load side's handlers ----------------------------------------------
 const MISC_STATS_LOAD_GAME: u32 = 0x004d_6020;
-const COMBAT_MANAGER_LOAD_GAME: u32 = 0x0099_3440;
 const SKY_LOAD_GAME: u32 = 0x0063_ecb0;
 const UNKNOWN_LOAD_TYPE: u32 = 0x0107_f5e0;
 const UNKNOWN_INIT_TYPE: u32 = 0x0107_f61c;
 const UNKNOWN_FINISH_TYPE: u32 = 0x0107_f658;
 const UNKNOWN_REVERT_TYPE: u32 = 0x0107_f698;
-const COMBAT_MANAGER_FINISH: u32 = 0x0099_3790;
 const MISC_STATS_REVERT: u32 = 0x004d_60c0;
 /// `__RTDynamicCast` (`00ec43fb`, `cdecl`: object, offset, source type, target type, by
 /// reference) and its type descriptors.
@@ -62,7 +58,6 @@ const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 /// The `NiTMapBase<.., TESGlobal *, bool>` and `NiTMap<TESGlobal *, bool>` vtables.
 const GLOBAL_MAP_BASE_VTABLE: u32 = 0x0107_f734;
 const GLOBAL_MAP_VTABLE: u32 = 0x0107_f714;
-const FREE: u32 = 0x00aa_10f0;
 /// `ImageSpaceModifierInstanceForm::Trigger` (`005299a0`, `cdecl`: modifier, a `float`, 0),
 /// `006694c0` (`thiscall` on the instance, a `float`) and the float it is given less
 /// (`011c3c08`).
@@ -250,7 +245,14 @@ pub fn bgs_save_load_global_data_save_location_data(e: &mut Engine, buffer: u32)
             )
         );
         let player: u32 = e.global(PLAYER);
-        let mut world = e.call(REFR_GET_WORLD_SPACE, &args![player]).u32();
+        let mut world = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5d70,
+            crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                e,
+                crate::word_as(player)
+            )
+        );
         if world == 0 {
             let player: u32 = e.global(PLAYER);
             world = typed_call!(
@@ -571,7 +573,15 @@ pub fn bgs_save_load_global_data_load_global_data(e: &mut Engine, kind: u32, buf
         }
         5 => {
             let manager: u32 = e.global(COMBAT_MANAGER);
-            e.call(COMBAT_MANAGER_LOAD_GAME, &args![manager, buffer]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0099_3440,
+                crate::ai::combat_behavior::combat_manager_load_game(
+                    e,
+                    crate::word_as(manager),
+                    crate::word_as(buffer)
+                )
+            );
         }
         6 => {
             typed_call!(
@@ -755,7 +765,15 @@ pub fn fn_0084c190(e: &mut Engine, kind: u32, buffer: u32) -> bool {
         }
         5 => {
             let manager: u32 = e.global(COMBAT_MANAGER);
-            e.call(COMBAT_MANAGER_FINISH, &args![manager, buffer]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0099_3790,
+                crate::ai::combat_behavior::combatmanager_invoke_group_count(
+                    e,
+                    crate::word_as(manager),
+                    crate::word_as(buffer)
+                )
+            );
             true
         }
         6 => {
@@ -888,7 +906,6 @@ pub fn fn_0084c330(e: &mut Engine, kind: u32, buffer: u32, flag: u8) -> bool {
 const POSITION_PLAYER: u32 = 0x0093_c200;
 const CENTER_ON_CELL: u32 = 0x0093_db60;
 const BORDER_OBJECT: u32 = 0x011e_08e0;
-const WORLD_TEST_POSITION: u32 = 0x0058_8d10;
 const HANDLER_CELL_AT: u32 = 0x0046_1c20;
 const STRING_TEXT: u32 = 0x0040_8da0;
 const STRSTR: u32 = 0x00ec_7750;
@@ -897,7 +914,6 @@ const PATCH_DEBUG_TEXT: u32 = 0x0107_f6d4;
 const PLAYER_QUEST_WORD: u32 = 0xe4c;
 const START_REFERENCE_SETTING: u32 = 0x011d_e25c;
 const DEFAULT_WORLD_SPACE_ID: u32 = 0x000d_a726;
-const WORLD_LOAD_CELL: u32 = 0x0058_5b30;
 const HANDLER_NEW_CELL: u32 = 0x0046_1330;
 const GARBAGE_CLEAR_ALL: u32 = 0x0086_8d70;
 const FINISH_LOAD: u32 = 0x00c4_59d0;
@@ -1110,7 +1126,7 @@ pub fn fn_0084c5a0(e: &mut Engine, buffer: u32) {
                     crate::game_update::readers::setting_byte(e, crate::word_as(BORDER_OBJECT))
                 );
                 if e.mem.u8(byte_at) != 0
-                    && !e.call(WORLD_TEST_POSITION, &args![space, position]).bool()
+                    && !typed_call!(crate::cell_refs::FAMILY, 0x0058_8d10, crate::cell_refs::reference_updates::tesworldspace_test_region_point_build_xy(e, crate::word_as(space), crate::word_as(position)))
                 {
                     placed = false;
                 }
@@ -1330,7 +1346,7 @@ pub fn fn_0084c5a0(e: &mut Engine, buffer: u32) {
                     0x008d_6f30,
                     crate::ai_queries::queries::word_at_40(e, crate::word_as(reference))
                 );
-                let space = e.call(REFR_GET_WORLD_SPACE, &args![reference]).u32();
+                let space = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_5d70, crate::cell_refs::reference_streams::tes_object_refr_get_world_space(e, crate::word_as(reference)));
                 placed = true;
                 if space != 0 {
                     let player: u32 = e.global(PLAYER);
@@ -1361,13 +1377,13 @@ pub fn fn_0084c5a0(e: &mut Engine, buffer: u32) {
                     let minus_18 = (-0x12i32) as u32;
                     let mut cell = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0058_75a0, crate::cell_refs::world_terrain::get_cell_from_cell_coord(e, crate::word_as(space), crate::word_as(minus_18), crate::word_as(0u32)))).u32();
                     if cell == 0 {
-                        cell = e.call(WORLD_LOAD_CELL, &args![space, minus_18, 0u32]).u32();
+                        cell = typed_call!(crate::cell_refs::FAMILY, 0x0058_5b30, crate::cell_refs::reference_queries::tes_world_space_load_cell(e, crate::word_as(space), crate::word_as(minus_18), crate::word_as(0u32))).addr();
                     }
                     if cell == 0 {
                         cell = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0058_75a0, crate::cell_refs::world_terrain::get_cell_from_cell_coord(e, crate::word_as(space), crate::word_as(0u32), crate::word_as(0u32)))).u32();
                     }
                     if cell == 0 {
-                        cell = e.call(WORLD_LOAD_CELL, &args![space, 0u32, 0u32]).u32();
+                        cell = typed_call!(crate::cell_refs::FAMILY, 0x0058_5b30, crate::cell_refs::reference_queries::tes_world_space_load_cell(e, crate::word_as(space), crate::word_as(0u32), crate::word_as(0u32))).addr();
                     }
                     if cell == 0 {
                         let handler: u32 = e.global(DATA_HANDLER);
@@ -1861,7 +1877,11 @@ pub fn fn_0084d450(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), GLOBAL_MAP_BASE_VTABLE);
     e.call(MAP_REMOVE_ALL, &args![this]);
     let table = e.mem.u32(this.addr().wrapping_add(8));
-    e.call(FREE, &args![table]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(table))
+    );
 }
 
 // Typed from 0084d480

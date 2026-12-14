@@ -1036,7 +1036,14 @@ pub fn container_menu_first_pass_filter_func(e: &mut Engine, item: u32) -> bool 
             0x008a_1710,
             crate::ai::actor_update::current_weapon(e, crate::word_as(player))
         );
-        let mods = e.call(0x0047_4a40, &args![weapon.wrapping_add(STEP)]).u32();
+        let mods = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_4a40,
+            crate::forms::component_queries::query_argument_2(
+                e,
+                crate::word_as(weapon.wrapping_add(STEP))
+            )
+        );
         return engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0058_ff60,
@@ -2754,7 +2761,7 @@ pub fn startmenu_invoke_list_count(e: &mut Engine, this: Ptr) {
         let text = component_setting_string(e, SETTING);
         engine_core::typed_call!(crate::interface::FAMILY, 0x0076_4430, crate::interface::inventory_dialog::list_box_int_add_item(e, crate::word_as(downloads), crate::word_as(-1), crate::word_as(text), crate::word_as(0u32), crate::word_as(0u32)); registers downloads, -1, text, 0u32, 0u32);
     }
-    e.call(0x007d_7bd0, &args![downloads, true]);
+    engine_core::typed_call!(crate::interface::FAMILY, 0x007d_7bd0, crate::interface::menu_lists::int_set_enabled(e, downloads, 1u8); words downloads, true);
     let fade_value = e.mem.f32(FADE_TARGET_VALUE);
     engine_core::typed_call!(crate::interface::FAMILY, 0x007d_61e0, crate::interface::control::start_menu_fade(e, crate::word_as(this), crate::word_as(TILE_DLC_CONTAINER), true, crate::word_as(TRAIT_DEFAULT), crate::word_as(fade_value)); words this, TILE_DLC_CONTAINER, true, TRAIT_DEFAULT, fade_value);
     engine_core::typed_call!(crate::interface::FAMILY, 0x007d_61e0, crate::interface::control::start_menu_fade(e, crate::word_as(this), crate::word_as(TILE_BACK_BUTTON), true, crate::word_as(TRAIT_DEFAULT), crate::word_as(fade_value)); words this, TILE_BACK_BUTTON, true, TRAIT_DEFAULT, fade_value);
@@ -2979,7 +2986,11 @@ pub fn list_box_file_entry_construct(e: &mut Engine, this: Ptr) -> Ptr {
 
 // Typed from 007d8ee0
 pub fn startmenu_query(e: &mut Engine, this: Ptr) -> u32 {
-    let count = e.call(0x007d_8700, &args![this]).i32();
+    let count = engine_core::typed_call!(
+        crate::interface::FAMILY,
+        0x007d_8700,
+        crate::interface::menu_lists::file_entry_count_unfiltered(e, this)
+    );
     component_list_tile_at(e, this, count.wrapping_sub(1))
 }
 

@@ -122,10 +122,7 @@ const SET_ACTION_FLAG: u32 = 0x005a_c750;
 const HUD_MESSAGE: u32 = 0x0070_52f0;
 const ADD_EAT_DRINK_ITEM: u32 = 0x0095_d0b0;
 const SPELL_LIST_ADD: u32 = 0x0048_d170;
-const SPELL_LIST_HAS: u32 = 0x0048_d830;
 const FIRST_NODE: u32 = 0x0071_7e50;
-const INVENTORY_CHANGES: u32 = 0x004b_f220;
-const WORN_ITEM: u32 = 0x004c_8c10;
 
 /// A double constant of the exe (a memory operand of an x87 instruction).
 fn double_at(e: &Engine, at: u32) -> f64 {
@@ -257,10 +254,17 @@ fn for_each_worn_enchantment(
     actor: u32,
     mut visit: impl FnMut(&mut Engine, u32, u32),
 ) {
-    let changes = e.call(INVENTORY_CHANGES, &args![actor]).u32();
+    let changes = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_f220,
+        crate::forms::component_queries::inventory_changes_get_inventory_changes(
+            e,
+            crate::word_as(actor)
+        )
+    );
     for index in 0..5u32 {
         let slot = e.mem.u32(WORN_SLOT_TABLE.wrapping_add(4 * index));
-        let worn = e.call(WORN_ITEM, &args![changes, slot, 0u32]).u32();
+        let worn = engine_core::typed_call!(crate::forms::FAMILY, 0x004c_8c10, crate::forms::inventory_stacks::worn_item_at_slot(e, crate::word_as(changes), crate::word_as(slot), 0u8); words changes, slot, 0u32);
         let part = if worn != 0 {
             let form = word_at_8(e, worn);
             enchantable(e, form)
@@ -499,7 +503,14 @@ pub fn cast_on_hit(
             );
         }
         if !item_change.is_null() {
-            poison = e.call(0x004b_dcc0, &args![item_change]).u32();
+            poison = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_dcc0,
+                crate::forms::component_queries::item_change_get_poison(
+                    e,
+                    crate::word_as(item_change)
+                )
+            );
         }
         if form != 0 {
             effect_source = next_node(e, form.wrapping_add(0x74));
@@ -591,7 +602,14 @@ pub fn cast_on_hit(
     if poison != 0 {
         cast_at(e, actor, poison.wrapping_add(0x30), target_magic, released);
         if !item_change.is_null() {
-            e.call(0x004b_dd80, &args![item_change]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_dd80,
+                crate::forms::component_queries::inventorychanges_invoke_extra_get_poison(
+                    e,
+                    crate::word_as(item_change)
+                )
+            );
         }
     }
     true
@@ -668,10 +686,17 @@ pub fn cast_permanent_magic(e: &mut Engine, this: Ptr, from_worn_items: bool) {
             node = next_node(e, node);
         }
     } else {
-        let changes = e.call(INVENTORY_CHANGES, &args![this]).u32();
+        let changes = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_f220,
+            crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                e,
+                crate::word_as(this)
+            )
+        );
         let mut taken = [0u32; WORN_SLOTS as usize];
         for slot in 0..WORN_SLOTS {
-            let worn = e.call(WORN_ITEM, &args![changes, slot, 0u32]).u32();
+            let worn = engine_core::typed_call!(crate::forms::FAMILY, 0x004c_8c10, crate::forms::inventory_stacks::worn_item_at_slot(e, crate::word_as(changes), crate::word_as(slot), 0u8); words changes, slot, 0u32);
             let part = if worn != 0 {
                 let form = word_at_8(e, worn);
                 enchantable(e, form)
@@ -866,9 +891,15 @@ pub fn remove_spell(e: &mut Engine, this: Ptr, spell: Ptr) -> bool {
     let actor = this.addr();
     let mut result = false;
     let base = base_form(e, actor);
-    if e.call(SPELL_LIST_HAS, &args![base.wrapping_add(0x7c), spell])
-        .bool()
-    {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_d830,
+        crate::forms::component_queries::tesspelllist_test_spell_list(
+            e,
+            crate::word_as(base.wrapping_add(0x7c)),
+            crate::word_as(spell)
+        )
+    ) {
         let base = base_form(e, actor);
         engine_core::typed_call!(
             crate::forms::FAMILY,
@@ -2065,9 +2096,14 @@ pub fn remove_cast_power(e: &mut Engine, this: Ptr, key: Ptr) {
     }
     e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), found);
-        e.call(
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
             0x0090_5330,
-            &args![this.addr().wrapping_add(CAST_POWERS), local],
+            crate::ai::combat_behavior::remove_list_item_by_pointer(
+                e,
+                crate::word_as(this.addr().wrapping_add(CAST_POWERS)),
+                crate::word_as(local)
+            )
         );
         let entry = e.mem.u32(local.addr());
         typed_call!(

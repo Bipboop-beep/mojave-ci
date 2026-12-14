@@ -145,7 +145,6 @@ const SCENE_POINT: u32 = 0x011a_9478;
 
 // Callees of the grid code, by address.
 const DATA_HANDLER_GET_CELL: u32 = 0x0046_1c20;
-const CELL_ATTACH_LIGHTS: u32 = 0x0054_ba80;
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 
 const FADER_CREATE_FADER: u32 = 0x0070_0960;
@@ -1333,10 +1332,26 @@ pub fn fn_00453550(e: &mut Engine, this: Ptr<TES>, delta: f32) {
         let sky = e.get(this, TES::pSky);
         let wind_angle = typed_call!(FAMILY, 0x0045_3700, fn_00453700(e, sky));
         e.call(0x00c4_68c0, &args![wind_speed, wind_angle]);
-        e.call(0x00c7_4550, &args![wind_speed, wind_angle]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c7_4550,
+            crate::havok::world_shapes::initialize_wind_strength_limit(
+                e,
+                crate::word_as(wind_speed),
+                crate::word_as(wind_angle)
+            )
+        );
     } else {
         e.call(0x00c4_68c0, &args![0.0f32, 0.0f32]);
-        e.call(0x00c7_4550, &args![0.0f32, 0.0f32]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c7_4550,
+            crate::havok::world_shapes::initialize_wind_strength_limit(
+                e,
+                crate::word_as(0.0f32),
+                crate::word_as(0.0f32)
+            )
+        );
     }
     let time = native::to_float(e.global::<f32>(TIME_ACCUMULATOR) as f64 + delta as f64);
     e.set_global(TIME_ACCUMULATOR, time);
@@ -1633,7 +1648,11 @@ pub fn fn_00453dc0(e: &mut Engine, this: Ptr<TES>, cell: Ptr, pos: Ptr) {
             crate::word_as(cell)
         )
     );
-    e.call(0x0058_eeb0, &args![value]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0058_eeb0,
+        crate::forms::actor_forms::bgsimpactdataset_update_set_impact(e, crate::word_as(value))
+    );
     let shadow_scene_node = typed_call!(
         crate::multibound::FAMILY,
         0x0045_0b80,
@@ -1954,7 +1973,7 @@ pub fn fn_00453dc0(e: &mut Engine, this: Ptr<TES>, cell: Ptr, pos: Ptr) {
                 );
             });
         }
-        e.call(CELL_ATTACH_LIGHTS, &args![current, 1u32]);
+        typed_call!(crate::cell_refs::FAMILY, 0x0054_ba80, crate::cell_refs::reference_updates::tes_object_cell_attach_lights(e, crate::word_as(current), 1u8); words current, 1u32);
         typed_call!(
             crate::game_update::FAMILY,
             0x0045_4c20,
@@ -2187,7 +2206,11 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
             0x0067_33e0,
             crate::multibound::getters::word_at_48(e, crate::word_as(world_space))
         );
-        e.call(0x0058_eeb0, &args![value]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0058_eeb0,
+            crate::forms::actor_forms::bgsimpactdataset_update_set_impact(e, crate::word_as(value))
+        );
     }
     e.call(0x00b5_8070, &args![0u32]);
     let world = havok_world(e);
@@ -2576,7 +2599,11 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
         let sky = e.get(this, TES::pSky).addr();
         e.call(0x0063_ddb0, &args![sky, second]);
     }
-    e.call(0x0045_1cf0, &args![this]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0045_1cf0,
+        crate::cell_refs::reference_updates::tes_update_grid_lights(e, crate::word_as(this)); inline
+    );
     typed_call!(
         crate::game_update::FAMILY,
         0x0045_5400,
@@ -2743,14 +2770,12 @@ const WORLD_SPACE_MIN_X: u32 = 0x0045_65f0;
 const WORLD_SPACE_MIN_Y: u32 = 0x0081_2870;
 const WORLD_SPACE_MAX_X: u32 = 0x009b_88a0;
 const WORLD_SPACE_MAX_Y: u32 = 0x009b_88c0;
-const REFERENCE_GET_WORLD_SPACE: u32 = 0x0057_5d70;
 const TIME_OBJECT_ADVANCE: u32 = 0x0086_7a40;
 const PLAYER_HANDLE_POSITION_REQUEST: u32 = 0x0093_bea0;
 const IO_MANAGER_LOAD_QUEUED_PRIORITY: u32 = 0x0045_6520;
 const SCENE_INFO_TOTALS: u32 = 0x004a_8bb0;
 const SCENE_INFO_BUILD_M_NUMBER: u32 = 0x004a_9120;
 const TEXTURE_IS_LOADED: u32 = 0x0059_bb30;
-const CELL_GET_LIGHT_COUNT: u32 = 0x0054_bb90;
 const SAVE_LOAD_GAME_TEST_ALL_CELLS: u32 = 0x0086_1f20;
 
 /// `_ftol2` of a world-space bound shifted down to cell units.
@@ -3040,7 +3065,14 @@ pub fn tes_test_all_cells(e: &mut Engine, this: Ptr<TES>, mode: i32) {
             }
         } else if e.global::<u8>(TEST_ENTER_WORLD_SPACE) != 0 {
             let player: u32 = e.global(PLAYER_CHARACTER);
-            let player_world_space = e.call(REFERENCE_GET_WORLD_SPACE, &args![player]).u32();
+            let player_world_space = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_5d70,
+                crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                    e,
+                    crate::word_as(player)
+                )
+            );
             if player_world_space != e.get(this, TES::pWorldSpace).addr() {
                 again = true;
             }
@@ -3358,7 +3390,14 @@ fn test_print_cell(e: &mut Engine, cell: u32, elapsed: f32) {
         0x0042_5fd0,
         crate::game_update::frame::cell_is_interior(e, crate::word_as(cell))
     ) {
-        let lights = e.call(CELL_GET_LIGHT_COUNT, &args![cell]).u32();
+        let lights = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_bb90,
+            crate::cell_refs::reference_updates::tesobjectcell_query_form_type_1e(
+                e,
+                crate::word_as(cell)
+            )
+        );
         let m_number_text = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, m_number));
         let name = e.vcall(cell, FORM_SLOT_NAME, &args![]).u32();
         e.call(
@@ -3375,7 +3414,14 @@ fn test_print_cell(e: &mut Engine, cell: u32, elapsed: f32) {
                 actors
             ],
         );
-        let lights = e.call(CELL_GET_LIGHT_COUNT, &args![cell]).u32();
+        let lights = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_bb90,
+            crate::cell_refs::reference_updates::tesobjectcell_query_form_type_1e(
+                e,
+                crate::word_as(cell)
+            )
+        );
         let m_number_text = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, m_number));
         let name = e.vcall(cell, FORM_SLOT_NAME, &args![]).u32();
         let output_file: u32 = e.global(TEST_OUTPUT_FILE);
@@ -3764,8 +3810,7 @@ pub fn fn_004570d0(
             0x005f_36f0,
             crate::ai::movement::word_at_34(e, crate::word_as(tes))
         );
-        return e
-            .call(0x0055_3bf0, &args![interior, target, second, third, fourth])
+        return typed_call!(crate::cell_refs::FAMILY, 0x0055_3bf0, crate::cell_refs::reference_updates::tesobjectcell_test_cell_reference_nodes(e, crate::word_as(interior), crate::word_as(target), crate::word_as(second), crate::word_as(third), crate::word_as(fourth)); registers interior, target, second, third, fourth)
             .u8();
     }
     let mut x = 0u32;
@@ -3785,8 +3830,18 @@ pub fn fn_004570d0(
             );
             let cell = e.mem.u32(slot);
             if cell != 0
-                && e.call(0x0055_3bf0, &args![cell, target, second, third, fourth])
-                    .bool()
+                && typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0055_3bf0,
+                    crate::cell_refs::reference_updates::tesobjectcell_test_cell_reference_nodes(
+                        e,
+                        crate::word_as(cell),
+                        crate::word_as(target),
+                        crate::word_as(second),
+                        crate::word_as(third),
+                        crate::word_as(fourth)
+                    )
+                )
             {
                 result = 1;
             }
@@ -4020,7 +4075,17 @@ pub fn fn_004573f0(e: &mut Engine, this: Ptr<TES>, pos: Ptr, out: Ptr, third: u3
             )
         )
         .addr();
-        e.call(0x0053_d2e0, &args![land, pos, out, third]).bool()
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0053_d2e0,
+            crate::cell_refs::reference_updates::tesland_test_coord_data_size(
+                e,
+                crate::word_as(land),
+                crate::word_as(pos),
+                crate::word_as(out),
+                crate::word_as(third)
+            )
+        )
     } else {
         false
     }

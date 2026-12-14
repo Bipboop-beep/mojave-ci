@@ -66,13 +66,11 @@ const VSLOT_OWNER_GET_VALUE: u32 = 0xc;
 const VSLOT_PLAYER_PART_08: u32 = 0x08;
 
 const ACTOR_CALCULATE_COMBAT_STRENGTH: u32 = 0x008a_cbe0;
-const REF_GET_MAP_MARKER_DATA: u32 = 0x0056_9060;
 const ITEM_CHANGE_GET_ITEM_HEALTH: u32 = 0x004b_cdb0;
 const ACTOR_GET_VATS_AREA_FREE: u32 = 0x008b_d830;
 const ACTOR_GET_VATS_TARGET_VISIBLE: u32 = 0x008b_dbd0;
 const SETTING_GET_INT_ADDRESS: u32 = 0x0043_d4d0;
 const GET_REQUIRED_EXPERIENCE_POINTS: u32 = 0x0064_8b50;
-const FORM_QUERY_6155C0: u32 = 0x0061_55c0;
 const FORM_QUERY_616A90: u32 = 0x0061_6a90;
 const REF_GET_NAME: u32 = 0x0055_d520;
 
@@ -853,7 +851,14 @@ pub fn script_get_map_marker_visible_condition_function(
 ) -> bool {
     set_result(e, result, 0.0);
     if !reference.is_null() {
-        let data = e.call(REF_GET_MAP_MARKER_DATA, &args![reference]).u32();
+        let data = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_9060,
+            crate::cell_refs::reference_streams::tes_object_refr_get_map_marker_data(
+                e,
+                crate::word_as(reference)
+            )
+        );
         if data != 0
             && typed_call!(
                 crate::cell_refs::FAMILY,
@@ -1272,7 +1277,15 @@ pub fn fn_005a5bb0(e: &mut Engine, this: Ptr) -> u8 {
 // Typed from 005a5bd0
 pub fn fn_005a5bd0(e: &mut Engine, _reference: u32, form: Ptr, param2: u32, result: Ptr) -> bool {
     if !form.is_null() {
-        let value = e.call(FORM_QUERY_6155C0, &args![form, param2]).f64();
+        let value = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_55c0,
+            crate::forms::component_queries::get_f64(
+                e,
+                crate::word_as(form),
+                crate::word_as(param2)
+            )
+        );
         set_result(e, result, value);
         trace_form_value(e, form, result);
     }

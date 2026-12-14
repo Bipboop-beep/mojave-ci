@@ -2739,7 +2739,8 @@ pub fn fn_00568480(e: &mut Engine, this: Ptr<TESObjectREFR>) {
     {
         for index in 0..FURNITURE_MARKER_LIMIT {
             tes_object_refr_set_marker_used(e, this, index, 0);
-            tes_object_refr_set_marker_reserved(e, this, index, 0);
+            e.inline_helper()
+                .call(0x0056_8150, &engine_core::args![this, index, 0u32]);
         }
     }
 }
@@ -2748,7 +2749,10 @@ pub fn fn_00568480(e: &mut Engine, this: Ptr<TESObjectREFR>) {
 /// rotation about z (`00430830` + 8), summed in `double` and rounded to
 /// `float` as the exe does.
 fn marker_heading(e: &mut Engine, this: u32, entry: u32) -> f32 {
-    let own = fn_00568650(e, Ptr::new(entry));
+    let own = e
+        .inline_helper()
+        .call(0x0056_8650, &engine_core::args![Ptr::<()>::new(entry)])
+        .f32();
     let rotation = e.call(ROTATION_OF, &args![this]).u32();
     (f64::from(e.mem.f32(rotation + 8)) + f64::from(own)) as f32
 }
@@ -3155,7 +3159,7 @@ pub fn fn_00568e50(e: &mut Engine, this: Ptr<TESObjectREFR>) -> u32 {
 /// construction is not translated.
 pub fn tes_object_refr_add_teleport(e: &mut Engine, this: Ptr<TESObjectREFR>) -> u32 {
     let me = this.addr();
-    let mut teleport = fn_00568e50(e, this);
+    let mut teleport = e.inline_helper().call(0x0056_8e50, &args![this]).u32();
     if teleport == 0 {
         let block = e.call(OPERATOR_NEW, &args![DOOR_TELEPORT_DATA_SIZE]).u32();
         teleport = if block == 0 {
@@ -3487,11 +3491,11 @@ pub fn tes_object_refr_get_linked_door_teleport_rotation(
     e: &mut Engine,
     this: Ptr<TESObjectREFR>,
 ) -> u32 {
-    let link = fn_00568e50(e, this);
+    let link = e.inline_helper().call(0x0056_8e50, &args![this]).u32();
     if link != 0 {
         let door = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, link));
         if door != 0 {
-            let door_link = fn_00568e50(e, Ptr::new(door));
+            let door_link = e.inline_helper().call(0x0056_8e50, &args![door]).u32();
             if door_link != 0 {
                 return e.call(LINKED_DOOR_ROTATION, &args![door_link]).u32();
             }
@@ -3573,7 +3577,7 @@ pub fn tes_object_refr_get_extra_lock(e: &mut Engine, this: Ptr<TESObjectREFR>) 
         .call(EXTRA_OF_REFERENCE, &args![this.addr(), EXTRA_KIND_LOCK])
         .u32();
     if lock == 0 {
-        let link = fn_00568e50(e, this);
+        let link = e.inline_helper().call(0x0056_8e50, &args![this]).u32();
         if link != 0 && typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, link)) != 0 {
             let door = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, link));
             lock = tes_object_refr_get_extra_lock(e, Ptr::new(door));
@@ -3861,7 +3865,7 @@ pub fn tes_object_refr_get_multi_bound_half_extent(
     this: Ptr<TESObjectREFR>,
 ) -> u32 {
     let me = this.addr();
-    let bound = fn_00569840(e, this);
+    let bound = e.inline_helper().call(0x0056_9840, &args![this]).u32();
     let list = extra_list(e, me);
     let primitive = e.call(EXTRA_GET_PRIMITIVE, &args![list]).u32();
     if primitive == 0 {
@@ -3955,7 +3959,8 @@ pub fn tes_object_refr_get_multi_bound_room(e: &mut Engine, this: Ptr<TESObjectR
         let list = extra_list(e, me);
         let linked = e.call(EXTRA_GET_ROOM_LINKED, &args![list]).u32();
         if linked != 0 {
-            let mut node = linked + 8;
+            const FIRST_LINK: u32 = 8;
+            let mut node = linked.wrapping_add(FIRST_LINK);
             while node != 0 {
                 let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
                 if e.mem.u32(slot) == 0 {
@@ -4093,7 +4098,10 @@ pub fn tes_object_refr_redraw_ref_links(
         }
         let stored = e.mem.u8(byte);
         e.call(VISITED_INSERT, &args![visited, me, stored]);
-        let target = fn_00569b80(e, this);
+        let target = e
+            .inline_helper()
+            .call(0x0056_9b80, &engine_core::args![this])
+            .u32();
         if target != 0 {
             e.inline_helper().call(0x0056_9be0, &args![this, flag]);
             tes_object_refr_redraw_ref_links(e, Ptr::new(target), flag, Ptr::new(visited));
@@ -4248,14 +4256,14 @@ pub fn tes_object_refr_redraw_activate_ref_links(
     this: Ptr<TESObjectREFR>,
     draw: u8,
 ) {
-    tes_object_refr_draw_activate_ref_link(e, this, draw);
+    e.inline_helper().call(0x0056_9df0, &args![this, draw]);
     let list = extra_list(e, this.addr());
     let mut node = e.call(EXTRA_GET_ACTIVATE_CHILDREN, &args![list]).u32();
     while node != 0 && !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, node)) {
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let record = e.mem.u32(slot);
         let child = e.mem.u32(record);
-        tes_object_refr_draw_activate_ref_link(e, Ptr::new(child), draw);
+        e.inline_helper().call(0x0056_9df0, &args![child, draw]);
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
 }

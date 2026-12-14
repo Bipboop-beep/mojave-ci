@@ -15,7 +15,6 @@ const TUPLES_TUPLE_SIZE: u32 = 0x24;
 
 /// The memory router (`0x00c8_5750`): its field `+0x10` is the allocator.
 const MEMORY_ROUTER: u32 = 0x00c8_5750;
-const STRING_MAP_GET_WITH_DEFAULT: u32 = 0x00d8_7800;
 /// `hkDataClass::getName`.
 const DATA_CLASS_GET_NAME: u32 = 0x00db_a680;
 /// The object tracker's rename method (`0x00dc_8f20`) and its teardown (`0x00dc_7750`).
@@ -94,8 +93,16 @@ pub fn hk_data_world_dict_find_class(e: &mut Engine, this: Ptr, name: u32) -> u3
     if name == 0 {
         return 0;
     }
-    e.call(STRING_MAP_GET_WITH_DEFAULT, &args![tracker, name, 0u32])
-        .u32()
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d8_7800,
+        crate::havok::data_containers::hk_cached_hash_map_get_with_default(
+            e,
+            crate::word_as(tracker),
+            crate::word_as(name),
+            crate::word_as(0u32)
+        )
+    )
 }
 
 // Typed from 00dc7320

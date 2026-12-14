@@ -141,7 +141,10 @@ fn world(e: &mut Engine, seed: u32) {
     macro_rules! register {
         ($($k:literal)*) => {$(e.register(STAND_INS[$k], stand_in::<$k>);)*};
     }
-    register!(0 1 2 3 4 5 6 7 8);
+    // The cell's reference update for a flag (`005549d0`, 5) and the cells' toggle (`00557990`, 7)
+    // run as themselves in a Diff: the cell references' family holds them. The loop test counts the
+    // toggle in place.
+    register!(0 1 2 3 4 6 8);
     for k in 0..STAND_INS.len() as u32 {
         answer(e, k, 0x5100_0000 + 0x100 * (seed & 0xff) + k);
     }
@@ -481,6 +484,7 @@ fn tes_cell_or_grid() {
             world_owner(e, case.word(0), case.word(1));
             vec![e.mem.u32(TES)]
         })
+        .goes_by_address(&[0x0055_49d0])
         .run()
         .assert_same();
 }
@@ -494,6 +498,11 @@ fn world_owner(e: &mut Engine, seed: u32, kind: u32) {
         let cell = patterned(e, 0xd0);
         const LOADED_DATA: u32 = 0xc4;
         e.mem.set_u32(cell + LOADED_DATA, 0);
+        // No references (their list's item and next): the update for a flag (`005549d0`) walks
+        // them.
+        const REFERENCES: u32 = 0xac;
+        e.mem.set_u32(cell + REFERENCES, 0);
+        e.mem.set_u32(cell + REFERENCES + 4, 0);
         e.mem
             .set_u8(cell + 0x24, if kind == 2 { 0x6b } else { 0x6a });
         cell
@@ -637,7 +646,18 @@ fn show_cell(e: &mut Engine, n: u32) -> u32 {
         let child = if (i + n) % 5 == 4 {
             0
         } else {
-            let node = patterned(e, 0x40);
+            // Child 7, whose children the cells' toggle (`00557990`) walks: a node with none (its
+            // count at +0xa6, 0065893a).
+            const TOGGLED: u32 = 7;
+            const NODE_SIZE: u32 = 0xa8;
+            const CHILD_COUNT: u32 = 0xa6;
+            let node = if i == TOGGLED {
+                let node = patterned(e, NODE_SIZE);
+                e.mem.set_u16(node + CHILD_COUNT, 0);
+                node
+            } else {
+                patterned(e, 0x40)
+            };
             let made = e.mem.u32(NODES);
             e.mem.set_u32(NODES + 4 + 4 * made, node);
             e.mem.set_u32(NODES, made + 1);
@@ -700,6 +720,7 @@ fn tes_show_kind() {
     .family(&dispatch::DISPATCH)
     .family(&scene::SCENE)
     .goes_by_address(&[0x004e_7ff0])
+    .goes_by_address(&[0x0055_7990])
     .inputs(&[
         Input::Of(SEEDS),
         Input::Of(&[0, 1, 2]),
@@ -728,6 +749,7 @@ fn tes_show_kind_reaches_every_loop() {
                 for everything in [0u32, 1] {
                     let mut e = Engine::new();
                     let tes = show_world(&mut e, *seed, interior);
+                    e.register(STAND_INS[CELL_TOGGLE as usize], stand_in::<CELL_TOGGLE>);
                     e.call(0x0045_6d00, &args![tes, kind, 1u32, everything]);
                     let toggles = e.mem.u32(COUNTS + 4 * CELL_TOGGLE);
                     let made = e.mem.u32(NODES);

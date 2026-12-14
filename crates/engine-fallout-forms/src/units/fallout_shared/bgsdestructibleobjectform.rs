@@ -322,7 +322,7 @@ pub fn bgs_destructible_object_form_get_model_swap_index(
     form: Ptr,
     model: u32,
 ) -> u32 {
-    let component = <Ptr as engine_core::abi::RetVal>::from_ret(e.call(0x0047_5400, &args![form]));
+    let component: Ptr = e.inline_helper().call(0x0047_5400, &args![form]).ptr();
     if component.is_null() {
         return u32::MAX;
     }
@@ -794,9 +794,8 @@ pub fn bgs_destructible_object_form_update_current_damage_stage(
         return false;
     }
     let node = e.vcall(reference.addr(), 0x1d0, &args![]).ptr::<()>();
-    {
-        e.call(0x0047_6ec0, &args![node, damage_stage as u8]);
-    };
+    e.inline_helper()
+        .call(0x0047_6ec0, &args![node, damage_stage as u8]);
     true
 }
 
@@ -852,7 +851,8 @@ pub fn fn_00477090(e: &mut Engine, this: Ptr<BGSDestructibleObjectForm>, referen
             let list = e.call(GET_EXTRA_LIST, &args![reference]).u32();
             e.call(0x0042_e150, &args![list, model, form]);
         }
-        bgs_destructible_object_form_update_current_damage_stage(e, this, reference, false);
+        e.inline_helper()
+            .call(0x0047_6f50, &args![this, reference, false]);
     }
 }
 
@@ -1748,7 +1748,7 @@ pub fn fn_00477970(
         let stage_percentage = e.get(stage, DestructibleObjectStage::cHealthPercentage);
         let explosion = e.get(stage, DestructibleObjectStage::pExplosion);
         if stage_percentage < percentage && !explosion.is_null() {
-            let radius = bgs_explosion_get_radius_bs_units(e, explosion) as f64;
+            let radius = e.inline_helper().call(0x0047_7900, &args![explosion]).f32() as f64;
             if radius_limit as f64 <= radius {
                 let other = e.call(0x006a_78f0, &args![explosion]).f32() as f64;
                 if other_limit as f64 <= other {
@@ -1808,7 +1808,7 @@ pub fn fn_00477a50(
             threshold = here;
             let explosion = e.get(stage, DestructibleObjectStage::pExplosion);
             if !explosion.is_null() {
-                let radius = bgs_explosion_get_radius_bs_units(e, explosion) as f64;
+                let radius = e.inline_helper().call(0x0047_7900, &args![explosion]).f32() as f64;
                 if radius_limit as f64 <= radius {
                     let other = e.call(0x006a_78f0, &args![explosion]).f32() as f64;
                     if other_limit as f64 <= other {
@@ -1865,9 +1865,7 @@ pub fn fn_00477d10(e: &mut Engine, reference: Ptr) {
     }
     let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
     // The component is looked up and never used (debug build).
-    let _component = <Ptr as engine_core::abi::RetVal>::from_ret(
-        e.call(0x0047_5400, &args![Ptr::<()>::new(form)]),
-    );
+    let _component = e.inline_helper().call(0x0047_5400, &args![form]).u32();
     let list = e.call(GET_EXTRA_LIST, &args![reference]).u32();
     let health = e.call(GET_OBJECT_HEALTH, &args![list]).f32();
     let no_health: f64 = e.global(NO_HEALTH);
@@ -1917,9 +1915,7 @@ pub fn fn_00477d10(e: &mut Engine, reference: Ptr) {
         // 00477ec2-00477ecd: the 0 pushed first is `00476ec0`'s stage; the
         // getter `0043fcd0` is thiscall with no arguments (plain RET).
         let node = e.call(0x0043_fcd0, &args![reference]).u32();
-        {
-            e.call(0x0047_6ec0, &args![Ptr::<()>::new(node), 0]);
-        };
+        e.inline_helper().call(0x0047_6ec0, &args![node, 0u32]);
     }
     if typed_call!(leaf::FAMILY, 0x0044_0da0, leaf::form_flag_800(e, reference))
         .into_ret()

@@ -192,7 +192,7 @@ pub fn hka_detect_ragdoll_penetration_detect_penetration(
                             ],
                         );
                         if e.mem.u8(frame + 0x1b) != 0 {
-                            fn_00d1f9f0(e, Ptr::new(frame + 0x40));
+                            e.inline_helper().call(0x00d1_f9f0, &args![frame + 0x40]);
                             copy_16_bytes(e, frame + 0x90, frame + 0x50);
                             let index_word = e.mem.u16(frame + 0x3c);
                             e.mem.set_u16(frame + 0x40, index_word);

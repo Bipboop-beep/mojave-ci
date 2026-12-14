@@ -130,7 +130,7 @@ pub fn fn_006b5d00(e: &mut Engine, this: Ptr) {
 /// `RET 4`): the destructor body `006b5d00`, then `00401030` when bit 0 of
 /// `flags` is set. Returns `this`.
 pub fn fn_006b5cd0(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    fn_006b5d00(e, this);
+    e.call(0x006b_5d00, &args![this]);
     if flags & 1 != 0 {
         e.call(DEALLOCATE, &args![this]);
     }
@@ -391,6 +391,7 @@ mod tests {
             let order: Vec<(u32, Vec<u32>)> =
                 log.into_iter().filter(|c| c.0 != 0x006b_5cd0).collect();
             let mut expected = vec![
+                (0x006b_5d00, vec![this]),
                 (MAP_CLEAR_006B6B20, vec![this]),
                 (WORLD_MAP_DTOR_006B80D0, vec![this + 0x2c]),
                 (INFO_MAP_DTOR_006B7FD0, vec![this + 0x1c]),

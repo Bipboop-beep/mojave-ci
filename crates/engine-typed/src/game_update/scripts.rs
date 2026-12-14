@@ -28,10 +28,8 @@ const SCRIPT_RUN: u32 = 0x005a_c1e0;
 /// The loaded data's reference list (+0x4c) and child-activate list (+0x54).
 const LOADED_REFERENCES: u32 = 0x4c;
 const LOADED_CHILD_ACTIVATES: u32 = 0x54;
-/// `Interface::IsInMenuMode`, the list's pop of its head (`thiscall(list)`) and removal of the item
-/// after a node (`thiscall(node, &item)`).
+/// `Interface::IsInMenuMode`.
 const INTERFACE_IS_IN_MENU_MODE: u32 = 0x0070_2360;
-const LIST_REMOVE_AFTER: u32 = 0x0090_5330;
 /// A form's flags (+8): deleted (0x20, `00440d80`) and 0x800 (`00440da0`); a reference's base form
 /// (+0x20, `007af430`); an inventory entry's form (+8, `0044ddc0`); a process's level (+0x28,
 /// `0045cd60`).
@@ -56,8 +54,6 @@ const SLOT_MARK_CHANGED: u32 = 0x4c;
 /// What the locals' changed mark and the activating changed mark are told.
 const LOCALS_CHANGED_FLAG: u32 = 0x8000_0000;
 const ACTIVATING_CHANGED_FLAG: u32 = 0x0400_0000;
-/// The inventory changes (`cdecl(reference)`, made when there are none: by address).
-const INVENTORY_CHANGES: u32 = 0x004b_f220;
 /// The frame timer whose float at +0xc is the frame time (`0084d030`, the scripts family's).
 const FRAME_TIMER: u32 = 0x011f_6394;
 /// `TESObjectREFR::Activate` (`thiscall(reference, activator, item, count, flag)`).
@@ -73,7 +69,6 @@ const SCOPE_END: u32 = 0x0040_4ee0;
 const CONTEXT_SCRIPT: u32 = 0x15;
 const INVENTORY_SOURCE: u32 = 0x0102_0778;
 const LINE_RUN_SCRIPTS: u32 = 0x264b;
-const REFERENCE_SET_EXTRA: u32 = 0x0056_8bb0;
 /// The inventory's dirty count byte (+0x10) and the script form type.
 const INVENTORY_COUNT_DIRTY: u32 = 0x10;
 const FORM_TYPE_SCRIPT: u32 = 0x11;
@@ -195,7 +190,15 @@ pub fn cell_run_scripts(e: &mut Engine, this: u32, all: u8, _unused: u32) -> u8 
             } else {
                 e.with_stack(4, |e, slot| {
                     e.mem.set_u32(slot.addr(), item);
-                    e.call(LIST_REMOVE_AFTER, &args![previous, slot]);
+                    engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0090_5330,
+                        crate::ai::combat_behavior::remove_list_item_by_pointer(
+                            e,
+                            crate::word_as(previous),
+                            crate::word_as(slot)
+                        )
+                    );
                 });
                 node = node_next(e, previous);
             }
@@ -234,7 +237,14 @@ pub fn reference_run_script(e: &mut Engine, this: u32) -> bool {
             cell_refs::script::has_container(e, this)
         ) != 0
     {
-        let changes = e.call(INVENTORY_CHANGES, &args![this]).u32();
+        let changes = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_f220,
+            crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                e,
+                crate::word_as(this)
+            )
+        );
         if changes != 0 && typed_call!(FAMILY, 0x004d_2480, inventory_run_scripts(e, changes, this))
         {
             ran = true;
@@ -410,7 +420,15 @@ fn run_entry_script(
     }
     if form_type(e, script) == FORM_TYPE_SCRIPT {
         let scratch: u32 = e.global(SCRATCH_REFERENCE);
-        e.call(REFERENCE_SET_EXTRA, &args![scratch, extra]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_8bb0,
+            crate::cell_refs::reference_streams::tes_object_refr_set_extra(
+                e,
+                crate::word_as(scratch),
+                crate::word_as(extra)
+            )
+        );
         let form = e.mem.u32(entry.wrapping_add(ENTRY_FORM));
         let scratch: u32 = e.global(SCRATCH_REFERENCE);
         typed_call!(

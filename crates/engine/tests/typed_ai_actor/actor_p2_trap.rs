@@ -210,6 +210,7 @@ fn pages(e: &mut Engine) {
         0x0102_3000,
         0x011a_9000,
         0x011d_e000,
+        0x011f_4000,
     ] {
         map_page(e, page);
     }
@@ -370,6 +371,7 @@ fn weapon_world(e: &mut Engine, scenario: u32) -> Vec<u32> {
 #[test]
 fn actor_p2_trap_weapon_hit_decals() {
     Diff::new(entry!(0x0089_05f0, actor_p2_trap::byte_at_2c(Ptr<_>) -> u8))
+        .goes_by_address(&[0x004c_0c30])
         .family(&AI)
         .control_words(&[OTHER_THREADS])
         .inputs(&[Input::Of(&[0, 1, 0xff])])
@@ -384,6 +386,7 @@ fn actor_p2_trap_weapon_hit_decals() {
         0x0088_fb00,
         actor_p2_trap::weapon_hit_effects(Ptr<_>, f32, Ptr<_>, Ptr<_>)
     ))
+    .goes_by_address(&[0x004c_0c30])
     .family(&leaf::LEAVES)
     .goes_by_address(&[
         0x0048_f7f0,
@@ -682,7 +685,6 @@ fn trap_world(e: &mut Engine, scenario: u32) -> Vec<u32> {
     e.register(0x0043_9e90, vec_add);
     e.register(0x0043_9ef0, vec_sub);
     e.register(0x0045_8620, vec_copy);
-    e.register(0x009b_4dc0, nothing);
     e.register(0x0040_4eb0, nothing);
     e.register(0x0040_4ee0, nothing);
     e.register(0x0087_f260, answer::<T_EFFECTS_ALLOWED>);
@@ -717,6 +719,7 @@ fn actor_p2_trap_do_trap() {
     ])
     .family(&leaf::LEAVES)
     .goes_by_address(&[
+        0x0096_1190,
         0x0048_f7f0,
         0x0049_1040,
         0x005e_50f0,
@@ -758,6 +761,7 @@ fn actor_p2_trap_do_trap() {
     .goes_by_address(&[0x004b_59f0, 0x004b_5a80, 0x009b_4d90])
     .inputs(&[Input::Of(&TRAP_SCENARIOS)])
     .setup(|e, case| trap_world(e, case.word(0)))
+    .goes_by_address(&[0x00c6_a350])
     .run()
     .assert_same();
 }

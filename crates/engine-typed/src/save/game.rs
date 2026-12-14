@@ -50,8 +50,6 @@ const CHANGED_ID_CONFLICT_WARNING: u32 = 0x0107_f338;
 
 const STRING_COMPARE_IGNORE_CASE: u32 = 0x0040_4dc0;
 const DATA_HANDLER_GET_COMPILED_FILE: u32 = 0x0046_5010;
-const SET_THREAD_FLAG: u32 = 0x0046_23f0;
-const FORM_TYPE_NAME: u32 = 0x0044_0e30;
 const SAVE_GAME_WARNING: u32 = 0x0084_5cc0;
 const CHANGES_MAP_CONSTRUCT: u32 = 0x0084_5550;
 const FORM_ID_MAP_CONSTRUCT: u32 = 0x0084_6b60;
@@ -72,7 +70,6 @@ const INITIAL_DATA_KIND: u32 = 0x0084_e730;
 const HISTORY_ADD_NOTE: u32 = 0x0084_dff0;
 const IO_MANAGER_PAUSE: u32 = 0x00c3_e310;
 const CHANGED_FORM_ID_MAP_FLUSH: u32 = 0x0043_8af0;
-const REFERENCE_WORLD_SPACE: u32 = 0x0057_5d70;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const THREAD_FLAGS_OFFSET: u32 = 0x294;
 const REFERENCE_MOVE_TO_LOCATION: u32 = 0x0056_1ef0;
@@ -103,7 +100,6 @@ const HASH_MAP_BASE_VTABLE: u32 = 0x0107_f4c8;
 const EXPIRY_QUEUE_BASE_VTABLE: u32 = 0x0107_f4e8;
 const HASH_MAP_BASE_DESTRUCT: u32 = 0x0084_b720;
 const MAP_CLEAR_ITEMS: u32 = 0x0043_8af0;
-const FREE_BYTES: u32 = 0x00aa_10f0;
 
 // ---- BGSSaveLoadGame's fields ----------------------------------------------
 
@@ -247,7 +243,11 @@ fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32, body: u32) 
 
 /// The warning for a form whose saved type differs from its current type.
 fn warn_type_mismatch(e: &mut Engine, format: u32, form: u32, form_id: u32, saved_type: u32) {
-    let current_type_name = e.call(FORM_TYPE_NAME, &args![form]).u32();
+    let current_type_name = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_0e30,
+        crate::cell_refs::reference_updates::modelloader_get_c_form_type(e, crate::word_as(form))
+    );
     let saved_type_name = typed_call!(
         crate::forms::FAMILY,
         0x0046_12b0,
@@ -2416,7 +2416,15 @@ pub fn bgssaveloadgame_load_form(e: &mut Engine, this: Ptr, form: Ptr) {
         );
         return;
     }
-    let previous_thread_flag = e.call(SET_THREAD_FLAG, &args![this, 0u32]).u8();
+    let previous_thread_flag = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0046_23f0,
+        crate::forms::inventory_updates::tesdatahandler_clear(
+            e,
+            crate::word_as(this),
+            crate::word_as(0u32)
+        )
+    );
     let load_buffer = e
         .call(UNLOADED_FORM_BUFFER_CREATE_LOAD_BUFFER, &args![entry + 4])
         .u32();
@@ -2470,9 +2478,14 @@ pub fn bgssaveloadgame_load_form(e: &mut Engine, this: Ptr, form: Ptr) {
         )
     );
     e.mem.free(slot);
-    e.call(
-        SET_THREAD_FLAG,
-        &args![this, u32::from(previous_thread_flag)],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0046_23f0,
+        crate::forms::inventory_updates::tesdatahandler_clear(
+            e,
+            crate::word_as(this),
+            crate::word_as(u32::from(previous_thread_flag))
+        )
     );
 }
 
@@ -2665,7 +2678,14 @@ fn unload_form_body(e: &mut Engine, this: Ptr, form: Ptr, force: bool) {
             0x008d_6f30,
             crate::ai_queries::queries::word_at_40(e, crate::word_as(form))
         );
-        let world_space = e.call(REFERENCE_WORLD_SPACE, &args![form]).u32();
+        let world_space = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5d70,
+            crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                e,
+                crate::word_as(form)
+            )
+        );
         if cell != 0
             && typed_call!(
                 crate::game_update::FAMILY,
@@ -3491,7 +3511,14 @@ pub fn bgssaveloadgame_handle_unrevertible_changes(
                 };
                 let flags_now = read_word(e, flag_slot.addr());
                 let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, form));
-                let type_name = e.call(FORM_TYPE_NAME, &args![base]).u32();
+                let type_name = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0044_0e30,
+                    crate::cell_refs::reference_updates::modelloader_get_c_form_type(
+                        e,
+                        crate::word_as(base)
+                    )
+                );
                 let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form));
                 e.call(
                     SAVE_GAME_WARNING,
@@ -4094,7 +4121,11 @@ pub fn fn_0084ba20(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), EXPIRY_QUEUE_BASE_VTABLE);
     e.call(MAP_CLEAR_ITEMS, &args![this]);
     let buckets = e.mem.u32(this.addr().wrapping_add(HASH_MAP_TABLE));
-    e.call(FREE_BYTES, &args![buckets]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(buckets))
+    );
 }
 
 // Typed from 0084ba50

@@ -52,9 +52,6 @@ const MATRIX_DIRTY: u32 = 0x1c;
 /// The class's vtable, and its size in the allocator's calls.
 const VTABLE: u32 = 0x0109_8184;
 const OBJECT_SIZE: u32 = 0x50;
-/// The `NiNew`-style allocation and the matching frees (`cdecl`), and the `char` allocation the
-/// control-ID string uses.
-const NI_FREE: u32 = 0x00aa_10f0;
 /// The memory manager and its allocate (`thiscall`, size).
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
@@ -466,7 +463,11 @@ pub fn construct(e: &mut Engine, this: Ptr, target: u32, map: u32, member: u32) 
     e.mem.set_u32(at.wrapping_add(MAP), map);
     if map == 0 {
         let id = e.mem.u32(at.wrapping_add(CTRL_ID));
-        e.call(NI_FREE, &args![id]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_10f0,
+            crate::dispatch::object_callbacks::release(e, crate::word_as(id))
+        );
         e.mem.set_u32(at.wrapping_add(CTRL_ID), 0);
         return this;
     }
@@ -482,7 +483,11 @@ pub fn construct(e: &mut Engine, this: Ptr, target: u32, map: u32, member: u32) 
             e.mem.set_u8(at.wrapping_add(SHADER_MAP), 0);
             e.mem.set_u32(at.wrapping_add(MAP_INDEX), index);
             let id = e.mem.u32(at.wrapping_add(CTRL_ID));
-            e.call(NI_FREE, &args![id]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00aa_10f0,
+                crate::dispatch::object_callbacks::release(e, crate::word_as(id))
+            );
             e.mem.set_u32(at.wrapping_add(CTRL_ID), 0);
             typed_call!(FAMILY, 0x00a4_6420, set_internal_map(e, this));
             return this;
@@ -516,7 +521,11 @@ pub fn construct(e: &mut Engine, this: Ptr, target: u32, map: u32, member: u32) 
     e.mem.set_u8(at.wrapping_add(SHADER_MAP), 1);
     e.mem.set_u32(at.wrapping_add(MAP_INDEX), index);
     let id = e.mem.u32(at.wrapping_add(CTRL_ID));
-    e.call(NI_FREE, &args![id]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(id))
+    );
     e.mem.set_u32(at.wrapping_add(CTRL_ID), 0);
     // The inlined SetInternalMap: the map is non-null here, so its body never runs; translated
     // as the exe has it.
@@ -552,7 +561,11 @@ pub fn scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr 
     let at = this.addr();
     e.mem.set_u32(at, VTABLE);
     let id = e.mem.u32(at.wrapping_add(CTRL_ID));
-    e.call(NI_FREE, &args![id]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(id))
+    );
     e.mem.set_u32(at.wrapping_add(CTRL_ID), 0);
     let interpolator = e.mem.u32(at.wrapping_add(INTERPOLATOR));
     if interpolator != 0

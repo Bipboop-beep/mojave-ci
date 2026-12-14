@@ -11,6 +11,8 @@
 
 #[path = "typed_havok/buffered_writer.rs"]
 mod buffered_writer;
+#[path = "typed_havok/can_share.rs"]
+mod can_share;
 #[path = "typed_havok/debug_world.rs"]
 mod debug_world;
 #[path = "typed_havok/members.rs"]
@@ -113,12 +115,10 @@ mod phantom_area {
     const SCOPE_WORD: u32 = 0x2b4;
     const HEAP_ALLOCATE: u32 = 0x00aa_13e0;
     const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
-    const PHANTOM_DESTRUCTOR: u32 = 0x00c9_f3b0;
     const CLONE_LOCK: u32 = 0x00c8_76f0;
     const CLONE_UNLOCK: u32 = 0x00c8_7700;
     const PHANTOM_GET_VIEWER_STRINGS: u32 = 0x00c9_f480;
     const WRITE_AABB: u32 = 0x0062_88c0;
-    const HKP_AABB_PHANTOM_CONSTRUCT: u32 = 0x00cf_2cb0;
     const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
     const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
     const STRINGS_GROW: u32 = 0x0096_ad30;
@@ -147,7 +147,7 @@ mod phantom_area {
             const AABB_PHANTOM_TABLE: u32 = 0x0103_0864;
             crate::serializable::install(e, AABB_PHANTOM_TABLE);
             counters(e);
-            e.register(PHANTOM_DESTRUCTOR, nothing);
+            crate::serializable::destructor_calls(e);
             vec![e.mem.alloc(0x18)]
         })
         .run()
@@ -290,6 +290,8 @@ mod phantom_area {
 
     #[test]
     fn aabb_phantom_init() {
+        // The phantom's world object constructor (00cd2ce0) reads the -1.0 at 01012054.
+        const MINUS_ONE: u32 = 0x0101_2054;
         Diff::new(entry!(
             0x00c9_f890,
             phantom::bhk_aabb_phantom_init(Ptr, Ptr)
@@ -299,6 +301,8 @@ mod phantom_area {
         .setup(|e, _| {
             let word = e.tls() + SCOPE_WORD;
             e.mem.set_u32(word, 0x55);
+            e.map(MINUS_ONE, 4);
+            e.set_global(MINUS_ONE, -1.0f32);
             let allocator = object(
                 e,
                 0x20,
@@ -318,7 +322,6 @@ mod phantom_area {
             e.register_double(0x0900_0014, move |_, _| answer(buffer));
             let phantom = e.mem.alloc(0xe0);
             e.register_double(0x0900_0004, move |_, _| answer(phantom));
-            e.register(HKP_AABB_PHANTOM_CONSTRUCT, |_, a| answer(a[0]));
             e.register(0x0900_008c, nothing);
             e.register(0x0900_00bc, nothing);
             e.register(REMOVE_REFERENCE, nothing);
@@ -512,11 +515,8 @@ mod actions_area {
     use engine_typed::havok::actions;
 
     const SCOPE_WORD: u32 = 0x2b4;
-    const SERIALIZABLE_DESTRUCTOR: u32 = 0x00c8_77b0;
-    const REF_OBJECT_LINK: u32 = 0x00c8_7c90;
     const COUNT_ACTION: u32 = 0x0126_8154;
     const ACTION_CLASS_NAME_POINTER: u32 = 0x0126_8158;
-    const ACTION_PARENT_GET_VIEWER_STRINGS: u32 = 0x00c8_78c0;
     const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
     const STRINGS_GROW: u32 = 0x0096_ad30;
     const STRINGS_SET_AT: u32 = 0x0096_ae90;
@@ -537,7 +537,10 @@ mod actions_area {
     const CLONE_LOCK: u32 = 0x00c8_76f0;
     const CLONE_UNLOCK: u32 = 0x00c8_7700;
     const SIZED_DELETE: u32 = 0x00aa_1460;
-    const HKP_ANGULAR_DASHPOT_CONSTRUCT: u32 = 0x00d4_dbe0;
+    const ADD_REFERENCE: u32 = 0x00c9_0510;
+    const EMPTY_STRING_WORD: u32 = 0x0126_8358;
+    const DEFAULT_ROTATION: u32 = 0x010c_71b0;
+    const VECTOR_BYTES: u32 = 0x10;
     const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
     const DASHPOT_CLASS_NAME_POINTER: u32 = 0x0126_85d4;
     const COUNT_DASHPOT_CLASS: u32 = 0x0126_85d0;
@@ -568,7 +571,7 @@ mod actions_area {
                 crate::serializable::install(e, ACTION_TABLE);
                 e.map(COUNT_ACTION, 4);
                 e.set_global(COUNT_ACTION, 3u32);
-                e.register(SERIALIZABLE_DESTRUCTOR, nothing);
+                crate::serializable::destructor_calls(e);
                 vec![e.mem.alloc(0x20)]
             })
             .run()
@@ -599,8 +602,10 @@ mod actions_area {
         Diff::new(entry!(0x00c8_7a10, actions::bhk_action_link(Ptr, u32)))
             .hk()
             .inputs(&[Input::Of(&[0, 1, 2]), Input::Of(&[0x100, 0x101])])
+            // A null `this` skips the store (00c87a14) but the base link reads its +8 (00c87cd6).
+            .expect_stops(|c| c.word(0) == 0)
             .setup(|e, c| {
-                e.register(REF_OBJECT_LINK, nothing);
+                crate::members::reference_calls(e);
                 let this = if c.word(0) == 0 { 0 } else { e.mem.alloc(0x20) };
                 if c.word(0) == 1 {
                     let action = e.mem.alloc(0x20);
@@ -692,7 +697,7 @@ mod actions_area {
         .setup(|e, c| {
             e.map(ACTION_CLASS_NAME_POINTER, 4);
             e.set_global(ACTION_CLASS_NAME_POINTER, 0x5151_0001u32);
-            e.register(ACTION_PARENT_GET_VIEWER_STRINGS, nothing);
+            crate::members::viewer_strings_calls(e);
             e.register(NI_GET_VIEWER_STRING, |_, _| answer(0x7777_0001));
             e.register(STRINGS_GROW, nothing);
             e.register(STRINGS_SET_AT, nothing);
@@ -740,7 +745,7 @@ mod actions_area {
                 e.map(counter, 4);
                 e.set_global(counter, 5u32);
             }
-            e.register(SERIALIZABLE_DESTRUCTOR, nothing);
+            crate::serializable::destructor_calls(e);
             vec![e.mem.alloc(0x20)]
         })
         .run()
@@ -1085,7 +1090,7 @@ mod actions_area {
                 e.map(address, 4);
                 e.set_global(address, value);
             }
-            e.register(ACTION_PARENT_GET_VIEWER_STRINGS, nothing);
+            crate::members::viewer_strings_calls(e);
             e.register(NI_GET_VIEWER_STRING, |_, _| answer(0x7777_0001));
             e.register(STRINGS_GROW, nothing);
             e.register(STRINGS_SET_AT, nothing);
@@ -1107,7 +1112,7 @@ mod actions_area {
             e.map(counter, 4);
             e.set_global(counter, 10u32);
         }
-        e.register(SERIALIZABLE_DESTRUCTOR, nothing);
+        crate::serializable::destructor_calls(e);
     }
 
     #[test]
@@ -1389,7 +1394,11 @@ mod actions_area {
             e.register_double(0x0900_0014, move |_, _| answer(buffer));
             let action = e.mem.alloc(0x40);
             e.register_double(0x0900_0004, move |_, _| answer(action));
-            e.register(HKP_ANGULAR_DASHPOT_CONSTRUCT, |_, a| answer(a[0]));
+            e.register(ADD_REFERENCE, nothing);
+            e.map(EMPTY_STRING_WORD, 4);
+            e.map(DEFAULT_STRENGTH, 4);
+            e.map(DEFAULT_DAMPING, 4);
+            e.map(DEFAULT_ROTATION, VECTOR_BYTES);
             e.register(0x0900_008c, nothing);
             e.register(0x0900_00bc, nothing);
             e.register(REMOVE_REFERENCE, nothing);
@@ -1426,7 +1435,7 @@ mod actions_area {
                 e.map(address, 4);
                 e.set_global(address, value);
             }
-            e.register(ACTION_PARENT_GET_VIEWER_STRINGS, nothing);
+            crate::members::viewer_strings_calls(e);
             e.register(NI_GET_VIEWER_STRING, |_, _| answer(0x7777_0001));
             e.register(STRINGS_GROW, nothing);
             e.register(STRINGS_SET_AT, nothing);
@@ -1452,7 +1461,6 @@ mod constraints_area {
     const CLONE_LOCK: u32 = 0x00c8_76f0;
     const CLONE_UNLOCK: u32 = 0x00c8_7700;
 
-    const SERIALIZABLE_DESTRUCT: u32 = 0x00c8_77b0;
     const ADD_REFERENCE: u32 = 0x00c9_0510;
     const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
     const STREAM_READ_LINK_IDS: u32 = 0x00a6_4670;
@@ -1520,7 +1528,7 @@ mod constraints_area {
             const BALL_SOCKET_TABLE: u32 = 0x010c_8b0c;
             crate::serializable::install(e, BALL_SOCKET_TABLE);
             map_counters(e);
-            e.register(SERIALIZABLE_DESTRUCT, nothing);
+            crate::serializable::destructor_calls(e);
             vec![e.mem.alloc(0x18)]
         })
         .run()
@@ -3824,6 +3832,7 @@ mod blend_controller_area {
             };
             vec![array, new_size]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     }
@@ -3839,6 +3848,7 @@ mod blend_controller_area {
                 let controller = make_controller(e, &[[1.0, 1.0, 1.0]], 1);
                 vec![controller]
             })
+            .goes_by_address(&[0x00aa_10f0])
             .run()
             .assert_same();
     }
@@ -3919,6 +3929,7 @@ mod blend_controller_area {
             let controller = make_controller(e, &[[1.0, 1.0, 1.0]], 1);
             vec![controller, c.word(0)]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     }
@@ -4056,6 +4067,7 @@ mod blend_controller_area {
                 put_key(e, key, [7.0, 8.0, 9.0]);
                 vec![controller, key]
             })
+            .goes_by_address(&[0x00aa_10f0])
             .run()
             .assert_same();
     }
@@ -4081,6 +4093,7 @@ mod blend_controller_area {
             e.mem.set_u32(scope, 0x66);
             vec![source, clone, process]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     }
@@ -4113,6 +4126,7 @@ mod blend_controller_area {
             e.mem.set_u32(scope, 0x77);
             vec![controller, stream]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     }
@@ -4240,6 +4254,7 @@ mod blend_controller_area {
             put_floats(e, START_TIME, &[0.0625]);
             vec![scene.object, 0.0f32.to_bits(), c.word(0)]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     }
@@ -4268,6 +4283,7 @@ mod blend_controller_area {
                 e.mem.set_u16(scene.controller + 8, 0xffff);
                 vec![scene.object, 2.0f32.to_bits()]
             })
+            .goes_by_address(&[0x00aa_10f0])
             .run()
             .assert_same();
     }
@@ -4300,6 +4316,7 @@ mod blend_controller_area {
             let position = e.mem.alloc(12);
             vec![scene.object, position, 0x1234, 3.0f32.to_bits(), c.word(0)]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     }
@@ -4376,6 +4393,7 @@ mod blend_controller_area {
             let process = e.mem.alloc(4);
             vec![source, process]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     }
@@ -4394,7 +4412,6 @@ mod blend_controller_area {
         const SHAPE_SAVE_BINARY: u32 = 0x00c8_4d50;
         const CONVEX_CLASS_TEXT: u32 = 0x0126_8254;
         const CONVEX_RADIUS_SCALE: u32 = 0x011b_15c0;
-        const HK_BOX_SHAPE_CONSTRUCT: u32 = 0x00c9_ddb0;
         const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
         const COPY_VECTOR: u32 = 0x004b_4db0;
         const VECTOR_TO_FLOATS: u32 = 0x0045_8620;
@@ -4446,7 +4463,7 @@ mod blend_controller_area {
                 crate::serializable::install(e, BOX_SHAPE_TABLE);
                 map_counters(e);
                 e.map(0x0126_8000, 0x1000);
-                e.register(0x00c8_77b0, |_, _| Ret::default());
+                crate::serializable::destructor_calls(e);
                 vec![e.mem.alloc(0x14)]
             })
             .run()
@@ -4647,7 +4664,6 @@ mod blend_controller_area {
                         assert_eq!(a[1], 0x30);
                         answer(shape)
                     });
-                    e.register(HK_BOX_SHAPE_CONSTRUCT, |_, a| answer(a[0]));
                     e.register(SLOT_8C, nothing);
                     e.register(SLOT_BC, nothing);
                     e.register(REMOVE_REFERENCE, nothing);
@@ -4773,7 +4789,6 @@ mod blend_controller_area {
         const MEMORY_ALLOCATE: u32 = 0x00aa_3e40;
         const MEMORY_FREE: u32 = 0x00aa_4060;
         const SERIALIZABLE_COPY_MEMBERS: u32 = 0x00c8_7600;
-        const SERIALIZABLE_DESTRUCT: u32 = 0x00c8_77b0;
         const CONSTRAINT_TYPE_NAME: u32 = 0x00cf_4790;
         const VIEWER_STRING_TEXT: u32 = 0x00a7_d5e0;
         const VIEWER_STRING_INT: u32 = 0x00a7_d4d0;
@@ -4943,7 +4958,7 @@ mod blend_controller_area {
                 const BREAKABLE_TABLE: u32 = 0x010c_98bc;
                 crate::serializable::install(e, BREAKABLE_TABLE);
                 counters(e);
-                e.register(SERIALIZABLE_DESTRUCT, nothing);
+                crate::serializable::destructor_calls(e);
                 vec![e.mem.alloc(0x10)]
             })
             .run()
@@ -5022,7 +5037,7 @@ mod blend_controller_area {
                 const BREAKABLE_TABLE: u32 = 0x010c_98bc;
                 crate::serializable::install(e, BREAKABLE_TABLE);
                 counters(e);
-                e.register(SERIALIZABLE_DESTRUCT, nothing);
+                crate::serializable::destructor_calls(e);
                 e.register(0x00aa_1460, nothing);
                 vec![e.mem.alloc(0x10), c.word(0)]
             })
@@ -5285,6 +5300,7 @@ mod blend_controller_area {
                 e.mem.set_u32(cinfo, cinfo_vtable);
                 vec![cinfo, stream]
             })
+            .goes_by_address(&[0x00cf_4bc0])
             .run()
             .assert_same();
         }
@@ -5436,7 +5452,6 @@ mod blend_controller_area {
         const SHAPE_LINK_OBJECT: u32 = 0x00c8_4cc0;
         const SHAPE_LOAD_BINARY: u32 = 0x00c8_4d00;
         const SHAPE_SAVE_BINARY: u32 = 0x00c8_4d50;
-        const SHAPE_CAN_SHARE: u32 = 0x00c8_4ec0;
         const SHAPE_GET_VIEWER_STRINGS: u32 = 0x00c8_51c0;
         const BASE_REGISTER_STREAMABLES: u32 = 0x00aa_0ad0;
         const STREAM_READ: u32 = 0x00a6_45b0;
@@ -5504,7 +5519,7 @@ mod blend_controller_area {
                 e.map(BV_TREE_SHAPE_COUNT, 4);
                 e.set_global(BV_TREE_SHAPE_COUNT, 3u32);
                 e.map(0x0126_8000, 0x1000);
-                e.register(0x00c8_77b0, |_, _| Ret::default());
+                crate::serializable::destructor_calls(e);
                 vec![e.mem.alloc(0x14)]
             })
             .run()
@@ -5689,15 +5704,17 @@ mod blend_controller_area {
                 bv_tree_shape::bhk_bv_tree_shape_can_share(Bv, Ptr) -> u8
             ))
             .hk()
-            .inputs(&[Input::Of(&[0, 1])])
+            // 0: no wrapped shape, the base refuses; 1: the wrapped shape answers; 2: no
+            // wrapped shape, the base agrees.
+            .inputs(&[Input::Of(&[0, 1, 2])])
             .setup(|e, c| {
                 let tree = tree(e, &[(0xd0, 0x7000_00d0)]);
                 e.register(0x7000_00d0, |_, _| 1u32.into_ret());
-                e.register(SHAPE_CAN_SHARE, |_, _| 0u32.into_ret());
-                if c.word(0) == 0 {
+                if c.word(0) != 1 {
                     e.mem.set_u32(tree.this + 8, 0);
                 }
-                vec![tree.this, e.mem.alloc(0x10)]
+                let other = crate::can_share::other(e, c.word(0) == 2);
+                vec![tree.this, other]
             })
             .run()
             .assert_same();
@@ -5850,7 +5867,7 @@ mod blend_controller_area {
                 crate::serializable::install(e, CACHING_PHANTOM_TABLE);
                 map_counters(e);
                 e.map(0x0126_8000, 0x1000);
-                e.register(0x00c9_f3b0, nothing);
+                crate::serializable::destructor_calls(e);
                 vec![e.mem.alloc(0x18)]
             })
             .run()
@@ -6107,9 +6124,6 @@ mod blend_controller_area {
         const ADD_REFERENCE: u32 = 0x00c9_0510;
         const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
         const SERIALIZABLE_COPY_MEMBERS: u32 = 0x00c8_7600;
-        const SERIALIZABLE_DESTRUCT: u32 = 0x00c8_77b0;
-        const SERIALIZABLE_GET_VIEWER_STRINGS: u32 = 0x00c8_78c0;
-        const REF_OBJECT_LINK: u32 = 0x00c8_7c90;
         const NI_OBJECT_IS_EQUAL: u32 = 0x00ba_87d0;
         const NI_OBJECT_REGISTER_STREAMABLES: u32 = 0x00a8_1fe0;
         const STREAM_GET_OBJECT_FROM_LINK_ID: u32 = 0x00a6_3430;
@@ -6245,7 +6259,8 @@ mod blend_controller_area {
                 const TABLE: u32 = 0x0108_febc;
                 const DISPOSE: u32 = 0x0900_00a4;
                 put_vtable_at(e, TABLE, &[(0xa4, DISPOSE)]);
-                quiet(e, &[DISPOSE, SERIALIZABLE_DESTRUCT]);
+                quiet(e, &[DISPOSE]);
+                crate::serializable::destructor_calls(e);
                 vec![e.mem.alloc(0x20)]
             })
             .run()
@@ -6492,15 +6507,21 @@ mod blend_controller_area {
                 bhk_constraint::bhk_constraint_get_viewer_strings(Ptr, u32)
             ))
             .hk()
+            .goes_by_address(&[ARRAY_SET_AT])
             .inputs(&[Input::Of(&[0])])
             .setup(|e, _| {
+                const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
+                const CAPACITY: u16 = 4;
                 let cinfo = slot_object(e, &[(0x14, 0x0900_0002)]);
                 let this = constraint_with_cinfo(e, cinfo, &[(0xa4, 0x0900_0004)]);
                 quiet(
                     e,
-                    &[0x0900_0002, 0x0900_0004, SERIALIZABLE_GET_VIEWER_STRINGS],
+                    &[0x0900_0002, 0x0900_0004, NI_GET_VIEWER_STRING, ARRAY_SET_AT],
                 );
-                vec![this, 0x8000]
+                crate::members::viewer_strings_calls(e);
+                let strings = e.mem.alloc(0x10);
+                e.mem.set_u16(strings + 8, CAPACITY);
+                vec![this, strings]
             })
             .run()
             .assert_same();
@@ -6569,7 +6590,7 @@ mod blend_controller_area {
             .hk()
             .inputs(&[Input::Of(&[0, 1, 2, 3])])
             .setup(|e, c| {
-                quiet(e, &[REF_OBJECT_LINK]);
+                crate::members::reference_calls(e);
                 let this = e.mem.alloc(0x40);
                 let instance = e.mem.alloc(0x40);
                 if c.word(0) != 3 {
@@ -6582,6 +6603,8 @@ mod blend_controller_area {
                 };
                 vec![if c.word(0) == 2 { 0 } else { this }, flag]
             })
+            // A null `this` skips the store (00c899d4) but the base link reads its +8 (00c87cd6).
+            .expect_stops(|c| c.word(0) == 2)
             .run()
             .assert_same();
         }
