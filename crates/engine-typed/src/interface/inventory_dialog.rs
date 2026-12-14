@@ -829,7 +829,9 @@ fn click_item(e: &mut Engine, this: Ptr<ContainerMenu>) {
         crate::forms::FAMILY,
         0x0048_1f10,
         crate::forms::methods::tes_container_is_gold(e, crate::word_as(object))
-    ) || (!jip_skips_weightless(e)
+    ) || (!(e.jip_patches() & engine_core::extend::jip_patches::QTT_SELECT_SHORT_KEYS
+        != 0
+        && e.site(0x0075_bf18, &[]).is_some())
         && {
             let player = player_actor(e);
             let flag = engine_core::typed_call!(crate::game_update::FAMILY, 0x004d_1360, crate::game_update::readers::weight_mode_one(e, crate::word_as(player)); registers player).u8();
@@ -854,7 +856,12 @@ fn click_item(e: &mut Engine, this: Ptr<ContainerMenu>) {
     .into_ret()
     .i32();
 
-    if let Some(chosen) = jip_quantity_keys(e, 0x0075_bf97, count) {
+    let chosen = if e.jip_patches() & engine_core::extend::jip_patches::QTT_SELECT_SHORT_KEYS != 0 {
+        e.site(0x0075_bf97, &[count as u32])
+    } else {
+        None
+    };
+    if let Some(chosen) = chosen {
         engine_core::typed_call!(
             crate::interface::FAMILY,
             0x0075_dc80,
@@ -1898,18 +1905,6 @@ fn is_visible(e: &mut Engine, tile: u32) -> bool {
 fn item_tile(e: &mut Engine, tile: u32) -> u32 {
     let slot = e.call(LIST_ITEM_TILE, &args![tile.wrapping_add(4)]).u32();
     e.mem.u32(slot)
-}
-
-fn jip_quantity_keys(e: &mut Engine, site: u32, count: i32) -> Option<u32> {
-    if e.jip_patches() & engine_core::extend::jip_patches::QTT_SELECT_SHORT_KEYS == 0 {
-        return None;
-    }
-    e.site(site, &[count as u32])
-}
-
-fn jip_skips_weightless(e: &mut Engine) -> bool {
-    e.jip_patches() & engine_core::extend::jip_patches::QTT_SELECT_SHORT_KEYS != 0
-        && e.site(0x0075_bf18, &[]).is_some()
 }
 
 fn mark_tile(e: &mut Engine, tile: u32, flag: u32) {
@@ -5415,7 +5410,7 @@ pub fn container_menu_set_container_title(e: &mut Engine, this: Ptr<ContainerMen
     let needed = x87_m32(dimensions);
     let room_value = x87_m32(room);
 
-    if !(room_value < needed) {
+    if room_value.partial_cmp(&needed) != Some(std::cmp::Ordering::Less) {
         set_string(e, title, TRAIT_STRING, text);
         return;
     }
@@ -5636,8 +5631,8 @@ pub fn container_menu_play_reactivity_bark(e: &mut Engine, this: Ptr<ContainerMe
                     )
                 );
                 let mut words = [0u32; 5];
-                for (i, word) in words.iter_mut().enumerate() {
-                    *word = e.mem.u32(arguments.addr().wrapping_add(4 * i as u32));
+                for (i, word) in (0u32..).zip(words.iter_mut()) {
+                    *word = e.mem.u32(arguments.addr().wrapping_add(4 * i));
                 }
                 words
             });
@@ -5670,11 +5665,8 @@ pub fn container_menu_display_container_menu_subtitle(
     e.with_stack(0x14, |e, arguments| {
         let text = arguments.addr();
         let sound = text.wrapping_add(8);
-        for (i, word) in [text_0, text_1, sound_0, sound_1, sound_2]
-            .into_iter()
-            .enumerate()
-        {
-            e.mem.set_u32(text.wrapping_add(4 * i as u32), word);
+        for (i, word) in (0u32..).zip([text_0, text_1, sound_0, sound_1, sound_2]) {
+            e.mem.set_u32(text.wrapping_add(4 * i), word);
         }
         let actor = container_actor(e);
         if engine_core::typed_call!(
@@ -5963,7 +5955,7 @@ pub fn dialog_menu_create(e: &mut Engine, speaker: u32, passed: u32, target: u32
         e.vcall(process, 0x288, &args![speaker, 2u32]);
         e.vcall(speaker, 0x278, &args![1u32]);
     }
-    let third_person = engine_core::typed_call!(crate::game_update::FAMILY, 0x004e_af60, crate::game_update::readers::third_person(e, crate::word_as(player(e))); registers player(e)).u32() as u8;
+    let third_person = engine_core::typed_call!(crate::game_update::FAMILY, 0x004e_af60, crate::game_update::readers::third_person(e, crate::word_as(player(e))); registers player(e)).u8();
     let menu = open_menu(e);
     e.mem.set_u8(menu + 0x130, third_person);
     let menu = open_menu(e);
@@ -6536,7 +6528,7 @@ pub fn dialog_menu_do_idle(e: &mut Engine, this: Ptr<DialogMenu>) {
                         TUTORIAL_SHOW_MESSAGE,
                         &args![interface.wrapping_add(0x4d4), 0x11u32, class, id],
                     )
-                    .u32() as u8;
+                    .u8();
                 e.set(this, DialogMenu::bShowingTutorial, shown);
                 if e.get(this, DialogMenu::bShowingTutorial) == 0 {
                     let speaker = speaker_of(e);
@@ -6691,16 +6683,14 @@ pub fn dialog_menu_do_idle(e: &mut Engine, this: Ptr<DialogMenu>) {
                 return;
             }
         }
-        5 => {
-            if e.get(this, DialogMenu::bDoServiceLoad) != 0 && e.mem.u32(this.addr() + 0x24) == 4 {
-                typed_call!(
-                    crate::interface::FAMILY,
-                    0x0076_2ff0,
-                    crate::interface::inventory_dialog::dialog_menu_load_next_screen(e, this, 0)
-                );
-                e.set(this, DialogMenu::bDoServiceLoad, 0);
-                e.set(this, DialogMenu::eDialogState, 2);
-            }
+        5 if e.get(this, DialogMenu::bDoServiceLoad) != 0 && e.mem.u32(this.addr() + 0x24) == 4 => {
+            typed_call!(
+                crate::interface::FAMILY,
+                0x0076_2ff0,
+                crate::interface::inventory_dialog::dialog_menu_load_next_screen(e, this, 0)
+            );
+            e.set(this, DialogMenu::bDoServiceLoad, 0);
+            e.set(this, DialogMenu::eDialogState, 2);
         }
         _ => {}
     }
@@ -7905,7 +7895,7 @@ pub fn inventory_menu_is_item_repairable(
     }
     let health = e.call(ITEM_GET_HEALTH, &args![item, 1u32]).f64();
 
-    if !(health < full) {
+    if health.partial_cmp(&full) != Some(std::cmp::Ordering::Less) {
         return false;
     }
     if typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, item))

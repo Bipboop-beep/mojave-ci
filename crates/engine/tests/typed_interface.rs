@@ -17522,7 +17522,7 @@ fn menu_console_on_enter_menu_mode_diff() {
     .assert_same();
 }
 
-#[path = "typed_interface/menu_navigation.rs"]
-mod menu_navigation;
 #[path = "typed_interface/inventory_dialog.rs"]
 mod inventory_dialog;
+#[path = "typed_interface/menu_navigation.rs"]
+mod menu_navigation;
