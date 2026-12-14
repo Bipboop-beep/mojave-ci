@@ -4,6 +4,7 @@
 //! (its access helpers and the array setter) stay by address; the records are read at the offsets
 //! the translation reads them.
 
+use super::hkdataobjectdict_f::object_assign_target as assign_target;
 use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_quiet, x87_quiet_bits};
 use engine_core::{args, Engine};
@@ -109,32 +110,6 @@ fn value_slot(e: &Engine, this: Ptr, access: u32) -> u32 {
     let index = e.mem.u32(access.wrapping_add(4));
     let records = e.mem.u32(this.addr().wrapping_add(DICT_MEMBERS));
     (index << 4).wrapping_add(records).wrapping_add(8)
-}
-
-/// The array implementation and index an assigning accessor of a `StructArrayImplementation::
-/// Object` forwards to: `_findOrAdd(name)` in the object's array, then that record's array and
-/// the object's index.
-fn assign_target(e: &mut Engine, this: u32, name: u32) -> (u32, u32) {
-    let array = e.mem.u32(this.wrapping_add(0xc));
-    let found = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00dc_b5d0,
-        crate::havok::data_objects::struct_array_implementation_find_or_add(
-            e,
-            crate::word_as(array),
-            crate::word_as(name)
-        )
-    ))
-    .i32();
-    let array = e.mem.u32(this.wrapping_add(0xc));
-    let records = e.mem.u32(array.wrapping_add(0xc));
-    let implementation = e.mem.u32(
-        records
-            .wrapping_add((found as u32).wrapping_mul(8))
-            .wrapping_add(4),
-    );
-    let object_index = e.mem.u32(this.wrapping_add(0x10));
-    (implementation, object_index)
 }
 
 // Typed from 00dcb650

@@ -2028,7 +2028,7 @@ pub fn hkp_mopp_default_assembler_calc_chunk_points(
         let later_list = frame.addr() + 0x48;
         let earlier_list = frame.addr() + 0x54;
         let merged = frame.addr() + 0x60;
-        let commands = Ptr::new(frame.addr() + 0x6c);
+        let commands: Ptr = Ptr::new(frame.addr() + 0x6c);
         e.mem.set_u8(commands.addr(), 0);
         e.mem.set_i32(commands.addr() + 4, -1);
         e.call(
