@@ -2711,11 +2711,12 @@ fn model_loader_with_loaded_object(e: &mut Engine, object: u32) {
     let model = e.mem.alloc(MODEL_BYTES);
     e.mem.set_u32(model + MODEL_REFERENCE_COUNT, 1);
     e.mem.set_u32(model + MODEL_OBJECT, object);
-    let map = e.mem.alloc(4);
+    let map = e.mem.alloc(8);
     let vtable = vtable_with(e, 0xc, 8, FIND_MODEL);
     e.mem.set_u32(map, vtable);
-    e.register(FIND_MODEL, move |e, a| {
-        e.mem.set_u32(a[2], model);
+    e.mem.set_u32(map + 4, model);
+    e.register(FIND_MODEL, |e, a| {
+        e.mem.set_u32(a[2], e.mem.u32(a[0] + 4));
         ret(1)
     });
     let loader = e.mem.alloc(0x10);

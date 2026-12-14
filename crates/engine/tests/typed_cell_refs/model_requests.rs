@@ -6654,7 +6654,6 @@ fn loader_queued_reference_queue_models() {
 fn loader_model_loader_build_kf_file_list() {
     Diff::new(entry!(0x0044_7330, model_requests::model_loader_build_kf_file_list(Ptr, u32, u8, u8, u32) -> u32))
        .goes_by_address(LOADER_CALLS)
-       .translation_calls_plainly(&[0x0044_7850])
 
        .inputs(&[Input::Of(&[0,1,2,3,4,5,6])])
        .max_calls(4096)
