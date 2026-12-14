@@ -62,7 +62,7 @@ fn component_scope_enter(e: &mut Engine, kind: u32, line: u32) -> Ptr {
     scope
 }
 
-fn component_scope_leave(e: &mut Engine, scope: Ptr) {
+pub(super) fn component_scope_leave(e: &mut Engine, scope: Ptr) {
     engine_core::typed_call!(
         crate::scene::FAMILY,
         0x0040_4ee0,

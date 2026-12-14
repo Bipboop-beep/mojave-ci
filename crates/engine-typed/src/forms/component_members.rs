@@ -170,7 +170,7 @@ pub fn find_substring(e: &mut Engine, text: u32, pattern: u32) -> u32 {
     e.call(FIND_SUBSTRING, &args![text, pattern]).u32()
 }
 
-fn item_slot(e: &mut Engine, node: u32) -> u32 {
+pub(super) fn item_slot(e: &mut Engine, node: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node))
 }
 

@@ -1,4 +1,8 @@
 //! Form records, plugin files and data handler operations.
+use super::actor_base_data::{node_item as handler_list_item, node_next as list_next};
+use super::component_members::item_slot as list_item_slot;
+use super::components::component_delete as delete;
+use super::record_streams::component_scope_leave as scope_leave;
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleList, BSStringT, NiTArray};
 use FormExtra as Extra;
@@ -409,13 +413,11 @@ const CELL_ADD_REFERENCE: u32 = 0x0054_8230;
 const CELL_ARRAY_SET_GROW_BY: u32 = 0x0055_9490;
 const CELL_CONSTRUCT: u32 = 0x0054_15b0;
 const CELL_DETACH: u32 = 0x0055_2bd0;
-const CELL_GET_LAND: u32 = 0x0054_6fb0;
 const CELL_REMOVE_REFERENCE: u32 = 0x0054_ca90;
 const CELL_SET_BYTE_26: u32 = 0x0045_12a0;
 const CELL_STEP_54B260: u32 = 0x0054_b260;
 const CELL_TYPE_WORD: u32 = 0x0118_72b4;
 const CELL_UNLOAD_STEP_2: u32 = 0x0054_b750;
-const CELL_UNLOAD_STEP_3: u32 = 0x0054_6970;
 const CHARACTER_CONSTRUCT: u32 = 0x008d_1d30;
 const CHUNK_EDID: u32 = 0x4449_4445;
 const CHUNK_ID_HEDR: u32 = 0x5244_4548;
@@ -425,7 +427,6 @@ const CHUNK_XCLC: u32 = 0x434c_4358;
 const CLIMATE_CONSTRUCT: u32 = 0x0052_aaa0;
 const CLIMATE_LIST_ACCESSOR: u32 = 0x0050_0940;
 const CLIMATE_MAKE_DEFAULT: u32 = 0x0052_b0f0;
-const CLOSE_ALL_GROUPS: u32 = 0x0047_3830;
 const CLOSE_HANDLE: u32 = 0x00fd_f07c;
 const COLLISION_INFO_FILE: u32 = 0x0101_9760;
 const COLLISION_INFO_HEADER: u32 = 0x0101_9780;
@@ -802,7 +803,6 @@ const DETAIL_MAP_NAME: u32 = 0x0101_98ac;
 const EDITOR_ID_MAP: u32 = 0x011c_54c8;
 const EFFECT_SETTING_TYPE_DESCRIPTOR: u32 = 0x0118_37c4;
 const EMPTY_STRING: u32 = 0x0101_1584;
-const ENTRY_GET_WORN: u32 = 0x004b_ddd0;
 const EXPECTED_HEADER_VERSION: u32 = 0x0101_9de8;
 const EXTRA_GET_MERCHANT_CONTAINER: u32 = 0x0042_1400;
 const EXTRA_LIST_VTABLE_DELETE: u32 = 0;
@@ -810,7 +810,6 @@ const FACTION_FORM_ID: u32 = 0x13;
 const FACTION_GLOBAL: u32 = 0x011c_b550;
 const FACTION_LIST_ACCESSOR: u32 = 0x0087_1a30;
 const FACTION_SET_RANK_NAME_STEP: u32 = 0x0048_bfc0;
-const FACTION_STEP_5FD460: u32 = 0x005f_d460;
 const FACTION_TYPE_DESCRIPTOR_FOR_DEFAULTS: u32 = 0x0118_4704;
 const FALLBACK_HEADER_VERSION: u32 = 0x0101_9de0;
 const FILE_FLAGS_SEQUENTIAL_SCAN: u32 = 0x0800_0001;
@@ -1108,7 +1107,6 @@ const LAST_LIST: u32 = 0x1d0;
 const LIGHT_OBJECT_TYPE_DESCRIPTOR: u32 = 0x0118_3938;
 const LIST_ADD: u32 = 0x005a_e3d0;
 const LIST_APPEND: u32 = 0x0090_5820;
-const LIST_CONTAINS: u32 = 0x005f_65d0;
 const LIST_COUNT: u32 = 0x005a_e380;
 const LIST_FORM_CONSTRUCT: u32 = 0x0058_f9d0;
 const LIST_FORM_LIST_ACCESSOR: u32 = 0x0046_1230;
@@ -1187,7 +1185,6 @@ const MODEL_WARNINGS_FORMAT: u32 = 0x0101_9680;
 const MODEL_X_PREFIX_FORMAT: u32 = 0x0101_970c;
 const NAM_PATH_FORMAT: u32 = 0x0101_8810;
 const NAV_MESH_MEMBER: u32 = 0x0059_bb30;
-const NODE_STEP_43FA80: u32 = 0x0043_fa80;
 const NO_PREFIX: u32 = 0x0101_1584;
 const NPC_TYPE_DESCRIPTOR_FOR_DEFAULTS: u32 = 0x0118_3a1c;
 const OBJECT_011DDF38: u32 = 0x011d_df38;
@@ -1245,9 +1242,7 @@ const RETURN_CODE_FOUND_AS_TES: u32 = 0xc;
 const RETURN_CODE_NOT_FOUND: u32 = 2;
 const RETURN_CODE_WRITE_ERROR: u32 = 10;
 const SAVED_FORM_FLAGS_MASK: u32 = 0x3003_2fe0;
-const SAVE_LOAD_ANNOUNCE: u32 = 0x0086_32a0;
 const SAVE_LOAD_GAME_SINGLETON: u32 = 0x011d_e45c;
-const SAVE_LOAD_TICK: u32 = 0x0086_1ea0;
 const SAVE_RECORD_COUNTER: u32 = 0x011c_40a8;
 const SCAN_ARCHIVE_PATH: u32 = 0x664;
 const SCAN_BASE_NAME: u32 = 0x348;
@@ -1263,7 +1258,6 @@ const SCAN_STREAM: u32 = 0x768;
 const SCAN_SUMMARY: u32 = 0x560;
 const SCOPE_GUARD_KIND: u32 = 0x30;
 const SCRIPT_EFFECT_CONSTRUCT: u32 = 0x0040_7020;
-const SCRIPT_EFFECT_STEP: u32 = 0x0040_9060;
 const SEEK_FROM_END: u32 = 0x010a_2488;
 const SEEK_MODE: u32 = 0x010a_2480;
 const SETTING_011C3F80: u32 = 0x011c_3f80;
@@ -1494,7 +1488,7 @@ fn add_plugin_file(e: &mut Engine, this: Ptr<TESDataHandler>, directory: Ptr, fr
     );
     if package != 0 {
         let mask = 1u32.wrapping_shl(package.wrapping_sub(1));
-        engine_core::typed_call!(crate::forms::FAMILY, 0x0046_2e10, crate::forms::methods::tesdatahandler_clear(e, crate::word_as(this), crate::word_as(mask as u8), true); words this, mask as u8, true);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0046_2e10, crate::forms::methods::tesdatahandler_clear(e, crate::word_as(this), crate::word_as(mask.to_le_bytes()[0]), true); words this, mask.to_le_bytes()[0], true);
     }
 
     let mut node = engine_core::typed_call!(
@@ -1795,7 +1789,7 @@ fn check_model_object(
     if typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, form)) {
         return;
     }
-    let form_type = engine_core::typed_call!(crate::dispatch::FAMILY, 0x0040_1170, crate::dispatch::form_words::byte_at_4(e, crate::word_as(form)); registers form).u32() as u8;
+    let form_type = engine_core::typed_call!(crate::dispatch::FAMILY, 0x0040_1170, crate::dispatch::form_words::byte_at_4(e, crate::word_as(form)); registers form).u32().to_le_bytes()[0];
     let mut kind = 0u32;
     while kind < MODEL_KIND_COUNT && e.mem.u8(MODEL_KIND_TYPES + kind) != form_type {
         kind += 1;
@@ -2002,11 +1996,11 @@ fn decompress_current_form_inner(e: &mut Engine, this: Ptr<TESFile>, block: Ptr)
         return;
     }
     let tag = e.get(form, Form::form);
-    let form_type = engine_core::typed_call!(
+    let form_type = crate::word_as::<u8>(engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0048_6890,
         crate::forms::tesform::form_type_from_string(e, crate::word_as(tag))
-    ) as u8;
+    ));
     if form_type == 0 {
         return;
     }
@@ -2102,14 +2096,6 @@ fn decompress_current_form_inner(e: &mut Engine, this: Ptr<TESFile>, block: Ptr)
     }
     e.call(INFLATE_END, &args![stream]);
     delete(e, raw);
-}
-
-fn delete(e: &mut Engine, block: u32) {
-    engine_core::typed_call!(
-        crate::draw_f::FAMILY,
-        0x0040_1030,
-        crate::draw_f::memory::operator_delete(e, crate::word_as(block))
-    );
 }
 
 fn delete_list_items(e: &mut Engine, mut node: u32) {
@@ -2300,11 +2286,6 @@ fn form_report_words(e: &mut Engine, form: u32) -> (u32, u32) {
     let form_type = engine_core::typed_call!(crate::dispatch::FAMILY, 0x0040_1170, crate::dispatch::form_words::byte_at_4(e, crate::word_as(form)); registers form).u32();
     let label = e.call(FORM_TYPE_LABEL, &args![form_type]).u32();
     (label, editor_id)
-}
-
-fn handler_list_item(e: &mut Engine, node: u32) -> u32 {
-    let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-    e.mem.u32(slot)
 }
 
 fn inflate_failed(e: &mut Engine, this: Ptr<TESFile>, raw: u32, stream: Ptr, message: u32) {
@@ -2506,14 +2487,6 @@ fn list_for_form_type(e: &mut Engine, this: Ptr<TESDataHandler>, form_type: u32)
 fn list_item(e: &mut Engine, node: u32) -> u32 {
     let slot = list_item_slot(e, node);
     e.mem.u32(slot)
-}
-
-fn list_item_slot(e: &mut Engine, node: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node))
-}
-
-fn list_next(e: &mut Engine, node: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node))
 }
 
 fn load_and_check_model(
@@ -3079,7 +3052,7 @@ fn load_other_record(
     let is_new = form == 0;
     let mut created = form;
     if is_new {
-        created = typed_call!(crate::forms::FAMILY, 0x0046_5110, crate::forms::plugin_loading::create_form_of_type(e, record_type as u8); inline).addr();
+        created = typed_call!(crate::forms::FAMILY, 0x0046_5110, crate::forms::plugin_loading::create_form_of_type(e, record_type.to_le_bytes()[0]); inline).addr();
     }
     if created == 0 {
         let header: Ptr = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
@@ -3092,8 +3065,10 @@ fn load_other_record(
         if tag != 0 {
             e.with_stack(8, |e, handler_text| {
                 for byte in 0..4 {
-                    e.mem
-                        .set_u8(handler_text.addr() + byte, (tag >> (8 * byte)) as u8);
+                    e.mem.set_u8(
+                        handler_text.addr() + byte,
+                        (tag >> (8 * byte)).to_le_bytes()[0],
+                    );
                 }
                 e.mem.set_u8(handler_text.addr() + 4, 0);
                 e.call(LOG_MESSAGE, &args![UNKNOWN_ID_FORMAT, handler_text]);
@@ -3455,7 +3430,15 @@ fn load_record(
         FORM_TYPE_LAND => {
             let cell = e.global::<u32>(LOADING_CELL);
             if cell != 0 {
-                let mut land = e.call(CELL_GET_LAND, &args![cell]).u32();
+                let mut land = typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0054_6fb0,
+                    crate::cell_refs::reference_lifecycle::tes_object_cell_get_land(
+                        e,
+                        crate::word_as(cell)
+                    )
+                )
+                .addr();
                 if land == 0 {
                     let memory = engine_core::typed_call!(
                         crate::crt::FAMILY,
@@ -3608,7 +3591,7 @@ fn load_record(
         }
         FORM_TYPE_IDLE | FORM_TYPE_CAMERA_PATH => {
             if form == 0 {
-                let created = typed_call!(crate::forms::FAMILY, 0x0046_5110, crate::forms::plugin_loading::create_form_of_type(e, record_type as u8); inline);
+                let created = typed_call!(crate::forms::FAMILY, 0x0046_5110, crate::forms::plugin_loading::create_form_of_type(e, record_type.to_le_bytes()[0]); inline);
                 engine_core::typed_call!(
                     crate::forms::FAMILY,
                     0x0046_01d0,
@@ -3662,7 +3645,7 @@ fn load_record(
         }
         t if is_generic_form_type(t) => {
             if form == 0 {
-                let created = typed_call!(crate::forms::FAMILY, 0x0046_5110, crate::forms::plugin_loading::create_form_of_type(e, record_type as u8); inline);
+                let created = typed_call!(crate::forms::FAMILY, 0x0046_5110, crate::forms::plugin_loading::create_form_of_type(e, record_type.to_le_bytes()[0]); inline);
                 engine_core::typed_call!(
                     crate::forms::FAMILY,
                     0x0046_01d0,
@@ -3935,7 +3918,11 @@ fn make_default_faction(e: &mut Engine, this: Ptr<TESDataHandler>) {
         FACTION_SET_RANK_NAME_STEP,
         &args![form + 0x24, form, 0x64u32],
     );
-    e.call(FACTION_STEP_5FD460, &args![form]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x005f_d460,
+        crate::forms::record_values::tesfaction_update_rank_list(e, crate::word_as(form))
+    );
     engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(form), true); words form, 1u32);
     finish_new_form(e, form);
 }
@@ -4050,6 +4037,7 @@ fn make_global_value_form(e: &mut Engine, this: Ptr<TESDataHandler>, spec: &Glob
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn make_simple_form(
     e: &mut Engine,
     this: Ptr<TESDataHandler>,
@@ -4357,6 +4345,7 @@ fn open_with_scratch(
     opened
 }
 
+#[allow(clippy::too_many_arguments)]
 fn place_reference(
     e: &mut Engine,
     this: Ptr<TESDataHandler>,
@@ -4546,7 +4535,15 @@ fn place_reference(
             let orientation = e
                 .call(REFERENCE_GET_ORIENTATION, &args![reference, buffer])
                 .u32();
-            e.call(NODE_STEP_43FA80, &args![node, orientation]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_fa80,
+                crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+                    e,
+                    crate::word_as(node),
+                    crate::word_as(orientation)
+                )
+            );
         });
         e.call(COLLISION_RESET_SIM, &args![node, 1u32]);
 
@@ -4631,7 +4628,14 @@ fn register_loaded_form(e: &mut Engine, file: Ptr) {
         let count = e.global::<u32>(SAVE_RECORD_COUNTER).wrapping_add(1);
         e.set_global(SAVE_RECORD_COUNTER, count);
         if count & 0xff == 0 {
-            e.call(SAVE_LOAD_TICK, &args![save_load]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0086_1ea0,
+                crate::forms::record_streams::tes_invoke_get_tick_count_import(
+                    e,
+                    crate::word_as(save_load)
+                )
+            );
         }
         let id = engine_core::typed_call!(
             crate::ai::FAMILY,
@@ -4645,7 +4649,15 @@ fn register_loaded_form(e: &mut Engine, file: Ptr) {
             crate::forms::tesform::form_by_id(e, crate::word_as(id))
         );
         if form != 0 {
-            e.call(SAVE_LOAD_ANNOUNCE, &args![save_load, form]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0086_32a0,
+                crate::forms::record_streams::tessaveloadgame_update_operator_new(
+                    e,
+                    crate::word_as(save_load),
+                    crate::word_as(form)
+                )
+            );
         }
     } else {
         if e.site(0x0046_79f8, &[]).is_some() {
@@ -5165,7 +5177,17 @@ fn scan_data_directory(e: &mut Engine, this: Ptr<TESDataHandler>, directory: Ptr
                 )
                 .addr();
                 e.mem.set_u32(other_slot, master);
-                if master != 0 && e.call(LIST_CONTAINS, &args![node, other_slot]).bool() {
+                if master != 0
+                    && typed_call!(
+                        crate::forms::FAMILY,
+                        0x005f_65d0,
+                        crate::forms::record_values::get_offset(
+                            e,
+                            crate::word_as(node),
+                            crate::word_as(other_slot)
+                        )
+                    )
+                {
                     e.call(LIST_REMOVE_ITEM, &args![node, other_slot]);
                     e.call(LIST_ADD, &args![node, other_slot]);
                     moved = true;
@@ -5469,15 +5491,6 @@ fn scope_enter(e: &mut Engine, kind: u32, line: u32) -> Ptr {
     scope
 }
 
-fn scope_leave(e: &mut Engine, scope: Ptr) {
-    engine_core::typed_call!(
-        crate::scene::FAMILY,
-        0x0040_4ee0,
-        crate::scene::helpers::scope_leave(e, crate::word_as(scope))
-    );
-    e.mem.free(scope.addr());
-}
-
 fn seek(e: &mut Engine, file: Ptr, offset: u32) {
     let whence: u32 = e.global(SEEK_MODE);
     e.vcall(file.addr(), 0x14, &args![offset, whence]);
@@ -5627,7 +5640,7 @@ fn take_equipped_weapon_from_barter(e: &mut Engine, barter: u32, reference: u32,
                     let list = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, item));
                     typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, list))
                 }
-                || e.call(ENTRY_GET_WORN, &args![item, 0u32]).bool()
+                || typed_call!(crate::forms::FAMILY, 0x004b_ddd0, crate::forms::record_streams::item_change_get_worn(e, crate::word_as(item), 0u8); words item, 0u32)
         };
     if remove {
         e.with_stack(4, |e, slot| {
@@ -5854,7 +5867,11 @@ pub fn add_form_to_data_handler(e: &mut Engine, this: Ptr<TESDataHandler>, form:
             ))
             .ptr::<()>();
             if !setting.is_null() {
-                e.call(0x0040_9060, &args![setting]);
+                typed_call!(
+                    crate::magic::FAMILY,
+                    0x0040_9060,
+                    crate::magic::effect_processing::update_list_add(e, setting.addr())
+                );
             }
             true
         }
@@ -5887,7 +5904,15 @@ pub fn add_form_to_data_handler(e: &mut Engine, this: Ptr<TESDataHandler>, form:
             true
         }
         0x58 => {
-            e.call(0x0046_1820, &args![this, form]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0046_1820,
+                crate::forms::file_records::tes_data_handler_add_addon_node(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(form)
+                )
+            );
             add_form_to_object_list(e, this, form)
         }
         _ => add_form_to_object_list(e, this, form),
@@ -5997,14 +6022,29 @@ pub fn unload_cell(e: &mut Engine, _this: Ptr<TESDataHandler>, cell: Ptr) {
         0x0042_5fd0,
         crate::game_update::frame::cell_is_interior(e, crate::word_as(cell))
     ) {
-        let land = e.call(CELL_GET_LAND, &args![cell]).u32();
+        let land = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_6fb0,
+            crate::cell_refs::reference_lifecycle::tes_object_cell_get_land(
+                e,
+                crate::word_as(cell)
+            )
+        )
+        .addr();
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0053_6d80,
             crate::cell_refs::tesland::tes_object_land_un_load_vertices(e, crate::word_as(land))
         );
     }
-    e.call(CELL_UNLOAD_STEP_3, &args![cell]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_6970,
+        crate::cell_refs::reference_lifecycle::tesobjectcell_update_extra_list_get_type_1(
+            e,
+            crate::word_as(cell)
+        )
+    );
     engine_core::typed_call!(crate::ai::FAMILY, 0x0096_1f30, crate::ai::fields::playercharacter_write_u8_at_54(e, crate::word_as(cell), 0u8); words cell, 0u32);
     if !engine_core::typed_call!(
         crate::game_update::FAMILY,
@@ -6122,7 +6162,7 @@ pub fn create_form_of_type(e: &mut Engine, form_type: u8) -> Ptr {
             let memory = e.call(allocator, &args![size]).u32();
             let object = if memory == 0 {
                 0
-            } else if form_type == FORM_TYPE_ACTOR_VALUE as u8 {
+            } else if u32::from(form_type) == FORM_TYPE_ACTOR_VALUE {
                 e.call(construct, &args![memory, 0xffff_ffffu32, 0u32])
                     .u32()
             } else {
@@ -6412,6 +6452,7 @@ pub fn group_needs_check(
 }
 
 // Typed from 004698a0
+#[allow(clippy::too_many_arguments)]
 pub fn place_reference_in_world(
     e: &mut Engine,
     this: Ptr<TESDataHandler>,
@@ -6776,7 +6817,11 @@ pub fn generate_default_objects(e: &mut Engine, this: Ptr<TESDataHandler>) {
                 engine_core::Ptr::new(0x0101_2dfc)
             )
         );
-        e.call(SCRIPT_EFFECT_STEP, &args![form]);
+        typed_call!(
+            crate::magic::FAMILY,
+            0x0040_9060,
+            crate::magic::effect_processing::update_list_add(e, form)
+        );
     }
     e.call(SOUND_GENERATE_DEFAULT_OBJECTS, &args![]);
     e.call(IMPACT_DATA_SET_CREATE_DEFAULT, &args![]);
@@ -6987,14 +7032,15 @@ pub fn check_textures_recurse(e: &mut Engine, this: Ptr<TESDataHandler>, node: u
 
 // Typed from 0046ebd0
 pub fn decal_count(e: &mut Engine, this: Ptr) -> u16 {
-    typed_call!(crate::forms::FAMILY, 0x0046_ebf0, crate::forms::plugin_loading::masked_record_field(e, this, 0xff0, 4); inline)
-        as u16
+    crate::word_as(
+        typed_call!(crate::forms::FAMILY, 0x0046_ebf0, crate::forms::plugin_loading::masked_record_field(e, this, 0xff0, 4); inline),
+    )
 }
 
 // Typed from 0046ebf0
 pub fn masked_record_field(e: &mut Engine, this: Ptr, mask: u16, shift: u16) -> i32 {
     let word = e.mem.u16(this.addr() + 0x18);
-    ((word & mask) as i32) >> ((shift as u8) & 0x1f)
+    i32::from(word & mask) >> (shift & 0x1f)
 }
 
 // Typed from 0046ec10
@@ -7098,8 +7144,8 @@ pub fn check_for_ni_raw_image_data(e: &mut Engine, _this: Ptr<TESDataHandler>, p
             while offset < size - 0xf {
                 let found = RAW_IMAGE_DATA_TAG
                     .iter()
-                    .enumerate()
-                    .all(|(i, &byte)| e.mem.i8(buffer + offset + i as u32) == byte as i8);
+                    .zip(0u32..)
+                    .all(|(&byte, i)| e.mem.i8(buffer + offset + i) == byte as i8);
                 if found {
                     e.call(LOG_MESSAGE, &args![RAW_IMAGE_DATA_FORMAT, path]);
                     break;
@@ -7441,7 +7487,7 @@ pub fn count_low_bits(e: &mut Engine, this: Ptr) -> u32 {
     [1u8, 2, 4, 8]
         .iter()
         .filter(|&&mask| engine_core::typed_call!(crate::forms::FAMILY, 0x0046_fe90, crate::forms::methods::tesdatahandler_get(e, crate::word_as(this), crate::word_as(mask)); words this, mask))
-        .count() as u32
+        .fold(0, |count, _| count + 1)
 }
 
 // Typed from 0046feb0
@@ -7718,7 +7764,11 @@ pub fn close_tes(e: &mut Engine, this: Ptr<TESFile>) -> bool {
     {
         return true;
     }
-    e.call(CLOSE_ALL_GROUPS, &args![this]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0047_3830,
+        crate::forms::file_records::tes_file_close_all_open_groups(e, crate::word_as(this))
+    );
     let file = e.get(this, TESFile::m_pFile);
     if !file.is_null() {
         e.vcall(file.addr(), 0, &args![1u32]);
@@ -8296,11 +8346,11 @@ pub fn start_form(e: &mut Engine, this: Ptr<TESFile>, form: Ptr) {
     e.set(save, Form::form, tag);
     let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form));
     e.set(save, Form::iFormID, form_id);
-    let version = engine_core::typed_call!(
+    let version = crate::word_as::<u16>(engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0047_0bb0,
         crate::forms::fields::tesfile_return_constant(e)
-    ) as u16;
+    ));
     e.set(save, Form::sFormVersion, version);
     e.set(save, Form::sVCVersion, 0);
     e.set(save, Form::iVersionControl, 0);

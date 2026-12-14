@@ -894,6 +894,17 @@ const RECORD_CALLS: &[u32] = &[
     0x00ec_62c0,
     0x00ec_85e3,
     0x00ec_862c,
+    0x0040_9060,
+    0x0043_fa80,
+    0x0046_1820,
+    0x0047_3830,
+    0x004b_ddd0,
+    0x0054_6970,
+    0x0054_6fb0,
+    0x005f_65d0,
+    0x005f_d460,
+    0x0086_1ea0,
+    0x0086_32a0,
 ];
 
 fn file_access_hook(e: &mut Engine, arguments: &[u32]) -> Option<u32> {
@@ -1465,8 +1476,7 @@ fn handler_engine(e: &mut Engine) -> Ptr<TESDataHandler> {
     ] {
         e.map(page, 0x1000);
     }
-    let this = e.new_object::<TESDataHandler>();
-    this
+    e.new_object::<TESDataHandler>()
 }
 
 fn handler_engine2(e: &mut Engine) -> Ptr<TESDataHandler> {
@@ -3794,7 +3804,7 @@ fn prepare_missing_model_is_retried_with_an_x_prefix_and_logged(
 
     e.call(0x0046_ddb0, &args![this, 0u8]);
 
-    let _formats: Vec<u32> = calls(&e, FORMAT_S).iter().map(|c| c[2]).collect();
+    let _formats: Vec<u32> = calls(e, FORMAT_S).iter().map(|c| c[2]).collect();
 
     let existing = Rc::new(RefCell::new(0u32));
     let counter = existing.clone();
@@ -4621,7 +4631,7 @@ fn prepare_scene_graph_textures_go_to_the_sink(e: &mut Engine, stage: u32) -> Ve
 
     e.call(0x0046_e910, &args![this, parent, 0xbeefu32]);
 
-    let _order: Vec<u32> = calls(&e, TEXTURE_INFO).iter().map(|c| c[0]).collect();
+    let _order: Vec<u32> = calls(e, TEXTURE_INFO).iter().map(|c| c[0]).collect();
 
     if stage == 1 {
         return args![this, 0u32, 0u32].to_vec();
@@ -5018,7 +5028,7 @@ fn prepare_barter_container_is_built_for_a_reference_and_its_merchant(
     e.call(0x0046_f310, &args![this, reference]);
     let _ = e.get(this, TESDataHandler::pBarterContainer).addr();
 
-    let _ = calls(&e, INVENTORY_CHANGES_CONSTRUCT)[1].clone();
+    let _ = calls(e, INVENTORY_CHANGES_CONSTRUCT)[1].clone();
 
     e.mem.set_u32(merchant + 0x44 + 0x10, 0xc2);
     start_log(e);
@@ -6075,12 +6085,7 @@ fn record_check_models() {
         plugin_loading::check_models(Ptr<TESDataHandler>, u8)
     ))
     .goes_by_address(RECORD_CALLS)
-    .translation_calls_plainly(&[
-        0x0046_e8a0,
-        0x0046_ebd0,
-        0x0046_ebf0,
-        0x0046_f0c0,
-    ])
+    .translation_calls_plainly(&[0x0046_e8a0, 0x0046_ebd0, 0x0046_ebf0, 0x0046_f0c0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
     .max_calls(4096)
