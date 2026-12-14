@@ -304,7 +304,6 @@ const SOURCE_TYPE: u32 = 0x0118_3028;
 const TARGET_TYPE: u32 = 0x0118_3fd0;
 const TILE_SET_COUNT: u32 = 0x0071_5c60;
 const TILE_GET_CHILD_BY_ID: u32 = 0x00a0_3eb0;
-const WORLD_BUILD_MAP_MARKER_LIST: u32 = 0x0058_82a0;
 const REFR_GET_WORLD_SPACE: u32 = 0x0057_5d70;
 const WORLD_GET_PARENT_OFFSET: u32 = 0x70;
 const REPUTATION_GET_TITLE: u32 = 0x0061_6710;
@@ -2369,7 +2368,7 @@ pub fn map_menu_update_world_map(e: &mut Engine, this: Ptr) {
         let root = field(e, at, ROOT_SPACE);
         let list = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::cell_refs::FAMILY,
-            WORLD_BUILD_MAP_MARKER_LIST,
+            0x0058_82a0,
             crate::cell_refs::world_terrain::build_map_marker_list(
                 e,
                 crate::word_as(root),

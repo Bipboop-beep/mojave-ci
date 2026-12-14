@@ -219,7 +219,6 @@ pub fn fn_004f8940(e: &mut Engine, this: Ptr) -> u32 {
 }
 
 const FILE_GET_CHUNK_DATA: u32 = 0x0047_27f0;
-const FILE_GET_CHUNK_DATA_OV3: u32 = 0x0047_2890;
 /// The chunk type `DATA`.
 const CHUNK_DATA: u32 = 0x4154_4144;
 
@@ -258,7 +257,7 @@ pub fn game_setting_collection_read_setting(e: &mut Engine, this: Ptr, setting: 
             e.with_stack(size, |e, buffer| {
                 let read = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::forms::FAMILY,
-                    FILE_GET_CHUNK_DATA_OV3,
+                    0x0047_2890,
                     crate::forms::plugin_loading::read_sized_chunk(
                         e,
                         crate::word_as(file),

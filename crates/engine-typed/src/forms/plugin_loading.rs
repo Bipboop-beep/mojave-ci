@@ -396,7 +396,6 @@ const ALIGNED_NEW: u32 = 0x00aa_13e0;
 const ALL_FORMS_CLEAR: u32 = 0x0043_8af0;
 const ALL_FORMS_MAP: u32 = 0x011c_54c0;
 const BAD_FORMS_FLAG: u32 = 0x011c_54b9;
-const BAD_FORM_LIST_CLEAR: u32 = 0x0055_9c30;
 const BAD_FORM_LIST_FIND: u32 = 0x0049_c680;
 const PLACED_EXTRA_LIST_BASE_FORM: u32 = 0x011c_a23c;
 const BASE_VTABLE_ADDED_TO_CELL: u32 = 0x16c;
@@ -412,7 +411,6 @@ const CELL_ADD_ERROR_FORMAT: u32 = 0x0101_8a98;
 const CELL_ARRAY_SET_GROW_BY: u32 = 0x0055_9490;
 const CELL_SET_BYTE_26: u32 = 0x0045_12a0;
 const CELL_TYPE_WORD: u32 = 0x0118_72b4;
-const CELL_UNLOAD_STEP_2: u32 = 0x0054_b750;
 const CHARACTER_CONSTRUCT: u32 = 0x008d_1d30;
 const CHUNK_EDID: u32 = 0x4449_4445;
 const CHUNK_ID_HEDR: u32 = 0x5244_4548;
@@ -808,7 +806,6 @@ const FACTION_TYPE_DESCRIPTOR_FOR_DEFAULTS: u32 = 0x0118_4704;
 const FALLBACK_HEADER_VERSION: u32 = 0x0101_9de0;
 const FILE_FLAGS_SEQUENTIAL_SCAN: u32 = 0x0800_0001;
 const FILE_INDEX_BYTES: u32 = 0x3fc;
-const FILE_NEXT_FORM: u32 = 0x0047_2150;
 const FILE_OPEN_HEADER: u32 = 0x0047_1400;
 const FIND_CLOSE: u32 = 0x00fd_f064;
 const FIND_DATA_FILE_NAME: u32 = 0x2c;
@@ -929,7 +926,6 @@ const FORM_CONSTRUCTORS: [(u8, u32, u32); 104] = [
     (0x77, 0x20, 0x0040_1a10),  // HUNG
     (0x78, 0x20, 0x0040_20f0),  // SLPD
 ];
-const FORM_GET_TYPE_NAME: u32 = 0x0044_0e30;
 const FORM_TAG_TABLE: u32 = 0x0118_7008;
 const FORM_TYPE_ACTOR_VALUE: u32 = 0x59;
 const FORM_TYPE_ARMA: u32 = 0x60;
@@ -945,7 +941,6 @@ const FORM_TYPE_GRUP: u32 = 0x02;
 const FORM_TYPE_IDLE: u32 = 0x48;
 const FORM_TYPE_LAND: u32 = 0x42;
 const FORM_TYPE_LIGHT: u8 = 0x1e;
-const FORM_TYPE_NAME: u32 = 0x0044_0e30;
 const FORM_TYPE_NAME_TABLE: u32 = 0x0118_7004;
 const FORM_TYPE_NAVI: u32 = 0x38;
 const FORM_TYPE_NAV_MESH: u32 = 0x43;
@@ -1079,29 +1074,22 @@ const IMAGE_SPACE_MODIFIER_CONSTRUCT: u32 = 0x0052_b8f0;
 const IMAGE_SPACE_MODIFIER_LIST_ACCESSOR: u32 = 0x0046_10d0;
 const IMAGE_SPACE_MODIFIER_STEP: u32 = 0x0053_30a0;
 const INFLATE: u32 = 0x00b4_4000;
-const INFLATE_END: u32 = 0x00b4_5db0;
 const INFLATE_INIT: u32 = 0x00b4_3fe0;
 const INFLATE_STATE_SIZE: u32 = 7084;
 const INSPECT_HAVOK_OBJECTS: u32 = 0x0062_bd00;
 const INVALID_FORMS_MESSAGE: u32 = 0x0101_88b0;
 const INVALID_HANDLE: u32 = 0xffff_ffff;
 const INVENTORY_CHANGES_CONSTRUCT: u32 = 0x004b_efb0;
-const INVENTORY_CHANGES_GET: u32 = 0x004b_f220;
 const INVENTORY_CHANGES_GET_OBJECT_IN_LIST: u32 = 0x004b_fba0;
-const INVENTORY_STEP_4D1440: u32 = 0x004d_1440;
-const INVENTORY_STEP_4D1610: u32 = 0x004d_1610;
-const INVENTORY_STEP_4D1960: u32 = 0x004d_1960;
 const IO_MANAGER: u32 = 0x0120_2d98;
 const IO_MANAGER_LOAD_QUEUED_PRIORITY: u32 = 0x0045_6520;
 const LANDSCAPE_PATH_FORMAT: u32 = 0x0101_990c;
 const LAST_LIST: u32 = 0x1d0;
 const LIGHT_OBJECT_TYPE_DESCRIPTOR: u32 = 0x0118_3938;
 const LIST_ADD: u32 = 0x005a_e3d0;
-const LIST_APPEND: u32 = 0x0090_5820;
 const LIST_COUNT: u32 = 0x005a_e380;
 const LIST_FORM_CONSTRUCT: u32 = 0x0058_f9d0;
 const LIST_FORM_LIST_ACCESSOR: u32 = 0x0046_1230;
-const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
 const LOADING_CELL: u32 = 0x011c_3f30;
 const LOADING_FILES_FORMAT: u32 = 0x0101_89a0;
 const LOADING_TOPIC: u32 = 0x011c_beb0;
@@ -1259,11 +1247,9 @@ const SETTING_CHECK_TEXTURES: u32 = 0x011c_4060;
 const SETTING_PRINT_COLLISION_INFO: u32 = 0x011c_4080;
 const SETTING_SKIP_ICON_CHECK: u32 = 0x011c_3f98;
 const SETTING_SKIP_MODEL_CHECK: u32 = 0x011c_408c;
-const SKILL_STEP_617EA0: u32 = 0x0061_7ea0;
 const SKILL_TYPE_DESCRIPTOR: u32 = 0x0118_6518;
 const SKY_SET_CURRENT_CLIMATE: u32 = 0x0063_c8f0;
 const SNPRINTF: u32 = 0x0040_6d00;
-const SOUND_GENERATE_DEFAULT_OBJECTS: u32 = 0x005e_3600;
 const SOURCE_FILE: u32 = 0x0101_86b8;
 const SOURCE_FILE_NAME: u32 = 0x0101_a2e0;
 const SPECIAL_BASE_FORM_WORDS: [u32; 9] = [
@@ -1551,7 +1537,7 @@ fn add_plugin_file(e: &mut Engine, this: Ptr<TESDataHandler>, directory: Ptr, fr
         if previous != 0 {
             engine_core::typed_call!(
                 crate::ai::FAMILY,
-                LIST_APPEND,
+                0x0090_5820,
                 crate::ai::actor_state::highprocess_update_operator_new(
                     e,
                     crate::word_as(previous),
@@ -1570,7 +1556,7 @@ fn add_plugin_file(e: &mut Engine, this: Ptr<TESDataHandler>, directory: Ptr, fr
             .ptr();
             engine_core::typed_call!(
                 crate::ai::FAMILY,
-                LIST_APPEND,
+                0x0090_5820,
                 crate::ai::actor_state::highprocess_update_operator_new(
                     e,
                     crate::word_as(files),
@@ -2108,7 +2094,7 @@ fn decompress_current_form_inner(e: &mut Engine, this: Ptr<TESFile>, block: Ptr)
     }
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
-        INFLATE_END,
+        0x00b4_5db0,
         crate::dispatch::object_callbacks::update_in_order_2(e, crate::word_as(stream))
     );
     delete(e, raw);
@@ -2307,7 +2293,7 @@ fn form_report_words(e: &mut Engine, form: u32) -> (u32, u32) {
 fn inflate_failed(e: &mut Engine, this: Ptr<TESFile>, raw: u32, stream: Ptr, message: u32) {
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
-        INFLATE_END,
+        0x00b4_5db0,
         crate::dispatch::object_callbacks::update_in_order_2(e, crate::word_as(stream))
     );
     log(e, &args![message]);
@@ -2338,7 +2324,7 @@ fn list_add_item(e: &mut Engine, list: u32, item: u32) {
         e.mem.set_u32(slot.addr(), item);
         engine_core::typed_call!(
             crate::ai::FAMILY,
-            LIST_APPEND,
+            0x0090_5820,
             crate::ai::actor_state::highprocess_update_operator_new(
                 e,
                 crate::word_as(list),
@@ -3225,7 +3211,7 @@ fn load_record(
                 let table_entry = e.mem.u32(FORM_TYPE_NAME_TABLE + record_type * 12);
                 let form_type_name = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::cell_refs::FAMILY,
-                    FORM_GET_TYPE_NAME,
+                    0x0044_0e30,
                     crate::cell_refs::reference_updates::modelloader_get_c_form_type(
                         e,
                         crate::word_as(form)
@@ -3408,7 +3394,7 @@ fn load_record(
                 if skill != 0 {
                     engine_core::typed_call!(
                         crate::forms::FAMILY,
-                        SKILL_STEP_617EA0,
+                        0x0061_7ea0,
                         crate::forms::entry_conditions::fld1_update_reset_tail(
                             e,
                             crate::word_as(skill)
@@ -4177,7 +4163,7 @@ fn move_world_space_to_head(e: &mut Engine, this: Ptr<TESDataHandler>) {
         .addr();
         engine_core::typed_call!(
             crate::ai::FAMILY,
-            LIST_REMOVE_ITEM,
+            0x0090_5330,
             crate::ai::combat_behavior::remove_list_item_by_pointer(
                 e,
                 crate::word_as(list),
@@ -4573,7 +4559,7 @@ fn place_reference(
         {
             let changes = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::forms::FAMILY,
-                INVENTORY_CHANGES_GET,
+                0x004b_f220,
                 crate::forms::component_queries::inventory_changes_get_inventory_changes(
                     e,
                     crate::word_as(reference)
@@ -4582,12 +4568,12 @@ fn place_reference(
             .u32();
             engine_core::typed_call!(
                 crate::forms::FAMILY,
-                INVENTORY_STEP_4D1440,
+                0x004d_1440,
                 crate::forms::inventory_stacks::collect_leveled_objects(e, crate::word_as(changes))
             );
             engine_core::typed_call!(
                 crate::forms::FAMILY,
-                INVENTORY_STEP_4D1610,
+                0x004d_1610,
                 crate::forms::inventory_stacks::convert_container_objects(
                     e,
                     crate::word_as(changes)
@@ -4595,7 +4581,7 @@ fn place_reference(
             );
             engine_core::typed_call!(
                 crate::forms::FAMILY,
-                INVENTORY_STEP_4D1960,
+                0x004d_1960,
                 crate::forms::inventory_stacks::collect_scripted_stacks(e, crate::word_as(changes))
             );
             if engine_core::typed_call!(
@@ -4813,7 +4799,7 @@ fn remove_extra_from_entry(e: &mut Engine, entry: u32, extra: u32) {
         let list = e.mem.u32(entry);
         engine_core::typed_call!(
             crate::ai::FAMILY,
-            LIST_REMOVE_ITEM,
+            0x0090_5330,
             crate::ai::combat_behavior::remove_list_item_by_pointer(
                 e,
                 crate::word_as(list),
@@ -5221,7 +5207,7 @@ fn scan_data_directory(e: &mut Engine, this: Ptr<TESDataHandler>, directory: Ptr
             } else {
                 engine_core::typed_call!(
                     crate::ai::FAMILY,
-                    LIST_REMOVE_ITEM,
+                    0x0090_5330,
                     crate::ai::combat_behavior::remove_list_item_by_pointer(
                         e,
                         crate::word_as(last),
@@ -5321,7 +5307,7 @@ fn scan_data_directory(e: &mut Engine, this: Ptr<TESDataHandler>, directory: Ptr
                 {
                     engine_core::typed_call!(
                         crate::ai::FAMILY,
-                        LIST_REMOVE_ITEM,
+                        0x0090_5330,
                         crate::ai::combat_behavior::remove_list_item_by_pointer(
                             e,
                             crate::word_as(node),
@@ -5388,7 +5374,7 @@ fn scan_file_for_cell(
                 found_group = true;
                 advanced = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::forms::FAMILY,
-                    FILE_NEXT_FORM,
+                    0x0047_2150,
                     crate::forms::component_queries::tes_file_next_form(
                         e,
                         crate::word_as(file),
@@ -5409,7 +5395,7 @@ fn scan_file_for_cell(
         } else {
             advanced = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::forms::FAMILY,
-                FILE_NEXT_FORM,
+                0x0047_2150,
                 crate::forms::component_queries::tes_file_next_form(
                     e,
                     crate::word_as(file),
@@ -5472,7 +5458,7 @@ fn scan_file_for_cell(
             *world = form_by_id_as(e, form_id, WORLD_SPACE_TYPE_DESCRIPTOR).addr();
             advanced = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::forms::FAMILY,
-                FILE_NEXT_FORM,
+                0x0047_2150,
                 crate::forms::component_queries::tes_file_next_form(
                     e,
                     crate::word_as(file),
@@ -5605,7 +5591,7 @@ fn scan_file_for_cell(
             }
             advanced = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::forms::FAMILY,
-                FILE_NEXT_FORM,
+                0x0047_2150,
                 crate::forms::component_queries::tes_file_next_form(
                     e,
                     crate::word_as(file),
@@ -5619,7 +5605,7 @@ fn scan_file_for_cell(
                     if e.mem.u32(form + 8) == world_type {
                         advanced = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                             crate::forms::FAMILY,
-                            FILE_NEXT_FORM,
+                            0x0047_2150,
                             crate::forms::component_queries::tes_file_next_form(
                                 e,
                                 crate::word_as(file),
@@ -5639,7 +5625,7 @@ fn scan_file_for_cell(
                 1 | 4 | 5 => {
                     advanced = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                         crate::forms::FAMILY,
-                        FILE_NEXT_FORM,
+                        0x0047_2150,
                         crate::forms::component_queries::tes_file_next_form(
                             e,
                             crate::word_as(file),
@@ -5806,7 +5792,7 @@ fn take_equipped_weapon_from_barter(e: &mut Engine, barter: u32, reference: u32,
                 let list = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, item));
                 engine_core::typed_call!(
                     crate::ai::FAMILY,
-                    LIST_REMOVE_ITEM,
+                    0x0090_5330,
                     crate::ai::combat_behavior::remove_list_item_by_pointer(
                         e,
                         crate::word_as(list),
@@ -5849,7 +5835,7 @@ fn take_equipped_weapon_from_barter(e: &mut Engine, barter: u32, reference: u32,
             let list = e.mem.u32(barter);
             engine_core::typed_call!(
                 crate::ai::FAMILY,
-                LIST_REMOVE_ITEM,
+                0x0090_5330,
                 crate::ai::combat_behavior::remove_list_item_by_pointer(
                     e,
                     crate::word_as(list),
@@ -6205,7 +6191,7 @@ pub fn unload_cell(e: &mut Engine, _this: Ptr<TESDataHandler>, cell: Ptr) {
     );
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
-        CELL_UNLOAD_STEP_2,
+        0x0054_b750,
         crate::cell_refs::reference_updates::tesobjectcell_invoke_cell_prepare_unload(
             e,
             crate::word_as(cell)
@@ -6346,7 +6332,7 @@ pub fn clean_up_bad_forms(e: &mut Engine, this: Ptr<TESDataHandler>) {
     });
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
-        BAD_FORM_LIST_CLEAR,
+        0x0055_9c30,
         crate::cell_refs::reference_updates::remove_all_update_m_ui_count(e, crate::word_as(list))
     );
     engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0045_0b40, crate::cell_refs::fields::tes_write_u8_at_61d(e, crate::word_as(this), crate::word_as(was_clearing as u32)); words this, was_clearing as u32);
@@ -6585,7 +6571,7 @@ pub fn load_file_records(e: &mut Engine, this: Ptr<TESDataHandler>, file: Ptr, f
         if advance {
             more = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::forms::FAMILY,
-                FILE_NEXT_FORM,
+                0x0047_2150,
                 crate::forms::component_queries::tes_file_next_form(
                     e,
                     crate::word_as(file),
@@ -7060,7 +7046,7 @@ pub fn generate_default_objects(e: &mut Engine, this: Ptr<TESDataHandler>) {
     }
     engine_core::typed_call!(
         crate::forms::FAMILY,
-        SOUND_GENERATE_DEFAULT_OBJECTS,
+        0x005e_3600,
         crate::forms::actor_forms::tes_sound_generate_default_objects(e)
     );
     engine_core::typed_call!(crate::forms::FAMILY, 0x0058_ea10, crate::forms::impact_records::retain_default_impact_set(e); registers );
@@ -8914,7 +8900,7 @@ pub fn start_and_end_groups_for_form(e: &mut Engine, this: Ptr<TESFile>, form: P
             let name = e.vcall(form.addr(), 0x130, &args![]).u32();
             let type_name = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
-                FORM_TYPE_NAME,
+                0x0044_0e30,
                 crate::cell_refs::reference_updates::modelloader_get_c_form_type(
                     e,
                     crate::word_as(form)

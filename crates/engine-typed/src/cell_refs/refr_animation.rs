@@ -164,7 +164,6 @@ const CONTROLLER_RECORD: u32 = 0x011f_36bc;
 /// `BuildKFFileList`'s model loader (a global) and its list builders, the idle manager (a global)
 /// and its root list, the weapon index and the two tables it indexes.
 const MODEL_LOADER: u32 = 0x011c_3b3c;
-const BUILD_KF_FILE_LIST: u32 = 0x0044_7330;
 const IDLE_MANAGER: u32 = 0x011c_b6a0;
 const ROOT_FILENAME_LIST: u32 = 0x0060_0700;
 const WEAPON_INDEX_TABLE: u32 = 0x0118_a838;
@@ -1354,7 +1353,7 @@ pub fn build_kf_file_list(e: &mut Engine, this: u32, selector: u32) -> u32 {
                 let loader = e.global::<u32>(MODEL_LOADER);
                 list = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::cell_refs::FAMILY,
-                    BUILD_KF_FILE_LIST,
+                    0x0044_7330,
                     crate::cell_refs::model_requests::model_loader_build_kf_file_list(
                         e,
                         crate::word_as(loader),
@@ -1463,7 +1462,7 @@ pub fn build_kf_file_list(e: &mut Engine, this: u32, selector: u32) -> u32 {
                 let loader = e.global::<u32>(MODEL_LOADER);
                 list = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::cell_refs::FAMILY,
-                    BUILD_KF_FILE_LIST,
+                    0x0044_7330,
                     crate::cell_refs::model_requests::model_loader_build_kf_file_list(
                         e,
                         crate::word_as(loader),

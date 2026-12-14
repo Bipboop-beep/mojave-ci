@@ -186,7 +186,6 @@ const ARRAY_ACCESSORS: SimpleAccessors = SimpleAccessors {
     as_object: ARRAY_VALUE_AS_OBJECT,
     as_string: ARRAY_VALUE_AS_STRING,
 };
-const ARRAY_SWAP: u32 = 0x00d9_ec10;
 const ARRAY_VALUE_AS_INT: u32 = 0x00db_ac90;
 const ARRAY_VALUE_AS_OBJECT: u32 = 0x00db_aca0;
 const ARRAY_VALUE_AS_REAL: u32 = 0x00db_ac80;
@@ -209,12 +208,10 @@ const DEFAULT_POP_HOOK: u32 = 0x00d0_4550;
 const DEFAULT_TYPE_HOOK_A: u32 = 0x00d0_43d0;
 const DEFAULT_TYPE_HOOK_B: u32 = 0x00d0_43e0;
 const DELETE_CRITICAL_SECTION: u32 = 0x00fd_f058;
-const EASY_FREE: u32 = 0x00c8_56c0;
 const EMPTY_CAPACITY: u32 = 0x8000_0000;
 const ERROR_OBJECT: u32 = 0x0126_8360;
 const ERROR_REPORTER: u32 = 0x0126_8360;
 const HASH_MULTIPLIER: u32 = 0x9e37_79b1;
-const HW_SETUP_DESTRUCT: u32 = 0x00cb_f490;
 const JOB_BYTES: u32 = 0x80;
 const JOB_TYPE_LABELS: [u32; 11] = [
     0x010c_c568, // "TtPhysics"
@@ -259,7 +256,6 @@ const OBJECT_VALUE_AS_REAL: u32 = 0x00db_aa00;
 const OBJECT_VALUE_AS_STRING: u32 = 0x00db_a9c0;
 const OBJECT_VALUE_AS_VEC: u32 = 0x00db_a9a0;
 const OBJECT_VTABLE: u32 = 0x010d_6334;
-const OSTREAM_APPEND_INT: u32 = 0x00cc_0280;
 const PACKFILE_DATA_CONSTRUCT: u32 = 0x00e0_5700;
 const POINTER_MAP_GET_WITH_DEFAULT: u32 = 0x00cb_1930;
 const POINTER_MAP_INSERT: u32 = 0x00cb_1870;
@@ -273,14 +269,12 @@ const SMALL_SLOT_SIZE: u32 = 12;
 const SOURCE_FILE: u32 = 0x010d_6c24;
 const SOURCE_FILE_NAME: u32 = 0x010d_6394;
 const STREAM_APPEND_STRING_PTR: u32 = 0x00cc_05a0;
-const STREAM_WRITE_POINTER: u32 = 0x00cc_0120;
 const STRING_BUFFER_CONSTRUCT: u32 = 0x00cb_bd80;
 const STRING_MAP_GET_ITERATOR: u32 = 0x00d8_7410;
 const STRING_MAP_GET_NEXT: u32 = 0x00d8_7480;
 const STRING_MAP_GET_OR_INSERT: u32 = 0x00d8_7600;
 const STRING_MAP_GET_WITH_DEFAULT: u32 = 0x00d8_7800;
 const STRING_MAP_INSERT: u32 = 0x00d8_74d0;
-const STRING_MAP_REMOVE: u32 = 0x00d8_7820;
 const TEXT_CANNOT_FIND_MEMBER: u32 = 0x010e_b1ac;
 const TEXT_CANNOT_PARENT: u32 = 0x010e_b23c;
 const TEXT_CANNOT_SET_CONTENTS: u32 = 0x010d_6544;
@@ -296,8 +290,6 @@ const TEXT_PARENT_TO: u32 = 0x010e_b24c;
 const THREAD_INDEX_SLOT: u32 = 0x0126_87c8;
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
 const TLS_SET_VALUE: u32 = 0x00fd_f04c;
-const U64_MAP_CLEAR: u32 = 0x00cb_1e00;
-const U64_MAP_FIND_KEY: u32 = 0x00cb_1c60;
 const U64_MAP_GET_WITH_DEFAULT: u32 = 0x00cb_1cb0;
 const U64_MAP_INSERT: u32 = 0x00cb_1bc0;
 const U64_MAP_RESERVE: u32 = 0x00cb_2030;
@@ -309,7 +301,6 @@ const UTILITY_CLASS_HAS_VTABLE: u32 = 0x00d4_70f0;
 const UTILITY_MEMBER_GET_ATTRIBUTE: u32 = 0x00d8_6960;
 const UTILITY_REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const UTILITY_STRING_COMPARE: u32 = 0x00cb_0fa0;
-const WORLD_REMOVE_CLASS: u32 = 0x00dc_8870;
 const WORLD_VTABLE: u32 = 0x010d_6518;
 
 fn add_reference_if_set(e: &mut Engine, object: u32) {
@@ -344,7 +335,7 @@ fn allocate(e: &mut Engine, size: u32) -> u32 {
 fn append_int(e: &mut Engine, stream: u32, value: u32) -> u32 {
     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::havok::FAMILY,
-        OSTREAM_APPEND_INT,
+        0x00cc_0280,
         crate::havok::display_streams::insert_signed_word(
             e,
             crate::word_as(stream),
@@ -1116,7 +1107,7 @@ fn prepare_copy_missing_classes(e: &mut Engine, world: Ptr, s: u32) {
             let name = e.vcall(class, 8, &args![]).u32();
             engine_core::typed_call!(
                 crate::havok::FAMILY,
-                STRING_MAP_REMOVE,
+                0x00d8_7820,
                 crate::havok::data_containers::hk_cached_hash_map_remove(
                     e,
                     crate::word_as(by_name),
@@ -1344,7 +1335,7 @@ fn prepare_undo_patch(e: &mut Engine, patch: u32, s: u32) {
     if e.mem.u32(patch + 8) == 0xffff_ffff {
         engine_core::typed_call!(
             crate::havok::FAMILY,
-            WORLD_REMOVE_CLASS,
+            0x00dc_8870,
             crate::havok::data_containers::hk_data_world_dict_remove_class(
                 e,
                 crate::word_as(scratch),
@@ -1478,7 +1469,7 @@ fn recompute_first_pass(e: &mut Engine, manager: u32, frame: u32, cache: u32) ->
             let uid = uid_get(e, current, new_name, new_version);
             let found = engine_core::typed_call!(
                 crate::havok::FAMILY,
-                U64_MAP_FIND_KEY,
+                0x00cb_1c60,
                 crate::havok::world_shapes::hk_map_base_find_key(
                     e,
                     Ptr::new(map_a),
@@ -1499,7 +1490,7 @@ fn recompute_first_pass(e: &mut Engine, manager: u32, frame: u32, cache: u32) ->
             let uid = uid_get(e, current, old_name, old_version);
             let found = engine_core::typed_call!(
                 crate::havok::FAMILY,
-                U64_MAP_FIND_KEY,
+                0x00cb_1c60,
                 crate::havok::world_shapes::hk_map_base_find_key(
                     e,
                     Ptr::new(uid_map),
@@ -1820,7 +1811,7 @@ fn recompute_third_pass(e: &mut Engine, this: Ptr, s: u32) -> u32 {
     e.mem.set_u32(copy + 8, 0x8000_0000);
     engine_core::typed_call!(
         crate::havok::FAMILY,
-        ARRAY_SWAP,
+        0x00d9_ec10,
         crate::havok::data_containers::initialize_offset(
             e,
             crate::word_as(copy),
@@ -1904,7 +1895,7 @@ fn recompute_third_pass(e: &mut Engine, this: Ptr, s: u32) -> u32 {
             if place < 0 {
                 engine_core::typed_call!(
                     crate::havok::FAMILY,
-                    ARRAY_SWAP,
+                    0x00d9_ec10,
                     crate::havok::data_containers::initialize_offset(
                         e,
                         crate::word_as(patches_array),
@@ -1932,7 +1923,7 @@ fn recompute_third_pass(e: &mut Engine, this: Ptr, s: u32) -> u32 {
     }
     engine_core::typed_call!(
         crate::havok::FAMILY,
-        U64_MAP_CLEAR,
+        0x00cb_1e00,
         crate::havok::world_shapes::hkmap_initialize_m_hash_mod(e, crate::word_as(uid_map))
     );
     if e.mem.i32(manager + 0x10) > 0 {
@@ -2312,7 +2303,7 @@ fn ring_push_front(e: &mut Engine, ring: u32, job: u32) {
 fn say_pointer(e: &mut Engine, stream: u32, value: u32) -> u32 {
     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::havok::FAMILY,
-        STREAM_WRITE_POINTER,
+        0x00cc_0120,
         crate::havok::display_streams::insert_integer(
             e,
             crate::word_as(stream),
@@ -3327,7 +3318,7 @@ pub fn destroy_job_storage(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(base + 0x1a8, EMPTY_CAPACITY);
     engine_core::typed_call!(
         crate::havok::FAMILY,
-        HW_SETUP_DESTRUCT,
+        0x00cb_f490,
         crate::havok::inertia_vectors::bhkmultithreadedsystem_update_offset(
             e,
             crate::word_as(base + 0x58)
@@ -3810,7 +3801,7 @@ pub fn hk_version_patch_manager_uid_from_class_version_destructor(e: &mut Engine
             let allocator = patch_router_allocator(e);
             engine_core::typed_call!(
                 crate::havok::FAMILY,
-                EASY_FREE,
+                0x00c8_56c0,
                 crate::havok::world_shapes::hk_memory_router_easy_free(
                     e,
                     crate::word_as(allocator),
@@ -4086,7 +4077,7 @@ pub fn apply_patches_finally(e: &mut Engine, world: Ptr, patches: Ptr) -> u32 {
             let new_version = e.mem.u32(patch + 0xc);
             let old_version = e.mem.u32(patch + 8);
             if new_version == 0xffff_ffff {
-                engine_core::typed_call!(crate::havok::FAMILY, WORLD_REMOVE_CLASS, crate::havok::data_containers::hk_data_world_dict_remove_class(e, crate::word_as(world), crate::word_as(class)));
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_8870, crate::havok::data_containers::hk_data_world_dict_remove_class(e, crate::word_as(world), crate::word_as(class)));
             } else if old_version != 0xffff_ffff && old_version != new_version {
                 engine_core::typed_call!(
                     crate::havok::FAMILY,
@@ -4196,7 +4187,7 @@ pub fn hk_version_patch_manager_recompute_patch_dependencies(e: &mut Engine, thi
         init_multimap(e, multimap_names, MAP_RESERVE);
         engine_core::typed_call!(
             crate::havok::FAMILY,
-            U64_MAP_CLEAR,
+            0x00cb_1e00,
             crate::havok::world_shapes::hkmap_initialize_m_hash_mod(e, crate::word_as(uid_map))
         );
         if let Some(result) = recompute_first_pass(e, manager, s, cache) {
@@ -4345,7 +4336,7 @@ pub fn hk_version_patch_manager_prepare_patches(
                     let new_name = e.mem.u32(patch + 4);
                     let new_version = e.mem.u32(patch + 0xc);
                     let uid = uid_get(e, cache, new_name, new_version);
-                    let found = engine_core::typed_call!(crate::havok::FAMILY, U64_MAP_FIND_KEY, crate::havok::world_shapes::hk_map_base_find_key(e, Ptr::new(new_classes), crate::crt::words(uid).0, crate::crt::words(uid).1)) as i32;
+                    let found = engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_1c60, crate::havok::world_shapes::hk_map_base_find_key(e, Ptr::new(new_classes), crate::crt::words(uid).0, crate::crt::words(uid).1)) as i32;
                     if found <= e.mem.i32(new_classes + 8) {
                         release_prepare_locals(e, s, false);
                         return 1;

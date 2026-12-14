@@ -84,7 +84,6 @@ const ARRAY_RELEASE: u32 = 0x0084_54f0;
 const POOL_CONSTRUCT: u32 = 0x00aa_5410;
 const MEMORY_MANAGER: u32 = 0x0040_1020;
 const THREAD_SCRAP_HEAP: u32 = 0x00aa_42e0;
-const HASH_SLOT: u32 = 0x0099_6840;
 const TABLE_DTOR: u32 = 0x0048_3710;
 const CURRENT_THREAD: u32 = 0x0040_fc90;
 const FORM_FLAG_800: u32 = 0x0044_0da0;
@@ -409,7 +408,7 @@ pub fn node_array_set_size(e: &mut Engine, this: Ptr, size: u32, shrink: bool) {
 pub fn find_or_make_node(e: &mut Engine, this: Ptr, key: u32, cost: f32, out: Ptr) -> u32 {
     let index = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::ai::FAMILY,
-        HASH_SLOT,
+        0x0099_6840,
         crate::ai::combat_coordination::clear_plan_hash(
             e,
             crate::word_as(this.addr() + TeleportDoorSearch::hash.off),

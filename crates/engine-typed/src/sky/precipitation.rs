@@ -38,7 +38,6 @@ const PRECIP_ACCUMULATOR: u32 = 0x011a_e5d0;
 /// find and after-load calls (`004472a0`, `0045a5e0`), and the `NiPointer` assignment
 /// from another pointer (`006e5cc0`).
 const MODEL_LOADER: u32 = 0x011c_3b3c;
-const MODEL_LOADER_LOAD_FILE: u32 = 0x0044_7080;
 const STRING_COMPARE: u32 = 0x0040_4dc0;
 const SNOW_MODEL_PATH: u32 = 0x0104_ed9c;
 /// A model's virtual slot +0x14 (its path), the model's virtual slot +0xa4 (the local),
@@ -457,7 +456,7 @@ pub fn precipitation_load_ov2(e: &mut Engine, this: Ptr<Precipitation>, path: Pt
     let loader = e.global::<u32>(MODEL_LOADER);
     let model = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::cell_refs::FAMILY,
-        MODEL_LOADER_LOAD_FILE,
+        0x0044_7080,
         crate::cell_refs::model_requests::model_loader_load_file(
             e,
             crate::word_as(loader),

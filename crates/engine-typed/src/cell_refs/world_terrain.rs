@@ -309,7 +309,6 @@ const F64_POINT_NINE: u32 = 0x0102_e440;
 const F64_TENTH: u32 = 0x0101_ffa0;
 const F64_THOUSANDTH: u32 = 0x0101_6978;
 const F64_ZERO: u32 = 0x0101_2060;
-const FILE_MASTER: u32 = 0x0047_3c70;
 const FIND_CELL_IN_FILE: u32 = 0x0058_54f0;
 const FLAG_COLORS: u32 = 0x2;
 const FLAG_HEIGHTS: u32 = 0x1;
@@ -317,7 +316,6 @@ const FLOAT_MAX: u32 = 0x0040_4010;
 const FLOAT_MAX_VALUE: u32 = 0x0101_6970;
 const FLOAT_MIN: u32 = 0x0040_ebd0;
 const FLOAT_MIN_VALUE: u32 = 0x0101_5f5c;
-const FLOAT_MODULO: u32 = 0x004b_1520;
 const FORM_CREATE_DUPLICATE: u32 = 0x0048_67a0;
 const FORM_SAVES_BEFORE_HEADER: u32 = 0x0048_4150;
 const GEOMETRY_DATA_LOCKED_POINTER: u32 = 0x0059_bb30;
@@ -345,7 +343,6 @@ const IMPACT_SWAP_SIZE: u32 = 0x15C;
 const LARGEST_F32: u32 = 0x0101_6970;
 const LIST_ADD: u32 = 0x005a_e3d0;
 const LIST_MAP_SIZE: u32 = 0x10;
-const LIST_REMOVE: u32 = 0x0090_5330;
 const LOCAL_STRUCT_CONSTRUCT: u32 = 0x0068_15c0;
 const LOG: u32 = 0x005b_5e40;
 const LOWEST_F32: u32 = 0x0101_5f5c;
@@ -381,7 +378,6 @@ const NEIGHBOUR_OFFSETS: [(i32, i32); 8] = [
 ];
 const NI_COLOR_DEFAULT_CONSTRUCT: u32 = 0x004a_7800;
 const NI_LINES_CONSTRUCT: u32 = 0x00a7_46e0;
-const NI_POINT2_SUBTRACT: u32 = 0x004e_8880;
 const NI_POINT3_DEFAULT_CONSTRUCT: u32 = 0x0068_15c0;
 const NI_POINT3_SAME_XY: u32 = 0x0043_90c0;
 const NODE_ATTACH_BORDER_SLOT: u32 = 0xdc;
@@ -413,7 +409,6 @@ const SLOT_EDITOR_ID: u32 = 0x130;
 const SLOT_POSITION: u32 = 0x1f4;
 const SOURCE_FILE: u32 = 0x0102_de60;
 const SPRINTF_S: u32 = 0x0040_6d00;
-const SWAP_MAP_OFFSET_BLOCK: u32 = 0x005a_6b10;
 const TERRAIN_BLEND_OBJECT: u32 = 0x006f_ceb0;
 const TERRAIN_BLEND_SECOND: u32 = 0x006f_ce70;
 const TERRAIN_MANAGER_SIZE: u32 = 0x3C;
@@ -902,7 +897,7 @@ fn first_master_file(e: &mut Engine, file: u32) -> u32 {
     while node != 0
         && engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::forms::FAMILY,
-            FILE_MASTER,
+            0x0047_3c70,
             crate::forms::inventory_updates::tesfile_get_p_thread_safe_parent(
                 e,
                 crate::word_as(node)
@@ -913,7 +908,7 @@ fn first_master_file(e: &mut Engine, file: u32) -> u32 {
     {
         node = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::forms::FAMILY,
-            FILE_MASTER,
+            0x0047_3c70,
             crate::forms::inventory_updates::tesfile_get_p_thread_safe_parent(
                 e,
                 crate::word_as(node)
@@ -1260,7 +1255,7 @@ fn list_remove(e: &mut Engine, list: u32, item: u32) {
         e.mem.set_u32(slot.addr(), item);
         engine_core::typed_call!(
             crate::ai::FAMILY,
-            LIST_REMOVE,
+            0x0090_5330,
             crate::ai::combat_behavior::remove_list_item_by_pointer(
                 e,
                 crate::word_as(list),
@@ -2578,7 +2573,7 @@ pub fn get_coord_data(
                                 );
                                 engine_core::typed_call!(
                                     crate::cell_refs::FAMILY,
-                                    NI_POINT2_SUBTRACT,
+                                    0x004e_8880,
                                     crate::cell_refs::reference_updates::teswater_get_offset_2(
                                         e,
                                         crate::word_as(point),
@@ -2758,9 +2753,9 @@ pub fn vertex_position_and_normal(
                     let grid_x = e.mem.f32(grid.addr());
                     let grid_y = e.mem.f32(grid.addr() + 4);
                     let block: f32 = e.global(F32_128);
-                    let u = crate::native::to_float(engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, FLOAT_MODULO, crate::forms::inventory_updates::globalfunc_query_crt_fmod(e, crate::word_as(grid_x), crate::word_as(block)))).f32() as f64
+                    let u = crate::native::to_float(engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x004b_1520, crate::forms::inventory_updates::globalfunc_query_crt_fmod(e, crate::word_as(grid_x), crate::word_as(block)))).f32() as f64
                         / e.global::<f64>(F64_128));
-                    let v = crate::native::to_float(engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, FLOAT_MODULO, crate::forms::inventory_updates::globalfunc_query_crt_fmod(e, crate::word_as(grid_y), crate::word_as(block)))).f32() as f64
+                    let v = crate::native::to_float(engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x004b_1520, crate::forms::inventory_updates::globalfunc_query_crt_fmod(e, crate::word_as(grid_y), crate::word_as(block)))).f32() as f64
                         / e.global::<f64>(F64_128));
                     triangle_normal(e, this, info, quadrant, u, v, out_position, out_normal);
                 });
@@ -3322,7 +3317,7 @@ pub fn vertex_colour_at_position(
             let s = crate::native::to_float(
                 engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::forms::FAMILY,
-                    FLOAT_MODULO,
+                    0x004b_1520,
                     crate::forms::inventory_updates::globalfunc_query_crt_fmod(
                         e,
                         crate::word_as(x),
@@ -3336,7 +3331,7 @@ pub fn vertex_colour_at_position(
             let t = crate::native::to_float(
                 engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::forms::FAMILY,
-                    FLOAT_MODULO,
+                    0x004b_1520,
                     crate::forms::inventory_updates::globalfunc_query_crt_fmod(
                         e,
                         crate::word_as(y),
@@ -4159,7 +4154,7 @@ pub fn save_world_chunks(e: &mut Engine, this: Ptr<TESWorldSpace>) {
     {
         engine_core::typed_call!(
             crate::forms::FAMILY,
-            SWAP_MAP_OFFSET_BLOCK,
+            0x005a_6b10,
             crate::forms::actor_forms::tesloadscreen_call_member_swap_word_in_place(
                 e,
                 crate::word_as(this.addr() + 0x90)
@@ -4184,7 +4179,7 @@ pub fn save_world_chunks(e: &mut Engine, this: Ptr<TESWorldSpace>) {
     {
         engine_core::typed_call!(
             crate::forms::FAMILY,
-            SWAP_MAP_OFFSET_BLOCK,
+            0x005a_6b10,
             crate::forms::actor_forms::tesloadscreen_call_member_swap_word_in_place(
                 e,
                 crate::word_as(this.addr() + 0x90)

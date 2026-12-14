@@ -89,8 +89,6 @@ const SHADER_UPDATE_SEGMENT: u32 = 0x00bc_2740;
 const SHADER_UPDATE: u32 = 0x00bc_28b0;
 const TRANSFORM_APPLY: u32 = 0x004b_4500;
 const EXPLOSION_OFFSET: u32 = 0x011a_9478;
-/// `006890b0` (`cdecl`, twelve words: a temporary effect) and `00689920` (`RET 4`).
-const MAKE_TEMP_EFFECT: u32 = 0x0068_90b0;
 const TEMP_EFFECT_SET_IDLE: u32 = 0x0068_9920;
 /// `"Bip01 Spine2"`, `"SpecialIdle_AreaEffect"`; fixed strings (`00438170` / `004381b0`).
 const TEXT_SPINE: u32 = 0x0101_f618;
@@ -2091,7 +2089,7 @@ pub fn fn_008133f0(
         );
         let effect = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::magic::FAMILY,
-            MAKE_TEMP_EFFECT,
+            0x0068_90b0,
             crate::magic::effect_updates::create_particle(
                 e,
                 crate::word_as(cell),

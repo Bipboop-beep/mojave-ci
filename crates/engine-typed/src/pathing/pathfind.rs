@@ -41,7 +41,6 @@ const CELL_LIST_DESTRUCT: u32 = 0x006c_6de0;
 const CELL_IS_INTERIOR: u32 = 0x0042_5fd0;
 const CELL_GET_DATA_X: u32 = 0x0054_4c30;
 const CELL_GET_DATA_Y: u32 = 0x0054_4c60;
-const WORLDSPACE_GET_CELL_FROM_COORD: u32 = 0x0058_75a0;
 const FLOAT_MAXIMUM_NEGATIVE: u32 = 0x0101_5f5c;
 const CELL_WIDTH: u32 = 0x0101_7a10;
 const NAVMESH_ARRAY_GET: u32 = 0x0046_4f60;
@@ -57,7 +56,6 @@ const TRIANGLE_REFERENCE_ARRAY_ADD: u32 = 0x006d_ba30;
 const TRIANGLE_Z_LIMIT: u32 = 0x0106_b158;
 /// Callees of the tangent builders and the profiler.
 const MATRIX_FROM_HEADING: u32 = 0x004a_0c90;
-const POINT3_UNIT_CROSS: u32 = 0x0053_d1a0;
 const TANGENT_CROSS_AXIS: u32 = 0x011a_9484;
 const CIRCLE_AXIS_A: u32 = 0x011a_9478;
 const TANGENT_PROBE_DISTANCE: u32 = 0x0103_2adc;
@@ -1364,7 +1362,7 @@ pub fn collect_navmeshes(
                             let neighbour =
                                 engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                                     crate::cell_refs::FAMILY,
-                                    WORLDSPACE_GET_CELL_FROM_COORD,
+                                    0x0058_75a0,
                                     crate::cell_refs::world_terrain::get_cell_from_cell_coord(
                                         e,
                                         crate::word_as(worldspace),
@@ -2401,7 +2399,7 @@ pub fn build_first_tangent(
         .addr();
         let cross = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::cell_refs::FAMILY,
-            POINT3_UNIT_CROSS,
+            0x0053_d1a0,
             crate::cell_refs::world_terrain::ni_point3_unit_cross(
                 e,
                 crate::word_as(ahead),
@@ -2590,7 +2588,7 @@ pub fn build_first_tangent(
         .addr();
         let cross = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::cell_refs::FAMILY,
-            POINT3_UNIT_CROSS,
+            0x0053_d1a0,
             crate::cell_refs::world_terrain::ni_point3_unit_cross(
                 e,
                 crate::word_as(across),
@@ -2822,7 +2820,7 @@ pub fn first_tangent_back(
         .addr();
         let cross = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::cell_refs::FAMILY,
-            POINT3_UNIT_CROSS,
+            0x0053_d1a0,
             crate::cell_refs::world_terrain::ni_point3_unit_cross(
                 e,
                 crate::word_as(ahead),

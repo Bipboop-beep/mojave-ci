@@ -7,7 +7,7 @@ use super::tree_geometry::{
 };
 use super::tree_manager::in_heap_scope;
 use super::tree_model::{
-    self, assign, hold, new_object, release_pointer, BSTreeModel, CREATE_TREE_BODY, SOURCE_FILE,
+    self, assign, hold, new_object, release_pointer, BSTreeModel, SOURCE_FILE,
 };
 use super::tree_node;
 use super::trees::{self, pointer, SLOT_BILLBOARD_NODE, SLOT_BRANCH_LEVEL, SLOT_BRANCH_NODE};
@@ -85,7 +85,7 @@ fn trunk_body(e: &mut Engine, this: Ptr<BSTreeModel>, scale: f32) -> u32 {
     let height = x87_mul_store32(scale, height);
     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::havok::FAMILY,
-        CREATE_TREE_BODY,
+        0x00c8_1380,
         crate::havok::world_queries::bhk_util_functions_create_tree(
             e,
             crate::word_as(height),

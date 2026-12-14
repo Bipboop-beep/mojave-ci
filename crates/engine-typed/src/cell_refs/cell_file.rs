@@ -86,7 +86,6 @@ const LIST_COUNT_NON_NULL: u32 = 0x005a_e380;
 const DATA_HANDLER_POINTER: u32 = 0x011c_3f2c;
 const TEMP_DATA_CELL: u32 = 0x011c_3f30;
 const DATA_HANDLER_LOADING_TEMP_DATA: u32 = 0x61a;
-const DATA_HANDLER_LOAD_FORM: u32 = 0x0046_7bd0;
 const CHANGE_FLAGS_8: u32 = 8;
 
 /// The cell's two counts of references with visible distant 3D (16-bit words).
@@ -521,7 +520,7 @@ pub fn load_temp_data_from_file(e: &mut Engine, this: u32, file: u32) -> bool {
                 && e.mem.u32(record_of(file).wrapping_add(RECORD_FLAGS)) & RECORD_FLAG_20 != 0;
             if form == 0 && !known && !flagged {
                 let handler = e.global::<u32>(DATA_HANDLER_POINTER);
-                if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, DATA_HANDLER_LOAD_FORM, crate::forms::plugin_loading::load_record_by_id(e, crate::word_as(handler), crate::word_as(file), crate::word_as(0u32), crate::word_as(form), crate::word_as(0u32)); words handler, file, 0u32, form, 0u32)).bool()
+                if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x0046_7bd0, crate::forms::plugin_loading::load_record_by_id(e, crate::word_as(handler), crate::word_as(file), crate::word_as(0u32), crate::word_as(form), crate::word_as(0u32)); words handler, file, 0u32, form, 0u32)).bool()
                 {
                     loaded = false;
                 }

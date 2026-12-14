@@ -93,7 +93,6 @@ const MORPH_DATA_SIZE: u32 = 0x34;
 /// `TES::CreateDeepCopySameTextures` on the global at `011dea10`; the cloning process (0x20 bytes:
 /// constructor with a `float`, destructor); the "could not load" message and its printer.
 const MODEL_LOADER: u32 = 0x011c_3b3c;
-const MODEL_LOADER_LOAD_FILE: u32 = 0x0044_7080;
 const TES: u32 = 0x011d_ea10;
 const CREATE_DEEP_COPY_SAME_TEXTURES: u32 = 0x0045_7ba0;
 const LOAD_FAILED_MESSAGE: u32 = 0x0106_5b50;
@@ -586,7 +585,7 @@ fn load_model_mesh_timed(
         let loader = e.mem.u32(MODEL_LOADER);
         let root = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::cell_refs::FAMILY,
-            MODEL_LOADER_LOAD_FILE,
+            0x0044_7080,
             crate::cell_refs::model_requests::model_loader_load_file(
                 e,
                 crate::word_as(loader),

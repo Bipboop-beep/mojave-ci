@@ -87,7 +87,6 @@ const LIST_PUSH_FRONT: u32 = 0x005a_e3d0;
 const BUFFER_REALLOC: u32 = 0x0042_f5d0;
 const COPY_MESSAGE: u32 = 0x0101_c930;
 const COMPARE_MESSAGE: u32 = 0x0101_c978;
-const FILE_GET_INDEX_FILE: u32 = 0x0047_1a10;
 
 // ---- what the one-line bodies read ----
 /// The target's byte order: not 0 when it stores multi-byte values big-endian (`00401500`).
@@ -1654,7 +1653,7 @@ pub fn add_compile_index(e: &mut Engine, id: u32, file: u32) {
     }
     let indexed = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::forms::FAMILY,
-        FILE_GET_INDEX_FILE,
+        0x0047_1a10,
         crate::forms::plugin_loading::get_index_file(
             e,
             crate::word_as(file),

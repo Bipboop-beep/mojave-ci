@@ -171,7 +171,6 @@ const ADDING_DAMAGED_THROWING_WEAPON: u32 = 0x0102_0810;
 const ADDING_FULL_HEALTH_ARMOR: u32 = 0x0102_07d0;
 const ADDING_FULL_HEALTH_WEAPON: u32 = 0x0102_0860;
 const ADDRESS_OF_4: u32 = 0x0071_7e50;
-const ANIMATION_STORE_FLOAT: u32 = 0x004c_0c90;
 const APPLY_FACE_PARAMS: u32 = 0x0065_5fa0;
 const ARMOR_BIPED_MODEL: u32 = 0x70;
 const ARMOR_BIPED_MODEL_FORM: u32 = 0x70;
@@ -183,7 +182,6 @@ const CALENDAR: u32 = 0x011d_e7b8;
 const CAST_TO_SHADER_PROPERTY: u32 = 0x0065_3270;
 const CHANGE_FLAG_INVENTORY: u32 = 0x0800_0000;
 const CHARGEN_PRESET_FACE_LIST: u32 = 0x011c_b764;
-const COMBAT_WEAPON_TYPE: u32 = 0x0052_2c80;
 const COMPONENT_ACTOR_BASE_DATA: u32 = 0x30;
 const COMPONENT_AI_FORM: u32 = 0x90;
 const COMPONENT_ANIMATION: u32 = 0xc4;
@@ -202,7 +200,6 @@ const CONTAINER_FORMAT_COUNT_NAME: u32 = 0x0101_c178;
 const CONTAINER_FORMAT_NAME: u32 = 0x0101_2058;
 const CONTAINER_GET_FORM_AS_HEALTH_FORM: u32 = 0x0048_72e0;
 const CONTAINER_LIST_ADD: u32 = 0x005a_e3d0;
-const CONTAINER_LIST_REMOVE: u32 = 0x0090_5330;
 const CONTAINER_MESSAGE_TIME: u32 = 0x0101_62c0;
 const CONTAINER_OBJECT_LIST: u32 = 0x0071_7e50;
 const CONTAINER_PLAYER: u32 = 0x011d_ea3c;
@@ -216,7 +213,6 @@ const CONTAINER_TYPE_TES_OBJECT_WEAP: u32 = 0x0118_3998;
 const DATA_HANDLER: u32 = 0x011c_3f2c;
 const DELETING_DESTRUCTOR_SLOT: u32 = 0x10;
 const EXTRA_APPLY: u32 = 0x0040_ea20;
-const EXTRA_DIFFERS: u32 = 0x0040_e920;
 const EXTRA_GET_CAN_NOT_WEAR: u32 = 0x0041_8b10;
 const EXTRA_TYPE_0X2F: u32 = 0x2f;
 const FACE_PARAMS_SIZE: u32 = 0xf0;
@@ -230,7 +226,6 @@ const GIFT_ICON: u32 = 0x0101_c140;
 const HALF: u32 = 0x0101_6248;
 const ICON_SAD: u32 = 0x0102_08a0;
 const ICON_SURPRISED: u32 = 0x0104_a958;
-const ENSURE_ITEM_SCRIPTS: u32 = 0x004d_1960;
 const KARMA_REWARD_OWNER: u32 = 0x011c_de20;
 const LAST_MERGED_EXTRA_LIST: u32 = 0x011c_6448;
 const LIST_ADD: u32 = 0x005a_e3d0;
@@ -258,12 +253,8 @@ const PLAYER_BASE_FORM_ID: u32 = 7;
 const PLAYER_GLOBAL: u32 = 0x011d_ea3c;
 const PLAYER_REWARD_KARMA: u32 = 0x0094_fd30;
 const PLAYER_SINGLETON: u32 = 0x011d_ea3c;
-const RACE_HAIR_ENTRY: u32 = 0x0061_3970;
-const RACE_HEAD_PART_ENTRY: u32 = 0x0061_3b20;
 const REFERENCE_ADD_ITEM: u32 = 0x0057_4fa0;
 const REFERENCE_SET_SCALE: u32 = 0x0056_7490;
-const REFR_SET_HEALTH: u32 = 0x0056_8bd0;
-const ROUND_SCORE: u32 = 0x0064_4540;
 const SAVE_LOAD_GAME_GLOBAL: u32 = 0x011d_e45c;
 const SAVE_LOAD_LOG: u32 = 0x005b_5e40;
 const SCRIPT_RUN: u32 = 0x005a_c1e0;
@@ -280,7 +271,6 @@ const SOURCE_FILE_NAME: u32 = 0x0102_0778;
 const SPRINTF: u32 = 0x00ec_623a;
 const TESNPC_DESTRUCT: u32 = 0x0060_13c0;
 const TES_SINGLETON: u32 = 0x011d_ea10;
-const THREAD_REFERENCE: u32 = 0x0047_b200;
 const TYPE_ACTOR: u32 = 0x0118_46d4;
 const TYPE_BGS_HEAD_PART: u32 = 0x0118_63b8;
 const TYPE_DIALOGUE_PACKAGE: u32 = 0x0119_9c3c;
@@ -510,7 +500,7 @@ fn announce_equip(e: &mut Engine, form: u32, count: i32, actor: u32, worn_list: 
                         typed_call!(crate::forms::FAMILY,0x005e_58f0,crate::forms::bgs_entry_point::handle_entry_point_words(e,&args![0x2bu32, actor, item_form, slot]); words 0x2bu32, actor, item_form, slot);
                         let value = e.mem.f32(slot.addr());
                         if animation != 0 {
-                            engine_core::typed_call!(crate::forms::FAMILY, ANIMATION_STORE_FLOAT, crate::forms::inventory_updates::inventorychanges_set_animation_minimum_double(e, crate::word_as(animation), crate::word_as(value)));
+                            engine_core::typed_call!(crate::forms::FAMILY, 0x004c_0c90, crate::forms::inventory_updates::inventorychanges_set_animation_minimum_double(e, crate::word_as(animation), crate::word_as(value)));
                         }
                     });
                 }
@@ -536,7 +526,7 @@ fn announce_equip(e: &mut Engine, form: u32, count: i32, actor: u32, worn_list: 
                     crate::ai::actor_update::thread_is_special(e)
                 ) && engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::forms::FAMILY,
-                    THREAD_REFERENCE,
+                    0x0047_b200,
                     crate::forms::inventory_updates::bgsopencloseform_get_tls_index_word_offset(e)
                 ))
                 .u32()
@@ -2401,7 +2391,7 @@ fn run_form_scripts(
     if head == 0 || typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, head)) {
         engine_core::typed_call!(
             crate::forms::FAMILY,
-            ENSURE_ITEM_SCRIPTS,
+            0x004d_1960,
             crate::forms::inventory_stacks::collect_scripted_stacks(e, crate::word_as(this))
         );
         return;
@@ -2493,7 +2483,7 @@ fn set_entry_number(e: &mut Engine, entry: u32, value: i32) {
 fn set_reference_health(e: &mut Engine, reference: u32, health: u32) {
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
-        REFR_SET_HEALTH,
+        0x0056_8bd0,
         crate::cell_refs::reference_streams::set_reference_health(
             e,
             crate::word_as(reference),
@@ -2707,7 +2697,7 @@ pub fn remove_item(e: &mut Engine, this: Ptr<TESContainer>, item: Ptr<ContainerO
         let head = container_list_head(e, this.addr());
         engine_core::typed_call!(
             crate::ai::FAMILY,
-            CONTAINER_LIST_REMOVE,
+            0x0090_5330,
             crate::ai::combat_behavior::remove_list_item_by_pointer(
                 e,
                 crate::word_as(head),
@@ -2769,7 +2759,7 @@ pub fn merge_container_item(
                 if extra != 0
                     && !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                         crate::forms::FAMILY,
-                        EXTRA_DIFFERS,
+                        0x0040_e920,
                         crate::forms::inventory_updates::get_offset(
                             e,
                             crate::word_as(theirs),
@@ -2829,7 +2819,7 @@ pub fn tes_container_init_item(e: &mut Engine, this: Ptr<TESContainer>, owner: P
                 if previous != 0 {
                     engine_core::typed_call!(
                         crate::ai::FAMILY,
-                        CONTAINER_LIST_REMOVE,
+                        0x0090_5330,
                         crate::ai::combat_behavior::remove_list_item_by_pointer(
                             e,
                             crate::word_as(previous),
@@ -6580,7 +6570,7 @@ pub fn best_weapon(
                     };
                 if counts
                     && (weapon_type == 6
-                        || weapon_type == engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, COMBAT_WEAPON_TYPE, crate::forms::component_queries::tes_object_weap_get_combat_weapon_type(e, crate::word_as(weapon)))).i32())
+                        || weapon_type == engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x0052_2c80, crate::forms::component_queries::tes_object_weap_get_combat_weapon_type(e, crate::word_as(weapon)))).i32())
                 {
                     let mut usable = true;
                     let owner = e.get(this, InventoryChanges::pRef).addr();
@@ -6698,7 +6688,7 @@ pub fn best_weapon(
                     || weapon_type
                         == engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                             crate::forms::FAMILY,
-                            COMBAT_WEAPON_TYPE,
+                            0x0052_2c80,
                             crate::forms::component_queries::tes_object_weap_get_combat_weapon_type(
                                 e,
                                 crate::word_as(weapon)
@@ -6764,7 +6754,7 @@ pub fn best_weapon(
         }
         let score = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::forms::FAMILY,
-            ROUND_SCORE,
+            0x0064_4540,
             crate::forms::entry_conditions::combatformulas_query_setting_ai_melee_hand_mult(
                 e,
                 crate::word_as(best),
@@ -8005,7 +7995,7 @@ pub fn trim_loaded_stacks(e: &mut Engine, this: Ptr<InventoryChanges>) {
             if entry == 0 && form_script != 0 {
                 engine_core::typed_call!(
                     crate::forms::FAMILY,
-                    ENSURE_ITEM_SCRIPTS,
+                    0x004d_1960,
                     crate::forms::inventory_stacks::collect_scripted_stacks(
                         e,
                         crate::word_as(this)
@@ -9676,7 +9666,7 @@ pub fn rebuild_head(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr) {
             .u32();
             let hair_entry = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::forms::FAMILY,
-                RACE_HAIR_ENTRY,
+                0x0061_3970,
                 crate::forms::component_queries::tesrace_get_ptr(
                     e,
                     crate::word_as(race),
@@ -9688,7 +9678,7 @@ pub fn rebuild_head(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr) {
             append_word(e, block + 0x94, hair_entry);
             let part_entry = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::forms::FAMILY,
-                RACE_HEAD_PART_ENTRY,
+                0x0061_3b20,
                 crate::forms::component_queries::tesrace_get_ptr_3(
                     e,
                     crate::word_as(race),

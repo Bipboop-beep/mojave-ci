@@ -8,7 +8,7 @@ use super::calls::{
     BYTE_AT_20, BYTE_AT_24, BYTE_AT_29, CELL_ALL_3D_FADING_IN, END_TEXTURE_MORPH,
     GEOMETRY_SET_SCALE, POINT2_SUBTRACT, PRINT_WARNING, SHAPE_DISABLE_SEGMENT,
     SHAPE_ENABLE_ALL_SEGMENTS, SHAPE_ENABLE_SEGMENT, TREES_CONSTRUCT, TREES_DESTRUCT, WORD_AT_24,
-    WORLD_GET_CELL, WORLD_USES_PARENT,
+    WORLD_USES_PARENT,
 };
 use super::layout::*;
 use super::{
@@ -1340,7 +1340,7 @@ fn update_segments(
                 let y = (e.get(this, BGSTerrainNode::base_y) as i32).wrapping_add(column as i32);
                 let cell = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::cell_refs::FAMILY,
-                    WORLD_GET_CELL,
+                    0x0058_75a0,
                     crate::cell_refs::world_terrain::get_cell_from_cell_coord(
                         e,
                         crate::word_as(world),

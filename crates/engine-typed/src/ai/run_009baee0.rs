@@ -20,7 +20,6 @@ use engine_core::{args, typed_call, Engine};
 /// The model loader singleton pointer (`011c3b3c`) and its load (`00447080`, `thiscall`,
 /// `RET 0x18`; engine map `ModelLoader::LoadFile`).
 const MODEL_LOADER: u32 = 0x011c_3b3c;
-const LOAD_FILE: u32 = 0x0044_7080;
 /// `00a5d680` (`thiscall`, no stack word; engine map `NiObject::Clone_ov2`).
 const CLONE: u32 = 0x00a5_d680;
 /// `0062bc10` (`cdecl`, one word; engine map `TESHavokUtilities::RemoveHavokFromSceneGraph`).
@@ -78,7 +77,7 @@ pub fn refresh_model(e: &mut Engine, this: Ptr, placement: u32) {
         let loader = e.mem.u32(MODEL_LOADER);
         let model = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::cell_refs::FAMILY,
-            LOAD_FILE,
+            0x0044_7080,
             crate::cell_refs::model_requests::model_loader_load_file(
                 e,
                 crate::word_as(loader),

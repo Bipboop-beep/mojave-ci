@@ -49,7 +49,6 @@ const CHANGE_FLAG_OPEN_STATE: u32 = 0x0040_0000;
 const CHANGE_FLAG_SECURITRON_FACE_A: u32 = 0x1000_0000;
 const CHANGE_FLAG_SECURITRON_FACE_B: u32 = 0xa406_1840;
 const CHARACTER_PROGRESSION_FORCE_LEVEL: u32 = 0x008d_5300;
-const COMBAT_ACTION_SET_COST: u32 = 0x0097_abd0;
 const COMBAT_DEBUG_READ_ORDER: [u32; 17] = [
     0x011f_1680,
     0x011f_1ba0,
@@ -88,9 +87,7 @@ const COMBAT_DEBUG_WRITE_ORDER: [u32; 17] = [
     0x011f_1c4c,
     0x011f_15ec,
 ];
-const COMBAT_GROUP_SET_STRATEGY: u32 = 0x0098_62e0;
 const COMBAT_GROUP_STRATEGY_BY_NAME: u32 = 0x0099_0250;
-const COMBAT_GROUP_STRATEGY_NAME: u32 = 0x0098_fdd0;
 const COMBAT_OPTIONS: [(&[u32], CombatOption); 19] = [
     // "cover"
     (
@@ -239,7 +236,6 @@ const COMBAT_TEXT_SIZE_MINIMUM: u32 = 0x0103_c7c8;
 const COMBAT_TEXT_SIZE_STEP: u32 = 0x0101_ffa0;
 const COORD_BLOCK_CONSTRUCT: u32 = 0x0044_9610;
 const COORD_BLOCK_DESTRUCT: u32 = 0x0044_9680;
-const CREATE_PARTICLE_EFFECT: u32 = 0x0068_90b0;
 const CREATURE_INIT_DEFAULT_WORN: u32 = 0x005f_9e00;
 const D3D_FORMAT_ID: u32 = 0x00e7_bd20;
 const DATA_HANDLER: u32 = 0x011c_3f2c;
@@ -262,7 +258,6 @@ const FACE_MOOD: u32 = 0x20c;
 const FACE_PERSONALITY: u32 = 0x04;
 const FACE_ZERO_WORD: u32 = 0x208;
 const FIND_NODE_BY_NAME_SLOT: u32 = 0x9c;
-const FIND_NPCS_OF_RACE_AND_SEX: u32 = 0x0060_3280;
 const FLOAT_ARGUMENT: u32 = 0x0101_2054;
 const FOLLOWER_LIMIT_SETTING: u32 = 0x011c_dad0;
 const FORMAT_INTO_BUFFER: u32 = 0x0040_6d00;
@@ -291,7 +286,6 @@ const GET_D3D_FORMAT_STRING: u32 = 0x00e7_a9a0;
 const GET_D3D_TEXTURE: u32 = 0x0059_bb30;
 const GET_DEFAULT_OPEN_CONDITION: u32 = 0x005a_27e0;
 const GET_FORM_AS_HEALTH_FORM: u32 = 0x0048_72e0;
-const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 const GET_INVENTORY_COUNT: u32 = 0x0057_5590;
 const GET_INVENTORY_ENTRY: u32 = 0x0057_54a0;
 const GET_INVENTORY_ITEM: u32 = 0x004d_0650;
@@ -302,9 +296,6 @@ const GLOBAL_FLOAT_ADDRESS: u32 = 0x0040_3e20;
 const HIT_EFFECT_DESTRUCTOR_SLOT: u32 = 0;
 const HIT_EFFECT_INITIALISE_SLOT: u32 = 0xc4;
 const HUNDRED: u32 = 0x0101_7a40;
-const REBUILD_INVENTORY_ENTRIES: u32 = 0x004d_1440;
-const RESET_INVENTORY_CHANGES: u32 = 0x004d_17a0;
-const INVENTORY_REMOVE_ALL_OBJECTS_WORN: u32 = 0x004b_fe50;
 const IO_MANAGER: u32 = 0x0120_2d98;
 const IO_MANAGER_AFTER_MOVIE: u32 = 0x00c3_e340;
 const IO_MANAGER_BEFORE_MOVIE: u32 = 0x00c3_e310;
@@ -399,21 +390,17 @@ const N045_HEALTH_SCALE: u32 = 0x0101_7a40;
 const N045_HEIGHT_DOWN: u32 = 0x0102_31d8;
 const N045_HEIGHT_UP: u32 = 0x0102_f070;
 const N045_INDEX_LIST_AT: u32 = 0x005e_05b0;
-const N045_LAYER_TEST: u32 = 0x00c8_4f50;
 const N045_MATRIX_TIMES: u32 = 0x004b_4500;
 const N045_PATHING_LOCATION: u32 = 0x006d_cd70;
 const N045_PICK_DATA_CONSTRUCT: u32 = 0x004a_3c20;
 const N045_PICK_RESULT_OBJECT: u32 = 0x005c_53f0;
 const N045_PICK_SET_END: u32 = 0x004a_3eb0;
 const N045_PICK_SET_START: u32 = 0x004a_3da0;
-const N045_PLACE_REFERENCE: u32 = 0x0046_98a0;
 const N045_PLAYER: u32 = 0x011d_ea3c;
 const N045_POINT_PLUS: u32 = 0x0043_9e90;
 const N045_ROTATION_TO_VECTOR: u32 = 0x00c4_b8a0;
-const N045_SET_SCALE_LIKE: u32 = 0x0056_8bd0;
 const N045_TES: u32 = 0x011d_ea10;
 const N045_TO_EULER_ANGLES: u32 = 0x00a5_92c0;
-const N045_WORLD_SPACE: u32 = 0x0057_5d70;
 const NAME_SLOT: u32 = 0x130;
 const NODE_ACTOR: u32 = 0x0103_b178;
 const NODE_DYNAMIC: u32 = 0x0103_b160;
@@ -531,7 +518,6 @@ const SAVE_LOAD_MANAGER: u32 = 0x011d_e134;
 const SCOPE_GUARD_CONTEXT: u32 = 0x32;
 const SCRIPT_FUNCTIONS_FILE: u32 = 0x0103_bcb8;
 const SCRIPT_FUNCTIONS_LINE: u32 = 0x409c;
-const SECURITRON_FACE_APPLY_FACE: u32 = 0x0043_7f90;
 const SET_OPEN_STATE: u32 = 0x0047_aec0;
 const SEX_NAMES: u32 = 0x0119_9e8c;
 const SHADE_PROPERTY_SET_TEXTURE_SLOT: u32 = 0xf0;
@@ -575,7 +561,6 @@ const UTILITY_RTTI_TES_NPC: u32 = 0x0118_3a1c;
 const UTILITY_VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x00ec_782f;
 const WATER_FOV_X: u32 = 0x0120_315c;
 const WATER_FOV_Y: u32 = 0x0120_3168;
-const WEARING_OBJECT: u32 = 0x004b_fda0;
 const WORLD_ACTOR_SLOT_434: u32 = 0x434;
 const WORLD_EMPTY_STRING: u32 = 0x0101_1584;
 const WORLD_GET_REFERENCE_NAME: u32 = 0x0055_d520;
@@ -1364,7 +1349,7 @@ fn walk_hit_layers(e: &mut Engine, ebp: u32) {
         let index = e.mem.u32(at(0x124));
         let hit = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::havok::FAMILY,
-            N045_LAYER_TEST,
+            0x00c8_4f50,
             crate::havok::inertia_vectors::bhkshape_get_slot(
                 e,
                 crate::word_as(object),
@@ -1886,11 +1871,11 @@ pub fn place_at_reference(
                 let entry = e.mem.u32(item_slot);
                 if entry != 0 && e.mem.u32(entry + 4) != 0 {
                     while e.mem.i32(entry) > 0 {
-                        let world_space = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, N045_WORLD_SPACE, crate::cell_refs::reference_streams::tes_object_refr_get_world_space(e, crate::word_as(this_addr)))).u32();
+                        let world_space = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_5d70, crate::cell_refs::reference_streams::tes_object_refr_get_world_space(e, crate::word_as(this_addr)))).u32();
                         let cell = engine_core::typed_call!(crate::ai_queries::FAMILY, 0x008d_6f30, crate::ai_queries::queries::word_at_40(e, crate::word_as(this_addr)));
                         let item_form = e.mem.u32(entry + 4);
                         let data_handler = e.global::<u32>(DATA_HANDLER);
-                        placed = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, N045_PLACE_REFERENCE, crate::forms::plugin_loading::place_reference_in_world(e, crate::word_as(data_handler), crate::word_as(item_form), crate::word_as(position), crate::word_as(rotation), crate::word_as(cell), crate::word_as(world_space), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32)))).u32();
+                        placed = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x0046_98a0, crate::forms::plugin_loading::place_reference_in_world(e, crate::word_as(data_handler), crate::word_as(item_form), crate::word_as(position), crate::word_as(rotation), crate::word_as(cell), crate::word_as(world_space), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32)))).u32();
                         if placed != 0 && e.vcall(placed, 0x100, &args![]).bool() {
                             e.vcall(placed, 0x41c, &args![0f32]);
                             engine_core::typed_call!(crate::ai::FAMILY, 0x008b_cd20, crate::ai::actor_p6b::fade_in(e, crate::word_as(placed)));
@@ -1969,10 +1954,10 @@ pub fn place_at_reference(
                 let source = e.vcall(this_addr, 0x1f4, &args![]).u32();
                 crate::dispatch::copy_words(e,source,position,3);
             }
-            let world_space = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, N045_WORLD_SPACE, crate::cell_refs::reference_streams::tes_object_refr_get_world_space(e, crate::word_as(this_addr)))).u32();
+            let world_space = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_5d70, crate::cell_refs::reference_streams::tes_object_refr_get_world_space(e, crate::word_as(this_addr)))).u32();
             let cell = engine_core::typed_call!(crate::ai_queries::FAMILY, 0x008d_6f30, crate::ai_queries::queries::word_at_40(e, crate::word_as(this_addr)));
             let data_handler = e.global::<u32>(DATA_HANDLER);
-            placed = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, N045_PLACE_REFERENCE, crate::forms::plugin_loading::place_reference_in_world(e, crate::word_as(data_handler), crate::word_as(form_addr), crate::word_as(position), crate::word_as(rotation), crate::word_as(cell), crate::word_as(world_space), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32)))).u32();
+            placed = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x0046_98a0, crate::forms::plugin_loading::place_reference_in_world(e, crate::word_as(data_handler), crate::word_as(form_addr), crate::word_as(position), crate::word_as(rotation), crate::word_as(cell), crate::word_as(world_space), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32)))).u32();
             if placed == 0 {
                 return 0;
             }
@@ -1983,7 +1968,7 @@ pub fn place_at_reference(
             if health_form != 0 {
                 let health = e.vcall(health_form, 0x10, &args![]).u32();
                 let value = health as f32 * health_scale;
-                engine_core::typed_call!(crate::cell_refs::FAMILY, N045_SET_SCALE_LIKE, crate::cell_refs::reference_streams::set_reference_health(e, crate::word_as(placed), crate::word_as(value)));
+                engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_8bd0, crate::cell_refs::reference_streams::set_reference_health(e, crate::word_as(placed), crate::word_as(value)));
             }
             ring_index += 1;
             if ring_index == 9 {
@@ -2713,7 +2698,7 @@ pub fn change_actor_sex(e: &mut Engine, a: ScriptArgs) -> bool {
             );
             engine_core::typed_call!(
                 crate::forms::FAMILY,
-                FIND_NPCS_OF_RACE_AND_SEX,
+                0x0060_3280,
                 crate::forms::component_queries::bs_simple_array_update_get_form_type(
                     e,
                     crate::word_as(race),
@@ -3409,7 +3394,7 @@ pub fn set_securitron_face(e: &mut Engine, a: ScriptArgs) -> bool {
             );
             engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
-                SECURITRON_FACE_APPLY_FACE,
+                0x0043_7f90,
                 crate::cell_refs::reference_updates::extra_securitron_face_apply_face(
                     e,
                     crate::word_as(extra),
@@ -3549,7 +3534,7 @@ pub fn unequip_worn_item(e: &mut Engine, a: ScriptArgs) -> bool {
         }
         let changes = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::forms::FAMILY,
-            GET_INVENTORY_CHANGES,
+            0x004b_f220,
             crate::forms::component_queries::inventory_changes_get_inventory_changes(
                 e,
                 crate::word_as(reference)
@@ -3561,7 +3546,7 @@ pub fn unequip_worn_item(e: &mut Engine, a: ScriptArgs) -> bool {
         }
         let worn = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::forms::FAMILY,
-            WEARING_OBJECT,
+            0x004b_fda0,
             crate::forms::inventory_stacks::inventory_changes_wearing_object(
                 e,
                 crate::word_as(changes),
@@ -3582,7 +3567,7 @@ pub fn unequip_worn_item(e: &mut Engine, a: ScriptArgs) -> bool {
     }
     let changes = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::forms::FAMILY,
-        GET_INVENTORY_CHANGES,
+        0x004b_f220,
         crate::forms::component_queries::inventory_changes_get_inventory_changes(
             e,
             crate::word_as(reference)
@@ -3834,7 +3819,7 @@ pub fn set_actor_levels(e: &mut Engine, a: ScriptArgs) -> bool {
     );
     let changes = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::forms::FAMILY,
-        GET_INVENTORY_CHANGES,
+        0x004b_f220,
         crate::forms::component_queries::inventory_changes_get_inventory_changes(
             e,
             crate::word_as(actor)
@@ -3844,7 +3829,7 @@ pub fn set_actor_levels(e: &mut Engine, a: ScriptArgs) -> bool {
     if has_container != 0 && changes != 0 {
         engine_core::typed_call!(
             crate::forms::FAMILY,
-            INVENTORY_REMOVE_ALL_OBJECTS_WORN,
+            0x004b_fe50,
             crate::forms::inventory_stacks::inventory_changes_remove_all_objects_worn(
                 e,
                 crate::word_as(changes),
@@ -3854,12 +3839,12 @@ pub fn set_actor_levels(e: &mut Engine, a: ScriptArgs) -> bool {
         );
         engine_core::typed_call!(
             crate::forms::FAMILY,
-            RESET_INVENTORY_CHANGES,
+            0x004d_17a0,
             crate::forms::inventory_stacks::collect_leveled_extras(e, crate::word_as(changes))
         );
         engine_core::typed_call!(
             crate::forms::FAMILY,
-            REBUILD_INVENTORY_ENTRIES,
+            0x004d_1440,
             crate::forms::inventory_stacks::collect_leveled_objects(e, crate::word_as(changes))
         );
         let npc = engine_core::typed_call!(
@@ -4263,7 +4248,7 @@ pub fn script_play_magic_effect(e: &mut Engine, a: ScriptArgs) -> bool {
         );
         let effect = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::magic::FAMILY,
-            CREATE_PARTICLE_EFFECT,
+            0x0068_90b0,
             crate::magic::effect_updates::create_particle(
                 e,
                 crate::word_as(cell),
@@ -4559,7 +4544,7 @@ pub fn script_set_combat_action_cost_function(e: &mut Engine, a: ScriptArgs) -> 
         let value = e.mem.f32(value_cell);
         let found = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::ai::FAMILY,
-            COMBAT_ACTION_SET_COST,
+            0x0097_abd0,
             crate::ai::combat_behavior::combataction_test_compare_text(
                 e,
                 crate::word_as(buffer),
@@ -4715,7 +4700,7 @@ pub fn script_force_combat_group_strategy_function(e: &mut Engine, a: ScriptArgs
         {
             engine_core::typed_call!(
                 crate::ai::FAMILY,
-                COMBAT_GROUP_SET_STRATEGY,
+                0x0098_62e0,
                 crate::ai::combat_groups::combatgroup_update_game_time_now(
                     e,
                     crate::word_as(group),
@@ -4731,7 +4716,7 @@ pub fn script_force_combat_group_strategy_function(e: &mut Engine, a: ScriptArgs
         if strategy != 0 {
             engine_core::typed_call!(
                 crate::ai::FAMILY,
-                COMBAT_GROUP_SET_STRATEGY,
+                0x0098_62e0,
                 crate::ai::combat_groups::combatgroup_update_game_time_now(
                     e,
                     crate::word_as(group),
@@ -4741,7 +4726,7 @@ pub fn script_force_combat_group_strategy_function(e: &mut Engine, a: ScriptArgs
             if echo_enabled(e) {
                 let name = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::ai::FAMILY,
-                    COMBAT_GROUP_STRATEGY_NAME,
+                    0x0098_fdd0,
                     crate::ai::actor_state::get_stride(e, crate::word_as(strategy))
                 ))
                 .u32();
@@ -5213,7 +5198,7 @@ pub fn blend_face(e: &mut Engine, actor: Ptr, source: Ptr, percent: i32) {
     );
     engine_core::typed_call!(
         crate::forms::FAMILY,
-        FIND_NPCS_OF_RACE_AND_SEX,
+        0x0060_3280,
         crate::forms::component_queries::bs_simple_array_update_get_form_type(
             e,
             crate::word_as(race),
@@ -5491,11 +5476,11 @@ pub fn place_pick_marker(e: &mut Engine, args: ScriptArgs) -> bool {
         };
         e.mem.set_u32(at(0x194), form);
         e.mem.set_u32(at(0x198), form);
-        let world_space = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, N045_WORLD_SPACE, crate::cell_refs::reference_streams::tes_object_refr_get_world_space(e, crate::word_as(this)))).u32();
+        let world_space = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_5d70, crate::cell_refs::reference_streams::tes_object_refr_get_world_space(e, crate::word_as(this)))).u32();
         let cell = engine_core::typed_call!(crate::ai_queries::FAMILY, 0x008d_6f30, crate::ai_queries::queries::word_at_40(e, crate::word_as(this)));
         let handler = e.global::<u32>(N045_DATA_HANDLER);
         let form = e.mem.u32(at(0x198));
-        let placed = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, N045_PLACE_REFERENCE, crate::forms::plugin_loading::place_reference_in_world(e, crate::word_as(handler), crate::word_as(form), crate::word_as(at(0x28)), crate::word_as(at(0x34)), crate::word_as(cell), crate::word_as(world_space), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32)))).u32();
+        let placed = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x0046_98a0, crate::forms::plugin_loading::place_reference_in_world(e, crate::word_as(handler), crate::word_as(form), crate::word_as(at(0x28)), crate::word_as(at(0x34)), crate::word_as(cell), crate::word_as(world_space), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32)))).u32();
         e.mem.set_u32(at(0x19c), placed);
         let unrotated = u32::from(e.mem.u8(at(0x35)) == 0);
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_4c60, crate::cell_refs::refr_lifecycle::set_form_flag_100(e, crate::word_as(placed), crate::word_as(unrotated)); words placed, unrotated);
@@ -5551,7 +5536,7 @@ pub fn place_picked_form(e: &mut Engine, args: ScriptArgs) -> bool {
         crate::dispatch::copy_words(e, at(0x174), at(0x180), 3);
         e.mem.set_f64(args.result.addr(), 1.0);
         let general_player = e.global::<u32>(N045_PLAYER);
-        let world_space = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, N045_WORLD_SPACE, crate::cell_refs::reference_streams::tes_object_refr_get_world_space(e, crate::word_as(general_player)))).u32();
+        let world_space = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_5d70, crate::cell_refs::reference_streams::tes_object_refr_get_world_space(e, crate::word_as(general_player)))).u32();
         let general_player = e.global::<u32>(N045_PLAYER);
         let cell = engine_core::typed_call!(
             crate::ai_queries::FAMILY,
@@ -5566,7 +5551,7 @@ pub fn place_picked_form(e: &mut Engine, args: ScriptArgs) -> bool {
         );
         let handler = e.global::<u32>(N045_DATA_HANDLER);
         let form = e.mem.u32(at(0x184));
-        let placed = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, N045_PLACE_REFERENCE, crate::forms::plugin_loading::place_reference_in_world(e, crate::word_as(handler), crate::word_as(form), crate::word_as(at(0x180)), crate::word_as(point), crate::word_as(cell), crate::word_as(world_space), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32)))).u32();
+        let placed = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x0046_98a0, crate::forms::plugin_loading::place_reference_in_world(e, crate::word_as(handler), crate::word_as(form), crate::word_as(at(0x180)), crate::word_as(point), crate::word_as(cell), crate::word_as(world_space), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32)))).u32();
         e.mem.set_u32(at(0x18c), placed);
         if placed == 0 {
             return false;
@@ -5593,7 +5578,7 @@ pub fn place_picked_form(e: &mut Engine, args: ScriptArgs) -> bool {
             );
             e.mem.set_u32(at(0x19c), x87_store32(scaled));
             let scaled = x87_quiet_bits(e.mem.u32(at(0x19c)));
-            engine_core::typed_call!(crate::cell_refs::FAMILY, N045_SET_SCALE_LIKE, crate::cell_refs::reference_streams::set_reference_health(e, crate::word_as(placed), crate::word_as(scaled)));
+            engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_8bd0, crate::cell_refs::reference_streams::set_reference_health(e, crate::word_as(placed), crate::word_as(scaled)));
         }
         true
     })

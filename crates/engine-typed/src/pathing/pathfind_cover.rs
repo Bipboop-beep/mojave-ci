@@ -44,8 +44,6 @@ const COVER_LOCATION_ARRAY_CONSTRUCT: u32 = 0x006d_ae60;
 /// apply it.
 /// `ECX` = request: the address of its `Origin` location (+0x0C).
 const REQUEST_ORIGIN: u32 = 0x0048_d150;
-/// `ECX` = location, stack (out): copies the position (+4) to `out`, returns `out`.
-const LOCATION_COPY_POSITION: u32 = 0x005c_3420;
 /// `ECX` = location: `PathingLocation::ResolveToClosestNavmeshAndTriangle` (Xbox PDB), returns
 /// whether it found one.
 const LOCATION_RESOLVE_CLOSEST: u32 = 0x006d_dc00;
@@ -294,7 +292,7 @@ pub fn fn_006d33c0(e: &mut Engine, request: Ptr<PathingRequest>, out: Ptr) {
         let position = at(-0x28);
         let position = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::scripts::FAMILY,
-            LOCATION_COPY_POSITION,
+            0x005c_3420,
             crate::scripts::quest_commands::copy_position_words(
                 e,
                 crate::word_as(origin),

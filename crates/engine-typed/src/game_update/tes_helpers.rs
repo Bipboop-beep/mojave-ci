@@ -36,8 +36,6 @@ pub(super) const DATA_HANDLER: u32 = 0x011c_3f2c;
 const GRID_SLOT_8: u32 = 0x08;
 /// The integer setting `00453980` answers.
 pub(super) const LOADED_CELLS_SETTING: u32 = 0x011c_3c90;
-/// `004539a0`'s callees by address.
-pub(super) const UNLOAD_CELL: u32 = 0x0046_2290;
 /// `TES`'s byte `004539a0` sets last.
 const TES_BYTE_B4: u32 = 0xb4;
 /// The word `00456510` answers.

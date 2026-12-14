@@ -2,7 +2,7 @@
 
 use super::tes_helpers::{
     current_interior, setting_address, setting_word, DATA_HANDLER, LISTED_CELLS_SETTING,
-    LOADED_CELLS_SETTING, TES_CELLS_38, TES_CELLS_3C, UNLOAD_CELL,
+    LOADED_CELLS_SETTING, TES_CELLS_38, TES_CELLS_3C,
 };
 use super::{cell_frame, cells, frame, tes_cells, tes_settings, FAMILY, GRIDS_TO_LOAD};
 use crate::{cell_refs, crt, distant_terrain, multibound};
@@ -71,7 +71,7 @@ fn unload(e: &mut Engine, cell: u32) {
     let handler = e.global::<u32>(DATA_HANDLER);
     engine_core::typed_call!(
         crate::forms::FAMILY,
-        UNLOAD_CELL,
+        0x0046_2290,
         crate::forms::plugin_loading::unload_cell(e, crate::word_as(handler), crate::word_as(cell))
     );
 }
@@ -108,7 +108,7 @@ pub fn all_cells_in_grid_loaded(e: &mut Engine, tes: u32) -> bool {
                     let gy = bottom.wrapping_add(y as i32);
                     cell = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                         crate::cell_refs::FAMILY,
-                        tes_settings::WORLD_SPACE_CELL_AT_COORDINATES,
+                        0x0058_75a0,
                         crate::cell_refs::world_terrain::get_cell_from_cell_coord(
                             e,
                             crate::word_as(world),

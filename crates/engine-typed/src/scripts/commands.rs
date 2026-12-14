@@ -39,8 +39,6 @@ const RTTI_TES_VALUE_FORM: u32 = 0x0118_6b6c;
 
 /// `thiscall` on a reference: the name of the reference (the full name of its base form).
 const GET_REFERENCE_NAME: u32 = 0x0055_d520;
-/// `ModelLoader::FindModel` (Xbox PDB), `thiscall` on the model loader (`path, key slot`): `AL`.
-const MODEL_LOADER_FIND_MODEL: u32 = 0x0044_72a0;
 
 /// `cdecl` (`p, q, r, s, v`), result in `ST0`: `((v - r) / (s - r)) * (q - p) + p`.
 const LERP: u32 = 0x004b_3ab0;
@@ -416,7 +414,7 @@ pub fn script_preload_magic_effect(e: &mut Engine, a: ScriptArgs) -> bool {
         let path = e.vcall(model, MODEL_PATH_SLOT, &args![]).u32();
         if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::cell_refs::FAMILY,
-            MODEL_LOADER_FIND_MODEL,
+            0x0044_72a0,
             crate::cell_refs::model_requests::model_loader_find_model(
                 e,
                 crate::word_as(loader),

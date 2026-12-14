@@ -86,8 +86,6 @@ pub(super) const VALUE_CALCULATE: u32 = 0x00a0_9410;
 const TILE_ADD_NEEDS_UPDATE: u32 = 0x00a0_7530;
 /// A tile's byte at +0x35 (`0071aa80` reads it, `0071aa60` stores it).
 pub(super) const TILE_BYTE_35: u32 = 0x35;
-/// `ListBox<StartMenu::Option *>::InitTilePosition` (thiscall on the list box: the tile).
-pub(super) const INIT_TILE_POSITION: u32 = 0x0072_69d0;
 /// `SetTotalListHeight`'s rounding (`004e4430`, cdecl: a float, in `ST0`).
 pub(super) const ROUND_FLOAT: u32 = 0x004e_4430;
 

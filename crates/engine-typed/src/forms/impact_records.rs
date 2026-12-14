@@ -273,8 +273,6 @@ const CHUNK_IMPS: u32 = 0x5350_4d49;
 const CHUNK_INAM: u32 = 0x4d41_4e49;
 const CHUNK_LNAM: u32 = 0x4d41_4e4c;
 const CHUNK_OBND: u32 = 0x444e_424f;
-const CLAMP_INT: u32 = 0x0064_7ba0;
-const CLAMP_UINT: u32 = 0x0064_7bd0;
 const CLOUD_HORIZON_NAME: u32 = 0x0103_17f0;
 const CLOUD_LOWER_NAME: u32 = 0x0103_17cc;
 const CLOUD_UPPER_NAME: u32 = 0x0103_1810;
@@ -422,8 +420,6 @@ const FORM_NAME_SLOTS: [(u8, u32); 40] = [
 ];
 const FORM_TYPE_WEATHER: u8 = 0x35;
 const FULL_NAME: u32 = 0x30;
-const EQUIPMENT_CLASS: u32 = 0x0052_2c80;
-const RATING_FACTOR: u32 = 0x0064_79e0;
 const GET_CRITICAL_EFFECT: u32 = 0x0051f4d0;
 const GET_PROJECTILE: u32 = 0x00525a90;
 const HALF_DOUBLE: u32 = 0x0101_1588;
@@ -446,19 +442,16 @@ const INIT_ITEM_REFERENCES: [(u32, u32, u32); 6] = [
 ];
 const INVALID_FORM_ID_MESSAGE: u32 = 0x0101_ff60;
 const INVERSE_SQRT_TABLE: u32 = 0x011f_4aa8;
-const IN_KIND_RANGE: u32 = 0x004a_2c20;
 const ITEM_CLASS_KEY: u32 = 0x011f_4428;
 const TEXT_CLASS_KEY: u32 = 0x011f_444c;
 const SECOND_EXCLUDED_CLASS: u32 = 0x011f_9140;
 const LOOKUP_CLASS_KEY: u32 = 0x0120_24e0;
 const FIRST_EXCLUDED_CLASS: u32 = 0x0126_817c;
-const ITEM_CHANGE_HAS_MOD_EFFECT_ACTIVE: u32 = 0x004b_d8d0;
 const ITEM_CHANGE_HAS_MOD_EFFECT_ACTIVE_OV2: u32 = 0x004b_da70;
 const JAM_SETTING_TABLE: u32 = 0x0119_b26c;
 const LANGUAGE_NAMES: u32 = 0x0118_8f84;
 const LAST_SNAPPED_OBJECT: u32 = 0x011c_6320;
 const APPEND_FACE_DATA: u32 = 0x005a_e3d0;
-const APPEND_RACE_ENTRY: u32 = 0x0090_5820;
 const LIST_COUNT: u32 = 0x005a_e380;
 const LOCAL_BLOCK_SIZE: u32 = 0xC0;
 const LOCAL_CONTROLLER_ANGLES: u32 = 0x70;
@@ -477,7 +470,6 @@ const MAP_BASE_VTABLE: u32 = 0x0102_05d4;
 const MARKER_CONTROLLER: u32 = 0x011c_6324;
 const MARKER_CONTROLLER_CLASS: u32 = 0x011f_36ac;
 const MARKER_ROOT: u32 = 0x011c_6328;
-const MATRIX_GET_COLUMN: u32 = 0x0043_9f50;
 const MATRIX_MULTIPLY_VECTOR: u32 = 0x004b_4500;
 const MESHES_PREFIX: u32 = 0x0101_6fac;
 const MESSAGE_EQUIP_SOUND: u32 = 0x0102_c7d8;
@@ -504,7 +496,6 @@ const MINUS_ONE: u32 = 0x0101_2054;
 const MODEL: u32 = 0x3C;
 const MODEL_GET_MODEL_SLOT: u32 = 0x14;
 const MODEL_LOADER: u32 = 0x011c_3b3c;
-const MODEL_LOADER_QUEUE: u32 = 0x0044_3d30;
 const MODEL_TEXTURE_SWAP_INIT_ITEM: u32 = 0x0048aa80;
 const MORPHER_CONTROLLER_CLASS: u32 = 0x011f_3728;
 const NAME_LENGTH: u32 = 0x0047_4cb0;
@@ -538,7 +529,6 @@ const QUAD_BOX_INDICES: [u16; 72] = [
     6, 4, 6, 5, 0, 1, 2, 0, 2, 3, 0, 3, 7, 0, 7, 4, 1, 0, 4, 1, 4, 5, 2, 1, 5, 2, 5, 6, 3, 2, 6, 3,
     6, 7, 4, 6, 7, 4, 5, 6,
 ];
-const QUEUE_TEXTURE_SET: u32 = 0x0059_30e0;
 const RANGE_NODE_SET_CURRENT: u32 = 0x00c4_55a0;
 const REFERENCE_GET_3D_SLOT: u32 = 0x1d0;
 const REFERENCE_IS_ACTOR_SLOT: u32 = 0x100;
@@ -609,7 +599,6 @@ const SAVED_MOD_MODELS: [(u32, [u8; 4], [u8; 4]); 7] = [
 const SCABBARD_NAME: u32 = 0x0101_fa04;
 const SCOPE_MODEL: u32 = 0x1E8;
 const SCRIPTABLE_FORM: u32 = 0x68;
-const SCRIPTABLE_FORM_INIT_ITEM: u32 = 0x0048cd90;
 const SCRIPTABLE_FORM_SAVE: u32 = 0x0048_cca0;
 const SETTING_ARROW_GRAVITY_BASE: u32 = 0x011c_f044;
 const SETTING_ARROW_GRAVITY_MULT: u32 = 0x011c_ec88;
@@ -657,7 +646,6 @@ const STRING_COMPARE: u32 = 0x0040_4dc0;
 const SWAP_MAPS: u32 = 12;
 const SWAP_NAMES: u32 = 0x30;
 const SWAP_NAMES_SIZE: u32 = 300;
-const SWAP_RECORD: u32 = 0x005a_6b10;
 const TEN_DOUBLE: u32 = 0x0102_0758;
 const TEN_THOUSAND_DOUBLE: u32 = 0x0102_f078;
 const TES_FORM_TYPE: u32 = 0x0118_3028;
@@ -696,7 +684,6 @@ const WEAPON_GET_ATTACK_ANIM_GROUP_2: u32 = 0x0051_f5f0;
 const WEAPON_GET_CLIP_ROUNDS: u32 = 0x004f_e160;
 const WEAPON_GET_MOD_EFFECT_VALUE: u32 = 0x004b_cf60;
 const WEAPON_GET_NUM_PROJECTILES: u32 = 0x0052_5b20;
-const WEAPON_IS_GUN_TYPE: u32 = 0x004c_0c30;
 const WEAPON_TYPE_ANIMATION_TABLE: u32 = 0x0118_a838;
 const WEATHER_CHUNK_CNAM: u32 = 0x4d41_4e43;
 const WEATHER_CHUNK_DATA: u32 = 0x4154_4144;
@@ -712,7 +699,6 @@ const WEATHER_CHUNK_OBND: u32 = 0x444e_424f;
 const WEATHER_CHUNK_ONAM: u32 = 0x4d41_4e4f;
 const WEATHER_CHUNK_PNAM: u32 = 0x4d41_4e50;
 const WEATHER_CHUNK_SNAM: u32 = 0x4d41_4e53;
-const WEATHER_LIST_ADD: u32 = 0x0090_5820;
 const WEATHER_LIST_COUNT: u32 = 0x005a_e380;
 const WEATHER_LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 const WEATHER_LOAD_TEXTURE_CHUNK: u32 = 0x0048_e3d0;
@@ -732,7 +718,7 @@ const ZERO_DOUBLE: u32 = 0x0101_2060;
 fn accepted_property(e: &mut Engine, property: u32) -> u32 {
     if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::cell_refs::FAMILY,
-        IN_KIND_RANGE,
+        0x004a_2c20,
         crate::cell_refs::reference_queries::bgsdecalmanager_get_worldspace(
             e,
             crate::word_as(property)
@@ -1147,7 +1133,7 @@ fn expel_from_node(e: &mut Engine, this: Ptr<TesObjectWeap>, actor: Ptr, node: u
     );
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
-        MATRIX_GET_COLUMN,
+        0x0043_9f50,
         crate::cell_refs::reference_updates::multibound_matrix_get_axis(
             e,
             crate::word_as(rotation),
@@ -5529,7 +5515,7 @@ pub fn tes_object_weap_init_item(e: &mut Engine, this: Ptr<TesObjectWeap>) {
     );
     engine_core::typed_call!(
         crate::forms::FAMILY,
-        SCRIPTABLE_FORM_INIT_ITEM,
+        0x0048_cd90,
         crate::forms::inventory_updates::tes_scriptable_form_init_item(
             e,
             crate::word_as(weapon + SCRIPTABLE_FORM),
@@ -6460,7 +6446,7 @@ pub fn tes_weather_load(e: &mut Engine, this: Ptr<TESWeather>, file: Ptr) -> boo
                             crate::word_as(file)
                         )
                     );
-                    engine_core::typed_call!(crate::ai::FAMILY, WEATHER_LIST_ADD, crate::ai::actor_state::highprocess_update_operator_new(e, crate::word_as(base + 0x1f8), crate::word_as(word)));
+                    engine_core::typed_call!(crate::ai::FAMILY, 0x0090_5820, crate::ai::actor_state::highprocess_update_operator_new(e, crate::word_as(base + 0x1f8), crate::word_as(word)));
                 }
                 _ => {}
             }
@@ -6733,7 +6719,7 @@ pub fn copy_weather_layers(e: &mut Engine, this: Ptr<TESWeather>, form: u32) {
             e.mem.set_u32(slot.addr(), record);
             engine_core::typed_call!(
                 crate::ai::FAMILY,
-                WEATHER_LIST_ADD,
+                0x0090_5820,
                 crate::ai::actor_state::highprocess_update_operator_new(
                     e,
                     crate::word_as(base.wrapping_add(0x1f8)),
@@ -7325,7 +7311,7 @@ pub fn queue_impact_resources(e: &mut Engine, this: Ptr, first: u32, second: u32
             let loader = e.global::<u32>(MODEL_LOADER);
             engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
-                MODEL_LOADER_QUEUE,
+                0x0044_3d30,
                 crate::cell_refs::reference_queries::model_loader_queue_model(
                     e,
                     crate::word_as(loader),
@@ -7347,7 +7333,7 @@ pub fn queue_impact_resources(e: &mut Engine, this: Ptr, first: u32, second: u32
         if texture_set != 0 {
             engine_core::typed_call!(
                 crate::forms::FAMILY,
-                QUEUE_TEXTURE_SET,
+                0x0059_30e0,
                 crate::forms::actor_forms::bgs_texture_set_queue_texture_set(
                     e,
                     crate::word_as(texture_set),
@@ -7405,7 +7391,7 @@ pub fn impact_swap_save(e: &mut Engine, this: Ptr) {
                 {
                     engine_core::typed_call!(
                         crate::forms::FAMILY,
-                        SWAP_RECORD,
+                        0x005a_6b10,
                         crate::forms::actor_forms::tesloadscreen_call_member_swap_word_in_place(
                             e,
                             crate::word_as(record)
@@ -7430,7 +7416,7 @@ pub fn impact_swap_save(e: &mut Engine, this: Ptr) {
                 {
                     engine_core::typed_call!(
                         crate::forms::FAMILY,
-                        SWAP_RECORD,
+                        0x005a_6b10,
                         crate::forms::actor_forms::tesloadscreen_call_member_swap_word_in_place(
                             e,
                             crate::word_as(record)
@@ -7484,7 +7470,7 @@ pub fn read_impact_swaps(e: &mut Engine, this: Ptr, file: Ptr) {
                 )
             ) != 0)
             {
-                engine_core::typed_call!(crate::forms::FAMILY, SWAP_RECORD, crate::forms::actor_forms::tesloadscreen_call_member_swap_word_in_place(e, crate::word_as(record)));
+                engine_core::typed_call!(crate::forms::FAMILY, 0x005a_6b10, crate::forms::actor_forms::tesloadscreen_call_member_swap_word_in_place(e, crate::word_as(record)));
             }
             [0, 4, 8].map(|o| e.mem.u32(record.addr() + o))
         });
@@ -7953,7 +7939,7 @@ pub fn copy_race(e: &mut Engine, this: Ptr, other: u32) {
             let list = race_feature_list(e, this.addr(), hair);
             engine_core::typed_call!(
                 crate::ai::FAMILY,
-                APPEND_RACE_ENTRY,
+                0x0090_5820,
                 crate::ai::actor_state::highprocess_update_operator_new(
                     e,
                     crate::word_as(list),
@@ -8821,7 +8807,7 @@ pub fn combat_formulas_calc_weapon_damage(
             e.mem.set_f32(slot.addr(), 0.0);
             engine_core::typed_call!(
                 crate::forms::FAMILY,
-                ITEM_CHANGE_HAS_MOD_EFFECT_ACTIVE,
+                0x004b_d8d0,
                 crate::forms::component_queries::item_change_has_mod_effect_active(
                     e,
                     crate::word_as(item_change),
@@ -8941,7 +8927,7 @@ pub fn combat_formulas_calc_weapon_damage(
                 );
                 let factor = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::forms::FAMILY,
-                    RATING_FACTOR,
+                    0x0064_79e0,
                     crate::forms::entry_conditions::query_value_of(e, crate::word_as(third_value))
                 ))
                 .f64();
@@ -9266,7 +9252,7 @@ pub fn combat_rating(
     } else {
         engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::forms::FAMILY,
-            EQUIPMENT_CLASS,
+            0x0052_2c80,
             crate::forms::component_queries::tes_object_weap_get_combat_weapon_type(
                 e,
                 crate::word_as(weapon)
@@ -9291,7 +9277,7 @@ pub fn combat_rating(
             && !weapon.is_null()
             && engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::forms::FAMILY,
-                WEAPON_IS_GUN_TYPE,
+                0x004c_0c30,
                 crate::forms::component_queries::inventorychanges_get_weapon_type(
                     e,
                     crate::word_as(weapon)
@@ -9302,7 +9288,7 @@ pub fn combat_rating(
                 && (weapon.is_null()
                     || !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                         crate::forms::FAMILY,
-                        WEAPON_IS_GUN_TYPE,
+                        0x004c_0c30,
                         crate::forms::component_queries::inventorychanges_get_weapon_type(
                             e,
                             crate::word_as(weapon)
@@ -9652,7 +9638,7 @@ pub fn strength_penalty(e: &mut Engine, required: u32, strength: u32, bonus: u32
         e.mem.set_i32(slot.addr(), missing);
         engine_core::typed_call!(
             crate::forms::FAMILY,
-            CLAMP_INT,
+            0x0064_7ba0,
             crate::forms::actor_forms::initialize_3(
                 e,
                 crate::word_as(slot),
@@ -9684,7 +9670,7 @@ pub fn skill_penalty(e: &mut Engine, required: u32, skill: u32, bonus: u32) -> f
             e.mem.set_u32(slot.addr(), steps);
             engine_core::typed_call!(
                 crate::forms::FAMILY,
-                CLAMP_UINT,
+                0x0064_7bd0,
                 crate::forms::actor_forms::initialize_4(
                     e,
                     crate::word_as(slot),

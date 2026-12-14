@@ -58,10 +58,6 @@ const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 /// The `NiTMapBase<.., TESGlobal *, bool>` and `NiTMap<TESGlobal *, bool>` vtables.
 const GLOBAL_MAP_BASE_VTABLE: u32 = 0x0107_f734;
 const GLOBAL_MAP_VTABLE: u32 = 0x0107_f714;
-/// `ImageSpaceModifierInstanceForm::Trigger` (`005299a0`, `cdecl`: modifier, a `float`, 0),
-/// `006694c0` (`thiscall` on the instance, a `float`) and the float it is given less
-/// (`011c3c08`).
-const IMAGE_SPACE_TRIGGER: u32 = 0x0052_99a0;
 const EFFECT_TIME: u32 = 0x011c_3c08;
 const REVERT_SECOND: u32 = 0x004d_efb0;
 const REVERT_OBJECT: u32 = 0x00c5_0930;
@@ -1702,7 +1698,7 @@ pub fn bgs_save_load_global_data_load_effects(e: &mut Engine, buffer: u32) {
                 let first = x87_quiet_bits(e.mem.u32(first_at));
                 let instance = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::cell_refs::FAMILY,
-                    IMAGE_SPACE_TRIGGER,
+                    0x0052_99a0,
                     crate::cell_refs::scene_effects::form_trigger(
                         e,
                         crate::word_as(modifier),

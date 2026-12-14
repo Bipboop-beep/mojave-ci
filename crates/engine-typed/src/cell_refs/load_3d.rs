@@ -111,7 +111,6 @@ const SET_FLAG_RECURSE: u32 = 0x00ba_91a0;
 const SOUND_TEST: u32 = 0x00ad_8ce0;
 const SOUND_SET_NODE: u32 = 0x00ad_8f20;
 const LIGHT_SET_ADD: u32 = 0x004e_d8c0;
-const ROOM_HAS_MULTIBOUND: u32 = 0x0057_c6a0;
 const FORMAT: u32 = 0x0040_6d00;
 /// Overridable: called by address.
 const LOG: u32 = 0x005b_5e40;
@@ -1361,7 +1360,7 @@ fn join_room(e: &mut Engine, this: u32, frame: Ptr) {
     .addr();
     let missing = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::cell_refs::FAMILY,
-        ROOM_HAS_MULTIBOUND,
+        0x0057_c6a0,
         crate::cell_refs::scene_effects::next_matching_word(
             e,
             crate::word_as(room),

@@ -78,7 +78,6 @@ const POS_KEY_FRAME: u32 = 0x00a2_77c0;
 const POINT_SCALE: u32 = 0x004a_3760;
 const POINT_ADD: u32 = 0x0043_9e90;
 const POINT_UNITIZE: u32 = 0x004a_0c10;
-const POINT_CROSS: u32 = 0x004b_3800;
 const MATRIX_MAKE_ROTATION: u32 = 0x0041_68a0;
 const MATRIX_MULTIPLY: u32 = 0x0043_f8d0;
 const CI_ATAN: u32 = 0x00ec_9050;
@@ -445,7 +444,7 @@ fn blend_finish<R: Real>(e: &mut Engine, b: u32, sum: u32) {
     e.mem.set_u32(b.wrapping_add(0x24), (other + own).store());
     let cross = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::forms::FAMILY,
-        POINT_CROSS,
+        0x004b_3800,
         crate::forms::impact_records::compute_cross_product(
             e,
             crate::word_as(b.wrapping_add(0x70)),

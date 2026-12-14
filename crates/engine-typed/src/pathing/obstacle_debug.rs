@@ -22,7 +22,6 @@ const UPDATE_PROPERTIES: u32 = 0x00a5_a040;
 const UPDATE_DATA_CONSTRUCT: u32 = 0x0043_d410;
 const NODE_UPDATE: u32 = 0x00a5_9c60;
 const NODE_REMOVE_PROPERTIES: u32 = 0x004d_ef90;
-const MAKE_QUAD_BOX: u32 = 0x004b_2eb0;
 const SHAPE_SET_CENTER: u32 = 0x0044_0460;
 const COLOR_CONSTRUCT: u32 = 0x0041_4430;
 const TASKLET_CTOR: u32 = 0x006c_5e40;
@@ -379,7 +378,7 @@ pub fn create_bounding_box3d_node(e: &mut Engine, _this: Ptr, obstacle: u32, nod
         let shape_slot = at(0x80);
         let shape = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::forms::FAMILY,
-            MAKE_QUAD_BOX,
+            0x004b_2eb0,
             crate::forms::impact_records::make_quad_box(
                 e,
                 crate::word_as(at(0x7c)),

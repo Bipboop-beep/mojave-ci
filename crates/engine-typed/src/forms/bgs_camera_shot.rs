@@ -717,7 +717,6 @@ pub fn shot_point(e: &mut Engine, this: Ptr, out: Ptr) -> Ptr {
 
 /// `ModelLoader::LoadFile` on the loader at `011c3b3c`.
 const MODEL_LOADER: u32 = 0x011c_3b3c;
-const MODEL_LOADER_LOAD_FILE: u32 = 0x0044_7080;
 const CAMERA_RTTI: u32 = 0x011f_4a18;
 /// `"DEFAULT: VATS Camera '%s' doesn't have an NiCamera as the first child. ..."`.
 const NO_CAMERA_FORMAT: u32 = 0x0103_2a48;
@@ -781,7 +780,7 @@ pub fn init_camera(e: &mut Engine, this: Ptr, target: u32, blend_mode: u32) {
         let loader = e.global::<u32>(MODEL_LOADER);
         let node = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::cell_refs::FAMILY,
-            MODEL_LOADER_LOAD_FILE,
+            0x0044_7080,
             crate::cell_refs::model_requests::model_loader_load_file(
                 e,
                 crate::word_as(loader),

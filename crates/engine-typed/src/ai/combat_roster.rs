@@ -103,7 +103,6 @@ const TARGET_ARRAY_INSTANCE: ArrayInstance = ArrayInstance {
 const TARGET_COUNT: u32 = 0x005a_4320;
 const TINT_SETTING: u32 = 0x011f_1878;
 const TWO_FLOAT: u32 = 0x0101_62c0;
-const UNTINT_SCENEGRAPH: u32 = 0x004b_6630;
 const ZERO_POINT: u32 = 0x011f_426c;
 
 fn add_avoid_node(e: &mut Engine, array: Ptr, point: Ptr, first: f32, second: f32) {
@@ -979,7 +978,7 @@ pub fn remove_member(e: &mut Engine, this: Ptr<CombatGroup>, actor: Ptr) {
                 let node = e.vcall(actor.addr(), 0x1d0, &args![]).u32();
                 engine_core::typed_call!(
                     crate::forms::FAMILY,
-                    UNTINT_SCENEGRAPH,
+                    0x004b_6630,
                     crate::forms::impact_records::un_tint_scenegraph(e, crate::word_as(node))
                 );
             }

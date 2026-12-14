@@ -54,7 +54,6 @@ const ALCHEMY_MAGNITUDE_SCALE: u32 = 0x008b_ebb0;
 const ALCHEMY_DURATION_SCALE: u32 = 0x008b_ec80;
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
 
-const START_EFFECT_SHADER: u32 = 0x0068_90b0;
 const SET_IDLE: u32 = 0x0068_9920;
 /// The player reference pointer.
 const PLAYER: u32 = 0x011d_ea3c;
@@ -1027,7 +1026,7 @@ fn area_effect_shader(
         let one = 1.0f32.to_bits();
         let shader = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::magic::FAMILY,
-            START_EFFECT_SHADER,
+            0x0068_90b0,
             crate::magic::effect_updates::create_particle(
                 e,
                 crate::word_as(location),

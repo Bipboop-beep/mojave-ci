@@ -23,7 +23,6 @@ const ABSORB_EFFECT_VTABLE: u32 = 0x0107_92ac;
 const BOLT_STOP: u32 = 0x00bc_1470;
 const BOLT_START: u32 = 0x00bc_18d0;
 
-const CHECK_ADJUST_NO_NEGATIVE_MAGNITUDE: u32 = 0x0082_ce70;
 /// The `double` 0.0 (`01012060`) the magnitude (+0x20) is compared with.
 const DOUBLE_ZERO: u32 = 0x0101_2060;
 const TARGET_OF: u32 = 0x0059_bb30;
@@ -468,7 +467,7 @@ pub fn absorb_effect_finish(e: &mut Engine, this: Ptr) {
         ));
         let adjusted = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::magic::FAMILY,
-            CHECK_ADJUST_NO_NEGATIVE_MAGNITUDE,
+            0x0082_ce70,
             crate::magic::effect_updates::value_modifier_effect_check_adjust_no_negative_magnitude(
                 e,
                 crate::word_as(this),

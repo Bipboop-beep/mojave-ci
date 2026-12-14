@@ -221,7 +221,6 @@ const AABB_ONES: u32 = 0x010e_c7f0;
 const ABS_MASK: u32 = 0x0101_7d10;
 const ABS_MASK_UTILITY: u32 = 0x0101_7d10;
 const BOX_FACTOR: u32 = 0x010d_1020;
-const BOX_LONGEST_AXIS: u32 = 0x00de_9590;
 const BOX_START: u32 = 0x0126_7e30;
 const BUILD_INDICES_FLOAT: u32 = 0x0106_ea1c;
 const CALC_AABB: u32 = 0x00cb_eb70;
@@ -230,19 +229,13 @@ const CHECK_POINT_INSIDE_TRIANGLE: u32 = 0x00de_a6b0;
 const CLIP_SEPARATOR: u32 = 0x0106_3cd8;
 const COLLECTOR_VTABLE_AFTER: u32 = 0x010c_d664;
 const CONTAINER_GET_NUM_CHILD_SHAPES: u32 = 0x00d1_f1e0;
-const CONVEX_HULL_BUILD_INDICES: u32 = 0x00d7_6990;
-const CONVEX_HULL_FETCH_PLANES: u32 = 0x00d7_6250;
-const CONVEX_HULL_GENERATE_GEOMETRY: u32 = 0x00d7_6410;
-const CONVEX_TRANSFORM: u32 = 0x00d5_d7a0;
 const CONVEX_TRANSFORM_VTABLE: u32 = 0x010d_0e5c;
-const CONVEX_VERTICES_FROM_PLANES: u32 = 0x00dd_6270;
 const CORNER_TOLERANCE: u32 = 0x0101_7d00;
 const CUT_PRODUCT_LIMIT: u32 = 0x0101_2060;
 const CYLINDER_UP: u32 = 0x0126_8390;
 const DEGENERACY_TOLERANCE: u32 = 0x011b_2e90;
 const DETERMINANT_LIMIT: u32 = 0x0104_da4c;
 const EASY_ALLOC: u32 = 0x00c8_5690;
-const EASY_FREE: u32 = 0x00c8_56c0;
 const EIGHT: u32 = 0x0102_40b0;
 const ELEMENT: u32 = 0x90;
 const ELEMENT_NEXT: u32 = 0;
@@ -268,7 +261,6 @@ const FOUR_D: u32 = 0x0101_db80;
 const FOUR_PI_D: u32 = 0x010c_bf50;
 const GEOMETRY_SIGN_MASK: u32 = 0x010c_44d0;
 const GEOMETRY_X87_SQRT: u32 = 0x00ec_6040;
-const GET_DETERMINANT: u32 = 0x00cd_51c0;
 const GET_ORIGINAL_VERTICES: u32 = 0x00d5_9200;
 const GRADIENT_EPSILON: u32 = 0x0101_41cc;
 const GROWTH_AS_DOUBLE: u32 = 0x0102_90f0;
@@ -281,12 +273,7 @@ const HALVES: u32 = 0x010c_71d0;
 const HK_MAP_GET_WITH_DEFAULT: u32 = 0x00cb_1930;
 const HK_MAP_INSERT: u32 = 0x00cb_1870;
 const HK_MAP_RESERVE: u32 = 0x00cb_1fe0;
-const HULL_BEST_PLANE: u32 = 0x00d7_6d90;
-const HULL_CENTRE: u32 = 0x00d7_5600;
-const HULL_EXPAND: u32 = 0x00d7_7be0;
 const HULL_POINT_QUERY: u32 = 0x00d7_6100;
-const HULL_ROWS: u32 = 0x00d7_5560;
-const HULL_SURFACE_AREA: u32 = 0x00d7_5390;
 const IDENTITY_QUATERNION: u32 = 0x010c_71b0;
 const IDENTITY_ROWS: [Vec4; 3] = [
     [1.0, 0.0, 0.0, 0.0],
@@ -295,9 +282,7 @@ const IDENTITY_ROWS: [Vec4; 3] = [
 ];
 const INERTIA: u32 = 0x20;
 const INERTIA_HULL_BUILD: u32 = 0x00d7_7200;
-const INERTIA_HULL_VOLUME: u32 = 0x00d7_52e0;
 const INERTIA_IDENTITY_TRANSFORM: ([Vec4; 3], Vec4) = (IDENTITY_ROWS, [0.0; 4]);
-const INERTIA_SET_TRANSFORMED_POS: u32 = TRANSFORM_POINT;
 const INERTIA_THIRD: u32 = 0x0109_9ee0;
 const INVALID_TRIANGLES_TEXT: u32 = 0x010e_b0a4;
 const IS_DEGENERATE: u32 = 0x00ce_b8d0;
@@ -310,7 +295,6 @@ const LINE_SHAPE_VTABLE: u32 = 0x010e_ad94;
 const MARGIN_SEED: u32 = 0x011b_153c;
 const MASS: u32 = 4;
 const MATRIX_ADD: u32 = 0x00cd_5140;
-const MATRIX_SET_INVERSE: u32 = 0x00de_8c50;
 const MATRIX_SET_PRODUCT: u32 = 0x00de_8da0;
 const MATRIX_SCALE: u32 = 0x00cd_4c70;
 const MATRIX_SET_MUL: u32 = 0x00cd_55b0;
@@ -359,7 +343,6 @@ const QUARTER_D: u32 = 0x0102_90b0;
 const QUERY_NEAREST: u32 = 0x00d1_dbb0;
 const QUERY_TREE_COLLISION: u32 = 0x00d1_d5a0;
 const QUERY_TREE_COLLISION_POINTERS: u32 = 0x00d1_d890;
-const RANDOM_VECTOR: u32 = 0x00d5_d660;
 const REFERENCED_OBJECT_ADD: u32 = 0x00c9_0510;
 const REFERENCED_OBJECT_RELEASE: u32 = 0x00c9_05b0;
 const REMOVING_TEXT: u32 = 0x010e_b098;
@@ -398,13 +381,10 @@ const THREE_EIGHTHS_D: u32 = 0x010c_bf68;
 const THREE_FLOAT: u32 = 0x0101_7718;
 const TINY_AREA: u32 = 0x010c_bf78;
 const TOLERANCE: u32 = 0x0101_7d00;
-const TRANSFORM_POINT: u32 = 0x00c7_f640;
 const TREE_BUILD: u32 = 0x00d9_d650;
 const TREE_CONSTRUCTOR: u32 = 0x00d9_c110;
-const TREE_INSERT: u32 = 0x00d9_d110;
 const TREE_VTABLE_AFTER: u32 = 0x010d_40a4;
 const TRIANGLES_INTERSECT: u32 = 0x00de_ab10;
-const TRIANGLES_SUBPART_COPY: u32 = 0x00d4_abf0;
 const TRIANGLE_INDEX: u32 = 0x30;
 const TRIANGLE_LINK_0: u32 = 0x14;
 const TRIANGLE_PART: u32 = 0x34;
@@ -732,7 +712,7 @@ fn convex_child(e: &mut Engine, local: u32, child: u32, out: Ptr) -> Ptr {
             Ptr::new(
                 engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::havok::FAMILY,
-                    CONVEX_TRANSFORM,
+                    0x00d5_d7a0,
                     crate::havok::geometry_vectors::hkp_convex_transform_shape_constructor(
                         e,
                         crate::word_as(out),
@@ -2679,7 +2659,7 @@ pub fn hkp_inertia_tensor_computer_compute_convex_hull_mass_properties(
         e.mem.set_u8(config, 1);
         engine_core::typed_call!(
             crate::havok::FAMILY,
-            INERTIA_HULL_BUILD,
+            0x00d7_7200,
             crate::havok::convex_hulls::build_from_strided_points(
                 e,
                 crate::word_as(hull),
@@ -2723,7 +2703,7 @@ pub fn hkp_inertia_tensor_computer_compute_convex_hull_mass_properties(
             if 0.0 < radius {
                 let area = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::havok::FAMILY,
-                    HULL_SURFACE_AREA,
+                    0x00d7_5390,
                     crate::havok::convex_hulls::get_surface_area(e, crate::word_as(hull))
                 ))
                 .f64();
@@ -2744,7 +2724,7 @@ pub fn hkp_inertia_tensor_computer_compute_convex_hull_mass_properties(
             {
                 engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::havok::FAMILY,
-                    INERTIA_HULL_VOLUME,
+                    0x00d7_52e0,
                     crate::havok::convex_hulls::get_volume(e, crate::word_as(hull))
                 ))
                 .f64()
@@ -2757,7 +2737,7 @@ pub fn hkp_inertia_tensor_computer_compute_convex_hull_mass_properties(
             }
             engine_core::typed_call!(
                 crate::havok::FAMILY,
-                INERTIA_HULL_BUILD,
+                0x00d7_7200,
                 crate::havok::convex_hulls::build_from_strided_points(
                     e,
                     crate::word_as(hull),
@@ -2767,7 +2747,7 @@ pub fn hkp_inertia_tensor_computer_compute_convex_hull_mass_properties(
             );
             engine_core::typed_call!(
                 crate::havok::FAMILY,
-                HULL_EXPAND,
+                0x00d7_7be0,
                 crate::havok::convex_hulls::expand_by_planar_margin(
                     e,
                     crate::word_as(hull),
@@ -2795,14 +2775,14 @@ pub fn hkp_inertia_tensor_computer_compute_convex_hull_mass_properties(
         }
         let centre = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::havok::FAMILY,
-            HULL_CENTRE,
+            0x00d7_5600,
             crate::havok::convex_hulls::mass_block_at_150(e, crate::word_as(hull))
         ))
         .u32();
         inertia_copy_vec(e, centre, out + CENTRE);
         let rows = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::havok::FAMILY,
-            HULL_ROWS,
+            0x00d7_5560,
             crate::havok::convex_hulls::mass_block_at_170(e, crate::word_as(hull))
         ))
         .u32();
@@ -2811,7 +2791,7 @@ pub fn hkp_inertia_tensor_computer_compute_convex_hull_mass_properties(
         }
         let volume = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::havok::FAMILY,
-            INERTIA_HULL_VOLUME,
+            0x00d7_52e0,
             crate::havok::convex_hulls::get_volume(e, crate::word_as(hull))
         ))
         .f64();
@@ -4188,7 +4168,7 @@ pub fn compute_recursive_shape_volume_mass_properties(
                     for row in 0..4 {
                         inertia_copy_vec(e, transform + 0x10 * row, copy + 0x10 * row);
                     }
-                    engine_core::typed_call!(crate::havok::FAMILY, INERTIA_SET_TRANSFORMED_POS, crate::havok::maths::set_transformed_pos(e, crate::word_as(copy + 0x30), crate::word_as(copy), crate::word_as(entry)));
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_f640, crate::havok::maths::set_transformed_pos(e, crate::word_as(copy + 0x30), crate::word_as(copy), crate::word_as(entry)));
                     let radius = e.mem.f32(entry + 0xc);
                     engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_8160, crate::havok::methods::hkp_sphere_shape_construct(e, crate::word_as(sphere), crate::word_as(radius)));
                     typed_call!(crate::havok::FAMILY, 0x00ce_ff00, crate::havok::mesh_geometry::compute_recursive_shape_volume_mass_properties(e,
@@ -4246,8 +4226,14 @@ pub fn hkp_inertia_tensor_computer_compute_shape_volume_mass_properties(
         }
         let scale = to_float(f64::from(mass) / f64::from(e.mem.f32(record + VOLUME)));
         {let parameters=args![Ptr::<()>::new(record), scale]; e.inline_helper().call(0x00ce_bfd0,&parameters);};
-        // 00cf0690 copies the record in place (00cf075c..00cf078f), not through 00cf0820.
-        crate::havok::inertia_vectors::hkpinertiatensorcomputer_initialize_volume(e, Ptr::new(out), Ptr::new(record));
+        // 00cf075c..00cf078f copy the record in place, with no call: the two floats through the
+        // x87 stack, then the four vectors.
+        e.mem.set_f32(out + VOLUME, x87_quiet(e.mem.f32(record + VOLUME)));
+        e.mem.set_f32(out + MASS, x87_quiet(e.mem.f32(record + MASS)));
+        const ROW: u32 = 0x10;
+        for offset in [CENTRE, INERTIA, INERTIA + ROW, INERTIA + 2 * ROW] {
+            inertia_copy_vec(e, record + offset, out + offset);
+        }
     });
 }
 
@@ -4675,7 +4661,7 @@ pub fn add_triangles_subpart(e: &mut Engine, this: Ptr, subpart: u32) {
     let added = typed_call!(crate::havok::FAMILY, 0x00d5_62f0, crate::havok::mesh_geometry::expand_one_triangle_subparts(e, this); inline);
     engine_core::typed_call!(
         crate::havok::FAMILY,
-        TRIANGLES_SUBPART_COPY,
+        0x00d4_abf0,
         crate::havok::inertia_vectors::hkpstorageextendedmeshshape_initialize_offset(
             e,
             crate::word_as(added),
@@ -4891,7 +4877,7 @@ pub fn hk_geometry_utility_create_convex_geometry_ov2(
             if built != -1 {
                 engine_core::typed_call!(
                     crate::havok::FAMILY,
-                    CONVEX_HULL_GENERATE_GEOMETRY,
+                    0x00d7_6410,
                     crate::havok::convex_hulls::generate_geometry(
                         e,
                         crate::word_as(hull),
@@ -4902,7 +4888,7 @@ pub fn hk_geometry_utility_create_convex_geometry_ov2(
                 let value = x87_to_float(float_to_x87(e.mem.f32(BUILD_INDICES_FLOAT)));
                 engine_core::typed_call!(
                     crate::havok::FAMILY,
-                    CONVEX_HULL_BUILD_INDICES,
+                    0x00d7_6990,
                     crate::havok::data_containers::hkgp_convex_hull_build_indices(
                         e,
                         crate::word_as(hull),
@@ -4912,7 +4898,7 @@ pub fn hk_geometry_utility_create_convex_geometry_ov2(
                 ; words hull, value, 0u32);
                 engine_core::typed_call!(
                     crate::havok::FAMILY,
-                    CONVEX_HULL_FETCH_PLANES,
+                    0x00d7_6250,
                     crate::havok::convex_hulls::fetch_planes(
                         e,
                         crate::word_as(hull),
@@ -6071,7 +6057,7 @@ pub fn hk_geometry_utility_create_min_bounding_sphere(
     let allocator = e.mem.u32(router + 0x10);
     engine_core::typed_call!(
         crate::havok::FAMILY,
-        EASY_FREE,
+        0x00c8_56c0,
         crate::havok::world_shapes::hk_memory_router_easy_free(
             e,
             crate::word_as(allocator),
@@ -6094,7 +6080,7 @@ pub fn hk_geometry_utility_create_geometry_from_plane_equations(
         e.mem.set_u32(at + 8, 0x8000_0000);
         engine_core::typed_call!(
             crate::havok::FAMILY,
-            CONVEX_VERTICES_FROM_PLANES,
+            0x00dd_6270,
             crate::havok::allocator_tables::get_convex_vertices_from_plane_equations(
                 e,
                 crate::word_as(planes),
@@ -6213,7 +6199,7 @@ pub fn get_mean_and_covariance(
                     e.mem.set_u32(generator + 4, count as u32);
                     engine_core::typed_call!(
                         crate::havok::FAMILY,
-                        RANDOM_VECTOR,
+                        0x00d5_d660,
                         crate::havok::constraint_context::initialize_two_pow_minus_32(
                             e,
                             crate::word_as(generator),
@@ -7029,7 +7015,7 @@ pub fn sample_surface(e: &mut Engine, this: Ptr, max_depth: i32, scale: f32, out
         let first = e.mem.u32(stack);
         engine_core::typed_call!(
             crate::havok::FAMILY,
-            BOX_LONGEST_AXIS,
+            0x00de_9590,
             crate::havok::vector_geometry::split_longest_axis(e, crate::word_as(first))
         );
         let first = e.mem.u32(stack);
@@ -7293,7 +7279,7 @@ pub fn mesh_fix_bindings(e: &mut Engine, this: Ptr) {
                 .addr();
                 engine_core::typed_call!(
                     crate::havok::FAMILY,
-                    STRING_BUFFER_APPEND_INT,
+                    0x00cc_0280,
                     crate::havok::display_streams::insert_signed_word(
                         e,
                         crate::word_as(stream),
@@ -7741,7 +7727,7 @@ pub fn sample_edges(e: &mut Engine, this: Ptr, params: Ptr, out: Ptr) {
                             store4(e, matrix + 0x20, sub4(towards_across, origin));
                             let at = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                                 crate::havok::FAMILY,
-                                GET_DETERMINANT,
+                                0x00cd_51c0,
                                 crate::havok::vector_geometry::matrix3_get_determinant(
                                     e,
                                     crate::word_as(matrix),
@@ -7939,7 +7925,7 @@ pub fn filter_sample_edges(e: &mut Engine, this: Ptr, size: f32, out: Ptr) {
                         store4(e, matrix + 0x20, sub4(towards_across, origin));
                         let at = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                             crate::havok::FAMILY,
-                            GET_DETERMINANT,
+                            0x00cd_51c0,
                             crate::havok::vector_geometry::matrix3_get_determinant(
                                 e,
                                 crate::word_as(matrix),
@@ -10175,7 +10161,7 @@ pub fn mesh_append_from_geometry(
                 copy_vec(e, vertex + 0x30, ZERO_VECTOR);
                 let data = e.mem.u32(vertex_map);
                 e.mem.set_u32(data + 4 * index, vertex);
-                engine_core::typed_call!(crate::havok::FAMILY, TREE_INSERT, crate::havok::geometry_vectors::hkaabbtree_update_offset_2(e, crate::word_as(tree), crate::word_as(positions), crate::word_as(vertex)));
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00d9_d110, crate::havok::geometry_vectors::hkaabbtree_update_offset_2(e, crate::word_as(tree), crate::word_as(positions), crate::word_as(vertex)));
             }
         }
 
@@ -11054,11 +11040,11 @@ pub fn mesh_fill_holes(e: &mut Engine, this: Ptr, config: Ptr) {
                         e.mem.set_u32(strided + 4, size);
                         e.mem.set_u32(strided + 8, 0x10);
                         e.mem.set_u8(build_config, 1);
-                        engine_core::typed_call!(crate::havok::FAMILY, INERTIA_HULL_BUILD, crate::havok::convex_hulls::build_from_strided_points(e, crate::word_as(hull), crate::word_as(strided), crate::word_as(build_config)));
+                        engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_7200, crate::havok::convex_hulls::build_from_strided_points(e, crate::word_as(hull), crate::word_as(strided), crate::word_as(build_config)));
                         let dimensions = engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_4e10, crate::havok::methods::hkgp_convex_hull_get_dimensions(e, crate::word_as(hull)));
                         let mut filled = false;
                         if dimensions >= 2 {
-                            engine_core::typed_call!(crate::havok::FAMILY, HULL_BEST_PLANE, crate::havok::convex_hulls::get_best_projection_plane(e, crate::word_as(hull), crate::word_as(plane)));
+                            engine_core::typed_call!(crate::havok::FAMILY, 0x00d7_6d90, crate::havok::convex_hulls::get_best_projection_plane(e, crate::word_as(hull), crate::word_as(plane)));
                             let mut iteration = 0i32;
                             while iteration < e.mem.i32(directions + 4).wrapping_add(1) {
                                 filled = fill_ring_attempt(e, this, s, ring, triangle);
@@ -12059,7 +12045,7 @@ pub fn fit_grid(e: &mut Engine, this: Ptr, points: Ptr, matrix: Ptr, flag: u8, s
     });
     engine_core::typed_call!(
         crate::havok::FAMILY,
-        MATRIX_SET_INVERSE,
+        0x00de_8c50,
         crate::havok::geometry_vectors::hk_matrix4_update(
             e,
             crate::word_as(t + 0x660),

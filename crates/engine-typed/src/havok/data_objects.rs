@@ -97,7 +97,6 @@ const COUNTS: u32 = 0x20;
 const DATA_CLASS_GET_NUM_DECLARED_MEMBERS: u32 = 0x00db_a6f0;
 const DATA_OBJECT_TYPE_NAME: u32 = 0x011b_7bfc;
 const DEFAULT_CLASS_HANDLE: u32 = 0x011b_7c00;
-const EASY_FREE: u32 = 0x00c8_56c0;
 const ERROR_REPORTER: u32 = 0x0126_8360;
 const FLOAT_TO_INT: u32 = 0x00cb_fef0;
 const GLYPH_TABLE: u32 = 0x011b_dea0;
@@ -115,7 +114,6 @@ const NODE_NAME: u32 = 0x4c;
 const NODE_SIZE: u32 = 0x58;
 const NOT_OWNED: u32 = 0x8000_0000;
 const ONE_DOUBLE: u32 = 0x0101_2070;
-const OSTREAM_WRITE_INT: u32 = 0x00cc_0280;
 const PLANE_DIRECTIONS: [(u32, [i8; 3]); 13] = [
     (0x000, [1, 0, 0]),
     (0x020, [0, 1, 0]),
@@ -150,7 +148,6 @@ const SCALE_FACTOR: u32 = 0x0106_b9e8;
 const SCALE_INFO_FACTOR: u32 = 0x0108_e058;
 const SCALE_INFO_FLOOR: u32 = 0x0101_2060;
 const SCALE_INFO_NUMERATOR: u32 = 0x010e_a5c8;
-const SIZE_MAP_GET: u32 = 0x00d8_7800;
 const SIZE_MAP_INSERT: u32 = 0x00d8_74d0;
 const SIZE_MAP_ITERATOR: u32 = 0x00d8_7410;
 const SIZE_MAP_NEXT: u32 = 0x00d8_7480;
@@ -163,7 +160,6 @@ const STRING_MAP_GET_ITERATOR: u32 = 0x00d8_7410;
 const STRING_MAP_GET_NEXT: u32 = 0x00d8_7480;
 const STRING_MAP_GET_WITH_DEFAULT: u32 = 0x00d8_7800;
 const STRING_MAP_INSERT: u32 = 0x00d8_74d0;
-const STRING_MAP_REMOVE: u32 = 0x00d8_7820;
 const STR_CASE_CMP: u32 = 0x00cb_0fe0;
 const STR_CMP: u32 = 0x00cb_0fa0;
 const STR_LEN: u32 = 0x00cb_10d0;
@@ -176,7 +172,6 @@ const THOUSANDTH: u32 = 0x0101_6978;
 const TICK_THRESHOLD: u32 = 0x0101_712c;
 const TWO_POW_32: u32 = 0x0109_9378;
 const TWO_POW_32_DOUBLE: u32 = 0x0101_a6b8;
-const TYPE_FROM_MEMBER_TYPE: u32 = 0x00dc_1c50;
 const UID_FROM_CLASS_VERSION_CACHE: u32 = 0x00dc_8d20;
 
 fn mul(a: f32, b: f32) -> f32 {
@@ -973,7 +968,7 @@ fn tracker_report_referenced_object(e: &mut Engine, object: u32, id: u32, line: 
         .addr();
         let stream_now = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::havok::FAMILY,
-            OSTREAM_WRITE_INT,
+            0x00cc_0280,
             crate::havok::display_streams::insert_signed_word(
                 e,
                 crate::word_as(stream_now),
@@ -1814,7 +1809,7 @@ pub fn hk_data_world_dict_wrap_class(
                 );
                 member_type = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::havok::FAMILY,
-                    TYPE_FROM_MEMBER_TYPE,
+                    0x00dc_1c50,
                     crate::havok::object_patches::hk_data_object_util_get_type_from_member_type(
                         e,
                         crate::word_as(raw_type),
@@ -2903,7 +2898,7 @@ pub fn struct_array_implementation_add_member_impl(
     } else {
         engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::havok::FAMILY,
-            STRING_MAP_GET_WITH_DEFAULT,
+            0x00d8_7800,
             crate::havok::data_containers::hk_cached_hash_map_get_with_default(
                 e,
                 crate::word_as(tracker_address),
@@ -3496,7 +3491,7 @@ pub fn object_tracker_untrack_class(e: &mut Engine, this: u32, class: u32) {
     let registered = if name != 0 {
         engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::havok::FAMILY,
-            STRING_MAP_GET_WITH_DEFAULT,
+            0x00d8_7800,
             crate::havok::data_containers::hk_cached_hash_map_get_with_default(
                 e,
                 crate::word_as(this),
@@ -3621,7 +3616,7 @@ pub fn object_tracker_untrack_class(e: &mut Engine, this: u32, class: u32) {
         .u32();
     engine_core::typed_call!(
         crate::havok::FAMILY,
-        STRING_MAP_REMOVE,
+        0x00d8_7820,
         crate::havok::data_containers::hk_cached_hash_map_remove(
             e,
             crate::word_as(handles),
@@ -3631,7 +3626,7 @@ pub fn object_tracker_untrack_class(e: &mut Engine, this: u32, class: u32) {
     e.call(REMOVE_REFERENCE, &args![record]);
     engine_core::typed_call!(
         crate::havok::FAMILY,
-        STRING_MAP_REMOVE,
+        0x00d8_7820,
         crate::havok::data_containers::hk_cached_hash_map_remove(
             e,
             crate::word_as(this),
@@ -6625,7 +6620,7 @@ pub fn hk_monitor_stream_analyzer_write_statistics_details_to_tga(
                 crate::havok::vehicle_meshes::save_to_tga(e, image, stream, width, height)
             );
             let allocator = heap_allocator(e);
-            engine_core::typed_call!(crate::havok::FAMILY, EASY_FREE, crate::havok::world_shapes::hk_memory_router_easy_free(e, crate::word_as(allocator), crate::word_as(image)));
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_56c0, crate::havok::world_shapes::hk_memory_router_easy_free(e, crate::word_as(allocator), crate::word_as(image)));
         }
     });
 }
@@ -7149,7 +7144,7 @@ pub fn hk_build_size_per_name(e: &mut Engine, node: Ptr, map: u32) {
     let name = e.mem.u32(node + NODE_NAME);
     let mut entry = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::havok::FAMILY,
-        SIZE_MAP_GET,
+        0x00d8_7800,
         crate::havok::data_containers::hk_cached_hash_map_get_with_default(
             e,
             crate::word_as(map),

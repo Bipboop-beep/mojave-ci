@@ -8,7 +8,7 @@ use crate::{game_update, scene};
 use engine_core::typed::{leaf, Family, FamilyId, Threads};
 use engine_core::{args, typed_call, AbiFn, Engine, Ptr};
 
-use self::calls::{MODEL_LOADER_QUEUE_TEXTURE, STREAM_ROOT, TASK_PRIORITY};
+use self::calls::STREAM_ROOT;
 use self::layout::{
     SimpleArray, HEAP_CONTEXT_GUARD_SIZE, HEAP_SCOPE_MODE, MODEL_LOADER, SLOT_FORM_NAME, WORD_SIZE,
 };
@@ -134,14 +134,14 @@ fn stream_object(e: &mut Engine, stream: Ptr, index: u32) -> u32 {
 fn queue_texture(e: &mut Engine, task: Ptr, buffer: Ptr) {
     let priority = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::cell_refs::FAMILY,
-        TASK_PRIORITY,
+        0x0043_cc60,
         crate::cell_refs::model_requests::task_priority_byte(e, crate::word_as(task))
     ))
     .u32();
     let loader: u32 = e.global(MODEL_LOADER);
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
-        MODEL_LOADER_QUEUE_TEXTURE,
+        0x0044_36c0,
         crate::cell_refs::model_requests::model_loader_queue_texture(
             e,
             crate::word_as(loader),

@@ -1660,7 +1660,6 @@ fn point_length(e: &mut Engine, point: u32) -> f32 {
 const OBJECT_GROUP_TABLE: u32 = 0x0118_a838;
 const GROUP_LOADED: u32 = 0x0049_4710;
 const MODEL_LOADER: u32 = 0x011c_3b3c;
-const KF_FILE_LIST: u32 = 0x0044_7330;
 const REPARENT_WEAPON: u32 = 0x0092_3960;
 
 // Typed from 00923020
@@ -1720,7 +1719,7 @@ pub fn update_reparent_weapon(e: &mut Engine, this: Ptr, actor: u32) {
                     );
                     let list = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                         crate::cell_refs::FAMILY,
-                        KF_FILE_LIST,
+                        0x0044_7330,
                         crate::cell_refs::model_requests::model_loader_build_kf_file_list(
                             e,
                             crate::word_as(loader),

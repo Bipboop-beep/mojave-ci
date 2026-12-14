@@ -165,8 +165,6 @@ const FLOAT_MAX: u32 = 0x0101_6970;
 const DEBUG_SETTING: u32 = 0x011f_20ec;
 /// `00632ce0` (unnamed): `thiscall`; whether the ray hit.
 const RAY_HIT: u32 = 0x0063_2ce0;
-/// `004b3890` (unnamed, `globalfunc`): `cdecl`, five words; a debug line object.
-const DEBUG_LINE: u32 = 0x004b_3890;
 /// The `Setting` at `0x011f210c` (the line's time) and `TES::AddTempDebugObject`
 /// (`00458e20`, Xbox PDB, `RET 8`) on the object at `0x011dea10`.
 const DEBUG_TIME_SETTING: u32 = 0x011f_210c;
@@ -513,7 +511,7 @@ pub fn ray_test(e: &mut Engine, this: Ptr) -> bool {
                 let words = e.mem.bytes(color, 0x10);
                 let kept = at(0x530);
                 e.mem.write(kept, &words);
-                let line = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, DEBUG_LINE, crate::forms::impact_records::build_segment(e, crate::word_as(position), crate::word_as(kept), crate::word_as(ray_end), crate::word_as(kept), crate::word_as(1u32)); words position, kept, ray_end, kept, 1u32)).u32();
+                let line = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x004b_3890, crate::forms::impact_records::build_segment(e, crate::word_as(position), crate::word_as(kept), crate::word_as(ray_end), crate::word_as(kept), crate::word_as(1u32)); words position, kept, ray_end, kept, 1u32)).u32();
                 let time = typed_call!(
                     crate::game_update::FAMILY,
                     0x0040_3e20,

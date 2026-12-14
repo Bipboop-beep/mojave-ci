@@ -120,7 +120,6 @@ const HALF_FLOAT: u32 = 0x0101_6248;
 const HAVOK_COPY_CINFO: u32 = 0x00ca_3b20;
 const HK_SHAPE_CONSTRUCT: u32 = 0x00d5_69c0;
 const HK_SHAPE_FLOAT: u32 = 0x011b_153c;
-const HK_SHAPE_SET_VECTOR: u32 = 0x00d5_54c0;
 const INDEX_ARRAY_VTABLE: u32 = 0x0109_b2d4;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const LIQUID_POOL_FREE: u32 = 0x00aa_4060;
@@ -128,8 +127,6 @@ const LIST_CLEAR: u32 = 0x00b4_df30;
 const LIST_INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const LIST_INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const LOGGER: u32 = 0x0126_8360;
-const MAP_REMOVE_AT: u32 = 0x00e9_1fd0;
-const MAP_SET_AT: u32 = 0x00b5_7ea0;
 const MATERIAL_PROPERTY_CONSTRUCT: u32 = 0x00a7_5650;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MESH_SHAPE_CONSTRUCT: u32 = 0x00ca_4bc0;
@@ -163,7 +160,6 @@ const RTTI_CONVEX_LIST_OTHER: u32 = 0x0126_8264;
 const RTTI_WRAPPED_KIND: u32 = 0x0126_82e8;
 const RTTI_WRAPPED_KIND_OTHER: u32 = 0x0126_82dc;
 const SET_TRIANGLES: u32 = 0x00a7_b700;
-const SHAPE_CAN_SHARE: u32 = 0x00c8_4ec0;
 const SHAPE_RTTI: u32 = 0x0126_867c;
 const SHAPE_VTABLE: u32 = 0x010c_a744;
 const SPEED_FACTOR_DOUBLE: u32 = 0x0101_a6b0;
@@ -181,8 +177,6 @@ const STRIPS_NAME_PART: u32 = 0x010c_7700;
 const STRIPS_NAME_SUBPARTS: u32 = 0x010c_7708;
 const STRIPS_NI_GET_VIEWER_STRING_MATERIAL: u32 = 0x00a7_d4d0;
 const STRIPS_NI_GET_VIEWER_STRING_NUMBER: u32 = 0x00a7_d510;
-const STRIPS_OPERATOR_DELETE: u32 = 0x00aa_10f0;
-const STRIPS_SHAPE_GET_VIEWER_STRINGS: u32 = 0x00cd_2fd0;
 const STRIPS_SHAPE_LOAD_BINARY: u32 = 0x00c8_4d00;
 const STRIPS_SHAPE_SAVE_BINARY: u32 = 0x00c8_4d50;
 const STRIPS_STRINGS_GROW: u32 = 0x0096_ad30;
@@ -1752,7 +1746,7 @@ pub fn resize_pointer_array(e: &mut Engine, this: Ptr, new_size: u32) {
     }
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
-        STRIPS_OPERATOR_DELETE,
+        0x00aa_10f0,
         crate::dispatch::object_callbacks::release(e, crate::word_as(old))
     );
 }
@@ -2202,7 +2196,7 @@ pub fn release_wrappers(e: &mut Engine, this: Ptr) {
 pub fn bhk_list_shape_can_share(e: &mut Engine, this: Ptr, process_info: u32) -> u8 {
     let mut result = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::havok::FAMILY,
-        SHAPE_CAN_SHARE,
+        0x00c8_4ec0,
         crate::havok::world_shapes::bhk_shape_can_share(
             e,
             crate::word_as(this),
@@ -2417,7 +2411,7 @@ pub fn bhk_list_shape_get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32
     let (word, saved) = enter_scope(e);
     engine_core::typed_call!(
         crate::havok::FAMILY,
-        STRIPS_SHAPE_GET_VIEWER_STRINGS,
+        0x00cd_2fd0,
         crate::havok::constraint_context::bhk_shape_collection_get_viewer_strings(
             e,
             crate::word_as(this),
@@ -2643,7 +2637,7 @@ pub fn bhk_packed_ni_tri_strips_shape_get_viewer_strings(
     let array = strings.addr();
     engine_core::typed_call!(
         crate::havok::FAMILY,
-        STRIPS_SHAPE_GET_VIEWER_STRINGS,
+        0x00cd_2fd0,
         crate::havok::constraint_context::bhk_shape_collection_get_viewer_strings(
             e,
             crate::word_as(this),
@@ -2716,7 +2710,7 @@ pub fn bhk_packed_ni_tri_strips_shape_build_display_geometry(
         let data = e.mem.u32(array.addr() + 4);
         engine_core::typed_call!(
             crate::dispatch::FAMILY,
-            STRIPS_OPERATOR_DELETE,
+            0x00aa_10f0,
             crate::dispatch::object_callbacks::release(e, crate::word_as(data))
         );
     });
@@ -2925,7 +2919,7 @@ pub fn bhk_ni_tri_strips_shape_get_viewer_strings(
     let array = strings.addr();
     engine_core::typed_call!(
         crate::havok::FAMILY,
-        STRIPS_SHAPE_GET_VIEWER_STRINGS,
+        0x00cd_2fd0,
         crate::havok::constraint_context::bhk_shape_collection_get_viewer_strings(
             e,
             crate::word_as(this),
@@ -3026,7 +3020,7 @@ pub fn bhk_ni_tri_strips_shape_save_binary(
     let data = e.mem.u32(local + 4);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
-        STRIPS_OPERATOR_DELETE,
+        0x00aa_10f0,
         crate::dispatch::object_callbacks::release(e, crate::word_as(data))
     );
     e.mem.free(local);
@@ -3212,7 +3206,7 @@ pub fn bhk_liquid_action_destruct(e: &mut Engine, this: Ptr<BhkLiquidAction>) {
                 let key = e.get(this, BhkLiquidAction::pTargetObject);
                 engine_core::typed_call!(
                     crate::dispatch::FAMILY,
-                    MAP_REMOVE_AT,
+                    0x00e9_1fd0,
                     crate::dispatch::object_callbacks::remove_at_get_slot(
                         e,
                         crate::word_as(TARGET_MAP),
@@ -3312,7 +3306,7 @@ pub fn bhk_liquid_action_set_target_object(
             let key = e.get(this, BhkLiquidAction::pTargetObject);
             engine_core::typed_call!(
                 crate::dispatch::FAMILY,
-                MAP_SET_AT,
+                0x00b5_7ea0,
                 crate::dispatch::object_callbacks::set_at_initialize_slot(
                     e,
                     crate::word_as(TARGET_MAP),
@@ -3538,7 +3532,7 @@ pub fn bhk_extended_mesh_shape_init(e: &mut Engine, this: Ptr, cinfo: u32) {
     e.mem.set_u32(shape + 0xe4, scale);
     engine_core::typed_call!(
         crate::havok::FAMILY,
-        HK_SHAPE_SET_VECTOR,
+        0x00d5_54c0,
         crate::havok::collision_agents::initialize_count_2(
             e,
             crate::word_as(shape),
@@ -3900,7 +3894,7 @@ pub fn split_mesh_parts(e: &mut Engine, this: Ptr, source: u32) {
         let index_data = e.mem.u32(indices + 4);
         engine_core::typed_call!(
             crate::dispatch::FAMILY,
-            STRIPS_OPERATOR_DELETE,
+            0x00aa_10f0,
             crate::dispatch::object_callbacks::release(e, crate::word_as(index_data))
         );
     });
@@ -3933,7 +3927,7 @@ pub fn bhk_extended_mesh_shape_get_viewer_strings(e: &mut Engine, this: Ptr, str
     let (word, saved) = enter_scope(e);
     engine_core::typed_call!(
         crate::havok::FAMILY,
-        STRIPS_SHAPE_GET_VIEWER_STRINGS,
+        0x00cd_2fd0,
         crate::havok::constraint_context::bhk_shape_collection_get_viewer_strings(
             e,
             crate::word_as(this),

@@ -1408,7 +1408,6 @@ pub fn process_level_move(e: &mut Engine, this: Ptr) -> bool {
     }
 }
 
-const BLEND: u32 = 0x0064_6660;
 const CONTROLLER_WORLD: u32 = 0x0062_1ad0;
 const OBJECT_WAKE: u32 = 0x00b6_b910;
 const SET_CONTROLLER_POSITION: u32 = 0x0056_20e0;
@@ -1486,7 +1485,7 @@ pub fn place_controller(e: &mut Engine, this: Ptr, shooter: Ptr, value: f32) {
                     )
                 );
                 let fifty = x87_quiet_bits(e.mem.u32(FLOAT_FIFTY));
-                let blended = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, BLEND, crate::forms::impact_records::blend_gravity(e, crate::word_as(x87_quiet(value)), crate::word_as(f32::from_bits(fifty))))).f64();
+                let blended = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x0064_6660, crate::forms::impact_records::blend_gravity(e, crate::word_as(x87_quiet(value)), crate::word_as(f32::from_bits(fifty))))).f64();
                 typed_call!(
                     crate::magic::FAMILY,
                     0x0040_7860,

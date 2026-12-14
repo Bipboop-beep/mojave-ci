@@ -78,8 +78,6 @@ const PATH_STEP_ADD: u32 = 0x006c_f4c0;
 const PATH_DOOR_ADD: u32 = 0x006d_ae00;
 /// `ECX` = point, stack (result, scalar): `*result = this * scalar` (`0045bb20`).
 const POINT3_TIMES_SCALAR: u32 = 0x0045_bb20;
-/// `ECX` = point, stack (result, other): the cross product (`004b3800`).
-const POINT3_CROSS: u32 = 0x004b_3800;
 /// `ECX` = point: normalizes it in place (`004a0c10`).
 const POINT3_NORMALIZE: u32 = 0x004a_0c10;
 /// `ECX` = point, stack (other): `NiPoint3::operator==` (exact `float` comparison, `0043_90c0`).
@@ -1925,7 +1923,7 @@ pub fn fn_006d62e0(e: &mut Engine, request: Ptr, results: Ptr) -> u32 {
                     copy_words(e, at(-0xe4), midpoint, 3);
                     let crossed = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                         crate::forms::FAMILY,
-                        POINT3_CROSS,
+                        0x004b_3800,
                         crate::forms::impact_records::compute_cross_product(
                             e,
                             crate::word_as(at(-0x3c)),

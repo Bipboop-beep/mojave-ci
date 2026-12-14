@@ -20,7 +20,6 @@ const PLAYER: u32 = 0x011d_ea3c;
 /// `004a3f10` (`thiscall(source)`): copies the 16-byte vector at the source to `this`;
 /// `005532a0` (`thiscall`, four floats): fills the vector at `this`, returns `this`.
 const VECTOR_COPY: u32 = 0x004a_3f10;
-const VECTOR_SET: u32 = 0x0055_32a0;
 
 // Typed from 008d1160
 /// A forwarder: it hands `this` to the character controller's destructor body (`00c705c0`).
@@ -111,7 +110,7 @@ fn reset_contact(e: &mut Engine, this: Ptr, entry: u32, vector: u32) {
     e.call(VECTOR_COPY, &args![entry + 0x10, velocity]);
     let set = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::cell_refs::FAMILY,
-        VECTOR_SET,
+        0x0055_32a0,
         crate::cell_refs::cell_state::create_vector(
             e,
             crate::word_as(vector),

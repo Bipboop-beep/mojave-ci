@@ -315,8 +315,6 @@ pub fn process_impacts(e: &mut Engine, this: Ptr) -> bool {
 
 /// `0047c850` (unnamed): `thiscall` on the object at `0x011de45c`; a `bool`.
 const PAUSE_OWNER: u32 = 0x011d_e45c;
-/// `FindFirstCollisionObject` (`004b5260`, Xbox PDB): `cdecl`, one word.
-const FIND_FIRST_COLLISION_OBJECT: u32 = 0x004b_5260;
 /// The point `0x011f426c` (three words) the code copies as a zero point.
 const ZERO_POINT: u32 = 0x011f_426c;
 /// `-1.0` (`float`, `0x01012054`) and `2.0` (`float`, `0x010162c0`).
@@ -388,7 +386,6 @@ const TRANSFORM_FROM: u32 = 0x0063_2b40;
 /// normalizes the vector.
 const VECTOR_NORMALIZE: u32 = 0x0062_aea0;
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
-const DEBUG_LINE: u32 = 0x004b_3890;
 const DEBUG_TIME_SETTING: u32 = 0x011f_210c;
 const TES: u32 = 0x011d_ea10;
 /// `00cbe240` (unnamed, `hkphingeconstraintdata`): `thiscall`, four words (`RET 0x10`).
@@ -1330,7 +1327,7 @@ fn hinge_and_test(
     };
     let hit_collision = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::forms::FAMILY,
-        FIND_FIRST_COLLISION_OBJECT,
+        0x004b_5260,
         crate::forms::impact_records::find_first_collision_object(e, crate::word_as(hit_object))
     ))
     .u32();
@@ -1633,7 +1630,7 @@ fn hinge_and_test(
         .addr();
         let line = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::forms::FAMILY,
-            DEBUG_LINE,
+            0x004b_3890,
             crate::forms::impact_records::build_segment(
                 e,
                 crate::word_as(position),

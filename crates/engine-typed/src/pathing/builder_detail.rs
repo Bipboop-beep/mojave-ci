@@ -42,7 +42,6 @@ const POINT3_SUBTRACT: u32 = 0x0043_9ef0;
 const POINT3_ADD: u32 = 0x0043_9e90;
 const LOCATION_GET_NAVMESH_INFOS: u32 = 0x006d_d5c0;
 const POINT3_TIMES_SCALAR: u32 = 0x0045_bb20;
-const POINT3_UNIT_CROSS: u32 = 0x0053_d1a0;
 const WORD_ELEMENT: u32 = 0x0087_7a30;
 const NAVMESH_FIND_EDGE: u32 = 0x0069_7010;
 const NAVMESH_FIND_PORTAL_TRIANGLES: u32 = 0x0069_7590;
@@ -220,7 +219,7 @@ pub fn direct_line(e: &mut Engine, this: Ptr<PathBuilder>, start: u32, goal: u32
         ) as f32;
         let cross = engine_core::typed_call!(
             crate::cell_refs::FAMILY,
-            POINT3_UNIT_CROSS,
+            0x0053_d1a0,
             crate::cell_refs::world_terrain::ni_point3_unit_cross(
                 e,
                 crate::word_as(f.at(-0x7c)),

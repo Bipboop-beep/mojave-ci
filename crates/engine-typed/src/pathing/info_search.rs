@@ -74,7 +74,6 @@ const ARRAY_RELEASE: u32 = 0x0084_54f0;
 const SCRAP_HEAP_INIT: u32 = 0x00aa_5410;
 const CURRENT_THREAD_HEAP_HOLDER: u32 = 0x0040_1020;
 const GET_THREAD_SCRAP_HEAP: u32 = 0x00aa_42e0;
-const MAP_BUCKET_INDEX: u32 = 0x0099_6840;
 const TASKLET_SLOT: u32 = 0xc;
 const CLAMP: u32 = 0x0053_30e0;
 const DOOR_LOCK_CAN_UNLOCK: u32 = 0x0050_2450;
@@ -206,7 +205,7 @@ pub fn node_for_key(e: &mut Engine, this: Ptr, key: u32, cost: f32, out: Ptr) ->
     let base = this.addr();
     let index = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::ai::FAMILY,
-        MAP_BUCKET_INDEX,
+        0x0099_6840,
         crate::ai::combat_coordination::clear_plan_hash(
             e,
             crate::word_as(base.wrapping_add(NODE_MAP)),

@@ -76,8 +76,6 @@ const STREAM_LOAD: u32 = 0x00c3_a8a0;
 /// `NiAVObject`'s RTTI, an object's collision object and its rigid body.
 const AV_OBJECT_RTTI: u32 = 0x011f_4280;
 const COLLISION_BODY: u32 = 0x006f_a820;
-/// `bhkUtilFunctions::CreateTree(height, radius)`.
-pub(super) const CREATE_TREE_BODY: u32 = 0x00c8_1380;
 
 /// The exe's doubles 0.0, 1.0, 90.0 (degrees), 64.0 and 2.0.
 pub(super) const ZERO: u32 = 0x0101_2060;
@@ -678,7 +676,7 @@ pub fn create_geometry(e: &mut Engine, this: Ptr<BSTreeModel>, form: Ptr) {
                 let radius = x87_store32(x87_div(width, e.global::<f64>(TWO)));
                 let made: u32 = typed_call!(
                     crate::havok::FAMILY,
-                    CREATE_TREE_BODY,
+                    0x00c8_1380,
                     crate::havok::world_queries::bhk_util_functions_create_tree(
                         e,
                         crate::word_as(x87_quiet_bits(height)),

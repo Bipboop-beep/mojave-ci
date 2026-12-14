@@ -22,8 +22,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 const WEAPON_PROJECTILE: u32 = 0x0052_5a90;
 const EXPLOSION_DANGER_REACH: u32 = 0x0064_79a0;
 const ENTRY_CONSTRUCT: u32 = 0x006d_5320;
-const MAKE_LINE: u32 = 0x004b_3890;
-const MAKE_TRI_POINT: u32 = 0x004b_29b0;
 
 /// Exe float/double constants, globals, and `Setting` addresses.
 const FLOAT_512: u32 = 0x0102_31a0;
@@ -887,7 +885,7 @@ pub fn combat_utilities_add_los_debug_geomtry(
 
         let line = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::forms::FAMILY,
-            MAKE_LINE,
+            0x004b_3890,
             crate::forms::impact_records::build_segment(
                 e,
                 crate::word_as(from),
@@ -904,7 +902,7 @@ pub fn combat_utilities_add_los_debug_geomtry(
             let size = f32::from_bits(x87_quiet_bits(e.mem.u32(FLOAT_5)));
             let marker = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::forms::FAMILY,
-                MAKE_TRI_POINT,
+                0x004b_29b0,
                 crate::forms::impact_records::make_tri_point(
                     e,
                     crate::word_as(size),
@@ -927,7 +925,7 @@ pub fn combat_utilities_add_los_debug_geomtry(
 
             let line2 = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::forms::FAMILY,
-                MAKE_LINE,
+                0x004b_3890,
                 crate::forms::impact_records::build_segment(
                     e,
                     crate::word_as(end),

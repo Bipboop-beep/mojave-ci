@@ -93,8 +93,6 @@ const NODE_ARRAY_VTABLE: u32 = 0x0106_b688;
 const SCRAP_HEAP_CONSTRUCT: u32 = 0x00aa_5410;
 /// `00aa42e0(manager)`: the thread's scrap heap.
 const GET_THREAD_SCRAP_HEAP: u32 = 0x00aa_42e0;
-/// `00996840(map, key)`: the node map bucket of a key.
-const NODE_MAP_BUCKET: u32 = 0x0099_6840;
 const RADIUS_SETTING: u32 = 0x011d_6ef0;
 const FIND_PREDICATE: u32 = 0x009a_3830;
 /// `00502450(lock, actor lock data, door, &flag)`: `DoorLock::CanActorUnlockDoorLock`.
@@ -609,7 +607,7 @@ pub fn get_or_create_node(
 ) -> u32 {
     let bucket_index = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::ai::FAMILY,
-        NODE_MAP_BUCKET,
+        0x0099_6840,
         crate::ai::combat_coordination::clear_plan_hash(
             e,
             crate::word_as(this.addr().wrapping_add(0x14)),

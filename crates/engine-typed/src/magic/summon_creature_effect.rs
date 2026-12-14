@@ -90,7 +90,6 @@ const PICK_RESULT: u32 = 0x005c_53f0;
 /// The data handler (`011c3f2c`) and `004698a0` (thiscall, eight words):
 /// places a new reference.
 const DATA_HANDLER: u32 = 0x011c_3f2c;
-const CREATE_REFERENCE: u32 = 0x0046_98a0;
 const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
 const REFERENCE_NAME: u32 = 0x0055_d520;
 const PRINT: u32 = 0x005b_5e40;
@@ -1042,7 +1041,7 @@ pub fn summon_do_summon(e: &mut Engine, this: Ptr, _unused: u32) {
     let handler: u32 = e.global(DATA_HANDLER);
     let reference = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::forms::FAMILY,
-        CREATE_REFERENCE,
+        0x0046_98a0,
         crate::forms::plugin_loading::place_reference_in_world(
             e,
             crate::word_as(handler),

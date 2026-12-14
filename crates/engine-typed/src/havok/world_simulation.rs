@@ -48,8 +48,6 @@ const TOI_SOLVER_SECOND_FACTOR: u32 = 0x0104_f498;
 const CONSTRAINT_QUERY_IN_SET: u32 = 0x00cf_a6e0;
 const CONSTRAINT_RECORD_BYTES: u32 = 0x30;
 const CONTINUOUS_ADD_REFERENCE: u32 = 0x00c9_0510;
-const CONTINUOUS_DISPATCHER_ADD_PAIRS: u32 = 0x00cf_7080;
-const CONTINUOUS_DISPATCHER_REMOVE_PAIRS: u32 = 0x00cf_70f0;
 const CONTINUOUS_ENTITY_BATCH_RECALC_AABB: u32 = 0x00d1_a330;
 const CONTINUOUS_ENTITY_COLLIDABLE: u32 = 0x10;
 const CONTINUOUS_ENTITY_MOTION_STATE: u32 = 0xf0;
@@ -64,9 +62,7 @@ const CONTINUOUS_WORLD_COLLISION_FILTER: u32 = 0x7c;
 const CONTINUOUS_WORLD_COLLISION_INPUT: u32 = 0x78;
 const CONTINUOUS_WORLD_SIMULATION: u32 = 8;
 const DIRTY_ISLAND_LESS: u32 = 0x00cb_3f90;
-const DISPATCHER_ADD_PAIRS: u32 = 0x00cf_7080;
 const DISPATCHER_REMOVE_DUPLICATES: u32 = 0x00cf_7130;
-const DISPATCHER_REMOVE_PAIRS: u32 = 0x00cf_70f0;
 const ENTER_CRITICAL_SECTION: u32 = 0x00fd_f05c;
 const ENTITIES_CHECK: u32 = 0x00d2_8560;
 const ENTITY_ACTIONS: u32 = 0x208;
@@ -161,14 +157,12 @@ const MAP_GET_WITH_DEFAULT: u32 = 0x00cb_1930;
 const MAP_INSERT: u32 = 0x00cb_1870;
 const MAP_RESERVE: u32 = 0x00cb_1fe0;
 const MOTION_BYTES: u32 = 0x120;
-const MOTION_COPY_STATE_AND_VELOCITIES: u32 = 0x00c8_6610;
 const MOTION_COPY_VTABLE: u32 = 0x010c_6c64;
 const MOTION_DEACTIVATION_ARGUMENT: u32 = 0x0126_7e30;
 const MOTION_FIXED: u32 = 5;
 const MOTION_FLOAT_TABLE: u32 = 0x010c_7948;
 const MOTION_GET_MASS: u32 = 0x00c8_6430;
 const MOTION_KEYFRAMED: u32 = 4;
-const MOTION_STATE_ASSIGN: u32 = 0x00c8_6660;
 const NOT_IN_DIRTY_LIST: u16 = 0xffff;
 const ONE_STEP_INTEGRATE: u32 = 0x00d8_8580;
 const OUTPUT_CONTACT_POINT: u32 = 0x3010;
@@ -209,7 +203,6 @@ const SOLVER_INITIALIZE_BUFFER: u32 = 0x00d8_81d0;
 const SOLVER_ACCUMULATORS_FIT: u32 = 0x00d8_8310;
 const SOLVER_CONSTRAINTS_FIT: u32 = 0x00d8_8470;
 const SOLVE_STEP_JACOBIANS: u32 = 0x00d8_aac0;
-const SUB_SOLVE: u32 = 0x00d8_8340;
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
 const TOI_EVENT_SIZE: u32 = 0x70;
 const TOI_QUEUE_FULL_TEXT: u32 = 0x010c_cc70;
@@ -881,7 +874,7 @@ fn update_entity_bp_in_frame(e: &mut Engine, world_addr: u32, entity_addr: u32, 
             let removed_size = e.mem.u32(removed + 4);
             engine_core::typed_call!(
                 crate::havok::FAMILY,
-                DISPATCHER_REMOVE_PAIRS,
+                0x00cf_70f0,
                 crate::havok::inertia_vectors::hkp_typed_broad_phase_dispatcher_remove_pairs(
                     e,
                     crate::word_as(dispatcher),
@@ -894,7 +887,7 @@ fn update_entity_bp_in_frame(e: &mut Engine, world_addr: u32, entity_addr: u32, 
             let added_size = e.mem.u32(added + 4);
             engine_core::typed_call!(
                 crate::havok::FAMILY,
-                DISPATCHER_ADD_PAIRS,
+                0x00cf_7080,
                 crate::havok::inertia_vectors::hkp_typed_broad_phase_dispatcher_add_pairs(
                     e,
                     crate::word_as(dispatcher),
@@ -1102,7 +1095,7 @@ pub fn replace_motion_object(
                 };
                 engine_core::typed_call!(
                     crate::havok::FAMILY,
-                    MOTION_STATE_ASSIGN,
+                    0x00c8_6660,
                     crate::havok::world_shapes::hk_motion_state_assign(
                         e,
                         crate::word_as(new_motion + 0x10),
@@ -1138,7 +1131,7 @@ pub fn replace_motion_object(
                 } else {
                     0
                 };
-                engine_core::typed_call!(crate::havok::FAMILY, MOTION_COPY_STATE_AND_VELOCITIES, crate::havok::world_shapes::hkp_motion_get_motion_state_and_velocities_and_deactivation_type(e, crate::word_as(copy), crate::word_as(new_motion)));
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_6610, crate::havok::world_shapes::hkp_motion_get_motion_state_and_velocities_and_deactivation_type(e, crate::word_as(copy), crate::word_as(new_motion)));
             }
             if old_is_dynamic {
                 let router = engine_core::typed_call!(
@@ -1246,7 +1239,7 @@ pub fn replace_motion_object(
                         crate::word_as(motion)
                     )
                 );
-                engine_core::typed_call!(crate::havok::FAMILY, MOTION_COPY_STATE_AND_VELOCITIES, crate::havok::world_shapes::hkp_motion_get_motion_state_and_velocities_and_deactivation_type(e, crate::word_as(copy), crate::word_as(motion)));
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_6610, crate::havok::world_shapes::hkp_motion_get_motion_state_and_velocities_and_deactivation_type(e, crate::word_as(copy), crate::word_as(motion)));
                 let first_bits = x87_quiet_bits(e.mem.u32(copy + 0xb4));
                 e.mem.set_u32(entity_addr + 0x194, first_bits);
                 let second_bits = x87_quiet_bits(e.mem.u32(copy + 0xb8));
@@ -2183,7 +2176,7 @@ pub fn add_entity_bp(e: &mut Engine, world: Ptr, entity: Ptr) {
             let data = e.mem.u32(array);
             engine_core::typed_call!(
                 crate::havok::FAMILY,
-                DISPATCHER_ADD_PAIRS,
+                0x00cf_7080,
                 crate::havok::inertia_vectors::hkp_typed_broad_phase_dispatcher_add_pairs(
                     e,
                     crate::word_as(dispatcher),
@@ -2217,7 +2210,7 @@ pub fn add_phantom_bp(e: &mut Engine, world: Ptr, phantom: Ptr) {
             let data = e.mem.u32(array);
             engine_core::typed_call!(
                 crate::havok::FAMILY,
-                DISPATCHER_ADD_PAIRS,
+                0x00cf_7080,
                 crate::havok::inertia_vectors::hkp_typed_broad_phase_dispatcher_add_pairs(
                     e,
                     crate::word_as(dispatcher),
@@ -2261,7 +2254,7 @@ pub fn remove_entity_bp(e: &mut Engine, world: Ptr, entity: Ptr) {
             let data = e.mem.u32(array);
             engine_core::typed_call!(
                 crate::havok::FAMILY,
-                DISPATCHER_REMOVE_PAIRS,
+                0x00cf_70f0,
                 crate::havok::inertia_vectors::hkp_typed_broad_phase_dispatcher_remove_pairs(
                     e,
                     crate::word_as(dispatcher),
@@ -2289,7 +2282,7 @@ pub fn remove_phantom_bp(e: &mut Engine, world: Ptr, phantom: Ptr) {
             let data = e.mem.u32(array);
             engine_core::typed_call!(
                 crate::havok::FAMILY,
-                DISPATCHER_REMOVE_PAIRS,
+                0x00cf_70f0,
                 crate::havok::inertia_vectors::hkp_typed_broad_phase_dispatcher_remove_pairs(
                     e,
                     crate::word_as(dispatcher),
@@ -3653,7 +3646,7 @@ pub fn collide_entities_broad_phase_continuous(
             let removed_size = e.mem.u32(removed + 4);
             engine_core::typed_call!(
                 crate::havok::FAMILY,
-                CONTINUOUS_DISPATCHER_REMOVE_PAIRS,
+                0x00cf_70f0,
                 crate::havok::inertia_vectors::hkp_typed_broad_phase_dispatcher_remove_pairs(
                     e,
                     crate::word_as(dispatcher),
@@ -3672,7 +3665,7 @@ pub fn collide_entities_broad_phase_continuous(
                 let added_data = e.mem.u32(added);
                 engine_core::typed_call!(
                     crate::havok::FAMILY,
-                    CONTINUOUS_DISPATCHER_ADD_PAIRS,
+                    0x00cf_7080,
                     crate::havok::inertia_vectors::hkp_typed_broad_phase_dispatcher_add_pairs(
                         e,
                         crate::word_as(dispatcher),
@@ -4774,7 +4767,7 @@ pub fn hk_ls_localized_solve_toi(
                         let constraint_count = e.mem.i32(constraints + 4);
                         typed_call!(crate::havok::FAMILY, 0x00d0_be80, crate::havok::world_simulation::partition_fixed_records(e, records, counter, constraint_count); inline);
                         typed_call!(crate::havok::FAMILY, 0x00d0_c6d0, crate::havok::world_simulation::partition_inactive_records(e, records, counter, flags); inline);
-                        engine_core::typed_call!(crate::havok::FAMILY, SUB_SOLVE, crate::havok::geometry_vectors::sub_solve(e, crate::word_as(solver), crate::word_as(1u32)));
+                        engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_8340, crate::havok::geometry_vectors::sub_solve(e, crate::word_as(solver), crate::word_as(1u32)));
                         if e.mem.u32(constraints + 4) != 0 || e.mem.u32(new_bodies + 4) != 0 {
                             continue 'rounds;
                         }
@@ -4811,7 +4804,7 @@ pub fn hk_ls_localized_solve_toi(
                     }
                 }
 
-                engine_core::typed_call!(crate::havok::FAMILY, SUB_SOLVE, crate::havok::geometry_vectors::sub_solve(e, crate::word_as(solver), crate::word_as(0u32)));
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00d8_8340, crate::havok::geometry_vectors::sub_solve(e, crate::word_as(solver), crate::word_as(0u32)));
                 let left = e.mem.i32(rounds_left).wrapping_sub(1);
                 e.mem.set_i32(rounds_left, left);
                 if left <= 0 {

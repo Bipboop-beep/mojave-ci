@@ -40,15 +40,11 @@ const CATEGORY_MISCREF: u32 = 0x0103_9568;
 const CATEGORY_SKY: u32 = 0x0103_9584;
 const CATEGORY_SYSTEM: u32 = 0x0103_962c;
 const CATEGORY_WATER: u32 = 0x0102_3014;
-const CELL_ADJUST_COORD_FOR_NORTH_ROTATION: u32 = 0x0055_5b10;
-const CELL_GET_INT_SEEN_SECTION: u32 = 0x0055_6ef0;
-const CELL_GET_NORTH_ROTATION: u32 = 0x0055_5ad0;
 const CHECK_QUEST_TARGET_UPDATE: u32 = 0x0095_2c30;
 const CODE_CLEAR_REDEEMED: u32 = 0x00a2_6120;
 const CODE_IS_REDEEMED: u32 = 0x00a2_6020;
 const CODE_SET_REDEEMED: u32 = 0x00a2_6090;
 const CONSOLE_PRINT: u32 = 0x0070_3c00;
-const CONTAINER_ITEM_EXTRA_SET_FLOAT: u32 = 0x0040_eb90;
 const CUSTOM_INI_NAME: u32 = 0x011a_2ff4;
 const D3D_FORMAT_ID: u32 = 0x00e7_bd20;
 const DATA_HANDLER: u32 = 0x011c_3f2c;
@@ -95,14 +91,12 @@ const FLOAT_HALF_PI: u32 = 0x0103_9f00;
 const FLOAT_MINUS_ONE: u32 = 0x0101_2054;
 const CONTAINER_SET_HEALTH: u32 = 0x0048_2090;
 const LOADED_AREA_TEXTURE_BYTES: u32 = 0x004a_8bb0;
-const INVENTORY_FIND_LEVELED_ITEM: u32 = 0x004c_ba70;
 const ACTOR_IS_ITEM_EQUIPPED: u32 = 0x0057_5400;
 const NPC_UPDATE_BIPED: u32 = 0x0060_6540;
 const SKY_ACCELERATE_WEATHER_BLEND: u32 = 0x0063_e860;
 const INTERFACE_SET_TIMED_OBJECT: u32 = 0x0080_0ac0;
 const INTERFACE_SELECT_OBJECT: u32 = 0x0080_0d50;
 const INTERFACE_UPDATE_OBJECT: u32 = 0x0080_0e50;
-const INTERFACE_CLEAR_OBJECT: u32 = 0x0080_0ed0;
 const PLAYER_SET_MODE: u32 = 0x0096_1e30;
 const SCENE_SET_DEBUG_MARKER: u32 = 0x00b5_a8c0;
 const SET_PLAYER_MODE_ENABLED: u32 = 0x00ba_8b60;
@@ -125,8 +119,6 @@ const FORMAT_TEXTURE_LINE: u32 = 0x0103_952c;
 const GET_D3D_FORMAT_STRING: u32 = 0x00e7_a9a0;
 const GET_D3D_TEXTURE: u32 = 0x0059_bb30;
 const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
-const GET_MAP_MARKER_DATA: u32 = 0x0056_9060;
-const GET_WORLD_SPACE: u32 = 0x0057_5d70;
 const MAIN_SINGLETON: u32 = 0x011d_ea0c;
 const TES_SINGLETON: u32 = 0x011d_ea10;
 const INTERFACE_FLOAT_SETTING: u32 = 0x011e_090c;
@@ -152,7 +144,6 @@ const LOD_OBJECTS_OBJECT: u32 = 0x004e_a9c0;
 const LOD_TREES_OBJECT: u32 = 0x004e_a9e0;
 const LOD_WATER_OBJECT: u32 = 0x0043_b230;
 const LOG_STUB: u32 = 0x005b_5e40;
-const MAKE_TRIANGLE: u32 = 0x004b_3570;
 const MARKER_BOTTOM: u32 = 0x0102_295c;
 const MARKER_RIGHT_X: u32 = 0x0101_6248;
 const MARKER_TOP_Y: u32 = 0x0101_6088;
@@ -213,7 +204,6 @@ const NI_TRI_SHAPE_CONSTRUCT: u32 = 0x00a7_4410;
 const NODE_ATTACH_CHILD_SLOT: u32 = 0xdc;
 const NODE_SET_LOCAL_TRANSLATE_XYZ: u32 = 0x004b_c1f0;
 const OBJECT_MARK_SETTING: u32 = 0x011d_e29c;
-const APPLY_SCRIPT_OBJECT_ACTION: u32 = 0x005f_64f0;
 const OBJECT_COLLECT_STRINGS_SLOT: u32 = 0x60;
 const OBJECT_IS_NODE_SLOT: u32 = 0xc;
 const SCRIPT_MARK_OBJECT: u32 = 0x011d_96c0;
@@ -250,14 +240,11 @@ const QUERY_SPRINTF_S: u32 = 0x0040_6d00;
 const QUERY_TEXT_OFF: u32 = 0x0103_d034;
 const QUERY_TEXT_ON: u32 = 0x0103_d038;
 const RADIAL_BLUR_INSTANCE: u32 = 0x011c_ae48;
-const RADIAL_BLUR_TRIGGER: u32 = 0x0052_a440;
 const RADIANS_TO_DEGREES: u32 = 0x0102_f248;
 const RECURSE_REMOVE_FROM_PALETTE: u32 = 0x00a6_e8e0;
 const REFERENCE_LIST_OWNER: u32 = 0x011e_0e80;
-const REFR_GET_INTERIOR: u32 = 0x0057_5d10;
 const REFR_GET_NAME_TEXT: u32 = 0x0055_d520;
 const REFR_GET_TARGET_SLOT: u32 = 0x1d0;
-const REFR_GET_WORLD_SPACE: u32 = 0x0057_5d70;
 const RTTI_ACTOR: u32 = 0x0118_46d4;
 const RTTI_BGS_TALKING_ACTIVATOR: u32 = 0x0118_9e04;
 const RTTI_TES_BOUND_OBJECT: u32 = 0x0118_3108;
@@ -283,7 +270,6 @@ const START_VECTOR: u32 = 0x011f_426c;
 const STRICMP: u32 = 0x0040_4dc0;
 const STRING_COLLECTOR_CLEAR: u32 = 0x005e_03d0;
 const TES_GET_GRID_CELL_SLOT: u32 = 0x0045_7050;
-const TES_NPC_UPDATE_HEAD: u32 = 0x0060_7420;
 const TEXTURE_CLASS: u32 = 0x011f_444c;
 const TEXTURE_SLOTS: u32 = 0x800;
 const TEXTURE_USE_MAP_ADD_NODE: u32 = 0x004a_a3d0;
@@ -358,8 +344,6 @@ const VSLOT_SETTING_24: u32 = 0x24;
 const VSLOT_SET_EXPRESSION: u32 = 0x114;
 const VSLOT_SET_MODIFIERS: u32 = 0xf0;
 const VSLOT_SET_PHONEMES: u32 = 0xec;
-const WEARING_OBJECT: u32 = 0x004b_fda0;
-const WORLD_SPACE_GET_CELL_FROM_CELL_COORD: u32 = 0x0058_75a0;
 const WORLD_SPACE_GET_TERRAIN_MANAGER: u32 = 0x0058_6170;
 const WRITE_PRIVATE_PROFILE_STRING: u32 = 0x00fd_f0bc;
 
@@ -534,7 +518,7 @@ fn local_map_tile(e: &mut Engine, frame: &LocalMapFrame, index: i32) {
     let half_grid = grid >> 1;
     if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::cell_refs::FAMILY,
-        REFR_GET_INTERIOR,
+        0x0057_5d10,
         crate::cell_refs::reference_streams::tes_object_refr_get_interior(
             e,
             crate::word_as(player)
@@ -553,7 +537,7 @@ fn local_map_tile(e: &mut Engine, frame: &LocalMapFrame, index: i32) {
                 let word = e.mem.u32(frame.position + 4 * i);
                 e.mem.set_u32(adjusted + 4 * i, word);
             }
-            engine_core::typed_call!(crate::cell_refs::FAMILY, CELL_ADJUST_COORD_FOR_NORTH_ROTATION, crate::cell_refs::reference_queries::tes_object_cell_adjust_coord_for_north_rotation(e, crate::word_as(cell), crate::word_as(frame.position), crate::word_as(adjusted), crate::word_as(1u32)); words cell, frame.position, adjusted, 1u32);
+            engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0055_5b10, crate::cell_refs::reference_queries::tes_object_cell_adjust_coord_for_north_rotation(e, crate::word_as(cell), crate::word_as(frame.position), crate::word_as(adjusted), crate::word_as(1u32)); words cell, frame.position, adjusted, 1u32);
             let adjusted_x = e.mem.f32(adjusted);
             let base_x = (float_to_int(e, adjusted_x).wrapping_sub(0x800)) >> 12;
             let adjusted_y = e.mem.f32(adjusted + 4);
@@ -570,7 +554,7 @@ fn local_map_tile(e: &mut Engine, frame: &LocalMapFrame, index: i32) {
             store_point_words(e, origin, &start);
             engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
-                CELL_GET_INT_SEEN_SECTION,
+                0x0055_6ef0,
                 crate::cell_refs::reference_streams::tes_object_cell_get_int_seen_section(
                     e,
                     crate::word_as(cell),
@@ -594,7 +578,7 @@ fn local_map_tile(e: &mut Engine, frame: &LocalMapFrame, index: i32) {
     } else {
         let world = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::cell_refs::FAMILY,
-            REFR_GET_WORLD_SPACE,
+            0x0057_5d70,
             crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
                 e,
                 crate::word_as(player)
@@ -618,7 +602,7 @@ fn local_map_tile(e: &mut Engine, frame: &LocalMapFrame, index: i32) {
         if world != 0 {
             cell = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
-                WORLD_SPACE_GET_CELL_FROM_CELL_COORD,
+                0x0058_75a0,
                 crate::cell_refs::world_terrain::get_cell_from_cell_coord(
                     e,
                     crate::word_as(world),
@@ -1359,7 +1343,7 @@ fn rebuild_head(e: &mut Engine, query_reference: u32) {
         let data = e.vcall(query_reference, VSLOT_BASE_DATA, &args![]).u32();
         engine_core::typed_call!(
             crate::forms::FAMILY,
-            TES_NPC_UPDATE_HEAD,
+            0x0060_7420,
             crate::forms::component_queries::tesnpc_invoke_log_message(
                 e,
                 crate::word_as(base_form),
@@ -1624,7 +1608,7 @@ pub fn remove_item(e: &mut Engine, a: ScriptArgs) -> bool {
             let extra = engine_core::typed_call!(crate::scripts::FAMILY, 0x005d_43c0, crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(a.this_obj)));
             let changes = engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_8520, crate::extra_data::access::container_changes(e, crate::word_as(extra)));
             if changes != 0 {
-                item = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, INVENTORY_FIND_LEVELED_ITEM, crate::forms::inventory_stacks::leveled_item_form(e, crate::word_as(changes), crate::word_as(form)))).u32();
+                item = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x004c_ba70, crate::forms::inventory_stacks::leveled_item_form(e, crate::word_as(changes), crate::word_as(form)))).u32();
             }
         }
         if item != 0 {
@@ -1668,9 +1652,9 @@ pub fn remove_item(e: &mut Engine, a: ScriptArgs) -> bool {
             }
             let mut worn = 0u32;
             if e.call(ACTOR_IS_ITEM_EQUIPPED, &args![actor, item]).bool() {
-                let changes = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, GET_INVENTORY_CHANGES, crate::forms::component_queries::inventory_changes_get_inventory_changes(e, crate::word_as(a.this_obj)))).u32();
+                let changes = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x004b_f220, crate::forms::component_queries::inventory_changes_get_inventory_changes(e, crate::word_as(a.this_obj)))).u32();
                 if changes != 0 {
-                    worn = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, WEARING_OBJECT, crate::forms::inventory_stacks::inventory_changes_wearing_object(e, crate::word_as(changes), crate::word_as(item), crate::word_as(0u32)); words changes, item, 0u32)).u32();
+                    worn = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x004b_fda0, crate::forms::inventory_stacks::inventory_changes_wearing_object(e, crate::word_as(changes), crate::word_as(item), crate::word_as(0u32)); words changes, item, 0u32)).u32();
                     if worn != 0 {
                         engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_ab70, crate::extra_data::setters::set_can_not_wear(e, crate::word_as(worn), false); words worn, 0u32);
                     }
@@ -1738,7 +1722,7 @@ pub fn transfer_items(e: &mut Engine, a: ScriptArgs) -> bool {
                 let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, a.this_obj));
                 worn = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::forms::FAMILY,
-                    WEARING_OBJECT,
+                    0x004b_fda0,
                     crate::forms::inventory_stacks::inventory_changes_wearing_object(
                         e,
                         crate::word_as(changes),
@@ -2600,7 +2584,7 @@ pub fn script_toggle_map_markers_function(e: &mut Engine, a: ScriptArgs) -> bool
             );
             let data = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
-                GET_MAP_MARKER_DATA,
+                0x0056_9060,
                 crate::cell_refs::reference_streams::tes_object_refr_get_map_marker_data(
                     e,
                     crate::word_as(marker)
@@ -2809,7 +2793,7 @@ pub fn toggle_seen_data(e: &mut Engine) -> bool {
             });
             let rotation = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
-                CELL_GET_NORTH_ROTATION,
+                0x0055_5ad0,
                 crate::cell_refs::reference_streams::tesobjectcell_query_cell_is_interior(
                     e,
                     crate::word_as(parent_cell)
@@ -2928,7 +2912,7 @@ pub fn script_test_local_map(e: &mut Engine, a: ScriptArgs) -> bool {
     }
     if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::cell_refs::FAMILY,
-        REFR_GET_INTERIOR,
+        0x0057_5d10,
         crate::cell_refs::reference_streams::tes_object_refr_get_interior(
             e,
             crate::word_as(player)
@@ -2946,7 +2930,7 @@ pub fn script_test_local_map(e: &mut Engine, a: ScriptArgs) -> bool {
         );
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
-            CELL_ADJUST_COORD_FOR_NORTH_ROTATION,
+            0x0055_5b10,
             crate::cell_refs::reference_queries::tes_object_cell_adjust_coord_for_north_rotation(
                 e,
                 crate::word_as(cell),
@@ -3022,7 +3006,7 @@ pub fn script_test_local_map(e: &mut Engine, a: ScriptArgs) -> bool {
         .u32();
     let triangle = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::forms::FAMILY,
-        MAKE_TRIANGLE,
+        0x004b_3570,
         crate::forms::impact_records::make_triangle(
             e,
             crate::word_as(top[0]),
@@ -3054,7 +3038,7 @@ pub fn script_test_local_map(e: &mut Engine, a: ScriptArgs) -> bool {
         );
         let north = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::cell_refs::FAMILY,
-            CELL_GET_NORTH_ROTATION,
+            0x0055_5ad0,
             crate::cell_refs::reference_streams::tesobjectcell_query_cell_is_interior(
                 e,
                 crate::word_as(cell)
@@ -3899,7 +3883,7 @@ pub fn clear_interface_object(e: &mut Engine, a: ScriptArgs) -> bool {
         );
         engine_core::typed_call!(
             crate::dispatch::FAMILY,
-            INTERFACE_CLEAR_OBJECT,
+            0x0080_0ed0,
             crate::dispatch::object_callbacks::update_set_pointer(e, crate::word_as(target))
         );
         set_interface_object_word(e, 0);
@@ -4090,7 +4074,7 @@ pub fn script_set_global_radial_blur(e: &mut Engine, a: ScriptArgs) -> bool {
         );
         engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::cell_refs::FAMILY,
-            RADIAL_BLUR_TRIGGER,
+            0x0052_a440,
             crate::cell_refs::reference_queries::rb_trigger(
                 e,
                 crate::word_as(strength),
@@ -4716,7 +4700,7 @@ pub fn script_set_last_ext_door_activated(e: &mut Engine, a: ScriptArgs) -> bool
     if query_reference != 0
         && engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::cell_refs::FAMILY,
-            GET_WORLD_SPACE,
+            0x0057_5d70,
             crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
                 e,
                 crate::word_as(query_reference)
@@ -4727,7 +4711,7 @@ pub fn script_set_last_ext_door_activated(e: &mut Engine, a: ScriptArgs) -> bool
     {
         let world_space = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::cell_refs::FAMILY,
-            GET_WORLD_SPACE,
+            0x0057_5d70,
             crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
                 e,
                 crate::word_as(query_reference)
@@ -4847,7 +4831,7 @@ pub fn script_add_item_to_leveled_list_function(e: &mut Engine, a: ScriptArgs) -
         };
         engine_core::typed_call!(
             crate::forms::FAMILY,
-            CONTAINER_ITEM_EXTRA_SET_FLOAT,
+            0x0040_eb90,
             crate::forms::inventory_updates::container_item_extra_update_float_larger(
                 e,
                 crate::word_as(extra),
@@ -5042,7 +5026,7 @@ pub fn apply_object_action(e: &mut Engine, a: ScriptArgs) -> bool {
     }
     engine_core::typed_call!(
         crate::forms::FAMILY,
-        APPLY_SCRIPT_OBJECT_ACTION,
+        0x005f_64f0,
         crate::forms::actor_forms::test_form_kind(e, crate::word_as(query_object))
     );
     true

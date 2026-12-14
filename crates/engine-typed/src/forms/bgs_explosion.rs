@@ -79,8 +79,6 @@ const GET_IMPACT_DATA_SET: u32 = 0x0051_6bf0;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 /// `TESModel::LoadModelChunk`.
 const MODEL_LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
-/// `ModelLoader::LoadFile`.
-const MODEL_LOADER_LOAD_FILE: u32 = 0x0044_7080;
 /// The impact data set's entry.
 const IMPACT_DATA_SET_GET: u32 = 0x0058_e9d0;
 /// `TESBoundObject::Clone3D`.
@@ -1036,7 +1034,7 @@ pub fn clone3d(e: &mut Engine, this: Ptr, reference: u32, flag: u8) -> u32 {
     let loader = e.global::<u32>(MODEL_LOADER);
     let model = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::cell_refs::FAMILY,
-        MODEL_LOADER_LOAD_FILE,
+        0x0044_7080,
         crate::cell_refs::model_requests::model_loader_load_file(
             e,
             crate::word_as(loader),

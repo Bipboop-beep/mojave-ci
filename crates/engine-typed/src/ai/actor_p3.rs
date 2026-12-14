@@ -1887,8 +1887,6 @@ const PROCESS_SLOT_27C: u32 = 0x27c;
 const PROCESS_SLOT_368: u32 = 0x368;
 const PROCESS_SLOT_3F8: u32 = 0x3f8;
 const PROCESS_SLOT_6DC: u32 = 0x6dc;
-/// `CombatFormulas::GetWeaponConditionJamMult` (cdecl, one word).
-const GET_WEAPON_CONDITION_JAM_MULT: u32 = 0x0064_77b0;
 /// `004dff00` (cdecl, one `float`): a chance roll, true when it succeeds.
 const CHANCE_ROLL: u32 = 0x004d_ff00;
 /// Form test used to choose between name sources (`00474cb0`).
@@ -2109,7 +2107,7 @@ pub fn actor_queue_attack(e: &mut Engine, this: Ptr<Actor>, anim_group: u32) -> 
         if package_allows && !e.vcall(process.addr(), PROCESS_SLOT_6DC, &args![]).bool() {
             let jam_multiplier = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::forms::FAMILY,
-                GET_WEAPON_CONDITION_JAM_MULT,
+                0x0064_77b0,
                 crate::forms::impact_records::combat_formulas_get_weapon_condition_jam_mult(
                     e,
                     crate::word_as(condition)
@@ -2120,7 +2118,7 @@ pub fn actor_queue_attack(e: &mut Engine, this: Ptr<Actor>, anim_group: u32) -> 
             if jam_multiplier > zero {
                 let jam_multiplier = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::forms::FAMILY,
-                    GET_WEAPON_CONDITION_JAM_MULT,
+                    0x0064_77b0,
                     crate::forms::impact_records::combat_formulas_get_weapon_condition_jam_mult(
                         e,
                         crate::word_as(condition)
@@ -4132,7 +4130,7 @@ pub fn actor_start_attack(e: &mut Engine, this: Ptr<Actor>, anim_group: u32) -> 
             if !e.vcall(process.addr(), PROCESS_SLOT_6DC, &args![]).bool() {
                 let jam_multiplier = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::forms::FAMILY,
-                    GET_WEAPON_CONDITION_JAM_MULT,
+                    0x0064_77b0,
                     crate::forms::impact_records::combat_formulas_get_weapon_condition_jam_mult(
                         e,
                         crate::word_as(condition)
@@ -4141,7 +4139,7 @@ pub fn actor_start_attack(e: &mut Engine, this: Ptr<Actor>, anim_group: u32) -> 
                 .f32() as f64;
                 let zero: f64 = e.global(ZERO_DOUBLE);
                 if jam_multiplier > zero {
-                    let jam_multiplier = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, GET_WEAPON_CONDITION_JAM_MULT, crate::forms::impact_records::combat_formulas_get_weapon_condition_jam_mult(e, crate::word_as(condition)))).f32();
+                    let jam_multiplier = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x0064_77b0, crate::forms::impact_records::combat_formulas_get_weapon_condition_jam_mult(e, crate::word_as(condition)))).f32();
                     if e.call(CHANCE_ROLL, &args![jam_multiplier]).bool() {
                         take_special_group = true;
                     }
@@ -7809,15 +7807,6 @@ const PROCESS_SLOT_52C: u32 = 0x52c;
 const PROCESS_SLOT_208: u32 = 0x208;
 /// Process virtual slot `0x2c8` (takes a `float`).
 const PROCESS_SLOT_2C8: u32 = 0x2c8;
-/// `CombatManager::AddGroupMember` (Xbox PDB): thiscall on the manager,
-/// taking the actor and the group.
-const COMBAT_MANAGER_ADD_GROUP_MEMBER: u32 = 0x0099_22b0;
-/// `CombatManager::AddCombatant` (Xbox PDB): the actor, the target, the
-/// value and a flag.
-const COMBAT_MANAGER_ADD_COMBATANT: u32 = 0x0099_2110;
-/// `CombatManager::AddPretendCombatant` (Xbox PDB): the actor and the
-/// pretend target.
-const COMBAT_MANAGER_ADD_PRETEND_COMBATANT: u32 = 0x0099_23d0;
 /// `FaderManager::GetFaderAlpha` (Xbox PDB): thiscall on the manager,
 /// taking a fader number; the result is in ST0.
 const FADER_MANAGER_GET_FADER_ALPHA: u32 = 0x0070_14e0;
@@ -8390,7 +8379,7 @@ pub fn fn_0089fcf0(
         if group != 0 {
             controller = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::ai::FAMILY,
-                COMBAT_MANAGER_ADD_GROUP_MEMBER,
+                0x0099_22b0,
                 crate::ai::combat_decisions::combat_manager_add_group_member(
                     e,
                     crate::word_as(manager),
@@ -8402,7 +8391,7 @@ pub fn fn_0089fcf0(
         } else if !target.is_null() {
             controller = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::ai::FAMILY,
-                COMBAT_MANAGER_ADD_COMBATANT,
+                0x0099_2110,
                 crate::ai::combat_decisions::combat_manager_add_combatant(
                     e,
                     crate::word_as(manager),
@@ -8416,7 +8405,7 @@ pub fn fn_0089fcf0(
         } else if pretend != 0 {
             controller = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::ai::FAMILY,
-                COMBAT_MANAGER_ADD_PRETEND_COMBATANT,
+                0x0099_23d0,
                 crate::ai::combat_decisions::combat_manager_add_pretend_combatant(
                     e,
                     crate::word_as(manager),
@@ -10757,9 +10746,6 @@ const TES_HAVOK_ADD_VELOCITY: u32 = 0x0062_b8d0;
 const TES_HAVOK_SET_VELOCITY: u32 = 0x0062_b930;
 /// The `float` used as the upward component (`0x101712c`).
 const UPWARD_COMPONENT: u32 = 0x0101_712c;
-/// `CombatManager::GetCombatantCount` (Xbox PDB): thiscall on the manager,
-/// taking an actor and a pointer.
-const COMBAT_MANAGER_GET_COMBATANT_COUNT: u32 = 0x0099_31c0;
 /// Integer settings: the combatant count limit and the drop chance.
 const COMBATANT_COUNT_SETTING: u32 = 0x011d_f780;
 const DROP_WEAPON_CHANCE_SETTING: u32 = 0x011d_055c;
@@ -11208,7 +11194,7 @@ fn update_kill_counts(
         let manager = e.global::<u32>(COMBAT_MANAGER);
         let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::ai::FAMILY,
-            COMBAT_MANAGER_GET_COMBATANT_COUNT,
+            0x0099_31c0,
             crate::ai::combat_decisions::combat_manager_get_combatant_count(
                 e,
                 crate::word_as(manager),
@@ -11635,7 +11621,7 @@ fn finish_dying(e: &mut Engine, ebp: u32, this: Ptr<Actor>, attacker: Ptr<Actor>
         let manager = e.global::<u32>(COMBAT_MANAGER);
         let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::ai::FAMILY,
-            COMBAT_MANAGER_GET_COMBATANT_COUNT,
+            0x0099_31c0,
             crate::ai::combat_decisions::combat_manager_get_combatant_count(
                 e,
                 crate::word_as(manager),
@@ -12111,9 +12097,6 @@ const ACQUIRE_OBJECT_SLOT_128: u32 = 0x128;
 const ACQUIRE_OBJECT_SLOT_5C4: u32 = 0x5c4;
 /// Acquire object slot `0x1c8` (takes `0` from `StopCombat`).
 const ACQUIRE_OBJECT_SLOT_1C8: u32 = 0x1c8;
-/// `CombatController::StopCombat` (Xbox PDB): thiscall on the controller,
-/// taking the target; returns a byte.
-const COMBAT_CONTROLLER_STOP_COMBAT: u32 = 0x0097_f4d0;
 /// `Script::SetActionFlag` (Xbox PDB), cdecl: the actor, its extra data list
 /// and the flag.
 const SCRIPT_SET_ACTION_FLAG: u32 = 0x005a_c750;
@@ -12501,7 +12484,7 @@ pub fn actor_stop_combat(e: &mut Engine, this: Ptr<Actor>, other: Ptr<Actor>) {
             .u32();
         let stopped = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::ai::FAMILY,
-            COMBAT_CONTROLLER_STOP_COMBAT,
+            0x0097_f4d0,
             crate::ai::combat_decisions::combat_controller_stop_combat(
                 e,
                 crate::word_as(controller),

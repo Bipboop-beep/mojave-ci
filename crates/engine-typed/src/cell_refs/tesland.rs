@@ -142,7 +142,6 @@ const TEXTURING_PROPERTY_CONSTRUCT: u32 = 0x00a6_aa40;
 const PROPERTY_SET_MODE: u32 = 0x0043_9360;
 const FORM_SET_FORM_TYPE: u32 = 0x004f_15a0;
 const CELL_QUADRANT_TEST: u32 = 0x0054_4590;
-const WORLD_SPACE_FIND_LAND_DATA: u32 = 0x0058_5ee0;
 const SWAP_WORD: u32 = 0x0050_3210;
 const OWNER_CAN_LOCK_SLOT: u32 = 0x8c;
 const GEOMETRY_DATA_BEGIN: u32 = 0x00a6_7360;
@@ -196,8 +195,6 @@ const CELL_SLOT_REFERENCE_CHECK: u32 = 0x3c;
 const CELL_SLOT_SAVE_CHECK: u32 = 0x110;
 const CHILD_CELL_PARENT_SLOT: u32 = 0;
 const CELL_SLOT_MARK: u32 = 0xc8;
-
-const LAND_LAYER_OPACITY: u32 = 0x0053_a830;
 
 // ---- Layout constants ------------------------------------------------------
 
@@ -2228,7 +2225,7 @@ pub fn tes_object_land_load_vertices_into_arrays(e: &mut Engine, this: u32) -> b
             let x = typed_call!(FAMILY, 0x0053_3fd0, fn_00533fd0(e, this));
             let found = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
-                WORLD_SPACE_FIND_LAND_DATA,
+                0x0058_5ee0,
                 crate::cell_refs::world_terrain::find_land_data_in_file(
                     e,
                     crate::word_as(world_space),
@@ -3644,7 +3641,7 @@ fn save_textures(e: &mut Engine, this: u32) {
                 if data_slot(e, this, LoadedLandData::ppPercentArrays.off, quadrant) != 0 {
                     let opacity = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                         crate::cell_refs::FAMILY,
-                        LAND_LAYER_OPACITY,
+                        0x0053_a830,
                         crate::cell_refs::world_terrain::layer_opacity(
                             e,
                             crate::word_as(this),

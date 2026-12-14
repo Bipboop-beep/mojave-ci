@@ -16,9 +16,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 const THUNK_SLOT_94: u32 = 0x00c8_9720;
 /// `004a3f10` (thiscall, one word; unnamed).
 const SET_VALUE: u32 = 0x004a_3f10;
-/// `005532a0` (thiscall on a stack block, four `float`s; returns a pointer; unnamed,
-/// `tesobjectcell`).
-const VECTOR: u32 = 0x0055_32a0;
 /// The player pointer (`011dea3c`).
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
 
@@ -75,7 +72,7 @@ fn store_velocity_and_unit_w(e: &mut Engine, this: Ptr, entry: u32, block: u32) 
     e.call(SET_VALUE, &args![entry.wrapping_add(0x10), velocity]);
     let vector = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::cell_refs::FAMILY,
-        VECTOR,
+        0x0055_32a0,
         crate::cell_refs::cell_state::create_vector(
             e,
             crate::word_as(block),

@@ -44,10 +44,10 @@ use super::menu_manager_p2::{
     child_by_name, first_node, fn_007242c0, mark_tile, set_flag, simple_array_destruct,
     static_trait, tile_float, tile_set_float, tile_set_int, trait_by_name, ACTION_COPY,
     ADD_USER_TRAIT, CONTAINER, EDGE_TEXTS, FIRST_ITEM, FREE, HIGHLIGHTED, HIGHLIGHT_BOX_TEXT,
-    HIGHLIGHT_Y_TEXT, INIT_TILE_POSITION, ITEM_DATA, ITEM_DELETE, ITEM_FILTERED, NEXT_INDEX,
-    NUMBER_OF_ITEMS_TEXT, NUM_FILTERED_TEXT, ROUND_FLOAT, SCROLL_BAR, SCROLL_DELTA_TEXT,
-    SECOND_NODE, SELECTED_HEIGHT_TEXT, TEMPLATE_NAME, TILE_BYTE_35, TOP_TEXT, TOTAL_HEIGHT,
-    TRAIT_HEIGHT, TRAIT_INDEX, TRAIT_Y, VALUE_ADD_ACTION, VALUE_CALCULATE,
+    HIGHLIGHT_Y_TEXT, ITEM_DATA, ITEM_DELETE, ITEM_FILTERED, NEXT_INDEX, NUMBER_OF_ITEMS_TEXT,
+    NUM_FILTERED_TEXT, ROUND_FLOAT, SCROLL_BAR, SCROLL_DELTA_TEXT, SECOND_NODE,
+    SELECTED_HEIGHT_TEXT, TEMPLATE_NAME, TILE_BYTE_35, TOP_TEXT, TOTAL_HEIGHT, TRAIT_HEIGHT,
+    TRAIT_INDEX, TRAIT_Y, VALUE_ADD_ACTION, VALUE_CALCULATE,
 };
 use crate::dispatch;
 use crate::scene;
@@ -276,7 +276,7 @@ pub fn list_box_add_item(
         if flag(e, this, 0) {
             engine_core::typed_call!(
                 crate::interface::FAMILY,
-                INIT_TILE_POSITION,
+                0x0072_69d0,
                 crate::interface::menu_selection::list_box_init_tile_position(
                     e,
                     crate::word_as(this),
@@ -386,7 +386,7 @@ pub fn list_box_synchronize(e: &mut Engine, this: Ptr) {
             let tile = e.mem.u32(e.mem.u32(node));
             engine_core::typed_call!(
                 crate::interface::FAMILY,
-                INIT_TILE_POSITION,
+                0x0072_69d0,
                 crate::interface::menu_selection::list_box_init_tile_position(
                     e,
                     crate::word_as(this),

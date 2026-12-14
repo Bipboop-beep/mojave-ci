@@ -362,7 +362,6 @@ const BOOK_GEOMETRY: u32 = 0x5c;
 const BOOK_GET_CONTROLLER: u32 = 0x00a5_c570;
 const BOOK_GET_MENU_BY_CLASS: u32 = 0x00a0_9030;
 const BOOK_MENU_START_FADE_OUT: u32 = 0x00a1_d910;
-const BOOK_MODEL_LOADER_LOAD_FILE: u32 = 0x0044_7080;
 const BOOK_MODEL_PATH: u32 = 0x0107_689c;
 const BOOK_PICK_OBJECTS: u32 = 0x00e9_8e20;
 const BOOK_PLAYER: u32 = 0x011d_ea3c;
@@ -482,7 +481,6 @@ const FRENCH_TEXT: u32 = 0x0101_fd00;
 const FRUSTUM_SCALE: u32 = 0x0101_6264;
 const GET_CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef20;
 const GET_CONTROLLER: u32 = 0x00a5_c570;
-const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 const GET_PAIN_CAUSED_BY_WOUND: u32 = 0x0064_8e30;
 const GET_PICK_UP_SOUND_NAME: u32 = 0x008a_dcf0;
 const GET_SCREEN_HEIGHT: u32 = 0x0071_5da0;
@@ -490,10 +488,8 @@ const GET_SCREEN_WIDTH: u32 = 0x0071_5d40;
 const GET_SOUND_HANDLE_BY_NAME_ON_AUDIO: u32 = 0x00ad_7550;
 const GET_SURGERY_AUTO_ATTEMPT_PERCENTAGES: u32 = 0x0064_8fa0;
 
-const GET_WORN_ITEM: u32 = 0x004c_8c10;
 const GOOD_DECAL_NAME: u32 = 0x0107_77e0;
 const HALF: u32 = 0x0101_6248;
-const HEAD_BUILD: u32 = 0x0060_7420;
 const HEALTH_FORMAT: u32 = 0x0107_14ec;
 const HUNDRED: u32 = 0x0101_6410;
 const HUNDRED_DOUBLE: u32 = 0x0101_7a40;
@@ -583,14 +579,11 @@ const PICK_OBJECTS: u32 = 0x00e9_8e20;
 const PLATFORM_FORMAT: u32 = 0x0107_6c94;
 const PLAYER: u32 = 0x011d_ea3c;
 const PLAYER_CHARACTER: u32 = 0x011d_ea3c;
-const PLAYER_BASE_WEIGHT: u32 = 0x0060_4250;
-const POINT2_ADD: u32 = 0x004e_88d0;
 const POINT2_SCALED: u32 = 0x0053_2fd0;
 const POINT2_SCALE: u32 = 0x004a_4f40;
 const POINTER: u32 = 0x011d_aa9c;
 const POINTER_X: u32 = 0x0076_97f0;
 const POINT_DIFFERENCE: u32 = 0x004e_8880;
-const POINT_NORMALIZE: u32 = 0x004e_7560;
 const POP_CULL_MODE: u32 = 0x00c4_f2d0;
 const PREPARE_OBJECT: u32 = 0x00b5_7e30;
 const PUSH_CULL_MODE: u32 = 0x00c4_f270;
@@ -617,12 +610,10 @@ const ROTATE_RATE_DOUBLE: u32 = 0x0107_5af0;
 const ROTATE_WIDTH: u32 = 0x011d_a738;
 const ROTATE_WIDTH_GUARD: u32 = 0x011d_a73c;
 const ROTATION: u32 = 0x004a_0c90;
-const ROUND_TO_STEP: u32 = 0x004b_d510;
 const CONTROLLER_SOURCE_RTTI: u32 = 0x011f_36bc;
 const SAVED_PLAYER_FLAG: u32 = 0x011d_a688;
 const SAVED_WORN_ITEMS: u32 = 0x011d_a638;
 const SCREEN_TOLERANCE: u32 = 0x0107_18c0;
-const SEQUENCE: u32 = 0x0049_3770;
 const SEQUENCE_BY_NAME: u32 = 0x0047_a520;
 const SEQUENCE_LOOKUP: u32 = 0x0047_a520;
 const SEQUENCE_UPDATE: u32 = 0x00a3_4ba0;
@@ -3465,7 +3456,7 @@ pub fn race_sex_menu_create(e: &mut Engine, mode: u32) -> u32 {
     engine_core::typed_call!(crate::ai::FAMILY, 0x008a_6840, crate::ai::actor_packages::set_weapon_out(e, crate::word_as(player), 0u8); words player, 0u32);
     let changes = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::forms::FAMILY,
-        GET_INVENTORY_CHANGES,
+        0x004b_f220,
         crate::forms::component_queries::inventory_changes_get_inventory_changes(
             e,
             crate::word_as(player)
@@ -3476,7 +3467,7 @@ pub fn race_sex_menu_create(e: &mut Engine, mode: u32) -> u32 {
         if matches!(slot, 0 | 1 | 5 | 7 | 8 | 9 | 10 | 11 | 14 | 15) {
             let worn = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::forms::FAMILY,
-                GET_WORN_ITEM,
+                0x004c_8c10,
                 crate::forms::inventory_stacks::worn_item_at_slot(
                     e,
                     crate::word_as(changes),
@@ -3724,7 +3715,7 @@ pub fn race_sex_menu_do_still_down(e: &mut Engine, this: Ptr<RaceSexMenu>, butto
             let target = narrow(x87_add(start as f64, product));
             let rounded = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::forms::FAMILY,
-                ROUND_TO_STEP,
+                0x004b_d510,
                 crate::forms::inventory_stacks::round_to_multiple(
                     e,
                     crate::word_as(target),
@@ -4700,7 +4691,7 @@ pub fn race_sex_menu_rotate_player(
                         )
                     )
                 } else {
-                    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, PLAYER_BASE_WEIGHT, crate::forms::entry_conditions::tesnpc_get_weight(e, crate::word_as(player_base)))).f32()
+                    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x0060_4250, crate::forms::entry_conditions::tesnpc_get_weight(e, crate::word_as(player_base)))).f32()
                 };
                 e.call(MATRIX_SET_ELEMENT, &args![scale, row, row, value]);
             }
@@ -4836,7 +4827,7 @@ pub fn update_head(
             };
             let biped = engine_core::typed_call!(crate::ai::FAMILY, 0x0095_0b00, crate::ai::methods::player_character_get_biped(e, crate::word_as(player), 0u8); words player, 0u32);
             let player_base = e.mem.u32(base + 0xd8);
-            engine_core::typed_call!(crate::forms::FAMILY, HEAD_BUILD, crate::forms::component_queries::tesnpc_invoke_log_message(e, crate::word_as(player_base), crate::word_as(player), crate::word_as(biped), crate::word_as(first), crate::word_as(second)));
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0060_7420, crate::forms::component_queries::tesnpc_invoke_log_message(e, crate::word_as(player_base), crate::word_as(player), crate::word_as(biped), crate::word_as(first), crate::word_as(second)));
         } else {
             let coords = frame.addr() + 0x60;
             let applied = frame.addr() + 0xe0;
@@ -6694,7 +6685,7 @@ pub fn special_book_menu_init_book(e: &mut Engine, this: Ptr) {
     let loader: u32 = e.global(MODEL_LOADER);
     let model = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::cell_refs::FAMILY,
-        BOOK_MODEL_LOADER_LOAD_FILE,
+        0x0044_7080,
         crate::cell_refs::model_requests::model_loader_load_file(
             e,
             crate::word_as(loader),
@@ -7617,7 +7608,7 @@ pub fn surgery_menu_burn_flesh(e: &mut Engine, this: Ptr) {
     let movement = x87_quiet_bits(e.mem.u32(base + 0x84));
     engine_core::typed_call!(
         crate::forms::FAMILY,
-        PAIN_CHANGE_PER_SECOND,
+        0x0064_8e10,
         crate::forms::entry_conditions::game_play_formulas_pain_change_per_second(
             e,
             crate::word_as(movement)
@@ -8007,7 +7998,7 @@ pub fn surgery_menu_update_tool_location(e: &mut Engine, this: Ptr, burning: boo
 
             e.mem.set_u32(base + 0x7c, q(resist_x));
             e.mem.set_u32(base + 0x80, q(resist_y));
-            engine_core::typed_call!(crate::cell_refs::FAMILY, POINT2_ADD, crate::cell_refs::reference_updates::teswater_get_offset_3(e, crate::word_as(base + 0x74), crate::word_as(base + 0x7c)));
+            engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004e_88d0, crate::cell_refs::reference_updates::teswater_get_offset_3(e, crate::word_as(base + 0x74), crate::word_as(base + 0x7c)));
             let holder = e.global::<u32>(INPUT_HOLDER);
             let device = engine_core::typed_call!(crate::game_update::FAMILY, 0x0087_7720, crate::game_update::readers::controls(e, crate::word_as(holder)));
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, point));
@@ -8028,7 +8019,7 @@ pub fn surgery_menu_update_tool_location(e: &mut Engine, this: Ptr, burning: boo
                         &args![point, local(0x70), x87_store32(scale)],
                     )
                     .u32();
-                engine_core::typed_call!(crate::cell_refs::FAMILY, POINT2_ADD, crate::cell_refs::reference_updates::teswater_get_offset_3(e, crate::word_as(base + 0x74), crate::word_as(scaled)));
+                engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004e_88d0, crate::cell_refs::reference_updates::teswater_get_offset_3(e, crate::word_as(base + 0x74), crate::word_as(scaled)));
             } else {
                 let x = e.call(MOUSE_AXIS, &args![device, 1u32]).i32();
                 e.mem.set_u32(point, x87_store32(f64::from(x)));
@@ -8040,7 +8031,7 @@ pub fn surgery_menu_update_tool_location(e: &mut Engine, this: Ptr, burning: boo
                         &args![local(0x78), q(e.mem.u32(pull)), point],
                     )
                     .u32();
-                engine_core::typed_call!(crate::cell_refs::FAMILY, POINT2_ADD, crate::cell_refs::reference_updates::teswater_get_offset_3(e, crate::word_as(base + 0x74), crate::word_as(scaled)));
+                engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004e_88d0, crate::cell_refs::reference_updates::teswater_get_offset_3(e, crate::word_as(base + 0x74), crate::word_as(scaled)));
             }
             let product = x87_mul(x87_load32(e.mem.u32(magnitude)), x87_m32(e.mem.u32(pull)));
             let length = engine_core::typed_call!(crate::pathing::FAMILY, 0x0058_9850, crate::pathing::point::length_2d(e, crate::word_as(point)); registers point).f64();
@@ -8149,7 +8140,7 @@ pub fn surgery_menu_place_tool_in_window(e: &mut Engine, this: Ptr, x: i32, y: i
         let distance = engine_core::typed_call!(crate::pathing::FAMILY, 0x0058_9850, crate::pathing::point::length_2d(e, crate::word_as(offset)); registers offset).f64();
 
         if f64::from(radius) < distance {
-            engine_core::typed_call!(crate::cell_refs::FAMILY, POINT_NORMALIZE, crate::cell_refs::reference_updates::teswater_unitize(e, crate::word_as(offset)));
+            engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004e_7560, crate::cell_refs::reference_updates::teswater_unitize(e, crate::word_as(offset)));
             let scale = x87_store32(f64::from(radius));
             engine_core::typed_call!(crate::pathing::FAMILY, 0x006a_d180, crate::pathing::navsearch::scale_point_2d(e, crate::word_as(offset), crate::word_as(scale)));
         }
@@ -8642,7 +8633,7 @@ pub fn surgery_menu_get_limb_percent_from_sequences(e: &mut Engine, this: Ptr) -
         let sequence = e.mem.u32(item);
         let value = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::forms::FAMILY,
-            SEQUENCE,
+            0x0049_3770,
             crate::forms::inventory_updates::query_first_value(e, crate::word_as(sequence))
         ))
         .f64();

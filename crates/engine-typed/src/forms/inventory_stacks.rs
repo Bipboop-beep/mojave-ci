@@ -18,17 +18,14 @@ crate::image! {
         0x10 count_dirty: bool,
     }
 }
-const ADD_FORM_TO_DATA_HANDLER: u32 = 0x0046_03b0;
 const BIPED_FILLS_SLOT: u32 = 0x0048_0af0;
 const BUFFER_WORD_20_SET: u32 = 0x0050_f9c0;
 const BUFFER_WORD_24_SET: u32 = 0x0070_37c0;
 const CALC_ARMOR_RATING: u32 = 0x0064_6360;
-const CONTAINER_ADD_TO_CHANGES: u32 = 0x0048_2770;
 const CONTAINER_HAS_FORM: u32 = 0x0048_1eb0;
 const CONTAINER_OBJECT_ATTACH_EXTRA: u32 = 0x0040_ea20;
 const CONTAINER_OBJECT_LIST: u32 = 0x0071_7e50;
 const CONTAINER_SCALE_COUNTS: u32 = 0x0048_2090;
-const CREATE_FORM_OF_TYPE: u32 = 0x0046_5110;
 const DEFAULT_ROTATION: u32 = 0x011f_426c;
 const DROP_OFFSET_Y: u32 = 0x0101_b268;
 const DROP_OFFSET_Z: u32 = 0x0101_8f5c;
@@ -50,7 +47,6 @@ const GET_FORM_AS_HEALTH_FORM: u32 = 0x0048_72e0;
 const HALF_DOUBLE: u32 = 0x0101_1588;
 const ICON_DIRECTORY: u32 = 0x0102_07c0;
 const INVENTORY_CHANGES_GET_OBJECT_IN_LIST: u32 = 0x004b_fba0;
-const INVENTORY_REMOVE_ITEM: u32 = 0x004c_0cf0;
 const LIST_ADD: u32 = 0x005a_e3d0;
 const LIST_ADD_TAIL: u32 = 0x0090_5820;
 const LIST_COUNT_NONNULL: u32 = 0x005a_e380;
@@ -64,9 +60,7 @@ const MINUS_ONE_FLOAT: u32 = 0x0101_2054;
 const NI_MAP_BASE_VTABLE: u32 = 0x0102_0944;
 const ONE_DOUBLE: u32 = 0x0101_2070;
 const PICK_UP_SOUND_NAME: u32 = 0x008a_dcf0;
-const PLACE_OBJECT: u32 = 0x0046_98a0;
 const PLAYER_GLOBAL: u32 = 0x011d_ea3c;
-const ROUND_ARMOR_RESULT: u32 = 0x0047_6b20;
 const SAVE_LOAD_GAME_GLOBAL: u32 = 0x011d_e45c;
 const SAVE_LOAD_LOG: u32 = 0x005b_5e40;
 const SAVE_SIZE_LOG_OBJECT: u32 = 0x011d_e4e8;
@@ -207,7 +201,7 @@ fn clone_form_without_script(e: &mut Engine, form: u32) -> u32 {
     let kind = super::record_streams::component_form_type_of(e, form);
     let cloned = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::forms::FAMILY,
-        CREATE_FORM_OF_TYPE,
+        0x0046_5110,
         crate::forms::plugin_loading::create_form_of_type(e, crate::word_as(kind))
     ; words kind))
     .u32();
@@ -220,7 +214,7 @@ fn clone_form_without_script(e: &mut Engine, form: u32) -> u32 {
     let manager = e.global::<u32>(GAME_DATA_MANAGER_GLOBAL);
     engine_core::typed_call!(
         crate::forms::FAMILY,
-        ADD_FORM_TO_DATA_HANDLER,
+        0x0046_03b0,
         crate::forms::plugin_loading::add_form_to_data_handler(
             e,
             crate::word_as(manager),
@@ -1251,7 +1245,7 @@ pub fn armor_rating(e: &mut Engine, this: Ptr<ItemChange>, _unused_1: u32) -> f3
     }
     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::forms::FAMILY,
-        ROUND_ARMOR_RESULT,
+        0x0047_6b20,
         crate::forms::impact_records::round_health_up(e, crate::word_as(result))
     ))
     .f32()
@@ -1290,7 +1284,7 @@ pub fn damage_threshold(e: &mut Engine, this: Ptr<ItemChange>, _unused_1: u32) -
     }
     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::forms::FAMILY,
-        ROUND_ARMOR_RESULT,
+        0x0047_6b20,
         crate::forms::impact_records::round_health_up(e, crate::word_as(result))
     ))
     .f32()
@@ -1960,7 +1954,7 @@ pub fn inventory_changes_remove_all_objects_worn(
             if reference != 0 {
                 engine_core::typed_call!(crate::magic::FAMILY, 0x0082_48e0, crate::magic::magic_target::dispel_source(e, crate::word_as(reference + 0x94), crate::word_as(form), true); words reference + 0x94, form, 1u32);
             }
-            engine_core::typed_call!(crate::forms::FAMILY, INVENTORY_REMOVE_ITEM, crate::forms::actor_inventory::unequip_item(e, crate::word_as(this), crate::word_as(removed), crate::word_as(form), crate::word_as(count), crate::word_as(reference), crate::word_as(worn_extra), crate::word_as(0u32), crate::word_as(1u32), crate::word_as(entry), crate::word_as(0u32)); words this, removed, form, count, reference, worn_extra, 0u32, 1u32, entry, 0u32);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x004c_0cf0, crate::forms::actor_inventory::unequip_item(e, crate::word_as(this), crate::word_as(removed), crate::word_as(form), crate::word_as(count), crate::word_as(reference), crate::word_as(worn_extra), crate::word_as(0u32), crate::word_as(1u32), crate::word_as(entry), crate::word_as(0u32)); words this, removed, form, count, reference, worn_extra, 0u32, 1u32, entry, 0u32);
             if e.mem.u8(removed.addr()) != 0 {
                 cursor = e.get(this, InventoryChanges::changes).addr();
             } else {
@@ -2089,7 +2083,7 @@ pub fn inventory_changes_drop_item_into_world(
         let placed_in = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_5d70, crate::cell_refs::reference_streams::tes_object_refr_get_world_space(e, crate::word_as(actor)));
         let cell = engine_core::typed_call!(crate::ai_queries::FAMILY, 0x008d_6f30, crate::ai_queries::queries::word_at_40(e, crate::word_as(actor)));
         let manager = e.global::<u32>(GAME_DATA_MANAGER_GLOBAL);
-        let placed = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, PLACE_OBJECT, crate::forms::plugin_loading::place_reference_in_world(e, crate::word_as(manager), crate::word_as(form), crate::word_as(pos), crate::word_as(rotation_copy), crate::word_as(cell), crate::word_as(placed_in), crate::word_as(reference), crate::word_as(0u32), crate::word_as(0u32)))).u32();
+        let placed = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x0046_98a0, crate::forms::plugin_loading::place_reference_in_world(e, crate::word_as(manager), crate::word_as(form), crate::word_as(pos), crate::word_as(rotation_copy), crate::word_as(cell), crate::word_as(placed_in), crate::word_as(reference), crate::word_as(0u32), crate::word_as(0u32)))).u32();
         if count > 1 {
             let list = reference_extra_list(e, placed);
             engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(list), crate::word_as(u32::from(low_half(word_of(count))))); words list, u32::from(low_half(word_of(count))));
@@ -3107,7 +3101,7 @@ pub fn collect_leveled_objects(e: &mut Engine, this: Ptr<InventoryChanges>) {
                             e.call(CONTAINER_SCALE_COUNTS, &args![temporary, chance.to_bits()]);
                         }
                     }
-                    engine_core::typed_call!(crate::forms::FAMILY, CONTAINER_ADD_TO_CHANGES, crate::forms::actor_inventory::add_to_changes(e, crate::word_as(temporary), crate::word_as(index), crate::word_as(this)));
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0048_2770, crate::forms::actor_inventory::add_to_changes(e, crate::word_as(temporary), crate::word_as(index), crate::word_as(this)));
                     engine_core::typed_call!(crate::forms::FAMILY, 0x0048_1680, crate::forms::operations::tescontainer_destruct(e, crate::word_as(temporary)));
                 });
             }

@@ -21,7 +21,6 @@ const NAVMESH_HOLDER_DTOR: u32 = 0x0042_fa40;
 const GET_WORD_AT_8: u32 = 0x0062_0b80;
 const BOX_OVERLAP: u32 = 0x006d_93d0;
 const CELL_IS_INTERIOR: u32 = 0x0042_5fd0;
-const WORLD_SPACE_GET_CELL_FROM_CELL_COORD: u32 = 0x0058_75a0;
 const CELL_IS_IN_STATE_SIX: u32 = 0x0045_0ff0;
 const FLOAT_TO_INT: u32 = 0x00ec_62c0;
 const HAVOK_TRANSFORM_SOURCE: u32 = 0x004b_4f00;
@@ -177,7 +176,7 @@ pub fn get_cell_list_for_obstacle(e: &mut Engine, obstacle: u32, cells: u32) -> 
             );
             let cell = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
-                WORLD_SPACE_GET_CELL_FROM_CELL_COORD,
+                0x0058_75a0,
                 crate::cell_refs::world_terrain::get_cell_from_cell_coord(
                     e,
                     crate::word_as(world_space),

@@ -18,7 +18,6 @@ const LOWEST_HEIGHT: u32 = 0x0101_5f5c;
 /// `TESObjectCELL::GetWaterHeight`, a float in ST0.
 /// `TESWorldSpace::GetCellFromWorldCoord(position)` and `GetCellFromCellCoord(x, y)`.
 const WORLD_SPACE_CELL_AT_POSITION: u32 = 0x0058_7550;
-pub(super) const WORLD_SPACE_CELL_AT_COORDINATES: u32 = 0x0058_75a0;
 /// A world space's default water height (+0x7c).
 const WORLD_SPACE_WATER_HEIGHT: u32 = 0x7c;
 /// The `TESObjectCELL` function `0045cda0` runs on every loaded cell.
@@ -134,7 +133,7 @@ pub fn water_height(e: &mut Engine, this: Ptr, position: Ptr, cell: Ptr) -> f32 
                 let space = world_space(e);
                 let neighbour = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::cell_refs::FAMILY,
-                    WORLD_SPACE_CELL_AT_COORDINATES,
+                    0x0058_75a0,
                     crate::cell_refs::world_terrain::get_cell_from_cell_coord(
                         e,
                         crate::word_as(space),

@@ -224,9 +224,7 @@ const BHK_STREAM_LOADERS: [(u32, u32); 54] = [
 const BODY_POINT_VELOCITY: u32 = 0x00ca_0c40;
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
 const CD_POINT_COLLECTOR_VTABLE: u32 = 0x0104_da3c;
-const CINFO_CREATE_DATA: u32 = 0x00cc_5ae0;
 const COLOUR_CALLBACK: u32 = 0x0126_7b64;
-const COLOUR_HOOK: u32 = 0x00c8_4cd0;
 const COLOUR_HOOK_FLAG: u32 = 0x0126_80fc;
 const DOUBLE_FOUR_TENTHS: u32 = 0x0102_90c0;
 const DOUBLE_NEAR_ONE: u32 = 0x0106_d508;
@@ -314,7 +312,6 @@ const ROOT_CD_POINT_SIZE: u32 = 0x70;
 const ROUTER_NAME: u32 = 0x010c_53c4;
 const SAME_POINT_DISTANCE: u32 = 0x0101_e2bc;
 const SCOPE_WORD: u32 = 0x2b4;
-const SERIALIZABLE_DESTRUCTOR: u32 = 0x00c8_77b0;
 const SET_FILTER_INFO: u32 = 0x0062_6cb0;
 const SIMPLEX_SOLVE: u32 = 0x00d2_4360;
 const SLOT_GET_HK_WORLD: u32 = 0x94;
@@ -1158,7 +1155,7 @@ fn replace_one(e: &mut Engine, cell: u32, item: u32, frame: u32) {
     e.mem.set_u32(cinfo, VTABLE_STIFF_SPRING_CINFO);
     engine_core::typed_call!(
         crate::havok::FAMILY,
-        CINFO_CREATE_DATA,
+        0x00cc_5ae0,
         crate::havok::world_shapes::hk_stiff_spring_constraint_cinfo_create_data(
             e,
             crate::word_as(cinfo)
@@ -3783,7 +3780,7 @@ pub fn destroy_world(e: &mut Engine, this: Ptr<BhkWorld>) {
     e.mem.set_u32(base + 0x78, 0x8000_0000);
     engine_core::typed_call!(
         crate::havok::FAMILY,
-        SERIALIZABLE_DESTRUCTOR,
+        0x00c8_77b0,
         crate::havok::world_shapes::bhk_serializable_destructor(e, crate::word_as(this))
     );
 }
@@ -4911,7 +4908,7 @@ pub fn bhk_util_functions_prepare_debug_geom(
         if e.mem.u8(COLOUR_HOOK_FLAG) != 0 {
             engine_core::typed_call!(
                 crate::havok::FAMILY,
-                COLOUR_HOOK,
+                0x00c8_4cd0,
                 crate::havok::inertia_vectors::bhkshape_initialize_entry_table(
                     e,
                     crate::word_as(key),

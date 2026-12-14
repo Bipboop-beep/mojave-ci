@@ -1479,7 +1479,6 @@ const RTTI_LOAD_TARGET: u32 = 0x0118_46e8;
 const SCRIPT_CONTEXT: u32 = 0x011d_df38;
 const SETTING_INTERIOR_CELL_BUFFER: u32 = 0x011c_3e38;
 const SETTING_EXTERIOR_CELL_BUFFER: u32 = 0x011c_3c90;
-const WORLD_SPACE_GET_CELL: u32 = 0x0058_75a0;
 const DATA_HANDLER_PREPARE_INTERIORS: u32 = 0x0046_19b0;
 const DATA_HANDLER_INTERIOR_AT: u32 = 0x0046_1980;
 const DATA_HANDLER_FIRST_WORLD_SPACE: u32 = 0x0046_0140;
@@ -1498,7 +1497,6 @@ const LOADING_TEXT_5: u32 = 0x0101_7e78;
 const MILLISECONDS_PER_SECOND: u32 = 0x0101_7b70;
 const CELL_TEST_DELAY: u32 = 0x0101_7e70;
 const DATA_HANDLER_GET_ADDON_NODE: u32 = 0x0046_17e0;
-const MODEL_LOADER_LOAD_FILE: u32 = 0x0044_7080;
 const ADDON_PARENT_CELL: u32 = 0x011d_ed58;
 const QUEUED_FILE_CTOR: u32 = 0x00c3_c590;
 const MODEL_LOADER: u32 = 0x011c_3b3c;
@@ -2169,7 +2167,7 @@ pub fn tes_run_cell_test(e: &mut Engine, this: Ptr<TES>, mode: u32) {
                 while y < top {
                     let mut cell = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                         crate::cell_refs::FAMILY,
-                        WORLD_SPACE_GET_CELL,
+                        0x0058_75a0,
                         crate::cell_refs::world_terrain::get_cell_from_cell_coord(
                             e,
                             crate::word_as(world_space),
@@ -2384,7 +2382,7 @@ pub fn tes_preload_addon_nodes(e: &mut Engine, this: Ptr<TES>) {
                 ) {
                     let name = e.vcall(node + 0x30, 0x14, &args![]).u32();
                     let model_loader: u32 = e.global(MODEL_LOADER);
-                    let model = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, MODEL_LOADER_LOAD_FILE, crate::cell_refs::model_requests::model_loader_load_file(e, crate::word_as(model_loader), crate::word_as(name), crate::word_as(0u32), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32)); words model_loader, name, 0u32, 1u32, 0u32, 0u32, 0u32)).u32();
+                    let model = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_7080, crate::cell_refs::model_requests::model_loader_load_file(e, crate::word_as(model_loader), crate::word_as(name), crate::word_as(0u32), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32)); words model_loader, name, 0u32, 1u32, 0u32, 0u32, 0u32)).u32();
                     if model != 0 {
                         let first = typed_call!(
                             crate::magic::FAMILY,
@@ -2861,7 +2859,7 @@ pub fn tes_setup_temporary_particle_cache(e: &mut Engine, this: Ptr<TES>) {
                 let model_loader: u32 = e.global(MODEL_LOADER);
                 let model = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::cell_refs::FAMILY,
-                    MODEL_LOADER_LOAD_FILE,
+                    0x0044_7080,
                     crate::cell_refs::model_requests::model_loader_load_file(
                         e,
                         crate::word_as(model_loader),

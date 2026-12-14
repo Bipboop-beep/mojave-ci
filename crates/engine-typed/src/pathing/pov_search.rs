@@ -171,7 +171,6 @@ const POINT3_PLUS: u32 = 0x0043_9e90;
 const POINT3_MINUS: u32 = 0x0043_9ef0;
 const LENGTH_SQUARED: u32 = 0x004a_7290;
 const LENGTH: u32 = 0x0045_7990;
-const MAKE_LINE: u32 = 0x004b_3890;
 const POINTER_SET: u32 = 0x0063_3c90;
 const POINTER_RELEASE: u32 = 0x0045_cec0;
 const THREE_WORD_CTOR: u32 = 0x0043_d410;
@@ -214,7 +213,6 @@ const PREPARE_OBJECT: u32 = 0x00b5_7e30;
 const PARENT_LINK: u32 = 0x007d_6bb0;
 const LENGTH_2D: u32 = 0x0059_5c80;
 const TANGENTS: u32 = 0x006b_b570;
-const CROSS: u32 = 0x004b_3800;
 const ABS: u32 = 0x0040_8840;
 const NODE_COST: u32 = 0x006b_9130;
 const HOLDER_CTOR: u32 = 0x0042_fb00;
@@ -1005,7 +1003,7 @@ pub fn check_arc_against_navmesh2(
 pub fn draw_line(e: &mut Engine, from: Ptr, to: Ptr, colour: u32) {
     let line = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::forms::FAMILY,
-        MAKE_LINE,
+        0x004b_3890,
         crate::forms::impact_records::build_segment(
             e,
             crate::word_as(from),
@@ -2262,7 +2260,7 @@ fn connect_tangent(e: &mut Engine, this: Ptr, c: &Connection, k: u32) -> bool {
         e.mem.set_u32(ebp - 0x150, 0.0f32.to_bits());
         let cross = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::forms::FAMILY,
-            CROSS,
+            0x004b_3800,
             crate::forms::impact_records::compute_cross_product(
                 e,
                 crate::word_as(ebp - 0x164),
@@ -2274,7 +2272,7 @@ fn connect_tangent(e: &mut Engine, this: Ptr, c: &Connection, k: u32) -> bool {
         copy_words(e, ebp - 0xec, cross, 3);
         let cross = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::forms::FAMILY,
-            CROSS,
+            0x004b_3800,
             crate::forms::impact_records::compute_cross_product(
                 e,
                 crate::word_as(ebp - 0x158),

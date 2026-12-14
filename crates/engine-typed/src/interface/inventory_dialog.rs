@@ -175,7 +175,6 @@ pub(super) struct StaticTrait {
     pub(super) name: u32,
 }
 const ACTIVE_MINE_LIST: u32 = 0x78;
-const ACTOR_VALUE: u32 = 0x0057_7250;
 const ACTOR_VOICE_SOUND: u32 = 0x0093_3150;
 const ADD_USER_TRAIT: u32 = 0x00a0_0940;
 const AMMO_IMAGE_SIZE: u32 = 0x0107_3ae0;
@@ -197,7 +196,6 @@ const CALCULATE_STRING_DIMENSIONS: u32 = 0x00a1_b020;
 const CAPS_LIMIT_FORMAT: u32 = 0x0107_3b1c;
 const CAPS_LIMIT_SETTING: u32 = 0x011d_3a08;
 const CHALLENGE_FORMAT: u32 = 0x0107_285c;
-const CHANGES_FIND_TYPE: u32 = 0x004c_6ba0;
 const CLOSE_SOUND: u32 = 0x0107_2278;
 const COLOR_CONSTRUCT: u32 = 0x0041_4430;
 const COMPANION_FULL_TOPIC: u32 = 0x0107_22dc;
@@ -218,7 +216,6 @@ const DEPTH_STACKING_B: u32 = 0x0107_04e8;
 const DIALOGUE_ITEM_CURRENT_RESPONSE: u32 = 0x0083_c820;
 const DIALOG_ENABLED_TEXT: u32 = 0x0107_0244;
 const DIALOG_GET_CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef20;
-const DIALOG_LIST_APPEND: u32 = 0x0090_5820;
 const DIALOG_MENU_CLASS: u32 = 0x3f1;
 const DIALOG_MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
 const DIALOG_MENU_RENDER_TEMPLATE: u32 = 0x00a1_ddb0;
@@ -268,7 +265,6 @@ const FORM_WEIGHT: u32 = 0x0048_ebc0;
 const FULL_HEALTH: u32 = 0x0101_7a40;
 const GET_CLAMPED_ACTOR_FLOAT_VALUE: u32 = 0x0066_ef50;
 const GET_CURRENT_AMMO: u32 = 0x0052_5980;
-const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 const GET_ITEM_GROUP: u32 = 0x004d_4b00;
 const GET_REPAIR_ITEM_GROUP: u32 = 0x004d_4bd0;
 const GET_STOLEN_VALUE: u32 = 0x0075_e240;
@@ -334,13 +330,10 @@ const INVENTORY_WEIGHT_FORMAT: u32 = 0x0107_3b20;
 const INVENTORY_ZERO_DOUBLE: u32 = 0x0101_2060;
 const ITEMS: u32 = 0x98;
 const ITEM_BUTTONS: [u32; 5] = [0x40, 0x44, 0x4c, 0x74, 0x48];
-const ITEM_CHANGE_CONSTRUCTOR: u32 = 0x004b_c550;
 const ITEM_ENTERED: u32 = 0x011a_002c;
 const ITEM_GET_HEALTH: u32 = 0x004b_cdb0;
-const ITEM_GET_ICON: u32 = 0x004b_e200;
 const ITEM_GET_ICON_ONE: u32 = 0x004b_e200;
 const ITEM_GET_MOD_SLOTS: u32 = 0x004b_d820;
-const ITEM_GET_OWNERSHIP: u32 = 0x004b_d740;
 const ITEM_NAME_FORMAT: u32 = 0x0101_2058;
 const ITEM_SELECT_CALLBACK: u32 = 0x0075_dc80;
 const ITEM_TEMPLATE_NAME: u32 = 0x0107_04d4;
@@ -417,7 +410,6 @@ const PLAYER_MODEL_SWITCH: u32 = 0x0095_1a10;
 const PLAYER_CHARACTER: u32 = 0x011d_ea3c;
 const PLAYER_FOCUS_ON_ACTOR: u32 = 0x0095_3060;
 const PLAYER_UPDATE_CAMERA: u32 = 0x0094_ae40;
-const PLAYER_WEIGHTS: u32 = 0x0093_abe0;
 const POSITION: u32 = 0x0043_9ef0;
 const PRINT_BOUNDED: u32 = 0x0040_6d00;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
@@ -425,7 +417,6 @@ const PROMPT_CLOSE_FORMAT: u32 = 0x0107_2848;
 const PROMPT_FORMAT: u32 = 0x0107_2864;
 const PROMPT_TEXT: u32 = 0x0107_2118;
 const REACTIVITY_BARK: u32 = 0x100;
-const REFERENCE_HEALTH: u32 = 0x0056_8ad0;
 const REFERENCE_NAME: u32 = 0x0055_d520;
 const REMOVE_ROCK_IT_AMMO: u32 = 0x0096_8be0;
 const REPAIR_LABEL_SETTING: u32 = 0x011d_3dcc;
@@ -610,7 +601,7 @@ fn add_active_mines(e: &mut Engine, this: Ptr<ContainerMenu>, form: u32) {
                 let mine = e.mem.u32(slot);
                 engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::forms::FAMILY,
-                    ITEM_CHANGE_CONSTRUCTOR,
+                    0x004b_c550,
                     crate::forms::component_queries::item_change_item_change(
                         e,
                         crate::word_as(block),
@@ -689,7 +680,7 @@ fn add_dropped_weapon(e: &mut Engine, this: Ptr<ContainerMenu>, form: u32) {
         let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, dropped));
         engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::forms::FAMILY,
-            ITEM_CHANGE_CONSTRUCTOR,
+            0x004b_c550,
             crate::forms::component_queries::item_change_item_change(
                 e,
                 crate::word_as(block),
@@ -775,7 +766,7 @@ fn add_dropped_weapon(e: &mut Engine, this: Ptr<ContainerMenu>, form: u32) {
     );
     let health = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::cell_refs::FAMILY,
-        REFERENCE_HEALTH,
+        0x0056_8ad0,
         crate::cell_refs::reference_streams::tesobjectrefr_query_actor_field_108(
             e,
             crate::word_as(dropped)
@@ -1035,7 +1026,7 @@ fn close_from_idle(e: &mut Engine, this: Ptr<DialogMenu>) {
 fn companion_is_full(e: &mut Engine, actor: u32, count: i32) -> bool {
     let carried = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::cell_refs::FAMILY,
-        ACTOR_VALUE,
+        0x0057_7250,
         crate::cell_refs::reference_updates::tesobjectrefr_query_get_extra_list(
             e,
             crate::word_as(actor),
@@ -1659,7 +1650,7 @@ fn gamepad_wheel_shown(e: &mut Engine, this: Ptr<InventoryMenu>) {
         let item = inventory_current_item(e);
         let health = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::forms::FAMILY,
-            ITEM_GET_HEALTH,
+            0x004b_cdb0,
             crate::forms::component_queries::item_change_get_item_health(
                 e,
                 crate::word_as(item),
@@ -2186,7 +2177,7 @@ fn page_step(e: &mut Engine, this: Ptr<ListBox>, negate: bool) -> i32 {
     let step = x87_store32(x87_div(numerator, delta));
     let rounded = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::forms::FAMILY,
-        SCROLL_ROUND,
+        0x004b_d510,
         crate::forms::inventory_stacks::round_to_multiple(
             e,
             crate::word_as(step),
@@ -2555,7 +2546,7 @@ fn restore_current_list(e: &mut Engine, this: Ptr<ContainerMenu>) {
 fn rounded_health(e: &mut Engine, item: u32) -> f64 {
     let health = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::forms::FAMILY,
-        ITEM_GET_HEALTH,
+        0x004b_cdb0,
         crate::forms::component_queries::item_change_get_item_health(
             e,
             crate::word_as(item),
@@ -2630,7 +2621,7 @@ fn show_weights(e: &mut Engine) {
         let player = player_actor(e);
         engine_core::typed_call!(
             crate::ai::FAMILY,
-            PLAYER_WEIGHTS,
+            0x0093_abe0,
             crate::ai::process_actions::actor_value_owner_update_actor_value_owner_base(
                 e,
                 crate::word_as(player),
@@ -4589,7 +4580,7 @@ pub fn container_menu_update_lists(e: &mut Engine, this: Ptr<ContainerMenu>, for
             let player = player_actor(e);
             let changes = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::forms::FAMILY,
-                GET_INVENTORY_CHANGES,
+                0x004b_f220,
                 crate::forms::component_queries::inventory_changes_get_inventory_changes(
                     e,
                     crate::word_as(player)
@@ -4615,7 +4606,7 @@ pub fn container_menu_update_lists(e: &mut Engine, this: Ptr<ContainerMenu>, for
         let player = player_actor(e);
         let player_changes = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::forms::FAMILY,
-            GET_INVENTORY_CHANGES,
+            0x004b_f220,
             crate::forms::component_queries::inventory_changes_get_inventory_changes(
                 e,
                 crate::word_as(player)
@@ -4627,7 +4618,7 @@ pub fn container_menu_update_lists(e: &mut Engine, this: Ptr<ContainerMenu>, for
             let reference = e.get(this, ContainerMenu::pContainerRef);
             engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::forms::FAMILY,
-                GET_INVENTORY_CHANGES,
+                0x004b_f220,
                 crate::forms::component_queries::inventory_changes_get_inventory_changes(
                     e,
                     crate::word_as(reference)
@@ -4866,7 +4857,7 @@ pub fn container_menu_do_enter(e: &mut Engine, this: Ptr<ContainerMenu>, id: i32
             set_trait_from_int(e, stats, TRAIT_VISIBLE, 1);
             let icon = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::forms::FAMILY,
-                ITEM_GET_ICON,
+                0x004b_e200,
                 crate::forms::component_queries::item_change_get_icon_one(
                     e,
                     crate::word_as(current_item(e)),
@@ -5281,7 +5272,7 @@ pub fn container_menu_item_select_callback(e: &mut Engine, count: i32) {
         } else {
             let owner = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::forms::FAMILY,
-                ITEM_GET_OWNERSHIP,
+                0x004b_d740,
                 crate::forms::component_queries::item_change_get_item_ownership(
                     e,
                     crate::word_as(current_item(e))
@@ -5364,7 +5355,7 @@ pub fn container_menu_item_select_callback(e: &mut Engine, count: i32) {
         let player = player_actor(e);
         let changes = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::forms::FAMILY,
-            GET_INVENTORY_CHANGES,
+            0x004b_f220,
             crate::forms::component_queries::inventory_changes_get_inventory_changes(
                 e,
                 crate::word_as(player)
@@ -6985,8 +6976,8 @@ pub fn dialog_menu_load_next_screen(e: &mut Engine, this: Ptr<DialogMenu>, chall
                     typed_call!(crate::interface::FAMILY, 0x0083_e0c0, crate::interface::inventory_dialog::advance_response(e, Ptr::new(new_topic)));
                     let greeting = engine_core::typed_call!(crate::interface::FAMILY, 0x0083_e4f0, crate::interface::menutopic::menu_topic_manager_get_greeting(e, crate::word_as(topics_of(e))));
                     e.mem.set_u32(greeting_slot, greeting);
-                    engine_core::typed_call!(crate::ai::FAMILY, DIALOG_LIST_APPEND, crate::ai::actor_state::highprocess_update_operator_new(e, crate::word_as(list), crate::word_as(greeting_slot)));
-                    engine_core::typed_call!(crate::ai::FAMILY, DIALOG_LIST_APPEND, crate::ai::actor_state::highprocess_update_operator_new(e, crate::word_as(list), crate::word_as(topic_slot)));
+                    engine_core::typed_call!(crate::ai::FAMILY, 0x0090_5820, crate::ai::actor_state::highprocess_update_operator_new(e, crate::word_as(list), crate::word_as(greeting_slot)));
+                    engine_core::typed_call!(crate::ai::FAMILY, 0x0090_5820, crate::ai::actor_state::highprocess_update_operator_new(e, crate::word_as(list), crate::word_as(topic_slot)));
                     engine_core::typed_call!(crate::interface::FAMILY, 0x0083_f1a0, crate::interface::menutopic::fn_0083f1a0(e, crate::word_as(topics_of(e)), crate::word_as(list)));
                     engine_core::typed_call!(crate::interface::FAMILY, 0x0083_e370, crate::interface::menutopic::menu_topic_manager_first_topic(e, crate::word_as(topics_of(e)), 1u8); words topics_of(e), 1u32);
                     let current = e.mem.u32(topic_slot);
@@ -7369,7 +7360,7 @@ pub fn list_box_int_add_item(
             e.mem.set_u32(item_slot.addr(), item);
             engine_core::typed_call!(
                 crate::ai::FAMILY,
-                DIALOG_LIST_APPEND,
+                0x0090_5820,
                 crate::ai::actor_state::highprocess_update_operator_new(
                     e,
                     crate::word_as(this.addr() + 4),
@@ -8001,7 +7992,7 @@ pub fn inventory_menu_is_item_repairable(
     }
     let health = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::forms::FAMILY,
-        ITEM_GET_HEALTH,
+        0x004b_cdb0,
         crate::forms::component_queries::item_change_get_item_health(
             e,
             crate::word_as(item),
@@ -8555,7 +8546,7 @@ pub fn inventory_menu_update_inventory_menu(e: &mut Engine) {
             && e.with_stack(4, |e, slot| {
                 engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::forms::FAMILY,
-                    CHANGES_FIND_TYPE,
+                    0x004c_6ba0,
                     crate::forms::inventory_stacks::find_form_type(
                         e,
                         crate::word_as(changes),

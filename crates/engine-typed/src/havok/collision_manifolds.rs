@@ -236,13 +236,11 @@ const OWNER_COUNTER_FIRST: u32 = 0xc;
 const OWNER_COUNTER_SECOND: u32 = 0x10;
 const OWNER_COUNTER_THIRD: u32 = 0x14;
 const PATH_SIGN_MASK: u32 = 0x010c_44d0;
-const PROCESS_TRANSFORMED_SHAPES: u32 = 0x00cf_e1d0;
 const PROFILE_BEGIN_CAST_RAY: u32 = 0x010d_1074;
 const PROFILE_BEGIN_CAST_RAY_WITH_COLLECTOR: u32 = 0x010d_1084;
 const PROFILE_END: u32 = 0x010c_41f8;
 const QUALITY_INFO_SIZE: u32 = 0x40;
 const REFERENCED_OBJECT_VTABLE: u32 = 0x0102_e388;
-const REGISTER_DEFAULT_AGENT3: u32 = 0x00d9_23b0;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const SECTOR_SIZE: u32 = 0x200;
 const SHAPE_INHERITANCE_NAME: u32 = 0x010c_c7a4;
@@ -838,7 +836,7 @@ fn process_entry(
                 let changed = base - 9;
                 first = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::havok::FAMILY,
-                    PROCESS_TRANSFORMED_SHAPES,
+                    0x00cf_e1d0,
                     crate::havok::collision_manifolds::hk_agent_machine_process_transformed_shapes(
                         e,
                         crate::word_as(first),
@@ -851,7 +849,7 @@ fn process_entry(
                 .u32();
                 second = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::havok::FAMILY,
-                    PROCESS_TRANSFORMED_SHAPES,
+                    0x00cf_e1d0,
                     crate::havok::collision_manifolds::hk_agent_machine_process_transformed_shapes(
                         e,
                         crate::word_as(second),
@@ -1095,7 +1093,7 @@ pub fn reset_dispatch_tables(e: &mut Engine, this: Ptr<HkpCollisionDispatcher>) 
         .set_u32(dispatcher_address(this, AGENT3_FUNC + 0x40), 0);
     engine_core::typed_call!(
         crate::havok::FAMILY,
-        REGISTER_DEFAULT_AGENT3,
+        0x00d9_23b0,
         crate::havok::data_containers::hkp_collision_dispatcher_update_register_agent3(
             e,
             crate::word_as(this)

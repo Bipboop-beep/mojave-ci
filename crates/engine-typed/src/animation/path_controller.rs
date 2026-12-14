@@ -1019,7 +1019,6 @@ const POS_KEY_FRAME: u32 = 0x00a2_77c0;
 const POINT_SCALE: u32 = 0x004a_3760;
 const POINT_ADD: u32 = 0x0043_9e90;
 const POINT_UNITIZE: u32 = 0x004a_0c10;
-const POINT_CROSS: u32 = 0x004b_3800;
 const MATRIX_MAKE_ROTATION: u32 = 0x0041_68a0;
 /// `NiMatrix3::operator*` (`0043f8d0`, `thiscall` on the left matrix, (result, &right); answers
 /// the result) and `_CIatan` (`00ec9050`, ST0).
@@ -1388,7 +1387,7 @@ fn blend_finish(e: &mut Engine, b: u32, sum: u32) {
     e.mem.set_u32(b + 0x24, x87_store32(x87_add(other, own)));
     let cross = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::forms::FAMILY,
-        POINT_CROSS,
+        0x004b_3800,
         crate::forms::impact_records::compute_cross_product(
             e,
             crate::word_as(b + 0x70),

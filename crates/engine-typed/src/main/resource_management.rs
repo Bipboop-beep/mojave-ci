@@ -91,12 +91,10 @@ const FAS_FADE_IN_TIME: u32 = 0x011d_d094;
 const FAS_FADE_OUT_TIME: u32 = 0x011d_d050;
 const FAS_FADE_START_TIME: u32 = 0x011d_d044;
 const FILE_MAP_SIZE: u32 = 0x1c;
-const FILE_NEXT_FORM: u32 = 0x0047_2150;
 const FIVE: u32 = 0x0102_0998;
 const FORMS_IN_FILE_MAP_VTABLE: u32 = 0x0107_e9d0;
 const FORMS_MAP_SIZE: u32 = 0x14;
 const FORM_PARENT_CELL: u32 = 0x0059_bb30;
-const FORM_DATA_GET_AT: u32 = 0x0084_43f0;
 const FORM_NAME_SLOT: u32 = 0x130;
 const FORM_NOT_RECONSTRUCTED: u32 = 0x0107_e9ec;
 const HALF: u32 = 0x0101_6248;
@@ -132,7 +130,6 @@ const PLAYER_POSITION_SLOT: u32 = 0x1f4;
 const PROCESS_LISTS: u32 = 0x011e_0e80;
 const RANDOM_CHANCE: u32 = 0x004d_ff00;
 const RECONSTRUCT_CELL: u32 = 0x011c_3f30;
-const REFR_GET_WORLD_SPACE: u32 = 0x0057_5d70;
 const REFERENCE_SET_SCALE: u32 = 0x0056_7490;
 const REGION_LOOP_FADE_IN_TIME: u32 = 0x011d_d06c;
 const REGION_LOOP_FADE_OUT_TIME: u32 = 0x011d_cfe4;
@@ -170,7 +167,6 @@ const TES_SAVE_LOAD_GAME: u32 = 0x011d_e45c;
 const THREAD_SCRAP_HEAP: u32 = 0x00aa_42e0;
 const TIME_STEP: u32 = 0x0103_4200;
 const TLS_FLAGS: u32 = 0x294;
-const FORM_TYPE_NAME: u32 = 0x0044_0e30;
 const UI_ACTIVATE_NOTHING: u32 = 0x0107_47e0;
 const UNDERWATER_LOOP: u32 = 0x011d_d0a0;
 const UNDERWATER_LOOP_NAME: u32 = 0x0107_c8a0;
@@ -2309,7 +2305,7 @@ pub fn bgs_reconstruct_forms_in_file_map_add_form(e: &mut Engine, this: Ptr, for
                 let word = e.mem.u32(word_at);
                 engine_core::typed_call!(crate::save::FAMILY, 0x0084_6190, crate::save::defines::get_location_cell_or_world(e, crate::word_as(word), crate::word_as(cell_at), crate::word_as(world_at)));
             } else {
-                let world = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, REFR_GET_WORLD_SPACE, crate::cell_refs::reference_streams::tes_object_refr_get_world_space(e, crate::word_as(form)))).u32();
+                let world = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_5d70, crate::cell_refs::reference_streams::tes_object_refr_get_world_space(e, crate::word_as(form)))).u32();
                 e.mem.set_u32(world_at, world);
                 if world != 0 {
                     let source = e.vcall(form, 0x1f4, &args![]).u32();
@@ -2489,7 +2485,7 @@ pub fn bgs_reconstruct_forms_in_file_map_reconstruct_forms(
     while e.mem.u32(header) == e.global::<u32>(TAG_TES4) {
         engine_core::typed_call!(
             crate::forms::FAMILY,
-            FILE_NEXT_FORM,
+            0x0047_2150,
             crate::forms::component_queries::tes_file_next_form(
                 e,
                 crate::word_as(file),
@@ -2511,7 +2507,7 @@ pub fn bgs_reconstruct_forms_in_file_map_reconstruct_forms(
         let cell_data = ebp - 0x84;
         let record = ebp - 0x94;
         let next = |e: &mut Engine| {
-            engine_core::typed_call!(crate::forms::FAMILY, FILE_NEXT_FORM, crate::forms::component_queries::tes_file_next_form(e, crate::word_as(file), crate::word_as(1u32)); words file, 1u32);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2150, crate::forms::component_queries::tes_file_next_form(e, crate::word_as(file), crate::word_as(1u32)); words file, 1u32);
         };
         let skip = |e: &mut Engine| {
             engine_core::typed_call!(crate::forms::FAMILY, 0x0047_3660, crate::forms::operations::tesfile_test_form_header_size(e, crate::word_as(file)));
@@ -2736,7 +2732,7 @@ pub fn bgs_reconstruct_forms_in_file_map_reconstruct_forms(
                 let id = e.mem.u32(header + 0xc);
                 let forms = e.mem.u32(forms_at);
                 engine_core::typed_call!(crate::main_unit::FAMILY, 0x0084_1320, crate::main_unit::methods::bgs_reconstruct_forms_map_set_offset(e, crate::word_as(Ptr::<()>::new(forms)), 0x10000u32));
-                if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::ai::FAMILY, FORM_DATA_GET_AT, crate::ai::actor_state::ni_t_map_base_get_slot(e, crate::word_as(forms), crate::word_as(id), crate::word_as(record)))).bool() {
+                if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::ai::FAMILY, 0x0084_43f0, crate::ai::actor_state::ni_t_map_base_get_slot(e, crate::word_as(forms), crate::word_as(id), crate::word_as(record)))).bool() {
                     if cell_id != 0 {
                         let current = e.global::<u32>(RECONSTRUCT_CELL);
                         if current == 0
@@ -2932,7 +2928,7 @@ pub fn bgs_reconstruct_forms_in_all_files_map_add_form(
     if file == 0 {
         let type_text = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::cell_refs::FAMILY,
-            FORM_TYPE_NAME,
+            0x0044_0e30,
             crate::cell_refs::reference_updates::modelloader_get_c_form_type(
                 e,
                 crate::word_as(form)
@@ -3267,7 +3263,7 @@ pub fn finish_form_entry(e: &mut Engine, _this: Ptr, entry: u32) {
             {
                 let world = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::cell_refs::FAMILY,
-                    REFR_GET_WORLD_SPACE,
+                    0x0057_5d70,
                     crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
                         e,
                         crate::word_as(refr)

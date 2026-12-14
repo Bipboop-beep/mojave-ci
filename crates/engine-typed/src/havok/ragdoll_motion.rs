@@ -61,7 +61,6 @@ const AABB_LOW_FILL: u32 = 0x0104_ffb8;
 const AABB_W_FILL: u32 = 0x0101_1d78;
 const ACTION_COUNT_NAME: u32 = 0x010c_6194;
 const ACTION_ITEM_NAME: u32 = 0x010c_618c;
-const ACTION_LIST_REMOVE_HEAD: u32 = 0x00c8_8990;
 const ACTION_RTTI: u32 = 0x0126_8158;
 const ADD_CANDIDATE_POSE: u32 = 0x00ce_1420;
 const ALIGNMENT_THRESHOLD: u32 = 0x0101_3ea4;
@@ -72,7 +71,6 @@ const ANGULAR_VELOCITY_NAME: u32 = 0x010c_61c8;
 const APPLY_CANDIDATE: u32 = 0x00cc_1420;
 const APPLY_MODEL_POSE: u32 = 0x00ce_1ad0;
 const ARRAY_BASE_VTABLE: u32 = 0x0107_1aec;
-const ARRAY_FREE: u32 = 0x00aa_10f0;
 const ASSERT_STATE_BYTE: u32 = 0x011a_fe59;
 const BLEND_FACTOR: u32 = 0x0101_6248;
 const BODY_INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
@@ -82,7 +80,6 @@ const BODY_ONES_VECTOR: u32 = 0x010e_c7f0;
 const BODY_SCOPE_WORD: u32 = 0x2b4;
 const BONE_ARRAY_FREE_SLOT: u32 = 0x010c_4cec;
 const BONE_ARRAY_VTABLE: u32 = 0x010c_4ce4;
-const BUILDER_FLOAT: u32 = 0x00cc_0320;
 const CENTER_OF_MASS_NAME: u32 = 0x010c_621c;
 const COLLISION_OBJECT_KEY: u32 = 0x0120_43f8;
 const CONSTRAINT_RTTI: u32 = 0x0126_818c;
@@ -125,7 +122,6 @@ const FOOT_TIME_TOTAL: u32 = 0x0126_7c1c;
 const FORMAT_TEXT: u32 = 0x0040_6d00;
 const FRICTION_NAME: u32 = 0x010c_61f8;
 const GET_DYNAMIC_MASS: u32 = 0x0062_ab20;
-const GET_MAX_LINEAR_VELOCITY: u32 = 0x0057_7b50;
 const GET_OBJECT_BY_NAME: u32 = 0x00c4_b470;
 const GET_POSE_MODEL_SPACE: u32 = 0x00ce_18f0;
 const GET_TIMER: u32 = 0x00aa_4d80;
@@ -144,15 +140,12 @@ const LINE_ACTIVE_COLOR: u32 = 0x011a_9c10;
 const LINE_BASE_COLOR: u32 = 0x011f_426c;
 const LINE_DEFAULT_WEIGHT: u32 = 0x0101_6264;
 const LOGGER: u32 = 0x0126_8360;
-const LOOK_AT_ACCESS_MODEL_SPACE: u32 = 0x00cd_ad80;
 const LOOK_AT_ANGLE_LIMIT: u32 = 0x0126_7d3c;
 const LOOK_AT_REFERENCE: u32 = 0x0126_7e30;
 const LOOK_AT_SOLVE: u32 = 0x00ce_0290;
 const LOOK_IK_POSE_X: u32 = 0x0105_0c98;
 const LOOK_IK_POSE_Y: u32 = 0x0105_0c48;
 const MAPPED_TYPE: u32 = 0x0126_83c8;
-const MAP_CLEAR: u32 = 0x00b6_01a0;
-const MAP_LOOKUP: u32 = 0x00c7_4990;
 const MAP_POSE: u32 = 0x00ce_3a00;
 const MASK_XYZ_LANES: u32 = 0x010c_4c10;
 const MASS_NAME: u32 = 0x010c_6214;
@@ -192,7 +185,6 @@ const PENETRATION_DEPTH_NAME: u32 = 0x010c_61ac;
 const POSE_FINISH: u32 = 0x00cc_1360;
 const POSE_LOADER: u32 = 0x011b_02f0;
 const POSE_LOADER_LOAD: u32 = 0x00e9_2760;
-const POSE_LOADER_RELEASE: u32 = 0x00e9_1fd0;
 const POSE_MODEL_SPACE_CHANGED: u32 = 0x00cd_9fe0;
 const POSE_TOLERANCE: u32 = 0x0101_7d00;
 const POSITION_NAME: u32 = 0x010c_6220;
@@ -219,7 +211,6 @@ const SCORE_LIMIT: u32 = 0x011b_02e4;
 const SECOND_LOADER: u32 = 0x011b_0300;
 const SELECTOR_DEFAULT: u32 = 0x0126_7da8;
 const SERIALIZABLE_LOAD_CINFO: u32 = 0x00c8_7710;
-const SET_MOTION: u32 = 0x00c6_a350;
 const SET_SLERP: u32 = 0x00cb_2850;
 const SHAPE_QUERY_CONTEXT: u32 = 0x0126_8370;
 const SIGN_LANES: u32 = 0x010c_44d0;
@@ -238,7 +229,6 @@ const TEXT_CLOSE: u32 = 0x010c_4db0;
 const TEXT_NOT_ALIGNED: u32 = 0x010c_4d90;
 const TICK_FACTOR: u32 = 0x011a_c39c;
 const TIMER_SECONDS: u32 = 0x011b_02e8;
-const TRANSFORM_POINT: u32 = 0x00c7_f7a0;
 const TRANSFORM_POINT_INVERSE: u32 = 0x00c7_f840;
 const UNIT_QUATERNION: u32 = 0x010c_71b0;
 const UPDATE_SYNC_TRANSFORM: u32 = 0x00c7_aa60;
@@ -288,7 +278,7 @@ fn adjust_current_target_body(
         let bone_transform = target_bone_transform(e, base);
         engine_core::typed_call!(
             crate::havok::FAMILY,
-            TRANSFORM_POINT,
+            0x00c7_f7a0,
             crate::havok::vector_geometry::rotate_scaled_vector(
                 e,
                 crate::word_as(offset_at),
@@ -298,7 +288,7 @@ fn adjust_current_target_body(
         );
         engine_core::typed_call!(
             crate::havok::FAMILY,
-            TRANSFORM_POINT,
+            0x00c7_f7a0,
             crate::havok::vector_geometry::rotate_scaled_vector(
                 e,
                 crate::word_as(offset_at),
@@ -326,7 +316,7 @@ fn adjust_current_target_body(
         let bone_transform = target_bone_transform(e, base);
         engine_core::typed_call!(
             crate::havok::FAMILY,
-            TRANSFORM_POINT,
+            0x00c7_f7a0,
             crate::havok::vector_geometry::rotate_scaled_vector(
                 e,
                 crate::word_as(offset_at),
@@ -341,7 +331,7 @@ fn adjust_current_target_body(
         e.mem.set_u32(offset_at, first);
         engine_core::typed_call!(
             crate::havok::FAMILY,
-            TRANSFORM_POINT,
+            0x00c7_f7a0,
             crate::havok::vector_geometry::rotate_scaled_vector(
                 e,
                 crate::word_as(offset_at),
@@ -358,7 +348,7 @@ fn adjust_current_target_body(
     let bone_transform = target_bone_transform(e, base);
     engine_core::typed_call!(
         crate::havok::FAMILY,
-        TRANSFORM_POINT,
+        0x00c7_f7a0,
         crate::havok::vector_geometry::rotate_scaled_vector(
             e,
             crate::word_as(offset_at),
@@ -368,7 +358,7 @@ fn adjust_current_target_body(
     );
     engine_core::typed_call!(
         crate::havok::FAMILY,
-        TRANSFORM_POINT,
+        0x00c7_f7a0,
         crate::havok::vector_geometry::rotate_scaled_vector(
             e,
             crate::word_as(offset_at),
@@ -1350,7 +1340,7 @@ fn look_at_update(e: &mut Engine, base: u32, index: u32, transform: u32, frame: 
     let bone = i32::from(e.mem.u16(entry + 0xf4) as i16) as u32;
     let bone_info = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::havok::FAMILY,
-        LOOK_AT_ACCESS_MODEL_SPACE,
+        0x00cd_ad80,
         crate::havok::animation_tracks::synchronize_local_pose(
             e,
             crate::word_as(pose),
@@ -1919,7 +1909,7 @@ fn warn_if_misaligned(
         let bits = x87_quiet_bits(length.to_bits());
         let step = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::havok::FAMILY,
-            BUILDER_FLOAT,
+            0x00cc_0320,
             crate::havok::display_streams::insert_float(
                 e,
                 crate::word_as(step),
@@ -3371,7 +3361,7 @@ pub fn collect_collision_nodes(e: &mut Engine, this: Ptr, node: u32, records: u3
         e.mem.set_u32(out, 0xffff_ffff);
         engine_core::typed_call!(
             crate::havok::FAMILY,
-            MAP_LOOKUP,
+            0x00c7_4990,
             crate::havok::inertia_vectors::get_at_get_slot(
                 e,
                 crate::word_as(map),
@@ -4566,7 +4556,7 @@ pub fn copy_pose_to_3d(
     if e.mem.u32(motion) != 4 {
         engine_core::typed_call!(
             crate::havok::FAMILY,
-            SET_MOTION,
+            0x00c6_a350,
             crate::havok::display_streams::bhk_world_set_motion(
                 e,
                 crate::word_as(object),
@@ -4742,7 +4732,7 @@ pub fn destroy_controller_members(e: &mut Engine, this: Ptr) {
         let name = e.mem.u32(base + 0x24c);
         engine_core::typed_call!(
             crate::dispatch::FAMILY,
-            POSE_LOADER_RELEASE,
+            0x00e9_1fd0,
             crate::dispatch::object_callbacks::remove_at_get_slot(
                 e,
                 crate::word_as(POSE_LOADER),
@@ -4755,7 +4745,7 @@ pub fn destroy_controller_members(e: &mut Engine, this: Ptr) {
         let name = e.mem.u32(base + 0x2a0);
         engine_core::typed_call!(
             crate::dispatch::FAMILY,
-            POSE_LOADER_RELEASE,
+            0x00e9_1fd0,
             crate::dispatch::object_callbacks::remove_at_get_slot(
                 e,
                 crate::word_as(SECOND_LOADER),
@@ -4909,11 +4899,11 @@ pub fn create_skeleton_pose(e: &mut Engine, this: Ptr) {
         grow_array(e, base + 0x94, bones, 0x30);
         e.mem.set_u32(base + 0x98, bones);
         e.mem.set_u32(map, NODE_MAP_VTABLE);
-        engine_core::typed_call!(crate::dispatch::FAMILY, MAP_CLEAR, crate::dispatch::object_callbacks::remove_all_initialize_bucket_count(e, crate::word_as(map)));
+        engine_core::typed_call!(crate::dispatch::FAMILY, 0x00b6_01a0, crate::dispatch::object_callbacks::remove_all_initialize_bucket_count(e, crate::word_as(map)));
         e.mem.set_u32(map, NODE_MAP_BASE_VTABLE);
-        engine_core::typed_call!(crate::dispatch::FAMILY, MAP_CLEAR, crate::dispatch::object_callbacks::remove_all_initialize_bucket_count(e, crate::word_as(map)));
+        engine_core::typed_call!(crate::dispatch::FAMILY, 0x00b6_01a0, crate::dispatch::object_callbacks::remove_all_initialize_bucket_count(e, crate::word_as(map)));
         let table = e.mem.u32(map + 8);
-        engine_core::typed_call!(crate::dispatch::FAMILY, ARRAY_FREE, crate::dispatch::object_callbacks::release(e, crate::word_as(table)));
+        engine_core::typed_call!(crate::dispatch::FAMILY, 0x00aa_10f0, crate::dispatch::object_callbacks::release(e, crate::word_as(table)));
         let data = e.mem.u32(records + 4);
         e.mem.set_u32(records, BONE_ARRAY_VTABLE);
         if data != 0 {
@@ -4935,7 +4925,6 @@ pub fn initialize_controller(e: &mut Engine, this: Ptr, node: u32, name: u32) {
     const COMPOSE_ROTATION: u32 = 0x0062_4ad0;
     const STRING_SEARCH: u32 = 0x00ec_7750;
     const RIGID_BODY_CONTROLLER_CONSTRUCT: u32 = 0x00cd_b400;
-    const MAPPING_BUFFER_CONSTRUCT: u32 = 0x00ce_5310;
     const MAPPING_BUFFER_DESTRUCT: u32 = 0x00ce_5370;
     const CREATE_MAPPING: u32 = 0x00ce_61c0;
     let base = this.addr();
@@ -5103,8 +5092,8 @@ pub fn initialize_controller(e: &mut Engine, this: Ptr, node: u32, name: u32) {
                 let params = frame + 0xa4;
                 let first_buffer = frame + 0x174;
                 let second_buffer = frame + 0x104;
-                engine_core::typed_call!(crate::havok::FAMILY, MAPPING_BUFFER_CONSTRUCT, crate::havok::inertia_vectors::hk_array_initialize_offset(e, crate::word_as(first_buffer)));
-                engine_core::typed_call!(crate::havok::FAMILY, MAPPING_BUFFER_CONSTRUCT, crate::havok::inertia_vectors::hk_array_initialize_offset(e, crate::word_as(second_buffer)));
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_5310, crate::havok::inertia_vectors::hk_array_initialize_offset(e, crate::word_as(first_buffer)));
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00ce_5310, crate::havok::inertia_vectors::hk_array_initialize_offset(e, crate::word_as(second_buffer)));
                 {let parameters=args![Ptr::<()>::new(params)]; e.inline_helper().call(0x00c7_bfd0,&parameters).ptr::<()>()};
                 let share = e.mem.u32(share_slot);
                 let word = e.mem.u32(share + 0xc);
@@ -5195,7 +5184,7 @@ pub fn copy_cinfo(e: &mut Engine, this: Ptr<BhkRigidBody>, cinfo: Ptr<BhkRigidBo
     if !e.get(this, BhkRigidBody::phkObject).is_null() {
         let linear = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::cell_refs::FAMILY,
-            GET_MAX_LINEAR_VELOCITY,
+            0x0057_7b50,
             crate::cell_refs::reference_streams::bhk_rigid_body_gethk_max_linear_velocity(
                 e,
                 crate::word_as(this)
@@ -5348,7 +5337,7 @@ pub fn initialize_rigid_body(
             } else {
                 let velocity = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::cell_refs::FAMILY,
-                    GET_MAX_LINEAR_VELOCITY,
+                    0x0057_7b50,
                     crate::cell_refs::reference_streams::bhk_rigid_body_gethk_max_linear_velocity(
                         e,
                         crate::word_as(this)
@@ -5728,7 +5717,7 @@ pub fn un_fix(e: &mut Engine, this: Ptr<BhkRigidBody>, add_to_world: bool) {
                     e.vcall(item, VSLOT_REMOVE, &args![]);
                     engine_core::typed_call!(
                         crate::havok::FAMILY,
-                        ACTION_LIST_REMOVE_HEAD,
+                        0x00c8_8990,
                         crate::havok::inertia_vectors::weaponobject_update_interlocked_increment(
                             e,
                             crate::word_as(this.at(BhkRigidBody::ActionConstraint))
@@ -5784,7 +5773,7 @@ pub fn clear_world_items(e: &mut Engine, this: Ptr<BhkRigidBody>) {
         }
         engine_core::typed_call!(
             crate::havok::FAMILY,
-            ACTION_LIST_REMOVE_HEAD,
+            0x00c8_8990,
             crate::havok::inertia_vectors::weaponobject_update_interlocked_increment(
                 e,
                 crate::word_as(head)

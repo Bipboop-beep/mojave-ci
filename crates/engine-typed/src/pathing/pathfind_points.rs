@@ -79,8 +79,6 @@ const CANDIDATE_ARRAY_DESTRUCT: u32 = 0x006d_b3e0;
 const CANDIDATE_ARRAY_ADD: u32 = 0x006d_b400;
 /// `ECX` = candidate array, stack (index): the address of the element.
 const CANDIDATE_ARRAY_ELEMENT: u32 = 0x006b_3120;
-/// `ECX` = location, stack (out): copies the position (+4) to `out`, returns `out`.
-const LOCATION_COPY_POSITION: u32 = 0x005c_3420;
 /// `ECX` = array: whether its element count (+8) is zero.
 const ARRAY_IS_EMPTY: u32 = 0x0076_b610;
 /// The C runtime's `qsort`: `cdecl (base, count, element size, compare)`.
@@ -716,7 +714,7 @@ pub fn fn_006d4120(e: &mut Engine, location: Ptr, limit: u32, out: Ptr) -> u32 {
                     .addr();
                     let position = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                         crate::scripts::FAMILY,
-                        LOCATION_COPY_POSITION,
+                        0x005c_3420,
                         crate::scripts::quest_commands::copy_position_words(
                             e,
                             crate::word_as(location),
@@ -738,7 +736,7 @@ pub fn fn_006d4120(e: &mut Engine, location: Ptr, limit: u32, out: Ptr) -> u32 {
                     );
                     let position = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                         crate::scripts::FAMILY,
-                        LOCATION_COPY_POSITION,
+                        0x005c_3420,
                         crate::scripts::quest_commands::copy_position_words(
                             e,
                             crate::word_as(location),
@@ -1190,7 +1188,7 @@ pub fn fn_006d4570(e: &mut Engine, location: Ptr, radius: f32, out: Ptr) -> bool
             let closest = at(-0x110);
             let position = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::scripts::FAMILY,
-                LOCATION_COPY_POSITION,
+                0x005c_3420,
                 crate::scripts::quest_commands::copy_position_words(
                     e,
                     crate::word_as(location),
@@ -1211,7 +1209,7 @@ pub fn fn_006d4570(e: &mut Engine, location: Ptr, radius: f32, out: Ptr) -> bool
             );
             let position = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::scripts::FAMILY,
-                LOCATION_COPY_POSITION,
+                0x005c_3420,
                 crate::scripts::quest_commands::copy_position_words(
                     e,
                     crate::word_as(location),
@@ -1329,7 +1327,7 @@ fn mark_near_edges(
         );
         let position = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::scripts::FAMILY,
-            LOCATION_COPY_POSITION,
+            0x005c_3420,
             crate::scripts::quest_commands::copy_position_words(
                 e,
                 crate::word_as(marks.location),

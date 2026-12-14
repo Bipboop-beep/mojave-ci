@@ -404,9 +404,6 @@ pub fn pred_gsk_process(
     next
 }
 
-/// The agent machine's helpers that stay by address: `hkAgentMachine_processTransformedShapes`
-/// (`00cfe1d0`, cdecl, five words) and `hkSweptTransformUtil::lerp2` (`00cf1510`, cdecl, three).
-const PROCESS_TRANSFORMED_SHAPES: u32 = 0x00cf_e1d0;
 const SWEPT_LERP2: u32 = 0x00cf_1510;
 /// The distance a restarted entry keeps (`0104e148`).
 const UNSET_DISTANCE: u32 = 0x0104_e148;
@@ -558,7 +555,7 @@ fn process_entry(e: &mut Engine, base: u32, entry: u32, ctx: u32, output: u32) {
                 let changed = base.wrapping_sub(9);
                 first = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::havok::FAMILY,
-                    PROCESS_TRANSFORMED_SHAPES,
+                    0x00cf_e1d0,
                     crate::havok::collision_manifolds::hk_agent_machine_process_transformed_shapes(
                         e,
                         crate::word_as(first),
@@ -571,7 +568,7 @@ fn process_entry(e: &mut Engine, base: u32, entry: u32, ctx: u32, output: u32) {
                 .u32();
                 second = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::havok::FAMILY,
-                    PROCESS_TRANSFORMED_SHAPES,
+                    0x00cf_e1d0,
                     crate::havok::collision_manifolds::hk_agent_machine_process_transformed_shapes(
                         e,
                         crate::word_as(second),

@@ -69,8 +69,6 @@ const MODIFIERS_CHANGED: u32 = 0x0010_0000;
 /// `LowProcess::CheckforNewPackage`, which the hourly check calls first (by address: not typed
 /// yet).
 const LOW_CHECK_FOR_NEW_PACKAGE: u32 = 0x0090_a1a0;
-/// `ModifierList`'s functions on the modifier lists.
-const MODIFIER_GET_SAVE_SIZE: u32 = 0x0093_7ab0;
 /// `ActorValue::CheckClampDamageModifier` (`cdecl`: owner, value, float; ST0).
 const CHECK_CLAMP_DAMAGE_MODIFIER: u32 = 0x0066_eea0;
 /// The free.
@@ -555,7 +553,7 @@ pub fn get_save_size(e: &mut Engine, this: Ptr, flags: u32, form: u32) -> u16 {
     if flags & MODIFIERS_CHANGED != 0 {
         let modifiers = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::ai::FAMILY,
-            MODIFIER_GET_SAVE_SIZE,
+            0x0093_7ab0,
             crate::ai::combat_decisions::modifier_list_get_save_size(
                 e,
                 crate::word_as(temporary_modifiers(this))

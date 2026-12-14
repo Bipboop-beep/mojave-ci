@@ -403,7 +403,6 @@ const BIPED_ANIM_CLONE_HELMET: u32 = 0x004a_e910;
 const BIPED_ANIM_LOAD_FACE_GEN_MODEL: u32 = 0x004a_e790;
 const BIP_PATTERN: u32 = 0x0101_666c;
 const BS_STREAM_LOAD: u32 = 0x00c3_a8a0;
-const BUILD_DEFAULT_MODEL_LIST: u32 = 0x0060_af90;
 const BUILD_DISTANT_3D: u32 = 0x0051_cba0;
 const CELL_COUNT_SETTING: u32 = 0x011c_63cc;
 const CHILD_IDLE_DIRECTORY: u32 = 0x0101_6f58;
@@ -416,7 +415,6 @@ const DATA_HANDLER_GET_ADDON_NODE: u32 = 0x0046_17e0;
 const DATA_MESHES_DIRECTORY: u32 = 0x0101_70c4;
 const DATA_PREFIX: u32 = 0x0101_6fb4;
 const DEATH_FILE: u32 = 0x0101_6f74;
-const DESTRUCTIBLE_QUEUE_FILES: u32 = 0x0047_7640;
 const ENVIRONMENT_MAP_SUFFIX: u32 = 0x0101_6838;
 const FACE_COORD_CONSTRUCT: u32 = 0x0044_9610;
 const FACE_COORD_DESTRUCT: u32 = 0x0044_9680;
@@ -460,7 +458,6 @@ const IO_MANAGER_WAKE: u32 = 0x0044_adb0;
 const JOB_FADE_NODE_SET_LOD_MULT_TYPE: u32 = 0x00b4_dec0;
 const JOB_MODEL_LOADER_SOURCE: u32 = 0x0101_6840;
 const JOB_QUEUED_FILE_ENTRY_GET_FILE: u32 = 0x00c3_cff0;
-const JOB_QUEUE_TEXTURE_SET: u32 = 0x0059_30e0;
 const JOB_TASK_QUEUE: u32 = 0x0120_2d98;
 const JOB_TES_GLOBAL: u32 = 0x011d_ea10;
 const KF_CONTEXT: u32 = 0x33;
@@ -499,13 +496,7 @@ const MODEL_FILES_LEFT_FORMAT: u32 = 0x0101_6ea0;
 const MODEL_FINISH_SOURCE_LINE: u32 = 0x3e5;
 const MODEL_LOADER: u32 = 0x011c_3b3c;
 const MODEL_LOADER_ADD_MODEL: u32 = 0x0044_7010;
-const MODEL_LOADER_BUILD_KF_FILE_LIST: u32 = 0x0044_7330;
-const MODEL_LOADER_COPY_FILENAME_LIST: u32 = 0x0044_7850;
 const MODEL_LOADER_FIND_LOADED_FILE: u32 = 0x0044_83a0;
-const MODEL_LOADER_QUEUE_MODEL: u32 = 0x0044_3d30;
-const MODEL_LOADER_QUEUE_MODEL_WITH_ENTRY: u32 = 0x0044_42c0;
-const MODEL_LOADER_QUEUE_REFERENCE_MODEL: u32 = 0x0044_4dc0;
-const MODEL_LOADER_QUEUE_TREE_MODEL: u32 = 0x0044_4540;
 const MODEL_LOADER_SOURCE: u32 = 0x0101_6840;
 const MODEL_MAP_CONSTRUCT: u32 = 0x0044_92c0;
 const MODEL_MAP_NEXT_ENTRY: u32 = 0x0044_c640;
@@ -549,7 +540,6 @@ const STREAM_FREE_ALL_OBJECTS: u32 = 0x00c3_b370;
 const STRSTR: u32 = 0x00ec_7750;
 const TASKS_DATA_HANDLER: u32 = 0x011c_3f2c;
 const TASKS_LOADER: u32 = 0x011c_3b3c;
-const TASKS_MODEL_LOADER_QUEUE_MODEL: u32 = 0x0044_4040;
 const TASKS_MODEL_LOADER_SOURCE: u32 = 0x0101_6840;
 const TASKS_PATH_BUFFER_SIZE: u32 = 0x104;
 const TASKS_SPRINTF: u32 = 0x00ec_623a;
@@ -557,7 +547,6 @@ const TASK_NEEDS_POST_PROCESS_SLOT: u32 = 0x38;
 const TASK_QUEUE: u32 = 0x0120_2d98;
 const TEXTURE_FORMAT_PREFERENCES: u32 = 0x011a_9598;
 const TEXTURE_MAP_CONSTRUCT: u32 = 0x0044_c760;
-const THREAD_QUEUED_FLAG_TEST: u32 = 0x0043_c130;
 const THREAD_START: u32 = 0x00c4_2f50;
 const TREE_QUEUE_MODELS_SOURCE_LINE: u32 = 0x847;
 const RTTI_ANIM_GROUP_SEQUENCE: u32 = 0x011c_7d74;
@@ -993,7 +982,7 @@ pub(crate) fn helmet_clone_slot(e: &mut Engine, this: Ptr<QueuedHelmet>, frame: 
         let biped = e.get(this, QueuedHelmet::pBipedAnim);
         engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::cell_refs::FAMILY,
-            BIPED_ANIM_LOAD_FACE_GEN_MODEL,
+            0x004a_e790,
             crate::cell_refs::reference_streams::biped_anim_load_face_gen_model(
                 e,
                 crate::word_as(biped),
@@ -1403,7 +1392,7 @@ pub(crate) fn queue_associated_item(e: &mut Engine, task: Ptr, setting: u32) {
         crate::dispatch::forward::effectitem_forward(e, crate::word_as(setting), 0x40000u32)
     ) {
         if engine_core::typed_call!(crate::dispatch::FAMILY, 0x0040_1170, crate::dispatch::form_words::byte_at_4(e, crate::word_as(item)); registers item).u32() == 0x2a {
-            let list = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, BUILD_DEFAULT_MODEL_LIST, crate::forms::actor_inventory::tesnpc_build_default_model_list(e, crate::word_as(item), crate::word_as(1u32), crate::word_as(1u32)); words item, 1u32, 1u32)).u32();
+            let list = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x0060_af90, crate::forms::actor_inventory::tesnpc_build_default_model_list(e, crate::word_as(item), crate::word_as(1u32), crate::word_as(1u32)); words item, 1u32, 1u32)).u32();
             let key = typed_call!(crate::cell_refs::FAMILY, 0x0043_cc60, crate::cell_refs::model_requests::task_priority_byte(e, task.cast()); inline) as u32;
             let owner = e.global::<u32>(FILE_MAP_OWNER);
             engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_63b0, crate::cell_refs::model_requests::queue_models(e, crate::word_as(owner), crate::word_as(list), engine_core::Ptr::new(0), crate::word_as(key), crate::word_as(task), 0u32));
@@ -1515,7 +1504,7 @@ fn queue_idle_animations(
         let loader = e.global::<u32>(TASKS_LOADER);
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
-            MODEL_LOADER_COPY_FILENAME_LIST,
+            0x0044_7850,
             crate::cell_refs::reference_streams::model_loader_copy_filename_list(
                 e,
                 crate::word_as(loader),
@@ -1558,7 +1547,7 @@ pub(crate) fn queue_model(e: &mut Engine, model: u32, parent: Ptr, lod_mult: u32
     let owner = e.global::<u32>(FILE_MAP_OWNER);
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
-        MODEL_LOADER_QUEUE_MODEL,
+        0x0044_3d30,
         crate::cell_refs::reference_queries::model_loader_queue_model(
             e,
             crate::word_as(owner),
@@ -2389,7 +2378,7 @@ fn texture_is_loaded_for_this_thread(e: &mut Engine, this: Ptr, texture: Ptr) ->
     state == 3
         && !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::cell_refs::FAMILY,
-            THREAD_QUEUED_FLAG_TEST,
+            0x0043_c130,
             crate::cell_refs::reference_updates::modelloader_get_tls_queued_flag(
                 e,
                 crate::word_as(this)
@@ -2954,7 +2943,7 @@ pub fn queued_model_queue_me_ov2(e: &mut Engine, this: Ptr<QueuedModel>, block: 
                     let target = e.mem.u32(texture_set);
                     engine_core::typed_call!(
                         crate::forms::FAMILY,
-                        JOB_QUEUE_TEXTURE_SET,
+                        0x0059_30e0,
                         crate::forms::actor_forms::bgs_texture_set_queue_texture_set(
                             e,
                             crate::word_as(target),
@@ -3436,7 +3425,7 @@ pub fn queued_reference_queue_me(e: &mut Engine, this: Ptr<QueuedReference>) {
                         let texture_set =
                             typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, holder));
                         let priority = u32::from(typed_call!(crate::cell_refs::FAMILY, 0x0043_cc80, crate::cell_refs::model_requests::task_key(e, this.cast()); inline).to_le_bytes()[0]);
-                        engine_core::typed_call!(crate::forms::FAMILY, JOB_QUEUE_TEXTURE_SET, crate::forms::actor_forms::bgs_texture_set_queue_texture_set(e, crate::word_as(texture_set), crate::word_as(priority), crate::word_as(this), crate::word_as(0u32)));
+                        engine_core::typed_call!(crate::forms::FAMILY, 0x0059_30e0, crate::forms::actor_forms::bgs_texture_set_queue_texture_set(e, crate::word_as(texture_set), crate::word_as(priority), crate::word_as(this), crate::word_as(0u32)));
                     }
                 }
             }
@@ -3484,7 +3473,7 @@ pub fn queued_reference_queue_models(e: &mut Engine, this: Ptr<QueuedReference>)
         let loader = e.global::<u32>(MODEL_LOADER);
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
-            MODEL_LOADER_QUEUE_REFERENCE_MODEL,
+            0x0044_4dc0,
             crate::cell_refs::reference_queries::ni_pointer_invoke_loader_get_tes_model(
                 e,
                 crate::word_as(loader),
@@ -3514,7 +3503,7 @@ pub fn queued_reference_queue_models(e: &mut Engine, this: Ptr<QueuedReference>)
             let priority = task_priority(e, this.cast());
             engine_core::typed_call!(
                 crate::forms::FAMILY,
-                DESTRUCTIBLE_QUEUE_FILES,
+                0x0047_7640,
                 crate::forms::component_queries::bgs_destructible_object_form_queue_files(
                     e,
                     crate::word_as(destruction),
@@ -3741,7 +3730,7 @@ pub fn queued_tree_queue_models(e: &mut Engine, this: Ptr<QueuedReference>) {
         let loader = e.global::<u32>(MODEL_LOADER);
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
-            MODEL_LOADER_QUEUE_TREE_MODEL,
+            0x0044_4540,
             crate::cell_refs::reference_queries::modelloader_invoke_frame_bytes_2(
                 e,
                 crate::word_as(loader),
@@ -4234,7 +4223,7 @@ pub fn take_over_task(
             crate::cell_refs::lifecycle::modelloader_test_test_flag_bit_2(e, crate::word_as(task))
         ) && !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::cell_refs::FAMILY,
-            THREAD_QUEUED_FLAG_TEST,
+            0x0043_c130,
             crate::cell_refs::reference_updates::modelloader_get_tls_queued_flag(
                 e,
                 crate::word_as(this)
@@ -4847,7 +4836,7 @@ pub fn model_loader_queue_animations(
             }
             let list = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
-                MODEL_LOADER_BUILD_KF_FILE_LIST,
+                0x0044_7330,
                 crate::cell_refs::model_requests::model_loader_build_kf_file_list(
                     e,
                     crate::word_as(this),
@@ -4899,7 +4888,7 @@ pub fn queue_models(
                 if entries.is_null() {
                     engine_core::typed_call!(
                         crate::cell_refs::FAMILY,
-                        TASKS_MODEL_LOADER_QUEUE_MODEL,
+                        0x0044_4040,
                         crate::cell_refs::reference_queries::model_loader_queue_model_by_name(
                             e,
                             crate::word_as(this),
@@ -4919,7 +4908,7 @@ pub fn queue_models(
                     };
                     engine_core::typed_call!(
                         crate::cell_refs::FAMILY,
-                        MODEL_LOADER_QUEUE_MODEL_WITH_ENTRY,
+                        0x0044_42c0,
                         crate::cell_refs::reference_queries::modelloader_invoke_frame_bytes(
                             e,
                             crate::word_as(this),

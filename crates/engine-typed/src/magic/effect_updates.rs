@@ -195,10 +195,8 @@ pub mod info {
     pub const FORCE_FADE: u32 = 0x78;
     pub const TWO_SIDED: u32 = 0x79;
 }
-const ACTOR_HEALTH: u32 = 0x0056_8ad0;
 const ADDON_SCALE: u32 = 0x0101_3ea4;
 const ADD_ON_OBJECTS: u32 = 0x50;
-const ADD_WEIGHTED_RESULT: u32 = 0x009b_7990;
 const ALCHEMY_HAS_FLAG: u32 = 0x0040_29d0;
 const ALPHA_LIMIT: u32 = 0x0106_d508;
 const ALPHA_PROPERTY_CONSTRUCT: u32 = 0x0043_91c0;
@@ -206,9 +204,6 @@ const ALPHA_TIMER: u32 = 0x0101_6410;
 
 const BAD_T_MESSAGE: u32 = 0x0106_9f88;
 
-const BIPED_MODEL_BY_INDEX: u32 = 0x0048_11e0;
-const BIPED_SLOT: u32 = 0x004a_af30;
-const BUILD_DEFAULT_MODEL_LIST: u32 = 0x0060_af90;
 const CLIP_ANGLE_FLOOR: u32 = 0x0103_1148;
 const CLIP_ANGLE_LIMIT: u32 = 0x0119_c29c;
 const CLIP_PARAMETER_TOLERANCE: u32 = 0x0106_9ff0;
@@ -284,7 +279,6 @@ const INIT_PARTICLE_DATA: u32 = 0x00ba_6e00;
 const LIGHTING_LOAD_TEXTURE_SET: u32 = 0x00b6_6ad0;
 const LIGHTING_PROPERTY_CONSTRUCT: u32 = 0x00bb_4520;
 const LISTED_DECAL_COUNT: u32 = 0x011d_6a20;
-const LOAD_FILE: u32 = 0x0044_7080;
 const LOOKUP_ARGUMENT: u32 = 0x011f_36ac;
 const LOWER_ALPHA: u32 = 0x0106_682c;
 const MAGIC_SHADER_HIT_EFFECT_VTABLE: u32 = 0x0107_b70c;
@@ -298,16 +292,12 @@ const MAX_DECAL_COUNT: u32 = 0x0119_c298;
 const MAX_DECAL_SETTING: u32 = 0x011c_57fc;
 const MEMBER_LIST_AT_4: u32 = 0x0071_7e50;
 const MEMORY_ALLOCATE: u32 = 0x00aa_1070;
-const MEMORY_FREE: u32 = 0x00aa_10f0;
 const MINIMUM_LIFETIME: u32 = 0x0101_ffa0;
 const MINIMUM_LIFETIME_FLOAT: u32 = 0x0101_e2bc;
 const MINUS_ONE: u32 = 0x0101_a6b0;
 const MINUS_ONE_FLOAT: u32 = 0x0101_2054;
 const MODEL_LOADER: u32 = 0x011c_3b3c;
-const MODEL_LOADER_BUILD_KF_LIST: u32 = 0x0044_7330;
-const MODEL_LOADER_RELEASE_MODEL: u32 = 0x0044_5300;
 const MODEL_MODEL_LOADER: u32 = 0x011c_3b3c;
-const MODEL_MOD_MANUAL_REF_COUNT: u32 = 0x0043_b410;
 const MODEL_PLAYER: u32 = 0x011d_ea3c;
 const MODEL_THOUSAND: u32 = 0x0101_7b70;
 const MODEL_TIMER: u32 = 0x011f_6394;
@@ -331,7 +321,6 @@ const ONE: u32 = 0x0101_2070;
 const ORIGIN_X: u32 = 0x011c_3c08;
 const PARTICLE_CACHE_OWNER: u32 = 0x011d_ea10;
 const PARTICLE_MODEL_LOADER: u32 = 0x011c_3b3c;
-const PARTICLE_MODEL_LOADER_LOAD_FILE: u32 = 0x0044_7080;
 const PARTICLE_NI_OBJECT_CLONE: u32 = 0x00a5_d2c0;
 const PARTICLE_NODE: u32 = 0x48;
 const PARTICLE_NODE_NAME: u32 = 0x0107_b7f8;
@@ -353,7 +342,6 @@ const PRINT_LINE: u32 = 0x005b_5e40;
 const PROCESS_LISTS: u32 = 0x011e_0e80;
 const PROCESS_SELECTIVE_UPDATE: u32 = 0x00c4_b500;
 const RADIATION: u32 = 0x36;
-const RELEASE_MODEL: u32 = 0x0044_5300;
 const REMOVE_HAVOK: u32 = 0x0062_bc10;
 const ROTATION_Z_TO_VECTOR: u32 = 0x00c4_b600;
 const ROTATION_Z_TO_VECTOR_TRANSPOSE: u32 = 0x00c4_b8a0;
@@ -564,7 +552,7 @@ fn add_model_references(e: &mut Engine, pointer: u32, count: i32) {
         let model = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer));
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
-            MODEL_MOD_MANUAL_REF_COUNT,
+            0x0043_b410,
             crate::cell_refs::reference_updates::model_mod_manual_ref_count(
                 e,
                 crate::word_as(model),
@@ -774,7 +762,7 @@ fn finish_associated_form(e: &mut Engine, setting: u32, associated: u32, count: 
                 let biped = form.wrapping_add(0x70);
                 let first = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::forms::FAMILY,
-                    BIPED_MODEL_BY_INDEX,
+                    0x0048_11e0,
                     crate::forms::component_queries::tes_biped_model_form_get_biped_model(
                         e,
                         crate::word_as(biped),
@@ -786,7 +774,7 @@ fn finish_associated_form(e: &mut Engine, setting: u32, associated: u32, count: 
                 add_model_references(e, pointer.addr(), count);
                 let second = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::forms::FAMILY,
-                    BIPED_MODEL_BY_INDEX,
+                    0x0048_11e0,
                     crate::forms::component_queries::tes_biped_model_form_get_biped_model(
                         e,
                         crate::word_as(biped),
@@ -818,7 +806,7 @@ fn finish_associated_form(e: &mut Engine, setting: u32, associated: u32, count: 
         if form != 0 {
             let list = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::forms::FAMILY,
-                BUILD_DEFAULT_MODEL_LIST,
+                0x0060_af90,
                 crate::forms::actor_inventory::tesnpc_build_default_model_list(
                     e,
                     crate::word_as(form),
@@ -959,7 +947,7 @@ fn finish_model_with_animations(e: &mut Engine, form: u32, count: i32) {
                     let loader = e.global::<u32>(MODEL_LOADER);
                     let files = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                         crate::cell_refs::FAMILY,
-                        MODEL_LOADER_BUILD_KF_LIST,
+                        0x0044_7330,
                         crate::cell_refs::model_requests::model_loader_build_kf_file_list(
                             e,
                             crate::word_as(loader),
@@ -1224,7 +1212,7 @@ fn preload_associated_form(e: &mut Engine, setting: u32, associated: u32) {
             let biped = form.wrapping_add(0x70);
             let first = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::forms::FAMILY,
-                BIPED_MODEL_BY_INDEX,
+                0x0048_11e0,
                 crate::forms::component_queries::tes_biped_model_form_get_biped_model(
                     e,
                     crate::word_as(biped),
@@ -1235,7 +1223,7 @@ fn preload_associated_form(e: &mut Engine, setting: u32, associated: u32) {
             load_model_file(e, first);
             let second = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::forms::FAMILY,
-                BIPED_MODEL_BY_INDEX,
+                0x0048_11e0,
                 crate::forms::component_queries::tes_biped_model_form_get_biped_model(
                     e,
                     crate::word_as(biped),
@@ -1260,7 +1248,7 @@ fn preload_associated_form(e: &mut Engine, setting: u32, associated: u32) {
         if form != 0 {
             let list = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::forms::FAMILY,
-                BUILD_DEFAULT_MODEL_LIST,
+                0x0060_af90,
                 crate::forms::actor_inventory::tesnpc_build_default_model_list(
                     e,
                     crate::word_as(form),
@@ -1361,7 +1349,7 @@ fn preload_model_with_animations(e: &mut Engine, form: u32) {
         let loader = e.global::<u32>(MODEL_LOADER);
         let files = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::cell_refs::FAMILY,
-            MODEL_LOADER_BUILD_KF_LIST,
+            0x0044_7330,
             crate::cell_refs::model_requests::model_loader_build_kf_file_list(
                 e,
                 crate::word_as(loader),
@@ -1506,7 +1494,7 @@ fn release_model_file(e: &mut Engine, path: u32, unload: u8) {
     let loader = e.global::<u32>(MODEL_LOADER);
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
-        MODEL_LOADER_RELEASE_MODEL,
+        0x0044_5300,
         crate::cell_refs::reference_updates::model_loader_release_model(
             e,
             crate::word_as(loader),
@@ -1645,7 +1633,7 @@ fn unload_associated_form(e: &mut Engine, setting: u32, associated: u32, unload:
             let biped = form.wrapping_add(0x70);
             let first = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::forms::FAMILY,
-                BIPED_MODEL_BY_INDEX,
+                0x0048_11e0,
                 crate::forms::component_queries::tes_biped_model_form_get_biped_model(
                     e,
                     crate::word_as(biped),
@@ -1656,7 +1644,7 @@ fn unload_associated_form(e: &mut Engine, setting: u32, associated: u32, unload:
             release_model_file(e, first, unload);
             let second = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::forms::FAMILY,
-                BIPED_MODEL_BY_INDEX,
+                0x0048_11e0,
                 crate::forms::component_queries::tes_biped_model_form_get_biped_model(
                     e,
                     crate::word_as(biped),
@@ -1681,7 +1669,7 @@ fn unload_associated_form(e: &mut Engine, setting: u32, associated: u32, unload:
         if form != 0 {
             let list = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::forms::FAMILY,
-                BUILD_DEFAULT_MODEL_LIST,
+                0x0060_af90,
                 crate::forms::actor_inventory::tesnpc_build_default_model_list(
                     e,
                     crate::word_as(form),
@@ -1780,7 +1768,7 @@ fn unload_model_with_animations(e: &mut Engine, form: u32, unload: u8) {
             let loader = e.global::<u32>(MODEL_LOADER);
             let files = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
-                MODEL_LOADER_BUILD_KF_LIST,
+                0x0044_7330,
                 crate::cell_refs::model_requests::model_loader_build_kf_file_list(
                     e,
                     crate::word_as(loader),
@@ -2985,7 +2973,7 @@ pub fn bs_temp_effect_particle_init(
         let position = argument(0x30);
         let filename = e.mem.u32(base + 0x1c);
         let loader = e.global::<u32>(PARTICLE_MODEL_LOADER);
-        let model = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, PARTICLE_MODEL_LOADER_LOAD_FILE, crate::cell_refs::model_requests::model_loader_load_file(e, crate::word_as(loader), crate::word_as(filename), crate::word_as(0u32), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(1u32)); words loader, filename, 0u32, 1u32, 0u32, 0u32, 1u32)).u32();
+        let model = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_7080, crate::cell_refs::model_requests::model_loader_load_file(e, crate::word_as(loader), crate::word_as(filename), crate::word_as(0u32), crate::word_as(1u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(1u32)); words loader, filename, 0u32, 1u32, 0u32, 0u32, 1u32)).u32();
         let loaded = local(0x10);
         engine_core::typed_call!(crate::animation::FAMILY, 0x0063_3c90, crate::animation::queued::pointer_init(e, crate::word_as(loaded), crate::word_as(model)));
         if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, loaded)) == 0 {
@@ -3453,7 +3441,7 @@ pub fn bstempeffectsimpledecal_clean_up_memory(e: &mut Engine, this: Ptr<Decal>)
         if !map.is_null() {
             engine_core::typed_call!(
                 crate::dispatch::FAMILY,
-                MEMORY_FREE,
+                0x00aa_10f0,
                 crate::dispatch::object_callbacks::release(e, crate::word_as(map))
             );
         }
@@ -5212,7 +5200,7 @@ pub fn magic_model_hit_effect_init(e: &mut Engine, this: Ptr<MagicModelHitEffect
     let loader = e.mem.u32(MODEL_MODEL_LOADER);
     let model = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::cell_refs::FAMILY,
-        LOAD_FILE,
+        0x0044_7080,
         crate::cell_refs::model_requests::model_loader_load_file(
             e,
             crate::word_as(loader),
@@ -5254,7 +5242,7 @@ pub fn magic_model_hit_effect_init(e: &mut Engine, this: Ptr<MagicModelHitEffect
     let name = e.get(this, MagicModelHitEffect::pFilename);
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
-        RELEASE_MODEL,
+        0x0044_5300,
         crate::cell_refs::reference_updates::model_loader_release_model(
             e,
             crate::word_as(loader),
@@ -6087,7 +6075,7 @@ pub fn magic_shader_hit_effect_init(e: &mut Engine, this: Ptr<MagicShaderHitEffe
                     let kind = e.mem.u8(e.mem.u32(entry)) as i8 as i32;
                     let entry = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
                     let name = e.mem.u32(e.mem.u32(entry).wrapping_add(4));
-                    engine_core::typed_call!(crate::ai::FAMILY, ADD_WEIGHTED_RESULT, crate::ai::combat_groups::hitdata_update_offset(e, crate::word_as(weighted), crate::word_as(name), crate::word_as(kind)));
+                    engine_core::typed_call!(crate::ai::FAMILY, 0x009b_7990, crate::ai::combat_groups::hitdata_update_offset(e, crate::word_as(weighted), crate::word_as(name), crate::word_as(kind)));
                     node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
                 }
                 let property = first_property(e);
@@ -6272,7 +6260,7 @@ pub fn set_player_attachment(
             let worn = e.get(this, MagicShaderHitEffect::pWornObject);
             let slot = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
-                BIPED_SLOT,
+                0x004a_af30,
                 crate::cell_refs::reference_updates::bipedanim_get_slot_count(
                     e,
                     crate::word_as(biped),
@@ -6595,7 +6583,7 @@ pub fn value_modifier_effect_finish(e: &mut Engine, this: Ptr<ActiveEffect>) {
             if e.vcall(this.addr(), 0x60, &[]).u32() == HEALTH {
                 let health = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::cell_refs::FAMILY,
-                    ACTOR_HEALTH,
+                    0x0056_8ad0,
                     crate::cell_refs::reference_streams::tesobjectrefr_query_actor_field_108(
                         e,
                         crate::word_as(target)

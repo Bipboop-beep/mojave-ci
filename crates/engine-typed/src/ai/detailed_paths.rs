@@ -131,7 +131,6 @@ const ANGLE_DIFFERENCE: u32 = 0x004b_15e0;
 const ANGLE_LEFT: u32 = 0x0101_6b78;
 const ANGLE_RIGHT: u32 = 0x0101_ff38;
 const ARRAY_COMPACT: u32 = 0x0060_0bc0;
-const AVOID_ARRAY_ADD: u32 = 0x009e_99a0;
 const AVOID_FACTOR_RUN: u32 = 0x011a_5cfc;
 const AVOID_FACTOR_WALK: u32 = 0x011a_5cf4;
 const AVOID_NODE_WEIGHT: u32 = 0x0101_62c0;
@@ -139,12 +138,10 @@ const AVOID_RADIUS_RUN: u32 = 0x0102_8358;
 const AVOID_RADIUS_WALK: u32 = 0x0101_6088;
 const AVOID_RANGE_SQUARED: u32 = 0x0106_b798;
 const BLOCK_TIME: u32 = 0x0101_6ff0;
-const BS_WRAP: u32 = 0x004e_44f0;
 const CALENDAR: u32 = 0x011d_e7b8;
 const CANDIDATES: u32 = 0x011f_2bf8;
 const CANDIDATES_SIZE: u32 = 0x011f_2aa0;
 const CHECK_GOAL_REACHED: u32 = 0x009e_8000;
-const CLAMP_ANGLE: u32 = 0x004b_1480;
 const DEGREES_TO_RADIANS: u32 = 0x0102_3128;
 const DOOR_SLOT_F0: u32 = 0xf0;
 const EIGHTH: u32 = 0x0109_24a8;
@@ -164,9 +161,7 @@ const HALF_PI: u32 = 0x0106_4f50;
 const HEIGHT_LIMIT: u32 = 0x0104_ed58;
 const HUNDRED: u32 = 0x0101_7a40;
 const LARGE_TURN: u32 = 0x0109_2488;
-const LINKED_REFERENCE: u32 = 0x0056_8e50;
 const LIST_PUSH_FRONT: u32 = 0x005a_e3d0;
-const LIST_REMOVE: u32 = 0x0090_5330;
 const LOAD_SLOT_VERSION: u32 = 0x00;
 const LOCATION_FROM_POINT: u32 = 0x006d_ce10;
 const LOCATION_FROM_REFERENCE: u32 = 0x006d_cd70;
@@ -196,9 +191,7 @@ const QUARTER: u32 = 0x0102_90b0;
 const RADIANS_TO_DEGREES: u32 = 0x0102_f248;
 const RADIUS_LIMIT: u32 = 0x0102_e430;
 const REFERENCE_ACTIVATE: u32 = 0x0057_3170;
-const REFERENCE_GET_WORLDSPACE: u32 = 0x0057_5d70;
 const REFERENCE_SLOT_100: u32 = 0x100;
-const REFERENCE_WATER_HEIGHT: u32 = 0x0057_b0a0;
 const REQUEST_BYTE_AC: u32 = 0x0063_2ce0;
 const RESET_MOVE_DELTA: u32 = 0x009e_8790;
 const SAVED_FIELDS: [(u32, u32); 43] = [
@@ -679,7 +672,7 @@ fn mark_avoid_nodes(e: &mut Engine, this: Ptr<H>) {
     let actor = e.get(this, H::pActor);
     let worldspace = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::cell_refs::FAMILY,
-        REFERENCE_GET_WORLDSPACE,
+        0x0057_5d70,
         crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
             e,
             crate::word_as(actor)
@@ -795,7 +788,7 @@ fn no_path_turn(e: &mut Engine, this: Ptr<H>, seconds: f32, immobile: bool, bloc
     let mut heading = crate::native::to_float(
         engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::forms::FAMILY,
-            CLAMP_ANGLE,
+            0x004b_1480,
             crate::forms::inventory_updates::clamp_angle(e, crate::word_as(heading_now))
         ))
         .f64(),
@@ -843,7 +836,7 @@ fn no_path_turn(e: &mut Engine, this: Ptr<H>, seconds: f32, immobile: bool, bloc
     let yaw = crate::native::to_float(
         engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::forms::FAMILY,
-            CLAMP_ANGLE,
+            0x004b_1480,
             crate::forms::inventory_updates::clamp_angle(e, crate::word_as(yaw_raw))
         ))
         .f64(),
@@ -1349,7 +1342,7 @@ fn wrap_pi(e: &mut Engine, value: Ptr) {
     let pi = fld(e, PI_FLOAT);
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
-        BS_WRAP,
+        0x004e_44f0,
         crate::cell_refs::reference_updates::bs_wrap(
             e,
             crate::word_as(value),
@@ -2286,7 +2279,7 @@ pub fn update_while_player_waits(e: &mut Engine, this: Ptr<H>, _unused_1: u32) -
                 let tz = e.mem.u32(target.addr() + 8);
                 engine_core::typed_call!(super::FAMILY, 0x009a_88e0, super::combat_utilities::projection::get_angle_to_projected_point(e, crate::word_as(second), crate::word_as(actor), super::combat_utilities::PointArg([tx, ty, tz])));
                 let yaw = fld(e, second.addr() + 8);
-                heading = crate::native::to_float(engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, CLAMP_ANGLE, crate::forms::inventory_updates::clamp_angle(e, crate::word_as(yaw)))).f64());
+                heading = crate::native::to_float(engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x004b_1480, crate::forms::inventory_updates::clamp_angle(e, crate::word_as(yaw)))).f64());
             } else {
                 let path = path_of(e, this);
                 let count = engine_core::typed_call!(super::FAMILY, 0x008b_6800, super::actor_steps::count_at_20(e, crate::word_as(path)));
@@ -2792,7 +2785,7 @@ pub fn blend_run_direction(e: &mut Engine, this: Ptr<H>, seconds: f32) -> bool {
             };
             let side = block.byte_add(0x14);
             e.mem.set_f32(side.addr(), 1.0);
-            let angle = crate::native::to_float(engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, CLAMP_ANGLE, crate::forms::inventory_updates::clamp_angle(e, crate::word_as(angle)))).f64());
+            let angle = crate::native::to_float(engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x004b_1480, crate::forms::inventory_updates::clamp_angle(e, crate::word_as(angle)))).f64());
             let turn = crate::native::to_float(e
                 .call(
                     ANGLE_DIFFERENCE,
@@ -2920,7 +2913,7 @@ pub fn compute_path_passes_through_players_area(e: &mut Engine, this: Ptr<H>) ->
     );
     let mut worldspace = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::cell_refs::FAMILY,
-        REFERENCE_GET_WORLDSPACE,
+        0x0057_5d70,
         crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
             e,
             crate::word_as(player)
@@ -2996,7 +2989,7 @@ pub fn compute_path_passes_through_players_area(e: &mut Engine, this: Ptr<H>) ->
         }
         let holder = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::cell_refs::FAMILY,
-            LINKED_REFERENCE,
+            0x0056_8e50,
             crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
                 e,
                 crate::word_as(linked)
@@ -3023,7 +3016,7 @@ pub fn compute_path_passes_through_players_area(e: &mut Engine, this: Ptr<H>) ->
         } else if worldspace
             == engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
-                REFERENCE_GET_WORLDSPACE,
+                0x0057_5d70,
                 crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
                     e,
                     crate::word_as(reference)
@@ -3145,9 +3138,9 @@ pub fn move_toward_tether(e: &mut Engine, this: Ptr<H>, _unused_1: u32) {
             let rotated = block.byte_add(0x3c);
             let tether = this.addr() + H::TetherTargetPoint.off;
             copy_point(e, point.addr(), tether);
-            let water = crate::native::to_float(engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, REFERENCE_WATER_HEIGHT, crate::cell_refs::reference_streams::tes_object_refr_get_relevant_water_height(e, crate::word_as(actor)))).f64());
+            let water = crate::native::to_float(engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_b0a0, crate::cell_refs::reference_streams::tes_object_refr_get_relevant_water_height(e, crate::word_as(actor)))).f64());
             if water as f64 != double(e, NO_WATER_HEIGHT) && water < e.mem.f32(tether + 8) {
-                let height = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, REFERENCE_WATER_HEIGHT, crate::cell_refs::reference_streams::tes_object_refr_get_relevant_water_height(e, crate::word_as(actor)))).f64();
+                let height = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_b0a0, crate::cell_refs::reference_streams::tes_object_refr_get_relevant_water_height(e, crate::word_as(actor)))).f64();
                 e.mem
                     .set_f32(tether + 8, crate::native::to_float(height - double(e, UNDER_WATER)));
             }
@@ -4099,7 +4092,7 @@ pub fn find_blocking_actors(
                 let entry: Ptr = e
                     .call(0x009e_5ab0, &engine_core::args![pair, other, hit])
                     .ptr();
-                engine_core::typed_call!(crate::ai::FAMILY, AVOID_ARRAY_ADD, crate::ai::actor_state::detailedactorpathhandler_query_simple_array_grow(e, crate::word_as(result), crate::word_as(entry)));
+                engine_core::typed_call!(crate::ai::FAMILY, 0x009e_99a0, crate::ai::actor_state::detailedactorpathhandler_query_simple_array_grow(e, crate::word_as(result), crate::word_as(entry)));
             }
         }
         let player: u32 = e.global(PLAYER);
@@ -4118,7 +4111,7 @@ pub fn find_blocking_actors(
             let entry: Ptr = e
                 .call(0x009e_5ab0, &engine_core::args![pair, player, hit])
                 .ptr();
-            engine_core::typed_call!(crate::ai::FAMILY, AVOID_ARRAY_ADD, crate::ai::actor_state::detailedactorpathhandler_query_simple_array_grow(e, crate::word_as(result), crate::word_as(entry)));
+            engine_core::typed_call!(crate::ai::FAMILY, 0x009e_99a0, crate::ai::actor_state::detailedactorpathhandler_query_simple_array_grow(e, crate::word_as(result), crate::word_as(entry)));
         }
     });
 }
@@ -4581,8 +4574,8 @@ pub fn set_wait_for_updated_path(e: &mut Engine, this: Ptr<H>, request: Ptr) {
         };
         if interior {
             outside = false;
-        } else if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, REFERENCE_GET_WORLDSPACE, crate::cell_refs::reference_streams::tes_object_refr_get_world_space(e, crate::word_as(actor)))).u32() != 0 {
-            let worldspace = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, REFERENCE_GET_WORLDSPACE, crate::cell_refs::reference_streams::tes_object_refr_get_world_space(e, crate::word_as(actor)))).u32();
+        } else if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_5d70, crate::cell_refs::reference_streams::tes_object_refr_get_world_space(e, crate::word_as(actor)))).u32() != 0 {
+            let worldspace = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_5d70, crate::cell_refs::reference_streams::tes_object_refr_get_world_space(e, crate::word_as(actor)))).u32();
             if engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0058_7550, crate::cell_refs::components::tes_world_space_get_cell_from_world_coord(e, crate::word_as(worldspace), crate::word_as(tether))).addr() != 0 {
                 outside = false;
             }
@@ -4895,7 +4888,7 @@ pub fn set_initial_tether(e: &mut Engine, this: Ptr<H>, start_distance: f32) {
                 copy_point(e, point.addr(), tether);
                 engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_9830, crate::pathing::pathfind_solvers_c::nav_mesh_z_for_location(e, crate::word_as(location), crate::word_as(point.addr() + 8)));
                 let heading = crate::native::to_float(actor_heading(e, this));
-                let worldspace = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, REFERENCE_GET_WORLDSPACE, crate::cell_refs::reference_streams::tes_object_refr_get_world_space(e, crate::word_as(actor)))).u32();
+                let worldspace = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_5d70, crate::cell_refs::reference_streams::tes_object_refr_get_world_space(e, crate::word_as(actor)))).u32();
                 let cell = engine_core::typed_call!(crate::ai_queries::FAMILY, 0x008d_6f30, crate::ai_queries::queries::word_at_40(e, crate::word_as(actor)));
                 engine_core::typed_call!(super::FAMILY, 0x008a_d1c0, super::actor_life_state::move_group(e, crate::word_as(actor), crate::word_as(point), crate::word_as(x87_quiet(heading)), crate::word_as(cell), crate::word_as(worldspace), true, true); words actor, point, x87_quiet(heading), cell, worldspace, 1u32, 1u32);
                 engine_core::typed_call!(crate::forms::FAMILY, 0x004f_f7e0, crate::forms::fields::write_save_game_vtable(e, crate::word_as(location)));
@@ -5121,7 +5114,7 @@ pub fn handle_deleted_reference(e: &mut Engine, this: Ptr<H>, reference: Ptr) {
         e.mem.set_u32(item.addr(), reference.addr());
         engine_core::typed_call!(
             crate::ai::FAMILY,
-            LIST_REMOVE,
+            0x0090_5330,
             crate::ai::combat_behavior::remove_list_item_by_pointer(
                 e,
                 crate::word_as(list),
@@ -5420,7 +5413,7 @@ pub fn init_load_game(e: &mut Engine, this: Ptr<H>, _unused_1: u32) {
             let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
             engine_core::typed_call!(
                 crate::ai::FAMILY,
-                LIST_REMOVE,
+                0x0090_5330,
                 crate::ai::combat_behavior::remove_list_item_by_pointer(
                     e,
                     crate::word_as(previous),

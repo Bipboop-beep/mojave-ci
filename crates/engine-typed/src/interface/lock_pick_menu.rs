@@ -144,7 +144,6 @@ const CAPTION_FOR_TILE_54: u32 = 0x011d_33fc;
 const LOCKPICK_ITEM: u32 = 0x011c_a268;
 
 // The 3D elements' callees and data.
-const LOAD_FILE: u32 = 0x0044_7080;
 const MODEL_LOADER: u32 = 0x011c_3b3c;
 const LOCK_MODEL_FILE: u32 = 0x0107_44e4;
 const PICK_MODEL_FILE: u32 = 0x0107_44c4;
@@ -1312,7 +1311,7 @@ pub fn lock_pick_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
     let loader: u32 = e.global(MODEL_LOADER);
     let lock = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::cell_refs::FAMILY,
-        LOAD_FILE,
+        0x0044_7080,
         crate::cell_refs::model_requests::model_loader_load_file(
             e,
             crate::word_as(loader),
@@ -1328,7 +1327,7 @@ pub fn lock_pick_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
     let loader: u32 = e.global(MODEL_LOADER);
     let pick = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::cell_refs::FAMILY,
-        LOAD_FILE,
+        0x0044_7080,
         crate::cell_refs::model_requests::model_loader_load_file(
             e,
             crate::word_as(loader),

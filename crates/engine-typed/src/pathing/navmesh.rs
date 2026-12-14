@@ -1355,7 +1355,6 @@ const GET_PARENT_CELL: u32 = 0x0059_bb30;
 const CELL_IS_INTERIOR: u32 = 0x0042_5fd0;
 const CELL_GET_X: u32 = 0x0054_4c30;
 const CELL_GET_Y: u32 = 0x0054_4c60;
-const WORLD_SPACE_GET_CELL: u32 = 0x0058_75a0;
 const CELL_GET_NAV_MESHES: u32 = 0x0070_ec90;
 const NAV_MESH_ARRAY_SIZE: u32 = 0x0062_0b80;
 const NEIGHBOUR_CHECK: u32 = 0x005d_4a40;
@@ -2250,7 +2249,7 @@ pub fn check_neighbour_cells(e: &mut Engine, this: Ptr<NavMesh>) -> bool {
         );
         let neighbour_cell = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::cell_refs::FAMILY,
-            WORLD_SPACE_GET_CELL,
+            0x0058_75a0,
             crate::cell_refs::world_terrain::get_cell_from_cell_coord(
                 e,
                 crate::word_as(world_space),

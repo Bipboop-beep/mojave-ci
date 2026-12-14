@@ -219,9 +219,6 @@ const ZERO: u32 = 0x0101_2060;
 const CELL_SHIFT: u32 = 12;
 const EXTERIOR_OFFSET: i32 = 0x880;
 const INTERIOR_OFFSET: i32 = 0x1080;
-/// The cell's land (`thiscall(cell)`) and its lowest and highest point
-/// (`TESObjectLAND::GetMinMaxLandHeight`, `thiscall(land, out)`, answers the two floats' address).
-const LAND_MIN_MAX_HEIGHT: u32 = 0x0053_f440;
 /// `TESObjectCELL::AdjustCoordForNorthRotation` (`thiscall(cell, in, out, 0)`), the cell's first
 /// reference of a base form (`thiscall(cell, form, 1)`) and the base form whose reference turns the
 /// picture (`011ca254`).
@@ -855,7 +852,7 @@ pub fn take_exterior_local_map_picture(e: &mut Engine, this: u32, out: u32) {
             )
         )
         .addr();
-        let answer = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, LAND_MIN_MAX_HEIGHT, crate::cell_refs::world_terrain::get_min_max_land_height(e, crate::word_as(land), crate::word_as(at(EXTERIOR_LAND_HEIGHTS))))).u32();
+        let answer = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0053_f440, crate::cell_refs::world_terrain::get_min_max_land_height(e, crate::word_as(land), crate::word_as(at(EXTERIOR_LAND_HEIGHTS))))).u32();
         let lowest = e.mem.u32(answer);
         let highest = e.mem.u32(answer + 4);
         e.mem.set_u32(heights, lowest);

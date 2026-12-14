@@ -29,8 +29,6 @@ const TES_POINTER: u32 = 0x011d_ea10;
 
 /// `GetLocationCellOrWorld(form, &cell, &world)`.
 const GET_LOCATION_CELL_OR_WORLD: u32 = 0x0084_6190;
-/// `TESWorldSpace::GetCellFromCellCoord(this, x, y)`.
-const WORLD_GET_CELL_FROM_CELL_COORD: u32 = 0x0058_75a0;
 
 /// A bool asked when slot 0xfc answers true.
 const REFERENCE_FLAG_TEST: u32 = 0x0057_4900;
@@ -277,7 +275,7 @@ pub fn reference_initial_data_get_location_cell_and_world(
         let world_space = e.mem.u32(world.addr());
         let grid_cell = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::cell_refs::FAMILY,
-            WORLD_GET_CELL_FROM_CELL_COORD,
+            0x0058_75a0,
             crate::cell_refs::world_terrain::get_cell_from_cell_coord(
                 e,
                 crate::word_as(world_space),
@@ -315,7 +313,7 @@ pub fn reference_initial_data_get_original_location_cell_and_world(
         let world_space = e.mem.u32(world.addr());
         let grid_cell = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::cell_refs::FAMILY,
-            WORLD_GET_CELL_FROM_CELL_COORD,
+            0x0058_75a0,
             crate::cell_refs::world_terrain::get_cell_from_cell_coord(
                 e,
                 crate::word_as(world_space),

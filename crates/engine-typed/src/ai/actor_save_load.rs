@@ -104,8 +104,6 @@ const VERSION_7B_FIELDS: [(u32, u32); 1] = [(0x118, 1)];
 /// `MobileObject`'s parts: the save size, save, load, revert, init load and finish init load.
 /// `MobileObject`'s process level for a new process (a fix may override it).
 const MOBILE_PROCESS_LEVEL: u32 = 0x0093_34b0;
-/// `ModifierList`'s save size, save, load and revert.
-const MODIFIER_SAVE_SIZE: u32 = 0x0093_7ab0;
 /// The save/load game's form id writer and reader.
 /// The form list's count, its add, its head's removal and the removal after a node.
 const LIST_COUNT: u32 = 0x005a_e380;
@@ -352,7 +350,7 @@ pub fn save_size_old(e: &mut Engine, this: Ptr, flags: u32) -> u16 {
     if current_version(e) >= 0x44 && flags & SAVES_MODIFIERS != 0 {
         let modifiers = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::ai::FAMILY,
-            MODIFIER_SAVE_SIZE,
+            0x0093_7ab0,
             crate::ai::combat_decisions::modifier_list_get_save_size(
                 e,
                 crate::word_as(this.addr().wrapping_add(MODIFIERS))

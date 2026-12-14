@@ -521,8 +521,6 @@ const MODEL_LOADER_QUEUE_REFERENCE: u32 = 0x0044_4850;
 const MODEL_LOADER_POINTER: u32 = 0x011c_3b3c;
 /// The save object (a global), whose test `0054bcf0` asks of an actor.
 const SAVE_GAME_POINTER: u32 = 0x011d_e45c;
-/// `TESObjectCELL::AttachReference3D` (`(cell, reference, 0)`).
-const CELL_ATTACH_REFERENCE_3D: u32 = 0x0054_8880;
 /// The base form type whose flag `0x40000000` (the word at +0x48, `00452440` through `00452460` and
 /// `00624700`) keeps its reference's 3D from being attached here.
 const FORM_TYPE_23: u8 = 0x23;

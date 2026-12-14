@@ -220,7 +220,6 @@ const FLASH_PERIOD_TRAIT_NAME: u32 = 0x0107_2108;
 const FLOAT_255: u32 = 0x0102_3cd8;
 const FLOAT_MINUS_ONE: u32 = 0x0101_2054;
 const FLOAT_MODEL_SCALE: u32 = 0x0107_3f20;
-const FLOAT_SINK: u32 = 0x004d_c2d0;
 const RENDER_INTERFACE_MENUS: u32 = 0x0071_3fb0;
 const DELETE_OPTION_CALLBACK: u32 = 0x007c_e970;
 const RESET_OPTIONS_CALLBACK: u32 = 0x007c_fdc0;
@@ -230,7 +229,6 @@ const SAVE_LOAD_LIST_FIRST_TILE: u32 = 0x007d_6e90;
 const SAVE_LOAD_LIST_REMOVE_TILE: u32 = 0x007d_8040;
 const SAVE_LOAD_LIST_REMOVE_AT: u32 = 0x007d_80f0;
 const SAVE_LOAD_LIST_DATA_AT: u32 = 0x007d_86c0;
-const SAVE_LOAD_LIST_UNFILTERED_COUNT: u32 = 0x007d_8700;
 const SAVE_LOAD_LIST_ITEM_COUNT: u32 = 0x007d_87b0;
 const FORMAT_GLOW_BUTTON: u32 = 0x0107_6ee4;
 const FORMAT_NUMBER: u32 = 0x0102_0764;
@@ -301,7 +299,6 @@ const INTRO_LINES: [(u32, i32, u8); 14] = [
     (0x011d_2130, 0x13, 1),
 ];
 const INTRO_NEXT_TIME: u32 = 0x011d_969c;
-const INT_LIST_SET_ENABLED: u32 = 0x007d_7bd0;
 const IO_LINES: u32 = 0x28;
 const IO_LINE_COUNT: u32 = 0x2e;
 const KEY_NAMES_KEYBOARD: u32 = 0x011d_52f0;
@@ -316,11 +313,8 @@ const LEVEL_UP_MENU_ME: u32 = 0x011d_9fdc;
 const LEVEL_UP_PLAYER: u32 = 0x011d_ea3c;
 const LIKENESS_FORMAT: u32 = 0x0107_29b4;
 const LINE_INTERVAL_SETTINGS: [u32; 3] = [0x011d_3dc0, 0x011d_4e4c, 0x011d_3510];
-const LIST_APPEND: u32 = 0x0090_5820;
 const LIST_BOX_ADD_ITEM: u32 = 0x007d_6ff0;
-const LIST_BOX_DESELECT_ALL: u32 = 0x007d_7b50;
 const LIST_BOX_IS_ENABLED: u32 = 0x007d_7580;
-const LIST_BOX_SET_ENABLED: u32 = 0x007d_74f0;
 const AVAILABLE_PERKS_COUNT: u32 = 0x005a_e380;
 const LOADING_BYTE: u32 = 0x011a_0294;
 const LOADING_MENU: u32 = 0x011d_a0c0;
@@ -394,10 +388,8 @@ const PASSWORD_MESSAGE: u32 = 0x0107_29e8;
 const PERKS_LIST: u32 = 0x94;
 const PERK_COMPARE: u32 = 0x0078_65d0;
 const PERK_EFFECT_LIST: u32 = 0x011d_a050;
-const PERK_ENTRY_FOR_RANK: u32 = 0x005e_b900;
 const PERK_EVERY_LEVELS_SETTING: u32 = 0x011c_d074;
 const PERK_CONDITIONS_MATCH: u32 = 0x005e_b5e0;
-const PERK_IS_ATTAINABLE: u32 = 0x005e_ba00;
 const PERK_LIST_HOLDER: u32 = 0x011c_3f2c;
 const PERK_TEMPLATE_TEXT: u32 = 0x0107_3db8;
 const PERK_UPDATE_CALLBACK: u32 = 0x0078_6240;
@@ -426,8 +418,6 @@ const ROWS_PER_COLUMN: u32 = 0x0103_56f8;
 const SAVES_FOLDER_SETTING: u32 = 0x011c_3f74;
 const SAVE_COLOR: u32 = 0x011d_9674;
 const SAVE_LOAD_IDLE: u32 = 0x007d_5af0;
-const SAVE_LOAD_LIST_IS_ENABLED: u32 = 0x007d_88a0;
-const SAVE_LOAD_LIST_SET_ENABLED: u32 = 0x007d_8810;
 const SCRIPT_LIST: u32 = 0x011d_abd8;
 const SCROLL_DELTA_TEXT: u32 = 0x0106_f90c;
 const SECOND_COLUMN_OFFSET: u32 = 0x0107_29c0;
@@ -483,7 +473,6 @@ const SKILL_LIST_COMPARE: u32 = 0x007d_a270;
 const SKILL_LIST_ADD_ITEM: u32 = 0x0075_4690;
 const SKILL_RANGE: u32 = 0x0101_7a40;
 const SKILL_TEMPLATE_TEXT: u32 = 0x0107_3dcc;
-const SLIDER_STEP: u32 = 0x004b_d510;
 const SOUNDS: u32 = 0x12c;
 const SOUNDS_TO_PLAY: u32 = 0x011d_9604;
 const SOUND_HANDLE_DESTRUCTOR: u32 = 0x0048_3710;
@@ -746,7 +735,6 @@ const WORD_COUNT_SETTING_TWO: u32 = 0x011d_3c4c;
 const WORD_FILE: u32 = 0x0107_2a34;
 const WORD_FILE_MESSAGE: u32 = 0x0107_2a00;
 const WORD_LIST: u32 = 0x180;
-const WORD_LIST_REMOVE: u32 = 0x0090_5330;
 const XUI_IS_UP: u32 = 0x0070_edf0;
 const Y_OFFSET_SMALL_SCREEN: u32 = 0x0104_f2f0;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
@@ -783,7 +771,7 @@ fn back_stage(e: &mut Engine) -> BackStage {
     let menu = start_menu_global(e);
     if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::interface::FAMILY,
-        LIST_BOX_IS_ENABLED,
+        0x007d_7580,
         crate::interface::menu_lists::option_is_enabled(e, crate::word_as(menu.byte_add(0xe4)))
     ))
     .bool()
@@ -793,7 +781,7 @@ fn back_stage(e: &mut Engine) -> BackStage {
     let menu = start_menu_global(e);
     if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::interface::FAMILY,
-        LIST_BOX_IS_ENABLED,
+        0x007d_7580,
         crate::interface::menu_lists::option_is_enabled(e, crate::word_as(menu.byte_add(0xb4)))
     ))
     .bool()
@@ -812,7 +800,7 @@ fn back_stage(e: &mut Engine) -> BackStage {
     let menu = start_menu_global(e);
     if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::interface::FAMILY,
-        SAVE_LOAD_LIST_IS_ENABLED,
+        0x007d_88a0,
         crate::interface::menu_lists::file_entry_is_enabled(
             e,
             crate::word_as(menu.byte_add(0x174))
@@ -825,7 +813,7 @@ fn back_stage(e: &mut Engine) -> BackStage {
     let menu = start_menu_global(e);
     if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::interface::FAMILY,
-        LIST_BOX_IS_ENABLED,
+        0x007d_7580,
         crate::interface::menu_lists::option_is_enabled(e, crate::word_as(menu.byte_add(0x84)))
     ))
     .bool()
@@ -850,7 +838,7 @@ fn collect_available_perks(e: &mut Engine) {
                 let me = level_up_me(e);
                 engine_core::typed_call!(
                     crate::ai::FAMILY,
-                    LIST_APPEND,
+                    0x0090_5820,
                     crate::ai::actor_state::highprocess_update_operator_new(
                         e,
                         crate::word_as(me + AVAILABLE_PERKS),
@@ -1764,7 +1752,7 @@ fn perk_qualifies(e: &mut Engine, perk: u32) -> bool {
     let player = level_up_player(e);
     if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::forms::FAMILY,
-        PERK_IS_ATTAINABLE,
+        0x005e_ba00,
         crate::forms::entry_conditions::bgs_perk_is_perk_attainable(
             e,
             crate::word_as(perk),
@@ -2350,7 +2338,7 @@ fn slider_ratio(e: &Engine, option: Ptr) -> f32 {
 fn slider_step_index(e: &mut Engine, scaled: f32) -> u32 {
     let stepped = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::forms::FAMILY,
-        SLIDER_STEP,
+        0x004b_d510,
         crate::forms::inventory_stacks::round_to_multiple(
             e,
             crate::word_as(scaled),
@@ -2670,7 +2658,7 @@ fn start_menu_create_inner_body(
         engine_core::typed_call!(crate::interface::FAMILY, 0x007d61e0, crate::interface::control::start_menu_fade(e, crate::word_as(this), crate::word_as(0u32), crate::word_as(1u32), crate::word_as(0x8000_0000u32), crate::word_as(minus_one)); registers this, 0u32, 1u32, 0x8000_0000u32, minus_one);
         engine_core::typed_call!(
             crate::interface::FAMILY,
-            LIST_BOX_SET_ENABLED,
+            0x007d_74f0,
             crate::interface::menu_lists::option_set_enabled(
                 e,
                 crate::word_as(this.byte_add(0x84)),
@@ -4951,7 +4939,7 @@ pub fn remove_dud(e: &mut Engine, this: Ptr<HackingMenu>) {
     let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
     engine_core::typed_call!(
         crate::ai::FAMILY,
-        WORD_LIST_REMOVE,
+        0x0090_5330,
         crate::ai::combat_behavior::remove_list_item_by_pointer(
             e,
             crate::word_as(base + WORD_LIST),
@@ -5967,7 +5955,7 @@ pub fn advancement_apply_perk_effects(e: &mut Engine, this: Ptr, tile: u32) {
     let rank = super::bits(engine_core::x87::fistp_chop(rank)) & 0xff;
     let entry = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::forms::FAMILY,
-        PERK_ENTRY_FOR_RANK,
+        0x005e_b900,
         crate::forms::component_queries::bgsperk_query_entry_rank(
             e,
             crate::word_as(perk),
@@ -5978,7 +5966,7 @@ pub fn advancement_apply_perk_effects(e: &mut Engine, this: Ptr, tile: u32) {
     let previous = if rank > 1 {
         engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::forms::FAMILY,
-            PERK_ENTRY_FOR_RANK,
+            0x005e_b900,
             crate::forms::component_queries::bgsperk_query_entry_rank(
                 e,
                 crate::word_as(perk),
@@ -6210,7 +6198,7 @@ pub fn list_box_bgs_perk_add_item(
             e.mem.set_u32(item_slot.addr(), item);
             engine_core::typed_call!(
                 crate::ai::FAMILY,
-                LIST_APPEND,
+                0x0090_5820,
                 crate::ai::actor_state::highprocess_update_operator_new(
                     e,
                     crate::word_as(this.addr() + 4),
@@ -7113,7 +7101,7 @@ pub fn start_do_click(e: &mut Engine, this: Ptr<StartMenu>, code: i32, tile: Ptr
         let save_load = this.byte_add(0x174);
         if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::interface::FAMILY,
-            SAVE_LOAD_LIST_IS_ENABLED,
+            0x007d_88a0,
             crate::interface::menu_lists::file_entry_is_enabled(e, crate::word_as(save_load))
         ))
         .bool()
@@ -7218,12 +7206,12 @@ pub fn start_do_click(e: &mut Engine, this: Ptr<StartMenu>, code: i32, tile: Ptr
             .bool()
         {
             fade(e, pending.cast(), 0xe, 0);
-            engine_core::typed_call!(crate::interface::FAMILY, INT_LIST_SET_ENABLED, crate::interface::menu_lists::int_set_enabled(e, crate::word_as(pending.byte_add(0x144)), crate::word_as(0u32)); words pending.byte_add(0x144), 0u32);
+            engine_core::typed_call!(crate::interface::FAMILY, 0x007d_7bd0, crate::interface::menu_lists::int_set_enabled(e, crate::word_as(pending.byte_add(0x144)), crate::word_as(0u32)); words pending.byte_add(0x144), 0u32);
         }
         fade(e, this.cast(), 1, 0);
         engine_core::typed_call!(
             crate::interface::FAMILY,
-            LIST_BOX_SET_ENABLED,
+            0x007d_74f0,
             crate::interface::menu_lists::option_set_enabled(
                 e,
                 crate::word_as(this.byte_add(0xb4)),
@@ -7232,7 +7220,7 @@ pub fn start_do_click(e: &mut Engine, this: Ptr<StartMenu>, code: i32, tile: Ptr
         ; words this.byte_add(0xb4), 0u32);
         engine_core::typed_call!(
             crate::interface::FAMILY,
-            LIST_BOX_DESELECT_ALL,
+            0x007d_7b50,
             crate::interface::menu_lists::option_deselect_all(
                 e,
                 crate::word_as(this.byte_add(0xb4)),
@@ -7241,7 +7229,7 @@ pub fn start_do_click(e: &mut Engine, this: Ptr<StartMenu>, code: i32, tile: Ptr
         ; words this.byte_add(0xb4), 1u32);
         engine_core::typed_call!(
             crate::interface::FAMILY,
-            SAVE_LOAD_LIST_SET_ENABLED,
+            0x007d_8810,
             crate::interface::menu_lists::file_entry_set_enabled(
                 e,
                 crate::word_as(this.byte_add(0x174)),
@@ -7253,7 +7241,7 @@ pub fn start_do_click(e: &mut Engine, this: Ptr<StartMenu>, code: i32, tile: Ptr
         e.call(UPDATE_HIGHLIGHTED_SAVE_GAME_INFO, &args![this]);
         engine_core::typed_call!(
             crate::interface::FAMILY,
-            SAVE_LOAD_LIST_SET_ENABLED,
+            0x007d_8810,
             crate::interface::menu_lists::file_entry_set_enabled(
                 e,
                 crate::word_as(this.byte_add(0x174)),
@@ -7263,7 +7251,7 @@ pub fn start_do_click(e: &mut Engine, this: Ptr<StartMenu>, code: i32, tile: Ptr
         fade(e, this.cast(), 6, 0);
         engine_core::typed_call!(
             crate::interface::FAMILY,
-            LIST_BOX_SET_ENABLED,
+            0x007d_74f0,
             crate::interface::menu_lists::option_set_enabled(
                 e,
                 crate::word_as(this.byte_add(0xe4)),
@@ -7273,7 +7261,7 @@ pub fn start_do_click(e: &mut Engine, this: Ptr<StartMenu>, code: i32, tile: Ptr
         fade(e, this.cast(), 7, 0);
         engine_core::typed_call!(
             crate::interface::FAMILY,
-            LIST_BOX_SET_ENABLED,
+            0x007d_74f0,
             crate::interface::menu_lists::option_set_enabled(
                 e,
                 crate::word_as(this.byte_add(0x84)),
@@ -7282,7 +7270,7 @@ pub fn start_do_click(e: &mut Engine, this: Ptr<StartMenu>, code: i32, tile: Ptr
         ; words this.byte_add(0x84), 1u32);
         engine_core::typed_call!(
             crate::interface::FAMILY,
-            LIST_BOX_DESELECT_ALL,
+            0x007d_7b50,
             crate::interface::menu_lists::option_deselect_all(
                 e,
                 crate::word_as(this.byte_add(0x84)),
@@ -7342,7 +7330,7 @@ pub fn start_do_click(e: &mut Engine, this: Ptr<StartMenu>, code: i32, tile: Ptr
             if list != this.addr() + 0xe4 && choose != CHOOSE_BACK {
                 engine_core::typed_call!(
                     crate::interface::FAMILY,
-                    LIST_BOX_SET_ENABLED,
+                    0x007d_74f0,
                     crate::interface::menu_lists::option_set_enabled(
                         e,
                         crate::word_as(list),
@@ -7588,7 +7576,7 @@ pub fn start_do_gamepad(e: &mut Engine, this: Ptr<StartMenu>, button: i32, _unus
                 }
                 engine_core::typed_call!(
                     crate::interface::FAMILY,
-                    LIST_BOX_SET_ENABLED,
+                    0x007d_74f0,
                     crate::interface::menu_lists::option_set_enabled(
                         e,
                         crate::word_as(options),
@@ -7597,7 +7585,7 @@ pub fn start_do_gamepad(e: &mut Engine, this: Ptr<StartMenu>, button: i32, _unus
                 ; words options, 1u32);
                 engine_core::typed_call!(
                     crate::interface::FAMILY,
-                    LIST_BOX_DESELECT_ALL,
+                    0x007d_7b50,
                     crate::interface::menu_lists::option_deselect_all(
                         e,
                         crate::word_as(options),
@@ -7659,7 +7647,7 @@ pub fn start_do_gamepad(e: &mut Engine, this: Ptr<StartMenu>, button: i32, _unus
         3 | 4 => {
             if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::interface::FAMILY,
-                LIST_BOX_IS_ENABLED,
+                0x007d_7580,
                 crate::interface::menu_lists::option_is_enabled(e, crate::word_as(options))
             ))
             .bool()
@@ -7778,7 +7766,7 @@ pub fn start_do_gamepad(e: &mut Engine, this: Ptr<StartMenu>, button: i32, _unus
         0xf | 0x10 => {
             if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::interface::FAMILY,
-                LIST_BOX_IS_ENABLED,
+                0x007d_7580,
                 crate::interface::menu_lists::option_is_enabled(e, crate::word_as(options))
             ))
             .bool()
@@ -7809,7 +7797,7 @@ pub fn start_do_gamepad(e: &mut Engine, this: Ptr<StartMenu>, button: i32, _unus
             let slider = tile_value(e, Ptr::new(highlighted), TRAIT_USER_1);
             let scaled = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::forms::FAMILY,
-                SLIDER_STEP,
+                0x004b_d510,
                 crate::forms::inventory_stacks::round_to_multiple(
                     e,
                     crate::word_as(slider),
@@ -8097,7 +8085,7 @@ pub fn populate_keyboard_controls(e: &mut Engine, this: Ptr<StartMenu>) {
     e.vcall(options.addr(), 0x1c, &args![]);
     engine_core::typed_call!(
         crate::interface::FAMILY,
-        LIST_BOX_SET_ENABLED,
+        0x007d_74f0,
         crate::interface::menu_lists::option_set_enabled(
             e,
             crate::word_as(options),
@@ -8522,7 +8510,7 @@ pub fn start_choose_back(e: &mut Engine) {
             let menu = start_menu_global(e);
             engine_core::typed_call!(
                 crate::interface::FAMILY,
-                LIST_BOX_SET_ENABLED,
+                0x007d_74f0,
                 crate::interface::menu_lists::option_set_enabled(
                     e,
                     crate::word_as(menu.byte_add(0xe4)),
@@ -8551,7 +8539,7 @@ pub fn start_choose_back(e: &mut Engine) {
             let menu = start_menu_global(e);
             engine_core::typed_call!(
                 crate::interface::FAMILY,
-                LIST_BOX_SET_ENABLED,
+                0x007d_74f0,
                 crate::interface::menu_lists::option_set_enabled(
                     e,
                     crate::word_as(menu.byte_add(0xb4)),
@@ -8565,7 +8553,7 @@ pub fn start_choose_back(e: &mut Engine) {
             let menu = start_menu_global(e);
             engine_core::typed_call!(
                 crate::interface::FAMILY,
-                INT_LIST_SET_ENABLED,
+                0x007d_7bd0,
                 crate::interface::menu_lists::int_set_enabled(
                     e,
                     crate::word_as(menu.byte_add(0x144)),
@@ -8586,7 +8574,7 @@ pub fn start_choose_back(e: &mut Engine) {
             let menu = start_menu_global(e);
             engine_core::typed_call!(
                 crate::interface::FAMILY,
-                SAVE_LOAD_LIST_SET_ENABLED,
+                0x007d_8810,
                 crate::interface::menu_lists::file_entry_set_enabled(
                     e,
                     crate::word_as(menu.byte_add(0x174)),
@@ -8623,7 +8611,7 @@ pub fn start_choose_back(e: &mut Engine) {
     let menu = start_menu_global(e);
     engine_core::typed_call!(
         crate::interface::FAMILY,
-        LIST_BOX_SET_ENABLED,
+        0x007d_74f0,
         crate::interface::menu_lists::option_set_enabled(
             e,
             crate::word_as(menu.byte_add(0x84)),
@@ -8633,7 +8621,7 @@ pub fn start_choose_back(e: &mut Engine) {
     let menu = start_menu_global(e);
     engine_core::typed_call!(
         crate::interface::FAMILY,
-        LIST_BOX_DESELECT_ALL,
+        0x007d_7b50,
         crate::interface::menu_lists::option_deselect_all(
             e,
             crate::word_as(menu.byte_add(0x84)),
@@ -8663,7 +8651,7 @@ pub fn update_range_slider(e: &mut Engine, option: Ptr) {
         let value = range_value(min, max, ratio);
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
-            FLOAT_SINK,
+            0x004d_c2d0,
             crate::cell_refs::reference_updates::renderer_initialize_gamma(
                 e,
                 crate::word_as(value)
@@ -9001,7 +8989,7 @@ pub fn delete_highlighted_save(e: &mut Engine) {
     let mut remaining: i32 = -1;
     let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::interface::FAMILY,
-        SAVE_LOAD_LIST_UNFILTERED_COUNT,
+        0x007d_8700,
         crate::interface::menu_lists::file_entry_count_unfiltered(e, crate::word_as(list))
     ))
     .u32();

@@ -30,8 +30,6 @@ const SET_ACTION_FLAG: u32 = 0x005a_c750;
 /// class. The `NiRTTI` at `0x01268444` (`bhkCollisionBox` by its static initializer's name).
 const IS_KIND_OF: u32 = 0x0043_b300;
 const RTTI_BHK_COLLISION_BOX: u32 = 0x0126_8444;
-/// `FindFirstCollisionObject` (`004b5260`, Xbox PDB) and `006fa820` (its rigid body).
-const FIND_FIRST_COLLISION_OBJECT: u32 = 0x004b_5260;
 /// The ray helpers (see `run_009b36f0`).
 const RAY_CONSTRUCT: u32 = 0x004a_3c20;
 const MATRIX_ROTATION: u32 = 0x004a_0c90;
@@ -298,7 +296,7 @@ pub fn contact_listener(e: &mut Engine, this: Ptr, _unused_1: u32, hit: u32) {
                 } else {
                     0
                 };
-                let collision = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, FIND_FIRST_COLLISION_OBJECT, crate::forms::impact_records::find_first_collision_object(e, crate::word_as(target_node)))).u32();
+                let collision = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x004b_5260, crate::forms::impact_records::find_first_collision_object(e, crate::word_as(target_node)))).u32();
                 let rigid = if collision != 0 {
                     typed_call!(
                         crate::distant_terrain::FAMILY,

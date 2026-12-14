@@ -41,8 +41,8 @@
 use super::FAMILY;
 use super::{answers_true, base_form, init_action_list, is_actor, kind_test, script};
 use super::{
-    CELL_ATTACH_REFERENCE_3D, FORM_TYPE_23, GAME_LOADER_FLAGS, GAME_LOADER_POINTER,
-    REFERENCE_EXTRA_LIST, RT_DYNAMIC_CAST, SCRIPT_SET_ACTION_FLAG,
+    FORM_TYPE_23, GAME_LOADER_FLAGS, GAME_LOADER_POINTER, REFERENCE_EXTRA_LIST, RT_DYNAMIC_CAST,
+    SCRIPT_SET_ACTION_FLAG,
 };
 use crate::{dispatch, draw, game_update, slot_target};
 use engine_core::extend::jip_patches::{NPC_PERKS, NPC_WEAPON_MODS};
@@ -312,7 +312,7 @@ fn into_scene(e: &mut Engine, reference: u32, cell: u32, node: u32, kind: u8) {
     if attach {
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
-            CELL_ATTACH_REFERENCE_3D,
+            0x0054_8880,
             crate::cell_refs::scene_effects::tes_object_cell_attach_reference_3d(
                 e,
                 crate::word_as(cell),

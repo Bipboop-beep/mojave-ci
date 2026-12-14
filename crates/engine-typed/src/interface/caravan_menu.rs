@@ -4651,7 +4651,6 @@ const CURSOR_REMOVE_NAME: u32 = 0x0107_1a78;
 /// ante info rectangle and the challenger's bet value tile name.
 const FULL_NAME: u32 = 0x0055_d520;
 const TILE_CHILD_NAMED: u32 = 0x00a0_8b20;
-const MODEL_LOAD_FILE: u32 = 0x0044_7080;
 const ANTE_INFO_RECT: u32 = 0x0107_1338;
 const NPC_BET_VALUE_NAME: u32 = 0x0107_1348;
 /// The ante menu's six captions (tile, setting).
@@ -4736,7 +4735,7 @@ pub fn caravan_menu_prepare_shared_3d_elements(e: &mut Engine, this: Ptr<Caravan
     let loader = e.global::<u32>(MODEL_LOADER);
     let table = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::cell_refs::FAMILY,
-        MODEL_LOAD_FILE,
+        0x0044_7080,
         crate::cell_refs::model_requests::model_loader_load_file(
             e,
             crate::word_as(loader),
@@ -5079,7 +5078,7 @@ pub fn caravan_menu_prepare_deck_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
         let loader = e.global::<u32>(MODEL_LOADER);
         let model = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::cell_refs::FAMILY,
-            MODEL_LOAD_FILE,
+            0x0044_7080,
             crate::cell_refs::model_requests::model_loader_load_file(
                 e,
                 crate::word_as(loader),
@@ -5401,7 +5400,7 @@ pub fn caravan_menu_prepare_ante_menu(e: &mut Engine, this: Ptr<CaravanMenu>) {
         let loader = e.global::<u32>(MODEL_LOADER);
         let model = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::cell_refs::FAMILY,
-            MODEL_LOAD_FILE,
+            0x0044_7080,
             crate::cell_refs::model_requests::model_loader_load_file(
                 e,
                 crate::word_as(loader),
