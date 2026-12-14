@@ -439,6 +439,8 @@ fn world(e: &mut Engine, seed: u32) -> World {
 /// scene walk's update, the stored word of the controller word's body, the dismemberment's removal,
 /// `operator delete` and the player's animations.
 const BY_ADDRESS: &[u32] = &[
+    0x00c7_c150,
+    0x00c7_b6a0,
     0x0040_1000,
     0x0040_1170,
     0x0047_0470,

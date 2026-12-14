@@ -676,6 +676,8 @@ fn scene(e: &mut Engine) -> Scene {
 const RAY_SET_END: u32 = 0x007f_68a0;
 
 const CUT_TYPED: &[u32] = &[
+    0x00c8_ef80,
+    0x00c8_dac0,
     RAY_SET_END,
     0x0040_3e20,
     0x0041_81e0,

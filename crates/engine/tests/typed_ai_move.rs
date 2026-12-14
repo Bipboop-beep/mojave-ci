@@ -903,6 +903,8 @@ const START_MENU_FLOAT: u32 = 0x007d_1d00;
 
 /// The other families' typed callees, by address in these tests.
 const BY_ADDRESS: &[u32] = &[
+    0x00c8_dac0,
+    0x00c7_c150,
     START_MENU_FLOAT,
     0x0080_f790,
     0x006d_2c00,
