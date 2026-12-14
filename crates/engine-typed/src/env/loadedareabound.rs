@@ -36,7 +36,6 @@ const TES_FIND_AT: u32 = 0x0045_19d0;
 const TRANSFORM_CONSTRUCT: u32 = 0x0062_95a0;
 const TRANSFORM_POINT: u32 = 0x0062_9560;
 /// `TESObjectCELL::GetCOCPlacementInfo` (`0054cfd0`: the cell, the point out, the normal).
-const COC_PLACEMENT: u32 = 0x0054_cfd0;
 const SHAPE_COMBINE: u32 = 0x0062_8cc0;
 
 /// The container allocator accessor (`004a4840`: a one-byte temporary, the container), the

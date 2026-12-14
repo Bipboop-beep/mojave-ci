@@ -272,7 +272,6 @@ fn answer_of<const AT: u32>(e: &mut Engine, a: &[u32]) -> Ret {
 /// it was handed shows in memory as well as in the call log.
 const COUNTS: u32 = CONTROL + 0x100;
 const QUEUED: u32 = 0;
-const ATTACHED: u32 = 1;
 const ACTION_FLAGS: u32 = 2;
 const ACTOR_STEPS: u32 = 3;
 const KIND_STEPS: u32 = 4;

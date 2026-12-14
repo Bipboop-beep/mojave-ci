@@ -58,7 +58,6 @@ const BOLT_GLOBAL: u32 = 0x011a_e61c;
 const AIM_DISABLED: u32 = 0x011d_c55c;
 /// The player (`011dea3c`).
 const PLAYER: u32 = 0x011d_ea3c;
-const CELL_ADD_REFERENCE: u32 = 0x0054_8230;
 const CELL_WATER_HEIGHT: u32 = 0x0054_71e0;
 /// `00570f70` (`RET 4`), `TESObjectREFR::SetLocationOnReference` (`00575830`, `RET 4`) and
 /// `00436aa0` (the reference's position, +0x30).

@@ -6130,7 +6130,6 @@ const CRIME_SAVE_GAME: u32 = 0x009e_bfe0;
 const CRIME_LOAD_GAME: u32 = 0x009e_c1a0;
 const CRIME_CONSTRUCT: u32 = 0x009e_b420;
 const CRIME_LOAD_FIXUP: u32 = 0x009e_c400;
-const CELL_ADD_REFERENCE: u32 = 0x0054_8230;
 
 // Typed from 00974fc0
 pub fn processlists_stop_all_actors_in_dialog(e: &mut Engine, this: Ptr) {

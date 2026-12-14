@@ -1508,7 +1508,6 @@ const VATS_QUIT_PLAYBACK: u32 = 0x009c_8950;
 /// (`0083c7e0`), the speaker's `0057b7c0` (three words) and the item's deleting destructor
 /// (`005c90d0`, one word).
 const TOPIC_BIT_0: u32 = 0x0061_9df0;
-const REFERENCE_SAY_TOPIC: u32 = 0x0057_b7c0;
 const REFERENCE_NAME: u32 = 0x0055_d520;
 const SPRINTF: u32 = 0x00ec_623a;
 const SHOW_MESSAGE: u32 = 0x0070_52f0;

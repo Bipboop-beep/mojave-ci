@@ -806,7 +806,6 @@ const CAST_TARGET_TYPE: u32 = 0x0118_3158;
 /// (`00479430`, cdecl).
 const GET_FORM_VALUE: u32 = 0x0048_e8a0;
 const REFERENCE_DESTRUCT: u32 = 0x0055_a430;
-const REFERENCE_IS_AN_OWNER: u32 = 0x0057_85e0;
 /// `00905330` (`thiscall`, `RET 4`) on the item's extra list: removes an entry.
 const EXTRA_REMOVE: u32 = 0x0090_5330;
 /// `BGSEntryPoint::HandleEntryPoint` (`005e58f0`, cdecl, variadic).

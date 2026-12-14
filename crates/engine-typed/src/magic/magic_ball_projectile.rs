@@ -56,7 +56,6 @@ const RUNNING_TOTAL: u32 = 0x011d_c778;
 const TOTAL_PART: u32 = 0x0040_4010;
 /// The player (`011dea3c`).
 const PLAYER: u32 = 0x011d_ea3c;
-const CELL_ADD_REFERENCE: u32 = 0x0054_8230;
 const CELL_WATER_HEIGHT: u32 = 0x0054_71e0;
 /// The save/load manager (`011de45c`), its version byte (`008df040`), its word save
 /// (`008579b0`, `RET 8`) and load (`008579e0`, `RET 8`), and a `bool` (`0047c850`).

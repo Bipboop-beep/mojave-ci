@@ -89,7 +89,6 @@ const ALARM_PACKAGE: i32 = 0x15;
 const FACTION_LIST_OF: u32 = 0x005d_8a70;
 /// `TESObjectREFR::GetOwner`, `IsAnOwner` and `GetRefPersists` (Xbox PDB), the reference's name (`0055d520`) and its word +0x70's setter
 /// (`0057bd60`), `TESTopic::GetTopic` (`cdecl`) and `TESWeightForm::GetFormWeight` (`cdecl`).
-const IS_AN_OWNER: u32 = 0x0057_85e0;
 const REFERENCE_NAME: u32 = 0x0055_d520;
 const GET_FORM_WEIGHT: u32 = 0x0048_ebc0;
 /// `PlayerCharacter::RewardKarma` and `GetPlayerAction` (Xbox PDB), the player's byte +0x7c4

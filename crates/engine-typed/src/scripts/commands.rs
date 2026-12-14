@@ -50,7 +50,6 @@ const CELL_UPDATE: u32 = 0x0054_6b10;
 const LERP: u32 = 0x004b_3ab0;
 
 /// `ImageSpaceModifierInstanceForm::Trigger` (Xbox PDB), `cdecl` (`modifier, strength, 0`).
-const IMAGE_SPACE_MODIFIER_TRIGGER: u32 = 0x0052_99a0;
 /// `thiscall` on a reference, no arguments (`0055f970`): unloads its 3D.
 const REFERENCE_UNLOAD_3D: u32 = 0x0055_f970;
 /// `cdecl` (`owner, 0x1156, reference, double`).

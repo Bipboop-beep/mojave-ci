@@ -47,7 +47,6 @@ const BASE_GET_VIEWER_STRINGS: u32 = 0x00a3_cbf0;
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 /// The color comparisons: equal (`004a4cc0`) and differs (`004a4c90`).
-const COLOR_EQUALS: u32 = 0x004a_4cc0;
 /// `NiColorKey::GenInterp` (`00a296c0`).
 const COLOR_KEY_GEN_INTERP: u32 = 0x00a2_96c0;
 /// `NiColorA::SaveBinary` (`00a698a0`) and `GetViewerString` (`00a69720`).

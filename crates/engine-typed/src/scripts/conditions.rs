@@ -3212,7 +3212,6 @@ const RANDOM_UNSIGNED_INT: u32 = 0x00aa_5230;
 const REF_FIND_NODE: u32 = 0x0057_1530;
 const REF_FIND_NODE_BY_NAME: u32 = 0x0049_0310;
 const REF_GET_MOBILE_OBJECT_EXTRA: u32 = 0x0057_8970;
-const REF_HAS_ADDON_NODES: u32 = 0x0057_8400;
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 
 /// Globals and exe data the condition functions read.

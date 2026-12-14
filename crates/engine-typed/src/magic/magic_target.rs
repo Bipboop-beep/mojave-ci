@@ -111,8 +111,6 @@ const TYPE_ACTOR: u32 = 0x0118_46d4;
 const TYPE_IMAGE_SPACE_MODIFIER: u32 = 0x0118_62b8;
 /// The HUD message (cdecl: text, word, word, sound, seconds, byte), which an extender may replace.
 const SHOW_HUD_MESSAGE: u32 = 0x0070_52f0;
-const MODIFIER_TRIGGER: u32 = 0x0052_99a0;
-const MODIFIER_TRIGGER_IF_NOT_ACTIVE: u32 = 0x0052_9ae0;
 
 /// The entry point of the addiction chance, the misc stat of the addictions, the default object of
 /// the wear-off's image space modifier and the form id of the addiction's.

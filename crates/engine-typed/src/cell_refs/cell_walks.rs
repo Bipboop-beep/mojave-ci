@@ -145,7 +145,6 @@ const SITE_CLEAR_ASH_PILES: u32 = 0x0054_e4e1;
 const MARKER_FORM: u32 = 0x011c_3f40;
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
 const REFERENCE_SIZE: u32 = 0x68;
-const CELL_ADD_REFERENCE: u32 = 0x0054_8230;
 /// The marker's take of the cell's items: the test of a type 0x1e form, the container's test of a
 /// type (`cdecl(type)`), the take (`thiscall(target, item, count, 0, 0)`) and the pick-up mark.
 const FORM_TYPE_TAKEN_TESTED: u8 = 0x1e;

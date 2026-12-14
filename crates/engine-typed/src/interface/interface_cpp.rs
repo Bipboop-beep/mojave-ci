@@ -2310,7 +2310,6 @@ const CONTAINER_MENU_CREATE: u32 = 0x0075_b310;
 const CONTAINER_MENU_CLOSE: u32 = 0x0075_b750;
 /// `TESObjectREFR::IsAnOwner` (Xbox PDB) on a reference; it takes the word at `011dea3c` and a
 /// flag.
-const REFR_IS_AN_OWNER: u32 = 0x0057_85e0;
 const OWNER_GLOBAL: u32 = 0x011d_ea3c;
 /// Slot `0x100` of a reference (a getter answering a byte).
 const REFR_SLOT_100: u32 = 0x100;

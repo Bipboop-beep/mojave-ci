@@ -49,7 +49,6 @@ const APPLYING: u32 = 0x011d_be50;
 const PLAYER: u32 = 0x011d_ea3c;
 /// `ImageSpaceModifierInstanceForm::Trigger` (engine map, `005299a0`, `cdecl`, three
 /// words: the modifier, a `float`, a word).
-const TRIGGER_MODIFIER: u32 = 0x0052_99a0;
 /// `BSAudio::GetSoundHandleByName` (engine map, `00ad7550`, `thiscall`, three words: the
 /// handle to fill, the name, flags).
 const GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;

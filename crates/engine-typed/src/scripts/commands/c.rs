@@ -34,9 +34,7 @@ const REFERENCE_PROCEDURE_VALUE: u32 = 0x0056_9b80;
 /// `TESObjectREFR::GetWorldSpace` (Xbox PDB), `thiscall`.
 const REFERENCE_GET_WORLD_SPACE: u32 = 0x0057_5d70;
 /// `TESObjectREFR::AddAddonNodes` (Xbox PDB), `cdecl` (`node`): `AL`.
-const ADD_ADDON_NODES: u32 = 0x0057_7e20;
 /// `TESObjectREFR::RemoveAddonNodes` (Xbox PDB), `cdecl` (`node`): `AL`.
-const REMOVE_ADDON_NODES: u32 = 0x0057_8300;
 /// `TESObjectREFR::GetOrientation` (Xbox PDB), `thiscall` (`NiMatrix3`
 /// buffer): returns the buffer.
 /// `bhkNiCollisionObject::ResetSim` (Xbox PDB), `cdecl` (`object, 1`).

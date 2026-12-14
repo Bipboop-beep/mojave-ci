@@ -472,6 +472,7 @@ const SCENE_CALLS: &[u32] = &[
     0x0040_36b0,
     0x0040_37b0,
     0x0040_37d0,
+    0x0040_37f0,
     0x0040_3e20,
     0x0040_5430,
     0x0040_6d00,
@@ -540,6 +541,7 @@ const SCENE_CALLS: &[u32] = &[
     0x0043_9090,
     0x0043_9180,
     0x0043_91c0,
+    0x0043_9410,
     0x0043_9680,
     0x0043_96b0,
     0x0043_9920,
@@ -555,6 +557,7 @@ const SCENE_CALLS: &[u32] = &[
     0x0043_d410,
     0x0043_d450,
     0x0043_d4d0,
+    0x0043_fa80,
     0x0043_fcd0,
     0x0044_0460,
     0x0044_0d80,
@@ -650,6 +653,7 @@ const SCENE_CALLS: &[u32] = &[
     0x0050_9420,
     0x0051_7690,
     0x0051_94d0,
+    0x0051_9500,
     0x0052_6f20,
     0x0052_7080,
     0x0052_70b0,
@@ -659,6 +663,7 @@ const SCENE_CALLS: &[u32] = &[
     0x0052_9ea0,
     0x0052_a8b0,
     0x0052_a9b0,
+    0x0053_a510,
     0x0054_1ac0,
     0x0054_1ae0,
     0x0054_43e0,
@@ -669,6 +674,7 @@ const SCENE_CALLS: &[u32] = &[
     0x0054_6a90,
     0x0054_6c20,
     0x0054_6ca0,
+    0x0054_6fb0,
     0x0054_79c0,
     0x0054_8210,
     0x0054_8230,
@@ -765,6 +771,7 @@ const SCENE_CALLS: &[u32] = &[
     0x005e_39b0,
     0x005e_3fa0,
     0x005f_36f0,
+    0x005f_65d0,
     0x0061_f150,
     0x0062_0130,
     0x0062_08d0,
@@ -4596,8 +4603,8 @@ fn prepare_bgs_primitive_plane_set_color_fills_eight_colours(
         return args![this, color].to_vec();
     }
 
+    start_log(e);
     e.call(0x004a_53e0, &args![this, color]);
-    for _c in 0..8 {}
     let _ = calls(e);
 
     color_engine(e, 0, 0, 0);
@@ -5501,8 +5508,6 @@ fn prepare_follower_swim_breadcrumbs_record_appends_a_crumb_on_a_state_change(
     if stage == 3 {
         return args![this, 2u32, x, y, z, 0x71u32].to_vec();
     }
-
-    let _ = appended.borrow()[0];
 
     set(e, 2, 0x70);
     args![this, 3u32, x, y, z, 0x71u32].to_vec()
@@ -7153,6 +7158,7 @@ fn prepare_sphere_build_makes_the_geometry_once(e: &mut Engine, stage: u32) -> V
         return ([this]).to_vec();
     }
 
+    start_log(e);
     e.call(0x004a_72d0, &[this]);
     let strips = n037_calls_to(&e, TRI_STRIPS_CONSTRUCT);
 
@@ -7488,7 +7494,6 @@ fn scene_temp_ctor() {
         scene_effects::temp_ctor(Ptr<Temp>, f32, f32, Ptr, f32) -> Ptr<Temp>
     ))
     .goes_by_address(SCENE_CALLS)
-    .translation_calls_plainly(&[0x0052_9540])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -7537,7 +7542,6 @@ fn scene_update_faction_rank() {
 fn scene_form_trigger() {
     Diff::new(entry!(0x0052_99a0, scene_effects::form_trigger(Ptr, f32, Ptr) -> Ptr))
         .goes_by_address(SCENE_CALLS)
-        .translation_calls_plainly(&[0x0052_9540, 0x0052_9700])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
@@ -7705,7 +7709,6 @@ fn scene_construct_depth_of_field() {
         ) -> Ptr<Dof>
     ))
     .goes_by_address(SCENE_CALLS)
-    .translation_calls_plainly(&[0x0052_9540, 0x0052_a8b0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -7810,7 +7813,6 @@ fn scene_construct_default_modifier() {
         scene_effects::construct_default_modifier(Ptr<Form>) -> Ptr<Form>
     ))
     .goes_by_address(SCENE_CALLS)
-    .translation_calls_plainly(&[0x0052_9540])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -7826,7 +7828,6 @@ fn scene_form_ctor() {
         scene_effects::form_ctor(Ptr<Form>, Ptr, f32, f32, Ptr) -> Ptr<Form>
     ))
     .goes_by_address(SCENE_CALLS)
-    .translation_calls_plainly(&[0x0052_9540])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -7854,7 +7855,6 @@ fn scene_rb_print_info() {
 fn scene_bgs_primitive_sphere_make_multi_bound_shape() {
     Diff::new(entry!(0x004a_7aa0, scene_effects::bgs_primitive_sphere_make_multi_bound_shape(Ptr, u32) -> u32))
        .goes_by_address(SCENE_CALLS)
-       .translation_calls_plainly(&[0x004a_7b40])
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0])])
        .max_calls(4096)
@@ -7992,7 +7992,6 @@ fn scene_construct_radial_blur() {
         ) -> Ptr<RadialBlur>
     ))
     .goes_by_address(SCENE_CALLS)
-    .translation_calls_plainly(&[0x0052_9540, 0x0052_a8b0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -8023,7 +8022,6 @@ fn scene_destroy_daily_topic() {
 fn scene_form_trigger_if_not_active() {
     Diff::new(entry!(0x0052_9ae0, scene_effects::form_trigger_if_not_active(Ptr, f32, Ptr) -> Ptr))
         .goes_by_address(SCENE_CALLS)
-        .translation_calls_plainly(&[0x0052_9540, 0x0052_9700])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
@@ -8168,7 +8166,7 @@ fn scene_tes_object_refr_trans_change_callback() {
         scene_effects::tes_object_refr_trans_change_callback(Ptr, u32)
     ))
     .goes_by_address(SCENE_CALLS)
-    .translation_calls_plainly(&[0x0057_7b50, 0x0057_8300])
+    .translation_calls_plainly(&[0x0057_7b50])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19,
@@ -8286,7 +8284,6 @@ fn scene_construct_depth_radial_blur() {
         ) -> Ptr<DepthRadialBlur>
     ))
     .goes_by_address(SCENE_CALLS)
-    .translation_calls_plainly(&[0x0052_9540, 0x0052_a8b0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -8485,14 +8482,7 @@ fn scene_tes_object_cell_assign_persistent_refs_to_cells_in_world() {
         )
     ))
     .goes_by_address(SCENE_CALLS)
-    .translation_calls_plainly(&[
-        0x0054_8230,
-        0x0054_8880,
-        0x0054_9630,
-        0x0054_96b0,
-        0x0054_a070,
-        0x0054_abd0,
-    ])
+    .translation_calls_plainly(&[0x0054_9630, 0x0054_a070, 0x0054_abd0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -8532,7 +8522,7 @@ fn scene_tes_object_cell_perform_queued_child_attaches() {
         scene_effects::tes_object_cell_perform_queued_child_attaches()
     ))
     .goes_by_address(SCENE_CALLS)
-    .translation_calls_plainly(&[0x0054_96b0, 0x0054_a070])
+    .translation_calls_plainly(&[0x0054_a070])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_queued_attaches_run_for_entries_whose_3d_moved(e))
@@ -8544,7 +8534,6 @@ fn scene_tes_object_cell_perform_queued_child_attaches() {
 fn scene_box_multibound_shape() {
     Diff::new(entry!(0x004a_6e30, scene_effects::box_multibound_shape(Ptr, Ptr) -> u32))
         .goes_by_address(SCENE_CALLS)
-        .translation_calls_plainly(&[0x004a_6fc0, 0x004a_70b0])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -8685,7 +8674,6 @@ fn scene_copy_primitive_bounds() {
 fn scene_tes_object_refr_add_addon_nodes() {
     Diff::new(entry!(0x0057_7e20, scene_effects::tes_object_refr_add_addon_nodes(u32) -> bool))
         .goes_by_address(SCENE_CALLS)
-        .translation_calls_plainly(&[0x0057_84f0])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .max_calls(4096)
@@ -8709,7 +8697,7 @@ fn scene_paint_canopy_shadow() {
         scene_effects::paint_canopy_shadow(Ptr<TESObjectCELL>, f32, f32, f32, u32, u32)
     ))
     .goes_by_address(SCENE_CALLS)
-    .translation_calls_plainly(&[0x0054_7830, 0x0054_79c0])
+    .translation_calls_plainly(&[0x0054_7830])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
     .max_calls(4096)
@@ -8778,7 +8766,6 @@ _=>unreachable!(),
 fn scene_owned_object_check() {
     Diff::new(entry!(0x0057_9690, scene_effects::owned_object_check(Ptr) -> bool))
        .goes_by_address(SCENE_CALLS)
-       .translation_calls_plainly(&[0x0057_85e0])
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23])])
        .max_calls(4096)
@@ -9011,13 +8998,7 @@ fn scene_tes_object_cell_add_reference() {
         scene_effects::tes_object_cell_add_reference(Ptr<TESObjectCELL>, Ptr, u8)
     ))
     .goes_by_address(SCENE_CALLS)
-    .translation_calls_plainly(&[
-        0x0054_8880,
-        0x0054_9630,
-        0x0054_96b0,
-        0x0054_a070,
-        0x0054_abd0,
-    ])
+    .translation_calls_plainly(&[0x0054_9630, 0x0054_a070, 0x0054_abd0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
@@ -9056,7 +9037,7 @@ fn scene_tes_object_cell_attach_reference_3d() {
         scene_effects::tes_object_cell_attach_reference_3d(Ptr<TESObjectCELL>, Ptr, u32)
     ))
     .goes_by_address(SCENE_CALLS)
-    .translation_calls_plainly(&[0x0054_9630, 0x0054_96b0, 0x0054_a070, 0x0054_abd0])
+    .translation_calls_plainly(&[0x0054_9630, 0x0054_a070, 0x0054_abd0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)

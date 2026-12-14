@@ -71,9 +71,6 @@ const SHADOW_SCENE_NODES: u32 = 0x011f_91c8;
 /// (`(cell; position, count, 1.0)`), `Actor::UpdateAlpha`, the reference's scale, and the ID set on
 /// the scene graph (`cdecl(node, form id)`).
 const SHADOW_ADD_ACTOR: u32 = 0x00b5_cbd0;
-const REMOVE_PARTICLE_ADDON_NODES: u32 = 0x0057_8170;
-const ADD_PARTICLE_ADDON_NODES: u32 = 0x0057_8060;
-const CELL_LARGE_STEP: u32 = 0x0054_7ad0;
 /// The form types this tests: two whose node is only handed to its parent, the one with its own
 /// step, the one of the large cell's step.
 const FORM_TYPE_2C: u8 = 0x2c;

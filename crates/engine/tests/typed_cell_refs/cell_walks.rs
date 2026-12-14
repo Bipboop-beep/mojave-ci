@@ -71,7 +71,6 @@ const ATEXITS: u32 = 26;
 const DROPS: u32 = 27;
 const CLEARS: u32 = 28;
 const DISTANCES: u32 = 29;
-const ADDED: u32 = 30;
 const OWNED: u32 = 31;
 const MARKED_CHANGED: u32 = 32;
 const STEPS: usize = 33;

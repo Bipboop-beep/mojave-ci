@@ -69,7 +69,6 @@ const BHK_WORLD_ACTIVATE: u32 = 0x00c6_a270;
 /// `GarbageCollector::Add` (cdecl).
 const GARBAGE_COLLECTOR_ADD: u32 = 0x0086_7f90;
 /// `TESObjectCELL::RemoveReference`.
-const CELL_REMOVE_REFERENCE: u32 = 0x0054_ca90;
 /// `TESObjectWEAP::GetCurrentAmmo`.
 const WEAPON_GET_CURRENT_AMMO: u32 = 0x0052_5980;
 /// `TESObjectWEAP::GetAmmoRegenRate` (returns a `float` in ST0).
@@ -366,7 +365,6 @@ pub fn actor_get_health_percentage(e: &mut Engine, this: Ptr<Actor>) -> f32 {
 /// `TESObjectREFR::GetOwner` (Ghidra name of `00567790`): the owner form of
 /// a reference, or 0.
 /// `TESObjectREFR::IsAnOwner` (actor, flag).
-const REFR_IS_AN_OWNER: u32 = 0x0057_85e0;
 /// `TESObjectREFR::GetRefPersists`.
 /// The pickup worker (reference, count, flag, zero) the pickup functions call
 /// on the actor.
@@ -13364,7 +13362,6 @@ const BHK_REPLACE_CONSTRAINTS: u32 = 0x00c8_0ce0;
 /// `float` damping.
 const BHK_DAMP_BODIES_VELOCITY: u32 = 0x00c8_03a0;
 /// `TESObjectREFR::RemoveFromAllWater` (Xbox PDB): takes a flag.
-const REFR_REMOVE_FROM_ALL_WATER: u32 = 0x0057_b520;
 /// Actor slot `0x1c0`.
 const ACTOR_SLOT_1C0: u32 = 0x1c0;
 
@@ -16863,7 +16860,6 @@ const CONTROLS_RUMBLE: u32 = 0x00a2_55b0;
 const IMAGE_SPACE_GET_HIT: u32 = 0x005d_2860;
 /// `ImageSpaceModifierInstanceForm::Trigger` (Xbox PDB), cdecl: the modifier,
 /// the strength and a node.
-const IMAGE_SPACE_TRIGGER: u32 = 0x0052_99a0;
 /// Setting (`0x011cf834`): the strength of the hit screen effect.
 const SETTING_BLOCK_SCREEN_EFFECT: u32 = 0x011c_f834;
 /// Rumble time setting for a blocked hit on the player (`0x011cfeac`).

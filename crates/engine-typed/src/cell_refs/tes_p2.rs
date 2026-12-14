@@ -3168,8 +3168,6 @@ pub fn fn_0045b050(e: &mut Engine) {
 
 // The accessors and the two grid passes at the end of the batch.
 const FRUSTUM_PLANE_CONSTRUCT: u32 = 0x00a6_9940;
-const RANGED_NODE_SHOWN: u32 = 0x0057_8060;
-const RANGED_NODE_HIDDEN: u32 = 0x0057_8170;
 const SCENE_OBJECT_REFRESH: u32 = 0x0054_00e0;
 
 // Typed from 0045bc40
