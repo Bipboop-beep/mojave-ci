@@ -1,8 +1,9 @@
 //! Script commands for inventory, scene inspection, actor state and numeric queries.
 use super::commands::{
-    cast_to_actor, console_print, echo_enabled, on_off, parse, player, ScriptArgs,
+    ScriptArgs, cast_to_actor, console_print, echo_enabled, on_off, parse, player,
 };
 use super::run::{list_is_empty, list_item as node_item};
+use crate::native::to_float;
 use engine_core::prelude::*;
 struct LocalMapFrame {
     node: u32,
@@ -78,39 +79,39 @@ const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const EULER_NUMBER: u32 = 0x0103_d018;
 const EXPRESSION_NAME: u32 = 0x005d_d830;
 const EXTENSION_TXT: u32 = 0x0103_9788;
-const F32_01013D84: u32 = 0x0101_3d84;
-const F32_01016248: u32 = 0x0101_6248;
-const F32_010181BC: u32 = 0x0101_81bc;
-const F32_0101B268: u32 = 0x0101_b268;
-const F32_0101E2BC: u32 = 0x0101_e2bc;
-const F32_0101E580: u32 = 0x0101_e580;
+const DEFAULT_INTERFACE_DURATION: u32 = 0x0101_3d84;
+const FLOAT_HALF: u32 = 0x0101_6248;
+const DEFAULT_INTERFACE_FREQUENCY: u32 = 0x0101_81bc;
+const DEFAULT_MARKER_SIZE: u32 = 0x0101_b268;
+const DEFAULT_INTERFACE_AMPLITUDE: u32 = 0x0101_e2bc;
+const DEFAULT_INTERFACE_SECONDS: u32 = 0x0101_e580;
 const FACE_GEN_COORD_VALUE: u32 = 0x011d_59f0;
 const FALLOFF_BASE_COLOUR: u32 = 0x011a_9be0;
 const FALLOFF_MAX_ANGLE: u32 = 0x0102_49d8;
 const FALLOUT_INI_NAME: u32 = 0x011a_2ff0;
 const FALLOUT_PREFS_INI_NAME: u32 = 0x011a_2ff8;
 const FILE_FIND_FORM: u32 = 0x0047_34d0;
-const FLAG_011CAE47: u32 = 0x011c_ae47;
+const DEBUG_MARKER_ENABLED: u32 = 0x011c_ae47;
 const FLAG_SET_BY_LOOP: u32 = 0x0010_0000;
-const FLOAT_FN_004B5510: u32 = 0x004b_5510;
+const ARCSINE: u32 = 0x004b_5510;
 const FLOAT_HALF_PI: u32 = 0x0103_9f00;
 const FLOAT_MINUS_ONE: u32 = 0x0101_2054;
-const FN_004818E0: u32 = 0x0048_18e0;
-const FN_00482090: u32 = 0x0048_2090;
-const FN_004821A0: u32 = 0x0048_21a0;
-const FN_004A8BB0: u32 = 0x004a_8bb0;
-const FN_004CBA70: u32 = 0x004c_ba70;
-const FN_00575400: u32 = 0x0057_5400;
-const FN_00606540: u32 = 0x0060_6540;
-const FN_0063E860: u32 = 0x0063_e860;
-const FN_00800AC0: u32 = 0x0080_0ac0;
-const FN_00800D50: u32 = 0x0080_0d50;
-const FN_00800E50: u32 = 0x0080_0e50;
-const FN_00800ED0: u32 = 0x0080_0ed0;
-const FN_00961E30: u32 = 0x0096_1e30;
-const FN_00B5A8C0: u32 = 0x00b5_a8c0;
-const FN_00BA8B60: u32 = 0x00ba_8b60;
-const FN_00C5AE70: u32 = 0x00c5_ae70;
+const CONTAINER_ADD_ITEM: u32 = 0x0048_18e0;
+const CONTAINER_SET_HEALTH: u32 = 0x0048_2090;
+const CONTAINER_GIVE_ITEMS: u32 = 0x0048_21a0;
+const LOADED_AREA_TEXTURE_BYTES: u32 = 0x004a_8bb0;
+const INVENTORY_FIND_LEVELED_ITEM: u32 = 0x004c_ba70;
+const ACTOR_IS_ITEM_EQUIPPED: u32 = 0x0057_5400;
+const NPC_UPDATE_BIPED: u32 = 0x0060_6540;
+const SKY_ACCELERATE_WEATHER_BLEND: u32 = 0x0063_e860;
+const INTERFACE_SET_TIMED_OBJECT: u32 = 0x0080_0ac0;
+const INTERFACE_SELECT_OBJECT: u32 = 0x0080_0d50;
+const INTERFACE_UPDATE_OBJECT: u32 = 0x0080_0e50;
+const INTERFACE_CLEAR_OBJECT: u32 = 0x0080_0ed0;
+const PLAYER_SET_MODE: u32 = 0x0096_1e30;
+const SCENE_SET_DEBUG_MARKER: u32 = 0x00b5_a8c0;
+const SET_PLAYER_MODE_ENABLED: u32 = 0x00ba_8b60;
+const PORTAL_GRAPH_ADD_MARKER: u32 = 0x00c5_ae70;
 const FORMAT_BYTES: u32 = 0x0103_96d8;
 const FORMAT_IS_CODE_REDEEMED: u32 = 0x0103_d0e0;
 const FORMAT_ITEM: u32 = 0x0103_d07c;
@@ -131,10 +132,10 @@ const GET_D3D_TEXTURE: u32 = 0x0059_bb30;
 const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 const GET_MAP_MARKER_DATA: u32 = 0x0056_9060;
 const GET_WORLD_SPACE: u32 = 0x0057_5d70;
-const GLOBAL_0011DEA0C: u32 = 0x011d_ea0c;
-const GLOBAL_0011DEA10: u32 = 0x011d_ea10;
-const GLOBAL_011E090C: u32 = 0x011e_090c;
-const HASH_TABLE_011C54C0: u32 = 0x011c_54c0;
+const MAIN_SINGLETON: u32 = 0x011d_ea0c;
+const TES_SINGLETON: u32 = 0x011d_ea10;
+const INTERFACE_FLOAT_SETTING: u32 = 0x011e_090c;
+const PERSISTENT_REFERENCE_MAP: u32 = 0x011c_54c0;
 const HUNDRED: u32 = 0x0101_7a40;
 const ICON_VAULT_BOY: u32 = 0x0102_08e0;
 const IMAGE_SPACE_MODIFIER_INSTANCE_STOP: u32 = 0x0052_93f0;
@@ -145,7 +146,6 @@ const KEYWORD_PHONEME: u32 = 0x0103_d0b8;
 const KEYWORD_RESET: u32 = 0x0103_d09c;
 const LIST_APPEND: u32 = 0x005a_e3d0;
 const LIST_COUNT_NON_NULL: u32 = 0x005a_e380;
-const LIST_OWNER_011DEA10: u32 = 0x011d_ea10;
 const LOCAL_MAP_QUADS_PER_SIDE: i32 = 0x10;
 const LOCAL_MAP_QUAD_COUNT: i32 = LOCAL_MAP_QUADS_PER_SIDE * LOCAL_MAP_QUADS_PER_SIDE;
 const LOCAL_MAP_QUAD_SIZE: i32 = LOCAL_MAP_TILE_SIZE / LOCAL_MAP_QUADS_PER_SIDE;
@@ -162,7 +162,7 @@ const MAKE_TRIANGLE: u32 = 0x004b_3570;
 const MARKER_BOTTOM: u32 = 0x0102_295c;
 const MARKER_RIGHT_X: u32 = 0x0101_6248;
 const MARKER_TOP_Y: u32 = 0x0101_6088;
-const MATRIX_011A9448: u32 = 0x011a_9448;
+const IDENTITY_MATRIX: u32 = 0x011a_9448;
 const MEM_STATS_OUTPUT_SET: u32 = 0x00aa_47c0;
 const MESSAGE_PART_A: u32 = 0x011d_3db4;
 const MESSAGE_PART_B: u32 = 0x011d_3114;
@@ -218,11 +218,11 @@ const NI_TEXTURING_PROPERTY_CONSTRUCT: u32 = 0x00a6_aa40;
 const NI_TRI_SHAPE_CONSTRUCT: u32 = 0x00a7_4410;
 const NODE_ATTACH_CHILD_SLOT: u32 = 0xdc;
 const NODE_SET_LOCAL_TRANSLATE_XYZ: u32 = 0x004b_c1f0;
-const OBJECT_011DE29C: u32 = 0x011d_e29c;
-const OBJECT_ACTION_005F64F0: u32 = 0x005f_64f0;
+const OBJECT_MARK_SETTING: u32 = 0x011d_e29c;
+const APPLY_SCRIPT_OBJECT_ACTION: u32 = 0x005f_64f0;
 const OBJECT_COLLECT_STRINGS_SLOT: u32 = 0x60;
 const OBJECT_IS_NODE_SLOT: u32 = 0xc;
-const OBJECT_POINTER_011D96C0: u32 = 0x011d_96c0;
+const SCRIPT_MARK_OBJECT: u32 = 0x011d_96c0;
 const ONE_DOUBLE: u32 = 0x0101_2070;
 const PATH_ARMOR: u32 = 0x0103_9624;
 const PATH_CHARACTERS: u32 = 0x0103_9608;
@@ -246,7 +246,7 @@ const PLAYER_GET_PERSON_OBJECT: u32 = 0x0095_0bb0;
 const PLAYER_LAST_EXT_DOOR: u32 = 0x604;
 const PLAYER_POSITION_SLOT: u32 = 0x1f4;
 const PLUS_4: u32 = 0x0071_7e50;
-const POINTER_011DE134: u32 = 0x011d_e134;
+const OBJECT_MARK_TARGET: u32 = 0x011d_e134;
 const PROCESS_LISTS: u32 = 0x011e_0e80;
 const QUARTER: u32 = 0x0102_90b0;
 const QUERY_CHECK_QUEST_TARGET_UPDATE: u32 = 0x0095_2c30;
@@ -333,7 +333,7 @@ const TITLE_WORLD: u32 = 0x0103_9d4c;
 const TLS_ACTIVATE_DEPTH: u32 = 0x28c;
 const TLS_ECHO: u32 = 0x268;
 const TRIVIAL_CONSTRUCT: u32 = 0x0068_15c0;
-const TYPE_012043F8: u32 = 0x0120_43f8;
+const COLLISION_OBJECT_TYPE: u32 = 0x0120_43f8;
 const VECTOR_CONSTRUCT: u32 = 0x00ec_782f;
 const VSLOT_ANIMATION: u32 = 0x1e4;
 const VSLOT_BASE_DATA: u32 = 0x1e8;
@@ -439,8 +439,8 @@ fn copy_matrix(e: &mut Engine, from: u32, to: u32) {
 }
 
 fn store_point_words(e: &mut Engine, address: u32, words: &[u32; 3]) {
-    for (i, word) in words.iter().enumerate() {
-        e.mem.set_u32(address + 4 * i as u32, *word);
+    for (i, word) in (0u32..).zip(words) {
+        e.mem.set_u32(address + 4 * i, *word);
     }
 }
 
@@ -643,8 +643,8 @@ fn local_map_tile(e: &mut Engine, frame: &LocalMapFrame, index: i32) {
     let mut vertex = 0u32;
     for row in 0..side {
         for column in 0..side {
-            let x = (f64::from(column * LOCAL_MAP_QUAD_SIZE) - half_tile) as f32;
-            let y = (f64::from(row * LOCAL_MAP_QUAD_SIZE) - half_tile) as f32;
+            let x = to_float(f64::from(column * LOCAL_MAP_QUAD_SIZE) - half_tile);
+            let y = to_float(f64::from(row * LOCAL_MAP_QUAD_SIZE) - half_tile);
             let point = make_point(e, x, y, 0.0);
             store_point_words(e, positions + 12 * vertex, &point);
             vertex += 1;
@@ -655,8 +655,8 @@ fn local_map_tile(e: &mut Engine, frame: &LocalMapFrame, index: i32) {
         for column in 0..side {
             let up = make_point(e, 0.0, 0.0, 1.0);
             store_point_words(e, normals + 12 * vertex, &up);
-            let v = (1.0 - f64::from(row) / f64::from(side)) as f32;
-            let u = (f64::from(column) / f64::from(side)) as f32;
+            let v = to_float(1.0 - f64::from(row) / f64::from(side));
+            let u = to_float(f64::from(column) / f64::from(side));
             let uv = e.with_stack(8, |e, block| {
                 let result = engine_core::typed_call!(
                     crate::dispatch::FAMILY,
@@ -679,8 +679,8 @@ fn local_map_tile(e: &mut Engine, frame: &LocalMapFrame, index: i32) {
                     e.mem.set_u32(colours + 16 * vertex + 4 * i, word);
                 }
             } else {
-                let sample_x = (f64::from(column) * f64::from(frame.scale)) as f32;
-                let sample_y = (f64::from(row) * f64::from(frame.scale)) as f32;
+                let sample_x = to_float(f64::from(column) * f64::from(frame.scale));
+                let sample_y = to_float(f64::from(row) * f64::from(frame.scale));
                 let seen = e.with_stack(12, |e, sample| {
                     typed_call!(
                         leaf::FAMILY,
@@ -699,7 +699,7 @@ fn local_map_tile(e: &mut Engine, frame: &LocalMapFrame, index: i32) {
                     e.call(CELL_GET_SEEN_VALUE, &args![sample]).i32()
                 });
                 let value = float_from_int(seen);
-                let shade = (f64::from(value) / e.global::<f64>(DOUBLE_FOUR)) as f32;
+                let shade = to_float(f64::from(value) / e.global::<f64>(DOUBLE_FOUR));
                 let colour = e.with_stack(16, |e, block| {
                     let result = e
                         .call(
@@ -714,8 +714,8 @@ fn local_map_tile(e: &mut Engine, frame: &LocalMapFrame, index: i32) {
                         e.mem.u32(result + 12),
                     ]
                 });
-                for (i, word) in colour.iter().enumerate() {
-                    e.mem.set_u32(colours + 16 * vertex + 4 * i as u32, *word);
+                for (i, word) in (0u32..).zip(colour) {
+                    e.mem.set_u32(colours + 16 * vertex + 4 * i, word);
                 }
             }
             vertex += 1;
@@ -747,7 +747,8 @@ fn local_map_tile(e: &mut Engine, frame: &LocalMapFrame, index: i32) {
                 ]
             };
             for corner in corners {
-                e.mem.set_u16(indices + 2 * at, corner as u16);
+                e.mem
+                    .set_u16(indices + 2 * at, u16::try_from(corner).unwrap());
                 at += 1;
             }
         }
@@ -782,8 +783,10 @@ fn local_map_tile(e: &mut Engine, frame: &LocalMapFrame, index: i32) {
     let half_extent = f64::from(frame.extent) / e.global::<f64>(DOUBLE_TWO);
     let offset = |tile: u32, e: &Engine| {
         let tile_offset = f64::from(LOCAL_MAP_TILE_SIZE.wrapping_mul(tile as i32));
-        ((tile_offset + f64::from(LOCAL_MAP_TILE_SIZE) / e.global::<f64>(DOUBLE_TWO)) - half_extent)
-            as f32
+        to_float(
+            (tile_offset + f64::from(LOCAL_MAP_TILE_SIZE) / e.global::<f64>(DOUBLE_TWO))
+                - half_extent,
+        )
     };
     let y = offset(tile_y, e);
     let x = offset(tile_x, e);
@@ -998,9 +1001,9 @@ fn new_scene_graph_window(e: &mut Engine, inputs: impl FnOnce(&mut Engine) -> (u
         return 0;
     }
     let (title, root) = inputs(e);
-    let singleton = e.global::<u32>(GLOBAL_0011DEA0C);
+    let singleton = e.global::<u32>(MAIN_SINGLETON);
     let field_8 = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, singleton));
-    let singleton = e.global::<u32>(GLOBAL_0011DEA0C);
+    let singleton = e.global::<u32>(MAIN_SINGLETON);
     let field_c = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, singleton));
     engine_core::typed_call!(
         crate::forms::FAMILY,
@@ -1026,10 +1029,10 @@ pub(crate) fn ni_pointer_get(e: &mut Engine, slot: u32) -> u32 {
 }
 
 fn parse_locals<const N: usize>(e: &mut Engine, a: ScriptArgs, init: [u32; N]) -> (bool, [u32; N]) {
-    let block = e.mem.alloc(4 * N as u32);
+    let block = e.mem.alloc(4 * u32::try_from(N).unwrap());
     let mut outs = [0u32; N];
     for (i, value) in init.iter().enumerate() {
-        outs[i] = block + 4 * i as u32;
+        outs[i] = block + 4 * u32::try_from(i).unwrap();
         e.mem.set_u32(outs[i], *value);
     }
     let ok = parse(e, a, &outs);
@@ -1057,7 +1060,7 @@ fn parse_text(e: &mut Engine, a: ScriptArgs) -> Option<u32> {
 }
 
 fn percent(e: &mut Engine, value: i32) -> f32 {
-    (value as f64 / e.global::<f64>(HUNDRED)) as f32
+    to_float(value as f64 / e.global::<f64>(HUNDRED))
 }
 
 fn player_removed_message(e: &mut Engine, item: u32, count: i32, silent: u32) {
@@ -1416,7 +1419,7 @@ pub(crate) fn show_debug_node(e: &mut Engine, node: u32) {
         engine_core::typed_call!(crate::scene::FAMILY, 0x00a5_9c60, crate::scene::walk::update(e, crate::word_as(node), crate::word_as(data)));
         engine_core::typed_call!(crate::scene::FAMILY, 0x00a5_a040, crate::scene::properties::update_properties(e, crate::word_as(node)));
         let seconds = e.global::<f32>(DEBUG_OBJECT_SECONDS);
-        let tes = e.global::<u32>(GLOBAL_0011DEA10);
+        let tes = e.global::<u32>(TES_SINGLETON);
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0045_8e20, crate::cell_refs::tes_p2::tes_add_temp_debug_object(e, crate::word_as(tes), crate::word_as(node), crate::word_as(seconds)));
     });
 }
@@ -1432,7 +1435,7 @@ fn text_is(e: &mut Engine, text: u32, word: u32) -> bool {
 }
 
 fn to_radians(e: &mut Engine, degrees: f32) -> f32 {
-    (degrees as f64 * e.global::<f64>(DEGREES_TO_RADIANS)) as f32
+    to_float(degrees as f64 * e.global::<f64>(DEGREES_TO_RADIANS))
 }
 
 fn toggle_lod_object(e: &mut Engine, terrain: u32, getter: u32, selected: bool) {
@@ -1546,11 +1549,11 @@ pub fn add_item(e: &mut Engine, a: ScriptArgs) -> bool {
                 let element = node_item(e, node);
                 node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
                 if e.vcall(element, 0xe4, &args![]).bool() {
-                    e.call(FN_004818E0, &args![container, element, count, 0u32]);
+                    e.call(CONTAINER_ADD_ITEM, &args![container, element, count, 0u32]);
                 }
             }
         } else if item != 0 && count != 0 {
-            e.call(FN_004818E0, &args![container, item, count, 0u32]);
+            e.call(CONTAINER_ADD_ITEM, &args![container, item, count, 0u32]);
         } else {
 
 
@@ -1561,16 +1564,16 @@ pub fn add_item(e: &mut Engine, a: ScriptArgs) -> bool {
 
         if jip_every_item_health(e) || (type_0x28 && engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_6390, crate::cell_refs::methods::modelloader_get_current_weapon(e, crate::word_as(form))) < 10) {
             let value: f32 = e.global(ADD_ITEM_FLOAT);
-            e.call(FN_00482090, &args![container, value]);
+            e.call(CONTAINER_SET_HEALTH, &args![container, value]);
         }
-        e.call(FN_004821A0, &args![container, a.this_obj, flag == 1]);
+        e.call(CONTAINER_GIVE_ITEMS, &args![container, a.this_obj, flag == 1]);
         if e.vcall(a.this_obj.addr(), 0x100, &args![]).bool()
             && a.this_obj.addr() != player(e).addr()
             && e.vcall(a.this_obj.addr(), 0x218, &args![]).bool()
         {
             let extra = e.vcall(a.this_obj.addr(), 0x1e8, &args![]).u32();
             let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, a.this_obj));
-            e.call(FN_00606540, &args![base, a.this_obj, extra, 1u32]);
+            e.call(NPC_UPDATE_BIPED, &args![base, a.this_obj, extra, 1u32]);
         }
         engine_core::typed_call!(crate::forms::FAMILY, 0x0048_1680, crate::forms::operations::tescontainer_destruct(e, crate::word_as(container)));
     });
@@ -1595,7 +1598,7 @@ pub fn remove_item(e: &mut Engine, a: ScriptArgs) -> bool {
             let extra = engine_core::typed_call!(crate::scripts::FAMILY, 0x005d_43c0, crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(a.this_obj)));
             let changes = engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_8520, crate::extra_data::access::container_changes(e, crate::word_as(extra)));
             if changes != 0 {
-                item = e.call(FN_004CBA70, &args![changes, form]).u32();
+                item = e.call(INVENTORY_FIND_LEVELED_ITEM, &args![changes, form]).u32();
             }
         }
         if item != 0 {
@@ -1638,7 +1641,7 @@ pub fn remove_item(e: &mut Engine, a: ScriptArgs) -> bool {
                 count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::crt::FAMILY, 0x00ec_62c0, crate::crt::math::ftol2_sse(e, carried))).u32();
             }
             let mut worn = 0u32;
-            if e.call(FN_00575400, &args![actor, item]).bool() {
+            if e.call(ACTOR_IS_ITEM_EQUIPPED, &args![actor, item]).bool() {
                 let changes = e.call(GET_INVENTORY_CHANGES, &args![a.this_obj]).u32();
                 if changes != 0 {
                     worn = e.call(WEARING_OBJECT, &args![changes, item, 0u32]).u32();
@@ -1650,7 +1653,7 @@ pub fn remove_item(e: &mut Engine, a: ScriptArgs) -> bool {
             if (count as i32) <= 0 {
                 continue;
             }
-            let wearable = e.call(FN_00575400, &args![actor, item]).bool();
+            let wearable = e.call(ACTOR_IS_ITEM_EQUIPPED, &args![actor, item]).bool();
             if wearable {
                 engine_core::typed_call!(crate::magic::FAMILY, 0x0082_48e0, crate::magic::magic_target::dispel_source(e, crate::word_as(actor + 0x94), crate::word_as(item), true); words actor + 0x94, item, 1u32);
             }
@@ -1701,7 +1704,7 @@ pub fn transfer_items(e: &mut Engine, a: ScriptArgs) -> bool {
     let mut worn = 0u32;
     if actor != 0 {
         let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, a.this_obj));
-        if e.call(FN_00575400, &args![actor, base]).bool() {
+        if e.call(ACTOR_IS_ITEM_EQUIPPED, &args![actor, base]).bool() {
             let changes = e
                 .call(GET_INVENTORY_CHANGES, &args![a.containing_obj])
                 .u32();
@@ -1719,14 +1722,12 @@ pub fn transfer_items(e: &mut Engine, a: ScriptArgs) -> bool {
     );
     let player = player(e).addr();
     e.call(CHECK_QUEST_TARGET_UPDATE, &args![player, a.this_obj]);
-    if a.containing_obj.addr() == player {
-        if e.site(0x005b_54e7, &[]).is_none() {
-            engine_core::typed_call!(
-                crate::interface::FAMILY,
-                0x0070_4af0,
-                crate::interface::interface_cpp::fn_00704af0(e)
-            );
-        }
+    if a.containing_obj.addr() == player && e.site(0x005b_54e7, &[]).is_none() {
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            0x0070_4af0,
+            crate::interface::interface_cpp::fn_00704af0(e)
+        );
     }
     false
 }
@@ -2729,7 +2730,7 @@ pub fn set_weather(e: &mut Engine, a: ScriptArgs) -> bool {
             );
         }
         if !echo_enabled(e) {
-            e.call(FN_0063E860, &args![sky, 1u32]);
+            e.call(SKY_ACCELERATE_WEATHER_BLEND, &args![sky, 1u32]);
         }
     } else {
         e.call(SKY_FORCE_WEATHER, &args![sky, weather, override_flag != 0]);
@@ -2763,10 +2764,10 @@ pub fn toggle_seen_data(e: &mut Engine) -> bool {
                 e.vcall(seen, SEEN_DATA_DRAW_SLOT, &args![node, point, 1u32]);
             });
             let rotation = e.call(CELL_GET_NORTH_ROTATION, &args![parent_cell]).f64();
-            let angle = (rotation * e.global::<f64>(DOUBLE_MINUS_ONE)) as f32;
+            let angle = to_float(rotation * e.global::<f64>(DOUBLE_MINUS_ONE));
             if f64::from(angle) != e.global::<f64>(DOUBLE_ZERO) {
                 e.with_stack(36, |e, matrix| {
-                    let identity = e.mem.bytes(MATRIX_011A9448, 36);
+                    let identity = e.mem.bytes(IDENTITY_MATRIX, 36);
                     e.mem.write(matrix.addr(), &identity);
                     e.call(NI_MATRIX_FROM_Z_ANGLE, &args![matrix, angle]);
                     typed_call!(
@@ -2786,7 +2787,7 @@ pub fn toggle_seen_data(e: &mut Engine) -> bool {
         while outer < grids_to_load(e) {
             let mut inner = 0u32;
             while inner < grids_to_load(e) {
-                let tes = e.global::<u32>(GLOBAL_0011DEA10);
+                let tes = e.global::<u32>(TES_SINGLETON);
                 let slot = e
                     .call(TES_GET_GRID_CELL_SLOT, &args![tes, outer, inner])
                     .u32();
@@ -2842,7 +2843,7 @@ pub fn script_test_local_map(e: &mut Engine, a: ScriptArgs) -> bool {
         let word = e.mem.u32(source + 4 * i);
         e.mem.set_u32(position + 4 * i, word);
     }
-    let raised = (f64::from(e.mem.f32(position + 8)) + e.global::<f64>(DOUBLE_TEN)) as f32;
+    let raised = to_float(f64::from(e.mem.f32(position + 8)) + e.global::<f64>(DOUBLE_TEN));
     e.mem.set_f32(position + 8, raised);
 
     let grid = grids_to_load(e) as i32;
@@ -2930,9 +2931,9 @@ pub fn script_test_local_map(e: &mut Engine, a: ScriptArgs) -> bool {
             crate::word_as(marker_centre)
         )
     );
-    let unit = (f64::from(LOCAL_MAP_TILE_SIZE) / e.global::<f64>(DOUBLE_4096)) as f32;
+    let unit = to_float(f64::from(LOCAL_MAP_TILE_SIZE) / e.global::<f64>(DOUBLE_4096));
     for i in 0..2 {
-        let scaled = (f64::from(e.mem.f32(offset + 4 * i)) * f64::from(unit)) as f32;
+        let scaled = to_float(f64::from(e.mem.f32(offset + 4 * i)) * f64::from(unit));
         e.mem.set_f32(offset + 4 * i, scaled);
     }
     e.mem.set_f32(offset + 8, 0.0);
@@ -2966,7 +2967,7 @@ pub fn script_test_local_map(e: &mut Engine, a: ScriptArgs) -> bool {
         crate::animation::bone::set_translate(e, crate::word_as(triangle), crate::word_as(offset))
     );
     e.with_stack(36, |e, matrix| {
-        let identity = e.mem.bytes(MATRIX_011A9448, 36);
+        let identity = e.mem.bytes(IDENTITY_MATRIX, 36);
         e.mem.write(matrix.addr(), &identity);
         let cell = engine_core::typed_call!(
             crate::ai_queries::FAMILY,
@@ -2979,7 +2980,7 @@ pub fn script_test_local_map(e: &mut Engine, a: ScriptArgs) -> bool {
             0x0043_0830,
             crate::extra_data::objects::angles_of(e, crate::word_as(player))
         );
-        let angle = (f64::from(e.mem.f32(data + 8)) + north) as f32;
+        let angle = to_float(f64::from(e.mem.f32(data + 8)) + north);
         e.call(NI_MATRIX_FROM_Z_ANGLE, &args![matrix, angle]);
         typed_call!(
             crate::cell_refs::FAMILY,
@@ -3019,9 +3020,9 @@ pub fn script_test_code(e: &mut Engine, a: ScriptArgs) -> bool {
         let size = outputs.addr() + 4;
         e.mem.set_f32(outputs.addr(), 0.0);
         e.mem.set_f32(size, 0.0);
-        e.call(FN_004A8BB0, &args![outputs, size, 1u32, 0u32]);
+        e.call(LOADED_AREA_TEXTURE_BYTES, &args![outputs, size, 1u32, 0u32]);
         let bytes = e.mem.f32(size);
-        let megabytes = (f64::from(bytes) / e.global::<f64>(DOUBLE_MEGABYTE)) as f32;
+        let megabytes = to_float(f64::from(bytes) / e.global::<f64>(DOUBLE_MEGABYTE));
         e.mem.set_f32(size, megabytes);
         console_print(e, &args![MSG_LOADED_AREA_MEGABYTES, f64::from(megabytes)]);
     });
@@ -3034,7 +3035,7 @@ pub fn send_text_to_world(e: &mut Engine, a: ScriptArgs) -> bool {
         if !a.parse(e, &[buffer.addr()]) {
             return false;
         }
-        let tes = e.global::<u32>(GLOBAL_0011DEA10);
+        let tes = e.global::<u32>(TES_SINGLETON);
         engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x0045_6b10,
@@ -3064,7 +3065,7 @@ pub fn script_toggle_collision_function(e: &mut Engine, a: ScriptArgs) -> bool {
             console_print(e, &args![MSG_REF_COLLISION, name, state]);
         }
     } else {
-        let tes = e.global::<u32>(GLOBAL_0011DEA10);
+        let tes = e.global::<u32>(TES_SINGLETON);
         engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x0045_6be0,
@@ -3239,7 +3240,7 @@ pub fn script_set_target_falloff(e: &mut Engine, a: ScriptArgs) -> bool {
             );
             if is_angle {
                 let factor = e.global::<f64>(DOUBLE_DEGREES_TO_RADIANS);
-                let radians = (f64::from(result) * factor) as f32;
+                let radians = to_float(f64::from(result) * factor);
                 result = engine_core::typed_call!(
                     crate::dispatch::FAMILY,
                     0x005b_9e80,
@@ -3290,7 +3291,7 @@ pub fn script_set_vel_function(e: &mut Engine, a: ScriptArgs) -> bool {
     };
     if !a.this_obj.is_null() {
         with_point(e, 0.0, 0.0, 0.0, |e, vector| {
-            match axis as u8 {
+            match axis.to_le_bytes()[0] {
                 b'X' => e.mem.set_u32(vector, value),
                 b'Y' => e.mem.set_u32(vector + 4, value),
                 b'Z' => e.mem.set_u32(vector + 8, value),
@@ -3570,7 +3571,7 @@ pub fn script_show_viewer_strings_function(e: &mut Engine, a: ScriptArgs) -> boo
             0x0065_3270,
             crate::dispatch::scene::cast_if(
                 e,
-                crate::word_as(TYPE_012043F8),
+                crate::word_as(COLLISION_OBJECT_TYPE),
                 crate::word_as(attached)
             )
         );
@@ -3597,7 +3598,7 @@ pub fn script_toggle_lod_land_function(e: &mut Engine, a: ScriptArgs) -> bool {
         if a.param_info != 0 && !a.parse(e, &[text]) {
             return false;
         }
-        let tes = e.global::<u32>(GLOBAL_0011DEA10);
+        let tes = e.global::<u32>(TES_SINGLETON);
         let world_space = engine_core::typed_call!(
             crate::multibound::FAMILY,
             0x004f_d3e0,
@@ -3655,7 +3656,7 @@ pub fn script_set_lod_object_distance_function(e: &mut Engine, a: ScriptArgs) ->
         };
         (near, far)
     };
-    let tes = e.global::<u32>(GLOBAL_0011DEA10);
+    let tes = e.global::<u32>(TES_SINGLETON);
     let world_space = engine_core::typed_call!(
         crate::multibound::FAMILY,
         0x004f_d3e0,
@@ -3685,7 +3686,7 @@ pub fn script_set_lod_object_distance_function(e: &mut Engine, a: ScriptArgs) ->
             crate::word_as(far)
         )
     );
-    let singleton = e.global::<u32>(GLOBAL_0011DEA0C);
+    let singleton = e.global::<u32>(MAIN_SINGLETON);
     if engine_core::typed_call!(
         crate::scripts::FAMILY,
         0x005b_b4d0,
@@ -3731,7 +3732,7 @@ pub fn script_set_lod_object_distance_function(e: &mut Engine, a: ScriptArgs) ->
 
 // Typed from 005bb570
 pub fn set_timed_object(e: &mut Engine, a: ScriptArgs) -> bool {
-    let default = e.global::<u32>(F32_0101E580);
+    let default = e.global::<u32>(DEFAULT_INTERFACE_SECONDS);
     let Some([value, _, _, _]) = a.parse_into(e, [default, 0, 0, 0]) else {
         return false;
     };
@@ -3751,7 +3752,10 @@ pub fn set_timed_object(e: &mut Engine, a: ScriptArgs) -> bool {
             0x0070_5910,
             crate::interface::interface_cpp::fn_00705910(e)
         );
-        e.call(FN_00800AC0, &args![target, a.this_obj, ticks, 0u32]);
+        e.call(
+            INTERFACE_SET_TIMED_OBJECT,
+            &args![target, a.this_obj, ticks, 0u32],
+        );
         set_interface_object_word(e, 0);
     }
     true
@@ -3759,7 +3763,7 @@ pub fn set_timed_object(e: &mut Engine, a: ScriptArgs) -> bool {
 
 // Typed from 005bb610
 pub fn set_interface_object(e: &mut Engine, a: ScriptArgs) -> bool {
-    let default = e.global::<u32>(F32_0101E580);
+    let default = e.global::<u32>(DEFAULT_INTERFACE_SECONDS);
     if a.parse_into(e, [default, 0, 0, 0]).is_none() {
         return false;
     }
@@ -3773,13 +3777,13 @@ pub fn set_interface_object(e: &mut Engine, a: ScriptArgs) -> bool {
             0x0070_5910,
             crate::interface::interface_cpp::fn_00705910(e)
         );
-        e.call(FN_00800D50, &args![target, a.this_obj]);
+        e.call(INTERFACE_SELECT_OBJECT, &args![target, a.this_obj]);
         let target = engine_core::typed_call!(
             crate::interface::FAMILY,
             0x0070_5910,
             crate::interface::interface_cpp::fn_00705910(e)
         );
-        e.call(FN_00800E50, &args![target, a.this_obj]);
+        e.call(INTERFACE_UPDATE_OBJECT, &args![target, a.this_obj]);
         set_interface_object_word(e, 1);
     }
     true
@@ -3787,7 +3791,7 @@ pub fn set_interface_object(e: &mut Engine, a: ScriptArgs) -> bool {
 
 // Typed from 005bb6c0
 pub fn clear_interface_object(e: &mut Engine, a: ScriptArgs) -> bool {
-    let default = e.global::<u32>(F32_0101E580);
+    let default = e.global::<u32>(DEFAULT_INTERFACE_SECONDS);
     if a.parse_into(e, [default, 0, 0, 0]).is_none() {
         return false;
     }
@@ -3801,13 +3805,13 @@ pub fn clear_interface_object(e: &mut Engine, a: ScriptArgs) -> bool {
             0x0070_5910,
             crate::interface::interface_cpp::fn_00705910(e)
         );
-        e.call(FN_00800AC0, &args![target, 0u32, 0u32, 0u32]);
+        e.call(INTERFACE_SET_TIMED_OBJECT, &args![target, 0u32, 0u32, 0u32]);
         let target = engine_core::typed_call!(
             crate::interface::FAMILY,
             0x0070_5910,
             crate::interface::interface_cpp::fn_00705910(e)
         );
-        e.call(FN_00800ED0, &args![target]);
+        e.call(INTERFACE_CLEAR_OBJECT, &args![target]);
         set_interface_object_word(e, 0);
     }
     true
@@ -3816,9 +3820,9 @@ pub fn clear_interface_object(e: &mut Engine, a: ScriptArgs) -> bool {
 // Typed from 005bb770
 pub fn set_interface_floats(e: &mut Engine, a: ScriptArgs) -> bool {
     let defaults = [
-        e.global::<u32>(F32_01013D84),
-        e.global::<u32>(F32_0101E2BC),
-        e.global::<u32>(F32_010181BC),
+        e.global::<u32>(DEFAULT_INTERFACE_DURATION),
+        e.global::<u32>(DEFAULT_INTERFACE_AMPLITUDE),
+        e.global::<u32>(DEFAULT_INTERFACE_FREQUENCY),
         0,
     ];
     let Some([first, second, third, _]) = a.parse_into(e, defaults) else {
@@ -3851,7 +3855,7 @@ pub fn set_float_setting(e: &mut Engine, a: ScriptArgs) -> bool {
     let address = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x0040_3e20,
-        crate::game_update::readers::setting_float(e, crate::word_as(GLOBAL_011E090C))
+        crate::game_update::readers::setting_float(e, crate::word_as(INTERFACE_FLOAT_SETTING))
     );
     e.mem.set_f32(address, f32::from_bits(value));
     true
@@ -3871,10 +3875,10 @@ pub fn toggle_debug_marker(e: &mut Engine, a: ScriptArgs) -> bool {
 
     let above = |value: f64| value > zero || value.is_nan();
     if above(first_value) || above(second_value) {
-        e.set_global(FLAG_011CAE47, 1u8);
+        e.set_global(DEBUG_MARKER_ENABLED, 1u8);
     } else {
-        let flag = e.global::<u8>(FLAG_011CAE47);
-        e.set_global(FLAG_011CAE47, u8::from(flag == 0));
+        let flag = e.global::<u8>(DEBUG_MARKER_ENABLED);
+        e.set_global(DEBUG_MARKER_ENABLED, u8::from(flag == 0));
     }
     let object = engine_core::typed_call!(
         crate::multibound::FAMILY,
@@ -3885,14 +3889,14 @@ pub fn toggle_debug_marker(e: &mut Engine, a: ScriptArgs) -> bool {
         typed_call!(crate::render::FAMILY,0x005b_b9b0,crate::render::passes::camera_position(e,object,vector.addr()); inline);
         read_vector(e, vector.addr())
     });
-    let flag = e.global::<u8>(FLAG_011CAE47);
+    let flag = e.global::<u8>(DEBUG_MARKER_ENABLED);
     let object = engine_core::typed_call!(
         crate::multibound::FAMILY,
         0x0045_0b80,
         crate::multibound::getters::shadow_scene_node(e, 0u32)
     );
     e.call(
-        FN_00B5A8C0,
+        SCENE_SET_DEBUG_MARKER,
         &args![
             object,
             u32::from(flag),
@@ -3923,7 +3927,7 @@ pub fn create_marker(e: &mut Engine, a: ScriptArgs) -> bool {
             engine_core::typed_call!(crate::dispatch::FAMILY, 0x005b_bc10, crate::dispatch::forward::tesscriptfunctions_forward_to_member(e, crate::word_as(Ptr::<()>::new(list))));
             return true;
         }
-        let default = e.global::<f32>(F32_0101B268);
+        let default = e.global::<f32>(DEFAULT_MARKER_SIZE);
         if f64::from(x) <= zero {
             e.mem.set_f32(point, default);
         }
@@ -3960,7 +3964,7 @@ pub fn create_marker(e: &mut Engine, a: ScriptArgs) -> bool {
                     let object = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, held));
                     let owner = engine_core::typed_call!(crate::multibound::FAMILY, 0x0045_0b80, crate::multibound::getters::shadow_scene_node(e, 0u32));
                     let list = engine_core::typed_call!(crate::multibound::FAMILY, 0x0045_4b30, crate::multibound::getters::portal_graph(e, crate::word_as(owner)));
-                    e.call(FN_00C5AE70, &args![list, object]);
+                    e.call(PORTAL_GRAPH_ADD_MARKER, &args![list, object]);
                     engine_core::typed_call!(crate::dispatch::FAMILY, 0x0045_cec0, crate::dispatch::refs::release_held(e, crate::word_as(held)));
                 });
             });
@@ -3983,7 +3987,7 @@ pub fn script_set_global_radial_blur(e: &mut Engine, a: ScriptArgs) -> bool {
         return false;
     };
     let instance = e.with_stack(8, |e, point| {
-        let half = e.global::<f32>(F32_01016248);
+        let half = e.global::<f32>(FLOAT_HALF);
         engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x0045_2dc0,
@@ -3996,7 +4000,9 @@ pub fn script_set_global_radial_blur(e: &mut Engine, a: ScriptArgs) -> bool {
         );
         e.call(
             RADIAL_BLUR_TRIGGER,
-            &args![strength, ramp_up, start, ramp_down, down_start, point, 0.0f32],
+            &args![
+                strength, ramp_up, start, ramp_down, down_start, point, 0.0f32
+            ],
         )
         .u32()
     });
@@ -4080,9 +4086,14 @@ pub fn query_player_mode(e: &mut Engine, a: ScriptArgs) -> bool {
     if mode != 4 {
         let flag = (1..=2).contains(&mode) || mode == 5;
         let player = e.global::<u32>(PLAYER);
-        answer = e.call(FN_00961E30, &args![player, u32::from(flag)]).u8();
+        answer = e
+            .call(PLAYER_SET_MODE, &args![player, u32::from(flag)])
+            .u8();
     }
-    e.call(FN_00BA8B60, &args![u32::from(answer != 0 && mode >= 1)]);
+    e.call(
+        SET_PLAYER_MODE_ENABLED,
+        &args![u32::from(answer != 0 && mode >= 1)],
+    );
     true
 }
 
@@ -4146,7 +4157,7 @@ pub fn sine_or_inverse(e: &mut Engine, a: ScriptArgs) -> bool {
     let value = f32::from_bits(value_bits);
     if flag != 0 {
         let value = clamp_to_unit(e, value);
-        let result = e.call(FLOAT_FN_004B5510, &args![value]).f64();
+        let result = e.call(ARCSINE, &args![value]).f64();
         let degrees = result * e.global::<f64>(RADIANS_TO_DEGREES);
         e.mem.set_f64(a.result.addr(), degrees);
     } else {
@@ -4620,7 +4631,7 @@ pub fn script_set_last_ext_door_activated(e: &mut Engine, a: ScriptArgs) -> bool
 
 // Typed from 005de350
 pub fn mark_global_object(e: &mut Engine, _a: ScriptArgs) -> bool {
-    let query_object = e.global::<u32>(OBJECT_POINTER_011D96C0);
+    let query_object = e.global::<u32>(SCRIPT_MARK_OBJECT);
     if query_object != 0 {
         engine_core::typed_call!(
             crate::scripts::FAMILY,
@@ -4640,7 +4651,7 @@ pub fn script_is_image_space_active_function(e: &mut Engine, a: ScriptArgs) -> b
     let Some([wanted, _unused_float]) = parse_params(e, a, [0, 1.0f32.to_bits()]) else {
         return false;
     };
-    let owner = e.global::<u32>(LIST_OWNER_011DEA10);
+    let owner = e.global::<u32>(TES_SINGLETON);
     let mut node = engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x0043_b5d0,
@@ -4701,7 +4712,7 @@ pub fn script_add_item_to_leveled_list_function(e: &mut Engine, a: ScriptArgs) -
         return false;
     };
     if list != 0 && item != 0 && second_number != 0 {
-        let weight = (f32::from_bits(percent) as f64 / e.global::<f64>(HUNDRED)) as f32;
+        let weight = to_float(f32::from_bits(percent) as f64 / e.global::<f64>(HUNDRED));
         let memory = engine_core::typed_call!(
             crate::crt::FAMILY,
             0x0040_1000,
@@ -4882,7 +4893,7 @@ pub fn set_quarter_level(e: &mut Engine, a: ScriptArgs) -> bool {
         let limit = e.mem.i32(block + BLOCK_LIMIT);
         let cell = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let entry = e.mem.u32(cell);
-        e.mem.set_u16(entry + 8, level as u16);
+        e.mem.set_u16(entry + 8, u16::try_from(level).unwrap());
         let quarter = e.global::<f64>(QUARTER);
         let scaled = (level as f64 * quarter) * limit as f64;
         let value = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
@@ -4904,7 +4915,7 @@ pub fn apply_object_action(e: &mut Engine, a: ScriptArgs) -> bool {
     if query_object == 0 {
         return false;
     }
-    e.call(OBJECT_ACTION_005F64F0, &args![query_object]);
+    e.call(APPLY_SCRIPT_OBJECT_ACTION, &args![query_object]);
     true
 }
 
@@ -4969,8 +4980,8 @@ pub fn write_element_vector(e: &mut Engine, this: Ptr, index: i32, source: Ptr) 
 // Typed from 005df560
 pub fn read_element_vector(e: &mut Engine, this: Ptr, index: i32, x: Ptr, y: Ptr, z: Ptr) {
     let element = this.addr().wrapping_add((index as u32).wrapping_mul(12));
-    for (lane, out) in [x, y, z].into_iter().enumerate() {
-        let value = e.mem.f32(element + 4 * lane as u32);
+    for (lane, out) in (0u32..).zip([x, y, z]) {
+        let value = e.mem.f32(element + 4 * lane);
         e.mem.set_f32(out.addr(), value);
     }
 }
@@ -5003,7 +5014,9 @@ pub fn script_get_dlc_count_function(e: &mut Engine, a: ScriptArgs) -> bool {
     };
     e.mem.set_f64(a.result.addr(), count);
 
-    let printed = (e.mem.f64(a.result.addr()) as i64) as u32;
+    let [low, second, third, high, ..] =
+        engine_core::x87::fistp_chop64(e.mem.f64(a.result.addr())).to_le_bytes();
+    let printed = u32::from_le_bytes([low, second, third, high]);
     e.with_stack(0x40, |e, text| {
         e.call(
             QUERY_SPRINTF_S,
@@ -5092,7 +5105,7 @@ pub fn script_is_no_human_gore_exe(e: &mut Engine, a: ScriptArgs) -> bool {
 
 // Typed from 005dfe90
 pub fn script_persistent_ref_count_function(e: &mut Engine, a: ScriptArgs) -> bool {
-    let table = e.global::<u32>(HASH_TABLE_011C54C0);
+    let table = e.global::<u32>(PERSISTENT_REFERENCE_MAP);
     if table == 0 {
         return true;
     }
@@ -5140,10 +5153,10 @@ pub fn update_object_mark(e: &mut Engine, _a: ScriptArgs) -> bool {
     let flag_address = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x0040_8d60,
-        crate::game_update::readers::setting_byte(e, crate::word_as(OBJECT_011DE29C))
+        crate::game_update::readers::setting_byte(e, crate::word_as(OBJECT_MARK_SETTING))
     );
     if e.mem.u8(flag_address) != 0 {
-        let target = e.global::<u32>(POINTER_011DE134);
+        let target = e.global::<u32>(OBJECT_MARK_TARGET);
         engine_core::typed_call!(
             crate::save::FAMILY,
             0x0085_1d70,

@@ -1,7 +1,7 @@
 use engine_core::abi::{Arg, RetVal};
 use engine_core::extend::jip_patches::{FIXES, INSTALLED};
 use engine_core::typed::diff::{Case, Diff, Input};
-use engine_core::{args, entry, Engine, Ptr, Ret};
+use engine_core::{Engine, Ptr, Ret, args, entry};
 use engine_typed::scripts::command_queries;
 use engine_typed::scripts::script_args::ScriptArgs;
 const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
@@ -1394,7 +1394,7 @@ fn local_map_world(e: &mut Engine, position: [f32; 3], grid: u32) -> LocalMapRec
         Ret::default()
     });
     e.register_double(FLOAT_TO_INT, |_, a| {
-        (f32::from_bits(a[0]).round_ties_even() as i32 as u32).into_ret()
+        engine_core::x87::fistp(f64::from(f32::from_bits(a[0]))).into_ret()
     });
     e.register_double(NI_POINT2_CONSTRUCT, |e, a| {
         e.mem.set_u32(a[0], a[1]);
@@ -2489,7 +2489,7 @@ fn prepare_clear_command_code_clears_the_code(e: &mut Engine, stage: u32) -> Vec
     }
 
     e.call(0x005d_da00, &args![a]);
-    let _ = query_calls(&e, QUERY_PARSE_PARAMETERS)[0][7];
+    let _ = query_calls(e, QUERY_PARSE_PARAMETERS)[0][7];
 
     query_parse_gives(e, false, &[]);
     query_start_log(e);
@@ -2734,7 +2734,7 @@ fn prepare_set_command_code_sets_the_code_and_stores_the_answer(
     }
 
     e.call(0x005d_d960, &args![a]);
-    let _ = query_calls(&e, QUERY_PARSE_PARAMETERS)[0][7];
+    let _ = query_calls(e, QUERY_PARSE_PARAMETERS)[0][7];
 
     code_record_doubles(e, CODE_SET_REDEEMED, 0);
     if stage == 1 {
@@ -3292,7 +3292,7 @@ fn prepare_world_scene_graph_command_fills_the_window_from_the_reference(
 
     e.call(0x005b_ac90, &args![script(target)]);
 
-    let _ = calls(&e, SCENE_GRAPH_WINDOW_CONSTRUCT)[0][0];
+    let _ = calls(e, SCENE_GRAPH_WINDOW_CONSTRUCT)[0][0];
 
     start_log(e);
     args![script(0)].to_vec()
@@ -3632,7 +3632,7 @@ fn prepare_archive_profile_appends_the_extension_and_reports_it_is_disabled(
     }
 
     e.call(0x005b_6b50, &args![script(0)]);
-    let _path = calls(&e, STRCAT_S)[0][0];
+    let _path = calls(e, STRCAT_S)[0][0];
 
     e.register_double(PARSE_PARAMETERS, |e, a| {
         e.mem.set_cstr(a[7], b"prof.txt");
@@ -3646,7 +3646,7 @@ fn prepare_archive_profile_appends_the_extension_and_reports_it_is_disabled(
 
     e.call(0x005b_6b50, &args![script(0)]);
 
-    let _ = calls(&e, ARCHIVE_PROFILE_START)[0][0];
+    let _ = calls(e, ARCHIVE_PROFILE_START)[0][0];
 
     e.register_double(PARSE_PARAMETERS, |_, _| false.into_ret());
     start_log(e);
@@ -3829,8 +3829,8 @@ fn prepare_the_other_memory_dump_command_configures_the_output_with_flag_one(
     }
 
     e.call(0x005b_6a30, &args![script(0)]);
-    let _ = calls(&e, MEM_STATS_FILE_CONSTRUCT)[0][0];
-    let _ = calls(&e, MEM_STATS_FILE_CONSTRUCT)[0][1];
+    let _ = calls(e, MEM_STATS_FILE_CONSTRUCT)[0][0];
+    let _ = calls(e, MEM_STATS_FILE_CONSTRUCT)[0][1];
 
     e.register_double(PARSE_PARAMETERS, |_, _| false.into_ret());
     start_log(e);
@@ -3921,10 +3921,10 @@ fn prepare_quarter_count_fails_without_a_form(e: &mut Engine) -> Vec<u32> {
     args![a].to_vec()
 }
 
-fn prepare_get_dlc_count_prints_the_number_of_packages(e: &mut Engine) -> Vec<u32> {
+fn prepare_get_dlc_count_prints_the_number_of_packages(e: &mut Engine, count: u32) -> Vec<u32> {
     query_engine(e);
     dlc_doubles(e, 0x7000);
-    e.register_double(LIST_COUNT_NON_NULL, |_, _a| 3u32.into_ret());
+    e.register_double(LIST_COUNT_NON_NULL, move |_, _a| count.into_ret());
     nothing(e, QUERY_SPRINTF_S);
     let a = command(e, 0);
     query_parse_gives(e, true, &[]);
@@ -5127,11 +5127,11 @@ fn prepare_texture_use_map_writes_the_file_and_reports_the_size(
     }
 
     e.call(0x005b_6800, &args![script(this_obj)]);
-    let _map = calls(&e, TEXTURE_USE_MAP_CONSTRUCT)[0][0];
+    let _map = calls(e, TEXTURE_USE_MAP_CONSTRUCT)[0][0];
 
-    let _path = calls(&e, TEXTURE_USE_MAP_WRITE_TO_FILE)[0][1];
+    let _path = calls(e, TEXTURE_USE_MAP_WRITE_TO_FILE)[0][1];
 
-    let _text = calls(&e, BS_STRING_CONSTRUCT)[0][0];
+    let _text = calls(e, BS_STRING_CONSTRUCT)[0][0];
 
     e.register_double(TEXTURE_USE_MAP_WRITE_TO_FILE, |_, _| false.into_ret());
     for (size, _format, _shown) in [
@@ -5144,11 +5144,11 @@ fn prepare_texture_use_map_writes_the_file_and_reports_the_size(
         e.register_double(TEXTURE_USE_MAP_TOTAL_SIZE, move |_, _| size.into_ret());
         start_log(e);
         e.call(0x005b_6800, &args![script(0)]);
-        let _ = calls(&e, TEXTURE_USE_MAP_CONSTRUCT)[0][0];
+        let _ = calls(e, TEXTURE_USE_MAP_CONSTRUCT)[0][0];
 
-        let _ = calls(&e, BS_STRING_CONSTRUCT)[0][0];
+        let _ = calls(e, BS_STRING_CONSTRUCT)[0][0];
 
-        let _ = calls(&e, TEXTURE_USE_MAP_WRITE_TO_FILE)[0][1];
+        let _ = calls(e, TEXTURE_USE_MAP_WRITE_TO_FILE)[0][1];
     }
 
     e.register_double(PARSE_PARAMETERS, |_, _| false.into_ret());
@@ -5186,9 +5186,9 @@ fn prepare_seen_data_drawing_in_an_interior_draws_once_and_rotates_by_the_north(
     }
 
     e.call(0x005b_78a0, &args![]);
-    let node = calls(&e, NI_NODE_CONSTRUCT)[0][0];
+    let node = calls(e, NI_NODE_CONSTRUCT)[0][0];
 
-    assert_debug_node_shown(&e, node);
+    assert_debug_node_shown(e, node);
 
     e.register_double(CELL_GET_NORTH_ROTATION, |_, _| 0.0f32.into_ret());
     start_log(e);
@@ -5411,7 +5411,7 @@ fn prepare_add_item_walks_a_form_list_and_reports_failure(e: &mut Engine, stage:
     }
 
     e.call(0x005b_4be0, &args![script(this_obj)]);
-    let _ = calls(&e, TES_CONTAINER_CONSTRUCT)[0][0];
+    let _ = calls(e, TES_CONTAINER_CONSTRUCT)[0][0];
 
     let script_obj = object_with(e, &[(0x130, V_RECORD)]);
     e.mem.set_u8(bad + 4, 0x2a);
@@ -5584,7 +5584,7 @@ fn prepare_remove_item_from_the_player_caps_the_count_and_tells_the_player(
 
     e.call(0x005b_4e90, &args![script(player)]);
 
-    let _text = calls(&e, BS_STRING_CONSTRUCT)[0][0];
+    let _text = calls(e, BS_STRING_CONSTRUCT)[0][0];
 
     parse_gives(e, true, &[item, 1, 1]);
     e.mem.set_f64(player + 0x58, 5.0);
@@ -5602,7 +5602,7 @@ fn prepare_remove_item_from_the_player_caps_the_count_and_tells_the_player(
     }
 
     e.call(0x005b_4e90, &args![script(player)]);
-    let _ = calls(&e, BS_STRING_CONSTRUCT)[0][0];
+    let _ = calls(e, BS_STRING_CONSTRUCT)[0][0];
 
     e.mem.set_u8(item + 4, 0x2a);
     start_log(e);
@@ -5711,7 +5711,7 @@ fn prepare_test_local_map_in_an_interior_uses_the_adjusted_position(
 
     e.call(0x005b_7b40, &args![script(0)]);
 
-    let _ = calls(&e, CELL_GET_INTERIOR_LOCAL_MAP_TEXTURE)[0][3];
+    let _ = calls(e, CELL_GET_INTERIOR_LOCAL_MAP_TEXTURE)[0][3];
 
     let moves = records.node_moves.borrow();
 
@@ -5768,13 +5768,13 @@ fn prepare_mem_stats_names_its_files_after_the_argument_and_dumps_the_model_maps
     }
 
     e.call(0x005b_5e60, &args![script(0)]);
-    let _formats: Vec<u32> = calls(&e, SPRINTF_S).iter().map(|w| w[2]).collect();
+    let _formats: Vec<u32> = calls(e, SPRINTF_S).iter().map(|w| w[2]).collect();
 
-    let _ = calls(&e, STRCPY_S)[0][0];
+    let _ = calls(e, STRCPY_S)[0][0];
 
-    let _ = calls(&e, MEM_STATS_FILE_CONSTRUCT)[0][0];
+    let _ = calls(e, MEM_STATS_FILE_CONSTRUCT)[0][0];
 
-    let _ = calls(&e, BS_FILE_CONSTRUCT)[0][0];
+    let _ = calls(e, BS_FILE_CONSTRUCT)[0][0];
 
     e.register_double(PARSE_PARAMETERS, |_, _| false.into_ret());
     e.set_global(MODEL_LOADER, 0u32);
@@ -6800,10 +6800,13 @@ fn command_script_get_dlc_count_function() {
     )
     .goes_by_address(COMMAND_CALLS)
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0, 1, 2])])
+    .inputs(&[
+        Input::Of(&[0, 1, 2]),
+        Input::Of(&[3, 0x8000_0001, u32::MAX]),
+    ])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
-        0 => prepare_get_dlc_count_prints_the_number_of_packages(e),
+        0 => prepare_get_dlc_count_prints_the_number_of_packages(e, c.word(1)),
         1 => prepare_get_dlc_count_is_zero_without_a_list_and_fails_when_the_parse_fails(e, 0),
         2 => prepare_get_dlc_count_is_zero_without_a_list_and_fails_when_the_parse_fails(e, 1),
         _ => unreachable!(),
