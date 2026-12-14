@@ -2675,7 +2675,9 @@ pub fn surgery_menu_do_click(e: &mut Engine, this: Ptr, tile: u32, _unused: u32)
     let id = e.call(TILE_ID_00720010, &args![base, tile]).i32();
     let q = x87_quiet_bits;
     match id {
-        1 => surgery_menu_close(e),
+        1 => {
+            e.call(0x007e_1980, &args![]);
+        }
         2 => {
             let object = e.call(GET_DEFAULT_OBJECT, &args![4u32]).u32();
             let effects = if object != 0 { object + 0x30 } else { 0 };

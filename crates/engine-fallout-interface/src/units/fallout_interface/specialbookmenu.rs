@@ -1419,9 +1419,11 @@ fn build_step(e: &mut Engine, this: u32, ebp: u32, step: Build) {
         Build::Value(click, refresh, name, value, slot) => {
             let made = make(e, 0x28, &|e, memory| {
                 let items = [e.mem.u32(local(ebp, -0x14)), e.mem.u32(local(ebp, -0x4c))];
-                special_book_menu_actor_value_button_actor_value_button(
-                    e, memory, click, refresh, name, value, 2, &items,
+                e.call(
+                    0x007c_a200,
+                    &args![memory, click, refresh, name, value, 2u32, items[0], items[1]],
                 )
+                .u32()
             });
             e.mem.set_u32(local(ebp, slot), made);
         }
