@@ -516,7 +516,11 @@ pub fn writer_listener_cache_get_cached_data_object(
         let found = e.with_stack(8, |e, handle| {
             e.call(DATA_OBJECT_GET_HANDLE, &args![object, handle]);
             let (low, high) = (e.mem.u32(handle.addr()), e.mem.u32(handle.addr() + 4));
-            hk_map_base_get_with_default(e, this.at(ListenerCache::handles), low, high, 0xffff_ffff)
+            e.call(
+                0x00dc_36b0,
+                &args![this.at(ListenerCache::handles), low, high, u32::MAX],
+            )
+            .u32()
         });
         if found != 0xffff_ffff {
             let objects = this.at(ListenerCache::objects);
@@ -648,7 +652,9 @@ pub fn writer_listener_cache_call_listener_and_cache(
             e.call(DATA_OBJECT_GET_HANDLE, &args![object, handle]);
             let (low, high) = (e.mem.u32(handle), e.mem.u32(handle + 4));
             let handles = this.at(ListenerCache::handles);
-            let found = hk_map_base_get_with_default(e, handles, low, high, 0xffff_ffff);
+            let found = e
+                .call(0x00dc_36b0, &args![handles, low, high, u32::MAX])
+                .u32();
             if found != 0xffff_ffff {
                 let objects = this.at(ListenerCache::objects);
                 let data = e.get(objects, HkArrayBase::m_data).addr();
@@ -971,7 +977,9 @@ pub fn fn_00dbf450(e: &mut Engine, this: Ptr<TagfileWriter>, object: Ptr, flag: 
             .u32();
         let (low, high) = (e.mem.u32(handle), e.mem.u32(handle + 4));
         let object_indices = this.at(TagfileWriter::object_indices);
-        let record_index = hk_map_base_get_with_default(e, object_indices, low, high, 0xffff_ffff);
+        let record_index = e
+            .call(0x00dc_36b0, &args![object_indices, low, high, u32::MAX])
+            .u32();
         if record_index != 0xffff_ffff {
             let record = record_at(e, this, record_index);
             let references = e.get(record, ObjectRecord::references);
@@ -1539,7 +1547,9 @@ pub fn writer_write_object(e: &mut Engine, this: Ptr<TagfileWriter>, object: Ptr
             .u32();
         let (low, high) = (e.mem.u32(handle), e.mem.u32(handle + 4));
         let object_indices = this.at(TagfileWriter::object_indices);
-        let index = hk_map_base_get_with_default(e, object_indices, low, high, 0xffff_ffff);
+        let index = e
+            .call(0x00dc_36b0, &args![object_indices, low, high, u32::MAX])
+            .u32();
         let record = record_at(e, this, index);
         if e.get(record, ObjectRecord::number) >= 0 {
             fn_00dbe790(e, this.cast(), 5, 0);

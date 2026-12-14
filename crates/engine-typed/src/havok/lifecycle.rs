@@ -2807,9 +2807,18 @@ pub fn hk_cpu_mopp_aabb_query_job_update_job_type_register(e: &mut Engine, queue
     e.mem.set_u32(GLOBAL_5, VALUE_5);
     e.mem.set_u32(GLOBAL_6, VALUE_6);
     e.mem.set_u32(GLOBAL_7, VALUE_7);
-    e.call(
+    typed_call!(
+        super::FAMILY,
         0x00d0_44c0,
-        &args![queue, ARGUMENT_2, ARGUMENT_3, ARGUMENT_4, ARGUMENT_5, ARGUMENT_6],
+        super::object_patches::initialize_job_type(
+            e,
+            Ptr::new(queue),
+            ARGUMENT_2,
+            ARGUMENT_3,
+            ARGUMENT_4,
+            ARGUMENT_5,
+            ARGUMENT_6
+        )
     );
 }
 
@@ -2844,9 +2853,18 @@ pub fn hk_cpu_shape_ray_cast_job_update_job_type_register(e: &mut Engine, queue:
     e.mem.set_u32(GLOBAL_6, VALUE_6);
     e.mem.set_u32(GLOBAL_7, VALUE_7);
     e.mem.set_u32(GLOBAL_8, VALUE_8);
-    e.call(
+    typed_call!(
+        super::FAMILY,
         0x00d0_44c0,
-        &args![queue, ARGUMENT_2, ARGUMENT_3, ARGUMENT_4, ARGUMENT_5, ARGUMENT_6],
+        super::object_patches::initialize_job_type(
+            e,
+            Ptr::new(queue),
+            ARGUMENT_2,
+            ARGUMENT_3,
+            ARGUMENT_4,
+            ARGUMENT_5,
+            ARGUMENT_6
+        )
     );
 }
 

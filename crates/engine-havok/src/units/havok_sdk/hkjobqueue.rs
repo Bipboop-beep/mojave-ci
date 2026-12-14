@@ -822,12 +822,12 @@ pub fn hk_job_queue_add_job_queue_locked(
     job: Ptr,
     flag: u32,
 ) {
-    let index = hk_job_queue_get_queue_index_for_job(e, this, job);
+    let index = e.call(0x00d0_4890, &args![this, job]).u32();
     let ring = ring_of(data.addr(), index);
     if flag == 0 {
-        ring_push_front(e, ring, job.addr());
+        e.call(0x00d0_57f0, &args![Ptr::<()>::new(ring), job]);
     } else {
-        ring_push_back(e, ring, job.addr());
+        e.call(0x00d0_57a0, &args![Ptr::<()>::new(ring), job]);
     }
     e.call(0x00d0_4990, &engine_core::args![this, index as i32, data]);
 }
@@ -964,7 +964,9 @@ pub fn fn_00d04e80(
             decrement_u16(e, data.wrapping_add(job_type * 2));
             finished = 0;
         }
-        let found = hk_job_queue_find_job_internal(e, this, fed, Ptr::new(data), no_wait, job_out);
+        let found = e
+            .call(0x00d0_5840, &args![this, fed, data, no_wait, job_out])
+            .u32();
         if found != 0xffff_ffff {
             profile_record(e, LABEL_END);
             return found;
@@ -999,7 +1001,9 @@ pub fn hk_job_queue_finish_add_and_get_next_job(
             ring_push(e, data, index, flag == 0, job.addr());
             first = false;
         }
-        let found = hk_job_queue_find_job_internal(e, this, fed, Ptr::new(data), no_wait, job);
+        let found = e
+            .call(0x00d0_5840, &args![this, fed, data, no_wait, job])
+            .u32();
         if found != 0xffff_ffff {
             profile_record(e, LABEL_END);
             return found;
@@ -1112,7 +1116,7 @@ pub fn hk_job_queue_hk_job_queue(e: &mut Engine, this: Ptr, setup: Ptr) -> Ptr {
     e.mem.set_u8(data.wrapping_add(0x20), 0);
     let data = e.mem.u32(base + 0x18);
     e.mem.set_u32(data.wrapping_add(0x1c), 0);
-    hk_job_queue_hw_setup_operator_(e, Ptr::new(base + 0x58), setup);
+    e.call(0x00d0_5b50, &args![base + 0x58, setup]);
     let threads = e.mem.u32(setup.addr() + 0x18);
     e.mem.set_u32(base + 0x24, threads);
     e.mem.set_u32(base + 0x70, 0);
@@ -1154,7 +1158,7 @@ pub fn hk_job_queue_hk_job_queue(e: &mut Engine, this: Ptr, setup: Ptr) -> Ptr {
     e.mem.set_u32(base + 0x1c, DEFAULT_POP_HOOK);
     e.mem.set_u32(base + 0x20, DEFAULT_FINISH_HOOK);
     e.mem.set_u32(base + 0x8c, 0);
-    hk_job_queue_update_job_query_rules(e, this);
+    e.call(0x00d0_4590, &args![this]);
     this
 }
 

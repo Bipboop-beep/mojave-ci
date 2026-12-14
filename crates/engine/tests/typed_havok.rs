@@ -9523,7 +9523,7 @@ fn havok_dispatch_batched_jobs() {
             world,
             array,
             c.word(0),
-            e.mem.alloc(0x20),
+            e.mem.alloc(0x1b0),
             notifier,
             semaphore,
             c.word(1),
@@ -9739,6 +9739,7 @@ fn havok_step_multithreaded() {
         hkpworld_e::step_multithreaded(Ptr, u32, u32, f32) -> u32
     ))
     .hk()
+    .translation_calls_plainly(&[0x00d0_44f0])
     .inputs(&[
         Input::Of(&[0, 0x55]),
         Input::Of(&[0, 1, 2]),
@@ -9752,7 +9753,13 @@ fn havok_step_multithreaded() {
         e.mem.set_u32(KNOBS + 4, c.word(2));
         e.register(0x00d0_22b0, knob_slot);
         e.register(0x00d0_3290, knob_slot_second);
-        e.register(0x00d0_51b0, words_slot);
+        e.register(ENTER_CRITICAL_SECTION, answer_zero);
+        e.register(LEAVE_CRITICAL_SECTION, answer_zero);
+        let queue = e.mem.alloc(0x1b0);
+        let shared = e.mem.alloc(0x170);
+        e.mem.set_u32(queue + 0x18, shared);
+        e.mem.set_u8(queue + 0x90, 0xff);
+        e.mem.set_u32(0x0126_87c8, 0);
         let world = hk_world(e);
         e.mem.set_u32(world + 0x50, 0);
         let tree = match c.word(1) {
@@ -9765,7 +9772,7 @@ fn havok_step_multithreaded() {
         let simulation = object(e, 0x40, &[], &[0x66]);
         e.mem.set_u32(world + W_SIMULATION, simulation);
         let listener = object(e, 0x40, &[], &[0x88]);
-        vec![world, 0x0bad_0006, listener, eight(c, 3, 0)]
+        vec![world, queue, listener, eight(c, 3, 0)]
     })
     .run()
     .assert_same();
@@ -10398,17 +10405,28 @@ fn world_with_fields(e: &mut Engine, fields: &[(u32, u32)]) -> u32 {
     w
 }
 
-/// The queue's add: logs the queue and the flag, and the copy's words (never its stack address).
+/// The real queue appends jobs to ring zero; its index helper logs each job's words.
 fn job_queue<const WORDS: u32>(e: &mut Engine) {
-    e.register(ENTER_CRITICAL_SECTION, answer_zero);
+    e.register(ENTER_CRITICAL_SECTION, |e, a| {
+        let queue = a[0];
+        if e.mem.u32(queue + 0x18) == 0 {
+            let data = e.mem.alloc(0x170);
+            let ring = data + 0x2c;
+            let capacity = 128;
+            let jobs = e.mem.alloc(capacity * 0x80);
+            e.mem.set_u32(queue + 0x18, data);
+            e.mem.set_u32(ring, jobs);
+            e.mem.set_u32(ring + 4, capacity);
+        }
+        ret(0)
+    });
     e.register(LEAVE_CRITICAL_SECTION, answer_zero);
-    e.register(0x00d0_4b00, job_add::<WORDS>);
+    e.register(0x00d0_4890, job_index::<WORDS>);
 }
-fn job_add<const WORDS: u32>(e: &mut Engine, a: &[u32]) -> Ret {
+fn job_index<const WORDS: u32>(e: &mut Engine, a: &[u32]) -> Ret {
     log(e, 0x4b90, a[0]);
-    log(e, 0x4b92, a[3]);
     for k in 0..WORDS {
-        log(e, 0x4b91, e.mem.u32(a[2].wrapping_add(4 * k)));
+        log(e, 0x4b91, e.mem.u32(a[1].wrapping_add(4 * k)));
     }
     ret(0)
 }
@@ -28113,6 +28131,8 @@ mod entity_simulation;
 mod listeners;
 #[path = "typed_havok/ragdoll_motion.rs"]
 mod ragdoll_motion;
+#[path = "typed_havok/object_patches.rs"]
+mod object_patches;
 #[path = "typed_havok/simulation_operations.rs"]
 mod simulation_operations;
 #[path = "typed_havok/vehicle_meshes.rs"]

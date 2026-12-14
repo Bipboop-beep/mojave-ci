@@ -500,7 +500,7 @@ pub fn hk_data_world_native_wrap_object(
     e.with_stack(8, |e, pair| {
         e.mem.set_u32(pair.addr(), object);
         e.mem.set_u32(pair.addr() + 4, class);
-        hk_native_data_object_impl_create(e, this, pair.addr())
+        e.call(0x00db_b260, &args![this, pair]).u32()
     })
 }
 
@@ -636,7 +636,7 @@ pub fn hk_data_world_native_new_object(
                 }
             }
         }
-        hk_native_data_object_impl_create(e, this, pair.addr())
+        e.call(0x00db_b260, &args![this, pair]).u32()
     })
 }
 
@@ -1405,7 +1405,7 @@ pub fn hk_data_array_native_as_object(
     e.with_stack(8, |e, pair| {
         e.mem.set_u32(pair.addr(), object);
         e.mem.set_u32(pair.addr() + 4, class);
-        hk_native_data_object_impl_create(e, world, pair.addr())
+        e.call(0x00db_b260, &args![world, pair]).u32()
     })
 }
 
@@ -1693,7 +1693,7 @@ pub fn hk_data_object_native_as_object(
         e.with_stack(8, |e, pair| {
             e.mem.set_u32(pair.addr(), object);
             e.mem.set_u32(pair.addr() + 4, class);
-            hk_native_data_object_impl_create(e, world, pair.addr())
+            e.call(0x00db_b260, &args![world, pair]).u32()
         })
     })
 }

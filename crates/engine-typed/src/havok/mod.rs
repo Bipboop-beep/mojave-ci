@@ -175,6 +175,7 @@ pub mod maths;
 pub mod methods;
 pub mod mopp;
 pub mod motion;
+pub mod object_patches;
 pub mod objects;
 pub mod operations;
 pub mod phantom;
@@ -1601,6 +1602,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(lifecycle::funcs());
     all.extend(listeners::funcs());
     all.extend(methods::funcs());
+    all.extend(object_patches::funcs());
     all.extend(operations::funcs());
     all.extend(ragdoll_motion::funcs());
     all.extend(components::funcs());
