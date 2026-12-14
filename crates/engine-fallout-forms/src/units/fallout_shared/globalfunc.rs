@@ -3345,14 +3345,20 @@ fn swap_one_name(
     for index in 0..count {
         let name = e.mem.u32(table.wrapping_add(index.wrapping_mul(4)));
         let mut separator = 0u8;
-        let mut found = bs_stristr(e, Ptr::new(state.cursor), Ptr::new(name));
+        let mut found = e
+            .inline_helper()
+            .call(0x004b_75a0, &args![state.cursor, name])
+            .u32();
         while found != 0 {
             let length = e.call(STRING_LENGTH, &args![name]).u32();
             if let Some(c) = separator_after(e, found, length) {
                 separator = c;
                 break;
             }
-            found = bs_stristr(e, Ptr::new(found.wrapping_add(length)), Ptr::new(name));
+            found = e
+                .inline_helper()
+                .call(0x004b_75a0, &args![found.wrapping_add(length), name])
+                .u32();
         }
         if found == 0 {
             continue;

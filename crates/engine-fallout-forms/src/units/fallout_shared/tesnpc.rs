@@ -3706,7 +3706,8 @@ pub fn fn_00607420(
         e.call(NI_POINTER_ASSIGN, &args![base + 0x1c8, head_b]);
         refresh_properties_and_update(e, root);
     }
-    fn_006062e0(e, this, actor, Ptr::NULL);
+    e.inline_helper()
+        .call(0x0060_62e0, &args![this, actor, 0u32]);
 }
 
 /// `UpdateProperties` (`00a5a040`) then [`update_node`].

@@ -21,7 +21,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 /// Overridable by JIP (`crates/engine-core/data/overridable.tsv`): stays `e.call`.
 const WEAPON_PROJECTILE: u32 = 0x0052_5a90;
 const POINT_CROSS: u32 = 0x004b_3800;
-const WEAPON_IS_RANGED: u32 = 0x004c_0c30;
 const EXPLOSION_DANGER_REACH: u32 = 0x0064_79a0;
 const ENTRY_CONSTRUCT: u32 = 0x006d_5320;
 const MAKE_LINE: u32 = 0x004b_3890;
@@ -465,7 +464,15 @@ pub fn combat_utilities_is_actor_using_ranged(e: &mut Engine, actor: Ptr) -> boo
         0x008a_1710,
         super::super::actor_update::current_weapon(e, actor)
     );
-    weapon != 0 && e.call(WEAPON_IS_RANGED, &args![weapon]).bool()
+    weapon != 0
+        && engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004c_0c30,
+            crate::forms::component_queries::inventorychanges_get_weapon_type(
+                e,
+                crate::word_as(weapon)
+            )
+        )
 }
 
 // Typed from 009a96f0

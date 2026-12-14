@@ -91,7 +91,6 @@ const QUERY_CONSTRUCT: u32 = 0x0062_a190;
 const BOX_START: u32 = 0x0062_8950;
 const VECTOR_FROM_FLOAT: u32 = 0x005d_bf20;
 const WORLD_LOCK: u32 = 0x0062_19c0;
-const ANGLE_DIFFERENCE: u32 = 0x004b_15e0;
 
 /// A double constant of the exe (a memory operand of an x87 instruction).
 fn double_at(e: &Engine, at: u32) -> f64 {
@@ -856,8 +855,16 @@ pub fn is_point_in_view_cone(e: &mut Engine, this: Ptr, point: Ptr, cone: f32) -
         );
         let angle = x87_store32(typed_call!(crate::forms::FAMILY, 0x004b_13c0, crate::forms::operations::get_z_angle_from_vector(e, crate::word_as(direction)); registers direction).f64());
         let heading = x87_store32(e.vcall(actor, 0x2bc, &args![0u32]).f64());
-        let words = args![heading, x87_quiet_bits(angle), direction + 0x10];
-        let difference = x87_store32(e.call(ANGLE_DIFFERENCE, &words).f64());
+        let difference = x87_store32(f64::from(typed_call!(
+            crate::forms::FAMILY,
+            0x004b_15e0,
+            crate::forms::component_queries::globalfunc_get_half_turn(
+                e,
+                crate::word_as(heading),
+                crate::word_as(x87_quiet_bits(angle)),
+                crate::word_as(direction + 0x10)
+            )
+        )));
         let magnitude = typed_call!(
             pathing::FAMILY,
             0x0040_8840,

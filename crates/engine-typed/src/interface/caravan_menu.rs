@@ -125,8 +125,6 @@ const CAPS_FORM_ID: u32 = 0xf;
 /// `004821a0` set actor, `00481680` destroy).
 const ENTRY_FILL: u32 = 0x0048_18e0;
 const ENTRY_SET_ACTOR: u32 = 0x0048_21a0;
-/// `ItemChange` construction and destruction (`004bc550`, `004bc5f0`).
-const ITEM_CHANGE_CONSTRUCT: u32 = 0x004b_c550;
 /// `RemoveItemBarterContainer` (`this` = data handler, item, count, owner).
 const REMOVE_BARTER_ITEM: u32 = 0x0046_f640;
 
@@ -1540,7 +1538,16 @@ pub fn fn_0074cc70(e: &mut Engine, this: Ptr<CaravanMenu>, won: u8) {
                     0x0048_39c0,
                     crate::forms::tesform::form_by_id(e, crate::word_as(CAPS_FORM_ID))
                 );
-                e.call(ITEM_CHANGE_CONSTRUCT, &args![change, caps, 0u32]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x004b_c550,
+                    crate::forms::component_queries::item_change_item_change(
+                        e,
+                        crate::word_as(change),
+                        crate::word_as(caps),
+                        crate::word_as(0u32)
+                    )
+                );
                 let gold = engine_core::typed_call!(
                     crate::forms::FAMILY,
                     0x004c_b320,

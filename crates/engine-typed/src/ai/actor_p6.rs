@@ -1560,7 +1560,7 @@ fn player_view(e: &mut Engine, actor: u32, sights: u8) {
             game_update::readers::biped_flag_2000(e, object)
         ) {
             let held = held_item(e, actor);
-            if e.call(0x004b_d8d0, &args![held, 0xeu32, local]).u8() == 0 {
+            if { let word_0 = held; let word_1 = 0xeu32; let word_2 = local; u8::from(engine_core::typed_call!(crate::forms::FAMILY, 0x004b_d8d0, crate::forms::component_queries::item_change_has_mod_effect_active(e, crate::word_as(word_0), crate::word_as(word_1), crate::word_as(word_2)); words word_0, word_1, word_2)) } == 0 {
                 return;
             }
         }

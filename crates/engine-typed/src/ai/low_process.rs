@@ -5366,7 +5366,6 @@ const FACTION_TO_ACQUIRE: u32 = 0x90;
 const ACQUIRE_COUNT: u32 = 0xc;
 const ACQUIRE_EXTRA: u32 = 0x14;
 const CHANGES_INVENTORY_ITEM: u32 = 0x004d_0650;
-const INVENTORY_CHANGES: u32 = 0x004b_f220;
 /// The book and light form types and the type whose references may be worth nothing.
 const BOOK_FORM_TYPE: u8 = 0x19;
 const LIGHT_FORM_TYPE: u8 = 0x1e;
@@ -6593,7 +6592,14 @@ fn new_inventory_entry(e: &mut Engine, reference: u32, object: u32) -> u32 {
         cell_refs::script::has_container(e, reference)
     ) != 0
     {
-        let changes = e.call(INVENTORY_CHANGES, &args![reference]).u32();
+        let changes = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_f220,
+            crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                e,
+                crate::word_as(reference)
+            )
+        );
         if changes != 0 {
             let object = e.mem.u32(entry.wrapping_add(ACQUIRE_FORM));
             let count = typed_call!(

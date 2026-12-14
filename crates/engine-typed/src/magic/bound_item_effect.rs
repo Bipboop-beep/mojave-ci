@@ -86,16 +86,11 @@ const EFFECT_TARGET: u32 = 0x0059_bb30;
 const TES_BIPED_MODEL_FORM_GET_BIPED_MODEL: u32 = 0x0048_11e0;
 /// `TESBipedModelForm::FillsBipedSlot` (`00480af0`, thiscall: three words).
 const TES_BIPED_MODEL_FORM_FILLS_BIPED_SLOT: u32 = 0x0048_0af0;
-/// `004459e0` (thiscall: one word; with 1 here, an item change's deleting destructor).
-/// `ItemChange::ItemChange` (`004bc550`, thiscall: form, count).
-const ITEM_CHANGE_CONSTRUCTOR: u32 = 0x004b_c550;
 /// `ItemChange::ItemChange_ov3` (`0076b630`, thiscall: no words).
 /// `ItemChange::LoadGame` (`004be930`).
 const ITEM_CHANGE_LOAD_GAME: u32 = 0x004b_e930;
 /// `ExtraDataList::GetContainerChanges` (`00418520`).
 const EXTRA_DATA_LIST_GET_CONTAINER_CHANGES: u32 = 0x0041_8520;
-/// `InventoryChanges::GetInventoryChanges` (`004bf220`, cdecl: the reference).
-const INVENTORY_CHANGES_GET: u32 = 0x004b_f220;
 /// `InventoryChanges::WearingObject` (`004bfda0`, thiscall: form, flag).
 const INVENTORY_CHANGES_WEARING_OBJECT: u32 = 0x004b_fda0;
 /// `InventoryChanges::GetWornItem` (`004c8c10`, thiscall: slot, flag).
@@ -704,7 +699,14 @@ pub fn bound_item_effect_update(e: &mut Engine, this: Ptr<BoundItemEffect>, _unu
         );
         let armor = cast(e, item, TES_FORM_TYPE, TES_OBJECT_ARMO_TYPE);
         if armor != 0 {
-            let changes = e.call(INVENTORY_CHANGES_GET, &args![actor]).u32();
+            let changes = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_f220,
+                crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                    e,
+                    crate::word_as(actor)
+                )
+            );
             let extra = e
                 .call(
                     INVENTORY_CHANGES_WEARING_OBJECT,
@@ -832,8 +834,17 @@ pub fn fn_00808a30(e: &mut Engine, this: Ptr<BoundItemEffect>) {
                 let remembered = if block == 0 {
                     0
                 } else {
-                    e.call(ITEM_CHANGE_CONSTRUCTOR, &args![block, old, 0u32])
-                        .u32()
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x004b_c550,
+                        crate::forms::component_queries::item_change_item_change(
+                            e,
+                            crate::word_as(block),
+                            crate::word_as(old),
+                            crate::word_as(0u32)
+                        )
+                    )
+                    .addr()
                 };
                 e.set(this, BoundItemEffect::pDisplacedWeapon, remembered);
                 if extra != 0 {
@@ -1046,7 +1057,14 @@ pub fn fn_00808a30(e: &mut Engine, this: Ptr<BoundItemEffect>) {
                     1u8
                 )
             );
-            let changes = e.call(INVENTORY_CHANGES_GET, &args![actor]).u32();
+            let changes = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_f220,
+                crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                    e,
+                    crate::word_as(actor)
+                )
+            );
             let worn_list = e
                 .call(
                     INVENTORY_CHANGES_WEARING_OBJECT,
@@ -1111,7 +1129,14 @@ pub fn bound_item_effect_finish(e: &mut Engine, this: Ptr<BoundItemEffect>) {
         );
         let armor = cast(e, item, TES_FORM_TYPE, TES_OBJECT_ARMO_TYPE);
         if weapon != 0 {
-            let changes = e.call(INVENTORY_CHANGES_GET, &args![actor]).u32();
+            let changes = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_f220,
+                crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                    e,
+                    crate::word_as(actor)
+                )
+            );
             let worn = e
                 .call(
                     INVENTORY_CHANGES_WEARING_OBJECT,
@@ -1196,7 +1221,14 @@ pub fn bound_item_effect_finish(e: &mut Engine, this: Ptr<BoundItemEffect>) {
             }
         } else if armor != 0 {
             let sex = actor_sex(e, actor);
-            let changes = e.call(INVENTORY_CHANGES_GET, &args![actor]).u32();
+            let changes = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_f220,
+                crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                    e,
+                    crate::word_as(actor)
+                )
+            );
             let worn = e
                 .call(
                     INVENTORY_CHANGES_WEARING_OBJECT,

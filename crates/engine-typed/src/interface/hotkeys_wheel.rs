@@ -59,7 +59,6 @@ const CHECK_MENU_BUTTON: u32 = 0x0071_7a40;
 /// The tick count's field in the tick object (the word at +0x14, `00825c00`), done in place.
 const TICK_COUNT_FIELD: u32 = 0x14;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
-const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 const HOTKEY_ENTRY: u32 = 0x004b_f4b0;
 const HOTKEY_ENTRIES: u32 = 0x004b_f660;
 const GET_EQUIP_TYPE_ICON_FILENAME: u32 = 0x0047_9540;
@@ -282,7 +281,14 @@ pub fn hotkeys_wheel_set_visible(e: &mut Engine, this: Ptr, visible: bool) {
 /// (also number 1) and the array freed.
 pub fn hotkeys_wheel_update_hotkey_list(e: &mut Engine, this: Ptr) {
     let player: u32 = e.global(PLAYER);
-    let inventory = e.call(GET_INVENTORY_CHANGES, &args![player]).u32();
+    let inventory = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_f220,
+        crate::forms::component_queries::inventory_changes_get_inventory_changes(
+            e,
+            crate::word_as(player)
+        )
+    );
     // The exe's frame (`SUB ESP,0x30` under the exception record, then the record link): the
     // text at `EBP-0x14` (+0x2c).
     e.with_stack(0x40, |e, frame| {
@@ -402,7 +408,14 @@ pub fn hotkeys_wheel_update_hotkey_list(e: &mut Engine, this: Ptr) {
 // Typed from 007019e0
 pub fn fn_007019e0(e: &mut Engine, this: Ptr, entry: u32) {
     let player: u32 = e.global(PLAYER);
-    let inventory = e.call(GET_INVENTORY_CHANGES, &args![player]).u32();
+    let inventory = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_f220,
+        crate::forms::component_queries::inventory_changes_get_inventory_changes(
+            e,
+            crate::word_as(player)
+        )
+    );
     if entry == 0 || e.mem.u8(this.addr().wrapping_add(B_SELECTING_HOTKEY)) == 0 || inventory == 0 {
         return;
     }
@@ -608,7 +621,14 @@ pub fn hotkeys_wheel_highlight_hotkey(e: &mut Engine, this: Ptr, hotkey: i32) {
 /// or unequips it when it is worn.
 pub fn fn_00701e80(e: &mut Engine, this: Ptr) {
     let player: u32 = e.global(PLAYER);
-    let inventory = e.call(GET_INVENTORY_CHANGES, &args![player]).u32();
+    let inventory = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_f220,
+        crate::forms::component_queries::inventory_changes_get_inventory_changes(
+            e,
+            crate::word_as(player)
+        )
+    );
     let entry = if inventory != 0 {
         let hotkey = e.mem.i32(this.addr().wrapping_add(LAST_HIGHLIGHTED));
         e.call(HOTKEY_ENTRY, &args![inventory, hotkey]).u32()

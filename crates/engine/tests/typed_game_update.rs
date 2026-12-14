@@ -754,6 +754,7 @@ fn game_update_cell_run_scripts() {
 #[test]
 fn game_update_reference_run_script() {
     Diff::new(entry!(0x0056_5870, scripts::reference_run_script(u32) -> bool))
+        .goes_by_address(&[0x004b_f220])
         .common()
         .goes_by_address(&[0x0087_ce80])
         .goes_by_address(&[0x0057_5690])

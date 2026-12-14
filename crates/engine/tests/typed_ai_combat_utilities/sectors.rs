@@ -582,6 +582,7 @@ fn is_actor_using_ranged() {
         0x009a_96c0,
         sectors::combat_utilities_is_actor_using_ranged(Ptr) -> bool
     ))
+    .goes_by_address(&[0x004c_0c30])
     .family(&AI)
     .goes_by_address(NATIVES_BY_ADDRESS)
     .inputs(&[Input::Word])

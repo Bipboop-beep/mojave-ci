@@ -9578,6 +9578,7 @@ fn stats_menu_create_diff() {
         0x007d_a2c0,
         interface::stats_menu::stats_menu_create() -> u32
     ))
+    .goes_by_address(&[0x0059_2220])
     .in_stats_third(&[], 6000)
     .goes_by_address(&[
         0x005a_3370,
@@ -9969,6 +9970,7 @@ fn stats_menu_create_depth_diff() {
         0x007d_a2c0,
         interface::stats_menu::stats_menu_create() -> u32
     ))
+    .goes_by_address(&[0x0059_2220])
     .in_arena_without_and(
         &[],
         CALLEES,
@@ -12433,6 +12435,7 @@ fn map_menu_calculate_player_marker_space_diff() {
         0x0079_84d0,
         interface::map_menu_p3::map_menu_calculate_player_marker_space(Ptr, u32, u32, u32) -> u32
     ))
+    .goes_by_address(&[0x004b_75a0])
     .in_map_world(&[Arg::MapMenu, Arg::F32, Arg::F32, Arg::F32], &[0, 1], 2000)
     .goes_by_address(&[0x004f_f7e0])
     .run()
@@ -14221,6 +14224,7 @@ fn barter_menu_fn_0072dc30_diff() {
         0x0072_dc30,
         interface::barter_menu::fn_0072dc30(Ptr<interface::barter_menu::BarterMenu>, u32)
     ))
+    .goes_by_address(&[0x004b_c550, 0x004b_f220])
     .in_arena_and(&[Arg::Object, Arg::Word], CALLEES, &[], &[0], put_barter)
     .goes_by_address(NATIVES_BY_ADDRESS)
     .goes_by_address(&[0x0040_1000, 0x004b_71d0, 0x0089_1d70])
@@ -14420,6 +14424,7 @@ fn barter_menu_add_transact_item_diff() {
             i32,
         )
     ))
+    .goes_by_address(&[0x004b_c550])
     .in_arena(&[Arg::Object, Arg::Int], CALLEES, &[])
     .goes_by_address(&[0x0040_1000])
     .run()
@@ -14448,6 +14453,7 @@ fn barter_menu_complete_transaction_diff() {
             Ptr<interface::barter_menu::BarterMenu>,
         )
     ))
+    .goes_by_address(&[0x004b_c550, 0x004b_f220])
     .in_arena_and(&[Arg::Object], CALLEES, &[], &[0], put_barter)
     .goes_by_address(&[
         0x0042_1400,
@@ -14495,6 +14501,7 @@ fn barter_menu_fn_00730690_diff() {
         0x0073_0690,
         interface::barter_menu::fn_00730690(u8)
     ))
+    .goes_by_address(&[0x004b_c550])
     .in_arena(&[Arg::Byte], CALLEES, &[])
     .goes_by_address(&[
         0x0040_1000,
@@ -14722,6 +14729,7 @@ fn ranges_fn_00701520_diff() {
         0x0070_1520,
         interface::interface_ranges::fn_00701520(Ptr)
     ))
+    .goes_by_address(&[0x004b_f220])
     .in_arena(&[Arg::Ptr], RANGES_CALLEES, &[])
     .goes_by_address(&[0x0048_1090])
     .run()
@@ -15302,6 +15310,7 @@ fn repair_init_func_diff() {
         0x007b_7920,
         interface::repair_services_menu::repair_services_menu_init_func(u32, u32)
     ))
+    .goes_by_address(&[0x004b_cdb0])
     .in_arena(&[Arg::Word, Arg::Word], REPAIR_CALLEES, &[])
     .goes_by_address(&[0x004b_ddd0, 0x0048_e8a0])
     .run()
@@ -15327,6 +15336,7 @@ fn repair_compare_diff() {
         0x007b_7c40,
         interface::repair_services_menu::fn_007b7c40(u32, u32) -> i32
     ))
+    .goes_by_address(&[0x004b_cdb0])
     .in_arena(&[Arg::Word, Arg::Word], REPAIR_CALLEES, &[])
     .run()
     .assert_same();
@@ -15338,6 +15348,7 @@ fn repair_do_click_diff() {
         0x007b_7d80,
         interface::repair_services_menu::repair_services_menu_do_click(Ptr, i32, u32)
     ))
+    .goes_by_address(&[0x004b_f220])
     .in_arena(
         &[Arg::Ptr, Arg::RepairServicesId, Arg::Word],
         REPAIR_CALLEES,
@@ -15354,6 +15365,7 @@ fn repair_item_diff() {
         0x007b_7f70,
         interface::repair_services_menu::repair_services_menu_repair_item(Ptr, u32)
     ))
+    .goes_by_address(&[0x004b_f220])
     .in_arena(&[Arg::Ptr, Arg::Word], REPAIR_CALLEES, &[])
     .goes_by_address(&[0x0048_73d0])
     .run()
@@ -15366,6 +15378,7 @@ fn repair_all_func_diff() {
         0x007b_82c0,
         interface::repair_services_menu::repair_services_menu_repair_all_func(u32, u32)
     ))
+    .goes_by_address(&[0x004b_f220])
     .in_arena(&[Arg::Word, Arg::Word], REPAIR_CALLEES, &[])
     .run()
     .assert_same();
@@ -15377,6 +15390,7 @@ fn repair_do_enter_diff() {
         0x007b_82f0,
         interface::repair_services_menu::repair_services_menu_do_enter(Ptr, i32, u32)
     ))
+    .goes_by_address(&[0x004b_cdb0, 0x004b_e200])
     .in_arena_after(
         &[Arg::Ptr, Arg::RepairServicesId, Arg::Word],
         REPAIR_CALLEES,
@@ -16267,6 +16281,7 @@ fn hotkeys_wheel_set_visible_diff() {
         0x0070_1760,
         interface::hotkeys_wheel::hotkeys_wheel_set_visible(Ptr, bool)
     ))
+    .goes_by_address(&[0x004b_f220])
     .in_arena(&[Arg::Ptr, Arg::Byte], CALLEES, &[])
     .goes_by_address(&[0x0040_37d0])
     .run()
@@ -16279,6 +16294,7 @@ fn hotkeys_wheel_update_hotkey_list_diff() {
         0x0070_17b0,
         interface::hotkeys_wheel::hotkeys_wheel_update_hotkey_list(Ptr)
     ))
+    .goes_by_address(&[0x004b_f220])
     .in_arena(&[Arg::Ptr], CALLEES, &[])
     .goes_by_address(&[0x0040_37d0])
     .max_cases(32)
@@ -16292,6 +16308,7 @@ fn hotkeys_wheel_fn_007019e0_diff() {
         0x0070_19e0,
         interface::hotkeys_wheel::fn_007019e0(Ptr, u32)
     ))
+    .goes_by_address(&[0x004b_f220])
     .in_arena(&[Arg::Ptr, Arg::Ptr], CALLEES, &[])
     .goes_by_address(&[0x0040_37d0])
     .max_cases(32)
@@ -16329,6 +16346,7 @@ fn hotkeys_wheel_fn_00701e80_diff() {
         0x0070_1e80,
         interface::hotkeys_wheel::fn_00701e80(Ptr)
     ))
+    .goes_by_address(&[0x004b_f220])
     .in_arena(&[Arg::Ptr], CALLEES, &[])
     .max_cases(32)
     .run()
@@ -16410,6 +16428,7 @@ fn item_mod_menu_init_func_diff() {
         0x0078_36d0,
         interface::item_mod_menu::item_mod_menu_init_func(u32, u32)
     ))
+    .goes_by_address(&[0x004b_cdb0])
     .in_arena(&[Arg::Word, Arg::Word], CALLEES, &[])
     .max_cases(32)
     .run()
@@ -16467,6 +16486,7 @@ fn item_mod_menu_update_diff() {
         0x0078_40f0,
         interface::item_mod_menu::item_mod_menu_update()
     ))
+    .goes_by_address(&[0x004b_c550, 0x004b_f220])
     .in_arena(&[], CALLEES, &[])
     .goes_by_address(&[0x004b_e2d0])
     .max_cases(32)
@@ -16513,6 +16533,7 @@ fn item_mod_menu_item_mod_item_diff() {
         0x0078_3af0,
         interface::item_mod_menu::item_mod_menu_item_mod_item(Ptr, u32) -> bool
     ))
+    .goes_by_address(&[0x004b_f220])
     .in_arena(&[Arg::Object, Arg::Word], CALLEES, &[])
     .goes_by_address(&[0x004d_5c60])
     .goes_by_address(&[0x004b_d880])
@@ -16526,6 +16547,7 @@ fn item_mod_menu_init_item_mod_menu_diff() {
         0x0078_4710,
         interface::item_mod_menu::item_mod_menu_init_item_mod_menu(u32, u8)
     ))
+    .goes_by_address(&[0x004b_c550, 0x004b_cdb0, 0x004b_e200, 0x004b_f220])
     .in_arena(
         &[Arg::Word, Arg::Byte],
         CALLEES,
@@ -16929,6 +16951,7 @@ fn repair_menu_init_func_diff() {
         0x007b_57f0,
         interface::repair_menu::repair_menu_init_func(u32, u32)
     ))
+    .goes_by_address(&[0x004b_cdb0])
     .in_arena_and(&[Arg::Word, Arg::Word], CALLEES, &[], &[0, 1], |e, jip| {
         // JIP's FO3 repair seam at 0x7B58DB: with the patch on and a handler answering,
         // the repair amount it gives replaces the condition, as the translation does.
@@ -16951,6 +16974,7 @@ fn repair_menu_do_click_diff() {
         0x007b_5b40,
         interface::repair_menu::repair_menu_do_click(Ptr, i32, u32)
     ))
+    .goes_by_address(&[0x004b_cdb0, 0x004b_f220])
     .in_arena_and(
         &[Arg::Object, Arg::RepairId, Arg::Word],
         CALLEES,
@@ -16995,6 +17019,7 @@ fn repair_menu_repair_item_diff() {
         0x007b_5d80,
         interface::repair_menu::repair_menu_repair_item(Ptr, u32)
     ))
+    .goes_by_address(&[0x004b_cdb0, 0x004b_f220])
     .in_arena_and(
         &[Arg::Object, Arg::Word],
         CALLEES,
@@ -17034,6 +17059,7 @@ fn repair_menu_update_diff() {
         0x007b_6aa0,
         interface::repair_menu::repair_menu_update()
     ))
+    .goes_by_address(&[0x004b_f220])
     .in_arena(&[], CALLEES, &[])
     .max_cases(32)
     .run()
@@ -17046,6 +17072,7 @@ fn repair_menu_init_repair_menu_diff() {
         0x007b_7020,
         interface::repair_menu::repair_menu_init_repair_menu(u32)
     ))
+    .goes_by_address(&[0x004b_cdb0, 0x004b_e200, 0x004b_f220])
     // The update it calls is a plain Rust call in the translation.
     .in_arena_and(&[Arg::Word], CALLEES, &[], &[0, 0x18, 0x28], |e, kind| {
         // The broken item's form: the item argument's +8 (every word value is mapped), or
@@ -17088,6 +17115,7 @@ fn repair_menu_fn_007b5950_diff() {
         0x007b_5950,
         interface::repair_menu::fn_007b5950(u32, u32) -> i32
     ))
+    .goes_by_address(&[0x004b_cdb0])
     .in_arena(&[Arg::Word, Arg::Word], CALLEES, &[])
     .max_cases(32)
     .run()

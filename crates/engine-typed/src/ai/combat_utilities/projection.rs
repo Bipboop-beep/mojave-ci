@@ -41,7 +41,6 @@ const SETTING_COMBAT_SPLASH_DAMAGE_MIN_DAMAGE: u32 = 0x011c_eb5c;
 const SETTING_AIMING_NUM_ITERATIONS: u32 = 0x011c_fc08;
 
 const GET_UNCLAMPED_Z_ANGLE_FROM_VECTOR: u32 = 0x004b_1550;
-const WEAPON_FLAG_4C0C30: u32 = 0x004c_0c30;
 const CONTROLLER_GET_TARGET_SEGMENT_IN_VIEW: u32 = 0x0098_1920;
 
 /// Computes `sneaking` and the actor's quieted height bits (`GetSneakHeight(0)` or `GetHeight`).
@@ -175,7 +174,16 @@ pub fn get_attacker_firing_location(e: &mut Engine, result: Ptr, actor: Ptr) -> 
                 super::super::actor_update::current_weapon(e, actor)
             )
         };
-        if weapon == 0 || e.call(WEAPON_FLAG_4C0C30, &args![weapon]).bool() {
+        if weapon == 0
+            || engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004c_0c30,
+                crate::forms::component_queries::inventorychanges_get_weapon_type(
+                    e,
+                    crate::word_as(weapon)
+                )
+            )
+        {
             let object = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
             let mut use_biped = !actor.is_null() && object != 0;
             if use_biped && weapon != 0 {

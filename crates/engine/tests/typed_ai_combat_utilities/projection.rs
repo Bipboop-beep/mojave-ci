@@ -553,6 +553,7 @@ fn attacker_firing_location() {
         0x009a_8050,
         projection::get_attacker_firing_location(Ptr, Ptr) -> Ptr
     ))
+    .goes_by_address(&[0x004c_0c30])
     .proj()
     .goes_by_address(&[0x0044_6390])
     .control_words(&ROUNDING_BY_THREAD)

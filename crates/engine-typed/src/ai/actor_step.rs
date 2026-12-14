@@ -279,14 +279,12 @@ const ANIMATION_KIND: u32 = 0x005f_2420;
 const ANIMATION_KIND_TABLE: u32 = 0x0119_77e4;
 const HAS_MOD_EFFECT_ACTIVE: u32 = 0x004b_da70;
 const GET_FORM_CLIP_ROUNDS: u32 = 0x004f_e160;
-const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 const PACK_ANIM_GROUP: u32 = 0x005f_2370;
 const PICK_BEST_ANIMATION: u32 = 0x0049_5740;
 const ANIM_GROUP_GET_TYPE: u32 = 0x005f_2440;
 const IDLE_POINTER_CONSTRUCTOR: u32 = 0x0063_3c90;
 const CURRENT_WEAPON_ANIM_TYPE: u32 = 0x0051_f610;
 const EXPEL_SHELL_CASING: u32 = 0x0052_4db0;
-const WEAPON_FORM_TEST: u32 = 0x004c_0c30;
 const WEAPON_FORM_PREPARE: u32 = 0x0052_3150;
 const WEAPON_FORM_STATE: u32 = 0x0052_5620;
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
@@ -682,7 +680,14 @@ fn equip_or_reload(e: &mut Engine, actor: u32, animation: u32, equipped_form: u3
             )
             .i32();
     }
-    let inventory = e.call(GET_INVENTORY_CHANGES, &args![actor]).u32();
+    let inventory = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_f220,
+        crate::forms::component_queries::inventory_changes_get_inventory_changes(
+            e,
+            crate::word_as(actor)
+        )
+    );
     let mut count = 0i32;
     if inventory != 0 && ammo != 0 {
         let form = entry_form(e, ammo);
@@ -840,7 +845,11 @@ fn weapon_form_setup(e: &mut Engine, actor: u32) {
     if form == 0 {
         return;
     }
-    if e.call(WEAPON_FORM_TEST, &args![form]).bool() {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004c_0c30,
+        crate::forms::component_queries::inventorychanges_get_weapon_type(e, crate::word_as(form))
+    ) {
         e.call(WEAPON_FORM_PREPARE, &args![form, actor]);
         let process = process_of(e, actor);
         let entry = weapon_entry(e, process);
@@ -957,7 +966,6 @@ fn equip_weapon(e: &mut Engine, actor: u32, animation: u32, equipped: u32, form:
 // ---- The 3D model update and the target notice ----------------------------------------------
 
 const PALETTE_REMOVE: u32 = 0x00a6_e8e0;
-const INIT_HEAD: u32 = 0x0060_7420;
 const KILL_EGT_DATA: u32 = 0x0061_3fd0;
 const RELOAD_GUARD: u32 = 0x011c_5cb4;
 const SAVE_FORM_UPDATE: u32 = 0x0060_56f0;
@@ -1122,7 +1130,18 @@ fn rebuild_head(e: &mut Engine, process: u32, actor: u32, flags: u8, node: u32) 
         );
         (e.mem.u32(at), e.mem.u32(at.wrapping_add(4)))
     });
-    e.call(INIT_HEAD, &args![base, actor, face, first, second]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0060_7420,
+        crate::forms::component_queries::tesnpc_invoke_log_message(
+            e,
+            crate::word_as(base),
+            crate::word_as(actor),
+            crate::word_as(face),
+            crate::word_as(first),
+            crate::word_as(second)
+        )
+    );
     // `0084e3a0`: the form's word at +0xc; the race's (+0x10c) word at +4.
     if e.mem.u32(base.wrapping_add(0xc)) == 7 {
         let race = e.mem.u32(base.wrapping_add(0x110));

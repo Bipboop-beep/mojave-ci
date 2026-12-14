@@ -220,7 +220,7 @@ fn add_to_kind_list(e: &mut Engine, lists: u32, form: u32) {
 /// otherwise to the lists at `011cb450`. Null entries are skipped. No
 /// arguments. The engine map gives it no name.
 pub fn fn_005f5880(e: &mut Engine) {
-    fn_005f5840(e);
+    e.inline_helper().call(0x005f_5840, &args![]);
     let owner = e.global::<u32>(FORM_LIST_OWNER);
     let mut node = e.call(FIRST_FORM_NODE, &args![owner]).u32();
     while node != 0 {
@@ -501,7 +501,7 @@ pub fn fn_005f5950(
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
     if completed {
-        fn_005f5880(e);
+        e.inline_helper().call(0x005f_5880, &args![]);
     }
     true
 }
@@ -772,7 +772,7 @@ pub fn fn_005f6110(e: &mut Engine, form: u32, amount: u32) -> bool {
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
     if completed {
-        fn_005f5880(e);
+        e.inline_helper().call(0x005f_5880, &args![]);
     }
     true
 }

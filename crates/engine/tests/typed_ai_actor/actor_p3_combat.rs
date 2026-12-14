@@ -23,6 +23,7 @@ fn actor_p3_hits() {
         0x0089_90a0,
         actor_p3::actor_handle_blocked_attack(Ptr<Actor>, u32, f32, Ptr<Actor>, u32)
     ))
+    .goes_by_address(&[0x004b_dcc0])
     .in_world(
         0x0089_90a0,
         &[Arg::This, Arg::Word, Arg::Float, Arg::Ptr, Arg::Word],
@@ -33,7 +34,7 @@ fn actor_p3_hits() {
         0x0089_9200,
         actor_p3::fn_00899200(Ptr<Actor>, u8, u8)
     ))
-    .goes_by_address(&[0x0052_4c40])
+    .goes_by_address(&[0x0052_4c40, 0x004b_dcc0])
     .in_world(0x0089_9200, &[Arg::This, Arg::Byte, Arg::Byte])
     .run()
     .assert_same();
@@ -41,6 +42,7 @@ fn actor_p3_hits() {
         0x0089_9cb0,
         actor_p3::actor_combat_hit(Ptr<Actor>, Ptr<Actor>, u8, Ptr, u8)
     ))
+    .goes_by_address(&[0x004b_dcc0])
     .in_world(
         0x0089_9cb0,
         &[Arg::This, Arg::Ptr, Arg::Byte, Arg::Ptr, Arg::Byte],
@@ -51,6 +53,7 @@ fn actor_p3_hits() {
         0x0089_a760,
         actor_p3::actor_hit_me(Ptr<Actor>, Ptr<HitData>, u8)
     ))
+    .goes_by_address(&[0x004b_dcc0])
     .in_world(0x0089_a760, &[Arg::This, Arg::Ptr, Arg::Byte])
     .run()
     .assert_same();
@@ -60,6 +63,7 @@ fn actor_p3_hits() {
         0x0089_a760,
         actor_p3::actor_hit_me(Ptr<Actor>, Ptr<HitData>, u8)
     ))
+    .goes_by_address(&[0x004b_dcc0])
     .family(&engine_typed::ai::AI)
     .goes_by_address(GOES_BY_ADDRESS)
     .setup(|e, _| {
@@ -101,7 +105,7 @@ fn actor_p3_hits() {
         0x008a_4af0,
         actor_p3::actor_hit_me_ov2(Ptr<Actor>, Ptr<Actor>, f32, f32, u32, u32)
     ))
-    .goes_by_address(&[0x0052_4c40])
+    .goes_by_address(&[0x0052_4c40, 0x004b_dcc0])
     .in_world(
         0x008a_4af0,
         &[

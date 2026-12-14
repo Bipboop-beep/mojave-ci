@@ -315,7 +315,6 @@ const FADER_MANAGER_GLOBAL: u32 = 0x011d_8804;
 const START_MENU_CLOSE: u32 = 0x007c_e7a0;
 const POP_FROM_ENTER_STACK: u32 = 0x0071_4fd0;
 const ADD_TO_ENTER_STACK: u32 = 0x0071_4d90;
-const STRING_STRISTR: u32 = 0x004b_75a0;
 const SPRINTF: u32 = 0x00ec_623a;
 /// `Controls::Poll` (Xbox PDB), on the controls object.
 const CONTROLS_POLL: u32 = 0x00a2_3010;
@@ -1412,8 +1411,16 @@ pub fn interface_get_control_push_text_for(
         } else {
             e.mem.u32(setting.wrapping_add(8))
         };
-        let is_trigger =
-            name != 0 && e.call(STRING_STRISTR, &args![name, 0x0106_ebd8u32]).u32() != 0;
+        let is_trigger = name != 0
+            && engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_75a0,
+                crate::forms::component_queries::bs_stristr(
+                    e,
+                    crate::word_as(name),
+                    crate::word_as(0x0106_ebd8u32)
+                )
+            ) != 0;
         let characters = e.mem.u32(string.addr());
         let label = in_place::setting_text(
             e,

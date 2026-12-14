@@ -64,20 +64,16 @@ const TIME_IMPORT: u32 = 0x00fd_f060;
 const FLOAT_TO_INT: u32 = 0x00ec_62c0;
 
 const EXTRA_GET_CAN_NOT_WEAR: u32 = 0x0041_8b10;
-const WEAPON_FIRST_FORM: u32 = 0x0047_4a00;
-const WEAPON_SECOND_FORM: u32 = 0x0047_4a40;
 
 const PROCESS_LISTS_ENTRIES: u32 = 0x0097_1fd0;
 const GROUP_ADD_MEMBER: u32 = 0x0098_67d0;
 const START_DIALOGUE: u32 = 0x0098_39b0;
 const PROCESS_LISTS_ACTOR_NODE: u32 = 0x0096_e290;
 
-const ITEM_CHANGE_CONSTRUCTOR: u32 = 0x004b_c550;
 const LIST_ADD: u32 = 0x005a_e3d0;
 const LIST_NODE_CONSTRUCT: u32 = 0x0096_a2d0;
 const EXTRA_DATA_LIST_CONSTRUCT: u32 = 0x0041_0360;
 const GET_FORM_WEIGHT: u32 = 0x0048_ebc0;
-const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 const INVENTORY_ADD_ITEM_CHANGE: u32 = 0x004c_3380;
 
 const PACKAGE_LOCATION_CONSTRUCTOR: u32 = 0x0067_f030;
@@ -225,8 +221,17 @@ fn new_item_change(e: &mut Engine, form: u32, number: u32) -> u32 {
     )
     .addr();
     if block != 0 {
-        e.call(ITEM_CHANGE_CONSTRUCTOR, &args![block, form, number])
-            .u32()
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_c550,
+            crate::forms::component_queries::item_change_item_change(
+                e,
+                crate::word_as(block),
+                crate::word_as(form),
+                crate::word_as(number)
+            )
+        )
+        .addr()
     } else {
         0
     }
@@ -446,8 +451,22 @@ pub fn fn_00967b70(e: &mut Engine, this: Ptr<PlayerCharacter>, entry: Ptr) -> bo
             if weapon == 0 || form == 0 {
                 usable = false;
             } else {
-                let first = e.call(WEAPON_FIRST_FORM, &args![weapon + 0xa4]).u32();
-                let list = e.call(WEAPON_SECOND_FORM, &args![weapon + 0xa4]).u32();
+                let first = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_4a00,
+                    crate::forms::component_queries::query_argument(
+                        e,
+                        crate::word_as(weapon + 0xa4)
+                    )
+                );
+                let list = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_4a40,
+                    crate::forms::component_queries::query_argument_2(
+                        e,
+                        crate::word_as(weapon + 0xa4)
+                    )
+                );
                 if first != form
                     && (list == 0
                         || engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
@@ -1474,7 +1493,14 @@ pub fn player_character_reset_rock_it_ammo_weight(
 /// `PlayerCharacter::ReturnRockItAmmo` (Xbox PDB).
 pub fn player_character_return_rock_it_ammo(e: &mut Engine, this: Ptr<PlayerCharacter>) {
     let array = this.addr() + 0xdf4;
-    let inventory = e.call(GET_INVENTORY_CHANGES, &args![player(e)]).u32();
+    let inventory = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_f220,
+        crate::forms::component_queries::inventory_changes_get_inventory_changes(
+            e,
+            crate::word_as(player(e))
+        )
+    );
     let mut index = 0;
     while inventory != 0 && index < array_count(e, array) {
         let item = array_item(e, array, index);

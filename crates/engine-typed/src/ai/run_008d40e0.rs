@@ -10,10 +10,6 @@ use engine_core::ptr::Ptr;
 use engine_core::x87::{x87_div, x87_m32, x87_store32};
 use engine_core::{args, typed_call, Engine};
 
-/// `00613a20` (thiscall: word, index): the base form's part `index`, or null.
-const BASE_PART: u32 = 0x0061_3a20;
-/// `004b75a0` `BSstristr` (cdecl: haystack, needle).
-const BS_STRISTR: u32 = 0x004b_75a0;
 /// `"child"`.
 const CHILD_TEXT: u32 = 0x0108_6f50;
 /// `110.0` (`double`).
@@ -47,10 +43,28 @@ pub fn is_child(e: &mut Engine, this: Ptr, skip_height: u8) -> bool {
                     super::actor_core_values::base_sex(e, crate::word_as(this))
                 ))
                 .u32();
-                let part = e.call(BASE_PART, &args![base, word, index]).u32();
+                let part = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0061_3a20,
+                    crate::forms::component_queries::tesrace_get_ptr_2(
+                        e,
+                        crate::word_as(base),
+                        crate::word_as(word),
+                        crate::word_as(index)
+                    )
+                )
+                .addr();
                 if part != 0 {
                     let name = e.vcall(part, 0x14, &[]).u32();
-                    found = e.call(BS_STRISTR, &args![name, CHILD_TEXT]).u32() != 0;
+                    found = engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x004b_75a0,
+                        crate::forms::component_queries::bs_stristr(
+                            e,
+                            crate::word_as(name),
+                            crate::word_as(CHILD_TEXT)
+                        )
+                    ) != 0;
                 }
                 index += 1;
             }

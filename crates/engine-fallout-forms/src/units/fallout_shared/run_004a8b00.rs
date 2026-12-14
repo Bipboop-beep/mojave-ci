@@ -332,7 +332,10 @@ pub fn fn_004a8bb0(
                     .mem
                     .u8(COUNTER_TABLE + index as u32 * COUNTER_ENTRY_SIZE + ENTRY_SKIP_FLAG);
                 if skip == 0 {
-                    let part = fn_004a8f70(e, Ptr::new(scene_info), index);
+                    let part = e
+                        .inline_helper()
+                        .call(0x004a_8f70, &args![scene_info, index])
+                        .f32();
                     let sum = part as f64 + e.mem.f32(total_size.addr()) as f64;
                     e.mem.set_f32(total_size.addr(), sum as f32);
                 }

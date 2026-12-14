@@ -1411,7 +1411,7 @@ pub fn fn_00472100(e: &mut Engine, this: Ptr<TESFile>) -> bool {
 /// (0x1000) of its flags set. Answers whether a record was read.
 pub fn tes_file_next_form(e: &mut Engine, this: Ptr<TESFile>, skip_flagged: u8) -> bool {
     e.call(FREE_DECOMPRESSED_FORM, &args![this]);
-    let mut read = fn_004721d0(e, this);
+    let mut read = e.inline_helper().call(0x0047_21d0, &args![this]).bool();
     let form = this.at(TESFile::m_currentform);
     while read
         && skip_flagged != 0
@@ -1419,7 +1419,7 @@ pub fn tes_file_next_form(e: &mut Engine, this: Ptr<TESFile>, skip_flagged: u8) 
         && e.get(form, Form::form) != e.global::<u32>(RECORD_TAG_011873C8)
         && e.get(form, Form::flags) & RECORD_FLAG_SKIPPED_BY_NEXT_FORM != 0
     {
-        read = fn_004721d0(e, this);
+        read = e.inline_helper().call(0x0047_21d0, &args![this]).bool();
     }
     read
 }
@@ -2132,7 +2132,7 @@ pub fn tes_file_find_form(e: &mut Engine, this: Ptr<TESFile>, form: Ptr) -> bool
     e.call(0x0047_1f80, &engine_core::args![this, 1u8]);
     let current = this.at(TESFile::m_currentform);
     while e.get(current, Form::form) == e.global::<u32>(RECORD_TAG_01187014) {
-        tes_file_next_form(e, this, 1);
+        e.inline_helper().call(0x0047_2150, &args![this, 1u32]);
     }
     let type_index = e.vcall(form.addr(), 0x8c, &args![]).u32();
     let wanted_tag = e.mem.u32(FORM_TAG_TABLE + type_index.wrapping_mul(12));
@@ -2146,14 +2146,14 @@ pub fn tes_file_find_form(e: &mut Engine, this: Ptr<TESFile>, form: Ptr) -> bool
             if e.vcall(form.addr(), 0x110, &args![current, 1u32, 0u32])
                 .bool()
             {
-                tes_file_next_form(e, this, 1);
+                e.inline_helper().call(0x0047_2150, &args![this, 1u32]);
             } else {
                 e.call(0x0047_3660, &engine_core::args![this]);
             }
         } else if tag == wanted_tag && e.get(current, Form::iFormID) == wanted_id {
             return true;
         } else {
-            tes_file_next_form(e, this, 1);
+            e.inline_helper().call(0x0047_2150, &args![this, 1u32]);
         }
     }
 }

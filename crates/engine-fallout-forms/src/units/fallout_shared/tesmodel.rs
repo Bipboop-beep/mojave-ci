@@ -356,7 +356,7 @@ pub fn tes_texture_list_load_from_buffer(
     form: u32,
     name: u32,
 ) {
-    let source = fn_004898f0(e, 1);
+    let source = e.inline_helper().call(0x0048_98f0, &args![1u32]).u32();
     if source == 0
         || !e
             .call(

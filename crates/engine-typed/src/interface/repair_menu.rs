@@ -75,8 +75,6 @@ const TRAIT_DEPTH: i32 = 0xfad;
 const TILE_HAS_FADE_CONTROL: u32 = 0x00a0_7ed0;
 const TILE_ADD_FADE_CONTROL: u32 = 0x00a0_7c60;
 const TILE_GET_CHILD_BY_ID: u32 = 0x00a0_3eb0;
-/// `ItemChange`'s health and worn question, and the player's skill owner.
-const ITEM_GET_HEALTH: u32 = 0x004b_cdb0;
 const PLAYER: u32 = 0x011d_ea3c;
 const GET_CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef20;
 const GET_REPAIRED_CONDITION: u32 = 0x0064_8090;
@@ -100,7 +98,6 @@ const GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
 const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 const HAS_MOD_EFFECT_ACTIVE: u32 = 0x004b_da70;
 const WEAPON_GET_FORM_HEALTH: u32 = 0x004b_cf00;
-const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 const GET_OBJECT_IN_LIST: u32 = 0x004b_fba0;
 const EXTRA_COMPARE_FOR_CONTAINER: u32 = 0x0041_26c0;
 const LIST_APPEND: u32 = 0x005a_e3d0;
@@ -118,7 +115,6 @@ const ROUND_NEAREST: u32 = 0x0047_6b20;
 const VALUE_ADD_ACTION_TILE: u32 = 0x00a0_9130;
 const VALUE_ADD_ACTION_FLOAT: u32 = 0x00a0_9080;
 const VALUE_CALCULATE: u32 = 0x00a0_9410;
-const ITEM_CHANGE_CONSTRUCT: u32 = 0x004b_c550;
 const TILE_GET_CHILD_BY_NAME: u32 = 0x00a0_3da0;
 const ENGLISH_TEXT: u32 = 0x0101_8348;
 const HEADLINE_TITLE_TEXT: u32 = 0x0107_5d48;
@@ -472,7 +468,15 @@ pub fn repair_menu_init_func(e: &mut Engine, tile: u32, item: u32) {
     if tile == 0 || item == 0 {
         return;
     }
-    let health = x87_store32(e.call(ITEM_GET_HEALTH, &args![item, 1u32]).f64());
+    let health = x87_store32(f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_cdb0,
+        crate::forms::component_queries::item_change_get_item_health(
+            e,
+            crate::word_as(item),
+            crate::word_as(1u32)
+        )
+    )));
     set_int(e, tile, 0xfaa, 0xe);
     let index = f64::from(get_float(e, tile, 0xfac));
     let zero: f64 = e.global(ZERO_DOUBLE);
@@ -501,7 +505,15 @@ pub fn repair_menu_init_func(e: &mut Engine, tile: u32, item: u32) {
         set_int(e, worn, 0xfa3, 1);
     }
     let broken = broken(e);
-    let broken_health = x87_store32(e.call(ITEM_GET_HEALTH, &args![broken, 1u32]).f64());
+    let broken_health = x87_store32(f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_cdb0,
+        crate::forms::component_queries::item_change_get_item_health(
+            e,
+            crate::word_as(broken),
+            crate::word_as(1u32)
+        )
+    )));
     // `0x7B58DB` (JIP LN NVSE's `SetRepairListValuesHook`, O2, with `bEnableFO3Repair`): JIP's
     // repair amount from the two healths replaces the condition below (to `0x7B592A`). One load
     // while off.
@@ -557,13 +569,37 @@ fn below_full_alpha(e: &mut Engine, tile: u32) -> bool {
 /// The health order of two `ItemChange`s as the compare functions read it: 1 when the second's
 /// health is above the first's, -1 when below, 0 otherwise (or unordered).
 fn health_order(e: &mut Engine, first: u32, second: u32, flag: u32) -> i32 {
-    let a = e.call(ITEM_GET_HEALTH, &args![first, flag]).f64();
-    let b = e.call(ITEM_GET_HEALTH, &args![second, flag]).f64();
+    let a = {
+        let word_0 = first;
+        let word_1 = flag;
+        f64::from(
+            engine_core::typed_call!(crate::forms::FAMILY, 0x004b_cdb0, crate::forms::component_queries::item_change_get_item_health(e, crate::word_as(word_0), crate::word_as(word_1)); words word_0, word_1),
+        )
+    };
+    let b = {
+        let word_0 = second;
+        let word_1 = flag;
+        f64::from(
+            engine_core::typed_call!(crate::forms::FAMILY, 0x004b_cdb0, crate::forms::component_queries::item_change_get_item_health(e, crate::word_as(word_0), crate::word_as(word_1)); words word_0, word_1),
+        )
+    };
     if b > a {
         return 1;
     }
-    let a = e.call(ITEM_GET_HEALTH, &args![first, flag]).f64();
-    let b = e.call(ITEM_GET_HEALTH, &args![second, flag]).f64();
+    let a = {
+        let word_0 = first;
+        let word_1 = flag;
+        f64::from(
+            engine_core::typed_call!(crate::forms::FAMILY, 0x004b_cdb0, crate::forms::component_queries::item_change_get_item_health(e, crate::word_as(word_0), crate::word_as(word_1)); words word_0, word_1),
+        )
+    };
+    let b = {
+        let word_0 = second;
+        let word_1 = flag;
+        f64::from(
+            engine_core::typed_call!(crate::forms::FAMILY, 0x004b_cdb0, crate::forms::component_queries::item_change_get_item_health(e, crate::word_as(word_0), crate::word_as(word_1)); words word_0, word_1),
+        )
+    };
     if b < a {
         -1
     } else {
@@ -729,7 +765,15 @@ pub fn repair_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
     let done = last
         || again.map(|a| a == 0).unwrap_or_else(|| {
             let broken = broken_item(e);
-            let health = e.call(ITEM_GET_HEALTH, &args![broken, 1u32]).f64();
+            let health = f64::from(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_cdb0,
+                crate::forms::component_queries::item_change_get_item_health(
+                    e,
+                    crate::word_as(broken),
+                    crate::word_as(1u32)
+                )
+            ));
             !matches!(
                 health.partial_cmp(&e.global::<f64>(NINETY_NINE_DOUBLE)),
                 Some(std::cmp::Ordering::Less) | None
@@ -771,9 +815,25 @@ fn first_extra_list(e: &mut Engine, item: u32) -> u32 {
 /// The repaired condition fraction: `0040ebd0(GetRepairedCondition(player's skill 0x27,
 /// broken item's health, item's health, extra) / 100, 1.0)`, as a `float`.
 fn repaired_fraction(e: &mut Engine, item: u32, extra: u32) -> u32 {
-    let item_health = x87_store32(e.call(ITEM_GET_HEALTH, &args![item, 1u32]).f64());
+    let item_health = x87_store32(f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_cdb0,
+        crate::forms::component_queries::item_change_get_item_health(
+            e,
+            crate::word_as(item),
+            crate::word_as(1u32)
+        )
+    )));
     let broken = broken_item(e);
-    let broken_health = x87_store32(e.call(ITEM_GET_HEALTH, &args![broken, 1u32]).f64());
+    let broken_health = x87_store32(f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_cdb0,
+        crate::forms::component_queries::item_change_get_item_health(
+            e,
+            crate::word_as(broken),
+            crate::word_as(1u32)
+        )
+    )));
     let player = e.global::<u32>(PLAYER);
     let skill = e
         .call(GET_CLAMPED_ACTOR_VALUE, &args![player + 0xa4, 0x27u32])
@@ -860,7 +920,14 @@ pub fn repair_menu_repair_item(e: &mut Engine, _this: Ptr, item: u32) {
     let broken = broken_item(e);
     let form = e.mem.u32(broken.wrapping_add(8));
     let player = e.global::<u32>(PLAYER);
-    let changes = e.call(GET_INVENTORY_CHANGES, &args![player]).u32();
+    let changes = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_f220,
+        crate::forms::component_queries::inventory_changes_get_inventory_changes(
+            e,
+            crate::word_as(player)
+        )
+    );
     let entry = e
         .call(GET_OBJECT_IN_LIST, &args![changes, form, 1u32, 0u32])
         .u32();
@@ -1049,7 +1116,15 @@ pub fn repair_menu_do_enter(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
     if e.mem.u8(form.wrapping_add(4)) == 0x18 {
         threshold = x87_quiet_bits(e.global::<u32>(FIFTY_FLOAT));
     }
-    let health = e.call(ITEM_GET_HEALTH, &args![current, 1u32]).f64();
+    let health = f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_cdb0,
+        crate::forms::component_queries::item_change_get_item_health(
+            e,
+            crate::word_as(current),
+            crate::word_as(1u32)
+        )
+    ));
     let setting = if x87_load32(threshold) <= health {
         ITEM_GOOD_SHAPE_TEXT
     } else {
@@ -1165,7 +1240,15 @@ pub fn repair_menu_do_enter(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
             let broken = broken_item(e);
             let form = e.mem.u32(broken.wrapping_add(8));
             let broken = broken_item(e);
-            let health = e.call(ITEM_GET_HEALTH, &args![broken, 1u32]).f64();
+            let health = f64::from(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_cdb0,
+                crate::forms::component_queries::item_change_get_item_health(
+                    e,
+                    crate::word_as(broken),
+                    crate::word_as(1u32)
+                )
+            ));
             let hundred: f64 = e.global(HUNDRED_DOUBLE);
             let now = x87_store32(x87_div(health, hundred));
             let (now_base, now_damaged) = armor_ratings(e, form, now);
@@ -1451,7 +1534,15 @@ pub fn repair_menu_init_repair_menu(e: &mut Engine, item: u32) {
         e.set_global(BROKEN_ITEM, item);
     }
     let broken = broken_item(e);
-    let health = e.call(ITEM_GET_HEALTH, &args![broken, 1u32]).f64();
+    let health = f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_cdb0,
+        crate::forms::component_queries::item_change_get_item_health(
+            e,
+            crate::word_as(broken),
+            crate::word_as(1u32)
+        )
+    ));
     let hundred: f64 = e.global(HUNDRED_DOUBLE);
     let fraction = x87_store32(x87_div(health, hundred));
     let tile = menu_tile(e, 0x38);
@@ -1513,7 +1604,15 @@ pub fn repair_menu_init_repair_menu(e: &mut Engine, item: u32) {
     }
     if item != 0 {
         let broken = broken_item(e);
-        let icon = e.call(GET_ICON_ONE, &args![broken, 0u32]).u32();
+        let icon = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_e200,
+            crate::forms::component_queries::item_change_get_icon_one(
+                e,
+                crate::word_as(broken),
+                crate::word_as(0u32)
+            )
+        );
         let tile = menu_tile(e, 0x34);
         typed_call!(
             crate::dispatch::FAMILY,
@@ -1627,7 +1726,6 @@ fn show_armor_ratings(e: &mut Engine, damaged: u32, base: u32, buffer: u32) {
 
 const INIT_FUNC: u32 = 0x007b_57f0;
 const COMPARE_ITEMS: u32 = 0x007b_5950;
-const GET_ICON_ONE: u32 = 0x004b_e200;
 const SET_CURRENT_FOCUS_TARGET: u32 = 0x0071_5860;
 
 // Typed from 007b6aa0
@@ -1644,7 +1742,14 @@ pub fn repair_menu_update(e: &mut Engine) {
         e.mem.set_u32(list.addr(), 0);
         e.mem.set_u32(list.addr().wrapping_add(4), 0);
         let player = e.global::<u32>(PLAYER);
-        let changes = e.call(GET_INVENTORY_CHANGES, &args![player]).u32();
+        let changes = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_f220,
+            crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                e,
+                crate::word_as(player)
+            )
+        );
         let broken = broken_item(e);
         let form = e.mem.u32(broken.wrapping_add(8));
         e.call(GET_REPAIR_ITEM_GROUP, &args![changes, form, list]);
@@ -1727,7 +1832,15 @@ fn update_entry(e: &mut Engine, node: u32) {
             return;
         }
         let entry = node_item(e, node);
-        let health = x87_store32(e.call(ITEM_GET_HEALTH, &args![entry, 1u32]).f64());
+        let health = x87_store32(f64::from(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_cdb0,
+            crate::forms::component_queries::item_change_get_item_health(
+                e,
+                crate::word_as(entry),
+                crate::word_as(1u32)
+            )
+        )));
         let rounded = x87_store32(e.call(ROUND_NEAREST, &args![x87_quiet_bits(health)]).f64());
         let extra = first_extra_list_of_node(e, node);
         let has_mods = extra != 0
@@ -1870,8 +1983,17 @@ fn update_entry(e: &mut Engine, node: u32) {
                 let item = if block != 0 {
                     let entry = node_item(e, node);
                     let form = e.mem.u32(entry.wrapping_add(8));
-                    e.call(ITEM_CHANGE_CONSTRUCT, &args![block, form, 1u32])
-                        .u32()
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x004b_c550,
+                        crate::forms::component_queries::item_change_item_change(
+                            e,
+                            crate::word_as(block),
+                            crate::word_as(form),
+                            crate::word_as(1u32)
+                        )
+                    )
+                    .addr()
                 } else {
                     0
                 };

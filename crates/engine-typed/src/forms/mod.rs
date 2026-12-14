@@ -193,6 +193,7 @@ pub mod caravan;
 pub mod component_collection;
 pub mod component_members;
 pub mod component_parts;
+pub mod component_queries;
 pub mod components;
 pub mod conditions;
 pub mod container_item_extra;
@@ -1415,6 +1416,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(bgsbodypartdata::funcs());
     all.extend(bgscamerapath::funcs());
     all.extend(bgscamerapathmanager::funcs());
+    all.extend(component_queries::funcs());
     all.extend(fallout_shared::funcs());
     all.extend(destroy::funcs());
     all.extend(entry_conditions::funcs());

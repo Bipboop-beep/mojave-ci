@@ -75,9 +75,6 @@ const OPERATOR_NEW: u32 = 0x0040_1000;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 /// Removes an object from a list (the list as `ECX`).
 const LIST_REMOVE: u32 = 0x0051_0130;
-/// A form's model path and the virtual slots the unit calls: `Clone3D`, the model's scene node, the
-/// virtual after the model path, the type 0x25 form's result.
-const FORM_MODEL_PATH: u32 = 0x0048_95b0;
 const SLOT_CLONE_3D: u32 = 0x14c;
 const SLOT_MODEL_NODE: u32 = 0x174;
 const SLOT_AFTER_MODEL_PATH: u32 = 0x17c;
@@ -918,7 +915,11 @@ pub fn clone_controller_word(e: &mut Engine) -> u32 {
 // Typed from 0050f5d0
 /// The form's slot 0x17c with its model path; its answer.
 pub fn model_path_slot(e: &mut Engine, this: u32) -> u32 {
-    let model = e.call(FORM_MODEL_PATH, &args![this]).u32();
+    let model = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_95b0,
+        crate::forms::component_queries::tes_model_get_model(e, crate::word_as(this))
+    );
     e.vcall(this, SLOT_AFTER_MODEL_PATH, &args![model]).u32()
 }
 
@@ -927,7 +928,11 @@ pub fn model_path_slot(e: &mut Engine, this: u32) -> u32 {
 /// prepared (`00a5a040`) and moved to the origin (`00a59c60`, the point `0043d410` makes). Always
 /// true; the word is not read.
 pub fn register_model(e: &mut Engine, this: u32, _unused: u32) -> bool {
-    let model = e.call(FORM_MODEL_PATH, &args![this]).u32();
+    let model = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_95b0,
+        crate::forms::component_queries::tes_model_get_model(e, crate::word_as(this))
+    );
     let loader = e.mem.u32(MODEL_LOADER);
     typed_call!(
         crate::cell_refs::FAMILY,
@@ -1238,7 +1243,11 @@ pub fn model_path(e: &mut Engine, this: u32, reference: u32) -> u32 {
         );
     }
     if path == 0 {
-        path = e.call(FORM_MODEL_PATH, &args![this]).u32();
+        path = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0048_95b0,
+            crate::forms::component_queries::tes_model_get_model(e, crate::word_as(this))
+        );
     }
     path
 }

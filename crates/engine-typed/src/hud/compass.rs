@@ -125,7 +125,6 @@ const LIST_SORT: u32 = 0x0083_fd60;
 const COMPASS_ORDER: u32 = 0x0077_b300;
 const PROCESS_ACTIVE: u32 = 0x0045_0ff0;
 const ENTRY_POINT: u32 = 0x005e_58f0;
-const HEADING_OF: u32 = 0x004b_1550;
 const LIST_ITEM: u32 = 0x0055_8dd0;
 /// The pools' iterators: the landmark and tick pools' (`0057cbe0`), the targets' (`00683520`).
 const POOL_NEXT: u32 = 0x0057_cbe0;
@@ -361,7 +360,14 @@ pub fn compass_angle(e: &mut Engine, x1: f32, y1: f32, z1: f32, x2: f32, y2: f32
         e.mem.set_f32(at + 8, z1 - z2);
         e.mem.set_f32(at + 4, y1 - y2);
         e.mem.set_f32(at, x1 - x2);
-        narrow(e.call(HEADING_OF, &args![at]).f64())
+        narrow(f64::from(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_1550,
+            crate::forms::component_queries::get_unclamped_z_angle_from_vector(
+                e,
+                crate::word_as(at)
+            )
+        )))
     });
     let me = player(e);
     let heading = e.vcall(me, SLOT_HEADING, &args![0u32]).f64();

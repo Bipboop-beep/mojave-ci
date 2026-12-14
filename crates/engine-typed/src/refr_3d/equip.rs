@@ -62,7 +62,7 @@ pub fn fn_00571760(e: &mut Engine, this: Ptr, item: u32) {
             slots = u32::from(e.call(0x004b_d820, &args![worn]).u8());
             // the float the effect check fills (ebp-0x10), starting at 0.0
             has_effect = e.with_stack(4, |e, value| {
-                e.call(0x004b_d8d0, &args![worn, 0xeu32, value]).bool()
+                { let word_0 = worn; let word_1 = 0xeu32; let word_2 = value; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_d8d0, crate::forms::component_queries::item_change_has_mod_effect_active(e, crate::word_as(word_0), crate::word_as(word_1), crate::word_as(word_2)); words word_0, word_1, word_2) }
             });
         }
         if biped != 0 {

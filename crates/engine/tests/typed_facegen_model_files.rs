@@ -787,6 +787,7 @@ fn facegen_model_files_precache_geometry() {
 #[test]
 fn facegen_model_files_clear_body_textures() {
     Diff::new(entry!(0x0065_70e0, model_files::clear_body_textures(u32)))
+        .goes_by_address(&[0x0061_48f0])
         .goes_by_address(BATCH_NATIVES)
         .family(&leaf::LEAVES)
         .inputs(&[Input::Of(&[0x0700_0100, 0x0700_0200])])

@@ -336,7 +336,7 @@ pub fn tes_spell_list_copy_component(e: &mut Engine, this: Ptr, other: u32) {
     if source == 0 {
         return;
     }
-    tes_spell_list_free_spell_list(e, this);
+    e.inline_helper().call(0x0048_d0f0, &args![this]);
     let from = e.call(SPELL_LIST, &args![source]).u32();
     let to = e.call(SPELL_LIST, &args![this]).u32();
     copy_items(e, from, to);

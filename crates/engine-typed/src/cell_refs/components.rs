@@ -4474,7 +4474,14 @@ pub fn tesobjectrefr_query_get_extra_list(e: &mut Engine, this: Ptr) -> u32 {
         crate::cell_refs::script::has_container(e, crate::word_as(this))
     ) != 0
     {
-        let owner = e.call(0x004b_f220, &args![this]).u32();
+        let owner = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_f220,
+            crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                e,
+                crate::word_as(this)
+            )
+        );
         let block = engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0048_39c0,

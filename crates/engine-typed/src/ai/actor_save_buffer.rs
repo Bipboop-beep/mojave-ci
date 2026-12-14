@@ -549,7 +549,14 @@ pub fn load_game_buffer(e: &mut Engine, this: Ptr, buffer: u32) {
 /// [`load_game_buffer`]'s check of the equipment against the inventory's worn items.
 fn check_equipment(e: &mut Engine, this: Ptr) {
     let equipment = e.vcall(this.addr(), 0x1e8, &args![]).u32();
-    let changes = e.call(0x004b_f220, &args![this]).u32();
+    let changes = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_f220,
+        crate::forms::component_queries::inventory_changes_get_inventory_changes(
+            e,
+            crate::word_as(this)
+        )
+    );
     if equipment != 0 && changes != 0 {
         for index in 0..0x13u32 {
             let mut item = typed_call!(

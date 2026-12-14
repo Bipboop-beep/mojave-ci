@@ -645,7 +645,7 @@ fn component_copy_float(e: &mut Engine, source: u32, destination: u32) {
     e.mem.set_u32(destination, bits);
 }
 
-fn component_cast_caravan_card(e: &mut Engine, other: Ptr) -> u32 {
+pub(super) fn component_cast_caravan_card(e: &mut Engine, other: Ptr) -> u32 {
     const TYPE_FORM: u32 = 0x0118_3028;
     const TYPE_CARAVAN_CARD: u32 = 0x0118_c5c4;
     engine_core::typed_call!(
@@ -3229,7 +3229,11 @@ pub fn tes_flora_init_item(e: &mut Engine, this: Ptr) {
     if engine_core::typed_call!(crate::dispatch::FAMILY, 0x0040_13e0, crate::dispatch::form_words::flag_8(e, crate::word_as(this)); registers this).u8() != 0 {
         return;
     }
-    e.call(0x0051_0770, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0051_0770,
+        crate::forms::component_queries::tes_object_acti_init_item(e, crate::word_as(this))
+    );
     let form = component_component(this.addr(), 0);
     engine_core::typed_call!(
         crate::forms::FAMILY,

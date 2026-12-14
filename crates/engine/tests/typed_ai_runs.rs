@@ -296,6 +296,7 @@ const CHILD_VARIANTS: [u32; 16] = [
 #[test]
 fn child_test_reads_the_flag_the_part_names_and_the_height() {
     Diff::new(entry!(0x008d_40e0, run_008d40e0::is_child(Ptr, u8) -> bool))
+        .goes_by_address(&[0x004b_75a0, 0x0061_3a20])
         .family(&AI)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0041_81e0, 0x0056_7400, 0x005f_0cc0])

@@ -118,7 +118,11 @@ pub fn bgsdestructibleobjectform_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0047_5220, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_5220,
+        crate::forms::component_queries::destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -434,7 +438,11 @@ pub fn bgs_constructible_object_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x004f_94b0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004f_94b0,
+        crate::forms::component_queries::bgs_constructible_object_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -490,7 +498,11 @@ pub fn bgsprojectile_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags
 
 // Typed from 004fe2e0
 pub fn scalar_deleting_destructor_24(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x004f_e310, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004f_e310,
+        crate::forms::component_queries::destruct_2(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -642,7 +654,11 @@ pub fn scalar_deleting_destructor_36(e: &mut Engine, this: Ptr, flags: u32) -> P
 
 // Typed from 0050c840
 pub fn scalar_deleting_destructor_37(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0050_c870, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_c870,
+        crate::forms::component_queries::component_destructors_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -668,25 +684,41 @@ pub fn scalar_deleting_destructor_39(e: &mut Engine, this: Ptr, flags: u32) -> P
 
 // Typed from 00511f30
 pub fn scalar_deleting_destructor_40(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0051_1f60, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0051_1f60,
+        crate::forms::component_queries::tes_object_arma_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 00512ba0
 pub fn scalar_deleting_destructor_41(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0051_2bd0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0051_2bd0,
+        crate::forms::component_queries::component_destructors_destruct_2(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 005146a0
 pub fn scalar_deleting_destructor_42(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0051_46d0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0051_46d0,
+        crate::forms::component_queries::component_destructors_destruct_3(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 00515580
 pub fn run_scalar_deleting_destructor_4(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0051_55b0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0051_55b0,
+        crate::forms::component_queries::destructor_vtables_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -740,19 +772,37 @@ pub fn ni_t_map_base_ni_t_pointer_allocator_unsigned_int_int_bool_scalar_deletin
 
 // Typed from 00519e40
 pub fn scalar_deleting_destructor_44(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0051_9e70, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0051_9e70,
+        crate::forms::component_queries::destructor_vtables_00519_e70_destruct(
+            e,
+            crate::word_as(this)
+        )
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 0051a810
 pub fn scalar_deleting_destructor_45(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0051_a840, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0051_a840,
+        crate::forms::component_queries::destructor_vtables_0051_a840_destruct(
+            e,
+            crate::word_as(this)
+        )
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
 // Typed from 0051b1d0
 pub fn scalar_deleting_destructor_46(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0051_b200, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0051_b200,
+        crate::forms::component_queries::destruct_3(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 
@@ -1154,7 +1204,11 @@ pub fn scalar_deleting_destructor_57(e: &mut Engine, this: Ptr, flags: u32) -> P
 
 // Typed from 005f78b0
 pub fn tescreature_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x005f_77b0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005f_77b0,
+        crate::forms::component_queries::tes_actor_base_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 

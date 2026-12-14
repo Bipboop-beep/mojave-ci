@@ -557,7 +557,14 @@ pub fn bgs_destructible_object_form_is_destructible(e: &mut Engine, form: Ptr) -
     if component.is_null() {
         return false;
     }
-    e.call(0x0047_5a00, &args![component]).bool()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_5a00,
+        crate::forms::component_queries::bgs_destructible_object_form_has_valid_stages(
+            e,
+            crate::word_as(component)
+        )
+    )
 }
 
 // Typed from 00476ab0
@@ -1458,7 +1465,14 @@ pub fn construct_2(e: &mut Engine, this: Ptr, day: u32, month: u32, third: u32) 
 
 // Typed from 004b13c0
 pub fn get_z_angle_from_vector(e: &mut Engine, vector: Ptr) -> f32 {
-    let angle = e.call(0x004b_1550, &args![vector]).f32();
+    let angle = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_1550,
+        crate::forms::component_queries::get_unclamped_z_angle_from_vector(
+            e,
+            crate::word_as(vector)
+        )
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x004b_1480,
@@ -1717,7 +1731,18 @@ pub fn item_change_get_full_name(e: &mut Engine, this: Ptr) -> u32 {
 
 // Typed from 004c0bf0
 pub fn inventorychanges_test_in_order(e: &mut Engine, this: Ptr) -> bool {
-    e.call(0x004c_0c30, &args![this]).bool() && (!e.call(0x004c_0c60, &args![this]).bool())
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004c_0c30,
+        crate::forms::component_queries::inventorychanges_get_weapon_type(e, crate::word_as(this))
+    ) && (!engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004c_0c60,
+        crate::forms::component_queries::inventorychanges_get_weapon_type_2(
+            e,
+            crate::word_as(this)
+        )
+    ))
 }
 
 // Typed from 004d4de0

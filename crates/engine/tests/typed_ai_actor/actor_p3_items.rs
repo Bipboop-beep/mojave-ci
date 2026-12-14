@@ -13,6 +13,7 @@ fn actor_p3_gold_and_items() {
         0x0089_1d70,
         actor_p3::actor_get_gold_amount(Ptr<Actor>) -> u32
     ))
+    .goes_by_address(&[0x004c_b4b0])
     .in_world(0x0089_1d70, &[Arg::This])
     .control_words(&[MAIN_THREAD])
     .run()
@@ -21,6 +22,7 @@ fn actor_p3_gold_and_items() {
         0x0089_1db0,
         actor_p3::actor_has_objects(Ptr<Actor>, u32, u32, u32, u32, u32) -> bool
     ))
+    .goes_by_address(&[0x004c_b4b0])
     .in_world(
         0x0089_1db0,
         &[
@@ -39,6 +41,7 @@ fn actor_p3_gold_and_items() {
         0x0089_1e00,
         actor_p3::fn_00891e00(Ptr<Actor>, Ptr, u32, u8)
     ))
+    .goes_by_address(&[0x004c_b4b0])
     .in_world(0x0089_1e00, &[Arg::This, Arg::Ptr, Arg::Word, Arg::Byte])
     .goes_by_address(&[0x00c6_a270])
     .run()
@@ -47,6 +50,7 @@ fn actor_p3_gold_and_items() {
         0x0089_2460,
         actor_p3::actor_remove_picked_up_object_from_world(Ptr, u8)
     ))
+    .goes_by_address(&[0x004c_b4b0])
     .in_world(0x0089_2460, &[Arg::Ptr, Arg::Byte])
     .control_words(&[MAIN_THREAD])
     .goes_by_address(&[0x00c6_a270])
@@ -56,6 +60,7 @@ fn actor_p3_gold_and_items() {
         0x0089_24e0,
         actor_p3::actor_pay_gold_to_actor(Ptr<Actor>, u32, u32)
     ))
+    .goes_by_address(&[0x004c_b4b0])
     .in_world(0x0089_24e0, &[Arg::This, Arg::Word, Arg::Word])
     .control_words(&[MAIN_THREAD])
     .run()
@@ -64,6 +69,7 @@ fn actor_p3_gold_and_items() {
         0x0089_2520,
         actor_p3::fn_00892520(Ptr<Actor>, Ptr, Ptr, u32)
     ))
+    .goes_by_address(&[0x004c_b4b0])
     .in_world(0x0089_2520, &[Arg::This, Arg::Ptr, Arg::Ptr, Arg::Word])
     .run()
     .assert_same();
@@ -71,6 +77,7 @@ fn actor_p3_gold_and_items() {
         0x0089_29a0,
         actor_p3::fn_008929a0(Ptr<Actor>, Ptr, Ptr, u32, u32, u32) -> Ptr
     ))
+    .goes_by_address(&[0x004c_b4b0])
     .in_world(
         0x0089_29a0,
         &[
@@ -89,6 +96,7 @@ fn actor_p3_gold_and_items() {
         0x0089_2e90,
         actor_p3::fn_00892e90(Ptr<Actor>, Ptr, u32, Ptr, u32, u32) -> bool
     ))
+    .goes_by_address(&[0x004c_b4b0])
     .in_world(
         0x0089_2e90,
         &[

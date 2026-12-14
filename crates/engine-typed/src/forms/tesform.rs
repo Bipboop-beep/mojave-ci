@@ -532,7 +532,15 @@ pub fn destroy_registries(e: &mut Engine) {
     ] {
         let object = e.mem.u32(global);
         if object != 0 {
-            e.call(clear, &args![object]);
+            if clear == FORM_LIST_CLEAR {
+                typed_call!(
+                    FAMILY,
+                    0x0086_3db0,
+                    super::component_queries::tessaveloadgame_release(e, Ptr::new(object))
+                );
+            } else {
+                e.call(clear, &args![object]);
+            }
             let object = e.mem.u32(global);
             if object != 0 {
                 e.vcall(object, 0, &args![1u32]);

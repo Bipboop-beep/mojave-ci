@@ -2355,6 +2355,7 @@ fn idle_renderer_check() {
 fn idle_init_tes() {
     for setting in [0u32, 5] {
         Diff::new(entry!(0x0086cf20, unit::main_init_tes(Ptr, u32)))
+            .goes_by_address(&[0x005f_5880])
             .goes_by_address(&[
                 0x0040_3df0,
                 0x0040_4eb0,

@@ -152,7 +152,6 @@ const SLOT_DELETE: u32 = 0;
 const CREATED_IDS: u32 = 0xff00_0000;
 /// The exe's 0.0 the acquire radius is compared with.
 const ZERO: f64 = 0.0;
-const LOCATION_INIT_ITEM: u32 = 0x0067_f760;
 const SLOT_DATA_INIT_ITEM: u32 = 0x10;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TYPE_TES_FORM: u32 = 0x0118_3028;
@@ -1241,7 +1240,15 @@ pub fn init_item(e: &mut Engine, this: u32) {
     for get_location in [primary_location, read_second_location] {
         if get_location(e, this) != 0 {
             let location = get_location(e, this);
-            e.call(LOCATION_INIT_ITEM, &args![location, this]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0067_f760,
+                crate::forms::component_queries::package_location_init_item(
+                    e,
+                    crate::word_as(location),
+                    crate::word_as(this)
+                )
+            );
         }
     }
     if read_target(e, this) != 0 {

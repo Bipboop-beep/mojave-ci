@@ -782,17 +782,11 @@ const SHOW_MESSAGE_BOX: u32 = 0x0070_3e80;
 /// `_snprintf`-like formatter (`00406d00`, cdecl, variadic) and copier (`00406d30`,
 /// cdecl, three words).
 const FORMAT_TEXT: u32 = 0x0040_6d00;
-/// `InventoryChanges::GetInventoryChanges` (`004bf220`, cdecl),
-/// `InventoryChanges::GetItemGroup` (`004d4b00`, `RET 8`).
-const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 const GET_ITEM_GROUP: u32 = 0x004d_4b00;
-const ITEM_CHANGE_CONSTRUCT: u32 = 0x004b_c550;
 /// `005ae3d0` (`thiscall`, `RET 4`): adds the word at the given address to a list.
 const LOCAL_LIST_ADD: u32 = 0x005a_e3d0;
 /// `007d6e90` (`thiscall`): the list's highlighted tile.
 const LIST_HIGHLIGHTED: u32 = 0x007d_6e90;
-/// `ItemChange::GetIconOne` (`004be200`, `thiscall`, `RET 8`) on the clicked item.
-const ITEM_DESCRIPTION: u32 = 0x004b_e200;
 /// `TESBipedModelForm::GetFormAsBipedModel` (`00480db0`, cdecl) and `GetPlayable`
 /// (`00480d90`).
 const AS_BIPED_MODEL: u32 = 0x0048_0db0;
@@ -828,9 +822,6 @@ const SECURITY_COOKIE: u32 = 0x011c_16bc;
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
 /// `TESDataHandler::RemoveItemBarterContainer` (`0046f640`, `RET 0xc`).
 const REMOVE_ITEM_BARTER_CONTAINER: u32 = 0x0046_f640;
-/// `InventoryChanges::RemoveGold` (`004cb4b0`, `RET 0xc`) and
-/// `InventoryChanges::GetObjectCount` (`004c8f30`, `RET 4`).
-const INVENTORY_REMOVE_GOLD: u32 = 0x004c_b4b0;
 /// `"ITMBottlecapsUp"` (`0107087c`) and `"ITMBottlecapsDown"` (`01070868`).
 const CAPS_UP_SOUND: u32 = 0x0107_087c;
 const CAPS_DOWN_SOUND: u32 = 0x0107_0868;
@@ -1698,8 +1689,17 @@ fn readd_transaction_items(
                 let count = item_count(e, item);
                 let item = node_item(e, node);
                 let object = item_object(e, item);
-                e.call(ITEM_CHANGE_CONSTRUCT, &args![block, object, count])
-                    .u32()
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x004b_c550,
+                    crate::forms::component_queries::item_change_item_change(
+                        e,
+                        crate::word_as(block),
+                        crate::word_as(object),
+                        crate::word_as(count)
+                    )
+                )
+                .addr()
             } else {
                 0
             };
@@ -1769,7 +1769,14 @@ pub fn fn_0072dc30(e: &mut Engine, this: Ptr<BarterMenu>, form: u32) {
             let group = group.addr();
             super::menu_manager::empty_list(e, group);
             let player = e.global::<u32>(PLAYER);
-            let inventory = e.call(GET_INVENTORY_CHANGES, &args![player]).u32();
+            let inventory = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_f220,
+                crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                    e,
+                    crate::word_as(player)
+                )
+            );
             let handler = e.global::<u32>(DATA_HANDLER);
             let container = typed_call!(
                 crate::interface::FAMILY,
@@ -2008,7 +2015,17 @@ pub fn barter_menu_do_enter(e: &mut Engine, this: Ptr<BarterMenu>, id: i32, tile
                 )
             );
             let item = e.global::<u32>(BARTER_CURRENT_ITEM);
-            let text = e.call(ITEM_DESCRIPTION, &args![item, 0u32, 1u32]).u32();
+            let text = typed_call!(
+                crate::forms::FAMILY,
+                0x004b_e200,
+                crate::forms::component_queries::item_change_get_icon_one(
+                    e,
+                    crate::word_as(item),
+                    0u32
+                );
+                words item, 0u32;
+                unused 1u32
+            );
             let description = barter_tile(e, this, 0x14);
             set_string(e, description, 0xfcc, text);
             let description = barter_tile(e, this, 0x14);
@@ -3130,8 +3147,17 @@ pub fn barter_menu_add_transact_item(e: &mut Engine, this: Ptr<BarterMenu>, coun
         let change = if block != 0 {
             let item = e.global::<u32>(BARTER_CURRENT_ITEM);
             let object = item_object(e, item);
-            e.call(ITEM_CHANGE_CONSTRUCT, &args![block, object, count])
-                .u32()
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_c550,
+                crate::forms::component_queries::item_change_item_change(
+                    e,
+                    crate::word_as(block),
+                    crate::word_as(object),
+                    crate::word_as(count)
+                )
+            )
+            .addr()
         } else {
             0
         };
@@ -3397,8 +3423,24 @@ fn complete_transaction_body(e: &mut Engine, this: Ptr<BarterMenu>, base: u32) {
                 0x0048_39c0,
                 crate::forms::tesform::form_by_id(e, 0xfu32)
             );
-            e.call(ITEM_CHANGE_CONSTRUCT, &args![change, caps, 0u32]);
-            let inventory = e.call(GET_INVENTORY_CHANGES, &args![buyer]).u32();
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_c550,
+                crate::forms::component_queries::item_change_item_change(
+                    e,
+                    crate::word_as(change),
+                    crate::word_as(caps),
+                    crate::word_as(0u32)
+                )
+            );
+            let inventory = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_f220,
+                crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                    e,
+                    crate::word_as(buyer)
+                )
+            );
             if inventory != 0 {
                 let vendor = e.get(this, BarterMenu::pVendorRef);
                 let vendor_caps = e.get(this, BarterMenu::iVendorCaps);
@@ -3424,12 +3466,26 @@ fn complete_transaction_body(e: &mut Engine, this: Ptr<BarterMenu>, base: u32) {
         });
     } else if amount < zero {
         let player = e.global::<u32>(PLAYER);
-        let inventory = e.call(GET_INVENTORY_CHANGES, &args![player]).u32();
+        let inventory = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_f220,
+            crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                e,
+                crate::word_as(player)
+            )
+        );
         if inventory != 0 {
             let player = e.global::<u32>(PLAYER);
-            e.call(
-                INVENTORY_REMOVE_GOLD,
-                &args![inventory, player, whole.wrapping_neg(), buyer],
+            typed_call!(
+                crate::forms::FAMILY,
+                0x004c_b4b0,
+                crate::forms::component_queries::inventory_changes_remove_gold(
+                    e,
+                    crate::word_as(inventory),
+                    crate::word_as(player),
+                    crate::word_as(whole.wrapping_neg()),
+                    crate::word_as(buyer)
+                )
             );
         }
         play_transaction_sound(e, CAPS_DOWN_SOUND);
@@ -3449,7 +3505,14 @@ fn complete_transaction_body(e: &mut Engine, this: Ptr<BarterMenu>, base: u32) {
     if weapon != 0 {
         let object = item_object(e, weapon);
         let player = e.global::<u32>(PLAYER);
-        let inventory = e.call(GET_INVENTORY_CHANGES, &args![player]).u32();
+        let inventory = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_f220,
+            crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                e,
+                crate::word_as(player)
+            )
+        );
         if engine_core::abi::RetVal::into_ret(typed_call!(
             crate::dispatch::FAMILY,
             0x004c_8f30,

@@ -3459,7 +3459,9 @@ pub fn fn_00858730(e: &mut Engine, this: Ptr<TESSaveLoadGame>, form: Ptr) -> boo
     let queued = e.get(this, TESSaveLoadGame::m_iQueuedRemoveChanges);
     if queued != 0 {
         let changes = e.get(this, TESSaveLoadGame::m_pChanges);
-        fn_00855150(e, changes, form, queued);
+        e.inline_helper()
+            .call(0x0085_5150, &args![changes, form, queued])
+            .bool();
         e.set(this, TESSaveLoadGame::m_iQueuedRemoveChanges, 0);
     }
     e.call(SECTION_LEAVE, &args![LOAD_SECTION]);
@@ -3929,7 +3931,10 @@ pub fn fn_00859690(e: &mut Engine, this: Ptr<TESSaveLoadGame>, cell: Ptr) -> boo
     if !game_unavailable(e, this) {
         return false;
     }
-    let mut result = fn_00858730(e, this, cell);
+    let mut result = e
+        .inline_helper()
+        .call(0x0085_8730, &args![this, cell])
+        .bool();
     let out = e.mem.alloc(4);
     if e.call(CELL_IS_INTERIOR, &args![cell]).bool() {
         let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, cell));

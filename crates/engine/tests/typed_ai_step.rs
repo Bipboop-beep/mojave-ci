@@ -942,6 +942,7 @@ fn block(e: &mut Engine, seed: u32) -> u32 {
 #[test]
 fn step_pending_actions() {
     Diff::new(entry!(0x008b_a600, actor_step::pending_actions(Ptr<_>)))
+        .goes_by_address(&[0x004b_f220, 0x004c_0c30])
         .common()
         .goes_by_address(&[0x0044_6390, 0x005f_f160])
         .inputs(&[Input::Of(&SEEDS), Input::Flag])
@@ -992,6 +993,7 @@ fn step_update_3d_model() {
         0x008f_69e0,
         actor_step::update_3d_model(Ptr<_>, Ptr<_>)
     ))
+    .goes_by_address(&[0x0060_7420])
     .common()
     .goes_by_address(&[0x005d_43c0, 0x005d_9f90])
     .goes_by_address(&[0x005b_9b00, 0x005d_d560, 0x0060_7370])

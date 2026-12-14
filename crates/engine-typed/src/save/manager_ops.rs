@@ -1072,7 +1072,11 @@ pub fn fn_00850c20(e: &mut Engine, _unused_this: Ptr) {
 
 // Typed from 00850d60
 pub fn fn_00850d60(e: &mut Engine, _unused_this: Ptr) {
-    e.call(0x005f_5880, &args![]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005f_5880,
+        crate::forms::component_queries::initialize_globals(e)
+    );
     let main = e.global::<u32>(MAIN);
     typed_call!(
         crate::main_unit::FAMILY,

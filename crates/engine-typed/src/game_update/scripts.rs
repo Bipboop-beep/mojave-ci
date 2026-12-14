@@ -54,8 +54,6 @@ const SLOT_MARK_CHANGED: u32 = 0x4c;
 /// What the locals' changed mark and the activating changed mark are told.
 const LOCALS_CHANGED_FLAG: u32 = 0x8000_0000;
 const ACTIVATING_CHANGED_FLAG: u32 = 0x0400_0000;
-/// The inventory changes (`cdecl(reference)`, made when there are none: by address).
-const INVENTORY_CHANGES: u32 = 0x004b_f220;
 /// The frame timer whose float at +0xc is the frame time (`0084d030`, the scripts family's).
 const FRAME_TIMER: u32 = 0x011f_6394;
 /// `TESObjectREFR::Activate` (`thiscall(reference, activator, item, count, flag)`).
@@ -239,7 +237,14 @@ pub fn reference_run_script(e: &mut Engine, this: u32) -> bool {
             cell_refs::script::has_container(e, this)
         ) != 0
     {
-        let changes = e.call(INVENTORY_CHANGES, &args![this]).u32();
+        let changes = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_f220,
+            crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                e,
+                crate::word_as(this)
+            )
+        );
         if changes != 0 && typed_call!(FAMILY, 0x004d_2480, inventory_run_scripts(e, changes, this))
         {
             ran = true;

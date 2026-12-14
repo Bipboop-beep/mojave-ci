@@ -758,6 +758,7 @@ fn actor_p2_equip_queues_or_equips_at_once() {
         0x0088_c650,
         actor_p2_equip::queue_equip_object(Ptr, Ptr, i32, Ptr, u8, u8, u8)
     ))
+    .goes_by_address(&[0x004b_f220])
     .queued(&QUEUE_EQUIP)
     .run()
     .assert_same();
@@ -765,6 +766,7 @@ fn actor_p2_equip_queues_or_equips_at_once() {
         0x0088_c790,
         actor_p2_equip::queue_un_equip_object(Ptr, Ptr, i32, Ptr, u8, u8, u8)
     ))
+    .goes_by_address(&[0x004b_f220])
     .queued(&QUEUE_UN_EQUIP)
     .run()
     .assert_same();
@@ -814,6 +816,7 @@ fn actor_p2_equip_equips_each_form_type() {
         0x0088_c830,
         actor_p2_equip::equip_object(Ptr, Ptr, i32, Ptr, u8, u8, u8)
     ))
+    .goes_by_address(&[0x004b_c550, 0x004b_f220])
     .on_world(&EQUIP, true, equip_words)
     .goes_by_address(&[0x0051_5040])
     .run()
@@ -862,6 +865,7 @@ fn actor_p2_equip_takes_items_off_and_adds_worn_ones() {
         0x0088_d7d0,
         actor_p2_equip::un_equip_object(Ptr, Ptr, i32, Ptr, u8, u8, u8) -> u8
     ))
+    .goes_by_address(&[0x004b_f220])
     .on_world(&UN_EQUIP, false, equip_words)
     .run()
     .assert_same();
@@ -869,6 +873,7 @@ fn actor_p2_equip_takes_items_off_and_adds_worn_ones() {
         0x0088_e110,
         actor_p2_equip::remove_item(Ptr, Ptr, i32, Ptr, u8, u8) -> u8
     ))
+    .goes_by_address(&[0x004b_f220])
     .on_world(&REMOVE, false, |w, _| {
         vec![w.actor, w.item, 2, w.list, 1, 1]
     })
@@ -878,6 +883,7 @@ fn actor_p2_equip_takes_items_off_and_adds_worn_ones() {
         0x0088_db20,
         actor_p2_equip::add_worn_item(Ptr, Ptr, i32, Ptr, u8) -> u8
     ))
+    .goes_by_address(&[0x004b_f220])
     .on_world(&ADD_WORN, false, |w, _| vec![w.actor, w.item, 1, w.list, 1])
     .goes_by_address(&[0x004b_d880])
     .run()

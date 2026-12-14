@@ -83,7 +83,6 @@ const EDITOR_FORM: u32 = 0x170;
 const WORLD_SPACE_TYPE: u32 = 0x41;
 const CELL_TYPE: u32 = 0x39;
 const NPC_TYPE: u32 = 0x2a;
-const VALUE_RECORD: u32 = 0x0066_e920;
 /// The value's floor (`00404040`, `cdecl(float)`, `ST0`).
 const FLOOR: u32 = 0x0040_4040;
 
@@ -1178,7 +1177,14 @@ pub fn change_value_490(e: &mut Engine, this: Ptr, index: u32, amount: f32) {
         if below_zero(e, amount) {
             amount = 0;
         } else {
-            let record = e.call(VALUE_RECORD, &args![index]).u32();
+            let record = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0066_e920,
+                crate::forms::component_queries::actor_value_info_by_index(
+                    e,
+                    crate::word_as(index)
+                )
+            );
             if record != 0 {
                 let maximum = f64::from(e.mem.i32(record.wrapping_add(0x98)));
                 // `FCOMPP` of the amount with the maximum, `TEST AH, 1`: ordered and not below.

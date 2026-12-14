@@ -369,8 +369,6 @@ pub fn fn_00700650(e: &mut Engine, _unused_this: Ptr) {
 
 /// The object at `011dea3c` whose inventory `00701520` walks.
 const PLAYER_CHARACTER: u32 = 0x011d_ea3c;
-/// `InventoryChanges::GetInventoryChanges` (`004bf220`, cdecl, one word).
-const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 /// `004bf4b0` (`thiscall` on the inventory: the hot key): a new copy of the item change with
 /// that hot key, or 0.
 const ITEM_WITH_HOT_KEY: u32 = 0x004b_f4b0;
@@ -393,7 +391,14 @@ pub fn fn_00701500(e: &mut Engine, this: Ptr) {
 // Typed from 00701520
 pub fn fn_00701520(e: &mut Engine, _unused_this: Ptr) {
     let owner = e.mem.u32(PLAYER_CHARACTER);
-    let inventory = e.call(GET_INVENTORY_CHANGES, &args![owner]).u32();
+    let inventory = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_f220,
+        crate::forms::component_queries::inventory_changes_get_inventory_changes(
+            e,
+            crate::word_as(owner)
+        )
+    );
     for hot_key in 0..8u32 {
         let item = e.call(ITEM_WITH_HOT_KEY, &args![inventory, hot_key]).u32();
         if item != 0 && e.mem.u32(item.wrapping_add(8)) != 0 {

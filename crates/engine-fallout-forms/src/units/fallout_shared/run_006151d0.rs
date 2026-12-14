@@ -122,7 +122,7 @@ fn body_texture_with_path(e: &mut Engine, this: Ptr, sex: i32, index: i32) -> Op
 /// back to the other sex's; 0 when neither has one or the arguments are
 /// out of range. `__thiscall`, `RET 8`. The engine map gives it no name.
 pub fn fn_006151f0(e: &mut Engine, this: Ptr, sex: i32, part: i32) -> u32 {
-    let index = fn_00615300(e, part);
+    let index = e.inline_helper().call(0x0061_5300, &args![part]).i32();
     if !(0..2).contains(&sex) || !(0..3).contains(&index) {
         return 0;
     }

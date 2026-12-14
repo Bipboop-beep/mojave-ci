@@ -373,6 +373,7 @@ fn script_get_armor_rating_upper_condition_function_is_the_translation() {
             Ptr<_>,
         ) -> bool
     ))
+    .goes_by_address(&[0x004b_f220])
     .common()
     .goes_by_address(&[0x0040_1170])
     .goes_by_address(&[0x0044_59e0])

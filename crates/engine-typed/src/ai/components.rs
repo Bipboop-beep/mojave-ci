@@ -1229,7 +1229,13 @@ pub fn middle_high_process_should_disable_char_controller(
             0x007a_f430,
             engine_core::typed::leaf::word_at_20(e, reference)
         );
-        sit = (e.call(0x0050_9510, &args![form]).u32().to_le_bytes()[0]) != 0;
+        sit = (u32::from(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0050_9510,
+            crate::forms::component_queries::tes_furniture_is_sit_marker(e, crate::word_as(form))
+        ))
+        .to_le_bytes()[0])
+            != 0;
     }
     let mut sleep = false;
     if reference != 0 {

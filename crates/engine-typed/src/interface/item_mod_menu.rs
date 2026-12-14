@@ -51,13 +51,9 @@ const PRINT_MESSAGE: u32 = 0x005b_5e40;
 const TILE_GET_MAXIMUM_DEPTH: u32 = 0x00a0_1530;
 const MENU_PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
 const TILE_IS_VISIBLE: u32 = 0x00a0_40a0;
-const ITEM_GET_HEALTH: u32 = 0x004b_cdb0;
 const ITEM_GET_MOD_SLOTS: u32 = 0x004b_d820;
-const ITEM_GET_ICON_ONE: u32 = 0x004b_e200;
-const ITEM_CHANGE_CONSTRUCTOR: u32 = 0x004b_c550;
 const WEAPON_MOD: u32 = 0x004b_d570;
 const LIST_ADD_ITEM: u32 = 0x0071_a320;
-const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 const GET_ITEM_MOD_GROUP: u32 = 0x004d_4ca0;
 const LIST_ADD_OBJECT: u32 = 0x005a_e3d0;
 const MOVE_KNOB: u32 = 0x007f_8610;
@@ -333,7 +329,15 @@ pub fn item_mod_menu_init_func(e: &mut Engine, tile: u32, item: u32) {
     if tile == 0 || item == 0 {
         return;
     }
-    let health = e.call(ITEM_GET_HEALTH, &args![item, 1u32]).f64();
+    let health = f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_cdb0,
+        crate::forms::component_queries::item_change_get_item_health(
+            e,
+            crate::word_as(item),
+            crate::word_as(1u32)
+        )
+    ));
     let _ = x87_store32(health);
     set_int(e, tile, 0xfaa, 0xf);
     let row = f64::from(get_float(e, tile, 0xfac));
@@ -385,7 +389,14 @@ pub fn fn_00783810(e: &mut Engine, a: u32, b: u32) -> i32 {
 pub fn item_mod_menu_item_mod_item(e: &mut Engine, _this: Ptr, item: u32) -> bool {
     let object = word_at_8(e, mod_item(e));
     let player = e.global::<u32>(PLAYER);
-    let changes = e.call(GET_INVENTORY_CHANGES, &args![player]).u32();
+    let changes = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_f220,
+        crate::forms::component_queries::inventory_changes_get_inventory_changes(
+            e,
+            crate::word_as(player)
+        )
+    );
     let entry = e
         .call(GET_OBJECT_IN_LIST, &args![changes, object, 1u32, 0u32])
         .u32();
@@ -644,7 +655,15 @@ pub fn item_mod_menu_do_enter(e: &mut Engine, this: Ptr, id: i32, _unused_2: u32
         .u32();
     let description = e.mem.u32(base + 0x5c);
     set_string(e, description, 0xfc4, text);
-    let icon = e.call(ITEM_GET_ICON_ONE, &args![item, 0u32]).u32();
+    let icon = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_e200,
+        crate::forms::component_queries::item_change_get_icon_one(
+            e,
+            crate::word_as(item),
+            crate::word_as(0u32)
+        )
+    );
     let image = e.mem.u32(me(e).wrapping_add(0x34));
     set_string(e, image, 0xfcc, icon);
     let value = x87_quiet_bits(e.global::<u32>(DESCRIPTION_FLOAT));
@@ -727,8 +746,17 @@ fn new_item_change(e: &mut Engine, object: impl FnOnce(&mut Engine) -> u32) -> u
         return 0;
     }
     let object = object(e);
-    e.call(ITEM_CHANGE_CONSTRUCTOR, &args![block, object, 1u32])
-        .u32()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_c550,
+        crate::forms::component_queries::item_change_item_change(
+            e,
+            crate::word_as(block),
+            crate::word_as(object),
+            crate::word_as(1u32)
+        )
+    )
+    .addr()
 }
 
 // Typed from 007840f0
@@ -754,7 +782,14 @@ pub fn item_mod_menu_update(e: &mut Engine) {
     e.with_stack(8, |e, group| {
         super::menu_manager::empty_list(e, group.addr());
         let player = e.global::<u32>(PLAYER);
-        let changes = e.call(GET_INVENTORY_CHANGES, &args![player]).u32();
+        let changes = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_f220,
+            crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                e,
+                crate::word_as(player)
+            )
+        );
         let object = word_at_8(e, mod_item(e));
         e.call(GET_ITEM_MOD_GROUP, &args![changes, object, group]);
         let mut node = group.addr();
@@ -930,7 +965,15 @@ pub fn item_mod_menu_init_item_mod_menu(e: &mut Engine, item: u32, flag: u8) {
         );
         e.set_global(MODDING_UNEQUIPPED, 1u8);
     }
-    let health = e.call(ITEM_GET_HEALTH, &args![mod_item(e), 1u32]).f64();
+    let health = f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_cdb0,
+        crate::forms::component_queries::item_change_get_item_health(
+            e,
+            crate::word_as(mod_item(e)),
+            crate::word_as(1u32)
+        )
+    ));
     let ratio = x87_store32(x87_div(health, e.global::<f64>(FULL_HEALTH)));
     let bar = e.mem.u32(me(e) + 0x38);
     set_float(e, bar, 0x1004, ratio);
@@ -983,7 +1026,15 @@ pub fn item_mod_menu_init_item_mod_menu(e: &mut Engine, item: u32, flag: u8) {
     }
     if item != 0 {
         e.vcall(me(e) + MOD_LIST, 0x1c, &args![]);
-        let icon = e.call(ITEM_GET_ICON_ONE, &args![mod_item(e), 0u32]).u32();
+        let icon = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_e200,
+            crate::forms::component_queries::item_change_get_icon_one(
+                e,
+                crate::word_as(mod_item(e)),
+                crate::word_as(0u32)
+            )
+        );
         let image = e.mem.u32(me(e) + 0x34);
         set_string(e, image, 0xfcc, icon);
         typed_call!(super::FAMILY, 0x0078_40f0, item_mod_menu_update(e));

@@ -1411,6 +1411,7 @@ fn script_get_item_count_condition_function_is_the_translation() {
         0x0059_d8e0,
         conditions::script_get_item_count_condition_function(Ptr<_>, Ptr<_>, u32, Ptr<_>) -> bool
     ))
+    .goes_by_address(&[0x004b_f220])
     .common()
     .goes_by_address(&[0x00ec_7d40])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Flag])
@@ -1445,6 +1446,7 @@ fn script_get_equipped_condition_function_is_the_translation() {
         0x0059_da90,
         conditions::script_get_equipped_condition_function(Ptr<_>, Ptr<_>, u32, Ptr<_>) -> bool
     ))
+    .goes_by_address(&[0x004b_f220])
     .common()
     .inputs(&[Input::Flag, Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
@@ -1476,6 +1478,7 @@ fn script_get_gold_condition_function_is_the_translation() {
         0x0059_dbe0,
         conditions::script_get_gold_condition_function(Ptr<_>, u32, u32, Ptr<_>) -> bool
     ))
+    .goes_by_address(&[0x004b_f220])
     .common()
     .inputs(&[Input::Flag, Input::Flag, Input::Flag, Input::Flag])
     .setup(|e, case| {
