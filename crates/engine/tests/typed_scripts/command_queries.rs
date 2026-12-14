@@ -5966,6 +5966,7 @@ fn command_reload_weather() {
             1 => prepare_reload_current_weather_reloads_the_weather_only(e, 1),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x0047_34d0])
         .run()
         .assert_same();
 }
@@ -6261,6 +6262,7 @@ fn command_script_reload_current_climate() {
             1 => prepare_reload_current_climate_reloads_the_climate_from_its_file(e, 1),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x0047_34d0])
         .run()
         .assert_same();
 }
@@ -6431,6 +6433,7 @@ fn command_script_modify_face_gen() {
 _=>unreachable!(),
 }
         })
+        .goes_by_address(&[0x0061_41f0])
         .run()
         .assert_same();
 }
@@ -6951,6 +6954,7 @@ fn command_script_set_global_radial_blur() {
         3 => prepare_radial_blur_with_bad_arguments_prints_the_usage_and_fails(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0052_93f0])
     .run()
     .assert_same();
 }
@@ -7171,6 +7175,7 @@ fn command_script_toggle_map_markers_function() {
 4=>prepare_toggle_map_markers_hides_everything_and_echoes(e, 2),
 _=>unreachable!(),
 })
+       .goes_by_address(&[0x0058_82a0])
        .run().assert_same();
 }
 
@@ -7307,6 +7312,7 @@ fn command_add_item() {
             11 => prepare_health_hook(e, INSTALLED | FIXES, false),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x0048_18e0, 0x0048_21a0])
         .run()
         .assert_same();
 }
@@ -7374,6 +7380,7 @@ fn command_script_test_local_map() {
             5 => prepare_test_local_map_covers_a_grid_of_tiles(e, 1),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x0055_6870])
         .run()
         .assert_same();
 }

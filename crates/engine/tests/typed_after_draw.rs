@@ -482,6 +482,7 @@ fn after_draw_ragdoll_step() {
                 let lists = ragdoll_world(e, case.word(0), case.word(1) == 1, case.word(2));
                 vec![lists, case.word(3)]
             })
+            .goes_by_address(&[0x00c8_0930])
             .run()
             .assert_same();
     }

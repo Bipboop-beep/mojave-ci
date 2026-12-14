@@ -3060,6 +3060,7 @@ fn script_commands_p4_flames() {
         c4_set_echo(e, case.word(3) != 0);
         c4_args(e, if case.word(0) != 0 { reference } else { 0 })
     })
+    .goes_by_address(&[0x0057_7e20])
     .run()
     .assert_same();
     Diff::new(entry!(0x005c_ca50, commands::c::script_remove_flames_function(commands::ScriptArgs) -> bool))
@@ -3071,6 +3072,7 @@ fn script_commands_p4_flames() {
             c4_set_echo(e, case.word(3) != 0);
             c4_args(e, if case.word(0) != 0 { reference } else { 0 })
         })
+        .goes_by_address(&[0x0057_8300])
         .run()
         .assert_same();
 }
@@ -3891,6 +3893,7 @@ fn scripts_script_variable_load_reads_slsd() {
         e.register(0x0040_1680, |e, a| e.mem.u32(a[0] + 4).into_ret());
         vec![this, file]
     })
+    .goes_by_address(&[0x0047_2890])
     .run()
     .assert_same();
 }
@@ -4496,6 +4499,7 @@ fn scripts_quest_target_loads_a_qsta_chunk() {
         });
         vec![target, file]
     })
+    .goes_by_address(&[0x0047_2890])
     .run()
     .assert_same();
 }
@@ -4753,6 +4757,7 @@ fn scripts_condition_load_reads_one_ctda_chunk() {
         e.register(0x0047_26b0, |e, a| e.mem.u32(a[0]).into_ret());
         vec![list, file]
     })
+    .goes_by_address(&[0x0047_2890])
     .run()
     .assert_same();
 }
@@ -5124,6 +5129,7 @@ fn scripts_condition_item_loads_a_ctda_chunk() {
         }
         vec![item, file]
     })
+    .goes_by_address(&[0x0047_2890])
     .run()
     .assert_same();
 }
@@ -5355,6 +5361,7 @@ fn scripts_stage_item_load_reads_each_chunk_kind() {
         }
         vec![item, file]
     })
+    .goes_by_address(&[0x0047_2890])
     .run()
     .assert_same();
 }
@@ -5581,6 +5588,7 @@ fn scripts_stage_item_log_entry_walks_the_record() {
         e.set_global(0x011c_b8a0, 0u32);
         vec![item, 0x9000]
     })
+    .goes_by_address(&[0x0047_23a0, 0x0047_2890])
     .run()
     .assert_same();
 }
@@ -5865,6 +5873,7 @@ fn scripts_quest_load_reads_each_chunk_kind() {
         e.register(0x0048_4490, |_, _| Ret::default());
         vec![quest, file]
     })
+    .goes_by_address(&[0x0047_2890])
     .run()
     .assert_same();
 }
@@ -6050,6 +6059,7 @@ fn scripts_quest_stage_constructs() {
         let stage = e.mem.alloc(0xc);
         vec![stage, file]
     })
+    .goes_by_address(&[0x0047_2890])
     .run()
     .assert_same();
 }

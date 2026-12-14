@@ -949,6 +949,7 @@ fn idle_marker_load_reads_every_chunk() {
         e.mem.set_u32(this, 0x00ab_0000);
         vec![this, 0x9000]
     })
+    .goes_by_address(&[0x0047_2890])
     .run()
     .assert_same();
     // A one-byte count over an old array frees it; a zero tag stops.
@@ -973,6 +974,7 @@ fn idle_marker_load_reads_every_chunk() {
         e.mem.set_u32(this + 0x38, 0x4444);
         vec![this, 0x9000]
     })
+    .goes_by_address(&[0x0047_2890])
     .run()
     .assert_same();
 }
@@ -1318,6 +1320,7 @@ fn note_load_reads_the_common_chunks() {
             e.mem.set_u32(this, 0x00ab_0000);
             vec![this, 0x9000]
         })
+        .goes_by_address(&[0x0047_2890])
         .run()
         .assert_same();
     // Another record type: false.
@@ -1354,6 +1357,7 @@ fn note_load_reads_the_typed_chunks() {
             e.mem.set_u32(this, 0x00ab_0000);
             vec![this, 0x9000]
         })
+        .goes_by_address(&[0x0047_2890])
         .run()
         .assert_same();
     // Type 2: a texture chunk goes to the image.
@@ -1375,6 +1379,7 @@ fn note_load_reads_the_typed_chunks() {
             e.mem.set_u32(this, 0x00ab_0000);
             vec![this, 0x9000]
         })
+        .goes_by_address(&[0x0047_2890])
         .run()
         .assert_same();
     // Type 3: SNAM the speaker, TNAM the topic; a zero tag stops.
@@ -1404,6 +1409,7 @@ fn note_load_reads_the_typed_chunks() {
             e.mem.set_u32(this, 0x00ab_0000);
             vec![this, 0x9000]
         })
+        .goes_by_address(&[0x0047_2890])
         .run()
         .assert_same();
     // An empty XNAM reads nothing; a type above 3 ignores SNAM.
@@ -1425,6 +1431,7 @@ fn note_load_reads_the_typed_chunks() {
             e.mem.set_u32(this, 0x00ab_0000);
             vec![this, 0x9000]
         })
+        .goes_by_address(&[0x0047_2890])
         .run()
         .assert_same();
 }
@@ -2096,6 +2103,7 @@ fn voice_type_load_reads_the_chunks() {
         e.mem.set_u32(this, 0x0150_0000);
         vec![this, 0x9000]
     })
+    .goes_by_address(&[0x0047_2890])
     .run()
     .assert_same();
 }

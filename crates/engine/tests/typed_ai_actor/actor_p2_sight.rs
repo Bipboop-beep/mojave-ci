@@ -837,6 +837,7 @@ fn actor_p2_sight_line_of_sight_and_point() {
         vec![a, point, look.eye_level, look.ignore_cone]
     })
     .goes_by_address(&[0x0055_9450, 0x004b_5a80, 0x00c6_6fb0])
+    .goes_by_address(&[0x00c6_6fd0])
     .run()
     .assert_same();
 }

@@ -278,6 +278,7 @@ fn actor_p3_life_state() {
     ))
     .in_world(0x008a_1a70, &[Arg::This])
     .control_words(&[MAIN_THREAD])
+    .goes_by_address(&[0x0057_b520, 0x00c8_03a0, 0x00c8_0ce0])
     .run()
     .assert_same();
     Diff::new(entry!(

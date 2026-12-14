@@ -2116,6 +2116,7 @@ fn global_data_0084c5a0() {
             e.mem.set_u32(0x1000, if kind == 0 { location } else { 0 });
             vec![0x6000]
         })
+        .goes_by_address(&[0x0054_ca90])
         .run()
         .assert_same();
 }

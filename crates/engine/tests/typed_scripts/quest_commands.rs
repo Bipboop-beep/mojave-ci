@@ -7968,6 +7968,7 @@ fn execute_script_swap_texture_on_ref() {
             12 => prepare_swap_texture_on_ref_needs_both_texts_and_a_node(e, 5),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x004b_7240])
         .run()
         .assert_same();
 }
@@ -8443,6 +8444,7 @@ fn execute_script_set_angle_base() {
         6 => prepare_script_set_angle_base_converts_degrees_and_updates_the_node(e, 6),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00c6_bd00])
     .run()
     .assert_same();
 }
@@ -8459,6 +8461,7 @@ fn execute_picked_reference() {
             1 => prepare_picked_reference_answers_the_picked_reference(e, 1),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x005d_f510, 0x005d_f560])
         .run()
         .assert_same();
 }
@@ -8493,6 +8496,7 @@ fn execute_update_extra_data() {
             3 => prepare_update_extra_data_command_needs_a_reference_that_answers_true(e, 1),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x0043_70f0])
         .run()
         .assert_same();
 }
@@ -8656,6 +8660,7 @@ fn execute_script_toggle_cell_node() {
             12 => prepare_toggle_cell_node_rejects_other_indices_and_ignores_the_default(e, 4),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x0054_68f0])
         .run()
         .assert_same();
 }
@@ -8736,6 +8741,7 @@ fn execute_copy_npc_data() {
             5 => prepare_copy_npc_command_needs_both_casts_an_actor_and_an_argument(e, 4),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x0060_3be0])
         .run()
         .assert_same();
 }
@@ -9138,6 +9144,7 @@ fn execute_set_actor_levels() {
             7 => prepare_set_actor_levels_forces_the_players_level(e),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x0060_3be0])
         .run()
         .assert_same();
 }
@@ -9156,6 +9163,7 @@ fn execute_place_picked_form() {
             3 => prepare_place_picked_form_places_the_form_where_the_player_looks(e, 3),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x005d_be60, 0x005d_f510, 0x005d_f560])
         .run()
         .assert_same();
 }
@@ -9252,6 +9260,7 @@ fn execute_place_pick_marker() {
             6 => prepare_place_pick_marker_places_a_marker_at_the_pick(e, 6),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x005d_be60])
         .run()
         .assert_same();
 }

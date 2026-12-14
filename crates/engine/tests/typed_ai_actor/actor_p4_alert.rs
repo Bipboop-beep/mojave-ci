@@ -672,6 +672,7 @@ fn actor_p4_alert_havok_weapon() {
         false,
         |_, w, case| vec![w.actor, case.word(1)],
     )
+    .goes_by_address(&[0x004b_5260])
     .run()
     .assert_same();
 }

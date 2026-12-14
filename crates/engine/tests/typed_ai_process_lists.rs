@@ -1089,6 +1089,7 @@ fn process_lists_ragdoll_pass_and_skip_fade_in() {
         .common()
         .inputs(&[Input::Of(&SEEDS)])
         .setup(|e, case| vec![world(e, case.word(0))])
+        .goes_by_address(&[0x00c7_d630])
         .run()
         .assert_same();
     Diff::new(entry!(

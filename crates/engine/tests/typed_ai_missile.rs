@@ -510,6 +510,7 @@ fn impact_handling() {
         vec![this.addr()]
     })
     .goes_by_address(&[0x004b_5820])
+    .goes_by_address(&[0x004b_5260])
     .run()
     .assert_same();
 }

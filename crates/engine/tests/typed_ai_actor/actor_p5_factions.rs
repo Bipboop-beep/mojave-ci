@@ -360,6 +360,7 @@ fn actor_p5_factions_rank_set_change_and_store() {
         &[Input::Of(&FACTION_PICKS), Input::Of(&[0xfd, 4, 0x80])],
         |w, case| vec![w.a, w.faction(case.word(1)), case.word(2), 1],
     )
+    .goes_by_address(&[0x0043_6f20])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -369,6 +370,7 @@ fn actor_p5_factions_rank_set_change_and_store() {
     .on_world(&[Input::Of(&FACTION_PICKS[3..])], |w, case| {
         vec![w.a, w.faction(case.word(1)), 5]
     })
+    .goes_by_address(&[0x0043_6f80])
     .run()
     .assert_same();
 }

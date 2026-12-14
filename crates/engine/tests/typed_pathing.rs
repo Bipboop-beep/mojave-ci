@@ -22863,6 +22863,7 @@ fn pb_build() {
         vec![this, case.word(0), case.word(1)]
     })
     .goes_by_address(&[0x00b0_0a00])
+    .goes_by_address(&[0x0099_6ae0])
     .run()
     .assert_same();
 }
@@ -29423,6 +29424,7 @@ fn losm_debug_geometry() {
         })
         .goes_by_address(&[0x00aa_13e0])
         .goes_by_address(&[0x0043_9410])
+        .goes_by_address(&[0x004b_6e90])
         .run()
         .assert_same();
     }
@@ -31037,6 +31039,7 @@ fn infos_run() {
         vec![this, case.word(0), case.word(1), case.word(2)]
     })
     .goes_by_address(&[0x00b0_0a00])
+    .goes_by_address(&[0x0099_6ae0])
     .run()
     .assert_same();
 }
@@ -31097,6 +31100,7 @@ fn infos_run_from_locations() {
         ]
     })
     .goes_by_address(&[0x00b0_0a00])
+    .goes_by_address(&[0x0099_6ae0])
     .run()
     .assert_same();
 }
@@ -34292,6 +34296,7 @@ fn pathfind_paths_build_low_path() {
         vec![from, to, path, case.word(3), case.word(4)]
     })
     .goes_by_address(&[0x00b0_0a00])
+    .goes_by_address(&[0x0099_6ae0])
     .run()
     .assert_same();
 }
@@ -36642,6 +36647,7 @@ fn prepare_obstacle() {
             }
             vec![data]
         })
+        .goes_by_address(&[0x004b_3800])
         .run()
         .assert_same();
 }
@@ -38639,6 +38645,7 @@ fn pb26_build_nav_mesh_info_path() {
         vec![this, case.word(0), case.word(1)]
     })
     .goes_by_address(&[0x00b0_0a00])
+    .goes_by_address(&[0x0099_6ae0])
     .run()
     .assert_same();
 }
@@ -38671,6 +38678,7 @@ fn pb26_build_teleport_door_path() {
         vec![this]
     })
     .goes_by_address(&[0x00b0_0a00])
+    .goes_by_address(&[0x0099_6ae0])
     .run()
     .assert_same();
 }
@@ -38758,6 +38766,7 @@ fn pb26_build_nav_mesh_info_path_in_space() {
         vec![this, start, goal, space, door]
     })
     .goes_by_address(&[0x00b0_0a00])
+    .goes_by_address(&[0x0099_6ae0])
     .run()
     .assert_same();
 }
@@ -48972,6 +48981,7 @@ fn util_query_random_point() {
             let r = e.mem.alloc(0xc);
             vec![w.mesh, p, bits(case, 3), r]
         })
+        .goes_by_address(&[0x004b_3800])
         .run()
         .assert_same();
     }
@@ -49021,6 +49031,7 @@ fn util_query_push_from_border() {
             let r = e.mem.alloc(0xc);
             vec![w.mesh, r, p, bits(case, 3)]
         })
+        .goes_by_address(&[0x004b_3800])
         .run()
         .assert_same();
     }
@@ -52700,6 +52711,7 @@ fn oc_fill_cut() {
             // `006ad2f0` (the side field pack) runs for real into the triangle block.
             vec![this]
         })
+        .goes_by_address(&[0x004b_3800])
         .run()
         .assert_same();
     }
@@ -54272,6 +54284,7 @@ fn b28_run_pov_search() {
         })
         .goes_by_address(&[0x00b0_0a00])
         .goes_by_address(&[0x00aa_1070])
+        .goes_by_address(&[0x0099_6840])
         .run()
         .assert_same();
     }
@@ -55617,6 +55630,7 @@ fn pov29_build_povs() {
         .max_cases(64)
         .float_sweep(FLOAT_SWEEP)
         .setup(pov29_avoid_args)
+        .goes_by_address(&[0x004b_3800])
         .run()
         .assert_same();
 }
@@ -55702,6 +55716,7 @@ fn pov29_corner_pov() {
     .max_cases(128)
     .float_sweep(FLOAT_SWEEP)
     .setup(pov29_corner_args)
+    .goes_by_address(&[0x004b_3800])
     .run()
     .assert_same();
 }
@@ -55744,6 +55759,7 @@ fn pov29_edge_verts() {
         .max_cases(64)
         .float_sweep(FLOAT_SWEEP)
         .setup(pov29_setup(2, 2))
+        .goes_by_address(&[0x004b_3800])
         .run()
         .assert_same();
 }
@@ -55802,6 +55818,7 @@ fn pov29_get_node_connections() {
         vec![s, node, connections]
     })
     .goes_by_address(NATIVES_BY_ADDRESS)
+    .goes_by_address(&[0x004b_3800, 0x0099_6840])
     .run()
     .assert_same();
 }
@@ -56258,6 +56275,7 @@ fn pov29_run() {
     .goes_by_address(&[0x00b0_0a00])
     .goes_by_address(NATIVES_BY_ADDRESS)
     .goes_by_address(&[0x0084_b5c0])
+    .goes_by_address(&[0x004b_3800, 0x0099_6840])
     .run()
     .assert_same();
 }
@@ -56754,6 +56772,7 @@ fn pov29_triple_check_segment() {
             share,
         ]
     })
+    .goes_by_address(&[0x004b_3800])
     .run()
     .assert_same();
 }
@@ -56807,6 +56826,7 @@ fn pov29_try_connection() {
         vec![s, node, goal_pov, connections]
     })
     .goes_by_address(NATIVES_BY_ADDRESS)
+    .goes_by_address(&[0x004b_3800, 0x0099_6840])
     .run()
     .assert_same();
 }
@@ -57320,6 +57340,7 @@ fn smoother_add_start_node() {
         }
         vec![s, key, data, case.word(3)]
     })
+    .goes_by_address(&[0x0099_6840])
     .run()
     .assert_same();
 }
@@ -57536,6 +57557,7 @@ fn smoother_find_or_add_node() {
         let out = e.mem.alloc(4);
         vec![s, key, case.word(2), out]
     })
+    .goes_by_address(&[0x0099_6840])
     .run()
     .assert_same();
 }
@@ -58383,6 +58405,7 @@ fn nls_nav_mesh_load() {
         e.mem.set_u32(file + 0x90, 1); // a master file: the check is skipped
         vec![mesh, file]
     })
+    .goes_by_address(&[0x0047_2890])
     .run()
     .assert_same();
 }
@@ -63105,6 +63128,7 @@ fn navmeshrender_add_draw_only_nav_meshes() {
         vec![render.addr(), cell, case.word(1)]
     })
     .goes_by_address(&[0x0043_9410])
+    .goes_by_address(&[0x004b_6e90])
     .run()
     .assert_same();
 }

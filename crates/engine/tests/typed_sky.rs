@@ -1786,6 +1786,7 @@ fn moon_initialize_builds_the_quads_and_nodes() {
         })
         .goes_by_address(&[0x00aa_1070])
         .goes_by_address(&[0x0043_9410, 0x0043_fa80])
+        .goes_by_address(&[0x0052_4ac0])
         .run()
         .assert_same();
 }
@@ -1947,6 +1948,7 @@ fn moon_update_moves_and_shows_the_parts() {
             words
         })
         .goes_by_address(&[0x0043_fa80])
+        .goes_by_address(&[0x0052_4ac0])
         .run()
         .assert_same();
 }
