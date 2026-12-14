@@ -24,8 +24,6 @@ const LABEL_NARROW_PHASE: u32 = 0x010c_e9f4;
 const LABEL_END: u32 = 0x0107_6f38;
 const MEM_MOVE: u32 = 0x00d2_cc70;
 const STATISTICS_ALLOCATED_SIZE: u32 = 0x00d0_6f80;
-/// `hkpCollisionDispatcher` agent registration.
-const REGISTER_AGENT: u32 = 0x00cf_bbe0;
 /// The byte that turns on the cached box of the agent and the byte that selects the linear
 /// key merge over the sorted one.
 const CACHED_BOX_FLAG: u32 = 0x011b_4284;
@@ -1271,7 +1269,17 @@ pub fn register_agent(e: &mut Engine, dispatcher: Ptr) {
             }
             e.mem.set_u8(entry + 0x10, flag_a);
             e.mem.set_u8(entry + 0x11, 1);
-            e.call(REGISTER_AGENT, &args![dispatcher, entry, type_a, type_b]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00cf_bbe0,
+                super::collision_manifolds::register_collision_agents(
+                    e,
+                    crate::word_as(dispatcher),
+                    crate::word_as(entry),
+                    crate::word_as(type_a),
+                    crate::word_as(type_b)
+                )
+            );
         }
     });
 }

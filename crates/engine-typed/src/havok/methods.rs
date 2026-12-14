@@ -4832,7 +4832,16 @@ pub fn hkp_entity_entity_broad_phase_listener_remove_collision_pair(
     let second = second_handle.wrapping_add(u32::from_ne_bytes(
         i32::from(e.mem.i8(second_handle + FIELD_5)).to_ne_bytes(),
     ));
-    let agent = e.call(0x00cf_dd70, &args![first, second]).u32();
+    let agent = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cf_dd70,
+        super::collision_manifolds::hk_agent_nn_machine_find_agent(
+            e,
+            Ptr::new(first),
+            Ptr::new(second)
+        )
+    )
+    .addr();
     if agent != 0 {
         e.call(0x00cc_10b0, &args![agent]);
     }
@@ -15718,7 +15727,16 @@ pub fn invoke_find_agent(e: &mut Engine, _this: Ptr, entity: u32) {
     }
     let second = e.mem.u32(entity.wrapping_add(STEP_2)).wrapping_add(STEP_3);
     let first = e.mem.u32(entity.wrapping_add(STEP_4)).wrapping_add(STEP_3);
-    let agent = e.call(0x00cf_dd70, &args![first, second]).u32();
+    let agent = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cf_dd70,
+        super::collision_manifolds::hk_agent_nn_machine_find_agent(
+            e,
+            Ptr::new(first),
+            Ptr::new(second)
+        )
+    )
+    .addr();
     if agent != 0 {
         engine_core::typed_call!(
             crate::havok::FAMILY,

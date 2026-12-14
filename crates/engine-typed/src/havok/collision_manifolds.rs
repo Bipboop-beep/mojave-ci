@@ -1,6 +1,11 @@
 //! Agent dispatch, swept contact tests and transformed collision shapes.
-use super::agents::profile_record;
+use super::agents::{copy_float, profile_record};
+use super::bv_tree_agent3::{zip_with, zip_with as transform_zip_with};
+use super::capsule_triangle_agent::copy_vec;
+use super::contacts::shufps;
+use super::height_field_bv_tree::allocator as router_allocator;
 use super::sdk::{load4, store4, Lanes as Vec4};
+use super::wind_listener::with_aligned_frame;
 use engine_core::prelude::*;
 use engine_core::x87::{
     x87_add, x87_load32, x87_m32, x87_mul, x87_quiet, x87_quiet_bits, x87_store32, x87_sub,
@@ -384,22 +389,10 @@ fn copy_entry(e: &mut Engine, from: u32, to: u32) {
     }
 }
 
-fn copy_float(e: &mut Engine, from: u32, to: u32) {
-    let bits = x87_quiet_bits(e.mem.u32(from));
-    e.mem.set_u32(to, bits);
-}
-
 fn copy_quality_info(e: &mut Engine, from: u32, to: u32) {
     for word in 0..QUALITY_INFO_SIZE / 4 {
         let value = e.mem.u32(from + 4 * word);
         e.mem.set_u32(to + 4 * word, value);
-    }
-}
-
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
     }
 }
 
@@ -881,15 +874,6 @@ fn rounded_capacity(size: i32) -> i32 {
     ((value >> 1) | value).wrapping_add(1) as i32
 }
 
-fn router_allocator(e: &mut Engine) -> u32 {
-    let router = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    e.mem.u32(router + 0x10)
-}
-
 fn router_free(e: &mut Engine, block: u32, size: u32) {
     let allocator = router_allocator(e);
     e.vcall(allocator, 8, &args![block, size]);
@@ -1040,23 +1024,8 @@ fn transform_sum3(v: Vec4) -> f32 {
     v[2] + (v[1] + v[0])
 }
 
-fn transform_zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
-
 fn translation(e: &Engine, this: Ptr<HkpConvexTranslateShape>) -> Vec4 {
     load4(e, this.addr() + TRANSLATION)
-}
-
-fn with_aligned_frame<R>(e: &mut Engine, below: u32, f: impl FnOnce(&mut Engine, u32) -> R) -> R {
-    e.with_stack(below + 0x10, |e, raw| {
-        let boundary = (raw.addr() + below + 0xf) & !0xf;
-        f(e, boundary - below)
-    })
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
 }
 
 // Typed from 00cfb080
@@ -3725,10 +3694,6 @@ fn movhlps(a: Vec4, b: Vec4) -> Vec4 {
 }
 fn movlhps(a: Vec4, b: Vec4) -> Vec4 {
     [a[0], a[1], b[0], b[1]]
-}
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
 }
 fn unpckhps(a: Vec4, b: Vec4) -> Vec4 {
     [a[2], b[2], a[3], b[3]]

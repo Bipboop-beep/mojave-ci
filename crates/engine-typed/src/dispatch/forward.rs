@@ -6365,10 +6365,14 @@ pub fn hkpsimulation_forward_invalidate_tim_in_agent(
     info: u32,
     _unused_output: u32,
 ) {
-    const HKPSIMULATION_FORWARD_INVALIDATE_TIM_IN_AGENT_TARGET: u32 = 0x00cf_dbe0;
-    e.call(
-        HKPSIMULATION_FORWARD_INVALIDATE_TIM_IN_AGENT_TARGET,
-        &args![entry, info],
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cf_dbe0,
+        crate::havok::collision_manifolds::hk_agent_nn_machine_invalidate_tim_in_agent(
+            e,
+            Ptr::new(entry),
+            Ptr::new(info)
+        )
     );
 }
 

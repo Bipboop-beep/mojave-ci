@@ -12,7 +12,11 @@ use engine_core::{args, Engine};
 /// Runs `f` on an exe-shaped frame: a function that aligns `ESP` (`AND ESP,0xfffffff0`) and
 /// then reserves `below` bytes (its `SUB ESP` and pushes) has its frame `below` bytes under a
 /// 16-byte boundary; `f` gets the frame's lowest address.
-fn with_aligned_frame<R>(e: &mut Engine, below: u32, f: impl FnOnce(&mut Engine, u32) -> R) -> R {
+pub(super) fn with_aligned_frame<R>(
+    e: &mut Engine,
+    below: u32,
+    f: impl FnOnce(&mut Engine, u32) -> R,
+) -> R {
     e.with_stack(below + 0x10, |e, raw| {
         let boundary = (raw.addr() + below + 0xf) & !0xf;
         f(e, boundary - below)

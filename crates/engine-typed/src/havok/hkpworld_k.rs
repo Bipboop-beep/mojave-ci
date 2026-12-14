@@ -79,7 +79,6 @@ const REMOVE_PAIRS: u32 = 0x00cf_70f0;
 const ADD_PAIRS: u32 = 0x00cf_7080;
 const COLLIDABLE_RESET_AGENTS: u32 = 0x00d0_8210;
 const REMOVE_DUPLICATE_PAIRS: u32 = 0x00cf_7130;
-const UPDATE_SHAPE_COLLECTION_FILTER: u32 = 0x00cf_eba0;
 const UPDATE_COLLISION_FILTER_ON_PHANTOM: u32 = 0x00c9_44a0;
 const DELETE_CRITICAL_SECTION: u32 = 0x00fd_f058;
 const REMOVE_ALL: u32 = 0x00c9_3580;
@@ -436,7 +435,16 @@ fn update_filter_on_island(e: &mut Engine, this: Ptr, island: u32, collected: u3
                 e.mem.set_u8(island.wrapping_add(0x25), (marks & 0xfd) | 1);
             } else if flag == 1 {
                 let input = e.mem.u32(world.wrapping_add(WORLD_COLLISION_INPUT));
-                e.call(UPDATE_SHAPE_COLLECTION_FILTER, &args![entry, input, island]);
+                typed_call!(
+                    FAMILY,
+                    0x00cf_eba0,
+                    super::collision_manifolds::hk_agent_nn_machine_update_shape_collection_filter(
+                        e,
+                        Ptr::new(entry),
+                        Ptr::new(input),
+                        island
+                    )
+                );
             }
             entry = entry.wrapping_add(u32::from(e.mem.u8(entry.wrapping_add(3))));
         }
@@ -694,7 +702,16 @@ pub fn update_collision_filter_on_entity(
                 };
                 let agent = e.mem.u32(element);
                 let input = e.mem.u32(world.wrapping_add(WORLD_COLLISION_INPUT));
-                e.call(UPDATE_SHAPE_COLLECTION_FILTER, &args![agent, input, island]);
+                typed_call!(
+                    FAMILY,
+                    0x00cf_eba0,
+                    super::collision_manifolds::hk_agent_nn_machine_update_shape_collection_filter(
+                        e,
+                        Ptr::new(agent),
+                        Ptr::new(input),
+                        island
+                    )
+                );
             }
             index += 1;
         }

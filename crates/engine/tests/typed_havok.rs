@@ -10088,7 +10088,6 @@ fn havok_reenable_collision_between_entity_pair() {
     .setup(|e, c| {
         world(e);
         e.register(HP_FILTER_ANSWER, hp_filter_answer);
-        e.register(0x00cf_dd70, hp_answer);
         e.register(0x00cf_7080, words_slot);
         e.register(0x00cf_7690, words_slot);
         let world = block(e, 0x350, &[0x5555_5555; 0xd4]);
@@ -10109,9 +10108,14 @@ fn havok_reenable_collision_between_entity_pair() {
             e.mem.set_u8(filter + 0x18, c.word(2) as u8);
             e.mem.set_u32(world + 0x7c, filter);
         }
-        e.mem.set_u32(HP_ANSWER, c.word(3));
-        let a = block(e, 0x40, &[0x1111_1111; 0x10]);
-        let b = block(e, 0x40, &[0x2222_2222; 0x10]);
+        let a = block(e, 0x60, &[0; 0x60 / 4]);
+        let b = block(e, 0x60, &[0; 0x60 / 4]);
+        let entries_a = block(e, 8, &[0x1234, b]);
+        let entries_b = block(e, 8, &[0x1234, a]);
+        e.mem.set_u32(a + 0x50, entries_a);
+        e.mem.set_u32(b + 0x50, entries_b);
+        e.mem.set_u32(a + 0x54, c.word(3));
+        e.mem.set_u32(b + 0x54, c.word(3));
         vec![world, a, b]
     })
     .run()
@@ -12104,8 +12108,6 @@ const WORLD_K_COLLIDABLE_RESET_AGENTS: u32 = 0x00d0_8210;
 
 const WORLD_K_REMOVE_DUPLICATE_PAIRS: u32 = 0x00cf_7130;
 
-const WORLD_K_UPDATE_SHAPE_COLLECTION_FILTER: u32 = 0x00cf_eba0;
-
 const WORLD_K_DELETE_CRITICAL_SECTION: u32 = 0x00fd_f058;
 
 const WORLD_K_REMOVE_ALL: u32 = 0x00c9_3580;
@@ -12187,8 +12189,15 @@ fn world_k_filter_world(e: &mut Engine, lock: i32) -> u32 {
     e.register(VT_FN + 4, world_k_filter_slot);
     let filter = block(e, 0x10, &[0, 0, filter_vt, 0]);
     e.mem.set_u32(w + 0x7c, filter);
-    let dispatcher = block(e, 0x1bc0, &[0; 0x1bc0 / 4]);
+    let dispatcher = collision_dispatcher(e);
     e.mem.set_u32(w + 0x80, dispatcher);
+    const UPDATE_FILTER_SLOT: u32 = 0x16c8;
+    const FILTER_CALLBACK: u32 = VT_FN + UPDATE_FILTER_SLOT;
+    e.mem
+        .set_u32(dispatcher + UPDATE_FILTER_SLOT, FILTER_CALLBACK);
+    e.register(FILTER_CALLBACK, words_slot);
+    let input = block(e, 0x80, &[dispatcher]);
+    e.mem.set_u32(w + 0x78, input);
     let pair_data = block(e, 0x20, &[0; 8]);
     e.mem.set_u32(KNOBS + 0x10, pair_data);
     e.mem.set_u32(KNOBS + 0x14, 2);
@@ -12252,6 +12261,7 @@ fn world_k_filter_entity(
     e.mem.set_u8(partner + 0x1a, 0);
     e.mem.set_u32(partner + 0xcc, island);
     let entry = block(e, 0x20, &[0x1111, partner, 0, 0, partner, collidable, 0, 0]);
+    e.mem.set_u16(entry, 2);
     let entry_data = block(e, 0x10, &[entry, partner, 0, 0]);
     const COLLIDABLE: u32 = 0x10;
     const ENTRIES: u32 = 0x50;
@@ -12264,7 +12274,6 @@ fn world_k_filter_entity(
     for at in [
         WORLD_K_COLLIDABLE_RESET_AGENTS,
         WORLD_K_REMOVE_DUPLICATE_PAIRS,
-        WORLD_K_UPDATE_SHAPE_COLLECTION_FILTER,
         WORLD_K_ADD_PAIRS,
     ] {
         e.register(at, words_slot);
@@ -12392,6 +12401,7 @@ fn world_k_filter_island(e: &mut Engine, blocks: u32, kind: u32) -> u32 {
         if block_index == 0 {
             if blocks == 1 {
                 let entry = at;
+                e.mem.set_u8(entry, 2);
                 e.mem.set_u32(entry + 0x10, first);
                 e.mem.set_u32(entry + 0x14, second);
                 e.mem.set_u8(entry + 3, 0x20);
@@ -12399,6 +12409,7 @@ fn world_k_filter_island(e: &mut Engine, blocks: u32, kind: u32) -> u32 {
             } else {
                 for step in 0..4u32 {
                     let entry = at + 0x80 * step;
+                    e.mem.set_u8(entry, 2);
                     e.mem.set_u32(entry + 0x10, first);
                     e.mem.set_u32(entry + 0x14, second);
                     e.mem.set_u8(entry + 3, 0x80);
@@ -12406,6 +12417,7 @@ fn world_k_filter_island(e: &mut Engine, blocks: u32, kind: u32) -> u32 {
             }
         } else {
             let entry = at;
+            e.mem.set_u8(entry, 2);
             e.mem.set_u32(entry + 0x10, first);
             e.mem.set_u32(entry + 0x14, second);
             e.mem.set_u8(entry + 3, 0x10);
@@ -12461,7 +12473,6 @@ fn havok_world_update_collision_filter_on_world() {
             let active_data = block(e, 0x10, &[built, 0, 0, 0]);
             e.mem.set_u32(w + 0x28, active_data);
             e.mem.set_i32(w + 0x2c, 1);
-            e.register(WORLD_K_UPDATE_SHAPE_COLLECTION_FILTER, words_slot);
         }
         vec![w, mode, c.word(2)]
     })
@@ -16566,18 +16577,9 @@ fn havok_capsule_capsule_register_agent() {
     ))
     .hk()
     .inputs(&[Input::Of(&[0x1234])])
-    .setup(|e, c| {
+    .setup(|e, _| {
         world(e);
-        e.register(0x00cf_bbe0, |e, a| {
-            log(e, 0xbbe0, a[0]);
-            log(e, 0xbbe1, a[2]);
-            log(e, 0xbbe2, a[3]);
-            for word in 0..6u32 {
-                log(e, 0xbbe3, e.mem.u32(a[1] + 4 * word));
-            }
-            ret(0)
-        });
-        vec![c.word(0)]
+        vec![collision_dispatcher(e)]
     })
     .run()
     .assert_same();
@@ -18282,6 +18284,17 @@ fn havok_capsule_triangle_fill_entries() {
     .assert_same();
 }
 
+fn collision_dispatcher(e: &mut Engine) -> u32 {
+    let dispatcher = e
+        .new_object::<engine_typed::havok::collision_manifolds::HkpCollisionDispatcher>()
+        .addr();
+    const AGENT2_COUNT: u32 = 0x190;
+    const AGENT3_COUNT: u32 = 0xea0;
+    e.mem.set_u32(dispatcher + AGENT2_COUNT, 1);
+    e.mem.set_u32(dispatcher + AGENT3_COUNT, 1);
+    dispatcher
+}
+
 #[test]
 fn havok_capsule_triangle_register_agents() {
     // The dispatcher.
@@ -18291,18 +18304,9 @@ fn havok_capsule_triangle_register_agents() {
     ))
     .hk()
     .inputs(&[Input::Of(&[0x1234])])
-    .setup(|e, c| {
+    .setup(|e, _| {
         world(e);
-        e.register(0x00cf_bbe0, |e, a| {
-            log(e, 0xbbe0, a[0]);
-            log(e, 0xbbe1, a[2]);
-            log(e, 0xbbe2, a[3]);
-            for word in 0..6u32 {
-                log(e, 0xbbe3, e.mem.u32(a[1] + 4 * word));
-            }
-            ret(0)
-        });
-        vec![c.word(0)]
+        vec![collision_dispatcher(e)]
     })
     .run()
     .assert_same();
@@ -18312,18 +18316,9 @@ fn havok_capsule_triangle_register_agents() {
     ))
     .hk()
     .inputs(&[Input::Of(&[0x1234])])
-    .setup(|e, c| {
+    .setup(|e, _| {
         world(e);
-        e.register(0x00cf_bcc0, |e, a| {
-            log(e, 0xbcc0, a[0]);
-            log(e, 0xbcc1, a[2]);
-            log(e, 0xbcc2, a[3]);
-            for word in 0..6u32 {
-                log(e, 0xbcc3, e.mem.u32(a[1] + 4 * word));
-            }
-            ret(0)
-        });
-        vec![c.word(0)]
+        vec![collision_dispatcher(e)]
     })
     .run()
     .assert_same();
@@ -18805,19 +18800,9 @@ fn havok_bv_tree_agent3_register_agent() {
     Diff::new(entry!(0x00d2_da20, bv_tree_agent3::register_agent(u32)))
         .hk()
         .inputs(&[Input::Of(&[0x1234])])
-        .setup(|e, c| {
+        .setup(|e, _| {
             world(e);
-            e.register(0x00cf_bd60, |e, a| {
-                log(e, 0xbd60, a[0]);
-                log(e, 0xbd61, a[1]);
-                log(e, 0xbd62, a[2]);
-                log(e, 0xbd63, a[3]);
-                for word in 0..13u32 {
-                    log(e, 0xbd64, e.mem.u32(a[1] + 4 * word));
-                }
-                ret(0)
-            });
-            vec![c.word(0)]
+            vec![collision_dispatcher(e)]
         })
         .run()
         .assert_same();
@@ -19823,18 +19808,9 @@ fn havok_bv_tree_agent_register() {
     Diff::new(entry!(0x00d3_14e0, bv_tree_agent::register_agent(Ptr)))
         .hk()
         .inputs(&[Input::Of(&[0x1234])])
-        .setup(|e, c| {
+        .setup(|e, _| {
             world(e);
-            e.register(0x00cf_bbe0, |e, a| {
-                log(e, 0xbbe0, a[0]);
-                log(e, 0xbbe1, a[2]);
-                log(e, 0xbbe2, a[3]);
-                for word in 0..6u32 {
-                    log(e, 0xbbe3, e.mem.u32(a[1] + 4 * word));
-                }
-                ret(0)
-            });
-            vec![c.word(0)]
+            vec![collision_dispatcher(e)]
         })
         .run()
         .assert_same();

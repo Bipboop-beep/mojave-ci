@@ -542,7 +542,8 @@ fn quality_constants(e: &mut Engine) {
 fn profile_stream(e: &mut Engine) -> u32 {
     let stream = e.mem.alloc(0x40);
     e.mem.set_u32(stream + 4, stream + 0x20);
-    e.mem.set_u32(stream + 0xc, stream + 0x38);
+    // RDTSC records hold the host clock; compare the full-stream branch instead.
+    e.mem.set_u32(stream + 0xc, stream + 0x20);
     e.set_global(PROFILE_SLOT, 3u32);
     e.register_double(TRANSLATE_TLS_GET_VALUE, move |_, _| translate_ret(stream));
     stream
@@ -1060,7 +1061,8 @@ fn manager(e: &mut Engine, count: u16) -> Manager {
 fn transform_profile_stream(e: &mut Engine) -> u32 {
     let stream = e.mem.alloc(0x40);
     e.mem.set_u32(stream + 4, stream + 0x20);
-    e.mem.set_u32(stream + 0xc, stream + 0x38);
+    // RDTSC records hold the host clock; compare the full-stream branch instead.
+    e.mem.set_u32(stream + 0xc, stream + 0x20);
     e.set_global(TRANSFORM_PROFILE_SLOT, 3u32);
     e.register_double(TRANSFORM_TLS_GET_VALUE, move |_, _| transform_ret(stream));
     stream

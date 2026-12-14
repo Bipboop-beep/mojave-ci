@@ -16,10 +16,8 @@ use engine_core::sse;
 use engine_core::x87::x87_quiet;
 use engine_core::{args, typed_call, Engine};
 
-/// `hkpAgentMachineUtil::calc1nStatistics` (cdecl, three words) and the agent registration
-/// (`00cfbd60`, `this` the dispatcher, the table, -1 and 8).
+/// `hkpAgentMachineUtil::calc1nStatistics` (cdecl, three words).
 const CALC_1N_STATISTICS: u32 = 0x00d9_7250;
-const REGISTER_AGENT: u32 = 0x00cf_bd60;
 /// The name `calcStatistics` gives the collector (`"hkBvTreeAgent3"`).
 const AGENT_NAME: u32 = 0x010c_e7c4;
 /// The `double` 0.5 and the two `float` constants (0.4 and -2.0) of the cached box growth.
@@ -363,6 +361,16 @@ pub fn register_agent(e: &mut Engine, dispatcher: u32) {
             e.mem.set_u32(table.addr() + offset, 0);
         }
         typed_call!(FAMILY, 0x00d2_d9d0, fill_table(e, table));
-        e.call(REGISTER_AGENT, &args![dispatcher, table, u32::MAX, 8u32]);
+        typed_call!(
+            FAMILY,
+            0x00cf_bd60,
+            super::collision_manifolds::register_symmetric_agent(
+                e,
+                crate::word_as(dispatcher),
+                table,
+                -1,
+                8
+            )
+        );
     });
 }

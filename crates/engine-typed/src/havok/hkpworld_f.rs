@@ -7,6 +7,7 @@
 //! functions does float maths: they move words, counts and pointers only.
 
 use super::world::{array_push_word, array_release, bump_array, bump_array_release};
+use super::FAMILY;
 use engine_core::ptr::Ptr;
 use engine_core::{args, typed_call, Engine};
 
@@ -28,7 +29,6 @@ const ADD_REFERENCE: u32 = 0x00c9_0510;
 const QUEUE_OPERATION: u32 = 0x00c9_1160;
 const FLUSH_PENDING_OPERATIONS: u32 = 0x00c9_1120;
 const FLUSH_PENDING_BODY_OPERATIONS: u32 = 0x00c9_1140;
-const FIND_AGENT: u32 = 0x00cf_dd70;
 const ADD_PAIRS: u32 = 0x00cf_7080;
 const ADD_PHANTOM_BROAD_PHASE: u32 = 0x00cb_5b10;
 const PHANTOM_AFTER_ADD: u32 = 0x00d0_7b90;
@@ -279,7 +279,18 @@ pub fn reenable_collision_between_entity_pair(
     if !enabled {
         return;
     }
-    if e.call(FIND_AGENT, &args![collidable_a, collidable_b]).u32() != 0 {
+    if typed_call!(
+        FAMILY,
+        0x00cf_dd70,
+        super::collision_manifolds::hk_agent_nn_machine_find_agent(
+            e,
+            Ptr::new(collidable_a),
+            Ptr::new(collidable_b)
+        )
+    )
+    .addr()
+        != 0
+    {
         return;
     }
     let filter_base = if filter == 0 { 0 } else { filter + 8 };

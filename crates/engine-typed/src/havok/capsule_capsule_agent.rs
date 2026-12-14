@@ -13,7 +13,7 @@ use super::sdk;
 use crate::native::to_float;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet_bits;
-use engine_core::{args, Engine};
+use engine_core::{args, typed_call, Engine};
 
 /// Profiling labels: the capsule-capsule label and the shared end label.
 pub(super) const LABEL_CAPSULES: u32 = 0x010c_efcc;
@@ -23,8 +23,6 @@ pub(super) const LABEL_END: u32 = 0x010c_41f8;
 /// answer 0 when they found contacts.
 const MANIFOLD_CAPS_VS_CAPS: u32 = 0x00cd_58b0;
 const CLOSEST_POINT_CAPS_VS_CAPS: u32 = 0x00cd_6260;
-/// `hkpCollisionDispatcher` agent registration (`00cfbbe0`, `this` = dispatcher, `RET 0xC`).
-const REGISTER_AGENT: u32 = 0x00cf_bbe0;
 
 type Vec4 = sdk::Lanes;
 
@@ -275,7 +273,17 @@ pub fn register_agent(e: &mut Engine, dispatcher: Ptr) {
         }
         e.mem.set_u8(entry + 0x10, 0);
         e.mem.set_u8(entry + 0x11, 0);
-        e.call(REGISTER_AGENT, &args![dispatcher, entry, 5u32, 5u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00cf_bbe0,
+            super::collision_manifolds::register_collision_agents(
+                e,
+                crate::word_as(dispatcher),
+                crate::word_as(entry),
+                5,
+                5
+            )
+        );
     });
 }
 
