@@ -2,7 +2,7 @@
 //! the SpeedTree, and the Havok wrapper classes (`bhk*`) and construction infos only trees use.
 
 use super::tree_model::new_object;
-use super::tree_node::{BSTreeNode, SET_WORLD_OBJECT};
+use super::tree_node::BSTreeNode;
 use super::trees::{pointer, SLOT_LEAF_NODE};
 use super::{tree_manager, FAMILY};
 use crate::speedtree::{self, speedtreert::CSpeedTreeRT};
@@ -554,7 +554,15 @@ pub fn make_havok_leaves(
             )
             .addr()
         });
-        e.call(SET_WORLD_OBJECT, &args![collision, phantom]);
+        typed_call!(
+            havok::FAMILY,
+            0x00c6_b980,
+            havok::shape_resources::bhk_ni_collision_object_set_world_object(
+                e,
+                Ptr::new(collision),
+                Ptr::new(phantom)
+            )
+        );
         typed_call!(
             crate::refr_3d::FAMILY,
             0x0056_ea90,

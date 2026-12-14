@@ -140,6 +140,7 @@ const BSX_FLAGS_NEW: u32 = 0x00c4_2f70;
 const NODE_ADD_EXTRA_DATA: u32 = 0x00a5_bca0;
 const BSX_FLAGS_SET: u32 = 0x0051_9230;
 const ADD_PROPERTY: u32 = 0x00cd_2be0;
+const COLLISION_CLASS_RTTI: u32 = 0x0126_7b70;
 const BODY_SET_NODE: u32 = 0x00c8_5c10;
 const NODE_COLLISION: u32 = 0x004a_8b00;
 const LOG: u32 = 0x005b_5e40;
@@ -333,6 +334,7 @@ fn stand_ins(e: &mut Engine) {
         e.mem.set_u32(a[0] + 0x7c, 1);
         e.mem.set_u32(properties, a[1]);
         e.mem.set_u32(properties + 8, a[2]);
+        e.mem.set_u32(properties + 0xc, a[3]);
         Ret::default()
     });
     e.register(COPY_VECTOR4, |e, a| {
@@ -371,7 +373,6 @@ fn stand_ins(e: &mut Engine) {
         }
         Ret::default()
     });
-    e.register(0x00cd_2a50, |_, _| Ret::default());
     e.register(VT_FN + SLOT_ADD_TO_WORLD, |e, a| {
         count::<ADDED>(e, a);
         ret(e.mem.u32(ADD_ANSWER))
@@ -517,6 +518,10 @@ fn water_world(e: &mut Engine, w: Water, height: u64) -> u32 {
         e.mem.set_u32(rigid + 8, held);
         let collision = junk(e, 0x20);
         e.mem.set_u32(collision + 0x10, rigid);
+        e.call(
+            ADD_PROPERTY,
+            &args![held, COLLISION_CLASS_RTTI, collision, 0u32],
+        );
         collision
     } else {
         0

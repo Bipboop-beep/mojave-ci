@@ -920,6 +920,28 @@ fn collision_engine(e: &mut Engine) {
     });
 }
 
+fn collision_properties(e: &mut Engine) {
+    e.register_double(ADD_PROPERTY, |e, a| {
+        let old = e.mem.u32(a[0] + 0x78);
+        let count = e.mem.u32(a[0] + 0x7c);
+        if (0..count).any(|i| e.mem.u32(old + 0x10 * i) == a[1]) {
+            return collision_ret(0);
+        }
+        let properties = e.mem.alloc(0x10 * (count + 1));
+        for i in 0..4 * count {
+            let word = e.mem.u32(old + 4 * i);
+            e.mem.set_u32(properties + 4 * i, word);
+        }
+        let property = properties + 0x10 * count;
+        e.mem.set_u32(property, a[1]);
+        e.mem.set_u32(property + 8, a[2]);
+        e.mem.set_u32(property + 0xc, a[3]);
+        e.mem.set_u32(a[0] + 0x78, properties);
+        e.mem.set_u32(a[0] + 0x7c, count + 1);
+        collision_ret(0)
+    });
+}
+
 fn list(e: &mut Engine, wrappers: &[u32]) -> (u32, u32) {
     let this = e.mem.alloc(0x20);
     let shape = e.mem.alloc(0x40);
@@ -2868,8 +2890,7 @@ fn prepare_copy_members_uses_the_existing_clone_or_makes_one_variant_0(e: &mut E
     collision_engine(e);
     e.register_double(COLLISION_BASE_COPY_MEMBERS, |_, _| collision_ret(0));
     e.register_double(EMPTY_LOCK, |_, _| collision_ret(0));
-    e.register_double(REMOVE_PROPERTY, |_, _| collision_ret(0));
-    e.register_double(ADD_PROPERTY, |_, _| collision_ret(0));
+    collision_properties(e);
     e.register_double(DELETE, |_, _| collision_ret(0));
     e.register_double(0x7000_0048, |e, _| collision_ret(e.mem.u32(0x7777_0000)));
     e.map(0x7777_0000, 4);
@@ -2905,8 +2926,7 @@ fn prepare_copy_members_uses_the_existing_clone_or_makes_one_variant_1(e: &mut E
     collision_engine(e);
     e.register_double(COLLISION_BASE_COPY_MEMBERS, |_, _| collision_ret(0));
     e.register_double(EMPTY_LOCK, |_, _| collision_ret(0));
-    e.register_double(REMOVE_PROPERTY, |_, _| collision_ret(0));
-    e.register_double(ADD_PROPERTY, |_, _| collision_ret(0));
+    collision_properties(e);
     e.register_double(DELETE, |_, _| collision_ret(0));
     e.register_double(0x7000_0048, |e, _| collision_ret(e.mem.u32(0x7777_0000)));
     e.map(0x7777_0000, 4);
@@ -2999,11 +3019,10 @@ fn prepare_set_world_object_moves_the_property_and_the_references(
 ) -> Vec<u32> {
     collision_engine(e);
     e.register_double(EMPTY_LOCK, |_, _| collision_ret(0));
-    e.register_double(REMOVE_PROPERTY, |_, _| collision_ret(0));
-    e.register_double(ADD_PROPERTY, |_, _| collision_ret(0));
+    collision_properties(e);
     e.register_double(DELETE, |_, _| collision_ret(0));
-    let old_havok = e.mem.alloc(0x20);
-    let new_havok = e.mem.alloc(0x20);
+    let old_havok = e.mem.alloc(0x80);
+    let new_havok = e.mem.alloc(0x80);
     let old = collision_object_with_slots(e, 0x20, &[(4, DELETE)]);
     let new = collision_object_with_slots(e, 0x20, &[(4, DELETE)]);
     e.mem.set_u32(old + 4, 1);
@@ -3011,6 +3030,10 @@ fn prepare_set_world_object_moves_the_property_and_the_references(
     e.mem.set_u32(new + 8, new_havok);
     let this = collision_object(e);
     e.set(this, BhkNiCollisionObject::spWorldObject, Ptr::new(old));
+    e.call(
+        ADD_PROPERTY,
+        &args![old_havok, COLLISION_CLASS_RTTI, this, 0u32],
+    );
     if stage == 0 {
         return args![this, old].to_vec();
     }
