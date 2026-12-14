@@ -57,6 +57,7 @@ const ARRAY_AT: u32 = 0x006a_7ad0;
 const ARRAY_BUFFER: u32 = 0x04;
 const ARRAY_CLEAR: u32 = 0x0084_54f0;
 const ARRAY_COUNT: u32 = 0x0044_ddc0;
+const ARRAY_COUNT_OFFSET: u32 = 0x08;
 const ARRAY_ELEMENT: u32 = 0x006a_7ad0;
 const ARRAY_RELEASE: u32 = 0x0084_54f0;
 const ARRAY_REMOVE: u32 = 0x009a_4320;
@@ -263,6 +264,7 @@ const MANAGER_ADD_TARGET: u32 = 0x0099_26c0;
 const MANAGER_REMOVE_MEMBER: u32 = 0x008d_0600;
 const MANAGER_REMOVE_TARGET: u32 = 0x0099_26e0;
 const MAX_FLOAT: u32 = 0x0108_d540;
+const ACTIVITY_WAIT_MAX: u32 = 0x0101_6970;
 const MEMBER_ACTOR_AT: u32 = 0x0090_3600;
 const MEMBER_ARRAY_ADD: u32 = 0x0098_f180;
 const MEMBER_ARRAY_REMOVE_AT: u32 = 0x0098_f1f0;
@@ -1352,6 +1354,7 @@ fn alarm_calls(e: &Engine, addr: u32) -> Vec<Vec<u32>> {
 }
 
 fn alarm_engine(e: &mut Engine) {
+    log_calls(e);
     let mut slots = vec![0u32; 0x230 / 4];
     slots[0x100 / 4] = SLOT_100;
     slots[0x22c / 4] = SLOT_22C;
@@ -1647,6 +1650,7 @@ fn cluster_group(e: &mut Engine, positions: &[f32], space: u32) -> Ptr<CombatGro
 }
 
 fn connections(e: &mut Engine, root: bool, goals: &[(u32, u32, u32)]) -> Connections {
+    log_calls(e);
     list_doubles(e);
     array_doubles(e);
     e.map(SCRAP_ALIGNMENT & !0xfff, 0x1000);
@@ -1735,6 +1739,7 @@ fn constants(e: &mut Engine) {
     constant32(e, MINUS_ONE, -1.0);
     constant32(e, TWENTY, 20.0);
     constant32(e, NINETY, 90.0);
+    constant32(e, ACTIVITY_WAIT_MAX, f32::MAX);
 }
 
 fn controller(e: &mut Engine) -> Ptr<CombatController> {
@@ -2067,6 +2072,7 @@ fn list_of(e: &mut Engine, items: &[u32]) -> u32 {
 }
 
 fn lists(e: &mut Engine) {
+    log_calls(e);
     e.register_double(LIST_IS_EMPTY, |e, a| {
         u32::from(e.mem.u32(a[0]) == 0 && e.mem.u32(a[0] + 4) == 0).into_ret()
     });
@@ -3492,7 +3498,7 @@ fn prepare_choice_array_add_and_remove(e: &mut Engine) -> Vec<u32> {
     let array = e.mem.alloc(0x10);
     let buffer = e.mem.alloc(0x40);
     e.mem.set_u32(array + ARRAY_BUFFER, buffer);
-    e.mem.set_u32(array + ARRAY_SIZE, 3);
+    e.mem.set_u32(array + ARRAY_COUNT_OFFSET, 3);
     let item = e.mem.alloc(0x10);
     for word in 0..4 {
         e.mem.set_u32(item + 4 * word, 0x100 + word);
@@ -4042,6 +4048,7 @@ fn prepare_scan_world_enumerates_and_adds_food_and_wander(e: &mut Engine, stage:
         return args![this, actor].to_vec();
     }
 
+    log_calls(e);
     e.call(0x009f_54d0, &args![this, actor]);
 
     let enumerate = calls_to(&e, ENUM_REFERENCES_CLOSE_TO_POINT);
@@ -6813,7 +6820,6 @@ fn coordination_ai_task_manager_clear_parallel_flag() {
         combat_coordination::ai_task_manager_clear_parallel_flag(Ptr)
     ))
     .goes_by_address(COORDINATION_CALLS)
-    .translation_calls_plainly(&[0x008c_a330])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7002,7 +7008,7 @@ fn coordination_build_action_plan() {
         entry!(0x0099_6420, combat_coordination::build_action_plan(Ptr, Ptr, Ptr, bool) -> bool),
     )
     .goes_by_address(COORDINATION_CALLS)
-    .translation_calls_plainly(&[0x0099_6860, 0x0099_6ae0, 0x0099_6ce0])
+    .translation_calls_plainly(&[0x0099_6ce0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -7052,7 +7058,7 @@ fn coordination_collect_child_nodes() {
         combat_coordination::collect_child_nodes(Ptr, u32, Ptr)
     ))
     .goes_by_address(COORDINATION_CALLS)
-    .translation_calls_plainly(&[0x0099_6320, 0x0099_6370])
+    .translation_calls_plainly(&[0x0099_6370])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_the_children_of_a_node_are_collected(e))
@@ -7128,7 +7134,7 @@ fn coordination_movement_task_data_handle_mob_message() {
 fn coordination_count_descendants() {
     Diff::new(entry!(0x0099_5e30, combat_coordination::count_descendants(Ptr, u32) -> u32))
         .goes_by_address(COORDINATION_CALLS)
-        .translation_calls_plainly(&[0x0099_5dd0, 0x0099_6320, 0x0099_6370])
+        .translation_calls_plainly(&[0x0099_6370])
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -7147,7 +7153,6 @@ fn coordination_combat_controller_set_move_mode() {
         combat_coordination::combat_controller_set_move_mode(Ptr<CombatController>, u32)
     ))
     .goes_by_address(COORDINATION_CALLS)
-    .translation_calls_plainly(&[0x0098_15f0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -7192,7 +7197,6 @@ fn coordination_combat_group_update_search_area() {
         0x0098_5bb0,
         0x0098_9010,
         0x0098_b070,
-        0x0098_b100,
         0x0098_b8c0,
         0x0098_c0d0,
     ])
@@ -7306,7 +7310,6 @@ fn coordination_sand_box_actor_package_data_scan_world() {
         combat_coordination::sand_box_actor_package_data_scan_world(Ptr, Ptr)
     ))
     .goes_by_address(COORDINATION_CALLS)
-    .translation_calls_plainly(&[0x009f_6340])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -7639,13 +7642,7 @@ fn coordination_ai_task_manager_process_parallel() {
         combat_coordination::ai_task_manager_process_parallel(Ptr)
     ))
     .goes_by_address(COORDINATION_CALLS)
-    .translation_calls_plainly(&[
-        0x008c_8240,
-        0x008c_9a80,
-        0x008c_a010,
-        0x008c_a040,
-        0x008c_a2e0,
-    ])
+    .translation_calls_plainly(&[0x008c_8240, 0x008c_a010, 0x008c_a040])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7713,7 +7710,6 @@ fn coordination_crime_destructor() {
         combat_coordination::crime_destructor(Ptr<Crime>)
     ))
     .goes_by_address(COORDINATION_CALLS)
-    .translation_calls_plainly(&[0x009e_ba30])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7748,7 +7744,6 @@ fn coordination_select_next_activity() {
         combat_coordination::select_next_activity(Ptr)
     ))
     .goes_by_address(COORDINATION_CALLS)
-    .translation_calls_plainly(&[0x009f_3c90])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -7825,7 +7820,6 @@ fn coordination_begin_group_search() {
         0x0098_71c0,
         0x0098_9010,
         0x0098_b070,
-        0x0098_b100,
         0x0098_b8c0,
         0x0098_c0d0,
     ])
@@ -7865,7 +7859,7 @@ fn coordination_combat_state_update_threat_ratio() {
 fn coordination_sand_box_actor_package_data_should_pick_new_procedure() {
     Diff::new(entry!(0x009f_43c0, combat_coordination::sand_box_actor_package_data_should_pick_new_procedure(Ptr, Ptr) -> bool))
        .goes_by_address(COORDINATION_CALLS)
-       .translation_calls_plainly(&[0x009f_3c90, 0x009f_3d50, 0x009f_3e20, 0x009f_41f0, 0x009f_4300])
+       .translation_calls_plainly(&[0x009f_3e20, 0x009f_41f0, 0x009f_4300])
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2,3,4,5,6,7,8,9,10])])
        .max_calls(4096)
@@ -7910,13 +7904,7 @@ fn coordination_display_planner_state() {
         combat_coordination::display_planner_state(Ptr)
     ))
     .goes_by_address(COORDINATION_CALLS)
-    .translation_calls_plainly(&[
-        0x0099_5dd0,
-        0x0099_5e30,
-        0x0099_5ef0,
-        0x0099_6320,
-        0x0099_6370,
-    ])
+    .translation_calls_plainly(&[0x0099_6370])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -7957,7 +7945,7 @@ fn coordination_display_search_tree() {
         combat_coordination::display_search_tree(Ptr, u32, Ptr)
     ))
     .goes_by_address(COORDINATION_CALLS)
-    .translation_calls_plainly(&[0x0099_5dd0, 0x0099_5e30, 0x0099_6320, 0x0099_6370])
+    .translation_calls_plainly(&[0x0099_6370])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -7984,7 +7972,6 @@ fn coordination_save_avoidance() {
 fn coordination_scan_activity_reference() {
     Diff::new(entry!(0x009f_5070, combat_coordination::scan_activity_reference(Ptr, Ptr) -> bool))
         .goes_by_address(COORDINATION_CALLS)
-        .translation_calls_plainly(&[0x009f_6340])
         .inputs(&[Input::Of(&[
             0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22,
         ])])
@@ -8067,15 +8054,7 @@ fn coordination_ai_task_manager_process() {
         combat_coordination::ai_task_manager_process(Ptr)
     ))
     .goes_by_address(COORDINATION_CALLS)
-    .translation_calls_plainly(&[
-        0x008c_8240,
-        0x008c_9a80,
-        0x008c_9ae0,
-        0x008c_9f70,
-        0x008c_9fd0,
-        0x008c_a010,
-        0x008c_a040,
-    ])
+    .translation_calls_plainly(&[0x008c_8240, 0x008c_a010, 0x008c_a040])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -8103,10 +8082,7 @@ fn coordination_update_group_search() {
         0x0098_5bb0,
         0x0098_71c0,
         0x0098_9010,
-        0x0098_add0,
-        0x0098_afb0,
         0x0098_b070,
-        0x0098_b100,
         0x0098_b8c0,
         0x0098_bae0,
         0x0098_c0d0,
@@ -8202,7 +8178,7 @@ fn coordination_cluster_group_members() {
         combat_coordination::cluster_group_members(Ptr<CombatGroup>)
     ))
     .goes_by_address(COORDINATION_CALLS)
-    .translation_calls_plainly(&[0x0098_9010, 0x0098_dc40, 0x0098_ddd0])
+    .translation_calls_plainly(&[0x0098_9010, 0x0098_ddd0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -8218,14 +8194,7 @@ fn coordination_choose_scored_procedure() {
         combat_coordination::choose_scored_procedure(Ptr, Ptr, Ptr)
     ))
     .goes_by_address(COORDINATION_CALLS)
-    .translation_calls_plainly(&[
-        0x009f_3c90,
-        0x009f_3d50,
-        0x009f_3e20,
-        0x009f_3e80,
-        0x009f_54d0,
-        0x009f_6340,
-    ])
+    .translation_calls_plainly(&[0x009f_3e20])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)

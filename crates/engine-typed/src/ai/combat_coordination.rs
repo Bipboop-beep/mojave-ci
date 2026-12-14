@@ -1,4 +1,8 @@
 //! Group searches, planner state and actor package updates.
+use super::actor_p3::copy_vector as sandbox_copy_point;
+use super::actor_package::field;
+use super::components::component_setting_value_address as setting_value_address;
+use super::process_tasks::component_setting_float as float_setting;
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleArray, NiPoint3};
 
@@ -1785,10 +1789,6 @@ fn feed_members_to_grid(e: &mut Engine, this: Ptr<CombatGroup>) {
     });
 }
 
-fn field(this: Ptr, offset: u32) -> u32 {
-    this.addr().wrapping_add(offset)
-}
-
 fn finish_block(e: &mut Engine, length_at: u32, line: u32) {
     if !uses_blocks(e) {
         return;
@@ -2108,15 +2108,6 @@ fn flee_through_door(
         crate::scripts::operations::bs_simple_array_destruct(e, crate::word_as(doors))
     );
     false
-}
-
-fn float_setting(e: &mut Engine, setting: u32) -> f32 {
-    let value = engine_core::typed_call!(
-        crate::game_update::FAMILY,
-        0x0040_3e20,
-        crate::game_update::readers::setting_float(e, crate::word_as(setting))
-    );
-    e.mem.f32(value)
 }
 
 fn game_time_bits(e: &mut Engine) -> u32 {
@@ -2687,13 +2678,6 @@ fn resolve_reference(e: &mut Engine, id: u32) -> u32 {
     )
 }
 
-fn sandbox_copy_point(e: &mut Engine, from: u32, to: u32) {
-    for word in 0..3 {
-        let value = e.mem.u32(from + 4 * word);
-        e.mem.set_u32(to + 4 * word, value);
-    }
-}
-
 fn save_debug(e: &mut Engine) -> bool {
     let value = engine_core::typed_call!(
         crate::game_update::FAMILY,
@@ -2725,7 +2709,7 @@ fn save_numeric_id(e: &mut Engine, id: u32) {
     let game = save_load_game(e);
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), id);
-        e.call(SAVE_NUMERIC_ID, &args![game, slot, 4u32]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0085_7a10, crate::forms::record_streams::tes_save_load_game_save_numeric_id(e, crate::word_as(game), crate::word_as(slot), crate::word_as(4u32)); registers game, slot, 4u32);
     });
 }
 
@@ -2915,14 +2899,6 @@ fn setting_value(e: &mut Engine, setting: u32) -> f32 {
     e.mem.f32(value)
 }
 
-fn setting_value_address(e: &mut Engine, setting: u32) -> u32 {
-    engine_core::typed_call!(
-        crate::game_update::FAMILY,
-        0x0040_3e20,
-        crate::game_update::readers::setting_float(e, crate::word_as(setting))
-    )
-}
-
 fn start_block(e: &mut Engine, length: u32) -> u32 {
     if !uses_blocks(e) {
         return 0;
@@ -3041,7 +3017,7 @@ fn time_stamp(e: &mut Engine, stamp: Ptr) -> f32 {
 
 fn uses_blocks(e: &mut Engine) -> bool {
     let game = save_load_game(e);
-    e.call(USE_BLOCKS, &args![game]).bool()
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0086_2110, crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(e, crate::word_as(game)); registers game).bool()
 }
 
 fn with_word(e: &mut Engine, function: u32, list: u32, word: u32) -> Ret {
@@ -5389,7 +5365,7 @@ pub fn combat_planner_get_node_connections(e: &mut Engine, this: Ptr, node: Ptr,
         crate::facegen::keyframe::word_at_10(e, crate::word_as(node))
     ) == 0;
     if at_root {
-        e.call(0x0084_b5c0, &args![out, 0x10u32]);
+        engine_core::typed_call!(crate::ai::FAMILY, 0x0084_b5c0, crate::ai::process_tasks::bs_simple_array_set_reserved_size(e, crate::word_as(out), crate::word_as(0x10u32)); registers out, 0x10u32);
     }
 
     e.with_stack(0xc, |e, frame| {
@@ -5964,8 +5940,8 @@ pub fn unpack_node_chain(e: &mut Engine, _this: Ptr, node: u32, nodes: Ptr, link
         count = count.wrapping_add(1);
         walk = e.mem.u32(walk + 0x10);
     }
-    e.call(ARRAY_SET_SIZE, &args![nodes, count, 1u32]);
-    e.call(ARRAY_SET_SIZE, &args![links, count.wrapping_sub(1), 1u32]);
+    engine_core::typed_call!(crate::ai::FAMILY, 0x006f_2290, crate::ai::process_tasks::bs_simple_array_tes_object_weap_set_size(e, crate::word_as(nodes), crate::word_as(count), crate::word_as(1u32)); registers nodes, count, 1u32);
+    engine_core::typed_call!(crate::ai::FAMILY, 0x006f_2290, crate::ai::process_tasks::bs_simple_array_tes_object_weap_set_size(e, crate::word_as(links), crate::word_as(count.wrapping_sub(1)), crate::word_as(1u32)); registers links, count.wrapping_sub(1), 1u32);
     let mut walk = node;
     let mut index = count.wrapping_sub(1) as i32;
     while walk != 0 {
@@ -6102,7 +6078,7 @@ pub fn combat_state_find_best_flee_location(
                 }
             } else {
                 let world = e.get(this, CombatState::pLocationTarget) + 8;
-                e.call(0x0097_ee60, &args![out, world]);
+                engine_core::typed_call!(crate::ai::FAMILY, 0x0097_ee60, crate::ai::process_tasks::get_count(e, crate::word_as(out), crate::word_as(world)); registers out, world);
             }
             return true;
         }
@@ -7753,7 +7729,7 @@ pub fn avoidance_save_size(e: &mut Engine, this: Ptr) -> u16 {
     ));
     let start = size;
     let manager = flee_save_load_game(e);
-    if e.call(USE_SAVE_GAME_BLOCKS, &args![manager]).bool() {
+    if engine_core::typed_call!(crate::forms::FAMILY, 0x0086_2110, crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(e, crate::word_as(manager)); registers manager).bool() {
         size = size.wrapping_add(4);
         size = size.wrapping_add(2);
     }
@@ -7803,7 +7779,7 @@ pub fn save_avoidance(e: &mut Engine, this: Ptr) {
             start = engine_core::typed_call!(crate::scene::FAMILY, 0x0082_5c00, crate::scene::frame::word_at_14(e, crate::word_as(manager)));
         }
         let manager = flee_save_load_game(e);
-        if e.call(USE_SAVE_GAME_BLOCKS, &args![manager]).bool() {
+        if engine_core::typed_call!(crate::forms::FAMILY, 0x0086_2110, crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(e, crate::word_as(manager)); registers manager).bool() {
             let header = ebp - 0x24;
             e.mem.set_u32(header, BLOCK_HEADER);
             let manager = flee_save_load_game(e);
@@ -7867,7 +7843,7 @@ pub fn save_avoidance(e: &mut Engine, this: Ptr) {
             }
         }
         let manager = flee_save_load_game(e);
-        if e.call(USE_SAVE_GAME_BLOCKS, &args![manager]).bool() {
+        if engine_core::typed_call!(crate::forms::FAMILY, 0x0086_2110, crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(e, crate::word_as(manager)); registers manager).bool() {
             let manager = flee_save_load_game(e);
             let now = engine_core::typed_call!(crate::scene::FAMILY, 0x0082_5c00, crate::scene::frame::word_at_14(e, crate::word_as(manager)));
             if now > block.wrapping_add(0xffff) {
@@ -7891,7 +7867,7 @@ pub fn flee_package_load_game(e: &mut Engine, this: Ptr) {
         e.mem.set_u16(length, 0);
         let mut start = 0u32;
         let manager = flee_save_load_game(e);
-        if e.call(USE_SAVE_GAME_BLOCKS, &args![manager]).bool() {
+        if engine_core::typed_call!(crate::forms::FAMILY, 0x0086_2110, crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(e, crate::word_as(manager)); registers manager).bool() {
             let header = ebp - 0x1c;
             let manager = flee_save_load_game(e);
             engine_core::typed_call!(
@@ -8039,7 +8015,7 @@ pub fn flee_package_load_game(e: &mut Engine, this: Ptr) {
             );
         }
         let manager = flee_save_load_game(e);
-        if e.call(USE_SAVE_GAME_BLOCKS, &args![manager]).bool() {
+        if engine_core::typed_call!(crate::forms::FAMILY, 0x0086_2110, crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(e, crate::word_as(manager)); registers manager).bool() {
             let length = e.mem.u16(length);
             check_load_block(e, start, length);
         }

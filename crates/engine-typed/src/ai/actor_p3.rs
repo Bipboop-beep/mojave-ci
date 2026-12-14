@@ -3370,7 +3370,7 @@ pub fn fn_00897de0(
         flee = if memory.is_null() {
             Ptr::NULL
         } else {
-            e.call(FLEE_PACKAGE_CONSTRUCT, &args![memory, avoided, 0u32, 0u32])
+            engine_core::typed_call!(crate::ai::FAMILY, 0x009f_0e00, crate::ai::combat_coordination::flee_package_flee_package(e, crate::word_as(memory), crate::word_as(avoided), crate::word_as(0u32), crate::word_as(0u32)); registers memory, avoided, 0u32, 0u32)
                 .ptr()
         };
     }
@@ -9540,7 +9540,7 @@ pub fn fn_00899200(e: &mut Engine, this: Ptr<Actor>, flag_a: u8, flag_b: u8) {
 }
 
 /// Copies the three words at `from` to `to`.
-fn copy_vector(e: &mut Engine, from: u32, to: u32) {
+pub(super) fn copy_vector(e: &mut Engine, from: u32, to: u32) {
     for word in 0..3 {
         let value = e.mem.u32(from + 4 * word);
         e.mem.set_u32(to + 4 * word, value);

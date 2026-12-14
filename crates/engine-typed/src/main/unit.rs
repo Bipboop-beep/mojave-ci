@@ -4741,7 +4741,7 @@ pub fn fn_0086e650(e: &mut Engine, this: Ptr) {
                 crate::ai::run_008c7790::reset(e, crate::word_as(object))
             );
         } else {
-            e.call(0x008c_a070, &args![0x011e_0fe0u32]);
+            engine_core::typed_call!(crate::ai::FAMILY, 0x008c_a070, crate::ai::combat_coordination::ai_task_manager_process_parallel(e, crate::word_as(0x011e_0fe0u32)); registers 0x011e_0fe0u32);
         }
     }
     typed_call!(
@@ -4873,7 +4873,7 @@ pub fn fn_0086e650(e: &mut Engine, this: Ptr) {
             );
             engine_core::stage_time::point(engine_core::stage_time::Point::WaitOut);
         } else {
-            e.call(0x008c_a300, &args![0x011e_0fe0u32]);
+            engine_core::typed_call!(crate::ai::FAMILY, 0x008c_a300, crate::ai::combat_coordination::ai_task_manager_clear_parallel_flag(e, crate::word_as(0x011e_0fe0u32)); registers 0x011e_0fe0u32);
         }
     }
     // The hitch log's split of the frame tail (`engine_core::stage_time::TailMark`): a clock read at each mark, none
@@ -5538,7 +5538,7 @@ pub fn main_on_idle_update_process_lists(e: &mut Engine, this: Ptr) {
     }
     if world_steps_allowed(e, this) {
         if processor_count(e) == 1 {
-            e.call(0x008c_94e0, &args![0x011e_0fe0u32]);
+            engine_core::typed_call!(crate::ai::FAMILY, 0x008c_94e0, crate::ai::combat_coordination::ai_task_manager_process(e, crate::word_as(0x011e_0fe0u32)); registers 0x011e_0fe0u32);
             let object = e.global::<u32>(0x011f_1958);
             e.call(0x0099_1dc0, &args![object]);
         }

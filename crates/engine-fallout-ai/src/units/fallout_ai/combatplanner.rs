@@ -498,7 +498,7 @@ pub fn fn_00996370(e: &mut Engine, this: Ptr, position: Ptr, key: Ptr, entry: Pt
         return true;
     }
     let entry_key = e.mem.u32(current.wrapping_add(0x1c));
-    let bucket = fn_00996840(e, this, entry_key);
+    let bucket = e.call(0x0099_6840, &args![this, entry_key]).u32();
     let mut i = bucket.wrapping_add(1);
     while i < 0x7f7 {
         let head = e.mem.u32(this.addr().wrapping_add(i.wrapping_mul(4)));
@@ -522,7 +522,7 @@ pub fn fn_00995dd0(e: &mut Engine, this: Ptr, node: u32, out: Ptr) {
     // The frame: position +0, key +4, entry +8.
     e.with_stack(0xc, |e, frame| {
         let f = frame.addr();
-        let first = fn_00996320(e, Ptr::new(map));
+        let first = e.call(0x0099_6320, &args![map]).u32();
         e.mem.set_u32(f, first);
         while e.mem.u32(f) != 0 {
             fn_00996370(
@@ -558,13 +558,16 @@ pub fn fn_009966c0(e: &mut Engine, this: Ptr, first: u32, second: u32) -> Ptr {
 pub fn fn_00995e30(e: &mut Engine, this: Ptr, node: u32) -> u32 {
     e.with_stack(0x10, |e, children| {
         e.call(0x0099_66c0, &engine_core::args![children, 0x10u32, 0u32]);
-        fn_00995dd0(e, this, node, children);
+        e.call(0x0099_5dd0, &args![this, node, children]);
         let mut count = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, children));
         let mut i = 0u32;
         while i < typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, children)) {
             let slot = e.call(ARRAY_AT, &args![children, i]).u32();
             let child = e.mem.u32(slot);
-            count = fn_00995e30(e, this, child).wrapping_add(count);
+            count = e
+                .call(0x0099_5e30, &args![this, child])
+                .u32()
+                .wrapping_add(count);
             i = i.wrapping_add(1);
         }
         e.call(0x0099_66f0, &engine_core::args![children]);
@@ -592,12 +595,12 @@ pub fn fn_00995ef0(e: &mut Engine, this: Ptr, parent: u32, node: Ptr) {
         let tv = frame.addr();
         let text = tv + 0x30;
         let name = tv + 0x134;
-        let children = Ptr::new(tv + 0x238);
+        let children: Ptr = Ptr::new(tv + 0x238);
         e.mem.set_u32(tv + 4, TREE_LAST);
         e.mem.set_u32(tv + 8, TREE_ITEM_MASK);
         e.mem.set_u32(tv, parent);
         e.mem.set_u32(tv + 0x2c, node.addr());
-        let count = fn_00995e30(e, this, node.addr());
+        let count = e.call(0x0099_5e30, &args![this, node.addr()]).u32();
         if e.call(NODE_PARENT, &args![node]).u32() != 0 {
             let cost = e.call(0x006a_7f50, &args![node]).f64();
             let up = e.call(NODE_PARENT, &args![node]).u32();
@@ -678,12 +681,12 @@ pub fn fn_00995ef0(e: &mut Engine, this: Ptr, parent: u32, node: Ptr) {
             i = i.wrapping_add(1);
         }
         e.call(0x0099_66c0, &engine_core::args![children, 0x10u32, 0u32]);
-        fn_00995dd0(e, this, node.addr(), children);
+        e.call(0x0099_5dd0, &args![this, node.addr(), children]);
         let mut j = 0u32;
         while j < typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, children)) {
             let slot = e.call(ARRAY_AT, &args![children, j]).u32();
             let child = e.mem.u32(slot);
-            fn_00995ef0(e, this, node_item, Ptr::new(child));
+            e.call(0x0099_5ef0, &args![this, node_item, Ptr::new(child)]);
             j = j.wrapping_add(1);
         }
         e.call(0x0099_66f0, &engine_core::args![children]);
@@ -770,7 +773,7 @@ pub fn fn_00995aa0(e: &mut Engine, this: Ptr) {
             let item = top(e, PLANNER_TITLE, root);
             e.mem.set_u32(me.wrapping_add(0x10), item);
             let item = e.mem.u32(me.wrapping_add(0x10));
-            fn_00995ef0(e, this, item, Ptr::new(root));
+            e.call(0x0099_5ef0, &args![this, item, root]);
             let hwnd = e.mem.u32(me.wrapping_add(8));
             e.call(SHOW_WINDOW, &args![hwnd, 10u32]);
             let hwnd = e.mem.u32(me.wrapping_add(8));
@@ -824,7 +827,7 @@ pub fn fn_00996420(e: &mut Engine, this: Ptr, nodes: Ptr, links: Ptr, use_best: 
     let word = e.call(0x0040_fc90, &[]).u32();
     let flag = e.vcall(manager, 0xc, &args![word]).u8();
     e.mem.set_u8(me.wrapping_add(0x2054), flag);
-    let found = fn_00996860(e, this);
+    let found = e.call(0x0099_6860, &args![this]).u32();
     let (answer, node) = if found != 0 {
         (true, found)
     } else if use_best {
@@ -833,7 +836,7 @@ pub fn fn_00996420(e: &mut Engine, this: Ptr, nodes: Ptr, links: Ptr, use_best: 
         (false, 0)
     };
     if node != 0 {
-        fn_00996ae0(e, this, node, nodes, links);
+        e.call(0x0099_6ae0, &args![this, node, nodes, links]).bool();
     }
     answer
 }

@@ -280,7 +280,7 @@ fn component_timer_expired(e: &mut Engine, timer: u32) -> bool {
     e.call(0x008d_7f80, &args![timer]).bool()
 }
 
-fn component_setting_value_address(e: &mut Engine, setting: u32) -> u32 {
+pub(super) fn component_setting_value_address(e: &mut Engine, setting: u32) -> u32 {
     engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x0040_3e20,
@@ -318,7 +318,7 @@ fn component_update_strength_and_threat_ratio(e: &mut Engine, this: Ptr) {
     }
     let ratio_timer = this.addr().wrapping_add(ARGUMENT_2);
     if component_timer_expired(e, ratio_timer) {
-        e.call(0x009a_1060, &args![this]);
+        engine_core::typed_call!(crate::ai::FAMILY, 0x009a_1060, crate::ai::combat_coordination::combat_state_update_threat_ratio(e, crate::word_as(this)); registers this);
         let delay = component_setting_bits(e, RECORD_2);
         component_timer_start(e, ratio_timer, delay);
     }
@@ -1726,7 +1726,7 @@ pub fn combatactions_get_stride_4(e: &mut Engine, this: Ptr, index: u32) -> u32 
 // Typed from 009800e0
 pub fn combatcontroller_test_in_order(e: &mut Engine, this: Ptr, action: u32, out: Ptr) -> bool {
     let attacker = component_attacker_of(e, this);
-    e.call(0x0097_fd80, &args![Ptr::<()>::new(attacker), action, out])
+    engine_core::typed_call!(crate::ai::FAMILY, 0x0097_fd80, crate::ai::combat_coordination::scale_attack_movement(e, crate::word_as(Ptr::<()>::new(attacker)), crate::word_as(action), crate::word_as(out)); registers Ptr::<()>::new(attacker), action, out)
         .bool()
 }
 

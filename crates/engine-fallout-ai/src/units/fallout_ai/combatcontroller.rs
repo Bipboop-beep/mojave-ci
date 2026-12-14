@@ -1466,7 +1466,7 @@ pub fn combat_controller_determine_power_attack_deltas(
     e.set(this, CombatController::bHasForwardAttacks, false);
     for index in 0..5u32 {
         let action = index + 0x5c;
-        let distance = fn_00980090(e, this, action);
+        let distance = e.call(0x0098_0090, &args![this, action]).f32();
         let range_slot = this.addr() + 0xfc + 4 * index;
         if forward_allowed && distance as f64 > zero {
             let attacker = attacker_of(e, this);
@@ -1477,7 +1477,7 @@ pub fn combat_controller_determine_power_attack_deltas(
             e.mem.set_f32(range_slot, 0.0);
         }
         let attacker = attacker_of(e, this);
-        let hit_time = fn_0097feb0(e, Ptr::new(attacker), action);
+        let hit_time = e.call(0x0097_feb0, &args![attacker, action]).f32();
         e.mem.set_f32(this.addr() + 0x110 + 4 * index, hit_time);
     }
     e.set(this, CombatController::bDeterminedPowerAttackDeltas, true);

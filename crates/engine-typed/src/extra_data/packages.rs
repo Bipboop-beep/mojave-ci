@@ -352,7 +352,7 @@ pub fn remove_player_crime_list(e: &mut Engine, this: u32, value: u32) {
             if crime == 0 {
                 break;
             }
-            e.call(CRIME_REMOVE_ENTRY, &args![crime, value]);
+            engine_core::typed_call!(crate::ai::FAMILY, 0x009e_ba00, crate::ai::combat_coordination::forget_crime_actor(e, crate::word_as(crime), crate::word_as(value)); registers crime, value);
             node = next_node(e, node);
         }
         let crimes = word_at(e, extra, EXTRA_PAYLOAD);

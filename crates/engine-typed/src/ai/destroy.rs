@@ -200,7 +200,7 @@ pub fn highprocess_scalar_deleting_destructor_1(e: &mut Engine, this: Ptr, flags
 
 // Typed from 008f25e0
 pub fn highprocess_scalar_deleting_destructor_2(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x009e_b660, &args![this]);
+    engine_core::typed_call!(crate::ai::FAMILY, 0x009e_b660, crate::ai::combat_coordination::crime_destructor(e, crate::word_as(this)); registers this);
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 

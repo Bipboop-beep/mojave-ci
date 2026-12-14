@@ -3201,7 +3201,7 @@ pub fn fn_0098a580(e: &mut Engine, this: Ptr<CombatGroup>) {
                 }
             }
             if attacked != 0 && old_enough == count {
-                fn_0098add0(e, this);
+                e.call(0x0098_add0, &args![this]);
             }
         }
     }
@@ -3238,7 +3238,7 @@ pub fn fn_0098a580(e: &mut Engine, this: Ptr<CombatGroup>) {
     let mut area_moved = false;
     let area_timer = this.byte_add(CombatGroup::SEARCH_AREA_UPDATE_TIMER);
     if e.call(TIMER_EXPIRED, &args![area_timer]).bool() {
-        area_moved = combat_group_update_search_area(e, this);
+        area_moved = e.call(0x0098_afb0, &args![this]).bool();
         let delay = float_setting(e, 0x011c_f870);
         e.call(TIMER_START, &args![area_timer, delay]);
     }
@@ -3438,7 +3438,7 @@ pub fn fn_0098adb0(e: &mut Engine, this: Ptr, value: f32) {
 pub fn fn_0098add0(e: &mut Engine, this: Ptr<CombatGroup>) {
     let targets = e.call(TARGET_COUNT, &args![this]).u32();
     fn_0098c0d0(e, this);
-    fn_0098b100(e, this);
+    e.call(0x0098_b100, &args![this]);
     combat_group_build_search_teleport_door_array(e, this);
     e.set(this, CombatGroup::iSearchCount, 1);
     let half: f32 = e.global(HALF_FLOAT);
@@ -3516,7 +3516,7 @@ pub fn combat_group_update_search_area(e: &mut Engine, this: Ptr<CombatGroup>) -
     e.with_stack(0x10, |e, old_centre| {
         copy_location(e, old_centre, this.byte_add(CombatGroup::SEARCH_CENTER));
         let old_radius = e.get(this, CombatGroup::fSearchRadius);
-        fn_0098b100(e, this);
+        e.call(0x0098_b100, &args![this]);
         let new_radius = e.get(this, CombatGroup::fSearchRadius) as f64;
         let margin: f64 = e.global(SEARCH_AREA_MARGIN);
         let old = old_radius as f64;
@@ -4933,7 +4933,7 @@ pub fn fn_0098d2c0(e: &mut Engine, this: Ptr<CombatGroup>) {
     if e.mem.u8(CLUSTER_DISABLE) != 0 {
         return;
     }
-    fn_0098dc40(e, this);
+    e.call(0x0098_dc40, &args![this]);
     let timer = this.byte_add(CombatGroup::CLUSTER_UPDATE_TIMER);
     if !e.call(TIMER_EXPIRED, &args![timer]).bool() {
         return;
@@ -5126,7 +5126,7 @@ pub fn fn_0098d2c0(e: &mut Engine, this: Ptr<CombatGroup>) {
             }
         }
     });
-    fn_0098dc40(e, this);
+    e.call(0x0098_dc40, &args![this]);
 }
 
 // Translated from 0098dc00 (decompiled, FalloutNV.exe 1.4.0.525)

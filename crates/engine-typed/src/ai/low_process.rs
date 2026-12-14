@@ -2212,7 +2212,7 @@ pub fn process_sandbox(e: &mut Engine, this: Ptr, actor: Ptr) {
             let package = running_package(e, process);
             e.mem.set_u32(state_at, 2);
             let location = e.mem.u32(package.wrapping_add(0x2c));
-            e.call(SANDBOX_START, &args![data, actor, location]);
+            engine_core::typed_call!(crate::ai::FAMILY, 0x009f_3af0, crate::ai::combat_coordination::resolve_sandbox_location(e, crate::word_as(data), crate::word_as(actor), crate::word_as(location)); registers data, actor, location);
             return;
         }
         1 | 2 => e.mem.set_u32(state_at, 3),

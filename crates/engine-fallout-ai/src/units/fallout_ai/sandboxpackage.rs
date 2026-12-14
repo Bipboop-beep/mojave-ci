@@ -810,10 +810,10 @@ pub fn sand_box_actor_package_data_should_pick_new_procedure(
             return true;
         }
     }
-    if fn_009f3c90(e, this, Ptr::NULL) {
+    if e.call(0x009f_3c90, &args![this, 0u32]).bool() {
         return true;
     }
-    if fn_009f3d50(e, this) && fn_009f3e20(e, this) != 0 {
+    if e.call(0x009f_3d50, &args![this]).bool() && fn_009f3e20(e, this) != 0 {
         let activity = e.mem.u32(base + ACTIVITY);
         let wanted = e
             .mem
@@ -991,13 +991,17 @@ fn copy_point(e: &mut Engine, from: u32, to: u32) {
 /// added to the potential targets.
 fn add_choice(e: &mut Engine, data: u32, target: u32, procedure: u32) {
     e.with_stack(CHOICE_SIZE, |e, item| {
-        let item = e
+        let item: Ptr = e
             .call(
                 0x009f_3800,
                 &engine_core::args![item, Ptr::<()>::new(target), procedure, 1u32],
             )
             .ptr();
-        fn_009f6340(e, Ptr::new(data + POTENTIAL_TARGETS), item);
+        e.call(
+            0x009f_6340,
+            &args![Ptr::new(data + POTENTIAL_TARGETS), item],
+        )
+        .u32();
     });
 }
 
@@ -1012,8 +1016,8 @@ fn add_choice(e: &mut Engine, data: u32, target: u32, procedure: u32) {
 pub fn fn_009f3e80(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     let picked = e.with_stack(9, |e, slots| {
-        let ended = Ptr::new(slots.addr() + 8);
-        if !fn_009f3c90(e, this, ended) {
+        let ended: Ptr = Ptr::new(slots.addr() + 8);
+        if !e.call(0x009f_3c90, &args![this, ended]).bool() {
             return None;
         }
         let day = e.call(CALENDAR_DAYS, &args![CALENDAR]).u32();
@@ -1599,7 +1603,7 @@ pub fn sand_box_actor_package_data_save_game(e: &mut Engine, this: Ptr, buffer: 
 pub fn fn_009f4700(e: &mut Engine, this: Ptr, actor: Ptr, package: Ptr) {
     let base = this.addr();
     e.mem.set_u8(base + SHOULD_PICK_NEW_PROCEDURE, 0);
-    fn_009f3e80(e, this);
+    e.call(0x009f_3e80, &args![this]);
     let zero: f64 = e.global(ZERO);
     if x87_load32(e.mem.u32(base + TOTAL_TIME)) == zero {
         if !package.is_null() && e.call(PACKAGE_LIST_0041D8A0, &args![package]).u32() != 0 {
@@ -1645,7 +1649,7 @@ pub fn fn_009f4700(e: &mut Engine, this: Ptr, actor: Ptr, package: Ptr) {
     let time = now(e);
     if time >= e.mem.u32(base + NEXT_TIME_TO_SCAN_WORLD) {
         e.call(0x009f_4060, &engine_core::args![this]);
-        sand_box_actor_package_data_scan_world(e, this, actor);
+        e.call(0x009f_54d0, &args![this, actor]);
         let time = now(e);
         let first = setting(e, SETTING_INT, SETTING_SCAN_DELAY_A);
         let first = e.mem.u32(first).wrapping_mul(1000);
@@ -1655,7 +1659,7 @@ pub fn fn_009f4700(e: &mut Engine, this: Ptr, actor: Ptr, package: Ptr) {
         e.mem
             .set_u32(base + NEXT_TIME_TO_SCAN_WORLD, time.wrapping_add(delay));
     }
-    let in_activity = fn_009f3d50(e, this) && fn_009f3e20(e, this) != 0;
+    let in_activity = e.call(0x009f_3d50, &args![this]).bool() && fn_009f3e20(e, this) != 0;
     let mut weights = [0i32; 6];
     if in_activity {
         let activity = e.mem.u32(base + ACTIVITY);
@@ -1970,7 +1974,7 @@ pub fn sand_box_actor_package_data_forget_target_and_pick_procedure(
             index = index.wrapping_add(1);
         }
     }
-    fn_009f4700(e, this, actor, package);
+    e.call(0x009f_4700, &args![this, actor, package]);
 }
 
 // Translated from 009f5ca0 (decompiled, FalloutNV.exe 1.4.0.525)
