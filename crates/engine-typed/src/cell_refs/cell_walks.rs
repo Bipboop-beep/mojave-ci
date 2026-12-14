@@ -149,7 +149,6 @@ const CELL_ADD_REFERENCE: u32 = 0x0054_8230;
 /// The marker's take of the cell's items: the test of a type 0x1e form, the container's test of a
 /// type (`cdecl(type)`), the take (`thiscall(target, item, count, 0, 0)`) and the pick-up mark.
 const FORM_TYPE_TAKEN_TESTED: u8 = 0x1e;
-const CONTAINER_HOLDS_TYPE: u32 = 0x0048_1f30;
 const TAKE_ITEM: u32 = 0x0057_4b30;
 /// The scene node walk: the reference's actor part (+0xac), its two byte tests, the child's flag
 /// test and the collision's synchronise (`cdecl(child, 2)`).

@@ -3019,7 +3019,7 @@ fn values_world(e: &mut Engine) -> (Ptr<TESNPC>, u32) {
     });
     e.register_double(ATTRIBUTES_GET, |e, a| ret(e.mem.u8(a[0] + a[1] - 1) as u32));
     e.register_double(ROUND_FLOAT, |_, a| {
-        ret(f32::from_bits(a[0]).round_ties_even() as i32 as u32)
+        ret(engine_core::x87::fistp(f64::from(f32::from_bits(a[0]))) as u32)
     });
     e.register_double(0x0064_8c10, |_, _| ret(10));
     e.register_double(0x0040_4040, |_, a| ret_float(f32::from_bits(a[0]).floor()));
@@ -3964,7 +3964,7 @@ fn prepare_add_to_inventory_changes_and_mark_the_change(e: &mut Engine, stage: u
     }
 
     e.call(0x0048_2770, &args![c, 0x99u32, changes]);
-    let add = &calls_to(&e, INVENTORY_CHANGES_ADD)[0];
+    let add = &calls_to(e, INVENTORY_CHANGES_ADD)[0];
     let _ = add[2];
 
     for (first, second, third, _marks) in [
@@ -4488,7 +4488,7 @@ fn prepare_give_items_to_a_reference_and_the_player(e: &mut Engine, stage: u32) 
     }
 
     e.call(0x0048_21a0, &args![c, target, 0u8]);
-    let adds = calls_to(&e, REFERENCE_ADD_ITEM);
+    let adds = calls_to(e, REFERENCE_ADD_ITEM);
 
     let _ = adds[0][2];
 
@@ -4501,9 +4501,9 @@ fn prepare_give_items_to_a_reference_and_the_player(e: &mut Engine, stage: u32) 
     }
 
     e.call(0x0048_21a0, &args![c, PLAYER_REF, 0u8]);
-    let _ = calls_to(&e, ACTOR_ADD);
+    let _ = calls_to(e, ACTOR_ADD);
 
-    let _ = calls_to(&e, CONTAINER_SCRIPT_RUN);
+    let _ = calls_to(e, CONTAINER_SCRIPT_RUN);
 
     give_engine(e, true);
     let one = container_object(e, 1, 6, 0);
@@ -4530,7 +4530,7 @@ fn prepare_load_reads_the_form_the_number_and_the_lists(e: &mut Engine, stage: u
 
     e.call(0x004be930, &args![this]);
 
-    let _ = items(&e, e.get(this, ItemChange::pExtraObjectList).addr());
+    let _ = items(e, e.get(this, ItemChange::pExtraObjectList).addr());
 
     set(e, SAVE_OBJECT, 0x20, 0);
     e.mem.set_u32(STREAM, 0xabc);
@@ -4760,10 +4760,6 @@ fn prepare_init_values_hands_a_tag_skills_overflow_to_the_following_ones(
 
     e.call(0x0060_3be0, &args![this, 0u32]);
 
-    let mut want = vec![26u8; 14];
-    want[0] = 100;
-    want[1] = 100;
-
     let (this, _) = values_world(e);
     args![this, 1u32].to_vec()
 }
@@ -4863,11 +4859,11 @@ fn prepare_equip_makes_an_entry_and_a_worn_list_for_a_new_form(
         0x004bffe0,
         &args![this, armor, 3i32, actor, 0u32, 1u32, 0u32],
     );
-    let changes = inventory_list(&e, this);
+    let changes = inventory_list(e, this);
 
     let made = Ptr::<ItemChange>::new(changes[0]);
 
-    let _ = items(&e, e.get(made, ItemChange::pExtraObjectList).addr());
+    let _ = items(e, e.get(made, ItemChange::pExtraObjectList).addr());
 
     let (other, armor_two, actor_two, _) = equip_setup(e, 0x18);
     args![other, armor_two, 1i32, actor_two, 0u32, 0u32, 1u32].to_vec()
@@ -4891,7 +4887,7 @@ fn prepare_equip_splits_one_item_off_a_stack(e: &mut Engine, stage: u32) -> Vec<
         0x004bffe0,
         &args![this, armor, 1i32, actor, 0u32, 1u32, 0u32],
     );
-    let lists = items(&e, e.mem.u32(entry_a));
+    let lists = items(e, e.mem.u32(entry_a));
 
     let (_rest, _worn) = (lists[0], lists[1]);
 
@@ -5020,13 +5016,13 @@ fn prepare_equip_a_weapon_keeps_a_new_item_in_the_process(e: &mut Engine, stage:
         0x004bffe0,
         &args![this, weapon, 2i32, actor, 0u32, 1u32, 0u32],
     );
-    let accepted = calls(&e, vcall_address(0x160));
+    let accepted = calls(e, vcall_address(0x160));
 
     let kept = Ptr::<ItemChange>::new(accepted[0][1]);
 
-    let _ = items(&e, e.get(kept, ItemChange::pExtraObjectList).addr());
+    let _ = items(e, e.get(kept, ItemChange::pExtraObjectList).addr());
 
-    let _ = &calls(&e, HANDLE_ENTRY_POINT)[0];
+    let _ = &calls(e, HANDLE_ENTRY_POINT)[0];
 
     e.mem.set_u8(LOG_FLAG + 4, 1);
     e.mem.set_u32(LOG_FLAG + 8, 0x1);
@@ -5119,7 +5115,7 @@ fn prepare_equip_ammunition_keeps_an_item_in_the_process(e: &mut Engine, stage: 
         0x004bffe0,
         &args![this, ammo, 9i32, actor, 0u32, 1u32, 0u32],
     );
-    let accepted = calls(&e, vcall_address(0x168));
+    let accepted = calls(e, vcall_address(0x168));
 
     let _kept = Ptr::<ItemChange>::new(accepted[0][1]);
 
@@ -5596,7 +5592,7 @@ fn prepare_a_fast_stack_owned_by_the_inventory_owner_does_not_copy_its_lists(
     }
 
     e.call(0x004ca330, &args![this, iterator]);
-    let _ = calls(&e, LIST_COUNT_NONNULL).len();
+    let _ = calls(e, LIST_COUNT_NONNULL).len();
     tx4(e);
     let this = owned_stack(e, 0x5555);
     let iterator = e.call(0x004ca200, &args![this]).u32();
@@ -5659,7 +5655,7 @@ fn prepare_a_stack_owned_by_the_inventory_owner_does_not_copy_its_lists(
     }
 
     e.call(0x004c94f0, &args![this, 0i32]);
-    let _ = calls(&e, LIST_COUNT_NONNULL).len();
+    let _ = calls(e, LIST_COUNT_NONNULL).len();
     tx4(e);
     let this = owned_stack(e, 0x5555);
     args![this, 0i32].to_vec()
@@ -5759,9 +5755,9 @@ fn prepare_copying_a_container_object_with_an_entry_adds_the_numbers_and_honours
     }
 
     e.call(0x004d26d0, &args![this, target, 0xaa00u32, 1u32]);
-    let copied = inventory_list(&e, target);
+    let copied = inventory_list(e, target);
 
-    let _ = items(&e, e.mem.u32(copied[0]));
+    let _ = items(e, e.mem.u32(copied[0]));
 
     let other_owner = object(e);
     let again = inventory(e, &[], other_owner);

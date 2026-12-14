@@ -176,10 +176,6 @@ const PAYOUT_STEP: u32 = 0x0102_90b0;
 const MENU_START_FADE_OUT: u32 = 0x00a1_d910;
 const GET_PICK_UP_SOUND_NAME: u32 = 0x008a_dcf0;
 const SHOW_MESSAGE_FN: u32 = 0x0070_52f0;
-/// The local container the winnings go through: constructor (`00481610`), add (`004818e0`,
-/// `RET 0xc`), give (`004821a0`, `RET 8`) and destructor (`00481680`).
-const CONTAINER_ADD: u32 = 0x0048_18e0;
-const CONTAINER_GIVE: u32 = 0x0048_21a0;
 /// The `BSString` helpers: destroy (`004037d0`) and format (`00406f60`, `cdecl`).
 const STRING_FORMAT: u32 = 0x0040_6f60;
 /// The message box's icon (`01049638`) and the float it is given (`010162c0`).

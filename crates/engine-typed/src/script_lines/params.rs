@@ -14,7 +14,6 @@ use engine_core::{args, typed_call, Engine};
 /// The parameter types' table (8 bytes each: whether the type is a referenced object).
 const PARAMETER_TYPE_TABLE: u32 = 0x0118_cdd5;
 const MEMCPY: u32 = 0x0040_1460;
-const CONTAINER_CAN_HOLD_TYPE: u32 = 0x0048_1f30;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const RTTI_FORM: u32 = 0x0118_3028;
 const RTTI_TARGET_FORM_7: u32 = 0x0118_3060;

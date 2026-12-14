@@ -3,8 +3,10 @@ use super::actor_base_data::{node_item as list_item, node_next as list_next};
 use super::actor_base_data::{node_item, node_next};
 use super::record_streams::component_form_type_of as form_type_of;
 use super::tesform::list_node_empty as node_is_empty;
+use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleList, NiTArray};
+use engine_core::x87::fistp_chop as truncate_to_i32;
 layout! {
 
 
@@ -185,7 +187,6 @@ const CONTAINER_FILLS_BIPED_SLOT: u32 = 0x0048_0af0;
 const CONTAINER_FORMAT_COUNT_NAME: u32 = 0x0101_c178;
 const CONTAINER_FORMAT_NAME: u32 = 0x0101_2058;
 const CONTAINER_GET_FORM_AS_HEALTH_FORM: u32 = 0x0048_72e0;
-const CONTAINER_HAS_FORM: u32 = 0x0048_1eb0;
 const CONTAINER_LIST_ADD: u32 = 0x005a_e3d0;
 const CONTAINER_LIST_REMOVE: u32 = 0x0090_5330;
 const CONTAINER_MESSAGE_TIME: u32 = 0x0101_62c0;
@@ -220,7 +221,6 @@ const KARMA_REWARD_OWNER: u32 = 0x011c_de20;
 const LAST_MERGED_EXTRA_LIST: u32 = 0x011c_6448;
 const LIST_ADD: u32 = 0x005a_e3d0;
 const LIST_ADD_TAIL: u32 = 0x0090_5820;
-const LIST_CONTAINS: u32 = 0x005f_65d0;
 const LIST_COUNT_NONNULL: u32 = 0x005a_e380;
 const LIST_REMOVE: u32 = 0x0090_5330;
 const LOG_MESSAGE: u32 = 0x005b_5e40;
@@ -286,7 +286,6 @@ const TYPE_TES_OBJECT_REFR: u32 = 0x0118_41cc;
 const TYPE_TES_PACKAGE: u32 = 0x0118_46a0;
 const TYPE_TES_RACE: u32 = 0x0118_6370;
 const UNSIGNED_MINIMUM: u32 = 0x0042_f5a0;
-const USE_SAVE_GAME_BLOCKS: u32 = 0x0086_2110;
 const VATS_OBJECT: u32 = 0x011f_2250;
 const VATS_QUIT_PLAYBACK: u32 = 0x009c_8950;
 const VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x00ec_782f;
@@ -901,6 +900,7 @@ fn dismemberment_allows_slot_update(e: &mut Engine, actor: u32) -> bool {
     allowed
 }
 
+#[allow(clippy::too_many_arguments)]
 fn drop_referenced_item(
     e: &mut Engine,
     this: Ptr<InventoryChanges>,
@@ -978,10 +978,13 @@ fn drop_referenced_item(
         e.vcall(*result, 0x48, &args![0x400u32]);
     }
     let entry_form = e.mem.u32(entry + 8);
-    let placed = {
-        let parameters = args![this, actor, entry_form, count, *result, position, rotation];
-        e.inline_helper().call(0x004c_6dd0, &parameters).u32()
-    };
+    let placed = e
+        .inline_helper()
+        .call(
+            0x004c_6dd0,
+            &args![this, actor, entry_form, count, *result, position, rotation],
+        )
+        .u32();
     if keep_placed {
         *result = placed;
     }
@@ -1019,14 +1022,13 @@ fn entry_counts_as_one(e: &mut Engine, entry: u32) -> bool {
     if form_type_of(e, entry_form) == 0x28 {
         weapon = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, entry));
     }
-    if {
-        let parameters = args![Ptr::<()>::new(entry), false];
-        e.inline_helper().call(0x004b_c8f0, &parameters).i32()
-    } == 0
-        && {
-            let parameters = args![Ptr::<()>::new(entry), 0];
-            e.inline_helper().call(0x004b_ddd0, &parameters).bool()
-        }
+    if e.inline_helper()
+        .call(0x004b_c8f0, &args![Ptr::<()>::new(entry), false])
+        .i32()
+        == 0
+        && e.inline_helper()
+            .call(0x004b_ddd0, &args![Ptr::<()>::new(entry), 0])
+            .bool()
     {
         counts_as_one = true;
         if entry_number(e, entry) > 0 {
@@ -1099,10 +1101,10 @@ fn fill_item_from_entry(
             let number = count.wrapping_add(entry_number(e, entry));
             set_entry_number(e, result, number);
         } else {
-            let listed = {
-                let parameters = args![Ptr::<()>::new(entry), false];
-                e.inline_helper().call(0x004b_c8f0, &parameters).i32()
-            };
+            let listed = e
+                .inline_helper()
+                .call(0x004b_c8f0, &args![Ptr::<()>::new(entry), false])
+                .i32();
             let number = count.wrapping_add(entry_number(e, entry)) - listed;
             set_entry_number(e, result, number);
         }
@@ -1118,18 +1120,19 @@ fn fill_item_from_entry(
         crate::cell_refs::extra_list::set_next(e, crate::word_as(result), crate::word_as(form))
     );
     if entry != 0 {
-        let copy_lists = !({
-            let parameters = args![Ptr::<()>::new(entry)];
-            e.inline_helper().call(0x004b_de40, &parameters).u32()
-        } == 0
-            && {
-                let parameters = args![Ptr::<()>::new(entry)];
-                e.inline_helper().call(0x004b_d7a0, &parameters).i32()
-            } < 0
-            && {
-                let parameters = args![Ptr::<()>::new(entry)];
-                e.inline_helper().call(0x004b_d740, &parameters).u32()
-            } == e.get(this, InventoryChanges::pRef).addr());
+        let copy_lists = !(e
+            .inline_helper()
+            .call(0x004b_de40, &args![Ptr::<()>::new(entry)])
+            .u32()
+            == 0
+            && e.inline_helper()
+                .call(0x004b_d7a0, &args![Ptr::<()>::new(entry)])
+                .i32()
+                < 0
+            && e.inline_helper()
+                .call(0x004b_d740, &args![Ptr::<()>::new(entry)])
+                .u32()
+                == e.get(this, InventoryChanges::pRef).addr());
         if copy_lists && e.mem.u32(entry) != 0 && {
             let head = e.mem.u32(entry);
             e.call(LIST_COUNT_NONNULL, &args![head]).u32() != 0
@@ -1211,7 +1214,7 @@ fn fix_default_health(e: &mut Engine, entry: u32) {
                     delete_object(e, list);
                     node = e.mem.u32(entry);
                 } else {
-                    engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(list), crate::word_as(count as u16 as u32)); words list, count as u16 as u32);
+                    engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(list), crate::word_as(crate::word_as::<u16>(count) as u32)); words list, crate::word_as::<u16>(count) as u32);
                     node = list_next(e, node);
                 }
                 continue;
@@ -1959,7 +1962,7 @@ fn load_face(e: &mut Engine, this: Ptr<TESNPC>, buffer: Ptr, changed: &mut u8) {
     let old_length = e.get(this, TESNPC::fHairLength);
     let old_color = e.get(this, TESNPC::iHairColor);
 
-    let old_color_float = old_color as f64 as f32;
+    let old_color_float = to_float(old_color as f64);
     let hair = load_form_cast(e, buffer, TYPE_TES_HAIR);
     e.set(this, TESNPC::pHair, Ptr::new(hair));
     let eyes = load_form_cast(e, buffer, TYPE_TES_EYES);
@@ -2344,14 +2347,14 @@ fn rate_armor(e: &mut Engine, armor: u32, health: f32) -> f32 {
     let rating = e
         .call(0x004b_e060, &engine_core::args![Ptr::<()>::new(armor)])
         .f32();
-    let whole = truncate_to_i32(rating as f64) as u16;
+    let whole = crate::word_as::<u16>(truncate_to_i32(rating as f64));
     let calculated = e
         .call(CALC_ARMOR_RATING, &args![whole as u32, health])
         .f32();
     let threshold = e
         .call(0x004b_e180, &engine_core::args![Ptr::<()>::new(armor)])
         .f32();
-    (threshold as f64 + calculated as f64) as f32
+    to_float(threshold as f64 + calculated as f64)
 }
 
 fn rate_weapon(
@@ -2612,10 +2615,10 @@ fn run_form_scripts(
                 0x0041_8830,
                 crate::extra_data::access::script_locals(e, crate::word_as(list))
             );
-            let entry_script = {
-                let parameters = args![Ptr::<()>::new(entry)];
-                e.inline_helper().call(0x004b_de40, &parameters).u32()
-            };
+            let entry_script = e
+                .inline_helper()
+                .call(0x004b_de40, &args![Ptr::<()>::new(entry)])
+                .u32();
             e.call(
                 SCRIPT_RUN,
                 &args![entry_script, reference, locals, 0u32, 0u32],
@@ -2629,10 +2632,10 @@ fn run_form_scripts(
     let list_head = e.mem.u32(entry);
     for _ in 0..missing.max(0) {
         let created = new_extra_list(e);
-        let entry_script = {
-            let parameters = args![Ptr::<()>::new(entry)];
-            e.inline_helper().call(0x004b_de40, &parameters).u32()
-        };
+        let entry_script = e
+            .inline_helper()
+            .call(0x004b_de40, &args![Ptr::<()>::new(entry)])
+            .u32();
         engine_core::typed_call!(
             crate::extra_data::FAMILY,
             0x0041_9ed0,
@@ -2671,7 +2674,7 @@ fn set_entry_number(e: &mut Engine, entry: u32, value: i32) {
 fn set_reference_health(e: &mut Engine, reference: u32, health: u32) {
     e.call(
         REFR_SET_HEALTH,
-        &args![reference, (health as u64 as f64) as f32],
+        &args![reference, to_float(health as u64 as f64)],
     );
 }
 
@@ -2803,17 +2806,9 @@ fn trim_extra_lists(e: &mut Engine, entry: u32, total: u32) {
     }
 }
 
-fn truncate_to_i32(value: f64) -> i32 {
-    let t = value.trunc();
-    if t.is_nan() || !(-2147483648.0..2147483648.0).contains(&t) {
-        i32::MIN
-    } else {
-        t as i32
-    }
-}
-
+#[allow(clippy::cast_possible_truncation)]
 fn truncate_to_low_word(value: f64) -> u32 {
-    (value.trunc() as i64) as u32
+    engine_core::x87::fistp_chop64(value) as u32
 }
 
 fn unequip_refreshes_worn(e: &mut Engine, biped: u32) -> bool {
@@ -2842,7 +2837,7 @@ fn weapon_list_health(e: &mut Engine, weapon: u32, extra: u32) -> f32 {
     if engine_core::typed_call!(crate::dispatch::FAMILY, 0x0041_0220, crate::dispatch::extra::get_extra_data(e, crate::word_as(extra), crate::word_as(0x25u32)); words extra, 0x25u32).addr() != 0 {
         engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_86f0, crate::extra_data::access::health(e, crate::word_as(extra)))
     } else {
-        (engine_core::typed_call!(crate::forms::FAMILY, 0x0048_73d0, crate::forms::methods::tes_health_form_get_form_health(e, crate::word_as(weapon))) as u64 as f64) as f32
+        to_float(engine_core::typed_call!(crate::forms::FAMILY, 0x0048_73d0, crate::forms::methods::tes_health_form_get_form_health(e, crate::word_as(weapon))) as u64 as f64)
     }
 }
 
@@ -3087,7 +3082,7 @@ pub fn give_items(e: &mut Engine, this: Ptr<TESContainer>, target: Ptr, quiet: u
                 let mut list = 0u32;
                 if e.get(item, ContainerObject::pItemExtra) != 0 {
                     list = new_extra_data_list(e);
-                    let count = e.get(item, ContainerObject::i_count) as u16;
+                    let count = crate::word_as::<u16>(e.get(item, ContainerObject::i_count));
                     engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(list), crate::word_as(count as u32)); words list, count as u32);
                     let container_object = e.get(item, ContainerObject::pObj);
                     let health = e
@@ -3194,7 +3189,7 @@ pub fn add_to_changes(e: &mut Engine, this: Ptr<TESContainer>, source: u32, chan
                     crate::word_as(source)
                 )
             );
-            let count = e.get(item, ContainerObject::i_count) as u16;
+            let count = crate::word_as::<u16>(e.get(item, ContainerObject::i_count));
             engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(list), crate::word_as(count as u32)); words list, count as u32);
             if e.get(item, ContainerObject::pItemExtra) != 0 {
                 let container_object = e.get(item, ContainerObject::pObj);
@@ -3458,6 +3453,7 @@ pub fn item_change_load_game(e: &mut Engine, this: Ptr<ItemChange>) {
 }
 
 // Typed from 004bffe0
+#[allow(clippy::too_many_arguments)]
 pub fn equip_item(
     e: &mut Engine,
     this: Ptr<InventoryChanges>,
@@ -3495,14 +3491,14 @@ pub fn equip_item(
         }
         let mut in_lists = 0i32;
         if entry != 0 && e.mem.u32(entry) != 0 {
-            let counted = {
-                let parameters = args![Ptr::<()>::new(entry), false];
-                e.inline_helper().call(0x004b_c8f0, &parameters).i32()
-            };
-            in_lists = counted + {
-                let parameters = args![Ptr::<()>::new(entry)];
-                e.inline_helper().call(0x004b_c980, &parameters).i32()
-            };
+            let counted = e
+                .inline_helper()
+                .call(0x004b_c8f0, &args![Ptr::<()>::new(entry), false])
+                .i32();
+            in_lists = counted
+                + e.inline_helper()
+                    .call(0x004b_c980, &args![Ptr::<()>::new(entry)])
+                    .i32();
         }
         let mut free = total - in_lists;
         if entry != 0 && e.mem.u32(entry) != 0 {
@@ -3561,10 +3557,10 @@ pub fn equip_item(
                 extra = 0;
             }
         } else {
-            if {
-                let parameters = args![Ptr::<()>::new(entry), 0];
-                e.inline_helper().call(0x004b_ddd0, &parameters).bool()
-            } {
+            if e.inline_helper()
+                .call(0x004b_ddd0, &args![Ptr::<()>::new(entry), 0])
+                .bool()
+            {
                 return;
             }
             let mut cursor = e.mem.u32(entry);
@@ -3615,7 +3611,7 @@ pub fn equip_item(
         }
         if extra != 0 && !e.call(EXTRA_GET_CAN_NOT_WEAR, &args![extra]).bool() {
             engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_aa20, crate::extra_data::setters::set_worn(e, crate::word_as(extra), true, crate::word_as(worn_flag as u32)); words extra, 1u32, worn_flag as u32);
-            engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(extra), crate::word_as(count as u16 as u32)); words extra, count as u16 as u32);
+            engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(extra), crate::word_as(crate::word_as::<u16>(count) as u32)); words extra, crate::word_as::<u16>(count) as u32);
             needs_new = false;
             ensure_extra_list(e, entry);
             let head = e.mem.u32(entry);
@@ -3631,7 +3627,7 @@ pub fn equip_item(
             used = new_extra_list(e);
             engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_aa20, crate::extra_data::setters::set_worn(e, crate::word_as(used), true, crate::word_as(worn_flag as u32)); words used, 1u32, worn_flag as u32);
             if count > 1 {
-                engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(used), crate::word_as(count as u16 as u32)); words used, count as u16 as u32);
+                engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(used), crate::word_as(crate::word_as::<u16>(count) as u32)); words used, crate::word_as::<u16>(count) as u32);
             }
             ensure_extra_list(e, entry);
             let head = e.mem.u32(entry);
@@ -3652,6 +3648,7 @@ pub fn equip_item(
 }
 
 // Typed from 004c0cf0
+#[allow(clippy::too_many_arguments)]
 pub fn unequip_item(
     e: &mut Engine,
     this: Ptr<InventoryChanges>,
@@ -3840,10 +3837,10 @@ pub fn unequip_item(
                 engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(worn_extra), crate::word_as(0u32)); words worn_extra, 0u32);
             } else {
                 let number = e.get(Ptr::<ItemChange>::new(entry), ItemChange::iNumber);
-                let listed = {
-                    let parameters = args![Ptr::<()>::new(entry), false];
-                    e.inline_helper().call(0x004b_c8f0, &parameters).i32()
-                };
+                let listed = e
+                    .inline_helper()
+                    .call(0x004b_c8f0, &args![Ptr::<()>::new(entry), false])
+                    .i32();
                 engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(worn_extra), crate::word_as(number - listed)); words worn_extra, number - listed);
             }
         }
@@ -3990,14 +3987,14 @@ pub fn add_counted_item(
         }
         let mut in_lists = 0i32;
         if entry != 0 && e.mem.u32(entry) != 0 {
-            let counted = {
-                let parameters = args![Ptr::<()>::new(entry), false];
-                e.inline_helper().call(0x004b_c8f0, &parameters).i32()
-            };
-            in_lists = counted + {
-                let parameters = args![Ptr::<()>::new(entry)];
-                e.inline_helper().call(0x004b_c980, &parameters).i32()
-            };
+            let counted = e
+                .inline_helper()
+                .call(0x004b_c8f0, &args![Ptr::<()>::new(entry), false])
+                .i32();
+            in_lists = counted
+                + e.inline_helper()
+                    .call(0x004b_c980, &args![Ptr::<()>::new(entry)])
+                    .i32();
         }
         let mut free = total - in_lists;
         if entry != 0 && e.mem.u32(entry) != 0 {
@@ -4054,10 +4051,10 @@ pub fn add_counted_item(
                 extra = 0;
             }
         } else {
-            if {
-                let parameters = args![Ptr::<()>::new(entry), 0];
-                e.inline_helper().call(0x004b_ddd0, &parameters).bool()
-            } {
+            if e.inline_helper()
+                .call(0x004b_ddd0, &args![Ptr::<()>::new(entry), 0])
+                .bool()
+            {
                 return;
             }
             let mut cursor = e.mem.u32(entry);
@@ -4106,7 +4103,7 @@ pub fn add_counted_item(
             }
         }
         if extra != 0 {
-            engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(extra), crate::word_as(count as u16 as u32)); words extra, count as u16 as u32);
+            engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(extra), crate::word_as(crate::word_as::<u16>(count) as u32)); words extra, crate::word_as::<u16>(count) as u32);
             needs_new = false;
             ensure_extra_list(e, entry);
             let head = e.mem.u32(entry);
@@ -4129,7 +4126,7 @@ pub fn add_counted_item(
         if needs_new {
             let created = new_extra_list(e);
             if count > 1 {
-                engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(created), crate::word_as(count as u16 as u32)); words created, count as u16 as u32);
+                engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(created), crate::word_as(crate::word_as::<u16>(count) as u32)); words created, crate::word_as::<u16>(count) as u32);
             }
             ensure_extra_list(e, entry);
             let head = e.mem.u32(entry);
@@ -4393,7 +4390,7 @@ pub fn add_reference(
                     )
                 );
                 if count > 1 {
-                    engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(created), crate::word_as(count as u16 as u32)); words created, count as u16 as u32);
+                    engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(created), crate::word_as(crate::word_as::<u16>(count) as u32)); words created, crate::word_as::<u16>(count) as u32);
                 }
                 ensure_extra_list(e, entry);
                 let head = e.mem.u32(entry);
@@ -4433,18 +4430,16 @@ pub fn add_reference(
                     }
                     searching = false;
                 }
-                if !searching {
-                    delete_object(e, created);
-                    created = 0;
-                } else if created != 0
-                    && engine_core::typed_call!(
-                        crate::forms::FAMILY,
-                        0x004b_ca60,
-                        crate::forms::fields::inventorychanges_read_u32_at_4(
-                            e,
-                            crate::word_as(Ptr::<()>::new(created))
-                        )
-                    )
+                if (!searching)
+                    || (created != 0
+                        && engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            0x004b_ca60,
+                            crate::forms::fields::inventorychanges_read_u32_at_4(
+                                e,
+                                crate::word_as(Ptr::<()>::new(created))
+                            )
+                        ))
                 {
                     delete_object(e, created);
                     created = 0;
@@ -4469,7 +4464,7 @@ pub fn add_reference(
             let base = reference_base_form(e, reference);
             let added = new_item_change(e, base, count as u32);
             if count > 1 {
-                engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(created), crate::word_as(count as u16 as u32)); words created, count as u16 as u32);
+                engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(created), crate::word_as(crate::word_as::<u16>(count) as u32)); words created, crate::word_as::<u16>(count) as u32);
             }
             if ref_persists(e, 0x004c_273a, reference) {
                 engine_core::typed_call!(
@@ -4627,10 +4622,10 @@ pub fn add_object(e: &mut Engine, this: Ptr<InventoryChanges>, form: u32, extra:
                         );
                     }
                     if entry == 0
-                        || !{
-                            let parameters = args![Ptr::<()>::new(entry), 0];
-                            e.inline_helper().call(0x004b_ddd0, &parameters).bool()
-                        }
+                        || !e
+                            .inline_helper()
+                            .call(0x004b_ddd0, &args![Ptr::<()>::new(entry), 0])
+                            .bool()
                     {
                         if extra == 0 {
                             extra = new_extra_list(e);
@@ -5002,6 +4997,7 @@ pub fn merge_changes(e: &mut Engine, this: Ptr<InventoryChanges>, source: u32, d
 }
 
 // Typed from 004c37d0
+#[allow(clippy::too_many_arguments)]
 pub fn remove_items(
     e: &mut Engine,
     this: Ptr<InventoryChanges>,
@@ -5082,24 +5078,25 @@ pub fn remove_items(
                 in_container = engine_core::typed_call!(crate::forms::FAMILY, 0x0048_2a90, crate::forms::record_values::tes_container_get_object_count(e, crate::word_as(container), crate::word_as(form)); registers container, form).i32();
             }
             if entry != 0
-                && !{
-                    let parameters = args![Ptr::<()>::new(entry), 0];
-                    e.inline_helper().call(0x004b_ddd0, &parameters).bool()
-                }
+                && !e
+                    .inline_helper()
+                    .call(0x004b_ddd0, &args![Ptr::<()>::new(entry), 0])
+                    .bool()
             {
                 let total = in_container.wrapping_add(entry_number(e, entry));
-                let defaults = {
-                    let parameters = args![Ptr::<()>::new(entry)];
-                    e.inline_helper().call(0x004b_c980, &parameters).i32()
-                };
-                let listed = {
-                    let parameters = args![Ptr::<()>::new(entry), false];
-                    e.inline_helper().call(0x004b_c8f0, &parameters).i32()
-                };
-                if total > defaults + listed && {
-                    let parameters = args![Ptr::<()>::new(entry)];
-                    e.inline_helper().call(0x004b_de40, &parameters).u32()
-                } != 0
+                let defaults = e
+                    .inline_helper()
+                    .call(0x004b_c980, &args![Ptr::<()>::new(entry)])
+                    .i32();
+                let listed = e
+                    .inline_helper()
+                    .call(0x004b_c8f0, &args![Ptr::<()>::new(entry), false])
+                    .i32();
+                if total > defaults + listed
+                    && e.inline_helper()
+                        .call(0x004b_de40, &args![Ptr::<()>::new(entry)])
+                        .u32()
+                        != 0
                 {
                     in_container = 0;
                 }
@@ -5181,45 +5178,45 @@ pub fn remove_items(
                                     )
                                 ))
                                 .u32();
-                            if items <= 1 {
-                                merge_flag = true;
-                            } else if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
-                                crate::cell_refs::FAMILY,
-                                0x0040_fe20,
-                                crate::cell_refs::extra_list::items_in_list(
-                                    e,
-                                    crate::word_as(extra_item)
-                                )
-                            ))
-                            .u32()
-                                == 2
-                                && engine_core::typed_call!(
-                                    crate::extra_data::FAMILY,
-                                    0x0041_8770,
-                                    crate::extra_data::access::count(e, crate::word_as(extra_item))
-                                ) as i16 as i32
-                                    > 1
-                            {
-                                merge_flag = true;
-                            } else if engine_core::typed_call!(
-                                crate::extra_data::FAMILY,
-                                0x0041_8750,
-                                crate::extra_data::access::has_leveled_item(
-                                    e,
-                                    crate::word_as(extra_item)
-                                )
-                            ) && engine_core::abi::RetVal::into_ret(
-                                engine_core::typed_call!(
+                            if (items <= 1)
+                                || (engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                                     crate::cell_refs::FAMILY,
                                     0x0040_fe20,
                                     crate::cell_refs::extra_list::items_in_list(
                                         e,
                                         crate::word_as(extra_item)
                                     )
-                                ),
-                            )
-                            .u32()
-                                == 2
+                                ))
+                                .u32()
+                                    == 2
+                                    && engine_core::typed_call!(
+                                        crate::extra_data::FAMILY,
+                                        0x0041_8770,
+                                        crate::extra_data::access::count(
+                                            e,
+                                            crate::word_as(extra_item)
+                                        )
+                                    ) as i16 as i32
+                                        > 1)
+                                || (engine_core::typed_call!(
+                                    crate::extra_data::FAMILY,
+                                    0x0041_8750,
+                                    crate::extra_data::access::has_leveled_item(
+                                        e,
+                                        crate::word_as(extra_item)
+                                    )
+                                ) && engine_core::abi::RetVal::into_ret(
+                                    engine_core::typed_call!(
+                                        crate::cell_refs::FAMILY,
+                                        0x0040_fe20,
+                                        crate::cell_refs::extra_list::items_in_list(
+                                            e,
+                                            crate::word_as(extra_item)
+                                        )
+                                    ),
+                                )
+                                .u32()
+                                    == 2)
                             {
                                 merge_flag = true;
                             }
@@ -5280,10 +5277,10 @@ pub fn remove_items(
                             }
                             entry = typed_call!(crate::dispatch::FAMILY,0x004b_fba0,crate::dispatch::refs::entry_for(e,this.cast(),form,1u32,0u32); inline);
                             if entry == 0
-                                || !{
-                                    let parameters = args![Ptr::<()>::new(entry), 0];
-                                    e.inline_helper().call(0x004b_ddd0, &parameters).bool()
-                                }
+                                || !e
+                                    .inline_helper()
+                                    .call(0x004b_ddd0, &args![Ptr::<()>::new(entry), 0])
+                                    .bool()
                             {
                                 result = typed_call!(crate::forms::FAMILY, 0x004c_37d0, crate::forms::actor_inventory::remove_items(e, this, actor, form, set_owner, count, extra_item, drop_flag,
                                     target, position, rotation, 1, 0, 0); inline);
@@ -5371,7 +5368,7 @@ pub fn remove_items(
                                         crate::word_as(split)
                                     )
                                 );
-                                engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(split), crate::word_as(count as u16 as u32)); words split, count as u16 as u32);
+                                engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(split), crate::word_as(crate::word_as::<u16>(count) as u32)); words split, crate::word_as::<u16>(count) as u32);
                                 let items =
                                     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                                         crate::cell_refs::FAMILY,
@@ -5693,7 +5690,7 @@ pub fn remove_items(
                                                 crate::word_as(item_owner)
                                             )
                                         );
-                                        engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(given), crate::word_as(count as u16 as u32)); words given, count as u16 as u32);
+                                        engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(given), crate::word_as(crate::word_as::<u16>(count) as u32)); words given, crate::word_as::<u16>(count) as u32);
                                     }
                                 }
                                 let temp_form = typed_call!(
@@ -5770,14 +5767,14 @@ pub fn remove_items(
                 }
                 let mut in_lists = 0i32;
                 if e.mem.u32(entry) != 0 {
-                    let listed = {
-                        let parameters = args![Ptr::<()>::new(entry), false];
-                        e.inline_helper().call(0x004b_c8f0, &parameters).i32()
-                    };
-                    let worn = {
-                        let parameters = args![Ptr::<()>::new(entry), 0];
-                        e.inline_helper().call(0x004b_ddd0, &parameters).bool()
-                    };
+                    let listed = e
+                        .inline_helper()
+                        .call(0x004b_c8f0, &args![Ptr::<()>::new(entry), false])
+                        .i32();
+                    let worn = e
+                        .inline_helper()
+                        .call(0x004b_ddd0, &args![Ptr::<()>::new(entry), 0])
+                        .bool();
                     in_lists = listed + worn as i32;
                 }
                 let mut free = available - in_lists;
@@ -5789,10 +5786,10 @@ pub fn remove_items(
                 let mut cursor = e.mem.u32(entry);
                 let mut taken = 0i32;
                 if free > 0 {
-                    if {
-                        let parameters = args![Ptr::<()>::new(entry), 0];
-                        e.inline_helper().call(0x004b_ddd0, &parameters).bool()
-                    } {
+                    if e.inline_helper()
+                        .call(0x004b_ddd0, &args![Ptr::<()>::new(entry), 0])
+                        .bool()
+                    {
                         let mut walk = e.mem.u32(entry);
                         while walk != 0 && list_item(e, walk) != 0 {
                             let list = list_item(e, walk);
@@ -5808,10 +5805,11 @@ pub fn remove_items(
                             }
                             walk = list_next(e, walk);
                         }
-                    } else if {
-                        let parameters = args![Ptr::<()>::new(entry)];
-                        e.inline_helper().call(0x004b_cb70, &parameters).bool()
-                    } {
+                    } else if e
+                        .inline_helper()
+                        .call(0x004b_cb70, &args![Ptr::<()>::new(entry)])
+                        .bool()
+                    {
                         let mut walk = e.mem.u32(entry);
                         while walk != 0 && list_item(e, walk) != 0 {
                             let list = list_item(e, walk);
@@ -5862,10 +5860,13 @@ pub fn remove_items(
                         }
                     }
                     if drop_flag != 0 {
-                        result = {
-                            let parameters = args![this, actor, form, taken, 0, position, rotation];
-                            e.inline_helper().call(0x004c_6dd0, &parameters).u32()
-                        };
+                        result = e
+                            .inline_helper()
+                            .call(
+                                0x004c_6dd0,
+                                &args![this, actor, form, taken, 0, position, rotation],
+                            )
+                            .u32();
                         after_drop_checks(e, actor, result);
                         delete_item_change(e, temp);
                         temp = 0;
@@ -5898,7 +5899,7 @@ pub fn remove_items(
                                     crate::word_as(item_owner)
                                 )
                             );
-                            engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(extra), crate::word_as(taken as u16 as u32)); words extra, taken as u16 as u32);
+                            engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(extra), crate::word_as(crate::word_as::<u16>(taken) as u32)); words extra, crate::word_as::<u16>(taken) as u32);
                         }
                         if extra != 0 && target == player && form_type_of(e, form) == 0x29 {
                             engine_core::typed_call!(
@@ -5970,29 +5971,28 @@ pub fn remove_items(
                                         )
                                     ))
                                     .u32();
-                                if items <= 1 {
-                                    clear_extra = true;
-                                } else if engine_core::abi::RetVal::into_ret(
-                                    engine_core::typed_call!(
-                                        crate::cell_refs::FAMILY,
-                                        0x0040_fe20,
-                                        crate::cell_refs::extra_list::items_in_list(
-                                            e,
-                                            crate::word_as(taken_extra)
-                                        )
-                                    ),
-                                )
-                                .u32()
-                                    == 2
-                                    && engine_core::typed_call!(
-                                        crate::extra_data::FAMILY,
-                                        0x0041_8770,
-                                        crate::extra_data::access::count(
-                                            e,
-                                            crate::word_as(taken_extra)
-                                        )
-                                    ) as i16 as i32
-                                        > 1
+                                if (items <= 1)
+                                    || (engine_core::abi::RetVal::into_ret(
+                                        engine_core::typed_call!(
+                                            crate::cell_refs::FAMILY,
+                                            0x0040_fe20,
+                                            crate::cell_refs::extra_list::items_in_list(
+                                                e,
+                                                crate::word_as(taken_extra)
+                                            )
+                                        ),
+                                    )
+                                    .u32()
+                                        == 2
+                                        && engine_core::typed_call!(
+                                            crate::extra_data::FAMILY,
+                                            0x0041_8770,
+                                            crate::extra_data::access::count(
+                                                e,
+                                                crate::word_as(taken_extra)
+                                            )
+                                        ) as i16 as i32
+                                            > 1)
                                 {
                                     clear_extra = true;
                                 }
@@ -6076,9 +6076,9 @@ pub fn remove_items(
                                     )
                                 );
                                 if taken < count {
-                                    engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(dropped_extra), crate::word_as(taken as u16 as u32)); words dropped_extra, taken as u16 as u32);
+                                    engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(dropped_extra), crate::word_as(crate::word_as::<u16>(taken) as u32)); words dropped_extra, crate::word_as::<u16>(taken) as u32);
                                 } else {
-                                    engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(dropped_extra), crate::word_as(count as u16 as u32)); words dropped_extra, count as u16 as u32);
+                                    engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(dropped_extra), crate::word_as(crate::word_as::<u16>(count) as u32)); words dropped_extra, crate::word_as::<u16>(count) as u32);
                                 }
                                 if count < taken {
                                     taken = count;
@@ -6229,7 +6229,7 @@ pub fn remove_items(
                                             crate::word_as(item_owner)
                                         )
                                     );
-                                    engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(given), crate::word_as(taken as u16 as u32)); words given, taken as u16 as u32);
+                                    engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(given), crate::word_as(crate::word_as::<u16>(taken) as u32)); words given, crate::word_as::<u16>(taken) as u32);
                                 } else {
                                     engine_core::typed_call!(
                                         crate::extra_data::FAMILY,
@@ -6294,10 +6294,13 @@ pub fn remove_items(
                 return result;
             }
             if drop_flag != 0 {
-                result = {
-                    let parameters = args![this, actor, form, count, 0, position, rotation];
-                    e.inline_helper().call(0x004c_6dd0, &parameters).u32()
-                };
+                result = e
+                    .inline_helper()
+                    .call(
+                        0x004c_6dd0,
+                        &args![this, actor, form, count, 0, position, rotation],
+                    )
+                    .u32();
                 after_drop_checks(e, actor, result);
             } else if target != 0 {
                 let item_owner = removal_owner(e, actor);
@@ -6320,7 +6323,7 @@ pub fn remove_items(
                             crate::word_as(item_owner)
                         )
                     );
-                    engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(extra), crate::word_as(count as u16 as u32)); words extra, count as u16 as u32);
+                    engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(extra), crate::word_as(crate::word_as::<u16>(count) as u32)); words extra, crate::word_as::<u16>(count) as u32);
                 } else if extra != 0 {
                     engine_core::typed_call!(
                         crate::extra_data::FAMILY,
@@ -6438,10 +6441,10 @@ pub fn remove_items(
                 list_call_with_item(e, LIST_REMOVE, list, entry);
                 delete_item_change(e, entry);
             } else if entry_number(e, entry).wrapping_add(in_container) < 0
-                && !{
-                    let parameters = args![Ptr::<()>::new(entry), 0];
-                    e.inline_helper().call(0x004b_ddd0, &parameters).bool()
-                }
+                && !e
+                    .inline_helper()
+                    .call(0x004b_ddd0, &args![Ptr::<()>::new(entry), 0])
+                    .bool()
                 && e.mem.u32(entry) != 0
                 && leveled == 0
             {
@@ -6548,10 +6551,11 @@ pub fn best_ammunition(
                 );
             }
             if ammo != 0
-                && (!{
-                    let parameters = args![Ptr::<()>::new(item)];
-                    e.inline_helper().call(0x004b_cb70, &parameters).bool()
-                } || entry_number(e, item) >= 0)
+                && (!e
+                    .inline_helper()
+                    .call(0x004b_cb70, &args![Ptr::<()>::new(item)])
+                    .bool()
+                    || entry_number(e, item) >= 0)
                 && entry_number(e, item) != 0
             {
                 let container = typed_call!(crate::dispatch::FAMILY,0x004b_ffb0,crate::dispatch::refs::container_of(e,this.cast()); inline);
@@ -6670,10 +6674,10 @@ pub fn best_weapon(
             }
         }
         if use_worn != 0 {
-            let worn = {
-                let parameters = args![this, 5, 0];
-                e.inline_helper().call(0x004c_8c10, &parameters).u32()
-            };
+            let worn = e
+                .inline_helper()
+                .call(0x004c_8c10, &args![this, 5, 0])
+                .u32();
             if worn != 0 {
                 let list = e.mem.u32(worn);
                 let first = e.mem.u32(list);
@@ -6741,10 +6745,10 @@ pub fn best_weapon(
                     e.vcall(owner, 0x100, &args![]);
                     let (ammo, ammo_asked) = e.with_stack(4, |e, flag| {
                         e.mem.set_u8(flag.addr(), 0);
-                        let ammo = {
-                            let parameters = args![this, weapon, flag.addr()];
-                            e.inline_helper().call(0x004c_7300, &parameters).u32()
-                        };
+                        let ammo = e
+                            .inline_helper()
+                            .call(0x004c_7300, &args![this, weapon, flag.addr()])
+                            .u32();
                         (ammo, e.mem.u8(flag.addr()))
                     });
                     if ammo_asked != 0 && ammo == 0 {
@@ -6794,7 +6798,7 @@ pub fn best_weapon(
                                             )
                                         );
                                         fraction =
-                                            (health as f64 / (form_health as u64 as f64)) as f32;
+                                            to_float(health as f64 / (form_health as u64 as f64));
                                         let rating = rate_weapon(
                                             e,
                                             rating_actor,
@@ -6839,10 +6843,10 @@ pub fn best_weapon(
                 e.vcall(owner, 0x100, &args![]);
                 let (ammo, ammo_asked) = e.with_stack(4, |e, flag| {
                     e.mem.set_u8(flag.addr(), 0);
-                    let ammo = {
-                        let parameters = args![this, weapon, flag.addr()];
-                        e.inline_helper().call(0x004c_7300, &parameters).u32()
-                    };
+                    let ammo = e
+                        .inline_helper()
+                        .call(0x004c_7300, &args![this, weapon, flag.addr()])
+                        .u32();
                     (ammo, e.mem.u8(flag.addr()))
                 });
                 if ammo_asked != 0 && ammo == 0 {
@@ -6855,13 +6859,9 @@ pub fn best_weapon(
                     let container = typed_call!(crate::dispatch::FAMILY,0x004b_ffb0,crate::dispatch::refs::container_of(e,this.cast()); inline);
                     if !engine_core::typed_call!(crate::forms::FAMILY, 0x0048_1eb0, crate::forms::record_values::tescontainer_test_offset(e, crate::word_as(container), crate::word_as(weapon)); registers container, weapon).bool()
                         && engine_core::typed_call!(crate::ai::FAMILY, 0x008b_c9d0, crate::ai::actor_p6b::can_be_commanded(e, crate::word_as(owner_actor), crate::word_as(weapon), 1u8); words owner_actor, weapon, 1u32)
-                        && (!{
-                            let parameters = args![Ptr::<()>::new(item)];
-                            e.inline_helper().call(0x004b_cb70, &parameters).bool()
-                        } || entry_number(e, item) >= 0)
+                        && (!e.inline_helper().call(0x004b_cb70, &args![Ptr::<()>::new(item)]).bool() || entry_number(e, item) >= 0)
                         && usable
-                        && !((e.global::<f32>(MINUS_ONE_FLOAT) as f64)
-                            < e.global::<f64>(MINUS_ONE_DOUBLE))
+                        && (e.global::<f32>(MINUS_ONE_FLOAT) as f64).partial_cmp(&e.global::<f64>(MINUS_ONE_DOUBLE)) != Some(std::cmp::Ordering::Less)
                     {
                         ask_actor_value(e, actor, weapon);
                         e.vcall(weapon + 0x9c, 0x10, &args![]);
@@ -6889,7 +6889,7 @@ pub fn best_weapon(
                                             crate::word_as(weapon)
                                         )
                                     );
-                                    fraction = (health as f64 / (form_health as u64 as f64)) as f32;
+                                    fraction = to_float(health as f64 / (form_health as u64 as f64));
                                     let rating =
                                         rate_weapon(e, rating_actor, weapon, fraction, item, ammo);
                                     if best < rating {
@@ -6972,10 +6972,10 @@ pub fn best_slot_armor(
         let mut best = e.global::<f32>(NEGATIVE_FLOAT_MAX);
         let mut result = 0u32;
         if use_worn != 0 {
-            let worn = {
-                let parameters = args![this, slot, 0];
-                e.inline_helper().call(0x004c_8c10, &parameters).u32()
-            };
+            let worn = e
+                .inline_helper()
+                .call(0x004c_8c10, &args![this, slot, 0])
+                .u32();
             if worn != 0 {
                 let list = e.mem.u32(worn);
                 let first = e.mem.u32(list);
@@ -7027,14 +7027,14 @@ pub fn best_slot_armor(
                     list_item(e, head) != 0
                 };
                 if !has_extras {
-                    let health = (engine_core::typed_call!(
+                    let health = to_float(engine_core::typed_call!(
                         crate::forms::FAMILY,
                         0x0048_73d0,
                         crate::forms::methods::tes_health_form_get_form_health(
                             e,
                             crate::word_as(armor)
                         )
-                    ) as u64 as f64) as f32;
+                    ) as u64 as f64);
                     let total = rate_armor(e, armor, health);
                     if best < total {
                         best = total;
@@ -7092,14 +7092,14 @@ pub fn best_slot_armor(
                         list_item(e, head) != 0
                     };
                     if !has_extras {
-                        let health = (engine_core::typed_call!(
+                        let health = to_float(engine_core::typed_call!(
                             crate::forms::FAMILY,
                             0x0048_73d0,
                             crate::forms::methods::tes_health_form_get_form_health(
                                 e,
                                 crate::word_as(armor)
                             )
-                        ) as u64 as f64) as f32;
+                        ) as u64 as f64);
                         let total = rate_armor(e, armor, health);
                         if best < total {
                             best = total;
@@ -7202,29 +7202,29 @@ pub fn visible_stack_count(e: &mut Engine, this: Ptr<InventoryChanges>, include_
                 } {
                     count += 1;
                 } else {
-                    count += {
-                        let parameters = args![Ptr::<()>::new(entry)];
-                        e.inline_helper().call(0x004b_ca80, &parameters).i32()
-                    };
-                    if {
-                        let parameters = args![Ptr::<()>::new(entry)];
-                        e.inline_helper().call(0x004b_ccb0, &parameters).bool()
-                    } {
+                    count += e
+                        .inline_helper()
+                        .call(0x004b_ca80, &args![Ptr::<()>::new(entry)])
+                        .i32();
+                    if e.inline_helper()
+                        .call(0x004b_ccb0, &args![Ptr::<()>::new(entry)])
+                        .bool()
+                    {
                         count += 1;
                     }
-                    let listed = {
-                        let parameters = args![Ptr::<()>::new(entry), false];
-                        e.inline_helper().call(0x004b_c8f0, &parameters).i32()
-                    };
+                    let listed = e
+                        .inline_helper()
+                        .call(0x004b_c8f0, &args![Ptr::<()>::new(entry), false])
+                        .i32();
                     if listed < in_container.wrapping_add(entry_number(e, entry))
                         && {
                             let head = e.mem.u32(entry);
                             list_item(e, head) != 0
                         }
-                        && !{
-                            let parameters = args![Ptr::<()>::new(entry), 0];
-                            e.inline_helper().call(0x004b_ddd0, &parameters).bool()
-                        }
+                        && !e
+                            .inline_helper()
+                            .call(0x004b_ddd0, &args![Ptr::<()>::new(entry), 0])
+                            .bool()
                     {
                         let head = e.mem.u32(entry);
                         let first = list_item(e, head);
@@ -7310,20 +7310,20 @@ pub fn visible_stack_count(e: &mut Engine, this: Ptr<InventoryChanges>, include_
             }
         }
         if entry != 0 && entry_number(e, entry) > 0 && listed_here {
-            count += {
-                let parameters = args![Ptr::<()>::new(entry)];
-                e.inline_helper().call(0x004b_ca80, &parameters).i32()
-            };
-            if {
-                let parameters = args![Ptr::<()>::new(entry)];
-                e.inline_helper().call(0x004b_ccb0, &parameters).bool()
-            } {
+            count += e
+                .inline_helper()
+                .call(0x004b_ca80, &args![Ptr::<()>::new(entry)])
+                .i32();
+            if e.inline_helper()
+                .call(0x004b_ccb0, &args![Ptr::<()>::new(entry)])
+                .bool()
+            {
                 count += 1;
             }
-            if {
-                let parameters = args![Ptr::<()>::new(entry), false];
-                e.inline_helper().call(0x004b_c8f0, &parameters).i32()
-            } < entry_number(e, entry)
+            if e.inline_helper()
+                .call(0x004b_c8f0, &args![Ptr::<()>::new(entry), false])
+                .i32()
+                < entry_number(e, entry)
             {
                 count += 1;
             }
@@ -7387,35 +7387,36 @@ pub fn stack_by_index(e: &mut Engine, this: Ptr<InventoryChanges>, index: i32) -
                 let form = e.mem.u32(object + 4);
                 let entry = typed_call!(crate::dispatch::FAMILY,0x004b_fba0,crate::dispatch::refs::entry_for(e,this.cast(),form,1u32,0u32); inline);
                 let count = engine_core::typed_call!(crate::forms::FAMILY, 0x0048_2a90, crate::forms::record_values::tes_container_get_object_count(e, crate::word_as(container), crate::word_as(form)); registers container, form).i32();
-                if object != 0 && entry != 0 && count <= 0 {
-                    result = 0;
-                } else if (count < 0 && entry != 0)
-                    || (entry != 0 && entry_number(e, entry).wrapping_add(count) <= 0)
-                {
-                    result = 0;
-                } else if entry != 0
-                    && e.mem.u32(entry) != 0
-                    && {
-                        let head = e.mem.u32(entry);
-                        list_item(e, head) != 0
-                    }
-                    && {
-                        let head = e.mem.u32(entry);
-                        let first = list_item(e, head);
-                        engine_core::typed_call!(
-                            crate::extra_data::FAMILY,
-                            0x0041_8750,
-                            crate::extra_data::access::has_leveled_item(e, crate::word_as(first))
-                        )
-                    }
+                if (object != 0 && entry != 0 && count <= 0)
+                    || ((count < 0 && entry != 0)
+                        || (entry != 0 && entry_number(e, entry).wrapping_add(count) <= 0))
+                    || (entry != 0
+                        && e.mem.u32(entry) != 0
+                        && {
+                            let head = e.mem.u32(entry);
+                            list_item(e, head) != 0
+                        }
+                        && {
+                            let head = e.mem.u32(entry);
+                            let first = list_item(e, head);
+                            engine_core::typed_call!(
+                                crate::extra_data::FAMILY,
+                                0x0041_8750,
+                                crate::extra_data::access::has_leveled_item(
+                                    e,
+                                    crate::word_as(first)
+                                )
+                            )
+                        })
                 {
                     result = 0;
                 } else if object != 0
                     && running == index
-                    && (entry == 0 || {
-                        let parameters = args![Ptr::<()>::new(entry)];
-                        e.inline_helper().call(0x004b_ca80, &parameters).i32()
-                    } == 0)
+                    && (entry == 0
+                        || e.inline_helper()
+                            .call(0x004b_ca80, &args![Ptr::<()>::new(entry)])
+                            .i32()
+                            == 0)
                 {
                     result = new_default_item_change(e);
                     if entry != 0 {
@@ -7423,10 +7424,10 @@ pub fn stack_by_index(e: &mut Engine, this: Ptr<InventoryChanges>, index: i32) -
                             let number = count.wrapping_add(entry_number(e, entry));
                             set_entry_number(e, result, number);
                         } else {
-                            let listed = {
-                                let parameters = args![Ptr::<()>::new(entry), false];
-                                e.inline_helper().call(0x004b_c8f0, &parameters).i32()
-                            };
+                            let listed = e
+                                .inline_helper()
+                                .call(0x004b_c8f0, &args![Ptr::<()>::new(entry), false])
+                                .i32();
                             let number = count.wrapping_add(entry_number(e, entry)) - listed;
                             set_entry_number(e, result, number);
                         }
@@ -7446,18 +7447,19 @@ pub fn stack_by_index(e: &mut Engine, this: Ptr<InventoryChanges>, index: i32) -
                         )
                     );
                     if entry != 0 {
-                        let copy_lists = !({
-                            let parameters = args![Ptr::<()>::new(entry)];
-                            e.inline_helper().call(0x004b_de40, &parameters).u32()
-                        } == 0
-                            && {
-                                let parameters = args![Ptr::<()>::new(entry)];
-                                e.inline_helper().call(0x004b_d7a0, &parameters).i32()
-                            } < 0
-                            && {
-                                let parameters = args![Ptr::<()>::new(entry)];
-                                e.inline_helper().call(0x004b_d740, &parameters).u32()
-                            } == e.get(this, InventoryChanges::pRef).addr());
+                        let copy_lists = !(e
+                            .inline_helper()
+                            .call(0x004b_de40, &args![Ptr::<()>::new(entry)])
+                            .u32()
+                            == 0
+                            && e.inline_helper()
+                                .call(0x004b_d7a0, &args![Ptr::<()>::new(entry)])
+                                .i32()
+                                < 0
+                            && e.inline_helper()
+                                .call(0x004b_d740, &args![Ptr::<()>::new(entry)])
+                                .u32()
+                                == e.get(this, InventoryChanges::pRef).addr());
                         if copy_lists && e.mem.u32(entry) != 0 && {
                             let head = e.mem.u32(entry);
                             e.call(LIST_COUNT_NONNULL, &args![head]).u32() != 0
@@ -7479,10 +7481,10 @@ pub fn stack_by_index(e: &mut Engine, this: Ptr<InventoryChanges>, index: i32) -
                 } else {
                     let mut non_default = 0i32;
                     if e.mem.u32(entry) != 0 {
-                        non_default = {
-                            let parameters = args![Ptr::<()>::new(entry)];
-                            e.inline_helper().call(0x004b_ca80, &parameters).i32()
-                        };
+                        non_default = e
+                            .inline_helper()
+                            .call(0x004b_ca80, &args![Ptr::<()>::new(entry)])
+                            .i32();
                     }
                     if index < non_default + running {
                         let mut cursor = e.mem.u32(entry);
@@ -7511,27 +7513,28 @@ pub fn stack_by_index(e: &mut Engine, this: Ptr<InventoryChanges>, index: i32) -
                             cursor = list_next(e, cursor);
                         }
                     } else {
-                        running += {
-                            let parameters = args![Ptr::<()>::new(entry)];
-                            e.inline_helper().call(0x004b_ca80, &parameters).i32()
-                        };
+                        running += e
+                            .inline_helper()
+                            .call(0x004b_ca80, &args![Ptr::<()>::new(entry)])
+                            .i32();
                         let counts_as_one = entry_counts_as_one(e, entry);
                         if !counts_as_one
-                            && {
-                                let parameters = args![Ptr::<()>::new(entry), true];
-                                e.inline_helper().call(0x004b_c8f0, &parameters).i32()
-                            } < count.wrapping_add(entry_number(e, entry))
-                            && (!{
-                                let parameters = args![Ptr::<()>::new(entry)];
-                                e.inline_helper().call(0x004b_cb70, &parameters).bool()
-                            } || entry_number(e, entry) <= count)
+                            && e.inline_helper()
+                                .call(0x004b_c8f0, &args![Ptr::<()>::new(entry), true])
+                                .i32()
+                                < count.wrapping_add(entry_number(e, entry))
+                            && (!e
+                                .inline_helper()
+                                .call(0x004b_cb70, &args![Ptr::<()>::new(entry)])
+                                .bool()
+                                || entry_number(e, entry) <= count)
                         {
                             if running == index {
                                 result = new_default_item_change(e);
-                                let listed = {
-                                    let parameters = args![Ptr::<()>::new(entry), false];
-                                    e.inline_helper().call(0x004b_c8f0, &parameters).i32()
-                                };
+                                let listed = e
+                                    .inline_helper()
+                                    .call(0x004b_c8f0, &args![Ptr::<()>::new(entry), false])
+                                    .i32();
                                 let number = count.wrapping_add(entry_number(e, entry)) - listed;
                                 set_entry_number(e, result, number);
                                 let form = e.mem.u32(object + 4);
@@ -7544,10 +7547,10 @@ pub fn stack_by_index(e: &mut Engine, this: Ptr<InventoryChanges>, index: i32) -
                                         crate::word_as(form)
                                     )
                                 );
-                                if {
-                                    let parameters = args![Ptr::<()>::new(entry)];
-                                    e.inline_helper().call(0x004b_de40, &parameters).u32()
-                                } != 0
+                                if e.inline_helper()
+                                    .call(0x004b_de40, &args![Ptr::<()>::new(entry)])
+                                    .u32()
+                                    != 0
                                     && e.mem.u32(entry) != 0
                                     && {
                                         let head = e.mem.u32(entry);
@@ -7599,10 +7602,11 @@ pub fn stack_by_index(e: &mut Engine, this: Ptr<InventoryChanges>, index: i32) -
                     let form = e.mem.u32(item + 8);
                     in_container = engine_core::typed_call!(crate::forms::FAMILY, 0x0048_2a90, crate::forms::record_values::tes_container_get_object_count(e, crate::word_as(container), crate::word_as(form)); registers container, form).i32();
                 }
-                if in_container < 0 && {
-                    let parameters = args![Ptr::<()>::new(item), 0];
-                    e.inline_helper().call(0x004b_ddd0, &parameters).bool()
-                } {
+                if in_container < 0
+                    && e.inline_helper()
+                        .call(0x004b_ddd0, &args![Ptr::<()>::new(item), 0])
+                        .bool()
+                {
                     let head = e.mem.u32(item);
                     let list = list_item(e, head);
                     engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(list), crate::word_as(in_container.wrapping_mul(-1))); words list, in_container.wrapping_mul(-1));
@@ -7647,11 +7651,13 @@ pub fn stack_by_index(e: &mut Engine, this: Ptr<InventoryChanges>, index: i32) -
                             cursor = list_next(e, cursor);
                         }
                         let head = e.mem.u32(item);
-                        if head != 0 && list_item(e, head) != 0 && {
-                            let parameters = args![Ptr::<()>::new(item)];
-                            e.inline_helper().call(0x004b_ca80, &parameters).i32()
-                        } + running
-                            > index
+                        if head != 0
+                            && list_item(e, head) != 0
+                            && e.inline_helper()
+                                .call(0x004b_ca80, &args![Ptr::<()>::new(item)])
+                                .i32()
+                                + running
+                                > index
                         {
                             let mut cursor = e.mem.u32(item);
                             while cursor != 0 && list_item(e, cursor) != 0 && result == 0 {
@@ -7688,16 +7694,16 @@ pub fn stack_by_index(e: &mut Engine, this: Ptr<InventoryChanges>, index: i32) -
                                 cursor = list_next(e, cursor);
                             }
                         } else if entry_number(e, item) == in_lists {
-                            running += {
-                                let parameters = args![Ptr::<()>::new(item)];
-                                e.inline_helper().call(0x004b_ca80, &parameters).i32()
-                            };
+                            running += e
+                                .inline_helper()
+                                .call(0x004b_ca80, &args![Ptr::<()>::new(item)])
+                                .i32();
                         } else {
                             if entry_number(e, item) > in_lists {
-                                let non_default = {
-                                    let parameters = args![Ptr::<()>::new(item)];
-                                    e.inline_helper().call(0x004b_ca80, &parameters).i32()
-                                };
+                                let non_default = e
+                                    .inline_helper()
+                                    .call(0x004b_ca80, &args![Ptr::<()>::new(item)])
+                                    .i32();
                                 if non_default > 0 {
                                     running += non_default;
                                 }
@@ -7762,47 +7768,44 @@ pub fn inventory_changes_get_next_oei_fast_inventory_item(
                     let entry = typed_call!(crate::dispatch::FAMILY,0x004b_fba0,crate::dispatch::refs::entry_for(e,this.cast(),form,1u32,0u32); inline);
                     let container = e.mem.u32(iterator + 0x10);
                     let count = engine_core::typed_call!(crate::forms::FAMILY, 0x0048_2a90, crate::forms::record_values::tes_container_get_object_count(e, crate::word_as(container), crate::word_as(form)); registers container, form).i32();
-                    if object != 0 && entry != 0 && count <= 0 {
-                        e.mem.set_u32(iterator + 0xc, 0);
-                    } else if (count < 0 && entry != 0)
-                        || (entry != 0 && entry_number(e, entry).wrapping_add(count) <= 0)
-                    {
-                        e.mem.set_u32(iterator + 0xc, 0);
-                    } else if entry != 0
-                        && e.mem.u32(entry) != 0
-                        && {
-                            let head = e.mem.u32(entry);
-                            list_item(e, head) != 0
-                        }
-                        && {
-                            let head = e.mem.u32(entry);
-                            let first = list_item(e, head);
-                            engine_core::typed_call!(
-                                crate::extra_data::FAMILY,
-                                0x0041_8750,
-                                crate::extra_data::access::has_leveled_item(
-                                    e,
-                                    crate::word_as(first)
+                    if (object != 0 && entry != 0 && count <= 0)
+                        || ((count < 0 && entry != 0)
+                            || (entry != 0 && entry_number(e, entry).wrapping_add(count) <= 0))
+                        || (entry != 0
+                            && e.mem.u32(entry) != 0
+                            && {
+                                let head = e.mem.u32(entry);
+                                list_item(e, head) != 0
+                            }
+                            && {
+                                let head = e.mem.u32(entry);
+                                let first = list_item(e, head);
+                                engine_core::typed_call!(
+                                    crate::extra_data::FAMILY,
+                                    0x0041_8750,
+                                    crate::extra_data::access::has_leveled_item(
+                                        e,
+                                        crate::word_as(first)
+                                    )
                                 )
-                            )
-                        }
+                            })
                     {
                         e.mem.set_u32(iterator + 0xc, 0);
                     } else if object != 0
-                        && (entry == 0 || {
-                            let parameters = args![Ptr::<()>::new(entry)];
-                            e.inline_helper().call(0x004b_ca80, &parameters).i32()
-                        } == 0)
+                        && (entry == 0
+                            || e.inline_helper()
+                                .call(0x004b_ca80, &args![Ptr::<()>::new(entry)])
+                                .i32()
+                                == 0)
                     {
                         let created = new_default_item_change(e);
                         e.mem.set_u32(iterator + 0xc, created);
                         fill_item_from_entry(e, this, created, entry, count, object);
                     } else if entry != 0 {
                         if e.mem.u32(entry) != 0 {
-                            {
-                                let parameters = args![Ptr::<()>::new(entry)];
-                                e.inline_helper().call(0x004b_ca80, &parameters).i32()
-                            };
+                            e.inline_helper()
+                                .call(0x004b_ca80, &args![Ptr::<()>::new(entry)])
+                                .i32();
                         }
                         if e.mem.u32(iterator + 0x1c) == 0 {
                             let head = e.mem.u32(entry);
@@ -7840,27 +7843,27 @@ pub fn inventory_changes_get_next_oei_fast_inventory_item(
                         let cursor = e.mem.u32(iterator + 0x1c);
                         advance = cursor == 0 || list_item(e, cursor) == 0;
                     } else {
-                        {
-                            let parameters = args![Ptr::<()>::new(entry)];
-                            e.inline_helper().call(0x004b_ca80, &parameters).i32()
-                        };
+                        e.inline_helper()
+                            .call(0x004b_ca80, &args![Ptr::<()>::new(entry)])
+                            .i32();
                         let counts_as_one = entry_counts_as_one(e, entry);
                         if !counts_as_one
-                            && {
-                                let parameters = args![Ptr::<()>::new(entry), true];
-                                e.inline_helper().call(0x004b_c8f0, &parameters).i32()
-                            } < count.wrapping_add(entry_number(e, entry))
-                            && (!{
-                                let parameters = args![Ptr::<()>::new(entry)];
-                                e.inline_helper().call(0x004b_cb70, &parameters).bool()
-                            } || entry_number(e, entry) <= count)
+                            && e.inline_helper()
+                                .call(0x004b_c8f0, &args![Ptr::<()>::new(entry), true])
+                                .i32()
+                                < count.wrapping_add(entry_number(e, entry))
+                            && (!e
+                                .inline_helper()
+                                .call(0x004b_cb70, &args![Ptr::<()>::new(entry)])
+                                .bool()
+                                || entry_number(e, entry) <= count)
                         {
                             let created = new_default_item_change(e);
                             e.mem.set_u32(iterator + 0xc, created);
-                            let listed = {
-                                let parameters = args![Ptr::<()>::new(entry), false];
-                                e.inline_helper().call(0x004b_c8f0, &parameters).i32()
-                            };
+                            let listed = e
+                                .inline_helper()
+                                .call(0x004b_c8f0, &args![Ptr::<()>::new(entry), false])
+                                .i32();
                             let number = count.wrapping_add(entry_number(e, entry)) - listed;
                             set_entry_number(e, created, number);
                             let form = e.mem.u32(object + 4);
@@ -7873,10 +7876,10 @@ pub fn inventory_changes_get_next_oei_fast_inventory_item(
                                     crate::word_as(form)
                                 )
                             );
-                            if {
-                                let parameters = args![Ptr::<()>::new(entry)];
-                                e.inline_helper().call(0x004b_de40, &parameters).u32()
-                            } != 0
+                            if e.inline_helper()
+                                .call(0x004b_de40, &args![Ptr::<()>::new(entry)])
+                                .u32()
+                                != 0
                                 && e.mem.u32(entry) != 0
                                 && {
                                     let head = e.mem.u32(entry);
@@ -7926,10 +7929,11 @@ pub fn inventory_changes_get_next_oei_fast_inventory_item(
                     let form = e.mem.u32(item + 8);
                     in_container = engine_core::typed_call!(crate::forms::FAMILY, 0x0048_2a90, crate::forms::record_values::tes_container_get_object_count(e, crate::word_as(container), crate::word_as(form)); registers container, form).i32();
                 }
-                if in_container < 0 && {
-                    let parameters = args![Ptr::<()>::new(item), 0];
-                    e.inline_helper().call(0x004b_ddd0, &parameters).bool()
-                } {
+                if in_container < 0
+                    && e.inline_helper()
+                        .call(0x004b_ddd0, &args![Ptr::<()>::new(item), 0])
+                        .bool()
+                {
                     let head = e.mem.u32(item);
                     let list = list_item(e, head);
                     engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(list), crate::word_as(in_container.wrapping_mul(-1))); words list, in_container.wrapping_mul(-1));
@@ -7984,10 +7988,9 @@ pub fn inventory_changes_get_next_oei_fast_inventory_item(
                         e.mem.set_u32(iterator + 0x20, 0);
                         let head = e.mem.u32(item);
                         if head != 0 && list_item(e, head) != 0 {
-                            {
-                                let parameters = args![Ptr::<()>::new(item)];
-                                e.inline_helper().call(0x004b_ca80, &parameters).i32()
-                            };
+                            e.inline_helper()
+                                .call(0x004b_ca80, &args![Ptr::<()>::new(item)])
+                                .i32();
                             if e.mem.u32(iterator + 0x24) == 0 {
                                 let head = e.mem.u32(item);
                                 e.mem.set_u32(iterator + 0x24, head);
@@ -8022,17 +8025,15 @@ pub fn inventory_changes_get_next_oei_fast_inventory_item(
                             let cursor = e.mem.u32(iterator + 0x24);
                             advance = cursor == 0 || list_item(e, cursor) == 0;
                         } else if entry_number(e, item) == in_lists {
-                            {
-                                let parameters = args![Ptr::<()>::new(item)];
-                                e.inline_helper().call(0x004b_ca80, &parameters).i32()
-                            };
+                            e.inline_helper()
+                                .call(0x004b_ca80, &args![Ptr::<()>::new(item)])
+                                .i32();
                         }
                         if e.mem.u32(iterator + 0xc) == 0 {
                             if entry_number(e, item) > in_lists {
-                                {
-                                    let parameters = args![Ptr::<()>::new(item)];
-                                    e.inline_helper().call(0x004b_ca80, &parameters).i32()
-                                };
+                                e.inline_helper()
+                                    .call(0x004b_ca80, &args![Ptr::<()>::new(item)])
+                                    .i32();
                             }
                             if e.mem.u32(iterator + 0xc) == 0
                                 && entry_number(e, item) - in_lists > 0
@@ -8127,10 +8128,11 @@ pub fn trim_loaded_stacks(e: &mut Engine, this: Ptr<InventoryChanges>) {
             {
                 delete_all_lists_of(e, entry);
             }
-            if entry != 0 && {
-                let parameters = args![Ptr::<()>::new(entry)];
-                e.inline_helper().call(0x004b_de40, &parameters).u32()
-            } != 0
+            if entry != 0
+                && e.inline_helper()
+                    .call(0x004b_de40, &args![Ptr::<()>::new(entry)])
+                    .u32()
+                    != 0
             {
                 rerun_duplicate_scripts(e, entry);
             }
@@ -8161,14 +8163,14 @@ pub fn trim_loaded_stacks(e: &mut Engine, this: Ptr<InventoryChanges>) {
                         );
                     }
                 }
-                let worn = {
-                    let parameters = args![Ptr::<()>::new(entry), 0];
-                    e.inline_helper().call(0x004b_ddd0, &parameters).bool()
-                };
-                let leveled = worn && {
-                    let parameters = args![Ptr::<()>::new(entry)];
-                    e.inline_helper().call(0x004b_cb70, &parameters).bool()
-                };
+                let worn = e
+                    .inline_helper()
+                    .call(0x004b_ddd0, &args![Ptr::<()>::new(entry), 0])
+                    .bool();
+                let leveled = worn
+                    && e.inline_helper()
+                        .call(0x004b_cb70, &args![Ptr::<()>::new(entry)])
+                        .bool();
                 if worn && !leveled {
                     if entry_number(e, entry) > 0 {
                         let object = list_item(e, node);
@@ -8184,10 +8186,10 @@ pub fn trim_loaded_stacks(e: &mut Engine, this: Ptr<InventoryChanges>) {
                             e.inline_helper().call(0x004b_e3d0, &parameters);
                         };
                     }
-                    let other_lists = {
-                        let parameters = args![Ptr::<()>::new(entry)];
-                        e.inline_helper().call(0x004b_ca80, &parameters).i32()
-                    };
+                    let other_lists = e
+                        .inline_helper()
+                        .call(0x004b_ca80, &args![Ptr::<()>::new(entry)])
+                        .i32();
                     if other_lists > 1 {
                         let mut cursor = e.mem.u32(entry);
                         while cursor != 0 && list_item(e, cursor) != 0 {
@@ -8221,10 +8223,10 @@ pub fn trim_loaded_stacks(e: &mut Engine, this: Ptr<InventoryChanges>) {
                             }
                         }
                     }
-                    let listed = {
-                        let parameters = args![Ptr::<()>::new(entry), false];
-                        e.inline_helper().call(0x004b_c8f0, &parameters).i32()
-                    };
+                    let listed = e
+                        .inline_helper()
+                        .call(0x004b_c8f0, &args![Ptr::<()>::new(entry), false])
+                        .i32();
                     if entry_number(e, entry) < listed {
                         set_entry_number(e, entry, listed);
                     }
@@ -8266,15 +8268,16 @@ pub fn trim_loaded_stacks(e: &mut Engine, this: Ptr<InventoryChanges>) {
         if entry != 0 {
             fix_default_health(e, entry);
         }
-        let listed = {
-            let parameters = args![Ptr::<()>::new(entry), false];
-            e.inline_helper().call(0x004b_c8f0, &parameters).i32()
-        };
+        let listed = e
+            .inline_helper()
+            .call(0x004b_c8f0, &args![Ptr::<()>::new(entry), false])
+            .i32();
         let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, entry));
-        if entry != 0 && {
-            let parameters = args![Ptr::<()>::new(entry)];
-            e.inline_helper().call(0x004b_de40, &parameters).u32()
-        } != 0
+        if entry != 0
+            && e.inline_helper()
+                .call(0x004b_de40, &args![Ptr::<()>::new(entry)])
+                .u32()
+                != 0
         {
             rerun_duplicate_scripts(e, entry);
         }
@@ -8302,10 +8305,10 @@ pub fn trim_loaded_stacks(e: &mut Engine, this: Ptr<InventoryChanges>) {
             if e.get(this, InventoryChanges::pRef).addr() == player {
                 remove_ownership_from_lists(e, entry);
             }
-            if {
-                let parameters = args![Ptr::<()>::new(entry), 0];
-                e.inline_helper().call(0x004b_ddd0, &parameters).bool()
-            } {
+            if e.inline_helper()
+                .call(0x004b_ddd0, &args![Ptr::<()>::new(entry), 0])
+                .bool()
+            {
                 let mut in_lists = 0i32;
                 let mut cursor = e.mem.u32(entry);
                 while cursor != 0 && list_item(e, cursor) != 0 {
@@ -8329,7 +8332,7 @@ pub fn trim_loaded_stacks(e: &mut Engine, this: Ptr<InventoryChanges>) {
                             && engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_8ab0, crate::extra_data::access::worn(e, crate::word_as(list), false); words list, 0u32)
                         {
                             let number = entry_number(e, entry);
-                            engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(list), crate::word_as(number as u16 as u32)); words list, number as u16 as u32);
+                            engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_9ad0, crate::extra_data::access::set_count(e, crate::word_as(list), crate::word_as(crate::word_as::<u16>(number) as u32)); words list, crate::word_as::<u16>(number) as u32);
                         }
                     }
                 }
@@ -8435,22 +8438,24 @@ pub fn copy_container_objects(
                 }
                 let mut proceed = true;
                 if entry != 0 {
-                    let keep = ({
-                        let parameters = args![Ptr::<()>::new(entry)];
-                        e.inline_helper().call(0x004b_cb70, &parameters).bool()
-                    } && {
-                        let parameters = args![Ptr::<()>::new(entry)];
-                        e.inline_helper().call(0x004b_cc30, &parameters).i32()
-                    } >= 1)
+                    let keep = (e
+                        .inline_helper()
+                        .call(0x004b_cb70, &args![Ptr::<()>::new(entry)])
+                        .bool()
+                        && e.inline_helper()
+                            .call(0x004b_cc30, &args![Ptr::<()>::new(entry)])
+                            .i32()
+                            >= 1)
                         || entry_number(e, entry).wrapping_add(count) != 0;
                     if keep {
                         let entry_form =
                             typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, entry));
                         let excluded = e.vcall(entry_form, FORM_EXCLUDED_SLOT, &args![]).bool();
-                        if (excluded && skip_excluded != 0) || {
-                            let parameters = args![Ptr::<()>::new(entry), 0];
-                            e.inline_helper().call(0x004b_ddd0, &parameters).bool()
-                        } {
+                        if (excluded && skip_excluded != 0)
+                            || e.inline_helper()
+                                .call(0x004b_ddd0, &args![Ptr::<()>::new(entry), 0])
+                                .bool()
+                        {
                             proceed = false;
                         }
                     } else {
@@ -8461,17 +8466,18 @@ pub fn copy_container_objects(
                     }
                 }
                 if proceed {
-                    let has_extras = entry != 0 && {
-                        let parameters = args![Ptr::<()>::new(entry), false];
-                        e.inline_helper().call(0x004b_c8f0, &parameters).i32()
-                    } != 0;
+                    let has_extras = entry != 0
+                        && e.inline_helper()
+                            .call(0x004b_c8f0, &args![Ptr::<()>::new(entry), false])
+                            .i32()
+                            != 0;
                     if !has_extras {
                         let magnitude = count.wrapping_abs();
                         if entry != 0 {
-                            let held = {
-                                let parameters = args![Ptr::<()>::new(entry), false];
-                                e.inline_helper().call(0x004b_c8f0, &parameters).i32()
-                            };
+                            let held = e
+                                .inline_helper()
+                                .call(0x004b_c8f0, &args![Ptr::<()>::new(entry), false])
+                                .i32();
                             let number = magnitude
                                 .wrapping_add(entry_number(e, entry))
                                 .wrapping_sub(held);
@@ -8488,10 +8494,11 @@ pub fn copy_container_objects(
                                 crate::word_as(object_form)
                             )
                         );
-                        if entry != 0 && {
-                            let parameters = args![Ptr::<()>::new(entry)];
-                            e.inline_helper().call(0x004b_de40, &parameters).u32()
-                        } != 0
+                        if entry != 0
+                            && e.inline_helper()
+                                .call(0x004b_de40, &args![Ptr::<()>::new(entry)])
+                                .u32()
+                                != 0
                         {
                             let mut cursor =
                                 typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, entry));
@@ -8511,10 +8518,11 @@ pub fn copy_container_objects(
                                 cursor = list_next(e, cursor);
                             }
                             typed_call!(crate::forms::FAMILY, 0x004c_3380, crate::forms::actor_inventory::merge_changes(e, target, item, 1); inline);
-                        } else if !{
-                            let parameters = args![Ptr::<()>::new(item), 0];
-                            e.inline_helper().call(0x004b_ddd0, &parameters).bool()
-                        } {
+                        } else if !e
+                            .inline_helper()
+                            .call(0x004b_ddd0, &args![Ptr::<()>::new(item), 0])
+                            .bool()
+                        {
                             let number =
                                 typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, item));
                             add_counted_list(e, item, owner, number);
@@ -8524,10 +8532,9 @@ pub fn copy_container_objects(
                         }
                     } else {
                         if e.mem.u32(entry) != 0 {
-                            {
-                                let parameters = args![Ptr::<()>::new(entry), false];
-                                e.inline_helper().call(0x004b_c8f0, &parameters).i32()
-                            };
+                            e.inline_helper()
+                                .call(0x004b_c8f0, &args![Ptr::<()>::new(entry), false])
+                                .i32();
                         }
                         let mut cursor = e.mem.u32(entry);
 
@@ -8569,26 +8576,27 @@ pub fn copy_container_objects(
                             );
                             let head = e.mem.u32(item);
                             list_call_with_item(e, LIST_ADD, head, extra);
-                            if !{
-                                let parameters = args![Ptr::<()>::new(item), 0];
-                                e.inline_helper().call(0x004b_ddd0, &parameters).bool()
-                            } {
+                            if !e
+                                .inline_helper()
+                                .call(0x004b_ddd0, &args![Ptr::<()>::new(item), 0])
+                                .bool()
+                            {
                                 typed_call!(crate::forms::FAMILY, 0x004c_3380, crate::forms::actor_inventory::merge_changes(e, target, item, 1); inline);
                             }
                             cursor = list_next(e, cursor);
                         }
-                        let held = {
-                            let parameters = args![Ptr::<()>::new(entry), false];
-                            e.inline_helper().call(0x004b_c8f0, &parameters).i32()
-                        };
+                        let held = e
+                            .inline_helper()
+                            .call(0x004b_c8f0, &args![Ptr::<()>::new(entry), false])
+                            .i32();
                         let wanted = count.wrapping_add(entry_number(e, entry));
                         if held < wanted {
                             ensure_extra_list(e, item);
                             if entry != 0 {
-                                let held = {
-                                    let parameters = args![Ptr::<()>::new(entry), false];
-                                    e.inline_helper().call(0x004b_c8f0, &parameters).i32()
-                                };
+                                let held = e
+                                    .inline_helper()
+                                    .call(0x004b_c8f0, &args![Ptr::<()>::new(entry), false])
+                                    .i32();
                                 let number = count
                                     .wrapping_add(entry_number(e, entry))
                                     .wrapping_sub(held);
@@ -8605,10 +8613,11 @@ pub fn copy_container_objects(
                                     crate::word_as(object_form)
                                 )
                             );
-                            if !{
-                                let parameters = args![Ptr::<()>::new(item), 0];
-                                e.inline_helper().call(0x004b_ddd0, &parameters).bool()
-                            } {
+                            if !e
+                                .inline_helper()
+                                .call(0x004b_ddd0, &args![Ptr::<()>::new(item), 0])
+                                .bool()
+                            {
                                 let number = typed_call!(
                                     leaf::FAMILY,
                                     0x0072_6070,
@@ -8646,14 +8655,8 @@ pub fn copy_container_objects(
                         .bool()
                 {
                     delete_item_change(e, item);
-                } else if {
-                    let parameters = args![Ptr::<()>::new(entry), false];
-                    e.inline_helper().call(0x004b_c8f0, &parameters).i32()
-                } == 0
-                    && {
-                        let parameters = args![Ptr::<()>::new(entry)];
-                        e.inline_helper().call(0x004b_de40, &parameters).u32()
-                    } == 0
+                } else if e.inline_helper().call(0x004b_c8f0, &args![Ptr::<()>::new(entry), false]).i32() == 0
+                    && e.inline_helper().call(0x004b_de40, &args![Ptr::<()>::new(entry)]).u32() == 0
                 {
                     let mut found = 0u32;
                     if e.mem.u32(entry) != 0 {
@@ -8689,10 +8692,7 @@ pub fn copy_container_objects(
                                 typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, entry))
                                     .into_ret()
                                     .i32();
-                            if !{
-                                let parameters = args![Ptr::<()>::new(item), 0];
-                                e.inline_helper().call(0x004b_ddd0, &parameters).bool()
-                            } && sum < number
+                            if !e.inline_helper().call(0x004b_ddd0, &args![Ptr::<()>::new(item), 0]).bool() && sum < number
                             {
                                 add_counted_list(e, item, owner, number.wrapping_sub(sum) as u32);
                             }
@@ -8721,10 +8721,7 @@ pub fn copy_container_objects(
                                 crate::word_as(number)
                             )
                         );
-                        if !{
-                            let parameters = args![Ptr::<()>::new(item), 0];
-                            e.inline_helper().call(0x004b_ddd0, &parameters).bool()
-                        } {
+                        if !e.inline_helper().call(0x004b_ddd0, &args![Ptr::<()>::new(item), 0]).bool() {
                             let number =
                                 typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, entry));
                             engine_core::typed_call!(
@@ -8782,10 +8779,7 @@ pub fn copy_container_objects(
                         cursor = list_next(e, cursor);
                     }
                     cursor = e.mem.u32(entry);
-                    if !(has_type_0x2f && {
-                        let parameters = args![Ptr::<()>::new(entry)];
-                        e.inline_helper().call(0x004b_e1a0, &parameters).u32()
-                    } == 4)
+                    if !(has_type_0x2f && e.inline_helper().call(0x004b_e1a0, &args![Ptr::<()>::new(entry)]).u32() == 4)
                     {
                         while cursor != 0 && list_item(e, cursor) != 0 {
                             let extra = list_item(e, cursor);
@@ -8808,14 +8802,8 @@ pub fn copy_container_objects(
                             ) as i16 as i32);
                         }
                     } else {
-                        if {
-                            let parameters = args![Ptr::<()>::new(entry)];
-                            e.inline_helper().call(0x004b_e1a0, &parameters).u32()
-                        } == 4
-                            && {
-                                let parameters = args![Ptr::<()>::new(entry)];
-                                e.inline_helper().call(0x004b_de40, &parameters).u32()
-                            } != 0
+                        if e.inline_helper().call(0x004b_e1a0, &args![Ptr::<()>::new(entry)]).u32() == 4
+                            && e.inline_helper().call(0x004b_de40, &args![Ptr::<()>::new(entry)]).u32() != 0
                         {
                             engine_core::typed_call!(
                                 crate::ai::FAMILY,
@@ -8872,17 +8860,11 @@ pub fn copy_container_objects(
                     let number = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, entry))
                         .into_ret()
                         .i32();
-                    if !{
-                        let parameters = args![Ptr::<()>::new(item), 0];
-                        e.inline_helper().call(0x004b_ddd0, &parameters).bool()
-                    } && moved < number
+                    if !e.inline_helper().call(0x004b_ddd0, &args![Ptr::<()>::new(item), 0]).bool() && moved < number
                     {
                         add_counted_list(e, item, owner, number.wrapping_sub(moved) as u32);
                     }
-                    if !{
-                        let parameters = args![Ptr::<()>::new(item), 0];
-                        e.inline_helper().call(0x004b_ddd0, &parameters).bool()
-                    } {
+                    if !e.inline_helper().call(0x004b_ddd0, &args![Ptr::<()>::new(item), 0]).bool() {
                         typed_call!(crate::forms::FAMILY, 0x004c_3380, crate::forms::actor_inventory::merge_changes(e, target, item, 1); inline);
                     } else {
                         drop_worn_item(e, item);
@@ -9237,7 +9219,7 @@ pub fn tesnpc_init_values(e: &mut Engine, this: Ptr<TESNPC>, extra_divisor: bool
         .u16() as i32;
     let budget = (level - 1).wrapping_mul(per_level);
     let mut divisor = extra_divisor as i32 + 3;
-    let share = (budget as f64 / divisor as f64) as f32;
+    let share = to_float(budget as f64 / divisor as f64);
     let share = e.call(0x0040_4040, &args![share]).f32();
     let points_setting = engine_core::typed_call!(
         crate::multibound::FAMILY,
@@ -9245,7 +9227,7 @@ pub fn tesnpc_init_values(e: &mut Engine, this: Ptr<TESNPC>, extra_divisor: bool
         crate::multibound::getters::setting_value(e, engine_core::Ptr::new(0x011c_d6c0))
     );
     let points = e.mem.i32(points_setting);
-    let class_share = (points as f64 * share as f64) as f32;
+    let class_share = to_float(points as f64 * share as f64);
     let mut carry: f32 = 0.0;
     divisor -= 1;
 
@@ -9301,12 +9283,12 @@ pub fn tesnpc_init_values(e: &mut Engine, this: Ptr<TESNPC>, extra_divisor: bool
                 crate::game_update::readers::setting_float(e, 0x011c_cf5cu32)
             );
             let bonus = e.mem.f32(bonus_setting) as f64;
-            value = (bonus + spent + value as f64) as f32;
+            value = to_float(bonus + spent + value as f64);
             carry = 0.0;
             if value as f64 > hundred_double {
-                carry = (value as f64 - hundred_double) as f32;
+                carry = to_float(value as f64 - hundred_double);
                 if divisor != 0 {
-                    carry = (carry as f64 / divisor as f64) as f32;
+                    carry = to_float(carry as f64 / divisor as f64);
                 }
             }
             divisor -= 1;
@@ -9684,10 +9666,7 @@ pub fn rebuild_head(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr) {
     )
     .addr();
     let head = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, head_pointer));
-    let body_name = {
-        let parameters = args![0];
-        e.inline_helper().call(0x0060_5d40, &parameters).u32()
-    };
+    let body_name = e.inline_helper().call(0x0060_5d40, &args![0]).u32();
     let body = engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x004a_ae30,
@@ -9824,10 +9803,7 @@ pub fn rebuild_head(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr) {
             append_word(e, block + 0x94, hair_entry);
             let part_entry = e.call(RACE_HEAD_PART_ENTRY, &args![race, sex, slot]).u32();
             append_word(e, block + 0xa4, part_entry);
-            let slot_name = {
-                let parameters = args![slot];
-                e.inline_helper().call(0x0060_5d40, &parameters).u32()
-            };
+            let slot_name = e.inline_helper().call(0x0060_5d40, &args![slot]).u32();
             append_word(e, block + 0xb4, slot_name);
             if engine_core::typed_call!(
                 crate::forms::FAMILY,
@@ -10178,10 +10154,7 @@ pub fn update_face_visibility(e: &mut Engine, _this: Ptr<TESNPC>, actor: Ptr, no
     }
     engine_core::typed_call!(crate::scene::FAMILY, 0x0045_0f90, crate::scene::trees::set_app_culled(e, crate::word_as(biped_node), 0u8); words biped_node, 0u32);
     engine_core::typed_call!(crate::scene::FAMILY, 0x0045_0f90, crate::scene::trees::set_app_culled(e, crate::word_as(skinned_node), 0u8); words skinned_node, 0u32);
-    let head_name = {
-        let parameters = args![1];
-        e.inline_helper().call(0x0060_5d40, &parameters).u32()
-    };
+    let head_name = e.inline_helper().call(0x0060_5d40, &args![1]).u32();
     let head_node = engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x004a_ae30,
@@ -10201,7 +10174,7 @@ pub fn update_face_visibility(e: &mut Engine, _this: Ptr<TESNPC>, actor: Ptr, no
                 crate::facegen::model_files::hair_name(
                     e,
                     crate::word_as(buffer),
-                    crate::word_as(index as u32)
+                    crate::word_as(u32::try_from(index).unwrap())
                 )
             );
             *part = engine_core::typed_call!(
@@ -10773,7 +10746,9 @@ pub fn legacy_face_data_size(e: &mut Engine, this: Ptr<TESNPC>, _unused_1: u32) 
                 0x0044_1110,
                 crate::pathing::location::world_space(e, crate::word_as(matrix))
             );
-            size = (size as u32).wrapping_add(width.wrapping_mul(height).wrapping_mul(4)) as u16;
+            size = crate::word_as::<u16>(
+                (size as u32).wrapping_add(width.wrapping_mul(height).wrapping_mul(4)),
+            );
         }
     }
     for _ in 0..5 {
@@ -11682,7 +11657,7 @@ impl Activation {
                     crate::save::calendar::calendar_get_hour(e, crate::word_as(CALENDAR))
                 );
                 let one = e.global::<f64>(NPC_ONE_DOUBLE);
-                let earlier = (f64::from(hour) - one) as f32;
+                let earlier = to_float(f64::from(hour) - one);
                 engine_core::typed_call!(
                     crate::dispatch::FAMILY,
                     0x0069_3d50,

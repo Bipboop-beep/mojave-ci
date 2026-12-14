@@ -95,8 +95,6 @@ const ITEM_CHANGE_CONSTRUCTOR: u32 = 0x004b_c550;
 /// `ItemChange::ItemChange_ov2` (`004bc650`, thiscall: the item change to copy).
 const ITEM_CHANGE_COPY_CONSTRUCTOR: u32 = 0x004b_c650;
 /// `ItemChange::ItemChange_ov3` (`0076b630`, thiscall: no words).
-/// `ItemChange::LoadGame` (`004be930`).
-const ITEM_CHANGE_LOAD_GAME: u32 = 0x004b_e930;
 /// `004be5a0` (thiscall on an item change, returns `AX`; unnamed): its save size.
 const ITEM_CHANGE_SAVE_SIZE: u32 = 0x004b_e5a0;
 /// `004be6f0` (thiscall on an item change; unnamed): its save.

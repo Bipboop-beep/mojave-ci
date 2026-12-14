@@ -2851,8 +2851,6 @@ pub fn script_compiler_replace_variables_and_functions(
 /// The script parameter type table (`0118cdd4`, 8 bytes per type): +0 whether the parameter
 /// may be a variable (references allowed when reading it), +1 whether it names an object.
 const PARAMETER_TYPES: u32 = 0x0118_cdd4;
-/// `TESContainer::ContainerCanHoldType` (`00481f30`: a form type).
-const CONTAINER_CAN_HOLD_TYPE: u32 = 0x0048_1f30;
 const MAP_MARKER_FORM: u32 = 0x011c_a224;
 /// `MiscStatManager::GetIDByName` (`004d5eb0`): 0x2B for none.
 const MISC_STAT_BY_NAME: u32 = 0x004d_5eb0;

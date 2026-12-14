@@ -129,11 +129,8 @@ const SOUND_HANDLE_FADE_OUT_AND_RELEASE: u32 = 0x00ad_8da0;
 const SOUND_HANDLE_RELEASE: u32 = 0x00ad_8d10;
 const INVENTORY_WORN_ITEM: u32 = 0x004c_8c10;
 const FORM_WEAPON_MOD_KIND: u32 = 0x004b_d880;
-const INVENTORY_APPLY_EQUIP: u32 = 0x004b_ffe0;
-const NPC_INIT_WORN_OBJECT: u32 = 0x0060_61b0;
 const MAGIC_ITEM_PRELOAD: u32 = 0x0040_a420;
 const MAGIC_ITEM_UNLOAD: u32 = 0x0040_b800;
-const INVENTORY_REMOVE: u32 = 0x004c_0cf0;
 
 /// A word's low byte (a byte argument or answer).
 #[allow(clippy::cast_possible_truncation)]

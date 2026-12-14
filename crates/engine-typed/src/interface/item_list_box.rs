@@ -98,7 +98,6 @@ const SET_FOCUS_TARGET: u32 = 0x0071_5860;
 /// `004bc810`), the name's length, copy and append (cdecl), `__RTDynamicCast` (cdecl, five words)
 /// and the suffix of a modded item's name.
 const INVENTORY_WALK: u32 = 0x0057_5510;
-const NEXT_ITEM: u32 = 0x004c_a330;
 const ITERATOR_DELETE: u32 = 0x004b_f630;
 const ITEM_HAS_MODS: u32 = 0x004b_d820;
 const ITEM_COPY: u32 = 0x004b_c810;

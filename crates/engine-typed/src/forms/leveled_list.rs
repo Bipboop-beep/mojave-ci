@@ -73,7 +73,6 @@ const SLOT_MAX_LEVEL_DIFFERENCE: u32 = 0x18;
 const LEVELED_TYPES: [u32; 4] = [0x2c, 0x2d, 0x34, 0x4c];
 const FORM_TYPE: u32 = 4;
 const FORM_LEVELED_LIST: u32 = 0x30;
-const CONTAINER_ADD: u32 = 0x0048_18e0;
 const CONTAINER_SIZE: u32 = 0xc;
 /// The record's chunks: `LVLD`, `LVLF`, `LVLG`, `LVLO`, and an `LVLO` record's fields and size.
 const CHUNK_LVLD: u32 = 0x444c_564c;

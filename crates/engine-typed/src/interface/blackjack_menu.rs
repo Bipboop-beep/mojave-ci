@@ -3347,11 +3347,6 @@ const LOSS_ICON: u32 = 0x0102_08a0;
 const GAIN_ICON: u32 = 0x0103_a830;
 const LOSS_FORMAT: u32 = 0x0101_c178;
 const GAIN_FORMAT: u32 = 0x0107_0d8c;
-/// `TESContainer::TESContainer` (`00481610`), its item add (`004818e0`, `RET 0xc`),
-/// its transfer to a reference (`004821a0`, `RET 8`) and its destructor (`00481680`);
-/// the casino's quest (`00504e40`) and `0060c9c0` (`RET 4`) on it.
-const CONTAINER_ADD: u32 = 0x0048_18e0;
-const CONTAINER_GIVE: u32 = 0x0048_21a0;
 const ROUNDING_0_51: u32 = 0x0107_0d18;
 const HALF_DOUBLE: u32 = 0x0101_1588;
 const QUARTER_DOUBLE: u32 = 0x0102_90b0;

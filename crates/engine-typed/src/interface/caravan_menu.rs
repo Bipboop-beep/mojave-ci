@@ -126,10 +126,6 @@ const RESULT_LOST_SETTING: u32 = 0x011d_1e6c;
 const RESULTS_CAPTION_SETTINGS: [u32; 4] = [0x011d_309c, 0x011d_4f3c, 0x011d_2ab4, 0x011d_3360];
 /// The caps form's id.
 const CAPS_FORM_ID: u32 = 0xf;
-/// `ExtraDataList`-style container entry calls (`00481610` init, `004818e0` fill,
-/// `004821a0` set actor, `00481680` destroy).
-const ENTRY_FILL: u32 = 0x0048_18e0;
-const ENTRY_SET_ACTOR: u32 = 0x0048_21a0;
 /// `ItemChange` construction and destruction (`004bc550`, `004bc5f0`).
 const ITEM_CHANGE_CONSTRUCT: u32 = 0x004b_c550;
 const ITEM_CHANGE_DESTRUCT: u32 = 0x004b_c5f0;
