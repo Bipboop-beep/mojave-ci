@@ -44,8 +44,8 @@ const COLLIDABLE_OWNER_OFFSET: u32 = 0x10;
 const COLLISION_INPUT_STEP_INFO: u32 = 0x50;
 const COMPARE_CONSTRAINTS: u32 = 0x00d0_bc80;
 const COMPARE_ENTITIES: u32 = 0x00d0_bc60;
-const CONSTANT_01016248: u32 = 0x0101_6248;
-const CONSTANT_0104F498: u32 = 0x0104_f498;
+const TOI_SOLVER_FIRST_FACTOR: u32 = 0x0101_6248;
+const TOI_SOLVER_SECOND_FACTOR: u32 = 0x0104_f498;
 const CONSTRAINT_QUERY_IN_SET: u32 = 0x00cf_a6e0;
 const CONSTRAINT_RECORD_BYTES: u32 = 0x30;
 const CONTINUOUS_ADD_REFERENCE: u32 = 0x00c9_0510;
@@ -198,7 +198,7 @@ const PROFILE_TT_NARROW_PHASE_TOI: u32 = 0x010c_d440;
 const PROFILE_TT_RECOLLIDE_PSI: u32 = 0x010c_cd50;
 const PROFILE_TT_SIMPLE_TOI: u32 = 0x010c_d4e4;
 const PROFILE_TT_WAIT_FOR_EXPORT: u32 = 0x010c_d3d8;
-const REFERENCE_ARRAY_FN_00C90740: u32 = 0x00c9_0740;
+const REMOVE_REFERENCES: u32 = 0x00c9_0740;
 const REMOVE_DUPLICATES: u32 = 0x00cf_7130;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const RIGID_MOTION_UTIL_STEP: u32 = 0x00d2_8680;
@@ -206,9 +206,9 @@ const SIMULATION_COLLIDE_ENTITIES_BROAD_PHASE_DISCRETE: u32 = 0x00cf_9c60;
 const SIMULATION_VTABLE: u32 = 0x010c_d45c;
 const SIM_ENTITIES_MAP: u32 = 0x3c;
 const SIM_EVENT_ARRAY: u32 = 0x30;
-const SOLVER_SETUP_00D881D0: u32 = 0x00d8_81d0;
-const SOLVER_SETUP_00D88310: u32 = 0x00d8_8310;
-const SOLVER_SETUP_00D88470: u32 = 0x00d8_8470;
+const SOLVER_INITIALIZE_BUFFER: u32 = 0x00d8_81d0;
+const SOLVER_ACCUMULATORS_FIT: u32 = 0x00d8_8310;
+const SOLVER_CONSTRAINTS_FIT: u32 = 0x00d8_8470;
 const SOLVE_STEP_JACOBIANS: u32 = 0x00d8_aac0;
 const SUB_SOLVE: u32 = 0x00d8_8340;
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
@@ -4611,7 +4611,7 @@ pub fn hk_ls_localized_solve_toi(
                         let data = e.mem.u32(new_bodies);
                         let size = e.mem.u32(new_bodies + 4);
                         let r = e
-                            .call(SOLVER_SETUP_00D88310, &args![byte_b, solver, data, size])
+                            .call(SOLVER_ACCUMULATORS_FIT, &args![byte_b, solver, data, size])
                             .u32();
                         if e.mem.u8(r) == 0 {
                             break 'fits false;
@@ -4619,7 +4619,7 @@ pub fn hk_ls_localized_solve_toi(
                         let data = e.mem.u32(constraints);
                         let size = e.mem.u32(constraints + 4);
                         let r = e
-                            .call(SOLVER_SETUP_00D88470, &args![byte_a, solver, data, size])
+                            .call(SOLVER_CONSTRAINTS_FIT, &args![byte_a, solver, data, size])
                             .u32();
                         if e.mem.u8(r) == 0 {
                             break 'fits false;
@@ -4986,8 +4986,8 @@ pub fn simulate_toi(
         e.mem.set_u32(solver_block + 0x118, 1);
         write_vec4(e, solver_block + 0x10, [0.0; 4]);
         write_vec4(e, solver_block + 0x20, [0.0; 4]);
-        let first_float = x87_quiet(e.global::<f32>(CONSTANT_01016248));
-        let second_float = x87_quiet(e.global::<f32>(CONSTANT_0104F498));
+        let first_float = x87_quiet(e.global::<f32>(TOI_SOLVER_FIRST_FACTOR));
+        let second_float = x87_quiet(e.global::<f32>(TOI_SOLVER_SECOND_FACTOR));
         engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_0e60, crate::havok::hkpworld_d::solver_info(e, crate::word_as(solver_block), crate::word_as(first_float), crate::word_as(second_float)));
         let violated = e.mem.u32(world + WORLD_VIOLATED_CONSTRAINT_ARRAY);
         e.call(
@@ -4997,7 +4997,7 @@ pub fn simulate_toi(
         let zero_a = e.mem.u32(b + 0x48);
         let zero_b = e.mem.u32(b + 0x4c);
         e.call(
-            SOLVER_SETUP_00D881D0,
+            SOLVER_INITIALIZE_BUFFER,
             &args![
                 event_time_slot,
                 solver_block,
@@ -5095,7 +5095,7 @@ pub fn simulate_toi(
             }
             let data = e.mem.u32(solve_bodies);
             let size = e.mem.u32(solve_bodies + 4);
-            e.call(REFERENCE_ARRAY_FN_00C90740, &args![data, size, 4u32]);
+            e.call(REMOVE_REFERENCES, &args![data, size, 4u32]);
         }
         let simulation_world = e.get(this, HkpContinuousSimulation::world).addr();
         world_unlock(e, simulation_world);

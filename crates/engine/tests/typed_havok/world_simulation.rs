@@ -39,8 +39,8 @@ const BROAD_PHASE_UNLOCK: u32 = 0x00d9_7060;
 const CAN_ALLOCATE_FN: u32 = 0x0400_2124;
 const COLLIDABLE_OWNER_OFFSET: u32 = 0x10;
 const COLLISION_INPUT_STEP_INFO: u32 = 0x50;
-const CONSTANT_01016248: u32 = 0x0101_6248;
-const CONSTANT_0104F498: u32 = 0x0104_f498;
+const TOI_SOLVER_FIRST_FACTOR: u32 = 0x0101_6248;
+const TOI_SOLVER_SECOND_FACTOR: u32 = 0x0104_f498;
 const CONSTRAINT_ENTITIES: u32 = 0x0300_0210;
 const CONSTRAINT_QUERY_IN_SET: u32 = 0x00cf_a6e0;
 const CONSTRAINT_VTABLE: u32 = 0x0300_0200;
@@ -131,7 +131,6 @@ const INTERNAL_ADD_ACCUMULATORS: u32 = 0x00d8_8670;
 const INTERNAL_ADD_JACOBIAN_SCHEMAS: u32 = 0x00d8_8760;
 const INTERNAL_ENTITY_A: u32 = 4;
 const INTERNAL_ENTITY_B: u32 = 8;
-const INTERNAL_MERGE_TWO_ISLANDS: u32 = 0x00cb_4c60;
 const INTERPOLATE_MOTION_STATE: u32 = 0x00cf_1510;
 const INVALIDATE_TIM: u32 = 0x00cc_0ea0;
 const ISLAND_ADD_ACTION: u32 = 0x00d0_7470;
@@ -245,9 +244,9 @@ const SIMULATION_COLLIDE_ENTITIES_BROAD_PHASE_DISCRETE: u32 = 0x00cf_9c60;
 const SIM_ENTITIES_MAP: u32 = 0x3c;
 const SLOT_40: u32 = 0x0300_0040;
 const SLOT_44: u32 = 0x0300_0044;
-const SOLVER_SETUP_00D881D0: u32 = 0x00d8_81d0;
-const SOLVER_SETUP_00D88310: u32 = 0x00d8_8310;
-const SOLVER_SETUP_00D88470: u32 = 0x00d8_8470;
+const SOLVER_INITIALIZE_BUFFER: u32 = 0x00d8_81d0;
+const SOLVER_ACCUMULATORS_FIT: u32 = 0x00d8_8310;
+const SOLVER_CONSTRAINTS_FIT: u32 = 0x00d8_8470;
 const SOLVE_STEP_JACOBIANS: u32 = 0x00d8_aac0;
 const SPLIT_FLOW_ALLOCATOR_VTABLE: u32 = 0x0300_0000;
 const STACK_BASE: u32 = 0x0500_0000;
@@ -1437,7 +1436,7 @@ fn prepare_bfc0_drops_the_events_of_the_agents_contact_manager(e: &mut Engine) -
     events(e, this, 5);
     let (m, x, y) = (0x7001u32, 0x7002u32, 0x7003u32);
     for (i, manager) in [m, x, m, y, m].iter().enumerate() {
-        let event = event_at(&e, this, i as i32);
+        let event = event_at(e, this, i as i32);
         set_event(e, event, i as f32, 0, 0, *manager);
     }
     let entry = e.mem.alloc(0x20);
@@ -3939,8 +3938,8 @@ fn prepare_d100a0_does_nothing_more_when_the_manager_answers_1(e: &mut Engine) -
 fn prepare_d100a0_sets_up_the_solver_and_runs_the_localized_solve(e: &mut Engine) -> Vec<u32> {
     continuous_engine(e);
     let (world, this, _) = toi_simulation(e, &[]);
-    e.set_global(CONSTANT_01016248, 3.0f32);
-    e.set_global(CONSTANT_0104F498, 4.0f32);
+    e.set_global(TOI_SOLVER_FIRST_FACTOR, 3.0f32);
+    e.set_global(TOI_SOLVER_SECOND_FACTOR, 4.0f32);
 
     e.mem.set_u32(world + 0x1e0 + 0x64, 0xaabb_ccdd);
     e.mem.write(world + 0x1e0 + 0x10, &[0x11; 16]);
@@ -4025,7 +4024,7 @@ fn prepare_d100a0_sets_up_the_solver_and_runs_the_localized_solve(e: &mut Engine
     let setup_seen = Rc::new(RefCell::new(vec![]));
     {
         let setup_seen = setup_seen.clone();
-        e.register_double(SOLVER_SETUP_00D881D0, move |e, args| {
+        e.register_double(SOLVER_INITIALIZE_BUFFER, move |e, args| {
             setup_seen.borrow_mut().push((
                 args.to_vec(),
                 (0..4)
@@ -4052,7 +4051,7 @@ fn prepare_merging_moves_the_entities_words_and_constraints_into_the_bigger_isla
 ) -> Vec<u32> {
     let _ = island_state_rig(e, &MERGE_CALLEES);
     let (w, [kept, gone], [_, _, _moved], _instances) = merge_scene(e);
-    let _ = words(&e, gone + ISLAND_ARRAY_38);
+    let _ = words(e, gone + ISLAND_ARRAY_38);
     args![w, gone, kept].to_vec()
 }
 
@@ -4117,7 +4116,7 @@ fn prepare_f300_solves_with_the_bodies_the_manager_gave(e: &mut Engine) -> Vec<u
         Ret::default()
     });
 
-    for address in [SOLVER_SETUP_00D88310, SOLVER_SETUP_00D88470] {
+    for address in [SOLVER_ACCUMULATORS_FIT, SOLVER_CONSTRAINTS_FIT] {
         e.register_double(address, |e, args| {
             e.mem.set_u8(args[0], 1);
             ret(args[0])
@@ -4151,7 +4150,7 @@ fn prepare_f300_freezes_the_whole_island_when_the_solver_refuses_and_the_manager
         Ret::default()
     });
 
-    e.register_double(SOLVER_SETUP_00D88310, |e, args| {
+    e.register_double(SOLVER_ACCUMULATORS_FIT, |e, args| {
         e.mem.set_u8(args[0], 0);
         ret(args[0])
     });
