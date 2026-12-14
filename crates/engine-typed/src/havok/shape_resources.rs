@@ -7,6 +7,8 @@ use super::{
     character_point_collector::allocator,
     character_proxy::push_viewer_string,
 };
+use crate::crt::{low_byte, low_half};
+use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::x87::{x87_quiet, x87_quiet_bits};
 layout! {
@@ -259,9 +261,9 @@ fn append_index(e: &mut Engine, array: u32, value: u32) {
     let data = e.mem.u32(array + 4);
     let size = u32::from(e.mem.u16(array + 0xa));
     let count = e.mem.u16(array + 0xc);
-    let value = value as u16;
+    let value = low_half(value);
     if index >= size {
-        e.mem.set_u16(array + 0xa, (index + 1) as u16);
+        e.mem.set_u16(array + 0xa, low_half(index + 1));
         if value != 0 {
             e.mem.set_u16(array + 0xc, count.wrapping_add(1));
         }
@@ -465,7 +467,7 @@ fn build_subparts(
         loop {
             let triangles = e.mem.u32(shapes + 0x14);
             let entry = triangles.wrapping_add((triangle & 0xffff) * 8);
-            if run as u16 == 0 {
+            if low_half(run) == 0 {
                 first = u32::from(e.mem.u16(entry));
                 second = u32::from(e.mem.u16(entry + 2));
                 third = u32::from(e.mem.u16(entry + 4));
@@ -477,7 +479,9 @@ fn build_subparts(
                 }
                 triangle = triangle.wrapping_add(1);
                 run = 1;
-            } else if second as u16 == e.mem.u16(entry) && third as u16 == e.mem.u16(entry + 2) {
+            } else if low_half(second) == e.mem.u16(entry)
+                && low_half(third) == e.mem.u16(entry + 2)
+            {
                 let next = u32::from(e.mem.u16(entry + 4));
                 for index in [second, third, next] {
                     append_index(e, array, index.wrapping_sub(vertex_base));
@@ -695,7 +699,7 @@ fn index_array_push(e: &mut Engine, array: u32, value: u16) {
     }
     let count = e.mem.u16(array + 0xc);
     if index >= u32::from(e.mem.u16(array + 0xa)) {
-        e.mem.set_u16(array + 0xa, (index + 1) as u16);
+        e.mem.set_u16(array + 0xa, low_half(index + 1));
         if value != 0 {
             e.mem.set_u16(array + 0xc, count.wrapping_add(1));
         }
@@ -1083,7 +1087,7 @@ fn set_viewer_string_inline(e: &mut Engine, strings: u32, text: u32) {
     let size = u32::from(e.mem.u16(strings + 0xa));
     let present = e.mem.u16(strings + 0xc);
     if index >= size {
-        e.mem.set_u16(strings + 0xa, (index + 1) as u16);
+        e.mem.set_u16(strings + 0xa, low_half(index + 1));
         if text != 0 {
             e.mem.set_u16(strings + 0xc, present.wrapping_add(1));
         }
@@ -1157,7 +1161,7 @@ fn show_debug_display(e: &mut Engine, this: Ptr<BhkNiCollisionObject>) {
         let inverse = if scale.is_nan() {
             x87_quiet(scale)
         } else {
-            (1.0f64 / f64::from(scale)) as f32
+            to_float(1.0f64 / f64::from(scale))
         };
         e.mem.set_f32(display + 0x64, inverse.abs());
         e.vcall(node, 0xdc, &args![display, 1u32]);
@@ -1450,9 +1454,9 @@ fn update_holder_in_frame(
         FACTOR_FLOAT_RESTING
     } else {
         let to_stick = [
-            (f64::from(stick[0]) - fld(e, position)) as f32,
-            (f64::from(stick[1]) - fld(e, position + 4)) as f32,
-            (f64::from(stick[2]) - fld(e, position + 8)) as f32,
+            to_float(f64::from(stick[0]) - fld(e, position)),
+            to_float(f64::from(stick[1]) - fld(e, position + 4)),
+            to_float(f64::from(stick[2]) - fld(e, position + 8)),
         ];
         gravity_flag = 1;
         stick_point_found = true;
@@ -1461,38 +1465,39 @@ fn update_holder_in_frame(
             f64::from(to_stick[1]),
             f64::from(to_stick[2]),
         );
-        let squared = ((tx * tx + ty * ty) + tz * tz) as f32;
-        let length = engine_core::typed_call!(
+        let squared = to_float((tx * tx + ty * ty) + tz * tz);
+        let length = to_float(engine_core::typed_call!(
             crate::crt::FAMILY,
             0x00ec_6040,
             crate::crt::math::ci_sqrt(e, f64::from(squared))
-        ) as f32;
+        ));
         if length > e.global::<f32>(ZERO_FLOAT) {
             let normal = [fld(e, me + 0x30), fld(e, me + 0x34), fld(e, me + 0x38)];
-            let along = ((normal[1] * ty + normal[0] * tx) + normal[2] * tz) as f32;
+            let along = to_float((normal[1] * ty + normal[0] * tx) + normal[2] * tz);
             for lane in 0..3 {
-                let part = (normal[lane] * f64::from(along)) as f32;
-                force[lane] = (f64::from(force[lane]) + f64::from(part)) as f32;
+                let part = to_float(normal[lane] * f64::from(along));
+                force[lane] = to_float(f64::from(force[lane]) + f64::from(part));
             }
         }
         FACTOR_FLOAT_MOVING
     };
     let factor_value = x87_quiet(e.mem.f32(factor_source));
-    let scaled =
-        ((f64::from(factor_value) * e.global::<f64>(SPEED_FACTOR_DOUBLE)) * f64::from(step)) as f32;
-    let decay = engine_core::typed_call!(
+    let scaled = to_float(
+        (f64::from(factor_value) * e.global::<f64>(SPEED_FACTOR_DOUBLE)) * f64::from(step),
+    );
+    let decay = to_float(engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00ec_ae6c,
         crate::crt::math_a::ci_exp(e, f64::from(scaled))
-    ) as f32;
+    ));
     let decay = x87_quiet(decay);
     let mut lanes = [0f32; 4];
-    for (lane, value) in lanes.iter_mut().enumerate() {
-        *value = e.mem.f32(velocity + 4 * lane as u32) * decay;
+    for (lane, value) in (0u32..).zip(lanes.iter_mut()) {
+        *value = e.mem.f32(velocity + 4 * lane) * decay;
     }
     if gravity_flag != 0 {
         let zero_bits = e.mem.u32(ZERO_FLOAT);
-        let pull = ((-f64::from(step) * fld(e, GRAVITY_SCALE_A)) * fld(e, GRAVITY_SCALE_B)) as f32;
+        let pull = to_float((-f64::from(step) * fld(e, GRAVITY_SCALE_A)) * fld(e, GRAVITY_SCALE_B));
         let pull = x87_quiet(pull);
         let gravity = [
             f32::from_bits(zero_bits),
@@ -1506,8 +1511,8 @@ fn update_holder_in_frame(
             lanes[lane] = gravity[lane] + lanes[lane];
         }
     }
-    for (lane, value) in lanes.iter().enumerate() {
-        e.mem.set_f32(velocity + 4 * lane as u32, *value);
+    for (lane, value) in (0u32..).zip(lanes.iter()) {
+        e.mem.set_f32(velocity + 4 * lane, *value);
     }
     let rigid_body = e.mem.u32(holder + 8);
     if rigid_body != 0 {
@@ -1531,14 +1536,14 @@ fn update_holder_in_frame(
     update_stick_force(e, this, &mut force);
     let scale = fld(e, FORCE_SCALE);
     let result = [
-        (f64::from(force[0]) * scale) as f32,
-        (f64::from(force[1]) * scale) as f32,
-        (f64::from(force[2]) * scale) as f32,
+        to_float(f64::from(force[0]) * scale),
+        to_float(f64::from(force[1]) * scale),
+        to_float(f64::from(force[2]) * scale),
         0.0,
     ];
     let hk_object = e.mem.u32(me + 8);
-    for (lane, value) in result.iter().enumerate() {
-        e.mem.set_f32(hk_object + 0x20 + 4 * lane as u32, *value);
+    for (lane, value) in (0u32..).zip(result.iter()) {
+        e.mem.set_f32(hk_object + 0x20 + 4 * lane, *value);
     }
     if !(force[0] == zero[0] && force[1] == zero[1] && force[2] == zero[2]) {
         let rigid_body = e.mem.u32(holder + 8);
@@ -1588,14 +1593,14 @@ fn update_neighbours(
         let vector = e.vcall(other_holder, 0xd4, &args![frame + 0x90]).u32();
         let scale = fld(e, NEIGHBOR_VELOCITY_SCALE);
         let moved = [
-            (fld(e, vector) * scale) as f32,
-            (fld(e, vector + 4) * scale) as f32,
-            (fld(e, vector + 8) * scale) as f32,
+            to_float(fld(e, vector) * scale),
+            to_float(fld(e, vector + 4) * scale),
+            to_float(fld(e, vector + 8) * scale),
         ];
         let away = frame + 0x20;
-        for lane in 0..3 {
-            let difference = (f64::from(position[lane]) - f64::from(moved[lane])) as f32;
-            e.mem.set_f32(away + 4 * lane as u32, difference);
+        for (lane, (here, there)) in (0u32..).zip(position.iter().zip(&moved)) {
+            let difference = to_float(f64::from(*here) - f64::from(*there));
+            e.mem.set_f32(away + 4 * lane, difference);
         }
         let length = engine_core::typed_call!(
             crate::cell_refs::FAMILY,
@@ -1604,8 +1609,9 @@ fn update_neighbours(
         );
         let distance = fld(e, me + 0x14);
         if length > 0.0 && distance + distance > f64::from(length) {
-            let ratio =
-                ((distance - f64::from(length)) / (distance * fld(e, NEIGHBOR_RANGE_SCALE))) as f32;
+            let ratio = to_float(
+                (distance - f64::from(length)) / (distance * fld(e, NEIGHBOR_RANGE_SCALE)),
+            );
             let mut ratio = x87_quiet(ratio);
             if f64::from(ratio) > e.global::<f64>(CLAMP_HIGH_DOUBLE) {
                 ratio = 1.0;
@@ -1613,22 +1619,24 @@ fn update_neighbours(
             if f64::from(ratio) < e.global::<f64>(CLAMP_LOW_DOUBLE) {
                 ratio = x87_quiet(e.global::<f32>(NEGATIVE_HALF_FLOAT));
             }
-            let strength = (fld(e, me + 0x18) * f64::from(ratio)) as f32;
+            let strength = to_float(fld(e, me + 0x18) * f64::from(ratio));
             let mut pushed = [0f32; 3];
-            for lane in 0..3 {
-                pushed[lane] = (fld(e, away + 4 * lane as u32) * f64::from(strength)) as f32;
+            for (lane, value) in (0u32..).zip(pushed.iter_mut()) {
+                *value = to_float(fld(e, away + 4 * lane) * f64::from(strength));
             }
             if stick_point_found {
                 let normal = [fld(e, me + 0x30), fld(e, me + 0x34), fld(e, me + 0x38)];
-                let along = ((normal[1] * f64::from(pushed[1]) + f64::from(pushed[0]) * normal[0])
-                    + normal[2] * f64::from(pushed[2])) as f32;
+                let along = to_float(
+                    (normal[1] * f64::from(pushed[1]) + f64::from(pushed[0]) * normal[0])
+                        + normal[2] * f64::from(pushed[2]),
+                );
                 for lane in 0..3 {
-                    let part = (normal[lane] * f64::from(along)) as f32;
-                    pushed[lane] = (f64::from(pushed[lane]) - f64::from(part)) as f32;
+                    let part = to_float(normal[lane] * f64::from(along));
+                    pushed[lane] = to_float(f64::from(pushed[lane]) - f64::from(part));
                 }
             }
             for lane in 0..3 {
-                force[lane] = (f64::from(pushed[lane]) + f64::from(force[lane])) as f32;
+                force[lane] = to_float(f64::from(pushed[lane]) + f64::from(force[lane]));
             }
         }
         node = e.mem.u32(node + 4);
@@ -1652,19 +1660,18 @@ fn update_stick_force(e: &mut Engine, this: Ptr<BhkLiquidAction>, force: &mut [f
     ];
     let mut scaled = [0f64; 3];
     for lane in 0..3 {
-        scaled[lane] = f64::from((f64::from(negated) * direction[lane]) as f32);
+        scaled[lane] = f64::from(to_float(f64::from(negated) * direction[lane]));
     }
     let matrix = |e: &Engine, row: u32, column: u32| fld(e, target + 0x68 + row * 12 + column * 4);
     let mut rotated = [0f32; 3];
-    for (row, value) in rotated.iter_mut().enumerate() {
-        let row = row as u32;
+    for (row, value) in (0u32..).zip(rotated.iter_mut()) {
         let first = matrix(e, row, 0) * scaled[0] + matrix(e, row, 1) * scaled[1];
-        *value = (first + matrix(e, row, 2) * scaled[2]) as f32;
+        *value = to_float(first + matrix(e, row, 2) * scaled[2]);
     }
-    let decayed = (fld(e, me + 0x1c) * e.global::<f64>(STICK_DECAY_DOUBLE)) as f32;
+    let decayed = to_float(fld(e, me + 0x1c) * e.global::<f64>(STICK_DECAY_DOUBLE));
     e.mem.set_f32(me + 0x1c, decayed);
     for lane in 0..3 {
-        force[lane] = (f64::from(rotated[lane]) + f64::from(force[lane])) as f32;
+        force[lane] = to_float(f64::from(rotated[lane]) + f64::from(force[lane]));
     }
 }
 
@@ -1705,7 +1712,7 @@ pub fn resize_pointer_array(e: &mut Engine, this: Ptr, new_size: u32) {
     let size = e.mem.u16(array + 0xa);
     if new_size < u32::from(size) {
         let data = e.mem.u32(array + 4);
-        let mut index = new_size as u16;
+        let mut index = low_half(new_size);
         if index < size {
             loop {
                 let slot = data + u32::from(index) * 2;
@@ -1720,14 +1727,14 @@ pub fn resize_pointer_array(e: &mut Engine, this: Ptr, new_size: u32) {
                 }
             }
         }
-        e.mem.set_u16(array + 0xa, new_size as u16);
+        e.mem.set_u16(array + 0xa, low_half(new_size));
     }
     let old = e.mem.u32(array + 4);
-    e.mem.set_u16(array + 8, new_size as u16);
+    e.mem.set_u16(array + 8, low_half(new_size));
     if new_size == 0 {
         e.mem.set_u32(array + 4, 0);
     } else {
-        let bytes = u32::from(new_size as u16) * 2;
+        let bytes = u32::from(low_half(new_size)) * 2;
         let data = typed_call!(
             crate::dispatch::FAMILY,
             0x00aa_1070,
@@ -1920,7 +1927,7 @@ pub fn bhk_ni_collision_object_synchronize_rec(e: &mut Engine, node: Ptr, flag: 
     let mut flag = flag;
     let collision = e.mem.u32(node.addr() + 0x1c);
     let collision_object = collision != 0 && e.vcall(collision, 0x38, &args![]).u32() != 0;
-    if collision_object || flag as u8 != 0 {
+    if collision_object || low_byte(flag) != 0 {
         engine_core::typed_call!(
             crate::culling::FAMILY,
             0x00a6_8bf0,
@@ -3406,12 +3413,12 @@ pub fn bhk_extended_mesh_shape_copy_members(e: &mut Engine, this: Ptr, clone: u3
     let cinfo = e.with_stack(4, |e, flag| e.vcall(me, 0xb4, &args![flag]).u32());
     let scale = x87_quiet_bits(e.mem.u32(context + 0x10));
     let mut lanes = [0u32; 4];
-    for (lane, word) in lanes.iter_mut().enumerate() {
-        *word = e.mem.u32(cinfo + 0x10 + 4 * lane as u32);
+    for (lane, word) in (0u32..).zip(lanes.iter_mut()) {
+        *word = e.mem.u32(cinfo + 0x10 + 4 * lane);
     }
-    for (lane, word) in lanes.iter().enumerate() {
+    for (lane, word) in (0u32..).zip(lanes.iter()) {
         e.mem
-            .set_u32(cinfo + 0x10 + 4 * lane as u32, mulps_lane(scale, *word));
+            .set_u32(cinfo + 0x10 + 4 * lane, mulps_lane(scale, *word));
     }
     assign_pointer(e, clone + 0x14, me + 0x14);
     engine_core::typed_call!(
@@ -3715,11 +3722,10 @@ pub fn split_mesh_parts(e: &mut Engine, this: Ptr, source: u32) {
                     entry += 1;
                     triangles += 1;
                 }
-                let advance;
-                if triangles == 0 {
+                let advance = if triangles == 0 {
                     let count = e.mem.u32(data + 8);
                     e.mem.set_u32(data + 8, count.wrapping_sub(1));
-                    advance = 0;
+                    0
                 } else {
                     let vertex_count = u32::from(e.mem.u16(record + 4));
                     let size = saturating_times(vertex_count * 3 + 3, 4);
@@ -3778,8 +3784,8 @@ pub fn split_mesh_parts(e: &mut Engine, this: Ptr, source: u32) {
                     e.mem.set_u32(element4, vertices);
                     e.mem.set_u32(element4 + 8, index_block);
                     e.mem.set_u32(element4 + 4, triangles);
-                    advance = vertex_count;
-                }
+                    vertex_count
+                };
 
                 let size = e.mem.u16(indices + 0xa);
                 if size > 0 {
