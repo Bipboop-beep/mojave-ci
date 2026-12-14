@@ -7886,7 +7886,11 @@ pub fn hkgpmesh_destruct_2(e: &mut Engine, this: Ptr) {
     }
     let allocator = component_allocator(e);
     let object = e.mem.u32(t + FIELD_24C);
-    e.call(0x00e2_5f00, &args![Ptr::<()>::new(object), 0u8]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e2_5f00,
+        crate::havok::mesh_pools::delete_edge_record_array(e, Ptr::<()>::new(object), 0u8)
+    );
     let object = e.mem.u32(t + FIELD_24C);
     e.vcall(allocator, SLOT, &args![object, ARGUMENT]);
     e.mem.set_u32(t + FIELD_24C, 0);
@@ -7912,7 +7916,11 @@ pub fn hkgp_triangulator_scalar_deleting_destructor(e: &mut Engine, this: Ptr, f
     const SLOT_2: u32 = 8;
     let t = this.addr();
     e.mem.set_u32(t, RECORD);
-    e.call(0x00e2_75d0, &args![this, 1u32]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e2_75d0,
+        crate::havok::mesh_pools::triangulator_reset(e, this, 1u8)
+    );
     e.call(0x00e2_3c70, &args![Ptr::<()>::new(t + FIELD_250)]);
     let allocator = component_allocator(e);
     let capacity = e.mem.u32(t + FIELD_48);

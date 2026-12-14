@@ -28161,3 +28161,5 @@ mod symmetric_agents;
 mod display_streams;
 #[path = "typed_havok/vector_geometry.rs"]
 mod vector_geometry;
+#[path = "typed_havok/mesh_pools.rs"]
+mod mesh_pools;
