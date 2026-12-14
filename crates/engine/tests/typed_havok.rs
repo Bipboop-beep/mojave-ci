@@ -28068,6 +28068,8 @@ fn havok_rigid_body_set_shape() {
         .assert_same();
 }
 
+#[path = "typed_havok/data_objects.rs"]
+mod data_objects;
 #[path = "typed_havok/entity_simulation.rs"]
 mod entity_simulation;
 #[path = "typed_havok/listeners.rs"]
@@ -28076,5 +28078,3 @@ mod listeners;
 mod simulation_operations;
 #[path = "typed_havok/vehicle_meshes.rs"]
 mod vehicle_meshes;
-#[path = "typed_havok/data_objects.rs"]
-mod data_objects;

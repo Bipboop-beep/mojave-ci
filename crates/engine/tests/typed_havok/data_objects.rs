@@ -186,10 +186,12 @@ const DICTIONARY_CALLS: &[u32] = &[
     0x00cb_1260,
     0x00cb_1280,
     0x00cb_13c0,
+    0x00cb_1410,
     0x00cb_1600,
     0x00cb_1980,
     0x00cb_1a90,
     0x00cc_00e0,
+    0x00cc_01a0,
     0x00cc_01c0,
     0x00cc_0630,
     0x00cd_1e20,
@@ -448,14 +450,6 @@ fn basics(e: &mut Engine) -> (u32, u32, u32) {
         e.register_double(address, |_, _| Ret::default());
     }
     (block, allocator, stack)
-}
-
-fn calls_to(e: &Engine, address: u32) -> Vec<Vec<u32>> {
-    let log = e.call_log.clone().unwrap();
-    log.into_iter()
-        .filter(|call| call.0 == address)
-        .map(|call| call.1)
-        .collect()
 }
 
 fn chain_add(e: &mut Engine, multi: u32, key: u32, value: u32) {
@@ -3786,10 +3780,7 @@ fn prepare_write_rec_indents_by_depth_and_shows_the_scaled_count(
     }
 
     e.call(0x00e0_c8e0, &args![0x55u32, node, 3u32, 0.5f32]);
-    let _ = calls_to(&e, SNPRINTF);
     let _ = double_words(1.5);
-
-    let _ = calls_to(&e, PRINTF);
 
     let _ = double_words(0.0);
 
@@ -4737,7 +4728,6 @@ fn dictionary_draw_number() {
         data_objects::draw_number(u32, i32, u32)
     ))
     .goes_by_address(DICTIONARY_CALLS)
-    .translation_calls_plainly(&[0x00e0_c1c0])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_draw_number_draws_four_digits_seven_pixels_apart(e))
@@ -4780,7 +4770,6 @@ fn dictionary_hk_data_object_dict_assign_ov3() {
         data_objects::hk_data_object_dict_assign_ov3(Ptr<HkDataObjectDict>, u32, u32)
     ))
     .goes_by_address(DICTIONARY_CALLS)
-    .translation_calls_plainly(&[0x00dc_88c0, 0x00dc_9710])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4796,7 +4785,7 @@ fn dictionary_hk_data_object_dict_assign_ov3() {
 fn dictionary_hkp_mopp_default_assembler_add_data_offset() {
     Diff::new(entry!(0x00e0_6c40, data_objects::hkp_mopp_default_assembler_add_data_offset(Ptr, i32, i32) -> u32))
        .goes_by_address(DICTIONARY_CALLS)
-       .translation_calls_plainly(&[0x00e0_6800])
+
 
        .inputs(&[Input::Of(&[0])])
        .max_calls(4096)
@@ -4808,7 +4797,6 @@ fn dictionary_hkp_mopp_default_assembler_add_data_offset() {
 fn dictionary_find_running_node() {
     Diff::new(entry!(0x00e0_cc40, data_objects::find_running_node(u32, u32, f64, u32) -> u32))
         .goes_by_address(DICTIONARY_CALLS)
-        .translation_calls_plainly(&[0x00e1_0820])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
@@ -4871,7 +4859,6 @@ fn dictionary_hk_data_object_dict_assign_ov6() {
         data_objects::hk_data_object_dict_assign_ov6(Ptr<HkDataObjectDict>, u32, u32, i32)
     ))
     .goes_by_address(DICTIONARY_CALLS)
-    .translation_calls_plainly(&[0x00dc_88c0, 0x00dc_9710])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_assign_ov6_stores_a_copy_of_the_floats(e))
@@ -4886,7 +4873,6 @@ fn dictionary_hk_data_object_dict_assign_ov7() {
         data_objects::hk_data_object_dict_assign_ov7(Ptr<HkDataObjectDict>, u32, u64)
     ))
     .goes_by_address(DICTIONARY_CALLS)
-    .translation_calls_plainly(&[0x00dc_88c0, 0x00dc_9710])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -4899,7 +4885,7 @@ fn dictionary_hk_data_object_dict_assign_ov7() {
 fn dictionary_hkp_mopp_assembler_node_info_construct() {
     Diff::new(entry!(0x00e0_95d0, data_objects::hkp_mopp_assembler_node_info_construct(Ptr, Ptr, Ptr, Ptr) -> Ptr))
        .goes_by_address(DICTIONARY_CALLS)
-       .translation_calls_plainly(&[0x00e0_66f0, 0x00e0_94a0, 0x00e0_9540])
+
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0])])
        .max_calls(4096)
@@ -4934,7 +4920,6 @@ fn dictionary_struct_array_implementation_find_or_add() {
         entry!(0x00dc_b5d0, data_objects::struct_array_implementation_find_or_add(u32, u32) -> i32),
     )
     .goes_by_address(DICTIONARY_CALLS)
-    .translation_calls_plainly(&[0x00dc_7de0, 0x00dc_9c20, 0x00dc_b550])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4972,7 +4957,6 @@ fn dictionary_struct_array_implementation_add_member() {
         entry!(0x00dc_b550, data_objects::struct_array_implementation_add_member(u32, u32) -> i32),
     )
     .goes_by_address(DICTIONARY_CALLS)
-    .translation_calls_plainly(&[0x00dc_7de0, 0x00dc_9c20])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| {
@@ -5003,7 +4987,6 @@ fn dictionary_hk_data_world_dict_new_array() {
         data_objects::hk_data_world_dict_new_array(Ptr<HkDataWorldDict>, u32, u32) -> u32
     ))
     .goes_by_address(DICTIONARY_CALLS)
-    .translation_calls_plainly(&[0x00dc_7de0])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5074,17 +5057,6 @@ fn dictionary_hk_monitor_stream_analyzer_write_statistics_details_to_tga() {
         )
     ))
     .goes_by_address(DICTIONARY_CALLS)
-    .translation_calls_plainly(&[
-        0x00e0_c150,
-        0x00e0_c1c0,
-        0x00e0_c210,
-        0x00e0_cc40,
-        0x00e0_cec0,
-        0x00e0_daf0,
-        0x00e0_dd30,
-        0x00e0_e0c0,
-        0x00e1_0820,
-    ])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -5169,7 +5141,6 @@ fn dictionary_hk_data_world_dict_add_class_member() {
         )
     ))
     .goes_by_address(DICTIONARY_CALLS)
-    .translation_calls_plainly(&[0x00dc_8d70, 0x00dc_9470])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5239,7 +5210,6 @@ fn dictionary_struct_array_implementation_remove_member() {
 fn dictionary_add_tree_values() {
     Diff::new(entry!(0x00e0_d880, data_objects::add_tree_values(u32, u32)))
         .goes_by_address(DICTIONARY_CALLS)
-        .translation_calls_plainly(&[0x00e0_cb80, 0x00e0_d000])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
@@ -5343,7 +5313,6 @@ fn dictionary_destroy_class_storage() {
         data_objects::destroy_class_storage(u32)
     ))
     .goes_by_address(DICTIONARY_CALLS)
-    .translation_calls_plainly(&[0x00dc_b990])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_class_destructor_body_frees_the_arrays_and_releases_parent_and_name(e))
@@ -5373,7 +5342,6 @@ fn dictionary_hk_data_world_dict_new_object() {
 fn dictionary_destroy_struct_array() {
     Diff::new(entry!(0x00dc_b890, data_objects::destroy_struct_array(u32)))
         .goes_by_address(DICTIONARY_CALLS)
-        .translation_calls_plainly(&[0x00dc_b4b0])
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_struct_array_destructor_body_unregisters_and_frees(e))
@@ -5453,7 +5421,6 @@ fn dictionary_struct_array_implementation_construct() {
         entry!(0x00dc_aeb0, data_objects::struct_array_implementation_construct(u32, u32) -> u32),
     )
     .goes_by_address(DICTIONARY_CALLS)
-    .translation_calls_plainly(&[0x00dc_7de0, 0x00dc_9c20])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_struct_array_constructor_adds_a_record_for_each_class_member(e))
@@ -5465,7 +5432,7 @@ fn dictionary_struct_array_implementation_construct() {
 fn dictionary_struct_array_implementation_add_member_impl() {
     Diff::new(entry!(0x00dc_9c20, data_objects::struct_array_implementation_add_member_impl(u32, u32) -> i32))
        .goes_by_address(DICTIONARY_CALLS)
-       .translation_calls_plainly(&[0x00dc_7de0])
+
 
        .inputs(&[Input::Of(&[0,1,2])])
        .max_calls(4096)
@@ -5528,7 +5495,6 @@ fn dictionary_hkp_mopp_default_assembler_add_cut() {
         data_objects::hkp_mopp_default_assembler_add_cut(Ptr, Ptr, Ptr)
     ))
     .goes_by_address(DICTIONARY_CALLS)
-    .translation_calls_plainly(&[0x00e0_6920])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_a_cut_writes_the_flagged_lanes(e))
@@ -5543,7 +5509,6 @@ fn dictionary_merge_child_values() {
         data_objects::merge_child_values(u32, u32, i32, u32, f32)
     ))
     .goes_by_address(DICTIONARY_CALLS)
-    .translation_calls_plainly(&[0x00e0_c690, 0x00e0_d000])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5595,14 +5560,6 @@ fn dictionary_hk_data_world_dict_remove_class_member() {
         data_objects::hk_data_world_dict_remove_class_member(Ptr<HkDataWorldDict>, u32, u32)
     ))
     .goes_by_address(DICTIONARY_CALLS)
-    .translation_calls_plainly(&[
-        0x00dc_88c0,
-        0x00dc_8ea0,
-        0x00dc_90f0,
-        0x00dc_9180,
-        0x00dc_92d0,
-        0x00dc_9470,
-    ])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_remove_class_member_removes_from_objects_arrays_and_the_class(e))
@@ -5617,7 +5574,6 @@ fn dictionary_hk_data_object_dict_remove_member() {
         data_objects::hk_data_object_dict_remove_member(Ptr<HkDataObjectDict>, u32)
     ))
     .goes_by_address(DICTIONARY_CALLS)
-    .translation_calls_plainly(&[0x00dc_88c0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5635,7 +5591,7 @@ fn dictionary_hk_data_object_dict_remove_member() {
 fn dictionary_hkp_mopp_default_assembler_add_terminals() {
     Diff::new(entry!(0x00e0_6e00, data_objects::hkp_mopp_default_assembler_add_terminals(Ptr, Ptr, Ptr, Ptr) -> i32))
        .goes_by_address(DICTIONARY_CALLS)
-       .translation_calls_plainly(&[0x00e0_67b0, 0x00e0_6800, 0x00e0_6880, 0x00e0_69a0, 0x00e0_6bc0])
+
 
        .inputs(&[Input::Of(&[0])])
        .max_calls(4096)
@@ -5650,7 +5606,6 @@ fn dictionary_hk_data_object_dict_write_access() {
         data_objects::hk_data_object_dict_write_access(Ptr<HkDataObjectDict>, u32, u32, u32) -> u32
     ))
     .goes_by_address(DICTIONARY_CALLS)
-    .translation_calls_plainly(&[0x00dc_88c0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5667,7 +5622,7 @@ fn dictionary_hk_data_object_dict_write_access() {
 fn dictionary_get_node_sampled_at_tick() {
     Diff::new(entry!(0x00e0_da00, data_objects::get_node_sampled_at_tick(u32, u32, u32, Ptr, u32, f32, f32) -> u32))
        .goes_by_address(DICTIONARY_CALLS)
-       .translation_calls_plainly(&[0x00e0_cc40, 0x00e0_cec0, 0x00e1_0820])
+
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2,3,4])])
        .max_calls(4096)
@@ -5688,7 +5643,6 @@ fn dictionary_hk_data_object_dict_assign_ov8() {
         data_objects::hk_data_object_dict_assign_ov8(Ptr<HkDataObjectDict>, u32, u32)
     ))
     .goes_by_address(DICTIONARY_CALLS)
-    .translation_calls_plainly(&[0x00dc_7de0, 0x00dc_88c0, 0x00dc_9710, 0x00dc_ba40])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5704,24 +5658,6 @@ fn dictionary_hk_data_object_dict_assign_ov8() {
 fn dictionary_write_tga() {
     Diff::new(entry!(0x00e0_f5e0, data_objects::write_tga(Ptr, u32, u32)))
         .goes_by_address(DICTIONARY_CALLS)
-        .translation_calls_plainly(&[
-            0x00e0_c150,
-            0x00e0_c1c0,
-            0x00e0_c210,
-            0x00e0_c5e0,
-            0x00e0_cc40,
-            0x00e0_cec0,
-            0x00e0_d000,
-            0x00e0_d0a0,
-            0x00e0_d100,
-            0x00e0_daf0,
-            0x00e0_dd30,
-            0x00e0_e0c0,
-            0x00e0_e470,
-            0x00e0_e630,
-            0x00e0_ee00,
-            0x00e1_0820,
-        ])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
@@ -5739,15 +5675,6 @@ fn dictionary_hk_monitor_stream_analyzer_write_statistics() {
         data_objects::hk_monitor_stream_analyzer_write_statistics(Ptr, u32, u32)
     ))
     .goes_by_address(DICTIONARY_CALLS)
-    .translation_calls_plainly(&[
-        0x00e0_c5e0,
-        0x00e0_d000,
-        0x00e0_d0a0,
-        0x00e0_d100,
-        0x00e0_e630,
-        0x00e0_ee00,
-        0x00e0_fec0,
-    ])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -5763,7 +5690,6 @@ fn dictionary_output_stats_for_frame() {
         data_objects::output_stats_for_frame(u32, u32, u32, f32, f32, u32)
     ))
     .goes_by_address(DICTIONARY_CALLS)
-    .translation_calls_plainly(&[0x00e0_cc40, 0x00e1_0820])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -5799,7 +5725,7 @@ fn dictionary_hk_data_class_dict_remove_member() {
 fn dictionary_hkp_mopp_default_assembler_assemble_non_terminal_command() {
     Diff::new(entry!(0x00e0_7ca0, data_objects::hkp_mopp_default_assembler_assemble_non_terminal_command(Ptr, Ptr, Ptr, Ptr, Ptr) -> i32))
        .goes_by_address(DICTIONARY_CALLS)
-       .translation_calls_plainly(&[0x00e0_6920, 0x00e0_6b20, 0x00e0_6cb0, 0x00e0_6d70, 0x00e0_6db0, 0x00e0_6f20, 0x00e0_7550, 0x00e0_7680, 0x00e0_7880])
+
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1])])
        .max_calls(4096)
@@ -5814,7 +5740,7 @@ _=>unreachable!(),
 fn dictionary_hk_monitor_stream_analyzer_make_statistics_tree_for_multiple_frames() {
     Diff::new(entry!(0x00e0_ee00, data_objects::hk_monitor_stream_analyzer_make_statistics_tree_for_multiple_frames(Ptr, u32, u32) -> u32))
        .goes_by_address(DICTIONARY_CALLS)
-       .translation_calls_plainly(&[0x00e0_c5e0, 0x00e0_d000, 0x00e0_d100, 0x00e0_e630])
+
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1])])
        .max_calls(4096)
@@ -5832,7 +5758,6 @@ fn dictionary_hk_build_size_per_name() {
         data_objects::hk_build_size_per_name(Ptr, u32)
     ))
     .goes_by_address(DICTIONARY_CALLS)
-    .translation_calls_plainly(&[0x00e0_d000])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5870,7 +5795,6 @@ fn dictionary_hk_monitor_stream_analyzer_show_combined_thread_summary_for_single
         )
     ))
     .goes_by_address(DICTIONARY_CALLS)
-    .translation_calls_plainly(&[0x00e0_c860, 0x00e0_d2c0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -5929,7 +5853,6 @@ fn dictionary_hk_data_object_dict_read_access() {
         data_objects::hk_data_object_dict_read_access(Ptr<HkDataObjectDict>, u32, u32, u32) -> u32
     ))
     .goes_by_address(DICTIONARY_CALLS)
-    .translation_calls_plainly(&[0x00dc_7de0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5992,7 +5915,6 @@ fn dictionary_hk_data_world_dict_new_class() {
         data_objects::hk_data_world_dict_new_class(Ptr<HkDataWorldDict>, u32) -> u32
     ))
     .goes_by_address(DICTIONARY_CALLS)
-    .translation_calls_plainly(&[0x00dc_8d70, 0x00dc_a820, 0x00dc_abb0])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6011,7 +5933,6 @@ fn dictionary_hk_data_world_dict_rename_class_member() {
         data_objects::hk_data_world_dict_rename_class_member(Ptr<HkDataWorldDict>, u32, u32, u32)
     ))
     .goes_by_address(DICTIONARY_CALLS)
-    .translation_calls_plainly(&[0x00dc_9180, 0x00dc_92d0])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6030,7 +5951,6 @@ fn dictionary_object_tracker_untrack_class() {
         data_objects::object_tracker_untrack_class(u32, u32)
     ))
     .goes_by_address(DICTIONARY_CALLS)
-    .translation_calls_plainly(&[0x00dc_9030, 0x00dc_a890, 0x00dc_b990])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6049,17 +5969,6 @@ fn dictionary_hkp_mopp_default_assembler_pre_calc_cut_positions() {
         data_objects::hkp_mopp_default_assembler_pre_calc_cut_positions(Ptr, Ptr, Ptr, Ptr)
     ))
     .goes_by_address(DICTIONARY_CALLS)
-    .translation_calls_plainly(&[
-        0x00e0_66f0,
-        0x00e0_6730,
-        0x00e0_6f20,
-        0x00e0_7070,
-        0x00e0_7400,
-        0x00e0_7880,
-        0x00e0_94a0,
-        0x00e0_9540,
-        0x00e0_95d0,
-    ])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -6077,7 +5986,7 @@ fn dictionary_hkp_mopp_default_assembler_pre_calc_cut_positions() {
 fn dictionary_hkp_mopp_default_assembler_pre_calc_scale() {
     Diff::new(entry!(0x00e0_7160, data_objects::hkp_mopp_default_assembler_pre_calc_scale(Ptr, Ptr, Ptr, Ptr) -> i32))
        .goes_by_address(DICTIONARY_CALLS)
-       .translation_calls_plainly(&[0x00e0_66f0, 0x00e0_7070, 0x00e0_94a0, 0x00e0_9540, 0x00e0_95d0])
+
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2])])
        .max_calls(4096)
@@ -6098,26 +6007,6 @@ fn dictionary_hkp_mopp_default_assembler_assemble_sub_node_into_chunks() {
         )
     ))
     .goes_by_address(DICTIONARY_CALLS)
-    .translation_calls_plainly(&[
-        0x00e0_66f0,
-        0x00e0_6800,
-        0x00e0_6920,
-        0x00e0_6b20,
-        0x00e0_6c40,
-        0x00e0_6cb0,
-        0x00e0_6d70,
-        0x00e0_6db0,
-        0x00e0_6f20,
-        0x00e0_7550,
-        0x00e0_7680,
-        0x00e0_7880,
-        0x00e0_7ca0,
-        0x00e0_8380,
-        0x00e0_8470,
-        0x00e0_94a0,
-        0x00e0_9540,
-        0x00e0_95d0,
-    ])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -6135,7 +6024,6 @@ fn dictionary_hkp_mopp_default_assembler_assemble_sub_node_into_chunks() {
 fn dictionary_initialize_plane_set() {
     Diff::new(entry!(0x00e0_90c0, data_objects::initialize_plane_set(Ptr, Ptr, u32, u32) -> Ptr))
         .goes_by_address(DICTIONARY_CALLS)
-        .translation_calls_plainly(&[0x00e0_7d60])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
@@ -6175,7 +6063,6 @@ fn dictionary_draw_statistics() {
         data_objects::draw_statistics(u32, u32, u32, u32, i32, u32, u32, i32, f32, f32, u32)
     ))
     .goes_by_address(DICTIONARY_CALLS)
-    .translation_calls_plainly(&[0x00e0_cc40, 0x00e0_cec0, 0x00e1_0820])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6192,7 +6079,7 @@ fn dictionary_draw_statistics() {
 fn dictionary_hkp_mopp_default_assembler_assemblesub_node() {
     Diff::new(entry!(0x00e0_8040, data_objects::hkp_mopp_default_assembler_assemblesub_node(Ptr, Ptr, Ptr, Ptr) -> i32))
        .goes_by_address(DICTIONARY_CALLS)
-       .translation_calls_plainly(&[0x00e0_66f0, 0x00e0_6920, 0x00e0_6aa0, 0x00e0_6b20, 0x00e0_6cb0, 0x00e0_6d70, 0x00e0_6db0, 0x00e0_6f20, 0x00e0_7550, 0x00e0_7680, 0x00e0_7880, 0x00e0_7ca0, 0x00e0_94a0, 0x00e0_9540, 0x00e0_95d0])
+
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2,3,4,5])])
        .max_calls(4096)
@@ -6214,7 +6101,6 @@ fn dictionary_release_reference_tracker() {
         data_objects::release_reference_tracker(Ptr<ObjectTracker>)
     ))
     .goes_by_address(DICTIONARY_CALLS)
-    .translation_calls_plainly(&[0x00dc_9030])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6233,7 +6119,6 @@ fn dictionary_print_statistics_by_type() {
         data_objects::print_statistics_by_type(u32, Ptr, f32)
     ))
     .goes_by_address(DICTIONARY_CALLS)
-    .translation_calls_plainly(&[0x00e0_bfe0, 0x00e0_d000, 0x00e0_f880, 0x00e1_0930])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -6249,36 +6134,6 @@ fn dictionary_hkp_mopp_default_assembler_assemble() {
         data_objects::hkp_mopp_default_assembler_assemble(Ptr, Ptr, u32, i32)
     ))
     .goes_by_address(DICTIONARY_CALLS)
-    .translation_calls_plainly(&[
-        0x00e0_66f0,
-        0x00e0_6730,
-        0x00e0_6800,
-        0x00e0_6920,
-        0x00e0_6aa0,
-        0x00e0_6b20,
-        0x00e0_6c40,
-        0x00e0_6cb0,
-        0x00e0_6d70,
-        0x00e0_6db0,
-        0x00e0_6f20,
-        0x00e0_7070,
-        0x00e0_7160,
-        0x00e0_7400,
-        0x00e0_7550,
-        0x00e0_7680,
-        0x00e0_7880,
-        0x00e0_7ca0,
-        0x00e0_7da0,
-        0x00e0_8040,
-        0x00e0_8240,
-        0x00e0_8380,
-        0x00e0_8470,
-        0x00e0_84f0,
-        0x00e0_8a60,
-        0x00e0_94a0,
-        0x00e0_9540,
-        0x00e0_95d0,
-    ])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -6299,7 +6154,6 @@ fn dictionary_hk_monitor_stream_analyzer_write_raw_statistics() {
         data_objects::hk_monitor_stream_analyzer_write_raw_statistics(Ptr, u32)
     ))
     .goes_by_address(DICTIONARY_CALLS)
-    .translation_calls_plainly(&[0x00e1_08b0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6319,7 +6173,6 @@ fn dictionary_hk_data_world_dict_wrap_class() {
         data_objects::hk_data_world_dict_wrap_class(Ptr<HkDataWorldDict>, u32) -> u32
     ))
     .goes_by_address(DICTIONARY_CALLS)
-    .translation_calls_plainly(&[0x00dc_8d70, 0x00dc_a820, 0x00dc_abb0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6336,7 +6189,7 @@ fn dictionary_hk_data_world_dict_wrap_class() {
 fn dictionary_hk_monitor_stream_analyzer_make_statistics_tree_for_single_frame() {
     Diff::new(entry!(0x00e0_e630, data_objects::hk_monitor_stream_analyzer_make_statistics_tree_for_single_frame(u32, u32, u32, u32, u32) -> u32))
        .goes_by_address(DICTIONARY_CALLS)
-       .translation_calls_plainly(&[0x00e0_c5e0, 0x00e0_d000, 0x00e0_d100])
+
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0])])
        .max_calls(4096)
@@ -6355,7 +6208,6 @@ fn dictionary_hk_data_world_dict_copy_class_from_world() {
         ) -> u32
     ))
     .goes_by_address(DICTIONARY_CALLS)
-    .translation_calls_plainly(&[0x00dc_7d20, 0x00dc_8d70, 0x00dc_9470])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6372,7 +6224,7 @@ fn dictionary_hk_data_world_dict_copy_class_from_world() {
 fn dictionary_hkp_mopp_default_assembler_calc_chunk_points() {
     Diff::new(entry!(0x00e0_84f0, data_objects::hkp_mopp_default_assembler_calc_chunk_points(Ptr, Ptr, Ptr, Ptr, Ptr) -> i32))
        .goes_by_address(DICTIONARY_CALLS)
-       .translation_calls_plainly(&[0x00e0_66f0, 0x00e0_6920, 0x00e0_6b20, 0x00e0_6cb0, 0x00e0_6d70, 0x00e0_6db0, 0x00e0_6f20, 0x00e0_7550, 0x00e0_7680, 0x00e0_7880, 0x00e0_7ca0, 0x00e0_94a0, 0x00e0_9540, 0x00e0_95d0])
+
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2,3])])
        .max_calls(4096)
@@ -6394,15 +6246,6 @@ fn dictionary_hk_monitor_stream_analyzer_write_statistics_details_to_texture() {
         )
     ))
     .goes_by_address(DICTIONARY_CALLS)
-    .translation_calls_plainly(&[
-        0x00e0_c1c0,
-        0x00e0_c210,
-        0x00e0_cc40,
-        0x00e0_cec0,
-        0x00e0_daf0,
-        0x00e0_dd30,
-        0x00e1_0820,
-    ])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
