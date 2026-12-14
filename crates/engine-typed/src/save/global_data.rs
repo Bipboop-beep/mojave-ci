@@ -60,8 +60,6 @@ const CAST_GLOBAL_TYPE: u32 = 0x0118_3ad4;
 const CAST_IMAGE_SPACE_MODIFIER_TYPE: u32 = 0x0118_62b8;
 const CAST_WORLD_SPACE_TYPE: u32 = 0x0118_3fd0;
 const CAST_REFERENCE_TYPE: u32 = 0x0118_41cc;
-/// `BGSReconstructFormsInAllFilesMap::AddForm` (`00843630`, `thiscall`: form, word).
-const RECONSTRUCT_ADD_FORM: u32 = 0x0084_3630;
 const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 /// The `NiTMapBase<.., TESGlobal *, bool>` and `NiTMap<TESGlobal *, bool>` vtables.
 const GLOBAL_MAP_BASE_VTABLE: u32 = 0x0107_f734;

@@ -1332,7 +1332,11 @@ pub fn fallout_audio_update_region_sounds(e: &mut Engine) {
             crate::forms::lifecycle::get_b_is_interior(e, crate::word_as(candidate))
         ) != 0)
     {
-        typed_call!(crate::main_unit::FAMILY, 0x0082_eae0, crate::main_unit::resource_management::set_audio_space(e, candidate); inline);
+        typed_call!(
+            crate::main_unit::FAMILY,
+            0x0082_eae0,
+            crate::main_unit::resource_management::set_audio_space(e, candidate)
+        );
         e.set_global(UPDATE_ACOUSTIC_SPACE, 0u8);
         e.set_global(NEXT_SPACE, 0u32);
     }
@@ -1343,7 +1347,11 @@ pub fn fallout_audio_update_region_sounds(e: &mut Engine) {
             e.set_global(NEXT_SPACE, 0u32);
             e.set_global(UPDATE_ACOUSTIC_SPACE, 0u8);
         } else {
-            typed_call!(crate::main_unit::FAMILY, 0x0082_eae0, crate::main_unit::resource_management::set_audio_space(e, next); inline);
+            typed_call!(
+                crate::main_unit::FAMILY,
+                0x0082_eae0,
+                crate::main_unit::resource_management::set_audio_space(e, next)
+            );
         }
     }
     if e.global::<u32>(NO_ACTIVATION_SOUND) == 0 {
@@ -1417,7 +1425,11 @@ pub fn fallout_audio_update_region_sounds(e: &mut Engine) {
                         crate::word_as(cell)
                     )
                 );
-                typed_call!(crate::main_unit::FAMILY, 0x0082_eae0, crate::main_unit::resource_management::set_audio_space(e, space); inline);
+                typed_call!(
+                    crate::main_unit::FAMILY,
+                    0x0082_eae0,
+                    crate::main_unit::resource_management::set_audio_space(e, space)
+                );
                 changed_space = true;
             }
         }
@@ -1434,7 +1446,11 @@ pub fn fallout_audio_update_region_sounds(e: &mut Engine) {
                     .u8()
                     == 0))
     {
-        typed_call!(crate::main_unit::FAMILY, 0x0082_eb70, crate::main_unit::resource_management::fallout_audio_clear_acoustic_space(e, 0); inline);
+        typed_call!(
+            crate::main_unit::FAMILY,
+            0x0082_eb70,
+            crate::main_unit::resource_management::fallout_audio_clear_acoustic_space(e, 0)
+        );
     }
     let mut region_sound_list = region_sound_list;
     let current: u32 = e.global(CURRENT_SPACE);
@@ -2013,7 +2029,18 @@ pub fn interior_subblock_map(
 ) {
     let key = e.call(CELL_SUB_BLOCK_KEY, &args![cell]).u32();
     let map = value_or_new(e, this.addr(), key, CELLS_MAP_SIZE, make_cells_map);
-    typed_call!(crate::main_unit::FAMILY, 0x0084_1460, crate::main_unit::resource_management::interior_cell_map(e, Ptr::new(map), cell, form, form_id, data); inline);
+    typed_call!(
+        crate::main_unit::FAMILY,
+        0x0084_1460,
+        crate::main_unit::resource_management::interior_cell_map(
+            e,
+            Ptr::new(map),
+            cell,
+            form,
+            form_id,
+            data
+        )
+    );
 }
 
 // Typed from 008418b0
@@ -2029,16 +2056,31 @@ pub fn exterior_subblock_map(
 ) {
     let key = e.call(EXTERIOR_SUB_BLOCK_KEY, &args![x, y]).u32();
     let map = value_or_new(e, this.addr(), key, CELLS_MAP_SIZE, make_cells_map);
-    typed_call!(crate::main_unit::FAMILY, 0x0084_1580, crate::main_unit::resource_management::exterior_cell_map(e, Ptr::new(map), world, x, y, form, form_id, data); inline);
+    typed_call!(
+        crate::main_unit::FAMILY,
+        0x0084_1580,
+        crate::main_unit::resource_management::exterior_cell_map(
+            e,
+            Ptr::new(map),
+            world,
+            x,
+            y,
+            form,
+            form_id,
+            data
+        )
+    );
 }
 
 // Typed from 00841990
 pub fn any_cell_flags(e: &mut Engine, this: Ptr, mask: u32) -> bool {
-    any_value(
-        e,
-        this,
-        |e, map| typed_call!(crate::main_unit::FAMILY, 0x0084_1660, crate::main_unit::resource_management::any_form_flags(e, Ptr::new(map), mask); inline),
-    )
+    any_value(e, this, |e, map| {
+        typed_call!(
+            crate::main_unit::FAMILY,
+            0x0084_1660,
+            crate::main_unit::resource_management::any_form_flags(e, Ptr::new(map), mask)
+        )
+    })
 }
 
 // Typed from 00841b20
@@ -2069,7 +2111,18 @@ pub fn bgs_reconstruct_cell_blocks_map_add_cell_form(
     }
     let key = e.call(CELL_BLOCK_KEY, &args![cell]).u32();
     let map = value_or_new(e, t, key, CELLS_MAP_SIZE, make_sub_blocks_map);
-    typed_call!(crate::main_unit::FAMILY, 0x0084_17e0, crate::main_unit::resource_management::interior_subblock_map(e, Ptr::new(map), cell, form, form_id, data); inline);
+    typed_call!(
+        crate::main_unit::FAMILY,
+        0x0084_17e0,
+        crate::main_unit::resource_management::interior_subblock_map(
+            e,
+            Ptr::new(map),
+            cell,
+            form,
+            form_id,
+            data
+        )
+    );
 }
 
 // Typed from 00841ca0
@@ -2101,7 +2154,20 @@ pub fn bgs_reconstruct_cell_blocks_map_add_cell_form_ov2(
     }
     let key = e.call(EXTERIOR_BLOCK_KEY, &args![x, y]).u32();
     let map = value_or_new(e, t, key, CELLS_MAP_SIZE, make_sub_blocks_map);
-    typed_call!(crate::main_unit::FAMILY, 0x0084_18b0, crate::main_unit::resource_management::exterior_subblock_map(e, Ptr::new(map), world, x, y, form, form_id, data); inline);
+    typed_call!(
+        crate::main_unit::FAMILY,
+        0x0084_18b0,
+        crate::main_unit::resource_management::exterior_subblock_map(
+            e,
+            Ptr::new(map),
+            world,
+            x,
+            y,
+            form,
+            form_id,
+            data
+        )
+    );
 }
 
 // Typed from 00841e20
@@ -2120,11 +2186,13 @@ pub fn file_has_flags(e: &mut Engine, this: Ptr, mask: u32) -> bool {
     {
         return true;
     }
-    any_value(
-        e,
-        this,
-        |e, map| typed_call!(crate::main_unit::FAMILY, 0x0084_1990, crate::main_unit::resource_management::any_cell_flags(e, Ptr::new(map), mask); inline),
-    )
+    any_value(e, this, |e, map| {
+        typed_call!(
+            crate::main_unit::FAMILY,
+            0x0084_1990,
+            crate::main_unit::resource_management::any_cell_flags(e, Ptr::new(map), mask)
+        )
+    })
 }
 
 // Typed from 00841fc0
@@ -2149,7 +2217,18 @@ pub fn bgs_reconstruct_world_spaces_map_add_cell_form(
         CELL_BLOCKS_MAP_SIZE,
         make_exterior_blocks_map,
     );
-    typed_call!(crate::main_unit::FAMILY, 0x0084_1b20, crate::main_unit::resource_management::bgs_reconstruct_cell_blocks_map_add_cell_form(e, Ptr::new(map), cell, form, form_id, data); inline);
+    typed_call!(
+        crate::main_unit::FAMILY,
+        0x0084_1b20,
+        crate::main_unit::resource_management::bgs_reconstruct_cell_blocks_map_add_cell_form(
+            e,
+            Ptr::new(map),
+            cell,
+            form,
+            form_id,
+            data
+        )
+    );
 }
 
 // Typed from 008420a0
@@ -2171,14 +2250,20 @@ pub fn bgs_reconstruct_world_spaces_map_add_cell_form_ov2(
         CELL_BLOCKS_MAP_SIZE,
         make_exterior_blocks_map,
     );
-    typed_call!(crate::main_unit::FAMILY, 0x0084_1ca0, crate::main_unit::resource_management::bgs_reconstruct_cell_blocks_map_add_cell_form_ov2(e,
-        Ptr::new(map),
-        world,
-        x,
-        y,
-        form,
-        form_id,
-        data); inline);
+    typed_call!(
+        crate::main_unit::FAMILY,
+        0x0084_1ca0,
+        crate::main_unit::resource_management::bgs_reconstruct_cell_blocks_map_add_cell_form_ov2(
+            e,
+            Ptr::new(map),
+            world,
+            x,
+            y,
+            form,
+            form_id,
+            data
+        )
+    );
 }
 
 // Typed from 008421f0
@@ -2242,11 +2327,11 @@ pub fn bgs_reconstruct_forms_in_file_map_add_form(e: &mut Engine, this: Ptr, for
                 let x = (engine_core::typed_call!(crate::crt::FAMILY, 0x0040_6d90, crate::crt::game_wrappers::round_to_int(e, crate::word_as(x_bits))) >> 12) as u32;
                 let y_bits = x87_quiet_bits(e.mem.u32(position + 4));
                 let y = (engine_core::typed_call!(crate::crt::FAMILY, 0x0040_6d90, crate::crt::game_wrappers::round_to_int(e, crate::word_as(y_bits))) >> 12) as u32;
-                typed_call!(crate::main_unit::FAMILY, 0x0084_2730, crate::main_unit::resource_management::bgs_reconstruct_forms_in_file_map_add_cell_form_ov2(e, this, world, x, y, form, 0, data); inline);
+                typed_call!(crate::main_unit::FAMILY, 0x0084_2730, crate::main_unit::resource_management::bgs_reconstruct_forms_in_file_map_add_cell_form_ov2(e, this, world, x, y, form, 0, data));
             } else {
                 let cell = e.mem.u32(cell_at);
                 if cell != 0 {
-                    typed_call!(crate::main_unit::FAMILY, 0x0084_2600, crate::main_unit::resource_management::bgs_reconstruct_forms_in_file_map_add_cell_form(e, this, cell, form, 0, data); inline);
+                    typed_call!(crate::main_unit::FAMILY, 0x0084_2600, crate::main_unit::resource_management::bgs_reconstruct_forms_in_file_map_add_cell_form(e, this, cell, form, 0, data));
                 }
             }
         });
@@ -2276,12 +2361,18 @@ pub fn bgs_reconstruct_forms_in_file_map_add_form(e: &mut Engine, this: Ptr, for
                 crate::game_update::frame::cell_grid_x(e, crate::word_as(cell))
             ))
             .u32();
-            typed_call!(crate::main_unit::FAMILY, 0x0084_2730, crate::main_unit::resource_management::bgs_reconstruct_forms_in_file_map_add_cell_form_ov2(e, this, world, x, y, form, 0, data); inline);
+            typed_call!(crate::main_unit::FAMILY, 0x0084_2730, crate::main_unit::resource_management::bgs_reconstruct_forms_in_file_map_add_cell_form_ov2(e, this, world, x, y, form, 0, data));
         } else if cell != 0 {
-            typed_call!(crate::main_unit::FAMILY, 0x0084_2600, crate::main_unit::resource_management::bgs_reconstruct_forms_in_file_map_add_cell_form(e, this, cell, form, 0, data); inline);
+            typed_call!(crate::main_unit::FAMILY, 0x0084_2600, crate::main_unit::resource_management::bgs_reconstruct_forms_in_file_map_add_cell_form(e, this, cell, form, 0, data));
         }
     } else if kind == 0x39 {
-        typed_call!(crate::main_unit::FAMILY, 0x0084_2600, crate::main_unit::resource_management::bgs_reconstruct_forms_in_file_map_add_cell_form(e, this, form, form, 0, data); inline);
+        typed_call!(
+            crate::main_unit::FAMILY,
+            0x0084_2600,
+            crate::main_unit::resource_management::bgs_reconstruct_forms_in_file_map_add_cell_form(
+                e, this, form, form, 0, data
+            )
+        );
     } else if kind != 0x41 {
         let kind = e.vcall(form, 0x8c, &args![]).u32();
         let tag = e.global::<u32>(TAG_BY_FORM_TYPE.wrapping_add(kind.wrapping_mul(0xc)));
@@ -2311,10 +2402,32 @@ pub fn bgs_reconstruct_forms_in_file_map_add_cell_form(
         crate::game_update::frame::cell_is_interior(e, crate::word_as(cell))
     ) {
         let map = member_or_new(e, t, 0x10, CELL_BLOCKS_MAP_SIZE, make_interior_blocks_map);
-        typed_call!(crate::main_unit::FAMILY, 0x0084_1b20, crate::main_unit::resource_management::bgs_reconstruct_cell_blocks_map_add_cell_form(e, Ptr::new(map), cell, form, form_id, data); inline);
+        typed_call!(
+            crate::main_unit::FAMILY,
+            0x0084_1b20,
+            crate::main_unit::resource_management::bgs_reconstruct_cell_blocks_map_add_cell_form(
+                e,
+                Ptr::new(map),
+                cell,
+                form,
+                form_id,
+                data
+            )
+        );
     } else {
         let map = member_or_new(e, t, 0x14, WORLD_SPACES_MAP_SIZE, make_world_spaces_map);
-        typed_call!(crate::main_unit::FAMILY, 0x0084_1fc0, crate::main_unit::resource_management::bgs_reconstruct_world_spaces_map_add_cell_form(e, Ptr::new(map), cell, form, form_id, data); inline);
+        typed_call!(
+            crate::main_unit::FAMILY,
+            0x0084_1fc0,
+            crate::main_unit::resource_management::bgs_reconstruct_world_spaces_map_add_cell_form(
+                e,
+                Ptr::new(map),
+                cell,
+                form,
+                form_id,
+                data
+            )
+        );
     }
     let count = e.mem.u32(t + 0x18);
     e.mem.set_u32(t + 0x18, count.wrapping_add(1));
@@ -2333,14 +2446,20 @@ pub fn bgs_reconstruct_forms_in_file_map_add_cell_form_ov2(
 ) {
     let t = this.addr();
     let map = member_or_new(e, t, 0x14, WORLD_SPACES_MAP_SIZE, make_world_spaces_map);
-    typed_call!(crate::main_unit::FAMILY, 0x0084_20a0, crate::main_unit::resource_management::bgs_reconstruct_world_spaces_map_add_cell_form_ov2(e,
-        Ptr::new(map),
-        world,
-        x,
-        y,
-        form,
-        form_id,
-        data); inline);
+    typed_call!(
+        crate::main_unit::FAMILY,
+        0x0084_20a0,
+        crate::main_unit::resource_management::bgs_reconstruct_world_spaces_map_add_cell_form_ov2(
+            e,
+            Ptr::new(map),
+            world,
+            x,
+            y,
+            form,
+            form_id,
+            data
+        )
+    );
     let count = e.mem.u32(t + 0x18);
     e.mem.set_u32(t + 0x18, count.wrapping_add(1));
 }
@@ -2435,9 +2554,9 @@ pub fn bgs_reconstruct_forms_in_file_map_reconstruct_forms(
                             let id = e.mem.u32(id_at);
                             if found(e, worlds, id, blocks_at) {
                                 let blocks = e.mem.u32(blocks_at);
-                                if optimized && typed_call!(crate::main_unit::FAMILY, 0x0084_1e20, crate::main_unit::resource_management::file_has_flags(e, Ptr::new(blocks), 5); inline) {
+                                if optimized && typed_call!(crate::main_unit::FAMILY, 0x0084_1e20, crate::main_unit::resource_management::file_has_flags(e, Ptr::new(blocks), 5)) {
                                     let offset = e.mem.u32(header + 0x10);
-                                    typed_call!(crate::main_unit::FAMILY, 0x0084_31c0, crate::main_unit::resource_management::insert_form_entry(e, Ptr::new(offsets), offset, 0); inline);
+                                    typed_call!(crate::main_unit::FAMILY, 0x0084_31c0, crate::main_unit::resource_management::insert_form_entry(e, Ptr::new(offsets), offset, 0));
                                 }
                                 next(e);
                             } else {
@@ -2477,7 +2596,7 @@ pub fn bgs_reconstruct_forms_in_file_map_reconstruct_forms(
                                     engine_core::typed_call!(crate::game_update::FAMILY, 0x0045_2420, crate::game_update::tes_cells::loaded_has_flags(e, crate::word_as(forms), 4u32));
                                 if optimized && world_id == 0 && mask_4 {
                                     let offset = e.mem.u32(header + 0x10);
-                                    typed_call!(crate::main_unit::FAMILY, 0x0084_31c0, crate::main_unit::resource_management::insert_form_entry(e, Ptr::new(offsets), offset, forms); inline);
+                                    typed_call!(crate::main_unit::FAMILY, 0x0084_31c0, crate::main_unit::resource_management::insert_form_entry(e, Ptr::new(offsets), offset, forms));
                                     mask_4 = false;
                                 }
                                 if mask_2 || mask_4 {
@@ -2935,14 +3054,20 @@ pub fn bgs_reconstruct_forms_in_all_files_map_add_reference_ov2(
         return;
     }
     let map = file_map_for(e, this, file);
-    typed_call!(crate::main_unit::FAMILY, 0x0084_2730, crate::main_unit::resource_management::bgs_reconstruct_forms_in_file_map_add_cell_form_ov2(e,
-        Ptr::new(map),
-        world,
-        x,
-        y,
-        0,
-        form_id,
-        data); inline);
+    typed_call!(
+        crate::main_unit::FAMILY,
+        0x0084_2730,
+        crate::main_unit::resource_management::bgs_reconstruct_forms_in_file_map_add_cell_form_ov2(
+            e,
+            Ptr::new(map),
+            world,
+            x,
+            y,
+            0,
+            form_id,
+            data
+        )
+    );
     count_added(e, this);
 }
 
@@ -2950,7 +3075,11 @@ pub fn bgs_reconstruct_forms_in_all_files_map_add_reference_ov2(
 pub fn reconstruct_all_files(e: &mut Engine, this: Ptr) {
     let arrays = this.byte_add(0x10);
     let tls_owner = Ptr::new(e.global::<u32>(0x011d_df38));
-    typed_call!(crate::main_unit::FAMILY, 0x0084_3c10, crate::main_unit::resource_management::set_reconstruction_flag(e, tls_owner, true); inline);
+    typed_call!(
+        crate::main_unit::FAMILY,
+        0x0084_3c10,
+        crate::main_unit::resource_management::set_reconstruction_flag(e, tls_owner, true)
+    );
     let reserve = e.mem.u32(this.addr() + 0x30);
     engine_core::typed_call!(
         crate::main_unit::FAMILY,
@@ -3074,7 +3203,11 @@ pub fn reconstruct_all_files(e: &mut Engine, this: Ptr) {
         );
     }
     let tls_owner = Ptr::new(e.global::<u32>(0x011d_df38));
-    typed_call!(crate::main_unit::FAMILY, 0x0084_3c10, crate::main_unit::resource_management::set_reconstruction_flag(e, tls_owner, false); inline);
+    typed_call!(
+        crate::main_unit::FAMILY,
+        0x0084_3c10,
+        crate::main_unit::resource_management::set_reconstruction_flag(e, tls_owner, false)
+    );
 }
 
 // Typed from 00843c10

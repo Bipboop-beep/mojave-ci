@@ -70,10 +70,6 @@ const UNLOADED_FORM_BUFFER_CREATE_LOAD_BUFFER: u32 = 0x0086_6480;
 const UNLOADED_FORM_BUFFER_ADVANCED: u32 = 0x0086_6390;
 const INITIAL_DATA_KIND: u32 = 0x0084_e730;
 const HISTORY_ADD_NOTE: u32 = 0x0084_dff0;
-const RECONSTRUCT_ADD_FORM: u32 = 0x0084_3630;
-const RECONSTRUCT_ADD_REFERENCE: u32 = 0x0084_3750;
-const RECONSTRUCT_FINISH_A: u32 = 0x0084_39e0;
-const RECONSTRUCT_FINISH_B: u32 = 0x0084_35a0;
 const IO_MANAGER_PAUSE: u32 = 0x00c3_e310;
 const CHANGED_FORM_ID_MAP_FLUSH: u32 = 0x0043_8af0;
 const CELL_REMOVE_REFERENCE: u32 = 0x0054_ca90;
@@ -95,8 +91,6 @@ const HANDLE_UNREVERTIBLE_CHANGES: u32 = 0x0084_a3a0;
 /// `BGSSaveLoadInitialData` (cdecl): `LoadInitialDataFromFile(file, kind, struct)`, and
 /// `(id, a, flags)` returning the kind.
 const LOAD_INITIAL_DATA_FROM_FILE: u32 = 0x0084_e850;
-const RECONSTRUCT_ADD_REFERENCE_AT: u32 = 0x0084_38b0;
-const FORM_LIST_ELEMENT: u32 = 0x0084_3330;
 /// Three words in `.data` the game copies into the position and rotation it passes to reference
 /// slot `0x138`.
 const DEFAULT_POSITION: u32 = 0x011f_426c;

@@ -544,10 +544,6 @@ const WARNING_NO_CELL_OR_WORLD: u32 = 0x0107_ff10;
 /// `ReferenceInitialData::GetOriginalLocationCellAndWorld` (`0084e6a0`, `thiscall`, `RET 8`: cell
 /// out, world out).
 const ORIGINAL_CELL_AND_WORLD: u32 = 0x0084_e6a0;
-/// `BGSReconstructFormsInAllFilesMap::AddReference` (`00843750`, `RET 0xc`: cell, id, 0) and
-/// `AddReference_ov2` (`008438b0`, `RET 0x14`: world, two coordinate words, id, 0).
-const RECONSTRUCT_ADD_REFERENCE: u32 = 0x0084_3750;
-const RECONSTRUCT_ADD_REFERENCE_IN_WORLD: u32 = 0x0084_38b0;
 
 // Typed from 00852e40
 /// `BGSSaveLoadReferencesMap::LoadChangedReference` (Xbox PDB; `thiscall`, `RET 8`; `this` is not

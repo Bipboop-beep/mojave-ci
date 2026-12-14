@@ -3711,7 +3711,6 @@ fn resources_bgs_movie_player_get_screen_height() {
 fn resources_any_cell_flags() {
     Diff::new(entry!(0x0084_1990, resource_management::any_cell_flags(Ptr, u32) -> bool))
         .goes_by_address(RESOURCES_CALLS)
-        .translation_calls_plainly(&[0x0084_1660])
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -3844,7 +3843,7 @@ fn resources_interior_subblock_map() {
         resource_management::interior_subblock_map(Ptr, u32, u32, u32, u32)
     ))
     .goes_by_address(RESOURCES_CALLS)
-    .translation_calls_plainly(&[0x0084_1250, 0x0084_1460])
+    .translation_calls_plainly(&[0x0084_1250])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_cell_maps_find_or_make_their_children(e, 4))
@@ -3856,7 +3855,6 @@ fn resources_interior_subblock_map() {
 fn resources_file_has_flags() {
     Diff::new(entry!(0x0084_1e20, resource_management::file_has_flags(Ptr, u32) -> bool))
         .goes_by_address(RESOURCES_CALLS)
-        .translation_calls_plainly(&[0x0084_1660, 0x0084_1990])
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -3875,7 +3873,7 @@ fn resources_exterior_subblock_map() {
         resource_management::exterior_subblock_map(Ptr, u32, u32, u32, u32, u32, u32)
     ))
     .goes_by_address(RESOURCES_CALLS)
-    .translation_calls_plainly(&[0x0084_1250, 0x0084_1580])
+    .translation_calls_plainly(&[0x0084_1250])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -3925,7 +3923,7 @@ fn resources_bgs_reconstruct_world_spaces_map_add_cell_form_ov2() {
         )
     ))
     .goes_by_address(RESOURCES_CALLS)
-    .translation_calls_plainly(&[0x0084_1250, 0x0084_1580, 0x0084_18b0, 0x0084_1ca0])
+    .translation_calls_plainly(&[0x0084_1250])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_world_spaces_and_file_maps_add_cell_forms(e, 1))
@@ -3942,13 +3940,7 @@ fn resources_bgs_reconstruct_forms_in_file_map_add_cell_form_ov2() {
         )
     ))
     .goes_by_address(RESOURCES_CALLS)
-    .translation_calls_plainly(&[
-        0x0084_1250,
-        0x0084_1580,
-        0x0084_18b0,
-        0x0084_1ca0,
-        0x0084_20a0,
-    ])
+    .translation_calls_plainly(&[0x0084_1250])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_world_spaces_and_file_maps_add_cell_forms(e, 4))
@@ -4012,7 +4004,7 @@ fn resources_bgs_reconstruct_world_spaces_map_add_cell_form() {
         )
     ))
     .goes_by_address(RESOURCES_CALLS)
-    .translation_calls_plainly(&[0x0084_1250, 0x0084_1460, 0x0084_17e0, 0x0084_1b20])
+    .translation_calls_plainly(&[0x0084_1250])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_world_spaces_and_file_maps_add_cell_forms(e, 0))
@@ -4074,7 +4066,7 @@ fn resources_bgs_reconstruct_cell_blocks_map_add_cell_form_ov2() {
         )
     ))
     .goes_by_address(RESOURCES_CALLS)
-    .translation_calls_plainly(&[0x0084_1250, 0x0084_1580, 0x0084_18b0])
+    .translation_calls_plainly(&[0x0084_1250])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4093,7 +4085,7 @@ fn resources_bgs_reconstruct_cell_blocks_map_add_cell_form() {
         resource_management::bgs_reconstruct_cell_blocks_map_add_cell_form(Ptr, u32, u32, u32, u32)
     ))
     .goes_by_address(RESOURCES_CALLS)
-    .translation_calls_plainly(&[0x0084_1250, 0x0084_1460, 0x0084_17e0])
+    .translation_calls_plainly(&[0x0084_1250])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4136,13 +4128,7 @@ fn resources_bgs_reconstruct_forms_in_file_map_add_cell_form() {
         )
     ))
     .goes_by_address(RESOURCES_CALLS)
-    .translation_calls_plainly(&[
-        0x0084_1250,
-        0x0084_1460,
-        0x0084_17e0,
-        0x0084_1b20,
-        0x0084_1fc0,
-    ])
+    .translation_calls_plainly(&[0x0084_1250])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4252,14 +4238,7 @@ fn resources_bgs_reconstruct_forms_in_all_files_map_add_reference_ov2() {
         )
     ))
     .goes_by_address(RESOURCES_CALLS)
-    .translation_calls_plainly(&[
-        0x0084_1250,
-        0x0084_1580,
-        0x0084_18b0,
-        0x0084_1ca0,
-        0x0084_20a0,
-        0x0084_2730,
-    ])
+    .translation_calls_plainly(&[0x0084_1250])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4460,7 +4439,6 @@ fn resources_reconstruct_all_files() {
         resource_management::reconstruct_all_files(Ptr)
     ))
     .goes_by_address(RESOURCES_CALLS)
-    .translation_calls_plainly(&[0x0084_3c10])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_reconstruct_every_file(e))
@@ -4500,19 +4478,7 @@ fn resources_bgs_reconstruct_forms_in_file_map_add_form() {
         resource_management::bgs_reconstruct_forms_in_file_map_add_form(Ptr, u32, u32)
     ))
     .goes_by_address(RESOURCES_CALLS)
-    .translation_calls_plainly(&[
-        0x0084_1250,
-        0x0084_1460,
-        0x0084_1580,
-        0x0084_17e0,
-        0x0084_18b0,
-        0x0084_1b20,
-        0x0084_1ca0,
-        0x0084_1fc0,
-        0x0084_20a0,
-        0x0084_2600,
-        0x0084_2730,
-    ])
+    .translation_calls_plainly(&[0x0084_1250])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
     .max_calls(4096)
@@ -4562,7 +4528,6 @@ fn resources_fallout_audio_update_region_sounds() {
         resource_management::fallout_audio_update_region_sounds()
     ))
     .goes_by_address(RESOURCES_CALLS)
-    .translation_calls_plainly(&[0x0082_eae0, 0x0082_eb70])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
@@ -4639,7 +4604,6 @@ fn resources_bgs_reconstruct_forms_in_file_map_reconstruct_forms() {
         resource_management::bgs_reconstruct_forms_in_file_map_reconstruct_forms(Ptr, u32, u32)
     ))
     .goes_by_address(RESOURCES_CALLS)
-    .translation_calls_plainly(&[0x0084_1660, 0x0084_1990, 0x0084_1e20, 0x0084_31c0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
