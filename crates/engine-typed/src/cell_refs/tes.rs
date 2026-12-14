@@ -321,7 +321,7 @@ fn grid_bring_up_cell(e: &mut Engine, this: Ptr<TES>, cell: u32, flag: u8) {
         0x0045_4b90,
         crate::game_update::tes_buffers::add_to_buffer(e, this.addr(), cell)
     );
-    let node = typed_call!(FAMILY, 0x0054_5cf0, super::cell_state::tes_object_cell_load_3d(e, crate::word_as(cell)); registers cell).addr();
+    let node = typed_call!(FAMILY, 0x0054_5cf0, super::cell_state::tes_object_cell_load_3d(e, crate::word_as(cell)); registers cell).u32();
     typed_call!(
         crate::scene::FAMILY,
         0x00a5_a040,
@@ -1917,7 +1917,7 @@ pub fn fn_00453dc0(e: &mut Engine, this: Ptr<TES>, cell: Ptr, pos: Ptr) {
             0x0046_0360,
             crate::forms::record_values::tesdatahandler_close_tes(e, crate::word_as(handler))
         );
-        let node = typed_call!(FAMILY, 0x0054_5cf0, super::cell_state::tes_object_cell_load_3d(e, crate::word_as(current)); registers current).addr();
+        let node = typed_call!(FAMILY, 0x0054_5cf0, super::cell_state::tes_object_cell_load_3d(e, crate::word_as(current)); registers current).u32();
         typed_call!(
             crate::scene::FAMILY,
             0x00a5_a040,
