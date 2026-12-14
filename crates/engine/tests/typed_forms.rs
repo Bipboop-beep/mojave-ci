@@ -3410,6 +3410,7 @@ fn abd_apply_template() {
     .goes_by_address(&[0x0048_3710, 0x0096_a2d0])
     .goes_by_address(&[0x0040_1170])
     .goes_by_address(&[0x0040_1030, 0x0046_ffb0])
+    .goes_by_address(&[0x0063_f7b0])
     .goes_by_address(&[RANDOM_NUMBER])
     .inputs(&[
         Input::Of(&APPLY_TEMPLATE_KINDS),
