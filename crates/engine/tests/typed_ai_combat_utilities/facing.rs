@@ -883,6 +883,7 @@ fn is_target_within_firing_arc_branches_and_rounding() {
         }
         vec![actor, point, c.word(0), c.word(1)]
     })
+    .goes_by_address(&[0x004b_1480, 0x004b_54c0])
     .run()
     .assert_same();
 }

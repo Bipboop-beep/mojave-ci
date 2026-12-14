@@ -543,6 +543,7 @@ fn decal_node_on_visible() {
         vec![this, case.word(1)]
     })
     .goes_by_address(BY_ADDRESS)
+    .goes_by_address(&[0x004b_2960])
     .run()
     .assert_same();
 }

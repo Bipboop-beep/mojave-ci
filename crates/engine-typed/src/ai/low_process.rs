@@ -5046,11 +5046,6 @@ const ACQUIRE_STATE: u32 = 0x18;
 const ACQUIRE_SELLS: u16 = 0x100;
 const ACQUIRE_WANTED: u16 = 0x400;
 const ACQUIRE_DANGEROUS: u16 = 0x200;
-/// A form's value (`0048e8a0`), the process lists and their actor in high (`00970a20`, two stack
-/// words), the base object (`004181e0`, in place: the base form), the AI form's sell-buys test
-/// (`0047f600`, at +0x90 of the base object, one stack word), the key form (the global `011ca268`)
-/// and the deleting destructor `007b3fa0`.
-const FORM_VALUE: u32 = 0x0048_e8a0;
 const PROCESS_LISTS: u32 = 0x011e_0e80;
 const AI_FORM_SELLS_BUYS_ITEM: u32 = 0x0047_f600;
 const AI_FORM: u32 = 0x90;
@@ -5106,7 +5101,11 @@ fn evaluate_acquire_entry(
     let object = e.mem.u32(entry);
     let form = e.mem.u32(entry.wrapping_add(ACQUIRE_FORM));
     let mut handled = false;
-    let price = e.call(FORM_VALUE, &args![form]).i32();
+    let price = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_e8a0,
+        crate::forms::inventory_updates::tes_value_form_get_form_value(e, crate::word_as(form))
+    );
     if !actor_dead(e, object)
         && (typed_call!(
             FAMILY,

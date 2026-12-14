@@ -50,7 +50,6 @@ const CHANGED_ID_CONFLICT_WARNING: u32 = 0x0107_f338;
 
 const STRING_COMPARE_IGNORE_CASE: u32 = 0x0040_4dc0;
 const DATA_HANDLER_GET_COMPILED_FILE: u32 = 0x0046_5010;
-const SET_THREAD_FLAG: u32 = 0x0046_23f0;
 const SAVE_GAME_WARNING: u32 = 0x0084_5cc0;
 const CHANGES_MAP_CONSTRUCT: u32 = 0x0084_5550;
 const FORM_ID_MAP_CONSTRUCT: u32 = 0x0084_6b60;
@@ -2417,7 +2416,15 @@ pub fn bgssaveloadgame_load_form(e: &mut Engine, this: Ptr, form: Ptr) {
         );
         return;
     }
-    let previous_thread_flag = e.call(SET_THREAD_FLAG, &args![this, 0u32]).u8();
+    let previous_thread_flag = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0046_23f0,
+        crate::forms::inventory_updates::tesdatahandler_clear(
+            e,
+            crate::word_as(this),
+            crate::word_as(0u32)
+        )
+    );
     let load_buffer = e
         .call(UNLOADED_FORM_BUFFER_CREATE_LOAD_BUFFER, &args![entry + 4])
         .u32();
@@ -2471,9 +2478,14 @@ pub fn bgssaveloadgame_load_form(e: &mut Engine, this: Ptr, form: Ptr) {
         )
     );
     e.mem.free(slot);
-    e.call(
-        SET_THREAD_FLAG,
-        &args![this, u32::from(previous_thread_flag)],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0046_23f0,
+        crate::forms::inventory_updates::tesdatahandler_clear(
+            e,
+            crate::word_as(this),
+            crate::word_as(u32::from(previous_thread_flag))
+        )
     );
 }
 

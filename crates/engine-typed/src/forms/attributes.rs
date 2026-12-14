@@ -56,8 +56,6 @@ const ICON_CONSTRUCT: u32 = 0x0040_2c20;
 const ICON_DESTRUCT: u32 = 0x0040_2c40;
 const MESSAGE_ICON_CONSTRUCT: u32 = 0x0047_a130;
 const MESSAGE_ICON_DESTRUCT: u32 = 0x0047_a1a0;
-const BIPED_INITIALIZE_DATA_COMPONENT: u32 = 0x0048_04d0;
-const BIPED_CLEAR_DATA_COMPONENT: u32 = 0x0048_0570;
 /// The biped model form's members: the two model arrays, the icons, the message icons and the
 /// constraint template, with each array's element size.
 const MODELS: u32 = 0xc;
@@ -300,7 +298,14 @@ pub fn construct_biped_model_form(e: &mut Engine, this: u32) -> u32 {
         0x0048_03e0,
         construct_model_rdt_at(e, at(this, CONSTRAINT_TEMPLATE))
     );
-    e.call(BIPED_INITIALIZE_DATA_COMPONENT, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_04d0,
+        crate::forms::inventory_updates::tes_biped_model_form_initialize_data_component(
+            e,
+            crate::word_as(this)
+        )
+    );
     this
 }
 
@@ -316,7 +321,14 @@ pub fn construct_model_rdt_at(e: &mut Engine, this: u32) -> u32 {
 /// order (the constraint template, the message icons, the icons, both model arrays).
 pub fn destruct_biped_model_form(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, BIPED_MODEL_FORM_VTABLE);
-    e.call(BIPED_CLEAR_DATA_COMPONENT, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_0570,
+        crate::forms::inventory_updates::tes_biped_model_form_clear_data_component(
+            e,
+            crate::word_as(this)
+        )
+    );
     typed_call!(
         crate::forms::FAMILY,
         0x0051_b950,

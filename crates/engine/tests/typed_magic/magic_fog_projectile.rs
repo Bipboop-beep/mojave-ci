@@ -436,6 +436,7 @@ fn particles_are_scaled_through_the_tree() {
             e.register_double(CHILD_AT, move |_, _| ret(child));
             vec![this, node]
         })
+        .goes_by_address(&[0x004d_7d70])
         .run()
         .assert_same();
 }

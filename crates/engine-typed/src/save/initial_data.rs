@@ -57,8 +57,6 @@ const GAME_PLAYER_TEST: u32 = 0x0063_ef00;
 const REFERENCE_MOVE_TO_NEW_SPACE: u32 = 0x0057_3800;
 /// Creates a reference and sets its object and persistence.
 const REFERENCE_CREATE: u32 = 0x0056_4480;
-/// The reference type to create for a bound object of form type 0x33.
-const BOUND_OBJECT_REFERENCE_TYPE: u32 = 0x004f_e1d0;
 
 /// Warning formats.
 const WARNING_NO_EDITOR_LOCATION: u32 = 0x0107_f818;
@@ -1578,7 +1576,11 @@ pub fn bgs_save_load_initial_data_create_reference(
             0x2a => reference_type = 0x3b,
             0x2b => reference_type = 0x3c,
             0x33 => {
-                reference_type = e.call(BOUND_OBJECT_REFERENCE_TYPE, &args![bound]).u32();
+                reference_type = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x004f_e1d0,
+                    crate::forms::inventory_updates::query(e, crate::word_as(bound))
+                );
             }
             0x51 => {
                 let memory = typed_call!(

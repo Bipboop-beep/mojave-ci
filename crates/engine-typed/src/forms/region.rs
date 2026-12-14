@@ -107,7 +107,6 @@ const WEATHER_CHUNK: u32 = 0x5457_4452;
 const PLAYER_REGION_LIST: u32 = 0x764;
 const WORLD_SPACE: u32 = 0x20;
 const TES: u32 = 0x011c_3f2c;
-const WARNING_COUNT: u32 = 0x0046_e8a0;
 const LOAD_WEATHER: u32 = 0x0058_2940;
 const FORM_TEXT_SLOT: u32 = 0x130;
 const WARNING: u32 = 0x005b_5e40;
@@ -168,7 +167,6 @@ const GET_TEXTURE_SLOT: u32 = 0x28;
 const SET_TEXTURE_SLOT: u32 = 0x2c;
 const STRING_SIZE: u32 = 8;
 const PLAYER: u32 = 0x011d_ea3c;
-const LOCATION_CELL: u32 = 0x0052_7900;
 const WORLD_LOCATION_SIZE: u32 = 0x10;
 const POINT_INDEX_CHUNK: u32 = 0x494c_5052;
 const POINT_CAPACITY_STEP: u32 = 0x400;
@@ -1433,7 +1431,7 @@ pub fn player_has_imposter(e: &mut Engine, form: u32) -> bool {
                 )
             )
             .addr();
-            let cell = e.call(LOCATION_CELL, &args![location]).u32();
+            let cell = engine_core::typed_call!(crate::forms::FAMILY, 0x0052_7900, crate::forms::inventory_updates::bgs_world_location_get_cell(e, crate::word_as(location)));
             typed_call!(crate::cell_refs::FAMILY, 0x0054_7110, crate::cell_refs::components::tes_object_cell_get_region_list(e, crate::word_as(cell), true); words cell, 1u32).addr()
         });
         node = if regions == 0 {
@@ -2518,11 +2516,25 @@ pub fn copy_grass_data(e: &mut Engine, this: Ptr) -> Ptr {
 
 // Typed from 004f51f0
 pub fn load_weather_data(e: &mut Engine, this: Ptr, file: Ptr, form: Ptr) {
-    let before = e.call(WARNING_COUNT, &args![]).i32();
+    let before = i32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0046_e8a0,
+            crate::forms::inventory_updates::tesdatahandler_get_offset(e)
+        )
+        .to_ne_bytes(),
+    );
     typed_call!(crate::cell_refs::FAMILY, 0x0043_b2b0, crate::cell_refs::methods::message_handler_inc_disable_warning_count(e, 1u8); words 1u32);
     e.call(LOAD_WEATHER, &args![this.byte_add(DATA_LIST), file, form]);
     typed_call!(crate::cell_refs::FAMILY, 0x0043_b2b0, crate::cell_refs::methods::message_handler_inc_disable_warning_count(e, 0u8); words 0u32);
-    let after = e.call(WARNING_COUNT, &args![]).i32();
+    let after = i32::from_ne_bytes(
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0046_e8a0,
+            crate::forms::inventory_updates::tesdatahandler_get_offset(e)
+        )
+        .to_ne_bytes(),
+    );
     if after > before && !form.is_null() {
         let text = e.vcall(form.addr(), FORM_TEXT_SLOT, &args![]).u32();
         e.call(WARNING, &args![WEATHER_WARNING, text]);

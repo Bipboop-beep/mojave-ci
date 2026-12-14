@@ -14,7 +14,6 @@ const PICK_DATA_CONSTRUCT: u32 = 0x004a_3c20;
 const PICK_DATA_SET_START: u32 = 0x004a_3da0;
 const PICK_DATA_SET_END: u32 = 0x004a_3eb0;
 const GET_UNCLAMPED_Z_ANGLE_FROM_VECTOR: u32 = 0x004b_1550;
-const ASIN: u32 = 0x004b_54c0;
 const COLLECTOR_BASE_CONSTRUCT: u32 = 0x0062_a220;
 const COLLECTOR_INIT: u32 = 0x0062_a3b0;
 
@@ -244,7 +243,7 @@ pub fn calculate_projectile_los(
             );
             e.mem.set_u32(local(0x444), x87_store32(sin_pitch));
             let sine = f32::from_bits(x87_quiet_bits(e.mem.u32(local(0x444))));
-            let pitch = e.call(ASIN, &args![sine]).f32();
+            let pitch = crate::native::to_float(engine_core::typed_call!(crate::forms::FAMILY, 0x004b_54c0, crate::forms::inventory_updates::ni_a_sin(e, crate::word_as(sine))));
             e.mem.set_u32(local(0x448), x87_quiet_bits(pitch.to_bits()));
             e.mem.set_f32(local(0x438), 0.0);
             let flat = typed_call!(

@@ -98,7 +98,6 @@ const LOADED_FLAG_PRIMITIVE: u32 = 4;
 const LOADED_FLAG_ADDON: u32 = 2;
 const DESTRUCTION_DATA: u32 = 0x0047_5400;
 const NODE_HAVOK_TEST: u32 = 0x0047_7560;
-const DESTRUCTION_STAGE_TEST: u32 = 0x0047_6f50;
 const TEXTURE_SWAP_APPLY: u32 = 0x0048_afe0;
 const BASE_NODE_STEP: u32 = 0x004b_7660;
 const CREATURE_NODE_FLAG: u32 = 0x008d_4ab0;
@@ -577,9 +576,16 @@ fn set_up_destruction(e: &mut Engine, this: u32, slot: u32) {
     }
     let base = base_form(e, this);
     let destruction = e.call(DESTRUCTION_DATA, &args![base]).u32();
-    if e.call(DESTRUCTION_STAGE_TEST, &args![destruction, this, 0u32])
-        .bool()
-    {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_6f50,
+        crate::forms::inventory_updates::bgs_destructible_object_form_update_current_damage_stage(
+            e,
+            crate::word_as(destruction),
+            crate::word_as(this),
+            crate::word_as(0u32)
+        )
+    ) {
         typed_call!(crate::cell_refs::FAMILY, 0x0057_a3c0, crate::cell_refs::operations::tes_object_refr_update_addon_node_sounds(e, crate::word_as(this), 0u8); words this, 0u32);
     }
 }

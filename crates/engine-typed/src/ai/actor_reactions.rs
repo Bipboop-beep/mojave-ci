@@ -638,7 +638,14 @@ pub fn init_lighting_property(e: &mut Engine, this: Ptr, node: Ptr) {
                     let grandchildren = e.vcall(child, 0xc, &args![]).u32();
                     if grandchildren != 0
                         && child_count(e, grandchildren) != 0
-                        && e.call(0x004b_2960, &args![grandchildren]).u32() != 0
+                        && u32::from(engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            0x004b_2960,
+                            crate::forms::inventory_updates::globalfunc_test_bound_radius(
+                                e,
+                                crate::word_as(grandchildren)
+                            )
+                        )) != 0
                     {
                         property = e.call(0x004b_5710, &args![grandchildren]).u32();
                         if property != 0 {

@@ -88,19 +88,6 @@ const HAS_MOD_EFFECT_ACTIVE: u32 = 0x004b_da70;
 const GET_ICON_ONE: u32 = 0x004b_e200;
 const LIST_APPEND: u32 = 0x005a_e3d0;
 const EXTRA_COMPARE_FOR_CONTAINER: u32 = 0x0041_26c0;
-/// Form and actor functions: the type (`00401170`), `TESValueForm::GetFormValue` (`cdecl`),
-/// `GamePlayFormulas::GetRepairCost` (`cdecl`, three words), `Actor::GetGoldAmount`
-/// (`00891d70`), `Actor::PayGoldToActor` (`RET 8`), `ActorValueOwner::GetClampedActorValue`
-/// (`RET 4`), `TESBipedModelForm::GetFormAsBipedModel` (`cdecl`),
-/// `TESBipedModelForm::GetPlayable`, `TESContainer::IsGold` (`cdecl`),
-/// `TESHealthForm::GetFormAsHealthForm` (`cdecl`), `TESHealthForm::GetFormHealth` (`cdecl`),
-/// `TESObjectWEAP::GetFormHealth` (`RET 4`), the armour values `004be060` and `004be180`
-/// (`ST0`), `CombatFormulas::CalcArmorRating` (`cdecl`: a word and a `float`, `ST0`),
-/// `CombatFormulas::CalcWeaponDamageForDisplay` (`cdecl`, four words, `ST0`), `004bd510`,
-/// `0040ebd0`, `00404010` (`cdecl`, two `float`s, `ST0`), `_ftol2`, `__RTDynamicCast`,
-/// `InventoryChanges::GetInventoryChanges` (`cdecl`), `InventoryChanges::GetObjectInList`
-/// (`RET 0xc`), `0043d4d0` (`thiscall` on a setting: its value's address).
-const GET_FORM_VALUE: u32 = 0x0048_e8a0;
 const GET_REPAIR_COST: u32 = 0x0064_8230;
 const GET_CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef20;
 const GET_FORM_AS_BIPED_MODEL: u32 = 0x0048_0db0;
@@ -556,7 +543,11 @@ pub fn repair_services_menu_init_func(e: &mut Engine, tile: u32, item: u32) {
         return;
     }
     let form = e.mem.u32(item.wrapping_add(8));
-    let price = e.call(GET_FORM_VALUE, &args![form]).i32();
+    let price = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_e8a0,
+        crate::forms::inventory_updates::tes_value_form_get_form_value(e, crate::word_as(form))
+    );
     let price = x87_store32(f64::from(price));
     let health = x87_store32(e.call(GET_ITEM_HEALTH, &args![item, 1u32]).f64());
     let skill = services_tile(e, VENDOR_REPAIR_SKILL);

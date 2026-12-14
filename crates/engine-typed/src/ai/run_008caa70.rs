@@ -1803,7 +1803,6 @@ const SETTING_AGE_LIMIT: u32 = 0x011c_e684;
 
 const MATRIX_ANGLES: u32 = 0x00a5_9400;
 const ANGLES_MATRIX: u32 = 0x00a5_9660;
-const ASIN: u32 = 0x004b_54c0;
 const SET_ALPHA: u32 = 0x00b6_bb30;
 
 // Typed from 008cb3c0
@@ -2058,7 +2057,11 @@ fn update_flight(e: &mut Engine, this: Ptr, node: u32, seconds_bits: u32) -> boo
             ));
             let length = x87_store32(length);
             let sine = x87_store32(x87_div(x87_load32(rise), x87_m32(length)));
-            let angle = e.call(ASIN, &args![x87_quiet_bits(sine)]).f64();
+            let angle = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_54c0,
+                crate::forms::inventory_updates::ni_a_sin(e, crate::word_as(x87_quiet_bits(sine)))
+            );
             e.mem.set_u32(pitch, x87_store32(-angle));
             let first = x87_quiet_bits(e.mem.u32(first_angle));
             let second = x87_quiet_bits(e.mem.u32(pitch));

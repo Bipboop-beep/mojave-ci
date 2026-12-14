@@ -2186,7 +2186,11 @@ fn adjusted_heading(e: &mut Engine, this: u32, heading: u32) -> u32 {
             );
             let angle = e.mem.u32(entry.wrapping_add(0x58));
             let adjusted = stored(x87_sub(x87_load32(heading), x87_m32(angle)));
-            let normalised = e.call(0x004b_1480, &args![adjusted]).f64();
+            let normalised = f64::from(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_1480,
+                crate::forms::inventory_updates::clamp_angle(e, crate::word_as(adjusted))
+            ));
             return x87_store32(normalised);
         }
     }

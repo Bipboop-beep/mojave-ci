@@ -30,7 +30,6 @@ const HISTORY: u32 = 0x1c;
 const DATA_HANDLER: u32 = 0x011c_3f2c;
 const CALENDAR: u32 = 0x011d_e7b8;
 
-const SET_THREAD_FLAG: u32 = 0x0046_23f0;
 const MAP_FIRST_POSITION: u32 = 0x004b_9ba0;
 const MAP_NEXT: u32 = 0x006b_7f20;
 const FLAGS_TEST: u32 = 0x0042_80f0;
@@ -123,7 +122,15 @@ fn advanced_buffer(e: &mut Engine, entry: u32) -> u32 {
 // Typed from 0084ab20
 /// `BGSSaveLoadGame::CleanupExpiredData` (`0084ab20`) with the expiry queue native.
 pub fn cleanup_expired_data(e: &mut Engine, this: Ptr) {
-    let saved_flag = e.call(SET_THREAD_FLAG, &args![this, 0u32]).u8();
+    let saved_flag = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0046_23f0,
+        crate::forms::inventory_updates::tesdatahandler_clear(
+            e,
+            crate::word_as(this),
+            crate::word_as(0u32)
+        )
+    );
     // The exe's queue had 0x10 bytes of frame, then its passes 0xa0.
     e.with_stack(0x10, |e, queue| {
         typed_call!(
@@ -135,7 +142,15 @@ pub fn cleanup_expired_data(e: &mut Engine, this: Ptr) {
             body(e, this.addr(), queue.addr(), frame.addr());
         });
         e.call(EXPIRY_QUEUE_FLUSH, &args![queue]);
-        e.call(SET_THREAD_FLAG, &args![this, u32::from(saved_flag)]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0046_23f0,
+            crate::forms::inventory_updates::tesdatahandler_clear(
+                e,
+                crate::word_as(this),
+                crate::word_as(u32::from(saved_flag))
+            )
+        );
         typed_call!(
             crate::save::FAMILY,
             0x0084_b9c0,

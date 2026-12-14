@@ -1186,6 +1186,7 @@ fn mobile_object_dialogue_activator_heading_and_state() {
             set_answer(e, 0x0062_0b80, entry);
             vec![b.this]
         })
+        .goes_by_address(&[0x004b_1480])
         .run()
         .assert_same();
     Diff::new(entry!(

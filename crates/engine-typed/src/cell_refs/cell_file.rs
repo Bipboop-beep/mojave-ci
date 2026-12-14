@@ -91,10 +91,6 @@ const DATA_HANDLER_POINTER: u32 = 0x011c_3f2c;
 const TEMP_DATA_CELL: u32 = 0x011c_3f30;
 const DATA_HANDLER_LOADING_TEMP_DATA: u32 = 0x61a;
 const DATA_HANDLER_LOAD_FORM: u32 = 0x0046_7bd0;
-/// The game loader's flag setter (`(loader, flag)`, the old flag back), its test of a form id and
-/// `BGSSaveLoadGame::UnloadForm` (Xbox PDB) `(loader, form, 0)`, its test of a reference with a
-/// flags word (`(loader, reference, flags)`, the flags built with 8).
-const LOADER_SET_FLAG: u32 = 0x0046_23f0;
 const CHANGE_FLAGS_8: u32 = 8;
 
 /// The cell's two counts of references with visible distant 3D (16-bit words).
@@ -254,7 +250,7 @@ fn live_node(e: &mut Engine, node: u32) -> bool {
 #[inline]
 fn set_loader_flag(e: &mut Engine, flag: u8) -> u8 {
     let loader = e.global::<u32>(GAME_LOADER_POINTER);
-    e.call(LOADER_SET_FLAG, &args![loader, flag]).u8()
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0046_23f0, crate::forms::inventory_updates::tesdatahandler_clear(e, crate::word_as(loader), crate::word_as(flag)); words loader, flag)
 }
 
 /// The game loader's flag 2 of its word at +0x244 (`0042ce10`).
@@ -548,7 +544,7 @@ pub fn load_temp_data_from_file(e: &mut Engine, this: u32, file: u32) -> bool {
         super::cell_members::set_thread_byte_25d(e, 0)
     );
     let loader = e.global::<u32>(GAME_LOADER_POINTER);
-    e.call(LOADER_SET_FLAG, &args![loader, saved]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0046_23f0, crate::forms::inventory_updates::tesdatahandler_clear(e, crate::word_as(loader), crate::word_as(saved)); words loader, saved);
     e.set_global(TEMP_DATA_CELL, 0u32);
     let handler = e.global::<u32>(DATA_HANDLER_POINTER);
     typed_call!(FAMILY, 0x0055_0890, set_loading_temp_data(e, handler, 0));
@@ -624,7 +620,7 @@ pub fn unload_temp_data(e: &mut Engine, this: u32) {
         unload_reference(e, this, reference);
     }
     let loader = e.global::<u32>(GAME_LOADER_POINTER);
-    e.call(LOADER_SET_FLAG, &args![loader, saved]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0046_23f0, crate::forms::inventory_updates::tesdatahandler_clear(e, crate::word_as(loader), crate::word_as(saved)); words loader, saved);
     lock_leave(e, this);
 
     let land = engine_core::typed_call!(

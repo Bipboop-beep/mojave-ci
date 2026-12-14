@@ -2329,7 +2329,7 @@ pub fn projectile_aim_at_point(e: &mut Engine, this: Ptr<Projectile>, x: u32, y:
             let square = x87_mul(x87_load32(height), x87_m32(height));
             let rest = x87_sub(1.0, square);
             let ratio = x87_store32(x87_div(x87_m32(height), rest));
-            let angle = e.call(0x004b_1460, &args![x87_quiet_bits(ratio)]).f64();
+            let angle = f64::from(engine_core::typed_call!(crate::forms::FAMILY, 0x004b_1460, crate::forms::inventory_updates::globalfunc_query_crt_arc_tangent(e, crate::word_as(x87_quiet_bits(ratio)))));
             looking = x87_store32(-angle);
         }
         let heading = x87_store32(typed_call!(crate::forms::FAMILY, 0x004b_13c0, crate::forms::operations::get_z_angle_from_vector(e, crate::word_as(direction)); registers direction).f64());
@@ -2986,7 +2986,17 @@ pub fn fn_009bbef0(
                             to_float(health / form_health as f64),
                         );
                         let owner = if actor != 0 { actor + 0xA4 } else { 0 };
-                        let damage = e.call(0x004b_df00, &args![item, owner, 1.0f32, 1u32]).f64();
+                        let damage = f64::from(engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            0x004b_df00,
+                            crate::forms::inventory_updates::item_change_get_modified_attack_damage(
+                                e,
+                                crate::word_as(item),
+                                crate::word_as(owner),
+                                crate::word_as(1.0f32),
+                                crate::word_as(1u32)
+                            )
+                        ));
                         e.set(this, Projectile::fDamage, to_float(damage));
                         mod_active = e.call(0x004b_da70, &args![item, 0xCu32]).bool();
                     }
@@ -4752,7 +4762,16 @@ pub fn fn_009bca60(
                 0x0045_3700,
                 crate::cell_refs::tes::fn_00453700(e, crate::word_as(projectile))
             ));
-            let value = e.call(0x004b_cf60, &args![weapon, 9u32, 0u32]).f64();
+            let value = f64::from(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_cf60,
+                crate::forms::inventory_updates::tes_object_weap_get_mod_effect_value(
+                    e,
+                    crate::word_as(weapon),
+                    crate::word_as(9u32),
+                    crate::word_as(0u32)
+                )
+            ));
             set_speed(e, projectile, value * speed);
         }
         if engine_core::abi::RetVal::into_ret(typed_call!(
@@ -6737,7 +6756,11 @@ pub fn projectile_sync_3d_with_reference(
             )
             .addr();
             let sine = x87_quiet(e.mem.f32(vector + 8));
-            let angle = -e.call(0x004b_54c0, &args![sine]).f64();
+            let angle = -engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_54c0,
+                crate::forms::inventory_updates::ni_a_sin(e, crate::word_as(sine))
+            );
             e.mem.set_f32(tilt, to_float(angle));
             let first = x87_quiet(e.mem.f32(first));
             let tilt = x87_quiet(e.mem.f32(tilt));

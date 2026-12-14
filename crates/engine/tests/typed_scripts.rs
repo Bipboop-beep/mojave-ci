@@ -5423,6 +5423,7 @@ fn scripts_stage_item_init_item_resolves_after_the_script() {
         e.mem.set_u8(stage, 20);
         vec![item, quest, stage]
     })
+    .goes_by_address(&[0x0046_e8a0])
     .run()
     .assert_same();
 }
@@ -5669,7 +5670,7 @@ fn scripts_quest_init_item_runs_the_components() {
             e.register(0x005e_c210, |_, _| Ret::default());
             vec![quest]
         })
-        .goes_by_address(&[0x005e_c210])
+        .goes_by_address(&[0x005e_c210, 0x0048_cd90])
         .run()
         .assert_same();
 }
@@ -5868,6 +5869,7 @@ fn scripts_quest_load_reads_each_chunk_kind() {
         e.register(0x0048_4490, |_, _| Ret::default());
         vec![quest, file]
     })
+    .goes_by_address(&[0x0048_cd90])
     .run()
     .assert_same();
 }
@@ -6130,6 +6132,7 @@ fn scripts_stage_init_items_runs_each_item() {
         let quest = e.mem.alloc(0x6c);
         vec![stage, quest]
     })
+    .goes_by_address(&[0x0046_e8a0])
     .run()
     .assert_same();
 }

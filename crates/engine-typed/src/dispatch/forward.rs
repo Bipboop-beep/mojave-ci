@@ -773,8 +773,14 @@ pub fn tesmodeltextureswap_forward_to_member(e: &mut Engine, this: Ptr, texture_
 
 // Typed from 0048baf0
 pub fn tes_reaction_form_clear_data_component(e: &mut Engine, this: Ptr) {
-    const TES_REACTION_FORM_CLEAR_DATA_COMPONENT_TARGET: u32 = 0x0048_bb10;
-    e.call(TES_REACTION_FORM_CLEAR_DATA_COMPONENT_TARGET, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_bb10,
+        crate::forms::inventory_updates::tes_reaction_form_free_reaction_list(
+            e,
+            crate::word_as(this)
+        )
+    );
 }
 
 // Typed from 0048d0d0
@@ -2803,8 +2809,11 @@ pub fn tesscriptfunctions_forward_3(e: &mut Engine, x: f32) -> f32 {
 
 // Typed from 005dc330
 pub fn tesscriptfunctions_forward_4(e: &mut Engine, x: f32) -> f32 {
-    const TESSCRIPTFUNCTIONS_FORWARD_4_TARGET: u32 = 0x004b_1460;
-    e.call(TESSCRIPTFUNCTIONS_FORWARD_4_TARGET, &args![x]).f32()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_1460,
+        crate::forms::inventory_updates::globalfunc_query_crt_arc_tangent(e, crate::word_as(x))
+    )
 }
 
 // Typed from 005dd7b0

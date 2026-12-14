@@ -40,9 +40,7 @@ const SETTING_COMBAT_SPLASH_DAMAGE_MIN_RADIUS: u32 = 0x011c_f270;
 const SETTING_COMBAT_SPLASH_DAMAGE_MIN_DAMAGE: u32 = 0x011c_eb5c;
 const SETTING_AIMING_NUM_ITERATIONS: u32 = 0x011c_fc08;
 
-const EXPLOSION_GET_RADIUS: u32 = 0x0047_7900;
 const GET_UNCLAMPED_Z_ANGLE_FROM_VECTOR: u32 = 0x004b_1550;
-const ASIN: u32 = 0x004b_54c0;
 const WEAPON_FLAG_4C0C30: u32 = 0x004c_0c30;
 const CONTROLLER_GET_TARGET_SEGMENT_IN_VIEW: u32 = 0x0098_1920;
 
@@ -717,7 +715,11 @@ pub fn get_angle_to_projected_point_ov2(
             x87_load32(dir_z_bits),
             x87_m32(length_bits),
         )));
-        let pitch = e.call(ASIN, &args![sine]).f32();
+        let pitch = crate::native::to_float(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004b_54c0,
+            crate::forms::inventory_updates::ni_a_sin(e, crate::word_as(sine))
+        ));
         let neg_pitch_bits = x87_store32(-x87_load32(pitch.to_bits()));
         let pitch_addr = local(0x8);
         e.mem.set_u32(pitch_addr, wrap_angle(e, neg_pitch_bits));
@@ -799,7 +801,14 @@ pub fn get_projected_point_for_target(
             }
         }
         if explosion != 0 {
-            let radius = e.call(EXPLOSION_GET_RADIUS, &args![explosion]).f64();
+            let radius = f64::from(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0047_7900,
+                crate::forms::inventory_updates::bgs_explosion_get_radius_bs_units(
+                    e,
+                    crate::word_as(explosion)
+                )
+            ));
             let min_radius_addr = typed_call!(
                 game_update::FAMILY,
                 0x0040_3e20,

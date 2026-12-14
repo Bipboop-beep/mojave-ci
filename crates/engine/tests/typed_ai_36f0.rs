@@ -228,6 +228,7 @@ fn particle_size() {
             e.mem.set_u32(root + 0x50, list);
             vec![root]
         })
+        .goes_by_address(&[0x004d_7d70])
         .run()
         .assert_same();
 }

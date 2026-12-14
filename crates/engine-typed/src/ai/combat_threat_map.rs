@@ -59,7 +59,6 @@ const RTTI_TES_OBJECT_REFR: u32 = 0x0118_41cc;
 const RTTI_BHK_RIGID_BODY: u32 = 0x0126_81c0;
 
 const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
-const SCALED_EXPLOSION_RADIUS: u32 = 0x0047_7900;
 const FIND_RIGID_BODY_NODE: u32 = 0x004b_5260;
 const FLOAT_REMAP: u32 = 0x0064_79a0;
 const THREAT_IN_WINDOW: u32 = 0x009a_4960;
@@ -1141,7 +1140,17 @@ pub fn add_threat_from_ref(e: &mut Engine, this: Ptr<CombatThreatMap>, reference
     {
         return;
     }
-    let raw_radius = x87_quiet_bits(e.call(SCALED_EXPLOSION_RADIUS, &args![sub]).f32().to_bits());
+    let raw_radius = x87_quiet_bits(
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_7900,
+            crate::forms::inventory_updates::bgs_explosion_get_radius_bs_units(
+                e,
+                crate::word_as(sub)
+            )
+        )
+        .to_bits(),
+    );
     let damage = x87_quiet_bits(
         typed_call!(
             crate::pathing::FAMILY,
@@ -1242,9 +1251,15 @@ pub fn add_threat_from_object(
         return;
     }
     let raw_radius = x87_quiet_bits(
-        e.call(SCALED_EXPLOSION_RADIUS, &args![other])
-            .f32()
-            .to_bits(),
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_7900,
+            crate::forms::inventory_updates::bgs_explosion_get_radius_bs_units(
+                e,
+                crate::word_as(other)
+            )
+        )
+        .to_bits(),
     );
     let floor_q = x87_quiet_bits(setting_bits(e, SETTING_MIN_DAMAGE));
     let radius = x87_quiet_bits(

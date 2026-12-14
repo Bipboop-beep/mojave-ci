@@ -1404,6 +1404,7 @@ fn reattach_references() {
             jip(e, case.word(1));
             vec![w.cell]
         })
+        .goes_by_address(&[0x004b_1480])
         .run()
         .assert_same();
 }

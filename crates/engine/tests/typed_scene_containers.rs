@@ -510,6 +510,7 @@ fn list_add_head() {
             e.mem.set_u32(item, 0x7600_0000 + case.word(0));
             vec![list, item]
         })
+        .goes_by_address(&[0x0049_fa20])
         .run()
         .assert_same();
 }

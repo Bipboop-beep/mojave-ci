@@ -656,6 +656,7 @@ fn movement_location_looking_and_heading() {
         .on_actor(&ANGLES)
         .goes_by_address(&[0x0057_57a0])
         .goes_by_address(&[0x0057_57d0])
+        .goes_by_address(&[0x004b_1480])
         .run()
         .assert_same();
 }
@@ -967,6 +968,7 @@ fn movement_heading_values_and_modifiers() {
     Diff::new(entry!(0x008b_d7b0, movement::heading(Ptr<_>, u8) -> f32))
         .common()
         .on_actor(&[0, 1, 0x100])
+        .goes_by_address(&[0x004b_1480])
         .run()
         .assert_same();
     Diff::new(entry!(

@@ -33,7 +33,6 @@ const SHOW_QUEST_NAME: u32 = 0x0077_a480;
 /// The scriptable form (+0x18): save (`0048cca0`), InitItem (`0048cd90`), the script setter
 /// (`006ecd40`).
 const SCRIPTABLE_SAVE: u32 = 0x0048_cca0;
-const SCRIPTABLE_INIT_ITEM: u32 = 0x0048_cd90;
 const ICON_LOAD_CHUNK: u32 = 0x0048_e3d0;
 /// The INI setting object (`011cb81c`) read through `00408d60` (its +4, a bool).
 const SETTING_OBJECT: u32 = 0x011c_b81c;
@@ -129,7 +128,15 @@ pub fn quest_init_item(e: &mut Engine, this: Ptr) {
     ) {
         return;
     }
-    e.call(SCRIPTABLE_INIT_ITEM, &args![base + 0x18, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_cd90,
+        crate::forms::inventory_updates::tes_scriptable_form_init_item(
+            e,
+            crate::word_as(base + 0x18),
+            crate::word_as(this)
+        )
+    );
     if typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, base + 0x18)) != 0 {
         let script = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, base + 0x18));
         let locals = typed_call!(
@@ -481,7 +488,15 @@ pub fn quest_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                         crate::word_as(script)
                     )
                 );
-                e.call(SCRIPTABLE_INIT_ITEM, &args![base + 0x18, this]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_cd90,
+                    crate::forms::inventory_updates::tes_scriptable_form_init_item(
+                        e,
+                        crate::word_as(base + 0x18),
+                        crate::word_as(this)
+                    )
+                );
             }
             CHUNK_FULL => {
                 let component = if base == 0 { 0 } else { base + 0x30 };

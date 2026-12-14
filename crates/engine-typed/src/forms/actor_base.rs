@@ -115,7 +115,6 @@ const EMPTY_STRING: u32 = 0x0101_1584;
 const NAME_BUFFER_SIZE: u32 = 0x104;
 /// The components' save functions the actor base's call by address.
 const SPELLS_SAVE_TO_BUFFER: u32 = 0x0048_e040;
-const SPELLS_LOAD_FROM_BUFFER: u32 = 0x0048_e140;
 const SPELLS_SAVE_SIZE: u32 = 0x0048_d8f0;
 const SPELLS_SAVE_GAME: u32 = 0x0048_da20;
 const SPELLS_LOAD_GAME: u32 = 0x0048_dca0;
@@ -1106,9 +1105,14 @@ pub fn load_from_buffer(e: &mut Engine, this: u32, buffer: u32) {
         0x0047_ea70,
         actor_data_factions::load_from_buffer(e, at(this, ACTOR_BASE_DATA), buffer)
     );
-    e.call(
-        SPELLS_LOAD_FROM_BUFFER,
-        &args![at(this, SPELL_LIST), buffer],
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_e140,
+        crate::forms::inventory_updates::tes_spell_list_load_game_ov2(
+            e,
+            crate::word_as(at(this, SPELL_LIST)),
+            crate::word_as(buffer)
+        )
     );
     typed_call!(
         FAMILY,

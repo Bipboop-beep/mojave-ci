@@ -89,7 +89,6 @@ const NODE_ITEM: u32 = 0x0068_15c0;
 /// (`0x01202540`), by the names their static initializers give them.
 const RTTI_BS_STRIP_PARTICLE_SYSTEM: u32 = 0x0120_2560;
 const RTTI_NI_PSYS_EMITTER: u32 = 0x0120_2540;
-const MODIFIER_AT: u32 = 0x004d_7d70;
 /// `00526ac0` (named `BSMultiBoundCapsule::QMultiBoundRadius` in the engine map; a
 /// folded getter): `thiscall`; a float in `ST0`.
 const EMITTER_SIZE: u32 = 0x0052_6ac0;
@@ -644,7 +643,15 @@ pub fn particle_size(e: &mut Engine, node: u32) -> f32 {
                     crate::forms::methods::get_offset_3(e, crate::word_as(node))
                 )
         {
-            let modifier = e.call(MODIFIER_AT, &args![node, index]).u32();
+            let modifier = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004d_7d70,
+                crate::forms::inventory_updates::update_list_next(
+                    e,
+                    crate::word_as(node),
+                    crate::word_as(index)
+                )
+            );
             if modifier != 0
                 && u8::from(typed_call!(
                     crate::draw_f::FAMILY,

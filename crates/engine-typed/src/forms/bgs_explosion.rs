@@ -70,8 +70,6 @@ const TYPE_BGS_IMPACT_DATA_SET: u32 = 0x0118_62dc;
 const TYPE_TES_BOUND_OBJECT: u32 = 0x0118_3108;
 const TYPE_BGS_EXPLOSION: u32 = 0x0118_620c;
 
-/// Writes the data block's defaults and swaps its byte order.
-const DATA_DEFAULTS: u32 = 0x004f_aa20;
 /// Shared accessors: the words at +0x84, +0x94, +0x90 and +0x70, and the setters of +0x80,
 /// +0x94 and +0x70.
 const GET_SOUND1: u32 = 0x004f_d3c0;
@@ -361,7 +359,11 @@ pub fn destructor_body(e: &mut Engine, this: Ptr) {
 pub fn initialize_data(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr() + IMPACT_PLACED_OBJECT, 0);
     let data = typed_call!(FAMILY, 0x004f_adc0, data_block(e, this));
-    e.call(DATA_DEFAULTS, &args![data]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004f_aa20,
+        crate::forms::inventory_updates::clear_offset(e, crate::word_as(data))
+    );
 }
 
 // Typed from 004fae10

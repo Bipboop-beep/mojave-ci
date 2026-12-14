@@ -954,7 +954,6 @@ pub fn precipitation_update(e: &mut Engine, this: Ptr<Precipitation>, elapsed: f
 const CHILD_RTTI_EMITTER_CONTROLLER: u32 = 0x0120_24e8;
 const CHILD_RTTI_EMITTER: u32 = 0x0120_2540;
 const CHILD_BIRTH_RATE_INTERPOLATOR: u32 = 0x0063_9b60;
-const CHILD_FIRST_CHILD: u32 = 0x004d_7d70;
 const CHILD_RTTI_CHILD_WITH_MODEL: u32 = 0x0120_2530;
 const CHILD_RTTI_CHILD_WITH_EXTENT: u32 = 0x0120_2528;
 const CHILD_RTTI_MODEL_NODE: u32 = 0x0120_2538;
@@ -1389,7 +1388,15 @@ fn build_child_body(e: &mut Engine, root: u32, snow: u32, at: &dyn Fn(u32) -> u3
     if child_is_kind_of(e, CHILD_RTTI_MODEL_NODE, root) {
         let mut index = 0u32;
         loop {
-            let child = e.call(CHILD_FIRST_CHILD, &args![root, index]).u32();
+            let child = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004d_7d70,
+                crate::forms::inventory_updates::update_list_next(
+                    e,
+                    crate::word_as(root),
+                    crate::word_as(index)
+                )
+            );
             index = index.wrapping_add(1);
             if child == 0 {
                 break;
@@ -1548,7 +1555,15 @@ fn build_child_body(e: &mut Engine, root: u32, snow: u32, at: &dyn Fn(u32) -> u3
     } else {
         let mut index = 0u32;
         loop {
-            let child = e.call(CHILD_FIRST_CHILD, &args![root, index]).u32();
+            let child = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004d_7d70,
+                crate::forms::inventory_updates::update_list_next(
+                    e,
+                    crate::word_as(root),
+                    crate::word_as(index)
+                )
+            );
             index = index.wrapping_add(1);
             if child == 0 {
                 break;

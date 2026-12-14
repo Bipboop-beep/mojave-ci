@@ -152,12 +152,6 @@ const SLOT_DELETE: u32 = 0;
 const CREATED_IDS: u32 = 0xff00_0000;
 /// The exe's 0.0 the acquire radius is compared with.
 const ZERO: f64 = 0.0;
-/// `InitItem`'s callees: the loader's warning count (a thread's field, read by `0046e8a0`), the
-/// location's, target's, conditions' and idle collection's `InitItem` (each `ECX` = the object: the
-/// package), the data object's `InitItem` slot, the RTTI cast and the types it casts between, the
-/// warning logger (which a fix may replace), its two messages, the form's name slot, the event
-/// action's `InitItem` (the package), the location's type setter.
-const WARNING_COUNT: u32 = 0x0046_e8a0;
 const LOCATION_INIT_ITEM: u32 = 0x0067_f760;
 const SLOT_DATA_INIT_ITEM: u32 = 0x10;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
@@ -1239,7 +1233,11 @@ pub fn init_item(e: &mut Engine, this: u32) {
     ) {
         return;
     }
-    let warnings_before = e.call(WARNING_COUNT, &[]).u32();
+    let warnings_before = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0046_e8a0,
+        crate::forms::inventory_updates::tesdatahandler_get_offset(e)
+    );
     for get_location in [primary_location, read_second_location] {
         if get_location(e, this) != 0 {
             let location = get_location(e, this);
@@ -1336,7 +1334,12 @@ pub fn init_item(e: &mut Engine, this: u32) {
         e.call(EVENT_ACTION_INIT_ITEM, &args![at(this, action), this]);
     }
 
-    if e.call(WARNING_COUNT, &[]).u32() != warnings_before {
+    if engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0046_e8a0,
+        crate::forms::inventory_updates::tesdatahandler_get_offset(e)
+    ) != warnings_before
+    {
         let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));
         let name = e.vcall(this, SLOT_FORM_NAME, &[]).u32();
         e.call(WARNING, &args![TEXT_WARNINGS_GENERATED, name, id]);

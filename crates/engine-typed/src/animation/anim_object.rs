@@ -2683,7 +2683,6 @@ const SPECIAL_ANIMS_FORMAT: u32 = 0x0101_7f74;
 const SPECIAL_ANIMS_FOLDER: u32 = 0x0101_3448;
 const SETTING_CLONING: u32 = 0x011c_5778;
 const FLAG_OBJECT_GLOBAL: u32 = 0x011d_df38;
-const PLAYER_REFERENCE: u32 = 0x0047_b200;
 
 /// Runs `body` between the scope guard's constructor (tag 0x33, source line `line` of
 /// the animation source file) and its destructor.
@@ -2787,7 +2786,11 @@ pub fn should_queue_sequence_cloning(e: &mut Engine, this: Ptr) -> bool {
     ) {
         return false;
     }
-    let player_reference = e.call(PLAYER_REFERENCE, &args![]).u32();
+    let player_reference = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_b200,
+        crate::forms::inventory_updates::bgsopencloseform_get_tls_index_word_offset(e)
+    );
     if e.mem.u32(a + Animation::p_actor_ref.off) == player_reference {
         return false;
     }
@@ -4583,7 +4586,11 @@ const LOG_IDLE_FREE_ANIMATING: u32 = 0x0101_da98;
 
 /// The elapsed time of a sequence (`00493770`, a stored `float`).
 fn sequence_elapsed(e: &mut Engine, sequence: u32) -> f64 {
-    e.call(0x0049_3770, &args![sequence]).f64()
+    f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0049_3770,
+        crate::forms::inventory_updates::query_first_value(e, crate::word_as(sequence))
+    ))
 }
 
 /// `section < elapsed` where an unordered pair (a NaN) counts as "not before".

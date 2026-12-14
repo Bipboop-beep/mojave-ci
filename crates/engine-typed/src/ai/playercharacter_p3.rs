@@ -2694,8 +2694,6 @@ const NODE_GET_POSITION: u32 = 0x0062_bfb0;
 
 const MATRIX_INVERSE: u32 = 0x004b_45b0;
 
-const ARC_TANGENT: u32 = 0x004b_1460;
-
 const ARC_SINE: u32 = 0x004b_5530;
 
 const PROJECTILE_LINE_OF_SIGHT: u32 = 0x009a_6e90;
@@ -3291,7 +3289,14 @@ fn aim_offsets_in_frame(
                 pitch_raw = to_float(-reference);
             } else {
                 let ratio = to_float(f64::from(e.mem.f32(vec_d)) / f64::from(direction_y));
-                heading_raw = e.call(ARC_TANGENT, &args![ratio]).f32();
+                heading_raw = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x004b_1460,
+                    crate::forms::inventory_updates::globalfunc_query_crt_arc_tangent(
+                        e,
+                        crate::word_as(ratio)
+                    )
+                );
                 let reference = aim_pitch(e, actor, vec_v);
                 let current = e.mem.f32(pitch_out);
                 pitch_raw = to_float(-reference - f64::from(current));
@@ -3305,7 +3310,14 @@ fn aim_offsets_in_frame(
                 );
             } else {
                 let ratio = to_float(f64::from(e.mem.f32(vec_d)) / f64::from(direction_y));
-                heading_raw = e.call(ARC_TANGENT, &args![ratio]).f32();
+                heading_raw = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x004b_1460,
+                    crate::forms::inventory_updates::globalfunc_query_crt_arc_tangent(
+                        e,
+                        crate::word_as(ratio)
+                    )
+                );
             }
             let z = e.mem.f32(vec_d + 8);
             pitch_raw = -e.call(ARC_SINE, &args![z]).f32();

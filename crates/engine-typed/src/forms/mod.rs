@@ -205,6 +205,7 @@ pub mod fields;
 pub mod file_records;
 pub mod form_components;
 pub mod globals;
+pub mod inventory_updates;
 pub mod leveled_list;
 pub mod lifecycle;
 pub mod load_screen;
@@ -1418,6 +1419,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(entry_conditions::funcs());
     all.extend(fields::funcs());
     all.extend(file_records::funcs());
+    all.extend(inventory_updates::funcs());
     all.extend(lifecycle::funcs());
     all.extend(methods::funcs());
     all.extend(operations::funcs());

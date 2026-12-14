@@ -1671,6 +1671,7 @@ fn bd_005e4d80_load() {
             vec![this, file]
         })
         .goes_by_address(&[0x005e_5220, 0x0084_e3a0])
+        .goes_by_address(&[0x0046_e8a0])
         .run()
         .assert_same();
 }

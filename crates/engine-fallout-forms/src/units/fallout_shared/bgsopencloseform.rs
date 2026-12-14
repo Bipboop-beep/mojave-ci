@@ -215,7 +215,7 @@ fn restart_sequence(e: &mut Engine, reference: u32, sequence: u32) {
 /// form type: +0x70 for types 0x15, 0x17 and 0x1C, +0x84 for type 0x1B;
 /// otherwise null.
 pub fn bgs_open_close_form_get_as_open_close_form(e: &mut Engine, form: u32) -> u32 {
-    if form == 0 || !bgs_open_close_form_is_open_close_form(e, form) {
+    if form == 0 || !e.inline_helper().call(0x0047_a490, &args![form]).bool() {
         return 0;
     }
     match e.call(GET_FORM_TYPE, &args![form]).u32().wrapping_sub(0x15) {
@@ -426,7 +426,7 @@ pub fn bgs_open_close_form_handle_activate(
         e.vcall(reference, 0x48, &args![0x8000_0000u32]);
         if sequence == open && activator == e.mem.u32(PLAYER) {
             let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
-            let form = bgs_open_close_form_get_as_open_close_form(e, base);
+            let form = e.inline_helper().call(0x0047_a3a0, &args![base]).u32();
             if form != 0 && e.vcall(form, 0x8, &[]).bool() {
                 let player = e.mem.u32(PLAYER);
                 e.call(
@@ -450,7 +450,7 @@ pub fn bgs_open_close_form_handle_activate(
         e.call(CLEAR_ACTION, &args![reference, 4u32]);
     }
     let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
-    let form = bgs_open_close_form_get_as_open_close_form(e, base);
+    let form = e.inline_helper().call(0x0047_a3a0, &args![base]).u32();
     if form != 0 {
         let slot = if opening { 0 } else { 4 };
         e.vcall(form, slot, &args![reference, activator]);
@@ -588,7 +588,7 @@ pub fn fn_0047ac70(e: &mut Engine, reference: u32, sequence: u32) {
     let activator = e.call(GET_OPEN_CLOSE_ACTIVATE_REF, &args![list]).u32();
     if activator != 0 {
         let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
-        let form = bgs_open_close_form_get_as_open_close_form(e, base);
+        let form = e.inline_helper().call(0x0047_a3a0, &args![base]).u32();
         if form != 0 {
             let slot = if opened { 0 } else { 4 };
             e.vcall(form, slot, &args![reference, activator]);
@@ -651,7 +651,9 @@ pub fn bgs_open_close_form_set_open_state(
     if !bgs_open_close_form_is_open_close_form(e, base) {
         return 0;
     }
-    if e.call(USE_TASK_QUEUE, &[]).bool() && fn_0047b200(e) != reference {
+    if e.call(USE_TASK_QUEUE, &[]).bool()
+        && e.inline_helper().call(0x0047_b200, &[]).u32() != reference
+    {
         let queue = e.call(TASK_QUEUE, &[]).u32();
         e.call(
             QUEUE_SET_OPEN_STATE,

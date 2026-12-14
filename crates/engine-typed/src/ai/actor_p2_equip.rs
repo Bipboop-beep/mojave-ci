@@ -110,7 +110,6 @@ const PLAYER_AMMO_SWAP_HELPER: u32 = 0x0094_62c0;
 const ITEM_HAS_MOD_EFFECT_ACTIVE: u32 = 0x004b_da70;
 const FORM_CLIP_ROUNDS: u32 = 0x004f_e160;
 const ITEM_CHANGE_CONSTRUCT: u32 = 0x004b_c550;
-const BOOK_READ: u32 = 0x0051_5040;
 const POTION_NOTIFY: u32 = 0x005f_5950;
 const PLAYER_POISON_CHOICE: u32 = 0x0095_e6f0;
 const ACTOR_DRINK_POTION: u32 = 0x008c_1f80;
@@ -749,7 +748,15 @@ pub fn equip_object(
                 ))
                 .i32()
                     != -1
-                && e.call(BOOK_READ, &args![form, actor]).bool()
+                && engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0051_5040,
+                    crate::forms::inventory_updates::tes_object_book_read(
+                        e,
+                        crate::word_as(form),
+                        crate::word_as(actor)
+                    )
+                )
             {
                 e.vcall(
                     actor,

@@ -172,7 +172,7 @@ pub fn tes_biped_model_form_add_to_biped(
     if e.call(MODEL_HAS_NAME, &args![base + 0xc4]).u32() == 0 {
         return;
     }
-    let name = tes_biped_model_form_constraint_template_name(e, this);
+    let name = e.inline_helper().call(0x0048_0ce0, &args![this]).u32();
     e.with_stack(4, |e, pointer| {
         e.call(0x0063_3c90, &args![pointer, 0u32]);
         let loader = e.global::<u32>(MODEL_LOADER);

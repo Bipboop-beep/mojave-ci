@@ -59,7 +59,6 @@ const GET_WORN_ITEM: u32 = 0x004c_8c10;
 /// A worn item's threshold, rating and value (in ST0).
 const WORN_ITEM_THRESHOLD: u32 = 0x004b_e0b0;
 const WORN_ITEM_RATING: u32 = 0x004b_df90;
-const ITEM_VALUE: u32 = 0x004b_d400;
 /// The setting capping the armour rating, the clothing value's settings (scale, base for armour
 /// and for clothing), its cap (a double) and the float it becomes, and `008d3290`'s setting.
 const SETTING_ARMOUR_CAP: u32 = 0x011d_1020;
@@ -873,7 +872,14 @@ pub fn clothing_value(e: &mut Engine, this: Ptr) -> f32 {
                 None
             };
             if let Some([scale, base]) = settings {
-                let value = e.call(ITEM_VALUE, &args![item]).f64();
+                let value = f64::from(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x004b_d400,
+                    crate::forms::inventory_updates::item_change_get_item_value(
+                        e,
+                        crate::word_as(item)
+                    )
+                ));
                 let scale_at = setting_value(e, scale);
                 let product = f64::from(e.mem.f32(scale_at)) * value;
                 let base_at = setting_value(e, base);

@@ -4573,7 +4573,15 @@ pub fn tes_object_imod_init_item(e: &mut Engine, this: Ptr) {
         return;
     }
     let base = this.addr();
-    e.call(0x0048_cd90, &args![base + SCRIPT, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_cd90,
+        crate::forms::inventory_updates::tes_scriptable_form_init_item(
+            e,
+            crate::word_as(base + SCRIPT),
+            crate::word_as(this)
+        )
+    );
     e.call(0x0047_8be0, &args![base + DESTRUCTIBLE, this]);
     e.call(0x0048_aa80, &args![base + MODEL, this]);
     e.call(0x0047_b6a0, &args![base + SOUNDS, this]);
@@ -5035,7 +5043,11 @@ pub fn create_form_of_type_construct(e: &mut Engine, this: Ptr) -> Ptr {
     let second = e.mem.f32(GLOBAL_2);
     e.mem.set_f32(base + FIELD_AC, second);
     e.mem.set_f32(base + FIELD_A8, second);
-    e.call(0x0058_3070, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0058_3070,
+        crate::forms::inventory_updates::tes_world_space_update_form_test(e, crate::word_as(this))
+    );
     this
 }
 
@@ -5725,7 +5737,15 @@ pub fn tes_caravan_card_init_item(e: &mut Engine, this: Ptr) {
     }
     let base = this.addr();
     e.call(0x0048_aa80, &args![base + FIELD_3C, this]);
-    e.call(0x0048_cd90, &args![base + FIELD_80, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_cd90,
+        crate::forms::inventory_updates::tes_scriptable_form_init_item(
+            e,
+            crate::word_as(base + FIELD_80),
+            crate::word_as(this)
+        )
+    );
     e.call(0x0047_b6a0, &args![base + FIELD_8C, this]);
     engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, 1u32);
 }
@@ -6014,7 +6034,11 @@ pub fn bgs_entry_point_function_data_activate_choice_init_item(
     const FIELD_8: u32 = 8;
     const SLOT: u32 = 0x130;
     const RESULT_SCRIPT_ERRORS: u32 = 0x0104_63f0;
-    let saved = e.call(0x0046_e8a0, &args![]).u32();
+    let saved = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0046_e8a0,
+        crate::forms::inventory_updates::tesdatahandler_get_offset(e)
+    );
     engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_b2b0, crate::cell_refs::methods::message_handler_inc_disable_warning_count(e, 1u8); words 1u32);
     e.call(0x004f_ffe0, &args![0u32]);
     engine_core::typed_call!(
@@ -6027,7 +6051,11 @@ pub fn bgs_entry_point_function_data_activate_choice_init_item(
         )
     );
     engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_b2b0, crate::cell_refs::methods::message_handler_inc_disable_warning_count(e, 0u8); words 0u32);
-    let errors = e.call(0x0046_e8a0, &args![]).u32();
+    let errors = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0046_e8a0,
+        crate::forms::inventory_updates::tesdatahandler_get_offset(e)
+    );
     e.call(0x004f_ffe0, &args![saved]);
     if errors != 0 {
         let owner_id = engine_core::typed_call!(

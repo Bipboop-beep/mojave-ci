@@ -15,9 +15,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 
 /// Where the `MagicItem` subobject sits in the object.
 const MAGIC_ITEM: u32 = 0x30;
-/// The components' `InitItem`s (thiscall on the component, the form): script, destructible data,
-/// model texture swap; and `MagicItemObject::InitItem` (thiscall).
-const SCRIPT_INIT: u32 = 0x0048_cd90;
 const DESTRUCTIBLE_INIT: u32 = 0x0047_8be0;
 const MODEL_INIT: u32 = 0x0048_aa80;
 /// The components' saves (thiscall on the component): `TESModelTextureSwap::Save` (three tags,
@@ -119,7 +116,15 @@ pub fn init_item(e: &mut Engine, this: u32) {
     ) {
         return;
     }
-    e.call(SCRIPT_INIT, &args![this.wrapping_add(0x78), this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_cd90,
+        crate::forms::inventory_updates::tes_scriptable_form_init_item(
+            e,
+            crate::word_as(this.wrapping_add(0x78)),
+            crate::word_as(this)
+        )
+    );
     e.call(DESTRUCTIBLE_INIT, &args![this.wrapping_add(0x94), this]);
     e.call(MODEL_INIT, &args![this.wrapping_add(0x4c), this]);
     typed_call!(

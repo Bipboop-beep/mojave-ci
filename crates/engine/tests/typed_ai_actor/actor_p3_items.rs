@@ -82,6 +82,7 @@ fn actor_p3_gold_and_items() {
             Arg::Word,
         ],
     )
+    .goes_by_address(&[0x0048_e8a0])
     .run()
     .assert_same();
     Diff::new(entry!(

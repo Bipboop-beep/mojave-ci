@@ -69,7 +69,6 @@ const PAIR_LOOKUP_OBJECT: u32 = 0x011e_0e80;
 /// Other units: arrays, lists, savers and loaders, constructors.
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 const REMOVE_OLD_HITS: u32 = 0x0043_5e40;
-const MODEL_SWAP_INDEX: u32 = 0x0047_5920;
 const TELEPORT_NEW: u32 = 0x0043_a160;
 const SELF_DAMAGE_STAGE: u32 = 0x0047_7bc0;
 const PAIR_LOOKUP: u32 = 0x0097_24e0;
@@ -529,7 +528,15 @@ fn save_payload(e: &mut Engine, buffer: u32, extra: u32, kind: u8, flag: u32) {
             let form = word_at(e, extra, 0x10);
             save_form(e, buffer, form);
             let swap = word_at(e, extra, 0x0c);
-            let index = e.call(MODEL_SWAP_INDEX, &args![form, swap]).u32();
+            let index = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0047_5920,
+                crate::forms::inventory_updates::bgs_destructible_object_form_get_model_swap_index(
+                    e,
+                    crate::word_as(form),
+                    crate::word_as(swap)
+                )
+            );
             save_value(e, buffer, index, 4);
         }
         // The package: its form and target, a word and three bytes.

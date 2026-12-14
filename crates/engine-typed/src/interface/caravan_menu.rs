@@ -76,9 +76,6 @@ const DATA_HANDLER: u32 = 0x011c_3f2c;
 const FILL_BARTER_CONTAINER: u32 = 0x0046_f310;
 /// `InventoryChanges::GetGoldAmount` (`this` only).
 const GET_GOLD_AMOUNT: u32 = 0x004c_b320;
-/// The byte at +4 of a form (its type; `00401170`).
-/// `TESValueForm::GetFormValue` (cdecl, one word).
-const GET_FORM_VALUE: u32 = 0x0048_e8a0;
 /// The smaller of two integers (cdecl).
 /// `NiObject::Clone_ov2` (`this` only).
 const OBJECT_CLONE: u32 = 0x00a5_d680;
@@ -497,7 +494,14 @@ fn pay_from_entries(
                 .i32()
                 > 0
             {
-                let value = e.call(GET_FORM_VALUE, &args![form]).i32();
+                let value = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0048_e8a0,
+                    crate::forms::inventory_updates::tes_value_form_get_form_value(
+                        e,
+                        crate::word_as(form)
+                    )
+                );
                 let data = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
                 let entry = e.mem.u32(data);
                 let mut count = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, entry))
@@ -1438,7 +1442,17 @@ fn add_money(e: &mut Engine, this: Ptr<CaravanMenu>, actor: u32, total: u32) {
                 let data = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
                 let entry = e.mem.u32(data);
                 let count = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, entry));
-                let value = e.call(GET_FORM_VALUE, &args![form]).u32();
+                let value = u32::from_ne_bytes(
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0048_e8a0,
+                        crate::forms::inventory_updates::tes_value_form_get_form_value(
+                            e,
+                            crate::word_as(form)
+                        )
+                    )
+                    .to_ne_bytes(),
+                );
                 let sum = value
                     .wrapping_mul(count)
                     .wrapping_add(e.mem.u32(this.addr() + total));

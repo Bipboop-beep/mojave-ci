@@ -3102,7 +3102,10 @@ pub fn tes_data_handler_unload_cell(e: &mut Engine, _this: Ptr<TESDataHandler>, 
     let mut remembered = 0u8;
     let object: u32 = e.global(OBJECT_011DDF38);
     if e.call(OBJECT_011DDF38_TEST, &args![object]).bool() {
-        remembered = fn_004623f0(e, Ptr::new(object), 0);
+        remembered = e
+            .inline_helper()
+            .call(0x0046_23f0, &args![object, 0u8])
+            .u8();
     }
     e.call(CELL_DETACH, &args![cell, 1u32]);
     e.call(OBJECT_011E0E80_STEP, &args![OBJECT_011E0E80, cell]);
@@ -3130,7 +3133,8 @@ pub fn tes_data_handler_unload_cell(e: &mut Engine, _this: Ptr<TESDataHandler>, 
     }
     let object: u32 = e.global(OBJECT_011DDF38);
     if e.call(OBJECT_011DDF38_TEST, &args![object]).bool() {
-        fn_004623f0(e, Ptr::new(object), remembered);
+        e.inline_helper()
+            .call(0x0046_23f0, &args![object, remembered]);
     }
     e.call(SET_FLAG_01202DF0, &args![0u32]);
 }
@@ -5326,7 +5330,7 @@ fn load_reference(
         }
     }
     if typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference)) != 0 {
-        let flag_bit = fn_00469570(e);
+        let flag_bit = e.inline_helper().call(0x0046_9570, &[]).bool();
         if flag_bit {
             is_new = false;
         }
@@ -7013,7 +7017,7 @@ fn check_biped_icon(e: &mut Engine, form: u32, biped: u32, buffer: u32) {
         e.call(LOG_MESSAGE, &args![ICON_MISSING_FORMAT, label, editor_id]);
         return;
     }
-    let directory = fn_0046f090(e, Ptr::new(biped));
+    let directory = e.inline_helper().call(0x0046_f090, &args![biped]).u32();
     e.call(
         FORMAT_S,
         &args![buffer, 0x104u32, TWO_STRINGS_FORMAT, directory, icon],
@@ -7372,9 +7376,9 @@ fn load_and_check_model(
         }
     }
     if !skip_load {
-        let warnings_before = fn_0046e8a0(e);
+        let warnings_before = e.inline_helper().call(0x0046_e8a0, &[]).u32();
         e.vcall(reference, REFERENCE_VTABLE_SLOT_1C8, &args![0u32]);
-        let warnings_after = fn_0046e8a0(e);
+        let warnings_after = e.inline_helper().call(0x0046_e8a0, &[]).u32();
         if warnings_before != warnings_after {
             let editor_id = e.vcall(bound, FORM_VTABLE_SLOT_130, &args![]).u32();
             let model_path = e.vcall(model, 0x14, &args![]).u32();

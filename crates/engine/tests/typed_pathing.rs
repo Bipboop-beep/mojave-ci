@@ -45176,6 +45176,7 @@ fn loc_new_from_world_location() {
         let _ = case;
         vec![raw_location(e), wl]
     })
+    .goes_by_address(&[0x0052_7990])
     .run()
     .assert_same();
 }
@@ -45206,6 +45207,7 @@ fn loc_new_from_world_location_cell() {
         e.mem.set_u32(CASE_BLK + 0x1c, 0);
         vec![raw_location(e), wl]
     })
+    .goes_by_address(&[0x0052_7990])
     .run()
     .assert_same();
 }

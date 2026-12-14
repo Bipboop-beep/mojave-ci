@@ -752,7 +752,7 @@ pub fn tes_reaction_form_load_game(e: &mut Engine, this: Ptr, flags: u32, _unuse
             start = save_load_position(e);
             save_load_read(e, size_at, 2);
         }
-        tes_reaction_form_free_reaction_list(e, this);
+        e.inline_helper().call(0x0048_bb10, &args![this]);
         save_load_read(e, count_at, 2);
         let mut index = 0u32;
         while index < u32::from(e.mem.u16(count_at)) {

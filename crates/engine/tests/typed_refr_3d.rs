@@ -1839,6 +1839,7 @@ fn queries_tes_object_refr_get_delta_for_angle() {
         let angle = f32::from_bits(case.word(0));
         vec![r, out, angle.to_bits()]
     })
+    .goes_by_address(&[0x004b_1480])
     .run()
     .assert_same();
 }

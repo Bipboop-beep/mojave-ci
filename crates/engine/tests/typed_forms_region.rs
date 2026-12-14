@@ -1078,14 +1078,21 @@ fn full_mask_reuses_cache_or_fills_every_pixel_channel_before_creating_the_prope
                 e.mem.set_u32(a[0] + 0x60, 1);
                 a[0].into_ret()
             });
-            const RANDOM_RANGE: u32 = 0x0047_6b90;
             initialized_random_generator(e);
-            let mut draws = 0;
-            e.register_double(RANDOM_RANGE, move |_, a| {
-                assert_eq!(&a[1..], &[0, 255.0f32.to_bits()]);
+            // 00476b90 runs: it draws a word below -1 through 00476be0 (00476be7, 00476bec call
+            // 0x00aa5230), stood in with words spread over the range, and divides it by the
+            // exe's 2^32 (00476bbc).
+            const RANDOM_BELOW: u32 = 0x00aa_5230;
+            const SPREAD: u32 = 0x9e37_79b9;
+            let mut draws = 0u32;
+            e.register_double(RANDOM_BELOW, move |_, a| {
+                assert_eq!(a[1], u32::MAX);
                 draws += 1;
-                (((draws * 17) % 256) as f32 + 0.75).into_ret()
+                draws.wrapping_mul(SPREAD).into_ret()
             });
+            const TWO_POW_32: u32 = 0x0101_a6b8;
+            e.map(TWO_POW_32, 8);
+            e.mem.set_f64(TWO_POW_32, 4_294_967_296.0);
             e.register(0x0043_8170, |e, a| {
                 e.mem.set_u32(a[0], a[1]);
                 a[0].into_ret()
@@ -1124,7 +1131,6 @@ fn full_mask_reuses_cache_or_fills_every_pixel_channel_before_creating_the_prope
 fn imposter_membership_uses_player_regions_then_cell_fallback_and_scans_empty_items() {
     const PLAYER: u32 = 0x011d_ea3c;
     const GET_WORLD_LOCATION: u32 = 0x0057_5650;
-    const LOCATION_CELL: u32 = 0x0052_7900;
     Diff::new(entry!(0x004f_2640, region::player_has_imposter(u32) -> bool))
         .record()
         .goes_by_address(&[0x0054_7110, 0x0057_5650])
@@ -1160,11 +1166,16 @@ fn imposter_membership_uses_player_regions_then_cell_fallback_and_scans_empty_it
                 node = e.mem.u32(node + WORD_SIZE);
                 index += 1;
             }
+            // The location's space (+0xc) is the player's memory as a cell: 00527900 runs and
+            // answers a space whose form type is a cell's.
+            const LOCATION_SPACE: u32 = 0xc;
+            const FORM_TYPE: u32 = 4;
+            const CELL: u8 = 0x39;
+            e.mem.set_u8(player + FORM_TYPE, CELL);
             e.register(GET_WORLD_LOCATION, |e, a| {
-                e.mem.set_u32(a[1], a[0]);
+                e.mem.set_u32(a[1] + LOCATION_SPACE, a[0]);
                 a[1].into_ret()
             });
-            e.register(LOCATION_CELL, |e, a| e.mem.u32(a[0]).into_ret());
             const INTERIOR: u32 = 0x24;
             const EXTRA: u32 = 0x28;
             const REGION_LIST: u32 = 4;
@@ -1951,15 +1962,20 @@ fn weather_load_restores_warnings_and_reports_only_signed_count_growth_with_a_fo
             2 => (7, 6),
             _ => (i32::MAX, i32::MIN),
         };
-        let mut first = true;
-        e.register_double(0x0046_e8a0, move |_, _| {
-            let count = if first { before } else { after };
-            first = false;
-            count.into_ret()
-        });
-        for at in [0x0043_b2b0, 0x0058_2940, 0x005b_5e40] {
+        // 0046e8a0 reads the thread's warning count (it runs); the weather load (00582940) sets
+        // what it reads afterwards.
+        const TLS_WARNING_COUNT: u32 = 0x2b8;
+        let count = e.tls() + TLS_WARNING_COUNT;
+        e.mem
+            .set_u32(count, u32::from_ne_bytes(before.to_ne_bytes()));
+        for at in [0x0043_b2b0, 0x005b_5e40] {
             e.register(at, |_, _| Ret::default());
         }
+        e.register_double(0x0058_2940, move |e, _| {
+            e.mem
+                .set_u32(count, u32::from_ne_bytes(after.to_ne_bytes()));
+            Ret::default()
+        });
         e.put_vtable(TEST_VTABLE, &[VIRTUAL_NAME]);
         e.mem.set_u32(TEST_VTABLE + 0x130, VIRTUAL_NAME);
         e.register(VIRTUAL_NAME, |_, _| 0x1234_5678u32.into_ret());

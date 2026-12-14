@@ -645,7 +645,14 @@ pub fn bgs_message_icon_construct(e: &mut Engine, this: Ptr) -> Ptr {
         0x0040_2c20,
         crate::magic::lifecycle::tes_icon_construct(e, crate::word_as(this.byte_add(OFFSET_4)))
     );
-    e.call(0x0047_a200, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_a200,
+        crate::forms::inventory_updates::bgs_message_icon_initialize_data_component(
+            e,
+            crate::word_as(this)
+        )
+    );
     this
 }
 
@@ -654,7 +661,14 @@ pub fn bgs_message_icon_destruct(e: &mut Engine, this: Ptr) {
     const VTABLE: u32 = 0x0101_ab58;
     const OFFSET_4: u32 = 4;
     e.mem.set_u32(this.addr(), VTABLE);
-    e.call(0x0047_a220, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_a220,
+        crate::forms::inventory_updates::bgs_message_icon_clear_data_component(
+            e,
+            crate::word_as(this)
+        )
+    );
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x0040_2c40,
@@ -2668,7 +2682,11 @@ pub fn create_form_of_type_construct_10(e: &mut Engine, this: Ptr) -> Ptr {
     e.mem.set_u32(base, VTABLE);
     e.mem.set_u32(base + OFFSET_30, VTABLE_2);
     e.call(0x004f_15a0, &args![this, ARGUMENT_2]);
-    e.call(0x0050_9ee0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0050_9ee0,
+        crate::forms::inventory_updates::construct(e, crate::word_as(this))
+    );
     this
 }
 
@@ -5111,7 +5129,11 @@ pub fn create_form_of_type_construct_24(e: &mut Engine, this: Ptr) -> Ptr {
         crate::forms::conditions::construct(e, crate::word_as(base + FIELD_1F8))
     );
     e.call(0x004f_15a0, &args![this, ARGUMENT_2_2]);
-    e.call(0x0058_1b40, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0058_1b40,
+        crate::forms::inventory_updates::tes_weather_initialize_data(e, crate::word_as(this))
+    );
     this
 }
 

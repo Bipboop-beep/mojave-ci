@@ -30,9 +30,6 @@ const CHUNK_QSDT: u32 = 0x5444_5351;
 const CHUNK_SCRV: u32 = 0x5652_4353;
 const CHUNK_NAM0: u32 = 0x304d_414e;
 const CHUNK_CNAM: u32 = 0x4d41_4e43;
-/// The thread's InitItem error count: get (`0046e8a0`) and set (`004fffe0`), the warnings'
-/// disabler (`0043b2b0`) and `Script::InitItem` (`005ab400`).
-const GET_ERROR_COUNT: u32 = 0x0046_e8a0;
 const SET_ERROR_COUNT: u32 = 0x004f_ffe0;
 /// The warning printer (`005b5e40`) and its formats.
 const WARNING: u32 = 0x005b_5e40;
@@ -331,7 +328,11 @@ pub fn stage_item_init_item(e: &mut Engine, this: Ptr, quest: Ptr, stage: Ptr) {
             super::condition::condition_init_item(e, Ptr::new(conditions), quest.addr())
         );
     }
-    let saved_errors = e.call(GET_ERROR_COUNT, &args![]).u32();
+    let saved_errors = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0046_e8a0,
+        crate::forms::inventory_updates::tesdatahandler_get_offset(e)
+    );
     typed_call!(crate::cell_refs::FAMILY, 0x0043_b2b0, crate::cell_refs::methods::message_handler_inc_disable_warning_count(e, 1u8); words 1u32);
     e.call(SET_ERROR_COUNT, &args![0u32]);
     let script = typed_call!(
@@ -350,7 +351,11 @@ pub fn stage_item_init_item(e: &mut Engine, this: Ptr, quest: Ptr, stage: Ptr) {
         )
     );
     typed_call!(crate::cell_refs::FAMILY, 0x0043_b2b0, crate::cell_refs::methods::message_handler_inc_disable_warning_count(e, 0u8); words 0u32);
-    let errors = e.call(GET_ERROR_COUNT, &args![]).u32();
+    let errors = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0046_e8a0,
+        crate::forms::inventory_updates::tesdatahandler_get_offset(e)
+    );
     e.call(SET_ERROR_COUNT, &args![saved_errors]);
     if errors != 0 {
         let form_id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, quest));

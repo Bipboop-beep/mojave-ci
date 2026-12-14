@@ -163,7 +163,6 @@ const PLAYER_POINTER: u32 = 0x011d_ea3c;
 const LOADING_POINTER: u32 = 0x011d_df38;
 const INVENTORY_WORN: u32 = 0x004c_8c10;
 const WORN_SLOT: u32 = 5;
-const PLAYER_REFERENCE: u32 = 0x0047_b200;
 const ACTOR_NAME_TEXT: u32 = 0x0055_d520;
 const CONTROLLER_RECORD: u32 = 0x011f_36bc;
 
@@ -1082,7 +1081,12 @@ fn actor_state(e: &mut Engine, this: u32, actor: u32, biped: u32, animation: u32
                 ai::FAMILY,
                 0x008c_7aa0,
                 ai::actor_update::thread_is_special(e)
-            ) && this != e.call(PLAYER_REFERENCE, &args![]).u32()
+            ) && this
+                != engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_b200,
+                    crate::forms::inventory_updates::bgsopencloseform_get_tls_index_word_offset(e)
+                )
             {
                 let flags = form_flags(e, worn);
                 let manager =

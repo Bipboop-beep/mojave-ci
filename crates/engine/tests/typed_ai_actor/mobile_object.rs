@@ -679,9 +679,12 @@ fn world(e: &mut Engine, v: u32) -> World {
     let handler = e.mem.alloc(0x700);
     e.mem.set_u8(handler + 0x61d, u8::from(on(YES)));
     e.set_global(DATA_HANDLER, handler);
-    const FLOAT_REMAINDER: u32 = 0x004b_1520;
-    e.register(FLOAT_REMAINDER, |_, a| {
-        ret_f(f64::from(f32::from_bits(a[0]) % f32::from_bits(a[1])))
+    // 004b1520 runs; the CRT's `fmod` it calls stands in.
+    const FMOD: u32 = 0x00ec_9130;
+    e.register(FMOD, |_, a| {
+        let x = f64::from_bits(u64::from(a[0]) | (u64::from(a[1]) << 32));
+        let y = f64::from_bits(u64::from(a[2]) | (u64::from(a[3]) << 32));
+        ret_f(x % y)
     });
     const FULL_TURN: u32 = 0x0101_ff48;
     const TURN_FLOAT: u32 = 0x0101_ff50;
@@ -1158,6 +1161,7 @@ fn mobile_object_heading_and_looking_steps_round_once() {
             set_answer_f64(e, T_ANGLE, angle);
             vec![w.this, w.other]
         })
+        .goes_by_address(&[0x00ec_9010, 0x00ec_9130])
         .run()
         .assert_same();
     Diff::new(entry!(0x0093_1d30, mobile_object::turn_by(Ptr, f32)))

@@ -196,7 +196,11 @@ pub fn set_heading(e: &mut Engine, this: Ptr, angle: f32) {
         }
     }
     #[allow(clippy::cast_possible_truncation)]
-    let mut heading = e.call(0x004b_1480, &args![quiet(angle)]).f64() as f32;
+    let mut heading = f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_1480,
+        crate::forms::inventory_updates::clamp_angle(e, crate::word_as(quiet(angle)))
+    )) as f32;
     if is_actor(e, object) && e.mem.u8(object.wrapping_add(TURRET_BEHAVIOR)) != 0 {
         // The translation's double steps, each stored as a float.
         #[allow(clippy::cast_possible_truncation)]
@@ -785,7 +789,11 @@ pub fn heading(e: &mut Engine, this: Ptr, skip_adjust: u8) -> f32 {
     // and the x87's choice of a NaN (a signalling NaN in memory loses to the quiet heading).
     let second = x87_m32(e.mem.u32(actor.wrapping_add(0x28)));
     let sum = f32::from_bits(x87_store32(x87_add(f64::from(heading), second)));
-    e.call(0x004b_1480, &args![sum]).f32()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_1480,
+        crate::forms::inventory_updates::clamp_angle(e, crate::word_as(sum))
+    )
 }
 
 // Typed from 008d4a80
