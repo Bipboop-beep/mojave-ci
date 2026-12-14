@@ -8279,6 +8279,7 @@ fn execute_update_base_form() {
 #[test]
 fn execute_script_set_combat_action_cost_function() {
     Diff::new(entry!(0x005d_5780, quest_commands::script_set_combat_action_cost_function(ScriptArgs) -> bool))
+       .goes_by_address(&[0x0097_abd0])
        .goes_by_address(EXECUTE_CALLS)
 
        .control_words(ROUNDING_BY_THREAD)
@@ -8823,6 +8824,7 @@ fn execute_script_set_camera_fov() {
 #[test]
 fn execute_set_securitron_face() {
     Diff::new(entry!(0x005c_f680, quest_commands::set_securitron_face(ScriptArgs) -> bool))
+        .goes_by_address(&[0x0043_7f90])
         .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .max_calls(4096)
@@ -8913,6 +8915,7 @@ fn execute_script_set_default_open_function() {
 #[test]
 fn execute_script_force_combat_group_strategy_function() {
     Diff::new(entry!(0x005d_67f0, quest_commands::script_force_combat_group_strategy_function(ScriptArgs) -> bool))
+       .goes_by_address(&[0x0098_62e0, 0x0098_fdd0])
        .goes_by_address(EXECUTE_CALLS)
 
 
@@ -9065,6 +9068,7 @@ fn execute_play_movie() {
 #[test]
 fn execute_change_actor_sex() {
     Diff::new(entry!(0x005c_65a0, quest_commands::change_actor_sex(ScriptArgs) -> bool))
+        .goes_by_address(&[0x0060_3280])
         .goes_by_address(EXECUTE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])])
         .max_calls(4096)
@@ -9091,6 +9095,7 @@ fn execute_change_actor_sex() {
 #[test]
 fn execute_unequip_worn_item() {
     Diff::new(entry!(0x005d_0300, quest_commands::unequip_worn_item(ScriptArgs) -> bool))
+        .goes_by_address(&[0x004b_f220, 0x004b_fda0])
         .goes_by_address(EXECUTE_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])])
@@ -9144,7 +9149,13 @@ fn execute_set_actor_levels() {
             7 => prepare_set_actor_levels_forces_the_players_level(e),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x0060_3be0])
+        .goes_by_address(&[
+            0x0060_3be0,
+            0x004b_f220,
+            0x004b_fe50,
+            0x004d_1440,
+            0x004d_17a0,
+        ])
         .run()
         .assert_same();
 }
@@ -9163,7 +9174,14 @@ fn execute_place_picked_form() {
             3 => prepare_place_picked_form_places_the_form_where_the_player_looks(e, 3),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x005d_be60, 0x005d_f510, 0x005d_f560, 0x0046_98a0])
+        .goes_by_address(&[
+            0x005d_be60,
+            0x005d_f510,
+            0x005d_f560,
+            0x0046_98a0,
+            0x0056_8bd0,
+            0x0057_5d70,
+        ])
         .run()
         .assert_same();
 }
@@ -9229,6 +9247,7 @@ fn execute_blend_face() {
         0x005d_9bc0,
         quest_commands::blend_face(Ptr, Ptr, i32)
     ))
+    .goes_by_address(&[0x0060_3280])
     .goes_by_address(EXECUTE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -9261,7 +9280,7 @@ fn execute_place_pick_marker() {
             6 => prepare_place_pick_marker_places_a_marker_at_the_pick(e, 6),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x005d_be60, 0x0046_98a0])
+        .goes_by_address(&[0x005d_be60, 0x0046_98a0, 0x0057_5d70])
         .run()
         .assert_same();
 }
@@ -9297,7 +9316,7 @@ fn execute_script_dump_texture_palette() {
 #[test]
 fn execute_place_at_reference() {
     Diff::new(entry!(0x005c_4b30, quest_commands::place_at_reference(Ptr, Ptr, i32, i32, i32, f32) -> Ptr))
-       .goes_by_address(&[0x0046_98a0])
+       .goes_by_address(&[0x0046_98a0, 0x0056_8bd0, 0x0057_5d70])
        .goes_by_address(EXECUTE_CALLS)
 
        .control_words(ROUNDING_BY_THREAD)

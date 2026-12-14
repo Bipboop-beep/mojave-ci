@@ -7372,6 +7372,7 @@ fn coordination_resolve_sandbox_location() {
         0x009f_3af0,
         combat_coordination::resolve_sandbox_location(Ptr, Ptr, Ptr)
     ))
+    .goes_by_address(&[0x0056_9b80])
     .family(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
@@ -7628,6 +7629,7 @@ fn coordination_combat_group_find_search_door() {
         0x0098_c3d0,
         combat_coordination::combat_group_find_search_door(Ptr<CombatGroup>, Ptr, f32, u8) -> Ptr
     ))
+    .goes_by_address(&[0x0056_8e50])
     .family(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
@@ -7867,6 +7869,7 @@ fn coordination_move_to_sandbox_location() {
     Diff::new(
         entry!(0x009f_56b0, combat_coordination::move_to_sandbox_location(Ptr, Ptr, f32) -> bool),
     )
+    .goes_by_address(&[0x0057_5d70])
     .family(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
@@ -7964,6 +7967,7 @@ fn coordination_sand_box_actor_package_data_init_load_game() {
         0x009f_5ea0,
         combat_coordination::sand_box_actor_package_data_init_load_game(Ptr, Ptr)
     ))
+    .goes_by_address(&[0x0056_8150])
     .family(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
@@ -8152,6 +8156,7 @@ fn coordination_choose_scored_procedure() {
         0x009f_4700,
         combat_coordination::choose_scored_procedure(Ptr, Ptr, Ptr)
     ))
+    .goes_by_address(&[0x0056_8150, 0x0057_5d70])
     .family(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .translation_calls_plainly(&[0x009f_3e20])

@@ -8040,6 +8040,7 @@ fn scene_play_reference_sound() {
         0x0057_a410,
         scene_effects::play_reference_sound(Ptr, u32, u8)
     ))
+    .goes_by_address(&[0x004e_75d0])
     .goes_by_address(SCENE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -8104,7 +8105,7 @@ fn scene_visit_parent_cells() {
         13 => prepare_visit_parent_cells_offers_a_model_without_target_to_the_world(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x004b_5260, 0x00c8_12d0])
+    .goes_by_address(&[0x004b_5260, 0x00c8_12d0, 0x00c6_a350])
     .run()
     .assert_same();
 }
@@ -8112,6 +8113,7 @@ fn scene_visit_parent_cells() {
 #[test]
 fn scene_tes_object_refr_remove_addon_nodes() {
     Diff::new(entry!(0x0057_8300, scene_effects::tes_object_refr_remove_addon_nodes(u32) -> bool))
+        .goes_by_address(&[0x00c6_9ee0])
         .goes_by_address(SCENE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
@@ -8131,6 +8133,7 @@ fn scene_reference_location_name() {
         0x0057_8870,
         scene_effects::reference_location_name(Ptr, Ptr)
     ))
+    .goes_by_address(&[0x0057_5d70])
     .goes_by_address(SCENE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -8204,7 +8207,13 @@ fn scene_tes_object_refr_trans_change_callback() {
         }
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0053_f440, 0x00c6_bd00])
+    .goes_by_address(&[
+        0x0053_f440,
+        0x00c6_bd00,
+        0x0046_23f0,
+        0x0054_abd0,
+        0x0057_b0a0,
+    ])
     .run()
     .assert_same();
 }
@@ -8334,6 +8343,7 @@ fn scene_tes_object_refr_create_loaded_data() {
         0x0057_c180,
         scene_effects::tes_object_refr_create_loaded_data(Ptr)
     ))
+    .goes_by_address(&[0x0054_71e0])
     .goes_by_address(SCENE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -8416,6 +8426,7 @@ fn scene_paint_pixel() {
 #[test]
 fn scene_play_door_sound() {
     Diff::new(entry!(0x0057_9ac0, scene_effects::play_door_sound(Ptr, u8)))
+        .goes_by_address(&[0x004e_75d0])
         .goes_by_address(SCENE_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[
@@ -8521,6 +8532,7 @@ fn scene_tes_object_cell_perform_queued_child_attaches() {
         0x0054_ae30,
         scene_effects::tes_object_cell_perform_queued_child_attaches()
     ))
+    .goes_by_address(&[0x0055_93a0])
     .goes_by_address(SCENE_CALLS)
     .translation_calls_plainly(&[0x0054_a070])
     .inputs(&[Input::Of(&[0])])
@@ -8557,7 +8569,7 @@ fn scene_clear_reference_sounds() {
             1 => prepare_clear_reference_sounds_skips_entries_of_the_same_cell_or_without_target(e),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x0054_5960])
+        .goes_by_address(&[0x0054_5960, 0x0056_9ae0])
         .run()
         .assert_same();
 }
@@ -8575,6 +8587,7 @@ fn scene_append_swim_breadcrumb() {
             u32,
         ) -> bool
     ))
+    .goes_by_address(&[0x0090_5820])
     .goes_by_address(SCENE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -8737,7 +8750,7 @@ fn scene_copy_owned_references() {
         5 => prepare_copy_owned_references_stops_at_an_empty_list_entry(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x004c_3380, 0x004d_26d0])
+    .goes_by_address(&[0x004c_3380, 0x004d_26d0, 0x004b_c550])
     .run()
     .assert_same();
 }
@@ -8745,6 +8758,7 @@ fn scene_copy_owned_references() {
 #[test]
 fn scene_play_dialogue_line() {
     Diff::new(entry!(0x0057_8a80, scene_effects::play_dialogue_line(Ptr, Ptr, u32, u32, u8, u8, u8, u32, u8) -> Ptr))
+       .goes_by_address(&[0x004d_5ad0])
        .goes_by_address(SCENE_CALLS)
 
        .control_words(ROUNDING_BY_THREAD)
@@ -8768,6 +8782,7 @@ _=>unreachable!(),
 #[test]
 fn scene_owned_object_check() {
     Diff::new(entry!(0x0057_9690, scene_effects::owned_object_check(Ptr) -> bool))
+       .goes_by_address(&[0x0056_8e50])
        .goes_by_address(SCENE_CALLS)
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23])])
@@ -8828,6 +8843,7 @@ fn scene_clamped_reference_count() {
         0x0057_b240,
         scene_effects::clamped_reference_count(Ptr, u8)
     ))
+    .goes_by_address(&[0x0054_5710])
     .goes_by_address(SCENE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
     .max_calls(4096)
@@ -8889,6 +8905,7 @@ fn scene_tes_object_refr_remove_from_all_water() {
 #[test]
 fn scene_pick_cell_reference() {
     Diff::new(entry!(0x0054_afb0, scene_effects::pick_cell_reference(Ptr, Ptr, Ptr) -> Ptr))
+        .goes_by_address(&[0x0056_8e50])
         .goes_by_address(SCENE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
         .max_calls(4096)
@@ -8928,7 +8945,14 @@ fn scene_tes_object_cell_remove_reference() {
         7 => prepare_removal_clears_the_links_of_occlusion_planes(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0054_5360, 0x0054_5670, 0x0058_7e40])
+    .goes_by_address(&[
+        0x0054_5360,
+        0x0054_5670,
+        0x0058_7e40,
+        0x0054_54f0,
+        0x0056_a250,
+        0x0090_5330,
+    ])
     .run()
     .assert_same();
 }
@@ -9029,7 +9053,7 @@ fn scene_tes_object_cell_add_reference() {
         18 => prepare_add_reference_keeps_the_kind_lists(e, 2),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0054_55c0, 0x0058_7d10])
+    .goes_by_address(&[0x0054_55c0, 0x0058_7d10, 0x0056_a250])
     .run()
     .assert_same();
 }

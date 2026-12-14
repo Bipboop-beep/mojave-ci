@@ -4907,6 +4907,7 @@ fn effects_bstempeffectsimpledecal_clean_up_memory() {
         0x0068_b220,
         effect_updates::bstempeffectsimpledecal_clean_up_memory(Ptr<Decal>)
     ))
+    .goes_by_address(&[0x00aa_10f0])
     .goes_by_address(EFFECTS_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -4925,7 +4926,7 @@ fn effects_magic_item_unload() {
         0x0040_b800,
         effect_updates::magic_item_unload(Ptr, u8)
     ))
-    .goes_by_address(&[0x0060_af90])
+    .goes_by_address(&[0x0060_af90, 0x0044_5300, 0x0048_11e0])
     .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -5000,7 +5001,7 @@ fn effects_magic_item_finished_loading() {
         1 => prepare_default_models_and_animations(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0044_71c0, 0x0044_72a0, 0x0044_7330])
+    .goes_by_address(&[0x0044_71c0, 0x0044_72a0, 0x0044_7330, 0x0043_b410])
     .run()
     .assert_same();
 }
@@ -5051,6 +5052,7 @@ fn effects_magic_item_preload() {
         0x0044_71c0,
         0x0044_7330,
         0x0060_af90,
+        0x0048_11e0,
     ])
     .run()
     .assert_same();
@@ -5171,7 +5173,7 @@ fn effects_magic_model_hit_effect_init() {
         0x0081_c950,
         effect_updates::magic_model_hit_effect_init(Ptr<MagicModelHitEffect>) -> bool
     ))
-    .goes_by_address(&[0x0044_7080])
+    .goes_by_address(&[0x0044_7080, 0x0044_5300])
     .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
@@ -5370,7 +5372,7 @@ fn effects_magic_shader_hit_effect_init() {
         4 => prepare_init_restarts_the_players_particles_and_attaches_add_ons(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0044_7080, 0x0044_72a0])
+    .goes_by_address(&[0x0044_7080, 0x0044_72a0, 0x009b_7990])
     .run()
     .assert_same();
 }

@@ -4106,6 +4106,7 @@ fn resources_bgs_reconstruct_forms_in_all_files_map_add_form() {
         0x0084_3630,
         resource_management::bgs_reconstruct_forms_in_all_files_map_add_form(Ptr, u32, u32)
     ))
+    .goes_by_address(&[0x0044_0e30])
     .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .translation_calls_plainly(&[0x0084_1250])
@@ -4522,7 +4523,13 @@ fn resources_bgs_reconstruct_forms_in_file_map_add_form() {
         9 => prepare_file_map_add_form_places_each_kind(e, 9),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0054_41b0, 0x0054_4210, 0x0054_4280, 0x0054_42c0])
+    .goes_by_address(&[
+        0x0054_41b0,
+        0x0054_4210,
+        0x0054_4280,
+        0x0054_42c0,
+        0x0057_5d70,
+    ])
     .run()
     .assert_same();
 }
@@ -4533,6 +4540,7 @@ fn resources_finish_form_entry() {
         0x0084_3c90,
         resource_management::finish_form_entry(Ptr, u32)
     ))
+    .goes_by_address(&[0x0057_5d70])
     .family(&engine_typed::main_unit::MAIN)
     .goes_by_address(RESOURCES_CALLS)
     .control_words(ROUNDING_BY_THREAD)
@@ -4643,7 +4651,7 @@ fn resources_bgs_reconstruct_forms_in_file_map_reconstruct_forms() {
         2 => prepare_reconstruct_forms_stores_and_follows_group_offsets(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0046_7bd0, 0x0047_23a0])
+    .goes_by_address(&[0x0046_7bd0, 0x0047_23a0, 0x0047_2150, 0x0084_43f0])
     .run()
     .assert_same();
 }

@@ -6714,6 +6714,7 @@ fn state_restore_cell_flags() {
         0x0055_5a50,
         cell_state::restore_cell_flags(Ptr<TESObjectCELL>, Ptr)
     ))
+    .goes_by_address(&[0x0054_6b10])
     .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6776,6 +6777,7 @@ fn state_ray_test_children() {
         0x0055_3d00,
         cell_state::ray_test_children(Ptr<TESObjectCELL>, Ptr, u32, u32, f32, i8) -> bool
     ))
+    .goes_by_address(&[0x004b_2780])
     .goes_by_address(STATE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
@@ -7195,6 +7197,7 @@ fn state_compare_group_order() {
 #[test]
 fn state_update_terrain_references() {
     Diff::new(entry!(0x0055_74d0, cell_state::update_terrain_references(Ptr<TESObjectCELL>)))
+       .goes_by_address(&[0x0057_5d70])
        .goes_by_address(STATE_CALLS)
 
 
@@ -7216,6 +7219,7 @@ fn state_tes_object_cell_init_item() {
         0x0054_2d40,
         cell_state::tes_object_cell_init_item(Ptr<TESObjectCELL>)
     ))
+    .goes_by_address(&[0x0046_23f0, 0x0046_e8a0, 0x0085_8730])
     .goes_by_address(STATE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
@@ -7279,6 +7283,7 @@ fn state_clear_loaded_data() {
         0x0054_5030,
         cell_state::clear_loaded_data(Ptr<TESObjectCELL>)
     ))
+    .goes_by_address(&[0x0056_9990])
     .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -7419,7 +7424,7 @@ fn state_destroy_exterior_cell() {
         2 => prepare_destructor_without_a_world_space_does_not_release_the_cell(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0058_7760])
+    .goes_by_address(&[0x0058_7760, 0x0054_cd20])
     .run()
     .assert_same();
 }
@@ -7430,6 +7435,7 @@ fn state_tes_object_cell_save_references() {
         0x0054_2040,
         cell_state::tes_object_cell_save_references(Ptr<TESObjectCELL>, Ptr)
     ))
+    .goes_by_address(&[0x0099_38d0])
     .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -7549,7 +7555,7 @@ fn state_sort_loaded_references() {
         0x0054_4ce0,
         cell_state::sort_loaded_references(Ptr<TESObjectCELL>)
     ))
-    .goes_by_address(&[0x0058_7870])
+    .goes_by_address(&[0x0058_7870, 0x0056_9ac0, 0x0056_a250])
     .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -7568,6 +7574,7 @@ fn state_register_marker_room() {
         0x0054_5740,
         cell_state::register_marker_room(Ptr<TESObjectCELL>, Ptr) -> Ptr
     ))
+    .goes_by_address(&[0x0056_9920])
     .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
     .max_calls(4096)
@@ -7604,7 +7611,7 @@ fn state_tes_object_cell_attach_to_world() {
         2 => prepare_attach_to_world_builds_the_terrain_of_an_exterior_cell_with_a_world(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00c6_a640])
+    .goes_by_address(&[0x00c6_a640, 0x0054_b950, 0x0054_ba80])
     .run()
     .assert_same();
 }
@@ -7644,6 +7651,7 @@ fn state_tes_object_cell_detach() {
         0x0055_2bd0,
         cell_state::tes_object_cell_detach(Ptr<TESObjectCELL>, bool)
     ))
+    .goes_by_address(&[0x0044_5670, 0x0054_b950, 0x0054_ba80])
     .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -7756,7 +7764,14 @@ fn state_build_interior_world() {
         3 => prepare_world_creation_is_skipped_for_exterior_cells_and_cells_with_a_world(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x00c6_81c0, 0x00c6_9010, 0x00c6_a640])
+    .goes_by_address(&[
+        0x00c6_81c0,
+        0x00c6_9010,
+        0x00c6_a640,
+        0x0054_71e0,
+        0x00c6_8750,
+        0x00c9_0db0,
+    ])
     .run()
     .assert_same();
 }
@@ -7774,7 +7789,7 @@ fn state_build_exterior_world() {
             2 => prepare_exterior_world_keeps_an_existing_listener_singleton(e, 1),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x00c6_81c0, 0x00c6_a640])
+        .goes_by_address(&[0x00c6_81c0, 0x00c6_a640, 0x00c6_8750, 0x00c9_0db0])
         .run()
         .assert_same();
 }
@@ -7785,6 +7800,7 @@ fn state_tes_object_cell_load_3d() {
         0x0054_5cf0,
         cell_state::tes_object_cell_load_3d(Ptr<TESObjectCELL>) -> Ptr
     ))
+    .goes_by_address(&[0x0046_23f0])
     .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)

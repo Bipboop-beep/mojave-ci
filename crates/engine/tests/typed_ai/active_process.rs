@@ -11745,6 +11745,7 @@ fn actor_clear_combat_head_track_target() {
         0x0090_1200,
         active_process::clear_combat_head_track_target(Ptr)
     ))
+    .goes_by_address(&[0x0090_14d0])
     .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
@@ -11760,6 +11761,7 @@ fn actor_set_head_track_target() {
         0x0090_0ff0,
         active_process::set_head_track_target(Ptr, u32, u32)
     ))
+    .goes_by_address(&[0x0090_14d0])
     .goes_by_address(ACTOR_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -11778,6 +11780,7 @@ fn actor_process_escort() {
         0x008d_fa10,
         active_process::process_escort(Ptr<HighProcess>, Ptr)
     ))
+    .goes_by_address(&[0x008f_f0b0, 0x0090_5330])
     .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
@@ -11929,6 +11932,7 @@ fn actor_clear_acquire_list() {
         0x008d_a600,
         active_process::clear_acquire_list(Ptr<HighProcess>)
     ))
+    .goes_by_address(&[0x0090_5330])
     .goes_by_address(ACTOR_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -12149,6 +12153,7 @@ fn actor_process_surface_one_hour() {
         0x008e_eac0,
         active_process::process_surface_one_hour(Ptr<HighProcess>, Ptr)
     ))
+    .goes_by_address(&[0x0057_5d70, 0x0057_b0a0])
     .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
@@ -12265,6 +12270,7 @@ fn actor_react_to_combat_situation() {
 #[test]
 fn actor_compute_can_initiate_dialogue_with_npc() {
     Diff::new(entry!(0x0090_1800, active_process::compute_can_initiate_dialogue_with_npc(Ptr, u32, u32) -> bool))
+       .goes_by_address(&[0x0043_5e00])
        .goes_by_address(ACTOR_CALLS)
 
        .control_words(ROUNDING_BY_THREAD)
@@ -12290,6 +12296,7 @@ fn actor_check_for_closed_door() {
         0x008e_51b0,
         active_process::check_for_closed_door(Ptr<HighProcess>, Ptr)
     ))
+    .goes_by_address(&[0x0056_df20])
     .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -12373,7 +12380,7 @@ fn actor_evaluate_order_acquire_list() {
 9=>prepare_test_high_process_evaluate_order_acquire_list_forced_and_creature_actors(e, 2),
 _=>unreachable!(),
 })
-       .goes_by_address(&[0x0057_85e0])
+       .goes_by_address(&[0x0057_85e0, 0x0048_e8a0, 0x0090_5820])
        .run().assert_same();
 }
 
@@ -12421,6 +12428,7 @@ fn actor_initialize_loaded_process() {
         0x008f_dbd0,
         active_process::initialize_loaded_process(Ptr, u32)
     ))
+    .goes_by_address(&[0x0090_5330])
     .goes_by_address(ACTOR_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -12436,6 +12444,7 @@ fn actor_initialize_loaded_process() {
 #[test]
 fn actor_get_save_size() {
     Diff::new(entry!(0x008f_a630, active_process::get_save_size(Ptr, u32, u32) -> u16))
+        .goes_by_address(&[0x0092_6350])
         .goes_by_address(ACTOR_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
@@ -12455,6 +12464,7 @@ fn actor_create_weapon_acquire_list() {
         0x008e_ebf0,
         active_process::create_weapon_acquire_list(Ptr<HighProcess>, Ptr, u32) -> Ptr
     ))
+    .goes_by_address(&[0x004b_c550])
     .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
@@ -12474,6 +12484,7 @@ fn actor_wander_one_hour() {
         0x008f_36c0,
         active_process::wander_one_hour(Ptr<HighProcess>, Ptr, u32) -> bool
     ))
+    .goes_by_address(&[0x0057_5d70])
     .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
@@ -12507,7 +12518,13 @@ fn actor_process_flee() {
         5 => prepare_test_high_process_process_flee_arrival_goes_to_the_actor(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x009f_1440, 0x009f_1830, 0x009f_1210])
+    .goes_by_address(&[
+        0x009f_1440,
+        0x009f_1830,
+        0x009f_1210,
+        0x0057_5d70,
+        0x009f_1990,
+    ])
     .run()
     .assert_same();
 }
@@ -12544,6 +12561,7 @@ fn actor_process_sleep() {
         0x008e_26e0,
         active_process::process_sleep(Ptr<HighProcess>, Ptr)
     ))
+    .goes_by_address(&[0x0090_5330])
     .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])])
@@ -12574,6 +12592,7 @@ fn actor_process_acquire() {
         0x008e_bc60,
         active_process::process_acquire(Ptr<HighProcess>, Ptr)
     ))
+    .goes_by_address(&[0x0090_5330])
     .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
@@ -12618,6 +12637,7 @@ fn actor_process_sandman() {
         0x0090_4f50,
         active_process::process_sandman(Ptr<HighProcess>, Ptr)
     ))
+    .goes_by_address(&[0x0056_8650])
     .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
@@ -12687,6 +12707,7 @@ fn actor_process_flee_non_combat() {
         0x008d_dac0,
         active_process::process_flee_non_combat(Ptr<HighProcess>, Ptr)
     ))
+    .goes_by_address(&[0x009f_1310])
     .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
@@ -12740,6 +12761,7 @@ fn actor_process_create_follow() {
         0x008d_b4f0,
         active_process::process_create_follow(Ptr<HighProcess>, Ptr)
     ))
+    .goes_by_address(&[0x009f_0a20])
     .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
@@ -12785,6 +12807,7 @@ fn actor_call_for_help() {
         0x008e_cbb0,
         active_process::call_for_help(Ptr<HighProcess>, Ptr, Ptr, Ptr)
     ))
+    .goes_by_address(&[0x0057_5d10])
     .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
@@ -12804,6 +12827,7 @@ fn actor_should_wait_for_escort_target() {
         0x008d_f1e0,
         active_process::should_wait_for_escort_target(Ptr<HighProcess>, Ptr, Ptr, Ptr, Ptr) -> bool
     ))
+    .goes_by_address(&[0x006e_9bd0, 0x0080_0190])
     .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
@@ -12856,6 +12880,7 @@ fn actor_update_followers() {
         0x0090_0830,
         active_process::update_followers(Ptr, u32, f32)
     ))
+    .goes_by_address(&[0x0090_5820])
     .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -13012,6 +13037,7 @@ fn actor_evaluate_combat_detection_lists() {
         0x0090_31b0,
         active_process::evaluate_combat_detection_lists(Ptr<HighProcess>, Ptr)
     ))
+    .goes_by_address(&[0x009f_1310])
     .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
@@ -13039,6 +13065,7 @@ fn actor_process_guard_wait_to_attack() {
         0x0090_2c80,
         active_process::process_guard_wait_to_attack(Ptr, u32, u32)
     ))
+    .goes_by_address(&[0x0090_3160])
     .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
@@ -13066,6 +13093,7 @@ fn actor_process_use_idle_marker() {
         0x0090_1c70,
         active_process::process_use_idle_marker(Ptr, u32, u32)
     ))
+    .goes_by_address(&[0x004b_15e0])
     .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])])
@@ -13096,6 +13124,7 @@ fn actor_recover_stolen_items() {
         0x008f_21f0,
         active_process::recover_stolen_items(Ptr<HighProcess>, Ptr)
     ))
+    .goes_by_address(&[0x004c_b5f0, 0x008f_f0b0, 0x0090_5330])
     .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
@@ -13149,7 +13178,15 @@ fn actor_process_observe_combat() {
         14 => prepare_test_high_process_process_observe_combat_hide_variants(e, 5),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x009f_7d70, 0x009f_8020])
+    .goes_by_address(&[
+        0x009f_7d70,
+        0x009f_8020,
+        0x009f_1310,
+        0x009f_7f20,
+        0x009f_8300,
+        0x009f_8570,
+        0x009f_8660,
+    ])
     .run()
     .assert_same();
 }
@@ -13194,6 +13231,7 @@ fn actor_load_game() {
         0x008f_b330,
         active_process::load_game(Ptr, u32, u32, Ptr)
     ))
+    .goes_by_address(&[0x0085_7aa0])
     .goes_by_address(ACTOR_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -13242,6 +13280,7 @@ fn actor_save_game() {
         0x008f_aa50,
         active_process::save_game(Ptr, u32, u32)
     ))
+    .goes_by_address(&[0x0092_6350])
     .goes_by_address(ACTOR_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -13256,6 +13295,7 @@ fn actor_process_alarm() {
         0x008e_cf20,
         active_process::process_alarm(Ptr<HighProcess>, Ptr)
     ))
+    .goes_by_address(&[0x008d_b4c0])
     .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
@@ -13280,6 +13320,7 @@ fn actor_process_dialogue() {
         0x008e_c460,
         active_process::process_dialogue(Ptr<HighProcess>, Ptr)
     ))
+    .goes_by_address(&[0x004b_15e0])
     .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
@@ -13307,6 +13348,7 @@ fn actor_process_buy_object() {
         0x008e_59c0,
         active_process::process_buy_object(Ptr<HighProcess>, Ptr)
     ))
+    .goes_by_address(&[0x0048_e8a0, 0x0056_8e50])
     .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
@@ -13354,6 +13396,7 @@ fn actor_process_activate_one_hour() {
         0x008f_3940,
         active_process::process_activate_one_hour(Ptr<HighProcess>, Ptr, u32) -> bool
     ))
+    .goes_by_address(&[0x0056_8e50, 0x0057_5d70])
     .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
@@ -13377,6 +13420,7 @@ fn actor_evaluate_detection_pair() {
         0x008f_f350,
         active_process::evaluate_detection_pair(Ptr, u32, u32, u32, u32, u32, f32, f32)
     ))
+    .goes_by_address(&[0x0099_2530])
     .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
@@ -13395,6 +13439,7 @@ fn actor_evaluate_detection_pair() {
 #[test]
 fn actor_process_use_item_at() {
     Diff::new(entry!(0x008f_9320, active_process::process_use_item_at(Ptr, Ptr) -> bool))
+        .goes_by_address(&[0x004b_f220])
         .goes_by_address(ACTOR_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -13433,6 +13478,7 @@ fn actor_update_process() {
         0x008f_4020,
         active_process::update_process(Ptr, Ptr, f32)
     ))
+    .goes_by_address(&[0x0090_1550])
     .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
@@ -13456,6 +13502,7 @@ fn actor_process_activate() {
         0x008e_9640,
         active_process::process_activate(Ptr<HighProcess>, Ptr, u8) -> bool
     ))
+    .goes_by_address(&[0x0056_8e50, 0x0057_5d70])
     .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
@@ -13495,6 +13542,7 @@ fn actor_process_wander() {
         0x008e_d420,
         active_process::process_wander(Ptr<HighProcess>, Ptr, Ptr, f32)
     ))
+    .goes_by_address(&[0x0057_5d70])
     .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11])])
@@ -13521,7 +13569,7 @@ fn actor_process_wander() {
 #[test]
 fn actor_process_use_weapon() {
     Diff::new(entry!(0x008f_7730, active_process::process_use_weapon(Ptr, Ptr) -> bool))
-        .goes_by_address(&[0x0097_fd80])
+        .goes_by_address(&[0x0097_fd80, 0x004b_f220])
         .goes_by_address(ACTOR_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
@@ -13566,6 +13614,7 @@ fn actor_update() {
         0x008e_eec0,
         active_process::update(Ptr<HighProcess>, Ptr)
     ))
+    .goes_by_address(&[0x0090_1550])
     .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[

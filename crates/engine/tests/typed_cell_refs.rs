@@ -14414,7 +14414,13 @@ fn xs_load_game() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xs_case()
-    .goes_by_address(&[0x0042_5ff0, 0x0083_f680, 0x0040_37f0, 0x0056_9580])
+    .goes_by_address(&[
+        0x0042_5ff0,
+        0x0083_f680,
+        0x0040_37f0,
+        0x0056_9580,
+        0x0090_5330,
+    ])
     .goes_by_address(&[0x0047_1c20, 0x0085_79e0, 0x0085_a240])
     // What the cell's `AddReference` and `RemoveReference` reach in the other families.
     .goes_by_address(XS_CELL_MOVE_CALLS)
@@ -14938,7 +14944,13 @@ fn xs_load_game_persistent_cell() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xs_case()
-    .goes_by_address(&[0x0042_5ff0, 0x0083_f680, 0x0040_37f0, 0x0056_9580])
+    .goes_by_address(&[
+        0x0042_5ff0,
+        0x0083_f680,
+        0x0040_37f0,
+        0x0056_9580,
+        0x0090_5330,
+    ])
     .goes_by_address(&[0x0047_1c20, 0x0085_79e0, 0x0085_a240])
     // What the cell's `AddReference` and `RemoveReference` reach in the other families.
     .goes_by_address(XS_CELL_MOVE_CALLS)

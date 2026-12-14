@@ -6059,6 +6059,7 @@ fn loader_queued_model_finish() {
 #[test]
 fn loader_model_loader_queue_texture() {
     Diff::new(entry!(0x0044_36c0, model_requests::model_loader_queue_texture(Ptr<ModelLoader>, u32, i32, Ptr) -> bool))
+       .goes_by_address(&[0x0043_c130])
        .goes_by_address(LOADER_CALLS)
 
        .inputs(&[Input::Of(&[0,1,2,3,4,5])])
@@ -6244,6 +6245,7 @@ fn loader_queue_models() {
         0x0044_63b0,
         model_requests::queue_models(Ptr, Ptr, Ptr, u32, Ptr, u32)
     ))
+    .goes_by_address(&[0x0044_4040, 0x0044_42c0])
     .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6450,6 +6452,7 @@ fn loader_queued_tree_queue_models() {
         0x0044_0ed0,
         model_requests::queued_tree_queue_models(Ptr<QueuedReference>)
     ))
+    .goes_by_address(&[0x0044_4540])
     .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -6538,6 +6541,7 @@ fn loader_queued_helmet_check_finished() {
         0x0043_f2f0,
         model_requests::queued_helmet_check_finished(Ptr<QueuedHelmet>)
     ))
+    .goes_by_address(&[0x004a_e790])
     .goes_by_address(LOADER_CALLS)
     .translation_calls_plainly(&[0x0043_b230, 0x0043_b480, 0x0043_b4a0, 0x0043_f8d0])
     .control_words(ROUNDING_BY_THREAD)
@@ -6574,6 +6578,7 @@ fn loader_queued_model_queue_me_ov2() {
         0x0043_cb50,
         model_requests::queued_model_queue_me_ov2(Ptr<QueuedModel>, u32)
     ))
+    .goes_by_address(&[0x0059_30e0])
     .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -6645,7 +6650,7 @@ fn loader_queued_reference_queue_models() {
         3 => prepare_queue_models_does_nothing_without_a_model_name(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0047_5400])
+    .goes_by_address(&[0x0047_5400, 0x0044_4dc0, 0x0047_7640])
     .run()
     .assert_same();
 }
@@ -6675,6 +6680,7 @@ fn loader_take_over_task() {
         0x0044_3540,
         model_requests::take_over_task(Ptr<ModelLoader>, u32, i32, Ptr) -> bool
     ))
+    .goes_by_address(&[0x0043_c130])
     .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
@@ -6718,6 +6724,7 @@ fn loader_model_loader_queue_animations() {
         0x0044_5a10,
         model_requests::model_loader_queue_animations(Ptr, Ptr, u32, Ptr, Ptr, u8, u8)
     ))
+    .goes_by_address(&[0x0044_7850])
     .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
@@ -6816,6 +6823,7 @@ fn loader_queued_reference_queue_me() {
         0x0043_fed0,
         model_requests::queued_reference_queue_me(Ptr<QueuedReference>)
     ))
+    .goes_by_address(&[0x0059_30e0])
     .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -6836,7 +6844,7 @@ fn loader_queued_magic_item_queue_me() {
         0x0043_dc70,
         model_requests::queued_magic_item_queue_me(Ptr<QueuedMagicItem>)
     ))
-    .goes_by_address(&[0x0060_af90])
+    .goes_by_address(&[0x0060_af90, 0x0044_3d30])
     .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
     .max_calls(4096)

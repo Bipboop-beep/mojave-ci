@@ -5117,6 +5117,7 @@ fn terrain_find_file_offsets() {
         0x0058_8a90,
         world_terrain::find_file_offsets(Ptr<TESWorldSpace>, Ptr) -> Ptr
     ))
+    .goes_by_address(&[0x0047_3c70])
     .goes_by_address(TERRAIN_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -5793,6 +5794,7 @@ fn terrain_remove_from_persistent_ref_data() {
         0x0058_7e40,
         world_terrain::remove_from_persistent_ref_data(Ptr<TESWorldSpace>, Ptr)
     ))
+    .goes_by_address(&[0x0090_5330])
     .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
@@ -6023,6 +6025,7 @@ fn terrain_create_offset_data() {
         0x0058_8b00,
         world_terrain::create_offset_data(Ptr<TESWorldSpace>, Ptr) -> Ptr<OffsetData>
     ))
+    .goes_by_address(&[0x0047_3c70])
     .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
@@ -6063,6 +6066,7 @@ fn terrain_vertex_position_and_normal() {
             Ptr,
         ) -> bool
     ))
+    .goes_by_address(&[0x004b_1520])
     .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
@@ -6230,6 +6234,7 @@ fn terrain_vertex_colour_at_position() {
         0x0053_f570,
         world_terrain::vertex_colour_at_position(Ptr<TESObjectLAND>, Ptr, Ptr) -> bool
     ))
+    .goes_by_address(&[0x004b_1520])
     .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
@@ -6385,7 +6390,7 @@ fn terrain_save_world_chunks() {
         3 => prepare_save_swaps_the_blocks_around_the_write_when_saving_big_endian(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0058_f080])
+    .goes_by_address(&[0x0058_f080, 0x005a_6b10])
     .run()
     .assert_same();
 }
@@ -6445,6 +6450,7 @@ fn terrain_get_coord_data() {
         0x0053_b550,
         world_terrain::get_coord_data(Ptr<TESObjectLAND>, Ptr<CoordData>, Ptr, bool) -> bool
     ))
+    .goes_by_address(&[0x004e_8880])
     .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])

@@ -4530,6 +4530,7 @@ fn decision_notify_active_procedure() {
         0x0097_f8c0,
         combat_decisions::notify_active_procedure(Ptr<CombatController>)
     ))
+    .goes_by_address(&[0x0099_a8d0])
     .goes_by_address(DECISION_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4544,6 +4545,7 @@ fn decision_notify_combat_state() {
         0x0097_f720,
         combat_decisions::notify_combat_state(Ptr<CombatController>, u32)
     ))
+    .goes_by_address(&[0x0099_a5e0])
     .goes_by_address(DECISION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -4562,6 +4564,7 @@ fn decision_reset_attack_deltas() {
         0x0097_f6d0,
         combat_decisions::reset_attack_deltas(Ptr<CombatController>, u32)
     ))
+    .goes_by_address(&[0x0099_a720])
     .goes_by_address(DECISION_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4590,6 +4593,7 @@ fn decision_send_combat_event() {
         0x0097_f820,
         combat_decisions::send_combat_event(Ptr<CombatController>, u32, u32, u32, u8)
     ))
+    .goes_by_address(&[0x0099_a7d0])
     .goes_by_address(DECISION_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4674,6 +4678,7 @@ fn decision_load_combat_procedure() {
 #[test]
 fn decision_combat_manager_add_group_member() {
     Diff::new(entry!(0x0099_22b0, combat_decisions::combat_manager_add_group_member(Ptr, Ptr, Ptr) -> u32))
+       .goes_by_address(&[0x0098_6bd0])
        .goes_by_address(DECISION_CALLS)
 
 
@@ -4810,6 +4815,7 @@ fn decision_combat_controller_add_background_procedure() {
 #[test]
 fn decision_combat_manager_add_combatant() {
     Diff::new(entry!(0x0099_2110, combat_decisions::combat_manager_add_combatant(Ptr, Ptr, Ptr, u32, u32) -> u32))
+       .goes_by_address(&[0x0098_6410])
        .goes_by_address(DECISION_CALLS)
 
        .inputs(&[Input::Of(&[0,1,2,3])])
@@ -4829,6 +4835,7 @@ fn decision_modifier_list_load_game() {
         0x0093_79c0,
         combat_decisions::modifier_list_load_game(Ptr<ModifierList>)
     ))
+    .goes_by_address(&[0x0093_75b0])
     .goes_by_address(DECISION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
@@ -4923,6 +4930,7 @@ fn decision_combat_controller_stop_combat() {
 #[test]
 fn decision_combat_manager_get_combatant_count() {
     Diff::new(entry!(0x0099_31c0, combat_decisions::combat_manager_get_combatant_count(Ptr, Ptr, Ptr) -> u32))
+       .goes_by_address(&[0x0043_5e00])
        .goes_by_address(DECISION_CALLS)
 
        .control_words(ROUNDING_BY_THREAD)
@@ -4942,6 +4950,7 @@ fn decision_store_modifier_slot() {
         0x0093_7280,
         combat_decisions::store_modifier_slot(Ptr<ModifierList>, i8, u32)
     ))
+    .goes_by_address(&[0x0093_8060])
     .goes_by_address(DECISION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -4991,6 +5000,7 @@ fn decision_sum_member_positions() {
         0x0099_cb70,
         combat_decisions::sum_member_positions(Ptr<CombatState>, u32)
     ))
+    .goes_by_address(&[0x0097_ede0, 0x0098_9140])
     .goes_by_address(DECISION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
@@ -5138,7 +5148,7 @@ fn decision_combat_manager_save_game() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_save_game_writes_groups_keys_and_timers_in_order(e))
-    .goes_by_address(&[0x0098_de90])
+    .goes_by_address(&[0x0098_de90, 0x0099_3a80, 0x009a_5eb0, 0x009a_5f90])
     .run()
     .assert_same();
 }
@@ -5148,6 +5158,7 @@ fn decision_check_explosion() {
     Diff::new(
         entry!(0x0099_2720, combat_decisions::check_explosion(Ptr, Ptr, Ptr, Ptr, f32) -> bool),
     )
+    .goes_by_address(&[0x0047_7900])
     .goes_by_address(DECISION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
@@ -5234,6 +5245,7 @@ fn decision_save_combat_controller() {
         0x0098_19f0,
         combat_decisions::save_combat_controller(Ptr<CombatController>, Ptr)
     ))
+    .goes_by_address(&[0x0099_48f0, 0x009a_5eb0])
     .goes_by_address(DECISION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5252,6 +5264,7 @@ fn decision_set_combat_target() {
         0x0098_0830,
         combat_decisions::set_combat_target(Ptr<CombatController>, Ptr)
     ))
+    .goes_by_address(&[0x0098_9040, 0x009a_3fe0])
     .goes_by_address(DECISION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -5272,6 +5285,7 @@ fn decision_load_combat_controller() {
         0x0098_1d00,
         combat_decisions::load_combat_controller(Ptr<CombatController>, Ptr)
     ))
+    .goes_by_address(&[0x0099_1d60, 0x0099_49a0, 0x009a_5f20])
     .goes_by_address(DECISION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5290,6 +5304,7 @@ fn decision_combat_controller_init_load_game() {
         0x0098_2080,
         combat_decisions::combat_controller_init_load_game(Ptr<CombatController>, Ptr)
     ))
+    .goes_by_address(&[0x0098_6410, 0x0099_1e80, 0x009a_2a30, 0x009a_3fe0])
     .goes_by_address(DECISION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5382,6 +5397,14 @@ fn decision_save_dialogue_legacy() {
 #[test]
 fn decision_search_combat_state() {
     Diff::new(entry!(0x0099_2d90, combat_decisions::search_combat_state(Ptr) -> bool))
+        .goes_by_address(&[
+            0x0043_5e00,
+            0x008d_7f80,
+            0x0091_0b10,
+            0x0097_fa50,
+            0x0098_9880,
+            0x0098_cb30,
+        ])
         .goes_by_address(DECISION_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
@@ -5461,6 +5484,7 @@ fn decision_save_combat_state() {
         0x009a_17a0,
         combat_decisions::save_combat_state(Ptr<CombatState>, u32)
     ))
+    .goes_by_address(&[0x009a_5eb0, 0x009a_5f90])
     .goes_by_address(DECISION_CALLS)
     .translation_calls_plainly(&[0x009a_2bf0])
     .control_words(ROUNDING_BY_THREAD)
@@ -5477,6 +5501,7 @@ fn decision_load_combat_state() {
         0x009a_2040,
         combat_decisions::load_combat_state(Ptr<CombatState>, u32)
     ))
+    .goes_by_address(&[0x009a_5f20, 0x009a_5ff0])
     .goes_by_address(DECISION_CALLS)
     .translation_calls_plainly(&[0x009a_2ea0, 0x009a_3050, 0x009a_3480, 0x009a_3610])
     .inputs(&[Input::Of(&[0, 1])])
@@ -5513,7 +5538,7 @@ fn decision_combat_controller_update_package_data() {
         9 => prepare_update_package_data_other_types_use_the_radius(e, 1),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x009a_0910])
+    .goes_by_address(&[0x009a_0910, 0x0043_a3c0])
     .run()
     .assert_same();
 }
@@ -5544,6 +5569,7 @@ fn decision_update_combat_controller() {
         0x0097_da50,
         combat_decisions::update_combat_controller(Ptr<CombatController>)
     ))
+    .goes_by_address(&[0x008d_7f80, 0x0097_f270, 0x0099_4050, 0x0099_5830])
     .goes_by_address(DECISION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
