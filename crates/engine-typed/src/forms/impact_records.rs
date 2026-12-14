@@ -2430,7 +2430,7 @@ fn swap_in_replacement_model(
     let flag_c = e.call(0x0046_23f0, &args![swap_flags, 0u32]).u8();
     e.vcall(reference.addr(), 0x1cc, &args![0u32, 1u32]);
     if flag_b != 0 {
-        e.call(0x0057_b240, &args![reference, 1u32]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_b240, crate::cell_refs::scene_effects::clamped_reference_count(e, crate::word_as(reference), crate::word_as(1u32)); registers reference, 1u32);
     }
     e.call(0x0046_23f0, &args![swap_flags, flag_c as u32]);
     let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));

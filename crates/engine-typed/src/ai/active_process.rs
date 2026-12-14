@@ -905,7 +905,6 @@ const REFERENCE_GET_WORLD_SPACE: u32 = 0x0057_5d70;
 const REFERENCE_HAS_EXTRA_FLAG: u32 = 0x0056_8e50;
 const REFERENCE_HAS_FREE_MARKER: u32 = 0x0056_8260;
 const REFERENCE_HOLDS_OBJECT: u32 = 0x0057_5450;
-const REFERENCE_IS_AN_OWNER: u32 = 0x0057_85e0;
 const REFERENCE_LINKED_DOOR_EXTRA: u32 = 0x0056_8e50;
 const REFERENCE_NAME: u32 = 0x0055_d520;
 const REFERENCE_NAME_WORD: u32 = 0x0055_d520;
@@ -1348,7 +1347,7 @@ fn acquire_evaluate_entry(
         crate::cell_refs::refr_ownership::owner(e, crate::word_as(reference))
     );
     let unowned_or_mine = owner == 0
-        || e.call(REFERENCE_IS_AN_OWNER, &args![reference, actor, 1u32])
+        || engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_85e0, crate::cell_refs::scene_effects::tes_object_refr_is_an_owner(e, crate::word_as(reference), crate::word_as(actor), crate::word_as(1u32)); registers reference, actor, 1u32)
             .bool();
     if unowned_or_mine && !e.vcall(reference, ACTOR_SLOT_IS_ACTOR, &args![]).bool() {
         let distance = acquire_distance_word(e, actor, reference);
@@ -25123,7 +25122,7 @@ pub fn guard_find_intruder(e: &mut Engine, this: Ptr, actor: u32, state: u32, in
                 0x0056_7790,
                 crate::cell_refs::refr_ownership::owner(e, crate::word_as(guard))
             ) != 0
-                && e.call(0x0057_85e0, &args![guard, candidate, 1u32]).bool()
+                && engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_85e0, crate::cell_refs::scene_effects::tes_object_refr_is_an_owner(e, crate::word_as(guard), crate::word_as(candidate), crate::word_as(1u32)); registers guard, candidate, 1u32).bool()
             {
                 continue;
             }

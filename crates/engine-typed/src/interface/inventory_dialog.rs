@@ -286,7 +286,6 @@ const HOT_KEY_WHEEL: u32 = 0xe8;
 const HUNDRED_DOUBLE: u32 = 0x0101_7a40;
 const ICON_FOLDER: u32 = 0x0106_eb24;
 const IMAGE_SIZE: u32 = 0x0107_2e3c;
-const IMAGE_SPACE_FORM_STOP: u32 = 0x0052_9c90;
 const IMAGE_SPACE_GET_GET_HIT: u32 = 0x005d_2860;
 const IMAGE_X: u32 = 0x0105_0280;
 const NEXT_DIALOG_INFO: u32 = 0x0061_af30;
@@ -5809,7 +5808,7 @@ pub fn dialog_menu_create(e: &mut Engine, speaker: u32, passed: u32, target: u32
     let menu = open_menu(e);
     e.mem.set_u32(menu + 0x80, speaker);
     let get_hit = e.call(IMAGE_SPACE_GET_GET_HIT, &args![]).u32();
-    e.call(IMAGE_SPACE_FORM_STOP, &args![get_hit]);
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0052_9c90, crate::cell_refs::scene_effects::form_stop(e, crate::word_as(get_hit)); registers get_hit);
     for slot in [0x1acu32, 0x1b0] {
         if e.vcall(speaker, slot, &args![0u32]).u32() != 0 {
             let object = e.vcall(speaker, slot, &args![0u32]).u32();

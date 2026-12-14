@@ -251,7 +251,6 @@ const BORDER_ODD_RED: u32 = 0x011c_9f20;
 const BORDER_OWNER_SLOT: u32 = 0xe8;
 const BORDER_SHADER_WORD: u32 = 0x21;
 const BORDER_VERTICES: u32 = 0x80;
-const CELL_ADD_REFERENCE: u32 = 0x0054_8230;
 const CHUNK_CANOPY_TEXTURE: u32 = u32::from_le_bytes(*b"NNAM");
 const CHUNK_CLIMATE: u32 = u32::from_le_bytes(*b"CNAM");
 const CHUNK_DATA: u32 = u32::from_le_bytes(*b"DATA");
@@ -5781,7 +5780,7 @@ pub fn assign_persistent_refs_to_cell(e: &mut Engine, this: Ptr<TESWorldSpace>, 
     let (_, mut node) = map_get(e, map, key);
     while node != 0 && !list_is_empty(e, node) {
         let reference = list_item(e, node);
-        e.call(CELL_ADD_REFERENCE, &args![cell, reference, 0u32]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_8230, crate::cell_refs::scene_effects::tes_object_cell_add_reference(e, crate::word_as(cell), crate::word_as(reference), crate::word_as(0u32)); registers cell, reference, 0u32);
         node = list_next(e, node);
     }
     let mut node = this.at(TESWorldSpace::MobilePersistentRefList).addr();
@@ -5803,7 +5802,7 @@ pub fn assign_persistent_refs_to_cell(e: &mut Engine, this: Ptr<TESWorldSpace>, 
                     crate::word_as(position)
                 )
             ) {
-                e.call(CELL_ADD_REFERENCE, &args![cell, reference, 0u32]);
+                engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_8230, crate::cell_refs::scene_effects::tes_object_cell_add_reference(e, crate::word_as(cell), crate::word_as(reference), crate::word_as(0u32)); registers cell, reference, 0u32);
             }
         }
         node = list_next(e, node);

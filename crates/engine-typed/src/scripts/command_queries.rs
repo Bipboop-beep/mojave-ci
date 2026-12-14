@@ -133,7 +133,6 @@ const INTERFACE_FLOAT_SETTING: u32 = 0x011e_090c;
 const PERSISTENT_REFERENCE_MAP: u32 = 0x011c_54c0;
 const HUNDRED: u32 = 0x0101_7a40;
 const ICON_VAULT_BOY: u32 = 0x0102_08e0;
-const IMAGE_SPACE_MODIFIER_INSTANCE_STOP: u32 = 0x0052_93f0;
 const KEYWORD_COORD: u32 = 0x0103_d0a4;
 const KEYWORD_EXPRESSION: u32 = 0x0103_d0d4;
 const KEYWORD_MODIFIER: u32 = 0x0103_d0ac;
@@ -3970,7 +3969,7 @@ pub fn create_marker(e: &mut Engine, a: ScriptArgs) -> bool {
 pub fn script_set_global_radial_blur(e: &mut Engine, a: ScriptArgs) -> bool {
     let instance = e.global::<u32>(RADIAL_BLUR_INSTANCE);
     if instance != 0 {
-        e.call(IMAGE_SPACE_MODIFIER_INSTANCE_STOP, &args![instance]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0052_93f0, crate::cell_refs::scene_effects::image_space_modifier_instance_stop(e, crate::word_as(instance)); registers instance);
         e.set_global(RADIAL_BLUR_INSTANCE, 0u32);
     }
     let Some([strength, ramp_up, start, ramp_down, down_start]) = a.parse_into(e, [0; 5]) else {

@@ -197,7 +197,6 @@ pub mod info {
 }
 const ACTOR_HEALTH: u32 = 0x0056_8ad0;
 const ADDON_SCALE: u32 = 0x0101_3ea4;
-const ADD_MASTER_PARTICLE_ADDON_NODES: u32 = 0x0057_8060;
 const ADD_ON_OBJECTS: u32 = 0x50;
 const ADD_WEIGHTED_RESULT: u32 = 0x009b_7990;
 const ALCHEMY_HAS_FLAG: u32 = 0x0040_29d0;
@@ -2917,7 +2916,7 @@ pub fn bs_temp_effect_particle_init(
         let object = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x18));
         let node = e.vcall(object, 0xc, &[]).u32();
         if node != 0 {
-            e.call(ADD_MASTER_PARTICLE_ADDON_NODES, &args![node]);
+            engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_8060, crate::cell_refs::scene_effects::tes_object_refr_add_master_particle_addon_nodes(e, crate::word_as(node)); registers node);
         }
         let object = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x18));
         engine_core::typed_call!(crate::animation::FAMILY, 0x0044_0460, crate::animation::bone::set_translate(e, crate::word_as(object), crate::word_as(position)));

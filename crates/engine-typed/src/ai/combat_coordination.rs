@@ -740,7 +740,6 @@ const REFERENCE_GET_FIRST_FREE_MARKER_INDEX: u32 = 0x0056_82c0;
 const REFERENCE_GET_MODEL_BOUND_SIZE: u32 = 0x0057_1600;
 const REFERENCE_GET_WORLD_SPACE: u32 = 0x0057_5d70;
 const REFERENCE_HAS_FREE_MARKER: u32 = 0x0056_8260;
-const REFERENCE_IS_AN_OWNER: u32 = 0x0057_85e0;
 const REFERENCE_VALUE: u32 = 0x0056_9b80;
 const REF_FLEE_TO: u32 = 0xa4;
 const RESTORE_AMOUNT: u32 = 0x0101_62c0;
@@ -2195,7 +2194,7 @@ fn may_use(e: &mut Engine, reference: u32, actor: u32) -> bool {
         0x0056_7790,
         crate::cell_refs::refr_ownership::owner(e, crate::word_as(reference))
     ) == 0
-        || e.call(REFERENCE_IS_AN_OWNER, &args![reference, actor, 1u32])
+        || engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_85e0, crate::cell_refs::scene_effects::tes_object_refr_is_an_owner(e, crate::word_as(reference), crate::word_as(actor), crate::word_as(1u32)); registers reference, actor, 1u32)
             .bool()
 }
 

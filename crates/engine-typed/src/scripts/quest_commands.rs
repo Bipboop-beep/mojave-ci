@@ -255,7 +255,6 @@ const EFFECT_MODEL_STRING_OFFSET: u32 = 0x18;
 const RESET_DIALOGUE_ELEMENT: u32 = 0x0061_f280;
 const EMPTY_STRING: u32 = 0x0101_1584;
 const EQUIPPED_TEXT_GLOBAL: u32 = 0x011d_2a0c;
-const EXTRA_DATA_0X5E_UPDATE: u32 = 0x0043_70f0;
 const EXTRA_TYPE_SECURITRON_FACE: u32 = 0x8f;
 
 const FACE_FRAME_SIZE: u32 = 0x410;
@@ -2952,7 +2951,7 @@ pub fn update_extra_data(e: &mut Engine, a: ScriptArgs) -> bool {
         0x0041_81e0,
         crate::extra_data::access::save_form(e, crate::word_as(reference))
     );
-    e.call(EXTRA_DATA_0X5E_UPDATE, &args![extra, base_form]);
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_70f0, crate::cell_refs::scene_effects::merge_faction_changes(e, crate::word_as(extra), crate::word_as(base_form)); registers extra, base_form);
     true
 }
 

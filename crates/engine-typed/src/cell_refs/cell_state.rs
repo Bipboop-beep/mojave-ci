@@ -150,7 +150,6 @@ const BROAD_PHASE_CONSTRUCT: u32 = 0x0062_d5c0;
 const BROAD_PHASE_SIZE: u32 = 0x0102_efc0;
 const BUFFER_FLAGS_GET: u32 = 0x0042_8110;
 const BUFFER_FLAGS_GET_OTHER: u32 = 0x0042_ce30;
-const CELL_ADD_REFERENCE: u32 = 0x0054_8230;
 const CELL_EXTERIOR_DATA: u32 = 0x0054_45d0;
 const CELL_FULL_NAME_VTABLE: u32 = 0x0102_e9a0;
 const CELL_GET_WATER_HEIGHT: u32 = 0x0054_71e0;
@@ -2769,7 +2768,7 @@ pub fn tes_object_cell_create_duplicate_form(
             if !new_reference.is_null() {
                 let persists = persistent_flag(e, new_cell);
                 engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_5480, crate::cell_refs::refr_animation::set_ref_persists(e, crate::word_as(new_reference), crate::word_as(persists as u32)); words new_reference, persists as u32);
-                e.call(CELL_ADD_REFERENCE, &args![new_cell, new_reference, 0u32]);
+                engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_8230, crate::cell_refs::scene_effects::tes_object_cell_add_reference(e, crate::word_as(new_cell), crate::word_as(new_reference), crate::word_as(0u32)); registers new_cell, new_reference, 0u32);
                 e.vcall(new_reference.addr(), 0xc8, &args![1u32]);
             }
             node = list_next(e, node);

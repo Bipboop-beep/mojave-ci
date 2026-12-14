@@ -409,11 +409,8 @@ const BUMP_MAP_NAME: u32 = 0x0101_98a0;
 const CAMERA_PATH_MANAGER: u32 = 0x011c_a700;
 const CAMERA_PATH_MANAGER_CONSTRUCT: u32 = 0x0058_b770;
 const CELL_ADD_ERROR_FORMAT: u32 = 0x0101_8a98;
-const CELL_ADD_REFERENCE: u32 = 0x0054_8230;
 const CELL_ARRAY_SET_GROW_BY: u32 = 0x0055_9490;
-const CELL_REMOVE_REFERENCE: u32 = 0x0054_ca90;
 const CELL_SET_BYTE_26: u32 = 0x0045_12a0;
-const CELL_STEP_54B260: u32 = 0x0054_b260;
 const CELL_TYPE_WORD: u32 = 0x0118_72b4;
 const CELL_UNLOAD_STEP_2: u32 = 0x0054_b750;
 const CHARACTER_CONSTRUCT: u32 = 0x008d_1d30;
@@ -1613,7 +1610,7 @@ fn add_reference_to_cell(e: &mut Engine, this: Ptr<TESDataHandler>, form: Ptr) {
         cell = cell_at_reference_position(e, this, reference);
     }
     if cell != 0 {
-        e.call(0x0054_8230, &args![cell, reference, 0u32]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_8230, crate::cell_refs::scene_effects::tes_object_cell_add_reference(e, crate::word_as(cell), crate::word_as(reference), crate::word_as(0u32)); registers cell, reference, 0u32);
         if engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0056_5260,
@@ -3724,7 +3721,7 @@ fn load_reference(
         if parent == e.global::<u32>(LOADING_CELL) {
             is_new = false;
         } else if parent != 0 {
-            e.call(CELL_REMOVE_REFERENCE, &args![parent, reference]);
+            engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_ca90, crate::cell_refs::scene_effects::tes_object_cell_remove_reference(e, crate::word_as(parent), crate::word_as(reference)); registers parent, reference);
         }
     }
     if engine_core::typed_call!(
@@ -3751,7 +3748,7 @@ fn load_reference(
                 0x008d_6f30,
                 crate::ai_queries::queries::word_at_40(e, crate::word_as(reference))
             );
-            e.call(CELL_REMOVE_REFERENCE, &args![parent, reference]);
+            engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_ca90, crate::cell_refs::scene_effects::tes_object_cell_remove_reference(e, crate::word_as(parent), crate::word_as(reference)); registers parent, reference);
         }
         let cell = e.global::<u32>(LOADING_CELL);
         if cell != 0
@@ -3839,7 +3836,7 @@ fn load_reference(
         if is_new {
             let cell = e.global::<u32>(LOADING_CELL);
             if cell != 0 {
-                e.call(CELL_ADD_REFERENCE, &args![cell, reference, 0u32]);
+                engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_8230, crate::cell_refs::scene_effects::tes_object_cell_add_reference(e, crate::word_as(cell), crate::word_as(reference), crate::word_as(0u32)); registers cell, reference, 0u32);
                 if engine_core::typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0055_16c0,
@@ -3865,9 +3862,9 @@ fn load_reference(
                             .u32();
                         if parent != moved_to {
                             if moved_to != 0 {
-                                e.call(CELL_ADD_REFERENCE, &args![moved_to, reference, 0u32]);
+                                engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_8230, crate::cell_refs::scene_effects::tes_object_cell_add_reference(e, crate::word_as(moved_to), crate::word_as(reference), crate::word_as(0u32)); registers moved_to, reference, 0u32);
                             } else {
-                                e.call(CELL_REMOVE_REFERENCE, &args![parent, reference]);
+                                engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_ca90, crate::cell_refs::scene_effects::tes_object_cell_remove_reference(e, crate::word_as(parent), crate::word_as(reference)); registers parent, reference);
                             }
                         }
                     }
@@ -4549,7 +4546,7 @@ fn place_reference(
         e.vcall(reference, REFERENCE_VTABLE_SET_CELL, &args![0u32]);
     }
     engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_4c60, crate::cell_refs::refr_lifecycle::set_form_flag_100(e, crate::word_as(reference), 1u8); words reference, 1u32);
-    e.call(CELL_ADD_REFERENCE, &args![target_cell, reference, 0u32]);
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_8230, crate::cell_refs::scene_effects::tes_object_cell_add_reference(e, crate::word_as(target_cell), crate::word_as(reference), crate::word_as(0u32)); registers target_cell, reference, 0u32);
     engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_5480, crate::cell_refs::refr_animation::set_ref_persists(e, crate::word_as(reference), crate::word_as(persists as u32)); words reference, persists as u32);
     let node = e
         .vcall(reference, REFERENCE_VTABLE_SLOT_1D0, &args![])
@@ -6541,7 +6538,7 @@ pub fn place_reference_in_world(
                 crate::ai_queries::queries::word_at_40(e, crate::word_as(existing))
             );
             if parent != 0 {
-                e.call(CELL_REMOVE_REFERENCE, &args![parent, existing]);
+                engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_ca90, crate::cell_refs::scene_effects::tes_object_cell_remove_reference(e, crate::word_as(parent), crate::word_as(existing)); registers parent, existing);
             }
             reference = existing;
             if typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference)) == 0 {
@@ -7291,7 +7288,7 @@ pub fn create_barter_container(e: &mut Engine, this: Ptr<TESDataHandler>, refere
         return;
     }
     let barter = e.get(this, TESDataHandler::pBarterContainer).addr();
-    e.call(CELL_STEP_54B260, &args![cell, reference, barter]);
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_b260, crate::cell_refs::scene_effects::copy_owned_references(e, crate::word_as(cell), crate::word_as(reference), crate::word_as(barter)); registers cell, reference, barter);
     if !e
         .vcall(reference, REFERENCE_VTABLE_SLOT_100, &args![])
         .bool()
