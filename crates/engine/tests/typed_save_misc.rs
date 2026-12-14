@@ -2297,6 +2297,7 @@ fn global_data_0084d070() {
         0x0086_48a0,
         0x0086_4980,
         0x0086_4a60,
+        0x0052_99a0,
     ])
     .setup(|e, _| {
         global_singletons(e);

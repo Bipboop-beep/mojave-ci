@@ -318,6 +318,7 @@ fn contact_listener_casts_a_ray_for_a_collision_box() {
         0x0093_1d70,
         0x009c_19e0,
         0x009c_5ba0,
+        0x004b_5260,
     ])
     .goes_by_address(&[
         RAY_SET_END,

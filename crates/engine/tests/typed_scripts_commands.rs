@@ -566,7 +566,7 @@ fn scripts_preload_magic_effect() {
         entry!(0x005d_22d0, commands::script_preload_magic_effect(commands::ScriptArgs) -> bool),
     )
     .family(&scripts::SCRIPTS)
-    .goes_by_address(&[0x0048_cee0, 0x0063_3c90])
+    .goes_by_address(&[0x0048_cee0, 0x0063_3c90, 0x0044_72a0])
     .goes_by_address(&[0x0040_c110])
     .goes_by_address(&[0x0044_4040])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
@@ -596,6 +596,7 @@ fn scripts_preload_magic_effect() {
 #[test]
 fn scripts_trigger_hit_shader() {
     Diff::new(entry!(0x005d_2800, commands::script_trigger_hit_shader_function(commands::ScriptArgs) -> bool))
+        .goes_by_address(&[0x0052_99a0])
         .family(&scripts::SCRIPTS)
         .inputs(&[Input::Flag, Input::F32, Input::Flag])
         .setup(|e, case| {

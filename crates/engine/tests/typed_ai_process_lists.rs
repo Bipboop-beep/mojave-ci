@@ -3206,7 +3206,7 @@ fn process_lists_p2_notice_and_owner() {
     ))
     .common()
     .ignore_calls(&[0x005d_43c0])
-    .goes_by_address(&[0x005d_43c0])
+    .goes_by_address(&[0x005d_43c0, 0x0041_8460])
     .goes_by_address(&[0x004f_8960])
     .inputs(&[Input::Of(&SEEDS[..16]), Input::Of(&[0, 1])])
     .setup(|e, case| {
@@ -3234,6 +3234,7 @@ fn process_lists_p2_notice_and_owner() {
         0x0047_c850,
         0x0046_10d0,
         0x0042_5fd0,
+        0x0041_8460,
     ])
     .inputs(&[Input::Of(&SEEDS[..16])])
     .setup(|e, case| {

@@ -144,6 +144,7 @@ fn queue_without_a_current_idle_builds_and_queues_one() {
         0x0049_7ca0,
         special::special_idle_queue(Ptr<Animation>, Ptr, u32)
     ))
+    .goes_by_address(&[0x0044_5200])
     .runtime()
     .inputs(&[Input::Of(&[3]), Input::Of(&[0x14])])
     .setup(|e, case| {
@@ -165,6 +166,7 @@ fn queue_gives_up_on_a_just_started_idle() {
         0x0049_7ca0,
         special::special_idle_queue(Ptr<Animation>, Ptr, u32)
     ))
+    .goes_by_address(&[0x0044_5200])
     .runtime()
     .inputs(&[Input::Of(&[0x14])])
     .setup(|e, case| {
@@ -196,6 +198,7 @@ fn queue_blends_the_current_idle_out_and_parks_it() {
         0x0049_7ca0,
         special::special_idle_queue(Ptr<Animation>, Ptr, u32)
     ))
+    .goes_by_address(&[0x0044_5200])
     .runtime()
     .inputs(&[Input::Of(&[0x14])])
     .setup(|e, case| {
@@ -226,6 +229,7 @@ fn queue_for_process_hands_the_form_to_the_process() {
         0x0049_7f20,
         special::idle_queue_for_process(Ptr<Animation>, Ptr, Ptr, i32, u32)
     ))
+    .goes_by_address(&[0x0044_5200])
     .runtime()
     .inputs(&[Input::Of(&[3, 1]), Input::Of(&[0, 3])])
     .setup(|e, case| {
@@ -247,6 +251,7 @@ fn replace_builds_the_queued_idle_by_the_flag() {
         0x0049_8030,
         special::special_idle_replace(Ptr<Animation>, Ptr, Ptr, u32)
     ))
+    .goes_by_address(&[0x0044_5200])
     .runtime()
     .inputs(&[Input::Of(&[1, 0])])
     .setup(|e, case| {

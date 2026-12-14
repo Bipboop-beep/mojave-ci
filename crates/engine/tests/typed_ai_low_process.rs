@@ -3434,6 +3434,7 @@ fn doors() {
 #[test]
 fn targets_greetings_and_schedules() {
     Diff::new(entry!(0x0090_a070, low_process::reset_target(Ptr)))
+        .goes_by_address(&[0x0097_ede0])
         .in_world(&MOST, |w| w.process_and(0))
         .run()
         .assert_same();
@@ -3442,7 +3443,7 @@ fn targets_greetings_and_schedules() {
         low_process::package_done(Ptr, Ptr, Ptr)
     ))
     .in_world(&MANY, |w| w.process_actor_package())
-    .goes_by_address(&[0x0061_b320])
+    .goes_by_address(&[0x0061_b320, 0x0097_ede0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3459,7 +3460,7 @@ fn targets_greetings_and_schedules() {
         words.push(say_to);
         words
     })
-    .goes_by_address(&[0x004b_c4a0])
+    .goes_by_address(&[0x004b_c4a0, 0x0097_ede0])
     .goes_by_address(&[
         0x0040_fba0,
         0x0040_fbf0,
@@ -3474,6 +3475,7 @@ fn targets_greetings_and_schedules() {
         0x0091_19b0,
         low_process::add_to_procedure_index_running(Ptr, Ptr, u32)
     ))
+    .goes_by_address(&[0x0097_ede0])
     .in_world(&MOST, |w| {
         let mut words = w.process_actor();
         let delta = w.pick(&[0, 1, 2, 0xffff_ffff, 0x8000_0000]);
@@ -3498,6 +3500,7 @@ fn targets_greetings_and_schedules() {
         0x0067_8ca0,
         0x0068_0020,
         0x0042_5fd0,
+        0x0097_ede0,
     ])
     .goes_by_address(&[0x0042_5fd0])
     .run()
@@ -3506,6 +3509,7 @@ fn targets_greetings_and_schedules() {
         0x0090_c360,
         low_process::update_buffer(Ptr, Ptr, f32)
     ))
+    .goes_by_address(&[0x0097_ede0])
     .in_world(&MANY_TURNS, |w| {
         let actor = w.one_of(&[0, ACTOR, TARGET]);
         let time = w.pick(&[
@@ -3530,7 +3534,7 @@ fn patrols_copies_and_clears() {
     ))
     .in_world(&MANY, |w| w.process_and(1))
     .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[0x007b_3fa0])
+    .goes_by_address(&[0x007b_3fa0, 0x0066_e920])
     .run()
     .assert_same();
     // The waits' differences of two floats: SSE keeps the first NaN's payload, x87 the larger one's.
@@ -3545,6 +3549,7 @@ fn patrols_copies_and_clears() {
             0x0072_6bf0,
             0x0076_1540,
             0x0076_b610,
+            0x0066_e920,
         ])
         .goes_by_address(&[0x0084_54f0])
         .goes_by_address(&[0x0041_e410, 0x0042_5fd0])
@@ -3564,7 +3569,7 @@ fn patrols_copies_and_clears() {
     .ignore_calls(&[NI_POINTER_GET])
     .allow_nan_payloads()
     .stack_bytes(REQUEST_BYTES)
-    .goes_by_address(&[0x0076_b610])
+    .goes_by_address(&[0x0076_b610, 0x0066_e920])
     .goes_by_address(&[0x0042_5fd0])
     .run()
     .assert_same();
@@ -3579,11 +3584,12 @@ fn patrols_copies_and_clears() {
     })
     .ignore_calls(&[NI_POINTER_GET])
     .stack_bytes(REQUEST_BYTES)
-    .goes_by_address(&[0x0076_b610])
+    .goes_by_address(&[0x0076_b610, 0x0066_e920])
     .goes_by_address(&[0x0042_5fd0])
     .run()
     .assert_same();
     Diff::new(entry!(0x0090_7510, low_process::copy_level(Ptr, Ptr)))
+        .goes_by_address(&[0x0066_e920])
         .in_world(&MANY, |w| vec![w.process(), w.objects[5]])
         .run()
         .assert_same();
@@ -3591,6 +3597,7 @@ fn patrols_copies_and_clears() {
         0x0090_e600,
         low_process::objects_to_acquire_construct(Ptr) -> Ptr
     ))
+    .goes_by_address(&[0x0066_e920])
     .in_world(&FEW, |w| vec![w.objects[9]])
     .run()
     .assert_same();

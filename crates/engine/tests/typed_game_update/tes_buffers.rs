@@ -105,6 +105,7 @@ fn membership(diff: Diff) -> Diff {
 #[test]
 fn add_interior_moves_or_evicts() {
     Diff::new(entry!(0x0045_4c20, buffers::add_interior(u32, u32)))
+        .goes_by_address(&[0x0046_2290])
         .pass(compare)
         .inputs(&[Input::Of(SEARCH), Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| {
@@ -132,6 +133,7 @@ fn add_interior_rechecks_capacity_after_finding_a_cell() {
 #[test]
 fn remove_interior_clears_the_tail_even_after_a_miss() {
     Diff::new(entry!(0x0045_5330, buffers::remove_interior(u32, u32)))
+        .goes_by_address(&[0x0046_2290])
         .pass(compare)
         .inputs(&[Input::Of(SEARCH)])
         .setup(|e, case| vec![setup(e, 0, &[A, B, C], &[]), case.word(0)])
@@ -142,6 +144,7 @@ fn remove_interior_clears_the_tail_even_after_a_miss() {
 #[test]
 fn unload_interiors_respects_current_and_pinned() {
     Diff::new(entry!(0x0045_4d50, buffers::unload_interiors(u32,u8) -> i32))
+        .goes_by_address(&[0x0046_2290])
         .pass(compare)
         .inputs(&[Input::Of(SEARCH), Input::Flag])
         .setup(|e, case| {
@@ -157,6 +160,7 @@ fn unload_interiors_respects_current_and_pinned() {
 fn add_to_buffer_routes_interiors_and_exteriors() {
     const NO_CELL: u32 = u32::MAX;
     Diff::new(entry!(0x0045_4b90, buffers::add_to_buffer(u32, u32)))
+        .goes_by_address(&[0x0046_2290])
         .pass(compare)
         .inputs(&[Input::Of(&[NO_CELL, 0, 1])])
         .setup(|e, case| {
@@ -172,6 +176,7 @@ fn add_to_buffer_routes_interiors_and_exteriors() {
 #[test]
 fn add_exterior_keeps_the_loaded_square() {
     Diff::new(entry!(0x0045_4e70, buffers::add_exterior(u32, u32)))
+        .goes_by_address(&[0x0046_2290])
         .pass(compare)
         .inputs(&[
             Input::Of(&[PLAIN as u32, ATTACHING as u32, LOADED as u32]),
@@ -245,6 +250,7 @@ fn sort_exteriors_checks_both_edges_of_each_axis() {
 fn unload_exteriors_filters_by_state_pin_and_world() {
     const WORLD_SIZE: u32 = 0x100;
     Diff::new(entry!(0x0045_5200, buffers::unload_exteriors(u32,u8,u32) -> i32))
+        .goes_by_address(&[0x0046_2290])
         .pass(compare)
         .inputs(&[Input::Flag, Input::Flag, Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
@@ -274,6 +280,7 @@ fn unload_exteriors_filters_by_state_pin_and_world() {
 #[test]
 fn unload_reloads_the_slot_after_the_pin_test() {
     Diff::new(entry!(0x0045_5200, buffers::unload_exteriors(u32,u8,u32) -> i32))
+        .goes_by_address(&[0x0046_2290])
         .pass(compare)
         .inputs(&[Input::Of(&[B, C])])
         .setup(|e, case| {
@@ -357,6 +364,7 @@ fn unload_one_searches_past_pinned_cells_only_indoors() {
     const GRID_FLAG: u32 = 0x0118_9184;
     const WORLD_SIZE: u32 = 0x100;
     Diff::new(entry!(0x0045_3a80, buffers::unload_one(u32) -> bool))
+        .goes_by_address(&[0x0046_2290])
         .pass(compare)
         .inputs(&[
             Input::Flag,

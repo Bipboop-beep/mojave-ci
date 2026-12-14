@@ -1091,7 +1091,7 @@ fn step_reparent_weapon() {
         actor_step::update_reparent_weapon(Ptr<_>, u32)
     ))
     .common()
-    .goes_by_address(&[0x0044_6390, 0x0049_3830])
+    .goes_by_address(&[0x0044_6390, 0x0049_3830, 0x0044_7330])
     .inputs(&[Input::Of(&SEEDS), Input::Flag])
     .max_cases(128)
     .setup(|e, case| {

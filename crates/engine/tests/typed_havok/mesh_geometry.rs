@@ -7316,6 +7316,7 @@ fn mesh_collapse_flat_edges() {
 #[test]
 fn mesh_compute_recursive_shape_volume_mass_properties() {
     Diff::new(entry!(0x00ce_ff00, mesh_geometry::compute_recursive_shape_volume_mass_properties(Ptr, Ptr, f32, Ptr)))
+       .goes_by_address(&[0x00cf_0820])
        .goes_by_address(MESH_CALLS)
        .translation_calls_plainly(&[0x00ce_bfd0])
        .control_words(ROUNDING_BY_THREAD)
@@ -7621,6 +7622,7 @@ fn mesh_mesh_fill_holes() {
         0x00e1_f4e0,
         mesh_geometry::mesh_fill_holes(Ptr, Ptr)
     ))
+    .goes_by_address(&[0x00d7_6d90, 0x00d7_7200])
     .goes_by_address(MESH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])

@@ -330,7 +330,7 @@ fn refresh_model() {
     const TIME_STEP: u32 = 0x0109_0008;
     Diff::new(entry!(0x009b_af50, run_009baee0::refresh_model(Ptr, u32)))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[FLAG_TEST, 0x009b_aee0])
+        .goes_by_address(&[FLAG_TEST, 0x009b_aee0, 0x0044_7080])
         .goes_by_address(&[
             0x0043_d410,
             0x0048_cee0,

@@ -558,7 +558,7 @@ fn path_interp_calc_ref_frame() {
         let matrix = block(e, 0x24, &[0x6666_6666; 9]);
         vec![this, c.word(9), c.word(10), folded(c, 0), matrix]
     })
-    .goes_by_address(&[0x0053_d1a0])
+    .goes_by_address(&[0x0053_d1a0, 0x004b_3800])
     .run()
     .assert_same();
 }

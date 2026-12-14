@@ -30,6 +30,7 @@ fn constructor_without_a_model() {
         0x0049_65d0,
         idle::anim_idle_constructor(Ptr<_>, Ptr, u32, u32, Ptr, u8, Ptr) -> Ptr
     ))
+    .goes_by_address(&[0x0044_5200])
     .runtime()
     .inputs(&[Input::Of(&[0, 7]), Input::Of(&[0, 1, 3])])
     .setup(|e, case| {
@@ -61,6 +62,7 @@ fn constructor_with_a_model() {
         0x0049_65d0,
         idle::anim_idle_constructor(Ptr<_>, Ptr, u32, u32, Ptr, u8, Ptr) -> Ptr
     ))
+    .goes_by_address(&[0x0044_5200])
     .runtime()
     .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1, 7])])
     .setup(|e, case| {
@@ -93,6 +95,7 @@ fn constructor_without_an_actor() {
         0x0049_65d0,
         idle::anim_idle_constructor(Ptr<_>, Ptr, u32, u32, Ptr, u8, Ptr) -> Ptr
     ))
+    .goes_by_address(&[0x0044_5200])
     .runtime()
     .inputs(&[Input::Flag])
     .setup(|e, case| {
@@ -305,6 +308,7 @@ fn detach_of_an_idle_without_add_ons() {
 #[test]
 fn detach_hands_the_add_ons_to_the_task_queue() {
     Diff::new(entry!(0x0049_6a50, idle::idle_detach(Ptr<_>)))
+        .goes_by_address(&[0x0044_54d0])
         .runtime()
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _case| {
@@ -329,6 +333,7 @@ fn detach_hands_the_add_ons_to_the_task_queue() {
 #[test]
 fn detach_sends_the_add_ons_through_the_shadow_scene() {
     Diff::new(entry!(0x0049_6a50, idle::idle_detach(Ptr<_>)))
+        .goes_by_address(&[0x0044_54d0])
         .runtime()
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _case| {

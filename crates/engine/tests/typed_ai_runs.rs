@@ -1375,6 +1375,7 @@ fn contact_reset_walks_the_entry_list() {
         0x0080_7770,
         0x008c_71b0,
         0x00c7_fa90,
+        0x0055_32a0,
     ])
     .goes_by_address(&[0x004b_59f0])
     .inputs(&[Input::Of(&[0, 1])])
@@ -2985,6 +2986,7 @@ fn place_controller_builds_or_places_the_controller() {
         0x00c6_da50,
         0x00c6_de10,
         0x00c7_0c90,
+        0x0064_6660,
     ])
     .goes_by_address(&[0x0052_5420])
     .goes_by_address(&[0x0085_7230])
