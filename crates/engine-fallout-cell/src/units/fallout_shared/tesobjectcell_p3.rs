@@ -9229,6 +9229,8 @@ mod tests {
                 // The holder's first word (`005585e0`, by address since it is native).
                 0x0055_85e0,
                 SLOT_GET_POINTER,
+                // The statistics copy (`00558600`, by address since it is native).
+                0x0055_8600,
                 TABLE_ENTRY,
                 SHADOW_SCENE_VALUE,
             ]

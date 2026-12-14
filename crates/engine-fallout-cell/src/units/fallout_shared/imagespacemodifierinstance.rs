@@ -1391,6 +1391,9 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
 mod tests {
     use super::*;
 
+    /// The instance base's constructor, which each form constructor calls by address.
+    const INSTANCE_CONSTRUCT: u32 = 0x0052_9540;
+
     /// A recorded call: the callee and its argument words.
     type Call = (u32, Vec<u32>);
 
@@ -1654,6 +1657,7 @@ mod tests {
         assert_eq!(
             recorded(&mut e),
             vec![
+                (INSTANCE_CONSTRUCT, vec![this, 0, 0, 0]),
                 (NI_OBJECT_CONSTRUCT, vec![this]),
                 (NI_POINTER_CONSTRUCT, vec![this + 0x10, 0]),
                 (NI_POINTER_CONSTRUCT, vec![this + 0x28, 0]),
@@ -2604,6 +2608,10 @@ mod tests {
         assert_eq!(
             recorded(&mut e),
             vec![
+                (
+                    INSTANCE_CONSTRUCT,
+                    vec![this, bits(0.9), bits(-3.0), target]
+                ),
                 (NI_OBJECT_CONSTRUCT, vec![this]),
                 (NI_POINTER_CONSTRUCT, vec![this + 0x10, target]),
             ]

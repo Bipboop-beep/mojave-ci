@@ -4866,6 +4866,8 @@ mod tests {
                 0x0900_00fc,
                 HEAP_ALLOCATE,
                 REF_OBJECT_CONSTRUCT,
+                // The rigid body's members copied (`00c8f2a0`, called by address).
+                0x00c8_f2a0,
                 0x0900_00b4,
                 WORLD_OBJECT_COPY_MEMBERS,
                 0x0900_00fc,
