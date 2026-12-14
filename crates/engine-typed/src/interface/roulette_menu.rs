@@ -7,6 +7,7 @@
 //! as the helpers do them: the translations and these natives must round at the same points, so
 //! each `FLD`/`FSTP`/`FMUL`/`FDIV` is the same helper call with the same words.
 
+use super::blackjack_menu::load_model;
 use crate::interface::interface_cpp::in_place as cpp_in_place;
 use crate::interface::interface_ranges::in_place;
 use engine_core::prelude::*;
@@ -2722,12 +2723,6 @@ fn idle_betting(e: &mut Engine, this: Ptr, x: u32, y: u32) {
         refuse(e, 0x011d_2424);
         typed_call!(super::FAMILY, 0x007b_9480, roulette_menu_close(e));
     }
-}
-
-/// `ModelLoader::LoadFile(path, 0, 1, 0, 0, 0)` on the loader at `011c3b3c`.
-fn load_model(e: &mut Engine, path: u32) -> u32 {
-    let loader = e.global::<u32>(MODEL_LOADER);
-    typed_call!(crate::cell_refs::FAMILY, 0x0044_7080, crate::cell_refs::model_requests::model_loader_load_file(e, Ptr::new(loader), path, 0, 1, 0, 0, 0); words loader, path, 0u32, 1u32, 0u32, 0u32, 0u32).addr()
 }
 
 // Typed from 007b94c0

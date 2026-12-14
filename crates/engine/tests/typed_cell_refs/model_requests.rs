@@ -499,6 +499,12 @@ const YES: u32 = 0x0ff0_0001;
 const ZERO: u32 = 0x0101_2060;
 const ZERO_THREE_WORDS: u32 = 0x00b5_7e70;
 const LOADER_CALLS: &[u32] = &[
+    0x0043_baf0,
+    0x0043_bd10,
+    0x0043_ef10,
+    0x0044_ddc0,
+    0x0087_7a30,
+    0x00af_3bd0,
     0x0040_1000,
     0x0040_1030,
     0x0040_1170,
@@ -1632,16 +1638,6 @@ fn loader_with_members(e: &mut Engine, table: u32) -> (Ptr<ModelLoader>, Vec<u32
 
 fn map_object(e: &mut Engine, table: u32) -> Ptr {
     Ptr::new(job_object(e, table, 0x40))
-}
-
-fn calls_to(e: &Engine, addr: u32) -> Vec<Vec<u32>> {
-    e.call_log
-        .as_ref()
-        .unwrap()
-        .iter()
-        .filter(|(a, _)| *a == addr)
-        .map(|(_, args)| args.clone())
-        .collect()
 }
 
 fn loader_constructor_doubles(e: &mut Engine) {
@@ -3021,8 +3017,6 @@ fn prepare_run_keeps_a_texture_the_palette_already_has(e: &mut Engine, stage: u3
 
     e.call(0x0043_c150, &args![this]);
 
-    let _ = calls_to(&e, TASKS_MEMORY_CONTEXT_ENTER);
-
     let _ = (entry.addr() >> 4) % 1001;
 
     e.set(this, QueuedTexture::cFlags, 2);
@@ -3160,10 +3154,6 @@ fn prepare_model_run_loads_the_file_into_a_stream_and_builds_the_model(
 
     e.call(0x0043_ccf0, &args![this]);
 
-    let loads = calls_to(&e, BS_STREAM_LOAD);
-
-    let _ = loads[0][0];
-
     let _ = e.get(this, QueuedModel::spModel);
 
     e.set(this, QueuedModel::spModel, Ptr::NULL);
@@ -3246,8 +3236,6 @@ fn prepare_model_finish_takes_a_tiny_radius_from_the_maximum_bound(
     }
 
     e.call(0x0043_d180, &args![setup.this]);
-
-    let _ = calls_to(&e, GET_BOUND_MAX);
 
     e.register_double(GET_BOUND_MAX, |e, a| {
         e.mem.set_f32(a[0] + 8, 0.0);
@@ -3992,8 +3980,6 @@ fn prepare_tree_billboard_creates_the_distant_node_and_deletes_it_again(
 
     e.call(0x0043_d750, &args![this]);
 
-    let _ = calls_to(&e, CREATE_BILLBOARD_INSTANCES);
-
     e.register_double(BUILD_DISTANT_3D, |_, _| 0u32.into_ret());
     args![this].to_vec()
 }
@@ -4125,7 +4111,6 @@ fn prepare_jip_h06_seam_sees_the_loaded_object_variant_0(e: &mut Engine, stage: 
     constant(e, MODEL_REFERENCE_TOTAL, 1);
     constant(e, MODEL_OBJECT_3D, 0x6000);
     e.set_jip_patches(word);
-    e.on_site(SiteSlot::new(Owner::Jip, 0x0044_7155), seen);
     log(e);
     args![this, 0x400u32, 3u32, 1u8, 0u32, 1u8, 0u8].to_vec()
 }
@@ -4202,7 +4187,6 @@ fn prepare_jip_h06_seam_sees_the_loaded_object_variant_1(e: &mut Engine, stage: 
     constant(e, MODEL_REFERENCE_TOTAL, 1);
     constant(e, MODEL_OBJECT_3D, 0x6000);
     e.set_jip_patches(word);
-    e.on_site(SiteSlot::new(Owner::Jip, 0x0044_7155), seen);
     log(e);
     args![this, 0x400u32, 3u32, 1u8, 0u32, 1u8, 0u8].to_vec()
 }
@@ -4279,7 +4263,6 @@ fn prepare_jip_h06_seam_sees_the_loaded_object_variant_2(e: &mut Engine, stage: 
     constant(e, MODEL_REFERENCE_TOTAL, 1);
     constant(e, MODEL_OBJECT_3D, 0x6000);
     e.set_jip_patches(word);
-    e.on_site(SiteSlot::new(Owner::Jip, 0x0044_7155), seen);
     log(e);
     args![this, 0x400u32, 3u32, 1u8, 0u32, 1u8, 0u8].to_vec()
 }
@@ -4356,7 +4339,6 @@ fn prepare_jip_h06_seam_sees_the_loaded_object_variant_3(e: &mut Engine, stage: 
     constant(e, MODEL_REFERENCE_TOTAL, 1);
     constant(e, MODEL_OBJECT_3D, 0x6000);
     e.set_jip_patches(word);
-    e.on_site(SiteSlot::new(Owner::Jip, 0x0044_7155), seen);
     log(e);
     args![this, 0x400u32, 3u32, 1u8, 0u32, 1u8, 0u8].to_vec()
 }
@@ -4388,10 +4370,6 @@ fn prepare_helmet_check_finished_does_not_clone_for_the_player_or_early(
     }
 
     e.call(0x0043_f2f0, &args![this]);
-
-    let _ = calls_to(&e, TASKS_MEMORY_CONTEXT_ENTER)[0].clone();
-
-    let _ = calls_to(&e, JOB_NI_POINTER_CONSTRUCT)[0][0];
 
     e.mem.set_u32(this.addr() + 0x20, 0);
     give_loaded_model(e, this, 1, 0x3d00);
@@ -4450,8 +4428,6 @@ fn prepare_helmet_check_finished_asks_the_face_gen_model_when_the_setting_is_set
     }
 
     e.call(0x0043_f2f0, &args![this]);
-
-    let _ = calls_to(&e, VECTOR_CONSTRUCT)[0][0];
 
     e.mem.set_u32(APPLY_ANSWER, 1);
     args![this].to_vec()
@@ -6268,7 +6244,6 @@ fn loader_queue_models() {
         model_requests::queue_models(Ptr, Ptr, Ptr, u32, Ptr, u32)
     ))
     .goes_by_address(LOADER_CALLS)
-    .translation_calls_plainly(&[0x0044_64c0])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {

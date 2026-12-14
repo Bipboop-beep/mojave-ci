@@ -1411,7 +1411,7 @@ const DIM_ALPHA: u32 = 0x0101_e704;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 
 /// `ModelLoader::LoadFile(path, 0, 1, 0, 0, 0)` on the model loader.
-fn load_model(e: &mut Engine, path: u32) -> u32 {
+pub(super) fn load_model(e: &mut Engine, path: u32) -> u32 {
     let loader = e.global::<u32>(MODEL_LOADER);
     typed_call!(crate::cell_refs::FAMILY, 0x0044_7080, crate::cell_refs::model_requests::model_loader_load_file(e, Ptr::new(loader), path, 0, 1, 0, 0, 0); words loader, path, 0u32, 1u32, 0u32, 0u32, 0u32).addr()
 }
