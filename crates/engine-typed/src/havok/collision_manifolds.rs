@@ -1,5 +1,5 @@
 //! Agent dispatch, swept contact tests and transformed collision shapes.
-use super::agents::{copy_float, profile_record};
+use super::agents::{copy_float, profile_record, swept_offset};
 use super::bv_tree_agent3::{zip_with, zip_with as transform_zip_with};
 use super::capsule_triangle_agent::copy_vec;
 use super::contacts::shufps;
@@ -1018,27 +1018,6 @@ fn sweep_entry(
         function,
         &args![base, entry, entry + 0x30, entry + 0x20, third],
     );
-}
-
-fn swept_offset(e: &Engine, x: u32, y: u32, step: f32) -> Vec4 {
-    let a = f32::from_bits(x87_store32(x87_mul(
-        x87_m32(e.mem.u32(x + 0x5c)),
-        f64::from(step),
-    )));
-    let b = f32::from_bits(x87_store32(x87_mul(
-        f64::from(step),
-        x87_m32(e.mem.u32(y + 0x5c)),
-    )));
-    let (x40, x50) = (load4(e, x + 0x40), load4(e, x + 0x50));
-    let (y40, y50) = (load4(e, y + 0x40), load4(e, y + 0x50));
-    let mut vector: Vec4 =
-        std::array::from_fn(|lane| (x40[lane] - x50[lane]) * a + (y50[lane] - y40[lane]) * b);
-    let term = |motion: u32, factor: f32| {
-        let scaled = x87_mul(x87_m32(e.mem.u32(motion + 0x9c)), f64::from(factor));
-        x87_mul(scaled, x87_m32(e.mem.u32(motion + 0xa0)))
-    };
-    vector[3] = f32::from_bits(x87_store32(x87_add(term(x, a), term(y, b))));
-    vector
 }
 
 fn transform_sum3(v: Vec4) -> f32 {

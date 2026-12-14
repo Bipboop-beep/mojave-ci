@@ -459,9 +459,15 @@ fn relative_transform(e: &mut Engine, out: u32, a: u32, b: u32) {
 /// (y[0x50] - y[0x40]) * b` lane by lane with `a = step * x.f[0x5c]`, `b = step * y.f[0x5c]`, its
 /// fourth lane `x.f[0x9c] * a * x.f[0xa0] + y.f[0x9c] * b * y.f[0xa0]` on the x87 at the thread's
 /// precision.
-fn swept_offset(e: &Engine, x: u32, y: u32, step: f32) -> Vec4 {
-    let a = e.mem.f32(x.wrapping_add(0x5c)) * step;
-    let b = step * e.mem.f32(y.wrapping_add(0x5c));
+pub(super) fn swept_offset(e: &Engine, x: u32, y: u32, step: f32) -> Vec4 {
+    let a = f32::from_bits(engine_core::x87::x87_mul_store32(
+        e.mem.u32(x.wrapping_add(0x5c)),
+        step.to_bits(),
+    ));
+    let b = f32::from_bits(engine_core::x87::x87_mul_store32(
+        step.to_bits(),
+        e.mem.u32(y.wrapping_add(0x5c)),
+    ));
     let (x40, x50) = (
         maths::load(e, x.wrapping_add(0x40)),
         maths::load(e, x.wrapping_add(0x50)),
