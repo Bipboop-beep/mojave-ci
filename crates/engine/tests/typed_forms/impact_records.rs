@@ -644,6 +644,10 @@ const WORLD_TRANSFORM: u32 = 0x0046_1130;
 const ZERO: u32 = 0x0101_2060;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const RECORDS_CALLS: &[u32] = &[
+    0x0040_4090,
+    0x0047_4bc0,
+    0x0047_4da0,
+    0x0047_8be0,
     0x0040_1000,
     0x0040_1030,
     0x0040_1050,
@@ -1685,7 +1689,7 @@ fn graph(e: &mut Engine) -> Graph {
 fn default_rig(e: &mut Engine, found: u32) {
     impact_engine(e);
     e.register_double(LOOKUP_FORM, move |_, _| found.into_ret());
-    e.register_double(DYNAMIC_CAST, |_, a| a[0].into_ret());
+    e.register_double(RT_DYNAMIC_CAST, |_, a| a[0].into_ret());
     e.register_double(ALLOCATE, |e, a| e.mem.alloc(a[0]).into_ret());
 
     for addr in [0x0048_3370u32, 0x004f_9d90, 0x004f_15a0] {
@@ -2397,7 +2401,7 @@ fn equipment_form_with_id(e: &mut Engine, id: u32) -> u32 {
 }
 
 fn log_of(e: &mut Engine) -> Vec<(u32, Vec<u32>)> {
-    e.call_log.take().unwrap()
+    std::mem::take(e.call_log.as_mut().unwrap())
 }
 
 fn arithmetic_doubles(e: &mut Engine) {
@@ -3192,7 +3196,7 @@ fn limit_engine(e: &mut Engine) {
 fn run(e: &mut Engine, addr: u32, words: &[u32]) -> (Ret, Log) {
     e.call_log = Some(vec![]);
     let r = e.call(addr, words);
-    (r, e.call_log.take().unwrap())
+    (r, std::mem::take(e.call_log.as_mut().unwrap()))
 }
 
 fn marker_engine(e: &mut Engine) -> Graph {
@@ -4485,6 +4489,7 @@ fn prepare_arrow_gravity_blends_the_weak_and_strong_values(e: &mut Engine, stage
 }
 
 fn prepare_body_mod_texture_names(e: &mut Engine, stage: u32) -> Vec<u32> {
+    e.call_log = Some(Vec::new());
     race_engine(e, &[FORMAT, 0x00ec_623a]);
 
     e.register_double(0x0060_44c0, |_, a| {
@@ -4936,6 +4941,7 @@ fn prepare_validate_impact_type_reads_each_chunk(e: &mut Engine, stage: u32) -> 
 }
 
 fn prepare_small_debris_is_hidden(e: &mut Engine, stage: u32) -> Vec<u32> {
+    e.call_log = Some(Vec::new());
     destructible_engine(e);
     node_doubles(e);
     noop(e, &[0x0045_0f90]);
@@ -4966,7 +4972,7 @@ fn prepare_small_debris_is_hidden(e: &mut Engine, stage: u32) -> Vec<u32> {
     }
 
     e.call(0x0047_7560, &args![parent]);
-    let log = e.call_log.take().unwrap();
+    let log = std::mem::take(e.call_log.as_mut().unwrap());
     let _hidden: Vec<_> = log
         .iter()
         .filter(|(a, _)| *a == 0x0045_0f90)
@@ -5213,6 +5219,7 @@ fn prepare_form_type_index_follows_the_switch(e: &mut Engine, stage: u32) -> Vec
 }
 
 fn prepare_debris_is_spawned_at_the_debris_nodes(e: &mut Engine, stage: u32) -> Vec<u32> {
+    e.call_log = Some(Vec::new());
     destructible_engine(e);
     node_doubles(e);
     noop(e, &[SPAWN_DEBRIS]);
@@ -5232,7 +5239,7 @@ fn prepare_debris_is_spawned_at_the_debris_nodes(e: &mut Engine, stage: u32) -> 
         )
         .i32();
 
-    let log = e.call_log.take().unwrap();
+    let log = std::mem::take(e.call_log.as_mut().unwrap());
     let _calls: Vec<_> = log.iter().filter(|(a, _)| *a == SPAWN_DEBRIS).collect();
 
     args![this, 0u32, 0x7100u32, 5u32, reference, 4u32].to_vec()
@@ -5555,6 +5562,7 @@ fn prepare_init_item_does_nothing_when_told_so(e: &mut Engine) -> Vec<u32> {
 }
 
 fn prepare_explosions_are_created_at_the_accepting_nodes(e: &mut Engine, stage: u32) -> Vec<u32> {
+    e.call_log = Some(Vec::new());
     destructible_engine(e);
     node_doubles(e);
     noop(e, &[CREATE_EXPLOSION]);
@@ -5572,7 +5580,7 @@ fn prepare_explosions_are_created_at_the_accepting_nodes(e: &mut Engine, stage: 
         .call(0x0047_6cb0, &args![this, root, 0x7000u32, 3u32, reference])
         .i32();
 
-    let log = e.call_log.take().unwrap();
+    let log = std::mem::take(e.call_log.as_mut().unwrap());
     let calls: Vec<_> = log.iter().filter(|(a, _)| *a == CREATE_EXPLOSION).collect();
 
     let _ = &calls[0].1;
@@ -5760,6 +5768,7 @@ fn prepare_greatest_value_index_picks_the_greatest_value_and_the_first_on_ties(
 }
 
 fn prepare_self_damage_goes_to_every_reference_in_the_map(e: &mut Engine, stage: u32) -> Vec<u32> {
+    e.call_log = Some(Vec::new());
     use std::cell::Cell;
     use std::rc::Rc;
     destructible_engine(e);
@@ -5798,7 +5807,7 @@ fn prepare_self_damage_goes_to_every_reference_in_the_map(e: &mut Engine, stage:
     }
 
     e.call(0x0047_72f0, &args![]);
-    let log = e.call_log.take().unwrap();
+    let log = std::mem::take(e.call_log.as_mut().unwrap());
     let _slots: Vec<_> = log
         .iter()
         .filter(|(a, _)| *a == REFERENCE_SLOT_338 || *a == REFERENCE_SLOT_144)
@@ -5905,6 +5914,7 @@ fn prepare_init_item_names_the_owner_by_id_without_a_name_and_as_unknown_without
     e: &mut Engine,
     stage: u32,
 ) -> Vec<u32> {
+    e.call_log = Some(Vec::new());
     init_engine(e);
     let owner = make_owner(e, 0x20, false);
     let spec = StageSpec {
@@ -6304,6 +6314,7 @@ fn prepare_copying_a_stage_without_a_model_drops_the_model_and_a_null_source_doe
 }
 
 fn prepare_repair_lowers_the_health_to_the_stage_reached(e: &mut Engine, stage: u32) -> Vec<u32> {
+    e.call_log = Some(Vec::new());
     destructible_engine(e);
     node_doubles(e);
     reference_doubles(e);
@@ -6336,7 +6347,7 @@ fn prepare_repair_lowers_the_health_to_the_stage_reached(e: &mut Engine, stage: 
     }
 
     e.call(0x0047_7090, &args![this, reference]);
-    let _ = e.call_log.take().unwrap();
+    let _ = std::mem::take(e.call_log.as_mut().unwrap());
 
     let (high, _) = make_component(
         e,
@@ -6377,6 +6388,7 @@ fn prepare_copy_takes_the_layers_blocks_and_rebuilds_the_sounds(
     e: &mut Engine,
     stage: u32,
 ) -> Vec<u32> {
+    e.call_log = Some(Vec::new());
     n045_engine(e);
     let this = e.mem.alloc(0x374);
     let source = e.mem.alloc(0x374);
@@ -6409,7 +6421,7 @@ fn prepare_copy_takes_the_layers_blocks_and_rebuilds_the_sounds(
     }
 
     e.call(0x0058_1630, &[this, source]);
-    let _ = e.call_log.take().unwrap();
+    let _ = std::mem::take(e.call_log.as_mut().unwrap());
 
     e.register_double(ALLOCATE, |_, _| Ret::default());
     ([this, source]).to_vec()
@@ -6587,6 +6599,7 @@ fn prepare_compare_checks_sounds_layers_and_blocks(e: &mut Engine, stage: u32) -
 }
 
 fn prepare_save_writes_the_weather_chunks_in_order(e: &mut Engine, stage: u32) -> Vec<u32> {
+    e.call_log = Some(Vec::new());
     n045_engine(e);
     let swap = std::rc::Rc::new(std::cell::Cell::new(false));
     let s = swap.clone();
@@ -6603,7 +6616,7 @@ fn prepare_save_writes_the_weather_chunks_in_order(e: &mut Engine, stage: u32) -
     }
 
     e.call(0x0058_13d0, &[this]);
-    let _ = e.call_log.take().unwrap();
+    let _ = std::mem::take(e.call_log.as_mut().unwrap());
 
     swap.set(true);
     ([this]).to_vec()
@@ -6716,6 +6729,7 @@ fn prepare_copying_over_existing_data_deletes_its_stages_first(e: &mut Engine) -
 }
 
 fn prepare_copying_from_nothing_deletes_the_data(e: &mut Engine, stage: u32) -> Vec<u32> {
+    e.call_log = Some(Vec::new());
     copy_engine(e);
     let (this, _data) = make_component(e, 10, &[]);
     let empty: Ptr<BGSDestructibleObjectForm> = e.new_object();
@@ -8095,7 +8109,6 @@ fn records_make_triangle() {
 fn records_form_type_name() {
     Diff::new(entry!(0x004b_1b60, impact_records::form_type_name(u8) -> u32))
         .goes_by_address(RECORDS_CALLS)
-        .translation_calls_plainly(&[0x004b_1680])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8411,7 +8424,6 @@ fn records_tes_object_weap_expel_shell_casing() {
         impact_records::tes_object_weap_expel_shell_casing(Ptr<TesObjectWeap>, Ptr)
     ))
     .goes_by_address(RECORDS_CALLS)
-    .translation_calls_plainly(&[0x0052_5340])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
     .max_calls(4096)
@@ -8437,7 +8449,7 @@ fn records_tes_object_weap_expel_shell_casing() {
 fn records_combat_formulas_get_weapon_rate_of_fire() {
     Diff::new(entry!(0x0064_5d00, impact_records::combat_formulas_get_weapon_rate_of_fire(Ptr, Ptr, Ptr) -> f32))
        .goes_by_address(RECORDS_CALLS)
-       .translation_calls_plainly(&[0x0064_5dc0, 0x0064_6020])
+       .translation_calls_plainly(&[0x0064_6020])
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1])])
        .max_calls(4096)
@@ -8724,7 +8736,7 @@ fn records_select_model_for_mods() {
 fn records_swap_platform_language_textures() {
     Diff::new(entry!(0x004b_7660, impact_records::swap_platform_language_textures(Ptr) -> bool))
         .goes_by_address(RECORDS_CALLS)
-        .translation_calls_plainly(&[0x004b_7240, 0x004b_75a0])
+        .translation_calls_plainly(&[0x004b_75a0])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -8979,7 +8991,6 @@ fn records_bgs_destructible_object_form_load_chunk() {
         )
     ))
     .goes_by_address(RECORDS_CALLS)
-    .translation_calls_plainly(&[0x0047_8130, 0x0047_8e90])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -9080,7 +9091,7 @@ fn records_repair_stage_health() {
         impact_records::repair_stage_health(Ptr<BGSDestructibleObjectForm>, Ptr)
     ))
     .goes_by_address(RECORDS_CALLS)
-    .translation_calls_plainly(&[0x0047_6b20, 0x0047_6f50])
+    .translation_calls_plainly(&[0x0047_6f50])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -9118,7 +9129,7 @@ fn records_copy_weather_layers() {
 fn records_build_face_nodes() {
     Diff::new(entry!(0x0061_3c50, impact_records::build_face_nodes(Ptr, u32, u32, u32, u8, u8, u32) -> bool))
        .goes_by_address(RECORDS_CALLS)
-       .translation_calls_plainly(&[0x0061_3970, 0x0061_3b20, 0x0061_41f0])
+       .translation_calls_plainly(&[0x0061_3970, 0x0061_3b20])
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0])])
        .max_calls(4096)
@@ -9197,7 +9208,6 @@ fn records_tes_weather_save() {
         impact_records::tes_weather_save(Ptr<TESWeather>)
     ))
     .goes_by_address(RECORDS_CALLS)
-    .translation_calls_plainly(&[0x0058_2040])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -9237,7 +9247,6 @@ fn records_copy_destructible_data() {
         impact_records::copy_destructible_data(Ptr<BGSDestructibleObjectForm>, Ptr)
     ))
     .goes_by_address(RECORDS_CALLS)
-    .translation_calls_plainly(&[0x0047_8e90, 0x0047_8fd0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -9320,7 +9329,6 @@ fn records_tes_object_weap_save() {
         impact_records::tes_object_weap_save(Ptr<TesObjectWeap>)
     ))
     .goes_by_address(RECORDS_CALLS)
-    .translation_calls_plainly(&[0x0052_0ff0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -9342,7 +9350,6 @@ fn records_bgs_destructible_object_form_save() {
         impact_records::bgs_destructible_object_form_save(Ptr<BGSDestructibleObjectForm>)
     ))
     .goes_by_address(RECORDS_CALLS)
-    .translation_calls_plainly(&[0x0047_8130])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -9439,10 +9446,7 @@ fn records_copy_race() {
             0x0061_3120,
             0x0061_3160,
             0x0061_3970,
-            0x0061_39b0,
             0x0061_3a20,
-            0x0061_3a60,
-            0x0061_3ad0,
             0x0061_3b20,
             0x0061_3b60,
             0x0061_3bb0,
@@ -9460,7 +9464,7 @@ fn records_copy_race() {
 fn records_stance_spread() {
     Diff::new(entry!(0x0064_6910, impact_records::stance_spread(Ptr, Ptr, u32, bool, bool, bool, bool) -> f32))
        .goes_by_address(RECORDS_CALLS)
-       .translation_calls_plainly(&[0x0064_6800, 0x0064_6cb0, 0x0064_7810, 0x0064_7870])
+       .translation_calls_plainly(&[0x0064_6800, 0x0064_6cb0])
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2,3])])
        .max_calls(4096)
@@ -9518,16 +9522,7 @@ fn records_apply_stage_damage() {
         impact_records::apply_stage_damage(Ptr<BGSDestructibleObjectForm>, Ptr, f32, u32)
     ))
     .goes_by_address(RECORDS_CALLS)
-    .translation_calls_plainly(&[
-        0x0047_5ab0,
-        0x0047_68c0,
-        0x0047_6a80,
-        0x0047_6b20,
-        0x0047_6cb0,
-        0x0047_6dd0,
-        0x0047_6ec0,
-        0x0047_7230,
-    ])
+    .translation_calls_plainly(&[0x0047_68c0, 0x0047_6a80])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)

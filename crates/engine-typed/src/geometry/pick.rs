@@ -246,7 +246,7 @@ fn face_normal_by_call(
     st(e, second_edge, x87_sub(ld(e, v2), ld(e, v0)));
     st(e, second_edge + 4, x87_sub(op(e, v2 + 4), ld(e, v0 + 4)));
     st(e, second_edge + 8, x87_sub(op(e, v2 + 8), ld(e, v0 + 8)));
-    e.call(POINT_CROSS, &args![first_edge, out, second_edge])
+    { let arg0 = first_edge; let arg1 = out; let arg2 = second_edge; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_3800, crate::forms::impact_records::compute_cross_product(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2)); registers arg0, arg1, arg2) }
         .u32()
 }
 

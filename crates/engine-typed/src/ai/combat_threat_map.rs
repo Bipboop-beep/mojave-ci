@@ -640,7 +640,7 @@ pub fn threat_linear_velocity(e: &mut Engine, this: Ptr<CombatThreat>, result: P
     if e.get(this, CombatThreat::cached_3d).addr() != obj {
         e.set(this, CombatThreat::cached_3d, Ptr::new(obj));
         let cached = e.get(this, CombatThreat::cached_3d);
-        let found = e.call(FIND_RIGID_BODY_NODE, &args![cached]).u32();
+        let found = { let arg0 = cached; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_5260, crate::forms::impact_records::find_first_collision_object(e, crate::word_as(arg0)); registers arg0) }.u32();
         if found != 0 {
             let collision = typed_call!(
                 distant_terrain::FAMILY,

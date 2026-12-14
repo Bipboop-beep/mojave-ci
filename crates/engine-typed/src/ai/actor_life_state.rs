@@ -685,7 +685,7 @@ pub fn play_collision_sound(
     let mut kind = kind;
     if index == 0 && hit != 0 && e.vcall(hit, 0x1d0, &args![]).u32() != 0 {
         let node = e.vcall(hit, 0x1d0, &args![]).u32();
-        let object = e.call(0x004b_5260, &args![node]).u32();
+        let object = { let arg0 = node; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_5260, crate::forms::impact_records::find_first_collision_object(e, crate::word_as(arg0)); registers arg0) }.u32();
         if object != 0 {
             index = typed_call!(
                 distant_terrain::FAMILY,

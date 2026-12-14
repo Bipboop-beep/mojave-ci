@@ -306,7 +306,11 @@ pub fn update_weapon_condition_effects(e: &mut Engine, this: Ptr, force: u8) {
             0x0043_b230,
             dispatch::scene::first_controller(e, Ptr::new(stage_object))
         );
-        e.call(UPDATE_DAMAGE_STAGE_NODES, &args![destructible, condition]);
+        {
+            let arg0 = destructible;
+            let arg1 = condition;
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0047_6ec0, crate::forms::impact_records::bgs_destructible_object_form_update_damage_stage_nodes(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+        };
     }
     let player = e.mem.u32(PLAYER);
     let root = if actor == player {
@@ -345,7 +349,11 @@ fn update_condition_nodes(e: &mut Engine, root: u32, condition: u32) {
     )
     .addr();
     if node != 0 {
-        e.call(UPDATE_DAMAGE_STAGE_NODES, &args![node, condition]);
+        {
+            let arg0 = node;
+            let arg1 = condition;
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0047_6ec0, crate::forms::impact_records::bgs_destructible_object_form_update_damage_stage_nodes(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+        };
     }
     let backpack = typed_call!(
         crate::dispatch::FAMILY,
@@ -358,7 +366,11 @@ fn update_condition_nodes(e: &mut Engine, root: u32, condition: u32) {
     )
     .addr();
     if backpack != 0 {
-        e.call(UPDATE_DAMAGE_STAGE_NODES, &args![node, condition]);
+        {
+            let arg0 = node;
+            let arg1 = condition;
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0047_6ec0, crate::forms::impact_records::bgs_destructible_object_form_update_damage_stage_nodes(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+        };
     }
 }
 

@@ -478,7 +478,7 @@ pub fn load_controller_manager(e: &mut Engine, manager: u32, buffer: u32, blend:
                             crate::word_as(blend)
                         )
                     );
-                    if node != 0 && e.call(IS_ACTOR_3D, &args![node]).bool() {
+                    if node != 0 && { let arg0 = node; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_5c80, crate::forms::impact_records::find_class_on_object(e, crate::word_as(arg0)); registers arg0) }.bool() {
                         if float_precision() {
                             update_run::<f32>(e, node, sequence, blend);
                         } else {

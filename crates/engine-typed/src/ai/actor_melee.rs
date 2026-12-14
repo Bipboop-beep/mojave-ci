@@ -1666,7 +1666,7 @@ pub fn eye_vector(e: &mut Engine, this: Ptr, position: Ptr, direction: Ptr, offs
         if actor == e.mem.u32(PLAYER) {
             same_word(e, x_rotation);
             let looking = typed_call!(FAMILY, 0x0093_1d70, movement::looking(e, this));
-            e.call(0x0052_4ac0, &args![x_rotation, stored(looking)]);
+            { let arg0 = x_rotation; let arg1 = stored(looking); engine_core::typed_call!(crate::forms::FAMILY, 0x0052_4ac0, crate::forms::impact_records::nimatrix3_make_x_rotation(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) };
             let result = typed_call!(
                 dispatch::FAMILY,
                 0x0043_f8d0,

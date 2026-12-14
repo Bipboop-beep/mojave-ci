@@ -241,7 +241,7 @@ pub(super) fn start_sequence(e: &mut Engine, manager: u32, sequence: u32, max_ad
 /// The collision layer word of a node: `004b5260`, `006fa820` and `0043b4f0` then
 /// `004a3a20`, or `005dbe10` without a world object.
 pub(super) fn node_layer(e: &mut Engine, node: u32) -> u32 {
-    let collision = e.call(FIND_FIRST_COLLISION_OBJECT, &args![node]).u32();
+    let collision = { let arg0 = node; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_5260, crate::forms::impact_records::find_first_collision_object(e, crate::word_as(arg0)); registers arg0) }.u32();
     let object = if collision != 0 {
         typed_call!(
             crate::distant_terrain::FAMILY,

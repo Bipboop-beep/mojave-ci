@@ -1842,7 +1842,10 @@ fn draw_pov(e: &mut Engine, ebp: u32, lists: u32, list: u32, index: u32) {
         )
     );
     let object = e.call(FIRST_WORD, &args![pointer]).u32();
-    e.call(NO_LIGHTING, &args![object]);
+    {
+        let arg0 = object;
+        engine_core::typed_call!(crate::forms::FAMILY, 0x004b_6e90, crate::forms::impact_records::add_no_lighting_property_recurse(e, crate::word_as(arg0)); registers arg0)
+    };
     let object = e.call(FIRST_WORD, &args![pointer]).u32();
     e.call(PREPARE_OBJECT, &args![object, 0u32, 0u32]);
     let object = e.call(FIRST_WORD, &args![pointer]).u32();

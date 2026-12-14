@@ -498,7 +498,10 @@ fn load_body(e: &mut Engine, this: u32, flag: u8, loading: bool, frame: Ptr, ent
         let base = base_form(e, this);
         if e.vcall(base, SLOT_BASE_NODE_TEST, &args![]).bool() {
             let node = held(e, slot);
-            e.call(BASE_NODE_STEP, &args![node]);
+            {
+                let arg0 = node;
+                engine_core::typed_call!(crate::forms::FAMILY, 0x004b_7660, crate::forms::impact_records::swap_platform_language_textures(e, crate::word_as(arg0)); registers arg0)
+            };
         }
     }
     if held(e, slot) != 0 {
@@ -536,7 +539,7 @@ fn set_up_destruction(e: &mut Engine, this: u32, slot: u32) {
     if f64::from(health) != e.global::<f64>(HEALTH_LEFT_ALONE) {
         let form = base_form(e, this);
         let base = base_form(e, this);
-        let destruction = e.call(DESTRUCTION_DATA, &args![base]).u32();
+        let destruction = { let arg0 = base; engine_core::typed_call!(crate::forms::FAMILY, 0x0047_5400, crate::forms::impact_records::bgs_destructible_object_form_get_destruction_form(e, crate::word_as(arg0)); registers arg0) }.u32();
         engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0047_7780,
@@ -553,7 +556,7 @@ fn set_up_destruction(e: &mut Engine, this: u32, slot: u32) {
         crate::forms::fields::test_bit_13_at_8(e, crate::word_as(this))
     ) {
         let node = held(e, slot);
-        if e.call(NODE_HAVOK_TEST, &args![node]).bool() {
+        if { let arg0 = node; engine_core::typed_call!(crate::forms::FAMILY, 0x0047_7560, crate::forms::impact_records::bgs_destructible_object_form_hide_small_debris(e, crate::word_as(arg0)); registers arg0) }.bool() {
             let list = extra_list(e, this);
             typed_call!(
                 extra_data::FAMILY,
@@ -563,7 +566,7 @@ fn set_up_destruction(e: &mut Engine, this: u32, slot: u32) {
         }
     }
     let base = base_form(e, this);
-    let destruction = e.call(DESTRUCTION_DATA, &args![base]).u32();
+    let destruction = { let arg0 = base; engine_core::typed_call!(crate::forms::FAMILY, 0x0047_5400, crate::forms::impact_records::bgs_destructible_object_form_get_destruction_form(e, crate::word_as(arg0)); registers arg0) }.u32();
     if e.call(DESTRUCTION_STAGE_TEST, &args![destruction, this, 0u32])
         .bool()
     {
@@ -614,7 +617,10 @@ fn set_up_3d(e: &mut Engine, this: u32, addon: u8, loading: bool, frame: Ptr, en
     }
     if form_type(e, entry_base) == FORM_TYPE_28 {
         let node = held(e, slot);
-        e.call(NODE_TYPE_28_STEP, &args![node]);
+        {
+            let arg0 = node;
+            engine_core::typed_call!(crate::forms::FAMILY, 0x004b_5b20, crate::forms::impact_records::remove_scabard(e, crate::word_as(arg0)); registers arg0)
+        };
     }
     let motion = e.vcall(this, SLOT_BYTE_FOR_NODE, &args![]).u8();
     let node = held(e, slot);

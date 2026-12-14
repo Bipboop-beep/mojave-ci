@@ -6871,7 +6871,6 @@ const OB_ANSWERED: [u32; 39] = [
     0x0060_3bb0, // the type 0x2a form's call
     0x0044_4ed0, // the reference's 3D test
     0x0050_d4a0, // the form's test
-    0x004b_5bf0, // the deep copy test
     0x0045_bc00, // the node's child count test (multibound's: by address here)
     0x0043_b4a0, // the node's child (dispatch's: by address here)
     0x0043_b230, // an object's controllers (dispatch's: by address here)
@@ -7054,7 +7053,6 @@ fn ob_world(e: &mut Engine) {
         0x00a5_9c60,
         0x0044_4ed0,
         0x0050_d4a0,
-        0x004b_5bf0,
         0x0045_bc00,
         0x0043_b4a0,
         0x0043_b230,
@@ -7952,6 +7950,7 @@ fn ob_clone_3d() {
     Diff::new(entry!(0x0050_ee50, object::bound_object_clone_3d(u32, u32, u8) -> u32))
         .goes_by_address(LOCKFREE_HELPERS)
         .ob()
+        .family(&engine_typed::scene::SCENE)
         .goes_by_address(&[0x0045_7ba0, 0x0057_15d0])
         .goes_by_address(&[0x0044_31f0, 0x0044_8a80, 0x009c_dae0])
         .goes_by_address(&[0x0044_4ed0, 0x0044_aed0])
@@ -8060,6 +8059,27 @@ fn ob_clone_3d() {
                     let model = ob_object(e, VTABLE);
                     e.mem.set_u32(model + SWAPS, present * model);
                     give_casts(e, this, &[TYPE_TES_FORM], &[(TYPE_TEXTURE_SWAP, model)]);
+                } else if callee == 0x004b_5bf0 {
+                    if source != 0 {
+                        const CONTROLLERS: u32 = 0xc;
+                        const GET_RTTI: u32 = 8;
+                        const MORPHER_RTTI: u32 = 0x011f_3728;
+                        let table = e.mem.alloc(0x400);
+                        for slot in (0..0x400).step_by(4) {
+                            e.mem.set_u32(table + slot, e.mem.u32(VTABLE + slot));
+                        }
+                        e.mem.set_u32(table + 0xc, 0x0bad_001c);
+                        e.register_double(0x0bad_001c, |_, _| ret(0));
+                        e.mem.set_u32(source, table);
+                        if present != 0 {
+                            let controller = e.mem.alloc(0x34);
+                            let table = e.mem.alloc(0xc);
+                            e.mem.set_u32(table + GET_RTTI, 0x0bad_0008);
+                            e.register_double(0x0bad_0008, |_, _| ret(MORPHER_RTTI));
+                            e.mem.set_u32(controller, table);
+                            e.mem.set_u32(source + CONTROLLERS, controller);
+                        }
+                    }
                 } else {
                     set_ob_answer(e, callee, present);
                 }
@@ -18902,9 +18922,9 @@ fn globals_load_jip_g52_seam() {
 
 #[path = "typed_forms/file_records.rs"]
 mod file_records;
+#[path = "typed_forms/impact_records.rs"]
+mod impact_records;
 #[path = "typed_forms/record_streams.rs"]
 mod record_streams;
 #[path = "typed_forms/record_values.rs"]
 mod record_values;
-#[path = "typed_forms/impact_records.rs"]
-mod impact_records;

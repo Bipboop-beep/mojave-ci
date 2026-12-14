@@ -690,7 +690,7 @@ pub fn fn_00697d40(
                             Ptr::<NiPoint3>::new(second)
                         )
                     );
-                    e.call(POINT3_CROSS, &args![normal, cross, difference]);
+                    { let arg0 = normal; let arg1 = cross; let arg2 = difference; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_3800, crate::forms::impact_records::compute_cross_product(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2)); registers arg0, arg1, arg2) };
                     typed_call!(
                         crate::dispatch::FAMILY,
                         0x004a_0c10,

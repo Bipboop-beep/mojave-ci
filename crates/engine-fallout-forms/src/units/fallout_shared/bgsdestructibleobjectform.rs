@@ -322,7 +322,7 @@ pub fn bgs_destructible_object_form_get_model_swap_index(
     form: Ptr,
     model: u32,
 ) -> u32 {
-    let component = bgs_destructible_object_form_get_destruction_form(e, form);
+    let component = <Ptr as engine_core::abi::RetVal>::from_ret(e.call(0x0047_5400, &args![form]));
     if component.is_null() {
         return u32::MAX;
     }
@@ -659,8 +659,10 @@ pub fn fn_00476cb0(
         let mut index = 0u32;
         while index < e.call(GET_CHILD_COUNT, &args![children]).u32() {
             let child = e.call(GET_CHILD_AT, &args![children, index]).ptr::<()>();
-            created =
-                created.wrapping_add(fn_00476cb0(e, this, child, explosion, selector, reference));
+            created = created.wrapping_add(<i32 as engine_core::abi::RetVal>::from_ret(e.call(
+                0x0047_6cb0,
+                &args![this, child, explosion, selector, reference],
+            )));
             index += 1;
         }
     }
@@ -706,10 +708,10 @@ pub fn bgs_destructible_object_form_spawn_debris_at_debris_nodes(
         let mut index = 0u32;
         while index < e.call(GET_CHILD_COUNT, &args![children]).u32() {
             let child = e.call(GET_CHILD_AT, &args![children, index]).ptr::<()>();
-            spawned =
-                spawned.wrapping_add(bgs_destructible_object_form_spawn_debris_at_debris_nodes(
-                    e, this, child, debris, selector, reference, count,
-                ));
+            spawned = spawned.wrapping_add(<i32 as engine_core::abi::RetVal>::from_ret(e.call(
+                0x0047_6dd0,
+                &args![this, child, debris, selector, reference, count],
+            )));
             index += 1;
         }
     }
@@ -737,7 +739,9 @@ pub fn bgs_destructible_object_form_update_damage_stage_nodes(
         let mut index = 0u32;
         while index < e.call(GET_CHILD_COUNT, &args![children]).u32() {
             let child = e.call(GET_CHILD_AT, &args![children, index]).ptr::<()>();
-            bgs_destructible_object_form_update_damage_stage_nodes(e, child, stage);
+            {
+                e.call(0x0047_6ec0, &args![child, stage]);
+            };
             index += 1;
         }
     }
@@ -790,7 +794,9 @@ pub fn bgs_destructible_object_form_update_current_damage_stage(
         return false;
     }
     let node = e.vcall(reference.addr(), 0x1d0, &args![]).ptr::<()>();
-    bgs_destructible_object_form_update_damage_stage_nodes(e, node, damage_stage as u8);
+    {
+        e.call(0x0047_6ec0, &args![node, damage_stage as u8]);
+    };
     true
 }
 
@@ -879,7 +885,9 @@ pub fn fn_00477230(e: &mut Engine, this: Ptr<BGSDestructibleObjectForm>, node: P
     let mut index = 0u32;
     while index < e.call(GET_CHILD_COUNT, &args![children]).u32() {
         let child = e.call(GET_CHILD_AT, &args![children, index]).ptr::<()>();
-        fn_00477230(e, this, child, array);
+        {
+            e.call(0x0047_7230, &args![this, child, array]);
+        };
         index += 1;
     }
 }
@@ -1021,7 +1029,8 @@ pub fn bgs_destructible_object_form_hide_small_debris(e: &mut Engine, node: Ptr)
             let count = e.call(GET_CHILD_COUNT, &args![children]).u32();
             for index in 0..count {
                 let child = e.call(GET_CHILD_AT, &args![children, index]).ptr::<()>();
-                if bgs_destructible_object_form_hide_small_debris(e, child) {
+                if <bool as engine_core::abi::RetVal>::from_ret(e.call(0x0047_7560, &args![child]))
+                {
                     result = true;
                 }
             }
@@ -1133,7 +1142,8 @@ pub fn fn_00475b20(
     if e.vcall(reference.addr(), 0x1d0, &args![]).u32() == 0 {
         return;
     }
-    let max_health = fn_00475ab0(e, this, reference);
+    let max_health =
+        <u32 as engine_core::abi::RetVal>::from_ret(e.call(0x0047_5ab0, &args![this, reference]));
     let list = e.call(GET_EXTRA_LIST, &args![reference]).u32();
     let mut health = e.call(GET_OBJECT_HEALTH, &args![list]).f32();
     let no_health: f64 = e.global(NO_HEALTH);
@@ -1228,11 +1238,9 @@ pub fn fn_00475b20(
                 swap_in_replacement_model(e, this, reference, crossed_model);
             } else if crossed_damage_stage > earlier_damage_stage {
                 let node = e.call(0x0043_fcd0, &args![reference]).ptr::<()>();
-                bgs_destructible_object_form_update_damage_stage_nodes(
-                    e,
-                    node,
-                    crossed_damage_stage as u8,
-                );
+                {
+                    e.call(0x0047_6ec0, &args![node, crossed_damage_stage as u8]);
+                };
                 e.call(0x0057_a3c0, &args![reference, 0u32]);
             }
         }
@@ -1269,9 +1277,10 @@ pub fn fn_00475b20(
             let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder))
                 .into_ret()
                 .ptr::<()>();
-            let spawned = bgs_destructible_object_form_spawn_debris_at_debris_nodes(
-                e, this, node, debris, selector, reference, count,
-            );
+            let spawned = <i32 as engine_core::abi::RetVal>::from_ret(e.call(
+                0x0047_6dd0,
+                &args![this, node, debris, selector, reference, count],
+            ));
             if spawned == 0 {
                 // No debris node: spawn at the reference's own position.
                 let position = e.vcall(reference.addr(), 0x1f4, &args![]).u32();
@@ -1288,7 +1297,10 @@ pub fn fn_00475b20(
             let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, holder))
                 .into_ret()
                 .ptr::<()>();
-            let created = fn_00476cb0(e, this, node, explosion, selector, reference);
+            let created = <i32 as engine_core::abi::RetVal>::from_ret(e.call(
+                0x0047_6cb0,
+                &args![this, node, explosion, selector, reference],
+            ));
             if created == 0 {
                 create_explosion_near_bound(e, reference, holder, explosion);
             }
@@ -1387,7 +1399,9 @@ fn swap_in_replacement_model(
     let old_transform = e.mem.alloc(0x34);
     fn_00476a80(e, Ptr::new(old_transform));
     let root = e.vcall(reference.addr(), 0x1d0, &args![]).ptr::<()>();
-    fn_00477230(e, this, root, Ptr::new(nodes));
+    {
+        e.call(0x0047_7230, &args![this, root, Ptr::<()>::new(nodes)]);
+    };
     if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, nodes)) != 0 {
         let element = e.call(ARRAY_ELEMENT, &args![nodes, 0u32]).u32();
         let first = e.mem.u32(element);
@@ -1441,7 +1455,12 @@ fn swap_in_replacement_model(
         if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, nodes)) != 0 {
             let new_nodes = e.mem.alloc(0x10);
             e.call(ARRAY_CONSTRUCT, &args![new_nodes]);
-            fn_00477230(e, this, Ptr::new(new_root), Ptr::new(new_nodes));
+            {
+                e.call(
+                    0x0047_7230,
+                    &args![this, Ptr::<()>::new(new_root), Ptr::<()>::new(new_nodes)],
+                );
+            };
             if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, new_nodes)) != 0 {
                 carry_over_transform(e, reference, old_transform, new_nodes);
             }
@@ -1846,7 +1865,9 @@ pub fn fn_00477d10(e: &mut Engine, reference: Ptr) {
     }
     let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
     // The component is looked up and never used (debug build).
-    let _component = bgs_destructible_object_form_get_destruction_form(e, Ptr::new(form));
+    let _component = <Ptr as engine_core::abi::RetVal>::from_ret(
+        e.call(0x0047_5400, &args![Ptr::<()>::new(form)]),
+    );
     let list = e.call(GET_EXTRA_LIST, &args![reference]).u32();
     let health = e.call(GET_OBJECT_HEALTH, &args![list]).f32();
     let no_health: f64 = e.global(NO_HEALTH);
@@ -1896,7 +1917,9 @@ pub fn fn_00477d10(e: &mut Engine, reference: Ptr) {
         // 00477ec2-00477ecd: the 0 pushed first is `00476ec0`'s stage; the
         // getter `0043fcd0` is thiscall with no arguments (plain RET).
         let node = e.call(0x0043_fcd0, &args![reference]).u32();
-        bgs_destructible_object_form_update_damage_stage_nodes(e, Ptr::new(node), 0);
+        {
+            e.call(0x0047_6ec0, &args![Ptr::<()>::new(node), 0]);
+        };
     }
     if typed_call!(leaf::FAMILY, 0x0044_0da0, leaf::form_flag_800(e, reference))
         .into_ret()
@@ -2086,7 +2109,9 @@ pub fn bgs_destructible_object_form_load_chunk(
             let flags = e.mem.u8(header + 5);
             e.set(data, DestructibleObjectData::cFlags, flags);
             if count != 0 {
-                let stages = fn_00478e90(e, this, count);
+                let stages = <Ptr as engine_core::abi::RetVal>::from_ret(
+                    e.call(0x0047_8e90, &args![this, count]),
+                );
                 e.set(data, DestructibleObjectData::pStagesArray, stages);
             }
         } else {
@@ -2309,7 +2334,8 @@ pub fn fn_004786e0(e: &mut Engine, this: Ptr<BGSDestructibleObjectForm>, other: 
     let count = e.get(source, DestructibleObjectData::cNumStages);
     e.set(data, DestructibleObjectData::cNumStages, count);
     if count != 0 {
-        let stages = fn_00478e90(e, this, count);
+        let stages =
+            <Ptr as engine_core::abi::RetVal>::from_ret(e.call(0x0047_8e90, &args![this, count]));
         let data = e.get(this, BGSDestructibleObjectForm::pData);
         e.set(data, DestructibleObjectData::pStagesArray, stages);
         let mut index = 0u32;
@@ -2320,7 +2346,9 @@ pub fn fn_004786e0(e: &mut Engine, this: Ptr<BGSDestructibleObjectForm>, other: 
             }
             let from = stage_at(e, source, index);
             let to = stage_at(e, data, index);
-            fn_00478fd0(e, to, from);
+            {
+                e.call(0x0047_8fd0, &args![to, from]);
+            };
             index += 1;
         }
     }

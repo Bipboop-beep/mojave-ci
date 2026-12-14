@@ -184,7 +184,7 @@ pub fn ray_hit_value(
             0x0043_9ef0,
             pathing::point::subtract(e, Ptr::new(second), Ptr::new(direction), Ptr::new(first))
         );
-        e.call(0x0052_5340, &args![direction]);
+        { let arg0 = direction; engine_core::typed_call!(crate::forms::FAMILY, 0x0052_5340, crate::forms::impact_records::normalize_direction(e, crate::word_as(arg0)); registers arg0) };
         let segment = x87_quiet_bits(e.mem.u32(RAY_LENGTH));
         e.mem.set_u32(length, segment);
         let product = typed_call!(

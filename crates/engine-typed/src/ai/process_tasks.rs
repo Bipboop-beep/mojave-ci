@@ -1708,7 +1708,7 @@ pub fn high_process_process_sand_box_dialogue(
         }
         let low = component_setting_float(e, RECORD);
         let high = component_setting_float(e, RECORD_2);
-        let value = e.call(0x0064_65f0, &args![high, low]).f32();
+        let value = { let arg0 = high; let arg1 = low; engine_core::typed_call!(crate::forms::FAMILY, 0x0064_65f0, crate::forms::impact_records::combat_formulas_get_random_between(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) }.f32();
         e.mem.set_f32(base + FIELD_2C8, value);
         e.vcall(base, SLOT_6, &args![other]);
         if (engine_core::typed_call!(
@@ -2416,7 +2416,10 @@ pub fn middle_high_process_store_bone_pointers(
     } else {
         e.mem.u32(p.wrapping_add(ARGUMENT))
     };
-    e.call(0x004b_5b20, &args![stored]);
+    {
+        let arg0 = stored;
+        engine_core::typed_call!(crate::forms::FAMILY, 0x004b_5b20, crate::forms::impact_records::remove_scabard(e, crate::word_as(arg0)); registers arg0)
+    };
 }
 
 // Typed from 0091efe0

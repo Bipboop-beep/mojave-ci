@@ -291,7 +291,7 @@ pub fn contact(e: &mut Engine, this: Ptr, contact: u32) {
                 )
                 .u32();
             let size = x87_quiet_bits(e.global::<u32>(MARKER_SIZE));
-            let marker = e.call(MAKE_TRI_POINT, &args![size, colour, 1u32]).u32();
+            let marker = { let arg0 = size; let arg1 = colour; let arg2 = 1u32; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_29b0, crate::forms::impact_records::make_tri_point(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2)); registers arg0, arg1, arg2) }.u32();
             engine_core::typed_call!(
                 crate::animation::FAMILY,
                 0x0044_0460,

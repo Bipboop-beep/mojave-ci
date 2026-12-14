@@ -1721,7 +1721,7 @@ fn update_entry(e: &mut Engine, node: u32) {
         }
         let entry = node_item(e, node);
         let health = x87_store32(e.call(ITEM_GET_HEALTH, &args![entry, 1u32]).f64());
-        let rounded = x87_store32(e.call(ROUND_NEAREST, &args![x87_quiet_bits(health)]).f64());
+        let rounded = x87_store32({ let arg0 = x87_quiet_bits(health); engine_core::typed_call!(crate::forms::FAMILY, 0x0047_6b20, crate::forms::impact_records::round_health_up(e, crate::word_as(arg0)); registers arg0) }.f64());
         let extra = first_extra_list_of_node(e, node);
         let has_mods = extra != 0
             && typed_call!(

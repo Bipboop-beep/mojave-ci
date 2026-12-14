@@ -400,7 +400,7 @@ pub fn extra_cell_impact_swap_compare(e: &mut Engine, this: u32, other: u32) -> 
     let theirs = e.mem.u32(cast.wrapping_add(0xc));
     let mine = e.mem.u32(this.wrapping_add(0xc));
     if theirs != 0 && mine != 0 {
-        e.call(IMPACT_SWAP_COMPARE, &args![theirs, mine]).bool()
+        { let arg0 = theirs; let arg1 = mine; engine_core::typed_call!(crate::forms::FAMILY, 0x0058_f5c0, crate::forms::impact_records::impact_swap_compare(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) }.bool()
     } else {
         theirs != 0 || mine != 0
     }

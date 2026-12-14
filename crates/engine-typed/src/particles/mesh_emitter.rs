@@ -414,7 +414,7 @@ fn face_emit_in<R: Real>(
             for (k, value) in (0u32..).zip(normal) {
                 e.mem.set_u32(n.addr() + 4 * k, value);
             }
-            e.call(NORMALIZE_FAST, &args![n]);
+            { let arg0 = n; engine_core::typed_call!(crate::forms::FAMILY, 0x0052_5340, crate::forms::impact_records::normalize_direction(e, crate::word_as(arg0)); registers arg0) };
             corner(e, n.addr(), 0)
         });
         let v = velocity.addr();
@@ -638,7 +638,7 @@ fn edge_emit_in<R: Real>(
             e.mem.set_u32(at(0x38), ny);
             let nz = (half * lf(e, 0x54)).store();
             e.mem.set_u32(at(0x3c), nz);
-            e.call(NORMALIZE_FAST, &args![at(0x34)]);
+            { let arg0 = at(0x34); engine_core::typed_call!(crate::forms::FAMILY, 0x0052_5340, crate::forms::impact_records::normalize_direction(e, crate::word_as(arg0)); registers arg0) };
             let v = velocity.addr();
             let length = velocity_length::<R>(e, v, at(0x5c));
             for (k, (from, to)) in (0u32..).zip([(0x34, 0x4c), (0x38, 0x50), (0x3c, 0x54)]) {

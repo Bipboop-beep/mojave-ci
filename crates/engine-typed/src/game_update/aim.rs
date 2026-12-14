@@ -442,7 +442,11 @@ fn in_frame(e: &mut Engine, f: Frame, this: u32) {
         let heading = e.vcall(this, 0x2bc, &args![0u32]).f32();
         e.call(Z_ROTATION, &args![f.at(0xffff_fde4), heading]);
         let looking = e.call(LOOKING, &args![this]).f32();
-        e.call(X_ROTATION, &args![f.at(0xffff_fdc0), looking]);
+        {
+            let arg0 = f.at(0xffff_fdc0);
+            let arg1 = looking;
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0052_4ac0, crate::forms::impact_records::nimatrix3_make_x_rotation(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+        };
         let product = typed_call!(
             dispatch::FAMILY,
             0x0043_f8d0,

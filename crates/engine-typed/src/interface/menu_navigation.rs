@@ -3852,7 +3852,10 @@ pub fn race_sex_menu_destructor(e: &mut Engine, this: Ptr) {
     );
     let player = e.mem.u32(PLAYER);
     let race = e.vcall(player, SLOT, &args![]).u32();
-    e.call(0x0061_3fd0, &args![race]);
+    {
+        let arg0 = race;
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0061_3fd0, crate::forms::impact_records::tes_race_kill_egt_data(e, crate::word_as(arg0)); registers arg0)
+    };
     for index in 0..COUNT {
         let list = e.mem.u32((base + FIELD_28) + VALUE * index);
         if list != 0 {

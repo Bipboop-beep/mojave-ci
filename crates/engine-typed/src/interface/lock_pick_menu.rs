@@ -1374,7 +1374,7 @@ pub fn lock_pick_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
         e.with_stack(0x24, |e, turn| {
             e.with_stack(0x24, |e, product| {
                 let angle = x87_quiet_bits(e.global::<u32>(LOCK_TILT));
-                e.call(MATRIX_MAKE_X_ROTATION, &args![tilt, angle]);
+                { let arg0 = tilt; let arg1 = angle; engine_core::typed_call!(crate::forms::FAMILY, 0x0052_4ac0, crate::forms::impact_records::nimatrix3_make_x_rotation(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) };
                 let angle = x87_quiet_bits(e.global::<u32>(LOCK_TILT));
                 e.call(MATRIX_ROTATION_4A0C90, &args![turn, angle]);
                 let rotation = typed_call!(

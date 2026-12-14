@@ -1186,8 +1186,12 @@ fn reset_reference(e: &mut Engine, cell: u32, item: u32, now: u32, zone: u32, d:
             )
         {
             let base = base_form(e, item);
-            let destruction = e.call(BASE_DESTRUCTION, &args![base]).u32();
-            e.call(DESTRUCTION_APPLY, &args![destruction, item]);
+            let destruction = { let arg0 = base; engine_core::typed_call!(crate::forms::FAMILY, 0x0047_5400, crate::forms::impact_records::bgs_destructible_object_form_get_destruction_form(e, crate::word_as(arg0)); registers arg0) }.u32();
+            {
+                let arg0 = destruction;
+                let arg1 = item;
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0047_7090, crate::forms::impact_records::repair_stage_health(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+            };
             if typed_call!(
                 extra_data::FAMILY,
                 0x0042_e250,

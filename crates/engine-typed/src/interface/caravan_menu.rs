@@ -3291,7 +3291,12 @@ fn texture_property(e: &mut Engine, node: u32) -> u32 {
 /// `path`, `TES::CreateTextureImage` into the `NiPointer` slot `texture`) and, when one was
 /// made, gives it to `property` (slot +0xf0 with 0, 0).
 fn load_property_texture(e: &mut Engine, property: u32, name: u32, path: u32, texture: u32) {
-    e.call(SWAP_TEXTURE_PATH, &args![name, path, 0x104u32]);
+    {
+        let arg0 = name;
+        let arg1 = path;
+        let arg2 = 0x104u32;
+        engine_core::typed_call!(crate::forms::FAMILY, 0x004b_7240, crate::forms::impact_records::swap_platform_language_texture_path(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2)); registers arg0, arg1, arg2)
+    };
     let tes = e.global::<u32>(TES);
     typed_call!(
         cell_refs::FAMILY,
@@ -3432,7 +3437,7 @@ fn deck_face_texture(
             PRINT_BOUNDED,
             &args![name, 0x104u32, PATH_FORMAT, TEXTURES_PREFIX, text],
         );
-        e.call(SWAP_TEXTURE_PATH, &args![name, path, 0x104u32]);
+        { let arg0 = name; let arg1 = path; let arg2 = 0x104u32; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_7240, crate::forms::impact_records::swap_platform_language_texture_path(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2)); registers arg0, arg1, arg2) };
         let tes = e.global::<u32>(TES);
         typed_call!(
             cell_refs::FAMILY,
@@ -4524,7 +4529,7 @@ pub fn caravan_menu_swap_deck_building_textures(
                         PRINT_BOUNDED,
                         &args![name, 0x104u32, PATH_FORMAT, TEXTURES_PREFIX, text],
                     );
-                    e.call(SWAP_TEXTURE_PATH, &args![name, path, 0x104u32]);
+                    { let arg0 = name; let arg1 = path; let arg2 = 0x104u32; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_7240, crate::forms::impact_records::swap_platform_language_texture_path(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2)); registers arg0, arg1, arg2) };
                     for group in [0x9acu32, 0x8ec] {
                         let tes = e.global::<u32>(TES);
                         typed_call!(

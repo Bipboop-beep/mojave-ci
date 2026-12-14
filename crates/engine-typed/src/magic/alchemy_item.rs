@@ -256,7 +256,10 @@ pub fn save_components(e: &mut Engine, this: u32) {
         )
     );
     e.call(SCRIPT_SAVE, &args![this.wrapping_add(SCRIPT)]);
-    e.call(DESTRUCTIBLE_SAVE, &args![this.wrapping_add(DESTRUCTIBLE)]);
+    {
+        let arg0 = this.wrapping_add(DESTRUCTIBLE);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_7f20, crate::forms::impact_records::bgs_destructible_object_form_save(e, crate::word_as(arg0)); registers arg0)
+    };
     typed_call!(
         crate::forms::FAMILY,
         0x0047_b560,
@@ -401,7 +404,11 @@ pub fn init_item(e: &mut Engine, this: Ptr<AlchemyItem>) {
     let base = this.addr();
     let at = |offset: u32| base.wrapping_add(MAGIC_ITEM).wrapping_add(offset);
     e.call(SCRIPT_INIT, &args![at(SCRIPT), this]);
-    e.call(DESTRUCTIBLE_INIT, &args![at(DESTRUCTIBLE), this]);
+    {
+        let arg0 = at(DESTRUCTIBLE);
+        let arg1 = this;
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_8be0, crate::forms::impact_records::bgs_destructible_object_form_init_item(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
     e.call(MODEL_INIT, &args![at(MODEL), this]);
     typed_call!(
         crate::magic::FAMILY,
@@ -501,10 +508,11 @@ pub fn load_chunk(e: &mut Engine, this: u32, file: Ptr<TESFile>, chunk: u32) {
             e.call(SCRIPT_INIT, &args![this.wrapping_add(SCRIPT), object]);
         }
         TAG_DEST | TAG_DSTD => {
-            e.call(
-                DESTRUCTIBLE_LOAD,
-                &args![component(this, DESTRUCTIBLE), file],
-            );
+            {
+                let arg0 = component(this, DESTRUCTIBLE);
+                let arg1 = file;
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0047_81e0, crate::forms::impact_records::bgs_destructible_object_form_load_chunk(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+            };
         }
         TAG_ETYP => {
             let id = chunk_word(e, file.addr());

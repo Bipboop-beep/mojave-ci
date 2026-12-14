@@ -3057,10 +3057,10 @@ pub fn bgs_movable_static_save(e: &mut Engine, this: Ptr) {
             crate::word_as(CHUNK_MODS)
         )
     );
-    e.call(
-        0x0047_7f20,
-        &args![base.wrapping_sub(DESTRUCTIBLE_BACKWARD)],
-    );
+    {
+        let arg0 = base.wrapping_sub(DESTRUCTIBLE_BACKWARD);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_7f20, crate::forms::impact_records::bgs_destructible_object_form_save(e, crate::word_as(arg0)); registers arg0)
+    };
     let data = base.wrapping_add(DATA_OFFSET);
     if engine_core::typed_call!(
         crate::forms::FAMILY,
@@ -3492,7 +3492,11 @@ pub fn tes_casino_chips_init_item(e: &mut Engine, this: Ptr) {
         return;
     }
     let base = this.addr();
-    e.call(0x0047_8be0, &args![base + FIELD_80, this]);
+    {
+        let arg0 = base + FIELD_80;
+        let arg1 = this;
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_8be0, crate::forms::impact_records::bgs_destructible_object_form_init_item(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
     e.call(0x0048_aa80, &args![base + FIELD_3C, this]);
     e.call(0x0047_b6a0, &args![base + FIELD_88, this]);
     engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, 1u32);
@@ -3553,7 +3557,10 @@ pub fn tes_casino_chips_save(e: &mut Engine, this: Ptr) {
             crate::word_as(CHUNK_MICO)
         )
     );
-    e.call(0x0047_7f20, &args![base + FIELD_80]);
+    {
+        let arg0 = base + FIELD_80;
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_7f20, crate::forms::impact_records::bgs_destructible_object_form_save(e, crate::word_as(arg0)); registers arg0)
+    };
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0047_b560,
@@ -4098,7 +4105,11 @@ pub fn tes_object_arma_init_item(e: &mut Engine, this: Ptr) {
         let name = e.vcall(base, SLOT, &args![]).u32();
         e.call(0x005b_5e40, &args![NO_BIPED_SLOTS_FORMAT, name]);
     }
-    e.call(0x0047_8be0, &args![base + DESTRUCTIBLE, this]);
+    {
+        let arg0 = base + DESTRUCTIBLE;
+        let arg1 = this;
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_8be0, crate::forms::impact_records::bgs_destructible_object_form_init_item(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0048_0750,
@@ -4551,7 +4562,11 @@ pub fn tes_object_imod_init_item(e: &mut Engine, this: Ptr) {
     }
     let base = this.addr();
     e.call(0x0048_cd90, &args![base + SCRIPT, this]);
-    e.call(0x0047_8be0, &args![base + DESTRUCTIBLE, this]);
+    {
+        let arg0 = base + DESTRUCTIBLE;
+        let arg1 = this;
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_8be0, crate::forms::impact_records::bgs_destructible_object_form_init_item(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
     e.call(0x0048_aa80, &args![base + MODEL, this]);
     e.call(0x0047_b6a0, &args![base + SOUNDS, this]);
     engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, 1u32);
@@ -7358,10 +7373,16 @@ pub fn tesnpc_init_head(e: &mut Engine, this: Ptr, first: Ptr, second: Ptr) {
             0x0072_6070,
             engine_core::typed::leaf::word_at_4(e, base + COMPONENT_RACE)
         );
-        e.call(
-            0x0061_3c50,
-            &args![race, first, second, this, 1u32, 0u32, 0u32],
-        );
+        {
+            let arg0 = race;
+            let arg1 = first;
+            let arg2 = second;
+            let arg3 = this;
+            let arg4 = 1u32;
+            let arg5 = 0u32;
+            let arg6 = 0u32;
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0061_3c50, crate::forms::impact_records::build_face_nodes(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2), crate::word_as(arg3), crate::word_as(arg4), crate::word_as(arg5), crate::word_as(arg6)); registers arg0, arg1, arg2, arg3, arg4, arg5, arg6)
+        };
         let race = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
             0x0072_6070,

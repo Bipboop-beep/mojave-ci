@@ -2314,7 +2314,7 @@ pub fn fake_weapon_hit_sound(
     if record == 0 || e.mem.u32(record) != 1 {
         return;
     }
-    let collision = e.call(FIND_FIRST_COLLISION_OBJECT, &args![node]).u32();
+    let collision = { let arg0 = node; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_5260, crate::forms::impact_records::find_first_collision_object(e, crate::word_as(arg0)); registers arg0) }.u32();
     let target = if collision == 0 {
         0
     } else {

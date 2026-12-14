@@ -662,7 +662,12 @@ pub fn edge_verts(e: &mut Engine, this: Ptr) {
                 e.call(POINT_SUB, &args![p0, l.at(0x30), p1]);
                 let p0 = e.call(NAVMESH_VERTEX, &args![mesh0, index0]).u32();
                 e.call(POINT_SUB, &args![p0, l.at(0x8c), s + START]);
-                e.call(POINT_CROSS, &args![l.at(0x30), l.at(0x3c), l.at(0x8c)]);
+                {
+                    let arg0 = l.at(0x30);
+                    let arg1 = l.at(0x3c);
+                    let arg2 = l.at(0x8c);
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x004b_3800, crate::forms::impact_records::compute_cross_product(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2)); registers arg0, arg1, arg2)
+                };
                 let z = f64::from(e.mem.f32(l.at(0x34)));
                 if z > f64_at(e, D_ZERO) {
                     e.call(ADD_LEFT_VERT, &args![this, v1, edge_handle]);
@@ -780,10 +785,10 @@ pub fn corner_pov(e: &mut Engine, this: Ptr, verts: Ptr, index: u32, left: u8) {
         e.call(POINT_NORMALIZE, &args![l.at(0x44)]);
         e.call(POINT_NORMALIZE, &args![l.at(0x38)]);
         let turn = if left != 0 {
-            e.call(POINT_CROSS, &args![l.at(0x44), l.at(0x88), l.at(0x38)])
+            { let arg0 = l.at(0x44); let arg1 = l.at(0x88); let arg2 = l.at(0x38); engine_core::typed_call!(crate::forms::FAMILY, 0x004b_3800, crate::forms::impact_records::compute_cross_product(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2)); registers arg0, arg1, arg2) }
                 .u32()
         } else {
-            e.call(POINT_CROSS, &args![l.at(0x38), l.at(0x94), l.at(0x44)])
+            { let arg0 = l.at(0x38); let arg1 = l.at(0x94); let arg2 = l.at(0x44); engine_core::typed_call!(crate::forms::FAMILY, 0x004b_3800, crate::forms::impact_records::compute_cross_product(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2)); registers arg0, arg1, arg2) }
                 .u32()
         };
         copy3(e, l.at(0x2c), turn);
@@ -1184,7 +1189,12 @@ pub fn build_povs(e: &mut Engine, this: Ptr) {
 
         // Direction and its perpendicular.
         e.call(POINT_SUB, &args![s + START, l.at(0x30), s + GOAL]);
-        e.call(POINT_CROSS, &args![UP_AXIS, l.at(0x20), l.at(0x30)]);
+        {
+            let arg0 = UP_AXIS;
+            let arg1 = l.at(0x20);
+            let arg2 = l.at(0x30);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x004b_3800, crate::forms::impact_records::compute_cross_product(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2)); registers arg0, arg1, arg2)
+        };
 
         // goal + 0.2 x direction + 0.2 x perpendicular.
         let pov = new_pov(e);
@@ -3279,7 +3289,12 @@ pub fn triple_check_segment(
         e.mem.set_f32(l.at(0x4), half);
         let half = x87_quiet(half).to_bits();
         e.call(POINT_SCALE, &args![l.at(0x8c), l.at(0x50), half]);
-        e.call(POINT_CROSS, &args![UP_AXIS, l.at(0x44), l.at(0x8c)]);
+        {
+            let arg0 = UP_AXIS;
+            let arg1 = l.at(0x44);
+            let arg2 = l.at(0x8c);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x004b_3800, crate::forms::impact_records::compute_cross_product(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2)); registers arg0, arg1, arg2)
+        };
         if from_start != 0 {
             flagged_offset(e, l, half, false, true, [0xf0, 0, 0xd8, 0xe4, 0xfc], 0x5c);
             flagged_offset(

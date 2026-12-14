@@ -568,7 +568,11 @@ pub fn pending_actions(e: &mut Engine, this: Ptr) {
             }
         };
         if form != 0 {
-            e.call(EXPEL_SHELL_CASING, &args![form, actor]);
+            {
+                let arg0 = form;
+                let arg1 = actor;
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0052_4db0, crate::forms::impact_records::tes_object_weap_expel_shell_casing(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+            };
         }
     }
     if flags & 0x10000 != 0 {
@@ -1126,7 +1130,10 @@ fn rebuild_head(e: &mut Engine, process: u32, actor: u32, flags: u8, node: u32) 
     // `0084e3a0`: the form's word at +0xc; the race's (+0x10c) word at +4.
     if e.mem.u32(base.wrapping_add(0xc)) == 7 {
         let race = e.mem.u32(base.wrapping_add(0x110));
-        e.call(KILL_EGT_DATA, &args![race]);
+        {
+            let arg0 = race;
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0061_3fd0, crate::forms::impact_records::tes_race_kill_egt_data(e, crate::word_as(arg0)); registers arg0)
+        };
     }
 }
 

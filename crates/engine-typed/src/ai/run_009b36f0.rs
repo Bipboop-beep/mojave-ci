@@ -243,7 +243,7 @@ pub fn ray_test(e: &mut Engine, this: Ptr) -> bool {
             0x0093_1d70,
             super::movement::looking(e, crate::word_as(this))
         );
-        e.call(MAKE_X_ROTATION, &args![looking, x87_store32(look)]);
+        { let arg0 = looking; let arg1 = x87_store32(look); engine_core::typed_call!(crate::forms::FAMILY, 0x0052_4ac0, crate::forms::impact_records::nimatrix3_make_x_rotation(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) };
         let product = e
             .call(MATRIX_MULTIPLY, &args![rotation, at(0x154), looking])
             .u32();
@@ -1396,8 +1396,8 @@ pub fn bounce(e: &mut Engine, this: Ptr) -> bool {
                 crate::word_as(minus_one)
             )
         );
-        e.call(NORMALIZE, &args![reflected]);
-        e.call(NORMALIZE, &args![impact + 0x10]);
+        { let arg0 = reflected; engine_core::typed_call!(crate::forms::FAMILY, 0x0052_5340, crate::forms::impact_records::normalize_direction(e, crate::word_as(arg0)); registers arg0) };
+        { let arg0 = impact + 0x10; engine_core::typed_call!(crate::forms::FAMILY, 0x0052_5340, crate::forms::impact_records::normalize_direction(e, crate::word_as(arg0)); registers arg0) };
         let dot = x87_store32(f64::from(typed_call!(
             leaf::FAMILY,
             0x004b_6190,

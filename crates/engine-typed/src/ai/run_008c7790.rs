@@ -414,7 +414,9 @@ pub fn sequence_1(e: &mut Engine) {
         0x0096_cb50,
         super::process_lists::ragdoll_pass(e, crate::word_as(OBJECT_C))
     );
-    e.call(STEP_4772F0, &args![]);
+    {
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_72f0, crate::forms::impact_records::damage_related_references(e); registers )
+    };
     typed_call!(
         crate::dispatch::FAMILY,
         0x0040_fba0,
@@ -544,7 +546,9 @@ pub fn sequence_3(e: &mut Engine) {
         super::process_lists::ragdoll_pass(e, crate::word_as(OBJECT_C))
     );
     signal(e, 1, 4);
-    e.call(STEP_4772F0, &args![]);
+    {
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_72f0, crate::forms::impact_records::damage_related_references(e); registers )
+    };
     signal(e, 1, 5);
     wait(e, 0, 4);
     step_float(e);

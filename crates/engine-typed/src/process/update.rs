@@ -181,7 +181,11 @@ fn update_body(e: &mut Engine, this: Ptr) {
     );
     engine_core::typed_call!(crate::process::FAMILY, 0x008d_1560, run_queued_list(e));
     if e.mem.u32(SETTING + 4) == 1 {
-        e.call(0x0047_72f0, &[]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_72f0,
+            crate::forms::impact_records::damage_related_references(e)
+        );
     }
     let step = frame_time(e);
     let clock = float_at(e, SYSTEM_TIME_CLOCK) + step;

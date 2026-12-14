@@ -1611,7 +1611,7 @@ pub fn black_jack_menu_init_casino_data(e: &mut Engine, this: Ptr) -> bool {
                     engine_core::Ptr::new(0)
                 )
             );
-            e.call(SWAP_LANGUAGE_TEXTURE_PATH, &args![full, swapped, 0x104u32]);
+            { let arg0 = full; let arg1 = swapped; let arg2 = 0x104u32; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_7240, crate::forms::impact_records::swap_platform_language_texture_path(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2)); registers arg0, arg1, arg2) };
             let manager = e.global::<u32>(TEXTURE_MANAGER);
             engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
@@ -1642,7 +1642,7 @@ pub fn black_jack_menu_init_casino_data(e: &mut Engine, this: Ptr) -> bool {
                         units as i8 as i32
                     ],
                 );
-                e.call(SWAP_LANGUAGE_TEXTURE_PATH, &args![full, swapped, 0x104u32]);
+                { let arg0 = full; let arg1 = swapped; let arg2 = 0x104u32; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_7240, crate::forms::impact_records::swap_platform_language_texture_path(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2)); registers arg0, arg1, arg2) };
                 let manager = e.global::<u32>(TEXTURE_MANAGER);
                 engine_core::typed_call!(
                     crate::cell_refs::FAMILY,

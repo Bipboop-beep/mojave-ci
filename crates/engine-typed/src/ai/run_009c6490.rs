@@ -354,7 +354,7 @@ pub fn contact_listener(e: &mut Engine, this: Ptr, _unused_1: u32, hit: u32) {
                         0x0093_1d70,
                         super::movement::looking(e, crate::word_as(projectile))
                     );
-                    e.call(MAKE_X_ROTATION, &args![looking, x87_store32(look)]);
+                    { let arg0 = looking; let arg1 = x87_store32(look); engine_core::typed_call!(crate::forms::FAMILY, 0x0052_4ac0, crate::forms::impact_records::nimatrix3_make_x_rotation(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) };
                     let product = e
                         .call(MATRIX_MULTIPLY, &args![matrix, at(0x1c0), looking])
                         .u32();

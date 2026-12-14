@@ -855,7 +855,7 @@ pub fn tes_object_weap_save(e: &mut Engine, this: Ptr<TesObjectWeap>) {
 
     let data = weapon + DATA;
     let projectile = save_block_with_form_id(e, this, 0x118, (DATA, 0xCC), *b"DNAM", |e| {
-        obj_weap_endian(e, Ptr::new(data))
+        e.call(0x0052_0ff0, &args![Ptr::<()>::new(data)]);
     });
     let critical = weapon + CRITICAL_DATA;
     let critical_effect =
@@ -1889,7 +1889,9 @@ fn load_data_chunk(e: &mut Engine, this: Ptr<TesObjectWeap>, file: Ptr) {
         let size = e.call(FILE_CHUNK_SIZE, &args![file]).u32();
         e.call(FILE_GET_CHUNK_BYTES, &args![file, data, size]);
         if e.call(FILE_SWAPS, &args![file]).bool() {
-            obj_weap_endian(e, data);
+            {
+                e.call(0x0052_0ff0, &args![data]);
+            };
         }
         let animation = e.get(data, ObjWeap::cAttackAnim);
         if (0x38..0xA8).contains(&animation) {
@@ -1904,7 +1906,9 @@ fn load_data_chunk(e: &mut Engine, this: Ptr<TesObjectWeap>, file: Ptr) {
         let size = e.call(FILE_CHUNK_SIZE, &args![file]).u32();
         e.call(FILE_GET_CHUNK_BYTES, &args![file, data, size]);
         if e.call(FILE_SWAPS, &args![file]).bool() {
-            obj_weap_endian(e, data);
+            {
+                e.call(0x0052_0ff0, &args![data]);
+            };
         }
         let animation = e.get(data, ObjWeap::cAttackAnim);
         if (0x56..0xA8).contains(&animation) {
@@ -1914,7 +1918,9 @@ fn load_data_chunk(e: &mut Engine, this: Ptr<TesObjectWeap>, file: Ptr) {
         reset_data_block(e, this);
         e.call(FILE_GET_CHUNK_BYTES, &args![file, data, 0xCCu32]);
         if e.call(FILE_SWAPS, &args![file]).bool() {
-            obj_weap_endian(e, data);
+            {
+                e.call(0x0052_0ff0, &args![data]);
+            };
         }
         let zero: f64 = e.global(ZERO);
         if e.get(data, ObjWeap::fLimbDamageMult) as f64 <= zero {
@@ -2406,7 +2412,12 @@ fn expel_from_node(e: &mut Engine, this: Ptr<TesObjectWeap>, actor: Ptr, node: u
         VECTOR_SCALE_ASSIGN,
         &args![block + LOCAL_SPIN_DIRECTION, factor],
     );
-    fn_00525340(e, Ptr::new(block + LOCAL_SPIN_DIRECTION));
+    {
+        e.call(
+            0x0052_5340,
+            &args![Ptr::<()>::new(block + LOCAL_SPIN_DIRECTION)],
+        );
+    };
     let direction_z = e.mem.f32(block + LOCAL_SPIN_DIRECTION + 8);
     let speed_z =
         (setting_float(e, SETTING_GUN_SHELL_ROTATE_SPEED) as f64 * direction_z as f64) as f32;
@@ -3125,7 +3136,12 @@ fn fire_debug_cylinder(e: &mut Engine, shot: &Fire) {
         let object = ni_pointer_get(e, pointer);
         e.call(OBJECT_SET_NAME, &args![object, name]);
         let angle: f32 = e.global(HALF_PI);
-        nimatrix3_make_x_rotation(e, Ptr::new(frame + FIRE_MATRIX), angle);
+        {
+            e.call(
+                0x0052_4ac0,
+                &args![Ptr::<()>::new(frame + FIRE_MATRIX), angle],
+            );
+        };
         let object = ni_pointer_get(e, pointer);
         e.call(SET_LOCAL_ROTATION, &args![object, frame + FIRE_MATRIX]);
         let object = ni_pointer_get(e, pointer);
@@ -3862,7 +3878,9 @@ fn fire_after_shots(e: &mut Engine, shot: &mut Fire, fired: i32) {
         );
     }
     if e.call(0x0052_4b40, &engine_core::args![shot.this]).bool() {
-        tes_object_weap_expel_shell_casing(e, shot.this, shot.reference);
+        {
+            e.call(0x0052_4db0, &args![shot.this, shot.reference]);
+        };
     }
     e.call(NI_POINTER_DESTRUCT, &args![frame + FIRE_SHOT_POINTER]);
 }

@@ -727,7 +727,7 @@ pub fn clear_body_textures(e: &mut Engine, npc: u32) {
             0x004a_c110,
             crate::cell_refs::methods::tes_race_address_of_offset(e, crate::word_as(npc))
         );
-        e.call(BODY_TEXTURE_NAME, &args![race, npc, name]);
+        { let arg0 = race; let arg1 = npc; let arg2 = name; engine_core::typed_call!(crate::forms::FAMILY, 0x0061_47e0, crate::forms::impact_records::tes_race_get_body_mod_texture_name(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2)); registers arg0, arg1, arg2) };
         let race = typed_call!(
             crate::cell_refs::FAMILY,
             0x004a_c110,
@@ -767,7 +767,7 @@ pub fn queue_face(e: &mut Engine, npc: u32, a2: u32, a3: u32) {
                 0x004a_c110,
                 crate::cell_refs::methods::tes_race_address_of_offset(e, crate::word_as(npc))
             );
-            e.call(RACE_FACE_GEN_DATA, &args![race, npc, data, sex, 1u32]);
+            { let arg0 = race; let arg1 = npc; let arg2 = data; let arg3 = sex; let arg4 = 1u32; engine_core::typed_call!(crate::forms::FAMILY, 0x0061_41f0, crate::forms::impact_records::tes_race_get_face_gen_data(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2), crate::word_as(arg3), crate::word_as(arg4)); registers arg0, arg1, arg2, arg3, arg4) };
             queue_from_data(e, npc, data, a2, a3);
             typed_call!(
                 crate::scripts::FAMILY,

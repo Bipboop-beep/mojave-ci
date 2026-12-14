@@ -553,7 +553,7 @@ pub fn tesfile_construct(e: &mut Engine, this: Ptr, max_size: u32, grow_by: u32)
 
 // Typed from 004753d0
 pub fn bgs_destructible_object_form_is_destructible(e: &mut Engine, form: Ptr) -> bool {
-    let component = e.call(0x0047_5400, &args![form]).ptr::<()>();
+    let component = { let arg0 = form; engine_core::typed_call!(crate::forms::FAMILY, 0x0047_5400, crate::forms::impact_records::bgs_destructible_object_form_get_destruction_form(e, crate::word_as(arg0)); registers arg0) }.ptr::<()>();
     if component.is_null() {
         return false;
     }
@@ -1606,7 +1606,11 @@ pub fn cast_alternate_collision_property(e: &mut Engine, object: Ptr) -> u32 {
 // Typed from 004b9950
 pub fn globalfunc_construct(e: &mut Engine, this: Ptr, hash_size: u32) -> Ptr {
     const VERTEX_DIST_MAP_VTABLE: u32 = 0x0102_05b4;
-    e.call(0x004b_99b0, &args![this, hash_size]);
+    {
+        let arg0 = this;
+        let arg1 = hash_size;
+        engine_core::typed_call!(crate::forms::FAMILY, 0x004b_99b0, crate::forms::impact_records::initialize_buckets(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
     e.mem.set_u32(this.addr(), VERTEX_DIST_MAP_VTABLE);
     this
 }
@@ -2902,7 +2906,11 @@ pub fn tes_furniture_init_item(e: &mut Engine, this: Ptr) {
     ) {
         return;
     }
-    e.call(0x0047_8be0, &args![this.addr() + FIELD_68, this]);
+    {
+        let arg0 = this.addr() + FIELD_68;
+        let arg1 = this;
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_8be0, crate::forms::impact_records::bgs_destructible_object_form_init_item(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
     e.call(0x0050_9350, &args![this]);
     engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, 1u32);
 }
@@ -3017,7 +3025,10 @@ pub fn tes_object_ligh_save(e: &mut Engine, this: Ptr) {
         )
     );
     e.call(0x0048_cca0, &args![base + FIELD_78]);
-    e.call(0x0047_7f20, &args![base + FIELD_94]);
+    {
+        let arg0 = base + FIELD_94;
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_7f20, crate::forms::impact_records::bgs_destructible_object_form_save(e, crate::word_as(arg0)); registers arg0)
+    };
     if (e.mem.u32(base + FIELD_A8) & MASK) != 0 {
         engine_core::typed_call!(
             crate::forms::FAMILY,
@@ -3499,10 +3510,11 @@ pub fn tes_weather_init_item(e: &mut Engine, this: Ptr) {
     ) {
         return;
     }
-    e.call(
-        0x0058_20a0,
-        &args![Ptr::<()>::new(this.addr() + IMAGE_SPACE_MODIFIERS), this],
-    );
+    {
+        let arg0 = Ptr::<()>::new(this.addr() + IMAGE_SPACE_MODIFIERS);
+        let arg1 = this;
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0058_20a0, crate::forms::impact_records::resolve_weather(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
     engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, 1u32);
 }
 

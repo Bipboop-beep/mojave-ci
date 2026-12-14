@@ -337,7 +337,11 @@ fn fix_up(e: &mut Engine, this: u32, reference: u32, file: u32, extra: u32, kind
         0x8c => {
             let swap = word_at(e, extra, EXTRA_PAYLOAD);
             if swap != 0 {
-                e.call(IMPACT_SWAP_INIT_ITEM, &args![swap, reference]);
+                {
+                    let arg0 = swap;
+                    let arg1 = reference;
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0058_f210, crate::forms::impact_records::impact_swap_init_item(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+                };
             }
         }
         // EXTRA_AUDIOMARKER: the controller's id (`0059bb30`, +0x24) through the lookup; the id is

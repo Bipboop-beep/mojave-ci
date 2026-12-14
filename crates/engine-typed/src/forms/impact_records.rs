@@ -851,7 +851,10 @@ fn carry_over_transform(e: &mut Engine, reference: Ptr, old_transform: u32, new_
             e, reference, a, b, c, d, f, g, h, i, j
         )
     );
-    e.call(UPDATE_3D_POSITION, &args![reference]);
+    {
+        let arg0 = reference;
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_2020, crate::cell_refs::reference_lifecycle::tes_object_refr_update_3d_position(e, crate::word_as(arg0)); registers arg0)
+    };
 
     let element = engine_core::typed_call!(
         crate::pathing::FAMILY,
@@ -883,7 +886,10 @@ fn carry_over_transform(e: &mut Engine, reference: Ptr, old_transform: u32, new_
         crate::pathing::point::add_to(e, crate::word_as(difference), crate::word_as(position))
     );
     e.call(0x0057_5830, &args![reference, difference]);
-    e.call(UPDATE_3D_POSITION, &args![reference]);
+    {
+        let arg0 = reference;
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_2020, crate::cell_refs::reference_lifecycle::tes_object_refr_update_3d_position(e, crate::word_as(arg0)); registers arg0)
+    };
     for block in [
         new_transform,
         transposed,
@@ -1360,7 +1366,11 @@ fn finish_shape(e: &mut Engine, shape: u32, add_property: bool) -> u32 {
         } else {
             e.call(NO_LIGHTING_PROPERTY_CONSTRUCT, &args![block]).u32()
         };
-        e.call(ATTACH_PROPERTY, &args![shape, property]);
+        {
+            let arg0 = shape;
+            let arg1 = property;
+            engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_9410, crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+        };
         e.call(PREPARE_OBJECT, &args![shape, 0u32, 0u32]);
     }
     shape
@@ -1711,42 +1721,6 @@ fn model_has_path(e: &mut Engine, model: u32) -> bool {
     e.mem.u8(path) != 0
 }
 
-fn name_of(e: &mut Engine, object: Ptr) -> u32 {
-    let holder = engine_core::typed_call!(
-        crate::extra_data::FAMILY,
-        0x0041_3f40,
-        crate::extra_data::records::plane_center(e, crate::word_as(object))
-    );
-    engine_core::typed_call!(
-        crate::dispatch::FAMILY,
-        0x0043_b1b0,
-        crate::dispatch::forward::modelloader_forward(e, crate::word_as(holder))
-    )
-}
-
-fn new_array(e: &mut Engine, element_size: u32, count: u32, constructor: u32) -> u32 {
-    let block = engine_core::typed_call!(
-        crate::crt::FAMILY,
-        0x0040_1000,
-        crate::crt::crt_a::operator_new(e, crate::word_as(element_size * count))
-    )
-    .addr();
-    if block != 0 {
-        engine_core::typed_call!(
-            crate::dispatch::FAMILY,
-            0x0040_1050,
-            crate::dispatch::math::construct_array(
-                e,
-                crate::word_as(block),
-                crate::word_as(element_size),
-                crate::word_as(count),
-                crate::word_as(constructor)
-            )
-        );
-    }
-    block
-}
-
 fn new_lines(e: &mut Engine, count: u32, vertices: u32, colors: u32, flags: u32) -> u32 {
     let block = engine_core::typed_call!(
         crate::crt::FAMILY,
@@ -1811,7 +1785,7 @@ fn new_tri_shape(
 }
 
 fn new_triangle_indices(e: &mut Engine, indices: &[u16]) -> u32 {
-    let block = e.call(NI_ARRAY_NEW, &args![2 * indices.len() as u32]).u32();
+    let block = { let arg0 = 2 * indices.len() as u32; engine_core::typed_call!(crate::dispatch::FAMILY, 0x00aa_1070, crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(arg0)); registers arg0) }.u32();
     for (i, &index) in indices.iter().enumerate() {
         e.mem.set_u16(block + 2 * i as u32, index);
     }
@@ -2094,7 +2068,7 @@ fn set_component(e: &mut Engine, component: u32, value: u32) {
 }
 
 fn setting(e: &mut Engine, setting: u32) -> f32 {
-    let pointer = setting_pointer(e, setting);
+    let pointer = super::components::component_setting_pointer(e, setting);
     e.mem.f32(pointer)
 }
 
@@ -2116,23 +2090,6 @@ fn setting_from_table(e: &mut Engine, table: u32, index: i32) -> f32 {
         value = x87_quiet(setting(e, setting_object));
     }
     value
-}
-
-fn setting_pointer(e: &mut Engine, setting: u32) -> u32 {
-    engine_core::typed_call!(
-        crate::game_update::FAMILY,
-        0x0040_3e20,
-        crate::game_update::readers::setting_float(e, crate::word_as(setting))
-    )
-}
-
-fn setting_value(e: &mut Engine, setting: u32) -> f32 {
-    let pointer = engine_core::typed_call!(
-        crate::game_update::FAMILY,
-        0x0040_3e20,
-        crate::game_update::readers::setting_float(e, crate::word_as(setting))
-    );
-    e.mem.f32(pointer)
 }
 
 fn snap_geometry(
@@ -2805,9 +2762,9 @@ fn walker_skips(e: &mut Engine, object: Ptr, context: Ptr) -> bool {
     }
     if flags & 2 != 0 && typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, object)) != 0 {
         let inner = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, object));
-        if name_of(e, Ptr::new(inner)) != 0 {
+        if super::components::component_name_of(e, Ptr::new(inner)) != 0 {
             let inner = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, object));
-            let name = name_of(e, Ptr::new(inner));
+            let name = super::components::component_name_of(e, Ptr::new(inner));
             if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::dispatch::FAMILY,
                 0x0040_8b20,
@@ -3199,8 +3156,8 @@ pub fn apply_stage_damage(
     let minus_one: f32 = e.global(MINUS_ONE);
     let mut result = minus_one;
     if remaining_rate != 0 {
-        let setting_a = setting_value(e, 0x011c_e720);
-        let setting_b = setting_value(e, 0x011c_f1b0);
+        let setting_a = setting_float(e, 0x011c_e720);
+        let setting_b = setting_float(e, 0x011c_f1b0);
         result = e
             .call(
                 0x0047_7a50,
@@ -3213,14 +3170,14 @@ pub fn apply_stage_damage(
                 ],
             )
             .f32();
-        let limit = setting_value(e, 0x011c_eabc);
+        let limit = setting_float(e, 0x011c_eabc);
         if (limit as f64) < result as f64 {
             result = minus_one;
         }
     }
     if result as f64 == no_health {
-        let setting_a = setting_value(e, 0x011c_e720);
-        let setting_b = setting_value(e, 0x011c_f1b0);
+        let setting_a = setting_float(e, 0x011c_e720);
+        let setting_b = setting_float(e, 0x011c_f1b0);
         let candidate = e
             .call(
                 0x0047_7970,
@@ -3235,9 +3192,9 @@ pub fn apply_stage_damage(
             .f32();
         if candidate as f64 != no_health {
             let difference = new_health as f64 - candidate as f64;
-            let margin = setting_value(e, 0x011c_e1b8);
+            let margin = setting_float(e, 0x011c_e1b8);
             if margin as f64 > difference {
-                result = setting_value(e, 0x011c_ef20);
+                result = setting_float(e, 0x011c_ef20);
             }
         }
     }
@@ -3282,7 +3239,7 @@ pub fn apply_stage_damage(
 
 // Typed from 00476b20
 pub fn round_health_up(e: &mut Engine, value: f32) -> f32 {
-    let truncated = e.call(TRUNCATE_FLOAT, &args![value]).f32();
+    let truncated = engine_core::typed_call!(crate::magic::FAMILY, 0x0040_4090, crate::magic::effect_processing::effectitem_query(e, crate::word_as(value)); registers value).f32();
     let zero: f64 = e.global(ZERO);
 
     #[allow(clippy::neg_cmp_op_on_partial_ord)]
@@ -3635,7 +3592,7 @@ pub fn damage_related_references(e: &mut Engine) {
             let mode_pointer = engine_core::typed_call!(
                 crate::multibound::FAMILY,
                 0x0043_d4d0,
-                crate::multibound::getters::setting_value(e, engine_core::Ptr::new(0x011c_3ea4))
+                crate::multibound::getters::setting_float(e, engine_core::Ptr::new(0x011c_3ea4))
             );
             if e.mem.u32(mode_pointer) == 1 {
                 if e.vcall(reference, 0x100, &args![]).bool() {
@@ -3918,10 +3875,13 @@ pub fn bgs_destructible_object_form_save(e: &mut Engine, this: Ptr<BGSDestructib
         let stage = current(e);
         let model = e.get(stage, DestructibleObjectStage::pReplacementModel);
         if !model.is_null() {
-            e.call(
-                0x0048_a520,
-                &args![model, CHUNK_DMDL, CHUNK_DMDT, CHUNK_DMDS],
-            );
+            {
+                let arg0 = model;
+                let arg1 = CHUNK_DMDL;
+                let arg2 = CHUNK_DMDT;
+                let arg3 = CHUNK_DMDS;
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0048_a520, crate::forms::file_records::tes_model_texture_swap_save(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2), crate::word_as(arg3)); registers arg0, arg1, arg2, arg3)
+            };
         }
         engine_core::typed_call!(
             crate::forms::FAMILY,
@@ -4564,7 +4524,7 @@ pub fn pick_children(
 
 // Typed from 004b29b0
 pub fn make_tri_point(e: &mut Engine, radius: f32, color: Ptr, add_property: bool) -> u32 {
-    let vertices = new_array(e, 12, 6, POINT3_EMPTY_CONSTRUCTOR);
+    let vertices = super::file_records::component_new_array(e, 12, 6, POINT3_EMPTY_CONSTRUCTOR);
     let scratch = e.mem.alloc(12);
     let square_root_of_two: f64 = e.global(SQUARE_ROOT_OF_TWO);
     let apex = (radius as f64 * square_root_of_two) as f32;
@@ -4576,7 +4536,7 @@ pub fn make_tri_point(e: &mut Engine, radius: f32, color: Ptr, add_property: boo
     let apex_below = (-(radius as f64) * square_root_of_two) as f32;
     store_point(e, scratch, vertices + 60, 0.0, 0.0, apex_below);
     e.mem.free(scratch);
-    let colors = new_array(e, 16, 6, COLOR_ELEMENT_CONSTRUCTOR);
+    let colors = super::file_records::component_new_array(e, 16, 6, COLOR_ELEMENT_CONSTRUCTOR);
     fill_colors(e, colors, color.addr(), 6);
     let triangles = new_triangle_indices(e, &TRI_POINT_INDICES);
     let shape = new_tri_shape(e, 6, vertices, colors, 8, triangles);
@@ -4597,14 +4557,14 @@ pub fn make_quad_box(
     color: Ptr,
     add_property: bool,
 ) -> u32 {
-    let vertices = new_array(e, 12, 8, POINT3_EMPTY_CONSTRUCTOR);
+    let vertices = super::file_records::component_new_array(e, 12, 8, POINT3_EMPTY_CONSTRUCTOR);
     let corners = [
         corner_0, corner_1, corner_2, corner_3, corner_4, corner_5, corner_6, corner_7,
     ];
     for (i, corner) in corners.iter().enumerate() {
         crate::dispatch::copy_words(e, corner.addr(), vertices + 12 * i as u32, 3);
     }
-    let colors = new_array(e, 16, 8, COLOR_ELEMENT_CONSTRUCTOR);
+    let colors = super::file_records::component_new_array(e, 16, 8, COLOR_ELEMENT_CONSTRUCTOR);
     fill_colors(e, colors, color.addr(), 8);
     let triangles = new_triangle_indices(e, &QUAD_BOX_INDICES);
     let shape = new_tri_shape(e, 8, vertices, colors, 0x18, triangles);
@@ -4626,11 +4586,11 @@ pub fn make_triangle(
     color: Ptr,
     add_property: bool,
 ) -> u32 {
-    let vertices = new_array(e, 12, 3, POINT3_EMPTY_CONSTRUCTOR);
+    let vertices = super::file_records::component_new_array(e, 12, 3, POINT3_EMPTY_CONSTRUCTOR);
     for (i, value) in [x0, y0, z0, x1, y1, z1, x2, y2, z2].iter().enumerate() {
         e.mem.set_f32(vertices + 4 * i as u32, *value);
     }
-    let colors = new_array(e, 16, 3, COLOR_ELEMENT_CONSTRUCTOR);
+    let colors = super::file_records::component_new_array(e, 16, 3, COLOR_ELEMENT_CONSTRUCTOR);
     fill_colors(e, colors, color.addr(), 3);
     let triangles = new_triangle_indices(e, &TRIANGLE_INDICES);
     let shape = new_tri_shape(e, 3, vertices, colors, 2, triangles);
@@ -4670,10 +4630,10 @@ pub fn build_segment(
     end_color: Ptr,
     add_property: bool,
 ) -> u32 {
-    let vertices = new_array(e, 12, 2, POINT3_EMPTY_CONSTRUCTOR);
+    let vertices = super::file_records::component_new_array(e, 12, 2, POINT3_EMPTY_CONSTRUCTOR);
     crate::dispatch::copy_words(e, start.addr(), vertices, 3);
     crate::dispatch::copy_words(e, end.addr(), vertices + 12, 3);
-    let colors = new_array(e, 16, 2, COLOR_ELEMENT_CONSTRUCTOR);
+    let colors = super::file_records::component_new_array(e, 16, 2, COLOR_ELEMENT_CONSTRUCTOR);
     crate::dispatch::copy_words(e, start_color.addr(), colors, 4);
     crate::dispatch::copy_words(e, end_color.addr(), colors + 16, 4);
     let flags = engine_core::typed_call!(
@@ -4690,8 +4650,8 @@ pub fn build_segment(
 
 // Typed from 004b3b90
 pub fn make_rectangle(e: &mut Engine, radius: f32, color: Ptr, add_property: bool) -> u32 {
-    let vertices = new_array(e, 12, 4, POINT3_EMPTY_CONSTRUCTOR);
-    let colors = new_array(e, 16, 4, COLOR_ELEMENT_CONSTRUCTOR);
+    let vertices = super::file_records::component_new_array(e, 12, 4, POINT3_EMPTY_CONSTRUCTOR);
+    let colors = super::file_records::component_new_array(e, 16, 4, COLOR_ELEMENT_CONSTRUCTOR);
     let flags = engine_core::typed_call!(
         crate::crt::FAMILY,
         0x0040_1000,
@@ -4864,7 +4824,7 @@ pub fn remove_scabard(e: &mut Engine, node: Ptr) -> bool {
     while index < engine_core::typed_call!(crate::dispatch::FAMILY, 0x0043_b480, crate::dispatch::scene::child_count(e, crate::word_as(node)); registers node).u32() {
         let child = engine_core::typed_call!(crate::dispatch::FAMILY, 0x0043_b4a0, crate::dispatch::scene::child(e, crate::word_as(node), crate::word_as(index))).addr();
         if child != 0 {
-            let name = name_of(e, Ptr::new(child));
+            let name = super::components::component_name_of(e, Ptr::new(child));
             if name != 0 {
                 if e.call(STRING_COMPARE, &args![name, SCABBARD_NAME]).u32() == 0 {
                     e.vcall(node.addr(), 0xf0, &args![index]);
@@ -4999,8 +4959,8 @@ pub fn remove_editor_markers(e: &mut Engine, node: Ptr) -> bool {
     if e.global::<u32>(MARKER_ROOT) == 0 {
         return found;
     }
-    if name_of(e, node) != 0 {
-        let name = name_of(e, node);
+    if super::components::component_name_of(e, node) != 0 {
+        let name = super::components::component_name_of(e, node);
         if e.call(STRING_COMPARE, &args![name, EDITOR_MARKER_NAME])
             .u32()
             == 0
@@ -5139,7 +5099,7 @@ pub fn un_tint_scenegraph(e: &mut Engine, node: Ptr) {
         0x00a5_9d30,
         crate::cell_refs::scenegraph::get_property(e, crate::word_as(node), crate::word_as(3u32))
     );
-    let lighting = e.call(DYNAMIC_CAST, &args![CAST_CLASS, property]).u32();
+    let lighting = { let arg0 = CAST_CLASS; let arg1 = property; engine_core::typed_call!(crate::dispatch::FAMILY, 0x0065_3270, crate::dispatch::scene::cast_if(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) }.u32();
     if lighting != 0 {
         e.call(SET_TEXTURE_EFFECT_DATA, &args![lighting, 0u32]);
     }
@@ -5242,7 +5202,11 @@ pub fn add_no_lighting_property_recurse(e: &mut Engine, object: Ptr) {
         ) == 0
     {
         let property = new_no_lighting_property(e);
-        e.call(ATTACH_PROPERTY, &args![object, property]);
+        {
+            let arg0 = object;
+            let arg1 = property;
+            engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_9410, crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+        };
     }
     let children = children_of(e, object);
     if children != 0 {
@@ -5272,7 +5236,11 @@ pub fn prepare_object_with_no_lighting_recurse(e: &mut Engine, object: Ptr) {
     {
         let property = new_no_lighting_property(e);
         e.call(SET_SHADER_FLAG, &args![property, 0x30u32, 1u32]);
-        e.call(ATTACH_PROPERTY, &args![object, property]);
+        {
+            let arg0 = object;
+            let arg1 = property;
+            engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_9410, crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+        };
         engine_core::typed_call!(
             crate::scene::FAMILY,
             0x00a5_a040,
@@ -5490,7 +5458,7 @@ pub fn initialize_buckets(e: &mut Engine, this: Ptr<NiTMap>, hash_size: u32) -> 
     e.set(this, NiTMap::m_uiHashSize, hash_size);
     e.set(this, NiTMap::m_uiCount, 0);
     let bytes = hash_size << 2;
-    let table = e.call(NI_ARRAY_NEW, &args![bytes]).u32();
+    let table = { let arg0 = bytes; engine_core::typed_call!(crate::dispatch::FAMILY, 0x00aa_1070, crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(arg0)); registers arg0) }.u32();
     e.set(this, NiTMap::m_ppkHashTable, table);
     engine_core::typed_call!(
         crate::crt::FAMILY,
@@ -5552,10 +5520,11 @@ pub fn tes_object_weap_init_item(e: &mut Engine, this: Ptr<TesObjectWeap>) {
         SCRIPTABLE_FORM_INIT_ITEM,
         &args![weapon + SCRIPTABLE_FORM, weapon],
     );
-    e.call(
-        ENCHANTABLE_FORM_INIT_ITEM,
-        &args![weapon + ENCHANTABLE_FORM, weapon],
-    );
+    {
+        let arg0 = weapon + ENCHANTABLE_FORM;
+        let arg1 = weapon;
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0048_3210, crate::forms::record_streams::tesenchantableform_init_item(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0047_4bc0,
@@ -5575,10 +5544,11 @@ pub fn tes_object_weap_init_item(e: &mut Engine, this: Ptr<TesObjectWeap>) {
         )
     );
     e.call(MODEL_TEXTURE_SWAP_INIT_ITEM, &args![weapon + MODEL, weapon]);
-    e.call(
-        REPAIR_ITEM_LIST_INIT_ITEM,
-        &args![weapon + REPAIR_ITEM_LIST, weapon],
-    );
+    {
+        let arg0 = weapon + REPAIR_ITEM_LIST;
+        let arg1 = weapon;
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_b8e0, crate::forms::file_records::bgs_repair_item_list_init_item(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
     e.call(
         PICKUP_PUTDOWN_SOUNDS_INIT_ITEM,
         &args![weapon + PICKUP_PUTDOWN_SOUNDS, weapon],
@@ -5728,10 +5698,13 @@ pub fn tes_object_weap_save(e: &mut Engine, this: Ptr<TesObjectWeap>) {
         0x0048_7010,
         crate::forms::methods::tes_full_name_save(e, crate::word_as(weapon + FULL_NAME))
     );
-    e.call(
-        MODEL_TEXTURE_SWAP_SAVE,
-        &args![weapon + MODEL, tag(b"MODL"), tag(b"MODT"), tag(b"MODS")],
-    );
+    {
+        let arg0 = weapon + MODEL;
+        let arg1 = tag(b"MODL");
+        let arg2 = tag(b"MODT");
+        let arg3 = tag(b"MODS");
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0048_a520, crate::forms::file_records::tes_model_texture_swap_save(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2), crate::word_as(arg3)); registers arg0, arg1, arg2, arg3)
+    };
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0048_9240,
@@ -5860,15 +5833,13 @@ pub fn tes_object_weap_save(e: &mut Engine, this: Ptr<TesObjectWeap>) {
         )
     );
     for (model, model_chunk, texture_chunk) in SAVED_MOD_MODELS {
-        e.call(
-            MODEL_TEXTURE_SWAP_SAVE,
-            &args![
-                weapon + model,
-                tag(&model_chunk),
-                tag(&texture_chunk),
-                tag(b"MODS")
-            ],
-        );
+        {
+            let arg0 = weapon + model;
+            let arg1 = tag(&model_chunk);
+            let arg2 = tag(&texture_chunk);
+            let arg3 = tag(b"MODS");
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0048_a520, crate::forms::file_records::tes_model_texture_swap_save(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2), crate::word_as(arg3)); registers arg0, arg1, arg2, arg3)
+        };
     }
     save_string_chunk(e, weapon + EMBEDDED_WEAPON_NODE, *b"NNAM");
     save_string_chunk(e, weapon + VATS_ATTACK_NAME, *b"VANM");
@@ -8521,7 +8492,7 @@ pub fn tes_race_get_face_gen_data(
             );
         });
         e.with_stack(4, |e, slot| {
-            let value = e.call(0x0060_5d40, &args![part]).u32();
+            let value = { let arg0 = part; engine_core::typed_call!(crate::forms::FAMILY, 0x0060_5d40, crate::forms::record_values::tesnpc_get_record(e, crate::word_as(arg0)); registers arg0) }.u32();
             e.mem.set_u32(slot.addr(), value);
             engine_core::typed_call!(
                 crate::ai::FAMILY,
@@ -8834,8 +8805,10 @@ pub fn combat_formulas_calc_weapon_damage(
     };
     let mut skill_factor = arm_factor;
     if !weapon.is_null() && weapon_type(e, weapon) != 0 {
-        let skill_base_pointer = setting_pointer(e, SETTING_DAMAGE_SKILL_BASE);
-        let skill_mult_pointer = setting_pointer(e, SETTING_DAMAGE_SKILL_MULT);
+        let skill_base_pointer =
+            super::components::component_setting_pointer(e, SETTING_DAMAGE_SKILL_BASE);
+        let skill_mult_pointer =
+            super::components::component_setting_pointer(e, SETTING_DAMAGE_SKILL_MULT);
         let hundredth: f64 = e.global(ONE_HUNDREDTH_DOUBLE);
         let skill_mult = e.mem.f32(skill_mult_pointer);
         let skill_base = e.mem.f32(skill_base_pointer);
@@ -9264,13 +9237,17 @@ pub fn knockdown_test(e: &mut Engine, target: Ptr, amount: i32) -> bool {
     );
     let ten: f64 = e.global(TEN_DOUBLE);
     let agility_scaled = (agility * ten) as f32;
-    let agil_base_pointer = setting_pointer(e, SETTING_KNOCKDOWN_AGIL_BASE);
-    let agil_mult_pointer = setting_pointer(e, SETTING_KNOCKDOWN_AGIL_MULT);
+    let agil_base_pointer =
+        super::components::component_setting_pointer(e, SETTING_KNOCKDOWN_AGIL_BASE);
+    let agil_mult_pointer =
+        super::components::component_setting_pointer(e, SETTING_KNOCKDOWN_AGIL_MULT);
     let agil_mult = e.mem.f32(agil_mult_pointer);
     let agil_base = e.mem.f32(agil_base_pointer);
     let resistance = (agil_mult as f64 * agility_scaled as f64 + agil_base as f64) as f32;
-    let damage_base_pointer = setting_pointer(e, SETTING_KNOCKDOWN_DAMAGE_BASE);
-    let damage_mult_pointer = setting_pointer(e, SETTING_KNOCKDOWN_DAMAGE_MULT);
+    let damage_base_pointer =
+        super::components::component_setting_pointer(e, SETTING_KNOCKDOWN_DAMAGE_BASE);
+    let damage_mult_pointer =
+        super::components::component_setting_pointer(e, SETTING_KNOCKDOWN_DAMAGE_MULT);
     let damage_mult = e.mem.f32(damage_mult_pointer);
     let damage_base = e.mem.f32(damage_base_pointer);
     let force = (amount_double * damage_mult as f64 + damage_base as f64) as f32;
@@ -9317,8 +9294,8 @@ pub fn combat_formulas_get_random_between(e: &mut Engine, first: f32, second: f3
 // Typed from 00646660
 pub fn blend_gravity(e: &mut Engine, first: f32, second: f32) -> f32 {
     let second_copy = x87_quiet(second);
-    let base_pointer = setting_pointer(e, SETTING_ARROW_GRAVITY_BASE);
-    let mult_pointer = setting_pointer(e, SETTING_ARROW_GRAVITY_MULT);
+    let base_pointer = super::components::component_setting_pointer(e, SETTING_ARROW_GRAVITY_BASE);
+    let mult_pointer = super::components::component_setting_pointer(e, SETTING_ARROW_GRAVITY_MULT);
     let mult = e.mem.f32(mult_pointer);
     let base = e.mem.f32(base_pointer);
     let gravity = (base as f64 - second_copy as f64 * mult as f64) as f32;

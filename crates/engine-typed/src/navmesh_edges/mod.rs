@@ -533,7 +533,7 @@ fn pair_corners(e: &mut Engine, this: Ptr<NavMesh>, map: Ptr) {
                 0x004a_0c10,
                 dispatch::math::normalize(e, second_vector.cast::<NiPoint3>())
             );
-            e.call(POINT3_CROSS, &args![first_vector, cross, second_vector]);
+            { let arg0 = first_vector; let arg1 = cross; let arg2 = second_vector; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_3800, crate::forms::impact_records::compute_cross_product(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2)); registers arg0, arg1, arg2) };
             let dot = typed_call!(
                 leaf::FAMILY,
                 0x004b_6190,

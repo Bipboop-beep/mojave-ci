@@ -2629,7 +2629,10 @@ fn finish_nav_mesh(e: &mut Engine, build: &mut Build, triangle_count: u32) {
         attach_child(e, node, child);
     }
     let node = deref(e, node_slot);
-    e.call(ADD_NO_LIGHTING_PROPERTY_RECURSE, &args![node]);
+    {
+        let arg0 = node;
+        engine_core::typed_call!(crate::forms::FAMILY, 0x004b_6e90, crate::forms::impact_records::add_no_lighting_property_recurse(e, crate::word_as(arg0)); registers arg0)
+    };
     let node = deref(e, node_slot);
     e.call(SHADER_MANAGER_PREPARE_OBJECT, &args![node, 0u32, 0u32]);
 

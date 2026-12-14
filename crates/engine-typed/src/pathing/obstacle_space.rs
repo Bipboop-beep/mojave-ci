@@ -492,7 +492,7 @@ pub fn prepare_obstacle(e: &mut Engine, data: u32) -> bool {
         copy_point(e, u, UP_VECTOR);
         let cross = e.call(POINT3_UNIT_CROSS, &args![u, at(0x15c), v]).u32();
         copy_point(e, w, cross);
-        let cross = e.call(POINT3_CROSS, &args![w, at(0x174), u]).u32();
+        let cross = { let arg0 = w; let arg1 = at(0x174); let arg2 = u; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_3800, crate::forms::impact_records::compute_cross_product(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2)); registers arg0, arg1, arg2) }.u32();
         let negated = typed_call!(
             FAMILY,
             0x004a_0bd0,

@@ -2434,7 +2434,7 @@ pub fn fn_009c6160(e: &mut Engine, this: Ptr<Projectile>, _unused_0: u32) {
         }
     } else {
         let root = e.vcall(base, 0x1d0, &args![]).u32();
-        let first = e.call(0x004b_5260, &args![root]).u32();
+        let first = { let arg0 = root; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_5260, crate::forms::impact_records::find_first_collision_object(e, crate::word_as(arg0)); registers arg0) }.u32();
         let object = if first != 0 {
             typed_call!(
                 crate::distant_terrain::FAMILY,
@@ -4312,7 +4312,7 @@ fn log_vats_hit(e: &mut Engine, this: Ptr<Projectile>, collidee: u32, collidable
         0x0055_9450,
         leaf::word_at_0(e, vats_target + 4)
     );
-    let first = e.call(0x004b_5260, &args![node]).u32();
+    let first = { let arg0 = node; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_5260, crate::forms::impact_records::find_first_collision_object(e, crate::word_as(arg0)); registers arg0) }.u32();
     let target_part = if first != 0 {
         typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, first))
     } else {
@@ -4439,7 +4439,7 @@ fn draw_impact_debug(e: &mut Engine, data: Ptr<ImpactData>, vats_hit: bool) {
         if e.get(data, ImpactData::bDoDamage) {
             debug_color(e, color, [half, 0.0, 0.0, strong_alpha]);
         }
-        let marker = e.call(0x004b_29b0, &args![marker_size, color, 1u32]).u32();
+        let marker = { let arg0 = marker_size; let arg1 = color; let arg2 = 1u32; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_29b0, crate::forms::impact_records::make_tri_point(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2)); registers arg0, arg1, arg2) }.u32();
         typed_call!(
             crate::scene::FAMILY,
             0x00a5_a040,
@@ -4538,7 +4538,7 @@ pub fn fn_009bc8f0(e: &mut Engine, this: Ptr<Projectile>) {
             0x0055_9450,
             leaf::word_at_0(e, vats_target + 4)
         );
-        let first = e.call(0x004b_5260, &args![node]).u32();
+        let first = { let arg0 = node; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_5260, crate::forms::impact_records::find_first_collision_object(e, crate::word_as(arg0)); registers arg0) }.u32();
         let target_part = if first != 0 {
             typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, first))
         } else {
@@ -5008,7 +5008,7 @@ fn draw_launch_debug(e: &mut Engine, this: Ptr<Projectile>) {
                 crate::word_as(alpha)
             )
         );
-        let marker = e.call(0x004b_29b0, &args![marker_size, color, 1u32]).u32();
+        let marker = { let arg0 = marker_size; let arg1 = color; let arg2 = 1u32; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_29b0, crate::forms::impact_records::make_tri_point(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2)); registers arg0, arg1, arg2) }.u32();
         typed_call!(
             crate::scene::FAMILY,
             0x00a5_a040,
@@ -5574,7 +5574,7 @@ fn add_physical_projectile(
                 crate::setup::pass::word_fc(e, crate::word_as(this))
             );
             let shooter_root = e.vcall(shooter, 0x1D0, &args![]).u32();
-            let first = e.call(0x004b_5260, &args![shooter_root]).u32();
+            let first = { let arg0 = shooter_root; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_5260, crate::forms::impact_records::find_first_collision_object(e, crate::word_as(arg0)); registers arg0) }.u32();
             let collision = if first != 0 {
                 typed_call!(
                     crate::distant_terrain::FAMILY,
@@ -6338,7 +6338,7 @@ pub fn projectile_update(e: &mut Engine, this: Ptr<Projectile>, _unused_1: u32) 
                 crate::word_as(alpha)
             )
         );
-        let marker = e.call(0x004b_29b0, &args![marker_size, color, 1u32]).u32();
+        let marker = { let arg0 = marker_size; let arg1 = color; let arg2 = 1u32; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_29b0, crate::forms::impact_records::make_tri_point(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2)); registers arg0, arg1, arg2) }.u32();
         typed_call!(
             crate::scene::FAMILY,
             0x00a5_a040,
@@ -6988,7 +6988,7 @@ pub fn projectile_run_target_pick(e: &mut Engine, this: Ptr<Projectile>) -> bool
             0x0093_1d70,
             super::movement::looking(e, crate::word_as(this))
         ));
-        e.call(0x0052_4ac0, &args![tilt, looking]);
+        { let arg0 = tilt; let arg1 = looking; engine_core::typed_call!(crate::forms::FAMILY, 0x0052_4ac0, crate::forms::impact_records::nimatrix3_make_x_rotation(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) };
         let rotation = typed_call!(
             crate::dispatch::FAMILY,
             0x0043_f8d0,
@@ -7539,7 +7539,7 @@ fn impact_sound_marker(
             crate::word_as(alpha)
         )
     );
-    let marker = e.call(0x004b_29b0, &args![size, color, 1u32]).u32();
+    let marker = { let arg0 = size; let arg1 = color; let arg2 = 1u32; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_29b0, crate::forms::impact_records::make_tri_point(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2)); registers arg0, arg1, arg2) }.u32();
     typed_call!(
         crate::scene::FAMILY,
         0x00a5_a040,
@@ -7886,7 +7886,7 @@ pub fn fn_009c0d80(
 /// qualify or nothing is hit).
 fn refine_hit(e: &mut Engine, frame: u32, pick: u32, node: u32, take: bool) -> bool {
     let at = |offset: u32| frame + IMPACT_PICK_FRAME - offset;
-    let first = e.call(0x004b_5260, &args![node]).u32();
+    let first = { let arg0 = node; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_5260, crate::forms::impact_records::find_first_collision_object(e, crate::word_as(arg0)); registers arg0) }.u32();
     let collision = if first != 0 {
         typed_call!(
             crate::distant_terrain::FAMILY,
@@ -9319,7 +9319,7 @@ pub fn fn_009c2c80(
                 super::actor_update::player_3d(e, crate::word_as(player), 0u8)
             );
         }
-        let first = e.call(0x004b_5260, &args![root]).u32();
+        let first = { let arg0 = root; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_5260, crate::forms::impact_records::find_first_collision_object(e, crate::word_as(arg0)); registers arg0) }.u32();
         let collision = if first != 0 {
             typed_call!(
                 crate::distant_terrain::FAMILY,

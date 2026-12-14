@@ -867,7 +867,7 @@ pub fn init_camera(e: &mut Engine, this: Ptr, target: u32, blend_mode: u32) {
                     0x0055_9450,
                     leaf::word_at_0(e, base + CAMERA_NODE)
                 );
-                e.call(0x004b_70f0, &args![node, negated]);
+                { let arg0 = node; let arg1 = negated; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_70f0, crate::forms::impact_records::set_item_values(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) };
             }
             let node = typed_call!(
                 leaf::FAMILY,

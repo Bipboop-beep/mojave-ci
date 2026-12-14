@@ -5549,10 +5549,10 @@ pub fn actor_pick_animations(e: &mut Engine, this: Ptr<Actor>, arg_2: f32, arg_3
                     let condition = e
                         .vcall(process.addr(), PROCESS_SLOT_368, &args![this])
                         .u32();
-                    let chance = e.call(WEAPON_CONDITION_MULT_2, &args![condition]).f32() as f64;
+                    let chance = { let arg0 = condition; engine_core::typed_call!(crate::forms::FAMILY, 0x0064_77e0, crate::forms::impact_records::jam_multipliers(e, crate::word_as(arg0)); registers arg0) }.f32() as f64;
                     let zero: f64 = e.global(ZERO_DOUBLE);
                     if chance > zero {
-                        let chance = e.call(WEAPON_CONDITION_MULT_2, &args![condition]).f32();
+                        let chance = { let arg0 = condition; engine_core::typed_call!(crate::forms::FAMILY, 0x0064_77e0, crate::forms::impact_records::jam_multipliers(e, crate::word_as(arg0)); registers arg0) }.f32();
                         if e.call(CHANCE_ROLL, &args![chance]).bool() {
                             let attack_group =
                                 engine_core::abi::RetVal::into_ret(engine_core::typed_call!(

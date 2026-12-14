@@ -958,7 +958,7 @@ pub fn item_mod_menu_init_item_mod_menu(e: &mut Engine, item: u32, flag: u8) {
         // ratio pushed at 007848d2 (ADD ESP,4 pops only the first, the slot is reused
         // for `00476b20`).
         let rating = e.call(CALC_ARMOR_RATING, &args![armor, ratio]).f64();
-        let rounded = e.call(HEALTH_ROUND, &args![x87_store32(rating)]).f64();
+        let rounded = { let arg0 = x87_store32(rating); engine_core::typed_call!(crate::forms::FAMILY, 0x0047_6b20, crate::forms::impact_records::round_health_up(e, crate::word_as(arg0)); registers arg0) }.f64();
         let rating = ftol(e, rounded);
         let trait_id = e.global::<u32>(value_trait);
         let tile = e.mem.u32(me(e) + 0x3c);
