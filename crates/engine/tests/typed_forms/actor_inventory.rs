@@ -5450,6 +5450,16 @@ fn prepare_best_weapon_is_the_one_with_the_highest_rating(e: &mut Engine, stage:
     e.register_double(EXTRA_GET_BY_TYPE, |_, _| returns(1));
     let change = entry(e, carried, &[condition], 1);
     put_entry(e, this, change);
+    if stage == 3 {
+        return args![this, actor, out, 3i32, 0u32].to_vec();
+    }
+
+    let stocked = weapon_form(e, 300.0, 3);
+    give_container(e, owner, &[(1, weak), (1, stocked)]);
+    let worn_down = extra(e);
+    e.mem.set_f32(worn_down + X_HEALTH, 25.0);
+    let stocked_change = entry(e, stocked, &[worn_down], 0);
+    put_entry(e, this, stocked_change);
     args![this, actor, out, 3i32, 0u32].to_vec()
 }
 
@@ -5777,6 +5787,23 @@ fn prepare_copying_an_entry_with_a_script_keeps_its_lists(e: &mut Engine) -> Vec
     let change = entry(e, form_a, &[scripted], 0);
     put_entry(e, this, change);
     args![this, target, 0xcc00u32, 0u32].to_vec()
+}
+
+fn prepare_copying_a_container_object_skips_what_its_lists_already_hold(
+    e: &mut Engine,
+) -> Vec<u32> {
+    fx(e);
+    let owner = object(e);
+    let this = inventory(e, &[], owner);
+    let target_owner = object(e);
+    let target = inventory(e, &[], target_owner);
+    let form_a = big_form(e, 0x20, 1);
+    give_container(e, owner, &[(2, form_a)]);
+    let held = extra(e);
+    set(e, held, X_COUNT, 2);
+    let change = entry(e, form_a, &[held], 0);
+    put_entry(e, this, change);
+    args![this, target, 0xdd00u32, 0u32].to_vec()
 }
 
 fn prepare_removal_with_the_drop_flag_places_the_items_in_the_world(e: &mut Engine) -> Vec<u32> {
@@ -6871,15 +6898,9 @@ fn inventory_best_weapon() {
         0x004c_8f30,
     ])
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0, 1, 2, 3])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
-    .setup(|e, c: &Case| match c.word(0) {
-        0 => prepare_best_weapon_is_the_one_with_the_highest_rating(e, 0),
-        1 => prepare_best_weapon_is_the_one_with_the_highest_rating(e, 1),
-        2 => prepare_best_weapon_is_the_one_with_the_highest_rating(e, 2),
-        3 => prepare_best_weapon_is_the_one_with_the_highest_rating(e, 3),
-        _ => unreachable!(),
-    })
+    .setup(|e, c: &Case| prepare_best_weapon_is_the_one_with_the_highest_rating(e, c.word(0)))
     .run()
     .assert_same();
 }
@@ -7022,7 +7043,7 @@ fn inventory_copy_container_objects() {
     .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[0x004b_e1a0, 0x004b_fba0, 0x004b_ffb0])
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
     .setup(|e, c: &Case| {
         match c.word(0){0=>prepare_container_objects_are_copied_into_the_target_changes(e),
@@ -7030,6 +7051,7 @@ fn inventory_copy_container_objects() {
 2=>prepare_copying_a_container_object_with_an_entry_adds_the_numbers_and_honours_the_filters(e, 0),
 3=>prepare_copying_a_container_object_with_an_entry_adds_the_numbers_and_honours_the_filters(e, 1),
 4=>prepare_copying_an_entry_with_a_script_keeps_its_lists(e),
+5=>prepare_copying_a_container_object_skips_what_its_lists_already_hold(e),
 _=>unreachable!(),
 }
     })
