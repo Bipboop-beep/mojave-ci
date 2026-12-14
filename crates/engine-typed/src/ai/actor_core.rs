@@ -995,7 +995,7 @@ fn start_iks(e: &mut Engine, actor: u32, node: u32, frame: u32) {
             look_done = true;
             let part = e.call(0x0063_d040, &args![current]).u32();
             let controller = ragdoll(e, actor);
-            e.call(0x00c7_de60, &args![controller, part]);
+            typed_call!(crate::havok::FAMILY, 0x00c7_de60, crate::havok::ragdoll_motion::init_look_ik(e, Ptr::new(controller), part));
             let degrees = f64::from(typed_call!(
                 crate::forms::FAMILY,
                 0x0051_b860,
@@ -1041,7 +1041,7 @@ fn start_iks(e: &mut Engine, actor: u32, node: u32, frame: u32) {
         );
     }
     let controller = ragdoll(e, actor);
-    e.call(0x00c7_c3a0, &args![controller, array]);
+    typed_call!(crate::havok::FAMILY, 0x00c7_c3a0, crate::havok::ragdoll_motion::init_foot_ik(e, Ptr::new(controller), array));
     let controller = ragdoll(e, actor);
     typed_call!(crate::scripts::FAMILY, 0x005b_a130, crate::scripts::methods::tesscriptfunctions_set_offset_2(e, crate::word_as(controller), 1u8); words controller, 1u32);
     let controller = ragdoll(e, actor);
@@ -1137,10 +1137,7 @@ fn death_pose(e: &mut Engine, actor: u32, node: u32, frame: u32) {
         crate::dispatch::forward::modelloader_forward(e, crate::word_as(pose_file))
     );
     let controller = ragdoll(e, actor);
-    e.call(
-        0x00c7_b1f0,
-        &args![controller, pose, u32::MAX, u32::MAX, u32::MAX],
-    );
+    typed_call!(crate::havok::FAMILY, 0x00c7_b1f0, crate::havok::ragdoll_motion::init_pose_matching(e, Ptr::new(controller), crate::word_as(pose), u16::MAX, u16::MAX, u16::MAX); words controller, pose, u32::MAX, u32::MAX, u32::MAX);
     typed_call!(
         dispatch::FAMILY,
         0x0045_cec0,

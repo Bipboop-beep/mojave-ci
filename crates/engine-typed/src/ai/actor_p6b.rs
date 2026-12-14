@@ -817,7 +817,7 @@ pub fn ragdoll_update(e: &mut Engine, this: Ptr, update: u8, _unused: u32) -> bo
     let playing = animating(e, actor);
     let enabled = e.vcall(actor, 0x214, &[]).u32() == 0
         && !playing
-        && !e.call(0x00c7_8090, &args![ragdoll]).bool()
+        && !typed_call!(crate::havok::FAMILY, 0x00c7_8090, crate::havok::ragdoll_motion::find_enabled_bone(e, Ptr::new(ragdoll)))
         && !e.vcall(actor, 0x364, &[]).bool();
     let masked = flags & 0xf != 0;
     let forced = flags & 0x8500 != 0 || first_person_player(e, actor);
@@ -839,9 +839,9 @@ pub fn ragdoll_update(e: &mut Engine, this: Ptr, update: u8, _unused: u32) -> bo
         leaf::word_at_8(e, 0x011f_2250u32)
     );
     if mode == 4 {
-        e.call(0x00c7_5910, &args![ragdoll]);
+        typed_call!(crate::havok::FAMILY, 0x00c7_5910, crate::havok::ragdoll_motion::scale_drive(e, Ptr::new(ragdoll)));
     } else {
-        e.call(0x00c7_59f0, &args![ragdoll]);
+        typed_call!(crate::havok::FAMILY, 0x00c7_59f0, crate::havok::ragdoll_motion::copy_scaled_drive(e, Ptr::new(ragdoll)));
     }
     let face = typed_call!(
         FAMILY,
@@ -897,7 +897,7 @@ pub fn ragdoll_update(e: &mut Engine, this: Ptr, update: u8, _unused: u32) -> bo
                 actor_p3::fn_0089d690(e, Ptr::new(ragdoll))
             ) != 0
             {
-                e.call(0x00c7_b6a0, &args![ragdoll, 0u32]);
+                typed_call!(crate::havok::FAMILY, 0x00c7_b6a0, crate::havok::ragdoll_motion::set_ragdoll_feedback_active(e, Ptr::new(ragdoll), 0u8); words ragdoll, 0u32);
             }
             if typed_call!(
                 FAMILY,
@@ -905,7 +905,7 @@ pub fn ragdoll_update(e: &mut Engine, this: Ptr, update: u8, _unused: u32) -> bo
                 actor_p2_frame::ragdoll_byte_b3(e, Ptr::new(ragdoll))
             ) != 0
             {
-                e.call(0x00c7_5580, &args![ragdoll, 0u32]);
+                typed_call!(crate::havok::FAMILY, 0x00c7_5580, crate::havok::ragdoll_motion::enable_target(e, Ptr::new(ragdoll), 0u8); words ragdoll, 0u32);
             }
         }
     }

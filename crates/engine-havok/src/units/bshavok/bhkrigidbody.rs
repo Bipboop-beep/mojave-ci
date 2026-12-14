@@ -2303,7 +2303,7 @@ pub fn bhk_rigid_body_create_cinfo(
         let shift = 0x10 - (block & 0xf) as u8;
         let cinfo = block + u32::from(shift);
         e.mem.set_u8(cinfo - 1, shift);
-        let cinfo = e
+        let cinfo: Ptr<BhkRigidBodyCinfo> = e
             .call(0x00c8_f510, &engine_core::args![Ptr::<()>::new(cinfo)])
             .ptr();
         e.set(this, BhkRigidBody::pInfo, cinfo.cast());

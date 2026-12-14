@@ -59,7 +59,6 @@ const ENTITY_SIZE: u32 = 0x14;
 /// creation info, its instance counter, `NiRTTI`, destructor and size.
 const RIGID_BODY_VTABLE: u32 = 0x0103_01b4;
 const RIGID_BODY_MEMBER: u32 = 0x14;
-const RIGID_BODY_INIT: u32 = 0x00c8_d650;
 const RIGID_BODY_COUNT: u32 = 0x0126_81bc;
 const RIGID_BODY_RTTI: u32 = 0x0126_81c0;
 const RIGID_BODY_SIZE: u32 = 0x1c;
@@ -206,7 +205,7 @@ pub fn rigid_body_new(e: &mut Engine, this: Ptr, cinfo: Ptr) -> Ptr {
         0x004e_e810,
         crate::dispatch::decal_node::list_node_construct(e, crate::word_as(member))
     );
-    e.call(RIGID_BODY_INIT, &args![this, cinfo]);
+    typed_call!(crate::havok::FAMILY, 0x00c8_d650, crate::havok::ragdoll_motion::initialize_rigid_body(e, this.cast(), cinfo.cast()));
     count_up(e, RIGID_BODY_COUNT);
     this
 }

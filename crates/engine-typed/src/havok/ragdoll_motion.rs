@@ -3251,7 +3251,7 @@ pub fn init_pose_matching(e: &mut Engine, this: Ptr, name: u32, root: u16, head:
             for (lane, bits) in [fill, fill, third, fill].into_iter().enumerate() {
                 e.mem.set_u32(vector + 4 * lane as u32, bits);
             }
-            typed_call!(super::FAMILY, 0x00ce_14b0, super::entity_simulation::construct(e, Ptr::new(object), root, head, arm, Ptr::new(vector)); words object, root, head, u32::from(arm), vector).addr()
+            typed_call!(super::FAMILY, 0x00ce_14b0, super::entity_simulation::construct(e, Ptr::new(object), root as u16, head as u16, arm, Ptr::new(vector)); words object, root, head, u32::from(arm), vector).addr()
         })
     } else {
         0

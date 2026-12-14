@@ -472,7 +472,7 @@ fn dead_ragdoll(e: &mut Engine, actor: u32, collision: u32) {
         ) != 0)
     {
         let ragdoll = e.mem.u32(actor.wrapping_add(RAGDOLL));
-        e.call(0x00c7_c150, &args![ragdoll, 1u32]);
+        typed_call!(crate::havok::FAMILY, 0x00c7_c150, crate::havok::ragdoll_motion::disable_ragdoll_anim(e, Ptr::new(ragdoll), 1u8); words ragdoll, 1u32);
     }
     if e.mem.u32(actor.wrapping_add(PENETRATION)) != 0 {
         let shape = e.with_stack(4, |e, slot| {
@@ -680,7 +680,7 @@ fn resync_collision(e: &mut Engine, actor: u32, skeleton: u32, key: u32, second:
         e.call(0x00c6_a350, &args![collision, 1u32, 1u32, 1u32, 1u32]);
         let word = e.vcall(body, 0x94, &[]).u32();
         let made = e.call(0x0062_1480, &args![word]).u32();
-        e.call(0x00c8_dac0, &args![body, made]);
+        typed_call!(crate::havok::FAMILY, 0x00c8_dac0, crate::havok::ragdoll_motion::add_act_con_to_world(e, Ptr::new(body), made));
         added = true;
     }
     let kind = e.with_stack(4, |e, slot| {

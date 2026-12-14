@@ -1195,7 +1195,6 @@ const MANAGER_MORPH_FADE: u32 = 0x00a2_e1b0;
 const MANAGER_CROSS_FADE: u32 = 0x00a2_e280;
 const MANAGER_BLEND_IN: u32 = 0x00a2_f800;
 const TES_GLOBAL: u32 = 0x011d_ea10;
-const RAGDOLL_REFRESH: u32 = 0x00c7_5b40;
 const VATS_OBJECT: u32 = 0x011f_2250;
 const SETTING_BLEND_TIME: u32 = 0x011c_56fc;
 const SETTING_BLEND_TIME_MENU: u32 = 0x011c_5740;
@@ -2073,7 +2072,7 @@ pub fn start_group_ov2(e: &mut Engine, this: Ptr, sequence: Ptr, group: u16, slo
                     let ragdoll = e.mem.u32(reference_object + 0xac);
                     if typed_call!(FAMILY, 0x0049_55a0, ragdoll_byte(e, Ptr::new(ragdoll))) != 0 {
                         let ragdoll = e.mem.u32(reference_object + 0xac);
-                        e.call(RAGDOLL_REFRESH, &args![ragdoll]);
+                        typed_call!(crate::havok::FAMILY, 0x00c7_5b40, crate::havok::ragdoll_motion::convert_bone_transforms(e, Ptr::new(ragdoll)));
                     }
                 }
                 let manager = ni_pointer_get(e, a + Animation::sp_manager.off);
