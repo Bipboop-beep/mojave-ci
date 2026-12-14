@@ -173,7 +173,7 @@ const ANSWER_3D: u32 = 0x108;
 const ANSWER_CAST: u32 = 0x10c;
 
 /// The callees that stand in.
-const DOUBLES: [u32; 16] = [
+const DOUBLES: [u32; 17] = [
     0x0054_5cf0, // TESObjectCELL::Load3D
     0x0054_c740, // the cell's scripts
     0x0086_7e30, // the game's time, which 00550c60 reads
@@ -190,6 +190,7 @@ const DOUBLES: [u32; 16] = [
     0x0055_35f0, // the flagged cell's step
     0x0041_8830, // the extra list's ScriptLocals
     0x005e_24d0, // the script run manager's instance
+    0x00c5_aef0, // BSPortalGraph's room add, which the cell's attach makes
 ];
 
 fn calls_to(e: &Engine, address: u32) -> u32 {
@@ -379,6 +380,8 @@ fn stand_ins(e: &mut Engine) {
     e.register(VT_FN + 0x1d0, answer_of::<ANSWER_3D>);
     e.register(VT_FN + 0x240, counted::<ACTOR_STEPS>);
     e.register(VT_FN + 0x260, counted::<KIND_STEPS>);
+    // `GetPos`: the reference's position, which the room's shape (`00548880`'s attach) is moved to.
+    e.register(VT_FN + 0x1f4, |_, a| ret(a[0] + 0x30));
     for slot in [0xc, 0x10, 0xb8, 0x154] {
         e.register(VT_FN + slot, nothing);
     }
@@ -398,7 +401,7 @@ impl Draw {
 fn vtable(e: &mut Engine, own: bool) -> u32 {
     let vt = e.mem.alloc(0x310);
     for slot in [
-        0xc, 0x10, 0xb8, 0x100, 0x154, 0x224, 0x1d0, 0x240, 0x260, 0x308,
+        0xc, 0x10, 0xb8, 0x100, 0x154, 0x1f4, 0x224, 0x1d0, 0x240, 0x260, 0x308,
     ] {
         e.mem.set_u32(vt + slot, VT_FN + slot);
     }
@@ -1884,9 +1887,17 @@ const JIP_GEOMETRY: u32 = JIP_NODE + 0x200;
 const PROPERTY_LIST: u32 = JIP_NODE + 0x300;
 const JIP_CHILDREN: u32 = JIP_NODE + 0x400;
 const SHADE_PROPERTY: u32 = JIP_NODE + 0x500;
+/// The node's and geometries' class (`GetRTTI`, slot 8): one with no base (+4), so an `IsKindOf`
+/// (`006532c0`) of the addon node class, which the addon nodes' walk asks (`00578060`), is false.
+const SCENE_RTTI: u32 = JIP_NODE + 0xb00;
+const GET_RTTI: u32 = 8;
 
 fn scene_graph(e: &mut Engine) {
     e.map(JIP_NODE, 0x1000);
+    for vtable in [NODE_VTABLE, GEOMETRY_VTABLE] {
+        e.mem.set_u32(vtable + GET_RTTI, VT_FN + GET_RTTI);
+    }
+    e.register(VT_FN + GET_RTTI, |_, _| ret(SCENE_RTTI));
     e.mem.set_u32(NODE_VTABLE + 0xc, 0x0068_15c0);
     e.mem.set_u32(NODE_VTABLE + 0x18, 0x00ac_bb70);
     e.mem.set_u32(GEOMETRY_VTABLE + 0xc, 0x00ac_bb70);
@@ -2052,6 +2063,9 @@ fn scene_world(e: &mut Engine, seed: u32, flag: u32) -> Vec<u32> {
     }
     // The base form, and its cast for type 0x25: the sizes, the radius, the reference's scale.
     let base = e.mem.alloc(0x120);
+    // Its slot 0x154, which the attach's test `00444ed0` asks (00444ef4).
+    let table = vtable(e, false);
+    e.mem.set_u32(base, table);
     // The seed takes part, so every type meets every other draw (the sequence alone pairs them).
     let kind = [0x2c, 0x2d, 0x23, 0x23, 0x1e, 0x25, 0x25, 0x25, 0x15, 0x2a]
         [((d.next(10) + seed) % 10) as usize];
@@ -13755,6 +13769,9 @@ fn xs_stand_ins(e: &mut Engine) {
         0x0047_7ce0, 0x0084_aa30, 0x008b_6820, 0x008b_6ae0, 0x008a_dc50,
         0x004d_1440, 0x004d_1610, 0x004d_1960, 0x0067_77b0, 0x009e_b9c0, 0x0093_6a20, 0x0047_e340,
         0x0047_cdb0,
+        // The cell's removals of a reference from its emittance, multibound, scripted and
+        // activating lists: the pool's cells hold no such lists.
+        0x0054_5360, 0x0054_54f0, 0x0054_5590, 0x0054_5670,
     );
     with!(xs_coin: 0x0042_5fd0);
     with!(xs_pick: 0x0085_a240, 0x0047_7bc0, 0x0097_24e0, 0x0066_e330, 0x004b_f220);
@@ -13782,6 +13799,9 @@ fn xs_world(e: &mut Engine, seed: u32, buffered: bool) -> [u32; 3] {
     const CLOCK: u32 = 0x011f_1bf0;
     e.map(CLOCK, 4);
     e.mem.set_f32(CLOCK, 37.25);
+    // The default encounter zone (none), which a removed reference gets (00546a93).
+    const DEFAULT_ZONE: u32 = 0x011c_9520;
+    e.map(DEFAULT_ZONE, 4);
     e.mem.set_u32(XS_FORMAT, u32::from(buffered));
     let kinds = if buffered {
         XS_BUFFER_KINDS
@@ -14183,6 +14203,9 @@ fn xs_save_game_buffered() {
         0x0086_5ff0,
     ])
     .goes_by_address(&[0x0040_47f0, 0x0040_a1e0])
+    // The old friend hits' removal reads a setting and moves the array's items (the game update
+    // and AI families').
+    .goes_by_address(&[0x0040_3e20, 0x009a_4320])
     .run()
     .assert_same();
 }
@@ -14369,6 +14392,9 @@ fn xs_save_game_buffered_jip_arm() {
         0x0086_5ff0,
     ])
     .goes_by_address(&[0x0040_47f0, 0x0040_a1e0])
+    // The old friend hits' removal reads a setting and moves the array's items (the game update
+    // and AI families').
+    .goes_by_address(&[0x0040_3e20, 0x009a_4320])
     .max_cases(XS_SEEDS.len())
     .inputs(&[Input::Of(XS_SEEDS)])
     .setup(|e, case| {
@@ -14786,6 +14812,33 @@ fn xt_stand_ins(e: &mut Engine, map_step: bool) {
     e.register(XT_EQUAL_FN, |_, a| ret(u32::from(a[1] == a[2])));
 }
 
+/// The seed's list with its water zone map (type 0x7e, placed and cached) on the stand-in map of
+/// [`scene_effects::zone_map`], and the zones an update is handed: heights -3, 2, 7 and NaN. The
+/// map starts with the first zone alone (its removal empties the map, so 0042f030 deletes the
+/// extra data), with the first two (the second highest), or with the first and the NaN one and no
+/// highest zone (a removal of the first leaves none above the lowest float, 00437924).
+fn xt_water_world(e: &mut Engine, seed: u32) -> (u32, [u32; 4]) {
+    let w = xd_world(e, seed);
+    let placed = place_kind(e, &w, seed, 0x7e);
+    let entries = scene_effects::zone_map(e);
+    let zones = [-3.0, 2.0, 7.0, f32::NAN].map(|height| scene_effects::zone_with_height(e, height));
+    let (start, highest) = match seed % 3 {
+        0 => (vec![(zones[0], 1)], zones[0]),
+        1 => (vec![(zones[0], 1), (zones[1], 2)], zones[1]),
+        _ => (vec![(zones[0], 1), (zones[3], 1)], 0),
+    };
+    const MAP_COUNT: u32 = 0xc + 0xc;
+    const HIGHEST: u32 = 0x1c;
+    for extra in [placed, xe_cached(e, 0x7e)] {
+        if extra != 0 {
+            e.mem.set_u32(extra + MAP_COUNT, start.len() as u32);
+            e.mem.set_u32(extra + HIGHEST, highest);
+        }
+    }
+    entries.borrow_mut().extend(start);
+    (w.list, zones)
+}
+
 /// The water zone map's lookup (`006b7f20`, `thiscall(map, &key, &out, &other)`): the key's word
 /// turned into the output, 7 into the other word.
 fn xt_water_lookup(e: &mut Engine, a: &[u32]) -> Ret {
@@ -15168,6 +15221,15 @@ impl XtShapes for Diff {
                 0x004b_9ba0,
                 0x006b_7f20,
             ])
+            // The extra list's walk and the allocator (the dispatch family's), which the extra
+            // data's own tests run.
+            .goes_by_address(&[
+                0x0041_0220,
+                0x00aa_1070,
+                0x0040_fbf0,
+                0x004f_1540,
+                0x0040_fba0,
+            ])
             .max_cases(EXTRA_SEEDS.len() * 8)
             .inputs(&[
                 Input::Of(EXTRA_SEEDS),
@@ -15175,19 +15237,8 @@ impl XtShapes for Diff {
                 Input::Of(&[0, 1]),
             ])
             .setup(|e, case| {
-                let w = xd_world(e, case.word(0));
-                let placed = place_kind(e, &w, case.word(0), 0x7e);
-                let entries = scene_effects::zone_map(e);
-                let zones = [-3.0, 2.0, 7.0, f32::NAN]
-                    .map(|height| scene_effects::zone_with_height(e, height));
-                entries.borrow_mut().extend([(zones[0], 1), (zones[1], 2)]);
-                for extra in [placed, xe_cached(e, 0x7e)] {
-                    if extra != 0 {
-                        e.mem.set_u32(extra + 0x18, 2);
-                        e.mem.set_u32(extra + 0x1c, zones[1]);
-                    }
-                }
-                vec![w.list, zones[case.word(1) as usize], case.word(2)]
+                let (list, zones) = xt_water_world(e, case.word(0));
+                vec![list, zones[case.word(1) as usize], case.word(2)]
             })
     }
 
@@ -15445,19 +15496,19 @@ fn the_part_5_worlds_reach_every_branch() {
         reached.insert(format!("topic forwarded {forwarded}"));
         for zone in 0..4u32 {
             for flag in 0..2u32 {
-                // Observed: the update run on its Diff's world, and whether the water extra data is
-                // gone after it.
+                // Observed: the update run on its Diff's world, whether the water extra data is
+                // gone after it, and whether the one left has a highest zone.
                 let mut e = Engine::new_untyped_for_test();
-                let w = xd_world(&mut e, seed);
-                place_kind(&mut e, &w, seed, 0x7e);
-                let before = e.call(0x0041_0220, &args![w.list, 0x7eu32]).u32() != 0;
-                e.call(0x0042_f030, &args![w.list, zone, flag]);
-                let after = e.call(0x0041_0220, &args![w.list, 0x7eu32]).u32() != 0;
+                let (list, zones) = xt_water_world(&mut e, seed);
+                let before = e.call(0x0041_0220, &args![list, 0x7eu32]).u32() != 0;
+                e.call(0x0042_f030, &args![list, zones[zone as usize], flag]);
+                let after = e.call(0x0041_0220, &args![list, 0x7eu32]).u32();
                 if before {
-                    reached.insert(format!("water extra removed by the update {}", !after));
+                    reached.insert(format!("water extra removed by the update {}", after == 0));
                 }
-                if (zone ^ flag) & 1 != 0 {
-                    reached.insert(format!("highest zone {}", zone & 2 != 0));
+                if after != 0 {
+                    let highest = e.mem.u32(after + 0x1c) != 0;
+                    reached.insert(format!("highest zone {highest}"));
                 }
             }
         }

@@ -246,7 +246,6 @@ const CALLEES: &[(u32, bool, &[Pick])] = &[
     (0x0042_08b0, false, MAYBE_OBJECT),
     (0x0056_9920, false, AN_OBJECT),    // the multibound
     (0x0056_99b0, false, AN_OBJECT),    // the room
-    (0x00a5_9d30, false, MAYBE_OBJECT), // the node's shader property
     (0x0055_9a70, false, NONE),
     (0x0045_2440, false, SELDOM),
     (0x005b_5e40, false, NONE),
@@ -428,6 +427,17 @@ fn load_stand_ins(e: &mut Engine) {
     for &addr in INIT_ANIMATION_TYPED.iter().chain(INIT_ANIMATION_CALLEES) {
         e.register_double(addr, |_, _| ret(0));
     }
+    // `operator new` fails for `InitAnimation`, but gives `CreateLoadedData` its record (0057c1b7),
+    // which the exe writes without a test.
+    const OPERATOR_NEW: u32 = 0x0040_1000;
+    const LOADED_DATA_SIZE: u32 = 0x1c;
+    e.register_double(OPERATOR_NEW, |e, a| {
+        ret(if a[0] == LOADED_DATA_SIZE {
+            e.mem.alloc(LOADED_DATA_SIZE)
+        } else {
+            0
+        })
+    });
     for &addr in INIT_ANIMATION_FLOATS {
         e.register_double(addr, |_, _| float_ret(0));
     }
@@ -543,6 +553,13 @@ fn node(e: &mut Engine, d: &mut Draw, vt: u32) -> u32 {
     e.mem.set_u32(n + CHILDREN, children);
     const CHILD_COUNT: u32 = 0xa6;
     e.mem.set_u16(n + CHILD_COUNT, 0);
+    // Its children array's effective size, which the bound walk (`0057bd80`) reads through
+    // `00453470`.
+    const CHILD_SIZE: u32 = 0xa8;
+    e.mem.set_u16(n + CHILD_SIZE, 0);
+    // No properties: the addons' value (`005784f0`) asks for one with `GetProperty` (`00a59d30`).
+    const PROPERTIES: u32 = 0x24;
+    e.mem.set_u32(n + PROPERTIES, 0);
     const EXTRA_DATA: u32 = 0x10;
     const EXTRA_COUNT: u32 = 0x14;
     const EXTRA_NAME: u32 = 8;

@@ -569,6 +569,10 @@ fn world(e: &mut Engine, seed: u32) -> u32 {
             .set_u32(c + FORM_FLAGS, if persistent { PERSISTENT } else { 0 });
         e.mem
             .set_u8(c + CELL_FLAGS, u8::from(!persistent && seed & 1 != 0));
+        // Its reference lock free (owner and count): the removal takes it (`00541ac0`).
+        const CELL_LOCK: u32 = 0x80;
+        e.mem.set_u32(c + CELL_LOCK, 0);
+        e.mem.set_u32(c + CELL_LOCK + 4, 0);
         const CELL_WORLD: u32 = 0xc0;
         const WORLD_PERSISTENT_CELL: u32 = 0x34;
         let world = [WORLD_SPACE + 0x10, WORLD_SPACE + 0x20][d.next(2) as usize];
@@ -577,6 +581,9 @@ fn world(e: &mut Engine, seed: u32) -> u32 {
         c
     };
     e.mem.set_u32(r + 0x18 + SLOT_ANSWERS, cell);
+    // `pParentCell`, the same cell: the removal's encounter zone reads it (00567d44).
+    const PARENT_CELL: u32 = 0x40;
+    e.mem.set_u32(r + PARENT_CELL, cell);
     let biped = [0, 0x0c70_0000, 0x0c80_0000][d.next(3) as usize];
     answer(e, r, 0x1e8, biped);
     answer(e, r, 0x100, [0, 1, 0x100, 1][d.next(4) as usize]);

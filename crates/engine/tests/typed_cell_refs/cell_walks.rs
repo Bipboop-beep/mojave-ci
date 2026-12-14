@@ -1507,15 +1507,31 @@ fn new_marker_reference() {
         for slot in (0..VTABLE_SIZE).step_by(4) {
             e.mem.set_u32(REFERENCE_VTABLE + slot, VT_FN + slot);
         }
-        for slot in [0xc8, 0x228, 0x1d0, 0x1c4, 0x1cc, 0x240, 0x24c] {
+        for slot in [0xc8, 0x1d0, 0x1c4, 0x1cc, 0x240, 0x24c] {
             e.register(VT_FN + slot, super::nothing);
         }
+        // `SetParentCell`: the cell the add hands it (00548355) is the one it then tests for an
+        // interior (0054867c).
+        const SET_PARENT_CELL: u32 = 0x228;
+        e.register(VT_FN + SET_PARENT_CELL, |e, a| {
+            e.mem.set_u32(a[0] + R_CELL, a[1]);
+            Ret::default()
+        });
         for cell in [w.cell, w.other] {
             let vt = ref_vtable(e);
             let loaded = e.mem.alloc(CELL_SIZE);
             e.mem.set_u32(cell, vt);
             e.mem.set_u32(cell + 0xc4, loaded);
         }
+        // 005485fd removes the reference's 3D from this map (`00405430`): its hash (slot 4, the
+        // word at +4) picks an empty bucket of the table at +8.
+        const QUEUED_ATTACH_MAP: u32 = 0x011c_a0f4;
+        const MAP_TABLE: u32 = 8;
+        let vt = ref_vtable(e);
+        let table = e.mem.alloc(4);
+        e.mem.set_u32(QUEUED_ATTACH_MAP, vt);
+        e.mem.set_u32(QUEUED_ATTACH_MAP + 4, 0);
+        e.mem.set_u32(QUEUED_ATTACH_MAP + MAP_TABLE, table);
         const MARK_CHANGED: u32 = 0x48;
         e.mem.set_u32(REFERENCE_VTABLE + CHECK, FALSE);
         e.mem
