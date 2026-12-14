@@ -683,7 +683,7 @@ fn actor_p5_limbs_piece() {
         },
     )
     .max_cases(24)
-    .goes_by_address(&[0x0043_fa80])
+    .goes_by_address(&[0x0043_fa80, 0x00c6_bd00])
     .run()
     .assert_same();
 }

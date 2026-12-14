@@ -3543,7 +3543,7 @@ pub fn tesobjectrefr_invoke_slot_2(e: &mut Engine, this: Ptr, flag: u8) {
             e,
             Ptr::new(model),
             flag != 0
-        )
+        ); words model, u32::from(flag)
     );
 }
 

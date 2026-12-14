@@ -69,6 +69,7 @@ fn actor_p3_gold_and_items() {
         0x0089_29a0,
         actor_p3::fn_008929a0(Ptr<Actor>, Ptr, Ptr, u32, u32, u32) -> Ptr
     ))
+    .goes_by_address(&[0x00c6_bd00])
     .in_world(
         0x0089_29a0,
         &[

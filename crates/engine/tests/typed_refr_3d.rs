@@ -1119,6 +1119,7 @@ fn collision_primitive_uses_the_world_and_layer() {
     const OTHER_LAYER: u32 = 7;
     Diff::new(entry!(0x0056_eab0, collision::fn_0056eab0(Ptr)))
         .in_world()
+        .goes_by_address(&[0x00c6_b980])
         .goes_by_address(&[0x00c8_5c10])
         .goes_by_address(&[
             0x0051_9230,
@@ -1144,6 +1145,7 @@ fn collision_wrapper_builds_the_companion_and_adds_the_body() {
     const WRAPPER_BYTES: u32 = 0x1c;
     Diff::new(entry!(0x0056_f140, collision::fn_0056f140(Ptr)))
         .in_world()
+        .goes_by_address(&[0x00c6_b980])
         .goes_by_address(&[0x00c8_5c10, 0x00c9_d990])
         .goes_by_address(&[0x0051_9230, 0x0056_d610, 0x0056_d730, 0x00c8_f510])
         .inputs(&[Input::Of(&[0, BOX_BYTES, COMPANION_BYTES, WRAPPER_BYTES])])
@@ -1405,6 +1407,7 @@ fn set_3d_tes_object_refr_set_3d() {
         set_3d::tes_object_refr_set_3d(Ptr, u32, bool)
     ))
     .in_world()
+    .goes_by_address(&[0x00c6_bd00])
     .goes_by_address(&[0x0045_23e0])
     .goes_by_address(&[0x0057_84b0])
     .goes_by_address(&[0x0057_a3c0])

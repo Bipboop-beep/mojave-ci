@@ -544,6 +544,7 @@ impl InitHavokCase for Diff {
             .family(&distant_terrain::DISTANT_TERRAIN)
             .family(&havok::HAVOK)
             .family(&facegen::FACEGEN)
+            .goes_by_address(&[0x00a2_9680])
             // The extra data lookup (the scene family's) and the quaternion (the collision family's,
             // tested with its node below) stand in.
             .goes_by_address(&[NODE_GET_EXTRA_DATA, QUATERNION_FROM_ROTATION, BSX_FLAGS_SET])

@@ -72,6 +72,7 @@ mod collision_object {
             0x00c6_5800,
             co::bhk_collision_object_load_binary(Ptr, Ptr)
         ))
+        .goes_by_address(&[0x00c6_c330])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             e.register(0x00c6_c330, nothing);
@@ -103,6 +104,7 @@ mod collision_object {
             0x00c6_5820,
             co::bhk_collision_object_save_binary(Ptr, Ptr)
         ))
+        .goes_by_address(&[0x00c6_c380])
         .inputs(&[Input::Word, Input::Word])
         .setup(|e, _| {
             e.register(0x00c6_c380, nothing);
@@ -211,9 +213,11 @@ mod collision_object {
             co::bhk_collision_object_create_clone(Ptr<co::BhkCollisionObject>, Ptr) -> Ptr
         ))
         .family(&engine_typed::havok::HAVOK)
+        .goes_by_address(&[0x00aa_1000])
         .goes_by_address(&[0x00aa_13e0])
         .goes_by_address(&[0x00a8_0fa0])
         .inputs(&[Input::Of(&[0u32, 1]), Input::Word])
+        .expect_stops(|c| c.word(0) == 0)
         .setup(|e, c| {
             crate::object_count::install(e);
             const OBJECT_COUNT: u32 = 0x0126_7b60;
@@ -354,7 +358,7 @@ mod collision_object {
             0x00c6_6060,
             co::bhk_collision_object_add_viewer_strings(Ptr<co::BhkCollisionObject>, Ptr)
         ))
-        .goes_by_address(&[0x0096_ae90])
+        .goes_by_address(&[0x0096_ae90, BASE_ADD_VIEWER_STRINGS])
         .inputs(&[Input::Of(&[0u32, 0x20, 0x60, 0x40])])
         .setup(|e, c| {
             let thread = e.tls();
