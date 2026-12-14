@@ -62542,7 +62542,7 @@ fn navmeshrender_render_constructor() {
         0x00aa_13e0,
     ])
     .goes_by_address(&[0x0068_c9f0])
-    .goes_by_address(&[0x0043_91c0])
+    .goes_by_address(&[0x0043_91c0, 0x0044_1130])
     .inputs(&[Input::Flag])
     .setup(|e, case| {
         navmeshrender_doubles(e, case.word(0) == 0);
@@ -62569,7 +62569,7 @@ fn navmeshrender_init_sdm() {
             0x00aa_13e0,
         ])
         .goes_by_address(&[0x0068_c9f0])
-        .goes_by_address(&[0x0043_91c0])
+        .goes_by_address(&[0x0043_91c0, 0x0044_1130])
         .inputs(&[Input::Flag])
         .setup(|e, case| {
             navmeshrender_doubles(e, false);
@@ -62922,7 +62922,7 @@ fn navmeshrender_add_draw_only_nav_meshes() {
     ))
     .common()
     .translation_calls_plainly(&navmesh_render_plain(0x006a_37a0))
-    .goes_by_address(&[0x0041_4430])
+    .goes_by_address(&[0x0041_4430, 0x0044_1130])
     .goes_by_address(&[
         0x0040_1000,
         0x0040_1050,

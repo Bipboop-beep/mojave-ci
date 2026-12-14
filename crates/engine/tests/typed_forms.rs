@@ -7953,7 +7953,7 @@ fn ob_clone_3d() {
         .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .goes_by_address(&[0x0045_7ba0, 0x0057_15d0])
-        .goes_by_address(&[0x0044_31f0, 0x0044_8a80, 0x009c_dae0])
+        .goes_by_address(&[0x0044_31f0, 0x0044_72a0, 0x0044_8a80, 0x009c_dae0])
         .goes_by_address(&[0x0044_4ed0, 0x0044_aed0])
         .goes_by_address(&[
             0x0040_c110,
@@ -8522,7 +8522,7 @@ fn ob_register_form_model() {
         .goes_by_address(LOCKFREE_HELPERS)
         .ob()
         .goes_by_address(&[0x0045_a5e0, 0x0057_15d0])
-        .goes_by_address(&[0x0066_b0d0])
+        .goes_by_address(&[0x0066_b0d0, 0x0044_72a0])
         .goes_by_address(&[0x0040_c110])
         .inputs(&[
             // The form: one of the special forms; of type 0x2a; another.

@@ -165,7 +165,6 @@ fn destroy_from_00443240() {
     .assert_same();
     Diff::new(entry!(0x0045_0630, destroy::bs_temp_node_manager_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&CELL_REFS).with_destroy(0x00c4_4e20).run().assert_same();
     Diff::new(entry!(0x0045_0b90, destroy::tes_scalar_deleting_destructor_1(Ptr, u32) -> Ptr))
-        .family(&CELL_REFS)
         .with_destroy(0x0044_2aa0)
         .run()
         .assert_same();

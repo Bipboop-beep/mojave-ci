@@ -3114,6 +3114,7 @@ fn precipitation_update_reloads_and_scales() {
         sky_precipitation::precipitation_update(Ptr<Precipitation>, f32)
     ))
     .family(&SKY)
+    .goes_by_address(&[0x0044_72a0])
     .goes_by_address(&[
         0x0046_dd00,
         0x0047_6c90,

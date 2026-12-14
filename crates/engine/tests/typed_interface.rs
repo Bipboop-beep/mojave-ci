@@ -15976,7 +15976,7 @@ fn roulette_prepare_3d_elements_diff() {
     .in_arena_after(&[Arg::Object], ROULETTE_CALLEES, &[], put_bet_tiles)
     .goes_by_address(&[0x0043_c490])
     .goes_by_address(&[0x0043_8170, 0x0050_4e00])
-    .goes_by_address(&[0x0043_81b0])
+    .goes_by_address(&[0x0043_81b0, 0x0044_7080])
     .max_calls(4000)
     .run()
     .assert_same();
@@ -16010,7 +16010,7 @@ fn roulette_create_diff() {
     )
     .goes_by_address(&[0x0043_c490, 0x0050_4e60])
     .goes_by_address(&[0x0043_8170, 0x0050_4e00])
-    .goes_by_address(&[0x0043_81b0])
+    .goes_by_address(&[0x0043_81b0, 0x0044_7080])
     .max_calls(4000)
     .run()
     .assert_same();
@@ -16266,7 +16266,7 @@ fn hotkeys_wheel_fn_007019e0_diff() {
     .in_arena(&[Arg::Ptr, Arg::Ptr], CALLEES, &[])
     .goes_by_address(&[0x0040_37d0])
     .max_cases(32)
-    .goes_by_address(&[0x0048_1090])
+    .goes_by_address(&[0x0048_1090, 0x0044_7080])
     .run()
     .assert_same();
 }

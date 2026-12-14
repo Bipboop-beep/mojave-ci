@@ -786,6 +786,7 @@ fn blackjack_prepare_3d_elements_diff() {
     .goes_by_address(&[
         0x0043_d410,
         0x0044_1110,
+        0x0044_7080,
         0x0045_0b80,
         0x0045_0f90,
         0x0066_b0d0,
@@ -1042,6 +1043,7 @@ fn blackjack_init_casino_data_diff() {
         0x006e_5cc0,
     ])
     .goes_by_address(&[0x0040_8da0, 0x0050_4e00, 0x0050_4e20, 0x0091_4ae0])
+    .goes_by_address(&[0x0044_7080])
     .run()
     .assert_same();
 }
