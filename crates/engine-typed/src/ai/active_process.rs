@@ -4551,7 +4551,7 @@ fn door_search(e: &mut Engine, actor: Ptr, slot: u32) -> u32 {
         let phantom = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
         let shape = engine_core::typed_call!(crate::scene::FAMILY, 0x004a_e6a0, crate::scene::containers::proxy_list_count(e, crate::word_as(phantom)));
         let converted = {
-            let out = {let parameters=args![Ptr::<()>::new(shape), Ptr::<()>::new(local(0x44))]; e.call(0x008e_5620,&parameters).ptr::<()>()}.addr();
+            let out = engine_core::typed_call!(super::FAMILY, 0x008e_5620, super::process_tasks::ni_point3_initialize(e, Ptr::<()>::new(shape), Ptr::<()>::new(local(0x44)))).addr();
             [e.mem.u32(out), e.mem.u32(out + 4), e.mem.u32(out + 8)]
         };
         for (index, word) in converted.iter().enumerate() {
@@ -9079,10 +9079,11 @@ fn new_start_combat_states(e: &mut Engine) -> u32 {
     if block == 0 {
         0
     } else {
-        {
-            let parameters = args![Ptr::<()>::new(block)];
-            e.call(0x008f_6120, &parameters).ptr::<()>()
-        }
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x008f_6120,
+            super::process_tasks::start_combat_states_construct(e, Ptr::<()>::new(block))
+        )
         .addr()
     }
 }
@@ -14837,10 +14838,15 @@ pub fn attach_shape_phantom(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) 
                 crate::crt::ni_file::allocate(e, crate::word_as(BOX_SHAPE_SIZE))
             );
             if memory != 0 {
-                {
-                    let parameters = args![Ptr::<()>::new(memory), half_extents];
-                    e.call(0x008e_5100, &parameters).ptr::<()>()
-                }
+                engine_core::typed_call!(
+                    super::FAMILY,
+                    0x008e_5100,
+                    super::process_tasks::highprocess_construct(
+                        e,
+                        Ptr::<()>::new(memory),
+                        half_extents
+                    )
+                )
                 .addr()
             } else {
                 0
@@ -21446,7 +21452,7 @@ pub fn evaluate_detection(e: &mut Engine, this: Ptr, actor: Ptr) -> bool {
                                 let record = if block == 0 {
                                     0
                                 } else {
-                                    {let parameters=args![Ptr::<()>::new(block)]; e.call(0x008f_6120,&parameters).ptr::<()>()}.addr()
+                                    engine_core::typed_call!(super::FAMILY, 0x008f_6120, super::process_tasks::start_combat_states_construct(e, Ptr::<()>::new(block))).addr()
                                 };
                                 e.mem.set_u32(record, player);
                                 e.mem.set_u8(record + 9, send_alarm);
@@ -21474,7 +21480,7 @@ pub fn evaluate_detection(e: &mut Engine, this: Ptr, actor: Ptr) -> bool {
                             let record = if block == 0 {
                                 0
                             } else {
-                                {let parameters=args![Ptr::<()>::new(block)]; e.call(0x008f_6120,&parameters).ptr::<()>()}.addr()
+                                engine_core::typed_call!(super::FAMILY, 0x008f_6120, super::process_tasks::start_combat_states_construct(e, Ptr::<()>::new(block))).addr()
                             };
                             e.mem.set_u32(record + 4, player_group);
                             list_append_at(e, base + 0x27c, record, local(0x9c));
@@ -26040,10 +26046,15 @@ pub fn create_avoid_array(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) ->
         };
     }
     let area = node_item(e, list);
-    {
-        let parameters = args![array, Ptr::<()>::new(area)];
-        e.call(0x0090_5450, &parameters).u32()
-    };
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0090_5450,
+        super::process_tasks::bs_simple_array_pathing_avoid_node_add(
+            e,
+            array,
+            Ptr::<()>::new(area)
+        )
+    );
     node_next(e, list);
     array
 }
