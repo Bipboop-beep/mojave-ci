@@ -192,7 +192,7 @@ fn stand_ins(e: &mut Engine, crt: bool) {
         0x0057_5d70 => 0x1c, 0x005b_b4d0 => 0x1d, 0x0047_ded0 => 0x1e,
         0x0056_4db0 => 0x21, 0x005a_e3d0 => 0x22, 0x0040_1030 => 0x23, 0x0047_0470 => 0x24,
         0x005d_8a70 => 0x25, 0x0056_7790 => 0x26, 0x0047_d3d0 => 0x27, 0x0060_8d80 => 0x28,
-        0x0048_bf50 => 0x29, 0x0049_3bb0 => 0x2c, 0x0098_6610 => 0x2d,
+        0x0048_bf50 => 0x29, 0x0049_3bb0 => 0x2c,
         0x0066_ef20 => 0x2f, 0x0064_2a60 => 0x30,
         0x0066_ee10 => 0x34, 0x0066_e920 => 0x36, 0x0066_ee50 => 0x37, 0x005b_e4d0 => 0x38,
         0x0064_8cb0 => 0x39, 0x0047_f060 => 0x3a, 0x0041_8520 => 0x3b, 0x004b_fc80 => 0x3c,
@@ -318,7 +318,15 @@ fn world(e: &mut Engine, seed: u32, crt: bool) -> World {
         0x344,
         r.pick(&[0, 50, 99, 0xffff_fffb, 0x7fff_ffff]),
     );
-    answer(e, actor, 0x428, r.pick(&[0, 0x0700_0000]));
+    // The combat controller: its group (+0x80) lists one target (0x68 bytes, the actor at +0) in
+    // its target array (+8: elements at +4, count at +8) when tag 0x2d answers 1.
+    let controller = e.mem.alloc(0x100);
+    let group = e.mem.alloc(0x40);
+    let targets = e.mem.alloc(0x68);
+    e.mem.set_u32(controller + 0x80, group);
+    e.mem.set_u32(group + 0xc, targets);
+    e.mem.set_u32(targets, actor);
+    answer(e, actor, 0x428, r.pick(&[0, controller]));
     answer(e, actor, 0x2bc, r.pick(&FLOATS));
     answer(e, actor, 0x464, r.pick(&FLOATS));
     answer(e, owner, 0, r.pick(&[0, 7, 0xffff_ff00]));
@@ -408,6 +416,7 @@ fn world(e: &mut Engine, seed: u32, crt: bool) -> World {
         let word = r.pick(&[0, 1]);
         set_answer(e, tag, word);
     }
+    e.mem.set_u32(group + 0x10, answer_of(e, 0x2d));
     for tag in FLOAT_TAGS {
         let value = r.pick(&FLOATS);
         set_answer(e, tag, value);

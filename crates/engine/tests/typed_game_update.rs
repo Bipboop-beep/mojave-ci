@@ -28,9 +28,9 @@ mod tes_buffers;
 #[path = "typed_game_update/tes_cells.rs"]
 mod tes_cells;
 
-/// The forms and scene families' functions these tests reach through `typed_call!`: their own tests
-/// run them, so here they go by address.
-const NATIVES_BY_ADDRESS: &[u32] = &[0x0045_6610, 0x0046_1130, 0x0046_ffb0];
+/// The forms, scene and AI families' functions these tests reach through `typed_call!`: their own
+/// tests run them, so here they go by address.
+const NATIVES_BY_ADDRESS: &[u32] = &[0x0045_6610, 0x0046_1130, 0x0046_ffb0, 0x0098_69a0];
 
 /// Knobs and the stand-ins' hashes.
 const CONFIG: u32 = 0x0300_0000;
@@ -5968,7 +5968,7 @@ fn game_update_steps_border_and_combat() {
         player_steps::update_player_combat(u32, f32)
     ))
     .player_steps()
-    .goes_by_address(&[0x005a_4320])
+    .goes_by_address(&[0x005a_4320, 0x0098_69a0])
     .inputs(&[
         Input::Of(PW_SEEDS),
         Input::Of(&[0x3d88_8889, 0xbf80_0000, 0x7fc0_0000]),

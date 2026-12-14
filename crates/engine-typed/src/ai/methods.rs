@@ -2451,7 +2451,11 @@ pub fn player_character_remove_actor_from_playercombat_list(e: &mut Engine, this
     const P_COMBAT_GROUP: u32 = 0xd64;
     let group = Ptr::<()>::new(e.mem.u32(this.byte_add(P_COMBAT_GROUP).addr()));
     if !group.is_null() {
-        e.call(0x0098_6500, &args![group, actor]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x0098_6500,
+            super::combat_roster::remove_target(e, crate::word_as(group), actor)
+        );
     }
 }
 
@@ -2476,7 +2480,11 @@ pub fn player_character_add_actor_to_player_combat_list(e: &mut Engine, this: Pt
         e.call(0x0098_67d0, &args![group, this]);
     }
     let group = Ptr::<()>::new(e.mem.u32(this.byte_add(P_COMBAT_GROUP).addr()));
-    e.call(0x0098_6410, &args![group, actor]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0098_6410,
+        super::combat_roster::add_target(e, crate::word_as(group), actor)
+    );
 }
 
 // Typed from 0093ab30
@@ -3497,7 +3505,11 @@ pub fn combat_controller_add_target(
         }
     }
     let group = Ptr::<()>::new(e.mem.u32(this.byte_add(P_COMBAT_GROUP).addr()));
-    e.call(0x0098_6410, &args![group, target]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0098_6410,
+        super::combat_roster::add_target(e, crate::word_as(group), target)
+    );
 }
 
 // Typed from 0097f9c0
@@ -3512,7 +3524,11 @@ pub fn combat_controller_remove_target(e: &mut Engine, this: Ptr, target: Ptr) {
     }
     if !((Ptr::<()>::new(e.mem.u32(this.byte_add(P_COMBAT_GROUP).addr()))).is_null()) {
         let group = Ptr::<()>::new(e.mem.u32(this.byte_add(P_COMBAT_GROUP).addr()));
-        e.call(0x0098_6500, &args![group, target]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x0098_6500,
+            super::combat_roster::remove_target(e, crate::word_as(group), target)
+        );
     }
 }
 

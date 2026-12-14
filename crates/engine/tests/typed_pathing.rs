@@ -7501,6 +7501,7 @@ fn los_request_copy_new() {
         los_request::copy_new(Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
     .goes_by_address(LOCKFREE_HELPERS)
+    .goes_by_address(AI_ARRAY_COPY)
     .family(&pathing::PATHING)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0051_b840, 0x0051_b860, 0x0051_b8e0])
@@ -7557,6 +7558,7 @@ fn los_request_set_search_center() {
 fn los_request_copy_to() {
     Diff::new(entry!(0x006e_5a80, los_request::copy_to(Ptr<_>, Ptr<_>)))
         .goes_by_address(LOCKFREE_HELPERS)
+        .goes_by_address(AI_ARRAY_COPY)
         .by(los_common)
         .inputs(&[Input::Word, Input::Word, Input::Word, Input::Word])
         .setup(|e, case| {
@@ -17582,6 +17584,7 @@ fn bounds_load() {
 fn bounds_copy() {
     Diff::new(entry!(0x0069_cc80, navmesh_bounds::copy(Ptr<_>, Ptr<_>)))
         .goes_by_address(LOCKFREE_HELPERS)
+        .goes_by_address(AI_ARRAY_COPY)
         .common()
         .reached()
         .inputs(&[Input::Flag])
@@ -18248,6 +18251,10 @@ use engine_typed::pathing::layout::SimpleArray;
 
 /// The game update and scene families' functions these tests reach through `typed_call!`: their own
 /// tests run them, so here they go by address.
+/// The AI family's array copy `0069cfe0`, which the copies here reach and typed_ai's
+/// `combat_roster::group_copy_search_doors` runs.
+const AI_ARRAY_COPY: &[u32] = &[0x0069_cfe0];
+
 const NATIVES_BY_ADDRESS: &[u32] = &[
     0x0045_38a0,
     0x0045_38c0,
@@ -21057,6 +21064,7 @@ fn cm_copy_new() {
         covered_move::covered_move_copy_new(Ptr<_>, Ptr<_>) -> Ptr<_>
     ))
     .goes_by_address(LOCKFREE_HELPERS)
+    .goes_by_address(AI_ARRAY_COPY)
     .common()
     // The location-index setter `00705b10` (interface family) goes by address.
     .goes_by_address(&[0x0070_5b10])
@@ -21096,6 +21104,7 @@ fn cm_copy_to() {
         covered_move::covered_move_copy_to(Ptr<_>, Ptr<_>)
     ))
     .goes_by_address(LOCKFREE_HELPERS)
+    .goes_by_address(AI_ARRAY_COPY)
     .common()
     // The location-index setter `00705b10` (interface family) goes by address.
     .goes_by_address(&[0x0070_5b10])
@@ -21982,6 +21991,7 @@ fn tp_doors_init() {
 fn tp_copy_to() {
     Diff::new(entry!(0x009d_9ee0, teleport::copy_to_9d9ee0(Ptr, Ptr)))
         .goes_by_address(LOCKFREE_HELPERS)
+        .goes_by_address(AI_ARRAY_COPY)
         .common()
         .plain(0x009d_9ee0)
         .inputs(&[Input::Word, Input::Word])

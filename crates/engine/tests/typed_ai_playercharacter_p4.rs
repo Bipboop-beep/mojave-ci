@@ -344,10 +344,8 @@ const CALLEES: &[u32] = &[
     0x0095_0a60,
     0x0096_afc0,
     0x0098_39b0,
-    0x0098_6500,
-    0x0098_6740,
     0x0098_67d0,
-    0x0098_69a0,
+    0x0099_2b00,
     0x00aa_1070,
     0x00aa_10f0,
     0x00ec_62c0,
@@ -1291,22 +1289,40 @@ fn vtable(e: &mut Engine) -> u32 {
     vt
 }
 
+/// The target and member arrays' vtables, and the allocators in their slot 4 (`0098efa0` and
+/// `00788330`, each `operator new` of the count times the entry size).
+const TARGET_ARRAY_VTABLE: u32 = 0x0108_d6f4;
+const MEMBER_ARRAY_VTABLE: u32 = 0x0108_d708;
+const ARRAY_ALLOCATE_SLOT: u32 = 4;
+
+fn array_vtables(e: &mut Engine) {
+    e.map(TARGET_ARRAY_VTABLE & !0xfff, 0x1000);
+    e.mem
+        .set_u32(TARGET_ARRAY_VTABLE + ARRAY_ALLOCATE_SLOT, 0x0098_efa0);
+    e.mem
+        .set_u32(MEMBER_ARRAY_VTABLE + ARRAY_ALLOCATE_SLOT, 0x0078_8330);
+}
+
 /// A combat group: members (0x14-byte entries at +0x1c, count at +0x20) and targets (0x68-byte
-/// entries at +0xc, count at +0x10).
+/// entries at +0xc, count at +0x10), each array with its vtable and reserved count.
 fn combat_group(e: &mut Engine, members: &[u32], targets: &[u32]) -> u32 {
     let group = object(e, 0x40);
     let member_buffer = e.mem.alloc(0x14 * members.len().max(1) as u32);
     for (i, actor) in members.iter().enumerate() {
         e.mem.set_u32(member_buffer + 0x14 * i as u32, *actor);
     }
+    e.mem.set_u32(group + 0x18, MEMBER_ARRAY_VTABLE);
     e.mem.set_u32(group + 0x1c, member_buffer);
     e.mem.set_u32(group + 0x20, members.len() as u32);
+    e.mem.set_u32(group + 0x24, members.len() as u32);
     let target_buffer = e.mem.alloc(0x68 * targets.len().max(1) as u32);
     for (i, actor) in targets.iter().enumerate() {
         e.mem.set_u32(target_buffer + 0x68 * i as u32, *actor);
     }
+    e.mem.set_u32(group + 8, TARGET_ARRAY_VTABLE);
     e.mem.set_u32(group + 0xc, target_buffer);
     e.mem.set_u32(group + 0x10, targets.len() as u32);
+    e.mem.set_u32(group + 0x14, targets.len() as u32);
     group
 }
 
@@ -1319,8 +1335,11 @@ fn pc_p4_combat_clean_up() {
     .common()
     .inputs(&[Input::Of(&SEEDS), Input::Of(&[0, 1, 2, 3, 4, 5])])
     .translation_calls_plainly(&[0x0096_8670])
+    // The combat roster's array and setting calls outside the AI family run their translations.
+    .goes_by_address(&[0x0040_8d60, 0x006d_ad90, 0x0072_ba80])
     .setup(|e, case| {
         stand_ins(e);
+        array_vtables(e);
         let seed = case.word(0);
         let scenario = case.word(1);
         let player = new_player(e);
@@ -1394,18 +1413,6 @@ fn pc_p4_combat_clean_up() {
         // `0096e290` runs for real now: the alive actor list is embedded at ProcessLists+0x80.
         e.mem.set_u32(0x011e_0f00, e.mem.u32(ACTOR_NODE));
         e.mem.set_u32(0x011e_0f04, e.mem.u32(ACTOR_NODE + 4));
-        // The group target removal really removes, so the loop ends.
-        e.register(0x0098_6500, |e: &mut Engine, a: &[u32]| {
-            log_words(e, 0x510, a);
-            let count = e.mem.u32(a[0] + 0x10);
-            let buffer = e.mem.u32(a[0] + 0xc);
-            for i in 0..count.saturating_sub(1) {
-                let next = e.mem.u32(buffer + 0x68 * (i + 1));
-                e.mem.set_u32(buffer + 0x68 * i, next);
-            }
-            e.mem.set_u32(a[0] + 0x10, count.saturating_sub(1));
-            Ret::default()
-        });
         vec![player]
     })
     .run()

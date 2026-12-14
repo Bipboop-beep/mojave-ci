@@ -134,7 +134,6 @@ const FIND_REFERENCE_FOR_3D: u32 = 0x0056_f930;
 const NODE_DETACH: u32 = 0x0045_0f90;
 const BORDER_CONTAINS: u32 = 0x004f_8360;
 const RETURN_TO_GOOD_POSITION: u32 = 0x0094_dbe0;
-const GROUP_REMOVE: u32 = 0x0098_69a0;
 const COMBATANT_COUNT: u32 = 0x0099_31c0;
 const MODEL_SWITCH: u32 = 0x0095_1a10;
 const VALUE_PART: u32 = 0x0094_c3d0;
@@ -639,7 +638,11 @@ pub fn update_player_combat(e: &mut Engine, this: u32, time_step: f32) {
             crate::scripts::conditions_p2::fn_005a4320(e, crate::word_as(group))
         ) == 0
     {
-        e.call(GROUP_REMOVE, &args![group, this]);
+        typed_call!(
+            crate::ai::FAMILY,
+            0x0098_69a0,
+            crate::ai::combat_roster::remove_member(e, crate::word_as(group), crate::word_as(this))
+        );
         e.mem.set_u32(this.wrapping_add(F_COMBAT_GROUP), 0);
     }
     let timer_at = this.wrapping_add(F_COMBAT_TIMER);

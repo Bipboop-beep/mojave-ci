@@ -119,11 +119,8 @@ const PACKAGE_GET_FLAG_200000: u32 = 0x0044_1b00;
 /// The comparison `008c1680` searches the member array with.
 const ARRAY_COMPARE_CALLBACK: u32 = 0x009a_3830;
 const SIMPLE_ARRAY_VTABLE: u32 = 0x0108_4fec;
-/// The combat controller's flag (`00981420`) and group (`004fb070`), and the group's fills of the
-/// target and member arrays (`00986760`, `00986b00`).
+/// The combat controller's flag (`00981420`) and group (`004fb070`).
 const COMBAT_CONTROLLER_GET_FLAG: u32 = 0x0098_1420;
-const COMBAT_GROUP_FILL_TARGET_ARRAY: u32 = 0x0098_6760;
-const COMBAT_GROUP_FILL_MEMBER_ARRAY: u32 = 0x0098_6b00;
 /// `Actor::FakeWeaponHitSound`'s callees: the first collision object under a node (`cdecl`), the
 /// sound request's constructor, the target's object and its kind, and the impact mixer's play.
 const FIND_FIRST_COLLISION_OBJECT: u32 = 0x004b_5260;
@@ -2040,10 +2037,7 @@ pub fn update_combat_links(e: &mut Engine, this: Ptr) {
     {
         return;
     }
-    for (field, fill) in [
-        (TARGET_ARRAY, COMBAT_GROUP_FILL_TARGET_ARRAY),
-        (MEMBER_ARRAY, COMBAT_GROUP_FILL_MEMBER_ARRAY),
-    ] {
+    for field in [TARGET_ARRAY, MEMBER_ARRAY] {
         if e.mem.u32(actor.wrapping_add(field)) == 0 {
             let array = new_actor_array(e);
             e.mem.set_u32(actor.wrapping_add(field), array);
@@ -2054,7 +2048,27 @@ pub fn update_combat_links(e: &mut Engine, this: Ptr) {
             0x004f_b070,
             crate::forms::bgs_explosion::word_at_80(e, crate::word_as(controller))
         );
-        e.call(fill, &args![group, array]);
+        if field == TARGET_ARRAY {
+            typed_call!(
+                super::FAMILY,
+                0x0098_6760,
+                super::combat_roster::list_target_addresses(
+                    e,
+                    crate::word_as(group),
+                    crate::word_as(array)
+                )
+            );
+        } else {
+            typed_call!(
+                super::FAMILY,
+                0x0098_6b00,
+                super::combat_roster::list_member_addresses(
+                    e,
+                    crate::word_as(group),
+                    crate::word_as(array)
+                )
+            );
+        }
     }
 }
 

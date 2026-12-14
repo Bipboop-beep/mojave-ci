@@ -12,3 +12,5 @@ mod process_actions;
 mod combat_behavior;
 #[path = "typed_ai/actor_state.rs"]
 mod actor_state;
+#[path = "typed_ai/combat_roster.rs"]
+mod combat_roster;

@@ -224,7 +224,6 @@ fn combat_respects_player_controls() {
     const CONTROLLER: u32 = SPARE[1];
     const TARGET_OFFSET: u32 = 0xc0;
     const TARGET: u32 = 0x0040_30b0;
-    const FIND_TARGET: u32 = 0x0098_6610;
     const COMBAT_GROUP: u32 = 0x80;
     compare_sites(
         entry!(0x008a_03a0, actor_p3::fn_008a03a0(Ptr<Actor>)),
@@ -235,8 +234,14 @@ fn combat_respects_player_controls() {
             answer_slot(e, PROCESS, 0x22c, eax(CONTROLLER));
             answer(e, TARGET, eax(OTHER));
             e.mem.set_u32(CONTROLLER + TARGET_OFFSET, OTHER);
+            // The group's target array (+8: elements at +4, count at +8) lists the target; the
+            // count (`0044ddc0`) reads its word at +8.
             e.mem.set_u32(CONTROLLER + COMBAT_GROUP, SPARE[2]);
-            answer(e, FIND_TARGET, eax(1));
+            e.register_double(0x0044_ddc0, |e, a| eax(e.mem.u32(a[0] + 8)));
+            let targets = e.mem.alloc(0x68);
+            e.mem.set_u32(targets, OTHER);
+            e.mem.set_u32(SPARE[2] + 0xc, targets);
+            e.mem.set_u32(SPARE[2] + 0x10, 1);
             vec![ACTOR]
         },
     );
