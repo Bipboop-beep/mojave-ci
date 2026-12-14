@@ -1113,7 +1113,7 @@ pub fn slot_machine_menu_prepare_3d_elements(e: &mut Engine, this: Ptr<SlotMachi
         e.call(START_ANIMATIONS, &args![geometry]);
     }
     reset_model_translate(e);
-    let camera = e.call(0x007c_2180, &args![this.cast()]).u32();
+    let camera = e.call(0x007c_2180, &args![this]).u32();
     e.call(NI_POINTER_ASSIGN, &args![CAMERA_011DA9D0, camera]);
     let scene = e.call(SCENE_00450B80, &args![1u32]).u32();
     let node = model(e);
