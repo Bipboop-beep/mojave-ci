@@ -89,7 +89,6 @@ const ARMOR_LOCATION_NAME: u32 = 0x0040_8da0;
 const REFERENCE_FULL_NAME: u32 = 0x0055_d520;
 const MATRIX_TO_EULER_ZXY: u32 = 0x00a5_9400;
 const LAUNCH_PROJECTILE: u32 = 0x009a_c9c0;
-
 const TRIGGER_FOLLOWER_BARK: u32 = 0x008d_5cb0;
 
 /// The actor's slots: its 3D (0x1d0), the weight source test (0x21c), the player test (0x360), the

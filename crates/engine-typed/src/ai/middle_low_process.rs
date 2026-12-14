@@ -72,9 +72,7 @@ const LOW_CHECK_FOR_NEW_PACKAGE: u32 = 0x0090_a1a0;
 /// `ModifierList`'s functions on the modifier lists.
 const MODIFIER_GET: u32 = 0x0093_7730;
 const MODIFIER_ADJUST: u32 = 0x0093_7480;
-
 const MODIFIER_GET_SAVE_SIZE: u32 = 0x0093_7ab0;
-
 /// `ActorValue::CheckClampDamageModifier` (`cdecl`: owner, value, float; ST0).
 const CHECK_CLAMP_DAMAGE_MODIFIER: u32 = 0x0066_eea0;
 /// The free.

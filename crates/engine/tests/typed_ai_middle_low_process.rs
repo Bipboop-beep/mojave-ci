@@ -204,8 +204,8 @@ const DOUBLES: &[(u32, &[u32], Kind)] = &[
     (0x0090_72d0, &[0, 7, 0xffff_fff0, 0x7fff_ffff], Kind::Typed), // LowProcess::GetActorValue
     (0x0093_7730, FLOATS, Kind::Plain), // ModifierList::GetModifier
     (0x0093_7480, UNREAD, Kind::Plain), // ModifierList::AdjustModifier
-    (0x0093_7b50, UNREAD, Kind::Plain), // ModifierList::SaveGame_ov2
-    (0x0093_7160, UNREAD, Kind::Plain), // the modifier list's copy
+    (0x0093_7b50, UNREAD, Kind::Typed), // ModifierList::SaveGame_ov2
+    (0x0093_7160, UNREAD, Kind::Typed), // the modifier list's copy
     (0x0091_0450, UNREAD, Kind::Typed), // LowProcess::SaveGame_ov2
     (0x0086_5e50, UNREAD, Kind::Plain), // the save buffer's writer
     (0x0090_6fe0, UNREAD, Kind::Typed), // LowProcess's destructor
@@ -221,9 +221,9 @@ const DOUBLES: &[(u32, &[u32], Kind)] = &[
     (0x0091_0310, UNREAD, Kind::Typed), // LowProcess::Revert
     (0x0091_0630, UNREAD, Kind::Typed), // LowProcess::LoadGame_ov2
     (0x0091_0a60, UNREAD, Kind::Typed), // LowProcess::Revert_ov2
-    (0x0093_7ab0, &[0, 3, 0xfffe], Kind::Plain), // ModifierList::GetSaveSize
-    (0x0093_78d0, UNREAD, Kind::Moves), // ModifierList::SaveGame
-    (0x0093_79c0, UNREAD, Kind::Moves), // ModifierList::LoadGame
+    (0x0093_7ab0, &[0, 3, 0xfffe], Kind::Typed), // ModifierList::GetSaveSize
+    (0x0093_78d0, UNREAD, Kind::Typed), // ModifierList::SaveGame
+    (0x0093_79c0, UNREAD, Kind::Typed), // ModifierList::LoadGame
     (0x0093_7c60, UNREAD, Kind::Typed), // ModifierList::LoadGame_ov2
     (0x0093_7b30, UNREAD, Kind::Plain), // the revert forwarder
     (0x0093_7d50, UNREAD, Kind::Plain), // the buffer revert
@@ -282,6 +282,59 @@ const REACH_DOUBLES: &[u32] = &[
     0x008a_61b0,
     0x008a_6730,
 ];
+
+/// What `ModifierList`'s code (the family's) reaches outside the families this file names, run by
+/// their own tests: the list's head removal (`0063f7b0`), the modifier's second float
+/// (`006b9130`), the float setter (`004f5d90`) and the free (`00401030`, doubled here).
+const MODIFIER_LIST_OTHERS: &[u32] = &[0x0063_f7b0, 0x006b_9130, 0x004f_5d90, 0x0040_1030];
+/// The actor value's info (`0066e920`, which `00937380` asks at `009373a1`): none, so a modifier
+/// goes into the list (`005ae3d0`) and not into the fast slots.
+const ACTOR_VALUE_INFO: u32 = 0x0066_e920;
+
+/// The family's `ModifierList` functions the reach tests double as they did before they ran as
+/// themselves in the Diffs.
+const REACH_MODIFIER_DOUBLES: &[(u32, Kind)] = &[
+    (0x0093_7ab0, Kind::Plain),
+    (0x0093_78d0, Kind::Moves),
+    (0x0093_79c0, Kind::Moves),
+    (0x0093_7b50, Kind::Plain),
+    (0x0093_7160, Kind::Plain),
+];
+
+/// A process's damage and temporary `ModifierList`s.
+const DAMAGE_MODIFIERS: u32 = 0x94;
+const TEMPORARY_MODIFIERS: u32 = 0xb8;
+/// The number of fast modifier slots (`00937f6f` compares with it).
+const FAST_SLOT_COUNT: u32 = 0x011e_0750;
+
+/// A `ModifierList` at `list` as `009370b0` walks it: one modifier as its head item when `shape`
+/// has bit 0 (`009370c1` reads it, `0063f7b0` removes it), and a fast collection at +0xc when it
+/// has bit 1, whose word names the slots `00937f40` frees.
+fn modifier_list(e: &mut Engine, list: u32, shape: u32) {
+    let modifier = |e: &mut Engine| {
+        let m = e.mem.alloc(8);
+        e.mem.set_u8(m, 5);
+        e.mem.set_f32(m + 4, 2.0);
+        m
+    };
+    let head = if shape & 1 != 0 { modifier(e) } else { 0 };
+    e.mem.set_u32(list, head);
+    e.mem.set_u32(list + 4, 0);
+    let fast = if shape & 2 != 0 {
+        e.map(FAST_SLOT_COUNT & !0xfff, 0x1000);
+        e.mem.set_u32(FAST_SLOT_COUNT, 2);
+        let slots = e.mem.alloc(8);
+        let first = modifier(e);
+        e.mem.set_u32(slots, first);
+        e.mem.set_u32(slots + 4, 0);
+        let collection = e.mem.alloc(4);
+        e.mem.set_u32(collection, slots);
+        collection
+    } else {
+        0
+    };
+    e.mem.set_u32(list + 0xc, fast);
+}
 
 /// `MemoryManager::Allocate` (`00aa13e0`, the CRT family's) runs as itself in the Diffs, so the
 /// allocator it asks (named through the global `011f6080`, its slot 4 the allocate) answers null
@@ -492,6 +545,46 @@ fn scripted_calls() -> impl Iterator<Item = (u32, u32, Kind)> {
         .map(|(k, &(addr, _, kind))| (addr, block(k), kind))
 }
 
+/// Registers the double at `addr` (block `block`) doing what `kind` says.
+fn register(e: &mut Engine, addr: u32, block: u32, kind: Kind) {
+    e.register_double(addr, move |e, a| {
+        let n = e.mem.u32(block);
+        e.mem.set_u32(block, n + 1);
+        e.mem.set_u32(block + 0x24, a.first().copied().unwrap_or(0));
+        e.mem.set_u32(block + 0x28, a.get(1).copied().unwrap_or(0));
+        e.mem.set_u32(block + 0x2c, a.get(3).copied().unwrap_or(0));
+        let answer = e.mem.u32(block + 4 + 4 * (n % 8));
+        let next = e.mem.u32(block + 4 + 4 * ((n + 1) % 8));
+        let (bytes, moves) = match kind {
+            Kind::Plain | Kind::Typed | Kind::Remove | Kind::Moves => (0, 0),
+            Kind::Write => (0, a[2]),
+            Kind::Read => (a[2].min(4), 0),
+            Kind::ReadMoves => (a[2].min(4), a[2]),
+        };
+        for i in 0..bytes {
+            e.mem.set_u8(a[1] + i, (answer >> (8 * i)) as u8);
+        }
+        if moves != 0 {
+            let position = a[0] + 0x14;
+            let moved = e.mem.u32(position).wrapping_add(moves);
+            e.mem.set_u32(position, moved);
+        }
+        if kind == Kind::Moves {
+            let position = e.mem.u32(SAVE_LOAD_GAME) + 0x14;
+            let moved = e.mem.u32(position).wrapping_add(e.mem.u32(EXTRA));
+            e.mem.set_u32(position, moved);
+        }
+        if kind == Kind::Remove {
+            e.mem.set_u32(a[0], 0);
+            e.mem.set_u32(a[0] + 4, 0);
+        }
+        match kind {
+            Kind::Read | Kind::ReadMoves => ret(next),
+            _ => ret(answer),
+        }
+    });
+}
+
 /// The index of the double at `addr`: the first list's, then the second's.
 fn double(addr: u32) -> usize {
     match DOUBLES.iter().position(|(a, _, _)| *a == addr) {
@@ -564,42 +657,7 @@ impl World {
             }
         }
         for (addr, block, kind) in scripted_calls() {
-            e.register_double(addr, move |e, a| {
-                let n = e.mem.u32(block);
-                e.mem.set_u32(block, n + 1);
-                e.mem.set_u32(block + 0x24, a.first().copied().unwrap_or(0));
-                e.mem.set_u32(block + 0x28, a.get(1).copied().unwrap_or(0));
-                e.mem.set_u32(block + 0x2c, a.get(3).copied().unwrap_or(0));
-                let answer = e.mem.u32(block + 4 + 4 * (n % 8));
-                let next = e.mem.u32(block + 4 + 4 * ((n + 1) % 8));
-                let (bytes, moves) = match kind {
-                    Kind::Plain | Kind::Typed | Kind::Remove | Kind::Moves => (0, 0),
-                    Kind::Write => (0, a[2]),
-                    Kind::Read => (a[2].min(4), 0),
-                    Kind::ReadMoves => (a[2].min(4), a[2]),
-                };
-                for i in 0..bytes {
-                    e.mem.set_u8(a[1] + i, (answer >> (8 * i)) as u8);
-                }
-                if moves != 0 {
-                    let position = a[0] + 0x14;
-                    let moved = e.mem.u32(position).wrapping_add(moves);
-                    e.mem.set_u32(position, moved);
-                }
-                if kind == Kind::Moves {
-                    let position = e.mem.u32(SAVE_LOAD_GAME) + 0x14;
-                    let moved = e.mem.u32(position).wrapping_add(e.mem.u32(EXTRA));
-                    e.mem.set_u32(position, moved);
-                }
-                if kind == Kind::Remove {
-                    e.mem.set_u32(a[0], 0);
-                    e.mem.set_u32(a[0] + 4, 0);
-                }
-                match kind {
-                    Kind::Read | Kind::ReadMoves => ret(next),
-                    _ => ret(answer),
-                }
-            });
+            register(e, addr, block, kind);
         }
         for i in 0..COUNT {
             w.objects[i] = e.mem.alloc(0x400);
@@ -665,6 +723,13 @@ impl World {
         w.seed_part_2(e);
         World::crt(e);
         w.movers(e);
+        e.register_double(ACTOR_VALUE_INFO, |_, _| ret(0));
+        // The processes' damage and temporary modifier lists (the family's `ModifierList` code runs
+        // on them), shaped from the seed so the streams stay.
+        for (k, o) in [w.objects[0], w.objects[6]].into_iter().enumerate() {
+            modifier_list(e, o + DAMAGE_MODIFIERS, seed >> (2 * k));
+            modifier_list(e, o + TEMPORARY_MODIFIERS, seed >> (2 * k + 1));
+        }
         for &(addr, answer) in UNDER_MEMBERS {
             e.register_double(addr, move |_, _| ret(answer));
         }
@@ -1051,6 +1116,10 @@ impl InWorld for Diff {
             .family(&CRT)
             .family(&MULTIBOUND)
             .ignore_calls(IN_PLACE)
+            .goes_by_address(MODIFIER_LIST_OTHERS)
+            // The translation of `ModifierList::SaveGame` calls `00937870` plainly (`0093792b`,
+            // `00937991`).
+            .translation_calls_plainly(&[0x0093_7870])
             // The form for an id (`004839c0`, the forms family's) stands in on both sides, and so
             // do the pathing, extra data and forms functions under the family's (`UNDER_MEMBERS`).
             .goes_by_address(&[
@@ -1251,6 +1320,9 @@ fn reaches(
     for &seed in seeds {
         let mut e = Engine::new_untyped_for_test();
         let mut w = World::new(&mut e, seed);
+        for &(addr, kind) in REACH_MODIFIER_DOUBLES {
+            register(&mut e, addr, block(double(addr)), kind);
+        }
         for &addr in REACH_DOUBLES {
             let block = block(double(addr));
             e.register_double(addr, move |e, a| {

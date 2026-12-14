@@ -92,7 +92,6 @@ const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 /// record, the object of a collidable, the spurt.
 const DAMAGE_POINTS: u32 = 0x0064_7ae0;
 const PLAYER_STATISTIC_STEP: u32 = 0x004e_0330;
-
 const HIT_EFFECT_VISIBLE: u32 = 0x004b_61d0;
 const RANDOM_ANGLE: u32 = 0x004a_4240;
 const RANDOM_FLOAT: u32 = 0x0047_6b70;

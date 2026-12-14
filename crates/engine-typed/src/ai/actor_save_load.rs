@@ -106,7 +106,6 @@ const VERSION_7B_FIELDS: [(u32, u32); 1] = [(0x118, 1)];
 const MOBILE_PROCESS_LEVEL: u32 = 0x0093_34b0;
 /// `ModifierList`'s save size, save, load and revert.
 const MODIFIER_SAVE_SIZE: u32 = 0x0093_7ab0;
-
 /// The save/load game's form id writer and reader.
 const LOAD_FORM_ID: u32 = 0x0085_7aa0;
 /// The form list's count, its add, its head's removal and the removal after a node.

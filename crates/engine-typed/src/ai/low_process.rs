@@ -1067,7 +1067,6 @@ const PATHING_REQUEST_SIZE: u32 = 0xb4;
 /// More callees called by address (not typed yet).
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
 const REFERENCE_WORLD_SPACE: u32 = 0x0057_5d70;
-
 const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
 const EXTRA_PATROL_WAIT: u32 = 0x0041_fe90;
 const PATROL_TRAVEL_TIME: u32 = 0x006e_25d0;
