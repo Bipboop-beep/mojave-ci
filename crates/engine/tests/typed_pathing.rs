@@ -289,7 +289,6 @@ fn stand_ins(e: &mut Engine) {
     // The heights in and near a triangle: a float from the triangle's index, found for all but every
     // third.
     // The cell's water level; no loaded water-reference overrides.
-    e.register(0x0045_18e0, |_, _| ret(1));
     e.register(0x0054_71e0, |_, _| ret_f(f64::from(f32::from_bits(TEN))));
     e.register(0x0070_58c0, |_, _| ret(0));
     // A map lookup: the map's word at +0x10 is the value, found when the key is odd.
@@ -1359,7 +1358,7 @@ impl Common for Diff {
             callees.extend_from_slice(more);
         }
         let self_ = if function == 0x0069_6a50 {
-            self.goes_by_address(&[0x0042_5fd0, 0x0045_18e0, 0x0070_58c0])
+            self.goes_by_address(&[0x0042_5fd0, 0x0045_18e0, 0x0054_7250, 0x0070_58c0])
         } else {
             self
         };
@@ -2349,7 +2348,8 @@ fn triangle_for() {
             if case.word(3) == 0 {
                 e.mem.set_u32(w.mesh + 0x24, 0);
             } else {
-                e.mem.set_u32(w.mesh + 0x24, w.info);
+                let cell = cell_with_water(e);
+                e.mem.set_u32(w.mesh + 0x24, cell);
             }
             let p = case_point(e, case, 0);
             // No callback: the now-real `00697810` would call its virtual slot 0 through it (the
@@ -2706,6 +2706,19 @@ fn cell(e: &mut Engine, interior: bool) -> u32 {
     e.mem.set_u32(world_space + 0xc, 0x0000_3c01);
     e.mem.set_u32(c + CELL_WORLD_SPACE, world_space);
     c
+}
+
+fn cell_with_water(e: &mut Engine) -> u32 {
+    const FLAGS: u32 = 0x24;
+    const HAS_WATER: u8 = 2;
+    const HEIGHT: u32 = 0x50;
+    const UNSET_HEIGHT: u32 = 0x0102_31b0;
+    e.map(0x0102_3000, 0x1000);
+    e.mem.set_u64(UNSET_HEIGHT, f64::from(f32::MAX).to_bits());
+    let cell = cell(e, false);
+    e.mem.set_u8(cell + FLAGS, HAS_WATER);
+    e.mem.set_u32(cell + HEIGHT, TEN);
+    cell
 }
 
 #[test]
@@ -5897,7 +5910,8 @@ fn triangle_for_under_water() {
         .inputs(&FIXED)
         .setup(|e, _| {
             let w = world(e);
-            e.mem.set_u32(w.mesh + 0x24, w.info);
+            let cell = cell_with_water(e);
+            e.mem.set_u32(w.mesh + 0x24, cell);
             let p = point(e, [TWO, TWO, 0]);
             // No callback: the now-real `00697810` would call its virtual slot 0 through it.
             vec![w.mesh, p, 0]
@@ -6717,7 +6731,8 @@ fn triangle_for_game_size() {
                 g + 0x18,
                 [(min_x + 20.0).to_bits(), (min_y + 20.0).to_bits(), TEN],
             );
-            e.mem.set_u32(w.mesh + 0x24, w.info);
+            let cell = cell_with_water(e);
+            e.mem.set_u32(w.mesh + 0x24, cell);
             let p = point(e, [FAR_X.to_bits(), FAR_Y.to_bits(), 0x3e99_999a]);
             vec![w.mesh, p, 0x1234]
         })
@@ -23319,6 +23334,7 @@ fn rc_build_path() {
             0x0043_7c10,
             0x0046_4ff0,
             0x004a_39f0,
+            0x0055_3320,
             0x0055_33c0,
             0x0062_86d0,
         ])
@@ -23461,7 +23477,13 @@ fn rc_init_ray_casts() {
     .goes_by_address(&[0x008c_71b0, 0x004a_3e00])
     .plain(0x006e_6c00)
     .goes_by_address(&[0x0059_ce80, 0x0059_ceb0])
-    .goes_by_address(&[0x0043_7c10, 0x004a_39f0, 0x0055_33c0, 0x0062_86d0])
+    .goes_by_address(&[
+        0x0043_7c10,
+        0x004a_39f0,
+        0x0055_3320,
+        0x0055_33c0,
+        0x0062_86d0,
+    ])
     .goes_by_address(&[0x0054_1c80])
     .inputs(&[
         Input::Word,
@@ -59041,6 +59063,7 @@ fn nls_group_record_for() {
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .plain(0x0069_41c0)
+    .goes_by_address(&[0x0054_4210])
     .inputs(&[
         Input::Of(&[2, 3, 5, 6]),   // the record's group type
         Input::Of(&[0x21, 0x3c3c]), // the record's label
@@ -59052,8 +59075,13 @@ fn nls_group_record_for() {
         e.map(0x0118_7000, 0x1000);
         e.mem.set_u32(0x0118_7020, 0x5055_5247);
         e.register(0x0059_bb30, |e, a| ret(e.mem.u32(a[0] + 0x24)));
-        e.register(0x0054_4210, |_, _| ret(0x21)); // the cell's key
-        let cell = e.mem.alloc(0x40);
+        let cell = cell(e, false);
+        const CELL_DATA: u32 = 0x48;
+        const SUB_BLOCK_WIDTH: u32 = 8;
+        let grid = e.mem.alloc(8);
+        e.mem.set_u32(grid, 0);
+        e.mem.set_u32(grid + 4, 0x21 * SUB_BLOCK_WIDTH);
+        e.mem.set_u32(cell + CELL_DATA, grid);
         let vt = nls_vtable(e);
         e.mem.set_u32(cell, vt);
         e.mem.set_u32(cell + 0xc, 0x0000_3c3c); // the cell's form id
