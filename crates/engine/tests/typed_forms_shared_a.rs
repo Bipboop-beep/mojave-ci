@@ -972,7 +972,7 @@ fn add_to_container() {
         leveled_list::add_to_container(u32, u16, u16, u32, i32)
     ))
     .forms()
-    .goes_by_address(&[0x0047_6be0])
+    .goes_by_address(&[0x0047_6be0, 0x0063_f7b0])
     .goes_by_address(&[0x0048_3710, 0x0096_a2d0])
     .max_cases(1500)
     .inputs(&[
@@ -1017,7 +1017,7 @@ fn add_for_reference() {
         leveled_list::add_for_reference(u32, u32, u32)
     ))
     .forms()
-    .goes_by_address(&[0x005d_43c0])
+    .goes_by_address(&[0x005d_43c0, 0x0063_f7b0])
     .goes_by_address(&[0x0047_6be0])
     .goes_by_address(&[0x0048_3710, 0x0096_a2d0])
     .max_cases(800)
