@@ -653,18 +653,12 @@ pub fn load_changed_reference(e: &mut Engine, _this: Ptr, id: u32, reconstruct: 
         }
         let cell = e.mem.u32(cell_slot);
         if cell != 0 {
-            e.call(
-                RECONSTRUCT_ADD_REFERENCE,
-                &args![reconstruct, cell, id, 0u32],
-            );
+            engine_core::typed_call!(crate::main_unit::FAMILY, 0x0084_3750, crate::main_unit::resource_management::bgs_reconstruct_forms_in_all_files_map_add_reference(e, crate::word_as(reconstruct), crate::word_as(cell), crate::word_as(id), crate::word_as(0u32)));
         } else {
             let world = e.mem.u32(world_slot);
             let x = e.mem.u32(data.wrapping_add(0xc));
             let y = e.mem.u32(data.wrapping_add(0x10));
-            e.call(
-                RECONSTRUCT_ADD_REFERENCE_IN_WORLD,
-                &args![reconstruct, world, x, y, id, 0u32],
-            );
+            engine_core::typed_call!(crate::main_unit::FAMILY, 0x0084_38b0, crate::main_unit::resource_management::bgs_reconstruct_forms_in_all_files_map_add_reference_ov2(e, crate::word_as(reconstruct), crate::word_as(world), crate::word_as(x), crate::word_as(y), crate::word_as(id), crate::word_as(0u32)));
         }
     });
 }

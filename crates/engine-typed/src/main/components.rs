@@ -170,7 +170,11 @@ pub fn bgs_reconstruct_forms_in_file_map_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0084_21f0, &args![this]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x0084_21f0,
+        crate::main_unit::resource_management::destroy_forms_in_file(e, crate::word_as(this))
+    );
     component_free_if(e, this, flags)
 }
 

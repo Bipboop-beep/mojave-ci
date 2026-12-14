@@ -1631,7 +1631,7 @@ fn load_game_body(
                         let reconstruct =
                             e.mem.u32(this.addr().wrapping_add(GAME_RECONSTRUCT_FORMS));
                         let form = e.mem.u32(form_slot);
-                        e.call(RECONSTRUCT_ADD_FORM, &args![reconstruct, form, 0u32]);
+                        engine_core::typed_call!(crate::main_unit::FAMILY, 0x0084_3630, crate::main_unit::resource_management::bgs_reconstruct_forms_in_all_files_map_add_form(e, crate::word_as(reconstruct), crate::word_as(form), crate::word_as(0u32)));
                         typed_call!(
                             crate::extra_data::FAMILY,
                             0x0042_ce50,
@@ -2201,7 +2201,7 @@ pub fn fn_00848e70(e: &mut Engine, this: Ptr, changes_map: Ptr, form_id_map: Ptr
                 let form_now = e.mem.u32(form_slot);
                 if !handled && form_now != 0 {
                     let reconstruct = e.mem.u32(this.addr().wrapping_add(GAME_RECONSTRUCT_FORMS));
-                    e.call(RECONSTRUCT_ADD_FORM, &args![reconstruct, form_now, 8u32]);
+                    engine_core::typed_call!(crate::main_unit::FAMILY, 0x0084_3630, crate::main_unit::resource_management::bgs_reconstruct_forms_in_all_files_map_add_form(e, crate::word_as(reconstruct), crate::word_as(form_now), crate::word_as(8u32)));
                 }
             }
             let form_now = e.mem.u32(form_slot);
@@ -2293,10 +2293,7 @@ pub fn fn_00848e70(e: &mut Engine, this: Ptr, changes_map: Ptr, form_id_map: Ptr
                     {
                         let reconstruct =
                             e.mem.u32(this.addr().wrapping_add(GAME_RECONSTRUCT_FORMS));
-                        e.call(
-                            RECONSTRUCT_ADD_REFERENCE,
-                            &args![reconstruct, cell, key, 8u32],
-                        );
+                        engine_core::typed_call!(crate::main_unit::FAMILY, 0x0084_3750, crate::main_unit::resource_management::bgs_reconstruct_forms_in_all_files_map_add_reference(e, crate::word_as(reconstruct), crate::word_as(cell), crate::word_as(key), crate::word_as(8u32)));
                     }
                     e.mem
                         .set_u32(this.addr().wrapping_add(GAME_FORM_ID_MAP), previous_map);
@@ -2305,9 +2302,20 @@ pub fn fn_00848e70(e: &mut Engine, this: Ptr, changes_map: Ptr, form_id_map: Ptr
         }
     }
     let reconstruct = e.mem.u32(this.addr().wrapping_add(GAME_RECONSTRUCT_FORMS));
-    e.call(RECONSTRUCT_FINISH_A, &args![reconstruct]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x0084_39e0,
+        crate::main_unit::resource_management::reconstruct_all_files(
+            e,
+            crate::word_as(reconstruct)
+        )
+    );
     let reconstruct = e.mem.u32(this.addr().wrapping_add(GAME_RECONSTRUCT_FORMS));
-    e.call(RECONSTRUCT_FINISH_B, &args![reconstruct]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x0084_35a0,
+        crate::main_unit::resource_management::delete_file_maps(e, crate::word_as(reconstruct))
+    );
     let current = e.mem.u32(this.addr().wrapping_add(GAME_CHANGES_MAP));
     delete_virtual(e, Ptr::new(current));
     e.mem
@@ -2810,7 +2818,14 @@ pub fn bgssaveloadgame_load_cell(e: &mut Engine, this: Ptr, cell: Ptr) {
             )
         );
         engine_core::typed_call!(crate::save::FAMILY, 0x0084_9c00, fn_00849c00(e, this, true));
-        e.call(RECONSTRUCT_FINISH_A, &args![pending]);
+        engine_core::typed_call!(
+            crate::main_unit::FAMILY,
+            0x0084_39e0,
+            crate::main_unit::resource_management::reconstruct_all_files(
+                e,
+                crate::word_as(pending)
+            )
+        );
         engine_core::typed_call!(
             crate::save::FAMILY,
             0x0084_9c00,
@@ -2864,8 +2879,16 @@ pub fn fn_00849c80(e: &mut Engine, this: Ptr) -> u32 {
 // Typed from 00849ca0
 /// The reference at `index` of a reconstruct map: `00843330` on its list at +0x10.
 pub fn fn_00849ca0(e: &mut Engine, this: Ptr, index: u32) -> u32 {
-    e.call(FORM_LIST_ELEMENT, &args![this.byte_add(0x10), index])
-        .u32()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x0084_3330,
+        crate::main_unit::resource_management::form_entry_at(
+            e,
+            crate::word_as(this.byte_add(0x10)),
+            crate::word_as(index)
+        )
+    ))
+    .u32()
 }
 
 // Typed from 00849cc0
@@ -3120,18 +3143,12 @@ fn check_initial_data_body(
                 typed_call!(crate::save::FAMILY, 0x0084_e6a0, crate::save::initial_data::reference_initial_data_get_original_location_cell_and_world(e, crate::word_as(init), crate::word_as(cell_slot), crate::word_as(world_slot)));
                 let original_cell = e.mem.u32(cell_slot);
                 if original_cell != 0 {
-                    e.call(
-                        RECONSTRUCT_ADD_REFERENCE,
-                        &args![reconstruct, original_cell, id, 0u32],
-                    );
+                    engine_core::typed_call!(crate::main_unit::FAMILY, 0x0084_3750, crate::main_unit::resource_management::bgs_reconstruct_forms_in_all_files_map_add_reference(e, crate::word_as(reconstruct), crate::word_as(original_cell), crate::word_as(id), crate::word_as(0u32)));
                 } else {
                     let original_world = e.mem.u32(world_slot);
                     let x = e.mem.u32(init.wrapping_add(0xc));
                     let y = e.mem.u32(init.wrapping_add(0x10));
-                    e.call(
-                        RECONSTRUCT_ADD_REFERENCE_AT,
-                        &args![reconstruct, original_world, x, y, id, 0u32],
-                    );
+                    engine_core::typed_call!(crate::main_unit::FAMILY, 0x0084_38b0, crate::main_unit::resource_management::bgs_reconstruct_forms_in_all_files_map_add_reference_ov2(e, crate::word_as(reconstruct), crate::word_as(original_world), crate::word_as(x), crate::word_as(y), crate::word_as(id), crate::word_as(0u32)));
                 }
                 typed_call!(
                     crate::extra_data::FAMILY,
@@ -3294,10 +3311,7 @@ fn check_initial_data_body(
                 )
             {
                 let reconstruct = e.mem.u32(this.addr().wrapping_add(GAME_RECONSTRUCT_FORMS));
-                e.call(
-                    RECONSTRUCT_ADD_REFERENCE,
-                    &args![reconstruct, cell, id, 0u32],
-                );
+                engine_core::typed_call!(crate::main_unit::FAMILY, 0x0084_3750, crate::main_unit::resource_management::bgs_reconstruct_forms_in_all_files_map_add_reference(e, crate::word_as(reconstruct), crate::word_as(cell), crate::word_as(id), crate::word_as(0u32)));
                 typed_call!(
                     crate::extra_data::FAMILY,
                     0x0042_ce50,

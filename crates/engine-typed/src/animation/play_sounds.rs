@@ -33,7 +33,6 @@ const SOUND_BY_NAME: u32 = 0x0046_16c0;
 const ACTOR_NODE: u32 = 0x1d0;
 const PLAY_HIT_SHADER: u32 = 0x0096_2290;
 const SOUND_DATA: u32 = 0x004e_75d0;
-const CAN_PLAY_AT: u32 = 0x0082_eca0;
 const HANDLE_BY_ID: u32 = 0x00ad_73b0;
 const HANDLE_SET_NODE: u32 = 0x00ad_8f20;
 const HANDLE_SET_POSITION: u32 = 0x00ad_8b60;
@@ -503,16 +502,18 @@ fn sound_play(e: &mut Engine, actor: Ptr, sound: u32, node: u32, at: &dyn Fn(u32
     let audible = actor.is_null()
         || flagged
         || two_d
-        || e.call(
-            CAN_PLAY_AT,
-            &args![
-                sound,
-                position[0],
-                position[1],
-                position[2],
-                1.0f32.to_bits()
-            ],
-        )
+        || engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::main_unit::FAMILY,
+            0x0082_eca0,
+            crate::main_unit::resource_management::in_hearing_range(
+                e,
+                crate::word_as(sound),
+                crate::word_as(position[0]),
+                crate::word_as(position[1]),
+                crate::word_as(position[2]),
+                crate::word_as(1.0f32.to_bits())
+            )
+        ))
         .u8()
             != 0;
     if !actor.is_null() && audible {

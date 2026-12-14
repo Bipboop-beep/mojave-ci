@@ -741,19 +741,21 @@ pub fn play_collision_sound(
                 ))
                 .u32()
             };
-            e.call(
+            engine_core::typed_call!(
+                crate::main_unit::FAMILY,
                 0x0083_7520,
-                &args![
-                    actor,
-                    0.0f32,
-                    0.0f32,
-                    hit,
-                    value,
-                    0xffff_ffffu32,
-                    0xffff_ffffu32,
-                    0u32,
-                    0u32
-                ],
+                crate::main_unit::resource_management::enter_and_leave_table_scope(
+                    e,
+                    crate::word_as(actor),
+                    crate::word_as(0.0f32),
+                    crate::word_as(0.0f32),
+                    crate::word_as(hit),
+                    crate::word_as(value),
+                    crate::word_as(0xffff_ffffu32),
+                    crate::word_as(0xffff_ffffu32),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32)
+                )
             );
             return;
         }
@@ -771,19 +773,21 @@ pub fn play_collision_sound(
                 ))
                 .u32()
             };
-            e.call(
+            engine_core::typed_call!(
+                crate::main_unit::FAMILY,
                 0x0083_7520,
-                &args![
-                    actor,
-                    0.0f32,
-                    0.0f32,
-                    actor,
-                    value,
-                    0xffff_ffffu32,
-                    0xffff_ffffu32,
-                    1u32,
-                    0u32
-                ],
+                crate::main_unit::resource_management::enter_and_leave_table_scope(
+                    e,
+                    crate::word_as(actor),
+                    crate::word_as(0.0f32),
+                    crate::word_as(0.0f32),
+                    crate::word_as(actor),
+                    crate::word_as(value),
+                    crate::word_as(0xffff_ffffu32),
+                    crate::word_as(0xffff_ffffu32),
+                    crate::word_as(1u32),
+                    crate::word_as(0u32)
+                )
             );
         }
         e.call(0x0083_7550, &args![at]);

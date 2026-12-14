@@ -62,7 +62,6 @@ layout! {
         0x28 pNextSection: u32,
     }
 }
-const ACQUIRE_OBJECT_CONSTRUCT: u32 = 0x0090_6dc0;
 const ACQUIRE_OBJECT_SIZE: u32 = 0xb4;
 const ADDED_COUNT: u32 = 0x30;
 const AMBIENT_LOOP: u32 = 0x011d_d0d8;
@@ -2981,7 +2980,7 @@ pub fn reconstruct_all_files(e: &mut Engine, this: Ptr) {
             e.mem.set_u32(value_at.addr(), 0);
             engine_core::typed_call!(crate::pathing::FAMILY, 0x006b_7f20, crate::pathing::navmesh_info_map::map_step(e, crate::word_as(this), crate::word_as(position_at), crate::word_as(key_at), crate::word_as(value_at)));
             let key = e.mem.u32(key_at.addr());
-            let file = e.call(0x0047_39b0, &args![key]).u32();
+            let file = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x0047_39b0, crate::forms::file_records::tes_file_get_thread_safe_file(e, crate::word_as(key)))).u32();
             let value = e.mem.u32(value_at.addr());
             engine_core::typed_call!(crate::main_unit::FAMILY, 0x0084_27f0, crate::main_unit::resource_management::bgs_reconstruct_forms_in_file_map_reconstruct_forms(e, crate::word_as(value), crate::word_as(file), crate::word_as(arrays)));
         }
@@ -3181,7 +3180,12 @@ pub fn finish_form_entry(e: &mut Engine, _this: Ptr, entry: u32) {
                 )
                 .addr();
                 let object = if block != 0 {
-                    e.call(ACQUIRE_OBJECT_CONSTRUCT, &args![block]).u32()
+                    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0090_6dc0,
+                        crate::ai::process_tasks::construct(e, crate::word_as(block))
+                    ))
+                    .u32()
                 } else {
                     0
                 };

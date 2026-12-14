@@ -700,7 +700,7 @@ pub fn fallout_audio_update_region_sounds(e: &mut Engine) {
         && candidate != 0
         && e.call(SPACE_FLAG, &args![candidate]).bool()
     {
-        fn_0082eae0(e, candidate);
+        e.call(0x0082_eae0, &args![candidate]);
         e.set_global(UPDATE_ACOUSTIC_SPACE, 0u8);
         e.set_global(NEXT_SPACE, 0u32);
     }
@@ -712,7 +712,7 @@ pub fn fallout_audio_update_region_sounds(e: &mut Engine) {
             e.set_global(NEXT_SPACE, 0u32);
             e.set_global(UPDATE_ACOUSTIC_SPACE, 0u8);
         } else {
-            fn_0082eae0(e, next);
+            e.call(0x0082_eae0, &args![next]);
         }
     }
     if e.global::<u32>(NO_ACTIVATION_SOUND) == 0 {
@@ -736,7 +736,7 @@ pub fn fallout_audio_update_region_sounds(e: &mut Engine) {
             if space != e.global::<u32>(CURRENT_SPACE) {
                 let cell = e.call(PARENT_CELL, &args![player]).u32();
                 let space = e.call(CELL_GET_ACOUSTIC_SPACE, &args![cell]).u32();
-                fn_0082eae0(e, space);
+                e.call(0x0082_eae0, &args![space]);
                 changed_space = true;
             }
         }
@@ -749,7 +749,7 @@ pub fn fallout_audio_update_region_sounds(e: &mut Engine) {
                     .u8()
                     == 0))
     {
-        fallout_audio_clear_acoustic_space(e, 0);
+        e.call(0x0082_eb70, &args![0]);
     }
     let mut region_sound_list = region_sound_list;
     let current: u32 = e.global(CURRENT_SPACE);

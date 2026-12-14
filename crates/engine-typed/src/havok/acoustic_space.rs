@@ -29,10 +29,6 @@ const PLAYER_CHARACTER: u32 = 0x011d_ea3c;
 
 /// `TESHavokUtilities::FindCollidableRef` (Xbox PDB), another unit.
 const FIND_COLLIDABLE_REF: u32 = 0x0062_b4e0;
-/// `FalloutAudio::ClearAcousticSpace` (engine map name), called with one word.
-const CLEAR_ACOUSTIC_SPACE: u32 = 0x0082_eb70;
-/// Unnamed one-word callee taken on the add path (`0082eae0`).
-const ADD_PATH_CALLEE: u32 = 0x0082_eae0;
 /// Map `RemoveAll` (`00438af0`).
 const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 const FREE_BLOCK: u32 = 0x00aa_10f0;
@@ -95,7 +91,14 @@ pub fn entity_removed_callback(e: &mut Engine, _this: Ptr, entity: Ptr) {
             crate::dispatch::scene::loaded_handle(e, crate::word_as(holder))
         );
         if removed == own {
-            e.call(CLEAR_ACOUSTIC_SPACE, &args![0u32]);
+            engine_core::typed_call!(
+                crate::main_unit::FAMILY,
+                0x0082_eb70,
+                crate::main_unit::resource_management::fallout_audio_clear_acoustic_space(
+                    e,
+                    crate::word_as(0u32)
+                )
+            );
         }
     } else {
         let collidable = typed_call!(
@@ -106,7 +109,14 @@ pub fn entity_removed_callback(e: &mut Engine, _this: Ptr, entity: Ptr) {
         .addr();
         let found = e.call(FIND_COLLIDABLE_REF, &args![collidable]).u32();
         if found == e.global::<u32>(PLAYER_CHARACTER) {
-            e.call(CLEAR_ACOUSTIC_SPACE, &args![0u32]);
+            engine_core::typed_call!(
+                crate::main_unit::FAMILY,
+                0x0082_eb70,
+                crate::main_unit::resource_management::fallout_audio_clear_acoustic_space(
+                    e,
+                    crate::word_as(0u32)
+                )
+            );
         }
     }
 }
@@ -171,7 +181,11 @@ pub fn contact_point_added_callback(e: &mut Engine, this: Ptr, event: Ptr) -> bo
         ) != 0;
     if !cancelled {
         let key = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, partner));
-        e.call(ADD_PATH_CALLEE, &args![key]);
+        engine_core::typed_call!(
+            crate::main_unit::FAMILY,
+            0x0082_eae0,
+            crate::main_unit::resource_management::set_audio_space(e, crate::word_as(key))
+        );
     }
     true
 }
@@ -191,7 +205,14 @@ pub fn contact_point_removed_callback(e: &mut Engine, this: Ptr, event: Ptr) -> 
             );
         } else {
             let key = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, partner));
-            e.call(CLEAR_ACOUSTIC_SPACE, &args![key]);
+            engine_core::typed_call!(
+                crate::main_unit::FAMILY,
+                0x0082_eb70,
+                crate::main_unit::resource_management::fallout_audio_clear_acoustic_space(
+                    e,
+                    crate::word_as(key)
+                )
+            );
         }
     }
     false
@@ -225,7 +246,14 @@ pub fn cancel_removal(e: &mut Engine, this: Ptr, reference: Ptr, clear: bool) ->
     ));
     if removed != 0 && clear {
         let key = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
-        e.call(CLEAR_ACOUSTIC_SPACE, &args![key]);
+        engine_core::typed_call!(
+            crate::main_unit::FAMILY,
+            0x0082_eb70,
+            crate::main_unit::resource_management::fallout_audio_clear_acoustic_space(
+                e,
+                crate::word_as(key)
+            )
+        );
     }
     removed
 }
@@ -260,7 +288,14 @@ pub fn flush_removals(e: &mut Engine, this: Ptr, _unused: u32) {
                 0x007a_f430,
                 leaf::word_at_20(e, e.mem.u32(key))
             );
-            e.call(CLEAR_ACOUSTIC_SPACE, &args![audio_key]);
+            engine_core::typed_call!(
+                crate::main_unit::FAMILY,
+                0x0082_eb70,
+                crate::main_unit::resource_management::fallout_audio_clear_acoustic_space(
+                    e,
+                    crate::word_as(audio_key)
+                )
+            );
         }
     });
     e.call(MAP_REMOVE_ALL, &args![map]);
@@ -342,7 +377,14 @@ pub fn update(e: &mut Engine, this: Ptr, _unused: u32) {
                     let reference = e.mem.u32(scan_key);
                     let audio_key =
                         typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
-                    e.call(CLEAR_ACOUSTIC_SPACE, &args![audio_key]);
+                    engine_core::typed_call!(
+                        crate::main_unit::FAMILY,
+                        0x0082_eb70,
+                        crate::main_unit::resource_management::fallout_audio_clear_acoustic_space(
+                            e,
+                            crate::word_as(audio_key)
+                        )
+                    );
                     again = true;
                     break;
                 }

@@ -272,7 +272,7 @@ const UPDATE_ACOUSTIC_SPACE: u32 = 0x011d_cfb1;
 const WEATHER_BYTE: u32 = 0x0063_dd50;
 const WORD_GETTER_0044EDB0: u32 = 0x0044_edb0;
 const WORLD_GET_TERRAIN_MANAGER: u32 = 0x0058_6170;
-const RESOURCES_CALLS: &[u32] = &[
+pub(super) const RESOURCES_CALLS: &[u32] = &[
     0x0040_1000,
     0x0040_1020,
     0x0040_1170,
@@ -313,6 +313,7 @@ const RESOURCES_CALLS: &[u32] = &[
     0x0047_26b0,
     0x0047_26f0,
     0x0047_3660,
+    0x0047_39b0,
     0x0048_3710,
     0x0048_39c0,
     0x0048_4e60,
@@ -458,7 +459,7 @@ const RESOURCES_CALLS: &[u32] = &[
 ];
 
 type Entries = Rc<RefCell<Vec<(u32, u32, u32)>>>;
-struct World<'a> {
+pub(super) struct World<'a> {
     e: &'a mut Engine,
 
     map: Rc<RefCell<Vec<(u32, u32)>>>,
@@ -620,16 +621,6 @@ fn n072_engine(e: &mut Engine) {
     e.set_global::<u32>(BIT_COUNT, 0x100);
     e.set_global::<f64>(TWO_DOUBLE, 2.0);
     e.set_global::<u32>(TES_SAVE_LOAD_GAME, 0x6000);
-}
-
-fn n088_calls(e: &Engine, address: u32) -> Vec<Vec<u32>> {
-    e.call_log
-        .as_ref()
-        .unwrap()
-        .iter()
-        .filter(|(a, _)| *a == address)
-        .map(|(_, w)| w.clone())
-        .collect()
 }
 
 fn stream(e: &mut Engine, records: Vec<[u32; 5]>, jumps: Vec<(u32, usize)>) -> u32 {
@@ -837,7 +828,7 @@ fn engine(e: &mut Engine) {
     e.map(0x011d_e000, 0x1000);
     e.map(0x0126_f000, 0x1000);
     e.register_double(RENDERER, |_, _| 0x4000u32.into_ret());
-    e.register_double(AUDIO, |_, _| 0x5000u32.into_ret());
+    e.register_double(AUDIO_INSTANCE, |_, _| 0x5000u32.into_ret());
 }
 
 fn value(entries: &Entries, map: u32, key: u32) -> Option<u32> {
@@ -873,7 +864,7 @@ fn form(e: &mut Engine, kind: u8, id: u32, reference: bool) -> u32 {
     f
 }
 
-fn space_world(e: &mut Engine) -> (World<'_>, u32) {
+pub(super) fn space_world(e: &mut Engine) -> (World<'_>, u32) {
     let mut w = World::new(e);
     let player = w.player(&[]);
     w.e.mem.set_u8(REGION_UPDATE_DISABLED, 1);
@@ -1173,14 +1164,6 @@ fn prepare_cell_maps_find_or_make_their_children(e: &mut Engine, stage: u32) -> 
     }
 
     e.call(0x0084_1460, &[cells, exterior, item, 0, 9]);
-    let _order: Vec<u32> = e
-        .call_log
-        .as_ref()
-        .unwrap()
-        .iter()
-        .map(|c| c.0)
-        .filter(|a| *a == CELL_GET_DATA_X || *a == CELL_GET_DATA_Y)
-        .collect();
 
     if stage == 3 {
         return ([cells, 0xdead, 0x0001_0005, 0xffff_fffe, item, 0, 9]).to_vec();
@@ -1333,8 +1316,6 @@ fn prepare_destructors_store_their_vtables_and_run_their_bases(e: &mut Engine) -
         let this = e.mem.alloc(0x20);
 
         e.call(address, &[this]);
-
-        let _ = e.call_log.take().unwrap();
     }
 
     for (address, _callee) in [
@@ -1593,7 +1574,6 @@ fn prepare_add_form_uses_the_known_map_or_warns_without_a_file(
     }
 
     e.call(0x0084_3630, &args![this, form, 9u32]);
-    let _log = e.call_log.take().unwrap();
 
     let (this, form) = rig(e, 0, 0);
     if stage == 1 {
@@ -1601,7 +1581,6 @@ fn prepare_add_form_uses_the_known_map_or_warns_without_a_file(
     }
 
     e.call(0x0084_3630, &args![this, form, 9u32]);
-    let _ = e.call_log.take().unwrap();
 
     args![this, 0u32, 9u32].to_vec()
 }
@@ -2051,7 +2030,6 @@ fn prepare_add_reference_finds_the_file_by_the_form_or_its_world(
     }
 
     e.call(0x0084_3750, &args![this, form, 5u32, 6u32]);
-    let _ = e.call_log.take().unwrap();
 
     e.register_double(FORM_TEST_00425FD0, |_, _| 0x100u32.into_ret());
     args![this, form, 5u32, 6u32].to_vec()
@@ -2081,7 +2059,6 @@ fn prepare_array_set_size(e: &mut Engine, stage: u32) -> Vec<u32> {
     }
 
     e.call(0x0084_4ae0, &[a, 0, 2]);
-    let _log = e.call_log.take().unwrap();
 
     let a = array(e, 0, 0, 0);
     if stage == 1 {
@@ -2089,7 +2066,6 @@ fn prepare_array_set_size(e: &mut Engine, stage: u32) -> Vec<u32> {
     }
 
     e.call(0x0084_4ae0, &[a, 3, 0]);
-    let _log = e.call_log.take().unwrap();
 
     let a = array(e, 0x1000, 2, 4);
     if stage == 2 {
@@ -2097,7 +2073,6 @@ fn prepare_array_set_size(e: &mut Engine, stage: u32) -> Vec<u32> {
     }
 
     e.call(0x0084_4ae0, &[a, 6, 0]);
-    let _log = e.call_log.take().unwrap();
 
     let a = array(e, 0x1000, 2, 8);
     if stage == 3 {
@@ -2105,7 +2080,6 @@ fn prepare_array_set_size(e: &mut Engine, stage: u32) -> Vec<u32> {
     }
 
     e.call(0x0084_4ae0, &[a, 5, 1]);
-    let _log = e.call_log.take().unwrap();
 
     let a = array(e, 0x1000, 6, 8);
     if stage == 4 {
@@ -2113,7 +2087,6 @@ fn prepare_array_set_size(e: &mut Engine, stage: u32) -> Vec<u32> {
     }
 
     e.call(0x0084_4ae0, &[a, 2, 1]);
-    let _ = e.call_log.take().unwrap();
 
     let a = array(e, 0x1000, 6, 8);
     if stage == 5 {
@@ -2479,8 +2452,6 @@ fn prepare_finishing_an_entry(e: &mut Engine, stage: u32) -> Vec<u32> {
 
     e.call(0x0084_3c90, &[0, entry]);
 
-    let _ = n088_calls(&e, SET_SAVED_ACQUIRE_OBJECT);
-
     e.register_double(REFR_GET_SCALE, |_, _| Ret {
         st0: f64::NAN,
         ..Ret::default()
@@ -2602,7 +2573,6 @@ fn prepare_update_starts_and_stops_the_underwater_loop(e: &mut Engine, stage: u3
     }
 
     w.e.call(0x0082d7c0, &[]);
-    let _ = w.calls(AUDIO_GET_SOUND_HANDLE_BY_NAME);
 
     w.set_playing(UNDERWATER_LOOP);
     if stage == 1 {
@@ -2846,7 +2816,6 @@ fn prepare_ambient_loop_of_a_flagged_space_plays_the_first_sound(
     }
 
     w.e.call(0x0082d7c0, &[]);
-    let _ = w.calls(AUDIO_GET_SOUND_HANDLE_BY_FILENAME);
 
     w.e.set_global(TEST_NOW, 6000u32);
     ([]).to_vec()
@@ -2891,8 +2860,6 @@ fn prepare_ambient_loop_picks_the_sound_by_the_hour(e: &mut Engine, stage: u32) 
 
     w.e.call(0x0082d7c0, &[]);
 
-    let _by_file = w.calls(AUDIO_GET_SOUND_HANDLE_BY_FILENAME);
-
     let (hour, _slot, _expected) = [
         (4.0f32, 3u32, 0xa3u32),
         (8.0, 0, 0xa0),
@@ -2910,8 +2877,6 @@ fn prepare_ambient_loop_picks_the_sound_by_the_hour(e: &mut Engine, stage: u32) 
     }
 
     w.e.call(0x0082d7c0, &[]);
-
-    let _by_file = w.calls(AUDIO_GET_SOUND_HANDLE_BY_FILENAME);
 
     let (hour, _slot, _expected) = [
         (4.0f32, 3u32, 0xa3u32),
@@ -2931,8 +2896,6 @@ fn prepare_ambient_loop_picks_the_sound_by_the_hour(e: &mut Engine, stage: u32) 
 
     w.e.call(0x0082d7c0, &[]);
 
-    let _by_file = w.calls(AUDIO_GET_SOUND_HANDLE_BY_FILENAME);
-
     let (hour, _slot, _expected) = [
         (4.0f32, 3u32, 0xa3u32),
         (8.0, 0, 0xa0),
@@ -2950,8 +2913,6 @@ fn prepare_ambient_loop_picks_the_sound_by_the_hour(e: &mut Engine, stage: u32) 
     }
 
     w.e.call(0x0082d7c0, &[]);
-
-    let _ = w.calls(AUDIO_GET_SOUND_HANDLE_BY_FILENAME);
 
     let (hour, _slot, _expected) = [
         (4.0f32, 3u32, 0xa3u32),
@@ -3568,17 +3529,6 @@ impl<'a> World<'a> {
             chances,
             randoms,
         }
-    }
-
-    fn calls(&self, address: u32) -> Vec<Vec<u32>> {
-        self.e
-            .call_log
-            .as_ref()
-            .unwrap()
-            .iter()
-            .filter(|(a, _)| *a == address)
-            .map(|(_, args)| args.clone())
-            .collect()
     }
 
     fn object(&mut self) -> u32 {

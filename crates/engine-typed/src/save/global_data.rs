@@ -1567,7 +1567,7 @@ pub fn bgs_save_load_global_data_load_globals(e: &mut Engine, buffer: u32) {
                 crate::cell_refs::fields::tesobjectcell_test_bit_6_at_8(e, crate::word_as(global))
             ) {
                 let global = e.mem.u32(key_at);
-                e.call(RECONSTRUCT_ADD_FORM, &args![reconstruct, global, 0u32]);
+                engine_core::typed_call!(crate::main_unit::FAMILY, 0x0084_3630, crate::main_unit::resource_management::bgs_reconstruct_forms_in_all_files_map_add_form(e, crate::word_as(reconstruct), crate::word_as(global), crate::word_as(0u32)));
             }
         }
         engine_core::typed_call!(
@@ -1594,7 +1594,16 @@ pub fn fn_0084ced0(e: &mut Engine) {
     while node != 0 {
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let global = e.mem.u32(slot);
-        e.call(RECONSTRUCT_ADD_FORM, &args![reconstruct, global, 0u32]);
+        engine_core::typed_call!(
+            crate::main_unit::FAMILY,
+            0x0084_3630,
+            crate::main_unit::resource_management::bgs_reconstruct_forms_in_all_files_map_add_form(
+                e,
+                crate::word_as(reconstruct),
+                crate::word_as(global),
+                crate::word_as(0u32)
+            )
+        );
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
 }

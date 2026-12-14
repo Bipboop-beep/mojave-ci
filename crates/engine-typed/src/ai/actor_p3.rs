@@ -9862,8 +9862,6 @@ const WEAPON_GET_NUM_PROJECTILES: u32 = 0x0052_5b20;
 /// `ImpactMixer::PlayWeaponBlock` (Xbox PDB), cdecl: the weapon type, the
 /// weapon form, two positions of 3 words and a flag.
 const IMPACT_MIXER_PLAY_WEAPON_BLOCK: u32 = 0x0083_97f0;
-/// The weapon-hit sound call (`00837520`), cdecl, 9 words.
-const IMPACT_MIXER_PLAY_WEAPON_HIT: u32 = 0x0083_7520;
 /// The pointer read as the second word of the block sound call when the
 /// target holds no weapon.
 const IMPACT_BLOCK_DEFAULT_SOUND: u32 = 0x011c_a278;
@@ -10334,19 +10332,21 @@ pub fn actor_combat_hit(
             };
             let hit_data = hit_data_of(e, holder);
             let health_damage = e.mem.f32(hit_data + HIT_HEALTH_DAMAGE);
-            e.call(
-                IMPACT_MIXER_PLAY_WEAPON_HIT,
-                &args![
-                    this,
-                    health_damage,
-                    0.0f32,
-                    target,
-                    hit_type,
-                    0xffff_ffffu32,
-                    0xffff_ffffu32,
-                    0u32,
-                    u32::from(connects)
-                ],
+            engine_core::typed_call!(
+                crate::main_unit::FAMILY,
+                0x0083_7520,
+                crate::main_unit::resource_management::enter_and_leave_table_scope(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(health_damage),
+                    crate::word_as(0.0f32),
+                    crate::word_as(target),
+                    crate::word_as(hit_type),
+                    crate::word_as(0xffff_ffffu32),
+                    crate::word_as(0xffff_ffffu32),
+                    crate::word_as(0u32),
+                    crate::word_as(u32::from(connects))
+                )
             );
         }
 
