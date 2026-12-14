@@ -3663,7 +3663,7 @@ pub fn bstempeffectsimpledecal_process_geometry(
         let two: f64 = e.global(TWO);
         u = crate::native::to_float(u as f64 / two);
         let mut v = crate::native::to_float(
-            (crate::native::to_float(dot_v * inverse_height as f64 + half) as f64 / two),
+            crate::native::to_float(dot_v * inverse_height as f64 + half) as f64 / two,
         );
         match sub_texture {
             0 => {}
