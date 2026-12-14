@@ -102,8 +102,6 @@ const OBJECT_SET_FILTER: u32 = 0x0062_6cb0;
 /// The point helpers `00439ef0` (`RET 8`: a difference into an out point) and `00457990`
 /// (the length, `ST0`).
 const POINT_DIFFERENCE: u32 = 0x0043_9ef0;
-/// `005532a0` (`thiscall`, `RET 0x10`): sets a four-float vector.
-const VECTOR4_SET: u32 = 0x0055_32a0;
 /// `TESObjectREFR::SetLocationOnReference` (`00575830`, `RET 4`, a point's address).
 const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
 const TRANSFORM_APPLY: u32 = 0x004b_4500;
@@ -424,10 +422,7 @@ pub fn magic_ball_projectile_constructor(
     typed_call!(FAMILY, 0x0080_feb0, fn_0080feb0(e, this));
     e.with_stack(0x10, |e, velocity| {
         let lowest = x87_store32(-x87_load32(e.mem.u32(FLOAT_MAX)));
-        e.call(
-            VECTOR4_SET,
-            &args![velocity, lowest, 0.0f32, 0.0f32, 0.0f32],
-        );
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x005532a0, crate::cell_refs::cell_state::create_vector(e, crate::word_as(velocity), crate::word_as(lowest), crate::word_as(0.0f32), crate::word_as(0.0f32), crate::word_as(0.0f32)); registers velocity, lowest, 0.0f32, 0.0f32, 0.0f32);
         let controller = engine_core::abi::RetVal::into_ret(typed_call!(
             crate::ai::FAMILY,
             0x0093_06d0,

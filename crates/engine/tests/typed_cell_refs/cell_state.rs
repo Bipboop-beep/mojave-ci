@@ -6612,7 +6612,6 @@ fn state_cell_block_key() {
         cell_state::cell_block_key(Ptr<TESObjectCELL>) -> u32
     ))
     .goes_by_address(STATE_CALLS)
-    .translation_calls_plainly(&[0x0054_4280])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6650,7 +6649,6 @@ fn state_cell_sub_block_key() {
         cell_state::cell_sub_block_key(Ptr<TESObjectCELL>) -> u32
     ))
     .goes_by_address(STATE_CALLS)
-    .translation_calls_plainly(&[0x0054_42c0])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6884,7 +6882,6 @@ fn state_register_loaded_marker() {
         cell_state::register_loaded_marker(Ptr<TESObjectCELL>, Ptr) -> Ptr
     ))
     .goes_by_address(STATE_CALLS)
-    .translation_calls_plainly(&[0x0054_5740])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7064,7 +7061,6 @@ fn state_add_reference_obstacles() {
 fn state_render_test_views() {
     Diff::new(entry!(0x0055_8330, cell_state::render_test_views(Ptr, Ptr, Ptr) -> bool))
         .goes_by_address(STATE_CALLS)
-        .translation_calls_plainly(&[0x0055_8430, 0x0055_8600])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -7117,7 +7113,6 @@ fn state_tes_object_cell_save() {
         cell_state::tes_object_cell_save(Ptr<TESObjectCELL>, Ptr) -> bool
     ))
     .goes_by_address(STATE_CALLS)
-    .translation_calls_plainly(&[0x0054_2040])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7181,7 +7176,6 @@ fn state_compare_group_order() {
         cell_state::compare_group_order(Ptr<TESObjectCELL>, Ptr) -> bool
     ))
     .goes_by_address(STATE_CALLS)
-    .translation_calls_plainly(&[0x0054_41b0, 0x0054_4210, 0x0054_4280, 0x0054_42c0])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7246,7 +7240,6 @@ fn state_build_group_header() {
         cell_state::build_group_header(Ptr<TESObjectCELL>, Ptr, Ptr)
     ))
     .goes_by_address(STATE_CALLS)
-    .translation_calls_plainly(&[0x0054_41b0, 0x0054_4210, 0x0054_4280, 0x0054_42c0])
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
     ])])
@@ -7319,7 +7312,6 @@ fn state_compare_cell_order() {
         cell_state::compare_cell_order(Ptr<TESObjectCELL>, Ptr) -> bool
     ))
     .goes_by_address(STATE_CALLS)
-    .translation_calls_plainly(&[0x0054_41b0, 0x0054_4210, 0x0054_4280, 0x0054_42c0])
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24,
         25, 26, 27, 28,
@@ -7512,7 +7504,6 @@ fn state_water_height_at_position() {
 fn state_check_test_frame() {
     Diff::new(entry!(0x0055_8430, cell_state::check_test_frame(Ptr, Ptr, Ptr, Ptr) -> bool))
         .goes_by_address(STATE_CALLS)
-        .translation_calls_plainly(&[0x0055_8600])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -7552,7 +7543,6 @@ fn state_sort_loaded_references() {
         cell_state::sort_loaded_references(Ptr<TESObjectCELL>)
     ))
     .goes_by_address(STATE_CALLS)
-    .translation_calls_plainly(&[0x0054_4f60, 0x0054_5740, 0x0054_5960])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7748,7 +7738,6 @@ fn state_build_interior_world() {
         cell_state::build_interior_world(Ptr<TESObjectCELL>)
     ))
     .goes_by_address(STATE_CALLS)
-    .translation_calls_plainly(&[0x0055_32a0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -7767,7 +7756,6 @@ fn state_build_interior_world() {
 fn state_build_exterior_world() {
     Diff::new(entry!(0x0055_4010, cell_state::build_exterior_world(Ptr) -> Ptr))
         .goes_by_address(STATE_CALLS)
-        .translation_calls_plainly(&[0x0055_32a0])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
@@ -7788,16 +7776,7 @@ fn state_tes_object_cell_load_3d() {
         cell_state::tes_object_cell_load_3d(Ptr<TESObjectCELL>) -> Ptr
     ))
     .goes_by_address(STATE_CALLS)
-    .translation_calls_plainly(&[
-        0x0054_4ce0,
-        0x0054_4f60,
-        0x0054_5740,
-        0x0054_5960,
-        0x0054_5a30,
-        0x0054_5cb0,
-        0x0054_6780,
-        0x0054_68f0,
-    ])
+    .translation_calls_plainly(&[0x0054_5cb0, 0x0054_6780])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -7818,13 +7797,7 @@ fn state_tes_object_cell_render_test_cell() {
         cell_state::tes_object_cell_render_test_cell(Ptr, Ptr, u8)
     ))
     .goes_by_address(STATE_CALLS)
-    .translation_calls_plainly(&[
-        0x0055_8200,
-        0x0055_8220,
-        0x0055_8330,
-        0x0055_8430,
-        0x0055_8600,
-    ])
+    .translation_calls_plainly(&[0x0055_8200, 0x0055_8220])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)

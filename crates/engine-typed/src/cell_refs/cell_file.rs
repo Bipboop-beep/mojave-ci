@@ -102,7 +102,6 @@ const CELL_VISIBLE_DISTANT: u32 = 0xa8;
 const CELL_LOADED_VISIBLE_DISTANT: u32 = 0xaa;
 /// The cell's step before the unload, its land and the land's setter, the step for a base form of
 /// type 0x23 with the flag `0x40000000` (`00452440`).
-const CELL_BEFORE_UNLOAD: u32 = 0x0055_76c0;
 const CELL_DROP_TYPE_23: u32 = 0x0055_8ba0;
 /// The list's removal of an item (`(node, &item)`) and of its head.
 const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
@@ -584,7 +583,7 @@ pub fn unload_temp_data(e: &mut Engine, this: u32) {
     e.mem
         .set_u16(this.wrapping_add(CELL_LOADED_VISIBLE_DISTANT), 0);
     let saved = set_loader_flag(e, 0);
-    e.call(CELL_BEFORE_UNLOAD, &args![this]);
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x005576c0, crate::cell_refs::cell_state::remove_reference_obstacles(e, crate::word_as(this)); registers this);
     let mut node = this.wrapping_add(CELL_REFERENCES);
     let mut previous = 0u32;
     while live_node(e, node) {

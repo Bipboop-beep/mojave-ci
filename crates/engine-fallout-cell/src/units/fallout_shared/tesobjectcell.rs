@@ -1020,7 +1020,7 @@ pub fn tes_object_cell_save(e: &mut Engine, this: Ptr<TESObjectCELL>, file: Ptr)
     if !e.call(FILE_IS_MASTER, &args![file]).bool()
         || e.call(FORM_GET_FILE, &args![this, 0u32]).ptr::<()>() == file
     {
-        tes_object_cell_save_references(e, this, file);
+        e.call(0x00542040, &engine_core::args![this, file]);
     }
     true
 }
@@ -1043,7 +1043,7 @@ pub fn tes_object_cell_save_edit(e: &mut Engine, this: Ptr<TESObjectCELL>, file:
     e.vcall(this.addr(), 0x2c, &[]);
     e.call(FILE_ADD_FORM, &args![file, this]);
     start_cell_group(e, this, file);
-    tes_object_cell_save_references(e, this, file);
+    e.call(0x00542040, &engine_core::args![this, file]);
     true
 }
 
@@ -1587,12 +1587,18 @@ pub fn fn_00543230(e: &mut Engine, this: Ptr<TESObjectCELL>, other: Ptr) -> bool
                 }
             }
             if compare_keys {
-                let (a, b) = (fn_005441b0(e, this), fn_005441b0(e, other_cell.cast()));
+                let (a, b) = (
+                    e.call(0x005441b0, &engine_core::args![this]).u32(),
+                    e.call(0x005441b0, &engine_core::args![other_cell]).u32(),
+                );
                 if a < b {
                     return true;
                 }
                 if a == b {
-                    let (c, d) = (fn_00544210(e, this), fn_00544210(e, other_cell.cast()));
+                    let (c, d) = (
+                        e.call(0x00544210, &engine_core::args![this]).u32(),
+                        e.call(0x00544210, &engine_core::args![other_cell]).u32(),
+                    );
                     if c < d {
                         return true;
                     }
@@ -1656,20 +1662,20 @@ pub fn fn_005434d0(e: &mut Engine, this: Ptr<TESObjectCELL>, header: Ptr) -> boo
                 !world.is_null() && e.vcall(this.addr(), 0x3c, &args![world]).bool()
             }
         }
-        2 => is_interior(e, cell) && fn_005441b0(e, this) < label,
-        3 => is_interior(e, cell) && fn_00544210(e, this) < label,
+        2 => is_interior(e, cell) && e.call(0x005441b0, &engine_core::args![this]).u32() < label,
+        3 => is_interior(e, cell) && e.call(0x00544210, &engine_core::args![this]).u32() < label,
         4 => {
             if is_interior(e, cell) || persistent_flag(e, cell) {
                 true
             } else {
-                fn_005441b0(e, this) < label
+                e.call(0x005441b0, &engine_core::args![this]).u32() < label
             }
         }
         5 => {
             if is_interior(e, cell) || persistent_flag(e, cell) {
                 true
             } else {
-                fn_00544210(e, this) < label
+                e.call(0x00544210, &engine_core::args![this]).u32() < label
             }
         }
         6 | 8 | 9 => {
@@ -2009,8 +2015,15 @@ pub fn fn_00543df0(
                 && e.call(FORM_ID_IN_WORLD_SPACE, &args![world, label]).bool()
                 && (with_children != 0 || persistent_flag(e, cell))
         }
-        2 | 4 => !persistent_flag(e, cell) && with_children != 0 && label == fn_005441b0(e, this),
-        3 | 5 => !persistent_flag(e, cell) && label == fn_00544210(e, this),
+        2 | 4 => {
+            !persistent_flag(e, cell)
+                && with_children != 0
+                && label == e.call(0x005441b0, &engine_core::args![this]).u32()
+        }
+        3 | 5 => {
+            !persistent_flag(e, cell)
+                && label == e.call(0x00544210, &engine_core::args![this]).u32()
+        }
         _ => false,
     }
 }
@@ -2050,12 +2063,14 @@ pub fn fn_00543f50(e: &mut Engine, this: Ptr<TESObjectCELL>, out: Ptr, parent: P
             1 => {
                 let world = world_space(e, cell);
                 if label == form_id(e, world) && !persistent_flag(e, cell) {
-                    let key = fn_005441b0(e, this);
+                    let key = e.call(0x005441b0, &engine_core::args![this]).u32();
                     write_group_header(e, out, 4, key);
                 }
             }
-            4 if label == fn_005441b0(e, this) && !persistent_flag(e, cell) => {
-                let key = fn_00544210(e, this);
+            4 if label == e.call(0x005441b0, &engine_core::args![this]).u32()
+                && !persistent_flag(e, cell) =>
+            {
+                let key = e.call(0x00544210, &engine_core::args![this]).u32();
                 write_group_header(e, out, 5, key);
             }
             _ => {}
@@ -2067,11 +2082,11 @@ pub fn fn_00543f50(e: &mut Engine, this: Ptr<TESObjectCELL>, out: Ptr, parent: P
         let label = e.mem.u32(parent.addr() + 8);
         match e.mem.u32(parent.addr() + 0xc) {
             0 if label == e.global::<u32>(INTERIOR_PARENT_LABEL) => {
-                let key = fn_005441b0(e, this);
+                let key = e.call(0x005441b0, &engine_core::args![this]).u32();
                 write_group_header(e, out, 2, key);
             }
-            2 if label == fn_005441b0(e, this) => {
-                let key = fn_00544210(e, this);
+            2 if label == e.call(0x005441b0, &engine_core::args![this]).u32() => {
+                let key = e.call(0x00544210, &engine_core::args![this]).u32();
                 write_group_header(e, out, 3, key);
             }
             _ => {}
@@ -2088,7 +2103,7 @@ pub fn fn_005441b0(e: &mut Engine, this: Ptr<TESObjectCELL>) -> u32 {
     if !is_interior(e, cell) {
         let y = e.call(CELL_GET_DATA_Y, &args![cell]).i32();
         let x = e.call(CELL_GET_DATA_X, &args![cell]).i32();
-        tes_object_cell_calc_ext_group_block_key(e, x, y)
+        e.call(0x00544280, &engine_core::args![x, y]).u32()
     } else {
         (form_id(e, cell) & 0x00ff_ffff) % 10
     }
@@ -2103,7 +2118,7 @@ pub fn fn_00544210(e: &mut Engine, this: Ptr<TESObjectCELL>) -> u32 {
     if !is_interior(e, cell) {
         let y = e.call(CELL_GET_DATA_Y, &args![cell]).i32();
         let x = e.call(CELL_GET_DATA_X, &args![cell]).i32();
-        tes_object_cell_calc_ext_group_sub_block_key(e, x, y)
+        e.call(0x005442c0, &engine_core::args![x, y]).u32()
     } else {
         ((form_id(e, cell) & 0x00ff_ffff) % 100) / 10
     }
@@ -2753,7 +2768,7 @@ pub fn fn_00544ce0(e: &mut Engine, this: Ptr<TESObjectCELL>) {
         let created = if block.is_null() {
             Ptr::NULL
         } else {
-            fn_00544f60(e, block.cast()).cast()
+            e.call(0x00544f60, &engine_core::args![block]).ptr::<()>()
         };
         e.set(this, TESObjectCELL::pLoadedData, created);
     }
@@ -2781,7 +2796,7 @@ pub fn fn_00544ce0(e: &mut Engine, this: Ptr<TESObjectCELL>) {
                 continue;
             }
             if e.call(REFERENCE_IS_MARKER_FORM, &args![reference]).bool() {
-                fn_00545740(e, this, reference.cast());
+                e.call(0x00545740, &engine_core::args![this, reference]);
                 if e.call(REFERENCE_LINKED_NODE_OWNER, &args![reference]).u32() != 0 {
                     e.call(LIST_PUSH_FRONT, &args![queue, held]);
                 }
@@ -2807,9 +2822,15 @@ pub fn fn_00544ce0(e: &mut Engine, this: Ptr<TESObjectCELL>) {
             let address = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, queue));
             let reference = Ptr::<()>::new(e.mem.u32(address));
             e.call(LIST_POP_FRONT, &args![queue]);
-            let owner = e.call(REFERENCE_LINKED_NODE_OWNER, &args![reference]).ptr();
-            let reference_node = fn_00545960(e, this, reference.cast());
-            let owner_node = fn_00545960(e, this, owner);
+            let owner = e
+                .call(REFERENCE_LINKED_NODE_OWNER, &args![reference])
+                .ptr::<()>();
+            let reference_node = e
+                .call(0x00545960, &engine_core::args![this, reference])
+                .ptr::<()>();
+            let owner_node = e
+                .call(0x00545960, &engine_core::args![this, owner])
+                .ptr::<()>();
             if reference_node != owner_node {
                 e.vcall(owner_node.addr(), 0xdc, &args![reference_node, 1u32]);
             }
@@ -2822,7 +2843,7 @@ pub fn fn_00544ce0(e: &mut Engine, this: Ptr<TESObjectCELL>) {
                 .ptr();
             while !list_is_end(e, node) {
                 let reference = list_item(e, node);
-                fn_00545740(e, this, reference.cast());
+                e.call(0x00545740, &engine_core::args![this, reference]);
                 node = list_next(e, node);
             }
         }
@@ -3336,7 +3357,9 @@ pub fn fn_00545960(e: &mut Engine, this: Ptr<TESObjectCELL>, reference: Ptr<TESO
         let map = loaded_part(loaded, LoadedCellData::MultiboundRefMap);
         let found = e.call(MAP_GET_AT, &args![map, reference, slot]).bool();
         if !found || slot_get(e, slot).is_null() {
-            let built = fn_00545740(e, this, reference);
+            let built = e
+                .call(0x00545740, &engine_core::args![this, reference])
+                .ptr::<()>();
             slot_assign(e, slot, built);
         }
         let result = slot_get(e, slot);
@@ -3655,14 +3678,14 @@ pub fn tes_object_cell_load_3d(e: &mut Engine, this: Ptr<TESObjectCELL>) -> Ptr 
         // Child 0.
         let node = new_ni_node(e);
         prepare_node(e, node);
-        let flag = fn_005468f0(e, 0);
+        let flag = e.call(0x005468f0, &engine_core::args![0]).bool();
         e.call(NODE_SET_FLAG, &args![node, flag]);
         attach_child(e, root, node);
         // Child 1, the parent of the two markers.
         let parent = new_ni_node(e);
         prepare_node(e, parent);
         e.call(0x0054_68b0, &engine_core::args![parent, true]);
-        let flag = fn_005468f0(e, 1);
+        let flag = e.call(0x005468f0, &engine_core::args![1]).bool();
         e.call(NODE_SET_FLAG, &args![parent, flag]);
         attach_child(e, root, parent);
         // The light marker and the sound marker, kept in the cell's slots.
@@ -3672,7 +3695,7 @@ pub fn tes_object_cell_load_3d(e: &mut Engine, this: Ptr<TESObjectCELL>) -> Ptr 
         ] {
             let node = new_ni_node(e);
             prepare_node(e, node);
-            let flag = fn_005468f0(e, index);
+            let flag = e.call(0x005468f0, &engine_core::args![index]).bool();
             e.call(NODE_SET_FLAG, &args![node, flag]);
             attach_child(e, parent, node);
             slot_assign(e, this.byte_add(slot.off), node);
@@ -3680,7 +3703,7 @@ pub fn tes_object_cell_load_3d(e: &mut Engine, this: Ptr<TESObjectCELL>) -> Ptr 
         // Child 2, the parent of the multibound nodes.
         let multi_bound_parent = new_ni_node(e);
         prepare_node(e, multi_bound_parent);
-        let flag = fn_005468f0(e, 2);
+        let flag = e.call(0x005468f0, &engine_core::args![2]).bool();
         e.call(NODE_SET_FLAG, &args![multi_bound_parent, flag]);
         attach_child(e, root, multi_bound_parent);
         for _ in 0..4 {
@@ -3712,7 +3735,7 @@ pub fn tes_object_cell_load_3d(e: &mut Engine, this: Ptr<TESObjectCELL>) -> Ptr 
         // Children 3 to 8.
         let node = new_ni_node(e);
         prepare_node(e, node);
-        let flag = fn_005468f0(e, 3);
+        let flag = e.call(0x005468f0, &engine_core::args![3]).bool();
         e.call(NODE_SET_FLAG, &args![node, flag]);
         attach_child(e, root, node);
         let node = new_ni_node(e);
@@ -3722,7 +3745,7 @@ pub fn tes_object_cell_load_3d(e: &mut Engine, this: Ptr<TESObjectCELL>) -> Ptr 
         for (index, times) in [(5u8, 1), (6, 1), (7, 2), (8, 2)] {
             let node = new_ni_node(e);
             prepare_node(e, node);
-            let flag = fn_005468f0(e, index);
+            let flag = e.call(0x005468f0, &engine_core::args![index]).bool();
             e.call(NODE_SET_FLAG, &args![node, flag]);
             for _ in 0..times {
                 attach_child(e, root, node);
@@ -3733,10 +3756,10 @@ pub fn tes_object_cell_load_3d(e: &mut Engine, this: Ptr<TESObjectCELL>) -> Ptr 
             e.call(UPDATE_DATA_CONSTRUCT, &args![update, 0.0f32, 0u32, 0u32]);
             e.call(NODE_UPDATE, &args![root, update]);
         });
-        fn_00544ce0(e, this);
+        e.call(0x00544ce0, &engine_core::args![this]);
         let loaded = loaded_data(e, this);
         slot_assign(e, loaded.cast(), root);
-        tes_object_cell_attach_multi_bound_nodes(e, this);
+        e.call(0x00545a30, &engine_core::args![this]);
         e.call(CELL_FINISH_3D, &args![this]);
         let loader: u32 = e.global(GAME_LOADER_POINTER);
         if !e.call(LOADER_FLAG_244_2, &args![loader]).bool() {

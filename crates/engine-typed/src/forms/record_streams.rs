@@ -292,7 +292,7 @@ pub fn tes_data_handler_new_cell(
     )
     .addr();
     let cell = if block != 0 {
-        e.call(0x0054_15b0, &args![block]).u32()
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x005415b0, crate::cell_refs::cell_state::tes_object_cell_tes_object_cell(e, crate::word_as(block)); registers block).u32()
     } else {
         0u32
     };
@@ -313,7 +313,7 @@ pub fn tes_data_handler_new_cell(
     }
     engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_4300, crate::cell_refs::methods::tes_object_cell_set_interior(e, crate::word_as(cell), false); words cell, 0u32);
     engine_core::typed_call!(crate::forms::FAMILY, 0x0046_1310, crate::forms::unplaced_members::set_byte_24(e, crate::word_as(cell), crate::word_as(ARGUMENT_4)); words cell, ARGUMENT_4);
-    e.call(0x0054_4630, &args![cell]);
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x00544630, crate::cell_refs::cell_state::tes_object_cell_create_cell_data(e, crate::word_as(cell)); registers cell);
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0054_4c90,

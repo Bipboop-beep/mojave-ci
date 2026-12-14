@@ -700,7 +700,7 @@ pub fn water_stages(e: &mut Engine, _this: Ptr) {
     if setting_byte(e, 0x011c_7adc) != 0 {
         let saved = e.global::<u32>(0x011a_9608);
         e.set_global(0x011a_9608, 1u32);
-        let blocked = e.call(0x0054_68f0, &args![0xbu32]).bool();
+        let blocked = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x005468f0, crate::cell_refs::cell_state::cell_static_flag(e, crate::word_as(0xbu32)); registers 0xbu32).bool();
         let first_path = !blocked && {
             let word = world_word(e);
             word == 0

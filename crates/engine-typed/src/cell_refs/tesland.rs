@@ -198,7 +198,6 @@ const BORDER_OWNER_SLOT: u32 = 0xe8;
 const HAVOK_BASE_CONSTRUCT: u32 = 0x004b_5020;
 
 const TYPE_IS_REFERENCE_KIND: u32 = 0x0055_48a0;
-const CELL_SAVE_ID: u32 = 0x0054_4210;
 const CELL_SLOT_REFERENCE_OWNED: u32 = 0x38;
 const CELL_SLOT_REFERENCE_CHECK: u32 = 0x3c;
 const CELL_SLOT_SAVE_CHECK: u32 = 0x110;
@@ -4009,7 +4008,7 @@ pub fn fn_00539360(e: &mut Engine, this: u32, out: u32, reference: u32) {
     let kind = e.mem.u32(reference.wrapping_add(0xc));
     match kind {
         3 | 5 => {
-            let save_id = e.call(CELL_SAVE_ID, &args![cell]).u32();
+            let save_id = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x00544210, crate::cell_refs::cell_state::cell_sub_block_key(e, crate::word_as(cell)); registers cell).u32();
             if e.mem.u32(reference.wrapping_add(8)) == save_id {
                 let marker = e.global::<u32>(SAVE_REFERENCE_MARKER);
                 e.mem.set_u32(out, marker);

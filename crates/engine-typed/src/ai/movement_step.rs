@@ -709,7 +709,7 @@ fn resync_collision(e: &mut Engine, actor: u32, skeleton: u32, key: u32, second:
                 let first = typed_call!(crate::dispatch::FAMILY, 0x005b_9e80, crate::dispatch::forward::tesscriptfunctions_forward(e, crate::word_as(heading)); words heading; unused 0.0f32, 0.0f32);
                 let angle = typed_call!(crate::dispatch::FAMILY, 0x005c_53d0, crate::dispatch::forward::tesscriptfunctions_forward_ring_y(e, crate::word_as(heading)); words heading; unused first);
                 e.with_stack(0x10, |e, out| {
-                    e.call(0x0055_32a0, &args![out, angle, first, 0.0f32, 0.0f32]);
+                    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x005532a0, crate::cell_refs::cell_state::create_vector(e, crate::word_as(out), crate::word_as(angle), crate::word_as(first), crate::word_as(0.0f32), crate::word_as(0.0f32)); registers out, angle, first, 0.0f32, 0.0f32);
                     typed_call!(FAMILY, 0x0088_7b40, set_proxy_byte(e, Ptr::new(found), 1));
                     typed_call!(
                         FAMILY,

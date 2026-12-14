@@ -293,7 +293,6 @@ const GAME_FINISH_B: u32 = 0x0085_8af0;
 const GAME_LOADER_FLAG_SETTER: u32 = 0x0046_23f0;
 const GAME_LOADER_POINTER: u32 = 0x011d_df38;
 const GAME_LOAD_NOTIFY: u32 = 0x0085_8730;
-const GET_OPEN_STATE: u32 = 0x0047_b250;
 const GRAVITY_Z: u32 = 0x011c_a158;
 const GROUP_TAG: u32 = 0x0118_7020;
 const HEADER_FORMAT: u32 = 0x0102_f250;
@@ -324,7 +323,6 @@ const LIST_INSERT_AFTER: u32 = 0x0090_5820;
 const LIST_PUSH_FRONT: u32 = 0x005a_e3d0;
 const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
 const LOADED_CELL_SET_STATE: u32 = 0x0045_12a0;
-const LOADED_NODE_SET_ROTATION: u32 = 0x0043_fa80;
 const LOADED_REFERENCES: u32 = 0x011c_95c8;
 const LOADER_AFTER_LOAD: u32 = 0x0084_92b0;
 const LOADER_SINGLETON: u32 = 0x011d_df38;
@@ -347,7 +345,6 @@ const MORPH_CONTROLLER_TYPE: u32 = 0x011f_3728;
 const MULTI_BOUND_AABB_CONSTRUCT: u32 = 0x00c3_7ec0;
 const MULTI_BOUND_CONSTRUCT: u32 = 0x00c3_5e00;
 const NAME_SLOT: u32 = 0x130;
-const NAV_MESH_ARRAY_ADD: u32 = 0x0046_9500;
 const NAV_POINTER_FROM_RAW: u32 = 0x0046_4fc0;
 const NI_ARRAY_ADD: u32 = 0x0099_38d0;
 const NI_ARRAY_COMPACT: u32 = 0x0060_0bc0;
@@ -356,7 +353,6 @@ const NI_ARRAY_SET_SIZE: u32 = 0x0096_ad30;
 const NODE_ATTACH_CHILD_SLOT: u32 = 0xdc;
 const NODE_GET_CONTROLLER: u32 = 0x00a5_c570;
 const NODE_SET_NAME: u32 = 0x00a5_b950;
-const NODE_SET_ROTATION: u32 = 0x0043_fa80;
 const OBJECT_BOUNDS: u32 = u32::from_le_bytes(*b"OBND");
 const OWNER_CALL_SLOT: u32 = 0x08;
 const OWNER_QUERY_SLOT: u32 = 0x100;
@@ -441,7 +437,6 @@ const TESTING_TRIANGLES_FORMAT: u32 = 0x0102_f1e0;
 const TRIANGLE_LIFT: u32 = 0x0102_f1d8;
 const UPDATE_RECORD_SIZE: u32 = 12;
 const UPDATE_TIME: u32 = 0x011c_3c08;
-const USE_SAVE_GAME_BLOCKS: u32 = 0x0086_2110;
 const WATER_CONSTRUCT: u32 = 0x0062_e630;
 const WATER_HEIGHT: u32 = u32::from_le_bytes(*b"XCLW");
 const WATER_LISTENER_GET: u32 = 0x0062_f3d0;
@@ -582,7 +577,7 @@ pub(crate) fn duplicate_nav_meshes(
                 let copy = e.mem.u32(by_value);
                 let new_nav_meshes = e.mem.u32(new_cell.addr() + TESObjectCELL::pNavMeshes.off);
 
-                e.call(NAV_MESH_ARRAY_ADD, &args![new_nav_meshes, copy]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x00469500, crate::forms::file_records::tesdatahandler_destruct(e, crate::word_as(new_nav_meshes), crate::word_as(copy)); registers new_nav_meshes, copy);
             }
         }
         index += 1;
@@ -3735,7 +3730,7 @@ pub fn tes_object_cell_load_3d(e: &mut Engine, this: Ptr<TESObjectCELL>) -> Ptr 
                 crate::word_as(ZERO_VECTOR)
             )
         );
-        e.call(NODE_SET_ROTATION, &args![root, IDENTITY_MATRIX]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043fa80, crate::cell_refs::reference_lifecycle::modelloader_initialize_count(e, crate::word_as(root), crate::word_as(IDENTITY_MATRIX)); registers root, IDENTITY_MATRIX);
         engine_core::typed_call!(crate::dispatch::FAMILY, 0x0054_67c0, crate::dispatch::forward::tesobjectcell_forward_node_set_flag_bits(e, crate::word_as(root), true); words root, true);
         {
             let parameters = args![root, 1];
@@ -4093,7 +4088,13 @@ pub fn tes_object_cell_update_morph_controllers_only(e: &mut Engine, node: Ptr) 
                 crate::dispatch::scene::child(e, crate::word_as(children), crate::word_as(index))
             ))
             .ptr();
-            typed_call!(crate::cell_refs::FAMILY, 0x0055_2790, crate::cell_refs::cell_state::tes_object_cell_update_morph_controllers_only(e, child));
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0055_2790,
+                crate::cell_refs::cell_state::tes_object_cell_update_morph_controllers_only(
+                    e, child
+                )
+            );
         }
     }
 }
@@ -4506,7 +4507,7 @@ pub fn build_interior_world(e: &mut Engine, this: Ptr<TESObjectCELL>) {
                 } else {
                     e.call(LISTENER_OBJECT_CONSTRUCT, &args![block]).u32()
                 };
-                e.call(0x0055_33f0, &args![world, listener]);
+                engine_core::typed_call!(crate::cell_refs::FAMILY, 0x005533f0, crate::cell_refs::reference_lifecycle::tesobjectcell_update_holder_get_world(e, crate::word_as(world), crate::word_as(listener)); registers world, listener);
                 if e.global::<u32>(LISTENER_SINGLETON) == 0 {
                     let block = engine_core::typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt::crt_a::operator_new(e, 8u32)).addr();
                     let singleton = if block == 0 {
@@ -4728,7 +4729,7 @@ pub fn build_exterior_world(e: &mut Engine, centre: Ptr) -> Ptr {
             } else {
                 e.call(LISTENER_OBJECT_CONSTRUCT, &args![block]).u32()
             };
-            e.call(0x0055_33f0, &args![world, listener]);
+            engine_core::typed_call!(crate::cell_refs::FAMILY, 0x005533f0, crate::cell_refs::reference_lifecycle::tesobjectcell_update_holder_get_world(e, crate::word_as(world), crate::word_as(listener)); registers world, listener);
             if e.global::<u32>(LISTENER_SINGLETON) == 0 {
                 let block = engine_core::typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt::crt_a::operator_new(e, 8u32)).addr();
                 let singleton = if block == 0 {
@@ -4767,7 +4768,7 @@ pub fn cell_save_size(e: &mut Engine, this: Ptr<TESObjectCELL>, flags: u32) -> u
     ));
     let base = size;
     let buffer: u32 = e.global(SAVE_GAME_POINTER);
-    if e.call(USE_SAVE_GAME_BLOCKS, &args![buffer]).bool() {
+    if engine_core::typed_call!(crate::forms::FAMILY, 0x00862110, crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(e, crate::word_as(buffer)); registers buffer).bool() {
         size = size.wrapping_add(4).wrapping_add(2);
     }
     if flags & 2 != 0 {
@@ -4869,7 +4870,7 @@ pub fn write_saved_cell(e: &mut Engine, this: Ptr<TESObjectCELL>, flags: u32) {
             );
         }
         let buffer: u32 = e.global(SAVE_GAME_POINTER);
-        if e.call(USE_SAVE_GAME_BLOCKS, &args![buffer]).bool() {
+        if engine_core::typed_call!(crate::forms::FAMILY, 0x00862110, crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(e, crate::word_as(buffer)); registers buffer).bool() {
             e.mem.set_u32(magic.addr(), 0x424c_4f4b);
             engine_core::typed_call!(
                 crate::forms::FAMILY,
@@ -5001,7 +5002,7 @@ pub fn write_saved_cell(e: &mut Engine, this: Ptr<TESObjectCELL>, flags: u32) {
             );
         }
         let buffer: u32 = e.global(SAVE_GAME_POINTER);
-        if e.call(USE_SAVE_GAME_BLOCKS, &args![buffer]).bool() {
+        if engine_core::typed_call!(crate::forms::FAMILY, 0x00862110, crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(e, crate::word_as(buffer)); registers buffer).bool() {
             let position = engine_core::typed_call!(
                 crate::scene::FAMILY,
                 0x0082_5c00,
@@ -5075,7 +5076,7 @@ pub fn read_saved_cell(e: &mut Engine, this: Ptr<TESObjectCELL>, flags: u32, ext
         e.mem.set_u16(length_slot.addr(), 0);
         let mut block_start = 0u32;
         let buffer: u32 = e.global(SAVE_GAME_POINTER);
-        if e.call(USE_SAVE_GAME_BLOCKS, &args![buffer]).bool() {
+        if engine_core::typed_call!(crate::forms::FAMILY, 0x00862110, crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(e, crate::word_as(buffer)); registers buffer).bool() {
             engine_core::typed_call!(
                 crate::forms::FAMILY,
                 0x0085_79e0,
@@ -5229,7 +5230,7 @@ pub fn read_saved_cell(e: &mut Engine, this: Ptr<TESObjectCELL>, flags: u32, ext
             );
         }
         let buffer: u32 = e.global(SAVE_GAME_POINTER);
-        if e.call(USE_SAVE_GAME_BLOCKS, &args![buffer]).bool() {
+        if engine_core::typed_call!(crate::forms::FAMILY, 0x00862110, crate::forms::record_streams::tes_save_load_game_use_save_game_blocks(e, crate::word_as(buffer)); registers buffer).bool() {
             let position = engine_core::typed_call!(
                 crate::scene::FAMILY,
                 0x0082_5c00,
@@ -5748,7 +5749,7 @@ pub fn add_reference_obstacles(e: &mut Engine, this: Ptr<TESObjectCELL>) {
         if engine_core::typed_call!(crate::dispatch::FAMILY, 0x0040_1170, crate::dispatch::form_words::byte_at_4(e, crate::word_as(base)); registers base).u32() != DOOR_FORM_TYPE {
             return;
         }
-        if e.call(GET_OPEN_STATE, &args![reference]).i32() == 1 {
+        if engine_core::typed_call!(crate::forms::FAMILY, 0x0047b250, crate::forms::file_records::bgs_open_close_form_get_open_state(e, crate::word_as(reference)); registers reference).i32() == 1 {
             let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
             if !engine_core::typed_call!(
                 crate::forms::FAMILY,
@@ -6100,7 +6101,7 @@ pub fn tes_object_cell_render_test_cell(e: &mut Engine, cell: Ptr, config: Ptr, 
         let node = engine_core::typed_call!(crate::game_update::FAMILY, 0x0055_8310, crate::game_update::readers::first_child(e, crate::word_as(handle)));
         engine_core::typed_call!(crate::animation::FAMILY, 0x0044_0460, crate::animation::bone::set_translate(e, crate::word_as(node), crate::word_as(saved_translation)));
         let node = engine_core::typed_call!(crate::game_update::FAMILY, 0x0055_8310, crate::game_update::readers::first_child(e, crate::word_as(handle)));
-        e.call(LOADED_NODE_SET_ROTATION, &args![node, saved_rotation]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043fa80, crate::cell_refs::reference_lifecycle::modelloader_initialize_count(e, crate::word_as(node), crate::word_as(saved_rotation)); registers node, saved_rotation);
         engine_core::typed_call!(crate::game_update::FAMILY, 0x0043_d410, crate::game_update::frame::update_data_new(e, crate::word_as(update), 0.0f32, 0u8, 0u8); words update, 0.0f32, 0u32, 0u32);
         let node = engine_core::typed_call!(crate::game_update::FAMILY, 0x0055_8310, crate::game_update::readers::first_child(e, crate::word_as(handle)));
         engine_core::typed_call!(crate::scene::FAMILY, 0x00a5_9c60, crate::scene::walk::update(e, crate::word_as(node), crate::word_as(update)));
@@ -6170,7 +6171,7 @@ pub fn check_test_frame(
         0x0055_8310,
         crate::game_update::readers::first_child(e, crate::word_as(handle))
     );
-    e.call(LOADED_NODE_SET_ROTATION, &args![node, rotation]);
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043fa80, crate::cell_refs::reference_lifecycle::modelloader_initialize_count(e, crate::word_as(node), crate::word_as(rotation)); registers node, rotation);
 
     e.with_stack(0x4c + UPDATE_RECORD_SIZE + 4, |e, frame| {
         let record = frame;

@@ -593,7 +593,7 @@ pub fn tes_object_cell_update_morph_controllers_only(e: &mut Engine, node: Ptr) 
     if !children.is_null() {
         let count = e.call(NODE_CHILD_COUNT, &args![children]).u32();
         for index in 0..count {
-            let child = e.call(NODE_CHILD_AT, &args![children, index]).ptr();
+            let child = e.call(NODE_CHILD_AT, &args![children, index]).ptr::<()>();
             e.call(0x0055_2790, &args![child]);
         }
     }
@@ -826,7 +826,12 @@ pub fn fn_00552dc0(e: &mut Engine, this: Ptr<TESObjectCELL>) {
                 e.call(CINFO_CONSTRUCT, &args![cinfo]);
                 let gravity: f32 = e.global(GRAVITY_Z);
                 e.with_stack(16, |e, vector| {
-                    let vector = fn_005532a0(e, vector, 0.0, 0.0, gravity, 0.0);
+                    let vector = e
+                        .call(
+                            0x005532a0,
+                            &engine_core::args![vector, 0.0f32, 0.0f32, gravity, 0.0f32],
+                        )
+                        .ptr::<()>();
                     e.call(CINFO_SET_GRAVITY, &args![cinfo.byte_add(0x10), vector]);
                 });
                 let size: f32 = e.global(BROAD_PHASE_SIZE);
@@ -1867,7 +1872,12 @@ pub fn fn_00554010(e: &mut Engine, centre: Ptr) -> Ptr {
             e.call(CINFO_CONSTRUCT, &args![cinfo]);
             let gravity: f32 = e.global(GRAVITY_Z);
             e.with_stack(16, |e, vector| {
-                let vector = fn_005532a0(e, vector, 0.0, 0.0, gravity, 0.0);
+                let vector = e
+                    .call(
+                        0x005532a0,
+                        &engine_core::args![vector, 0.0f32, 0.0f32, gravity, 0.0f32],
+                    )
+                    .ptr::<()>();
                 e.call(CINFO_SET_GRAVITY, &args![cinfo.byte_add(0x10), vector]);
             });
             let size: f32 = e.global(EXTERIOR_BROAD_PHASE_SIZE);
@@ -3688,7 +3698,13 @@ pub fn fn_00558330(e: &mut Engine, cell: Ptr, position: Ptr, config: Ptr) -> boo
                 e.call(ROTATION_MATRIX_BUILD, &args![z_rotation, angle]);
                 z_degrees += 0x2d;
                 e.call(MATRIX_PRODUCT, &args![z_rotation, product, x_rotation]);
-                if !fn_00558430(e, cell, position, product, config) {
+                if !e
+                    .call(
+                        0x00558430,
+                        &engine_core::args![cell, position, product, config],
+                    )
+                    .bool()
+                {
                     passed = false;
                 }
             }
@@ -3881,7 +3897,10 @@ pub fn tes_object_cell_render_test_cell(e: &mut Engine, cell: Ptr, config: Ptr, 
             let player: u32 = e.global(PLAYER_OBJECT);
             let player_node = e.vcall(player, REFERENCE_NODE_SLOT, &[]).u32();
             let place = e.call(NODE_POSITION_POINTER, &args![player_node]).u32();
-            if !fn_00558330(e, cell, Ptr::new(place), config) {
+            if !e
+                .call(0x00558330, &engine_core::args![cell, place, config])
+                .bool()
+            {
                 passed = false;
             }
         } else {
@@ -3915,7 +3934,10 @@ pub fn tes_object_cell_render_test_cell(e: &mut Engine, cell: Ptr, config: Ptr, 
                             let lift: f64 = e.global(TRIANGLE_LIFT);
                             let height = (f64::from(e.mem.f32(centre.addr() + 8)) + lift) as f32;
                             e.mem.set_f32(centre.addr() + 8, height);
-                            if !fn_00558330(e, cell, centre.cast(), config) {
+                            if !e
+                                .call(0x00558330, &engine_core::args![cell, centre, config])
+                                .bool()
+                            {
                                 passed = false;
                             }
                             triangle += 1;
@@ -3944,7 +3966,10 @@ pub fn tes_object_cell_render_test_cell(e: &mut Engine, cell: Ptr, config: Ptr, 
                             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, bound));
                         copy_words(e, position.addr(), centre_of_bound, 3);
                     }
-                    if !fn_00558330(e, cell, position.cast(), config) {
+                    if !e
+                        .call(0x00558330, &engine_core::args![cell, position, config])
+                        .bool()
+                    {
                         passed = false;
                     }
                 }

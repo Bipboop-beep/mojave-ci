@@ -200,8 +200,6 @@ const POINTER_CONSTRUCT: u32 = 0x0063_3c90;
 const POINTER_COPY: u32 = 0x0055_9a40;
 /// `00408d60`: the byte at the object it returns decides whether `NavMesh::Load` checks.
 const LOAD_CHECK: u32 = 0x0040_8d60;
-/// `00544210`: the cell's key the group records compare a label with.
-const CELL_KEY: u32 = 0x0054_4210;
 /// `NavMeshInfo`: stores `value` in the float at +0x20.
 const INFO_SET_FLOAT_20: u32 = 0x0069_3d50;
 /// `00694660`: clamps the `u16` at the address to `minimum..=maximum`.
@@ -1389,7 +1387,7 @@ pub fn group_record_for(e: &mut Engine, this: Ptr<NavMesh>, result: Ptr, record:
         e.mem.set_u32(result + 0x10, 0);
     };
     if kind == 3 || kind == 5 {
-        let key = e.call(CELL_KEY, &args![cell]).u32();
+        let key = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x00544210, crate::cell_refs::cell_state::cell_sub_block_key(e, crate::word_as(cell)); registers cell).u32();
         if word(e, record + 8) == key {
             fill(e, 6, cell_id);
         }

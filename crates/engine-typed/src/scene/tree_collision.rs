@@ -25,7 +25,6 @@ const CAPSULE_INIT: u32 = 0x00ca_b820;
 const SHAPE_INFO_CONSTRUCT: u32 = 0x004b_5020;
 /// `hkVector4`'s constructors, its set, and a copy lane by lane.
 const VECTOR_CONSTRUCT: u32 = 0x004b_4fa0;
-const VECTOR_CONSTRUCT_FROM: u32 = 0x0055_32a0;
 const VECTOR_SET: u32 = 0x004b_4ff0;
 const VECTOR_COPY_LANES: u32 = 0x004b_4db0;
 /// The game's warning (`cdecl(message)`).
@@ -414,7 +413,7 @@ fn wrapped(e: &mut Engine, wrapper: u32) -> u32 {
 }
 
 pub(super) fn construct_vector(e: &mut Engine, at: u32, [x, y, z, w]: [u32; 4]) {
-    e.call(VECTOR_CONSTRUCT_FROM, &args![at, x, y, z, w]);
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x005532a0, crate::cell_refs::cell_state::create_vector(e, crate::word_as(at), crate::word_as(x), crate::word_as(y), crate::word_as(z), crate::word_as(w)); registers at, x, y, z, w);
 }
 
 /// Reads collision object `index` of the tree into `object`.

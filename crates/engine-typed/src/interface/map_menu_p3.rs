@@ -317,7 +317,6 @@ const LIST_ADD_TAIL: u32 = 0x0090_5820;
 const REFR_GET_INTERIOR: u32 = 0x0057_5d10;
 const LOCAL_MAP_READY: u32 = 0x0076_b610;
 const REFERENCE_SKIPPED_B: u32 = 0x0057_b4b0;
-const CELL_GET_SEEN_VALUE: u32 = 0x0055_6870;
 const REFERENCE_TELEPORT: u32 = 0x0056_8e50;
 const TILE_RELEASE: u32 = 0x009f_f690;
 const VALUE_ADD_ACTION_TILE: u32 = 0x00a0_9130;
@@ -2688,7 +2687,7 @@ fn add_door_marker(e: &mut Engine, at: u32, reference: u32) {
             map_menu_world_to_map_coord(e, Ptr::new(at), map_point, x, y, z, 0)
         );
         if e.mem.u8(at.wrapping_add(FOG_OF_WAR)) != 0 {
-            let seen = e.call(CELL_GET_SEEN_VALUE, &args![point]).i32();
+            let seen = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x00556870, crate::cell_refs::cell_state::tes_object_cell_get_seen_value(e, crate::word_as(point)); registers point).i32();
             let divisor: f64 = e.global(FOG_DIVISOR_DOUBLE);
             alpha = x87_store32(x87_mul(x87_div(f64::from(seen), divisor), x87_m32(alpha)));
         }
@@ -4028,7 +4027,7 @@ fn make_shape(e: &mut Engine, position: u32, cell_size: i32, uv_scale: u32) -> u
             );
             let mut alpha = float_constant(e, FOG_ALPHA_FLOAT);
             if e.mem.u8(singleton(e).wrapping_add(FOG_OF_WAR)) != 0 {
-                let seen = e.call(CELL_GET_SEEN_VALUE, &args![world]).i32();
+                let seen = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x00556870, crate::cell_refs::cell_state::tes_object_cell_get_seen_value(e, crate::word_as(world)); registers world).i32();
                 alpha = x87_store32(f64::from(seen));
             }
             let divisor: f64 = e.global(FOG_DIVISOR_DOUBLE);

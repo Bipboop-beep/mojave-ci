@@ -3677,7 +3677,7 @@ pub fn exterior_cell_loader_task_run(e: &mut Engine, this: Ptr) {
     );
     let data = e.mem.u32(this.addr() + FIELD_1C);
     let cell = e.mem.u32(data + FIELD_C);
-    e.call(0x0055_71a0, &args![cell, 1u32]);
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x005571a0, crate::cell_refs::cell_state::tes_object_cell_queue_references(e, crate::word_as(cell), crate::word_as(1u32)); registers cell, 1u32);
 }
 
 // Typed from 00527d00
@@ -4011,7 +4011,7 @@ pub fn tesobjectcell_invoke_detach_time_source(e: &mut Engine, this: Ptr) {
 // Typed from 00553300
 pub fn tesobjectcell_query_argument_1(e: &mut Engine, size: u32) -> u32 {
     const ARGUMENT_1: u8 = 0x10;
-    e.call(0x0055_3320, &args![ARGUMENT_1, size]).u32()
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x00553320, crate::cell_refs::cell_state::allocate_aligned(e, crate::word_as(ARGUMENT_1), crate::word_as(size)); registers ARGUMENT_1, size).u32()
 }
 
 // Typed from 00553440
@@ -4234,7 +4234,7 @@ pub fn render_test_cell_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const FIELD_18: u32 = 0x18;
     const RENDER_FAILURE_CALLBACK: u32 = 0x0055_86c0;
     const FIELD_1C: u32 = 0x1c;
-    e.call(0x0055_7d50, &args![this]);
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x00557d50, crate::cell_refs::cell_state::initialize_render_limits(e, crate::word_as(this)); registers this);
     e.mem
         .set_u32(this.addr() + FIELD_18, RENDER_FAILURE_CALLBACK);
     e.mem.set_u32(this.addr() + FIELD_1C, 0);
@@ -4245,7 +4245,7 @@ pub fn render_test_cell_construct(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn tesobjectcell_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const FIELD_1C: u32 = 0x1c;
     const FIELD_28: u32 = 0x28;
-    e.call(0x0055_7d50, &args![this]);
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x00557d50, crate::cell_refs::cell_state::initialize_render_limits(e, crate::word_as(this)); registers this);
     engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
         0x0068_15c0,
@@ -4261,7 +4261,7 @@ pub fn tesobjectcell_construct(e: &mut Engine, this: Ptr) -> Ptr {
 
 // Typed from 005586c0
 pub fn tesobjectcell_invoke_3(e: &mut Engine, record: Ptr) {
-    e.call(0x0055_86e0, &args![record]);
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x005586e0, crate::cell_refs::cell_state::tes_object_cell_save_render_failure_data(e, crate::word_as(record)); registers record);
 }
 
 // Typed from 005594b0

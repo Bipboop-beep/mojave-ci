@@ -80,7 +80,6 @@ const BSX_FLAGS_CONSTRUCTOR: u32 = 0x00c4_2f70;
 const MATRIX_FROM_ANGLES: u32 = 0x00a5_9660;
 const MATRIX_FROM_EULER_ZYX: u32 = 0x00a5_9780;
 const COLOR_SET: u32 = 0x0041_4430;
-const VECTOR4_SET: u32 = 0x0055_32a0;
 /// `BoltShader::Start` (`00bc18d0`, `cdecl`: node, flag), `BoltShader::Stop` (`00bc1470`,
 /// `cdecl`: two words) and the shader's setters (`thiscall`).
 const BOLT_SHADER_START: u32 = 0x00bc_18d0;
@@ -681,10 +680,7 @@ pub fn magic_bolt_projectile_constructor(
         typed_call!(FAMILY, 0x0081_3f30, fn_00813f30(e, this));
         e.with_stack(0x10, |e, velocity| {
             let lowest = x87_store32(-x87_load32(e.mem.u32(FLOAT_MAX)));
-            e.call(
-                VECTOR4_SET,
-                &args![velocity, lowest, 0.0f32, 0.0f32, 0.0f32],
-            );
+            engine_core::typed_call!(crate::cell_refs::FAMILY, 0x005532a0, crate::cell_refs::cell_state::create_vector(e, crate::word_as(velocity), crate::word_as(lowest), crate::word_as(0.0f32), crate::word_as(0.0f32), crate::word_as(0.0f32)); registers velocity, lowest, 0.0f32, 0.0f32, 0.0f32);
             let controller = typed_call!(
                 crate::ai::FAMILY,
                 0x0093_06d0,

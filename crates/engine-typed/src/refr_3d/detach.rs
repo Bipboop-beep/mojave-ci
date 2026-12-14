@@ -253,7 +253,7 @@ pub fn fn_0056fcb0(e: &mut Engine, this: Ptr) {
             e.call(0x004e_52f0, &args![manager, me]);
         }
     }
-    e.call(0x0054_5360, &args![cell, me]);
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x00545360, crate::cell_refs::cell_state::tes_object_cell_remove_emittance_ref(e, crate::word_as(cell), crate::word_as(me)); registers cell, me);
     let cell = e.mem.u32(me + 0x40);
     e.call(0x0054_54f0, &args![cell, me]);
     let cell = e.mem.u32(me + 0x40);
