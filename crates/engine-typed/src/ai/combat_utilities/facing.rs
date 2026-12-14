@@ -18,8 +18,6 @@ const GET_UNCLAMPED_Z_ANGLE_FROM_VECTOR: u32 = 0x004b_1550;
 const ANGLE_DIFFERENCE: u32 = 0x004b_15e0;
 /// `TESObjectREFR::GetDistanceFromReference` (`005723b0`, thiscall: other, flag1, flag2).
 const REFR_GET_DISTANCE_FROM_REFERENCE: u32 = 0x0057_23b0;
-/// `CombatFormulas::CalcWeaponReach` (`006463e0`, cdecl, one float).
-const CALC_WEAPON_REACH: u32 = 0x0064_63e0;
 /// `Actor::GetForwardLength` (`008be420`, thiscall).
 /// `008e26a0` (thiscall on what vtable slot `0x428` returns): angle in degrees.
 const PROCESS_ANGLE_8E26A0: u32 = 0x008e_26a0;
@@ -434,12 +432,14 @@ pub fn get_weapon_reach(e: &mut Engine, actor: Ptr, weapon: Ptr) -> f32 {
         crate::forms::fields::combatformulas_read_f32_at_fc(e, crate::word_as(weapon))
     ))
     .st0;
-    let reach = e
-        .call(
-            CALC_WEAPON_REACH,
-            &args![f32::from_bits(x87_store32(value))],
+    let reach = f64::from(typed_call!(
+        crate::forms::FAMILY,
+        0x0064_63e0,
+        crate::forms::entry_conditions::combat_formulas_calc_weapon_reach(
+            e,
+            f32::from_bits(x87_store32(value))
         )
-        .st0;
+    ));
     f32::from_bits(x87_store32(x87_mul(reach, x87_m32(scale_bits))))
 }
 

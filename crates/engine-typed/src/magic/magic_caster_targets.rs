@@ -50,7 +50,6 @@ const IS_VALID_EFFECT_FOR_ENCHANTMENT: u32 = 0x0040_9720;
 const ALCHEMY_HAS_FLAG: u32 = 0x0040_29d0;
 const DISTANCE_BETWEEN_FACING_ACTORS: u32 = 0x009a_64d0;
 const MAGNITUDE_AND_DURATION: u32 = 0x0064_82f0;
-const MAGNITUDE_ONLY: u32 = 0x0064_8620;
 const DURATION_ONLY: u32 = 0x0064_8810;
 const AT_LEAST: u32 = 0x004b_d510;
 const ALCHEMY_MAGNITUDE_SCALE: u32 = 0x008b_ebb0;
@@ -632,13 +631,7 @@ pub fn magic_caster_find_targets(
                                         break 'computed;
                                     }
                                     if !has(e, 0x80) && has(e, 0x100) {
-                                        e.call(
-                                            MAGNITUDE_ONLY,
-                                            &args![
-                                                second, duration, value, 6u32, 0u32, 0u32, 0u32,
-                                                0u32, 0u32
-                                            ],
-                                        );
+                                        engine_core::typed_call!(crate::forms::FAMILY, 0x0064_8620, crate::forms::entry_conditions::gameplayformulas_update_record(e, crate::word_as(second), crate::word_as(duration), crate::word_as(value), crate::word_as(6u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32)));
                                         break 'computed;
                                     }
                                     if has(e, 0x80) && !has(e, 0x100) {

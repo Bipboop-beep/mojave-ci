@@ -471,13 +471,15 @@ pub fn explosion_push(e: &mut Engine, this: Ptr, data: Ptr) {
             scale_by(e, direction, scale);
             add_to(e, direction, point_a);
         }
-        let mut strength = x87_store32(
-            e.call(
-                0x0064_66e0,
-                &args![f32::from_bits(base_strength), u32::from(from_hit)],
+        let mut strength = x87_store32(f64::from(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0064_66e0,
+            crate::forms::entry_conditions::combatformulas_query_float_function(
+                e,
+                crate::word_as(f32::from_bits(base_strength)),
+                crate::word_as(u32::from(from_hit))
             )
-            .f64(),
-        );
+        )));
         let radii = e.mem.u32(record + 0x30);
         if radii != 0 {
             let radius = typed_call!(FAMILY, 0x008a_e480, radius_1a8(e, Ptr::new(radii)));
@@ -826,10 +828,7 @@ pub fn melee_swing(e: &mut Engine, this: Ptr, power_attack: u8) -> bool {
             damage = x87_store32(f64::from(e.vcall(actor, 0x444, &[]).i32()));
         } else {
             e.mem.set_u32(damage_slot, 0);
-            e.call(
-                0x0064_6310,
-                &args![owner, 0u32, damage_slot, damage_scratch],
-            );
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0064_6310, crate::forms::entry_conditions::combat_formulas_calc_hand_to_hand_damage(e, crate::word_as(owner), crate::word_as(0u32), crate::word_as(damage_slot), crate::word_as(damage_scratch)));
             damage = e.mem.u32(damage_slot);
         }
         if e.vcall(actor, 0x360, &[]).bool()

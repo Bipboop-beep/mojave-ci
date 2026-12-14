@@ -21,9 +21,8 @@ use engine_core::{args, typed_call, Engine};
 
 /// `BSExtraData`'s base vtable (`01014210`).
 const EXTRA_DATA_BASE_VTABLE: u32 = 0x0101_4210;
-/// `ImpactSwap::Compare` (`0058f5c0`) and the impact swap's destructor body (`0058f010`).
+/// `ImpactSwap::Compare` (`0058f5c0`).
 const IMPACT_SWAP_COMPARE: u32 = 0x0058_f5c0;
-const IMPACT_SWAP_DESTRUCT: u32 = 0x0058_f010;
 /// The `BSExtraData` base vtable's RTTI type descriptor and the target types of the `Compare`s.
 const BS_EXTRA_DATA_TYPE: u32 = 0x0118_3b2c;
 const EXTRA_CELL_MUSIC_TYPE_TYPE: u32 = 0x0118_3b84;
@@ -370,7 +369,11 @@ pub fn fn_0040f210(e: &mut Engine, this: u32) {
 /// The impact swap's scalar deleting destructor: its destructor body `0058f010`, then
 /// `operator delete` on `this` for bit 0 of `flags`. Returns `this`.
 pub fn fn_0040f2a0(e: &mut Engine, this: u32, flags: u32) -> u32 {
-    e.call(IMPACT_SWAP_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0058_f010,
+        crate::forms::entry_conditions::impact_swap_destruct(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         typed_call!(
             crate::draw_f::FAMILY,

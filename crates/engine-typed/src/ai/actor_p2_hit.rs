@@ -84,12 +84,11 @@ const CREATURE_SOUND_SET: u32 = 0x005f_9b30;
 const AUDIO_GET_SOUND_HANDLE_BY_FILENAME: u32 = 0x00ad_7480;
 const SOUND_HANDLE_SET_POSITION: u32 = 0x00ad_8b60;
 const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
-/// Callees by address of the hit effects: the points and the player's statistic, the combatant
-/// count, the visibility test, the random numbers, the default sound set source, the decal's
-/// scale bounds, construction, flag and caster, the collector's construction, collection and
-/// destruction, the list's entry, the hit record's construction and the cell's hit, the collision
-/// record, the object of a collidable, the spurt.
-const DAMAGE_POINTS: u32 = 0x0064_7ae0;
+/// Callees by address of the hit effects: the player's statistic, the combatant count, the
+/// visibility test, the random numbers, the default sound set source, the decal's scale bounds,
+/// construction, flag and caster, the collector's construction, collection and destruction, the
+/// list's entry, the hit record's construction and the cell's hit, the collision record, the
+/// object of a collidable, the spurt.
 const PLAYER_STATISTIC_STEP: u32 = 0x004e_0330;
 const COMBATANT_COUNT: u32 = 0x0099_31c0;
 const HIT_EFFECT_VISIBLE: u32 = 0x004b_61d0;
@@ -582,7 +581,11 @@ fn run_hit_effects(e: &mut Engine, frame_pointer: u32, this: Ptr, damage: f32, h
     }
     if actor == e.mem.u32(PLAYER) {
         let points = x87_quiet(e.mem.f32(hit.wrapping_add(0x14)));
-        let points = e.call(DAMAGE_POINTS, &args![points]).i32();
+        let points = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0064_7ae0,
+            crate::forms::entry_conditions::query_random_float(e, crate::word_as(points))
+        );
         if points > 0 {
             e.call(PLAYER_STATISTIC_STEP, &args![points, 0.0f32, 0u32]);
         }

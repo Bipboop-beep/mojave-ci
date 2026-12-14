@@ -7058,9 +7058,6 @@ const ACTOR_SLOT_DROP_OBJECT: u32 = 0x3cc;
 /// Process virtual slot `0x534`: the item the actor has equipped in the
 /// other hand (compared with the weapon entry's form).
 const PROCESS_SLOT_534: u32 = 0x534;
-/// `CombatFormulas::CalcWeaponReach` (Xbox PDB), cdecl: the weapon's reach
-/// as a `float`; the result is in ST0.
-const CALC_WEAPON_REACH: u32 = 0x0064_63e0;
 /// `TESObjectREFR::GetScale` (Xbox PDB): ST0.
 /// `009a60e0`: cdecl, takes the actor and a `float` distance.
 const ACTOR_REACH_WORKER: u32 = 0x009a_60e0;
@@ -7302,7 +7299,14 @@ pub fn fn_008990f0(e: &mut Engine, this: Ptr<Actor>) -> u32 {
             0x0064_47f0,
             crate::forms::fields::combatformulas_read_f32_at_fc(e, crate::word_as(weapon_form))
         );
-        e.call(CALC_WEAPON_REACH, &args![raw]).f32()
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0064_63e0,
+            crate::forms::entry_conditions::combat_formulas_calc_weapon_reach(
+                e,
+                crate::word_as(raw)
+            )
+        )
     } else {
         e.vcall(this.addr(), ACTOR_SLOT_REACH, &args![]).f32()
     };
@@ -9244,8 +9248,6 @@ const ARROW_WIDTH_SCALE: u32 = 0x0101_e2bc;
 const PROCESS_SLOT_460: u32 = 0x460;
 /// Process virtual slot `0x448`.
 const PROCESS_SLOT_448: u32 = 0x448;
-/// `005fbeb0`: thiscall on the base form, returns a word.
-const FORM_GETTER_5FBEB0: u32 = 0x005f_beb0;
 /// The integer setting passed to `008bc240` when slot `0x21c` is false.
 const WORD_SETTING_3B4: u32 = 0x011c_d3b4;
 /// Process virtual slot `0x274`.
@@ -9386,7 +9388,14 @@ pub fn fn_00899200(e: &mut Engine, this: Ptr<Actor>, flag_a: u8, flag_b: u8) {
     e.vcall(acquire, PROCESS_SLOT_448, &args![1u32]);
     if e.vcall(this.addr(), ACTOR_SLOT_21C, &args![]).bool() {
         let form = base_form(e, this.cast());
-        let word = e.call(FORM_GETTER_5FBEB0, &args![form]).u32();
+        let word = engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_beb0,
+            crate::forms::entry_conditions::tescreature_query_setting_value_address(
+                e,
+                crate::word_as(form)
+            )
+        );
         typed_call!(
             FAMILY,
             0x008b_c240,
@@ -10522,8 +10531,6 @@ const TRACKED_DAMAGE_TEST: u32 = 0x0067_0700;
 /// `ExperiencePoints::GetExperiencePoints` (Xbox PDB), cdecl: a flag and a
 /// 16-bit number; returns an integer.
 const GET_EXPERIENCE_POINTS: u32 = 0x0067_05b0;
-/// `00648c80`: cdecl, a `float` and an integer; returns a `float`.
-const SCALE_EXPERIENCE: u32 = 0x0064_8c80;
 /// `00406ce0`: cdecl, a `float`; returns a `float`.
 /// Player virtual slot `0x488` (takes the amount).
 const PLAYER_SLOT_488: u32 = 0x488;
@@ -11128,7 +11135,15 @@ fn award_experience(e: &mut Engine, this: Ptr<Actor>, attacker: Ptr<Actor>, play
         0x005b_e4d0,
         crate::scripts::fields::tesscriptfunctions_read_u32_at_7b8(e, crate::word_as(player))
     );
-    let scaled = e.call(SCALE_EXPERIENCE, &args![points, multiplier]).f32();
+    let scaled = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_8c80,
+        crate::forms::entry_conditions::gameplayformulas_query_argument_2(
+            e,
+            crate::word_as(points),
+            crate::word_as(multiplier)
+        )
+    );
     let rounded = f64::from(engine_core::typed_call!(
         crate::crt::FAMILY,
         0x0040_6ce0,
@@ -16790,9 +16805,6 @@ const REFERENCE_SLOT_168: u32 = 0x168;
 const FORM_ID_1768D7: u32 = 0x0017_68d7;
 /// Setting byte that suppresses the critical effect cast (`0x011df7f8`).
 const SETTING_SKIP_CRITICAL_EFFECT: u32 = 0x011d_f7f8;
-/// `CombatFormulas::GetKnockbackSpeed` (Xbox PDB), cdecl: the value owner and
-/// a number; the speed is in ST0.
-const GET_KNOCKBACK_SPEED: u32 = 0x0064_6580;
 /// `009ac9c0`: cdecl, creates a reference (sixteen words).
 const CREATE_REFERENCE_AT: u32 = 0x009a_c9c0;
 /// Setting (`0x011d0334`) multiplying the targeted limb damage when the kind
@@ -17970,7 +17982,15 @@ fn hit_me_knockback(e: &mut Engine, s: &mut HitMe) {
         return;
     }
     let owner = this.addr() + 0xa4;
-    let speed = e.call(GET_KNOCKBACK_SPEED, &args![owner, 5u32]).f32();
+    let speed = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_6580,
+        crate::forms::entry_conditions::combat_formulas_get_knockback_speed(
+            e,
+            crate::word_as(owner),
+            crate::word_as(5u32)
+        )
+    );
     let acquire = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, this));
     if acquire == 0 || typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, acquire)) != 0 {
         return;
@@ -18776,7 +18796,15 @@ fn hit_me_unblocked_reaction(e: &mut Engine, s: &mut HitMe) {
             )
             .into_ret()
             .u32();
-            let mut speed = e.call(GET_KNOCKBACK_SPEED, &args![owner, amount]).f32();
+            let mut speed = engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0064_6580,
+                crate::forms::entry_conditions::combat_formulas_get_knockback_speed(
+                    e,
+                    crate::word_as(owner),
+                    crate::word_as(amount)
+                )
+            );
             let aggressor_position = knockback_start(e, s.source(e), aggressor);
             let this_position = e.vcall(this.addr(), ACTOR_SLOT_POSITION, &args![]).u32();
             let difference = s.local(-0x410);

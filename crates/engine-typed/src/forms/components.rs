@@ -692,7 +692,7 @@ pub(super) fn component_cast_entry(e: &mut Engine, other: Ptr, target: u32) -> u
     )
 }
 
-fn component_store_constant(e: &mut Engine, at: u32, constant: u32) {
+pub(super) fn component_store_constant(e: &mut Engine, at: u32, constant: u32) {
     let value = e.mem.f32(constant);
     e.mem.set_f32(at, engine_core::x87::x87_quiet(value));
 }
@@ -788,7 +788,7 @@ pub(super) fn component_setting_pointer(e: &mut Engine, setting: u32) -> u32 {
     )
 }
 
-fn component_setting(e: &mut Engine, setting: u32) -> f32 {
+pub(super) fn component_setting(e: &mut Engine, setting: u32) -> f32 {
     let pointer = component_setting_pointer(e, setting);
     e.mem.f32(pointer)
 }

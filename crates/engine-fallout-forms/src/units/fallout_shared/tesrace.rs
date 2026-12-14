@@ -1785,9 +1785,9 @@ pub fn fn_00612c90(e: &mut Engine, this: Ptr, other: u32) {
             .u8();
         e.mem.set_u8(base + 0x9c + sex as u32, byte);
     }
-    let value = fn_00613120(e, Ptr::new(source));
+    let value = e.inline_helper().call(0x0061_3120, &args![source]).f32();
     e.mem.set_u32(base + 0xa0, x87_store32(f64::from(value)));
-    let value = fn_00613160(e, Ptr::new(source));
+    let value = e.inline_helper().call(0x0061_3160, &args![source]).f32();
     e.mem.set_u32(base + 0xa4, x87_store32(f64::from(value)));
     let attributes = e.call(ATTRIBUTES, &args![source]).u32();
     e.vcall(base + 0x74, 8, &args![attributes]);
@@ -1989,12 +1989,12 @@ pub fn fn_006131c0(e: &mut Engine, this: Ptr, other: u32) -> bool {
             return true;
         }
     }
-    let mine = f64::from(fn_00613120(e, this));
-    if mine != f64::from(fn_00613120(e, Ptr::new(source))) {
+    let mine = f64::from(e.inline_helper().call(0x0061_3120, &args![this]).f32());
+    if mine != f64::from(e.inline_helper().call(0x0061_3120, &args![source]).f32()) {
         return true;
     }
-    let mine = f64::from(fn_00613160(e, this));
-    if mine != f64::from(fn_00613160(e, Ptr::new(source))) {
+    let mine = f64::from(e.inline_helper().call(0x0061_3160, &args![this]).f32());
+    if mine != f64::from(e.inline_helper().call(0x0061_3160, &args![source]).f32()) {
         return true;
     }
     let attributes = e.call(ATTRIBUTES, &args![source]).u32();

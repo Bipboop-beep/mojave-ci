@@ -366,7 +366,15 @@ fn load_chunk(e: &mut Engine, this: u32, file: u32, chunk: u32) {
         CHUNK_PLDT => read_chunk(e, file, LOCATION_SIZE, location_swap, |e, buffer| {
             e.with_stack(LOCATION_SIZE, |e, location| {
                 let location = location.addr();
-                e.call(LOCATION_FROM_DATA, &args![location, buffer]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0067_f060,
+                    crate::forms::entry_conditions::packagelocation_initialize_offset(
+                        e,
+                        crate::word_as(location),
+                        crate::word_as(buffer)
+                    )
+                );
                 typed_call!(
                     FAMILY,
                     0x0067_1d30,
@@ -459,7 +467,15 @@ fn load_chunk(e: &mut Engine, this: u32, file: u32, chunk: u32) {
                 _ => {
                     e.with_stack(LOCATION_SIZE, |e, location| {
                         let location = location.addr();
-                        e.call(LOCATION_FROM_DATA, &args![location, buffer]);
+                        engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            0x0067_f060,
+                            crate::forms::entry_conditions::packagelocation_initialize_offset(
+                                e,
+                                crate::word_as(location),
+                                crate::word_as(buffer)
+                            )
+                        );
                         typed_call!(
                             FAMILY,
                             0x0067_1e10,

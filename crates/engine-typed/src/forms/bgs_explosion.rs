@@ -86,8 +86,7 @@ const FILE_GET_CHUNK_BYTES: u32 = 0x0047_2890;
 const QUEUE_MODEL: u32 = 0x0044_3d30;
 /// `ModelLoader::LoadFile`.
 const MODEL_LOADER_LOAD_FILE: u32 = 0x0044_7080;
-/// The impact data set's material index and its entry.
-const IMPACT_INDEX_FOR_MATERIAL: u32 = 0x0058_e8f0;
+/// The impact data set's entry.
 const IMPACT_DATA_SET_GET: u32 = 0x0058_e9d0;
 /// `TESBoundObject::Clone3D`.
 const BOUND_OBJECT_CLONE3D: u32 = 0x0050_ee50;
@@ -204,7 +203,11 @@ pub fn get_sound_level_value(e: &mut Engine, this: Ptr) -> u32 {
 // Typed from 004fb7a0
 /// On an impact data set (`this`): the entry for `material`.
 pub fn impact_entry(e: &mut Engine, this: Ptr, material: u32) -> u32 {
-    let index = e.call(IMPACT_INDEX_FOR_MATERIAL, &args![material]).u32();
+    let index = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0058_e8f0,
+        crate::forms::entry_conditions::bgsimpactdataset_get_case(e, crate::word_as(material))
+    );
     e.call(IMPACT_DATA_SET_GET, &args![this, index]).u32()
 }
 

@@ -1103,7 +1103,8 @@ pub fn fn_00604210(e: &mut Engine, race: Ptr, sex: i32) -> f32 {
 // Translated from 00604250 (decompiled, FalloutNV.exe 1.4.0.525)
 /// `TESNPC::GetWeight` (Xbox PDB): for the player's base form (form id 7)
 /// the stored weight, or the race's weight for the NPC's sex (`006042d0`)
-/// when the stored weight is 0.0 and the NPC has a race; for every other NPC
+/// when the stored weight is 0.0 and the NPC has a race (the exe asks for the
+/// race again after the sex, at `00604294`); for every other NPC
 /// the exe returns the float at `+0x1f4` (`00944300`, the height field).
 pub fn tesnpc_get_weight(e: &mut Engine, this: Ptr<TESNPC>) -> f32 {
     if typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this)) != PLAYER_BASE_FORM_ID {
@@ -1111,12 +1112,10 @@ pub fn tesnpc_get_weight(e: &mut Engine, this: Ptr<TESNPC>) -> f32 {
     }
     let zero: f64 = e.global(ZERO_DOUBLE);
     let weight = e.get(this, TESNPC::fWeight);
-    if weight as f64 == zero {
+    if weight as f64 == zero && e.call(NPC_GET_RACE, &args![this]).u32() != 0 {
+        let sex = e.call(GET_SEX, &args![this]).i32();
         let race = e.call(NPC_GET_RACE, &args![this]).u32();
-        if race != 0 {
-            let sex = e.call(GET_SEX, &args![this]).i32();
-            return fn_006042d0(e, Ptr::new(race), sex);
-        }
+        return fn_006042d0(e, Ptr::new(race), sex);
     }
     weight
 }
@@ -1582,7 +1581,7 @@ pub fn fn_00604ba0(e: &mut Engine, this: Ptr, template: Ptr) {
         return;
     }
     e.with_stack(TESNPC::SIZE, |e, default_npc| {
-        tesnpc_tesnpc(e, default_npc.cast());
+        e.inline_helper().call(0x0060_1170, &args![default_npc]);
         let mut source: u32 = 0;
         if !e.call(0x0047_cdd0, &args![this]).bool() {
             source = e.call(GET_TEMPLATE_FORM, &args![this]).u32();
@@ -1676,7 +1675,7 @@ pub fn fn_00604ba0(e: &mut Engine, this: Ptr, template: Ptr) {
             e.call(SET_WORD_AT_4, &args![component + 0xdc, race]);
             let height = e.call(0x0094_4300, &args![source]).f32();
             e.call(0x0094_42e0, &args![npc, height]);
-            let weight = tesnpc_get_weight(e, Ptr::new(source));
+            let weight = e.inline_helper().call(0x0060_4250, &args![source]).f32();
             e.call(0x0060_53f0, &engine_core::args![npc, weight]);
             let class = e.call(NPC_GET_CLASS, &args![source]).u32();
             e.call(NPC_SET_CLASS, &args![npc, class]);
@@ -2027,7 +2026,8 @@ pub fn fn_006056f0(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr) {
             if e.call(0x0060_5d50, &[]).u8() != 0 {
                 e.with_stack(4, |e, texture| {
                     e.call(NI_POINTER_CONSTRUCT, &args![texture, 0u32]);
-                    fn_006044e0(e, this, slot as i32, texture);
+                    e.inline_helper()
+                        .call(0x0060_44e0, &args![this, slot, texture]);
                     e.call(ARRAY_APPEND_NI_POINTER, &args![block + 0xc4, texture]);
                     e.call(NI_POINTER_DESTROY, &args![texture]);
                 });
@@ -7098,6 +7098,30 @@ mod tests {
         let block = e.mem.alloc(s.len() as u32 + 1);
         e.mem.set_cstr(block, s.as_bytes());
         block
+    }
+
+    #[test]
+    fn get_weight_asks_for_the_race_again_after_the_sex() {
+        const RACE_FEMALE_WEIGHT: u32 = 0x6c;
+        let mut e = engine();
+        let npc = new_npc(&mut e);
+        let race = e.mem.alloc(RACE_FEMALE_WEIGHT + 4);
+        e.mem.set_f32(race + RACE_FEMALE_WEIGHT, 1.25);
+        e.mem.set_u32(npc.addr() + 0xc, PLAYER_BASE_FORM_ID);
+        e.mem.set_u32(npc.addr() + 0x110, race);
+        e.mem.set_u32(npc.addr() + 0x34, 1);
+        started(&mut e);
+        let weight = e.call(0x0060_4250, &args![npc]).f32();
+        assert_eq!(weight, 1.25);
+        let asked: Vec<u32> = e
+            .call_log
+            .as_ref()
+            .unwrap()
+            .iter()
+            .map(|(addr, _)| *addr)
+            .filter(|addr| [NPC_GET_RACE, GET_SEX].contains(addr))
+            .collect();
+        assert_eq!(asked, vec![NPC_GET_RACE, GET_SEX, NPC_GET_RACE]);
     }
 
     #[test]

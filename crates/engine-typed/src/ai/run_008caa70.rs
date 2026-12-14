@@ -2256,7 +2256,6 @@ const PICK_CONSTRUCT: u32 = 0x0062_40d0;
 const PICK_BLOCKED: u32 = 0x00c7_ff40;
 
 const MATERIAL_KIND_OF: u32 = 0x0062_05a0;
-const IMPULSE: u32 = 0x0064_66e0;
 const RELEASE_FORCE: u32 = 0x00cb_9650;
 const PUSH_BODY: u32 = 0x0062_b660;
 
@@ -2871,7 +2870,15 @@ fn push_target(e: &mut Engine, this: Ptr, node: u32, target_node: u32, local: &d
         crate::game_update::readers::setting_float(e, crate::word_as(SETTING_IMPULSE))
     );
     let value = x87_quiet_bits(e.mem.u32(setting));
-    let impulse = e.call(IMPULSE, &args![value, 1u32]).f64();
+    let impulse = f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_66e0,
+        crate::forms::entry_conditions::combatformulas_query_float_function(
+            e,
+            crate::word_as(value),
+            crate::word_as(1u32)
+        )
+    ));
     let impulse = x87_store32(impulse);
     e.call(RELEASE_FORCE, &args![target_node]);
     e.call(SET_MOTION, &args![target_node, 1u32, 1u32, 0u32, 1u32]);

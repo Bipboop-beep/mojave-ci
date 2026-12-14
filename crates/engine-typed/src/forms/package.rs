@@ -168,7 +168,6 @@ const TEXT_NO_COMBAT_STYLE: u32 = 0x0106_8688;
 const TEXT_WARNINGS_GENERATED: u32 = 0x0106_8620;
 const SLOT_FORM_NAME: u32 = 0x130;
 const EVENT_ACTION_INIT_ITEM: u32 = 0x0067_e190;
-const LOCATION_SET_TYPE: u32 = 0x0067_f140;
 /// The location type `InitItem` gives the types that decide their location as they run.
 const LOCATION_TYPE_SIX: u32 = 6;
 /// The form's flags (+8) and their bit 8 (initialised); the flags' never-to-run and script bits;
@@ -1349,24 +1348,56 @@ pub fn init_item(e: &mut Engine, this: u32) {
         9 => {
             if typed_call!(FAMILY, 0x0067_4d20, specific_flag_2(e, this)) {
                 let location = primary_location(e, this);
-                e.call(LOCATION_SET_TYPE, &args![location, LOCATION_TYPE_SIX]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0067_f140,
+                    crate::forms::entry_conditions::package_location_set_loc_type(
+                        e,
+                        crate::word_as(location),
+                        crate::word_as(LOCATION_TYPE_SIX)
+                    )
+                );
             }
         }
         0xc => {
             if typed_call!(FAMILY, 0x0067_3890, specific_flag_40(e, this)) {
                 let location = primary_location(e, this);
-                e.call(LOCATION_SET_TYPE, &args![location, LOCATION_TYPE_SIX]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0067_f140,
+                    crate::forms::entry_conditions::package_location_set_loc_type(
+                        e,
+                        crate::word_as(location),
+                        crate::word_as(LOCATION_TYPE_SIX)
+                    )
+                );
             }
         }
         0xd => {
             let data = e.mem.u32(at(this, DATA));
             if e.mem.u8(at(data, 5)) != 0 {
                 let location = primary_location(e, this);
-                e.call(LOCATION_SET_TYPE, &args![location, LOCATION_TYPE_SIX]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0067_f140,
+                    crate::forms::entry_conditions::package_location_set_loc_type(
+                        e,
+                        crate::word_as(location),
+                        crate::word_as(LOCATION_TYPE_SIX)
+                    )
+                );
             }
             if primary_location(e, this) == 0 {
                 let made = new_location(e);
-                e.call(LOCATION_SET_TYPE, &args![made, LOCATION_TYPE_SIX]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0067_f140,
+                    crate::forms::entry_conditions::package_location_set_loc_type(
+                        e,
+                        crate::word_as(made),
+                        crate::word_as(LOCATION_TYPE_SIX)
+                    )
+                );
                 typed_call!(FAMILY, 0x0067_1d30, set_location(e, this, made));
                 if made != 0 {
                     typed_call!(

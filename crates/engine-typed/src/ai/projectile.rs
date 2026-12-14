@@ -8866,7 +8866,11 @@ pub fn fn_009c20e0(
             let actor = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, cause));
             if typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor)) != 0 {
                 let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
-                let value = e.call(0x0058_e790, &args![data]).u32();
+                let value = engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0058_e790,
+                    crate::forms::entry_conditions::query_value_address(e, crate::word_as(data))
+                );
                 let [x, y, z] = point_words(e, location.addr());
                 e.vcall(process, 0xFC, &args![actor, x, y, z, value, 0u32, 0u32]);
             }

@@ -396,7 +396,6 @@ fn destroy_from_0051a810() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0059_af90, destroy::tescaravan_scalar_deleting_destructor(Ptr, u32) -> Ptr))
-        .family(&FORMS)
         .with_destroy(0x0059_afc0)
         .run()
         .assert_same();

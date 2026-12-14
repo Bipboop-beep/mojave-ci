@@ -416,7 +416,14 @@ pub fn check_breath_timer(e: &mut Engine, this: Ptr) -> bool {
         actor_p6b::endurance(e, Ptr::new(actor))
     ));
     let level = ftol(e, level);
-    let limit = x87_store32(e.call(0x0064_8a10, &args![level]).f64());
+    let limit = x87_store32(f64::from(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_8a10,
+        crate::forms::entry_conditions::game_play_formulas_swim_breath_time(
+            e,
+            crate::word_as(level)
+        )
+    )));
     if process_word(e, actor) != 0 {
         let process = process_word(e, actor);
         let timer = e.vcall(process, 0x300, &[]).f64();

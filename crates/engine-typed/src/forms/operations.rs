@@ -3695,7 +3695,11 @@ pub fn bgs_texture_set_destruct(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base, RECORD);
     e.mem.set_u32(base + FIELD_30, RECORD_2);
-    e.call(0x0059_24d0, &args![this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0059_24d0,
+        crate::forms::entry_conditions::clear_data_clear(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00ec_5fce,
@@ -4220,7 +4224,15 @@ pub fn bgs_entry_point_perk_entry_clear_data(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     let conditions = e.mem.u32(base + FIELD_10);
     if conditions != 0 {
-        e.call(0x005e_a2c0, &args![Ptr::<()>::new(conditions), ARGUMENT_2]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005e_a2c0,
+            crate::forms::entry_conditions::bgsperk_destruct(
+                e,
+                crate::word_as(conditions),
+                crate::word_as(ARGUMENT_2)
+            )
+        );
     }
     let data = e.mem.u32(base + FIELD_C);
     if data != 0 {
@@ -4380,7 +4392,14 @@ pub fn construct_6(e: &mut Engine, this: Ptr) -> Ptr {
     const FIELD_4: u32 = 4;
     const FIELD_40: u32 = 0x40;
     e.mem.set_u8(this.addr(), 0);
-    e.call(0x005e_d790, &args![Ptr::<()>::new(this.addr() + FIELD_4)]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x005e_d790,
+        crate::forms::entry_conditions::initialize_offset_2(
+            e,
+            crate::word_as(this.addr() + FIELD_4)
+        )
+    );
     e.call(0x005e_ee30, &args![this.addr() + FIELD_40]);
     this
 }
@@ -4969,9 +4988,17 @@ pub fn tesnpc_query_offset_2(
 // Typed from 00616a60
 pub fn query_in_order_7(e: &mut Engine, this: Ptr, which: i32) -> f32 {
     if which == 1 {
-        e.call(0x0061_6a20, &args![this]).f32()
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_6a20,
+            crate::forms::entry_conditions::tes_reputation_get_offset(e, crate::word_as(this))
+        )
     } else {
-        e.call(0x0061_6a40, &args![this]).f32()
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0061_6a40,
+            crate::forms::entry_conditions::tes_reputation_get_offset_2(e, crate::word_as(this))
+        )
     }
 }
 

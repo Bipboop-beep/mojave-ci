@@ -34,10 +34,9 @@ const CHECK_ADJUST_NO_NEGATIVE_MAGNITUDE: u32 = 0x0082_ce70;
 /// The `double` 0.0 (`01012060`) the magnitude (+0x20) is compared with.
 const DOUBLE_ZERO: u32 = 0x0101_2060;
 const TARGET_OF: u32 = 0x0059_bb30;
-/// `TESObjectREFR::GetDistanceFromReference` (`005723b0`, `RET 0xC`), the setting value
-/// address `00403e20` and `CombatFormulas::CalcWeaponReach` (`006463e0`, `cdecl`).
+/// `TESObjectREFR::GetDistanceFromReference` (`005723b0`, `RET 0xC`) and the setting value
+/// address `00403e20`.
 const DISTANCE_FROM_REFERENCE: u32 = 0x0057_23b0;
-const WEAPON_REACH: u32 = 0x0064_63e0;
 /// The settings `Update` and `Update3D` read (`011d1aa8` the reach, `011d1c10` the bolt
 /// length) and `Start3D` gives the bolt.
 const SETTING_REACH: u32 = 0x011d_1aa8;
@@ -414,7 +413,14 @@ pub fn absorb_effect_update(e: &mut Engine, this: Ptr, elapsed: f32) {
             crate::game_update::readers::setting_float(e, crate::word_as(SETTING_REACH))
         );
         let reach_setting = x87_quiet_bits(e.mem.u32(reach_at));
-        let reach = e.call(WEAPON_REACH, &args![reach_setting]).f64();
+        let reach = f64::from(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0064_63e0,
+            crate::forms::entry_conditions::combat_formulas_calc_weapon_reach(
+                e,
+                crate::word_as(reach_setting)
+            )
+        ));
         if x87_load32(distance) > reach {
             typed_call!(
                 crate::magic::FAMILY,

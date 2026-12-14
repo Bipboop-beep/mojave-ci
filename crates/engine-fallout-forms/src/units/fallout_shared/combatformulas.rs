@@ -904,7 +904,10 @@ pub fn combat_formulas_calc_weapon_damage(
         } else {
             weapon_type(e, weapon)
         };
-        let arms = fn_00646880(e, owner, kind);
+        let arms = e
+            .inline_helper()
+            .call(0x0064_6880, &args![owner, kind])
+            .f32();
         let mult = setting(e, SETTING_DAMAGE_ARM_CONDITION_MULT);
         let base = setting(e, SETTING_DAMAGE_ARM_CONDITION_BASE);
         arm_factor = (base as f64 + mult as f64 * arms as f64) as f32;
@@ -1245,7 +1248,10 @@ pub fn combat_formulas_get_weapon_shots_per_second(
     let is_melee_like = e.call(WEAPON_FLAG_TEST, &args![weapon]).bool();
     if is_melee_like || animations.is_null() {
         let rate = e.call(FUNCTION_00821640, &args![weapon]).f64();
-        let attack_speed = tes_object_weap_get_attack_speed(e, weapon, mod_flag_8 != 0);
+        let attack_speed = e
+            .inline_helper()
+            .call(0x0064_6020, &args![weapon, mod_flag_8 != 0])
+            .f32();
         shots_per_second = (attack_speed as f64 * rate) as f32;
     } else if !animations.is_null() {
         let mut group = e.call(WEAPON_GET_ATTACK_ANIM_GROUP_2, &args![weapon]).u32();
@@ -1292,7 +1298,10 @@ pub fn combat_formulas_get_weapon_shots_per_second(
     }
     let speed = e.call(FUNCTION_004E4620, &args![weapon]).f64();
     let scaled = speed * shots_per_second as f64;
-    let attack_speed = tes_object_weap_get_attack_speed(e, weapon, mod_flag_8 != 0);
+    let attack_speed = e
+        .inline_helper()
+        .call(0x0064_6020, &args![weapon, mod_flag_8 != 0])
+        .f32();
     (attack_speed as f64 * scaled) as f32
 }
 
@@ -2103,7 +2112,10 @@ pub fn combat_formulas_get_vats_chance_to_hit(
             let range_odds = (1.0 - beyond_clamped / range_gap as f64) as f32;
             // The exe tests the weapon again here (it is not null in this branch).
             let weapon_kind = weapon_type(e, weapon);
-            let arms = fn_00646880(e, shooter, weapon_kind);
+            let arms = e
+                .inline_helper()
+                .call(0x0064_6880, &args![shooter, weapon_kind])
+                .f32();
             let arm_condition = if parity_even(x87_compare(arms as f64, zero) & 0x41) {
                 1.0f32
             } else {

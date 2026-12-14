@@ -4457,9 +4457,8 @@ const AB_IN_PLACE: &[u32] = &[
 ];
 /// The floats the combat formulas answer (`ST0`), a double each.
 const FLOAT_ANSWERS: u32 = 0x0300_5000;
-const FLOAT_CALLEES: [u32; 3] = [
+const FLOAT_CALLEES: [u32; 2] = [
     0x0064_4ce0, // CalcWeaponDamage
-    0x0064_7cf0, // the clothing's rating
     0x0064_6360, // CalcArmorRating
 ];
 /// A text the full name holds (`Abc`).
@@ -4505,11 +4504,10 @@ fn ab_world(e: &mut Engine) {
     }
     e.register(FLOAT_CALLEES[0], float_answer::<0>);
     e.register(FLOAT_CALLEES[1], float_answer::<1>);
-    e.register(FLOAT_CALLEES[2], float_answer::<2>);
     // Adding a value just above 2^-21
     // to the armour's 11 rounds up at 24 bits, but down after a 53-bit sum.
     let rating = f64::from_bits(0x3ea0_0000_0002_0000);
-    for (i, v) in [7.25f64, 3.5, rating].into_iter().enumerate() {
+    for (i, v) in [7.25f64, rating].into_iter().enumerate() {
         e.mem.set_f64(FLOAT_ANSWERS + 8 * i as u32, v);
     }
     // LoadString: two characters and a zero into the buffer it is given.
@@ -12094,12 +12092,6 @@ fn pf_init_world(e: &mut Engine, step: u32) {
     e.register(0x0067_e190, pf_mark::<0x0005_0000>);
     e.register(PF_FN + 0x10, pf_mark::<0x0006_0000>);
     e.mem.set_u32(PF_DATA_VTABLE + 0x10, PF_FN + 0x10);
-    e.register(0x0067_f140, |e, a| {
-        if a[0] != 0 {
-            e.mem.set_u8(a[0], a[1] as u8);
-        }
-        ret(0)
-    });
 }
 
 /// An `InitItem` double: the word at +4 of the object it is called on marked with `M` and the
@@ -12158,6 +12150,18 @@ fn pf_init_item() {
                 let data = e.mem.alloc(0x24);
                 e.mem.set_u32(data, PF_DATA_VTABLE);
                 e.mem.set_u32(p + 0x28, data);
+            }
+            // Types 9 and 0xc, and 0xd when its data's byte at +5 is set, set their location's type,
+            // which reads the location (0067f14c). The data's InitItem double (`pf_mark`) runs first
+            // and flips that byte with bits 8 to 11 of the package.
+            let sets_location = match case.word(0) {
+                9 | 0xc => true,
+                0xd => e.mem.u8(e.mem.u32(p + 0x28) + 5) ^ ((p >> 8) & 0xf) as u8 != 0,
+                _ => false,
+            };
+            if sets_location && e.mem.u32(p + 0x2c) == 0 {
+                let location = pf_location(e, seed ^ 0x11);
+                e.mem.set_u32(p + 0x2c, location);
             }
             // The cast's answer: none (no form map), or a combat style: the form map finds a form
             // for the style's id alone, whose cast answers one.
@@ -15000,13 +15004,6 @@ fn pr_load_world(e: &mut Engine) {
         e.mem.set_u32(a[0], w.swap_bytes());
         ret(0)
     });
-    e.register(0x0067_f060, |e, a| {
-        for k in 0..3 {
-            let w = e.mem.u32(a[1] + 4 * k);
-            e.mem.set_u32(a[0] + 4 * k, w ^ 0x0f06);
-        }
-        ret(a[0])
-    });
     // The data built by address: the vtable, a zero target word, then the words at +8 on.
     fn data_from<const N: u32>(e: &mut Engine, a: &[u32]) -> Ret {
         e.mem.set_u32(a[0], PF_DATA_VTABLE);
@@ -16225,8 +16222,6 @@ fn av_info_save() {
         .assert_same();
 }
 
-/// The decal's byte swap (`00593370`): each word of the 0x24 bytes swapped.
-const SWAP_DECAL_DATA: u32 = 0x0059_3370;
 // TESCaravanCard and TESCaravanDeck (`caravan`, from `run_0059a370` and `run_0059bd50`).
 
 #[test]
@@ -16243,13 +16238,6 @@ fn decal_data_save() {
                 e.mem
                     .set_u8(this + i, (i as u8).wrapping_mul(3).wrapping_add(1));
             }
-            e.register(SWAP_DECAL_DATA, |e, a| {
-                for i in (0..0x24).step_by(4) {
-                    let word = e.mem.u32(a[0] + i);
-                    e.mem.set_u32(a[0] + i, word.swap_bytes());
-                }
-                Ret::default()
-            });
             vec![this, case.word(1)]
         })
         .run()
@@ -16669,19 +16657,54 @@ fn caravan_deck_compare() {
         .assert_same();
 }
 
+/// What the money's destructor (0059afc0) and its member and base destructors reach outside the
+/// forms family: the component base destructor, the message icon's clear, the string member's
+/// destructor, the swap list's clear and the model's forward.
+const CARAVAN_MONEY_LEAVES: [u32; 5] = [
+    0x0048_3710,
+    0x0047_a220,
+    0x0040_2c40,
+    0x0048_ade0,
+    0x0048_90e0,
+];
+
 #[test]
 fn caravan_thunk_to_base_deleting_destructor() {
     Diff::new(entry!(
         0x0059_bf40,
         caravan::card_base_deleting_destructor_thunk(Ptr, u32) -> u32
     ))
+    .goes_by_address(LOCKFREE_HELPERS)
     .forms()
-    .goes_by_address(&[OPERATOR_DELETE])
+    .goes_by_address(&[OPERATOR_DELETE, 0x0084_a7c0, 0x0040_77c0, 0x0040_37d0])
+    .goes_by_address(&CARAVAN_MONEY_LEAVES)
+    .goes_by_address(NATIVES_BY_ADDRESS)
     .inputs(&[Input::Of(&[0, 1, 4, 5, u32::MAX])])
     .setup(|e, c| {
-        e.register(0x0059_afc0, |_, a| ret(a[0] ^ 0xff));
+        const CARAVAN_SIZE: u32 = 0xcc;
+        const CARD_BASE: u32 = 0x3c;
+        // 0059b0e0 calls slot 4 of the money's two texture swaps (+0x8c, +0xac).
+        const SWAPS: [u32; 2] = [0x8c, 0xac];
+        const SWAP_SLOT: u32 = 4;
+        const SWAP_SLOT_FN: u32 = 0x00ff_e004;
+        world(e);
+        let caravan = e.mem.alloc(CARAVAN_SIZE);
+        e.mem.set_u32(caravan, VTABLE);
+        e.mem.set_u8(caravan + 4, 0x20);
+        e.mem.set_u32(caravan + 0xc, 0x0100_0abc);
+        registries(e, true, 2, true, false, caravan);
+        e.mem.set_u32(FORM_COUNT, 1);
+        let swap_vtable = e.mem.alloc(SWAP_SLOT + 4);
+        e.mem.set_u32(swap_vtable + SWAP_SLOT, SWAP_SLOT_FN);
+        for swap in SWAPS {
+            e.mem.set_u32(caravan + swap, swap_vtable);
+        }
+        e.register(SWAP_SLOT_FN, |_, _| ret(0));
         e.register(OPERATOR_DELETE, |_, _| ret(0));
-        vec![0x1000, c.word(0)]
+        for callee in CARAVAN_MONEY_LEAVES {
+            e.register_double(callee, |_, _| Ret::default());
+        }
+        vec![caravan + CARD_BASE, c.word(0)]
     })
     .run()
     .assert_same();
@@ -18947,3 +18970,5 @@ mod record_streams;
 mod record_values;
 #[path = "typed_forms/actor_forms.rs"]
 mod actor_forms;
+#[path = "typed_forms/entry_conditions.rs"]
+mod entry_conditions;

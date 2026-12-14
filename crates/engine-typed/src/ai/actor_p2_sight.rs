@@ -76,12 +76,11 @@ const RAY_LAYER: u32 = 0x25;
 /// The actor's process (+0x68) and actor value owner (+0xa4).
 const VALUE_OWNER: u32 = 0xa4;
 
-/// The callees by address: the actor value's flag test, the weapon reach formula, the reference's
-/// distance and scale, the pick data's construction and setters, the ray query's construction and
-/// destruction, the filter word's parts, the vector copy and the box's start, the vector from a
-/// float, the cell world's lock, its counted object's word, the pick's entries' release,
-/// `TES::Pick`, the pick's blocked byte and hit point, and the angle helpers.
-const CALC_WEAPON_REACH: u32 = 0x0064_63e0;
+/// The callees by address: the actor value's flag test, the reference's distance and scale, the
+/// pick data's construction and setters, the ray query's construction and destruction, the filter
+/// word's parts, the vector copy and the box's start, the vector from a float, the cell world's
+/// lock, its counted object's word, the pick's entries' release, `TES::Pick`, the pick's blocked
+/// byte and hit point, and the angle helpers.
 const DISTANCE_FROM_REFERENCE: u32 = 0x0057_23b0;
 const PICK_CONSTRUCT: u32 = 0x004a_3c20;
 const PICK_SET_START: u32 = 0x004a_3da0;
@@ -167,7 +166,11 @@ pub fn weapon_reach(e: &mut Engine, _this: Ptr) -> f32 {
         game_update::readers::setting_float(e, WEAPON_REACH_SETTING)
     );
     let reach = pushed(e.mem.u32(value));
-    e.call(CALC_WEAPON_REACH, &args![reach]).f32()
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_63e0,
+        crate::forms::entry_conditions::combat_formulas_calc_weapon_reach(e, crate::word_as(reach))
+    )
 }
 
 /// The view cone in radians as the exe stores it: the setting's degrees (`00403e20`) times

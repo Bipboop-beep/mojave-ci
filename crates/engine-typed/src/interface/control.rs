@@ -1993,7 +1993,14 @@ pub fn hudmainmenu_invoke_global(e: &mut Engine, this: Ptr) {
         crate::crt::math::ftol2_sse(e, endurance)
     ))
     .u32();
-    let breath_time = e.call(0x0064_8a10, &engine_core::args![endurance]).f32();
+    let breath_time = engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0064_8a10,
+        crate::forms::entry_conditions::game_play_formulas_swim_breath_time(
+            e,
+            crate::word_as(endurance)
+        )
+    );
     let player = e.mem.u32(GLOBAL);
     let saved = engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
