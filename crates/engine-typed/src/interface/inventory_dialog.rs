@@ -8390,7 +8390,6 @@ pub fn inventory_menu_update_inventory_menu(e: &mut Engine) {
     let updates = inventory_me(e) + ITEM_UPDATE_LIST;
     if !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, updates)) && changes != 0 {
         {
-            let parameters = args![];
             engine_core::typed_call!(crate::interface::FAMILY, 0x0077_ffd0, crate::interface::menu_navigation::inventory_menu_save_page_state(e); registers );
         };
         e.vcall(inventory_me(e) + INVENTORY_LIST, 0, &args![0u32]);
@@ -8516,7 +8515,6 @@ pub fn inventory_menu_update_inventory_menu(e: &mut Engine) {
         engine_core::typed_call!(crate::interface::FAMILY, 0x0078_1b10, crate::interface::framed::inventory_menu_clear_current_item(e, crate::word_as(words[0])); registers words[0])
     };
     {
-        let parameters = args![];
         engine_core::typed_call!(crate::interface::FAMILY, 0x0078_00c0, crate::interface::menu_navigation::inventory_menu_load_page_state(e); registers );
     };
 }
