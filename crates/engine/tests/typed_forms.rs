@@ -4487,8 +4487,7 @@ const AB_IN_PLACE: &[u32] = &[
 ];
 /// The floats the combat formulas answer (`ST0`), a double each.
 const FLOAT_ANSWERS: u32 = 0x0300_5000;
-const FLOAT_CALLEES: [u32; 3] = [
-    0x0064_4ce0, // CalcWeaponDamage
+const FLOAT_CALLEES: [u32; 2] = [
     0x0064_7cf0, // the clothing's rating
     0x0064_6360, // CalcArmorRating
 ];
@@ -4533,14 +4532,13 @@ fn ab_world(e: &mut Engine) {
     ] {
         register_answer(e, address);
     }
-    e.register(FLOAT_CALLEES[0], float_answer::<0>);
-    e.register(FLOAT_CALLEES[1], float_answer::<1>);
-    e.register(FLOAT_CALLEES[2], float_answer::<2>);
+    e.register(FLOAT_CALLEES[0], float_answer::<1>);
+    e.register(FLOAT_CALLEES[1], float_answer::<2>);
     // Adding a value just above 2^-21
     // to the armour's 11 rounds up at 24 bits, but down after a 53-bit sum.
     let rating = f64::from_bits(0x3ea0_0000_0002_0000);
-    for (i, v) in [7.25f64, 3.5, rating].into_iter().enumerate() {
-        e.mem.set_f64(FLOAT_ANSWERS + 8 * i as u32, v);
+    for (i, v) in [(1u32, 3.5), (2, rating)] {
+        e.mem.set_f64(FLOAT_ANSWERS + 8 * i, v);
     }
     // LoadString: two characters and a zero into the buffer it is given.
     e.register(0x0086_49a0, |e, a| {
@@ -5160,6 +5158,9 @@ fn ab_get_desirability() {
     Diff::new(entry!(0x005f_0d60, actor_base::get_desirability(u32, u32) -> f32))
         .goes_by_address(LOCKFREE_HELPERS)
         .ab()
+        .goes_by_address(impact_records::RECORDS_CALLS)
+        .goes_by_address(&[0x0040_6d70])
+        .translation_calls_plainly(&[0x0064_6880])
         .inputs(&[
             Input::Of(&[0x29, 0x28, 0x1a, 0x18, 0x1e, 0x2a, 0xff]),
             Input::Flag,
@@ -5168,11 +5169,29 @@ fn ab_get_desirability() {
         ])
         .setup(|e, case| {
             ab_world(e);
+            impact_records::formula_engine(e);
             let a = actor_base_form(e, 0x2a, 0, 0x0100_0001, 0, false);
             const ARMOR_EXTRA: u32 = 0x17c;
             const ARMOR_RATING: u32 = 0x178;
             const HUNDRED: u32 = 0x0101_7a40;
-            let item = e.mem.alloc(ARMOR_EXTRA + 4);
+            const WEAPON_SIZE: u32 = 0x388;
+            const ACTOR_VALUE_OWNER: u32 = 0x100;
+            const TYPE_ACTOR_VALUE_OWNER: u32 = 0x0119_9c1c;
+            Rtti::name_types(e, &[TYPE_ACTOR_VALUE_OWNER]);
+            let owner = a + ACTOR_VALUE_OWNER;
+            e.mem.set_u32(owner, VTABLE);
+            give_casts(e, owner, &[TYPE_ACTOR_VALUE_OWNER], &[]);
+            let owner_table = e.mem.u32(owner);
+            e.mem.set_u32(owner_table + 0xc, VT_FN + 0xc);
+            e.register_double(VT_FN + 0xc, |_, _| 80.0f32.into_ret());
+            e.set_global(0x011c_e2c0, 2.0f32);
+            e.set_global(0x011c_fcb0, 0.25f32);
+            e.set_global(0x011c_faec, 0.75f32);
+            e.register_double(0x0040_6d70, |_, _| ret(0));
+            e.register_double(0x0052_5a90, |_, _| ret(0));
+            e.register_double(0x0064_6d00, |_, _| 1.0f32.into_ret());
+            let item = e.mem.alloc(WEAPON_SIZE);
+            e.mem.set_u32(item + 0x9c, VTABLE);
             e.mem.set_f32(item + ARMOR_EXTRA, 11.0);
             e.mem.set_u16(item + ARMOR_RATING, 30_075);
             e.mem.set_f64(HUNDRED, 100.0);
@@ -6895,7 +6914,7 @@ const OB_SCALE_AT: u32 = 0x40;
 
 /// The callees answered by a word of their own. `00693ef0`, which sets the reference's flag 0x10,
 /// is a pathing native and runs as it is.
-const OB_ANSWERED: [u32; 39] = [
+const OB_ANSWERED: [u32; 38] = [
     0x0064_df10, // the string's deallocate
     0x0051_0130, // the parent list's removal
     0x0048_95b0, // the form's model path
@@ -6908,7 +6927,6 @@ const OB_ANSWERED: [u32; 39] = [
     0x0060_3bb0, // the type 0x2a form's call
     0x0044_4ed0, // the reference's 3D test
     0x0050_d4a0, // the form's test
-    0x004b_5bf0, // the deep copy test
     0x0045_bc00, // the node's child count test (multibound's: by address here)
     0x0043_b4a0, // the node's child (dispatch's: by address here)
     0x0043_b230, // an object's controllers (dispatch's: by address here)
@@ -7091,7 +7109,6 @@ fn ob_world(e: &mut Engine) {
         0x00a5_9c60,
         0x0044_4ed0,
         0x0050_d4a0,
-        0x004b_5bf0,
         0x0045_bc00,
         0x0043_b4a0,
         0x0043_b230,
@@ -7989,6 +8006,7 @@ fn ob_clone_3d() {
     Diff::new(entry!(0x0050_ee50, object::bound_object_clone_3d(u32, u32, u8) -> u32))
         .goes_by_address(LOCKFREE_HELPERS)
         .ob()
+        .goes_by_address(&[0x00a5_c570, 0x0043_b480])
         .goes_by_address(&[0x0045_7ba0, 0x0057_15d0])
         .goes_by_address(&[0x0044_31f0, 0x0044_8a80, 0x009c_dae0])
         .goes_by_address(&[0x0044_4ed0, 0x0044_aed0])
@@ -8097,6 +8115,27 @@ fn ob_clone_3d() {
                     let model = ob_object(e, VTABLE);
                     e.mem.set_u32(model + SWAPS, present * model);
                     give_casts(e, this, &[TYPE_TES_FORM], &[(TYPE_TEXTURE_SWAP, model)]);
+                } else if callee == 0x004b_5bf0 {
+                    if source != 0 {
+                        const CONTROLLERS: u32 = 0xc;
+                        const GET_RTTI: u32 = 8;
+                        const MORPHER_RTTI: u32 = 0x011f_3728;
+                        let table = e.mem.alloc(0x400);
+                        for slot in (0..0x400).step_by(4) {
+                            e.mem.set_u32(table + slot, e.mem.u32(VTABLE + slot));
+                        }
+                        e.mem.set_u32(table + 0xc, 0x0bad_001c);
+                        e.register_double(0x0bad_001c, |_, _| ret(0));
+                        e.mem.set_u32(source, table);
+                        if present != 0 {
+                            let controller = e.mem.alloc(0x34);
+                            let table = e.mem.alloc(0xc);
+                            e.mem.set_u32(table + GET_RTTI, 0x0bad_0008);
+                            e.register_double(0x0bad_0008, |_, _| ret(MORPHER_RTTI));
+                            e.mem.set_u32(controller, table);
+                            e.mem.set_u32(source + CONTROLLERS, controller);
+                        }
+                    }
                 } else {
                     set_ob_answer(e, callee, present);
                 }
@@ -18946,6 +18985,8 @@ mod actor_inventory;
 mod file_records;
 #[path = "typed_forms/plugin_loading.rs"]
 mod plugin_loading;
+#[path = "typed_forms/impact_records.rs"]
+mod impact_records;
 #[path = "typed_forms/record_streams.rs"]
 mod record_streams;
 #[path = "typed_forms/record_values.rs"]

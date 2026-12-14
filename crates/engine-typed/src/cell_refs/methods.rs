@@ -1864,7 +1864,10 @@ pub fn biped_anim_run_biped_3d_detach(e: &mut Engine, node: Ptr) {
     if node.is_null() {
         return;
     }
-    e.call(0x004b_6ce0, &args![node]);
+    {
+        let arg0 = node;
+        engine_core::typed_call!(crate::forms::FAMILY, 0x004b_6ce0, crate::forms::impact_records::notify_first_match(e, crate::word_as(arg0)); registers arg0)
+    };
     let shadow = engine_core::typed_call!(
         crate::multibound::FAMILY,
         0x0045_0b80,

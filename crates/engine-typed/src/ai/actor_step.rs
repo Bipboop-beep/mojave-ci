@@ -285,7 +285,6 @@ const PICK_BEST_ANIMATION: u32 = 0x0049_5740;
 const ANIM_GROUP_GET_TYPE: u32 = 0x005f_2440;
 const IDLE_POINTER_CONSTRUCTOR: u32 = 0x0063_3c90;
 const CURRENT_WEAPON_ANIM_TYPE: u32 = 0x0051_f610;
-const EXPEL_SHELL_CASING: u32 = 0x0052_4db0;
 const WEAPON_FORM_TEST: u32 = 0x004c_0c30;
 const WEAPON_FORM_PREPARE: u32 = 0x0052_3150;
 const WEAPON_FORM_STATE: u32 = 0x0052_5620;
@@ -568,7 +567,11 @@ pub fn pending_actions(e: &mut Engine, this: Ptr) {
             }
         };
         if form != 0 {
-            e.call(EXPEL_SHELL_CASING, &args![form, actor]);
+            {
+                let arg0 = form;
+                let arg1 = actor;
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0052_4db0, crate::forms::impact_records::tes_object_weap_expel_shell_casing(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+            };
         }
     }
     if flags & 0x10000 != 0 {
@@ -958,7 +961,6 @@ fn equip_weapon(e: &mut Engine, actor: u32, animation: u32, equipped: u32, form:
 
 const PALETTE_REMOVE: u32 = 0x00a6_e8e0;
 const INIT_HEAD: u32 = 0x0060_7420;
-const KILL_EGT_DATA: u32 = 0x0061_3fd0;
 const RELOAD_GUARD: u32 = 0x011c_5cb4;
 const FIRST_PERSON: u32 = 0x004e_af60;
 const SET_SCALE_VALUE: u32 = 0x0056_7490;
@@ -1125,7 +1127,10 @@ fn rebuild_head(e: &mut Engine, process: u32, actor: u32, flags: u8, node: u32) 
     // `0084e3a0`: the form's word at +0xc; the race's (+0x10c) word at +4.
     if e.mem.u32(base.wrapping_add(0xc)) == 7 {
         let race = e.mem.u32(base.wrapping_add(0x110));
-        e.call(KILL_EGT_DATA, &args![race]);
+        {
+            let arg0 = race;
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0061_3fd0, crate::forms::impact_records::tes_race_kill_egt_data(e, crate::word_as(arg0)); registers arg0)
+        };
     }
 }
 

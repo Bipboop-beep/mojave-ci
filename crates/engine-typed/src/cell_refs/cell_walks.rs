@@ -115,8 +115,6 @@ const LIST_INSERT_FRONT: u32 = 0x005a_e3d0;
 const GAME_TIME: u32 = 0x011d_e7b8;
 const CELL_SET_DETACH_TIME: u32 = 0x0054_6b10;
 const DETACHED_FOREVER: u32 = u32::MAX;
-const BASE_DESTRUCTION: u32 = 0x0047_5400;
-const DESTRUCTION_APPLY: u32 = 0x0047_7090;
 const SET_LOCATION: u32 = 0x0057_5830;
 const DATA_HANDLER_POINTER: u32 = 0x011c_3f2c;
 /// The form types the reattach check treats apart: containers, the actor bases' range, the type
@@ -1193,8 +1191,12 @@ fn reset_reference(e: &mut Engine, cell: u32, item: u32, now: u32, zone: u32, d:
             )
         {
             let base = base_form(e, item);
-            let destruction = e.call(BASE_DESTRUCTION, &args![base]).u32();
-            e.call(DESTRUCTION_APPLY, &args![destruction, item]);
+            let destruction = { let arg0 = base; engine_core::typed_call!(crate::forms::FAMILY, 0x0047_5400, crate::forms::impact_records::bgs_destructible_object_form_get_destruction_form(e, crate::word_as(arg0)); registers arg0) }.u32();
+            {
+                let arg0 = destruction;
+                let arg1 = item;
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0047_7090, crate::forms::impact_records::repair_stage_health(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+            };
             if typed_call!(
                 extra_data::FAMILY,
                 0x0042_e250,

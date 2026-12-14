@@ -213,7 +213,6 @@ const ROOT_SET: u32 = 0x0066_b0d0;
 const COLOUR: u32 = 0x0041_4430;
 const CREATE_SPHERE: u32 = 0x00c5_6680;
 const SET_TRANSLATE: u32 = 0x0044_0460;
-const NO_LIGHTING: u32 = 0x004b_6e90;
 const PREPARE_OBJECT: u32 = 0x00b5_7e30;
 const PARENT_LINK: u32 = 0x007d_6bb0;
 const LENGTH_2D: u32 = 0x0059_5c80;
@@ -1842,7 +1841,10 @@ fn draw_pov(e: &mut Engine, ebp: u32, lists: u32, list: u32, index: u32) {
         )
     );
     let object = e.call(FIRST_WORD, &args![pointer]).u32();
-    e.call(NO_LIGHTING, &args![object]);
+    {
+        let arg0 = object;
+        engine_core::typed_call!(crate::forms::FAMILY, 0x004b_6e90, crate::forms::impact_records::add_no_lighting_property_recurse(e, crate::word_as(arg0)); registers arg0)
+    };
     let object = e.call(FIRST_WORD, &args![pointer]).u32();
     e.call(PREPARE_OBJECT, &args![object, 0u32, 0u32]);
     let object = e.call(FIRST_WORD, &args![pointer]).u32();

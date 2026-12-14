@@ -1052,32 +1052,36 @@ pub fn combat_formulas_calc_weapon_damage_for_display(
     {
         e.call(0x0064_5320, &engine_core::args![weapon, false]);
         let holder = actor_value_owner(player(e));
-        let damage = combat_formulas_calc_weapon_damage(
-            e,
-            holder,
-            weapon,
-            condition_copy,
-            1.0,
-            ammo_word,
-            false,
-            item_change,
-            !ammo.is_null(),
-        );
+        let damage = <f32 as engine_core::abi::RetVal>::from_ret(e.call(
+            0x0064_4ce0,
+            &args![
+                holder,
+                weapon,
+                condition_copy,
+                1.0f32,
+                ammo_word,
+                false,
+                item_change,
+                !ammo.is_null()
+            ],
+        ));
         e.call(0x0064_5320, &engine_core::args![weapon, true]);
         damage
     } else {
         let holder = actor_value_owner(player(e));
-        combat_formulas_calc_weapon_damage(
-            e,
-            holder,
-            weapon,
-            condition_copy,
-            1.0,
-            ammo_word,
-            false,
-            item_change,
-            !ammo.is_null(),
-        )
+        <f32 as engine_core::abi::RetVal>::from_ret(e.call(
+            0x0064_4ce0,
+            &args![
+                holder,
+                weapon,
+                condition_copy,
+                1.0f32,
+                ammo_word,
+                false,
+                item_change,
+                !ammo.is_null()
+            ],
+        ))
     };
 
     let mut ammo_form = Ptr::NULL;
@@ -1152,7 +1156,9 @@ pub fn combat_formulas_get_weapon_rate_of_fire(
         e.call(FUNCTION_004E4620, &args![weapon]).f32()
     } else {
         let reference = dynamic_cast(e, owner, TYPE_ACTOR_VALUE_OWNER, TYPE_TES_OBJECT_REFR);
-        combat_formulas_get_weapon_shots_per_second(e, reference, weapon, true, item_change)
+        <f32 as engine_core::abi::RetVal>::from_ret(
+            e.call(0x0064_5dc0, &args![reference, weapon, true, item_change]),
+        )
     };
     let mod_active = if item_change.is_null() {
         0
@@ -1462,17 +1468,19 @@ pub fn combat_formulas_calc_hand_to_hand_damage(
     damage: Ptr,
     second_damage: Ptr,
 ) {
-    let value = combat_formulas_calc_weapon_damage(
-        e,
-        owner,
-        Ptr::NULL,
-        1.0,
-        1.0,
-        0,
-        false,
-        Ptr::NULL,
-        false,
-    );
+    let value = <f32 as engine_core::abi::RetVal>::from_ret(e.call(
+        0x0064_4ce0,
+        &args![
+            owner,
+            Ptr::<()>::NULL,
+            1.0f32,
+            1.0f32,
+            0,
+            false,
+            Ptr::<()>::NULL,
+            false
+        ],
+    ));
     e.mem.set_f32(damage.addr(), value);
     if !skip_second {
         let half: f64 = e.global(HALF_DOUBLE);
@@ -1486,7 +1494,8 @@ pub fn combat_formulas_calc_hand_to_hand_damage(
 /// `CombatFormulas::CalcArmorRating` (Xbox PDB, `cdecl`): `rating` times the condition factor
 /// of `fn_00646d40(condition)`.
 pub fn combat_formulas_calc_armor_rating(e: &mut Engine, rating: u16, condition: f32) -> f32 {
-    let factor = fn_00646d40(e, condition);
+    let factor =
+        <f32 as engine_core::abi::RetVal>::from_ret(e.call(0x0064_6d40, &args![condition]));
     (rating as f64 * factor as f64) as f32
 }
 
@@ -1807,7 +1816,9 @@ pub fn fn_00646910(
     });
     let perk_term = x87_truncate_to_u32_via_i64(perk_value as f64);
     let weapon_value = e.call(WEAPON_GET_FIELD_19C, &args![weapon]).u32();
-    let strength_penalty = fn_00647810(e, weapon_value, strength, perk_term);
+    let strength_penalty = <f32 as engine_core::abi::RetVal>::from_ret(
+        e.call(0x0064_7810, &args![weapon_value, strength, perk_term]),
+    );
     spread = (spread as f64 + strength_penalty as f64) as f32;
     let skill = if weapon.is_null() {
         0x2d
@@ -1823,7 +1834,10 @@ pub fn fn_00646910(
     let skill_float = skill_level as f32;
     let skill_truncated = x87_truncate_to_u32_via_i64(skill_float as f64);
     let weapon_skill_requirement = e.call(WEAPON_GET_FIELD_8D8160, &args![weapon]).u32();
-    let skill_penalty = fn_00647870(e, weapon_skill_requirement, skill_truncated, 0);
+    let skill_penalty = <f32 as engine_core::abi::RetVal>::from_ret(e.call(
+        0x0064_7870,
+        &args![weapon_skill_requirement, skill_truncated, 0],
+    ));
     spread = (spread as f64 + skill_penalty as f64) as f32;
     let wobble = setting(e, SETTING_WOBBLE_TO_SKILL_CONVERSION);
     let hundredth: f64 = e.global(ONE_HUNDREDTH_DOUBLE);
@@ -2017,7 +2031,8 @@ pub fn combat_formulas_get_vats_chance_to_hit(
     let mut base_value = if !projectile.is_null() {
         e.call(FUNCTION_005DC980, &args![projectile]).u8() as f32
     } else if !ammo_object.is_null() {
-        fn_00647730(e, ammo_object, false) as f32
+        <u8 as engine_core::abi::RetVal>::from_ret(e.call(0x0064_7730, &args![ammo_object, false]))
+            as f32
     } else {
         1.0
     };

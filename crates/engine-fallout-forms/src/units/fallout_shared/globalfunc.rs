@@ -738,7 +738,7 @@ const FORM_NAME_SLOTS: [(u8, u32); 40] = [
 /// listed for the type in `FORM_NAME_SLOTS`, else from the 12-byte table
 /// at `01187004` (a type of 0x79 or more logs an error and uses entry 0).
 pub fn fn_004b1b60(e: &mut Engine, form_type: u8) -> u32 {
-    let index = fn_004b1680(e, form_type);
+    let index = <i32 as engine_core::abi::RetVal>::from_ret(e.call(0x004b_1680, &args![form_type]));
     if index >= 0 {
         return e.global(FORM_NAME_BY_INDEX + 4 * index as u32);
     }
@@ -986,7 +986,10 @@ pub fn fn_004b2780(
         e.call(PICK_SET_ROOT, &args![object, 0u32]);
         e.call(PICK_OBJECTS, &args![object, PICK_STATE, PICK_STATE, 0u32]);
     }
-    fn_004b2800(e, object, origin, direction, distance, node)
+    <bool as engine_core::abi::RetVal>::from_ret(e.call(
+        0x004b_2800,
+        &args![object, origin, direction, distance, node],
+    ))
 }
 
 // Translated from 004b2800 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1035,7 +1038,10 @@ pub fn fn_004b2800(
             let count = e.call(CHILD_COUNT, &args![children]).i32();
             for i in 0..count {
                 let child = e.call(CHILD_AT, &args![children, i]).u32();
-                if fn_004b2800(e, object, origin, direction, distance, Ptr::new(child)) {
+                if <bool as engine_core::abi::RetVal>::from_ret(e.call(
+                    0x004b_2800,
+                    &args![object, origin, direction, distance, Ptr::<()>::new(child)],
+                )) {
                     hit = true;
                 }
             }
@@ -2078,7 +2084,9 @@ pub fn find_first_collision_object(e: &mut Engine, object: Ptr) -> u32 {
     let count = e.call(CHILD_COUNT, &args![children]).u32();
     for i in 0..count {
         let child = e.call(CHILD_AT, &args![children, i]).u32();
-        let found = find_first_collision_object(e, Ptr::new(child));
+        let found = <u32 as engine_core::abi::RetVal>::from_ret(
+            e.call(0x004b_5260, &args![Ptr::<()>::new(child)]),
+        );
         if found != 0 {
             return found;
         }
@@ -2101,7 +2109,9 @@ pub fn fn_004b52f0(e: &mut Engine, object: Ptr) -> u32 {
         let count = e.call(CHILD_COUNT, &args![children]).u32();
         for i in 0..count {
             let child = e.call(CHILD_AT, &args![children, i]).u32();
-            let found = fn_004b52f0(e, Ptr::new(child));
+            let found = <u32 as engine_core::abi::RetVal>::from_ret(
+                e.call(0x004b_52f0, &args![Ptr::<()>::new(child)]),
+            );
             if found != 0 {
                 if best != 0 {
                     let best_value = e
@@ -2401,7 +2411,9 @@ pub fn remove_scabard(e: &mut Engine, node: Ptr) -> bool {
                     == 0
                 {
                     let below = children_of(e, Ptr::new(child));
-                    return remove_scabard(e, Ptr::new(below));
+                    return <bool as engine_core::abi::RetVal>::from_ret(
+                        e.call(0x004b_5b20, &args![Ptr::<()>::new(below)]),
+                    );
                 }
             }
         }
@@ -2429,7 +2441,9 @@ pub fn has_morpher_controller(e: &mut Engine, object: Ptr) -> bool {
         let mut index = 0u32;
         while index < e.call(CHILD_COUNT, &args![children]).u32() {
             let child = e.call(CHILD_AT, &args![children, index]).u32();
-            if has_morpher_controller(e, Ptr::new(child)) {
+            if <bool as engine_core::abi::RetVal>::from_ret(
+                e.call(0x004b_5bf0, &args![Ptr::<()>::new(child)]),
+            ) {
                 return true;
             }
             index += 1;
@@ -2455,7 +2469,9 @@ pub fn fn_004b5c80(e: &mut Engine, object: Ptr) -> bool {
         let mut index = 0u32;
         while index < e.call(CHILD_COUNT, &args![children]).u32() {
             let child = e.call(CHILD_AT, &args![children, index]).u32();
-            if fn_004b5c80(e, Ptr::new(child)) {
+            if <bool as engine_core::abi::RetVal>::from_ret(
+                e.call(0x004b_5c80, &args![Ptr::<()>::new(child)]),
+            ) {
                 return true;
             }
             index += 1;
@@ -2542,7 +2558,9 @@ pub fn remove_editor_markers(e: &mut Engine, node: Ptr) -> bool {
         if child != 0 {
             let below = children_of(e, Ptr::new(child));
             if below != 0 {
-                found = remove_editor_markers(e, Ptr::new(below));
+                found = <bool as engine_core::abi::RetVal>::from_ret(
+                    e.call(0x004b_5d10, &args![Ptr::<()>::new(below)]),
+                );
                 if found {
                     forget_marker_root(e, node);
                     return found;
@@ -2733,7 +2751,12 @@ pub fn tint_scenegraph(e: &mut Engine, node: Ptr, colour: Ptr, effect_data: Ptr)
             while index < e.call(CHILD_COUNT, &args![children]).u32() {
                 if e.call(CHILD_AT, &args![children, index]).u32() != 0 {
                     let child = e.call(CHILD_AT, &args![children, index]).u32();
-                    tint_scenegraph(e, Ptr::new(child), colour, effect_data);
+                    {
+                        e.call(
+                            0x004b_6360,
+                            &args![Ptr::<()>::new(child), colour, effect_data],
+                        );
+                    };
                 }
                 index += 1;
             }
@@ -2759,7 +2782,9 @@ pub fn un_tint_scenegraph(e: &mut Engine, node: Ptr) {
         while index < e.call(CHILD_COUNT, &args![children]).u32() {
             if e.call(CHILD_AT, &args![children, index]).u32() != 0 {
                 let child = e.call(CHILD_AT, &args![children, index]).u32();
-                un_tint_scenegraph(e, Ptr::new(child));
+                {
+                    e.call(0x004b_6630, &args![Ptr::<()>::new(child)]);
+                };
             }
             index += 1;
         }
@@ -3126,7 +3151,9 @@ pub fn fn_004b6ce0(e: &mut Engine, object: Ptr) {
         let mut index = 0u32;
         while index < e.call(CHILD_COUNT, &args![children]).u32() {
             let child = e.call(CHILD_AT, &args![children, index]).u32();
-            fn_004b6ce0(e, Ptr::new(child));
+            {
+                e.call(0x004b_6ce0, &args![Ptr::<()>::new(child)]);
+            };
             index += 1;
         }
     }
@@ -3200,7 +3227,9 @@ pub fn add_no_lighting_property_recurse(e: &mut Engine, object: Ptr) {
         while index < e.call(CHILD_COUNT, &args![children]).u32() {
             let child = e.call(CHILD_AT, &args![children, index]).u32();
             if child != 0 {
-                add_no_lighting_property_recurse(e, Ptr::new(child));
+                {
+                    e.call(0x004b_6e90, &args![Ptr::<()>::new(child)]);
+                };
             }
             index += 1;
         }
@@ -3233,7 +3262,9 @@ pub fn prepare_object_with_no_lighting_recurse(e: &mut Engine, object: Ptr) {
         while index < e.call(CHILD_COUNT, &args![children]).u32() {
             let child = e.call(CHILD_AT, &args![children, index]).u32();
             if child != 0 {
-                prepare_object_with_no_lighting_recurse(e, Ptr::new(child));
+                {
+                    e.call(0x004b_6f90, &args![Ptr::<()>::new(child)]);
+                };
             }
             index += 1;
         }
@@ -3271,7 +3302,9 @@ pub fn fn_004b70f0(e: &mut Engine, object: Ptr, value: f32) {
             && e.call(IS_OF_CLASS, &args![IS_OF_CLASS_KEY_011F4428, child])
                 .bool()
         {
-            fn_004b70f0(e, Ptr::new(child), value);
+            {
+                e.call(0x004b_70f0, &args![Ptr::<()>::new(child), value]);
+            };
         }
         index += 1;
     }
@@ -3509,7 +3542,9 @@ pub fn swap_platform_language_textures(e: &mut Engine, root: Ptr) -> bool {
         let count = e.call(CHILD_COUNT, &args![children]).u32();
         for index in 0..count {
             let child = e.call(CHILD_AT, &args![children, index]).u32();
-            if swap_platform_language_textures(e, Ptr::new(child)) {
+            if <bool as engine_core::abi::RetVal>::from_ret(
+                e.call(0x004b_7660, &args![Ptr::<()>::new(child)]),
+            ) {
                 replaced = true;
             }
         }
@@ -3530,7 +3565,9 @@ fn swap_one_texture(e: &mut Engine, lighting: u32, texture: u32, slot: u32, set:
         e.call(FIXED_STRING_COPY, &args![fixed, name]);
         e.mem.set_u8(buffer.addr(), 0);
         let text = e.call(NAME_TEXT, &args![fixed]).u32();
-        let changed = swap_platform_language_texture_path(e, Ptr::new(text), buffer, 0x104);
+        let changed = <bool as engine_core::abi::RetVal>::from_ret(
+            e.call(0x004b_7240, &args![Ptr::<()>::new(text), buffer, 0x104]),
+        );
         let mut replaced = false;
         if changed && e.mem.i8(buffer.addr()) != 0 {
             e.call(SMART_POINTER_CONSTRUCT, &args![smart, 0u32]);

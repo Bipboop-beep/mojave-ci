@@ -289,7 +289,7 @@ pub(super) fn component_destroy_map_base(e: &mut Engine, this: Ptr, vtable: u32)
     e.call(0x00aa_10f0, &args![table]);
 }
 
-fn component_name_of(e: &mut Engine, object: Ptr) -> u32 {
+pub(super) fn component_name_of(e: &mut Engine, object: Ptr) -> u32 {
     let holder = engine_core::typed_call!(
         crate::extra_data::FAMILY,
         0x0041_3f40,
@@ -1693,7 +1693,7 @@ pub fn ni_t_map_base_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags
 pub fn bgsdestructibleobjectform_query_c_num_stages(e: &mut Engine, form: Ptr, index: i32) -> u32 {
     const C_NUM_STAGES: u32 = 4;
     const P_REPLACEMENT_MODEL: u32 = 0x14;
-    let component = e.call(0x0047_5400, &args![form]).ptr::<()>();
+    let component = { let arg0 = form; engine_core::typed_call!(crate::forms::FAMILY, 0x0047_5400, crate::forms::impact_records::bgs_destructible_object_form_get_destruction_form(e, crate::word_as(arg0)); registers arg0) }.ptr::<()>();
     if component.is_null() || (index == (-1)) {
         return 0;
     }

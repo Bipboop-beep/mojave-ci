@@ -4225,7 +4225,10 @@ pub fn tesobjectcell_get3_d(e: &mut Engine, this: Ptr, flag: u8) {
     if (world != 0) && (node != 0) {
         e.vcall(world, SLOT, &args![node, flag]);
         e.call(0x0055_4a20, &args![this, flag]);
-        e.call(0x004b_6f90, &args![node]);
+        {
+            let arg0 = node;
+            engine_core::typed_call!(crate::forms::FAMILY, 0x004b_6f90, crate::forms::impact_records::prepare_object_with_no_lighting_recurse(e, crate::word_as(arg0)); registers arg0)
+        };
     }
 }
 
@@ -5132,8 +5135,14 @@ pub fn tesobjectrefr_invoke_in_order_2(e: &mut Engine, this: Ptr, amount: f32, f
         0x007a_f430,
         engine_core::typed::leaf::word_at_20(e, me)
     );
-    let destruction = e.call(0x0047_5400, &args![base]).u32();
-    e.call(0x0047_5b20, &args![destruction, me, amount, flag]);
+    let destruction = { let arg0 = base; engine_core::typed_call!(crate::forms::FAMILY, 0x0047_5400, crate::forms::impact_records::bgs_destructible_object_form_get_destruction_form(e, crate::word_as(arg0)); registers arg0) }.u32();
+    {
+        let arg0 = destruction;
+        let arg1 = me;
+        let arg2 = amount;
+        let arg3 = flag;
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_5b20, crate::forms::impact_records::apply_stage_damage(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2), crate::word_as(arg3)); registers arg0, arg1, arg2, arg3)
+    };
 }
 
 // Typed from 0057a3c0

@@ -40,7 +40,6 @@ const DECAL_REFS_INIT_ITEM: u32 = 0x0043_3db0;
 const REFLECTOR_REFS_INIT_ITEM: u32 = 0x0043_3ed0;
 const LIT_WATER_REFS_INIT_ITEM: u32 = 0x0043_4050;
 const REFERENCE_GET_INTERIOR: u32 = 0x0057_5d10;
-const IMPACT_SWAP_INIT_ITEM: u32 = 0x0058_f210;
 const LIST_REMOVE_AFTER: u32 = 0x0090_5330;
 /// The messages.
 const MESSAGE_RAGDOLL_ON_LIVE_ACTOR: u32 = 0x0101_4b88;
@@ -337,7 +336,11 @@ fn fix_up(e: &mut Engine, this: u32, reference: u32, file: u32, extra: u32, kind
         0x8c => {
             let swap = word_at(e, extra, EXTRA_PAYLOAD);
             if swap != 0 {
-                e.call(IMPACT_SWAP_INIT_ITEM, &args![swap, reference]);
+                {
+                    let arg0 = swap;
+                    let arg1 = reference;
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0058_f210, crate::forms::impact_records::impact_swap_init_item(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+                };
             }
         }
         // EXTRA_AUDIOMARKER: the controller's id (`0059bb30`, +0x24) through the lookup; the id is

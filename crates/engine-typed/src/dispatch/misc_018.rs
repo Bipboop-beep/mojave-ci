@@ -446,7 +446,6 @@ const SEEN_DISTANCE_SETTING: u32 = 0x011c_a094;
 /// The setting whose value is the number of seen pieces that makes a section fully seen.
 const SEEN_COUNT_SETTING: u32 = 0x011d_f198;
 /// `MakeRectangle` (cdecl: size float, colour, 1).
-const MAKE_RECTANGLE: u32 = 0x004b_3b90;
 /// Places the rectangle (x, y, z).
 const PLACE_RECTANGLE: u32 = 0x004b_c1f0;
 /// The `double` the square size is halved with.
@@ -788,7 +787,7 @@ pub fn seen_data_draw_seen_data(e: &mut Engine, this: Ptr, node: u32, origin: u3
                     crate::pathing::point::add_to(e, crate::word_as(point), crate::word_as(origin))
                 );
                 let size = x87_quiet_bits(e.global::<u32>(BIT_SQUARE_SIZE));
-                let rectangle = e.call(MAKE_RECTANGLE, &args![size, color, 1u32]).u32();
+                let rectangle = { let arg0 = size; let arg1 = color; let arg2 = 1u32; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_3b90, crate::forms::impact_records::make_rectangle(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2)); registers arg0, arg1, arg2) }.u32();
                 e.vcall(node, 0xdc, &args![rectangle, 1u32]);
                 let z = x87_quiet_bits(e.mem.u32(point + 8));
                 let y = x87_store32(x87_add(x87_load32(e.mem.u32(point + 4)), x87_m32(half)));

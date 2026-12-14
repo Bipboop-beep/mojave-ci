@@ -30,7 +30,6 @@ const SET_FOUR: u32 = 0x0041_4430;
 const COPY_ROWS: u32 = 0x0062_4b10;
 /// `MakeTriPoint` (`004b29b0`, `cdecl`, three words) and `TES::AddTempDebugObject`
 /// (`00458e20`, `thiscall`, two words) on `TES` (`011dea10`).
-const MAKE_TRI_POINT: u32 = 0x004b_29b0;
 const TES: u32 = 0x011d_ea10;
 /// The floats 5.0 (`0101712c`) and 50.0 (`0101b268`) the debug marker is made with.
 const MARKER_SIZE: u32 = 0x0101_712c;
@@ -291,7 +290,7 @@ pub fn contact(e: &mut Engine, this: Ptr, contact: u32) {
                 )
                 .u32();
             let size = x87_quiet_bits(e.global::<u32>(MARKER_SIZE));
-            let marker = e.call(MAKE_TRI_POINT, &args![size, colour, 1u32]).u32();
+            let marker = { let arg0 = size; let arg1 = colour; let arg2 = 1u32; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_29b0, crate::forms::impact_records::make_tri_point(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2)); registers arg0, arg1, arg2) }.u32();
             engine_core::typed_call!(
                 crate::animation::FAMILY,
                 0x0044_0460,

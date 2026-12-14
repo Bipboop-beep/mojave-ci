@@ -86,7 +86,6 @@ const LOWEST_FLOAT: u32 = 0x0101_5f5c;
 const MAGIC_LIGHT_UPDATE: u32 = 0x0081_c320;
 const MAGIC_LIGHT_GET_FLOAT: u32 = 0x0062_1b00;
 const MAGIC_LIGHT_SET_FLOAT: u32 = 0x0062_1b20;
-const FIND_FIRST_COLLISION_OBJECT: u32 = 0x004b_5260;
 /// The controller's `0057b1d0` (`RET 4`, a `float`), `00621ad0` (its world),
 /// `bhkCharacterController::SetWorld` (`00c70c90`, `RET 4`), `SetNiObject` (`00c6d7a0`,
 /// `RET 4`), `SetPosition` (`005620e0`, `RET 4`), `0070c440` (`RET 4`, fills a word).
@@ -239,7 +238,7 @@ pub(super) fn start_sequence(e: &mut Engine, manager: u32, sequence: u32, max_ad
 /// The collision layer word of a node: `004b5260`, `006fa820` and `0043b4f0` then
 /// `004a3a20`, or `005dbe10` without a world object.
 pub(super) fn node_layer(e: &mut Engine, node: u32) -> u32 {
-    let collision = e.call(FIND_FIRST_COLLISION_OBJECT, &args![node]).u32();
+    let collision = { let arg0 = node; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_5260, crate::forms::impact_records::find_first_collision_object(e, crate::word_as(arg0)); registers arg0) }.u32();
     let object = if collision != 0 {
         typed_call!(
             crate::distant_terrain::FAMILY,

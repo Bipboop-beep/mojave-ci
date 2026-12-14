@@ -311,7 +311,7 @@ pub fn tk_create_spring(e: &mut Engine, this: Ptr) {
     let reference = field(e, this, REFERENCE);
     let node = e.vcall(reference, 0x1d0, &args![]).u32();
     let collision = if node != 0 {
-        e.call(0x004b_5260, &args![node]).u32()
+        { let arg0 = node; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_5260, crate::forms::impact_records::find_first_collision_object(e, crate::word_as(arg0)); registers arg0) }.u32()
     } else {
         0
     };

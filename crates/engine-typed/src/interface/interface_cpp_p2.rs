@@ -1865,7 +1865,7 @@ pub fn interface_copy_or_deep_copy_node(e: &mut Engine, node: u32) -> u32 {
                 1.0f32
             )
         );
-        let copy = if e.call(0x004b_5bf0, &args![node]).bool() {
+        let copy = if { let arg0 = node; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_5bf0, crate::forms::impact_records::has_morpher_controller(e, crate::word_as(arg0)); registers arg0) }.bool() {
             let owner = e.mem.u32(DEEP_COPY_OWNER);
             typed_call!(
                 crate::cell_refs::FAMILY,
@@ -2020,7 +2020,6 @@ const STRING_LENGTH_C: u32 = 0x0044_a670;
 /// else n) * divisor`.
 const ROUND_DIVIDE: u32 = 0x004b_d510;
 /// `00476b20` (`cdecl`): one `float` in, a `float` out (it calls `00404090`).
-const ROUND_FLOAT: u32 = 0x0047_6b20;
 /// `CombatFormulas::CalcArmorRating` (Xbox PDB), `cdecl`: integer, `float`.
 const CALC_ARMOR_RATING: u32 = 0x0064_6360;
 /// Source and target type descriptors of the armor cast, and the three
@@ -2695,14 +2694,14 @@ fn populate_item_stats(e: &mut Engine, frame: u32, item: u32, display: u32) {
                 tile_set_text(e, cells[0], value_trait, armor_text);
             } else {
                 if rating_a != 0.0 {
-                    let rounded = e.call(ROUND_FLOAT, &args![rating_a]).f32();
+                    let rounded = { let arg0 = rating_a; engine_core::typed_call!(crate::forms::FAMILY, 0x0047_6b20, crate::forms::impact_records::round_health_up(e, crate::word_as(arg0)); registers arg0) }.f32();
                     let rounded = float_to_int(e, rounded);
                     format_word(e, armor_text, 0x80, FORMAT_INTEGER, super::bits(rounded));
                     tile_set_text(e, cells[0], value_trait, armor_text);
                     flags |= 1;
                 }
                 if rating_b != 0.0 {
-                    let rounded = e.call(ROUND_FLOAT, &args![rating_b]).f32();
+                    let rounded = { let arg0 = rating_b; engine_core::typed_call!(crate::forms::FAMILY, 0x0047_6b20, crate::forms::impact_records::round_health_up(e, crate::word_as(arg0)); registers arg0) }.f32();
                     let rounded = float_to_int(e, rounded);
                     format_word(e, armor_text, 0x80, FORMAT_INTEGER, super::bits(rounded));
                     tile_set_text(e, cells[12], value_trait, armor_text);

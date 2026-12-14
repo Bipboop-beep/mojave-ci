@@ -1714,7 +1714,7 @@ pub fn modelloader_query_reference_get_tes_model(
         .ptr::<()>();
     }
     if (!form.is_null()) && (engine_core::typed_call!(crate::dispatch::FAMILY, 0x0040_1170, crate::dispatch::form_words::byte_at_4(e, crate::word_as(form)); registers form).u32() == WEAPON_FORM_TYPE) {
-        return e.call(0x0052_2d80, &args![form]).ptr::<()>();
+        return { let arg0 = form; engine_core::typed_call!(crate::forms::FAMILY, 0x0052_2d80, crate::forms::impact_records::world_model_path(e, crate::word_as(arg0)); registers arg0) }.ptr::<()>();
     }
     let as_model = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::crt::FAMILY,
@@ -4338,7 +4338,7 @@ pub fn tesobjectrefr_query_in_order_5(e: &mut Engine, this: Ptr) -> u8 {
         crate::cell_refs::fields::tes_test_bit_24_at_8(e, crate::word_as(me))
     ) {
         let base = component_base_form(e, me);
-        let destruction = e.call(0x0047_5400, &args![base]).u32();
+        let destruction = { let arg0 = base; engine_core::typed_call!(crate::forms::FAMILY, 0x0047_5400, crate::forms::impact_records::bgs_destructible_object_form_get_destruction_form(e, crate::word_as(arg0)); registers arg0) }.u32();
         if destruction != 0 {
             result = u8::from(engine_core::typed_call!(
                 crate::cell_refs::FAMILY,

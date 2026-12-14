@@ -35,7 +35,6 @@ const FIND_FIRST_COLLISION_OBJECT: u32 = 0x004b_5260;
 /// The ray helpers (see `run_009b36f0`).
 const RAY_CONSTRUCT: u32 = 0x004a_3c20;
 const MATRIX_ROTATION: u32 = 0x004a_0c90;
-const MAKE_X_ROTATION: u32 = 0x0052_4ac0;
 const MATRIX_MULTIPLY: u32 = 0x0043_f8d0;
 const MATRIX_COLUMN: u32 = 0x0043_9f50;
 const RAY_SET_START: u32 = 0x004a_3da0;
@@ -354,7 +353,7 @@ pub fn contact_listener(e: &mut Engine, this: Ptr, _unused_1: u32, hit: u32) {
                         0x0093_1d70,
                         super::movement::looking(e, crate::word_as(projectile))
                     );
-                    e.call(MAKE_X_ROTATION, &args![looking, x87_store32(look)]);
+                    { let arg0 = looking; let arg1 = x87_store32(look); engine_core::typed_call!(crate::forms::FAMILY, 0x0052_4ac0, crate::forms::impact_records::nimatrix3_make_x_rotation(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) };
                     let product = e
                         .call(MATRIX_MULTIPLY, &args![matrix, at(0x1c0), looking])
                         .u32();

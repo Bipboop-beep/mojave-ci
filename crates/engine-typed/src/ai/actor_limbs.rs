@@ -512,7 +512,7 @@ fn piece_in_frame(
         }
     }
     if clone != 0 {
-        let collision = e.call(0x004b_5260, &args![clone]).u32();
+        let collision = { let arg0 = clone; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_5260, crate::forms::impact_records::find_first_collision_object(e, crate::word_as(arg0)); registers arg0) }.u32();
         if collision != 0 {
             let body = typed_call!(
                 distant_terrain::FAMILY,

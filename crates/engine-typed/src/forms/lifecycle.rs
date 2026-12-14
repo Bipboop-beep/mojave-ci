@@ -2496,7 +2496,10 @@ pub fn tesflora_invoke_form_start(e: &mut Engine, this: Ptr) {
         )
     );
     e.call(0x0048_cca0, &args![base + FIELD_5C]);
-    e.call(0x0047_7f20, &args![base + OFFSET_68]);
+    {
+        let arg0 = base + OFFSET_68;
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_7f20, crate::forms::impact_records::bgs_destructible_object_form_save(e, crate::word_as(arg0)); registers arg0)
+    };
     e.call(0x0048_b5c0, &args![base.wrapping_sub(VALUE)]);
     engine_core::typed_call!(
         crate::forms::FAMILY,
@@ -2618,7 +2621,10 @@ pub fn tesfurniture_invoke_start_form(e: &mut Engine, this: Ptr) {
         )
     );
     e.call(0x0048_cca0, &args![base + FIELD_5C]);
-    e.call(0x0047_7f20, &args![base + OFFSET_68]);
+    {
+        let arg0 = base + OFFSET_68;
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_7f20, crate::forms::impact_records::bgs_destructible_object_form_save(e, crate::word_as(arg0)); registers arg0)
+    };
     let flags = e.mem.u32(this.addr() + I_FURN_FLAGS);
     engine_core::typed_call!(
         crate::forms::FAMILY,
@@ -4184,7 +4190,10 @@ pub fn tes_object_imod_save(e: &mut Engine, this: Ptr) {
         0x0048_2cb0,
         crate::forms::operations::tes_description_save(e, crate::word_as(base + DESCRIPTION))
     );
-    e.call(0x0047_7f20, &args![base + DESTRUCTIBLE]);
+    {
+        let arg0 = base + DESTRUCTIBLE;
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_7f20, crate::forms::impact_records::bgs_destructible_object_form_save(e, crate::word_as(arg0)); registers arg0)
+    };
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0047_b560,

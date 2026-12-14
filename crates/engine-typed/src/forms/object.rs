@@ -539,7 +539,7 @@ fn shares_model(e: &mut Engine, this: u32, reference: u32, source: u32, flag: &m
     let mut shareable = false;
     match form_type(e, this) {
         0x15 | 0x2b => {
-            if e.call(0x004b_5bf0, &args![source]).bool() {
+            if { let arg0 = source; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_5bf0, crate::forms::impact_records::has_morpher_controller(e, crate::word_as(arg0)); registers arg0) }.bool() {
                 *flag = 1;
             }
         }

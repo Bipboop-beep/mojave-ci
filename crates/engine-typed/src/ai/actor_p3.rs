@@ -4723,9 +4723,6 @@ const ONE_DOUBLE: u32 = 0x0101_2070;
 /// Third entry word of the group table: how the group's sequence is used
 /// (`+8`), indexed by group number times `0x24`.
 const ANIM_GROUP_TABLE_MODE: u32 = 0x0119_77e0;
-/// `CombatFormulas` call (`006477e0`, cdecl, the weapon condition word;
-/// result in ST0).
-const WEAPON_CONDITION_MULT_2: u32 = 0x0064_77e0;
 
 /// The "slot mode" word of an animation group number (which animation slot
 /// the group plays in).
@@ -5547,10 +5544,10 @@ pub fn actor_pick_animations(e: &mut Engine, this: Ptr<Actor>, arg_2: f32, arg_3
                     let condition = e
                         .vcall(process.addr(), PROCESS_SLOT_368, &args![this])
                         .u32();
-                    let chance = e.call(WEAPON_CONDITION_MULT_2, &args![condition]).f32() as f64;
+                    let chance = { let arg0 = condition; engine_core::typed_call!(crate::forms::FAMILY, 0x0064_77e0, crate::forms::impact_records::jam_multipliers(e, crate::word_as(arg0)); registers arg0) }.f32() as f64;
                     let zero: f64 = e.global(ZERO_DOUBLE);
                     if chance > zero {
-                        let chance = e.call(WEAPON_CONDITION_MULT_2, &args![condition]).f32();
+                        let chance = { let arg0 = condition; engine_core::typed_call!(crate::forms::FAMILY, 0x0064_77e0, crate::forms::impact_records::jam_multipliers(e, crate::word_as(arg0)); registers arg0) }.f32();
                         if e.call(CHANCE_ROLL, &args![chance]).bool() {
                             let attack_group =
                                 engine_core::abi::RetVal::into_ret(engine_core::typed_call!(

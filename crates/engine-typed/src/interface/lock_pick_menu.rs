@@ -159,7 +159,6 @@ const INTRO_NAME: u32 = 0x0104_8458;
 const ROTATE_NAME: u32 = 0x0104_844c;
 const BREAK_NAME: u32 = 0x0104_8444;
 const NODE_SLOT_ATTACH_CHILD: u32 = 0xdc;
-const MATRIX_MAKE_X_ROTATION: u32 = 0x0052_4ac0;
 const MATRIX_ROTATION_4A0C90: u32 = 0x004a_0c90;
 const NODE_SET_TRANSLATE_XYZ: u32 = 0x004b_c1f0;
 const GET_CONTROLLER: u32 = 0x00a5_c570;
@@ -1374,7 +1373,7 @@ pub fn lock_pick_menu_prepare_3d_elements(e: &mut Engine, this: Ptr) {
         e.with_stack(0x24, |e, turn| {
             e.with_stack(0x24, |e, product| {
                 let angle = x87_quiet_bits(e.global::<u32>(LOCK_TILT));
-                e.call(MATRIX_MAKE_X_ROTATION, &args![tilt, angle]);
+                { let arg0 = tilt; let arg1 = angle; engine_core::typed_call!(crate::forms::FAMILY, 0x0052_4ac0, crate::forms::impact_records::nimatrix3_make_x_rotation(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) };
                 let angle = x87_quiet_bits(e.global::<u32>(LOCK_TILT));
                 e.call(MATRIX_ROTATION_4A0C90, &args![turn, angle]);
                 let rotation = typed_call!(

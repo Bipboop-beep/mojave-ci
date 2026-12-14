@@ -333,8 +333,6 @@ pub fn deleting_destruct_tree(e: &mut Engine, this: u32, flags: u32) -> u32 {
     this
 }
 
-const DESTRUCTIBLE_INIT_ITEM: u32 = 0x0047_8be0;
-
 // Typed from 0051bb80
 /// `TESObjectTREE`'s `InitItem` slot: unless form flag 8 is set, the destructible component
 /// (+0x54) resolves and form flag 8 is set.
@@ -346,7 +344,11 @@ pub fn init_item(e: &mut Engine, this: u32) {
     ) {
         return;
     }
-    e.call(DESTRUCTIBLE_INIT_ITEM, &args![at(this, 0x54), this]);
+    {
+        let arg0 = at(this, 0x54);
+        let arg1 = this;
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_8be0, crate::forms::impact_records::bgs_destructible_object_form_init_item(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
     typed_call!(
         crate::forms::FAMILY,
         0x0048_4ab0,

@@ -494,7 +494,7 @@ pub fn move_by(e: &mut Engine, this: Ptr, delta: f32, input: u32, flags: u32) ->
                 if slot_224(e, object) {
                     // `00931d70`: the looking angle (+0x24), in place.
                     let looking = quiet(e.mem.f32(object.wrapping_add(0x24)));
-                    e.call(0x0052_4ac0, &args![at(0x2d8), looking]);
+                    { let arg0 = at(0x2d8); let arg1 = looking; engine_core::typed_call!(crate::forms::FAMILY, 0x0052_4ac0, crate::forms::impact_records::nimatrix3_make_x_rotation(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) };
                     turn(e, at(0x2d8), at(0x2e4), input);
                 }
                 heading_matrix(e, object, at(0x2d8));

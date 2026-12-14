@@ -2643,7 +2643,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
             if e.mem.u32(this.wrapping_add(8)) & 0x10 != 0 {
                 let turn = local(frame, -0x298);
                 let heading = e.call(0x0093_1d70, &args![this]).f32();
-                e.call(0x0052_4ac0, &args![turn, -heading]);
+                {
+                    let arg0 = turn;
+                    let arg1 = -heading;
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0052_4ac0, crate::forms::impact_records::nimatrix3_make_x_rotation(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+                };
                 let turned = e
                     .call(0x004b_3ae0, &args![local(frame, -0x2a4), stick, turn])
                     .u32();

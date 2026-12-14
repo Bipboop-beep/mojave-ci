@@ -920,7 +920,7 @@ pub fn set_havok_weapon_mode(e: &mut Engine, this: Ptr, mode: u8) -> u32 {
         movement::controller_word(e, this, link)
     );
     let link_value = e.mem.u32(link);
-    let collision = e.call(0x004b_5260, &args![node]).u32();
+    let collision = { let arg0 = node; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_5260, crate::forms::impact_records::find_first_collision_object(e, crate::word_as(arg0)); registers arg0) }.u32();
     let found = if collision != 0 {
         typed_call!(
             dispatch::FAMILY,

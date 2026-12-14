@@ -48,7 +48,6 @@ const OBJECT_C: u32 = 0x011e_0e80;
 /// The global word `011dea10`.
 const OBJECT_D: u32 = 0x011d_ea10;
 /// `004772f0`: no arguments.
-const STEP_4772F0: u32 = 0x0047_72f0;
 /// `005ae270`: no arguments (clears three words of the thread block).
 const STEP_AE270: u32 = 0x005a_e270;
 /// The object at `011d73e4`.
@@ -414,7 +413,9 @@ pub fn sequence_1(e: &mut Engine) {
         0x0096_cb50,
         super::process_lists::ragdoll_pass(e, crate::word_as(OBJECT_C))
     );
-    e.call(STEP_4772F0, &args![]);
+    {
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_72f0, crate::forms::impact_records::damage_related_references(e); registers )
+    };
     typed_call!(
         crate::dispatch::FAMILY,
         0x0040_fba0,
@@ -544,7 +545,9 @@ pub fn sequence_3(e: &mut Engine) {
         super::process_lists::ragdoll_pass(e, crate::word_as(OBJECT_C))
     );
     signal(e, 1, 4);
-    e.call(STEP_4772F0, &args![]);
+    {
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_72f0, crate::forms::impact_records::damage_related_references(e); registers )
+    };
     signal(e, 1, 5);
     wait(e, 0, 4);
     step_float(e);

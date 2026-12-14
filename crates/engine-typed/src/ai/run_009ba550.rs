@@ -290,7 +290,7 @@ pub fn impact_handling(e: &mut Engine, this: Ptr<MissileProjectile>) {
 
     typed_call!(crate::scripts::FAMILY, 0x005d_e0a0, crate::scripts::methods::tesscriptfunctions_clear_offset_2(e, crate::word_as(this), 4u32, 1u8); words this, 4u32, 1u32);
     e.vcall(this_addr, 0x2a4, &args![]);
-    let collision_object = e.call(0x004b_5260, &args![object_3d]).u32();
+    let collision_object = { let arg0 = object_3d; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_5260, crate::forms::impact_records::find_first_collision_object(e, crate::word_as(arg0)); registers arg0) }.u32();
     let body = if collision_object == 0 {
         0
     } else {

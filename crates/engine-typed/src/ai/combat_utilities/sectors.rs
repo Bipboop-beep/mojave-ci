@@ -21,7 +21,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 /// Overridable by JIP (`crates/engine-core/data/overridable.tsv`): stays `e.call`.
 const WEAPON_PROJECTILE: u32 = 0x0052_5a90;
 const EXPLOSION_GET_RADIUS: u32 = 0x0047_7900;
-const POINT_CROSS: u32 = 0x004b_3800;
 const WEAPON_IS_RANGED: u32 = 0x004c_0c30;
 const EXPLOSION_DANGER_REACH: u32 = 0x0064_79a0;
 const ENTRY_CONSTRUCT: u32 = 0x006d_5320;
@@ -335,7 +334,7 @@ pub fn calculate_cover_edge_positions_for_radius(
             f32::from_bits(back_dist_bits ^ 0x8000_0000),
         );
         let side = local(0xc);
-        e.call(POINT_CROSS, &args![edge_dir, side, UP_VECTOR]);
+        { let arg0 = edge_dir; let arg1 = side; let arg2 = UP_VECTOR; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_3800, crate::forms::impact_records::compute_cross_product(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2)); registers arg0, arg1, arg2) };
         let width = typed_call!(FAMILY, 0x009a_95f0, cover_info_width(e, info));
         let width_bits = x87_store32(f64::from(width));
         e.mem.set_u32(local(0x30), width_bits);

@@ -61,7 +61,6 @@ const MOON_SHADOW_TEXTURE: u32 = 0x0104_ed3c;
 /// `NiMatrix3::MakeXRotation` (`00524ac0`), the second rotation (`004a0c90`), the
 /// translation (`004bc1f0`, three floats), the rotation set (`0043fa80`) and the matrix
 /// product (`0043f8d0`).
-const MAKE_X_ROTATION: u32 = 0x0052_4ac0;
 const MAKE_SECOND_ROTATION: u32 = 0x004a_0c90;
 const SET_TRANSLATE: u32 = 0x004b_c1f0;
 /// `BSShaderManager::PrepareObject` (`00b57e30`, cdecl).
@@ -645,7 +644,7 @@ pub fn moon_initialize(e: &mut Engine, this: Ptr, root: Ptr, _unused_2: u32) {
                 leaf::same_word(e, rotation.addr())
             );
             let angle = x87_quiet_bits(e.global::<u32>(INITIAL_ROTATION));
-            e.call(MAKE_X_ROTATION, &args![rotation.addr(), angle]);
+            { let arg0 = rotation.addr(); let arg1 = angle; engine_core::typed_call!(crate::forms::FAMILY, 0x0052_4ac0, crate::forms::impact_records::nimatrix3_make_x_rotation(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) };
             for slot in [0x10u32, 0x14] {
                 let height = x87_quiet_bits(e.global::<u32>(MESH_HEIGHT));
                 let mesh = pointer_get(e, t + slot);
@@ -907,7 +906,7 @@ pub fn moon_update(e: &mut Engine, this: Ptr, sky: Ptr, time: f32) {
                 -x87_load32(position),
                 e.global::<f64>(DEGREES_TO_RADIANS),
             ));
-            e.call(MAKE_X_ROTATION, &args![rotation, x87_quiet_bits(angle)]);
+            { let arg0 = rotation; let arg1 = x87_quiet_bits(angle); engine_core::typed_call!(crate::forms::FAMILY, 0x0052_4ac0, crate::forms::impact_records::nimatrix3_make_x_rotation(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) };
             let offset = e.get(this_typed, Moon::fZOffset);
             let angle = x87_store32(x87_mul(
                 x87_load32(offset),

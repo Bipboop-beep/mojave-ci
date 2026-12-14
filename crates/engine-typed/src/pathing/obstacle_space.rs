@@ -30,7 +30,6 @@ const TRANSFORM_DEFAULT: u32 = 0x0047_6a80;
 const TRANSFORM_FROM_HAVOK: u32 = 0x0062_4ad0;
 const MATRIX_TO_EULER_ANGLES: u32 = 0x00a5_92c0;
 const VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x0040_1050;
-const POINT3_CROSS: u32 = 0x004b_3800;
 const MATRIX_TIMES_POINT: u32 = 0x004b_4500;
 const MATRIX_TIMES_MATRIX: u32 = 0x0043_f8d0;
 const MATRIX_TRANSPOSE: u32 = 0x0047_68c0;
@@ -508,7 +507,7 @@ pub fn prepare_obstacle(e: &mut Engine, data: u32) -> bool {
         ))
         .u32();
         copy_point(e, w, cross);
-        let cross = e.call(POINT3_CROSS, &args![w, at(0x174), u]).u32();
+        let cross = { let arg0 = w; let arg1 = at(0x174); let arg2 = u; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_3800, crate::forms::impact_records::compute_cross_product(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2)); registers arg0, arg1, arg2) }.u32();
         let negated = typed_call!(
             FAMILY,
             0x004a_0bd0,

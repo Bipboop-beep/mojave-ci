@@ -122,7 +122,7 @@ pub fn tes_object_refr_set_3d(e: &mut Engine, this: Ptr, new_node: u32, log_unlo
             if health != e.global::<f64>(0x0101_2060) {
                 if get_3d(e, me) != 0 && new_node == 0 {
                     let base = base_form(e, me);
-                    let destruction = e.call(0x0047_5400, &args![base]).u32();
+                    let destruction = { let arg0 = base; engine_core::typed_call!(crate::forms::FAMILY, 0x0047_5400, crate::forms::impact_records::bgs_destructible_object_form_get_destruction_form(e, crate::word_as(arg0)); registers arg0) }.u32();
                     typed_call!(
                         crate::forms::FAMILY,
                         0x0047_78a0,
@@ -134,7 +134,7 @@ pub fn tes_object_refr_set_3d(e: &mut Engine, this: Ptr, new_node: u32, log_unlo
                 } else if new_node != 0 && get_3d(e, me) == 0 {
                     let first = base_form(e, me);
                     let second = base_form(e, me);
-                    let destruction = e.call(0x0047_5400, &args![second]).u32();
+                    let destruction = { let arg0 = second; engine_core::typed_call!(crate::forms::FAMILY, 0x0047_5400, crate::forms::impact_records::bgs_destructible_object_form_get_destruction_form(e, crate::word_as(arg0)); registers arg0) }.u32();
                     engine_core::typed_call!(crate::forms::FAMILY, 0x0047_7780, crate::forms::record_streams::bgs_destructible_object_form_preload_replacement_models(e, crate::word_as(destruction), crate::word_as(first)));
                 }
             }
@@ -975,7 +975,7 @@ fn attach_creature_models(e: &mut Engine, me: u32, base: u32, node: u32) {
                         engine_core::Ptr::new(0)
                     )
                 );
-                let cloned = if e.call(0x004b_5bf0, &args![model]).bool() {
+                let cloned = if { let arg0 = model; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_5bf0, crate::forms::impact_records::has_morpher_controller(e, crate::word_as(arg0)); registers arg0) }.bool() {
                     let tes = e.global::<u32>(GLOBAL_TES);
                     let copy = typed_call!(
                         crate::cell_refs::FAMILY,
@@ -1180,7 +1180,7 @@ pub fn tes_object_refr_get_tes_model(e: &mut Engine, this: Ptr) -> u32 {
                     .call(0x0052_2df0, &args![weapon, u32::from(flags), 0u32])
                     .u32();
             } else {
-                model = e.call(0x0052_2d80, &args![weapon]).u32();
+                model = { let arg0 = weapon; engine_core::typed_call!(crate::forms::FAMILY, 0x0052_2d80, crate::forms::impact_records::world_model_path(e, crate::word_as(arg0)); registers arg0) }.u32();
             }
         } else {
             let base = base_form(e, me);

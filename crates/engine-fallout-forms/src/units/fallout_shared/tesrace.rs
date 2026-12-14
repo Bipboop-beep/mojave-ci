@@ -576,7 +576,9 @@ pub fn fn_00613c50(
         }
         e.with_stack(0xf0, |e, face| {
             e.call(0x005d_d590, &args![face]);
-            tes_race_get_face_gen_data(e, this, npc, face.addr(), sex, 0);
+            {
+                e.call(0x0061_41f0, &args![this, npc, face.addr(), sex, 0]);
+            };
             e.call(
                 0x0065_4720,
                 &args![biped_out, skinned_out, face, u32::from(byte_arg)],
@@ -896,7 +898,9 @@ pub fn tes_race_get_body_texture(
         if e.mem.u8(text) == 0 {
             break 'body true;
         }
-        tes_race_get_body_mod_texture_name(e, this, npc, mod_name);
+        {
+            e.call(0x0061_47e0, &args![this, npc, mod_name]);
+        };
         if tes_race_get_body_mod_texture_file_name(e, this, npc, mod_name, mod_path)
             && from_scratch == 0
         {
@@ -1825,7 +1829,9 @@ pub fn fn_00612c90(e: &mut Engine, this: Ptr, other: u32) {
         for part in 0..8i32 {
             let model = fn_00613970(e, Ptr::new(source), sex, part);
             let name = e.vcall(model.addr(), 0x14, &[]).u32();
-            fn_006139b0(e, this, sex, part, name);
+            {
+                e.call(0x0061_39b0, &args![this, sex, part, name]);
+            };
             let texture = fn_00613b20(e, Ptr::new(source), sex, part);
             let text = e.call(PATH_TEXT, &args![texture]).u32();
             fn_00613b60(e, this, sex, part, text);
@@ -1840,7 +1846,9 @@ pub fn fn_00612c90(e: &mut Engine, this: Ptr, other: u32) {
         for part in 0..3i32 {
             let model = fn_00613a20(e, Ptr::new(source), sex, part);
             let name = e.vcall(model.addr(), 0x14, &[]).u32();
-            fn_00613a60(e, this, sex, part, name);
+            {
+                e.call(0x0061_3a60, &args![this, sex, part, name]);
+            };
         }
         let body: Ptr = e
             .call(
@@ -1849,7 +1857,9 @@ pub fn fn_00612c90(e: &mut Engine, this: Ptr, other: u32) {
             )
             .ptr();
         let name = e.vcall(body.addr(), 0x14, &[]).u32();
-        fn_00613ad0(e, this, sex, name);
+        {
+            e.call(0x0061_3ad0, &args![this, sex, name]);
+        };
     }
     for (list_of, clear) in [(HAIR_LIST, 0x0061_3850), (EYE_LIST, 0x0061_3950)] {
         let mut node = e.call(list_of, &args![source]).u32();

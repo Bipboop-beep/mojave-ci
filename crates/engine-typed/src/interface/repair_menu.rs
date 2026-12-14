@@ -115,7 +115,6 @@ const CALC_ARMOR_RATING: u32 = 0x0064_6360;
 const PIPBOY_MOVE_KNOB: u32 = 0x007f_8610;
 const KNOB_INDEX: u32 = 0x011d_a7d8;
 const GET_REPAIR_ITEM_GROUP: u32 = 0x004d_4bd0;
-const ROUND_NEAREST: u32 = 0x0047_6b20;
 const VALUE_ADD_ACTION_TILE: u32 = 0x00a0_9130;
 const VALUE_ADD_ACTION_FLOAT: u32 = 0x00a0_9080;
 const VALUE_CALCULATE: u32 = 0x00a0_9410;
@@ -1721,7 +1720,7 @@ fn update_entry(e: &mut Engine, node: u32) {
         }
         let entry = node_item(e, node);
         let health = x87_store32(e.call(ITEM_GET_HEALTH, &args![entry, 1u32]).f64());
-        let rounded = x87_store32(e.call(ROUND_NEAREST, &args![x87_quiet_bits(health)]).f64());
+        let rounded = x87_store32({ let arg0 = x87_quiet_bits(health); engine_core::typed_call!(crate::forms::FAMILY, 0x0047_6b20, crate::forms::impact_records::round_health_up(e, crate::word_as(arg0)); registers arg0) }.f64());
         let extra = first_extra_list_of_node(e, node);
         let has_mods = extra != 0
             && typed_call!(

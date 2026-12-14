@@ -215,7 +215,6 @@ const VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x0040_1050;
 /// `006815c0`: the `NiPoint3` constructor the iterator runs.
 const POINT_CONSTRUCT: u32 = 0x0068_15c0;
 /// `MakeTriangle` (engine map), `cdecl`: three points by value, a colour, a flag.
-const MAKE_TRIANGLE: u32 = 0x004b_3570;
 /// `00c58f00` (`cdecl`: radius, segments, colour) and `00c58d30` (`cdecl`: three floats, two
 /// counts, colour): the circle and the marker geometry.
 const MAKE_CIRCLE: u32 = 0x00c5_8f00;
@@ -225,7 +224,6 @@ const SET_TRANSLATE_XYZ: u32 = 0x004b_c1f0;
 /// `00440460` (`thiscall`, `RET 4`): an object's translation from a point.
 const SET_TRANSLATE: u32 = 0x0044_0460;
 /// `AddNoLightingPropertyRecurse` (engine map), `cdecl`.
-const ADD_NO_LIGHTING_PROPERTY_RECURSE: u32 = 0x004b_6e90;
 /// `BSShaderManager::PrepareObject` (engine map), `cdecl`.
 const PREPARE_OBJECT: u32 = 0x00b5_7e30;
 /// `NiAVObject::UpdateProperties` (engine map), `thiscall`.
@@ -673,7 +671,15 @@ fn geometry<R: Real>(e: &mut Engine, this: Ptr<LosMap>) -> u32 {
             }
             words.push(color_a);
             words.push(1);
-            let made = e.call(MAKE_TRIANGLE, &words).u32();
+            let made = typed_call!(crate::forms::FAMILY, 0x004b_3570,
+                crate::forms::impact_records::make_triangle(e,
+                    crate::word_as(words[0]), crate::word_as(words[1]), crate::word_as(words[2]),
+                    crate::word_as(words[3]), crate::word_as(words[4]), crate::word_as(words[5]),
+                    crate::word_as(words[6]), crate::word_as(words[7]), crate::word_as(words[8]),
+                    crate::word_as(words[9]), crate::word_as(words[10]));
+                registers words[0], words[1], words[2], words[3], words[4], words[5],
+                    words[6], words[7], words[8], words[9], words[10])
+            .u32();
             e.call(NI_POINTER_FROM, &args![geometry_slot, made]);
             let child = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, geometry_slot));
             e.vcall(node, ATTACH_CHILD_SLOT, &args![child, 1u32]);
@@ -725,7 +731,10 @@ fn geometry<R: Real>(e: &mut Engine, this: Ptr<LosMap>) -> u32 {
             .u32();
         e.call(SET_TRANSLATE, &args![marker, this.addr() + 0x3c]);
         e.vcall(circles, ATTACH_CHILD_SLOT, &args![marker, 1u32]);
-        e.call(ADD_NO_LIGHTING_PROPERTY_RECURSE, &args![circles]);
+        {
+            let arg0 = circles;
+            engine_core::typed_call!(crate::forms::FAMILY, 0x004b_6e90, crate::forms::impact_records::add_no_lighting_property_recurse(e, crate::word_as(arg0)); registers arg0)
+        };
         e.call(PREPARE_OBJECT, &args![circles, 0u32, 0u32]);
         e.vcall(node, ATTACH_CHILD_SLOT, &args![circles, 1u32]);
     }

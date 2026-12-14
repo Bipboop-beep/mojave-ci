@@ -116,7 +116,6 @@ const NI_LINES_CONSTRUCT: u32 = 0x00a7_46e0;
 const NI_TRI_SHAPE_CONSTRUCT: u32 = 0x00a7_4410;
 const MAKE_TRI_POINT: u32 = 0x004b_29b0;
 const SHADER_PROPERTY_SET_FLAG_RECURSE: u32 = 0x00ba_91a0;
-const ADD_NO_LIGHTING_PROPERTY_RECURSE: u32 = 0x004b_6e90;
 const SHADER_MANAGER_PREPARE_OBJECT: u32 = 0x00b5_7e30;
 const TEST_OBJECTS_CREATE_BOX: u32 = 0x00c5_5d50;
 const TEST_OBJECTS_CREATE_SPHERE: u32 = 0x00c5_6680;
@@ -2629,7 +2628,10 @@ fn finish_nav_mesh(e: &mut Engine, build: &mut Build, triangle_count: u32) {
         attach_child(e, node, child);
     }
     let node = deref(e, node_slot);
-    e.call(ADD_NO_LIGHTING_PROPERTY_RECURSE, &args![node]);
+    {
+        let arg0 = node;
+        engine_core::typed_call!(crate::forms::FAMILY, 0x004b_6e90, crate::forms::impact_records::add_no_lighting_property_recurse(e, crate::word_as(arg0)); registers arg0)
+    };
     let node = deref(e, node_slot);
     e.call(SHADER_MANAGER_PREPARE_OBJECT, &args![node, 0u32, 0u32]);
 

@@ -61,7 +61,6 @@ const RTTI_BHK_RIGID_BODY: u32 = 0x0126_81c0;
 const TIME_STAMP_AGE: u32 = 0x0043_5e00;
 const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 const SCALED_EXPLOSION_RADIUS: u32 = 0x0047_7900;
-const FIND_RIGID_BODY_NODE: u32 = 0x004b_5260;
 const RIGID_BODY_VELOCITY: u32 = 0x0056_0d50;
 const FLOAT_REMAP: u32 = 0x0064_79a0;
 const THREAT_SET_UP: u32 = 0x009a_4690;
@@ -640,7 +639,7 @@ pub fn threat_linear_velocity(e: &mut Engine, this: Ptr<CombatThreat>, result: P
     if e.get(this, CombatThreat::cached_3d).addr() != obj {
         e.set(this, CombatThreat::cached_3d, Ptr::new(obj));
         let cached = e.get(this, CombatThreat::cached_3d);
-        let found = e.call(FIND_RIGID_BODY_NODE, &args![cached]).u32();
+        let found = { let arg0 = cached; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_5260, crate::forms::impact_records::find_first_collision_object(e, crate::word_as(arg0)); registers arg0) }.u32();
         if found != 0 {
             let collision = typed_call!(
                 distant_terrain::FAMILY,

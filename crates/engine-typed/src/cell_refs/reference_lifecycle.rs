@@ -758,7 +758,7 @@ pub fn queued_head_run(e: &mut Engine, this: Ptr) {
                 0x0072_6070,
                 engine_core::typed::leaf::word_at_4(e, npc.byte_add(FIELD_10C))
             );
-            e.call(0x0061_3fd0, &args![race]);
+            { let arg0 = race; engine_core::typed_call!(crate::forms::FAMILY, 0x0061_3fd0, crate::forms::impact_records::tes_race_kill_egt_data(e, crate::word_as(arg0)); registers arg0) };
         }
         engine_core::typed_call!(crate::facegen::FAMILY, 0x0065_2190, crate::facegen::manager::unlock(e));
         engine_core::typed_call!(crate::scene::FAMILY, 0x0040_4ee0, crate::scene::helpers::scope_leave(e, crate::word_as(guard)));

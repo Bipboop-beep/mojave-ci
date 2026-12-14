@@ -615,7 +615,19 @@ pub fn update_3d_position(e: &mut Engine, this: Ptr) {
                 };
                 if angle(e) != 0.0 {
                     let value = angle(e);
-                    e.call(make, &args![second, value]);
+                    if make == MAKE_X_ROTATION {
+                        typed_call!(
+                            crate::forms::FAMILY,
+                            0x0052_4ac0,
+                            crate::forms::impact_records::nimatrix3_make_x_rotation(
+                                e,
+                                Ptr::new(second),
+                                value
+                            )
+                        );
+                    } else {
+                        e.call(make, &args![second, value]);
+                    }
                     let result = typed_call!(
                         dispatch::FAMILY,
                         0x0043_f8d0,

@@ -22,7 +22,6 @@ use engine_core::{args, typed_call, Engine};
 /// `BSExtraData`'s base vtable (`01014210`).
 const EXTRA_DATA_BASE_VTABLE: u32 = 0x0101_4210;
 /// `ImpactSwap::Compare` (`0058f5c0`) and the impact swap's destructor body (`0058f010`).
-const IMPACT_SWAP_COMPARE: u32 = 0x0058_f5c0;
 const IMPACT_SWAP_DESTRUCT: u32 = 0x0058_f010;
 /// The `BSExtraData` base vtable's RTTI type descriptor and the target types of the `Compare`s.
 const BS_EXTRA_DATA_TYPE: u32 = 0x0118_3b2c;
@@ -400,7 +399,7 @@ pub fn extra_cell_impact_swap_compare(e: &mut Engine, this: u32, other: u32) -> 
     let theirs = e.mem.u32(cast.wrapping_add(0xc));
     let mine = e.mem.u32(this.wrapping_add(0xc));
     if theirs != 0 && mine != 0 {
-        e.call(IMPACT_SWAP_COMPARE, &args![theirs, mine]).bool()
+        { let arg0 = theirs; let arg1 = mine; engine_core::typed_call!(crate::forms::FAMILY, 0x0058_f5c0, crate::forms::impact_records::impact_swap_compare(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1) }.bool()
     } else {
         theirs != 0 || mine != 0
     }

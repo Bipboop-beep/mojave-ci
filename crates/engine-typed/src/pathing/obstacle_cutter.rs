@@ -1485,7 +1485,7 @@ pub fn fill_cut_with_triangles(e: &mut Engine, this: Ptr) -> bool {
                                 let p_position = vertex_position(e, this, p);
                                 let r_position = vertex_position(e, this, r);
                                 e.call(0x0043_9ef0, &args![r_position, to_r, p_position]);
-                                e.call(0x004b_3800, &args![to_q, cross, to_r]);
+                                { let arg0 = to_q; let arg1 = cross; let arg2 = to_r; engine_core::typed_call!(crate::forms::FAMILY, 0x004b_3800, crate::forms::impact_records::compute_cross_product(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2)); registers arg0, arg1, arg2) };
                                 let length = e.call(0x004a_7290, &args![cross]).f64();
                                 let minimum: f64 = e.global(0x0101_ffa0);
                                 // FCOMP with 0.1, `TEST AH,5; JP`: on to the triangle unless

@@ -748,10 +748,7 @@ pub fn gun_skill(e: &mut Engine, this: Ptr, selector: i32) -> f32 {
     e.vcall(actor, 0x1e4, &args![]);
     let mode = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, VATS_STATE));
     let mut value = if mode == 2 || mode == 3 {
-        e.call(
-            0x0064_6910,
-            &args![this, item_value, base, 1u32, 0u32, flag_100, running],
-        )
+        { let arg0 = this; let arg1 = item_value; let arg2 = base; let arg3 = 1u32; let arg4 = 0u32; let arg5 = flag_100; let arg6 = running; engine_core::typed_call!(crate::forms::FAMILY, 0x0064_6910, crate::forms::impact_records::stance_spread(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2), crate::word_as(arg3), crate::word_as(arg4), crate::word_as(arg5), crate::word_as(arg6)); registers arg0, arg1, arg2, arg3, arg4, arg5, arg6) }
         .f32()
     } else {
         let walking = typed_call!(
@@ -768,18 +765,7 @@ pub fn gun_skill(e: &mut Engine, this: Ptr, selector: i32) -> f32 {
         let iron_sights = iron_sights.unwrap_or_else(|| {
             (typed_call!(FAMILY, 0x008b_bc10, actor_p6::iron_sights(e, this)) != 0)
         });
-        e.call(
-            0x0064_6910,
-            &args![
-                this,
-                item_value,
-                base,
-                iron_sights,
-                walking,
-                flag_100,
-                running
-            ],
-        )
+        { let arg0 = this; let arg1 = item_value; let arg2 = base; let arg3 = iron_sights; let arg4 = walking; let arg5 = flag_100; let arg6 = running; engine_core::typed_call!(crate::forms::FAMILY, 0x0064_6910, crate::forms::impact_records::stance_spread(e, crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2), crate::word_as(arg3), crate::word_as(arg4), crate::word_as(arg5), crate::word_as(arg6)); registers arg0, arg1, arg2, arg3, arg4, arg5, arg6) }
         .f32()
     };
     e.with_stack(4, |e, slot| {

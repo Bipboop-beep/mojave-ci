@@ -35,11 +35,8 @@ const LOAD_TEXTURE_CHUNK: u32 = 0x0048_e3d0;
 /// The message icon's loader.
 /// `TESScriptableForm::InitItem`.
 const SCRIPTABLE_INIT_ITEM: u32 = 0x0048_cd90;
-/// `BGSDestructibleObjectForm::LoadChunk`.
-const LOAD_DESTRUCTIBLE_CHUNK: u32 = 0x0047_81e0;
 
 const SCRIPTABLE_SAVE: u32 = 0x0048_cca0;
-const DESTRUCTIBLE_SAVE: u32 = 0x0047_7f20;
 
 /// Chunk signatures, as the little-endian words of their four letters.
 const CHUNK_EDID: u32 = 0x4449_4445;
@@ -300,10 +297,11 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 e.call(SCRIPTABLE_INIT_ITEM, &args![scriptable, this]);
             }
             CHUNK_DEST | CHUNK_DSTD => {
-                e.call(
-                    LOAD_DESTRUCTIBLE_CHUNK,
-                    &args![component(DESTRUCTIBLE_OFFSET), file],
-                );
+                {
+                    let arg0 = component(DESTRUCTIBLE_OFFSET);
+                    let arg1 = file;
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_81e0, crate::forms::impact_records::bgs_destructible_object_form_load_chunk(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+                };
             }
             CHUNK_RNAM => {
                 let id = read_chunk_word(e, file);
@@ -378,7 +376,10 @@ pub fn save(e: &mut Engine, this: Ptr) {
         )
     );
     e.call(SCRIPTABLE_SAVE, &args![object + SCRIPTABLE_OFFSET]);
-    e.call(DESTRUCTIBLE_SAVE, &args![object + DESTRUCTIBLE_OFFSET]);
+    {
+        let arg0 = object + DESTRUCTIBLE_OFFSET;
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_7f20, crate::forms::impact_records::bgs_destructible_object_form_save(e, crate::word_as(arg0)); registers arg0)
+    };
     typed_call!(
         crate::forms::FAMILY,
         0x0048_5e00,

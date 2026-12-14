@@ -89,7 +89,6 @@ const TAG_DATA: u32 = 0x4154_4144;
 /// `TESScriptableForm::Save`, `BGSDestructibleObjectForm::Save`, `BGSPickupPutdownSounds::Save`,
 /// `BGSEquipType::Save`.
 const SCRIPT_SAVE: u32 = 0x0048_cca0;
-const DESTRUCTIBLE_SAVE: u32 = 0x0047_7f20;
 /// The `MagicItem` slot of the chunk tag (`GetChunkID`) and of the data block (`GetData`).
 const SLOT_CHUNK_ID: u32 = 0x24;
 const SLOT_DATA: u32 = 0x28;
@@ -98,7 +97,6 @@ const SLOT_EDITOR_ID: u32 = 0x130;
 /// The components' `InitItem`s (thiscall on the component, the form): script, destructible data,
 /// model texture swap, pickup and putdown sounds; and `MagicItemObject::InitItem` (thiscall).
 const SCRIPT_INIT: u32 = 0x0048_cd90;
-const DESTRUCTIBLE_INIT: u32 = 0x0047_8be0;
 const MODEL_INIT: u32 = 0x0048_aa80;
 const SOUNDS_INIT: u32 = 0x0047_b6a0;
 /// `__RTDynamicCast` (cdecl: object, offset, from, to, is a reference) and the type descriptors it
@@ -119,7 +117,6 @@ const MISSING_CONSUMPTION_SOUND: u32 = 0x0101_1d80;
 /// component's store of a form id (`006ecd40`, thiscall).
 const MODEL_LOAD: u32 = 0x0048_92d0;
 const TEXTURE_LOAD: u32 = 0x0048_e3d0;
-const DESTRUCTIBLE_LOAD: u32 = 0x0047_81e0;
 const UNPACK_TEXTURE_SWAP: u32 = 0x0048_a7b0;
 /// The components' offsets from the `MagicItem` subobject: model, icon, message icon, script,
 /// equip type, destructible data, pickup and putdown sounds.
@@ -255,7 +252,10 @@ pub fn save_components(e: &mut Engine, this: u32) {
         )
     );
     e.call(SCRIPT_SAVE, &args![this.wrapping_add(SCRIPT)]);
-    e.call(DESTRUCTIBLE_SAVE, &args![this.wrapping_add(DESTRUCTIBLE)]);
+    {
+        let arg0 = this.wrapping_add(DESTRUCTIBLE);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_7f20, crate::forms::impact_records::bgs_destructible_object_form_save(e, crate::word_as(arg0)); registers arg0)
+    };
     typed_call!(
         crate::forms::FAMILY,
         0x0047_b560,
@@ -400,7 +400,11 @@ pub fn init_item(e: &mut Engine, this: Ptr<AlchemyItem>) {
     let base = this.addr();
     let at = |offset: u32| base.wrapping_add(MAGIC_ITEM).wrapping_add(offset);
     e.call(SCRIPT_INIT, &args![at(SCRIPT), this]);
-    e.call(DESTRUCTIBLE_INIT, &args![at(DESTRUCTIBLE), this]);
+    {
+        let arg0 = at(DESTRUCTIBLE);
+        let arg1 = this;
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_8be0, crate::forms::impact_records::bgs_destructible_object_form_init_item(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+    };
     e.call(MODEL_INIT, &args![at(MODEL), this]);
     typed_call!(
         crate::magic::FAMILY,
@@ -500,10 +504,11 @@ pub fn load_chunk(e: &mut Engine, this: u32, file: Ptr<TESFile>, chunk: u32) {
             e.call(SCRIPT_INIT, &args![this.wrapping_add(SCRIPT), object]);
         }
         TAG_DEST | TAG_DSTD => {
-            e.call(
-                DESTRUCTIBLE_LOAD,
-                &args![component(this, DESTRUCTIBLE), file],
-            );
+            {
+                let arg0 = component(this, DESTRUCTIBLE);
+                let arg1 = file;
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0047_81e0, crate::forms::impact_records::bgs_destructible_object_form_load_chunk(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1)
+            };
         }
         TAG_ETYP => {
             let id = chunk_word(e, file.addr());
