@@ -30,8 +30,6 @@ const LOCK_ENTER: u32 = 0x00c9_0490;
 const QUEUE_FLUSH_PENDING: u32 = 0x00cf_7c10;
 const QUEUE_FLUSH_BODY_PENDING: u32 = 0x00cf_7ae0;
 const QUEUE_ENQUEUE: u32 = 0x00cf_7690;
-const SIMULATION_SET_TIME: u32 = 0x00cf_86e0;
-const SIMULATION_TEST: u32 = 0x00cf_86f0;
 const REMOVE_ACTION_IMMEDIATELY: u32 = 0x00c9_7510;
 const RAY_CASTER_DESTRUCTOR_BODY: u32 = 0x00c9_82e0;
 
@@ -53,14 +51,19 @@ fn free_if_flagged(e: &mut Engine, object: u32, flags: u32) {
 /// Unnamed. Passes a `float` (through `FLD`/`FSTP`) to the simulation's `00cf86e0`.
 pub fn set_simulation_time(e: &mut Engine, this: Ptr, time: f32) {
     let simulation = e.mem.u32(this.addr().wrapping_add(WORLD_SIMULATION));
-    e.call(SIMULATION_SET_TIME, &args![simulation, x87_quiet(time)]);
+    typed_call!(
+        FAMILY,
+        0x00cf_86e0,
+        crate::havok::constraint_context::set_offset(e, Ptr::new(simulation), x87_quiet(time))
+    );
 }
 
 // Typed from 00c91060
 /// Unnamed. Tail-calls the simulation's `00cf86f0` and returns what it leaves in `EAX`.
 pub fn simulation_test(e: &mut Engine, this: Ptr) -> u32 {
     let simulation = e.mem.u32(this.addr().wrapping_add(WORLD_SIMULATION));
-    e.call(SIMULATION_TEST, &args![simulation]).u32()
+    typed_call!(FAMILY, 0x00cf_86f0, crate::havok::constraint_context::get_offset(e, Ptr::new(simulation)); registers simulation)
+        .u32()
 }
 
 // Typed from 00c91120

@@ -6232,22 +6232,20 @@ pub fn bhkprismaticconstraint_forward_cinfo_get_viewer_strings(
 
 // Typed from 00cc7ce0
 pub fn hk_fixed_constraint_cinfo_load_binary(e: &mut Engine, this: Ptr, stream: u32) -> u32 {
-    const HK_FIXED_CONSTRAINT_CINFO_LOAD_BINARY_TARGET: u32 = 0x00d5_0000;
-    e.call(
-        HK_FIXED_CONSTRAINT_CINFO_LOAD_BINARY_TARGET,
-        &args![this, stream],
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d5_0000,
+        crate::havok::constraint_context::hk_generic_constraint_cinfo_load_binary(e, this, stream)
     )
-    .u32()
 }
 
 // Typed from 00cc7cf0
 pub fn hk_fixed_constraint_cinfo_save_binary(e: &mut Engine, this: Ptr, stream: u32) -> u32 {
-    const HK_FIXED_CONSTRAINT_CINFO_SAVE_BINARY_TARGET: u32 = 0x00d5_0010;
-    e.call(
-        HK_FIXED_CONSTRAINT_CINFO_SAVE_BINARY_TARGET,
-        &args![this, stream],
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d5_0010,
+        crate::havok::constraint_context::hk_generic_constraint_cinfo_save_binary(e, this, stream)
     )
-    .u32()
 }
 
 // Typed from 00cc9cd0
@@ -6753,12 +6751,17 @@ pub fn hkpconvexlistagent3_forward_predicate_cleanup(
     word_3: u32,
     word_4: u32,
 ) -> u32 {
-    const HKPCONVEXLISTAGENT3_FORWARD_PREDICATE_CLEANUP_TARGET: u32 = 0x00d4_1860;
-    e.call(
-        HKPCONVEXLISTAGENT3_FORWARD_PREDICATE_CLEANUP_TARGET,
-        &args![word_1, word_2, word_3, word_4],
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d4_1860,
+        crate::havok::constraint_context::hkp_pred_gsk_agent3_cleanup(
+            e,
+            crate::word_as(word_1),
+            crate::word_as(word_2),
+            word_3,
+            word_4
+        )
     )
-    .u32()
 }
 
 // Typed from 00d34d60
@@ -6878,9 +6881,17 @@ pub fn hkp_list_agent_get_penetrations(e: &mut Engine, _this: Ptr, a: u32, b: u3
 
 // Typed from 00d418b0
 pub fn hkppredgskagent3_forward(e: &mut Engine, a: u32, b: u32, c: u32, d: u32) -> u32 {
-    const HKPPREDGSKAGENT3_FORWARD_TARGET: u32 = 0x00d4_1860;
-    e.call(HKPPREDGSKAGENT3_FORWARD_TARGET, &args![a, b, c, d])
-        .u32()
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d4_1860,
+        crate::havok::constraint_context::hkp_pred_gsk_agent3_cleanup(
+            e,
+            crate::word_as(a),
+            crate::word_as(b),
+            c,
+            d
+        )
+    )
 }
 
 // Typed from 00d42710
@@ -7391,8 +7402,11 @@ pub fn jmp_forward_5(e: &mut Engine, object: Ptr) -> u32 {
 
 // Typed from 00dfcdb0
 pub fn forward_43(e: &mut Engine, object: Ptr) {
-    const FORWARD_43_TARGET: u32 = 0x00d5_1620;
-    e.call(FORWARD_43_TARGET, &args![object]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d5_1620,
+        crate::havok::constraint_context::hkpgenericconstraintdata_update_memory_router(e, object)
+    );
 }
 
 // Typed from 00dfd7c0

@@ -1681,7 +1681,6 @@ mod controller_area {
 
     const X87_FIRST_TRIG: u32 = 0x00ec_9f70;
     const X87_SECOND_TRIG: u32 = 0x00ec_a0a0;
-    const MATRIX3_MUL: u32 = 0x00cd_5680;
     const PHANTOM_SET_TRANSFORM: u32 = 0x00c9_e910;
     const HALF: u32 = 0x0101_1588;
     const MINUS_ONE: u32 = 0x0101_a6b0;
@@ -1796,7 +1795,6 @@ mod controller_area {
                 st0: 0.25,
                 ..Ret::default()
             });
-            e.register(MATRIX3_MUL, nothing);
             e.register(PHANTOM_SET_TRANSFORM, nothing);
             e.register(EMPTY_LOCK, nothing);
             vec![this, rotation]

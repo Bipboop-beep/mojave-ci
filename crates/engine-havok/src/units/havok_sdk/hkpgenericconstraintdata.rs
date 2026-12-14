@@ -507,7 +507,7 @@ pub fn fn_00d50c50(e: &mut Engine, this: Ptr) {
         e.call(RELEASE_OBJECT, &args![object]);
         index += 1;
     }
-    fn_00d51620(e, Ptr::new(t + 0x18));
+    e.inline_helper().call(0x00d5_1620, &args![t + 0x18]);
     e.mem.set_u32(t, BASE_VTABLE);
 }
 

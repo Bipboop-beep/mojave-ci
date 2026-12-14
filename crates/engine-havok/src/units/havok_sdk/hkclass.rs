@@ -442,7 +442,10 @@ pub fn hk_class_get_default(e: &mut Engine, this: Ptr, index: i32, writer: Ptr) 
     e.with_stack(8, |e, frame| {
         let default_slot = frame;
         let member_slot = frame.byte_add(4);
-        let failed = hk_class_retrieve_member(e, this, index, default_slot, member_slot);
+        let failed = e
+            .inline_helper()
+            .call(0x00d4_7130, &args![this, index, default_slot, member_slot])
+            .u32();
         if failed != 0 {
             return failed;
         }

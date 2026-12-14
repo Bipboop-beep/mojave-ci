@@ -2491,7 +2491,6 @@ const FLOAT_NEGATIVE_ZERO: u32 = 0x010c_4990;
 /// `double` 0.5 and -1.0.
 const HALF: u32 = 0x0101_1588;
 const MINUS_ONE: u32 = 0x0101_a6b0;
-const MATRIX3_MUL: u32 = 0x00cd_5680;
 const PHANTOM_SET_TRANSFORM: u32 = 0x00c9_e910;
 
 // Typed from 00c6e420
@@ -2532,7 +2531,11 @@ pub fn bhk_character_controller_apply_pitch_and_roll(
             store4(e, at(0x20), [one, zero, zero, zero]);
             store4(e, at(0x30), [zero, c, negative_zero - s, zero]);
             store4(e, at(0x40), [zero, s, c, zero]);
-            e.call(MATRIX3_MUL, &args![at(0x50), at(0x20)]);
+            typed_call!(
+                FAMILY,
+                0x00cd_5680,
+                crate::havok::constraint_context::hk_matrix3_mul(e, Ptr::new(at(0x50)), Ptr::new(at(0x20)))
+            );
         }
         let roll = e.get(this, Ctl::fRollAngle);
         if roll != 0.0 && (e.get(this, Ctl::iFlags) >> 0x1a) & 1 != 0 {
@@ -2542,7 +2545,11 @@ pub fn bhk_character_controller_apply_pitch_and_roll(
             store4(e, at(0x20), [c, zero, s, zero]);
             store4(e, at(0x30), [zero, one, zero, zero]);
             store4(e, at(0x40), [negative_zero - s, zero, c, zero]);
-            e.call(MATRIX3_MUL, &args![at(0x50), at(0x20)]);
+            typed_call!(
+                FAMILY,
+                0x00cd_5680,
+                crate::havok::constraint_context::hk_matrix3_mul(e, Ptr::new(at(0x50)), Ptr::new(at(0x20)))
+            );
         }
         if phantom != 0 {
             let hk = e.mem.u32(phantom + 8);

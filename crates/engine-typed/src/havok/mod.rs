@@ -118,6 +118,7 @@ pub mod collision_listener;
 pub mod collision_object;
 pub mod components;
 pub mod constraint_chain;
+pub mod constraint_context;
 pub mod constraint_manager;
 pub mod constraint_motor;
 pub mod constraints;
@@ -1605,6 +1606,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(operations::funcs());
     all.extend(components::funcs());
     all.extend(data_containers::funcs());
+    all.extend(constraint_context::funcs());
     all.extend(records::funcs());
     all.extend(simulation_operations::funcs());
     all.extend(vehicle_meshes::funcs());
