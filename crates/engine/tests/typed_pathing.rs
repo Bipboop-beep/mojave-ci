@@ -36595,6 +36595,7 @@ fn prepare_obstacle() {
         .goes_by_address(&[0x0045_8620])
         .goes_by_address(&[0x0043_7c10])
         .goes_by_address(&[0x004b_1500])
+        .goes_by_address(&[0x00c8_d390])
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1]), Input::Word])
         .setup(|e, case| {
             batch24c_stubs(e);
