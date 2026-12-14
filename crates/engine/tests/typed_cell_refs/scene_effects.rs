@@ -3144,7 +3144,7 @@ fn prepare_combat_style_compare_asks_the_base_then_the_style(
     }
 
     e.call(0x0043_7300, &args![this, other]);
-    let _ = extra_calls(&e, EXTRA_DYNAMIC_CAST);
+    let _ = extra_calls(e, EXTRA_DYNAMIC_CAST);
 
     e.register_double(BS_EXTRA_DATA_COMPARE, |_, _| extra_ret(1));
     args![this, same].to_vec()
@@ -3265,7 +3265,7 @@ fn prepare_radio_data_compare_compares_the_sixteen_bytes(e: &mut Engine, stage: 
     }
 
     e.call(0x0043_7290, &args![this, other]);
-    let _ = extra_calls(&e, EXTRA_DYNAMIC_CAST);
+    let _ = extra_calls(e, EXTRA_DYNAMIC_CAST);
 
     e.register_double(BS_EXTRA_DATA_COMPARE, |_, _| extra_ret(1));
     args![this, same].to_vec()
@@ -6137,7 +6137,6 @@ fn prepare_play_dialogue_line_flags_by_3d_and_variant(e: &mut Engine, stage: u32
 
     if ignore_3d == 0 {
         let _handle = calls_to(&log, PLAY_SOUND_HANDLE)[0][0];
-    } else {
     }
 
     let (ignore_3d, variant, _flags) = [
@@ -6160,7 +6159,6 @@ fn prepare_play_dialogue_line_flags_by_3d_and_variant(e: &mut Engine, stage: u32
 
     if ignore_3d == 0 {
         let _handle = calls_to(&log, PLAY_SOUND_HANDLE)[0][0];
-    } else {
     }
 
     let (ignore_3d, variant, _flags) = [
@@ -6183,7 +6181,6 @@ fn prepare_play_dialogue_line_flags_by_3d_and_variant(e: &mut Engine, stage: u32
 
     if ignore_3d == 0 {
         let _ = calls_to(&log, PLAY_SOUND_HANDLE)[0][0];
-    } else {
     }
 
     let (ignore_3d, variant, _flags) = [
@@ -7163,7 +7160,7 @@ fn prepare_sphere_build_makes_the_geometry_once(e: &mut Engine, stage: u32) -> V
 
     start_log(e);
     e.call(0x004a_72d0, &[this]);
-    let strips = n037_calls_to(&e, TRI_STRIPS_CONSTRUCT);
+    let strips = n037_calls_to(e, TRI_STRIPS_CONSTRUCT);
 
     let s = &strips[0];
 
