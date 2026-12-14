@@ -526,10 +526,10 @@ fn quality_constants(e: &mut Engine) {
     e.set_global(MINUS_THREE_TENTHS_DOUBLE, -0.3f32 as f64);
     e.set_global(FIVE_DOUBLE, 5.0f64);
     e.set_global(FIVE_THOUSANDTHS_DOUBLE, 0.005f32 as f64);
-    e.set_global(MINUS_THIRTY_FIVE_HUNDREDTHS_DOUBLE, -0.35f32 as f64);
-    e.set_global(MINUS_SIX_TENTHS_DOUBLE, -0.6f32 as f64);
-    e.set_global(MINUS_FORTY_TWO_HUNDREDTHS_DOUBLE, -0.42f64);
-    e.set_global(MINUS_HUGE_DOUBLE, -1e20f64);
+    e.set_global(MINUS_THIRTY_FIVE_HUNDREDTHS_DOUBLE, -0.3499999940395355f64);
+    e.set_global(MINUS_SIX_TENTHS_DOUBLE, -0.5999999940395355f64);
+    e.set_global(MINUS_FORTY_TWO_HUNDREDTHS_DOUBLE, -0.41999998867511756f64);
+    e.set_global(MINUS_HUGE_DOUBLE, -4.999999990253224e18f64);
     e.set_global(LARGE_FLOAT, f32::from_bits(0x7f7f_ffee));
     e.set_global(KEEP_CONTACT_FLOAT_A, f32::from_bits(0xe02d_78ec));
     e.set_global(KEEP_CONTACT_FLOAT_B, f32::from_bits(0xdf0a_c723));
@@ -2856,12 +2856,23 @@ fn prepare_quality_info_with_continuous_detection(e: &mut Engine) -> Vec<u32> {
     args![this, info].to_vec()
 }
 
-fn prepare_quality_table_row_nine_matches_column_nine(e: &mut Engine) -> Vec<u32> {
+fn prepare_quality_info_at_rounding_boundaries(e: &mut Engine) -> Vec<u32> {
     dispatcher_engine(e);
     quality_constants(e);
     install_memset(e);
     let this = dispatcher(e);
     let info = quality_input(e, true);
+    for (offset, value) in [
+        (0, 9.81),
+        (8, 0.123_456_7),
+        (0xc, 91.234_56),
+        (0x10, 0.123_456_7),
+        (0x14, 16_777_218.0),
+        (0x18, 0.765_432_1),
+        (0x1c, 0.345_678_9),
+    ] {
+        e.mem.set_f32(info.addr() + offset, value);
+    }
     args![this, info].to_vec()
 }
 
@@ -2880,7 +2891,6 @@ fn prepare_quality_info_without_continuous_detection(e: &mut Engine) -> Vec<u32>
 fn collision_hk_agent_nn_machine_copy_and_relink_agent_entry() {
     Diff::new(entry!(0x00cf_eca0, collision_manifolds::hk_agent_nn_machine_copy_and_relink_agent_entry(Ptr, Ptr) -> Ptr))
        .goes_by_address(COLLISION_CALLS)
-       .translation_calls_plainly(&[0x00cf_e820])
 
        .inputs(&[Input::Of(&[0])])
        .max_calls(4096)
@@ -2970,7 +2980,6 @@ fn collision_linear_cast_flipped() {
         collision_manifolds::linear_cast_flipped(u32, u32, u32, u32, u32)
     ))
     .goes_by_address(COLLISION_CALLS)
-    .translation_calls_plainly(&[0x00d4_47f0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -2992,7 +3001,6 @@ fn collision_hkp_symmetric_agent_linear_cast_multi_sphere_process_collision() {
         )
     ))
     .goes_by_address(COLLISION_CALLS)
-    .translation_calls_plainly(&[0x00d4_43e0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -3017,7 +3025,6 @@ fn collision_hkp_symmetric_agent_multi_sphere_linear_cast() {
         )
     ))
     .goes_by_address(COLLISION_CALLS)
-    .translation_calls_plainly(&[0x00d4_46f0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -3591,7 +3598,6 @@ fn collision_hk_agent_nn_machine_append_track() {
         collision_manifolds::hk_agent_nn_machine_append_track(Ptr, Ptr)
     ))
     .goes_by_address(COLLISION_CALLS)
-    .translation_calls_plainly(&[0x00cf_e820, 0x00cf_eca0])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -3729,7 +3735,6 @@ fn collision_destroy_dispatcher() {
         collision_manifolds::destroy_dispatcher(Ptr<HkpCollisionDispatcher>)
     ))
     .goes_by_address(COLLISION_CALLS)
-    .translation_calls_plainly(&[0x00cf_bb40])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -3801,7 +3806,6 @@ fn collision_hk_agent_nn_machine_update_shape_collection_filter() {
         collision_manifolds::hk_agent_nn_machine_update_shape_collection_filter(Ptr, Ptr, u32)
     ))
     .goes_by_address(COLLISION_CALLS)
-    .translation_calls_plainly(&[0x00cf_e1d0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -3842,7 +3846,6 @@ fn collision_hk_agent_nn_machine_destroy_agent() {
         collision_manifolds::hk_agent_nn_machine_destroy_agent(Ptr, Ptr, Ptr, u32)
     ))
     .goes_by_address(COLLISION_CALLS)
-    .translation_calls_plainly(&[0x00cf_e020])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -3913,7 +3916,6 @@ fn collision_register_alternate_shape() {
         collision_manifolds::register_alternate_shape(Ptr<HkpCollisionDispatcher>, u32, u32)
     ))
     .goes_by_address(COLLISION_CALLS)
-    .translation_calls_plainly(&[0x00cf_b510])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -3936,7 +3938,6 @@ fn collision_construct_dispatcher() {
         ) -> Ptr<HkpCollisionDispatcher>
     ))
     .goes_by_address(COLLISION_CALLS)
-    .translation_calls_plainly(&[0x00cf_b080])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4011,7 +4012,6 @@ _=>unreachable!(),
 fn collision_hk_agent_nn_machine_create_agent() {
     Diff::new(entry!(0x00cf_e8a0, collision_manifolds::hk_agent_nn_machine_create_agent(Ptr, Ptr, Ptr, Ptr, Ptr, u32, u32, Ptr, u32) -> Ptr))
        .goes_by_address(COLLISION_CALLS)
-       .translation_calls_plainly(&[0x00cf_e820])
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1])])
        .max_calls(4096)
@@ -4041,7 +4041,6 @@ _=>unreachable!(),
 fn collision_hkp_simple_contact_constraint_data_free_contact_point() {
     Diff::new(entry!(0x00cf_d200, collision_manifolds::hkp_simple_contact_constraint_data_free_contact_point(Ptr, Ptr, u16) -> i32))
        .goes_by_address(COLLISION_CALLS)
-       .translation_calls_plainly(&[0x00cf_d7d0, 0x00cf_d950])
 
        .inputs(&[Input::Of(&[0,1])])
        .max_calls(4096)
@@ -4064,10 +4063,72 @@ fn collision_initialize_quality_info() {
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_quality_info_with_continuous_detection(e),
-        1 => prepare_quality_table_row_nine_matches_column_nine(e),
+        1 => prepare_quality_info_at_rounding_boundaries(e),
         2 => prepare_quality_info_without_continuous_detection(e),
         _ => unreachable!(),
     })
     .run()
     .assert_same();
+}
+
+#[test]
+fn collision_quality_fall_rounds_at_each_x87_multiply() {
+    use engine_core::x87::{control_word, set_control_word};
+
+    for native in [false, true] {
+        let mut e = Engine::new_untyped_for_test();
+        dispatcher_engine(&mut e);
+        quality_constants(&mut e);
+        install_memset(&mut e);
+        let this = dispatcher(&mut e);
+        let info = quality_input(&mut e, true);
+        e.mem.set_f32(info.addr(), 9.81);
+        e.mem.set_f32(info.addr() + 8, 0.123_456_7);
+        let saved = control_word();
+        let results = [0x007f, 0x027f].map(|word| {
+            set_control_word(word);
+            if native {
+                collision_manifolds::initialize_quality_info(&mut e, this, info);
+            } else {
+                e.call(0x00cf_b570, &args![this, info]);
+            }
+            e.mem.u32(this.addr() + 0x1c60 + 8)
+        });
+        set_control_word(saved);
+        assert_eq!(results, [0xbd99_1bb1, 0xbd99_1bb0], "native={native}");
+    }
+}
+
+#[test]
+fn collision_translate_projection_obeys_x87_rounding_direction() {
+    use engine_core::x87::{control_word, set_control_word};
+
+    for native in [false, true] {
+        let mut e = Engine::new_untyped_for_test();
+        let (this, _) = shape(&mut e);
+        e.register_double(fake(SLOT_MAXIMUM_PROJECTION), |_, _| Ret {
+            st0: 1.0,
+            ..Ret::default()
+        });
+        store_vec(
+            &mut e,
+            this.addr() + TRANSLATION,
+            [f32::from_bits(0x3380_0000), 0.0, 0.0, 0.0],
+        );
+        let direction = Ptr::new(vector_at(&mut e, [1.0, 0.0, 0.0, 0.0]));
+        let saved = control_word();
+        let results = [0x007f, 0x087f].map(|word| {
+            set_control_word(word);
+            if native {
+                collision_manifolds::hkp_convex_translate_shape_get_maximum_projection(
+                    &mut e, this, direction,
+                )
+            } else {
+                e.call(0x00dd_5eb0, &args![this, direction]).f32()
+            }
+            .to_bits()
+        });
+        set_control_word(saved);
+        assert_eq!(results, [0x3f80_0000, 0x3f80_0001], "native={native}");
+    }
 }

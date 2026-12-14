@@ -470,22 +470,26 @@ fn fill_forced_time_of_impact_entry(e: &mut Engine, slot: u32, info: u32) {
         slot + 0x18,
         x87_quiet(e.global::<f32>(MINUS_TWO_FIFTHS_FLOAT)),
     );
-    let g = (minus_six_tenths / (n - one)) as f32;
+    let g = f32::from_bits(x87_store32(x87_div(minus_six_tenths, x87_sub(n, one))));
     e.mem.set_f32(slot + 0x1c, g);
     e.mem.set_f32(
         slot + 0x28,
         x87_quiet(e.global::<f32>(MINUS_ONE_FIFTH_FLOAT)),
     );
-    let h = (minus_forty_two / (n - one)) as f32;
+    let h = f32::from_bits(x87_store32(x87_div(minus_forty_two, x87_sub(n, one))));
     e.mem.set_f32(slot + 0x2c, h);
+    e.mem.set_u32(
+        slot + 0x30,
+        x87_store32(x87_mul(minus_three_tenths, h as f64)),
+    );
+    let minus_g = x87_mul(minus_one, g as f64);
+    e.mem.set_u32(slot + 0x34, x87_store32(minus_g));
     e.mem
-        .set_f32(slot + 0x30, (minus_three_tenths * h as f64) as f32);
-    let minus_g = (minus_one * g as f64) as f32;
-    e.mem.set_f32(slot + 0x34, minus_g);
-    e.mem.set_f32(slot + 0x20, (five / velocity) as f32);
-    e.mem.set_f32(slot + 0x24, (thousandth / velocity) as f32);
+        .set_u32(slot + 0x20, x87_store32(x87_div(five, velocity)));
     e.mem
-        .set_f32(slot + 0x38, (minus_g as f64 / velocity) as f32);
+        .set_u32(slot + 0x24, x87_store32(x87_div(thousandth, velocity)));
+    e.mem
+        .set_u32(slot + 0x38, x87_store32(x87_div(minus_g, velocity)));
     let priority = e.mem.u16(info + 0x26);
     e.mem.set_u16(slot + 0x3c, priority);
     e.mem.set_u32(slot + 0x10, 1);
@@ -515,19 +519,26 @@ fn fill_time_of_impact_entry(
     );
     e.mem
         .set_f32(slot + 0x18, x87_quiet(e.global::<f32>(MINUS_HALF_FLOAT)));
-    let g = (minus_half / (n - one)) as f32;
+    let g = f32::from_bits(x87_store32(x87_div(minus_half, x87_sub(n, one))));
     e.mem.set_f32(slot + 0x1c, g);
     e.mem
         .set_f32(slot + 0x28, x87_quiet(e.global::<f32>(MINUS_QUARTER_FLOAT)));
-    let h = (minus_thirty_five / (n - one)) as f32;
+    let h = f32::from_bits(x87_store32(x87_div(minus_thirty_five, x87_sub(n, one))));
     e.mem.set_f32(slot + 0x2c, h);
+    e.mem.set_u32(
+        slot + 0x30,
+        x87_store32(x87_mul(h as f64, minus_three_tenths)),
+    );
     e.mem
-        .set_f32(slot + 0x30, (h as f64 * minus_three_tenths) as f32);
-    e.mem.set_f32(slot + 0x34, (g as f64 * minus_one) as f32);
-    e.mem.set_f32(slot + 0x20, (five / velocity) as f32);
-    e.mem.set_f32(slot + 0x24, (thousandth / velocity) as f32);
+        .set_u32(slot + 0x34, x87_store32(x87_mul(g as f64, minus_one)));
     e.mem
-        .set_f32(slot + 0x38, ((g as f64 * minus_two) / velocity) as f32);
+        .set_u32(slot + 0x20, x87_store32(x87_div(five, velocity)));
+    e.mem
+        .set_u32(slot + 0x24, x87_store32(x87_div(thousandth, velocity)));
+    e.mem.set_u32(
+        slot + 0x38,
+        x87_store32(x87_div(x87_mul(g as f64, minus_two), velocity)),
+    );
     let priority = e.mem.u16(info + priority_at);
     e.mem.set_u16(slot + 0x3c, priority);
     e.mem.set_u32(slot + 0x10, 1);
@@ -552,20 +563,24 @@ fn fill_time_of_impact_entry_third(e: &mut Engine, slot: u32, info: u32) {
     );
     e.mem
         .set_f32(slot + 0x18, x87_quiet(e.global::<f32>(MINUS_HALF_FLOAT)));
-    let g = (minus_half / (n - one)) as f32;
+    let g = f32::from_bits(x87_store32(x87_div(minus_half, x87_sub(n, one))));
     e.mem.set_f32(slot + 0x1c, g);
     e.mem
         .set_f32(slot + 0x28, x87_quiet(e.global::<f32>(MINUS_QUARTER_FLOAT)));
-    let h = (minus_thirty_five / (n - one)) as f32;
+    let h = f32::from_bits(x87_store32(x87_div(minus_thirty_five, x87_sub(n, one))));
     e.mem.set_f32(slot + 0x2c, h);
+    e.mem.set_u32(
+        slot + 0x30,
+        x87_store32(x87_mul(h as f64, minus_three_tenths)),
+    );
+    let minus_g = x87_mul(g as f64, minus_one);
+    e.mem.set_u32(slot + 0x34, x87_store32(minus_g));
     e.mem
-        .set_f32(slot + 0x30, (h as f64 * minus_three_tenths) as f32);
-    let minus_g = (g as f64 * minus_one) as f32;
-    e.mem.set_f32(slot + 0x34, minus_g);
-    e.mem.set_f32(slot + 0x20, (five / velocity) as f32);
-    e.mem.set_f32(slot + 0x24, (thousandth / velocity) as f32);
+        .set_u32(slot + 0x20, x87_store32(x87_div(five, velocity)));
     e.mem
-        .set_f32(slot + 0x38, (minus_g as f64 / velocity) as f32);
+        .set_u32(slot + 0x24, x87_store32(x87_div(thousandth, velocity)));
+    e.mem
+        .set_u32(slot + 0x38, x87_store32(x87_div(minus_g, velocity)));
     let priority = e.mem.u16(info + 0x24);
     e.mem.set_u16(slot + 0x3c, priority);
     e.mem.set_u32(slot + 0x10, 1);
@@ -1006,8 +1021,14 @@ fn sweep_entry(
 }
 
 fn swept_offset(e: &Engine, x: u32, y: u32, step: f32) -> Vec4 {
-    let a = (f64::from(e.mem.f32(x + 0x5c)) * f64::from(step)) as f32;
-    let b = (f64::from(step) * f64::from(e.mem.f32(y + 0x5c))) as f32;
+    let a = f32::from_bits(x87_store32(x87_mul(
+        x87_m32(e.mem.u32(x + 0x5c)),
+        f64::from(step),
+    )));
+    let b = f32::from_bits(x87_store32(x87_mul(
+        f64::from(step),
+        x87_m32(e.mem.u32(y + 0x5c)),
+    )));
     let (x40, x50) = (load4(e, x + 0x40), load4(e, x + 0x50));
     let (y40, y50) = (load4(e, y + 0x40), load4(e, y + 0x50));
     let mut vector: Vec4 =
@@ -1132,7 +1153,7 @@ pub fn hkp_collision_dispatcher_internal_register_collision_agent(
                 original_a,
                 original_b,
                 debug_table,
-                depth + 1); inline);
+                depth + 1));
         }
         if alternate == type_b as u32 {
             typed_call!(crate::havok::FAMILY, 0x00cf_b2a0, crate::havok::collision_manifolds::hkp_collision_dispatcher_internal_register_collision_agent(e,
@@ -1144,7 +1165,7 @@ pub fn hkp_collision_dispatcher_internal_register_collision_agent(
                 original_a,
                 original_b,
                 debug_table,
-                depth + 1); inline);
+                depth + 1));
         }
         index += 1;
     }
@@ -1199,7 +1220,17 @@ pub fn merge_alternate_types(
     while index < e.get(this, HkpCollisionDispatcher::m_shapeInheritanceSize) {
         let (primary, alternate) = shape_inheritance_entry(e, this, index);
         if alternate == target {
-            typed_call!(crate::havok::FAMILY, 0x00cf_b510, crate::havok::collision_manifolds::merge_alternate_types(e, this, primary, alternate, depth + 1); inline);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00cf_b510,
+                crate::havok::collision_manifolds::merge_alternate_types(
+                    e,
+                    this,
+                    primary,
+                    alternate,
+                    depth + 1
+                )
+            );
         }
         index += 1;
     }
@@ -1225,7 +1256,13 @@ pub fn initialize_quality_info(e: &mut Engine, this: Ptr<HkpCollisionDispatcher>
     let tolerance = x87_quiet(input(e, 4));
     let half: f64 = e.global(HALF_DOUBLE);
 
-    let fall = (((input(e, 0) as f64 * half) * input(e, 8) as f64) * input(e, 8) as f64) as f32;
+    let fall = f32::from_bits(x87_store32(x87_mul(
+        x87_mul(
+            x87_mul(x87_m32(e.mem.u32(i)), half),
+            x87_m32(e.mem.u32(i + 8)),
+        ),
+        x87_m32(e.mem.u32(i + 8)),
+    )));
     let first = quality_slot(this, 1);
     e.mem.set_u8(first + 0x3e, e.mem.u8(i + 0x2b));
     for offset in [0u32, 4, 0xc] {
@@ -1233,12 +1270,14 @@ pub fn initialize_quality_info(e: &mut Engine, this: Ptr<HkpCollisionDispatcher>
     }
     if e.mem.u8(i + 0x29) != 0 {
         let minus_two: f64 = e.global(MINUS_TWO_DOUBLE);
-        e.mem.set_f32(first + 0xc, (minus_two * fall as f64) as f32);
+        e.mem
+            .set_u32(first + 0xc, x87_store32(x87_mul(minus_two, fall as f64)));
     }
     e.mem.set_f32(first + 8, tolerance);
     if e.mem.u8(i + 0x2a) != 0 {
         let minus_one: f64 = e.global(MINUS_ONE_DOUBLE);
-        e.mem.set_f32(first + 8, (minus_one * fall as f64) as f32);
+        e.mem
+            .set_u32(first + 8, x87_store32(x87_mul(minus_one, fall as f64)));
     }
     let large = x87_quiet(e.global::<f32>(LARGE_FLOAT));
     e.mem.set_f32(first + 0x34, large);
@@ -1253,7 +1292,7 @@ pub fn initialize_quality_info(e: &mut Engine, this: Ptr<HkpCollisionDispatcher>
     e.mem.set_f32(first + 0x28, ceiling);
     e.mem.set_f32(first + 0x2c, ceiling);
     let huge: f64 = e.global(MINUS_HUGE_DOUBLE);
-    e.mem.set_f32(first + 0x30, huge.abs() as f32);
+    e.mem.set_u32(first + 0x30, x87_store32(huge.abs()));
     for offset in [0x20u32, 0x24, 0x38] {
         e.mem.set_f32(first + offset, 1.0);
     }
@@ -1333,40 +1372,14 @@ pub fn register_collision_agents(
     type_b: i32,
 ) {
     store_agent2_funcs(e, this, funcs);
-    let register = hkp_collision_dispatcher_internal_register_collision_agent;
     let debug = e.get(this, HkpCollisionDispatcher::m_debugAgent3Table);
-    register(
-        e,
-        this,
-        dispatcher_address(this, AGENT3_TYPES),
-        1,
-        type_a,
-        type_b,
-        type_a as u32,
-        type_b as u32,
-        debug,
-        0,
-    );
-    let index = e.get(this, HkpCollisionDispatcher::m_numAgent2Types) as u32;
-    let debug = e.get(this, HkpCollisionDispatcher::m_debugAgent2Table);
-    register(
-        e,
-        this,
-        dispatcher_address(this, AGENT2_TYPES),
-        index,
-        type_a,
-        type_b,
-        type_a as u32,
-        type_b as u32,
-        debug,
-        0,
-    );
-    if e.mem.u8(funcs.addr() + 0x11) != 0 {
-        let debug = e.get(this, HkpCollisionDispatcher::m_debugAgent3TablePred);
-        register(
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00cf_b2a0,
+        hkp_collision_dispatcher_internal_register_collision_agent(
             e,
             this,
-            dispatcher_address(this, AGENT3_TYPES_PRED),
+            dispatcher_address(this, AGENT3_TYPES),
             1,
             type_a,
             type_b,
@@ -1374,13 +1387,17 @@ pub fn register_collision_agents(
             type_b as u32,
             debug,
             0,
-        );
-        let index = e.get(this, HkpCollisionDispatcher::m_numAgent2Types) as u32;
-        let debug = e.get(this, HkpCollisionDispatcher::m_debugAgent2TablePred);
-        register(
+        )
+    );
+    let index = e.get(this, HkpCollisionDispatcher::m_numAgent2Types) as u32;
+    let debug = e.get(this, HkpCollisionDispatcher::m_debugAgent2Table);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00cf_b2a0,
+        hkp_collision_dispatcher_internal_register_collision_agent(
             e,
             this,
-            dispatcher_address(this, AGENT2_TYPES_PRED),
+            dispatcher_address(this, AGENT2_TYPES),
             index,
             type_a,
             type_b,
@@ -1388,6 +1405,43 @@ pub fn register_collision_agents(
             type_b as u32,
             debug,
             0,
+        )
+    );
+    if e.mem.u8(funcs.addr() + 0x11) != 0 {
+        let debug = e.get(this, HkpCollisionDispatcher::m_debugAgent3TablePred);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00cf_b2a0,
+            hkp_collision_dispatcher_internal_register_collision_agent(
+                e,
+                this,
+                dispatcher_address(this, AGENT3_TYPES_PRED),
+                1,
+                type_a,
+                type_b,
+                type_a as u32,
+                type_b as u32,
+                debug,
+                0,
+            )
+        );
+        let index = e.get(this, HkpCollisionDispatcher::m_numAgent2Types) as u32;
+        let debug = e.get(this, HkpCollisionDispatcher::m_debugAgent2TablePred);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00cf_b2a0,
+            hkp_collision_dispatcher_internal_register_collision_agent(
+                e,
+                this,
+                dispatcher_address(this, AGENT2_TYPES_PRED),
+                index,
+                type_a,
+                type_b,
+                type_a as u32,
+                type_b as u32,
+                debug,
+                0,
+            )
         );
     }
     let count = e.get(this, HkpCollisionDispatcher::m_numAgent2Types);
@@ -1407,28 +1461,15 @@ pub fn register_agent_pair(
     type_b: i32,
 ) {
     store_agent2_funcs(e, this, funcs);
-    let register = hkp_collision_dispatcher_internal_register_collision_agent;
     let index = e.get(this, HkpCollisionDispatcher::m_numAgent2Types) as u32;
     let debug = e.get(this, HkpCollisionDispatcher::m_debugAgent2Table);
-    register(
-        e,
-        this,
-        dispatcher_address(this, AGENT2_TYPES),
-        index,
-        type_a,
-        type_b,
-        type_a as u32,
-        type_b as u32,
-        debug,
-        0,
-    );
-    if e.mem.u8(funcs.addr() + 0x11) != 0 {
-        let index = e.get(this, HkpCollisionDispatcher::m_numAgent2Types) as u32;
-        let debug = e.get(this, HkpCollisionDispatcher::m_debugAgent2TablePred);
-        register(
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00cf_b2a0,
+        hkp_collision_dispatcher_internal_register_collision_agent(
             e,
             this,
-            dispatcher_address(this, AGENT2_TYPES_PRED),
+            dispatcher_address(this, AGENT2_TYPES),
             index,
             type_a,
             type_b,
@@ -1436,6 +1477,26 @@ pub fn register_agent_pair(
             type_b as u32,
             debug,
             0,
+        )
+    );
+    if e.mem.u8(funcs.addr() + 0x11) != 0 {
+        let index = e.get(this, HkpCollisionDispatcher::m_numAgent2Types) as u32;
+        let debug = e.get(this, HkpCollisionDispatcher::m_debugAgent2TablePred);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00cf_b2a0,
+            hkp_collision_dispatcher_internal_register_collision_agent(
+                e,
+                this,
+                dispatcher_address(this, AGENT2_TYPES_PRED),
+                index,
+                type_a,
+                type_b,
+                type_a as u32,
+                type_b as u32,
+                debug,
+                0,
+            )
         );
     }
     let count = e.get(this, HkpCollisionDispatcher::m_numAgent2Types);
@@ -1459,32 +1520,19 @@ pub fn register_symmetric_agent(
     let predictive = words[0xc] as u8 != 0;
     let ignore_symmetric = (words[0xc] >> 8) as u8 != 0;
     let reuse_previous = (words[0xc] >> 16) as u8 != 0;
-    let register = hkp_collision_dispatcher_internal_register_collision_agent;
     let mut symmetric = 0u32;
     if type_a != type_b && !ignore_symmetric {
         symmetric = 2;
         let index = e.get(this, HkpCollisionDispatcher::m_numAgent3Types) as u32;
         store_agent3_funcs(e, this, index, &words, symmetric);
         let debug = e.get(this, HkpCollisionDispatcher::m_debugAgent3Table);
-        register(
-            e,
-            this,
-            dispatcher_address(this, AGENT3_TYPES),
-            index,
-            type_b,
-            type_a,
-            type_b as u32,
-            type_a as u32,
-            debug,
-            0,
-        );
-        if predictive {
-            let index = e.get(this, HkpCollisionDispatcher::m_numAgent3Types) as u32;
-            let debug = e.get(this, HkpCollisionDispatcher::m_debugAgent3TablePred);
-            register(
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00cf_b2a0,
+            hkp_collision_dispatcher_internal_register_collision_agent(
                 e,
                 this,
-                dispatcher_address(this, AGENT3_TYPES_PRED),
+                dispatcher_address(this, AGENT3_TYPES),
                 index,
                 type_b,
                 type_a,
@@ -1492,6 +1540,26 @@ pub fn register_symmetric_agent(
                 type_a as u32,
                 debug,
                 0,
+            )
+        );
+        if predictive {
+            let index = e.get(this, HkpCollisionDispatcher::m_numAgent3Types) as u32;
+            let debug = e.get(this, HkpCollisionDispatcher::m_debugAgent3TablePred);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00cf_b2a0,
+                hkp_collision_dispatcher_internal_register_collision_agent(
+                    e,
+                    this,
+                    dispatcher_address(this, AGENT3_TYPES_PRED),
+                    index,
+                    type_b,
+                    type_a,
+                    type_b as u32,
+                    type_a as u32,
+                    debug,
+                    0,
+                )
             );
         }
         let count = e.get(this, HkpCollisionDispatcher::m_numAgent3Types);
@@ -1514,24 +1582,13 @@ pub fn register_symmetric_agent(
         index = index.wrapping_sub(1);
     }
     let debug = e.get(this, HkpCollisionDispatcher::m_debugAgent3Table);
-    register(
-        e,
-        this,
-        dispatcher_address(this, AGENT3_TYPES),
-        index,
-        type_a,
-        type_b,
-        type_a as u32,
-        type_b as u32,
-        debug,
-        0,
-    );
-    if predictive {
-        let debug = e.get(this, HkpCollisionDispatcher::m_debugAgent3TablePred);
-        register(
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00cf_b2a0,
+        hkp_collision_dispatcher_internal_register_collision_agent(
             e,
             this,
-            dispatcher_address(this, AGENT3_TYPES_PRED),
+            dispatcher_address(this, AGENT3_TYPES),
             index,
             type_a,
             type_b,
@@ -1539,6 +1596,25 @@ pub fn register_symmetric_agent(
             type_b as u32,
             debug,
             0,
+        )
+    );
+    if predictive {
+        let debug = e.get(this, HkpCollisionDispatcher::m_debugAgent3TablePred);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00cf_b2a0,
+            hkp_collision_dispatcher_internal_register_collision_agent(
+                e,
+                this,
+                dispatcher_address(this, AGENT3_TYPES_PRED),
+                index,
+                type_a,
+                type_b,
+                type_a as u32,
+                type_b as u32,
+                debug,
+                0,
+            )
         );
     }
     index
@@ -1609,7 +1685,11 @@ pub fn register_alternate_shape(
             index += 1;
         }
     }
-    typed_call!(crate::havok::FAMILY, 0x00cf_b510, crate::havok::collision_manifolds::merge_alternate_types(e, this, primary, alternate, 0); inline);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00cf_b510,
+        crate::havok::collision_manifolds::merge_alternate_types(e, this, primary, alternate, 0)
+    );
     let router = engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00c8_5750,
@@ -1713,7 +1793,11 @@ pub fn construct_dispatcher(
             1 << index,
         );
     }
-    typed_call!(crate::havok::FAMILY, 0x00cf_b080, crate::havok::collision_manifolds::reset_dispatch_tables(e, this); inline);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00cf_b080,
+        crate::havok::collision_manifolds::reset_dispatch_tables(e, this)
+    );
     e.set(this, HkpCollisionDispatcher::m_agent3Registered, false);
     this
 }
@@ -1721,7 +1805,11 @@ pub fn construct_dispatcher(
 // Typed from 00cfc140
 pub fn destroy_dispatcher(e: &mut Engine, this: Ptr<HkpCollisionDispatcher>) {
     e.set(this, HkpCollisionDispatcher::vtable, DISPATCHER_VTABLE);
-    typed_call!(crate::havok::FAMILY, 0x00cf_bb40, crate::havok::collision_manifolds::free_debug_tables(e, this); inline);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00cf_bb40,
+        crate::havok::collision_manifolds::free_debug_tables(e, this)
+    );
     for index in 0..CONTACT_MGR_FACTORY_COUNT {
         let factory = e.mem.u32(dispatcher_address(this, 0xc + 4 * index));
         if factory != 0 {
@@ -1808,7 +1896,7 @@ pub fn hkp_simple_contact_constraint_data_free_contact_point(
         size += 0x40;
     }
     third += 1;
-    typed_call!(crate::havok::FAMILY, 0x00cf_d950, crate::havok::collision_manifolds::hkp_simple_contact_constraint_atom_util_remove_at_and_copy(e, Ptr::new(atom), index as i32); inline);
+    typed_call!(crate::havok::FAMILY, 0x00cf_d950, crate::havok::collision_manifolds::hkp_simple_contact_constraint_atom_util_remove_at_and_copy(e, Ptr::new(atom), index as i32));
     let stride = u32::from(e.mem.u8(atom + 0xa));
     let slot = stride
         .wrapping_mul(i32::from(index as i16) as u32)
@@ -1829,7 +1917,15 @@ pub fn hkp_simple_contact_constraint_data_free_contact_point(
             .call(OPTIMIZE_CAPACITY, &args![current, 1u32, flag_byte])
             .u32();
         e.mem.set_u32(data + 0x28, new_atom);
-        typed_call!(crate::havok::FAMILY, 0x00cf_d7d0, crate::havok::collision_manifolds::rebase_contact_ids(e, Ptr::new(data + 0xc), index as i32); inline);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00cf_d7d0,
+            crate::havok::collision_manifolds::rebase_contact_ids(
+                e,
+                Ptr::new(data + 0xc),
+                index as i32
+            )
+        );
         let constraint = e.mem.u32(data + 0x24);
         let block = e.mem.u32(constraint + 0x30);
         if block != 0 {
@@ -2356,7 +2452,12 @@ pub fn hk_agent_nn_machine_create_agent(
     let (collidable_a, collidable_b) = (collidable_a.addr(), collidable_b.addr());
     let ctx = ctx.addr();
     let dispatcher = e.mem.u32(ctx);
-    let entry = typed_call!(crate::havok::FAMILY, 0x00cf_e820, crate::havok::collision_manifolds::hk_agent_nn_machine_allocate_entry(e, track); inline).addr();
+    let entry = typed_call!(
+        crate::havok::FAMILY,
+        0x00cf_e820,
+        crate::havok::collision_manifolds::hk_agent_nn_machine_allocate_entry(e, track)
+    )
+    .addr();
     e.mem.set_u32(entry + 0x10, collidable_a);
     e.mem.set_u32(entry + 8, word);
     e.mem.set_u32(entry + 0x14, collidable_b);
@@ -2474,7 +2575,13 @@ pub fn hk_agent_nn_machine_destroy_agent(
             );
         }
     }
-    typed_call!(crate::havok::FAMILY, 0x00cf_e020, crate::havok::collision_manifolds::hk_agent_nn_machine_internal_deallocate_entry(e, track, entry); inline);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00cf_e020,
+        crate::havok::collision_manifolds::hk_agent_nn_machine_internal_deallocate_entry(
+            e, track, entry
+        )
+    );
 }
 
 // Typed from 00cfeba0
@@ -2504,14 +2611,14 @@ pub fn hk_agent_nn_machine_update_shape_collection_filter(
                         Ptr::new(first_bodies),
                         Ptr::new(first_transforms),
                         4,
-                        Ptr::new(changed)); inline)
+                        Ptr::new(changed)))
                     .addr();
                     second = typed_call!(crate::havok::FAMILY, 0x00cf_e1d0, crate::havok::collision_manifolds::hk_agent_machine_process_transformed_shapes(e,
                         Ptr::new(second),
                         Ptr::new(second_bodies),
                         Ptr::new(second_transforms),
                         4,
-                        Ptr::new(changed)); inline)
+                        Ptr::new(changed)))
                     .addr();
                     kind &= 0xf7;
                 }
@@ -2538,7 +2645,11 @@ pub fn hk_agent_nn_machine_copy_and_relink_agent_entry(
     track: Ptr,
     source: Ptr,
 ) -> Ptr {
-    let entry = typed_call!(crate::havok::FAMILY, 0x00cf_e820, crate::havok::collision_manifolds::hk_agent_nn_machine_allocate_entry(e, track); inline);
+    let entry = typed_call!(
+        crate::havok::FAMILY,
+        0x00cf_e820,
+        crate::havok::collision_manifolds::hk_agent_nn_machine_allocate_entry(e, track)
+    );
     copy_entry(e, source.addr(), entry.addr());
     relink_entry(e, entry.addr());
     entry
@@ -2553,7 +2664,15 @@ pub fn hk_agent_nn_machine_append_track(e: &mut Engine, target: Ptr, source: Ptr
         let last = last_sector(e, from)
             .wrapping_add(used)
             .wrapping_sub(ENTRY_SIZE);
-        typed_call!(crate::havok::FAMILY, 0x00cf_eca0, crate::havok::collision_manifolds::hk_agent_nn_machine_copy_and_relink_agent_entry(e, target, Ptr::new(last)); inline);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00cf_eca0,
+            crate::havok::collision_manifolds::hk_agent_nn_machine_copy_and_relink_agent_entry(
+                e,
+                target,
+                Ptr::new(last)
+            )
+        );
         drop_last_entry_slot(e, from);
     }
     let remaining = e.mem.u32(from + 8);
@@ -2907,7 +3026,13 @@ pub fn linear_cast_flipped(
 ) {
     e.with_stack(0xd0, |e, frame| {
         let (copy, first, second) = flip_cast_records(e, frame.addr(), input, output, early_out);
-        typed_call!(crate::havok::FAMILY, 0x00d4_47f0, crate::havok::collision_manifolds::sphere_linear_cast(e, body_b, body_a, copy, first, second); inline);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00d4_47f0,
+            crate::havok::collision_manifolds::sphere_linear_cast(
+                e, body_b, body_a, copy, first, second
+            )
+        );
     });
 }
 
@@ -2922,7 +3047,13 @@ pub fn hkp_symmetric_agent_linear_cast_multi_sphere_process_collision(
 ) {
     let saved = e.mem.f32(result + 0x3030);
     let first_point = e.mem.u32(result);
-    typed_call!(crate::havok::FAMILY, 0x00d4_43e0, crate::havok::collision_manifolds::hkp_multi_sphere_agent_process_collision(e, this, body_b, body_a, input, result); inline);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00d4_43e0,
+        crate::havok::collision_manifolds::hkp_multi_sphere_agent_process_collision(
+            e, this, body_b, body_a, input, result
+        )
+    );
     flip_contacts(e, result, first_point, saved);
 }
 
@@ -2938,7 +3069,13 @@ pub fn hkp_symmetric_agent_multi_sphere_linear_cast(
 ) {
     e.with_stack(0xd0, |e, frame| {
         let (copy, first, second) = flip_cast_records(e, frame.addr(), input, output, early_out);
-        typed_call!(crate::havok::FAMILY, 0x00d4_46f0, crate::havok::collision_manifolds::hkp_multi_sphere_agent_linear_cast(e, this, body_b, body_a, copy, first, second); inline);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00d4_46f0,
+            crate::havok::collision_manifolds::hkp_multi_sphere_agent_linear_cast(
+                e, this, body_b, body_a, copy, first, second
+            )
+        );
     });
 }
 
@@ -3230,7 +3367,7 @@ pub fn hkp_convex_translate_shape_get_maximum_projection(
         load4(e, direction.addr()),
         |p, q| p * q,
     ));
-    x87_quiet((offset as f64 + projection as f64) as f32)
+    f32::from_bits(x87_store32(x87_add(offset as f64, projection as f64)))
 }
 
 // Typed from 00dd5f10

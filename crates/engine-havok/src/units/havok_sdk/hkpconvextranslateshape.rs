@@ -108,7 +108,7 @@ pub fn hkp_convex_translate_shape_get_maximum_projection(
         load_vec(e, direction.addr()),
         |p, q| p * q,
     ));
-    x87_quiet((offset as f64 + projection as f64) as f32)
+    f32::from_bits(x87_store32(x87_add(offset as f64, projection as f64)))
 }
 
 // Translated from 00dd5f10 (decompiled, FalloutNV.exe 1.4.0.525)
