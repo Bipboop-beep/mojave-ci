@@ -498,6 +498,17 @@ fn sound_save_writes_optional_music_and_incidentals_and_each_battle_and_sound_re
 fn sound_load_handles_every_tag_swaps_resolves_ids_and_discards_missing_sounds() {
     use engine_core::extend::{Owner, SiteSlot};
 
+    fn expected_id(e: &Engine, file: u32) -> u32 {
+        let original = e.mem.u32(file + WORD_SIZE);
+        if e.mem.u32(file + ACTUAL_CHUNK_SIZE) <= WORD_SIZE {
+            original
+        } else if e.mem.u8(file + FILE_SWAPPED_AT) == 0 {
+            original & 0x00ff_ffff
+        } else {
+            original & 0xffff_ff00
+        }
+    }
+
     const CAST_MUSIC: u32 = 0x0118_40fc;
     const SET_MUSIC_FN: u32 = 0x0300_1230;
     const INCIDENTAL_ID: u32 = 0x45bb_5678;
@@ -520,24 +531,18 @@ fn sound_load_handles_every_tag_swaps_resolves_ids_and_discards_missing_sounds()
             engine_core::extend::jip_patches::FIXES
         });
         let swaps = case.word(2);
-        let expected_id = match (mode, swaps) {
-            (0, _) => 0,
-            (1, _) => 0x45aa_1234,
-            (_, 0) => 0x00aa_1234,
-            _ => 0x45aa_1200,
-        };
-        e.on_site(SiteSlot::new(Owner::Jip, 0x004f_49ab), move |e, a| {
+        e.on_site(SiteSlot::new(Owner::Jip, 0x004f_49ab), |e, a| {
             assert_eq!(a[0], e.mem.u32(a[0]));
             assert_eq!(e.mem.u32(a[0] + MEMBER), SOUND_INCIDENTAL_CHUNK);
-            assert_eq!(e.mem.u32(a[1]), expected_id);
+            assert_eq!(e.mem.u32(a[1]), expected_id(e, a[0]));
             e.mem.set_u32(a[0] + COPY_VALUE, 1);
             e.mem.set_u32(a[1], INCIDENTAL_ID);
             None
         });
-        e.on_site(SiteSlot::new(Owner::Jip, 0x004f_49d2), move |e, a| {
+        e.on_site(SiteSlot::new(Owner::Jip, 0x004f_49d2), |e, a| {
             assert_eq!(a[0], e.mem.u32(a[0]));
             assert_eq!(e.mem.u32(a[0] + MEMBER), SOUND_BATTLE_CHUNK);
-            assert_eq!(e.mem.u32(a[1]), expected_id);
+            assert_eq!(e.mem.u32(a[1]), expected_id(e, a[0]));
             e.mem.set_u32(a[0] + COPY_VALUE, 1);
             e.mem.set_u32(a[1], BATTLE_ID);
             None
