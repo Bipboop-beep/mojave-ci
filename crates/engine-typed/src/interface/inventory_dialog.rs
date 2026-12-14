@@ -771,10 +771,7 @@ fn add_dropped_weapon(e: &mut Engine, this: Ptr<ContainerMenu>, form: u32) {
 
 fn add_text(e: &mut Engine, this: u32, text: u32, value: u32, visible: u32, index: i32) {
     let manager = text_manager(e, this);
-    e.call(
-        0x0075_9da0,
-        &engine_core::args![manager, text, value, visible, index],
-    );
+    engine_core::typed_call!(crate::interface::FAMILY, 0x0075_9da0, crate::interface::framed::computers_menu_animating_text_manager_add_item(e, crate::word_as(manager), crate::word_as(text), crate::word_as(value), crate::word_as(visible), crate::word_as(index)); registers manager, text, value, visible, index);
 }
 
 fn add_user_trait(e: &mut Engine, name: u32) -> u32 {
@@ -1433,7 +1430,7 @@ fn finish_create(e: &mut Engine, root: u32, interface: u32, reference: u32, mode
     e.set(menu(e), ContainerMenu::eContainerMode, mode);
     {
         let parameters = args![menu(e)];
-        e.call(0x0075_bc80, &parameters);
+        engine_core::typed_call!(crate::interface::FAMILY, 0x0075_bc80, crate::interface::menu_navigation::container_menu_init_container_mode(e, crate::word_as(parameters[0])); registers parameters[0]);
     };
     let label_trait = e
         .call(TILE_TEXT_TO_TRAIT, &args![TAB_LABEL_TRAIT_NAME])
@@ -3418,7 +3415,7 @@ pub fn list_available_items(e: &mut Engine, this: Ptr, push: u8) {
             {
                 let slot = terminal_node_item(e, node);
                 let item = e.mem.u32(slot);
-                let tile = {let parameters=args![Ptr::<()>::new(this.wrapping_add(0x68)), item, 0, 0, 0]; e.call(0x0075_a110,&parameters).u32()};
+                let tile = {let parameters=args![Ptr::<()>::new(this.wrapping_add(0x68)), item, 0, 0, 0]; engine_core::typed_call!(crate::interface::FAMILY, 0x0075_a110, crate::interface::menu_navigation::computersmenu_update_tile_get_menu(e, crate::word_as(parameters[0]), crate::word_as(parameters[1]), crate::word_as(parameters[2]), crate::word_as(parameters[3]), crate::word_as(parameters[4])); registers parameters[0], parameters[1], parameters[2], parameters[3], parameters[4]).u32()};
                 let enabled = add_user_trait(e, ENABLED_TEXT);
                 set_int(e, tile, enabled, 0);
                 let slot = terminal_node_item(e, node);
@@ -3445,7 +3442,7 @@ pub fn list_available_items(e: &mut Engine, this: Ptr, push: u8) {
             node = word_at_four(e, node);
         }
         if word_at_four(e, this.wrapping_add(0x98)) != 0 {
-            let tile = {let parameters=args![Ptr::<()>::new(this.wrapping_add(0x68)), 0, 0, 0, 0]; e.call(0x0075_a110,&parameters).u32()};
+            let tile = {let parameters=args![Ptr::<()>::new(this.wrapping_add(0x68)), 0, 0, 0, 0]; engine_core::typed_call!(crate::interface::FAMILY, 0x0075_a110, crate::interface::menu_navigation::computersmenu_update_tile_get_menu(e, crate::word_as(parameters[0]), crate::word_as(parameters[1]), crate::word_as(parameters[2]), crate::word_as(parameters[3]), crate::word_as(parameters[4])); registers parameters[0], parameters[1], parameters[2], parameters[3], parameters[4]).u32()};
             let enabled = add_user_trait(e, ENABLED_TEXT);
             set_int(e, tile, enabled, 0);
             let back = engine_core::typed_call!(crate::game_update::FAMILY, 0x0040_3df0, crate::game_update::readers::setting_string(e, crate::word_as(SETTING_BACK)));
@@ -3613,7 +3610,7 @@ pub fn computers_menu_finish_intro(e: &mut Engine, this: Ptr) {
     add_text(e, this, text, value, visible, 2);
     centre_tile(e, this, 0x28, |e| {
         let terminal = word(e, this, 0xa8);
-        e.call(0x0075_8fe0, &engine_core::args![Ptr::<()>::new(terminal)])
+        engine_core::typed_call!(crate::interface::FAMILY, 0x0075_8fe0, crate::interface::lanes::computersmenu_query_setting_string(e, crate::word_as(Ptr::<()>::new(terminal))); registers Ptr::<()>::new(terminal))
             .u32()
     });
     let tile = word(e, this, 0x48);
@@ -4079,12 +4076,12 @@ pub fn list_box_terminal_menu_item_remove_all(e: &mut Engine, this: Ptr<ListBox>
     }
     {
         let parameters = args![this];
-        e.call(0x0075_aef0, &parameters);
+        engine_core::typed_call!(crate::interface::FAMILY, 0x0075_aef0, crate::interface::menu_navigation::list_box_terminal_menu_item_set_total_list_height(e, crate::word_as(parameters[0])); registers parameters[0]);
     };
     e.set(this, ListBox::pHighlightedItem, Ptr::NULL);
     {
         let parameters = args![this];
-        e.call(0x0075_abd0, &parameters);
+        engine_core::typed_call!(crate::interface::FAMILY, 0x0075_abd0, crate::interface::menu_navigation::list_box_terminal_menu_item_update_highlight_box_pos(e, crate::word_as(parameters[0])); registers parameters[0]);
     };
 }
 
@@ -4230,11 +4227,11 @@ pub fn list_box_terminal_menu_item_synchronize(e: &mut Engine, this: Ptr<ListBox
     }
     {
         let parameters = args![this];
-        e.call(0x0075_aef0, &parameters);
+        engine_core::typed_call!(crate::interface::FAMILY, 0x0075_aef0, crate::interface::menu_navigation::list_box_terminal_menu_item_set_total_list_height(e, crate::word_as(parameters[0])); registers parameters[0]);
     };
     {
         let parameters = args![this];
-        e.call(0x0075_abd0, &parameters);
+        engine_core::typed_call!(crate::interface::FAMILY, 0x0075_abd0, crate::interface::menu_navigation::list_box_terminal_menu_item_update_highlight_box_pos(e, crate::word_as(parameters[0])); registers parameters[0]);
     };
 }
 
@@ -4329,7 +4326,7 @@ pub fn container_menu_close(e: &mut Engine) {
             let reference = e.get(menu(e), ContainerMenu::pContainerRef);
             {
                 let parameters = args![menu(e), reference, 0];
-                e.call(0x0075_baf0, &parameters);
+                engine_core::typed_call!(crate::interface::FAMILY, 0x0075_baf0, crate::interface::menu_navigation::container_menu_play_container_sound(e, crate::word_as(parameters[0]), crate::word_as(parameters[1]), crate::word_as(parameters[2])); registers parameters[0], parameters[1], parameters[2]);
             };
         }
         2 => {
@@ -4366,7 +4363,7 @@ pub fn container_menu_close(e: &mut Engine) {
             let reference = e.get(menu(e), ContainerMenu::pContainerRef);
             {
                 let parameters = args![menu(e), reference, 0];
-                e.call(0x0075_baf0, &parameters);
+                engine_core::typed_call!(crate::interface::FAMILY, 0x0075_baf0, crate::interface::menu_navigation::container_menu_play_container_sound(e, crate::word_as(parameters[0]), crate::word_as(parameters[1]), crate::word_as(parameters[2])); registers parameters[0], parameters[1], parameters[2]);
             };
         }
         4 => {
@@ -6798,7 +6795,7 @@ pub fn dialog_menu_load_next_screen(e: &mut Engine, this: Ptr<DialogMenu>, chall
         let topic_slot = buffer + 0x214;
         if response != 0 {
             e.set(this, DialogMenu::bResponseShown, 1);
-            e.call(0x0083_e110, &engine_core::args![Ptr::<()>::new(topic)]);
+            engine_core::typed_call!(crate::interface::FAMILY, 0x0083_e110, crate::interface::lanes::dialogmenu_get_step(e, crate::word_as(Ptr::<()>::new(topic))); registers Ptr::<()>::new(topic));
             let speaker = e.get(this, DialogMenu::pSpeaker);
             e.vcall(speaker, 0x264, &args![0.0f32.to_bits(), response, 1u32]);
             let process = typed_call!(
@@ -7776,7 +7773,7 @@ pub fn inventory_menu_do_enter(e: &mut Engine, this: Ptr<InventoryMenu>, id: i32
         }
         enter_item(e, this);
     } else if id == 0x1e {
-        e.call(0x0078_1b10, &engine_core::args![this]);
+        engine_core::typed_call!(crate::interface::FAMILY, 0x0078_1b10, crate::interface::framed::inventory_menu_clear_current_item(e, crate::word_as(this)); registers this);
         let image = inventory_tile_at(e, base, 0x54);
         engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_1350, crate::dispatch::tile::set_string(e, crate::word_as(image), crate::word_as(0xfccu32), crate::word_as(EMPTY_ICON), 1u8); words image, 0xfccu32, EMPTY_ICON, 1u32);
         if !engine_core::typed_call!(
@@ -8394,7 +8391,7 @@ pub fn inventory_menu_update_inventory_menu(e: &mut Engine) {
     if !typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, updates)) && changes != 0 {
         {
             let parameters = args![];
-            e.call(0x0077_ffd0, &parameters);
+            engine_core::typed_call!(crate::interface::FAMILY, 0x0077_ffd0, crate::interface::menu_navigation::inventory_menu_save_page_state(e); registers );
         };
         e.vcall(inventory_me(e) + INVENTORY_LIST, 0, &args![0u32]);
         let mut node = inventory_me(e) + ITEM_UPDATE_LIST;
@@ -8516,11 +8513,11 @@ pub fn inventory_menu_update_inventory_menu(e: &mut Engine) {
     }
     {
         let words = engine_core::args![Ptr::<()>::new(inventory_me(e))];
-        e.call(0x0078_1b10, &words)
+        engine_core::typed_call!(crate::interface::FAMILY, 0x0078_1b10, crate::interface::framed::inventory_menu_clear_current_item(e, crate::word_as(words[0])); registers words[0])
     };
     {
         let parameters = args![];
-        e.call(0x0078_00c0, &parameters);
+        engine_core::typed_call!(crate::interface::FAMILY, 0x0078_00c0, crate::interface::menu_navigation::inventory_menu_load_page_state(e); registers );
     };
 }
 

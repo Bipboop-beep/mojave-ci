@@ -550,6 +550,7 @@ const PLAYER_STOP_IRON_SIGHTS_IMAGE_SPACE: u32 = 0x0096_55a0;
 const PLAYER_UPDATE_CAMERA: u32 = 0x0094_ae40;
 const PLAYER_WEIGHTS: u32 = 0x0093_abe0;
 const PLAY_MENU_SOUND: u32 = 0x0070_6f30;
+const INVENTORY_PLAY_MENU_SOUND: u32 = 0x0071_7280;
 const PLAY_SHUTDOWN_SOUND: u32 = 0x007f_fe40;
 const POPULATE_ITEM_STATS: u32 = 0x0070_7e30;
 const POINT_DIFFERENCE: u32 = 0x0043_9ef0;
@@ -747,6 +748,7 @@ const INTERACTION_CALLS: &[u32] = &[
     0x0040_1170,
     0x0040_37b0,
     0x0040_37d0,
+    0x0040_37f0,
     0x0040_3d30,
     0x0040_3df0,
     0x0040_3e20,
@@ -803,6 +805,7 @@ const INTERACTION_CALLS: &[u32] = &[
     0x004a_8f20,
     0x004b_71d0,
     0x004b_7210,
+    0x004b_ddd0,
     0x004b_e060,
     0x004b_e180,
     0x004b_e2d0,
@@ -871,6 +874,8 @@ const INTERACTION_CALLS: &[u32] = &[
     0x0070_7e30,
     0x0070_9c40,
     0x0070_9d40,
+    0x0071_8630,
+    0x0071_8840,
     0x0071_8b60,
     0x0071_9060,
     0x0071_90e0,
@@ -902,18 +907,25 @@ const INTERACTION_CALLS: &[u32] = &[
     0x0075_8a80,
     0x0075_8ad0,
     0x0075_8d30,
+    0x0075_8fe0,
     0x0075_90c0,
     0x0075_93e0,
     0x0075_9450,
     0x0075_98a0,
     0x0075_9d80,
+    0x0075_9da0,
     0x0075_9f50,
     0x0075_a0d0,
+    0x0075_a110,
     0x0075_ab20,
+    0x0075_abd0,
+    0x0075_aef0,
     0x0075_b6e0,
     0x0075_b700,
     0x0075_b710,
     0x0075_b750,
+    0x0075_baf0,
+    0x0075_bc80,
     0x0075_c280,
     0x0075_cc70,
     0x0075_cc90,
@@ -949,8 +961,11 @@ const INTERACTION_CALLS: &[u32] = &[
     0x0077_8b10,
     0x0077_ff80,
     0x0077_ff90,
+    0x0077_ffd0,
+    0x0078_00c0,
     0x0078_1680,
     0x0078_1860,
+    0x0078_1b10,
     0x0078_2a90,
     0x007a_1910,
     0x007a_1930,
@@ -968,6 +983,7 @@ const INTERACTION_CALLS: &[u32] = &[
     0x0083_c7b0,
     0x0083_c820,
     0x0083_e0c0,
+    0x0083_e110,
     0x0083_e170,
     0x0083_e370,
     0x0083_e3e0,
@@ -2170,60 +2186,16 @@ fn prepare_jip_o9_keys_take_straight_to_the_callback(e: &mut Engine, stage: u32)
         (0, never as engine_core::extend::SiteFn),
         (INSTALLED | FIXES, never),
         (on, nothing),
-    ][0];
-
+        (on, keyed),
+    ][stage as usize];
     let this = big_stack(e, 1);
     e.set_jip_patches(word);
     e.on_site_for_test(0x0075_bf97, handler);
-    if stage == 0 {
-        return args![this, 20i32, 0u32].to_vec();
-    }
-
-    e.call(0x0075_be80, &args![this, 20i32, 0u32]);
-
-    let (word, handler) = [
-        (0, never as engine_core::extend::SiteFn),
-        (INSTALLED | FIXES, never),
-        (on, nothing),
-    ][1];
-
-    let this = big_stack(e, 1);
-    e.set_jip_patches(word);
-    e.on_site_for_test(0x0075_bf97, handler);
-    if stage == 1 {
-        return args![this, 20i32, 0u32].to_vec();
-    }
-
-    e.call(0x0075_be80, &args![this, 20i32, 0u32]);
-
-    let (word, handler) = [
-        (0, never as engine_core::extend::SiteFn),
-        (INSTALLED | FIXES, never),
-        (on, nothing),
-    ][2];
-
-    let this = big_stack(e, 1);
-    e.set_jip_patches(word);
-    e.on_site_for_test(0x0075_bf97, handler);
-    if stage == 2 {
-        return args![this, 20i32, 0u32].to_vec();
-    }
-
-    e.call(0x0075_be80, &args![this, 20i32, 0u32]);
-
-    let this = big_stack(e, 1);
-    e.set_jip_patches(on);
-    e.on_site_for_test(0x0075_bf97, keyed);
     args![this, 20i32, 0u32].to_vec()
 }
 
 fn prepare_jip_o9_skips_the_weightless_test(e: &mut Engine) -> Vec<u32> {
     use engine_core::extend::jip_patches::{FIXES, INSTALLED, QTT_SELECT_SHORT_KEYS};
-    for word in [0, INSTALLED | FIXES] {
-        e.set_jip_patches(word);
-        e.on_site_for_test(0x0075_bf18, never);
-    }
-
     let this = big_stack(e, 0);
     e.set_jip_patches(INSTALLED | FIXES | QTT_SELECT_SHORT_KEYS);
     e.on_site_for_test(0x0075_bf18, skip);
@@ -2671,10 +2643,16 @@ fn prepare_do_gamepad_clicks_filters_and_enters_the_other_list(
 fn prepare_gamepad_buttons(e: &mut Engine, stage: u32) -> Vec<u32> {
     let this = n054_menu(e);
     n054_answer(e, IS_TOP_MENU_ID, 1);
-    n054_stub(e, &[GET_PIPBOY, PLAY_MENU_SOUND, SET_STATS_MENU_VISIBLE]);
+    n054_stub(
+        e,
+        &[
+            GET_PIPBOY,
+            INVENTORY_PLAY_MENU_SOUND,
+            SET_STATS_MENU_VISIBLE,
+        ],
+    );
     n054_answer(e, PIPBOY_READY, 1);
     n054_answer(e, MENU_TEST, 0);
-    n054_answer(e, GAMEPAD_IN_USE, 0);
     if stage == 0 {
         return args![this, 0xdi32, 0u32].to_vec();
     }

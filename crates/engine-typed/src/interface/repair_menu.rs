@@ -93,7 +93,6 @@ const TWO_FLOAT: u32 = 0x0101_62c0;
 
 // Callees and data of the clicked, repaired and entered menu.
 const PLAY_MENU_SOUND: u32 = 0x0071_7280;
-const UPDATE_INVENTORY_MENU: u32 = 0x0078_2a90;
 /// The audio object (`BSAudio::GetInstance`), the sound lookup and play.
 const AUDIO_OBJECT: u32 = 0x011f_6d98;
 const GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;

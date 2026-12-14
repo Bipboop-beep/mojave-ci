@@ -54,8 +54,6 @@ const TOPIC_LIST_SORT: u32 = 0x0083_fd60;
 /// The `MenuTopic` destructor body `0083dec0` and constructor `0083db00`.
 const MENU_TOPIC_DESTRUCTOR: u32 = 0x0083_dec0;
 const MENU_TOPIC_CONSTRUCTOR: u32 = 0x0083_db00;
-/// `0083e0c0`: a byte of the topic, read as whether to keep it.
-const MENU_TOPIC_KEEP: u32 = 0x0083_e0c0;
 /// `TESTopicInfo::AddTopicList` (`0061f150`) and `TESTopicInfo::RunResult` (`0061f170`).
 const RUN_RESULT: u32 = 0x0061_f170;
 /// `00619df0` and `00619b20`: bytes of a topic or an info.

@@ -329,7 +329,6 @@ const TRANSLATE_MESSAGE: u32 = 0x00fd_f298;
 const DISPATCH_MESSAGE: u32 = 0x00fd_f294;
 /// The window message the pump fills (`MSG`, 0x1c bytes).
 const MESSAGE_SIZE: u32 = 0x1c;
-const INVENTORY_UPDATE_MENU: u32 = 0x0078_2a90;
 
 /// A tile's trait value (`Tile::GetFloat`, `00a011b0`, the dispatch family's), its float widened.
 fn tile_value(e: &mut Engine, tile: u32, id: i32) -> f64 {
@@ -2302,12 +2301,8 @@ const ACTOR_VALUE_ALL: u32 = 0x4d;
 /// The global holding the container menu object (`011d93f8`) and
 /// `ContainerMenu::UpdateLists` (Xbox PDB) on it.
 const CONTAINER_MENU_GLOBAL: u32 = 0x011d_93f8;
-const CONTAINER_UPDATE_LISTS: u32 = 0x0075_c280;
 /// The word at `+0x80` of the object at [`CONTAINER_MENU_GLOBAL`].
 const CONTAINER_MENU_FIELD: u32 = 0x80;
-/// `ContainerMenu::Create` (`cdecl`) and `ContainerMenu::Close` (Xbox PDB).
-const CONTAINER_MENU_CREATE: u32 = 0x0075_b310;
-const CONTAINER_MENU_CLOSE: u32 = 0x0075_b750;
 /// `TESObjectREFR::IsAnOwner` (Xbox PDB) on a reference; it takes the word at `011dea3c` and a
 /// flag.
 const REFR_IS_AN_OWNER: u32 = 0x0057_85e0;
@@ -2319,9 +2314,6 @@ const RECIPE_MENU_CREATE: u32 = 0x0072_6ff0;
 /// `011f6394`: a float and a flag.
 const SET_GLOBAL_TIME_MULTIPLIER: u32 = 0x00aa_4db0;
 const GLOBAL_TIMER: u32 = 0x011f_6394;
-/// `DialogMenu::Create` (`cdecl`, three words), `DialogMenu::SetPause` (on
-/// the menu, one word) and `DialogMenu::ServiceStart`.
-const DIALOG_MENU_CREATE: u32 = 0x0076_1a20;
 /// The byte set while a dialog is open (`011d9514`).
 const IN_DIALOG_FLAG: u32 = 0x011d_9514;
 /// `HUDMainMenu::ShowSubtitle` (Xbox PDB) and `00775920`, on the HUD main menu.

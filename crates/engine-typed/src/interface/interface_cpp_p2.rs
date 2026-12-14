@@ -66,8 +66,6 @@ const RENDERED_MENU_SIZE: u32 = 0xf0;
 const RENDERED_MENUS_FLAG_OWNER: u32 = 0x011d_b620;
 /// `HackingMenu::Create` (Xbox PDB), `cdecl`: one word.
 const HACKING_MENU_CREATE: u32 = 0x0076_5b80;
-/// `ComputersMenu::Create` (Xbox PDB), `cdecl`: one word.
-const COMPUTERS_MENU_CREATE: u32 = 0x0075_7b70;
 /// `__RTDynamicCast` (`00ec43fb`): object, vfptr delta, source type,
 /// target type, is-reference.
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;

@@ -21,8 +21,6 @@ const PLAY_TIME_ACCUMULATED: u32 = 0x790;
 
 /// The open list-box menu pointer (its list is at +0x40).
 const LIST_MENU: u32 = 0x011d_a4f0;
-/// `ListBox<int>::NumUnfiltered` (`00765340`).
-const LIST_MENU_COUNT: u32 = 0x0076_5340;
 /// The I/O manager the save routines pause and resume.
 const IO_MANAGER: u32 = 0x0120_2d98;
 /// `"autosave"`.
