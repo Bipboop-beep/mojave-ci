@@ -354,6 +354,7 @@ fn save_00850bf0() {
 fn save_008510e0() {
     Diff::new(entry!(0x008510e0, save::manager::fn_008510e0() -> u32))
         .family(&save::SAVE)
+        .goes_by_address(&[LIST_MENU_COUNT])
         .inputs(&[Input::Flag])
         .setup(|e, c| {
             e.map(0x011d_a4f0, 4);
