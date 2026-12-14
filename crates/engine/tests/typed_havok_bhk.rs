@@ -627,8 +627,7 @@ mod actions_area {
             .setup(|e, c| {
                 let hk_world = e.mem.alloc(0x20);
                 let this = action_with_slots(e, 0x1111);
-                let world = e.mem.alloc(0xa0);
-                debug_world::batch_queries(e, world);
+                let world = debug_world::with_color_array(e);
                 match c.word(0) {
                     0 => {}
                     1 => {

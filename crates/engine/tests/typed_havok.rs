@@ -17122,15 +17122,7 @@ fn havok_water_phantom_cast_ray_with_collector() {
 
 // ---- bhkWorldM ----
 
-const WORLD_M_CONSTRUCT: u32 = 0x00c6_9010;
-
-const WORLD_M_DESTRUCT: u32 = 0x00c6_aca0;
-
-const WORLD_M_GET_VIEWER_STRINGS: u32 = 0x00c6_9240;
-
 const WORLD_M_MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
-
-const WORLD_M_APPLY_POSITION: u32 = 0x00c6_6c00;
 
 const WORLD_M_ABSOLUTE_MASK: u32 = 0x0101_7d10;
 

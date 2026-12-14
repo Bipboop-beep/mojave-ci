@@ -25,7 +25,8 @@ pub fn batch_queries(e: &mut Engine, world: u32) {
         let table = e.mem.alloc(GET_WORLD_SLOT + 4);
         e.mem.set_u32(table + GET_WORLD_SLOT, GET_WORLD);
         e.mem.set_u32(world, table);
-        e.register_double(GET_WORLD, |_, _| 1u32.into_ret());
+        let hk_world = e.mem.alloc(0x400);
+        e.register_double(GET_WORLD, move |_, _| hk_world.into_ret());
     }
     e.mem.set_u32(world + 0x18, 1);
     e.mem.set_u32(world + 0x1c, 1);
