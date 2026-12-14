@@ -4,6 +4,7 @@ use super::components::{
     component_construct_base as construct_base, component_extra_list as extra_list_of,
     component_parent_cell as parent_cell_of,
 };
+use super::model_requests::{ni_pointer_value, node_item};
 use super::refr_animation::process_of;
 use super::{node_next, node_next as cell_node_next};
 use crate::anim_keys::narrow;
@@ -2017,11 +2018,6 @@ fn new_object(e: &mut Engine, size: u32, constructor: u32) -> u32 {
     }
 }
 
-fn node_item(e: &mut Engine, node: u32) -> u32 {
-    let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-    e.mem.u32(slot)
-}
-
 fn paint_canopy_mask(
     e: &mut Engine,
     this: Ptr<TESObjectCELL>,
@@ -3417,10 +3413,6 @@ fn setting_value(e: &mut Engine, setting: u32) -> f32 {
     ))
     .ptr();
     f32::from_bits(e.mem.u32(slot.addr()))
-}
-
-fn slot_get(e: &mut Engine, slot: Ptr) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot))
 }
 
 fn sound_carrying_type(form_type: u32) -> bool {
@@ -6530,19 +6522,19 @@ pub fn tes_object_cell_perform_queued_child_attaches(e: &mut Engine) {
                     &args![QUEUED_ATTACH_MAP, cursor, cursor.byte_add(4), entry],
                 );
 
-                let node_3d = slot_get(e, entry);
+                let node_3d = ni_pointer_value(e, entry);
                 if node_3d != 0 {
                     let parent = engine_core::typed_call!(crate::ai::FAMILY, 0x0096_11e0, crate::ai::actor_frame::word_at_18(e, crate::word_as(node_3d)));
-                    let queued = slot_get(e, entry.byte_add(4));
+                    let queued = ni_pointer_value(e, entry.byte_add(4));
                     if parent != queued {
-                        let node_3d = slot_get(e, entry);
+                        let node_3d = ni_pointer_value(e, entry);
                         let reference = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::scene::FAMILY, 0x0056_f930, crate::scene::helpers::reference_for_3d(e, crate::word_as(node_3d)))).ptr::<()>();
                         if !reference.is_null()
                             && !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::ai_queries::FAMILY, 0x008d_6f30, crate::ai_queries::queries::word_at_40(e, crate::word_as(reference))))
                                 .ptr::<()>()
                                 .is_null()
                         {
-                            let node = slot_get(e, entry.byte_add(4));
+                            let node = ni_pointer_value(e, entry.byte_add(4));
                             let cell = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::ai_queries::FAMILY, 0x008d_6f30, crate::ai_queries::queries::word_at_40(e, crate::word_as(reference))))
                                 .ptr::<TESObjectCELL>();
                             typed_call!(crate::cell_refs::FAMILY, 0x0054_96b0, crate::cell_refs::scene_effects::tes_object_cell_perform_cell_node_attach(e,
