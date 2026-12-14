@@ -79,6 +79,7 @@ macro_rules! at_precision {
 pub mod acoustic_space;
 pub mod actions;
 pub mod agents;
+pub mod allocator_tables;
 pub mod area_bound;
 pub mod arrays;
 pub mod bhk_constraint;
@@ -1588,6 +1589,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
         (0x00cc_f830, convert_vertex_ids_to_vertices_entry as AbiFn),
         (0x00cc_f850, get_first_vertex_entry as AbiFn),
     ];
+    all.extend(allocator_tables::funcs());
     all.extend(callbacks::funcs());
     all.extend(deletion::funcs());
     all.extend(finish::funcs());

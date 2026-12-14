@@ -2277,7 +2277,7 @@ pub fn fn_00e13660(e: &mut Engine, this: Ptr, point: u32, out: Ptr, found_out: u
 /// the x87 stack and rounded to a float, divided by the double at `01034208`.
 pub fn mesh_get_volume(e: &mut Engine, this: Ptr) -> f32 {
     let mut sum_bits = 0u32;
-    if mesh_is_closed_manifold(e, this) {
+    if e.inline_helper().call(0x00e1_2920, &args![this]).bool() {
         let mut triangle = e.mem.u32(this.addr() + MESH_TRIANGLE_HEAD);
         while triangle != 0 {
             let next = e.with_stack(0x40, |e, frame| {
@@ -12276,7 +12276,7 @@ pub fn mesh_cut_and_cap(e: &mut Engine, this: Ptr, out: Ptr, plane: Ptr) -> Ptr 
         e.mem.set_u32(rings, 0);
         e.mem.set_u32(rings + 4, 0);
         e.mem.set_u32(rings + 8, 0x8000_0000);
-        let closed = mesh_is_closed_manifold(e, this);
+        let closed = e.inline_helper().call(0x00e1_2920, &args![this]).bool();
         mesh_cut(e, this, out, plane, 1);
         'cleanup: {
             if e.mem.u32(o) != 0 {
@@ -12854,7 +12854,7 @@ pub fn mesh_cut_and_cap(e: &mut Engine, this: Ptr, out: Ptr, plane: Ptr) -> Ptr 
                     }
                     triangle = e.mem.u32(triangle);
                 }
-                if closed && !mesh_is_closed_manifold(e, this) {
+                if closed && !e.inline_helper().call(0x00e1_2920, &args![this]).bool() {
                     e.mem.set_u32(o, 9);
                 }
             }

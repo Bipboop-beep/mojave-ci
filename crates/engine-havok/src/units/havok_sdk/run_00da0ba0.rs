@@ -581,7 +581,8 @@ pub fn fn_00da12b0(
         for index in 0..triangle_count.max(0) as u32 {
             let triangles = e.mem.u32(triangle_array);
             let triangle = triangles.wrapping_add(16 * index);
-            fn_00da0ba0(e, frame + 0x1b, triangle);
+            e.inline_helper()
+                .call(0x00da_0ba0, &args![frame + 0x1b, triangle]);
             let mut new_index = 0xffff_ffff;
             if e.mem.u8(frame + 0x1b) == 0 {
                 let start = e.mem.u32(triangle_array);

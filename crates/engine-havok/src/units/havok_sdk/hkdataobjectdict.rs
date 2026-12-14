@@ -4383,7 +4383,8 @@ pub fn struct_array_implementation_set_object(e: &mut Engine, this: u32, index: 
             let value_first = e.mem.u32(answer);
             let value_second = e.mem.u32(answer + 4);
             let array = e.mem.u32(record + 4);
-            hk_data_array_impl_set(e, array, index, value_first, value_second);
+            e.inline_helper()
+                .call(0x00dc_af70, &args![array, index, value_first, value_second]);
             record_index += 1;
         }
     });
@@ -4707,12 +4708,14 @@ pub fn struct_array_object_assign(e: &mut Engine, this: u32, name: u32, value: u
     let (implementation, object_index) = struct_object_assign_target(e, this, name);
     let value_first = e.mem.u32(value);
     let value_second = e.mem.u32(value + 4);
-    hk_data_array_impl_set(
-        e,
-        implementation,
-        object_index as i32,
-        value_first,
-        value_second,
+    e.inline_helper().call(
+        0x00dc_af70,
+        &args![
+            implementation,
+            object_index as i32,
+            value_first,
+            value_second
+        ],
     );
 }
 
