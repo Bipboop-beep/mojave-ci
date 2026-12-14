@@ -792,13 +792,18 @@ fn file(e: &mut Engine, master: bool) -> u32 {
     let f = e.mem.alloc(0x410);
     chunks::record(e, f, 0, vec![], 0);
     let stream = e.mem.u32(f + STREAM);
-    let seek = e.mem.u32(e.mem.u32(stream) + 0x14);
     const TELL: u32 = 0x18;
     let table = e.mem.alloc(TELL + WORD);
+    let seek = table + WORD;
     const STREAM_TELL: u32 = VT_FN + TELL;
     e.mem.set_u32(stream, table);
     e.mem.set_u32(table + 0x14, seek);
     e.mem.set_u32(table + TELL, STREAM_TELL);
+    e.register_double(seek, |e, a| {
+        const TRUE_POSITION: u32 = 0x150;
+        e.mem.set_u32(a[0] + TRUE_POSITION, a[1]);
+        Ret::default()
+    });
     e.register_double(STREAM_TELL, |_, _| ret(0));
     e.register_double(0x0044_e120, |e, a| {
         ret(if e.mem.u32(answer_at(FILE_WRITE)) == 0 {
@@ -912,6 +917,8 @@ fn forms_cases(d: Diff) -> Diff {
     d.family(&FORMS)
         .local_at(VT_FN + 0x114, 1, 0x18)
         .goes_by_address(&[chunks::READ_DATA, 0x0044_e120, 0x0041_41e0, 0x0047_26f0])
+        .goes_by_address(&[0x0040_4eb0, 0x0040_4ee0])
+        .goes_by_address(&[0x0040_1170])
         .goes_by_address(&[0x0051_d770, 0x0060_1170, 0x005f_7230])
         .family(&leaf::LEAVES)
         .family(&CRT)

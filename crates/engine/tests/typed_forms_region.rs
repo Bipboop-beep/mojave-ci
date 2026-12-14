@@ -519,23 +519,29 @@ fn sound_load_handles_every_tag_swaps_resolves_ids_and_discards_missing_sounds()
         } else {
             engine_core::extend::jip_patches::FIXES
         });
-        e.on_site(SiteSlot::new(Owner::Jip, 0x004f_49ab), |e, a| {
+        let swaps = case.word(2);
+        let expected_id = match (mode, swaps) {
+            (0, _) => 0,
+            (1, _) => 0x45aa_1234,
+            (_, 0) => 0x00aa_1234,
+            _ => 0x45aa_1200,
+        };
+        e.on_site(SiteSlot::new(Owner::Jip, 0x004f_49ab), move |e, a| {
             assert_eq!(a[0], e.mem.u32(a[0]));
             assert_eq!(e.mem.u32(a[0] + MEMBER), SOUND_INCIDENTAL_CHUNK);
-            assert_eq!(e.mem.u32(a[1]), e.mem.u32(a[0] + WORD_SIZE));
+            assert_eq!(e.mem.u32(a[1]), expected_id);
             e.mem.set_u32(a[0] + COPY_VALUE, 1);
             e.mem.set_u32(a[1], INCIDENTAL_ID);
             None
         });
-        e.on_site(SiteSlot::new(Owner::Jip, 0x004f_49d2), |e, a| {
+        e.on_site(SiteSlot::new(Owner::Jip, 0x004f_49d2), move |e, a| {
             assert_eq!(a[0], e.mem.u32(a[0]));
             assert_eq!(e.mem.u32(a[0] + MEMBER), SOUND_BATTLE_CHUNK);
-            assert_eq!(e.mem.u32(a[1]), e.mem.u32(a[0] + WORD_SIZE));
+            assert_eq!(e.mem.u32(a[1]), expected_id);
             e.mem.set_u32(a[0] + COPY_VALUE, 1);
             e.mem.set_u32(a[1], BATTLE_ID);
             None
         });
-        let swaps = case.word(2);
         e.mem.set_u8(file + FILE_SWAPPED_AT, swaps.to_le_bytes()[0]);
         let size = match mode {
             0 => 0,
@@ -545,10 +551,13 @@ fn sound_load_handles_every_tag_swaps_resolves_ids_and_discards_missing_sounds()
         };
         e.mem.set_u32(file + ACTUAL_CHUNK_SIZE, size);
         chunks::read_data(e, move |e, a| {
-            if a[2] == WORD_SIZE {
+            if matches!(
+                chunk,
+                SOUND_TYPE_CHUNK | SOUND_INCIDENTAL_CHUNK | SOUND_BATTLE_CHUNK
+            ) {
                 let id: u32 = if mode == 0 { 0 } else { 0x45aa_1234 };
                 let id = if swaps == 0 { id } else { id.swap_bytes() };
-                e.mem.set_u32(a[1], id);
+                e.mem.write(a[1], &id.to_le_bytes()[..a[2] as usize]);
                 return Ret::default();
             }
             for index in 0..a[2] / WORD_SIZE {
