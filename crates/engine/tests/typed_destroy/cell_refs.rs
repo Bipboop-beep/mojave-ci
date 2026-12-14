@@ -268,7 +268,6 @@ fn destroy_from_004a71f0() {
     Diff::new(
         entry!(0x0054_17e0, destroy::tesobjectcell_scalar_deleting_destructor_1(Ptr, u32) -> Ptr),
     )
-    .family(&CELL_REFS)
     .with_destroy(0x0054_1810)
     .run()
     .assert_same();
@@ -285,7 +284,6 @@ fn destroy_from_00541a30() {
     Diff::new(
         entry!(0x0054_51d0, destroy::tesobjectcell_scalar_deleting_destructor_3(Ptr, u32) -> Ptr),
     )
-    .family(&CELL_REFS)
     .with_destroy(0x0054_5200)
     .run()
     .assert_same();

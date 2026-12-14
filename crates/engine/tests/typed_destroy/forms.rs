@@ -37,7 +37,6 @@ fn destroy_from_004012a0() {
     Diff::new(
         entry!(0x0046_01a0, destroy::tesdatahandler_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
-    .family(&FORMS)
     .with_destroy(0x0047_09f0)
     .run()
     .assert_same();

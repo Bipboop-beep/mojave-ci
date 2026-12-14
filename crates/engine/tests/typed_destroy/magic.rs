@@ -116,7 +116,7 @@ fn destroy_from_00688f90() {
         .with_destroy(0x0068_ab60)
         .run()
         .assert_same();
-    Diff::new(entry!(0x0068_ace0, destroy::bstempeffectsimpledecal_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&MAGIC).with_destroy(0x0068_b080).run().assert_same();
+    Diff::new(entry!(0x0068_ace0, destroy::bstempeffectsimpledecal_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0068_b080).run().assert_same();
     Diff::new(entry!(0x0068_eb50, destroy::bstempeffectsimpledecal_scalar_deleting_destructor_1(Ptr, u32) -> Ptr)).with_destroy(0x0068_eb30).run().assert_same();
     Diff::new(
         entry!(0x0081_b6d0, destroy::magic_hit_effect_scalar_deleting_destructor(Ptr, u32) -> Ptr),
@@ -125,5 +125,5 @@ fn destroy_from_00688f90() {
     .run()
     .assert_same();
     Diff::new(entry!(0x0081_c600, destroy::magic_model_hit_effect_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0081_c810).run().assert_same();
-    Diff::new(entry!(0x0081_f320, destroy::magic_shader_hit_effect_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&MAGIC).with_destroy(0x0081_f770).run().assert_same();
+    Diff::new(entry!(0x0081_f320, destroy::magic_shader_hit_effect_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0081_f770).run().assert_same();
 }

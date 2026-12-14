@@ -82,7 +82,6 @@ fn destroy_from_0070a100() {
     Diff::new(
         entry!(0x0076_58b0, destroy::hacking_menu_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
-    .family(&INTERFACE)
     .with_destroy(0x0076_58e0)
     .run()
     .assert_same();
