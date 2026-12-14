@@ -587,18 +587,7 @@ pub fn sun_damage(e: &mut Engine, this: Ptr) -> f64 {
         0x0049_5460,
         crate::animation::transform::scale_of(e, crate::word_as(this))
     )));
-    e.call(
-        SUN_DAMAGE_FORMULA,
-        &args![
-            magnitude,
-            x87_quiet_bits(first),
-            x87_quiet_bits(second),
-            x87_quiet_bits(third),
-            u32::from(always),
-            x87_quiet_bits(blended),
-            u32::from(under_water)
-        ],
-    )
+    engine_core::typed_call!(crate::magic::FAMILY, 0x00649390, crate::magic::effect_updates::falloff_between_limits(e, crate::word_as(magnitude), crate::word_as(x87_quiet_bits(first)), crate::word_as(x87_quiet_bits(second)), crate::word_as(x87_quiet_bits(third)), crate::word_as(u32::from(always)), crate::word_as(x87_quiet_bits(blended)), crate::word_as(u32::from(under_water))); registers magnitude, x87_quiet_bits(first), x87_quiet_bits(second), x87_quiet_bits(third), u32::from(always), x87_quiet_bits(blended), u32::from(under_water))
     .f64()
 }
 

@@ -189,7 +189,7 @@ pub fn summon_destroy(e: &mut Engine, this: Ptr) {
         && typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, this)) != 0
     {
         let spell = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, this));
-        e.call(MAGIC_ITEM_UNLOAD, &args![spell, 1u32]);
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040b800, crate::magic::effect_updates::magic_item_unload(e, crate::word_as(spell), crate::word_as(1u32)); registers spell, 1u32);
     }
     engine_core::typed_call!(
         crate::magic::FAMILY,
@@ -264,7 +264,7 @@ pub fn summon_copy(e: &mut Engine, this: Ptr) -> u32 {
         && typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, this)) != 0
     {
         let spell = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, this));
-        e.call(MAGIC_ITEM_PRELOAD, &args![spell, 0u32]);
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040a420, crate::magic::effect_updates::magic_item_preload(e, crate::word_as(spell), crate::word_as(0u32)); registers spell, 0u32);
     }
     let cached = e.mem.u8(base + CACHED);
     e.mem.set_u8(summon_copy + CACHED, cached);
@@ -379,7 +379,17 @@ pub fn summon_start(e: &mut Engine, this: Ptr) {
         let mut words = vec![cell, 1.0f32.to_bits(), model];
         words.extend(points);
         words.extend([1.0f32.to_bits(), 7, 0]);
-        let particle = e.call(MAKE_PARTICLE_EFFECT, &words).u32();
+        let particle = typed_call!(
+            FAMILY,
+            0x0068_90b0,
+            super::effect_updates::create_particle(
+                e, words[0], f32::from_bits(words[1]), words[2], words[3], words[4],
+                words[5], words[6], words[7], words[8], f32::from_bits(words[9]),
+                words[10], words[11]
+            ); registers words[0], words[1], words[2], words[3], words[4], words[5],
+                words[6], words[7], words[8], words[9], words[10], words[11]
+        )
+        .u32();
         e.call(
             PARTICLE_SET_NAME,
             &args![particle, SPECIAL_IDLE_SUMMON_EFFECT],
@@ -402,7 +412,7 @@ pub fn summon_start(e: &mut Engine, this: Ptr) {
         && typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, this)) != 0
     {
         let spell = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, this));
-        e.call(MAGIC_ITEM_PRELOAD, &args![spell, 0u32]);
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040a420, crate::magic::effect_updates::magic_item_preload(e, crate::word_as(spell), crate::word_as(0u32)); registers spell, 0u32);
         e.mem.set_u8(base + CACHED, 1);
     }
 }
@@ -462,7 +472,7 @@ pub fn summon_finish(e: &mut Engine, this: Ptr) {
         && typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, this)) != 0
     {
         let spell = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, this));
-        e.call(MAGIC_ITEM_UNLOAD, &args![spell, 0u32]);
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040b800, crate::magic::effect_updates::magic_item_unload(e, crate::word_as(spell), crate::word_as(0u32)); registers spell, 0u32);
         e.mem.set_u8(base + CACHED, 0);
     }
 }

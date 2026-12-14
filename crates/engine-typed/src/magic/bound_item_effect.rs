@@ -276,7 +276,7 @@ fn copy_item_change(e: &mut Engine, change: u32) -> u32 {
 /// (`GetCostliestEffect` of the spell's list with the effect item's +0xc word and 0).
 fn setting_and_costliest(e: &mut Engine, this: Ptr<BoundItemEffect>) -> (u32, u32) {
     let spell = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, this));
-    let setting = e.call(MAGIC_ITEM_GET_AV_EFFECT, &args![spell, 0u32]).u32();
+    let setting = engine_core::typed_call!(crate::magic::FAMILY, 0x0040a300, crate::magic::effect_updates::magic_item_get_av_effect(e, crate::word_as(spell), crate::word_as(0u32)); registers spell, 0u32).u32();
     let item = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, this));
     let item_setting = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, item));
     let spell = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, this));

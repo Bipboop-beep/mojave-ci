@@ -106,13 +106,13 @@ pub fn calm_effect_check_target(e: &mut Engine, this: Ptr, target: u32) -> bool 
         ))
         .u16(),
     );
-    e.call(CHECK_TARGET_LEVEL_MAGNITUDE, &args![level, magnitude])
+    engine_core::typed_call!(crate::magic::FAMILY, 0x006494d0, crate::magic::effect_updates::magic_formulas_check_target_level_magnitude(e, crate::word_as(level), crate::word_as(magnitude)); registers level, magnitude)
         .bool()
 }
 
 // Typed from 0080aa90
 pub fn calm_effect_start(e: &mut Engine, this: Ptr) {
-    e.call(VALUE_MODIFIER_EFFECT_START, &args![this]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082c000, crate::magic::effect_updates::value_modifier_effect_start(e, crate::word_as(this)); registers this);
     let actor = target_actor(e, this.addr());
     if actor != 0 && e.vcall(actor, 0x428, &[]).u32() != 0 {
         let controller = e.vcall(actor, 0x428, &[]).u32();
@@ -126,10 +126,7 @@ pub fn calm_effect_start(e: &mut Engine, this: Ptr) {
 
 // Typed from 0080ab10
 pub fn calm_effect_update(e: &mut Engine, this: Ptr, seconds: f32) {
-    e.call(
-        VALUE_MODIFIER_EFFECT_UPDATE,
-        &args![this, x87_quiet_bits(seconds.to_bits())],
-    );
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082c660, crate::magic::effect_updates::value_modifier_effect_update(e, crate::word_as(this), crate::word_as(x87_quiet_bits(seconds.to_bits()))); registers this, x87_quiet_bits(seconds.to_bits()));
     let actor = target_actor(e, this.addr());
     if actor == 0 {
         return;
@@ -156,7 +153,7 @@ pub fn calm_effect_update(e: &mut Engine, this: Ptr, seconds: f32) {
 
 // Typed from 0080abf0
 pub fn calm_effect_finish(e: &mut Engine, this: Ptr) {
-    e.call(VALUE_MODIFIER_EFFECT_FINISH, &args![this]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082c810, crate::magic::effect_updates::value_modifier_effect_finish(e, crate::word_as(this)); registers this);
     let actor = target_actor(e, this.addr());
     if actor != 0 && e.vcall(actor, 0x428, &[]).u32() != 0 {
         let controller = e.vcall(actor, 0x428, &[]).u32();

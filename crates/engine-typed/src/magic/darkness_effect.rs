@@ -118,13 +118,13 @@ pub fn darkness_effect_copy(e: &mut Engine, this: Ptr) -> u32 {
 // Typed from 0080c570
 pub fn darkness_effect_start(e: &mut Engine, this: Ptr) {
     let actor = target_actor(e, this.addr());
-    e.call(VALUE_MODIFIER_EFFECT_START, &args![this]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082c000, crate::magic::effect_updates::value_modifier_effect_start(e, crate::word_as(this)); registers this);
     darken(e, this.addr(), actor);
 }
 
 // Typed from 0080c650
 pub fn darkness_effect_finish(e: &mut Engine, this: Ptr) {
-    e.call(VALUE_MODIFIER_EFFECT_FINISH, &args![this]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082c810, crate::magic::effect_updates::value_modifier_effect_finish(e, crate::word_as(this)); registers this);
     let actor = target_actor(e, this.addr());
     darken(e, this.addr(), actor);
 }
@@ -152,10 +152,7 @@ pub fn fn_0080c730(e: &mut Engine, caster: u32, spell: u32, item: u32) -> u32 {
 
 // Typed from 0080c7b0
 pub fn darkness_effect_finish_init_load_game(e: &mut Engine, this: Ptr, actor: u32) {
-    e.call(
-        VALUE_MODIFIER_EFFECT_FINISH_INIT_LOAD_GAME,
-        &args![this, actor],
-    );
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082cd10, crate::magic::effect_updates::value_modifier_effect_finish_init_load_game(e, crate::word_as(this), crate::word_as(actor)); registers this, actor);
     let darkness = darkness(e, this.addr(), actor);
     if typed_call!(
         crate::dispatch::FAMILY,

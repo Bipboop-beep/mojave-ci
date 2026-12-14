@@ -115,13 +115,13 @@ pub fn frenzy_effect_check_target(e: &mut Engine, this: Ptr, target: u32) -> boo
         ))
         .u16(),
     );
-    e.call(CHECK_TARGET_LEVEL_MAGNITUDE, &args![level, magnitude])
+    engine_core::typed_call!(crate::magic::FAMILY, 0x006494d0, crate::magic::effect_updates::magic_formulas_check_target_level_magnitude(e, crate::word_as(level), crate::word_as(magnitude)); registers level, magnitude)
         .bool()
 }
 
 // Typed from 0080dd30
 pub fn frenzy_effect_start(e: &mut Engine, this: Ptr) {
-    e.call(VALUE_MODIFIER_EFFECT_START, &args![this]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082c000, crate::magic::effect_updates::value_modifier_effect_start(e, crate::word_as(this)); registers this);
     let actor = target_actor(e, this.addr());
     let caster = if typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, this)) == 0 {
         0
@@ -148,7 +148,7 @@ pub fn frenzy_effect_start(e: &mut Engine, this: Ptr) {
 
 // Typed from 0080ddd0
 pub fn frenzy_effect_finish(e: &mut Engine, this: Ptr) {
-    e.call(VALUE_MODIFIER_EFFECT_FINISH, &args![this]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082c810, crate::magic::effect_updates::value_modifier_effect_finish(e, crate::word_as(this)); registers this);
     if e.mem.u8(this.addr() + STARTED) != 0 {
         return;
     }

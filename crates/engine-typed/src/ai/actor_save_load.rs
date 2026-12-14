@@ -1232,7 +1232,7 @@ pub fn finish_init_load_game(e: &mut Engine, this: Ptr, first: u32, second: u32)
 /// [`finish_init_load_game`]'s effect clone and light.
 fn attach_effect(e: &mut Engine, this: Ptr, holder: u32) {
     let held = e.vcall(holder, 0x34, &[]).u32();
-    let effect = e.call(EFFECT_ITEM, &args![held, 0u32]).u32();
+    let effect = engine_core::typed_call!(crate::magic::FAMILY, 0x0040a300, crate::magic::effect_updates::magic_item_get_av_effect(e, crate::word_as(held), crate::word_as(0u32)); registers held, 0u32).u32();
     if effect == 0
         || typed_call!(
             crate::forms::FAMILY,

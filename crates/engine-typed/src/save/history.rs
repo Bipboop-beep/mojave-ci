@@ -11,7 +11,7 @@ use engine_core::abi::{AbiFn, Ret};
 use engine_core::ptr::Ptr;
 use engine_core::typed::leaf;
 use engine_core::types::BSSimpleArray;
-use engine_core::{args, entry, typed_call, Engine};
+use engine_core::{entry, typed_call, Engine};
 
 /// The array's base constructor and destructor.
 const ARRAY_BASE_CONSTRUCT: u32 = 0x0082_2600;
@@ -42,7 +42,7 @@ pub fn bgs_save_load_history_construct(
     e: &mut Engine,
     this: Ptr<BSSimpleArray>,
 ) -> Ptr<BSSimpleArray> {
-    e.call(ARRAY_BASE_CONSTRUCT, &args![this]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x00822600, crate::magic::effect_updates::construct_shader_array(e, crate::word_as(this)); registers this);
     engine_core::typed_call!(
         crate::ai::FAMILY,
         0x0084_b5c0,

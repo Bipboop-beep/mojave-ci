@@ -322,7 +322,7 @@ fn light_alpha(e: &mut Engine, fallback: u32, property: u32) {
             let ratio = narrow(
                 distance / f64::from(f32::from_bits(packet::light_value_word(e, data, 0xe0))),
             );
-            let low = e.call(CLAMP_LOW, &args![0.0f64, ratio.to_bits()]).f64();
+            let low = engine_core::typed_call!(crate::magic::FAMILY, 0x0068b050, crate::magic::effect_updates::larger_value(e, 0.0f64, crate::word_as(ratio.to_bits())); registers 0.0f64, ratio.to_bits()).f64();
             let clamped = narrow(e.call(CLAMP_HIGH, &args![1.0f64, low]).f64());
             let rest = 1.0 - clamped;
             let other_length = e.call(VECTOR_LENGTH, &args![other]).f64();

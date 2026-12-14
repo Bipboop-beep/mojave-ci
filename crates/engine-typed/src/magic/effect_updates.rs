@@ -613,7 +613,7 @@ fn alchemy_stats(
                 crate::crt::math::ftol2_sse(e, value)
             ))
             .u32();
-            e.call(MOD_STAT, &args![stat, whole]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x004d5e10, crate::forms::record_values::misc_stat_manager_mod_val(e, crate::word_as(stat), crate::word_as(whole)); registers stat, whole);
         }
     }
 }
@@ -1838,7 +1838,7 @@ pub fn magic_item_get_av_effect(e: &mut Engine, this: Ptr, minimum_level: i32) -
         let node = walked.wrapping_add(4);
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
         let item = e.mem.u32(slot);
-        let cost = e.call(EFFECT_ITEM_GET_COST, &args![item, 0u32]).f64();
+        let cost = engine_core::typed_call!(crate::magic::FAMILY, 0x00403f80, crate::magic::effect_processing::effect_item_get_cost(e, crate::word_as(item), crate::word_as(0u32)); registers item, 0u32).f64();
         let cost = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::crt::FAMILY,
             0x00ec_62c0,
@@ -2410,7 +2410,7 @@ pub fn magic_formulas_check_target_level_magnitude(
         x87_load32(magnitude.to_bits()),
         x87_m32(e.mem.u32(mult)),
     ));
-    let cap = e.call(INTEGER_ADDRESS, &args![TARGET_LEVEL_CAP]).u32();
+    let cap = engine_core::typed_call!(crate::multibound::FAMILY, 0x0043d4d0, crate::multibound::getters::setting_value(e, crate::word_as(TARGET_LEVEL_CAP)); registers TARGET_LEVEL_CAP).u32();
     let cap = e.mem.u32(cap) as i32;
 
     if x87_load32(scaled) >= f64::from(cap) {
@@ -2584,7 +2584,7 @@ pub fn place_debris_node(
         )
     );
     let node = debris_node(e, this);
-    e.call(0x0043_fa80, &args![node, debris_rotation]);
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043fa80, crate::cell_refs::reference_lifecycle::modelloader_initialize_count(e, crate::word_as(node), crate::word_as(debris_rotation)); registers node, debris_rotation);
     let node = debris_node(e, this);
     engine_core::typed_call!(
         crate::animation::FAMILY,
@@ -2641,8 +2641,7 @@ pub fn place_debris_node(
 // Typed from 006830a0
 pub fn bs_temp_effect_debris_update(e: &mut Engine, this: Ptr, elapsed: f32) -> u8 {
     let base = this.addr();
-    let mut alive = e
-        .call(0x0068_28a0, &args![base, x87_quiet_bits(elapsed.to_bits())])
+    let mut alive = engine_core::typed_call!(crate::magic::FAMILY, 0x006828a0, crate::magic::effect_processing::bs_temp_effect_update(e, crate::word_as(base), crate::word_as(x87_quiet_bits(elapsed.to_bits()))); registers base, x87_quiet_bits(elapsed.to_bits()))
         .u32() as u8;
     if e.mem.u8(base + 0x21) != 0 {
         alive = 0;
@@ -2712,7 +2711,7 @@ pub fn remove_debris(e: &mut Engine, debris: u32) {
         e.mem.set_u32(node.addr(), first);
         while e.mem.u32(node.addr()) != 0 && !done {
             let current = e.mem.u32(node.addr());
-            let item = e.call(NODE_ITEM, &args![DEBRIS_LIST, current]).u32();
+            let item = engine_core::typed_call!(crate::multibound::FAMILY, 0x006317a0, crate::multibound::getters::item_address(e, crate::word_as(DEBRIS_LIST), crate::word_as(current)); registers DEBRIS_LIST, current).u32();
             if e.mem.u32(item) == debris {
                 engine_core::typed_call!(
                     crate::magic::FAMILY,
@@ -2936,7 +2935,7 @@ pub fn bs_temp_effect_particle_init(
         let object = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x18));
         engine_core::typed_call!(crate::animation::FAMILY, 0x0044_0460, crate::animation::bone::set_translate(e, crate::word_as(object), crate::word_as(position)));
         let object = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x18));
-        e.call(SET_ROTATE, &args![object, rotation]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043fa80, crate::cell_refs::reference_lifecycle::modelloader_initialize_count(e, crate::word_as(object), crate::word_as(rotation)); registers object, rotation);
         let object = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x18));
         engine_core::typed_call!(crate::animation::FAMILY, 0x0044_0490, crate::animation::bone::set_scale(e, crate::word_as(object), crate::word_as(x87_quiet_bits(scale.to_bits()))));
         if engine_core::typed_call!(crate::ai::FAMILY, 0x008c_7aa0, crate::ai::actor_update::thread_is_special(e)) {
@@ -3068,7 +3067,7 @@ pub fn turn_emitters(e: &mut Engine, this: Ptr, node: u32) {
                 let pi = x87_quiet_bits(e.global::<u32>(PI_FLOAT));
                 e.call(NI_MATRIX3_MAKE_Y_ROTATION, &args![turn, pi]);
                 let product = engine_core::typed_call!(crate::dispatch::FAMILY, 0x0043_f8d0, crate::dispatch::math::multiply(e, crate::word_as(inverse), crate::word_as(local(0x94)), crate::word_as(turn))).addr();
-                e.call(SET_ROTATE, &args![item, product]);
+                engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043fa80, crate::cell_refs::reference_lifecycle::modelloader_initialize_count(e, crate::word_as(item), crate::word_as(product)); registers item, product);
             }
             i = i.wrapping_add(1);
         }
@@ -3165,8 +3164,7 @@ pub fn copy_decal_parameters(
     let texture_set = e.mem.u32(info_address + info::TEXTURE_SET);
     e.set(this, Decal::pTextureSet, Ptr::new(texture_set));
     if e.global::<i32>(MAX_DECAL_COUNT) == -1 {
-        let setting = e
-            .call(SETTING_VALUE_GETTER, &args![MAX_DECAL_SETTING])
+        let setting = engine_core::typed_call!(crate::multibound::FAMILY, 0x0043d4d0, crate::multibound::getters::setting_value(e, crate::word_as(MAX_DECAL_SETTING)); registers MAX_DECAL_SETTING)
             .u32();
         let value = e.mem.u32(setting);
         e.set_global(MAX_DECAL_COUNT, value);
@@ -3721,7 +3719,7 @@ pub fn bstempeffectsimpledecal_finalize_geometry(e: &mut Engine, this: Ptr<Decal
     let specular = e.get(this, Decal::fSpecular);
     e.call(MATERIAL_SET_SPECULAR, &args![material, specular]);
     let shape = ni_pointer_get(e, t + Decal::sp3D.off);
-    e.call(ATTACH_PROPERTY, &args![shape, material]);
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x00439410, crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(e, crate::word_as(shape), crate::word_as(material)); registers shape, material);
 
     let alpha = new_object(e, 0x1c, ALPHA_PROPERTY_CONSTRUCT, &[]);
     let blending = e.get(this, Decal::bUseAlphaBlending) as u32;
@@ -3731,13 +3729,13 @@ pub fn bstempeffectsimpledecal_finalize_geometry(e: &mut Engine, this: Ptr<Decal
     engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_93e0, crate::cell_refs::operations::ni_alpha_property_set_field_10(e, crate::word_as(alpha), crate::word_as(4u32)); words alpha, 4u32);
     engine_core::typed_call!(crate::ai::FAMILY, 0x0094_db80, crate::ai::fields::playercharacter_write_u8_at_1a(e, crate::word_as(alpha), crate::word_as(0x80u32)); words alpha, 0x80u32);
     let shape = ni_pointer_get(e, t + Decal::sp3D.off);
-    e.call(ATTACH_PROPERTY, &args![shape, alpha]);
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x00439410, crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(e, crate::word_as(shape), crate::word_as(alpha)); registers shape, alpha);
 
     if e.get(this, Decal::bTwoSided) {
         let two_sided = new_object(e, 0x24, TWO_SIDED_PROPERTY_CONSTRUCT, &[]);
         engine_core::typed_call!(crate::dispatch::FAMILY, 0x0049_ee30, crate::dispatch::forward::bgsautowater_forward_5(e, crate::word_as(two_sided), crate::word_as(3u32)); words two_sided, 3u32);
         let shape = ni_pointer_get(e, t + Decal::sp3D.off);
-        e.call(ATTACH_PROPERTY, &args![shape, two_sided]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x00439410, crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(e, crate::word_as(shape), crate::word_as(two_sided)); registers shape, two_sided);
     }
 
     let lighting = new_object(e, 0x108, LIGHTING_PROPERTY_CONSTRUCT, &[]);
@@ -3815,7 +3813,7 @@ pub fn bstempeffectsimpledecal_finalize_geometry(e: &mut Engine, this: Ptr<Decal
             e.call(SHADER_SET_FLAG, &args![lighting, 0x35u32, 1u32]);
         }
         let shape = ni_pointer_get(e, t + Decal::sp3D.off);
-        e.call(ATTACH_PROPERTY, &args![shape, lighting]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x00439410, crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(e, crate::word_as(shape), crate::word_as(lighting)); registers shape, lighting);
         let shape = ni_pointer_get(e, t + Decal::sp3D.off);
         e.call(PREPARE_OBJECT, &args![shape, 0u32, 0u32]);
     } else {
@@ -3878,7 +3876,7 @@ pub fn bstempeffectsimpledecal_finalize_geometry(e: &mut Engine, this: Ptr<Decal
             e.call(SHADER_SET_FLAG, &args![no_lighting, 0x35u32, 1u32]);
         }
         let shape = ni_pointer_get(e, t + Decal::sp3D.off);
-        e.call(ATTACH_PROPERTY, &args![shape, no_lighting]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x00439410, crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(e, crate::word_as(shape), crate::word_as(no_lighting)); registers shape, no_lighting);
         if e.global::<u32>(DECAL_DEBUG_FLAGS) & 0x20 != 0 {
             let shape = ni_pointer_get(e, t + Decal::sp3D.off);
             let colors = engine_core::typed_call!(
@@ -4056,7 +4054,7 @@ pub fn bstempeffectsimpledecal_finalize_geometry(e: &mut Engine, this: Ptr<Decal
         crate::pathing::search::at_34(e, crate::word_as(target))
     );
     let shape = ni_pointer_get(e, t + Decal::sp3D.off);
-    e.call(NODE_SET_ROTATE, &args![shape, rotate]);
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043fa80, crate::cell_refs::reference_lifecycle::modelloader_initialize_count(e, crate::word_as(shape), crate::word_as(rotate)); registers shape, rotate);
     let target = ni_pointer_get(e, t + Decal::spTargetNode.off);
     let scale = engine_core::typed_call!(
         crate::ai::FAMILY,
@@ -4115,7 +4113,7 @@ pub fn bstempeffectsimpledecal_finalize_geometry(e: &mut Engine, this: Ptr<Decal
 // Typed from 0068c8e0
 pub fn bstempeffectsimpledecal_update(e: &mut Engine, this: Ptr<Decal>, delta: f32) -> bool {
     let t = this.addr();
-    let alive = e.call(BASE_UPDATE, &args![this, delta]).bool();
+    let alive = engine_core::typed_call!(crate::magic::FAMILY, 0x006828a0, crate::magic::effect_processing::bs_temp_effect_update(e, crate::word_as(this), crate::word_as(delta)); registers this, delta).bool();
     if alive {
         return alive;
     }
@@ -4800,7 +4798,7 @@ pub fn bstempeffectsimpledecal_create_debug_box(
             0x006a_9540,
             crate::pathing::search::at_34(e, crate::word_as(target))
         );
-        e.call(NODE_SET_ROTATE, &args![root, rotate]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043fa80, crate::cell_refs::reference_lifecycle::modelloader_initialize_count(e, crate::word_as(root), crate::word_as(rotate)); registers root, rotate);
         let target = ni_pointer_get(e, t + Decal::spTargetNode.off);
         let scale = engine_core::typed_call!(
             crate::ai::FAMILY,
@@ -4824,7 +4822,7 @@ pub fn bstempeffectsimpledecal_create_debug_box(
             )
         )
         .addr();
-        e.call(NODE_SET_ROTATE, &args![shape, result]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043fa80, crate::cell_refs::reference_lifecycle::modelloader_initialize_count(e, crate::word_as(shape), crate::word_as(result)); registers shape, result);
         engine_core::typed_call!(
             crate::animation::FAMILY,
             0x0044_0460,
@@ -4865,7 +4863,7 @@ pub fn bstempeffectsimpledecal_create_debug_box(
             )
         )
         .addr();
-        e.call(NODE_SET_ROTATE, &args![shape, result]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043fa80, crate::cell_refs::reference_lifecycle::modelloader_initialize_count(e, crate::word_as(shape), crate::word_as(result)); registers shape, result);
         engine_core::typed_call!(
             crate::animation::FAMILY,
             0x0044_0460,
@@ -4887,12 +4885,12 @@ pub fn bstempeffectsimpledecal_create_debug_box(
 
     let alpha = new_object(e, 0x1c, ALPHA_PROPERTY_CONSTRUCT, &[]);
     engine_core::typed_call!(crate::dispatch::FAMILY, 0x0049_ed90, crate::dispatch::forward::bgsautowater_forward(e, crate::word_as(alpha), 1u8); words alpha, 1u32);
-    e.call(ATTACH_PROPERTY, &args![root, alpha]);
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x00439410, crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(e, crate::word_as(root), crate::word_as(alpha)); registers root, alpha);
     let no_lighting = new_object(e, 0x80, NO_LIGHTING_PROPERTY_CONSTRUCT, &[]);
     if flag {
         e.call(SHADER_SET_FLAG, &args![no_lighting, 0x30u32, 1u32]);
     }
-    e.call(ATTACH_PROPERTY, &args![shape, no_lighting]);
+    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x00439410, crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(e, crate::word_as(shape), crate::word_as(no_lighting)); registers shape, no_lighting);
     e.call(PREPARE_OBJECT, &args![shape, 0u32, 0u32]);
     let lifetime = e.global::<f32>(DEBUG_BOX_LIFETIME);
     if e.get(this, Decal::bModelSpace) {
@@ -5105,7 +5103,7 @@ pub fn magic_model_hit_effect_init(e: &mut Engine, this: Ptr<MagicModelHitEffect
         }
     }
     let name = e.get(this, MagicModelHitEffect::pFilename);
-    let clone = e.call(CLONE_3D, &args![name]).u32();
+    let clone = engine_core::typed_call!(crate::magic::FAMILY, 0x0081e460, crate::magic::effect_processing::magic_projectile_clone3_d_ov2(e, crate::word_as(name)); registers name).u32();
     engine_core::typed_call!(
         crate::scene::FAMILY,
         0x0066_b0d0,
@@ -5724,7 +5722,7 @@ pub fn magic_shader_hit_effect_init(e: &mut Engine, this: Ptr<MagicShaderHitEffe
                 engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_81b0, crate::cell_refs::operations::fixed_string_destruct(e, crate::word_as(name_slot)));
                 let node =
                     typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, particle_node));
-                e.call(NODE_SET, &args![node, NODE_ARGUMENT]);
+                engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043fa80, crate::cell_refs::reference_lifecycle::modelloader_initialize_count(e, crate::word_as(node), crate::word_as(NODE_ARGUMENT)); registers node, NODE_ARGUMENT);
             }
             if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, particles)) == 0 {
                 let fill = at(FRAME_FILL);

@@ -735,7 +735,7 @@ pub fn bs_temp_effect_debris_destructor(e: &mut Engine, this: Ptr) {
         );
     }
     if e.mem.u8(base + FIELD_20) != 0 {
-        e.call(0x0068_3330, &args![base]);
+        engine_core::typed_call!(crate::magic::FAMILY, 0x00683330, crate::magic::effect_updates::remove_debris(e, crate::word_as(base)); registers base);
     }
     engine_core::typed_call!(
         crate::scene::FAMILY,
@@ -1310,7 +1310,7 @@ pub fn magicprojectile_invoke_get_char_controller(e: &mut Engine, this: Ptr, sho
 pub fn magicshaderhiteffect_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const STEP: u32 = 0x10;
     const STEP_2: u32 = 0x20;
-    e.call(0x0082_2600, &args![this]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x00822600, crate::magic::effect_updates::construct_shader_array(e, crate::word_as(this)); registers this);
     engine_core::typed_call!(
         crate::extra_data::FAMILY,
         0x0043_8660,

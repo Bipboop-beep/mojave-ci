@@ -129,16 +129,18 @@ pub fn fn_00682c40(
     e.mem.set_u32(base + 0x1c, filename);
     e.mem.set_u8(base + 0x20, use_debris_counter as u8);
     e.mem.set_u8(base + 0x21, 0);
-    fn_00682d10(
-        e,
-        this,
-        for_00683190,
-        for_00440460,
-        for_0043fa80,
-        for_0062b8d0,
-        for_0062ba80,
-        x87_quiet_bits(float_for_00440490.to_bits()),
-        from_cache & 0xff,
+    e.call(
+        0x00682d10,
+        &args![
+            this,
+            for_00683190,
+            for_00440460,
+            for_0043fa80,
+            for_0062b8d0,
+            for_0062ba80,
+            x87_quiet_bits(float_for_00440490.to_bits()),
+            from_cache & 0xff,
+        ],
     );
     this
 }
@@ -746,16 +748,18 @@ pub fn fn_00682b00(
             MATRIX_FROM_EULER_ANGLES_ZYX,
             &args![matrix, yaw, x87_store32(0.0), negated_pitch],
         );
-        fn_00682d10(
-            e,
-            this,
-            for_00683190,
-            for_00440460,
-            matrix,
-            for_0062b8d0,
-            for_0062ba80,
-            x87_quiet_bits(float_for_00440490.to_bits()),
-            from_cache & 0xff,
+        e.call(
+            0x00682d10,
+            &args![
+                this,
+                for_00683190,
+                for_00440460,
+                matrix,
+                for_0062b8d0,
+                for_0062ba80,
+                x87_quiet_bits(float_for_00440490.to_bits()),
+                from_cache & 0xff,
+            ],
         );
     });
     this

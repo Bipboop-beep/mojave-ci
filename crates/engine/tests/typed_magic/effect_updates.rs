@@ -4504,16 +4504,7 @@ fn effects_bstempeffectsimpledecal_initialize() {
         effect_updates::bstempeffectsimpledecal_initialize(Ptr<Decal>)
     ))
     .goes_by_address(EFFECTS_CALLS)
-    .translation_calls_plainly(&[
-        0x0068_b4c0,
-        0x0068_ca10,
-        0x0068_ca90,
-        0x0068_cb60,
-        0x0068_d230,
-        0x0068_d660,
-        0x0068_d820,
-        0x0068_e760,
-    ])
+    .translation_calls_plainly(&[0x0068_cb60])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -4560,7 +4551,6 @@ fn effects_poll_occlusion_query() {
 fn effects_magic_item_is_loaded() {
     Diff::new(entry!(0x0040_b470, effect_updates::magic_item_is_loaded(Ptr) -> bool))
         .goes_by_address(EFFECTS_CALLS)
-        .translation_calls_plainly(&[0x0040_a300])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
@@ -4611,7 +4601,6 @@ fn effects_magic_item_magic_item_init_item() {
 fn effects_construct_debris() {
     Diff::new(entry!(0x0068_2c40, effect_updates::construct_debris(Ptr, u32, f32, u32, u32, u32, u32, u32, u32, f32, u32, u32) -> Ptr))
        .goes_by_address(EFFECTS_CALLS)
-       .translation_calls_plainly(&[0x0068_2d10, 0x0068_3190, 0x0068_3310, 0x0068_33b0])
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0])])
        .max_calls(4096)
@@ -4623,7 +4612,6 @@ fn effects_construct_debris() {
 fn effects_magic_item_is_loading_or_loaded() {
     Diff::new(entry!(0x0040_b580, effect_updates::magic_item_is_loading_or_loaded(Ptr) -> bool))
         .goes_by_address(EFFECTS_CALLS)
-        .translation_calls_plainly(&[0x0040_a300])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
@@ -4651,7 +4639,6 @@ fn effects_value_modifier_effect_continue() {
 fn effects_magic_item_is_loading() {
     Diff::new(entry!(0x0040_b6b0, effect_updates::magic_item_is_loading(Ptr) -> bool))
         .goes_by_address(EFFECTS_CALLS)
-        .translation_calls_plainly(&[0x0040_a300])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
@@ -4848,7 +4835,6 @@ fn effects_bstempeffectsimpledecal_update() {
 fn effects_create_particle() {
     Diff::new(entry!(0x0068_90b0, effect_updates::create_particle(u32, f32, u32, u32, u32, u32, u32, u32, u32, f32, u32, u32) -> u32))
        .goes_by_address(EFFECTS_CALLS)
-       .translation_calls_plainly(&[0x0068_9310, 0x0068_9840, 0x0068_aa50])
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1])])
        .max_calls(4096)
@@ -4866,7 +4852,6 @@ fn effects_bstempeffectsimpledecal_destructor() {
         effect_updates::bstempeffectsimpledecal_destructor(Ptr<Decal>)
     ))
     .goes_by_address(EFFECTS_CALLS)
-    .translation_calls_plainly(&[0x0068_b220])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4919,7 +4904,6 @@ fn effects_magic_item_unload() {
         effect_updates::magic_item_unload(Ptr, u8)
     ))
     .goes_by_address(EFFECTS_CALLS)
-    .translation_calls_plainly(&[0x0040_a300, 0x0040_b580, 0x0040_b6b0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -4941,7 +4925,6 @@ fn effects_value_modifier_effect_finish() {
         effect_updates::value_modifier_effect_finish(Ptr<ActiveEffect>)
     ))
     .goes_by_address(EFFECTS_CALLS)
-    .translation_calls_plainly(&[0x0082_ce70])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4966,7 +4949,6 @@ fn effects_bstempeffectsimpledecal_clip_polygon() {
         ) -> i32
     ))
     .goes_by_address(EFFECTS_CALLS)
-    .translation_calls_plainly(&[0x0068_d820])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -4987,7 +4969,6 @@ fn effects_magic_item_finished_loading() {
         effect_updates::magic_item_finished_loading(Ptr)
     ))
     .goes_by_address(EFFECTS_CALLS)
-    .translation_calls_plainly(&[0x0040_a420, 0x0040_b580, 0x0040_b800])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5051,7 +5032,6 @@ fn effects_value_modifier_effect_start() {
         effect_updates::value_modifier_effect_start(Ptr<ActiveEffect>)
     ))
     .goes_by_address(EFFECTS_CALLS)
-    .translation_calls_plainly(&[0x0082_ce70])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -5132,7 +5112,7 @@ fn effects_bstempeffectsimpledecal_clip_mesh() {
         effect_updates::bstempeffectsimpledecal_clip_mesh(Ptr<Decal>, Ptr)
     ))
     .goes_by_address(EFFECTS_CALLS)
-    .translation_calls_plainly(&[0x0068_cb60, 0x0068_d660, 0x0068_d820])
+    .translation_calls_plainly(&[0x0068_cb60])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
@@ -5203,7 +5183,6 @@ fn effects_copy_decal_parameters() {
         effect_updates::copy_decal_parameters(Ptr<Decal>, Ptr, f32, Ptr) -> Ptr<Decal>
     ))
     .goes_by_address(EFFECTS_CALLS)
-    .translation_calls_plainly(&[0x0068_b050])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5239,7 +5218,6 @@ fn effects_bs_temp_effect_particle_init() {
         )
     ))
     .goes_by_address(EFFECTS_CALLS)
-    .translation_calls_plainly(&[0x0068_9840, 0x0068_aa50])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
@@ -5288,15 +5266,7 @@ fn effects_bstempeffectsimpledecal_process_geometry() {
         effect_updates::bstempeffectsimpledecal_process_geometry(Ptr<Decal>, Ptr) -> bool
     ))
     .goes_by_address(EFFECTS_CALLS)
-    .translation_calls_plainly(&[
-        0x0068_ca10,
-        0x0068_ca90,
-        0x0068_cb60,
-        0x0068_d230,
-        0x0068_d660,
-        0x0068_d820,
-        0x0068_e760,
-    ])
+    .translation_calls_plainly(&[0x0068_cb60])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
@@ -5321,7 +5291,6 @@ fn effects_bstempeffectsimpledecal_finalize_geometry() {
         effect_updates::bstempeffectsimpledecal_finalize_geometry(Ptr<Decal>) -> bool
     ))
     .goes_by_address(EFFECTS_CALLS)
-    .translation_calls_plainly(&[0x0068_b220])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])])
     .max_calls(4096)
@@ -5352,7 +5321,6 @@ fn effects_magic_shader_hit_effect_init() {
         effect_updates::magic_shader_hit_effect_init(Ptr<MagicShaderHitEffect>) -> bool
     ))
     .goes_by_address(EFFECTS_CALLS)
-    .translation_calls_plainly(&[0x0082_0c10])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)

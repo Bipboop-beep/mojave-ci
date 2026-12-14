@@ -892,7 +892,7 @@ pub fn queued_magic_item_check_finished(e: &mut Engine, this: Ptr) {
         crate::cell_refs::methods::modelloader_test_finished_count_getter(e, crate::word_as(this))
     ) {
         let magic_item = Ptr::<()>::new(e.mem.u32(this.byte_add(P_MAGIC_ITEM).addr()));
-        e.call(0x0040_ab70, &args![magic_item]);
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040ab70, crate::magic::effect_updates::magic_item_finished_loading(e, crate::word_as(magic_item)); registers magic_item);
         if ((engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
             0x0044_ddc0,

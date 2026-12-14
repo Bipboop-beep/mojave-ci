@@ -1655,10 +1655,7 @@ pub fn add_worn_item(e: &mut Engine, this: Ptr, item: Ptr, count: i32, extra: Pt
         crate::forms::methods::tes_enchantable_form_get_form_enchanting(e, crate::word_as(form))
     );
     if enchanting != 0 {
-        e.call(
-            MAGIC_ITEM_PRELOAD,
-            &args![enchanting.wrapping_add(0x18), 0u32],
-        );
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040a420, crate::magic::effect_updates::magic_item_preload(e, crate::word_as(enchanting.wrapping_add(0x18)), crate::word_as(0u32)); registers enchanting.wrapping_add(0x18), 0u32);
     }
     if typed_call!(
         crate::scripts::FAMILY,
@@ -1750,10 +1747,7 @@ pub fn remove_item(
         crate::forms::methods::tes_enchantable_form_get_form_enchanting(e, crate::word_as(form))
     );
     if enchanting != 0 {
-        e.call(
-            MAGIC_ITEM_UNLOAD,
-            &args![enchanting.wrapping_add(0x18), 1u32],
-        );
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0040b800, crate::magic::effect_updates::magic_item_unload(e, crate::word_as(enchanting.wrapping_add(0x18)), crate::word_as(1u32)); registers enchanting.wrapping_add(0x18), 1u32);
     }
     result
 }

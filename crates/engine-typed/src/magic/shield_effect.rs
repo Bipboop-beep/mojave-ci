@@ -197,7 +197,7 @@ pub fn shield_copy_data(e: &mut Engine, this: Ptr, target: u32) {
 /// value (`008282e0`).
 pub fn shield_start(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    e.call(VALUE_MODIFIER_EFFECT_START, &args![this]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082c000, crate::magic::effect_updates::value_modifier_effect_start(e, crate::word_as(this)); registers this);
     if !setting_flag_2(e, this) {
         let duration = x87_load32(e.mem.u32(base + DURATION));
         let compared: f64 = e.global(COMPARED_DOUBLE);
@@ -222,10 +222,7 @@ pub fn shield_start(e: &mut Engine, this: Ptr) {
 /// (`008282e0`).
 pub fn shield_update(e: &mut Engine, this: Ptr, seconds: f32) {
     let base = this.addr();
-    e.call(
-        VALUE_MODIFIER_EFFECT_UPDATE,
-        &args![this, x87_quiet(seconds)],
-    );
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082c660, crate::magic::effect_updates::value_modifier_effect_update(e, crate::word_as(this), crate::word_as(x87_quiet(seconds))); registers this, x87_quiet(seconds));
     if setting_flag_2(e, this) {
         return;
     }
@@ -255,7 +252,7 @@ pub fn shield_update(e: &mut Engine, this: Ptr, seconds: f32) {
 /// value (`008282e0` with `-fMagnitude`, `FCHS`).
 pub fn shield_finish(e: &mut Engine, this: Ptr) {
     let base = this.addr();
-    e.call(VALUE_MODIFIER_EFFECT_FINISH, &args![this]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082c810, crate::magic::effect_updates::value_modifier_effect_finish(e, crate::word_as(this)); registers this);
     if !setting_flag_2(e, this) {
         return;
     }

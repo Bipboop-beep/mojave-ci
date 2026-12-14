@@ -3961,16 +3961,13 @@ pub fn magic_shader_hit_effect_init_load_game_ov2(e: &mut Engine, this: Ptr, buf
 // Typed from 008264b0
 pub fn paralysis_effect_finish(e: &mut Engine, this: Ptr) {
     const PARALYSIS_EFFECT_FINISH_TARGET: u32 = 0x0082_c810;
-    e.call(PARALYSIS_EFFECT_FINISH_TARGET, &args![this]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082c810, crate::magic::effect_updates::value_modifier_effect_finish(e, crate::word_as(this)); registers this);
 }
 
 // Typed from 00826550
 pub fn paralysis_effect_finish_init_load_game(e: &mut Engine, this: Ptr, actor: Ptr) {
     const PARALYSIS_EFFECT_FINISH_INIT_LOAD_GAME_TARGET: u32 = 0x0082_cd10;
-    e.call(
-        PARALYSIS_EFFECT_FINISH_INIT_LOAD_GAME_TARGET,
-        &args![this, actor],
-    );
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082cd10, crate::magic::effect_updates::value_modifier_effect_finish_init_load_game(e, crate::word_as(this), crate::word_as(actor)); registers this, actor);
 }
 
 // Typed from 00829b90

@@ -78,7 +78,7 @@ pub fn command_creature_effect_check_target(e: &mut Engine, this: Ptr, target: u
         ))
         .u16(),
     );
-    e.call(CHECK_TARGET_LEVEL_MAGNITUDE, &args![level, magnitude])
+    engine_core::typed_call!(crate::magic::FAMILY, 0x006494d0, crate::magic::effect_updates::magic_formulas_check_target_level_magnitude(e, crate::word_as(level), crate::word_as(magnitude)); registers level, magnitude)
         .bool()
 }
 

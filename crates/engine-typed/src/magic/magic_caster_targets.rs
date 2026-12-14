@@ -766,7 +766,7 @@ pub fn magic_caster_find_targets(
                 effect_node = if next != 0 { next.wrapping_sub(4) } else { 0 };
             }
         }
-        let av_setting = e.call(GET_AV_EFFECT, &args![spell, 0u32]).u32();
+        let av_setting = engine_core::typed_call!(crate::magic::FAMILY, 0x0040a300, crate::magic::effect_updates::magic_item_get_av_effect(e, crate::word_as(spell), crate::word_as(0u32)); registers spell, 0u32).u32();
         let explosion = e
             .call(GET_COSTLIEST_EFFECT, &args![list_of_effects, 1u32, 1u32])
             .u32();

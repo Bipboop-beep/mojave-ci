@@ -1200,7 +1200,7 @@ pub fn caster_start_target(e: &mut Engine, this: Ptr, target: Ptr) {
     let mut object = 0u32;
     let mut checked = 0u32;
     if !target.is_null() {
-        checked = e.call(0x0040_a300, &args![target, 0u32]).u32();
+        checked = engine_core::typed_call!(crate::magic::FAMILY, 0x0040a300, crate::magic::effect_updates::magic_item_get_av_effect(e, crate::word_as(target), crate::word_as(0u32)); registers target, 0u32).u32();
         if checked != 0
             && typed_call!(
                 crate::forms::FAMILY,

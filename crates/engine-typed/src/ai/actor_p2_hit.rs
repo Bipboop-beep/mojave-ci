@@ -823,23 +823,7 @@ fn blood_spurt(
     let [px, py, pz] = vector_words(e, point);
     let name = e.vcall(member, VSLOT_SOUND_NAME, &args![]).u32();
     let cell = parent_cell(e, this.addr());
-    e.call(
-        PLAY_HIT_SPURT,
-        &args![
-            cell,
-            1.0f32,
-            name,
-            nx,
-            ny,
-            nz,
-            px,
-            py,
-            pz,
-            1.0f32,
-            7u32,
-            collidable_3d
-        ],
-    );
+    engine_core::typed_call!(crate::magic::FAMILY, 0x006890b0, crate::magic::effect_updates::create_particle(e, crate::word_as(cell), crate::word_as(1.0f32), crate::word_as(name), crate::word_as(nx), crate::word_as(ny), crate::word_as(nz), crate::word_as(px), crate::word_as(py), crate::word_as(pz), crate::word_as(1.0f32), crate::word_as(7u32), crate::word_as(collidable_3d)); registers cell, 1.0f32, name, nx, ny, nz, px, py, pz, 1.0f32, 7u32, collidable_3d);
     true
 }
 

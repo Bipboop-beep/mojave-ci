@@ -92,13 +92,13 @@ fn clear_for_the_player(e: &mut Engine, this: Ptr) {
 
 // Typed from 0080ce60
 pub fn detect_life_effect_start(e: &mut Engine, this: Ptr) {
-    e.call(VALUE_MODIFIER_EFFECT_START, &args![this]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082c000, crate::magic::effect_updates::value_modifier_effect_start(e, crate::word_as(this)); registers this);
     clear_for_the_player(e, this);
 }
 
 // Typed from 0080d0e0
 pub fn detect_life_effect_finish(e: &mut Engine, this: Ptr) {
-    e.call(VALUE_MODIFIER_EFFECT_FINISH, &args![this]);
+    engine_core::typed_call!(crate::magic::FAMILY, 0x0082c810, crate::magic::effect_updates::value_modifier_effect_finish(e, crate::word_as(this)); registers this);
     clear_for_the_player(e, this);
 }
 

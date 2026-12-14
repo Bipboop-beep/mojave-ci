@@ -326,7 +326,7 @@ pub fn magic_caster_release_cast(e: &mut Engine, this: Ptr, source: u32) -> bool
         }
         let actor = actor_of(e, this);
         let spell = e.vcall(base, 0x34, &[]).u32();
-        let effect = e.call(GET_AV_EFFECT, &args![spell, 0u32]).u32();
+        let effect = engine_core::typed_call!(crate::magic::FAMILY, 0x0040a300, crate::magic::effect_updates::magic_item_get_av_effect(e, crate::word_as(spell), crate::word_as(0u32)); registers spell, 0u32).u32();
         if actor != 0 && effect != 0 {
             let object = 0u32;
             if object != 0
@@ -427,7 +427,7 @@ pub fn magic_caster_interrupt_cast(e: &mut Engine, this: Ptr) {
     e.vcall(this.addr(), 0x24, &args![spell, 0u32]);
     if stopped {
         let spell = e.vcall(this.addr(), 0x34, &[]).u32();
-        let setting = e.call(GET_AV_EFFECT, &args![spell, 0u32]).u32();
+        let setting = engine_core::typed_call!(crate::magic::FAMILY, 0x0040a300, crate::magic::effect_updates::magic_item_get_av_effect(e, crate::word_as(spell), crate::word_as(0u32)); registers spell, 0u32).u32();
         if setting != 0
             && typed_call!(
                 crate::forms::FAMILY,
