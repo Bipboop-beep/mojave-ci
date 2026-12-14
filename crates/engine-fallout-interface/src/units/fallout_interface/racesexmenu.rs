@@ -11605,7 +11605,7 @@ mod tests {
                 let at = |addr: u32| log.iter().position(|(a, _)| *a == addr);
                 assert!(at(NPC_METHOD_603790) < at(HEAD_PART_LIST_CLEAR));
                 assert!(at(HEAD_PART_LIST_CLEAR) < at(HAIR_COLOR_GETTER));
-                assert!(calls(&e, 0x007b_1e70).is_empty());
+                assert_eq!(calls(&e, 0x007b_1e70), vec![vec![menu.addr(), 1, 1, 0]]);
             } else {
                 assert_eq!(worn(&e, &scene), vec![m.stock, eyebrow, m.alex_beard]);
             }
