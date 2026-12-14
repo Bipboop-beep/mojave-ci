@@ -1077,8 +1077,7 @@ fn states(e: &mut Engine, model: (u8, u8), associated: (u8, u8)) -> Ptr {
     e.mem.set_u8(second + 0x33, associated.1);
     let a = effect_item(e, first, 1, 0.0);
     let b = effect_item(e, second, 0, 0.0);
-    let item = magic_item(e, &[a, b]);
-    item
+    magic_item(e, &[a, b])
 }
 
 fn effect_item(e: &mut Engine, setting: u32, level: u32, cost: f32) -> u32 {
@@ -2826,9 +2825,7 @@ fn prepare_debris_remove_the_effect(e: &mut Engine, stage: u32) -> Vec<u32> {
 }
 
 fn prepare_finalize_reverses_and_adjusts_health(e: &mut Engine) -> Vec<u32> {
-    let Fixture {
-        effect, target: _, ..
-    } = fixture(e);
+    let Fixture { effect, .. } = fixture(e);
     returns(e, SETTING_REVERSES, 1);
     returns(e, ACTIVE_EFFECT_FINALIZE, 0);
     e.register_double(WORD_AT_C, |e, a| ret(e.mem.u32(a[0] + 0xc)));
@@ -3255,7 +3252,7 @@ fn prepare_clean_up_memory_keeps_the_arrays_of_a_valid_decal(e: &mut Engine) -> 
 
 fn prepare_unload_releases_the_effect_and_associated_models(e: &mut Engine) -> Vec<u32> {
     let item = states(e, (1, 0), (1, 0));
-    let (_first, second) = settings_of(&e, item);
+    let (_first, second) = settings_of(e, item);
 
     let associated = e.mem.alloc(0x50);
     e.mem.set_u32(associated + 0x3c, MODEL_TABLE);
@@ -3283,7 +3280,7 @@ fn prepare_unload_skips_releases_while_loading_and_needs_a_loaded_item(
 
 fn prepare_unload_releases_biped_and_default_models_and_uncounts(e: &mut Engine) -> Vec<u32> {
     let item = states(e, (1, 0), (1, 0));
-    let (first, second) = settings_of(&e, item);
+    let (first, second) = settings_of(e, item);
 
     e.mem.set_u32(first + 8, 0x0002_0000);
     e.mem.set_u32(first + 0x60, 0x7000);
@@ -3390,7 +3387,7 @@ fn prepare_clip_polygon_cuts_and_gives_up(e: &mut Engine, stage: u32) -> Vec<u32
         )
         .i32();
 
-    let _ = points(&e, out_vertices, 4);
+    let _ = points(e, out_vertices, 4);
 
     let (indices, vertices, normals) = polygon(
         e,
@@ -4144,9 +4141,9 @@ fn prepare_debug_box_is_loaded_once_and_named(e: &mut Engine, stage: u32) -> Vec
     }
 
     e.call(0x0068_dea0, &args![decal, color, false]);
-    let _ = calls_to(&e, STREAM_LOAD);
+    let _ = calls_to(e, STREAM_LOAD);
 
-    let _ = calls_to(&e, FIXED_STRING_CONSTRUCT);
+    let _ = calls_to(e, FIXED_STRING_CONSTRUCT);
 
     args![decal, color, false].to_vec()
 }
