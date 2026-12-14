@@ -6543,7 +6543,6 @@ fn loader_queued_helmet_check_finished() {
         0x0043_b480,
         0x0043_b4a0,
         0x0043_f8d0,
-        0x0043_fa80,
     ])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
