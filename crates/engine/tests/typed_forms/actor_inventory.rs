@@ -5987,6 +5987,7 @@ fn inventory_tesnpc_linear_face_gen_head_load() {
         0x0060_6820,
         actor_inventory::tesnpc_linear_face_gen_head_load(Ptr<TESNPC>, Ptr, Ptr)
     ))
+    .goes_by_address(&[0x0061_3c50])
     .goes_by_address(INVENTORY_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])])
@@ -6075,6 +6076,7 @@ fn inventory_tesnpc_build_object_array() {
         0x0060_5fc0,
         actor_inventory::tesnpc_build_object_array(Ptr<TESNPC>, u32, Ptr, Ptr)
     ))
+    .goes_by_address(&[0x0043_f220])
     .goes_by_address(INVENTORY_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -6482,6 +6484,7 @@ fn inventory_tesnpc_init_item() {
         0x0060_3370,
         actor_inventory::tesnpc_init_item(Ptr<TESNPC>)
     ))
+    .goes_by_address(&[0x0047_8be0])
     .goes_by_address(INVENTORY_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
@@ -6813,6 +6816,7 @@ fn inventory_load_legacy_face_data() {
         0x0060_9f60,
         actor_inventory::load_legacy_face_data(Ptr<TESNPC>, Ptr)
     ))
+    .goes_by_address(&[0x0061_41f0])
     .goes_by_address(INVENTORY_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])

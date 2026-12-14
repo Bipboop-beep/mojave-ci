@@ -4925,6 +4925,7 @@ fn effects_magic_item_unload() {
         0x0040_b800,
         effect_updates::magic_item_unload(Ptr, u8)
     ))
+    .goes_by_address(&[0x0060_af90])
     .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -4999,7 +5000,7 @@ fn effects_magic_item_finished_loading() {
         1 => prepare_default_models_and_animations(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0044_71c0, 0x0044_72a0])
+    .goes_by_address(&[0x0044_71c0, 0x0044_72a0, 0x0044_7330])
     .run()
     .assert_same();
 }
@@ -5044,7 +5045,13 @@ fn effects_magic_item_preload() {
         13 => prepare_preload_the_last_arm_skips_what_does_not_apply(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0044_4f10, 0x0044_7080, 0x0044_71c0])
+    .goes_by_address(&[
+        0x0044_4f10,
+        0x0044_7080,
+        0x0044_71c0,
+        0x0044_7330,
+        0x0060_af90,
+    ])
     .run()
     .assert_same();
 }
@@ -5117,6 +5124,7 @@ fn effects_place_debris_node() {
         0x0068_2d10,
         effect_updates::place_debris_node(Ptr, u32, u32, u32, u32, u32, u32, u32)
     ))
+    .goes_by_address(&[0x0044_7080])
     .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
@@ -5163,6 +5171,7 @@ fn effects_magic_model_hit_effect_init() {
         0x0081_c950,
         effect_updates::magic_model_hit_effect_init(Ptr<MagicModelHitEffect>) -> bool
     ))
+    .goes_by_address(&[0x0044_7080])
     .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
@@ -5243,6 +5252,7 @@ fn effects_bs_temp_effect_particle_init() {
             Ptr, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, u32, f32, u32
         )
     ))
+    .goes_by_address(&[0x0044_7080])
     .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])

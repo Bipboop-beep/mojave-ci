@@ -107,6 +107,7 @@ fn fn_00806f20_stores_velocity_for_untested_entries_except_kind_0x1e() {
             0x0045_8b20,
             0x0062_0b80,
             0x008c_71b0,
+            0x0055_32a0,
         ])
         .goes_by_address(&[0x004b_59f0])
         .setup(|e, _| {
@@ -130,6 +131,7 @@ fn fn_00806f20_stops_at_the_players_entry() {
             0x0062_0b80,
             0x0089_f4e0,
             0x008c_71b0,
+            0x0055_32a0,
         ])
         .goes_by_address(&[0x004b_59f0])
         .setup(|e, _| {

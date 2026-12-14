@@ -611,6 +611,7 @@ fn actor_p4_packages_weapon_out() {
         0x008a_6840,
         actor_packages::set_weapon_out(Ptr<_>, u8)
     ))
+    .goes_by_address(&[0x0044_7330])
     .on_world(&SET_WEAPON_OUT, &[], |w, gates, _| {
         vec![w.actor, byte(gates, ARG)]
     })
@@ -620,6 +621,7 @@ fn actor_p4_packages_weapon_out() {
         0x008a_6970,
         actor_packages::is_weapon_out(Ptr<_>) -> u8
     ))
+    .goes_by_address(&[0x0044_7330])
     .on_world(&WEAPON_OUT, &[], |w, _, _| vec![w.actor])
     .run()
     .assert_same();

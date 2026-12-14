@@ -14129,7 +14129,7 @@ fn reregister_obstacle() {
     .translation_calls_plainly(&[0x006c_8c70])
     // The navmesh holder constructor the operations element's constructor reaches: another
     // family's member, doubled by `obstacle_manager_stubs` here.
-    .goes_by_address(&[0x0042_fb00])
+    .goes_by_address(&[0x0042_fb00, 0x004b_2eb0])
     .goes_by_address(&[0x0046_4ff0])
     .inputs(&[
         Input::Of(&[0, 1]),
@@ -14540,7 +14540,7 @@ fn replace_reference_obstacles() {
     .translation_calls_plainly(&[0x006c_8c70])
     // The navmesh holder constructor the operations element's constructor reaches: another
     // family's member, doubled by `obstacle_ops_stubs` here.
-    .goes_by_address(&[0x0042_fb00])
+    .goes_by_address(&[0x0042_fb00, 0x004b_2eb0])
     .goes_by_address(&[0x0046_4ff0, 0x006c_6200])
     .inputs(&[
         Input::Of(&[0, 1]),
@@ -24963,7 +24963,13 @@ fn slp_run_c220() {
         // translation calls `009a3d00` for them (twice with 0, 0).
         .ignore_calls(&[0x009a_3d00])
         .translation_calls_plainly(&[0x0040_19d0, 0x006a_6eb0])
-        .goes_by_address(&[0x0040_1020, 0x0040_3d30, 0x0040_fc90, 0x00b0_0a00])
+        .goes_by_address(&[
+            0x0040_1020,
+            0x0040_3d30,
+            0x0040_fc90,
+            0x00b0_0a00,
+            0x0099_6840,
+        ])
         .goes_by_address(&[0x0052_ce20, 0x0099_6800])
         .inputs(SLP_RUN_INPUTS)
         .setup(|e, case| slp_request_case(e, case)[..4].to_vec())
@@ -24981,7 +24987,13 @@ fn slp_run_word_c340() {
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .translation_calls_plainly(&[0x0040_19d0, 0x006a_6eb0])
-    .goes_by_address(&[0x0040_1020, 0x0040_3d30, 0x0040_fc90, 0x00b0_0a00])
+    .goes_by_address(&[
+        0x0040_1020,
+        0x0040_3d30,
+        0x0040_fc90,
+        0x00b0_0a00,
+        0x0099_6840,
+    ])
     .goes_by_address(&[0x0052_ce20, 0x0099_6800])
     .inputs(SLP_RUN_INPUTS)
     .setup(|e, case| slp_request_case(e, case).to_vec())
@@ -27537,6 +27549,7 @@ fn tds_find_or_make_node() {
             0x006f_3e30,
             teleport_door::find_or_make_node(Ptr, u32, f32, Ptr) -> u32
         ))
+        .goes_by_address(&[0x0099_6840])
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .by(base)
@@ -27568,6 +27581,7 @@ fn tds_add_start_node() {
             0x006f_3d00,
             teleport_door::add_start_node(Ptr, u32, Ptr, f32) -> u32
         ))
+        .goes_by_address(&[0x0099_6840])
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .by(base)
@@ -27947,7 +27961,7 @@ fn tds_build_node_path() {
                 case.word(4),
             ]
         })
-        .goes_by_address(&[0x00b0_0a00])
+        .goes_by_address(&[0x00b0_0a00, 0x0099_6840])
         .run()
         .assert_same();
     }
@@ -30797,6 +30811,7 @@ fn infos_node_for_key() {
         0x006b_8fe0,
         info_search::node_for_key(Ptr, u32, f32, Ptr) -> u32
     ))
+    .goes_by_address(&[0x0099_6840])
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .plain(0x006b_8fe0)
@@ -30828,6 +30843,7 @@ fn infos_add_start_node() {
         0x006b_8ec0,
         info_search::add_start_node(Ptr, u32, Ptr, f32) -> u32
     ))
+    .goes_by_address(&[0x0099_6840])
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .plain(0x006b_8ec0)
@@ -31107,7 +31123,7 @@ fn infos_run_from_locations() {
     .goes_by_address(LOCKFREE_HELPERS)
     .goes_by_address(OPEN_QUEUE_POP)
     .common()
-    .goes_by_address(&[0x0040_fc90])
+    .goes_by_address(&[0x0040_fc90, 0x0099_6840])
     .plain(0x006b_8c50)
     .allow_nan_payloads()
     // `00690800`'s translation calls `00690830` plainly, where the typed one calls it by address.
@@ -31266,7 +31282,7 @@ fn infos_get_node_connections() {
         0x006b_8490,
         info_search::get_node_connections(Ptr, Ptr, Ptr) -> bool
     ))
-    .goes_by_address(&[0x0056_8e50])
+    .goes_by_address(&[0x0056_8e50, 0x0099_6840])
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .goes_by_address(&[0x007d_f1f0, 0x0042_e2a0])
@@ -31661,7 +31677,7 @@ fn mc_build_node_path() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
-    .goes_by_address(&[0x0042_fb00, 0x0042_fa40])
+    .goes_by_address(&[0x0042_fb00, 0x0042_fa40, 0x0099_6840])
     .plain(0x006a_b4a0)
     // `GetCenter`'s translation calls `GetTriangle`/`GetVertex` plainly, where the typed one
     // calls them by address; in this chain they are only reached through `GetCenter`.
@@ -31724,7 +31740,7 @@ fn mc_search_point() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
-    .goes_by_address(&[0x0042_fb00, 0x0042_fa40])
+    .goes_by_address(&[0x0042_fb00, 0x0042_fa40, 0x0099_6840])
     .plain(0x006a_b670)
     .allow_nan_payloads()
     // The local scrap node array's base constructor clears its words where the translation calls
@@ -33024,7 +33040,7 @@ fn fn_006d2c80_covered_move() {
     .plain(0x006d_2c80)
     // The node slots' and queue's `memset` (CRT) go by address: the CRT family is not named
     // here (its `sqrt` is stood in), and the memset tests run it directly.
-    .goes_by_address(&[0x0040_3d30])
+    .goes_by_address(&[0x0040_3d30, 0x0099_6840])
     // The A* base constructor, its node pool, the start node insert, the node lookup, the
     // pool node, the open list's operations and the path write: the search's translation
     // reaches them plainly.
@@ -34308,7 +34324,7 @@ fn pathfind_paths_build_low_path() {
     // are dispatch/CRT members, but the shared `stand_ins` doubles other members of those
     // families (the map lookup, the point normalize, the square root), so the families can't be
     // named here: these go by address, running their translations on both typed runs.
-    .goes_by_address(&[0x0040_3d30, 0x0040_fc90, 0x0048_3710])
+    .goes_by_address(&[0x0040_3d30, 0x0040_fc90, 0x0048_3710, 0x0099_6840])
     .plain(0x006d_4f70)
     // The teleport fallback's A* base (`006f3bd0`), its node pool (`006f4320`) and its
     // destructor (`006f3c80`) are plain Rust calls in the translation, while the typed version
@@ -36305,7 +36321,7 @@ fn reregister_all() {
         .translation_calls_plainly(&[0x006c_8c70])
         // The navmesh holder constructor the operations element's constructor reaches: the
         // extra_data family's `navmesh_ptr_null`, doubled by `obstacle_manager_stubs` here.
-        .goes_by_address(&[0x0042_fb00])
+        .goes_by_address(&[0x0042_fb00, 0x004b_2eb0])
         .goes_by_address(&[0x0046_4ff0])
         .inputs(&[
             Input::Of(&[0, 1]),
@@ -36841,6 +36857,7 @@ fn run_update_cycle() {
             0x0070_ec90,
             0x00a5_9c60,
             0x00a5_a040,
+            0x0058_75a0,
         ])
         .goes_by_address(&[0x005e_04c0, 0x005e_04f0])
         .inputs(&[Input::Of(&[0, 1]), Input::Word, Input::Flag])
@@ -37048,7 +37065,7 @@ fn draw_obstacles() {
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .plain(0x006c_5460)
-        .goes_by_address(&[0x0068_c9f0])
+        .goes_by_address(&[0x0068_c9f0, 0x004b_2eb0])
         .goes_by_address(&[0x0043_91c0])
         .goes_by_address(&[0x0043_9410])
         .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1]), Input::Of(&[0, 1])])
@@ -37104,7 +37121,7 @@ fn create_bounding_box3d_node() {
         e.mem.set_u32(obstacle, data);
         vec![e.mem.alloc(4), obstacle, e.mem.alloc(4)]
     })
-    .goes_by_address(&[0x0043_fa80])
+    .goes_by_address(&[0x0043_fa80, 0x004b_2eb0])
     .run()
     .assert_same();
 }
@@ -37133,7 +37150,7 @@ fn add_bounding_box_node() {
         e.mem.set_u32(obstacle, data);
         vec![manager, obstacle]
     })
-    .goes_by_address(&[0x0043_fa80])
+    .goes_by_address(&[0x0043_fa80, 0x004b_2eb0])
     .run()
     .assert_same();
 }
@@ -38701,7 +38718,7 @@ fn pb26_build_nav_mesh_info_path() {
     .plain(0x006c_94c0)
     // The cross-family calls the info search reaches: the memset wrapper, the thread query and
     // the performance timer step.
-    .goes_by_address(&[0x0040_3d30, 0x0040_fc90, 0x0048_3710])
+    .goes_by_address(&[0x0040_3d30, 0x0040_fc90, 0x0048_3710, 0x0099_6840])
     .goes_by_address(&[0x0073_cb80])
     .goes_by_address(&[0x0050_1cd0])
     .goes_by_address(&[0x005e_0540])
@@ -38742,7 +38759,7 @@ fn pb26_build_teleport_door_path() {
     .common()
     .plain(0x006c_9b20)
     .translation_calls_plainly(&tds_plain(0x006f_3460))
-    .goes_by_address(&[0x0040_3d30, 0x0040_fc90, 0x0048_3710])
+    .goes_by_address(&[0x0040_3d30, 0x0040_fc90, 0x0048_3710, 0x0099_6840])
     .goes_by_address(&[0x0045_af00, 0x0073_cb80])
     .goes_by_address(&[0x0050_1cd0])
     .goes_by_address(&[0x005e_04c0, 0x005e_04f0, 0x005e_0540])
@@ -38812,7 +38829,7 @@ fn pb26_build_nav_mesh_info_path_in_space() {
     .translation_calls_plainly(&[0x006f_4ed0])
     // The cross-family calls the search reaches: the memset wrapper, the thread query and the
     // performance timer step.
-    .goes_by_address(&[0x0040_3d30, 0x0040_fc90, 0x0048_3710])
+    .goes_by_address(&[0x0040_3d30, 0x0040_fc90, 0x0048_3710, 0x0099_6840])
     .goes_by_address(&[0x0045_af00])
     .goes_by_address(&[0x0050_1cd0])
     .goes_by_address(&[0x005e_0540, 0x007c_b2e0])
@@ -42886,7 +42903,7 @@ fn find_closest_reachable_location() {
         .goes_by_address(BATCH24B_BY_ADDRESS)
         // `00413f40` is an extra-data member, but that family can't be named here: the
         // location stand-ins double its array helpers. Its own test runs it.
-        .goes_by_address(&[0x0041_3f40])
+        .goes_by_address(&[0x0041_3f40, 0x0099_6840])
         .by(base)
         .plain(0x006d_7a40)
         // The typed node array's base constructor clears its three words itself, where the
@@ -47707,7 +47724,7 @@ fn slos_build_node_path() {
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .family(&engine_typed::extra_data::EXTRA_DATA)
-    .goes_by_address(&[0x0049_68b0])
+    .goes_by_address(&[0x0049_68b0, 0x0099_6840])
     .plain(0x006a_a780)
     .translation_calls_plainly(&[0x0068_f1d0, 0x0068_f200, 0x0068_f2c0])
     .allow_nan_payloads() // 004579e0 picks another NaN than the x87
@@ -47805,7 +47822,7 @@ fn slos_get_node_connections() {
     .translation_calls_plainly(&[0x0068_f1d0, 0x0068_f200, 0x0068_f2c0])
     .allow_nan_payloads() // 004579e0 picks another NaN than the x87
     .float_ulps(1) // the typed length rounds to f32 where the exe keeps the sqrt ST0 wider
-    .goes_by_address(&[0x007c_b2e0])
+    .goes_by_address(&[0x007c_b2e0, 0x0099_6840])
     .inputs(&[
         Input::Word,
         Input::Word,
@@ -47994,7 +48011,7 @@ fn sflee_build_node_path() {
     .translation_calls_plainly(&[0x0068_f1d0, 0x0068_f200, 0x0068_f2c0])
     .allow_nan_payloads() // 004579e0 picks another NaN than the x87
     .float_ulps(1) // the typed length rounds to f32 where the exe keeps the sqrt ST0 wider
-    .goes_by_address(&[0x0040_1020, 0x0040_fc90, 0x00b0_0a00])
+    .goes_by_address(&[0x0040_1020, 0x0040_fc90, 0x00b0_0a00, 0x0099_6840])
     .inputs(&[
         Input::Flag,
         Input::Word,
@@ -48084,7 +48101,7 @@ fn sflee_get_node_connections() {
     .translation_calls_plainly(&[0x0068_f1d0, 0x0068_f200, 0x0068_f2c0])
     .allow_nan_payloads() // 004579e0 picks another NaN than the x87
     .float_ulps(1) // the typed length rounds to f32 where the exe keeps the sqrt ST0 wider
-    .goes_by_address(&[0x007c_b2e0])
+    .goes_by_address(&[0x007c_b2e0, 0x0099_6840])
     .inputs(&[
         Input::Word,
         Input::Word,
@@ -53780,7 +53797,7 @@ fn b28_draw_arc() {
         // The native stores the rotation's products as floats where the exe keeps the x87's
         // double in the local: 1 ulp apart under the other threads' 53 bits.
         .float_ulps(1)
-        .goes_by_address(&[0x004e_4470, 0x004e_44b0])
+        .goes_by_address(&[0x004e_4470, 0x004e_44b0, 0x004b_3890])
         .inputs(&[
             Input::F32,
             Input::F32,
@@ -53868,6 +53885,7 @@ fn b28_draw_ins(e: &mut Engine) {
 #[test]
 fn b28_draw_line() {
     Diff::new(entry!(0x006a_1330, pov_search::draw_line(Ptr, Ptr, u32)))
+        .goes_by_address(&[0x004b_3890])
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .plain(0x006a_1330)
@@ -62702,6 +62720,7 @@ fn navmeshrender_render_constructor() {
         0x0063_3c90,
         0x0066_b0d0,
         0x00aa_13e0,
+        0x004b_29b0,
     ])
     .goes_by_address(&[0x0068_c9f0])
     .goes_by_address(&[0x0043_91c0, 0x0044_1130])
@@ -62729,6 +62748,7 @@ fn navmeshrender_init_sdm() {
             0x0063_3c90,
             0x0066_b0d0,
             0x00aa_13e0,
+            0x004b_29b0,
         ])
         .goes_by_address(&[0x0068_c9f0])
         .goes_by_address(&[0x0043_91c0, 0x0044_1130])
@@ -63042,7 +63062,13 @@ fn navmeshrender_redraw() {
     ))
     .common()
     .translation_calls_plainly(&navmesh_render_plain(0x006a_5ca0))
-    .goes_by_address(&[0x0043_d410, 0x0045_7070, 0x00a5_9c60, 0x00a5_a040])
+    .goes_by_address(&[
+        0x0043_d410,
+        0x0045_7070,
+        0x00a5_9c60,
+        0x00a5_a040,
+        0x0058_75a0,
+    ])
     .goes_by_address(&[
         0x0042_5fd0,
         0x0054_4c30,
@@ -63890,6 +63916,7 @@ fn navmesh_search_get_or_create_node_creates_updates_or_leaves() {
         0x006a_7e00,
         navmesh_search::get_or_create_node(Ptr<_>, u32, f32, Ptr) -> u32
     ))
+    .goes_by_address(&[0x0099_6840])
     .common()
     .translation_calls_plainly(&[0x0040_19d0])
     .inputs(&[Input::Of(&[0, 5, 7, 9]), Input::F32])
@@ -63922,6 +63949,7 @@ fn navmesh_search_add_start_node_creates_queues_and_remembers_it() {
         0x006a_7c90,
         navmesh_search::add_start_node(Ptr<_>, u32, Ptr, f32) -> Ptr<_>
     ))
+    .goes_by_address(&[0x0099_6840])
     .common()
     .translation_calls_plainly(&[0x0040_19d0])
     .inputs(&[Input::Of(&[0, 5]), Input::F32])
@@ -64233,7 +64261,13 @@ fn navmesh_search_get_node_connections_expands_edges() {
     ))
     .common()
     .family(&engine_typed::extra_data::EXTRA_DATA)
-    .goes_by_address(&[0x0040_3e20, 0x0048_39c0, 0x0049_5460, 0x0071_9b20])
+    .goes_by_address(&[
+        0x0040_3e20,
+        0x0048_39c0,
+        0x0049_5460,
+        0x0071_9b20,
+        0x0099_6840,
+    ])
     .translation_calls_plainly(&[
         0x0040_19d0,
         0x006a_78d0,
@@ -64506,6 +64540,7 @@ fn navmesh_search_run_search_fills_start_and_goal_and_builds_the_path() {
         0x0040_fc90,
         0x00b0_0a00,
         0x0052_ce20,
+        0x0099_6840,
     ])
     .translation_calls_plainly(&[0x0040_19d0, 0x006a_6eb0])
     .goes_by_address(&[

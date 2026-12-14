@@ -720,7 +720,7 @@ fn fn_00454c20_moves_or_inserts_in_the_interior_buffer() {
 fn fn_00454d50_unloads_unpinned_interior_cells() {
     Diff::new(entry!(0x0045_4d50, engine_typed::game_update::tes_buffers::unload_interiors(u32, u8) -> i32))
     .family(&CELL_REFS)
-    .goes_by_address(&[0x005f_36f0])
+    .goes_by_address(&[0x005f_36f0, 0x0046_2290])
     .goes_by_address(&[0x0055_7090])
     .goes_by_address(&[0x0043_d4d0])
     .inputs(&[Input::Flag])
@@ -845,7 +845,7 @@ fn fn_00455130_moves_a_cell_to_the_end_of_its_run() {
 fn fn_00455200_unloads_the_exterior_buffer() {
     Diff::new(entry!(0x0045_5200, engine_typed::game_update::tes_buffers::unload_exteriors(u32, u8, u32) -> i32))
     .family(&CELL_REFS)
-    .goes_by_address(&[0x004f_d3e0])
+    .goes_by_address(&[0x004f_d3e0, 0x0046_2290])
     .goes_by_address(&[0x0055_7090])
     .goes_by_address(&[0x0043_d4d0])
     .inputs(&[Input::Flag])
@@ -873,7 +873,7 @@ fn fn_00455330_removes_a_cell_from_the_interior_buffer() {
         engine_typed::game_update::tes_buffers::remove_interior(u32, u32)
     ))
     .family(&CELL_REFS)
-    .goes_by_address(&[0x0043_d4d0, 0x0045_2e50])
+    .goes_by_address(&[0x0043_d4d0, 0x0045_2e50, 0x0046_2290])
     .inputs(&[Input::Of(&[0, 0x1000, 0x2000])])
     .setup(|e, case| {
         let this = buffered_tes(e, 4, 4);
@@ -2127,7 +2127,7 @@ fn fn_00453500_sets_or_clears_the_script_context_bit() {
 fn fn_00453a80_takes_a_cell_to_unload() {
     Diff::new(entry!(0x0045_3a80, engine_typed::game_update::tes_buffers::unload_one(u32) -> bool))
         .family(&CELL_REFS)
-        .goes_by_address(&[0x0084_e3a0])
+        .goes_by_address(&[0x0084_e3a0, 0x0046_2290])
         .goes_by_address(&[0x0043_d4d0, 0x004f_d3e0, 0x005f_36f0])
         .goes_by_address(&[0x0055_7090])
         .inputs(&[Input::Flag])

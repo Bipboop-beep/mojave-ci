@@ -5660,7 +5660,7 @@ fn character_special_book_menu_init_book() {
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_init_book_builds_every_page(e))
-    .goes_by_address(&[0x004b_7660])
+    .goes_by_address(&[0x004b_7660, 0x0044_7080])
     .run()
     .assert_same();
 }

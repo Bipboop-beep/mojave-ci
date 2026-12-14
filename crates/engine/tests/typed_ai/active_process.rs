@@ -12507,7 +12507,7 @@ fn actor_process_flee() {
         5 => prepare_test_high_process_process_flee_arrival_goes_to_the_actor(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x009f_1440, 0x009f_1830])
+    .goes_by_address(&[0x009f_1440, 0x009f_1830, 0x009f_1210])
     .run()
     .assert_same();
 }
@@ -13328,6 +13328,7 @@ fn actor_process_ambush_wait() {
         0x008e_e3e0,
         active_process::process_ambush_wait(Ptr<HighProcess>, Ptr)
     ))
+    .goes_by_address(&[0x005c_3420])
     .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
@@ -13522,6 +13523,7 @@ fn actor_process_wander() {
 #[test]
 fn actor_process_use_weapon() {
     Diff::new(entry!(0x008f_7730, active_process::process_use_weapon(Ptr, Ptr) -> bool))
+        .goes_by_address(&[0x0097_fd80])
         .goes_by_address(ACTOR_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])

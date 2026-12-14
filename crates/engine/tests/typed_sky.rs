@@ -3015,7 +3015,13 @@ fn precipitation_load_ov2_rotates_the_roots_and_builds_children() {
         sky_precipitation::precipitation_load_ov2(Ptr<Precipitation>, Ptr)
     ))
     .family(&SKY)
-    .goes_by_address(&[0x0055_9450, 0x0066_b0d0, 0x00a5_ecb0, 0x00aa_13e0])
+    .goes_by_address(&[
+        0x0055_9450,
+        0x0066_b0d0,
+        0x00a5_ecb0,
+        0x00aa_13e0,
+        0x0044_7080,
+    ])
     .goes_by_address(&[
         0x0043_b230,
         0x0043_b4a0,

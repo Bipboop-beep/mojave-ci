@@ -13432,7 +13432,7 @@ fn pl_follow_target() {
     Diff::new(entry!(0x0067_80e0, package_place::follow_target(u32, u32, u8) -> u32))
         .goes_by_address(LOCKFREE_HELPERS)
         .pl_caller()
-        .goes_by_address(&[0x0042_5fd0, 0x0054_1ac0, 0x0054_1ae0])
+        .goes_by_address(&[0x0042_5fd0, 0x0054_1ac0, 0x0054_1ae0, 0x005f_36f0])
         // references_in_range takes the address of the embedded list directly.
         .ignore_calls(&[0x0096_04f0])
         .max_cases(4096)
@@ -16035,7 +16035,7 @@ fn av_register_info() {
         actorvalue::register_actor_value_variadic as AbiFn,
     ))
     .forms()
-    .goes_by_address(&[0x0043_8390, 0x0040_37f0])
+    .goes_by_address(&[0x0043_8390, 0x0040_37f0, 0x005d_1260])
     .goes_by_address(&[0x0040_1290])
     .goes_by_address(&[0x0040_2c20, 0x0040_2d00, 0x0040_37b0])
     .inputs(&[
@@ -16120,7 +16120,7 @@ fn av_register_all() {
         actorvalue::actor_value_register_actor_values()
     ))
     .forms()
-    .goes_by_address(&[0x0043_8390, 0x0040_37f0])
+    .goes_by_address(&[0x0043_8390, 0x0040_37f0, 0x005d_1260])
     .goes_by_address(&[0x0040_1290])
     .goes_by_address(&[0x0040_2c20, 0x0040_2d00, 0x0040_37b0])
     .inputs(&[Input::Flag])
@@ -16140,6 +16140,7 @@ fn av_register_all() {
 #[test]
 fn av_section_of() {
     Diff::new(entry!(0x0066_fd20, actorvalue::fn_0066fd20(u32) -> u32))
+        .goes_by_address(&[0x005d_1260])
         .forms()
         .inputs(&[Input::Of(&[0x30, 0xc, 0x1f, 0x22, 4, 0x40, 0xffff_ffff])])
         .setup(|e, case| {
@@ -16180,6 +16181,7 @@ fn av_is_actor_value_range_2() {
 #[test]
 fn av_form_id() {
     Diff::new(entry!(0x0066_fdf0, actorvalue::fn_0066fdf0(u32) -> u32))
+        .goes_by_address(&[0x005d_1260])
         .forms()
         .inputs(&[Input::Of(&[
             0,
@@ -16210,7 +16212,7 @@ fn av_info_construct() {
         actorvalue::fn_0066fe40(u32, u32, u32) -> u32
     ))
     .forms()
-    .goes_by_address(&[0x0043_8390, 0x0040_37f0])
+    .goes_by_address(&[0x0043_8390, 0x0040_37f0, 0x005d_1260])
     .goes_by_address(&[0x0040_1290])
     .goes_by_address(&[0x0040_2c20, 0x0040_2d00, 0x0040_37b0])
     .inputs(&[

@@ -502,7 +502,7 @@ fn actor_p5_locomotion_lists() {
             vec![w.actor, case.word(1), case.word(2), path, case.word(4)]
         },
     )
-    .goes_by_address(&[0x0083_97d0])
+    .goes_by_address(&[0x0083_97d0, 0x0044_7330])
     .goes_by_address(&[0x0044_6390])
     .control_words(&[OTHER_THREADS])
     .run()
@@ -515,7 +515,7 @@ fn actor_p5_locomotion_lists() {
         &[Input::Of(&[0, 1]), Input::Of(&[0, REPLACEMENT])],
         |_, w, case| vec![w.actor, case.word(1), case.word(2)],
     )
-    .goes_by_address(&[0x0083_97d0])
+    .goes_by_address(&[0x0083_97d0, 0x0044_7330])
     .goes_by_address(&[0x0044_6390])
     .control_words(&[OTHER_THREADS])
     .run()
@@ -531,12 +531,13 @@ fn actor_p5_locomotion_refresh() {
     .on_world(&[Input::Of(&[0, 1])], |_, w, case| {
         vec![w.actor, case.word(1)]
     })
-    .goes_by_address(&[0x0083_97d0])
+    .goes_by_address(&[0x0083_97d0, 0x0044_7330])
     .goes_by_address(&[0x0044_6390])
     .control_words(&[OTHER_THREADS])
     .run()
     .assert_same();
     Diff::new(entry!(0x008b_7b70, actor_locomotion::is_hurt(Ptr) -> bool))
+        .goes_by_address(&[0x0044_7330])
         .on_world(&[], |_, w, _| vec![w.actor])
         .control_words(&[OTHER_THREADS])
         .run()

@@ -942,6 +942,7 @@ fn add_los_debug_geomtry() {
         0x009a_9f20,
         sectors::combat_utilities_add_los_debug_geomtry(Ptr, Ptr, u32, f32, Ptr, Ptr)
     ))
+    .goes_by_address(&[0x004b_29b0, 0x004b_3890])
     .family(&AI)
     .goes_by_address(NATIVES_BY_ADDRESS)
     .control_words(&ROUNDING_BY_THREAD)

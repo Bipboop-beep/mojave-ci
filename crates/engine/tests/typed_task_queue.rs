@@ -1450,7 +1450,7 @@ fn task_queue_actor_havok_sync_task() {
         interface::actor_havok_sync_parallel_array_task_func(Ptr, u32)
     ))
     .family(&task_queue::TASK_QUEUE)
-    .goes_by_address(&[0x0055_2490])
+    .goes_by_address(&[0x0055_2490, 0x0055_2470])
     .goes_by_address(&[0x0055_2490])
     .goes_by_address(&[0x0084_4160])
     .inputs(&[Input::Of(&[0, 1]), Input::Word])

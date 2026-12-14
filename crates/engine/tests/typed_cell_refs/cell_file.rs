@@ -727,7 +727,7 @@ fn find_in_master_file() {
 #[test]
 fn load_all_temp_data() {
     Diff::new(entry!(0x0055_0340, cell_file::load_all_temp_data(u32) -> bool))
-        .goes_by_address(&[0x0047_2150])
+        .goes_by_address(&[0x0047_2150, 0x0046_7bd0])
         .file_case()
         .goes_by_address(&[0x0084_9cc0])
         .goes_by_address(&[0x0047_1c20, 0x0047_3660])
@@ -755,7 +755,7 @@ fn load_temp_data_from_file() {
         0x0055_0500,
         cell_file::load_temp_data_from_file(u32, u32) -> bool
     ))
-    .goes_by_address(&[0x0047_2150])
+    .goes_by_address(&[0x0047_2150, 0x0046_7bd0])
     .on_cell_and_file()
     .goes_by_address(&[0x0084_9cc0])
     .goes_by_address(&[0x0047_1c20, 0x0047_3660])

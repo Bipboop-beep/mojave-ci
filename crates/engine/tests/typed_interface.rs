@@ -2187,6 +2187,7 @@ fn fn_00709c20_diff() {
         0x0070_9c20,
         interface::interface_cpp_p3::fn_00709c20(u32)
     ))
+    .goes_by_address(&[0x0044_7080])
     .in_arena(&[Arg::Word], CALLEES, &[])
     .run()
     .assert_same();
@@ -3138,7 +3139,7 @@ fn interface_load_model_file_diff() {
     Diff::new(engine_core::entry!(0x0070_7660, interface::interface_cpp_p2::interface_load_model_file(u32, u32) -> u32))
         .in_arena(&[Arg::Word, Arg::Word], CALLEES, &[])
         .goes_by_address(NATIVES_BY_ADDRESS)
-        .goes_by_address(&[0x0043_cfd0])
+        .goes_by_address(&[0x0043_cfd0, 0x0044_7080])
         .goes_by_address(&[0x0043_d090])
         .run()
         .assert_same();
@@ -11707,7 +11708,7 @@ fn map_menu_update_current_page_diff() {
     ))
     .in_map_menu(&[Arg::MapMenu], &MAP_VARIANTS, 4000)
     .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[0x0096_6bb0])
+    .goes_by_address(&[0x0096_6bb0, 0x0058_82a0])
     .goes_by_address(&[0x005e_b7e0])
     .goes_by_address(&[0x0054_95f0, 0x0058_6440, 0x005e_8d40])
     .goes_by_address(&[0x0043_8ed0, 0x004e_4430, 0x005e_91d0])
@@ -12835,7 +12836,7 @@ fn map_menu_update_world_map_diff() {
     ))
     .in_map_world(&[Arg::MapMenu], &[9, 1, 0, 10], 3000)
     .goes_by_address(NATIVES_BY_ADDRESS)
-    .goes_by_address(&[0x005e_b7e0])
+    .goes_by_address(&[0x005e_b7e0, 0x0058_82a0])
     .goes_by_address(&[0x0043_8f30, 0x0058_6440])
     .goes_by_address(&[0x0043_8eb0, 0x0043_8ed0, 0x0043_8ef0])
     .goes_by_address(&[0x0095_2d60])
@@ -17418,7 +17419,7 @@ fn lock_pick_menu_prepare_3d_elements_diff() {
         // the data pages happened to hold.
         e.mem.set_u32(0x011d_a24c, arena::object(9));
     })
-    .goes_by_address(&[0x0043_fa80])
+    .goes_by_address(&[0x0043_fa80, 0x0044_7080])
     .goes_by_address(&[0x0052_4ac0])
     .run()
     .assert_same();

@@ -6837,6 +6837,7 @@ fn loader_queued_magic_item_queue_me() {
         0x0043_dc70,
         model_requests::queued_magic_item_queue_me(Ptr<QueuedMagicItem>)
     ))
+    .goes_by_address(&[0x0060_af90])
     .goes_by_address(LOADER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
     .max_calls(4096)

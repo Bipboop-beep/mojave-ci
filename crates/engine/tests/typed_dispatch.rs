@@ -3981,6 +3981,7 @@ fn scene_fade_update_selected() {
         0x00b4_ea20,
         passes::fade_update_selected(Ptr<_>, Ptr<_>, u32)
     ))
+    .goes_by_address(&[0x00c8_0090])
     .common(0x00b4_ea20)
     .inputs(&[
         Input::Of(NODE_FLAGS),
@@ -4092,6 +4093,7 @@ fn update_selected_downward_scene_children() {
         0x00a5_ded0,
         scene::update_selected_downward(Ptr<_>, u32, u32)
     ))
+    .goes_by_address(&[0x00c8_0090])
     .common(0x00a5_ded0)
     .inputs(&inputs(&[
         &PASS,
@@ -5044,7 +5046,7 @@ fn misc_018_read_setting() {
         misc_018::game_setting_collection_read_setting(Ptr<_>, Ptr<_>) -> u8
     ))
     .family(&dispatch::DISPATCH)
-    .goes_by_address(&[0x0040_1660, 0x0047_26b0, 0x0047_26f0])
+    .goes_by_address(&[0x0040_1660, 0x0047_26b0, 0x0047_26f0, 0x0047_2890])
     .inputs(&[Input::Flag, Input::Flag, Input::Of(&[0, 1, 2, 3])])
     .setup(world)
     .goes_by_address(&[0x00ec_6130, 0x00ec_6370, 0x00ec_65a6])
@@ -5379,7 +5381,7 @@ fn misc_018_seen_draw() {
     ))
     .family(&dispatch::DISPATCH)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0041_4430, 0x0063_c8a0])
+    .goes_by_address(&[0x0041_4430, 0x0063_c8a0, 0x004b_3b90])
     .inputs(&[Input::Word, Input::Flag])
     .max_cases(8)
     .setup(|e, c| {

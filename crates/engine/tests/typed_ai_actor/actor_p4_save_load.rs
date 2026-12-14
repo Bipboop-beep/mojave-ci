@@ -678,7 +678,7 @@ fn actor_p4_save_load_load() {
             vec![w.actor, w.flags, w.extra_flags]
         },
     )
-    .goes_by_address(&[0x0057_7330])
+    .goes_by_address(&[0x0057_7330, 0x004f_5d90, 0x0066_e920])
     .goes_by_address(&[0x0085_7aa0])
     .run()
     .assert_same();
@@ -691,7 +691,14 @@ fn actor_p4_save_load_load() {
     ))
     .family(&leaf::LEAVES)
     .goes_by_address(BY_ADDRESS)
-    .goes_by_address(&[0x008a_1800, 0x008a_cc80, 0x0093_20e0, 0x0093_79c0])
+    .goes_by_address(&[
+        0x008a_1800,
+        0x008a_cc80,
+        0x0093_20e0,
+        0x0093_79c0,
+        0x004f_5d90,
+        0x0066_e920,
+    ])
     .ignore_calls(IN_PLACE)
     .max_calls(4000)
     .inputs(&[Input::Of(&[1, 2, 3, 4])])

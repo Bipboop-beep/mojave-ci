@@ -1217,7 +1217,7 @@ fn block_visibility_merges_segments_then_updates_stingers() {
         terrain_node::update_block_visibility(Ptr<BGSTerrainNode>, u32)
     ))
     .with_node_cases_over_cell_refs_doubles(&[0, 1, 2, 3, 4, 5], block_visibility_seed)
-    .goes_by_address(&[0x0045_11e0])
+    .goes_by_address(&[0x0045_11e0, 0x0058_75a0])
     .run()
     .assert_same();
     for (case, disable, enable, all) in [
@@ -1271,7 +1271,7 @@ fn water_visibility_checks_grid_edges_and_applies_each_segment() {
         terrain_node::update_water_visibility(Ptr<BGSTerrainNode>, Ptr, u32)
     ))
     .with_node_cases_over_cell_refs_doubles(&[0, 1, 2, 3], water_visibility_seed)
-    .goes_by_address(&[0x0045_11e0])
+    .goes_by_address(&[0x0045_11e0, 0x0058_75a0])
     .run()
     .assert_same();
     for (case, disable, enable, all) in [
@@ -1726,7 +1726,7 @@ fn update_objects_uses_both_distances_and_preserves_transition_order() {
         terrain_node::update_object_blocks(Ptr<BGSTerrainNode>, Ptr<NiPoint3>, bool)
     ))
     .with_node_services()
-    .goes_by_address(&[BYTE_AT_20])
+    .goes_by_address(&[BYTE_AT_20, 0x0043_cc60, 0x0044_36c0])
     .goes_by_address(&[0x006f_74f0])
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
@@ -2306,7 +2306,7 @@ fn update_terrain_walks_three_levels_and_orders_both_handoffs() {
         terrain_seed,
     )
     .ignore_calls(&[0x00ec_6054])
-    .goes_by_address(&[0x0044_cbf0, 0x006f_74f0])
+    .goes_by_address(&[0x0044_cbf0, 0x006f_74f0, 0x0043_cc60, 0x0044_36c0])
     .run()
     .assert_same();
     for control in controls() {

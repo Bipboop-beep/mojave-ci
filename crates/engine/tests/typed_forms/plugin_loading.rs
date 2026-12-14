@@ -5825,6 +5825,7 @@ fn record_get_ext_cell_data_from_file_by_editor_id() {
             Ptr,
         ) -> Ptr
     ))
+    .goes_by_address(&[0x0058_5940])
     .goes_by_address(RECORD_CALLS)
     .translation_calls_plainly(&[0x0046_0140])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
@@ -6146,6 +6147,7 @@ fn record_add_form_to_data_handler() {
         0x0046_03b0,
         plugin_loading::add_form_to_data_handler(Ptr<TESDataHandler>, Ptr) -> bool
     ))
+    .goes_by_address(&[0x0054_8230])
     .goes_by_address(RECORD_CALLS)
     .translation_calls_plainly(&[0x0046_0140])
     .control_words(ROUNDING_BY_THREAD)
@@ -6513,6 +6515,7 @@ fn record_create_barter_container() {
         0x0046_f310,
         plugin_loading::create_barter_container(Ptr<TESDataHandler>, u32)
     ))
+    .goes_by_address(&[0x004d_26d0, 0x0054_b260])
     .goes_by_address(RECORD_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -6620,6 +6623,7 @@ fn record_load_file_records() {
         0x0046_7780,
         plugin_loading::load_file_records(Ptr<TESDataHandler>, Ptr, u8) -> bool
     ))
+    .goes_by_address(&[0x0058_57b0])
     .goes_by_address(RECORD_CALLS)
     .translation_calls_plainly(&[0x0046_0140, 0x0046_9500, 0x0046_9570])
     .control_words(ROUNDING_BY_THREAD)
@@ -6655,6 +6659,7 @@ fn record_generate_default_objects() {
         0x0046_a370,
         plugin_loading::generate_default_objects(Ptr<TESDataHandler>)
     ))
+    .goes_by_address(&[0x0058_ea10])
     .goes_by_address(RECORD_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])

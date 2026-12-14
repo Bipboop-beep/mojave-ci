@@ -726,7 +726,7 @@ fn actor_p5_dismember_part_model() {
         vec![w.actor, case.word(1), reference, w.impact, case.word(2)]
     })
     .translation_calls_plainly(&[0x008b_42e0])
-    .goes_by_address(&[0x005e_3fa0])
+    .goes_by_address(&[0x005e_3fa0, 0x0044_7080])
     .max_cases(48)
     .goes_by_address(&[0x0043_fa80])
     .run()

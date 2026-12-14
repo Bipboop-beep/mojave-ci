@@ -7380,7 +7380,7 @@ fn command_script_test_local_map() {
             5 => prepare_test_local_map_covers_a_grid_of_tiles(e, 1),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x0055_6870])
+        .goes_by_address(&[0x0055_6870, 0x004b_3570, 0x0058_75a0])
         .run()
         .assert_same();
 }

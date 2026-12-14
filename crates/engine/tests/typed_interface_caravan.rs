@@ -1442,7 +1442,13 @@ fn caravan_prepare_ante_menu() {
         interface::caravan_menu::caravan_menu_prepare_ante_menu(Ptr<CaravanMenu>)
     ))
     .in_caravan(&[Arg::Ptr], &[0, 1, 2, 3], put_caravan, 4000)
-    .goes_by_address(&[0x0043_8170, 0x004a_8f20, 0x0064_7b70, 0x009a_4320])
+    .goes_by_address(&[
+        0x0043_8170,
+        0x004a_8f20,
+        0x0064_7b70,
+        0x009a_4320,
+        0x0044_7080,
+    ])
     .goes_by_address(&[0x0043_81b0, 0x0047_aab0, 0x007c_b2e0, 0x0094_4460])
     .goes_by_address(&[0x0043_fa80, 0x004c_b320])
     .goes_by_address(&[0x0046_f310])
@@ -1466,7 +1472,7 @@ fn caravan_prepare_shared_3d_elements() {
         interface::caravan_menu::caravan_menu_prepare_shared_3d_elements(Ptr<CaravanMenu>)
     ))
     .in_caravan(&[Arg::Ptr], &[0, 1, 2, 3], put_caravan, 400)
-    .goes_by_address(&[0x0048_fef0, 0x00a5_ecb0, 0x00aa_13e0])
+    .goes_by_address(&[0x0048_fef0, 0x00a5_ecb0, 0x00aa_13e0, 0x0044_7080])
     .goes_by_address(&[0x0043_8170])
     .goes_by_address(&[0x0043_81b0])
     .run()
@@ -1480,7 +1486,7 @@ fn caravan_prepare_deck_menu() {
         interface::caravan_menu::caravan_menu_prepare_deck_menu(Ptr<CaravanMenu>)
     ))
     .in_caravan(&[Arg::Ptr], &[0, 1, 2, 3], put_caravan, 4000)
-    .goes_by_address(&[0x0043_8170, 0x004a_8f20])
+    .goes_by_address(&[0x0043_8170, 0x004a_8f20, 0x0044_7080])
     .goes_by_address(&[0x0043_81b0])
     .run()
     .assert_same();

@@ -6175,6 +6175,7 @@ fn dictionary_hk_data_world_dict_wrap_class() {
         0x00dc_8270,
         data_objects::hk_data_world_dict_wrap_class(Ptr<HkDataWorldDict>, u32) -> u32
     ))
+    .goes_by_address(&[0x00dc_1c50])
     .goes_by_address(DICTIONARY_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)

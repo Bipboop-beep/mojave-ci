@@ -7551,6 +7551,7 @@ fn state_sort_loaded_references() {
         0x0054_4ce0,
         cell_state::sort_loaded_references(Ptr<TESObjectCELL>)
     ))
+    .goes_by_address(&[0x0058_7870])
     .goes_by_address(STATE_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)

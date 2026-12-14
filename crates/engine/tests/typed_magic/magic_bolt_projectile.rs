@@ -807,7 +807,7 @@ fn hit_targets_and_makes_the_effect() {
         bolt::fn_008133f0(Ptr, u32, u32, u32, u32, u32, u8)
     ))
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0081_33d0])
+    .goes_by_address(&[0x0081_33d0, 0x0068_90b0])
     .goes_by_address(&[
         0x0040_3e20,
         0x0043_9ef0,

@@ -2336,7 +2336,7 @@ fn explosion_clone3d() {
         0x004f_b880,
         bgs_explosion::clone3d(Ptr, u32, u8) -> u32
     ))
-    .goes_by_address(&[0x004f_b970])
+    .goes_by_address(&[0x004f_b970, 0x0044_7080])
     .goes_by_address(&[0x004a_d050, 0x004a_d270])
     .inputs(&[Input::Of(&[0]), Input::Flag, Input::Flag])
     .setup(|e, case| {
@@ -3447,7 +3447,13 @@ fn camera_shot_init_camera() {
         0x0058_c5d0,
         bgs_camera_shot::init_camera(Ptr, u32, u32)
     ))
-    .goes_by_address(&[0x0058_cac0, 0x0058_cae0, 0x0055_9450, 0x0047_b4d0])
+    .goes_by_address(&[
+        0x0058_cac0,
+        0x0058_cae0,
+        0x0055_9450,
+        0x0047_b4d0,
+        0x0044_7080,
+    ])
     .goes_by_address(&[
         0x0040_3e20,
         0x0043_d410,

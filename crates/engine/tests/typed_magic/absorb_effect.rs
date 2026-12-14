@@ -400,7 +400,7 @@ fn update_dispels_without_live_actors_and_skips_the_drain_when_detrimental() {
 fn finish_takes_back_the_adjusted_magnitude_and_stops_the_bolt() {
     Diff::new(entry!(0x0080_33b0, effect::absorb_effect_finish(Ptr)))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0082_c810])
+        .goes_by_address(&[0x0082_c810, 0x0082_ce70])
         .goes_by_address(&[0x0049_5460, 0x0066_b0d0, 0x0082_5c00, 0x0096_11e0])
         .goes_by_address(&[super::SETTING_FLAG])
         .inputs(&[Input::Flag])

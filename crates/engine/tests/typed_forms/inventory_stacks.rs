@@ -3727,6 +3727,7 @@ fn inventory_inventory_changes_drop_item_into_world() {
             u32,
         ) -> u32
     ))
+    .goes_by_address(&[0x0046_98a0])
     .goes_by_address(INVENTORY_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])

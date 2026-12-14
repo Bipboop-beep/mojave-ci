@@ -834,7 +834,7 @@ fn calculate_projectile_los_straight_and_arc_segments() {
         los::calculate_projectile_los(Ptr, Ptr, f32, PointArg, PointArg, Ptr, Ptr, Ptr) -> bool
     ))
     .los_families()
-    .goes_by_address(&[0x004a_3fb0])
+    .goes_by_address(&[0x004a_3fb0, 0x004b_29b0, 0x004b_3890])
     .goes_by_address(&[0x004a_39f0, 0x004a_3a20, 0x004a_46b0, 0x004f_d420])
     .control_words(&ROUNDING_BY_THREAD)
     .inputs(&[

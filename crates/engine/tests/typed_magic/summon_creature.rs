@@ -663,7 +663,13 @@ fn do_summon_places_or_reports() {
     Diff::new(entry!(0x0082_94e0, summon::summon_do_summon(Ptr, u32)))
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0056_4930, 0x0067_33e0, 0x007d_f1d0, 0x008d_6f30])
+        .goes_by_address(&[
+            0x0056_4930,
+            0x0067_33e0,
+            0x007d_f1d0,
+            0x008d_6f30,
+            0x0046_98a0,
+        ])
         .goes_by_address(&[0x0040_1000, 0x0040_1030, 0x0040_1460, 0x0044_a670])
         .inputs(&[Input::Of(words)])
         .setup(|e, c| {

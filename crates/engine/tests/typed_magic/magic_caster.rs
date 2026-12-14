@@ -520,7 +520,13 @@ fn interrupt_cast_stops_the_node_and_releases_the_model() {
         magic_caster::magic_caster_interrupt_cast(Ptr)
     ))
     .family(&magic::MAGIC)
-    .goes_by_address(&[0x0045_3470, 0x0048_cee0])
+    .goes_by_address(&[
+        0x0045_3470,
+        0x0048_cee0,
+        0x0040_4010,
+        0x0040_4040,
+        0x0044_5300,
+    ])
     .goes_by_address(&[
         0x0040_3e60,
         0x0082_5c00,
@@ -600,7 +606,7 @@ fn release_cast_handles_a_failed_check() {
     ))
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x00ec_43fb, SETTING_STRING])
+    .goes_by_address(&[0x00ec_43fb, SETTING_STRING, 0x0040_4010, 0x0040_4040])
     .goes_by_address(&[0x0040_3e60, 0x0082_5c00, 0x00ec_62c0, 0x00ec_62f6])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {

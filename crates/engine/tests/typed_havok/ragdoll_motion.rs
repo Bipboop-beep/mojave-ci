@@ -5758,7 +5758,7 @@ fn motion_solve_bone_axis() {
             16 => prepare_the_look_at_pull_needs_the_byte_and_the_second_record(e, 1),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x00cd_a8e0])
+        .goes_by_address(&[0x00cd_a8e0, 0x00cd_ad80])
         .run()
         .assert_same();
 }

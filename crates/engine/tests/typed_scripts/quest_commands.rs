@@ -9163,7 +9163,7 @@ fn execute_place_picked_form() {
             3 => prepare_place_picked_form_places_the_form_where_the_player_looks(e, 3),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x005d_be60, 0x005d_f510, 0x005d_f560])
+        .goes_by_address(&[0x005d_be60, 0x005d_f510, 0x005d_f560, 0x0046_98a0])
         .run()
         .assert_same();
 }
@@ -9194,6 +9194,7 @@ fn execute_script_show_inventory_function() {
 #[test]
 fn execute_script_play_magic_effect() {
     Diff::new(entry!(0x005d_1dc0, quest_commands::script_play_magic_effect(ScriptArgs) -> bool))
+        .goes_by_address(&[0x0068_90b0])
         .goes_by_address(EXECUTE_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
@@ -9260,7 +9261,7 @@ fn execute_place_pick_marker() {
             6 => prepare_place_pick_marker_places_a_marker_at_the_pick(e, 6),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x005d_be60])
+        .goes_by_address(&[0x005d_be60, 0x0046_98a0])
         .run()
         .assert_same();
 }
@@ -9296,6 +9297,7 @@ fn execute_script_dump_texture_palette() {
 #[test]
 fn execute_place_at_reference() {
     Diff::new(entry!(0x005c_4b30, quest_commands::place_at_reference(Ptr, Ptr, i32, i32, i32, f32) -> Ptr))
+       .goes_by_address(&[0x0046_98a0])
        .goes_by_address(EXECUTE_CALLS)
 
        .control_words(ROUNDING_BY_THREAD)

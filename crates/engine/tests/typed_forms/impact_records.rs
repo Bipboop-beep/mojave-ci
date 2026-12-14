@@ -8280,6 +8280,7 @@ fn records_read_impact_swaps() {
         0x0058_f180,
         impact_records::read_impact_swaps(Ptr, Ptr)
     ))
+    .goes_by_address(&[0x0047_2890])
     .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -8426,6 +8427,7 @@ fn records_tes_object_weap_expel_shell_casing() {
         0x0052_4db0,
         impact_records::tes_object_weap_expel_shell_casing(Ptr<TesObjectWeap>, Ptr)
     ))
+    .goes_by_address(&[0x0068_2c40])
     .goes_by_address(RECORDS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
@@ -8547,6 +8549,7 @@ fn records_retain_default_impact_set() {
         0x0058_ea10,
         impact_records::retain_default_impact_set()
     ))
+    .goes_by_address(&[0x0046_03b0])
     .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -8562,6 +8565,7 @@ fn records_retain_default_impact_set() {
 #[test]
 fn records_validate_impact_type() {
     Diff::new(entry!(0x0058_ec00, impact_records::validate_impact_type(Ptr, Ptr) -> bool))
+        .goes_by_address(&[0x0047_2890])
         .goes_by_address(RECORDS_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
@@ -8993,6 +8997,7 @@ fn records_bgs_destructible_object_form_load_chunk() {
             Ptr,
         )
     ))
+    .goes_by_address(&[0x0047_2890])
     .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
@@ -9372,6 +9377,7 @@ fn records_tes_weather_load() {
         0x0058_0990,
         impact_records::tes_weather_load(Ptr<TESWeather>, Ptr) -> bool
     ))
+    .goes_by_address(&[0x0047_2890])
     .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)

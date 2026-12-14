@@ -314,6 +314,7 @@ fn queue_load_submits_diffuse_and_normal_maps_before_checking_completion() {
         0x006f_bbd0,
         terrain_chunk::queue_chunk_load(Ptr<BGSTerrainChunkLoadTask>)
     ))
+    .goes_by_address(&[0x0043_cc60, 0x0044_36c0])
     .family(&DISTANT_TERRAIN)
     .family(&pathing::PATHING)
     .family(&leaf::LEAVES)

@@ -894,7 +894,7 @@ fn actor_core_ragdoll_set_up() {
             case.word(3),
         ]
     })
-    .goes_by_address(&[0x004b_05d0, 0x0063_f7b0])
+    .goes_by_address(&[0x004b_05d0, 0x0063_f7b0, 0x0044_7080])
     .max_cases(48)
     .integer_only()
     .goes_by_address(&[0x0060_7810, 0x00c7_5ad0])

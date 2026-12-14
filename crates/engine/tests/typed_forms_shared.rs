@@ -332,7 +332,7 @@ fn fs_0051b900_deletes_on_bit_zero() {
 #[test]
 fn fs_0051bb80_resolves_once() {
     Diff::new(entry!(0x0051_bb80, fallout_shared::init_item(u32)))
-        .goes_by_address(&[0x0040_13e0, 0x0048_4ab0])
+        .goes_by_address(&[0x0040_13e0, 0x0048_4ab0, 0x0047_8be0])
         .cases()
         .inputs(&[Input::Flag])
         .setup(|e, case| {
@@ -3062,7 +3062,7 @@ fn fs_00591410_inits_the_music_type() {
 fn fs_00591550_reads_the_music_chunks() {
     Diff::new(entry!(0x0059_1550, fallout_shared::music_load(u32, u32) -> bool))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0048_4ab0, 0x0048_5110])
+        .goes_by_address(&[0x0048_4ab0, 0x0048_5110, 0x0047_2890])
         .goes_by_address(&[0x0040_1660])
         .goes_by_address(&[0x0047_26b0, 0x0047_26f0, 0x0047_27f0])
         .setup(|e, _| {
@@ -3445,7 +3445,13 @@ fn fs_00591ca0_inits_the_radiation_stage() {
 fn fs_00591ec0_reads_the_radiation_chunks() {
     Diff::new(entry!(0x0059_1ec0, fallout_shared::radiation_stage_load(u32, u32) -> bool))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0048_4ab0, 0x0048_5110, 0x0048_61f0, 0x0050_0940])
+        .goes_by_address(&[
+            0x0048_4ab0,
+            0x0048_5110,
+            0x0048_61f0,
+            0x0050_0940,
+            0x0047_2890,
+        ])
         .goes_by_address(&[0x0040_1660])
         .goes_by_address(&[0x0040_1680, 0x0046_2230])
         .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0])

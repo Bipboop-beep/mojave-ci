@@ -216,6 +216,7 @@ fn actor_p3_kill_and_resurrect() {
 #[test]
 fn actor_p3_combat_state() {
     Diff::new(entry!(0x008a_05f0, actor_p3::fn_008a05f0(Ptr<Actor>)))
+        .goes_by_address(&[0x006a_7ad0, 0x0084_54f0])
         .in_world(0x008a_05f0, &[Arg::This])
         .control_words(&[MAIN_THREAD])
         .run()
@@ -226,17 +227,19 @@ fn actor_p3_combat_state() {
     ))
     .in_world(0x008a_0680, &[Arg::This, Arg::Word, Arg::Word])
     .control_words(&[MAIN_THREAD])
-    .goes_by_address(&[0x0043_5de0, 0x006d_bde0])
+    .goes_by_address(&[0x0043_5de0, 0x006d_bde0, 0x006a_7ad0, 0x0084_54f0])
     .run()
     .assert_same();
     Diff::new(entry!(
         0x008a_06c0,
         actor_p3::actor_stop_combat(Ptr<Actor>, Ptr<Actor>)
     ))
+    .goes_by_address(&[0x006a_7ad0, 0x0084_54f0])
     .in_world(0x008a_06c0, &[Arg::This, Arg::Ptr])
     .run()
     .assert_same();
     Diff::new(entry!(0x008a_08c0, actor_p3::fn_008a08c0(Ptr) -> u8))
+        .goes_by_address(&[0x006a_7ad0, 0x0084_54f0])
         .in_world(0x008a_08c0, &[Arg::Ptr])
         .control_words(&[MAIN_THREAD])
         .run()
@@ -245,6 +248,7 @@ fn actor_p3_combat_state() {
         0x008a_08e0,
         actor_p3::actor_clear_in_combat(Ptr<Actor>, u8)
     ))
+    .goes_by_address(&[0x006a_7ad0, 0x0084_54f0])
     .in_world(0x008a_08e0, &[Arg::This, Arg::Byte])
     .control_words(&[MAIN_THREAD])
     .run()
@@ -253,6 +257,7 @@ fn actor_p3_combat_state() {
         0x008a_0960,
         actor_p3::actor_restore_full_health_and_conditions(Ptr<Actor>)
     ))
+    .goes_by_address(&[0x006a_7ad0, 0x0084_54f0])
     .in_world(0x008a_0960, &[Arg::This])
     .run()
     .assert_same();

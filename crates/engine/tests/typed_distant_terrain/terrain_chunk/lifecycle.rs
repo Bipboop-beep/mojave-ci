@@ -478,7 +478,7 @@ fn prepares_a_mesh_once_with_its_lighting_property() {
         }
         vec![chunk.addr()]
     })
-    .goes_by_address(&[0x00a5_9d30])
+    .goes_by_address(&[0x00a5_9d30, 0x0044_1130])
     .run()
     .assert_same();
     assert!(swaps.get() > 0);
@@ -712,7 +712,7 @@ fn chunk_constructor_queues_a_load_with_sign_extended_cell_coordinates() {
         e.register(QUEUED_FILE_CHECK_FINISHED, |_, _| Ret::default());
         vec![chunk, w.children[0].addr(), 8, case.word(0), case.word(1)]
     })
-    .goes_by_address(&[0x006f_74f0])
+    .goes_by_address(&[0x006f_74f0, 0x0043_cc60, 0x0044_36c0])
     .run()
     .assert_same();
 }
@@ -871,7 +871,7 @@ fn attaches_the_loaded_chunk_and_builds_two_distinct_water_bounds() {
     .family(&game_update::GAME_UPDATE)
     .family(&multibound::MULTIBOUND)
     .family(&scripts::SCRIPTS)
-    .goes_by_address(&[0x004a_ff00])
+    .goes_by_address(&[0x004a_ff00, 0x0044_1130])
     .inputs(&[Input::Of(&[0, 1, 2, 3]), Input::Of(&[0, 1, 2]), Input::Flag])
     .setup(move |e, case| {
         let w = World::new(e);

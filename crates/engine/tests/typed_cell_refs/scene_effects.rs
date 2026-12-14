@@ -8482,6 +8482,7 @@ fn scene_tes_object_cell_assign_persistent_refs_to_cells_in_world() {
             Ptr,
         )
     ))
+    .goes_by_address(&[0x0058_75a0])
     .goes_by_address(SCENE_CALLS)
     .translation_calls_plainly(&[0x0054_9630, 0x0054_a070, 0x0054_abd0])
     .control_words(ROUNDING_BY_THREAD)
