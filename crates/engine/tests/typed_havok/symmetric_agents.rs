@@ -942,7 +942,6 @@ fn flips_transform_linear_cast() {
         0x00d4_3620,
         symmetric_agents::transform_linear_cast(Ptr, Ptr, Ptr, Ptr, u32, u32)
     ))
-    .translation_calls_plainly(&[0x00d4_2cf0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(LIMITS), Input::Of(STEPS), Input::Of(PATH_VALUES)])
     .setup(|e, c| flipped_setup(e, c, Operation::Cast, Shape::Transform, true, None))

@@ -13167,7 +13167,7 @@ fn havok_struct_array_object_assign() {
         let value = block(e, 8, &[c.word(2), c.word(3)]);
         vec![this, 0, value]
     })
-    .translation_calls_plainly(&[0x00dc_b5d0, 0x00dc_af70])
+    .translation_calls_plainly(&[0x00dc_b5d0])
     .run()
     .assert_same();
 }

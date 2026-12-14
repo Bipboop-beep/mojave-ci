@@ -2197,10 +2197,9 @@ fn copy_constraint_atoms_dual_transform() {
     const SIZE: u32 = 0xb0;
     const CONSTRUCTOR: u32 = 0x00d8_4bd0;
     Diff::new(entry!(0x00d8_55c0, simulation_operations::copy_constraint_atoms_dual_transform(Ptr) -> Ptr))
-    .goes_by_address(&[MEMORY_ROUTER, COPY_BYTES])
-.translation_calls_plainly(&[CONSTRUCTOR])
+    .goes_by_address(&[MEMORY_ROUTER, COPY_BYTES, CONSTRUCTOR])
     .inputs(&[Input::Of(SEEDS)])
-    .setup(|e, c| atom_source(e, SIZE, None, c.word(0)))
+    .setup(|e, c| atom_source(e, SIZE, Some(CONSTRUCTOR), c.word(0)))
     .run().assert_same();
 }
 

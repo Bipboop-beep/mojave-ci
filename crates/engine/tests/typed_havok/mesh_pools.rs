@@ -3641,7 +3641,6 @@ fn mesh_release_pool_element() {
 fn mesh_add_vertex_copy() {
     Diff::new(entry!(0x00e2_4140, mesh_pools::add_vertex_copy(Ptr, Ptr) -> u32))
         .goes_by_address(MESH_CALLS)
-        .translation_calls_plainly(&[0x00e2_2ec0])
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -3662,7 +3661,6 @@ fn mesh_add_vertex_copy() {
 fn mesh_add_triangle_copy() {
     Diff::new(entry!(0x00e2_41a0, mesh_pools::add_triangle_copy(Ptr, Ptr) -> u32))
         .goes_by_address(MESH_CALLS)
-        .translation_calls_plainly(&[0x00e2_2f20])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -3683,7 +3681,6 @@ fn mesh_add_triangle_copy() {
 fn mesh_add_link_copy() {
     Diff::new(entry!(0x00e2_4850, mesh_pools::add_link_copy(Ptr, Ptr) -> u32))
         .goes_by_address(MESH_CALLS)
-        .translation_calls_plainly(&[0x00e2_3080])
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_add_link_copy_adds_a_copy_of_a_0x24_byte_element_to_the_pool(e))
@@ -3877,7 +3874,6 @@ fn mesh_read_edge_record() {
         mesh_pools::read_edge_record(Ptr, u32, u32, Ptr)
     ))
     .goes_by_address(MESH_CALLS)
-    .translation_calls_plainly(&[0x00e2_3a60])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4184,7 +4180,6 @@ fn mesh_edge_from_vertex() {
 fn mesh_hkgp_mesh_constructor() {
     Diff::new(entry!(0x00e1_b750, mesh_pools::hkgp_mesh_constructor(Ptr) -> Ptr))
         .goes_by_address(MESH_CALLS)
-        .translation_calls_plainly(&[0x00e1_57f0])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
@@ -4217,7 +4212,6 @@ fn mesh_sort_triangles() {
 fn mesh_split_triangle_at_vertex() {
     Diff::new(entry!(0x00e1_9200, mesh_pools::split_triangle_at_vertex(Ptr, u32, Ptr, u32) -> u32))
         .goes_by_address(MESH_CALLS)
-        .translation_calls_plainly(&[0x00e2_2ec0, 0x00e2_2f20])
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -4306,7 +4300,6 @@ fn mesh_mesh_remove_orphan_vertices() {
 fn mesh_mesh_rebuild_convex_hull() {
     Diff::new(entry!(0x00e1_3750, mesh_pools::mesh_rebuild_convex_hull(Ptr) -> bool))
         .goes_by_address(MESH_CALLS)
-        .translation_calls_plainly(&[0x00e1_2640])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -4315,6 +4308,7 @@ fn mesh_mesh_rebuild_convex_hull() {
             2 => prepare_mesh_rebuild_convex_hull_does_nothing_for_three_vertices_or_fewer(e),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00d7_71c0])
         .run()
         .assert_same();
 }
@@ -4323,7 +4317,6 @@ fn mesh_mesh_rebuild_convex_hull() {
 fn mesh_sum_projected_distances() {
     Diff::new(entry!(0x00e1_4160, mesh_pools::sum_projected_distances(Ptr, Ptr, f32) -> f32))
        .goes_by_address(MESH_CALLS)
-       .translation_calls_plainly(&[0x00e1_3660])
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2,3])])
        .max_calls(4096)
@@ -4340,7 +4333,6 @@ _=>unreachable!(),
 fn mesh_move_toward_mesh() {
     Diff::new(entry!(0x00e1_44d0, mesh_pools::move_toward_mesh(Ptr, f32, Ptr, Ptr, i32) -> f32))
        .goes_by_address(MESH_CALLS)
-       .translation_calls_plainly(&[0x00e1_3660])
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2])])
        .max_calls(4096)
@@ -4442,11 +4434,11 @@ fn mesh_build_projection() {
         mesh_pools::build_projection(Ptr, Ptr, Ptr, f32, u8)
     ))
     .goes_by_address(MESH_CALLS)
-    .translation_calls_plainly(&[0x00e2_3080])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_build_projection_builds_the_transform_of_a_projection_and_resets(e))
+    .goes_by_address(&[0x00de_8c50])
     .run()
     .assert_same();
 }
@@ -4455,7 +4447,6 @@ fn mesh_build_projection() {
 fn mesh_center_on_surface() {
     Diff::new(entry!(0x00e1_6e50, mesh_pools::center_on_surface(Ptr, f32, Ptr, i32) -> f32))
         .goes_by_address(MESH_CALLS)
-        .translation_calls_plainly(&[0x00e1_3660])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
@@ -4475,7 +4466,7 @@ fn mesh_cut_and_cap_parts() {
         entry!(0x00e1_f360, mesh_pools::cut_and_cap_parts(Ptr, Ptr, Ptr, Ptr, f32, f32) -> Ptr),
     )
     .goes_by_address(MESH_CALLS)
-    .translation_calls_plainly(&[0x00e1_57f0, 0x00e1_b820, 0x00e1_de00])
+    .translation_calls_plainly(&[0x00e1_b820, 0x00e1_de00])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -4486,6 +4477,7 @@ fn mesh_cut_and_cap_parts() {
         3 => prepare_mesh_cut_and_cap_ov2_gives_the_big_enough_parts_of_the_cut_clone(e, 3),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00d7_52e0, 0x00d7_5440])
     .run()
     .assert_same();
 }
@@ -4606,11 +4598,11 @@ fn mesh_substitute_vertex() {
 fn mesh_fit_plane() {
     Diff::new(entry!(0x00e1_42d0, mesh_pools::fit_plane(Ptr, Ptr) -> f32))
         .goes_by_address(MESH_CALLS)
-        .translation_calls_plainly(&[0x00e1_3660])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_fit_plane_searches_the_best_plane_over_seven_refinements(e))
+        .goes_by_address(&[0x00d7_5600])
         .run()
         .assert_same();
 }
@@ -4619,7 +4611,7 @@ fn mesh_fit_plane() {
 fn mesh_mesh_normalize() {
     Diff::new(entry!(0x00e1_3fa0, mesh_pools::mesh_normalize(Ptr, Ptr, Ptr, f32) -> f32))
         .goes_by_address(MESH_CALLS)
-        .translation_calls_plainly(&[0x00e1_1a60, 0x00e1_1b00, 0x00e1_1ca0, 0x00e1_2640])
+        .translation_calls_plainly(&[0x00e1_2640])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -4685,7 +4677,6 @@ fn mesh_collapse_edge() {
         mesh_pools::collapse_edge(Ptr, u32, u32, u8)
     ))
     .goes_by_address(MESH_CALLS)
-    .translation_calls_plainly(&[0x00e1_1910])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4732,7 +4723,6 @@ fn mesh_mesh_append_to_geometry() {
 fn mesh_mesh_clone() {
     Diff::new(entry!(0x00e1_c5e0, mesh_pools::mesh_clone(Ptr) -> Ptr))
         .goes_by_address(MESH_CALLS)
-        .translation_calls_plainly(&[0x00e1_57f0])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)

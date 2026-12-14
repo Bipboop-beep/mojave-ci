@@ -1808,9 +1808,13 @@ pub fn copy_constraint_atoms_dual_transform(e: &mut Engine, source: Ptr) -> Ptr 
     const ATOMS: u32 = 0x10;
     const BYTES: u32 = 0x94;
     clone_atoms(e, source, SIZE, ATOMS, BYTES, |e, block| {
-        e.inline_helper()
-            .call(0x00d8_4bd0, &args![block])
-            .ptr::<()>()
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d8_4bd0,
+            crate::havok::allocator_tables::hkpconstraintdatacloningutil_construct(
+                e,
+                crate::word_as(block)
+            ); inline)
     })
 }
 
