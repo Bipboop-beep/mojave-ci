@@ -71,7 +71,7 @@ const CAPACITY_MASK: u32 = 0x3fff_ffff;
 const NOT_OWNED: u32 = 0x8000_0000;
 
 /// Gives the array an empty state: no data, no size, not owned.
-fn init_empty_array(e: &mut Engine, array: u32) {
+pub(super) fn init_empty_array(e: &mut Engine, array: u32) {
     e.mem.set_u32(array, 0);
     e.mem.set_u32(array + 4, 0);
     e.mem.set_u32(array + 8, NOT_OWNED);

@@ -6286,10 +6286,17 @@ pub fn hka_skeleton_utils_transform_local_pose_to_model_pose(
     out: u32,
 ) {
     const IDENTITY_TRANSFORM: u32 = 0x0126_8700;
-    const HKA_SKELETON_UTILS_TRANSFORM_LOCAL_POSE_TO_MODEL_POSE_TARGET: u32 = 0x00cd_dad0;
-    e.call(
-        HKA_SKELETON_UTILS_TRANSFORM_LOCAL_POSE_TO_MODEL_POSE_TARGET,
-        &args![count, parents, IDENTITY_TRANSFORM, local, out],
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cd_dad0,
+        crate::havok::animation_tracks::hka_skeleton_utils_transform_local_pose_to_world_pose(
+            e,
+            count,
+            parents,
+            IDENTITY_TRANSFORM,
+            local,
+            out
+        )
     );
 }
 
@@ -6302,10 +6309,17 @@ pub fn hka_skeleton_utils_transform_model_pose_to_local_pose(
     out: u32,
 ) {
     const IDENTITY_TRANSFORM: u32 = 0x0126_8700;
-    const HKA_SKELETON_UTILS_TRANSFORM_MODEL_POSE_TO_LOCAL_POSE_TARGET: u32 = 0x00cd_dd20;
-    e.call(
-        HKA_SKELETON_UTILS_TRANSFORM_MODEL_POSE_TO_LOCAL_POSE_TARGET,
-        &args![count, parents, IDENTITY_TRANSFORM, model, out],
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cd_dd20,
+        crate::havok::animation_tracks::hka_skeleton_utils_transform_world_pose_to_local_pose(
+            e,
+            count,
+            parents,
+            IDENTITY_TRANSFORM,
+            model,
+            out
+        )
     );
 }
 

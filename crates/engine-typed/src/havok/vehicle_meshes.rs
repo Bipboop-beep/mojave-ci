@@ -1554,16 +1554,18 @@ pub fn hka_spline_compressed_animation_get_data_chunks(
     e.mem.set_u32(chunk + FIELD_4, VALUE);
     let block = e.with_stack(FRAME_BYTES, |e, slots| {
         let slots = slots.addr();
-        e.call(
+        engine_core::typed_call!(
+            super::FAMILY,
             0x00e3_4720,
-            &args![
-                this,
+            super::animation_tracks::hka_spline_compressed_animation_get_block_and_time(
+                e,
+                Ptr::new(this),
                 frame,
                 engine_core::x87::x87_quiet(time),
                 slots,
                 slots + FIELD_4,
                 slots + FIELD_8
-            ],
+            )
         );
         e.mem.u32(slots)
     });
@@ -1620,9 +1622,11 @@ pub fn hkasplinecompressedanimation_update_static_or_animated(
         let scale = engine_core::x87::x87_quiet(e.mem.f32(this.addr() + FIELD_40));
         e.with_stack(FRAME_BYTES, |e, frame| {
             let frame = frame.addr();
-            e.call(
+            engine_core::typed_call!(
+                super::FAMILY,
                 0x00e3_3a30,
-                &args![
+                super::animation_tracks::fill_static_lanes(
+                    e,
                     cursor,
                     key,
                     scale,
@@ -1631,7 +1635,7 @@ pub fn hkasplinecompressedanimation_update_static_or_animated(
                     kind,
                     frame,
                     frame + FIELD_10
-                ],
+                )
             );
             let value = engine_core::x87::x87_quiet_bits(e.mem.u32(frame + FIELD_10));
             e.mem.set_u32(out, value);

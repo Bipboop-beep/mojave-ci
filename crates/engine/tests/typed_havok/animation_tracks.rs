@@ -163,6 +163,7 @@ const ANIMATION_CALLS: &[u32] = &[
     0x00e3_06d0,
     0x00e3_07b0,
     0x00e3_0f20,
+    0x00e3_0f40,
     0x00e3_10c0,
     0x00e3_1180,
     0x00e3_11f0,
@@ -178,12 +179,15 @@ const ANIMATION_CALLS: &[u32] = &[
     0x00e3_3dc0,
     0x00e3_3e10,
     0x00e3_3e90,
+    0x00e3_3f10,
     0x00e3_46a0,
     0x00e3_4720,
     0x00e3_49c0,
     0x00e3_4ab0,
+    0x00e3_4bb0,
     0x00e3_4d80,
     0x00e3_4e80,
+    0x00e4_e610,
     0x00e5_1da0,
     0x00ec_61c0,
 ];
@@ -304,11 +308,13 @@ fn make_rig(e: &mut Engine, parents: &[u16], marked: &[u8], slots: u32, synced: 
     }
 }
 
+// Profiling timestamps use the host clock. Compare a full stream, as in agent_world;
+// record labels and cursor steps are checked against the executable instead.
 fn profile(e: &mut Engine) -> (u32, u32) {
     let stream = e.mem.alloc(0x20);
     let records = e.mem.alloc(0x400);
     e.mem.set_u32(stream + 4, records);
-    e.mem.set_u32(stream + 0xc, records + 0x400);
+    e.mem.set_u32(stream + 0xc, records);
     e.set_global(DELTA_PROFILE_SLOT, 3u32);
     e.register_double(DELTA_TLS_GET_VALUE, move |_, a| {
         assert_eq!(a[0], 3);
@@ -643,7 +649,7 @@ fn install_stream(e: &mut Engine) -> u32 {
     let records = e.mem.alloc(0x40);
     let stream = e.mem.alloc(0x10);
     e.mem.set_u32(stream + 4, records);
-    e.mem.set_u32(stream + 0xc, records + 0x40);
+    e.mem.set_u32(stream + 0xc, records);
     e.set_global(WAVELET_PROFILE_SLOT, 5u32);
     e.register_double(WAVELET_TLS_GET_VALUE, move |_, _| Ret {
         eax: stream,
@@ -872,16 +878,6 @@ fn regrow(e: &mut Engine, array: u32, capacity: u32, element: u32) {
     e.mem.set_u32(array + 8, capacity);
 }
 
-fn wavelet_calls(e: &Engine, address: u32) -> Vec<Vec<u32>> {
-    e.call_log
-        .as_ref()
-        .unwrap()
-        .iter()
-        .filter(|(called, _)| *called == address)
-        .map(|(_, args)| args.clone())
-        .collect()
-}
-
 fn local_rig(e: &mut Engine, root_flags: u32) -> Rig {
     let rig = make_rig(e, &[NO_PARENT, 0], &[0; 2], 0, [1, 0]);
     pose_put_transform(
@@ -1075,7 +1071,7 @@ fn install_big_stream(e: &mut Engine) -> u32 {
     let records = e.mem.alloc(0xc0);
     let stream = e.mem.alloc(0x10);
     e.mem.set_u32(stream + 4, records);
-    e.mem.set_u32(stream + 0xc, records + 0xc0);
+    e.mem.set_u32(stream + 0xc, records);
     e.set_global(WAVELET_PROFILE_SLOT, 5u32);
     e.register_double(WAVELET_TLS_GET_VALUE, move |_, _| Ret {
         eax: stream,
@@ -1115,7 +1111,7 @@ fn profile_stream(e: &mut Engine) -> u32 {
     let records = e.mem.alloc(0x30);
     let stream = e.mem.alloc(0x10);
     e.mem.set_u32(stream + 4, records);
-    e.mem.set_u32(stream + 0xc, records + 0x30);
+    e.mem.set_u32(stream + 0xc, records);
     e.set_global(PROFILE_SLOT, 5u32);
     e.register_double(TLS_GET_VALUE, move |_, _| Ret {
         eax: stream,
@@ -2435,8 +2431,6 @@ fn prepare_clearing_the_cache_keys_visits_each_block_once(e: &mut Engine, stage:
     }
 
     e.call(0x00e2_fa00, &args![animation, cache]);
-
-    let _ = wavelet_calls(&e, 0x0900_0514);
 
     answer(e, FRAME_COUNT_SLOT, 1);
     if stage == 1 {
@@ -4126,7 +4120,6 @@ fn prepare_other_track_counts_ask_for_the_dynamic_statistics(
         0x00e3_0980,
         &args![animation, 0.3125f32, 3u32, transforms, 0u32, floats, 0u32],
     );
-    let _ = wavelet_calls(&e, WAVELET_CALC_DYNAMIC_STATS);
 
     let (_words, _) = seen.borrow()[0].clone();
 
@@ -4869,7 +4862,6 @@ fn animation_get_data_chunks() {
         animation_tracks::get_data_chunks(Ptr, u32, u32, Ptr, u32)
     ))
     .goes_by_address(ANIMATION_CALLS)
-    .translation_calls_plainly(&[0x00e3_4bb0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4889,7 +4881,6 @@ fn animation_decompress_block_to_cache() {
         animation_tracks::decompress_block_to_cache(u32, u32, u32, u32)
     ))
     .goes_by_address(ANIMATION_CALLS)
-    .translation_calls_plainly(&[0x00e3_00b0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4960,7 +4951,6 @@ fn animation_get_max_size_of_combined_data_chunks() {
         entry!(0x00e3_4c90, animation_tracks::get_max_size_of_combined_data_chunks(Ptr) -> i32),
     )
     .goes_by_address(ANIMATION_CALLS)
-    .translation_calls_plainly(&[0x00e3_4bb0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5075,7 +5065,6 @@ fn animation_decompress_block_to_cache_ov2() {
         animation_tracks::decompress_block_to_cache_ov2(Ptr, u32, Ptr, u32)
     ))
     .goes_by_address(ANIMATION_CALLS)
-    .translation_calls_plainly(&[0x00e3_49c0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5248,7 +5237,6 @@ fn animation_retrieve_from_cache_ov2() {
         entry!(0x00e3_4e80, animation_tracks::retrieve_from_cache_ov2(u32, Ptr, u32, u32) -> u32),
     )
     .goes_by_address(ANIMATION_CALLS)
-    .translation_calls_plainly(&[0x00e3_49c0, 0x00e3_4d80])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -5290,7 +5278,6 @@ fn animation_retrieve_from_cache() {
         entry!(0x00e3_07b0, animation_tracks::retrieve_from_cache(u32, u32, u32, u32) -> u32),
     )
     .goes_by_address(ANIMATION_CALLS)
-    .translation_calls_plainly(&[0x00e3_00b0, 0x00e3_06d0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -5438,7 +5425,6 @@ fn animation_sample_partial_tracks() {
         animation_tracks::sample_partial_tracks(Ptr, f32, u32, u32, u32, u32, u32)
     ))
     .goes_by_address(ANIMATION_CALLS)
-    .translation_calls_plainly(&[0x00e3_49c0, 0x00e3_4ab0, 0x00e3_4d80, 0x00e3_4e80])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -5461,7 +5447,6 @@ fn animation_sample_delta_chunks() {
         animation_tracks::sample_delta_chunks(u32, f32, u32, u32, u32, u32, Ptr, u32)
     ))
     .goes_by_address(ANIMATION_CALLS)
-    .translation_calls_plainly(&[0x00e3_49c0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5483,13 +5468,7 @@ fn animation_hka_wavelet_compressed_animation_sample_partial_tracks() {
         )
     ))
     .goes_by_address(ANIMATION_CALLS)
-    .translation_calls_plainly(&[
-        0x00e2_f7c0,
-        0x00e2_f910,
-        0x00e3_00b0,
-        0x00e3_06d0,
-        0x00e3_07b0,
-    ])
+    .translation_calls_plainly(&[0x00e2_f910])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)

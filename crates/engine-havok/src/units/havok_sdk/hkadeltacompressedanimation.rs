@@ -562,17 +562,9 @@ pub fn decompress_block_to_cache_ov2(e: &mut Engine, anim: Ptr, frame: u32, dest
         .wrapping_mul(block)
         .wrapping_add(e.mem.u32(a + STATIC_DATA_SIZE))
         .wrapping_add(data);
-    decompress_ov2(
-        e,
-        dest,
-        count,
-        block_size,
-        in_block,
-        flags,
-        Ptr::new(first),
-        Ptr::new(second),
-        Ptr::new(widths),
-        Ptr::new(block_data),
+    e.call(
+        0x00e3_49c0,
+        &args![dest, count, block_size, in_block, flags, first, second, widths, block_data],
     );
     profile_record(e, LABEL_END);
 }
@@ -636,7 +628,7 @@ pub fn retrieve_from_cache_ov2(
         cache_call(e, holder, 0x30, &args![]);
         let block_frame = e.mem.u32(slot + 4);
         let block_count = e.mem.u32(slot + 8);
-        decompress_block_to_cache_ov2(e, anim, block_frame, Ptr::new(fresh), block_count);
+        e.call(0x00e3_4d80, &args![anim, block_frame, fresh, block_count]);
         cache_call(e, holder, 0x2c, &args![]);
         cache_call(e, holder, 0x24, &args![slot + 8, key, size]);
         cache_call(e, holder, 0x30, &args![]);
@@ -907,17 +899,19 @@ pub fn sample_partial_with_data_chunks(
     let chunk_data =
         |e: &Engine, at: u32| u32::from(e.mem.u8(c + at + 8)).wrapping_add(e.mem.u32(c + at));
     let own_block = chunk_data(e, 0x18);
-    decompress_ov2(
-        e,
-        Ptr::new(block_buffer),
-        float_count,
-        block_size,
-        in_block,
-        flags,
-        Ptr::new(first),
-        Ptr::new(second),
-        Ptr::new(widths),
-        Ptr::new(own_block),
+    e.call(
+        0x00e3_49c0,
+        &args![
+            block_buffer,
+            float_count,
+            block_size,
+            in_block,
+            flags,
+            first,
+            second,
+            widths,
+            own_block
+        ],
     );
     let stride = e.mem.u32(anim + BLOCK_SIZE);
     let position = frame % stride;
@@ -946,17 +940,19 @@ pub fn sample_partial_with_data_chunks(
         if (end as i32) > (own_frames as i32) {
             in_block = own_frames.wrapping_sub(next.wrapping_mul(stride));
         }
-        decompress_ov2(
-            e,
-            Ptr::new(block_buffer),
-            float_count,
-            block_size,
-            in_block,
-            flags,
-            Ptr::new(first),
-            Ptr::new(second),
-            Ptr::new(widths),
-            Ptr::new(next_block),
+        e.call(
+            0x00e3_49c0,
+            &args![
+                block_buffer,
+                float_count,
+                block_size,
+                in_block,
+                flags,
+                first,
+                second,
+                widths,
+                next_block
+            ],
         );
         let step = e.mem.u32(anim + BLOCK_SIZE);
         let mut index = 0u32;
@@ -1003,12 +999,14 @@ fn fetch_block(
     buffer: u32,
 ) -> u32 {
     if e.mem.u32(holder) != 0 {
-        let cached = retrieve_from_cache_ov2(e, holder, anim, frame, floats);
+        let cached = e
+            .call(0x00e3_4e80, &args![holder, anim, frame, floats])
+            .u32();
         if cached != 0 {
             return cached;
         }
     }
-    decompress_block_to_cache_ov2(e, anim, frame, Ptr::new(buffer), count);
+    e.call(0x00e3_4d80, &args![anim, frame, buffer, count]);
     buffer
 }
 
@@ -1088,7 +1086,7 @@ pub fn sample_partial_tracks(
             index = index.wrapping_add(e.mem.u32(a + BLOCK_SIZE));
         }
         if block != e.mem.u32(block_array) {
-            fn_00e34ab0(e, this, frame, holder, own_floats);
+            e.call(0x00e3_4ab0, &args![this, frame, holder, own_floats]);
         }
     } else {
         let mut index = position;
@@ -1099,7 +1097,7 @@ pub fn sample_partial_tracks(
             index = index.wrapping_add(e.mem.u32(a + BLOCK_SIZE));
         }
         if block != e.mem.u32(block_array) {
-            fn_00e34ab0(e, this, frame, holder, own_floats);
+            e.call(0x00e3_4ab0, &args![this, frame, holder, own_floats]);
         }
         profile_record(e, LABEL_DECOMPRESS);
         let next = frame.wrapping_add(1);
@@ -1117,7 +1115,7 @@ pub fn sample_partial_tracks(
         }
         if following != e.mem.u32(block_array) {
             let held = e.mem.u32(words);
-            fn_00e34ab0(e, this, held, holder, own_floats);
+            e.call(0x00e3_4ab0, &args![this, held, holder, own_floats]);
         }
     }
     // The next record's time stamp is stored over the cache word, which nothing reads again.

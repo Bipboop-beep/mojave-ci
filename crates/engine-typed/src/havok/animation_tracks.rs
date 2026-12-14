@@ -1,5 +1,10 @@
 //! Skeleton pose operations, compressed animation samples and spline tracks.
-use super::agents::profile_record;
+use super::agents::{profile_record, time_stamp_low};
+use super::bv_tree_agent3::zip_with;
+use super::capsule_triangle_agent::copy_vec;
+use super::contacts::shufps;
+use super::convex_vertices_shape::init_empty_array as init_array;
+use super::height_field_bv_tree::allocator as memory_allocator;
 use super::sdk::{add4, load4, mul4, store4, sub4, Lanes as Vec4};
 use engine_core::prelude::*;
 use engine_core::x87::{rsqrt_estimate, x87_quiet, x87_quiet_bits};
@@ -58,7 +63,6 @@ const FITTED_KNOTS: u32 = 0x40;
 const FITTED_POINTS: u32 = 0x20;
 const FIT_CURVE: u32 = 0x00e5_8740;
 const FLOATS_PER_FRAME: u32 = 0x34;
-const FLOAT_SAMPLE: u32 = 0x00e3_3f10;
 const FRAME_SIZE: u32 = 0x400;
 const HALF_F32: u32 = 0x0101_6248;
 const HALF_F64: u32 = 0x0101_1588;
@@ -103,7 +107,6 @@ const ONES_INTERPOLATE: u32 = 0x010e_c7f0;
 const ONE_F32: u32 = 0x0101_2068;
 const ONE_LANES: u32 = 0x010c_7170;
 const PACKED_OFFSETS: u32 = 0x00e5_2fa0;
-const PACK_TWO: u32 = 0x00e3_0f40;
 const PAD_ZEROS: u32 = 0x00e3_1800;
 const PARAMS_DESTRUCTOR: u32 = 0x00e3_2cf0;
 const POINT_ARRAYS: u32 = 0xc0;
@@ -161,7 +164,6 @@ const TRACK_DESCRIPTION: u32 = 0x4c;
 const TRANSFORM_SIZE: i32 = 0x30;
 const TWO_POW_32_F32: u32 = 0x0109_9378;
 const UNSIGNED_BIAS: u32 = 0x0109_9378;
-const WAVELET_CALC_DYNAMIC_STATS: u32 = 0x00e4_e610;
 const WAVELET_EXPAND_REAL: u32 = 0x00e5_1660;
 const WAVELET_LABEL_CACHE: u32 = 0x010e_b370;
 const WAVELET_LABEL_DECOMPRESS: u32 = 0x010e_b398;
@@ -348,7 +350,7 @@ fn compress_lane(
         let zero: f32 = e.global(COMPRESSION_ZERO_F32);
         let half: f32 = e.global(COMPRESSION_HALF_F32);
         let three: f32 = e.global(COMPRESSION_THREE_F32);
-        let scale = compression_normalising_scale(sum, zero, half, three);
+        let scale = normalising_scale(sum, zero, half, three);
         store4(
             e,
             frame + AVERAGE_SLOT,
@@ -409,7 +411,15 @@ fn compress_lane(
         e.mem.set_u8(data.wrapping_add(*cursor), descriptor);
     } else {
         let flags = u32::from(e.mem.u8(entry + 0x1b));
-        let packed = e.call(PACK_TWO, &args![u32::from(descriptor), flags]).u32();
+        let packed = engine_core::typed_call!(
+            super::FAMILY,
+            0x00e3_0f40,
+            super::vehicle_meshes::hkasplinecompressedanimationctor_get_stride(
+                e,
+                descriptor,
+                flags as u8
+            )
+        );
         let data = e.mem.u32(this + 0x74);
         e.mem.set_u8(data.wrapping_add(*cursor), packed as u8);
     }
@@ -490,21 +500,11 @@ fn compress_lane(
 }
 
 fn compression_add(a: Vec4, b: Vec4) -> Vec4 {
-    compression_zip_with(a, b, |x, y| x + y)
+    zip_with(a, b, |x, y| x + y)
 }
 
 fn compression_mul(a: Vec4, b: Vec4) -> Vec4 {
-    compression_zip_with(a, b, |x, y| x * y)
-}
-
-fn compression_normalising_scale(sum: f32, zero: f32, half: f32, three: f32) -> f32 {
-    let estimate = rsqrt_estimate(sum);
-    let value = (half * estimate) * (three - (sum * estimate) * estimate);
-    if sum == zero {
-        0.0
-    } else {
-        value
-    }
+    zip_with(a, b, |x, y| x * y)
 }
 
 fn compression_push_back_word(e: &mut Engine, array: u32, value: u32) {
@@ -534,20 +534,9 @@ fn compression_push_back_word(e: &mut Engine, array: u32, value: u32) {
     e.mem.set_u32(array + 4, size.wrapping_add(1));
 }
 
-fn compression_zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
-}
-
 fn copy_transform(e: &mut Engine, from: u32, to: u32) {
     for offset in [0, 0x10, 0x20] {
         copy_vec(e, from + offset, to + offset);
-    }
-}
-
-fn copy_vec(e: &mut Engine, from: u32, to: u32) {
-    for lane in 0..4 {
-        let word = e.mem.u32(from + 4 * lane);
-        e.mem.set_u32(to + 4 * lane, word);
     }
 }
 
@@ -604,7 +593,7 @@ fn distance(a: f32, b: f32) -> f32 {
 }
 
 fn dot3(a: Vec4, b: Vec4) -> f32 {
-    pose_sum3(pose_zip_with(a, b, |x, y| x * y))
+    pose_sum3(zip_with(a, b, |x, y| x * y))
 }
 
 fn element(base: u32, index: i32) -> u32 {
@@ -703,12 +692,6 @@ fn header_bytes(e: &Engine, at: u32) -> [u8; 4] {
         e.mem.u8(at.wrapping_add(2)),
         e.mem.u8(at.wrapping_add(3)),
     ]
-}
-
-fn init_array(e: &mut Engine, array: u32) {
-    e.mem.set_u32(array, 0);
-    e.mem.set_u32(array + 4, 0);
-    e.mem.set_u32(array + 8, NOT_OWNED);
 }
 
 fn initialize_in_frame(
@@ -1100,15 +1083,6 @@ fn maxps(dst: f32, src: f32) -> f32 {
     }
 }
 
-fn memory_allocator(e: &mut Engine) -> u32 {
-    let router = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    e.mem.u32(router + 0x10)
-}
-
 fn minps(dst: f32, src: f32) -> f32 {
     if dst < src {
         dst
@@ -1154,11 +1128,6 @@ fn pose_refined_reciprocal(x: f32) -> f32 {
     (r + r) - (r * x) * r
 }
 
-fn pose_shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
-}
-
 fn pose_splat(x: f32) -> Vec4 {
     [x; 4]
 }
@@ -1169,14 +1138,6 @@ fn pose_sum3(v: Vec4) -> f32 {
 
 fn pose_unpckhps(a: Vec4, b: Vec4) -> Vec4 {
     [a[2], b[2], a[3], b[3]]
-}
-
-fn pose_xor_bits(v: Vec4, mask: [u32; 4]) -> Vec4 {
-    std::array::from_fn(|lane| f32::from_bits(v[lane].to_bits() ^ mask[lane]))
-}
-
-fn pose_zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
 }
 
 fn profile_record_pair(e: &mut Engine, first: u32, second: u32) {
@@ -1322,18 +1283,27 @@ fn recount_floats(
     let stats = e.mem.alloc(0x38);
     let end = track_data.wrapping_add(own_transforms.wrapping_mul(2));
     let total = if floats == 0 {
-        e.call(
-            WAVELET_CALC_DYNAMIC_STATS,
-            &args![track_data, end, transforms, 0u32, stats],
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x00e4_e610,
+            super::vehicle_meshes::calc_dynamic_stats(e, track_data, end, transforms, 0, stats)
         );
         e.mem
             .u32(stats + 0x24)
             .wrapping_add(e.mem.u32(stats + 0x20))
             .wrapping_add(e.mem.u32(stats + 0x1c))
     } else {
-        e.call(
-            WAVELET_CALC_DYNAMIC_STATS,
-            &args![track_data, end, own_transforms, floats, stats],
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x00e4_e610,
+            super::vehicle_meshes::calc_dynamic_stats(
+                e,
+                track_data,
+                end,
+                own_transforms,
+                floats,
+                stats
+            )
         );
         e.mem
             .u32(stats + 0x28)
@@ -1609,11 +1579,11 @@ fn rotate_half(e: &Engine, q: Vec4, v: Vec4) -> Vec4 {
 }
 
 fn rotate_lanes_c9(v: Vec4) -> Vec4 {
-    pose_shufps(v, v, 0xc9)
+    shufps(v, v, 0xc9)
 }
 
 fn rotate_lanes_d2(v: Vec4) -> Vec4 {
-    pose_shufps(v, v, 0xd2)
+    shufps(v, v, 0xd2)
 }
 
 fn rotate_twice(cross_term: Vec4, v: Vec4, q: Vec4, bias: Vec4) -> Vec4 {
@@ -1633,17 +1603,19 @@ fn sample_float_track(
     cursor_at: u32,
     out: u32,
 ) {
-    e.call(
-        FLOAT_SAMPLE,
-        &args![
-            this,
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00e3_3f10,
+        super::vehicle_meshes::hkasplinecompressedanimation_update_static_or_animated(
+            e,
+            Ptr::new(this),
             fraction,
             key,
             u32::from(byte & 0xf9),
             u32::from((byte >> 1) & 3),
             cursor_at,
             out
-        ],
+        )
     );
 }
 
@@ -1707,11 +1679,6 @@ fn set_flags(e: &mut Engine, pose: u32, index: i32, bits: u32) {
     e.mem.set_u32(at, word | bits);
 }
 
-fn shufps(dst: Vec4, src: Vec4, imm: u8) -> Vec4 {
-    let pick = |from: Vec4, shift: u8| from[((imm >> shift) & 3) as usize];
-    [pick(dst, 0), pick(dst, 2), pick(src, 4), pick(src, 6)]
-}
-
 fn sign_extend(value: u16) -> i32 {
     i32::from(value as i16)
 }
@@ -1721,15 +1688,11 @@ fn splat(v: Vec4, lane: u8) -> Vec4 {
 }
 
 fn spline_add(a: Vec4, b: Vec4) -> Vec4 {
-    spline_zip_with(a, b, |x, y| x + y)
+    zip_with(a, b, |x, y| x + y)
 }
 
 fn spline_mul(a: Vec4, b: Vec4) -> Vec4 {
-    spline_zip_with(a, b, |x, y| x * y)
-}
-
-fn spline_zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
+    zip_with(a, b, |x, y| x * y)
 }
 
 fn store_bits(e: &mut Engine, addr: u32, v: [u32; 4]) {
@@ -1774,13 +1737,6 @@ fn take_fit_counts(e: &mut Engine, frame: u32) -> i32 {
     point_count
 }
 
-fn time_stamp_low() -> u32 {
-    std::time::SystemTime::now()
-        .duration_since(std::time::UNIX_EPOCH)
-        .map(|elapsed| elapsed.as_nanos() as u32)
-        .unwrap_or(0)
-}
-
 fn transform_at(base: u32, index: i32) -> u32 {
     base.wrapping_add(index.wrapping_mul(TRANSFORM_SIZE) as u32)
 }
@@ -1819,12 +1775,12 @@ fn update_local(e: &mut Engine, pose: u32, index: i32, parent: u16) {
         let w = [raw_rotation[3]; 4];
         let cross = sub4(
             mul4(
-                pose_shufps(parent_translation, parent_translation, 0xc9),
-                pose_shufps(raw_rotation, raw_rotation, 0xd2),
+                shufps(parent_translation, parent_translation, 0xc9),
+                shufps(raw_rotation, raw_rotation, 0xd2),
             ),
             mul4(
-                pose_shufps(parent_translation, parent_translation, 0xd2),
-                pose_shufps(raw_rotation, raw_rotation, 0xc9),
+                shufps(parent_translation, parent_translation, 0xd2),
+                shufps(raw_rotation, raw_rotation, 0xc9),
             ),
         );
         let dot = dot3(parent_translation, raw_rotation);
@@ -1838,11 +1794,11 @@ fn update_local(e: &mut Engine, pose: u32, index: i32, parent: u16) {
                 mul4([dot; 4], raw_rotation),
             ),
         );
-        let negated = pose_xor_bits(add4(half, half), load_bits(e, SIGN_BITS));
-        let inverse_rotation = pose_xor_bits(raw_rotation, load_bits(e, SIGN_BITS_XYZ));
+        let negated = xor_bits(add4(half, half), load_bits(e, SIGN_BITS));
+        let inverse_rotation = xor_bits(raw_rotation, load_bits(e, SIGN_BITS_XYZ));
         let scale = load4(e, parent_block + 0x20);
         let ones = load4(e, ONE_LANES);
-        let lanes = pose_shufps(scale, pose_unpckhps(scale, ones), 0xc4);
+        let lanes = shufps(scale, pose_unpckhps(scale, ones), 0xc4);
         let mask = load_bits(e, MASK_XYZ);
         let inverse_scale: Vec4 = std::array::from_fn(|lane| {
             f32::from_bits(pose_refined_reciprocal(lanes[lane]).to_bits() & mask[lane])
@@ -1872,10 +1828,6 @@ fn update_local(e: &mut Engine, pose: u32, index: i32, parent: u16) {
 
 fn xor_bits(v: Vec4, mask: [u32; 4]) -> Vec4 {
     std::array::from_fn(|lane| f32::from_bits(v[lane].to_bits() ^ mask[lane]))
-}
-
-fn zip_with(a: Vec4, b: Vec4, f: impl Fn(f32, f32) -> f32) -> Vec4 {
-    std::array::from_fn(|lane| f(a[lane], b[lane]))
 }
 
 // Typed from 00cd9f10
@@ -3005,17 +2957,33 @@ pub fn sample_wavelet_chunks(
             let float_words = words.wrapping_add(anim_tracks.wrapping_mul(2));
             let stats = locals + 0x24;
             let sum = if float_count == 0 {
-                e.call(
-                    WAVELET_CALC_DYNAMIC_STATS,
-                    &args![words, float_words, transform_count, 0u32, stats],
+                engine_core::typed_call!(
+                    super::FAMILY,
+                    0x00e4_e610,
+                    super::vehicle_meshes::calc_dynamic_stats(
+                        e,
+                        words,
+                        float_words,
+                        transform_count,
+                        0,
+                        stats
+                    )
                 );
                 e.mem
                     .u32(stats + 0x20)
                     .wrapping_add(e.mem.u32(stats + 0x24))
             } else {
-                e.call(
-                    WAVELET_CALC_DYNAMIC_STATS,
-                    &args![words, float_words, anim_tracks, float_count, stats],
+                engine_core::typed_call!(
+                    super::FAMILY,
+                    0x00e4_e610,
+                    super::vehicle_meshes::calc_dynamic_stats(
+                        e,
+                        words,
+                        float_words,
+                        anim_tracks,
+                        float_count,
+                        stats
+                    )
                 );
                 e.mem
                     .u32(stats + 0x24)
@@ -3237,17 +3205,15 @@ pub fn hka_wavelet_compressed_animation_sample_partial_tracks(
             let float_words = words.wrapping_add(tracks.wrapping_mul(2));
             let stats = locals + 0x30;
             let sum = if float_count == 0 {
-                e.call(
-                    WAVELET_CALC_DYNAMIC_STATS,
-                    &args![words, float_words, transform_count, 0u32, stats],
+                engine_core::typed_call!(super::FAMILY, 0x00e4_e610,
+                    super::vehicle_meshes::calc_dynamic_stats(e, words, float_words, transform_count, 0, stats)
                 );
                 e.mem
                     .u32(stats + 0x24)
                     .wrapping_add(e.mem.u32(stats + 0x20))
             } else {
-                e.call(
-                    WAVELET_CALC_DYNAMIC_STATS,
-                    &args![words, float_words, tracks, float_count, stats],
+                engine_core::typed_call!(super::FAMILY, 0x00e4_e610,
+                    super::vehicle_meshes::calc_dynamic_stats(e, words, float_words, tracks, float_count, stats)
                 );
                 e.mem
                     .u32(stats + 0x24)
@@ -3502,7 +3468,7 @@ pub fn vector_minimum(e: &mut Engine, out: u32, array: u32) -> u32 {
     if size > 1 {
         let mut lowest = load4(e, out);
         for i in 1..size as u32 {
-            lowest = compression_zip_with(
+            lowest = zip_with(
                 lowest,
                 load4(e, data.wrapping_add(i.wrapping_mul(16))),
                 minps,
@@ -3524,7 +3490,7 @@ pub fn vector_maximum(e: &mut Engine, out: u32, array: u32) -> u32 {
     if size > 1 {
         let mut highest = load4(e, out);
         for i in 1..size as u32 {
-            highest = compression_zip_with(
+            highest = zip_with(
                 highest,
                 load4(e, data.wrapping_add(i.wrapping_mul(16))),
                 maxps,
@@ -4494,20 +4460,29 @@ pub fn get_data_chunks(
     let frames = e.mem.u32(a + NUM_FRAMES);
     let blocks = (frames.wrapping_add(block_size).wrapping_sub(1) as i32) / (block_size as i32);
     let blocks = blocks as u32;
-    {
-        let parameters = args![this, block, blocks, Ptr::<()>::new(o + 0x18)];
-        e.inline_helper().call(0x00e3_4bb0, &parameters);
-    };
+    typed_call!(
+        super::FAMILY,
+        0x00e3_4bb0,
+        super::vehicle_meshes::delta_animation_block_range(
+            e,
+            this,
+            block,
+            blocks,
+            Ptr::new(o + 0x18)
+        )
+    );
     if count == 4 {
-        {
-            let parameters = args![
+        typed_call!(
+            super::FAMILY,
+            0x00e3_4bb0,
+            super::vehicle_meshes::delta_animation_block_range(
+                e,
                 this,
                 block.wrapping_add(1) % blocks,
                 blocks,
-                Ptr::<()>::new(o + 0x24)
-            ];
-            e.inline_helper().call(0x00e3_4bb0, &parameters);
-        };
+                Ptr::new(o + 0x24)
+            )
+        );
     }
 }
 
@@ -4531,20 +4506,34 @@ pub fn get_max_size_of_combined_data_chunks(e: &mut Engine, this: Ptr) -> i32 {
             e.mem.set_u32(chunk, 0);
             e.mem.set_u32(chunk + 4, 0);
             e.mem.set_u8(chunk + 8, 0);
-            {
-                let parameters = args![this, block, blocks, Ptr::<()>::new(chunk)];
-                e.inline_helper().call(0x00e3_4bb0, &parameters);
-            };
+            typed_call!(
+                super::FAMILY,
+                0x00e3_4bb0,
+                super::vehicle_meshes::delta_animation_block_range(
+                    e,
+                    this,
+                    block,
+                    blocks,
+                    Ptr::new(chunk)
+                )
+            );
             let mut total = e
                 .mem
                 .u32(chunk + 4)
                 .wrapping_add(static_size)
                 .wrapping_add(0x80);
             if block < blocks.wrapping_sub(1) {
-                {
-                    let parameters = args![this, block + 1, blocks, Ptr::<()>::new(chunk)];
-                    e.inline_helper().call(0x00e3_4bb0, &parameters);
-                };
+                typed_call!(
+                    super::FAMILY,
+                    0x00e3_4bb0,
+                    super::vehicle_meshes::delta_animation_block_range(
+                        e,
+                        this,
+                        block + 1,
+                        blocks,
+                        Ptr::new(chunk)
+                    )
+                );
                 total = total.wrapping_add(e.mem.u32(chunk + 4));
             }
             if total as i32 > maximum {
