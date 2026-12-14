@@ -9984,9 +9984,7 @@ fn havok_create_and_add_constraint_instance() {
 
 // ---- The hkpWorld construction and bookkeeping ----
 
-/// What the address-called stubs answer and the scripts they read.
-const HP_ANSWER: u32 = LOG + 0x3f80;
-
+/// The scripts the address-called stubs read.
 const HP_SCRIPT: u32 = LOG + 0x3e00;
 
 const HP_OVERLAP_VALUE: u32 = LOG + 0x3e80;
@@ -10000,14 +9998,6 @@ const HP_ACTION_ENTITIES: u32 = 0x00ff_4020;
 const HP_PHANTOM_OVERLAPS: u32 = 0x00ff_4030;
 
 const HP_MADE: u32 = 0x00ff_4040;
-
-/// A callee called by address: logs its words, answers the word at [`HP_ANSWER`].
-fn hp_answer(e: &mut Engine, a: &[u32]) -> Ret {
-    for w in a {
-        log(e, 0xfffa, *w);
-    }
-    ret(e.mem.u32(HP_ANSWER))
-}
 
 /// The collision filter's pair test (slot 4 of the object at `filter + 8`): copies the byte at
 /// `base + 0x10` to the result pointer the caller gave and answers it.
