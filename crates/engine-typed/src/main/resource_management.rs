@@ -1,6 +1,9 @@
 //! File record reconstruction, stream access, and playback state.
 use engine_core::prelude::*;
 use engine_core::x87::{x87_quiet_bits, x87_store32};
+
+use crate::native::to_float;
+
 layout! {
 
 
@@ -754,24 +757,26 @@ fn update_region_loops(e: &mut Engine, region_sound_list: u32, sky: u32, game_ho
             continue;
         }
         let time_step: f64 = e.global(TIME_STEP);
-        let window_start = (engine_core::typed_call!(
-            crate::main_unit::FAMILY,
-            0x0082_d6e0,
-            crate::main_unit::methods::falloutaudio_address_of_i_time_constraints(
-                e,
-                crate::word_as(sound)
-            )
-        ) as u8 as f64
-            * time_step) as f32;
-        let window_end = (engine_core::typed_call!(
-            crate::main_unit::FAMILY,
-            0x0082_d700,
-            crate::main_unit::methods::falloutaudio_address_of_i_time_constraints_2(
-                e,
-                crate::word_as(sound)
-            )
-        ) as u8 as f64
-            * time_step) as f32;
+        let window_start = to_float(
+            f64::from(engine_core::typed_call!(
+                crate::main_unit::FAMILY,
+                0x0082_d6e0,
+                crate::main_unit::methods::falloutaudio_address_of_i_time_constraints(
+                    e,
+                    crate::word_as(sound)
+                )
+            )) * time_step,
+        );
+        let window_end = to_float(
+            f64::from(engine_core::typed_call!(
+                crate::main_unit::FAMILY,
+                0x0082_d700,
+                crate::main_unit::methods::falloutaudio_address_of_i_time_constraints_2(
+                    e,
+                    crate::word_as(sound)
+                )
+            )) * time_step,
+        );
         let sound_flags = sound_data(e, sound.addr(), SoundData::iFlags);
         let looping = engine_core::typed_call!(
             crate::forms::FAMILY,
@@ -866,7 +871,7 @@ fn update_region_loops(e: &mut Engine, region_sound_list: u32, sky: u32, game_ho
         } else if !looping && allowed {
             let chance_word = e.get(entry, TESRegionSound::uiChance);
             let divisor: f64 = e.global(CHANCE_DIVISOR);
-            let chance = (chance_word as f64 / divisor) as f32;
+            let chance = to_float(chance_word as f64 / divisor);
             if e.call(RANDOM_CHANCE, &args![chance]).bool() {
                 let flags = sound_data(e, sound.addr(), SoundData::iFlags);
                 let file_flags = if flags & 0x40 != 0 {
@@ -901,15 +906,15 @@ fn update_region_loops(e: &mut Engine, region_sound_list: u32, sky: u32, game_ho
                 let half: f32 = e.global(HALF);
                 let minus_one: f64 = e.global(MINUS_ONE);
                 if e.call(RANDOM_CHANCE, &args![half]).bool() {
-                    offset_x = (offset_x as f64 * minus_one) as f32;
+                    offset_x = to_float(offset_x as f64 * minus_one);
                 }
                 if e.call(RANDOM_CHANCE, &args![half]).bool() {
-                    offset_y = (offset_y as f64 * minus_one) as f32;
+                    offset_y = to_float(offset_y as f64 * minus_one);
                 }
-                x = (x as f64 + offset_x as f64) as f32;
-                y = (y as f64 + offset_y as f64) as f32;
+                x = to_float(x as f64 + offset_x as f64);
+                y = to_float(y as f64 + offset_y as f64);
                 let height: f64 = e.global(HEIGHT_OFFSET);
-                z = (z as f64 + height) as f32;
+                z = to_float(z as f64 + height);
                 e.call(SOUND_HANDLE_SET_PRIORITY, &args![local, 0xffu32]);
                 e.call(SOUND_HANDLE_SET_POSITION, &args![local, x, y, z]);
                 e.call(SOUND_HANDLE_PLAY, &args![local, 0u32]);
@@ -1179,8 +1184,7 @@ pub fn fallout_audio_apply_settings_from_master_file(
             e,
             crate::word_as(sound)
         )
-    ) as u8
-        != 0
+    ) != 0
         || engine_core::typed_call!(
             crate::main_unit::FAMILY,
             0x0082_d700,
@@ -1188,8 +1192,7 @@ pub fn fallout_audio_apply_settings_from_master_file(
                 e,
                 crate::word_as(sound)
             )
-        ) as u8
-            != 0
+        ) != 0
     {
         let low = engine_core::typed_call!(
             crate::main_unit::FAMILY,
@@ -1198,7 +1201,7 @@ pub fn fallout_audio_apply_settings_from_master_file(
                 e,
                 crate::word_as(sound)
             )
-        ) as u8;
+        );
         let high = engine_core::typed_call!(
             crate::main_unit::FAMILY,
             0x0082_d6e0,
@@ -1206,13 +1209,13 @@ pub fn fallout_audio_apply_settings_from_master_file(
                 e,
                 crate::word_as(sound)
             )
-        ) as u8;
+        );
         e.call(SOUND_HANDLE_SET_TIME_BYTES, &args![handle, high, low]);
     }
     let five: f64 = e.global(FIVE);
     let hundred: f64 = e.global(ONE_HUNDRED);
-    let near = (minimum as f64 * five) as f32;
-    let far = (maximum as f64 * hundred) as f32;
+    let near = to_float(minimum as f64 * five);
+    let far = to_float(maximum as f64 * hundred);
 
     e.call(SOUND_HANDLE_SET_MIN_MAX, &args![handle, near, far]);
     let curve_4 = engine_core::typed_call!(
@@ -1254,7 +1257,7 @@ pub fn fallout_audio_apply_settings_from_master_file(
         crate::main_unit::FAMILY,
         0x0082_d720,
         crate::main_unit::methods::falloutaudio_address_of_i_priority(e, crate::word_as(sound))
-    ) as u8;
+    );
     e.call(SOUND_HANDLE_SET_PRIORITY, &args![handle, priority]);
     if sound_data(e, sound.addr(), SoundData::iFlags) & 1 != 0 {
         result |= 0x40;
@@ -1729,7 +1732,7 @@ pub fn in_hearing_range(e: &mut Engine, object: u32, x: f32, y: f32, z: f32, sca
         crate::game_update::cells::sound_range(e, crate::word_as(object))
     );
     let hundred: f64 = e.global(ONE_HUNDRED);
-    let reach = ((byte as f64 * hundred) * scale as f64) as f32;
+    let reach = to_float((byte as f64 * hundred) * scale as f64);
     let differences = [x - listener_x, y - listener_y, z - listener_z];
     for difference in differences {
         let distance = engine_core::typed_call!(
@@ -1915,6 +1918,7 @@ pub fn store_table_entry(e: &mut Engine, index: u32, value: u32) {
 }
 
 // Typed from 00837520
+#[allow(clippy::too_many_arguments)]
 pub fn enter_and_leave_table_scope(
     e: &mut Engine,
     _unused_0: u32,
@@ -1985,6 +1989,7 @@ pub fn interior_cell_map(e: &mut Engine, this: Ptr, cell: u32, form: u32, form_i
 }
 
 // Typed from 00841580
+#[allow(clippy::too_many_arguments)]
 pub fn exterior_cell_map(
     e: &mut Engine,
     this: Ptr,
@@ -2044,6 +2049,7 @@ pub fn interior_subblock_map(
 }
 
 // Typed from 008418b0
+#[allow(clippy::too_many_arguments)]
 pub fn exterior_subblock_map(
     e: &mut Engine,
     this: Ptr,
@@ -2126,6 +2132,7 @@ pub fn bgs_reconstruct_cell_blocks_map_add_cell_form(
 }
 
 // Typed from 00841ca0
+#[allow(clippy::too_many_arguments)]
 pub fn bgs_reconstruct_cell_blocks_map_add_cell_form_ov2(
     e: &mut Engine,
     this: Ptr,
@@ -2232,6 +2239,7 @@ pub fn bgs_reconstruct_world_spaces_map_add_cell_form(
 }
 
 // Typed from 008420a0
+#[allow(clippy::too_many_arguments)]
 pub fn bgs_reconstruct_world_spaces_map_add_cell_form_ov2(
     e: &mut Engine,
     this: Ptr,
@@ -2434,6 +2442,7 @@ pub fn bgs_reconstruct_forms_in_file_map_add_cell_form(
 }
 
 // Typed from 00842730
+#[allow(clippy::too_many_arguments)]
 pub fn bgs_reconstruct_forms_in_file_map_add_cell_form_ov2(
     e: &mut Engine,
     this: Ptr,
