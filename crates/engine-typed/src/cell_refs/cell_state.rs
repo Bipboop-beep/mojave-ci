@@ -725,7 +725,7 @@ pub(crate) fn initialize_references(e: &mut Engine, this: Ptr<TESObjectCELL>) {
                     crate::extra_data::objects::angles_of(e, crate::word_as(reference))
                 );
                 let factor: f64 = e.global(MINUS_ONE);
-                let north = (e.mem.f32(rotation + 8) as f64 * factor) as f32;
+                let north = crate::native::to_float(f64::from(e.mem.f32(rotation + 8)) * factor);
                 let list = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::forms::FAMILY,
                     0x0046_10d0,
@@ -948,7 +948,7 @@ pub(crate) fn load_cell_flags(
             );
             word = e.mem.u32(slot.addr());
         });
-        e.set(this, TESObjectCELL::cCellFlags, word as u8);
+        e.set(this, TESObjectCELL::cCellFlags, crate::word_as(word));
     } else {
         e.call(
             FILE_GET_CHUNK_DATA_SIZED,
@@ -1805,8 +1805,8 @@ pub fn tes_object_cell_init_statics(e: &mut Engine) {
     ];
     e.set_global(STATIC_FLAG, 0u32);
     let built = e.with_stack(12, |e, block| {
-        for (i, word) in words.iter().enumerate() {
-            e.mem.set_u32(block.addr() + 4 * i as u32, *word);
+        for (i, word) in (0u32..).zip(words.iter()) {
+            e.mem.set_u32(block.addr() + 4 * i, *word);
         }
         engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::cell_refs::FAMILY,
@@ -3037,13 +3037,13 @@ pub fn cell_sub_block_key(e: &mut Engine, this: Ptr<TESObjectCELL>) -> u32 {
 
 // Typed from 00544280
 pub fn tes_object_cell_calc_ext_group_block_key(e: &mut Engine, x: i32, y: i32) -> u32 {
-    let (block_x, block_y) = ((x >> 5) as u16, (y >> 5) as u16);
+    let (block_x, block_y): (u16, u16) = (crate::word_as(x >> 5), crate::word_as(y >> 5));
     engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0058_7410, crate::cell_refs::methods::tesworldspace_get_shift(e, crate::word_as(block_x as u32), crate::word_as(block_y as u32)); words block_x as u32, block_y as u32)
 }
 
 // Typed from 005442c0
 pub fn tes_object_cell_calc_ext_group_sub_block_key(e: &mut Engine, x: i32, y: i32) -> u32 {
-    let (block_x, block_y) = ((x >> 3) as u16, (y >> 3) as u16);
+    let (block_x, block_y): (u16, u16) = (crate::word_as(x >> 3), crate::word_as(y >> 3));
     engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0058_7410, crate::cell_refs::methods::tesworldspace_get_shift(e, crate::word_as(block_x as u32), crate::word_as(block_y as u32)); words block_x as u32, block_y as u32)
 }
 
@@ -4747,8 +4747,8 @@ pub fn build_interior_world(e: &mut Engine, this: Ptr<TESObjectCELL>) {
 
 // Typed from 005532a0
 pub fn create_vector(e: &mut Engine, this: Ptr, x: f32, y: f32, z: f32, w: f32) -> Ptr {
-    for (index, value) in [x, y, z, w].into_iter().enumerate() {
-        e.mem.set_f32(this.addr() + 4 * index as u32, value);
+    for (index, value) in (0u32..).zip([x, y, z, w]) {
+        e.mem.set_f32(this.addr() + 4 * index, value);
     }
     this
 }
@@ -4765,7 +4765,7 @@ pub fn allocate_aligned(e: &mut Engine, align: u8, size: u32) -> u32 {
     let block = e
         .call(MEMORY_MANAGER_ALLOCATE, &args![manager, total])
         .u32();
-    let misalignment = (align.wrapping_sub(1) as u32 & block) as u8;
+    let misalignment: u8 = crate::word_as(u32::from(align.wrapping_sub(1)) & block);
     let distance = align.wrapping_sub(misalignment);
     let aligned = (distance as u32).wrapping_add(block);
     e.mem.set_u8(aligned.wrapping_sub(1), distance);
@@ -4823,12 +4823,12 @@ pub fn ray_test_children(
 // Typed from 00553f70
 pub fn add_vectors(e: &mut Engine, this: Ptr, other: Ptr) {
     let mut sum = [0f32; 4];
-    for (index, slot) in sum.iter_mut().enumerate() {
-        let offset = 4 * index as u32;
+    for (index, slot) in (0u32..).zip(sum.iter_mut()) {
+        let offset = 4 * index;
         *slot = e.mem.f32(this.addr() + offset) + e.mem.f32(other.addr() + offset);
     }
-    for (index, value) in sum.into_iter().enumerate() {
-        e.mem.set_f32(this.addr() + 4 * index as u32, value);
+    for (index, value) in (0u32..).zip(sum) {
+        e.mem.set_f32(this.addr() + 4 * index, value);
     }
 }
 
@@ -5194,7 +5194,7 @@ pub fn write_saved_cell(e: &mut Engine, this: Ptr<TESObjectCELL>, flags: u32) {
                 );
             }
             e.mem
-                .set_u16(block_start, position.wrapping_sub(block_start) as u16);
+                .set_u16(block_start, crate::word_as(position.wrapping_sub(block_start)));
         }
     });
 }
@@ -6154,8 +6154,8 @@ pub fn prepare_cell_detach(e: &mut Engine, this: Ptr<TESObjectCELL>) {
 
 // Typed from 00557d50
 pub fn initialize_render_limits(e: &mut Engine, this: Ptr) -> Ptr {
-    for (index, value) in RENDER_LIMITS.iter().enumerate() {
-        e.mem.set_u32(this.addr() + 4 * index as u32, *value);
+    for (index, value) in (0u32..).zip(RENDER_LIMITS.iter()) {
+        e.mem.set_u32(this.addr() + 4 * index, *value);
     }
     this
 }
@@ -6238,9 +6238,9 @@ pub fn tes_object_cell_render_test_cell(e: &mut Engine, cell: Ptr, config: Ptr, 
                         while triangle < count {
                             let mesh =
                                 typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
-                            typed_call!(crate::pathing::FAMILY,0x0055_8220,crate::pathing::navmesh::center(e,Ptr::new(mesh),centre.cast(),triangle as u16); inline);
+                            typed_call!(crate::pathing::FAMILY,0x0055_8220,crate::pathing::navmesh::center(e,Ptr::new(mesh),centre.cast(),crate::word_as(triangle)); inline);
                             let lift: f64 = e.global(TRIANGLE_LIFT);
-                            let height = (f64::from(e.mem.f32(centre.addr() + 8)) + lift) as f32;
+                            let height = crate::native::to_float(f64::from(e.mem.f32(centre.addr() + 8)) + lift);
                             e.mem.set_f32(centre.addr() + 8, height);
                             if !typed_call!(crate::cell_refs::FAMILY, 0x0055_8330, crate::cell_refs::cell_state::render_test_views(e, cell, centre.cast(), config)) {
                                 passed = false;
@@ -6302,14 +6302,14 @@ pub fn render_test_views(e: &mut Engine, cell: Ptr, position: Ptr, config: Ptr) 
         for _ in 0..3 {
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, x_rotation));
             let factor: f64 = e.global(DEGREES_TO_RADIANS);
-            let angle = (f64::from(x_degrees) * factor) as f32;
+            let angle = crate::native::to_float(f64::from(x_degrees) * factor);
             e.call(MAKE_X_ROTATION, &args![x_rotation, angle]);
             x_degrees -= 0x2d;
             let mut z_degrees = 0i32;
             for _ in 0..8 {
                 typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, z_rotation));
                 let factor: f64 = e.global(DEGREES_TO_RADIANS);
-                let angle = (f64::from(z_degrees) * factor) as f32;
+                let angle = crate::native::to_float(f64::from(z_degrees) * factor);
                 e.call(ROTATION_MATRIX_BUILD, &args![z_rotation, angle]);
                 z_degrees += 0x2d;
                 engine_core::typed_call!(
