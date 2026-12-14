@@ -273,6 +273,9 @@ fn answer_of<const AT: u32>(e: &mut Engine, a: &[u32]) -> Ret {
 /// it was handed shows in memory as well as in the call log.
 const COUNTS: u32 = CONTROL + 0x100;
 const QUEUED: u32 = 0;
+/// The cell's attach (`AttachReference3D`, `00548880`): native, so counted from the call log.
+const ATTACHED: u32 = 1;
+const ATTACH_3D: u32 = 0x0054_8880;
 const ACTION_FLAGS: u32 = 2;
 const ACTOR_STEPS: u32 = 3;
 const KIND_STEPS: u32 = 4;
@@ -306,10 +309,20 @@ fn queue_reference(e: &mut Engine, a: &[u32]) -> Ret {
 
 fn stand_ins(e: &mut Engine) {
     crate::locks::install(e);
+    // The addon node name the attach reads (00448a83).
+    load_3d::addon_node_name(e);
     e.map(CONTROL, 0x1000);
     for page in [0x011c_3000, 0x011c_a000, 0x011d_d000, 0x011d_e000] {
         e.map(page, 0x1000);
     }
+    // `bUseWater` (011c7adc, its value at +4) off: a water reference's attach adds no placeable
+    // water.
+    e.map(0x011c_7000, 0x1000);
+    // The exterior Havok world (00451013 reads 011ca0d8): its object (+0x24, read at 0059bb3a)
+    // none, so a water reference's attach leaves it alone.
+    const EXTERIOR_WORLD: u32 = 0x011c_a0d8;
+    let world = e.mem.alloc(0x28);
+    e.mem.set_u32(EXTERIOR_WORLD, world);
     e.register(0x0056_99b0, |e, a| {
         let room = e.mem.alloc(0xec);
         let vt = vtable(e, false);
@@ -385,6 +398,46 @@ fn stand_ins(e: &mut Engine) {
     for slot in [0xc, 0x10, 0xb8, 0x154] {
         e.register(VT_FN + slot, nothing);
     }
+}
+
+/// The other families' functions the cell's `AttachReference3D` (`00548880`) reaches as typed
+/// calls: the pass's and the load's attaches run them by address.
+const ATTACH_CALLS: &[u32] = &[
+    0x0041_fbe0,
+    0x0042_0810,
+    0x0042_0ed0,
+    0x0042_5fd0,
+    0x0043_b230,
+    0x0043_b300,
+    0x0040_8d60,
+    0x0045_43c0,
+    0x0045_6610,
+    0x0045_6fc0,
+    0x0045_ce40,
+    0x0054_8210,
+    0x005d_43c0,
+    0x0066_29f0,
+    0x0070_ec90,
+    0x0089_1170,
+    0x009d_9f20,
+    0x00a5_bdd0,
+];
+
+/// The queued-attach map (`011ca0f4`, which `AddReference` empties of the reference's 3D at
+/// 005485f8/005485fd through `00405430`), with nothing queued: its hash (slot 4) answers bucket 0
+/// of a one-bucket table (+8) that holds no item.
+fn empty_queued_attach_map(e: &mut Engine) {
+    const QUEUED_ATTACH_MAP: u32 = 0x011c_a0f4;
+    const MAP_HASH: u32 = 0x00ff_6f04;
+    const HASH_SLOT: u32 = 4;
+    const TABLE: u32 = 8;
+    e.map(QUEUED_ATTACH_MAP, TABLE + 4);
+    let vt = e.mem.alloc(HASH_SLOT + 4);
+    e.mem.set_u32(vt + HASH_SLOT, MAP_HASH);
+    e.register(MAP_HASH, |_, _| ret(0));
+    let table = e.mem.alloc(4);
+    e.mem.set_u32(QUEUED_ATTACH_MAP, vt);
+    e.mem.set_u32(QUEUED_ATTACH_MAP + TABLE, table);
 }
 
 /// A small fixed sequence from the seed (a linear congruential generator).
@@ -498,6 +551,8 @@ fn world(e: &mut Engine, seed: u32) -> u32 {
         .set_u32(loader + 0x244, [0, 0, 1, 2, 3, 4, 6][d.next(7) as usize]);
     e.set_global(GAME_LOADER_POINTER, loader);
     e.set_global(TES_POINTER, 0x7000u32);
+    // `TES` itself: the water references' count (+0xb8) the attach raises (`0045ce40`).
+    e.map(0x7000, 0xbc);
     e.set_global(SAVE_GAME_POINTER, 0x7100u32);
     // The model loader with two stand-in maps, so its queue (`00444850`) runs as itself.
     queue_doubles(e);
@@ -583,8 +638,10 @@ fn walked_world(e: &mut Engine, seed: u32, detach: u32) -> u32 {
         counted::<SLOT_22C>(e, a);
         ret(1)
     });
-    let base_vt = e.mem.alloc(0x100);
+    let base_vt = e.mem.alloc(0x200);
     e.mem.set_u32(base_vt + 0xf8, VT_FN + 0xf8);
+    // The attach's test of the base form (00444ef4).
+    e.mem.set_u32(base_vt + 0x154, VT_FN + 0x154);
     let mut items = vec![];
     let mut node = cell + 0xac;
     while node != 0 {
@@ -631,6 +688,7 @@ fn references_after_load() {
         cell_refs::references_after_load(u32, u8)
     ))
     .goes_by_address(BATCH_NATIVES)
+    .goes_by_address(ATTACH_CALLS)
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0047_c850, 0x0043_fcd0])
@@ -662,6 +720,7 @@ fn references_after_load_with_the_list_in_sight() {
         cell_refs::references_after_load(u32, u8)
     ))
     .goes_by_address(BATCH_NATIVES)
+    .goes_by_address(ATTACH_CALLS)
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0047_c850, 0x0043_fcd0])
@@ -763,13 +822,18 @@ fn the_seeds_reach_every_branch() {
         let cell = world(&mut e, seed);
         // The pass's queue calls counted by a double here (the queue has its own test below).
         e.register(0x0044_4850, queue_reference);
+        e.call_log = Some(Vec::new());
         e.call(0x0054_bcf0, &args![cell, 0u32]);
         if e.mem.u32(TES_ACCEPTS) != 0 {
             accepted += 1;
             continue;
         }
         for (k, n) in reached.iter_mut().enumerate() {
-            *n += e.mem.u32(COUNTS + 4 * k as u32);
+            *n += if k as u32 == ATTACHED {
+                calls_to(&e, ATTACH_3D)
+            } else {
+                e.mem.u32(COUNTS + 4 * k as u32)
+            };
         }
         // The last item of the list, ordinary, queued in both walks: the exe counts the pass before
         // it judges the item.
@@ -2145,8 +2209,14 @@ fn scene_world(e: &mut Engine, seed: u32, flag: u32) -> Vec<u32> {
     e.mem.set_u32(r + ANSWER_LOAD_3D, own_3d);
     e.mem
         .set_u32(r + ANSWER_JIP, if d.next(2) == 0 { 0 } else { JIP_NODE });
-    // The cell.
+    // The cell, in a world space whose name is empty (its text at +0xd8 none, so the exe's empty
+    // string), where the large cell's canopy shadow (00547ad0) stops.
     let cell = e.mem.alloc(0x100);
+    const CELL_WORLD: u32 = 0xc0;
+    const EMPTY_TEXT: u32 = 0x0101_1584;
+    e.map(EMPTY_TEXT, 1);
+    let world = e.mem.alloc(0x100);
+    e.mem.set_u32(cell + CELL_WORLD, world);
     e.mem
         .set_u8(cell + 0x26, [0, 2, 4, 5, 6, 6, 5, 7][d.next(8) as usize]);
     e.mem
@@ -2214,7 +2284,9 @@ fn scene_world(e: &mut Engine, seed: u32, flag: u32) -> Vec<u32> {
         let script = e.mem.alloc(0x10);
         e.mem.set_u32(scriptable + 4, script);
     }
-    let tes = e.mem.alloc(0x40);
+    // `TES`, also the global: the attach of a water reference raises its count (+0xb8, `0045ce40`).
+    let tes = e.mem.alloc(0xc0);
+    e.set_global(TES_POINTER, tes);
     let r = if seed % 32 == 31 { 0 } else { r };
     vec![tes, r, cell, source, flag]
 }
@@ -2267,6 +2339,7 @@ fn tes_load_reference() {
         cell_refs::scene::load_reference(u32, u32, u32, u32, u8)
     ))
     .goes_by_address(BATCH_NATIVES)
+    .goes_by_address(ATTACH_CALLS)
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0047_c850, 0x0043_fcd0, 0x0045_0ff0])
@@ -13694,6 +13767,26 @@ fn xs_remove_head(e: &mut Engine, a: &[u32]) -> Ret {
     Ret::default()
 }
 
+/// The other families' functions the cell's `AddReference` (`00548230`) and `RemoveReference`
+/// (`0054ca90`) reach as typed calls when the loader moves a reference between cells.
+const XS_CELL_MOVE_CALLS: &[u32] = &[
+    0x0040_5430,
+    0x0057_28c0,
+    0x0088_5a30,
+    0x0094_df60,
+    0x005f_65d0,
+    0x0056_4e60,
+    0x005d_43c0,
+    0x008d_6f30,
+    0x0046_10d0,
+    0x0042_5fd0,
+    0x0054_1ac0,
+    0x0096_04f0,
+    0x0054_1ae0,
+    0x0045_0ff0,
+    0x0040_77c0,
+];
+
 /// The forms, save and magic families' functions the save and load functions call as typed calls, which
 /// stand in here (so by address).
 const XS_TYPED_STAND_INS: &[u32] = &[
@@ -13774,6 +13867,13 @@ fn xs_stand_ins(e: &mut Engine) {
         0x0054_5360, 0x0054_54f0, 0x0054_5590, 0x0054_5670,
     );
     with!(xs_coin: 0x0042_5fd0);
+    // `EnterCriticalSection` and `LeaveCriticalSection`, which the world space's persistent data
+    // takes (004538eb).
+    for import in [0x00fd_f05c, 0x00fd_f100] {
+        e.register(import, nothing);
+    }
+    // The occlusion marker form, which the removal compares the base form with.
+    e.map(0x011c_a234, 4);
     with!(xs_pick: 0x0085_a240, 0x0047_7bc0, 0x0097_24e0, 0x0066_e330, 0x004b_f220);
     with!(xs_object: 0x008c_6ca0, 0x0067_0b90, 0x0047_d130);
     with!(xs_built: 0x0043_a160, 0x0060_1170, 0x005f_7230);
@@ -14040,6 +14140,12 @@ fn xs_world(e: &mut Engine, seed: u32, buffered: bool) -> [u32; 3] {
                 if e.mem.u32(x + 4) == 0x45 {
                     e.mem.set_u32(x + 0xc, array_vt);
                     e.mem.set_u32(x + 0x18, count);
+                    // Its time stamps against the clock (37.25, 00435dd3) and the remove-after
+                    // setting (0 here, the shared stand-in's word for `00403e20`): a hit stamped
+                    // now the removal (`00435e40`) keeps and the save stamps (`009a5f90`), one
+                    // 17.25 s old it takes out (`009a4320`).
+                    e.mem.set_f32(elements, 37.25);
+                    e.mem.set_f32(elements + 4, 20.0);
                 }
             }
             0x5f => {
@@ -14088,6 +14194,15 @@ fn xs_world(e: &mut Engine, seed: u32, buffered: bool) -> [u32; 3] {
         x = e.mem.u32(x + 8);
     }
     let first = e.mem.u32(buffer + 0x44);
+    // Every block's reference lock (+0x80, owner and count) free, as a cell's: the loader moves the
+    // reference out of its parent cell and into the persistent one (`00548230` and `0054ca90`
+    // enter it through `00541ac0`).
+    const CELL_LOCK: u32 = 0x80;
+    for &block in &pool {
+        e.mem.set_u32(block + CELL_LOCK, 0);
+        e.mem.set_u32(block + CELL_LOCK + 4, 0);
+    }
+    empty_queued_attach_map(e);
     const CHILD_CELL: u32 = 0x18;
     const GET_NO_CELL: u32 = 0x00ff_abf0;
     let child_vtable = e.mem.alloc(4);
@@ -14174,6 +14289,8 @@ fn xs_load_game() {
     .xs_case()
     .goes_by_address(&[0x0042_5ff0, 0x0083_f680, 0x0040_37f0])
     .goes_by_address(&[0x0047_1c20, 0x0085_79e0, 0x0085_a240])
+    // What the cell's `AddReference` and `RemoveReference` reach in the other families.
+    .goes_by_address(XS_CELL_MOVE_CALLS)
     .max_cases(XS_SEEDS.len() * 3)
     .inputs(&[Input::Of(XS_SEEDS), Input::Of(&[0, 0x1002_1010, u32::MAX])])
     .setup(|e, case| {
@@ -14670,6 +14787,8 @@ fn xs_load_game_persistent_cell() {
     .xs_case()
     .goes_by_address(&[0x0042_5ff0, 0x0083_f680, 0x0040_37f0])
     .goes_by_address(&[0x0047_1c20, 0x0085_79e0, 0x0085_a240])
+    // What the cell's `AddReference` and `RemoveReference` reach in the other families.
+    .goes_by_address(XS_CELL_MOVE_CALLS)
     .max_cases(XS_SEEDS.len())
     .inputs(&[Input::Of(XS_SEEDS)])
     .setup(|e, case| {

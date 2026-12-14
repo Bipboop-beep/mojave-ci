@@ -4,8 +4,8 @@ use super::components::{
     component_construct_base as construct_base, component_extra_list as extra_list_of,
     component_parent_cell as parent_cell_of,
 };
-use super::{node_next, node_next as cell_node_next};
 use super::refr_animation::process_of;
+use super::{node_next, node_next as cell_node_next};
 use engine_core::prelude::*;
 use engine_core::types::BSSimpleArray;
 use engine_core::x87::{x87_load32, x87_load64, x87_m32, x87_mul, x87_quiet_bits, x87_store32};

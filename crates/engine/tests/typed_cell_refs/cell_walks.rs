@@ -438,6 +438,11 @@ fn stand_ins(e: &mut Engine) {
         if a[0] == LIST_NODE_BYTES {
             return ret(e.mem.alloc(LIST_NODE_BYTES));
         }
+        // Only the new reference's block fails; the add's extra data (`AddReference`) has its own.
+        const REFERENCE_BYTES: u32 = 0x68;
+        if a[0] != REFERENCE_BYTES {
+            return ret(junk(e, a[0]));
+        }
         let n = e.mem.u32(BLOCKS);
         e.mem.set_u32(BLOCKS, n + 1);
         ret(if n % 3 == 2 {
@@ -448,6 +453,11 @@ fn stand_ins(e: &mut Engine) {
             reference
         })
     });
+    // `EnterCriticalSection` and `LeaveCriticalSection`: the world space's persistent data
+    // (004538eb).
+    for import in [0x00fd_f05c, 0x00fd_f100] {
+        e.register(import, |_, _| Ret::default());
+    }
     e.register(0x0041_9700, count::<OWNED>);
     e.register(VT_FN + 0x48, count::<MARKED_CHANGED>);
     e.register(0x0046_f070, at::<B_TEST>);
@@ -1491,6 +1501,20 @@ fn new_marker_reference() {
         0x0048_3370,
         0x0048_46a0,
     ])
+    // What the cell's `AddReference` (`00548230`) reaches in the other families.
+    .goes_by_address(&[
+        0x0056_4e60,
+        0x0096_04f0,
+        0x0045_0ff0,
+        0x0040_5430,
+        0x0094_df60,
+        0x0057_28c0,
+        0x0088_5a30,
+        0x0041_d390,
+        0x0040_fbf0,
+        0x004f_1540,
+        0x0040_fba0,
+    ])
     .inputs(&[Input::Of(SEEDS), Input::Of(SOURCES), Input::Flag])
     .expect_stops(|case| case.word(0) % 3 == 2)
     .setup(|e, case| {
@@ -1512,6 +1536,9 @@ fn new_marker_reference() {
         }
         // `SetParentCell`: the cell the add hands it (00548355) is the one it then tests for an
         // interior (0054867c).
+        // `TESWorldSpace::AddToPersistentRefData` (not native): a persistent cell's add records the
+        // reference there.
+        e.register(0x0058_7d10, super::nothing);
         const SET_PARENT_CELL: u32 = 0x228;
         e.register(VT_FN + SET_PARENT_CELL, |e, a| {
             e.mem.set_u32(a[0] + R_CELL, a[1]);
@@ -1523,15 +1550,7 @@ fn new_marker_reference() {
             e.mem.set_u32(cell, vt);
             e.mem.set_u32(cell + 0xc4, loaded);
         }
-        // 005485fd removes the reference's 3D from this map (`00405430`): its hash (slot 4, the
-        // word at +4) picks an empty bucket of the table at +8.
-        const QUEUED_ATTACH_MAP: u32 = 0x011c_a0f4;
-        const MAP_TABLE: u32 = 8;
-        let vt = ref_vtable(e);
-        let table = e.mem.alloc(4);
-        e.mem.set_u32(QUEUED_ATTACH_MAP, vt);
-        e.mem.set_u32(QUEUED_ATTACH_MAP + 4, 0);
-        e.mem.set_u32(QUEUED_ATTACH_MAP + MAP_TABLE, table);
+        super::empty_queued_attach_map(e);
         const MARK_CHANGED: u32 = 0x48;
         e.mem.set_u32(REFERENCE_VTABLE + CHECK, FALSE);
         e.mem

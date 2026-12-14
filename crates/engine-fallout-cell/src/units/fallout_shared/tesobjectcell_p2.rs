@@ -1845,7 +1845,7 @@ pub fn tes_object_cell_attach_reference_3d(
             if form_type(e, base) == FORM_TYPE_1E {
                 node = e.call(0x0054_95d0, &engine_core::args![this]).u32();
                 let base = base_form(e, reference);
-                if !fn_00549630(e, base) {
+                if !e.call(0x0054_9630, &args![base]).bool() {
                     e.call(CELL_ADD_MULTI_BOUND_REF, &args![this, reference]);
                 }
                 break 'select;
@@ -1883,7 +1883,7 @@ pub fn tes_object_cell_attach_reference_3d(
             let base = base_form(e, reference);
             if !base.is_null() && form_type(e, base) == FORM_TYPE_1E {
                 let base = base_form(e, reference);
-                if !fn_00549630(e, base) {
+                if !e.call(0x0054_9630, &args![base]).bool() {
                     e.call(CELL_ADD_MULTI_BOUND_REF, &args![this, reference]);
                     handled = true;
                 }
