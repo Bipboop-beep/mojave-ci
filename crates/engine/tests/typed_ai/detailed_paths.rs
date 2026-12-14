@@ -2262,11 +2262,11 @@ fn prepare_init_sets_goal_radius_tether_and_ignored_rotation(
     stage: u32,
 ) -> Vec<u32> {
     let w = world(e);
-    e.mem.set_u32(w.path + 8, 3);
+    e.mem.set_u32(w.path + 8, if stage == 2 { 2 } else { 3 });
     e.mem.set_f32(w.request + 0x74, 3.0);
     e.mem.set_f32(w.request + 0x68, 40.0);
     e.register_double(CHECK_GOAL_REACHED, |_, _| ret_u32(1));
-    if stage == 0 {
+    if stage != 1 {
         return args![w.this, 0.0f32, 0.0f32].to_vec();
     }
 
@@ -3232,12 +3232,13 @@ fn path_init() {
     ))
     .goes_by_address(PATH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0, 1, 2])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
         0 => prepare_init_finishes_paths_shorter_than_two_nodes(e),
         1 => prepare_init_sets_goal_radius_tether_and_ignored_rotation(e, 0),
         2 => prepare_init_sets_goal_radius_tether_and_ignored_rotation(e, 1),
+        3 => prepare_init_sets_goal_radius_tether_and_ignored_rotation(e, 2),
         _ => unreachable!(),
     })
     .run()
