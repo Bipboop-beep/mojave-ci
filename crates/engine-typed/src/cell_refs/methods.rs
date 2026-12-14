@@ -3863,7 +3863,15 @@ pub fn tesworldspace_invoke_get_persistent_cell_3(e: &mut Engine, this: Ptr, lis
         crate::ai::movement::word_at_34(e, crate::word_as(this))
     );
     if cell != 0 {
-        e.call(0x0054_b830, &args![cell, list]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_b830,
+            crate::cell_refs::reference_queries::tesobjectcell_update_reference_get_map_marker_data(
+                e,
+                crate::word_as(cell),
+                crate::word_as(list)
+            )
+        );
     }
 }
 
@@ -3878,7 +3886,15 @@ pub fn tesworldspace_invoke_get_persistent_cell_4(e: &mut Engine, this: Ptr, lis
         crate::ai::movement::word_at_34(e, crate::word_as(this))
     );
     if cell != 0 {
-        e.call(0x0054_b8c0, &args![cell, list]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_b8c0,
+            crate::cell_refs::reference_queries::tesobjectcell_update_reference_get_marker_data_228(
+                e,
+                crate::word_as(cell),
+                crate::word_as(list)
+            )
+        );
     }
 }
 

@@ -71,7 +71,6 @@ const REFERENCE_DISABLE: u32 = 0x0057_4400;
 const MANAGER: u32 = 0x011d_e45c;
 const SAVE_LOAD_GAME: u32 = 0x011d_df38;
 
-const SET_ANIMATION: u32 = 0x0057_2e50;
 const KF_GROUP_TABLE: u32 = 0x0118_a838;
 const ANIMATION_SIZE: u32 = 0x13c;
 const INIT_ANIMATION: u32 = 0x0048_ffd0;
@@ -279,7 +278,15 @@ pub fn reset_loaded_animations(e: &mut Engine, this: Ptr) {
         );
         return;
     }
-    e.call(SET_ANIMATION, &args![this, 0u32]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_2e50,
+        crate::cell_refs::reference_queries::tes_object_refr_set_animation(
+            e,
+            crate::word_as(this),
+            crate::word_as(0u32)
+        )
+    );
     if process_of(e, actor) != 0 {
         for entry in 0..3u32 {
             let process = process_of(e, actor);
@@ -329,7 +336,15 @@ pub fn reset_loaded_animations(e: &mut Engine, this: Ptr) {
     } else {
         0
     };
-    let new_animation = e.call(SET_ANIMATION, &args![this, animation]).u32();
+    let new_animation = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_2e50,
+        crate::cell_refs::reference_queries::tes_object_refr_set_animation(
+            e,
+            crate::word_as(this),
+            crate::word_as(animation)
+        )
+    );
     let kf_list = typed_call!(
         crate::cell_refs::FAMILY,
         0x0056_6970,

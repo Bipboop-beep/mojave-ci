@@ -195,7 +195,7 @@ fn component_memset(e: &mut Engine, destination: u32, value: u32, size: u32) {
     );
 }
 
-fn component_buffered(this: Ptr, slot: u32) -> Ptr {
+pub(super) fn component_buffered(this: Ptr, slot: u32) -> Ptr {
     const BUFFERED_OFFSET: u32 = 0x16c;
     const STRIDE: u32 = 0x10;
     Ptr::<()>::new(
@@ -458,7 +458,7 @@ pub(super) fn component_cast_from(e: &mut Engine, object: Ptr, source: u32, targ
     .ptr::<()>()
 }
 
-fn component_extra_list_2(e: &mut Engine, cell: Ptr) -> Ptr {
+pub(super) fn component_extra_list_2(e: &mut Engine, cell: Ptr) -> Ptr {
     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0046_10d0,
@@ -467,7 +467,7 @@ fn component_extra_list_2(e: &mut Engine, cell: Ptr) -> Ptr {
     .ptr::<()>()
 }
 
-fn component_cast_between_types(e: &mut Engine, object: Ptr, from: u32, to: u32) -> Ptr {
+pub(super) fn component_cast_between_types(e: &mut Engine, object: Ptr, from: u32, to: u32) -> Ptr {
     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00ec_43fb,
@@ -679,7 +679,7 @@ fn component_offset_data_of_file(e: &mut Engine, this: Ptr, file: Ptr) -> Ptr {
     e.call(0x0058_8a90, &args![this, file]).ptr::<()>()
 }
 
-fn component_form_get_file(e: &mut Engine, form: u32, index: u32) -> Ptr {
+pub(super) fn component_form_get_file(e: &mut Engine, form: u32, index: u32) -> Ptr {
     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0048_4e60,
@@ -3776,7 +3776,15 @@ pub fn tesobjectrefr_invoke_minus_one_float(e: &mut Engine, this: Ptr) {
     const MINUS_ONE_FLOAT: u32 = 0x0101_2054;
     let manager = component_manager_of_reference(e, this.addr());
     let marker = e.mem.f32(MINUS_ONE_FLOAT);
-    e.call(0x0055_fe70, &args![Ptr::<()>::new(manager), marker]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_fe70,
+        crate::cell_refs::reference_queries::tesobjectrefr_update_save_position(
+            e,
+            crate::word_as(Ptr::<()>::new(manager)),
+            crate::word_as(marker)
+        )
+    );
 }
 
 // Typed from 00563650

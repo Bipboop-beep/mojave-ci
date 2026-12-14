@@ -225,7 +225,6 @@ const LAND_MIN_MAX_HEIGHT: u32 = 0x0053_f440;
 /// `TESObjectCELL::AdjustCoordForNorthRotation` (`thiscall(cell, in, out, 0)`), the cell's first
 /// reference of a base form (`thiscall(cell, form, 1)`) and the base form whose reference turns the
 /// picture (`011ca254`).
-const ADJUST_FOR_NORTH: u32 = 0x0055_5b10;
 const NORTH_FORM: u32 = 0x011c_a254;
 /// The z angle among a reference's angles.
 const ANGLE_Z: u32 = 8;
@@ -1090,7 +1089,17 @@ pub fn take_interior_local_map_picture(
         let highest = x87_load32(e.mem.u32(heights + 4));
         let z = x87_add(highest, e.global::<f64>(INTERIOR_HEIGHT));
         e.mem.set_u32(position + 8, x87_store32(z));
-        e.call(ADJUST_FOR_NORTH, &args![this, position, position, 0u32]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_5b10,
+            crate::cell_refs::reference_queries::tes_object_cell_adjust_coord_for_north_rotation(
+                e,
+                crate::word_as(this),
+                crate::word_as(position),
+                crate::word_as(position),
+                crate::word_as(0u32)
+            )
+        );
         frustum_planes(e, frustum);
         frustum_far(e, frustum, position + 8, heights, INTERIOR_DEPTH);
 

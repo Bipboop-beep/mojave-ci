@@ -2621,7 +2621,16 @@ pub fn bgsautowater_test_argument_4(e: &mut Engine, array: Ptr, comparison_value
 pub fn bgsautowater_construct_2(e: &mut Engine, this: Ptr) -> Ptr {
     const RECORD: u32 = 0x0101_e128;
     e.mem.set_u32(this.addr(), RECORD);
-    e.call(0x0049_fbf0, &args![this, 0u32, 0u32]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0049_fbf0,
+        crate::cell_refs::reference_queries::bgsautowater_update_array_set_size_2(
+            e,
+            crate::word_as(this),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
+    );
     this
 }
 
@@ -3099,11 +3108,15 @@ pub fn bgsprimitive_query_offset(e: &mut Engine, this: Ptr, bound: Ptr) -> Ptr {
 // Typed from 004a5230
 pub fn bgsprimitive_query_step(e: &mut Engine, this: Ptr, bound: Ptr) -> Ptr {
     const STEP: u32 = 0x10;
-    e.call(
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
         0x004a_5250,
-        &args![Ptr::<()>::new(this.addr().wrapping_add(STEP)), bound],
+        crate::cell_refs::reference_queries::bgsprimitive_initialize_offset(
+            e,
+            crate::word_as(Ptr::<()>::new(this.addr().wrapping_add(STEP))),
+            crate::word_as(bound)
+        )
     )
-    .ptr::<()>()
 }
 
 // Typed from 004a5280
@@ -3302,7 +3315,11 @@ pub fn bgsprimitive_invoke(e: &mut Engine, this: Ptr) {
 
 // Typed from 004aae50
 pub fn bipedanim_invoke(e: &mut Engine, this: Ptr) {
-    e.call(0x004a_ae70, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_ae70,
+        crate::cell_refs::reference_queries::biped_anim_remove_all_parts(e, crate::word_as(this))
+    );
 }
 
 // Typed from 004aaff0
@@ -3500,7 +3517,15 @@ pub fn ragdolldata_invoke_argument(e: &mut Engine, this: Ptr, flag: u8) {
 
 // Typed from 004dcd30
 pub fn renderer_query_in_order(e: &mut Engine, this: Ptr, selector: u32) -> u8 {
-    let info = e.call(0x004d_c160, &args![this, selector]).ptr::<()>();
+    let info = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004d_c160,
+        crate::cell_refs::reference_queries::renderer_query_adapter_hal_info_offset(
+            e,
+            crate::word_as(this),
+            crate::word_as(selector)
+        )
+    );
     if info.is_null() {
         return 0;
     }
@@ -4070,7 +4095,16 @@ pub fn tesobjectcell_invoke_detach_time_source(e: &mut Engine, this: Ptr) {
         0x0086_7e30,
         crate::dispatch::misc_018::fn_00867e30(e, crate::word_as(DETACH_TIME_SOURCE_OBJECT))
     );
-    e.call(0x0054_6b10, &args![this, time, false]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_6b10,
+        crate::cell_refs::reference_queries::tes_object_cell_set_detach_time(
+            e,
+            crate::word_as(this),
+            crate::word_as(time),
+            crate::word_as(false)
+        )
+    );
 }
 
 // Typed from 00553300
@@ -4289,7 +4323,15 @@ pub fn tesobjectcell_get3_d(e: &mut Engine, this: Ptr, flag: u8) {
     );
     if (world != 0) && (node != 0) {
         e.vcall(world, SLOT, &args![node, flag]);
-        e.call(0x0055_4a20, &args![this, flag]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0055_4a20,
+            crate::cell_refs::reference_queries::tesobjectcell_invoke_cell_node_b(
+                e,
+                crate::word_as(this),
+                crate::word_as(flag)
+            )
+        );
         e.call(0x004b_6f90, &args![node]);
     }
 }

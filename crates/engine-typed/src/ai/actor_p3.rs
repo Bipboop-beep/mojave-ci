@@ -16153,10 +16153,7 @@ const SETTING_11D32C4: u32 = 0x011d_32c4;
 const FACE_ANIMATION_SLOT_124: u32 = 0x124;
 /// String passed to face animation slot `0x124` (`0x01084d70`).
 const FACE_ANIMATION_STRING_1084D70: u32 = 0x0108_4d70;
-/// `4d5930`: thiscall on the lip sync animation, takes the face animation
-/// data and a `float`.
-const LIP_SYNC_START: u32 = 0x004d_5930;
-/// `0.2` (`float`) passed to [`LIP_SYNC_START`].
+/// `0.2` (`float`) passed to the lip sync animation's start (`004d5930`).
 const LIP_SYNC_START_FLOAT: u32 = 0x0101_df44;
 /// `30.0` (`double`), the lip sync frame rate.
 const LIP_SYNC_FRAME_RATE: u32 = 0x0101_db88;
@@ -16539,7 +16536,16 @@ fn say_line(
         let first = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, lip_sync));
         lip_length = to_float(x87_div(first as f64, e.global::<f64>(LIP_SYNC_FRAME_RATE)));
         let start: f32 = e.global(LIP_SYNC_START_FLOAT);
-        e.call(LIP_SYNC_START, &args![lip_sync, face, start]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004d_5930,
+            crate::cell_refs::reference_queries::test_combine(
+                e,
+                crate::word_as(lip_sync),
+                crate::word_as(face),
+                crate::word_as(start)
+            )
+        );
     }
     if flag_28 != 0 && typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, this)) != 0 {
         let acquire = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, this));

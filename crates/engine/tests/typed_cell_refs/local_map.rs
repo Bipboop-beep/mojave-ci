@@ -156,7 +156,8 @@ const IMAGE_SPACE_RENDER: u32 = 0x00b8_c830;
 const MATRIX_FROM_EULER: u32 = 0x00a5_9540;
 const MATRIX_FROM_ANGLE: u32 = 0x004a_0c90;
 const LAND_MIN_MAX_HEIGHT: u32 = 0x0053_f440;
-const ADJUST_FOR_NORTH: u32 = 0x0055_5b10;
+/// The cell's north rotation, which `AdjustCoordForNorthRotation` (`00555b10`) asks first.
+const NORTH_ROTATION: u32 = 0x0055_5ad0;
 const CELL_TREE_WALK: u32 = 0x0055_70d0;
 const TREES_RESTORE_CAMERA: u32 = 0x0052_4c90;
 /// The other families' functions where the pictures run: `NiCamera`'s constructor (the culling
@@ -563,13 +564,8 @@ fn stand_ins(e: &mut Engine, parents: bool) {
         e.mem.set_u32(at + 4, highest);
         ret(at)
     });
-    // The position turned: x and y swapped, z kept.
-    e.register(ADJUST_FOR_NORTH, |e, a| {
-        let (x, y) = (e.mem.u32(a[1]), e.mem.u32(a[1] + 4));
-        e.mem.set_u32(a[2], y);
-        e.mem.set_u32(a[2] + 4, x);
-        count::<ADJUSTED>(e, a)
-    });
+    // `AdjustCoordForNorthRotation` (`00555b10`) runs: a rotation of 0, so the position is copied.
+    e.register(NORTH_ROTATION, count::<ADJUSTED>);
     e.register(CELL_TREE_WALK, count::<TREE_WALK>);
     e.register(TREES_RESTORE_CAMERA, answer::<RESTORE_ANSWER>);
     if parents {

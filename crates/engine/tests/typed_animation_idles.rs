@@ -460,8 +460,20 @@ pub fn runtime_stand_ins(e: &mut Engine) {
         log_call(e, 0x0044_5200, a);
         ret(e.mem.u32(LOAD_IDLE_KF_ANSWER))
     });
-    e.register(0x0044_54d0, |e, a| {
-        log_call(e, 0x0044_54d0, a);
+    // `CancelQueuedAnimIdle` (`004454d0`) runs on a model loader of its own: its map of queued
+    // idles (+0x10) logs the idle and finds none (`Find`, slot 8, at 00445522).
+    const QUEUED_IDLE_FIND: u32 = 0x00ff_e108;
+    const QUEUED_IDLES: u32 = 0x10;
+    const FIND_SLOT: u32 = 8;
+    let idles_vtable = e.mem.alloc(FIND_SLOT + 4);
+    e.mem.set_u32(idles_vtable + FIND_SLOT, QUEUED_IDLE_FIND);
+    let idles = e.mem.alloc(4);
+    e.mem.set_u32(idles, idles_vtable);
+    let loader = e.mem.alloc(QUEUED_IDLES + 4);
+    e.mem.set_u32(loader + QUEUED_IDLES, idles);
+    e.mem.set_u32(MODEL_LOADER, loader);
+    e.register(QUEUED_IDLE_FIND, |e, a| {
+        log_call(e, 0x0044_54d0, &a[1..2]);
         ret(0)
     });
     // The palette's add and remove and the task queue's attach and detach.

@@ -86,7 +86,6 @@ const SLOT_AS_NODE: u32 = 0xc;
 
 /// `InitAnimation`'s calls by address: `SetAnimation`, the model path, the log line, `strrchr`,
 /// `Animation::Update`, `operator new` and the `Animation` constructor.
-const SET_ANIMATION: u32 = 0x0057_2e50;
 const LOG_MESSAGE: u32 = 0x005b_5e40;
 const STRRCHR: u32 = 0x00ec_6e30;
 const STRSTR: u32 = 0x00ec_7750;
@@ -127,7 +126,6 @@ const TYPE_NAME_STRIDE: u32 = 12;
 /// The character path: the biped's part removal, the 3D's reset, the animation's load of the KF
 /// list, the base form's value and animation set (+0xc4) with its KF test, its package (`00717e50`)
 /// and the special animations, the creature's 3D.
-const BIPED_REMOVE_PARTS: u32 = 0x004a_ae70;
 const ANIMATION_LOAD: u32 = 0x0048_ffd0;
 const ANIMATION_SET: u32 = 0xc4;
 const ANIMATION_SET_PACKAGE: u32 = 0x0071_7e50;
@@ -566,7 +564,15 @@ pub fn init_animation(e: &mut Engine, this: u32) {
     let mut node = node_of(e, loaded);
     let biped = e.vcall(this, SLOT_BIPED, &args![]).u32();
     let mut animation = 0u32;
-    e.call(SET_ANIMATION, &args![this, animation]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_2e50,
+        crate::cell_refs::reference_queries::tes_object_refr_set_animation(
+            e,
+            crate::word_as(this),
+            crate::word_as(animation)
+        )
+    );
     if node == 0 || typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, this)) {
         return;
     }
@@ -702,7 +708,14 @@ fn character_animation(
     creature: bool,
 ) -> Option<(u32, u32)> {
     if !creature {
-        e.call(BIPED_REMOVE_PARTS, &args![biped]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_ae70,
+            crate::cell_refs::reference_queries::biped_anim_remove_all_parts(
+                e,
+                crate::word_as(biped)
+            )
+        );
     }
     let block = typed_call!(
         crate::crt::FAMILY,
@@ -720,7 +733,15 @@ fn character_animation(
     } else {
         0
     };
-    let animation = e.call(SET_ANIMATION, &args![this, object]).u32();
+    let animation = typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_2e50,
+        crate::cell_refs::reference_queries::tes_object_refr_set_animation(
+            e,
+            crate::word_as(this),
+            crate::word_as(object)
+        )
+    );
     let loaded = get_3d(e, this);
     let node = node_of(e, loaded);
     if node == 0 {

@@ -2970,6 +2970,7 @@ fn precipitation_load_queues_an_accepted_model() {
     .family(&SKY)
     .goes_by_address(&[0x0055_9450])
     .goes_by_address(&[0x0048_cee0])
+    .goes_by_address(&[0x0044_4040])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let scenario = case.word(0);

@@ -79,7 +79,6 @@ const TASKLET_SLOT: u32 = 0xc;
 const BUILD_PATH: u32 = 0x0099_6ae0;
 const CLAMP: u32 = 0x0053_30e0;
 const DOOR_LOCK_CAN_UNLOCK: u32 = 0x0050_2450;
-const DOOR_TEST: u32 = 0x0057_b4b0;
 const INFO_TEST: u32 = 0x0068_f320;
 const PLUS_4: u32 = 0x0071_7e50;
 const DEALLOCATE: u32 = 0x0040_1030;
@@ -785,7 +784,14 @@ fn add_door_connection(
         penalty = x87_quiet_bits(e.global::<u32>(DOOR_PENALTY));
     }
     if e.mem.u32(base.wrapping_add(DOOR_LOCK_DISPOSITION)) == 2
-        && e.call(DOOR_TEST, &args![door]).bool()
+        && typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_b4b0,
+            crate::cell_refs::reference_queries::tesobjectrefr_test_argument_2(
+                e,
+                crate::word_as(door)
+            )
+        )
     {
         return;
     }

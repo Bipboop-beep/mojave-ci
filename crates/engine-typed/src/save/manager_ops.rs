@@ -921,7 +921,14 @@ pub fn fn_00850c20(e: &mut Engine, _unused_this: Ptr) {
         )
     );
     let model_loader = e.global::<u32>(MODEL_LOADER);
-    e.call(0x0044_8420, &args![model_loader]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_8420,
+        crate::cell_refs::reference_queries::modelloader_invoke_task_manager_before_cancel(
+            e,
+            crate::word_as(model_loader)
+        )
+    );
     typed_call!(
         crate::scripts::FAMILY,
         0x005b_4940,

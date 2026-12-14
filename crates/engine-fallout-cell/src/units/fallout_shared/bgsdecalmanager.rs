@@ -2305,7 +2305,7 @@ fn projected_decals(e: &mut Engine, p: u32, target: u32, second: u32) -> Option<
             let property = e.call(GET_PROPERTY, &args![geometry, 3u32]).u32();
             let geometry_data = e.call(GEOMETRY_DATA, &args![geometry]).u32();
             if property != 0 && geometry_data != 0 {
-                let masked = if fn_004a2c20(e, property) {
+                let masked = if e.inline_helper().call(0x004a_2c20, &args![property]).bool() {
                     property
                 } else {
                     0

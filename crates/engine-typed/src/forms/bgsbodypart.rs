@@ -42,7 +42,6 @@ const DEFAULT_DEBRIS_SCALE: u32 = 0x0101_e2bc;
 /// The model loader (the pointer at `011c3b3c`) and its queueing call
 /// `(loader, model, a, b, 1, 1, 0, 0)`.
 const MODEL_LOADER: u32 = 0x011c_3b3c;
-const QUEUE_MODEL: u32 = 0x0044_3d30;
 
 /// Cast to `BSDismemberSkinInstance` (cdecl `(rtti, object)`, null for a null object).
 const DYNAMIC_CAST: u32 = 0x0065_3270;
@@ -382,18 +381,20 @@ pub fn bgs_body_part_queue_files(e: &mut Engine, this: Ptr, a: u32, b: u32) {
     ) != 0
     {
         let loader: u32 = e.global(MODEL_LOADER);
-        e.call(
-            QUEUE_MODEL,
-            &args![
-                loader,
-                base + EXPLOSION_SPECIAL_DEBRIS,
-                a,
-                b,
-                1u32,
-                1u32,
-                0u32,
-                0u32
-            ],
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_3d30,
+            crate::cell_refs::reference_queries::model_loader_queue_model(
+                e,
+                crate::word_as(loader),
+                crate::word_as(base + EXPLOSION_SPECIAL_DEBRIS),
+                crate::word_as(a),
+                crate::word_as(b),
+                crate::word_as(1u32),
+                crate::word_as(1u32),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
         );
     }
     for (field, offset) in PART_DATA_POINTERS {

@@ -71,8 +71,6 @@ const ACTIVE_EFFECT_TYPE: u32 = 0x011a_0d1c;
 const BOUND_ITEM_EFFECT_TYPE: u32 = 0x011a_0ed8;
 /// The `ModelLoader` pointer (`011c3b3c`).
 const MODEL_LOADER_POINTER: u32 = 0x011c_3b3c;
-/// `ModelLoader::QueueModel` (`00444040`, thiscall: seven words).
-const MODEL_LOADER_QUEUE_MODEL: u32 = 0x0044_4040;
 /// `ModelLoader::ReleaseModel` (`00445300`, thiscall: three words).
 /// `ModelLoader::LoadFile` (`00447080`, thiscall: six words).
 const MODEL_LOADER_LOAD_FILE: u32 = 0x0044_7080;
@@ -166,9 +164,20 @@ fn release_model(e: &mut Engine, model: u32) {
 /// `ModelLoader::QueueModel(model, 0, 0, 0, 1, 1, 0)`.
 fn queue_model(e: &mut Engine, model: u32) {
     let loader = model_loader(e);
-    e.call(
-        MODEL_LOADER_QUEUE_MODEL,
-        &args![loader, model, 0u32, 0u32, 0u32, 1u32, 1u32, 0u32],
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_4040,
+        crate::cell_refs::reference_queries::model_loader_queue_model_by_name(
+            e,
+            crate::word_as(loader),
+            crate::word_as(model),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(1u32),
+            crate::word_as(1u32),
+            crate::word_as(0u32)
+        )
     );
 }
 
@@ -1726,9 +1735,20 @@ pub fn bound_item_effect_init_load_game(e: &mut Engine, this: Ptr<BoundItemEffec
                 e.set(this, BoundItemEffect::bWeaponCached, 1);
                 let model = model_of(e, weapon + 0x3c);
                 let loader = model_loader(e);
-                e.call(
-                    MODEL_LOADER_QUEUE_MODEL,
-                    &args![loader, model, 0u32, 0u32, 0u32, 1u32, 0u32, 0u32],
+                typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0044_4040,
+                    crate::cell_refs::reference_queries::model_loader_queue_model_by_name(
+                        e,
+                        crate::word_as(loader),
+                        crate::word_as(model),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32),
+                        crate::word_as(1u32),
+                        crate::word_as(0u32),
+                        crate::word_as(0u32)
+                    )
                 );
             }
         }

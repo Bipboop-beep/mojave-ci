@@ -43,14 +43,19 @@ const BASE_IDS: [u32; 16] = [
     7, 4, 0x3b, 0x3c, 0x1_2345, 3, 7, 0x10, 5, 6, 0x12, 0x15, 0x1f, 0x23, 0x24, 0x34,
 ];
 
-const SLOTS: [u32; 26] = [
+const SLOTS: [u32; 28] = [
     0, 0xc, 0x14, 0x48, 0x94, 0xa4, 0xc8, 0x100, 0x130, 0x148, 0x160, 0x18c, 0x1a0, 0x1cc, 0x1d0,
-    0x1e8, 0x218, 0x21c, 0x22c, 0x458, 0x474, 0x10, 0x4, 0x8, 0x88, 0x1e4,
+    0x1e8, 0x218, 0x21c, 0x22c, 0x458, 0x474, 0x10, 0x4, 0x8, 0x88, 0x1e4, 0x4c, 0xfc,
 ];
+/// The process's slot that `SetAnimation` (`00572e50`) hands the new animation to.
+const PROCESS_SET_ANIMATION: u32 = 0x820;
 
 /// The globals the members read.
 const DATA_HANDLER: u32 = 0x011c_3f2c;
 const MODEL_LOADER: u32 = 0x011c_3b3c;
+const MODEL_LOADER_OBJECT: u32 = 0x0b50_0000;
+const BIPEDS: [u32; 2] = [0x0c70_0000, 0x0c80_0000];
+const BIPED_SIZE: u32 = 0x2b4;
 const IDLE_MANAGER: u32 = 0x011c_b6a0;
 const LOADING: u32 = 0x011d_df38;
 const SAVE_GAME: u32 = 0x011d_e45c;
@@ -134,7 +139,9 @@ const CALLEES: &[(u32, Kind)] = &[
         0x004d_0490,
         Fixed(&[Word(0), Word(1), Word(0x100), Word(0x2ff)]),
     ),
-    (0x0057_2e50, Fixed(&[Word(0), Object, Object, Object])),
+    // The extra list's animation (`00418220`), which `SetAnimation` (`00572e50`) compares with
+    // the new one.
+    (0x0041_8220, Fixed(&[Word(0), Object, Object, Object])),
     (0x0057_15d0, Fixed(POINTER)),
     (0x00ec_6e30, Fixed(&[Word(0), Word(0x0c00_1010)])),
     (0x00ec_7ec0, Bits),
@@ -158,7 +165,8 @@ const CALLEES: &[(u32, Kind)] = &[
     (0x0075_9450, Float(TIMES)),
     (0x00a5_9c60, Fixed(NONE)),
     (0x0059_bb30, Bits),
-    (0x004a_ae70, Fixed(NONE)),
+    // The part lock's entry (`004538a0`), which `RemoveAllParts` (`004aae70`) takes.
+    (0x0045_38a0, Fixed(NONE)),
     (0x0040_1000, Fixed(&[Word(0), Object, Object, Object])),
     (0x0048_f810, Fixed(AN_OBJECT)),
     (0x0057_10c0, Fixed(NONE)),
@@ -221,6 +229,18 @@ const BY_ADDRESS: &[u32] = &[
     0x0041_8200,
     0x0041_ae10,
     0x0043_d410,
+    // `SetAnimation`'s (`00572e50`) callees in other families: the form's change flag, the
+    // process level's change and the extra list's animation, its set and its removal.
+    0x0093_1920,
+    0x0041_8220,
+    0x0041_8c40,
+    0x0041_adf0,
+    // The part lock's entry and exit and the model loader's recursive lock, which
+    // `RemoveAllParts` (`004aae70`) takes.
+    0x0045_38a0,
+    0x0045_38c0,
+    0x0040_fbf0,
+    0x0040_fba0,
     // The animation family's idle manager (`typed_animation_idles` runs it).
     0x0049_6940,
     0x00a5_9c60,
@@ -301,6 +321,7 @@ fn stand_ins(e: &mut Engine) {
     });
     e.register(0x0043_b230, |e, a| ret(e.mem.u32(a[0] + CONTROLLER)));
     e.register(0x0043_0830, |_, a| ret(a[0] + 0x24));
+    e.register(0x0045_38c0, |_, _| ret(0));
     e.register(0x0057_cbe0, |e, a| {
         let node = e.mem.u32(a[1]);
         let next = e.mem.u32(node);
@@ -343,14 +364,21 @@ fn stand_ins(e: &mut Engine) {
             [0x20, 0, 0x40, 0x80][((e.mem.u32(REF_WORD + 0x10) >> (2 * (n % 16))) & 3) as usize];
         ret(if off == 0 { 0 } else { a[0] + off })
     });
-    // `SetAnimation` with a new animation: its answer, and the 3D gone now and then.
-    let set_animation = answer_at(0x0057_2e50);
-    e.register_double(0x0057_2e50, move |e, a| {
+    // `SetAnimation` (`00572e50`) runs. A new animation, which the process (slot 0x820, at
+    // 00572f38) or the extra list (`00418c40`, at 00572f7d) takes, leaves the reference's 3D gone
+    // now and then.
+    fn take_animation(e: &mut Engine, a: &[u32]) -> Ret {
         if a[1] != 0 && e.mem.u32(REF_WORD + 0x14) & 4 != 0 {
-            e.mem.set_u32(a[0] + SLOT_ANSWERS + 0x1d0, 0);
+            let r = e.mem.u32(REF_WORD);
+            e.mem.set_u32(r + SLOT_ANSWERS + 0x1d0, 0);
         }
-        ret(e.mem.u32(set_animation))
-    });
+        ret(0)
+    }
+    e.register(SLOT_FN + PROCESS_SET_ANIMATION, take_animation);
+    e.register(0x0041_8c40, take_animation);
+    for addr in [0x0093_1920, 0x0041_adf0] {
+        e.register(addr, |_, _| ret(0));
+    }
     // `PlayerCharacter::GetBiped(1)`: the player's own biped or another.
     e.register(0x0095_0b00, |e, a| {
         ret(if e.mem.u32(REF_WORD + 0x14) & 1 != 0 {
@@ -370,10 +398,12 @@ fn stand_ins(e: &mut Engine) {
 }
 
 fn vtable(e: &mut Engine, own: &[(u32, u32)]) -> u32 {
-    let vt = e.mem.alloc(0x500);
+    let vt = e.mem.alloc(PROCESS_SET_ANIMATION + 4);
     for slot in SLOTS {
         e.mem.set_u32(vt + slot, SLOT_FN + slot);
     }
+    e.mem
+        .set_u32(vt + PROCESS_SET_ANIMATION, SLOT_FN + PROCESS_SET_ANIMATION);
     for &(slot, body) in own {
         e.mem.set_u32(vt + slot, body);
     }
@@ -500,7 +530,16 @@ fn world(e: &mut Engine, seed: u32) -> u32 {
         let o = object(e, vt);
         e.set_global(g, o);
     }
-    e.set_global(MODEL_LOADER, 0x0b50_0000u32);
+    // The model loader and the bipeds whose parts `RemoveAllParts` (`004aae70`) removes: the
+    // loader's first word (004aaefa) and its lock (+0x20, 004afb8c), and the bipeds' 20 slots (+0x2c
+    // and +0x16c, 16 bytes each), their parts none (+8, which 004ab02a tests).
+    e.map(MODEL_LOADER_OBJECT, 0x40);
+    e.mem
+        .set_u32(MODEL_LOADER_OBJECT, MODEL_LOADER_OBJECT + 0x10);
+    for biped in BIPEDS {
+        e.map(biped, BIPED_SIZE);
+    }
+    e.set_global(MODEL_LOADER, MODEL_LOADER_OBJECT);
     e.set_global(IDLE_MANAGER, 0x0b60_0000u32);
 
     let class = match d.next(3) {
@@ -523,6 +562,13 @@ fn world(e: &mut Engine, seed: u32) -> u32 {
     e.mem.set_u32(idle + 4, 0);
     e.register(0x0044_a670, |_, _| ret(7));
     e.mem.set_u32(REF_WORD, r);
+    // `SetAnimation`'s actor test (slot 0xfc): an actor's class or not.
+    answer(
+        e,
+        r,
+        0xfc,
+        u32::from(e.mem.u32(class + 0x100) == 0x008d_0360),
+    );
     e.mem.set_u32(
         r + 8,
         [0, 0x20, 0x400, 0x0420, 0x0800_0400, 0][d.next(6) as usize],
@@ -596,7 +642,7 @@ fn world(e: &mut Engine, seed: u32) -> u32 {
         c
     };
     e.mem.set_u32(r + 0x18 + SLOT_ANSWERS, cell);
-    let biped = [0, 0x0c70_0000, 0x0c80_0000][d.next(3) as usize];
+    let biped = [0, BIPEDS[0], BIPEDS[1]][d.next(3) as usize];
     answer(e, r, 0x1e8, biped);
     answer(e, r, 0x100, [0, 1, 0x100, 1][d.next(4) as usize]);
     for slot in [0x218, 0x21c, 0x1a0, 0x22c] {

@@ -1208,12 +1208,8 @@ pub fn fn_005479c0(
             let list = extra_list(e, neighbour);
             e.call(EXTRA_LIST_GET_CANOPY_MASK, &args![list, texture_slot, slot]);
             if e.mem.u32(texture_slot.addr()) == 0 {
-                tes_object_cell_create_canopy_shadow_mask_for_cell(
-                    e,
-                    neighbour,
-                    texture_slot,
-                    slot,
-                );
+                e.inline_helper()
+                    .call(0x0054_7830, &args![neighbour, texture_slot, slot]);
             }
         }
         let rect = e.mem.u32(slot.addr());
@@ -1297,7 +1293,8 @@ pub fn fn_00547ad0(
             radius = 300;
         }
         if e.mem.u32(texture_slot.addr()) == 0 {
-            tes_object_cell_create_canopy_shadow_mask_for_cell(e, this, texture_slot, rect_slot);
+            e.inline_helper()
+                .call(0x0054_7830, &args![this, texture_slot, rect_slot]);
         }
         e.with_stack(0x78, |e, coordinates| {
             e.call(COORDINATE_DATA_CONSTRUCT, &args![coordinates]);
@@ -1843,7 +1840,7 @@ pub fn tes_object_cell_attach_reference_3d(
             if form_type(e, base) == FORM_TYPE_1E {
                 node = e.call(0x0054_95d0, &engine_core::args![this]).u32();
                 let base = base_form(e, reference);
-                if !fn_00549630(e, base) {
+                if !e.inline_helper().call(0x0054_9630, &args![base]).bool() {
                     e.call(CELL_ADD_MULTI_BOUND_REF, &args![this, reference]);
                 }
                 break 'select;
@@ -1881,7 +1878,7 @@ pub fn tes_object_cell_attach_reference_3d(
             let base = base_form(e, reference);
             if !base.is_null() && form_type(e, base) == FORM_TYPE_1E {
                 let base = base_form(e, reference);
-                if !fn_00549630(e, base) {
+                if !e.inline_helper().call(0x0054_9630, &args![base]).bool() {
                     e.call(CELL_ADD_MULTI_BOUND_REF, &args![this, reference]);
                     handled = true;
                 }

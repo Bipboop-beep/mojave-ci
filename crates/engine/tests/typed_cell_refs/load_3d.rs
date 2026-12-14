@@ -26,6 +26,16 @@ use std::collections::BTreeMap;
 const SLOT_FN: u32 = 0x00ff_d000;
 const IS_NODE: u32 = 0xc;
 const IS_FADE_NODE: u32 = 0x10;
+/// `SetAnimation`'s (`00572e50`) actor test, which answers no for every object: it takes the extra
+/// list's path.
+const IS_ACTOR: u32 = 0xfc;
+/// The data handler, whose byte at +0x61f `SetAnimation` reads (`00572fa0`).
+const DATA_HANDLER: u32 = 0x011c_3f2c;
+/// The model loader, whose first word's lock (+0x20) `RemoveAllParts` (`004aae70`) takes
+/// (004aaefa, 004afb8c).
+const MODEL_LOADER: u32 = 0x011c_3b3c;
+/// A biped's size: its 20 slots at +0x2c and +0x16c, 16 bytes each.
+const BIPED_SIZE: u32 = 0x2b4;
 const NODE_STEP: u32 = 0x00c6_bd00;
 /// The answers of the callees that stand in, one word each in [`CALLEES`]' order.
 const ANSWERS: u32 = 0x0350_0000;
@@ -313,9 +323,17 @@ const INIT_ANIMATION_TYPED: &[u32] = &[
     0x005f_0cc0,
     0x00ec_7ec0,
     0x0040_1000,
+    // The extra list's animation, which `SetAnimation` (`00572e50`, run as itself) compares with
+    // none: no animation is set or removed.
+    0x0041_8220,
+    // The part lock's entry and exit and the model loader's recursive lock, which
+    // `RemoveAllParts` (`004aae70`, run as itself) takes.
+    0x0045_38a0,
+    0x0045_38c0,
+    0x0040_fbf0,
+    0x0040_fba0,
 ];
 const INIT_ANIMATION_CALLEES: &[u32] = &[
-    0x0057_2e50,
     0x0057_15d0,
     0x00ec_6e30,
     0x008a_1760,
@@ -327,7 +345,6 @@ const INIT_ANIMATION_CALLEES: &[u32] = &[
     0x0047_a520,
     0x0048_fef0,
     0x0047_aab0,
-    0x004a_ae70,
     0x0048_f810,
     0x0057_10c0,
     0x0048_ffd0,
@@ -432,6 +449,7 @@ fn load_stand_ins(e: &mut Engine) {
             ret(e.mem.u32(a[0] + SLOT_ANSWERS + slot))
         });
     }
+    e.register(SLOT_FN + IS_ACTOR, |_, _| ret(0));
     // `TESObjectREFR::Get3D`: the object's slot 0x1d0 answer, so either class answers alike.
     e.register(0x0043_fcd0, |e, a| {
         ret(e.mem.u32(a[0] + SLOT_ANSWERS + 0x1d0))
@@ -541,6 +559,7 @@ fn vtable(e: &mut Engine, own: &[(u32, u32)]) -> u32 {
     for slot in SLOTS {
         e.mem.set_u32(vt + slot, SLOT_FN + slot);
     }
+    e.mem.set_u32(vt + IS_ACTOR, SLOT_FN + IS_ACTOR);
     for &(slot, body) in own {
         e.mem.set_u32(vt + slot, body);
     }
@@ -686,6 +705,11 @@ fn load_world(e: &mut Engine, seed: u32) -> u32 {
     for page in INIT_ANIMATION_PAGES {
         e.map(page, 0x1000);
     }
+    let handler = e.mem.alloc(0x620);
+    e.set_global(DATA_HANDLER, handler);
+    let loader = e.mem.alloc(0x40);
+    e.mem.set_u32(loader, loader + 0x10);
+    e.set_global(MODEL_LOADER, loader);
     e.set_global(MINUS_ONE_FLOAT, -1.0f32);
     e.set_global(FLOAT_MAX, f32::MAX);
     load_stand_ins(e);
@@ -848,6 +872,10 @@ fn load_world(e: &mut Engine, seed: u32) -> u32 {
     answer(e, r, 0x1b8, package);
     let animation = if d.next(4) == 0 { 0 } else { object(e, vt) };
     answer(e, r, 0x1e4, animation);
+    // Its biped, whose parts an NPC's `InitAnimation` removes (`004aae70`): every slot's part none
+    // (+8, which 004ab02a tests).
+    let biped = e.mem.alloc(BIPED_SIZE);
+    answer(e, r, 0x1e8, biped);
     answer(e, r, 0x130, 0x0600_0000 + seed);
     // Its light, its light record and the two lists.
     let l = light(e, &mut d, vt);

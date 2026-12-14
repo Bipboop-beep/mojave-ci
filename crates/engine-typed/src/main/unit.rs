@@ -1607,7 +1607,14 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         );
     }
     let object = e.global::<u32>(0x011c_3b3c);
-    e.call(0x0044_8420, &args![object]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_8420,
+        crate::cell_refs::reference_queries::modelloader_invoke_task_manager_before_cancel(
+            e,
+            crate::word_as(object)
+        )
+    );
     let processors = typed_call!(
         crate::multibound::FAMILY,
         0x0043_d4d0,
@@ -3629,7 +3636,15 @@ fn new_plain_node(e: &mut Engine) -> u32 {
 
 /// Marks a node (`00546780(1)` and `005467c0(1)`).
 fn mark_node(e: &mut Engine, node: u32) {
-    e.call(0x0054_6780, &args![node, 1u32]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_6780,
+        crate::cell_refs::reference_queries::tesobjectcell_invoke_node_set_flag_bits(
+            e,
+            crate::word_as(node),
+            crate::word_as(1u32)
+        )
+    );
     typed_call!(
         crate::dispatch::FAMILY,
         0x0054_67c0,
@@ -3892,7 +3907,15 @@ fn init_scene_graph_body(e: &mut Engine, this: u32, scope: u32) {
     let node = new_plain_node(e);
     pointer_set(e, WEATHER_NODE_HOLDER, node);
     let held = pointer_get(e, WEATHER_NODE_HOLDER);
-    e.call(0x0054_6780, &args![held, 1u32]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_6780,
+        crate::cell_refs::reference_queries::tesobjectcell_invoke_node_set_flag_bits(
+            e,
+            crate::word_as(held),
+            crate::word_as(1u32)
+        )
+    );
     let held = pointer_get(e, WEATHER_NODE_HOLDER);
     typed_call!(
         crate::dispatch::FAMILY,
@@ -4123,7 +4146,11 @@ fn init_scene_graph_body(e: &mut Engine, this: u32, scope: u32) {
         );
         update_held_object(e, SCREEN_ELEMENT_HOLDER);
     }
-    e.call(0x0057_cf00, &args![]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_cf00,
+        crate::cell_refs::reference_queries::tes_terrain_lod_manager_init_grass(e)
+    );
     typed_call!(
         crate::scene::FAMILY,
         0x0040_4ee0,

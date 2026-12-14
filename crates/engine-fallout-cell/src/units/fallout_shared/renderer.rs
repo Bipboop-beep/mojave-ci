@@ -1452,7 +1452,10 @@ pub fn fn_004dc110(_e: &mut Engine) -> u32 {
 /// `004dc160(selector)` followed by `00717e50` (`+4`) when it found a
 /// device information object, null otherwise.
 pub fn fn_004dc120(e: &mut Engine, this: Ptr, selector: u32) -> Ptr {
-    let info = fn_004dc160(e, this, selector);
+    let info = e
+        .inline_helper()
+        .call(0x004d_c160, &args![this, selector])
+        .ptr::<()>();
     if info.is_null() {
         Ptr::NULL
     } else {

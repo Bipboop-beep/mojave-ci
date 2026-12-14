@@ -362,7 +362,14 @@ pub fn tes_object_refr_remove_weapon(e: &mut Engine, this: Ptr) {
         biped = typed_call!(crate::ai::FAMILY, 0x0095_0b00, crate::ai::methods::player_character_get_biped(e, crate::word_as(player), 1u8); words player, 1u32);
         e.call(0x009c_8950, &args![0x011f_2250u32, 0u32, 1u32]);
         if biped != 0 {
-            e.call(0x004a_b5b0, &args![biped]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x004a_b5b0,
+                crate::cell_refs::reference_queries::biped_anim_remove_biped_weapon(
+                    e,
+                    crate::word_as(biped)
+                )
+            );
         }
         biped = typed_call!(crate::ai::FAMILY, 0x0095_0b00, crate::ai::methods::player_character_get_biped(e, crate::word_as(player), 0u8); words player, 0u32);
         if (typed_call!(
@@ -386,7 +393,14 @@ pub fn tes_object_refr_remove_weapon(e: &mut Engine, this: Ptr) {
     let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor));
     if biped != 0 {
         typed_call!(FAMILY, 0x0057_2220, fn_00572220(e, 1));
-        e.call(0x004a_b5b0, &args![biped]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_b5b0,
+            crate::cell_refs::reference_queries::biped_anim_remove_biped_weapon(
+                e,
+                crate::word_as(biped)
+            )
+        );
         typed_call!(FAMILY, 0x0057_2220, fn_00572220(e, 0));
     } else {
         let mut weapon_found = false;

@@ -31213,6 +31213,7 @@ fn infos_get_node_connections() {
     .allow_nan_payloads()
     .goes_by_address(&[0x0045_af00])
     .goes_by_address(&[0x0051_8000, 0x007c_b2e0])
+    .goes_by_address(&[0x0057_b4b0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .setup(|e, case| {
         let (this, node, out) = infos_connections_case(e, case);
@@ -64126,6 +64127,7 @@ fn navmesh_search_get_node_connections_expands_edges() {
     ])
     .goes_by_address(&[0x004f_5d90, 0x0053_30e0, 0x0073_cb80])
     .goes_by_address(&[0x004b_13c0, 0x0051_8000, 0x007c_b2e0])
+    .goes_by_address(&[0x0057_b460])
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20,
     ])])

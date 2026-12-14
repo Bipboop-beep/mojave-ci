@@ -118,7 +118,8 @@ pub fn bg_auto_water_generate_polygons(e: &mut Engine, cell: Ptr) {
                 e.call(0x0049_f210, &args![chain, point]);
             }
             let points = e.mem.u32(0x011c_57ac);
-            fn_0049f3c0(e, Ptr::new(points), 0, 2, 1);
+            e.inline_helper()
+                .call(0x0049_f3c0, &args![points, 0u32, 2u32, 1u8]);
             let mut extended = true;
             let mut closed = false;
             while extended {
@@ -169,10 +170,12 @@ pub fn bg_auto_water_generate_polygons(e: &mut Engine, cell: Ptr) {
                         if end == 0x006c_ed90 {
                             e.call(0x0049_f210, &args![chain, candidate]);
                         } else {
-                            ni_point3_array_insert(e, Ptr::new(chain), 0, candidate);
+                            e.inline_helper()
+                                .call(0x0049_f270, &args![chain, 0u32, candidate]);
                         }
                         let points = e.mem.u32(0x011c_57ac);
-                        fn_0049f3c0(e, Ptr::new(points), index as u32, 2, 1);
+                        e.inline_helper()
+                            .call(0x0049_f3c0, &args![points, index as u32, 2u32, 1u8]);
                         extended = true;
                         break;
                     }
@@ -338,7 +341,8 @@ pub fn bg_auto_water_gather_line_segments(e: &mut Engine, cell: Ptr) {
         e.call(0x0049_f640, &engine_core::args![boundaries]);
         for side in 0..4 {
             e.call(0x0049_f1c0, &args![temporary]);
-            fn_0049f690(e, boundaries, side, temporary.addr());
+            e.inline_helper()
+                .call(0x0049_f690, &args![boundaries, side, temporary]);
             e.call(0x0049_f1f0, &args![temporary]);
         }
         let mut adjust_height = false;

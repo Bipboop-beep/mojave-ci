@@ -1318,7 +1318,6 @@ pub fn hit_fall(e: &mut Engine, this: Ptr, body: Ptr) -> bool {
 const PLAYER: u32 = 0x011d_ea3c;
 const TES: u32 = 0x011d_ea10;
 const MODEL_LOADER: u32 = 0x011c_3b3c;
-const MODEL_LOADER_TEST: u32 = 0x0044_5750;
 
 // Typed from 008cdbf0
 pub fn process_level_move(e: &mut Engine, this: Ptr) -> bool {
@@ -1349,7 +1348,17 @@ pub fn process_level_move(e: &mut Engine, this: Ptr) -> bool {
     }
     let has_3d = e.vcall(at, 0x1d0, &[]).u32() != 0;
     let model_loader = e.mem.u32(MODEL_LOADER);
-    if has_3d || e.call(MODEL_LOADER_TEST, &args![model_loader, this]).bool() {
+    if has_3d
+        || typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_5750,
+            crate::cell_refs::reference_queries::model_loader_has_queued_reference(
+                e,
+                crate::word_as(model_loader),
+                crate::word_as(this)
+            )
+        ) != 0
+    {
         let tes = e.mem.u32(TES);
         if typed_call!(
             crate::cell_refs::FAMILY,

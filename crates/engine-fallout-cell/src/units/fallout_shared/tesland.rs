@@ -4575,9 +4575,13 @@ pub fn fn_0053a630(e: &mut Engine, this: Ptr<TESObjectLAND>, quadrant: u8, verte
         }
     }
     if best == 0 {
-        fn_0053a5a0(e, this, quadrant)
+        e.inline_helper()
+            .call(0x0053_a5a0, &args![this, quadrant])
+            .u32()
     } else {
-        fn_0053a700(e, this, quadrant, best - 1)
+        e.inline_helper()
+            .call(0x0053_a700, &args![this, quadrant, best - 1])
+            .u32()
     }
 }
 
@@ -4823,7 +4827,13 @@ pub fn fn_0053ace0(e: &mut Engine, this: Ptr<TESObjectLAND>, quadrant: u8, layer
 /// without a texture.
 pub fn fn_0053ae30(e: &mut Engine, this: Ptr<TESObjectLAND>, quadrant: u8, layer: u16) -> f32 {
     let mut total = 0.0f32;
-    if quadrant < 4 && layer < 6 && fn_0053a700(e, this, quadrant, layer) != 0 {
+    if quadrant < 4
+        && layer < 6
+        && e.inline_helper()
+            .call(0x0053_a700, &args![this, quadrant, layer])
+            .u32()
+            != 0
+    {
         for vertex in 0..QUADRANT_VERTICES {
             let opacity = fn_0053a830(e, this, quadrant, vertex as u16, layer);
             total = sum_f32(opacity, total);
@@ -4848,21 +4858,30 @@ pub fn fn_0053ae30(e: &mut Engine, this: Ptr<TESObjectLAND>, quadrant: u8, layer
 /// by their sum.
 pub fn fn_0053aeb0(e: &mut Engine, this: Ptr<TESObjectLAND>) {
     for quadrant in 0..4u32 {
-        let default_texture = fn_0053a5a0(e, this, quadrant as u8);
+        let default_texture = e
+            .inline_helper()
+            .call(0x0053_a5a0, &args![this, quadrant as u8])
+            .u32();
         let default_cast = texture_cast(e, default_texture);
         e.with_stack(0x484, |e, totals| {
             e.call(MEMORY_SET, &args![totals, 0u32, 0x484u32]);
             let data = loaded_data(e, this);
             let percent = percent_array(e, data, quadrant);
             for layer in 0..6u32 {
-                let texture = fn_0053a700(e, this, quadrant as u8, layer as u16);
+                let texture = e
+                    .inline_helper()
+                    .call(0x0053_a700, &args![this, quadrant as u8, layer as u16])
+                    .u32();
                 let layer_cast = texture_cast(e, texture);
                 if layer_cast != 0 {
                     for other in 0..6u32 {
                         if layer == other {
                             continue;
                         }
-                        let other_texture = fn_0053a700(e, this, quadrant as u8, other as u16);
+                        let other_texture = e
+                            .inline_helper()
+                            .call(0x0053_a700, &args![this, quadrant as u8, other as u16])
+                            .u32();
                         let other_cast = texture_cast(e, other_texture);
                         if other_cast == 0 {
                             continue;
@@ -4879,7 +4898,10 @@ pub fn fn_0053aeb0(e: &mut Engine, this: Ptr<TESObjectLAND>) {
                             e.mem.set_f32(row + 4 * layer, merged);
                             e.mem.set_f32(row + 4 * other, 0.0);
                         }
-                        fn_0053a760(e, this, quadrant as u8, other as u16, 0);
+                        e.inline_helper().call(
+                            0x0053_a760,
+                            &args![this, quadrant as u8, other as u16, 0u32],
+                        );
                     }
                     if default_cast != 0
                         && !e
@@ -4890,7 +4912,10 @@ pub fn fn_0053aeb0(e: &mut Engine, this: Ptr<TESObjectLAND>) {
                             let row = percent_row(e, percent, vertex);
                             e.mem.set_f32(row + 4 * layer, 0.0);
                         }
-                        fn_0053a760(e, this, quadrant as u8, layer as u16, 0);
+                        e.inline_helper().call(
+                            0x0053_a760,
+                            &args![this, quadrant as u8, layer as u16, 0u32],
+                        );
                     }
                 }
                 for vertex in 0..QUADRANT_VERTICES {

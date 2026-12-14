@@ -97,9 +97,6 @@ const GET_THREAD_SCRAP_HEAP: u32 = 0x00aa_42e0;
 const NODE_MAP_BUCKET: u32 = 0x0099_6840;
 const RADIUS_SETTING: u32 = 0x011d_6ef0;
 const FIND_PREDICATE: u32 = 0x009a_3830;
-/// `0057b460(door)`: a test on the door reference; a door that passes cannot be crossed when
-/// the request does not ignore locks.
-const DOOR_TEST_57B460: u32 = 0x0057_b460;
 /// `00502450(lock, actor lock data, door, &flag)`: `DoorLock::CanActorUnlockDoorLock`.
 const DOOR_LOCK_CAN_UNLOCK: u32 = 0x0050_2450;
 
@@ -1323,7 +1320,14 @@ fn connect_edge<R: Real>(
         );
         if door != 0 {
             if typed_call!(FAMILY, 0x006a_79a0, ignore_locks(e, request)) == 0 {
-                if e.call(DOOR_TEST_57B460, &args![door]).bool() {
+                if typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_b460,
+                    crate::cell_refs::reference_queries::tesobjectrefr_test_argument(
+                        e,
+                        crate::word_as(door)
+                    )
+                ) {
                     return;
                 }
                 let lock = this.byte_add(TEMP_DOOR_LOCK);

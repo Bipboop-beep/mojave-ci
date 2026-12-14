@@ -905,7 +905,6 @@ const PLAYER_QUEST_WORD: u32 = 0xe4c;
 const START_REFERENCE_SETTING: u32 = 0x011d_e25c;
 const DEFAULT_WORLD_SPACE_ID: u32 = 0x000d_a726;
 const WORLD_CELL_AT: u32 = 0x0058_75a0;
-const WORLD_LOAD_CELL: u32 = 0x0058_5b30;
 const HANDLER_NEW_CELL: u32 = 0x0046_1330;
 const GARBAGE_CLEAR_ALL: u32 = 0x0086_8d70;
 const FINISH_LOAD: u32 = 0x00c4_59d0;
@@ -1369,13 +1368,13 @@ pub fn fn_0084c5a0(e: &mut Engine, buffer: u32) {
                     let minus_18 = (-0x12i32) as u32;
                     let mut cell = e.call(WORLD_CELL_AT, &args![space, minus_18, 0u32]).u32();
                     if cell == 0 {
-                        cell = e.call(WORLD_LOAD_CELL, &args![space, minus_18, 0u32]).u32();
+                        cell = typed_call!(crate::cell_refs::FAMILY, 0x0058_5b30, crate::cell_refs::reference_queries::tes_world_space_load_cell(e, crate::word_as(space), crate::word_as(minus_18), crate::word_as(0u32))).addr();
                     }
                     if cell == 0 {
                         cell = e.call(WORLD_CELL_AT, &args![space, 0u32, 0u32]).u32();
                     }
                     if cell == 0 {
-                        cell = e.call(WORLD_LOAD_CELL, &args![space, 0u32, 0u32]).u32();
+                        cell = typed_call!(crate::cell_refs::FAMILY, 0x0058_5b30, crate::cell_refs::reference_queries::tes_world_space_load_cell(e, crate::word_as(space), crate::word_as(0u32), crate::word_as(0u32))).addr();
                     }
                     if cell == 0 {
                         let handler: u32 = e.global(DATA_HANDLER);

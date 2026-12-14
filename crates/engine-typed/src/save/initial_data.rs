@@ -32,7 +32,6 @@ const GET_LOCATION_CELL_OR_WORLD: u32 = 0x0084_6190;
 /// `TESWorldSpace::GetCellFromCellCoord(this, x, y)`.
 const WORLD_GET_CELL_FROM_CELL_COORD: u32 = 0x0058_75a0;
 
-const CELL_SET_DETACH_TIME: u32 = 0x0054_6b10;
 /// A bool asked when slot 0xfc answers true.
 const REFERENCE_FLAG_TEST: u32 = 0x0057_4900;
 /// `SaveGameWarning(format, ...)`.
@@ -1029,7 +1028,16 @@ pub fn bgs_save_load_initial_data_load_initial_data(
                 )
             );
             let detach_time = e.mem.u32(cell_data.addr() + 0xc);
-            e.call(CELL_SET_DETACH_TIME, &args![form, detach_time, 1u32]);
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_6b10,
+                crate::cell_refs::reference_queries::tes_object_cell_set_detach_time(
+                    e,
+                    crate::word_as(form),
+                    crate::word_as(detach_time),
+                    crate::word_as(1u32)
+                )
+            );
         });
         return data_type;
     }

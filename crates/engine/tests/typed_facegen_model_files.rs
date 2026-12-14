@@ -933,6 +933,8 @@ fn facegen_model_files_queue_face() {
             0x0048_e660,
             0x0048_e6c0,
         ])
+        // The model loader's queue (`00443d30`), stood in; the cell references' tests run it.
+        .goes_by_address(&[0x0044_3d30])
         .inputs(&[
             // Eyes, hair, the head part texture.
             Input::Flag,

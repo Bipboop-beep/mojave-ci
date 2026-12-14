@@ -519,6 +519,7 @@ fn world(e: &mut Engine, seed: u32) -> World {
 const BY_ADDRESS: &[u32] = &[
     AMMO_REGEN_RATE,
     0x0040_1170,
+    0x004a_b5b0,
     0x0049_94f0,
     0x0070_2360,
     // The forms: the package flags, the package's creation and procedure type.

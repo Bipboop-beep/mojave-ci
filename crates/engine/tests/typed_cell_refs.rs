@@ -142,6 +142,8 @@ fn persistence_stand_ins(e: &mut Engine) {
 
 /// Where the stand-in slots are registered: `VT_FN + slot`.
 const VT_FN: u32 = 0x00ff_4000;
+/// The cell's vtable slot that `SetDetachTime` (`00546b10`) calls for a time of 0.
+const CELL_SET_FLAGS: u32 = 0x4c;
 /// The answers the doubles give, at fixed words of a page of their own.
 const CONTROL: u32 = 0x0300_0000;
 const NODE_3D: u32 = CONTROL;
@@ -173,14 +175,15 @@ const ANSWER_3D: u32 = 0x108;
 const ANSWER_CAST: u32 = 0x10c;
 
 /// The callees that stand in.
-const DOUBLES: [u32; 17] = [
+const DOUBLES: [u32; 19] = [
     0x0054_5cf0, // TESObjectCELL::Load3D
     0x0054_c740, // the cell's scripts
     0x0086_7e30, // the game's time, which 00550c60 reads
     0x0045_3490, // TES's test of the cell
     0x0043_d410, // the vector constructor
     0x00a5_9c60, // the 3D's translation
-    0x0054_bc10, // the accepted cell's pass
+    0x0096_e150, // ProcessLists' walk of the accepted cell's list (0054bc10 by way of 0054af40)
+    0x0056_f700, // the accepted cell's pass on each reference (0054bc10)
     0x0054_1ac0, // the cell's lock
     0x0054_1ae0,
     0x0045_8be0, // TES's priority for the cell
@@ -188,9 +191,22 @@ const DOUBLES: [u32; 17] = [
     0x00ec_43fb, // __RTDynamicCast
     0x0096_f400, // ProcessLists::RemoveActorFromTempChangeList
     0x0054_8880, // TESObjectCELL::AttachReference3D
-    0x0055_35f0, // the flagged cell's step
+    0x0045_43c0, // the flagged cell's havok world (005535f0): none
+    0x0041_bb10, // the flagged cell's MOPP (005535f0 by way of 00537b30)
     0x0041_8830, // the extra list's ScriptLocals
     0x005e_24d0, // the script run manager's instance
+];
+
+/// What the accepted cell's pass (`0054bc10`) and the flagged cell's step (`005535f0`) reach in
+/// other families, by address: the doubles above, the cell's grid and its reference list.
+const AFTER_LOAD_STEPS: &[u32] = &[
+    0x0096_e150,
+    0x0056_f700,
+    0x0045_43c0,
+    0x0041_bb10,
+    0x0054_4c30,
+    0x0054_4c60,
+    0x0096_04f0,
 ];
 
 fn calls_to(e: &Engine, address: u32) -> u32 {
@@ -488,6 +504,13 @@ fn world(e: &mut Engine, seed: u32) -> u32 {
         } else {
             reference(e, &mut d, vtables, markers)
         };
+        // The accepted cell's pass (`0054bc10`) reads every reference's base form's flags (at
+        // 0054bc5e and 0054958a): a reference there without one gets one, its form flag still
+        // stopping it before the queue.
+        if item != 0 && seed % 8 == 5 && e.mem.u32(item + 0x20) == 0 {
+            let base = base_form(e, 0x23, 0);
+            e.mem.set_u32(item + 0x20, base);
+        }
         e.mem.set_u32(node, item);
         if i + 1 < count {
             let next = e.mem.alloc(8);
@@ -535,7 +558,14 @@ fn walked_world(e: &mut Engine, seed: u32, detach: u32) -> u32 {
     e.register(0x0042_1820, |e, _| ret(e.mem.u32(DETACH_TIME)));
     e.register(0x0086_7e30, |_, _| ret(NOW));
     e.register(0x0052_6100, |_, _| ret(ZONE_DELAY));
-    e.register(0x0054_6b10, counted::<DETACH_CLEARED>);
+    // `SetDetachTime` (`00546b10`) runs: the extra list's store of the time counted, the cell's flag
+    // setter (slot 0x4c, which a time of 0 reaches) a double.
+    e.register(0x0042_1850, counted::<DETACH_CLEARED>);
+    let cell_vtable = e.mem.alloc(CELL_SET_FLAGS + 4);
+    e.mem
+        .set_u32(cell_vtable + CELL_SET_FLAGS, VT_FN + CELL_SET_FLAGS);
+    e.register(VT_FN + CELL_SET_FLAGS, nothing);
+    e.mem.set_u32(cell, cell_vtable);
     persistence_stand_ins(e);
     e.register(0x0042_1c30, |_, _| ret(0));
     e.register(0x0088_1c90, |e, a| {
@@ -618,6 +648,7 @@ fn references_after_load() {
     .ignore_calls(&[0x0042_ce10, 0x005d_43c0, 0x0040_1170, 0x0096_04f0])
     .goes_by_address(&[0x0086_7e30, 0x0096_f400])
     .goes_by_address(&[0x0063_3c90])
+    .goes_by_address(AFTER_LOAD_STEPS)
     .inputs(&[Input::Of(SEEDS), Input::Flag])
     .setup(|e, case| vec![world(e, case.word(0)), case.word(1)])
     .run()
@@ -648,8 +679,9 @@ fn references_after_load_with_the_list_in_sight() {
     .goes_by_address(&[0x0086_7e30, 0x0096_f400])
     .goes_by_address(&[0x0052_6100])
     .goes_by_address(&[0x005d_43c0])
-    .goes_by_address(&[0x0042_1820, 0x0046_10d0, 0x0063_3c90])
+    .goes_by_address(&[0x0042_1820, 0x0042_1850, 0x0046_10d0, 0x0063_3c90])
     .goes_by_address(&[0x0042_5fd0, 0x0047_1c20])
+    .goes_by_address(AFTER_LOAD_STEPS)
     .inputs(&[Input::Of(SEEDS), Input::Of(DETACHES), Input::Flag])
     .max_cases(SEEDS.len() * 4)
     .setup(|e, case| vec![walked_world(e, case.word(0), case.word(1)), case.word(2)])
@@ -5073,6 +5105,22 @@ fn xd_place(seed: u32, kind: u32) -> u32 {
 /// from [`XD_WORDS`]. Answers it (0 when it is not in the chain).
 fn place_kind(e: &mut Engine, w: &ExtraWorld, seed: u32, kind: u32) -> u32 {
     let mut d = Draw(seed.wrapping_mul(0x9e37_79b9) ^ kind.wrapping_mul(0x85eb_ca6b));
+    const FRIEND_HITS: u32 = 0x45;
+    const CLOCK: u32 = 0x011f_1bf0;
+    const REMOVE_AFTER: u32 = 0x011c_d580;
+    const ADD_AFTER: u32 = 0x011c_d78c;
+    const VALUE: u32 = 4;
+    const WORD: u32 = 4;
+    if kind == FRIEND_HITS {
+        // The clock and the two settings `AddHit` (`00435d40`) reads, also for the friend hits a
+        // getter builds when none is placed.
+        e.map(CLOCK, WORD);
+        e.set_global(CLOCK, 100.0f32);
+        for (setting, seconds) in [(ADD_AFTER, 1.0f32), (REMOVE_AFTER, 10.0f32)] {
+            e.map(setting + VALUE, WORD);
+            e.set_global(setting + VALUE, seconds);
+        }
+    }
     let place = d.next(4);
     if place == 0 {
         return 0;
@@ -5093,23 +5141,11 @@ fn place_kind(e: &mut Engine, w: &ExtraWorld, seed: u32, kind: u32) -> u32 {
         let word = XD_WORDS[d.next(6) as usize];
         e.mem.set_u32(x + offset, word);
     }
-    const FRIEND_HITS: u32 = 0x45;
     if kind == FRIEND_HITS {
         const DATA: u32 = 0x10;
         const SIZE: u32 = 0x14;
         const CAPACITY: u32 = 0x18;
-        const CLOCK: u32 = 0x011f_1bf0;
-        const REMOVE_AFTER: u32 = 0x011c_d580;
-        const ADD_AFTER: u32 = 0x011c_d78c;
-        const VALUE: u32 = 4;
         const SLOTS: u32 = 4;
-        const WORD: u32 = 4;
-        e.map(CLOCK, WORD);
-        e.set_global(CLOCK, 100.0f32);
-        for (setting, seconds) in [(ADD_AFTER, 1.0f32), (REMOVE_AFTER, 10.0f32)] {
-            e.map(setting + VALUE, WORD);
-            e.set_global(setting + VALUE, seconds);
-        }
         let stamps = e.mem.alloc(WORD * SLOTS);
         e.mem.set_f32(stamps, 99.0);
         e.mem.set_f32(stamps + WORD, 92.0);
@@ -11824,10 +11860,11 @@ fn xp_guard_two_words() {
 // ---- The extra data family's part 4 range (`00421400` to `0042dd70`) ----------------------------
 
 /// What the part 4 range calls by address in other units: each a stand-in that counts (the friend
-/// hits' `AddHit` and `GetHitCount`, the saved buffers' warning, `DeleteBuffer` and loaders, the
+/// hits' `GetHitCount`, the saved buffers' warning, `DeleteBuffer` and loaders, the
 /// flags record's member, the actor cause's handle, the destructors of `ExtraLock`,
 /// `ExtraTeleport`, `ExtraScript`, `ExtraTresPassPackage` and `ExtraHeadingTarget`).
 const XQ_NOTED: &[u32] = &[0x0043_5d40, 0x0084_5cc0];
+const XQ_NOTED: &[u32] = &[0x0084_5cc0, 0x0043_5c10];
 
 /// The part 4 range's stand-ins (`xd_stand_ins` holds them): the counted callees and the
 /// constructors of the saved animation and havok data and the friend hits, each giving its type.
@@ -12479,6 +12516,8 @@ fn xq_has_follower() {
 fn xq_add_friend_hit() {
     Diff::new(entry!(0x0042_2590, extra_data::followers::add_friend_hit(u32) -> u32))
         .goes_by_address(BATCH_NATIVES)
+        // `AddHit` (`00435d40`) runs: its array's append grows it by address.
+        .goes_by_address(&[0x0076_1540])
         .xd_getter(0x45)
         .run()
         .assert_same();
@@ -21903,3 +21942,5 @@ mod reference_lifecycle;
 mod reference_streams;
 #[path = "typed_cell_refs/reference_updates.rs"]
 mod reference_updates;
+#[path = "typed_cell_refs/reference_queries.rs"]
+mod reference_queries;

@@ -3671,7 +3671,6 @@ pub fn animation_construct(e: &mut Engine, this: Ptr) -> Ptr {
 
 // ---- The Animation object's destructor and set-up -------------------------------------
 
-const MODEL_LOADER_CANCEL_REPLACEMENT_KF_LIST: u32 = 0x0044_5430;
 const REMOVE_CONTROLLER: u32 = 0x00a5_c480;
 const RTTI_CONTROLLER_FIRST: u32 = 0x011f_36bc;
 const RTTI_CONTROLLER_SECOND: u32 = 0x011f_36e4;
@@ -3688,9 +3687,14 @@ pub fn animation_destruct(e: &mut Engine, this: Ptr) {
     let a = this.addr();
     typed_call!(FAMILY, 0x0048_ff50, shutdown_all_anim_idles(e, this));
     let loader = model_loader(e);
-    e.call(
-        MODEL_LOADER_CANCEL_REPLACEMENT_KF_LIST,
-        &args![loader, this],
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_5430,
+        crate::cell_refs::reference_queries::model_loader_cancel_replacement_kf_list(
+            e,
+            crate::word_as(loader),
+            crate::word_as(this)
+        )
     );
     if ni_pointer_get(e, a + Animation::sp_manager.off) != 0 {
         let first = if ni_pointer_get(e, a + Animation::p_anim_root.off) != 0 {

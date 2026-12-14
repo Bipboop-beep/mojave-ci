@@ -97,7 +97,6 @@ const FTOL2: u32 = 0x00ec_62c0;
 /// words), `QueueEGMFile` and `QueueTRIFile` (model, two words, the part).
 const MODEL_LOADER: u32 = 0x011c_3b3c;
 const QUEUE_TEXTURE: u32 = 0x0044_36c0;
-const QUEUE_MODEL: u32 = 0x0044_3d30;
 const QUEUE_EGM_FILE: u32 = 0x0044_7bf0;
 const QUEUE_TRI_FILE: u32 = 0x0044_8080;
 /// `"Textures\"`, `strcat_s` (cdecl: buffer, size, text), a texture's file name (`thiscall`),
@@ -821,9 +820,20 @@ fn textures_path(e: &mut Engine, buffer: u32, texture: u32) {
 /// The model, EGM and TRI queues of the model at `model` with the part index `part`.
 fn queue_model_files(e: &mut Engine, model: u32, a2: u32, a3: u32, part: u32) {
     let loader = e.mem.u32(MODEL_LOADER);
-    e.call(
-        QUEUE_MODEL,
-        &args![loader, model, a2, a3, 0u32, 0u32, 0u32, 1u32],
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0044_3d30,
+        crate::cell_refs::reference_queries::model_loader_queue_model(
+            e,
+            crate::word_as(loader),
+            crate::word_as(model),
+            crate::word_as(a2),
+            crate::word_as(a3),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(0u32),
+            crate::word_as(1u32)
+        )
     );
     let loader = e.mem.u32(MODEL_LOADER);
     e.call(QUEUE_EGM_FILE, &args![loader, model, a2, a3, part]);
@@ -874,9 +884,20 @@ fn queue_from_data(e: &mut Engine, npc: u32, data: u32, a2: u32, a3: u32) {
         if e.mem.u32(data + 0x80) != 0 {
             let model = model_of(e.mem.u32(data + 0x80));
             let loader = e.mem.u32(MODEL_LOADER);
-            e.call(
-                QUEUE_MODEL,
-                &args![loader, model, a2, a3, 0u32, 0u32, 0u32, 1u32],
+            typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_3d30,
+                crate::cell_refs::reference_queries::model_loader_queue_model(
+                    e,
+                    crate::word_as(loader),
+                    crate::word_as(model),
+                    crate::word_as(a2),
+                    crate::word_as(a3),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32),
+                    crate::word_as(1u32)
+                )
             );
             let hair = e.mem.u32(data + 0x80);
             textures_path(e, hair_buffer, hair.wrapping_add(0x3c));

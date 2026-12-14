@@ -22,7 +22,7 @@
 //! extra data's zone, the parent cell's and the world space's stand in) and the marker's owner set
 //! (`00567ad0`: the extra data's owner set stands in and counts, the reference's slot 0x48 too).
 
-use super::{give_persistence, persistence_stand_ins, ret, Draw, VT_FN};
+use super::{give_persistence, nothing, persistence_stand_ins, ret, Draw, CELL_SET_FLAGS, VT_FN};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input, MAIN_THREAD, OTHER_THREADS};
 use engine_core::typed::leaf;
@@ -367,11 +367,14 @@ fn stand_ins(e: &mut Engine) {
     });
     // The reattach check.
     e.register(0x0086_7e30, |e, _| ret(e.mem.u32(NOW)));
-    e.register(0x0054_6b10, |e, a| {
+    // `SetDetachTime` (`00546b10`) runs: the extra list's store of the time, and the cell's flag
+    // setter (slot 0x4c, which a time of 0 reaches).
+    e.register(0x0042_1850, |e, a| {
         count::<DETACH_CLEARED>(e, a);
-        e.mem.set_u32(a[0] + CELL_DETACH, a[1] | a[2]);
+        e.mem.set_u32(a[0] - EXTRA_DATA + CELL_DETACH, a[1]);
         Ret::default()
     });
+    e.register(VT_FN + CELL_SET_FLAGS, nothing);
     e.register(0x0052_6100, |e, _| ret(e.mem.u32(DELAY)));
     e.register(0x0052_62a0, at::<0>);
     e.register(0x0052_6120, at::<4>);
@@ -479,6 +482,10 @@ fn cell(e: &mut Engine, interior: bool, world: u32) -> u32 {
     // No encounter zone ([`world`] gives the main cell one).
     e.mem.set_u32(c + CELL_ZONE, 0);
     words(e, c + CELL_LIST, &[0, 0]);
+    let vtable = junk(e, CELL_SET_FLAGS + 4);
+    e.mem
+        .set_u32(vtable + CELL_SET_FLAGS, VT_FN + CELL_SET_FLAGS);
+    e.mem.set_u32(c, vtable);
     c
 }
 
@@ -878,6 +885,7 @@ impl WalksCase for Diff {
                 0x0055_0200,
                 0x0043_0830,
                 0x0042_ce10,
+                0x0042_1850,
                 0x0041_df90,
                 0x0041_de40,
                 0x0041_dfd0,

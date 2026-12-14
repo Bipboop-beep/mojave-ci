@@ -2226,6 +2226,7 @@ fn explosion_queue_files() {
         bgs_explosion::queue_files(Ptr, u32, u32)
     ))
     .goes_by_address(&[0x0045_c6b0, 0x0048_cee0])
+    .goes_by_address(&[0x0044_3d30])
     .inputs(&[Input::Of(&[0]), Input::Of(&[7]), Input::Of(&[8])])
     .setup(|e, case| {
         e.map(0x011c_3000, 0x1000);
