@@ -1616,7 +1616,7 @@ fn draw_reel_scene(e: &mut Engine) {
         let node = engine_core::typed_call!(crate::multibound::FAMILY, 0x0045_0b80, crate::multibound::getters::shadow_scene_node(e, 1u32));
         e.call(SLOTS_ACCUMULATE_SCENE, &args![scene, node, accumulator]);
         let pointer = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, local));
-        engine_core::typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(scene), crate::word_as(pointer)); words scene, pointer, 0u32);
+        engine_core::typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(scene), crate::word_as(pointer)); words scene, pointer; unused 0u32);
         engine_core::typed_call!(crate::scene::FAMILY, 0x004a_0fd0, crate::scene::frame::set_accumulator(e, crate::word_as(accumulator), engine_core::Ptr::new(0)));
         engine_core::typed_call!(crate::scene::FAMILY, 0x0066_b0d0, crate::scene::helpers::pointer_assign(e, crate::word_as(local), engine_core::Ptr::new(0)));
         e.call(RENDER_CULLING_END, &args![accumulator]);
@@ -1698,7 +1698,7 @@ fn draw_book_scene(e: &mut Engine) {
         let accumulator = engine_core::typed_call!(crate::multibound::FAMILY, 0x0045_0b80, crate::multibound::getters::shadow_scene_node(e, 1u32));
         e.call(BOOK_ACCUMULATE_SCENE, &args![camera, accumulator, culler]);
         let object = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, held));
-        engine_core::typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(camera), crate::word_as(object)); words camera, object, 0u32);
+        engine_core::typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(camera), crate::word_as(object)); words camera, object; unused 0u32);
         engine_core::typed_call!(crate::scene::FAMILY, 0x004a_0fd0, crate::scene::frame::set_accumulator(e, crate::word_as(culler), engine_core::Ptr::new(0)));
         e.call(POP_CULL_MODE, &args![culler]);
         engine_core::typed_call!(crate::dispatch::FAMILY, 0x0045_cec0, crate::dispatch::refs::release_held(e, crate::word_as(held)));
@@ -1778,7 +1778,7 @@ fn draw_surgery_scene(e: &mut Engine) {
         engine_core::typed_call!(crate::scene::FAMILY, 0x004a_0fd0, crate::scene::frame::set_accumulator(e, crate::word_as(culler), crate::word_as(held)));
         e.call(ACCUMULATE_SCENE, &args![camera, scene, culler]);
         let held = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer));
-        engine_core::typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(camera), crate::word_as(held)); words camera, held, 0u32);
+        engine_core::typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(camera), crate::word_as(held)); words camera, held; unused 0u32);
         let skin = typed_call!(
             leaf::FAMILY,
             0x0055_9450,
@@ -1788,7 +1788,7 @@ fn draw_surgery_scene(e: &mut Engine) {
         let scene = engine_core::typed_call!(crate::multibound::FAMILY, 0x0045_0b80, crate::multibound::getters::shadow_scene_node(e, 3u32));
         e.call(ACCUMULATE_SCENE, &args![camera, scene, culler]);
         let held = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer));
-        engine_core::typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(camera), crate::word_as(held)); words camera, held, 0u32);
+        engine_core::typed_call!(crate::draw::FAMILY, 0x00b6_c0d0, crate::draw::drivers::scene_draw(e, crate::word_as(camera), crate::word_as(held)); words camera, held; unused 0u32);
         engine_core::typed_call!(crate::scene::FAMILY, 0x004a_0fd0, crate::scene::frame::set_accumulator(e, crate::word_as(culler), engine_core::Ptr::new(0)));
         engine_core::typed_call!(crate::scene::FAMILY, 0x0066_b0d0, crate::scene::helpers::pointer_assign(e, crate::word_as(pointer), engine_core::Ptr::new(0)));
         e.call(CULLING_END, &args![culler]);
@@ -2914,10 +2914,10 @@ fn reset_model_translate(e: &mut Engine) {
     });
 }
 
-fn run_items(e: &mut Engine, array: impl Fn(&Engine) -> u32, offset: u32) {
+fn run_items(e: &mut Engine, get_items: impl Fn(&Engine) -> u32, offset: u32) {
     let mut index = 0u32;
     loop {
-        let list = array(e);
+        let list = get_items(e);
         if index >= typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, list)) {
             return;
         }
