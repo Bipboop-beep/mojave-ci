@@ -7448,6 +7448,14 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x008c_49b7, "ai"),
         (0x008c_7c4e, "ai"),
         (0x008c_7e18, "ai"),
+        // JIP LN NVSE's combat controller seams, kept with e.site: the constructor's cleared size and
+        // its InitCombatControllerHook, and the controller size of `CombatManager`'s AddCombatant,
+        // AddGroupMember and AddPretendCombatant.
+        (0x0097_d55f, "ai"),
+        (0x0097_d71f, "ai"),
+        (0x0099_21c2, "ai"),
+        (0x0099_2352, "ai"),
+        (0x0099_2416, "ai"),
         (0x0057_1090, "refr_3d"),
         (0x0057_10ac, "refr_3d"),
         (0x0057_19ed, "refr_3d"),
