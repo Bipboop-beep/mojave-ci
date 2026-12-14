@@ -2121,7 +2121,6 @@ fn process_lists_construct() {
             e.mem.set_f32(0x011d_1534, 1.5);
             e.register(0x0096_a850, logged::<0x80>);
             e.register(0x004e_e810, logged::<0x81>);
-            e.register(0x008c_9330, logged::<0x83>);
             e.register(0x0086_c6a0, logged::<0x85>);
             e.register(0x0040_3d30, |e, a| {
                 log_words(e, 0x86, a);
@@ -2156,7 +2155,6 @@ fn process_lists_destroy() {
             map(e, MESSAGE_QUEUE_VTABLE);
             e.mem.set_u32(MESSAGE_QUEUE_VTABLE + POP_SLOT, POP);
             e.register_double(POP, generic::<0x90>);
-            e.register(0x009e_b660, logged::<0x8a>);
             e.register(0x0063_f7b0, |e, a| {
                 log_words(e, 0x8b, a);
                 let next = e.mem.u32(a[0] + 4);
@@ -2174,7 +2172,7 @@ fn process_lists_destroy() {
             e.register(0x004e_e840, logged::<0x8f>);
             let lists = e.mem.alloc(0x10400);
             for i in 0..5u32 {
-                let crime = e.mem.alloc(0x10);
+                let crime = e.mem.alloc(0x3c);
                 let node = e.mem.alloc(8);
                 e.mem.set_u32(node, crime);
                 e.mem.set_u32(lists + 0x44 + 4 * i, node);
@@ -2721,7 +2719,6 @@ fn crime_world(e: &mut Engine, seed: u32) -> u32 {
         ret(if a[0] == 0 { 0 } else { e.mem.u32(a[0] + 0x10) })
     });
     e.register(0x0047_eb90, logged::<0xb0>);
-    e.register(0x009e_b9a0, logged::<0xb1>);
     e.register(0x0090_5330, |e, a| {
         log_words(e, 0x98, a);
         let value = e.mem.u32(a[1]);
@@ -2884,8 +2881,6 @@ fn p2_more(e: &mut Engine) {
     });
     e.register(0x0063_2d20, logged::<0xc1>);
     e.register(0x0083_fd60, logged::<0xc2>);
-    e.register(0x009e_c810, logged::<0xc3>);
-    e.register(0x009e_c850, logged::<0xc4>);
     e.register(0x0056_8e50, |e, a| {
         log_words(e, 0xc5, a);
         ret(if a[0] == 0 { 0 } else { e.mem.u32(a[0] + 0x44) })
@@ -4385,11 +4380,6 @@ fn save_callees(e: &mut Engine) {
         log_words(e, 0xf1, a);
         ret(STREAM_BUFFER)
     });
-    e.register(0x009e_bca0, logged::<0xf2>);
-    e.register(0x009e_bb80, |e, a| {
-        log_words(e, 0xf3, a);
-        ret(4)
-    });
     e.register(0x0086_5e50, logged::<0xf4>);
     e.register(0x0086_5f20, |e, a| {
         log_words(e, 0xf5, a);
@@ -4401,14 +4391,10 @@ fn save_callees(e: &mut Engine) {
         log_words(e, 0xf8, a);
         ret(2)
     });
-    e.register(0x009e_bfe0, logged::<0xf9>);
-    e.register(0x009e_c1a0, logged::<0xfa>);
     e.register(0x009e_b420, |e, a| {
         log_words(e, 0xfb, a);
         ret(a[0])
     });
-    e.register(0x009e_c400, logged::<0xfc>);
-    e.register(0x009e_b660, logged::<0xfd>);
     e.register(0x0063_f7b0, |e, a| {
         log_words(e, 0xfe, a);
         let next = e.mem.u32(a[0] + 4);
@@ -4703,7 +4689,6 @@ fn process_lists_p3_dialog_projectiles_and_crimes() {
         .setup(|e, case| {
             let lists = world(e, case.word(0));
             save_callees(e);
-            e.register(0x009e_ba00, logged::<0x10a>);
             let reference = object(e, 0x100);
             let crimes = crime_lists(e, lists, &[1, 2, 0, 1, 1]);
             match case.word(1) {

@@ -3,8 +3,10 @@ use super::actor_p3::copy_vector as sandbox_copy_point;
 use super::actor_package::field;
 use super::components::component_setting_value_address as setting_value_address;
 use super::process_tasks::component_setting_float as float_setting;
+use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::types::{BSSimpleArray, NiPoint3};
+use std::cmp::Ordering;
 
 fn timer_milliseconds(seconds: f64, thousand: f64) -> u32 {
     let scaled = x87_mul(seconds, thousand);
@@ -1075,7 +1077,7 @@ fn centre_from_locations(e: &mut Engine, this: Ptr<CombatGroup>, locations: u32,
                     )
                 );
             });
-            total = (total as f64 + score as f64) as f32;
+            total = to_float(f64::from(total) + f64::from(score));
         }
         engine_core::typed_call!(
             crate::animation::FAMILY,
@@ -1450,9 +1452,8 @@ fn consider_pickup(
     {
         return;
     }
-    let reach_squared;
-    if x87_load32(search.threshold) <= zero {
-        reach_squared = x87_store32(x87_mul(x87_load32(search.far), x87_m32(search.far)));
+    let reach_squared = if x87_load32(search.threshold) <= zero {
+        x87_store32(x87_mul(x87_load32(search.far), x87_m32(search.far)))
     } else {
         let ratio = x87_store32(x87_div(x87_load32(dps), x87_m32(search.threshold)));
         let cap = setting_bits(e, 0x011c_e7fc);
@@ -1472,8 +1473,8 @@ fn consider_pickup(
             ),
             x87_m32(search.near),
         ));
-        reach_squared = x87_store32(x87_mul(x87_load32(reach), x87_m32(reach)));
-    }
+        x87_store32(x87_mul(x87_load32(reach), x87_m32(reach)))
+    };
     let reference = e.mem.u32(reference_slot);
     let theirs = local(0xe4);
     engine_core::typed_call!(
@@ -1793,7 +1794,8 @@ fn finish_block(e: &mut Engine, length_at: u32, line: u32) {
     if now > length_at.wrapping_add(0xffff) {
         e.call(DEBUG_PRINT, &args![BLOCK_TOO_BIG, SOURCE_FILE, line]);
     }
-    e.mem.set_u16(length_at, now.wrapping_sub(length_at) as u16);
+    e.mem
+        .set_u16(length_at, crate::word_as(now.wrapping_sub(length_at)));
 }
 
 fn finish_radius(e: &mut Engine, this: Ptr<CombatGroup>, farthest: f32, radii: Ptr) {
@@ -1805,7 +1807,7 @@ fn finish_radius(e: &mut Engine, this: Ptr<CombatGroup>, farthest: f32, radii: P
     }
     let root = engine_core::typed_call!(crate::pathing::FAMILY, 0x0045_79e0, crate::pathing::point::root_of(e, crate::word_as(farthest)); registers farthest).f64();
     let padding = float_setting(e, 0x011c_e7b0);
-    let radius = (padding as f64 + root) as f32;
+    let radius = to_float(f64::from(padding) + root);
     e.set(this, CombatGroup::fSearchRadius, radius);
     let radius = e.get(this, CombatGroup::fSearchRadius);
     let limited = engine_core::typed_call!(
@@ -1894,7 +1896,7 @@ fn flee_through_door(
     }
     let age = e.call(TIME_STAMP_ELAPSED, &args![member(this, 0xe0)]).f64();
     let delay = setting_value(e, 0x011c_ead4);
-    if !(f64::from(x87_quiet(delay)) < age) {
+    if f64::from(x87_quiet(delay)).partial_cmp(&age) != Some(Ordering::Less) {
         return false;
     }
     let mut door = 0u32;
@@ -2810,10 +2812,8 @@ fn sees_target(e: &mut Engine, this: Ptr<CombatState>, member: u32) -> bool {
             )
         )
         .addr();
-        if {
-            let parameters = args![Ptr::<()>::new(state)];
-            e.inline_helper().call(0x0099_8980, &parameters).bool()
-        } {
+        let parameters = args![Ptr::<()>::new(state)];
+        if e.inline_helper().call(0x0099_8980, &parameters).bool() {
             return true;
         }
     }
@@ -3059,7 +3059,7 @@ pub fn detection_task_data_handle_mob_message(
         crate::scripts::run::float_at_c(e, Ptr::new(TASK_SCALE_OBJECT))
     ))
     .f32();
-    let mut delay = (scale as f64 * count as f64) as f32;
+    let mut delay = to_float(f64::from(scale) * f64::from(count));
     let delay_cap: f32 = e.global(DELAY_CAP);
     delay = engine_core::typed_call!(
         crate::draw_f::FAMILY,
@@ -3701,10 +3701,10 @@ pub fn scale_attack_movement(e: &mut Engine, actor: Ptr, action: u32, out: Ptr<N
         let anim_group = engine_core::typed_call!(crate::animation::FAMILY, 0x0048_f7f0, crate::animation::anim_object::sequence_group(e, crate::word_as(sequence_group))).addr();
         let end = engine_core::typed_call!(crate::animation::FAMILY, 0x005f_3780, crate::animation::anim_group::time_at(e, crate::word_as(anim_group), 2u32); registers anim_group, 2u32).f64();
         let start = engine_core::typed_call!(crate::animation::FAMILY, 0x005f_3780, crate::animation::anim_group::time_at(e, crate::word_as(anim_group), 0u32); registers anim_group, 0u32).f64();
-        let duration = (end - start) as f32;
+        let duration = to_float(end - start);
         let vector = engine_core::typed_call!(crate::animation::FAMILY, 0x005f_4c90, crate::animation::anim_group::speed(e, crate::word_as(anim_group), crate::word_as(base))).addr();
         engine_core::typed_call!(crate::dispatch::FAMILY, 0x0045_bb20, crate::dispatch::math::times(e, crate::word_as(vector), crate::word_as(scaled), crate::word_as(x87_quiet(duration))));
-        let scale = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_7400, crate::cell_refs::refr_ownership::scale(e, crate::word_as(actor)); registers actor).f64() as f32;
+        let scale = to_float(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_7400, crate::cell_refs::refr_ownership::scale(e, crate::word_as(actor)); registers actor).f64());
         let product = engine_core::typed_call!(crate::dispatch::FAMILY, 0x0045_bb20, crate::dispatch::math::times(e, crate::word_as(scaled), crate::word_as(result), crate::word_as(scale))).addr();
         for i in 0..3 {
             let word = e.mem.u32(product + 4 * i);
@@ -3738,7 +3738,7 @@ pub fn attack_hit_time(e: &mut Engine, actor: Ptr, action: u32) -> f32 {
             let anim_group = engine_core::typed_call!(crate::animation::FAMILY, 0x0048_f7f0, crate::animation::anim_object::sequence_group(e, crate::word_as(sequence_group))).addr();
             let hit = engine_core::typed_call!(crate::animation::FAMILY, 0x005f_3780, crate::animation::anim_group::time_at(e, crate::word_as(anim_group), 1u32); registers anim_group, 1u32).f64();
             let start = engine_core::typed_call!(crate::animation::FAMILY, 0x005f_3780, crate::animation::anim_group::time_at(e, crate::word_as(anim_group), 0u32); registers anim_group, 0u32).f64();
-            Some((hit - start) as f32)
+            Some(to_float(hit - start))
         });
         if let Some(time) = time {
             return time;
@@ -4276,7 +4276,7 @@ pub fn combat_group_find_search_location(
                     .bool()
                 {
                     let five: f64 = e.global(FIVE_DOUBLE);
-                    bonus = (bonus as f64 + five) as f32;
+                    bonus = to_float(f64::from(bonus) + five);
                 }
             }
             if minimum as f64 > score as f64 + bonus as f64 {
@@ -4346,7 +4346,7 @@ pub fn combat_group_find_search_door(
         let door_location = frame.byte_add(0x10);
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_5650, crate::cell_refs::operations::tes_object_refr_get_world_location(e, crate::word_as(actor), crate::word_as(actor_location)));
         let mut found = 0u32;
-        let mut best = (radius as f64 * radius as f64) as f32;
+        let mut best = to_float(f64::from(radius) * f64::from(radius));
         let mut index = 0u32;
         while index < typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, doors)) {
             let door = engine_core::typed_call!(crate::pathing::FAMILY, 0x006a_7af0, crate::pathing::navmesh::entry_12_of(e, crate::word_as(doors), crate::word_as(index)));
@@ -4406,7 +4406,7 @@ pub fn nearest_other_member(
     preferred: Ptr,
     radius: f32,
 ) -> Ptr {
-    let mut best = (radius as f64 * radius as f64) as f32;
+    let mut best = to_float(f64::from(radius) * f64::from(radius));
     let mut found = 0u32;
     let position_ptr = e.vcall(actor.addr(), 0x1f4, &args![]).u32();
     e.with_stack(0x20, |e, frame| {
@@ -4449,7 +4449,7 @@ pub fn nearest_other_member(
             );
             if other == preferred.addr() {
                 let divisor: f64 = e.global(TWO_AND_QUARTER_DOUBLE);
-                squared = (squared as f64 / divisor) as f32;
+                squared = to_float(f64::from(squared) / divisor);
             }
             if best > squared {
                 best = squared;
@@ -4512,10 +4512,8 @@ pub fn drop_invalid_targets(e: &mut Engine, this: Ptr<CombatGroup>) {
                 .call(0x0098_71c0, &parameters)
                 .ptr::<CombatTarget>()
         };
-        if {
-            let parameters = args![this, target];
-            e.inline_helper().call(0x0098_7220, &parameters).bool()
-        } {
+        let parameters = args![this, target];
+        if e.inline_helper().call(0x0098_7220, &parameters).bool() {
             if targets == 1 {
                 let radius: f32 = e.global(ONE_MILLION_FLOAT);
                 let actor = e.get(target, CombatTarget::pActor);
@@ -4802,7 +4800,7 @@ pub fn cluster_group_members(e: &mut Engine, this: Ptr<CombatGroup>) {
                 }
                 let squared = e.mem.f32(cell(row, column));
                 if best > squared {
-                    best_column = column as u8;
+                    best_column = crate::word_as(column);
                     best = squared;
                 }
             }
@@ -4814,7 +4812,7 @@ pub fn cluster_group_members(e: &mut Engine, this: Ptr<CombatGroup>) {
                 continue;
             }
             let second = nearest_of(e, first as i32);
-            if nearest_of(e, second) != first as i8 as i32 {
+            if nearest_of(e, second) != i32::from(crate::word_as::<i8>(first)) {
                 continue;
             }
             let memory = engine_core::typed_call!(
@@ -5127,7 +5125,7 @@ pub fn combat_group_save_game(e: &mut Engine, this: Ptr<CombatGroup>, buffer: Pt
         typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, strategy))
     };
     e.with_stack(4, |e, byte| {
-        e.mem.set_u8(byte.addr(), index as u8);
+        e.mem.set_u8(byte.addr(), crate::word_as(index));
         engine_core::typed_call!(
             crate::save::FAMILY,
             0x0086_5e50,
@@ -5395,10 +5393,9 @@ pub fn combat_planner_get_node_connections(e: &mut Engine, this: Ptr, node: Ptr,
                                 None
                             };
                         let applies = match excluded {
-                            Some(answer) => answer as u8 != 0,
+                            Some(answer) => crate::word_as::<u8>(answer) != 0,
                             None => {
-                                engine_core::typed_call!(super::FAMILY, 0x0099_57c0, super::methods::combatplanner_query_offset(e, crate::word_as(Ptr::<()>::new(step)), crate::word_as(Ptr::<()>::new(goal)))) as u8
-                                    != 0
+                                crate::word_as::<u8>(engine_core::typed_call!(super::FAMILY, 0x0099_57c0, super::methods::combatplanner_query_offset(e, crate::word_as(Ptr::<()>::new(step)), crate::word_as(Ptr::<()>::new(goal))))) != 0
                             }
                         };
                         let mut value =
@@ -5425,7 +5422,7 @@ pub fn combat_planner_get_node_connections(e: &mut Engine, this: Ptr, node: Ptr,
                         let cost = e.vcall(step, 0xc, &args![holder, value]).f64();
                         let mut cost = x87_store32(cost);
                         let limit = x87_load32(e.mem.u32(COST_LIMIT));
-                        if !(limit > x87_load32(cost)) {
+                        if limit.partial_cmp(&x87_load32(cost)) != Some(Ordering::Greater) {
                             break 'step;
                         }
                         let block = scrap_new(e, me, 0xe4);
@@ -6403,7 +6400,7 @@ pub fn combat_state_update_threat_ratio(e: &mut Engine, this: Ptr<CombatState>) 
     e.set(this, CombatState::fThreatRatio, f32::from_bits(hundred));
     let since = e.call(TIME_STAMP_ELAPSED, &args![member(this, 0xa0)]).f64();
     let limit: f64 = e.global(HUNDRED_TWENTY_DOUBLE);
-    if !(since < limit) {
+    if since.partial_cmp(&limit) != Some(Ordering::Less) {
         return;
     }
     let level = e
@@ -6436,12 +6433,11 @@ pub fn combat_state_update_threat_ratio(e: &mut Engine, this: Ptr<CombatState>) 
                 0x0098_0070,
                 super::fields::combatcontroller_read_u32_at_f4(e, crate::word_as(controller))
             );
-            if engine_core::typed_call!(
+            if crate::word_as::<u8>(engine_core::typed_call!(
                 crate::dispatch::FAMILY,
                 0x009a_1240,
                 crate::dispatch::forward::combatstate_forward_4(e, crate::word_as(source))
-            ) as u8
-                != 0
+            )) != 0
             {
                 let other = x87_store32(e.call(0x0098_cc20, &args![group, state_attacker]).f64());
                 let divisor = x87_store32(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0045_36e0, crate::cell_refs::tes::fn_004536e0(e, crate::word_as(group)); registers group).f64());
@@ -6671,8 +6667,8 @@ pub fn crime_destructor(e: &mut Engine, this: Ptr<Crime>) {
             .call(LISTS_CRIME_ALARM_ACTORS, &args![PROCESS_LISTS, base, 1u32])
             .u32();
         if node != 0 {
-            // 009eb826 jumps back without advancing this cursor. Preserve the executable's
-            // nonterminating alarm-list path rather than inventing an iteration step.
+            // 009719e0 with remove=1 always returns null (00971b78..00971b7f).
+            // Preserve the unreachable backedge at 009eb826 without inventing cursor advancement.
             loop {
                 let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
                 let actor = e.mem.u32(slot);
@@ -6815,9 +6811,11 @@ pub fn crime_save_size(e: &mut Engine, this: Ptr<Crime>) -> u16 {
     size = size.wrapping_add(0x10);
     size = size.wrapping_add(0x10);
     let count = e.call(LIST_COUNT, &args![this.addr() + KNOWN_ACTORS]).u32();
-    size = u32::from(size)
-        .wrapping_add(count.wrapping_mul(4))
-        .wrapping_add(2) as u16;
+    size = crate::word_as(
+        u32::from(size)
+            .wrapping_add(count.wrapping_mul(4))
+            .wrapping_add(2),
+    );
     if save_debug(e) {
         let amount = i32::from(size).wrapping_sub(i32::from(start)) as u32;
         report_written(e, amount, 0xf5, SIZE_FORMAT, SIZE_END_FORMAT);
@@ -7734,9 +7732,11 @@ pub fn avoidance_save_size(e: &mut Engine, this: Ptr) -> u16 {
     let count = e
         .call(FLEE_LIST_COUNT, &args![field(this, AVOID_LIST)])
         .u32();
-    size = u32::from(size)
-        .wrapping_add(count.wrapping_mul(4))
-        .wrapping_add(2) as u16;
+    size = crate::word_as(
+        u32::from(size)
+            .wrapping_add(count.wrapping_mul(4))
+            .wrapping_add(2),
+    );
     for step in [4u16, 4, 1, 1, 1, 4, 0xc, 1, 1] {
         size = size.wrapping_add(step);
     }
@@ -7847,7 +7847,7 @@ pub fn save_avoidance(e: &mut Engine, this: Ptr) {
             if now > block.wrapping_add(0xffff) {
                 e.call(PRINT, &args![0x0101_5318u32, FLEE_SOURCE_FILE, 0x26au32]);
             }
-            e.mem.set_u16(block, now.wrapping_sub(block) as u16);
+            e.mem.set_u16(block, crate::word_as(now.wrapping_sub(block)));
         }
     });
 }
@@ -8585,8 +8585,8 @@ pub fn choose_scored_procedure(e: &mut Engine, this: Ptr, actor: Ptr, package: P
 
         weights[procedure as usize] = 10;
     } else {
-        for (i, weight) in weights.iter_mut().enumerate() {
-            *weight = i32::from(e.mem.u8(base + PROCEDURE_WEIGHT + i as u32));
+        for (i, weight) in (0u32..).zip(weights.iter_mut()) {
+            *weight = i32::from(e.mem.u8(base + PROCEDURE_WEIGHT + i));
         }
         weights[1] = 0;
         if e.mem.u8(base + FOOD) != 0 {
@@ -8759,7 +8759,11 @@ pub fn choose_scored_procedure(e: &mut Engine, this: Ptr, actor: Ptr, package: P
         } else {
             -1
         };
-        let marker = if marker < 0 { 0 } else { marker as u8 };
+        let marker = if marker < 0 {
+            0
+        } else {
+            crate::word_as(marker)
+        };
         e.mem.set_u8(base + CURRENT_TARGET_MARKER, marker);
         let value = engine_core::typed_call!(
             super::FAMILY,
@@ -8775,7 +8779,7 @@ pub fn choose_scored_procedure(e: &mut Engine, this: Ptr, actor: Ptr, package: P
         for i in 0..6 {
             let weight = e.mem.u8(base + PROCEDURE_WEIGHT + i);
             let weight = if u32::from(weight) < 0xff {
-                (u32::from(weight) + 1) as u8
+                weight + 1
             } else {
                 weight
             };
@@ -8941,7 +8945,7 @@ pub fn scan_activity_reference(e: &mut Engine, reference: Ptr, functor: Ptr) -> 
             {
                 add_choice(e, data, reference, 1);
                 e.mem.set_u8(data + BED, 1);
-            } else if engine_core::typed_call!(
+            } else if (engine_core::typed_call!(
                 super::FAMILY,
                 0x009f_4620,
                 super::operations::sandboxpackage_get_bool_2(e, crate::word_as(package))
@@ -8949,39 +8953,35 @@ pub fn scan_activity_reference(e: &mut Engine, reference: Ptr, functor: Ptr) -> 
                 crate::forms::FAMILY,
                 0x0050_93f0,
                 crate::forms::records::tes_furniture_can_sit_on(e, crate::word_as(furniture))
-            ) && may_use(e, reference, actor)
-            {
-                add_choice(e, data, reference, 0);
-                e.mem.set_u8(data + CHAIR, 1);
-            } else if engine_core::typed_call!(
-                super::FAMILY,
-                0x009f_4620,
-                super::operations::sandboxpackage_get_bool_2(e, crate::word_as(package))
-            ) && !engine_core::typed_call!(
-                crate::forms::FAMILY,
-                0x0050_93f0,
-                crate::forms::records::tes_furniture_can_sit_on(e, crate::word_as(furniture))
-            ) && !engine_core::typed_call!(
-                crate::forms::FAMILY,
-                0x0050_9420,
-                crate::forms::records::tes_furniture_can_sleep_on(e, crate::word_as(furniture))
-            ) && may_use(e, reference, actor)
+            ) && may_use(e, reference, actor))
+                || (engine_core::typed_call!(
+                    super::FAMILY,
+                    0x009f_4620,
+                    super::operations::sandboxpackage_get_bool_2(e, crate::word_as(package))
+                ) && !engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0050_93f0,
+                    crate::forms::records::tes_furniture_can_sit_on(e, crate::word_as(furniture))
+                ) && !engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0050_9420,
+                    crate::forms::records::tes_furniture_can_sleep_on(e, crate::word_as(furniture))
+                ) && may_use(e, reference, actor))
             {
                 add_choice(e, data, reference, 0);
                 e.mem.set_u8(data + CHAIR, 1);
             }
         }
 
-        0x00 | 0x12 => {
+        0x00 | 0x12
             if engine_core::typed_call!(
                 super::FAMILY,
                 0x009f_45e0,
                 super::operations::sandboxpackage_get_offset(e, crate::word_as(package))
-            ) && may_use(e, reference, actor)
-            {
-                add_choice(e, data, reference, 2);
-                e.mem.set_u8(data + FOOD, 1);
-            }
+            ) && may_use(e, reference, actor) =>
+        {
+            add_choice(e, data, reference, 2);
+            e.mem.set_u8(data + FOOD, 1);
         }
         _ => {}
     }
