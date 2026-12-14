@@ -670,8 +670,10 @@ fn wavelet_install_router(e: &mut Engine) -> u32 {
     router
 }
 
-fn decompress_doubles(e: &mut Engine) -> Rc<RefCell<Vec<(&'static str, Vec<u32>)>>> {
-    let log: Rc<RefCell<Vec<(&'static str, Vec<u32>)>>> = Rc::new(RefCell::new(Vec::new()));
+type DecompressCalls = Rc<RefCell<Vec<(&'static str, Vec<u32>)>>>;
+
+fn decompress_doubles(e: &mut Engine) -> DecompressCalls {
+    let log: DecompressCalls = Rc::new(RefCell::new(Vec::new()));
     let sizes = Rc::clone(&log);
     e.register_double(WAVELET_CALC_QUANTIZED_SIZE, move |e, a| {
         let width = u32::from(e.mem.u8(a[1]));
@@ -1313,10 +1315,10 @@ fn prepare_untransform_pose_removes_one_transform_from_each_pose(
     }
 
     e.call(0x00cd_e010, &args![2i32, base, poses, out]);
-    let first = get_transform(&e, out);
+    let first = get_transform(e, out);
 
     assert_close(first[2], [2.0, 2.0, 2.0, 0.0], 1e-4);
-    let second = get_transform(&e, out + 0x30);
+    let second = get_transform(e, out + 0x30);
 
     assert_close(second[2], [4.0, 3.0, 1.0, 0.0], 1e-4);
 
@@ -1603,10 +1605,10 @@ fn prepare_transform_pose_composes_one_transform_with_each_pose(
     }
 
     e.call(0x00cd_df20, &args![2i32, base, poses, out]);
-    let first = get_transform(&e, out);
+    let first = get_transform(e, out);
     assert_close(first[0], [10.28, 0.96, 0.0, 0.0], 1e-5);
 
-    let second = get_transform(&e, out + 0x30);
+    let second = get_transform(e, out + 0x30);
     assert_close(second[0], [9.04, 0.28, 0.0, 0.0], 1e-5);
 
     args![0i32, base, poses, out].to_vec()
@@ -1639,10 +1641,10 @@ fn prepare_world_pose_to_local_pose_removes_the_parent(e: &mut Engine, stage: u3
     }
 
     e.call(0x00cd_dd20, &args![2i32, parents, root, world, out]);
-    let first = get_transform(&e, out);
+    let first = get_transform(e, out);
 
     assert_close(first[2], [2.0, 2.0, 2.0, 0.0], 1e-4);
-    let second = get_transform(&e, out + 0x30);
+    let second = get_transform(e, out + 0x30);
 
     assert_close(second[2], [2.0, 1.0, 4.0, 0.0], 1e-4);
 
@@ -1781,7 +1783,7 @@ fn prepare_syncing_the_local_space_inverts_the_parent(e: &mut Engine, stage: u32
 
     e.call(0x00cd_a690, &args![rig.pose]);
 
-    check_local_child(&e, &rig);
+    check_local_child(e, &rig);
 
     let _ = pose_engine(e);
     let rig = local_rig(e, 2);
@@ -1797,7 +1799,7 @@ fn prepare_syncing_the_local_space_inverts_the_parent(e: &mut Engine, stage: u32
 
     e.call(0x00cd_a690, &args![rig.pose]);
 
-    check_local_child(&e, &rig);
+    check_local_child(e, &rig);
 
     let _ = pose_engine(e);
     let rig = local_rig(e, 1);
@@ -1833,7 +1835,7 @@ fn prepare_syncing_the_local_space_turns_the_parent_translation_back(
     }
 
     e.call(0x00cd_a690, &args![rig.pose]);
-    let [t, _, _] = pose_get_transform(&e, rig.local + 0x30);
+    let [t, _, _] = pose_get_transform(e, rig.local + 0x30);
     for (_got, _want) in t[..3].iter().zip([5.0, 0.0, 0.0]) {}
 
     let _ = pose_engine(e);
@@ -2052,11 +2054,11 @@ fn prepare_local_pose_to_world_pose_composes_with_the_parent_or_the_root(
     }
 
     e.call(0x00cd_dad0, &args![2i32, parents, root, local, out]);
-    let first = get_transform(&e, out);
+    let first = get_transform(e, out);
 
     assert_close(first[0], [8.36, 1.52, 3.0, 2.88], 1e-5);
 
-    let second = get_transform(&e, out + 0x30);
+    let second = get_transform(e, out + 0x30);
     assert_close(second[0], [8.64, 2.48, 3.0, 2.88], 1e-5);
 
     args![0i32, parents, root, local, out].to_vec()
@@ -2183,7 +2185,7 @@ fn prepare_clearing_the_cache_keys_visits_every_block(e: &mut Engine, stage: u32
     e.call(0x00e3_4b50, &args![anim, cache]);
     let cleared = calls_to(&calls, CACHE_BASE + 0x14);
 
-    for (_block, _words) in cleared.iter().enumerate() {}
+    for _words in cleared.iter() {}
 
     calls.borrow_mut().clear();
     e.register_double(ANIM_BASE + 0x20, |_, _| Ret {
@@ -2205,7 +2207,7 @@ fn prepare_syncing_the_model_space_composes_the_stale_bones_once(
 
     e.call(0x00cd_a340, &args![rig.pose]);
     let expected = chain_model();
-    for (_k, _want) in expected.iter().enumerate() {}
+    for _want in expected.iter() {}
 
     let (_m, _l) = (rig.model, rig.local);
 
@@ -2316,7 +2318,7 @@ fn prepare_compose_ancestors_composes_a_bone_with_all_its_ancestors(
     }
 
     e.call(0x00cd_dbf0, &args![2i32, parents, transforms, out]);
-    let result = get_transform(&e, out);
+    let result = get_transform(e, out);
     assert_close(result[0], [1.0, 2.0, 3.0, 0.0], 1e-6);
 
     args![0i32, parents, transforms, out].to_vec()
@@ -3194,12 +3196,12 @@ fn prepare_normalize_rotations_normalises_the_rotations_in_groups_of_four_and_a_
     fn rotation_of(e: &Engine, transforms: u32, i: u32) -> Vec4 {
         load_vec(e, transforms + 0x30 * i + 0x10)
     }
-    assert_close(rotation_of(&e, transforms, 0), [0.0, 0.0, 0.0, 1.0], 1e-3);
-    assert_close(rotation_of(&e, transforms, 1), [0.0, 0.6, 0.0, 0.8], 1e-3);
+    assert_close(rotation_of(e, transforms, 0), [0.0, 0.0, 0.0, 1.0], 1e-3);
+    assert_close(rotation_of(e, transforms, 1), [0.0, 0.6, 0.0, 0.8], 1e-3);
 
-    assert_close(rotation_of(&e, transforms, 3), [1.0, 0.0, 0.0, 0.0], 1e-3);
+    assert_close(rotation_of(e, transforms, 3), [1.0, 0.0, 0.0, 0.0], 1e-3);
 
-    assert_close(rotation_of(&e, transforms, 4), [1.0, 0.0, 0.0, 0.0], 1e-3);
+    assert_close(rotation_of(e, transforms, 4), [1.0, 0.0, 0.0, 0.0], 1e-3);
 
     for i in 0..6 {
         let _ = transforms + 0x30 * i;
