@@ -12,6 +12,9 @@
 
 **Fallout: New Vegas, rebuilt in Rust, aiming to play exactly like the original.**
 
+This is the [community fork](https://github.com/phase-1ne/nv-rs). The download above is
+slaterain's upstream release. To try this fork, [build from source](#get-involved).
+
 nv-rs is a new engine for Fallout: New Vegas, written in Rust, that runs the game from your own
 copy's files. The game should look and play exactly like the original, while underneath it becomes
 a modern 64-bit engine: high frame rates, fewer crashes, built-in modding and more platforms.
@@ -62,7 +65,7 @@ and how to pick it up.
 | ✅ | **Launcher** | Play, mods, saves, settings and crash reports in one window. |
 | ✅ | **Windows, Linux, macOS** | Released for all three. |
 | 🔨 | **Mods** | `.esp`/`.esm` mods and mod installers work; xNVSE, JIP LN NVSE and UI Organizer are built in. A player reports Tale of Two Wastelands working. Other `.dll` plugins don't load yet. |
-| 🔨 | **Native code** | About 11,500 of the game's 47,800 functions rewritten in native Rust so far; the rest are in [batches anyone can claim](NATIVE-BATCHES.md). |
+| 🔨 | **Native code** | This fork has native Rust versions of 35,145 of the game's 47,770 functions (74%). See the [batch inventory](NATIVE-BATCHES.md) for counts by subsystem. |
 | 🔨 | **Graphics** | Vulkan by default (Metal on macOS). Optional new lighting: ambient occlusion and sun shadows (Shift+F11 in the game). |
 | ⬜ | **Co-op, VR** | Planned; co-op has no design yet. |
 
@@ -89,12 +92,14 @@ the original's own code and recordings of the original game. Judge it by how it 
 
 ## Get involved
 
-- **Play and report:** try it and [open an issue](https://github.com/slaterain/nv-rs/issues)
-  for anything that differs from the original. [Reporting bugs](CONTRIBUTING.md#reporting-bugs) is the short
+- **Play and report:** report bugs in this fork to [fork Issues](https://github.com/phase-1ne/nv-rs/issues)
+  and bugs in the upstream release to [upstream Issues](https://github.com/slaterain/nv-rs/issues).
+  [Reporting bugs](CONTRIBUTING.md#reporting-bugs) is the short
   guide: get a build running, what to write down, and what to leave out.
-- **Contribute:** read [CONTRIBUTING.md](CONTRIBUTING.md) and [HANDOVER.md](HANDOVER.md) (and
-  point your agent at them), say in an issue what you'd like to work on, then open a small pull
-  request.
+- **Contribute a native batch:** [choose a batch](NATIVE-BATCHES.md#start-here) and check
+  [upstream claims](https://github.com/slaterain/nv-rs/issues) before starting. For this fork,
+  branch from `phase-1ne/nv-rs` main, follow the [conversion checks](CONTRIBUTING.md#how-to-convert-a-file)
+  and open one [pull request here](https://github.com/phase-1ne/nv-rs/pulls) linking your upstream claim.
 - **Chat** on the project's [Discord](https://discord.gg/pn5kjZJJxx).
 - **Support** the project on [Ko-fi](https://ko-fi.com/slater41n). It's a voluntary gift: it buys
   nothing and promises no release date.
