@@ -312,7 +312,6 @@ const SOUND_LIST_DESTRUCT: u32 = 0x0076_b8a0;
 const AUDIO: u32 = 0x011f_6d98;
 const STRING_FORMAT: u32 = 0x0040_6f60;
 const BUFFER_FORMAT: u32 = 0x0040_6d00;
-const PLAYER_MESSAGE: u32 = 0x0057_8870;
 const SET_TAB_KNOB_POSITION: u32 = 0x007f_a0f0;
 const SET_CURRENT_FOCUS_TARGET: u32 = 0x0071_5860;
 const MANAGER_STATE_TEST: u32 = 0x004b_71d0;
@@ -838,7 +837,15 @@ pub fn map_menu_update_menu(e: &mut Engine) {
         let tile = map_tile(e, singleton(e), 1);
         set_text(e, tile, 0xfc4, characters);
         let player = e.mem.u32(PLAYER);
-        e.call(PLAYER_MESSAGE, &args![player, text]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_8870,
+            crate::cell_refs::scene_effects::reference_location_name(
+                e,
+                crate::word_as(player),
+                crate::word_as(text)
+            )
+        );
         let characters = e.mem.u32(text);
         let tile = map_tile(e, singleton(e), 0);
         set_text(e, tile, 0xfc4, characters);

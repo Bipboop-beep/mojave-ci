@@ -34,9 +34,7 @@ const REFERENCE_PROCEDURE_VALUE: u32 = 0x0056_9b80;
 /// `TESObjectREFR::GetWorldSpace` (Xbox PDB), `thiscall`.
 const REFERENCE_GET_WORLD_SPACE: u32 = 0x0057_5d70;
 /// `TESObjectREFR::AddAddonNodes` (Xbox PDB), `cdecl` (`node`): `AL`.
-const ADD_ADDON_NODES: u32 = 0x0057_7e20;
 /// `TESObjectREFR::RemoveAddonNodes` (Xbox PDB), `cdecl` (`node`): `AL`.
-const REMOVE_ADDON_NODES: u32 = 0x0057_8300;
 /// `TESObjectREFR::GetOrientation` (Xbox PDB), `thiscall` (`NiMatrix3`
 /// buffer): returns the buffer.
 /// `TESObjectREFR::SetLocationOnReference` (Xbox PDB), `thiscall` (the
@@ -913,7 +911,12 @@ pub fn script_add_flames_function(e: &mut Engine, a: ScriptArgs) -> bool {
     if object != 0 {
         node = e.vcall(object, 0xc, &args![]).u32();
     }
-    let added = e.call(ADD_ADDON_NODES, &args![node]).u8();
+    let added = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_7e20,
+        crate::cell_refs::scene_effects::tes_object_refr_add_addon_nodes(e, crate::word_as(node))
+    ))
+    .u8();
     e.mem.set_f64(a.result.addr(), f64::from(added));
     if added != 0 {
         typed_call!(
@@ -959,7 +962,15 @@ pub fn script_remove_flames_function(e: &mut Engine, a: ScriptArgs) -> bool {
     let object = e.vcall(this, 0x1d0, &args![]).u32();
     if object != 0 {
         let node = e.vcall(object, 0xc, &args![]).u32();
-        let removed = e.call(REMOVE_ADDON_NODES, &args![node]).u8();
+        let removed = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_8300,
+            crate::cell_refs::scene_effects::tes_object_refr_remove_addon_nodes(
+                e,
+                crate::word_as(node)
+            )
+        ))
+        .u8();
         e.mem.set_f64(a.result.addr(), f64::from(removed));
     }
     if echo_enabled(e) {

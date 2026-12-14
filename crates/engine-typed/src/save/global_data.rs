@@ -876,7 +876,6 @@ const CENTER_ON_CELL: u32 = 0x0093_db60;
 const BORDER_OBJECT: u32 = 0x011e_08e0;
 const WORLD_TEST_POSITION: u32 = 0x0058_8d10;
 const HANDLER_CELL_AT: u32 = 0x0046_1c20;
-const CELL_REMOVE_REFERENCE: u32 = 0x0054_ca90;
 const STRING_TEXT: u32 = 0x0040_8da0;
 const STRSTR: u32 = 0x00ec_7750;
 const QUEST_DEBUG_FORMAT: u32 = 0x0107_f6e4;
@@ -1172,7 +1171,7 @@ pub fn fn_0084c5a0(e: &mut Engine, buffer: u32) {
                             0x008d_6f30,
                             crate::ai_queries::queries::word_at_40(e, crate::word_as(player))
                         );
-                        e.call(CELL_REMOVE_REFERENCE, &args![parent, player]);
+                        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_ca90, crate::cell_refs::scene_effects::tes_object_cell_remove_reference(e, crate::word_as(parent), crate::word_as(player)));
                     }
                     let tes: u32 = e.global(TES);
                     typed_call!(

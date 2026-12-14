@@ -71,7 +71,6 @@ const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 const LIST_REMOVE_AFTER: u32 = 0x0090_5330;
 const TIME_STAMP_SAVE: u32 = 0x009a_5f90;
 const TIME_STAMP_LOAD: u32 = 0x009a_5ff0;
-const REMOVE_OLD_HITS: u32 = 0x0043_5e40;
 const MODEL_SWAP_INDEX: u32 = 0x0047_5920;
 const TELEPORT_NEW: u32 = 0x0043_a160;
 const SELF_DAMAGE_STAGE: u32 = 0x0047_7bc0;
@@ -439,7 +438,14 @@ fn save_payload(e: &mut Engine, buffer: u32, extra: u32, kind: u8, flag: u32) {
         0x24 => buffer_save(e, buffer, at(0x0c), 2),
         // The friend hits: the old hits go first, then the counted time stamps.
         0x45 => {
-            e.call(REMOVE_OLD_HITS, &args![extra]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_5e40,
+                crate::cell_refs::scene_effects::extra_friend_hits_remove_old_hits(
+                    e,
+                    crate::word_as(extra)
+                )
+            );
             let array = at(0x0c);
             let n = array_count(e, array);
             typed_call!(

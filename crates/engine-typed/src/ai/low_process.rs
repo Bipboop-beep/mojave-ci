@@ -136,7 +136,6 @@ const EXTRA_SET_PACKAGE_TARGET: u32 = 0x0041_cab0;
 const EXTRA_SCRIPT_LOCALS: u32 = 0x0041_8830;
 const SCRIPT_RUN: u32 = 0x005a_c1e0;
 const TELEPORT_DATA: u32 = 0x0056_8e50;
-const IS_AN_OWNER: u32 = 0x0057_85e0;
 const TELEPORT_WORLD_SPACE: u32 = 0x0043_a320;
 
 // Typed from 009137b0
@@ -890,8 +889,17 @@ pub fn unlock_door(e: &mut Engine, door: Ptr, actor: Ptr) -> bool {
         return false;
     }
     let teleport = e.call(TELEPORT_DATA, &args![door]).u32();
-    if e.call(IS_AN_OWNER, &args![door, actor, u32::from(teleport != 0)])
-        .bool()
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_85e0,
+        crate::cell_refs::scene_effects::tes_object_refr_is_an_owner(
+            e,
+            crate::word_as(door),
+            crate::word_as(actor),
+            crate::word_as(u32::from(teleport != 0))
+        )
+    ))
+    .bool()
         && typed_call!(
             crate::cell_refs::FAMILY,
             0x0056_9160,
@@ -926,8 +934,17 @@ pub fn lock_door(e: &mut Engine, door: Ptr, actor: Ptr) -> bool {
             let cell = e.mem.u32(actor.wrapping_add(0x40));
             cell == 0 || e.mem.u8(cell.wrapping_add(0x24)) & 1 == 0
         });
-    if e.call(IS_AN_OWNER, &args![door, actor, u32::from(flag)])
-        .bool()
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_85e0,
+        crate::cell_refs::scene_effects::tes_object_refr_is_an_owner(
+            e,
+            crate::word_as(door),
+            crate::word_as(actor),
+            crate::word_as(u32::from(flag))
+        )
+    ))
+    .bool()
         && typed_call!(
             crate::cell_refs::FAMILY,
             0x0056_9160,

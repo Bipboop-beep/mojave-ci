@@ -89,7 +89,6 @@ const ALARM_PACKAGE: i32 = 0x15;
 const FACTION_LIST_OF: u32 = 0x005d_8a70;
 /// `TESObjectREFR::GetOwner`, `IsAnOwner` and `GetRefPersists` (Xbox PDB), the reference's name (`0055d520`) and its word +0x70's setter
 /// (`0057bd60`), `TESTopic::GetTopic` (`cdecl`) and `TESWeightForm::GetFormWeight` (`cdecl`).
-const IS_AN_OWNER: u32 = 0x0057_85e0;
 const REFERENCE_NAME: u32 = 0x0055_d520;
 const GET_FORM_WEIGHT: u32 = 0x0048_ebc0;
 /// `PlayerCharacter::RewardKarma` and `GetPlayerAction` (Xbox PDB), the player's byte +0x7c4
@@ -1275,7 +1274,16 @@ pub fn alarm_crime_1(e: &mut Engine, this: Ptr, victim: Ptr, first: u32, second:
     let crime = new_crime(e, 1, [victim, actor, first, second, 0]);
     if crime == 0 || victim != word_8(e, crime) {
         let owner = word_8(e, crime);
-        e.call(IS_AN_OWNER, &args![owner, victim, 1u32]);
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_85e0,
+            crate::cell_refs::scene_effects::tes_object_refr_is_an_owner(
+                e,
+                crate::word_as(owner),
+                crate::word_as(victim),
+                crate::word_as(1u32)
+            )
+        ));
     }
     let victim_process = process(e, victim);
     let reference = record_reference(e, crime);

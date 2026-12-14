@@ -775,7 +775,16 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                     crate::ai::methods::playercharacter_initialize_globals(e)
                 );
                 let modifier = e.call(0x0048_3a00, &args![TURBO_MODIFIER_NAME]).u32();
-                e.call(0x0052_99a0, &args![modifier, 1.0f32, 0u32]);
+                engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0052_99a0,
+                    crate::cell_refs::scene_effects::form_trigger(
+                        e,
+                        crate::word_as(modifier),
+                        crate::word_as(1.0f32),
+                        crate::word_as(0u32)
+                    )
+                ));
                 e.mem.set_u8(this.wrapping_add(F_TURBO), 1);
             }
             let scale = setting(e, TURBO_TIME_SCALE_SETTING);
@@ -791,7 +800,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
             refresh_animation_speed(e, this, speed, false);
         } else if !slow_mo_running {
             let modifier = e.call(0x0048_3a00, &args![TURBO_MODIFIER_NAME]).u32();
-            e.call(0x0052_9c90, &args![modifier]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0052_9c90,
+                crate::cell_refs::scene_effects::form_stop(e, crate::word_as(modifier))
+            );
             if byte(e, this.wrapping_add(F_TURBO)) {
                 typed_call!(
                     crate::ai::FAMILY,
@@ -995,7 +1008,16 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                         0x0048_39c0,
                         forms::tesform::form_by_id(e, FORM_ID_8CD8C)
                     );
-                    e.call(0x0052_99a0, &args![modifier, 1.0f32, 0u32]);
+                    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0052_99a0,
+                        crate::cell_refs::scene_effects::form_trigger(
+                            e,
+                            crate::word_as(modifier),
+                            crate::word_as(1.0f32),
+                            crate::word_as(0u32)
+                        )
+                    ));
                     applied = true;
                 }
             }
@@ -1005,7 +1027,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                     0x0048_39c0,
                     forms::tesform::form_by_id(e, FORM_ID_8CD8C)
                 );
-                e.call(0x0052_9c90, &args![modifier]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0052_9c90,
+                    crate::cell_refs::scene_effects::form_stop(e, crate::word_as(modifier))
+                );
                 typed_call!(
                     FAMILY,
                     0x0096_3e00,
@@ -1045,7 +1071,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                     0x0048_39c0,
                     forms::tesform::form_by_id(e, FORM_ID_8CD8C)
                 );
-                e.call(0x0052_9c90, &args![modifier]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0052_9c90,
+                    crate::cell_refs::scene_effects::form_stop(e, crate::word_as(modifier))
+                );
                 e.mem.set_u8(this.wrapping_add(F_NIGHT_VISION), 0);
             }
             typed_call!(
@@ -3561,7 +3591,11 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                 }
                 if opened {
                     let form = e.call(0x005d_2860, &args![]).u32();
-                    e.call(0x0052_9c90, &args![form]);
+                    engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0052_9c90,
+                        crate::cell_refs::scene_effects::form_stop(e, crate::word_as(form))
+                    );
                     typed_call!(
                         FAMILY,
                         0x0086_fd90,

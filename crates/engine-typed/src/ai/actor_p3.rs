@@ -69,7 +69,6 @@ const BHK_WORLD_ACTIVATE: u32 = 0x00c6_a270;
 /// `GarbageCollector::Add` (cdecl).
 const GARBAGE_COLLECTOR_ADD: u32 = 0x0086_7f90;
 /// `TESObjectCELL::RemoveReference`.
-const CELL_REMOVE_REFERENCE: u32 = 0x0054_ca90;
 /// `TESObjectWEAP::GetCurrentAmmo`.
 const WEAPON_GET_CURRENT_AMMO: u32 = 0x0052_5980;
 /// `TESObjectWEAP::GetAmmoRegenRate` (returns a `float` in ST0).
@@ -310,7 +309,15 @@ pub fn actor_remove_picked_up_object_from_world(e: &mut Engine, refr: Ptr, delet
         e.vcall(refr.addr(), 0x1c0, &args![]);
         e.call(GARBAGE_COLLECTOR_ADD, &args![refr]);
         if !cell.is_null() {
-            e.call(CELL_REMOVE_REFERENCE, &args![cell, refr]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_ca90,
+                crate::cell_refs::scene_effects::tes_object_cell_remove_reference(
+                    e,
+                    crate::word_as(cell),
+                    crate::word_as(refr)
+                )
+            );
         }
     }
 }
@@ -358,7 +365,6 @@ pub fn actor_get_health_percentage(e: &mut Engine, this: Ptr<Actor>) -> f32 {
 /// `TESObjectREFR::GetOwner` (Ghidra name of `00567790`): the owner form of
 /// a reference, or 0.
 /// `TESObjectREFR::IsAnOwner` (actor, flag).
-const REFR_IS_AN_OWNER: u32 = 0x0057_85e0;
 /// `TESObjectREFR::GetRefPersists`.
 /// The pickup worker (reference, count, flag, zero) the pickup functions call
 /// on the actor.
@@ -498,7 +504,19 @@ pub fn fn_00891e00(e: &mut Engine, this: Ptr<Actor>, refr: Ptr, count: u32, flag
             0x0056_7790,
             crate::cell_refs::refr_ownership::owner(e, crate::word_as(refr))
         );
-        if owner != 0 && !e.call(REFR_IS_AN_OWNER, &args![refr, this, 1u32]).bool() {
+        if owner != 0
+            && !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_85e0,
+                crate::cell_refs::scene_effects::tes_object_refr_is_an_owner(
+                    e,
+                    crate::word_as(refr),
+                    crate::word_as(this),
+                    crate::word_as(1u32)
+                )
+            ))
+            .bool()
+        {
             let acquire = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, this))
                 .into_ret()
                 .ptr::<()>();
@@ -13332,7 +13350,6 @@ const CRITICAL_STAGE_NOT_DEAD_FORMAT: u32 = 0x0108_4d30;
 /// `bhkUtilFunctions::DampBodiesVelocity` (Xbox PDB), cdecl: the body and a
 /// `float` damping.
 /// `TESObjectREFR::RemoveFromAllWater` (Xbox PDB): takes a flag.
-const REFR_REMOVE_FROM_ALL_WATER: u32 = 0x0057_b520;
 /// Actor slot `0x1c0`.
 const ACTOR_SLOT_1C0: u32 = 0x1c0;
 
@@ -13618,7 +13635,15 @@ pub fn actor_apply_critical_stage(e: &mut Engine, this: Ptr<Actor>) {
             );
         }
         2 | 4 => {
-            e.call(REFR_REMOVE_FROM_ALL_WATER, &args![this, 0u32]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_b520,
+                crate::cell_refs::scene_effects::tes_object_refr_remove_from_all_water(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(0u32)
+                )
+            );
             typed_call!(
                 scene::FAMILY,
                 0x0045_0f90,
@@ -16837,7 +16862,6 @@ const CONTROLS_RUMBLE: u32 = 0x00a2_55b0;
 const IMAGE_SPACE_GET_HIT: u32 = 0x005d_2860;
 /// `ImageSpaceModifierInstanceForm::Trigger` (Xbox PDB), cdecl: the modifier,
 /// the strength and a node.
-const IMAGE_SPACE_TRIGGER: u32 = 0x0052_99a0;
 /// Setting (`0x011cf834`): the strength of the hit screen effect.
 const SETTING_BLOCK_SCREEN_EFFECT: u32 = 0x011c_f834;
 /// Rumble time setting for a blocked hit on the player (`0x011cfeac`).
@@ -18677,7 +18701,16 @@ fn hit_me_blocked_reaction(e: &mut Engine, s: &mut HitMe) {
         {
             let strength = float_setting(e, SETTING_BLOCK_SCREEN_EFFECT);
             let modifier = e.call(IMAGE_SPACE_GET_HIT, &args![]).u32();
-            e.call(IMAGE_SPACE_TRIGGER, &args![modifier, strength, 0u32]);
+            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0052_99a0,
+                crate::cell_refs::scene_effects::form_trigger(
+                    e,
+                    crate::word_as(modifier),
+                    crate::word_as(strength),
+                    crate::word_as(0u32)
+                )
+            ));
         }
         if !typed_call!(
             interface::FAMILY,
@@ -19155,7 +19188,16 @@ fn hit_me_player_feedback(e: &mut Engine, s: &mut HitMe) {
             let node = e.vcall(aggressor, ACTOR_SLOT_1D0, &args![]).u32();
             let strength = float_setting(e, SETTING_BLOCK_SCREEN_EFFECT);
             let modifier = e.call(IMAGE_SPACE_GET_HIT, &args![]).u32();
-            e.call(IMAGE_SPACE_TRIGGER, &args![modifier, strength, node]);
+            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0052_99a0,
+                crate::cell_refs::scene_effects::form_trigger(
+                    e,
+                    crate::word_as(modifier),
+                    crate::word_as(strength),
+                    crate::word_as(node)
+                )
+            ));
         }
         if !typed_call!(
             interface::FAMILY,

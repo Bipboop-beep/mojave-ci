@@ -71,7 +71,6 @@ const ATEXITS: u32 = 26;
 const DROPS: u32 = 27;
 const CLEARS: u32 = 28;
 const DISTANCES: u32 = 29;
-const ADDED: u32 = 30;
 const OWNED: u32 = 31;
 const MARKED_CHANGED: u32 = 32;
 const STEPS: usize = 33;
@@ -435,6 +434,11 @@ fn stand_ins(e: &mut Engine) {
         if a[0] == LIST_NODE_BYTES {
             return ret(e.mem.alloc(LIST_NODE_BYTES));
         }
+        // Only the new reference's block fails; the add's extra data (`AddReference`) has its own.
+        const REFERENCE_BYTES: u32 = 0x68;
+        if a[0] != REFERENCE_BYTES {
+            return ret(junk(e, a[0]));
+        }
         let n = e.mem.u32(BLOCKS);
         e.mem.set_u32(BLOCKS, n + 1);
         ret(if n % 3 == 2 {
@@ -445,9 +449,13 @@ fn stand_ins(e: &mut Engine) {
             reference
         })
     });
+    // `EnterCriticalSection` and `LeaveCriticalSection`: the world space's persistent data
+    // (004538eb).
+    for import in [0x00fd_f05c, 0x00fd_f100] {
+        e.register(import, |_, _| Ret::default());
+    }
     e.register(0x0041_9700, count::<OWNED>);
     e.register(VT_FN + 0x48, count::<MARKED_CHANGED>);
-    e.register(0x0054_8230, count::<ADDED>);
     e.register(0x0046_f070, at::<B_TEST>);
     e.register(0x0048_1f30, |_, a| ret(a[0] & 1));
     e.register(0x0057_4b30, |e, a| {
@@ -1498,6 +1506,20 @@ fn new_marker_reference() {
         0x0048_3370,
         0x0048_46a0,
     ])
+    // What the cell's `AddReference` (`00548230`) reaches in the other families.
+    .goes_by_address(&[
+        0x0056_4e60,
+        0x0096_04f0,
+        0x0045_0ff0,
+        0x0040_5430,
+        0x0094_df60,
+        0x0057_28c0,
+        0x0088_5a30,
+        0x0041_d390,
+        0x0040_fbf0,
+        0x004f_1540,
+        0x0040_fba0,
+    ])
     .inputs(&[Input::Of(SEEDS), Input::Of(SOURCES), Input::Flag])
     .expect_stops(|case| case.word(0) % 3 == 2)
     .setup(|e, case| {
@@ -1506,7 +1528,34 @@ fn new_marker_reference() {
         const REFERENCE_VTABLE: u32 = 0x0102_f55c;
         const CHECK: u32 = 0xfc;
         const FALSE: u32 = 0x00ff_abf4;
-        e.map(REFERENCE_VTABLE, CHECK + 4);
+        const NO_TIMER: u32 = 0x0101_2054;
+        e.map(NO_TIMER, 4);
+        e.mem.set_f32(NO_TIMER, -1.0);
+        const VTABLE_SIZE: u32 = 0x400;
+        e.map(REFERENCE_VTABLE, VTABLE_SIZE);
+        for slot in (0..VTABLE_SIZE).step_by(4) {
+            e.mem.set_u32(REFERENCE_VTABLE + slot, VT_FN + slot);
+        }
+        for slot in [0xc8, 0x1d0, 0x1c4, 0x1cc, 0x240, 0x24c] {
+            e.register(VT_FN + slot, super::nothing);
+        }
+        // `SetParentCell`: the cell the add hands it (00548355) is the one it then tests for an
+        // interior (0054867c).
+        // `TESWorldSpace::AddToPersistentRefData` (not native): a persistent cell's add records the
+        // reference there.
+        e.register(0x0058_7d10, super::nothing);
+        const SET_PARENT_CELL: u32 = 0x228;
+        e.register(VT_FN + SET_PARENT_CELL, |e, a| {
+            e.mem.set_u32(a[0] + R_CELL, a[1]);
+            Ret::default()
+        });
+        for cell in [w.cell, w.other] {
+            let vt = ref_vtable(e);
+            let loaded = e.mem.alloc(CELL_SIZE);
+            e.mem.set_u32(cell, vt);
+            e.mem.set_u32(cell + 0xc4, loaded);
+        }
+        super::empty_queued_attach_map(e);
         const MARK_CHANGED: u32 = 0x48;
         e.mem.set_u32(REFERENCE_VTABLE + CHECK, FALSE);
         e.mem

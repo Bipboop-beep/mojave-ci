@@ -85,7 +85,6 @@ const FOLLOWER_SWIM_BREADCRUMBS_INIT: u32 = 0x0043_7c40;
 const LIST_COUNT: u32 = 0x005a_e380;
 const MENU_TOPIC_FORWARD: u32 = 0x0083_df80;
 const SAID_ONCE_ADD: u32 = 0x005a_e3d0;
-const WATER_ZONE_MAP_UPDATE: u32 = 0x0043_7850;
 const WATER_ZONE_MAP_KEY: u32 = 0x004b_9ba0;
 const WATER_ZONE_MAP_LOOKUP: u32 = 0x006b_7f20;
 
@@ -756,7 +755,16 @@ pub fn update_water_zone(e: &mut Engine, this: u32, zone: u32, flag: u8) -> u32 
     if extra == 0 {
         extra = add_built(e, this, 0x20, WATER_ZONE_MAP_INIT, &[]);
     }
-    e.call(WATER_ZONE_MAP_UPDATE, &args![extra, zone, u32::from(flag)]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_7850,
+        crate::cell_refs::scene_effects::update_water_zone_map(
+            e,
+            crate::word_as(extra),
+            crate::word_as(zone),
+            crate::word_as(u32::from(flag))
+        )
+    );
     if word_at(e, extra, 0x0c + 0x0c) == 0 {
         list_remove(e, this, extra, true);
         return 0;

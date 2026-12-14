@@ -47,7 +47,6 @@ const BASE_GET_VIEWER_STRINGS: u32 = 0x00a3_cbf0;
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 /// The color comparisons: equal (`004a4cc0`) and differs (`004a4c90`).
-const COLOR_EQUALS: u32 = 0x004a_4cc0;
 /// `NiColorKey::GenInterp` (`00a296c0`).
 const COLOR_KEY_GEN_INTERP: u32 = 0x00a2_96c0;
 /// `NiColorA::SaveBinary` (`00a698a0`) and `GetViewerString` (`00a69720`).
@@ -189,7 +188,16 @@ pub fn get_channel_posed(e: &mut Engine, this: Ptr, _channel: u32) -> bool {
         return false;
     }
     let color = base.wrapping_add(COLOR_VALUE);
-    !e.call(COLOR_EQUALS, &args![color, INVALID_COLOR]).bool()
+    !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_4cc0,
+        crate::cell_refs::scene_effects::equal_float_lanes(
+            e,
+            crate::word_as(color),
+            crate::word_as(INVALID_COLOR)
+        )
+    ))
+    .bool()
 }
 
 // Typed from 00a3bc60
@@ -378,7 +386,16 @@ pub fn update(e: &mut Engine, this: Ptr, time: f32, _target: Ptr, value: Ptr) ->
     let color = base.wrapping_add(COLOR_VALUE);
     if time == e.mem.f32(base.wrapping_add(LAST_TIME)) {
         copy_color(e, value.addr(), color);
-        return !e.call(COLOR_EQUALS, &args![color, INVALID_COLOR]).bool();
+        return !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_4cc0,
+            crate::cell_refs::scene_effects::equal_float_lanes(
+                e,
+                crate::word_as(color),
+                crate::word_as(INVALID_COLOR)
+            )
+        ))
+        .bool();
     }
     let data = e.mem.u32(base.wrapping_add(COLOR_DATA));
     if data != 0 {
@@ -406,7 +423,17 @@ pub fn update(e: &mut Engine, this: Ptr, time: f32, _target: Ptr, value: Ptr) ->
             });
         }
     }
-    if e.call(COLOR_EQUALS, &args![color, INVALID_COLOR]).bool() {
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_4cc0,
+        crate::cell_refs::scene_effects::equal_float_lanes(
+            e,
+            crate::word_as(color),
+            crate::word_as(INVALID_COLOR)
+        )
+    ))
+    .bool()
+    {
         return false;
     }
     copy_color(e, value.addr(), color);

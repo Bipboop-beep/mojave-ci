@@ -141,7 +141,6 @@ const SITE_CLEAR_ASH_PILES: u32 = 0x0054_e4e1;
 const MARKER_FORM: u32 = 0x011c_3f40;
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
 const REFERENCE_SIZE: u32 = 0x68;
-const CELL_ADD_REFERENCE: u32 = 0x0054_8230;
 /// The marker's take of the cell's items: the test of a type 0x1e form, the container's test of a
 /// type (`cdecl(type)`), the take (`thiscall(target, item, count, 0, 0)`) and the pick-up mark.
 const FORM_TYPE_TAKEN_TESTED: u8 = 0x1e;
@@ -1340,7 +1339,16 @@ pub fn new_marker_reference(e: &mut Engine, this: u32, source: u32) -> u32 {
             super::refr_ownership::set_owner(e, reference, owner)
         );
         typed_call!(FAMILY, 0x0055_12f0, marker_takes_items(e, this, reference));
-        e.call(CELL_ADD_REFERENCE, &args![this, reference, 0u32]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_8230,
+            crate::cell_refs::scene_effects::tes_object_cell_add_reference(
+                e,
+                crate::word_as(this),
+                crate::word_as(reference),
+                crate::word_as(0u32)
+            )
+        );
         reference
     })
 }

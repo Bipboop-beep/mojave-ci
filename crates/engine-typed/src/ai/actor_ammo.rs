@@ -608,7 +608,16 @@ pub fn trigger_pain(e: &mut Engine, this: Ptr, start_dialogue: u8, show_effect: 
             let strength = setting(e, SETTING_HIT_EFFECT);
             let strength = x87_quiet_bits(e.mem.u32(strength));
             let modifier = e.call(0x005d_2860, &[]).u32();
-            e.call(0x0052_99a0, &args![modifier, strength, 0u32]);
+            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0052_99a0,
+                crate::cell_refs::scene_effects::form_trigger(
+                    e,
+                    crate::word_as(modifier),
+                    crate::word_as(strength),
+                    crate::word_as(0u32)
+                )
+            ));
         }
         if !typed_call!(
             crate::interface::FAMILY,

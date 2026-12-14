@@ -192,10 +192,10 @@ const DOUBLES: [u32; 18] = [
     0x005a_c750, // Script::SetActionFlag
     0x00ec_43fb, // __RTDynamicCast
     0x0096_f400, // ProcessLists::RemoveActorFromTempChangeList
-    0x0054_8880, // TESObjectCELL::AttachReference3D
     0x0055_35f0, // the flagged cell's step
     0x0041_8830, // the extra list's ScriptLocals
     0x005e_24d0, // the script run manager's instance
+    0x00c5_aef0, // BSPortalGraph's room add, which the cell's attach makes
 ];
 
 fn calls_to(e: &Engine, address: u32) -> u32 {
@@ -278,7 +278,9 @@ fn answer_of<const AT: u32>(e: &mut Engine, a: &[u32]) -> Ret {
 /// it was handed shows in memory as well as in the call log.
 const COUNTS: u32 = CONTROL + 0x100;
 const QUEUED: u32 = 0;
+/// The cell's attach (`AttachReference3D`, `00548880`): native, so counted from the call log.
 const ATTACHED: u32 = 1;
+const ATTACH_3D: u32 = 0x0054_8880;
 const ACTION_FLAGS: u32 = 2;
 const ACTOR_STEPS: u32 = 3;
 const KIND_STEPS: u32 = 4;
@@ -311,10 +313,40 @@ fn queue_reference(e: &mut Engine, a: &[u32]) -> Ret {
 }
 
 fn stand_ins(e: &mut Engine) {
+    crate::locks::install(e);
+    // The addon node name the attach reads (00448a83).
+    load_3d::addon_node_name(e);
     e.map(CONTROL, 0x1000);
     for page in [0x011c_3000, 0x011c_a000, 0x011d_d000, 0x011d_e000] {
         e.map(page, 0x1000);
     }
+    // `bUseWater` (011c7adc, its value at +4) off: a water reference's attach adds no placeable
+    // water.
+    e.map(0x011c_7000, 0x1000);
+    // The exterior Havok world (00451013 reads 011ca0d8): its object (+0x24, read at 0059bb3a)
+    // none, so a water reference's attach leaves it alone.
+    const EXTERIOR_WORLD: u32 = 0x011c_a0d8;
+    let world = e.mem.alloc(0x28);
+    e.mem.set_u32(EXTERIOR_WORLD, world);
+    e.register(0x0056_99b0, |e, a| {
+        let room = e.mem.alloc(0xec);
+        let vt = vtable(e, false);
+        let bound = e.mem.alloc(0x10);
+        let shape = e.mem.alloc(0xc0);
+        e.mem.set_u32(shape, vt);
+        e.mem.set_u32(bound + 0xc, shape);
+        e.mem.set_u32(room + 0xac, bound);
+        e.mem.set_u32(room, vt);
+        const EXTRA_LIST: u32 = 0x44;
+        const ROOM_ANSWER: u32 = 0x1c;
+        e.mem.set_u32(a[0] + EXTRA_LIST + ROOM_ANSWER, room);
+        ret(room)
+    });
+    e.register(0x0042_0ed0, answer_of::<0x1c>);
+    e.register(0x0042_0f00, |e, a| {
+        e.mem.set_u32(a[0] + 0x1c, a[1]);
+        Ret::default()
+    });
     for addr in DOUBLES {
         e.register(addr, nothing);
     }
@@ -351,7 +383,6 @@ fn stand_ins(e: &mut Engine) {
         }
         ret(a[0])
     });
-    e.register(0x0054_8880, counted::<ATTACHED>);
     e.register(0x005a_c750, counted::<ACTION_FLAGS>);
     // `ScriptLocals` of a list: the word after the list's own.
     e.register(0x0041_8830, |e, a| ret(e.mem.u32(a[0] + 4)));
@@ -366,6 +397,51 @@ fn stand_ins(e: &mut Engine) {
     e.register(VT_FN + 0x1d0, answer_of::<ANSWER_3D>);
     e.register(VT_FN + 0x240, counted::<ACTOR_STEPS>);
     e.register(VT_FN + 0x260, counted::<KIND_STEPS>);
+    // `GetPos`: the reference's position, which the room's shape (`00548880`'s attach) is moved to.
+    e.register(VT_FN + 0x1f4, |_, a| ret(a[0] + 0x30));
+    for slot in [0xc, 0x10, 0xb8, 0x154] {
+        e.register(VT_FN + slot, nothing);
+    }
+}
+
+/// The other families' functions the cell's `AttachReference3D` (`00548880`) reaches as typed
+/// calls: the pass's and the load's attaches run them by address.
+const ATTACH_CALLS: &[u32] = &[
+    0x0041_fbe0,
+    0x0042_0810,
+    0x0042_0ed0,
+    0x0042_5fd0,
+    0x0043_b230,
+    0x0043_b300,
+    0x0040_8d60,
+    0x0045_43c0,
+    0x0045_6610,
+    0x0045_6fc0,
+    0x0045_ce40,
+    0x0054_8210,
+    0x005d_43c0,
+    0x0066_29f0,
+    0x0070_ec90,
+    0x0089_1170,
+    0x009d_9f20,
+    0x00a5_bdd0,
+];
+
+/// The queued-attach map (`011ca0f4`, which `AddReference` empties of the reference's 3D at
+/// 005485f8/005485fd through `00405430`), with nothing queued: its hash (slot 4) answers bucket 0
+/// of a one-bucket table (+8) that holds no item.
+fn empty_queued_attach_map(e: &mut Engine) {
+    const QUEUED_ATTACH_MAP: u32 = 0x011c_a0f4;
+    const MAP_HASH: u32 = 0x00ff_6f04;
+    const HASH_SLOT: u32 = 4;
+    const TABLE: u32 = 8;
+    e.map(QUEUED_ATTACH_MAP, TABLE + 4);
+    let vt = e.mem.alloc(HASH_SLOT + 4);
+    e.mem.set_u32(vt + HASH_SLOT, MAP_HASH);
+    e.register(MAP_HASH, |_, _| ret(0));
+    let table = e.mem.alloc(4);
+    e.mem.set_u32(QUEUED_ATTACH_MAP, vt);
+    e.mem.set_u32(QUEUED_ATTACH_MAP + TABLE, table);
 }
 
 /// A small fixed sequence from the seed (a linear congruential generator).
@@ -381,7 +457,9 @@ impl Draw {
 /// A vtable: `TESObjectREFR`'s slots as the exe holds them, or every slot a stand-in.
 fn vtable(e: &mut Engine, own: bool) -> u32 {
     let vt = e.mem.alloc(0x310);
-    for slot in [0x100, 0x224, 0x1d0, 0x240, 0x260, 0x308] {
+    for slot in [
+        0xc, 0x10, 0xb8, 0x100, 0x154, 0x1f4, 0x224, 0x1d0, 0x240, 0x260, 0x308,
+    ] {
         e.mem.set_u32(vt + slot, VT_FN + slot);
     }
     if own {
@@ -394,6 +472,8 @@ fn vtable(e: &mut Engine, own: bool) -> u32 {
 
 fn base_form(e: &mut Engine, kind: u8, flags: u32) -> u32 {
     let form = e.mem.alloc(0x50);
+    let table = vtable(e, false);
+    e.mem.set_u32(form, table);
     e.mem.set_u8(form + 4, kind);
     e.mem.set_u32(form + 0x48, flags);
     form
@@ -435,7 +515,13 @@ fn reference(e: &mut Engine, d: &mut Draw, vtables: [u32; 2], markers: [u32; 2])
         }
     };
     e.mem.set_u32(r + 0x48, locals);
-    let node = if has_3d { e.mem.alloc(0x10) } else { 0 };
+    let node = if has_3d {
+        let node = e.mem.alloc(0xc0);
+        e.mem.set_u32(node, vtables[0]);
+        node
+    } else {
+        0
+    };
     if own && node != 0 {
         let data = e.mem.alloc(0x20);
         e.mem.set_u32(data + 0x14, node);
@@ -469,6 +555,8 @@ fn world(e: &mut Engine, seed: u32) -> u32 {
         .set_u32(loader + 0x244, [0, 0, 1, 2, 3, 4, 6][d.next(7) as usize]);
     e.set_global(GAME_LOADER_POINTER, loader);
     e.set_global(TES_POINTER, 0x7000u32);
+    // `TES` itself: the water references' count (+0xb8) the attach raises (`0045ce40`).
+    e.map(0x7000, 0xbc);
     e.set_global(SAVE_GAME_POINTER, 0x7100u32);
     // The model loader with two stand-in maps, so its queue (`00444850`) runs as itself.
     queue_doubles(e);
@@ -555,8 +643,10 @@ fn walked_world(e: &mut Engine, seed: u32, detach: u32) -> u32 {
         counted::<SLOT_22C>(e, a);
         ret(1)
     });
-    let base_vt = e.mem.alloc(0x100);
+    let base_vt = e.mem.alloc(0x200);
     e.mem.set_u32(base_vt + 0xf8, VT_FN + 0xf8);
+    // The attach's test of the base form (00444ef4).
+    e.mem.set_u32(base_vt + 0x154, VT_FN + 0x154);
     let mut items = vec![];
     let mut node = cell + 0xac;
     while node != 0 {
@@ -604,6 +694,7 @@ fn references_after_load() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .goes_by_address(loaded_scene::CALLS)
+    .goes_by_address(ATTACH_CALLS)
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0047_c850, 0x0043_fcd0])
@@ -635,6 +726,7 @@ fn references_after_load_with_the_list_in_sight() {
         cell_refs::references_after_load(u32, u8)
     ))
     .goes_by_address(BATCH_NATIVES)
+    .goes_by_address(ATTACH_CALLS)
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0047_c850, 0x0043_fcd0])
@@ -736,13 +828,18 @@ fn the_seeds_reach_every_branch() {
         let cell = world(&mut e, seed);
         // The pass's queue calls counted by a double here (the queue has its own test below).
         e.register(0x0044_4850, queue_reference);
+        e.call_log = Some(Vec::new());
         e.call(0x0054_bcf0, &args![cell, 0u32]);
         if e.mem.u32(TES_ACCEPTS) != 0 {
             accepted += 1;
             continue;
         }
         for (k, n) in reached.iter_mut().enumerate() {
-            *n += e.mem.u32(COUNTS + 4 * k as u32);
+            *n += if k as u32 == ATTACHED {
+                calls_to(&e, ATTACH_3D)
+            } else {
+                e.mem.u32(COUNTS + 4 * k as u32)
+            };
         }
         // The last item of the list, ordinary, queued in both walks: the exe counts the pass before
         // it judges the item.
@@ -1842,14 +1939,11 @@ const LARGE_LIMIT: u32 = 0x0101_79e0;
 /// `00b5d9f0`) on its queues, their lock and the list node pool of [`lighting_stand_ins`], and
 /// `TESObjectREFR::InitScript` (`00565730`) on the reference, its callees standing in
 /// ([`script_stand_ins`]).
-const SCENE_DOUBLES: [u32; 7] = [
+const SCENE_DOUBLES: [u32; 4] = [
     0x0056_5210, // TESActorBase::SetStartsDead
     0x00b5_cbd0, // the shadow scene node's actors' add
     0x0056_f700, // the step after the attach
-    0x0057_8170, // the master particle addon nodes' removal
-    0x0057_8060, // and addition
     0x008c_4640, // Actor::UpdateAlpha
-    0x0054_7ad0, // the large cell's step
 ];
 
 /// The scene graph the load's walk (`004b6dc0`) meets, on JIP's node's page: JIP's node is a node
@@ -1864,9 +1958,17 @@ const JIP_GEOMETRY: u32 = JIP_NODE + 0x200;
 const PROPERTY_LIST: u32 = JIP_NODE + 0x300;
 const JIP_CHILDREN: u32 = JIP_NODE + 0x400;
 const SHADE_PROPERTY: u32 = JIP_NODE + 0x500;
+/// The node's and geometries' class (`GetRTTI`, slot 8): one with no base (+4), so an `IsKindOf`
+/// (`006532c0`) of the addon node class, which the addon nodes' walk asks (`00578060`), is false.
+const SCENE_RTTI: u32 = JIP_NODE + 0xb00;
+const GET_RTTI: u32 = 8;
 
 fn scene_graph(e: &mut Engine) {
     e.map(JIP_NODE, 0x1000);
+    for vtable in [NODE_VTABLE, GEOMETRY_VTABLE] {
+        e.mem.set_u32(vtable + GET_RTTI, VT_FN + GET_RTTI);
+    }
+    e.register(VT_FN + GET_RTTI, |_, _| ret(SCENE_RTTI));
     e.mem.set_u32(NODE_VTABLE + 0xc, 0x0068_15c0);
     e.mem.set_u32(NODE_VTABLE + 0x18, 0x00ac_bb70);
     e.mem.set_u32(GEOMETRY_VTABLE + 0xc, 0x00ac_bb70);
@@ -1946,7 +2048,7 @@ fn scene_stand_ins(e: &mut Engine) {
 fn scene_vtable(e: &mut Engine, class: u32) -> u32 {
     let vt = e.mem.alloc(0x310);
     for slot in [
-        0x100, 0x1a4, 0x1c8, 0x1d0, 0x1f4, 0x220, 0x224, 0x260, 0x304, 0x308,
+        0xc, 0x10, 0x100, 0x154, 0x1a4, 0x1c8, 0x1d0, 0x1f4, 0x220, 0x224, 0x260, 0x304, 0x308,
     ] {
         e.mem.set_u32(vt + slot, VT_FN + slot);
     }
@@ -2032,6 +2134,9 @@ fn scene_world(e: &mut Engine, seed: u32, flag: u32) -> Vec<u32> {
     }
     // The base form, and its cast for type 0x25: the sizes, the radius, the reference's scale.
     let base = e.mem.alloc(0x120);
+    // Its slot 0x154, which the attach's test `00444ed0` asks (00444ef4).
+    let table = vtable(e, false);
+    e.mem.set_u32(base, table);
     // The seed takes part, so every type meets every other draw (the sequence alone pairs them).
     let kind = [0x2c, 0x2d, 0x23, 0x23, 0x1e, 0x25, 0x25, 0x25, 0x15, 0x2a]
         [((d.next(10) + seed) % 10) as usize];
@@ -2111,9 +2216,15 @@ fn scene_world(e: &mut Engine, seed: u32, flag: u32) -> Vec<u32> {
     e.mem.set_u32(r + ANSWER_LOAD_3D, own_3d);
     e.mem
         .set_u32(r + ANSWER_JIP, if d.next(2) == 0 { 0 } else { JIP_NODE });
-    // The cell.
+    // The cell, in a world space whose name is empty (its text at +0xd8 none, so the exe's empty
+    // string), where the large cell's canopy shadow (00547ad0) stops.
     let cell = e.mem.alloc(0x100);
     loaded_scene::install(e, cell);
+    const CELL_WORLD: u32 = 0xc0;
+    const EMPTY_TEXT: u32 = 0x0101_1584;
+    e.map(EMPTY_TEXT, 1);
+    let world = e.mem.alloc(0x100);
+    e.mem.set_u32(cell + CELL_WORLD, world);
     e.mem
         .set_u8(cell + 0x26, [0, 2, 4, 5, 6, 6, 5, 7][d.next(8) as usize]);
     e.mem
@@ -2181,7 +2292,9 @@ fn scene_world(e: &mut Engine, seed: u32, flag: u32) -> Vec<u32> {
         let script = e.mem.alloc(0x10);
         e.mem.set_u32(scriptable + 4, script);
     }
-    let tes = e.mem.alloc(0x40);
+    // `TES`, also the global: the attach of a water reference raises its count (+0xb8, `0045ce40`).
+    let tes = e.mem.alloc(0xc0);
+    e.set_global(TES_POINTER, tes);
     let r = if seed % 32 == 31 { 0 } else { r };
     vec![tes, r, cell, source, flag]
 }
@@ -2234,6 +2347,7 @@ fn tes_load_reference() {
         cell_refs::scene::load_reference(u32, u32, u32, u32, u8)
     ))
     .goes_by_address(BATCH_NATIVES)
+    .goes_by_address(ATTACH_CALLS)
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0047_c850, 0x0043_fcd0, 0x0045_0ff0])
@@ -4749,7 +4863,6 @@ const XD_NOTED: &[u32] = &[
     0x0058_efd0,
     0x0058_f4c0,
     0x0068_0890,
-    0x0043_6f80,
     0x004a_4d40,
     0x0047_0470,
     0x0090_5820,
@@ -12436,6 +12549,7 @@ fn xq_has_follower() {
 fn xq_add_friend_hit() {
     Diff::new(entry!(0x0042_2590, extra_data::followers::add_friend_hit(u32) -> u32))
         .goes_by_address(BATCH_NATIVES)
+        .goes_by_address(&[0x006a_7ad0, 0x0040_3e20, 0x009a_4320])
         .xd_getter(0x45)
         .run()
         .assert_same();
@@ -12445,6 +12559,7 @@ fn xq_add_friend_hit() {
 fn xq_friend_hit_count() {
     Diff::new(entry!(0x0042_2640, extra_data::followers::friend_hit_count(u32) -> u32))
         .goes_by_address(BATCH_NATIVES)
+        .goes_by_address(&[0x006a_7ad0, 0x0040_3e20, 0x009a_4320])
         .xd_getter(0x45)
         .run()
         .assert_same();
@@ -13665,6 +13780,26 @@ fn xs_remove_head(e: &mut Engine, a: &[u32]) -> Ret {
     Ret::default()
 }
 
+/// The other families' functions the cell's `AddReference` (`00548230`) and `RemoveReference`
+/// (`0054ca90`) reach as typed calls when the loader moves a reference between cells.
+const XS_CELL_MOVE_CALLS: &[u32] = &[
+    0x0040_5430,
+    0x0057_28c0,
+    0x0088_5a30,
+    0x0094_df60,
+    0x005f_65d0,
+    0x0056_4e60,
+    0x005d_43c0,
+    0x008d_6f30,
+    0x0046_10d0,
+    0x0042_5fd0,
+    0x0054_1ac0,
+    0x0096_04f0,
+    0x0054_1ae0,
+    0x0045_0ff0,
+    0x0040_77c0,
+];
+
 /// The forms, save and magic families' functions the save and load functions call as typed calls, which
 /// stand in here (so by address).
 const XS_TYPED_STAND_INS: &[u32] = &[
@@ -13731,17 +13866,27 @@ fn xs_stand_ins(e: &mut Engine) {
     }
     with!(xs_hit:
         0x0043_a8f0, 0x0083_f280, 0x0083_f3e0, 0x0083_f680, 0x0042_5ff0,
-        0x0054_ca90, 0x0054_8230, 0x005f_36f0, 0x0056_7490, 0x0086_5e70,
+        0x005f_36f0, 0x0056_7490, 0x0086_5e70,
         0x0086_5f20, 0x0086_5ff0, 0x0086_5f60, 0x0086_5db0, 0x0086_5df0, 0x0086_cf00, 0x0084_5cc0,
-        0x005a_e3d0, 0x009a_5f90, 0x009a_5ff0, 0x0043_5e40, 0x005a_9db0, 0x005a_9f20, 0x005a_8b80,
+        0x005a_e3d0, 0x009a_5f90, 0x009a_5ff0, 0x005a_9db0, 0x005a_9f20, 0x005a_8b80,
         0x005a_8bc0, 0x005a_bf60, 0x005a_a090, 0x0047_5920, 0x0047_59a0, 0x0040_a1e0, 0x0082_54c0,
         0x0040_a250, 0x0082_5550, 0x0080_6a10, 0x0080_6a90, 0x0080_6b00, 0x0080_6b50, 0x0083_fb10,
         0x0040_3970, 0x0083_fbe0, 0x0083_5fe0, 0x0040_37d0, 0x0040_37f0,
         0x0047_7ce0, 0x0084_aa30, 0x008b_6820, 0x008b_6ae0, 0x008a_dc50,
         0x004d_1440, 0x004d_1610, 0x004d_1960, 0x0067_77b0, 0x009e_b9c0, 0x0093_6a20, 0x0047_e340,
         0x0047_cdb0,
+        // The cell's removals of a reference from its emittance, multibound, scripted and
+        // activating lists: the pool's cells hold no such lists.
+        0x0054_5360, 0x0054_54f0, 0x0054_5590, 0x0054_5670,
     );
     with!(xs_coin: 0x0042_5fd0);
+    // `EnterCriticalSection` and `LeaveCriticalSection`, which the world space's persistent data
+    // takes (004538eb).
+    for import in [0x00fd_f05c, 0x00fd_f100] {
+        e.register(import, nothing);
+    }
+    // The occlusion marker form, which the removal compares the base form with.
+    e.map(0x011c_a234, 4);
     with!(xs_pick: 0x0085_a240, 0x0047_7bc0, 0x0097_24e0, 0x0066_e330, 0x004b_f220);
     with!(xs_object: 0x008c_6ca0, 0x0067_0b90, 0x0047_d130);
     with!(xs_built: 0x0043_a160, 0x0060_1170, 0x005f_7230);
@@ -13750,8 +13895,6 @@ fn xs_stand_ins(e: &mut Engine) {
     }
     extras! {
         0x0082_5a10 => 0x32, 0x0082_5ea0 => 0x33,
-        0x0043_6cb0 => 0x5e,
-        0x0043_7440 => 0x73,
     }
     // A package's procedure type: none or all ones (the same address as the topic's check).
     e.register(0x0096_11e0, xs_none_or_all::<0x0096_11e0>);
@@ -13766,6 +13909,12 @@ fn xs_stand_ins(e: &mut Engine) {
 fn xs_world(e: &mut Engine, seed: u32, buffered: bool) -> [u32; 3] {
     let (w, pool) = xf_world(e, seed);
     let mut d = Draw(seed.wrapping_mul(0x5851_f42d) ^ 0x0042_8150);
+    const CLOCK: u32 = 0x011f_1bf0;
+    e.map(CLOCK, 4);
+    e.mem.set_f32(CLOCK, 37.25);
+    // The default encounter zone (none), which a removed reference gets (00546a93).
+    const DEFAULT_ZONE: u32 = 0x011c_9520;
+    e.map(DEFAULT_ZONE, 4);
     e.mem.set_u32(XS_FORMAT, u32::from(buffered));
     let kinds = if buffered {
         XS_BUFFER_KINDS
@@ -14004,6 +14153,12 @@ fn xs_world(e: &mut Engine, seed: u32, buffered: bool) -> [u32; 3] {
                 if e.mem.u32(x + 4) == 0x45 {
                     e.mem.set_u32(x + 0xc, array_vt);
                     e.mem.set_u32(x + 0x18, count);
+                    // Its time stamps against the clock (37.25, 00435dd3) and the remove-after
+                    // setting (0 here, the shared stand-in's word for `00403e20`): a hit stamped
+                    // now the removal (`00435e40`) keeps and the save stamps (`009a5f90`), one
+                    // 17.25 s old it takes out (`009a4320`).
+                    e.mem.set_f32(elements, 37.25);
+                    e.mem.set_f32(elements + 4, 20.0);
                 }
             }
             0x5f => {
@@ -14052,6 +14207,21 @@ fn xs_world(e: &mut Engine, seed: u32, buffered: bool) -> [u32; 3] {
         x = e.mem.u32(x + 8);
     }
     let first = e.mem.u32(buffer + 0x44);
+    // Every block's reference lock (+0x80, owner and count) free, as a cell's: the loader moves the
+    // reference out of its parent cell and into the persistent one (`00548230` and `0054ca90`
+    // enter it through `00541ac0`).
+    const CELL_LOCK: u32 = 0x80;
+    for &block in &pool {
+        e.mem.set_u32(block + CELL_LOCK, 0);
+        e.mem.set_u32(block + CELL_LOCK + 4, 0);
+    }
+    empty_queued_attach_map(e);
+    const CHILD_CELL: u32 = 0x18;
+    const GET_NO_CELL: u32 = 0x00ff_abf0;
+    let child_vtable = e.mem.alloc(4);
+    e.mem.set_u32(child_vtable, GET_NO_CELL);
+    e.register(GET_NO_CELL, nothing);
+    e.mem.set_u32(first + CHILD_CELL, child_vtable);
     [w.list, first, buffer]
 }
 
@@ -14132,6 +14302,8 @@ fn xs_load_game() {
     .xs_case()
     .goes_by_address(&[0x0042_5ff0, 0x0083_f680, 0x0040_37f0])
     .goes_by_address(&[0x0047_1c20, 0x0085_79e0, 0x0085_a240])
+    // What the cell's `AddReference` and `RemoveReference` reach in the other families.
+    .goes_by_address(XS_CELL_MOVE_CALLS)
     .max_cases(XS_SEEDS.len() * 3)
     .inputs(&[Input::Of(XS_SEEDS), Input::Of(&[0, 0x1002_1010, u32::MAX])])
     .setup(|e, case| {
@@ -14161,6 +14333,9 @@ fn xs_save_game_buffered() {
         0x0086_5ff0,
     ])
     .goes_by_address(&[0x0040_47f0, 0x0040_a1e0])
+    // The old friend hits' removal reads a setting and moves the array's items (the game update
+    // and AI families').
+    .goes_by_address(&[0x0040_3e20, 0x009a_4320])
     .run()
     .assert_same();
 }
@@ -14347,6 +14522,9 @@ fn xs_save_game_buffered_jip_arm() {
         0x0086_5ff0,
     ])
     .goes_by_address(&[0x0040_47f0, 0x0040_a1e0])
+    // The old friend hits' removal reads a setting and moves the array's items (the game update
+    // and AI families').
+    .goes_by_address(&[0x0040_3e20, 0x009a_4320])
     .max_cases(XS_SEEDS.len())
     .inputs(&[Input::Of(XS_SEEDS)])
     .setup(|e, case| {
@@ -14622,6 +14800,8 @@ fn xs_load_game_persistent_cell() {
     .xs_case()
     .goes_by_address(&[0x0042_5ff0, 0x0083_f680, 0x0040_37f0])
     .goes_by_address(&[0x0047_1c20, 0x0085_79e0, 0x0085_a240])
+    // What the cell's `AddReference` and `RemoveReference` reach in the other families.
+    .goes_by_address(XS_CELL_MOVE_CALLS)
     .max_cases(XS_SEEDS.len())
     .inputs(&[Input::Of(XS_SEEDS)])
     .setup(|e, case| {
@@ -14727,14 +14907,7 @@ fn xt_stand_ins(e: &mut Engine, map_step: bool) {
     for &addr in XT_NOTED {
         e.register(addr, noted);
     }
-    macro_rules! constructors {
-        ($($addr:expr => $kind:expr),* $(,)?) => { $( e.register($addr, built::<$kind>); )* };
-    }
-    constructors! {
-        0x0043_6cb0 => 0x5e,
-    }
     e.register(0x005a_e380, |e, a| ret(e.mem.u32(a[0]) & 1));
-    e.register(0x0043_7850, xt_water_update);
     e.register(0x004b_9ba0, |e, a| ret(e.mem.u32(a[0])));
     if map_step {
         e.register(0x006b_7f20, xt_water_lookup);
@@ -14771,21 +14944,31 @@ fn xt_stand_ins(e: &mut Engine, map_step: bool) {
     e.register(XT_EQUAL_FN, |_, a| ret(u32::from(a[1] == a[2])));
 }
 
-/// The water zone map's update (`00437850`, `thiscall(extra, zone, flag)`): the map's count
-/// (+0x18) bit 0 of `zone` and `flag` apart; the highest zone (+0x1c) none or, for bit 1 of `zone`,
-/// a block whose count (+0x10) is `zone`.
-fn xt_water_update(e: &mut Engine, a: &[u32]) -> Ret {
-    noted(e, a);
-    e.mem.set_u32(a[0] + 0x18, (a[1] ^ a[2]) & 1);
-    let highest = if a[1] & 2 != 0 {
-        let block = e.mem.alloc(0x20);
-        e.mem.set_u32(block + 0x10, a[1]);
-        block
-    } else {
-        0
+/// The seed's list with its water zone map (type 0x7e, placed and cached) on the stand-in map of
+/// [`scene_effects::zone_map`], and the zones an update is handed: heights -3, 2, 7 and NaN. The
+/// map starts with the first zone alone (its removal empties the map, so 0042f030 deletes the
+/// extra data), with the first two (the second highest), or with the first and the NaN one and no
+/// highest zone (a removal of the first leaves none above the lowest float, 00437924).
+fn xt_water_world(e: &mut Engine, seed: u32) -> (u32, [u32; 4]) {
+    let w = xd_world(e, seed);
+    let placed = place_kind(e, &w, seed, 0x7e);
+    let entries = scene_effects::zone_map(e);
+    let zones = [-3.0, 2.0, 7.0, f32::NAN].map(|height| scene_effects::zone_with_height(e, height));
+    let (start, highest) = match seed % 3 {
+        0 => (vec![(zones[0], 1)], zones[0]),
+        1 => (vec![(zones[0], 1), (zones[1], 2)], zones[1]),
+        _ => (vec![(zones[0], 1), (zones[3], 1)], 0),
     };
-    e.mem.set_u32(a[0] + 0x1c, highest);
-    Ret::default()
+    const MAP_COUNT: u32 = 0xc + 0xc;
+    const HIGHEST: u32 = 0x1c;
+    for extra in [placed, xe_cached(e, 0x7e)] {
+        if extra != 0 {
+            e.mem.set_u32(extra + MAP_COUNT, start.len() as u32);
+            e.mem.set_u32(extra + HIGHEST, highest);
+        }
+    }
+    entries.borrow_mut().extend(start);
+    (w.list, zones)
 }
 
 /// The water zone map's lookup (`006b7f20`, `thiscall(map, &key, &out, &other)`): the key's word
@@ -15157,7 +15340,28 @@ impl XtShapes for Diff {
 
     /// (list, zone, flag) with the water zone map placed or not.
     fn xt_water_update(self) -> Diff {
-        self.extra_data_case()
+        self.family(&CELL_REFS)
+            .family(&EXTRA_DATA)
+            .family(&leaf::LEAVES)
+            .family(&engine_typed::crt::CRT)
+            .ignore_calls(XD_IN_PLACE)
+            .goes_by_address(XT_BY_ADDRESS)
+            .goes_by_address(&[
+                0x0085_3130,
+                0x0084_4700,
+                0x0040_5430,
+                0x004b_9ba0,
+                0x006b_7f20,
+            ])
+            // The extra list's walk and the allocator (the dispatch family's), which the extra
+            // data's own tests run.
+            .goes_by_address(&[
+                0x0041_0220,
+                0x00aa_1070,
+                0x0040_fbf0,
+                0x004f_1540,
+                0x0040_fba0,
+            ])
             .max_cases(EXTRA_SEEDS.len() * 8)
             .inputs(&[
                 Input::Of(EXTRA_SEEDS),
@@ -15165,9 +15369,8 @@ impl XtShapes for Diff {
                 Input::Of(&[0, 1]),
             ])
             .setup(|e, case| {
-                let w = xd_world(e, case.word(0));
-                place_kind(e, &w, case.word(0), 0x7e);
-                vec![w.list, case.word(1), case.word(2)]
+                let (list, zones) = xt_water_world(e, case.word(0));
+                vec![list, zones[case.word(1) as usize], case.word(2)]
             })
     }
 
@@ -15425,19 +15628,19 @@ fn the_part_5_worlds_reach_every_branch() {
         reached.insert(format!("topic forwarded {forwarded}"));
         for zone in 0..4u32 {
             for flag in 0..2u32 {
-                // Observed: the update run on its Diff's world, and whether the water extra data is
-                // gone after it.
+                // Observed: the update run on its Diff's world, whether the water extra data is
+                // gone after it, and whether the one left has a highest zone.
                 let mut e = Engine::new_untyped_for_test();
-                let w = xd_world(&mut e, seed);
-                place_kind(&mut e, &w, seed, 0x7e);
-                let before = e.call(0x0041_0220, &args![w.list, 0x7eu32]).u32() != 0;
-                e.call(0x0042_f030, &args![w.list, zone, flag]);
-                let after = e.call(0x0041_0220, &args![w.list, 0x7eu32]).u32() != 0;
+                let (list, zones) = xt_water_world(&mut e, seed);
+                let before = e.call(0x0041_0220, &args![list, 0x7eu32]).u32() != 0;
+                e.call(0x0042_f030, &args![list, zones[zone as usize], flag]);
+                let after = e.call(0x0041_0220, &args![list, 0x7eu32]).u32();
                 if before {
-                    reached.insert(format!("water extra removed by the update {}", !after));
+                    reached.insert(format!("water extra removed by the update {}", after == 0));
                 }
-                if (zone ^ flag) & 1 != 0 {
-                    reached.insert(format!("highest zone {}", zone & 2 != 0));
+                if after != 0 {
+                    let highest = e.mem.u32(after + 0x1c) != 0;
+                    reached.insert(format!("highest zone {highest}"));
                 }
             }
         }
@@ -15641,6 +15844,7 @@ fn xt_set_talking_actor() {
     .goes_by_address(BATCH_NATIVES)
     .xt_left_out_pair(0x55)
     .goes_by_address(&[0x0047_1c20, 0x0047_53d0, 0x0048_3370, 0x0048_46a0])
+    .goes_by_address(&[0x004f_bf00, 0x0089_8280, 0x0093_5ae0, 0x008d_6f30])
     .run()
     .assert_same();
 }
@@ -21839,3 +22043,5 @@ mod model_requests;
 mod reference_lifecycle;
 #[path = "typed_cell_refs/world_terrain.rs"]
 mod world_terrain;
+#[path = "typed_cell_refs/scene_effects.rs"]
+mod scene_effects;

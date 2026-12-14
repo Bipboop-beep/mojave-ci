@@ -88,6 +88,7 @@ pub mod refr_lifecycle;
 pub mod refr_members;
 pub mod refr_ownership;
 pub mod scene;
+pub mod scene_effects;
 pub mod scenegraph;
 pub mod script;
 pub mod tes;
@@ -459,6 +460,7 @@ entry!(0x008d_0360, answers_true(u32) -> bool),
     all.extend(refr_animation::funcs());
     all.extend(refr_ownership::funcs());
     all.extend(world_terrain::funcs());
+    all.extend(scene_effects::funcs());
     all.extend(destroy::funcs());
     all.extend(fields::funcs());
     all.extend(lifecycle::funcs());
@@ -739,7 +741,16 @@ fn bring_up(e: &mut Engine, cell: u32, item: u32, priority: u32) {
             }
         }
         if attach {
-            e.call(CELL_ATTACH_REFERENCE_3D, &args![cell, item, 0u32]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_8880,
+                crate::cell_refs::scene_effects::tes_object_cell_attach_reference_3d(
+                    e,
+                    crate::word_as(cell),
+                    crate::word_as(item),
+                    crate::word_as(0u32)
+                )
+            );
         }
     }
 }

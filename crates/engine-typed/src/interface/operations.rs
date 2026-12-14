@@ -1339,7 +1339,14 @@ pub fn dialog_menu_destruct(e: &mut Engine, this: Ptr) {
     let open = e.mem.u32(OPEN_MENU);
     if e.mem.u32(open + FIELD_12C) != 0 {
         let instance = e.mem.u32(this.byte_add(P_DEPTH_OF_FIELD_INSTANCE).addr());
-        e.call(0x0052_93f0, &args![instance]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0052_93f0,
+            crate::cell_refs::scene_effects::image_space_modifier_instance_stop(
+                e,
+                crate::word_as(instance)
+            )
+        );
         e.mem
             .set_u32(this.byte_add(P_DEPTH_OF_FIELD_INSTANCE).addr(), 0);
     }

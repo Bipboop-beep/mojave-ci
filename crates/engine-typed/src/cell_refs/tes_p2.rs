@@ -3166,8 +3166,6 @@ pub fn fn_0045b050(e: &mut Engine) {
 
 // The accessors and the two grid passes at the end of the batch.
 const FRUSTUM_PLANE_CONSTRUCT: u32 = 0x00a6_9940;
-const RANGED_NODE_SHOWN: u32 = 0x0057_8060;
-const RANGED_NODE_HIDDEN: u32 = 0x0057_8170;
 
 // Typed from 0045bc40
 /// `NiPointer` assignment to the cell at `this + 0x2C`.
@@ -3319,9 +3317,23 @@ pub fn fn_0045c650(_e: &mut Engine, this: Ptr) -> Ptr {
 // Typed from 0045c680
 pub fn tes_ranged_node_visibility_changed_cb(e: &mut Engine, node: u32, visible: u8) {
     if visible != 0 {
-        e.call(RANGED_NODE_SHOWN, &args![node]);
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_8060,
+            crate::cell_refs::scene_effects::tes_object_refr_add_master_particle_addon_nodes(
+                e,
+                crate::word_as(node)
+            )
+        ));
     } else {
-        e.call(RANGED_NODE_HIDDEN, &args![node]);
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_8170,
+            crate::cell_refs::scene_effects::tes_object_refr_remove_master_particle_addon_nodes(
+                e,
+                crate::word_as(node)
+            )
+        ));
     }
 }
 

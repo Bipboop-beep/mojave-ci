@@ -72,7 +72,6 @@ const INITIAL_DATA_KIND: u32 = 0x0084_e730;
 const HISTORY_ADD_NOTE: u32 = 0x0084_dff0;
 const IO_MANAGER_PAUSE: u32 = 0x00c3_e310;
 const CHANGED_FORM_ID_MAP_FLUSH: u32 = 0x0043_8af0;
-const CELL_REMOVE_REFERENCE: u32 = 0x0054_ca90;
 const REFERENCE_WORLD_SPACE: u32 = 0x0057_5d70;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const THREAD_FLAGS_OFFSET: u32 = 0x294;
@@ -3231,7 +3230,15 @@ fn check_initial_data_body(
                     0x008d_6f30,
                     crate::ai_queries::queries::word_at_40(e, crate::word_as(owner))
                 );
-                e.call(CELL_REMOVE_REFERENCE, &args![parent, owner]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0054_ca90,
+                    crate::cell_refs::scene_effects::tes_object_cell_remove_reference(
+                        e,
+                        crate::word_as(parent),
+                        crate::word_as(owner)
+                    )
+                );
             }
             engine_core::typed_call!(
                 crate::save::FAMILY,

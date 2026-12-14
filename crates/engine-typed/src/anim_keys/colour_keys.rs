@@ -14,7 +14,6 @@ const COLOR_KEY_DEFAULT: u32 = 0x011f_3680;
 /// `00a3d520` (`cdecl`, two keys): whether their times are equal.
 const TIMES_EQUAL: u32 = 0x00a3_d520;
 /// The comparison of four floats (`004a4cc0`, `thiscall`, the other floats).
-const FOUR_FLOATS_EQUAL: u32 = 0x004a_4cc0;
 /// The constructor the 20-byte colour keys' arrays are built with (`0052d160`).
 const COLOR_KEY_CONSTRUCT: u32 = 0x0052_d160;
 
@@ -84,10 +83,15 @@ pub fn equal_20(e: &mut Engine, first: Ptr, second: Ptr) -> u32 {
     if same_time & 0xff == 0 {
         return same_time;
     }
-    e.call(
-        FOUR_FLOATS_EQUAL,
-        &args![first.addr() + 4, second.addr() + 4],
-    )
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_4cc0,
+        crate::cell_refs::scene_effects::equal_float_lanes(
+            e,
+            crate::word_as(first.addr() + 4),
+            crate::word_as(second.addr() + 4)
+        )
+    ))
     .u32()
 }
 

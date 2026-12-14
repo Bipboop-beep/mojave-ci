@@ -78,8 +78,6 @@ const LIST_COUNT: u32 = 0x005a_e380;
 const TELEPORT_SAVE_SIZE: u32 = 0x0043_a8f0;
 const TELEPORT_NEW: u32 = 0x0043_a160;
 const TOPIC_CHECK: u32 = 0x0096_11e0;
-const CELL_REMOVE_REFERENCE: u32 = 0x0054_ca90;
-const CELL_ADD_REFERENCE: u32 = 0x0054_8230;
 const CELL_IS_INTERIOR: u32 = 0x0042_5fd0;
 const WORLD_PERSISTENT_CELL: u32 = 0x005f_36f0;
 const REFERENCE_SET_SCALE: u32 = 0x0056_7490;
@@ -928,7 +926,15 @@ fn load_persistent_cell(e: &mut Engine, this: u32, reference: u32) {
             0x0041_d390,
             packages::set_persistent_cell(e, this, 0)
         );
-        e.call(CELL_REMOVE_REFERENCE, &args![cell, reference]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_ca90,
+            crate::cell_refs::scene_effects::tes_object_cell_remove_reference(
+                e,
+                crate::word_as(cell),
+                crate::word_as(reference)
+            )
+        );
     }
     let id = read_id(e);
     if !typed_call!(
@@ -949,12 +955,29 @@ fn load_persistent_cell(e: &mut Engine, this: u32, reference: u32) {
         packages::set_persistent_cell(e, this, persistent)
     );
     let persistent = e.call(WORLD_PERSISTENT_CELL, &args![world]).u32();
-    e.call(CELL_ADD_REFERENCE, &args![persistent, reference, 0u32]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_8230,
+        crate::cell_refs::scene_effects::tes_object_cell_add_reference(
+            e,
+            crate::word_as(persistent),
+            crate::word_as(reference),
+            crate::word_as(0u32)
+        )
+    );
     // The reference's parent cell, in place (`008d6f30`): read again after the interior test.
     let parent = word_at(e, reference, 0x40);
     if parent != 0 && e.call(CELL_IS_INTERIOR, &args![parent]).bool() {
         let parent = word_at(e, reference, 0x40);
-        e.call(CELL_REMOVE_REFERENCE, &args![parent, reference]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_ca90,
+            crate::cell_refs::scene_effects::tes_object_cell_remove_reference(
+                e,
+                crate::word_as(parent),
+                crate::word_as(reference)
+            )
+        );
     }
 }
 

@@ -43,9 +43,10 @@ const BASE_IDS: [u32; 16] = [
     7, 4, 0x3b, 0x3c, 0x1_2345, 3, 7, 0x10, 5, 6, 0x12, 0x15, 0x1f, 0x23, 0x24, 0x34,
 ];
 
-const SLOTS: [u32; 26] = [
+const SLOTS: [u32; 30] = [
     0, 0xc, 0x14, 0x48, 0x94, 0xa4, 0xc8, 0x100, 0x130, 0x148, 0x160, 0x18c, 0x1a0, 0x1cc, 0x1d0,
-    0x1e8, 0x218, 0x21c, 0x22c, 0x458, 0x474, 0x10, 0x4, 0x8, 0x88, 0x1e4,
+    0x1e8, 0x218, 0x21c, 0x22c, 0x458, 0x474, 0x10, 0x4, 0x8, 0x88, 0x1e4, 0x228, 0x1c4, 0x240,
+    0x24c,
 ];
 
 /// The globals the members read.
@@ -125,8 +126,6 @@ const CALLEES: &[(u32, Kind)] = &[
     (0x0047_c850, Bits),
     (0x0042_26e0, Bits),
     (0x0047_1c20, Bits),
-    (0x0054_8230, Fixed(NONE)),
-    (0x0054_ca90, Fixed(NONE)),
     (0x0040_5430, Bits),
     (0x00ec_43fb, Fixed(MAYBE_OBJECT)),
     (0x004b_f220, Fixed(&[Word(0), Object, Object, Object])),
@@ -269,6 +268,9 @@ fn write_buffer(e: &mut Engine, a: &[u32]) -> Ret {
 fn stand_ins(e: &mut Engine) {
     crate::locks::install(e);
     e.register(0x00a5_b690, |_, a| ret(a[0]));
+    e.register(0x0042_1c30, super::nothing);
+    // `TESWorldSpace::RemoveFromPersistentRefData` (not native), which the removal calls.
+    e.register(0x0058_7e40, super::nothing);
     e.map(0x0109_b220, 4);
     e.register_double(0x0044_7850, |e, a| {
         const NODE_SIZE: u32 = 8;
@@ -464,6 +466,7 @@ fn world(e: &mut Engine, seed: u32) -> u32 {
         0x0118_a000,
         0x0119_7000,
         0x011c_3000,
+        0x011c_a000,
         0x011c_b000,
         0x011d_d000,
         0x011d_e000,
@@ -551,6 +554,11 @@ fn world(e: &mut Engine, seed: u32) -> u32 {
     };
     let r = object(e, class);
     e.mem.set_u32(REF_WORD, r);
+    // Its extra list (+0x44) empty, its head and type bitmap to +0x60: `AddLightToScene`
+    // (`005728c0`), which a persistent cell's add calls, looks a light up in it (`00418250`).
+    for offset in (0x48..0x64).step_by(4) {
+        e.mem.set_u32(r + offset, 0);
+    }
     e.mem.set_u32(
         r + 8,
         [0, 0x20, 0x400, 0x0420, 0x0800_0400, 0][d.next(6) as usize],
@@ -616,6 +624,17 @@ fn world(e: &mut Engine, seed: u32) -> u32 {
             .set_u32(c + FORM_FLAGS, if persistent { PERSISTENT } else { 0 });
         e.mem
             .set_u8(c + CELL_FLAGS, u8::from(!persistent && seed & 1 != 0));
+        // Its reference lock free (owner and count): the removal takes it (`00541ac0`).
+        const CELL_LOCK: u32 = 0x80;
+        e.mem.set_u32(c + CELL_LOCK, 0);
+        e.mem.set_u32(c + CELL_LOCK + 4, 0);
+        // Its reference list (+0xac, item and next) empty, which the removal walks.
+        const REFERENCES: u32 = 0xac;
+        e.mem.set_u32(c + REFERENCES, 0);
+        e.mem.set_u32(c + REFERENCES + 4, 0);
+        // Not loaded (`pLoadedData`, +0xc4): the removal's list steps stop there.
+        const LOADED_DATA: u32 = 0xc4;
+        e.mem.set_u32(c + LOADED_DATA, 0);
         const CELL_WORLD: u32 = 0xc0;
         const WORLD_PERSISTENT_CELL: u32 = 0x34;
         let world = [WORLD_SPACE + 0x10, WORLD_SPACE + 0x20][d.next(2) as usize];
@@ -624,6 +643,9 @@ fn world(e: &mut Engine, seed: u32) -> u32 {
         c
     };
     e.mem.set_u32(r + 0x18 + SLOT_ANSWERS, cell);
+    // `pParentCell`, the same cell: the removal's encounter zone reads it (00567d44).
+    const PARENT_CELL: u32 = 0x40;
+    e.mem.set_u32(r + PARENT_CELL, cell);
     let biped = [0, 0x0c70_0000, 0x0c80_0000][d.next(3) as usize];
     answer(e, r, 0x1e8, biped);
     answer(e, r, 0x100, [0, 1, 0x100, 1][d.next(4) as usize]);
@@ -733,6 +755,23 @@ fn set_ref_persists() {
         refr_animation::set_ref_persists(u32, u8)
     ))
     .goes_by_address(BATCH_NATIVES)
+    // What the world space's persistent add and removal reach through the cell's `AddReference`
+    // (`00548230`) and `RemoveReference` (`0054ca90`) in the other families.
+    .goes_by_address(&[
+        0x0056_4e60,
+        0x005d_43c0,
+        0x0042_1c30,
+        0x008d_6f30,
+        0x0046_10d0,
+        0x0054_1ac0,
+        0x0096_04f0,
+        0x0054_1ae0,
+        0x0045_0ff0,
+        0x0041_d390,
+        0x00ec_43fb,
+        0x0057_28c0,
+        0x0088_5a30,
+    ])
     .animation_case()
     .inputs(&seeds_and(&[0, 1, 0x80, 0x100]))
     .max_cases(SEEDS.len() * 4)

@@ -1322,8 +1322,6 @@ const NOTES_LIST_OFFSET: u32 = 0x5e4;
 
 const LIST_COUNT: u32 = 0x005a_e380;
 
-const IMAGE_SPACE_INSTANCE_STOP: u32 = 0x0052_93f0;
-
 const IMAGE_SPACE_DOF_TRIGGER: u32 = 0x0052_a150;
 
 const IMAGE_SPACE_DRB_TRIGGER: u32 = 0x0052_a780;
@@ -1436,7 +1434,14 @@ pub fn fn_00965580(e: &mut Engine, this: Ptr, value: f32) {
 pub fn player_character_stop_iron_sights_image_space(e: &mut Engine, this: Ptr<PlayerCharacter>) {
     let instance = e.get(this, PlayerCharacter::pIronsightsDOFInstance);
     if !instance.is_null() {
-        e.call(IMAGE_SPACE_INSTANCE_STOP, &args![instance]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0052_93f0,
+            crate::cell_refs::scene_effects::image_space_modifier_instance_stop(
+                e,
+                crate::word_as(instance)
+            )
+        );
         e.set(this, PlayerCharacter::pIronsightsDOFInstance, Ptr::new(0));
     }
 }
@@ -1445,7 +1450,14 @@ pub fn player_character_stop_iron_sights_image_space(e: &mut Engine, this: Ptr<P
 pub fn fn_009655e0(e: &mut Engine, this: Ptr<PlayerCharacter>) {
     let instance = e.get(this, PlayerCharacter::pVatsDOFInstance);
     if !instance.is_null() {
-        e.call(IMAGE_SPACE_INSTANCE_STOP, &args![instance]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0052_93f0,
+            crate::cell_refs::scene_effects::image_space_modifier_instance_stop(
+                e,
+                crate::word_as(instance)
+            )
+        );
         e.set(this, PlayerCharacter::pVatsDOFInstance, Ptr::new(0));
     }
 }

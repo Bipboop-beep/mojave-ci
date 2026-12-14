@@ -58,7 +58,6 @@ const BOLT_GLOBAL: u32 = 0x011a_e61c;
 const AIM_DISABLED: u32 = 0x011d_c55c;
 /// The player (`011dea3c`).
 const PLAYER: u32 = 0x011d_ea3c;
-const CELL_ADD_REFERENCE: u32 = 0x0054_8230;
 const CELL_WATER_HEIGHT: u32 = 0x0054_71e0;
 /// `00570f70` (`RET 4`), `TESObjectREFR::SetLocationOnReference` (`00575830`, `RET 4`) and
 /// `00436aa0` (the reference's position, +0x30).
@@ -701,7 +700,16 @@ pub fn magic_bolt_projectile_constructor(
             0x008d_6f30,
             crate::ai_queries::queries::word_at_40(e, crate::word_as(this))
         );
-        e.call(CELL_ADD_REFERENCE, &args![cell, this, 0u32]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_8230,
+            crate::cell_refs::scene_effects::tes_object_cell_add_reference(
+                e,
+                crate::word_as(cell),
+                crate::word_as(this),
+                crate::word_as(0u32)
+            )
+        );
         typed_call!(FAMILY, 0x0081_33d0, fn_008133d0(e, this, 0));
         let form = typed_call!(
             crate::forms::FAMILY,
@@ -3084,7 +3092,16 @@ pub fn magic_bolt_projectile_init_load_game(e: &mut Engine, this: Ptr, buffer: u
         0x008d_6f30,
         crate::ai_queries::queries::word_at_40(e, crate::word_as(this))
     );
-    e.call(CELL_ADD_REFERENCE, &args![cell, this, 0u32]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_8230,
+        crate::cell_refs::scene_effects::tes_object_cell_add_reference(
+            e,
+            crate::word_as(cell),
+            crate::word_as(this),
+            crate::word_as(0u32)
+        )
+    );
     let form = typed_call!(
         crate::forms::FAMILY,
         0x004f_d400,

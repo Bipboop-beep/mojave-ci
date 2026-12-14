@@ -176,7 +176,6 @@ const CALLEES: &[(u32, bool, &[Pick])] = &[
     (0x0045_43c0, false, AN_OBJECT),    // the cell's Havok world
     (0x0059_bb30, false, MAYBE_OBJECT), // the world's object
     (0x0093_7090, false, NONE),
-    (0x0057_c180, false, NONE),                        // CreateLoadedData
     (0x0041_fbe0, false, &[Word(0), Word(0), Object]), // the primitive
     (0x0056_c7f0, false, MAYBE_OBJECT),                // the primitive's node
     (0x004b_9930, false, BOOL),
@@ -197,10 +196,7 @@ const CALLEES: &[(u32, bool, &[Pick])] = &[
     (0x0048_afe0, false, NONE),
     (0x004b_7660, false, NONE),
     (0x008d_4ab0, false, &[Word(0), Word(1), Word(0x1ff)]),
-    (0x0057_7e20, false, NONE),
-    (0x0057_8300, false, NONE),
     (0x0048_7f50, false, RANDOMS),
-    (0x0057_84f0, false, NONE),
     (0x004b_5b20, false, NONE),
     (0x00ba_9120, false, NONE),
     (0x0044_0460, false, NONE),
@@ -234,7 +230,6 @@ const CALLEES: &[(u32, bool, &[Pick])] = &[
     (0x0062_c3c0, false, BOOL),
     (0x0042_2a40, false, BOOL),
     (0x0056_a4a0, false, NONE),
-    (0x0057_6d50, false, NONE),
     (0x006c_0720, false, AN_OBJECT), // the obstacle manager
     (0x006c_0c30, false, NONE),
     (0x00ba_91a0, false, NONE),
@@ -252,10 +247,8 @@ const CALLEES: &[(u32, bool, &[Pick])] = &[
     (0x0042_08b0, false, MAYBE_OBJECT),
     (0x0056_9920, false, AN_OBJECT), // the multibound
     (0x0056_99b0, false, AN_OBJECT), // the room
-    (0x0057_c6a0, false, &[Word(0), Word(1), Word(0x100)]),
     (0x0055_9a70, false, NONE),
     (0x0045_2440, false, SELDOM),
-    (0x0057_bd80, false, &[Word(0), Word(1), Word(0x100)]),
     (0x005b_5e40, false, NONE),
     (0x0052_7080, false, MAYBE_OBJECT), // the face
     (0x0041_f810, false, NONE),         // the lit-water and water-light lists, set by the world
@@ -436,6 +429,27 @@ fn load_stand_ins(e: &mut Engine) {
     for &addr in INIT_ANIMATION_TYPED.iter().chain(INIT_ANIMATION_CALLEES) {
         e.register_double(addr, |_, _| ret(0));
     }
+    // The first controller (`0043b230`, the word at +0xc, 0043b23a): a bounded node's multibound
+    // answers its bound for the bound walk; `InitAnimation`'s objects still none.
+    e.register_double(FIRST_CONTROLLER, |e, a| {
+        let multibound = e.mem.u32(a[0] + SLOT_ANSWERS + GET_RTTI) == MULTIBOUND_CLASS;
+        ret(if multibound {
+            e.mem.u32(a[0] + MULTIBOUND_BOUND)
+        } else {
+            0
+        })
+    });
+    // `operator new` fails for `InitAnimation`, but gives `CreateLoadedData` its record (0057c1b7),
+    // which the exe writes without a test.
+    const OPERATOR_NEW: u32 = 0x0040_1000;
+    const LOADED_DATA_SIZE: u32 = 0x1c;
+    e.register_double(OPERATOR_NEW, |e, a| {
+        ret(if a[0] == LOADED_DATA_SIZE {
+            e.mem.alloc(LOADED_DATA_SIZE)
+        } else {
+            0
+        })
+    });
     for &addr in INIT_ANIMATION_FLOATS {
         e.register_double(addr, |_, _| float_ret(0));
     }
@@ -551,6 +565,13 @@ fn node(e: &mut Engine, d: &mut Draw, vt: u32) -> u32 {
     e.mem.set_u32(n + CHILDREN, children);
     const CHILD_COUNT: u32 = 0xa6;
     e.mem.set_u16(n + CHILD_COUNT, 0);
+    // Its children array's effective size, which the bound walk (`0057bd80`) reads through
+    // `00453470`.
+    const CHILD_SIZE: u32 = 0xa8;
+    e.mem.set_u16(n + CHILD_SIZE, 0);
+    // No properties: the addons' value (`005784f0`) asks for one with `GetProperty` (`00a59d30`).
+    const PROPERTIES: u32 = 0x24;
+    e.mem.set_u32(n + PROPERTIES, 0);
     const EXTRA_DATA: u32 = 0x10;
     const EXTRA_COUNT: u32 = 0x14;
     const EXTRA_NAME: u32 = 8;
@@ -573,6 +594,53 @@ fn node(e: &mut Engine, d: &mut Draw, vt: u32) -> u32 {
     );
     answer(e, n, IS_FADE_NODE, if d.next(3) == 0 { 0 } else { n });
     n
+}
+
+const FIRST_CONTROLLER: u32 = 0x0043_b230;
+const GET_RTTI: u32 = 8;
+/// A class word no exe class has, that marks the multibounds of [`bounded_node`].
+const MULTIBOUND_CLASS: u32 = 0x0c0b_0000;
+const MULTIBOUND_BOUND: u32 = 0xc;
+
+/// `node` made a bounded node for `0057bd80`'s rebuild: its class (`GetRTTI`, slot 8) the bounded
+/// node's (`01202e74`, no base class at +4), an unrotated rotation (+0x68, `00461130`) and a
+/// multibound (+0xac, `006629f0`) whose bound (+0xc, `0043b230`) is an object; and the exe's
+/// constants the rotation's angle (`00a58550`) and its test (`01030f40`) read.
+fn bounded_node(e: &mut Engine, node: u32, vt: u32) {
+    const BOUNDED_NODE_CLASS: u32 = 0x0120_2e74;
+    const CLASS_BASE: u32 = 4;
+    const ROTATION: u32 = 0x68;
+    const MULTIBOUND: u32 = 0xac;
+    e.map(BOUNDED_NODE_CLASS, CLASS_BASE + 4);
+    e.mem.set_u32(BOUNDED_NODE_CLASS + CLASS_BASE, 0);
+    answer(e, node, GET_RTTI, BOUNDED_NODE_CLASS);
+    const ROW: u32 = 0xc;
+    for row in 0..3 {
+        for column in 0..3 {
+            let one = if row == column { 1.0f32 } else { 0.0 };
+            e.mem.set_f32(node + ROTATION + row * ROW + column * 4, one);
+        }
+    }
+    let multibound = object(e, vt);
+    answer(e, multibound, GET_RTTI, MULTIBOUND_CLASS);
+    let bound = object(e, vt);
+    e.mem.set_u32(multibound + MULTIBOUND_BOUND, bound);
+    e.mem.set_u32(node + MULTIBOUND, multibound);
+    for (global, value) in [
+        (0x0101_2070, 1.0f64),
+        (0x0101_1588, 0.5),
+        (0x0101_a6b0, -1.0),
+        (0x0103_0f40, 1e-5),
+    ] {
+        e.map(global, 8);
+        e.set_global(global, value);
+    }
+    const AXIS_EPSILON: u32 = 0x0109_59f4;
+    e.map(AXIS_EPSILON, 4);
+    e.set_global(AXIS_EPSILON, 1e-6f32);
+    // The extent when the bound is neither box (`00ec43fb` answers none).
+    const ZERO_VECTOR: u32 = 0x011f_426c;
+    e.map(ZERO_VECTOR, 12);
 }
 
 /// A light: a `NiPointer` holding a node, a null one, or none.
@@ -671,6 +739,9 @@ fn reference_list(e: &mut Engine, d: &mut Draw, vt: u32) -> u32 {
 fn load_world(e: &mut Engine, seed: u32) -> u32 {
     let mut d = Draw(seed.wrapping_mul(0x9e37_79b9) ^ 0x3d1a);
     e.map(ANSWERS, 0x1000);
+    const HAVOK_SCALE: u32 = 0x011c_582c;
+    e.map(HAVOK_SCALE, 4);
+    e.mem.set_f32(HAVOK_SCALE, 1.0 / 7.0);
     for page in [
         0x011c_a000,
         0x011d_d000,
@@ -709,8 +780,32 @@ fn load_world(e: &mut Engine, seed: u32) -> u32 {
             e.mem.set_u32(door + CELL, cell);
             e.mem.set_u32(value, door);
         }
+        const GET_ROOM: u32 = 0x0056_99b0;
+        const BOUND_LIST: u32 = 0xd0;
+        // The room's bound list: empty, or for odd seeds holding the reference's multibound (drawn
+        // just before), which `0057c6a0` then finds (a list node's item at +8).
+        if addr == GET_ROOM {
+            const LIST_ITEM: u32 = 8;
+            let list = if seed & 1 == 0 {
+                0
+            } else {
+                let bound = e.mem.u32(answer_at(0x0056_9920));
+                let node = e.mem.alloc(LIST_ITEM + 4);
+                e.mem.set_u32(node + LIST_ITEM, bound);
+                node
+            };
+            e.mem.set_u32(value + BOUND_LIST, list);
+        }
     }
     e.set_global(HEALTH_LEFT_ALONE, 0.0f64);
+    // `CreateLoadedData`'s water height: the exe's none (00547207) and the bound a cell's own
+    // height is compared with (00547215).
+    const NO_WATER_HEIGHT: u32 = 0x0101_5f5c;
+    const WATER_HEIGHT_BOUND: u32 = 0x0102_31b0;
+    e.map(NO_WATER_HEIGHT, 4);
+    e.map(WATER_HEIGHT_BOUND, 8);
+    e.set_global(NO_WATER_HEIGHT, -f32::MAX);
+    e.set_global(WATER_HEIGHT_BOUND, f64::from(f32::MAX));
     e.set_global(RANDOM_DIVISOR, 100.0f64);
     let loader = e.mem.alloc(0x250);
     e.mem
@@ -802,6 +897,15 @@ fn load_world(e: &mut Engine, seed: u32) -> u32 {
         let loaded = node(e, &mut d, vt);
         answer(e, base, 0x178, loaded);
         e.mem.set_u32(answer_at(0x0056_c7f0), primitive_node);
+    }
+    // In odd seeds a water reference's 3D (its own or its base form's) is a bounded node, which the
+    // multibound data check (`0057bd80`) finds; in even seeds it finds none and logs.
+    if seed & 1 == 1 && base != 0 && e.mem.u8(base + 4) == 0x23 {
+        for root in [model, e.mem.u32(base + SLOT_ANSWERS + 0x178)] {
+            if root != 0 {
+                bounded_node(e, root, vt);
+            }
+        }
     }
     let loaded_data = if d.next(4) == 0 { 0 } else { e.mem.alloc(0x20) };
     e.mem.set_u32(r + 0x64, loaded_data);
@@ -983,6 +1087,29 @@ fn tes_object_refr_load_3d() {
         .setup(|e, case| vec![load_world(e, case.word(0)), case.word(1)])
         .goes_by_address(NATIVES_BY_ADDRESS)
         .goes_by_address(&[0x0047_7780, 0x008d_a1a0])
+        // The other families' calls of the now-native `CreateLoadedData` (`0057c180`), addons'
+        // value (`005784f0`) and bound walk (`0057bd80`).
+        .goes_by_address(&[
+            0x0046_1130,
+            0x004b_4cf0,
+            0x0056_0d30,
+            0x0043_b610,
+            0x0043_b300,
+            0x0043_b480,
+            0x0045_3470,
+            0x0045_18e0,
+            0x0045_6610,
+            0x0057_cbe0,
+            0x004b_0460,
+            0x0040_8840,
+            0x0066_29f0,
+            0x00ec_43fb,
+            0x0050_0940,
+            0x0045_bb80,
+            0x008d_01e0,
+            0x0043_9180,
+            0x0043_9680,
+        ])
         .run()
         .assert_same();
 }

@@ -2303,7 +2303,6 @@ const CONTAINER_MENU_GLOBAL: u32 = 0x011d_93f8;
 const CONTAINER_MENU_FIELD: u32 = 0x80;
 /// `TESObjectREFR::IsAnOwner` (Xbox PDB) on a reference; it takes the word at `011dea3c` and a
 /// flag.
-const REFR_IS_AN_OWNER: u32 = 0x0057_85e0;
 const OWNER_GLOBAL: u32 = 0x011d_ea3c;
 /// Slot `0x100` of a reference (a getter answering a byte).
 const REFR_SLOT_100: u32 = 0x100;
@@ -2500,8 +2499,17 @@ pub fn interface_create_container_menu(e: &mut Engine, reference: u32, mode: u32
         ) != 0
     {
         let player = e.global::<u32>(OWNER_GLOBAL);
-        if e.call(REFR_IS_AN_OWNER, &args![reference, player, 1u32])
-            .u8()
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_85e0,
+            crate::cell_refs::scene_effects::tes_object_refr_is_an_owner(
+                e,
+                crate::word_as(reference),
+                crate::word_as(player),
+                crate::word_as(1u32)
+            )
+        ))
+        .u8()
             == 0
         {
             mode = 2;

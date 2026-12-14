@@ -5,7 +5,11 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 // Typed from 00435e20
 pub fn extra_friend_hits_get_hit_count(e: &mut Engine, this: Ptr) -> u32 {
     const HITS: u32 = 0xc;
-    e.call(0x0043_5e40, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_5e40,
+        crate::cell_refs::scene_effects::extra_friend_hits_remove_old_hits(e, crate::word_as(this))
+    );
     let hits = this.byte_add(HITS);
     engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
@@ -3081,7 +3085,18 @@ pub fn query_elapsed_time_owner(e: &mut Engine) -> f32 {
 
 // Typed from 004a4c90
 pub fn bgsprimitive_query(e: &mut Engine, this: Ptr, other: Ptr) -> u32 {
-    u32::from(!e.call(0x004a_4cc0, &args![this, other]).bool())
+    u32::from(
+        !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x004a_4cc0,
+            crate::cell_refs::scene_effects::equal_float_lanes(
+                e,
+                crate::word_as(this),
+                crate::word_as(other)
+            )
+        ))
+        .bool(),
+    )
 }
 
 // Typed from 004a5200
@@ -4581,7 +4596,11 @@ pub fn tesobjectrefr_update_memset(e: &mut Engine, this: Ptr) {
             crate::extra_data::copy::thread_flag_4(e, crate::word_as(loading))
         ))
     {
-        e.call(0x0057_c300, &args![this]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_c300,
+            crate::cell_refs::scene_effects::delete_loaded_data(e, crate::word_as(this))
+        );
     }
 }
 
@@ -5202,7 +5221,16 @@ pub fn tes_object_refr_update_addon_node_sounds(e: &mut Engine, this: Ptr, flag:
             )
         )
     {
-        e.call(0x0057_a410, &args![this, model, flag]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_a410,
+            crate::cell_refs::scene_effects::play_reference_sound(
+                e,
+                crate::word_as(this),
+                crate::word_as(model),
+                crate::word_as(flag)
+            )
+        );
     }
 }
 
@@ -5394,7 +5422,16 @@ pub fn tes_world_space_add_persistent_ref(e: &mut Engine, this: Ptr, reference: 
         crate::cell_refs::methods::tes_world_space_create_persistent_cell(e, crate::word_as(this))
     ))
     .ptr::<()>();
-    e.call(0x0054_8230, &args![cell, reference, 0u32]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_8230,
+        crate::cell_refs::scene_effects::tes_object_cell_add_reference(
+            e,
+            crate::word_as(cell),
+            crate::word_as(reference),
+            crate::word_as(0u32)
+        )
+    );
 }
 
 // Typed from 00588a40

@@ -3210,7 +3210,6 @@ const RANDOM_UNSIGNED_INT: u32 = 0x00aa_5230;
 const REF_FIND_NODE: u32 = 0x0057_1530;
 const REF_FIND_NODE_BY_NAME: u32 = 0x0049_0310;
 const REF_GET_MOBILE_OBJECT_EXTRA: u32 = 0x0057_8970;
-const REF_HAS_ADDON_NODES: u32 = 0x0057_8400;
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 
 /// Globals and exe data the condition functions read.
@@ -5074,7 +5073,15 @@ pub fn script_has_flames_condition_function(
             let argument = e
                 .vcall(node.addr(), VSLOT_NODE_FLAMES_ARGUMENT, &args![])
                 .u32();
-            let has = e.call(REF_HAS_ADDON_NODES, &args![argument]).bool();
+            let has = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_8400,
+                crate::cell_refs::scene_effects::tes_object_refr_has_addon_nodes(
+                    e,
+                    crate::word_as(argument)
+                )
+            ))
+            .bool();
             set_result(e, result, if has { 1.0 } else { 0.0 });
         }
     }

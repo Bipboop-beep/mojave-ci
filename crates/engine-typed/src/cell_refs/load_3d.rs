@@ -93,7 +93,6 @@ const WATER_WITHOUT_MULTIBOUND_FORMAT: u32 = 0x0103_00b0;
 const WATER_LOG: u32 = 0x0101_9f08;
 
 const WORLD_OBJECT: u32 = 0x0059_bb30;
-const CREATE_LOADED_DATA: u32 = 0x0057_c180;
 const SET_3D_FLAGGED: u32 = 0x0044_1780;
 const FLAGGED_DONE: u32 = 0x0044_17c0;
 const LOADED_FLAG_PRIMITIVE: u32 = 4;
@@ -103,7 +102,6 @@ const TEXTURE_SWAP_APPLY: u32 = 0x0048_afe0;
 const CREATURE_NODE_FLAG: u32 = 0x008d_4ab0;
 const ADDON_STEP_FALSE: u32 = 0x0057_7e20;
 const ADDON_STEP_TRUE: u32 = 0x0057_8300;
-const ADDON_SET_VALUE: u32 = 0x0057_84f0;
 const NODE_SET_BYTE: u32 = 0x00ba_9120;
 const ORIENTATION_OF: u32 = 0x0056_fa00;
 const NODE_UPDATE_SWITCH: u32 = 0x00c6_a040;
@@ -114,7 +112,6 @@ const ANIMATION_GROUP_TEST: u32 = 0x0049_4710;
 const ROTATION_ABOUT_Z: u32 = 0x004a_0c90;
 const NAVMESH_OBSTACLE_TEST: u32 = 0x0062_c3c0;
 const AFTER_ANIMATION: u32 = 0x0056_a4a0;
-const AFTER_ALL: u32 = 0x0057_6d50;
 const SET_FLAG_RECURSE: u32 = 0x00ba_91a0;
 const SOUND_TEST: u32 = 0x00ad_8ce0;
 const SOUND_SET_NODE: u32 = 0x00ad_8f20;
@@ -122,7 +119,6 @@ const LIGHT_SET_ADD: u32 = 0x004e_d8c0;
 const REFERENCE_MULTIBOUND: u32 = 0x0056_9920;
 const ROOM_OF: u32 = 0x0056_99b0;
 const ROOM_HAS_MULTIBOUND: u32 = 0x0057_c6a0;
-const MULTIBOUND_DATA_TEST: u32 = 0x0057_bd80;
 const FORMAT: u32 = 0x0040_6d00;
 /// Overridable: called by address.
 const LOG: u32 = 0x005b_5e40;
@@ -230,7 +226,14 @@ pub fn load_3d(e: &mut Engine, this: u32, flag: u8) -> u32 {
     if base_form_is(e, this, u32::from(FORM_TYPE_23)) {
         touch_water(e, this);
     }
-    e.call(CREATE_LOADED_DATA, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_c180,
+        crate::cell_refs::scene_effects::tes_object_refr_create_loaded_data(
+            e,
+            crate::word_as(this)
+        )
+    );
     let model = typed_call!(
         dispatch::FAMILY,
         0x0043_fcd0,
@@ -606,7 +609,15 @@ fn set_up_3d(e: &mut Engine, this: u32, addon: u8, loading: bool, frame: Ptr, en
         ));
         let node = held(e, slot);
         let node = as_node(e, node);
-        e.call(ADDON_SET_VALUE, &args![node, time]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_84f0,
+            crate::cell_refs::scene_effects::randomize_addons(
+                e,
+                crate::word_as(node),
+                crate::word_as(time)
+            )
+        );
     }
     if form_type(e, entry_base) == FORM_TYPE_28 {
         let node = held(e, slot);
@@ -752,7 +763,15 @@ fn set_up_3d(e: &mut Engine, this: u32, addon: u8, loading: bool, frame: Ptr, en
     );
     e.call(AFTER_ANIMATION, &args![this, 0u32]);
     let node = held(e, slot);
-    e.call(AFTER_ALL, &args![this, node]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_6d50,
+        crate::cell_refs::scene_effects::set_node_direction(
+            e,
+            crate::word_as(this),
+            crate::word_as(node)
+        )
+    );
 }
 
 /// `NiAVObject::SetLocalTranslate` (`00440460`).
@@ -1290,7 +1309,16 @@ fn join_room(e: &mut Engine, this: u32, frame: Ptr) {
 fn check_water_multibound(e: &mut Engine, this: u32, frame: Ptr) {
     let slot = local(frame, ROOT);
     let node = held(e, slot);
-    let found = e.call(MULTIBOUND_DATA_TEST, &args![this, node]).u8();
+    let found = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_bd80,
+        crate::cell_refs::scene_effects::transformed_node_position(
+            e,
+            crate::word_as(this),
+            crate::word_as(node)
+        )
+    ))
+    .u8();
     let node = held(e, slot);
     e.vcall(node, SLOT_NODE_AFTER_TEST, &args![]);
     if found != 0 {

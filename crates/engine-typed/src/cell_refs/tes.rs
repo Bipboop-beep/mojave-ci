@@ -2745,7 +2745,6 @@ const WORLD_SPACE_MAX_X: u32 = 0x009b_88a0;
 const WORLD_SPACE_MAX_Y: u32 = 0x009b_88c0;
 const REFERENCE_GET_WORLD_SPACE: u32 = 0x0057_5d70;
 const TIME_OBJECT_ADVANCE: u32 = 0x0086_7a40;
-const CELL_GET_COC_PLACEMENT_INFO: u32 = 0x0054_cfd0;
 const PLAYER_HANDLE_POSITION_REQUEST: u32 = 0x0093_bea0;
 const IO_MANAGER_LOAD_QUEUED_PRIORITY: u32 = 0x0045_6520;
 const SCENE_INFO_TOTALS: u32 = 0x004a_8bb0;
@@ -3120,9 +3119,15 @@ fn test_visit_cell(e: &mut Engine, this: Ptr<TES>, cell: u32, started: u32) {
         );
         let rotation = e.mem.alloc(12);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, rotation));
-        e.call(
-            CELL_GET_COC_PLACEMENT_INFO,
-            &args![cell, position, rotation],
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_cfd0,
+            crate::cell_refs::scene_effects::tes_object_cell_get_coc_placement_info(
+                e,
+                crate::word_as(cell),
+                crate::word_as(position),
+                crate::word_as(rotation)
+            )
         );
         typed_call!(
             FAMILY,

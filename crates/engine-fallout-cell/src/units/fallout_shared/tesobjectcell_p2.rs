@@ -1409,14 +1409,16 @@ fn paint_canopy_mask(
                     let slot = locals.byte_add(slot);
                     let neighbour_y = e.call(CELL_GET_DATA_Y, &args![this]).i32();
                     let neighbour_x = e.call(CELL_GET_DATA_X, &args![this]).i32();
-                    fn_005479c0(
-                        e,
-                        this,
-                        neighbour_x + dx,
-                        neighbour_y + dy,
-                        slot,
-                        index as u32,
-                        shade,
+                    e.call(
+                        0x0054_79c0,
+                        &args![
+                            this,
+                            neighbour_x + dx,
+                            neighbour_y + dy,
+                            slot,
+                            index as u32,
+                            shade
+                        ],
                     );
                 }
             }
@@ -1539,7 +1541,7 @@ pub fn tes_object_cell_add_reference(
         if e.call(TES_IS_CELL_LOADED, &args![tes, this, 0u32]).bool() {
             let mut deferred = false;
             if node != 0 {
-                tes_object_cell_attach_reference_3d(e, this, reference, flag as u32);
+                e.call(0x0054_8880, &args![this, reference, flag as u32]);
             } else {
                 if !is_actor(e, reference) {
                     deferred = true;
@@ -1843,7 +1845,7 @@ pub fn tes_object_cell_attach_reference_3d(
             if form_type(e, base) == FORM_TYPE_1E {
                 node = e.call(0x0054_95d0, &engine_core::args![this]).u32();
                 let base = base_form(e, reference);
-                if !fn_00549630(e, base) {
+                if !e.call(0x0054_9630, &args![base]).bool() {
                     e.call(CELL_ADD_MULTI_BOUND_REF, &args![this, reference]);
                 }
                 break 'select;
@@ -1881,7 +1883,7 @@ pub fn tes_object_cell_attach_reference_3d(
             let base = base_form(e, reference);
             if !base.is_null() && form_type(e, base) == FORM_TYPE_1E {
                 let base = base_form(e, reference);
-                if !fn_00549630(e, base) {
+                if !e.call(0x0054_9630, &args![base]).bool() {
                     e.call(CELL_ADD_MULTI_BOUND_REF, &args![this, reference]);
                     handled = true;
                 }
@@ -1960,7 +1962,7 @@ pub fn tes_object_cell_attach_reference_3d(
     }
 
     if !e.call(ATTACHES_ARE_QUEUED, &args![]).bool() {
-        tes_object_cell_perform_cell_node_attach(e, this, reference, Ptr::new(node));
+        e.call(0x0054_96b0, &args![this, reference, Ptr::<()>::new(node)]);
     } else {
         fn_0054abd0(e, reference, Ptr::new(node));
     }
@@ -3132,12 +3134,7 @@ pub fn tes_object_cell_perform_queued_child_attaches(e: &mut Engine) {
                             let cell = e
                                 .call(REFERENCE_PARENT_CELL, &args![reference])
                                 .ptr::<TESObjectCELL>();
-                            tes_object_cell_perform_cell_node_attach(
-                                e,
-                                cell,
-                                reference,
-                                Ptr::new(node),
-                            );
+                            e.call(0x0054_96b0, &args![cell, reference, Ptr::<()>::new(node)]);
                         }
                     }
                 }
@@ -3969,11 +3966,9 @@ pub fn tes_object_cell_calc_ref_center_point(e: &mut Engine, this: Ptr<TESObject
                             e.call(DEBUG_PRINT, &args![MESSAGE_MOVE_TO_SAFE_PLACE, name, id]);
                             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, f + 0xb0));
                             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, f + 0xbc));
-                            tes_object_cell_get_coc_placement_info(
-                                e,
-                                this,
-                                Ptr::new(f + 0xb0),
-                                Ptr::new(f + 0xbc),
+                            e.call(
+                                0x0054_cfd0,
+                                &args![this, Ptr::<()>::new(f + 0xb0), Ptr::<()>::new(f + 0xbc)],
                             );
                             e.call(REFERENCE_SET_LOCATION, &args![item, f + 0xb0]);
                             include = false;
@@ -4156,7 +4151,7 @@ pub fn tes_object_cell_assign_persistent_refs_to_cells_in_world(
                     ],
                 );
             } else {
-                tes_object_cell_add_reference(e, cell, item, 0);
+                e.call(0x0054_8230, &args![cell, item, 0]);
             }
         }
         cursor = node_next(e, cursor);

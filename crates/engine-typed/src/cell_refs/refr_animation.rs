@@ -230,7 +230,7 @@ fn form_flags(e: &mut Engine, form: u32) -> u32 {
 
 /// The actor's process (`008d8520`).
 #[inline]
-fn process_of(e: &mut Engine, actor: u32) -> u32 {
+pub(super) fn process_of(e: &mut Engine, actor: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor))
 }
 

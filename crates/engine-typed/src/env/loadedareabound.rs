@@ -36,7 +36,6 @@ const TES_FIND_AT: u32 = 0x0045_19d0;
 const TRANSFORM_CONSTRUCT: u32 = 0x0062_95a0;
 const TRANSFORM_POINT: u32 = 0x0062_9560;
 /// `TESObjectCELL::GetCOCPlacementInfo` (`0054cfd0`: the cell, the point out, the normal).
-const COC_PLACEMENT: u32 = 0x0054_cfd0;
 const SHAPE_COMBINE: u32 = 0x0062_8cc0;
 
 /// The container allocator accessor (`004a4840`: a one-byte temporary, the container), the
@@ -335,7 +334,16 @@ pub fn loaded_area_bound_find_warp_location(
             ) != 0;
         }
         if !valid {
-            e.call(COC_PLACEMENT, &args![cell, out, normal]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_cfd0,
+                crate::cell_refs::scene_effects::tes_object_cell_get_coc_placement_info(
+                    e,
+                    crate::word_as(cell),
+                    crate::word_as(out),
+                    crate::word_as(normal)
+                )
+            );
         }
     });
 }

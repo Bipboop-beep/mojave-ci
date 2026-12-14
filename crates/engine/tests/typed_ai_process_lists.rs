@@ -2930,7 +2930,6 @@ fn p2_more(e: &mut Engine) {
         ret(if a[0] == 0 { 0 } else { e.mem.u32(a[0] + 8) })
     });
     e.register(0x0056_8500, logged::<0xd1>);
-    e.register(0x0057_85e0, logged::<0xd3>);
     e.register(0x006d_6f80, logged::<0xd5>);
     e.register(0x0057_5830, logged::<0xd6>);
     e.register(0x00c3_dfa0, logged::<0xd8>);
@@ -3237,6 +3236,18 @@ fn process_lists_p2_notice_and_owner() {
         process_lists::owner_actor_of(Ptr, u32) -> u32
     ))
     .common()
+    // What the owner test (005785e0), no longer stubbed, reaches.
+    .goes_by_address(&[
+        0x005d_43c0,
+        0x0041_8660,
+        0x0047_f600,
+        0x0040_1170,
+        0x0042_1c30,
+        0x008d_6f30,
+        0x0047_c850,
+        0x0046_10d0,
+        0x0042_5fd0,
+    ])
     .inputs(&[Input::Of(&SEEDS[..16])])
     .setup(|e, case| {
         let lists = world(e, case.word(0));
@@ -3322,6 +3333,20 @@ fn process_lists_p2_process_slots() {
     ])
     .goes_by_address(&[0x005d_43c0])
     .goes_by_address(&[0x0046_10d0])
+    // What the scene-effects callees, no longer stubbed, reach.
+    .goes_by_address(&[
+        0x0056_4e60,
+        0x0054_1ac0,
+        0x0054_1ae0,
+        0x0045_0ff0,
+        0x0052_70b0,
+        0x0040_77c0,
+        0x0042_26e0,
+        0x0052_6f20,
+        0x00ec_43fb,
+        0x0057_28c0,
+        0x0047_c850,
+    ])
     .inputs(&[Input::Of(&SEEDS[..16]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         let lists = world(e, case.word(0));
@@ -4818,12 +4843,6 @@ fn process_lists_p3_resting_and_flush() {
             log_words(e, 0x103, a);
             ret(u32::from(a[1] & 1 == 0))
         });
-        e.register(0x0054_8230, |e, a| {
-            log_words(e, 0x104, a);
-            let vt = e.mem.u32(a[1]);
-            e.mem.set_u32(vt + VT_SLOTS + 0x1d0, 0x0bad_0000);
-            ret(0)
-        });
         let tes = object(e, 0x100);
         e.mem.set_u32(0x011d_ea10, tes);
         e.mem.set_u8(0x011d_8909, case.word(1) as u8);
@@ -5134,10 +5153,6 @@ fn process_lists_p3_greeting() {
         e.register(0x0061_a2d0, |e, a| {
             log_words(e, 0x13a, a);
             ret(a[1])
-        });
-        e.register(0x0057_85e0, |e, a| {
-            log_words(e, 0x13d, a);
-            ret(u32::from(a[0] == a[1]))
         });
         e.register(0x0049_3bb0, logged::<0x96>);
         // The greeting timers: the action one due, the knock object one spent.

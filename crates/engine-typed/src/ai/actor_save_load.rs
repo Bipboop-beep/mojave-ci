@@ -121,7 +121,6 @@ const NODE_RELEASE: u32 = 0x004d_ef90;
 /// The init load's cell search: whether it is in a world, its world space, the float to int, the
 /// cell at a grid point and the cell's reference add.
 const WORLD_SPACE: u32 = 0x0057_5d70;
-const CELL_ADD_REFERENCE: u32 = 0x0054_8230;
 const NEW_PROCESS_SIZE: u32 = 0xb4;
 
 const NEW_LIGHT_SIZE: u32 = 0x1c;
@@ -1126,7 +1125,16 @@ fn return_to_cell(e: &mut Engine, this: Ptr) {
         0x0045_34f0,
         dispatch::refs::nothing_2(e, save_load, 0)
     );
-    e.call(CELL_ADD_REFERENCE, &args![cell, this, 0u32]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_8230,
+        crate::cell_refs::scene_effects::tes_object_cell_add_reference(
+            e,
+            crate::word_as(cell),
+            crate::word_as(this),
+            crate::word_as(0u32)
+        )
+    );
     let save_load = save_load_game(e);
     typed_call!(
         dispatch::FAMILY,

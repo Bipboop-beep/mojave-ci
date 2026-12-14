@@ -49,7 +49,6 @@ const APPLYING: u32 = 0x011d_be50;
 const PLAYER: u32 = 0x011d_ea3c;
 /// `ImageSpaceModifierInstanceForm::Trigger` (engine map, `005299a0`, `cdecl`, three
 /// words: the modifier, a `float`, a word).
-const TRIGGER_MODIFIER: u32 = 0x0052_99a0;
 /// `BSAudio::GetSoundHandleByName` (engine map, `00ad7550`, `thiscall`, three words: the
 /// handle to fill, the name, flags).
 const GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
@@ -233,7 +232,16 @@ pub fn concussion_effect_check_apply_concussion(
                 0x0080_bfa0,
                 crate::magic::concussion_effect::tes_image_space_modifier_get_concussion(e)
             );
-            e.call(TRIGGER_MODIFIER, &args![modifier, strength, 0u32]);
+            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0052_99a0,
+                crate::cell_refs::scene_effects::form_trigger(
+                    e,
+                    crate::word_as(modifier),
+                    crate::word_as(strength),
+                    crate::word_as(0u32)
+                )
+            ));
             e.with_stack(0xc, |e, handle| {
                 let audio = typed_call!(
                     crate::game_update::FAMILY,
