@@ -882,7 +882,6 @@ thread_local! {
     static COMBAT_MODES: RefCell<Vec<u32>> = const { RefCell::new(Vec::new()) };
 }
 type Created = std::rc::Rc<std::cell::RefCell<Vec<(u32, [f32; 3], [f32; 3])>>>;
-type Log = Vec<(u32, Vec<u32>)>;
 type SavedCalls = std::rc::Rc<std::cell::RefCell<Vec<(Vec<u32>, Vec<u8>)>>>;
 struct SwapSetup {
     reference: u32,
@@ -1706,8 +1705,8 @@ fn copy_engine(e: &mut Engine) -> ScriptArgs {
         ],
     );
     quest_parse_gives(e, true, &[argument]);
-    let a = script(e, this_obj);
-    a
+
+    script(e, this_obj)
 }
 
 fn quest_parse_gives(e: &mut Engine, ok: bool, outs: &[u32]) {
@@ -2550,13 +2549,6 @@ fn model_scene(e: &mut Engine, length: u32, initialise: u32) -> (u32, u32, u32) 
     (setting, effect, reference)
 }
 
-fn only(log: &Log, addr: u32) -> Vec<Vec<u32>> {
-    log.iter()
-        .filter(|(a, _)| *a == addr)
-        .map(|(_, w)| w.clone())
-        .collect()
-}
-
 fn parse_save_name(e: &mut Engine, flag: u32) {
     e.register_double(QUEST_PARSE_PARAMETERS, move |e, a| {
         e.mem.set_cstr(a[7], b"quick");
@@ -2897,7 +2889,7 @@ fn prepare_swap_texture_on_ref_loads_the_texture_into_the_properties(
     }
 
     e.call(0x005c_f860, &args![a]);
-    let parse_words = calls(&e, QUEST_PARSE_PARAMETERS).remove(0);
+    let parse_words = calls(e, QUEST_PARSE_PARAMETERS).remove(0);
 
     let (_node_name, _texture_name) = (parse_words[8], parse_words[9]);
 
@@ -3279,7 +3271,7 @@ fn prepare_add_achievement_unlocks_unless_disabled(e: &mut Engine, stage: u32) -
     }
 
     e.call(0x005d_3b20, &args![a]);
-    world_assert_parsed(&e, this_obj);
+    world_assert_parsed(e, this_obj);
 
     e.set_global(AWARDS_DISABLED, 1u8);
     world_start_log(e);
@@ -3315,7 +3307,7 @@ fn prepare_check_cell_argument_calls_the_cell_with_the_second_word(
     }
 
     e.call(0x005d_17f0, &args![a]);
-    assert_parsed(&e, 0);
+    assert_parsed(e, 0);
 
     parse_gives(e, true, &[0x1111]);
     start_log(e);
@@ -3380,7 +3372,7 @@ fn prepare_save_game_variant_passes_an_extra_one(e: &mut Engine, stage: u32) -> 
     }
 
     e.call(0x005c_54d0, &args![a]);
-    let _ = &quest_calls(&e, SAVE_GAME_WITH_FLAG)[0];
+    let _ = &quest_calls(e, SAVE_GAME_WITH_FLAG)[0];
 
     e.register_double(QUEST_PARSE_PARAMETERS, |_, _| false.into_ret());
     args![a].to_vec()
@@ -3492,7 +3484,7 @@ fn prepare_check_cell_ownership_asks_the_cell_ownership_condition(
     }
 
     e.call(0x005d_1760, &args![a]);
-    assert_parsed(&e, this_obj);
+    assert_parsed(e, this_obj);
 
     parse_gives(e, true, &[0x1111]);
     start_log(e);
@@ -3594,7 +3586,7 @@ fn prepare_mod_pc_attribute_adds_to_the_players_attributes_5_to_11(
     }
 
     e.call(0x005d_11b0, &args![a]);
-    assert_parsed(&e, 0);
+    assert_parsed(e, 0);
 
     parse_gives(e, true, &[4, 1]);
     start_log(e);
@@ -3715,7 +3707,7 @@ fn prepare_update_base_form_calls_the_method_for_a_base_form_of_the_checked_type
     }
 
     e.call(0x005d_4cc0, &args![a]);
-    world_assert_parsed(&e, this_obj);
+    world_assert_parsed(e, this_obj);
 
     e.register_double(GENERAL_FORM_TYPE, |_, _| 0x15u32.into_ret());
     world_start_log(e);
@@ -3755,7 +3747,7 @@ fn prepare_set_combat_action_cost_reports_the_action(e: &mut Engine, stage: u32)
     }
 
     e.call(0x005d_5780, &args![a]);
-    let _ = world_calls(&e, COMBAT_ACTION_SET_COST)[0][0];
+    let _ = world_calls(e, COMBAT_ACTION_SET_COST)[0][0];
 
     world_set_echo(e, true);
     world_start_log(e);
@@ -3820,7 +3812,7 @@ fn prepare_place_at_me_command_stores_the_id_of_the_placed_reference(
 
     e.call(0x005c_4a70, &args![a]);
 
-    let _ = &quest_calls(&e, QUEST_PARSE_PARAMETERS)[0];
+    let _ = &quest_calls(e, QUEST_PARSE_PARAMETERS)[0];
 
     quest_parse_gives(e, true, &[0, 1, 0, 0]);
     e.mem.set_f64(a.result.addr(), 9.0);
@@ -3863,7 +3855,7 @@ fn prepare_set_processing_flag_sets_the_processing_byte_of_an_actor(
     }
 
     e.call(0x005d_6a60, &args![a]);
-    world_assert_parsed(&e, actor);
+    world_assert_parsed(e, actor);
 
     world_parse_gives(e, true, &[0]);
     world_set_echo(e, true);
@@ -4035,7 +4027,7 @@ fn prepare_set_player_flags_sets_the_players_flags(e: &mut Engine, stage: u32) -
     }
 
     e.call(0x005d_13e0, &args![a]);
-    assert_parsed(&e, 0);
+    assert_parsed(e, 0);
 
     e.mem.set_u8(player + 0x66d, 0b01);
     parse_gives(e, true, &[0, 0, 1]);
@@ -4081,7 +4073,7 @@ fn prepare_stop_magic_shader_removes_the_shader_and_prints_without_the_echo_flag
     }
 
     e.call(0x005d_2130, &args![a]);
-    assert_parsed(&e, reference);
+    assert_parsed(e, reference);
 
     e.register_double(WORLD_GET_REFERENCE_NAME, |_, _| Ret::default());
     let b = command(e, 0);
@@ -4281,7 +4273,7 @@ fn prepare_transfer_actor_process_values_hands_the_process_values_to_the_other_a
     }
 
     e.call(0x005c_fdf0, &args![a]);
-    assert_parsed(&e, actor);
+    assert_parsed(e, actor);
 
     let _order: Vec<u32> = e
         .call_log
@@ -4487,7 +4479,7 @@ fn prepare_set_package_flag_sets_the_package_flag_by_package_type(
     }
 
     e.call(0x005c_dad0, &args![a]);
-    assert_parsed(&e, actor);
+    assert_parsed(e, actor);
 
     let kind = [7, 1][0];
 
@@ -4569,7 +4561,7 @@ fn prepare_add_perk_raises_the_rank_below_the_maximum(e: &mut Engine, stage: u32
     }
 
     e.call(0x005d_4d90, &args![a]);
-    world_assert_parsed(&e, actor);
+    world_assert_parsed(e, actor);
 
     world_set_echo(e, true);
     args![a].to_vec()
@@ -5082,7 +5074,7 @@ fn prepare_set_life_state_sets_and_clears_life_state_3(e: &mut Engine, stage: u3
     }
 
     e.call(0x005d_0760, &args![a]);
-    assert_parsed(&e, actor);
+    assert_parsed(e, actor);
 
     e.mem.set_u8(actor + 0x108, 3);
     start_log(e);
@@ -5158,7 +5150,7 @@ fn prepare_set_base_name_copies_the_string_into_the_base_form(
     }
 
     e.call(0x005d_1920, &args![a]);
-    assert_parsed(&e, actor);
+    assert_parsed(e, actor);
 
     let other = object_with(e, &[(0x100, V_FALSE)]);
     let b = command(e, other);
@@ -5216,9 +5208,9 @@ fn prepare_model_map_dump_writes_the_loaders_and_the_face_gen_maps(
 
     e.call(0x005c_6430, &args![a]);
 
-    let _ = &quest_calls(&e, FORMAT_INTO_BUFFER)[0];
+    let _ = &quest_calls(e, FORMAT_INTO_BUFFER)[0];
 
-    let _ = quest_calls(&e, BS_FILE_CONSTRUCT)[0][0];
+    let _ = quest_calls(e, BS_FILE_CONSTRUCT)[0][0];
 
     e.set_global(MODEL_LOADER, 0u32);
     e.register_double(GET_MODEL_CACHE, |_, _| 0u32.into_ret());
@@ -5287,7 +5279,7 @@ fn prepare_set_securitron_face_applies_the_securitron_face(e: &mut Engine, stage
     }
 
     e.call(0x005c_f680, &args![a]);
-    let parse_words = calls(&e, QUEST_PARSE_PARAMETERS).remove(0);
+    let parse_words = calls(e, QUEST_PARSE_PARAMETERS).remove(0);
     let (_personality, _mood) = (parse_words[8], parse_words[9]);
 
     e.register_double(REFERENCE_GET_EXTRA_DATA, |_, _| Ret::default());
@@ -5543,7 +5535,7 @@ fn prepare_set_default_open_sets_the_bit_records_the_change_and_the_open_state(
     }
 
     e.call(0x005c_ebf0, &args![a]);
-    assert_parsed(&e, reference);
+    assert_parsed(e, reference);
 
     start_log(e);
     if stage == 1 {
@@ -5639,7 +5631,7 @@ fn prepare_force_combat_group_strategy_sets_clears_and_reports(
     }
 
     e.call(0x005d_67f0, &args![a]);
-    let _ = world_calls(&e, COMBAT_GROUP_STRATEGY_BY_NAME)[0][0];
+    let _ = world_calls(e, COMBAT_GROUP_STRATEGY_BY_NAME)[0][0];
 
     world_set_echo(e, true);
     world_start_log(e);
@@ -5785,7 +5777,7 @@ fn prepare_play_magic_shader_adds_the_effect_when_it_initialises(
     }
 
     e.call(0x005d_1b80, &args![a]);
-    assert_parsed(&e, reference);
+    assert_parsed(e, reference);
 
     parse_gives(e, true, &[0x3131, 1.0f32.to_bits()]);
     let b = command(e, 0);
@@ -5865,7 +5857,7 @@ fn prepare_push_actor_away_pushes_the_actor_with_the_knockback_vector(
     }
 
     e.call(0x005d_6b60, &args![a]);
-    world_assert_parsed(&e, this_obj);
+    world_assert_parsed(e, this_obj);
 
     e.register_double(PROCESS_FIELD_28, |_, _| 1u32.into_ret());
     world_start_log(e);
@@ -5949,7 +5941,7 @@ fn prepare_clear_package_flag_clears_the_package_flag_unless_the_player_has_too_
     }
 
     e.call(0x005c_dc10, &args![a]);
-    assert_parsed(&e, actor);
+    assert_parsed(e, actor);
 
     let (actor, package, process) = package_scene(e, 7, true);
     let vtable = e.mem.alloc(0x800);
@@ -6135,7 +6127,7 @@ fn prepare_play_movie_plays_the_movie_between_the_audio_and_io_calls(
     }
 
     e.call(0x005d_15d0, &args![a]);
-    let parse = &calls(&e, QUEST_PARSE_PARAMETERS)[0];
+    let parse = &calls(e, QUEST_PARSE_PARAMETERS)[0];
 
     let _ = parse[7];
 
@@ -6147,7 +6139,7 @@ fn prepare_play_movie_plays_the_movie_between_the_audio_and_io_calls(
 
     e.call(0x005d_15d0, &args![a]);
 
-    let _ = &calls(&e, MOVIE_PLAYER_PLAY)[0];
+    let _ = &calls(e, MOVIE_PLAYER_PLAY)[0];
 
     movie_scene(e, true);
     start_log(e);
@@ -6233,7 +6225,7 @@ fn prepare_sex_change_copies_the_look_of_the_first_npc_of_the_new_sex(
 
     e.call(0x005c_65a0, &args![a]);
 
-    let search = &quest_calls(&e, FIND_NPCS_OF_RACE_AND_SEX)[0];
+    let search = &quest_calls(e, FIND_NPCS_OF_RACE_AND_SEX)[0];
 
     let _ = search[2];
 
@@ -6737,7 +6729,7 @@ fn prepare_play_magic_effect_creates_a_particle_effect_for_a_reference_without_3
     }
 
     e.call(0x005d_1dc0, &args![a]);
-    assert_parsed(&e, reference);
+    assert_parsed(e, reference);
 
     e.register_double(TES_IS_CELL_LOADED, |_, _| false.into_ret());
     start_log(e);
@@ -7006,7 +6998,7 @@ fn prepare_texture_palette_without_parameters_names_the_file_after_the_place(
 
     e.call(0x005c_5a70, &args![a]);
 
-    let _naming = &quest_calls(&e, FORMAT_INTO_BUFFER)[0];
+    let _naming = &quest_calls(e, FORMAT_INTO_BUFFER)[0];
 
     e.register_double(GET_INTERIOR_CELL, |_, _| 0u32.into_ret());
     let world = quest_object_with(e, &[(0x130, V_KIND + 8)]);
@@ -7019,7 +7011,7 @@ fn prepare_texture_palette_without_parameters_names_the_file_after_the_place(
     }
 
     e.call(0x005c_5a70, &args![a]);
-    let _ = &quest_calls(&e, FORMAT_INTO_BUFFER)[0];
+    let _ = &quest_calls(e, FORMAT_INTO_BUFFER)[0];
 
     e.register_double(TES_GET_WORLD_SPACE, |_, _| 0u32.into_ret());
     quest_start_log(e);
