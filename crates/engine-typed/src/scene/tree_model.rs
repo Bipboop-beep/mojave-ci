@@ -674,9 +674,15 @@ pub fn create_geometry(e: &mut Engine, this: Ptr<BSTreeModel>, form: Ptr) {
             if x87_load32(height) > e.global::<f64>(LEAST_TRUNK_HEIGHT) {
                 let width = x87_load32(e.get(this, BSTreeModel::fTrunkWidth).to_bits());
                 let radius = x87_store32(x87_div(width, e.global::<f64>(TWO)));
-                let made = e
-                    .call(CREATE_TREE_BODY, &args![x87_quiet_bits(height), radius])
-                    .u32();
+                let made: u32 = typed_call!(
+                    crate::havok::FAMILY,
+                    CREATE_TREE_BODY,
+                    crate::havok::world_queries::bhk_util_functions_create_tree(
+                        e,
+                        crate::word_as(x87_quiet_bits(height)),
+                        crate::word_as(radius)
+                    )
+                );
                 assign(e, body, made);
             }
         }
