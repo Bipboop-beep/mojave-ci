@@ -813,7 +813,7 @@ fn no_path_turn(e: &mut Engine, this: Ptr<H>, seconds: f32, immobile: bool, bloc
     let tx = e.mem.u32(target.addr());
     let ty = e.mem.u32(target.addr() + 4);
     let tz = e.mem.u32(target.addr() + 8);
-    engine_core::typed_call!(super::FAMILY, 0x009a_88e0, super::combat_utilities::projection::get_angle_to_projected_point(e, crate::word_as(projected), crate::word_as(actor), crate::word_as(tx)); words projected, actor, tx, ty, tz);
+    engine_core::typed_call!(super::FAMILY, 0x009a_88e0, super::combat_utilities::projection::get_angle_to_projected_point(e, crate::word_as(projected), crate::word_as(actor), super::combat_utilities::PointArg([tx, ty, tz])); words projected, actor, tx, ty, tz);
     let yaw_raw = fld(e, projected.addr() + 8);
     let yaw = e.call(CLAMP_ANGLE, &args![yaw_raw]).f64() as f32;
     let pitch = fld(e, projected.addr());
@@ -2125,7 +2125,7 @@ pub fn update_while_player_waits(e: &mut Engine, this: Ptr<H>, _unused_1: u32) -
                 let tx = e.mem.u32(target.addr());
                 let ty = e.mem.u32(target.addr() + 4);
                 let tz = e.mem.u32(target.addr() + 8);
-                engine_core::typed_call!(super::FAMILY, 0x009a_88e0, super::combat_utilities::projection::get_angle_to_projected_point(e, crate::word_as(second), crate::word_as(actor), crate::word_as(tx)); words second, actor, tx, ty, tz);
+                engine_core::typed_call!(super::FAMILY, 0x009a_88e0, super::combat_utilities::projection::get_angle_to_projected_point(e, crate::word_as(second), crate::word_as(actor), super::combat_utilities::PointArg([tx, ty, tz])); words second, actor, tx, ty, tz);
                 let yaw = fld(e, second.addr() + 8);
                 heading = e.call(CLAMP_ANGLE, &args![yaw]).f64() as f32;
             } else {
@@ -2606,7 +2606,7 @@ pub fn blend_run_direction(e: &mut Engine, this: Ptr<H>, seconds: f32) -> bool {
                 e.mem.u32(location + 4),
                 e.mem.u32(location + 8),
             );
-            engine_core::typed_call!(super::FAMILY, 0x009a_8af0, super::combat_utilities::projection::get_angle_to_projected_point_ov2(e, crate::word_as(projected), crate::word_as(lx), crate::word_as(ly)); words projected, lx, ly, lz, tx, ty, tz);
+            engine_core::typed_call!(super::FAMILY, 0x009a_8af0, super::combat_utilities::projection::get_angle_to_projected_point_ov2(e, crate::word_as(projected), super::combat_utilities::PointArg([lx, ly, lz]), super::combat_utilities::PointArg([tx, ty, tz])); words projected, lx, ly, lz, tx, ty, tz);
             let pitch = fld(e, projected.addr());
             let yaw = fld(e, projected.addr() + 8);
             let near_vertical = (engine_core::typed_call!(crate::dispatch::FAMILY, 0x005a_2030, crate::dispatch::refs::byte_14d(e, crate::word_as(actor))) != 0) && {
@@ -3399,7 +3399,7 @@ pub fn compute_heading_and_looking(
             let tx = e.mem.u32(target.addr());
             let ty = e.mem.u32(target.addr() + 4);
             let tz = e.mem.u32(target.addr() + 8);
-            engine_core::typed_call!(super::FAMILY, 0x009a_88e0, super::combat_utilities::projection::get_angle_to_projected_point(e, crate::word_as(projected), crate::word_as(actor), crate::word_as(tx)); words projected, actor, tx, ty, tz);
+            engine_core::typed_call!(super::FAMILY, 0x009a_88e0, super::combat_utilities::projection::get_angle_to_projected_point(e, crate::word_as(projected), crate::word_as(actor), super::combat_utilities::PointArg([tx, ty, tz])); words projected, actor, tx, ty, tz);
             if !(engine_core::typed_call!(crate::dispatch::FAMILY, 0x005a_2030, crate::dispatch::refs::byte_14d(e, crate::word_as(actor))) != 0) {
                 looking = fld(e, projected.addr());
             }
