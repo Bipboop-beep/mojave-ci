@@ -1730,7 +1730,7 @@ fn prepare_register_streamables_visits_every_part_then_the_base(
     e.call(0x00ca6810, &args![this, 0x1234u32]);
     let _order: Vec<u32> = e.call_log.as_ref().unwrap().iter().map(|c| c.0).collect();
 
-    let _visited: Vec<u32> = strips_calls_to(&e, 0x7000_0054)
+    let _visited: Vec<u32> = strips_calls_to(e, 0x7000_0054)
         .iter()
         .map(|c| c[0])
         .collect();
@@ -2424,7 +2424,7 @@ fn prepare_reset_sim_marks_collision_objects_and_walks_the_children_last_first(
 
     e.call(0x00c6bd00, &args![parent, true]);
 
-    let _walked: Vec<u32> = collision_calls_to(&e, 0x7000_000c)
+    let _walked: Vec<u32> = collision_calls_to(e, 0x7000_000c)
         .iter()
         .map(|c| c[0])
         .collect();
@@ -2747,12 +2747,12 @@ fn prepare_synchronize_rec_updates_marked_nodes_and_their_children(
 
     e.call(0x00c6c110, &args![parent, 0u32]);
 
-    let _updated: Vec<u32> = collision_calls_to(&e, 0x7000_00b8)
+    let _updated: Vec<u32> = collision_calls_to(e, 0x7000_00b8)
         .iter()
         .map(|c| c[0])
         .collect();
 
-    let _finished: Vec<u32> = collision_calls_to(&e, 0x7000_00bc)
+    let _finished: Vec<u32> = collision_calls_to(e, 0x7000_00bc)
         .iter()
         .map(|c| c[0])
         .collect();
@@ -3045,9 +3045,9 @@ fn prepare_set_world_object_moves_the_property_and_the_references(
     }
 
     e.call(0x00c6b980, &args![this, new]);
-    let _ = collision_calls_to(&e, REMOVE_PROPERTY);
+    let _ = collision_calls_to(e, REMOVE_PROPERTY);
 
-    let _locks: Vec<u32> = collision_calls_to(&e, EMPTY_LOCK)
+    let _locks: Vec<u32> = collision_calls_to(e, EMPTY_LOCK)
         .iter()
         .map(|c| c[0])
         .collect();
