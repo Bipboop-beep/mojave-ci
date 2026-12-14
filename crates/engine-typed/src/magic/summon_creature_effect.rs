@@ -57,8 +57,6 @@ const SLOT_1FC: u32 = 0x1fc;
 const SLOT_260: u32 = 0x260;
 /// The process's vtable slot +0x694 (one word, here 1).
 const PROCESS_SLOT_694: u32 = 0x694;
-/// `HighProcess::FadeAndDelete` (engine map, `008feab0`; thiscall, one word).
-const FADE_AND_DELETE: u32 = 0x008f_eab0;
 /// The player (`PlayerCharacter*` global at `011dea3c`); its `MagicTarget` base is at +0x94.
 const PLAYER: u32 = 0x011d_ea3c;
 const PLAYER_MAGIC_TARGET: u32 = 0x94;
@@ -426,7 +424,15 @@ pub fn summon_finish(e: &mut Engine, this: Ptr) {
                 );
             }
             let process = typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, creature));
-            e.call(FADE_AND_DELETE, &args![process, creature]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x008f_eab0,
+                crate::ai::process_actions::high_process_fade_and_delete(
+                    e,
+                    crate::word_as(process),
+                    crate::word_as(creature)
+                )
+            );
             engine_core::typed_call!(
                 crate::magic::FAMILY,
                 0x0080_b9e0,

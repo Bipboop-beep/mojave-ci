@@ -2305,7 +2305,6 @@ const FADE_PLAYER_SETTING: u32 = 0x011c_d7c8;
 const FADE_ACTOR_SETTING: u32 = 0x011c_dab8;
 const REFERENCE_ACTIVATE: u32 = 0x0057_3170;
 const DESIRED_PROCESS_LEVEL: u32 = 0x0093_34b0;
-const FADE_IN: u32 = 0x008f_e8f0;
 const REFERENCE_DISABLE: u32 = 0x0057_4400;
 
 /// The fade's alpha (as a float field) and its store.
@@ -2446,7 +2445,16 @@ pub fn fade_update(e: &mut Engine, this: Ptr, actor: u32) -> bool {
                 set_alpha(e, process, 0.0);
                 activate_reference(e, process, actor);
                 if actor == player || e.call(DESIRED_PROCESS_LEVEL, &args![actor]).u32() == 0 {
-                    e.call(FADE_IN, &args![process, actor, 1u32]);
+                    engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x008f_e8f0,
+                        crate::ai::process_actions::high_process_fade_in(
+                            e,
+                            crate::word_as(process),
+                            crate::word_as(actor),
+                            1u8
+                        )
+                    );
                 } else {
                     e.mem.set_u32(process.wrapping_add(FADE_STATE), 0);
                     return true;

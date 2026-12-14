@@ -62,9 +62,6 @@ const QUEUE_COMMAND: u32 = 0x0087_a8b0;
 /// `thiscall` (unnamed, the unit; `ECX`): `ECX + 4`, or the address
 /// of a static zeroed dword when `ECX` is 0.
 const GET_FIELD_4_ADDRESS: u32 = 0x0043_d4d0;
-/// `HighProcess::FadeOutAndMove` (Xbox PDB), `thiscall` on the process
-/// (`actor, target, x, y, z`).
-const FADE_OUT_AND_MOVE: u32 = 0x008f_e9e0;
 /// `BGSOpenCloseForm::SetOpenState` (Xbox PDB), `cdecl` (`reference, 0, 1`).
 const SET_OPEN_STATE: u32 = 0x0047_aec0;
 /// `BGSTerminal::LockOut` (Xbox PDB), `cdecl` (`reference, 0`).
@@ -1340,9 +1337,18 @@ pub fn fn_005cd0e0(e: &mut Engine, a: ScriptArgs) -> bool {
             == 0;
     if fades {
         let process = saved_acquire_object(e, this);
-        e.call(
-            FADE_OUT_AND_MOVE,
-            &args![process, this, target, offsets[0], offsets[1], offsets[2]],
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x008f_e9e0,
+            crate::ai::process_actions::high_process_fade_out_and_move(
+                e,
+                crate::word_as(process),
+                crate::word_as(this),
+                crate::word_as(target),
+                x,
+                y,
+                z
+            )
         );
     } else {
         typed_call!(

@@ -114,7 +114,6 @@ const BOOK_READ: u32 = 0x0051_5040;
 const POTION_NOTIFY: u32 = 0x005f_5950;
 const PLAYER_POISON_CHOICE: u32 = 0x0095_e6f0;
 const ACTOR_DRINK_POTION: u32 = 0x008c_1f80;
-const PLAYER_NOTIFY_EQUIPPED: u32 = 0x0095_ea30;
 const BIPED_FILLS_SLOT: u32 = 0x0048_0af0;
 const DATA_HANDLER_GET_SOUND: u32 = 0x0046_16c0;
 const MATRIX_MAKE_ROTATION: u32 = 0x004a_0c90;
@@ -827,7 +826,7 @@ pub fn equip_object(
             let answer = e.site(0x0088_cd11, &words);
             if add_worn_item_unless(e, answer, words) != 0 {
                 if is_player && flag_a == 0 {
-                    e.call(PLAYER_NOTIFY_EQUIPPED, &args![player, form, list]);
+                    engine_core::typed_call!(crate::ai::FAMILY, 0x0095_ea30, crate::ai::process_actions::playercharacter_call_member_form_get_type(e, crate::word_as(player), crate::word_as(form)); words player, form; unused list);
                 } else {
                     typed_call!(
                         FAMILY,

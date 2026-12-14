@@ -314,7 +314,6 @@ fn stand_ins(e: &mut Engine) {
         (0x005c_cb20, logged::<0x90>),
         (0x0057_3170, logged::<0x91>),
         (0x0093_34b0, logged::<0x92>),
-        (0x008f_e8f0, logged::<0x93>),
         (0x0057_4400, logged::<0x94>),
     ] {
         e.register(addr, f);
@@ -1488,6 +1487,8 @@ fn count(e: &Engine, tag: u32) -> u32 {
 fn step_bodies_reach_their_branches() {
     const DELETE_FLASH: u32 = 0x009b_adc0;
     const PLAYER_3D: u32 = 0x0095_0be0;
+    // `HighProcess::FadeIn` runs as itself, so its call shows the branch.
+    const FADE_IN: u32 = 0x008f_e8f0;
     // (row, function, which words: 0 actor, 1 process and actor, 2 flash and the time and actor,
     // 3 flash and actor, 4 the process lists and the time, 5 process, 6 actor and 0, 7 process and
     // actor and 0; the tag that shows it)
@@ -1573,7 +1574,7 @@ fn step_bodies_reach_their_branches() {
         ("008fec10: the alpha", 0x008f_ec10, 1, 0x8000 | 0x41c),
         ("008fec10: moved", 0x008f_ec10, 1, 0x90),
         ("008fec10: activated", 0x008f_ec10, 1, 0x91),
-        ("008fec10: faded in", 0x008f_ec10, 1, 0x93),
+        ("008fec10: faded in", 0x008f_ec10, 1, FADE_IN),
         ("008fec10: disabled", 0x008f_ec10, 1, 0x94),
         ("008fec10: slot 0xc4", 0x008f_ec10, 1, 0x8000 | 0xc4),
         ("00903f90: the event freed", 0x0090_3f90, 5, 0x51),
@@ -1621,7 +1622,7 @@ fn step_bodies_reach_their_branches() {
                 for (row, t) in rows.iter().zip(taken.iter_mut()) {
                     if (row.1, row.2) == (function, kind) {
                         let hit = match row.3 {
-                            DELETE_FLASH | PLAYER_3D => {
+                            DELETE_FLASH | PLAYER_3D | FADE_IN => {
                                 calls.iter().any(|(target, _)| *target == row.3)
                             }
                             tag => count(&e, tag) > 0,

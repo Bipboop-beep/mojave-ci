@@ -1404,7 +1404,15 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
             e.mem.set_u8(this.wrapping_add(F_AI_ACTIVATE), 0);
             e.mem.set_u32(PENDING_ACTIVATION, 0u32);
             if !byte(e, this.wrapping_add(F_THIRD_PERSON)) {
-                e.call(0x0095_0340, &args![this, 1u32]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0095_0340,
+                    crate::ai::process_actions::player_character_force_temp_3rd_person(
+                        e,
+                        crate::word_as(this),
+                        1u8
+                    )
+                );
             }
         }
         let controlled = engine_core::typed_call!(
@@ -4100,7 +4108,15 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
                     } else {
                         e.mem.set_f32(ORBIT_HEADING, 0.0f32);
                     }
-                    e.call(0x0095_0340, &args![this, 1u32]);
+                    engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0095_0340,
+                        crate::ai::process_actions::player_character_force_temp_3rd_person(
+                            e,
+                            crate::word_as(this),
+                            1u8
+                        )
+                    );
                     e.mem.set_u8(VANITY_ORBITING, 1);
                     e.mem.set_u8(VANITY_ON, 1);
                     e.call(0x0077_1700, &args![0x14u32]);

@@ -4689,11 +4689,15 @@ pub fn character_progression_forward_to_member_character_progression_reward_expe
     amount: u32,
 ) {
     const OFFSET: u32 = 0x878;
-    const CHARACTER_PROGRESSION_FORWARD_TO_MEMBER_CHARACTER_PROGRESSION_REWARD_EXPERIENCE_TARGET:
-        u32 = 0x008d_5100;
-    e.call(
-        CHARACTER_PROGRESSION_FORWARD_TO_MEMBER_CHARACTER_PROGRESSION_REWARD_EXPERIENCE_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), amount],
+    let progression = this.addr().wrapping_add(OFFSET);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x008d_5100,
+        crate::ai::process_actions::character_progression_reward_experience(
+            e,
+            crate::word_as(progression),
+            crate::word_as(amount)
+        )
     );
 }
 

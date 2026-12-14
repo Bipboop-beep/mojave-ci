@@ -1257,7 +1257,8 @@ pub fn fn_008db240(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
                 );
                 let setting = e.call(SETTING_VALUE, &args![0x011c_d2c4u32]).u32();
                 let amount = e.mem.f32(setting);
-                fn_008db4c0(e, Ptr::new(watched_package), amount);
+                e.inline_helper()
+                    .call(0x008d_b4c0, &args![watched_package, amount]);
                 e.call(0x009f_94d0, &args![watched_package, 1u32]);
                 leave_with_minus_one = true;
             }

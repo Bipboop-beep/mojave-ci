@@ -530,8 +530,12 @@ pub fn low_process_set_combat_delay_timer(e: &mut Engine, this: Ptr, delay: f32)
 // Typed from 008d7f60
 pub fn low_process_check_combat_delay_timer(e: &mut Engine, this: Ptr) -> bool {
     const FIELD_38: u32 = 0x38;
-    e.call(0x008d_7f80, &args![Ptr::<()>::new(this.addr() + FIELD_38)])
-        .bool()
+    let timer = this.addr() + FIELD_38;
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x008d_7f80,
+        crate::ai::process_actions::highprocess_test_clock(e, crate::word_as(timer))
+    )
 }
 
 // Typed from 008d7fc0
@@ -576,7 +580,11 @@ pub fn high_process_clear_default_head_track_target(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     e.mem.set_u32(base + HEAD_TRACKING_TARGETS, 0);
     e.mem.set_u8(base + HEAD_TRACKING_TARGET_FLAGS, 0);
-    e.call(0x0090_14d0, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0090_14d0,
+        crate::ai::process_actions::high_process_on_new_head_track_target(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00902640
@@ -2322,7 +2330,14 @@ pub fn combatcontroller_invoke_p_combat_state(e: &mut Engine, this: Ptr) {
     .u32()
         == 0
     {
-        e.call(0x0097_d9d0, &args![this]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0097_d9d0,
+            crate::ai::process_actions::combat_controller_calculate_attacker_info(
+                e,
+                crate::word_as(this)
+            )
+        );
     }
 }
 
@@ -2410,9 +2425,16 @@ pub fn combat_plan_contains_action(e: &mut Engine, this: Ptr, action: u32) -> bo
 // Typed from 00981970
 pub fn combat_controller_is_switching_weapons(e: &mut Engine, this: Ptr) -> bool {
     const ARGUMENT_2: u32 = 5;
-    !e.call(0x0098_0400, &args![this, ARGUMENT_2])
-        .ptr::<()>()
-        .is_null()
+    !engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0098_0400,
+        crate::ai::process_actions::combat_controller_get_background_procedure(
+            e,
+            crate::word_as(this),
+            ARGUMENT_2
+        )
+    )
+    .is_null()
 }
 
 // Typed from 00982310
@@ -2436,7 +2458,14 @@ pub fn combatcontroller_invoke_in_order_2(e: &mut Engine, this: Ptr, value: u32)
         0x0097_f3f0,
         super::methods::combatcontroller_update_after_target_change(e, crate::word_as(this))
     );
-    e.call(0x0097_d9d0, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0097_d9d0,
+        crate::ai::process_actions::combat_controller_calculate_attacker_info(
+            e,
+            crate::word_as(this)
+        )
+    );
     e.call(0x0097_ff60, &args![this]);
 }
 
@@ -4277,9 +4306,12 @@ pub fn combatprocedureattackmelee_invoke_word_at_14(e: &mut Engine, this: Ptr) {
     {
         return;
     }
-    if e.call(0x008d_7f80, &args![this.addr() + MELEE_TIMER])
-        .bool()
-    {
+    let timer = this.addr() + MELEE_TIMER;
+    if engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x008d_7f80,
+        crate::ai::process_actions::highprocess_test_clock(e, crate::word_as(timer))
+    ) {
         engine_core::typed_call!(
             super::FAMILY,
             0x009c_f6d0,

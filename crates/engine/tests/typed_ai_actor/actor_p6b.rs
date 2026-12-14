@@ -35,7 +35,7 @@ const EMPTY_BOUND: u32 = 0x011f_4288;
 const RAGDOLL_RANGE: u32 = 0x0126_7c6c;
 const RADIATION_LIMIT: u32 = 0x011c_dcc8;
 
-const PAGES: [u32; 18] = [
+const PAGES: [u32; 19] = [
     0x011a_9000,
     0x011c_d000,
     0x011d_0000,
@@ -47,6 +47,7 @@ const PAGES: [u32; 18] = [
     0x011e_0000,
     0x011f_2000,
     0x011f_4000,
+    0x0101_2000,
     0x0101_6000,
     0x0101_7000,
     0x0101_9000,
@@ -204,6 +205,8 @@ fn stand_ins(e: &mut Engine) {
     for page in PAGES {
         e.map(page, 0x1000);
     }
+    // The executable's 1.0 (`double`), which the fade in (`008fe8f0`) compares the alpha with.
+    e.mem.set_f64(0x0101_2070, 1.0);
     macro_rules! slots {
         ($($s:literal)*) => { $( e.register(VT_FN + $s, slot::<$s>); )* };
     }
@@ -226,7 +229,7 @@ fn stand_ins(e: &mut Engine) {
         0x0041_ce50 => NOTHING, 0x0041_d700 => NOTHING, 0x0042_2480 => NOTHING,
         0x0045_8e20 => NOTHING, 0x0047_eb90 => NOTHING, 0x0049_bdc0 => NOTHING,
         0x0056_1500 => NOTHING, 0x0059_ce80 => NOTHING, 0x005b_a130 => NOTHING,
-        0x0081_9a70 => NOTHING, 0x008f_e8f0 => NOTHING, 0x008f_e960 => NOTHING,
+        0x0081_9a70 => NOTHING,
         0x0090_5330 => NOTHING, 0x0097_f820 => NOTHING,
         0x004a_0c90 => NOTHING, 0x004a_39f0 => NOTHING, 0x004a_3a70 => NOTHING,
         0x004a_3bc0 => NOTHING, 0x004a_3c20 => NOTHING, 0x004a_3da0 => NOTHING,

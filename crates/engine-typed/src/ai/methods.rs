@@ -728,7 +728,11 @@ pub fn falloutcharacterprogression_update_player_level(e: &mut Engine, this: Ptr
         0x0055_9450,
         engine_core::typed::leaf::word_at_0(e, this)
     );
-    if e.call(0x008d_55e0, &args![data, next]).bool() {
+    if engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x008d_55e0,
+        crate::ai::process_actions::test_get_level(e, crate::word_as(data), crate::word_as(next))
+    ) {
         return;
     }
     let address = engine_core::typed_call!(
@@ -868,7 +872,11 @@ pub fn followerbarks_update_tick_count(e: &mut Engine, entry: Ptr, speaker: u32,
         0x0045_7fe0,
         crate::game_update::readers::ticks(e)
     );
-    let cooldown = e.call(0x008d_5830, &args![kind]).u32();
+    let cooldown = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x008d_5830,
+        crate::ai::process_actions::get_u32(e, crate::word_as(kind))
+    );
     e.mem.set_u32(
         entry.byte_add(M_T_NO_REPEAT_EXPIRATION).addr(),
         now.wrapping_add(cooldown),
@@ -1481,7 +1489,11 @@ pub fn high_process_set_default_head_track_target(e: &mut Engine, this: Ptr, tar
     let base = this.addr();
     e.mem.set_u32(base + HEAD_TRACKING_TARGETS, target);
     e.mem.set_u8(base + HEAD_TRACKING_TARGET_FLAGS, 1);
-    e.call(0x0090_14d0, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0090_14d0,
+        crate::ai::process_actions::high_process_on_new_head_track_target(e, crate::word_as(this))
+    );
     if target != 0 {
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_4db0, crate::cell_refs::refr_lifecycle::set_targeted(e, crate::word_as(target), 1u8); words target, 1u32);
     }
@@ -1499,7 +1511,14 @@ pub fn high_process_set_action_head_track_target(e: &mut Engine, this: Ptr, targ
     if target != 0 {
         e.mem
             .set_u8((base + HEAD_TRACKING_TARGET_FLAGS) + FIELD_1, 1);
-        e.call(0x0090_14d0, &args![this]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_14d0,
+            crate::ai::process_actions::high_process_on_new_head_track_target(
+                e,
+                crate::word_as(this)
+            )
+        );
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_4db0, crate::cell_refs::refr_lifecycle::set_targeted(e, crate::word_as(target), 1u8); words target, 1u32);
     } else {
         e.mem

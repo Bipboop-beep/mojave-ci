@@ -305,10 +305,9 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0049_4740, logged::<0x15>);
     e.register(0x0049_6080, generic::<0x424>);
     e.register(0x009c_8950, generic::<0x425>);
-    // The death section's life state (`008a1800`) and weapon drop (`0089f580`), the AI family's, run
-    // as themselves: the fade in (`008fe8f0`) answers 0. The animations' pick (`00895110`) runs as
+    // The death section's life state (`008a1800`), weapon drop (`0089f580`) and fade in
+    // (`008fe8f0`), the AI family's, run as themselves. The animations' pick (`00895110`) runs as
     // itself; the player not in the third person prints its message (`005b5e40`, answers 0).
-    e.register(0x008f_e8f0, generic::<0x426>);
     e.register(0x005b_5e40, generic::<0x427>);
     // The mover's response (`008985d0`, the AI family's) runs as itself: the new package
     // (`00670b90`) is tag 0x24's word, its procedure (`006777b0`) and its flag (`00826b90`) answer 0.

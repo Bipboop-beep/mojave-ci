@@ -1182,7 +1182,6 @@ const DEAD_TIMER_SETTINGS: [u32; 2] = [0x011d_0a84, 0x011d_1530];
 const COLLECTED_SETTINGS: [u32; 2] = [0x011d_0cd8, 0x011d_0964];
 const SEEN_SETTINGS: [u32; 2] = [0x011d_09a0, 0x011d_08f8];
 const LARGEST_FLOAT: u32 = 0x0101_6970;
-const FADE_DEAD: u32 = 0x008f_eb60;
 const SLOT_610: u32 = 0x610;
 const SLOT_4B0: u32 = 0x4b0;
 /// The bodies `HighProcess` holds in those two slots.
@@ -1257,7 +1256,15 @@ pub fn remove_excess_dead(e: &mut Engine, this: Ptr, time: f32) {
                     let actor = e.mem.u32(node);
                     if actor != 0 {
                         let process = process_of(e, actor);
-                        e.call(FADE_DEAD, &args![process, actor]);
+                        engine_core::typed_call!(
+                            crate::ai::FAMILY,
+                            0x008f_eb60,
+                            crate::ai::process_actions::high_process_fade_and_disable(
+                                e,
+                                crate::word_as(process),
+                                crate::word_as(actor)
+                            )
+                        );
                         collected = collected.wrapping_sub(1);
                     }
                     node = e.mem.u32(node.wrapping_add(4));
@@ -1283,7 +1290,15 @@ pub fn remove_excess_dead(e: &mut Engine, this: Ptr, time: f32) {
                 }
                 if best != 0 {
                     let process = process_of(e, best);
-                    e.call(FADE_DEAD, &args![process, best]);
+                    engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x008f_eb60,
+                        crate::ai::process_actions::high_process_fade_and_disable(
+                            e,
+                            crate::word_as(process),
+                            crate::word_as(best)
+                        )
+                    );
                 }
             }
         }

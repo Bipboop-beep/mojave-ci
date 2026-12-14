@@ -24,7 +24,7 @@ use engine_core::typed::diff::{Diff, Input};
 use engine_typed::ai::{process_lists, AI};
 use engine_typed::cell_refs::CELL_REFS;
 
-/// The scene family's functions these tests reach through `typed_call!`: their own tests run them,
+/// The other families' functions these tests reach through `typed_call!`: their own tests run them,
 /// so here they go by address.
 const NATIVES_BY_ADDRESS: &[u32] = &[
     0x0040_1170,
@@ -32,6 +32,9 @@ const NATIVES_BY_ADDRESS: &[u32] = &[
     0x0046_ffb0,
     0x0047_02f0,
     0x0047_0470,
+    // The pathing and dispatch callees of the fade's stop (`008feb60` reaches `008b3ab0`).
+    0x006d_2c00,
+    0x0048_3710,
 ];
 
 const VT_FN: u32 = 0x00ff_4000;
@@ -413,11 +416,10 @@ fn stand_ins(e: &mut Engine) {
     // `Actor::AddFollower` (`008bc790`, this family's) adds through the extra data list's add.
     e.register(0x0042_2480, logged::<0x3b>);
     // The excess dead: the death test, `IsDead`, the actor's list (its extra data list's,
-    // `0041dca0`, which the cell references' `0056ac90` asks), the fade, the stack list's
-    // destructor.
+    // `0041dca0`, which the cell references' `0056ac90` asks), the stack list's destructor. The
+    // fade (`008feb60`, the AI family's) runs as itself.
     e.register(0x0057_22c0, logged::<0x3d>);
     e.register(ENABLE_CHILDREN, logged::<0x3e>);
-    e.register(0x008f_eb60, logged::<0x3f>);
     e.register(0x0046_ffb0, logged::<0x06>);
     locks::install(e);
     e.mem.set_u32(0x0101_6970, f32::MAX.to_bits());
@@ -945,6 +947,17 @@ fn process_lists_visit_level() {
         })
         .run()
         .assert_same();
+}
+
+/// `HighProcess::FadeAndDisable`, which the excess dead calls on the actor it removes.
+const FADE_AND_DISABLE: u32 = 0x008f_eb60;
+
+/// The actor the first fade of the engine's call log was given (its second word).
+fn faded_actor(e: &mut Engine) -> Option<u32> {
+    let log = e.call_log.take().unwrap_or_default();
+    log.iter()
+        .find(|(addr, _)| *addr == FADE_AND_DISABLE)
+        .map(|(_, words)| words[1])
 }
 
 /// How many calls the log holds under `tag` (its first word).
@@ -1677,8 +1690,9 @@ fn process_lists_remove_excess_dead_reaches_both_fades() {
             let lists = world(&mut e, seed);
             crowd(&mut e, lists);
             e.mem.set_u8(0x011d_ea2a, held);
+            e.call_log = Some(Vec::new());
             e.call(0x0097_7130, &[lists, 0x3c88_8889]);
-            let faded = u32::from(count(&e, 0x3f) > 0);
+            let faded = u32::from(faded_actor(&mut e).is_some());
             if held == 1 {
                 first += faded;
             } else {
@@ -1773,14 +1787,6 @@ fn no_nulls(e: &mut Engine, lists: u32) {
     }
 }
 
-/// Word `i` of the first call a stand-in logged under `tag`, if it was called.
-fn first_word(e: &Engine, tag: u32, i: u32) -> Option<u32> {
-    let n = e.mem.u32(LOG);
-    (0..n)
-        .find(|k| e.mem.u32(LOG + 4 + 8 * k) == (tag | (i << 16)))
-        .map(|k| e.mem.u32(LOG + 8 + 8 * k))
-}
-
 /// The answer an object's stand-in slot gives.
 fn slot_answer(e: &Engine, object: u32, slot: u32) -> u32 {
     let vt = e.mem.u32(object);
@@ -1834,12 +1840,14 @@ fn process_lists_more_branches_are_reached() {
         for at in [0x011d_0cdc, 0x011d_0968, 0x011d_09a4, 0x011d_08fc] {
             e.mem.set_u32(at, 0);
         }
+        e.call_log = Some(Vec::new());
         e.call(0x0097_7130, &[lists, 0x3c88_8889]);
+        let faded = faded_actor(&mut e);
         let elements = e.mem.u32(lists + 8);
         let first = (0..6)
             .map(|i| e.mem.u32(elements + 4 * i))
             .find(|&a| a != 0);
-        hit[0] = first_word(&e, 0x3f, 1).is_some_and(|faded| Some(faded) != first);
+        hit[0] = faded.is_some_and(|faded| Some(faded) != first);
         for i in [0u32, 1, 2, 3, 5] {
             // The package check's test of an actor with a process.
             let mut e = Engine::new_untyped_for_test();

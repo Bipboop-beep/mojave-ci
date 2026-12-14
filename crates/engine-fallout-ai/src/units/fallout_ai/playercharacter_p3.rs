@@ -2150,7 +2150,8 @@ fn create_mouse_spring_in_frame(
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, anchor_b));
     e.call(FUNCTION_004B4D10, &args![vector_50, anchor_a]);
     let origin = e.call(FUNCTION_004B4EC0, &args![hit]).u32();
-    fn_00961190(e, Ptr::new(anchor_a), Ptr::new(origin));
+    e.inline_helper()
+        .call(0x0096_1190, &args![anchor_a, origin]);
     let transform = e.call(FUNCTION_004B4F00, &args![hit]).u32();
     let transform = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, transform));
     let produced = e.call(FUNCTION_004B4D10, &args![vector_60, anchor_b]).u32();
@@ -4194,7 +4195,8 @@ fn update_spring_in_frame(e: &mut Engine, f: Frame, this: Ptr<PlayerCharacter>) 
         HK_SET_TRANSFORMED_POS,
         &args![transform_a, transform, anchor_a],
     );
-    fn_00961190(e, Ptr::new(transform_a), Ptr::new(anchor_b));
+    e.inline_helper()
+        .call(0x0096_1190, &args![transform_a, anchor_b]);
     let difference = e
         .call(FUNCTION_00630B40, &args![transform_a, f.at(0xffff_fa00)])
         .u32();

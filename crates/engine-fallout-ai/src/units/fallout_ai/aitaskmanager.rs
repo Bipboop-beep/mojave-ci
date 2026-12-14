@@ -451,7 +451,11 @@ pub fn mobile_object_tasklet_data_process(e: &mut Engine, this: Ptr<MobileObject
                 return;
             }
             let end_arg = e.get(this, MobileObjectTaskletData::eType);
-            if !fn_008c81c0(e, this, msg, end_arg) {
+            if !e
+                .inline_helper()
+                .call(0x008c_81c0, &args![this, msg, end_arg])
+                .bool()
+            {
                 return;
             }
         }
@@ -518,7 +522,11 @@ pub fn mobile_object_tasklet_data_run_to_completion(
             if !e.vcall(this.addr() + 0x1c, 0xc, &args![msg]).bool() {
                 return;
             }
-            if !fn_008c81c0(e, this, msg, end_arg) {
+            if !e
+                .inline_helper()
+                .call(0x008c_81c0, &args![this, msg, end_arg])
+                .bool()
+            {
                 return;
             }
         }
@@ -1553,16 +1561,16 @@ pub fn ai_task_manager_process(e: &mut Engine, this: Ptr) {
 
         // The end messages.
         if setting_byte(e, SETTING_NO_DETECTION) == 0 {
-            ai_task_queue_push_end(e, detection);
+            e.inline_helper().call(0x008c_a040, &args![detection]);
         }
-        ai_task_queue_push_end(e, package);
+        e.inline_helper().call(0x008c_a040, &args![package]);
         if setting_value(e, SETTING_SPLIT_UPDATE) == 1 {
-            ai_task_queue_push_end(e, animation);
-            ai_task_queue_push_end(e, actor_update);
+            e.inline_helper().call(0x008c_a040, &args![animation]);
+            e.inline_helper().call(0x008c_a040, &args![actor_update]);
         }
-        ai_task_queue_push_end(e, script);
+        e.inline_helper().call(0x008c_a040, &args![script]);
         if setting_byte(e, SETTING_NO_MOVEMENT) == 0 {
-            ai_task_queue_push_end(e, movement);
+            e.inline_helper().call(0x008c_a040, &args![movement]);
         }
 
         if setting_byte(e, SETTING_THREADED) != 0 {
@@ -1592,16 +1600,17 @@ pub fn ai_task_manager_process(e: &mut Engine, this: Ptr) {
                 .call(0x008c_9fd0, &engine_core::args![THREAD_MANAGER]);
         } else {
             if setting_byte(e, SETTING_NO_DETECTION) == 0 {
-                mobile_object_tasklet_data_run_to_completion(e, detection.cast(), 0);
+                e.inline_helper().call(0x008c_8240, &args![detection, 0u32]);
             }
-            mobile_object_tasklet_data_run_to_completion(e, package.cast(), 0);
-            mobile_object_tasklet_data_run_to_completion(e, script.cast(), 0);
+            e.inline_helper().call(0x008c_8240, &args![package, 0u32]);
+            e.inline_helper().call(0x008c_8240, &args![script, 0u32]);
             if setting_value(e, SETTING_SPLIT_UPDATE) == 1 {
-                mobile_object_tasklet_data_run_to_completion(e, animation.cast(), 0);
-                mobile_object_tasklet_data_run_to_completion(e, actor_update.cast(), 0);
+                e.inline_helper().call(0x008c_8240, &args![animation, 0u32]);
+                e.inline_helper()
+                    .call(0x008c_8240, &args![actor_update, 0u32]);
             }
             if setting_byte(e, SETTING_NO_MOVEMENT) == 0 {
-                mobile_object_tasklet_data_run_to_completion(e, movement.cast(), 0);
+                e.inline_helper().call(0x008c_8240, &args![movement, 0u32]);
             }
         }
     }
@@ -1650,7 +1659,7 @@ fn actor_at(e: &mut Engine, index: u32) -> u32 {
 fn push_count_message(e: &mut Engine, tasklet: Ptr, count: u32) {
     e.with_stack(12, |e, item| {
         e.call(0x008c_9a20, &engine_core::args![item, count]);
-        ai_task_queue_push(e, tasklet, item);
+        e.inline_helper().call(0x008c_a010, &args![tasklet, item]);
     });
 }
 
@@ -1660,7 +1669,7 @@ fn push_mob_message(e: &mut Engine, tasklet: Ptr, index: u32) {
     let actor = actor_at(e, index);
     e.with_stack(12, |e, item| {
         e.call(0x008c_9a50, &engine_core::args![item, actor]);
-        ai_task_queue_push(e, tasklet, item);
+        e.inline_helper().call(0x008c_a010, &args![tasklet, item]);
     });
 }
 
@@ -1724,7 +1733,8 @@ pub fn ai_task_thread_thread_proc(e: &mut Engine, this: Ptr) -> u32 {
                 break;
             }
             let end_arg = e.mem.u32(this.addr() + 0x4c);
-            mobile_object_tasklet_data_run_to_completion(e, Ptr::new(tasklet), end_arg);
+            e.inline_helper()
+                .call(0x008c_8240, &args![tasklet, end_arg]);
         }
         e.call(0x0044_2550, &args![this.addr() + 0x3c]);
     }
@@ -1844,10 +1854,10 @@ pub fn ai_task_manager_process_parallel(e: &mut Engine, this: Ptr) {
         index += 1;
     }
     if setting_byte(e, SETTING_NO_DETECTION) != 0 {
-        ai_task_queue_push_end(e, detection);
+        e.inline_helper().call(0x008c_a040, &args![detection]);
     }
     if setting_byte(e, SETTING_NO_MOVEMENT) != 0 {
-        ai_task_queue_push_end(e, movement);
+        e.inline_helper().call(0x008c_a040, &args![movement]);
     }
     if setting_byte(e, SETTING_THREADED) != 0 {
         let ring = TASK_RING;
@@ -1864,10 +1874,10 @@ pub fn ai_task_manager_process_parallel(e: &mut Engine, this: Ptr) {
         e.mem.set_u8(this.addr() + 0x10180, 1);
     } else {
         if setting_byte(e, SETTING_NO_DETECTION) != 0 {
-            mobile_object_tasklet_data_run_to_completion(e, detection.cast(), 0);
+            e.inline_helper().call(0x008c_8240, &args![detection, 0u32]);
         }
         if setting_byte(e, SETTING_NO_MOVEMENT) != 0 {
-            mobile_object_tasklet_data_run_to_completion(e, movement.cast(), 0);
+            e.inline_helper().call(0x008c_8240, &args![movement, 0u32]);
         }
     }
 }

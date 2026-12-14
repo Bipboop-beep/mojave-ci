@@ -5332,7 +5332,8 @@ pub fn combat_group_save_game(e: &mut Engine, this: Ptr<CombatGroup>, buffer: Pt
         let target = e
             .call(TARGET_AT, &args![targets, index])
             .ptr::<CombatTarget>();
-        combat_target_save_game(e, target, buffer, this.addr());
+        e.inline_helper()
+            .call(0x0098_56e0, &args![target, buffer, this.addr()]);
     }
     let members = this.byte_add(CombatGroup::MEMBER_ARRAY);
     let count = array_count(e, members);

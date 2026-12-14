@@ -2533,8 +2533,10 @@ pub fn fn_009819f0(e: &mut Engine, this: Ptr<CombatController>, buffer: Ptr) {
         save_bytes(e, buffer, group_word, 4);
         let state = e.get(this, CombatController::pCombatState);
         e.call(0x009a_17a0, &args![state, buffer]);
-        fn_00982350(e, this.cast(), this.byte_add(0x84), buffer);
-        fn_00982350(e, this.cast(), this.byte_add(0x88), buffer);
+        e.inline_helper()
+            .call(0x0098_2350, &args![this, this.byte_add(0x84), buffer]);
+        e.inline_helper()
+            .call(0x0098_2350, &args![this, this.byte_add(0x88), buffer]);
         let count = if background(this) != 0 {
             background_count(e, this)
         } else {
@@ -2544,7 +2546,8 @@ pub fn fn_009819f0(e: &mut Engine, this: Ptr<CombatController>, buffer: Ptr) {
         let mut index: u32 = 0;
         while index < count {
             let slot = e.call(ARRAY_ELEMENT, &args![background(this), index]).u32();
-            fn_00982350(e, this.cast(), Ptr::new(slot), buffer);
+            e.inline_helper()
+                .call(0x0098_2350, &args![this, slot, buffer]);
             index += 1;
         }
         let plan = !e.get(this, CombatController::pCombatPlan).is_null();

@@ -6,3 +6,5 @@ mod process_tasks;
 mod combat_groups;
 #[path = "typed_ai/combat_procedures.rs"]
 mod combat_procedures;
+#[path = "typed_ai/process_actions.rs"]
+mod process_actions;

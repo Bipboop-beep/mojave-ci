@@ -131,7 +131,6 @@ const STAND_INS: &[(u32, u32, Kind)] = &[
     (0x00ec_7ec0, 0x20, Kind::Plain),
     (0x004b_2960, 0x21, Kind::Plain),
     (0x004b_5710, 0x22, Kind::Plain),
-    (0x0093_7730, 0x23, Kind::Plain),
     (0x0064_6910, 0x25, Kind::Plain),
     (0x0042_e130, 0x27, Kind::Plain),
     (0x005e_3fa0, 0x2a, Kind::Plain),
@@ -681,6 +680,8 @@ fn actor_p5_reactions_magic_target_thunks() {
         0x008b_0db0,
         actor_reactions::magic_target_permanent_modifier(Ptr<_>, u8) -> f32
     ))
+    // `00937760`'s list walk (the node's item, its value byte and the next node), in place.
+    .ignore_calls(&[0x0068_15c0, 0x0093_73f0, 0x0072_6070])
     .on_world(FEW, &[Input::Of(&[0, 0x13, 0xff])], |w, case| {
         vec![w.actor + 0xa4, case.word(1)]
     })

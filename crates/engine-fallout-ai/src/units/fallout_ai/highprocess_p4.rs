@@ -7227,7 +7227,8 @@ pub fn high_process_update_head_track_targets(e: &mut Engine, this: Ptr) {
         }
     }
     if changed {
-        high_process_on_new_head_track_target(e, this);
+        e.inline_helper()
+            .call(ON_NEW_HEAD_TRACK_TARGET, &args![this]);
     }
 }
 

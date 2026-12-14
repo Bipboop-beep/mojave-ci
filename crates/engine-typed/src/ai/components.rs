@@ -248,7 +248,7 @@ pub(super) fn component_controller_state(e: &mut Engine, controller: u32) -> u32
     .addr()
 }
 
-fn component_attacker_of(e: &mut Engine, this: Ptr) -> u32 {
+pub(super) fn component_attacker_of(e: &mut Engine, this: Ptr) -> u32 {
     engine_core::typed_call!(
         super::FAMILY,
         0x0097_ae90,
@@ -277,7 +277,11 @@ pub(super) fn component_target(e: &mut Engine, this: Ptr) -> u32 {
 }
 
 pub(super) fn component_timer_expired(e: &mut Engine, timer: u32) -> bool {
-    e.call(0x008d_7f80, &args![timer]).bool()
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x008d_7f80,
+        crate::ai::process_actions::highprocess_test_clock(e, crate::word_as(timer))
+    )
 }
 
 pub(super) fn component_setting_value_address(e: &mut Engine, setting: u32) -> u32 {

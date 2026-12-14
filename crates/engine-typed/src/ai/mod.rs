@@ -298,6 +298,7 @@ pub mod movement_step;
 pub mod operations;
 pub mod playercharacter_p3;
 pub mod playercharacter_p4;
+pub mod process_actions;
 pub mod process_lists;
 pub mod process_tasks;
 pub mod projectile;
@@ -2500,6 +2501,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(methods::funcs());
     all.extend(operations::funcs());
     all.extend(process_tasks::funcs());
+    all.extend(process_actions::funcs());
     all.extend(components::funcs());
     all.extend(records::funcs());
     all

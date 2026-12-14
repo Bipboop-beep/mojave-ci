@@ -687,10 +687,16 @@ pub fn magic_target_slot_5ec(e: &mut Engine, this: Ptr, argument: u32) -> f32 {
 /// The `MagicTarget` thunk (`this` the actor + 0xa4): `ModifierList::GetModifier` (`00937730`)
 /// of the actor's permanent modifiers (`this + 0x2c`), as a float.
 pub fn magic_target_permanent_modifier(e: &mut Engine, this: Ptr, modifier: u8) -> f32 {
-    e.call(
+    let modifiers = this.addr().wrapping_add(0x2c);
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
         0x0093_7730,
-        &args![this.addr().wrapping_add(0x2c), modifier],
-    )
+        crate::ai::process_actions::modifier_list_get_modifier(
+            e,
+            crate::word_as(modifiers),
+            modifier
+        )
+    ))
     .f32()
 }
 
