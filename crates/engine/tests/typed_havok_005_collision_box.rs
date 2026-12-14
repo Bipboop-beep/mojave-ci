@@ -34,7 +34,6 @@ mod collision_box {
     const SCOPE_WORD: u32 = 0x2b4;
     const SIMPLE_SHAPE_PHANTOM_INIT: u32 = 0x00c9_f050;
     const SIMPLE_SHAPE_PHANTOM_GET_VIEWER_STRINGS: u32 = 0x00c9_f270;
-    const WORLD_ADD: u32 = 0x00c6_b0a0;
     const SET_POSITION: u32 = 0x0062_30f0;
     const NO_EFFECT: u32 = 0x00a2_9680;
     const GET_VIEWER_STRING: u32 = 0x00a7_d330;
@@ -89,7 +88,6 @@ mod collision_box {
             if scenario != 1 {
                 box_world::body(e, this, 0);
             }
-            e.register(WORLD_ADD, nothing);
             vec![this, world]
         })
         .run()

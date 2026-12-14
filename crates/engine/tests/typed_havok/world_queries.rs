@@ -377,17 +377,14 @@ fn constructor_doubles(e: &mut Engine, hk_world: u32, expected_cinfo: u32) -> u3
     });
     let router = e.mem.alloc(0x20);
     e.mem.set_u32(router + 0x10, allocator);
-    e.register_double(MEMORY_ROUTER, move |_, _| ret(router));
+    e.register_double(TLS_GET_VALUE, move |_, _| ret(router));
     let mut slots = vec![0; 0x30];
     slots[0x8c / 4] = 0x0400_d28c;
     slots[0x94 / 4] = GETTER;
     slots[0xbc / 4] = 0x0400_d2bc;
     e.put_vtable(0x010c_40b4, &slots);
     e.register_double(GETTER, move |_, _| ret(hk_world));
-    e.register_double(0x00c8_7c30, |e, a| {
-        e.mem.set_u32(a[0], 0x010c_40b4);
-        Ret::default()
-    });
+    quiet(e, &[0x00a5_d3a0]);
     e.register_double(0x0400_d2bc, move |_, a| {
         assert_eq!(a[1], expected_cinfo);
         Ret::default()
@@ -688,7 +685,7 @@ fn allocator_with_log(e: &mut Engine) -> (u32, u32) {
     );
     e.mem.set_u32(allocator, 0x0400_e000);
     e.mem.set_u32(router + 0x10, allocator);
-    e.register_double(MEMORY_ROUTER, move |_, _| ret(router));
+    e.register_double(TLS_GET_VALUE, move |_, _| ret(router));
     e.register_double(0x0400_e0f0, |e, a| ret(e.mem.alloc(a[1].max(0x100))));
     e.register_double(0x0400_e0f4, |e, a| {
         ret(e.mem.alloc(e.mem.u32(a[1]).max(16)))
@@ -1037,13 +1034,20 @@ fn dying_world(e: &mut Engine) -> (Ptr<BhkWorld>, u32) {
     let this: Ptr<BhkWorld> = Ptr::new(e.mem.alloc(0xb0) + 0x10);
     e.mem.set_u32(this.addr(), 0x0400_0000);
 
-    vtable_at(e, WORLD_DESTRUCTOR_VTABLE, &[(0x94, GETTER)]);
+    const KILL_SLOT: u32 = 0x0400_d38c;
+    const FREE_SLOT: u32 = 0x0400_d3a4;
+    vtable_at(
+        e,
+        WORLD_DESTRUCTOR_VTABLE,
+        &[(0x8c, KILL_SLOT), (0x94, GETTER), (0xa4, FREE_SLOT)],
+    );
     let (_, record) = allocator_with_log(e);
     quiet(
         e,
         &[
             HEAP_FREE,
-            SERIALIZABLE_KILL,
+            KILL_SLOT,
+            FREE_SLOT,
             SERIALIZABLE_DESTRUCTOR,
             HAVOK_RELEASE,
         ],
@@ -1364,6 +1368,7 @@ fn object_with_slots(e: &mut Engine, slots: &[u32]) -> u32 {
 }
 
 fn movement_engine(e: &mut Engine) {
+    log(e);
     e.map(0x0101_2000, 0x1000);
     e.map(0x0101_7000, 0x2000);
     e.map(0x0126_7000, 0x2000);
@@ -4258,10 +4263,10 @@ fn prepare_deactivate_all_islands_with_no_islands_allocates_nothing(e: &mut Engi
     args![this].to_vec()
 }
 
-fn prepare_world_constructor_initialises_fields_and_arrays(e: &mut Engine) -> Vec<u32> {
+pub(super) fn prepare_world_constructor_initialises_fields_and_arrays(e: &mut Engine) -> Vec<u32> {
     engine(e);
     let _ = scope_marker(e);
-    let this: Ptr<BhkWorld> = e.new_object();
+    let this: Ptr<BhkWorld> = Ptr::new(e.mem.alloc(0x100));
     let hk_world = e.mem.alloc(0x304);
     e.mem.set_f32(hk_world + 0x1e4, 0.25);
     e.mem.set_f32(hk_world + 0x1e8, 0.75);
@@ -4557,7 +4562,7 @@ fn prepare_destructor_body_tears_the_world_down_in_order(e: &mut Engine) -> Vec<
     args![this].to_vec()
 }
 
-fn prepare_destructor_body_does_not_free_borrowed_buffers(e: &mut Engine) -> Vec<u32> {
+pub(super) fn prepare_destructor_body_does_not_free_borrowed_buffers(e: &mut Engine) -> Vec<u32> {
     engine(e);
     let (this, _record) = dying_world(e);
     e.mem.set_u32(this.addr() + 0x78, 0x8000_0000);
