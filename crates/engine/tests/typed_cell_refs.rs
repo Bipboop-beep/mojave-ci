@@ -11866,8 +11866,7 @@ fn xp_guard_two_words() {
 /// hits' `GetHitCount`, the saved buffers' warning, `DeleteBuffer` and loaders, the
 /// flags record's member, the actor cause's handle, the destructors of `ExtraLock`,
 /// `ExtraTeleport`, `ExtraScript`, `ExtraTresPassPackage` and `ExtraHeadingTarget`).
-const XQ_NOTED: &[u32] = &[0x0043_5d40, 0x0084_5cc0];
-const XQ_NOTED: &[u32] = &[0x0084_5cc0, 0x0043_5c10];
+const XQ_NOTED: &[u32] = &[0x0084_5cc0];
 
 /// The part 4 range's stand-ins (`xd_stand_ins` holds them): the counted callees and the
 /// constructors of the saved animation and havok data and the friend hits, each giving its type.
