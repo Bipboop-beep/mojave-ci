@@ -259,7 +259,6 @@ const MOVE_MODE_4_RUN_MULT: u32 = 0x0103_20e4;
 const MOVE_MODE_FLAGS: u32 = 0x011a_4884;
 const MOVER_SLOTS: u32 = 0x7600_0000;
 const N023_VTABLE: u32 = 0x0e00_0000;
-const N025_EXPIRED: u32 = 1;
 const N025_EXTERNAL: &[u32] = &[
     0x0040_1000,
     0x0040_1030,
