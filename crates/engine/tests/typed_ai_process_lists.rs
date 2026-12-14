@@ -2906,7 +2906,6 @@ fn p2_more(e: &mut Engine) {
         ret(if a[0] == 0 { 0 } else { e.mem.u32(a[0] + 8) })
     });
     e.register(0x0056_8500, logged::<0xd1>);
-    e.register(0x0057_85e0, logged::<0xd3>);
     e.register(0x006d_6f80, logged::<0xd5>);
     e.register(0x0057_5830, logged::<0xd6>);
     e.register(0x00c3_dfa0, logged::<0xd8>);
@@ -4743,12 +4742,6 @@ fn process_lists_p3_resting_and_flush() {
             log_words(e, 0x103, a);
             ret(u32::from(a[1] & 1 == 0))
         });
-        e.register(0x0054_8230, |e, a| {
-            log_words(e, 0x104, a);
-            let vt = e.mem.u32(a[1]);
-            e.mem.set_u32(vt + VT_SLOTS + 0x1d0, 0x0bad_0000);
-            ret(0)
-        });
         let tes = object(e, 0x100);
         e.mem.set_u32(0x011d_ea10, tes);
         e.mem.set_u8(0x011d_8909, case.word(1) as u8);
@@ -5059,10 +5052,6 @@ fn process_lists_p3_greeting() {
         e.register(0x0061_a2d0, |e, a| {
             log_words(e, 0x13a, a);
             ret(a[1])
-        });
-        e.register(0x0057_85e0, |e, a| {
-            log_words(e, 0x13d, a);
-            ret(u32::from(a[0] == a[1]))
         });
         e.register(0x0049_3bb0, logged::<0x96>);
         // The greeting timers: the action one due, the knock object one spent.

@@ -966,7 +966,14 @@ pub fn bs_temp_effect_particle_detach(e: &mut Engine, this: Ptr) {
         e.vcall(object, SLOT, &args![]).u32()
     };
     if node != 0 {
-        e.call(0x0057_8170, &args![node]);
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_8170,
+            crate::cell_refs::scene_effects::tes_object_refr_remove_master_particle_addon_nodes(
+                e,
+                crate::word_as(node)
+            )
+        ));
     }
 }
 

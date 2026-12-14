@@ -1175,7 +1175,7 @@ pub fn fn_0084c5a0(e: &mut Engine, buffer: u32) {
                             0x008d_6f30,
                             crate::ai_queries::queries::word_at_40(e, crate::word_as(player))
                         );
-                        e.call(CELL_REMOVE_REFERENCE, &args![parent, player]);
+                        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_ca90, crate::cell_refs::scene_effects::tes_object_cell_remove_reference(e, crate::word_as(parent), crate::word_as(player)));
                     }
                     let tes: u32 = e.global(TES);
                     typed_call!(

@@ -451,7 +451,6 @@ fn stand_ins(e: &mut Engine) {
     });
     e.register(0x0041_9700, count::<OWNED>);
     e.register(VT_FN + 0x48, count::<MARKED_CHANGED>);
-    e.register(0x0054_8230, count::<ADDED>);
     e.register(0x0046_f070, at::<B_TEST>);
     e.register(0x0048_1f30, |_, a| ret(a[0] & 1));
     e.register(0x0057_4b30, |e, a| {

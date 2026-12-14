@@ -210,7 +210,15 @@ pub fn add_faction_change(e: &mut Engine, this: Ptr, argument: u32) {
         );
     }
     if changes != 0 {
-        e.call(0x0043_6e10, &args![changes, argument]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_6e10,
+            crate::cell_refs::scene_effects::expel_from_faction(
+                e,
+                crate::word_as(changes),
+                crate::word_as(argument)
+            )
+        );
     }
 }
 

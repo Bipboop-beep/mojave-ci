@@ -878,7 +878,15 @@ pub fn finish_load_game(e: &mut Engine, this: Ptr, buffer: u32) {
 /// critical stage cleared; with 3D (slot 0x1d0, asked twice) that `0062c3c0` says should be a
 /// ragdoll, `00577330(0)`.
 pub fn revert(e: &mut Engine, this: Ptr, buffer: u32) {
-    e.call(0x0057_b520, &args![this, 1u32]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_b520,
+        crate::cell_refs::scene_effects::tes_object_refr_remove_from_all_water(
+            e,
+            crate::word_as(this),
+            crate::word_as(1u32)
+        )
+    );
     if kind_has(e, buffer, 0x800_0020) || flags_have(e, buffer, 0x800_0020) {
         typed_call!(
             crate::refr_3d::FAMILY,

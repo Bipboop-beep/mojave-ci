@@ -18,7 +18,15 @@ pub fn tes_object_refr_set_3d(e: &mut Engine, this: Ptr, new_node: u32, log_unlo
         if new_node == 0 {
             let loader = model_loader(e);
             e.call(CANCEL_REFERENCE, &args![loader, me]);
-            e.call(0x0057_9ac0, &args![me, 0u32]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_9ac0,
+                crate::cell_refs::scene_effects::play_door_sound(
+                    e,
+                    crate::word_as(me),
+                    crate::word_as(0u32)
+                )
+            );
         }
         return;
     }
@@ -316,7 +324,15 @@ pub fn tes_object_refr_set_3d(e: &mut Engine, this: Ptr, new_node: u32, log_unlo
             }
         }
         if new_node == 0 {
-            e.call(0x0057_9ac0, &args![me, 0u32]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_9ac0,
+                crate::cell_refs::scene_effects::play_door_sound(
+                    e,
+                    crate::word_as(me),
+                    crate::word_as(0u32)
+                )
+            );
         }
         typed_call!(super::FAMILY, 0x0057_0f70, fn_00570f70(e, this, new_node));
         if new_node != 0 && parent != 0 {
@@ -486,7 +502,11 @@ fn unload_old_3d(e: &mut Engine, f: &Frame, me: u32, actor: u32, old: u32) {
     if typed_call!(super::FAMILY, 0x0057_0ea0, fn_00570ea0(e, Ptr::new(node))) {
         let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, old));
         let name = e.vcall(node, 0xc, &args![]).u32();
-        e.call(0x0057_8250, &args![name]);
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_8250,
+            crate::cell_refs::scene_effects::visit_valid_nodes(e, crate::word_as(name))
+        ));
     }
     e.call(0x0056_8480, &args![me]);
     e.call(0x009c_9e90, &args![0x011f_2250u32, me]);
@@ -632,7 +652,14 @@ fn unload_old_3d(e: &mut Engine, f: &Frame, me: u32, actor: u32, old: u32) {
     );
     if has_addon_flags {
         let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, old));
-        e.call(0x0057_8300, &args![node]);
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_8300,
+            crate::cell_refs::scene_effects::tes_object_refr_remove_addon_nodes(
+                e,
+                crate::word_as(node)
+            )
+        ));
     }
     if actor != 0 {
         let controller = typed_call!(
@@ -824,7 +851,14 @@ pub fn fn_00570f70(e: &mut Engine, this: Ptr, node: u32) {
 // Typed from 00571080
 pub fn tes_object_refr_set_3d_very_simple(e: &mut Engine, this: Ptr, node: u32) {
     if node != 0 {
-        e.call(0x0057_c180, &args![this]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_c180,
+            crate::cell_refs::scene_effects::tes_object_refr_create_loaded_data(
+                e,
+                crate::word_as(this)
+            )
+        );
         // The seam at this call (`0x00571090`, ADR-0016): the script extender's OnRefSet3D.
         e.site(0x0057_1090, &[this.addr()]);
         // TESObjectREFR::pLoadedData (Xbox PDB) +0x64
@@ -841,7 +875,11 @@ pub fn tes_object_refr_set_3d_very_simple(e: &mut Engine, this: Ptr, node: u32) 
     } else {
         // The seam at this call (`0x005710AC`, ADR-0016): the script extender's OnRefUnset3D.
         e.site(0x0057_10ac, &[this.addr()]);
-        e.call(0x0057_c300, &args![this]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_c300,
+            crate::cell_refs::scene_effects::delete_loaded_data(e, crate::word_as(this))
+        );
     }
 }
 

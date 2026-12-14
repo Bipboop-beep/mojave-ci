@@ -2344,8 +2344,17 @@ pub fn barter_menu_remove_stolen_items(e: &mut Engine, _unused_1: u32, item: u32
                         crate::word_as(object)
                     )
                 );
-                if e.call(REFERENCE_IS_AN_OWNER, &args![reference, vendor, 1u32])
-                    .bool()
+                if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_85e0,
+                    crate::cell_refs::scene_effects::tes_object_refr_is_an_owner(
+                        e,
+                        crate::word_as(reference),
+                        crate::word_as(vendor),
+                        crate::word_as(1u32)
+                    )
+                ))
+                .bool()
                 {
                     e.call(LOCAL_LIST_ADD, &args![list, entry_local]);
                 }

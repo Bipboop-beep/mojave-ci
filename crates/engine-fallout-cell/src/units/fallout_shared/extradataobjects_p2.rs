@@ -791,7 +791,7 @@ fn record_hit(e: &mut Engine, hits: Ptr<BSSimpleArray>) {
 /// `011cd78c` (a hit is also recorded when there is none, or when the
 /// comparison is unordered).
 pub fn extra_friend_hits_add_hit(e: &mut Engine, this: Ptr<ExtraFriendHits>) {
-    extra_friend_hits_remove_old_hits(e, this);
+    e.call(0x0043_5e40, &args![this]);
     let hits = this.at(ExtraFriendHits::Hits);
     let count = array_size(e, hits) as i32;
     if count > 0 {
@@ -2107,7 +2107,7 @@ pub fn fn_00437510(
     this: Ptr<ExtraSayTopicInfoOnceADay>,
     item: u32,
 ) -> Ptr<ExtraSayTopicInfoOnceADay> {
-    fn_00437440(e, this);
+    e.call(0x0043_7440, &args![this]);
     let list = e.get(this, ExtraSayTopicInfoOnceADay::pListofSaidOnceTopicInfos);
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), item);

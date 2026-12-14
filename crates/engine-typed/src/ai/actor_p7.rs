@@ -1279,7 +1279,16 @@ pub fn alarm_crime_1(e: &mut Engine, this: Ptr, victim: Ptr, first: u32, second:
     let crime = new_crime(e, 1, [victim, actor, first, second, 0]);
     if crime == 0 || victim != word_8(e, crime) {
         let owner = word_8(e, crime);
-        e.call(IS_AN_OWNER, &args![owner, victim, 1u32]);
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_85e0,
+            crate::cell_refs::scene_effects::tes_object_refr_is_an_owner(
+                e,
+                crate::word_as(owner),
+                crate::word_as(victim),
+                crate::word_as(1u32)
+            )
+        ));
     }
     let victim_process = process(e, victim);
     let reference = record_reference(e, crime);

@@ -84,10 +84,15 @@ pub fn equal_20(e: &mut Engine, first: Ptr, second: Ptr) -> u32 {
     if same_time & 0xff == 0 {
         return same_time;
     }
-    e.call(
-        FOUR_FLOATS_EQUAL,
-        &args![first.addr() + 4, second.addr() + 4],
-    )
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_4cc0,
+        crate::cell_refs::scene_effects::equal_float_lanes(
+            e,
+            crate::word_as(first.addr() + 4),
+            crate::word_as(second.addr() + 4)
+        )
+    ))
     .u32()
 }
 

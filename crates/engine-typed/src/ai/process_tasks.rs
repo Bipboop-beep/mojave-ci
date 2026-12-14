@@ -2780,7 +2780,17 @@ pub fn middlehighprocess_test_reference_call(e: &mut Engine, reference: u32, act
         0x0056_7790,
         crate::cell_refs::refr_ownership::owner(e, crate::word_as(reference))
     ) != 0)
-        && (!e.call(0x0057_85e0, &args![reference, actor, 1u32]).bool())
+        && (!engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_85e0,
+            crate::cell_refs::scene_effects::tes_object_refr_is_an_owner(
+                e,
+                crate::word_as(reference),
+                crate::word_as(actor),
+                crate::word_as(1u32)
+            )
+        ))
+        .bool())
     {
         return false;
     }

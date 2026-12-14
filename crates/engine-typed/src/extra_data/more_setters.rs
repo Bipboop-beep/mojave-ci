@@ -756,7 +756,16 @@ pub fn update_water_zone(e: &mut Engine, this: u32, zone: u32, flag: u8) -> u32 
     if extra == 0 {
         extra = add_built(e, this, 0x20, WATER_ZONE_MAP_INIT, &[]);
     }
-    e.call(WATER_ZONE_MAP_UPDATE, &args![extra, zone, u32::from(flag)]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_7850,
+        crate::cell_refs::scene_effects::update_water_zone_map(
+            e,
+            crate::word_as(extra),
+            crate::word_as(zone),
+            crate::word_as(u32::from(flag))
+        )
+    );
     if word_at(e, extra, 0x0c + 0x0c) == 0 {
         list_remove(e, this, extra, true);
         return 0;

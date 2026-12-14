@@ -1883,11 +1883,25 @@ fn tes_ranged_node_visibility_changed_cb_calls_shown_or_hidden() {
         tes_p2::tes_ranged_node_visibility_changed_cb(u32, u8)
     ))
     .family(&CELL_REFS)
-    .inputs(&[Input::Word, Input::Flag])
+    .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
-        e.register(0x0057_8060, zero);
-        e.register(0x0057_8170, zero);
-        vec![case.word(0), case.word(1)]
+        const NODE_BYTES: u32 = 0xac;
+        const RTTI_SLOT: u32 = 8;
+        const AS_NODE_SLOT: u32 = 0xc;
+        const CHILDREN: u32 = 0xa0;
+        const CHILD_COUNT: u32 = 0xa6;
+        let table = e.mem.alloc(0x10);
+        e.mem.set_u32(table + RTTI_SLOT, 0x00ac_bb70);
+        e.mem.set_u32(table + AS_NODE_SLOT, 0x0068_15c0);
+        let node = e.mem.alloc(NODE_BYTES);
+        let child = e.mem.alloc(NODE_BYTES);
+        let children = e.mem.alloc(4);
+        e.mem.set_u32(node, table);
+        e.mem.set_u32(child, table);
+        e.mem.set_u32(node + CHILDREN, children);
+        e.mem.set_u16(node + CHILD_COUNT, 1);
+        e.mem.set_u32(children, child);
+        vec![if case.word(0) == 0 { 0 } else { node }, case.word(1)]
     })
     .run()
     .assert_same();

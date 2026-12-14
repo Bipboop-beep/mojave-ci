@@ -915,7 +915,12 @@ pub fn script_add_flames_function(e: &mut Engine, a: ScriptArgs) -> bool {
     if object != 0 {
         node = e.vcall(object, 0xc, &args![]).u32();
     }
-    let added = e.call(ADD_ADDON_NODES, &args![node]).u8();
+    let added = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_7e20,
+        crate::cell_refs::scene_effects::tes_object_refr_add_addon_nodes(e, crate::word_as(node))
+    ))
+    .u8();
     e.mem.set_f64(a.result.addr(), f64::from(added));
     if added != 0 {
         typed_call!(
@@ -961,7 +966,15 @@ pub fn script_remove_flames_function(e: &mut Engine, a: ScriptArgs) -> bool {
     let object = e.vcall(this, 0x1d0, &args![]).u32();
     if object != 0 {
         let node = e.vcall(object, 0xc, &args![]).u32();
-        let removed = e.call(REMOVE_ADDON_NODES, &args![node]).u8();
+        let removed = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_8300,
+            crate::cell_refs::scene_effects::tes_object_refr_remove_addon_nodes(
+                e,
+                crate::word_as(node)
+            )
+        ))
+        .u8();
         e.mem.set_f64(a.result.addr(), f64::from(removed));
     }
     if echo_enabled(e) {

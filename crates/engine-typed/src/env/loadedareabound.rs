@@ -335,7 +335,16 @@ pub fn loaded_area_bound_find_warp_location(
             ) != 0;
         }
         if !valid {
-            e.call(COC_PLACEMENT, &args![cell, out, normal]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_cfd0,
+                crate::cell_refs::scene_effects::tes_object_cell_get_coc_placement_info(
+                    e,
+                    crate::word_as(cell),
+                    crate::word_as(out),
+                    crate::word_as(normal)
+                )
+            );
         }
     });
 }

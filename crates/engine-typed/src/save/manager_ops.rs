@@ -1802,7 +1802,15 @@ pub fn bgssaveloadmanager_get_player_location_name(e: &mut Engine, _unused_this:
             crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(text))
         );
         let player = e.global::<u32>(PLAYER);
-        e.call(PLAYER_LOCATION_NAME, &args![player, text]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_8870,
+            crate::cell_refs::scene_effects::reference_location_name(
+                e,
+                crate::word_as(player),
+                crate::word_as(text)
+            )
+        );
         let data = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, text));
         if data != 0 {
             let data = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, text));

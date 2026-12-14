@@ -175,7 +175,6 @@ const CALLEES: &[(u32, bool, &[Pick])] = &[
     (0x0045_43c0, false, AN_OBJECT),    // the cell's Havok world
     (0x0059_bb30, false, MAYBE_OBJECT), // the world's object
     (0x0093_7090, false, NONE),
-    (0x0057_c180, false, NONE),                        // CreateLoadedData
     (0x0041_fbe0, false, &[Word(0), Word(0), Object]), // the primitive
     (0x0056_c7f0, false, MAYBE_OBJECT),                // the primitive's node
     (0x004b_9930, false, BOOL),
@@ -196,10 +195,7 @@ const CALLEES: &[(u32, bool, &[Pick])] = &[
     (0x0048_afe0, false, NONE),
     (0x004b_7660, false, NONE),
     (0x008d_4ab0, false, &[Word(0), Word(1), Word(0x1ff)]),
-    (0x0057_7e20, false, NONE),
-    (0x0057_8300, false, NONE),
     (0x0048_7f50, false, RANDOMS),
-    (0x0057_84f0, false, NONE),
     (0x004b_5b20, false, NONE),
     (0x00ba_9120, false, NONE),
     (0x0044_0460, false, NONE),
@@ -233,7 +229,6 @@ const CALLEES: &[(u32, bool, &[Pick])] = &[
     (0x0062_c3c0, false, BOOL),
     (0x0042_2a40, false, BOOL),
     (0x0056_a4a0, false, NONE),
-    (0x0057_6d50, false, NONE),
     (0x006c_0720, false, AN_OBJECT), // the obstacle manager
     (0x006c_0c30, false, NONE),
     (0x00ba_91a0, false, NONE),
@@ -251,10 +246,8 @@ const CALLEES: &[(u32, bool, &[Pick])] = &[
     (0x0042_08b0, false, MAYBE_OBJECT),
     (0x0056_9920, false, AN_OBJECT), // the multibound
     (0x0056_99b0, false, AN_OBJECT), // the room
-    (0x0057_c6a0, false, &[Word(0), Word(1), Word(0x100)]),
     (0x0055_9a70, false, NONE),
     (0x0045_2440, false, SELDOM),
-    (0x0057_bd80, false, &[Word(0), Word(1), Word(0x100)]),
     (0x005b_5e40, false, NONE),
     (0x0052_7080, false, MAYBE_OBJECT), // the face
     (0x0041_f810, false, NONE),         // the lit-water and water-light lists, set by the world

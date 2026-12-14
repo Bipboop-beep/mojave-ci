@@ -322,7 +322,12 @@ fn new_form_instance(e: &mut Engine, form: Ptr, strength: f32, target: Ptr) -> P
         return Ptr::NULL;
     }
     let not_started = quiet(e.global::<f32>(NOT_STARTED));
-    form_ctor(e, Ptr::new(memory), form, not_started, strength, target).cast()
+    e.call(
+        0x0052_9700,
+        &args![Ptr::<()>::new(memory), form, not_started, strength, target],
+    )
+    .ptr::<()>()
+    .cast()
 }
 
 /// The start of every `Apply` of the depth-of-field family: false when
@@ -368,7 +373,10 @@ pub fn image_space_modifier_instance_stop(e: &mut Engine, instance: Ptr<Base>) {
 /// engine map): a zero-strength instance without a form or a target.
 // Translation incomplete: 00529490 - C++ exception-unwinding frame (FS:[0]) not translated.
 pub fn fn_00529490(e: &mut Engine, this: Ptr<Form>) -> Ptr<Form> {
-    fn_00529540(e, this.cast(), 0.0, 0.0, Ptr::NULL);
+    e.call(
+        0x0052_9540,
+        &args![this.cast::<()>(), 0.0f32, 0.0f32, Ptr::<()>::NULL],
+    );
     e.mem.set_u32(this.addr(), FORM_VTABLE);
     e.set(this, Form::pImageSpaceMod, Ptr::NULL);
     e.set(this, Form::pLastImageSpaceMod, Ptr::NULL);
@@ -465,7 +473,15 @@ pub fn form_ctor(
     strength: f32,
     target: Ptr,
 ) -> Ptr<Form> {
-    fn_00529540(e, this.cast(), quiet(strength), quiet(start_time), target);
+    e.call(
+        0x0052_9540,
+        &args![
+            this.cast::<()>(),
+            quiet(strength),
+            quiet(start_time),
+            target
+        ],
+    );
     e.mem.set_u32(this.addr(), FORM_VTABLE);
     e.set(this, Form::pImageSpaceMod, form);
     e.set(this, Form::pLastImageSpaceMod, Ptr::NULL);
@@ -758,13 +774,15 @@ pub fn fn_00529fb0(
     target: Ptr,
     duration: f32,
 ) -> Ptr<Dof> {
-    temp_ctor(
-        e,
-        this.cast(),
-        quiet(start_time),
-        quiet(strength),
-        target,
-        quiet(duration),
+    e.call(
+        0x0052_a8b0,
+        &args![
+            this.cast::<()>(),
+            quiet(start_time),
+            quiet(strength),
+            target,
+            quiet(duration)
+        ],
     );
     e.mem.set_u32(this.addr(), DOF_VTABLE);
     e.set(this, Dof::fDistance, quiet(distance));
@@ -845,18 +863,21 @@ pub fn dof_trigger(
     let memory = e.call(OPERATOR_NEW, &args![0x30u32]).u32();
     let instance: Ptr = if memory != 0 {
         let not_started = quiet(e.global::<f32>(NOT_STARTED));
-        fn_00529fb0(
-            e,
-            Ptr::new(memory),
-            strength,
-            not_started,
-            mode,
-            distance,
-            range,
-            mask_constant,
-            Ptr::NULL,
-            duration,
+        e.call(
+            0x0052_9fb0,
+            &args![
+                Ptr::<()>::new(memory),
+                strength,
+                not_started,
+                mode,
+                distance,
+                range,
+                mask_constant,
+                Ptr::<()>::NULL,
+                duration
+            ],
         )
+        .ptr::<()>()
         .cast()
     } else {
         Ptr::NULL
@@ -895,13 +916,15 @@ pub fn fn_0052a290(
     down_start: f32,
     center: Ptr,
 ) -> Ptr<RadialBlur> {
-    temp_ctor(
-        e,
-        this.cast(),
-        quiet(start_time),
-        quiet(strength),
-        target,
-        quiet(duration),
+    e.call(
+        0x0052_a8b0,
+        &args![
+            this.cast::<()>(),
+            quiet(start_time),
+            quiet(strength),
+            target,
+            quiet(duration)
+        ],
     );
     e.mem.set_u32(this.addr(), RB_VTABLE);
     e.set(this, RadialBlur::fRampup, quiet(rampup));
@@ -991,19 +1014,22 @@ pub fn rb_trigger(
     let memory = e.call(OPERATOR_NEW, &args![0x38u32]).u32();
     let instance: Ptr = if memory != 0 {
         let not_started = quiet(e.global::<f32>(NOT_STARTED));
-        fn_0052a290(
-            e,
-            Ptr::new(memory),
-            strength,
-            not_started,
-            Ptr::NULL,
-            duration,
-            rampup,
-            start,
-            rampdown,
-            down_start,
-            center,
+        e.call(
+            0x0052_a290,
+            &args![
+                Ptr::<()>::new(memory),
+                strength,
+                not_started,
+                Ptr::<()>::NULL,
+                duration,
+                rampup,
+                start,
+                rampdown,
+                down_start,
+                center
+            ],
         )
+        .ptr::<()>()
         .cast()
     } else {
         Ptr::NULL
@@ -1047,13 +1073,15 @@ pub fn fn_0052a590(
     down_start: f32,
     center: Ptr,
 ) -> Ptr<DepthRadialBlur> {
-    temp_ctor(
-        e,
-        this.cast(),
-        quiet(start_time),
-        quiet(strength),
-        target,
-        quiet(duration),
+    e.call(
+        0x0052_a8b0,
+        &args![
+            this.cast::<()>(),
+            quiet(start_time),
+            quiet(strength),
+            target,
+            quiet(duration)
+        ],
     );
     e.mem.set_u32(this.addr(), DRB_VTABLE);
     e.set(this, DepthRadialBlur::fRampup, quiet(rampup));
@@ -1158,22 +1186,25 @@ pub fn drb_trigger(
     let memory = e.call(OPERATOR_NEW, &args![0x44u32]).u32();
     let instance: Ptr = if memory != 0 {
         let not_started = quiet(e.global::<f32>(NOT_STARTED));
-        fn_0052a590(
-            e,
-            Ptr::new(memory),
-            strength,
-            not_started,
-            Ptr::NULL,
-            duration,
-            mode,
-            distance,
-            range,
-            rampup,
-            start,
-            rampdown,
-            down_start,
-            center,
+        e.call(
+            0x0052_a590,
+            &args![
+                Ptr::<()>::new(memory),
+                strength,
+                not_started,
+                Ptr::<()>::NULL,
+                duration,
+                mode,
+                distance,
+                range,
+                rampup,
+                start,
+                rampdown,
+                down_start,
+                center
+            ],
         )
+        .ptr::<()>()
         .cast()
     } else {
         Ptr::NULL
@@ -1200,7 +1231,15 @@ pub fn temp_ctor(
     target: Ptr,
     duration: f32,
 ) -> Ptr<Temp> {
-    fn_00529540(e, this.cast(), quiet(strength), quiet(start_time), target);
+    e.call(
+        0x0052_9540,
+        &args![
+            this.cast::<()>(),
+            quiet(strength),
+            quiet(start_time),
+            target
+        ],
+    );
     e.mem.set_u32(this.addr(), TEMP_VTABLE);
     e.set(this, Temp::fDuration, quiet(duration));
     this

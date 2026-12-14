@@ -226,7 +226,7 @@ pub fn update_player(e: &mut Engine, this: u32) {
         let player = e.mem.u32(PLAYER);
         typed_call!(FAMILY, 0x0086_fbc0, set_player_attaching(e, player, 1));
         let player = e.mem.u32(PLAYER);
-        e.call(CELL_ATTACH, &args![grid_cell, player, 0u32]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_8230, crate::cell_refs::scene_effects::tes_object_cell_add_reference(e, crate::word_as(grid_cell), crate::word_as(player), crate::word_as(0u32)));
         let acoustic = typed_call!(crate::cell_refs::FAMILY, 0x0054_7590, crate::cell_refs::methods::tes_object_cell_get_acoustic_space(e, crate::word_as(grid_cell)));
         typed_call!(FAMILY, 0x0086_fbb0, set_acoustic_space(e, acoustic));
         let player = e.mem.u32(PLAYER);

@@ -173,7 +173,7 @@ const ANSWER_3D: u32 = 0x108;
 const ANSWER_CAST: u32 = 0x10c;
 
 /// The callees that stand in.
-const DOUBLES: [u32; 17] = [
+const DOUBLES: [u32; 16] = [
     0x0054_5cf0, // TESObjectCELL::Load3D
     0x0054_c740, // the cell's scripts
     0x0086_7e30, // the game's time, which 00550c60 reads
@@ -187,7 +187,6 @@ const DOUBLES: [u32; 17] = [
     0x005a_c750, // Script::SetActionFlag
     0x00ec_43fb, // __RTDynamicCast
     0x0096_f400, // ProcessLists::RemoveActorFromTempChangeList
-    0x0054_8880, // TESObjectCELL::AttachReference3D
     0x0055_35f0, // the flagged cell's step
     0x0041_8830, // the extra list's ScriptLocals
     0x005e_24d0, // the script run manager's instance
@@ -347,7 +346,6 @@ fn stand_ins(e: &mut Engine) {
         }
         ret(a[0])
     });
-    e.register(0x0054_8880, counted::<ATTACHED>);
     e.register(0x005a_c750, counted::<ACTION_FLAGS>);
     // `ScriptLocals` of a list: the word after the list's own.
     e.register(0x0041_8830, |e, a| ret(e.mem.u32(a[0] + 4)));
@@ -1835,14 +1833,11 @@ const LARGE_LIMIT: u32 = 0x0101_79e0;
 /// `00b5d9f0`) on its queues, their lock and the list node pool of [`lighting_stand_ins`], and
 /// `TESObjectREFR::InitScript` (`00565730`) on the reference, its callees standing in
 /// ([`script_stand_ins`]).
-const SCENE_DOUBLES: [u32; 7] = [
+const SCENE_DOUBLES: [u32; 4] = [
     0x0056_5210, // TESActorBase::SetStartsDead
     0x00b5_cbd0, // the shadow scene node's actors' add
     0x0056_f700, // the step after the attach
-    0x0057_8170, // the master particle addon nodes' removal
-    0x0057_8060, // and addition
     0x008c_4640, // Actor::UpdateAlpha
-    0x0054_7ad0, // the large cell's step
 ];
 
 /// The scene graph the load's walk (`004b6dc0`) meets, on JIP's node's page: JIP's node is a node
@@ -4736,7 +4731,6 @@ const XD_NOTED: &[u32] = &[
     0x0058_efd0,
     0x0058_f4c0,
     0x0068_0890,
-    0x0043_6f80,
     0x004a_4d40,
     0x0047_0470,
     0x0090_5820,
@@ -14721,7 +14715,6 @@ fn xt_stand_ins(e: &mut Engine, map_step: bool) {
         0x0043_6cb0 => 0x5e,
     }
     e.register(0x005a_e380, |e, a| ret(e.mem.u32(a[0]) & 1));
-    e.register(0x0043_7850, xt_water_update);
     e.register(0x004b_9ba0, |e, a| ret(e.mem.u32(a[0])));
     if map_step {
         e.register(0x006b_7f20, xt_water_lookup);
@@ -14756,23 +14749,6 @@ fn xt_stand_ins(e: &mut Engine, map_step: bool) {
     e.register(XT_REALLOCATE_FN, xt_reallocate_fn);
     e.register(XT_HASH_FN, |_, a| ret(a[1] % 4));
     e.register(XT_EQUAL_FN, |_, a| ret(u32::from(a[1] == a[2])));
-}
-
-/// The water zone map's update (`00437850`, `thiscall(extra, zone, flag)`): the map's count
-/// (+0x18) bit 0 of `zone` and `flag` apart; the highest zone (+0x1c) none or, for bit 1 of `zone`,
-/// a block whose count (+0x10) is `zone`.
-fn xt_water_update(e: &mut Engine, a: &[u32]) -> Ret {
-    noted(e, a);
-    e.mem.set_u32(a[0] + 0x18, (a[1] ^ a[2]) & 1);
-    let highest = if a[1] & 2 != 0 {
-        let block = e.mem.alloc(0x20);
-        e.mem.set_u32(block + 0x10, a[1]);
-        block
-    } else {
-        0
-    };
-    e.mem.set_u32(a[0] + 0x1c, highest);
-    Ret::default()
 }
 
 /// The water zone map's lookup (`006b7f20`, `thiscall(map, &key, &out, &other)`): the key's word

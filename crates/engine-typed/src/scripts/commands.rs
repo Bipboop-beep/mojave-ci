@@ -619,10 +619,16 @@ pub fn script_trigger_hit_shader_function(e: &mut Engine, a: ScriptArgs) -> bool
     };
     // By address, as the exe calls it (`005d2845`): JIP LN NVSE replaces the function (G123).
     let modifier = e.call(0x005d_2860, &args![]).u32();
-    e.call(
-        IMAGE_SPACE_MODIFIER_TRIGGER,
-        &args![modifier, f32::from_bits(strength), 0u32],
-    );
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0052_99a0,
+        crate::cell_refs::scene_effects::form_trigger(
+            e,
+            crate::word_as(modifier),
+            crate::word_as(f32::from_bits(strength)),
+            crate::word_as(0u32)
+        )
+    ));
     true
 }
 

@@ -3174,7 +3174,7 @@ pub fn fn_009bc470(e: &mut Engine, this: Ptr<Projectile>) {
                 )
                 .addr();
                 let node = e.vcall(root, 0xC, &args![]).u32();
-                e.call(0x0057_8170, &args![node]);
+                engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_8170, crate::cell_refs::scene_effects::tes_object_refr_remove_master_particle_addon_nodes(e, crate::word_as(node))));
             }
         }
     }
@@ -3670,7 +3670,14 @@ pub fn projectile_init_3d(e: &mut Engine, this: Ptr<Projectile>) {
             crate::cell_refs::methods::tes_object_refr_has_addon_flags(e, crate::word_as(node))
         ) {
             let node = e.vcall(root, 0xC, &args![]).u32();
-            e.call(0x0057_8060, &args![node]);
+            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_8060,
+                crate::cell_refs::scene_effects::tes_object_refr_add_master_particle_addon_nodes(
+                    e,
+                    crate::word_as(node)
+                )
+            ));
         }
     }
     e.call(0x00a6_d2d0, &args![root]);
@@ -5215,7 +5222,16 @@ pub fn fn_009bda10(e: &mut Engine, this: Ptr<Projectile>) {
             0x008d_6f30,
             crate::ai_queries::queries::word_at_40(e, crate::word_as(this))
         );
-        e.call(0x0054_8230, &args![cell, this, 0u32]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_8230,
+            crate::cell_refs::scene_effects::tes_object_cell_add_reference(
+                e,
+                crate::word_as(cell),
+                crate::word_as(this),
+                crate::word_as(0u32)
+            )
+        );
     }
     make_light(e, this);
     if !loaded {

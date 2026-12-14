@@ -3114,9 +3114,15 @@ fn test_visit_cell(e: &mut Engine, this: Ptr<TES>, cell: u32, started: u32) {
         );
         let rotation = e.mem.alloc(12);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, rotation));
-        e.call(
-            CELL_GET_COC_PLACEMENT_INFO,
-            &args![cell, position, rotation],
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_cfd0,
+            crate::cell_refs::scene_effects::tes_object_cell_get_coc_placement_info(
+                e,
+                crate::word_as(cell),
+                crate::word_as(position),
+                crate::word_as(rotation)
+            )
         );
         typed_call!(
             FAMILY,

@@ -1812,7 +1812,14 @@ pub fn flash_update(e: &mut Engine, this: Ptr, elapsed: f32, reference: Ptr) {
     {
         let node = flash_node(e, flash);
         let root = e.vcall(node, 0x0c, &[]).u32();
-        e.call(ADD_ADDON_NODES, &args![root]);
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_8060,
+            crate::cell_refs::scene_effects::tes_object_refr_add_master_particle_addon_nodes(
+                e,
+                crate::word_as(root)
+            )
+        ));
         e.mem.set_u8(flash.wrapping_add(FLASH_MPS_ENABLED), 1);
     }
     if e.mem.u8(flash.wrapping_add(FLASH_ENABLED)) == 0
@@ -1820,7 +1827,14 @@ pub fn flash_update(e: &mut Engine, this: Ptr, elapsed: f32, reference: Ptr) {
     {
         let node = flash_node(e, flash);
         let root = e.vcall(node, 0x0c, &[]).u32();
-        e.call(REMOVE_ADDON_NODES, &args![root]);
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_8170,
+            crate::cell_refs::scene_effects::tes_object_refr_remove_master_particle_addon_nodes(
+                e,
+                crate::word_as(root)
+            )
+        ));
         e.mem.set_u8(flash.wrapping_add(FLASH_MPS_ENABLED), 0);
     }
     if e.mem.u8(flash.wrapping_add(FLASH_UPDATE_LIGHT)) != 0 {

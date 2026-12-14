@@ -245,7 +245,15 @@ pub fn door_teleport_data_get_teleport_cell_map_name(e: &mut Engine, this: Ptr, 
             )
         );
     } else {
-        e.call(0x0057_8870, &args![door, name]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_8870,
+            crate::cell_refs::scene_effects::reference_location_name(
+                e,
+                crate::word_as(door),
+                crate::word_as(name)
+            )
+        );
     }
 }
 
@@ -2032,7 +2040,14 @@ pub fn bipedanim_add_addon_nodes(
             crate::cell_refs::operations::modelloader_test_argument(e, crate::word_as(extra))
         )
     {
-        e.call(0x0057_7e20, &args![node]);
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_7e20,
+            crate::cell_refs::scene_effects::tes_object_refr_add_addon_nodes(
+                e,
+                crate::word_as(node)
+            )
+        ));
     }
 }
 
@@ -3760,7 +3775,15 @@ pub fn tes_world_space_remove_persistent_ref(e: &mut Engine, this: Ptr, referenc
         crate::ai::movement::word_at_34(e, crate::word_as(this))
     );
     if cell != 0 {
-        e.call(0x0054_ca90, &args![cell, reference]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_ca90,
+            crate::cell_refs::scene_effects::tes_object_cell_remove_reference(
+                e,
+                crate::word_as(cell),
+                crate::word_as(reference)
+            )
+        );
     }
 }
 
@@ -3800,7 +3823,7 @@ pub fn tesworldspace_invoke_get_persistent_cell(e: &mut Engine, this: Ptr) {
         crate::ai::movement::word_at_34(e, crate::word_as(this))
     );
     if cell != 0 {
-        e.call(0x0054_c8c0, &args![cell, this]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_c8c0, crate::cell_refs::scene_effects::tes_object_cell_assign_persistent_refs_to_cells_in_world(e, crate::word_as(cell), crate::word_as(this)));
     }
 }
 

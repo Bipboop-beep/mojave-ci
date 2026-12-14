@@ -3952,7 +3952,19 @@ pub fn owner_actor_of(e: &mut Engine, this: Ptr, reference: u32) -> u32 {
         if object != 0 && is_actor(e, object) {
             actor = object;
         }
-        if actor != 0 && e.call(0x0057_85e0, &args![reference, actor, 1u32]).bool() {
+        if actor != 0
+            && engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_85e0,
+                crate::cell_refs::scene_effects::tes_object_refr_is_an_owner(
+                    e,
+                    crate::word_as(reference),
+                    crate::word_as(actor),
+                    crate::word_as(1u32)
+                )
+            ))
+            .bool()
+        {
             let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
             let base = typed_call!(
                 crate::extra_data::FAMILY,
@@ -4998,7 +5010,17 @@ fn furniture_allowed(e: &mut Engine, furniture: u32, actor: u32) -> bool {
         0x0056_7790,
         crate::cell_refs::refr_ownership::owner(e, crate::word_as(furniture))
     ) == 0
-        || e.call(0x0057_85e0, &args![furniture, actor, 1u32]).bool()
+        || engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_85e0,
+            crate::cell_refs::scene_effects::tes_object_refr_is_an_owner(
+                e,
+                crate::word_as(furniture),
+                crate::word_as(actor),
+                crate::word_as(1u32)
+            )
+        ))
+        .bool()
 }
 
 // Typed from 00972d30
@@ -6778,7 +6800,16 @@ pub fn processlists_update_3d_after_resting(e: &mut Engine, this: Ptr) {
                         0x008d_6f30,
                         crate::ai_queries::queries::word_at_40(e, crate::word_as(actor))
                     );
-                    e.call(CELL_ADD_REFERENCE, &args![cell, actor, 0u32]);
+                    engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0054_8230,
+                        crate::cell_refs::scene_effects::tes_object_cell_add_reference(
+                            e,
+                            crate::word_as(cell),
+                            crate::word_as(actor),
+                            crate::word_as(0u32)
+                        )
+                    );
                     index = 0;
                 }
             }
@@ -7534,7 +7565,17 @@ pub fn fn_00977cb0(e: &mut Engine, this: Ptr, kind: u32, owned: u32, force: u8) 
                         if kind == 7 || kind == 5 {
                             let owner_timer = e.mem.f32(this.addr().wrapping_add(0x158));
                             if owned != 0
-                                && e.call(0x0057_85e0, &args![owned, candidate, 1u32]).bool()
+                                && engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                                    crate::cell_refs::FAMILY,
+                                    0x0057_85e0,
+                                    crate::cell_refs::scene_effects::tes_object_refr_is_an_owner(
+                                        e,
+                                        crate::word_as(owned),
+                                        crate::word_as(candidate),
+                                        crate::word_as(1u32)
+                                    )
+                                ))
+                                .bool()
                                 && (owner_timer.is_nan() || owner_timer <= 0.0)
                             {
                                 let address = typed_call!(

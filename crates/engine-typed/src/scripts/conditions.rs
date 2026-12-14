@@ -5064,7 +5064,15 @@ pub fn script_has_flames_condition_function(
             let argument = e
                 .vcall(node.addr(), VSLOT_NODE_FLAMES_ARGUMENT, &args![])
                 .u32();
-            let has = e.call(REF_HAS_ADDON_NODES, &args![argument]).bool();
+            let has = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_8400,
+                crate::cell_refs::scene_effects::tes_object_refr_has_addon_nodes(
+                    e,
+                    crate::word_as(argument)
+                )
+            ))
+            .bool();
             set_result(e, result, if has { 1.0 } else { 0.0 });
         }
     }

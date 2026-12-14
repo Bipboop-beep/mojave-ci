@@ -4835,7 +4835,11 @@ pub fn fn_0086e650(e: &mut Engine, this: Ptr) {
             crate::main_unit::main_p2::main_render_menu_background(e, crate::word_as(this))
         );
     }
-    e.call(0x0057_ab70, &args![]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_ab70,
+        crate::cell_refs::scene_effects::clear_reference_sounds(e)
+    );
     typed_call!(
         crate::lights::FAMILY,
         0x00b6_0040,
@@ -5437,7 +5441,11 @@ pub fn main_update_non_render_safe_ai_tasks(e: &mut Engine, this: Ptr) {
         );
     }
     if processor_count(e) > 1 {
-        e.call(0x0054_ae30, &args![]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_ae30,
+            crate::cell_refs::scene_effects::tes_object_cell_perform_queued_child_attaches(e)
+        );
         tail_mark(TailMark::AiAttaches);
         let object = typed_call!(
             crate::ai::FAMILY,

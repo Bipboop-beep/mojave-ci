@@ -1331,7 +1331,16 @@ pub fn new_marker_reference(e: &mut Engine, this: u32, source: u32) -> u32 {
             super::refr_ownership::set_owner(e, reference, owner)
         );
         typed_call!(FAMILY, 0x0055_12f0, marker_takes_items(e, this, reference));
-        e.call(CELL_ADD_REFERENCE, &args![this, reference, 0u32]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_8230,
+            crate::cell_refs::scene_effects::tes_object_cell_add_reference(
+                e,
+                crate::word_as(this),
+                crate::word_as(reference),
+                crate::word_as(0u32)
+            )
+        );
         reference
     })
 }

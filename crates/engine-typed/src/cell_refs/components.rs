@@ -898,7 +898,15 @@ pub fn tesobjectrefr_invoke_extra_get_persistent_cell(
             0x0041_d390,
             crate::extra_data::packages::set_persistent_cell(e, crate::word_as(this), 0u32)
         );
-        e.call(0x0054_ca90, &args![cell, target]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_ca90,
+            crate::cell_refs::scene_effects::tes_object_cell_remove_reference(
+                e,
+                crate::word_as(cell),
+                crate::word_as(target)
+            )
+        );
     }
 }
 
@@ -1350,7 +1358,11 @@ pub fn extra_say_topic_info_once_a_day_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0043_75c0, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_75c0,
+        crate::cell_refs::scene_effects::destroy_daily_topic(e, crate::word_as(this))
+    );
     component_delete_when_asked(e, this, flags);
     this
 }
@@ -1494,7 +1506,11 @@ pub fn extra_follower_swim_breadcrumbs_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x0043_7d10, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_7d10,
+        crate::cell_refs::scene_effects::destroy_swim_breadcrumbs(e, crate::word_as(this))
+    );
     component_delete_when_asked(e, this, flags);
     this
 }
@@ -3689,7 +3705,15 @@ pub fn tes_object_refr_clear_data(e: &mut Engine, this: Ptr) {
             engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0041_0020, crate::cell_refs::extra_list::remove_extra(e, crate::word_as(list), crate::word_as(extra), false); words list, extra, 0u32);
         }
     }
-    e.call(0x0057_b520, &args![this, 0u32]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_b520,
+        crate::cell_refs::scene_effects::tes_object_refr_remove_from_all_water(
+            e,
+            crate::word_as(this),
+            crate::word_as(0u32)
+        )
+    );
     if loading {
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0040_fcb0, crate::cell_refs::extra_list::remove_all_default(e, crate::word_as(me + EXTRA_OFFSET), true); words me + EXTRA_OFFSET, 1u32);
     } else {

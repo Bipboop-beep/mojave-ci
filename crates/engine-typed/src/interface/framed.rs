@@ -3465,7 +3465,11 @@ pub fn fo_pipboy_manager_on_menu_open(e: &mut Engine, this: Ptr) {
         crate::interface::methods::fo_rendered_menu_on_menu_open(e, crate::word_as(this))
     );
     let modifier = e.call(0x005d_2860, &args![]).u32();
-    e.call(0x0052_9c90, &args![modifier]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0052_9c90,
+        crate::cell_refs::scene_effects::form_stop(e, crate::word_as(modifier))
+    );
     engine_core::typed_call!(
         crate::interface::FAMILY,
         0x007f_8160,

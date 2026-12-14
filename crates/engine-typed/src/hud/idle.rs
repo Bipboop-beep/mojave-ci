@@ -587,10 +587,20 @@ fn target(e: &mut Engine, this: u32) {
     let last = e.mem.u32(this + 0x1b8);
     if last != 0 {
         let previous = e.mem.u8(LAST_OBJECT_STATE);
-        let current = e.call(OBJECT_STATE, &args![last]).u8();
+        let current = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_9690,
+            crate::cell_refs::scene_effects::owned_object_check(e, crate::word_as(last))
+        ))
+        .u8();
         if previous != current {
             let last = e.mem.u32(this + 0x1b8);
-            let current = e.call(OBJECT_STATE, &args![last]).u8();
+            let current = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_9690,
+                crate::cell_refs::scene_effects::owned_object_check(e, crate::word_as(last))
+            ))
+            .u8();
             e.mem.set_u8(LAST_OBJECT_STATE, current);
             let last = e.mem.u32(this + 0x1b8);
             e.call(SET_INFO_FOR_REF, &args![last, 0u32, 1u32]);

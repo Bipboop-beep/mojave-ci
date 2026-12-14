@@ -3322,9 +3322,23 @@ pub fn fn_0045c650(_e: &mut Engine, this: Ptr) -> Ptr {
 // Typed from 0045c680
 pub fn tes_ranged_node_visibility_changed_cb(e: &mut Engine, node: u32, visible: u8) {
     if visible != 0 {
-        e.call(RANGED_NODE_SHOWN, &args![node]);
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_8060,
+            crate::cell_refs::scene_effects::tes_object_refr_add_master_particle_addon_nodes(
+                e,
+                crate::word_as(node)
+            )
+        ));
     } else {
-        e.call(RANGED_NODE_HIDDEN, &args![node]);
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_8170,
+            crate::cell_refs::scene_effects::tes_object_refr_remove_master_particle_addon_nodes(
+                e,
+                crate::word_as(node)
+            )
+        ));
     }
 }
 

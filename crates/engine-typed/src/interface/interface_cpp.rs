@@ -2513,8 +2513,17 @@ pub fn interface_create_container_menu(e: &mut Engine, reference: u32, mode: u32
         ) != 0
     {
         let player = e.global::<u32>(OWNER_GLOBAL);
-        if e.call(REFR_IS_AN_OWNER, &args![reference, player, 1u32])
-            .u8()
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_85e0,
+            crate::cell_refs::scene_effects::tes_object_refr_is_an_owner(
+                e,
+                crate::word_as(reference),
+                crate::word_as(player),
+                crate::word_as(1u32)
+            )
+        ))
+        .u8()
             == 0
         {
             mode = 2;

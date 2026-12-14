@@ -838,7 +838,15 @@ pub fn map_menu_update_menu(e: &mut Engine) {
         let tile = map_tile(e, singleton(e), 1);
         set_text(e, tile, 0xfc4, characters);
         let player = e.mem.u32(PLAYER);
-        e.call(PLAYER_MESSAGE, &args![player, text]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_8870,
+            crate::cell_refs::scene_effects::reference_location_name(
+                e,
+                crate::word_as(player),
+                crate::word_as(text)
+            )
+        );
         let characters = e.mem.u32(text);
         let tile = map_tile(e, singleton(e), 0);
         set_text(e, tile, 0xfc4, characters);

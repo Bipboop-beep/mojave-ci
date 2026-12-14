@@ -717,10 +717,16 @@ fn show_wear_off(e: &mut Engine, target: u32, spell: u32) {
         );
         let modifier = cast(e, form, TYPE_TES_FORM, TYPE_IMAGE_SPACE_MODIFIER);
         if modifier != 0 {
-            e.call(
-                MODIFIER_TRIGGER_IF_NOT_ACTIVE,
-                &args![modifier, 1.0f32, 0u32],
-            );
+            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0052_9ae0,
+                crate::cell_refs::scene_effects::form_trigger_if_not_active(
+                    e,
+                    crate::word_as(modifier),
+                    crate::word_as(1.0f32),
+                    crate::word_as(0u32)
+                )
+            ));
         }
     });
 }
@@ -1165,7 +1171,16 @@ fn addict(e: &mut Engine, this: Ptr<MagicTarget>, item: u32, actor: u32, monitor
         format_message(e, buffer, ADDICTED_MESSAGE, spell);
         show_message(e, buffer, 1, ADDICTED_SOUND);
     });
-    e.call(MODIFIER_TRIGGER, &args![modifier, 1.0f32, 0u32]);
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0052_99a0,
+        crate::cell_refs::scene_effects::form_trigger(
+            e,
+            crate::word_as(modifier),
+            crate::word_as(1.0f32),
+            crate::word_as(0u32)
+        )
+    ));
     true
 }
 

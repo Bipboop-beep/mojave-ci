@@ -1,5 +1,11 @@
 //! Reference updates, extra records, image-space modifiers and primitive geometry.
 use super::cell_file::form_id;
+use super::components::{
+    component_construct_base as construct_base, component_extra_list as extra_list_of,
+    component_parent_cell as parent_cell_of,
+};
+use super::{node_next, node_next as cell_node_next};
+use super::refr_animation::process_of;
 use engine_core::prelude::*;
 use engine_core::types::BSSimpleArray;
 use engine_core::x87::{x87_load32, x87_load64, x87_m32, x87_mul, x87_quiet_bits, x87_store32};
@@ -1160,10 +1166,6 @@ fn cell_node_item(e: &mut Engine, node: u32) -> Ptr {
     Ptr::new(e.mem.u32(address))
 }
 
-fn cell_node_next(e: &mut Engine, node: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node))
-}
-
 fn check_fell_out(
     e: &mut Engine,
     node_owner: u32,
@@ -1251,8 +1253,23 @@ fn check_fell_out(
                 }
             }
         }
-    } else if e.call(0x0054_6fb0, &args![cell]).u32() != 0 {
-        let land = e.call(0x0054_6fb0, &args![cell]).u32();
+    } else if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_6fb0,
+        crate::cell_refs::reference_lifecycle::tes_object_cell_get_land(e, crate::word_as(cell))
+    ))
+    .u32()
+        != 0
+    {
+        let land = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_6fb0,
+            crate::cell_refs::reference_lifecycle::tes_object_cell_get_land(
+                e,
+                crate::word_as(cell)
+            )
+        ))
+        .u32();
         let lowest = e.call(0x0053_f440, &args![land, scratch + 0x20]).u32();
         let limit = (e.mem.f32(lowest) as f64 - e.global::<f64>(GROUND_MARGIN)) as f32;
         let current = engine_core::typed_call!(
@@ -1319,11 +1336,6 @@ fn compare_start(e: &mut Engine, this: Ptr, other: Ptr, target_type: u32) -> Opt
         return None;
     }
     Some(cast)
-}
-
-fn construct_base(e: &mut Engine, this: Ptr, extra_type: u32, vtable: u32) {
-    engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0040_ec80, crate::cell_refs::extra_list::extra_data_new(e, crate::word_as(this), crate::word_as(extra_type)); words this, extra_type);
-    e.mem.set_u32(this.addr(), vtable);
 }
 
 fn construct_scene_object(e: &mut Engine, size: u32, constructor: u32, extra: &[u32]) -> u32 {
@@ -1524,14 +1536,6 @@ fn extra_list(e: &mut Engine, cell: Ptr<TESObjectCELL>) -> Ptr {
         crate::forms::unplaced_members::member_28(e, crate::word_as(cell))
     ))
     .ptr()
-}
-
-fn extra_list_of(e: &mut Engine, refr: u32) -> u32 {
-    engine_core::typed_call!(
-        crate::scripts::FAMILY,
-        0x005d_43c0,
-        crate::scripts::fields::tesscriptfunctions_member_address_at_44(e, crate::word_as(refr))
-    )
 }
 
 fn fade_out_sound_extra(e: &mut Engine, this: u32) {
@@ -1891,7 +1895,12 @@ fn list_and_sound(e: &mut Engine, form: Ptr, instance: Ptr) -> Ptr {
 fn list_contains(e: &mut Engine, list: u32, value: u32) -> bool {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), value);
-        e.call(LIST_CONTAINS, &args![list, slot]).bool()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x005f_65d0,
+            crate::forms::record_values::get_offset(e, crate::word_as(list), crate::word_as(slot))
+        ))
+        .bool()
     })
 }
 
@@ -2018,10 +2027,6 @@ fn new_object(e: &mut Engine, size: u32, constructor: u32) -> u32 {
 fn node_item(e: &mut Engine, node: u32) -> u32 {
     let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
     e.mem.u32(slot)
-}
-
-fn node_next(e: &mut Engine, node: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node))
 }
 
 fn paint_canopy_mask(
@@ -2185,14 +2190,6 @@ fn paint_geometry(e: &mut Engine, this: Ptr, slot: u32) {
     );
 }
 
-fn parent_cell_of(e: &mut Engine, refr: u32) -> u32 {
-    engine_core::typed_call!(
-        crate::ai_queries::FAMILY,
-        0x008d_6f30,
-        crate::ai_queries::queries::word_at_40(e, crate::word_as(refr))
-    )
-}
-
 fn payload<T>(this: Ptr<T>) -> Ptr {
     Ptr::new(this.addr() + 0xc)
 }
@@ -2274,7 +2271,15 @@ fn position_changed(e: &mut Engine, node: Ptr, node_owner: u32, refr: u32, scrat
                         crate::word_as(position)
                     )
                 );
-                e.call(0x0043_fa80, &args![model, 0x011a_9448u32]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_fa80,
+                    crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+                        e,
+                        crate::word_as(model),
+                        crate::word_as(0x011a_9448u32)
+                    )
+                );
             }
             e.call(0x00c6_bd00, &args![model, 1u32]);
             let direction = scratch + 0x60;
@@ -2723,10 +2728,6 @@ fn primitive_vectors(e: &mut Engine, this: u32, choice: &mut SoundChoice) {
     e.mem.free(scratch);
 }
 
-fn process_of(e: &mut Engine, actor: u32) -> u32 {
-    typed_call!(leaf::FAMILY, 0x008d_8520, leaf::word_at_68(e, actor))
-}
-
 fn push_front_value(e: &mut Engine, list: u32, value: u32) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), value);
@@ -3102,7 +3103,16 @@ fn say_play_sound(
             0x0040_37b0,
             crate::magic::lifecycle::calendar_get_date_string(e, crate::word_as(string))
         );
-        e.call(0x0040_37f0, &args![string, buffer, 0x200u32]);
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37f0,
+            crate::magic::effect_processing::bs_string_set(
+                e,
+                crate::word_as(string),
+                crate::word_as(buffer),
+                crate::word_as(0x200u32)
+            )
+        ));
         if e.call(0x004d_5ad0, &args![string]).bool() {
             let lip = engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
@@ -3454,7 +3464,16 @@ fn sound_for_base_form(e: &mut Engine, this: u32, form_type: u32) -> SoundChoice
                 0x004f_d3c0,
                 crate::forms::fields::read_u32_at_84(e, crate::word_as(base))
             ) != 0
-                && e.call(0x0047_b250, &args![this]).i32() == 1
+                && engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x0047_b250,
+                    crate::forms::file_records::bgs_open_close_form_get_open_state(
+                        e,
+                        crate::word_as(this)
+                    )
+                ))
+                .i32()
+                    == 1
             {
                 let loading = e.global::<u32>(GLOBAL_FLAG_OBJECT);
                 if !engine_core::typed_call!(
@@ -4914,7 +4933,15 @@ pub fn bgs_primitive_sphere_build(e: &mut Engine, this: Ptr) {
                 crate::word_as(0x21u32)
             )
         );
-        e.call(ATTACH_PROPERTY, &args![geometry, property]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_9410,
+            crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(
+                e,
+                crate::word_as(geometry),
+                crate::word_as(property)
+            )
+        );
         e.call(PREPARE_OBJECT, &args![geometry, 0u32, 0u32]);
         engine_core::typed_call!(
             crate::scene::FAMILY,
@@ -4956,7 +4983,7 @@ pub fn bgs_primitive_sphere_build(e: &mut Engine, this: Ptr) {
             engine_core::typed_call!(crate::dispatch::FAMILY, 0x0049_ed90, crate::dispatch::forward::bgsautowater_forward(e, crate::word_as(object), 1u8); words object, 1u32);
             let object = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer));
             let geometry = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, t + 0x24));
-            e.call(ATTACH_PROPERTY, &args![geometry, object]);
+            engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_9410, crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(e, crate::word_as(geometry), crate::word_as(object)));
             let geometry = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, t + 0x24));
             let shader = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x00a5_9d30, crate::cell_refs::scenegraph::get_property(e, crate::word_as(geometry), crate::word_as(3u32)));
             e.call(SHADER_PROPERTY_SET_FLAG, &args![shader, 0x20u32, 0u32]);
@@ -5583,11 +5610,36 @@ pub fn paint_canopy_shadow(
             };
         }
         e.with_stack(0x78, |e, coordinates| {
-            e.call(COORDINATE_DATA_CONSTRUCT, &args![coordinates]);
-            if e.call(CELL_GET_LAND, &args![this]).u32() == 0 {
+            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0053_a510,
+                crate::cell_refs::reference_lifecycle::coord_data_construct(
+                    e,
+                    crate::word_as(coordinates)
+                )
+            ));
+            if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_6fb0,
+                crate::cell_refs::reference_lifecycle::tes_object_cell_get_land(
+                    e,
+                    crate::word_as(this)
+                )
+            ))
+            .u32()
+                == 0
+            {
                 return;
             }
-            let land = e.call(CELL_GET_LAND, &args![this]).u32();
+            let land = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0054_6fb0,
+                crate::cell_refs::reference_lifecycle::tes_object_cell_get_land(
+                    e,
+                    crate::word_as(this)
+                )
+            ))
+            .u32();
             let covered = e.with_stack(12, |e, position| {
                 e.mem.set_f32(position.addr(), x);
                 e.mem.set_f32(position.addr() + 4, y);
@@ -6593,7 +6645,16 @@ pub fn pick_cell_reference(e: &mut Engine, a: Ptr, b: Ptr, c: Ptr) -> Ptr {
                         0x0051_94d0,
                         crate::forms::methods::address_of_offset(e, crate::word_as(cast))
                     )
-                    && e.call(FILTER_OBJECT_ACCEPTS, &args![cast, b]).bool()
+                    && engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0051_9500,
+                        crate::forms::file_records::test_member(
+                            e,
+                            crate::word_as(cast),
+                            crate::word_as(b)
+                        )
+                    ))
+                    .bool()
                     && e.call(GET_TELEPORT_DATA, &args![current]).u32() == 0
                 {
                     push_front_value(e, list.addr(), current.addr());
@@ -7698,7 +7759,16 @@ pub fn reference_location_name(e: &mut Engine, this: Ptr, result: Ptr) {
             0x0040_8da0,
             crate::cell_refs::methods::mapmarkerdata_get_offset(e, crate::word_as(cell + 0x18))
         );
-        e.call(0x0040_37f0, &args![result, name, 0u32]);
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37f0,
+            crate::magic::effect_processing::bs_string_set(
+                e,
+                crate::word_as(result),
+                crate::word_as(name),
+                crate::word_as(0u32)
+            )
+        ));
         return;
     }
     let place = e.call(0x0057_5d70, &args![this]).u32();
@@ -7713,7 +7783,16 @@ pub fn reference_location_name(e: &mut Engine, this: Ptr, result: Ptr) {
         };
         e.vcall(place, 0x138, &args![result, x, y, z]);
     } else {
-        e.call(0x0040_37f0, &args![result, EMPTY_STRING, 0u32]);
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::magic::FAMILY,
+            0x0040_37f0,
+            crate::magic::effect_processing::bs_string_set(
+                e,
+                crate::word_as(result),
+                crate::word_as(EMPTY_STRING),
+                crate::word_as(0u32)
+            )
+        ));
     }
 }
 

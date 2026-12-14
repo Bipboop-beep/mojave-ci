@@ -3220,7 +3220,15 @@ fn check_initial_data_body(
                     0x008d_6f30,
                     crate::ai_queries::queries::word_at_40(e, crate::word_as(owner))
                 );
-                e.call(CELL_REMOVE_REFERENCE, &args![parent, owner]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0054_ca90,
+                    crate::cell_refs::scene_effects::tes_object_cell_remove_reference(
+                        e,
+                        crate::word_as(parent),
+                        crate::word_as(owner)
+                    )
+                );
             }
             engine_core::typed_call!(
                 crate::save::FAMILY,

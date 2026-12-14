@@ -1859,7 +1859,17 @@ fn talk_to(
             } else {
                 companion
             };
-            e.call(REFERENCE_SAY_TOPIC, &args![target, topic, 0u32, 0u32]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_b7c0,
+                crate::cell_refs::scene_effects::actor_process_check(
+                    e,
+                    crate::word_as(target),
+                    crate::word_as(topic),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32)
+                )
+            );
             return TalkTo::DeleteItem(item);
         }
     }

@@ -653,7 +653,16 @@ fn copy_by_arm(e: &mut Engine, list: u32, extra: u32, kind: u8) {
                 // The entry is a word and a signed byte.
                 let word = e.mem.u32(entry);
                 let small = i32::from(e.mem.u8(entry.wrapping_add(4)) as i8);
-                e.call(0x0043_6f80, &args![target, word, small]);
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0043_6f80,
+                    crate::cell_refs::scene_effects::set_or_add_faction_rank(
+                        e,
+                        crate::word_as(target),
+                        crate::word_as(word),
+                        crate::word_as(small)
+                    )
+                );
             });
         }
         0x62 => {

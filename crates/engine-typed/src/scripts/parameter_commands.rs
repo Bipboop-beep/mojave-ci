@@ -32,7 +32,16 @@ pub fn script_apply_image_space_modifier(e: &mut Engine, a: ScriptArgs) -> bool 
     let Some([form, strength]) = a.parse_into(e, [0, 1.0f32.to_bits()]) else {
         return false;
     };
-    e.call(0x0052_99a0, &args![form, x87_quiet_bits(strength), 0u32]);
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0052_99a0,
+        crate::cell_refs::scene_effects::form_trigger(
+            e,
+            crate::word_as(form),
+            crate::word_as(x87_quiet_bits(strength)),
+            crate::word_as(0u32)
+        )
+    ));
     true
 }
 
@@ -41,7 +50,11 @@ pub fn script_remove_image_space_modifier(e: &mut Engine, a: ScriptArgs) -> bool
     let Some([form, _strength]) = a.parse_into(e, [0, 1.0f32.to_bits()]) else {
         return false;
     };
-    e.call(0x0052_9c90, &args![form]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0052_9c90,
+        crate::cell_refs::scene_effects::form_stop(e, crate::word_as(form))
+    );
     true
 }
 

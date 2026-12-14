@@ -439,7 +439,14 @@ fn save_payload(e: &mut Engine, buffer: u32, extra: u32, kind: u8, flag: u32) {
         0x24 => buffer_save(e, buffer, at(0x0c), 2),
         // The friend hits: the old hits go first, then the counted time stamps.
         0x45 => {
-            e.call(REMOVE_OLD_HITS, &args![extra]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_5e40,
+                crate::cell_refs::scene_effects::extra_friend_hits_remove_old_hits(
+                    e,
+                    crate::word_as(extra)
+                )
+            );
             let array = at(0x0c);
             let n = array_count(e, array);
             typed_call!(

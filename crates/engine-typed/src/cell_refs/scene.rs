@@ -329,7 +329,14 @@ fn into_scene(e: &mut Engine, reference: u32, cell: u32, node: u32, kind: u8) {
         0x0057_b200,
         loaded_reference_underwater(e, Ptr::new(reference))
     ) {
-        e.call(REMOVE_PARTICLE_ADDON_NODES, &args![node]);
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_8170,
+            crate::cell_refs::scene_effects::tes_object_refr_remove_master_particle_addon_nodes(
+                e,
+                crate::word_as(node)
+            )
+        ));
     } else if typed_call!(
         game_update::FAMILY,
         0x0045_23e0,
@@ -343,7 +350,14 @@ fn into_scene(e: &mut Engine, reference: u32, cell: u32, node: u32, kind: u8) {
         0x0045_23c0,
         crate::cell_refs::methods::tes_test_limit_2(e, crate::word_as(cell))
     )) {
-        e.call(ADD_PARTICLE_ADDON_NODES, &args![node]);
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_8060,
+            crate::cell_refs::scene_effects::tes_object_refr_add_master_particle_addon_nodes(
+                e,
+                crate::word_as(node)
+            )
+        ));
     }
     // The exe asks the slot 0x100 here for an actor's step, the empty body `00483710`: the question
     // stays (a class's slot is called as the exe calls it), the step goes.
@@ -394,5 +408,17 @@ fn large_cell_step(e: &mut Engine, reference: u32, cell: u32) {
     let x = e.mem.u32(position);
     let y = e.mem.u32(position.wrapping_add(4));
     let z = e.mem.u32(position.wrapping_add(8));
-    e.call(CELL_LARGE_STEP, &args![cell, x, y, z, count, 1.0f32]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0054_7ad0,
+        crate::cell_refs::scene_effects::paint_canopy_shadow(
+            e,
+            crate::word_as(cell),
+            crate::word_as(x),
+            crate::word_as(y),
+            crate::word_as(z),
+            crate::word_as(count),
+            crate::word_as(1.0f32)
+        )
+    );
 }
