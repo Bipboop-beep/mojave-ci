@@ -216,7 +216,7 @@ const GIFT_ICON: u32 = 0x0101_c140;
 const HALF: u32 = 0x0101_6248;
 const ICON_SAD: u32 = 0x0102_08a0;
 const ICON_SURPRISED: u32 = 0x0104_a958;
-const INVENTORY_FN_004D1960: u32 = 0x004d_1960;
+const ENSURE_ITEM_SCRIPTS: u32 = 0x004d_1960;
 const KARMA_REWARD_OWNER: u32 = 0x011c_de20;
 const LAST_MERGED_EXTRA_LIST: u32 = 0x011c_6448;
 const LIST_ADD: u32 = 0x005a_e3d0;
@@ -259,15 +259,15 @@ const SETTING_PLURAL: u32 = 0x011d_3114;
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
 const SHADER_PROPERTY_TYPE: u32 = 0x011f_4a5c;
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
-const SINGLETON_011DDF38: u32 = 0x011d_df38;
-const SINGLETON_011DEA0C: u32 = 0x011d_ea0c;
+const SAVE_LOAD_STATE: u32 = 0x011d_df38;
+const MAIN_OBJECT: u32 = 0x011d_ea0c;
 const SKIN_PARENT_NODE_NAME: u32 = 0x0101_f5f8;
 const SKIN_PROPERTY_PREFIX: u32 = 0x0104_a7bc;
 const SOURCE_FILE_NAME: u32 = 0x0102_0778;
 const SPRINTF: u32 = 0x00ec_623a;
 const TESNPC_DESTRUCT: u32 = 0x0060_13c0;
 const TES_SINGLETON: u32 = 0x011d_ea10;
-const THREAD_VALUE_0047B200: u32 = 0x0047_b200;
+const THREAD_REFERENCE: u32 = 0x0047_b200;
 const TYPE_ACTOR: u32 = 0x0118_46d4;
 const TYPE_BGS_HEAD_PART: u32 = 0x0118_63b8;
 const TYPE_DIALOGUE_PACKAGE: u32 = 0x0119_9c3c;
@@ -521,7 +521,7 @@ fn announce_equip(e: &mut Engine, form: u32, count: i32, actor: u32, worn_list: 
                     crate::ai::FAMILY,
                     0x008c_7aa0,
                     crate::ai::actor_update::thread_is_special(e)
-                ) && e.call(THREAD_VALUE_0047B200, &args![]).u32() != actor
+                ) && e.call(THREAD_REFERENCE, &args![]).u32() != actor
                 {
                     let queue = engine_core::typed_call!(
                         crate::ai::FAMILY,
@@ -2349,7 +2349,7 @@ fn rate_armor(e: &mut Engine, armor: u32, health: f32) -> f32 {
         .f32();
     let whole = crate::word_as::<u16>(truncate_to_i32(rating as f64));
     let calculated = e
-        .call(CALC_ARMOR_RATING, &args![whole as u32, health])
+        .call(CALC_ARMOR_RATING, &args![u32::from(whole), health])
         .f32();
     let threshold = e
         .call(0x004b_e180, &engine_core::args![Ptr::<()>::new(armor)])
@@ -2584,7 +2584,7 @@ fn run_form_scripts(
 ) {
     let head = e.mem.u32(entry);
     if head == 0 || typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, head)) {
-        e.call(INVENTORY_FN_004D1960, &args![this]);
+        e.call(ENSURE_ITEM_SCRIPTS, &args![this]);
         return;
     }
     let listed = e.call(LIST_COUNT_NONNULL, &args![head]).u32() as i32;
@@ -2806,9 +2806,9 @@ fn trim_extra_lists(e: &mut Engine, entry: u32, total: u32) {
     }
 }
 
-#[allow(clippy::cast_possible_truncation)]
 fn truncate_to_low_word(value: f64) -> u32 {
-    engine_core::x87::fistp_chop64(value) as u32
+    let bytes = engine_core::x87::fistp_chop64(value).to_le_bytes();
+    u32::from_le_bytes([bytes[0], bytes[1], bytes[2], bytes[3]])
 }
 
 fn unequip_refreshes_worn(e: &mut Engine, biped: u32) -> bool {
@@ -3218,7 +3218,7 @@ pub fn add_to_changes(e: &mut Engine, this: Ptr<TESContainer>, source: u32, chan
     if !added || typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, changes)) == 0 {
         return;
     }
-    let first = e.global::<u32>(SINGLETON_011DEA0C);
+    let first = e.global::<u32>(MAIN_OBJECT);
     if !(engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x004f_1540,
@@ -3227,13 +3227,13 @@ pub fn add_to_changes(e: &mut Engine, this: Ptr<TESContainer>, source: u32, chan
     {
         return;
     }
-    let second = e.global::<u32>(SINGLETON_011DDF38);
+    let second = e.global::<u32>(SAVE_LOAD_STATE);
     if engine_core::typed_call!(
         crate::extra_data::FAMILY,
         0x0042_ce10,
         crate::extra_data::classes::flag_2_of_244(e, crate::word_as(second))
     ) {
-        let second = e.global::<u32>(SINGLETON_011DDF38);
+        let second = e.global::<u32>(SAVE_LOAD_STATE);
         if !engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x0045_2e90,
@@ -8142,7 +8142,7 @@ pub fn trim_loaded_stacks(e: &mut Engine, this: Ptr<InventoryChanges>) {
                 crate::cell_refs::script::form_script(e, crate::word_as(form))
             );
             if entry == 0 && form_script != 0 {
-                e.call(INVENTORY_FN_004D1960, &args![this]);
+                e.call(ENSURE_ITEM_SCRIPTS, &args![this]);
             } else if entry != 0 && entry_number(e, entry) >= 0 && form_script != 0 {
                 run_form_scripts(e, this, entry, form_script, true);
             }
@@ -11637,7 +11637,7 @@ impl Activation {
     }
 
     fn queue_menu(&self, e: &mut Engine, menu: u32, reference: u32, a: u32, b: u32, c: u32) {
-        engine_core::typed_call!(crate::interface::FAMILY, 0x0070_9470, crate::interface::interface_cpp_p2::interface_queue_menu_create(e, crate::word_as(menu), crate::word_as(reference), crate::word_as(a), crate::word_as(b), crate::word_as(c)); words menu, reference, a, b, c, 0u32);
+        engine_core::typed_call!(crate::interface::FAMILY, 0x0070_9470, crate::interface::interface_cpp_p2::interface_queue_menu_create(e, crate::word_as(menu), crate::word_as(reference), crate::word_as(a), crate::word_as(b), crate::word_as(c)); words menu, reference, a, b, c; unused 0u32);
     }
 
     fn start(&self, e: &mut Engine) -> bool {
