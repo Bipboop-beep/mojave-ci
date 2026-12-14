@@ -6,9 +6,14 @@ use super::components::{
 };
 use super::refr_animation::process_of;
 use super::{node_next, node_next as cell_node_next};
+use crate::anim_keys::narrow;
+use crate::geometry::low_half;
+use crate::shader::lighting::idx;
 use engine_core::prelude::*;
 use engine_core::types::BSSimpleArray;
-use engine_core::x87::{x87_load32, x87_load64, x87_m32, x87_mul, x87_quiet_bits, x87_store32};
+use engine_core::x87::{
+    fistp_chop, x87_load32, x87_load64, x87_m32, x87_mul, x87_quiet_bits, x87_store32,
+};
 layout! {
 pub struct ObjectReference: 0x1c {
 
@@ -1266,7 +1271,7 @@ fn check_fell_out(
         ))
         .u32();
         let lowest = e.call(0x0053_f440, &args![land, scratch + 0x20]).u32();
-        let limit = (e.mem.f32(lowest) as f64 - e.global::<f64>(GROUND_MARGIN)) as f32;
+        let limit = narrow(e.mem.f32(lowest) as f64 - e.global::<f64>(GROUND_MARGIN));
         let current = engine_core::typed_call!(
             crate::draw::FAMILY,
             0x0045_bb80,
@@ -1421,7 +1426,8 @@ fn copy_to_destination(e: &mut Engine, reference: Ptr, base: Ptr, destination: P
     let change_list = e.mem.u32(change);
     push_front_value(e, change_list, extras);
     let source = reference_extra_list(e, reference);
-    let count = engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_8770, crate::extra_data::access::count(e, crate::word_as(source)); registers source).u32() as u16 as i16 as i32;
+    let count = engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_8770, crate::extra_data::access::count(e, crate::word_as(source)); registers source).u32();
+    let count = low_half(count) as i16 as i32;
     engine_core::typed_call!(
         crate::ai::FAMILY,
         0x006e_cd40,
@@ -2071,7 +2077,7 @@ fn paint_canopy_mask(
         while below(column, cell_x.wrapping_add(radius)) {
             let dx = center_x as f64 - column as i32 as f64;
             let dy = center_y as f64 - row as i32 as f64;
-            let squared = (dx * dx + dy * dy) as f32;
+            let squared = narrow(dx * dx + dy * dy);
             let distance = engine_core::typed_call!(
                 crate::pathing::FAMILY,
                 0x0040_19b0,
@@ -2094,8 +2100,9 @@ fn paint_canopy_mask(
                 );
                 let base = e.global::<f64>(SHADE_BASE);
                 let falloff = e.global::<f64>(SHADE_FALLOFF);
-                let shade = ((base - random as f64) - (distance as f64 / radius_float) * falloff)
-                    as i32 as u8;
+                let shade =
+                    fistp_chop((base - random as f64) - (distance as f64 / radius_float) * falloff)
+                        .to_le_bytes()[0];
                 if (0..0x40).contains(&r) && (0..0x40).contains(&c) {
                     let at = bits.wrapping_add(index as u32);
                     if e.mem.u8(at) != 0 {
@@ -2294,7 +2301,7 @@ fn position_changed(e: &mut Engine, node: Ptr, node_owner: u32, refr: u32, scrat
                     let parameters = args![Ptr::<()>::new(body)];
                     e.inline_helper().call(0x0057_7b50, &parameters).f32()
                 };
-                let scaled = (velocity as f64 * e.global::<f64>(VELOCITY_SCALE)) as f32;
+                let scaled = narrow(velocity as f64 * e.global::<f64>(VELOCITY_SCALE));
                 if scaled as f64 > e.global::<f64>(VELOCITY_LIMIT) {
                     engine_core::typed_call!(
                         crate::cell_refs::FAMILY,
@@ -2755,13 +2762,13 @@ fn pushed(bits: u32, negate: bool) -> u32 {
 fn put_vertex(e: &mut Engine, vertices: u32, index: u32, point: [u32; 3]) {
     for (word, value) in point.iter().enumerate() {
         e.mem
-            .set_u32(vertices + 0xc * index + 4 * word as u32, *value);
+            .set_u32(vertices + 0xc * index + 4 * idx(word), *value);
     }
 }
 
 fn put_words(e: &mut Engine, at: u32, words: [u32; 3]) {
     for (i, word) in words.iter().enumerate() {
-        e.mem.set_u32(at + 4 * i as u32, *word);
+        e.mem.set_u32(at + 4 * idx(i), *word);
     }
 }
 
@@ -2846,13 +2853,13 @@ fn rebuild_bound(e: &mut Engine, node: u32) {
     if rotated {
         let mut angle = angle;
         if angle < 0.0 {
-            angle = (f64::from(angle) + e.global::<f64>(TWO_PI)) as f32;
+            angle = narrow(f64::from(angle) + e.global::<f64>(TWO_PI));
             e.mem.set_f32(angle_at, angle);
         }
-        let to_half = (f64::from(angle) - e.global::<f64>(HALF_PI)) as f32;
+        let to_half = narrow(f64::from(angle) - e.global::<f64>(HALF_PI));
         let mut swap = float_abs(e, to_half) < e.global::<f64>(ROTATION_THRESHOLD);
         if !swap {
-            let to_three_half = (f64::from(angle) - e.global::<f64>(THREE_HALF_PI)) as f32;
+            let to_three_half = narrow(f64::from(angle) - e.global::<f64>(THREE_HALF_PI));
             swap = float_abs(e, to_three_half) < e.global::<f64>(QUARTER_TURN_THRESHOLD);
         }
         if swap {
@@ -2861,7 +2868,7 @@ fn rebuild_bound(e: &mut Engine, node: u32) {
             e.mem.set_u32(extent_at + 4, a);
             rotated = false;
         }
-        let to_full = (f64::from(angle) - e.global::<f64>(TWO_PI)) as f32;
+        let to_full = narrow(f64::from(angle) - e.global::<f64>(TWO_PI));
         if float_abs(e, to_full) < e.global::<f64>(FULL_TURN_THRESHOLD) {
             rotated = false;
         }
@@ -3118,7 +3125,7 @@ fn say_play_sound(
                 let frames = first_dword(e, lip);
                 let divisor: f64 = e.global(FRAMES_PER_SECOND);
 
-                let _length_seconds = (f64::from(frames) / divisor) as f32;
+                let _length_seconds = narrow(f64::from(frames) / divisor);
                 engine_core::typed_call!(
                     crate::cell_refs::FAMILY,
                     0x004d_5850,
@@ -4430,7 +4437,7 @@ pub fn bgs_primitive_plane_set_radii(e: &mut Engine, this: Ptr, size: Ptr) {
         let vertices = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, data));
         for (index, signs) in CORNERS.iter().enumerate() {
             let point = corner(e, kept, *signs);
-            put_vertex(e, vertices, index as u32, point);
+            put_vertex(e, vertices, idx(index), point);
         }
         engine_core::typed_call!(
             crate::particles::FAMILY,
@@ -4624,7 +4631,7 @@ pub fn build_box_geometry(e: &mut Engine, this: Ptr, size: Ptr) {
                 );
                 for word in 0..3u32 {
                     let v = e.mem.u32(made + 4 * word);
-                    e.mem.set_u32(vertices + 0xc * corner as u32 + 4 * word, v);
+                    e.mem.set_u32(vertices + 0xc * idx(corner) + 4 * word, v);
                 }
             });
         }
@@ -4648,7 +4655,7 @@ pub fn build_box_geometry(e: &mut Engine, this: Ptr, size: Ptr) {
         let vertices = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, data));
         let mut scale = [0u32; 3];
         for (i, word) in scale.iter_mut().enumerate() {
-            *word = e.mem.u32(s + 4 * i as u32);
+            *word = e.mem.u32(s + 4 * idx(i));
         }
         let small = x87_load64(e.mem.u64(DOUBLE_SMALL));
         for word in scale.iter_mut() {
@@ -4677,7 +4684,7 @@ pub fn build_box_geometry(e: &mut Engine, this: Ptr, size: Ptr) {
                 e.mem.set_u32(vertex + 4 * c, x87_quiet_bits(sign));
             }
             for (c, factor) in scale.iter().enumerate() {
-                let at = vertex + 4 * c as u32;
+                let at = vertex + 4 * idx(c);
                 let v = x87_store32(x87_mul(x87_load32(e.mem.u32(at)), x87_m32(*factor)));
                 e.mem.set_u32(at, v);
             }
@@ -4872,7 +4879,8 @@ pub fn bgs_primitive_sphere_build(e: &mut Engine, this: Ptr) {
                     .set_u32(points.wrapping_add(index * 0xc + 4 * c), value);
             }
             crate::dispatch::copy_words(e, t + 8, colors.wrapping_add(index << 4), 4);
-            e.mem.set_u16(indices.wrapping_add(index * 2), index as u16);
+            e.mem
+                .set_u16(indices.wrapping_add(index * 2), low_half(index));
         }
         let lengths = engine_core::typed_call!(
             crate::crt::FAMILY,
@@ -4880,7 +4888,7 @@ pub fn bgs_primitive_sphere_build(e: &mut Engine, this: Ptr) {
             crate::crt::crt_a::operator_new(e, 2u32)
         )
         .addr();
-        e.mem.set_u16(lengths, SPHERE_VERTICES as u16);
+        e.mem.set_u16(lengths, low_half(SPHERE_VERTICES));
         let strips_block = engine_core::typed_call!(
             crate::crt::FAMILY,
             0x00aa_13e0,
@@ -5348,6 +5356,7 @@ pub fn form_print_info(e: &mut Engine, this: Ptr<Form>, buffer: Ptr) {
 }
 
 // Typed from 00529fb0
+#[allow(clippy::too_many_arguments)]
 pub fn construct_depth_of_field(
     e: &mut Engine,
     this: Ptr<Dof>,
@@ -5386,6 +5395,7 @@ pub fn dof_print_info(e: &mut Engine, this: Ptr<Dof>, buffer: Ptr) {
 }
 
 // Typed from 0052a290
+#[allow(clippy::too_many_arguments)]
 pub fn construct_radial_blur(
     e: &mut Engine,
     this: Ptr<RadialBlur>,
@@ -5431,6 +5441,7 @@ pub fn rb_print_info(e: &mut Engine, this: Ptr<RadialBlur>, buffer: Ptr) {
 }
 
 // Typed from 0052a590
+#[allow(clippy::too_many_arguments)]
 pub fn construct_depth_radial_blur(
     e: &mut Engine,
     this: Ptr<DepthRadialBlur>,
@@ -5650,8 +5661,8 @@ pub fn paint_canopy_shadow(
             }
 
             let divisor = e.global::<f64>(MASK_PIXEL_DIVISOR);
-            let center_x_f = (e.mem.f32(coordinates.addr()) as f64 / divisor) as f32;
-            let center_y_f = (e.mem.f32(coordinates.addr() + 4) as f64 / divisor) as f32;
+            let center_x_f = narrow(e.mem.f32(coordinates.addr()) as f64 / divisor);
+            let center_y_f = narrow(e.mem.f32(coordinates.addr() + 4) as f64 / divisor);
             let radius = radius >> 6;
             if e.mem.u32(texture_slot.addr()) == 0 {
                 return;
@@ -7363,7 +7374,7 @@ pub fn tes_object_refr_add_addon_nodes(e: &mut Engine, node: u32) -> bool {
                     0x0048_7f50,
                     crate::forms::leveled_list::random_number(e)
                 );
-                let seed = ((tick % 1000) as f64 / e.global::<f64>(RANDOM_DIVISOR)) as f32;
+                let seed = narrow((tick % 1000) as f64 / e.global::<f64>(RANDOM_DIVISOR));
                 typed_call!(crate::cell_refs::FAMILY, 0x0057_84f0, crate::cell_refs::scene_effects::randomize_addons(e, created, seed); inline);
                 e.vcall(node, 0xdc, &args![created, 1u32]);
                 added = true;
@@ -7792,6 +7803,7 @@ pub fn reference_location_name(e: &mut Engine, this: Ptr, result: Ptr) {
 }
 
 // Typed from 00578a80
+#[allow(clippy::too_many_arguments)]
 pub fn play_dialogue_line(
     e: &mut Engine,
     this: Ptr,
