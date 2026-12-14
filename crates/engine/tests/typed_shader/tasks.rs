@@ -428,6 +428,7 @@ fn tasks_accumulator_lists() {
             set(e, w.acc + 0x18c, case.word(0));
             vec![w.acc]
         })
+        .goes_by_address(&[0x00b6_01a0])
         .run()
         .assert_same();
     // The renderers' group counts summed: counts 0, 1, 2, 3, 5 and one negative as a signed word.
@@ -450,6 +451,7 @@ fn tasks_accumulator_lists() {
         set(e, a + 0x18c, case.word(0));
         vec![a]
     })
+    .goes_by_address(&[0x00b6_01a0])
     .run()
     .assert_same();
     Diff::new(entry!(0x00b6_3b60, shader::tasks::clear_rooms(Ptr<_>)))
@@ -459,6 +461,7 @@ fn tasks_accumulator_lists() {
             task_stand_ins(e);
             vec![e.mem.alloc(0x220)]
         })
+        .goes_by_address(&[0x00b6_01a0])
         .run()
         .assert_same();
 }

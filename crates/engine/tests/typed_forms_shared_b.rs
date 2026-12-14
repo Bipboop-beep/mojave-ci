@@ -14,6 +14,9 @@ use engine_core::typed::leaf;
 use engine_typed::dispatch::DISPATCH;
 use engine_typed::forms::{actor_data_factions, component_collection, component_members, FORMS};
 
+#[path = "typed_dispatch/ni_allocator.rs"]
+mod ni_allocator;
+
 /// The doubles' answers: one word per callee, at `ANSWERS + 4 * index`.
 const ANSWERS: u32 = 0x0400_0000;
 /// The stand-ins of the vtable slots.
@@ -791,7 +794,8 @@ fn members_destruct_map_base() {
             e.mem.set_u32(a[0] + 8, 0x0777_0000);
             ret(0)
         });
-        answered(e, 0x00aa_10f0, 10);
+        ni_allocator::install(e);
+        answered(e, ni_allocator::FREE, 10);
         vec![component(e, 0x10)]
     })
     .run()

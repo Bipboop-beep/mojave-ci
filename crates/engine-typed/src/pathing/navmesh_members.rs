@@ -35,7 +35,6 @@ const POINTER_ASSIGN: u32 = 0x006e_5cc0;
 const POINTER_RELEASE: u32 = 0x0045_cec0;
 /// `00438af0` (thiscall, map): removes every item; `00aa10f0` (cdecl): frees the bucket table.
 const REMOVE_ALL: u32 = 0x0043_8af0;
-const FREE_TABLE: u32 = 0x00aa_10f0;
 /// `0065de30` (one word, 0) and `006b8310`: the POV item's value reset and free.
 const POV_RESET_VALUE: u32 = 0x0065_de30;
 const POV_FREE_ITEM: u32 = 0x006b_8310;
@@ -136,7 +135,11 @@ pub fn pov_map_base_drop(e: &mut Engine, this: Ptr<Counter>) {
     e.set(this, Counter::vtable, MAP_ITEM_BASE_VTABLE);
     e.call(REMOVE_ALL, &args![this]);
     let table = e.get(this, Counter::bucket_array);
-    e.call(FREE_TABLE, &args![table]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(table))
+    );
 }
 
 // Typed from 00691f30

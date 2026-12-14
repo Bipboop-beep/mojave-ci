@@ -372,12 +372,13 @@ pub fn bhk_character_proxy_integrate(e: &mut Engine, this: Ptr, step_info: u32) 
     );
 }
 
-/// `bhkCharacterProxy` destructor body (`00cabf50`).
-const CHARACTER_PROXY_DESTRUCT: u32 = 0x00ca_bf50;
-
 // Typed from 00c6d010
 pub fn bhk_character_proxy_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u8) -> Ptr {
-    e.call(CHARACTER_PROXY_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ca_bf50,
+        crate::dispatch::object_callbacks::bhk_character_proxy_destroy(e, crate::word_as(this))
+    );
     if flags & 1 != 0 {
         typed_call!(
             crate::crt::FAMILY,
@@ -2027,7 +2028,11 @@ pub fn fn_00c705c0(e: &mut Engine, this: Ptr<Ctl>) {
         0x00ca_95e0,
         crate::dispatch::lifecycle::hk_base_object_destruct(e, crate::word_as(me + 0x3e0))
     );
-    e.call(CHARACTER_PROXY_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ca_bf50,
+        crate::dispatch::object_callbacks::bhk_character_proxy_destroy(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00c70c60

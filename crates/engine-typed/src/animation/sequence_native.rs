@@ -84,7 +84,6 @@ const ATEXIT: u32 = 0x00ec_658f;
 /// `InterlockedIncrement` and `InterlockedDecrement` (import slots).
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
-const CHAR_FREE: u32 = 0x00aa_10f0;
 const STRCPY_S: u32 = 0x00ec_65a6;
 /// The sized delete (`00aa1460`, `cdecl`, (block, size)).
 const MEMORY_MANAGER: u32 = 0x011f_6238;
@@ -291,7 +290,11 @@ pub fn fn_00a478f0(e: &mut Engine, this: Ptr<NiSequence>) -> u32 {
     let t = this.addr();
     let name = e.get(this, NiSequence::m_pcName);
     e.mem.set_u32(t, NI_SEQUENCE_VTABLE);
-    e.call(CHAR_FREE, &args![name]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(name))
+    );
     e.with_stack(4, |e, local| {
         let local = local.addr();
         e.mem.set_u32(local, t);
@@ -333,7 +336,11 @@ pub fn fn_00a478f0(e: &mut Engine, this: Ptr<NiSequence>) -> u32 {
             } else {
                 0
             };
-            e.call(CHAR_FREE, &args![name]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00aa_10f0,
+                crate::dispatch::object_callbacks::release(e, crate::word_as(name))
+            );
             index = index.wrapping_add(1);
         }
     });
@@ -347,7 +354,11 @@ pub fn fn_00a478f0(e: &mut Engine, this: Ptr<NiSequence>) -> u32 {
     e.call(CONTROLLERS_DELETE, &args![controllers]);
     let names = e.mem.u32(t.wrapping_add(NAMES + ARRAY_BASE));
     e.mem.set_u32(t.wrapping_add(NAMES), NAMES_BASE_VTABLE);
-    e.call(CHAR_FREE, &args![names]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(names))
+    );
     e.call(OBJECT_DESTRUCT, &args![this]).u32()
 }
 

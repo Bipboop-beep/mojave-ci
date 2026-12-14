@@ -69,8 +69,6 @@ const FILE_READ: u32 = 0x00aa_8610;
 const FILE_WRITE: u32 = 0x00aa_8660;
 /// `fclose` (`00ec9907`) and `memcpy` (`00ec44d0`: destination, source, size), cdecl.
 const FCLOSE: u32 = 0x00ec_9907;
-/// `00aa10f0` (cdecl, one word): frees a buffer.
-const FREE_BUFFER: u32 = 0x00aa_10f0;
 /// The cells `NiFile::GetFile` (`011ac224`) and `NiFile::Access` (`011ac228`) jump through.
 const GET_FILE_CELL: u32 = 0x011a_c224;
 const ACCESS_CELL: u32 = 0x011a_c228;
@@ -290,7 +288,11 @@ fn destroy(e: &mut Engine, this: u32) {
         e.call(FCLOSE, &args![file]);
     }
     let buffer = e.mem.u32(this + BUFFER);
-    e.call(FREE_BUFFER, &args![buffer]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(buffer))
+    );
     typed_call!(
         crate::dispatch::FAMILY,
         0x00aa_1d30,

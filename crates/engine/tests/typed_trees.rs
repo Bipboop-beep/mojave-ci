@@ -119,9 +119,10 @@ fn world(e: &mut Engine) {
         });
     }
     // `MemoryManager::Allocate` and `Deallocate` (`operator new` and `delete` are native), and the
-    // Gamebryo allocator behind `00aa13e0` and `00aa1460` (native in the CRT family): the reference
-    // at `011f6080`, through a word to an allocator whose vtable's +4 allocates (thiscall: after the
-    // allocator, the first word points at the size) and +8 frees (block, 3, size).
+    // Gamebryo allocator behind `00aa13e0`, `00aa1460` (native in the CRT family) and `00aa10f0`
+    // (native in the dispatch family): the reference at `011f6080`, through a word to an allocator
+    // whose vtable's +4 allocates (thiscall: after the allocator, the first word points at the size)
+    // and +8 frees (block, 3, size; or block, 9, -1).
     stand_in(e, 0x00aa_3e40, 2, |e, a| dirty(e, a[1]).into_ret());
     stand_in(e, 0x00aa_4060, 2, |_, _| Ret::default());
     const NI_FREE: u32 = 0x00ff_e104;

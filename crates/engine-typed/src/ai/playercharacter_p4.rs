@@ -82,7 +82,6 @@ const PROCESS_LISTS_QUEUE_TARGET: u32 = 0x0097_3710;
 
 const GLOBAL_FLAG_7D6E60: u32 = 0x007d_6e60;
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
-const FREE_BYTES: u32 = 0x00aa_10f0;
 const HASH_TABLE_EMPTY: u32 = 0x0043_8af0;
 
 const SETTING_INT_POINTER: u32 = 0x0043_d4d0;
@@ -2463,7 +2462,11 @@ pub fn fn_0096a510(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), HASH_TABLE_VTABLE);
     e.call(HASH_TABLE_EMPTY, &args![this]);
     let buckets = e.mem.u32(this.addr() + 8);
-    e.call(FREE_BYTES, &args![buckets]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(buckets))
+    );
 }
 
 // Typed from 0096a540

@@ -45,7 +45,6 @@ const ITEM_KEY: u32 = 4;
 const LIST_APPEND: u32 = 0x005a_e3d0;
 const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 const MAP_BUCKETS: u32 = 8;
-const FREE_BUCKETS: u32 = 0x00aa_10f0;
 const DELETE_FLAG: u32 = 1;
 
 pub(super) fn construct(e: &mut Engine, this: u32, vtable: u32) {
@@ -264,7 +263,11 @@ pub fn destruct_map_base(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, MAP_BASE_VTABLE);
     e.call(MAP_REMOVE_ALL, &args![this]);
     let buckets = e.mem.u32(this.wrapping_add(MAP_BUCKETS));
-    e.call(FREE_BUCKETS, &args![buckets]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(buckets))
+    );
 }
 
 // Typed from 00486f10

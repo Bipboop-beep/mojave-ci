@@ -4696,7 +4696,8 @@ fn master_frees(e: &mut Engine) {
         log(e, 0x1070, size);
         ret(e.mem.alloc(size.max(4)))
     });
-    e.register(0x00aa_10f0, logged_free::<0x10f0>);
+    ni_allocator::install(e);
+    e.register(ni_allocator::FREE, |e, a| logged_free::<0x10f0>(e, &a[1..]));
     e.register(0x00aa_4060, logged_free::<0x4060>);
     e.register(0x00aa_1460, logged_free::<0x1460>);
     e.register(0x004b_0220, logged_free::<0x0220>);
@@ -5021,7 +5022,8 @@ fn misc_018_read_setting() {
             e.mem.set_cstr(a[1], b"text");
             1u32.into_ret()
         });
-        e.register_double(0x00c3_3170, |_, _| Ret::default());
+        // The setting's string set (`00c33170`, native) takes its block from the memory manager.
+        e.register_double(0x00aa_3e40, |e, a| e.mem.alloc(a[1].max(4)).into_ret());
         let this = e.mem.alloc(0x110);
         if case.word(0) & 1 != 0 {
             e.mem.set_u32(this + 0x108, 0x5000);
@@ -5514,3 +5516,8 @@ fn misc_018_int_seen_sections() {
 
 #[path = "typed_dispatch/runtime_objects.rs"]
 mod runtime_objects;
+#[path = "typed_dispatch/object_callbacks.rs"]
+mod object_callbacks;
+
+#[path = "typed_dispatch/ni_allocator.rs"]
+mod ni_allocator;

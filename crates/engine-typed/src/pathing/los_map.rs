@@ -52,7 +52,6 @@ const NI_T_MAP_BASE_VTABLE: u32 = 0x0106_cf88;
 
 const MEMSET: u32 = 0x0040_3d30;
 const REMOVE_ALL: u32 = 0x0043_8af0;
-const FREE_TABLE: u32 = 0x00aa_10f0;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 
 /// An `NiNode`'s children array (+0x9C).
@@ -116,7 +115,11 @@ pub fn ni_t_map_base_dtor(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), NI_T_MAP_BASE_VTABLE);
     e.call(REMOVE_ALL, &args![this]);
     let table = e.mem.u32(this.addr() + 8);
-    e.call(FREE_TABLE, &args![table]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(table))
+    );
 }
 
 // Typed from 006e21e0

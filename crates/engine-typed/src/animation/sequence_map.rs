@@ -15,7 +15,6 @@ use engine_core::{args, typed_call, Engine};
 /// `NiTMapBase` one (`0049c100` and `0049c570` set it).
 const VTABLE_ANIM_SEQUENCE_MAP: u32 = 0x0101_ded0;
 const VTABLE_MAP_BASE: u32 = 0x0101_def0;
-const ARRAY_FREE: u32 = 0x00aa_10f0;
 /// `operator delete` (`00401030`, the draw family's).
 /// `NiTMapBase::RemoveAll` (`00438af0`).
 const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
@@ -225,7 +224,11 @@ pub fn map_base_destruct(e: &mut Engine, this: Ptr<NiTPointerMap>) {
     e.mem.set_u32(this.addr(), VTABLE_MAP_BASE);
     e.call(MAP_REMOVE_ALL, &args![this]);
     let table = e.get(this, NiTPointerMap::m_ppkHashTable);
-    e.call(ARRAY_FREE, &args![table]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(table))
+    );
 }
 
 // Typed from 0049c5a0

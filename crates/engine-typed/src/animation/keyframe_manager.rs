@@ -45,12 +45,6 @@ const MAP_COPY_STRINGS: u32 = 0x10;
 /// The global the old-file loading keeps its link table in (`011f3fb0`: four arrays, see
 /// `fn_00a4d780`) between `LoadBinary` and `LinkObject`.
 const OLD_LINKS: u32 = 0x011f_3fb0;
-/// Callees: `00b601a0` (unnamed; thiscall on a map), `00aa1070` / `00aa10f0` (cdecl:
-/// allocate / free), the memory manager singleton (`011f6238`) with its `Allocate`
-/// (`00aa3e40`) and `Deallocate` (`00aa4060`), `00aa13e0` (cdecl, one word: the Ni
-/// allocator), the sized delete (`00aa1460`) and `memset` (`00ec61c0`).
-const MAP_REMOVE_ALL: u32 = 0x00b6_01a0;
-const NI_FREE: u32 = 0x00aa_10f0;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_MANAGER_ALLOCATE: u32 = 0x00aa_3e40;
 const MEMORY_MANAGER_DEALLOCATE: u32 = 0x00aa_4060;
@@ -133,17 +127,39 @@ pub fn ni_t_string_template_map_destruct(e: &mut Engine, this: Ptr) {
             while entry != 0 {
                 let key = e.mem.u32(entry.wrapping_add(4));
                 entry = e.mem.u32(entry);
-                e.call(NI_FREE, &args![key]);
+                engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00aa_10f0,
+                    crate::dispatch::object_callbacks::release(e, crate::word_as(key))
+                );
             }
             bucket = bucket.wrapping_add(1);
         }
     }
     e.mem.set_u32(map, POINTER_MAP_VTABLE);
-    e.call(MAP_REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00b6_01a0,
+        crate::dispatch::object_callbacks::remove_all_initialize_bucket_count(
+            e,
+            crate::word_as(this)
+        )
+    );
     e.mem.set_u32(map, MAP_BASE_VTABLE);
-    e.call(MAP_REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00b6_01a0,
+        crate::dispatch::object_callbacks::remove_all_initialize_bucket_count(
+            e,
+            crate::word_as(this)
+        )
+    );
     let buckets = e.mem.u32(map.wrapping_add(MAP_BUCKETS));
-    e.call(NI_FREE, &args![buckets]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(buckets))
+    );
 }
 
 // Typed from 00a4d6d0
@@ -172,9 +188,20 @@ pub fn fn_00a4d6d0(e: &mut Engine, this: Ptr, name: Ptr) -> u32 {
 /// 0 of `flags` is set. Returns `this`.
 pub fn fn_00a4d700(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     e.mem.set_u32(this.addr(), MAP_BASE_VTABLE);
-    e.call(MAP_REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00b6_01a0,
+        crate::dispatch::object_callbacks::remove_all_initialize_bucket_count(
+            e,
+            crate::word_as(this)
+        )
+    );
     let buckets = e.mem.u32(this.addr().wrapping_add(MAP_BUCKETS));
-    e.call(NI_FREE, &args![buckets]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(buckets))
+    );
     if flags & 1 != 0 {
         e.call(MEMORY_MANAGER_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }
@@ -187,11 +214,29 @@ pub fn fn_00a4d700(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 /// map itself back to the memory manager when bit 0 of `flags` is set. Returns `this`.
 pub fn fn_00a4d740(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     e.mem.set_u32(this.addr(), POINTER_MAP_VTABLE);
-    e.call(MAP_REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00b6_01a0,
+        crate::dispatch::object_callbacks::remove_all_initialize_bucket_count(
+            e,
+            crate::word_as(this)
+        )
+    );
     e.mem.set_u32(this.addr(), MAP_BASE_VTABLE);
-    e.call(MAP_REMOVE_ALL, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00b6_01a0,
+        crate::dispatch::object_callbacks::remove_all_initialize_bucket_count(
+            e,
+            crate::word_as(this)
+        )
+    );
     let buckets = e.mem.u32(this.addr().wrapping_add(MAP_BUCKETS));
-    e.call(NI_FREE, &args![buckets]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(buckets))
+    );
     if flags & 1 != 0 {
         e.call(MEMORY_MANAGER_DEALLOCATE, &args![MEMORY_MANAGER, this]);
     }
@@ -265,7 +310,11 @@ pub fn ni_keyframe_manager_link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
         } else {
             0
         };
-        e.call(NI_FREE, &args![name]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_10f0,
+            crate::dispatch::object_callbacks::release(e, crate::word_as(name))
+        );
         let words = e.mem.u32(e.mem.u32(OLD_LINKS).wrapping_add(4));
         let word = e.mem.u32(words.wrapping_add(index.wrapping_mul(4)));
         e.mem.set_u32(sequence.wrapping_add(0x30), word);
@@ -289,7 +338,11 @@ pub fn ni_keyframe_manager_link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
             next_entry = next_entry.wrapping_add(1);
             let object = e.call(GET_OBJECT_FROM_LINK_ID, &args![stream]).u32();
             e.call(SEQUENCE_ADD, &args![sequence, entry_name, object]);
-            e.call(NI_FREE, &args![entry_name]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00aa_10f0,
+                crate::dispatch::object_callbacks::release(e, crate::word_as(entry_name))
+            );
         }
         add_to_map(e, manager, sequence);
         index = index.wrapping_add(1);
@@ -298,16 +351,32 @@ pub fn ni_keyframe_manager_link_object(e: &mut Engine, this: Ptr, stream: Ptr) {
     if table != 0 {
         e.mem.set_u32(table.wrapping_add(0x30), STRING_ARRAY_VTABLE);
         let data = e.mem.u32(table.wrapping_add(0x34));
-        e.call(NI_FREE, &args![data]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_10f0,
+            crate::dispatch::object_callbacks::release(e, crate::word_as(data))
+        );
         let data = e.mem.u32(table.wrapping_add(0x24));
         e.mem.set_u32(table.wrapping_add(0x20), UINT_ARRAY_VTABLE);
-        e.call(NI_FREE, &args![data]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_10f0,
+            crate::dispatch::object_callbacks::release(e, crate::word_as(data))
+        );
         let data = e.mem.u32(table.wrapping_add(0x14));
         e.mem.set_u32(table.wrapping_add(0x10), STRING_ARRAY_VTABLE);
-        e.call(NI_FREE, &args![data]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_10f0,
+            crate::dispatch::object_callbacks::release(e, crate::word_as(data))
+        );
         let data = e.mem.u32(table.wrapping_add(4));
         e.mem.set_u32(table, UINT_ARRAY_VTABLE);
-        e.call(NI_FREE, &args![data]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_10f0,
+            crate::dispatch::object_callbacks::release(e, crate::word_as(data))
+        );
         e.call(MEMORY_MANAGER_DEALLOCATE, &args![MEMORY_MANAGER, table]);
     }
     e.mem.set_u32(OLD_LINKS, 0);
@@ -542,9 +611,17 @@ pub fn ni_keyframe_manager_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
                         fn_00a4dac0(e, this, second, first, word)
                     );
                     let second = e.mem.u32(at(0x1c));
-                    e.call(NI_FREE, &args![second]);
+                    engine_core::typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x00aa_10f0,
+                        crate::dispatch::object_callbacks::release(e, crate::word_as(second))
+                    );
                     let first = e.mem.u32(at(0x18));
-                    e.call(NI_FREE, &args![first]);
+                    engine_core::typed_call!(
+                        crate::dispatch::FAMILY,
+                        0x00aa_10f0,
+                        crate::dispatch::object_callbacks::release(e, crate::word_as(first))
+                    );
                 } else {
                     let block = e
                         .call(MEMORY_MANAGER_ALLOCATE, &args![MEMORY_MANAGER, 0x40u32])
@@ -603,9 +680,17 @@ pub fn ni_keyframe_manager_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
                     fn_00a4dac0(e, this, second, first, word)
                 );
                 let first = e.mem.u32(at(0x20));
-                e.call(NI_FREE, &args![first]);
+                engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00aa_10f0,
+                    crate::dispatch::object_callbacks::release(e, crate::word_as(first))
+                );
                 let second = e.mem.u32(at(0x1c));
-                e.call(NI_FREE, &args![second]);
+                engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00aa_10f0,
+                    crate::dispatch::object_callbacks::release(e, crate::word_as(second))
+                );
             } else {
                 e.call(STREAM_READ_LINK_ID, &args![stream]);
                 links = links.wrapping_add(1);

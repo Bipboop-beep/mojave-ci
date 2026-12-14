@@ -28,7 +28,6 @@ const SLOT_EQUAL: u32 = 0x8;
 const SLOT_SET_VALUE: u32 = 0xc;
 const HASH_STEP: u32 = 0x0065_9210;
 const REMOVE_ALL: u32 = 0x0043_8af0;
-const FREE: u32 = 0x00aa_10f0;
 /// The vtables (RTTI): `NiTStringTemplateMap<NiTMap<const char*,TESForm*>,TESForm*>`,
 /// `NiTMap<const char*,TESForm*>`, its `NiTMapBase`, `NiTMap<NiTexture*,TEX_USER_DATA*>`, its
 /// `NiTMapBase`, and `NiTMapBase<DFALL<NiTMapItem<TESObjectCELL*,bool>>,...>`.
@@ -52,7 +51,11 @@ fn map_base_destruct(e: &mut Engine, this: Ptr, vtable: u32) {
     e.mem.set_u32(this.addr(), vtable);
     e.call(REMOVE_ALL, &args![this]);
     let buckets = e.mem.u32(this.addr() + BUCKETS);
-    e.call(FREE, &args![buckets]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(buckets))
+    );
 }
 
 // Typed from 00470200
@@ -152,7 +155,11 @@ pub fn string_map_destruct(e: &mut Engine, this: Ptr) {
             while item != 0 {
                 let next = e.mem.u32(item);
                 let key = e.mem.u32(item + ITEM_KEY);
-                e.call(FREE, &args![key]);
+                engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    0x00aa_10f0,
+                    crate::dispatch::object_callbacks::release(e, crate::word_as(key))
+                );
                 item = next;
             }
             bucket += 1;

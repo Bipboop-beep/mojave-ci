@@ -1677,7 +1677,6 @@ const ZLIB_INIT_ERROR: u32 = 0x0101_c8f4;
 const ZLIB_DEFLATE_ERROR: u32 = 0x0101_c8cc;
 const DEFLATE_INIT: u32 = 0x00b4_6360;
 const DEFLATE: u32 = 0x00b4_6b70;
-const DEFLATE_END: u32 = 0x00b4_7370;
 /// The form components the component data casts a form to (RTTI type descriptors), in the order
 /// the code lists them: uses, value, health, weight, quality, attack damage, attributes, clip
 /// rounds.
@@ -1881,7 +1880,11 @@ pub fn compress_save_buffer(e: &mut Engine) {
         e.call(OPERATOR_DELETE, &args![old_buffer]);
         e.mem.set_u32(SAVE_BUFFER, new_buffer);
         e.mem.set_u32(SAVE_BUFFER_SIZE, total);
-        e.call(DEFLATE_END, &args![stream]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00b4_7370,
+            crate::dispatch::object_callbacks::update_in_order_3(e, crate::word_as(stream))
+        );
         e.call(OPERATOR_DELETE, &args![packed]);
     });
 }

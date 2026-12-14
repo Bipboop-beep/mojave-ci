@@ -347,7 +347,7 @@ fn sky_property_load_save() {
         set(e, this + 0x8c, case.word(0));
         vec![this, STREAM]
     })
-    .goes_by_address(&[0x0040_37f0])
+    .goes_by_address(&[0x0040_37f0, 0x00aa_10f0])
     .run()
     .assert_same();
     // The stream word written.
@@ -369,6 +369,7 @@ fn sky_property_load_save() {
         set(e, this + 0x74, BUFFER);
         vec![this, STREAM]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }

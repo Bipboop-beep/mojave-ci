@@ -3834,6 +3834,7 @@ mod blend_controller_area {
             };
             vec![array, new_size]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     }
@@ -3849,6 +3850,7 @@ mod blend_controller_area {
                 let controller = make_controller(e, &[[1.0, 1.0, 1.0]], 1);
                 vec![controller]
             })
+            .goes_by_address(&[0x00aa_10f0])
             .run()
             .assert_same();
     }
@@ -3929,6 +3931,7 @@ mod blend_controller_area {
             let controller = make_controller(e, &[[1.0, 1.0, 1.0]], 1);
             vec![controller, c.word(0)]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     }
@@ -4066,6 +4069,7 @@ mod blend_controller_area {
                 put_key(e, key, [7.0, 8.0, 9.0]);
                 vec![controller, key]
             })
+            .goes_by_address(&[0x00aa_10f0])
             .run()
             .assert_same();
     }
@@ -4091,6 +4095,7 @@ mod blend_controller_area {
             e.mem.set_u32(scope, 0x66);
             vec![source, clone, process]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     }
@@ -4123,6 +4128,7 @@ mod blend_controller_area {
             e.mem.set_u32(scope, 0x77);
             vec![controller, stream]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     }
@@ -4250,6 +4256,7 @@ mod blend_controller_area {
             put_floats(e, START_TIME, &[0.0625]);
             vec![scene.object, 0.0f32.to_bits(), c.word(0)]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     }
@@ -4278,6 +4285,7 @@ mod blend_controller_area {
                 e.mem.set_u16(scene.controller + 8, 0xffff);
                 vec![scene.object, 2.0f32.to_bits()]
             })
+            .goes_by_address(&[0x00aa_10f0])
             .run()
             .assert_same();
     }
@@ -4310,6 +4318,7 @@ mod blend_controller_area {
             let position = e.mem.alloc(12);
             vec![scene.object, position, 0x1234, 3.0f32.to_bits(), c.word(0)]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     }
@@ -4386,6 +4395,7 @@ mod blend_controller_area {
             let process = e.mem.alloc(4);
             vec![source, process]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     }
@@ -5292,6 +5302,7 @@ mod blend_controller_area {
                 e.mem.set_u32(cinfo, cinfo_vtable);
                 vec![cinfo, stream]
             })
+            .goes_by_address(&[0x00cf_4bc0])
             .run()
             .assert_same();
         }

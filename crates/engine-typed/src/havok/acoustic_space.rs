@@ -35,7 +35,6 @@ const CLEAR_ACOUSTIC_SPACE: u32 = 0x0082_eb70;
 const ADD_PATH_CALLEE: u32 = 0x0082_eae0;
 /// Map `RemoveAll` (`00438af0`).
 const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
-const FREE_BLOCK: u32 = 0x00aa_10f0;
 
 // Typed from 0061f5a0
 /// `BGSAcousticSpaceListener::_scalar_deleting_destructor_` (Xbox PDB): the destructor body and,
@@ -415,7 +414,14 @@ pub fn map_destructor_body(e: &mut Engine, this: Ptr) {
 pub fn map_base_destructor_body(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), REF_MAP_BASE_VTABLE);
     e.call(MAP_REMOVE_ALL, &args![this]);
-    e.call(FREE_BLOCK, &args![e.mem.u32(this.addr().wrapping_add(8))]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(
+            e,
+            crate::word_as(e.mem.u32(this.addr().wrapping_add(8)))
+        )
+    );
 }
 
 // Typed from 0061fb70

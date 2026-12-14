@@ -390,9 +390,13 @@ pub fn c_enum_pins_query_argument(e: &mut Engine, this: Ptr) -> u32 {
         0x009f_a0d0,
         crate::dispatch::operations::c_enum_pins_get_u32(e, crate::word_as(this))
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
         0x009f_d140,
-        &args![Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT))],
+        crate::dispatch::object_callbacks::clear(
+            e,
+            crate::word_as(Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT)))
+        )
     );
     0
 }
@@ -849,7 +853,14 @@ pub fn c_mem_allocator_destruct_2(e: &mut Engine, this: Ptr) {
         0x009f_af50,
         &args![Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT))],
     );
-    e.call(0x009f_b170, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x009f_b170,
+        crate::dispatch::object_callbacks::virtual_free_update_virtual_free(
+            e,
+            crate::word_as(this)
+        )
+    );
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x009f_abb0,
@@ -1833,11 +1844,15 @@ pub fn set_event_query_set_event(e: &mut Engine, this: Ptr, request: Ptr) -> u32
     const ARGUMENT: u32 = 0x50;
     const E_OUTOFMEMORY: u32 = 0x8007_000e;
     const ARGUMENT_2: u32 = 0x6c;
-    if e.call(
+    if engine_core::typed_call!(
+        crate::dispatch::FAMILY,
         0x009f_d270,
-        &args![Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT)), request],
+        crate::dispatch::object_callbacks::initialize_2(
+            e,
+            crate::word_as(Ptr::<()>::new(this.addr().wrapping_add(ARGUMENT))),
+            crate::word_as(request)
+        )
     )
-    .ptr::<()>()
     .is_null()
     {
         return E_OUTOFMEMORY;
@@ -1941,7 +1956,11 @@ pub fn ni_global_constant_entry_construct(e: &mut Engine, this: Ptr, size: u32, 
     let data = this.addr() + FIELD_14;
     if e.mem.u32(data_size) < size {
         let old = Ptr::<()>::new(e.mem.u32(data));
-        e.call(0x00aa_10f0, &args![old]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_10f0,
+            crate::dispatch::object_callbacks::release(e, crate::word_as(old))
+        );
         e.mem.set_u32(data, 0);
         e.mem.set_u32(data_size, size);
     }
@@ -1988,8 +2007,17 @@ pub fn resolve_archive_name_with_all_flags(e: &mut Engine, name: u32, out: u32) 
 // Typed from 00b43fe0
 pub fn initialize_inflate_stream(e: &mut Engine, stream: u32, version: u32, size: u32) -> i32 {
     const ARGUMENT_2: i32 = 0xf;
-    e.call(0x00b4_3e70, &args![stream, ARGUMENT_2, version, size])
-        .i32()
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00b4_3e70,
+        crate::dispatch::object_callbacks::update_in_order(
+            e,
+            crate::word_as(stream),
+            crate::word_as(ARGUMENT_2),
+            crate::word_as(version),
+            crate::word_as(size)
+        )
+    )
 }
 
 // Typed from 00b45e30
@@ -2020,7 +2048,16 @@ pub fn update_data_checksum(e: &mut Engine, stream: u32, dictionary: u32, length
         return VALUE_2;
     }
     let left = e.mem.u32(stream + STREAM_OUTPUT_LEFT);
-    if e.call(0x00b4_5c00, &args![stream, left]).i32() != 0 {
+    if engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00b4_5c00,
+        crate::dispatch::object_callbacks::update_memcpy(
+            e,
+            crate::word_as(stream),
+            crate::word_as(left)
+        )
+    ) != 0
+    {
         e.mem.set_u32(state + STATE_MODE, MODE_NO_MEMORY);
         return VALUE_3;
     }

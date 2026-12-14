@@ -7,7 +7,6 @@ use engine_core::ptr::Ptr;
 use engine_core::{args, typed_call, Engine};
 
 const EMPTY_MAP: u32 = 0x0043_8af0;
-const FREE_BLOCK: u32 = 0x00aa_10f0;
 /// The map's vtable (`0106c654`).
 const MAP_VTABLE: u32 = 0x0106_c654;
 
@@ -75,7 +74,11 @@ pub fn map_drop(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), MAP_VTABLE);
     e.call(EMPTY_MAP, &args![this]);
     let block = e.mem.u32(this.addr() + 8);
-    e.call(FREE_BLOCK, &args![block]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(block))
+    );
 }
 
 // Typed from 006c63e0

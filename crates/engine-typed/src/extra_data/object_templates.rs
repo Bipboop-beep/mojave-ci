@@ -18,7 +18,6 @@ use engine_core::{args, typed_call, Engine};
 /// The map's node release (`00438af0`, another unit's helper), its bucket allocation
 /// (`00aa1070`) and free (`00aa10f0`).
 const BUCKETS_RELEASE: u32 = 0x0043_8af0;
-const BUCKETS_FREE: u32 = 0x00aa_10f0;
 
 /// `BSStringT<char>`'s members: its constructor from a pointer (`004037f0`), length
 /// (`004048e0`), capacity (`004039a0`), set capacity (`00403a00`) and set length
@@ -396,7 +395,11 @@ pub fn fn_00438780(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, NI_T_MAP_BASE_VTABLE);
     e.call(BUCKETS_RELEASE, &args![this]);
     let buckets = e.mem.u32(this + MAP_BUCKETS);
-    e.call(BUCKETS_FREE, &args![buckets]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(buckets))
+    );
 }
 
 // Typed from 004387b0

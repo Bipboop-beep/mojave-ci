@@ -2359,7 +2359,7 @@ fn controller_sequence_post_link_object() {
         }
         vec![this, stream]
     })
-    .goes_by_address(&[0x00a3_0640, 0x00aa_1070])
+    .goes_by_address(&[0x00a3_0640, 0x00aa_1070, 0x00aa_10f0])
     .run()
     .assert_same();
 }

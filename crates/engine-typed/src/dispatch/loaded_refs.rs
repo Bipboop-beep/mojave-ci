@@ -62,7 +62,6 @@ const REFERENCE_SLOT_160: u32 = 0x160;
 const FORM_SLOT_94: u32 = 0x94;
 const REFERENCE_SLOT_22C: u32 = 0x22c;
 const TABLE_ALLOCATE: u32 = 0x00aa_1070;
-const TABLE_FREE: u32 = 0x00aa_10f0;
 const MAP_CLEAR: u32 = 0x0043_8af0;
 const CONTAINER_CAN_HOLD_TYPE: u32 = 0x0048_1f30;
 const NEXT_INVENTORY_ITEM: u32 = 0x004d_4830;
@@ -919,7 +918,11 @@ pub fn ni_t_map_base_destruct(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, NI_T_MAP_BASE_VTABLE);
     e.call(MAP_CLEAR, &args![this]);
     let table = e.mem.u32(at(this, MAP_TABLE));
-    e.call(TABLE_FREE, &args![table]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(table))
+    );
 }
 
 // Typed from 005278d0

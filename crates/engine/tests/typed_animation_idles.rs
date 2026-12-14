@@ -25,6 +25,8 @@ mod group_data;
 
 #[path = "typed_animation/containers.rs"]
 mod containers;
+#[path = "typed_dispatch/ni_allocator.rs"]
+mod ni_allocator;
 
 use engine_core::prelude::*;
 use engine_core::typed::diff::Diff;
@@ -49,8 +51,6 @@ pub const GET_CURRENT_THREAD_ID: u32 = 0x00fd_f1d0;
 pub const INTERLOCKED_COMPARE_EXCHANGE: u32 = 0x00fd_f1bc;
 /// The dirty word the stand-ins fill fresh blocks with.
 pub const DIRTY: u32 = 0x5a5a_5a5a;
-/// The bucket arrays' release.
-pub const ARRAY_FREE: u32 = 0x00aa_10f0;
 /// The memory manager's allocate and free (`operator new` and `operator delete` free through
 /// them; the getter `00401020` runs as itself, and the typed side does it in place).
 pub const ALLOCATE: u32 = 0x00aa_3e40;
@@ -133,7 +133,8 @@ pub fn world(e: &mut Engine) {
         let size = allocator::size(e, a);
         ret(dirty(e, size))
     });
-    e.register(ARRAY_FREE, |_, _| ret(0));
+    ni_allocator::install(e);
+    e.register(ni_allocator::FREE, |_, _| ret(0));
     e.register(ALLOCATE, |e, a| ret(dirty(e, a[1].clamp(4, 0x400))));
     e.register(DEALLOCATE, |_, _| ret(0));
 }

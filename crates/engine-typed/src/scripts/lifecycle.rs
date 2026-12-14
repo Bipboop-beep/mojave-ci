@@ -260,7 +260,15 @@ pub fn tesscriptfunctions_construct_2(e: &mut Engine, this: Ptr) -> Ptr {
 
 // Typed from 005e0190
 pub fn tesscriptfunctions_query_message_set_text(e: &mut Engine, this: Ptr, text: u32) -> Ptr {
-    e.call(0x00c3_3170, &args![this, text]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00c3_3170,
+        crate::dispatch::object_callbacks::initialize_setting_key(
+            e,
+            crate::word_as(this),
+            crate::word_as(text)
+        )
+    );
     this
 }
 

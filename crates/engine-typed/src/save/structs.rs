@@ -239,7 +239,11 @@ pub fn fn_00854db0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), FORM_MAP_BASE_VTABLE);
     e.call(0x00438af0, &args![this]);
     let buckets = e.mem.u32(this.addr().wrapping_add(8));
-    e.call(0x00aa10f0, &args![buckets]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(buckets))
+    );
 }
 
 // Typed from 00854c80

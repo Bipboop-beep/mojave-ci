@@ -29,12 +29,7 @@ const MEMORY_FREE: u32 = 0x00aa_4060;
 const MEMORY_REALLOCATE: u32 = 0x00aa_4150;
 const MEMORY_ALLOCATE_TRACKED: u32 = 0x00aa_4030;
 const MEMORY_REALLOCATE_TRACKED: u32 = 0x00aa_4200;
-/// The large-block heap (cdecl): allocate (`00aa1130`: size, alignment), free (`00aa1190`: block),
-/// reallocate (`00aa1250`: block, size, alignment) and the chunk array's free (`00aa1170`).
-const LARGE_ALLOCATE: u32 = 0x00aa_1130;
-const LARGE_FREE: u32 = 0x00aa_1190;
 const LARGE_REALLOCATE: u32 = 0x00aa_1250;
-const FREE_CHUNKS: u32 = 0x00aa_1170;
 /// `NiFixedAllocator`'s members (thiscall): take a block (`00aa35a0`), find a block's chunk
 /// (`00aa34b0`: the block) and give a block back (`00aa36f0`: the block).
 const FIXED_ALLOCATE: u32 = 0x00aa_35a0;
@@ -471,7 +466,16 @@ pub fn ni_standard_allocator_allocate(
     } else {
         let align = e.mem.u32(alignment);
         let wanted = e.mem.u32(size);
-        e.call(LARGE_ALLOCATE, &args![wanted, align]).u32()
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_1130,
+            crate::dispatch::object_callbacks::initialize_allocate_second_slot(
+                e,
+                crate::word_as(wanted),
+                crate::word_as(align)
+            )
+        )
+        .addr()
     };
     if block != 0 && header {
         let total = e.mem.u32(size);
@@ -513,7 +517,11 @@ pub fn ni_standard_allocator_deallocate(
         );
         return;
     }
-    e.call(LARGE_FREE, &args![block]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1190,
+        crate::dispatch::object_callbacks::release_4(e, crate::word_as(block))
+    );
 }
 
 // Typed from 00aa31b0
@@ -754,11 +762,19 @@ pub fn destroy_fixed_allocator(e: &mut Engine, this: Ptr) {
         let data = e
             .mem
             .u32(chunks.wrapping_add(i.wrapping_mul(CHUNK_ENTRY_SIZE)));
-        e.call(LARGE_FREE, &args![data]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_1190,
+            crate::dispatch::object_callbacks::release_4(e, crate::word_as(data))
+        );
         i += 1;
     }
     let chunks = e.mem.u32(this.wrapping_add(FIXED_CHUNKS));
-    e.call(FREE_CHUNKS, &args![chunks]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_1170,
+        crate::dispatch::object_callbacks::release_3(e, crate::word_as(chunks))
+    );
     e.call(
         IMPORT_DELETE_CRITICAL_SECTION,
         &args![this.wrapping_add(FIXED_CRITICAL_SECTION)],

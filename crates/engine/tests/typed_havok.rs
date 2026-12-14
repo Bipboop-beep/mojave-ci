@@ -22847,6 +22847,7 @@ fn havok_env_acoustic_scalar_deleting_destructor() {
         e.register(0x0040_1030, |_, _| Ret::default());
         vec![this, c.word(0)]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -22863,6 +22864,7 @@ fn havok_env_acoustic_destructor_body() {
             e.register(0x00aa_10f0, |_, _| Ret::default());
             vec![this]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -23084,6 +23086,7 @@ fn havok_env_acoustic_map_scalar_deleting_destructor() {
         e.register(0x0040_1030, |_, _| Ret::default());
         vec![this, c.word(0)]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -23120,6 +23123,7 @@ fn havok_env_acoustic_map_destructor_body() {
         e.register(0x00aa_10f0, |_, _| Ret::default());
         vec![this]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -23138,6 +23142,7 @@ fn havok_env_acoustic_map_base_destructor_body() {
         e.register(0x00aa_10f0, |_, _| Ret::default());
         vec![this]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -23159,6 +23164,7 @@ fn havok_env_acoustic_map_base_scalar_deleting_destructor() {
         e.register(0x0040_1030, |_, _| Ret::default());
         vec![this, c.word(0)]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }

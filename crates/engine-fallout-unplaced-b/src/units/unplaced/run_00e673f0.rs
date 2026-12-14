@@ -12,6 +12,11 @@ use crate::prelude::*;
 /// `this + 0x50`, the first word is set to 0. The counts are read again
 /// after every record, as the code does.
 pub fn fn_00e67fd0(e: &mut Engine, this: Ptr) {
+    clear_marks(e, this);
+}
+
+/// `00e67fd0`'s two loops, which `00e67740` has inlined (00e67965 to 00e6799d, no call).
+fn clear_marks(e: &mut Engine, this: Ptr) {
     let mut index = 0i32;
     if e.mem.i32(this.addr() + 0x10) > 0 {
         let mut record = this.addr() + 0xfb4;
@@ -1694,7 +1699,7 @@ pub fn fn_00e67740(e: &mut Engine, this: Ptr, count: i32, start: Ptr, point: Ptr
                 }
             }
         }
-        fn_00e67fd0(e, this);
+        clear_marks(e, this);
         if start.addr() != edge {
             2
         } else {
@@ -1767,7 +1772,7 @@ pub fn fn_00e679d0(e: &mut Engine, this: Ptr) {
 /// face is answered).
 pub fn fn_00e67ae0(e: &mut Engine, this: Ptr, face: Ptr) -> Ptr {
     use crate::sse::{mulps, subps};
-    fn_00e67fd0(e, this);
+    e.inline_helper().call(0x00e6_7fd0, &args![this]);
     let edge_scale = x87_load64(e.mem.u64(HULL_EDGE_SCALE));
     let plane_scale = x87_load64(e.mem.u64(HULL_PLANE_SCALE));
     let start = face.addr();

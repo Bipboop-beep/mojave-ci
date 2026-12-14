@@ -146,7 +146,11 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE);
     e.call(0x0043_8af0, &args![this]);
     let buckets = e.mem.u32(this.addr() + OFFSET_8);
-    e.call(0x00aa_10f0, &args![buckets]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(buckets))
+    );
 }
 
 // Typed from 00844940
@@ -156,7 +160,11 @@ pub fn destruct_2(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE);
     e.call(0x0043_8af0, &args![this]);
     let buckets = e.mem.u32(this.addr() + OFFSET_8);
-    e.call(0x00aa_10f0, &args![buckets]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(buckets))
+    );
 }
 
 // Typed from 00844a40
@@ -166,7 +174,11 @@ pub fn destruct_3(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE);
     e.call(0x0043_8af0, &args![this]);
     let buckets = e.mem.u32(this.addr() + OFFSET_8);
-    e.call(0x00aa_10f0, &args![buckets]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(buckets))
+    );
 }
 
 // Typed from 00844e80
@@ -176,7 +188,11 @@ pub fn destruct_4(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE);
     e.call(0x0043_8af0, &args![this]);
     let table = e.mem.u32(this.addr().wrapping_add(OFFSET_8));
-    e.call(0x00aa_10f0, &args![table]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(table))
+    );
 }
 
 // Typed from 00844fa0
@@ -193,7 +209,11 @@ pub fn destruct_5(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), VTABLE);
     e.call(0x0043_8af0, &args![this]);
     let block = e.mem.u32(this.addr() + OFFSET_8);
-    e.call(0x00aa_10f0, &args![block]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(block))
+    );
 }
 
 // Typed from 0084fc50
@@ -512,7 +532,15 @@ pub fn construct_6(e: &mut Engine, this: u32, owner: u32) -> u32 {
 // Typed from 00a29640
 pub fn ni_color_a_invoke_load_base(e: &mut Engine, this: Ptr, stream: Ptr) {
     const OFFSET_4: u32 = 4;
-    e.call(0x00a3_da20, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00a3_da20,
+        crate::dispatch::object_callbacks::ni_stream_update_2(
+            e,
+            crate::word_as(this),
+            crate::word_as(stream)
+        )
+    );
     e.call(0x00a6_9800, &args![this.addr() + OFFSET_4, stream]);
 }
 
@@ -1071,7 +1099,11 @@ pub fn attach_point_array_dtor(e: &mut Engine, this: Ptr) {
     const OFFSET_4: u32 = 4;
     e.mem.set_u32(this.addr(), ARRAY_BASE_VTABLE);
     let base = e.mem.u32(this.addr() + OFFSET_4);
-    e.call(0x00aa_10f0, &args![base]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(base))
+    );
 }
 
 // Typed from 00c657e0

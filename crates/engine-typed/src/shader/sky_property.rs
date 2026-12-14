@@ -34,9 +34,6 @@ const BASE_GET_VIEWER_STRINGS: u32 = 0x00ba_9890;
 /// (`004037f0`).
 const STREAM_READ_STRING: u32 = 0x00a6_4ce0;
 const STREAM_SAVE_STRING: u32 = 0x00a6_4160;
-/// The Ni free (`00aa10f0`), allocation (`00aa13e0`) and sized free (`00aa1460`); the memory
-/// manager (`011f6238`) and its free (`00aa4060`).
-const NI_FREE: u32 = 0x00aa_10f0;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MEMORY_FREE: u32 = 0x00aa_4060;
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
@@ -184,7 +181,11 @@ pub fn load_binary(e: &mut Engine, this: Ptr, stream: u32) {
             )
         );
         let text = word(e, slot);
-        e.call(NI_FREE, &args![text]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_10f0,
+            crate::dispatch::object_callbacks::release(e, crate::word_as(text))
+        );
         e.mem.set_u32(count, 4);
         stream_read_word(e, stream, base + SkyShaderProperty::so_type.off, count);
     });

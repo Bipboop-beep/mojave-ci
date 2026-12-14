@@ -69,6 +69,7 @@ const BY_ADDRESS: &[u32] = &[
     0x0052_7840, // dispatch: a NiTMap's destructor body
     0x0052_77d0, // dispatch: a NiTMapBase's constructor
     0x0052_78a0, // dispatch: a NiTMapBase's destructor body
+    0x00aa_10f0, // dispatch: NiAlloc's free
     0x0084_e3a0, // leaf: the form id
     0x0044_ddc0, // leaf: the form's type
     0x0072_6070, // leaf: the next link

@@ -769,5 +769,9 @@ pub fn model_map_base_drop(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0106_64c4);
     e.call(0x0043_8af0, &args![this]);
     let table = e.mem.u32(this.addr().wrapping_add(8));
-    e.call(0x00aa_10f0, &args![table]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(table))
+    );
 }

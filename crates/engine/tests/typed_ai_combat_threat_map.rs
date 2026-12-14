@@ -12,6 +12,9 @@ use engine_core::x87::{x87_add, x87_m32, x87_mul, x87_quiet_bits, x87_store32, x
 use engine_typed::ai::{combat_threat_map, AI};
 use engine_typed::{dispatch, pathing, save};
 
+#[path = "typed_dispatch/ni_allocator.rs"]
+mod ni_allocator;
+
 /// Page holding the call log and stand-in answers for each case.
 const LOG: u32 = 0x0300_0000;
 const SEED_SLOT: u32 = 0x0300_3f00;
@@ -109,6 +112,7 @@ const NATIVES_BY_ADDRESS: &[u32] = &[
     0x0043_5dd0,
     0x004f_d3c0,
     0x005d_43c0,
+    0x00aa_10f0,
 ];
 
 fn ret(eax: u32) -> Ret {
@@ -211,8 +215,9 @@ fn base_world(e: &mut Engine, seed: u32) {
         let size = allocator::size(e, a);
         ret(dirty(e, size.max(4)))
     });
-    e.register(0x00aa_10f0, |e, a| {
-        log(e, 0x00aa_10f0, a[0]);
+    ni_allocator::install(e);
+    e.register(ni_allocator::FREE, |e, a| {
+        log(e, 0x00aa_10f0, a[1]);
         Ret::default()
     });
     e.register(0x0040_3d30, |e, a| {

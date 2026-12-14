@@ -400,6 +400,7 @@ fn ni_standard_allocator_allocate() {
             0x33,
         ]
     })
+    .goes_by_address(&[0x00aa_1130])
     .run()
     .assert_same();
 }
@@ -425,6 +426,7 @@ fn ni_standard_allocator_deallocate() {
         e.mem.set_u32(OLD, case.word(3));
         vec![THIS, case.word(0), case.word(1), case.word(2)]
     })
+    .goes_by_address(&[0x00aa_1190])
     .run()
     .assert_same();
 }
@@ -505,6 +507,7 @@ fn ni_standard_allocator_shutdown() {
         chunks(e, SMALL + 0xff00, 1);
         vec![THIS]
     })
+    .goes_by_address(&[0x00aa_1170, 0x00aa_1190])
     .run()
     .assert_same();
 }
@@ -530,6 +533,7 @@ fn destroy_fixed_allocator() {
             chunks(e, SMALL, case.word(0));
             vec![SMALL]
         })
+        .goes_by_address(&[0x00aa_1170, 0x00aa_1190])
         .run()
         .assert_same();
 }

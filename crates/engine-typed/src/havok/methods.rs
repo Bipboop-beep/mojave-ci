@@ -1217,7 +1217,11 @@ pub fn bhkextradata_destruct(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const MEMORY_MANAGER: u32 = 0x011f_6238;
     let data = e.mem.u32(this.addr() + FIELD_4);
     e.mem.set_u32(this.addr(), RECORD);
-    e.call(0x00aa_10f0, &args![data]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(data))
+    );
     if (flags & 1) != 0 {
         e.call(0x00aa_4060, &args![MEMORY_MANAGER, this]);
     }

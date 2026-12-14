@@ -47,7 +47,6 @@ const SHAPE_COMBINE: u32 = 0x0062_8cc0;
 /// the map item's free (`006b8310`: the map's item manager, the item), the simple array's
 /// init and release (`006b3eb0`, `008454f0`) and the array release body (`0062a0b0`).
 const ARRAY_CAPACITY: u32 = 0x0062_a100;
-const BUCKETS_FREE: u32 = 0x00aa_10f0;
 const ARRAY_RELEASE_BODY: u32 = 0x0062_a0b0;
 
 image! {
@@ -627,7 +626,11 @@ pub fn fn_00629e50(e: &mut Engine, this: Ptr) {
 pub fn fn_00629eb0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), MAP_BASE_VTABLE);
     e.call(INTERFACE_RELEASE, &args![this]);
-    e.call(BUCKETS_FREE, &args![e.mem.u32(this.addr() + 8)]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(e.mem.u32(this.addr() + 8)))
+    );
 }
 
 // Typed from 00629ee0

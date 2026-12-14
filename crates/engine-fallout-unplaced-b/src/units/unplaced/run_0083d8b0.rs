@@ -292,7 +292,10 @@ pub fn fn_0083db00(
             e.call(BS_STRING_SET_004037F0, &args![base, text, 0u32]);
         }
         e.with_stack(8, |e, stripped| {
-            let text = fn_0083d8b0(e, Ptr::new(base), stripped);
+            let text = e
+                .inline_helper()
+                .call(0x0083_d8b0, &args![Ptr::<()>::new(base), stripped])
+                .ptr::<()>();
             e.call(BS_STRING_SET, &args![base, text]);
             e.call(BS_STRING_DESTRUCT, &args![stripped]);
         });

@@ -33,8 +33,6 @@ const MEMORY_MANAGER: u32 = 0x011f_6238;
 const ALLOCATE: u32 = 0x00aa_3e40;
 /// `MemoryManager::Deallocate` `(manager, block)`.
 const DEALLOCATE: u32 = 0x00aa_4060;
-/// A table free (`00aa10f0`, cdecl, one argument).
-const FREE_TABLE: u32 = 0x00aa_10f0;
 /// The setting byte `Initialize` tests (audio enabled).
 const AUDIO_ENABLED_SETTING: u32 = 0x011f_6da0;
 /// The debug-information setting byte `SetVoiceState` tests.
@@ -970,7 +968,11 @@ pub fn fn_00ad93f0(e: &mut Engine, this: Ptr<BSAudioManager>) {
         e.mem.set_u32(map, base_vtable);
         e.call(MAP_CLEAR, &args![map]);
         let table = e.mem.u32(map + 8);
-        e.call(FREE_TABLE, &args![table]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_10f0,
+            crate::dispatch::object_callbacks::release(e, crate::word_as(table))
+        );
     }
     e.call(MESSAGE_STACK_DESTRUCTOR, &args![base + 0x44]);
     e.call(MESSAGE_STACK_DESTRUCTOR, &args![base + 0x34]);

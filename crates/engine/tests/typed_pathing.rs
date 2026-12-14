@@ -3644,6 +3644,7 @@ fn mesh_node_map_drop() {
         .family(&pathing::PATHING)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| render_map(e, case.word(0), 0x0106_b56c))
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -3655,6 +3656,7 @@ fn cell_node_map_drop() {
         .family(&pathing::PATHING)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .setup(|e, case| render_map(e, case.word(0), 0x0106_b58c))
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -8021,6 +8023,7 @@ fn los_map_ni_t_map_dtor() {
             e.mem.set_u32(this + 8, case.word(0).wrapping_mul(2));
             vec![this]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -8040,6 +8043,7 @@ fn los_map_ni_t_map_base_dtor() {
             e.mem.set_u32(this + 8, case.word(0).wrapping_mul(2));
             vec![this]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -8062,6 +8066,7 @@ fn los_map_ni_t_map_scalar_deleting_dtor() {
         e.mem.set_u32(this + 8, case.word(0).wrapping_mul(2));
         vec![this, case.word(1)]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -8084,6 +8089,7 @@ fn los_map_ni_t_map_base_scalar_deleting_dtor() {
         e.mem.set_u32(this + 8, case.word(0).wrapping_mul(2));
         vec![this, case.word(1)]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -8251,6 +8257,7 @@ fn los_grid_table_dtor() {
             e.mem.set_u32(this + 8, case.word(0).wrapping_mul(2));
             vec![this]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -8270,6 +8277,7 @@ fn los_grid_table_base_dtor() {
             e.mem.set_u32(this + 8, case.word(0).wrapping_mul(2));
             vec![this]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -8292,6 +8300,7 @@ fn los_grid_table_scalar_deleting_dtor() {
         e.mem.set_u32(this + 8, case.word(0).wrapping_mul(2));
         vec![this, case.word(1)]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -12828,6 +12837,7 @@ fn array_dtor() {
             stand_ins(e);
             vec![dtor_body_object(e)]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -12843,6 +12853,7 @@ fn array_dtor_body() {
             stand_ins(e);
             vec![dtor_body_object(e)]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -15738,6 +15749,7 @@ fn delete_from_secondary_base() {
             vec![w.mesh + 0x1c, case.word(0)]
         })
         .goes_by_address(&[0x00aa_1460])
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -16354,6 +16366,7 @@ fn pointer_map_drop() {
             e.mem.set_u32(this + 8, case.word(1));
             vec![this]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -29208,6 +29221,7 @@ fn losm_scalar_deleting_dtor() {
         vec![map, case.word(0)]
     })
     .goes_by_address(&[0x00aa_1460])
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -29228,6 +29242,7 @@ fn losm_dtor() {
             e.mem.set_u32(map + 8 + 8, table);
             vec![map]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -29859,6 +29874,7 @@ fn losg_grid_map_scalar_deleting_dtor() {
         vec![map, case.word(0)]
     })
     .goes_by_address(&[0x00aa_1460])
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -29887,6 +29903,7 @@ fn losg_grid_map_dtor() {
         let map = los22_grid_map(e, &[(0x41, grid)]);
         vec![map]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -30470,6 +30487,7 @@ fn losg_table_base_scalar_deleting_dtor() {
         e.mem.set_u32(this + 8, case.word(0).wrapping_mul(2));
         vec![this, case.word(1)]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -35867,6 +35885,7 @@ fn manager_delete() {
             vec![m]
         })
         .goes_by_address(NATIVES_BY_ADDRESS)
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -37442,6 +37461,7 @@ fn reference_map_dtor() {
             stand_ins(e);
             vec![dtor_map(e)]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -37457,6 +37477,7 @@ fn rigid_body_map_dtor() {
             stand_ins(e);
             vec![dtor_map(e)]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -37475,6 +37496,7 @@ fn rigid_body_map_base_dtor() {
         stand_ins(e);
         vec![dtor_map(e)]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -37490,6 +37512,7 @@ fn task_map_dtor() {
             stand_ins(e);
             vec![dtor_map(e)]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -37505,6 +37528,7 @@ fn task_map_base_dtor() {
             stand_ins(e);
             vec![dtor_map(e)]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -37545,6 +37569,7 @@ fn reference_map_scalar_deleting_dtor() {
         let this = dtor_map(e);
         vec![this, case.word(0)]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -37564,6 +37589,7 @@ fn rigid_body_map_scalar_deleting_dtor() {
         let this = dtor_map(e);
         vec![this, case.word(0)]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -37583,6 +37609,7 @@ fn task_map_scalar_deleting_dtor() {
         let this = dtor_map(e);
         vec![this, case.word(0)]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -37602,6 +37629,7 @@ fn reference_map_base_scalar_deleting_dtor() {
         let this = dtor_map(e);
         vec![this, case.word(0)]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -37621,6 +37649,7 @@ fn rigid_body_map_base_scalar_deleting_dtor() {
         let this = dtor_map(e);
         vec![this, case.word(0)]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -37640,6 +37669,7 @@ fn task_map_base_scalar_deleting_dtor() {
         let this = dtor_map(e);
         vec![this, case.word(0)]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -40622,6 +40652,7 @@ fn navmesh_scalar_delete() {
         vec![w.mesh, case.word(0)]
     })
     .goes_by_address(&[0x00aa_1460])
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -40638,6 +40669,7 @@ fn navmesh_destroy() {
             e.mem.set_u32(w.mesh + 0xa8 + 0x24, 0);
             vec![w.mesh]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -41486,6 +41518,7 @@ fn obstacle_map_delete() {
         e.mem.set_u32(map + 8, table);
         vec![map, case.word(0)]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -41506,6 +41539,7 @@ fn pov_map_delete() {
         e.mem.set_u32(map, 0x0106_abc4);
         vec![map, case.word(0)]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -41967,6 +42001,7 @@ fn nm_pov_map_drop() {
         .plain(0x0069_1ea0)
         .inputs(&[Input::Of(&[0, 0x4444])])
         .setup(nm_pov_map)
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -41984,6 +42019,7 @@ fn nm_pov_map_base_drop() {
     .plain(0x0069_1f00)
     .inputs(&[Input::Of(&[0, 0x4444])])
     .setup(nm_pov_map)
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -42182,6 +42218,7 @@ fn nm_obstacle_map_scalar_delete() {
         e.mem.set_u32(map + 0xc, 1);
         vec![map, case.word(1)]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -42297,6 +42334,7 @@ fn nm_pov_map_base_scalar_delete() {
         e.mem.set_u32(map + 0xc, 1);
         vec![map, case.word(1)]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -50945,6 +50983,7 @@ fn vm_map_delete() {
             e.mem.set_u32(map + 8, buckets);
             vec![map, case.word(0)]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -51211,6 +51250,7 @@ fn vm_map_destroy() {
             e.mem.set_u32(map + 8, buckets);
             vec![map]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -51230,6 +51270,7 @@ fn vm_map_base_destroy() {
             e.mem.set_u32(map + 8, buckets);
             vec![map]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -51293,6 +51334,7 @@ fn vm_vertex_map_base_delete() {
         e.mem.set_u32(map + 8, buckets);
         vec![map, case.word(0)]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -51706,6 +51748,7 @@ fn oc_undo_scalar_delete() {
         vec![undo, case.word(0)]
     })
     .goes_by_address(&[0x00aa_1460])
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -52003,6 +52046,7 @@ fn oc_undo_dtor() {
             e.register(0x0084_54f0, |_, _| ret(0));
             vec![oc_undo(e)]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -59851,6 +59895,7 @@ fn nim_info_map_base_dtor() {
         map_stubs(e);
         vec![nim_map_object(e, case)]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -59954,6 +59999,7 @@ fn nim_world_map_base_dtor() {
         map_stubs(e);
         vec![nim_map_object(e, case)]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -59991,6 +60037,7 @@ fn nim_cell_map_base_dtor() {
         map_stubs(e);
         vec![nim_map_object(e, case)]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -60047,6 +60094,7 @@ fn nim_info_map_dtor() {
             map_stubs(e);
             vec![nim_map_object(e, case)]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -60108,6 +60156,7 @@ fn nim_world_map_dtor() {
             map_stubs(e);
             vec![nim_map_object(e, case)]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -60167,6 +60216,7 @@ fn nim_cell_map_dtor() {
             map_stubs(e);
             vec![nim_map_object(e, case)]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -60239,6 +60289,7 @@ fn nim_info_map_scalar_delete() {
     .plain(0x006b_7e20)
     .inputs(&[Input::Word, Input::Of(&[0, 1, 2, 3])])
     .setup(nim_map_delete_args)
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -60272,6 +60323,7 @@ fn nim_world_map_scalar_delete() {
     .plain(0x006b_7e50)
     .inputs(&[Input::Word, Input::Of(&[0, 1, 2, 3])])
     .setup(nim_map_delete_args)
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -60315,6 +60367,7 @@ fn nim_cell_map_scalar_delete() {
     .plain(0x006b_7e80)
     .inputs(&[Input::Word, Input::Of(&[0, 1, 2, 3])])
     .setup(nim_map_delete_args)
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -60365,6 +60418,7 @@ fn nim_info_map_base_scalar_delete() {
     .plain(0x006b_8280)
     .inputs(&[Input::Word, Input::Of(&[0, 1, 2, 3])])
     .setup(nim_map_delete_args)
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -60429,6 +60483,7 @@ fn nim_world_map_base_scalar_delete() {
     .plain(0x006b_82b0)
     .inputs(&[Input::Word, Input::Of(&[0, 1, 2, 3])])
     .setup(nim_map_delete_args)
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -60476,6 +60531,7 @@ fn nim_cell_map_base_scalar_delete() {
     .plain(0x006b_82e0)
     .inputs(&[Input::Word, Input::Of(&[0, 1, 2, 3])])
     .setup(nim_map_delete_args)
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -62192,6 +62248,7 @@ fn navmeshrender_nav_mesh_map_destructor() {
             e.mem.set_u32(map + 8, case.word(0));
             vec![map]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -62208,6 +62265,7 @@ fn navmeshrender_cell_map_destructor() {
             e.mem.set_u32(map + 8, case.word(0));
             vec![map]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -62233,6 +62291,7 @@ fn navmeshrender_nav_mesh_map_scalar_deleting_destructor() {
     .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word, Input::Of(&[0, 1, 2])])
     .setup(map_for_deleting_destructor)
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -62248,6 +62307,7 @@ fn navmeshrender_cell_map_scalar_deleting_destructor() {
     .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word, Input::Of(&[0, 1, 2])])
     .setup(map_for_deleting_destructor)
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -62262,6 +62322,7 @@ fn navmeshrender_nav_mesh_map_base_scalar_deleting_destructor() {
     .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word, Input::Of(&[0, 1, 2])])
     .setup(map_for_deleting_destructor)
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -62276,6 +62337,7 @@ fn navmeshrender_cell_map_base_scalar_deleting_destructor() {
     .goes_by_address(&[0x0040_1030])
     .inputs(&[Input::Word, Input::Of(&[0, 1, 2])])
     .setup(map_for_deleting_destructor)
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -62660,6 +62722,7 @@ fn navmeshrender_shutdown() {
             );
             vec![]
         })
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
 }
@@ -62704,6 +62767,7 @@ fn navmeshrender_render_destructor() {
         e.register(0x00aa_10f0, |_, _| Ret::default());
         vec![filled_render(e, case.word(0) == 1).addr()]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -62725,6 +62789,7 @@ fn navmeshrender_render_scalar_deleting_destructor() {
         e.register(0x0040_1030, |_, a| ret(a[0]));
         vec![filled_render(e, case.word(0) == 1).addr(), case.word(1)]
     })
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }

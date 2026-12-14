@@ -19,6 +19,9 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 use std::time::Instant;
 
+#[path = "typed_dispatch/ni_allocator.rs"]
+mod ni_allocator;
+
 fn ret(eax: u32) -> Ret {
     Ret {
         eax,
@@ -26,8 +29,8 @@ fn ret(eax: u32) -> Ret {
     }
 }
 
-/// The game heap's allocate and free (`00401000`, `00401030`) and NiAlloc's (`00aa1070`,
-/// `00aa10f0`) as the test memory's.
+/// The game heap's allocate and free (`00401000`, `00401030`) and NiAlloc's allocate (`00aa1070`) as
+/// the test memory's; NiAlloc's free (`00aa10f0`) runs, and the allocator's free keeps the block.
 fn heap(e: &mut Engine) {
     e.register(0x0040_1000, |e, a| ret(e.mem.alloc(a[0].max(4))));
     e.register(0x0040_1030, |_, _| Ret::default());
@@ -35,7 +38,8 @@ fn heap(e: &mut Engine) {
         let size = allocator::size(e, a);
         ret(e.mem.alloc(size.max(4)))
     });
-    e.register(0x00aa_10f0, |_, _| Ret::default());
+    ni_allocator::install(e);
+    e.register(ni_allocator::FREE, |_, _| Ret::default());
 }
 
 /// The save-load mode object (`011de134`; `00424940` reads its byte at +0xc: 0, not sizing only).

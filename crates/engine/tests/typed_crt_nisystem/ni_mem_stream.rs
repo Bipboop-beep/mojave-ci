@@ -127,6 +127,7 @@ fn destructors() {
     .goes_by_address(&[0x00aa_1d30])
     .inputs(&inputs)
     .setup(setup)
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -137,6 +138,7 @@ fn destructors() {
     .goes_by_address(&[0x00aa_1d30])
     .inputs(&inputs)
     .setup(setup)
+    .goes_by_address(&[0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -218,7 +220,7 @@ fn write_body() {
         stream(e, case);
         vec![STREAM, SOURCE + 0x11, case.word(5)]
     })
-    .goes_by_address(&[0x00aa_1070])
+    .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])
     .run()
     .assert_same();
 }
@@ -284,7 +286,7 @@ fn swap_write() {
         stream(e, case);
         vec![STREAM, SOURCE + 5, case.word(5), SIZES, 2]
     })
-    .goes_by_address(&[0x00aa_1070])
+    .goes_by_address(&[0x00aa_1070, 0x00aa_10f0])
     .run()
     .assert_same();
 }

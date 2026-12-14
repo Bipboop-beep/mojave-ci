@@ -128,7 +128,6 @@ pub fn unlock_vertices(e: &mut Engine, this: Ptr, buffer: u32) -> bool {
 const ARRAY_SET_SIZE: u32 = 0x00a9_0180;
 const ARRAY_SET_AT: u32 = 0x00ba_3aa0;
 const MAP_GET_AT: u32 = 0x00a5_3c30;
-const MAP_SET_AT: u32 = 0x00b5_7ea0;
 const NEW_RECORD: u32 = 0x00e9_5230;
 const RECORD_LOCK: u32 = 0x00e9_87c0;
 const NEW_CHIP: u32 = 0x0053_7d60;
@@ -243,7 +242,16 @@ pub fn create_chip(e: &mut Engine, this: Ptr, buffer_data: u32, index: u32) -> u
                 .call(NEW_RECORD, &args![0x800u32, device, key_word, 0u32])
                 .u32();
             e.mem.set_u32(record_slot, made);
-            e.call(MAP_SET_AT, &args![base.wrapping_add(0xc), key, made]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00b5_7ea0,
+                crate::dispatch::object_callbacks::set_at_initialize_slot(
+                    e,
+                    crate::word_as(base.wrapping_add(0xc)),
+                    crate::word_as(key),
+                    crate::word_as(made)
+                )
+            );
         }
         let record = e.mem.u32(record_slot);
         let locked = e
@@ -259,7 +267,16 @@ pub fn create_chip(e: &mut Engine, this: Ptr, buffer_data: u32, index: u32) -> u
             chip = e
                 .call(NEW_CHIP, &args![0u32, locked, offset, size, 0u32])
                 .u32();
-            e.call(MAP_SET_AT, &args![base.wrapping_add(0x1c), key, chip]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00b5_7ea0,
+                crate::dispatch::object_callbacks::set_at_initialize_slot(
+                    e,
+                    crate::word_as(base.wrapping_add(0x1c)),
+                    crate::word_as(key),
+                    crate::word_as(chip)
+                )
+            );
         } else {
             e.mem.set_u32(chip.wrapping_add(8), locked);
             let offset = e.mem.u32(offset_slot);

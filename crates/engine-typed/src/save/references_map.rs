@@ -139,8 +139,6 @@ pub fn new_references_map(e: &mut Engine, this: Ptr) -> Ptr {
 
 /// `NiTMapBase::RemoveAll` (`00438af0`, `thiscall`, one body for every map).
 const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
-/// `00aa10f0`: frees a block from `00aa1070` (cdecl, the block).
-const FREE: u32 = 0x00aa_10f0;
 
 /// The body of the three base destructors. The table is read after the map is emptied, as the exe
 /// reads it.
@@ -148,7 +146,11 @@ fn destroy_bucket_table(e: &mut Engine, this: Ptr, vtable: u32) {
     e.mem.set_u32(this.addr(), vtable);
     e.call(MAP_REMOVE_ALL, &args![this]);
     let table = e.mem.u32(this.addr().wrapping_add(8));
-    e.call(FREE, &args![table]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(table))
+    );
 }
 
 // Typed from 00853210

@@ -30,13 +30,9 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 /// `__CreateFrameInfo` (`00ec3f87`), `__FindAndUnlinkFrame` (`00ec3fda`),
 /// `__IsExceptionObjectToBeDestroyed` (`00ec3fb3`) and `_CallCatchBlock2` (`00ec402c`).
 const CREATE_FRAME_INFO: u32 = 0x00ec_3f87;
-const FIND_AND_UNLINK_FRAME: u32 = 0x00ec_3fda;
-const IS_EXCEPTION_OBJECT_TO_BE_DESTROYED: u32 = 0x00ec_3fb3;
 const CALL_CATCH_BLOCK2: u32 = 0x00ec_402c;
 /// `_CallMemberFunction1` / `2` (`00ec3cd8`).
 const CALL_MEMBER_FUNCTION: u32 = 0x00ec_3cd8;
-const JUMP_TO_CONTINUATION: u32 = 0x00ec_3ca6;
-const CALL_SE_TRANSLATOR: u32 = 0x00ec_3d9c;
 const GET_RANGE_OF_TRYS_TO_CHECK: u32 = 0x00ec_3f12;
 /// Where `CallCatchBlock`'s `__except` block calls `__SEH_epilog4` from: the address its `CALL`
 /// pushes.
@@ -381,7 +377,11 @@ pub fn call_catch_block_finally(
     abnormal: u32,
 ) {
     e.mem.set_u32(node.wrapping_sub(4), saved);
-    e.call(FIND_AND_UNLINK_FRAME, &args![frame_info]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_3fda,
+        crate::dispatch::object_callbacks::find_and_unlink_frame(e, crate::word_as(frame_info))
+    );
     let data = ptd(e);
     e.mem
         .set_u32(data.wrapping_add(PTD_CUR_EXCEPTION), old_exception);
@@ -392,9 +392,14 @@ pub fn call_catch_block_finally(
         return;
     }
     let object = e.mem.u32(record.wrapping_add(0x18));
-    if e.call(IS_EXCEPTION_OBJECT_TO_BE_DESTROYED, &args![object])
-        .u32()
-        != 0
+    if engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00ec_3fb3,
+        crate::dispatch::object_callbacks::is_exception_object_to_be_destroyed(
+            e,
+            crate::word_as(object)
+        )
+    ) != 0
     {
         typed_call!(
             FAMILY,
@@ -586,7 +591,15 @@ pub fn catch_it(
         call_catch_block(e, address, record, node, context, info, depth, 0x100u32)
     );
     if continuation != 0 {
-        e.call(JUMP_TO_CONTINUATION, &args![continuation, node]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00ec_3ca6,
+            crate::dispatch::object_callbacks::jump_to_continuation(
+                e,
+                crate::word_as(continuation),
+                crate::word_as(node)
+            )
+        );
     }
 }
 
@@ -620,12 +633,20 @@ pub fn find_handler_for_foreign_exception(
         let null = typed_call!(FAMILY, 0x00ed_0f89, crt_a::encoded_null(e));
         if e.mem.u32(slot) != null
             && e.mem.u32(record) != COMPLUS_EXCEPTION
-            && e.call(
-                CALL_SE_TRANSLATOR,
-                &args![record, node, context, dispatcher, info, depth, marker],
-            )
-            .u32()
-                != 0
+            && engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00ec_3d9c,
+                crate::dispatch::object_callbacks::call_se_translator(
+                    e,
+                    crate::word_as(record),
+                    crate::word_as(node),
+                    crate::word_as(context),
+                    crate::word_as(dispatcher),
+                    crate::word_as(info),
+                    crate::word_as(depth),
+                    crate::word_as(marker)
+                )
+            ) != 0
         {
             return;
         }

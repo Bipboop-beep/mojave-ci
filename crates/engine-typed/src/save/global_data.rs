@@ -62,7 +62,6 @@ const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 /// The `NiTMapBase<.., TESGlobal *, bool>` and `NiTMap<TESGlobal *, bool>` vtables.
 const GLOBAL_MAP_BASE_VTABLE: u32 = 0x0107_f734;
 const GLOBAL_MAP_VTABLE: u32 = 0x0107_f714;
-const FREE: u32 = 0x00aa_10f0;
 /// `ImageSpaceModifierInstanceForm::Trigger` (`005299a0`, `cdecl`: modifier, a `float`, 0),
 /// `006694c0` (`thiscall` on the instance, a `float`) and the float it is given less
 /// (`011c3c08`).
@@ -1859,7 +1858,11 @@ pub fn fn_0084d450(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), GLOBAL_MAP_BASE_VTABLE);
     e.call(MAP_REMOVE_ALL, &args![this]);
     let table = e.mem.u32(this.addr().wrapping_add(8));
-    e.call(FREE, &args![table]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(table))
+    );
 }
 
 // Typed from 0084d480

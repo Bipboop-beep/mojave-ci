@@ -79,7 +79,7 @@ pub fn fn_008001b0(e: &mut Engine, this: Ptr) {
         }
     }
     e.call(SET_POINTER_0066B0D0, &args![at + 0x2c4, 0u32]);
-    fn_00800ed0(e, this);
+    e.inline_helper().call(0x0080_0ed0, &args![this]);
     e.call(MEMBER_DESTRUCT_0045CEC0, &args![at + 0x2cc]);
     e.call(MEMBER_DESTRUCT_0045CEC0, &args![at + 0x2c4]);
     e.call(MEMBER_DESTRUCT_0045CEC0, &args![at + 0x114]);

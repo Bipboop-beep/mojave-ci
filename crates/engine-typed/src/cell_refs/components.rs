@@ -742,7 +742,11 @@ fn component_map_base_destroy(e: &mut Engine, this: Ptr, vtable: u32) {
     e.mem.set_u32(this.addr(), vtable);
     e.call(0x0043_8af0, &args![this]);
     let table = e.mem.u32(this.byte_add(M_PPK_HASH_TABLE).addr());
-    e.call(0x00aa_10f0, &args![table]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(table))
+    );
 }
 
 // Typed from 00426720

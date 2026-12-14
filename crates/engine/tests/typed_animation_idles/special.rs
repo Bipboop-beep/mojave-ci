@@ -17,8 +17,6 @@ use engine_typed::pathing::PATHING;
 const SLOT_PROCESS_SET_IDLE: u32 = 0x390;
 /// The game's `remove at` of the controller manager's sequence array.
 const ARRAY_REMOVE_AT: u32 = 0x00a4_7540;
-/// The game's `remove at` of a string map, not reached with an empty name map.
-const STRING_MAP_REMOVE_AT: u32 = 0x00e9_1fd0;
 /// The blend time setting, at 0x011c_56fc, read as a float.
 const SETTING_BLEND_TIME: u32 = 0x011c_5700;
 /// The movement scale setting, at 0x011c_5724, read as a float.
@@ -63,11 +61,6 @@ fn world_for(e: &mut Engine) {
         e.mem.set_u32(storage + 4 * a[2], 0);
         e.mem.set_u32(a[1], element);
         e.mem.set_u32(element + 4, e.mem.u32(element + 4) + 1);
-        ret(0)
-    });
-    // The string map's `remove at`, not reached with an empty name map.
-    e.register(STRING_MAP_REMOVE_AT, |e, a| {
-        log_call(e, STRING_MAP_REMOVE_AT, a);
         ret(0)
     });
     // The queue's log calls, standing in for the real ones.

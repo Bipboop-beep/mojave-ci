@@ -648,12 +648,18 @@ pub fn crt_compare_string_a_stat(
     let mut count1 = count1;
     let mut count2 = count2;
     if count1 > 0 {
-        count1 = strncnt(e, Ptr::new(string1), count1);
+        count1 = e
+            .inline_helper()
+            .call(0x00ee_645a, &args![Ptr::<()>::new(string1), count1])
+            .i32();
     } else if count1 < -1 {
         return 0;
     }
     if count2 > 0 {
-        count2 = strncnt(e, Ptr::new(string2), count2);
+        count2 = e
+            .inline_helper()
+            .call(0x00ee_645a, &args![Ptr::<()>::new(string2), count2])
+            .i32();
     } else if count2 < -1 {
         return 0;
     }

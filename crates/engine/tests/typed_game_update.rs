@@ -5038,6 +5038,7 @@ fn game_update_controls() {
             let c = controls_world(e, case.word(2));
             vec![c, case.word(0), case.word(1)]
         })
+        .goes_by_address(&[0x00a2_34c0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a2_4560, controls::device_state(u32, i32, u8, u32) -> i32))
@@ -5052,6 +5053,7 @@ fn game_update_controls() {
             let c = controls_world(e, case.word(3));
             vec![c, case.word(0), case.word(1), case.word(2)]
         })
+        .goes_by_address(&[0x00a2_34c0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a2_4180, controls::keyboard_state(u32, i32, u32) -> bool))
@@ -5065,6 +5067,7 @@ fn game_update_controls() {
             let c = controls_world(e, case.word(2));
             vec![c, case.word(0), case.word(1)]
         })
+        .goes_by_address(&[0x00a2_34c0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a2_3a50, controls::mouse_state(u32, i32, u32) -> bool))
@@ -5081,6 +5084,7 @@ fn game_update_controls() {
             e.mem.set_u32(c + 0x1b2c, case.word(3));
             vec![c, case.word(0), case.word(1)]
         })
+        .goes_by_address(&[0x00a2_34c0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a2_3e10, controls::gamepad_state(u32, i32, u32) -> bool))
@@ -5098,6 +5102,7 @@ fn game_update_controls() {
             e.set_pad_dead_zone_left(case.word(3) as i32);
             vec![c, case.word(0), case.word(1)]
         })
+        .goes_by_address(&[0x00a2_34c0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a2_4080, controls::button_mask(u32, u32) -> u32))
@@ -5109,6 +5114,7 @@ fn game_update_controls() {
             let c = controls_world(e, 1);
             vec![c, case.word(0)]
         })
+        .goes_by_address(&[0x00a2_34c0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a2_4280, controls::set_control_held(u32, i32)))
@@ -5127,6 +5133,7 @@ fn game_update_controls() {
             e.mem.set_u32(c + 0x54, case.word(2));
             vec![c, case.word(0)]
         })
+        .goes_by_address(&[0x00a2_34c0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a2_3d40, controls::gamepad_press(u32, i32)))
@@ -5139,6 +5146,7 @@ fn game_update_controls() {
             let c = controls_world(e, case.word(1));
             vec![c, case.word(0)]
         })
+        .goes_by_address(&[0x00a2_34c0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00a2_3390, controls::axis_value(u32, i32, u32) -> i32))
@@ -5152,6 +5160,7 @@ fn game_update_controls() {
             let c = controls_world(e, case.word(2));
             vec![c, case.word(0), case.word(1)]
         })
+        .goes_by_address(&[0x00a2_34c0])
         .run()
         .assert_same();
 }

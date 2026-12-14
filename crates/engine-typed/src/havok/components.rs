@@ -30,9 +30,20 @@ pub(super) fn component_release_reference(e: &mut Engine, object: u32) {
 fn component_map_destruct(e: &mut Engine, this: u32, vtable: u32) {
     const FIELD_8: u32 = 8;
     e.mem.set_u32(this, vtable);
-    e.call(0x00b6_01a0, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00b6_01a0,
+        crate::dispatch::object_callbacks::remove_all_initialize_bucket_count(
+            e,
+            crate::word_as(this)
+        )
+    );
     let storage = e.mem.u32(this + FIELD_8);
-    e.call(0x00aa_10f0, &args![storage]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(storage))
+    );
 }
 
 fn component_release_reference_2(e: &mut Engine, object: u32) {
@@ -64,7 +75,14 @@ fn component_replace_reference(e: &mut Engine, this: u32, key: u32, value: u32) 
 
 fn component_derived_map_destruct(e: &mut Engine, this: u32, derived: u32, base: u32) {
     e.mem.set_u32(this, derived);
-    e.call(0x00b6_01a0, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00b6_01a0,
+        crate::dispatch::object_callbacks::remove_all_initialize_bucket_count(
+            e,
+            crate::word_as(this)
+        )
+    );
     component_map_destruct(e, this, base);
 }
 

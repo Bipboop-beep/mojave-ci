@@ -545,15 +545,20 @@ pub fn partition_destruct(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     let first = e.mem.u32(base + 4);
     e.mem.set_u32(base, PARTITION_VTABLE);
-    e.call(NI_FREE_BLOCK, &args![first]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(first))
+    );
     for offset in [8u32, 0xc, 0x10, 0x14, 0x18] {
         let block = e.mem.u32(base + offset);
-        e.call(NI_FREE_BLOCK, &args![block]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_10f0,
+            crate::dispatch::object_callbacks::release(e, crate::word_as(block))
+        );
     }
 }
-
-/// `NiFree` (`00aa10f0`, cdecl, the block).
-const NI_FREE_BLOCK: u32 = 0x00aa_10f0;
 
 // Typed from 00a81b30
 /// A sort comparison on the float at +4 of each, highest first: -1 when the first is

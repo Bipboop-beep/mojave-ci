@@ -45,7 +45,6 @@ const BMP_PIXEL_FORMAT: u32 = 0x108;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const ALLOCATE: u32 = 0x00aa_3e40;
 const DEALLOCATE: u32 = 0x00aa_4060;
-const NI_FREE: u32 = 0x00aa_10f0;
 const PIXEL_DATA_SET_PALETTE: u32 = 0x00a7_6a60;
 const SEEK_ORIGIN: u32 = 0x010a_2484;
 /// The reader extensions.
@@ -287,7 +286,11 @@ pub fn tga_reader_destruct(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     let t = this.addr();
     let block = e.mem.u32(t + 0x164);
     e.mem.set_u32(t, NI_TGA_READER_VTABLE);
-    e.call(NI_FREE, &args![block]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(block))
+    );
     let other = e.mem.u32(t + 0x16c);
     e.call(DEALLOCATE, &args![MEMORY_MANAGER, other]);
     e.mem.set_u32(t, NI_IMAGE_READER_VTABLE);
@@ -593,7 +596,11 @@ pub fn colour_map(e: &mut Engine, this: Ptr, stream: Ptr) {
     if e.mem.u32(this + TGA_ROW_CAPACITY) < bytes {
         e.mem.set_u32(this + TGA_ROW_CAPACITY, bytes);
         let old = e.mem.u32(this + TGA_ROW_BUFFER);
-        e.call(NI_FREE, &args![old]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_10f0,
+            crate::dispatch::object_callbacks::release(e, crate::word_as(old))
+        );
         let size = e.mem.u32(this + TGA_ROW_CAPACITY);
         let block = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::dispatch::FAMILY,
@@ -882,7 +889,11 @@ pub fn tga_read_file(e: &mut Engine, this: Ptr, stream: Ptr, reuse: Ptr) -> Ptr 
         if e.mem.u32(this + TGA_ROW_CAPACITY) < row_size {
             let old = e.mem.u32(this + TGA_ROW_BUFFER);
             e.mem.set_u32(this + TGA_ROW_CAPACITY, row_size);
-            e.call(NI_FREE, &args![old]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00aa_10f0,
+                crate::dispatch::object_callbacks::release(e, crate::word_as(old))
+            );
             let size = e.mem.u32(this + TGA_ROW_CAPACITY);
             let block = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::dispatch::FAMILY,
@@ -1213,7 +1224,11 @@ pub fn bmp_read_file(e: &mut Engine, this: Ptr, stream: Ptr, reuse: Ptr) -> Ptr 
                 row = row.wrapping_add(row_bytes);
                 i += 1;
             }
-            e.call(NI_FREE, &args![buffer]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00aa_10f0,
+                crate::dispatch::object_callbacks::release(e, crate::word_as(buffer))
+            );
         } else if bottom_up {
             let mut row = height
                 .wrapping_sub(1)

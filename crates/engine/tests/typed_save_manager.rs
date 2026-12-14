@@ -1459,6 +1459,7 @@ fn save_00850760() {
         vec![manager, name.addr(), 0xffff_ffff, 0, 1]
     })
     .goes_by_address(MANAGER_BY_ADDRESS)
+    .goes_by_address(&[0x0085_0030])
     .run()
     .assert_same();
 }
@@ -1687,6 +1688,7 @@ fn save_008503b0() {
         vec![manager, name.addr(), 0xffff_ffff, 0]
     })
     .goes_by_address(MANAGER_BY_ADDRESS)
+    .goes_by_address(&[0x0085_0030])
     .run()
     .assert_same();
 }

@@ -39,8 +39,6 @@ layout! {
 
 /// The `BSStringT<char>` `Set` from a C string `004037f0` (`thiscall`, two words), `Set` from a
 /// string `00438470` (`thiscall`, one word) and the destructor `004037d0`.
-/// `0083d8b0` (`thiscall`, one word: the string to fill): the text as shown.
-const DISPLAY_STRING: u32 = 0x0083_d8b0;
 /// The constructor's `RET 0x14` (`0x83D413`, JohnnyGuitar's `DialogueResponseOverride` jump): a
 /// seam on both paths with the response and the five arguments.
 const RESPONSE_BUILT_SITE: u32 = 0x0083_d413;
@@ -331,7 +329,16 @@ pub fn dialogue_response_constructor(
                 crate::word_as(0u32)
             )
         );
-        let shown = e.call(DISPLAY_STRING, &args![raw, shown]).u32();
+        let shown = engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            0x0083_d8b0,
+            crate::dispatch::object_callbacks::initialize(
+                e,
+                crate::word_as(raw),
+                crate::word_as(shown)
+            )
+        )
+        .addr();
         typed_call!(
             crate::extra_data::FAMILY,
             0x0043_8470,

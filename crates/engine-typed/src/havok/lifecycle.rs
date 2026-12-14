@@ -403,7 +403,11 @@ pub fn hknitristripsshape_destruct(e: &mut Engine, this: u32) {
     e.mem.set_u32(this + OFFSET_10, CONTAINER_VTABLE);
     let block = e.mem.u32(this + OFFSET_98);
     e.mem.set_u32(this + OFFSET_94, ARRAY_ENDED_VTABLE);
-    e.call(0x00aa_10f0, &args![block]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(block))
+    );
     e.mem.set_u32(this + OFFSET_10, BASE_VTABLE);
     e.mem.set_u32(this, SHAPE_ENDED_VTABLE);
 }
@@ -668,9 +672,20 @@ pub fn bhkliquidaction_destruct(e: &mut Engine, this: Ptr) {
     const VTABLE_TI_MAP_BASE: u32 = 0x010c_91a8;
     const OFFSET_8: u32 = 8;
     e.mem.set_u32(this.addr(), VTABLE_TI_MAP_BASE);
-    e.call(0x00b6_01a0, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00b6_01a0,
+        crate::dispatch::object_callbacks::remove_all_initialize_bucket_count(
+            e,
+            crate::word_as(this)
+        )
+    );
     let buckets = e.mem.u32(this.addr() + OFFSET_8);
-    e.call(0x00aa_10f0, &args![buckets]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(buckets))
+    );
 }
 
 // Typed from 00cbc740
@@ -679,11 +694,29 @@ pub fn bhkliquidaction_destruct_2(e: &mut Engine, this: Ptr) {
     const VTABLE_TI_MAP_BASE: u32 = 0x010c_91a8;
     const OFFSET_8: u32 = 8;
     e.mem.set_u32(this.addr(), VTABLE_TI_MAP);
-    e.call(0x00b6_01a0, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00b6_01a0,
+        crate::dispatch::object_callbacks::remove_all_initialize_bucket_count(
+            e,
+            crate::word_as(this)
+        )
+    );
     e.mem.set_u32(this.addr(), VTABLE_TI_MAP_BASE);
-    e.call(0x00b6_01a0, &args![this]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00b6_01a0,
+        crate::dispatch::object_callbacks::remove_all_initialize_bucket_count(
+            e,
+            crate::word_as(this)
+        )
+    );
     let buckets = e.mem.u32(this.addr() + OFFSET_8);
-    e.call(0x00aa_10f0, &args![buckets]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        0x00aa_10f0,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(buckets))
+    );
 }
 
 // Typed from 00cbd500
