@@ -924,11 +924,13 @@ const ACTOR_CALLS: &[u32] = &[
     0x005f_2440,
     0x005f_2540,
     0x005f_25d0,
+    0x005f_65d0,
     0x005f_6e60,
     0x005f_f260,
     0x0060_0900,
     0x0060_8d80,
     0x0061_30e0,
+    0x0061_a2d0,
     0x0062_3150,
     0x0062_c250,
     0x0063_c8a0,
@@ -1075,8 +1077,10 @@ const ACTOR_CALLS: &[u32] = &[
     0x0084_e3a0,
     0x0085_79b0,
     0x0085_79e0,
+    0x0085_7a10,
     0x0085_7bd0,
     0x0085_f420,
+    0x0086_2110,
     0x0086_48a0,
     0x0086_48e0,
     0x0086_4980,
@@ -1285,7 +1289,9 @@ const ACTOR_CALLS: &[u32] = &[
     0x008f_9140,
     0x008f_9160,
     0x008f_9180,
+    0x008f_db10,
     0x008f_db90,
+    0x008f_f1b0,
     0x008f_f350,
     0x008f_fe50,
     0x0090_1740,
@@ -1367,6 +1373,7 @@ const ACTOR_CALLS: &[u32] = &[
     0x00ec_7595,
     0x00ec_adb8,
     0x00ed_2795,
+    LOD_TABLE_ENTRY,
 ];
 
 struct Talk {
@@ -3073,6 +3080,7 @@ fn global_word(e: &mut Engine, addr: u32, value: u32) {
 }
 
 fn guard_setup(e: &mut Engine, mode: u32) -> (u32, u32, u32) {
+    e.call_log.get_or_insert_with(Vec::new);
     let process_table = vtable(
         e,
         &[
