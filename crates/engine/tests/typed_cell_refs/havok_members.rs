@@ -84,8 +84,7 @@ fn world(e: &mut Engine, seed: u32) {
     e.map(0x0126_8000, 0x1000);
     e.map(0x010c_7000, 0x1000);
     e.map(ROUTER, 0x1000);
-    const SERIALIZABLE_DESTRUCT: u32 = 0x00c8_77b0;
-    e.register(SERIALIZABLE_DESTRUCT, nothing);
+    crate::serializable::destructor_calls(e);
     for (counter, step) in [
         (WORLD_OBJECT_COUNT, 0),
         (ENTITY_COUNT, 1),

@@ -5892,12 +5892,15 @@ pub fn hkpackednitristripsshape_adjust_and_forward(e: &mut Engine, this: u32, fl
 
 // Typed from 00ca6610
 pub fn bhk_ni_tri_strips_shape_can_share(e: &mut Engine, this: Ptr, other: Ptr) -> u8 {
-    const BHK_NI_TRI_STRIPS_SHAPE_CAN_SHARE_TARGET: u32 = 0x00c8_4ec0;
-    e.call(
-        BHK_NI_TRI_STRIPS_SHAPE_CAN_SHARE_TARGET,
-        &args![this, other],
-    )
-    .u8()
+    u8::from(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_4ec0,
+        crate::havok::world_shapes::bhk_shape_can_share(
+            e,
+            crate::word_as(this),
+            crate::word_as(other)
+        )
+    ))
 }
 
 // Typed from 00caa1b0
@@ -6048,8 +6051,15 @@ pub fn hk_string_str_rchr(e: &mut Engine, text: u32, character: u32) -> u32 {
 
 // Typed from 00cb1190
 pub fn hkstring_forward_easy_free(e: &mut Engine, block: Ptr, allocator: u32) {
-    const HKSTRING_FORWARD_EASY_FREE_TARGET: u32 = 0x00c8_56c0;
-    e.call(HKSTRING_FORWARD_EASY_FREE_TARGET, &args![allocator, block]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_56c0,
+        crate::havok::world_shapes::hk_memory_router_easy_free(
+            e,
+            crate::word_as(allocator),
+            crate::word_as(block)
+        )
+    );
 }
 
 // Typed from 00cb1260

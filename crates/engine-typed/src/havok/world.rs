@@ -15,7 +15,6 @@ use engine_core::{args, typed_call, Engine};
 /// The force controller's first step time (`010c8ae4`, 0.016) and "no delay" (`010241b0`, the
 /// double `-FLT_MAX`); its force (`00cb9290`) stays by address.
 const FIRST_STEP: u32 = 0x3c83_126f;
-const APPLY_FORCE: u32 = 0x00cb_9290;
 /// The run-time type test (`00653290`, `(object, &type)`) and the types it is asked for: the
 /// rigid body (`012681c0`) and the capsule shape (`0126832c`).
 const IS_KIND_OF: u32 = 0x0065_3290;
@@ -24,8 +23,6 @@ const CAPSULE_TYPE: u32 = 0x0126_832c;
 /// The world object's scene-object property key (`01267b70`) and the scene object of a
 /// collidable's other owner (`00c85c80`).
 const SCENE_OBJECT_KEY: u32 = 0x0126_7b70;
-/// `bhkEntityListener::AddEntity` (its exception frame stays by address).
-const ADD_ENTITY: u32 = 0x00c9_a460;
 /// `hkpRigidBody`'s broad-phase update after a warp, `hkpMotionState`'s warp and `hkQuaternion`'s
 /// rotation set-up (`hkQuaternion::set`).
 const WARP_TO: u32 = 0x00cf_1f80;
@@ -64,7 +61,11 @@ pub fn force_update(e: &mut Engine, this: Ptr, time: u32) {
     }
     let now = x87_quiet(e.mem.f32(time));
     let answer = x87_quiet(e.vcall(at, 0xa4, &args![now]).f32());
-    e.call(APPLY_FORCE, &args![at]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_9290,
+        crate::havok::world_shapes::bhk_force_controller_apply_force(e, crate::word_as(at))
+    );
     if x87_quiet(e.mem.f32(at.wrapping_add(0x18))) == answer {
         let flags = e.mem.u16(at.wrapping_add(8));
         e.mem.set_u16(at.wrapping_add(8), flags & 0xfff7);
@@ -332,7 +333,15 @@ pub fn entity_added(e: &mut Engine, this: Ptr, entity: u32) {
     } else {
         e.vcall(at, 0x24, &args![entity]).u32()
     };
-    e.call(ADD_ENTITY, &args![at, body]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_a460,
+        crate::havok::world_shapes::bhk_entity_listener_add_entity(
+            e,
+            crate::word_as(at),
+            crate::word_as(body)
+        )
+    );
 }
 
 // Typed from 00c87a50

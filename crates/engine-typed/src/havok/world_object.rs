@@ -25,15 +25,11 @@ const ADD_PROPERTY: u32 = 0x00cd_2be0;
 /// (`00c877b0`), which `~bhkWorldObject` runs.
 const SERIALIZABLE_VTABLE: u32 = 0x0103_0394;
 const SERIALIZABLE_COUNT: u32 = 0x0126_810c;
-const SERIALIZABLE_DESTRUCT: u32 = 0x00c8_77b0;
 const SERIALIZABLE_COPY_MEMBERS: u32 = 0x00c8_7600;
 const SERIALIZABLE_SAVE_BINARY: u32 = 0x00c8_7850;
-const SERIALIZABLE_GET_VIEWER_STRINGS: u32 = 0x00c8_78c0;
 const NI_OBJECT_REGISTER_STREAMABLES: u32 = 0x00a8_1fe0;
 /// `bhkWorld::Add` (`00c6b0a0`, `this` = the world, `(havok object)`).
 const WORLD_ADD: u32 = 0x00c6_b0a0;
-/// `bhkRefObject::Link` (`00c87c90`, `(this, flag word)`).
-const REF_OBJECT_LINK: u32 = 0x00c8_7c90;
 /// `NiStream::GetObjectFromLinkID` (`00a63430`, `this` = the stream, no further argument) as
 /// `LinkObject` calls it, and the dynamic-cast test `00653290` (`this` = an object, `(rtti)`,
 /// answers `this` or 0).
@@ -135,7 +131,11 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
     );
     let count = e.mem.u32(SERIALIZABLE_COUNT);
     e.mem.set_u32(SERIALIZABLE_COUNT, count.wrapping_sub(1));
-    e.call(SERIALIZABLE_DESTRUCT, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_77b0,
+        crate::havok::world_shapes::bhk_serializable_destructor(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00c85800
@@ -328,7 +328,16 @@ pub fn link(e: &mut Engine, this: Ptr, flag: u32) {
             e.mem.set_u32(havok + 0xc, owner);
         }
     }
-    e.call(REF_OBJECT_LINK, &args![this, flag]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7c90,
+        crate::havok::world_shapes::bhk_ref_object_link(
+            e,
+            crate::word_as(this),
+            crate::word_as(flag)
+        );
+        words this, flag
+    );
 }
 
 // Typed from 00c85c10
@@ -544,7 +553,15 @@ pub fn save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
 // Typed from 00c86190
 pub fn get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
     let saved = enter_scope(e);
-    e.call(SERIALIZABLE_GET_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_78c0,
+        crate::havok::world_shapes::bhk_serializable_get_viewer_strings(
+            e,
+            crate::word_as(this),
+            crate::word_as(strings)
+        )
+    );
     let class_name = e.mem.u32(CLASS_NAME_POINTER);
     let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
     add_viewer_string(e, strings, text);

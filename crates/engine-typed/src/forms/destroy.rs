@@ -279,7 +279,11 @@ pub fn scalar_deleting_destructor_16(e: &mut Engine, this: Ptr, flags: u32) -> P
 // Typed from 004b5160
 pub fn bhk_serializable_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
     const OBJECT_BYTES: u32 = 0x10;
-    e.call(0x00c8_77b0, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_77b0,
+        crate::havok::world_shapes::bhk_serializable_destructor(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Sized(OBJECT_BYTES))
 }
 

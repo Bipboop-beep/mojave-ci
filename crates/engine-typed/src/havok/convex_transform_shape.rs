@@ -29,7 +29,6 @@ use super::FAMILY;
 
 const POOL: u32 = 0x011f_6238;
 const POOL_ALLOCATE: u32 = 0x00aa_3e40;
-const SHAPE_CAN_SHARE: u32 = 0x00c8_4ec0;
 /// `NiStream` methods (`this` is the stream): `00a645b0` (unnamed, no arguments) and
 /// `GetObjectFromLinkID` (`00a63430`).
 const STREAM_UNNAMED_READ: u32 = 0x00a6_45b0;
@@ -396,7 +395,16 @@ pub fn bhk_convex_transform_shape_register_streamables(
 /// and the child's Havok object exists, that object's virtual slot `0xD0` with `other`
 /// decides.
 pub fn bhk_convex_transform_shape_can_share(e: &mut Engine, this: Ptr, other: u32) -> u8 {
-    if e.call(SHAPE_CAN_SHARE, &args![this, other]).u8() == 0 {
+    if u8::from(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_4ec0,
+        crate::havok::world_shapes::bhk_shape_can_share(
+            e,
+            crate::word_as(this),
+            crate::word_as(other)
+        )
+    )) == 0
+    {
         return 0;
     }
     let child = child_object(e, this);

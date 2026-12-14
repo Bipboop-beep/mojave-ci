@@ -31,9 +31,6 @@ const PHANTOM_REMOVE_LISTENER: u32 = 0x00d0_7c10;
 const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const SERIALIZABLE_SAVE_BINARY: u32 = 0x00c8_7850;
 const SERIALIZABLE_COPY_MEMBERS: u32 = 0x00c8_7600;
-const SERIALIZABLE_GET_VIEWER_STRINGS: u32 = 0x00c8_78c0;
-/// `bhkRefObject::Link` (`00c87c90`).
-const REF_OBJECT_LINK: u32 = 0x00c8_7c90;
 /// `NiStream` helpers: `00a645b0` (called on the stream first by `LoadBinary`) and
 /// `NiStream::GetObjectFromLinkID` (`00a63430`).
 const STREAM_BEFORE_LOAD: u32 = 0x00a6_45b0;
@@ -413,7 +410,16 @@ pub fn bhk_character_proxy_link(e: &mut Engine, this: Ptr<BhkCharacterProxy>, li
         };
         e.mem.set_u32(hk_object + 0xc0, owner_pointer);
     }
-    e.call(REF_OBJECT_LINK, &args![this, linked]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7c90,
+        crate::havok::world_shapes::bhk_ref_object_link(
+            e,
+            crate::word_as(this),
+            crate::word_as(linked)
+        );
+        words this, linked
+    );
 }
 
 // Typed from 00cac520
@@ -517,7 +523,15 @@ pub fn bhk_character_proxy_get_viewer_strings(
     strings: u32,
 ) {
     let (word, saved) = enter_scope(e);
-    e.call(SERIALIZABLE_GET_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_78c0,
+        crate::havok::world_shapes::bhk_serializable_get_viewer_strings(
+            e,
+            crate::word_as(this),
+            crate::word_as(strings)
+        )
+    );
     let class_name = e.global::<u32>(PROXY_RTTI);
     let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
     push_viewer_string(e, strings, text);

@@ -180,7 +180,11 @@ pub fn bhk_shape_destructor(e: &mut Engine, this: Ptr) {
     );
     let count = e.mem.u32(SHAPE_COUNT);
     e.mem.set_u32(SHAPE_COUNT, count.wrapping_sub(1));
-    e.call(0x00c8_77b0, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_77b0,
+        crate::havok::world_shapes::bhk_serializable_destructor(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00c85730
@@ -320,7 +324,11 @@ pub fn bhk_shape_phantom_destructor(e: &mut Engine, this: Ptr) {
     );
     let count = e.mem.u32(SHAPE_PHANTOM_COUNT);
     e.mem.set_u32(SHAPE_PHANTOM_COUNT, count.wrapping_sub(1));
-    e.call(0x00c9_f3b0, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c9_f3b0,
+        crate::havok::world_shapes::bhk_phantom_destruct(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00c9eec0

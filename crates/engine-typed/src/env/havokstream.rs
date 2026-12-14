@@ -69,9 +69,6 @@ const MAP_CONSTRUCT: u32 = 0x0062_6560;
 const MAP_INSERT: u32 = 0x0062_65c0;
 const MAP_GET_WITH_DEFAULT: u32 = 0x00cb_1930;
 const MAP_CLEAR: u32 = 0x00cb_1a60;
-/// The container allocator accessor (`004a4840`: `this` = a one-byte temporary, one stack word
-/// = the container) and the lock call the PC build compiled to a bare `RET` (`00a29680`).
-const ALLOCATOR_FREE: u32 = 0x00c8_56c0;
 /// Release of a Havok singleton's reference (`00c903b0`).
 const REMOVE_REFERENCE: u32 = 0x00c9_03b0;
 /// `TESFile` read and write (`00462d80`, `00473180`: `this`, buffer, size), its tell
@@ -83,8 +80,6 @@ const MESSAGE_HANDLER: u32 = 0x0120_2d74;
 /// `bhkWorld::InitSystem` (`00c68230`), `hkMonitorStream::init` (`00cb0db0`),
 /// `bhkWorld::Shutdown` (`00c66670`) and the world's update-mode setter (`00c661d0`).
 const BHK_WORLD_INIT_SYSTEM: u32 = 0x00c6_8230;
-const BHK_WORLD_SHUTDOWN: u32 = 0x00c6_6670;
-const BHK_WORLD_SET_UPDATE_MODE: u32 = 0x00c6_61d0;
 const UPDATE_MODE_HOLDER: u32 = 0x011c_c2e8;
 const GET_CURRENT_DIRECTORY: u32 = 0x00fd_f0c0;
 
@@ -291,7 +286,11 @@ pub fn init_havok_system(e: &mut Engine) {
             crate::multibound::getters::setting_value(e, crate::word_as(UPDATE_MODE_HOLDER))
         );
         let mode = e.mem.u32(mode_word);
-        e.call(BHK_WORLD_SET_UPDATE_MODE, &args![mode]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_61d0,
+            crate::havok::world_shapes::bhk_world_set_update_mode(e, crate::word_as(mode))
+        );
         typed_call!(
             crate::scene::FAMILY,
             0x0040_4ee0,
@@ -888,7 +887,11 @@ pub fn fn_00625f80(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
 // Typed from 00625fb0
 /// Shuts the Havok world system down (`bhkWorld::Shutdown`, `00c66670`).
 pub fn fn_00625fb0(e: &mut Engine) {
-    e.call(BHK_WORLD_SHUTDOWN, &args![]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_6670,
+        crate::havok::world_shapes::bhk_world_shutdown(e)
+    );
 }
 
 // Typed from 00625fc0
@@ -1248,7 +1251,15 @@ pub fn fn_00626760(e: &mut Engine, pointer: u32) {
         0x0044_edb0,
         facegen::keyframe::word_at_10(e, Ptr::new(router))
     );
-    e.call(ALLOCATOR_FREE, &args![allocator, pointer]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_56c0,
+        crate::havok::world_shapes::hk_memory_router_easy_free(
+            e,
+            crate::word_as(allocator),
+            crate::word_as(pointer)
+        )
+    );
 }
 
 // Typed from 006264b0

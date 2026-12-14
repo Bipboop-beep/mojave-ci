@@ -2487,7 +2487,15 @@ pub fn assign(e: &mut Engine, eax: i32, ecx: Ptr, string_ptr: Ptr) {
     }
     if (old & 1) != 0 {
         let allocator = component_allocator(e);
-        e.call(0x00c8_56c0, &args![allocator, old.wrapping_sub(1)]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_56c0,
+            crate::havok::world_shapes::hk_memory_router_easy_free(
+                e,
+                crate::word_as(allocator),
+                crate::word_as(old.wrapping_sub(1))
+            )
+        );
     }
     if ecx.is_null() {
         let empty = e.mem.u32(EMPTY_STRING_WORD);
@@ -7569,7 +7577,15 @@ pub fn hkp_packfile_data_set_name(e: &mut Engine, this: Ptr, name: u32) {
     const FIELD_C: u32 = 0xc;
     let old = e.mem.u32(this.addr() + FIELD_C);
     let allocator = component_allocator(e);
-    e.call(0x00c8_56c0, &args![allocator, old]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_56c0,
+        crate::havok::world_shapes::hk_memory_router_easy_free(
+            e,
+            crate::word_as(allocator),
+            crate::word_as(old)
+        )
+    );
     let copy = engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00cb_1410,

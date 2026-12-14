@@ -1336,10 +1336,26 @@ pub fn fn_00453550(e: &mut Engine, this: Ptr<TES>, delta: f32) {
         let sky = e.get(this, TES::pSky);
         let wind_angle = typed_call!(FAMILY, 0x0045_3700, fn_00453700(e, sky));
         e.call(0x00c4_68c0, &args![wind_speed, wind_angle]);
-        e.call(0x00c7_4550, &args![wind_speed, wind_angle]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c7_4550,
+            crate::havok::world_shapes::initialize_wind_strength_limit(
+                e,
+                crate::word_as(wind_speed),
+                crate::word_as(wind_angle)
+            )
+        );
     } else {
         e.call(0x00c4_68c0, &args![0.0f32, 0.0f32]);
-        e.call(0x00c7_4550, &args![0.0f32, 0.0f32]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c7_4550,
+            crate::havok::world_shapes::initialize_wind_strength_limit(
+                e,
+                crate::word_as(0.0f32),
+                crate::word_as(0.0f32)
+            )
+        );
     }
     let time = native::to_float(e.global::<f32>(TIME_ACCUMULATOR) as f64 + delta as f64);
     e.set_global(TIME_ACCUMULATOR, time);

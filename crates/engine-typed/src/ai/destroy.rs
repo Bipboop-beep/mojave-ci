@@ -618,7 +618,11 @@ pub fn bhk_hinge_constraint_scalar_deleting_destructor(
     flags: u32,
 ) -> Ptr {
     const OBJECT_BYTES: u32 = 0x10;
-    e.call(0x00cb_d970, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_d970,
+        crate::havok::world_shapes::bhk_hinge_constraint_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Sized(OBJECT_BYTES))
 }
 

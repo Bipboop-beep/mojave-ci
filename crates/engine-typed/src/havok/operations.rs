@@ -229,7 +229,11 @@ pub fn bhkutilfunctions_query(e: &mut Engine, object: Ptr) -> u32 {
 pub fn weapon_object_destructor(e: &mut Engine, this: u32) {
     const WEAPON_VTABLE: u32 = 0x010c_5c1c;
     e.mem.set_u32(this, WEAPON_VTABLE);
-    e.call(0x00c8_86c0, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_86c0,
+        crate::havok::world_shapes::weapon_object_kill(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00c8_1550,
@@ -281,7 +285,11 @@ pub fn bhk_rigid_body_destruct(e: &mut Engine, this: Ptr) {
     const RIGID_BODY_COUNT: u32 = 0x0126_81bc;
     const ACTION_CONSTRAINT: u32 = 0x14;
     e.mem.set_u32(this.addr(), BHK_RIGID_BODY_VTABLE);
-    e.call(0x00c8_da40, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_da40,
+        crate::havok::world_shapes::bhk_rigid_body_kill(e, crate::word_as(this))
+    );
     let count = e.mem.u32(RIGID_BODY_COUNT);
     e.mem.set_u32(RIGID_BODY_COUNT, count.wrapping_sub(1));
     engine_core::typed_call!(
@@ -661,7 +669,11 @@ pub fn hk_map_base_clear_and_deallocate(e: &mut Engine, this: Ptr, allocator: Pt
     const M_HASH_MOD: u32 = 8;
     const SLOT: u32 = 8;
     const SHIFT: u32 = 4;
-    e.call(0x00cb_1e00, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_1e00,
+        crate::havok::world_shapes::hkmap_initialize_m_hash_mod(e, crate::word_as(this))
+    );
     if (e.mem.u32(this.byte_add(M_NUM_ELEMS).addr()) & NOT_OWNED) == 0 {
         let slots = u32::from_ne_bytes(
             e.mem
@@ -688,7 +700,16 @@ pub fn hkmap_query_m_hash_mod(e: &mut Engine, this: Ptr, key: u32) -> u32 {
 // Typed from 00cb2000
 pub fn hkmap_query_m_hash_mod_2(e: &mut Engine, this: Ptr, key_low: u32, key_high: u32) -> u32 {
     const M_HASH_MOD: u32 = 8;
-    let slot = e.call(0x00cb_1c60, &args![this, key_low, key_high]).u32();
+    let slot = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_1c60,
+        crate::havok::world_shapes::hk_map_base_find_key(
+            e,
+            crate::word_as(this),
+            crate::word_as(key_low),
+            crate::word_as(key_high)
+        )
+    );
     if (i32::from_ne_bytes(slot.to_ne_bytes())) <= e.mem.i32(this.byte_add(M_HASH_MOD).addr()) {
         e.call(0x00cb_1d20, &args![this, slot]);
         return 0;
@@ -737,7 +758,11 @@ pub fn bhkragdolltemplate_query_operator_new(e: &mut Engine) -> Ptr {
 
 // Typed from 00cbf430
 pub fn setting_t_destruct(e: &mut Engine, this: Ptr) {
-    e.call(0x00cb_f2f0, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_f2f0,
+        crate::havok::world_shapes::bhkmultithreadedsystem_release(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0044_f4f0,
@@ -1637,7 +1662,15 @@ pub fn hk_buffered_stream_writer_destructor(e: &mut Engine, this: Ptr) {
             crate::havok::agents::memory_router(e)
         );
         let allocator = e.mem.u32(router + FIELD_10);
-        e.call(0x00c8_5660, &args![allocator, buffer]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_5660,
+            crate::havok::world_shapes::hk_memory_router_aligned_free(
+                e,
+                crate::word_as(allocator),
+                crate::word_as(buffer)
+            )
+        );
     }
     e.mem.set_u32(t, BASE_VTABLE);
 }

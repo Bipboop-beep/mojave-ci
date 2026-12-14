@@ -381,7 +381,6 @@ const MATRIX_ROTATION: u32 = 0x004a_0c90;
 const MAKE_X_ROTATION: u32 = 0x0052_4ac0;
 const MATRIX_MULTIPLY: u32 = 0x0043_f8d0;
 const RAY_SET_START: u32 = 0x004a_3da0;
-const HINGE_CREATE_DATA: u32 = 0x00cb_dcb0;
 /// `004b4f00` (unnamed): `thiscall`; the body's transform; `00632b40` (`RET 4`) copies it
 /// into a 0x40-byte local; `hkRotation::renormalize` (`00cb2fc0`, engine map).
 const BODY_TRANSFORM: u32 = 0x004b_4f00;
@@ -1321,7 +1320,11 @@ fn hinge_and_test(
         0x009b_a550,
         super::run_009ba550::hk_hinge_constraint_cinfo_construct(e, crate::word_as(hinge))
     );
-    e.call(HINGE_CREATE_DATA, &args![hinge]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_dcb0,
+        crate::havok::world_shapes::hk_hinge_constraint_cinfo_create_data(e, crate::word_as(hinge))
+    );
     typed_call!(
         FAMILY,
         0x009b_a320,

@@ -3356,7 +3356,15 @@ pub fn tesobjectrefr_invoke_in_order(e: &mut Engine, this: Ptr, transform: Ptr) 
     );
     if object != 0 {
         engine_core::typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words this);
-        e.call(0x00c9_e910, &args![object, transform]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c9_e910,
+            crate::havok::world_shapes::hkp_shape_phantom_set_transform(
+                e,
+                crate::word_as(object),
+                crate::word_as(transform)
+            )
+        );
         engine_core::typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words this);
     }
 }

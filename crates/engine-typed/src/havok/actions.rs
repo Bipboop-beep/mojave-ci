@@ -34,9 +34,6 @@ pub(super) fn count_up(e: &mut Engine, counter: u32) {
 
 // ---- bhkAction ----
 
-const SERIALIZABLE_DESTRUCTOR: u32 = 0x00c8_77b0;
-/// `bhkRefObject::Link` (Xbox PDB, `(this, link)`).
-const REF_OBJECT_LINK: u32 = 0x00c8_7c90;
 /// `bhkWorld` functions: `Add_ov3` (Xbox PDB, `(world, action)`) and the unnamed
 /// `bhkworld.obj` function `00c69580` (`(world, action)`, answers a byte).
 const WORLD_ADD_ACTION: u32 = 0x00c6_b3c0;
@@ -57,7 +54,11 @@ pub fn bhk_action_destructor(e: &mut Engine, this: Ptr) {
     );
     let count: u32 = e.global(COUNT_ACTION);
     e.set_global(COUNT_ACTION, count.wrapping_sub(1));
-    e.call(SERIALIZABLE_DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_77b0,
+        crate::havok::world_shapes::bhk_serializable_destructor(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00c879e0
@@ -83,7 +84,16 @@ pub fn bhk_action_link(e: &mut Engine, this: Ptr, link: u32) {
             e.mem.set_u32(action + 0x10, back_pointer);
         }
     }
-    e.call(REF_OBJECT_LINK, &args![this, link]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_7c90,
+        crate::havok::world_shapes::bhk_ref_object_link(
+            e,
+            crate::word_as(this),
+            crate::word_as(link)
+        );
+        words this, link
+    );
 }
 
 // Typed from 00c87a70
@@ -135,12 +145,18 @@ const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const STRINGS_GROW: u32 = 0x0096_ad30;
 /// The word the `bhkAction` class passes to `NiGetViewerString`.
 const ACTION_CLASS_NAME_POINTER: u32 = 0x0126_8158;
-/// `bhkAction`'s parent viewer strings (`00c878c0`).
-const ACTION_PARENT_GET_VIEWER_STRINGS: u32 = 0x00c8_78c0;
 
 // Typed from 00c87be0
 pub fn bhk_action_get_viewer_strings(e: &mut Engine, this: Ptr, strings: Ptr) {
-    e.call(ACTION_PARENT_GET_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_78c0,
+        crate::havok::world_shapes::bhk_serializable_get_viewer_strings(
+            e,
+            crate::word_as(this),
+            crate::word_as(strings)
+        )
+    );
     let class_name = e.global::<u32>(ACTION_CLASS_NAME_POINTER);
     let text = e.call(NI_GET_VIEWER_STRING, &args![class_name]).u32();
     let size = u32::from(e.mem.u16(strings.addr() + 0xa));

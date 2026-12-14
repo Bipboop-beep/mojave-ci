@@ -562,7 +562,7 @@ pub fn fn_00dc3740(
 /// `hkMapBase<hkDataObject::Handle,hkDataObject::Handle,Copier::HandleOps>::findKey` (engine map
 /// name): the slot index holding the key (two words), or `m_hashMod + 1` when it is not in the
 /// map (also when `m_hashMod` is not positive).
-pub fn hk_map_base_find_key(
+pub fn handle_map_find_key(
     e: &mut Engine,
     this: Ptr<HkMapBase>,
     key_low: u32,
@@ -3436,7 +3436,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
         entry!(0x00dc38f0, fn_00dc38f0(Ptr<HkMapBase>)),
         entry!(
             0x00dc3920,
-            hk_map_base_find_key(Ptr<HkMapBase>, u32, u32) -> u32
+            handle_map_find_key(Ptr<HkMapBase>, u32, u32) -> u32
         ),
         entry!(0x00dc3980, fn_00dc3980(Ptr<HkMapBase>)),
         entry!(0x00dc39b0, fn_00dc39b0(Ptr<HkMapBase>, Ptr, i32)),

@@ -16,6 +16,8 @@ const WORD: u32 = 4;
 #[path = "typed_lifecycle/snapshot.rs"]
 mod snapshot;
 
+#[path = "typed_havok/can_share.rs"]
+mod can_share;
 #[path = "typed_havok/finish.rs"]
 mod finish;
 #[path = "typed_havok/members.rs"]
@@ -4314,6 +4316,7 @@ fn havok_force_update() {
     // or not; the floats.
     Diff::new(entry!(0x00cb_9770, world::force_update(Ptr, u32)))
         .hk()
+        .goes_by_address(&[0x0065_3290])
         .inputs(&inputs(&[
             &[
                 Input::Of(&[0x0008, 0x0000, 0xfff8]),
@@ -4326,10 +4329,24 @@ fn havok_force_update() {
         .max_cases(120)
         .setup(|e, c| {
             batch_world(e);
-            e.register(0x00cb_9290, words_slot);
+            // 00cb9290 runs: a target whose inner object (+0x1c) the cast (00653290) answers, with
+            // a limit (+0x18) below 1 and a receiver at middle (+0x10) + 8, reaches the force call.
+            const FORCE_SCALE: u32 = 0x0101_6410;
+            e.map(FORCE_SCALE & !0xfff, 0x1000);
+            e.mem.set_u32(FORCE_SCALE, HALF);
+            e.register(0x0065_3290, kind_slot);
+            e.register(0x0063_1100, words_slot);
+            let target = if c.word(1) == 0 {
+                0
+            } else {
+                let receiver = block(e, 4, &[0x7171_0001]);
+                let middle = block(e, 0xc, &[0, 0, receiver]);
+                let inner = block(e, 0x1c, &[0x5555_5555, 1, 0, 0, middle, 0, HALF]);
+                block(e, 0x20, &[0, 0, 0, 0, 0, 0, 0, inner])
+            };
             let controller = object(e, 0x60, &[], &[0x1234]);
             e.mem.set_u16(controller + 8, c.word(0) as u16);
-            e.mem.set_u32(controller + 0x2c, c.word(1));
+            e.mem.set_u32(controller + 0x2c, target);
             let delay = if c.word(2) == 0 {
                 played(c, 4, 0)
             } else {
@@ -4565,13 +4582,22 @@ fn havok_entity_added() {
         .setup(|e, c| {
             world(e);
             e.register(0x0065_3290, kind_slot);
-            e.register(0x00c9_a460, words_slot);
-            let slots: &[(u32, u32)] = if c.word(0) == 1 {
-                &[(0x24, 0x00c9_a430)]
+            // 00c9a460 runs: its reference count, list insert (00631540) and release.
+            e.register(0x00fd_f1c0, interlocked::<true>);
+            e.register(0x00fd_f1c4, interlocked::<false>);
+            e.register(0x0063_1540, words_slot);
+            // A stand-in slot answers the entity's owner (+0xc) as its body: 00c9a460 counts that
+            // body up and back down, and its count (the owner word) stays above 0.
+            const BODY_SLOT: u32 = 0x0e09_0024;
+            e.register_double(BODY_SLOT, |e, a| {
+                ret(if a[1] == 0 { 0 } else { e.mem.u32(a[1] + 0xc) })
+            });
+            let slot = if c.word(0) == 1 {
+                0x00c9_a430
             } else {
-                &[]
+                BODY_SLOT
             };
-            let this = object(e, 0x20, slots, &[0x01f0]);
+            let this = object(e, 0x20, &[(0x24, slot)], &[0x01f0]);
             let entity = listener_entity(e, c.word(1), 0x10);
             vec![this, entity]
         })
@@ -17373,7 +17399,7 @@ fn havok_wheel_constraint_destruct() {
         .setup(|e, _| {
             const WHEEL_TABLE: u32 = 0x010c_9a14;
             crate::serializable::install(e, WHEEL_TABLE);
-            lower_calls(e, &[WO_SERIALIZABLE_DESTRUCT]);
+            crate::serializable::destructor_calls(e);
             e.map(0x0126_8000, 0x1000);
             e.mem.set_u32(WHEEL_COUNT, 5);
             let this = block(e, 0x10, &[0x5555_5555; 4]);
@@ -17404,7 +17430,7 @@ fn havok_wheel_constraint_scalar_deleting_destructor() {
     .setup(|e, c| {
         const WHEEL_TABLE: u32 = 0x010c_9a14;
         crate::serializable::install(e, WHEEL_TABLE);
-        lower_calls(e, &[WO_SERIALIZABLE_DESTRUCT]);
+        crate::serializable::destructor_calls(e);
         e.map(0x0126_8000, 0x1000);
         e.mem.set_u32(WHEEL_COUNT, 3);
         e.register_double(CONSTRAINT_SIZED_DELETE, |_, _| Ret::default());
@@ -17685,7 +17711,7 @@ fn havok_unary_action_destructor() {
         .setup(|e, _| {
             const UNARY_ACTION_TABLE: u32 = 0x0102_009c;
             crate::serializable::install(e, UNARY_ACTION_TABLE);
-            lower_calls(e, &[WO_SERIALIZABLE_DESTRUCT]);
+            crate::serializable::destructor_calls(e);
             e.map(0x0126_8000, 0x1000);
             e.mem.set_u32(UA_COUNT, 9);
             let this = block(e, 0x20, &[0x5555_5555; 8]);
@@ -17907,7 +17933,7 @@ fn havok_unary_action_get_viewer_strings() {
     .goes_by_address(&[0x0096_ae90])
     .inputs(&[Input::Of(&[0, 4, 6])])
     .setup(|e, c| {
-        lower_calls(e, &[WO_SERIALIZABLE_GET_VIEWER]);
+        crate::members::viewer_strings_calls(e);
         world(e);
         e.register_double(UA_VIEWER, |_, _| ret(0x7e57));
         e.register_double(UA_FORMAT, |_, _| Ret::default());
@@ -20331,7 +20357,7 @@ fn havok_triangle_shape_destructor() {
             const TRIANGLE_SHAPE_TABLE: u32 = 0x010c_a3f4;
             crate::serializable::install(e, TRIANGLE_SHAPE_TABLE);
             e.map(0x0126_8000, 0x1000);
-            e.register(0x00c8_77b0, |_, _| Ret::default());
+            crate::serializable::destructor_calls(e);
             e.map(0x0126_8000, 0x1000);
             e.mem.set_u32(TS_COUNT_TRIANGLE, 9);
             let this = block(e, 0x20, &[0x5555_5555; 8]);
@@ -20379,7 +20405,7 @@ fn havok_triangle_shape_scalar_deleting_destructor() {
         const TRIANGLE_SHAPE_TABLE: u32 = 0x010c_a3f4;
         crate::serializable::install(e, TRIANGLE_SHAPE_TABLE);
         e.map(0x0126_8000, 0x1000);
-        e.register(0x00c8_77b0, |_, _| Ret::default());
+        crate::serializable::destructor_calls(e);
         e.map(0x0126_8000, 0x1000);
         e.mem.set_u32(TS_COUNT_TRIANGLE, 3);
         e.register_double(TS_SIZED_DELETE, |_, _| Ret::default());
@@ -20788,7 +20814,7 @@ fn havok_hf_destructor() {
             const SAMPLED_FIELD_TABLE: u32 = 0x0104_dac4;
             crate::serializable::install(e, SAMPLED_FIELD_TABLE);
             e.map(0x0126_8000, 0x1000);
-            e.register(0x00c8_77b0, |_, _| Ret::default());
+            crate::serializable::destructor_calls(e);
             e.map(0x0126_8000, 0x1000);
             e.mem.set_u32(HF_COUNT_TRI, 9);
             let this = block(e, 0x20, &[0x5555_5555; 8]);
@@ -21182,21 +21208,15 @@ fn havok_hf_get_viewer_strings() {
 
 const WO_SERIALIZABLE_COUNT: u32 = 0x0126_810c;
 
-const WO_SERIALIZABLE_DESTRUCT: u32 = 0x00c8_77b0;
-
 const WO_SERIALIZABLE_COPY: u32 = 0x00c8_7600;
 
 const WO_SERIALIZABLE_SAVE: u32 = 0x00c8_7850;
-
-const WO_SERIALIZABLE_GET_VIEWER: u32 = 0x00c8_78c0;
 
 const WO_NI_IS_EQUAL: u32 = 0x00ba_87d0;
 
 const WO_NI_REGISTER: u32 = 0x00a8_1fe0;
 
 const WO_WORLD_ADD: u32 = 0x00c6_b0a0;
-
-const WO_REF_LINK: u32 = 0x00c8_7c90;
 
 const WO_STREAM_LINKED: u32 = 0x00a6_3430;
 
@@ -21274,7 +21294,7 @@ fn havok_world_object_destruct() {
             crate::serializable::install(e, WORLD_OBJECT_TABLE);
             e.map(0x0126_8000, 0x1000);
             e.mem.set_u32(WO_SERIALIZABLE_COUNT, 3);
-            e.register_double(WO_SERIALIZABLE_DESTRUCT, |_, _| Ret::default());
+            crate::serializable::destructor_calls(e);
             let this = block(e, 0x20, &[0x5555_5555; 8]);
             vec![this]
         })
@@ -21502,7 +21522,7 @@ fn havok_world_object_link() {
         .setup(|e, c| {
             e.register_double(WO_INTERLOCKED_INC, |_, _| Ret::default());
             e.register_double(WO_INTERLOCKED_DEC, |_, _| Ret::default());
-            e.register_double(WO_REF_LINK, |_, _| Ret::default());
+            crate::members::reference_calls(e);
             e.register_double(0x0e07_00a0, |_, _| Ret::default());
             let linked = object(e, 0x100, &[(4, 0x0e07_0004)], &[1, 0, 0, 0]);
             e.mem.set_u32(linked + 4, 1);
@@ -21753,7 +21773,7 @@ fn havok_world_object_get_viewer_strings() {
         e.map(0x010c_5000, 0x1000);
         e.map(LAYER_NAMES, 0x80 * 4);
         world(e);
-        e.register_double(WO_SERIALIZABLE_GET_VIEWER, |_, _| Ret::default());
+        crate::members::viewer_strings_calls(e);
         e.register_double(WO_FORMAT_TEXT, |_, _| Ret::default());
         e.register_double(WO_NI_VIEWER_TEXT, |_, a| ret(0x9000 + a[0]));
         e.register_double(WO_NI_VIEWER, |_, _| ret(0x7000));
@@ -21797,8 +21817,6 @@ const TR_STREAM_LINKED: u32 = 0x00a6_3430;
 const TR_SHAPE_LINK_OBJECT: u32 = 0x00c8_4cc0;
 
 const TR_REGISTER: u32 = 0x00aa_0ad0;
-
-const TR_SHAPE_CAN_SHARE: u32 = 0x00c8_4ec0;
 
 const TR_SHAPE_GET_VIEWER: u32 = 0x00c8_51c0;
 
@@ -21875,7 +21893,7 @@ fn havok_transform_shape_destructor() {
             e.map(0x0126_8000, 0x1000);
             e.mem.set_u32(TR_COUNT_TRANSFORM, 9);
             e.map(0x0126_8000, 0x1000);
-            e.register(0x00c8_77b0, |_, _| Ret::default());
+            crate::serializable::destructor_calls(e);
             let this = block(e, 0x20, &[0x5555_5555; 8]);
             vec![this]
         })
@@ -22103,13 +22121,12 @@ fn havok_transform_shape_can_share() {
         .hk()
         .inputs(&[Input::Of(&[0, 1])])
         .setup(|e, c| {
-            let base = c.word(0) != 0;
-            e.register_double(TR_SHAPE_CAN_SHARE, move |_, _| ret(u32::from(base)));
+            let other = crate::can_share::other(e, c.word(0) != 0);
             let child = object(e, 0x100, &[(0xd0, 0x0e08_00d0)], &[0; 8]);
             e.register_double(0x0e08_00d0, |e, a| ret(e.mem.u32(a[0] + 0x34)));
             e.mem.set_u32(child + 0x34, 1);
             let (this, _, _) = transform_shape(e, child);
-            vec![this, 1]
+            vec![this, other]
         })
         .run()
         .assert_same();
@@ -24102,7 +24119,7 @@ fn havok_env_cell_mopp_bv_tree_shape_scalar_deleting_destructor() {
         crate::serializable::install(e, BV_TREE_TABLE);
         hf_counters(e);
         e.map(0x0126_8000, 0x1000);
-        e.register(0x00c8_77b0, |_, _| Ret::default());
+        crate::serializable::destructor_calls(e);
         let this = block(e, 0x20, &[0x5555_5555; 8]);
         e.register(0x00aa_1460, |_, _| Ret::default());
         vec![this, c.word(0)]
@@ -24140,7 +24157,7 @@ fn havok_env_cell_mopp_tri_sampled_shape_scalar_deleting_destructor() {
     .setup(|e, c| {
 const SAMPLED_FIELD_TABLE: u32 = 0x0104_dac4;
 crate::serializable::install(e, SAMPLED_FIELD_TABLE);
-e.register(0x00c8_77b0, |_,_| Ret::default());
+crate::serializable::destructor_calls(e);
         e.map(0x0126_8000, 0x1000);
         e.mem.set_u32(HF_COUNT_TRI, 9);
         e.register(0x00aa_1460, |_, _| Ret::default());
@@ -27011,10 +27028,8 @@ fn havok_rigid_body_create_dynamic_rigid_motion() {
         motion_construct_double(e, 0x00d1_dfa0);
         // The box motion's constructor (00d1e690) runs and fills its diagonal with this 1.0.
         e.set_global(0x0101_2068, 1.0f32);
-        // The real float helpers, so the min/max selection decides the sphere or the box.
-        e.register_double(0x00c9_e0f0, |_, a| {
-            ret_f(f64::from(f32::from_bits(a[0]).min(f32::from_bits(a[1]))))
-        });
+        // The min helper (00c9e0f0) runs natively; the max helper's double keeps the same
+        // selection, so the sphere or the box is decided as in the exe.
         e.register_double(0x00c9_8210, |_, a| {
             ret_f(f64::from(f32::from_bits(a[0]).max(f32::from_bits(a[1]))))
         });
@@ -28131,3 +28146,5 @@ mod data_containers;
 mod constraint_context;
 #[path = "typed_havok/inertia_vectors.rs"]
 mod inertia_vectors;
+#[path = "typed_havok/world_shapes.rs"]
+mod world_shapes;

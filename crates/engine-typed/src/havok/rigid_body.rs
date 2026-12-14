@@ -62,8 +62,6 @@ const ENTITY_IS_ACTIVE: u32 = 0x00c9_bff0;
 const COLLIDE_ENTITIES_BROAD_PHASE: u32 = 0x00cf_9c60;
 /// `hkpWorldOperationUtil::setRigidBodyMotionType` (`00cb6f70`, cdecl `(body, a, b, c)`).
 const SET_RIGID_BODY_MOTION_TYPE: u32 = 0x00cb_6f70;
-/// The `float` helpers of `createDynamicRigidMotion` (cdecl `(float, float)`, result in ST0).
-const FLOAT_MIN: u32 = 0x00c9_e0f0;
 /// `hkUFloat8::operator=(const float&)` (`00ca9360`, `this`, `(pointer to float)`).
 const UFLOAT8_ASSIGN: u32 = 0x00ca_9360;
 /// The motion constructors `createDynamicRigidMotion` selects (`this` = the buffer,
@@ -665,8 +663,20 @@ pub fn create_dynamic_rigid_motion(
             let diagonal =
                 |e: &Engine, off: u32| x87_quiet(e.mem.f32(inertia.addr().wrapping_add(off)));
             let (a, b, c) = (diagonal(e, 0), diagonal(e, 0x14), diagonal(e, 0x28));
-            let inner_min = e.call(FLOAT_MIN, &args![b, c]).f32();
-            let smallest = e.call(FLOAT_MIN, &args![a, inner_min]).f32();
+            let inner_min = engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c9_e0f0,
+                crate::havok::world_shapes::object_get(e, crate::word_as(b), crate::word_as(c))
+            );
+            let smallest = engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c9_e0f0,
+                crate::havok::world_shapes::object_get(
+                    e,
+                    crate::word_as(a),
+                    crate::word_as(inner_min)
+                )
+            );
             let inner_max = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::dispatch::FAMILY,
                 0x00c9_8210,

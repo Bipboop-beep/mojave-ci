@@ -59,7 +59,7 @@ mod collision_box {
             serializable::install(e, SIMPLE_PHANTOM);
 
             e.map(0x0126_8000, 0x1000);
-            e.register(0x00c9_f3b0, nothing);
+            serializable::destructor_calls(e);
             vec![e.mem.alloc(0x20)]
         })
         .run()

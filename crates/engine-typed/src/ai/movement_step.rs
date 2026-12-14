@@ -777,7 +777,15 @@ fn resync_collision(e: &mut Engine, actor: u32, skeleton: u32, key: u32, second:
             )
         );
     } else {
-        e.call(0x00c6_c3d0, &args![collision, 2u32]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_c3d0,
+            crate::havok::world_shapes::bhk_ni_collision_object_synchronize(
+                e,
+                crate::word_as(collision),
+                crate::word_as(2u32)
+            )
+        );
     }
     added
 }

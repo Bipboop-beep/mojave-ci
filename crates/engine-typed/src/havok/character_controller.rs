@@ -559,7 +559,6 @@ const LIST_SHAPE_RTTI: u32 = 0x0126_81a8;
 const VTABLE_SHAPE: u32 = 0x0103_0bf4;
 const VTABLE_SHAPE_COLLECTION: u32 = 0x010c_44e4;
 const VTABLE_LIST_SHAPE: u32 = 0x010c_485c;
-const LIST_SHAPE_INIT: u32 = 0x00c8_b090;
 const COUNT_SHAPE: u32 = 0x0126_80f8;
 const COUNT_SHAPE_COLLECTION: u32 = 0x0126_86d0;
 const COUNT_LIST_SHAPE: u32 = 0x0126_81a0;
@@ -579,7 +578,15 @@ pub fn fn_00c6d290(e: &mut Engine, this: Ptr, info: u32) -> Ptr {
     e.mem.set_u32(me, VTABLE_SHAPE_COLLECTION);
     increment_count(e, COUNT_SHAPE_COLLECTION);
     e.mem.set_u32(me, VTABLE_LIST_SHAPE);
-    e.call(LIST_SHAPE_INIT, &args![this, info]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_b090,
+        crate::havok::world_shapes::bhk_list_shape_init(
+            e,
+            crate::word_as(this),
+            crate::word_as(info)
+        )
+    );
     increment_count(e, COUNT_LIST_SHAPE);
     this
 }
@@ -2219,8 +2226,6 @@ pub fn fn_00c70bd0(e: &mut Engine, this: Ptr<Ctl>) {
     }
 }
 
-/// The Havok proxy position setter.
-const HKP_SET_POSITION: u32 = 0x00ca_c920;
 /// `float` default radius when the capsule has no Havok shape (0.1) and the capsule's RTTI.
 const DEFAULT_RADIUS: u32 = 0x010c_72bc;
 const CAPSULE_SHAPE_RTTI: u32 = 0x0126_832c;
@@ -2412,7 +2417,15 @@ pub fn bhk_character_controller_set_position_ov2(e: &mut Engine, this: Ptr<Ctl>,
                 0x00ca_c110,
                 crate::havok::bodies::un_mark_write(e, crate::word_as(this))
             );
-            e.call(HKP_SET_POSITION, &args![proxy, rotated + 0x10]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00ca_c920,
+                crate::havok::world_shapes::hkp_character_proxy_set_position(
+                    e,
+                    crate::word_as(proxy),
+                    crate::word_as(rotated + 0x10)
+                )
+            );
             for word in 0..4 {
                 e.mem.set_u32(proxy + 0x20 + 4 * word, 0);
             }
@@ -2491,7 +2504,6 @@ const FLOAT_NEGATIVE_ZERO: u32 = 0x010c_4990;
 /// `double` 0.5 and -1.0.
 const HALF: u32 = 0x0101_1588;
 const MINUS_ONE: u32 = 0x0101_a6b0;
-const PHANTOM_SET_TRANSFORM: u32 = 0x00c9_e910;
 
 // Typed from 00c6e420
 pub fn bhk_character_controller_apply_pitch_and_roll(
@@ -2555,7 +2567,15 @@ pub fn bhk_character_controller_apply_pitch_and_roll(
             let hk = e.mem.u32(phantom + 8);
             if hk != 0 {
                 typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words phantom);
-                e.call(PHANTOM_SET_TRANSFORM, &args![hk, at(0x50)]);
+                engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x00c9_e910,
+                    crate::havok::world_shapes::hkp_shape_phantom_set_transform(
+                        e,
+                        crate::word_as(hk),
+                        crate::word_as(at(0x50))
+                    )
+                );
                 typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words phantom);
             }
         }
@@ -2787,8 +2807,6 @@ pub fn bhk_character_controller_kill_display_geometry(e: &mut Engine, this: Ptr<
 /// Offset of the `bhkCharacterListener` base in the controller: the listener callbacks
 /// get `controller + 0x410` as `this`.
 const LISTENER: u32 = 0x410;
-/// `00c6c720` on the listener `(index, z)`.
-const RECORD_SUPPORT_HEIGHT: u32 = 0x00c6_c720;
 /// `hkVector4::setTransformedInversePos` (`00c7f690`), the triangle preparation
 /// (`00cd72a0`) and the capsule-triangle collision (`00cd6520`).
 const SET_TRANSFORMED_INVERSE_POS: u32 = 0x00c7_f690;
@@ -2865,9 +2883,15 @@ fn is_step(e: &mut Engine, this: Ptr<Ctl>, point: u32, f: u32) -> bool {
     }
     if e.get(this, Ctl::iFlags) & 1 != 0 && result {
         let z = x87_quiet(e.mem.f32(point + 8));
-        e.call(
-            RECORD_SUPPORT_HEIGHT,
-            &args![this.addr() + LISTENER, index, z.to_bits()],
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_c720,
+            crate::havok::world_shapes::flt_min_initialize_step(
+                e,
+                crate::word_as(this.addr() + LISTENER),
+                crate::word_as(index),
+                crate::word_as(z.to_bits())
+            )
         );
     }
     result

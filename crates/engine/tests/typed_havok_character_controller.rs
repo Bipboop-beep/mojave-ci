@@ -263,7 +263,7 @@ mod controller_area {
             serializable::install(e, COLLECTION);
 
             e.map(0x0126_8000, 0x1000);
-            e.register(0x00c8_77b0, |_, _| Ret::default());
+            crate::serializable::destructor_calls(e);
             e.register(FREE_SIZED, nothing);
             vec![e.mem.alloc(0x14), c.word(1)]
         })
@@ -557,7 +557,7 @@ mod controller_area {
                 e.set_global(counter, 10u32);
             }
             e.map(0x0126_8000, 0x1000);
-            e.register(0x00c9_f3b0, nothing);
+            serializable::destructor_calls(e);
             e.register(FREE_SIZED, nothing);
             vec![e.mem.alloc(0x18), c.word(1)]
         })
@@ -668,7 +668,7 @@ mod controller_area {
     }
 
     const MEMORY_DEALLOCATE: u32 = 0x00aa_4060;
-    const LIST_SHAPE_INIT: u32 = 0x00c8_b090;
+    const LIST_SHAPE_TABLE: u32 = 0x010c_485c;
     const STATIC_REFERENCED_OBJECT: u32 = 0x0126_7bb8;
     const STATIC_NI_POINTER: u32 = 0x0126_7be0;
     const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
@@ -704,7 +704,7 @@ mod controller_area {
             serializable::install(e, SIMPLE_PHANTOM);
 
             e.map(0x0126_8000, 0x1000);
-            e.register(0x00c9_f3b0, nothing);
+            serializable::destructor_calls(e);
             e.register(MEMORY_DEALLOCATE, nothing);
             let block = e.mem.alloc(0x40);
             let this = block + 8;
@@ -726,8 +726,50 @@ mod controller_area {
                     e.set_global(counter, 10u32);
                 }
                 e.register(0x00a5_d3a0, nothing);
-                e.register(LIST_SHAPE_INIT, nothing);
-                vec![e.mem.alloc(0x14), 0x1234]
+                // 00c8b090 runs: the router's allocator answers the list's block, the list
+                // constructor (00cf5640) answers the list, whose slots +8 and +0xc (at its +0x10)
+                // give and advance the key while both shapes go in (00cf50a0); then this
+                // bhkListShape's slots 0x8c and 0xbc and the list's release.
+                const LIST_CONSTRUCT: u32 = 0x00cf_5640;
+                const LIST_ADD_SHAPE: u32 = 0x00cf_50a0;
+                const LIST_KEYS: u32 = 0x7003_1000;
+                const FIRST_KEY: u32 = 0x7003_1008;
+                const NEXT_KEY: u32 = 0x7003_100c;
+                const SET_SHAPE: u32 = 0x7003_108c;
+                const SET_INFO: u32 = 0x7003_10bc;
+                let allocator = e.mem.alloc(0x40);
+                let table = e.mem.alloc(0x40);
+                e.mem.set_u32(table + 4, ALLOC_SLOT);
+                e.mem.set_u32(allocator, table);
+                let router = e.mem.alloc(0x20);
+                e.mem.set_u32(router + 0x10, allocator);
+                route_memory(e, router);
+                let block = e.mem.alloc(0x70);
+                e.register_double(ALLOC_SLOT, move |_, _| answer(block));
+                let list = e.mem.alloc(0x40);
+                e.register_double(LIST_CONSTRUCT, move |_, _| answer(list));
+                put_vtable_at(e, LIST_KEYS, &[(8, FIRST_KEY), (0xc, NEXT_KEY)]);
+                e.mem.set_u32(list + 0x10, LIST_KEYS);
+                e.register(FIRST_KEY, |_, _| answer(0x11));
+                for address in [
+                    NEXT_KEY,
+                    LIST_ADD_SHAPE,
+                    REMOVE_REFERENCE,
+                    SET_SHAPE,
+                    SET_INFO,
+                ] {
+                    e.register(address, nothing);
+                }
+                put_vtable_at(e, LIST_SHAPE_TABLE, &[(0x8c, SET_SHAPE), (0xbc, SET_INFO)]);
+                let shapes = e.mem.alloc(8);
+                e.mem.set_u32(shapes, 0x5151_0001);
+                e.mem.set_u32(shapes + 4, 0x5151_0002);
+                // Two children, two wanted, the shapes at +0x10 and their count at +0x14.
+                let info = e.mem.alloc(0x18);
+                for (offset, word) in [(4, 2), (8, 2), (0x10, shapes), (0x14, 2)] {
+                    e.mem.set_u32(info + offset, word);
+                }
+                vec![e.mem.alloc(0x14), info]
             })
             .run()
             .assert_same();
@@ -757,7 +799,7 @@ mod controller_area {
             serializable::install(e, LIST_SHAPE);
 
             e.map(0x0126_8000, 0x1000);
-            e.register(0x00c8_77b0, |_, _| Ret::default());
+            crate::serializable::destructor_calls(e);
             e.register(FREE_SIZED, nothing);
             vec![e.mem.alloc(0x14), c.word(1)]
         })
@@ -1420,7 +1462,6 @@ mod controller_area {
     const FIXED_STRING_CREATE: u32 = 0x00a5_b690;
     const EMPTY_FIXED_STRING: u32 = 0x0109_b220;
     const DEFAULT_RADIUS: u32 = 0x010c_72bc;
-    const HKP_SET_POSITION: u32 = 0x00ca_c920;
     const COPY_POINT: u32 = 0x0045_8620;
     const SCENE_GET_ROOT: u32 = 0x7000_000c;
 
@@ -1593,12 +1634,16 @@ mod controller_area {
                 e.mem.set_f32(hk + 0xb0 + 4 * word, (word as f32) * 0.125);
             }
             if c.word(0) != 0 {
-                let proxy = e.mem.alloc(0x40);
+                // 00cac920 runs: the proxy's shape phantom (+0x30) is the Havok phantom, and its
+                // keep distance (+0x58) and contact tolerance (+0x5c) are set.
+                let proxy = e.mem.alloc(0x60);
+                e.mem.set_u32(proxy + 0x30, hk);
+                e.mem.set_f32(proxy + 0x58, 0.1);
+                e.mem.set_f32(proxy + 0x5c, 0.05);
                 e.mem.set_u32(this + 8, proxy);
                 put_vtable_at(e, 0x7002_2000, &[(0x98, UN_MARK_SLOT)]);
                 e.mem.set_u32(this, 0x7002_2000);
                 e.register(UN_MARK_SLOT, nothing);
-                e.register(HKP_SET_POSITION, nothing);
             }
             vec![this, position]
         })
@@ -1681,7 +1726,6 @@ mod controller_area {
 
     const X87_FIRST_TRIG: u32 = 0x00ec_9f70;
     const X87_SECOND_TRIG: u32 = 0x00ec_a0a0;
-    const PHANTOM_SET_TRANSFORM: u32 = 0x00c9_e910;
     const HALF: u32 = 0x0101_1588;
     const MINUS_ONE: u32 = 0x0101_a6b0;
 
@@ -1795,7 +1839,6 @@ mod controller_area {
                 st0: 0.25,
                 ..Ret::default()
             });
-            e.register(PHANTOM_SET_TRANSFORM, nothing);
             e.register(EMPTY_LOCK, nothing);
             vec![this, rotation]
         })
@@ -2139,7 +2182,6 @@ mod controller_area {
             e.mem.set_u32(this + 8, proxy);
             let position = e.mem.alloc(0x10);
             box_world::set_position(e, proxy, position);
-            e.register(HKP_SET_POSITION, nothing);
             e.map(ZERO_VECTOR, 0x10);
             for lane in 0..4u32 {
                 e.mem.set_u32(ZERO_VECTOR + 4 * lane, 0);
@@ -2965,7 +3007,7 @@ mod controller_area {
     const SET_TRANSFORMED_INVERSE_POS: u32 = 0x00c7_f690;
     const TRIANGLE_PREPARE: u32 = 0x00cd_72a0;
     const CAPSULE_VS_TRIANGLE: u32 = 0x00cd_6520;
-    const RECORD_SUPPORT_HEIGHT: u32 = 0x00c6_c720;
+    const UNSET_HEIGHT: u32 = 0x0102_efc4;
     const DOUBLE_THREE: u32 = 0x0102_1928;
     const RAY_SLOT: u32 = 0x7007_0020;
     const TRIANGLE_SLOT: u32 = 0x7007_0014;
@@ -3018,7 +3060,10 @@ mod controller_area {
             e.map(LAYER_CALLBACK, 4);
             e.set_global(LAYER_CALLBACK, 0u32);
             e.register(LAYER_CALLBACK_FN, |_, _| answer(1));
-            e.register(RECORD_SUPPORT_HEIGHT, nothing);
+            // 00c6c720 runs: its unset marker (0102efc4), against which it compares the
+            // listener's height slot before storing or averaging into it.
+            e.map(UNSET_HEIGHT, 4);
+            e.set_global(UNSET_HEIGHT, 0u32);
             e.register(SET_TRANSFORMED_INVERSE_POS, nothing);
             e.register(TRIANGLE_PREPARE, nothing);
             let passes = matches!(case, 3);

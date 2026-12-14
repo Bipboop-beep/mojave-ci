@@ -865,6 +865,8 @@ impl WalksCase for Diff {
             .goes_by_address(&[0x0045_18e0, 0x006b_8310])
             // The other families' functions run as their translations or stand in.
             .goes_by_address(&[
+                // bhkNiCollisionObject::Synchronize, run in typed_havok's world_shapes tests.
+                0x00c6_c3d0,
                 0x0057_2230,
                 0x0057_2270,
                 0x0057_2380,
