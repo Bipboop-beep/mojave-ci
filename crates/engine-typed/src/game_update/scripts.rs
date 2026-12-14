@@ -73,7 +73,6 @@ const SCOPE_END: u32 = 0x0040_4ee0;
 const CONTEXT_SCRIPT: u32 = 0x15;
 const INVENTORY_SOURCE: u32 = 0x0102_0778;
 const LINE_RUN_SCRIPTS: u32 = 0x264b;
-const REFERENCE_SET_EXTRA: u32 = 0x0056_8bb0;
 /// The inventory's dirty count byte (+0x10) and the script form type.
 const INVENTORY_COUNT_DIRTY: u32 = 0x10;
 const FORM_TYPE_SCRIPT: u32 = 0x11;
@@ -410,7 +409,15 @@ fn run_entry_script(
     }
     if form_type(e, script) == FORM_TYPE_SCRIPT {
         let scratch: u32 = e.global(SCRATCH_REFERENCE);
-        e.call(REFERENCE_SET_EXTRA, &args![scratch, extra]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_8bb0,
+            crate::cell_refs::reference_streams::tes_object_refr_set_extra(
+                e,
+                crate::word_as(scratch),
+                crate::word_as(extra)
+            )
+        );
         let form = e.mem.u32(entry.wrapping_add(ENTRY_FORM));
         let scratch: u32 = e.global(SCRATCH_REFERENCE);
         typed_call!(

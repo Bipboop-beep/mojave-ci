@@ -378,10 +378,24 @@ pub fn tes_object_refr_set_3d(e: &mut Engine, this: Ptr, new_node: u32, log_unlo
             0x0047_c850,
             crate::draw::shapes::answers_false(e, crate::word_as(save_load))
         ) && new_node == 0
-            && e.call(0x0056_8e50, &args![me]).u32() != 0
+            && engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_8e50,
+                crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                    e,
+                    crate::word_as(me)
+                )
+            ) != 0
         {
             // the teleport data of the reference and the cell it leads to
-            let teleport = e.call(0x0056_8e50, &args![me]).u32();
+            let teleport = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_8e50,
+                crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                    e,
+                    crate::word_as(me)
+                )
+            );
             if typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0043_a2b0,
@@ -391,7 +405,14 @@ pub fn tes_object_refr_set_3d(e: &mut Engine, this: Ptr, new_node: u32, log_unlo
                 )
             ) != 0
             {
-                let teleport = e.call(0x0056_8e50, &args![me]).u32();
+                let teleport = engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0056_8e50,
+                    crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                        e,
+                        crate::word_as(me)
+                    )
+                );
                 let cell = typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0043_a2b0,

@@ -349,7 +349,6 @@ fn loading_world(e: &mut Engine) -> u32 {
     e.register(0x0040_1170, answer_control_16);
     e.register(0x0042_5fd0, answer_control_20);
     e.register(0x008d_6f30, zero);
-    e.register(0x0057_5d70, zero);
     e.register(0x0078_8ab0, zero);
     menu
 }

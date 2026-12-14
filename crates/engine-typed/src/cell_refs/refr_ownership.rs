@@ -82,8 +82,6 @@ const CHANGED_ZONE: u32 = 0x2000_0000;
 const CHANGED_ACTOR_CAUSE: u32 = 0x8000_0000;
 /// The player (a global).
 const PLAYER_POINTER: u32 = 0x011d_ea3c;
-/// The link to another reference (`00568e50`) and the furniture test (`00568680`).
-const LINK: u32 = 0x0056_8e50;
 /// The base form types that never take a zone's or a cell's owner.
 const FORM_TYPE_1C: u8 = 0x1c;
 const FORM_TYPE_15: u8 = 0x15;
@@ -91,7 +89,6 @@ const FORM_TYPE_15: u8 = 0x15;
 /// `TESActorBaseData` at +0x30).
 const FORM_TYPE_FACTION: u8 = 8;
 const ACTOR_BASE_DATA: u32 = 0x30;
-const WORLD_SPACE: u32 = 0x0057_5d70;
 /// `TESObjectREFR::pParentCell` (+0x40).
 const PARENT_CELL: u32 = 0x40;
 /// No rank.
@@ -218,7 +215,14 @@ pub fn owner(e: &mut Engine, this: u32) -> u32 {
         return owner;
     }
     if owner == 0 {
-        let link = e.call(LINK, &args![this]).u32();
+        let link = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_8e50,
+            crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                e,
+                crate::word_as(this)
+            )
+        );
         if link != 0 && link_target(e, link) != 0 {
             let target = link_target(e, link);
             owner = typed_call!(FAMILY, 0x0056_7770, own_owner(e, target));
@@ -308,7 +312,14 @@ pub fn ownership_global(e: &mut Engine, this: u32) -> u32 {
         extra_data::access::global(e, list)
     );
     if global == 0 {
-        let link = e.call(LINK, &args![this]).u32();
+        let link = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_8e50,
+            crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                e,
+                crate::word_as(this)
+            )
+        );
         if link != 0 && link_target(e, link) != 0 {
             let target = link_target(e, link);
             let list = extra_list(e, target);
@@ -345,7 +356,14 @@ pub fn ownership_rank(e: &mut Engine, this: u32) -> i32 {
         extra_data::access::rank(e, list)
     );
     if rank == NO_RANK {
-        let link = e.call(LINK, &args![this]).u32();
+        let link = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_8e50,
+            crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                e,
+                crate::word_as(this)
+            )
+        );
         if link != 0 && link_target(e, link) != 0 {
             let target = link_target(e, link);
             let list = extra_list(e, target);
@@ -388,7 +406,14 @@ pub fn zone_rank(e: &mut Engine, this: u32) -> i32 {
 /// The linked reference of the ownership setters: `for_link` on its extra data list, then it is
 /// marked changed (0x40). The link's word is asked once per use, as the exe does.
 fn on_linked(e: &mut Engine, this: u32, for_link: impl FnOnce(&mut Engine, u32)) {
-    let link = e.call(LINK, &args![this]).u32();
+    let link = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_8e50,
+        crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+            e,
+            crate::word_as(this)
+        )
+    );
     if link != 0 && link_target(e, link) != 0 {
         for_link(e, link);
         let target = link_target(e, link);
@@ -511,8 +536,24 @@ pub fn encounter_zone(e: &mut Engine, this: u32) -> u32 {
             )
         );
     }
-    if zone == 0 && e.call(WORLD_SPACE, &args![this]).u32() != 0 {
-        let world = e.call(WORLD_SPACE, &args![this]).u32();
+    if zone == 0
+        && engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5d70,
+            crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                e,
+                crate::word_as(this)
+            )
+        ) != 0
+    {
+        let world = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5d70,
+            crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                e,
+                crate::word_as(this)
+            )
+        );
         zone = typed_call!(
             crate::cell_refs::FAMILY,
             0x0045_8400,
@@ -537,7 +578,14 @@ pub fn cell_encounter_zone(e: &mut Engine, this: u32) -> u32 {
             )
         );
     }
-    match e.call(WORLD_SPACE, &args![this]).u32() {
+    match engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d70,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(this)
+        )
+    ) {
         0 => 0,
         world => typed_call!(
             crate::cell_refs::FAMILY,

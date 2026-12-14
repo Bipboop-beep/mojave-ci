@@ -77,7 +77,6 @@ const RECONSTRUCT_FINISH_B: u32 = 0x0084_35a0;
 const IO_MANAGER_PAUSE: u32 = 0x00c3_e310;
 const CHANGED_FORM_ID_MAP_FLUSH: u32 = 0x0043_8af0;
 const CELL_REMOVE_REFERENCE: u32 = 0x0054_ca90;
-const REFERENCE_WORLD_SPACE: u32 = 0x0057_5d70;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const THREAD_FLAGS_OFFSET: u32 = 0x294;
 const REFERENCE_MOVE_TO_LOCATION: u32 = 0x0056_1ef0;
@@ -2664,7 +2663,14 @@ fn unload_form_body(e: &mut Engine, this: Ptr, form: Ptr, force: bool) {
             0x008d_6f30,
             crate::ai_queries::queries::word_at_40(e, crate::word_as(form))
         );
-        let world_space = e.call(REFERENCE_WORLD_SPACE, &args![form]).u32();
+        let world_space = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5d70,
+            crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                e,
+                crate::word_as(form)
+            )
+        );
         if cell != 0
             && typed_call!(
                 crate::game_update::FAMILY,

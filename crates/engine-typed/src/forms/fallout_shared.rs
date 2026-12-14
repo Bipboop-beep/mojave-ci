@@ -2342,7 +2342,7 @@ pub fn update_cell_seen_data(e: &mut Engine, this: u32, position: u32) {
             let word = e.mem.u32(position + 4 * i);
             e.mem.set_u32(local_position + 4 * i, word);
         }
-        let rotation = e.call(0x0055_5ad0, &args![cell]).f64();
+        let rotation = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0055_5ad0, crate::cell_refs::reference_streams::tesobjectcell_query_cell_is_interior(e, crate::word_as(cell)); registers cell).f64();
         if rotation != e.global::<f64>(ZERO) {
             e.call(0x0055_5b10, &args![cell, position, local_position, 1u32]);
             typed_call!(
@@ -2385,7 +2385,7 @@ pub fn update_cell_seen_data(e: &mut Engine, this: u32, position: u32) {
                 for dy in -1i32..=1 {
                     let x = section_x.wrapping_add(dx);
                     let y = section_y.wrapping_add(dy);
-                    let section = e.call(0x0055_6ef0, &args![cell, x, y, 1u32]).u32();
+                    let section = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0055_6ef0, crate::cell_refs::reference_streams::tes_object_cell_get_int_seen_section(e, crate::word_as(cell), crate::word_as(x), crate::word_as(y), crate::word_as(1u32))).addr();
                     e.mem.set_u32(cells + 4 * count, section);
                     let z = e.mem.u32(local_position + 8);
                     build_point(
@@ -2514,7 +2514,7 @@ pub fn update_cell_seen_data(e: &mut Engine, this: u32, position: u32) {
                 section_center(y),
                 z,
             );
-            let section = e.call(0x0055_6ef0, &args![cell, x, y, 1u32]).u32();
+            let section = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0055_6ef0, crate::cell_refs::reference_streams::tes_object_cell_get_int_seen_section(e, crate::word_as(cell), crate::word_as(x), crate::word_as(y), crate::word_as(1u32))).addr();
             e.mem.set_u32(cells + 4 * count, section);
             count += 1;
         }

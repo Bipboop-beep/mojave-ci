@@ -110,7 +110,6 @@ const ANGLE_SCALE: u32 = 0x0107_34f8;
 
 /// The callees by address.
 const PROCESS_OF: u32 = 0x008d_6f30;
-const PROCESS_HEADING: u32 = 0x0055_5ad0;
 const PLAYER_MARKERS: u32 = 0x0094_8030;
 const REFERENCE_RADIUS: u32 = 0x0056_8cb0;
 const SETTING_STRING: u32 = 0x0040_3df0;
@@ -528,7 +527,7 @@ pub fn update_compass(
     let player_heading = e.vcall(me, SLOT_HEADING, &args![0u32]).f64();
     let me = player(e);
     let process = e.call(PROCESS_OF, &args![me]).u32();
-    let process_heading = e.call(PROCESS_HEADING, &args![process]).f64();
+    let process_heading = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0055_5ad0, crate::cell_refs::reference_streams::tesobjectcell_query_cell_is_interior(e, crate::word_as(process)); registers process).f64();
     let sum = narrow(process_heading + player_heading);
     let degrees = narrow(f64::from(sum) * global_f64(e, DEGREES_PER_RADIAN));
     let magnitude = abs(e, degrees);

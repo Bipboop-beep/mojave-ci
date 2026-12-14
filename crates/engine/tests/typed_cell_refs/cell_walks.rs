@@ -297,7 +297,7 @@ fn stand_ins(e: &mut Engine) {
     // The cast object's part (+0x3c) slot 4: its word at +4.
     e.register(VT_FN + 4, at::<4>);
     // Teleport data.
-    e.register(0x0056_8e50, at::<R_TELEPORT>);
+    e.register(0x0041_8460, of_list::<R_TELEPORT>);
     e.register(0x0071_7e50, |_, a| ret(a[0] + T_POSITION));
     e.register(0x0043_a320, at::<T_WORLD>);
     // The land, its height (`(land, point, out)`) and the cell's water height.
@@ -394,7 +394,6 @@ fn stand_ins(e: &mut Engine) {
     // `GetEncounterZone`'s callees: the extra data's zone (the reference's word), the reference's
     // world space (its word). The parent
     // cell's runs as its translation, the cell's zone stands in above.
-    e.register(0x0057_5d70, at::<R_WORLD_SPACE>);
     e.register(0x0087_f4a0, at::<R_DEAD>);
     e.register(0x0057_2270, count::<DELETED>);
     e.register(0x0057_5830, |e, a| {
@@ -603,6 +602,12 @@ fn reference(e: &mut Engine, d: &mut Draw, vt: u32, markers: &[u32], cells: [u32
     let file = [0, 2, 6][v[3] as usize];
     give_persistence(e, r, file | u32::from(v[8] == 1));
     // No world space of its own ([`world`] gives the cell's references theirs).
+    const CHILD_CELL: u32 = 0x18;
+    const GET_CELL: u32 = 0x00ff_c880;
+    let table = e.mem.alloc(4);
+    e.mem.set_u32(r + CHILD_CELL, table);
+    e.mem.set_u32(table, GET_CELL);
+    e.register(GET_CELL, at::<{ R_WORLD_SPACE - CHILD_CELL }>);
     e.mem.set_u32(r + R_WORLD_SPACE, 0);
     e.mem.set_u32(r + R_IS_ACTOR, u32::from(d.next(3) == 0));
     e.mem
@@ -833,8 +838,12 @@ fn world(e: &mut Engine, seed: u32, interior: bool) -> World {
             _ => 0,
         };
         e.mem.set_u32(r + R_ZONE, picked);
-        e.mem
-            .set_u32(r + R_WORLD_SPACE, [0, world_space][d.next(2) as usize]);
+        let fallback = if d.next(2) == 0 {
+            0
+        } else {
+            cell(e, false, world_space)
+        };
+        e.mem.set_u32(r + R_WORLD_SPACE, fallback);
     }
     World {
         cell: main,
@@ -894,6 +903,8 @@ impl WalksCase for Diff {
                 0x0048_4580,
                 0x0046_9860,
                 0x008d_6f30,
+                0x0041_8460,
+                0x005d_43c0,
                 0x0093_3840,
                 0x0040_1000,
                 // `GetRefPersists`' file, save object test and data handler test.

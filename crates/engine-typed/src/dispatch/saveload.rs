@@ -41,7 +41,6 @@ const CELL_DATA_Y: u32 = 0x0054_4c60;
 const PACK_GRID_COORDS: u32 = 0x0058_7410;
 const IS_DYNAMIC_FORM_ID: u32 = 0x0046_9860;
 const REFERENCE_PARENT_CELL: u32 = 0x008d_6f30;
-const REFERENCE_WORLD_SPACE: u32 = 0x0057_5d70;
 const REFERENCE_MOVE_TO_LOCATION: u32 = 0x0056_1ef0;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
 const EXPIRY_QUEUE_FLUSH: u32 = 0x0043_8af0;
@@ -322,7 +321,14 @@ fn body(e: &mut Engine, this: u32, queue: u32, frame: u32) {
                 }
             } else if reference != 0 {
                 let parent = e.call(REFERENCE_PARENT_CELL, &args![reference]).u32();
-                let world_space = e.call(REFERENCE_WORLD_SPACE, &args![reference]).u32();
+                let world_space = engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_5d70,
+                    crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                        e,
+                        crate::word_as(reference)
+                    )
+                );
                 if parent != 0 && e.call(CELL_FLAG_ZERO_TEST, &args![parent]).bool() {
                     area = form_id(e, parent);
                 } else if world_space != 0 {

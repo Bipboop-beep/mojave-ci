@@ -2736,7 +2736,6 @@ const WORLD_SPACE_MIN_X: u32 = 0x0045_65f0;
 const WORLD_SPACE_MIN_Y: u32 = 0x0081_2870;
 const WORLD_SPACE_MAX_X: u32 = 0x009b_88a0;
 const WORLD_SPACE_MAX_Y: u32 = 0x009b_88c0;
-const REFERENCE_GET_WORLD_SPACE: u32 = 0x0057_5d70;
 const TIME_OBJECT_ADVANCE: u32 = 0x0086_7a40;
 const CELL_GET_COC_PLACEMENT_INFO: u32 = 0x0054_cfd0;
 const PLAYER_HANDLE_POSITION_REQUEST: u32 = 0x0093_bea0;
@@ -3035,7 +3034,14 @@ pub fn tes_test_all_cells(e: &mut Engine, this: Ptr<TES>, mode: i32) {
             }
         } else if e.global::<u8>(TEST_ENTER_WORLD_SPACE) != 0 {
             let player: u32 = e.global(PLAYER_CHARACTER);
-            let player_world_space = e.call(REFERENCE_GET_WORLD_SPACE, &args![player]).u32();
+            let player_world_space = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_5d70,
+                crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                    e,
+                    crate::word_as(player)
+                )
+            );
             if player_world_space != e.get(this, TES::pWorldSpace).addr() {
                 again = true;
             }

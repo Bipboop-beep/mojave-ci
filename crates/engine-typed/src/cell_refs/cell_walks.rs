@@ -74,9 +74,6 @@ const COC_MARKER_24C: u32 = 0x011c_a24c;
 const COC_MARKER_244: u32 = 0x011c_a244;
 const COC_MARKER_248: u32 = 0x011c_a248;
 const FORM_TYPE_COC_FALLBACK: u8 = 0x20;
-/// A reference's teleport data (`thiscall(reference)`) and the teleport's position, world space and
-/// cell.
-const REFERENCE_TELEPORT_DATA: u32 = 0x0056_8e50;
 const TELEPORT_POSITION: u32 = 0x0071_7e50;
 const TELEPORT_WORLD_SPACE: u32 = 0x0043_a320;
 /// The cell's land, the land's height at a point (`thiscall(land, point, out)`) and the cell's
@@ -385,12 +382,26 @@ pub fn determine_coc_placement(e: &mut Engine, this: u32, out_position: u32, out
 /// The position a door leads on to, written to `out` when the teleport's target has teleport data
 /// and the position is usable in the cell; whether it was.
 fn teleport_position(e: &mut Engine, cell: u32, item: u32, out: u32) -> bool {
-    let teleport = e.call(REFERENCE_TELEPORT_DATA, &args![item]).u32();
+    let teleport = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_8e50,
+        crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+            e,
+            crate::word_as(item)
+        )
+    );
     if teleport == 0 || first_word(e, teleport) == 0 {
         return false;
     }
     let target = first_word(e, teleport);
-    let data = e.call(REFERENCE_TELEPORT_DATA, &args![target]).u32();
+    let data = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_8e50,
+        crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+            e,
+            crate::word_as(target)
+        )
+    );
     if data == 0 {
         return false;
     }
@@ -556,7 +567,14 @@ fn note_door(e: &mut Engine, item: u32, ranges: Ranges, doors: u32) {
     {
         return;
     }
-    let teleport = e.call(REFERENCE_TELEPORT_DATA, &args![item]).u32();
+    let teleport = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_8e50,
+        crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+            e,
+            crate::word_as(item)
+        )
+    );
     if teleport == 0 {
         return;
     }
@@ -598,7 +616,14 @@ fn note_door(e: &mut Engine, item: u32, ranges: Ranges, doors: u32) {
 /// The walk on from a door's target with the room the door has left; its answer.
 fn walk_through(e: &mut Engine, door: u32, ranges: Ranges, callback: u32, context: u32) -> bool {
     let room = room_left(e, door, ranges);
-    let teleport = e.call(REFERENCE_TELEPORT_DATA, &args![door]).u32();
+    let teleport = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_8e50,
+        crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+            e,
+            crate::word_as(door)
+        )
+    );
     let at = e.call(TELEPORT_POSITION, &args![teleport]).u32();
     let target = typed_call!(
         crate::cell_refs::FAMILY,
@@ -702,7 +727,14 @@ pub fn door_references(e: &mut Engine, this: u32, list: u32) {
         let item = node_item(e, cursor);
         if item != 0
             && is_listed_door(e, item)
-            && e.call(REFERENCE_TELEPORT_DATA, &args![item]).u32() != 0
+            && engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_8e50,
+                crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                    e,
+                    crate::word_as(item)
+                )
+            ) != 0
         {
             add_by_address(e, ARRAY_APPEND, list, item);
         }
@@ -733,7 +765,16 @@ pub fn door_references_near(e: &mut Engine, this: u32, point: u32, radius: f32, 
             )
         {
             let base = base_form(e, item);
-            if is_door(e, base) && e.call(REFERENCE_TELEPORT_DATA, &args![item]).u32() != 0 {
+            if is_door(e, base)
+                && engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0056_8e50,
+                    crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                        e,
+                        crate::word_as(item)
+                    )
+                ) != 0
+            {
                 let at = position(e, item);
                 e.with_stack(VECTOR_SIZE, |e, offset| {
                     typed_call!(
@@ -777,7 +818,14 @@ pub fn usable_door_references(e: &mut Engine, this: u32, list: u32) {
         let item = node_item(e, cursor);
         if item != 0 && is_listed_door(e, item) {
             let base = base_form(e, item);
-            if e.call(REFERENCE_TELEPORT_DATA, &args![item]).u32() != 0
+            if engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_8e50,
+                crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                    e,
+                    crate::word_as(item)
+                )
+            ) != 0
                 || typed_call!(
                     crate::forms::FAMILY,
                     0x0051_94d0,

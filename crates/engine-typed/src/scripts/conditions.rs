@@ -81,8 +81,6 @@ const FORM_TYPE_REFERENCE_EXTRA: u32 = 0x69;
 const FORM_TYPE_ACTOR_FIRST: u32 = 0x3b;
 const FORM_TYPE_ACTOR_LAST: u32 = 0x3c;
 
-/// `TESObjectREFR::GetWorldSpace`.
-const REF_GET_WORLDSPACE: u32 = 0x0057_5d70;
 /// `ExtraDataList::GetReferencePointer`.
 const EXTRA_DATA_LIST_GET_REFERENCE_POINTER: u32 = 0x0041_c8d0;
 /// `TESObjectREFR::GetInventoryItem`: `this` and (base form, item id).
@@ -339,7 +337,7 @@ pub fn script_get_in_zone_condition_function(
         }
         if found.is_null() {
             // TESObjectREFR::GetWorldSpace
-            let worldspace = e.call(0x0057_5d70, &args![reference]).ptr::<()>();
+            let worldspace = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_5d70, crate::cell_refs::reference_streams::tes_object_refr_get_world_space(e, crate::word_as(reference)); registers reference).ptr::<()>();
             if !worldspace.is_null() {
                 found = engine_core::abi::RetVal::into_ret(typed_call!(
                     crate::cell_refs::FAMILY,
@@ -2958,7 +2956,7 @@ pub fn script_get_in_worldspace_condition_function(
         subject = reference;
     }
     if !worldspace.is_null()
-        && e.call(REF_GET_WORLDSPACE, &args![subject]).ptr::<()>() == worldspace
+        && engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_5d70, crate::cell_refs::reference_streams::tes_object_refr_get_world_space(e, crate::word_as(subject)); registers subject).ptr::<()>() == worldspace
     {
         set_result(e, result, 1.0);
     }

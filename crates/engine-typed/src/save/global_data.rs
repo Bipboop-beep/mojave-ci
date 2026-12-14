@@ -35,8 +35,6 @@ const COMBAT_MANAGER_SAVE_GAME: u32 = 0x0099_32d0;
 const SKY_SAVE_GAME: u32 = 0x0063_eb70;
 /// `0059bb30` (`thiscall`): the word at +0x24.
 const TES_WORD_24: u32 = 0x0059_bb30;
-/// `TESObjectREFR::GetWorldSpace` (`00575d70`, `thiscall`).
-const REFR_GET_WORLD_SPACE: u32 = 0x0057_5d70;
 /// `0078d6b0` (`cdecl`, the buffer; loading-menu unit).
 /// `TESGlobal`'s value getter (`00526ac0`; result in ST0).
 const GLOBAL_GET_VALUE: u32 = 0x0052_6ac0;
@@ -246,7 +244,14 @@ pub fn bgs_save_load_global_data_save_location_data(e: &mut Engine, buffer: u32)
             )
         );
         let player: u32 = e.global(PLAYER);
-        let mut world = e.call(REFR_GET_WORLD_SPACE, &args![player]).u32();
+        let mut world = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5d70,
+            crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                e,
+                crate::word_as(player)
+            )
+        );
         if world == 0 {
             let player: u32 = e.global(PLAYER);
             world = typed_call!(
@@ -1320,7 +1325,7 @@ pub fn fn_0084c5a0(e: &mut Engine, buffer: u32) {
                     0x008d_6f30,
                     crate::ai_queries::queries::word_at_40(e, crate::word_as(reference))
                 );
-                let space = e.call(REFR_GET_WORLD_SPACE, &args![reference]).u32();
+                let space = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_5d70, crate::cell_refs::reference_streams::tes_object_refr_get_world_space(e, crate::word_as(reference)));
                 placed = true;
                 if space != 0 {
                     let player: u32 = e.global(PLAYER);

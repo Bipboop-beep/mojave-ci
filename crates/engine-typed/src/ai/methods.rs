@@ -2536,7 +2536,14 @@ pub fn playercharacter_construct(e: &mut Engine, this: Ptr, reference: u32) -> P
     const FIELD_4: u32 = 4;
     e.mem.set_u32(this.addr(), reference);
     if reference != 0 {
-        let value = e.call(0x0056_9080, &args![reference]).u32();
+        let value = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_9080,
+            crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_unnamed_b(
+                e,
+                crate::word_as(reference)
+            )
+        );
         e.mem.set_u32(this.addr() + FIELD_4, value);
     }
     this
@@ -5454,7 +5461,16 @@ pub fn sandboxpackage_update_data_handler_test(e: &mut Engine, this: Ptr) {
     if (!keep) && (e.mem.u32(base + CURRENT_TARGET_OBJECT) != 0) {
         let marker = u32::from(e.mem.u8(base + CURRENT_TARGET_MARKER));
         let object = e.mem.u32(base + CURRENT_TARGET_OBJECT);
-        e.call(0x0056_8150, &args![object, marker, 0u32]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_8150,
+            crate::cell_refs::reference_streams::tes_object_refr_set_marker_reserved(
+                e,
+                crate::word_as(object),
+                crate::word_as(marker),
+                crate::word_as(0u32)
+            )
+        );
     }
     e.mem.set_u32(base + CURRENT_TARGET_OBJECT, 0);
     e.mem.set_u8(base + CURRENT_TARGET_MARKER, VALUE);

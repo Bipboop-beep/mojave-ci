@@ -70,7 +70,6 @@ const VATS_TIME_MULTIPLIER: u32 = 0x009c_8cc0;
 const DATA_HANDLER_CELL_AT: u32 = 0x0046_1bc0;
 const CELL_ATTACH: u32 = 0x0054_8230;
 const ACCUMULATOR_REFRESH: u32 = 0x00b6_55b0;
-const PLAYER_WORLD_SPACE_REFRESH: u32 = 0x0057_5d70;
 const PROCESS_LISTS_UPDATE_THREADED: u32 = 0x0097_46c0;
 const PROCESS_LISTS_UPDATE: u32 = 0x0097_4420;
 const PARTICLES_UPDATE: u32 = 0x00c5_0610;
@@ -295,7 +294,14 @@ pub fn update_current_grid_cell(e: &mut Engine, this: u32) {
         return;
     }
     let player = e.mem.u32(PLAYER);
-    e.call(PLAYER_WORLD_SPACE_REFRESH, &args![player]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d70,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(player)
+        )
+    );
 }
 
 // Typed from 0086fc60

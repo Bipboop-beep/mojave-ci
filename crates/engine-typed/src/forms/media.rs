@@ -244,7 +244,11 @@ pub fn controller_update(e: &mut Engine, this: Ptr, flag: u8) -> u8 {
         crate::ai::playercharacter_p4::fn_00969930(e, crate::word_as(player))
     );
     let near = e.mem.u32(slot);
-    let radius = e.call(0x0056_8cb0, &args![near]).f32();
+    let radius = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_8cb0,
+        crate::cell_refs::reference_streams::tes_object_refr_get_radius(e, crate::word_as(near))
+    );
     let radius_squared = crate::native::to_float(f64::from(radius) * f64::from(radius));
     let distance_squared = e.with_stack(0x18, |e, points| {
         let near_point = points.addr();

@@ -27164,7 +27164,7 @@ fn tds_stand_ins(e: &mut Engine) {
     e.register(0x0040_fc90, |_, _| ret(5));
     e.register(0x0040_fca0, |_, _| ret(0));
     e.register(0x005c_3420, |_, a| ret(a[0].wrapping_add(4)));
-    e.register(0x0056_8e50, |_, _| ret(0));
+    e.register(0x0041_8460, |_, _| ret(0));
     e.register(0x0043_a320, |_, _| ret(0));
     e.register(0x0050_1d20, |_, _| ret(0));
     e.register(0x0050_2450, |_, _| ret(0));
@@ -27897,7 +27897,7 @@ fn tds_door(e: &mut Engine, locked: bool, worldspace: u32) -> u32 {
     point_at(e, position, [0x4120_0000, 0x4120_0000, 0x4120_0000]);
     e.register_double(0x0300_0160, move |_, _| ret(position));
     let data = e.mem.alloc(0xc);
-    e.register_double(0x0056_8e50, move |_, _| ret(data));
+    e.register_double(0x0041_8460, move |_, _| ret(data));
     e.register_double(0x0043_a320, move |_, _| ret(worldspace));
     e.register_double(0x0050_2450, move |e, a| {
         e.mem.set_u8(a[3], 0);
@@ -27914,6 +27914,7 @@ fn tds_get_node_connections() {
             0x006f_36d0,
             teleport_door::get_node_connections(Ptr, u32, Ptr) -> bool
         ))
+        .goes_by_address(&[0x0041_8460])
         .goes_by_address(LOCKFREE_HELPERS)
         .common()
         .cell_refs()
@@ -31178,6 +31179,7 @@ fn infos_get_node_connections() {
         0x006b_8490,
         info_search::get_node_connections(Ptr, Ptr, Ptr) -> bool
     ))
+    .goes_by_address(&[0x0056_8e50])
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .goes_by_address(&[0x007d_f1f0, 0x0042_e2a0])
@@ -38530,7 +38532,7 @@ fn pb26_search(e: &mut Engine, found: u32) {
         // node set position
     e.register(0x0055_b980, |e, a| ret(e.mem.u32(a[0] + 0x2c))); // virtual node door
                                                                  // linked door position
-    const LINKED_DOOR: u32 = 0x0056_8e50;
+    const LINKED_DOOR: u32 = 0x0041_8460;
     let link = e.mem.alloc(0x20);
     let linked_door = e.mem.alloc(0x20);
     e.mem.set_u32(link, linked_door);
@@ -44474,10 +44476,6 @@ fn loc_stubs(e: &mut Engine) {
         log(e, 0x8d6f30, a[0]);
         ret(e.mem.u32(CASE_BLK + 8))
     });
-    e.register(0x0057_5d70, |e, a| {
-        log(e, 0x575d70, a[0]);
-        ret(e.mem.u32(CASE_BLK + 0xc))
-    });
     // The `TES` singleton's interior cell and worldspace.
     e.register(0x005f_36f0, |e, a| {
         log(e, 0x5f36f0, a[0]);
@@ -44749,10 +44747,14 @@ fn loc_mesh_branch(d: Diff) -> Diff {
 /// A reference with a vtable whose `+0x1f4` slot answers the position the case sets.
 fn loc_reference(e: &mut Engine, point: u32) -> u32 {
     let vt = e.mem.alloc(0x200);
+    const CHILD_CELL: u32 = 0x18;
+    e.mem.set_u32(vt, VT_FN);
+    e.register(VT_FN, |_, _| ret(0));
     e.mem.set_u32(vt + 0x1f4, VT_FN + 0x1f4);
     e.register_double(VT_FN + 0x1f4, move |_, _| ret(point));
     let r = e.mem.alloc(0x40);
     e.mem.set_u32(r, vt);
+    e.mem.set_u32(r + CHILD_CELL, vt);
     r
 }
 
@@ -44868,6 +44870,7 @@ fn loc_new_from_reference() {
         0x006d_cd70,
         location::new_from_reference(Ptr<_>, Ptr) -> Ptr<_>
     ))
+    .goes_by_address(&[0x0057_5d70])
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .translation_calls_plainly(&[0x006d_d280])
@@ -44917,6 +44920,7 @@ fn loc_new_from_reference_cell() {
     .translation_calls_plainly(&[0x006d_d280])
     .plain(0x006d_cd70)
     .by(loc_cell_branch)
+    .goes_by_address(&[0x008d_6f30])
     .family(&EXTRA_DATA)
     .inputs(&[Input::Of(&[2])])
     .setup(|e, case| {
@@ -44942,6 +44946,7 @@ fn loc_new_at_reference() {
         0x006d_ce10,
         location::new_at_reference(Ptr<_>, u32, Ptr) -> Ptr<_>
     ))
+    .goes_by_address(&[0x0057_5d70])
     .goes_by_address(LOCKFREE_HELPERS)
     .common()
     .translation_calls_plainly(&[0x006d_d280])

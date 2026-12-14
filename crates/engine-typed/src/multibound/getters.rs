@@ -186,9 +186,6 @@ const ROOM_NEW: u32 = 0x00c3_9640;
 const ROOM_SIZE: u32 = 0xec;
 const BOUND_NEW: u32 = 0x00c3_5e00;
 const BOUND_SIZE: u32 = 0x10;
-/// `TESObjectREFR::GetOrientation` (`thiscall(reference, out matrix)`) and
-/// `GetMultiBoundHalfExtent`, the bound's shape setter and the room's bound setter.
-const GET_HALF_EXTENT: u32 = 0x0056_9880;
 /// The reference's slot whose word the shape's slot 0xb8 is given, and a shape's centre (+0x18,
 /// three floats) and axes (+0x24, a 3x3 matrix).
 const SLOT_REFERENCE_WORD: u32 = 0x1f4;
@@ -280,7 +277,14 @@ pub fn make_room(e: &mut Engine, reference: u32) -> u32 {
     } else {
         construct(e, AABB_SIZE, AABB_NEW)
     };
-    let extent = e.call(GET_HALF_EXTENT, &args![reference]).u32();
+    let extent = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_9880,
+        crate::cell_refs::reference_streams::tes_object_refr_get_multi_bound_half_extent(
+            e,
+            crate::word_as(reference)
+        )
+    );
     typed_call!(FAMILY, 0x0043_9680, set_center(e, shape, extent));
     let word = e.vcall(reference, SLOT_REFERENCE_WORD, &args![]).u32();
     e.vcall(shape, SLOT_SHAPE_SET, &args![word]);

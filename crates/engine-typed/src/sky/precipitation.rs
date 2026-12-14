@@ -910,7 +910,7 @@ pub fn precipitation_update(e: &mut Engine, this: Ptr<Precipitation>, elapsed: f
                     0x0045_bb80,
                     draw::packet::world_translate(e, node)
                 );
-                let water = e.call(0x0057_b0a0, &args![player]).f64();
+                let water = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_b0a0, crate::cell_refs::reference_streams::tes_object_refr_get_relevant_water_height(e, crate::word_as(player)); registers player).f64();
                 let z = x87_load32(e.mem.u32(position.wrapping_add(8)));
                 if z < water {
                     underwater = true;

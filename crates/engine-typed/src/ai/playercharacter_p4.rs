@@ -94,10 +94,8 @@ const PACKAGE_TARGET_CONSTRUCTOR: u32 = 0x0067_ff70;
 const PROCESS_LISTS_QUEUE_TARGET: u32 = 0x0097_3710;
 const FORCE_TEMP_3RD_PERSON: u32 = 0x0095_0340;
 
-const REFERENCE_RADIUS: u32 = 0x0056_8cb0;
 const GLOBAL_FLAG_7D6E60: u32 = 0x007d_6e60;
 const SHOW_MESSAGE: u32 = 0x0070_52f0;
-const REFERENCE_IS_INTERIOR: u32 = 0x0057_5d10;
 const FREE_BYTES: u32 = 0x00aa_10f0;
 const HASH_TABLE_EMPTY: u32 = 0x0043_8af0;
 
@@ -1728,7 +1726,14 @@ pub fn fn_00969930(e: &mut Engine, this: Ptr<PlayerCharacter>) -> u32 {
                 0x0059_5c80,
                 crate::pathing::point::length_xy_squared(e, crate::word_as(difference))
             );
-            let radius = e.call(REFERENCE_RADIUS, &args![reference]).f32();
+            let radius = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_8cb0,
+                crate::cell_refs::reference_streams::tes_object_refr_get_radius(
+                    e,
+                    crate::word_as(reference)
+                )
+            );
             (distance, radius)
         });
         let inside = f64::from(distance) < f64::from(radius) * f64::from(radius);
@@ -2079,7 +2084,14 @@ pub fn fn_00969fa0(e: &mut Engine, this: Ptr<PlayerCharacter>) {
         return;
     }
     let the_player = player(e);
-    let interior = e.call(REFERENCE_IS_INTERIOR, &args![the_player]).u8();
+    let interior = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d10,
+        crate::cell_refs::reference_streams::tes_object_refr_get_interior(
+            e,
+            crate::word_as(the_player)
+        )
+    );
     if typed_call!(
         super::FAMILY,
         0x0097_64a0,

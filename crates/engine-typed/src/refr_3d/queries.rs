@@ -176,7 +176,14 @@ pub fn tes_object_refr_get_distance_from_reference(
                     crate::cell_refs::cell_members::world_space(e, crate::word_as(other_cell))
                 )
             } else {
-                e.call(0x0057_5d70, &args![me]).u32()
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_5d70,
+                    crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                        e,
+                        crate::word_as(me)
+                    )
+                )
             };
             let this_space = if this_cell != 0 {
                 typed_call!(
@@ -185,7 +192,14 @@ pub fn tes_object_refr_get_distance_from_reference(
                     crate::cell_refs::cell_members::world_space(e, crate::word_as(this_cell))
                 )
             } else {
-                e.call(0x0057_5d70, &args![other]).u32()
+                engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_5d70,
+                    crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                        e,
+                        crate::word_as(other)
+                    )
+                )
             };
             if other_space != this_space || other_space == 0 {
                 same_space = false;

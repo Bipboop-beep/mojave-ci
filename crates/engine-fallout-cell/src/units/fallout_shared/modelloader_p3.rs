@@ -1685,25 +1685,38 @@ pub fn model_loader_build_kf_file_list(
                         .call(GET_ROOT_FILENAME_LIST, &args![manager, path, index])
                         .u32();
                     if list == 0 {
-                        list = model_loader_copy_filename_list(e, this, source, 0);
+                        list = e
+                            .inline_helper()
+                            .call(0x0044_7850, &engine_core::args![this, source, 0u32])
+                            .u32();
                     } else {
-                        model_loader_copy_filename_list(e, this, source, list);
+                        e.inline_helper()
+                            .call(0x0044_7850, &engine_core::args![this, source, list])
+                            .u32();
                     }
                 }
             } else if creature != 0 && append_creature != 0 {
                 let source = e
                     .call(GET_ROOT_FILENAME_LIST, &args![manager, path, 0u32])
                     .u32();
-                list = model_loader_copy_filename_list(e, this, source, 0);
+                list = e
+                    .inline_helper()
+                    .call(0x0044_7850, &engine_core::args![this, source, 0u32])
+                    .u32();
                 let source = e
                     .call(GET_ROOT_FILENAME_LIST, &args![manager, path, creature])
                     .u32();
-                model_loader_copy_filename_list(e, this, source, list);
+                e.inline_helper()
+                    .call(0x0044_7850, &engine_core::args![this, source, list])
+                    .u32();
             } else {
                 let source = e
                     .call(GET_ROOT_FILENAME_LIST, &args![manager, path, creature])
                     .u32();
-                list = model_loader_copy_filename_list(e, this, source, 0);
+                list = e
+                    .inline_helper()
+                    .call(0x0044_7850, &engine_core::args![this, source, 0u32])
+                    .u32();
             }
             list
         } else {

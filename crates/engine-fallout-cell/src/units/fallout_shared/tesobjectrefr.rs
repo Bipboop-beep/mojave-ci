@@ -4369,8 +4369,10 @@ pub fn fn_00560a10(e: &mut Engine, node: Ptr, walk: Ptr<CollisionWalkContext>) {
             let second = scratch.addr() + 0x10;
             e.call(VECTOR_CONSTRUCT, &args![first]);
             e.call(VECTOR_CONSTRUCT, &args![second]);
-            fn_00560d50(e, Ptr::new(body), Ptr::new(first));
-            fn_00560de0(e, Ptr::new(body), Ptr::new(second));
+            e.inline_helper()
+                .call(0x0056_0d50, &engine_core::args![body, first]);
+            e.inline_helper()
+                .call(0x0056_0de0, &engine_core::args![body, second]);
             e.call(SAVE_WRITE, &args![save_load, first, 0xcu32]);
             e.call(SAVE_WRITE, &args![save_load, second, 0xcu32]);
         });
@@ -6201,8 +6203,10 @@ pub fn fn_00563220(e: &mut Engine, node: Ptr, walk: Ptr<CollisionWalkContext>) {
             let first = frame.addr();
             let second = frame.addr() + 0x10;
             construct_vectors(e, &[first, second]);
-            fn_00560d50(e, body, Ptr::new(first));
-            fn_00560de0(e, body, Ptr::new(second));
+            e.inline_helper()
+                .call(0x0056_0d50, &engine_core::args![body, first]);
+            e.inline_helper()
+                .call(0x0056_0de0, &engine_core::args![body, second]);
             e.call(BUFFER_SAVE_DATA, &args![buffer, first, 0xcu32, 0u32]);
             e.call(BUFFER_SAVE_DATA, &args![buffer, second, 0xcu32, 0u32]);
         });

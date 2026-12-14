@@ -20,9 +20,6 @@ const REACTION_LIST: u32 = 0x0071_7e50;
 /// A reference's container (`0055d310`) and an extra list's reference (`0041c8d0`).
 const REFERENCE_CONTAINER: u32 = 0x0055_d310;
 const EXTRA_REFERENCE: u32 = 0x0041_c8d0;
-/// A reference's water height (`0057b0a0`), parent cell (`008d6f30`), the cell's water test
-/// (`004518e0`) and an actor's height (`008853a0`).
-const WATER_HEIGHT: u32 = 0x0057_b0a0;
 const PARENT_CELL: u32 = 0x008d_6f30;
 const ACTOR_HEIGHT: u32 = 0x0088_53a0;
 /// The `double`s: no water (`-FLT_MAX`), the margin under the water, the eye height's share.
@@ -372,7 +369,7 @@ pub fn location_on_reference(e: &mut Engine, this: Ptr) -> u32 {
     if typed_call!(FAMILY, 0x005a_2030, byte_14d(e, this)) == 0 {
         return typed_call!(FAMILY, 0x0043_6aa0, position(e, this)).addr();
     }
-    let water = e.call(WATER_HEIGHT, &args![this]).f64();
+    let water = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_b0a0, crate::cell_refs::reference_streams::tes_object_refr_get_relevant_water_height(e, crate::word_as(this)); registers this).f64();
     if water == e.global::<f64>(NO_WATER) {
         return typed_call!(FAMILY, 0x0043_6aa0, position(e, this)).addr();
     }
@@ -393,7 +390,7 @@ pub fn location_on_reference(e: &mut Engine, this: Ptr) -> u32 {
         )
     {
         let ceiling =
-            narrow(e.call(WATER_HEIGHT, &args![this]).f64() - e.global::<f64>(WATER_MARGIN));
+            narrow(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_b0a0, crate::cell_refs::reference_streams::tes_object_refr_get_relevant_water_height(e, crate::word_as(this)); registers this).f64() - e.global::<f64>(WATER_MARGIN));
         let rise =
             narrow(e.call(ACTOR_HEIGHT, &args![this]).f64() * e.global::<f64>(HEIGHT_FACTOR));
         let z = Ptr::<NiPoint3>::new(slot(e));

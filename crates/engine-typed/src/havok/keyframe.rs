@@ -44,9 +44,6 @@ const THREE: u32 = 0x0101_7718;
 const ONE_HALF: u32 = 0x0101_6248;
 const SIGNS: u32 = 0x010c_44d0;
 
-/// What stays by address: `GethkMaxLinearVelocity` (`00577b50`), the teleport's notice
-/// (`005610f0`), the guard's preparation (`0040fbf0`).
-const MAX_LINEAR_VELOCITY: u32 = 0x0057_7b50;
 const TELEPORT_NOTICE: u32 = 0x0056_10f0;
 const GUARD_PREPARE: u32 = 0x0040_fbf0;
 
@@ -279,7 +276,15 @@ pub fn apply_hard_keyframe(e: &mut Engine, this: Ptr, position: Ptr, rotation: P
         );
         maths::store(e, velocity_at, velocity);
         let squared = squared_length(velocity);
-        let limit = e.call(MAX_LINEAR_VELOCITY, &args![me]).f32().to_bits();
+        let limit = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_7b50,
+            crate::cell_refs::reference_streams::bhk_rigid_body_gethk_max_linear_velocity(
+                e,
+                crate::word_as(me)
+            )
+        )
+        .to_bits();
         let squared_bits = squared.to_bits();
         if at_precision!(R::load(squared_bits) > R::load(limit) * R::load(limit)) {
             let (to, from) = (Ptr::new(converted), position.cast());

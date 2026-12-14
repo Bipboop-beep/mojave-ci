@@ -837,7 +837,14 @@ pub fn bipedanim_call_member_field_9c(e: &mut Engine, node: Ptr) {
     const FIELD_9C: u32 = 0x9c;
     let array = node.byte_add(FIELD_9C);
     e.call(0x004a_fc80, &args![array]);
-    e.call(0x004a_fe50, &args![array]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_fe50,
+        crate::cell_refs::reference_streams::bipedanim_update_ni_pointer_differs(
+            e,
+            crate::word_as(array)
+        )
+    );
 }
 
 // Typed from 004af880
@@ -1301,7 +1308,14 @@ pub fn check_within_multi_bound_task_check_within_multi_bound_task(
         )
     );
     e.mem.set_u8(this.addr() + OFFSET_24, 0);
-    let multi_bound = e.call(0x0056_9920, &args![reference]).u32();
+    let multi_bound = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_9920,
+        crate::cell_refs::reference_streams::tes_object_refr_get_multi_bound(
+            e,
+            crate::word_as(reference)
+        )
+    );
     engine_core::typed_call!(
         crate::scene::FAMILY,
         0x0066_b0d0,

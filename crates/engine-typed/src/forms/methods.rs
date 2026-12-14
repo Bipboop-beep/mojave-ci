@@ -3353,7 +3353,14 @@ pub fn bgs_terminal_is_terminal_ref_in_use(e: &mut Engine, reference: u32) -> bo
     if reference == 0 {
         return false;
     }
-    let object = e.call(0x0056_9b80, &args![reference]).u32();
+    let object = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_9b80,
+        crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link_c(
+            e,
+            crate::word_as(reference)
+        )
+    );
     if (object == 0)
         || (!engine_core::typed_call!(
             crate::cell_refs::FAMILY,
@@ -4405,7 +4412,14 @@ pub fn tes_object_door_can_actor_ignore_lock(
         );
         let target = e.vcall(acquire, SLOT, &args![]).u32();
         if (target == e.mem.u32(PLAYER_REFERENCE))
-            && (e.call(0x0056_8e50, &args![reference]).u32() != 0)
+            && (engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_8e50,
+                crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                    e,
+                    crate::word_as(reference)
+                )
+            ) != 0)
         {
             return 1;
         }

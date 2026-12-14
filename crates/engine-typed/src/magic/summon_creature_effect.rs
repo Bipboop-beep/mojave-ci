@@ -85,8 +85,6 @@ const TYPE_ACTOR: u32 = 0x0118_46d4;
 const MINIMUM_BOUND: u32 = 0x0102_40c0;
 const QUERY_LIFT: u32 = 0x0102_0758;
 const COLLECTOR_RESULT: u32 = 0x0062_1210;
-/// `TESObjectREFR::GetRelevantWaterHeight` (engine map, `0057b0a0`): a float in `ST0`.
-const REFERENCE_WATER_HEIGHT: u32 = 0x0057_b0a0;
 /// The pick helpers (thiscall): constructor (`004a3c20`), `008c71b0` (one word),
 /// `004a39f0` (one word), `004a3f70` (one word), the two ends (`004a3da0`, `004a3eb0`, one
 /// word each), `TES::Pick` (engine map, `00458420`, one word, on the object at `011dea10`),
@@ -100,9 +98,6 @@ const PICK_RESULT: u32 = 0x005c_53f0;
 /// places a new reference.
 const DATA_HANDLER: u32 = 0x011c_3f2c;
 const CREATE_REFERENCE: u32 = 0x0046_98a0;
-/// `TESObjectREFR::GetWorldSpace` (engine map, `00575d70`), `::SetLocationOnReference`
-/// (`00575830`, one word), `::SetDelete` (`00564930`, one word), `0055d520` (its name).
-const REFERENCE_WORLD_SPACE: u32 = 0x0057_5d70;
 const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
 const REFERENCE_NAME: u32 = 0x0055_d520;
 const PRINT: u32 = 0x005b_5e40;
@@ -895,7 +890,7 @@ pub fn summon_fits(e: &mut Engine, this: Ptr, _unused: u32, spot: u32) -> bool {
             if shape != 0 {
                 e.vcall(shape, 0, &args![1u32]);
             }
-            let water = e.call(REFERENCE_WATER_HEIGHT, &args![actor]).f64();
+            let water = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_b0a0, crate::cell_refs::reference_streams::tes_object_refr_get_relevant_water_height(e, crate::word_as(actor)); registers actor).f64();
             let position = e.vcall(actor, SLOT_POSITION, &args![]).u32();
             let z = x87_load32(e.mem.u32(position + 8));
             // FCOMP; TEST AH,0x05; JP: fails only when below (ordered).
@@ -1021,7 +1016,14 @@ pub fn summon_do_summon(e: &mut Engine, this: Ptr, _unused: u32) {
         print_setting_name(e, this, NO_ASSOCIATED_CREATURE);
         return;
     }
-    let world_space = e.call(REFERENCE_WORLD_SPACE, &args![actor]).u32();
+    let world_space = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d70,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(actor)
+        )
+    );
     let cell = engine_core::typed_call!(
         crate::ai_queries::FAMILY,
         0x008d_6f30,

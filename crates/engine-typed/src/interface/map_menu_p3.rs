@@ -310,15 +310,12 @@ const TILE_GET_CHILD_BY_ID: u32 = 0x00a0_3eb0;
 const WORLD_BUILD_MAP_MARKER_LIST: u32 = 0x0058_82a0;
 const REFR_GET_WORLD_SPACE: u32 = 0x0057_5d70;
 const WORLD_GET_PARENT_OFFSET: u32 = 0x70;
-const REFR_GET_MAP_MARKER_DATA: u32 = 0x0056_9060;
 const REPUTATION_GET_TITLE: u32 = 0x0061_6710;
 const MENU_RENDER_TEMPLATE: u32 = 0x00a1_ddb0;
 const LIST_ADD_TAIL: u32 = 0x0090_5820;
-const REFR_GET_INTERIOR: u32 = 0x0057_5d10;
 const LOCAL_MAP_READY: u32 = 0x0076_b610;
 const REFERENCE_SKIPPED_B: u32 = 0x0057_b4b0;
 const CELL_GET_SEEN_VALUE: u32 = 0x0055_6870;
-const REFERENCE_TELEPORT: u32 = 0x0056_8e50;
 const TILE_RELEASE: u32 = 0x009f_f690;
 const VALUE_ADD_ACTION_TILE: u32 = 0x00a0_9130;
 const VALUE_ADD_ACTION_FLOAT: u32 = 0x00a0_9080;
@@ -2394,7 +2391,14 @@ const ADD_MAP_ICONS: u32 = 0x0079_dbb0;
 /// A marker's map marker data (`TESObjectREFR::GetMapMarkerData`, by address).
 #[inline]
 fn marker_data(e: &mut Engine, marker: u32) -> u32 {
-    e.call(REFR_GET_MAP_MARKER_DATA, &args![marker]).u32()
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_9060,
+        crate::cell_refs::reference_streams::tes_object_refr_get_map_marker_data(
+            e,
+            crate::word_as(marker)
+        )
+    )
 }
 
 /// A marker data's name (`00438eb0`, by address).
@@ -2416,7 +2420,14 @@ fn marker_name(e: &mut Engine, marker: u32) -> u32 {
 /// list (+0xd8).
 fn add_world_map_marker(e: &mut Engine, at: u32, marker: u32) {
     let [x, y, z] = position(e, marker);
-    let mut space = e.call(REFR_GET_WORLD_SPACE, &args![marker]).u32();
+    let mut space = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d70,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(marker)
+        )
+    );
     while space != 0 && world_parent(e, space) != 0 {
         space = world_parent(e, space);
     }
@@ -2444,7 +2455,14 @@ fn add_world_map_marker(e: &mut Engine, at: u32, marker: u32) {
     }
     let (map_x, map_y) = e.with_stack(0xc, |e, map_point| {
         let map_point = map_point.addr();
-        let space = e.call(REFR_GET_WORLD_SPACE, &args![marker]).u32();
+        let space = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5d70,
+            crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                e,
+                crate::word_as(marker)
+            )
+        );
         typed_call!(
             super::FAMILY,
             0x0079_c380,
@@ -2562,7 +2580,14 @@ pub fn map_menu_update_local_map(e: &mut Engine, this: Ptr) {
     let cell = cell_of(e, e.mem.u32(PLAYER));
     let player = e.mem.u32(PLAYER);
     let position = position(e, player);
-    let interior = e.call(REFR_GET_INTERIOR, &args![e.mem.u32(PLAYER)]).bool();
+    let interior = (engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d10,
+        crate::cell_refs::reference_streams::tes_object_refr_get_interior(
+            e,
+            crate::word_as(e.mem.u32(PLAYER))
+        )
+    ) != 0);
     e.mem
         .set_u32(at.wrapping_add(NORTH_CELL), if interior { cell } else { 0 });
     let one_cell: f64 = e.global(CELL_SIZE_DOUBLE);
@@ -2718,7 +2743,14 @@ fn add_door_marker(e: &mut Engine, at: u32, reference: u32) {
                 &args![menu, map_tile(e, at, 2), MAP_MARKER_TEMPLATE, 0u32],
             )
             .u32();
-        let teleport = e.call(REFERENCE_TELEPORT, &args![reference]).u32();
+        let teleport = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_8e50,
+            crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                e,
+                crate::word_as(reference)
+            )
+        );
         set_int(e, tile, 0xfaa, 0x1a);
         let id = static_id(e, TRAIT_X);
         set_float(e, tile, id, x87_quiet_bits(e.mem.u32(map_point)));
@@ -2805,7 +2837,14 @@ fn tracked_map_position(e: &mut Engine, at: u32, reference: u32) -> (u32, u32) {
         if north != 0 {
             e.call(ADJUST_FOR_NORTH_ROTATION, &args![north, world, world, 1u32]);
         }
-        let space = e.call(REFR_GET_WORLD_SPACE, &args![reference]).u32();
+        let space = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5d70,
+            crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                e,
+                crate::word_as(reference)
+            )
+        );
         let [x, y, z] = point_at(e, world);
         let made = typed_call!(
             super::FAMILY,
@@ -2921,7 +2960,14 @@ pub fn map_menu_add_quest_markers(e: &mut Engine, this: Ptr) {
             }
         } else if reference != 0 {
             let take = if page(e, at) == WORLD_PAGE {
-                !e.call(REFR_GET_INTERIOR, &args![reference]).bool()
+                !(engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_5d10,
+                    crate::cell_refs::reference_streams::tes_object_refr_get_interior(
+                        e,
+                        crate::word_as(reference)
+                    )
+                ) != 0)
             } else {
                 page(e, at) == LOCAL_PAGE && in_player_cell(e, reference)
             };
@@ -2999,14 +3045,28 @@ fn label_position(e: &mut Engine, at: u32, tracked: u32) -> (u32, u32) {
         if north != 0 {
             e.call(ADJUST_FOR_NORTH_ROTATION, &args![north, world, world, 1u32]);
         }
-        let space = e.call(REFR_GET_WORLD_SPACE, &args![tracked]).u32();
+        let space = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5d70,
+            crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                e,
+                crate::word_as(tracked)
+            )
+        );
         let [x, y, z] = point_at(e, world);
         typed_call!(
             super::FAMILY,
             0x0079_c380,
             map_menu_world_to_map_coord(e, Ptr::new(at), marker, x, y, z, space)
         );
-        let space = e.call(REFR_GET_WORLD_SPACE, &args![tracked]).u32();
+        let space = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5d70,
+            crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                e,
+                crate::word_as(tracked)
+            )
+        );
         let made = typed_call!(
             super::FAMILY,
             0x0079_c380,
@@ -3192,7 +3252,14 @@ pub fn map_menu_create_player_marker(e: &mut Engine, this: Ptr) {
     } else if player_map_marker(e, player) != 0 {
         let take = if page(e, at) == WORLD_PAGE {
             let marker = player_map_marker(e, player);
-            !e.call(REFR_GET_INTERIOR, &args![marker]).bool()
+            !(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_5d10,
+                crate::cell_refs::reference_streams::tes_object_refr_get_interior(
+                    e,
+                    crate::word_as(marker)
+                )
+            ) != 0)
         } else {
             page(e, at) == LOCAL_PAGE && {
                 let marker = player_map_marker(e, player);
@@ -3238,7 +3305,14 @@ pub fn map_menu_set_player_marker(e: &mut Engine) {
     let point = point_at(e, position);
     set_point_at(e, singleton(e).wrapping_add(MARKER_POINT), point);
     let marker = player_map_marker(e, player);
-    let space = e.call(REFR_GET_WORLD_SPACE, &args![marker]).u32();
+    let space = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d70,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(marker)
+        )
+    );
     e.mem
         .set_u32(singleton(e).wrapping_add(MARKER_SPACE), space);
     if field(e, singleton(e), MARKER_SPACE) == 0 {
@@ -3282,7 +3356,16 @@ pub fn map_menu_get_world_map_tracking_ref(
     if array_size(e, path) == 0 && array_size(e, doors) == 0 {
         return 0;
     }
-    if reference == 0 || !e.call(REFR_GET_INTERIOR, &args![reference]).bool() {
+    if reference == 0
+        || !(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5d10,
+            crate::cell_refs::reference_streams::tes_object_refr_get_interior(
+                e,
+                crate::word_as(reference)
+            )
+        ) != 0)
+    {
         return reference;
     }
     let mut index = array_size(e, path).wrapping_sub(1) as i32;
@@ -3344,7 +3427,14 @@ pub fn fn_007a19a0(e: &mut Engine, this: Ptr, handle: u32) {
 /// The map point of `reference` (its world space asked first, then its position) through
 /// `WorldToMapCoord`: x and y.
 fn reference_map_point(e: &mut Engine, at: u32, reference: u32) -> (u32, u32) {
-    let space = e.call(REFR_GET_WORLD_SPACE, &args![reference]).u32();
+    let space = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d70,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(reference)
+        )
+    );
     let [x, y, z] = position(e, reference);
     e.with_stack(0xc, |e, result| {
         let made = typed_call!(
@@ -3375,7 +3465,14 @@ fn new_waypoint(e: &mut Engine, at: u32, point: (u32, u32), id: u32) -> u32 {
 
 /// The teleport reference of a door (`00568e50`, its first word).
 fn door_destination(e: &mut Engine, door: u32) -> u32 {
-    let teleport = e.call(REFERENCE_TELEPORT, &args![door]).u32();
+    let teleport = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_8e50,
+        crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+            e,
+            crate::word_as(door)
+        )
+    );
     item(e, teleport)
 }
 
@@ -3392,7 +3489,14 @@ fn path_door(e: &mut Engine, path: u32, index: u32) -> u32 {
 /// Whether a reference is in an interior (`TESObjectREFR::GetInterior`, by address).
 #[inline]
 fn interior(e: &mut Engine, reference: u32) -> bool {
-    e.call(REFR_GET_INTERIOR, &args![reference]).bool()
+    (engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d10,
+        crate::cell_refs::reference_streams::tes_object_refr_get_interior(
+            e,
+            crate::word_as(reference)
+        )
+    ) != 0)
 }
 
 /// The two float traits (`TRAIT_X`, `TRAIT_Y`, the y asked first) of the tile of `node` (`next`
@@ -3580,7 +3684,6 @@ const RENDER_STATE_SOURCE: u32 = 0x011a_9bd0;
 const RENDER_FLAG: u32 = 0x011f_f103;
 const WORLD_GET_TERRAIN_MANAGER: u32 = 0x0058_6170;
 const OBJECT_SET_FLAG: u32 = 0x0045_0f90;
-const CELL_GET_INT_SEEN_SECTION: u32 = 0x0055_6ef0;
 const RENDERER: u32 = 0x011f_4748;
 const RENDERER_BEGIN: u32 = 0x004a_0370;
 const RENDERER_END: u32 = 0x004a_03c0;
@@ -3644,7 +3747,14 @@ fn point_words(e: &mut Engine, x: u32, y: u32, z: u32) -> [u32; 3] {
 #[inline]
 fn player_world_space(e: &mut Engine) -> u32 {
     let player = e.mem.u32(PLAYER);
-    e.call(REFR_GET_WORLD_SPACE, &args![player]).u32()
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d70,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(player)
+        )
+    )
 }
 
 /// The player's world space's terrain manager's first controller (`00586170`, then `0043b230`,
@@ -3908,7 +4018,17 @@ fn interior_texture(e: &mut Engine, position: u32, cell: u32, side: i32, offsets
         0,
     );
     set_point_at(e, corner, point);
-    e.call(CELL_GET_INT_SEEN_SECTION, &args![cell, column, row, 0u32]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_6ef0,
+        crate::cell_refs::reference_streams::tes_object_cell_get_int_seen_section(
+            e,
+            crate::word_as(cell),
+            crate::word_as(column),
+            crate::word_as(row),
+            crate::word_as(0u32)
+        )
+    );
     with_renderer(e, |e| {
         typed_call!(
             crate::cell_refs::FAMILY,

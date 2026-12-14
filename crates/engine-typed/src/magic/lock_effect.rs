@@ -20,7 +20,6 @@ const GET_MAGIC_TARGET: u32 = 0x0059_bb30;
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TYPE_MAGIC_TARGET: u32 = 0x011a_0ef8;
 const TYPE_NON_ACTOR_MAGIC_TARGET: u32 = 0x0118_444c;
-const ADD_LOCK: u32 = 0x0056_90a0;
 
 /// The reference of a `NonActorMagicTarget`: its `MagicTarget` part (+0xC) slot +4
 /// (`GetTargetStatsObject`).
@@ -96,7 +95,11 @@ pub fn lock_effect_start(e: &mut Engine, this: Ptr) {
         }
     }
     let reference = target_reference(e, target);
-    let lock = e.call(ADD_LOCK, &args![reference]).u32();
+    let lock = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_90a0,
+        crate::cell_refs::reference_streams::tes_object_refr_add_lock(e, crate::word_as(reference))
+    );
     let magnitude = f64::from(typed_call!(
         crate::animation::FAMILY,
         0x0049_5460,

@@ -81,16 +81,10 @@ const CELL_FLAGS: u32 = 0x24;
 const CELL_WORLD_SPACE: u32 = 0xc0;
 const PROCESS_WORD_28: u32 = 0x28;
 
-/// Calls by address: a reference's world space, linked reference and start location's setter; a
-/// cell's first reference and grid position; the location's
-/// resolved reference and own test; the model bound's size; the linked door's test and position.
-const REFERENCE_WORLD_SPACE: u32 = 0x0057_5d70;
-const LINKED_REFERENCE: u32 = 0x0056_9b80;
 const CELL_GRID_X: u32 = 0x0054_4c30;
 const CELL_GRID_Y: u32 = 0x0054_4c60;
 const LOCATION_RESOLVE_REFERENCE: u32 = 0x0067_f2a0;
 const LOCATION_TEST_SUBJECT: u32 = 0x0067_f220;
-const HAS_LINKED_DOOR: u32 = 0x0056_8e50;
 /// The loader's warning (a fix may replace it), `sprintf`, the actor's eye level, the data
 /// handler's walk of the references near a point, the follower calls, the reference-of-form test,
 /// the player's two follower tests and the on-screen message (xNVSE may replace it).
@@ -268,11 +262,25 @@ fn setting(e: &Engine, object: u32) -> u32 {
 }
 
 fn reference_world(e: &mut Engine, reference: u32) -> u32 {
-    e.call(REFERENCE_WORLD_SPACE, &args![reference]).u32()
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d70,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(reference)
+        )
+    )
 }
 
 fn linked_reference(e: &mut Engine, reference: u32) -> u32 {
-    e.call(LINKED_REFERENCE, &args![reference]).u32()
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_9b80,
+        crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link_c(
+            e,
+            crate::word_as(reference)
+        )
+    )
 }
 
 fn is_actor(e: &mut Engine, reference: u32) -> bool {
@@ -1303,7 +1311,15 @@ fn actor_at_target(e: &mut Engine, [this, actor, point, gap]: [u32; 4], extra: i
     let target = heading_for(e, actor);
     let target_at = position(e, target);
     store_point(e, point, target_at);
-    if e.call(HAS_LINKED_DOOR, &args![target]).u32() != 0 {
+    if engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_8e50,
+        crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+            e,
+            crate::word_as(target)
+        )
+    ) != 0
+    {
         let address = typed_call!(
             crate::cell_refs::FAMILY,
             0x0056_8fa0,

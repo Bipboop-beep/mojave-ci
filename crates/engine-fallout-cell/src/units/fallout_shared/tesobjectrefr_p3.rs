@@ -1992,8 +1992,11 @@ pub fn fn_0056df00(e: &mut Engine, this: Ptr) -> Ptr {
 /// translated.
 pub fn bhk_shape_phantom_set_transform(e: &mut Engine, this: Ptr, transform: Ptr) {
     let converted = e.mem.alloc(0x40);
-    fn_0056ded0(e, Ptr::new(converted));
-    let result = ni2hk(e, Ptr::new(converted), transform);
+    e.inline_helper().call(0x0056_ded0, &args![converted]);
+    let result = e
+        .inline_helper()
+        .call(0x0056_df80, &args![converted, transform])
+        .u32();
     e.call(0x0056_e050, &engine_core::args![this, result]);
     e.mem.free(converted);
 }
@@ -2229,7 +2232,8 @@ pub fn tes_object_refr_init_havok_for_primitive_trigger(e: &mut Engine, this: Pt
         } else {
             0
         };
-        bhk_shape_phantom_set_transform(e, Ptr::new(phantom), Ptr::new(transform));
+        e.inline_helper()
+            .call(0x0056_df20, &engine_core::args![phantom, transform]);
         let slot = phantom_slot(e, this);
         e.call(NI_POINTER_ASSIGN, &args![slot, phantom]);
         e.call(0x0056_ea90, &args![cinfo]);

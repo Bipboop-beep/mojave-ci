@@ -3472,6 +3472,7 @@ fn apply_template_world(e: &mut Engine, words: [u32; 4]) -> Vec<u32> {
             };
             set_answer(e, 0x005a_bf60, 0x0077_5c08);
             let a = form(e, 0x2b, 0, 0x500);
+            e.mem.set_u32(a + 0x18, VTABLE);
             let process = e.mem.alloc(8);
             e.mem.set_u32(a + 0x68, process);
             let base = form(e, 0x2a, 0, 0x501);
@@ -3557,7 +3558,6 @@ fn leveled_template(e: &mut Engine, c: u32) {
     e.mem.set_i32(0x011c_a420, -1);
     e.mem.set_i32(0x011c_a2b4, 100);
     e.register(0x0087_f9f0, |_, _| ret(3));
-    e.register(0x0057_5d70, |_, _| ret(0));
     crt_fixture::install_floor(e);
 }
 
@@ -8823,11 +8823,12 @@ fn package_world(e: &mut Engine) {
             a[0].wrapping_add(0x78)
         })
     });
-    e.register(0x0056_9b80, |e, a| {
-        ret(if a[0] == 0 {
+    e.register(0x0041_e410, |e, a| {
+        const EXTRA_LIST: u32 = 0x44;
+        ret(if a[0] == EXTRA_LIST {
             0
         } else {
-            e.mem.u32(a[0] + REF_VALUE)
+            e.mem.u32(a[0] - EXTRA_LIST + REF_VALUE)
         })
     });
     e.map(PK_DAYS_IN_MONTH, PK_MONTHS * PK_DAYS_SIZE);
@@ -9090,7 +9091,9 @@ impl PkCases for Diff {
         pk_cases(self)
     }
     fn pk_caller(self) -> Diff {
-        pk_cases(self).ignore_calls(PK_OWN_IN_PLACE)
+        pk_cases(self)
+            .ignore_calls(PK_OWN_IN_PLACE)
+            .goes_by_address(&[0x0056_9b80])
     }
     fn pk_list(self) -> Diff {
         pk_list_cases(self)
@@ -12246,6 +12249,11 @@ const PL_OWN_IN_PLACE: &[u32] = &[0x0067_4d40];
 /// (the record the reference's start location's world, cell and position come from), package and
 /// pointer, the interface's picked reference, the current package.
 const PL_BY_ADDRESS: &[u32] = &[
+    0x005d_43c0,
+    0x0041_e410,
+    0x0041_8460,
+    0x008d_6f30,
+    0x0042_5fd0,
     0x0093_16c0,
     0x008b_c790,
     0x008b_c7d0,
@@ -12375,12 +12383,12 @@ fn pl_doubles(e: &mut Engine) {
     e.mem.set_u32(PL_MEMBER_VT + 4, PL_FFN + 0x204);
     e.register(PL_FFN + 0x204, |e, a| ret(u32::from(e.mem.u8(a[0] + 4))));
     // The callees by address.
-    e.register(0x0057_5d70, |e, a| ret(pl_word(e, a[0] + 0x50)));
-    e.register(0x0056_9b80, |e, a| {
-        ret(if a[0] == 0 {
+    const EXTRA_LIST: u32 = 0x44;
+    e.register(0x0041_e410, |e, a| {
+        ret(if a[0] == EXTRA_LIST {
             0
         } else {
-            pl_word(e, a[0] + 0x54)
+            pl_word(e, a[0] - EXTRA_LIST + 0x54)
         })
     });
     // The start location's setter: the parent cell as the record's form, the record there.
@@ -12399,14 +12407,14 @@ fn pl_doubles(e: &mut Engine) {
         })
     });
     e.register(0x0057_1600, |e, a| pl_float(pl_word(e, a[0] + 0x80)));
-    const TELEPORT_LINK: u32 = 0x0056_8e50;
+    const TELEPORT_LINK: u32 = 0x0041_8460;
     const HAS_LINK: u32 = 0x4d;
     let link = e.mem.alloc(0x20);
     let door = e.mem.alloc(PL_REF_SIZE);
     e.mem.set_u8(door + HAS_LINK, 1);
     e.mem.set_u32(link, door);
     e.register_double(TELEPORT_LINK, move |e, a| {
-        ret(if e.mem.u8(a[0] + HAS_LINK) != 0 {
+        ret(if e.mem.u8(a[0] - EXTRA_LIST + HAS_LINK) != 0 {
             link
         } else {
             0
@@ -12583,6 +12591,17 @@ fn pl_pool(e: &mut Engine, seed: u32) -> PlPool {
             e.mem.u32(cell + 0xc0)
         };
         e.mem.set_u32(r + 0x50, world);
+        if cell == 0 {
+            const CHILD_CELL: u32 = 0x18;
+            const GET_CELL: u32 = PL_FFN + 0x208;
+            const WORLD_SPACE: u32 = 0xc0;
+            let table = e.mem.alloc(4);
+            let fallback = e.mem.alloc(WORLD_SPACE + 4);
+            e.mem.set_u32(fallback + WORLD_SPACE, world);
+            e.mem.set_u32(r + CHILD_CELL, table);
+            e.mem.set_u32(table, GET_CELL + k);
+            e.register_double(GET_CELL + k, move |_, _| ret(fallback));
+        }
         e.mem
             .set_u32(r + 0x54, pick(s, 25, &[0, refs[2], refs[3], refs[1]]));
         e.mem.set_u32(
@@ -13103,6 +13122,8 @@ fn pl_furniture_scene(e: &mut Engine, pool: &PlPool, package: u32, actor: u32, s
     e.mem.set_u8(subject + 0x49, pick(seed, 122, &[4u8, 9, 1]));
     let cell = e.mem.u32(furniture + 0x40);
     let world = e.mem.u32(furniture + 0x50);
+    let child_table = e.mem.u32(furniture + 0x18);
+    e.mem.set_u32(subject + 0x18, child_table);
     e.mem.set_u32(subject + 0x40, cell);
     e.mem.set_u32(subject + 0x50, world);
     pl_give_process(e, subject, furniture, seed);
@@ -14473,7 +14494,8 @@ fn pr_world(e: &mut Engine) {
         ret(a[0])
     });
     e.register(0x0068_0b70, |e, a| pr_words_differ(e, a, &[0]));
-    e.register(0x0056_9b80, |e, a| ret(e.mem.u32(a[0])));
+    const EXTRA_LIST: u32 = 0x44;
+    e.register(0x0041_e410, |e, a| ret(e.mem.u32(a[0] - EXTRA_LIST)));
 }
 
 /// A comparison's double: whether the words at `offsets` of the two objects differ (the other one
@@ -14803,6 +14825,7 @@ fn pr_linked_reference_allows() {
         0x0067_37a0,
         package::linked_reference_allows(u32, u32) -> bool
     ))
+    .goes_by_address(&[0x0056_9b80])
     .goes_by_address(LOCKFREE_HELPERS)
     .pr()
     .ignore_calls(&[0x0067_3890])
@@ -17104,6 +17127,7 @@ fn media_controller_deleting_destructor() {
 #[test]
 fn media_controller_update() {
     Diff::new(entry!(0x0059_5600, media::controller_update(Ptr, u8) -> u8))
+        .goes_by_address(&[0x0056_8cb0])
         .forms()
         .family(&PATHING)
         .goes_by_address(NATIVES_BY_ADDRESS)

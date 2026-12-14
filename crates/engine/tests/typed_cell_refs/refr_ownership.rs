@@ -91,6 +91,8 @@ const BY_ADDRESS: &[u32] = &[
     0x0047_d740,
     0x0047_c850,
     0x005d_43c0,
+    0x0041_8460,
+    0x0042_5fd0,
 ];
 
 fn list_word<const AT: u32>(e: &mut Engine, a: &[u32]) -> Ret {
@@ -127,8 +129,7 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0042_1c60, list_set::<L_ZONE>);
     e.register(0x0042_e930, list_set::<L_CAUSE>);
     e.register(0x0043_b230, |e, a| ret(e.mem.u32(a[0] + 0xc)));
-    e.register(0x0056_8e50, answer_of::<A_LINK>);
-    e.register(0x0057_5d70, answer_of::<A_WORLD>);
+    e.register(0x0041_8460, list_word::<{ A_LINK - LIST }>);
     e.register(0x0087_f9f0, answer_of::<A_LEVEL>);
     e.register(0x008d_6f30, |e, a| ret(e.mem.u32(a[0] + CELL)));
     e.register(0x0096_11e0, |e, a| ret(e.mem.u32(a[0] + 0x18)));
@@ -277,7 +278,22 @@ fn world(e: &mut Engine, seed: u32) -> World {
         if world_space != 0 {
             e.mem.set_u32(world_space + WORLD_ZONE, zone(&mut d));
         }
-        e.mem.set_u32(b + A_WORLD, world_space);
+        const CELL_WORLD: u32 = 0xc0;
+        const FLAGS: u32 = 0x24;
+        const CHILD_CELL: u32 = 0x18;
+        const GET_CELL: u32 = R_VT_FN + 0x200;
+        let table = e.mem.alloc(4);
+        e.mem.set_u32(b + CHILD_CELL, table);
+        e.mem.set_u32(table, GET_CELL);
+        e.register(GET_CELL, list_word::<{ A_WORLD - CHILD_CELL }>);
+        let resolved = if cell == 0 {
+            block(e, CELL_WORLD + 4)
+        } else {
+            cell
+        };
+        e.mem.set_u32(b + A_WORLD, resolved);
+        e.mem.set_u8(resolved + FLAGS, 0);
+        e.mem.set_u32(resolved + CELL_WORLD, world_space);
         e.mem.set_u32(
             b + A_LEVEL,
             [0x0001_0014, 0, 0xffff_0002][d.next(3) as usize],

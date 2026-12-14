@@ -3896,7 +3896,10 @@ pub fn tes_object_refr_set_location_on_reference(
         }
         let mut world = 0;
         if e.call(GET_REF_PERSISTS, &args![me]).bool() && e.call(0x0058_7c80, &args![me]).bool() {
-            world = tes_object_refr_get_world_space(e, this);
+            world = e
+                .inline_helper()
+                .call(0x0057_5d70, &engine_core::args![this])
+                .u32();
             if world != 0 {
                 e.call(0x0058_7e40, &args![world, me]);
             }
@@ -4157,7 +4160,7 @@ pub fn fn_00575f30(e: &mut Engine, this: Ptr<TESObjectREFR>) -> u32 {
     let me = this.addr();
     let mut target = 0;
     let base = base_form(e, me);
-    if fn_00576040(e, base) {
+    if e.inline_helper().call(0x0057_6040, &args![base]).bool() {
         let list = extra_list(e, me);
         let extra = e.call(0x0041_0220, &args![list, 0x33u32]).u32();
         target = cast_extra(e, extra, TYPE_NON_ACTOR_MAGIC_TARGET);

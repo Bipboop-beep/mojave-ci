@@ -1476,7 +1476,8 @@ pub fn fn_004abd30(e: &mut Engine, this: Ptr<BipedAnim>, first: u32, second: Ptr
         }
     }
     e.call(QUEUE_OBJECT_USE, &args![second, object_state]);
-    fn_004abfe0(e, this, flags, first, third);
+    e.inline_helper()
+        .call(0x004a_bfe0, &engine_core::args![this, flags, first, third]);
     e.call(QUEUE_OBJECT_FREE, &args![object_state]);
     stack_free(e, object_state);
 }
@@ -1508,13 +1509,16 @@ pub fn fn_004abfe0(e: &mut Engine, this: Ptr<BipedAnim>, mask: u32, first: u32, 
         return;
     }
     if mask & 2 != 0 {
-        biped_anim_queue_skin_texture(e, this, npc, 2, first, second);
+        e.inline_helper()
+            .call(0x004a_c130, &args![this, npc, 2u32, first, second]);
     }
     if mask & 4 != 0 {
-        biped_anim_queue_skin_texture(e, this, npc, 4, first, second);
+        e.inline_helper()
+            .call(0x004a_c130, &args![this, npc, 4u32, first, second]);
     }
     if mask & 8 != 0 {
-        biped_anim_queue_skin_texture(e, this, npc, 3, first, second);
+        e.inline_helper()
+            .call(0x004a_c130, &args![this, npc, 3u32, first, second]);
     }
     let name = stack_alloc(e, 0x104);
     let file = stack_alloc(e, 0x104);
@@ -3376,7 +3380,10 @@ pub fn biped_anim_adjust_skin_complexion(
         stack_free(e, normal);
         let texture = ni_pointer_get(e, second);
         e.vcall(property.addr(), 0xfc, &args![1u32, texture]);
-        let owner_texture = fn_004af8a0(e);
+        let owner_texture = e
+            .inline_helper()
+            .call(0x004a_f8a0, &engine_core::args![])
+            .u32();
         e.vcall(property.addr(), 0x100, &args![1u32, owner_texture]);
         e.call(SET_SHADER_FLAG, &args![property, 10u32, 1u32]);
     }
@@ -3471,7 +3478,11 @@ pub fn fn_004afa50(e: &mut Engine, this: Ptr, slot: u32, part: Ptr) -> u32 {
         return part.addr();
     }
     let buffer = stack_alloc(e, 0x104);
-    let result = if fn_004af950(e, this, part, buffer) {
+    let result = if e
+        .inline_helper()
+        .call(0x004a_f950, &args![this, part, buffer])
+        .bool()
+    {
         e.call(0x004a_fa20, &engine_core::args![this, slot, buffer])
             .u32()
     } else {

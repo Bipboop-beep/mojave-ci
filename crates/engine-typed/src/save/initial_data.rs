@@ -33,8 +33,6 @@ const GET_LOCATION_CELL_OR_WORLD: u32 = 0x0084_6190;
 const WORLD_GET_CELL_FROM_CELL_COORD: u32 = 0x0058_75a0;
 
 const CELL_SET_DETACH_TIME: u32 = 0x0054_6b10;
-/// Reference world space and parent cell.
-const REFERENCE_GET_WORLD_SPACE: u32 = 0x0057_5d70;
 /// A bool asked when slot 0xfc answers true.
 const REFERENCE_FLAG_TEST: u32 = 0x0057_4900;
 /// `SaveGameWarning(format, ...)`.
@@ -580,7 +578,14 @@ pub fn fn_0084eb50(e: &mut Engine, this: Ptr) -> Ptr {
 
 /// The world space (or parent cell) of `reference`.
 fn reference_world_or_cell(e: &mut Engine, reference: u32) -> u32 {
-    let world = e.call(REFERENCE_GET_WORLD_SPACE, &args![reference]).u32();
+    let world = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d70,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(reference)
+        )
+    );
     if world != 0 {
         world
     } else {

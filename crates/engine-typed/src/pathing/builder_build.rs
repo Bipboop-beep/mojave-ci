@@ -30,7 +30,6 @@ const FIRST_LINK_ELEMENT: u32 = 0x006a_1420;
 const LOCATION_RESOLVE: u32 = 0x006d_e250;
 const LOCATION_GET_BEST_NAVMESH_INFO: u32 = 0x006d_d540;
 const NODE_LOCATION: u32 = 0x0071_7e50;
-const REFERENCE_GET_POSITION_OWNER: u32 = 0x0056_8e50;
 const VIRTUAL_NODE_SLOT: u32 = 0x006e_8f40;
 const PLACEMENT_NEW: u32 = 0x006e_6da0;
 const VIRTUAL_NODE_CONSTRUCT_LOCATION_DOOR: u32 = 0x006f_4da0;
@@ -163,7 +162,14 @@ fn add_door_nodes(
         0x006c_9a70,
         super::builder_nodes::add_virtual_node_info_point_door(e, solution, info, position, door)
     );
-    let owner = e.call(REFERENCE_GET_POSITION_OWNER, &args![door]).u32();
+    let owner = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0056_8e50,
+        crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+            e,
+            crate::word_as(door)
+        )
+    );
     let owner_point = node_location(e, owner);
     copy_point(e, point, owner_point);
     let next = word_element(e, infos, index + 1);

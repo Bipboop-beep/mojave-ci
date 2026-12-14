@@ -66,7 +66,6 @@ const VSLOT_OWNER_GET_VALUE: u32 = 0xc;
 const VSLOT_PLAYER_PART_08: u32 = 0x08;
 
 const ACTOR_CALCULATE_COMBAT_STRENGTH: u32 = 0x008a_cbe0;
-const REF_GET_MAP_MARKER_DATA: u32 = 0x0056_9060;
 const ITEM_CHANGE_GET_ITEM_HEALTH: u32 = 0x004b_cdb0;
 const ACTOR_GET_VATS_AREA_FREE: u32 = 0x008b_d830;
 const ACTOR_GET_VATS_TARGET_VISIBLE: u32 = 0x008b_dbd0;
@@ -853,7 +852,14 @@ pub fn script_get_map_marker_visible_condition_function(
 ) -> bool {
     set_result(e, result, 0.0);
     if !reference.is_null() {
-        let data = e.call(REF_GET_MAP_MARKER_DATA, &args![reference]).u32();
+        let data = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0056_9060,
+            crate::cell_refs::reference_streams::tes_object_refr_get_map_marker_data(
+                e,
+                crate::word_as(reference)
+            )
+        );
         if data != 0
             && typed_call!(
                 crate::cell_refs::FAMILY,

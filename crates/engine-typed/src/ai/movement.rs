@@ -365,9 +365,23 @@ pub fn actor_move(e: &mut Engine, this: Ptr, delta: f32, movement: u32, flags: u
     let mut hurt = true;
     if !e.vcall(actor, 0x360, &[]).bool()
         && e.vcall(actor, 0x218, &[]).bool()
-        && e.call(0x0057_5d70, &args![this]).u32() != 0
+        && engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5d70,
+            crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                e,
+                crate::word_as(this)
+            )
+        ) != 0
     {
-        let world = e.call(0x0057_5d70, &args![this]).u32();
+        let world = engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_5d70,
+            crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                e,
+                crate::word_as(this)
+            )
+        );
         hurt = typed_call!(
             crate::cell_refs::FAMILY,
             0x0058_6320,

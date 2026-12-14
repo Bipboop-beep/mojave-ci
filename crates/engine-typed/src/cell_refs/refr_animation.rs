@@ -70,7 +70,6 @@ const FORM_TYPE_LIGHT: u8 = 0x28;
 const FORM_TYPE_NPC: u8 = 0x2a;
 const FORM_TYPE_CREATURE: u8 = 0x2b;
 const ACTOR_BASE_DATA: u32 = 0x30;
-const PERSIST_TEST_1C_REFERENCE: u32 = 0x0056_8e50;
 const PERSIST_TEST_ACTOR: u32 = 0x0055_e200;
 /// `GetRefPersists`' tests: the data handler's two (`004516b0`, `004226e0`) and the file's
 /// (`00471c20`), and the globals they are asked of.
@@ -132,7 +131,6 @@ const TYPE_NAME_STRIDE: u32 = 12;
 /// and the special animations, the creature's 3D.
 const BIPED_REMOVE_PARTS: u32 = 0x004a_ae70;
 const ANIMATION_LOAD: u32 = 0x0048_ffd0;
-const BASE_VALUE: u32 = 0x0056_8ad0;
 const ANIMATION_SET: u32 = 0xc4;
 const ANIMATION_SET_PACKAGE: u32 = 0x0071_7e50;
 const PATH_SIZE: u32 = 0x104;
@@ -173,7 +171,6 @@ const CONTROLLER_RECORD: u32 = 0x011f_36bc;
 /// and its root list, the weapon index and the two tables it indexes.
 const MODEL_LOADER: u32 = 0x011c_3b3c;
 const BUILD_KF_FILE_LIST: u32 = 0x0044_7330;
-const COPY_FILENAME_LIST: u32 = 0x0044_7850;
 const IDLE_MANAGER: u32 = 0x011c_b6a0;
 const ROOT_FILENAME_LIST: u32 = 0x0060_0700;
 const WEAPON_INDEX_TABLE: u32 = 0x0118_a838;
@@ -321,7 +318,14 @@ pub fn must_ref_persist(e: &mut Engine, this: u32) -> bool {
                 crate::forms::FAMILY,
                 0x0051_94d0,
                 crate::forms::methods::address_of_offset(e, crate::word_as(base))
-            ) || e.call(PERSIST_TEST_1C_REFERENCE, &args![this]).u32() != 0
+            ) || engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_8e50,
+                crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                    e,
+                    crate::word_as(this)
+                )
+            ) != 0
         }
         FORM_TYPE_NPC | FORM_TYPE_CREATURE => e
             .call(
@@ -736,7 +740,7 @@ fn character_animation(
         };
         log_base(e, message, base);
     }
-    let value = e.call(BASE_VALUE, &args![this]).f64();
+    let value = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_8ad0, crate::cell_refs::reference_streams::tesobjectrefr_query_actor_field_108(e, crate::word_as(this)); registers this).f64();
     let zero: f64 = e.global(ZERO_DOUBLE);
     if value > zero
         && typed_call!(
@@ -1474,7 +1478,16 @@ pub fn build_kf_file_list(e: &mut Engine, this: u32, selector: u32) -> u32 {
                         .call(ROOT_FILENAME_LIST, &args![idle_manager, path, 0u32])
                         .u32();
                     let loader = e.global::<u32>(MODEL_LOADER);
-                    e.call(COPY_FILENAME_LIST, &args![loader, idle_list, list]);
+                    engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        0x0044_7850,
+                        crate::cell_refs::reference_streams::model_loader_copy_filename_list(
+                            e,
+                            crate::word_as(loader),
+                            crate::word_as(idle_list),
+                            crate::word_as(list)
+                        )
+                    );
                 });
             } else {
                 e.with_stack(PATH_SIZE, |e, full| {

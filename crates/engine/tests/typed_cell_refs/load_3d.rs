@@ -209,7 +209,7 @@ const CALLEES: &[(u32, bool, &[Pick])] = &[
     (NODE_STEP, false, NONE),
     (0x00b5_5b80, false, NONE),
     (0x0045_0f90, false, NONE),
-    (0x0056_8e50, false, MAYBE_OBJECT), // the door's teleport
+    (0x0041_8460, false, MAYBE_OBJECT), // the door's teleport
     (0x0044_0490, false, NONE),
     (0x0060_56f0, false, NONE),
     (0x00a5_a040, false, NONE),
@@ -249,8 +249,8 @@ const CALLEES: &[(u32, bool, &[Pick])] = &[
     (0x0048_3710, false, NONE),
     (0x0042_0810, false, SELDOM), // the room's master
     (0x0042_08b0, false, MAYBE_OBJECT),
-    (0x0056_9920, false, AN_OBJECT), // the multibound
-    (0x0056_99b0, false, AN_OBJECT), // the room
+    (0x0042_2020, false, AN_OBJECT), // the multibound
+    (0x0042_0ed0, false, AN_OBJECT), // the room
     (0x0057_c6a0, false, &[Word(0), Word(1), Word(0x100)]),
     (0x0055_9a70, false, NONE),
     (0x0045_2440, false, SELDOM),
@@ -350,11 +350,10 @@ const INIT_ANIMATION_CALLEES: &[u32] = &[
     0x004c_8c10,
     0x0044_7330,
     0x0044_7300,
-    0x0044_7850,
     0x0060_0700,
 ];
 /// Those that answer a float in `ST0` (0.0).
-const INIT_ANIMATION_FLOATS: &[u32] = &[0x0075_9450, 0x0056_8ad0];
+const INIT_ANIMATION_FLOATS: &[u32] = &[0x0075_9450];
 /// The `.rdata` and `.data` words `InitAnimation` reads: `-1.0`, `FLT_MAX`, and the pages of the type
 /// names, the weapon tables, the idle names, the model loader and the idle manager.
 const MINUS_ONE_FLOAT: u32 = 0x0101_2054;
@@ -699,7 +698,7 @@ fn load_world(e: &mut Engine, seed: u32) -> u32 {
             Object => object(e, vt),
         };
         e.mem.set_u32(answer_at(addr), value);
-        const GET_TELEPORT: u32 = 0x0056_8e50;
+        const GET_TELEPORT: u32 = 0x0041_8460;
         const CELL: u32 = 0x40;
         if addr == GET_TELEPORT && value != 0 {
             let door = object(e, vt);
@@ -724,6 +723,10 @@ fn load_world(e: &mut Engine, seed: u32) -> u32 {
         _ => vtable(e, &[(0x100, 0x008d_0360), (0x1d0, 0x0043_fcd0)]),
     };
     let r = object(e, class);
+    const ACTOR_VALUES: u32 = 0xa4;
+    const VALUE_SLOT: u32 = 8;
+    e.mem.set_u32(r + ACTOR_VALUES, vt);
+    answer(e, r + ACTOR_VALUES, VALUE_SLOT, 0);
     // `GetScale` reads the reference's scale (+0x3c) and its base form's.
     let scale = e.mem.u32(answer_at(0x0056_7400));
     e.mem.set_u32(r + REF_SCALE, scale);
@@ -774,6 +777,8 @@ fn load_world(e: &mut Engine, seed: u32) -> u32 {
         b
     };
     e.mem.set_u32(r + 0x20, base);
+    const MULTI_BOUND_MARKER: u32 = 0x011c_a230;
+    e.set_global(MULTI_BOUND_MARKER, base);
     for (global, on) in [
         (BASE_FORM_NOT_CULLED, d.next(3) == 0),
         (BASE_FORM_CULLED[0], d.next(5) == 0),
@@ -937,7 +942,9 @@ const BY_ADDRESS: &[u32] = &[
 fn tes_object_refr_load_3d() {
     let seeds: Vec<u32> = LOAD_SEEDS.collect();
     Diff::new(entry!(0x0056_b2d0, cell_refs::load_3d::load_3d(u32, u8) -> u32))
+        .goes_by_address(&[0x00ec_43fb, 0x0047_fd90])
         .goes_by_address(BATCH_NATIVES)
+        .goes_by_address(&[0x0041_8460, 0x0042_2020, 0x0042_0ed0, 0x004f_8960])
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x004f_2640, 0x004f_24e0])

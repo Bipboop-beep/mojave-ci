@@ -153,10 +153,6 @@ const DETAILED_HANDLER: u32 = 0x009e_0190;
 const VIRTUAL_HANDLER: u32 = 0x009e_a770;
 const HANDLER_ATTACH: u32 = 0x009e_71b0;
 const PACK_GRID_COORDS: u32 = 0x0058_7410;
-/// `TESObjectREFR`'s world space, relevant water height, move to a new space and location set;
-/// `TESWorldSpace::GetCellFromWorldCoord`.
-const GET_WORLD_SPACE: u32 = 0x0057_5d70;
-const GET_WATER_HEIGHT: u32 = 0x0057_b0a0;
 const MOVE_REF_TO_NEW_SPACE: u32 = 0x0057_3800;
 const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
 const GET_CELL_FROM_WORLD_COORD: u32 = 0x0058_7550;
@@ -891,10 +887,10 @@ fn pathing_shortcut(e: &mut Engine, this: Ptr, request: u32, frame: u32) -> Opti
     let fifty = e.mem.f64(FIFTY);
 
     let origin_position = position_of(e, origin, frame + 0xd8);
-    let water = e.call(GET_WATER_HEIGHT, &args![actor]).f64() + fifty;
+    let water = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_b0a0, crate::cell_refs::reference_streams::tes_object_refr_get_relevant_water_height(e, crate::word_as(actor)); registers actor).f64() + fifty;
     let origin_below = f64::from(e.mem.f32(origin_position + 8)) < water;
     let destination_position = position_of(e, destination, frame + 0xcc);
-    let water = e.call(GET_WATER_HEIGHT, &args![actor]).f64() + fifty;
+    let water = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_b0a0, crate::cell_refs::reference_streams::tes_object_refr_get_relevant_water_height(e, crate::word_as(actor)); registers actor).f64() + fifty;
     let destination_below = f64::from(e.mem.f32(destination_position + 8)) < water;
     if !same_area || origin_below || destination_below {
         return None;
@@ -1031,7 +1027,14 @@ pub fn set_goal(
 
 /// A reference's world space, parent cell and position (slot 0x1f4).
 fn reference_goal(e: &mut Engine, target: u32) -> (Ptr, Ptr, Ptr) {
-    let world_space = e.call(GET_WORLD_SPACE, &args![target]).u32();
+    let world_space = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d70,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(target)
+        )
+    );
     let cell = parent_cell(e, target);
     let position = e.vcall(target, 0x1f4, &[]).u32();
     (Ptr::new(position), Ptr::new(cell), Ptr::new(world_space))
@@ -2555,7 +2558,14 @@ fn place_outside_nav_mesh(e: &mut Engine, m: u32, actor: u32, scratch: u32) {
             ],
         )
         .u32();
-    let world_space = e.call(GET_WORLD_SPACE, &args![actor]).u32();
+    let world_space = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d70,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(actor)
+        )
+    );
     let tes = e.mem.u32(TES_POINTER);
     let map = typed_call!(
         crate::cell_refs::FAMILY,
@@ -2799,11 +2809,33 @@ fn replace_and_place(e: &mut Engine, this: Ptr, actor: u32, player: u32, frame: 
             0x008b_c7f0,
             actor_p6b::is_following(e, Ptr::new(actor), player)
         ) && {
-            let own_space = e.call(GET_WORLD_SPACE, &args![actor]).u32();
-            own_space != e.call(GET_WORLD_SPACE, &args![player]).u32()
+            let own_space = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_5d70,
+                crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                    e,
+                    crate::word_as(actor)
+                )
+            );
+            own_space
+                != engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0057_5d70,
+                    crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                        e,
+                        crate::word_as(player)
+                    )
+                )
         };
         if follower_elsewhere {
-            let space = e.call(GET_WORLD_SPACE, &args![player]).u32();
+            let space = engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0057_5d70,
+                crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                    e,
+                    crate::word_as(player)
+                )
+            );
             let cell = parent_cell(e, player);
             e.call(MOVE_REF_TO_NEW_SPACE, &args![actor, cell, space]);
             e.vcall(actor, 0x2a8, &args![target]);
@@ -2863,7 +2895,14 @@ pub fn move_actor_to_location(e: &mut Engine, this: Ptr, position: Ptr) -> bool 
         e.vcall(actor, 0x2a8, &args![position]);
     }
     e.call(SET_LOCATION_ON_REFERENCE, &args![actor, position]);
-    let world_space = e.call(GET_WORLD_SPACE, &args![actor]).u32();
+    let world_space = engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0057_5d70,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(actor)
+        )
+    );
     if world_space == 0 {
         return true;
     }
