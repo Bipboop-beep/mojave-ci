@@ -465,7 +465,7 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0043_b480, at::<0>);
     e.register(0x0043_b4a0, |e, a| ret(e.mem.u32(a[0] + 4 + 4 * a[1])));
     e.register(0x0056_f930, at::<0>);
-    e.register(0x0055_2470, at::<4>);
+    e.register(0x0045_6630, at::<4>);
     e.register(0x0093_3840, at::<R_DIALOGUE>);
     e.register(0x00c6_c3d0, count::<SYNCHRONIZED>);
 }
@@ -888,6 +888,7 @@ impl WalksCase for Diff {
                 0x0049_c680,
                 0x0043_b480,
                 0x0043_b4a0,
+                0x0045_6630,
                 0x0043_9ef0,
                 0x004a_7290,
                 0x0048_4610,

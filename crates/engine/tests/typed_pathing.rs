@@ -288,11 +288,10 @@ fn stand_ins(e: &mut Engine) {
     // navmesh at +0x54 itself.
     // The heights in and near a triangle: a float from the triangle's index, found for all but every
     // third.
-    // The water's height.
-    e.register(0x0054_7250, |e, a| {
-        e.mem.set_u32(a[2], TEN);
-        ret(1)
-    });
+    // The cell's water level; no loaded water-reference overrides.
+    e.register(0x0045_18e0, |_, _| ret(1));
+    e.register(0x0054_71e0, |_, _| ret_f(f64::from(f32::from_bits(TEN))));
+    e.register(0x0070_58c0, |_, _| ret(0));
     // A map lookup: the map's word at +0x10 is the value, found when the key is odd.
     e.register(0x0085_3130, |e, a| {
         log(e, 0x3130, a[1]);
@@ -1359,8 +1358,13 @@ impl Common for Diff {
         if let Some((_, more)) = PLAIN.iter().find(|(f, _)| *f == function) {
             callees.extend_from_slice(more);
         }
+        let self_ = if function == 0x0069_6a50 {
+            self.goes_by_address(&[0x0042_5fd0, 0x0045_18e0, 0x0070_58c0])
+        } else {
+            self
+        };
         callees.retain(|c| *c != function);
-        let mut d = self.translation_calls_plainly(&callees);
+        let mut d = self_.translation_calls_plainly(&callees);
         if MAIN_WORD_DIFFERS.contains(&function) {
             d = d.control_words(&[0x027f]);
         }

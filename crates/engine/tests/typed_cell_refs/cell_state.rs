@@ -2931,7 +2931,7 @@ fn prepare_buffer_functions_for_the_owner_and_the_cleared_data(
     }
 
     e.call(0x0055_59d0, &args![cell, buffer]);
-    let _log = calls(&e);
+    let _log = calls(e);
 
     e.mem.set_u32(buffer + 0x17, 7);
     start_log(e);
@@ -2957,7 +2957,7 @@ fn prepare_buffer_functions_for_the_owner_and_the_cleared_data(
     }
 
     e.call(0x0055_5a50, &args![cell, buffer]);
-    let _ = calls(&e);
+    let _ = calls(e);
 
     e.mem.set_u32(buffer + 0x2c, 0);
     start_log(e);
@@ -3033,7 +3033,7 @@ fn prepare_aligned_allocation_aligns_and_remembers_the_distance(
 
     let aligned = e.call(0x0055_3320, &args![16u32, 40u32]).u32();
 
-    let _ = loaded_calls_to(&calls(&e), MEMORY_MANAGER_ALLOCATE);
+    let _ = loaded_calls_to(&calls(e), MEMORY_MANAGER_ALLOCATE);
 
     let _ = e.mem.u8(aligned - 1) as u32;
 
@@ -3495,7 +3495,7 @@ fn prepare_morph_walk_updates_every_node_with_a_controller(e: &mut Engine, stage
     }
 
     e.call(0x0055_2790, &args![root]);
-    let _ = calls(&e);
+    let _ = calls(e);
 
     start_log(e);
     args![0u32].to_vec()
@@ -3522,7 +3522,7 @@ fn prepare_addon_nodes_are_added_or_removed_for_references_with_a_3d(
     }
 
     e.call(0x0055_77b0, &args![cell, 1u32]);
-    let _ = calls(&e);
+    let _ = calls(e);
 
     start_log(e);
     args![cell, 0u32].to_vec()
@@ -3563,7 +3563,7 @@ fn prepare_the_detach_preparation_clears_the_fade_and_detaches_type_6_nodes(
     }
 
     e.call(0x0055_7c40, &args![cell]);
-    let _ = calls(&e);
+    let _ = calls(e);
 
     e.set(cell, TESObjectCELL::bFadingToLowDetail, false);
     args![cell].to_vec()
@@ -3780,7 +3780,7 @@ fn prepare_save_to_buffer_writes_the_parts_the_buffer_asks_for(
     }
 
     e.call(0x0055_5630, &args![cell, buffer]);
-    let _ = calls(&e);
+    let _ = calls(e);
 
     e.mem.set_u32(buffer + 0x17, 0);
     start_log(e);
@@ -3873,7 +3873,7 @@ fn prepare_load_from_buffer_reads_the_parts_the_buffer_asks_for(
     }
 
     e.call(0x0055_5740, &args![cell, buffer]);
-    let log = calls(&e);
+    let log = calls(e);
 
     let _ = loaded_calls_to(&log, EXTERIOR_SEEN_DATA_CONSTRUCT)[0][0];
 
@@ -4037,7 +4037,7 @@ fn prepare_save_size_sums_the_parts_for_the_flags(e: &mut Engine, stage: u32) ->
     }
 
     e.call(0x0055_4b90, &args![cell, flags]);
-    let _ = calls(&e);
+    let _ = calls(e);
 
     let _ = e.global::<u32>(SAVE_GAME_POINTER);
 
@@ -4593,7 +4593,7 @@ fn prepare_queue_references_goes_through_the_marker_forms_first(
     }
 
     e.call(0x0055_71a0, &args![cell, 1u32]);
-    let log = calls(&e);
+    let log = calls(e);
 
     let _queued: Vec<u32> = loaded_calls_to(&log, MODEL_LOADER_QUEUE_REFERENCE)
         .iter()
@@ -5924,7 +5924,7 @@ fn prepare_save_game_reports_overlong_blocks_and_the_trace(e: &mut Engine, stage
     }
 
     e.call(0x0055_4d30, &args![cell, 0u32]);
-    let _ = calls(&e);
+    let _ = calls(e);
 
     loaded_returns(e, USE_SAVE_GAME_BLOCKS, 1);
     let area = e.mem.alloc(0x20000);
@@ -6108,7 +6108,7 @@ fn prepare_load_game_reports_overruns_and_underruns_of_the_block(
     }
 
     e.call(0x0055_4fd0, &args![cell, 0u32, 0u32]);
-    let _ = calls(&e);
+    let _ = calls(e);
 
     let _ = e.mem.u8(info + 9) as u32;
     let _ = e.mem.u32(info + 5);
@@ -6140,7 +6140,7 @@ fn prepare_load_game_reads_the_time_and_the_seen_data_only_when_flagged(
     }
 
     e.call(0x0055_4fd0, &args![cell, 0x8000_0000u32, 0u32]);
-    let _ = calls(&e);
+    let _ = calls(e);
 
     start_log(e);
     args![cell, 0u32, 0u32].to_vec()
@@ -6177,7 +6177,7 @@ fn prepare_exterior_file_names_carry_the_world_space_the_coordinates_and_the_cel
     }
 
     e.call(0x0055_86e0, &args![record]);
-    let log = calls(&e);
+    let log = calls(e);
     let _ = loaded_calls_to(&log, DELETE_FILE)[0][0];
 
     loaded_engine(e);
@@ -6297,7 +6297,7 @@ fn prepare_exterior_world_keeps_an_existing_listener_singleton(
     }
 
     e.call(0x0055_4010, &args![centre]);
-    let _ = calls(&e);
+    let _ = calls(e);
 
     loaded_returns(e, VISUAL_DEBUGGER_SUPPRESSED, 0);
     start_log(e);

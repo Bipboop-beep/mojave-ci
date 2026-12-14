@@ -61,6 +61,8 @@ mod refr_members;
 // `TESObjectREFR::Load3D`.
 #[path = "typed_cell_refs/load_3d.rs"]
 mod load_3d;
+#[path = "typed_cell_refs/loaded_scene.rs"]
+mod loaded_scene;
 // `TESObjectREFR::InitHavokForPlaceableWater`.
 #[path = "typed_cell_refs/placeable_water.rs"]
 mod placeable_water;
@@ -144,7 +146,6 @@ fn persistence_stand_ins(e: &mut Engine) {
 const VT_FN: u32 = 0x00ff_4000;
 /// The answers the doubles give, at fixed words of a page of their own.
 const CONTROL: u32 = 0x0300_0000;
-const NODE_3D: u32 = CONTROL;
 /// Whether the game loader's flag (`0042ce10`) was asked yet: the first ask is the reattach
 /// check's (`0054df30`), which it stops at once.
 const LOADER_ASKED: u32 = CONTROL + 4;
@@ -173,8 +174,9 @@ const ANSWER_3D: u32 = 0x108;
 const ANSWER_CAST: u32 = 0x10c;
 
 /// The callees that stand in.
-const DOUBLES: [u32; 17] = [
-    0x0054_5cf0, // TESObjectCELL::Load3D
+const DOUBLES: [u32; 18] = [
+    0x0040_4eb0,
+    0x0040_4ee0,
     0x0054_c740, // the cell's scripts
     0x0086_7e30, // the game's time, which 00550c60 reads
     0x0045_3490, // TES's test of the cell
@@ -313,7 +315,6 @@ fn stand_ins(e: &mut Engine) {
     for addr in DOUBLES {
         e.register(addr, nothing);
     }
-    e.register(0x0054_5cf0, |e, _| ret(e.mem.u32(NODE_3D)));
     // The cell's scripts put the cell's list head aside and `TES`'s test puts it back, so the steps
     // between, `0054df30` and `00550c60` (which walks the list and has its own test), see an empty
     // cell.
@@ -454,8 +455,8 @@ fn world(e: &mut Engine, seed: u32) -> u32 {
         ret(u32::from(first || e.mem.u32(a[0] + 0x244) & 2 != 0))
     });
     let mut d = Draw(seed.wrapping_mul(0x9e37_79b9) ^ 0x5bd1);
-    e.mem
-        .set_u32(NODE_3D, if d.next(2) == 0 { 0 } else { 0x0700_0000 });
+    // Keep the draw formerly used for Load3D's stand-in; real Load3D returns a scene root.
+    d.next(2);
     // The draw that once chose the reattach check's answer, kept so the seeds' worlds stay as they were.
     d.next(2);
     e.mem.set_u32(TES_ACCEPTS, u32::from(seed % 8 == 5));
@@ -479,6 +480,7 @@ fn world(e: &mut Engine, seed: u32) -> u32 {
     e.set_global(MARKER_FORM, markers[1]);
     let vtables = [vtable(e, false), vtable(e, true)];
     let cell = e.mem.alloc(0x100);
+    loaded_scene::install(e, cell);
     let count = d.next(8);
     let mut node = cell + 0xac;
     for i in 0..count {
@@ -598,6 +600,7 @@ fn references_after_load() {
         cell_refs::references_after_load(u32, u8)
     ))
     .goes_by_address(BATCH_NATIVES)
+    .goes_by_address(loaded_scene::CALLS)
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0047_c850, 0x0043_fcd0])
@@ -1438,6 +1441,7 @@ fn attach_stand_ins(e: &mut Engine) {
 /// A cell of the draw: its load state and its two counts.
 fn attach_cell(e: &mut Engine, d: &mut Draw) -> u32 {
     let cell = e.mem.alloc(0x100);
+    loaded_scene::install(e, cell);
     e.mem.set_u8(cell + 0x26, d.next(8) as u8);
     e.mem.set_u32(cell + 0xa4, [0, 1, 5][d.next(3) as usize]);
     e.mem.set_u32(cell + 0xa0, [0, 1, 5][d.next(3) as usize]);
@@ -2106,6 +2110,7 @@ fn scene_world(e: &mut Engine, seed: u32, flag: u32) -> Vec<u32> {
         .set_u32(r + ANSWER_JIP, if d.next(2) == 0 { 0 } else { JIP_NODE });
     // The cell.
     let cell = e.mem.alloc(0x100);
+    loaded_scene::install(e, cell);
     e.mem
         .set_u8(cell + 0x26, [0, 2, 4, 5, 6, 6, 5, 7][d.next(8) as usize]);
     e.mem
@@ -4503,6 +4508,11 @@ use engine_typed::extra_data::{self, EXTRA_DATA};
 /// Natives of other families this file's typed code reaches with `typed_call!`; their own
 /// differential tests run them.
 const BATCH_NATIVES: &[u32] = &[
+    0x0040_4eb0,
+    0x0040_4ee0,
+    0x0054_5cb0,
+    0x0054_5b30,
+    0x0054_6930,
     0x0088_1c90,
     0x008c_4640,
     0x008b_6ae0,

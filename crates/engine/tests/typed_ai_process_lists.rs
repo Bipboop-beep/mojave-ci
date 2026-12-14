@@ -347,7 +347,7 @@ fn stand_ins(e: &mut Engine) {
     // The ragdoll controller's test (its first word), the node's test, the dialogue with the
     // player, the ragdoll update's ragdoll animation (its first call) and controller test, the
     // fade-in skip.
-    e.register(0x0055_2470, logged::<0x20>);
+    e.register(0x0045_6630, logged::<0x20>);
     // The interface's dialogue test (`IsInDialoguewithPlayer`'s first question; the process's
     // slot 0x2d8 its second).
     e.register(0x0070_50d0, logged::<0x21>);
@@ -789,6 +789,7 @@ impl Common for Diff {
                 0x0040_fba0,
                 0x0040_fbf0,
                 0x0043_8b90,
+                0x0045_6630,
                 0x0046_ffb0,
                 0x0047_02f0,
                 0x0047_0470,
