@@ -1754,6 +1754,7 @@ fn set_file() {
     // The file: 0 none; 1 a master; 2 another file; 3 a file the list holds; 4 a file whose
     // chain ends in a master.
     Diff::new(entry!(0x0048_4f50, tesform::set_file(u32, u32)))
+        .goes_by_address(&[LIST_APPEND])
         .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .goes_by_address(&[0x0063_f7b0])
@@ -1791,6 +1792,7 @@ fn set_file() {
 #[test]
 fn load_form() {
     Diff::new(entry!(0x0048_5110, tesform::load_form(u32, u32)))
+        .goes_by_address(&[LIST_APPEND])
         .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .goes_by_address(&[0x0040_3550, 0x0040_77c0, 0x0052_24a0, 0x008d_8ac0])
@@ -3235,6 +3237,7 @@ fn abd_copy_faction_list() {
         0x0047_ca20,
         actor_base_data::copy_faction_list(u32, u32)
     ))
+    .goes_by_address(&[LIST_APPEND])
     .goes_by_address(LOCKFREE_HELPERS)
     .actor()
     .goes_by_address(&[0x0063_f7b0])
@@ -3678,6 +3681,7 @@ fn abd_copy_component() {
         0x0047_d220,
         actor_base_data::copy_component(u32, u32)
     ))
+    .goes_by_address(&[LIST_APPEND])
     .goes_by_address(LOCKFREE_HELPERS)
     .actor()
     .goes_by_address(&[0x0063_f7b0])
@@ -6301,6 +6305,7 @@ fn ai_copy_ai_data() {
 #[test]
 fn ai_copy_packages() {
     Diff::new(entry!(0x0047_f2d0, ai_form::copy_packages(u32, u32)))
+        .goes_by_address(&[LIST_APPEND])
         .goes_by_address(LOCKFREE_HELPERS)
         .ai()
         .inputs(&[Input::Of(&[0, 1])])
@@ -6316,6 +6321,7 @@ fn ai_copy_packages() {
 #[test]
 fn ai_copy_component() {
     Diff::new(entry!(0x0047_f190, ai_form::copy_component(u32, u32)))
+        .goes_by_address(&[LIST_APPEND])
         .goes_by_address(LOCKFREE_HELPERS)
         .ai_caller()
         .inputs(&[Input::Of(&[0, 1, 2])])
@@ -6340,6 +6346,7 @@ fn ai_copy_component() {
 #[test]
 fn ai_add_package() {
     Diff::new(entry!(0x0047_f500, ai_form::add_package(u32, u32)))
+        .goes_by_address(&[LIST_APPEND])
         .goes_by_address(LOCKFREE_HELPERS)
         .ai_setter(WORDS)
         .run()
@@ -6613,6 +6620,7 @@ fn animation_clear_data_component() {
 #[test]
 fn animation_load_names() {
     Diff::new(entry!(0x0047_faa0, animation::load_names(u32, u32, u32)))
+        .goes_by_address(&[LIST_APPEND])
         .goes_by_address(LOCKFREE_HELPERS)
         .names()
         .inputs(&[
@@ -6651,6 +6659,7 @@ fn animation_load_names() {
 #[test]
 fn animation_copy_component() {
     Diff::new(entry!(0x0047_fb50, animation::copy_component(u32, u32)))
+        .goes_by_address(&[LIST_APPEND])
         .goes_by_address(LOCKFREE_HELPERS)
         .names()
         .goes_by_address(&[0x0063_f7b0])
@@ -6736,6 +6745,7 @@ fn animation_has_name() {
 #[test]
 fn animation_add_name() {
     Diff::new(entry!(0x0047_fd20, animation::add_name(u32, u32)))
+        .goes_by_address(&[LIST_APPEND])
         .goes_by_address(LOCKFREE_HELPERS)
         .names()
         .setup(|e, case| {
@@ -9169,6 +9179,7 @@ fn pk_list_free() {
 #[test]
 fn pk_list_add_tail() {
     Diff::new(entry!(0x0067_e420, package_list::add_tail(u32, u32)))
+        .goes_by_address(&[LIST_APPEND])
         .goes_by_address(LOCKFREE_HELPERS)
         .pk()
         .inputs(&[Input::Of(&[0, 1, 2, 4]), Input::Of(WORDS)])
@@ -9183,6 +9194,7 @@ fn pk_list_add_tail() {
 #[test]
 fn pk_list_copy() {
     Diff::new(entry!(0x0067_e440, package_list::copy(u32, u32)))
+        .goes_by_address(&[LIST_APPEND])
         .goes_by_address(LOCKFREE_HELPERS)
         .pk()
         .inputs(&[Input::Of(&[0, 1, 3]), Input::Of(&[0, 1, 2, 3, 4, 5])])
@@ -9388,6 +9400,7 @@ fn pk_missed_packages() {
         0x0067_ec40,
         package_list::missed_packages(u32, u32, u32, u32, f32)
     ))
+    .goes_by_address(&[LIST_APPEND])
     .goes_by_address(LOCKFREE_HELPERS)
     .pk_caller()
     .goes_by_address(&[0x0086_7d20, 0x0086_7da0, 0x0086_7ef0])
@@ -18454,6 +18467,7 @@ fn media_ammo_effect_copy_and_compare() {
 #[test]
 fn media_ammo_effects_apply() {
     Diff::new(entry!(0x0059_a030, media::ammo_effects_apply(u32, u32, f32) -> f32))
+        .goes_by_address(&[LIST_APPEND])
         .family(&FORMS)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0040_1000])

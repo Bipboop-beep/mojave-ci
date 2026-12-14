@@ -180,12 +180,7 @@ fn world(e: &mut Engine) {
     // Scaling -5 by this ST0 produces different integer magnitudes at 24 and 53 bits.
     e.register(FOOD_MULTIPLIER, |_, _| st0(0.999_999_952_316_284_1));
     e.mem.set_u32(PLAYER, player);
-    // The list's constructor, append and first-node removal.
-    e.register(0x0090_5820, |e, a| {
-        let item = e.mem.u32(a[1]);
-        append(e, a[0], item);
-        ret(0)
-    });
+    // The list's first-node removal.
     e.register(0x0063_f7b0, |e, a| {
         let next = e.mem.u32(a[0] + 4);
         if next == 0 {
@@ -535,7 +530,9 @@ fn the_list(e: &mut Engine, case: &Case) -> (Effects, u32) {
     (x, list)
 }
 
-/// The families every test here has on: this one, the leaves and the scene's `00825c00`.
+/// The families every test here has on: this one, the leaves, the scene's `00825c00` and the AI
+/// family's list append (`00905820`), whose `operator new` goes by address to the allocation
+/// stand-in.
 trait MagicFamilies {
     fn magic(self) -> Self;
 }
@@ -547,6 +544,8 @@ impl MagicFamilies for Diff {
             .family(&scene::SCENE)
             .goes_by_address(&ITEM_CALLS)
             .goes_by_address(&super::ITEM_COST_CALLS)
+            .family(&engine_typed::ai::AI)
+            .goes_by_address(&[0x0040_1000])
     }
 }
 
@@ -1078,7 +1077,6 @@ fn magic_effect_list_build_menu_string() {
         list::build_menu_string(Ptr<list::EffectItemList>, u32, u32)
     ))
     .magic()
-    .family(&engine_typed::ai::AI)
     .goes_by_address(&crt_members())
     .goes_by_address(&[0x007e_0b20, 0x0040_6de0, 0x0040_6db0])
     .goes_by_address(&[0x0066_eb00])

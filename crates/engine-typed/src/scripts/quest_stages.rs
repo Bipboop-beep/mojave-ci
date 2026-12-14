@@ -8,9 +8,6 @@ use engine_core::{args, typed_call, Engine};
 
 const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
 const CURRENT_SCRIPT_VARIABLE: u32 = 0x011c_b8ec;
-/// The `SCRIPT_REFERENCED_OBJECT` constructor (`00500910`), the word at +0x44 / +0x4c getters
-/// (`005d43c0`, `005d43e0`) and the list insertion (`00905820`).
-const LIST_INSERT: u32 = 0x0090_5820;
 /// `00717e50`: the item's condition list (`this + 4`).
 const CONDITIONS_OF: u32 = 0x0071_7e50;
 /// The item's fields: the result script (+0xc), the conditions (+4), the record offset
@@ -51,7 +48,6 @@ const SLOT_EDITOR_ID: u32 = 0x130;
 /// The player pointer and what its stage log uses: the active quest (`005cbb50`), its setter
 /// (`009529d0`) and the stage item add (`009528c0`).
 const PLAYER: u32 = 0x011d_ea3c;
-const PLAYER_ADD_QUEST_STAGE_ITEM: u32 = 0x0095_28c0;
 /// The calendar (`011de7b8`) and its year (`00867c60`), month (`00867d20`) and day
 /// (`00867d60`) getters; the date constructor (`004b0fc0`: day, month, year).
 const CALENDAR: u32 = 0x011d_e7b8;
@@ -182,7 +178,15 @@ pub fn stage_item_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     0x005d_43e0,
                     crate::scripts::commands::fn_005d43e0(e, crate::word_as(script))
                 );
-                e.call(LIST_INSERT, &args![list, CURRENT_SCRIPT_VARIABLE]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0090_5820,
+                    crate::ai::actor_state::highprocess_update_operator_new(
+                        e,
+                        crate::word_as(list),
+                        crate::word_as(CURRENT_SCRIPT_VARIABLE)
+                    )
+                );
             } else if e.global::<u32>(CURRENT_SCRIPT_VARIABLE) != 0 {
                 let size = typed_call!(
                     crate::forms::FAMILY,
@@ -299,7 +303,15 @@ fn load_referenced_object(e: &mut Engine, this: Ptr, file: Ptr, field: u32) {
                 crate::word_as(this.addr() + RESULT_SCRIPT)
             )
         );
-        e.call(LIST_INSERT, &args![list, cell]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5820,
+            crate::ai::actor_state::highprocess_update_operator_new(
+                e,
+                crate::word_as(list),
+                crate::word_as(cell)
+            )
+        );
     });
 }
 
@@ -509,7 +521,15 @@ pub fn stage_item_set_done(e: &mut Engine, this: Ptr, force: u8) {
     }
     if e.mem.u8(this.addr() + HAS_LOG_ENTRY) != 0 {
         let player: u32 = e.global(PLAYER);
-        e.call(PLAYER_ADD_QUEST_STAGE_ITEM, &args![player, this]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0095_28c0,
+            crate::ai::actor_state::player_character_add_quest_stage_item(
+                e,
+                crate::word_as(player),
+                crate::word_as(this)
+            )
+        );
     }
     let script = typed_call!(
         crate::animation::FAMILY,

@@ -136,7 +136,6 @@ image! {
 // ---- Callees, by exe address ---------------------------------------------------------------
 
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
-const LIST_ADD_TAIL: u32 = 0x0090_5820;
 const LIST_COUNT: u32 = 0x005a_e380;
 
 // ---- Logging, saving and loading --------------------------------------------------------------
@@ -394,7 +393,15 @@ pub fn fn_005a8f40(e: &mut Engine, this: Ptr<ScriptLocals>, source: u32) {
                 e.call(LIST_ADD_HEAD, &args![list, slot]);
                 destination = e.get(this, ScriptLocals::m_pActionList);
             } else {
-                e.call(LIST_ADD_TAIL, &args![destination, slot]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0090_5820,
+                    crate::ai::actor_state::highprocess_update_operator_new(
+                        e,
+                        crate::word_as(destination),
+                        crate::word_as(slot)
+                    )
+                );
                 destination = list_next(e, destination);
             }
         });
@@ -1834,7 +1841,15 @@ fn new_zeroed(e: &mut Engine, size: u32) -> u32 {
 fn list_add_tail(e: &mut Engine, list: u32, item: u32) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), item);
-        e.call(LIST_ADD_TAIL, &args![list, slot]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5820,
+            crate::ai::actor_state::highprocess_update_operator_new(
+                e,
+                crate::word_as(list),
+                crate::word_as(slot)
+            )
+        );
     });
 }
 

@@ -6611,6 +6611,8 @@ fn xd_add_extra_copy() {
     .goes_by_address(BATCH_NATIVES)
     .extra_data_case()
     .goes_by_address(&[0x0053_7e90, 0x0096_a2d0, 0x0040_37f0])
+    // The AI family's list append, which its own tests run.
+    .goes_by_address(&[0x0090_5820])
     .goes_by_address(&[0x0040_1030, 0x0063_f7b0, 0x0066_b0d0])
     .goes_by_address(&[0x0040_48e0])
     .goes_by_address(&[0x0047_1c20, 0x0063_3c90, 0x006f_4ed0])

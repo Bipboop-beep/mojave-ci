@@ -275,6 +275,7 @@ pub mod actor_pathing;
 pub mod actor_reactions;
 pub mod actor_save_buffer;
 pub mod actor_save_load;
+pub mod actor_state;
 pub mod actor_step;
 pub mod actor_steps;
 pub mod actor_update;
@@ -2496,6 +2497,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(combat_groups::funcs());
     all.extend(combat_procedures::funcs());
     all.extend(combat_behavior::funcs());
+    all.extend(actor_state::funcs());
     all.extend(combat_utilities::funcs());
     all.extend(destroy::funcs());
     all.extend(fields::funcs());

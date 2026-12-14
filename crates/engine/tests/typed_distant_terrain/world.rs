@@ -1,5 +1,5 @@
 use engine_core::prelude::*;
-use engine_typed::distant_terrain::calls::{LIST_APPEND, LIST_REMOVE_ITEM};
+use engine_typed::distant_terrain::calls::LIST_REMOVE_ITEM;
 use engine_typed::distant_terrain::layout::*;
 
 pub const GET_CURRENT_THREAD_ID: u32 = 0x00fd_f1d0;
@@ -595,10 +595,6 @@ fn install_services(e: &mut Engine) {
     });
     e.register(MEMORY_MANAGER_ALLOCATE, |e, a| storage(e, a[1]).into_ret());
     ni_allocator(e, storage);
-    e.register(LIST_APPEND, |e, a| {
-        append_list(e, a[0], e.mem.u32(a[1]));
-        Ret::default()
-    });
     e.register(LIST_REMOVE_ITEM, |e, a| {
         remove_list(e, a[0], e.mem.u32(a[1]));
         Ret::default()

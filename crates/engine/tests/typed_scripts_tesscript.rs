@@ -291,6 +291,7 @@ fn scripts_locals_copy_action_list() {
         0x005a_8f40,
         tesscript::fn_005a8f40(Ptr<tesscript::ScriptLocals>, u32)
     ))
+    .goes_by_address(&[0x0090_5820])
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1000, 0x0040_1030, 0x0047_02f0, 0x0096_a2d0])
@@ -1380,6 +1381,7 @@ fn scripts_init_item_entry() {
 #[test]
 fn scripts_copy_reference_objects() {
     Diff::new(entry!(0x005a_b7f0, tesscript::fn_005ab7f0(u32, u32, u32)))
+        .goes_by_address(&[0x0090_5820])
         .family(&scripts::SCRIPTS)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0040_1000])
@@ -1430,6 +1432,7 @@ fn scripts_reference_object_copy() {
 #[test]
 fn scripts_copy_variables() {
     Diff::new(entry!(0x005a_b930, tesscript::fn_005ab930(u32, u32, u32)))
+        .goes_by_address(&[0x0090_5820])
         .family(&scripts::SCRIPTS)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x0040_1000])
@@ -1550,6 +1553,7 @@ fn scripts_build_locals() {
         0x005a_c020,
         tesscript::fn_005ac020(Ptr<tesscript::Script>) -> u32
     ))
+    .goes_by_address(&[0x0090_5820])
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0040_1000, 0x0040_4eb0, 0x0040_4ee0, 0x0096_a2d0])
@@ -1574,6 +1578,7 @@ fn scripts_make_locals_of_script() {
         0x005a_bf60,
         tesscript::fn_005abf60(Ptr<tesscript::Script>) -> Ptr<tesscript::ScriptLocals>
     ))
+    .goes_by_address(&[0x0090_5820])
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[
@@ -1725,6 +1730,7 @@ fn scripts_script_load() {
         0x005a_b9f0,
         tesscript::script_load(Ptr<tesscript::Script>, Ptr) -> bool
     ))
+    .goes_by_address(&[0x0090_5820])
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[
@@ -1817,6 +1823,7 @@ fn scripts_copy_result_script() {
         0x005a_a420,
         tesscript::script_copy_result_script(Ptr<tesscript::Script>, Ptr<tesscript::Script>)
     ))
+    .goes_by_address(&[0x0090_5820])
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[
@@ -1890,6 +1897,7 @@ fn scripts_script_init() {
         0x005a_af20,
         tesscript::script_init(Ptr<tesscript::Script>, Ptr<tesscript::ScriptCompileData>)
     ))
+    .goes_by_address(&[0x0090_5820])
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[
@@ -2469,6 +2477,7 @@ fn scripts_reset_locals() {
         0x005a_9d00,
         tesscript::fn_005a9d00(Ptr<tesscript::ScriptLocals>)
     ))
+    .goes_by_address(&[0x0090_5820])
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[
@@ -2534,6 +2543,7 @@ fn scripts_reset_locals_with_word() {
         0x005a_a090,
         tesscript::fn_005aa090(Ptr<tesscript::ScriptLocals>, u32)
     ))
+    .goes_by_address(&[0x0090_5820])
     .family(&scripts::SCRIPTS)
     .family(&leaf::LEAVES)
     .goes_by_address(&[

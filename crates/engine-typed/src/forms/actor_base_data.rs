@@ -53,7 +53,6 @@ const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const ATEXIT: u32 = 0x00ec_658f;
 const LIST_COUNT_ITEMS: u32 = 0x005a_e380;
 const LIST_TAKE_HEAD: u32 = 0x005a_e3d0;
-const LIST_APPEND: u32 = 0x0090_5820;
 const SAVE_LOAD_GAME_GLOBAL: u32 = 0x011d_e45c;
 const SAVE_DEBUG_SWITCH: u32 = 0x011d_e4e8;
 const SOURCE_FILE_PATH: u32 = 0x0101_b210;
@@ -372,7 +371,15 @@ pub fn copy_faction_list(e: &mut Engine, this: u32, source: u32) {
             let copy = e.call(OPERATOR_NEW, &args![8u32]).u32();
             copy_memory(e, copy, rank, 8);
             with_item(e, copy, |e, slot| {
-                e.call(LIST_APPEND, &args![tail, slot]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0090_5820,
+                    crate::ai::actor_state::highprocess_update_operator_new(
+                        e,
+                        crate::word_as(tail),
+                        crate::word_as(slot)
+                    )
+                );
             });
         }
         let next = node_next(e, tail);

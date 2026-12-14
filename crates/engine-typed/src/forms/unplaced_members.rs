@@ -58,7 +58,6 @@ const EXTRA_EMPTY: u32 = 0x0040_e9c0;
 const EXTRA_DIFFER: u32 = 0x0040_e920;
 /// The list's store into an empty list and insert after a node.
 const LIST_SET_FIRST: u32 = 0x005a_e3d0;
-const LIST_INSERT_AFTER: u32 = 0x0090_5820;
 /// The leveled list's flags: vtable slots 0x10 and 0x14, getters `004877e0` and `004878a0`,
 /// setters `00487800`, `00487860` and `004878c0` (`0042e680` is the extra data family's).
 const SLOT_FLAG_10: u32 = 0x10;
@@ -277,7 +276,15 @@ pub fn copy_leveled_list(e: &mut Engine, this: u32, source: u32) {
             if tesform::list_node_empty(e, head) {
                 e.call(LIST_SET_FIRST, &args![to, copy_slot]);
             } else {
-                e.call(LIST_INSERT_AFTER, &args![to, copy_slot]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0090_5820,
+                    crate::ai::actor_state::highprocess_update_operator_new(
+                        e,
+                        crate::word_as(to),
+                        crate::word_as(copy_slot)
+                    )
+                );
                 to = actor_base_data::node_next(e, to);
             }
             from = actor_base_data::node_next(e, from);

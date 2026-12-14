@@ -4765,12 +4765,16 @@ pub fn combataction_forward_to_member_list_find(
     out: u32,
 ) -> bool {
     const OFFSET: u32 = 0xc;
-    const COMBATACTION_FORWARD_TO_MEMBER_LIST_FIND_TARGET: u32 = 0x009a_a410;
-    e.call(
-        COMBATACTION_FORWARD_TO_MEMBER_LIST_FIND_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), key, out],
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_a410,
+        crate::ai::actor_state::test_node_next_2(
+            e,
+            crate::word_as(this.addr().wrapping_add(OFFSET)),
+            crate::word_as(key),
+            crate::word_as(out)
+        )
     )
-    .bool()
 }
 
 // Typed from 0097adc0
@@ -4821,30 +4825,42 @@ pub fn combatactions_forward_to_member_list_add(e: &mut Engine, this: Ptr, a: u3
 // Typed from 0097c070
 pub fn combatactions_forward_to_member_list_remove(e: &mut Engine, this: Ptr, value: u32) {
     const OFFSET: u32 = 0xc;
-    const COMBATACTIONS_FORWARD_TO_MEMBER_LIST_REMOVE_TARGET: u32 = 0x009a_a340;
-    e.call(
-        COMBATACTIONS_FORWARD_TO_MEMBER_LIST_REMOVE_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), value],
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_a340,
+        crate::ai::actor_state::update_list_remove(
+            e,
+            crate::word_as(this.addr().wrapping_add(OFFSET)),
+            crate::word_as(value)
+        )
     );
 }
 
 // Typed from 0097c240
 pub fn combatactions_forward_to_member_list_remove_2(e: &mut Engine, this: Ptr, value: u32) {
     const OFFSET: u32 = 0x14;
-    const COMBATACTIONS_FORWARD_TO_MEMBER_LIST_REMOVE_2_TARGET: u32 = 0x009a_a340;
-    e.call(
-        COMBATACTIONS_FORWARD_TO_MEMBER_LIST_REMOVE_2_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), value],
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_a340,
+        crate::ai::actor_state::update_list_remove(
+            e,
+            crate::word_as(this.addr().wrapping_add(OFFSET)),
+            crate::word_as(value)
+        )
     );
 }
 
 // Typed from 0097c260
 pub fn combatactions_forward_to_member_list_remove_3(e: &mut Engine, this: Ptr, value: u32) {
     const OFFSET: u32 = 4;
-    const COMBATACTIONS_FORWARD_TO_MEMBER_LIST_REMOVE_3_TARGET: u32 = 0x009a_a340;
-    e.call(
-        COMBATACTIONS_FORWARD_TO_MEMBER_LIST_REMOVE_3_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), value],
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_a340,
+        crate::ai::actor_state::update_list_remove(
+            e,
+            crate::word_as(this.addr().wrapping_add(OFFSET)),
+            crate::word_as(value)
+        )
     );
 }
 
@@ -5257,10 +5273,14 @@ pub fn combatprocedurebeincover_forward_to_member(e: &mut Engine, this: Ptr) -> 
 // Typed from 009d7c00
 pub fn combat_state_forward_to_member_state_copy_record(e: &mut Engine, this: u32, value: u32) {
     const OFFSET: u32 = 0x128;
-    const COMBAT_STATE_FORWARD_TO_MEMBER_STATE_COPY_RECORD_TARGET: u32 = 0x0099_7520;
-    e.call(
-        COMBAT_STATE_FORWARD_TO_MEMBER_STATE_COPY_RECORD_TARGET,
-        &args![this.wrapping_add(OFFSET), value],
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0099_7520,
+        crate::ai::actor_state::combat_cover_search_info_update_word_count(
+            e,
+            crate::word_as(this.wrapping_add(OFFSET)),
+            crate::word_as(value)
+        )
     );
 }
 

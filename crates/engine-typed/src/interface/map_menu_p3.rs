@@ -312,7 +312,6 @@ const REFR_GET_WORLD_SPACE: u32 = 0x0057_5d70;
 const WORLD_GET_PARENT_OFFSET: u32 = 0x70;
 const REPUTATION_GET_TITLE: u32 = 0x0061_6710;
 const MENU_RENDER_TEMPLATE: u32 = 0x00a1_ddb0;
-const LIST_ADD_TAIL: u32 = 0x0090_5820;
 const LOCAL_MAP_READY: u32 = 0x0076_b610;
 const REFERENCE_SKIPPED_B: u32 = 0x0057_b4b0;
 const CELL_GET_SEEN_VALUE: u32 = 0x0055_6870;
@@ -2534,7 +2533,15 @@ fn add_world_map_marker(e: &mut Engine, at: u32, marker: u32) {
 fn list_append(e: &mut Engine, list: u32, word: u32) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), word);
-        e.call(LIST_ADD_TAIL, &args![list, slot]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5820,
+            crate::ai::actor_state::highprocess_update_operator_new(
+                e,
+                crate::word_as(list),
+                crate::word_as(slot)
+            )
+        );
     });
 }
 

@@ -1036,7 +1036,7 @@ pub fn move_group(
                         && process(e, follower) != 0
                         && !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x005f_65d0, crate::forms::record_values::get_offset(e, crate::word_as(list), crate::word_as(reference_word)))).bool()
                     {
-                        e.call(0x0090_5820, &args![node, reference_word]);
+                        engine_core::typed_call!(crate::ai::FAMILY, 0x0090_5820, crate::ai::actor_state::highprocess_update_operator_new(e, crate::word_as(node), crate::word_as(reference_word)));
                     }
                     inner = list_next(e, inner);
                 }

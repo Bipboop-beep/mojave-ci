@@ -3040,22 +3040,6 @@ fn install_region_lists(e: &mut Engine, fail_on: u32) {
         }
         Ret::default()
     });
-    e.register(GRASS_LIST_ADD, |e, a| {
-        let item = e.mem.u32(a[1]);
-        if item != 0 {
-            let mut node = a[0];
-            while e.mem.u32(node + WORD_SIZE) != 0 {
-                node = e.mem.u32(node + WORD_SIZE);
-            }
-            if e.mem.u32(node) != 0 {
-                let tail = e.mem.alloc(NODE_SIZE);
-                e.mem.set_u32(node + WORD_SIZE, tail);
-                node = tail;
-            }
-            e.mem.set_u32(node, item);
-        }
-        Ret::default()
-    });
     e.register(LIST_COUNT, |e, a| {
         let mut node = a[0];
         let mut count = 0u32;

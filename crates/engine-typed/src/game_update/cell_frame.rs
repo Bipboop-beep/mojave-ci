@@ -732,7 +732,6 @@ const KIND_WEAPON: u32 = 0x15;
 const KIND_DOOR: u32 = 0x1c;
 const DOOR_OPEN_CLOSE: u32 = 0x0047_ac70;
 const NAME_COMPARE: u32 = 0x0040_4dc0;
-const TARGET_UPDATE_MULT: u32 = 0x009c_8d60;
 const HAVOK_ACTIVATE: u32 = 0x00c6_a270;
 const HAVOK_SET_MOTION: u32 = 0x00c6_a350;
 /// The name "Unequip" (the pointer at `01197b5c`), the VATS object (its mode at +8, `0044ddc0`) and
@@ -829,7 +828,11 @@ pub fn reference_animation_step(e: &mut Engine, reference: u32) {
     let seconds = x87_load32(e.mem.u32(FRAME_TIMER + FRAME_SECONDS));
     let time =
         if e.mem.u32(VATS + VATS_MODE) == VATS_PLAYBACK && reference == e.mem.u32(VATS_TARGET) {
-            let scale = e.call(TARGET_UPDATE_MULT, &args![VATS]).f64();
+            let scale = f64::from(engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x009c_8d60,
+                crate::ai::actor_state::vats_get_target_update_mult(e, crate::word_as(VATS))
+            ));
             x87_store32(x87_mul(scale, seconds))
         } else {
             x87_store32(seconds)

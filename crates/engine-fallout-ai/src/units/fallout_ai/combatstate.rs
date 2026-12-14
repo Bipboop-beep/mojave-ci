@@ -2517,13 +2517,22 @@ pub fn combat_state_find_combat_location(
             let current = e.get(this, CombatState::pCombatLocation);
             if e.call(0x0082_5c00, &args![current]).u32() == kind {
                 let current = e.get(this, CombatState::pCombatLocation);
-                fn_009973a0(e, location, Ptr::new(current));
+                e.inline_helper().call(
+                    0x0099_73a0,
+                    &engine_core::args![location, Ptr::<()>::new(current)],
+                );
                 let current_cover = e.get(this, CombatState::pCoverLocation);
                 if current_cover != 0 {
                     let current_cover = e.get(this, CombatState::pCoverLocation);
                     if e.mem.u32(current_cover + 4) == kind {
                         let current_cover = e.get(this, CombatState::pCoverLocation);
-                        fn_00997480(e, Ptr::new(cover), Ptr::new(current_cover));
+                        e.inline_helper().call(
+                            0x0099_7480,
+                            &engine_core::args![
+                                Ptr::<()>::new(cover),
+                                Ptr::<()>::new(current_cover)
+                            ],
+                        );
                     }
                 }
                 if e.mem.u8(LOCATION_TYPE_TABLE + 8 * kind) == 0 {
@@ -4313,7 +4322,8 @@ pub fn fn_0099e060(
     radius: f32,
     flags: u32,
 ) -> bool {
-    combat_state_clear_secondary_cover_location(e, this, 0);
+    e.inline_helper()
+        .call(0x009a_0470, &engine_core::args![this, 0u8]);
     let block = e.call(OPERATOR_NEW, &args![0x78u32]).u32();
     let cover = if block != 0 {
         e.call(0x006d_3150, &args![block]).u32()
@@ -4324,19 +4334,25 @@ pub fn fn_0099e060(
     e.with_stack(0x20, |e, location| {
         e.call(0x0097_ee20, &engine_core::args![location.cast::<()>()]);
         let cover = e.get(this, CombatState::pSecondaryCoverLocation);
-        let found = fn_0099d030(
-            e,
-            this,
-            member(this, 0x128),
-            cover,
-            location.addr(),
-            kind,
-            point,
-            x87_quiet(radius),
-            flags,
-        );
+        let found = e
+            .inline_helper()
+            .call(
+                0x0099_d030,
+                &engine_core::args![
+                    this,
+                    member(this, 0x128),
+                    cover,
+                    location.addr(),
+                    kind,
+                    point,
+                    x87_quiet(radius),
+                    flags
+                ],
+            )
+            .bool();
         if !found {
-            combat_state_clear_secondary_cover_location(e, this, 0);
+            e.inline_helper()
+                .call(0x009a_0470, &engine_core::args![this, 0u8]);
             return false;
         }
         let cover = e.get(this, CombatState::pSecondaryCoverLocation);
@@ -5977,7 +5993,10 @@ pub fn fn_0099d480(e: &mut Engine, request: u32, radius: f32, keep_reservations:
         e.call(0x006e_4080, &args![cover_request]);
         e.call(0x006d_3ac0, &args![cover_request, centre_location]);
         let start_point = e.call(0x005c_3420, &args![start, local(0x2b0)]).u32();
-        fn_0099e010(e, Ptr::new(cover_request), Ptr::new(start_point));
+        e.inline_helper().call(
+            0x0099_e010,
+            &engine_core::args![Ptr::<()>::new(cover_request), Ptr::<()>::new(start_point)],
+        );
         e.call(0x006d_ad40, &args![cover_request, goal_point]);
         let inner = x87_quiet_bits(e.mem.u32(local(0x30)));
         e.call(0x006e_4340, &args![cover_request, inner]);
@@ -6205,7 +6224,9 @@ fn check_cover_candidate(
     let points = e.call(0x006e_4fb0, &args![check.request]).u32();
     let exposed = if typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, points)) != 0 {
         let points = e.call(0x006e_4fb0, &args![check.request]).u32();
-        fn_0099cb00(e, location, points)
+        e.inline_helper()
+            .call(0x0099_cb00, &engine_core::args![location, points])
+            .bool()
     } else {
         let goal_point = e.call(0x005c_3420, &args![check.goal, local(0x2dc)]).u32();
         e.inline_helper()

@@ -66,7 +66,6 @@ const TES_CELL_TESTS_2: u32 = 0x52;
 const PLAYER_POSITION_REQUEST: u32 = 0x0093_bea0;
 const PLAYER_MENU_UPDATE: u32 = 0x0094_81d0;
 const PLAYER_FLY_CAMERA: u32 = 0x0094_66d0;
-const VATS_TIME_MULTIPLIER: u32 = 0x009c_8cc0;
 const DATA_HANDLER_CELL_AT: u32 = 0x0046_1bc0;
 const CELL_ATTACH: u32 = 0x0054_8230;
 const ACCUMULATOR_REFRESH: u32 = 0x00b6_55b0;
@@ -138,7 +137,11 @@ pub fn update_player(e: &mut Engine, this: u32) {
         let seconds = f32::from_bits(timer_seconds(e));
         // The multiplier is a float the callee loads last (`FLD dword`): its product with the
         // seconds, stored as a float, is the float product at either precision.
-        let multiplier = e.call(VATS_TIME_MULTIPLIER, &args![VATS_MODE]).f32();
+        let multiplier = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009c_8cc0,
+            crate::ai::actor_state::vats_get_player_update_mult(e, crate::word_as(VATS_MODE))
+        );
         let step = multiplier * seconds;
         let player = e.mem.u32(PLAYER);
         if crate::slot_target(e, player, SLOT_PLAYER_UPDATE) == PLAYER_UPDATE_BODY {

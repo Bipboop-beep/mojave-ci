@@ -76,7 +76,6 @@ const EFFECT_ITEM_SIZE: u32 = 0x24;
 /// The size of `BuildMenuString`'s line buffer as its formatting calls give it.
 const LINE_SIZE: u32 = 0x80;
 
-const LIST_APPEND: u32 = 0x0090_5820;
 /// Thiscall on a list: the number of its nodes holding an item.
 const LIST_COUNT: u32 = 0x005a_e380;
 /// The `MagicItem` base constructor (thiscall).
@@ -606,7 +605,15 @@ pub fn add_effect(e: &mut Engine, this: Ptr<EffectItemList>, item: u32) {
     }
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), item);
-        e.call(LIST_APPEND, &args![this.at(EffectItemList::effects), slot]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5820,
+            crate::ai::actor_state::highprocess_update_operator_new(
+                e,
+                crate::word_as(this.at(EffectItemList::effects)),
+                crate::word_as(slot)
+            )
+        );
     });
     if engine_core::typed_call!(
         crate::magic::FAMILY,

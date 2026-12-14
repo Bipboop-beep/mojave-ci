@@ -126,7 +126,8 @@ pub fn fn_0097a990(e: &mut Engine) {
             let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
             let entry = e.mem.u32(slot);
             let index = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, entry));
-            fn_0097ab30(e, index, action);
+            e.inline_helper()
+                .call(0x0097_ab30, &engine_core::args![index, action]);
             node = e.call(NODE_NEXT, &args![node]).u32();
         }
     }

@@ -1161,8 +1161,11 @@ fn group_bit_shifted(e: &mut Engine, group: u32) -> u64 {
 pub fn combat_manager_target_localactor(e: &mut Engine, this: Ptr, actor: Ptr, group: Ptr) {
     let me = this.addr();
     let mut mask = e.with_stack(8, |e, value| {
-        let map = Ptr::new(e.mem.u32(me.wrapping_add(0x10)));
-        if fn_00993a00(e, map, actor.addr(), value) {
+        let map = Ptr::<()>::new(e.mem.u32(me.wrapping_add(0x10)));
+        if e.inline_helper()
+            .call(0x0099_3a00, &engine_core::args![map, actor.addr(), value])
+            .bool()
+        {
             u64::from(e.mem.u32(value.addr())) | u64::from(e.mem.u32(value.addr() + 4)) << 32
         } else {
             0
@@ -1171,8 +1174,11 @@ pub fn combat_manager_target_localactor(e: &mut Engine, this: Ptr, actor: Ptr, g
     let bit = group_bit_shifted(e, group.addr());
     if mask & bit == 0 {
         mask |= bit;
-        let map = Ptr::new(e.mem.u32(me.wrapping_add(0x10)));
-        ni_t_map_base_actor_int64_set_at(e, map, actor.addr(), mask as u32, (mask >> 32) as u32);
+        let map = Ptr::<()>::new(e.mem.u32(me.wrapping_add(0x10)));
+        e.inline_helper().call(
+            0x0084_4310,
+            &engine_core::args![map, actor.addr(), mask as u32, (mask >> 32) as u32],
+        );
     }
 }
 
@@ -1183,8 +1189,11 @@ pub fn combat_manager_target_localactor(e: &mut Engine, this: Ptr, actor: Ptr, g
 pub fn fn_00992b00(e: &mut Engine, this: Ptr, actor: Ptr, group: Ptr) {
     let me = this.addr();
     let found = e.with_stack(8, |e, value| {
-        let map = Ptr::new(e.mem.u32(me.wrapping_add(0x10)));
-        if fn_00993a00(e, map, actor.addr(), value) {
+        let map = Ptr::<()>::new(e.mem.u32(me.wrapping_add(0x10)));
+        if e.inline_helper()
+            .call(0x0099_3a00, &engine_core::args![map, actor.addr(), value])
+            .bool()
+        {
             Some(u64::from(e.mem.u32(value.addr())) | u64::from(e.mem.u32(value.addr() + 4)) << 32)
         } else {
             None
@@ -1196,8 +1205,11 @@ pub fn fn_00992b00(e: &mut Engine, this: Ptr, actor: Ptr, group: Ptr) {
     let bit = group_bit_shifted(e, group.addr());
     if mask & bit != 0 {
         let mask = !bit & mask;
-        let map = Ptr::new(e.mem.u32(me.wrapping_add(0x10)));
-        ni_t_map_base_actor_int64_set_at(e, map, actor.addr(), mask as u32, (mask >> 32) as u32);
+        let map = Ptr::<()>::new(e.mem.u32(me.wrapping_add(0x10)));
+        e.inline_helper().call(
+            0x0084_4310,
+            &engine_core::args![map, actor.addr(), mask as u32, (mask >> 32) as u32],
+        );
     }
 }
 
@@ -1569,8 +1581,9 @@ pub fn combat_manager_init_load_game(e: &mut Engine, this: Ptr, buffer: Ptr) {
             if actor != 0 {
                 let low = e.mem.u32(f + 8);
                 let high = e.mem.u32(f + 0xc);
-                let map = Ptr::new(e.mem.u32(me.wrapping_add(0x10)));
-                ni_t_map_base_actor_int64_set_at(e, map, actor, low, high);
+                let map = Ptr::<()>::new(e.mem.u32(me.wrapping_add(0x10)));
+                e.inline_helper()
+                    .call(0x0084_4310, &engine_core::args![map, actor, low, high]);
             }
         }
     });

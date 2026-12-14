@@ -595,12 +595,18 @@ pub fn fn_009f7500(e: &mut Engine, this: Ptr, other: Ptr) {
         0x0044_ddc0,
         leaf::word_at_8(e, source + THREAT_INFO_LIST)
     );
-    fn_009f8b30(e, Ptr::new(base + THREAT_INFO_LIST), count, 1);
+    e.inline_helper().call(
+        0x009f_8b30,
+        &engine_core::args![Ptr::<()>::new(base + THREAT_INFO_LIST), count, 1],
+    );
     let mut index: i32 = 0;
     while index < count as i32 {
         let from = threat_at(e, Ptr::new(source), index as u32);
         let to = threat_at(e, this, index as u32);
-        fn_009f7630(e, Ptr::new(to), Ptr::new(from));
+        e.inline_helper().call(
+            0x009f_7630,
+            &engine_core::args![Ptr::<()>::new(to), Ptr::<()>::new(from)],
+        );
         index = index.wrapping_add(1);
     }
 }
@@ -1191,7 +1197,10 @@ pub fn fn_009f8570(e: &mut Engine, this: Ptr) -> Ptr {
             &args![array, size.wrapping_add(1), 1u32],
         );
         let element = e.call(SHAPE_ARRAY_AT_006A1400, &args![array, size]).u32();
-        fn_009f6f30(e, Ptr::new(threat), Ptr::new(element));
+        e.inline_helper().call(
+            0x009f_6f30,
+            &engine_core::args![Ptr::<()>::new(threat), Ptr::<()>::new(element)],
+        );
         index = index.wrapping_add(1);
     }
     Ptr::new(array)
@@ -1333,7 +1342,10 @@ pub fn spectator_package_load_game(e: &mut Engine, this: Ptr, buffer: Ptr) {
         e.call(LOAD_DATA, &args![buffer, base + offset, size]);
     }
     let count = e.call(LOAD_VARIABLE_SIZED_VALUE, &args![buffer]).u32();
-    fn_009f8b30(e, Ptr::new(base + THREAT_INFO_LIST), count, 1);
+    e.inline_helper().call(
+        0x009f_8b30,
+        &engine_core::args![Ptr::<()>::new(base + THREAT_INFO_LIST), count, 1],
+    );
     let mut index = 0u32;
     while index < count {
         let threat = threat_at(e, this, index);

@@ -176,14 +176,14 @@ pub fn fn_008f4000(e: &mut Engine, this: Ptr, actor: u32, _unused_0: u32) -> boo
 /// first match or at a node without an item.
 pub fn fn_008f5410(e: &mut Engine, this: Ptr, group: u32) -> bool {
     let mut found = false;
-    let mut node = this.addr() + GROUPS_TO_HELP_LIST;
+    let mut node = this.addr().wrapping_add(GROUPS_TO_HELP_LIST);
     while node != 0 {
         let entry = list_item(e, node);
         if entry == 0 || found {
             break;
         }
         // StartCombatStates::pGroup (Xbox PDB) +0x04
-        if e.mem.u32(entry + 4) == group {
+        if e.mem.u32(entry.wrapping_add(4)) == group {
             found = true;
         }
         node = list_next(e, node);
@@ -3455,7 +3455,10 @@ pub fn high_process_evaluate_detection(e: &mut Engine, this: Ptr, actor: Ptr) ->
                         && player_group != 0
                         && player_group != own_group
                         && e.call(0x005a_4320, &args![player_group]).u32() != 0
-                        && !fn_008f5410(e, this, player_group)
+                        && !e
+                            .inline_helper()
+                            .call(0x008f_5410, &engine_core::args![this, player_group])
+                            .bool()
                     {
                         let manager = e.mem.u32(0x011f_1958);
                         if e.call(0x0099_2530, &args![manager, actor, player]).bool() {
@@ -6098,7 +6101,10 @@ pub fn fn_008ff350(
             if other_group != 0
                 && own_group != other_group
                 && e.call(0x005a_4320, &args![other_group]).u32() != 0
-                && !fn_008f5410(e, this, other_group)
+                && !e
+                    .inline_helper()
+                    .call(0x008f_5410, &engine_core::args![this, other_group])
+                    .bool()
             {
                 let manager = e.mem.u32(0x011f_1958);
                 if e.call(0x0099_2530, &args![manager, actor, other]).bool() {
@@ -6294,7 +6300,11 @@ pub fn high_process_should_run_combat_detection(e: &mut Engine, this: Ptr, a: u3
     if b == e.mem.u32(PLAYER) {
         check_view = 0;
     }
-    if !high_process_check_target_combat_detection_state(e, this, a, b) {
+    if !e
+        .inline_helper()
+        .call(0x008f_fc30, &engine_core::args![this, a, b])
+        .bool()
+    {
         return false;
     }
     if check_view != 0 {
@@ -6324,7 +6334,9 @@ pub fn high_process_should_run_combat_detection_event_check(
     if e.mem.u8(row + 5) == 0 {
         return false;
     }
-    high_process_check_target_combat_detection_state(e, this, a, b)
+    e.inline_helper()
+        .call(0x008f_fc30, &engine_core::args![this, a, b])
+        .bool()
 }
 
 // Translated from 008ffe10 (decompiled, FalloutNV.exe 1.4.0.525)

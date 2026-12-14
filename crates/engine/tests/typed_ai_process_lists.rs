@@ -31,6 +31,7 @@ const NATIVES_BY_ADDRESS: &[u32] = &[
     0x0052_4c90,
     0x0046_ffb0,
     0x0047_02f0,
+    0x0047_0440,
     0x0047_0470,
     // The pathing and dispatch callees of the fade's stop (`008feb60` reaches `008b3ab0`).
     0x006d_2c00,
@@ -305,17 +306,11 @@ fn stand_ins(e: &mut Engine) {
             ..Ret::default()
         }
     });
-    // The lists: a new one (allocated, then constructed empty), an item added (by its address), a
-    // value pushed (by its address), emptied and deleted.
+    // The lists: a new one (allocated, then constructed empty), a value pushed (by its address),
+    // emptied and deleted. Items are added by the AI family's append (`00905820`) on both sides.
     e.register(0x0040_1000, |e, a| {
         log_words(e, 0x59, a);
         ret(e.mem.alloc(a[0].max(4)))
-    });
-    e.register(0x0090_5820, |e, a| {
-        log_words(e, 0x5b, a);
-        let item = e.mem.u32(a[1]);
-        append(e, a[0], item);
-        ret(0)
     });
     e.register(0x005a_e3d0, |e, a| {
         log_words(e, 0x5c, a);
@@ -388,7 +383,6 @@ fn stand_ins(e: &mut Engine) {
     });
     e.register(0x0048_c1b0, logged::<0x2c>);
     e.register(0x005a_2270, logged::<0x2d>);
-    e.register(0x0093_dee0, generic::<0x410>);
     e.register(0x0042_e800, generic::<0x412>);
     e.register(0x0070_5cf0, logged::<0x2f>);
     e.register(0x0040_3e20, |e, a| {
@@ -998,7 +992,13 @@ fn process_lists_update_high_reaches_every_branch() {
                     .any(|(target, _)| *target == 0x0057_9670),
             ),
             count(&e, 0x35),
-            count(&e, 0x5b),
+            u32::from(
+                e.call_log
+                    .as_ref()
+                    .unwrap()
+                    .iter()
+                    .any(|(target, _)| *target == 0x0090_5820),
+            ),
             count(&e, 0x56),
             count(&e, 0x57),
             count(&e, 0x02),
@@ -3246,6 +3246,7 @@ fn process_lists_p2_process_slots() {
     ])
     .goes_by_address(&[0x005d_43c0])
     .goes_by_address(&[0x0046_10d0])
+    .goes_by_address(NATIVES_BY_ADDRESS)
     .inputs(&[Input::Of(&SEEDS[..16]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         let lists = world(e, case.word(0));

@@ -57,11 +57,10 @@ const FLOAT_CONSTANTS: [(u32, u32); 4] = [
     (0x0101_6970, 0x7f7f_ffff),
 ];
 
-/// The answers' tags that are not a callee's: the gate's value, the next block the allocator and
-/// the list's insert hand out.
+/// The answers' tags that are not a callee's: the gate's value and the next block the allocator
+/// hands out.
 const GATE: u32 = 0xf0;
 const NEW_NEXT: u32 = 0xf1;
-const NODE_NEXT: u32 = 0xf2;
 /// The actor's word (beside its extra data at +0x44) that the followers' stand-in answers.
 const FOLLOWERS_AT: u32 = 0x600;
 /// The reference's angles (`00430830`'s stand-in answers the reference plus this).
@@ -338,16 +337,6 @@ fn stand_ins(e: &mut Engine) {
         }
         ret(found)
     });
-    e.register(0x0090_5820, |e, a| {
-        log_words(e, 0x6b, a);
-        let new = take_block(e, NODE_NEXT, 8);
-        let item = e.mem.u32(a[1]);
-        e.mem.set_u32(new, item);
-        let next = e.mem.u32(a[0] + 4);
-        e.mem.set_u32(new + 4, next);
-        e.mem.set_u32(a[0] + 4, new);
-        ret(new)
-    });
     // The script's variable found (`005ac6a0` writes it out) and its value (`005a9140`, `ST0`).
     e.register(0x005a_c6a0, |e, a| {
         log_words(e, 0x6c, a);
@@ -570,11 +559,9 @@ fn world(e: &mut Engine, seed: u32) -> World {
     // The settings' values (+4).
     e.mem.set_u32(SPACING_SETTING + 4, 0x4180_0000);
     e.mem.set_u32(SEARCH_SETTING + 4, 0x447a_2000);
-    // The pools: the allocator's (none left for some seeds) and the list's.
+    // The allocator's pool (none left for some seeds), which the list append's nodes come from too.
     let blocks = e.mem.alloc(0x400);
     set_answer(e, NEW_NEXT, r.pick(&[blocks, blocks, 0]));
-    let nodes = e.mem.alloc(0x100);
-    set_answer(e, NODE_NEXT, nodes);
     // The stand-ins' answers.
     let three_d = e.mem.alloc(0x10);
     set_answer(e, 0x01, 0x0600_0900);
@@ -683,6 +670,7 @@ const BY_ADDRESS: &[u32] = &[
     0x006e_7720,
     0x0043_0830,
     0x0040_1000,
+    0x0047_0440,
     0x0067_0fc0,
     0x0067_1d30,
     0x0067_a4a0,

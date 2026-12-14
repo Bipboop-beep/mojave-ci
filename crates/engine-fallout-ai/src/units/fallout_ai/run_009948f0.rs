@@ -264,7 +264,10 @@ pub fn fn_00994bd0(e: &mut Engine, this: Ptr, controller: u32, make_debug_window
     e.call(WORLD_STATE_UPDATE, &args![p + 0x205c, controller]);
     let mut index = 0u32;
     while index < 0x10 {
-        let goal = fn_00994a80(e, index);
+        let goal = e
+            .inline_helper()
+            .call(0x0099_4a80, &engine_core::args![index])
+            .u32();
         let accepts = e.vcall(goal, 0x0, &args![p + 0x205c]).u8() != 0;
         if accepts {
             let plan = e.with_stack(0xe4, |e, node| {

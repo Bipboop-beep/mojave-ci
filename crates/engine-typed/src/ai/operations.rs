@@ -1753,7 +1753,11 @@ pub fn combat_action_get_debug_text(
     size: u32,
     _unused_3: u32,
 ) {
-    let name = e.call(0x0097_9e20, &args![this]).u32();
+    let name = engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0097_9e20,
+        crate::ai::actor_state::combat_action_get_name(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::crt::FAMILY,
         0x0040_6d30,
@@ -1774,7 +1778,15 @@ pub fn combat_action_attack_ranged_construct(e: &mut Engine, this: Ptr, kind: u3
     const ARGUMENT_3: u32 = 6;
     const ARGUMENT_4: u32 = 0xb;
     const ARGUMENT_5: u32 = 0xa;
-    e.call(0x0097_9bd0, &args![this, kind]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0097_9bd0,
+        crate::ai::actor_state::combat_action_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(kind)
+        )
+    );
     e.mem.set_u32(this.addr(), ATTACK_RANGED_VTABLE);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
@@ -1842,7 +1854,15 @@ pub fn combatactions_construct(e: &mut Engine, this: Ptr, kind: u32) -> Ptr {
     const ARGUMENT_3: u32 = 0xa;
     const RECORD_2: u32 = 0xffff_0018;
     const ARGUMENT_4: u32 = 6;
-    e.call(0x0097_9bd0, &args![this, kind]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0097_9bd0,
+        crate::ai::actor_state::combat_action_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(kind)
+        )
+    );
     e.mem.set_u32(this.addr(), RECORD);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,

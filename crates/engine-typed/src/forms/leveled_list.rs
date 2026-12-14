@@ -52,7 +52,6 @@ const OBJECT_SIZE: u32 = 0xc;
 /// A list node's next node: the second word of the head inside the list.
 const NODE_NEXT: u32 = 4;
 const LIST_INSERT_BEFORE: u32 = 0x005a_e3d0;
-const LIST_APPEND: u32 = 0x0090_5820;
 const DELETE_FLAG: u32 = 1;
 /// `TESGlobal`'s value (`ST0`).
 const GLOBAL_VALUE: u32 = 0x0052_6ac0;
@@ -392,9 +391,25 @@ pub fn add_object(e: &mut Engine, this: u32, level: u16, count: u16, form: u32, 
         if node != 0 {
             e.call(LIST_INSERT_BEFORE, &args![node, slot]);
         } else if last != 0 {
-            e.call(LIST_APPEND, &args![last, slot]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5820,
+                crate::ai::actor_state::highprocess_update_operator_new(
+                    e,
+                    crate::word_as(last),
+                    crate::word_as(slot)
+                )
+            );
         } else {
-            e.call(LIST_APPEND, &args![at(this, LEVELED_LIST), slot]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5820,
+                crate::ai::actor_state::highprocess_update_operator_new(
+                    e,
+                    crate::word_as(at(this, LEVELED_LIST)),
+                    crate::word_as(slot)
+                )
+            );
         }
         e.mem.u32(slot.addr())
     })

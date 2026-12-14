@@ -233,7 +233,6 @@ const PERK_SORT: u32 = 0x007e_04e0;
 /// multiply operators (`CalculateValue`'s `0x7d0` and `0x7d3`).
 const TILE_GET_MENU: u32 = 0x00a0_3c90;
 const RENDER_TEMPLATE: u32 = 0x00a1_ddb0;
-const LIST_APPEND_ITEM: u32 = 0x0090_5820;
 const VISIBLE_ITEMS_TEXT: u32 = 0x0106_f860;
 const VALUE_ADD_FLOAT: u32 = 0x00a0_9080;
 const ACTION_COPY: u32 = 0x7d0;
@@ -1705,7 +1704,15 @@ pub(super) fn add_item_of(
     } else {
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), item);
-            e.call(LIST_APPEND_ITEM, &args![list, slot]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5820,
+                crate::ai::actor_state::highprocess_update_operator_new(
+                    e,
+                    crate::word_as(list),
+                    crate::word_as(slot)
+                )
+            );
         });
         if typed_call!(
             super::FAMILY,

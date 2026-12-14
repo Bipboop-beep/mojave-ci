@@ -4480,7 +4480,15 @@ pub fn add_message_item(e: &mut Engine, this: u32, item: u32) {
     if item != 0 {
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), item);
-            e.call(0x0090_5820, &args![at(this, 0x30), slot.addr()]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5820,
+                crate::ai::actor_state::highprocess_update_operator_new(
+                    e,
+                    crate::word_as(at(this, 0x30)),
+                    crate::word_as(slot.addr())
+                )
+            );
         });
     }
 }

@@ -69,6 +69,11 @@ const CONTROLLER_FLOAT: u32 = 0x011b_014c;
 const INPUT_DEFAULTS: u32 = 0x011f_426c;
 const VATS_STATE: u32 = 0x011f_2250;
 const VATS_TARGET: u32 = 0x011f_21cc;
+/// VATS' word `009c8d60` takes its multiplier's target from, the setting it falls back to and the
+/// float `009443f0` loads for it.
+const VATS_MULT_TARGET: u32 = 0x10;
+const VATS_MULT_SETTING: u32 = 0x011c_fcec;
+const VATS_MULT_GLOBAL: u32 = 0x011a_c3a4;
 const HEAD_TARGET_A: u32 = 0x011e_07d4;
 const HEAD_TARGET_B: u32 = 0x011e_07d0;
 const EYE_DIRECTION: u32 = 0x011a_9484;
@@ -351,7 +356,10 @@ fn stand_ins(e: &mut Engine) {
         ))
     });
     // The movement step's callees.
-    e.register(0x009c_8d60, logged_float::<0x40>);
+    // `009c8d60`'s tests and value of VATS' target (`0058d630`, `00507b00`); the floats it divides
+    // are the timer rate (`00716440`) and `VATS_MULT_GLOBAL` (`009443f0`).
+    e.register(0x0058_d630, logged::<0x44>);
+    e.register(0x0050_7b00, logged_float::<0x40>);
     e.register(0x0052_5420, logged::<0x42>);
     e.register(0x0081_0610, logged::<0x43>);
     e.register(0x0049_4390, writes::<0x45, 1, 3>);
@@ -689,7 +697,13 @@ fn world(e: &mut Engine, seed: u32, real_slots: bool) -> World {
     e.mem.set_u32(0x011d_10c8 + 4, r.pick(&[0, 50, 100]));
     e.mem.set_u64(0x0101_2060, 0);
     // The movement step's answers.
-    set_answer(e, 0x40, r.pick(&[0x3f80_0000, 0x3e80_0000]));
+    set_answer(e, 0x40, r.pick(&[0x3fc0_0000, 0, 0xbf80_0000]));
+    set_answer(e, 0x44, r.pick(&[0, 1]));
+    e.mem
+        .set_u32(VATS_MULT_GLOBAL, r.pick(&[0x3f80_0000, 0x3e80_0000]));
+    e.mem
+        .set_u32(VATS_STATE + VATS_MULT_TARGET, r.pick(&[actor, 0, actor]));
+    e.mem.set_f32(VATS_MULT_SETTING + 4, 0.25);
     for tag in [0x47, 0x48, 0x49, 0x56, 0x6a, 0x6b, 0x6d, 0x6e] {
         set_answer(
             e,
@@ -971,6 +985,10 @@ const BY_ADDRESS: &[u32] = &[
     0x005c_0880,
     0x005c_53d0,
     0x0092_8d00,
+    0x0058_d630,
+    0x0050_7b00,
+    0x0040_3e20,
+    0x0071_6440,
 ];
 
 /// The common part of every test here.
@@ -1500,7 +1518,7 @@ fn move_bodies_reach_their_branches() {
         ("0092f260: the heading set", 0x0092_f260, 0x8000 | 0x2c4),
         ("0092f260: the actor's after step", 0x0092_f260, 0x25),
         ("0092f260: the can-move flag set", 0x0092_f260, 0x19),
-        ("00886cb0: VATS' multiplier", 0x0088_6cb0, 0x40),
+        ("00886cb0: VATS' multiplier", 0x0088_6cb0, 0x44),
         ("00886cb0: in combat", 0x0088_6cb0, 0x41),
         ("00886cb0: the bip transform", 0x0088_6cb0, 0x74),
         ("00886cb0: the mover's step", 0x0088_6cb0, 0x8000 | 0x24),

@@ -180,7 +180,11 @@ pub fn step(e: &mut Engine, this: Ptr, delta: f32, _unused: u32) {
         let step_bits = e.mem.u32(FRAME_TIMER + 0xc);
         if e.mem.u32(VATS_STATE + 8) == 4 && actor == e.mem.u32(VATS_TARGET) {
             let step = x87_load32(step_bits);
-            let multiplier = e.call(0x009c_8d60, &args![VATS_STATE]).f64();
+            let multiplier = f64::from(engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x009c_8d60,
+                crate::ai::actor_state::vats_get_target_update_mult(e, crate::word_as(VATS_STATE))
+            ));
             #[allow(clippy::cast_possible_truncation)]
             {
                 delta = (multiplier * step) as f32;

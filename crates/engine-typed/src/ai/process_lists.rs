@@ -70,7 +70,6 @@ const PARENT_CELL: u32 = 0x40;
 const PROCESS_ME: u32 = 0xbc;
 const FOLLOWER_LIST: u32 = 0xc;
 const CELL_TEST: u32 = 0x0045_0ff0;
-const LIST_ADD_ITEM: u32 = 0x0090_5820;
 const LIST_PUSH: u32 = 0x005a_e3d0;
 /// Actor slots: `IsActor` (+0x100), the 3D node (+0x1d0), the update with the time (+0x25c), the
 /// animation step (+0x268) and `Actor::Update` (+0x2f8); the process's package check (+0x24).
@@ -370,7 +369,15 @@ fn level_0_followers(e: &mut Engine, actor: u32) {
     let copy = new_list(e);
     let mut node = e.mem.u32(followers.wrapping_add(FOLLOWER_LIST));
     while node != 0 && e.mem.u32(node) != 0 {
-        e.call(LIST_ADD_ITEM, &args![copy, node]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5820,
+            crate::ai::actor_state::highprocess_update_operator_new(
+                e,
+                crate::word_as(copy),
+                crate::word_as(node)
+            )
+        );
         node = e.mem.u32(node.wrapping_add(4));
     }
     let player = e.mem.u32(PLAYER);
@@ -634,7 +641,15 @@ pub fn check_player_followers(e: &mut Engine) {
     let all = new_list(e);
     let mut node = e.mem.u32(followers.wrapping_add(FOLLOWER_LIST));
     while node != 0 && e.mem.u32(node) != 0 {
-        e.call(LIST_ADD_ITEM, &args![all, node]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5820,
+            crate::ai::actor_state::highprocess_update_operator_new(
+                e,
+                crate::word_as(all),
+                crate::word_as(node)
+            )
+        );
         node = e.mem.u32(node.wrapping_add(4));
     }
     let mut node = all;
@@ -1228,7 +1243,15 @@ pub fn remove_excess_dead(e: &mut Engine, this: Ptr, time: f32) {
                     collected = collected.wrapping_add(1);
                     e.with_stack(4, |e, local| {
                         e.mem.set_u32(local.addr(), actor);
-                        e.call(LIST_ADD_ITEM, &args![list, local]);
+                        engine_core::typed_call!(
+                            crate::ai::FAMILY,
+                            0x0090_5820,
+                            crate::ai::actor_state::highprocess_update_operator_new(
+                                e,
+                                crate::word_as(list),
+                                crate::word_as(local)
+                            )
+                        );
                     });
                 }
             }

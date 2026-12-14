@@ -2647,7 +2647,10 @@ pub fn fn_00981d00(e: &mut Engine, this: Ptr<CombatController>, buffer: Ptr) {
         load_bytes(e, buffer, action_byte, 1);
         let action = e.mem.i8(action_byte) as i32;
         if action != -1 {
-            let action = fn_00982070(e, action);
+            let action = e
+                .inline_helper()
+                .call(0x0098_2070, &engine_core::args![action])
+                .u32();
             e.set(this, CombatController::pCurrentAction, Ptr::new(action));
         }
     });

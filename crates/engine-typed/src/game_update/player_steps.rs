@@ -141,8 +141,6 @@ const GROUP_REMOVE: u32 = 0x0098_69a0;
 const COMBATANT_COUNT: u32 = 0x0099_31c0;
 const MODEL_SWITCH: u32 = 0x0095_1a10;
 const VALUE_PART: u32 = 0x0094_c3d0;
-const PLAYER_UPDATE_MULT: u32 = 0x009c_8cc0;
-const TARGET_UPDATE_MULT: u32 = 0x009c_8d60;
 const IS_AIM_GROUP: u32 = 0x005f_2630;
 const ANIMATION_GROUP: u32 = 0x0089_7910;
 const SET_POSITION_Z: u32 = 0x0057_5b70;
@@ -857,7 +855,11 @@ pub fn update_animations(e: &mut Engine, this: u32) {
     let depth = e.mem.u8(UPDATE_NESTING);
     e.mem.set_u8(UPDATE_NESTING, depth.wrapping_add(1));
     let seconds = frame_seconds(e);
-    let multiplier = e.call(PLAYER_UPDATE_MULT, &args![VATS_OBJECT]).f64();
+    let multiplier = f64::from(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009c_8cc0,
+        crate::ai::actor_state::vats_get_player_update_mult(e, crate::word_as(VATS_OBJECT))
+    ));
     // `FMUL` the seconds (a double) at the thread's precision, then `FSTP`.
     let delta = f32::from_bits(x87_store32(x87_mul(multiplier, seconds)));
     let minus_one = e.mem.f32(MINUS_ONE_FLOAT);
@@ -1020,7 +1022,11 @@ pub fn force_move_mode(e: &mut Engine, this: u32, mode: u32) {
 /// (`011f21cc`), times the target's update multiplier (`009c8d60`).
 fn vats_scaled(e: &mut Engine, this: u32, value: f32) -> f32 {
     if e.mem.u32(VATS_OBJECT.wrapping_add(8)) == 4 && this == e.mem.u32(VATS_TARGET_ACTOR) {
-        let multiplier = e.call(TARGET_UPDATE_MULT, &args![VATS_OBJECT]).f32();
+        let multiplier = engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009c_8d60,
+            crate::ai::actor_state::vats_get_target_update_mult(e, crate::word_as(VATS_OBJECT))
+        );
         // `FMUL` the float at the thread's precision, then `FSTP`.
         return f32::from_bits(x87_store32(x87_mul(
             f64::from(multiplier),

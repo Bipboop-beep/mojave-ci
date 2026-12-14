@@ -833,6 +833,7 @@ fn add_script_object() {
         0x0048_7a00,
         leveled_list::add_script_object(u32, u32, u16, u16, u32, u32)
     ))
+    .goes_by_address(&[0x0090_5820])
     .forms()
     .local_at(0x0090_5820, 1, 4)
     .local_at(0x005a_e3d0, 1, 4)
@@ -853,6 +854,7 @@ fn add_object() {
         0x0048_7a60,
         leveled_list::add_object(u32, u16, u16, u32, u32) -> u32
     ))
+    .goes_by_address(&[0x0090_5820])
     .forms()
     .local_at(0x0090_5820, 1, 4)
     .local_at(0x005a_e3d0, 1, 4)

@@ -682,6 +682,7 @@ fn script_lines_run() {
         0x005e_0d20,
         runner::run_lines(Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>, Ptr<_>, bool, u8, u8, f32) -> bool
     ))
+    .goes_by_address(&[0x0090_5820])
     .common()
     .goes_by_address(&[
         0x0040_1030,

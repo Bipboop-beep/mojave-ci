@@ -3993,7 +3993,10 @@ pub fn fn_009527b0(e: &mut Engine, this: Ptr<PlayerCharacter>, list: u32) {
         }
         let item_slot = list_item_slot(e, node);
         let item = e.mem.u32(item_slot);
-        if fn_00952830(e, this, item, 0, 1) {
+        if e.inline_helper()
+            .call(0x0095_2830, &engine_core::args![this, item, 0, 1])
+            .bool()
+        {
             added = true;
         }
         node = list_next(e, node);

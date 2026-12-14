@@ -331,11 +331,19 @@ pub fn combat_goal_is_active(e: &mut Engine, this: Ptr, state: Ptr) -> bool {
         let kind = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, item));
         let value = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, item));
         if kind == 0x15 {
-            if fn_00984470(e, state, value) != 0 {
+            if e.inline_helper()
+                .call(0x0098_4470, &engine_core::args![state, value])
+                .u32()
+                != 0
+            {
                 return false;
             }
         } else if kind == 0x16 {
-            if fn_00984470(e, state, value) == 0 {
+            if e.inline_helper()
+                .call(0x0098_4470, &engine_core::args![state, value])
+                .u32()
+                == 0
+            {
                 return false;
             }
         } else if !e

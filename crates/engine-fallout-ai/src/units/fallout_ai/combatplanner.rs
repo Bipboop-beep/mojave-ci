@@ -1142,7 +1142,10 @@ pub fn combat_planner_get_node_connections(e: &mut Engine, this: Ptr, node: Ptr,
                 .mem
                 .u32(state.wrapping_add(i.wrapping_mul(8)).wrapping_add(0x5c));
             let kind = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, goal));
-            let mut list = fn_009957f0(e, kind);
+            let mut list = e
+                .inline_helper()
+                .call(0x0099_57f0, &engine_core::args![kind])
+                .u32();
             let mut connected = false;
             while list != 0 {
                 let Some(step) = node_item(e, list) else {

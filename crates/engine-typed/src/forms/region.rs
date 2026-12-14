@@ -50,7 +50,6 @@ const DATA_LIST_OWNS: u32 = 8;
 const DATA_LIST_SIZE: u32 = 0xc;
 const LIST_COUNT: u32 = 0x005a_e380;
 const DATA_LIST_ADD: u32 = 0x005a_e3d0;
-const GRASS_LIST_ADD: u32 = 0x0090_5820;
 const COPY_SLOT: u32 = 0x14;
 const GRASS_DELETE_SLOT: u32 = 8;
 const GRASS_OBJECT_VTABLE: u32 = 0x0102_3ec4;
@@ -557,7 +556,15 @@ pub fn load_region(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     0x0044_1110,
                     pathing::location::world_space(e, this.cast())
                 );
-                e.call(GRASS_LIST_ADD, &args![lists, current]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0090_5820,
+                    crate::ai::actor_state::highprocess_update_operator_new(
+                        e,
+                        crate::word_as(lists),
+                        crate::word_as(current)
+                    )
+                );
             }
             POINTS_CHUNK => {
                 let list = e.mem.u32(current.addr());
@@ -831,7 +838,15 @@ pub fn load_sound_data(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                         e.mem.set_u32(this.byte_add(SOUND_MEDIA).addr(), value);
                     }
                 } else {
-                    e.call(GRASS_LIST_ADD, &args![this.byte_add(SOUND_INCIDENTALS), id]);
+                    engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0090_5820,
+                        crate::ai::actor_state::highprocess_update_operator_new(
+                            e,
+                            crate::word_as(this.byte_add(SOUND_INCIDENTALS)),
+                            crate::word_as(id)
+                        )
+                    );
                 }
             });
         }
@@ -923,9 +938,14 @@ pub fn load_sound_data(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                         )
                         .addr();
                         e.mem.set_u32(sound.addr(), resolved);
-                        e.call(
-                            GRASS_LIST_ADD,
-                            &args![this.byte_add(SOUND_MEMBERS + SOUND_LIST), slot],
+                        engine_core::typed_call!(
+                            crate::ai::FAMILY,
+                            0x0090_5820,
+                            crate::ai::actor_state::highprocess_update_operator_new(
+                                e,
+                                crate::word_as(this.byte_add(SOUND_MEMBERS + SOUND_LIST)),
+                                crate::word_as(slot)
+                            )
                         );
                     } else {
                         finish_delete(e, sound, DELETE_FLAG);
@@ -2173,7 +2193,15 @@ pub fn add_imposter(e: &mut Engine, this: Ptr, reference: u32) -> bool {
         {
             return false;
         }
-        e.call(GRASS_LIST_ADD, &args![this.byte_add(DATA_LIST), slot]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5820,
+            crate::ai::actor_state::highprocess_update_operator_new(
+                e,
+                crate::word_as(this.byte_add(DATA_LIST)),
+                crate::word_as(slot)
+            )
+        );
         true
     })
 }
@@ -3439,9 +3467,14 @@ pub fn copy_construct_imposter_data(e: &mut Engine, this: Ptr, source: Ptr) -> P
         );
         while node != 0 {
             let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-            e.call(
-                GRASS_LIST_ADD,
-                &args![this.addr().wrapping_add(DATA_LIST), item],
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5820,
+                crate::ai::actor_state::highprocess_update_operator_new(
+                    e,
+                    crate::word_as(this.addr().wrapping_add(DATA_LIST)),
+                    crate::word_as(item)
+                )
             );
             node = next_node(e, node);
         }
@@ -3617,9 +3650,14 @@ pub fn add_grass(e: &mut Engine, this: Ptr, item: u32) -> bool {
 pub fn append_grass(e: &mut Engine, this: Ptr, item: u32) {
     e.with_stack(SECOND_WORD, |e, slot| {
         e.mem.set_u32(slot.addr(), item);
-        e.call(
-            GRASS_LIST_ADD,
-            &args![this.addr().wrapping_add(LIST_HEAD), slot],
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5820,
+            crate::ai::actor_state::highprocess_update_operator_new(
+                e,
+                crate::word_as(this.addr().wrapping_add(LIST_HEAD)),
+                crate::word_as(slot)
+            )
         );
     });
     let at = this.addr().wrapping_add(LIST_VALUE);
