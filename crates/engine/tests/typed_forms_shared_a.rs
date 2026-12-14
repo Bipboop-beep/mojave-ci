@@ -994,6 +994,10 @@ fn add_to_container() {
         e.mem.set_u32(CAN_ADD_ANSWER, case.word(9));
         let l = scenario_list(e, case.word(0), case.word(5));
         let container = block(e, 0xc);
+        // An empty item list (+4: no item, no next; 00717e50 and 008256d0, called at 00481925 and
+        // 00481936): AddObjectToContainer (004818e0) runs as itself and walks it.
+        e.mem.set_u32(container + 4, 0);
+        e.mem.set_u32(container + 8, 0);
         vec![
             l,
             case.word(1),
@@ -1041,6 +1045,10 @@ fn add_for_reference() {
         let l = scenario_list(e, 0, 1);
         let reference = block(e, 0x60);
         let container = block(e, 0xc);
+        // An empty item list (+4: no item, no next; 00717e50 and 008256d0, called at 00481925 and
+        // 00481936): AddObjectToContainer (004818e0) runs as itself and walks it.
+        e.mem.set_u32(container + 4, 0);
+        e.mem.set_u32(container + 8, 0);
         // 0: both; 1: no reference; 2: no container.
         vec![
             l,
