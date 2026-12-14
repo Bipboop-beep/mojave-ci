@@ -5598,7 +5598,7 @@ pub fn display_planner_state(e: &mut Engine, this: Ptr) {
         let window = me.wrapping_add(0xc);
         let top = |e: &mut Engine, title: u32, param: u32| {
             e.mem.set_u32(tv, TREE_ROOT);
-            let label = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(title)); words title, 0u32);
+            let label = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(title)); words title; unused 0u32);
             e.mem.set_u32(tv + 0x18, label);
             e.mem.set_u32(tv + 0x20, 0);
             e.mem.set_u32(tv + 0x24, 0);
@@ -5610,7 +5610,7 @@ pub fn display_planner_state(e: &mut Engine, this: Ptr) {
         for i in 0..0x14u32 {
             e.mem.set_u32(tv, states);
             e.call(0x009a_ae70, &args![world, text, 0xa28u32, i]);
-            let label = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(text)); words text, 0u32);
+            let label = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(text)); words text; unused 0u32);
             e.mem.set_u32(tv + 0x18, label);
             let hwnd = e.mem.u32(window);
             insert_tree_item(e, hwnd, tv);
@@ -5630,7 +5630,7 @@ pub fn display_planner_state(e: &mut Engine, this: Ptr) {
                     let data = engine_core::typed_call!(super::FAMILY, 0x0099_48d0, super::components::combatplanner_get_stride_2(e, crate::word_as(plan), crate::word_as(i)));
                     e.mem.set_u32(tv, plan_item);
                     e.vcall(step, 0x10, &args![step_text, 0x104u32, data]);
-                    let label = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(step_text)); words step_text, 0u32);
+                    let label = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(step_text)); words step_text; unused 0u32);
                     e.mem.set_u32(tv + 0x18, label);
                     let hwnd = e.mem.u32(window);
                     insert_tree_item(e, hwnd, tv);
@@ -5746,7 +5746,7 @@ pub fn display_search_tree(e: &mut Engine, this: Ptr, parent: u32, node: Ptr) {
             e.call(PRINT_TEXT, &args![text, 0x104u32, START_FORMAT, count]);
         }
         let window = me.wrapping_add(0xc);
-        let label = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(text)); words text, 0u32);
+        let label = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(text)); words text; unused 0u32);
         e.mem.set_u32(tv + 0x18, label);
         e.mem.set_u32(tv + 0x20, 3);
         e.mem.set_u32(tv + 0x24, 3);
@@ -5762,7 +5762,7 @@ pub fn display_search_tree(e: &mut Engine, this: Ptr, parent: u32, node: Ptr) {
             PRINT_TEXT,
             &args![text, 0x104u32, COST_FORMAT, cost, state_key],
         );
-        let label = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(text)); words text, 0u32);
+        let label = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(text)); words text; unused 0u32);
         e.mem.set_u32(tv + 0x18, label);
         e.mem.set_u32(tv + 0x20, 5);
         e.mem.set_u32(tv + 0x24, 5);
@@ -5780,7 +5780,7 @@ pub fn display_search_tree(e: &mut Engine, this: Ptr, parent: u32, node: Ptr) {
                 .u32(state.wrapping_add(i.wrapping_mul(8)).wrapping_add(0x5c));
             if goal != 0 {
                 engine_core::typed_call!(super::FAMILY, 0x009a_a150, super::components::invoke_format_into(e, crate::word_as(goal), crate::word_as(text), 0x104u32, 0xffff_ffffu32));
-                let label = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(text)); words text, 0u32);
+                let label = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(text)); words text; unused 0u32);
                 e.mem.set_u32(tv + 0x18, label);
                 e.mem.set_u32(tv + 0x20, 6);
                 e.mem.set_u32(tv + 0x24, 6);
@@ -6671,6 +6671,8 @@ pub fn crime_destructor(e: &mut Engine, this: Ptr<Crime>) {
             .call(LISTS_CRIME_ALARM_ACTORS, &args![PROCESS_LISTS, base, 1u32])
             .u32();
         if node != 0 {
+            // 009eb826 jumps back without advancing this cursor. Preserve the executable's
+            // nonterminating alarm-list path rather than inventing an iteration step.
             loop {
                 let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
                 let actor = e.mem.u32(slot);
