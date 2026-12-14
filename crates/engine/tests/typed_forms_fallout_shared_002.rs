@@ -1115,7 +1115,6 @@ fn bgs_00474fc0_biped_list_compare() {
 
 const BYTE_SWAP: u32 = 0x0040_1080;
 const STRING_SET: u32 = 0x0040_37f0;
-const CHUNK_DATA: u32 = 0x0047_2890;
 const FILE_SWAPPED_AT: u32 = 0x299;
 const LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 const CLEAR_MODELS: u32 = 0x005e_3d50;
