@@ -177,14 +177,14 @@ pub(super) fn install_rigid_body_init(e: &mut Engine) {
     const FIXED_MOTION_VTABLE: u32 = 0x010c_6cdc;
     for (slot, address) in [(0xc, 0x00c8_6380), (0x1c, 0x00d1_dec0), (0x2c, 0x00d1_dee0)] {
         e.mem.set_u32(FIXED_MOTION_VTABLE + slot, address);
-        e.register(address, nothing);
     }
+    e.register(0x00c8_6380, nothing);
     e.register(FIXED_MOTION_CONSTRUCT, |e, a| {
         e.mem.set_u32(a[0], FIXED_MOTION_VTABLE);
         e.mem.set_u8(a[0] + 8, 4);
         ret(a[0])
     });
-    for address in [UFLOAT_ASSIGN, ADD_REFERENCE, REMOVE_REFERENCE, 0x00a2_9680] {
+    for address in [UFLOAT_ASSIGN, ADD_REFERENCE, REMOVE_REFERENCE] {
         e.register(address, nothing);
     }
     e.register(SHAPE_KEY_LIMIT, |_, _| ret(0));

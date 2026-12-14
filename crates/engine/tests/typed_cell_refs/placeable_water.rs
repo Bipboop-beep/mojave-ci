@@ -123,7 +123,6 @@ const GET_3D: u32 = 0x0043_fcd0;
 
 /// The callees by address.
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
-const ALLOCATE: u32 = 0x00aa_13e0;
 const BASE_IS_CELL_WATER: u32 = 0x0045_2440;
 const BOX_SHAPE_NEW: u32 = 0x00c9_ddb0;
 const COPY_VECTOR4: u32 = 0x004a_3f10;
@@ -307,13 +306,18 @@ fn stand_ins(e: &mut Engine) {
         let mask = e.mem.u32(NO_HAVOK_BLOCK);
         block_unless(e, a[1], mask, &HAVOK_SIZES)
     });
-    e.register(ALLOCATE, |e, a| {
-        if a[0] == BODY_SIZE && e.mem.u32(NO_BODY) != 0 {
-            return ret(0);
-        }
-        let mask = e.mem.u32(NO_BLOCK);
-        block_unless(e, a[0], mask, &SIZES)
-    });
+    super::gamebryo_heap(
+        e,
+        |e, a| {
+            let size = e.mem.u32(a[1]);
+            if size == BODY_SIZE && e.mem.u32(NO_BODY) != 0 {
+                return ret(0);
+            }
+            let mask = e.mem.u32(NO_BLOCK);
+            block_unless(e, size, mask, &SIZES)
+        },
+        nothing,
+    );
     e.register(BASE_IS_CELL_WATER, |e, _| ret(e.mem.u32(IS_CELL_WATER)));
     for addr in [BOX_SHAPE_NEW, QUATERNION_NEW, BSX_FLAGS_NEW] {
         e.register(addr, construct);
