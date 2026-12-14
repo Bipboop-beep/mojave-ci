@@ -561,6 +561,7 @@ const COMMAND_CALLS: &[u32] = &[
     0x0043_8390,
     0x0043_8ef0,
     0x0043_8f10,
+    0x0043_9410,
     0x0043_9ef0,
     0x0043_b1b0,
     0x0043_b300,
@@ -572,6 +573,7 @@ const COMMAND_CALLS: &[u32] = &[
     0x0043_d410,
     0x0043_d4d0,
     0x0043_f8d0,
+    0x0043_fa80,
     0x0044_0460,
     0x0044_0da0,
     0x0044_1110,
@@ -602,6 +604,7 @@ const COMMAND_CALLS: &[u32] = &[
     0x0046_ffb0,
     0x0047_02f0,
     0x0047_0c70,
+    0x0047_39b0,
     0x0048_12f0,
     0x0048_1610,
     0x0048_1680,
@@ -612,6 +615,7 @@ const COMMAND_CALLS: &[u32] = &[
     0x0048_d150,
     0x0049_0f80,
     0x0049_6940,
+    0x004a_5ff0,
     0x004a_8f50,
     0x004a_a340,
     0x004a_c110,
@@ -619,6 +623,7 @@ const COMMAND_CALLS: &[u32] = &[
     0x004a_fb00,
     0x004b_9ba0,
     0x004d_61b0,
+    0x004d_64c0,
     0x004d_9100,
     0x004d_c110,
     0x004d_e490,
@@ -6766,6 +6771,28 @@ fn command_quarter_count() {
         })
         .run()
         .assert_same();
+
+    Diff::new(entry!(0x005d_ec30, command_queries::quarter_count(ScriptArgs) -> bool))
+        .goes_by_address(COMMAND_CALLS)
+        .control_words(ROUNDING_BY_THREAD)
+        .inputs(&[
+            Input::Of(&[100, 16_777_217, i32::MAX as u32, 0xffff_ff9c]),
+            Input::Of(&[24, 25, 26, 49, 50, 74, 75, 99, 100, 101, 16_777_216]),
+        ])
+        .setup(|e, c| {
+            query_engine(e);
+            let (form, _) = quarter_world(
+                e,
+                0x55,
+                c.word(0) as i32,
+                &[(1, 90), (0x55, c.word(1) as i32)],
+            );
+            let a = command(e, 0);
+            query_parse_gives(e, true, &[form]);
+            args![a].to_vec()
+        })
+        .run()
+        .assert_same();
 }
 
 #[test]
@@ -6791,8 +6818,20 @@ fn command_script_get_dlc_count_function() {
 fn command_set_mod_slot() {
     Diff::new(entry!(0x005d_dae0, command_queries::set_mod_slot(ScriptArgs) -> bool))
         .goes_by_address(COMMAND_CALLS)
-        .inputs(&[Input::Of(&[0])])
+        .inputs(&[Input::Of(&[0, 1, 2, 3, 4, u32::MAX]), Input::Of(&[0, 1])])
         .max_calls(4096)
+        .setup(|e, c| {
+            query_engine(e);
+            let this_obj = weapon_mod_doubles(e, c.word(1) != 0);
+            let a = command(e, this_obj);
+            query_parse_gives(e, true, &[7, c.word(0)]);
+            args![a].to_vec()
+        })
+        .run()
+        .assert_same();
+
+    Diff::new(entry!(0x005d_dae0, command_queries::set_mod_slot(ScriptArgs) -> bool))
+        .goes_by_address(COMMAND_CALLS)
         .setup(|e, _| prepare_set_mod_slot_ignores_other_slots_and_non_actors(e))
         .run()
         .assert_same();
@@ -7343,7 +7382,8 @@ fn command_script_output_mem_stats() {
     Diff::new(entry!(0x005b_5e60, command_queries::script_output_mem_stats(ScriptArgs) -> bool))
         .goes_by_address(COMMAND_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2])])
-        .max_calls(4096)
+        // Each of the three textures shifts up to 2047 pointer slots before the output scan.
+        .max_calls(32_768)
         .setup(|e, c: &Case| match c.word(0) {
             0 => {
                 prepare_mem_stats_names_its_files_after_the_argument_and_dumps_the_model_maps(e, 0)

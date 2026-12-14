@@ -4090,8 +4090,20 @@ pub fn query_player_mode(e: &mut Engine, a: ScriptArgs) -> bool {
 pub fn store_interpolation(e: &mut Engine, this: Ptr, output: Ptr) {
     e.with_stack(16, |e, result| {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, result));
-        typed_call!(crate::scripts::FAMILY, 0x005d_bec0, crate::scripts::command_queries::blend_vectors(e, this, result); inline);
-        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0045_8620, crate::cell_refs::tes_p2::fn_00458620(e, crate::word_as(output), crate::word_as(result)));
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_bec0,
+            crate::scripts::command_queries::blend_vectors(e, this, result)
+        );
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0045_8620,
+            crate::cell_refs::tes_p2::fn_00458620(
+                e,
+                crate::word_as(output),
+                crate::word_as(result)
+            )
+        );
     });
 }
 
@@ -4099,7 +4111,11 @@ pub fn store_interpolation(e: &mut Engine, this: Ptr, output: Ptr) {
 pub fn blend_vectors(e: &mut Engine, this: Ptr, output: Ptr) {
     e.with_stack(16, |e, weight| {
         let t = e.mem.f32(this.addr() + 0x40);
-        typed_call!(crate::scripts::FAMILY, 0x005d_bf20, crate::scripts::command_queries::axis_vector(e, weight, t); inline);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005d_bf20,
+            crate::scripts::command_queries::axis_vector(e, weight, t)
+        );
         const SECOND_VECTOR: u32 = 0x10;
         e.inline_helper().call(
             0x005d_bf70,
