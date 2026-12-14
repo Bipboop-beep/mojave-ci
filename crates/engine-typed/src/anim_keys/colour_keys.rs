@@ -83,15 +83,18 @@ pub fn equal_20(e: &mut Engine, first: Ptr, second: Ptr) -> u32 {
     if same_time & 0xff == 0 {
         return same_time;
     }
-    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+    // The exe returns the comparison's eax as it is (dis 00a299e2..00a299e9), so a call by address
+    // keeps its whole word.
+    let (first, second) = (first.addr() + 4, second.addr() + 4);
+    engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x004a_4cc0,
         crate::cell_refs::scene_effects::equal_float_lanes(
             e,
-            crate::word_as(first.addr() + 4),
-            crate::word_as(second.addr() + 4)
-        )
-    ))
+            crate::word_as(first),
+            crate::word_as(second)
+        ); registers first, second
+    )
     .u32()
 }
 

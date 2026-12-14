@@ -2195,6 +2195,7 @@ fn anim_colour_keys_equal() {
         Input::Of(&[0x1234_5678, 0, 0xff, 0xffff_ffff]),
     ])
     .setup(colour_equal_setup)
+    .goes_by_address(&[0x004a_4cc0])
     .run()
     .assert_same();
     // The jump to it.
@@ -2208,6 +2209,7 @@ fn anim_colour_keys_equal() {
         Input::Of(&[0x1234_5678, 0, 0xff, 0xffff_ffff]),
     ])
     .setup(colour_equal_setup)
+    .goes_by_address(&[0x004a_4cc0])
     .run()
     .assert_same();
 }
