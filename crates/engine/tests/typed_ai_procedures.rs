@@ -255,10 +255,11 @@ fn attack_low_scalar_deleting_destructor() {
 #[test]
 fn attack_melee_construct() {
     const CLEAR_FLOAT: u32 = 0x0043_00a0;
-    const MEMBER_CONSTRUCT: u32 = 0x009c_ff10;
     const MINUS_ONE: u32 = 0x0101_2054;
     const FLOAT_MAX: u32 = 0x0109_0bc0;
     const SET_TIME_STAMP: u32 = 0x0043_5de0;
+    // The movement restrictions' location starts as this point (`009cff10`).
+    const DEFAULT_POINT: u32 = 0x011f_426c;
     Diff::new(entry!(0x009c_c0c0, run_009cc0c0::construct(Ptr) -> Ptr))
         .family(&AI)
         .goes_by_address(&[0x0043_00a0])
@@ -268,7 +269,11 @@ fn attack_melee_construct() {
             e.mem.set_f32(MINUS_ONE, -1.0);
             e.map(FLOAT_MAX & !0xfff, 0x1000);
             e.mem.set_f32(FLOAT_MAX, f32::MAX);
-            stub(e, &[CLEAR_FLOAT, MEMBER_CONSTRUCT]);
+            e.map(DEFAULT_POINT & !0xfff, 0x1000);
+            e.mem.set_f32(DEFAULT_POINT, 1.5);
+            e.mem.set_f32(DEFAULT_POINT + 4, -2.0);
+            e.mem.set_f32(DEFAULT_POINT + 8, 3.25);
+            stub(e, &[CLEAR_FLOAT]);
             e.register(SET_TIME_STAMP, |e, a| {
                 e.mem.set_u32(a[0], a[1]);
                 Ret::default()

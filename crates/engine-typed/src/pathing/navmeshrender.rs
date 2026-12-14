@@ -124,7 +124,6 @@ const TEST_OBJECTS_CREATE_SPHERE: u32 = 0x00c5_6680;
 const SLOT_ATTACH_CHILD: u32 = 0xdc;
 const SLOT_DETACH_CHILD: u32 = 0xe8;
 const NI_T_MAP_REMOVE_ALL: u32 = 0x0043_8af0;
-const SIMPLE_ARRAY_REALLOCATE: u32 = 0x009f_6540;
 /// The vtables of the classes built here.
 const VTABLE_NAV_MESH_NODE_MAP: u32 = 0x0106_b52c;
 const VTABLE_NAV_MESH_CELL_MAP: u32 = 0x0106_b54c;
@@ -1319,7 +1318,16 @@ pub fn colour_array_set_size(e: &mut Engine, this: Ptr, new_size: u32, shrink: b
             e.mem.set_u32(this_address + 4, buffer);
             e.mem.set_u32(this_address + 0xc, new_size);
         } else {
-            e.call(SIMPLE_ARRAY_REALLOCATE, &args![this, new_size, size]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x009f_6540,
+                crate::ai::combat_groups::update_move_elements(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(new_size),
+                    crate::word_as(size)
+                )
+            );
             e.mem.set_u32(this_address + 0xc, new_size);
         }
         let buffer = e.mem.u32(this_address + 4);
@@ -1349,7 +1357,16 @@ pub fn colour_array_set_size(e: &mut Engine, this: Ptr, new_size: u32, shrink: b
         );
         e.mem.set_u32(this_address + 8, new_size);
         if shrink && new_size <= e.mem.u32(this_address + 0xc) >> 2 {
-            e.call(SIMPLE_ARRAY_REALLOCATE, &args![this, new_size, new_size]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x009f_6540,
+                crate::ai::combat_groups::update_move_elements(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(new_size),
+                    crate::word_as(new_size)
+                )
+            );
             e.mem.set_u32(this_address + 0xc, new_size);
         }
     } else {

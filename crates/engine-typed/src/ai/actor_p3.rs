@@ -3289,8 +3289,6 @@ const PROCESS_SLOT_25C: u32 = 0x25c;
 
 /// `FleePackage::FleePackage` (this, avoided reference, 0, 0).
 const FLEE_PACKAGE_CONSTRUCT: u32 = 0x009f_0e00;
-/// `FleePackage::AddAvoidedRef`.
-const FLEE_PACKAGE_ADD_AVOIDED_REF: u32 = 0x009f_1310;
 /// Process virtual slots used by `fn_00897de0`: `0xe4` returns a `float`,
 /// `0xe8` takes one, `0x710` takes the actor.
 const PROCESS_SLOT_E4: u32 = 0xe4;
@@ -3374,7 +3372,15 @@ pub fn fn_00897de0(
                 .ptr()
         };
     }
-    e.call(FLEE_PACKAGE_ADD_AVOIDED_REF, &args![flee, avoided]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009f_1310,
+        super::combat_groups::flee_package_add_avoided_ref(
+            e,
+            crate::word_as(flee),
+            crate::word_as(avoided)
+        )
+    );
     let mut target = typed_call!(leaf::FAMILY, 0x0067_1d10, leaf::word_at_30(e, flee))
         .into_ret()
         .ptr::<()>();

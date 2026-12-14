@@ -2967,7 +2967,14 @@ pub fn combatgroupstrategy_construct_4(e: &mut Engine, this: Ptr, strategy_type:
 pub fn combatgroupstrategy_query_data_min_detection(e: &mut Engine, this: Ptr) -> i32 {
     const DATA_MIN_DETECTION: u32 = 0xc;
     if (e.mem.u32(this.addr() + DATA_MIN_DETECTION)) == u32::from_ne_bytes(i32::MAX.to_ne_bytes()) {
-        e.call(0x0099_05a0, &args![this]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x0099_05a0,
+            super::combat_groups::combatgroupstrategy_update_group_member_actor(
+                e,
+                crate::word_as(this)
+            )
+        );
     }
     i32::from_ne_bytes((e.mem.u32(this.addr() + DATA_MIN_DETECTION)).to_ne_bytes())
 }
@@ -2976,7 +2983,14 @@ pub fn combatgroupstrategy_query_data_min_detection(e: &mut Engine, this: Ptr) -
 pub fn combatgroupstrategy_compute_min_max_target_detection(e: &mut Engine, this: Ptr) -> i32 {
     const DATA_MAX_DETECTION: u32 = 0x10;
     if (e.mem.u32(this.addr() + DATA_MAX_DETECTION)) == u32::from_ne_bytes(i32::MIN.to_ne_bytes()) {
-        e.call(0x0099_05a0, &args![this]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x0099_05a0,
+            super::combat_groups::combatgroupstrategy_update_group_member_actor(
+                e,
+                crate::word_as(this)
+            )
+        );
     }
     i32::from_ne_bytes((e.mem.u32(this.addr() + DATA_MAX_DETECTION)).to_ne_bytes())
 }
@@ -3081,7 +3095,11 @@ pub fn destruct(e: &mut Engine) {
         0x0098_4a90,
         crate::ai::process_tasks::read_global(e)
     );
-    e.call(0x0099_00b0, &args![]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0099_00b0,
+        super::combat_groups::combatgroupstrategy_read_global(e)
+    );
     engine_core::typed_call!(
         super::FAMILY,
         0x0098_3940,
@@ -3173,7 +3191,15 @@ pub fn combatmanager_invoke_2(e: &mut Engine, this: Ptr, first: Ptr, second: Ptr
 
 // Typed from 00992700
 pub fn combatmanager_invoke_3(e: &mut Engine, this: Ptr, _unused_1: u32, actor: Ptr) {
-    e.call(0x0099_29e0, &args![this, actor]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0099_29e0,
+        super::combat_groups::combatmanager_invoke_frame_bytes(
+            e,
+            crate::word_as(this),
+            crate::word_as(actor)
+        )
+    );
 }
 
 // Typed from 009928a0
@@ -3638,7 +3664,15 @@ pub fn query_2(e: &mut Engine, this: Ptr) -> Ptr {
 pub fn explosion_query_offset(e: &mut Engine, this: Ptr, source: Ptr) -> Ptr {
     const FIELD_30: u32 = 0x30;
     const FIELD_24: u32 = 0x24;
-    e.call(0x009a_e4d0, &args![this, source]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009a_e4d0,
+        super::combat_groups::explosion_query_frame_bytes(
+            e,
+            crate::word_as(this),
+            crate::word_as(source)
+        )
+    );
     e.call(
         0x004b_4e50,
         &args![this.addr() + FIELD_30, source.addr() + FIELD_24],
@@ -3692,7 +3726,16 @@ pub fn explosion_initialize(e: &mut Engine, this: Ptr, capacity: u32) -> Ptr {
 
 // Typed from 009b2e00
 pub fn explosion_invoke(e: &mut Engine, records: Ptr, count: i32) {
-    e.call(0x009b_2e90, &args![records, count, 0u8]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009b_2e90,
+        super::combat_groups::explosion_invoke(
+            e,
+            crate::word_as(records),
+            crate::word_as(count),
+            crate::word_as(0u8)
+        )
+    );
 }
 
 // Typed from 009b4d90
@@ -4642,7 +4685,15 @@ pub fn escort_actor_package_data_handle_deleted_reference(
 ) {
     const SLOT: u32 = 0x100;
     if e.vcall(reference.addr(), SLOT, &args![]).bool() {
-        e.call(0x009f_0a60, &args![this, reference]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x009f_0a60,
+            super::combat_groups::escortpackage_update_list_remove(
+                e,
+                crate::word_as(this),
+                crate::word_as(reference)
+            )
+        );
     }
 }
 
@@ -4801,7 +4852,15 @@ pub fn patrol_actor_package_data_init(e: &mut Engine, this: Ptr, actor: u32, pac
     e.mem.set_u32(this.byte_add(I_CURRENT_REFERENCE).addr(), 0);
     e.mem.set_u8(this.byte_add(B_PATROL_DIRECTION).addr(), 1);
     e.mem.set_u32(this.byte_add(I_LOOP_AROUND_INDEX).addr(), 0);
-    let built = e.call(0x009f_2da0, &args![this]).u32().to_le_bytes()[0];
+    let built = engine_core::typed_call!(
+        super::FAMILY,
+        0x009f_2da0,
+        super::combat_groups::patrol_actor_package_data_build_reference_array(
+            e,
+            crate::word_as(this)
+        )
+    )
+    .to_le_bytes()[0];
     if built != 0 {
         let data = e.mem.u32(this.byte_add(P_PACKAGE_DATA).addr());
         if (engine_core::typed_call!(
@@ -5011,7 +5070,16 @@ pub fn spectatorpackage_update_move_count(e: &mut Engine, this: Ptr, start: u32,
     let gap = start
         .wrapping_mul(THREAT_SIZE)
         .wrapping_add(e.mem.u32(base + ARRAY_BUFFER));
-    e.call(0x009f_8f60, &args![this, Ptr::<()>::new(gap), count]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009f_8f60,
+        super::combat_groups::spectatorpackage_invoke_threat_delete(
+            e,
+            crate::word_as(this),
+            crate::word_as(Ptr::<()>::new(gap)),
+            crate::word_as(count)
+        )
+    );
     let size = e.mem.u32(base + ARRAY_SIZE);
     let source = e
         .mem
@@ -5037,7 +5105,16 @@ pub fn spectatorpackage_update_array_free_buffer(e: &mut Engine, this: Ptr, free
     }
     let buffer = e.mem.u32(base + ARRAY_BUFFER);
     let size = e.mem.u32(base + ARRAY_SIZE);
-    e.call(0x009f_8f60, &args![this, Ptr::<()>::new(buffer), size]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009f_8f60,
+        super::combat_groups::spectatorpackage_invoke_threat_delete(
+            e,
+            crate::word_as(this),
+            crate::word_as(Ptr::<()>::new(buffer)),
+            crate::word_as(size)
+        )
+    );
     if free != 0 {
         engine_core::typed_call!(
             crate::pathing::FAMILY,

@@ -1425,7 +1425,8 @@ pub fn fn_009f8b30(e: &mut Engine, this: Ptr, size: u32, shrink: u8) {
     } else if size < e.mem.u32(base + ARRAY_SIZE) {
         let old = e.mem.u32(base + ARRAY_SIZE);
         let first = item(e, size);
-        fn_009f8f60(e, this, Ptr::new(first), old.wrapping_sub(size));
+        e.inline_helper()
+            .call(0x009f_8f60, &args![this, first, old.wrapping_sub(size)]);
         e.mem.set_u32(base + ARRAY_SIZE, size);
         if shrink != 0 && size <= e.mem.u32(base + ARRAY_ALLOC_SIZE) >> 2 {
             e.call(0x009f_9040, &engine_core::args![this, size, size]);

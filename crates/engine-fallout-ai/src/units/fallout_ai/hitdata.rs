@@ -1866,7 +1866,10 @@ pub fn hit_data_set_targeted_limb(e: &mut Engine, hit: Ptr<HitData>, projectile:
                     let value = e.mem.u32(impact.wrapping_add(4 + 4 * word));
                     set_field(e, hit, HIT_LOCATION + 4 * word, value);
                 }
-                let direction = fn_009b7010(e, Ptr::new(projectile), Ptr::new(ebp - 0x3c));
+                let direction = e
+                    .inline_helper()
+                    .call(0x009b_7010, &args![projectile, ebp - 0x3c])
+                    .ptr::<()>();
                 for word in 0..3 {
                     let value = e.mem.u32(direction.addr() + 4 * word);
                     set_field(e, hit, HIT_DIRECTION + 4 * word, value);
@@ -2013,9 +2016,15 @@ fn node_limb(e: &mut Engine, hit: Ptr<HitData>, body: u32) -> u32 {
 /// `005dc980`).
 fn add_part(e: &mut Engine, random: Ptr, parts: u32, limb: u32) {
     let part = e.call(GET_BODY_PART, &args![parts, limb]).u32();
-    if part != 0 && !fn_009b79d0(e, random, part) {
+    if part != 0
+        && !e
+            .inline_helper()
+            .call(0x009b_79d0, &args![random, part])
+            .bool()
+    {
         let weight = e.call(0x005d_c980, &args![part]).u8();
-        fn_009b7990(e, random, part, u32::from(weight));
+        e.inline_helper()
+            .call(0x009b_7990, &args![random, part, u32::from(weight)]);
     }
 }
 

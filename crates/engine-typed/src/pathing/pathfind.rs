@@ -86,7 +86,6 @@ const SOLUTION_DESTRUCT: u32 = 0x006e_7720;
 const ARRAY_IS_FULL: u32 = 0x0043_8b90;
 const ARRAY_GROWN_CAPACITY: u32 = 0x009a_3910;
 const PATH_ELEMENTS_COPY: u32 = 0x009a_3b20;
-const PATH_ELEMENTS_REALLOCATE: u32 = 0x009a_3c50;
 const PATH_POINT_ASSIGN: u32 = 0x006c_f900;
 const CROSSED_TRIANGLE_SCRAP_ARRAY_BASE_DESTRUCT: u32 = 0x006d_b930;
 const FLOAT_SIMPLE_ARRAY_DESTRUCT: u32 = 0x006d_b720;
@@ -3372,7 +3371,16 @@ pub fn path_array_reserve(e: &mut Engine, this: Ptr, capacity: u32) {
         e.mem.set_u32(this + 8, capacity);
     }
     let size = e.mem.u32(this + 8);
-    e.call(PATH_ELEMENTS_REALLOCATE, &args![this, capacity, size]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_3c50,
+        crate::ai::combat_groups::update_move_items(
+            e,
+            crate::word_as(this),
+            crate::word_as(capacity),
+            crate::word_as(size)
+        )
+    );
     e.mem.set_u32(this + 0xc, capacity);
 }
 

@@ -22,7 +22,7 @@ pub fn fn_0098f840(e: &mut Engine, _this: Ptr, entries: u32, count: u32) {
         let at = index.wrapping_mul(ENTRY_SIZE).wrapping_add(entries);
         let block = e.call(PLACEMENT_NEW, &args![ENTRY_SIZE, at]).u32();
         if block != 0 {
-            fn_0098f8e0(e, Ptr::new(block));
+            e.inline_helper().call(0x0098_f8e0, &args![block]);
         }
         index += 1;
     }

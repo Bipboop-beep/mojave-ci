@@ -543,8 +543,11 @@ pub fn fn_009d7c40(e: &mut Engine, this: u32) -> u32 {
 pub fn create_path(e: &mut Engine, this: Ptr<CombatProcedureMove>) -> bool {
     e.with_stack(8, |e, avoid| {
         e.call(ARRAY_POINTER_CONSTRUCT, &args![avoid.addr(), 0u32]);
-        create_avoid_node_array(e, this, avoid.addr());
-        let result = create_path_ov2(e, this, avoid.addr());
+        e.inline_helper().call(0x009d_82e0, &args![this, avoid]);
+        let result = e
+            .inline_helper()
+            .call(0x009d_7d00, &args![this, avoid])
+            .bool();
         e.call(ARRAY_POINTER_DESTRUCT, &args![avoid.addr()]);
         result
     })
@@ -796,7 +799,8 @@ pub fn create_avoid_node_array(e: &mut Engine, this: Ptr<CombatProcedureMove>, o
         .u32();
     e.call(ARRAY_POINTER_SET, &args![out, node]);
     let now = e.call(GAME_TIME_NOW, &args![]).f32();
-    fn_009d8410(e, combat_state, now);
+    e.inline_helper()
+        .call(0x009d_8410, &args![combat_state, now]);
     let mut target = 0u32;
     let kind = e.get(this, CombatProcedureMove::iLocation);
     if kind >= 0 {
@@ -1163,7 +1167,9 @@ fn update_initializing(e: &mut Engine, f: &MoveFrame) {
     let t = f.at();
     copy_location(e, t + DESTINATION, t + CURRENT_DESTINATION);
     e.set(f.this, CombatProcedureMove::eState, 1);
-    if create_path(e, f.this) && e.get(f.this, CombatProcedureMove::iLocation) == 0xf {
+    if e.inline_helper().call(0x009d_7c80, &args![f.this]).bool()
+        && e.get(f.this, CombatProcedureMove::iLocation) == 0xf
+    {
         let delay = setting_float(e, SETTING_011CE9C0);
         start_timer(e, t + CHECK_DESTINATION_TIMER, delay);
     }
@@ -1211,7 +1217,7 @@ fn update_queued_request(e: &mut Engine, f: &MoveFrame) -> bool {
                 e.call(SMART_POINTER_SET, &args![queued_address, 0u32]);
                 copy_location(e, t + DESTINATION, t + CURRENT_DESTINATION);
                 e.set(f.this, CombatProcedureMove::eState, 1);
-                create_path(e, f.this);
+                e.inline_helper().call(0x009d_7c80, &args![f.this]);
                 return true;
             }
             e.set(f.this, CombatProcedureMove::eState, 2);
@@ -1531,7 +1537,7 @@ fn update_cover_search(e: &mut Engine, f: &MoveFrame) -> bool {
                 SET_LOCATION,
                 &args![t + CURRENT_DESTINATION, cover_point, space],
             );
-            if !create_path(e, f.this) {
+            if !e.inline_helper().call(0x009d_7c80, &args![f.this]).bool() {
                 e.call(SEARCH_DESTRUCT, &args![search]);
                 e.call(ARRAY_POINTER_DESTRUCT, &args![avoid]);
                 return true;
@@ -1643,7 +1649,7 @@ fn update_moving(e: &mut Engine, f: &MoveFrame) {
         }
         copy_location(e, t + DESTINATION, t + CURRENT_DESTINATION);
         e.set(f.this, CombatProcedureMove::eState, 1);
-        create_path(e, f.this);
+        e.inline_helper().call(0x009d_7c80, &args![f.this]);
         return;
     }
     let kind = e.get(f.this, CombatProcedureMove::iLocation);
@@ -2447,6 +2453,7 @@ mod tests {
                 THREAT_MAP_NODE,
                 ARRAY_POINTER_SET,
                 GAME_TIME_NOW,
+                0x009d_8410,
                 TIME_STAMP_SET,
                 SMART_POINTER_GET,
                 IDENTITY,

@@ -116,8 +116,6 @@ const VSLOT_FORM_GET_NAME: u32 = 0x130;
 /// Virtual `+0x68` of the component at `+0x30` of an `NPC_` / `CREA` base form: its voice type.
 const VSLOT_BASE_COMPONENT_VOICE_TYPE: u32 = 0x68;
 
-/// The attack test of the combat manager: `this` the manager and (actor, target), byte result.
-const COMBAT_MANAGER_CHECK: u32 = 0x0099_2640;
 const COMBAT_MANAGER: u32 = 0x011f_1958;
 /// `TESActorBaseData::GetFactionRank` on `base + 0x30`: (faction, is the player), -1 when not a
 /// member.
@@ -2805,9 +2803,16 @@ pub fn script_get_should_attack_condition_function(
                 != 0
         {
             let manager = e.global::<u32>(COMBAT_MANAGER);
-            if e.call(COMBAT_MANAGER_CHECK, &args![manager, actor, attack_target])
-                .bool()
-            {
+            if engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0099_2640,
+                crate::ai::combat_groups::combatmanager_test_group_target_count(
+                    e,
+                    crate::word_as(manager),
+                    crate::word_as(actor),
+                    crate::word_as(attack_target)
+                )
+            ) {
                 return true;
             }
         }

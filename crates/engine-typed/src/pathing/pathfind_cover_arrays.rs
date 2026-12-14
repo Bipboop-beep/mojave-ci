@@ -25,7 +25,6 @@ const COVER_LOCATIONS_DESTROY_RANGE: u32 = 0x006d_bee0;
 const COVER_LOCATIONS_REALLOCATE: u32 = 0x006d_bfc0;
 const MEMORY_ALLOCATE: u32 = 0x0040_1000;
 const REALLOCATE_BLOCK: u32 = 0x0042_f5d0;
-const PATH_ELEMENTS_REALLOCATE: u32 = 0x009a_3c50;
 const CANDIDATE_ARRAY_INIT: u32 = 0x006d_c1d0;
 const ARRAY_CLEAR: u32 = 0x0084_54f0;
 const TRI_FAN_ARRAY_INIT: u32 = 0x0069_ba70;
@@ -144,7 +143,16 @@ pub fn path_array_set_reserved_size(e: &mut Engine, this: Ptr<SimpleArray>, capa
         e.set(this, SimpleArray::size, capacity);
     }
     let size = e.get(this, SimpleArray::size);
-    e.call(PATH_ELEMENTS_REALLOCATE, &args![this, capacity, size]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_3c50,
+        crate::ai::combat_groups::update_move_items(
+            e,
+            crate::word_as(this),
+            crate::word_as(capacity),
+            crate::word_as(size)
+        )
+    );
     e.set(this, SimpleArray::capacity, capacity);
 }
 

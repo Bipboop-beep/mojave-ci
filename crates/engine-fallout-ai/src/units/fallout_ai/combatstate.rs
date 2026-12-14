@@ -2346,7 +2346,7 @@ pub fn fn_0099a8d0(e: &mut Engine, this: Ptr<CombatState>) {
         }
     }
     e.call(0x0099_9100, &engine_core::args![this]);
-    fn_009993c0(e, this);
+    e.inline_helper().call(0x0099_93c0, &args![this]);
 }
 
 // Translated from 0099a9a0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -5422,12 +5422,15 @@ pub fn combat_cover_search_info_save_game(
 ) {
     let me = this.addr();
     e.call(SAVE_DATA, &args![buffer, me, 0xcu32, 0u32]);
-    e.call(SAVE_DATA, &args![buffer, me + 0xc, 0xcu32, 0u32]);
-    e.call(SAVE_DATA, &args![buffer, me + 0x18, 4u32, 0u32]);
-    e.call(SAVE_DATA, &args![buffer, me + 0x38, 1u32, 0u32]);
-    e.call(SAVE_DATA, &args![buffer, me + 0x30, 4u32, 0u32]);
-    e.call(SAVE_DATA, &args![buffer, me + 0x34, 4u32, 0u32]);
-    e.call(TIME_STAMP_SAVE, &args![me + 0x1c, buffer]);
+    e.call(
+        SAVE_DATA,
+        &args![buffer, me.wrapping_add(0xc), 0xcu32, 0u32],
+    );
+    e.call(SAVE_DATA, &args![buffer, me.wrapping_add(0x18), 4u32, 0u32]);
+    e.call(SAVE_DATA, &args![buffer, me.wrapping_add(0x38), 1u32, 0u32]);
+    e.call(SAVE_DATA, &args![buffer, me.wrapping_add(0x30), 4u32, 0u32]);
+    e.call(SAVE_DATA, &args![buffer, me.wrapping_add(0x34), 4u32, 0u32]);
+    e.call(TIME_STAMP_SAVE, &args![me.wrapping_add(0x1c), buffer]);
     let array = me.wrapping_add(0x20);
     let count = if array == 0 {
         0
@@ -5464,7 +5467,8 @@ pub fn combat_cover_search_info_load_game(
     e.call(LOAD_DATA, &args![buffer, me + 0x34, 4u32]);
     e.call(TIME_STAMP_LOAD, &args![me + 0x1c, buffer]);
     let count = e.call(LOAD_VARIABLE_SIZE, &args![buffer]).u32();
-    fn_009a32a0(e, Ptr::new(me + 0x20), count, 1);
+    e.inline_helper()
+        .call(0x009a_32a0, &args![me + 0x20, count, 1u32]);
     for index in 0..count {
         let location = e
             .call(
@@ -5676,7 +5680,8 @@ pub fn fn_009a3750(e: &mut Engine, this: Ptr, reserve: u32, size: u32) -> Ptr {
 /// assigned to `other`'s (`009052c0`, `006e4430`).
 pub fn fn_009a3780(e: &mut Engine, this: Ptr<BSSimpleArray>, other: Ptr<BSSimpleArray>) {
     let count = e.get(this, BSSimpleArray::iSize);
-    fn_009a32a0(e, other, count, 1);
+    e.inline_helper()
+        .call(0x009a_32a0, &args![other, count, 1u32]);
     let mut index = 0u32;
     while index < e.get(this, BSSimpleArray::iSize) {
         let source = index
@@ -7549,7 +7554,8 @@ pub fn fn_009a17a0(e: &mut Engine, this: Ptr<CombatState>, buffer: u32) {
     }
     let location = e.get(this, CombatState::pCombatLocation);
     if location != 0 {
-        fn_009a2bf0(e, Ptr::new(location), buffer);
+        e.inline_helper()
+            .call(0x009a_2bf0, &args![location, buffer]);
     }
     let target = e.get(this, CombatState::pLocationTarget);
     if target != 0 {
@@ -7559,13 +7565,15 @@ pub fn fn_009a17a0(e: &mut Engine, this: Ptr<CombatState>, buffer: u32) {
         );
     }
     if search_stamped(e, me + 0x108) {
-        combat_cover_search_info_save_game(e, this.at(CombatState::CoverSearchInfo), buffer);
+        e.inline_helper().call(
+            0x009a_2f50,
+            &args![this.at(CombatState::CoverSearchInfo), buffer],
+        );
     }
     if search_stamped(e, me + 0x144) {
-        combat_cover_search_info_save_game(
-            e,
-            this.at(CombatState::SecondaryCoverSearchInfo),
-            buffer,
+        e.inline_helper().call(
+            0x009a_2f50,
+            &args![this.at(CombatState::SecondaryCoverSearchInfo), buffer],
         );
     }
     let array = me.wrapping_add(0x164);
@@ -7744,7 +7752,8 @@ pub fn fn_009a2040(e: &mut Engine, this: Ptr<CombatState>, buffer: u32) {
         };
         e.set(this, CombatState::pCombatLocation, location);
         let location = e.get(this, CombatState::pCombatLocation);
-        fn_009a2c60(e, Ptr::new(location), buffer);
+        e.inline_helper()
+            .call(0x009a_2c60, &args![location, buffer]);
     }
     if parts & 0x20 != 0 {
         let block = e.call(OPERATOR_NEW, &args![0x20u32]).u32();
@@ -7762,13 +7771,15 @@ pub fn fn_009a2040(e: &mut Engine, this: Ptr<CombatState>, buffer: u32) {
         );
     }
     if parts & 2 != 0 {
-        combat_cover_search_info_load_game(e, this.at(CombatState::CoverSearchInfo), buffer);
+        e.inline_helper().call(
+            0x009a_3050,
+            &args![this.at(CombatState::CoverSearchInfo), buffer],
+        );
     }
     if parts & 8 != 0 {
-        combat_cover_search_info_load_game(
-            e,
-            this.at(CombatState::SecondaryCoverSearchInfo),
-            buffer,
+        e.inline_helper().call(
+            0x009a_3050,
+            &args![this.at(CombatState::SecondaryCoverSearchInfo), buffer],
         );
     }
     let count = e.call(LOAD_VARIABLE_SIZE, &args![buffer]).u32();

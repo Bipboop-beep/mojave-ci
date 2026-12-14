@@ -2690,7 +2690,11 @@ pub fn combat_planner_construct(e: &mut Engine, this: Ptr) -> Ptr {
         super::operations::query_2(e, crate::word_as(this.byte_add(FIELD_205C)))
     );
     e.call(0x00aa_53f0, &args![this.byte_add(FIELD_20B8)]);
-    e.call(0x0099_58b0, &args![this.byte_add(FIELD_20C8)]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0099_58b0,
+        super::combat_groups::combatplanner_clear(e, crate::word_as(this.byte_add(FIELD_20C8)))
+    );
     engine_core::typed_call!(
         crate::save::FAMILY,
         0x0053_7e90,
@@ -2709,7 +2713,11 @@ pub fn combat_planner_destruct(e: &mut Engine, this: Ptr) {
     const FIELD_20C8: u32 = 0x20c8;
     const FIELD_20B8: u32 = 0x20b8;
     e.mem.set_u32(this.addr(), COMBAT_PLANNER_VTABLE);
-    e.call(0x0099_5830, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0099_5830,
+        super::combat_groups::combatplanner_invoke_object_pointer(e, crate::word_as(this))
+    );
     e.call(0x0099_5910, &args![this.byte_add(FIELD_20C8)]);
     e.call(0x00aa_5460, &args![this.byte_add(FIELD_20B8)]);
     engine_core::typed_call!(
@@ -4108,7 +4116,16 @@ pub fn combatplanner_construct_5(e: &mut Engine, this: Ptr) -> Ptr {
 // Typed from 0099b8b0
 pub fn combatstate_set_location(e: &mut Engine, this: Ptr, point: u32, space: u32) {
     const P_REF: u32 = 0x10;
-    e.call(0x0098_9010, &args![this, point, space]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0098_9010,
+        super::combat_groups::bgs_world_location_set_location(
+            e,
+            crate::word_as(this),
+            crate::word_as(point),
+            crate::word_as(space)
+        )
+    );
     e.mem.set_u32(this.addr() + P_REF, 0);
 }
 

@@ -1566,8 +1566,8 @@ pub fn sand_box_actor_package_data_save_game(e: &mut Engine, this: Ptr, buffer: 
                 0x009f_6190,
                 &engine_core::args![Ptr::<()>::new(targets), index],
             )
-            .ptr();
-        fn_009f3850(e, choice, buffer);
+            .u32();
+        e.inline_helper().call(0x009f_3850, &args![choice, buffer]);
         index += 1;
     }
 }
@@ -1970,7 +1970,8 @@ pub fn sand_box_actor_package_data_forget_target_and_pick_procedure(
             index = index.wrapping_add(1);
         }
     }
-    fn_009f4700(e, this, actor, package);
+    e.inline_helper()
+        .call(0x009f_4700, &args![this, actor, package]);
 }
 
 // Translated from 009f5ca0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -2034,8 +2035,8 @@ pub fn sand_box_actor_package_data_load_game(e: &mut Engine, this: Ptr, buffer: 
     while index < count {
         let choice = e
             .call(0x009f_6190, &engine_core::args![targets, index])
-            .ptr();
-        fn_009f38b0(e, choice, buffer);
+            .u32();
+        e.inline_helper().call(0x009f_38b0, &args![choice, buffer]);
         index = index.wrapping_add(1);
     }
 }

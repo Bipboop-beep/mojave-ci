@@ -98,7 +98,6 @@ const THREAD_DATA: u32 = 0x00c8_5750;
 const CACHE_VTABLE: u32 = 0x0106_d4bc;
 /// The next capacity (`009a3910`) and the resize (`009f6540`) of `006f31f0`'s push.
 const NEXT_CAPACITY: u32 = 0x009a_3910;
-const RESIZE: u32 = 0x009f_6540;
 /// `NavMeshSearchSLPoint`'s vtable (`0106b96c`) and its base constructor (`006a6a40`); the location
 /// member's constructor (`006dcbb0`) is `location::new`.
 const SL_POINT_SEARCH_VTABLE: u32 = 0x0106_b96c;
@@ -1323,7 +1322,16 @@ pub fn array_push(e: &mut Engine, this: Ptr<SimpleArray>) -> u32 {
         } else {
             let capacity = e.call(NEXT_CAPACITY, &args![this]).u32();
             let count = e.get(this, SimpleArray::size);
-            e.call(RESIZE, &args![this, capacity, count]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x009f_6540,
+                crate::ai::combat_groups::update_move_elements(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(capacity),
+                    crate::word_as(count)
+                )
+            );
             e.set(this, SimpleArray::capacity, capacity);
         }
     }

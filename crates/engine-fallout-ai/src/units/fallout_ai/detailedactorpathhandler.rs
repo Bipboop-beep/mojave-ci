@@ -1476,7 +1476,8 @@ pub fn detailed_actor_path_handler_update(e: &mut Engine, this: Ptr<H>, seconds:
         let rotated = block.byte_add(0x24);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, matrix));
         let heading_now = actor_heading(e, this) as f32;
-        fn_009e1640(e, matrix, heading_now);
+        e.inline_helper()
+            .call(0x009e_1640, &args![matrix, heading_now]);
         let result = e
             .call(
                 MATRIX_TIMES_POINT,
@@ -2131,7 +2132,10 @@ pub fn detailed_actor_path_handler_is_door_in_path(
         });
     }
     let path = path_of(e, this);
-    if fn_009e2660(e, Ptr::new(path), door_id) {
+    if e.inline_helper()
+        .call(0x009e_2660, &args![path, door_id])
+        .bool()
+    {
         return true;
     }
     let mut t = 0.0f32;
@@ -2879,7 +2883,8 @@ pub fn fn_009e3560(e: &mut Engine, this: Ptr<H>, _unused_1: u32) {
         let facing = (heading + offset as f64) as f32;
         let turn = (angle as f64 - facing as f64) as f32;
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, matrix));
-        fn_009e1640(e, matrix, x87_quiet(turn));
+        e.inline_helper()
+            .call(0x009e_1640, &args![matrix, x87_quiet(turn)]);
         let result = e
             .call(
                 MATRIX_TIMES_POINT,
@@ -3163,7 +3168,7 @@ pub fn fn_009e3d50(e: &mut Engine, this: Ptr<H>, _unused_1: u32) {
         let matrix = block.byte_add(0x30);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, matrix));
         let heading = actor_heading(e, this) as f32;
-        fn_009e1640(e, matrix, heading);
+        e.inline_helper().call(0x009e_1640, &args![matrix, heading]);
         e.call(MATRIX_TIMES_POINT, &args![matrix, direction, delta]);
         let (mut along, mut ahead, mut distance) = tether_measures(e, this, block, true);
         let length = e.call(POINT_LENGTH_SQUARED, &args![delta]).f64();
@@ -3830,7 +3835,7 @@ pub fn fn_009e55e0(e: &mut Engine, actor: Ptr) -> u32 {
 fn actor_moving_direction(e: &mut Engine, actor: u32, matrix: Ptr, result: Ptr) -> u32 {
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, matrix));
     let heading = e.vcall(actor, ACTOR_SLOT_GET_HEADING, &args![0u32]).f64() as f32;
-    fn_009e1640(e, matrix, heading);
+    e.inline_helper().call(0x009e_1640, &args![matrix, heading]);
     let delta = e.call(ACTOR_MOVE_DELTA, &args![actor]).u32();
     e.call(MATRIX_TIMES_POINT, &args![matrix, result, delta])
         .u32()
@@ -3869,7 +3874,7 @@ pub fn fn_009e5690(
         let heading = e
             .vcall(actor.addr(), ACTOR_SLOT_GET_HEADING, &args![0u32])
             .f64() as f32;
-        fn_009e1640(e, matrix, heading);
+        e.inline_helper().call(0x009e_1640, &args![matrix, heading]);
         e.call(MATRIX_TIMES_POINT, &args![matrix, rotated, delta]);
         copy_point(e, direction.addr(), rotated.addr());
         let tick = e.call(FRAME_FLOAT_C, &args![FRAME_OBJECT]).f64() as f32;

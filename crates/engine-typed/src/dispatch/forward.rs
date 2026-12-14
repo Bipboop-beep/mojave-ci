@@ -4769,30 +4769,45 @@ pub fn combataction_forward_to_member_list_find(
 // Typed from 0097adc0
 pub fn forward_to_member_list_add(e: &mut Engine, this: Ptr, a: u32, b: u32) {
     const OFFSET: u32 = 0x14;
-    const FORWARD_TO_MEMBER_LIST_ADD_TARGET: u32 = 0x009a_a2b0;
-    e.call(
-        FORWARD_TO_MEMBER_LIST_ADD_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), a, b],
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_a2b0,
+        crate::ai::combat_groups::update_operator_new(
+            e,
+            crate::word_as(this.addr().wrapping_add(OFFSET)),
+            crate::word_as(a),
+            crate::word_as(b)
+        )
     );
 }
 
 // Typed from 0097ade0
 pub fn forward_to_member_list_add_2(e: &mut Engine, this: Ptr, a: u32, b: u32) {
     const OFFSET: u32 = 4;
-    const FORWARD_TO_MEMBER_LIST_ADD_2_TARGET: u32 = 0x009a_a2b0;
-    e.call(
-        FORWARD_TO_MEMBER_LIST_ADD_2_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), a, b],
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_a2b0,
+        crate::ai::combat_groups::update_operator_new(
+            e,
+            crate::word_as(this.addr().wrapping_add(OFFSET)),
+            crate::word_as(a),
+            crate::word_as(b)
+        )
     );
 }
 
 // Typed from 0097bc60
 pub fn combatactions_forward_to_member_list_add(e: &mut Engine, this: Ptr, a: u32, b: u32) {
     const OFFSET: u32 = 0x1c;
-    const COMBATACTIONS_FORWARD_TO_MEMBER_LIST_ADD_TARGET: u32 = 0x009a_a2b0;
-    e.call(
-        COMBATACTIONS_FORWARD_TO_MEMBER_LIST_ADD_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), a, b],
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_a2b0,
+        crate::ai::combat_groups::update_operator_new(
+            e,
+            crate::word_as(this.addr().wrapping_add(OFFSET)),
+            crate::word_as(a),
+            crate::word_as(b)
+        )
     );
 }
 
@@ -4855,10 +4870,15 @@ pub fn run_forward_5(e: &mut Engine, this: Ptr) {
 // Typed from 00984390
 pub fn run_forward_to_member_list_add(e: &mut Engine, this: Ptr, a: u32, b: u32) {
     const OFFSET: u32 = 0xc;
-    const RUN_FORWARD_TO_MEMBER_LIST_ADD_TARGET: u32 = 0x009a_a2b0;
-    e.call(
-        RUN_FORWARD_TO_MEMBER_LIST_ADD_TARGET,
-        &args![this.addr().wrapping_add(OFFSET), a, b],
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_a2b0,
+        crate::ai::combat_groups::update_operator_new(
+            e,
+            crate::word_as(this.addr().wrapping_add(OFFSET)),
+            crate::word_as(a),
+            crate::word_as(b)
+        )
     );
 }
 

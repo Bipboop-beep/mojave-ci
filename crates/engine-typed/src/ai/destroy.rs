@@ -362,7 +362,11 @@ pub fn combatcontroller_scalar_deleting_destructor_1(e: &mut Engine, this: Ptr, 
 
 // Typed from 0097d960
 pub fn combatcontroller_scalar_deleting_destructor_2(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0099_7aa0, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x0099_7aa0,
+        super::combat_groups::combat_state_destruct(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 

@@ -1262,7 +1262,7 @@ pub fn vats_evaluate_command(e: &mut Engine, _unused_0: Ptr<Vats>, command: Ptr<
     }
     if e.get(command, VatsCommand::bSuccess)
         && !e.get(command, VatsCommand::pTarget).is_null()
-        && !fn_009c8ea0(e)
+        && !e.inline_helper().call(0x009c_8ea0, &[]).bool()
     {
         let actor = e.global::<u32>(CURRENT_ACTOR);
         let target = e.get(command, VatsCommand::pTarget);
@@ -2071,7 +2071,7 @@ pub fn fn_009ca1f0(e: &mut Engine, this: Ptr<Vats>) {
     e.set(command, VatsCommand::bSuccess, true);
     let player = e.global::<u32>(PLAYER_POINTER);
     e.set(command, VatsCommand::pTarget, Ptr::new(player));
-    fn_009c71a0(e, this, command.addr());
+    e.inline_helper().call(0x009c_71a0, &args![this, command]);
     vats_set_mode(e, this, 4, 0);
     e.call(HUD_SET_MENU_MODE, &args![4u32]);
 }
@@ -2117,7 +2117,7 @@ pub fn fn_009ca2c0(e: &mut Engine, this: Ptr<Vats>, target: u32, limb: i32) {
     let hit_data = e.get(command, VatsCommand::pHitData).addr();
     e.call(HIT_DATA_SET_COUNTER, &args![hit_data, 0x10u32, 1u32]);
     e.set_global(CURRENT_ACTOR, player);
-    fn_009c71a0(e, this, command.addr());
+    e.inline_helper().call(0x009c_71a0, &args![this, command]);
     vats_set_mode(e, this, 4, 0);
 }
 
@@ -2228,7 +2228,7 @@ fn update_head_command(e: &mut Engine, this: Ptr<Vats>) {
     if e.get(this, Vats::pCameraList).is_null() || stage_changed {
         if e.get(this, Vats::pCameraList).is_null() {
             first_time = true;
-            vats_evaluate_command(e, this, Ptr::new(head));
+            e.inline_helper().call(0x009c_8e00, &args![this, head]);
             pick_shot(e, this, head);
         }
         if !e.get(this, Vats::pCameraList).is_null() {
