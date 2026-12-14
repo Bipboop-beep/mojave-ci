@@ -78,8 +78,6 @@ const CAST_SOURCE_TYPE: u32 = 0x0119_f34c;
 const SPECIAL_BOOK_MENU_TYPE: u32 = 0x0119_f47c;
 /// Target type descriptor of the cast for menu id `0x432`.
 const MENU_432_TYPE: u32 = 0x0119_f45c;
-/// `SPECIALBookMenu::Close` (Xbox PDB), no arguments.
-
 /// `007917a0`, no arguments: the close function for menu id `0x432`.
 const MENU_432_CLOSE: u32 = 0x0079_17a0;
 /// Byte set to 1 while `CloseAllSupportMenus` runs.
@@ -560,11 +558,11 @@ pub fn interface_close_all_support_menus(e: &mut Engine, _unused_0: u32) {
                 }
                 0x424 => {
                     if cast_tile_menu(e, tile, SPECIAL_BOOK_MENU_TYPE) != 0 {
-                        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        engine_core::typed_call!(
                             crate::interface::FAMILY,
                             0x007c_6120,
                             crate::interface::character_menus::special_book_menu_close(e)
-                        ));
+                        );
                     }
                     remove_tile_and_delete(e, list, tile_slot);
                 }
@@ -1030,11 +1028,11 @@ pub fn interface_finish_load_game(e: &mut Engine) {
         0x007a_1490,
         super::map_menu_p2::map_menu_clear_map_memory(e)
     );
-    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+    engine_core::typed_call!(
         crate::interface::FAMILY,
         0x007e_5890,
         crate::interface::character_menus::surgery_menu_reset_all_limbs(e)
-    ));
+    );
 }
 
 // Typed from 00706ac0
@@ -1934,8 +1932,6 @@ const MENU_SET_MENU_TILE: u32 = 0x00a1_dc70;
 const NAME_ENTRY_MENU_FINISH: u32 = 0x0040_9480;
 /// The tile name `HandleQueuedMenuOpen` gives queued menu kind 9.
 const NAME_ENTRY_MENU_NAME: u32 = 0x0106_ed28;
-/// `RaceSexMenu::Create` (Xbox PDB), `cdecl`: one word.
-
 /// `StartMenu::Create` (Xbox PDB), `cdecl`: two words.
 const START_MENU_CREATE: u32 = 0x007c_b7d0;
 /// `HUDMainMenu::SetMenuMode` (Xbox PDB), `cdecl`: the mode.
@@ -1984,7 +1980,6 @@ const TILE_MEMBER_AT_2C_SECOND: u32 = 0x0066_b0d0;
 /// The `float` at `01016264`, returned by `00709ac0`.
 const RETURNED_SCALE: u32 = 0x0101_6264;
 /// Static menu functions `00709ae0` .. `00709b40` forward to.
-
 const HUD_MAIN_MENU_FN: u32 = 0x0077_f0d0;
 
 /// Item stats display (`00707e30`): the exe's strings and constants, and the
@@ -3516,11 +3511,11 @@ pub fn fn_00709ac0(e: &mut Engine) -> f32 {
 // Typed from 00709ae0
 /// Static wrapper: calls `007e47a0` (the surgery menu).
 pub fn fn_00709ae0(e: &mut Engine) {
-    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+    engine_core::typed_call!(
         crate::interface::FAMILY,
         0x007e_47a0,
         crate::interface::character_menus::render_surgery_skin(e)
-    ));
+    );
 }
 
 // Typed from 00709af0
@@ -3536,11 +3531,11 @@ pub fn fn_00709af0(e: &mut Engine) {
 // Typed from 00709b00
 /// Static wrapper: calls `007c19c0` (the slot machine menu).
 pub fn fn_00709b00(e: &mut Engine) {
-    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+    engine_core::typed_call!(
         crate::interface::FAMILY,
         0x007c_19c0,
         crate::interface::character_menus::render_slot_machine(e)
-    ));
+    );
 }
 
 // Typed from 00709b10

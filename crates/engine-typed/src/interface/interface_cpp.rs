@@ -2337,10 +2337,7 @@ const SLEEP_UPDATE_SLEEPING: u32 = 0x007c_0580;
 /// `VATSMenu::Create` and `VATSMenu::Close` (Xbox PDB).
 const VATS_MENU_CREATE: u32 = 0x007e_9200;
 const VATS_MENU_CLOSE: u32 = 0x007e_bd50;
-/// `RaceSexMenu::Create` (Xbox PDB, `cdecl`) and the words the deferred
-/// path writes: the pending menu kind (`011d8950`) and its argument
-/// (`011d8960`).
-
+/// The pending menu kind (`011d8950`) and its argument (`011d8960`).
 const PENDING_MENU_KIND: u32 = 0x011d_8950;
 const PENDING_MENU_ARGUMENT: u32 = 0x011d_8960;
 /// The pending menu kind of the race/sex menu.

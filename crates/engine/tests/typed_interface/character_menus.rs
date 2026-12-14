@@ -919,7 +919,6 @@ const SCENE_DRAW: u32 = 0x00b6_c0d0;
 const RENDER_CULLING_BEGIN: u32 = 0x00c4_f270;
 const RENDER_CULLING_END: u32 = 0x00c4_f2d0;
 const RENDER_TEMPLATE: u32 = 0x00a1_ddb0;
-const RESULT_FORMAT: u32 = 0x0107_0d0c;
 const ROOT_TRANSLATE: u32 = 0x0043_c490;
 const ROTATE: u32 = 0x0064_04b0;
 const ROTATE_RATE_DOUBLE: u32 = 0x0107_5af0;
@@ -2759,7 +2758,7 @@ fn prepare_hair_color_sliders_take_the_color_channels(e: &mut Engine) -> Vec<u32
         .map(|(tile, id)| make_option(e, *tile, *id, 0))
         .collect();
     let head = chain(e, &options);
-    let list = list_of(&e, menu, 6);
+    let list = list_of(e, menu, 6);
     e.mem.set_u32(list, head);
     args![menu, 0x0033_6699u32].to_vec()
 }
@@ -3044,7 +3043,7 @@ fn prepare_scroll_arrows_follow_the_hidden_options(e: &mut Engine, stage: u32) -
         .map(|tile| make_option(e, *tile, 0, 0))
         .collect();
     let head = chain(e, &options);
-    let list = list_of(&e, menu, 0);
+    let list = list_of(e, menu, 0);
     e.mem.set_u32(list, head);
     let _ = e.mem.u32(menu.addr() + 0x80);
     let _ = e.mem.u32(menu.addr() + 0x84);
@@ -3110,7 +3109,7 @@ fn prepare_hair_colour_is_packed_from_the_three_sliders(e: &mut Engine, stage: u
         .map(|(tile, id)| make_option(e, *tile, *id, 0))
         .collect();
     let head = chain(e, &options);
-    let list = list_of(&e, menu, 6);
+    let list = list_of(e, menu, 6);
     e.mem.set_u32(list, head);
     let _ = e.mem.u32(menu.addr() + 0xd8);
     if stage == 0 {
@@ -3469,7 +3468,7 @@ fn prepare_active_list_shows_the_list_and_the_arrows(e: &mut Engine, stage: u32)
     }
 
     e.call(0x007a_f180, &args![menu, 2i32]);
-    let _ = list_of(&e, menu, 2);
+    let _ = list_of(e, menu, 2);
 
     e.mem.set_u32(menu.addr() + 0x120, 2);
     if stage == 1 {
@@ -3711,7 +3710,7 @@ fn prepare_face_slider_refresh_pulls_options_back_into_range(
 
     let other = make_option(e, 0x66, 0x30, 4);
     let head = chain(e, &[other]);
-    let list = list_of(&e, menu, 11);
+    let list = list_of(e, menu, 11);
     e.mem.set_u32(list, head);
     args![menu, 11i32, 12i32, 0u32].to_vec()
 }
@@ -3753,7 +3752,7 @@ fn prepare_close_after_a_popup_focuses_the_current_list(e: &mut Engine, stage: u
     e.register_double(GET_MESSAGE_MENU_RESULT, |_, _| word(1));
     e.register_double(GAMEPAD_IN_USE, |_, _| word(1));
     e.register_double(CURRENT_LIST_INDEX, |_, _| word(3));
-    let _ = list_of(&e, menu, 3);
+    let _ = list_of(e, menu, 3);
     if stage == 0 {
         return args![].to_vec();
     }
@@ -3790,7 +3789,7 @@ fn prepare_still_down_drags_the_slider(e: &mut Engine) -> Vec<u32> {
     let menu = world(e);
     let slider = make_option(e, 0x66, 0x22, 0);
     option_for_every_tile(e, slider);
-    let tile = tile_of(&e, menu, 1);
+    let tile = tile_of(e, menu, 1);
     e.mem.set_u32(tile + 0x28, 0x1234);
     e.register_double(POINTER_X, |_, _| float(15.0));
     e.mem.set_f32(menu.addr() + 0xb8, 5.0);
@@ -4153,7 +4152,7 @@ fn prepare_gamepad_sets_flag_four_from_the_stick_and_asks_the_list(
     e.register_double(CURRENT_LIST_INDEX, |_, _| word(2));
     e.register_double(AXIS_VALUE, |_, _a| word(100));
     e.register_double(ABSOLUTE_VALUE, |_, a| word(a[0]));
-    let _ = list_of(&e, menu, 2);
+    let _ = list_of(e, menu, 2);
     if stage == 0 {
         return args![menu, 1i32, 0u32].to_vec();
     }
@@ -4214,7 +4213,7 @@ fn prepare_gamepad_ok_enters_the_next_list_with_a_sound(e: &mut Engine, stage: u
 fn prepare_gamepad_back_walks_up_the_lists(e: &mut Engine, stage: u32) -> Vec<u32> {
     let menu = world(e);
     e.register_double(CURRENT_LIST_INDEX, |_, _| word(5));
-    let list5 = list_of(&e, menu, 5);
+    let list5 = list_of(e, menu, 5);
     e.register_double(LIST_BACK_TARGET, move |_, a| {
         word(if a[0] == list5 { 2 } else { 3 })
     });
@@ -4248,7 +4247,7 @@ fn prepare_gamepad_moves_the_focus_between_the_arrows(e: &mut Engine, stage: u32
 
 fn prepare_gamepad_clicks_the_child_of_the_focused_tile(e: &mut Engine, stage: u32) -> Vec<u32> {
     let menu = world(e);
-    let tile = tile_of(&e, menu, 1);
+    let tile = tile_of(e, menu, 1);
     e.register_double(FOCUS_TILE, move |_, _| word(tile));
     e.register_double(TILE_GET_CHILD_BY_ID, |_, a| word(a[1] + 0x1000));
     if stage == 0 {
@@ -4575,7 +4574,7 @@ fn prepare_idle_brakes_when_the_zoom_is_above_the_target(e: &mut Engine) -> Vec<
 fn prepare_idle_moves_the_target_with_the_wheel(e: &mut Engine, stage: u32) -> Vec<u32> {
     let menu = idle_world(e, 1000, 900);
     let interface = e.call(INTERFACE_SINGLETON, &args![]).u32();
-    let tile = tile_of(&e, menu, 1);
+    let tile = tile_of(e, menu, 1);
     e.mem.set_u32(interface + 0xcc, tile);
     e.register_double(WHEEL_DELTA, |_, _| word(1));
     e.mem.set_f32(menu.addr() + 0xc8, 0.5);

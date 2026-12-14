@@ -1,5 +1,5 @@
 //! Character appearance, surgery and rendered menu state.
-use super::{control::component_set_hidden as set_hidden, roulette_menu::load_model};
+use super::{control::component_set_hidden as set_hidden, narrow, roulette_menu::load_model, word};
 use engine_core::prelude::*;
 layout! {
 
@@ -1100,7 +1100,11 @@ fn activate_on(e: &mut Engine, manager: u32, sequence: u32) {
 }
 
 fn add_book_light(e: &mut Engine, distance: u32) {
-    let size = point_light_size(e);
+    let size = if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
+        e.site(0x007c_6f86, &[]).unwrap_or(0xfc)
+    } else {
+        0xfc
+    };
     let memory = engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00aa_13e0,
@@ -1141,7 +1145,7 @@ fn add_book_light(e: &mut Engine, distance: u32) {
                     crate::game_update::cell_frame::light_set_color(e, crate::word_as(light), made)
                 ),
                 _ => {
-                    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, 0x0050_dd50, crate::forms::file_records::update_after_change(e, crate::word_as(light), crate::word_as(made)); words light, made));
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0050_dd50, crate::forms::file_records::update_after_change(e, crate::word_as(light), crate::word_as(made)); words light, made);
                 }
             }
         });
@@ -2118,7 +2122,10 @@ fn idle_coins(e: &mut Engine, this: Ptr<SlotMachineMenu>) {
     hide_message_after_a_second(e, this);
     let coin = e.get(this, SlotMachineMenu::pSlotCoinAnim);
     let length = engine_core::typed_call!(crate::forms::FAMILY, 0x0050_8100, crate::forms::fields::read_f32_at_30(e, crate::word_as(coin)); registers coin).f64();
-    if !(spin_time(e) >= length) {
+    if !matches!(
+        spin_time(e).partial_cmp(&length),
+        Some(std::cmp::Ordering::Equal | std::cmp::Ordering::Greater)
+    ) {
         return;
     }
     let coin = e.get(this, SlotMachineMenu::pSlotCoinAnim);
@@ -2146,7 +2153,8 @@ fn idle_coins(e: &mut Engine, this: Ptr<SlotMachineMenu>) {
 
             if f64::from(won_total) >= threshold {
                 let data = e.global::<u32>(CASINO_DATA);
-                e.mem.set_u16(data.wrapping_add(8), index as u16);
+                e.mem
+                    .set_u16(data.wrapping_add(8), u16::try_from(index).unwrap());
                 e.set(this, SlotMachineMenu::bRunScriptOnExit, true);
             }
         }
@@ -2849,14 +2857,6 @@ fn player_value(e: &mut Engine, index: u32) -> i32 {
         .i32()
 }
 
-fn point_light_size(e: &mut Engine) -> u32 {
-    if e.jip_patches() & engine_core::extend::jip_patches::INSTALLED != 0 {
-        e.site(0x007c_6f86, &[]).unwrap_or(0xfc)
-    } else {
-        0xfc
-    }
-}
-
 fn property_in_world_range(e: &mut Engine, object: u32, low: i32, high: i32) -> u32 {
     let property = engine_core::typed_call!(
         crate::cell_refs::FAMILY,
@@ -2977,7 +2977,7 @@ fn set_cursor_fade(e: &mut Engine, value: u32) {
 
 fn set_property_color(e: &mut Engine, scratch: u32, property: u32, color: u32) {
     let divisor: f64 = e.global(COLOR_DIVISOR);
-    let channel = |value: u32| (value as f64 / divisor) as f32;
+    let channel = |value: u32| narrow(value as f64 / divisor);
     let red = channel(color & 0xff);
     let green = channel((color & 0xffff) >> 8 & 0xff);
     let blue = channel(color >> 16 & 0xff);
@@ -3663,7 +3663,7 @@ pub fn race_sex_menu_do_still_down(e: &mut Engine, this: Ptr<RaceSexMenu>, butto
         crate::game_update::readers::platform_swap_word(e)
     );
     let x = e.call(POINTER_X, &args![interface]).f32();
-    let delta = (x as f64 - e.mem.f32(base + 0xb8) as f64) as f32;
+    let delta = narrow(x as f64 - e.mem.f32(base + 0xb8) as f64);
     if delta as f64 == e.global::<f64>(ZERO_DOUBLE) {
         return;
     }
@@ -3706,12 +3706,12 @@ pub fn race_sex_menu_do_still_down(e: &mut Engine, this: Ptr<RaceSexMenu>, butto
                     crate::word_as(TRAIT_WIDTH)
                 )
             );
-            let scale = (delta as f64 / width as f64) as f32;
+            let scale = narrow(delta as f64 / width as f64);
             let span = max.wrapping_sub(min);
             let start = e.mem.i32(base + 0xbc);
 
             let product = x87_mul(span as f64, x87_m32(scale.to_bits()));
-            let target = x87_add(start as f64, product) as f32;
+            let target = narrow(x87_add(start as f64, product));
             let rounded = e.call(ROUND_TO_STEP, &args![target, 1.0f32]).f32();
             let value = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::crt::FAMILY,
@@ -3745,7 +3745,7 @@ pub fn race_sex_menu_do_still_down(e: &mut Engine, this: Ptr<RaceSexMenu>, butto
         let width: f32 = e.global(ROTATE_WIDTH);
 
         let ratio = x87_div(x87_load32(delta.to_bits()), x87_m32(width.to_bits()));
-        let angle = x87_mul(ratio, e.global::<f64>(TWO_PI_DOUBLE)) as f32;
+        let angle = narrow(x87_mul(ratio, e.global::<f64>(TWO_PI_DOUBLE)));
         let moved = typed_call!(crate::interface::FAMILY, 0x007b_1970, crate::interface::character_menus::race_sex_menu_rotate_player(e, this, angle, 0); inline);
         engine_core::typed_call!(crate::interface::FAMILY, 0x007a_dc60, crate::interface::methods::race_sex_menu_set_flag(e, crate::word_as(this), 5u32, crate::word_as(moved != 0)); words this, 5u32, moved != 0);
         let interface = engine_core::typed_call!(
@@ -3832,23 +3832,23 @@ pub fn race_sex_menu_do_idle(e: &mut Engine, this: Ptr<RaceSexMenu>) {
             let product = x87_mul(numerator as f64, e.global::<f64>(ZOOM_RATE_DOUBLE));
             let rate = x87_div(product, denominator as f64);
             let velocity = x87_m32(e.mem.u32(base + 0xcc));
-            let velocity = x87_add(x87_mul(rate, elapsed_ms), velocity) as f32;
+            let velocity = narrow(x87_add(x87_mul(rate, elapsed_ms), velocity));
             e.mem.set_f32(base + 0xcc, velocity);
             let direction: i32 = if zoom as f64 > zero { -1 } else { 1 };
 
             let velocity = x87_m32(e.mem.u32(base + 0xcc));
-            let step = x87_mul(x87_mul(direction as f64, velocity), elapsed_ms) as f32;
+            let step = narrow(x87_mul(x87_mul(direction as f64, velocity), elapsed_ms));
             let moved = typed_call!(crate::interface::FAMILY, 0x007b_1b60, crate::interface::character_menus::race_sex_menu_zoom_player(e, this, step, 0); inline);
             engine_core::typed_call!(crate::interface::FAMILY, 0x007a_dc60, crate::interface::methods::race_sex_menu_set_flag(e, crate::word_as(this), 6u32, crate::word_as(moved != 0)); words this, 6u32, moved != 0);
         } else {
             if turn_size > dead_zone && turn_size > zoom_size {
                 let ratio = if turn > 0 {
                     let denominator = limit.wrapping_sub(dead_zone);
-                    (turn.wrapping_sub(dead_zone) as f64 / denominator as f64) as f32
+                    narrow(turn.wrapping_sub(dead_zone) as f64 / denominator as f64)
                 } else {
                     let negative_limit: i32 = e.global(AXIS_LIMIT_NEGATIVE);
                     let denominator = negative_limit.wrapping_add(dead_zone);
-                    (turn.wrapping_neg().wrapping_sub(dead_zone) as f64 / denominator as f64) as f32
+                    narrow(turn.wrapping_neg().wrapping_sub(dead_zone) as f64 / denominator as f64)
                 };
 
 
@@ -3856,10 +3856,10 @@ pub fn race_sex_menu_do_idle(e: &mut Engine, this: Ptr<RaceSexMenu>) {
                     x87_load32(ratio.to_bits()),
                     e.global::<f64>(ROTATE_RATE_DOUBLE),
                 );
-                let angle = x87_div(
+                let angle = narrow(x87_div(
                     x87_mul(rotated, elapsed_ms),
                     e.global::<f64>(MILLISECONDS_DOUBLE),
-                ) as f32;
+                ));
                 let moved = typed_call!(crate::interface::FAMILY, 0x007b_1970, crate::interface::character_menus::race_sex_menu_rotate_player(e, this, angle, 0); inline);
                 engine_core::typed_call!(crate::interface::FAMILY, 0x007a_dc60, crate::interface::methods::race_sex_menu_set_flag(e, crate::word_as(this), 5u32, crate::word_as(moved != 0)); words this, 5u32, moved != 0);
             }
@@ -3891,7 +3891,7 @@ pub fn race_sex_menu_do_idle(e: &mut Engine, this: Ptr<RaceSexMenu>) {
                     } else {
                         x87_copy_f32(e, WHEEL_ZOOM_STEP_BACK)
                     };
-                    let target = (e.mem.f32(base + 0xc8) as f64 + step as f64) as f32;
+                    let target = narrow(e.mem.f32(base + 0xc8) as f64 + step as f64);
                     e.mem.set_f32(base + 0xc8, target);
                     let limited = engine_core::typed_call!(crate::draw_f::FAMILY, 0x0040_ebd0, crate::draw_f::helpers::float_min(e, crate::word_as(target), 1.0f32));
                     let clamped = engine_core::typed_call!(crate::draw_f::FAMILY, 0x0040_4010, crate::draw_f::helpers::float_max(e, crate::word_as(limited), 0.0f32));
@@ -3910,10 +3910,10 @@ pub fn race_sex_menu_do_idle(e: &mut Engine, this: Ptr<RaceSexMenu>) {
 
             let velocity = x87_m32(e.mem.u32(base + 0xcc));
             let moved = x87_mul(elapsed_ms, e.global::<f64>(ZOOM_RATE_DOUBLE));
-            e.mem.set_f32(base + 0xcc, x87_add(moved, velocity) as f32);
-            let mut step = x87_mul(elapsed_ms, x87_m32(e.mem.u32(base + 0xcc))) as f32;
+            e.mem.set_f32(base + 0xcc, narrow(x87_add(moved, velocity)));
+            let mut step = narrow(x87_mul(elapsed_ms, x87_m32(e.mem.u32(base + 0xcc))));
             if (target as f64) < rest as f64 + step as f64 {
-                step = (target as f64 - rest as f64) as f32;
+                step = narrow(target as f64 - rest as f64);
             }
             let moved = typed_call!(crate::interface::FAMILY, 0x007b_1b60, crate::interface::character_menus::race_sex_menu_zoom_player(e, this, step, 0); inline);
             engine_core::typed_call!(crate::interface::FAMILY, 0x007a_dc60, crate::interface::methods::race_sex_menu_set_flag(e, crate::word_as(this), 6u32, crate::word_as(moved != 0)); words this, 6u32, moved != 0);
@@ -3922,10 +3922,10 @@ pub fn race_sex_menu_do_idle(e: &mut Engine, this: Ptr<RaceSexMenu>) {
 
             let velocity = x87_m32(e.mem.u32(base + 0xcc));
             let moved = x87_mul(elapsed_ms, e.global::<f64>(ZOOM_RATE_DOUBLE));
-            e.mem.set_f32(base + 0xcc, x87_sub(velocity, moved) as f32);
-            let mut step = x87_mul(elapsed_ms, x87_m32(e.mem.u32(base + 0xcc))) as f32;
+            e.mem.set_f32(base + 0xcc, narrow(x87_sub(velocity, moved)));
+            let mut step = narrow(x87_mul(elapsed_ms, x87_m32(e.mem.u32(base + 0xcc))));
             if target as f64 > rest as f64 + step as f64 {
-                step = (target as f64 - rest as f64) as f32;
+                step = narrow(target as f64 - rest as f64);
             }
             let moved = typed_call!(crate::interface::FAMILY, 0x007b_1b60, crate::interface::character_menus::race_sex_menu_zoom_player(e, this, step, 0); inline);
             engine_core::typed_call!(crate::interface::FAMILY, 0x007a_dc60, crate::interface::methods::race_sex_menu_set_flag(e, crate::word_as(this), 6u32, crate::word_as(moved != 0)); words this, 6u32, moved != 0);
@@ -4453,7 +4453,7 @@ pub fn race_sex_menu_set_hair_color_sliders(e: &mut Engine, this: Ptr<RaceSexMen
 pub fn race_sex_menu_add_face_sliders(e: &mut Engine, this: Ptr<RaceSexMenu>) {
     e.with_stack(0x670, |e, frame| {
         let frame = frame.addr();
-        let slot_address = |slot: usize| frame + 0x74 + 16 * slot as u32;
+        let slot_address = |slot: usize| frame + 0x74 + 16 * word(slot);
         for (index, (list, text, lower, upper)) in SHAPE_ROWS.iter().enumerate() {
             let slot = if index < 55 { index } else { index + 8 };
             let entry = slot_address(slot);
@@ -4658,13 +4658,13 @@ pub fn race_sex_menu_rotate_player(
         let current = e.mem.f32(angles[2]);
         let two_pi: f64 = e.global(TWO_PI_DOUBLE);
         let zero: f64 = e.global(ZERO_DOUBLE);
-        let mut wrapped = (current as f64 - angle as f64) as f32;
+        let mut wrapped = narrow(current as f64 - angle as f64);
         if (wrapped as f64) < zero {
-            wrapped = (wrapped as f64 + two_pi) as f32;
+            wrapped = narrow(wrapped as f64 + two_pi);
         } else if wrapped as f64 > two_pi {
-            wrapped = (wrapped as f64 - two_pi) as f32;
+            wrapped = narrow(wrapped as f64 - two_pi);
         }
-        if current == wrapped && force as u8 == 0 {
+        if current == wrapped && force & 0xff == 0 {
             0
         } else {
             e.call(MATRIX_SET_ROTATION, &args![matrix, wrapped]);
@@ -4690,7 +4690,7 @@ pub fn race_sex_menu_rotate_player(
                 .u32();
             crate::dispatch::copy_words(e, multiplied, matrix, 9);
             let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0xd4));
-            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_fa80, crate::cell_refs::reference_lifecycle::modelloader_initialize_count(e, crate::word_as(node), crate::word_as(matrix)); words node, matrix));
+            engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_fa80, crate::cell_refs::reference_lifecycle::modelloader_initialize_count(e, crate::word_as(node), crate::word_as(matrix)); words node, matrix);
             e.inline_helper()
                 .call(0x007b_1ae0, &engine_core::args![this]);
             1
@@ -4707,7 +4707,7 @@ pub fn race_sex_menu_zoom_player(
 ) -> u8 {
     let base = this.addr();
     let old = e.mem.f32(base + 0xd0);
-    let sum = (old as f64 + delta as f64) as f32;
+    let sum = narrow(old as f64 + delta as f64);
     let limited = engine_core::typed_call!(
         crate::draw_f::FAMILY,
         0x0040_ebd0,
@@ -4719,7 +4719,7 @@ pub fn race_sex_menu_zoom_player(
         crate::draw_f::helpers::float_max(e, 0.0f32, crate::word_as(limited))
     );
     e.mem.set_f32(base + 0xd0, zoom);
-    if old == zoom && force as u8 == 0 {
+    if old == zoom && force & 0xff == 0 {
         return 0;
     }
     let player: u32 = e.global(PLAYER);
@@ -4734,9 +4734,9 @@ pub fn race_sex_menu_zoom_player(
         let range = x87_sub(x87_load32(e.mem.u32(base + high)), low);
         x87_add(x87_mul(range, x87_m32(e.mem.u32(base + 0xd0))), low)
     };
-    let z = x87_mul(f64::from(height), place(e, 0xb4, 0xa8)) as f32;
-    let y = place(e, 0xb0, 0xa4) as f32;
-    let x = place(e, 0xac, 0xa0) as f32;
+    let z = narrow(x87_mul(f64::from(height), place(e, 0xb4, 0xa8)));
+    let y = narrow(place(e, 0xb0, 0xa4));
+    let x = narrow(place(e, 0xac, 0xa0));
     let node = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0xd4));
     e.call(SET_TRANSLATE, &args![node, x, y, z]);
     e.inline_helper()
@@ -5724,7 +5724,7 @@ pub fn slot_machine_menu_initialize_casino_data(
     {
         let geometry = load_model(e, path);
         e.mem
-            .set_u32(base + REEL_GEOMETRY + 4 * reel as u32, geometry);
+            .set_u32(base + REEL_GEOMETRY + 4 * word(reel), geometry);
     }
     e.set(this, SlotMachineMenu::bRunScriptOnExit, false);
     typed_call!(crate::interface::FAMILY, 0x007c_16b0, crate::interface::character_menus::slot_machine_menu_setup_active_reels(e, this); inline)
@@ -5745,7 +5745,7 @@ pub fn slot_machine_menu_setup_active_reels(e: &mut Engine, this: Ptr<SlotMachin
             0x0050_4e60,
             crate::forms::fields::member_address_at_1e8(e, crate::word_as(casino))
         );
-        *count = e.mem.u32(limits.wrapping_add(8 + 4 * index as u32)) as i32;
+        *count = e.mem.u32(limits.wrapping_add(8 + 4 * word(index))) as i32;
     }
     e.set(this, SlotMachineMenu::iNumActiveSymbols, 7);
     for count in counts {
@@ -5839,7 +5839,7 @@ pub fn slot_machine_menu_prepare_3d_elements(e: &mut Engine, this: Ptr<SlotMachi
             .call(SLOTS_MATRIX_MULTIPLY, &args![first, product, second])
             .u32();
         let node = model(e);
-        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_fa80, crate::cell_refs::reference_lifecycle::modelloader_initialize_count(e, crate::word_as(node), crate::word_as(made)); words node, made));
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_fa80, crate::cell_refs::reference_lifecycle::modelloader_initialize_count(e, crate::word_as(node), crate::word_as(made)); words node, made);
     });
     let x = x87_quiet_bits(e.global::<u32>(MODEL_X));
     let y = x87_quiet_bits(e.global::<u32>(MODEL_Y));
@@ -5881,13 +5881,13 @@ pub fn slot_machine_menu_prepare_3d_elements(e: &mut Engine, this: Ptr<SlotMachi
     }
     let mut managers = [0u32; 3];
     for (reel, manager) in managers.iter_mut().enumerate() {
-        let geometry = e.mem.u32(base + REEL_GEOMETRY + 4 * reel as u32);
+        let geometry = e.mem.u32(base + REEL_GEOMETRY + 4 * word(reel));
         *manager = e
             .call(SLOTS_GET_CONTROLLER, &args![geometry, CONTROLLER_RTTI])
             .u32();
     }
     for (reel, manager) in managers.into_iter().enumerate() {
-        let reel = reel as u32;
+        let reel = word(reel);
         if manager == 0 {
             continue;
         }
@@ -6268,7 +6268,7 @@ pub fn set_reel_faces(e: &mut Engine, this: Ptr<SlotMachineMenu>) {
             ]
         };
         for (step, texture) in textures.into_iter().enumerate() {
-            let face = wrap_face(2 * reel as i32 + 4 + step as i32);
+            let face = wrap_face(2 * reel as i32 + 4 + word(step) as i32);
             set_reel_face(e, this, reel, face, texture);
         }
     }
@@ -6985,6 +6985,7 @@ pub fn create_book_button(e: &mut Engine, this: Ptr, click: u32, refresh: u32, n
 }
 
 // Typed from 007ca200
+#[allow(clippy::too_many_arguments)] // The executable's vararg constructor ABI.
 pub fn build_actor_value_button(
     e: &mut Engine,
     this: u32,
@@ -7003,10 +7004,10 @@ pub fn build_actor_value_button(
     );
     e.mem.set_u32(this + 0x24, value);
     let items = args![items];
-    let size = (items.len() as u32) * 4;
+    let size = word(items.len()) * 4;
     e.with_stack(size.max(4), |e, slots| {
         for (index, word) in items.iter().enumerate() {
-            e.mem.set_u32(slots.addr() + 4 * index as u32, *word);
+            e.mem.set_u32(slots.addr() + 4 * super::word(index), *word);
         }
         let mut index = 0i32;
         while index < count {
@@ -7769,7 +7770,7 @@ pub fn surgery_menu_update_flesh(e: &mut Engine, this: Ptr) -> f32 {
                     e.mem.u32(b + 4),
                 ];
                 for (i, &word) in words.iter().enumerate() {
-                    store_double(e, quad + 8 * i as u32, word);
+                    store_double(e, quad + 8 * super::word(i), word);
                 }
                 let (cx, cy) = (e.mem.u32(cursor), e.mem.u32(cursor + 4));
                 store_double(e, point, cx);
@@ -7801,7 +7802,7 @@ pub fn surgery_menu_update_flesh(e: &mut Engine, this: Ptr) -> f32 {
                         e.mem.u32(d + 4),
                     ];
                     for (i, &word) in words.iter().enumerate() {
-                        store_double(e, quad + 0x20 + 8 * i as u32, word);
+                        store_double(e, quad + 0x20 + 8 * super::word(i), word);
                     }
                     if typed_call!(crate::interface::FAMILY, 0x007e_5420, crate::interface::character_menus::find_closest_point(e, quad, 4, point); inline) != 0 {
                         burning = true;
@@ -8196,7 +8197,7 @@ pub fn is_surgery_window_open(e: &mut Engine, this: Ptr) -> bool {
         e.mem.set_u32(cursor + 4, x87_store32(f64::from(y)));
         let distance = engine_core::typed_call!(crate::pathing::FAMILY, 0x0058_9850, crate::pathing::point::length_2d(e, crate::word_as(cursor)); registers cursor).f64();
 
-        !(f64::from(radius) < distance)
+        f64::from(radius).partial_cmp(&distance) != Some(std::cmp::Ordering::Less)
     })
 }
 
