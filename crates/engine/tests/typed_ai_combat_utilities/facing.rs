@@ -509,6 +509,7 @@ fn get_weapon_reach_branches_and_rounding() {
         };
         vec![actor, weapon]
     })
+    .goes_by_address(&[0x0064_63e0])
     .run()
     .assert_same();
 }
@@ -568,6 +569,7 @@ fn compute_face_target_distance_branches_and_rounding() {
         }
         vec![attacker, target, c.word(0)]
     })
+    .goes_by_address(&[0x0064_63e0])
     .run()
     .assert_same();
 }

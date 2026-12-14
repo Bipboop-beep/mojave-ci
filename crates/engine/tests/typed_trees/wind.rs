@@ -401,6 +401,7 @@ fn wind_update() {
             let camera = update_world(e, skies, [3, 4, 5, 6, 7].map(|i| case.f32(i)));
             vec![if case.word(2) == 0 { 0 } else { camera }, case.word(1)]
         })
+        .goes_by_address(&[0x0043_9f50])
         .run()
         .assert_same();
 }

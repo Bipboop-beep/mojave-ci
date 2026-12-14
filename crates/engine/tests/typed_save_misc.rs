@@ -1703,6 +1703,7 @@ fn global_data_0084c490() {
         e.mem.set_u32(0x1000, c.word(0) * 0x99);
         vec![0x6000]
     })
+    .goes_by_address(&[0x0057_5d70])
     .run()
     .assert_same();
 }
@@ -1887,6 +1888,7 @@ fn global_data_0084be40() {
             e.register(0x0046_dd00, |_, _| ret(0x5600));
             vec![c.word(0), 0x6000]
         })
+        .goes_by_address(&[0x0099_3440])
         .run()
         .assert_same();
 }
@@ -1953,6 +1955,7 @@ fn global_data_0084c190() {
             quiet(e, DISPATCH_HANDLERS);
             vec![c.word(0), 0x6000]
         })
+        .goes_by_address(&[0x0099_3790])
         .run()
         .assert_same();
 }

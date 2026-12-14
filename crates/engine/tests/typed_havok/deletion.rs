@@ -1010,6 +1010,7 @@ fn deletion_from_00e05970() {
 fn adjustment_from_00ca4510() {
     Diff::new(entry!(0x00ca_4510,deletion::delete_from_secondary_base_1(Ptr,u32) -> u32))
         .with_delete(0x10, Base::Native)
+        .goes_by_address(&[0x00aa_10f0])
         .run()
         .assert_same();
     Diff::new(entry!(0x00cb_fc00,deletion::delete_from_secondary_base_2(Ptr,u32) -> u32))

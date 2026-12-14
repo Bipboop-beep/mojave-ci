@@ -900,6 +900,7 @@ fn scripts_pending_disabled_reference() {
         put_list(e, REFS_FADE, &[0x400]);
         vec![reference, case.word(1)]
     })
+    .goes_by_address(&[0x0090_5330])
     .run()
     .assert_same();
 }
@@ -920,6 +921,7 @@ fn scripts_pending_enabled_reference() {
         put_list(e, REFS_DISABLE, &[reference, 0x300]);
         vec![reference]
     })
+    .goes_by_address(&[0x0090_5330])
     .run()
     .assert_same();
 }
@@ -942,6 +944,7 @@ fn scripts_remove_delayed_reference() {
         put_list(e, REFS_DELETE, &[reference, 0x400]);
         vec![reference]
     })
+    .goes_by_address(&[0x0090_5330])
     .run()
     .assert_same();
 }
@@ -1047,6 +1050,7 @@ fn scripts_run_delayed_actions() {
         put_list(e, REFS_DELETE, &[CONFIG + 0x280, 0]);
         vec![]
     })
+    .goes_by_address(&[0x0090_5330])
     .run()
     .assert_same();
 }
@@ -2467,6 +2471,7 @@ fn scripts_old_load_format() {
         vec![this]
     })
     .goes_by_address(&[0x0086_2110])
+    .goes_by_address(&[0x0085_7aa0])
     .run()
     .assert_same();
 }

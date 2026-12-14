@@ -1676,6 +1676,7 @@ fn magic_target_add_target() {
         e.mem.set_u32(ABSORBS, case.word(5));
         vec![this, CASTER_C, s, added, 0x7777_7777]
     })
+    .goes_by_address(&[0x0040_4040])
     .run()
     .assert_same();
 }
@@ -1729,6 +1730,7 @@ fn magic_target_check_add_effect_refusals() {
         e.mem.set_u8(LOG_IS_ON, case.word(8) as u8);
         vec![this, CASTER_C, s, added]
     })
+    .goes_by_address(&[0x0040_4040])
     .run()
     .assert_same();
 }
@@ -1780,6 +1782,7 @@ fn magic_target_check_add_effect_usage_monitor() {
         set_effects(e, &effects, case.word(0) | runs, case.word(1));
         vec![this, CASTER_C, s, added]
     })
+    .goes_by_address(&[0x0040_4040])
     .run()
     .assert_same();
 }
@@ -1872,6 +1875,7 @@ fn magic_target_check_add_effect_duration() {
         }
         vec![this, CASTER_C, s, added]
     })
+    .goes_by_address(&[0x0040_4040])
     .run()
     .assert_same();
 }
@@ -1916,6 +1920,7 @@ fn magic_target_check_add_effect_limb() {
         }
         vec![this, CASTER_C, s, added]
     })
+    .goes_by_address(&[0x0040_4040])
     .run()
     .assert_same();
 }
@@ -1950,6 +1955,7 @@ fn magic_target_add_target_takes_the_picked_limb() {
     .goes_by_address(&[0x0058_cba0])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, _| adding_limb(e).0)
+    .goes_by_address(&[0x0040_4040])
     .run()
     .assert_same();
     let mut e = Engine::new_untyped_for_test();
@@ -2006,6 +2012,7 @@ fn magic_target_check_add_effect_replaces() {
         e.mem.set_u8(this + 5, case.word(5) as u8);
         vec![this, CASTER_C, s, added]
     })
+    .goes_by_address(&[0x0040_4040])
     .run()
     .assert_same();
 }
@@ -2049,6 +2056,7 @@ fn magic_target_check_add_effect_excludes() {
         set_effects(e, &effects, case.word(0), case.word(1));
         vec![this, CASTER_C, s, added]
     })
+    .goes_by_address(&[0x0040_4040])
     .run()
     .assert_same();
 }
@@ -2098,6 +2106,7 @@ fn magic_target_check_add_effect_copy() {
         e.mem.set_u8(LOG_IS_ON, case.word(4) as u8);
         vec![this, CASTER_C, s, added]
     })
+    .goes_by_address(&[0x0040_4040])
     .run()
     .assert_same();
 }
@@ -2135,6 +2144,7 @@ fn magic_target_check_add_effect_inserts_in_order() {
         set_effects(e, &effects, case.word(1), case.word(2));
         vec![this, CASTER_C, s, added]
     })
+    .goes_by_address(&[0x0040_4040])
     .run()
     .assert_same();
 }

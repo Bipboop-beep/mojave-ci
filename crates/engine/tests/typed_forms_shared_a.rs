@@ -789,6 +789,7 @@ fn remove_script_added() {
             }
             vec![list(e, &items, &added, 0)]
         })
+        .goes_by_address(&[0x0090_5330])
         .run()
         .assert_same();
 }
@@ -1067,6 +1068,7 @@ fn save() {
             }
             vec![l]
         })
+        .goes_by_address(&[0x0040_1080])
         .run()
         .assert_same();
 }

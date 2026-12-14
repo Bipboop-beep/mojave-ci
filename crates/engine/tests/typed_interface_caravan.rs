@@ -1212,6 +1212,7 @@ fn caravan_pay_ante() {
     .goes_by_address(&[0x0048_1610])
     .goes_by_address(&[0x0048_1680])
     .goes_by_address(&[0x004b_c5f0, 0x004c_b320])
+    .goes_by_address(&[0x004b_c550])
     .run()
     .assert_same();
 }

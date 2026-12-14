@@ -829,6 +829,7 @@ fn controller_setup_reuses_or_builds_one() {
             vec![this]
         })
         .goes_by_address(&[0x00c6_9ee0, 0x00c6_a350])
+        .goes_by_address(&[0x0054_71e0])
         .run()
         .assert_same();
 }

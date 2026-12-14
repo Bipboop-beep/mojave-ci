@@ -519,6 +519,17 @@ const QUIET_SLOTS: &[(u32, u32)] = &[
 /// instead, as the stand-in at `00aa13e0` once did.
 const ALLOCATOR_REFERENCE: u32 = 0x011f_6080;
 const NULL_ALLOCATE: u32 = 0x00ff_3000;
+/// A reference's `TESChildCell` (+0x18, `00575d94`), whose `GetPersistentCell` (slot 0, `00575d9f`)
+/// answers none: what `TESObjectREFR::GetWorldSpace` (`00575d70`, the cell references family's,
+/// running as itself) asks of a reference without a parent cell.
+const CHILD_CELL: u32 = 0x18;
+const NO_PERSISTENT_CELL: u32 = 0x00ff_3010;
+/// An actor's `ActorValueOwner` (+0xa4, `00568b25`), whose slot 8 (`00568b2b`) answers 0: what the
+/// reference's value (`00568ad0`, the cell references family's, running as itself outside the
+/// reach tests) asks of an actor.
+const ACTOR_VALUES: u32 = 0xa4;
+const NO_ACTOR_VALUE: u32 = 0x00ff_3014;
+const ACTOR_VALUE_SLOT: u32 = 8;
 
 fn null_allocator(e: &mut Engine) {
     e.map(ALLOCATOR_REFERENCE & !0xfff, 0x1000);
@@ -1343,6 +1354,7 @@ impl World {
         w.seed_part_2(e);
         w.seed_part_3(e);
         w.seed_part_4(e);
+        w.end_object_lists(e);
         for (k, &(addr, answer)) in STEP_DOUBLES
             .iter()
             .enumerate()
@@ -1390,14 +1402,37 @@ impl World {
         // The references' actor value owners (+0xa8), which the family's aggression and speed
         // getters ask when the process has no cached values: the null object's vtable (slots 0x30,
         // 0x38 and 0x3c, see `QUIET_SLOTS`).
+        let actor_values_vtable = e.mem.alloc(ACTOR_VALUE_SLOT + 4);
+        e.mem
+            .set_u32(actor_values_vtable + ACTOR_VALUE_SLOT, NO_ACTOR_VALUE);
+        e.register_double(NO_ACTOR_VALUE, |_, _| ret(0));
         for o in [w.objects[1], w.objects[2], w.objects[6]] {
             e.mem.set_u32(o + ACTOR_VALUE_OWNER, null_vtable);
+            e.mem.set_u32(o + ACTOR_VALUES, actor_values_vtable);
         }
         for &(addr, answer) in UNDER_MEMBERS {
             e.register_double(addr, move |_, _| ret(answer));
         }
         null_allocator(e);
         w
+    }
+
+    /// The process's object lists (`ObjectList` +0x5c, `TempObjectList` +0x74; item +0, next +4)
+    /// end: their removal (`00905330`) runs as itself and returns at once on a null item, so a
+    /// list with an empty head and a next would never empty, and a drawn next is no node. A next
+    /// stays only behind an item and only when it is a node the parts seed.
+    fn end_object_lists(&self, e: &mut Engine) {
+        const OBJECT_LIST: u32 = 0x5c;
+        const TEMP_OBJECT_LIST: u32 = 0x74;
+        const NEXT: u32 = 4;
+        let p = self.process();
+        for list in [OBJECT_LIST, TEMP_OBJECT_LIST] {
+            let next = e.mem.u32(p + list + NEXT);
+            let item = e.mem.u32(p + list);
+            if item == 0 || ![EMPTY_NODE, OBJECT_NODE].contains(&next) {
+                e.mem.set_u32(p + list + NEXT, 0);
+            }
+        }
     }
 
     /// The RTTI records `__RTDynamicCast` reads: each object with a vtable is of a class of its own
@@ -1464,6 +1499,14 @@ impl World {
             let byte = self.pick(&[0, 1]);
             e.mem.set_u8(o + 0x18d, byte as u8);
         }
+        // The actors' child cells, the other reference's (the fifth part's player may be it), and
+        // the null object's for an actor of 0.
+        let child_cell_vtable = e.mem.alloc(4);
+        e.mem.set_u32(child_cell_vtable, NO_PERSISTENT_CELL);
+        for o in [self.objects[1], self.objects[2], self.objects[5], 0] {
+            e.mem.set_u32(o + CHILD_CELL, child_cell_vtable);
+        }
+        e.register_double(NO_PERSISTENT_CELL, |_, _| ret(0));
         // The packages: type, flags, procedure, target, scripts and topics.
         for o in [self.objects[3], self.objects[4]] {
             let kind = self.pick(&[0xffff_ffff, 0, 0, 1, 2, 3]);
@@ -2210,8 +2253,9 @@ impl World {
             e.mem.set_u32(o + 0x64, acquire);
             let head = self.pick5(&[0, ENTRY_5, ENTRY_5]);
             e.mem.set_u32(o + 0x74, head);
+            // A next only behind an item, as for the process's object list.
             let next = self.pick5(&[0, TEMP_NODE]);
-            e.mem.set_u32(o + 0x78, next);
+            e.mem.set_u32(o + 0x78, if head == 0 { 0 } else { next });
         }
         e.mem.set_u32(TEMP_NODE, ENTRY_5_B);
         e.mem.set_u32(TEMP_NODE + 4, 0);
@@ -2286,6 +2330,15 @@ impl World {
                 e.mem.set_u32(block, n + 1);
                 ret(e.mem.u32(block + 4 + 4 * (n % 8)))
             });
+        }
+        // The form as an encounter zone: `GetOwner` answers its owner (+0x18, `00567863` calls
+        // `009611e0`), which the acquire list casts to an NPC (`00907f4d`), so a drawn word that
+        // names no object is none.
+        const ZONE_OWNER: u32 = 0x18;
+        let zone = self.resolve(FORM);
+        let owner = e.mem.u32(zone + ZONE_OWNER);
+        if owner != 0 && !self.objects.contains(&owner) {
+            e.mem.set_u32(zone + ZONE_OWNER, 0);
         }
     }
 
@@ -3122,6 +3175,13 @@ fn procedure_steps() {
             0x0076_b610,
         ])
         .goes_by_address(&[0x0084_54f0])
+        .goes_by_address(&[
+            0x0041_e410,
+            0x0042_5fd0,
+            0x0042_f3d0,
+            0x0043_9ef0,
+            0x0059_5c80,
+        ])
         .run()
         .assert_same();
 }
@@ -3167,10 +3227,15 @@ fn targets_and_locations() {
 #[test]
 fn damage_modifiers() {
     Diff::new(entry!(0x0090_74f0, low_process::damage_modifier(Ptr, u8) -> f64))
-        .in_world(&FEW, |w| {
+        .in_world(&FEW, |_| Vec::new())
+        .setup(|e, case| {
+            let mut w = World::new(e, case.word(0));
+            w.seed_damage_modifiers(e);
             let code = w.pick(&[0, 0x10, 0x110]);
             vec![w.process(), code]
         })
+        // A modifier's value (`006b9130`), which the typed list read takes in place.
+        .ignore_calls(&[0x006b_9130])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -3188,6 +3253,7 @@ fn damage_modifiers() {
     })
     // A modifier's value's get and set, of the pathing and forms families.
     .goes_by_address(&[0x006b_9130, 0x004f_5d90])
+    .goes_by_address(&[0x0047_02f0, 0x0066_e920])
     .run()
     .assert_same();
 }
@@ -3260,6 +3326,7 @@ fn packages() {
     .goes_by_address(&[0x0067_5920, 0x0076_b610])
     .goes_by_address(&[0x004f_1540, 0x0072_6bf0, 0x0076_1540])
     .goes_by_address(&[0x0084_54f0])
+    .goes_by_address(&[0x0041_e410, 0x0042_f3d0, 0x0043_9ef0, 0x0059_5c80])
     .run()
     .assert_same();
 }
@@ -3269,11 +3336,13 @@ fn doors() {
     Diff::new(entry!(0x0090_d570, low_process::unlock_door(Ptr, Ptr) -> bool))
         .in_world(&MOST, |w| w.door_actor())
         .goes_by_address(&[0x0056_9140])
+        .goes_by_address(&[0x0041_8460])
         .run()
         .assert_same();
     Diff::new(entry!(0x0090_d480, low_process::lock_door(Ptr, Ptr) -> bool))
         .in_world(&MOST, |w| w.door_actor())
         .goes_by_address(&[0x0056_9140])
+        .goes_by_address(&[0x0041_8460])
         .run()
         .assert_same();
 }
@@ -3334,6 +3403,7 @@ fn targets_greetings_and_schedules() {
         low_process::set_current_package_from_schedule(Ptr, Ptr) -> bool
     ))
     .in_world(&MOST, |w| w.process_actor())
+    .goes_by_address(&[0x0042_5fd0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3381,6 +3451,7 @@ fn patrols_copies_and_clears() {
             0x0076_b610,
         ])
         .goes_by_address(&[0x0084_54f0])
+        .goes_by_address(&[0x0041_e410, 0x0042_5fd0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -3398,6 +3469,7 @@ fn patrols_copies_and_clears() {
     .allow_nan_payloads()
     .stack_bytes(REQUEST_BYTES)
     .goes_by_address(&[0x0076_b610])
+    .goes_by_address(&[0x0042_5fd0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3412,6 +3484,7 @@ fn patrols_copies_and_clears() {
     .ignore_calls(&[NI_POINTER_GET])
     .stack_bytes(REQUEST_BYTES)
     .goes_by_address(&[0x0076_b610])
+    .goes_by_address(&[0x0042_5fd0])
     .run()
     .assert_same();
     Diff::new(entry!(0x0090_7510, low_process::copy_level(Ptr, Ptr)))
@@ -3444,6 +3517,7 @@ fn acquire_lists_procedures_and_loads() {
         vec![w.process(), reference]
     })
     .goes_by_address(&[0x007b_3fa0])
+    .goes_by_address(&[0x0047_02f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3455,6 +3529,7 @@ fn acquire_lists_procedures_and_loads() {
         vec![w.process(), form]
     })
     .goes_by_address(&[0x007b_3fa0])
+    .goes_by_address(&[0x0047_02f0])
     .run()
     .assert_same();
     // The time delta's float steps: SSE keeps the first NaN's payload, x87 the larger one's.
@@ -3505,6 +3580,7 @@ fn acquire_lists_procedures_and_loads() {
         low_process::current_destination_world_space(Ptr, Ptr) -> u32
     ))
     .in_world(&MOST, |w| w.process_actor())
+    .goes_by_address(&[0x0042_5fd0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -3528,6 +3604,7 @@ fn acquire_lists_procedures_and_loads() {
     .in_world(&MOST_TURNS, |w| w.process_and(1))
     // The embedded package's typed `InitLoadGame_ov2` reads flag 0 (`008c6b00`) in place.
     .ignore_calls(&[0x008c_6b00])
+    .goes_by_address(&[0x0047_02f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -4289,6 +4366,7 @@ fn location_callback_and_object_test() {
     .local_at(0x0090_5820, 1, 4)
     .goes_by_address(&[0x0040_1030])
     .goes_by_address(&[0x004b_ddd0])
+    .goes_by_address(&[0x004b_c5f0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -4310,6 +4388,7 @@ fn combat_alarm_and_follow() {
     Diff::new(entry!(0x0090_d000, low_process::process_combat(Ptr, u32)))
         .in_world_5(&MOST_TURNS, process_actor_5)
         .goes_by_address(&[0x004f_f7e0])
+        .goes_by_address(&[0x0042_5fd0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0090_d240, low_process::process_alarm(Ptr, u32)))
@@ -4323,6 +4402,7 @@ fn combat_alarm_and_follow() {
         })
         .local_at(0x008b_06d0, 3, 4)
         .goes_by_address(NATIVES_BY_ADDRESS)
+        .goes_by_address(&[0x0042_5fd0])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -4336,6 +4416,7 @@ fn combat_alarm_and_follow() {
     })
     .goes_by_address(NATIVES_BY_ADDRESS)
     .goes_by_address(&[0x007b_3fa0])
+    .goes_by_address(&[0x0042_5fd0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -4365,6 +4446,7 @@ fn acquire_ambush_and_guard() {
     .goes_by_address(NATIVES_BY_ADDRESS)
     .goes_by_address(&[0x007b_3fa0])
     .goes_by_address(&[0x0042_5fd0, 0x0046_10d0, 0x0056_9140])
+    .goes_by_address(&[0x0041_8460, 0x0048_e8a0])
     .run()
     .assert_same();
     Diff::new(entry!(0x0090_8f70, low_process::process_acquire(Ptr, Ptr)))
@@ -4929,6 +5011,7 @@ fn followers_locations_and_travels() {
         words
     })
     .goes_by_address(&[0x0046_f280])
+    .goes_by_address(&[0x0041_e410])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -4947,6 +5030,7 @@ fn followers_locations_and_travels() {
         patrol_step_words(&mut w)
     })
     .goes_by_address(&[0x0076_b610, 0x005f_65d0])
+    .goes_by_address(&[0x0042_5fd0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -4958,6 +5042,7 @@ fn followers_locations_and_travels() {
         words.push(w.objects[7]);
         words
     })
+    .goes_by_address(&[0x0041_e410, 0x0042_5fd0])
     .run()
     .assert_same();
 }
@@ -4968,6 +5053,7 @@ fn escort_activate_acquire_and_missed_packages() {
         .goes_by_address(&[0x004b_f220])
         .in_world_6(&ESCORT, process_actor_6)
         .goes_by_address(&[0x0040_1030, 0x004f_f7e0, 0x005d_43c0])
+        .goes_by_address(&[0x004b_c5f0, 0x004d_0650])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -4986,6 +5072,7 @@ fn escort_activate_acquire_and_missed_packages() {
         w.seed_activate_byte_8(e);
         activate_words(&mut w)
     })
+    .goes_by_address(&[0x0042_5fd0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -5004,6 +5091,7 @@ fn escort_activate_acquire_and_missed_packages() {
         callback_words(&mut w)
     })
     .goes_by_address(&[0x004b_ddd0])
+    .goes_by_address(&[0x004b_c5f0, 0x004f_8960])
     .run()
     .assert_same();
     // `MOST`, as its reach row: the levelled base asked.
@@ -5022,6 +5110,7 @@ fn escort_activate_acquire_and_missed_packages() {
         callback_words(&mut w)
     })
     .goes_by_address(&[0x004b_ddd0])
+    .goes_by_address(&[0x004b_c5f0, 0x004f_8960])
     .run()
     .assert_same();
     // `WIDE_TURNS`, as its reach rows: the guard's body in slot 0x7f4 with a true procedure 0xe
@@ -5065,6 +5154,7 @@ fn acquire_and_guard_reach_the_sixth_part() {
         .assert_same();
     Diff::new(entry!(0x0091_2b00, low_process::process_guard(Ptr, Ptr)))
         .in_world_6(&MOST, process_actor_6)
+        .goes_by_address(&[0x0042_5fd0])
         .run()
         .assert_same();
 }

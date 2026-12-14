@@ -529,6 +529,7 @@ fn facegen_matrix_push_back() {
             let vector = vector_kind(e, case.word(0));
             vec![vector, float_cell(e, case.word(1))]
         })
+        .goes_by_address(&[0x0060_b4d0, 0x0060_b820])
         .run()
         .assert_same();
 }
@@ -561,6 +562,7 @@ fn facegen_matrix_insert() {
             value,
         ]
     })
+    .goes_by_address(&[0x0060_b4d0, 0x0060_b820])
     .run()
     .assert_same();
 }
@@ -984,6 +986,7 @@ fn facegen_matrix_subtract() {
         };
         vec![a, result, b]
     })
+    .goes_by_address(&[0x0060_b410])
     .run()
     .assert_same();
 }
@@ -1050,6 +1053,7 @@ fn facegen_matrix_block() {
             columns,
         ]
     })
+    .goes_by_address(&[0x0060_b410])
     .run()
     .assert_same();
 }
@@ -1079,6 +1083,7 @@ fn facegen_matrix_stack() {
             let bottom = new_matrix(e, br, bc, 0, 11, case.word(1));
             vec![e.mem.alloc(0x20), top, bottom]
         })
+        .goes_by_address(&[0x0060_b410])
         .run()
         .assert_same();
 }

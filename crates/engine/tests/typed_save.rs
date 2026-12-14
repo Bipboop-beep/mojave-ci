@@ -1206,6 +1206,7 @@ mod references_map_tests {
             let this = references_map_of(e, case.word(3) != 0, map);
             vec![this, case.word(0), case.word(1), point(e, case.word(2))]
         })
+        .goes_by_address(&[0x0058_7440])
         .run()
         .assert_same();
     }
@@ -1242,6 +1243,7 @@ mod references_map_tests {
                 vec![this, case.word(0), case.word(1), point(e, case.word(2))]
             },
         )
+        .goes_by_address(&[0x0058_7440])
         .run()
         .assert_same();
     }
@@ -1997,6 +1999,7 @@ fn game_00849730_unload_form() {
     ])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])])
     .setup(unload_form_words)
+    .goes_by_address(&[0x0057_5d70])
     .run()
     .assert_same();
 }
@@ -2086,6 +2089,7 @@ fn global_data_0084c490_save_location_data() {
         let buffer = e.mem.alloc(0x40);
         vec![buffer]
     })
+    .goes_by_address(&[0x0057_5d70])
     .run()
     .assert_same();
 }
@@ -2234,6 +2238,7 @@ fn global_data_0084be40_load_global_data() {
         e.register(0x0054_5cb0, |_, _| ret(1));
         vec![case.word(0), e.mem.alloc(0x40)]
     })
+    .goes_by_address(&[0x0099_3440])
     .run()
     .assert_same();
 }

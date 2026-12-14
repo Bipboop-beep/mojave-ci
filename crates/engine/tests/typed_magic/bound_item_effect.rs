@@ -187,6 +187,7 @@ fn destructor_releases_cached_models_and_item_changes() {
         vec![this]
     })
     .goes_by_address(&[0x004b_c780])
+    .goes_by_address(&[0x0044_5300])
     .run()
     .assert_same();
 }
@@ -623,6 +624,7 @@ fn finish_releases_armor_slots_and_makes_the_hit_effect() {
         vec![this]
     })
     .goes_by_address(&[0x004b_c780])
+    .goes_by_address(&[0x0044_5300])
     .run()
     .assert_same();
 }

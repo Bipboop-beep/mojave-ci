@@ -1275,6 +1275,7 @@ fn fs_00532fd0_scales_into_the_answer() {
             });
             vec![answer, case.word(0), e.mem.alloc(0x10)]
         })
+        .goes_by_address(&[0x004a_4f40])
         .run()
         .assert_same();
 }
@@ -1645,6 +1646,7 @@ fn fs_00555f60_updates_a_cell() {
         e.register(0x0054_4440, |_, _| Ret::default());
         vec![this, position]
     })
+    .goes_by_address(&[0x0055_5ad0, 0x0055_6ef0])
     .run()
     .assert_same();
 }
@@ -2209,6 +2211,7 @@ fn fs_0057ddb0_packs_the_point() {
             e.mem.set_f32(point + 4, y);
             vec![point]
         })
+        .goes_by_address(&[0x0040_4040])
         .run()
         .assert_same();
 }

@@ -230,6 +230,7 @@ fn saved_controller_restores_or_skips_sequence() {
         );
         args
     })
+    .goes_by_address(&[0x0085_7aa0])
     .run()
     .assert_same();
 }
@@ -424,6 +425,7 @@ fn load_game_of_a_block() {
         let animation = animation_for(e);
         vec![animation, actor_for(e, animation)]
     })
+    .goes_by_address(&[0x0085_7aa0])
     .run()
     .assert_same();
 }
@@ -453,6 +455,7 @@ fn load_game_of_a_slot_that_comes_back() {
         let animation = animation_for(e);
         vec![animation, actor_for(e, animation)]
     })
+    .goes_by_address(&[0x0085_7aa0])
     .run()
     .assert_same();
 }

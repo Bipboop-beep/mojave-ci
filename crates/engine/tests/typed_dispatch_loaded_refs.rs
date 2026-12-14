@@ -501,6 +501,7 @@ fn loaded_refs_collection_add() {
         vec![this, reference]
     })
     .goes_by_address(BY_ADDRESS)
+    .goes_by_address(&[0x0056_8e50])
     .run()
     .assert_same();
 }
@@ -523,6 +524,7 @@ fn loaded_refs_collection_remove() {
         vec![this, reference]
     })
     .goes_by_address(BY_ADDRESS)
+    .goes_by_address(&[0x0056_8e50])
     .run()
     .assert_same();
 }

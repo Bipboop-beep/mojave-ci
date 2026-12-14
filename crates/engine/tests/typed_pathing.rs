@@ -9748,6 +9748,7 @@ fn grid_forward() {
         let list = array(e, data, 0, 4);
         vec![w.mesh, case.word(0), case.word(1), list]
     })
+    .goes_by_address(&[0x0064_7ba0])
     .run()
     .assert_same();
 }
@@ -9972,6 +9973,7 @@ fn append_triangle() {
         vec![record_mesh(e), t]
     })
     .goes_by_address(&[0x009f_6540])
+    .goes_by_address(&[0x0064_4490])
     .run()
     .assert_same();
 }
@@ -12575,6 +12577,7 @@ fn stop_task() {
             e.mem.set_u32(m, task);
             vec![m]
         })
+        .goes_by_address(&[0x006e_c390])
         .run()
         .assert_same();
 }
@@ -17809,6 +17812,7 @@ fn obstacle_hand_range() {
             e.mem.set_u32(this + 8, record);
             vec![this]
         })
+        .goes_by_address(&[0x0064_7ba0])
         .run()
         .assert_same();
 }
@@ -24437,6 +24441,7 @@ fn ea_collect() {
             let list = array(e, data, 0, 0x40);
             vec![grid, p, case.word(2), list]
         })
+        .goes_by_address(&[0x0064_7ba0])
         .run()
         .assert_same();
     }
@@ -24519,6 +24524,7 @@ fn ea_setup() {
             let max = case_point(e, case, 2);
             vec![g, min, max, case.word(0)]
         })
+        .goes_by_address(&[0x0064_7bd0])
         .run()
         .assert_same();
     }
@@ -29663,6 +29669,7 @@ fn losg_cell_test_location() {
         );
         vec![grid, loc]
     })
+    .goes_by_address(&[0x0064_7ba0])
     .run()
     .assert_same();
 }
@@ -29741,6 +29748,7 @@ fn losg_update_location() {
         e.mem.set_u32(LOS_WORD_STUB + 0x14, indices);
         vec![grid, loc, case.word(1)]
     })
+    .goes_by_address(&[0x0064_7ba0])
     .run()
     .assert_same();
 }
@@ -30322,6 +30330,7 @@ fn losg_location_test() {
         let args = losg_location_setup(e, case);
         vec![args[0], args[1]]
     })
+    .goes_by_address(&[0x0064_7ba0])
     .run()
     .assert_same();
 }
@@ -30350,6 +30359,7 @@ fn losg_location_update() {
         e.mem.set_u32(LOS_WORD_STUB + 8, 0);
         args
     })
+    .goes_by_address(&[0x0064_7ba0])
     .run()
     .assert_same();
 }
@@ -39211,6 +39221,7 @@ fn pb26_build_navmesh_part() {
         vec![this, start, goal, case.word(2), case.word(3)]
     })
     .goes_by_address(NATIVES_BY_ADDRESS)
+    .goes_by_address(&[0x0064_7ba0])
     .run()
     .assert_same();
 }
@@ -41122,6 +41133,7 @@ fn navmesh_mesh_cell_number() {
             let p = case_point(e, case, 0);
             vec![w.mesh, p]
         })
+        .goes_by_address(&[0x0064_7ba0])
         .run()
         .assert_same();
     }
@@ -41148,6 +41160,7 @@ fn grid_cell_number() {
             let p = case_point(e, case, 0);
             vec![w.mesh + 0xa8, p]
         })
+        .goes_by_address(&[0x0064_7ba0])
         .run()
         .assert_same();
     }
@@ -41177,6 +41190,7 @@ fn grid_cell_of_point() {
             e.mem.set_u32(column, 0xdead_beef);
             vec![w.mesh + 0xa8, p, row, column]
         })
+        .goes_by_address(&[0x0064_7ba0])
         .run()
         .assert_same();
     }
@@ -41210,6 +41224,7 @@ fn navmesh_cells_touching_triangle() {
         let out = array(e, data, 0, 4);
         vec![w.mesh, case.word(0), out]
     })
+    .goes_by_address(&[0x0064_7ba0])
     .run()
     .assert_same();
 }
@@ -41778,6 +41793,7 @@ fn nm_triangle_array_add() {
         vec![a, value]
     })
     .goes_by_address(&[0x009f_6540])
+    .goes_by_address(&[0x0064_4490])
     .run()
     .assert_same();
 }
@@ -43322,6 +43338,7 @@ fn no_open_edge_near() {
                 let _ = case.word(0);
                 vec![w.location, case.f32(1).to_bits()]
             })
+            .goes_by_address(&[0x0064_7ba0])
             .run()
             .assert_same();
     }
@@ -48479,6 +48496,7 @@ fn grid_range_insert() {
             vertex_from(e, w.mesh, 0, case, 2);
             vec![w.mesh, case.word(0), case.word(1)]
         })
+        .goes_by_address(&[0x0064_7ba0])
         .run()
         .assert_same();
     }
@@ -48527,6 +48545,7 @@ fn grid_range_remove() {
             }
             vec![w.mesh, case.word(0), case.word(1)]
         })
+        .goes_by_address(&[0x0064_7ba0])
         .run()
         .assert_same();
     }
@@ -49410,6 +49429,7 @@ fn add_obstacle() {
     .family(&engine_typed::animation::ANIMATION)
     .goes_by_address(&[0x00aa_13e0])
     .goes_by_address(&[0x00aa_1070])
+    .goes_by_address(&[0x0064_7ba0])
     .run()
     .assert_same();
 }
@@ -49799,6 +49819,7 @@ fn collect_closed_door_triangles() {
             e.mem.set_u32(w.mesh + 0x74, 16);
             vec![w.mesh, door, bounds]
         })
+        .goes_by_address(&[0x0064_7ba0])
         .run()
         .assert_same();
     }
@@ -52160,6 +52181,7 @@ fn oc_restore_added_triangles() {
         e.mem.set_u32(undo + 0x1c, case.word(0));
         vec![this]
     })
+    .goes_by_address(&[0x0064_7ba0])
     .run()
     .assert_same();
 }
@@ -52781,6 +52803,7 @@ fn oc_fill_cut() {
             // `006ad2f0` (the side field pack) runs for real into the triangle block.
             vec![this]
         })
+        .goes_by_address(&[0x0064_4490])
         .run()
         .assert_same();
     }
@@ -53005,6 +53028,7 @@ fn oc_split_nav_mesh() {
         })
         .goes_by_address(&[0x00aa_13e0])
         .goes_by_address(&[0x00aa_1070])
+        .goes_by_address(&[0x0064_7ba0])
         .run()
         .assert_same();
     }
@@ -58464,6 +58488,7 @@ fn nls_nav_mesh_load() {
         e.mem.set_u32(file + 0x90, 1); // a master file: the check is skipped
         vec![mesh, file]
     })
+    .goes_by_address(&[0x005a_6b10])
     .run()
     .assert_same();
 }

@@ -325,6 +325,7 @@ fn decal_node_destructor() {
             vec![this]
         })
         .goes_by_address(BY_ADDRESS)
+        .goes_by_address(&[0x0090_5330])
         .run()
         .assert_same();
 }

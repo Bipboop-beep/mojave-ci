@@ -196,7 +196,8 @@ enum Kind {
     /// save/load game (`ReadMoves`), moves the position on by the size; answers the next word.
     Read,
     ReadMoves,
-    /// `thiscall(list, slot)`: empties the list (both its words), so the loop ends.
+    /// `thiscall(list, slot)`, typed now (`00905330`): runs as itself in the Diffs; the reach
+    /// tests double it to empty the list (both its words), so the loop ends.
     Remove,
     /// Moves the save/load game's position on by the world's extra (what a list writes or reads).
     Moves,
@@ -206,7 +207,7 @@ enum Kind {
 const DOUBLES: &[(u32, &[u32], Kind)] = &[
     (0x0090_7380, FLOATS, Kind::Typed), // LowProcess::GetActorFloatValue
     (0x0090_72d0, &[0, 7, 0xffff_fff0, 0x7fff_ffff], Kind::Typed), // LowProcess::GetActorValue
-    (0x0093_7730, FLOATS, Kind::Plain), // ModifierList::GetModifier
+    (0x0093_7730, FLOATS, Kind::Typed), // ModifierList::GetModifier
     (0x0093_7480, UNREAD, Kind::Typed), // ModifierList::AdjustModifier
     (0x0093_7b50, UNREAD, Kind::Plain), // ModifierList::SaveGame_ov2
     (0x0093_7160, UNREAD, Kind::Plain), // the modifier list's copy
@@ -492,7 +493,7 @@ fn scripted_calls() -> impl Iterator<Item = (u32, u32, Kind)> {
     DOUBLES
         .iter()
         .enumerate()
-        .filter(|(_, (_, _, kind))| *kind != Kind::Typed)
+        .filter(|(_, (_, _, kind))| !matches!(kind, Kind::Typed | Kind::Remove))
         .map(|(k, &(addr, _, kind))| (addr, block(k), kind))
 }
 
@@ -517,6 +518,17 @@ fn calls(e: &Engine, addr: u32) -> u32 {
 
 fn slot_calls(e: &Engine, slot: u32) -> u32 {
     e.mem.u32(SLOT_COUNTS + slot)
+}
+
+/// The process's lists (`ObjectList` +0x5c, `GenericLocationsList` +0x6c and the temporary two at
+/// +0x74 and +0x7c) end at their first node: the list removal (`00905330`) runs as itself, and random
+/// words are no chain (an item of 0 with a next is no list either: the removal leaves it, and a loop
+/// until empty would not end).
+fn end_process_lists(e: &mut Engine, object: u32) {
+    const NEXT: u32 = 4;
+    for list in [0x5c, 0x6c, 0x74, 0x7c] {
+        e.mem.set_u32(object + list + NEXT, 0);
+    }
 }
 
 /// The world of one seed, made the same on both engines.
@@ -595,10 +607,6 @@ impl World {
                     let moved = e.mem.u32(position).wrapping_add(e.mem.u32(EXTRA));
                     e.mem.set_u32(position, moved);
                 }
-                if kind == Kind::Remove {
-                    e.mem.set_u32(a[0], 0);
-                    e.mem.set_u32(a[0] + 4, 0);
-                }
                 match kind {
                     Kind::Read | Kind::ReadMoves => ret(next),
                     _ => ret(answer),
@@ -625,6 +633,7 @@ impl World {
                     let word = w.word();
                     e.mem.set_u32(o + offset, word);
                 }
+                end_process_lists(e, o);
             }
             if (WITH_VTABLE..COUNT).contains(&i) {
                 continue;
@@ -832,7 +841,16 @@ impl World {
             e.mem.set_u32(o + 0x40, target);
             let head = self.one_of(&[0, 0, FORM, 1]);
             e.mem.set_u32(o + 0x5c, head);
-            let next = self.pick(&[0, 0, 1]);
+            // A second node (the form again) behind a head that holds an item: the removal
+            // (`00905330`) runs as itself, and an empty head with a next would never empty.
+            let second = self.pick(&[0, 0, 1]) != 0 && head != 0;
+            let next = if second {
+                let node = e.mem.alloc(8);
+                e.mem.set_u32(node, self.resolve(FORM));
+                node
+            } else {
+                0
+            };
             e.mem.set_u32(o + 0x60, next);
             let created = self.one_of(&[0, FORM]);
             e.mem.set_u32(o + 0x64, created);
@@ -1132,6 +1150,7 @@ fn modifiers() {
         middle_low_process::temp_mod_actor_value_float(Ptr, u32, u32, f32)
     ))
     .in_world(&MANY, |w| w.modifier_call(true))
+    .goes_by_address(&[0x004f_5d90, 0x0066_e920])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1139,6 +1158,7 @@ fn modifiers() {
         middle_low_process::temp_mod_actor_value(Ptr, u32, u32, i32)
     ))
     .in_world(&MANY, |w| w.modifier_call(false))
+    .goes_by_address(&[0x004f_5d90, 0x0066_e920])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1146,6 +1166,7 @@ fn modifiers() {
         middle_low_process::damage_mod_actor_value_ov2(Ptr, u32, u32, f32)
     ))
     .in_world(&MOST, |w| w.modifier_call(true))
+    .goes_by_address(&[0x004f_5d90, 0x0066_e920])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -1153,6 +1174,7 @@ fn modifiers() {
         middle_low_process::damage_mod_actor_value(Ptr, u32, u32, i32)
     ))
     .in_world(&MOST, |w| w.modifier_call(false))
+    .goes_by_address(&[0x004f_5d90, 0x0066_e920])
     .run()
     .assert_same();
 }
@@ -1253,6 +1275,7 @@ fn update() {
             update_words(&mut w)
         })
         .ignore_calls(UPDATE_LEFT_OUT)
+        .goes_by_address(&[0x0047_02f0])
         .run()
         .assert_same();
 }
@@ -1278,6 +1301,20 @@ fn reaches(
                 e.mem.set_u32(block + 0x24, a.first().copied().unwrap_or(0));
                 e.mem.set_u32(block + 0x28, a.get(1).copied().unwrap_or(0));
                 e.mem.set_u32(block + 0x2c, a.get(3).copied().unwrap_or(0));
+                ret(e.mem.u32(block + 4 + 4 * (n % 8)))
+            });
+        }
+        for (addr, block, _) in DOUBLES
+            .iter()
+            .enumerate()
+            .filter(|(_, (_, _, kind))| *kind == Kind::Remove)
+            .map(|(k, &(addr, _, kind))| (addr, block(k), kind))
+        {
+            e.register_double(addr, move |e, a| {
+                let n = e.mem.u32(block);
+                e.mem.set_u32(block, n + 1);
+                e.mem.set_u32(a[0], 0);
+                e.mem.set_u32(a[0] + 4, 0);
                 ret(e.mem.u32(block + 4 + 4 * (n % 8)))
             });
         }

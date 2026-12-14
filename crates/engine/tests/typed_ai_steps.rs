@@ -619,6 +619,7 @@ fn steps_water() {
         vec![w.actor, case.word(1), [0, w.cell][case.word(2) as usize]]
     })
     .max_cases(960)
+    .goes_by_address(&[0x0054_71e0, 0x0057_b0a0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -634,6 +635,7 @@ fn steps_water() {
         ]
     })
     .max_cases(960)
+    .goes_by_address(&[0x0054_71e0, 0x0057_b0a0])
     .run()
     .assert_same();
 }

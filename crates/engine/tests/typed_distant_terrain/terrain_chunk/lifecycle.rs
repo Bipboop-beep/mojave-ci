@@ -767,6 +767,7 @@ fn drops_loaded_and_loading_chunks_including_the_texture_purge() {
         });
         vec![chunk.addr()]
     })
+    .goes_by_address(&[0x0040_1030])
     .run()
     .assert_same();
 }

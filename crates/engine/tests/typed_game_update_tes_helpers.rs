@@ -141,9 +141,10 @@ fn world(e: &mut Engine, seed: u32) {
     macro_rules! register {
         ($($k:literal)*) => {$(e.register(STAND_INS[$k], stand_in::<$k>);)*};
     }
-    // The cells' toggle (`00557990`, 7) runs as itself in a Diff: the cell references' family
-    // holds it. The loop test counts it in place.
-    register!(0 1 2 3 4 5 6 8);
+    // The cell's reference update for a flag (`005549d0`, 5) and the cells' toggle (`00557990`, 7)
+    // run as themselves in a Diff: the cell references' family holds them. The loop test counts the
+    // toggle in place.
+    register!(0 1 2 3 4 6 8);
     for k in 0..STAND_INS.len() as u32 {
         answer(e, k, 0x5100_0000 + 0x100 * (seed & 0xff) + k);
     }
@@ -482,6 +483,7 @@ fn tes_cell_or_grid() {
             world_owner(e, case.word(0), case.word(1));
             vec![e.mem.u32(TES)]
         })
+        .goes_by_address(&[0x0055_49d0])
         .run()
         .assert_same();
 }
@@ -495,6 +497,11 @@ fn world_owner(e: &mut Engine, seed: u32, kind: u32) {
         let cell = patterned(e, 0xd0);
         const LOADED_DATA: u32 = 0xc4;
         e.mem.set_u32(cell + LOADED_DATA, 0);
+        // No references (their list's item and next): the update for a flag (`005549d0`) walks
+        // them.
+        const REFERENCES: u32 = 0xac;
+        e.mem.set_u32(cell + REFERENCES, 0);
+        e.mem.set_u32(cell + REFERENCES + 4, 0);
         e.mem
             .set_u8(cell + 0x24, if kind == 2 { 0x6b } else { 0x6a });
         cell

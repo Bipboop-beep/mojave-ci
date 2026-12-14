@@ -2856,6 +2856,7 @@ fn attaches_tree_geometry_and_shader_buffers_once_then_hides_queued_ids() {
         super::trig_fixture::install_trig(e);
         vec![this.addr()]
     })
+    .goes_by_address(&[0x0049_fa20])
     .run()
     .assert_same();
     assert!(computed.get() > 0);

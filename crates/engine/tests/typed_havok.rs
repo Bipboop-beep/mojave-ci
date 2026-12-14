@@ -2379,6 +2379,7 @@ fn havok_apply_hard_keyframe() {
             };
             vec![body, position, rotation, guard]
         })
+        .goes_by_address(&[0x0057_7b50])
         .run()
         .assert_same();
     });
@@ -5162,6 +5163,7 @@ fn havok_apply_hard_keyframe_edges() {
             };
             vec![body, position, rotation, guard]
         })
+        .goes_by_address(&[0x0057_7b50])
         .run()
         .assert_same();
     });
@@ -24981,6 +24983,7 @@ fn havok_env_contact_point_added() {
         e.register(0x0062_40b0, |_, _| 3u32.into_ret());
         vec![block(e, 0x10, &[0x5555_5555; 4]), event]
     })
+    .goes_by_address(&[0x0057_7bf0])
     .run()
     .assert_same();
 }
@@ -25002,6 +25005,7 @@ fn havok_env_impact_sound_level() {
         });
         vec![this]
     })
+    .goes_by_address(&[0x0057_7bf0])
     .run()
     .assert_same();
 }

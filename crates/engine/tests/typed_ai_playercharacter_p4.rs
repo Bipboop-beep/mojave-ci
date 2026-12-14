@@ -1415,6 +1415,7 @@ fn pc_p4_combat_clean_up() {
         e.mem.set_u32(0x011e_0f04, e.mem.u32(ACTOR_NODE + 4));
         vec![player]
     })
+    .goes_by_address(&[0x0043_5e00])
     .run()
     .assert_same();
 }
@@ -1810,6 +1811,7 @@ fn pc_p4_sleep_request() {
             }
             vec![player]
         })
+        .goes_by_address(&[0x0057_b0a0])
         .run()
         .assert_same();
 }

@@ -741,6 +741,7 @@ fn blade_geometry_reaches_first_interior_and_last_pairs() {
     .setup(geometry_args)
     // An empty guide's unsigned length minus one enters the edge pass without coordinates.
     .expect_stops(|case| case.word(0) == 2)
+    .goes_by_address(&[0x0064_df10, 0x0065_f2b0, 0x0065_f550, 0x0066_2820])
     .run()
     .assert_same();
 }
@@ -762,6 +763,7 @@ fn cross_section_rings_and_length_corrected_uvs() {
         e.mem.set_u32(args[0] + 0x40, spline);
         args
     })
+    .goes_by_address(&[0x0064_df10, 0x0065_f2b0, 0x0065_f550, 0x0066_2820])
     .run()
     .assert_same();
 }

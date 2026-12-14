@@ -38,7 +38,6 @@ fn destroy_from_0063fa90() {
     Diff::new(entry!(0x008c_a710, destroy::common_message_queue_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x008c_a480).run().assert_same();
     Diff::new(entry!(0x008d_1620, destroy::bs_player_distance_check_controller_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x008d_1650).run().assert_same();
     Diff::new(entry!(0x008d_44d0, destroy::creature_scalar_deleting_destructor(Ptr, u32) -> Ptr))
-        .family(&AI)
         .with_destroy(0x008d_45f0)
         .run()
         .assert_same();
@@ -86,7 +85,6 @@ fn destroy_from_00937130() {
     Diff::new(
         entry!(0x0093_7130, destroy::modifierlist_scalar_deleting_destructor(Ptr, u32) -> Ptr),
     )
-    .family(&AI)
     .with_destroy(0x0093_7f40)
     .run()
     .assert_same();
@@ -128,7 +126,7 @@ fn destroy_from_00937130() {
     .with_destroy(0x0097_9c80)
     .run()
     .assert_same();
-    Diff::new(entry!(0x0097_d740, destroy::combatcontroller_scalar_deleting_destructor_1(Ptr, u32) -> Ptr)).family(&AI).with_destroy(0x0097_d770).run().assert_same();
+    Diff::new(entry!(0x0097_d740, destroy::combatcontroller_scalar_deleting_destructor_1(Ptr, u32) -> Ptr)).with_destroy(0x0097_d770).run().assert_same();
     Diff::new(entry!(0x0097_d960, destroy::combatcontroller_scalar_deleting_destructor_2(Ptr, u32) -> Ptr)).with_destroy(0x0099_7aa0).run().assert_same();
     Diff::new(
         entry!(0x0097_e460, destroy::combat_planner_scalar_deleting_destructor(Ptr, u32) -> Ptr),
@@ -136,7 +134,7 @@ fn destroy_from_00937130() {
     .with_destroy(0x0097_e3e0)
     .run()
     .assert_same();
-    Diff::new(entry!(0x0097_fc40, destroy::combatcontroller_scalar_deleting_destructor_3(Ptr, u32) -> Ptr)).family(&AI).with_destroy(0x0099_3f70).run().assert_same();
+    Diff::new(entry!(0x0097_fc40, destroy::combatcontroller_scalar_deleting_destructor_3(Ptr, u32) -> Ptr)).with_destroy(0x0099_3f70).run().assert_same();
     Diff::new(entry!(0x0098_25b0, destroy::bs_simple_array_combat_procedure_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0098_2460).run().assert_same();
     Diff::new(entry!(0x0098_25e0, destroy::a_star_search_combat_plan_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x0098_2530).run().assert_same();
     Diff::new(

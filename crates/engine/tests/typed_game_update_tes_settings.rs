@@ -173,6 +173,7 @@ fn tes_settings_water_height() {
         };
         vec![tes, position, given]
     })
+    .goes_by_address(&[0x0054_71e0])
     .run()
     .assert_same();
 }
@@ -245,6 +246,7 @@ fn tes_settings_visit_loaded_cells() {
                 .set_u32(tes + 0x34, if case.word(0) != 0 { 0x0430_0000 } else { 0 });
             vec![tes]
         })
+        .goes_by_address(&[0x0055_8c90])
         .run()
         .assert_same();
 }

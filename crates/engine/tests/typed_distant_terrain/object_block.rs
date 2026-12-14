@@ -1541,6 +1541,7 @@ fn detaches_normal_and_stinger_children_and_unlists_the_block() {
         seed_loaded_list(e, &[block.addr(), world.blocks[1].addr(), block.addr()]);
         vec![block.addr()]
     })
+    .goes_by_address(&[0x0040_1030])
     .run()
     .assert_same();
 }
@@ -1609,6 +1610,7 @@ fn attaches_replacements_and_moves_priority_counts() {
         );
         vec![block.addr()]
     })
+    .goes_by_address(&[0x0040_1030])
     .run()
     .assert_same();
 }
@@ -1939,6 +1941,7 @@ fn prepares_stinger_leaf_geometry_and_skips_empty_children() {
     .expect_stops(|case| case.word(0) == 4)
     .goes_by_address(&[0x00aa_13e0])
     .goes_by_address(&[0x0043_a010, 0x0063_3c90, 0x006e_5cc0])
+    .goes_by_address(&[0x0049_fa20])
     .run();
     report.assert_same();
     assert_eq!(rendered.get(), 9 * report.control_words.len());

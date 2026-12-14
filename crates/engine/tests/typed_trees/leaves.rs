@@ -62,7 +62,10 @@ impl Wrappers for Diff {
                 if callees.is_empty() {
                     const DESTROY: u32 = 0xa4;
                     const OBJECT: u32 = 8;
+                    /// What `bhkSerializable`'s destructor (`00c877b0`) frees (`00c8781b`).
+                    const SERIALIZED: u32 = 0xc;
                     e.mem.set_u32(wrapper + OBJECT, 0);
+                    e.mem.set_u32(wrapper + SERIALIZED, 0);
                     for table in [
                         0x0106_6c5c,
                         0x0106_6d44,
@@ -73,7 +76,6 @@ impl Wrappers for Diff {
                     ] {
                         slot(e, (table, DESTROY), 2, |_, _| Ret::default());
                     }
-                    stand_in(e, 0x00c8_77b0, 1, |_, _| Ret::default());
                 }
                 vec![wrapper, case.word(0)]
             })
@@ -89,24 +91,23 @@ impl Wrappers for Diff {
                     (a[0] + 4).into_ret()
                 });
                 e.mem.set_u32(count, case.word(0));
-                if init == CAPSULE_INIT || init == TRANSFORM_INIT {
-                    array_world(e);
-                    capsule_world(e);
-                    let info = dirty(e, 0x50);
-                    if init == TRANSFORM_INIT {
+                array_world(e);
+                capsule_world(e);
+                let info = dirty(e, 0x50);
+                match init {
+                    TRANSFORM_INIT => {
                         let child = e.mem.alloc(0x30);
                         e.mem.set_u32(info + 4, child);
-                    } else {
-                        e.mem.set_f32(info + 4, 0.5);
                     }
-                    return vec![dirty(e, 0x20), info];
+                    CAPSULE_INIT => e.mem.set_f32(info + 4, 0.5),
+                    _ => {
+                        const SPHERES: u32 = 2;
+                        let spheres = dirty(e, SPHERES * 0x10);
+                        e.mem.set_u32(info + MULTI_SPHERE_VECTORS, spheres);
+                        e.mem.set_u32(info + MULTI_SPHERE_COUNT, SPHERES);
+                    }
                 }
-                stand_in(e, init, 2, move |e, _| {
-                    let shapes = e.mem.u32(count).wrapping_add(0x10);
-                    e.mem.set_u32(count, shapes);
-                    Ret::default()
-                });
-                vec![dirty(e, 0x20), 0x1234_5678]
+                vec![dirty(e, 0x20), info]
             })
     }
 
@@ -430,23 +431,21 @@ pub(super) fn leaves_world(e: &mut Engine) {
         log_words(e, BOX_INIT, a[1] + BOX_HALF_EXTENTS, 4);
         shape_object(e, a[0])
     });
-    stand_in(e, MULTI_SPHERE_INIT, 1, |e, a| {
-        let [vectors, size] = [4, 8].map(|at| e.mem.u32(a[1] + at));
-        log(e, MULTI_SPHERE_INIT, size);
-        log_words(e, MULTI_SPHERE_INIT, vectors, 4 * size);
-        e.mem.set_u32(a[0] + 8, a[0] + 0x1003);
-        Ret::default()
-    });
     capsule_world(e);
 }
 
 const TRANSFORM_SET_INFO: u32 = 0x00ff_e164;
+const MULTI_SPHERE_SET_INFO: u32 = 0x00ff_e15c;
+/// A multi-sphere info's spheres (four floats each) and their count.
+const MULTI_SPHERE_VECTORS: u32 = 4;
+const MULTI_SPHERE_COUNT: u32 = 8;
 const TRANSFORM_CONSTRUCT: u32 = 0x00cf_5990;
 const CAPSULE_SET_INFO: u32 = 0x00ff_e160;
 
 fn capsule_world(e: &mut Engine) {
     const CAPSULE: u32 = 0x0106_6e2c;
     const TRANSFORM: u32 = 0x0106_6d44;
+    const MULTI_SPHERE: u32 = 0x0106_6c5c;
     const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
     const LOCK_RECORD: u32 = 0x0126_81d4;
     let lock = e.mem.alloc(0x30);
@@ -458,7 +457,18 @@ fn capsule_world(e: &mut Engine) {
         log_words(e, TRANSFORM_INIT, a[1] + 0x10, 0x10);
         Ret::default()
     });
-    for vtable in [CAPSULE, TRANSFORM] {
+    // The multi-sphere shape's init (`00cb7b80`) runs as itself and hands its info to the shape's
+    // slot 0xbc (`00cb7c33`), which logs what the init was given under the init's address.
+    e.mem.set_u32(MULTI_SPHERE + 0xbc, MULTI_SPHERE_SET_INFO);
+    stand_in(e, MULTI_SPHERE_SET_INFO, 1, |e, a| {
+        let [vectors, size] =
+            [MULTI_SPHERE_VECTORS, MULTI_SPHERE_COUNT].map(|at| e.mem.u32(a[1] + at));
+        log(e, MULTI_SPHERE_INIT, a[0]);
+        log(e, MULTI_SPHERE_INIT, size);
+        log_words(e, MULTI_SPHERE_INIT, vectors, 4 * size);
+        Ret::default()
+    });
+    for vtable in [CAPSULE, TRANSFORM, MULTI_SPHERE] {
         slot(e, (vtable, 0x8c), 2, move |e, a| {
             if vtable == CAPSULE {
                 const VERTICES: u32 = 0x20;
@@ -548,6 +558,7 @@ pub(super) const LEAVES_LOCALS: &[(u32, usize, u32)] = &[
     (CAPSULE_SET_INFO, 1, 8),
     (0x0066_d490, 1, 0x10),
     (MULTI_SPHERE_INIT, 1, 0x10),
+    (MULTI_SPHERE_SET_INFO, 1, 0x10),
     // Vectors.
     (0x0056_e2a0, 0, 0),
     (0x0056_e140, 0, 0),

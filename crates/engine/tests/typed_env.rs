@@ -297,6 +297,7 @@ fn init_havok_system_builds_the_singletons() {
             vec![]
         })
         .goes_by_address(&[0x00cb_1410])
+        .goes_by_address(&[0x00c6_61d0])
         .run()
         .assert_same();
 }
@@ -927,6 +928,7 @@ fn the_error_deleting_destructor_frees_with_bit_zero() {
         let this = error_with_reports(e, &[("a.cpp", 1), ("b.cpp", 2)]);
         vec![this, c.word(0)]
     })
+    .goes_by_address(&[0x00c8_56c0])
     .run()
     .assert_same();
 }
@@ -950,6 +952,7 @@ fn the_error_destructor_frees_the_report_names_and_the_containers() {
         router_doubles(e);
         vec![error_with_reports(e, &[("a.cpp", 1), ("b.cpp", 2)])]
     })
+    .goes_by_address(&[0x00c8_56c0])
     .run()
     .assert_same();
 }
@@ -992,6 +995,7 @@ fn fn_00625bf0_frees_every_name() {
             e.mem.set_u32(array + 4, count);
             vec![0, array]
         })
+        .goes_by_address(&[0x00c8_56c0])
         .run()
         .assert_same();
 }
@@ -1058,6 +1062,7 @@ fn enable_report_removes_the_entry() {
         };
         vec![this, file, line]
     })
+    .goes_by_address(&[0x00c8_56c0])
     .run()
     .assert_same();
 }
@@ -1128,6 +1133,7 @@ fn fn_00625fb0_shuts_the_world_down() {
             e.register(BHK_WORLD_SHUTDOWN, nothing);
             vec![]
         })
+        .goes_by_address(&[0x00c6_6670])
         .run()
         .assert_same();
 }
@@ -1626,6 +1632,7 @@ fn fn_00626760_frees_through_the_router_allocator() {
             router_doubles(e);
             vec![c.word(0)]
         })
+        .goes_by_address(&[0x00c8_56c0])
         .run()
         .assert_same();
 }
@@ -2071,6 +2078,7 @@ fn array_append_wrapper_keeps_the_value_for_the_copy() {
         });
         vec![array, 0x5678]
     })
+    .goes_by_address(&[0x0055_9a00])
     .run()
     .assert_same();
 }
@@ -2194,6 +2202,7 @@ fn array_append_grows_only_when_full() {
         });
         vec![array, 0x1234, 0x5678]
     })
+    .goes_by_address(&[0x0055_9a00])
     .run()
     .assert_same();
 }

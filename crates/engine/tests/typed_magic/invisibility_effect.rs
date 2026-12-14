@@ -160,6 +160,7 @@ fn start_fades_by_value_and_player() {
             );
             vec![this]
         })
+        .goes_by_address(&[0x008f_e960])
         .run()
         .assert_same();
 }
@@ -230,6 +231,7 @@ fn finish_fades_back_and_makes_the_hit_effect() {
             });
             vec![this]
         })
+        .goes_by_address(&[0x008f_e8f0])
         .run()
         .assert_same();
 }

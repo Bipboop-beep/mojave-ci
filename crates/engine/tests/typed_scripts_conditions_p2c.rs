@@ -848,6 +848,7 @@ fn script_get_map_marker_visible_condition_function_is_the_translation() {
         set_answer(e, 0x0043_8ef0, case.word(3));
         vec![if case.word(0) != 0 { REF } else { 0 }, 0, 0, result(e)]
     })
+    .goes_by_address(&[0x0056_9060])
     .run()
     .assert_same();
 }

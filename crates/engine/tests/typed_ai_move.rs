@@ -1046,6 +1046,7 @@ fn move_mobile_object() {
         vec![w.actor, case.word(1), w.input, case.word(2)]
     })
     .goes_by_address(NATIVES_BY_ADDRESS)
+    .goes_by_address(&[0x004b_1480, 0x0057_5d70, 0x0057_b0a0])
     .run()
     .assert_same();
 }
@@ -1074,6 +1075,7 @@ fn move_actor() {
         vec![w.actor, case.word(1), w.input, case.word(2)]
     })
     .goes_by_address(NATIVES_BY_ADDRESS)
+    .goes_by_address(&[0x004b_1480, 0x0057_5d70, 0x0057_b0a0])
     .run()
     .assert_same();
 }
@@ -1098,6 +1100,7 @@ fn move_step() {
             vec![w.actor, case.word(1), 0]
         })
         .goes_by_address(&[0x00cb_8fe0, 0x00c6_a350])
+        .goes_by_address(&[0x004b_1480, 0x0057_5d70, 0x0057_b0a0, 0x00c6_c3d0])
         .run()
         .assert_same();
 }
@@ -1478,6 +1481,7 @@ fn move_sleeping_force_next_update_and_faction() {
         set_answer(e, 0x7f, r.pick(&[0, changes]));
         vec![w.actor, case.word(1)]
     })
+    .goes_by_address(&[0x0043_7010, 0x0043_7080])
     .run()
     .assert_same();
 }
@@ -1657,6 +1661,7 @@ fn move_pass_with_the_step_in_its_slot() {
         vec![0x55, case.word(1), case.word(2), 0]
     })
     .goes_by_address(&[0x00cb_8fe0, 0x00c6_a350])
+    .goes_by_address(&[0x004b_1480, 0x0057_5d70, 0x0057_b0a0, 0x00c6_c3d0])
     .run()
     .assert_same();
 }

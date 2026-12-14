@@ -3701,6 +3701,7 @@ fn hull_plane_count() {
         1 => prepare_plane_accessors_report_missing_indices(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00cc_02d0])
     .run()
     .assert_same();
 }
@@ -3721,6 +3722,7 @@ fn hull_get_volume() {
         2 => prepare_mass_property_getters_read_floats_or_report(e, 4),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00cc_02d0])
     .run()
     .assert_same();
 }
@@ -3740,6 +3742,7 @@ fn hull_get_surface_area() {
         1 => prepare_mass_property_getters_read_floats_or_report(e, 3),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00cc_02d0])
     .run()
     .assert_same();
 }
@@ -3841,6 +3844,7 @@ fn hull_plane_at_index() {
         1 => prepare_plane_accessors_report_missing_indices(e, 3),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00cc_02d0])
     .run()
     .assert_same();
 }
@@ -3960,6 +3964,13 @@ fn hull_impl_build_mass_properties() {
         8 => prepare_ensure_containment_grows_the_hull_to_hold_the_points(e, 0),
         _ => unreachable!(),
     })
+    .goes_by_address(&[
+        0x00cb_2fc0,
+        0x00cc_02d0,
+        0x00cd_4b60,
+        0x00cd_4cc0,
+        0x00cd_5880,
+    ])
     .run()
     .assert_same();
 }
@@ -4775,6 +4786,7 @@ fn hull_impl_ensure_containment() {
         1 => prepare_ensure_containment_grows_the_hull_to_hold_the_points(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00de_8e50])
     .run()
     .assert_same();
 }
@@ -4821,6 +4833,7 @@ fn hull_impl_build() {
         18 => prepare_expanding_a_polygon_makes_a_prism(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00d9_ec10])
     .run()
     .assert_same();
 }
@@ -4980,6 +4993,7 @@ fn hull_impl_decimate_vertices() {
         4 => prepare_decimate_reports_a_hull_that_is_not_a_solid(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00cd_51c0])
     .run()
     .assert_same();
 }

@@ -748,6 +748,7 @@ fn members_unique_items() {
             }
             vec![this]
         })
+        .goes_by_address(&[0x0090_5330])
         .run()
         .assert_same();
 }

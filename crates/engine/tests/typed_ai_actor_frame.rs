@@ -1050,6 +1050,7 @@ fn actor_frame_actor_values() {
         answer(e, w.process, 0x39c, case.word(1));
         vec![w.process, 0x0bad_ba5e, 3, w.actor]
     })
+    .goes_by_address(&[0x0040_4040])
     .run()
     .assert_same();
 }

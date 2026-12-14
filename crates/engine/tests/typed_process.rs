@@ -718,8 +718,8 @@ fn process_hour_rounding() {
 // ---- The clean-up when a reference goes away (`0096f600`, `00976680`) ----
 
 /// The exe functions the clean-up calls by address, each a stand-in that logs its words and answers
-/// from [`FORGET_ANSWERS`] by its index here, but the AI family's (indexes 3, 5, 8, 14, 15, 17, 19, 21, 22, 24, 25,
-/// 33 and 34), which run as themselves: their answers are still drawn, so the others' stay. The
+/// from [`FORGET_ANSWERS`] by its index here, but the AI family's (indexes 3, 5, 8, 11, 14, 15, 17, 19, 21, 22, 24,
+/// 25, 29, 33, 34, 35 and 37), which run as themselves: their answers are still drawn, so the others' stay. The
 /// package target (`00881650`, index 3) reads the process's +0xc, which holds its answer
 /// ([`forget_actor`]); the others answer from the stand-ins and slots they ask, and the actors here
 /// have no mover (`008b3200`) and a magic target whose list is empty (`008c4f10`).
@@ -771,6 +771,13 @@ const NOT_AN_ACTOR: u32 = 0x00ff_3000;
 /// first element and the address of the slot's level's tail (the next two words).
 const LEAVES_ITS_SLOT: u32 = LOG + 0x3e70;
 const PROJECTILE_TARGET: u32 = 0x100;
+/// A process's furniture marker (its slot 0x4d4), which the furniture's release writes (`0098ddd0`
+/// copies a point into it): a block of its own, not one of the objects the other slots answer. The
+/// slot's stand-in answers the block [`FURNITURE_MARKER`] holds.
+const FURNITURE_MARKER_SLOT: u32 = 0x4d4;
+const FURNITURE_MARKER_FN: u32 = NOT_AN_ACTOR + 0x10;
+const FURNITURE_MARKER: u32 = LOG + 0x3e80;
+const FURNITURE_MARKER_SIZE: u32 = 0x10;
 
 fn forget_callee<const I: u32>(e: &mut Engine, a: &[u32]) -> Ret {
     log(e, 0x5000 | I, a.first().copied().unwrap_or(0));
@@ -785,10 +792,16 @@ fn forget_callees(e: &mut Engine) {
         log(e, 0x3000, a.first().copied().unwrap_or(0));
         ret(0)
     });
+    let marker = e.mem.alloc(FURNITURE_MARKER_SIZE);
+    e.mem.set_u32(FURNITURE_MARKER, marker);
+    e.register(FURNITURE_MARKER_FN, |e, a| {
+        log(e, 0xff00 | 0xfd, a.first().copied().unwrap_or(0));
+        ret(e.mem.u32(FURNITURE_MARKER))
+    });
     macro_rules! each {
         ($($i:literal)*) => { $( e.register(FORGET_CALLEES[$i], forget_callee::<$i>); )* };
     }
-    each!(0 1 2 4 6 7 9 10 11 12 13 16 18 20 23 27 28 29 30 31 32 35 37);
+    each!(0 1 2 4 6 7 9 10 12 13 16 18 20 23 27 28 30 31 32);
     // The target setter takes the projectile out of the slot [`LEAVES_ITS_SLOT`] names,
     // once, as the array's removal (`0096aa40`) does: the level's tail one lower, the element at the
     // new tail moved into the slot (unless the slot is that last one) and the new tail's slot emptied.
@@ -867,6 +880,9 @@ fn forget_actor(
     e.mem.set_u32(a + 0xc0, if k & 2 != 0 { target } else { 0 });
     if k & 4 == 0 {
         let p = forget_object(e, process_answer);
+        let vt = e.mem.u32(p);
+        e.mem
+            .set_u32(vt + FURNITURE_MARKER_SLOT, FURNITURE_MARKER_FN);
         e.mem.set_u32(p + 0x28, level);
         let package_target = e.mem.u32(FORGET_ANSWERS + 4 * 3);
         e.mem.set_u32(p + 0xc, package_target);
@@ -882,6 +898,19 @@ fn forget_world(e: &mut Engine, pattern: u32, answers: u32, which: u32) -> (u32,
     stand_ins_base(e);
     forget_callees(e);
     forget_high_slots(e);
+    // The combat manager's object test (`00992920`, the AI family's) asks the game (`011ddf38`)
+    // first and ends there while its +0x244 has bit 2 (`0042ce10`): there is no combat to update.
+    const GAME: u32 = 0x011d_df38;
+    const GAME_FLAGS: u32 = 0x244;
+    const NO_COMBAT: u32 = 2;
+    e.map(GAME & !0xfff, 0x1000);
+    let game = e.mem.alloc(GAME_FLAGS + 4);
+    e.mem.set_u32(game + GAME_FLAGS, NO_COMBAT);
+    e.mem.set_u32(GAME, game);
+    // The point the furniture's release copies into the combat group's (`0098ddd0`): zero in the
+    // exe, as the mapped page is.
+    const ZERO_POINT: u32 = 0x011f_426c;
+    e.map(ZERO_POINT & !0xfff, 0x1000);
     // The extra data's dirty count and lock.
     e.map(0x011c_3000, 0x1000);
     e.mem.set_u32(0x011c_38e4, 1);
@@ -1099,6 +1128,7 @@ fn process_reference_destructed() {
         let (lists, target) = forget_world(e, case.word(0), case.word(1), case.word(2));
         vec![lists, target]
     })
+    .goes_by_address(&[0x0042_ce10])
     .run()
     .assert_same();
 }
@@ -1358,19 +1388,6 @@ fn update_stand_ins(e: &mut Engine) {
     e.register(0x009e_b8a0, logged::<0x2c>);
     e.register(0x009e_ba30, logged::<0x2d>);
     e.register(0x008f_25e0, logged::<0x2e>);
-    e.register(0x0090_5330, |e, a| {
-        log(e, 0x2f, a[0]);
-        let head = a[0];
-        let next = e.mem.u32(head + 4);
-        let (item, after) = if next == 0 {
-            (0, 0)
-        } else {
-            (e.mem.u32(next), e.mem.u32(next + 4))
-        };
-        e.mem.set_u32(head, item);
-        e.mem.set_u32(head + 4, after);
-        Ret::default()
-    });
     set_logged_answer(e, 0x22, 2281);
     set_logged_answer(e, 0x23, 4);
     set_logged_answer(e, 0x24, 0x113);
@@ -1607,6 +1624,7 @@ fn process_update_crimes() {
             e.mem.set_u32(lists + 0x103b0, case.word(1));
             vec![lists]
         })
+        .goes_by_address(&[0x0090_5330])
         .run()
         .assert_same();
 }
@@ -1650,6 +1668,7 @@ fn process_update_barks() {
             e.mem.set_u32(0x011e_009c, next);
             vec![]
         })
+        .goes_by_address(&[0x008d_5e30])
         .run()
         .assert_same();
 }

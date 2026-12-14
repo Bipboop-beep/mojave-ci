@@ -339,6 +339,7 @@ fn facegen_controls_read_from_file() {
         }
         vec![set, FILE, sizes]
     })
+    .goes_by_address(&[0x0060_b410])
     .run()
     .assert_same();
 }
@@ -469,6 +470,7 @@ fn facegen_controls_table_value() {
         let table = table(e, 30, case.word(1));
         vec![set, group, first, second, table]
     })
+    .goes_by_address(&[0x0060_b410])
     .run()
     .assert_same();
 }
@@ -494,6 +496,7 @@ fn facegen_controls_set_table_value() {
         let table = table(e, 30, 0);
         vec![set, group, first, second, case.word(1), table]
     })
+    .goes_by_address(&[0x0060_b410])
     .run()
     .assert_same();
 }
@@ -565,6 +568,7 @@ fn facegen_controls_randomize() {
             let table = table(e, 50, 0);
             vec![set, group, table]
         })
+        .goes_by_address(&[0x0060_b410])
         .run()
         .assert_same();
 }
@@ -590,6 +594,7 @@ fn facegen_controls_jitter() {
             };
             vec![0, case.word(0), source, destination]
         })
+        .goes_by_address(&[0x0060_b410])
         .run()
         .assert_same();
 }
@@ -617,6 +622,7 @@ fn facegen_controls_jitter_first_column() {
         };
         vec![0, case.word(0), source, destination]
     })
+    .goes_by_address(&[0x0060_b410])
     .run()
     .assert_same();
 }
@@ -633,6 +639,7 @@ fn facegen_controls_reflect() {
             let table = table(e, 80, case.word(1));
             vec![set, group, table]
         })
+        .goes_by_address(&[0x0060_b410])
         .run()
         .assert_same();
 }
@@ -665,6 +672,7 @@ fn facegen_controls_tween() {
         let out = table(e, 110, 0);
         vec![set, first, second, weight, a, b, out]
     })
+    .goes_by_address(&[0x0060_b410])
     .run()
     .assert_same();
 }

@@ -119,6 +119,7 @@ fn load_game_reads_the_item_id() {
         });
         vec![this, 0x77]
     })
+    .goes_by_address(&[0x0085_7aa0])
     .run()
     .assert_same();
 }

@@ -779,6 +779,7 @@ fn threat_score_branches_and_rounding() {
         put_vec3(e, p, pt);
         vec![threat, p, 0x55, c.word(1), extra.to_bits(), c.word(3)]
     })
+    .goes_by_address(&[0x0043_5e00])
     .run()
     .assert_same();
 }
@@ -896,6 +897,7 @@ fn threat_linear_velocity_all_paths() {
         let out = dirty(e, 12);
         vec![threat, out]
     })
+    .goes_by_address(&[0x0043_5e00, 0x0056_0d50])
     .run()
     .assert_same();
 }
@@ -928,6 +930,7 @@ fn avoid_node_builders_and_serialization() {
         let threat = new_threat(e, reference, rad, 0.0, 0.0, 3.5, vel, 100.0);
         vec![threat, dirty(e, 0x24), 0x88]
     })
+    .goes_by_address(&[0x0043_5e00])
     .run()
     .assert_same();
 
@@ -1314,6 +1317,7 @@ fn map_queries_and_save_load() {
             0.0f32.to_bits(),
         ]
     })
+    .goes_by_address(&[0x0043_5e00])
     .run()
     .assert_same();
 
@@ -1395,6 +1399,7 @@ fn map_queries_and_save_load() {
         let other = new_ref(e, 3, [0.0; 3], 0, 0, 0);
         vec![map, p, other, c.word(1)]
     })
+    .goes_by_address(&[0x0043_5e00])
     .run()
     .assert_same();
 

@@ -374,6 +374,7 @@ fn compute() {
     .compute_cases(&[0, 1, 2, 3, 4, 5, 6], None)
     .family(&scene::SCENE)
     .goes_by_address(&[0x005c_a4f0])
+    .goes_by_address(&[0x0064_df10, 0x0065_f2b0, 0x0066_2820])
     .run()
     .assert_same();
 
@@ -386,6 +387,7 @@ fn compute() {
     .compute_cases(&[3], Some(reached.clone()))
     .goes_by_address(&[0x00b0_4d40, 0x00b0_8710, 0x00b0_2c90])
     .goes_by_address(&[0x005c_a4f0])
+    .goes_by_address(&[0x0064_df10, 0x0065_f2b0, 0x0066_2820])
     .run()
     .assert_same();
     assert!(

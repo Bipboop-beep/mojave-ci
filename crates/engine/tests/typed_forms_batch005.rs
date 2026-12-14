@@ -1754,6 +1754,7 @@ fn head_part_init_item() {
             let (part, _) = hp_init_world(e, &[0x1, 0x12, 0x3]);
             vec![part]
         })
+        .goes_by_address(&[0x0090_5330])
         .run()
         .assert_same();
 }
@@ -2261,6 +2262,7 @@ fn explosion_impact_entry() {
             e.mem.set_u32(set, 0x99);
             vec![set, case.word(1)]
         })
+        .goes_by_address(&[0x0058_e8f0])
         .run()
         .assert_same();
 }

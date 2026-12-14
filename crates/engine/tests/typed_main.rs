@@ -999,6 +999,7 @@ fn main_global_wrappers() {
         .inputs(&[Input::Of(&[1, 2]), Input::Of(&[0, 1, 2, 3])])
         .setup(|e, c| vec![main_object_for_teardown(e, c.word(0)), c.word(1)])
         .goes_by_address(&[0x00a2_2bf0])
+        .goes_by_address(&[0x006e_c390])
         .run()
         .assert_same();
 }
@@ -1153,6 +1154,7 @@ fn task_queues() {
             });
             vec![this]
         })
+        .goes_by_address(&[0x006e_c390])
         .run()
         .assert_same();
     // 0086c790: replaces the task object, old one present or not.
@@ -1450,6 +1452,7 @@ fn main_entry() {
         .goes_by_address(&[0x00a6_2090])
         .goes_by_address(&[0x0046_14e0, 0x0046_50a0])
         .goes_by_address(&[0x004e_0800])
+        .goes_by_address(&[0x0095_ee80])
         .run()
         .assert_same();
     // The single-instance check ends it early.
@@ -1586,6 +1589,7 @@ fn main_entry() {
         .goes_by_address(&[0x00a6_2090])
         .goes_by_address(&[0x0046_14e0, 0x0046_50a0])
         .goes_by_address(&[0x004e_0800])
+        .goes_by_address(&[0x0095_ee80])
         .run()
         .assert_same();
     // The game is in the background: audio and the loading thread are suspended.
@@ -1688,6 +1692,7 @@ fn main_entry() {
         .goes_by_address(&[0x00a6_2090])
         .goes_by_address(&[0x0046_14e0, 0x0046_50a0])
         .goes_by_address(&[0x004e_0800])
+        .goes_by_address(&[0x0095_ee80])
         .run()
         .assert_same();
 }
@@ -2324,6 +2329,7 @@ fn idle_main_destructor() {
             .goes_by_address(&[GET_CONTROLS])
             .setup(move |e, _| vec![main_object_for_teardown(e, processors)])
             .goes_by_address(&[0x00a2_2bf0])
+            .goes_by_address(&[0x006e_c390])
             .run()
             .assert_same();
     }
@@ -2620,6 +2626,7 @@ fn idle_init_scene_graph() {
             vec![e.mem.alloc(0x200)]
         })
         .goes_by_address(&[0x0043_9410])
+        .goes_by_address(&[0x0060_aeb0])
         .run()
         .assert_same();
 }
@@ -3077,6 +3084,7 @@ fn idle_process_lists() {
             let this = e.mem.alloc(0x20);
             vec![this]
         })
+        .goes_by_address(&[0x0099_1dc0])
         .run()
         .assert_same();
     }
@@ -3326,6 +3334,7 @@ fn idle_frame_update() {
                 );
                 vec![this]
             })
+            .goes_by_address(&[0x0099_1500])
             .run()
             .assert_same();
     }
@@ -3962,6 +3971,7 @@ fn main_p2_frame_helpers() {
                 e.mem.set_u32(0x011c_3ea4, threads);
                 vec![e.mem.alloc(0x40)]
             })
+            .goes_by_address(&[0x0099_1dc0])
             .run()
             .assert_same();
     }
@@ -4206,6 +4216,7 @@ fn main_p2_queues() {
             p2_world(e);
             vec![e.mem.alloc(0x30)]
         })
+        .goes_by_address(&[0x006e_c390])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_7b40, main_p2::fn_00877b40(Ptr)))
@@ -4287,6 +4298,7 @@ fn main_p2_queues() {
             p2_world(e);
             vec![e.mem.alloc(0x30), c.word(1)]
         })
+        .goes_by_address(&[0x006e_c390])
         .run()
         .assert_same();
     Diff::new(entry!(0x0087_7d80, main_p2::fn_00877d80(Ptr) -> Ptr))

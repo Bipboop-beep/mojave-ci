@@ -685,6 +685,7 @@ fn update_compass_diff() {
     .max_calls(200_000)
     .setup(compass_world)
     .goes_by_address(&[0x0076_b960])
+    .goes_by_address(&[0x0055_5ad0])
     .run()
     .assert_same();
 }

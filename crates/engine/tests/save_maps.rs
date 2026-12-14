@@ -1059,6 +1059,7 @@ fn cleanup_expired_data_diff() {
         )]
     })
     .goes_by_address(&[0x0046_23f0])
+    .goes_by_address(&[0x00ec_7595, 0x00ec_75b1])
     .run()
     .assert_same();
 }

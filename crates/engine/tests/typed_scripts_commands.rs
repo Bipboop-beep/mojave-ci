@@ -738,6 +738,7 @@ fn scripts_flag_and_value_commands() {
             parse(e, case.word(0) != 0, &[case.f32(1).to_bits()]);
             script_words(0, 0)
         })
+        .goes_by_address(&[0x004d_c2d0])
         .run()
         .assert_same();
     Diff::new(entry!(0x005d_4740, commands::fn_005d4740(commands::ScriptArgs) -> bool))

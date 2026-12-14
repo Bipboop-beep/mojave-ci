@@ -411,11 +411,6 @@ pub fn runtime_stand_ins(e: &mut Engine) {
         log_call(e, MANAGER_BLEND_IN, a);
         ret(1)
     });
-    const RELEASE_MODEL: u32 = 0x0044_5300;
-    e.register(RELEASE_MODEL, |e, a| {
-        log_call(e, RELEASE_MODEL, a);
-        ret(0)
-    });
     // The thread test's pieces (`0087a730` the queue's test, `0044edb0` the other thread's
     // word, `008c7bc0`'s byte the executable holds at `011dfa18`).
     e.register(0x0087_a730, |e, a| {
@@ -461,18 +456,27 @@ pub fn runtime_stand_ins(e: &mut Engine) {
         log_call(e, 0x0044_5200, a);
         ret(e.mem.u32(LOAD_IDLE_KF_ANSWER))
     });
-    // `CancelQueuedAnimIdle` (`004454d0`) runs on a model loader of its own: its map of queued
-    // idles (+0x10) logs the idle and finds none (`Find`, slot 8, at 00445522).
+    // `CancelQueuedAnimIdle` (`004454d0`) and `ReleaseModel` (`00445300`) run on a model loader of
+    // their own: its maps of models (+0) and of queued idles (+0x10) log the name and find none
+    // (`Find`, slot 8, at 00445327 and 00445522).
+    const MODEL_FIND: u32 = 0x00ff_e10c;
     const QUEUED_IDLE_FIND: u32 = 0x00ff_e108;
+    const MODELS: u32 = 0;
     const QUEUED_IDLES: u32 = 0x10;
     const FIND_SLOT: u32 = 8;
-    let idles_vtable = e.mem.alloc(FIND_SLOT + 4);
-    e.mem.set_u32(idles_vtable + FIND_SLOT, QUEUED_IDLE_FIND);
-    let idles = e.mem.alloc(4);
-    e.mem.set_u32(idles, idles_vtable);
     let loader = e.mem.alloc(QUEUED_IDLES + 4);
-    e.mem.set_u32(loader + QUEUED_IDLES, idles);
+    for (map_at, find) in [(MODELS, MODEL_FIND), (QUEUED_IDLES, QUEUED_IDLE_FIND)] {
+        let vtable = e.mem.alloc(FIND_SLOT + 4);
+        e.mem.set_u32(vtable + FIND_SLOT, find);
+        let map = e.mem.alloc(4);
+        e.mem.set_u32(map, vtable);
+        e.mem.set_u32(loader + map_at, map);
+    }
     e.mem.set_u32(MODEL_LOADER, loader);
+    e.register(MODEL_FIND, |e, a| {
+        log_call(e, 0x0044_5300, &a[1..2]);
+        ret(0)
+    });
     e.register(QUEUED_IDLE_FIND, |e, a| {
         log_call(e, 0x0044_54d0, &a[1..2]);
         ret(0)

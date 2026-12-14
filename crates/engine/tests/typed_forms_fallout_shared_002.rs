@@ -2103,6 +2103,7 @@ fn ac_0066df40_destructor() {
             e.mem.set_i32(this + 0x14, if w0 == 1 { -1 } else { 5 });
             vec![this]
         })
+        .goes_by_address(&[0x0090_5330])
         .run()
         .assert_same();
 }
@@ -2139,6 +2140,7 @@ fn ac_0066e300_scalar_deleting_destructor() {
             e.register_double(AC_GAME_STATE_TEST, |_, _| false.into_ret());
             vec![e.mem.alloc(0x1c), w0]
         })
+        .goes_by_address(&[0x0090_5330])
         .run()
         .assert_same();
 }
@@ -3315,6 +3317,7 @@ fn af_006442b0_array_constructor() {
             let w0 = case.word(0);
             vec![e.mem.alloc(0x10), w0]
         })
+        .goes_by_address(&[0x006e_6da0])
         .run()
         .assert_same();
 }

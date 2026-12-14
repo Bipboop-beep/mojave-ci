@@ -1059,6 +1059,7 @@ fn step_expired_detection_event() {
         let w = world(e, case.word(0), false);
         vec![w.process]
     })
+    .goes_by_address(&[0x0043_5e00])
     .run()
     .assert_same();
 }

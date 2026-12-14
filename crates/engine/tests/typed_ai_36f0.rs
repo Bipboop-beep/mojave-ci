@@ -600,6 +600,7 @@ fn grenade_update() {
             vec![this, 0.25f32.to_bits()]
         })
         .goes_by_address(&[0x00c6_a3d0])
+        .goes_by_address(&[0x004e_75d0])
         .run()
         .assert_same();
 }
@@ -768,6 +769,7 @@ fn bounce_grenade() {
             vec![this]
         })
         .goes_by_address(&[0x00c6_9f50])
+        .goes_by_address(&[0x0043_9f50])
         .run()
         .assert_same();
 }
@@ -995,6 +997,7 @@ fn ray_test() {
             vec![this]
         })
         .goes_by_address(&[0x004a_3f70])
+        .goes_by_address(&[0x0043_9f50])
         .run()
         .assert_same();
 }

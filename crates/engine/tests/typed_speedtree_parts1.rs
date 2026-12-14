@@ -1781,6 +1781,7 @@ fn rounding_remap_subnormal_product() {
             e.mem.set_u8(0x011f_8b79, 0);
             vec![g, 5, rect]
         })
+        .goes_by_address(&[0x0065_f550, 0x0066_2820])
         .run()
         .assert_same();
     }

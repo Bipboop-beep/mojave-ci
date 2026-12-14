@@ -2099,6 +2099,7 @@ fn location_on_reference() {
     .inputs(&ACTOR)
     .max_cases(128)
     .setup(location_words)
+    .goes_by_address(&[0x0057_b0a0])
     .run()
     .assert_same();
     // Under the main thread's, as play has the floats ([`play`]): the ceiling and the rise are a
@@ -2114,6 +2115,7 @@ fn location_on_reference() {
     .inputs(&ACTOR)
     .max_cases(128)
     .setup(|e, case| location_words(e, &folded(case, play)))
+    .goes_by_address(&[0x0057_b0a0])
     .run();
     println!("location_on_reference on the main thread: {report}");
     report.assert_same();
@@ -5045,6 +5047,7 @@ fn misc_018_read_setting() {
     .goes_by_address(&[0x0040_1660, 0x0047_26b0, 0x0047_26f0])
     .inputs(&[Input::Flag, Input::Flag, Input::Of(&[0, 1, 2, 3])])
     .setup(world)
+    .goes_by_address(&[0x00ec_6130, 0x00ec_6370, 0x00ec_65a6])
     .run()
     .assert_same();
 }

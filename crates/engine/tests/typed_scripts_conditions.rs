@@ -857,6 +857,7 @@ fn script_get_los_condition_function_is_the_translation() {
         vec![reference, target, 0, result(e)]
     })
     .goes_by_address(&[0x004a_3f70])
+    .goes_by_address(&[0x0098_ddd0])
     .run()
     .assert_same();
 }
@@ -2400,6 +2401,7 @@ fn script_get_in_worldspace_condition_function_is_the_translation() {
         );
         vec![reference, worldspace, other, result(e)]
     })
+    .goes_by_address(&[0x0057_5d70])
     .run()
     .assert_same();
 }

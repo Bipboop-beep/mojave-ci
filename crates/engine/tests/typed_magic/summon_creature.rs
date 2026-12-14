@@ -440,6 +440,7 @@ fn finish_kills_or_cleans_up_the_creature() {
             }
             vec![this]
         })
+        .goes_by_address(&[0x008f_eab0])
         .run()
         .assert_same();
 }
@@ -653,6 +654,7 @@ fn fits_when_nothing_is_in_the_way() {
             vec![this, 0x7000, spot]
         })
         .goes_by_address(&[0x004a_3f70])
+        .goes_by_address(&[0x0057_b0a0])
         .run()
         .assert_same();
 }
@@ -677,6 +679,7 @@ fn do_summon_places_or_reports() {
             }
             vec![this, 0]
         })
+        .goes_by_address(&[0x0057_5d70])
         .run()
         .assert_same();
 }
@@ -712,6 +715,7 @@ fn save_size_save_load_and_init() {
         .goes_by_address(&[0x0085_79e0])
         .inputs(&[])
         .setup(setup)
+        .goes_by_address(&[0x0085_7aa0])
         .run()
         .assert_same();
     Diff::new(entry!(0x0082_9900, summon::summon_init_load_game(Ptr, u32)))

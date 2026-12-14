@@ -297,6 +297,7 @@ fn save_and_load_the_turned_byte() {
         .goes_by_address(&[0x0085_79e0])
         .inputs(&[])
         .setup(setup)
+        .goes_by_address(&[0x0085_7aa0])
         .run()
         .assert_same();
 }

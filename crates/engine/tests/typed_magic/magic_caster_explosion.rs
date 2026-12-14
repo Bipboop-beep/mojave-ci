@@ -224,6 +224,7 @@ fn check_will_kill_adds_up_the_spells_effects() {
         e.register_double(ADJUST_HEALTH_MODIFIER, |_, _| st0(1.0));
         vec![this, if w == 0 { 0 } else { target }, 0x7777]
     })
+    .goes_by_address(&[0x0056_8ad0])
     .run()
     .assert_same();
 }

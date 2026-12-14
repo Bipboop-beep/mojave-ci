@@ -452,6 +452,7 @@ fn leveled_list_revert() {
         script_added(e, this, case.word(0));
         vec![this, buffer(e, BUFFER_FLAGS_AT, case.word(1))]
     })
+    .goes_by_address(&[0x0090_5330])
     .run()
     .assert_same();
 }
@@ -1055,6 +1056,7 @@ fn resolve_form_list() {
         let this = form_list(e, case.word(0), LISTS[case.word(2) as usize]);
         vec![this, buffer(e, SAVE_KIND_AT, case.word(1))]
     })
+    .goes_by_address(&[0x0090_5330])
     .run()
     .assert_same();
 }

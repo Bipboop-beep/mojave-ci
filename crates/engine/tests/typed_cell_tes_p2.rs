@@ -693,6 +693,7 @@ fn tes_set_world_space_switches_the_world() {
         e.register(0x00a6_1cd0, zero);
         vec![this, new]
     })
+    .goes_by_address(&[0x0058_eeb0])
     .run()
     .assert_same();
 }
@@ -1381,6 +1382,7 @@ fn tes_init_models_to_load_walks_the_grid() {
         e.register(0x0045_1530, answer_control_24);
         vec![this, case.word(0)]
     })
+    .goes_by_address(&[0x0047_39b0])
     .run()
     .assert_same();
 }
@@ -3229,6 +3231,7 @@ fn tes_run_cell_test_walks_the_world_spaces() {
         e.register(0x0045_7fe0, tick);
         vec![this, 4]
     })
+    .goes_by_address(&[0x0047_39b0])
     .run()
     .assert_same();
 }

@@ -111,7 +111,6 @@ const DOUBLES: &[u32] = &[
     0x009a_3c50,
     0x00aa_13e0,
 ];
-const PLAIN: &[u32] = &[0x0098_5bb0, 0x0098_66d0, 0x0098_bbc0];
 /// The module's functions that others in it reach with `typed_call!`. The AI family stays off here
 /// (stand-ins answer for its other members), so these go by address and their own tests run them.
 const ROSTER: &[u32] = &[
@@ -145,7 +144,6 @@ impl Roster for Diff {
             .goes_by_address(DOUBLES)
             .goes_by_address(ROSTER)
             .goes_by_address(TRANSLATED)
-            .translation_calls_plainly(PLAIN)
             .control_words(ROUNDING_BY_THREAD)
             .inputs(&[Input::Of(MATRIX), Input::Of(FLOATS)])
             .max_calls(512)

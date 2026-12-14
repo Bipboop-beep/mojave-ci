@@ -108,6 +108,7 @@ fn av_0066e950_get_actor_value_name() {
         e.register(COMPONENT_NAME, |e, a| ret(e.mem.u32(a[0])));
         vec![u32::from(case.word(0) != 0)]
     })
+    .goes_by_address(&[0x0066_e920])
     .run()
     .assert_same();
 }
@@ -130,6 +131,7 @@ fn av_0066e9b0_get_actor_value_desc() {
         }
         vec![case.word(0)]
     })
+    .goes_by_address(&[0x0066_e920])
     .run()
     .assert_same();
 }
@@ -152,6 +154,7 @@ fn av_0066e9f0_get_actor_value_icon() {
         e.register(COMPONENT_NAME, |e, a| ret(e.mem.u32(a[0]) + 1));
         vec![case.word(0)]
     })
+    .goes_by_address(&[0x0066_e920])
     .run()
     .assert_same();
 }
@@ -199,6 +202,7 @@ fn av_0066eac0_get_actor_value_script_name() {
         }
         vec![case.word(0)]
     })
+    .goes_by_address(&[0x0066_e920])
     .run()
     .assert_same();
 }
@@ -220,6 +224,7 @@ fn av_0066eb00_get_actor_value_abbreviation() {
         }
         vec![case.word(0)]
     })
+    .goes_by_address(&[0x0066_e920])
     .run()
     .assert_same();
 }
@@ -326,6 +331,7 @@ fn av_0066ed60_derive_actor_value() {
         }
         vec![0x100, 5, result]
     })
+    .goes_by_address(&[0x0066_e920])
     .run()
     .assert_same();
 }
@@ -347,6 +353,7 @@ fn av_0066edc0_dependent_actor_values() {
         }
         vec![6, count]
     })
+    .goes_by_address(&[0x0066_e920])
     .run()
     .assert_same();
 }
@@ -365,6 +372,7 @@ fn av_0066ee10_has_modified_callback() {
             }
             vec![3]
         })
+        .goes_by_address(&[0x0066_e920])
         .run()
         .assert_same();
 }
@@ -400,6 +408,7 @@ fn av_0066ee50_modified_callback_seam() {
         e.add_hook_user(Hook::DamageActorValue, mode & 1 != 0);
         vec![0x1111, 6, case.word(1), case.word(2), case.word(3)]
     })
+    .goes_by_address(&[0x0066_e920])
     .run()
     .assert_same();
 }
@@ -681,6 +690,7 @@ fn av_0066f260_register_actor_values() {
         e.register(0x0067_0120, |_, _| Ret::default());
         vec![]
     })
+    .goes_by_address(&[0x0066_e920])
     .run()
     .assert_same();
 }

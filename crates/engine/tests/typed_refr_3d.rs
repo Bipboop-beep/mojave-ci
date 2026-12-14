@@ -1431,6 +1431,7 @@ fn set_3d_tes_object_refr_set_3d() {
     })
     .goes_by_address(&[0x0043_fa80])
     .goes_by_address(&[0x004a_4c50])
+    .goes_by_address(&[0x0056_8e50])
     .run()
     .assert_same();
 }
@@ -1823,6 +1824,7 @@ fn queries_tes_object_refr_get_distance_from_reference() {
         let other = world(e, case.word(0).wrapping_add(100));
         vec![r, other, case.word(1), case.word(2)]
     })
+    .goes_by_address(&[0x0057_5d70])
     .run()
     .assert_same();
 }

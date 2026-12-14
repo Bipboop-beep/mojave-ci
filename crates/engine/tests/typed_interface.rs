@@ -1279,6 +1279,7 @@ fn fn_00703980_diff() {
         });
     })
     .goes_by_address(&[0x0045_2490, 0x0058_6150])
+    .goes_by_address(&[0x0044_5300])
     .run()
     .assert_same();
 }
@@ -2446,6 +2447,7 @@ fn fn_00705dd0_diff() {
 fn interface_create_loading_menu_diff() {
     Diff::new(engine_core::entry!(0x0070_5e00, interface::interface_cpp_p2::interface_create_loading_menu(u32, u8) -> u32))
         .in_arena_and(&[Arg::Word, Arg::Byte], CALLEES, MESSAGE_PLAIN_CALLS, &[0, 1], put_message_entries)
+        .goes_by_address(&[0x0064_8b50])
         .run()
         .assert_same();
 }
@@ -2685,6 +2687,7 @@ fn interface_finish_load_game_diff() {
     ))
     .in_arena(&[], CALLEES, &[0x0070_6ac0])
     .goes_by_address(&[0x0040_37d0])
+    .goes_by_address(&[0x0057_5d70])
     .run()
     .assert_same();
 }
@@ -4271,6 +4274,7 @@ fn menu_manager_reload_menu_diff() {
     .goes_by_address(&[0x0086_7a20])
     .goes_by_address(&[0x004a_4040])
     .max_cases(240)
+    .goes_by_address(&[0x0064_8b50])
     .run()
     .assert_same();
 }
@@ -11569,6 +11573,7 @@ fn map_menu_update_current_page_diff() {
     .goes_by_address(&[0x0054_95f0, 0x0058_6440, 0x005e_8d40])
     .goes_by_address(&[0x0043_8ed0, 0x004e_4430, 0x005e_91d0])
     .goes_by_address(&[0x0095_2d60])
+    .goes_by_address(&[0x0056_9060, 0x0057_5d10, 0x0057_5d70])
     .run()
     .assert_same();
 }
@@ -11618,6 +11623,7 @@ fn map_menu_toggle_notes_challenge_mode_diff() {
     .goes_by_address(&[0x0096_6bb0])
     .goes_by_address(&[0x005e_b7e0])
     .goes_by_address(&[0x0054_95f0])
+    .goes_by_address(&[0x0057_5d10])
     .run()
     .assert_same();
 }
@@ -12466,6 +12472,7 @@ fn map_menu_set_player_marker_callback_diff() {
     .goes_by_address(NATIVES_BY_ADDRESS)
     .goes_by_address(&[0x0095_2f90])
     .goes_by_address(&[0x0057_c730])
+    .goes_by_address(&[0x0056_8e50, 0x0057_5d10, 0x0057_5d70])
     .run()
     .assert_same();
 }
@@ -12655,6 +12662,7 @@ fn map_menu_do_wheel_move_diff() {
     .goes_by_address(&[0x005e_b7e0])
     .goes_by_address(&[0x0054_95f0])
     .goes_by_address(&[0x0095_2d60])
+    .goes_by_address(&[0x0057_5d10, 0x0057_5d70])
     .run()
     .assert_same();
 }
@@ -12674,6 +12682,7 @@ fn map_menu_zoom_map_diff() {
     .goes_by_address(&[0x0054_95f0])
     .max_cases(128)
     .goes_by_address(&[0x0095_2d60])
+    .goes_by_address(&[0x0057_5d10, 0x0057_5d70])
     .run()
     .assert_same();
 }
@@ -12690,6 +12699,7 @@ fn map_menu_update_world_map_diff() {
     .goes_by_address(&[0x0043_8f30, 0x0058_6440])
     .goes_by_address(&[0x0043_8eb0, 0x0043_8ed0, 0x0043_8ef0])
     .goes_by_address(&[0x0095_2d60])
+    .goes_by_address(&[0x0056_9060, 0x0057_5d10, 0x0057_5d70])
     .run()
     .assert_same();
 }
@@ -12704,6 +12714,7 @@ fn map_menu_update_local_map_diff() {
     .goes_by_address(&[0x0047_7ba0, 0x005e_b7e0])
     .goes_by_address(&[0x0054_95f0])
     .goes_by_address(&[0x0051_7fd0])
+    .goes_by_address(&[0x0057_5d10, 0x0057_5d70])
     .run()
     .assert_same();
 }
@@ -12718,6 +12729,7 @@ fn map_menu_add_quest_markers_diff() {
     .goes_by_address(NATIVES_BY_ADDRESS)
     .goes_by_address(&[0x0095_2ba0])
     .goes_by_address(&[0x0057_c730])
+    .goes_by_address(&[0x0056_8e50, 0x0057_5d10, 0x0057_5d70])
     .run()
     .assert_same();
 }
@@ -12731,6 +12743,7 @@ fn map_menu_update_companion_markers_diff() {
     .in_map_world(&[Arg::MapMenu], &[8, 9, 0, 1, 7], 2000)
     .goes_by_address(&[0x005e_b7e0])
     .goes_by_address(&[0x0095_2d60])
+    .goes_by_address(&[0x0057_5d10, 0x0057_5d70])
     .run()
     .assert_same();
 }
@@ -12743,6 +12756,7 @@ fn map_menu_create_player_marker_diff() {
     ))
     .in_map_world(&[Arg::MapMenu], &[9, 8, 0, 1, 7], 2000)
     .goes_by_address(NATIVES_BY_ADDRESS)
+    .goes_by_address(&[0x0056_8e50, 0x0057_5d10, 0x0057_5d70])
     .run()
     .assert_same();
 }
@@ -12765,6 +12779,7 @@ fn map_menu_set_player_marker_diff() {
         interface::map_menu_p3::map_menu_set_player_marker()
     ))
     .in_map_world(&[], &[10, 0, 1, 5], 200)
+    .goes_by_address(&[0x0057_5d70])
     .run()
     .assert_same();
 }
@@ -12788,6 +12803,7 @@ fn map_menu_get_world_map_tracking_ref_diff() {
         interface::map_menu_p3::map_menu_get_world_map_tracking_ref(Ptr, u32, u32) -> u32
     ))
     .in_map_world(&[Arg::MapMenu, Arg::Ptr, Arg::Ptr], &[9, 1], 400)
+    .goes_by_address(&[0x0057_5d10])
     .run()
     .assert_same();
 }
@@ -12805,6 +12821,7 @@ fn map_menu_create_waypoint_path_diff() {
     )
     .max_cases(48)
     .goes_by_address(NATIVES_BY_ADDRESS)
+    .goes_by_address(&[0x0056_8e50, 0x0057_5d10, 0x0057_5d70])
     .run()
     .assert_same();
 }
@@ -12847,6 +12864,7 @@ fn map_menu_fn_0079ffb0_diff() {
         0x0051_7fd0,
     ])
     .goes_by_address(&[0x0043_9410])
+    .goes_by_address(&[0x0055_6ef0, 0x0057_5d10, 0x0057_5d70])
     .run()
     .assert_same();
 }
@@ -13197,6 +13215,7 @@ fn menutopic_menu_topic_load_game_diff() {
     .goes_by_address(&[0x00ec_408c])
     .goes_by_address(&[0x0085_79e0])
     .goes_by_address(&[0x0086_2110])
+    .goes_by_address(&[0x0085_7aa0])
     .run()
     .assert_same();
 }
@@ -13686,6 +13705,7 @@ fn dialogue_item_load_game_diff() {
     ))
     .in_arena(&[Arg::Ptr], CALLEES, &[])
     .goes_by_address(&[0x0085_79e0])
+    .goes_by_address(&[0x0085_7aa0])
     .run()
     .assert_same();
 }
@@ -14445,6 +14465,7 @@ fn barter_menu_remove_transact_item_diff() {
         )
     ))
     .in_arena(&[Arg::Object, Arg::Int], CALLEES, &[])
+    .goes_by_address(&[0x0090_5330])
     .run()
     .assert_same();
 }
@@ -17155,6 +17176,7 @@ fn lock_pick_menu_do_click_diff() {
     )
     .goes_by_address(&[0x0040_37d0, 0x0047_6c00])
     .goes_by_address(&[0x0056_9160, 0x0057_89b0])
+    .goes_by_address(&[0x0064_8d30])
     .run()
     .assert_same();
 }

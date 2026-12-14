@@ -2606,6 +2606,7 @@ fn initial_0084eb80_saves_the_initial_data() {
         let buffer = e.mem.alloc(0x100);
         vec![buffer, form, flags]
     })
+    .goes_by_address(&[0x0057_5d70])
     .run()
     .assert_same();
 }

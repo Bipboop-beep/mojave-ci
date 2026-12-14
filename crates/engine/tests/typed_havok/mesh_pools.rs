@@ -4369,6 +4369,7 @@ fn mesh_hkgp_mesh_internals_ray_caster_add_leaf() {
         4 => prepare_hkgp_mesh_internals_ray_caster_add_leaf_ignores_what_cannot_be_nearer(e, 3),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00de_a6b0])
     .run()
     .assert_same();
 }

@@ -1484,6 +1484,7 @@ fn script_commands_p4_show_map() {
             c4_parse(e, true, &[marker, case.word(1)]);
             c4_args(e, 0)
         })
+        .goes_by_address(&[0x0056_9060])
         .run()
         .assert_same();
 }
@@ -2842,6 +2843,7 @@ fn script_commands_p4_lock_and_unlock() {
             c4_parse(e, case.word(6) != 0, &[case.word(3), case.word(4)]);
             c4_args(e, if case.word(0) != 0 { reference } else { 0 })
         })
+        .goes_by_address(&[0x0056_8e50, 0x0056_90a0])
         .run()
         .assert_same();
     Diff::new(
@@ -2866,6 +2868,7 @@ fn script_commands_p4_lock_and_unlock() {
         c4_parse(e, case.word(5) != 0, &[case.word(3)]);
         c4_args(e, if case.word(0) != 0 { reference } else { 0 })
     })
+    .goes_by_address(&[0x0056_8e50])
     .run()
     .assert_same();
 }
@@ -2992,6 +2995,7 @@ fn script_commands_p4_replace_package() {
             c4_parse(e, true, &[package]);
             c4_args(e, actor)
         })
+        .goes_by_address(&[0x0056_9b80, 0x0057_5d70])
         .run()
         .assert_same();
 }
@@ -3276,6 +3280,7 @@ fn script_commands_p4_move_base() {
             3.0f32.to_bits(),
         ]
     })
+    .goes_by_address(&[0x0057_5d70])
     .run()
     .assert_same();
 }
@@ -3352,6 +3357,7 @@ fn script_commands_p4_move_to_commands() {
         words[4] = script_form;
         words
     })
+    .goes_by_address(&[0x0057_5d70])
     .run()
     .assert_same();
 }
@@ -3425,6 +3431,7 @@ fn script_commands_p4_move_to_fade() {
             words[4] = script_form;
             words
         })
+        .goes_by_address(&[0x0057_5d70, 0x008f_e9e0])
         .run()
         .assert_same();
 }
@@ -3473,6 +3480,7 @@ fn script_commands_p4_move_to_quest_target() {
         c4_parse(e, true, &[case.word(1)]);
         c4_args(e, 0x40)
     })
+    .goes_by_address(&[0x0057_5d70])
     .run()
     .assert_same();
 }
@@ -4409,6 +4417,7 @@ fn scripts_condition_evaluate_runs_the_item() {
         let out = e.mem.alloc(4);
         vec![item, subject, 0x7777, out]
     })
+    .goes_by_address(&[0x0056_9b80])
     .run()
     .assert_same();
 }
@@ -4925,6 +4934,7 @@ fn scripts_condition_is_true_is_the_unfiltered_evaluation() {
         let head = condition_nodes(e, &items);
         vec![head, case.word(1), case.word(2)]
     })
+    .goes_by_address(&[0x0056_93d0])
     .run()
     .assert_same();
 }
@@ -5027,6 +5037,7 @@ fn scripts_condition_is_true_ov2_groups_and_filters() {
         let out = e.mem.alloc(4);
         vec![head, 5, case.word(1), out, case.word(2)]
     })
+    .goes_by_address(&[0x0056_93d0])
     .run()
     .assert_same();
 }
@@ -5205,6 +5216,7 @@ fn scripts_condition_item_resolves_its_reference_and_global() {
         }
         vec![item, if case.word(0) != 0 { owner } else { 0 }]
     })
+    .goes_by_address(&[0x0044_0e30])
     .run()
     .assert_same();
 }

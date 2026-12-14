@@ -45,6 +45,7 @@ fn context_destructor_adjusts_the_controller_pointer() {
             });
             vec![this + CONTEXT, case.word(0)]
         })
+        .goes_by_address(&[0x0055_3380])
         .run()
         .assert_same();
 }
@@ -339,6 +340,7 @@ fn contact_listener_casts_a_ray_for_a_collision_box() {
         vec![c.listener, 0, c.hit]
     })
     .goes_by_address(&[0x004a_3970])
+    .goes_by_address(&[0x0043_9f50])
     .run()
     .assert_same();
 }

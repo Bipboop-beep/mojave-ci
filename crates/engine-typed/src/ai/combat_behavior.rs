@@ -1688,8 +1688,12 @@ pub fn high_process_high_copy(e: &mut Engine, this: Ptr, other: Ptr) {
         0x008d_a180,
         super::records::get_high_process_f_package_eval_timer(e, crate::word_as(other))
     );
-    e.mem
-        .set_f32(this.byte_add(F_PACKAGE_EVAL_TIMER).addr(), eval_timer);
+    // The timer comes back on the x87 stack (`fld` at 008da18a) and is stored from it (`fstp` at
+    // 008d9fb4): a signalling NaN lands quieted.
+    e.mem.set_u32(
+        t + F_PACKAGE_EVAL_TIMER,
+        engine_core::x87::x87_quiet_bits(eval_timer.to_bits()),
+    );
     let use_item = e.mem.f32(other.byte_add(F_USE_ITEM_TIMER).addr());
     e.mem
         .set_f32(this.byte_add(F_USE_ITEM_TIMER).addr(), use_item);

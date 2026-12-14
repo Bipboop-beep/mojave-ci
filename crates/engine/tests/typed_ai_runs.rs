@@ -490,6 +490,7 @@ fn object_construct_and_forward_hand_this_on() {
             });
             vec![e.mem.alloc(WORD)]
         })
+        .goes_by_address(&[0x0064_8b50])
         .run()
         .assert_same();
     Diff::new(entry!(0x008d_4380, run_008d40e0::forward(Ptr)))
@@ -1288,6 +1289,7 @@ fn listener_constructor_destructor_and_thunk() {
         let this = e.mem.alloc(0x654);
         vec![this, case.word(0)]
     })
+    .goes_by_address(&[0x0055_3380])
     .run()
     .assert_same();
     Diff::new(entry!(0x008d_1160, run_008d10e0::destroy_listener(Ptr)))
@@ -1312,6 +1314,7 @@ fn listener_constructor_destructor_and_thunk() {
         e.register(0x0055_3380, |_, _| Ret::default());
         vec![case.word(0), case.word(1)]
     })
+    .goes_by_address(&[0x0055_3380])
     .run()
     .assert_same();
 }
@@ -3118,6 +3121,7 @@ fn place_controller_builds_or_places_the_controller() {
     })
     .max_cases(16)
     .goes_by_address(&[0x00c6_9ee0, 0x00c6_a350])
+    .goes_by_address(&[0x0054_71e0])
     .run()
     .assert_same();
 }
@@ -3270,6 +3274,7 @@ fn update_ages_fades_and_follows_the_state() {
         })
         .goes_by_address(&[0x0043_fa80])
         .goes_by_address(&[0x0085_f750])
+        .goes_by_address(&[0x004b_54c0])
         .run()
         .assert_same();
 }
@@ -3648,6 +3653,7 @@ fn hit_target_records_lodges_or_drops_the_arrow() {
         ]
     })
     .goes_by_address(&[0x00c8_06b0, 0x0052_4c40, 0x00c6_a350])
+    .goes_by_address(&[0x0043_9f50, 0x0064_66e0])
     .run()
     .assert_same();
 }

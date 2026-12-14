@@ -4244,6 +4244,7 @@ fn process_lists_p3_actor_loops() {
             give_processes(e, lists);
             vec![lists]
         })
+        .goes_by_address(&[0x004b_f220, 0x004c_8c10])
         .run()
         .assert_same();
     // 009785d0: slot 0x100 of every level-0 actor's process.

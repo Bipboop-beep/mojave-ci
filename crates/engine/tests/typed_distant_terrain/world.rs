@@ -1,5 +1,4 @@
 use engine_core::prelude::*;
-use engine_typed::distant_terrain::calls::LIST_REMOVE_ITEM;
 use engine_typed::distant_terrain::layout::*;
 
 pub const GET_CURRENT_THREAD_ID: u32 = 0x00fd_f1d0;
@@ -547,32 +546,6 @@ fn append_list(e: &mut Engine, mut at: u32, value: u32) {
     e.mem.set_u32(at, value);
 }
 
-fn remove_list(e: &mut Engine, head: u32, value: u32) {
-    if value == 0 {
-        return;
-    }
-    let mut previous = 0;
-    let mut at = head;
-    while at != 0 {
-        let next = e.mem.u32(at + 4);
-        if e.mem.u32(at) == value {
-            if previous != 0 {
-                e.mem.set_u32(previous + 4, next);
-                e.mem.free(at);
-            } else if next != 0 {
-                e.mem.set_u32(head, e.mem.u32(next));
-                e.mem.set_u32(head + 4, e.mem.u32(next + 4));
-                e.mem.free(next);
-            } else {
-                e.mem.set_u32(head, 0);
-            }
-            return;
-        }
-        previous = at;
-        at = next;
-    }
-}
-
 pub fn decrement(e: &mut Engine, a: &[u32]) -> Ret {
     let count = e.mem.u32(a[0]).wrapping_sub(1);
     e.mem.set_u32(a[0], count);
@@ -595,10 +568,6 @@ fn install_services(e: &mut Engine) {
     });
     e.register(MEMORY_MANAGER_ALLOCATE, |e, a| storage(e, a[1]).into_ret());
     ni_allocator(e, storage);
-    e.register(LIST_REMOVE_ITEM, |e, a| {
-        remove_list(e, a[0], e.mem.u32(a[1]));
-        Ret::default()
-    });
     e.register(AS_NODE, |_, a| a[0].into_ret());
     e.register(AS_SHAPE, |_, a| a[0].into_ret());
     e.register(NOT_NODE, |_, _| 0u32.into_ret());
