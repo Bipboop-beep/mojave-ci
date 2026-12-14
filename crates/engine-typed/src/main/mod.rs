@@ -31,6 +31,7 @@ pub mod methods;
 pub mod misc_018;
 pub mod operations;
 pub mod records;
+pub mod resource_management;
 pub mod unit;
 
 /// This family's bit: what each `typed_call!` of it names.
@@ -58,5 +59,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     funcs.extend(operations::funcs());
     funcs.extend(components::funcs());
     funcs.extend(records::funcs());
+    funcs.extend(resource_management::funcs());
     funcs
 }

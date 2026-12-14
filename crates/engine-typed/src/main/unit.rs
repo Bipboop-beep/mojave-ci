@@ -1123,7 +1123,11 @@ fn run_main(e: &mut Engine, ebp: u32, instance: u32) -> u32 {
         crate::cell_refs::fields::model_loader_renderer(e)
     );
     e.call(0x004a_03c0, &args![renderer]);
-    e.call(0x0086_6ff0, &args![]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x0086_6ff0,
+        crate::main_unit::resource_management::bgs_movie_player_create(e)
+    );
     let pooled = typed_call!(
         crate::game_update::FAMILY,
         0x0040_3df0,
@@ -5384,7 +5388,11 @@ pub fn fn_0086f640(e: &mut Engine, _this: Ptr) {
         0x0082_fb70,
         crate::audio::media::fn_0082fb70(e)
     );
-    e.call(0x0082_d7c0, &args![]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x0082_d7c0,
+        crate::main_unit::resource_management::fallout_audio_update_region_sounds(e)
+    );
 }
 
 // Typed from 0086f6a0

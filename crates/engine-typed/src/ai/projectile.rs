@@ -8644,7 +8644,11 @@ fn notify_vats_shooters(e: &mut Engine, this: Ptr<Projectile>, collidee: u32, ta
         && collidee != 0
         && is_actor(e, collidee)
     {
-        e.call(0x0082_ee10, &args![]);
+        engine_core::typed_call!(
+            crate::main_unit::FAMILY,
+            0x0082_ee10,
+            crate::main_unit::resource_management::play_stranger_cue(e)
+        );
     }
     let second: u32 = e.global(0x011f_21ec);
     if second != 0
@@ -8659,7 +8663,11 @@ fn notify_vats_shooters(e: &mut Engine, this: Ptr<Projectile>, collidee: u32, ta
         && e.vcall(collidee, 0x22C, &args![0u32]).bool()
         && target_alive
     {
-        e.call(0x0082_ee10, &args![]);
+        engine_core::typed_call!(
+            crate::main_unit::FAMILY,
+            0x0082_ee10,
+            crate::main_unit::resource_management::play_stranger_cue(e)
+        );
     }
 }
 

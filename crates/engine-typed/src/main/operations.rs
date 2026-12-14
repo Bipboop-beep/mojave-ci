@@ -73,34 +73,44 @@ pub fn destruct(e: &mut Engine, this: Ptr) {
 // Typed from 00831fe0
 pub fn query_step(e: &mut Engine, interface: Ptr, first: u32, second: u32) -> u32 {
     const STEP: u32 = 4;
-    e.call(
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::main_unit::FAMILY,
         0x0083_1eb0,
-        &args![
-            Ptr::<()>::new(interface.addr().wrapping_sub(STEP)),
-            first,
-            second
-        ],
-    )
+        crate::main_unit::resource_management::invoke_stream_operation(
+            e,
+            crate::word_as(Ptr::<()>::new(interface.addr().wrapping_sub(STEP))),
+            crate::word_as(first),
+            crate::word_as(second)
+        )
+    ))
     .u32()
 }
 
 // Typed from 00831ff0
 pub fn query_step_2(e: &mut Engine, interface: Ptr) -> u32 {
     const STEP: u32 = 4;
-    e.call(
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::main_unit::FAMILY,
         0x0083_1f10,
-        &args![Ptr::<()>::new(interface.addr().wrapping_sub(STEP))],
-    )
+        crate::main_unit::resource_management::forward_stream_slot_eight(
+            e,
+            crate::word_as(Ptr::<()>::new(interface.addr().wrapping_sub(STEP)))
+        )
+    ))
     .u32()
 }
 
 // Typed from 00832000
 pub fn query_step_3(e: &mut Engine, interface: Ptr) -> u32 {
     const STEP: u32 = 4;
-    e.call(
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::main_unit::FAMILY,
         0x0083_1ee0,
-        &args![Ptr::<()>::new(interface.addr().wrapping_sub(STEP))],
-    )
+        crate::main_unit::resource_management::forward_stream_slot_four(
+            e,
+            crate::word_as(Ptr::<()>::new(interface.addr().wrapping_sub(STEP)))
+        )
+    ))
     .u32()
 }
 
@@ -235,7 +245,17 @@ pub fn bgs_reconstruct_forms_in_file_map_constructor(e: &mut Engine, this: Ptr) 
 pub fn bgs_offset_data_array_construct(e: &mut Engine, this: Ptr) -> Ptr {
     const ARGUMENT_2: u32 = 0x20;
     const OFFSET_DATA_ARRAY_VTABLE: u32 = 0x0107_ea60;
-    e.call(0x0084_4f00, &args![this, ARGUMENT_2, 0u32, 0u32]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x0084_4f00,
+        crate::main_unit::resource_management::construct_scrap_array(
+            e,
+            crate::word_as(this),
+            crate::word_as(ARGUMENT_2),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
+    );
     e.mem.set_u32(this.addr(), OFFSET_DATA_ARRAY_VTABLE);
     this
 }
@@ -243,8 +263,26 @@ pub fn bgs_offset_data_array_construct(e: &mut Engine, this: Ptr) -> Ptr {
 // Typed from 00843240
 pub fn bgsreconstructformsinallfilesmap_call_member_offset(e: &mut Engine, this: Ptr) {
     const FIELD_10: u32 = 0x10;
-    e.call(0x0084_4ae0, &args![this, 0u32, 1u8]);
-    e.call(0x0084_4ae0, &args![this.byte_add(FIELD_10), 0u32, 1u8]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x0084_4ae0,
+        crate::main_unit::resource_management::resize_form_array(
+            e,
+            crate::word_as(this),
+            crate::word_as(0u32),
+            crate::word_as(1u8)
+        )
+    );
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x0084_4ae0,
+        crate::main_unit::resource_management::resize_form_array(
+            e,
+            crate::word_as(this.byte_add(FIELD_10)),
+            crate::word_as(0u32),
+            crate::word_as(1u8)
+        )
+    );
 }
 
 // Typed from 00843270
@@ -378,7 +416,11 @@ pub fn bgs_reconstruct_forms_in_all_files_map_destructor(e: &mut Engine, this: P
     const ALL_FILES_MAP_VTABLE: u32 = 0x0107_ea74;
     const FIELD_10: u32 = 0x10;
     e.mem.set_u32(this.addr(), ALL_FILES_MAP_VTABLE);
-    e.call(0x0084_35a0, &args![this]);
+    engine_core::typed_call!(
+        crate::main_unit::FAMILY,
+        0x0084_35a0,
+        crate::main_unit::resource_management::delete_file_maps(e, crate::word_as(this))
+    );
     engine_core::typed_call!(
         crate::main_unit::FAMILY,
         0x0084_3540,

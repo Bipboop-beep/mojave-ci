@@ -1345,6 +1345,8 @@ mod references_map_tests {
             vec![dirty(e, 0x40), case.word(0), case.word(1)]
         })
         .goes_by_address(&[
+            0x0084_3750,
+            0x0084_38b0,
             0x0084_9280,
             0x0084_95d0,
             0x0084_e730,

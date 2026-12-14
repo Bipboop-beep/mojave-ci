@@ -237,8 +237,8 @@ pub fn fn_008435a0(e: &mut Engine, this: Ptr) {
 /// cleared.
 pub fn fn_008439e0(e: &mut Engine, this: Ptr) {
     let arrays = this.byte_add(0x10);
-    let tls_owner = Ptr::new(e.global::<u32>(0x011d_df38));
-    fn_00843c10(e, tls_owner, true);
+    let tls_owner = Ptr::<()>::new(e.global::<u32>(0x011d_df38));
+    e.call(0x0084_3c10, &args![tls_owner, true]);
     let reserve = e.mem.u32(this.addr() + 0x30);
     e.call(0x0084_3be0, &engine_core::args![arrays, reserve]);
     let setting_owner = e.global::<u32>(0x011c_3f2c);
@@ -289,8 +289,8 @@ pub fn fn_008439e0(e: &mut Engine, this: Ptr) {
         let entry = e.call(0x0084_32e0, &args![arrays, index]).u32();
         e.call(0x0084_3c90, &args![this, entry]);
     }
-    let tls_owner = Ptr::new(e.global::<u32>(0x011d_df38));
-    fn_00843c10(e, tls_owner, false);
+    let tls_owner = Ptr::<()>::new(e.global::<u32>(0x011d_df38));
+    e.call(0x0084_3c10, &args![tls_owner, false]);
 }
 
 // Translated from 00843bb0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -996,7 +996,7 @@ pub fn fn_00841720(e: &mut Engine, this: Ptr) {
 pub fn fn_008417e0(e: &mut Engine, this: Ptr, cell: u32, form: u32, form_id: u32, data: u32) {
     let key = e.call(CELL_SUB_BLOCK_KEY, &args![cell]).u32();
     let map = value_or_new(e, this.addr(), key, CELLS_MAP_SIZE, make_cells_map);
-    fn_00841460(e, Ptr::new(map), cell, form, form_id, data);
+    e.call(0x0084_1460, &args![map, cell, form, form_id, data]);
 }
 
 // Translated from 008418b0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1018,14 +1018,16 @@ pub fn fn_008418b0(
 ) {
     let key = e.call(EXTERIOR_SUB_BLOCK_KEY, &args![x, y]).u32();
     let map = value_or_new(e, this.addr(), key, CELLS_MAP_SIZE, make_cells_map);
-    fn_00841580(e, Ptr::new(map), world, x, y, form, form_id, data);
+    e.call(0x0084_1580, &args![map, world, x, y, form, form_id, data]);
 }
 
 // Translated from 00841990 (decompiled, FalloutNV.exe 1.4.0.525)
 /// Whether any `BGSReconstructCellsMap` of the `BGSReconstructCellSubBlocksMap` answers true
 /// to `00841660(mask)` (unnamed in the engine map; `RET 4`).
 pub fn fn_00841990(e: &mut Engine, this: Ptr, mask: u32) -> bool {
-    any_value(e, this, |e, map| fn_00841660(e, Ptr::new(map), mask))
+    any_value(e, this, |e, map| {
+        e.call(0x0084_1660, &args![map, mask]).bool()
+    })
 }
 
 // Translated from 008419f0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1091,7 +1093,7 @@ pub fn bgs_reconstruct_cell_blocks_map_add_cell_form(
     }
     let key = e.call(CELL_BLOCK_KEY, &args![cell]).u32();
     let map = value_or_new(e, t, key, CELLS_MAP_SIZE, make_sub_blocks_map);
-    fn_008417e0(e, Ptr::new(map), cell, form, form_id, data);
+    e.call(0x0084_17e0, &args![map, cell, form, form_id, data]);
 }
 
 // Translated from 00841ca0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1124,7 +1126,7 @@ pub fn bgs_reconstruct_cell_blocks_map_add_cell_form_ov2(
     }
     let key = e.call(EXTERIOR_BLOCK_KEY, &args![x, y]).u32();
     let map = value_or_new(e, t, key, CELLS_MAP_SIZE, make_sub_blocks_map);
-    fn_008418b0(e, Ptr::new(map), world, x, y, form, form_id, data);
+    e.call(0x0084_18b0, &args![map, world, x, y, form, form_id, data]);
 }
 
 // Translated from 00841e20 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1136,7 +1138,9 @@ pub fn fn_00841e20(e: &mut Engine, this: Ptr, mask: u32) -> bool {
     if own != 0 && e.call(FORMS_MAP_TEST_FLAGS, &args![own, mask]).bool() {
         return true;
     }
-    any_value(e, this, |e, map| fn_00841990(e, Ptr::new(map), mask))
+    any_value(e, this, |e, map| {
+        e.call(0x0084_1990, &args![map, mask]).bool()
+    })
 }
 
 // Translated from 00841ea0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1194,7 +1198,7 @@ pub fn bgs_reconstruct_world_spaces_map_add_cell_form(
         CELL_BLOCKS_MAP_SIZE,
         make_exterior_blocks_map,
     );
-    bgs_reconstruct_cell_blocks_map_add_cell_form(e, Ptr::new(map), cell, form, form_id, data);
+    e.call(0x0084_1b20, &args![map, cell, form, form_id, data]);
 }
 
 // Translated from 008420a0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1222,16 +1226,7 @@ pub fn bgs_reconstruct_world_spaces_map_add_cell_form_ov2(
         CELL_BLOCKS_MAP_SIZE,
         make_exterior_blocks_map,
     );
-    bgs_reconstruct_cell_blocks_map_add_cell_form_ov2(
-        e,
-        Ptr::new(map),
-        world,
-        x,
-        y,
-        form,
-        form_id,
-        data,
-    );
+    e.call(0x0084_1ca0, &args![map, world, x, y, form, form_id, data]);
 }
 
 // Translated from 00842180 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1419,13 +1414,11 @@ pub fn bgs_reconstruct_forms_in_file_map_add_form(e: &mut Engine, this: Ptr, for
                 let x = (e.call(FLOAT_TO_INT_00406D90, &args![x_bits]).i32() >> 12) as u32;
                 let y_bits = x87_quiet_bits(e.mem.u32(position + 4));
                 let y = (e.call(FLOAT_TO_INT_00406D90, &args![y_bits]).i32() >> 12) as u32;
-                bgs_reconstruct_forms_in_file_map_add_cell_form_ov2(
-                    e, this, world, x, y, form, 0, data,
-                );
+                e.call(0x0084_2730, &args![this, world, x, y, form, 0, data]);
             } else {
                 let cell = e.mem.u32(cell_at);
                 if cell != 0 {
-                    bgs_reconstruct_forms_in_file_map_add_cell_form(e, this, cell, form, 0, data);
+                    e.call(0x0084_2600, &args![this, cell, form, 0, data]);
                 }
             }
         });
@@ -1441,14 +1434,12 @@ pub fn bgs_reconstruct_forms_in_file_map_add_form(e: &mut Engine, this: Ptr, for
         if world != 0 {
             let y = e.call(CELL_GET_DATA_Y, &args![cell]).u32();
             let x = e.call(CELL_GET_DATA_X, &args![cell]).u32();
-            bgs_reconstruct_forms_in_file_map_add_cell_form_ov2(
-                e, this, world, x, y, form, 0, data,
-            );
+            e.call(0x0084_2730, &args![this, world, x, y, form, 0, data]);
         } else if cell != 0 {
-            bgs_reconstruct_forms_in_file_map_add_cell_form(e, this, cell, form, 0, data);
+            e.call(0x0084_2600, &args![this, cell, form, 0, data]);
         }
     } else if kind == 0x39 {
-        bgs_reconstruct_forms_in_file_map_add_cell_form(e, this, form, form, 0, data);
+        e.call(0x0084_2600, &args![this, form, form, 0, data]);
     } else if kind != 0x41 {
         let kind = e.vcall(form, 0x8c, &args![]).u32();
         let tag = e.global::<u32>(TAG_BY_FORM_TYPE.wrapping_add(kind.wrapping_mul(0xc)));
@@ -1477,10 +1468,10 @@ pub fn bgs_reconstruct_forms_in_file_map_add_cell_form(
     let t = this.addr();
     if e.call(FORM_TEST_00425FD0, &args![cell]).bool() {
         let map = member_or_new(e, t, 0x10, CELL_BLOCKS_MAP_SIZE, make_interior_blocks_map);
-        bgs_reconstruct_cell_blocks_map_add_cell_form(e, Ptr::new(map), cell, form, form_id, data);
+        e.call(0x0084_1b20, &args![map, cell, form, form_id, data]);
     } else {
         let map = member_or_new(e, t, 0x14, WORLD_SPACES_MAP_SIZE, make_world_spaces_map);
-        bgs_reconstruct_world_spaces_map_add_cell_form(e, Ptr::new(map), cell, form, form_id, data);
+        e.call(0x0084_1fc0, &args![map, cell, form, form_id, data]);
     }
     let count = e.mem.u32(t + 0x18);
     e.mem.set_u32(t + 0x18, count.wrapping_add(1));
@@ -1504,16 +1495,7 @@ pub fn bgs_reconstruct_forms_in_file_map_add_cell_form_ov2(
 ) {
     let t = this.addr();
     let map = member_or_new(e, t, 0x14, WORLD_SPACES_MAP_SIZE, make_world_spaces_map);
-    bgs_reconstruct_world_spaces_map_add_cell_form_ov2(
-        e,
-        Ptr::new(map),
-        world,
-        x,
-        y,
-        form,
-        form_id,
-        data,
-    );
+    e.call(0x0084_20a0, &args![map, world, x, y, form, form_id, data]);
     let count = e.mem.u32(t + 0x18);
     e.mem.set_u32(t + 0x18, count.wrapping_add(1));
 }
@@ -1633,9 +1615,9 @@ pub fn bgs_reconstruct_forms_in_file_map_reconstruct_forms(
                             let id = e.mem.u32(id_at);
                             if found(e, worlds, id, blocks_at) {
                                 let blocks = e.mem.u32(blocks_at);
-                                if optimized && fn_00841e20(e, Ptr::new(blocks), 5) {
+                                if optimized && e.call(0x0084_1e20, &args![blocks, 5]).bool() {
                                     let offset = e.mem.u32(header + 0x10);
-                                    fn_008431c0(e, Ptr::new(offsets), offset, 0);
+                                    e.call(0x0084_31c0, &args![offsets, offset, 0]);
                                 }
                                 next(e);
                             } else {
@@ -1675,7 +1657,7 @@ pub fn bgs_reconstruct_forms_in_file_map_reconstruct_forms(
                                     e.call(FORMS_MAP_TEST_FLAGS, &args![forms, 4u32]).bool();
                                 if optimized && world_id == 0 && mask_4 {
                                     let offset = e.mem.u32(header + 0x10);
-                                    fn_008431c0(e, Ptr::new(offsets), offset, forms);
+                                    e.call(0x0084_31c0, &args![offsets, offset, forms]);
                                     mask_4 = false;
                                 }
                                 if mask_2 || mask_4 {
@@ -2096,16 +2078,7 @@ pub fn bgs_reconstruct_forms_in_all_files_map_add_reference_ov2(
         return;
     }
     let map = file_map_for(e, this, file);
-    bgs_reconstruct_forms_in_file_map_add_cell_form_ov2(
-        e,
-        Ptr::new(map),
-        world,
-        x,
-        y,
-        0,
-        form_id,
-        data,
-    );
+    e.call(0x0084_2730, &args![map, world, x, y, 0, form_id, data]);
     count_added(e, this);
 }
 

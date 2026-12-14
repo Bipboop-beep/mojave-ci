@@ -2267,7 +2267,7 @@ fn global_data_0084cd40() {
 fn global_data_0084ced0() {
     Diff::new(entry!(0x0084ced0, global_data::fn_0084ced0()))
         .family(&leaf::LEAVES)
-        .goes_by_address(&[0x0046_1190])
+        .goes_by_address(&[0x0046_1190, 0x0084_3630])
         .setup(|e, _| {
             global_singletons(e);
             let globals = list(e, &[0x4000, 0, 0x4100]);
