@@ -23,7 +23,6 @@ const MEMORY_ROUTER: u32 = 0x00c8_5750;
 const ARRAY_RESERVE: u32 = 0x00c9_08c0;
 /// The C runtime's `memset(dst, value, n)`.
 const MEM_SET: u32 = 0x00ec_61c0;
-/// `hkDataObjectDict::_writeAccess`.
 
 /// The tracker's interned-name map (`+0x4c`).
 const INTERNED_NAMES: u32 = 0x4c;

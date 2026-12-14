@@ -1860,7 +1860,7 @@ fn prepare_assign_ov3_stores_a_copy_of_the_text(e: &mut Engine, stage: u32) -> V
     }
 
     e.call(0x00dc_9880, &args![object, 0xa0u32, raw]);
-    let _ = first_value(&e, object).0;
+    let _ = first_value(e, object).0;
 
     let other = assign_fixture(e, 10);
     args![other, 0xa0u32, 0u32].to_vec()
@@ -2653,7 +2653,7 @@ fn prepare_clear_array_frees_vector_values_with_their_size(e: &mut Engine, stage
 
     e.call(0x00dc_88c0, &args![array_type, values, 2i32]);
 
-    let _freed = dict_calls(&e, FREE);
+    let _freed = dict_calls(e, FREE);
 
     let (array_type, _size) = [(4u32, 16u32), (6, 48), (7, 64)][1];
 
@@ -2665,7 +2665,7 @@ fn prepare_clear_array_frees_vector_values_with_their_size(e: &mut Engine, stage
 
     e.call(0x00dc_88c0, &args![array_type, values, 2i32]);
 
-    let _ = dict_calls(&e, FREE);
+    let _ = dict_calls(e, FREE);
 
     let (array_type, _size) = [(4u32, 16u32), (6, 48), (7, 64)][2];
 
@@ -3077,9 +3077,9 @@ fn prepare_merging_children_creates_the_missing_ones_and_blends_one_value(
 
     e.call(0x00e0_d180, &args![dest, source, 9i32, 2u32, 0.25f32]);
 
-    let _ = child_at(&e, dest, 1);
+    let _ = child_at(e, dest, 1);
 
-    let _ = child_at(&e, existing, 0);
+    let _ = child_at(e, existing, 0);
 
     let nothing = named(e, "n");
     args![dest, nothing, 1i32, 0u32, 0.5f32].to_vec()
@@ -3447,7 +3447,7 @@ fn prepare_the_tree_of_all_the_frames_of_a_thread_has_one_child_per_frame_record
     let root = e.call(0x00e0_ee00, &args![this, 1u32, 0u32]).u32();
 
     for (index, _heading) in [first, second].into_iter().enumerate() {
-        let _ = child_at(&e, root, index as u32);
+        let _ = child_at(e, root, index as u32);
     }
     args![this, 0u32, 0u32].to_vec()
 }

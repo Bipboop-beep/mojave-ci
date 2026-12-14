@@ -705,8 +705,8 @@ fn push_words(e: &mut Engine, array: u32, words: [u32; 3]) {
         .u32(array)
         .wrapping_add(e.mem.u32(array + 4).wrapping_mul(12));
     if element != 0 {
-        for (slot, word) in words.into_iter().enumerate() {
-            e.mem.set_u32(element + 4 * slot as u32, word);
+        for (slot, word) in (0..3u32).zip(words) {
+            e.mem.set_u32(element + 4 * slot, word);
         }
     }
     let size = e.mem.u32(array + 4);
@@ -851,8 +851,8 @@ fn sse(dest: u32, source: u32, op: fn(f32, f32) -> f32) -> u32 {
 }
 
 fn store_lanes(e: &mut Engine, addr: u32, lanes: Lanes) {
-    for (lane, value) in lanes.into_iter().enumerate() {
-        e.mem.set_u32(addr + 4 * lane as u32, value);
+    for (lane, value) in (0..4u32).zip(lanes) {
+        e.mem.set_u32(addr + 4 * lane, value);
     }
 }
 
@@ -2214,15 +2214,15 @@ pub fn array_of_tuples_implementation_set_array(
             }
             1 => {
                 let value = e.vcall(source, 0x48, &args![element]).u64();
-                e.vcall(
-                    view,
-                    0x4c,
-                    &args![element, value as u32, (value >> 32) as u32],
-                );
+                e.vcall(view, 0x4c, &args![element, value]);
             }
             2 => {
                 let value = e.vcall(source, 0x30, &args![element]).f64();
-                e.vcall(view, 0x34, &args![element, (value as f32).to_bits()]);
+                e.vcall(
+                    view,
+                    0x34,
+                    &args![element, crate::native::to_float(value).to_bits()],
+                );
             }
             3..=6 => {
                 let value = e.vcall(source, 0x20, &args![element]).u32();
@@ -2805,8 +2805,7 @@ pub fn hk_data_object_dict_assign_ov7(
         let slot = object_dict_value_slot(e, this, access.addr());
         if member_type > 0 {
             if member_type <= 2 {
-                e.mem.set_u32(slot, value as u32);
-                e.mem.set_u32(slot + 4, (value >> 32) as u32);
+                e.mem.set_u64(slot, value);
             } else if member_type == 3 {
                 e.mem.set_u32(slot, (value as i64 as f32).to_bits());
             }
@@ -3656,35 +3655,35 @@ pub fn hkp_mopp_code_generator_add_command8(e: &mut Engine, this: Ptr, command: 
 // Typed from 00e06800
 pub fn hkp_mopp_code_generator_add_command16(e: &mut Engine, this: Ptr, command: u8, value: i32) {
     let generator = this.addr();
-    generator_push(e, generator, value as u8);
-    generator_push(e, generator, (value >> 8) as u8);
+    generator_push(e, generator, value.to_le_bytes()[0]);
+    generator_push(e, generator, value.to_le_bytes()[1]);
     generator_push(e, generator, command);
 }
 
 // Typed from 00e06880
 pub fn hkp_mopp_code_generator_add_command24(e: &mut Engine, this: Ptr, command: u8, value: i32) {
     let generator = this.addr();
-    generator_push(e, generator, value as u8);
-    generator_push(e, generator, (value >> 8) as u8);
-    generator_push(e, generator, (value >> 16) as u8);
+    generator_push(e, generator, value.to_le_bytes()[0]);
+    generator_push(e, generator, value.to_le_bytes()[1]);
+    generator_push(e, generator, value.to_le_bytes()[2]);
     generator_push(e, generator, command);
 }
 
 // Typed from 00e06920
 pub fn hkp_mopp_code_generator_add_param24(e: &mut Engine, this: Ptr, value: i32) {
     let generator = this.addr();
-    generator_push(e, generator, value as u8);
-    generator_push(e, generator, (value >> 8) as u8);
-    generator_push(e, generator, (value >> 16) as u8);
+    generator_push(e, generator, value.to_le_bytes()[0]);
+    generator_push(e, generator, value.to_le_bytes()[1]);
+    generator_push(e, generator, value.to_le_bytes()[2]);
 }
 
 // Typed from 00e069a0
 pub fn emit_command(e: &mut Engine, this: Ptr, command: u8, value: u32) {
     let generator = this.addr();
-    generator_push(e, generator, value as u8);
-    generator_push(e, generator, (value >> 8) as u8);
-    generator_push(e, generator, (value >> 16) as u8);
-    generator_push(e, generator, (value >> 24) as u8);
+    generator_push(e, generator, value.to_le_bytes()[0]);
+    generator_push(e, generator, value.to_le_bytes()[1]);
+    generator_push(e, generator, value.to_le_bytes()[2]);
+    generator_push(e, generator, value.to_le_bytes()[3]);
     generator_push(e, generator, command);
 }
 
@@ -3703,9 +3702,9 @@ pub fn hkp_mopp_default_assembler_add_data_offset(
     second: i32,
 ) -> u32 {
     let generator = e.mem.u32(this.addr() + 0x10);
-    generator_push(e, generator, second as u8);
+    generator_push(e, generator, second.to_le_bytes()[0]);
     let generator = e.mem.u32(this.addr() + 0x10);
-    generator_push(e, generator, (second >> 8) as u8);
+    generator_push(e, generator, second.to_le_bytes()[1]);
     let generator = Ptr::new(e.mem.u32(this.addr() + 0x10));
     typed_call!(
         crate::havok::FAMILY,
@@ -3740,7 +3739,7 @@ pub fn hkp_mopp_default_assembler_add_terminals(
     let terminals = e.mem.u32(node + 0x60);
     let distance = e.mem.u32(terminals).wrapping_sub(e.mem.u32(third + 0x34));
     if distance < 0x20 {
-        generator_push(e, generator, (distance as u8).wrapping_add(0x30));
+        generator_push(e, generator, distance.to_le_bytes()[0].wrapping_add(0x30));
     } else if distance < 0x100 {
         typed_call!(
             crate::havok::FAMILY,
@@ -3749,7 +3748,7 @@ pub fn hkp_mopp_default_assembler_add_terminals(
                 e,
                 Ptr::new(generator),
                 0x50,
-                distance as u8
+                distance.to_le_bytes()[0]
             )
         );
     } else if distance < 0x10000 {
@@ -3884,10 +3883,11 @@ pub fn hkp_mopp_default_assembler_pre_calc_scale(
                 e.mem.set_u8(node + 0x3b + lane, 1);
             }
             let value = x87_quiet(e.mem.f32(extent));
-            let span = (f64::from(e.mem.f32(low + 4)) - f64::from(e.mem.f32(low))) as f32;
+            let span =
+                crate::native::to_float(f64::from(e.mem.f32(low + 4)) - f64::from(e.mem.f32(low)));
             if f64::from(value) > f64::from(span) && f64::from(best) > f64::from(value) {
                 let scale = x87_quiet(e.mem.f32(this + 0x3c));
-                let product = x87_mul(f64::from(value), f64::from(scale)) as f32;
+                let product = crate::native::to_float(x87_mul(f64::from(value), f64::from(scale)));
                 let converted = e.call(FLOAT_TO_INT, &args![product.to_bits()]).i32();
                 if converted.wrapping_shl(7) >= limit {
                     best = value;
@@ -3900,7 +3900,8 @@ pub fn hkp_mopp_default_assembler_pre_calc_scale(
         }
         let scale = x87_quiet(e.mem.f32(this + 0x3c));
         let factor = e.mem.f64(SCALE_FACTOR);
-        let scaled = x87_mul(x87_mul(f64::from(scale), factor), f64::from(best)) as f32;
+        let scaled =
+            crate::native::to_float(x87_mul(x87_mul(f64::from(scale), factor), f64::from(best)));
         let mut remaining = e.call(FLOAT_TO_INT, &args![scaled.to_bits()]).u32();
         let mut bits = 0i32;
         while remaining != 0 {
@@ -4009,20 +4010,24 @@ pub fn hkp_mopp_default_assembler_calc_term_cut(
     let (this, first, second) = (this.addr(), first.addr(), second.addr());
     for lane in 0..3u32 {
         let shift = e.mem.u32(second + 0x24);
-        let width = (f64::from(e.mem.f32(first + 0x10 + 8 * lane))
-            - f64::from(e.mem.f32(first + 0xc + 8 * lane))) as f32;
+        let width = crate::native::to_float(
+            f64::from(e.mem.f32(first + 0x10 + 8 * lane))
+                - f64::from(e.mem.f32(first + 0xc + 8 * lane)),
+        );
         let power = f64::from(1i32.wrapping_shl(shift));
-        let mut quotient = (power / f64::from(e.mem.f32(this + 0x3c))) as f32;
+        let mut quotient = crate::native::to_float(power / f64::from(e.mem.f32(this + 0x3c)));
         let limit = x87_quiet(e.mem.f32(this + 0x58));
-        if !(f64::from(limit) < f64::from(quotient)) {
+        if limit.partial_cmp(&quotient) != Some(std::cmp::Ordering::Less) {
             quotient = limit;
         }
         let extent = x87_quiet(e.mem.f32(this + 0x60 + 4 * lane));
-        if f64::from(extent) > f64::from(width) && !(f64::from(quotient) < f64::from(extent)) {
+        if f64::from(extent) > f64::from(width)
+            && quotient.partial_cmp(&extent) != Some(std::cmp::Ordering::Less)
+        {
             quotient = extent;
         }
         let scale = x87_quiet(e.mem.f32(this + 0x3c));
-        let product = x87_mul(f64::from(scale), f64::from(quotient)) as f32;
+        let product = crate::native::to_float(x87_mul(f64::from(scale), f64::from(quotient)));
         let n = e.call(FLOAT_TO_INT, &args![product.to_bits()]).u32();
         let low = e.mem.u32(second + 0xc + 8 * lane).wrapping_sub(n);
         e.mem.set_u32(first + 0x44 + 4 * lane, low);
@@ -4053,11 +4058,11 @@ pub fn hkp_mopp_default_assembler_add_cut(e: &mut Engine, this: Ptr, node: Ptr, 
                 .i32(info + 0xc + 8 * lane)
                 .wrapping_sub(base)
                 .wrapping_shr(shift);
-            generator_push(e, generator, (high as u8).wrapping_add(1));
+            generator_push(e, generator, high.to_le_bytes()[0].wrapping_add(1));
             let generator = e.mem.u32(this + 0x10);
-            generator_push(e, generator, low as u8);
+            generator_push(e, generator, low.to_le_bytes()[0]);
             let generator = e.mem.u32(this + 0x10);
-            generator_push(e, generator, (lane as u8).wrapping_add(0x26));
+            generator_push(e, generator, lane.to_le_bytes()[0].wrapping_add(0x26));
         }
         if e.mem.u8(node + 0x3b + lane) == 2 {
             let high = e.mem.i32(info + 0x10 + 8 * lane).wrapping_add(1);
@@ -4075,7 +4080,7 @@ pub fn hkp_mopp_default_assembler_add_cut(e: &mut Engine, this: Ptr, node: Ptr, 
                 crate::havok::data_objects::hkp_mopp_code_generator_add_param24(e, generator, low)
             );
             let generator = e.mem.u32(this + 0x10);
-            generator_push(e, generator, (lane as u8).wrapping_add(0x29));
+            generator_push(e, generator, lane.to_le_bytes()[0].wrapping_add(0x29));
         }
     }
 }
@@ -4092,26 +4097,29 @@ pub fn hkp_mopp_default_assembler_get_scale_info(e: &mut Engine, _this: Ptr, nod
     ];
     store_lanes(e, out, lanes);
     let width = |e: &Engine, high: u32, low: u32| {
-        (f64::from(e.mem.f32(node + high)) - f64::from(e.mem.f32(node + low))) as f32
+        crate::native::to_float(
+            f64::from(e.mem.f32(node + high)) - f64::from(e.mem.f32(node + low)),
+        )
     };
     let mut largest = 0.0f32;
     let first = width(e, 0x10, 0xc);
-    if !(f64::from(first) < e.mem.f64(SCALE_INFO_FLOOR)) {
+    if f64::from(first).partial_cmp(&e.mem.f64(SCALE_INFO_FLOOR)) != Some(std::cmp::Ordering::Less)
+    {
         largest = first;
     }
     let second = width(e, 0x18, 0x14);
-    if !(f64::from(second) < f64::from(largest)) {
+    if second.partial_cmp(&largest) != Some(std::cmp::Ordering::Less) {
         largest = second;
     }
     let third = width(e, 0x20, 0x1c);
-    if !(f64::from(third) < f64::from(largest)) {
+    if third.partial_cmp(&largest) != Some(std::cmp::Ordering::Less) {
         largest = third;
     }
     let quotient = x87_div(
         e.mem.f64(SCALE_INFO_NUMERATOR),
         f64::from(x87_quiet(largest)),
     );
-    let result = x87_mul(quotient, e.mem.f64(SCALE_INFO_FACTOR)) as f32;
+    let result = crate::native::to_float(x87_mul(quotient, e.mem.f64(SCALE_INFO_FACTOR)));
     e.mem.set_u32(out + 0xc, result.to_bits());
 }
 
@@ -4255,10 +4263,10 @@ pub fn hkp_mopp_default_assembler_pre_calc_cut_positions(
     let earlier = e.mem.u32(node_addr + 0x70);
     for lane in 0..3u32 {
         let scale = x87_quiet(e.mem.f32(this_addr + 0x3c));
-        let product = x87_mul(
+        let product = crate::native::to_float(x87_mul(
             f64::from(x87_quiet(e.mem.f32(this_addr + 0x54))),
             f64::from(scale),
-        ) as f32;
+        ));
         e.call(FLOAT_TO_INT, &args![product.to_bits()]);
         e.mem.set_u32(node_addr + 0x44 + 4 * lane, 0);
         e.mem.set_u32(node_addr + 0x50 + 4 * lane, 0x7fff_ffff);
@@ -5338,12 +5346,12 @@ pub fn resolve_stream_strings(e: &mut Engine, begin: u32, end: u32, map: u32, sw
             return;
         }
         e.mem.set_u32(at, found.1);
-        let tag = e.mem.u8(found.1) as i8 as i32;
-        let index = tag.wrapping_sub(0x45);
+        let tag = e.mem.u8(found.1);
+        let index = i32::from(tag as i8).wrapping_sub(0x45);
         if index as u32 > 0x2b {
             return;
         }
-        let class = match tag as u8 {
+        let class = match tag {
             b'E' | b'S' | b'T' | b'l' => 0,
             b'F' | b'N' | b'P' | b'p' => 1,
             b'L' => 2,
@@ -6019,6 +6027,7 @@ pub fn add_tree_values(e: &mut Engine, dest: u32, source: u32) {
 }
 
 // Typed from 00e0da00
+#[allow(clippy::too_many_arguments)]
 pub fn get_node_sampled_at_tick(
     e: &mut Engine,
     selector: u32,
@@ -6097,6 +6106,7 @@ pub fn get_node_sampled_at_tick(
 }
 
 // Typed from 00e0daf0
+#[allow(clippy::too_many_arguments)]
 pub fn draw_statistics(
     e: &mut Engine,
     selector: u32,
@@ -6349,7 +6359,7 @@ pub fn hk_monitor_stream_analyzer_write_statistics_details_to_texture(
                         while line < height {
                             let width = e.mem.i32(layout + 0x14);
                             let image = e.mem.u32(image_out);
-                            let pixel = width.wrapping_mul(line).wrapping_add(at) as u32;
+                            let pixel = u32::from_ne_bytes(width.wrapping_mul(line).wrapping_add(at).to_ne_bytes());
                             e.mem
                                 .set_u32(image.wrapping_add(pixel.wrapping_mul(4)), 0xff00_00ff);
                             line += 1;
@@ -6377,7 +6387,7 @@ pub fn hk_monitor_stream_analyzer_write_statistics_details_to_texture(
                         while line < height {
                             let width = e.mem.i32(layout + 0x14);
                             let image = e.mem.u32(image_out);
-                            let pixel = width.wrapping_mul(line).wrapping_add(at) as u32;
+                            let pixel = u32::from_ne_bytes(width.wrapping_mul(line).wrapping_add(at).to_ne_bytes());
                             let target = image.wrapping_add(pixel.wrapping_mul(4));
                             e.mem.set_u32(target, 0xff00_ff00);
                             e.mem.set_u32(target.wrapping_add(4), 0xff00_ff00);
@@ -6397,7 +6407,7 @@ pub fn hk_monitor_stream_analyzer_write_statistics_details_to_texture(
             let table = e.mem.u32(map);
             let last = e.mem.i32(map + 8);
             let used =
-                |e: &Engine, at: i32| e.mem.u32(table.wrapping_add((at as u32).wrapping_mul(8)));
+                |e: &Engine, at: i32| e.mem.u32(table.wrapping_add(u32::from_ne_bytes(at.to_ne_bytes()).wrapping_mul(8)));
             let mut at = 0i32;
             if last >= 0 {
                 loop {
@@ -6486,7 +6496,7 @@ pub fn hk_monitor_stream_analyzer_make_statistics_tree_for_single_frame(
     first_word: u32,
     flag: u32,
 ) -> u32 {
-    let search = u8::from(flag as u8 != 0);
+    let search = u8::from(flag.to_le_bytes()[0] != 0);
     e.with_stack(0x1c8, |e, frame| {
         let frame = frame.addr();
         let (stack_a, buffer_a, stack_b, buffer_b) =

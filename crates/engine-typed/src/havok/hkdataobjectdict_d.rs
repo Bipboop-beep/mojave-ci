@@ -24,7 +24,6 @@ const STRING_MAP_INSERT: u32 = 0x00d8_74d0;
 /// `ObjectTracker::findTrackedObjectsByBase` (`0x00dc_92d0`).
 /// `ObjectTracker::retractCastedObject` (`0x00dc_ab50`).
 const TRACKER_RETRACT_CASTED_OBJECT: u32 = 0x00dc_ab50;
-/// `hkDataObjectDict::_readAccess` (`0x00dc_ba40`).
 
 /// The interned copy of `name` through the tracker's interned-name map (`+0x4c`): the copy already
 /// there, or a `strDup` of it inserted into the map. A null name stays null.

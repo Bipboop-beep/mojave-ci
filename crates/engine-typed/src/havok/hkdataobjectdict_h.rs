@@ -18,7 +18,6 @@ const ARRAY_RESERVE: u32 = 0x00c9_08c0;
 const STRING_MAP_GET_WITH_DEFAULT: u32 = 0x00d8_7800;
 
 const STRING_MAP_INSERT: u32 = 0x00d8_74d0;
-/// `hkDataObjectDict::_writeAccess` and `_readAccess`.
 
 /// `hkArray::reserve` growth as the exe inlines it: when the capacity (without its flag bits) is
 /// below `wanted`, `hkArrayUtil::_reserve` gets the larger of `wanted` and twice the capacity.

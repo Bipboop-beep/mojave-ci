@@ -18,7 +18,6 @@ const MEMORY_ROUTER: u32 = 0x00c8_5750;
 const DATA_OBJECT_CONSTRUCT: u32 = 0x00db_a760;
 /// `hkDataClassDict::getMemberInfoByName` (`0x00dc_8e50`).
 const CLASS_DICT_MEMBER_INFO: u32 = 0x00dc_8e50;
-/// `_anonymous_namespace_::Union::clearArray` (`0x00dc_88c0`).
 
 /// The allocator of the memory router (`router + 0x10`).
 fn router_allocator(e: &mut Engine) -> u32 {
