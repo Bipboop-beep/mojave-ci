@@ -272,6 +272,7 @@ fn actor_p3_process_flags() {
         actor_p3::fn_008990f0(Ptr<Actor>) -> u32
     ))
     .in_world(0x0089_90f0, &[Arg::This])
+    .goes_by_address(&[0x0064_63e0])
     .run()
     .assert_same();
 }

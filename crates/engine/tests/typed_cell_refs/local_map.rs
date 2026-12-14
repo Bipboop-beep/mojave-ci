@@ -156,8 +156,9 @@ const IMAGE_SPACE_RENDER: u32 = 0x00b8_c830;
 const MATRIX_FROM_EULER: u32 = 0x00a5_9540;
 const MATRIX_FROM_ANGLE: u32 = 0x004a_0c90;
 const LAND_MIN_MAX_HEIGHT: u32 = 0x0053_f440;
-/// The cell's north rotation, which `AdjustCoordForNorthRotation` (`00555b10`) asks first.
-const NORTH_ROTATION: u32 = 0x0055_5ad0;
+/// The cell's extra list (+0x28, `004610d0`), which the north rotation's lookup asks first.
+const CELL_EXTRA_LIST: u32 = 0x0046_10d0;
+const CELL_EXTRA: u32 = 0x28;
 const CELL_TREE_WALK: u32 = 0x0055_70d0;
 const TREES_RESTORE_CAMERA: u32 = 0x0052_4c90;
 /// The other families' functions where the pictures run: `NiCamera`'s constructor (the culling
@@ -564,8 +565,12 @@ fn stand_ins(e: &mut Engine, parents: bool) {
         e.mem.set_u32(at + 4, highest);
         ret(at)
     });
-    // `AdjustCoordForNorthRotation` (`00555b10`) runs: a rotation of 0, so the position is copied.
-    e.register(NORTH_ROTATION, count::<ADJUSTED>);
+    // `AdjustCoordForNorthRotation` (`00555b10`) runs: the cell's extra list holds no rotation, so
+    // the position is copied.
+    e.register(CELL_EXTRA_LIST, |e, a| {
+        count::<ADJUSTED>(e, a);
+        ret(a[0] + CELL_EXTRA)
+    });
     e.register(CELL_TREE_WALK, count::<TREE_WALK>);
     e.register(TREES_RESTORE_CAMERA, answer::<RESTORE_ANSWER>);
     if parents {
@@ -761,6 +766,12 @@ fn picture_world(e: &mut Engine, p: Picture, parents: bool) -> [u32; 2] {
     e.mem.set_u32(cell + CELL_REFERENCES, north);
     e.mem.set_u32(cell + CELL_REFERENCES + 4, 0);
     e.mem.set_u8(cell + 0x24, 0x6a | u8::from(p.interior));
+    // The extra list's presence bits, all clear: no extra data, so no lookup takes its lock.
+    const EXTRA_PRESENT: u32 = 8;
+    const EXTRA_PRESENT_LEN: u32 = 0x15;
+    for at in 0..EXTRA_PRESENT_LEN {
+        e.mem.set_u8(cell + CELL_EXTRA + EXTRA_PRESENT + at, 0);
+    }
     // An exterior cell's land, which `00546fb0` reads at +0x4c; without one the cell is persistent
     // (form flag 0x400), so `00546fb0` answers none instead of building a land.
     if !p.interior {
@@ -845,7 +856,7 @@ impl PictureCase for Diff {
     fn whole_picture_case(self) -> Diff {
         self.picture_families()
             .goes_by_address(SCENE_AND_CULLING)
-            .goes_by_address(&[0x004e_20b0])
+            .goes_by_address(&[0x004e_20b0, CELL_EXTRA_LIST])
             .max_cases(SEEDS.len())
     }
 }
@@ -1095,6 +1106,7 @@ fn a_refused_node_stops_at_the_null_node() {
         vec![cell, p.grid[0], p.grid[1], out]
     })
     .expect_stops(|_| true)
+    .goes_by_address(&[CELL_EXTRA_LIST])
     .run()
     .assert_same();
 }

@@ -1123,7 +1123,10 @@ pub fn advance_last_seen_time(
     if target.is_null() {
         return false;
     }
-    let age = super::combat_procedures::component_time_stamp_age(e, target.byte_add(CombatTarget::fLastSeenTimeStamp.off));
+    let age = super::combat_procedures::component_time_stamp_age(
+        e,
+        target.byte_add(CombatTarget::fLastSeenTimeStamp.off),
+    );
     let later = time > age;
     if !later {
         return false;

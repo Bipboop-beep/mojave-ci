@@ -647,6 +647,7 @@ fn actor_p2_update_scenarios() {
         .inputs(&[Input::Of(&SCENARIOS)])
         .max_cases(SCENARIOS.len())
         .setup(|e, case| world(e, case.word(0)))
+        .goes_by_address(&[0x0057_b0a0, 0x0064_8a10, 0x0064_8a50])
         .run()
         .assert_same();
 }

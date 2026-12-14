@@ -1425,7 +1425,7 @@ fn queued_anim_idle_queue_me_paths() {
         reference_updates::queued_anim_idle_queue_me(Ptr)
     ))
     .family(&LEAVES)
-    .translation_calls_plainly(&[0x0043_e750, 0x0043_cc60])
+    .translation_calls_plainly(&[0x0043_cc60])
     .with_paths(
         &[
             &[

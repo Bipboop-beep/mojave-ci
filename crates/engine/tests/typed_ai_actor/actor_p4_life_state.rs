@@ -1049,6 +1049,7 @@ fn actor_p4_life_state_moves() {
     )
     .allow_nan_payloads()
     .goes_by_address(&[0x005f_65d0, 0x0050_99c0])
+    .goes_by_address(&[0x0057_5d70])
     .run()
     .assert_same();
 }

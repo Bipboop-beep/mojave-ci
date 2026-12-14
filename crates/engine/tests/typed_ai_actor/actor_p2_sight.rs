@@ -334,6 +334,7 @@ fn actor_p2_sight_restore_and_lookups() {
         e.mem.set_u32(WEAPON_REACH_SETTING + 4, case.word(0));
         vec![0]
     })
+    .goes_by_address(&[0x0064_63e0])
     .run()
     .assert_same();
 

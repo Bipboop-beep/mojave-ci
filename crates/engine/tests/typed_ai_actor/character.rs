@@ -822,6 +822,7 @@ fn character_armour_clothing_and_damage_values() {
             e.mem.set_u32(HAND_TO_HAND, case.word(1));
             vec![if case.word(0) != 0 { w.actor } else { 0 }]
         })
+        .goes_by_address(&[0x0064_6310])
         .run()
         .assert_same();
     Diff::new(entry!(0x008d_3290, character::default_turning_speed(Ptr) -> f32))
@@ -997,6 +998,7 @@ fn character_target_packages() {
             let w = target_package_world(e, case);
             vec![w.actor, target_actor(e)]
         })
+        .goes_by_address(&[0x0067_f140])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -1016,6 +1018,7 @@ fn character_target_packages() {
         let w = target_package_world(e, case);
         vec![w.actor, target_actor(e), 0x1111, 0x2222, case.word(5)]
     })
+    .goes_by_address(&[0x0067_f140])
     .run()
     .assert_same();
 }

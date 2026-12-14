@@ -806,6 +806,7 @@ fn actor_p2_speed_sneak_height_and_follow() {
         ],
         |w, case| vec![w.actor, w.speed, case.word(2), case.word(1)],
     )
+    .goes_by_address(&[0x0057_5d70])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -827,6 +828,7 @@ fn actor_p2_speed_sneak_height_and_follow() {
         ],
         |w, case| vec![w.actor, w.speed, case.word(2), case.word(1)],
     )
+    .goes_by_address(&[0x0057_5d70])
     .run()
     .assert_same();
     // The distance (bits 12-13), the target's mover flags (bits 20-21), the player (bit 26), the

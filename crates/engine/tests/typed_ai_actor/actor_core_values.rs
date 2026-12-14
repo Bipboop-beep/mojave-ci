@@ -671,6 +671,7 @@ fn actor_core_breath_timer_and_editor_location() {
         values::check_breath_timer(Ptr<_>) -> bool
     ))
     .on_world_crt(&[], actor_only)
+    .goes_by_address(&[0x0064_8a10])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -691,6 +692,7 @@ fn actor_core_breath_timer_and_editor_location() {
         values::set_editor_location_here(Ptr<_>)
     ))
     .on_world(&[], actor_only)
+    .goes_by_address(&[0x0057_5d70])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -821,6 +823,7 @@ fn actor_core_value_getters_and_setters() {
         .on_world_crt(&[Input::Of(&INDICES)], |w, case| {
             vec![w.actor + 0xa4, case.word(1)]
         })
+        .goes_by_address(&[0x0040_4040])
         .run()
         .assert_same();
     Diff::new(entry!(0x0088_0690, values::add_modifier(Ptr<_>, u8, f32)))
@@ -828,6 +831,7 @@ fn actor_core_value_getters_and_setters() {
         .on_world(&[Input::Of(&INDICES), Input::Of(&AMOUNTS)], |w, case| {
             vec![w.actor, case.word(1), case.word(2)]
         })
+        .goes_by_address(&[0x004f_5d90, 0x0066_e920])
         .run()
         .assert_same();
     Diff::new(entry!(0x0088_06d0, values::slot_394_int(Ptr<_>, u32, i32)))
@@ -858,6 +862,7 @@ fn actor_core_value_getters_and_setters() {
     .on_world_crt(&[Input::Of(&INTS)], |w, case| {
         vec![w.actor, 3, case.word(1), w.other]
     })
+    .goes_by_address(&[0x0040_4040])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -923,6 +928,7 @@ fn actor_core_value_changes_by_float() {
     .ignore_calls(MODIFIER_WALK_IN_PLACE)
     .goes_by_address(&[0x0066_e920])
     .on_world(&inputs, float_change)
+    .goes_by_address(&[0x004f_5d90])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -952,6 +958,7 @@ fn actor_core_value_changes_by_integer() {
     ))
     .ignore_calls(MODIFIER_WALK_IN_PLACE)
     .on_world_crt(&inputs, float_change)
+    .goes_by_address(&[0x0040_4040])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -960,6 +967,7 @@ fn actor_core_value_changes_by_integer() {
     ))
     .ignore_calls(MODIFIER_WALK_IN_PLACE)
     .on_world_crt(&inputs, float_change)
+    .goes_by_address(&[0x0040_4040, 0x004f_5d90, 0x0066_e920])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -968,6 +976,7 @@ fn actor_core_value_changes_by_integer() {
     ))
     .ignore_calls(MODIFIER_WALK_IN_PLACE)
     .on_world_crt(&inputs, float_change)
+    .goes_by_address(&[0x0040_4040])
     .run()
     .assert_same();
 }

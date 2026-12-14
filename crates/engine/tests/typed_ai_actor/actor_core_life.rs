@@ -706,6 +706,7 @@ fn actor_core_accessors_3d_load_and_item_count() {
         .on_few(&[], |_, w, _| vec![w.controller])
         .max_cases(2)
         .integer_only()
+        .goes_by_address(&[0x0055_3380])
         .run()
         .assert_same();
     Diff::new(entry!(
@@ -862,6 +863,7 @@ fn actor_core_destruction() {
         .integer_only()
         .goes_by_address(&[0x0058_db10, 0x0082_2a80, 0x006e_bd10])
         .goes_by_address(&[0x004c_8c10])
+        .goes_by_address(&[0x0057_6760])
         .run()
         .assert_same();
 }
@@ -893,6 +895,7 @@ fn actor_core_ragdoll_set_up() {
     .goes_by_address(&[0x004b_05d0, 0x0063_f7b0])
     .max_cases(48)
     .integer_only()
+    .goes_by_address(&[0x0060_7810, 0x00c7_5ad0])
     .run()
     .assert_same();
 }
@@ -916,6 +919,7 @@ fn actor_core_package_start_and_end() {
     .ignore_calls(&[0x0048_3710, 0x005d_43c0])
     .max_cases(40)
     .integer_only()
+    .goes_by_address(&[0x0056_9b80])
     .run()
     .assert_same();
 }

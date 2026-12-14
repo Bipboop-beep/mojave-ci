@@ -64,6 +64,7 @@ fn actor_p3_speeds_and_percentages() {
     Diff::new(entry!(0x008a_0cd0, actor_p3::fn_008a0cd0(u32) -> f64))
         .goes_by_address(&[0x004b_f220])
         .in_world(0x008a_0cd0, &[Arg::ValueOwner])
+        .goes_by_address(&[0x0057_7250])
         .run()
         .assert_same();
 }

@@ -213,7 +213,6 @@ const CALLEES: &[(u32, bool, &[Pick])] = &[
     (0x004b_5b20, false, NONE),
     (0x00ba_9120, false, NONE),
     (0x0044_0460, false, NONE),
-    (0x004d_9910, false, NONE),
     (0x00c6_a040, false, NONE),
     (0x00a5_9c60, false, NONE),
     (NODE_STEP, false, NONE),
@@ -287,7 +286,7 @@ const MEMBERS: &[(u32, u32, &[Pick])] = &[
     (0x0043_7f90, 0x0041_f7e0, NONE),
     (0x0045_2370, 0x0047_6ab0, MOSTLY), // destructible
     (0x0044_8a20, 0x008d_4ab0, BOOL),   // addon
-    (0x0056_4cd0, 0x004d_9910, BOOL),   // the bound's step: its form flag 0x100000
+    (0x0056_4cd0, 0x0044_0460, BOOL),   // the bound's step: its form flag 0x100000
     (0x0056_7400, 0x0043_a2b0, FLOATS), // the scale: the reference's and its base form's
     (0x0056_59f0, 0x0044_0490, NONE),   // InitAnimation
     (0x0056_5050, 0x00ba_91a0, BOOL),   // the extra data 0x92's flag 4
@@ -514,8 +513,21 @@ fn load_stand_ins(e: &mut Engine) {
         ret(a[1])
     });
     // The door cell's extra data lookup (`00410220`, under `SetLowestProcessToMiddleLow`, which
-    // runs as itself): an entry of the pattern, whose count it raises.
-    e.register(0x0041_0220, |e, _| ret(object(e, 0)));
+    // runs as itself): an entry of the pattern, whose count it raises. The ragdoll data's entry
+    // (type 0x14) holds a record whose first byte, the active flag, is clear: all that `004d9910`
+    // reads of an inactive one.
+    e.register(0x0041_0220, |e, a| {
+        const EXTRA_RAG_DOLL_DATA: u8 = 0x14;
+        const EXTRA_PAYLOAD: u32 = 0xc;
+        const ACTIVE_FLAG_SIZE: u32 = 1;
+        let extra = object(e, 0);
+        if a[1] as u8 == EXTRA_RAG_DOLL_DATA {
+            let record = e.mem.alloc(ACTIVE_FLAG_SIZE);
+            e.mem.set_u8(record, 0);
+            e.mem.set_u32(extra + EXTRA_PAYLOAD, record);
+        }
+        ret(extra)
+    });
     // The rotation built for the reference (`0056fa00`): its block, a word in it.
     e.register(0x0056_fa00, |e, a| {
         e.mem.set_u32(a[1], a[0]);
@@ -851,6 +863,10 @@ fn load_world(e: &mut Engine, seed: u32) -> u32 {
         n => {
             let o = object(e, vt);
             e.mem.set_u32(o + 0x28, if n == 1 { 0 } else { o });
+            // As a process, no equipped weapon (slot 0x148), which `InitAnimation`'s KF file list
+            // (`00566970`) asks a level 0 one for.
+            const EQUIPPED_WEAPON: u32 = 0x148;
+            answer(e, o, EQUIPPED_WEAPON, 0);
             o
         }
     };

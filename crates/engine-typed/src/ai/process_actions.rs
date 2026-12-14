@@ -2844,7 +2844,10 @@ pub fn combat_action_attack_grenade_get_cost(
 
 // Typed from 0097bcc0
 pub fn combat_action_move_get_cost(e: &mut Engine, this: Ptr, controller: u32, index: u32) -> f32 {
-    let cost = crate::native::to_float(super::combat_behavior::component_base_cost(e, this, controller, index)).to_bits();
+    let cost = crate::native::to_float(super::combat_behavior::component_base_cost(
+        e, this, controller, index,
+    ))
+    .to_bits();
     let planner = engine_core::typed_call!(
         crate::forms::FAMILY,
         0x005e_3fc0,

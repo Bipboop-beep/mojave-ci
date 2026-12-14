@@ -338,7 +338,6 @@ fn grass_chance_checks_every_water_mode_parent_slope_and_scaled_thread_rounding(
         e.register_double(0x0053_a5e0, move |_, _| {
             (if scenario == 4 { 0 } else { texture }).into_ret()
         });
-        e.register(0x0053_a510, |_, a| a[0].into_ret());
         e.register_double(0x0053_b550, move |_, _| {
             (7..=13).contains(&scenario).into_ret()
         });

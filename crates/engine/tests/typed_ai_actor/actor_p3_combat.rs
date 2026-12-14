@@ -225,6 +225,7 @@ fn actor_p3_combat_state() {
     ))
     .in_world(0x008a_0680, &[Arg::This, Arg::Word, Arg::Word])
     .control_words(&[MAIN_THREAD])
+    .goes_by_address(&[0x0043_5de0, 0x006d_bde0])
     .run()
     .assert_same();
     Diff::new(entry!(

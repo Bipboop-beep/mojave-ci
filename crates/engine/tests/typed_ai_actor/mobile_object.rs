@@ -813,11 +813,13 @@ fn mobile_object_construction_and_destruction_leave_the_process_lists() {
         vec![w.this, case.word(1)]
     })
     .plain()
+    .goes_by_address(&[0x0057_6760])
     .run()
     .assert_same();
     Diff::new(entry!(0x0092_ec40, mobile_object::destructor(Ptr)))
         .in_world(VARIANTS, &[], |_, w, _| vec![w.this])
         .plain()
+        .goes_by_address(&[0x0057_6760])
         .run()
         .assert_same();
     Diff::new(entry!(0x0093_1e80, mobile_object::delete_process(Ptr)))
@@ -950,6 +952,7 @@ fn mobile_object_controller_world_display_and_flags() {
     // The swimmer test's creature flag reads the form type (`00401170`) and the base flags
     // (`00461580`) in place.
     .ignore_calls(&[0x0040_1170, 0x0046_1580])
+    .goes_by_address(&[0x0057_5bb0, 0x0057_b0a0])
     .run()
     .assert_same();
     Diff::new(entry!(
@@ -992,6 +995,7 @@ fn mobile_object_controller_world_display_and_flags() {
     )
     .plain()
     .goes_by_address(&[0x00c7_d810, 0x00c6_b540, 0x00c6_9ee0, 0x00c6_9f50])
+    .goes_by_address(&[0x0054_71e0])
     .run()
     .assert_same();
     Diff::new(entry!(0x0093_15c0, mobile_object::show_controller(Ptr, u8)))
@@ -1087,6 +1091,7 @@ fn mobile_object_process_level_changes() {
     ))
     .in_world(&[0, YES], &[], |_, w, _| vec![w.this])
     .plain()
+    .goes_by_address(&[0x0057_5d70])
     .run()
     .assert_same();
     Diff::new(entry!(

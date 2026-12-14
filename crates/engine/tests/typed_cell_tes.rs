@@ -1301,6 +1301,7 @@ fn fn_00453550_updates_the_world() {
             e.register(0x0070_50d0, answer_control);
             vec![this, case.f32(0).to_bits()]
         })
+        .goes_by_address(&[0x00c7_4550])
         .run()
         .assert_same();
 }
@@ -1418,7 +1419,6 @@ fn fn_004570d0_asks_the_loaded_cells() {
         e.mem.set_u32(cell, table);
         e.mem.set_u32(table + GET_3D, NODE);
         e.register(NODE, answer_control);
-        e.register(0x0054_5710, answer_slot);
         e.register(0x004b_2800, nothing);
         vec![this, case.word(0), 1, 2, 0.5f32.to_bits()]
     })
@@ -1494,7 +1494,6 @@ fn fn_004573f0_reads_a_land_point() {
         e.register(0x0040_6d90, rounded_answer);
         grid_lookup(e, case.word(0));
         map_cell_with_land(e, case.word(0));
-        e.register(0x0053_a510, |_, a| ret(a[0]));
         e.register(0x0053_b550, |_, _| ret(1));
         e.register(0x0053_caf0, |_, _| ret(1));
         let pos = position(e, 1.5, -2.5);
@@ -1904,6 +1903,7 @@ fn fn_00453dc0_switches_the_loaded_cell() {
         let pos = position(e, 2048.0, 2048.0);
         vec![this, cell, pos]
     })
+    .goes_by_address(&[0x0058_eeb0])
     .run()
     .assert_same();
 }
@@ -2024,6 +2024,7 @@ fn fn_00454450_leaves_the_interior() {
             vec![this, pos]
         })
         .goes_by_address(&[0x00c6_b540])
+        .goes_by_address(&[0x0045_0ff0, 0x0058_eeb0])
         .run()
         .assert_same();
 }

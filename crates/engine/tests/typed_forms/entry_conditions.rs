@@ -612,7 +612,6 @@ fn tes_challenge_save_paths() {
         ],
         false,
     )
-    .translation_calls_plainly(&[0x005f_5480])
     .run()
     .assert_same();
 }
@@ -971,7 +970,7 @@ fn ni_pointer_invoke_get_bool_setting_value_paths() {
         ],
         false,
     )
-    .translation_calls_plainly(&[0x0060_4310, 0x0060_45f0])
+    .translation_calls_plainly(&[0x0060_4310])
     .run()
     .assert_same();
 }
@@ -1324,7 +1323,7 @@ fn combat_formulas_calc_weapon_damage_for_display_paths() {
         ],
         true,
     )
-    .translation_calls_plainly(&[0x0064_4ce0, 0x0064_6800])
+    .translation_calls_plainly(&[0x0064_4ce0])
     .run()
     .assert_same();
 }
@@ -1449,7 +1448,6 @@ fn combatformulas_query_case_paths() {
             ],
             true,
         )
-        .translation_calls_plainly(&[0x0064_6800])
         .run()
         .assert_same();
 }
@@ -3297,7 +3295,6 @@ fn tesnpc_copy_paths() {
             ],
             true,
         )
-        .translation_calls_plainly(&[0x0060_3790])
         .run()
         .assert_same();
 }
@@ -3537,7 +3534,6 @@ fn tes_creature_destruct_paths() {
         ]],
         false,
     )
-    .translation_calls_plainly(&[0x005f_77b0])
     .run()
     .assert_same();
 }
@@ -3574,7 +3570,6 @@ fn tesnpc_tesnpc_paths() {
             ]],
             false,
         )
-        .translation_calls_plainly(&[0x0060_1570])
         .run()
         .assert_same();
 }

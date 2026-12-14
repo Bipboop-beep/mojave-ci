@@ -420,6 +420,7 @@ fn mobile_object_dialogue_voice_update() {
         let seconds = if bit(v, 0x100) { SNAN } else { 0x3c88_8889 };
         vec![b.this, seconds, save_buffer, u32::from(bit(v, 0x80))]
     })
+    .goes_by_address(&[0x0054_baf0])
     .run()
     .assert_same();
 }

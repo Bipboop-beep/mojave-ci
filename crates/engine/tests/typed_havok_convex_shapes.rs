@@ -2383,12 +2383,57 @@ mod convex_vertices_shape {
     const HK_VERTICES_CONSTRUCT: u32 = 0x00d5_9bd0;
     const GET_ORIGINAL_VERTICES: u32 = 0x00d5_9200;
 
-    const CONVEX_HULL_BUILD: u32 = 0x00d7_7200;
-    const CONVEX_HULL_GEOMETRY: u32 = 0x00d7_6410;
     const BUILD_CONFIG_PAGE: u32 = 0x0106_e000;
     const BUILD_CONFIG_DEFAULT_FLOAT: u32 = 0x0106_ea1c;
-    const HULL_IMPLEMENTATION_CONSTRUCT: u32 = 0x00d7_f6a0;
-    const HULL_IMPLEMENTATION_DESTRUCT: u32 = 0x00d7_ce20;
+    /// The import the hull implementation's constructor (`00d7f6a0`) counts its instances with,
+    /// and the page of the count (`0126914c`).
+    const INTERLOCKED_EXCHANGE_ADD: u32 = 0x00fd_f1ec;
+    const IMPLEMENTATION_COUNTER_PAGE: u32 = 0x0126_9000;
+    /// The `.rdata` words the hull build reads, as the exe holds them: among them the hull's vtable
+    /// (`00d76cac`) and its implementation's (+0x10, `00d7f6a9`).
+    const HULL_BUILD_WORDS: &[(u32, &[u32])] = &[
+        (
+            0x0101_1d78,
+            &[0x0000_0000, 0x0000_0000, 0x5453_414d, 0x4946_5245],
+        ),
+        (
+            0x0101_2068,
+            &[0x3f80_0000, 0x0000_0000, 0x0000_0000, 0x3ff0_0000],
+        ),
+        (
+            0x0101_6248,
+            &[0x3f00_0000, 0x7665_4c66, 0x6465_6c65, 0x6f74_6341],
+        ),
+        (
+            0x0101_dae8,
+            &[0x8000_0000, 0x3ee4_f8b5, 0x4d49_4e41, 0x4f49_5441],
+        ),
+        (
+            0x0102_295c,
+            &[0xbf00_0000, 0x3f80_0054, 0x0000_0000, 0x5f5c_3a44],
+        ),
+        (
+            0x0104_da48,
+            &[0x7f7f_ffee, 0x3400_0000, 0x6d61_4366, 0x4361_7265],
+        ),
+        (
+            0x0104_e148,
+            &[0xff7f_ffee, 0x0111_26e4, 0x0062_9a50, 0x006c_6a60],
+        ),
+        (
+            0x010c_7170,
+            &[0x3f80_0000, 0x3f80_0000, 0x3f80_0000, 0x3f80_0000],
+        ),
+        (
+            0x010d_36cc,
+            &[0x00d7_d1c0, 0x00c9_0350, 0x00c9_0360, 0x00d7_c950],
+        ),
+        (0x010d_36e0, &[0x00d7_f060, 0x00c9_0350, 0x00c9_0360]),
+        (
+            0x0126_7e30,
+            &[0x0000_0000, 0x0000_0000, 0x0000_0000, 0x0000_0000],
+        ),
+    ];
     const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
     const VIEWER_STRING: u32 = 0x00a7_d330;
     const VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
@@ -2928,27 +2973,37 @@ mod convex_vertices_shape {
             cv::bhk_convex_vertices_shape_build_display_geometry(Ptr, u32, u32)
         ))
         .hk()
-        .inputs(&[Input::Of(&[0, u32::MAX]), Input::Word, Input::Word])
+        // The hull build's sort (`00d7af90`) and vertex pool growth (`00d7c2a0`), which its
+        // translation calls as Rust.
+        .translation_calls_plainly(&[0x00d7_af90, 0x00d7_c2a0])
+        .goes_by_address(&[0x00a2_9680, 0x00ec_62c0])
+        .inputs(&[Input::Of(&[0, 2]), Input::Word, Input::Word])
         .setup(|e, c| {
             let word = scope_word(e);
             e.mem.set_u32(word, 0x77);
             install_allocator(e);
             // 00d5a5e0 runs: the build config loads its default float (00d74d40 fld [0106ea1c]),
-            // and the hull build answers a vertex count or -1, which skips the geometry
-            // (00d5a606, 00d5a61b).
+            // and the hull build answers -1 for no vertices, which skips the geometry, or a vertex
+            // count for two (00d5a606, 00d5a61b).
             e.map(BUILD_CONFIG_PAGE, 0x1000);
             e.set_global(BUILD_CONFIG_DEFAULT_FLOAT, 0x3f7f_f972u32);
-            // The hull (00d76ca0, 00d76940) runs around its implementation's constructor,
-            // which answers the block it builds, and destructor.
-            e.register(HULL_IMPLEMENTATION_CONSTRUCT, |_, a| answer(a[0]));
-            e.register(HULL_IMPLEMENTATION_DESTRUCT, nothing);
-            if c.word(0) == 0 {
-                e.register(CONVEX_HULL_BUILD, |_, _| answer(0));
-            } else {
-                e.register(CONVEX_HULL_BUILD, |_, _| answer(u32::MAX));
+            e.map(IMPLEMENTATION_COUNTER_PAGE, 0x1000);
+            for &(at, words) in HULL_BUILD_WORDS {
+                e.map(at & !0xfff, 0x1000);
+                for (word_at, word) in (at..).step_by(4).zip(words) {
+                    e.mem.set_u32(word_at, *word);
+                }
             }
-            e.register(CONVEX_HULL_GEOMETRY, nothing);
-            let (this, _) = vertices_shape(e);
+            e.register(INTERLOCKED_EXCHANGE_ADD, |e, a| {
+                let old = e.mem.u32(a[0]);
+                e.mem.set_u32(a[0], old.wrapping_add(a[1]));
+                answer(old)
+            });
+            let (this, havok) = vertices_shape(e);
+            // The Havok shape's vertex count (its slot 0x2c), kept in a word of its own.
+            const VERTEX_COUNT: u32 = 0x80;
+            e.mem.set_u32(havok + VERTEX_COUNT, c.word(0));
+            e.register(SLOT_2C, |e, a| answer(e.mem.u32(a[0] + VERTEX_COUNT)));
             vec![this, c.word(1), c.word(2)]
         })
         .run()

@@ -1789,6 +1789,7 @@ fn set_file() {
             };
             vec![f, given]
         })
+        .goes_by_address(&[0x0090_5330])
         .run()
         .assert_same();
 }
@@ -6945,10 +6946,9 @@ const OB_SCALE_AT: u32 = 0x40;
 
 /// The callees answered by a word of their own. `00693ef0`, which sets the reference's flag 0x10,
 /// is a pathing native and runs as it is.
-const OB_ANSWERED: [u32; 38] = [
+const OB_ANSWERED: [u32; 37] = [
     0x0064_df10, // the string's deallocate
     0x0051_0130, // the parent list's removal
-    0x0048_1190, // the biped model’s sex-specific path
     0x0057_15d0, // the reference's
     0x0045_a5e0, // the model loader's register
     0x0040_c110, // the model holder's destructor
@@ -7070,15 +7070,17 @@ fn set_ob_answer(e: &mut Engine, addr: u32, value: u32) {
     e.mem.set_u32(ob_answer_at(addr), value);
 }
 
+/// The biped's world models (male at +0x4c, female 0x20 after it), which `00481190` reads; the
+/// female one's empty path makes it fall back to the male one's slot 0x14.
 fn biped_path(e: &mut Engine, this: u32, path: u32) {
     const WORLD_MODEL: u32 = 0x4c;
+    const MODEL_SIZE: u32 = 0x20;
     const PATH_SLOT: u32 = 0x14;
-    let biped = e.mem.alloc(WORLD_MODEL + 4);
+    let biped = e.mem.alloc(WORLD_MODEL + 2 * MODEL_SIZE);
     e.mem.set_u32(biped + WORLD_MODEL, VTABLE);
     e.mem.set_u32(SLOT_ANSWERS + PATH_SLOT, path);
     give_casts(e, this, &[TYPE_TES_FORM], &[(TYPE_BIPED_MODEL, biped)]);
     e.register(0x0056_7790, |_, _| ret(0));
-    set_ob_answer(e, 0x0048_1190, path);
 }
 
 /// A scale getter's answer: the `f64` its object keeps at [`OB_SCALE_AT`].
@@ -7143,7 +7145,6 @@ fn ob_world(e: &mut Engine) {
     for address in [
         0x0064_df10,
         0x0051_0130,
-        0x0048_1190,
         0x0057_15d0,
         0x0045_a5e0,
         0x0040_c110,
@@ -9366,6 +9367,7 @@ fn pk_list_init_item() {
             };
             vec![new_list(e, PK_IDS[case.word(0) as usize]), owner]
         })
+        .goes_by_address(&[0x0090_5330])
         .run()
         .assert_same();
 }
@@ -16754,15 +16756,9 @@ fn caravan_deck_compare() {
 }
 
 /// What the money's destructor (0059afc0) and its member and base destructors reach outside the
-/// forms family: the component base destructor, the message icon's clear, the string member's
-/// destructor, the swap list's clear and the model's forward.
-const CARAVAN_MONEY_LEAVES: [u32; 5] = [
-    0x0048_3710,
-    0x0047_a220,
-    0x0040_2c40,
-    0x0048_ade0,
-    0x0048_90e0,
-];
+/// forms family: the component base destructor, the string member's destructor, the swap list's
+/// clear and the model's forward.
+const CARAVAN_MONEY_LEAVES: [u32; 4] = [0x0048_3710, 0x0040_2c40, 0x0048_ade0, 0x0048_90e0];
 
 #[test]
 fn caravan_thunk_to_base_deleting_destructor() {
@@ -16779,8 +16775,10 @@ fn caravan_thunk_to_base_deleting_destructor() {
     .setup(|e, c| {
         const CARAVAN_SIZE: u32 = 0xcc;
         const CARD_BASE: u32 = 0x3c;
-        // 0059b0e0 calls slot 4 of the money's two texture swaps (+0x8c, +0xac).
+        // 0059b0e0 calls slot 4 of the money's two texture swaps (+0x8c, +0xac), and `0047a220`
+        // slot 4 of its message icon's texture (+0x6c).
         const SWAPS: [u32; 2] = [0x8c, 0xac];
+        const ICON_TEXTURE: u32 = 0x6c;
         const SWAP_SLOT: u32 = 4;
         const SWAP_SLOT_FN: u32 = 0x00ff_e004;
         world(e);
@@ -16792,8 +16790,8 @@ fn caravan_thunk_to_base_deleting_destructor() {
         e.mem.set_u32(FORM_COUNT, 1);
         let swap_vtable = e.mem.alloc(SWAP_SLOT + 4);
         e.mem.set_u32(swap_vtable + SWAP_SLOT, SWAP_SLOT_FN);
-        for swap in SWAPS {
-            e.mem.set_u32(caravan + swap, swap_vtable);
+        for at in SWAPS.into_iter().chain([ICON_TEXTURE]) {
+            e.mem.set_u32(caravan + at, swap_vtable);
         }
         e.register(SWAP_SLOT_FN, |_, _| ret(0));
         e.register(OPERATOR_DELETE, |_, _| ret(0));

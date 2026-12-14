@@ -197,6 +197,10 @@ const DOUBLES: [u32; 19] = [
     0x005e_24d0, // the script run manager's instance
 ];
 
+/// The AI family's list remove (`00905330`), which the reference and cell natives call; its own
+/// test runs it.
+const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
+
 /// What the accepted cell's pass (`0054bc10`) and the flagged cell's step (`005535f0`) reach in
 /// other families, by address: the doubles above, the cell's grid and its reference list.
 const AFTER_LOAD_STEPS: &[u32] = &[
@@ -7930,7 +7934,6 @@ const XE_NOTED: &[u32] = &[
     XE_SLOT_FN,
     0x004d_9bd0,
     0x004d_a010,
-    0x004d_a340,
 ];
 
 /// The cell `SetStartingWorldOrCellForRef`'s reference answers: none (0), an exterior cell with a
@@ -9526,6 +9529,7 @@ fn xe_set_rag_doll_data() {
         };
         vec![w.list, reference]
     })
+    .goes_by_address(&[0x0045_bc00])
     .run()
     .assert_same();
 }
@@ -9583,6 +9587,7 @@ fn xe_prune_run_once_packages() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xe_run_once(true)
+    .goes_by_address(&[LIST_REMOVE_ITEM])
     .run()
     .assert_same();
 }
@@ -10648,6 +10653,7 @@ fn xp_remove_enable_child() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xp_list(0x38, XP_REFS)
+    .goes_by_address(&[LIST_REMOVE_ITEM])
     .run()
     .assert_same();
 }
@@ -10723,6 +10729,7 @@ fn xp_remove_dropped_item() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xp_list(0x3a, XP_REFS)
+    .goes_by_address(&[LIST_REMOVE_ITEM])
     .run()
     .assert_same();
 }
@@ -10840,6 +10847,7 @@ fn xp_remove_linked_ref_child() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xp_list(0x52, XP_REFS)
+    .goes_by_address(&[LIST_REMOVE_ITEM])
     .run()
     .assert_same();
 }
@@ -10913,6 +10921,7 @@ fn xp_remove_activate_parent() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xp_entries(0x53, XP_REFS)
+    .goes_by_address(&[LIST_REMOVE_ITEM])
     .run()
     .assert_same();
 }
@@ -11088,6 +11097,7 @@ fn xp_set_reflector_flag_1() {
     .xp_entries_flag(0x66)
     .goes_by_address(&[0x0096_a2d0])
     .goes_by_address(&[0x0063_f7b0])
+    .goes_by_address(&[LIST_REMOVE_ITEM])
     .run()
     .assert_same();
 }
@@ -11102,6 +11112,7 @@ fn xp_set_reflector_flag_2() {
     .xp_entries_flag(0x66)
     .goes_by_address(&[0x0096_a2d0])
     .goes_by_address(&[0x0063_f7b0])
+    .goes_by_address(&[LIST_REMOVE_ITEM])
     .run()
     .assert_same();
 }
@@ -11116,6 +11127,7 @@ fn xp_set_reflected_flag_1() {
     .xp_entries_flag(0x65)
     .goes_by_address(&[0x0096_a2d0])
     .goes_by_address(&[0x0063_f7b0])
+    .goes_by_address(&[LIST_REMOVE_ITEM])
     .run()
     .assert_same();
 }
@@ -11130,6 +11142,7 @@ fn xp_set_reflected_flag_2() {
     .xp_entries_flag(0x65)
     .goes_by_address(&[0x0096_a2d0])
     .goes_by_address(&[0x0063_f7b0])
+    .goes_by_address(&[LIST_REMOVE_ITEM])
     .run()
     .assert_same();
 }
@@ -11161,6 +11174,7 @@ fn xp_set_water_light_ref() {
     .goes_by_address(BATCH_NATIVES)
     .xp_list_flag(0x84)
     .goes_by_address(&[0x0096_a2d0])
+    .goes_by_address(&[LIST_REMOVE_ITEM])
     .run()
     .assert_same();
 }
@@ -11174,6 +11188,7 @@ fn xp_set_lit_water_ref() {
     .goes_by_address(BATCH_NATIVES)
     .xp_list_flag(0x85)
     .goes_by_address(&[0x0096_a2d0])
+    .goes_by_address(&[LIST_REMOVE_ITEM])
     .run()
     .assert_same();
 }
@@ -11255,6 +11270,7 @@ fn xp_patrol_compare() {
     Diff::new(entry!(0x0041_fd20, extra_data::rooms::patrol_compare(u32, u32) -> bool))
         .goes_by_address(BATCH_NATIVES)
         .xp_compare(1)
+        .goes_by_address(&[0x0067_c720])
         .run()
         .assert_same();
 }
@@ -11668,6 +11684,7 @@ fn xp_remove_portal() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xp_room_data(XP_REFS)
+    .goes_by_address(&[LIST_REMOVE_ITEM])
     .run()
     .assert_same();
 }
@@ -12521,6 +12538,7 @@ fn xq_add_friend_hit() {
         // `AddHit` (`00435d40`) runs: its array's append grows it by address.
         .goes_by_address(&[0x0076_1540])
         .xd_getter(0x45)
+        .goes_by_address(&[0x0043_0000])
         .run()
         .assert_same();
 }
@@ -12554,6 +12572,7 @@ fn xq_remove_follower() {
     ))
     .goes_by_address(BATCH_NATIVES)
     .xq_followers()
+    .goes_by_address(&[LIST_REMOVE_ITEM])
     .run()
     .assert_same();
 }
@@ -14222,6 +14241,7 @@ fn xs_load_game() {
         let [list, reference, _] = xs_world(e, case.word(0), false);
         vec![list, case.word(1), 0x5a5a_5a5a, reference]
     })
+    .goes_by_address(&[0x0085_7aa0])
     .run()
     .assert_same();
 }
@@ -14286,6 +14306,7 @@ fn xs_load_game_buffered() {
         0x004d_1610,
         0x004d_1960,
     ])
+    .goes_by_address(&[LIST_REMOVE_ITEM])
     .run()
     .assert_same();
 }
@@ -14312,6 +14333,7 @@ fn xs_fix_up_loaded() {
         vec![list, buffer, form]
     })
     .goes_by_address(&[0x009e_b9c0])
+    .goes_by_address(&[LIST_REMOVE_ITEM])
     .run()
     .assert_same();
 }
@@ -14498,6 +14520,7 @@ fn xs_load_game_buffered_jip_arm() {
         0x004d_1610,
         0x004d_1960,
     ])
+    .goes_by_address(&[LIST_REMOVE_ITEM])
     .run()
     .assert_same();
 }
@@ -14734,6 +14757,7 @@ fn xs_load_game_persistent_cell() {
         e.mem.set_u32(XS_FIRST_KIND, 0x0c);
         vec![list, 0, 0x5a5a_5a5a, reference]
     })
+    .goes_by_address(&[0x0085_7aa0])
     .run()
     .assert_same();
 }
@@ -14781,6 +14805,7 @@ fn xs_load_game_buffered_leveled_creature() {
         0x004d_1610,
         0x004d_1960,
     ])
+    .goes_by_address(&[LIST_REMOVE_ITEM])
     .run()
     .assert_same();
 }
@@ -19970,6 +19995,7 @@ fn xr_decal_init_item() {
     .goes_by_address(BATCH_NATIVES)
     .xr_init_item(0x0043_3db0, 0x57, 0x1c)
     .goes_by_address(&[0x0063_f7b0])
+    .goes_by_address(&[LIST_REMOVE_ITEM])
     .run()
     .assert_same();
 }
@@ -19985,6 +20011,7 @@ fn xr_reflector_init_item() {
     .goes_by_address(&[0x0096_a2d0])
     .goes_by_address(&[0x0063_f7b0])
     .goes_by_address(&[0x0047_1c20])
+    .goes_by_address(&[LIST_REMOVE_ITEM])
     .run()
     .assert_same();
 }
@@ -20101,6 +20128,7 @@ fn xr_reflected_remove() {
     .goes_by_address(BATCH_NATIVES)
     .xr_list_method(0x0043_4800, 0x5a, 8, true)
     .goes_by_address(&[0x0063_f7b0])
+    .goes_by_address(&[LIST_REMOVE_ITEM])
     .run()
     .assert_same();
 }
@@ -21286,6 +21314,7 @@ fn xd_cell_objects_scalar_deleting_destructors() {
         xd_cell_world(e);
         vec![junk(e, 0x20), case.word(1)]
     })
+    .goes_by_address(&[0x0058_f010])
     .run()
     .assert_same();
 }

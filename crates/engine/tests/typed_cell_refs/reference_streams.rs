@@ -2934,6 +2934,7 @@ fn bhk_shape_phantom_set_transform_paths() {
         });
         vec![phantom, source]
     })
+    .goes_by_address(&[0x00c9_e910])
     .run()
     .assert_same();
     assert!(applied.get() > 0);

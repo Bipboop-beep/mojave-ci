@@ -318,6 +318,7 @@ fn actor_p2_hit_impact_sounds_match_the_translation() {
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .max_cases(5)
         .setup(impact_world)
+        .goes_by_address(&[0x004e_75d0])
         .run()
         .assert_same();
 }
@@ -633,6 +634,7 @@ fn actor_p2_hit_hit_effects_and_the_g120_seam_match_the_translation() {
     .stack_bytes(0x80)
     .setup(hit_world)
     .goes_by_address(&[0x004a_3970, 0x004a_3f70])
+    .goes_by_address(&[0x0064_7ae0])
     .run()
     .assert_same();
 }

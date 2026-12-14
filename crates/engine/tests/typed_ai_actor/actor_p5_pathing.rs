@@ -325,6 +325,7 @@ fn actor_p5_pathing_requests_and_their_places() {
         |w, case| vec![w.actor, 0x600, 2, case.word(1), case.word(2), 6],
         false,
     )
+    .goes_by_address(&[0x0057_5d70])
     .run()
     .assert_same();
     Diff::new(entry!(

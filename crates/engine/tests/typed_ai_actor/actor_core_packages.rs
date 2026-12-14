@@ -762,6 +762,7 @@ fn actor_core_packages_move_to_navmesh_point() {
         actor_core_packages::move_to_navmesh_point(Ptr<_>, bool) -> bool
     ))
     .on_world(&[Input::Flag], |w, case| vec![w.actor, case.word(1)])
+    .goes_by_address(&[0x0057_5d70])
     .run()
     .assert_same();
     // JIP LN's "AI Z fix": the seam keeps the direction's height, or declines and it is flattened.
@@ -782,6 +783,7 @@ fn actor_core_packages_move_to_navmesh_point() {
             vec![w.actor, 1]
         })
         .inputs(&[Input::Of(&SEEDS_WITH_JIP)])
+        .goes_by_address(&[0x0057_5d70])
         .run()
         .assert_same();
     }

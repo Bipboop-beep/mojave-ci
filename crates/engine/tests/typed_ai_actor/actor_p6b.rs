@@ -1110,6 +1110,7 @@ fn actor_p6_vats_rays() {
         },
     )
     .goes_by_address(&[0x004a_3f70])
+    .goes_by_address(&[0x0043_9f50])
     .run()
     .assert_same();
     // 0: a target, 1: its 3D (2: without a bound), 2: the step count, 3: the hits each cast finds
@@ -1173,6 +1174,7 @@ fn actor_p6_vats_rays() {
         },
     )
     .goes_by_address(&[0x004a_3f70])
+    .goes_by_address(&[0x0043_9f50])
     .run()
     .assert_same();
 }
