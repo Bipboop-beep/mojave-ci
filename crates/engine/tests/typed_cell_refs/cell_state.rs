@@ -6766,6 +6766,7 @@ fn state_tes_object_cell_get_seen_value() {
             12 => prepare_exterior_seen_value_at_one_edge_asks_the_neighbour_cell(e, 2),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x0058_75a0])
         .run()
         .assert_same();
 }
@@ -7073,6 +7074,7 @@ fn state_render_test_views() {
             1 => prepare_every_orientation_is_tried_even_after_a_failure(e),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x0052_4ac0])
         .run()
         .assert_same();
 }
@@ -7418,6 +7420,7 @@ fn state_destroy_exterior_cell() {
         2 => prepare_destructor_without_a_world_space_does_not_release_the_cell(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0058_7760])
     .run()
     .assert_same();
 }
@@ -7459,6 +7462,7 @@ fn state_tes_object_cell_create_duplicate_form() {
         2 => prepare_duplicating_a_persistent_exterior_cell_keeps_persistent_references(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0054_8230])
     .run()
     .assert_same();
 }
@@ -7478,6 +7482,7 @@ fn state_save_cell_record() {
         2 => prepare_saving_the_exterior_record(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0058_f080])
     .run()
     .assert_same();
 }
@@ -7601,6 +7606,7 @@ fn state_tes_object_cell_attach_to_world() {
         2 => prepare_attach_to_world_builds_the_terrain_of_an_exterior_cell_with_a_world(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00c6_a640])
     .run()
     .assert_same();
 }
@@ -7629,6 +7635,7 @@ fn state_load_cell_record() {
         10 => prepare_load_creates_the_impact_swap_data_once_and_forwards_extra_data(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0047_2890, 0x0058_f180])
     .run()
     .assert_same();
 }
@@ -7752,6 +7759,7 @@ fn state_build_interior_world() {
         3 => prepare_world_creation_is_skipped_for_exterior_cells_and_cells_with_a_world(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x00c6_81c0, 0x00c6_9010, 0x00c6_a640])
     .run()
     .assert_same();
 }
@@ -7769,6 +7777,7 @@ fn state_build_exterior_world() {
             2 => prepare_exterior_world_keeps_an_existing_listener_singleton(e, 1),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x00c6_81c0, 0x00c6_a640])
         .run()
         .assert_same();
 }

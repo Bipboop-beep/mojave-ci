@@ -6646,6 +6646,7 @@ fn loader_queued_reference_queue_models() {
         3 => prepare_queue_models_does_nothing_without_a_model_name(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0047_5400])
     .run()
     .assert_same();
 }
@@ -6988,6 +6989,7 @@ fn loader_model_init_model() {
         11 => prepare_init_model_runs_the_editor_branch_only_when_the_flag_is_set(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x004b_5bf0, 0x004b_5d10])
     .run()
     .assert_same();
 }

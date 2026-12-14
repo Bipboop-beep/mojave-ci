@@ -720,6 +720,7 @@ fn find_in_master_file() {
     ))
     .on_cell_and_file()
     .goes_by_address(&[0x0047_1c20, 0x0047_2660])
+    .goes_by_address(&[0x0047_23a0])
     .run()
     .assert_same();
 }
@@ -733,6 +734,7 @@ fn load_all_temp_data() {
         .inputs(&[Input::Of(SEEDS)])
         .setup(|e, case| vec![file_world(e, case.word(0), false).cell])
         .goes_by_address(&[0x0047_39b0])
+        .goes_by_address(&[0x0047_23a0, 0x0047_34d0, 0x0047_3ff0])
         .run()
         .assert_same();
 }
@@ -756,6 +758,7 @@ fn load_temp_data_from_file() {
     .on_cell_and_file()
     .goes_by_address(&[0x0084_9cc0])
     .goes_by_address(&[0x0047_1c20, 0x0047_3660])
+    .goes_by_address(&[0x0047_3ff0])
     .run()
     .assert_same();
 }

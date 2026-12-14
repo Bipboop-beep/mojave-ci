@@ -122,6 +122,43 @@ pub fn world_map(e: &mut Engine, world: u32, cells: &[(u32, u32)]) {
     e.register_double(EQUAL, |_, a| (a[1] == a[2]).into_ret());
 }
 
+/// An empty word map at `map` (one bucket, the same hash and key compare as [`world_map`]) whose
+/// new items (vtable +0x14) are plain nodes that `SetAt` (`00844700`) fills through vtable +0xc,
+/// so the lookups, `SetAt` and `RemoveAt` run as themselves on it.
+pub fn empty_map(e: &mut Engine, map: u32) {
+    const HASH: u32 = 0x0fef_0040;
+    const EQUAL: u32 = 0x0fef_0044;
+    const SET_VALUE: u32 = 0x0fef_0048;
+    const NEW_ITEM: u32 = 0x0fef_004c;
+    const VTABLE_WORDS: u32 = 6;
+    const NODE_BYTES: u32 = 3 * WORD;
+    let vtable = e.mem.alloc(VTABLE_WORDS * WORD);
+    e.mem.set_u32(vtable + WORD, HASH);
+    e.mem.set_u32(vtable + 2 * WORD, EQUAL);
+    e.mem.set_u32(vtable + 3 * WORD, SET_VALUE);
+    e.mem.set_u32(vtable + 5 * WORD, NEW_ITEM);
+    let table = e.mem.alloc(WORD);
+    e.mem.set_u32(map, vtable);
+    e.mem.set_u32(map + WORD, 1);
+    e.mem.set_u32(map + 2 * WORD, table);
+    e.mem.set_u32(map + 3 * WORD, 0);
+    e.register_double(HASH, |_, _| 0u32.into_ret());
+    e.register_double(EQUAL, |_, a| (a[1] == a[2]).into_ret());
+    e.register_double(NEW_ITEM, |e, _| e.mem.alloc(NODE_BYTES).into_ret());
+    e.register_double(SET_VALUE, |e, a| {
+        e.mem.set_u32(a[1] + WORD, a[2]);
+        e.mem.set_u32(a[1] + 2 * WORD, a[3]);
+        Ret::default()
+    });
+}
+
+/// The world space's `FixedPersistentRefMap` (+0x50) empty, so `AddToPersistentRefData`
+/// (`00587d10`) and its removal (`00587e40`) run as themselves.
+pub fn persistent_ref_map(e: &mut Engine, world: u32) {
+    const FIXED_PERSISTENT_REFS: u32 = 0x50;
+    empty_map(e, world + FIXED_PERSISTENT_REFS);
+}
+
 pub fn world_lookup_with(
     e: &mut Engine,
     coordinates: bool,

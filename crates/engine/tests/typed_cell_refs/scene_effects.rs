@@ -8104,6 +8104,7 @@ fn scene_visit_parent_cells() {
         13 => prepare_visit_parent_cells_offers_a_model_without_target_to_the_world(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x004b_5260, 0x00c8_12d0])
     .run()
     .assert_same();
 }
@@ -8204,6 +8205,7 @@ fn scene_tes_object_refr_trans_change_callback() {
         }
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0053_f440, 0x00c6_bd00])
     .run()
     .assert_same();
 }
@@ -8556,6 +8558,7 @@ fn scene_clear_reference_sounds() {
             1 => prepare_clear_reference_sounds_skips_entries_of_the_same_cell_or_without_target(e),
             _ => unreachable!(),
         })
+        .goes_by_address(&[0x0054_5960])
         .run()
         .assert_same();
 }
@@ -8712,6 +8715,7 @@ fn scene_paint_canopy_shadow() {
         8 => prepare_canopy_shadow_is_skipped_for_interiors_missing_names_and_land(e, 4),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0053_b550])
     .run()
     .assert_same();
 }
@@ -8734,6 +8738,7 @@ fn scene_copy_owned_references() {
         5 => prepare_copy_owned_references_stops_at_an_empty_list_entry(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x004c_3380, 0x004d_26d0])
     .run()
     .assert_same();
 }
@@ -8925,6 +8930,7 @@ fn scene_tes_object_cell_remove_reference() {
         7 => prepare_removal_clears_the_links_of_occlusion_planes(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0054_5360, 0x0054_5670, 0x0058_7e40])
     .run()
     .assert_same();
 }
@@ -8985,6 +8991,7 @@ fn scene_bgs_primitive_sphere_build() {
         1 => prepare_sphere_build_makes_the_geometry_once(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0044_1130])
     .run()
     .assert_same();
 }
@@ -9024,6 +9031,7 @@ fn scene_tes_object_cell_add_reference() {
         18 => prepare_add_reference_keeps_the_kind_lists(e, 2),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0054_55c0, 0x0058_7d10])
     .run()
     .assert_same();
 }

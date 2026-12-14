@@ -2370,6 +2370,7 @@ fn tes_load_reference() {
     .goes_by_address(&[0x0056_51e0, 0x0056_5210])
     .inputs(&[Input::Of(SEEDS), Input::Of(&[0, 1, 0x100])])
     .setup(|e, case| scene_world(e, case.word(0), case.word(1)))
+    .goes_by_address(&[0x0050_ebf0, 0x0084_4700])
     .run()
     .assert_same();
 }
@@ -7631,6 +7632,7 @@ fn xf_load_chunk() {
     .max_cases(XF_LOAD_SEEDS.len() * XF_CHUNKS.len())
     .inputs(&[Input::Of(XF_LOAD_SEEDS), Input::Of(XF_CHUNKS)])
     .setup(|e, case| xf_load_world(e, case.word(0), case.word(1)))
+    .goes_by_address(&[0x0047_2890])
     .run()
     .assert_same();
 }
@@ -7757,6 +7759,7 @@ fn xf_init_item() {
         words
     })
     .goes_by_address(NATIVES_BY_ADDRESS)
+    .goes_by_address(&[0x0058_f210])
     .run()
     .assert_same();
 }
@@ -9435,6 +9438,7 @@ fn xe_remove_player_crime_list() {
     .goes_by_address(BATCH_NATIVES)
     .xe_crimes()
     .goes_by_address(NATIVES_BY_ADDRESS)
+    .goes_by_address(&[0x009e_ba00])
     .run()
     .assert_same();
 }
@@ -13875,9 +13879,13 @@ fn xs_stand_ins(e: &mut Engine) {
         0x0047_7ce0, 0x0084_aa30, 0x008b_6820, 0x008b_6ae0, 0x008a_dc50,
         0x004d_1440, 0x004d_1610, 0x004d_1960, 0x0067_77b0, 0x009e_b9c0, 0x0093_6a20, 0x0047_e340,
         0x0047_cdb0,
-        // The cell's removals of a reference from its emittance, multibound, scripted and
-        // activating lists: the pool's cells hold no such lists.
-        0x0054_5360, 0x0054_54f0, 0x0054_5590, 0x0054_5670,
+        // The cell's removals of a reference from its multibound and scripted lists: the pool's
+        // cells hold no such lists (the emittance and activating removals, 00545360 and 00545670,
+        // are native and run as themselves).
+        0x0054_54f0, 0x0054_5590,
+        // The animated references' map's RemoveAt, which the native emittance removal (00545360)
+        // calls on a pool block; its list removal (00905330) runs as itself.
+        0x0040_5430,
     );
     with!(xs_coin: 0x0042_5fd0);
     // `EnterCriticalSection` and `LeaveCriticalSection`, which the world space's persistent data
@@ -14310,6 +14318,7 @@ fn xs_load_game() {
         let [list, reference, _] = xs_world(e, case.word(0), false);
         vec![list, case.word(1), 0x5a5a_5a5a, reference]
     })
+    .goes_by_address(&[0x0045_38a0, 0x0045_38c0])
     .run()
     .assert_same();
 }
@@ -14809,6 +14818,7 @@ fn xs_load_game_persistent_cell() {
         e.mem.set_u32(XS_FIRST_KIND, 0x0c);
         vec![list, 0, 0x5a5a_5a5a, reference]
     })
+    .goes_by_address(&[0x0045_38a0, 0x0045_38c0])
     .run()
     .assert_same();
 }
@@ -21430,6 +21440,7 @@ fn xd_cell_objects_compares() {
         Input::Of(&[0, 1, 2]),
     ])
     .setup(xd_cell_compare_setup)
+    .goes_by_address(&[0x0058_f5c0])
     .run()
     .assert_same();
     Diff::new(entry!(

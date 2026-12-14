@@ -5229,6 +5229,7 @@ fn terrain_load_partial() {
         3 => prepare_load_partial_of_an_empty_record_does_nothing(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0047_2890])
     .run()
     .assert_same();
 }
@@ -5910,6 +5911,7 @@ fn terrain_assign_persistent_refs_to_cell() {
 1=>prepare_assigning_persistent_refs_to_a_cell_uses_the_fixed_list_and_the_mobile_ones_inside(e, 1),
 _=>unreachable!(),
 })
+       .goes_by_address(&[0x0054_8230])
        .run().assert_same();
 }
 
@@ -6099,6 +6101,7 @@ fn terrain_get_ext_cell_data_from_file_by_editor_id() {
         2 => prepare_cell_by_editor_id_ignores_records_that_are_not_cells_or_have_no_editor_id(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0047_23a0, 0x0047_2890])
     .run()
     .assert_same();
 }
@@ -6201,6 +6204,7 @@ fn terrain_rebuild_triangle_normals() {
         2 => prepare_normals_in_bounds_only_are_rebuilt(e, 1),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x004b_3800, 0x0052_5340])
     .run()
     .assert_same();
 }
@@ -6283,6 +6287,7 @@ fn terrain_compare_worlds() {
         7 => prepare_compare_does_not_equate_nan_heights(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0058_f5c0])
     .run()
     .assert_same();
 }
@@ -6344,6 +6349,7 @@ fn terrain_init_item() {
         1 => prepare_init_item_with_form_flag_8_set_only_initializes_the_cells(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0058_f210])
     .run()
     .assert_same();
 }
@@ -6385,6 +6391,7 @@ fn terrain_save_world_chunks() {
         3 => prepare_save_swaps_the_blocks_around_the_write_when_saving_big_endian(e),
         _ => unreachable!(),
     })
+    .goes_by_address(&[0x0058_f080])
     .run()
     .assert_same();
 }

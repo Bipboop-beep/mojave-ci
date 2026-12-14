@@ -608,6 +608,7 @@ fn load_controller_manager() {
     .goes_by_address(&[0x004e_eb00, 0x004e_fd10, 0x0063_9aa0])
     .goes_by_address(&[0x0040_8b20, 0x0043_b1b0])
     .goes_by_address(&[0x0047_aab0])
+    .goes_by_address(&[0x004b_5c80])
     .run()
     .assert_same();
 }

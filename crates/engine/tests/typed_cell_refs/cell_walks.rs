@@ -747,6 +747,7 @@ fn world(e: &mut Engine, seed: u32, interior: bool) -> World {
     e.map(WORLDS[0], 0x1000);
     for world in WORLDS {
         terrain_fixture::world_map(e, world, &[(0x0001_0002, main)]);
+        terrain_fixture::persistent_ref_map(e, world);
     }
     let count = 1 + d.next(7);
     let refs: Vec<u32> = (0..count)
@@ -1409,6 +1410,7 @@ fn reattach_references() {
             jip(e, case.word(1));
             vec![w.cell]
         })
+        .goes_by_address(&[0x0047_5400, 0x0047_7090])
         .run()
         .assert_same();
 }
@@ -1497,6 +1499,18 @@ fn new_marker_reference() {
         cell_walks::new_marker_reference(u32, u32) -> u32
     ))
     .walks_case()
+    // `AddToPersistentRefData`'s translation runs the key helper (`00587440`, called at 00587d99)
+    // as a plain function.
+    .translation_calls_plainly(&[0x0058_7440])
+    // What `AddToPersistentRefData` (`00587d10`) reaches in the other families.
+    .goes_by_address(&[
+        0x0040_77c0,
+        0x0045_38a0,
+        0x0040_1170,
+        0x0096_a2d0,
+        0x0084_4700,
+        0x0045_38c0,
+    ])
     .goes_by_address(&[0x005d_43c0])
     .goes_by_address(&[
         0x0040_3d30,
@@ -1541,9 +1555,6 @@ fn new_marker_reference() {
         }
         // `SetParentCell`: the cell the add hands it (00548355) is the one it then tests for an
         // interior (0054867c).
-        // `TESWorldSpace::AddToPersistentRefData` (not native): a persistent cell's add records the
-        // reference there.
-        e.register(0x0058_7d10, super::nothing);
         const SET_PARENT_CELL: u32 = 0x228;
         e.register(VT_FN + SET_PARENT_CELL, |e, a| {
             e.mem.set_u32(a[0] + R_CELL, a[1]);

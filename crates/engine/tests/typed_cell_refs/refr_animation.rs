@@ -43,10 +43,10 @@ const BASE_IDS: [u32; 16] = [
     7, 4, 0x3b, 0x3c, 0x1_2345, 3, 7, 0x10, 5, 6, 0x12, 0x15, 0x1f, 0x23, 0x24, 0x34,
 ];
 
-const SLOTS: [u32; 30] = [
+const SLOTS: [u32; 31] = [
     0, 0xc, 0x14, 0x48, 0x94, 0xa4, 0xc8, 0x100, 0x130, 0x148, 0x160, 0x18c, 0x1a0, 0x1cc, 0x1d0,
     0x1e8, 0x218, 0x21c, 0x22c, 0x458, 0x474, 0x10, 0x4, 0x8, 0x88, 0x1e4, 0x228, 0x1c4, 0x240,
-    0x24c,
+    0x24c, 0x1f4,
 ];
 
 /// The globals the members read.
@@ -269,8 +269,11 @@ fn stand_ins(e: &mut Engine) {
     crate::locks::install(e);
     e.register(0x00a5_b690, |_, a| ret(a[0]));
     e.register(0x0042_1c30, super::nothing);
-    // `TESWorldSpace::RemoveFromPersistentRefData` (not native), which the removal calls.
-    e.register(0x0058_7e40, super::nothing);
+    // `EnterCriticalSection` and `LeaveCriticalSection`: the world space's persistent data
+    // (004538eb).
+    for import in [0x00fd_f05c, 0x00fd_f100] {
+        e.register(import, super::nothing);
+    }
     e.map(0x0109_b220, 4);
     e.register_double(0x0044_7850, |e, a| {
         const NODE_SIZE: u32 = 8;
@@ -474,7 +477,12 @@ fn world(e: &mut Engine, seed: u32) -> u32 {
         e.map(page, 0x1000);
     }
     const WORLD_SPACE: u32 = 0x0d00_0000;
-    e.map(WORLD_SPACE, 0x100);
+    const WORLD_SPACE_SIZE: u32 = 0x100;
+    const WORLD_SPACES: [u32; 2] = [WORLD_SPACE, WORLD_SPACE + WORLD_SPACE_SIZE];
+    e.map(WORLD_SPACE, 2 * WORLD_SPACE_SIZE);
+    for world in WORLD_SPACES {
+        super::terrain_fixture::persistent_ref_map(e, world);
+    }
     const EQUIPPED: u32 = 0x0b40_0000;
     const WEAPON_SELECTOR: u32 = 0xf4;
     e.map(EQUIPPED, WEAPON_SELECTOR + 1);
@@ -637,7 +645,7 @@ fn world(e: &mut Engine, seed: u32) -> u32 {
         e.mem.set_u32(c + LOADED_DATA, 0);
         const CELL_WORLD: u32 = 0xc0;
         const WORLD_PERSISTENT_CELL: u32 = 0x34;
-        let world = [WORLD_SPACE + 0x10, WORLD_SPACE + 0x20][d.next(2) as usize];
+        let world = WORLD_SPACES[d.next(2) as usize];
         e.mem.set_u32(c + CELL_WORLD, world);
         e.mem.set_u32(world + WORLD_PERSISTENT_CELL, c);
         c
@@ -648,6 +656,13 @@ fn world(e: &mut Engine, seed: u32) -> u32 {
     e.mem.set_u32(r + PARENT_CELL, cell);
     let biped = [0, 0x0c70_0000, 0x0c80_0000][d.next(3) as usize];
     answer(e, r, 0x1e8, biped);
+    // Its position (`GetPos`, +0x1f4), which a fixed persistent reference's removal keys its cell by
+    // (00587ea1).
+    let position = e.mem.alloc(12);
+    for (i, coordinate) in [4097.0f32, -1.0, 0.0].into_iter().enumerate() {
+        e.mem.set_f32(position + 4 * i as u32, coordinate);
+    }
+    answer(e, r, 0x1f4, position);
     answer(e, r, 0x100, [0, 1, 0x100, 1][d.next(4) as usize]);
     for slot in [0x218, 0x21c, 0x1a0, 0x22c] {
         answer(e, r, slot, d.next(4));
@@ -755,6 +770,9 @@ fn set_ref_persists() {
         refr_animation::set_ref_persists(u32, u8)
     ))
     .goes_by_address(BATCH_NATIVES)
+    // The persistent data add's and removal's translations run the key helper (`00587440`, called
+    // at 00587d99 and 00587eaa) as a plain function.
+    .translation_calls_plainly(&[0x0058_7440])
     // What the world space's persistent add and removal reach through the cell's `AddReference`
     // (`00548230`) and `RemoveReference` (`0054ca90`) in the other families.
     .goes_by_address(&[
@@ -776,6 +794,7 @@ fn set_ref_persists() {
     .inputs(&seeds_and(&[0, 1, 0x80, 0x100]))
     .max_cases(SEEDS.len() * 4)
     .setup(|e, case| vec![world(e, case.word(0)), case.word(1)])
+    .goes_by_address(&[0x0045_38a0, 0x0045_38c0, 0x0085_3130])
     .run()
     .assert_same();
 }
