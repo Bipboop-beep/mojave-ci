@@ -378,8 +378,8 @@ pub fn summon_start(e: &mut Engine, this: Ptr) {
             FAMILY,
             0x0068_90b0,
             super::effect_updates::create_particle(
-                e, words[0], f32::from_bits(words[1]), words[2], words[3], words[4],
-                words[5], words[6], words[7], words[8], f32::from_bits(words[9]),
+                e, words[0], crate::word_as(words[1]), words[2], words[3], words[4],
+                words[5], words[6], words[7], words[8], crate::word_as(words[9]),
                 words[10], words[11]
             ); registers words[0], words[1], words[2], words[3], words[4], words[5],
                 words[6], words[7], words[8], words[9], words[10], words[11]
