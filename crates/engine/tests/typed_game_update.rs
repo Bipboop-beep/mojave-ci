@@ -3184,6 +3184,8 @@ const PW_OTHER: &[u32] = &[
     0x0094_4300,
     0x0094_4380,
     0x009a_b9a0,
+    // The combat manager's combatant count: the AI family's own tests run it.
+    0x0099_31c0,
 ];
 
 /// What a stand-in answers: nothing (Z), a flag (B), a rare flag (R, one case in eight), a small

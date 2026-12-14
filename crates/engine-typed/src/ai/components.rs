@@ -1841,7 +1841,15 @@ pub fn combatcontroller_invoke_p_combat_plan(e: &mut Engine, this: Ptr) {
             super::lifecycle::combatcontroller_reserve_cover_location(e, crate::word_as(state))
         );
     } else {
-        e.call(0x009a_03d0, &args![state, 0u32]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009a_03d0,
+            crate::ai::combat_decisions::combat_state_clear_cover_location(
+                e,
+                crate::word_as(state),
+                crate::word_as(0u32)
+            )
+        );
     }
 }
 

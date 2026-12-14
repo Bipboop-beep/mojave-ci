@@ -92,7 +92,6 @@ const SOUND_HANDLE_PLAY: u32 = 0x00ad_8830;
 /// record, the object of a collidable, the spurt.
 const DAMAGE_POINTS: u32 = 0x0064_7ae0;
 const PLAYER_STATISTIC_STEP: u32 = 0x004e_0330;
-const COMBATANT_COUNT: u32 = 0x0099_31c0;
 const HIT_EFFECT_VISIBLE: u32 = 0x004b_61d0;
 const RANDOM_ANGLE: u32 = 0x004a_4240;
 const RANDOM_FLOAT: u32 = 0x0047_6b70;
@@ -840,7 +839,17 @@ fn hit_is_visible(e: &mut Engine, actor: u32, target: u32, position: u32, differ
         return true;
     }
     let manager = e.mem.u32(COMBAT_MANAGER_POINTER);
-    let combatants = e.call(COMBATANT_COUNT, &args![manager, 0u32, 0u32]).u32();
+    let combatants = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0099_31c0,
+        crate::ai::combat_decisions::combat_manager_get_combatant_count(
+            e,
+            crate::word_as(manager),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
+    ))
+    .u32();
     let limit = typed_call!(
         multibound::FAMILY,
         0x0043_d4d0,

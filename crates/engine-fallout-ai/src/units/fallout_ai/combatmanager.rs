@@ -1412,20 +1412,23 @@ pub fn fn_00992720(
     let (x, y, z) = (e.mem.u32(p), e.mem.u32(p + 4), e.mem.u32(p + 8));
     let (own, same_group, other) = e.with_stack(0x10, |e, counts| {
         let c = counts.addr();
-        fn_00992ba0(
-            e,
-            this,
-            x,
-            y,
-            z,
-            f32::from_bits(x87_quiet_bits(reach)),
-            f32::from_bits(x87_quiet_bits(height.to_bits())),
-            actor,
-            Ptr::new(c),
-            Ptr::new(c + 4),
-            Ptr::new(c + 8),
-            Ptr::new(c + 0xc),
-        );
+        e.call(
+            0x00992ba0,
+            &args![
+                this,
+                x,
+                y,
+                z,
+                f32::from_bits(x87_quiet_bits(reach)),
+                f32::from_bits(x87_quiet_bits(height.to_bits())),
+                actor,
+                Ptr::<()>::new(c),
+                Ptr::<()>::new(c + 4),
+                Ptr::<()>::new(c + 8),
+                Ptr::<()>::new(c + 0xc)
+            ],
+        )
+        .u32();
         (e.mem.u32(c), e.mem.u32(c + 4), e.mem.u32(c + 0xc))
     });
     let reaction: Ptr = Ptr::new(e.call(0x008a_7f80, &args![actor]).u32());

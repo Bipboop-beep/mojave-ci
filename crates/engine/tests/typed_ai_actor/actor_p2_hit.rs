@@ -594,7 +594,7 @@ fn actor_p2_hit_hit_effects_and_the_g120_seam_match_the_translation() {
     .family(&AI_QUERIES)
     .family(&CRT)
     .goes_by_address(EXTRA_DATA_BY_ADDRESS)
-    .goes_by_address(&[0x0045_7620, 0x005e_50f0, 0x009c_3ee0])
+    .goes_by_address(&[0x0045_7620, 0x005e_50f0, 0x009c_3ee0, 0x0099_31c0])
     .translation_calls_plainly(&[ROOT, 0x00ed_4563])
     .ignore_calls(&[0x00ed_27c5, 0x00ec_605d, EXTERIOR_WORLD_READ])
     .goes_by_address(&[

@@ -318,7 +318,7 @@ const DOUBLES: &[(u32, &[u32], Kind)] = &[
     ),
     (0x008d_9fa0, UNREAD, Kind::Plain), // the level copies
     (0x0091_4c60, UNREAD, Kind::Plain),
-    (0x0093_7160, UNREAD, Kind::Plain), // the middle-low copy's modifier list copy
+    (0x0093_7160, UNREAD, Kind::Typed), // the middle-low copy's modifier list copy
     (0x0090_7510, UNREAD, Kind::Typed), // LowProcess's level copy
     (0x0086_75e0, UNREAD, Kind::Plain), // the cached values' copy
     (0x0067_59e0, &[0, 1, FORM_A], Kind::Plain), // TESPackage::ComputeInitialTarget
@@ -359,12 +359,12 @@ const DOUBLES: &[(u32, &[u32], Kind)] = &[
 /// may answer and what else it does (drawn from the second stream).
 const DOUBLES_2: &[(u32, &[u32], Kind)] = &[
     (0x0093_7730, FLOATS, Kind::Plain), // ModifierList::GetModifier
-    (0x0093_7ab0, &[0, 3, 0xfffe], Kind::Plain), // ModifierList::GetSaveSize
-    (0x0093_78d0, UNREAD, Kind::Moves), // ModifierList::SaveGame
-    (0x0093_79c0, UNREAD, Kind::Moves), // ModifierList::LoadGame
-    (0x0093_7b50, UNREAD, Kind::Plain), // ModifierList::SaveGame_ov2
+    (0x0093_7ab0, &[0, 3, 0xfffe], Kind::Typed), // ModifierList::GetSaveSize
+    (0x0093_78d0, UNREAD, Kind::Typed), // ModifierList::SaveGame
+    (0x0093_79c0, UNREAD, Kind::Typed), // ModifierList::LoadGame
+    (0x0093_7b50, UNREAD, Kind::Typed), // ModifierList::SaveGame_ov2
     (0x0093_7c60, UNREAD, Kind::Typed), // ModifierList::LoadGame_ov2
-    (0x0093_70b0, UNREAD, Kind::Plain),
+    (0x0093_70b0, UNREAD, Kind::Typed),
     (0x0093_7030, UNREAD, Kind::Typed),  // their destructor
     (0x0046_ffb0, UNREAD, Kind::Plain),  // BSSimpleList's destructor
     (0x0047_0470, UNREAD, Kind::Plain),  // its clear
@@ -474,6 +474,11 @@ fn ret(word: u32) -> Ret {
     }
 }
 
+/// Where in a double's block the reader keeps the position right after a block tag it has just
+/// read (else 0), and the size of its last read.
+const AFTER_TAG: u32 = 0x34;
+const LAST_SIZE: u32 = 0x38;
+
 /// A double's block.
 fn block(k: usize) -> u32 {
     CONTROL + 0x40 * k as u32
@@ -488,6 +493,60 @@ fn scripted_calls(
         .enumerate()
         .filter(|(_, (_, _, kind))| *kind != Kind::Typed)
         .map(move |(k, &(addr, _, kind))| (addr, block(base + k), kind))
+}
+
+/// The AI family's `ModifierList` functions the reach tests double, where no family is on, as
+/// they were before they ran as themselves in the Diffs.
+const REACH_DOUBLES: &[(u32, Kind)] = &[
+    (0x0093_7160, Kind::Plain),
+    (0x0093_7ab0, Kind::Plain),
+    (0x0093_78d0, Kind::Moves),
+    (0x0093_79c0, Kind::Moves),
+    (0x0093_7b50, Kind::Plain),
+    (0x0093_70b0, Kind::Plain),
+];
+
+/// What `ModifierList`'s code (the family's) reaches outside the families this file names, run by
+/// their own tests: the list's head removal (`0063f7b0`), the modifier's second float
+/// (`006b9130`), the float setter (`004f5d90`) and the save/load game's position (`00825c00`).
+const MODIFIER_LIST_OTHERS: &[u32] = &[0x0063_f7b0, 0x006b_9130, 0x004f_5d90, 0x0082_5c00];
+/// The actor value's info (`0066e920`, which `00937380` asks at `009373a1`): none, so a modifier
+/// goes into the list (`005ae3d0`) and not into the fast slots.
+const ACTOR_VALUE_INFO: u32 = 0x0066_e920;
+
+/// A process's damage and temporary `ModifierList`s.
+const DAMAGE_MODIFIERS: u32 = 0x94;
+const TEMPORARY_MODIFIERS: u32 = 0xb8;
+/// The number of fast modifier slots (`00937f6f` compares with it).
+const FAST_SLOT_COUNT: u32 = 0x011e_0750;
+
+/// A `ModifierList` at `list` as `009370b0` walks it: one modifier as its head item when `shape`
+/// has bit 0 (`009370c1` reads it, `0063f7b0` removes it), and a fast collection at +0xc when it
+/// has bit 1, whose word names the slots `00937f40` frees.
+fn modifier_list(e: &mut Engine, list: u32, shape: u32) {
+    let modifier = |e: &mut Engine| {
+        let m = e.mem.alloc(8);
+        e.mem.set_u8(m, 5);
+        e.mem.set_f32(m + 4, 2.0);
+        m
+    };
+    let head = if shape & 1 != 0 { modifier(e) } else { 0 };
+    e.mem.set_u32(list, head);
+    e.mem.set_u32(list + 4, 0);
+    let fast = if shape & 2 != 0 {
+        e.map(FAST_SLOT_COUNT & !0xfff, 0x1000);
+        e.mem.set_u32(FAST_SLOT_COUNT, 2);
+        let slots = e.mem.alloc(8);
+        let first = modifier(e);
+        e.mem.set_u32(slots, first);
+        e.mem.set_u32(slots + 4, 0);
+        let collection = e.mem.alloc(4);
+        e.mem.set_u32(collection, slots);
+        collection
+    } else {
+        0
+    };
+    e.mem.set_u32(list + 0xc, fast);
 }
 
 /// The index of the double at `addr`: the first list's, then the second's.
@@ -533,6 +592,27 @@ fn register(e: &mut Engine, addr: u32, block: u32, kind: Kind) {
         e.mem.set_u32(block + 0x30, a.get(2).copied().unwrap_or(0));
         let answer = e.mem.u32(block + 4 + 4 * (n % 8));
         let next = e.mem.u32(block + 4 + 4 * ((n + 1) % 8));
+        // A block's length is the 2-byte read next after its tag (a 4-byte read answering the tag,
+        // never right after a length, as the middle-low hour is), with blocks on; any other 2-byte
+        // read the stream answers is a count, given as the word's low byte: `ModifierList::LoadGame`
+        // loops over its count (read at `009379f4`, compared at `00937a0f`), and a drawn 0xfff0 or
+        // the tag's low half would spend the call budget.
+        let answer = if kind == Kind::ReadMoves {
+            let position = e.mem.u32(a[0] + 0x14);
+            let blocks = (0x1f..0x5a).contains(&e.mem.u8(a[0] + 0x80));
+            let length = blocks && position == e.mem.u32(block + AFTER_TAG);
+            let tag = a[2] == 4 && answer == TAG && e.mem.u32(block + LAST_SIZE) != 2;
+            let after = if tag { position.wrapping_add(4) } else { 0 };
+            e.mem.set_u32(block + AFTER_TAG, after);
+            e.mem.set_u32(block + LAST_SIZE, a[2]);
+            if a[2] == 2 && !length {
+                answer & 0xff
+            } else {
+                answer
+            }
+        } else {
+            answer
+        };
         let (bytes, moves) = match kind {
             Kind::Plain | Kind::Typed | Kind::Moves | Kind::Remove => (0, 0),
             Kind::Write => (0, a[2]),
@@ -688,6 +768,14 @@ impl World {
             e.mem.set_u32(o + 0x18, flags);
             let cached = w.one_of(&[0, OTHER, FORM_B]);
             e.mem.set_u32(o + 0x2c, cached);
+        }
+        e.register_double(ACTOR_VALUE_INFO, |_, _| ret(0));
+        // The damage and temporary modifier lists of the objects the casts may make processes (the
+        // AI family's `ModifierList` code runs on them), shaped from the seed so the streams stay.
+        let processes = [w.objects[0], w.objects[1], w.objects[2], w.objects[3]];
+        for (k, o) in processes.into_iter().enumerate() {
+            modifier_list(e, o + DAMAGE_MODIFIERS, seed >> (2 * k));
+            modifier_list(e, o + TEMPORARY_MODIFIERS, seed >> (2 * k + 1));
         }
         // The packages: form id, procedure, flags, type and count.
         for o in [w.objects[2], w.objects[3]] {
@@ -1059,6 +1147,10 @@ impl InWorld for Diff {
             // The forms family's form for an id (`LowProcess`'s loads ask it as a typed call): by
             // address here, to its double.
             .goes_by_address(&[0x0048_39c0, 0x0067_4d70, 0x0067_0b90, 0x0067_2dd0])
+            .goes_by_address(MODIFIER_LIST_OTHERS)
+            // The translation of `ModifierList::SaveGame` calls `00937870` plainly (`0093792b`,
+            // `00937991`).
+            .translation_calls_plainly(&[0x0093_7870])
             .inputs(&[Input::Of(seeds)])
             .setup(move |e, case| {
                 let mut w = World::new(e, case.word(0));
@@ -1576,8 +1668,10 @@ fn low_process_save_and_load() {
     .ignore_calls(&[0x0084_e3a0])
     .run()
     .assert_same();
+    // `ModifierList::SaveGame` (`009378d0`) writes its count back where the position stood
+    // (`009378e5`, `009379ab`), past the numeric ids' moves.
     Diff::new(entry!(0x0090_fa70, low_process::save_game(Ptr, u32, u32)))
-        .in_world(&MOST, save_words)
+        .in_far_world(&MOST, save_words)
         .ignore_calls(LOW_IN_PLACE)
         .run()
         .assert_same();
@@ -1866,6 +1960,9 @@ fn reaches(
     for &seed in seeds {
         let mut e = Engine::new_untyped_for_test();
         let mut w = World::new(&mut e, seed);
+        for &(addr, kind) in REACH_DOUBLES {
+            register(&mut e, addr, block(double(addr)), kind);
+        }
         log_warnings(&mut e);
         e.map(FAR_BUFFER, FAR_SIZE);
         let args = words(&mut w);

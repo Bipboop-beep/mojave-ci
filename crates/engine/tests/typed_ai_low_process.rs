@@ -138,6 +138,11 @@ const FORM: u32 = OBJECT + 6;
 const RECORD: u32 = OBJECT + 7;
 const LOCATION: u32 = OBJECT + 8;
 const COUNT: usize = 10;
+/// A word that stands for the actor's combat controller (`CombatController`, 0x188 bytes).
+const CONTROLLER: u32 = OBJECT + 0x100;
+const COMBAT_CONTROLLER_SIZE: u32 = 0x188;
+/// `CombatController::pAttacker`.
+const CONTROLLER_ATTACKER: u32 = 0xbc;
 /// The objects with a vtable (the package target starts with its kind, the buffer with data).
 const WITH_VTABLE: usize = 8;
 
@@ -305,6 +310,47 @@ const DOUBLES_2: &[(u32, &[u32])] = &[
 ];
 /// The object list's remove.
 const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
+/// What `ModifierList`'s code (the family's) reaches outside the families this file names, run by
+/// their own tests: the list's head removal (`0063f7b0`), the modifier's second float
+/// (`006b9130`) and the float setter (`004f5d90`).
+const MODIFIER_LIST_OTHERS: &[u32] = &[0x0063_f7b0, 0x006b_9130, 0x004f_5d90];
+/// The actor value's info (`0066e920`, which `00937380` asks at `009373a1`): none, so a modifier
+/// goes into the list (`005ae3d0`) and not into the fast slots.
+const ACTOR_VALUE_INFO: u32 = 0x0066_e920;
+
+/// A process's damage `ModifierList`.
+const DAMAGE_MODIFIERS: u32 = 0x94;
+/// The number of fast modifier slots (`00937f6f` compares with it).
+const FAST_SLOT_COUNT: u32 = 0x011e_0750;
+
+/// A `ModifierList` at `list` as `009370b0` walks it: one modifier as its head item when `shape`
+/// has bit 0 (`009370c1` reads it, `0063f7b0` removes it), and a fast collection at +0xc when it
+/// has bit 1, whose word names the slots `00937f40` frees.
+fn modifier_list(e: &mut Engine, list: u32, shape: u32) {
+    let modifier = |e: &mut Engine| {
+        let m = e.mem.alloc(8);
+        e.mem.set_u8(m, 5);
+        e.mem.set_f32(m + 4, 2.0);
+        m
+    };
+    let head = if shape & 1 != 0 { modifier(e) } else { 0 };
+    e.mem.set_u32(list, head);
+    e.mem.set_u32(list + 4, 0);
+    let fast = if shape & 2 != 0 {
+        e.map(FAST_SLOT_COUNT & !0xfff, 0x1000);
+        e.mem.set_u32(FAST_SLOT_COUNT, 2);
+        let slots = e.mem.alloc(8);
+        let first = modifier(e);
+        e.mem.set_u32(slots, first);
+        e.mem.set_u32(slots + 4, 0);
+        let collection = e.mem.alloc(4);
+        e.mem.set_u32(collection, slots);
+        collection
+    } else {
+        0
+    };
+    e.mem.set_u32(list + 0xc, fast);
+}
 /// `PathingRequest`'s constructor, and its destination's flags byte (the location at +0x34, its
 /// flags at +0x26).
 const REQUEST_CONSTRUCT: u32 = 0x006e_2420;
@@ -482,8 +528,11 @@ const ACTOR_VALUE_OWNER: u32 = 0xa8;
 /// (0xfc, yes), a request's first slot (0xc), the mover's move flags (0x20, none), the request's
 /// can't-open-doors test (0x21c, no), the actor value owner's aggression (0x30, 1) and walk and run
 /// speeds (0x38 and 0x3c, 1.0), the actor's (0x458 and 0x45c, 1.0), the escorted item's target
-/// object test (0xe4, no), `EndInterruptPackage`'s actor slot 0x4c and process slot 0x714, and
-/// the door procedure's process test (0x1bc, no).
+/// object test (0xe4, no), `EndInterruptPackage`'s actor slot 0x4c and process slot 0x714, the
+/// door procedure's process test (0x1bc, no), and under `CombatController::UpdatePackageData`
+/// the base form's combat style (0x188, none), which the actor's combat style asks last
+/// (`008a7ffd`), and the process slots it calls (0x94, 0xa4 and 0x128 at `00980c74`, `00980c94`
+/// and `00980cbe`; 0x9c, 0xa0 and 0x98 at `00980e77`, `00980ed7` and `00980f04`; none or 0).
 const QUIET_SLOTS: &[(u32, u32)] = &[
     (0x350, 0),
     (0x254, 0),
@@ -502,6 +551,13 @@ const QUIET_SLOTS: &[(u32, u32)] = &[
     (0x4c, 0),
     (0x714, 0),
     (0x1bc, 0),
+    (0x188, 0),
+    (0x94, 0),
+    (0xa4, 0),
+    (0x128, 0),
+    (0x9c, 0),
+    (0xa0, 0),
+    (0x98, 0),
 ];
 
 /// `MemoryManager::Allocate` (`00aa13e0`, the CRT family's) runs as itself in the Diffs, so the
@@ -1319,6 +1375,12 @@ impl World {
         w.seed_part_2(e);
         w.seed_part_3(e);
         w.seed_part_4(e);
+        e.register_double(ACTOR_VALUE_INFO, |_, _| ret(0));
+        // The process's and the copy source's damage modifier lists (the family's `ModifierList`
+        // code runs on them), shaped from the seed so the streams stay.
+        for (k, o) in [w.objects[0], w.objects[5]].into_iter().enumerate() {
+            modifier_list(e, o + DAMAGE_MODIFIERS, seed >> (2 * k));
+        }
         for (k, &(addr, answer)) in STEP_DOUBLES
             .iter()
             .enumerate()
@@ -1653,6 +1715,12 @@ impl World {
                 ret(e.mem.u32(vt + ANSWERS + slot))
             });
         }
+        // `CombatController::UpdatePackageData` (`00980ae0`, the family's) runs on the actor's
+        // controller (slot 0x428, `009077f4`): zeroed, so its pointers name the null object, but
+        // for its attacker, the actor, whose combat style `0097f40e` asks (`0097f408`).
+        let controller = e.mem.alloc(COMBAT_CONTROLLER_SIZE);
+        e.mem
+            .set_u32(controller + CONTROLLER_ATTACKER, self.objects[1]);
         for i in 0..=COUNT {
             if (WITH_VTABLE..COUNT).contains(&i) {
                 continue;
@@ -1664,12 +1732,16 @@ impl World {
                 let answers: &[u32] = match slot {
                     0x1f4 => &[ACTOR, TARGET, FORM],
                     0x214 => &[0, 0, 1],
-                    0x428 => &[0, FORM],
+                    0x428 => &[0, CONTROLLER],
                     0x5a4 => BOOLS,
                     _ => UNREAD,
                 };
                 let answer = self.pick2(answers);
-                let answer = self.resolve(answer);
+                let answer = if answer == CONTROLLER {
+                    controller
+                } else {
+                    self.resolve(answer)
+                };
                 e.mem.set_u32(vt + ANSWERS + slot, answer);
             }
             for &(slot, body) in REAL_SLOTS_2 {
@@ -1684,6 +1756,9 @@ impl World {
         e.map(0x0101_6000, 0x1000);
         e.map(0x011c_a000, 0x1000);
         e.map(0x011c_d000, 0x1000);
+        // The combat target distance settings (0.0) `CombatController::UpdatePackageData` reads
+        // (`011ce630`, `011ced7c`, `011cf0d8`; each value at +4).
+        e.map(0x011c_e000, 0x2000);
         for code in 0..0x30 {
             let count = self.pick2(&[0, 1, 2, 3, 5, 0xff]);
             e.mem.set_u8(PROCEDURE_COUNTS + code, count as u8);
@@ -2804,6 +2879,10 @@ impl InWorld for Diff {
             .family(&CRT)
             .ignore_calls(IN_PLACE)
             .goes_by_address(BY_ADDRESS)
+            .goes_by_address(MODIFIER_LIST_OTHERS)
+            // The translation of `ModifierList::SaveGame` calls `00937870` plainly (`0093792b`,
+            // `00937991`).
+            .translation_calls_plainly(&[0x0093_7870])
             .inputs(&[Input::Of(seeds)])
             .setup(move |e, case| {
                 let mut w = World::new(e, case.word(0));
@@ -3205,6 +3284,18 @@ fn targets_greetings_and_schedules() {
         low_process::set_current_package_from_schedule(Ptr, Ptr) -> bool
     ))
     .in_world(&MOST, |w| w.process_actor())
+    // `CombatController::UpdatePackageData`'s callees in the forms, extra data, multibound and
+    // pathing families, which their own tests run.
+    .goes_by_address(&[
+        0x0067_a700,
+        0x0067_a720,
+        0x0042_ea20,
+        0x0067_33e0,
+        0x0044_1110,
+        0x0067_8ca0,
+        0x0068_0020,
+        0x0042_5fd0,
+    ])
     .run()
     .assert_same();
     Diff::new(entry!(

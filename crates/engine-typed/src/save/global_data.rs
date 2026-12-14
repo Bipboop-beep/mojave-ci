@@ -31,7 +31,6 @@ const SAVE_LOAD_GAME: u32 = 0x011d_df38;
 
 /// The data-type save handlers of `0084bcd0`.
 const MISC_STATS_SAVE: u32 = 0x004d_5fa0;
-const COMBAT_MANAGER_SAVE_GAME: u32 = 0x0099_32d0;
 const SKY_SAVE_GAME: u32 = 0x0063_eb70;
 /// `0059bb30` (`thiscall`): the word at +0x24.
 const TES_WORD_24: u32 = 0x0059_bb30;
@@ -49,7 +48,6 @@ const UNKNOWN_LOAD_TYPE: u32 = 0x0107_f5e0;
 const UNKNOWN_INIT_TYPE: u32 = 0x0107_f61c;
 const UNKNOWN_FINISH_TYPE: u32 = 0x0107_f658;
 const UNKNOWN_REVERT_TYPE: u32 = 0x0107_f698;
-const COMBAT_MANAGER_INIT_LOAD_GAME: u32 = 0x0099_3600;
 const COMBAT_MANAGER_FINISH: u32 = 0x0099_3790;
 const MISC_STATS_REVERT: u32 = 0x004d_60c0;
 /// `__RTDynamicCast` (`00ec43fb`, `cdecl`: object, offset, source type, target type, by
@@ -117,7 +115,15 @@ pub fn bgs_save_load_global_data_save_global_data(e: &mut Engine, kind: u32, buf
         }
         5 => {
             let manager: u32 = e.global(COMBAT_MANAGER);
-            e.call(COMBAT_MANAGER_SAVE_GAME, &args![manager, buffer]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0099_32d0,
+                crate::ai::combat_decisions::combat_manager_save_game(
+                    e,
+                    crate::word_as(manager),
+                    crate::word_as(buffer)
+                )
+            );
         }
         6 => {
             typed_call!(
@@ -685,7 +691,15 @@ pub fn fn_0084c030(e: &mut Engine, kind: u32, buffer: u32) -> bool {
         }
         5 => {
             let manager: u32 = e.global(COMBAT_MANAGER);
-            e.call(COMBAT_MANAGER_INIT_LOAD_GAME, &args![manager, buffer]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0099_3600,
+                crate::ai::combat_decisions::combat_manager_init_load_game(
+                    e,
+                    crate::word_as(manager),
+                    crate::word_as(buffer)
+                )
+            );
             true
         }
         9 => {

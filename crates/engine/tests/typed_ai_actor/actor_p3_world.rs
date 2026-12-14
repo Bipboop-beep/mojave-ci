@@ -152,6 +152,29 @@ fn build(e: &mut Engine, seed: u32, at: u32, args: &[Arg]) -> Vec<u32> {
             e.mem.set_u32(w, word(mix(seed, w), 0));
         }
     }
+    const RESURRECT: u32 = 0x0089_f780;
+    const FAST_SLOT_COUNT: u32 = 0x011e_0750;
+    if at == RESURRECT {
+        e.map(FAST_SLOT_COUNT & !0xfff, 0x1000);
+        e.mem.set_u32(FAST_SLOT_COUNT, 1);
+        for offset in [0xd0, 0xe0] {
+            let list = ACTOR + offset;
+            let modifier = if seed & 1 != 0 { e.mem.alloc(8) } else { 0 };
+            e.mem.set_u32(list, modifier);
+            e.mem.set_u32(list + 4, 0);
+            let fast = if seed & 2 != 0 {
+                let collection = e.mem.alloc(4);
+                let slots = e.mem.alloc(4);
+                let modifier = e.mem.alloc(8);
+                e.mem.set_u32(slots, modifier);
+                e.mem.set_u32(collection, slots);
+                collection
+            } else {
+                0
+            };
+            e.mem.set_u32(list + 0xc, fast);
+        }
+    }
     // Height and combat checks use the exe's double zero and detection range.
     e.mem.set_f64(0x0101_2060, 0.0);
     e.mem.set_f64(0x0108_4d28, 8192.0);
@@ -202,6 +225,7 @@ fn build(e: &mut Engine, seed: u32, at: u32, args: &[Arg]) -> Vec<u32> {
 /// [`answer_slot`]); the actor under test is [`ACTOR`], its process [`PROCESS`].
 pub fn quiet(e: &mut Engine, at: u32) {
     e.map(0, OBJECTS_END + 0x4000);
+    e.map(0x011a_4000, 0x1000);
     crate::locks::install(e);
     for f in FLOATS {
         e.map(f, 0x2000);
@@ -266,6 +290,10 @@ pub const GOES_BY_ADDRESS: &[u32] = &[
     0x00c7_c150,
     0x00c7_5580,
     0x0083_7520,
+    0x0040_1030,
+    0x0063_f7b0,
+    0x0061_cc40,
+    0x0065_8930,
     0x0041_cb10,
     0x0045_38a0,
     0x0045_38c0,
@@ -946,7 +974,6 @@ const CALLEES: &[u32] = &[
     0x0068_0080,
     0x0068_00b0,
     0x0068_0110,
-    0x0068_15c0,
     0x0068_a7d0,
     0x006c_a4e0,
     0x006e_bd10,
@@ -1013,26 +1040,18 @@ const CALLEES: &[u32] = &[
     0x008f_e8f0,
     0x0093_34b0,
     0x0093_44a0,
-    0x0093_70b0,
     0x0093_e530,
     0x0094_ed40,
     0x0094_fd30,
     0x0095_0a60,
     0x0096_8670,
-    0x0097_da50,
     0x0097_e4b0,
     0x0097_efe0,
-    0x0097_f4d0,
     0x0097_f580,
-    0x0097_f6d0,
     0x0099_a680,
     0x004f_ebd0,
     0x0054_07b0,
     0x0098_39b0,
-    0x0099_2110,
-    0x0099_22b0,
-    0x0099_23d0,
-    0x0099_31c0,
     0x009a_60e0,
     0x009a_b9a0,
     0x009a_c9c0,

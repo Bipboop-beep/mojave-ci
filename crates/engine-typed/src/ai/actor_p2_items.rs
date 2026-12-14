@@ -86,7 +86,6 @@ const ARMOR_LOCATION_NAME: u32 = 0x0040_8da0;
 const REFERENCE_FULL_NAME: u32 = 0x0055_d520;
 const MATRIX_TO_EULER_ZXY: u32 = 0x00a5_9400;
 const LAUNCH_PROJECTILE: u32 = 0x009a_c9c0;
-const COMBAT_CONTROLLER_STEP: u32 = 0x0097_f6d0;
 const TRIGGER_FOLLOWER_BARK: u32 = 0x008d_5cb0;
 
 /// The actor's slots: its 3D (0x1d0), the weight source test (0x21c), the player test (0x360), the
@@ -733,7 +732,15 @@ fn drop_destroyed_weapon(e: &mut Engine, this: Ptr, entry: Ptr, weapon: u32, arm
             );
             let controller = e.vcall(actor, SLOT_COMBAT_CONTROLLER, &[]).u32();
             if controller != 0 {
-                e.call(COMBAT_CONTROLLER_STEP, &args![controller, 0u32]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0097_f6d0,
+                    crate::ai::combat_decisions::reset_attack_deltas(
+                        e,
+                        crate::word_as(controller),
+                        crate::word_as(0u32)
+                    )
+                );
             }
             if typed_call!(FAMILY, 0x0056_6950, movement::force_next_update(e, this)) != 0 {
                 e.call(TRIGGER_FOLLOWER_BARK, &args![this, 8u32]);

@@ -1084,7 +1084,6 @@ const PATHING_REQUEST_SIZE: u32 = 0xb4;
 /// More callees called by address (not typed yet).
 const SET_ACTION_FLAG: u32 = 0x005a_c750;
 const REFERENCE_WORLD_SPACE: u32 = 0x0057_5d70;
-const COMBAT_UPDATE_PACKAGE_DATA: u32 = 0x0098_0ae0;
 const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
 const EXTRA_PATROL_WAIT: u32 = 0x0041_fe90;
 const PATROL_TRAVEL_TIME: u32 = 0x006e_25d0;
@@ -1092,7 +1091,6 @@ const PACKAGE_COUNT_FOR: u32 = 0x0067_6280;
 const PATHING_REQUEST_CONSTRUCT: u32 = 0x006e_2420;
 const PATHING_REQUEST_DESTRUCT: u32 = 0x006e_2620;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
-const MODIFIER_LIST_COPY: u32 = 0x0093_7160;
 
 /// A package target's reference (`PackageTarget::GetTargReference`, `00680020`): its word at +4
 /// when its kind byte (+0, `00519b00`) is 0, else none.
@@ -1392,7 +1390,15 @@ pub fn set_current_package_from_schedule(e: &mut Engine, this: Ptr, actor: Ptr) 
     }
     let controller = ai_queries::queries::actor_slot_428(e, actor);
     if controller != 0 {
-        e.call(COMBAT_UPDATE_PACKAGE_DATA, &args![controller, package]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0098_0ae0,
+            crate::ai::combat_decisions::combat_controller_update_package_data(
+                e,
+                crate::word_as(controller),
+                crate::word_as(package)
+            )
+        );
     }
     if slot_target(e, process, 0xb0) == 0x0090_7840 {
         typed_call!(
@@ -1807,12 +1813,14 @@ pub fn copy_level(e: &mut Engine, this: Ptr, source: Ptr) {
     let activated = e.mem.u32(from.wrapping_add(NUMBER_ITEMS_ACTIVATE));
     e.mem
         .set_u32(to.wrapping_add(NUMBER_ITEMS_ACTIVATE), activated);
-    e.call(
-        MODIFIER_LIST_COPY,
-        &args![
-            to.wrapping_add(DAMAGE_MODIFIERS),
-            from.wrapping_add(DAMAGE_MODIFIERS)
-        ],
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0093_7160,
+        crate::ai::combat_decisions::replace_modifier_source(
+            e,
+            crate::word_as(to.wrapping_add(DAMAGE_MODIFIERS)),
+            crate::word_as(from.wrapping_add(DAMAGE_MODIFIERS))
+        )
     );
     for offset in [ESSENTIAL_DOWN_TIMER, DEATH_TIME, TRACKED_DAMAGE] {
         let bits = x87_quiet_bits(e.mem.u32(from.wrapping_add(offset)));
@@ -2799,11 +2807,6 @@ const ACTOR_MODIFIERS: u32 = 0xd0;
 /// The change flag of the damage modifiers, and of the old block a load before version 0x33 skips.
 const MODIFIERS_CHANGED: u32 = 0x0020_0000;
 const OLD_EXTRA_BLOCK: u32 = 0x0080_0000;
-/// `ModifierList`'s destructor, save size, save and load, save and load of a buffer, and revert.
-const MODIFIER_LIST_SAVE_SIZE: u32 = 0x0093_7ab0;
-const MODIFIER_LIST_SAVE_GAME: u32 = 0x0093_78d0;
-const MODIFIER_LIST_LOAD_GAME: u32 = 0x0093_79c0;
-const MODIFIER_LIST_SAVE_GAME_BUFFER: u32 = 0x0093_7b50;
 /// The save/load game's numeric id writer and reader (`SaveNumericID`, `LoadNumericID`).
 const LOAD_NUMERIC_ID: u32 = 0x0085_7aa0;
 /// `CombatTimer`'s save and load of a buffer.
@@ -2959,7 +2962,17 @@ pub fn get_save_size(e: &mut Engine, this: Ptr, flags: u32, form: u32) -> u16 {
     size = size.wrapping_add(8);
     if flags & MODIFIERS_CHANGED != 0 {
         let modifiers = process.wrapping_add(DAMAGE_MODIFIERS);
-        size = size.wrapping_add(e.call(MODIFIER_LIST_SAVE_SIZE, &args![modifiers]).u16());
+        size = size.wrapping_add(
+            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0093_7ab0,
+                crate::ai::combat_decisions::modifier_list_get_save_size(
+                    e,
+                    crate::word_as(modifiers)
+                )
+            ))
+            .u16(),
+        );
     }
     if current_version(e) >= 0x74 {
         size = size.wrapping_add(4);
@@ -3079,7 +3092,11 @@ pub fn save_game(e: &mut Engine, this: Ptr, flags: u32, form: u32) {
         save_numeric_id(e, location);
         if flags & MODIFIERS_CHANGED != 0 {
             let modifiers = process.wrapping_add(DAMAGE_MODIFIERS);
-            e.call(MODIFIER_LIST_SAVE_GAME, &args![modifiers]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0093_78d0,
+                crate::ai::combat_decisions::modifier_list_save_game(e, crate::word_as(modifiers))
+            );
         }
         if current_version(e) >= 0x74 {
             write_bytes(e, process.wrapping_add(DEATH_TIME), 4);
@@ -3197,7 +3214,11 @@ pub fn load_game(e: &mut Engine, this: Ptr, flags: u32, argument_0: u32, argumen
             .set_u32(process.wrapping_add(GENERIC_LOCATION), location);
         if flags & MODIFIERS_CHANGED != 0 {
             let modifiers = process.wrapping_add(DAMAGE_MODIFIERS);
-            e.call(MODIFIER_LIST_LOAD_GAME, &args![modifiers]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0093_79c0,
+                crate::ai::combat_decisions::modifier_list_load_game(e, crate::word_as(modifiers))
+            );
         }
         if current_version(e) < 0x33 && flags & OLD_EXTRA_BLOCK != 0 {
             read_bytes(e, word_at, 2);
@@ -3366,7 +3387,15 @@ pub fn save_game_buffer(e: &mut Engine, this: Ptr, buffer: Ptr) {
     );
     if e.mem.u32(buffer.wrapping_add(0x17)) & MODIFIERS_CHANGED != 0 {
         let modifiers = process.wrapping_add(DAMAGE_MODIFIERS);
-        e.call(MODIFIER_LIST_SAVE_GAME_BUFFER, &args![modifiers, buffer]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0093_7b50,
+            crate::ai::combat_decisions::modifier_list_save_game_ov2(
+                e,
+                crate::word_as(modifiers),
+                crate::word_as(buffer)
+            )
+        );
     }
 }
 
