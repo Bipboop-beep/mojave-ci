@@ -884,7 +884,7 @@ pub fn get_num_child_shapes_in_triangles_subpart(
             let shift = 32u32.wrapping_sub(e.mem.u32(me + 0xb0));
             let key = (index << (shift & 31)) | child as u32;
             let shape = e
-                .call(0x00d5_5ce0, &args![Ptr::new(me + 0x10), key, buffer])
+                .call(0x00d5_5ce0, &args![Ptr::<()>::new(me + 0x10), key, buffer])
                 .ptr::<()>();
             if !is_degenerate(e, shape.addr(), buffer.addr() + 0x200) {
                 count += 1;

@@ -200,7 +200,6 @@ const BOX_START: u32 = 0x0126_7e30;
 const BUILD_INDICES_FLOAT: u32 = 0x0106_ea1c;
 const CALC_AABB: u32 = 0x00cb_eb70;
 const CENTRE: u32 = 0x10;
-const CHANGE_BASIS: u32 = 0x00cd_5880;
 const CHECK_POINT_INSIDE_TRIANGLE: u32 = 0x00de_a6b0;
 const CLIP_SEPARATOR: u32 = 0x0106_3cd8;
 const COLLECTOR_VTABLE_AFTER: u32 = 0x010c_d664;
@@ -373,7 +372,6 @@ const THIRD_FLOAT: u32 = 0x0106_c2e0;
 const THREE_AS_DOUBLE: u32 = 0x0102_1928;
 const THREE_D: u32 = 0x0102_1928;
 const THREE_EIGHTHS_D: u32 = 0x010c_bf68;
-const THREE_F32: u32 = 0x0101_7718;
 const THREE_FLOAT: u32 = 0x0101_7718;
 const TINY_AREA: u32 = 0x010c_bf78;
 const TOLERANCE: u32 = 0x0101_7d00;
@@ -402,7 +400,6 @@ const VERTEX_POSITION: u32 = 0x10;
 const VOLUME: u32 = 0;
 const WELDING_POLICY_VTABLE: u32 = 0x010e_ad18;
 const ZERO_AS_DOUBLE: u32 = 0x0101_2060;
-const ZERO_F32: u32 = 0x0101_1d78;
 const ZERO_FLOAT: u32 = 0x0101_1d78;
 const ZERO_LANES: u32 = 0x010c_7160;
 const ZERO_TRANSLATION: u32 = 0x0126_7e30;
@@ -1161,7 +1158,7 @@ fn fill_ring_attempt(e: &mut Engine, this: Ptr, s: u32, ring: u32, seed: u32) ->
             Ptr::<()>::new(t),
             Ptr::<()>::new(from),
             Ptr::<()>::new(to),
-            0.0,
+            0.0f32,
             1
         ];
         e.inline_helper().call(0x00e2_7b50, &parameters);
@@ -4413,7 +4410,7 @@ pub fn compute_recursive_shape_volume_mass_properties(
         match case {
             0 => {
                 {let parameters=args![rho,
-                    1.0,
+                    1.0f32,
                     Ptr::<()>::new(leaf)]; e.inline_helper().call(0x00ce_ba60,&parameters).u32()};
             }
             1 => {
@@ -8208,7 +8205,7 @@ pub fn filter_sample_edges(e: &mut Engine, this: Ptr, size: f32, out: Ptr) {
                     e.mem.set_u32(shape + 0x1c, 0x3f00_0000);
                     e.mem.set_u32(shape + 0x2c, 0x3f00_0001);
                     let hit = {
-                        let parameters = args![this, Ptr::<()>::new(shape), 0.0, 1];
+                        let parameters = args![this, Ptr::<()>::new(shape), 0.0f32, 1];
                         e.inline_helper().call(0x00e1_20e0, &parameters).u8()
                     };
                     if hit == 0 {
@@ -10136,7 +10133,7 @@ pub fn mesh_create_offset(e: &mut Engine, this: Ptr, offset: f32, iterations: i3
             e.inline_helper().call(0x00e1_1e10, &parameters);
         };
         {
-            let parameters = args![clone, 0, 0.0];
+            let parameters = args![clone, 0, 0.0f32];
             e.inline_helper().call(0x00e1_1d80, &parameters);
         };
         let half_bits = x87_store32(x87_mul(
@@ -10152,7 +10149,7 @@ pub fn mesh_create_offset(e: &mut Engine, this: Ptr, offset: f32, iterations: i3
             e.inline_helper().call(0x00e1_1d80, &parameters);
         };
         {
-            let parameters = args![clone, 3, 1.0];
+            let parameters = args![clone, 3, 1.0f32];
             e.inline_helper().call(0x00e1_1d80, &parameters);
         };
         e.call(TREE_CONSTRUCTOR, &args![tree]);
@@ -10841,8 +10838,8 @@ pub fn mesh_cut_and_cap(e: &mut Engine, this: Ptr, out: Ptr, plane: Ptr) -> Ptr 
                             e.mem.set_u32(to + 4 * lane as u32, value);
                         }
                         build_local_triangulator(e, t);
-                        {let parameters=args![Ptr::<()>::new(t), Ptr::<()>::new(from), Ptr::<()>::new(to), 0.0, 1]; e.inline_helper().call(0x00e2_7b50,&parameters);};
-                        {let parameters=args![Ptr::<()>::new(t), Ptr::<()>::new(minimum), Ptr::<()>::new(maximum), 0.0, 1]; e.inline_helper().call(0x00e2_7b50,&parameters);};
+                        {let parameters=args![Ptr::<()>::new(t), Ptr::<()>::new(from), Ptr::<()>::new(to), 0.0f32, 1]; e.inline_helper().call(0x00e2_7b50,&parameters);};
+                        {let parameters=args![Ptr::<()>::new(t), Ptr::<()>::new(minimum), Ptr::<()>::new(maximum), 0.0f32, 1]; e.inline_helper().call(0x00e2_7b50,&parameters);};
 
                         let mut ring_index = 0i32;
                         while ring_index < e.mem.i32(rings + 4) {
@@ -11591,7 +11588,7 @@ pub fn mesh_retriangulate_from_planes(e: &mut Engine, this: Ptr) {
                     index += 1;
                 }
                 build_local_triangulator(e, t);
-                {let parameters=args![Ptr::<()>::new(t), Ptr::<()>::new(from), Ptr::<()>::new(to), 0.0, 1]; e.inline_helper().call(0x00e2_7b50,&parameters);};
+                {let parameters=args![Ptr::<()>::new(t), Ptr::<()>::new(from), Ptr::<()>::new(to), 0.0f32, 1]; e.inline_helper().call(0x00e2_7b50,&parameters);};
                 let vector_data = e.mem.u32(c);
                 let vector_count = e.mem.u32(c + 4);
                 e.mem.set_u32(points, vector_data);

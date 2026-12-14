@@ -7708,7 +7708,7 @@ pub fn mesh_fix_t_junctions(e: &mut Engine, this: Ptr, tolerance: f32, report: u
                                     {
                                         e.call(
                                             0x00e1_8ed0,
-                                            &args![this, Ptr::new(out), triangle, k, vertex, 0],
+                                            &args![this, Ptr::<()>::new(out), triangle, k, vertex, 0],
                                         );
                                     };
                                     mesh_rebuild_triangles_tree(e, this);
@@ -8603,7 +8603,7 @@ pub fn fn_00e27c90(e: &mut Engine, this: Ptr, points: Ptr, direction: u32, flag:
         {
             e.call(
                 0x00e2_7850,
-                &args![this, points, Ptr::new(s + 0xa0), flag as u8, square as u8],
+                &args![this, points, Ptr::<()>::new(s + 0xa0), flag as u8, square as u8],
             );
         };
     });
@@ -8783,7 +8783,7 @@ pub fn mesh_explode_parts(
                 e.mem.set_u32(limits + 4, x87_store32(x87_load32(second)));
                 let mesh = e.mem.u32(slots + 4 * index);
                 {
-                    e.call(0x00e1_7f40, &args![Ptr::new(mesh), Ptr::new(limits)]);
+                    e.call(0x00e1_7f40, &args![Ptr::<()>::new(mesh), Ptr::<()>::new(limits)]);
                 };
             }
             if rebuild_hull != 0 {
@@ -11985,12 +11985,12 @@ pub fn mesh_retriangulate_from_planes(e: &mut Engine, this: Ptr) {
                         e.call(
                             0x00e2_7ea0,
                             &args![
-                                Ptr::new(t),
-                                Ptr::new(result),
+                                Ptr::<()>::new(t),
+                                Ptr::<()>::new(result),
                                 x as u32,
                                 y as u32,
                                 1,
-                                Ptr::new(located),
+                                Ptr::<()>::new(located),
                                 0
                             ],
                         )
@@ -12047,7 +12047,7 @@ pub fn mesh_retriangulate_from_planes(e: &mut Engine, this: Ptr) {
                         array_push_word(e, list, pair);
                         e.call(
                             0x00e2_6010,
-                            &args![Ptr::new(t), Ptr::new(edge_out), x1, y1, x2, y2, 1, list],
+                            &args![Ptr::<()>::new(t), Ptr::<()>::new(edge_out), x1, y1, x2, y2, 1, list],
                         )
                         .ptr::<()>();
                         let allocator = memory_allocator(e);
@@ -12627,12 +12627,12 @@ pub fn mesh_cut_and_cap(e: &mut Engine, this: Ptr, out: Ptr, plane: Ptr) -> Ptr 
                                     e.call(
                                         0x00e2_7ea0,
                                         &args![
-                                            Ptr::new(t),
-                                            Ptr::new(result),
+                                            Ptr::<()>::new(t),
+                                            Ptr::<()>::new(result),
                                             x as u32,
                                             y as u32,
                                             1,
-                                            Ptr::new(located),
+                                            Ptr::<()>::new(located),
                                             0
                                         ],
                                     )
@@ -12685,7 +12685,7 @@ pub fn mesh_cut_and_cap(e: &mut Engine, this: Ptr, out: Ptr, plane: Ptr) -> Ptr 
                                 let y2 = e.mem.i32(next + 0x2c);
                                 e.call(
                                     0x00e2_6010,
-                                    &args![Ptr::new(t), Ptr::new(edge_out), x1, y1, x2, y2, 1, 0],
+                                    &args![Ptr::<()>::new(t), Ptr::<()>::new(edge_out), x1, y1, x2, y2, 1, 0],
                                 )
                                 .ptr::<()>();
                                 if e.mem.u32(edge_out) != 0 {
@@ -12903,7 +12903,7 @@ pub fn mesh_cut_and_cap_ov2(
         let code_slot = frame.addr();
         let list = frame.addr() + 0x10;
         let code = e
-            .call(0x00e1_de00, &args![clone, Ptr::new(code_slot), plane])
+            .call(0x00e1_de00, &args![clone, Ptr::<()>::new(code_slot), plane])
             .ptr::<()>();
         let code = e.mem.u32(code.addr());
         e.mem.set_u32(o, code);
@@ -12912,7 +12912,7 @@ pub fn mesh_cut_and_cap_ov2(
             e.mem.set_u32(list + 4, 0);
             e.mem.set_u32(list + 8, 0x8000_0000);
             mesh_flood_fill_detached_parts(e, clone);
-            e.call(0x00e1_b820, &args![clone, Ptr::new(list), 1, 1])
+            e.call(0x00e1_b820, &args![clone, Ptr::<()>::new(list), 1, 1])
                 .i32();
             let mut index = 0i32;
             while index < e.mem.i32(list + 4) {
@@ -13061,12 +13061,12 @@ fn fill_ring_attempt(e: &mut Engine, this: Ptr, s: u32, ring: u32, seed: u32) ->
             e.call(
                 0x00e2_7ea0,
                 &args![
-                    Ptr::new(t),
-                    Ptr::new(result),
+                    Ptr::<()>::new(t),
+                    Ptr::<()>::new(result),
                     x as u32,
                     y as u32,
                     1,
-                    Ptr::new(located),
+                    Ptr::<()>::new(located),
                     0
                 ],
             )
@@ -13128,7 +13128,7 @@ fn fill_ring_attempt(e: &mut Engine, this: Ptr, s: u32, ring: u32, seed: u32) ->
             let (x1, y1) = grid_position(e, t + 0x6a0, start_position, low);
             e.call(
                 0x00e2_6010,
-                &args![Ptr::new(t), Ptr::new(edge_out), x1, y1, x2, y2, 1, list],
+                &args![Ptr::<()>::new(t), Ptr::<()>::new(edge_out), x1, y1, x2, y2, 1, list],
             )
             .ptr::<()>();
             if e.mem.u32(edge_out) != 0 {
