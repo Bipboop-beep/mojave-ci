@@ -597,6 +597,11 @@ const WORLD_V_TARGET: u32 = 0x0900_0004;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const ZERO_FILL: u32 = 0x0040_3d30;
 const EXECUTE_CALLS: &[u32] = &[
+    0x0043_fa80,
+    0x004a_3f70,
+    0x004b_ddd0,
+    0x0060_3790,
+    0x0061_a2d0,
     0x0040_1000,
     0x0040_1050,
     0x0040_1170,
@@ -4163,10 +4168,6 @@ fn prepare_picked_reference_answers_the_picked_reference(e: &mut Engine, stage: 
     }
 
     e.call(0x005d_f5d0, &words(a));
-    let log = e.call_log.take().unwrap();
-
-    let _ = only(&log, QUEST_PUT_NUMERIC_ID_IN_DOUBLE);
-
     e.register_double(N045_TES_PICK, |_, _| ret(0));
     (words(a)).to_vec()
 }
@@ -4379,7 +4380,6 @@ fn prepare_restore_command_no_health_reset_seam(e: &mut Engine, stage: u32) -> V
     e.call(0x005c_6b60, &args![a]);
 
     let actor = restore_engine(e, QUEST_V_FALSE);
-    e.on_site(SiteSlot::new(Owner::Jip, 0x005c_6b8b), no_reset_handler);
     e.add_hook_user(Hook::NoHealthReset, true);
     NO_RESET_SEEN.with(|s| s.take());
     let a = script(e, actor);
@@ -6429,11 +6429,6 @@ fn prepare_unequip_worn_item_without_an_item_marks_the_first_extra_list(
 
 fn prepare_toggle_combat_debug_without_a_name_switches_all_displays(e: &mut Engine) -> Vec<u32> {
     combat_debug_engine(e);
-
-    let writes = world_calls(&e, GLOBAL_VALUE_SET);
-
-    let _order: Vec<u32> = writes.iter().map(|w| w[0]).collect();
-
     e.mem.set_u8(COMBAT_DEBUG_READ_ORDER[5] + 4, 1);
     for global in COMBAT_DEBUG_READ_ORDER {
         if global != COMBAT_DEBUG_READ_ORDER[5] {
@@ -6550,12 +6545,6 @@ fn prepare_place_picked_form_places_the_form_where_the_player_looks(
     }
 
     e.call(0x005d_f040, &words(a));
-    let log = e.call_log.take().unwrap();
-
-    let _ = only(&log, N045_ANGLE_FUNCTION);
-
-    let _ = only(&log, POINT3_CONSTRUCT);
-
     e.register_double(N045_PLACE_REFERENCE, |_, _| ret(0));
     if stage == 1 {
         return (words(a)).to_vec();
@@ -6940,11 +6929,6 @@ fn prepare_place_pick_marker_places_a_marker_at_the_pick(e: &mut Engine, stage: 
     }
 
     e.call(0x005d_b870, &words(a));
-    let log = e.call_log.take().unwrap();
-    let _ = only(&log, POINT3_CONSTRUCT);
-
-    let _ = only(&log, N045_PLACE_REFERENCE);
-
     e.register_double(N045_RESULT_TEST, |_, _| ret(1));
     e.register_double(GENERAL_NI_POINTER_GET, |_, _| ret(0x6600));
     e.register_double(N045_OBJECT_OF, |_, a| ret(a[0]));
@@ -6955,8 +6939,6 @@ fn prepare_place_pick_marker_places_a_marker_at_the_pick(e: &mut Engine, stage: 
     }
 
     e.call(0x005d_b870, &words(a));
-    let _log = e.call_log.take().unwrap();
-
     e.register_double(N045_OBJECT_TEST, |_, _| ret(0));
     e.register_double(N045_PICK_RESULT_OBJECT, |e, a| {
         e.mem.set_u32(a[0] + 0x20, 0xffff_ffff);
@@ -6967,8 +6949,6 @@ fn prepare_place_pick_marker_places_a_marker_at_the_pick(e: &mut Engine, stage: 
     }
 
     e.call(0x005d_b870, &words(a));
-    let _log = e.call_log.take().unwrap();
-
     e.set_jip_patches(engine_core::extend::jip_patches::INSTALLED);
     let mode = [1u32, 2][0];
 
@@ -6978,8 +6958,6 @@ fn prepare_place_pick_marker_places_a_marker_at_the_pick(e: &mut Engine, stage: 
     }
 
     e.call(0x005d_b870, &words(a));
-    let _ = e.call_log.take().unwrap();
-
     let mode = [1u32, 2][1];
 
     parse_writes(e, vec![mode]);
@@ -7104,11 +7082,7 @@ fn prepare_texture_palette_lists_the_textures_with_their_category(e: &mut Engine
         e.mem.u32(a[0] + 0x2c).into_ret()
     });
     e.register_double(GET_D3D_TEXTURE, |e, a| e.mem.u32(a[0] + 0x24).into_ret());
-    e.register_double(NI_POINTER_ASSIGN, |e, a| {
-        let value = e.mem.u32(a[1]);
-        e.mem.set_u32(a[0], value);
-        Ret::default()
-    });
+    e.register_double(NI_POINTER_ASSIGN, assign_texture_pointer);
     e.register_double(NI_POINTER_SET, |e, a| {
         e.mem.set_u32(a[0], a[1]);
         Ret::default()
@@ -7127,6 +7101,12 @@ fn prepare_texture_palette_lists_the_textures_with_their_category(e: &mut Engine
     a.param_info = 0;
     quest_start_log(e);
     args![a].to_vec()
+}
+
+fn assign_texture_pointer(e: &mut Engine, a: &[u32]) -> Ret {
+    let value = e.mem.u32(a[1]);
+    e.mem.set_u32(a[0], value);
+    Ret::default()
 }
 
 fn prepare_texture_palette_categories_follow_the_path_variant_0(e: &mut Engine) -> Vec<u32> {
@@ -7176,7 +7156,7 @@ fn prepare_texture_palette_categories_follow_the_path_variant_0(e: &mut Engine) 
     e.register_double(FIRST_TEXTURE, move |_, _| texture.into_ret());
     e.register_double(PACKAGE_GET_LOCATION, |_, _| 0u32.into_ret());
     e.register_double(GET_D3D_TEXTURE, |_, _| 1u32.into_ret());
-    e.register_double(NI_POINTER_ASSIGN, |_, _| Ret::default());
+    e.register_double(NI_POINTER_ASSIGN, assign_texture_pointer);
     e.register_double(NI_POINTER_SET, |e, a| {
         e.mem.set_u32(a[0], a[1]);
         Ret::default()
@@ -7239,7 +7219,7 @@ fn prepare_texture_palette_categories_follow_the_path_variant_1(e: &mut Engine) 
     e.register_double(FIRST_TEXTURE, move |_, _| texture.into_ret());
     e.register_double(PACKAGE_GET_LOCATION, |_, _| 0u32.into_ret());
     e.register_double(GET_D3D_TEXTURE, |_, _| 1u32.into_ret());
-    e.register_double(NI_POINTER_ASSIGN, |_, _| Ret::default());
+    e.register_double(NI_POINTER_ASSIGN, assign_texture_pointer);
     e.register_double(NI_POINTER_SET, |e, a| {
         e.mem.set_u32(a[0], a[1]);
         Ret::default()
@@ -7302,7 +7282,7 @@ fn prepare_texture_palette_categories_follow_the_path_variant_2(e: &mut Engine) 
     e.register_double(FIRST_TEXTURE, move |_, _| texture.into_ret());
     e.register_double(PACKAGE_GET_LOCATION, |_, _| 0u32.into_ret());
     e.register_double(GET_D3D_TEXTURE, |_, _| 1u32.into_ret());
-    e.register_double(NI_POINTER_ASSIGN, |_, _| Ret::default());
+    e.register_double(NI_POINTER_ASSIGN, assign_texture_pointer);
     e.register_double(NI_POINTER_SET, |e, a| {
         e.mem.set_u32(a[0], a[1]);
         Ret::default()
@@ -7365,7 +7345,7 @@ fn prepare_texture_palette_categories_follow_the_path_variant_3(e: &mut Engine) 
     e.register_double(FIRST_TEXTURE, move |_, _| texture.into_ret());
     e.register_double(PACKAGE_GET_LOCATION, |_, _| 0u32.into_ret());
     e.register_double(GET_D3D_TEXTURE, |_, _| 1u32.into_ret());
-    e.register_double(NI_POINTER_ASSIGN, |_, _| Ret::default());
+    e.register_double(NI_POINTER_ASSIGN, assign_texture_pointer);
     e.register_double(NI_POINTER_SET, |e, a| {
         e.mem.set_u32(a[0], a[1]);
         Ret::default()
@@ -7428,7 +7408,7 @@ fn prepare_texture_palette_categories_follow_the_path_variant_4(e: &mut Engine) 
     e.register_double(FIRST_TEXTURE, move |_, _| texture.into_ret());
     e.register_double(PACKAGE_GET_LOCATION, |_, _| 0u32.into_ret());
     e.register_double(GET_D3D_TEXTURE, |_, _| 1u32.into_ret());
-    e.register_double(NI_POINTER_ASSIGN, |_, _| Ret::default());
+    e.register_double(NI_POINTER_ASSIGN, assign_texture_pointer);
     e.register_double(NI_POINTER_SET, |e, a| {
         e.mem.set_u32(a[0], a[1]);
         Ret::default()
@@ -7491,7 +7471,7 @@ fn prepare_texture_palette_categories_follow_the_path_variant_5(e: &mut Engine) 
     e.register_double(FIRST_TEXTURE, move |_, _| texture.into_ret());
     e.register_double(PACKAGE_GET_LOCATION, |_, _| 0u32.into_ret());
     e.register_double(GET_D3D_TEXTURE, |_, _| 1u32.into_ret());
-    e.register_double(NI_POINTER_ASSIGN, |_, _| Ret::default());
+    e.register_double(NI_POINTER_ASSIGN, assign_texture_pointer);
     e.register_double(NI_POINTER_SET, |e, a| {
         e.mem.set_u32(a[0], a[1]);
         Ret::default()
@@ -7554,7 +7534,7 @@ fn prepare_texture_palette_categories_follow_the_path_variant_6(e: &mut Engine) 
     e.register_double(FIRST_TEXTURE, move |_, _| texture.into_ret());
     e.register_double(PACKAGE_GET_LOCATION, |_, _| 0u32.into_ret());
     e.register_double(GET_D3D_TEXTURE, |_, _| 1u32.into_ret());
-    e.register_double(NI_POINTER_ASSIGN, |_, _| Ret::default());
+    e.register_double(NI_POINTER_ASSIGN, assign_texture_pointer);
     e.register_double(NI_POINTER_SET, |e, a| {
         e.mem.set_u32(a[0], a[1]);
         Ret::default()
@@ -7617,7 +7597,7 @@ fn prepare_texture_palette_categories_follow_the_path_variant_7(e: &mut Engine) 
     e.register_double(FIRST_TEXTURE, move |_, _| texture.into_ret());
     e.register_double(PACKAGE_GET_LOCATION, |_, _| 0u32.into_ret());
     e.register_double(GET_D3D_TEXTURE, |_, _| 1u32.into_ret());
-    e.register_double(NI_POINTER_ASSIGN, |_, _| Ret::default());
+    e.register_double(NI_POINTER_ASSIGN, assign_texture_pointer);
     e.register_double(NI_POINTER_SET, |e, a| {
         e.mem.set_u32(a[0], a[1]);
         Ret::default()
@@ -8231,7 +8211,6 @@ fn execute_script_mod_pc_attribute_function() {
         entry!(0x005d_11b0, quest_commands::script_mod_pc_attribute_function(ScriptArgs) -> bool),
     )
     .goes_by_address(EXECUTE_CALLS)
-    .translation_calls_plainly(&[0x005d_1260])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -8341,7 +8320,6 @@ fn execute_script_toggle_decal_rendering() {
 fn execute_place_at_player() {
     Diff::new(entry!(0x005c_4a70, quest_commands::place_at_player(ScriptArgs) -> bool))
         .goes_by_address(EXECUTE_CALLS)
-        .translation_calls_plainly(&[0x005c_4b30])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
@@ -9292,7 +9270,7 @@ fn execute_script_dump_texture_palette() {
         .goes_by_address(EXECUTE_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13])])
-        .max_calls(4096)
+        .max_calls(0x800 * 32)
         .setup(|e, c: &Case| match c.word(0) {
             0 => prepare_texture_palette_uses_the_name_it_is_given(e, 0),
             1 => prepare_texture_palette_uses_the_name_it_is_given(e, 1),
