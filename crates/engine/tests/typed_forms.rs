@@ -18900,11 +18900,11 @@ fn globals_load_jip_g52_seam() {
         .assert_same();
 }
 
+#[path = "typed_forms/actor_inventory.rs"]
+mod actor_inventory;
 #[path = "typed_forms/file_records.rs"]
 mod file_records;
 #[path = "typed_forms/record_streams.rs"]
 mod record_streams;
 #[path = "typed_forms/record_values.rs"]
 mod record_values;
-#[path = "typed_forms/actor_inventory.rs"]
-mod actor_inventory;
