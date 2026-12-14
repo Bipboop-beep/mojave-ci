@@ -465,7 +465,7 @@ pub fn bhk_liquid_action_set_target_object(
         }
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), this.addr());
-            fn_00cbc7b0(e, Ptr::new(list), slot);
+            e.call(0x00cb_c7b0, &args![list, slot]);
         });
     }
     e.mem.set_u32(word, saved);
@@ -558,7 +558,7 @@ fn update_holder_in_frame(
                 if node != 0 {
                     let target = e.mem.u32(node + 0x18);
                     if target != 0 {
-                        bhk_liquid_action_set_target_object(e, this, target);
+                        e.call(0x00cb_cbd0, &args![this, target]);
                     }
                 }
             }
@@ -607,7 +607,7 @@ fn update_holder_in_frame(
                         let layer = layer_word & 0x7f;
                         let points = e.mem.u32(owner + 0x28);
                         if (layer == 1 || layer == 0xd) && e.mem.u16(points + 4) != 0 {
-                            let last = fn_00cbc8f0(e, Ptr::new(owner), 0) as u32 & 0xffff;
+                            let last = e.call(0x00cb_c8f0, &args![owner, 0u32]).u32() & 0xffff;
                             let data = e.mem.u32(owner + 0xc);
                             let entry = u32::from(e.mem.u8(data + last)) << 5;
                             let source = points + entry + 0x30;
@@ -909,7 +909,7 @@ pub fn bhk_liquid_action_init(e: &mut Engine, this: Ptr<BhkLiquidAction>, info: 
             if node != 0 {
                 let target = e.mem.u32(node + 0x18);
                 if target != 0 {
-                    bhk_liquid_action_set_target_object(e, this, target);
+                    e.call(0x00cb_cbd0, &args![this, target]);
                 }
             }
         }

@@ -2740,7 +2740,11 @@ pub fn bhk_extended_mesh_shape_scalar_deleting_destructor(
     flags: u32,
 ) -> Ptr {
     const ARGUMENT: u32 = 0x18;
-    e.call(0x00cc_bc00, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00cc_bc00,
+        crate::havok::shape_resources::bhk_extended_mesh_shape_destruct(e, this)
+    );
     if (flags & 1) != 0 {
         engine_core::typed_call!(
             crate::crt::FAMILY,

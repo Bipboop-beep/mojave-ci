@@ -524,7 +524,15 @@ fn piece_in_frame(
             }
         }
         e.vcall(group, 0xdc, &args![clone, 1u32]);
-        e.call(0x00c6_bd00, &args![clone, 1u32]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_bd00,
+            crate::havok::shape_resources::bhk_ni_collision_object_reset_sim(
+                e,
+                Ptr::new(clone),
+                true
+            )
+        );
         zero_update_data(e, out_word);
         typed_call!(
             scene::FAMILY,

@@ -186,6 +186,16 @@ const WARNING_MIDDLE: u32 = 0x010c_7854;
 const WRAPPER_RELEASE_DELETE: u32 = 0x0900_0204;
 const X87_EXP: u32 = 0x00ec_ae6c;
 const SHAPE_CALLS: &[u32] = &[
+    0x0043_9410,
+    0x004a_3970,
+    0x0096_ae90,
+    0x00aa_1070,
+    0x00c9_c390,
+    0x00ca_49a0,
+    0x00ca_4d20,
+    0x00ca_7310,
+    0x00ed_2795,
+    0x00ed_2808,
     0x0040_6d00,
     0x0043_8170,
     0x0045_7910,
@@ -893,6 +903,7 @@ fn rtti_object(e: &mut Engine, chain: &[u32], hk: u32) -> u32 {
 }
 
 fn collision_engine(e: &mut Engine) {
+    e.call_log = Some(vec![]);
     e.map(COLLISION_OBJECT_COUNT, 0x20);
     e.map(COLLISION_EMPTY_FIXED_STRING, 4);
     e.map(ROTATION_EPSILON, 4);
@@ -996,6 +1007,7 @@ fn recording_wrapper(e: &mut Engine, slots: &[(u32, u32)], log: &Calls) -> u32 {
 }
 
 fn strips_engine(e: &mut Engine) {
+    e.call_log = Some(vec![]);
     e.map(STRIPS_SERIALIZABLE_COUNT, 4);
     e.map(STRIPS_SHAPE_COUNT, 4);
     e.map(0x0126_82e0, 0x20);
@@ -4352,7 +4364,6 @@ fn shape_bhk_liquid_action_update() {
         shape_resources::bhk_liquid_action_update(Ptr<BhkLiquidAction>, f32)
     ))
     .goes_by_address(SHAPE_CALLS)
-    .translation_calls_plainly(&[0x00cb_c7b0, 0x00cb_c8f0, 0x00cb_cbd0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
@@ -4475,7 +4486,6 @@ fn shape_bhk_packed_ni_tri_strips_shape_build_display_geometry() {
         )
     ))
     .goes_by_address(SHAPE_CALLS)
-    .translation_calls_plainly(&[0x00a5_b790])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -4542,7 +4552,6 @@ fn shape_bhk_packed_ni_tri_strips_shape_create_cinfo() {
         ) -> Ptr
     ))
     .goes_by_address(SHAPE_CALLS)
-    .translation_calls_plainly(&[0x00ca_5360, 0x00ca_5580])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4631,7 +4640,6 @@ fn shape_bhk_liquid_action_set_target_object() {
         shape_resources::bhk_liquid_action_set_target_object(Ptr<BhkLiquidAction>, u32)
     ))
     .goes_by_address(SHAPE_CALLS)
-    .translation_calls_plainly(&[0x00cb_c7b0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4823,7 +4831,6 @@ fn shape_copy_collision_members() {
         )
     ))
     .goes_by_address(SHAPE_CALLS)
-    .translation_calls_plainly(&[0x00c6_b980])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5092,7 +5099,6 @@ fn shape_bhk_ni_tri_strips_shape_load_binary() {
         shape_resources::bhk_ni_tri_strips_shape_load_binary(Ptr<BhkNiTriStripsShape>, Ptr)
     ))
     .goes_by_address(SHAPE_CALLS)
-    .translation_calls_plainly(&[0x00ca_7310, 0x00ca_73c0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)

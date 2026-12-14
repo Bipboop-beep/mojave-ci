@@ -90,7 +90,15 @@ pub fn bhk_ni_collision_object_link_object(e: &mut Engine, this: Ptr, stream: Pt
             .set_u32(scene.addr() + FIELD_30, (flags & MASK) | MASK_2);
     }
     let body = e.call(0x00a6_3430, &args![stream]).ptr::<()>();
-    e.call(0x00c6_b980, &args![this, body]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_b980,
+        crate::havok::shape_resources::bhk_ni_collision_object_set_world_object(
+            e,
+            this.cast(),
+            body
+        )
+    );
 }
 
 // Typed from 00c7a730
@@ -264,9 +272,17 @@ pub fn weapon_object_weapon_object(
 // Typed from 00c8b410
 pub fn bhk_list_shape_link(e: &mut Engine, this: Ptr, flag: u32) {
     if (flag.to_le_bytes()[0]) != 0 {
-        e.call(0x00c8_b2b0, &args![this]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_b2b0,
+            crate::havok::shape_resources::retain_wrappers(e, this)
+        );
     } else {
-        e.call(0x00c8_b310, &args![this]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_b310,
+            crate::havok::shape_resources::release_wrappers(e, this)
+        );
     }
     engine_core::typed_call!(
         crate::havok::FAMILY,

@@ -28,7 +28,6 @@ mod collision_object {
     use super::*;
     use engine_typed::havok::collision_object as co;
 
-    const COPY_MEMBERS: u32 = 0x00c6_ba30;
     const BASE_ADD_VIEWER_STRINGS: u32 = 0x00c6_c430;
     const OPERATOR_NEW: u32 = 0x00aa_13e0;
     const NO_EFFECT: u32 = 0x00a2_9680;
@@ -224,7 +223,7 @@ mod collision_object {
             e.register_double(OPERATOR_NEW, move |_, _| {
                 answer(if succeeds { block } else { 0 })
             });
-            e.register(COPY_MEMBERS, nothing);
+            e.register(0x00aa_1000, nothing);
             vec![e.mem.alloc(0x14), c.word(1)]
         })
         .run()

@@ -1,6 +1,10 @@
 //! Collision shapes, strip and subpart serialization, and liquid actions.
 use super::{
-    actions::enter_scope, bhk_constraint::allocate_havok, character_point_collector::allocator,
+    actions::{enter_scope, havok_action as havok_of},
+    agents::copy_float,
+    bhk_constraint::allocate_havok,
+    character_controller::release_fixed_string,
+    character_point_collector::allocator,
     character_proxy::push_viewer_string,
 };
 use engine_core::prelude::*;
@@ -63,12 +67,9 @@ struct PartSource {
 }
 const ACTION_RTTI: u32 = 0x0126_8420;
 const ADD_PROPERTY: u32 = 0x00cd_2be0;
-const ARRAY_ALLOCATE: u32 = 0x00aa_1070;
 const ARRAY_CLEAR: u32 = 0x00ca_4b20;
-const ARRAY_SET_AT: u32 = 0x00ca_49a0;
 const ARRAY_SET_SIZE: u32 = 0x00ca_47f0;
 const ARRAY_VTABLE: u32 = 0x010c_7600;
-const ATTACH_PROPERTY: u32 = 0x0043_9410;
 const BASE_ADD_VIEWER_STRINGS: u32 = 0x00a8_1160;
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
 const CINFO_FLOAT: u32 = 0x010c_72c0;
@@ -86,7 +87,6 @@ const COLLISION_INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const COLLISION_INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const COLLISION_NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const COLLISION_SET_NAME: u32 = 0x00a5_b950;
-const CONTACT_GET: u32 = 0x00c9_c390;
 const COUNT_LIQUID_ACTION: u32 = 0x0126_841c;
 const COUNT_SHAPE: u32 = 0x0126_8678;
 const DEBUG_DISPLAY_NAME: u32 = 0x010c_43d8;
@@ -94,7 +94,6 @@ const DEFAULT_VECTOR: u32 = 0x0126_7e30;
 const DISPLAY_NAME: u32 = 0x010c_3fc0;
 const DISPLAY_SCALE: u32 = 0x011b_1864;
 const EMPTY_CAPACITY: u32 = 0x8000_0000;
-const EMPTY_FIXED_STRING: u32 = 0x0109_b220;
 const EMPTY_SUBPART: u32 = 0x0126_82f0;
 const EXTENDED_INDEX_ARRAY_VTABLE: u32 = 0x0109_b2d4;
 const EXTENDED_INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
@@ -132,7 +131,6 @@ const MAP_SET_AT: u32 = 0x00b5_7ea0;
 const MATERIAL_PROPERTY_CONSTRUCT: u32 = 0x00a7_5650;
 const MEMORY_MANAGER: u32 = 0x011f_6238;
 const MESH_SHAPE_CONSTRUCT: u32 = 0x00ca_4bc0;
-const MESH_SHAPE_COPY_SCALE: u32 = 0x00ca_4d20;
 const NAME_ACTIVE: u32 = 0x010c_4418;
 const NAME_COUNT: u32 = 0x010c_41b0;
 const NAME_FACE_DOWN: u32 = 0x010c_43e4;
@@ -154,7 +152,6 @@ const NI_TRI_STRIPS_CONSTRUCT: u32 = 0x00a7_1cc0;
 const NI_TRI_STRIPS_RTTI: u32 = 0x011f_4a70;
 const OBJECT_LOAD_BINARY: u32 = 0x00a5_d610;
 const POINT_EQUAL: u32 = 0x0043_90c0;
-const POINT_FROM_VECTOR: u32 = 0x004a_3970;
 const LIQUID_ACTION_POOL: u32 = 0x011f_6238;
 const PREPARE_DEBUG_GEOMETRY: u32 = 0x00c8_11f0;
 const PROPERTY_ID: u32 = 0x0126_7b70;
@@ -211,7 +208,7 @@ fn add_part_strings(e: &mut Engine, this: Ptr<BhkNiTriStripsShape>, strings: u32
             &args![STRIPS_NAME_PART, index],
         )
         .u32();
-    strips_set_viewer_string_inline(e, strings, text);
+    set_viewer_string_inline(e, strings, text);
     let record = part_record(e, this.addr(), index);
     let material = part_material(e, record);
     let text = e
@@ -220,7 +217,7 @@ fn add_part_strings(e: &mut Engine, this: Ptr<BhkNiTriStripsShape>, strings: u32
             &args![STRIPS_NAME_MATERIAL, material],
         )
         .u32();
-    strips_set_viewer_string_inline(e, strings, text);
+    set_viewer_string_inline(e, strings, text);
     let word = e.mem.u32(record + 4);
     e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), word);
@@ -253,7 +250,11 @@ fn append_index(e: &mut Engine, array: u32, value: u32) {
     let index = u32::from(e.mem.u16(array + 0xa));
     if index >= u32::from(e.mem.u16(array + 8)) {
         let step = u32::from(e.mem.u16(array + 0xe));
-        typed_call!(crate::havok::FAMILY, 0x00a5_b790, crate::havok::shape_resources::resize_pointer_array(e, Ptr::new(array), step + index); inline);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00a5_b790,
+            crate::havok::shape_resources::resize_pointer_array(e, Ptr::new(array), step + index)
+        );
     }
     let data = e.mem.u32(array + 4);
     let size = u32::from(e.mem.u16(array + 0xa));
@@ -431,7 +432,15 @@ fn build_subpart_geometry(
     let references = e.mem.u32(material + 0x44);
     e.mem.set_u32(material + 0x44, references.wrapping_add(1));
     e.mem.set_u32(material + 0x30, blue);
-    e.call(ATTACH_PROPERTY, &args![display, material]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_9410,
+        crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(
+            e,
+            Ptr::new(display),
+            Ptr::new(material)
+        )
+    );
     e.vcall(node.addr(), 0xdc, &args![display, 1u32]);
 }
 
@@ -569,11 +578,6 @@ fn container_of(e: &mut Engine, this: u32) -> u32 {
     0
 }
 
-fn copy_float(e: &mut Engine, from: u32, to: u32) {
-    let bits = x87_quiet_bits(e.mem.u32(from));
-    e.mem.set_u32(to, bits);
-}
-
 fn derives_from(e: &mut Engine, object: u32, rtti: u32) -> bool {
     let mut node = e.vcall(object, 8, &args![]).u32();
     while node != 0 {
@@ -621,14 +625,6 @@ fn allocate_wrapper_data(e: &mut Engine) -> u32 {
     {
         let parameters = args![];
         e.inline_helper().call(0x00cc_b9a0, &parameters).u32()
-    }
-}
-
-fn havok_of(e: &Engine, this: u32) -> u32 {
-    if this == 0 {
-        0
-    } else {
-        e.mem.u32(this + 8)
     }
 }
 
@@ -780,7 +776,11 @@ fn load_old_mesh_shape(e: &mut Engine, this: Ptr<BhkNiTriStripsShape>, stream: u
     e.call(OBJECT_LOAD_BINARY, &args![this, stream_ptr]);
     e.with_stack(0xc0, |e, block| {
         let base = block.addr();
-        {let parameters=args![block]; e.inline_helper().call(0x00ca_7310,&parameters);};
+        typed_call!(
+            super::FAMILY,
+            0x00ca_7310,
+            super::entity_simulation::bhknitristripsshape_initialize_offset(e, block)
+        );
         let io = e.mem.u32(stream + 0x24c);
         let function = e.mem.u32(io + 8);
         let read = e
@@ -814,7 +814,11 @@ fn load_old_mesh_shape(e: &mut Engine, this: Ptr<BhkNiTriStripsShape>, stream: u
         let constant = x87_quiet_bits(e.mem.u32(CINFO_FLOAT));
         e.mem.set_u32(cinfo + 4, constant);
         e.call(STREAM_READ_MULTIPLE_LINK_IDS, &args![stream_ptr]);
-        typed_call!(crate::havok::FAMILY, 0x00ca_73c0, crate::havok::shape_resources::destroy_mesh_block(e, block); inline);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00ca_73c0,
+            crate::havok::shape_resources::destroy_mesh_block(e, block)
+        );
     });
 }
 
@@ -919,12 +923,6 @@ fn release_array(e: &mut Engine, heap: u32, array: u32) {
     if (capacity as i32) >= 0 {
         let data = e.mem.u32(array);
         e.vcall(heap, 0x10, &args![data, (capacity & CAPACITY_MASK) * 4]);
-    }
-}
-
-fn release_fixed_string(e: &mut Engine, handle: u32) {
-    if handle != e.global::<u32>(EMPTY_FIXED_STRING) {
-        e.call(INTERLOCKED_DECREMENT, &args![handle.wrapping_sub(8)]);
     }
 }
 
@@ -1273,33 +1271,6 @@ pub(crate) fn strips_allocate_aligned(e: &mut Engine, size: u32) -> u32 {
     block
 }
 
-pub(crate) fn strips_set_viewer_string_inline(e: &mut Engine, strings: u32, text: u32) {
-    let index = u32::from(e.mem.u16(strings + 0xa));
-    if index >= u32::from(e.mem.u16(strings + 8)) {
-        let step = u32::from(e.mem.u16(strings + 0xe));
-        e.call(STRIPS_STRINGS_GROW, &args![strings, step + index]);
-    }
-    let data = e.mem.u32(strings + 4);
-    let size = u32::from(e.mem.u16(strings + 0xa));
-    let present = e.mem.u16(strings + 0xc);
-    if index >= size {
-        e.mem.set_u16(strings + 0xa, (index + 1) as u16);
-        if text != 0 {
-            e.mem.set_u16(strings + 0xc, present.wrapping_add(1));
-        }
-    } else {
-        let old = e.mem.u32(data + index * 4);
-        if text != 0 {
-            if old == 0 {
-                e.mem.set_u16(strings + 0xc, present.wrapping_add(1));
-            }
-        } else if old != 0 {
-            e.mem.set_u16(strings + 0xc, present.wrapping_add(0xffff));
-        }
-    }
-    e.mem.set_u32(data + index * 4, text);
-}
-
 fn swap_cinfo_words(e: &mut Engine, cinfo: u32) {
     for offset in [4u32, 0x20, 0x24, 0x28, 0x2c] {
         let word = e.mem.u32(cinfo + offset);
@@ -1347,7 +1318,13 @@ fn update_holder_in_frame(
                 if node != 0 {
                     let target = e.mem.u32(node + 0x18);
                     if target != 0 {
-                        typed_call!(crate::havok::FAMILY, 0x00cb_cbd0, crate::havok::shape_resources::bhk_liquid_action_set_target_object(e, this, target); inline);
+                        typed_call!(
+                            crate::havok::FAMILY,
+                            0x00cb_cbd0,
+                            crate::havok::shape_resources::bhk_liquid_action_set_target_object(
+                                e, this, target
+                            )
+                        );
                     }
                 }
             }
@@ -1396,7 +1373,11 @@ fn update_holder_in_frame(
                 if index >= count {
                     break;
                 }
-                let item = e.call(CONTACT_GET, &args![body, index as u32]).u32();
+                let item = typed_call!(
+                    super::FAMILY,
+                    0x00c9_c390,
+                    super::simulation_operations::hkpentity_get(e, Ptr::new(body), index)
+                );
                 let owner = e.mem.u32(item + 0xc);
                 if e.vcall(owner, 0x20, &args![]).u32() == 0xb {
                     let first = e.mem.u32(item + 0x14);
@@ -1412,8 +1393,15 @@ fn update_holder_in_frame(
                         let layer = layer_word & 0x7f;
                         let points = e.mem.u32(owner + 0x28);
                         if (layer == 1 || layer == 0xd) && e.mem.u16(points + 4) != 0 {
-                            let last = typed_call!(crate::havok::FAMILY, 0x00cb_c8f0, crate::havok::shape_resources::last_byte_index(e, Ptr::new(owner), 0); inline)
-                                as u32
+                            let last = typed_call!(
+                                crate::havok::FAMILY,
+                                0x00cb_c8f0,
+                                crate::havok::shape_resources::last_byte_index(
+                                    e,
+                                    Ptr::new(owner),
+                                    0
+                                )
+                            ) as u32
                                 & 0xffff;
                             let data = e.mem.u32(owner + 0xc);
                             let entry = u32::from(e.mem.u8(data + last)) << 5;
@@ -1432,7 +1420,7 @@ fn update_holder_in_frame(
                                         crate::word_as(first_point)
                                     )
                                 );
-                                e.call(POINT_FROM_VECTOR, &args![me + 0x30, second_point]);
+                                typed_call!(crate::cell_refs::FAMILY, 0x004a_3970, crate::cell_refs::reference_lifecycle::bgsdecalmanager_initialize(e, Ptr::new(me + 0x30), Ptr::new(second_point)));
                                 let zero = e.mem.u32(ZERO_FLOAT);
                                 for lane in 0..4 {
                                     e.mem.set_u32(velocity + 4 * lane, zero);
@@ -1740,7 +1728,12 @@ pub fn resize_pointer_array(e: &mut Engine, this: Ptr, new_size: u32) {
         e.mem.set_u32(array + 4, 0);
     } else {
         let bytes = u32::from(new_size as u16) * 2;
-        let data = e.call(ARRAY_ALLOCATE, &args![bytes]).u32();
+        let data = typed_call!(
+            crate::dispatch::FAMILY,
+            0x00aa_1070,
+            crate::dispatch::runtime_objects::allocate_bytes(e, bytes)
+        )
+        .addr();
         e.mem.set_u32(array + 4, data);
         let size = e.mem.u16(array + 0xa);
         for index in 0..u32::from(size) {
@@ -1842,9 +1835,25 @@ pub fn copy_collision_members(
             }
         });
         e.with_stack(4, |e, held| {
-            engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a5_f860, crate::dispatch::methods::interlocked_decrement_initialize(e, crate::word_as(held), crate::word_as(clone)));
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                0x00a5_f860,
+                crate::dispatch::methods::interlocked_decrement_initialize(
+                    e,
+                    crate::word_as(held),
+                    crate::word_as(clone)
+                )
+            );
             let held_object = e.mem.u32(held.addr());
-            typed_call!(crate::havok::FAMILY, 0x00c6_b980, crate::havok::shape_resources::bhk_ni_collision_object_set_world_object(e, destination, Ptr::new(held_object)); inline);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_b980,
+                crate::havok::shape_resources::bhk_ni_collision_object_set_world_object(
+                    e,
+                    destination,
+                    Ptr::new(held_object)
+                )
+            );
             collision_release_reference(e, held_object);
         });
         collision_release_reference(e, body);
@@ -1871,7 +1880,15 @@ pub fn bhk_ni_collision_object_reset_sim(e: &mut Engine, node: Ptr, recurse: boo
             while remaining != 0 {
                 let child = child_at(e, as_node, remaining - 1);
                 remaining -= 1;
-                typed_call!(crate::havok::FAMILY, 0x00c6_bd00, crate::havok::shape_resources::bhk_ni_collision_object_reset_sim(e, Ptr::new(child), true); inline);
+                typed_call!(
+                    crate::havok::FAMILY,
+                    0x00c6_bd00,
+                    crate::havok::shape_resources::bhk_ni_collision_object_reset_sim(
+                        e,
+                        Ptr::new(child),
+                        true
+                    )
+                );
             }
         }
     }
@@ -1919,7 +1936,15 @@ pub fn bhk_ni_collision_object_synchronize_rec(e: &mut Engine, node: Ptr, flag: 
         let mut index = 0;
         loop {
             let child = child_at(e, as_node, index);
-            typed_call!(crate::havok::FAMILY, 0x00c6_c110, crate::havok::shape_resources::bhk_ni_collision_object_synchronize_rec(e, Ptr::new(child), flag); inline);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_c110,
+                crate::havok::shape_resources::bhk_ni_collision_object_synchronize_rec(
+                    e,
+                    Ptr::new(child),
+                    flag
+                )
+            );
             let count = collision_child_count(e, as_node);
             index += 1;
             if index >= count {
@@ -1994,7 +2019,14 @@ pub fn bhk_ni_collision_object_set_rigid_body_name(e: &mut Engine, node: Ptr) {
         let count = collision_child_count(e, as_node);
         for index in 0..count {
             let child = child_at(e, as_node, index);
-            typed_call!(crate::havok::FAMILY, 0x00c6_c210, crate::havok::shape_resources::bhk_ni_collision_object_set_rigid_body_name(e, Ptr::new(child)); inline);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_c210,
+                crate::havok::shape_resources::bhk_ni_collision_object_set_rigid_body_name(
+                    e,
+                    Ptr::new(child)
+                )
+            );
         }
     }
 }
@@ -2530,10 +2562,20 @@ pub fn bhk_packed_ni_tri_strips_shape_create_cinfo(
     e.mem.set_u8(created.addr(), u8::from(empty));
     if empty {
         let block = allocate_aligned(e, 0x30);
-        let cinfo = typed_call!(crate::havok::FAMILY, 0x00ca_5580, crate::havok::shape_resources::initialize_mesh_info(e, Ptr::new(block)); inline);
+        let cinfo = typed_call!(
+            crate::havok::FAMILY,
+            0x00ca_5580,
+            crate::havok::shape_resources::initialize_mesh_info(e, Ptr::new(block))
+        );
         e.set(this, BhkPackedNiTriStripsShape::pInfo, cinfo);
         if !e.get(this, BhkPackedNiTriStripsShape::phkObject).is_null() {
-            typed_call!(crate::havok::FAMILY, 0x00ca_5360, crate::havok::shape_resources::bhk_packed_ni_tri_strips_shape_copy_cinfo(e, this, cinfo); inline);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00ca_5360,
+                crate::havok::shape_resources::bhk_packed_ni_tri_strips_shape_copy_cinfo(
+                    e, this, cinfo
+                )
+            );
         }
     }
     let info = e.get(this, BhkPackedNiTriStripsShape::pInfo);
@@ -2820,7 +2862,15 @@ pub fn bhk_ni_tri_strips_shape_create_cinfo(
                     e.mem.set_f32(cinfo + offset, 1.0);
                 }
             } else {
-                e.call(MESH_SHAPE_COPY_SCALE, &args![havok, cinfo]);
+                typed_call!(
+                    super::FAMILY,
+                    0x00ca_4d20,
+                    super::entity_simulation::ni_t_large_array_update_array_remove_all(
+                        e,
+                        havok.addr(),
+                        cinfo
+                    )
+                );
             }
         }
     }
@@ -2897,7 +2947,13 @@ pub fn bhk_ni_tri_strips_shape_save_binary(
             let step = e.mem.u32(local + 0x14);
             e.call(ARRAY_SET_SIZE, &args![local, step + size]);
         }
-        e.call(ARRAY_SET_AT, &args![local, size, entry]);
+        typed_call!(
+            super::FAMILY,
+            0x00ca_49a0,
+            super::entity_simulation::ni_t_large_array_hk_ni_tri_strips_data_set_at(
+                e, local, size, entry
+            )
+        );
     }
     let array = cinfo + 8;
     e.call(ARRAY_CLEAR, &args![array]);
@@ -2988,7 +3044,16 @@ pub fn bhk_ni_tri_strips_shape_load_binary(
             let leftover = e.with_stack(8, |e, entry| {
                 e.mem.set_u32(entry.addr(), first);
                 e.mem.set_u32(entry.addr() + 4, second);
-                e.call(ARRAY_SET_AT, &args![array, size, entry]);
+                typed_call!(
+                    super::FAMILY,
+                    0x00ca_49a0,
+                    super::entity_simulation::ni_t_large_array_hk_ni_tri_strips_data_set_at(
+                        e,
+                        array,
+                        size,
+                        entry.addr()
+                    )
+                );
                 e.mem.u32(entry.addr())
             });
             release_reference(e, leftover);
@@ -3197,7 +3262,11 @@ pub fn bhk_liquid_action_set_target_object(
         }
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), this.addr());
-            typed_call!(crate::havok::FAMILY, 0x00cb_c7b0, crate::havok::shape_resources::copy_non_null_word(e, Ptr::new(list), slot); inline);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00cb_c7b0,
+                crate::havok::shape_resources::copy_non_null_word(e, Ptr::new(list), slot)
+            );
         });
     }
     e.mem.set_u32(word, saved);

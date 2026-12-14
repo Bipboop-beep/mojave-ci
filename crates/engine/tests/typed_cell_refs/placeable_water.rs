@@ -139,7 +139,6 @@ const NODE_GET_EXTRA_DATA: u32 = 0x00a5_bdd0;
 const BSX_FLAGS_NEW: u32 = 0x00c4_2f70;
 const NODE_ADD_EXTRA_DATA: u32 = 0x00a5_bca0;
 const BSX_FLAGS_SET: u32 = 0x0051_9230;
-const COLLISION_SET_BODY: u32 = 0x00c6_b980;
 const ADD_PROPERTY: u32 = 0x00cd_2be0;
 const BODY_SET_NODE: u32 = 0x00c8_5c10;
 const NODE_COLLISION: u32 = 0x004a_8b00;
@@ -372,12 +371,7 @@ fn stand_ins(e: &mut Engine) {
         }
         Ret::default()
     });
-    e.register(COLLISION_SET_BODY, |e, a| {
-        if a[0] != 0 {
-            e.mem.set_u32(a[0] + 0x10, a[1]);
-        }
-        Ret::default()
-    });
+    e.register(0x00cd_2a50, |_, _| Ret::default());
     e.register(VT_FN + SLOT_ADD_TO_WORLD, |e, a| {
         count::<ADDED>(e, a);
         ret(e.mem.u32(ADD_ANSWER))
@@ -519,6 +513,7 @@ fn water_world(e: &mut Engine, w: Water, height: u64) -> u32 {
         let held = junk(e, 0x80);
         e.mem.set_u32(held + 0x10, if w.shape { shape } else { 0 });
         let rigid = junk(e, 0x20);
+        e.mem.set_u32(rigid + 4, 2);
         e.mem.set_u32(rigid + 8, held);
         let collision = junk(e, 0x20);
         e.mem.set_u32(collision + 0x10, rigid);

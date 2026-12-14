@@ -5567,8 +5567,11 @@ pub fn bs_attach_points_is_equal(e: &mut Engine, this: Ptr, other: Ptr) -> u8 {
 
 // Typed from 00c657f0
 pub fn forward_37(e: &mut Engine, this: Ptr, first: Ptr, second: Ptr) {
-    const FORWARD_37_TARGET: u32 = 0x00c6_ba30;
-    e.call(FORWARD_37_TARGET, &args![this, first, second]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_ba30,
+        crate::havok::shape_resources::copy_collision_members(e, this.cast(), first.cast(), second)
+    );
 }
 
 // Typed from 00c66240

@@ -19,8 +19,6 @@ use engine_core::{args, layout, typed_call, Engine};
 
 use super::FAMILY;
 
-const COPY_MEMBERS: u32 = 0x00c6_ba30;
-const BASE_ADD_VIEWER_STRINGS: u32 = 0x00c6_c430;
 /// Velocity setters/getters of the Havok object and of the body wrapper.
 const SET_LINEAR_VELOCITY_OBJECT: u32 = 0x0056_16d0;
 const SET_ANGULAR_VELOCITY_OBJECT: u32 = 0x0056_1800;
@@ -44,9 +42,6 @@ const GET_VIEWER_STRING: u32 = 0x00a7_d330;
 const GET_VIEWER_STRING_OF_BOOL: u32 = 0x00a7_d370;
 const COLLISION_OBJECT_RTTI: u32 = 0x0120_43f8;
 const VIEWER_LABEL: u32 = 0x010c_3a30;
-/// The `bhkNiCollisionObject` methods the five binary/registration thunks jump to.
-const NI_COLLISION_OBJECT_LOAD_BINARY: u32 = 0x00c6_c330;
-const NI_COLLISION_OBJECT_SAVE_BINARY: u32 = 0x00c6_c380;
 
 layout! {
     /// `bhkCollisionObject` (Xbox PDB, 0x14 bytes).
@@ -87,7 +82,11 @@ fn release_lock(e: &mut Engine) {
 /// `bhkCollisionObject::LoadBinary`: a 5-byte jump to `bhkNiCollisionObject::LoadBinary`
 /// (`00c6c330`), passing on `this` and its one argument.
 pub fn bhk_collision_object_load_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(NI_COLLISION_OBJECT_LOAD_BINARY, &args![this, stream]);
+    typed_call!(
+        FAMILY,
+        0x00c6_c330,
+        super::shape_resources::bhk_ni_collision_object_load_binary(e, this.cast(), stream)
+    );
 }
 
 // Typed from 00c65810
@@ -109,7 +108,11 @@ pub fn bhk_collision_object_link_object(e: &mut Engine, this: Ptr, stream: Ptr) 
 /// `bhkCollisionObject::SaveBinary`: a 5-byte jump to `bhkNiCollisionObject::SaveBinary`
 /// (`00c6c380`), passing on `this` and its one argument.
 pub fn bhk_collision_object_save_binary(e: &mut Engine, this: Ptr, stream: Ptr) {
-    e.call(NI_COLLISION_OBJECT_SAVE_BINARY, &args![this, stream]);
+    typed_call!(
+        FAMILY,
+        0x00c6_c380,
+        super::shape_resources::bhk_ni_collision_object_save_binary(e, this.cast(), stream)
+    );
 }
 
 // Typed from 00c87fa0
@@ -218,7 +221,11 @@ pub fn bhk_collision_object_create_clone(
 ) -> Ptr {
     let scope = enter_scope(e);
     let clone = typed_call!(FAMILY, 0x00c6_5830, fn_00c65830(e));
-    e.call(COPY_MEMBERS, &args![this, clone, process]);
+    typed_call!(
+        FAMILY,
+        0x00c6_ba30,
+        super::shape_resources::copy_collision_members(e, this.cast(), clone.cast(), process)
+    );
     leave_scope(e, scope);
     clone
 }
@@ -432,7 +439,11 @@ pub fn bhk_collision_object_add_viewer_strings(
     strings: Ptr,
 ) {
     let scope = enter_scope(e);
-    e.call(BASE_ADD_VIEWER_STRINGS, &args![this, strings]);
+    typed_call!(
+        FAMILY,
+        0x00c6_c430,
+        super::shape_resources::bhk_ni_collision_object_add_viewer_strings(e, this.cast(), strings)
+    );
     let name = e.mem.u32(COLLISION_OBJECT_RTTI);
     let text = e.call(GET_VIEWER_STRING, &args![name]).u32();
     store_text(e, strings.addr(), text);

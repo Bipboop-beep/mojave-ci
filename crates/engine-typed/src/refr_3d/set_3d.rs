@@ -348,7 +348,15 @@ pub fn tes_object_refr_set_3d(e: &mut Engine, this: Ptr, new_node: u32, log_unlo
                 )
             );
             e.vcall(parent, 0xdc, &args![new_node, 1u32]);
-            e.call(0x00c6_bd00, &args![new_node, 1u32]);
+            typed_call!(
+                crate::havok::FAMILY,
+                0x00c6_bd00,
+                crate::havok::shape_resources::bhk_ni_collision_object_reset_sim(
+                    e,
+                    Ptr::new(new_node),
+                    true
+                )
+            );
             typed_call!(
                 crate::scene::FAMILY,
                 0x00a5_a040,

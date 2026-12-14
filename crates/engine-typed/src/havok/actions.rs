@@ -189,7 +189,7 @@ fn cinfo_of(e: &mut Engine, this: Ptr) -> u32 {
 }
 
 /// `this ? [this + 8] : 0`: the Havok action.
-fn havok_action(e: &Engine, this: u32) -> u32 {
+pub(super) fn havok_action(e: &Engine, this: u32) -> u32 {
     if this == 0 {
         0
     } else {

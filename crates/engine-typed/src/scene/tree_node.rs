@@ -23,8 +23,6 @@ const REMOVE_PROPERTY: u32 = 0x00a5_b230;
 /// `NiBillboardNode`'s constructor and mode.
 const BILLBOARD_NODE_CONSTRUCT: u32 = 0x0051_cf00;
 const ADD_EXTRA_DATA: u32 = 0x00a5_bca0;
-/// `bhkNiCollisionObject::SetWorldObject`.
-pub(super) const SET_WORLD_OBJECT: u32 = 0x00c6_b980;
 /// `BSStringT`'s constructor and destructor.
 /// `NiNode::GetViewerStrings`, `NiGetViewerString` (`cdecl`), the string list's append and the
 /// bounded format (`cdecl(buffer, size, format, ..)`).
@@ -188,7 +186,15 @@ pub fn construct(e: &mut Engine, this: Ptr<BSTreeNode>, model: u32, body: u32) -
             .addr()
         });
         let object = world_object(e, this, body);
-        e.call(SET_WORLD_OBJECT, &args![collision, object]);
+        typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_b980,
+            crate::havok::shape_resources::bhk_ni_collision_object_set_world_object(
+                e,
+                Ptr::new(collision),
+                Ptr::new(object)
+            )
+        );
         e.vcall(collision, SLOT_SET_SCENE_NODE, &args![this]);
     }
     e.set(this, BSTreeNode::fTimer, 0.0);

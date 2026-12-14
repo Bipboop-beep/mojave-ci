@@ -1688,7 +1688,15 @@ pub fn bhknicollisionobject_destruct(e: &mut Engine, this: Ptr) {
     if !body.is_null() {
         e.vcall(body.addr(), SLOT, &args![]);
     }
-    e.call(0x00c6_b980, &args![this, Ptr::<()>::NULL]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_b980,
+        crate::havok::shape_resources::bhk_ni_collision_object_set_world_object(
+            e,
+            this.cast(),
+            Ptr::NULL
+        )
+    );
     let remaining = (Ptr::<()>::new(e.mem.u32(this.byte_add(SP_WORLD_OBJECT).addr()))).addr();
     component_release_reference(e, remaining);
     engine_core::typed_call!(
