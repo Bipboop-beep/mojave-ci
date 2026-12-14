@@ -5196,6 +5196,7 @@ fn character_surgery_menu_update_animations() {
 #[test]
 fn character_surgery_menu_get_limb_percent_from_sequences() {
     Diff::new(entry!(0x007e_58e0, character_menus::surgery_menu_get_limb_percent_from_sequences(Ptr) -> f32))
+       .goes_by_address(&[0x0049_3770])
        .goes_by_address(CHARACTER_CALLS)
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1])])
@@ -5298,6 +5299,7 @@ fn character_race_sex_menu_rotate_player() {
         0x007b_1970,
         character_menus::race_sex_menu_rotate_player(Ptr<RaceSexMenu>, f32, u32) -> u8
     ))
+    .goes_by_address(&[0x0060_4250])
     .goes_by_address(CHARACTER_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
@@ -5490,6 +5492,7 @@ fn character_surgery_menu_place_tool_in_window() {
         0x007e_42c0,
         character_menus::surgery_menu_place_tool_in_window(Ptr, i32, i32)
     ))
+    .goes_by_address(&[0x004e_7560])
     .goes_by_address(CHARACTER_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
@@ -5509,6 +5512,7 @@ fn character_race_sex_menu_do_still_down() {
         0x007a_e240,
         character_menus::race_sex_menu_do_still_down(Ptr<RaceSexMenu>, i32, u32)
     ))
+    .goes_by_address(&[0x004b_d510])
     .goes_by_address(CHARACTER_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
@@ -5546,6 +5550,7 @@ fn character_race_sex_menu_add_face_sliders() {
 #[test]
 fn character_race_sex_menu_create() {
     Diff::new(entry!(0x007a_c730, character_menus::race_sex_menu_create(u32) -> u32))
+        .goes_by_address(&[0x004b_f220, 0x004c_8c10])
         .goes_by_address(CHARACTER_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
@@ -5624,6 +5629,7 @@ fn character_surgery_menu_burn_flesh() {
         0x007e_28b0,
         character_menus::surgery_menu_burn_flesh(Ptr)
     ))
+    .goes_by_address(&[0x0064_8e10])
     .goes_by_address(CHARACTER_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
@@ -5760,6 +5766,7 @@ fn character_update_head() {
         0x007b_1e70,
         character_menus::update_head(Ptr<RaceSexMenu>, bool, bool, bool)
     ))
+    .goes_by_address(&[0x0060_7420])
     .goes_by_address(CHARACTER_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -5873,6 +5880,7 @@ fn character_surgery_menu_update_tool_location() {
         0x007e_3890,
         character_menus::surgery_menu_update_tool_location(Ptr, bool)
     ))
+    .goes_by_address(&[0x004e_88d0])
     .goes_by_address(CHARACTER_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])

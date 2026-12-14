@@ -1720,7 +1720,14 @@ fn fn_00704bc0_diff() {
         interface::interface_cpp::fn_00704bc0()
     ))
     .in_arena(&[], CALLEES, &[])
-    .goes_by_address(&[0x0040_37b0, 0x004b_e2d0, 0x0040_37d0, 0x004b_ddd0])
+    .goes_by_address(&[
+        0x0040_37b0,
+        0x004b_e2d0,
+        0x0040_37d0,
+        0x004b_ddd0,
+        0x004b_c550,
+        0x0093_abe0,
+    ])
     .run()
     .assert_same();
 }

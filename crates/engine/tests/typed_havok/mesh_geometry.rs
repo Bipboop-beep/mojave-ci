@@ -6362,6 +6362,7 @@ fn mesh_hk_geometry_utility_create_convex_geometry_ov2() {
         0x00d5_a630,
         mesh_geometry::hk_geometry_utility_create_convex_geometry_ov2(u32, u32, u32)
     ))
+    .goes_by_address(&[0x00d7_6250, 0x00d7_6410, 0x00d7_6990])
     .goes_by_address(MESH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
@@ -6479,6 +6480,7 @@ fn mesh_hkp_inertia_tensor_computer_compute_shape_volume_mass_properties() {
 #[test]
 fn mesh_get_child_shape() {
     Diff::new(entry!(0x00d5_5ce0, mesh_geometry::get_child_shape(Ptr, u32, Ptr) -> Ptr))
+        .goes_by_address(&[0x00d5_7090, 0x00d5_70d0, 0x00d5_d7a0])
         .goes_by_address(MESH_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
@@ -6566,6 +6568,7 @@ fn mesh_hk_geometry_utility_create_geometry_from_plane_equations() {
         0x00d5_c110,
         mesh_geometry::hk_geometry_utility_create_geometry_from_plane_equations(u32, u32)
     ))
+    .goes_by_address(&[0x00dd_6270])
     .goes_by_address(MESH_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6680,6 +6683,7 @@ fn mesh_add_triangles_subpart() {
         0x00d5_63a0,
         mesh_geometry::add_triangles_subpart(Ptr, u32)
     ))
+    .goes_by_address(&[0x00d4_abf0])
     .goes_by_address(MESH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
@@ -6707,6 +6711,7 @@ fn mesh_apply_parallel_axis_shift() {
 #[test]
 fn mesh_hk_geometry_utility_create_min_bounding_sphere() {
     Diff::new(entry!(0x00d5_c060, mesh_geometry::hk_geometry_utility_create_min_bounding_sphere(u32, u32, f32) -> u32))
+       .goes_by_address(&[0x00c8_56c0])
        .goes_by_address(MESH_CALLS)
 
        .control_words(ROUNDING_BY_THREAD)
@@ -6903,6 +6908,7 @@ _=>unreachable!(),
 #[test]
 fn mesh_hkp_inertia_tensor_computer_compute_convex_hull_mass_properties() {
     Diff::new(entry!(0x00ce_bbb0, mesh_geometry::hkp_inertia_tensor_computer_compute_convex_hull_mass_properties(Ptr, f32, Ptr) -> u32))
+       .goes_by_address(&[0x00d7_52e0, 0x00d7_5390, 0x00d7_5560, 0x00d7_5600, 0x00d7_7200, 0x00d7_7be0])
        .goes_by_address(MESH_CALLS)
 
        .control_words(ROUNDING_BY_THREAD)
@@ -7097,6 +7103,7 @@ fn mesh_fit_grid() {
         0x00e2_7850,
         mesh_geometry::fit_grid(Ptr, Ptr, Ptr, u8, u8)
     ))
+    .goes_by_address(&[0x00de_8c50])
     .goes_by_address(MESH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
@@ -7147,6 +7154,7 @@ fn mesh_mesh_segregate_vertices_based_on_part_id() {
 #[test]
 fn mesh_mesh_fix_bindings() {
     Diff::new(entry!(0x00e1_4d10, mesh_geometry::mesh_fix_bindings(Ptr)))
+        .goes_by_address(&[0x00cc_0280])
         .goes_by_address(MESH_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -7358,6 +7366,7 @@ fn mesh_sample_surface() {
         0x00e1_4620,
         mesh_geometry::sample_surface(Ptr, i32, f32, Ptr, u8)
     ))
+    .goes_by_address(&[0x00de_9590])
     .goes_by_address(MESH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
@@ -7669,6 +7678,7 @@ fn mesh_mesh_append_from_geometry() {
         0x00e1_ce10,
         mesh_geometry::mesh_append_from_geometry(Ptr, Ptr, Ptr, u32)
     ))
+    .goes_by_address(&[0x00d9_d110])
     .goes_by_address(MESH_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])

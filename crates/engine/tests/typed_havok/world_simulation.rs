@@ -4169,6 +4169,7 @@ fn simulation_update_entity_bp() {
         0x00cb_5750,
         world_simulation::update_entity_bp(Ptr, Ptr)
     ))
+    .goes_by_address(&[0x00cf_7080, 0x00cf_70f0])
     .goes_by_address(SIMULATION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -4307,6 +4308,7 @@ fn simulation_remove_phantom_bp() {
         0x00cb_5d00,
         world_simulation::remove_phantom_bp(Ptr, Ptr)
     ))
+    .goes_by_address(&[0x00cf_70f0])
     .goes_by_address(SIMULATION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -4456,6 +4458,7 @@ fn simulation_add_phantom_bp() {
         0x00cb_5b10,
         world_simulation::add_phantom_bp(Ptr, Ptr)
     ))
+    .goes_by_address(&[0x00cf_7080])
     .goes_by_address(SIMULATION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -4512,6 +4515,7 @@ fn simulation_remove_entity_bp() {
         0x00cb_5c10,
         world_simulation::remove_entity_bp(Ptr, Ptr)
     ))
+    .goes_by_address(&[0x00cf_70f0])
     .goes_by_address(SIMULATION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -4563,6 +4567,7 @@ fn simulation_add_entity_bp() {
         0x00cb_59f0,
         world_simulation::add_entity_bp(Ptr, Ptr)
     ))
+    .goes_by_address(&[0x00cf_7080])
     .goes_by_address(SIMULATION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -5033,6 +5038,7 @@ fn simulation_collide_entities_broad_phase_continuous() {
         0x00d0_d3f0,
         world_simulation::collide_entities_broad_phase_continuous(u32, i32, u32, u32)
     ))
+    .goes_by_address(&[0x00cf_7080, 0x00cf_70f0])
     .goes_by_address(SIMULATION_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -5127,6 +5133,7 @@ fn simulation_replace_motion_object() {
         0x00cb_4230,
         world_simulation::replace_motion_object(Ptr, u32, u32, u32, Ptr)
     ))
+    .goes_by_address(&[0x00c8_6610, 0x00c8_6660])
     .goes_by_address(SIMULATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
@@ -5220,6 +5227,7 @@ fn simulation_internal_merge_two_islands() {
 #[test]
 fn simulation_hk_ls_localized_solve_toi() {
     Diff::new(entry!(0x00d0_f300, world_simulation::hk_ls_localized_solve_toi(u32, u32, u32, u32, u32, u32, u32, f32) -> u32))
+       .goes_by_address(&[0x00d8_8340])
        .goes_by_address(SIMULATION_CALLS)
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2])])

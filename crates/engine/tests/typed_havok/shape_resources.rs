@@ -4218,6 +4218,7 @@ fn shape_bhk_extended_mesh_shape_get_viewer_strings() {
         0x00cc_cfd0,
         shape_resources::bhk_extended_mesh_shape_get_viewer_strings(Ptr, u32)
     ))
+    .goes_by_address(&[0x00cd_2fd0])
     .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4448,6 +4449,7 @@ fn shape_bhk_extended_mesh_shape_copy_cinfo() {
 #[test]
 fn shape_bhk_list_shape_can_share() {
     Diff::new(entry!(0x00c8_b440, shape_resources::bhk_list_shape_can_share(Ptr, u32) -> u8))
+        .goes_by_address(&[0x00c8_4ec0])
         .goes_by_address(SHAPE_CALLS)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
@@ -4507,6 +4509,7 @@ fn shape_bhk_packed_ni_tri_strips_shape_build_display_geometry() {
             Ptr,
         )
     ))
+    .goes_by_address(&[0x00aa_10f0])
     .goes_by_address(SHAPE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
@@ -4592,6 +4595,7 @@ fn shape_bhk_list_shape_get_viewer_strings() {
         0x00c8_bcd0,
         shape_resources::bhk_list_shape_get_viewer_strings(Ptr, u32)
     ))
+    .goes_by_address(&[0x00cd_2fd0])
     .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4661,6 +4665,7 @@ fn shape_bhk_liquid_action_set_target_object() {
         0x00cb_cbd0,
         shape_resources::bhk_liquid_action_set_target_object(Ptr<BhkLiquidAction>, u32)
     ))
+    .goes_by_address(&[0x00b5_7ea0])
     .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -4733,6 +4738,7 @@ fn shape_bhk_ni_tri_strips_shape_get_viewer_strings() {
         0x00ca_6f10,
         shape_resources::bhk_ni_tri_strips_shape_get_viewer_strings(Ptr<BhkNiTriStripsShape>, Ptr)
     ))
+    .goes_by_address(&[0x00cd_2fd0])
     .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -4808,6 +4814,7 @@ fn shape_bhk_liquid_action_destruct() {
         0x00cb_c920,
         shape_resources::bhk_liquid_action_destruct(Ptr<BhkLiquidAction>)
     ))
+    .goes_by_address(&[0x00e9_1fd0])
     .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -4990,6 +4997,7 @@ fn shape_resize_pointer_array() {
         0x00a5_b790,
         shape_resources::resize_pointer_array(Ptr, u32)
     ))
+    .goes_by_address(&[0x00aa_10f0])
     .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -5013,6 +5021,7 @@ fn shape_bhk_packed_ni_tri_strips_shape_get_viewer_strings() {
             Ptr,
         )
     ))
+    .goes_by_address(&[0x00cd_2fd0])
     .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5081,6 +5090,7 @@ fn shape_bhk_ni_tri_strips_shape_save_binary() {
         0x00ca_77f0,
         shape_resources::bhk_ni_tri_strips_shape_save_binary(Ptr<BhkNiTriStripsShape>, Ptr)
     ))
+    .goes_by_address(&[0x00aa_10f0])
     .goes_by_address(SHAPE_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
@@ -5101,6 +5111,7 @@ fn shape_bhk_extended_mesh_shape_init() {
         0x00cc_c080,
         shape_resources::bhk_extended_mesh_shape_init(Ptr, u32)
     ))
+    .goes_by_address(&[0x00d5_54c0])
     .goes_by_address(SHAPE_CALLS)
     .local_at(SLOT_C, 1, MESH_PART_RECORD_SIZE)
     .control_words(ROUNDING_BY_THREAD)
@@ -5144,6 +5155,7 @@ fn shape_split_mesh_parts() {
         0x00cc_c980,
         shape_resources::split_mesh_parts(Ptr, u32)
     ))
+    .goes_by_address(&[0x00aa_10f0])
     .goes_by_address(SHAPE_CALLS)
     .translation_calls_plainly(&[0x00cc_b9a0])
     .control_words(ROUNDING_BY_THREAD)

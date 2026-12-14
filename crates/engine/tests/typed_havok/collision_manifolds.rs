@@ -3955,6 +3955,7 @@ fn collision_reset_dispatch_tables() {
         0x00cf_b080,
         collision_manifolds::reset_dispatch_tables(Ptr<HkpCollisionDispatcher>)
     ))
+    .goes_by_address(&[0x00d9_23b0])
     .goes_by_address(COLLISION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)

@@ -1172,6 +1172,7 @@ fn remove_from_data_structures() {
 #[test]
 fn save() {
     Diff::new(entry!(0x0048_3d20, tesform::save(u32, u32) -> bool))
+        .goes_by_address(&[0x0044_0e30])
         .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[Input::Of(TEMPORARY), Input::Of(&[0, 1, 0x100])])
@@ -1189,6 +1190,7 @@ fn save() {
 #[test]
 fn write_to_file() {
     Diff::new(entry!(0x0048_3fc0, tesform::write_to_file(u32, u32) -> u8))
+        .goes_by_address(&[0x0044_0e30])
         .goes_by_address(LOCKFREE_HELPERS)
         .forms()
         .inputs(&[

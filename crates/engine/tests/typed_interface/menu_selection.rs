@@ -5890,6 +5890,7 @@ fn selection_start_create_inner() {
         0x007c_baf0,
         menu_selection::start_create_inner(Ptr<StartMenu>, u8, u8)
     ))
+    .goes_by_address(&[0x007d_74f0])
     .goes_by_address(SELECTION_CALLS)
     .translation_calls_plainly(&[0x007c_c5f0])
     .control_words(ROUNDING_BY_THREAD)
@@ -6261,6 +6262,7 @@ fn selection_permute_grid() {
 #[test]
 fn selection_advancement_create() {
     Diff::new(entry!(0x0078_4c80, menu_selection::advancement_create() -> u32))
+        .goes_by_address(&[0x005e_ba00, 0x0090_5820])
         .goes_by_address(SELECTION_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
@@ -6318,6 +6320,7 @@ fn selection_update_range_slider() {
         0x007d_19c0,
         menu_selection::update_range_slider(Ptr)
     ))
+    .goes_by_address(&[0x004b_d510, 0x004d_c2d0])
     .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
@@ -6529,6 +6532,7 @@ fn selection_advancement_apply_perk_effects() {
         0x0078_67a0,
         menu_selection::advancement_apply_perk_effects(Ptr, u32)
     ))
+    .goes_by_address(&[0x005e_b900])
     .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
@@ -6586,6 +6590,7 @@ fn selection_populate_keyboard_controls() {
         0x007d_01b0,
         menu_selection::populate_keyboard_controls(Ptr<StartMenu>)
     ))
+    .goes_by_address(&[0x007d_74f0])
     .goes_by_address(SELECTION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6821,6 +6826,7 @@ fn selection_list_box_bgs_perk_add_item() {
         0x0078_6cf0,
         menu_selection::list_box_bgs_perk_add_item(Ptr<ListBox>, u32, u32, u32, u32) -> u32
     ))
+    .goes_by_address(&[0x0090_5820])
     .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
@@ -6919,6 +6925,7 @@ fn selection_remove_dud() {
         0x0076_a730,
         menu_selection::remove_dud(Ptr<HackingMenu>)
     ))
+    .goes_by_address(&[0x0090_5330])
     .goes_by_address(SELECTION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6973,7 +6980,15 @@ fn selection_start_choose_back() {
             }
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x0076_4e40])
+        .goes_by_address(&[
+            0x0076_4e40,
+            0x007d_74f0,
+            0x007d_7580,
+            0x007d_7b50,
+            0x007d_7bd0,
+            0x007d_8810,
+            0x007d_88a0,
+        ])
         .run()
         .assert_same();
 }
@@ -7068,6 +7083,7 @@ fn selection_delete_highlighted_save() {
         0x007d_3620,
         menu_selection::delete_highlighted_save()
     ))
+    .goes_by_address(&[0x007d_8700])
     .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
@@ -7093,6 +7109,7 @@ fn selection_start_do_gamepad() {
         0x007c_efc0,
         menu_selection::start_do_gamepad(Ptr<StartMenu>, i32, u32) -> bool
     ))
+    .goes_by_address(&[0x007d_74f0, 0x007d_7580, 0x007d_7b50])
     .goes_by_address(SELECTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
@@ -7170,7 +7187,14 @@ fn selection_start_do_click() {
         20 => prepare_a_click_on_the_downloads_placeholder_opens_the_marketplace(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0076_4e40])
+    .goes_by_address(&[
+        0x0076_4e40,
+        0x007d_74f0,
+        0x007d_7b50,
+        0x007d_7bd0,
+        0x007d_8810,
+        0x007d_88a0,
+    ])
     .run()
     .assert_same();
 }

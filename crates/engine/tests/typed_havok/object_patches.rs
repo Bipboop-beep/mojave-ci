@@ -5014,6 +5014,7 @@ fn patch_hk_job_queue_add_job_queue_locked() {
         0x00d0_4b00,
         object_patches::hk_job_queue_add_job_queue_locked(Ptr, Ptr, Ptr, u32)
     ))
+    .goes_by_address(&[0x00d0_4890])
     .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5150,6 +5151,7 @@ fn patch_hk_serialize_multi_map_u64_insert() {
 #[test]
 fn patch_hk_version_patch_manager_recompute_patch_dependencies() {
     Diff::new(entry!(0x00db_8670, object_patches::hk_version_patch_manager_recompute_patch_dependencies(Ptr) -> u32))
+       .goes_by_address(&[0x00cb_1c60, 0x00cb_1e00, 0x00d9_ec10])
        .goes_by_address(PATCH_CALLS)
        .translation_calls_plainly(&[0x00db_7de0, 0x00db_7e70])
 
@@ -5212,6 +5214,7 @@ fn patch_hk_version_patch_manager_uid_from_class_version_destructor() {
         0x00db_7f50,
         object_patches::hk_version_patch_manager_uid_from_class_version_destructor(Ptr)
     ))
+    .goes_by_address(&[0x00c8_56c0])
     .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -5504,6 +5507,7 @@ fn patch_hk_native_data_object_impl_create() {
         0x00db_b260,
         object_patches::hk_native_data_object_impl_create(Ptr<HkDataWorldNative>, u32) -> u32
     ))
+    .goes_by_address(&[0x00cc_0120])
     .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -5556,6 +5560,7 @@ fn patch_destroy_job_storage() {
         0x00d0_55c0,
         object_patches::destroy_job_storage(Ptr)
     ))
+    .goes_by_address(&[0x00cb_f490])
     .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -5660,6 +5665,7 @@ fn patch_hk_data_world_native_set_contents() {
         0x00db_b730,
         object_patches::hk_data_world_native_set_contents(Ptr<HkDataWorldNative>, u32, u32)
     ))
+    .goes_by_address(&[0x00cc_0120])
     .goes_by_address(PATCH_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -5780,7 +5786,7 @@ fn patch_hk_version_patch_manager_prepare_patches() {
 6=>prepare_prepare_patches_undoes_the_patches_it_collected_on_the_scratch_world(e),
 _=>unreachable!(),
 })
-       .goes_by_address(&[0x00dc_7d20, 0x00dc_80c0, 0x00dc_8270, 0x00dc_85a0])
+       .goes_by_address(&[0x00dc_7d20, 0x00dc_80c0, 0x00dc_8270, 0x00dc_85a0, 0x00cb_1c60, 0x00cc_0280, 0x00dc_8870])
        .run().assert_same();
 }
 
@@ -5814,7 +5820,7 @@ fn patch_apply_patches_finally() {
             3 => prepare_apply_patches_finally_stops_on_an_existing_class_and_removes_classes(e, 1),
             _ => unreachable!(),
         })
-        .goes_by_address(&[0x00dc_73f0, 0x00dc_7600, 0x00dc_7d20])
+        .goes_by_address(&[0x00dc_73f0, 0x00dc_7600, 0x00dc_7d20, 0x00dc_8870])
         .run()
         .assert_same();
 }

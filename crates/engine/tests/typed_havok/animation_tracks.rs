@@ -4221,6 +4221,7 @@ fn animation_hka_spline_compressed_animation_initialize() {
         0x00e3_1d50,
         animation_tracks::hka_spline_compressed_animation_initialize(Ptr, u32, u32, u32)
     ))
+    .goes_by_address(&[0x00cc_0280, 0x00cc_02d0, 0x00cc_0320])
     .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
@@ -4691,6 +4692,7 @@ fn animation_write_quantized_track() {
         0x00e3_1ca0,
         animation_tracks::write_quantized_track(Ptr, u32, u32, u32)
     ))
+    .goes_by_address(&[0x00e3_17c0])
     .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
@@ -5048,6 +5050,7 @@ fn animation_write_quantized_bounds() {
         0x00e3_1b20,
         animation_tracks::write_quantized_bounds(Ptr, u8, u32, u32, u32, u32, i32, u32)
     ))
+    .goes_by_address(&[0x00e3_17c0])
     .goes_by_address(ANIMATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
@@ -5210,6 +5213,7 @@ fn animation_hka_spline_compressed_animation_sample_individual_transform_tracks(
 #[test]
 fn animation_hka_spline_compressed_animation_constructor() {
     Diff::new(entry!(0x00e3_2af0, animation_tracks::hka_spline_compressed_animation_constructor(Ptr, u32, u32, u32) -> u32))
+       .goes_by_address(&[0x00e3_2cf0])
        .goes_by_address(ANIMATION_CALLS)
 
 

@@ -8001,6 +8001,7 @@ fn records_allocate_stages() {
 #[test]
 fn records_strength_penalty() {
     Diff::new(entry!(0x0064_7810, impact_records::strength_penalty(u32, u32, u32) -> f32))
+        .goes_by_address(&[0x0064_7ba0])
         .goes_by_address(RECORDS_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
@@ -8280,7 +8281,7 @@ fn records_read_impact_swaps() {
         0x0058_f180,
         impact_records::read_impact_swaps(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x0047_2890])
+    .goes_by_address(&[0x0047_2890, 0x005a_6b10])
     .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -8311,6 +8312,7 @@ fn records_tes_race_kill_egt_data() {
 #[test]
 fn records_notify_first_match() {
     Diff::new(entry!(0x004b_6ce0, impact_records::notify_first_match(Ptr)))
+        .goes_by_address(&[0x004a_2c20])
         .goes_by_address(RECORDS_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -8329,6 +8331,7 @@ fn records_queue_impact_resources() {
         0x0058_ef10,
         impact_records::queue_impact_resources(Ptr, u32, u32)
     ))
+    .goes_by_address(&[0x0044_3d30, 0x0059_30e0])
     .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -8340,6 +8343,7 @@ fn records_queue_impact_resources() {
 #[test]
 fn records_skill_penalty() {
     Diff::new(entry!(0x0064_7870, impact_records::skill_penalty(u32, u32, u32) -> f32))
+        .goes_by_address(&[0x0064_7bd0])
         .goes_by_address(RECORDS_CALLS)
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
@@ -8426,7 +8430,7 @@ fn records_tes_object_weap_expel_shell_casing() {
         0x0052_4db0,
         impact_records::tes_object_weap_expel_shell_casing(Ptr<TesObjectWeap>, Ptr)
     ))
-    .goes_by_address(&[0x0068_2c40])
+    .goes_by_address(&[0x0068_2c40, 0x0043_9f50])
     .goes_by_address(RECORDS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])])
@@ -8684,6 +8688,7 @@ fn records_resolve_impact_slots() {
 #[test]
 fn records_impact_swap_save() {
     Diff::new(entry!(0x0058_f080, impact_records::impact_swap_save(Ptr)))
+        .goes_by_address(&[0x005a_6b10])
         .goes_by_address(RECORDS_CALLS)
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
@@ -9013,6 +9018,7 @@ fn records_combat_rating() {
     Diff::new(
         entry!(0x0064_6060, impact_records::combat_rating(Ptr, Ptr, f32, Ptr, Ptr, Ptr) -> f32),
     )
+    .goes_by_address(&[0x004c_0c30, 0x0052_2c80])
     .goes_by_address(RECORDS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
@@ -9113,6 +9119,7 @@ fn records_copy_weather_layers() {
         0x0058_1630,
         impact_records::copy_weather_layers(Ptr<TESWeather>, u32)
     ))
+    .goes_by_address(&[0x0090_5820])
     .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -9307,6 +9314,7 @@ fn records_tes_object_weap_init_item() {
         0x0051_e420,
         impact_records::tes_object_weap_init_item(Ptr<TesObjectWeap>)
     ))
+    .goes_by_address(&[0x0048_cd90])
     .goes_by_address(RECORDS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
@@ -9369,7 +9377,7 @@ fn records_tes_weather_load() {
         0x0058_0990,
         impact_records::tes_weather_load(Ptr<TESWeather>, Ptr) -> bool
     ))
-    .goes_by_address(&[0x0047_2890])
+    .goes_by_address(&[0x0047_2890, 0x0090_5820])
     .goes_by_address(RECORDS_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -9474,6 +9482,7 @@ _=>unreachable!(),
 #[test]
 fn records_combat_formulas_calc_weapon_damage() {
     Diff::new(entry!(0x0064_4ce0, impact_records::combat_formulas_calc_weapon_damage(Ptr, Ptr, f32, f32, u32, bool, Ptr, bool) -> f32))
+       .goes_by_address(&[0x004b_d8d0, 0x0064_79e0])
        .goes_by_address(RECORDS_CALLS)
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2,3])])
@@ -9493,6 +9502,7 @@ fn records_tes_race_get_face_gen_data() {
         0x0061_41f0,
         impact_records::tes_race_get_face_gen_data(Ptr, u32, u32, u32, u8)
     ))
+    .goes_by_address(&[0x005f_dfa0, 0x0060_44e0])
     .goes_by_address(RECORDS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])

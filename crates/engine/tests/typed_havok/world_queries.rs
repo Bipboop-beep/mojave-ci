@@ -5452,6 +5452,7 @@ fn world_bhk_world_update_debug_color() {
         0x00c6_88b0,
         world_queries::bhk_world_update_debug_color(Ptr<BhkWorld>)
     ))
+    .goes_by_address(&[0x00c9_84a0])
     .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5626,6 +5627,7 @@ fn world_bhk_util_functions_replace_constraints() {
         0x00c8_0ce0,
         world_queries::bhk_util_functions_replace_constraints(Ptr, u32)
     ))
+    .goes_by_address(&[0x00cc_5ae0])
     .goes_by_address(WORLD_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9])])
@@ -5812,6 +5814,7 @@ fn world_bhk_util_functions_prepare_debug_geom() {
         0x00c8_11f0,
         world_queries::bhk_util_functions_prepare_debug_geom(u32, u32, u32, Ptr)
     ))
+    .goes_by_address(&[0x00c8_4cd0])
     .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6260,6 +6263,7 @@ fn world_bhk_world_get_viewer_strings() {
         0x00c6_9240,
         world_queries::bhk_world_get_viewer_strings(Ptr<BhkWorld>, Ptr)
     ))
+    .goes_by_address(&[0x00c8_78c0])
     .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -6504,6 +6508,7 @@ fn world_destroy_world() {
         0x00c6_aca0,
         world_queries::destroy_world(Ptr<BhkWorld>)
     ))
+    .goes_by_address(&[0x00c8_77b0])
     .goes_by_address(WORLD_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6569,6 +6574,7 @@ fn world_bhk_world_pick_object() {
 #[test]
 fn world_bhk_world_init_system() {
     Diff::new(entry!(0x00c6_8230, world_queries::bhk_world_init_system()))
+        .goes_by_address(&[0x00cb_bb10])
         .goes_by_address(WORLD_CALLS)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)

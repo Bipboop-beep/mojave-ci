@@ -5987,7 +5987,7 @@ fn inventory_tesnpc_linear_face_gen_head_load() {
         0x0060_6820,
         actor_inventory::tesnpc_linear_face_gen_head_load(Ptr<TESNPC>, Ptr, Ptr)
     ))
-    .goes_by_address(&[0x0061_3c50])
+    .goes_by_address(&[0x0061_3c50, 0x0056_8ad0])
     .goes_by_address(INVENTORY_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])])
@@ -6040,6 +6040,7 @@ fn inventory_remove_item() {
         0x0048_1790,
         actor_inventory::remove_item(Ptr<TESContainer>, Ptr<ContainerObject>)
     ))
+    .goes_by_address(&[0x0090_5330])
     .goes_by_address(INVENTORY_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6153,6 +6154,7 @@ fn inventory_tes_container_init_item() {
         0x0048_1bb0,
         actor_inventory::tes_container_init_item(Ptr<TESContainer>, Ptr)
     ))
+    .goes_by_address(&[0x0090_5330])
     .goes_by_address(INVENTORY_CALLS)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -6209,6 +6211,7 @@ fn inventory_tesnpc_init_worn() {
         0x0060_6050,
         actor_inventory::tesnpc_init_worn(Ptr<TESNPC>, Ptr, Ptr)
     ))
+    .goes_by_address(&[0x004b_f220, 0x004c_8c10])
     .goes_by_address(INVENTORY_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6299,6 +6302,7 @@ fn inventory_merge_container_item() {
             u32,
         ) -> Ptr<ContainerObject>
     ))
+    .goes_by_address(&[0x0040_e920])
     .goes_by_address(INVENTORY_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -6356,6 +6360,7 @@ fn inventory_tesnpc_build_default_model_list() {
         0x0060_af90,
         actor_inventory::tesnpc_build_default_model_list(Ptr<TESNPC>, u8, u8) -> Ptr
     ))
+    .goes_by_address(&[0x0048_11e0])
     .goes_by_address(INVENTORY_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -6431,6 +6436,7 @@ fn inventory_update_face_visibility() {
         0x0060_62e0,
         actor_inventory::update_face_visibility(Ptr<TESNPC>, Ptr, Ptr)
     ))
+    .goes_by_address(&[0x004b_f220, 0x004c_8c10])
     .goes_by_address(INVENTORY_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
@@ -6484,7 +6490,7 @@ fn inventory_tesnpc_init_item() {
         0x0060_3370,
         actor_inventory::tesnpc_init_item(Ptr<TESNPC>)
     ))
-    .goes_by_address(&[0x0047_8be0])
+    .goes_by_address(&[0x0047_8be0, 0x0048_cd90])
     .goes_by_address(INVENTORY_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
@@ -6588,6 +6594,7 @@ fn inventory_item_change_load_game() {
         0x004b_e930,
         actor_inventory::item_change_load_game(Ptr<ItemChange>)
     ))
+    .goes_by_address(&[0x0085_7aa0])
     .goes_by_address(INVENTORY_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
@@ -6635,7 +6642,7 @@ fn inventory_rebuild_head() {
         0x0060_56f0,
         actor_inventory::rebuild_head(Ptr<TESNPC>, Ptr)
     ))
-    .goes_by_address(&[0x004b_3e60])
+    .goes_by_address(&[0x004b_3e60, 0x0061_3970, 0x0061_3b20])
     .goes_by_address(INVENTORY_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
@@ -6681,6 +6688,7 @@ fn inventory_tesnpc_init_values() {
         0x0060_3be0,
         actor_inventory::tesnpc_init_values(Ptr<TESNPC>, bool)
     ))
+    .goes_by_address(&[0x0040_4040])
     .goes_by_address(INVENTORY_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
@@ -6726,6 +6734,7 @@ fn inventory_equip_item() {
         0x004b_ffe0,
         actor_inventory::equip_item(Ptr<InventoryChanges>, u32, i32, u32, u32, u8, u8)
     ))
+    .goes_by_address(&[0x0047_b200, 0x004c_0c90])
     .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[0x004b_fba0, 0x004b_ffb0])
     .control_words(ROUNDING_BY_THREAD)
@@ -6862,7 +6871,7 @@ fn inventory_copy_template() {
         0x0060_4ba0,
         actor_inventory::copy_template(Ptr, Ptr)
     ))
-    .goes_by_address(&[0x0047_86e0])
+    .goes_by_address(&[0x0047_86e0, 0x0048_d630])
     .goes_by_address(INVENTORY_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
@@ -6885,7 +6894,7 @@ fn inventory_best_weapon() {
         0x004c_7400,
         actor_inventory::best_weapon(Ptr<InventoryChanges>, u32, u32, i32, u8) -> u32
     ))
-    .goes_by_address(&[0x0064_6060])
+    .goes_by_address(&[0x0064_6060, 0x0052_2c80, 0x0064_4540])
     .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[
         0x004b_d350,
@@ -6998,6 +7007,7 @@ fn inventory_add_reference() {
         0x004c_1c90,
         actor_inventory::add_reference(Ptr<InventoryChanges>, u32, i32, u32, u8)
     ))
+    .goes_by_address(&[0x0056_8bd0])
     .goes_by_address(INVENTORY_CALLS)
     .translation_calls_plainly(&[0x004b_cf60, 0x004b_fba0, 0x004b_ffb0])
     .control_words(ROUNDING_BY_THREAD)

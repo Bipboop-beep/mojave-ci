@@ -4072,6 +4072,7 @@ fn interaction_inventory_menu_do_idle() {
         0x0078_1ba0,
         inventory_dialog::inventory_menu_do_idle(Ptr<InventoryMenu>)
     ))
+    .goes_by_address(&[0x004b_cdb0])
     .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
@@ -4472,6 +4473,7 @@ fn interaction_container_menu_do_enter() {
         0x0075_cd70,
         inventory_dialog::container_menu_do_enter(Ptr<ContainerMenu>, i32, u32)
     ))
+    .goes_by_address(&[0x004b_e200])
     .goes_by_address(INTERACTION_CALLS)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -4564,7 +4566,7 @@ fn interaction_inventory_menu_is_item_repairable() {
         3 => prepare_repairable_stack_and_group(e, 3),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0047_6b20])
+    .goes_by_address(&[0x0047_6b20, 0x004b_cdb0])
     .run()
     .assert_same();
 }
@@ -4662,7 +4664,7 @@ fn interaction_list_box_int_add_item() {
         3 => prepare_add_item_inserts_sorted_with_a_compare_function(e),
         _ => unreachable!(),
     })
-    .goes_by_address(&[0x0072_69d0])
+    .goes_by_address(&[0x0072_69d0, 0x0090_5820])
     .run()
     .assert_same();
 }
@@ -4713,6 +4715,7 @@ fn interaction_container_menu_update_lists() {
         0x0075_c280,
         inventory_dialog::container_menu_update_lists(Ptr<ContainerMenu>, u32)
     ))
+    .goes_by_address(&[0x0093_abe0])
     .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
@@ -4874,6 +4877,7 @@ fn interaction_dialog_menu_load_next_screen() {
         0x0076_2ff0,
         inventory_dialog::dialog_menu_load_next_screen(Ptr<DialogMenu>, u8) -> u32
     ))
+    .goes_by_address(&[0x0090_5820])
     .goes_by_address(INTERACTION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
