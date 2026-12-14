@@ -7497,7 +7497,6 @@ fn havok_data_object_dict_as_array() {
         ) -> u32
     ))
     .hk()
-    .translation_calls_plainly(&[0x00dc_ba40])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, c| {
         world(e);
@@ -12864,7 +12863,6 @@ fn havok_hkdataobjectdict_assign_ov2() {
         hkdataobjectdict_f::assign_ov2(u32, u32, u32)
     ))
     .hk()
-    .translation_calls_plainly(&[0x00dc_b5d0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         world(e);
@@ -12883,7 +12881,6 @@ fn havok_hkdataobjectdict_assign_ov3() {
         hkdataobjectdict_f::assign_ov3(u32, u32, u32)
     ))
     .hk()
-    .translation_calls_plainly(&[0x00dc_b5d0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         world(e);
@@ -12902,7 +12899,6 @@ fn havok_hkdataobjectdict_assign_ov4() {
         hkdataobjectdict_f::assign_ov4(u32, u32, u32)
     ))
     .hk()
-    .translation_calls_plainly(&[0x00dc_b5d0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         world(e);
@@ -12921,7 +12917,6 @@ fn havok_hkdataobjectdict_assign_ov6() {
         hkdataobjectdict_f::assign_ov6(u32, u32, u32)
     ))
     .hk()
-    .translation_calls_plainly(&[0x00dc_b5d0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         world(e);
@@ -12940,7 +12935,6 @@ fn havok_hkdataobjectdict_assign_ov10() {
         hkdataobjectdict_f::assign_ov10(u32, u32, u32)
     ))
     .hk()
-    .translation_calls_plainly(&[0x00dc_b5d0])
     .inputs(&[Input::Of(&[0, 1])])
     .setup(|e, c| {
         world(e);
@@ -13061,7 +13055,6 @@ fn havok_data_object_dict_assign_ov5() {
         let this = object_dict(e, c.word(1), 5, [0x1111_2222, 0x3333_4444]);
         vec![this, c.word(1), c.word(0)]
     })
-    .translation_calls_plainly(&[0x00dc_9710])
     .run()
     .assert_same();
 }
@@ -13083,7 +13076,6 @@ fn havok_data_object_dict_as_vec() {
         let this = object_dict(e, c.word(1), 5, [0x1111_2222, 0x3333_4444]);
         vec![this, c.word(1), c.word(0)]
     })
-    .translation_calls_plainly(&[0x00dc_ba40])
     .run()
     .assert_same();
 }
@@ -13123,7 +13115,7 @@ fn havok_struct_array_object_assign() {
         let value = block(e, 8, &[c.word(2), c.word(3)]);
         vec![this, 0, value]
     })
-    .translation_calls_plainly(&[0x00dc_b5d0, 0x00dc_af70])
+    .translation_calls_plainly(&[0x00dc_af70])
     .run()
     .assert_same();
 }
@@ -13142,7 +13134,6 @@ fn havok_struct_array_object_assign_ov5() {
         let (this, _) = struct_object(e, c.word(0), 0);
         vec![this, 0, bits(c, 2)]
     })
-    .translation_calls_plainly(&[0x00dc_b5d0])
     .run()
     .assert_same();
 }
@@ -13165,7 +13156,6 @@ fn havok_struct_array_object_assign_ov8() {
         let (this, _) = struct_object(e, c.word(0), 0);
         vec![this, 0, c.word(2)]
     })
-    .translation_calls_plainly(&[0x00dc_b5d0])
     .run()
     .assert_same();
 }
@@ -13188,7 +13178,6 @@ fn havok_struct_array_object_assign_ov9() {
         let (this, _) = struct_object(e, c.word(0), 0);
         vec![this, 0, c.word(2)]
     })
-    .translation_calls_plainly(&[0x00dc_b5d0])
     .run()
     .assert_same();
 }
@@ -13362,7 +13351,6 @@ fn havok_data_object_dict_assign_ov4() {
         hkdataobjectdict_e::hk_data_object_dict_assign_ov4(Ptr, u32, f32)
     ))
     .hk()
-    .translation_calls_plainly(&[0x00dc_9710])
     .inputs(&[Input::Flag, Input::F32])
     .setup(|e, c| {
         batch_world(e);
@@ -13546,7 +13534,6 @@ fn havok_data_object_dict_as_string() {
         hkdataobjectdict_e::hk_data_object_dict_as_string(Ptr, u32) -> u32
     ))
     .hk()
-    .translation_calls_plainly(&[0x00dc_ba40])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         let present = c.word(0) != 0;
@@ -13566,7 +13553,6 @@ fn havok_data_object_dict_as_object() {
         hkdataobjectdict_e::hk_data_object_dict_as_object(Ptr, u32) -> u32
     ))
     .hk()
-    .translation_calls_plainly(&[0x00dc_ba40])
     .inputs(&[Input::Flag])
     .setup(|e, c| {
         let present = c.word(0) != 0;
@@ -13732,7 +13718,6 @@ fn havok_find_objects_by_exact_class() {
         hkdataobjectdict_d::find_objects_by_exact_class(Ptr, u32, u32)
     ))
     .hk()
-    .translation_calls_plainly(&[0x00dc_92d0])
     .inputs(&[Input::Word, Input::Word, Input::Of(&[0, 1])])
     .setup(|e, c| {
         batch_world(e);
@@ -13756,7 +13741,6 @@ fn havok_find_objects_by_base_class() {
         hkdataobjectdict_d::find_objects_by_base_class(Ptr, u32, u32)
     ))
     .hk()
-    .translation_calls_plainly(&[0x00dc_92d0])
     .inputs(&[Input::Word, Input::Word, Input::Of(&[0, 1])])
     .setup(|e, c| {
         batch_world(e);
@@ -13832,7 +13816,6 @@ fn havok_data_object_dict_as_real() {
     // The this; the name; the stored float's bits; a class that has the member or none.
     Diff::new(entry!(0x00dc_bd10, hkdataobjectdict_d::as_real(Ptr, u32) -> f64))
         .hk()
-        .translation_calls_plainly(&[0x00dc_ba40])
         .inputs(&[
             Input::Word,
             Input::Word,
@@ -14145,7 +14128,6 @@ fn havok_hk_data_object_dict_assign() {
         hkdataobjectdict_h::hk_data_object_dict_assign(Ptr, u32, u32)
     ))
     .hk()
-    .translation_calls_plainly(&[0x00dc_9710])
     .inputs(&[Input::Of(ASSIGN_NAMES), Input::Of(ASSIGN_OBJECTS)])
     .setup(|e, c| {
         batch_world(e);
@@ -14279,7 +14261,6 @@ fn havok_hk_data_object_dict_as_int() {
         hkdataobjectdict_h::hk_data_object_dict_as_int(Ptr, u32) -> u64
     ))
     .hk()
-    .translation_calls_plainly(&[0x00dc_ba40])
     .inputs(&[Input::Of(AS_INT_TYPES), Input::Of(&[0, 1])])
     .setup(|e, c| {
         batch_world(e);
@@ -14503,7 +14484,6 @@ fn havok_hk_data_object_dict_assign_ov2() {
         hkdataobjectdict_l::hk_data_object_dict_assign_ov2(Ptr, u32, u32)
     ))
     .hk()
-    .translation_calls_plainly(&[0x00dc_9710])
     .inputs(&[Input::Of(DICT_L_ASSIGN_NAMES), Input::Of(&[1, 2])])
     .setup(|e, c| {
         batch_world(e);
@@ -14871,7 +14851,6 @@ fn havok_struct_array_object_assign_ov11() {
         let (this, _) = struct_object(e, c.word(0), 0);
         vec![this, 0, c.word(2), c.word(3)]
     })
-    .translation_calls_plainly(&[0x00dc_b5d0])
     .run()
     .assert_same();
 }
@@ -15061,7 +15040,6 @@ fn havok_dict_j_hk_data_object_dict_self_destruct() {
         hkdataobjectdict_j::hk_data_object_dict_self_destruct(Ptr)
     ))
     .hk()
-    .translation_calls_plainly(&[0x00dc_88c0])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, c| {
         world(e);
@@ -15341,7 +15319,6 @@ fn havok_dict_k_hk_data_world_dict_destruct() {
         hkdataobjectdict_k::hk_data_world_dict_destruct(Ptr)
     ))
     .hk()
-    .translation_calls_plainly(&[0x00dc_7750])
     .inputs(&[Input::Of(&[0])])
     .setup(|e, c| {
         batch_world(e);
@@ -15473,7 +15450,6 @@ fn havok_dict_k_struct_array_object_assign_ov7() {
         hkdataobjectdict_k::struct_array_object_assign_ov7(u32, u32, u32, u32)
     ))
     .hk()
-    .translation_calls_plainly(&[0x00dc_b5d0])
     .inputs(&[
         Input::Of(&[0x1234]),
         Input::Of(&[0xaaaa, 0xbbbb]),

@@ -616,7 +616,6 @@ fn deletion_from_00dca720() {
         .run()
         .assert_same();
     Diff::new(entry!(0x00dc_b960,deletion::hkdataobjectdict_deleting_destructor_4(Ptr,u8) -> Ptr))
-        .family(&HAVOK)
         .with_delete(0, Base::Body(0x00dc_b890))
         .run()
         .assert_same();
