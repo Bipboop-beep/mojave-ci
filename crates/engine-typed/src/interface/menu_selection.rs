@@ -5754,7 +5754,7 @@ pub fn advancement_do_click(e: &mut Engine, this: Ptr, id: u32, tile: u32) {
             let selected = typed_call!(
                 super::FAMILY,
                 0x0078_78d0,
-                super::lanes::levelupmenu_query_offset(e, perks)
+                super::lanes::levelupmenu_query_offset(e, perks.cast())
             );
             let slot = page_slot(e, base, CURR_POINTS);
             e.mem.set_u32(slot, selected);
