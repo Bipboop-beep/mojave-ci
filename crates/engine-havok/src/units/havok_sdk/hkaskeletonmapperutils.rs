@@ -1338,8 +1338,8 @@ fn quad_chain(e: &mut Engine, c: &MappingContext, quad: u32) {
     ]
     .map(ReportPiece::Text);
     mapping_report(e, frame, frame + 0x1cc, &pieces, 0, u32::MAX, 0x18d);
-    fn_00ce5430(e, Ptr::new(frame + 0x100));
-    fn_00ce5430(e, Ptr::new(frame + 0x1f0));
+    e.inline_helper().call(0x00ce_5430, &args![frame + 0x100]);
+    e.inline_helper().call(0x00ce_5430, &args![frame + 0x1f0]);
     let (skeleton_a, skeleton_b) = (Ptr::new(c.skeleton_a), Ptr::new(c.skeleton_b));
     let (pose_a, pose_b) = (Ptr::new(c.pose_a), Ptr::new(c.pose_b));
     let (start_a, end_a) = (u32::from(start_a), u32::from(end_a));
@@ -1627,7 +1627,7 @@ fn hierarchy_chain(e: &mut Engine, c: &MappingContext, bone: i32) {
     let parent_model = transform_of(c.model_a, parent);
     let own_model = transform_of(c.model_a, own);
     let entry = frame + 0x1f0;
-    fn_00ce5430(e, Ptr::new(entry));
+    e.inline_helper().call(0x00ce_5430, &args![entry]);
     e.mem.set_u16(entry, parent);
     e.mem.set_u16(entry + 2, own);
     e.mem.set_u16(entry + 4, mapped_parent);
@@ -1635,7 +1635,7 @@ fn hierarchy_chain(e: &mut Engine, c: &MappingContext, bone: i32) {
     inverse_compose(e, own_model, mapped_model, entry + 0x40);
     inverse_compose(e, parent_model, mapped_parent_model, entry + 0x10);
     push_chain_mapping(e, c.first + 0x14, entry);
-    fn_00ce5430(e, Ptr::new(entry));
+    e.inline_helper().call(0x00ce_5430, &args![entry]);
     e.mem.set_u16(entry, mapped_parent);
     e.mem.set_u16(entry + 6, own);
     e.mem.set_u16(entry + 2, mapped);

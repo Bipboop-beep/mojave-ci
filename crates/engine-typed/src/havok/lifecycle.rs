@@ -996,7 +996,14 @@ pub fn hkaskeletonmapper_copy_construct(e: &mut Engine, this: Ptr, source: Ptr) 
     let me = this.addr();
     e.mem.set_u16(me + OFFSET_6, 1);
     e.mem.set_u32(me, VTABLE);
-    e.call(0x00ce_5310, &args![me + OFFSET_10]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00ce_5310,
+        crate::havok::inertia_vectors::hk_array_initialize_offset(
+            e,
+            crate::word_as(me + OFFSET_10)
+        )
+    );
     e.call(0x00ce_4ae0, &args![me + OFFSET_10, source]);
     this
 }

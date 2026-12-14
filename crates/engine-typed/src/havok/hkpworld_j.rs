@@ -65,7 +65,6 @@ const FLUSH_PENDING: u32 = 0x00c9_1120;
 const FLUSH_BODY_PENDING: u32 = 0x00c9_1140;
 const PHANTOM_SET_AABB: u32 = 0x00d0_7950;
 const PHANTOM_AFTER_ADD: u32 = 0x00d0_7b90;
-const ADD_PAIRS: u32 = 0x00cf_7080;
 const REMOVE_PHANTOM: u32 = 0x00c9_2c70;
 const REMOVE_ENTITY: u32 = 0x00c9_1620;
 
@@ -362,7 +361,17 @@ pub fn add_phantom_batch(e: &mut Engine, this: Ptr, phantoms: u32, count: i32) {
         let data = e.mem.u32(found);
         let size = e.mem.u32(found.wrapping_add(4));
         let base = filter_base(e, world);
-        e.call(ADD_PAIRS, &args![dispatcher, data, size, base]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cf_7080,
+            crate::havok::inertia_vectors::hkp_typed_broad_phase_dispatcher_add_pairs(
+                e,
+                crate::word_as(dispatcher),
+                crate::word_as(data),
+                crate::word_as(size),
+                crate::word_as(base)
+            )
+        );
         end_critical_section(e, world);
         bump_array_release(e, found, saved, 8);
         bump_array_release(e, bounds, saved_bounds, 0x20);

@@ -29,7 +29,6 @@ const QUEUE_OPERATION: u32 = 0x00c9_1160;
 const FLUSH_PENDING_OPERATIONS: u32 = 0x00c9_1120;
 const FLUSH_PENDING_BODY_OPERATIONS: u32 = 0x00c9_1140;
 const FIND_AGENT: u32 = 0x00cf_dd70;
-const ADD_PAIRS: u32 = 0x00cf_7080;
 const ADD_PHANTOM_BROAD_PHASE: u32 = 0x00cb_5b10;
 const PHANTOM_AFTER_ADD: u32 = 0x00d0_7b90;
 const ISLAND_REMOVE_ACTION: u32 = 0x00d0_7130;
@@ -287,7 +286,17 @@ pub fn reenable_collision_between_entity_pair(
     e.with_stack(8, |e, pair| {
         e.mem.set_u32(pair.addr(), handle_a);
         e.mem.set_u32(pair.addr() + 4, handle_b);
-        e.call(ADD_PAIRS, &args![dispatcher, pair, 1u32, filter_base]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cf_7080,
+            crate::havok::inertia_vectors::hkp_typed_broad_phase_dispatcher_add_pairs(
+                e,
+                crate::word_as(dispatcher),
+                crate::word_as(pair),
+                crate::word_as(1u32),
+                crate::word_as(filter_base)
+            )
+        );
     });
 }
 

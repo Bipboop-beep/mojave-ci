@@ -396,7 +396,7 @@ pub fn hk_class_retrieve_member(
     out_default: Ptr,
     out_member: Ptr,
 ) -> u32 {
-    let total = hk_class_get_num_members(e, this);
+    let total = e.inline_helper().call(0x00d4_6f00, &args![this]).i32();
     let mut rest = index.wrapping_sub(total);
     let mut class = this.addr();
     if class == 0 {

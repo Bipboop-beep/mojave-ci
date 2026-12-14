@@ -230,7 +230,7 @@ pub fn bhk_multithreaded_system_init_mt_system(
         e.set(this, BhkMultithreadedSystem::pJobQueue, Ptr::new(queue));
         e.call(JOB_QUEUE_INSTALL, &args![queue]);
 
-        fn_00cbf490(e, Ptr::new(queue_info));
+        e.inline_helper().call(0x00cb_f490, &args![queue_info]);
 
         // The pool info's word array is released without being reset.
         let allocator = havok_allocator(e);

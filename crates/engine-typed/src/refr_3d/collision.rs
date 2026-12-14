@@ -373,8 +373,17 @@ pub fn fn_0056f140(e: &mut Engine, this: Ptr) {
         let object = e.call(HAVOK_ALLOCATE, &args![0x30u32]).u32();
         let box_shape = if object != 0 {
             let radius: f32 = e.global(0x011b_153c);
-            e.call(0x00c9_ddb0, &args![object, f.at(-0x80), radius])
-                .u32()
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c9_ddb0,
+                crate::havok::inertia_vectors::hkp_box_shape_construct(
+                    e,
+                    crate::word_as(object),
+                    crate::word_as(f.at(-0x80)),
+                    radius
+                )
+            )
+            .addr()
         } else {
             0
         };

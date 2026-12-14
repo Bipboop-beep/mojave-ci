@@ -632,7 +632,7 @@ pub fn hkp_world_constraint_util_add_modifier(
     let owner_addr = owner.addr();
     let new = atom.addr();
     e.vcall(owner_addr, 0x18, &args![]);
-    let last = fn_00d277f0(e, instance);
+    let last = e.inline_helper().call(0x00d2_77f0, &args![instance]).u32();
     let record = e.mem.u32(inst + 0x30);
     let first = e.mem.u32(inst + 0x10);
     let before = if e.mem.u16(new) == LAST_PLACED_TYPE && last != 0 {

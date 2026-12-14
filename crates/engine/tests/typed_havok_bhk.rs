@@ -116,7 +116,6 @@ mod phantom_area {
     const CLONE_UNLOCK: u32 = 0x00c8_7700;
     const PHANTOM_GET_VIEWER_STRINGS: u32 = 0x00c9_f480;
     const WRITE_AABB: u32 = 0x0062_88c0;
-    const HKP_AABB_PHANTOM_CONSTRUCT: u32 = 0x00cf_2cb0;
     const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
     const NI_GET_VIEWER_STRING: u32 = 0x00a7_d330;
     const STRINGS_GROW: u32 = 0x0096_ad30;
@@ -288,6 +287,8 @@ mod phantom_area {
 
     #[test]
     fn aabb_phantom_init() {
+        // The phantom's world object constructor (00cd2ce0) reads the -1.0 at 01012054.
+        const MINUS_ONE: u32 = 0x0101_2054;
         Diff::new(entry!(
             0x00c9_f890,
             phantom::bhk_aabb_phantom_init(Ptr, Ptr)
@@ -297,6 +298,8 @@ mod phantom_area {
         .setup(|e, _| {
             let word = e.tls() + SCOPE_WORD;
             e.mem.set_u32(word, 0x55);
+            e.map(MINUS_ONE, 4);
+            e.set_global(MINUS_ONE, -1.0f32);
             let allocator = object(
                 e,
                 0x20,
@@ -316,7 +319,6 @@ mod phantom_area {
             e.register_double(0x0900_0014, move |_, _| answer(buffer));
             let phantom = e.mem.alloc(0xe0);
             e.register_double(0x0900_0004, move |_, _| answer(phantom));
-            e.register(HKP_AABB_PHANTOM_CONSTRUCT, |_, a| answer(a[0]));
             e.register(0x0900_008c, nothing);
             e.register(0x0900_00bc, nothing);
             e.register(REMOVE_REFERENCE, nothing);
@@ -4396,7 +4398,6 @@ mod blend_controller_area {
         const SHAPE_SAVE_BINARY: u32 = 0x00c8_4d50;
         const CONVEX_CLASS_TEXT: u32 = 0x0126_8254;
         const CONVEX_RADIUS_SCALE: u32 = 0x011b_15c0;
-        const HK_BOX_SHAPE_CONSTRUCT: u32 = 0x00c9_ddb0;
         const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
         const COPY_VECTOR: u32 = 0x004b_4db0;
         const VECTOR_TO_FLOATS: u32 = 0x0045_8620;
@@ -4649,7 +4650,6 @@ mod blend_controller_area {
                         assert_eq!(a[1], 0x30);
                         answer(shape)
                     });
-                    e.register(HK_BOX_SHAPE_CONSTRUCT, |_, a| answer(a[0]));
                     e.register(SLOT_8C, nothing);
                     e.register(SLOT_BC, nothing);
                     e.register(REMOVE_REFERENCE, nothing);

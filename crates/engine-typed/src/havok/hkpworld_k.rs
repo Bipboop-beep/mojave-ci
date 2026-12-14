@@ -75,8 +75,6 @@ const ARRAY_RESERVE: u32 = 0x00c9_08c0;
 const ARRAY_GROW: u32 = 0x00c9_0940;
 const FLUSH_PENDING: u32 = 0x00c9_1120;
 const FLUSH_BODY_PENDING: u32 = 0x00c9_1140;
-const REMOVE_PAIRS: u32 = 0x00cf_70f0;
-const ADD_PAIRS: u32 = 0x00cf_7080;
 const COLLIDABLE_RESET_AGENTS: u32 = 0x00d0_8210;
 const REMOVE_DUPLICATE_PAIRS: u32 = 0x00cf_7130;
 const UPDATE_SHAPE_COLLECTION_FILTER: u32 = 0x00cf_eba0;
@@ -704,7 +702,17 @@ pub fn update_collision_filter_on_entity(
             let data = e.mem.u32(pairs);
             let size = e.mem.u32(pairs.wrapping_add(4));
             let base = filter_base(e, world);
-            e.call(ADD_PAIRS, &args![dispatcher, data, size, base]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00cf_7080,
+                crate::havok::inertia_vectors::hkp_typed_broad_phase_dispatcher_add_pairs(
+                    e,
+                    crate::word_as(dispatcher),
+                    crate::word_as(data),
+                    crate::word_as(size),
+                    crate::word_as(base)
+                )
+            );
         }
         end_critical_section(e, this);
         array_release(e, pairs, 8, 0x10);
@@ -770,7 +778,16 @@ pub fn remove_entity_batch(e: &mut Engine, this: Ptr, entities: u32, count: i32)
             let dispatcher = e.mem.u32(world.wrapping_add(WORLD_DISPATCHER));
             let data = e.mem.u32(found);
             let size = e.mem.u32(found.wrapping_add(4));
-            e.call(REMOVE_PAIRS, &args![dispatcher, data, size]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00cf_70f0,
+                crate::havok::inertia_vectors::hkp_typed_broad_phase_dispatcher_remove_pairs(
+                    e,
+                    crate::word_as(dispatcher),
+                    crate::word_as(data),
+                    crate::word_as(size)
+                )
+            );
             bump_array_release(e, found, saved, 8);
         }
         array_release(e, handles, 4, 0xc);

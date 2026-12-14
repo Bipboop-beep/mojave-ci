@@ -127,7 +127,7 @@ fn component_lock(e: &mut Engine, this: Ptr) {
     engine_core::typed_call!(crate::crt::FAMILY, 0x00a2_9680, crate::crt::ni_alloc::empty(e); words this);
 }
 
-fn component_copy_float(e: &mut Engine, destination: u32, source: u32) {
+pub(super) fn component_copy_float(e: &mut Engine, destination: u32, source: u32) {
     let bits = engine_core::x87::x87_quiet_bits(e.mem.u32(source));
     e.mem.set_u32(destination, bits);
 }
@@ -349,7 +349,7 @@ fn component_construct_cinfo_holder(e: &mut Engine, this: Ptr, vtable: u32) -> P
     this
 }
 
-fn component_new_limits_data(e: &mut Engine) -> u32 {
+pub(super) fn component_new_limits_data(e: &mut Engine) -> u32 {
     const FIELD_10: u32 = 0x10;
     const SLOT: u32 = 4;
     const ARGUMENT: u32 = 0xc0;
@@ -383,7 +383,7 @@ fn component_havok_allocate(e: &mut Engine, bytes: u32) -> u32 {
     e.vcall(allocator, SLOT, &args![bytes]).u32()
 }
 
-fn component_new_constraint_data(e: &mut Engine) -> u32 {
+pub(super) fn component_new_constraint_data(e: &mut Engine) -> u32 {
     const DATA_SIZE: u32 = 0x140;
     const FIELD_4: u32 = 4;
     let block = component_havok_allocate(e, DATA_SIZE);
@@ -552,7 +552,7 @@ fn component_decrement_u16(e: &mut Engine, address: u32) {
     e.mem.set_u16(address, value);
 }
 
-fn component_release_semaphore(e: &mut Engine, semaphore: u32) {
+pub(super) fn component_release_semaphore(e: &mut Engine, semaphore: u32) {
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x00d0_43c0,
@@ -4846,7 +4846,11 @@ pub fn hk_default_builtin_type_registry_reinitialize(e: &mut Engine, this: Ptr) 
     let allocator = component_allocator(e);
     e.call(0x00cb_1fe0, &args![map, allocator, 0u32]);
     component_replace_registry(e, VTABLE_CLASS_REGISTRY, vtable_classes);
-    e.call(0x00d4_7860, &[]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d4_7860,
+        crate::havok::inertia_vectors::hk_default_builtin_type_registry_init(e)
+    );
 }
 
 // Typed from 00d51e50

@@ -51,7 +51,6 @@ const SLOT_POSITION: u32 = 0x1f4;
 const SLOT_BODY_FLAG: u32 = 0xe4;
 const BODY_FLAG: u32 = 1;
 /// `bhkBoxShape`'s constructor (`thiscall(this, half extents, radius)`) and its size.
-const BOX_SHAPE_NEW: u32 = 0x00c9_ddb0;
 const BOX_SHAPE_SIZE: u32 = 0x30;
 const MATERIAL_SIZE: u32 = 0x10;
 const SHAPE_WRAPPER_SIZE: u32 = 0x1c;
@@ -304,8 +303,17 @@ fn cell_box(e: &mut Engine, ebp: u32, me: u32, world: u32) {
     );
     let box_shape = if raw != 0 {
         let radius = x87_quiet(e.global::<f32>(BOX_RADIUS));
-        e.call(BOX_SHAPE_NEW, &args![raw, extents_vector, radius])
-            .u32()
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c9_ddb0,
+            crate::havok::inertia_vectors::hkp_box_shape_construct(
+                e,
+                crate::word_as(raw),
+                crate::word_as(extents_vector),
+                radius
+            )
+        )
+        .addr()
     } else {
         0
     };

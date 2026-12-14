@@ -89,14 +89,11 @@ impl DeletionDiff for Diff {
                             const CONTACT_ATOM: u32 = 0x3c;
                             const POINT_COUNT: u32 = 4;
                             const REMOVE: u32 = 0x00cb_3dd0;
-                            const RELEASE: u32 = 0x00cf_40b0;
 
                             let atom = e.mem.alloc(POINT_COUNT + 2);
                             e.mem.set_u32(this + CONTACT_ATOM, atom);
                             e.mem.set_u16(atom + POINT_COUNT, (c.word(0) & 1) as u16);
-                            for callee in [REMOVE, RELEASE] {
-                                e.register(callee, |_, _| ret(0));
-                            }
+                            e.register(REMOVE, |_, _| ret(0));
                         }
                         if matches!(base, Base::VersionPatchManager) {
                             const PATCH_MAP: u32 = 0x18;
@@ -261,8 +258,7 @@ fn deletion_from_00c68bc0() {
     Diff::new(
         entry!(0x00cf_4160,deletion::hkpconstraintinstance_deleting_destructor(Ptr,u8) -> Ptr),
     )
-    .family(&HAVOK)
-    .with_delete(0, Base::Body(0x00cf_40b0))
+    .with_delete(0, Base::Native)
     .run()
     .assert_same();
     Diff::new(entry!(0x00cf_5890,deletion::deleting_destructor_4(Ptr,u8) -> Ptr))

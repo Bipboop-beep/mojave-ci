@@ -822,7 +822,10 @@ pub fn hk_job_queue_add_job_queue_locked(
     job: Ptr,
     flag: u32,
 ) {
-    let index = hk_job_queue_get_queue_index_for_job(e, this, job);
+    let index = e
+        .inline_helper()
+        .call(0x00d0_4890, &engine_core::args![this, job])
+        .u32();
     let ring = ring_of(data.addr(), index);
     if flag == 0 {
         ring_push_front(e, ring, job.addr());
@@ -875,7 +878,10 @@ pub fn hk_job_queue_add_job_batch(e: &mut Engine, this: Ptr, batch: Ptr, flag: u
                     .u32(jobs.wrapping_add((position as u32).wrapping_mul(4)));
                 let size = u32::from(e.mem.u16(source + 4));
                 e.call(MEM_COPY, &args![copy, source, size]);
-                let index = hk_job_queue_get_queue_index_for_job(e, this, copy);
+                let index = e
+                    .inline_helper()
+                    .call(0x00d0_4890, &engine_core::args![this, copy])
+                    .u32();
                 ring_push(e, data, index, flag == 0, copy.addr());
                 e.call(
                     0x00d0_4990,
@@ -913,7 +919,10 @@ pub fn hk_job_queue_finish_job(e: &mut Engine, this: Ptr, job: Ptr, keep: u32) {
         let result = call_finish_hook(e, this.addr(), data, job.addr(), answer.addr());
         if result == 0 {
             let next = answer.addr() + 0x10;
-            let index = hk_job_queue_get_queue_index_for_job(e, this, Ptr::new(next));
+            let index = e
+                .inline_helper()
+                .call(0x00d0_4890, &engine_core::args![this, next])
+                .u32();
             let front = e.mem.u32(answer.addr()) == 0;
             ring_push(e, data, index, front, next);
             e.call(
@@ -954,7 +963,10 @@ pub fn fn_00d04e80(
                 let result = call_finish_hook(e, this.addr(), data, finished, answer.addr());
                 if result == 0 {
                     let next = answer.addr() + 0x10;
-                    let index = hk_job_queue_get_queue_index_for_job(e, this, Ptr::new(next));
+                    let index = e
+                        .inline_helper()
+                        .call(0x00d0_4890, &engine_core::args![this, next])
+                        .u32();
                     fed = index as i32;
                     let front = e.mem.u32(answer.addr()) == 0;
                     ring_push(e, data, index, front, next);
@@ -994,7 +1006,10 @@ pub fn hk_job_queue_finish_add_and_get_next_job(
         let mut fed: i32 = -1;
         if first {
             decrement_u16(e, data.wrapping_add(type_slot.wrapping_mul(2)));
-            let index = hk_job_queue_get_queue_index_for_job(e, this, job);
+            let index = e
+                .inline_helper()
+                .call(0x00d0_4890, &engine_core::args![this, job])
+                .u32();
             fed = index as i32;
             ring_push(e, data, index, flag == 0, job.addr());
             first = false;
@@ -1448,7 +1463,7 @@ pub fn hk_job_queue_find_job_internal(
             let number = e.call(TLS_GET_VALUE, &args![thread_slot]).u32();
             if number == 0 {
                 if mask_is_zero {
-                    fn_00d044f0(e, this, Ptr::new(data));
+                    e.inline_helper().call(0x00d0_44f0, &args![this, data]);
                 }
                 e.call(0x00d0_4420, &engine_core::args![this, data]);
                 return 2;
@@ -1468,7 +1483,7 @@ pub fn hk_job_queue_find_job_internal(
             }
         }
         if mask_is_zero && e.mem.u32(data + 0x1c) != 1 {
-            fn_00d044f0(e, this, Ptr::new(data));
+            e.inline_helper().call(0x00d0_44f0, &args![this, data]);
             e.call(0x00d0_4420, &engine_core::args![this, data]);
             return 2;
         }

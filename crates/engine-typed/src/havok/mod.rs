@@ -170,6 +170,7 @@ pub mod hkpworld_h;
 pub mod hkpworld_i;
 pub mod hkpworld_j;
 pub mod hkpworld_k;
+pub mod inertia_vectors;
 pub mod island_activation;
 pub mod keyframe;
 pub mod lifecycle;
@@ -1597,6 +1598,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(collision_agents::funcs());
     all.extend(deletion::funcs());
     all.extend(finish::funcs());
+    all.extend(inertia_vectors::funcs());
     all.extend(destroy::funcs());
     all.extend(entity_simulation::funcs());
     all.extend(fields::funcs());
