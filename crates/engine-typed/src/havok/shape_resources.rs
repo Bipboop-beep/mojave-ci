@@ -1868,7 +1868,7 @@ pub fn copy_collision_members(
 }
 
 // Typed from 00c6bd00
-pub fn bhk_ni_collision_object_reset_sim(e: &mut Engine, node: Ptr, recurse: bool) {
+pub fn bhk_ni_collision_object_reset_sim(e: &mut Engine, node: Ptr, recurse: u8) {
     if node.is_null() {
         return;
     }
@@ -1880,7 +1880,7 @@ pub fn bhk_ni_collision_object_reset_sim(e: &mut Engine, node: Ptr, recurse: boo
             e.mem.set_u16(as_collision + 0xc, flags | 0x40);
         }
     }
-    if recurse {
+    if recurse != 0 {
         let as_node = e.vcall(node.addr(), 0xc, &args![]).u32();
         if as_node != 0 {
             let mut remaining = collision_child_count(e, as_node);
@@ -1893,7 +1893,7 @@ pub fn bhk_ni_collision_object_reset_sim(e: &mut Engine, node: Ptr, recurse: boo
                     crate::havok::shape_resources::bhk_ni_collision_object_reset_sim(
                         e,
                         Ptr::new(child),
-                        true
+                        1
                     )
                 );
             }
@@ -3883,7 +3883,7 @@ pub fn funcs() -> Vec<(u32, AbiFn)> {
             0x00c6_ba30,
             copy_collision_members(Ptr<BhkNiCollisionObject>, Ptr<BhkNiCollisionObject>, Ptr)
         ),
-        entry!(0x00c6_bd00, bhk_ni_collision_object_reset_sim(Ptr, bool)),
+        entry!(0x00c6_bd00, bhk_ni_collision_object_reset_sim(Ptr, u8)),
         entry!(
             0x00c6_bd60,
             bhk_ni_collision_object_set_debug_display(Ptr<BhkNiCollisionObject>, bool)

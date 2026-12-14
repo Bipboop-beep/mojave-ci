@@ -4604,7 +4604,7 @@ fn shape_bhk_list_shape_get_viewer_strings() {
 fn shape_bhk_ni_collision_object_reset_sim() {
     Diff::new(entry!(
         0x00c6_bd00,
-        shape_resources::bhk_ni_collision_object_reset_sim(Ptr, bool)
+        shape_resources::bhk_ni_collision_object_reset_sim(Ptr, u8)
     ))
     .goes_by_address(SHAPE_CALLS)
     .inputs(&[Input::Of(&[0, 1, 2])])

@@ -223,7 +223,7 @@ fn reset_sim(e: &mut Engine, node: u32) {
     typed_call!(
         crate::havok::FAMILY,
         0x00c6_bd00,
-        crate::havok::shape_resources::bhk_ni_collision_object_reset_sim(e, Ptr::new(node), true)
+        crate::havok::shape_resources::bhk_ni_collision_object_reset_sim(e, Ptr::new(node), 1)
     );
 }
 

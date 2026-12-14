@@ -897,7 +897,7 @@ pub fn script_set_pos_base(e: &mut Engine, reference: Ptr, axis: u8, value: f32)
             crate::havok::shape_resources::bhk_ni_collision_object_reset_sim(
                 e,
                 crate::word_as(node),
-                true
+                1
             )
         );
         update_node(e, node);

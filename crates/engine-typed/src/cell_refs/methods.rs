@@ -3539,11 +3539,7 @@ pub fn tesobjectrefr_invoke_slot_2(e: &mut Engine, this: Ptr, flag: u8) {
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00c6_bd00,
-        crate::havok::shape_resources::bhk_ni_collision_object_reset_sim(
-            e,
-            Ptr::new(model),
-            flag != 0
-        ); words model, u32::from(flag)
+        crate::havok::shape_resources::bhk_ni_collision_object_reset_sim(e, Ptr::new(model), flag)
     );
 }
 

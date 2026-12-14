@@ -1344,11 +1344,7 @@ pub fn fn_008929a0(
         typed_call!(
             crate::havok::FAMILY,
             0x00c6_bd00,
-            crate::havok::shape_resources::bhk_ni_collision_object_reset_sim(
-                e,
-                Ptr::new(world),
-                true
-            )
+            crate::havok::shape_resources::bhk_ni_collision_object_reset_sim(e, Ptr::new(world), 1)
         );
         if !e.vcall(this.addr(), ACTOR_SLOT_22C, &args![0u32]).bool() {
             let result_base = base_form(e, result);

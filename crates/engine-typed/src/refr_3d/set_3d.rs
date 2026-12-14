@@ -354,7 +354,7 @@ pub fn tes_object_refr_set_3d(e: &mut Engine, this: Ptr, new_node: u32, log_unlo
                 crate::havok::shape_resources::bhk_ni_collision_object_reset_sim(
                     e,
                     Ptr::new(new_node),
-                    true
+                    1
                 )
             );
             typed_call!(

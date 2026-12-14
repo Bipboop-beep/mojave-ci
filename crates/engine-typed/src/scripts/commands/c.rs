@@ -1163,7 +1163,7 @@ pub fn script_move_to_function_base(
                         crate::havok::shape_resources::bhk_ni_collision_object_reset_sim(
                             e,
                             Ptr::new(node),
-                            true
+                            1
                         )
                     );
                     e.with_stack(UPDATE_DATA_SIZE, |e, update_data| {

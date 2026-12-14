@@ -527,11 +527,7 @@ fn piece_in_frame(
         typed_call!(
             crate::havok::FAMILY,
             0x00c6_bd00,
-            crate::havok::shape_resources::bhk_ni_collision_object_reset_sim(
-                e,
-                Ptr::new(clone),
-                true
-            )
+            crate::havok::shape_resources::bhk_ni_collision_object_reset_sim(e, Ptr::new(clone), 1)
         );
         zero_update_data(e, out_word);
         typed_call!(
