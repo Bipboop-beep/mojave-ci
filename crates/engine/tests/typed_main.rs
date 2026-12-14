@@ -4523,6 +4523,7 @@ fn main_p2_draw() {
         .with_main_stubs()
         .family(&leaf::LEAVES)
         .goes_by_address(&[
+            0x007c_9ca0,
             0x0045_c670,
             0x004e_3270,
             0x0066_29f0,
