@@ -711,7 +711,7 @@ pub fn finish_init_load(e: &mut Engine, this: Ptr, buffer: u32) {
     }
     let ragdoll = word(e, this, RAGDOLL);
     if ragdoll != 0 {
-        e.call(0x00c7_c150, &args![ragdoll, 0u32]);
+        typed_call!(crate::havok::FAMILY, 0x00c7_c150, crate::havok::ragdoll_motion::disable_ragdoll_anim(e, Ptr::new(ragdoll), 0u8); words ragdoll, 0u32);
     }
     let controller = word(e, this, RAGDOLL_CONTROLLER);
     if controller != 0 {
@@ -766,7 +766,7 @@ pub fn finish_load_game(e: &mut Engine, this: Ptr, buffer: u32) {
         {
             let ragdoll = word(e, this, RAGDOLL);
             if ragdoll != 0 {
-                e.call(0x00c7_c150, &args![ragdoll, 1u32]);
+                typed_call!(crate::havok::FAMILY, 0x00c7_c150, crate::havok::ragdoll_motion::disable_ragdoll_anim(e, Ptr::new(ragdoll), 1u8); words ragdoll, 1u32);
             }
             let controller = word(e, this, RAGDOLL_CONTROLLER);
             if controller != 0 {
@@ -916,7 +916,7 @@ pub fn revert(e: &mut Engine, this: Ptr, buffer: u32) {
             actor_p3::fn_0089d690(e, Ptr::new(ragdoll))
         ) != 0)
     {
-        e.call(0x00c7_b6a0, &args![ragdoll, 0u32]);
+        typed_call!(crate::havok::FAMILY, 0x00c7_b6a0, crate::havok::ragdoll_motion::set_ragdoll_feedback_active(e, Ptr::new(ragdoll), 0u8); words ragdoll, 0u32);
     }
     typed_call!(
         FAMILY,

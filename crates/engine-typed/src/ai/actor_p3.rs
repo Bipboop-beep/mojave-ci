@@ -10465,11 +10465,6 @@ const SOUND_HANDLE_STOP: u32 = 0x00ad_88f0;
 const AUDIO_GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
 /// `"MUSDeath"`.
 const DEATH_MUSIC_NAME: u32 = 0x0108_4d00;
-/// `bhkRigidBody::SetFixed` (Xbox PDB), cdecl: the body and two flags.
-const BHK_RIGID_BODY_SET_FIXED: u32 = 0x00c8_f210;
-/// `bhkRagdollController::DisableRagdollAnim` (Xbox PDB): thiscall on the
-/// controller, taking a flag.
-const BHK_RAGDOLL_DISABLE_RAGDOLL_ANIM: u32 = 0x00c7_c150;
 /// The `bool` setting that, with `GetEssential`, keeps an actor from dying.
 const ESSENTIAL_SETTING: u32 = 0x011e_0888;
 /// The `float` setting `Kill` multiplies the base health by for the actors
@@ -11642,7 +11637,7 @@ fn apply_death_impulse(
 /// The push a dying actor gets in the knocked-down state: the body is
 /// un-fixed and given an upward velocity along its heading.
 fn apply_knocked_impulse(e: &mut Engine, ebp: u32, this: Ptr<Actor>, node: u32) {
-    e.call(BHK_RIGID_BODY_SET_FIXED, &args![node, 0u32, 1u32]);
+    typed_call!(crate::havok::FAMILY, 0x00c8_f210, crate::havok::ragdoll_motion::set_fixed(e, Ptr::new(node), false, 1u32); words node, 0u32, 1u32);
     let rotation = ebp - 0x314;
     let up = ebp - 0x320;
     let rotated = ebp - 0x32c;
@@ -11781,11 +11776,11 @@ fn kill(e: &mut Engine, this: Ptr<Actor>, attacker: Ptr<Actor>, damage: f32) {
         }
         if e.vcall(this.addr(), ACTOR_SLOT_234, &args![]).bool() {
             let collision = e.vcall(this.addr(), ACTOR_SLOT_1D0, &args![]).u32();
-            e.call(BHK_RIGID_BODY_SET_FIXED, &args![collision, 0u32, 1u32]);
+            typed_call!(crate::havok::FAMILY, 0x00c8_f210, crate::havok::ragdoll_motion::set_fixed(e, Ptr::new(collision), false, 1u32); words collision, 0u32, 1u32);
         }
         let ragdoll = e.mem.u32(this.addr() + 0xac);
         if ragdoll != 0 {
-            e.call(BHK_RAGDOLL_DISABLE_RAGDOLL_ANIM, &args![ragdoll, 1u32]);
+            typed_call!(crate::havok::FAMILY, 0x00c7_c150, crate::havok::ragdoll_motion::disable_ragdoll_anim(e, Ptr::new(ragdoll), 1u8); words ragdoll, 1u32);
         }
 
         let setting = typed_call!(
@@ -14059,8 +14054,6 @@ const EYE_HEIGHT_SHARE: u32 = 0x0106_b9e8;
 const GLOBAL_11C61AC: u32 = 0x011c_61ac;
 /// Settings object whose `float` is the head tracking range (`0x011cd2f4`).
 const SETTING_11CD2F4: u32 = 0x011c_d2f4;
-/// `00c75580`: thiscall on the ragdoll controller, takes `1`.
-const RAGDOLL_FN_C75580: u32 = 0x00c7_5580;
 /// Process slot `0x264` (returns a `float`).
 const PROCESS_SLOT_264: u32 = 0x264;
 /// Process slot `0x268` (takes a `float`).
@@ -14924,7 +14917,7 @@ pub fn fn_008a3100(e: &mut Engine, this: Ptr<Actor>, dt: f32) {
                     .f32() as f64;
                 if far < length {
                     typed_call!(FAMILY, 0x008a_3bf0, fn_008a3bf0(e, ragdoll, 0));
-                    e.call(RAGDOLL_FN_C75580, &args![ragdoll, 1u32]);
+                    typed_call!(crate::havok::FAMILY, 0x00c7_5580, crate::havok::ragdoll_motion::enable_target(e, crate::word_as(ragdoll), 1u8); words ragdoll, 1u32);
                     let eye = e.vcall(target, ACTOR_SLOT_194, &args![eye_buffer]).u32();
                     typed_call!(FAMILY, 0x008a_3b70, fn_008a3b70(e, ragdoll, eye, 1));
                 }
@@ -14983,7 +14976,7 @@ pub fn fn_008a3b70(e: &mut Engine, this: Ptr, source: u32, reset: u8) {
     .u32();
     e.mem.set_f32(slot, 0.0);
     if reset != 0 {
-        e.call(RAGDOLL_FN_C75580, &args![this, 1u32]);
+        typed_call!(crate::havok::FAMILY, 0x00c7_5580, crate::havok::ragdoll_motion::enable_target(e, crate::word_as(this), 1u8); words this, 1u32);
         e.mem.set_u8(this.addr() + 0xb2, 0);
         e.mem.set_u8(this.addr() + 0x43, 0);
     }
@@ -16862,8 +16855,6 @@ const SETTING_VELOCITY_MODIFIER: u32 = 0x011c_fbd8;
 /// `bhkCharacterController::SetVelocityModifier` (Xbox PDB): a vector and a
 /// `float`.
 const CHARACTER_SET_VELOCITY_MODIFIER: u32 = 0x00c6_d4d0;
-/// `bhkRagdollController::SetRagdollFeedbackActive` (Xbox PDB).
-const RAGDOLL_SET_FEEDBACK_ACTIVE: u32 = 0x00c7_b6a0;
 /// `004a3c20`: thiscall, constructs a structure.
 const OBJECT_CONSTRUCT_4A3C20: u32 = 0x004a_3c20;
 /// Slot `0xc8` of the ragdoll controller's pick object.
@@ -18934,7 +18925,7 @@ fn hit_me_ragdoll_impulse(e: &mut Engine, s: &mut HitMe, ready: bool) {
     if e.vcall(acquire, PROCESS_SLOT_4BC, &args![]).u32() != 0 {
         return;
     }
-    e.call(RAGDOLL_SET_FEEDBACK_ACTIVE, &args![ragdoll, 1u32]);
+    typed_call!(crate::havok::FAMILY, 0x00c7_b6a0, crate::havok::ragdoll_motion::set_ragdoll_feedback_active(e, crate::word_as(ragdoll), 1u8); words ragdoll, 1u32);
     if typed_call!(FAMILY, 0x0089_d690, fn_0089d690(e, Ptr::new(ragdoll)))
         .into_ret()
         .u8()

@@ -195,6 +195,9 @@ fn npc_perks_seam(e: &mut Engine, _: &[u32]) -> Option<u32> {
 /// The other families' typed callees, by address in these tests (stand-ins), the AI family's
 /// members' among them.
 const BY_ADDRESS: &[u32] = &[
+    0x00c7_c3a0,
+    0x00c7_b1f0,
+    0x00c7_de60,
     0x0040_6d30,
     0x0040_6d50,
     0x0046_ffb0,

@@ -84,6 +84,11 @@ const HITS: u32 = 24;
 
 /// The other families' typed callees, by address in these tests (stand-ins).
 const BY_ADDRESS: &[u32] = &[
+    0x00c7_8090,
+    0x00c7_5910,
+    0x00c7_59f0,
+    0x00c7_b6a0,
+    0x00c7_5580,
     0x0041_ce50,
     0x0047_eb90,
     0x0049_bdc0,

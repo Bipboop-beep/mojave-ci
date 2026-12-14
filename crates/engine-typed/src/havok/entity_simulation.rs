@@ -1709,7 +1709,11 @@ pub fn hk_rotation_renormalize(e: &mut Engine, this: Ptr) {
 pub fn bhk_rigid_body_t_load_binary(e: &mut Engine, this: Ptr, stream: u32) {
     const FRAME_BYTES: u32 = 4;
     const SLOT: u32 = 0xb4;
-    e.call(0x00c8_ea30, &args![this, stream]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_ea30,
+        crate::havok::ragdoll_motion::load_binary(e, this.cast(), stream)
+    );
     e.with_stack(FRAME_BYTES, |e, created| {
         e.vcall(this.addr(), SLOT, &args![created]);
     });

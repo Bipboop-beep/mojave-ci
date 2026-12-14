@@ -9,7 +9,7 @@
 //! router (`TlsGetValue`) holds (a fresh block filled with a pattern, or none, by size and seed),
 //! the Havok constructors but the family's own, what the family's body, collision object and
 //! creation info setters call (the base classes' constructors, the body's member constructor and
-//! `Init`, the vector copy and the byte store), the creation info's constructor and destructor, the
+//! post-init slot, the vector copy and the byte store), the creation info's constructor and destructor, the
 //! quaternion helpers but the identity, the cell's water height, the root's collision object, the
 //! extra data lookup and add, the log, the body's slots 0x9c and 0xe4 in `bhkRigidBody`'s vtable
 //! and the reference's slots 0x1d8, 0x1dc, 0x1f4 (and 0x1d0 when it is not `Get3D`). They record
@@ -18,7 +18,7 @@
 //! `0056d230` runs on a node whose local rotation (+0x34) is from a table, the quaternion
 //! (`00a6df40`) native as the collision family's.
 
-use super::{ret, Draw, CONTROL, VT_FN};
+use super::{nothing, ret, Draw, CONTROL, VT_FN};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input, MAIN_THREAD, OTHER_THREADS};
 use engine_core::typed::leaf;
@@ -123,7 +123,6 @@ const GET_3D: u32 = 0x0043_fcd0;
 
 /// The callees by address.
 const TLS_GET_VALUE: u32 = 0x00fd_f044;
-const ALLOCATE: u32 = 0x00aa_13e0;
 const BASE_IS_CELL_WATER: u32 = 0x0045_2440;
 const BOX_SHAPE_NEW: u32 = 0x00c9_ddb0;
 const COPY_VECTOR4: u32 = 0x004a_3f10;
@@ -133,7 +132,6 @@ const QUATERNION_FROM_NODE: u32 = 0x0056_1500;
 const QUATERNION_FROM_ROTATION: u32 = 0x00a6_df40;
 const CELL_WATER_HEIGHT: u32 = 0x0054_71e0;
 const WORLD_OBJECT_BASE_NEW: u32 = 0x004b_5120;
-const RIGID_BODY_INIT: u32 = 0x00c8_d650;
 
 const NODE_GET_EXTRA_DATA: u32 = 0x00a5_bdd0;
 const BSX_FLAGS_NEW: u32 = 0x00c4_2f70;
@@ -272,6 +270,10 @@ fn construct(e: &mut Engine, a: &[u32]) -> Ret {
 
 fn stand_ins(e: &mut Engine) {
     crate::locks::install(e);
+    super::havok_members::install_rigid_body_init(e);
+    const BV_SHAPE_VTABLE: u32 = 0x010c_6ff8;
+    e.mem
+        .set_u32(BV_SHAPE_VTABLE + 0x1c, super::havok_members::SHAPE_BOUNDS);
     const OBJECT_COUNT: u32 = 0x011f_4400;
     e.map(OBJECT_COUNT, 4);
     e.set_global(OBJECT_COUNT, 7u32);
@@ -304,13 +306,18 @@ fn stand_ins(e: &mut Engine) {
         let mask = e.mem.u32(NO_HAVOK_BLOCK);
         block_unless(e, a[1], mask, &HAVOK_SIZES)
     });
-    e.register(ALLOCATE, |e, a| {
-        if a[0] == BODY_SIZE && e.mem.u32(NO_BODY) != 0 {
-            return ret(0);
-        }
-        let mask = e.mem.u32(NO_BLOCK);
-        block_unless(e, a[0], mask, &SIZES)
-    });
+    super::gamebryo_heap(
+        e,
+        |e, a| {
+            let size = e.mem.u32(a[1]);
+            if size == BODY_SIZE && e.mem.u32(NO_BODY) != 0 {
+                return ret(0);
+            }
+            let mask = e.mem.u32(NO_BLOCK);
+            block_unless(e, size, mask, &SIZES)
+        },
+        nothing,
+    );
     e.register(BASE_IS_CELL_WATER, |e, _| ret(e.mem.u32(IS_CELL_WATER)));
     for addr in [BOX_SHAPE_NEW, QUATERNION_NEW, BSX_FLAGS_NEW] {
         e.register(addr, construct);
@@ -319,11 +326,7 @@ fn stand_ins(e: &mut Engine) {
         e.mem.set_u32(a[0], WORLD_OBJECT_BASE_NEW);
         ret(a[0])
     });
-    // `bhkRigidBody::Init`: the creation info kept, and the position and rotation it was given.
-    e.register(RIGID_BODY_INIT, |e, a| {
-        e.mem.set_u32(a[0] + 4, a[1]);
-        let body = e.mem.alloc(0x80);
-        e.mem.set_u32(a[0] + 8, body);
+    e.register(super::havok_members::RIGID_BODY_POST_INIT, |e, a| {
         copy_vector(e, a[1] + 0x30, POSITION_SET);
         copy_vector(e, a[1] + 0x40, ROTATION_SET);
         Ret::default()
@@ -544,6 +547,9 @@ impl InitHavokCase for Diff {
             .family(&distant_terrain::DISTANT_TERRAIN)
             .family(&havok::HAVOK)
             .family(&facegen::FACEGEN)
+            .family(&engine_typed::crt::CRT)
+            .ignore_calls(super::havok_members::RIGID_BODY_MATHS)
+            .goes_by_address(&[0x0056_0dc0])
             // The extra data lookup (the scene family's) and the quaternion (the collision family's,
             // tested with its node below) stand in.
             .goes_by_address(&[NODE_GET_EXTRA_DATA, QUATERNION_FROM_ROTATION, BSX_FLAGS_SET])

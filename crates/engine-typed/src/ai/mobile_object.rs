@@ -1907,7 +1907,7 @@ pub fn sync_controller_world(e: &mut Engine, this: Ptr, _unused: u32) {
                 }
                 if typed_call!(FAMILY, 0x0087_eeb0, movement::turret_behavior(e, this)) != 0 {
                     let ragdoll = e.mem.u32(at(object, 0xac));
-                    e.call(0x00c7_c150, &args![ragdoll, 1u32]);
+                    typed_call!(crate::havok::FAMILY, 0x00c7_c150, crate::havok::ragdoll_motion::disable_ragdoll_anim(e, Ptr::new(ragdoll), 1u8); words ragdoll, 1u32);
                 }
             }
         }

@@ -79,9 +79,7 @@ const LOG_MESSAGE: u32 = 0x005b_5e40;
 const BAD_INIT_ANIMATION_FORMAT: u32 = 0x0108_4840;
 const FOLDER_OF: u32 = 0x0071_7e50;
 
-/// The ragdoll step's callees: the controller's ragdoll animation and the controller's test; and
-/// the pick count override's byte.
-const DO_RAGDOLL_ANIM: u32 = 0x00c7_d630;
+/// The pick count override's byte.
 const PICK_COUNT_OVERRIDE: u32 = 0x0126_77a3;
 
 /// `UpdateActor3DPosition`'s callees: the skip of the position's set, the heading rotation, the
@@ -430,7 +428,11 @@ pub fn pick_count_override(e: &mut Engine) -> u8 {
 pub fn ragdoll_face_step(e: &mut Engine, this: Ptr, _unused: u32) {
     let actor = this.addr();
     let controller = e.mem.u32(actor.wrapping_add(RAGDOLL_CONTROLLER));
-    e.call(DO_RAGDOLL_ANIM, &args![controller, 1u32]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c7_d630,
+        crate::havok::ragdoll_motion::do_ragdoll_anim(e, Ptr::new(controller), 1u32)
+    );
     let face = typed_call!(
         FAMILY,
         0x008a_dcb0,

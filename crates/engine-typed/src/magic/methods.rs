@@ -1906,7 +1906,7 @@ pub fn paralysis_effect_revert(e: &mut Engine, this: Ptr, reference: u32) {
     )
     .addr();
     if body != 0 {
-        e.call(0x00c8_f210, &args![body, 0u32, 1u32]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_f210, crate::havok::ragdoll_motion::set_fixed(e, Ptr::new(body), false, 1u32); words body, 0u32, 1u32);
     }
 }
 

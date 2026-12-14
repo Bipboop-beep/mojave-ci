@@ -148,7 +148,11 @@ pub fn bhk_ragdoll_controller_enable_ragdoll_feedback(e: &mut Engine, this: Ptr,
         return;
     }
     if e.mem.u8(base + FIELD_28E) != 0 {
-        e.call(0x00c7_b6a0, &args![this, 0u8]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c7_b6a0,
+            crate::havok::ragdoll_motion::set_ragdoll_feedback_active(e, this, 0u8)
+        );
     }
     e.mem.set_u8(base + FIELD_28D, 0);
 }
@@ -305,7 +309,11 @@ pub fn bhk_rigid_body_remove(e: &mut Engine, this: Ptr) -> u32 {
     const MASK: u32 = 0xffff_ff77;
     let flags = e.mem.u32(this.byte_add(I_FLAGS).addr());
     e.mem.set_u32(this.byte_add(I_FLAGS).addr(), flags & MASK);
-    e.call(0x00c8_e770, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_e770,
+        crate::havok::ragdoll_motion::remove_action_constraints_from_world(e, this.cast())
+    );
     engine_core::typed_call!(crate::havok::FAMILY, 0x00c9_d590, crate::havok::methods::bhk_entity_remove(e, crate::word_as(this)); registers this).u32()
 }
 

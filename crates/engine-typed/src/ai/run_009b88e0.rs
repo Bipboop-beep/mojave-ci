@@ -394,10 +394,6 @@ const TRANSFORM_FROM: u32 = 0x0063_2b40;
 /// `00553fc0` (unnamed): `cdecl` (vector, point); `0062aea0` (unnamed): `thiscall`,
 /// normalizes the vector.
 const VECTOR_NORMALIZE: u32 = 0x0062_aea0;
-/// `bhkRigidBody::AddActCon` (`00c8ef80`) and `bhkRigidBody::AddActConToWorld`
-/// (`00c8dac0`), Xbox PDB: `thiscall`, one word (`RET 4`).
-const ADD_ACT_CON: u32 = 0x00c8_ef80;
-const ADD_ACT_CON_TO_WORLD: u32 = 0x00c8_dac0;
 const CONTROLLER_FILTER: u32 = 0x0070_c440;
 const DEBUG_LINE: u32 = 0x004b_3890;
 const DEBUG_TIME_SETTING: u32 = 0x011f_210c;
@@ -1429,7 +1425,11 @@ fn hinge_and_test(
     } else {
         0
     };
-    e.call(ADD_ACT_CON, &args![hit_body, constraint]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_ef80,
+        crate::havok::ragdoll_motion::add_act_con(e, crate::word_as(hit_body), constraint)
+    );
     let cell = typed_call!(
         crate::ai_queries::FAMILY,
         0x008d_6f30,
@@ -1440,7 +1440,15 @@ fn hinge_and_test(
         0x0045_43c0,
         crate::game_update::cell_frame::cell_havok_world(e, crate::word_as(cell))
     );
-    e.call(ADD_ACT_CON_TO_WORLD, &args![hit_body, world]);
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_dac0,
+        crate::havok::ragdoll_motion::add_act_con_to_world(
+            e,
+            crate::word_as(hit_body),
+            crate::word_as(world)
+        )
+    );
 
     let cell = typed_call!(
         crate::ai_queries::FAMILY,

@@ -118,7 +118,6 @@ const NPC_BASE_STEP: u32 = 0x0060_56f0;
 const CREATURE_STEP: u32 = 0x008d_4b60;
 const ANIMATION_GROUP_TEST: u32 = 0x0049_4710;
 const ROTATION_ABOUT_Z: u32 = 0x004a_0c90;
-const RAGDOLL_SET_STATE: u32 = 0x00c7_c150;
 const NAVMESH_OBSTACLE_TEST: u32 = 0x0062_c3c0;
 const AFTER_ANIMATION: u32 = 0x0056_a4a0;
 const AFTER_ALL: u32 = 0x0057_6d50;
@@ -1002,7 +1001,7 @@ fn knock_down(e: &mut Engine, actor: u32, frame: Ptr) {
     }
     if e.mem.u32(actor + RAGDOLL) != 0 {
         let ragdoll = e.mem.u32(actor + RAGDOLL);
-        e.call(RAGDOLL_SET_STATE, &args![ragdoll, 1u32]);
+        typed_call!(crate::havok::FAMILY, 0x00c7_c150, crate::havok::ragdoll_motion::disable_ragdoll_anim(e, Ptr::new(ragdoll), 1u8); words ragdoll, 1u32);
     }
     let node = held(e, local(frame, ROOT));
     typed_call!(

@@ -520,7 +520,11 @@ fn piece_in_frame(
                 distant_terrain::runs::held_at_10(e, Ptr::new(collision))
             );
             if body != 0 {
-                e.call(0x00c8_ec60, &args![body]);
+                typed_call!(
+                    crate::havok::FAMILY,
+                    0x00c8_ec60,
+                    crate::havok::ragdoll_motion::clear_world_items(e, Ptr::new(body))
+                );
             }
         }
         e.vcall(group, 0xdc, &args![clone, 1u32]);
