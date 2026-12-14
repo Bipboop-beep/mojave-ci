@@ -1145,7 +1145,7 @@ fn death_pose(e: &mut Engine, actor: u32, node: u32, frame: u32) {
         crate::dispatch::forward::modelloader_forward(e, crate::word_as(pose_file))
     );
     let controller = ragdoll(e, actor);
-    typed_call!(crate::havok::FAMILY, 0x00c7_b1f0, crate::havok::ragdoll_motion::init_pose_matching(e, Ptr::new(controller), crate::word_as(pose), u16::MAX, u16::MAX, u16::MAX); words controller, pose, u32::MAX, u32::MAX, u32::MAX);
+    typed_call!(crate::havok::FAMILY, 0x00c7_b1f0, crate::havok::ragdoll_motion::init_pose_matching(e, Ptr::new(controller), crate::word_as(pose), crate::word_as(u32::MAX), crate::word_as(u32::MAX), crate::word_as(u32::MAX)); words controller, pose, u32::MAX, u32::MAX, u32::MAX);
     typed_call!(
         dispatch::FAMILY,
         0x0045_cec0,

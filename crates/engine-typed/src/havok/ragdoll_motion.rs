@@ -280,7 +280,7 @@ fn adjust_current_target_body(
     store4(e, point, normalised);
     let along_y = dot_xyz(mul4([0.0, 1.0, 0.0, 0.0], normalised));
     let below = along_y < 0.0;
-    e.mem.set_u8(base + 0x1a4, below as u8);
+    e.mem.set_u8(base + 0x1a4, u8::from(below));
     let half = load4(e, NEG_HALF_LANES);
     let hard = e.mem.u8(base + 0xb2) != 0;
     if hard {
@@ -1086,15 +1086,6 @@ fn first_child(e: &mut Engine, node: u32) -> u32 {
     }
 }
 
-#[allow(clippy::cast_possible_truncation)] // FISTP truncates finite, in-range values.
-fn fistp_truncate_i64(value: f64) -> i64 {
-    if value.is_nan() || value >= i64::MAX as f64 || value < i64::MIN as f64 {
-        i64::MIN
-    } else {
-        value.trunc() as i64
-    }
-}
-
 fn flag_descendants(e: &mut Engine, pose: u32, bone: u32, constants: &PoseConstants) {
     let skeleton = e.mem.u32(pose);
     let count = e.mem.i32(skeleton + 0x1c);
@@ -1643,10 +1634,10 @@ fn splat(value: f32) -> Lanes {
 fn store_scaled_counters(e: &mut Engine, controller: u32, settings: u32) {
     let factor: f64 = e.global(0x0102_90b0);
     let first = e.mem.u32(settings + 0x38);
-    let first = fistp_truncate_i64(factor * fild_unsigned(e, first));
+    let first = engine_core::x87::fistp_chop64(factor * fild_unsigned(e, first));
     e.mem.set_u32(controller + 0x29c, low_counter_word(first));
     let second = e.mem.u32(settings + 0x3c);
-    let second = fistp_truncate_i64(factor * fild_unsigned(e, second));
+    let second = engine_core::x87::fistp_chop64(factor * fild_unsigned(e, second));
     e.mem.set_u32(controller + 0x298, low_counter_word(second));
 }
 
