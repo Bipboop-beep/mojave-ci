@@ -1392,7 +1392,6 @@ pub fn fn_00738270(e: &mut Engine, this: Ptr) {
     cull_card_meshes(e, this, |_, _, _| 0);
 }
 
-const MODEL_LOAD_FILE: u32 = 0x0044_7080;
 const TEXTURE_MANAGER: u32 = 0x011d_ea10;
 const SWAP_LANGUAGE_TEXTURE_PATH: u32 = 0x004b_7240;
 const FIND_CHARACTERS: u32 = 0x0048_12f0;
@@ -1414,11 +1413,7 @@ const ZERO_DOUBLE: u32 = 0x0101_2060;
 /// `ModelLoader::LoadFile(path, 0, 1, 0, 0, 0)` on the model loader.
 fn load_model(e: &mut Engine, path: u32) -> u32 {
     let loader = e.global::<u32>(MODEL_LOADER);
-    e.call(
-        MODEL_LOAD_FILE,
-        &args![loader, path, 0u32, 1u32, 0u32, 0u32, 0u32],
-    )
-    .u32()
+    typed_call!(crate::cell_refs::FAMILY, 0x0044_7080, crate::cell_refs::model_requests::model_loader_load_file(e, Ptr::new(loader), path, 0, 1, 0, 0, 0); words loader, path, 0u32, 1u32, 0u32, 0u32, 0u32).addr()
 }
 
 // Typed from 00731d70

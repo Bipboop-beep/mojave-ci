@@ -84,7 +84,6 @@ const DEGREES_TO_RADIANS: u32 = 0x0102_3128;
 /// Point and matrix helpers of `RotateLockpickModel`.
 const POINT_OP_4A0BD0: u32 = 0x004a_0bd0;
 const POINT_OP_439EF0: u32 = 0x0043_9ef0;
-const MATRIX_MAKE_Y_ROTATION: u32 = 0x0043_f850;
 const MATRIX_TIMES_POINT: u32 = 0x004b_4500;
 /// Offsets in `LockPickMenu` (Xbox PDB names, PC offsets).
 const LOCK_STATE: u32 = 0x28;
@@ -523,10 +522,7 @@ pub fn lock_pick_menu_rotate_lockpick_model(e: &mut Engine, this: Ptr, position:
                     radians,
                 );
                 let angle = x87_store32(angle);
-                e.call(
-                    MATRIX_MAKE_Y_ROTATION,
-                    &args![rotation, x87_quiet_bits(angle)],
-                );
+                typed_call!(crate::cell_refs::FAMILY, 0x0043_f850, crate::cell_refs::model_requests::ni_matrix3_make_y_rotation(e, Ptr::new(rotation), f32::from_bits(x87_quiet_bits(angle))); words rotation, x87_quiet_bits(angle));
                 let rotated = e
                     .call(MATRIX_TIMES_POINT, &args![rotation, turned, offset])
                     .u32();

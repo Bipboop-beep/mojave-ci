@@ -5823,7 +5823,6 @@ fn loader_task_priority_byte() {
         model_requests::task_priority_byte(Ptr<IOTask>) -> u8
     ))
     .goes_by_address(LOADER_CALLS)
-    .translation_calls_plainly(&[0x0043_cc80, 0x0043_cca0])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_task_key_is_shifted_arithmetically_by_16(e, 1))
@@ -5853,7 +5852,6 @@ fn loader_task_key() {
         model_requests::task_key(Ptr<IOTask>) -> u64
     ))
     .goes_by_address(LOADER_CALLS)
-    .translation_calls_plainly(&[0x0043_cca0])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_task_key_is_shifted_arithmetically_by_16(e, 0))
@@ -6020,7 +6018,6 @@ fn loader_io_task_generate_key() {
         model_requests::io_task_generate_key(Ptr<IOTask>)
     ))
     .goes_by_address(LOADER_CALLS)
-    .translation_calls_plainly(&[0x0043_cc80, 0x0043_cca0, 0x0043_dbb0])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_generate_key_packs_kind_counters_and_priority(e))
@@ -6086,7 +6083,6 @@ fn loader_queued_model_finish() {
 fn loader_model_loader_queue_texture() {
     Diff::new(entry!(0x0044_36c0, model_requests::model_loader_queue_texture(Ptr<ModelLoader>, u32, i32, Ptr) -> bool))
        .goes_by_address(LOADER_CALLS)
-       .translation_calls_plainly(&[0x0043_cc60, 0x0043_cc80, 0x0043_cca0, 0x0044_3540])
 
        .inputs(&[Input::Of(&[0,1,2,3,4,5])])
        .max_calls(4096)
@@ -6108,7 +6104,6 @@ fn loader_queue_post_process() {
         model_requests::queue_post_process(Ptr, Ptr<IOTask>)
     ))
     .goes_by_address(LOADER_CALLS)
-    .translation_calls_plainly(&[0x0043_cc80, 0x0043_cca0])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_post_process_body_queues_under_the_priority_byte(e))
@@ -6306,7 +6301,7 @@ fn loader_model_loader_queue_egm_file() {
         model_requests::model_loader_queue_egm_file(Ptr, Ptr, u32, u32, u32)
     ))
     .goes_by_address(LOADER_CALLS)
-    .translation_calls_plainly(&[0x0044_7a40, 0x0044_83a0])
+    .translation_calls_plainly(&[0x0044_83a0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6348,7 +6343,6 @@ fn loader_model_loader_queue_texture_ov2() {
         model_requests::model_loader_queue_texture_ov2(Ptr<ModelLoader>, u32, i32, Ptr) -> bool
     ))
     .goes_by_address(LOADER_CALLS)
-    .translation_calls_plainly(&[0x0043_cc60, 0x0043_cc80, 0x0043_cca0, 0x0044_3540])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6446,7 +6440,6 @@ fn loader_queued_helmet_queue_me() {
         model_requests::queued_helmet_queue_me(Ptr<QueuedHelmet>)
     ))
     .goes_by_address(LOADER_CALLS)
-    .translation_calls_plainly(&[0x0043_cc60, 0x0043_cc80, 0x0043_cca0, 0x0043_f220])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_helmet_queue_me_queues_each_slot_in_use(e))
@@ -6482,7 +6475,6 @@ fn loader_queued_tree_queue_models() {
         model_requests::queued_tree_queue_models(Ptr<QueuedReference>)
     ))
     .goes_by_address(LOADER_CALLS)
-    .translation_calls_plainly(&[0x0043_cc60, 0x0043_cc80, 0x0043_cca0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6575,7 +6567,6 @@ fn loader_queued_helmet_check_finished() {
         0x0043_b230,
         0x0043_b480,
         0x0043_b4a0,
-        0x0043_f850,
         0x0043_f8d0,
         0x0043_fa80,
     ])
@@ -6614,7 +6605,6 @@ fn loader_queued_model_queue_me_ov2() {
         model_requests::queued_model_queue_me_ov2(Ptr<QueuedModel>, u32)
     ))
     .goes_by_address(LOADER_CALLS)
-    .translation_calls_plainly(&[0x0043_cc60, 0x0043_cc80, 0x0043_cca0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6676,7 +6666,6 @@ fn loader_queued_reference_queue_models() {
         model_requests::queued_reference_queue_models(Ptr<QueuedReference>)
     ))
     .goes_by_address(LOADER_CALLS)
-    .translation_calls_plainly(&[0x0043_cc60, 0x0043_cc80, 0x0043_cca0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6717,7 +6706,6 @@ fn loader_take_over_task() {
         model_requests::take_over_task(Ptr<ModelLoader>, u32, i32, Ptr) -> bool
     ))
     .goes_by_address(LOADER_CALLS)
-    .translation_calls_plainly(&[0x0043_cc60, 0x0043_cc80, 0x0043_cca0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6741,7 +6729,7 @@ fn loader_model_loader_queue_tri_file() {
         model_requests::model_loader_queue_tri_file(Ptr, Ptr, u32, u32, u32)
     ))
     .goes_by_address(LOADER_CALLS)
-    .translation_calls_plainly(&[0x0044_7a40, 0x0044_83a0])
+    .translation_calls_plainly(&[0x0044_83a0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6761,7 +6749,6 @@ fn loader_model_loader_queue_animations() {
         model_requests::model_loader_queue_animations(Ptr, Ptr, u32, Ptr, Ptr, u8, u8)
     ))
     .goes_by_address(LOADER_CALLS)
-    .translation_calls_plainly(&[0x0044_6500])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6860,7 +6847,6 @@ fn loader_queued_reference_queue_me() {
         model_requests::queued_reference_queue_me(Ptr<QueuedReference>)
     ))
     .goes_by_address(LOADER_CALLS)
-    .translation_calls_plainly(&[0x0043_cc80, 0x0043_cca0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -6881,7 +6867,6 @@ fn loader_queued_magic_item_queue_me() {
         model_requests::queued_magic_item_queue_me(Ptr<QueuedMagicItem>)
     ))
     .goes_by_address(LOADER_CALLS)
-    .translation_calls_plainly(&[0x0043_cc60, 0x0043_cc80, 0x0043_cca0])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {

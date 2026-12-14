@@ -475,7 +475,6 @@ const LIST_HEAD_OF_OBJECT: u32 = 0x0071_7e50;
 const LIST_PUSH_BACK: u32 = 0x005a_e3d0;
 const LIST_SIZE: u32 = 8;
 const LOADED_AREA_MARGIN: u32 = 0x0101_6968;
-const LOADED_FILE_CONSTRUCT: u32 = 0x0043_baf0;
 const LOADED_FILE_MAP_CONSTRUCT: u32 = 0x0044_97c0;
 const UPDATE_LOADER_CALLBACK: u32 = 0x0044_6e30;
 const CHECK_LOADER_CALLBACK: u32 = 0x0044_6e40;
@@ -496,7 +495,6 @@ const MAIN_LOOP_FLAG_OBJECT: u32 = 0x011d_df38;
 const MALE_IDLE_DIRECTORY: u32 = 0x0101_6f1c;
 const MAP_ITERATOR_SIZE: u32 = 0x114;
 const MARKER_ERROR_NIF: u32 = 0x0101_667c;
-const MATCHES_PATTERN: u32 = 0x00af_3bd0;
 const MESHES_PREFIX: u32 = 0x0101_6fac;
 const MODEL_ERROR_MESSAGE: u32 = 0x0101_68c4;
 const MODEL_FILES_LEFT_FORMAT: u32 = 0x0101_6ea0;
@@ -526,12 +524,10 @@ const QUEUED_CACHED_RUN_SLOT: u32 = 0x28;
 const QUEUED_FILE_ADD_ADDITIONAL_PARENT: u32 = 0x00c3_c7e0;
 const QUEUED_FILE_CHECK_FINISHED: u32 = 0x00c3_c930;
 const QUEUED_FILE_ENTRY_SET_FILE_NAME: u32 = 0x00c3_cee0;
-const QUEUED_HELMET_CONSTRUCT: u32 = 0x0043_ef10;
 const QUEUED_KF_SIZE: u32 = 0x38;
 const QUEUED_REPLACEMENT_KF_LIST_SIZE: u32 = 0x38;
 const QUEUED_REPLACEMENT_KF_SIZE: u32 = 0x40;
 const QUEUED_RUN_SLOT: u32 = 0x20;
-const QUEUED_TEXTURE_FROM_NAME: u32 = 0x0043_bd10;
 const QUEUE_ME_SOURCE_LINE: u32 = 0x72a;
 const QUEUE_MODELS_SOURCE_LINE: u32 = 0x752;
 const REEXPORT_MESSAGE: u32 = 0x0101_65c8;
@@ -817,32 +813,6 @@ fn construct_object(e: &mut Engine, size: u32, build: impl FnOnce(&mut Engine, u
     } else {
         build(e, block)
     }
-}
-
-pub(crate) fn copy_name(e: &mut Engine, name: u32) -> u32 {
-    let size = engine_core::typed_call!(
-        crate::forms::FAMILY,
-        0x0044_a670,
-        crate::forms::debug_string::text_length(e, crate::word_as(name))
-    )
-    .wrapping_add(1);
-    let copy = engine_core::typed_call!(
-        crate::crt::FAMILY,
-        0x0040_1000,
-        crate::crt::crt_a::operator_new(e, crate::word_as(size))
-    )
-    .addr();
-    engine_core::typed_call!(
-        crate::crt::FAMILY,
-        0x0040_6d30,
-        crate::crt::game_wrappers::strcpy_s(
-            e,
-            crate::word_as(copy),
-            crate::word_as(size),
-            crate::word_as(name)
-        )
-    );
-    copy
 }
 
 fn delete_object(e: &mut Engine, job_object: Ptr) {
@@ -1865,8 +1835,7 @@ fn queue_texture_by_name(
                 with_task_pointer(e, 0, |e, holder| {
                     if entry == 0 {
                         let job_object = construct_object(e, 0x38, |e, block| {
-                            e.call(QUEUED_TEXTURE_FROM_NAME, &args![block, name, priority])
-                                .u32()
+                            typed_call!(super::FAMILY, 0x0043_bd10, super::reference_lifecycle::modelloader_construct(e, Ptr::new(block), name, priority as u32)).addr()
                         });
                         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x006f_74f0, crate::cell_refs::queue::task_pointer_assign(e, crate::word_as(holder), crate::word_as(job_object)));
                     } else {
@@ -2450,7 +2419,7 @@ pub fn model_init_model(
 ) {
     e.set(this, Model::iRefCount, 0);
     e.set(this, Model::iManualRefCount, 0);
-    let copy = copy_name(e, name);
+    let copy = super::components::component_copy_name(e, name);
     e.set(this, Model::pFilename, copy);
 
     if engine_core::typed_call!(
@@ -2492,8 +2461,15 @@ pub fn model_init_model(
             crate::dispatch::forward::modelloader_forward(e, crate::word_as(name_slot))
         );
         if node_name != 0
-            && e.call(MATCHES_PATTERN, &args![node_name, BIP_PATTERN])
-                .bool()
+            && typed_call!(
+                crate::dispatch::FAMILY,
+                0x00af_3bd0,
+                crate::dispatch::runtime_objects::query_name_buffer(
+                    e,
+                    Ptr::new(node_name),
+                    Ptr::new(BIP_PATTERN)
+                )
+            ) != 0
         {
             let wrapper = new_ni_node(e);
             engine_core::typed_call!(
@@ -3767,8 +3743,17 @@ pub fn queued_file_load_run(e: &mut Engine, this: Ptr<QueuedFileLoad>) {
             );
             let loaded = if block != 0 {
                 let name = typed_call!(leaf::FAMILY, 0x0045_cd60, leaf::word_at_28(e, this));
-                e.call(LOADED_FILE_CONSTRUCT, &args![block, name, file])
-                    .u32()
+                typed_call!(
+                    super::FAMILY,
+                    0x0043_baf0,
+                    super::reference_lifecycle::modelloader_initialize_2(
+                        e,
+                        Ptr::new(block),
+                        name,
+                        Ptr::new(file)
+                    )
+                )
+                .addr()
             } else {
                 0
             };
@@ -4567,11 +4552,18 @@ pub fn queue_helmet(
         .addr();
         if !map_find(e, helmet_map, key, holder) {
             let job_object = construct_object(e, 0x128, |e, block| {
-                e.call(
-                    QUEUED_HELMET_CONSTRUCT,
-                    &args![block, job_reference, third, fifth],
+                typed_call!(
+                    super::FAMILY,
+                    0x0043_ef10,
+                    super::reference_lifecycle::queued_file_construct(
+                        e,
+                        Ptr::new(block),
+                        job_reference,
+                        third,
+                        fifth
+                    )
                 )
-                .u32()
+                .addr()
             });
             engine_core::typed_call!(
                 crate::cell_refs::FAMILY,

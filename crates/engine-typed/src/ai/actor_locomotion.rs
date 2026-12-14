@@ -480,14 +480,38 @@ fn install_list(e: &mut Engine, list: u32, animation: u32, replacement: u32, fir
             e.call(0x0044_5430, &args![loader, animation]);
         }
         let loader = e.mem.u32(MODEL_LOADER);
-        e.call(
+        typed_call!(
+            crate::cell_refs::FAMILY,
             0x0044_65f0,
-            &args![loader, list, animation, 5u32, 0u32, 0u32],
+            crate::cell_refs::model_requests::deliver_animation_model(
+                e,
+                Ptr::new(loader),
+                Ptr::new(list),
+                Ptr::new(animation),
+                5,
+                Ptr::new(0),
+                0
+            )
         );
     } else {
-        let head = e.call(0x0043_cc60, &args![replacement]).u32();
+        let head = typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0043_cc60,
+            crate::cell_refs::model_requests::task_priority_byte(e, Ptr::new(replacement))
+        ) as u32;
         let loader = e.mem.u32(MODEL_LOADER);
-        e.call(0x0044_6500, &args![loader, list, head, replacement, 0u32]);
+        typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0044_6500,
+            crate::cell_refs::model_requests::drain_file_list(
+                e,
+                Ptr::new(loader),
+                Ptr::new(list),
+                head,
+                Ptr::new(replacement),
+                0
+            )
+        );
     }
     typed_call!(
         crate::scene::FAMILY,

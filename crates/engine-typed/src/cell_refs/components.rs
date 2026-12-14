@@ -1,7 +1,7 @@
 //! Object fields and shared component operations.
 
 use super::havok_members::count_up as component_bump_counter;
-use engine_core::{args, entry, AbiFn, Engine, Ptr};
+use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 fn component_is_actor(e: &mut Engine, actor: u32) -> bool {
     const SLOT: u32 = 0x100;
     (actor != 0) && e.vcall(actor, SLOT, &args![]).bool()
@@ -1594,7 +1594,11 @@ pub fn kf_model_kf_model(e: &mut Engine, this: Ptr, name: u32, file: Ptr) -> Ptr
         )
     );
     if !component_ni_pointer_get(e, sequence).is_null() {
-        e.call(0x0043_b7e0, &args![this, name]);
+        typed_call!(
+            super::FAMILY,
+            0x0043_b7e0,
+            super::model_requests::finish_keyframe_model(e, this.cast(), name)
+        );
     } else {
         let filename = e.mem.u32(this.addr());
         e.call(0x005b_5e40, &args![NO_SEQUENCE_MESSAGE, filename]);
@@ -2091,9 +2095,18 @@ pub fn ni_pointer_invoke_queued_file_assign(
         );
     } else {
         let loader = e.mem.u32(MODEL_LOADER);
-        e.call(
+        typed_call!(
+            super::FAMILY,
             0x0044_50c0,
-            &args![loader, this, handle, first, second, slot],
+            super::model_requests::queue_helmet(
+                e,
+                Ptr::new(loader),
+                this,
+                handle,
+                first,
+                Ptr::new(second),
+                slot
+            )
         );
     }
 }

@@ -226,7 +226,6 @@ const SEQUENCE_NAME_C: u32 = 0x0107_602c;
 /// `NiControllerManager::DeactivateAll` (`0048fef0`, `RET 4`), `NiTimeController::StartAnimations`
 /// (`00a6d2d0`, `cdecl`), `ShadowSceneNode::AddAllLightsFromNode_Recurse` (`00b5ca70`,
 /// `RET 8`) and the slot machine's camera maker (`007c2180`, `thiscall`).
-const MODEL_LOADER_LOAD_FILE: u32 = 0x0044_7080;
 const NI_OBJECT_CLONE: u32 = 0x00a5_d680;
 const SEQUENCE_BY_NAME: u32 = 0x0047_a520;
 const START_ANIMATIONS: u32 = 0x00a6_d2d0;
@@ -2728,11 +2727,7 @@ fn idle_betting(e: &mut Engine, this: Ptr, x: u32, y: u32) {
 /// `ModelLoader::LoadFile(path, 0, 1, 0, 0, 0)` on the loader at `011c3b3c`.
 fn load_model(e: &mut Engine, path: u32) -> u32 {
     let loader = e.global::<u32>(MODEL_LOADER);
-    e.call(
-        MODEL_LOADER_LOAD_FILE,
-        &args![loader, path, 0u32, 1u32, 0u32, 0u32, 0u32],
-    )
-    .u32()
+    typed_call!(crate::cell_refs::FAMILY, 0x0044_7080, crate::cell_refs::model_requests::model_loader_load_file(e, Ptr::new(loader), path, 0, 1, 0, 0, 0); words loader, path, 0u32, 1u32, 0u32, 0u32, 0u32).addr()
 }
 
 // Typed from 007b94c0

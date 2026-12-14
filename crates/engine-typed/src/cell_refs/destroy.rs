@@ -1,6 +1,6 @@
 //! Scalar deleting destructors.
 use crate::draw_f::memory::{release_after_destruction, Storage};
-use engine_core::{args, entry, AbiFn, Engine, Ptr};
+use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 
 // Typed from 00439290
 pub fn ni_property_scalar_deleting_destructor(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
@@ -369,7 +369,11 @@ pub fn bs_temp_node_manager_scalar_deleting_destructor(
 
 // Typed from 00450b90
 pub fn tes_scalar_deleting_destructor_1(e: &mut Engine, this: Ptr, flags: u32) -> Ptr {
-    e.call(0x0044_2aa0, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x0044_2aa0,
+        super::model_requests::model_loader_destructor(e, this.cast())
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 

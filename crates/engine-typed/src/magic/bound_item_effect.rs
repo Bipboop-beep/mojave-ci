@@ -75,8 +75,6 @@ const MODEL_LOADER_POINTER: u32 = 0x011c_3b3c;
 const MODEL_LOADER_QUEUE_MODEL: u32 = 0x0044_4040;
 /// `ModelLoader::ReleaseModel` (`00445300`, thiscall: three words).
 const MODEL_LOADER_RELEASE_MODEL: u32 = 0x0044_5300;
-/// `ModelLoader::LoadFile` (`00447080`, thiscall: six words).
-const MODEL_LOADER_LOAD_FILE: u32 = 0x0044_7080;
 /// `MagicItem::GetAVEffect` (`0040a300`, thiscall: one word).
 const MAGIC_ITEM_GET_AV_EFFECT: u32 = 0x0040_a300;
 /// `EffectItemList::GetCostliestEffect` (`004064d0`, thiscall: two words).
@@ -194,11 +192,7 @@ fn queue_model(e: &mut Engine, model: u32) {
 /// `ModelLoader::LoadFile(model, 0, 1, 0, 0, 0)`.
 fn load_model_file(e: &mut Engine, model: u32) -> u32 {
     let loader = model_loader(e);
-    e.call(
-        MODEL_LOADER_LOAD_FILE,
-        &args![loader, model, 0u32, 1u32, 0u32, 0u32, 0u32],
-    )
-    .u32()
+    typed_call!(crate::cell_refs::FAMILY, 0x0044_7080, crate::cell_refs::model_requests::model_loader_load_file(e, Ptr::new(loader), model, 0, 1, 0, 0, 0); words loader, model, 0u32, 1u32, 0u32, 0u32, 0u32).addr()
 }
 
 /// The actor's sex as these functions find it: `TESActorBase::GetSex` of its base form as

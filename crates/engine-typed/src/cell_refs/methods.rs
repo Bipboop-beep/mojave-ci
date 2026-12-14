@@ -1,6 +1,6 @@
 //! Field tests, component operations, and calls through object slots.
 
-use engine_core::{args, entry, AbiFn, Engine, Ptr};
+use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 
 // Typed from 00408da0
 pub fn mapmarkerdata_get_offset(e: &mut Engine, this: Ptr) -> u32 {
@@ -3484,7 +3484,7 @@ pub fn tes_object_refr_debug_display_callback(e: &mut Engine, node: Ptr) {
     } else {
         0u32
     };
-    e.call(0x0044_1130, &args![object, ARGUMENT_2, 1u32]);
+    typed_call!(super::FAMILY, 0x0044_1130, super::model_requests::bs_shader_property_set_flag(e, Ptr::new(object), ARGUMENT_2, 1); words object, ARGUMENT_2, 1u32);
     engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_9410,

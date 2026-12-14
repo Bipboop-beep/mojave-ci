@@ -65,7 +65,6 @@ const HOTKEY_ENTRIES: u32 = 0x004b_f660;
 const REMOVE_HOTKEY_ITEM: u32 = 0x004b_f330;
 const SET_HOTKEY_ITEM: u32 = 0x004b_f800;
 const GET_EQUIP_TYPE_ICON_FILENAME: u32 = 0x0047_9540;
-const MODEL_LOAD_FILE: u32 = 0x0044_7080;
 const QUEUE_EQUIP_OBJECT: u32 = 0x0088_c650;
 const QUEUE_UNEQUIP_OBJECT: u32 = 0x0088_c790;
 const MESSAGE_SETTING: u32 = 0x011d_2af0;
@@ -438,10 +437,7 @@ pub fn fn_007019e0(e: &mut Engine, this: Ptr, entry: u32) {
         if model != 0 {
             let path = e.vcall(model, 0x14, &args![]).u32();
             let loader: u32 = e.global(MODEL_OBJECT);
-            e.call(
-                MODEL_LOAD_FILE,
-                &args![loader, path, 0u32, 1u32, 0u32, 0u32, 0u32],
-            );
+            typed_call!(crate::cell_refs::FAMILY, 0x0044_7080, crate::cell_refs::model_requests::model_loader_load_file(e, Ptr::new(loader), path, 0, 1, 0, 0, 0); words loader, path, 0u32, 1u32, 0u32, 0u32, 0u32);
         }
     }
     typed_call!(

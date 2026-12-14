@@ -1,6 +1,6 @@
 //! Field tests, component operations, and calls through object slots.
 
-use engine_core::{args, entry, AbiFn, Engine, Ptr};
+use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 
 // Typed from 00435e20
 pub fn extra_friend_hits_get_hit_count(e: &mut Engine, this: Ptr) -> u32 {
@@ -363,7 +363,11 @@ pub fn model_model(
             engine_core::Ptr::new(0)
         )
     );
-    e.call(0x0043_ace0, &args![this, name, stream, prepare, force]);
+    typed_call!(
+        super::FAMILY,
+        0x0043_ace0,
+        super::model_requests::model_init_model(e, this.cast(), name, stream, prepare, force)
+    );
     this
 }
 
@@ -591,7 +595,11 @@ pub fn modelloader_test_texture_map_find(
     file_entry: u32,
     out: Ptr,
 ) -> bool {
-    let bucket = e.call(0x0043_c530, &args![file_entry]).u32();
+    let bucket = typed_call!(
+        super::FAMILY,
+        0x0043_c530,
+        super::model_requests::palette_bucket(e, file_entry)
+    );
     e.call(0x00a6_1a60, &args![this, bucket, file_entry, out])
         .bool()
 }
@@ -826,7 +834,11 @@ pub fn queued_tree_billboard_finish(e: &mut Engine, this: Ptr) {
 pub fn iomanager_add_post_process_task(e: &mut Engine, task: Ptr) {
     const TASK_QUEUE: u32 = 0x0120_2d98;
     let manager = e.mem.u32(TASK_QUEUE);
-    e.call(0x0043_d6b0, &args![Ptr::<()>::new(manager), task]);
+    typed_call!(
+        super::FAMILY,
+        0x0043_d6b0,
+        super::model_requests::queue_post_process(e, Ptr::new(manager), task.cast())
+    );
 }
 
 // Typed from 0043d850
@@ -1373,7 +1385,11 @@ pub fn queued_replacement_kf_list_cancel(e: &mut Engine, this: Ptr, first: u32, 
 pub fn queued_head_queue_me(e: &mut Engine, this: Ptr) {
     const P_NPC: u32 = 0x28;
     const SLOT: u32 = 0x28;
-    let key = u32::from(e.call(0x0043_cc60, &args![this]).u8());
+    let key = u32::from(typed_call!(
+        super::FAMILY,
+        0x0043_cc60,
+        super::model_requests::task_priority_byte(e, this.cast())
+    ));
     let npc = Ptr::<()>::new(e.mem.u32(this.byte_add(P_NPC).addr()));
     engine_core::typed_call!(
         crate::facegen::FAMILY,
@@ -1412,7 +1428,11 @@ pub fn queued_head_check_finished(e: &mut Engine, this: Ptr) {
 
 // Typed from 0043eff0
 pub fn queued_helmet_post_process(e: &mut Engine, this: Ptr) {
-    e.call(0x0043_fb80, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x0043_fb80,
+        super::model_requests::queued_helmet_attach(e, this.cast())
+    );
 }
 
 // Typed from 0043f1f0
@@ -1517,7 +1537,11 @@ pub fn io_task_construct(e: &mut Engine, this: Ptr, priority: u32) -> Ptr {
 
 // Typed from 004405b0
 pub fn modelloader_invoke(e: &mut Engine, this: Ptr, priority: u8) {
-    e.call(0x0044_05d0, &args![this, priority]);
+    typed_call!(
+        super::FAMILY,
+        0x0044_05d0,
+        super::model_requests::set_task_priority(e, this.cast(), priority)
+    );
 }
 
 // Typed from 004406b0
@@ -1741,7 +1765,11 @@ pub fn queued_actor_queue_me(e: &mut Engine, this: Ptr) {
     ) {
         engine_core::typed_call!(crate::ai::FAMILY, 0x008b_7360, crate::ai::actor_locomotion::reload_locomotion(e, crate::word_as(reference), 1u8, crate::word_as(this)); words reference, 1u32, this);
     }
-    e.call(0x0043_fed0, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x0043_fed0,
+        super::model_requests::queued_reference_queue_me(e, this.cast())
+    );
     let loader = e.mem.u32(MODEL_LOADER);
     e.call(0x0044_1290, &args![Ptr::<()>::new(loader), old_flag]);
 }
@@ -1857,7 +1885,11 @@ pub fn modelloader_call_member_reference_query(e: &mut Engine, this: Ptr) {
             0x0055_9450,
             engine_core::typed::leaf::word_at_0(e, helmet_slot)
         );
-        e.call(0x0043_fb80, &args![helmet]);
+        typed_call!(
+            super::FAMILY,
+            0x0043_fb80,
+            super::model_requests::queued_helmet_attach(e, Ptr::new(helmet))
+        );
     }
 }
 
@@ -2287,7 +2319,11 @@ pub fn model_loader_load_addon_nodes(e: &mut Engine, this: Ptr, object: Ptr, nod
             crate::cell_refs::fields::modelloader_test_bit_7_at_8(e, crate::word_as(object))
         ))
     {
-        e.call(0x0044_8a90, &args![this, node]);
+        typed_call!(
+            super::FAMILY,
+            0x0044_8a90,
+            super::model_requests::model_loader_load_addons(e, this, node)
+        );
     }
 }
 

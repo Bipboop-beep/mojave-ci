@@ -1074,7 +1074,7 @@ pub fn fn_00850d60(e: &mut Engine, _unused_this: Ptr) {
         crate::game_update::scripts::frame_scripts(e, crate::word_as(main))
     );
     let model_loader = e.global::<u32>(MODEL_LOADER);
-    e.call(0x0044_8620, &args![model_loader, 0u32]);
+    typed_call!(crate::cell_refs::FAMILY, 0x0044_8620, crate::cell_refs::model_requests::remove_unused_models(e, Ptr::new(model_loader), 0); words model_loader, 0u32);
     let world = e.global::<u32>(WORLD);
     typed_call!(
         crate::cell_refs::FAMILY,
