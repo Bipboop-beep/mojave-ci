@@ -1054,10 +1054,13 @@ pub fn remove_island_slot(e: &mut Engine, world: Ptr, island: Ptr) {
     let moved = e.mem.u32(data.wrapping_add(index as u32 * 4));
     e.mem.set_u16(moved + ISLAND_INDEX, index);
     add_word(e, list + 4, u32::MAX);
-    {
-        let parameters = args![world, island];
-        e.inline_helper().call(0x00cb_3fd0, &parameters);
-    };
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_3fd0,
+        crate::havok::entity_simulation::hkp_world_operation_util_remove_island_from_dirty_list(
+            e, world, island
+        ); inline
+    );
 }
 
 // Typed from 00cb4230
@@ -1710,10 +1713,13 @@ pub fn internal_merge_two_islands(e: &mut Engine, world: Ptr, first: Ptr, second
     {
         mark_island_dirty(e, world, kept);
     }
-    {
-        let parameters = args![Ptr::<()>::new(world), Ptr::<()>::new(gone)];
-        e.inline_helper().call(0x00cb_3fd0, &parameters);
-    };
+    typed_call!(
+        crate::havok::FAMILY,
+        0x00cb_3fd0,
+        crate::havok::entity_simulation::hkp_world_operation_util_remove_island_from_dirty_list(
+            e, Ptr::new(world), Ptr::new(gone)
+        ); inline
+    );
     e.vcall(gone, 0, &args![1u32]);
     if e.mem.u8(kept + ISLAND_FLAGS_26) & 3 != 0 {
         let index = e.mem.u16(kept + ISLAND_INDEX);
