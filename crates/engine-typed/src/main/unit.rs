@@ -5264,7 +5264,7 @@ pub fn main_on_idle_poll_controls(e: &mut Engine, this: Ptr) {
         return;
     }
     let mode = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, MODE_OBJECT));
-    let proceed = if mode == 4 && e.call(0x007d_1360, &args![player]).u8() == 0 {
+    let proceed = if mode == 4 && engine_core::typed_call!(crate::interface::FAMILY, 0x007d_1360, crate::interface::inventory_dialog::object_value_enabled(e, crate::word_as(player)); registers player).u8() == 0 {
         true
     } else {
         u8::from(typed_call!(

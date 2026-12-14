@@ -337,7 +337,7 @@ fn finish_create(e: &mut Engine, root: u32) -> u32 {
     e.call(MENU_SET_MENU_TILE, &args![menu, root, 0u32]);
     let menu = me(e);
     e.call(SET_BYTE_AT_0X1C, &args![menu]);
-    if !fn_0077ff90(e, Ptr::new(me(e))) {
+    if !e.call(0x0077_ff90, &args![Ptr::<()>::new(me(e))]).bool() {
         e.call(PRINT_MESSAGE, &args![MISSING_TILE_MESSAGE]);
         return 0;
     }
@@ -924,7 +924,7 @@ pub fn inventory_menu_drop_current_item(e: &mut Engine, count: i32) {
                 e.call(LIST_ADD_OBJECT, &args![me(e) + ITEM_UPDATE_LIST, slot]);
             });
         }
-        inventory_menu_update_inventory_menu(e);
+        e.call(0x0078_2a90, &args![]);
     });
 }
 
@@ -1016,7 +1016,7 @@ pub fn inventory_menu_select_current_item(e: &mut Engine, this: Ptr<InventoryMen
             );
         }
     }
-    inventory_menu_update_inventory_menu(e);
+    e.call(0x0078_2a90, &args![]);
 }
 
 // Translated from 00780f70 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1267,7 +1267,7 @@ fn enter_item(e: &mut Engine, this: Ptr<InventoryMenu>) {
         let image = tile_at(e, base, 0x54);
         set_trait_from_int(e, image, TRAIT_VISIBLE, 1);
     }
-    inventory_menu_update_buttons(e, this);
+    e.call(0x0078_1680, &args![this]);
 }
 
 // Translated from 00781620 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -1325,7 +1325,7 @@ pub fn inventory_menu_update_buttons(e: &mut Engine, this: Ptr<InventoryMenu>) {
         set_trait_from_int(e, button, 0xfaf, i32::from(not_ammo));
         let button = tile_at(e, base, 0x74);
         set_trait_from_int(e, button, 0xfaf, 1);
-        let repairable = inventory_menu_is_item_repairable(e, this, current_item(e));
+        let repairable = e.call(0x0078_1860, &args![this, current_item(e)]).bool();
         let button = tile_at(e, base, 0x48);
         set_trait_from_int(e, button, 0xfaf, i32::from(repairable));
     } else {
@@ -2218,7 +2218,7 @@ fn update_current_object(e: &mut Engine, this: Ptr<InventoryMenu>) {
             &args![this.addr() + ITEM_UPDATE_LIST, slot],
         );
     });
-    inventory_menu_update_inventory_menu(e);
+    e.call(0x0078_2a90, &args![]);
 }
 
 // Translated from 00780140 (decompiled, FalloutNV.exe 1.4.0.525)

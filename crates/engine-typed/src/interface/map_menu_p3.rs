@@ -345,7 +345,7 @@ fn map_tile(e: &Engine, menu: u32, index: u32) -> u32 {
 
 /// The word at `offset` of the menu at `menu`.
 #[inline]
-fn field(e: &Engine, menu: u32, offset: u32) -> u32 {
+pub(super) fn field(e: &Engine, menu: u32, offset: u32) -> u32 {
     e.mem.u32(menu.wrapping_add(offset))
 }
 

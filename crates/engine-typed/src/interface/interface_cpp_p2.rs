@@ -64,8 +64,6 @@ const RENDERED_MENU_SIZE: u32 = 0xf0;
 /// `InterfaceManager::EnterRenderedMenu` (Xbox PDB), on the manager.
 /// The object `00408d60` is called on.
 const RENDERED_MENUS_FLAG_OWNER: u32 = 0x011d_b620;
-/// `ComputersMenu::Create` (Xbox PDB), `cdecl`: one word.
-const COMPUTERS_MENU_CREATE: u32 = 0x0075_7b70;
 /// `__RTDynamicCast` (`00ec43fb`): object, vfptr delta, source type,
 /// target type, is-reference.
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
@@ -426,7 +424,7 @@ pub fn interface_create_computers_menu(e: &mut Engine, arg: u32) -> bool {
     if ready_manager(e).is_none() {
         return false;
     }
-    let menu = e.call(COMPUTERS_MENU_CREATE, &args![arg]).u32();
+    let menu = engine_core::typed_call!(crate::interface::FAMILY, 0x0075_7b70, crate::interface::inventory_dialog::computers_menu_create(e, crate::word_as(arg)); registers arg).u32();
     e.call(TILE_UPDATE_ALL, &args![0u32]);
     if rendered_menus_in_use(e) {
         enter_rendered_menu(e, menu);

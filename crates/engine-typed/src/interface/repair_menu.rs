@@ -93,7 +93,6 @@ const TWO_FLOAT: u32 = 0x0101_62c0;
 
 // Callees and data of the clicked, repaired and entered menu.
 const PLAY_MENU_SOUND: u32 = 0x0071_7280;
-const UPDATE_INVENTORY_MENU: u32 = 0x0078_2a90;
 /// The audio object (`BSAudio::GetInstance`), the sound lookup and play.
 const AUDIO_OBJECT: u32 = 0x011f_6d98;
 const GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ad_7550;
@@ -755,7 +754,7 @@ pub fn repair_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
     ) {
         let player = e.global::<u32>(PLAYER);
         e.vcall(player, 0x3c4, &args![]);
-        e.call(UPDATE_INVENTORY_MENU, &args![]);
+        engine_core::typed_call!(crate::interface::FAMILY, 0x0078_2a90, crate::interface::inventory_dialog::inventory_menu_update_inventory_menu(e); registers );
     }
 }
 

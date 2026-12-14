@@ -634,7 +634,7 @@ pub fn container_menu_create(e: &mut Engine, reference: u32, mode: i32) -> u32 {
 fn finish_create(e: &mut Engine, root: u32, interface: u32, reference: u32, mode: i32) -> u32 {
     let this = me(e);
     e.call(MENU_SET_MENU_TILE, &args![this, root, 0u32]);
-    if !fn_0075b710(e, menu(e)) {
+    if !e.call(0x0075_b710, &args![menu(e)]).bool() {
         e.call(PRINT_MESSAGE, &args![MISSING_TILE_MESSAGE]);
         return 0;
     }
@@ -702,7 +702,7 @@ fn finish_create(e: &mut Engine, root: u32, interface: u32, reference: u32, mode
     }
     let this = me(e);
     e.call(MENU_PREP_FOR_VISIBILITY, &args![this, 0u32]);
-    container_menu_update_lists(e, menu(e), 0);
+    e.call(0x0075_c280, &args![menu(e), 0]);
     root
 }
 
@@ -1002,9 +1002,11 @@ pub fn container_menu_do_click(e: &mut Engine, this: Ptr<ContainerMenu>, id: i32
                 &args![list, TAKE_ALL_FUNC, 0u32, 0x7fff_ffffu32],
             );
             play_named_sound(e, TAKE_ALL_SOUND);
-            container_menu_close(e);
+            e.call(0x0075_b750, &args![]);
         }
-        11 => container_menu_close(e),
+        11 => {
+            e.call(0x0075_b750, &args![]);
+        }
         20 => click_item(e, this),
         _ => {}
     }
@@ -1030,7 +1032,7 @@ fn step_filter(
         }
         e.set(this, field, mode);
         let tile = tile_at(e, this.addr(), title);
-        container_menu_set_filter_mode_title(e, this, tile);
+        e.call(0x0075_e380, &args![this, tile]);
         e.call(LIST_FILTER, &args![this.addr() + list, FILTER_MODE_FUNC]);
         if e.call(LIST_NUM_UNFILTERED, &args![this.addr() + list])
             .u32()
@@ -1142,9 +1144,9 @@ fn click_item(e: &mut Engine, this: Ptr<ContainerMenu>) {
         )
         .into_ret()
         .i32();
-        container_menu_item_select_callback(e, count);
+        e.call(0x0075_dc80, &args![count]);
     } else {
-        container_menu_item_select_callback(e, 1);
+        e.call(0x0075_dc80, &args![1]);
     }
 }
 
@@ -1199,7 +1201,7 @@ pub fn container_menu_update_lists(e: &mut Engine, this: Ptr<ContainerMenu>, for
         if form != 0 {
             let player = player_actor(e);
             let changes = e.call(GET_INVENTORY_CHANGES, &args![player]).u32();
-            container_menu_update_item_in_list(e, this, form, changes, me_addr + ITEMS);
+            e.call(0x0075_cc90, &args![this, form, changes, me_addr + ITEMS]);
         } else {
             let player = player_actor(e);
             fill_list(e, me_addr + ITEMS, player);
@@ -1225,28 +1227,28 @@ pub fn container_menu_update_lists(e: &mut Engine, this: Ptr<ContainerMenu>, for
         } else {
             0
         };
-        container_menu_update_item_in_list(e, this, form, player_changes, me_addr + ITEMS);
+        e.call(
+            0x0075_cc90,
+            &args![this, form, player_changes, me_addr + ITEMS],
+        );
         if ammo != 0 {
-            container_menu_update_item_in_list(e, this, ammo, player_changes, me_addr + ITEMS);
+            e.call(
+                0x0075_cc90,
+                &args![this, ammo, player_changes, me_addr + ITEMS],
+            );
         }
         if e.get(this, ContainerMenu::eContainerMode) == 3 {
             let reference = e.get(this, ContainerMenu::pContainerRef);
             fill_list(e, me_addr + CONTAINER, reference);
         } else {
-            container_menu_update_item_in_list(
-                e,
-                this,
-                form,
-                container_changes,
-                me_addr + CONTAINER,
+            e.call(
+                0x0075_cc90,
+                &args![this, form, container_changes, me_addr + CONTAINER],
             );
             if ammo != 0 {
-                container_menu_update_item_in_list(
-                    e,
-                    this,
-                    ammo,
-                    container_changes,
-                    me_addr + CONTAINER,
+                e.call(
+                    0x0075_cc90,
+                    &args![this, ammo, container_changes, me_addr + CONTAINER],
                 );
             }
         }
@@ -2003,7 +2005,7 @@ pub fn container_menu_item_select_callback(e: &mut Engine, count: i32) {
             }
             if actor != 0 && !e.call(PICKPOCKET_CHECK, &args![me(e), actor, value]).bool() {
                 refused = true;
-                container_menu_close(e);
+                e.call(0x0075_b750, &args![]);
             }
         }
     }
@@ -2020,8 +2022,8 @@ pub fn container_menu_item_select_callback(e: &mut Engine, count: i32) {
     let weapon = e.vcall(process, 0x14c, &args![]).u32();
     let player = player_actor(e);
     e.call(PLAYER_EQUIP_STATE, &args![player, object, 1u32, 0u32]);
-    container_menu_switch_container(e, menu(e), tile, current_item(e), count);
-    container_menu_update_lists(e, menu(e), object);
+    e.call(0x0075_d6b0, &args![menu(e), tile, current_item(e), count]);
+    e.call(0x0075_c280, &args![menu(e), object]);
     if weapon != 0 {
         let weapon_object = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, weapon));
         let player = player_actor(e);
@@ -2089,7 +2091,7 @@ pub fn container_menu_set_filter_mode_title(e: &mut Engine, this: Ptr<ContainerM
                 } else {
                     let reference = e.get(this, ContainerMenu::pContainerRef);
                     let name = e.call(REFERENCE_NAME, &args![reference]).u32();
-                    container_menu_set_container_title(e, this, name);
+                    e.call(0x0075_e8c0, &args![this, name]);
                     None
                 }
             }
@@ -2838,8 +2840,9 @@ pub fn container_menu_play_reactivity_bark(e: &mut Engine, this: Ptr<ContainerMe
                 }
                 words
             });
-            container_menu_display_container_menu_subtitle(
-                e, this, words[0], words[1], words[2], words[3], words[4],
+            e.call(
+                0x0075_eea0,
+                &args![this, words[0], words[1], words[2], words[3], words[4]],
             );
         }
         e.call(DIALOGUE_ITEM_DESTRUCT, &args![dialogue]);

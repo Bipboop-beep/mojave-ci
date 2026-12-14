@@ -624,7 +624,9 @@ pub fn computers_menu_create(e: &mut Engine, reference: u32) -> u32 {
         e.set_global(MENU_SINGLETON, menu);
         let missing = e.with_stack(4, |e, index| {
             let me = e.global::<u32>(MENU_SINGLETON);
-            if fn_00757e30(e, Ptr::new(me), index) {
+            if e.call(0x0075_7e30, &args![Ptr::<()>::new(me), index])
+                .bool()
+            {
                 None
             } else {
                 Some(e.mem.u32(index.addr()))
@@ -670,11 +672,11 @@ pub fn computers_menu_create(e: &mut Engine, reference: u32) -> u32 {
         let unlocked = e
             .call(TERMINAL_IS_UNLOCKED, &args![terminal, reference])
             .bool();
-        let me = Ptr::new(e.global::<u32>(MENU_SINGLETON));
+        let me = Ptr::<()>::new(e.global::<u32>(MENU_SINGLETON));
         if unlocked {
-            computers_menu_finish_intro(e, me);
+            e.call(0x0075_8d30, &args![me]);
         } else {
-            computers_menu_display_intro(e, me);
+            e.call(0x0075_8ad0, &args![me]);
         }
         e.call(MENU_PREP_FOR_VISIBILITY, &args![menu, 0u32]);
         return tile;
@@ -781,9 +783,9 @@ pub fn computers_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
     }
     let mut note_shown = false;
     if id == 2 {
-        computers_menu_animating_text_manager_force_finish(e, text_manager(e, this));
+        e.call(0x0075_9f50, &args![text_manager(e, this)]);
         if word(e, this, 0xbc) != 0 {
-            fn_007590c0(e, Ptr::new(this), 0);
+            e.call(0x0075_90c0, &args![Ptr::<()>::new(this), 0]);
             note_shown = true;
         } else {
             let hidden = word(e, this, 0x30);
@@ -791,7 +793,7 @@ pub fn computers_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
             let shown = word(e, this, 0x2c);
             set_int(e, shown, TRAIT_VISIBLE, 1);
             if e.global::<u8>(NOTE_SHOWN_011D93C0) != 0 {
-                fn_007586e0(e, Ptr::new(this), 0);
+                e.call(0x0075_86e0, &args![Ptr::<()>::new(this), 0]);
             } else {
                 let prompt = word(e, this, 0x44);
                 if !is_visible(e, prompt) {
@@ -818,7 +820,7 @@ pub fn computers_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
         }
         e.call(SOUND_HANDLE_PLAY, &args![this.wrapping_add(0xdc), 0u32]);
     } else if id == 0xd && (word(e, this, 0xb0) as i32) < 2 {
-        computers_menu_finish_intro(e, Ptr::new(this));
+        e.call(0x0075_8d30, &args![Ptr::<()>::new(this)]);
     } else if e
         .call(LIST_BOX_HAS_TILE, &args![this.wrapping_add(0x68), tile])
         .bool()
@@ -835,7 +837,7 @@ pub fn computers_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
             e.call(RUN_RESULT_SCRIPT, &args![item, reference]);
             let sub_menu = word(e, item, 0x70);
             set_word(e, this, 0xa8, sub_menu);
-            fn_007586e0(e, Ptr::new(this), 1);
+            e.call(0x0075_86e0, &args![Ptr::<()>::new(this), 1]);
         } else {
             e.call(0x0075_83b0, &engine_core::args![Ptr::<()>::new(item), 1u8]);
             let reference = word(e, this, 0xac);
@@ -898,7 +900,7 @@ pub fn computers_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
                 .call(0x0075_8390, &engine_core::args![Ptr::<()>::new(item)])
                 .bool()
             {
-                fn_007586e0(e, Ptr::new(this), 0);
+                e.call(0x0075_86e0, &args![Ptr::<()>::new(this), 0]);
             }
         }
     }
@@ -1074,7 +1076,7 @@ pub fn fn_007586e0(e: &mut Engine, this: Ptr, push: u8) {
     }
     e.with_stack(8, |e, line| {
         e.call(STRING_CONSTRUCT, &args![line]);
-        computers_menu_animating_text_manager_force_finish(e, text_manager(e, this));
+        e.call(0x0075_9f50, &args![text_manager(e, this)]);
         e.vcall(this.wrapping_add(0x68), 0x1c, &args![]);
         if push != 0 {
             e.call(
@@ -1292,12 +1294,12 @@ pub fn computers_menu_finish_intro(e: &mut Engine, this: Ptr) {
     let this = this.addr();
     let tile = word(e, this, 0x5c);
     set_int(e, tile, TRAIT_0XFAF, 0);
-    computers_menu_animating_text_manager_force_finish(e, text_manager(e, this));
+    e.call(0x0075_9f50, &args![text_manager(e, this)]);
     for offset in [0x4cu32, 0x50, 0x54, 0x58] {
         let tile = word(e, this, offset);
         set_int(e, tile, TRAIT_VISIBLE, 0);
     }
-    fn_007586e0(e, Ptr::new(this), 1);
+    e.call(0x0075_86e0, &args![Ptr::<()>::new(this), 1]);
     let tile = word(e, this, 0x34);
     let visible = get_value_q(e, tile, TRAIT_VISIBLE);
     let tile = word(e, this, 0x34);
@@ -1387,7 +1389,7 @@ pub fn fn_00758fe0(e: &mut Engine, this: Ptr) -> u32 {
 // Translation incomplete: 007590c0 - the C++ exception frame (FS:[0], unwind state for the text data) is not translated.
 pub fn fn_007590c0(e: &mut Engine, this: Ptr, note: u32) {
     let this = this.addr();
-    computers_menu_animating_text_manager_force_finish(e, text_manager(e, this));
+    e.call(0x0075_9f50, &args![text_manager(e, this)]);
     let speed = rate_of(e, SETTING_NOTE_RATE);
     e.set_global(TEXT_SPEED_0119F278, speed);
     let tile = word(e, this, 0x2c);

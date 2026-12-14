@@ -1235,7 +1235,7 @@ pub fn startmenu_read_global(e: &mut Engine) {
         0x0040_3df0,
         crate::game_update::readers::setting_string(e, crate::word_as(SETTING_DOWNLOADS))
     );
-    e.call(0x0076_4430, &args![downloads, u32::MAX, text, 0u32, 0u32]);
+    engine_core::typed_call!(crate::interface::FAMILY, 0x0076_4430, crate::interface::inventory_dialog::list_box_int_add_item(e, crate::word_as(downloads), crate::word_as(u32::MAX), crate::word_as(text), crate::word_as(0u32), crate::word_as(0u32)); registers downloads, u32::MAX, text, 0u32, 0u32);
     while node != 0 {
         let slot = component_node_item_3(e, node);
         let module = e.mem.u32(slot.addr());
@@ -1254,7 +1254,7 @@ pub fn startmenu_read_global(e: &mut Engine) {
                 0x0055_9450,
                 engine_core::typed::leaf::word_at_0(e, name_slot)
             );
-            e.call(0x0076_4430, &args![downloads, 0u32, name, 0u32, 0u32]);
+            engine_core::typed_call!(crate::interface::FAMILY, 0x0076_4430, crate::interface::inventory_dialog::list_box_int_add_item(e, crate::word_as(downloads), crate::word_as(0u32), crate::word_as(name), crate::word_as(0u32), crate::word_as(0u32)); registers downloads, 0u32, name, 0u32, 0u32);
         }
         node = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,

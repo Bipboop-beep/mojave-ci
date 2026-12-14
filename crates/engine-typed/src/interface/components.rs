@@ -892,10 +892,7 @@ pub fn computersmenu_invoke_note_name_object(e: &mut Engine, this: Ptr, note: u3
     const ARGUMENT_8: u32 = 0x64;
     const TRAIT_IMAGE: u32 = 0xfcc;
     let this = this.addr();
-    e.call(
-        0x0075_9f50,
-        &args![Ptr::<()>::new(e.mem.u32(this.wrapping_add(ARGUMENT)))],
-    );
+    engine_core::typed_call!(crate::interface::FAMILY, 0x0075_9f50, crate::interface::inventory_dialog::computers_menu_animating_text_manager_force_finish(e, crate::word_as(Ptr::<()>::new(e.mem.u32(this.wrapping_add(ARGUMENT))))); registers Ptr::<()>::new(e.mem.u32(this.wrapping_add(ARGUMENT))));
     let tile = e.mem.u32(this.wrapping_add(ARGUMENT_2));
     component_set_int(e, tile, TRAIT_VISIBLE, 0);
     let tile = e.mem.u32(this.wrapping_add(ARGUMENT_3));
@@ -1147,7 +1144,7 @@ pub fn hacking_menu_transition_to_computers_menu(e: &mut Engine, this: Ptr) {
         return;
     }
     let reference = e.mem.u32(this.byte_add(P_TERMINAL_REF).addr());
-    let tile = e.call(0x0075_7b70, &args![reference]).u32();
+    let tile = engine_core::typed_call!(crate::interface::FAMILY, 0x0075_7b70, crate::interface::inventory_dialog::computers_menu_create(e, crate::word_as(reference)); registers reference).u32();
     let menu = e.call(0x00a0_3c90, &args![tile]).u32();
     engine_core::typed_call!(
         crate::save::FAMILY,
@@ -2755,7 +2752,7 @@ pub fn startmenu_invoke_list_count(e: &mut Engine, this: Ptr) {
     ) == 0
     {
         let text = component_setting_string(e, SETTING);
-        e.call(0x0076_4430, &args![downloads, -1, text, 0u32, 0u32]);
+        engine_core::typed_call!(crate::interface::FAMILY, 0x0076_4430, crate::interface::inventory_dialog::list_box_int_add_item(e, crate::word_as(downloads), crate::word_as(-1), crate::word_as(text), crate::word_as(0u32), crate::word_as(0u32)); registers downloads, -1, text, 0u32, 0u32);
     }
     e.call(0x007d_7bd0, &args![downloads, true]);
     let fade_value = e.mem.f32(FADE_TARGET_VALUE);

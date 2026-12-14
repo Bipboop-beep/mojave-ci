@@ -327,7 +327,6 @@ const TRANSLATE_MESSAGE: u32 = 0x00fd_f298;
 const DISPATCH_MESSAGE: u32 = 0x00fd_f294;
 /// The window message the pump fills (`MSG`, 0x1c bytes).
 const MESSAGE_SIZE: u32 = 0x1c;
-const INVENTORY_UPDATE_MENU: u32 = 0x0078_2a90;
 
 /// A tile's trait value (`Tile::GetFloat`, `00a011b0`, the dispatch family's), its float widened.
 fn tile_value(e: &mut Engine, tile: u32, id: i32) -> f64 {
@@ -2144,7 +2143,7 @@ pub fn fn_007046f0(e: &mut Engine, show: u8, check_state: u8, refresh_pipboy: u8
 /// `InventoryMenu::Create` when the manager is ready, else 0.
 pub fn fn_007048c0(e: &mut Engine) -> u32 {
     match ready_manager(e) {
-        Some(_) => e.call(0x0077_fc10, &[]).u32(),
+        Some(_) => engine_core::typed_call!(crate::interface::FAMILY, 0x0077_fc10, crate::interface::inventory_dialog::inventory_menu_create(e); registers ).u32(),
         None => 0,
     }
 }
@@ -2207,7 +2206,7 @@ pub fn interface_set_inventory_menu_visible(
             }
         }
         if inventory != 0 {
-            e.call(INVENTORY_UPDATE_MENU, &[]);
+            engine_core::typed_call!(crate::interface::FAMILY, 0x0078_2a90, crate::interface::inventory_dialog::inventory_menu_update_inventory_menu(e); registers );
             set_current_menu(e, manager, MENU_INVENTORY);
         }
         if refresh_pipboy != 0 {
@@ -2254,7 +2253,7 @@ pub fn fn_00704af0(e: &mut Engine) {
         interface_get_inventory_menu_visible(e)
     ) != 0
     {
-        e.call(INVENTORY_UPDATE_MENU, &[]);
+        engine_core::typed_call!(crate::interface::FAMILY, 0x0078_2a90, crate::interface::inventory_dialog::inventory_menu_update_inventory_menu(e); registers );
     } else if typed_call!(super::FAMILY, 0x0070_4df0, fn_00704df0(e)) != 0 {
         let stats = menu_by_class(e, MENU_STATS);
         let menu = e.call(TILE_GET_MENU, &args![stats]).u32();
@@ -2300,12 +2299,8 @@ const ACTOR_VALUE_ALL: u32 = 0x4d;
 /// The global holding the container menu object (`011d93f8`) and
 /// `ContainerMenu::UpdateLists` (Xbox PDB) on it.
 const CONTAINER_MENU_GLOBAL: u32 = 0x011d_93f8;
-const CONTAINER_UPDATE_LISTS: u32 = 0x0075_c280;
 /// The word at `+0x80` of the object at [`CONTAINER_MENU_GLOBAL`].
 const CONTAINER_MENU_FIELD: u32 = 0x80;
-/// `ContainerMenu::Create` (`cdecl`) and `ContainerMenu::Close` (Xbox PDB).
-const CONTAINER_MENU_CREATE: u32 = 0x0075_b310;
-const CONTAINER_MENU_CLOSE: u32 = 0x0075_b750;
 /// `TESObjectREFR::IsAnOwner` (Xbox PDB) on a reference; it takes the word at `011dea3c` and a
 /// flag.
 const REFR_IS_AN_OWNER: u32 = 0x0057_85e0;
@@ -2317,9 +2312,6 @@ const RECIPE_MENU_CREATE: u32 = 0x0072_6ff0;
 /// `011f6394`: a float and a flag.
 const SET_GLOBAL_TIME_MULTIPLIER: u32 = 0x00aa_4db0;
 const GLOBAL_TIMER: u32 = 0x011f_6394;
-/// `DialogMenu::Create` (`cdecl`, three words), `DialogMenu::SetPause` (on
-/// the menu, one word) and `DialogMenu::ServiceStart`.
-const DIALOG_MENU_CREATE: u32 = 0x0076_1a20;
 /// The byte set while a dialog is open (`011d9514`).
 const IN_DIALOG_FLAG: u32 = 0x011d_9514;
 /// `HUDMainMenu::ShowSubtitle` (Xbox PDB) and `00775920`, on the HUD main menu.
@@ -2367,7 +2359,7 @@ fn menu_cast(e: &mut Engine, menu_id: i32, target_type: u32) -> u32 {
 pub fn fn_00704bc0(e: &mut Engine) {
     let menu = e.global::<u32>(CONTAINER_MENU_GLOBAL);
     if menu != 0 {
-        e.call(CONTAINER_UPDATE_LISTS, &args![menu, 0u32]);
+        engine_core::typed_call!(crate::interface::FAMILY, 0x0075_c280, crate::interface::inventory_dialog::container_menu_update_lists(e, crate::word_as(menu), crate::word_as(0u32)); registers menu, 0u32);
     }
 }
 
@@ -2515,14 +2507,14 @@ pub fn interface_create_container_menu(e: &mut Engine, reference: u32, mode: u32
             mode = 2;
         }
     }
-    e.call(CONTAINER_MENU_CREATE, &args![reference, mode]).u32()
+    engine_core::typed_call!(crate::interface::FAMILY, 0x0075_b310, crate::interface::inventory_dialog::container_menu_create(e, crate::word_as(reference), crate::word_as(mode)); registers reference, mode).u32()
 }
 
 // Typed from 00704f50
 /// `ContainerMenu::Close` when the manager is ready.
 pub fn fn_00704f50(e: &mut Engine) {
     if ready_manager(e).is_some() {
-        e.call(CONTAINER_MENU_CLOSE, &[]);
+        engine_core::typed_call!(crate::interface::FAMILY, 0x0075_b750, crate::interface::inventory_dialog::container_menu_close(e); registers );
     }
 }
 
@@ -2592,7 +2584,7 @@ pub fn interface_create_dialog_menu(e: &mut Engine, first: u32, second: u32, thi
     if ready_manager(e).is_none() {
         return 0;
     }
-    e.call(DIALOG_MENU_CREATE, &args![first, second, third])
+    engine_core::typed_call!(crate::interface::FAMILY, 0x0076_1a20, crate::interface::inventory_dialog::dialog_menu_create(e, crate::word_as(first), crate::word_as(second), crate::word_as(third)); registers first, second, third)
         .u32()
 }
 

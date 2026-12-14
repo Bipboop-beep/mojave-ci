@@ -21,8 +21,6 @@ const PLAY_TIME_ACCUMULATED: u32 = 0x790;
 
 /// The open list-box menu pointer (its list is at +0x40).
 const LIST_MENU: u32 = 0x011d_a4f0;
-/// `ListBox<int>::NumUnfiltered` (`00765340`).
-const LIST_MENU_COUNT: u32 = 0x0076_5340;
 /// The I/O manager the save routines pause and resume.
 const IO_MANAGER: u32 = 0x0120_2d98;
 /// `"autosave"`.
@@ -71,7 +69,7 @@ pub fn fn_008510e0(e: &mut Engine) -> u32 {
     if menu == 0 {
         return 0;
     }
-    e.call(LIST_MENU_COUNT, &args![menu + 0x40]).u32()
+    engine_core::typed_call!(crate::interface::FAMILY, 0x0076_5340, crate::interface::inventory_dialog::list_box_int_num_unfiltered(e, crate::word_as(menu + 0x40)); registers menu + 0x40).u32()
 }
 
 // Typed from 00851110

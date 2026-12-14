@@ -151,7 +151,7 @@ fn component_new_item(e: &mut Engine, block: u32, tile: u32, value: u32) -> u32 
     })
 }
 
-fn component_get_value_q(e: &mut Engine, tile: u32, trait_id: u32) -> u32 {
+pub(super) fn component_get_value_q(e: &mut Engine, tile: u32, trait_id: u32) -> u32 {
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_0e90,
@@ -258,7 +258,7 @@ fn component_play_bark(e: &mut Engine, editor_id: u32) {
         )
     );
     let menu = e.mem.u32(CONTAINER_MENU);
-    e.call(0x0075_ec60, &args![menu, topic]);
+    engine_core::typed_call!(crate::interface::FAMILY, 0x0075_ec60, crate::interface::inventory_dialog::container_menu_play_reactivity_bark(e, crate::word_as(menu), crate::word_as(topic)); registers menu, topic);
 }
 
 fn component_quest_text_showing(e: &mut Engine, this: Ptr, flag_offset: u32, tile_id: u32) -> bool {
@@ -4856,10 +4856,7 @@ pub fn startmenu_read_global(e: &mut Engine) {
     e.vcall(downloads.addr(), SLOT, &args![]);
     let text = component_setting_string(e, SETTING);
     let menu = Ptr::<()>::new(e.mem.u32(START_MENU_INSTANCE));
-    e.call(
-        0x0076_4430,
-        &args![menu.byte_add(LIST_DOWNLOADS), -1, text, 0u32, 0u32],
-    );
+    engine_core::typed_call!(crate::interface::FAMILY, 0x0076_4430, crate::interface::inventory_dialog::list_box_int_add_item(e, crate::word_as(menu.byte_add(LIST_DOWNLOADS)), crate::word_as(-1), crate::word_as(text), crate::word_as(0u32), crate::word_as(0u32)); registers menu.byte_add(LIST_DOWNLOADS), -1, text, 0u32, 0u32);
     let mut node = engine_core::typed_call!(
         crate::animation::FAMILY,
         0x0048_d150,
@@ -4887,10 +4884,7 @@ pub fn startmenu_read_global(e: &mut Engine) {
                     )
                 );
                 let menu = Ptr::<()>::new(e.mem.u32(START_MENU_INSTANCE));
-                e.call(
-                    0x0076_4430,
-                    &args![menu.byte_add(LIST_DOWNLOADS), 0u32, narrow, 0u32, 0u32],
-                );
+                engine_core::typed_call!(crate::interface::FAMILY, 0x0076_4430, crate::interface::inventory_dialog::list_box_int_add_item(e, crate::word_as(menu.byte_add(LIST_DOWNLOADS)), crate::word_as(0u32), crate::word_as(narrow), crate::word_as(0u32), crate::word_as(0u32)); registers menu.byte_add(LIST_DOWNLOADS), 0u32, narrow, 0u32, 0u32);
             });
         }
         node = engine_core::typed_call!(

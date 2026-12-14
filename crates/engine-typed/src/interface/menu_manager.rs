@@ -128,7 +128,6 @@ const NEW_TIMER: u32 = 0x0071_64c0;
 /// The menus' creators `ReloadMenu` calls that no family types.
 const HUD_MAIN_MENU_CREATE: u32 = 0x0076_bfe0;
 const START_MENU_CREATE: u32 = 0x007c_b7d0;
-const CONTAINER_MENU_CREATE: u32 = 0x0075_b310;
 const BOOK_MENU_CREATE: u32 = 0x0073_ad50;
 /// The start menu's class (`0070ede0` answers it) and the map menu's (`00720df0`).
 const START_MENU_CLASS: u32 = 0x3f5;
@@ -1261,7 +1260,7 @@ pub fn menu_manager_reload_menu(e: &mut Engine, _this: Ptr, class: u32) -> u32 {
                 return 0;
             }
             let word = e.mem.u32(container.wrapping_add(0x74));
-            e.call(CONTAINER_MENU_CREATE, &args![word, 1u32]).u32()
+            engine_core::typed_call!(crate::interface::FAMILY, 0x0075_b310, crate::interface::inventory_dialog::container_menu_create(e, crate::word_as(word), crate::word_as(1u32)); registers word, 1u32).u32()
         }
         0x402 => {
             let open = menu_by_class(e, 0x3f0);

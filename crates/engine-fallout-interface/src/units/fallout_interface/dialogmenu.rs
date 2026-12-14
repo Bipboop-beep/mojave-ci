@@ -584,7 +584,7 @@ pub fn list_box_int_add_item(
     if compare != 0 {
         e.call(LIST_INSERT_SORTED, &args![this.addr() + 4, item, compare]);
         if e.call(LIST_BOX_HAS_FLAG, &args![this, 0u32]).bool() {
-            list_box_int_synchronize(e, this);
+            e.call(0x0076_4930, &args![this]);
         }
     } else {
         e.with_stack(4, |e, item_slot| {
@@ -593,7 +593,7 @@ pub fn list_box_int_add_item(
         });
         if e.call(LIST_BOX_HAS_FLAG, &args![this, 0u32]).bool() {
             e.call(INIT_TILE_POSITION, &args![this, tile]);
-            list_box_int_set_total_list_height(e, this);
+            e.call(0x0076_5210, &args![this]);
         }
         let index = e.get(this, ListBox::usNextIndex);
         e.set(this, ListBox::usNextIndex, index.wrapping_add(1));
@@ -699,9 +699,9 @@ pub fn list_box_int_remove_all(e: &mut Engine, this: Ptr<ListBox>) {
             &args![container, num_filtered, 0.0f32.to_bits(), 1u32],
         );
     }
-    list_box_int_set_total_list_height(e, this);
+    e.call(0x0076_5210, &args![this]);
     e.set(this, ListBox::pHighlightedItem, Ptr::NULL);
-    list_box_int_update_highlight_box_pos(e, this);
+    e.call(0x0076_4ef0, &args![this]);
 }
 
 // Translated from 00764930 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -727,8 +727,8 @@ pub fn list_box_int_synchronize(e: &mut Engine, this: Ptr<ListBox>) {
         }
         node = node_next(e, node);
     }
-    list_box_int_set_total_list_height(e, this);
-    list_box_int_update_highlight_box_pos(e, this);
+    e.call(0x0076_5210, &args![this]);
+    e.call(0x0076_4ef0, &args![this]);
 }
 
 // Translated from 00764a00 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -868,7 +868,7 @@ pub fn list_box_int_set_total_list_height(e: &mut Engine, this: Ptr<ListBox>) {
         // is below the total (ordered).
         let total_bits = e.mem.u32(this.addr() + 0x20);
         if x87_load32(visible) < x87_load32(total_bits) {
-            let count = list_box_int_num_unfiltered(e, this) as u32;
+            let count = e.call(0x0076_5340, &args![this]).i32() as u32;
             let total_bits = e.mem.u32(this.addr() + 0x20);
             let difference = x87_sub(x87_load32(total_bits), x87_m32(visible));
             let product = x87_mul(f64::from(count), difference);
@@ -1113,7 +1113,7 @@ pub fn dialog_menu_create(e: &mut Engine, speaker: u32, passed: u32, target: u32
     let menu = open_menu(e);
     e.call(MENU_SET_MENU_TILE, &args![menu, tile, 0u32]);
     let menu = open_menu(e);
-    if !fn_007620f0(e, Ptr::new(menu)) {
+    if !e.call(0x0076_20f0, &args![Ptr::<()>::new(menu)]).bool() {
         e.call(DEBUG_MESSAGE, &args![CREATION_FAILED_TEXT]);
         return 0;
     }
@@ -1301,7 +1301,7 @@ pub fn dialog_menu_create(e: &mut Engine, speaker: u32, passed: u32, target: u32
     }
     if load {
         let menu = open_menu(e);
-        dialog_menu_load_next_screen(e, Ptr::new(menu), 0);
+        e.call(0x0076_2ff0, &args![Ptr::<()>::new(menu), 0]).u32();
     }
     let menu = open_menu(e);
     e.call(MENU_PREP_FOR_VISIBILITY, &args![menu, 0u32]);
@@ -1544,7 +1544,7 @@ pub fn dialog_menu_do_click(e: &mut Engine, this: Ptr<DialogMenu>, id: i32, tile
             e.set(this, DialogMenu::bResponseShown, 0);
             let info = e.call(WORD_AT_18_009611E0, &args![topic]).u32();
             e.set_global(LAST_INFO_011D9518, info);
-            let state = dialog_menu_load_next_screen(e, this, challenged);
+            let state = e.call(0x0076_2ff0, &args![this, challenged]).u32();
             e.set(this, DialogMenu::eDialogState, state);
             return;
         }
@@ -1605,7 +1605,7 @@ pub fn dialog_menu_set_goodbye_state(e: &mut Engine, this: Ptr<DialogMenu>, topi
 
 /// Closes the menu from `DoIdle`: `Close`, then `fElapsedSecs` 0 and state 4.
 fn close_from_idle(e: &mut Engine, this: Ptr<DialogMenu>) {
-    dialog_menu_close(e);
+    e.call(0x0076_2160, &args![]);
     e.set(this, DialogMenu::fElapsedSecs, 0.0);
     e.set(this, DialogMenu::eDialogState, 4);
 }
@@ -1721,7 +1721,7 @@ pub fn dialog_menu_do_idle(e: &mut Engine, this: Ptr<DialogMenu>) {
                     if speaker != 0 {
                         e.mem.set_u8(speaker + 0x7c, 1);
                     }
-                    dialog_menu_load_next_screen(e, this, 0);
+                    e.call(0x0076_2ff0, &args![this, 0]).u32();
                 }
             } else if e.get(this, DialogMenu::bShowingTutorial) == 0 {
                 let tenth: f64 = e.global(TENTH_DOUBLE);
@@ -1760,7 +1760,7 @@ pub fn dialog_menu_do_idle(e: &mut Engine, this: Ptr<DialogMenu>) {
                         if speaker != 0 {
                             e.mem.set_u8(speaker + 0x7c, 1);
                         }
-                        dialog_menu_load_next_screen(e, this, 0);
+                        e.call(0x0076_2ff0, &args![this, 0]).u32();
                         e.set(this, DialogMenu::eDialogState, 3);
                     }
                 }
@@ -1787,7 +1787,7 @@ pub fn dialog_menu_do_idle(e: &mut Engine, this: Ptr<DialogMenu>) {
                 }
             } else {
                 e.set(this, DialogMenu::fElapsedSecs, 0.0);
-                let state = dialog_menu_load_next_screen(e, this, 0);
+                let state = e.call(0x0076_2ff0, &args![this, 0]).u32();
                 e.set(this, DialogMenu::eDialogState, state);
                 e.set_global(START_TIME_011D9594, 0u32);
             }
@@ -1840,7 +1840,7 @@ pub fn dialog_menu_do_idle(e: &mut Engine, this: Ptr<DialogMenu>) {
         5 => {
             if e.get(this, DialogMenu::bDoServiceLoad) != 0 && e.mem.u32(this.addr() + 0x24) == 4 {
                 // `Menu::xFadeState` (Xbox PDB) +0x24: 4 is `FADE_HIDDEN`.
-                dialog_menu_load_next_screen(e, this, 0);
+                e.call(0x0076_2ff0, &args![this, 0]).u32();
                 e.set(this, DialogMenu::bDoServiceLoad, 0);
                 e.set(this, DialogMenu::eDialogState, 2);
             }
@@ -2065,7 +2065,8 @@ pub fn dialog_menu_load_next_screen(e: &mut Engine, this: Ptr<DialogMenu>, chall
                         0
                     };
                     e.mem.set_u32(topic_slot, new_topic);
-                    fn_0083e0c0(e, Ptr::new(new_topic));
+                    e.call(0x0083_e0c0, &args![Ptr::<()>::new(new_topic)])
+                        .bool();
                     let greeting = e.call(TOPICS_GET_GREETING, &args![topics_of(e)]).u32();
                     e.mem.set_u32(greeting_slot, greeting);
                     e.call(LIST_APPEND, &args![list, greeting_slot]);
@@ -2119,7 +2120,7 @@ pub fn dialog_menu_load_next_screen(e: &mut Engine, this: Ptr<DialogMenu>, chall
                     let current = e.mem.u32(topic_slot);
                     let info = e.call(WORD_AT_18_009611E0, &args![current]).u32();
                     e.set_global(LAST_INFO_011D9518, info);
-                    return Some(dialog_menu_load_next_screen(e, this, challenged));
+                    return Some(e.call(0x0076_2ff0, &args![this, challenged]).u32());
                 }
                 e.set_global(LAST_INFO_011D9518, 0u32);
             }
@@ -2135,7 +2136,7 @@ pub fn dialog_menu_load_next_screen(e: &mut Engine, this: Ptr<DialogMenu>, chall
                     e.set(this, DialogMenu::eGoodbyeState, 3);
                 }
                 if e.get(this, DialogMenu::eGoodbyeState) != 0 {
-                    dialog_menu_close(e);
+                    e.call(0x0076_2160, &args![]);
                     e.set(this, DialogMenu::fElapsedSecs, 0.0);
                     state = 4;
                     e.set(this, DialogMenu::eDialogState, 4);
@@ -2143,7 +2144,7 @@ pub fn dialog_menu_load_next_screen(e: &mut Engine, this: Ptr<DialogMenu>, chall
                     let showing = e.global::<u32>(SHOWING_TEXT_TRAIT_011D9500);
                     let root = menu_tile(e, this.addr());
                     set_int(e, root, showing, 0);
-                    dialog_menu_load_topics_list(e, this);
+                    e.call(0x0076_38b0, &args![this]);
                     state = 2;
                 }
             }
@@ -2324,7 +2325,12 @@ pub fn dialog_menu_load_topics_list(e: &mut Engine, this: Ptr<DialogMenu>) {
                 };
                 e.call(DEBUG_MESSAGE, &args![NO_TOPIC_TEXT_ERROR, name]);
             }
-            let tile = list_box_int_add_item(e, Ptr::new(list), index as u32, buffer, 0, 0);
+            let tile = e
+                .call(
+                    0x0076_4430,
+                    &args![Ptr::<()>::new(list), index as u32, buffer, 0, 0],
+                )
+                .u32();
             e.call(
                 FORMAT_00406D00,
                 &args![buffer, 0x200u32, TOPIC_NAME_FORMAT, index],
@@ -2371,7 +2377,7 @@ pub fn dialog_menu_load_topics_list(e: &mut Engine, this: Ptr<DialogMenu>) {
         TILE_SET_FLOAT,
         &args![scroll_bar, current_value, 0.0f32.to_bits(), 0u32],
     );
-    list_box_int_synchronize(e, Ptr::new(list));
+    e.call(0x0076_4930, &args![Ptr::<()>::new(list)]);
     let time = now(e);
     e.set(this, DialogMenu::uiIgnoreInputStartTime, time);
 }
@@ -2647,7 +2653,10 @@ pub fn list_box_int_get_highlight_target(
         _ => 0,
     };
     let mut found = 0u32;
-    if list_box_int_is_enabled(e, this) && step != 0 && e.get(this, ListBox::usNextIndex) != 0 {
+    if e.call(0x0076_4e40, &args![this]).bool()
+        && step != 0
+        && e.get(this, ListBox::usNextIndex) != 0
+    {
         found = highlight_search(e, this, step);
     }
     let highlighted = e.get(this, ListBox::pHighlightedItem).addr();
