@@ -18983,10 +18983,10 @@ fn globals_load_jip_g52_seam() {
 mod actor_inventory;
 #[path = "typed_forms/file_records.rs"]
 mod file_records;
-#[path = "typed_forms/plugin_loading.rs"]
-mod plugin_loading;
 #[path = "typed_forms/impact_records.rs"]
 mod impact_records;
+#[path = "typed_forms/plugin_loading.rs"]
+mod plugin_loading;
 #[path = "typed_forms/record_streams.rs"]
 mod record_streams;
 #[path = "typed_forms/record_values.rs"]

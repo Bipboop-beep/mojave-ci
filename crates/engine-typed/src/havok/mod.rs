@@ -206,8 +206,8 @@ pub mod wind_listener;
 pub mod world;
 pub mod world_m;
 pub mod world_object;
-pub mod world_simulation;
 pub mod world_queries;
+pub mod world_simulation;
 pub mod zone_target;
 
 /// This family's bit: what each `typed_call!` of it names.

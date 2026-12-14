@@ -28089,29 +28089,29 @@ fn havok_rigid_body_set_shape() {
         .assert_same();
 }
 
+#[path = "typed_havok/animation_tracks.rs"]
+mod animation_tracks;
+#[path = "typed_havok/collision_manifolds.rs"]
+mod collision_manifolds;
 #[path = "typed_havok/data_objects.rs"]
 mod data_objects;
 #[path = "typed_havok/entity_simulation.rs"]
 mod entity_simulation;
 #[path = "typed_havok/listeners.rs"]
 mod listeners;
-#[path = "typed_havok/ragdoll_motion.rs"]
-mod ragdoll_motion;
-#[path = "typed_havok/object_patches.rs"]
-mod object_patches;
 #[path = "typed_havok/mesh_geometry.rs"]
 mod mesh_geometry;
+#[path = "typed_havok/object_patches.rs"]
+mod object_patches;
+#[path = "typed_havok/ragdoll_motion.rs"]
+mod ragdoll_motion;
+#[path = "typed_havok/shape_resources.rs"]
+mod shape_resources;
 #[path = "typed_havok/simulation_operations.rs"]
 mod simulation_operations;
 #[path = "typed_havok/vehicle_meshes.rs"]
 mod vehicle_meshes;
-#[path = "typed_havok/world_simulation.rs"]
-mod world_simulation;
 #[path = "typed_havok/world_queries.rs"]
 mod world_queries;
-#[path = "typed_havok/animation_tracks.rs"]
-mod animation_tracks;
-#[path = "typed_havok/shape_resources.rs"]
-mod shape_resources;
-#[path = "typed_havok/collision_manifolds.rs"]
-mod collision_manifolds;
+#[path = "typed_havok/world_simulation.rs"]
+mod world_simulation;
