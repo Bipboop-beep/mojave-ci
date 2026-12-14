@@ -522,7 +522,7 @@ pub fn lock_pick_menu_rotate_lockpick_model(e: &mut Engine, this: Ptr, position:
                     radians,
                 );
                 let angle = x87_store32(angle);
-                typed_call!(crate::cell_refs::FAMILY, 0x0043_f850, crate::cell_refs::model_requests::ni_matrix3_make_y_rotation(e, Ptr::new(rotation), f32::from_bits(x87_quiet_bits(angle))); words rotation, x87_quiet_bits(angle));
+                typed_call!(crate::cell_refs::FAMILY, 0x0043_f850, crate::cell_refs::model_requests::ni_matrix3_make_y_rotation(e, Ptr::new(rotation), crate::word_as(x87_quiet_bits(angle))); words rotation, x87_quiet_bits(angle));
                 let rotated = e
                     .call(MATRIX_TIMES_POINT, &args![rotation, turned, offset])
                     .u32();

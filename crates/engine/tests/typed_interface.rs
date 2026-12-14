@@ -7453,6 +7453,7 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x0057_19ed, "refr_3d"),
         (0x0057_1f65, "refr_3d"),
         (0x0057_1fdf, "refr_3d"),
+        (0x0044_7155, "cell_refs"),
     ];
     let e = Engine::new_untyped_for_test();
     let mut members = std::collections::HashMap::new();
@@ -17114,7 +17115,7 @@ fn lock_pick_menu_rotate_lockpick_model_diff() {
         interface::lock_pick_menu::lock_pick_menu_rotate_lockpick_model(Ptr, u32)
     ))
     .in_arena(&[Arg::Object, Arg::Word], CALLEES, &[])
-    .goes_by_address(&[0x0043_fa80])
+    .goes_by_address(&[0x0043_fa80, 0x0043_f850])
     .run()
     .assert_same();
 }
@@ -17328,7 +17329,7 @@ fn lock_pick_menu_rotate_lockpick_diff() {
         }
     })
     .goes_by_address(&[0x0047_6c00, 0x0064_94b0])
-    .goes_by_address(&[0x0043_fa80])
+    .goes_by_address(&[0x0043_fa80, 0x0043_f850])
     .run()
     .assert_same();
 }

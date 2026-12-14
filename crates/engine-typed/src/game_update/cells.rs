@@ -543,7 +543,7 @@ fn mark_cell(e: &mut Engine, this: u32, x: u32, y: u32, operation: u32, flag: u3
                 0x00a5_9d30,
                 cell_refs::scenegraph::get_property(e, object, context as i32)
             );
-            typed_call!(cell_refs::FAMILY, 0x0044_1130, cell_refs::model_requests::bs_shader_property_set_flag(e, Ptr::new(target), operation, flag.to_le_bytes()[0]); words target, operation, flag);
+            typed_call!(cell_refs::FAMILY, 0x0044_1130, cell_refs::model_requests::bs_shader_property_set_flag(e, Ptr::new(target), operation, crate::word_as(flag)); words target, operation, flag);
         }
     }
 }
