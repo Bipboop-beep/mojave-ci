@@ -1017,7 +1017,7 @@ fn step_update_3d_model() {
     ))
     .common()
     .goes_by_address(&[0x005d_43c0, 0x005d_9f90])
-    .goes_by_address(&[0x005b_9b00, 0x005d_d560, 0x0060_7370])
+    .goes_by_address(&[0x005b_9b00, 0x005d_d560, 0x0060_7370, 0x0060_56f0])
     .inputs(&[Input::Of(&SEEDS), Input::Flag])
     .max_cases(128)
     .setup(|e, case| {
