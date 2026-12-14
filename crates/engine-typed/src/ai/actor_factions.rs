@@ -372,7 +372,7 @@ pub fn set_faction_rank(e: &mut Engine, this: Ptr, faction: u32, rank: u8) {
                     crate::word_as(changes),
                     crate::word_as(faction),
                     crate::word_as(signed)
-                )
+                ); words changes, faction, signed
             );
         } else if rank as i8 == -1 {
             engine_core::typed_call!(
@@ -393,7 +393,7 @@ pub fn set_faction_rank(e: &mut Engine, this: Ptr, faction: u32, rank: u8) {
                     crate::word_as(changes),
                     crate::word_as(faction),
                     crate::word_as(signed)
-                )
+                ); words changes, faction, signed
             );
         }
     });
@@ -674,7 +674,7 @@ pub fn add_faction_change(e: &mut Engine, this: Ptr, faction: u32, rank: u32) {
                 crate::word_as(changes),
                 crate::word_as(faction),
                 crate::word_as(rank)
-            )
+            ); words changes, faction, rank
         );
     }
 }

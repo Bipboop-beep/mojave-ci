@@ -661,7 +661,7 @@ fn copy_by_arm(e: &mut Engine, list: u32, extra: u32, kind: u8) {
                         crate::word_as(target),
                         crate::word_as(word),
                         crate::word_as(small)
-                    )
+                    ); words target, word, small
                 );
             });
         }
