@@ -562,7 +562,15 @@ fn add_crossing_point(
 fn add_model_references(e: &mut Engine, pointer: u32, count: i32) {
     if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer)) != 0 {
         let model = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, pointer));
-        e.call(MODEL_MOD_MANUAL_REF_COUNT, &args![model, count]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            MODEL_MOD_MANUAL_REF_COUNT,
+            crate::cell_refs::reference_updates::model_mod_manual_ref_count(
+                e,
+                crate::word_as(model),
+                crate::word_as(count)
+            )
+        );
     }
 }
 
@@ -764,10 +772,28 @@ fn finish_associated_form(e: &mut Engine, setting: u32, associated: u32, count: 
                     )
                 );
                 let biped = form.wrapping_add(0x70);
-                let first = e.call(BIPED_MODEL_BY_INDEX, &args![biped, 0u32]).u32();
+                let first = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    BIPED_MODEL_BY_INDEX,
+                    crate::forms::component_queries::tes_biped_model_form_get_biped_model(
+                        e,
+                        crate::word_as(biped),
+                        crate::word_as(0u32)
+                    )
+                ))
+                .u32();
                 find_model(e, first, pointer.addr());
                 add_model_references(e, pointer.addr(), count);
-                let second = e.call(BIPED_MODEL_BY_INDEX, &args![biped, 1u32]).u32();
+                let second = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    BIPED_MODEL_BY_INDEX,
+                    crate::forms::component_queries::tes_biped_model_form_get_biped_model(
+                        e,
+                        crate::word_as(biped),
+                        crate::word_as(1u32)
+                    )
+                ))
+                .u32();
                 find_model(e, second, pointer.addr());
                 add_model_references(e, pointer.addr(), count);
                 engine_core::typed_call!(
@@ -1196,9 +1222,27 @@ fn preload_associated_form(e: &mut Engine, setting: u32, associated: u32) {
         let form = cast_object(e, associated, RTTI_CAST_FOR_20000);
         if form != 0 {
             let biped = form.wrapping_add(0x70);
-            let first = e.call(BIPED_MODEL_BY_INDEX, &args![biped, 0u32]).u32();
+            let first = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                BIPED_MODEL_BY_INDEX,
+                crate::forms::component_queries::tes_biped_model_form_get_biped_model(
+                    e,
+                    crate::word_as(biped),
+                    crate::word_as(0u32)
+                )
+            ))
+            .u32();
             load_model_file(e, first);
-            let second = e.call(BIPED_MODEL_BY_INDEX, &args![biped, 1u32]).u32();
+            let second = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                BIPED_MODEL_BY_INDEX,
+                crate::forms::component_queries::tes_biped_model_form_get_biped_model(
+                    e,
+                    crate::word_as(biped),
+                    crate::word_as(1u32)
+                )
+            ))
+            .u32();
             load_model_file(e, second);
         }
     } else if associated != 0
@@ -1460,9 +1504,16 @@ fn release_animation_file(e: &mut Engine, path: u32, unload: u8) {
 
 fn release_model_file(e: &mut Engine, path: u32, unload: u8) {
     let loader = e.global::<u32>(MODEL_LOADER);
-    e.call(
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
         MODEL_LOADER_RELEASE_MODEL,
-        &args![loader, path, u32::from(unload), 1u32],
+        crate::cell_refs::reference_updates::model_loader_release_model(
+            e,
+            crate::word_as(loader),
+            crate::word_as(path),
+            crate::word_as(u32::from(unload)),
+            crate::word_as(1u32)
+        )
     );
 }
 
@@ -1592,9 +1643,27 @@ fn unload_associated_form(e: &mut Engine, setting: u32, associated: u32, unload:
         let form = cast_object(e, associated, RTTI_CAST_FOR_20000);
         if form != 0 {
             let biped = form.wrapping_add(0x70);
-            let first = e.call(BIPED_MODEL_BY_INDEX, &args![biped, 0u32]).u32();
+            let first = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                BIPED_MODEL_BY_INDEX,
+                crate::forms::component_queries::tes_biped_model_form_get_biped_model(
+                    e,
+                    crate::word_as(biped),
+                    crate::word_as(0u32)
+                )
+            ))
+            .u32();
             release_model_file(e, first, unload);
-            let second = e.call(BIPED_MODEL_BY_INDEX, &args![biped, 1u32]).u32();
+            let second = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                BIPED_MODEL_BY_INDEX,
+                crate::forms::component_queries::tes_biped_model_form_get_biped_model(
+                    e,
+                    crate::word_as(biped),
+                    crate::word_as(1u32)
+                )
+            ))
+            .u32();
             release_model_file(e, second, unload);
         }
     } else if associated != 0
@@ -3382,7 +3451,11 @@ pub fn bstempeffectsimpledecal_clean_up_memory(e: &mut Engine, this: Ptr<Decal>)
         }
         let map = e.get(this, Decal::pOldToNewIndexArray);
         if !map.is_null() {
-            e.call(MEMORY_FREE, &args![map]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                MEMORY_FREE,
+                crate::dispatch::object_callbacks::release(e, crate::word_as(map))
+            );
         }
         e.set(this, Decal::pTempVertexArray, Ptr::NULL);
         e.set(this, Decal::pTempNormalArray, Ptr::NULL);
@@ -5179,7 +5252,17 @@ pub fn magic_model_hit_effect_init(e: &mut Engine, this: Ptr<MagicModelHitEffect
     );
     let loader = e.mem.u32(MODEL_MODEL_LOADER);
     let name = e.get(this, MagicModelHitEffect::pFilename);
-    e.call(RELEASE_MODEL, &args![loader, name, 0u32, 1u32]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        RELEASE_MODEL,
+        crate::cell_refs::reference_updates::model_loader_release_model(
+            e,
+            crate::word_as(loader),
+            crate::word_as(name),
+            crate::word_as(0u32),
+            crate::word_as(1u32)
+        )
+    );
     if typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, base + 0x30)) == 0 {
         return false;
     }
@@ -6004,7 +6087,7 @@ pub fn magic_shader_hit_effect_init(e: &mut Engine, this: Ptr<MagicShaderHitEffe
                     let kind = e.mem.u8(e.mem.u32(entry)) as i8 as i32;
                     let entry = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
                     let name = e.mem.u32(e.mem.u32(entry).wrapping_add(4));
-                    e.call(ADD_WEIGHTED_RESULT, &args![weighted, name, kind]);
+                    engine_core::typed_call!(crate::ai::FAMILY, ADD_WEIGHTED_RESULT, crate::ai::combat_groups::hitdata_update_offset(e, crate::word_as(weighted), crate::word_as(name), crate::word_as(kind)));
                     node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
                 }
                 let property = first_property(e);
@@ -6187,7 +6270,16 @@ pub fn set_player_attachment(
             && biped != 0
         {
             let worn = e.get(this, MagicShaderHitEffect::pWornObject);
-            let slot = e.call(BIPED_SLOT, &args![biped, worn]).u32();
+            let slot = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                BIPED_SLOT,
+                crate::cell_refs::reference_updates::bipedanim_get_slot_count(
+                    e,
+                    crate::word_as(biped),
+                    crate::word_as(worn)
+                )
+            ))
+            .u32();
             if slot != 0 {
                 node = e.mem.u32(slot.wrapping_add(8));
             }
@@ -6501,7 +6593,15 @@ pub fn value_modifier_effect_finish(e: &mut Engine, this: Ptr<ActiveEffect>) {
                 f32::from_bits(negated)); inline);
             let mut restored = x87_store32(x87_add(kept, x87_m32(magnitude_bits(e, this))));
             if e.vcall(this.addr(), 0x60, &[]).u32() == HEALTH {
-                let health = e.call(ACTOR_HEALTH, &args![target]).f64();
+                let health = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    ACTOR_HEALTH,
+                    crate::cell_refs::reference_streams::tesobjectrefr_query_actor_field_108(
+                        e,
+                        crate::word_as(target)
+                    )
+                ))
+                .f64();
                 let ending = x87_add(health, x87_m32(restored));
                 let limit = x87_add(x87_m32(magnitude_bits(e, this)), 1.0);
 

@@ -3463,10 +3463,28 @@ pub fn race_sex_menu_create(e: &mut Engine, mode: u32) -> u32 {
     );
     e.mem.set_u8(SAVED_PLAYER_FLAG, flag);
     engine_core::typed_call!(crate::ai::FAMILY, 0x008a_6840, crate::ai::actor_packages::set_weapon_out(e, crate::word_as(player), 0u8); words player, 0u32);
-    let changes = e.call(GET_INVENTORY_CHANGES, &args![player]).u32();
+    let changes = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        GET_INVENTORY_CHANGES,
+        crate::forms::component_queries::inventory_changes_get_inventory_changes(
+            e,
+            crate::word_as(player)
+        )
+    ))
+    .u32();
     for slot in 0..0x14u32 {
         if matches!(slot, 0 | 1 | 5 | 7 | 8 | 9 | 10 | 11 | 14 | 15) {
-            let worn = e.call(GET_WORN_ITEM, &args![changes, slot, 0u32]).u32();
+            let worn = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                GET_WORN_ITEM,
+                crate::forms::inventory_stacks::worn_item_at_slot(
+                    e,
+                    crate::word_as(changes),
+                    crate::word_as(slot),
+                    crate::word_as(0u32)
+                )
+            ))
+            .u32();
             e.mem.set_u32(SAVED_WORN_ITEMS + 4 * slot, worn);
             if worn != 0 {
                 let item = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, worn));
@@ -3704,7 +3722,16 @@ pub fn race_sex_menu_do_still_down(e: &mut Engine, this: Ptr<RaceSexMenu>, butto
 
             let product = x87_mul(span as f64, x87_m32(scale.to_bits()));
             let target = narrow(x87_add(start as f64, product));
-            let rounded = e.call(ROUND_TO_STEP, &args![target, 1.0f32]).f32();
+            let rounded = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                ROUND_TO_STEP,
+                crate::forms::inventory_stacks::round_to_multiple(
+                    e,
+                    crate::word_as(target),
+                    crate::word_as(1.0f32)
+                )
+            ))
+            .f32();
             let value = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::crt::FAMILY,
                 0x00ec_62c0,
@@ -4673,7 +4700,7 @@ pub fn race_sex_menu_rotate_player(
                         )
                     )
                 } else {
-                    e.call(PLAYER_BASE_WEIGHT, &args![player_base]).f32()
+                    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, PLAYER_BASE_WEIGHT, crate::forms::entry_conditions::tesnpc_get_weight(e, crate::word_as(player_base)))).f32()
                 };
                 e.call(MATRIX_SET_ELEMENT, &args![scale, row, row, value]);
             }
@@ -4809,10 +4836,7 @@ pub fn update_head(
             };
             let biped = engine_core::typed_call!(crate::ai::FAMILY, 0x0095_0b00, crate::ai::methods::player_character_get_biped(e, crate::word_as(player), 0u8); words player, 0u32);
             let player_base = e.mem.u32(base + 0xd8);
-            e.call(
-                HEAD_BUILD,
-                &args![player_base, player, biped, first, second],
-            );
+            engine_core::typed_call!(crate::forms::FAMILY, HEAD_BUILD, crate::forms::component_queries::tesnpc_invoke_log_message(e, crate::word_as(player_base), crate::word_as(player), crate::word_as(biped), crate::word_as(first), crate::word_as(second)));
         } else {
             let coords = frame.addr() + 0x60;
             let applied = frame.addr() + 0xe0;
@@ -7591,7 +7615,14 @@ pub fn surgery_menu_burn_flesh(e: &mut Engine, this: Ptr) {
     let base = this.addr();
     let _flesh = typed_call!(crate::interface::FAMILY, 0x007e_2de0, crate::interface::character_menus::surgery_menu_update_flesh(e, this); inline);
     let movement = x87_quiet_bits(e.mem.u32(base + 0x84));
-    e.call(PAIN_CHANGE_PER_SECOND, &args![movement]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        PAIN_CHANGE_PER_SECOND,
+        crate::forms::entry_conditions::game_play_formulas_pain_change_per_second(
+            e,
+            crate::word_as(movement)
+        )
+    );
     let old = x87_quiet_bits(e.mem.u32(base + 0xac));
     let now = engine_core::typed_call!(
         crate::scene::FAMILY,
@@ -7976,7 +8007,7 @@ pub fn surgery_menu_update_tool_location(e: &mut Engine, this: Ptr, burning: boo
 
             e.mem.set_u32(base + 0x7c, q(resist_x));
             e.mem.set_u32(base + 0x80, q(resist_y));
-            e.call(POINT2_ADD, &args![base + 0x74, base + 0x7c]);
+            engine_core::typed_call!(crate::cell_refs::FAMILY, POINT2_ADD, crate::cell_refs::reference_updates::teswater_get_offset_3(e, crate::word_as(base + 0x74), crate::word_as(base + 0x7c)));
             let holder = e.global::<u32>(INPUT_HOLDER);
             let device = engine_core::typed_call!(crate::game_update::FAMILY, 0x0087_7720, crate::game_update::readers::controls(e, crate::word_as(holder)));
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, point));
@@ -7997,7 +8028,7 @@ pub fn surgery_menu_update_tool_location(e: &mut Engine, this: Ptr, burning: boo
                         &args![point, local(0x70), x87_store32(scale)],
                     )
                     .u32();
-                e.call(POINT2_ADD, &args![base + 0x74, scaled]);
+                engine_core::typed_call!(crate::cell_refs::FAMILY, POINT2_ADD, crate::cell_refs::reference_updates::teswater_get_offset_3(e, crate::word_as(base + 0x74), crate::word_as(scaled)));
             } else {
                 let x = e.call(MOUSE_AXIS, &args![device, 1u32]).i32();
                 e.mem.set_u32(point, x87_store32(f64::from(x)));
@@ -8009,7 +8040,7 @@ pub fn surgery_menu_update_tool_location(e: &mut Engine, this: Ptr, burning: boo
                         &args![local(0x78), q(e.mem.u32(pull)), point],
                     )
                     .u32();
-                e.call(POINT2_ADD, &args![base + 0x74, scaled]);
+                engine_core::typed_call!(crate::cell_refs::FAMILY, POINT2_ADD, crate::cell_refs::reference_updates::teswater_get_offset_3(e, crate::word_as(base + 0x74), crate::word_as(scaled)));
             }
             let product = x87_mul(x87_load32(e.mem.u32(magnitude)), x87_m32(e.mem.u32(pull)));
             let length = engine_core::typed_call!(crate::pathing::FAMILY, 0x0058_9850, crate::pathing::point::length_2d(e, crate::word_as(point)); registers point).f64();
@@ -8118,7 +8149,7 @@ pub fn surgery_menu_place_tool_in_window(e: &mut Engine, this: Ptr, x: i32, y: i
         let distance = engine_core::typed_call!(crate::pathing::FAMILY, 0x0058_9850, crate::pathing::point::length_2d(e, crate::word_as(offset)); registers offset).f64();
 
         if f64::from(radius) < distance {
-            e.call(POINT_NORMALIZE, &args![offset]);
+            engine_core::typed_call!(crate::cell_refs::FAMILY, POINT_NORMALIZE, crate::cell_refs::reference_updates::teswater_unitize(e, crate::word_as(offset)));
             let scale = x87_store32(f64::from(radius));
             engine_core::typed_call!(crate::pathing::FAMILY, 0x006a_d180, crate::pathing::navsearch::scale_point_2d(e, crate::word_as(offset), crate::word_as(scale)));
         }
@@ -8609,7 +8640,12 @@ pub fn surgery_menu_get_limb_percent_from_sequences(e: &mut Engine, this: Ptr) -
     walk_list(e, list, |e, node| {
         let item = node_item(e, node);
         let sequence = e.mem.u32(item);
-        let value = e.call(SEQUENCE, &args![sequence]).f64();
+        let value = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            SEQUENCE,
+            crate::forms::inventory_updates::query_first_value(e, crate::word_as(sequence))
+        ))
+        .f64();
         done = x87_store32(x87_add(value, x87_m32(done)));
         let length = engine_core::typed_call!(crate::forms::FAMILY, 0x0050_8100, crate::forms::fields::read_f32_at_30(e, crate::word_as(sequence)); registers sequence).f64();
         let start = engine_core::typed_call!(crate::interface::FAMILY, 0x0075_9450, crate::interface::fields::computersmenu_read_f32_at_2c(e, crate::word_as(sequence)); registers sequence).f64();

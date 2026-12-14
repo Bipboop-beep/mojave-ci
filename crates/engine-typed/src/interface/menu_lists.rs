@@ -569,7 +569,15 @@ fn list_box_synchronize(e: &mut Engine, this: Ptr, kind: RecipeListBox) {
             );
             let item = node_item(e, node);
             let tile = e.mem.u32(item);
-            e.call(0x0072_69d0, &args![this, tile]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                0x0072_69d0,
+                crate::interface::menu_selection::list_box_init_tile_position(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(tile)
+                )
+            );
         }
         node = node_next(e, node);
     }

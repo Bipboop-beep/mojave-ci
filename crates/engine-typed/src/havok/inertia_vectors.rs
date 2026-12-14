@@ -607,7 +607,15 @@ pub fn weapon_object_update_rigid_body_transforms(e: &mut Engine, node: u32, roo
     let mut collision = 0u32;
     let mut target = 0u32;
     if node != 0 {
-        collision = e.call(0x00c8_02d0, &args![node]).u32();
+        collision = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_02d0,
+            crate::havok::world_queries::bhk_util_functions_find_next_collision_object(
+                e,
+                crate::word_as(node)
+            )
+        ))
+        .u32();
         if collision != 0 {
             target = e.mem.u32(collision + FIELD_8);
         }
@@ -1129,7 +1137,15 @@ pub fn bhk_rigid_body_t_save_binary(e: &mut Engine, this: Ptr, stream: u32) {
         let cinfo = e.vcall(me, SLOT, &args![created]).u32();
         super::capsule_triangle_agent::copy_vec(e, me + FIELD_30, cinfo + FIELD_30);
         super::capsule_triangle_agent::copy_vec(e, me + FIELD_20, cinfo + FIELD_40);
-        e.call(0x00c8_d960, &args![this, stream]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_d960,
+            crate::havok::ragdoll_motion::save_binary(
+                e,
+                crate::word_as(this),
+                crate::word_as(stream)
+            )
+        );
         let flag = e.mem.u32(created.addr());
         e.vcall(me, SLOT_2, &args![flag]);
     });
@@ -2127,14 +2143,16 @@ pub fn hkaskeletonutils_update_interpolate(
         let offset = i.wrapping_mul(STRIDE_2);
         e.with_stack(FRAME_BYTES, |e, vector| {
             super::sdk::store4(e, vector.addr(), ([weight, 0, 0, 0]).map(f32::from_bits));
-            e.call(
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
                 0x00cd_e740,
-                &args![
-                    from_a.wrapping_add(offset),
-                    from_b.wrapping_add(offset),
-                    vector.addr(),
-                    out.wrapping_add(offset)
-                ],
+                crate::havok::animation_tracks::interpolate_transform(
+                    e,
+                    crate::word_as(from_a.wrapping_add(offset)),
+                    crate::word_as(from_b.wrapping_add(offset)),
+                    crate::word_as(vector.addr()),
+                    crate::word_as(out.wrapping_add(offset))
+                )
             );
         });
     }
@@ -2159,14 +2177,16 @@ pub fn hkaskeletonutils_update_interpolate_2(
         );
         for i in 0..count {
             let offset = i.wrapping_mul(STRIDE);
-            e.call(
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
                 0x00cd_e740,
-                &args![
-                    from_a.wrapping_add(offset),
-                    from_b.wrapping_add(offset),
-                    vector.addr(),
-                    out.wrapping_add(offset)
-                ],
+                crate::havok::animation_tracks::interpolate_transform(
+                    e,
+                    crate::word_as(from_a.wrapping_add(offset)),
+                    crate::word_as(from_b.wrapping_add(offset)),
+                    crate::word_as(vector.addr()),
+                    crate::word_as(out.wrapping_add(offset))
+                )
             );
         }
     });
@@ -2201,14 +2221,16 @@ pub fn hkaskeletonutils_update_interpolate_3(
                         .to_ne_bytes(),
                 ))
             };
-            e.call(
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
                 0x00cd_e740,
-                &args![
-                    from_a.wrapping_add(offset),
-                    from_b.wrapping_add(offset),
-                    vector.addr(),
-                    out.wrapping_add(offset)
-                ],
+                crate::havok::animation_tracks::interpolate_transform(
+                    e,
+                    crate::word_as(from_a.wrapping_add(offset)),
+                    crate::word_as(from_b.wrapping_add(offset)),
+                    crate::word_as(vector.addr()),
+                    crate::word_as(out.wrapping_add(offset))
+                )
             );
         }
     });

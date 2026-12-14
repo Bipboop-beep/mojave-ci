@@ -1035,7 +1035,12 @@ fn group_time_since(e: &mut Engine, group: u32, actor: u32) -> f64 {
                 crate::word_as(actor)
             )
         );
-        e.call(TIME_SINCE, &args![stamp]).f64()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            TIME_SINCE,
+            crate::cell_refs::reference_updates::extradataobjects_query(e, crate::word_as(stamp))
+        ))
+        .f64()
     })
 }
 
@@ -1224,8 +1229,17 @@ fn new_modifier(e: &mut Engine, kind: u8, value_bits: u32) -> u32 {
     if block == 0 {
         0
     } else {
-        e.call(0x0093_75b0, &args![block, kind, f32::from_bits(value_bits)])
-            .u32()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0093_75b0,
+            crate::ai::process_actions::modifierlist_construct(
+                e,
+                crate::word_as(block),
+                crate::word_as(kind),
+                crate::word_as(f32::from_bits(value_bits))
+            )
+        ))
+        .u32()
     }
 }
 
@@ -1327,7 +1341,7 @@ fn set_location_target(
         let point = e
             .vcall(process, 0x98, &args![point_out, attacker, 1u32])
             .u32();
-        e.call(0x0043_a3c0, &args![location, point, worldspace]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_a3c0, crate::cell_refs::reference_updates::bgs_world_location_bgs_world_location(e, crate::word_as(location), crate::word_as(point), crate::word_as(worldspace)));
         let state = e.get(this, CombatController::pCombatState);
         let arg0 = x87_quiet(first);
         let arg1 = x87_quiet(second);
@@ -1602,7 +1616,15 @@ pub fn store_modifier_slot(e: &mut Engine, this: Ptr<ModifierList>, kind: i8, mo
     }
     if e.get(this, ModifierList::pFastModifiers) != 0 {
         let collection = e.get(this, ModifierList::pFastModifiers);
-        e.call(FAST_SLOT_REMOVE, &args![collection, i32::from(kind)]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            FAST_SLOT_REMOVE,
+            crate::ai::combat_behavior::modifierlist_clear(
+                e,
+                crate::word_as(collection),
+                crate::word_as(i32::from(kind))
+            )
+        );
     }
     if modifier == 0 {
         return;
@@ -2293,7 +2315,15 @@ pub fn update_combat_controller(e: &mut Engine, this: Ptr<CombatController>) {
             )
         {
             let action = e.get(this, CombatController::pActionProcedure);
-            e.call(RELEASE_PROCEDURE, &args![this, action]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                RELEASE_PROCEDURE,
+                crate::ai::process_actions::update_clock_value(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(action)
+                )
+            );
         }
         let movement = e.get(this, CombatController::pMovementProcedure);
         if !movement.is_null()
@@ -2304,10 +2334,24 @@ pub fn update_combat_controller(e: &mut Engine, this: Ptr<CombatController>) {
             )
         {
             let movement = e.get(this, CombatController::pMovementProcedure);
-            e.call(RELEASE_PROCEDURE, &args![this, movement]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                RELEASE_PROCEDURE,
+                crate::ai::process_actions::update_clock_value(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(movement)
+                )
+            );
         }
     }
-    if e.call(0x008d_7f80, &args![this.byte_add(0xb4)]).bool() {
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x008d_7f80,
+        crate::ai::process_actions::highprocess_test_clock(e, crate::word_as(this.byte_add(0xb4)))
+    ))
+    .bool()
+    {
         replan = true;
     }
     if !replan
@@ -2342,7 +2386,15 @@ pub fn update_combat_controller(e: &mut Engine, this: Ptr<CombatController>) {
             replan = true;
         } else {
             let plan = e.get(this, CombatController::pCombatPlan);
-            e.call(PLAN_START, &args![plan, this]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                PLAN_START,
+                crate::ai::combat_procedures::test_plan_is_done(
+                    e,
+                    crate::word_as(plan),
+                    crate::word_as(this)
+                )
+            );
         }
     }
 
@@ -2394,7 +2446,14 @@ pub fn update_combat_controller(e: &mut Engine, this: Ptr<CombatController>) {
                 0x0098_05b0,
                 super::components::combatcontroller_invoke_p_combat_plan(e, crate::word_as(this))
             );
-            e.call(0x0099_5830, &args![planner]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0099_5830,
+                crate::ai::combat_groups::combatplanner_invoke_object_pointer(
+                    e,
+                    crate::word_as(planner)
+                )
+            );
             e.set(this, CombatController::pCombatPlannerData, Ptr::NULL);
             engine_core::typed_call!(
                 crate::dispatch::FAMILY,
@@ -2412,7 +2471,15 @@ pub fn update_combat_controller(e: &mut Engine, this: Ptr<CombatController>) {
             );
             if !e.get(this, CombatController::pCombatPlan).is_null() {
                 let plan = e.get(this, CombatController::pCombatPlan);
-                e.call(PLAN_START, &args![plan, this]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    PLAN_START,
+                    crate::ai::combat_procedures::test_plan_is_done(
+                        e,
+                        crate::word_as(plan),
+                        crate::word_as(this)
+                    )
+                );
             } else {
                 engine_core::typed_call!(
                     super::FAMILY,
@@ -2480,7 +2547,15 @@ pub fn update_combat_controller(e: &mut Engine, this: Ptr<CombatController>) {
                     crate::word_as(Ptr::<()>::new(procedure))
                 )
             ) {
-                e.call(RELEASE_PROCEDURE, &args![this, procedure]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    RELEASE_PROCEDURE,
+                    crate::ai::process_actions::update_clock_value(
+                        e,
+                        crate::word_as(this),
+                        crate::word_as(procedure)
+                    )
+                );
             }
             release_and_delete(e, procedure);
             engine_core::typed_call!(
@@ -2570,14 +2645,26 @@ pub fn combat_controller_stop_combat(
 pub fn reset_attack_deltas(e: &mut Engine, this: Ptr<CombatController>, value: u32) {
     e.set(this, CombatController::bDeterminedPowerAttackDeltas, false);
     let state = e.get(this, CombatController::pCombatState);
-    e.call(0x0099_a720, &args![state]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0099_a720,
+        crate::ai::combat_procedures::combatstate_update_f_disarmed_dps(e, crate::word_as(state))
+    );
     action_vcall(e, this, 0x1c, &args![value]);
 }
 
 // Typed from 0097f720
 pub fn notify_combat_state(e: &mut Engine, this: Ptr<CombatController>, value: u32) {
     let state = e.get(this, CombatController::pCombatState);
-    e.call(0x0099_a5e0, &args![state, value]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0099_a5e0,
+        crate::ai::combat_behavior::combatstate_update_f_last_attack_time_stamp(
+            e,
+            crate::word_as(state),
+            crate::word_as(value)
+        )
+    );
     action_vcall(e, this, 0x20, &args![value]);
     movement_vcall(e, this, 0x20, &args![value]);
 }
@@ -2592,7 +2679,18 @@ pub fn send_combat_event(
     flag: u8,
 ) {
     let state = e.get(this, CombatController::pCombatState);
-    e.call(0x0099_a7d0, &args![state, first, second, third, flag]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0099_a7d0,
+        crate::ai::combat_behavior::combatstate_is_fleeing(
+            e,
+            crate::word_as(state),
+            crate::word_as(first),
+            crate::word_as(second),
+            crate::word_as(third),
+            crate::word_as(flag)
+        )
+    );
     action_vcall(e, this, 0x28, &args![first, second, third, flag]);
     movement_vcall(e, this, 0x28, &args![first, second, third, flag]);
 }
@@ -2600,7 +2698,11 @@ pub fn send_combat_event(
 // Typed from 0097f8c0
 pub fn notify_active_procedure(e: &mut Engine, this: Ptr<CombatController>) {
     let state = e.get(this, CombatController::pCombatState);
-    e.call(0x0099_a8d0, &args![state]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0099_a8d0,
+        crate::ai::combat_groups::combatstate_invoke_p_cover_location(e, crate::word_as(state))
+    );
     action_vcall(e, this, 0x24, &[]);
     movement_vcall(e, this, 0x24, &[]);
 }
@@ -2727,7 +2829,18 @@ pub fn set_combat_target(e: &mut Engine, this: Ptr<CombatController>, target: Pt
                 }
             } else if !e.get(this, CombatController::pTarget).is_null() && previous.is_null() {
                 let group = e.get(this, CombatController::pCombatGroup);
-                if e.call(0x0098_9040, &args![group, target]).i32() > 0 {
+                if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0098_9040,
+                    crate::ai::combat_groups::combatgroup_update_time_stamp_zero(
+                        e,
+                        crate::word_as(group),
+                        crate::word_as(target)
+                    )
+                ))
+                .i32()
+                    > 0
+                {
                     let attacker = e.get(this, CombatController::pAttacker);
                     let flags = engine_core::typed_call!(
                         crate::scripts::FAMILY,
@@ -2760,7 +2873,16 @@ pub fn set_combat_target(e: &mut Engine, this: Ptr<CombatController>, target: Pt
         let attacker = attacker_of(e, this);
         let current = e.get(this, CombatController::pTarget);
         let map = target_map(e);
-        e.call(TARGET_MAP_ADD_ATTACKER, &args![map, current, attacker]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            TARGET_MAP_ADD_ATTACKER,
+            crate::ai::combat_groups::combat_target_map_add_target_attacker(
+                e,
+                crate::word_as(map),
+                crate::word_as(current),
+                crate::word_as(attacker)
+            )
+        );
     }
     if !e.get(this, CombatController::bDestructing) {
         let state = e.get(this, CombatController::pCombatState);
@@ -3289,7 +3411,15 @@ pub fn save_combat_controller(e: &mut Engine, this: Ptr<CombatController>, buffe
         save_bytes(e, buffer, has_plan, 1);
         if e.mem.u8(has_plan) != 0 {
             let plan = e.get(this, CombatController::pCombatPlan);
-            e.call(0x0099_48f0, &args![plan, buffer]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0099_48f0,
+                crate::ai::combat_behavior::update_save_data(
+                    e,
+                    crate::word_as(plan),
+                    crate::word_as(buffer)
+                )
+            );
         }
         let action = if e.get(this, CombatController::pCurrentAction).is_null() {
             0xff
@@ -3301,7 +3431,15 @@ pub fn save_combat_controller(e: &mut Engine, this: Ptr<CombatController>, buffe
         save_bytes(e, buffer, action_byte, 1);
     });
     save_bytes(e, buffer, this.addr() + 0xb0, 4);
-    e.call(0x009a_5eb0, &args![this.byte_add(0xb4), buffer]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_5eb0,
+        crate::ai::combat_procedures::combat_timer_save_game(
+            e,
+            crate::word_as(this.byte_add(0xb4)),
+            crate::word_as(buffer)
+        )
+    );
     for (offset, size) in SAVED_FIELDS {
         save_bytes(e, buffer, this.addr() + offset, size);
     }
@@ -3347,7 +3485,16 @@ pub fn load_combat_controller(e: &mut Engine, this: Ptr<CombatController>, buffe
         load_bytes(e, buffer, group_word, 4);
         let word = e.mem.u32(group_word);
         let manager = e.mem.u32(COMBAT_MANAGER);
-        let group = e.call(0x0099_1d60, &args![manager, word]).u32();
+        let group = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0099_1d60,
+            crate::ai::combat_behavior::query_offset(
+                e,
+                crate::word_as(manager),
+                crate::word_as(word)
+            )
+        ))
+        .u32();
         e.set(this, CombatController::pCombatGroup, Ptr::new(group));
         let state = e.get(this, CombatController::pCombatState);
         engine_core::typed_call!(
@@ -3434,7 +3581,15 @@ pub fn load_combat_controller(e: &mut Engine, this: Ptr<CombatController>, buffe
             };
             e.set(this, CombatController::pCombatPlan, Ptr::new(plan));
             let plan = e.get(this, CombatController::pCombatPlan);
-            e.call(0x0099_49a0, &args![plan, buffer]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0099_49a0,
+                crate::ai::combat_behavior::update_load_data(
+                    e,
+                    crate::word_as(plan),
+                    crate::word_as(buffer)
+                )
+            );
             let plan = e.get(this, CombatController::pCombatPlan);
             let goal = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, plan));
             e.set(this, CombatController::pCurrentGoal, Ptr::new(goal));
@@ -3451,7 +3606,15 @@ pub fn load_combat_controller(e: &mut Engine, this: Ptr<CombatController>, buffe
         }
     });
     load_bytes(e, buffer, this.addr() + 0xb0, 4);
-    e.call(0x009a_5f20, &args![this.byte_add(0xb4), buffer]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_5f20,
+        crate::ai::combat_procedures::combat_timer_load_game(
+            e,
+            crate::word_as(this.byte_add(0xb4)),
+            crate::word_as(buffer)
+        )
+    );
     for (offset, size) in SAVED_FIELDS {
         load_bytes(e, buffer, this.addr() + offset, size);
     }
@@ -3491,7 +3654,16 @@ pub fn combat_controller_init_load_game(e: &mut Engine, this: Ptr<CombatControll
         let attacker = e.get(this, CombatController::pAttacker);
         let target = e.get(this, CombatController::pTarget);
         let map = target_map(e);
-        e.call(TARGET_MAP_ADD_ATTACKER, &args![map, target, attacker]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            TARGET_MAP_ADD_ATTACKER,
+            crate::ai::combat_groups::combat_target_map_add_target_attacker(
+                e,
+                crate::word_as(map),
+                crate::word_as(target),
+                crate::word_as(attacker)
+            )
+        );
     }
     action_vcall(e, this, 0x40, &args![buffer]);
     movement_vcall(e, this, 0x40, &args![buffer]);
@@ -3503,7 +3675,15 @@ pub fn combat_controller_init_load_game(e: &mut Engine, this: Ptr<CombatControll
         index += 1;
     }
     let state = e.get(this, CombatController::pCombatState);
-    e.call(0x009a_2a30, &args![state, buffer]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_2a30,
+        crate::ai::combat_behavior::combat_state_init_load_game(
+            e,
+            crate::word_as(state),
+            crate::word_as(buffer)
+        )
+    );
     if !e.get(this, CombatController::pCombatPlan).is_null() {
         let plan = e.get(this, CombatController::pCombatPlan);
         engine_core::typed_call!(
@@ -3533,14 +3713,30 @@ pub fn combat_controller_init_load_game(e: &mut Engine, this: Ptr<CombatControll
     }
     if e.get(this, CombatController::pCombatGroup).is_null() {
         let manager = e.mem.u32(COMBAT_MANAGER);
-        let group = e.call(0x0099_1e80, &args![manager]).u32();
+        let group = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0099_1e80,
+            crate::ai::combat_behavior::combat_manager_create_combat_group(
+                e,
+                crate::word_as(manager)
+            )
+        ))
+        .u32();
         e.set(this, CombatController::pCombatGroup, Ptr::new(group));
         let attacker = e.get(this, CombatController::pAttacker);
         e.call(0x0098_67d0, &args![group, attacker]);
         if !e.get(this, CombatController::pTarget).is_null() {
             let group = e.get(this, CombatController::pCombatGroup);
             let target = e.get(this, CombatController::pTarget);
-            e.call(0x0098_6410, &args![group, target]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0098_6410,
+                crate::ai::combat_roster::add_target(
+                    e,
+                    crate::word_as(group),
+                    crate::word_as(target)
+                )
+            );
             let group = e.get(this, CombatController::pCombatGroup);
             let target = e.get(this, CombatController::pTarget);
             engine_core::typed_call!(
@@ -3591,7 +3787,15 @@ pub fn combat_manager_add_combatant(
                 0x004f_b070,
                 crate::forms::bgs_explosion::word_at_80(e, crate::word_as(controller))
             );
-            e.call(GROUP_ADD_TARGET, &args![group, target]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                GROUP_ADD_TARGET,
+                crate::ai::combat_roster::add_target(
+                    e,
+                    crate::word_as(group),
+                    crate::word_as(target)
+                )
+            );
             return controller;
         }
         if !engine_core::typed_call!(
@@ -3611,7 +3815,13 @@ pub fn combat_manager_add_combatant(
         };
         e.call(GROUP_ADD_MEMBER, &args![group, actor]);
         let controller = new_controller(e, 0x0099_21c2, actor, group, 0);
-        if !e.call(GROUP_ADD_TARGET, &args![group, target]).bool() {
+        if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            GROUP_ADD_TARGET,
+            crate::ai::combat_roster::add_target(e, crate::word_as(group), crate::word_as(target))
+        ))
+        .bool()
+        {
             if controller != 0 {
                 e.vcall(controller, 0x10, &args![1u32]);
             }
@@ -3632,7 +3842,11 @@ pub fn combat_manager_add_group_member(e: &mut Engine, _this: Ptr, actor: Ptr, g
                 crate::forms::bgs_explosion::word_at_80(e, crate::word_as(controller))
             );
             if old != group.addr() && e.call(0x0098_7530, &args![group, old]).bool() {
-                e.call(0x0098_6bd0, &args![old]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0098_6bd0,
+                    crate::ai::combat_roster::unregister_members(e, crate::word_as(old))
+                );
             }
         } else if e.call(GROUP_ADD_MEMBER, &args![group, actor]).bool() {
             controller = new_controller(e, 0x0099_2352, actor, group.addr(), 0);
@@ -3668,7 +3882,17 @@ pub fn check_explosion(
     if explosion.is_null() {
         return true;
     }
-    let blast = x87_store32(e.call(0x0047_7900, &args![explosion]).f64());
+    let blast = x87_store32(
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_7900,
+            crate::forms::inventory_updates::bgs_explosion_get_radius_bs_units(
+                e,
+                crate::word_as(explosion)
+            )
+        ))
+        .f64(),
+    );
     let inner = x87_store32(engine_core::typed_call!(crate::pathing::FAMILY, 0x006a_78f0, crate::pathing::navmesh_search::center_radius(e, crate::word_as(explosion)); registers explosion).f64());
     let limit = engine_core::typed_call!(
         crate::game_update::FAMILY,
@@ -3923,7 +4147,16 @@ pub fn count_nearby_actors(
 pub fn search_combat_state(e: &mut Engine, this: Ptr) -> bool {
     let me = this.addr();
     let set = stamp_is_set(e, this);
-    if !e.call(TIMER_TEST, &args![me.wrapping_add(0x2c)]).bool() {
+    if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        TIMER_TEST,
+        crate::ai::process_actions::highprocess_test_clock(
+            e,
+            crate::word_as(me.wrapping_add(0x2c))
+        )
+    ))
+    .bool()
+    {
         return set;
     }
     let object = e.mem.u32(COMBAT_MANAGER_POINTER);
@@ -4005,13 +4238,13 @@ pub fn search_combat_state(e: &mut Engine, this: Ptr) -> bool {
                 if set {
                     let radius = x87_quiet_bits(setting_bits(e, GROUP_SEARCH_RADIUS));
                     let player = e.mem.u32(PLAYER_POINTER);
-                    if e.call(0x0098_9880, &args![group, player, radius]).u32() != 0 {
+                    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::ai::FAMILY, 0x0098_9880, crate::ai::combat_groups::combatgroup_query_get_world_location(e, crate::word_as(group), crate::word_as(player), crate::word_as(radius)))).u32() != 0 {
                         reason = true;
                     }
                 } else {
                     let radius = x87_quiet_bits(setting_bits(e, NEARBY_SEARCH_RADIUS));
                     let player = e.mem.u32(PLAYER_POINTER);
-                    if e.call(0x0098_9880, &args![group, player, radius]).u32() != 0 {
+                    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::ai::FAMILY, 0x0098_9880, crate::ai::combat_groups::combatgroup_query_get_world_location(e, crate::word_as(group), crate::word_as(player), crate::word_as(radius)))).u32() != 0 {
                         if !seen {
                             let members = engine_core::typed_call!(super::FAMILY, 0x0099_0890, super::methods::bs_simple_array_get_offset(e, crate::word_as(group)));
                             let mut j = 0u32;
@@ -4025,7 +4258,7 @@ pub fn search_combat_state(e: &mut Engine, this: Ptr) -> bool {
                                 j = j.wrapping_add(1);
                             }
                         }
-                        let value = e.call(0x0098_cb30, &args![group, 0u32]).f64();
+                        let value = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::ai::FAMILY, 0x0098_cb30, crate::ai::combat_procedures::combatgroup_query_member_count_2(e, crate::word_as(group), crate::word_as(0u32)))).f64();
                         sum_bits = x87_store32(x87_add(value, x87_m32(sum_bits)));
                         if seen {
                             let factor = setting_bits(e, SEARCH_STRENGTH_FACTOR);
@@ -4046,11 +4279,24 @@ pub fn search_combat_state(e: &mut Engine, this: Ptr) -> bool {
     if set != reason {
         let timer = me.wrapping_add(0x24);
         if reason {
-            e.call(TIMER_RESET, &args![timer]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                TIMER_RESET,
+                crate::forms::entry_conditions::tes_weight_form_initialize_data_component(
+                    e,
+                    crate::word_as(timer)
+                )
+            );
             let now = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_5dd0, crate::cell_refs::fields::extradataobjects_read_hit_clock(e); registers ).f64();
             let word = stamp_word(e, x87_store32(now));
             e.mem.set_u32(me.wrapping_add(0x20), word);
-        } else if !e.call(TIMER_RUNNING, &args![timer]).bool() {
+        } else if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            TIMER_RUNNING,
+            crate::ai::process_actions::combatcontroller_get_step(e, crate::word_as(timer))
+        ))
+        .bool()
+        {
             let delay = x87_quiet_bits(setting_bits(e, GROUP_RECHECK_DELAY));
             engine_core::typed_call!(
                 super::FAMILY,
@@ -4061,11 +4307,24 @@ pub fn search_combat_state(e: &mut Engine, this: Ptr) -> bool {
                     crate::word_as(delay)
                 )
             );
-        } else if e.call(TIMER_TEST, &args![timer]).bool() {
+        } else if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            TIMER_TEST,
+            crate::ai::process_actions::highprocess_test_clock(e, crate::word_as(timer))
+        ))
+        .bool()
+        {
             let unset = x87_store32(-x87_load32(e.mem.u32(UNSET_MAGNITUDE)));
             let word = stamp_word(e, unset);
             e.mem.set_u32(me.wrapping_add(0x20), word);
-            e.call(TIMER_RESET, &args![timer]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                TIMER_RESET,
+                crate::forms::entry_conditions::tes_weight_form_initialize_data_component(
+                    e,
+                    crate::word_as(timer)
+                )
+            );
         }
     }
     stamp_is_set(e, this)
@@ -4153,16 +4412,40 @@ pub fn combat_manager_save_game(e: &mut Engine, this: Ptr, buffer: Ptr) {
         e.mem.set_u32(f, first);
         while e.mem.u32(f) != 0 {
             let actor_map = e.mem.u32(me.wrapping_add(0x10));
-            e.call(0x0099_3a80, &args![actor_map, f, f + 4, f + 8]);
+            engine_core::typed_call!(crate::ai::FAMILY, 0x0099_3a80, crate::ai::combat_behavior::ni_t_map_base_actor_int64_get_next(e, crate::word_as(actor_map), crate::word_as(f), crate::word_as(f + 4), crate::word_as(f + 8)));
             let key = e.mem.u32(f + 4);
             engine_core::typed_call!(crate::save::FAMILY, 0x0086_5df0, crate::save::refs::save_form_id(e, crate::word_as(buffer), crate::word_as(key), 0u32));
             keys = keys.wrapping_add(1);
         }
         engine_core::typed_call!(crate::save::FAMILY, 0x0086_5ff0, crate::save::savegame_buffer::finish_variable_value(e, crate::word_as(buffer), crate::word_as(keys), crate::word_as(start)));
     });
-    e.call(0x009a_5f90, &args![me.wrapping_add(0x20), buffer]);
-    e.call(0x009a_5eb0, &args![me.wrapping_add(0x24), buffer]);
-    e.call(0x009a_5eb0, &args![me.wrapping_add(0x2c), buffer]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_5f90,
+        crate::ai::combat_procedures::combat_time_stamp_save_game(
+            e,
+            crate::word_as(me.wrapping_add(0x20)),
+            crate::word_as(buffer)
+        )
+    );
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_5eb0,
+        crate::ai::combat_procedures::combat_timer_save_game(
+            e,
+            crate::word_as(me.wrapping_add(0x24)),
+            crate::word_as(buffer)
+        )
+    );
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_5eb0,
+        crate::ai::combat_procedures::combat_timer_save_game(
+            e,
+            crate::word_as(me.wrapping_add(0x2c)),
+            crate::word_as(buffer)
+        )
+    );
 }
 
 // Typed from 00993600
@@ -4303,12 +4586,29 @@ pub fn sum_member_positions(e: &mut Engine, this: Ptr<CombatState>, points: u32)
                 )
             );
             let world = local(0x1c);
-            e.call(0x0097_ede0, &args![world]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x0097_ede0,
+                crate::forms::actor_forms::bgsworldlocation_initialize_count(
+                    e,
+                    crate::word_as(world)
+                )
+            );
             let position = local(0x28);
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, position));
             let three = constant_bits(e, THREE);
-            if e.call(0x0098_9140, &args![group, index, world, three])
-                .bool()
+            if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0098_9140,
+                crate::ai::combat_roster::advance_last_seen_time(
+                    e,
+                    crate::word_as(group),
+                    crate::word_as(index),
+                    crate::word_as(world),
+                    crate::word_as(three)
+                )
+            ))
+            .bool()
             {
                 let source = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, world));
                 crate::dispatch::copy_words(e, source, position, 3);
@@ -4777,13 +5077,61 @@ pub fn save_combat_state(e: &mut Engine, this: Ptr<CombatState>, buffer: u32) {
         )
     );
     for off in [0x94u32, 0x98, 0x9c, 0xa0, 0xa4] {
-        e.call(TIME_STAMP_SAVE, &args![me + off, buffer]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            TIME_STAMP_SAVE,
+            crate::ai::combat_procedures::combat_time_stamp_save_game(
+                e,
+                crate::word_as(me + off),
+                crate::word_as(buffer)
+            )
+        );
     }
-    e.call(TIMER_SAVE, &args![me + 0xa8, buffer]);
-    e.call(TIMER_SAVE, &args![me + 0xb0, buffer]);
-    e.call(TIME_STAMP_SAVE, &args![me + 0xc0, buffer]);
-    e.call(TIMER_SAVE, &args![me + 0xb8, buffer]);
-    e.call(TIME_STAMP_SAVE, &args![me + 0xe0, buffer]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        TIMER_SAVE,
+        crate::ai::combat_procedures::combat_timer_save_game(
+            e,
+            crate::word_as(me + 0xa8),
+            crate::word_as(buffer)
+        )
+    );
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        TIMER_SAVE,
+        crate::ai::combat_procedures::combat_timer_save_game(
+            e,
+            crate::word_as(me + 0xb0),
+            crate::word_as(buffer)
+        )
+    );
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        TIME_STAMP_SAVE,
+        crate::ai::combat_procedures::combat_time_stamp_save_game(
+            e,
+            crate::word_as(me + 0xc0),
+            crate::word_as(buffer)
+        )
+    );
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        TIMER_SAVE,
+        crate::ai::combat_procedures::combat_timer_save_game(
+            e,
+            crate::word_as(me + 0xb8),
+            crate::word_as(buffer)
+        )
+    );
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        TIME_STAMP_SAVE,
+        crate::ai::combat_procedures::combat_time_stamp_save_game(
+            e,
+            crate::word_as(me + 0xe0),
+            crate::word_as(buffer)
+        )
+    );
     e.with_stack(4, |e, flags| {
         let mut parts = 0u8;
         if e.get(this, CombatState::pCoverLocation) != 0 {
@@ -4920,7 +5268,15 @@ pub fn save_combat_state(e: &mut Engine, this: Ptr<CombatState>, buffer: u32) {
             )
         );
     }
-    e.call(TIME_STAMP_SAVE, &args![me + 0x184, buffer]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        TIME_STAMP_SAVE,
+        crate::ai::combat_procedures::combat_time_stamp_save_game(
+            e,
+            crate::word_as(me + 0x184),
+            crate::word_as(buffer)
+        )
+    );
     data(e, 0x188, 1);
     e.with_stack(4, |e, flags| {
         let mut present = 0u8;
@@ -4955,7 +5311,15 @@ pub fn save_combat_state(e: &mut Engine, this: Ptr<CombatState>, buffer: u32) {
     for index in 0u32..2 {
         let item = e.mem.u32(me + 0x1a4 + 4 * index);
         form(e, item);
-        e.call(TIMER_SAVE, &args![me + 0x1ac + 8 * index, buffer]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            TIMER_SAVE,
+            crate::ai::combat_procedures::combat_timer_save_game(
+                e,
+                crate::word_as(me + 0x1ac + 8 * index),
+                crate::word_as(buffer)
+            )
+        );
     }
     data(e, 0x1bc, 4);
     let last = e.get(this, CombatState::pLastTarget);
@@ -4963,7 +5327,15 @@ pub fn save_combat_state(e: &mut Engine, this: Ptr<CombatState>, buffer: u32) {
     data(e, 0x1c8, 1);
     data(e, 0x228, 4);
     for off in TRAILING_TIMERS {
-        e.call(TIMER_SAVE, &args![me + off, buffer]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            TIMER_SAVE,
+            crate::ai::combat_procedures::combat_timer_save_game(
+                e,
+                crate::word_as(me + off),
+                crate::word_as(buffer)
+            )
+        );
     }
 }
 
@@ -5050,14 +5422,62 @@ pub fn load_combat_state(e: &mut Engine, this: Ptr<CombatState>, buffer: u32) {
         )
     );
     for off in [0x94u32, 0x98, 0x9c, 0xa0, 0xa4] {
-        e.call(TIME_STAMP_LOAD, &args![me + off, buffer]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            TIME_STAMP_LOAD,
+            crate::ai::combat_procedures::combat_time_stamp_load_game(
+                e,
+                crate::word_as(me + off),
+                crate::word_as(buffer)
+            )
+        );
     }
-    e.call(TIMER_LOAD, &args![me + 0xa8, buffer]);
-    e.call(TIMER_LOAD, &args![me + 0xb0, buffer]);
-    e.call(TIME_STAMP_LOAD, &args![me + 0xc0, buffer]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        TIMER_LOAD,
+        crate::ai::combat_procedures::combat_timer_load_game(
+            e,
+            crate::word_as(me + 0xa8),
+            crate::word_as(buffer)
+        )
+    );
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        TIMER_LOAD,
+        crate::ai::combat_procedures::combat_timer_load_game(
+            e,
+            crate::word_as(me + 0xb0),
+            crate::word_as(buffer)
+        )
+    );
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        TIME_STAMP_LOAD,
+        crate::ai::combat_procedures::combat_time_stamp_load_game(
+            e,
+            crate::word_as(me + 0xc0),
+            crate::word_as(buffer)
+        )
+    );
     if e.vcall(buffer, 0x0, &args![]).u8() >= 0x14 {
-        e.call(TIMER_LOAD, &args![me + 0xb8, buffer]);
-        e.call(TIME_STAMP_LOAD, &args![me + 0xe0, buffer]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            TIMER_LOAD,
+            crate::ai::combat_procedures::combat_timer_load_game(
+                e,
+                crate::word_as(me + 0xb8),
+                crate::word_as(buffer)
+            )
+        );
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            TIME_STAMP_LOAD,
+            crate::ai::combat_procedures::combat_time_stamp_load_game(
+                e,
+                crate::word_as(me + 0xe0),
+                crate::word_as(buffer)
+            )
+        );
     }
     let parts = e.with_stack(4, |e, flags| {
         e.mem.set_u8(flags.addr(), 0);
@@ -5208,7 +5628,15 @@ pub fn load_combat_state(e: &mut Engine, this: Ptr<CombatState>, buffer: u32) {
             )
         );
     }
-    e.call(TIME_STAMP_LOAD, &args![me + 0x184, buffer]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        TIME_STAMP_LOAD,
+        crate::ai::combat_procedures::combat_time_stamp_load_game(
+            e,
+            crate::word_as(me + 0x184),
+            crate::word_as(buffer)
+        )
+    );
     data(e, 0x188, 1);
     let present = e.with_stack(4, |e, flags| {
         e.mem.set_u8(flags.addr(), 0);
@@ -5263,7 +5691,15 @@ pub fn load_combat_state(e: &mut Engine, this: Ptr<CombatState>, buffer: u32) {
     for index in 0u32..2 {
         let item = load_form(e, buffer, TES_BOUND_OBJECT_TYPE);
         e.mem.set_u32(me + 0x1a4 + 4 * index, item);
-        e.call(TIMER_LOAD, &args![me + 0x1ac + 8 * index, buffer]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            TIMER_LOAD,
+            crate::ai::combat_procedures::combat_timer_load_game(
+                e,
+                crate::word_as(me + 0x1ac + 8 * index),
+                crate::word_as(buffer)
+            )
+        );
     }
     data(e, 0x1bc, 4);
     engine_core::typed_call!(
@@ -5280,7 +5716,15 @@ pub fn load_combat_state(e: &mut Engine, this: Ptr<CombatState>, buffer: u32) {
         data(e, 0x228, 4);
     }
     for off in TRAILING_TIMERS {
-        e.call(TIMER_LOAD, &args![me + off, buffer]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            TIMER_LOAD,
+            crate::ai::combat_procedures::combat_timer_load_game(
+                e,
+                crate::word_as(me + off),
+                crate::word_as(buffer)
+            )
+        );
     }
 }
 

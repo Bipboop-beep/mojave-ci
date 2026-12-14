@@ -3082,13 +3082,21 @@ pub fn actor_update_clock_value(e: &mut Engine, this: Ptr, target: u32, state: u
         )
     );
     if (target == 0) || (state == 0) {
-        e.call(0x0098_0550, &args![this]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0098_0550,
+            crate::ai::combat_decisions::release_combat_plan(e, crate::word_as(this))
+        );
         engine_core::typed_call!(
             super::FAMILY,
             0x0098_0250,
             super::operations::combatcontroller_invoke_in_order(e, crate::word_as(this))
         );
-        e.call(0x0098_0360, &args![this]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0098_0360,
+            crate::ai::combat_decisions::replace_background_procedures(e, crate::word_as(this))
+        );
         let minus_one = engine_core::x87::x87_quiet_bits(e.mem.u32(FLOAT_MINUS_ONE));
         e.mem.set_u32(at + FIELD_148, minus_one);
     }

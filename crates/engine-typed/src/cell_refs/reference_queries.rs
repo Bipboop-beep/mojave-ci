@@ -839,9 +839,17 @@ pub fn queued_character_queue_models(e: &mut Engine, this: Ptr) {
             let priority = u32::from(engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_cc60, crate::cell_refs::model_requests::task_priority_byte(e, crate::word_as(this)); inline)).u8());
             let head_slot = this.byte_add(SP_QUEUED_HEAD);
             let loader = e.mem.u32(MODEL_LOADER);
-            e.call(
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
                 0x0044_4fe0,
-                &args![loader, base_form, head_slot, priority, this],
+                crate::cell_refs::model_requests::queue_child_task(
+                    e,
+                    crate::word_as(loader),
+                    crate::word_as(base_form),
+                    crate::word_as(head_slot),
+                    crate::word_as(priority),
+                    crate::word_as(this)
+                )
             );
         }
         let animation_data = if base_form != 0 {
@@ -852,17 +860,19 @@ pub fn queued_character_queue_models(e: &mut Engine, this: Ptr) {
         let reference = Ptr::<()>::new(e.mem.u32(this.byte_add(P_REF).addr()));
         let priority = u32::from(engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_cc60, crate::cell_refs::model_requests::task_priority_byte(e, crate::word_as(this)); inline)).u8());
         let loader = e.mem.u32(MODEL_LOADER);
-        e.call(
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
             0x0044_5a10,
-            &args![
-                loader,
-                animation_data,
-                priority,
-                this,
-                reference,
-                0u32,
-                0u32
-            ],
+            crate::cell_refs::model_requests::model_loader_queue_animations(
+                e,
+                crate::word_as(loader),
+                crate::word_as(animation_data),
+                crate::word_as(priority),
+                crate::word_as(this),
+                crate::word_as(reference),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
         );
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_12e0, crate::cell_refs::reference_queries::queued_actor_queue_models(e, crate::word_as(this)); inline);
     });
@@ -999,17 +1009,19 @@ pub fn queued_creature_queue_models(e: &mut Engine, this: Ptr) {
         let reference = Ptr::<()>::new(e.mem.u32(this.byte_add(P_REF).addr()));
         let priority = u32::from(engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_cc60, crate::cell_refs::model_requests::task_priority_byte(e, crate::word_as(this)); inline)).u8());
         let loader = e.mem.u32(MODEL_LOADER);
-        e.call(
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
             0x0044_5a10,
-            &args![
-                loader,
-                animation_data,
-                priority,
-                this,
-                reference,
-                1u32,
-                0u32
-            ],
+            crate::cell_refs::model_requests::model_loader_queue_animations(
+                e,
+                crate::word_as(loader),
+                crate::word_as(animation_data),
+                crate::word_as(priority),
+                crate::word_as(this),
+                crate::word_as(reference),
+                crate::word_as(1u32),
+                crate::word_as(0u32)
+            )
         );
         let reference = Ptr::<()>::new(e.mem.u32(this.byte_add(P_REF).addr()));
         let priority = u32::from(engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_cc60, crate::cell_refs::model_requests::task_priority_byte(e, crate::word_as(this)); inline)).u8());
@@ -2089,7 +2101,14 @@ pub fn tes_water_system_add_tes_object_to_water_group(
     {
         let node = components::component_reference_node(e, object);
         let as_node = e.vcall(node, SLOT, &args![]).u32();
-        e.call(0x0057_8170, &args![as_node]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0057_8170,
+            crate::cell_refs::scene_effects::tes_object_refr_remove_master_particle_addon_nodes(
+                e,
+                crate::word_as(as_node)
+            )
+        );
     }
 }
 
@@ -2510,7 +2529,15 @@ pub fn tesobjectcell_update_cell_persistent_flag(e: &mut Engine, this: Ptr, refe
     ))
     .ptr::<()>();
     if !previous.is_null() {
-        e.call(0x0054_ca90, &args![previous, reference]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            0x0054_ca90,
+            crate::cell_refs::scene_effects::tes_object_cell_remove_reference(
+                e,
+                crate::word_as(previous),
+                crate::word_as(reference)
+            )
+        );
     }
     components::component_lock_enter(e, this);
     component_push_reference(e, this, reference.addr());
@@ -2870,7 +2897,11 @@ pub fn tesobjectcell_update_cell_fn_5576_c0(e: &mut Engine, this: Ptr) {
     const SLOT_2: u32 = 0x10;
     const FORM_TYPE_23: u32 = 0x23;
     components::component_lock_enter(e, this);
-    e.call(0x0055_76c0, &args![this]);
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0055_76c0,
+        crate::cell_refs::cell_state::remove_reference_obstacles(e, crate::word_as(this))
+    );
     e.mem
         .set_i16(this.byte_add(S_NUM_REFS_WITH_VISIBLE_DISTANT).addr(), 0);
     let mut cursor = components::component_first_node(e, this);
@@ -3613,7 +3644,7 @@ pub fn tes_world_space_load_cell(e: &mut Engine, this: Ptr, x: i32, y: i32) -> P
     e.with_stack(FRAME_BYTES, |e, guard| {
 engine_core::typed_call!(crate::scene::FAMILY, 0x0040_4eb0, crate::scene::helpers::scope_enter(e, crate::word_as(guard), crate::word_as(ARGUMENT), 1u8, crate::word_as(WORLD_SPACE_SOURCE), crate::word_as(ARGUMENT_2)); words guard, ARGUMENT, 1u32, WORLD_SPACE_SOURCE, ARGUMENT_2);
 let mut loaded = true;
-let mut cell = e.call(0x0058_75a0, &args![this, x, y]).u32();
+let mut cell = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0058_75a0, crate::cell_refs::world_terrain::get_cell_from_cell_coord(e, crate::word_as(this), crate::word_as(x), crate::word_as(y)))).u32();
 e.mem.set_u32(CURRENT_WORLD_SPACE, this.addr());
 let already_loaded = (cell != 0) && engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0055_1420, crate::cell_refs::cell_members::has_temp_data(e, crate::word_as(cell)));
 if !already_loaded {
@@ -3627,11 +3658,11 @@ continue;
 }
 if cell == 0 {
 let block = engine_core::typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt::crt_a::operator_new(e, crate::word_as(CELL_SIZE))).addr();
-cell = if block == 0 { 0 } else { e.call(0x0054_15b0, &args![block]).u32() };
+cell = if block == 0 { 0 } else { engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_15b0, crate::cell_refs::cell_state::tes_object_cell_tes_object_cell(e, crate::word_as(block)))).u32() };
 engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_4300, crate::cell_refs::methods::tes_object_cell_set_interior(e, crate::word_as(cell), false); words cell, 0u32);
-e.call(0x0054_4630, &args![cell]);
+engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_4630, crate::cell_refs::cell_state::tes_object_cell_create_cell_data(e, crate::word_as(cell)));
 engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_4c90, crate::cell_refs::components::tes_object_cell_set_data_coord(e, crate::word_as(cell), crate::word_as(x), crate::word_as(y)));
-e.call(0x0058_7670, &args![this, cell]);
+engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0058_7670, crate::cell_refs::world_terrain::add_cell(e, crate::word_as(this), crate::word_as(cell)));
 let world_id = engine_core::typed_call!(engine_core::typed::leaf::FAMILY, 0x0084_e3a0, engine_core::typed::leaf::word_at_c(e, this));
 let save_load = e.mem.u32(SAVE_LOAD_GAME);
 let created_id = e.call(0x0086_1640, &args![save_load, world_id, x, y]).u32();
@@ -3658,7 +3689,7 @@ engine_core::typed_call!(crate::dispatch::FAMILY, 0x0045_34f0, crate::dispatch::
 e.vcall(cell, SLOT_2, &args![]);
 let save_load = e.mem.u32(SAVE_LOAD_GAME);
 engine_core::typed_call!(crate::dispatch::FAMILY, 0x0045_34f0, crate::dispatch::refs::nothing_2(e, crate::word_as(save_load), u32::from(state)));
-e.call(0x0058_8150, &args![this, cell]);
+engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0058_8150, crate::cell_refs::world_terrain::assign_persistent_refs_to_cell(e, crate::word_as(this), crate::word_as(cell)));
 }
 }
 if !loaded {

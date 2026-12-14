@@ -3805,7 +3805,18 @@ pub fn hkasplinecompressedanimation_update_knot_search(
     let degree = u32::from(e.mem.u8(degree_at));
     let knots = degree_at.wrapping_add(1);
     e.mem.set_u32(cursor, knots);
-    let span = e.call(0x00e3_2d90, &args![count, degree, key, knots]).u32();
+    let span = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e3_2d90,
+        crate::havok::animation_tracks::find_knot_span(
+            e,
+            crate::word_as(count),
+            crate::word_as(degree),
+            crate::word_as(key),
+            crate::word_as(knots)
+        )
+    ))
+    .u32();
     let scale = f64::from(engine_core::x87::x87_quiet(scale));
     for k in 0..degree.wrapping_mul(STRIDE) {
         let index = knots

@@ -1372,7 +1372,15 @@ fn report_compression(e: &mut Engine, frame: u32, this: u32, source: u32) {
         )
     )
     .addr();
-    e.call(STREAM_INT, &args![text, blocks]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        STREAM_INT,
+        crate::havok::display_streams::insert_signed_word(
+            e,
+            crate::word_as(text),
+            crate::word_as(blocks)
+        )
+    );
     log_message(e, buffer, 0x16e);
     engine_core::typed_call!(
         crate::havok::FAMILY,
@@ -1401,7 +1409,16 @@ fn report_compression(e: &mut Engine, frame: u32, this: u32, source: u32) {
         )
     )
     .addr();
-    let text = e.call(STREAM_INT, &args![text, largest]).u32();
+    let text = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        STREAM_INT,
+        crate::havok::display_streams::insert_signed_word(
+            e,
+            crate::word_as(text),
+            crate::word_as(largest)
+        )
+    ))
+    .u32();
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00cc_01c0,
@@ -1449,7 +1466,16 @@ fn report_compression(e: &mut Engine, frame: u32, this: u32, source: u32) {
         )
     )
     .addr();
-    let text = e.call(STREAM_UNSIGNED, &args![text, original]).u32();
+    let text = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        STREAM_UNSIGNED,
+        crate::havok::display_streams::insert_unsigned_word(
+            e,
+            crate::word_as(text),
+            crate::word_as(original)
+        )
+    ))
+    .u32();
     let text = engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00cc_01c0,
@@ -1460,7 +1486,16 @@ fn report_compression(e: &mut Engine, frame: u32, this: u32, source: u32) {
         )
     )
     .addr();
-    let text = e.call(STREAM_INT, &args![text, compressed]).u32();
+    let text = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        STREAM_INT,
+        crate::havok::display_streams::insert_signed_word(
+            e,
+            crate::word_as(text),
+            crate::word_as(compressed)
+        )
+    ))
+    .u32();
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00cc_01c0,
@@ -1508,7 +1543,16 @@ fn report_compression(e: &mut Engine, frame: u32, this: u32, source: u32) {
         )
     )
     .addr();
-    let text = e.call(STREAM_FLOAT, &args![text, x87_quiet(ratio)]).u32();
+    let text = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        STREAM_FLOAT,
+        crate::havok::display_streams::insert_float(
+            e,
+            crate::word_as(text),
+            crate::word_as(x87_quiet(ratio))
+        )
+    ))
+    .u32();
     engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00cc_01c0,
@@ -3618,7 +3662,15 @@ pub fn write_quantized_bounds(
                         .call(QUANTISE_BYTE, &args![low_word, high_word, value])
                         .u32()
                         & 0xff;
-                    e.call(PUSH_BYTE, &args![byte, array]);
+                    engine_core::typed_call!(
+                        crate::havok::FAMILY,
+                        PUSH_BYTE,
+                        crate::havok::allocator_tables::hk_array_update_in_order(
+                            e,
+                            crate::word_as(byte),
+                            crate::word_as(array)
+                        )
+                    );
                 } else {
                     let word = e
                         .call(QUANTISE_WORD, &args![low_word, high_word, value])
@@ -3637,7 +3689,15 @@ pub fn write_quantized_track(e: &mut Engine, this: Ptr, first: u32, second: u32,
     let array = this + 0x74;
     let last = first.wrapping_add(second).wrapping_add(1) as i32;
     e.call(PUSH_WORD, &args![first, array]);
-    e.call(PUSH_BYTE, &args![second, array]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        PUSH_BYTE,
+        crate::havok::allocator_tables::hk_array_update_in_order(
+            e,
+            crate::word_as(second),
+            crate::word_as(array)
+        )
+    );
     if last < 0 {
         return;
     }
@@ -3734,7 +3794,14 @@ pub fn hka_spline_compressed_animation_constructor(
                 crate::word_as(settings)
             )
         );
-        e.call(PARAMS_DESTRUCTOR, &args![params]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            PARAMS_DESTRUCTOR,
+            crate::havok::geometry_vectors::per_track_compression_params_destructor(
+                e,
+                crate::word_as(params)
+            )
+        );
     });
     this
 }

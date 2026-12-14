@@ -394,7 +394,15 @@ pub fn bgsimpactdataset_update_set_impact(e: &mut Engine, set: u32) {
         } else {
             0u32
         };
-        e.call(0x0083_74e0, &engine_core::args![material, data]);
+        engine_core::typed_call!(
+            crate::main_unit::FAMILY,
+            0x0083_74e0,
+            crate::main_unit::resource_management::store_table_entry(
+                e,
+                crate::word_as(material),
+                crate::word_as(data)
+            )
+        );
     }
     engine_core::typed_call!(
         crate::main_unit::FAMILY,
@@ -646,7 +654,17 @@ pub fn bgs_texture_set_queue_texture_set(
         if entry != 0 {
             let loader = e.mem.u32(MODEL_LOADER);
             let entry = e.mem.u32((this.addr() + FIELD_88) + index * STRIDE);
-            e.call(0x0044_3af0, &args![loader, entry, first, second]);
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0044_3af0,
+                crate::cell_refs::model_requests::model_loader_queue_texture_ov2(
+                    e,
+                    crate::word_as(loader),
+                    crate::word_as(entry),
+                    crate::word_as(first),
+                    crate::word_as(second)
+                )
+            );
         }
     }
 }
@@ -3429,7 +3447,16 @@ pub fn tessaveloadgame_query_object_entry_at(e: &mut Engine, this: Ptr, form: Pt
     let object = e.vcall(form.addr(), SLOT, &args![]).u32();
     if object != 0 {
         for index in 0..COUNT {
-            let entry = e.call(0x0043_f220, &args![object, index]).u32();
+            let entry = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0043_f220,
+                crate::cell_refs::model_requests::biped_slot(
+                    e,
+                    crate::word_as(object),
+                    crate::word_as(index)
+                )
+            ))
+            .u32();
             if (entry != 0) && (e.mem.u32(entry) != 0) {
                 let held = e.mem.u32(entry);
                 let id = engine_core::typed_call!(

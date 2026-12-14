@@ -205,7 +205,12 @@ fn attach_script_events(e: &mut Engine, extra: u32) {
 
 fn clone_form_without_script(e: &mut Engine, form: u32) -> u32 {
     let kind = super::record_streams::component_form_type_of(e, form);
-    let cloned = e.call(CREATE_FORM_OF_TYPE, &args![kind]).u32();
+    let cloned = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        CREATE_FORM_OF_TYPE,
+        crate::forms::plugin_loading::create_form_of_type(e, crate::word_as(kind))
+    ))
+    .u32();
     e.vcall(cloned, 0x108, &args![form]);
     engine_core::typed_call!(
         crate::forms::FAMILY,
@@ -213,7 +218,15 @@ fn clone_form_without_script(e: &mut Engine, form: u32) -> u32 {
         crate::forms::methods::tes_scriptable_form_set_form_script(e, crate::word_as(cloned), 0u32)
     );
     let manager = e.global::<u32>(GAME_DATA_MANAGER_GLOBAL);
-    e.call(ADD_FORM_TO_DATA_HANDLER, &args![manager, cloned]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        ADD_FORM_TO_DATA_HANDLER,
+        crate::forms::plugin_loading::add_form_to_data_handler(
+            e,
+            crate::word_as(manager),
+            crate::word_as(cloned)
+        )
+    );
     let save_game = e.global::<u32>(SAVE_LOAD_GAME_GLOBAL);
     engine_core::typed_call!(
         crate::forms::FAMILY,
@@ -1232,7 +1245,12 @@ pub fn armor_rating(e: &mut Engine, this: Ptr<ItemChange>, _unused_1: u32) -> f3
             .call(CALC_ARMOR_RATING, &args![u32::from(low_half(word_of(whole))), ratio])
             .f32();
     }
-    e.call(ROUND_ARMOR_RESULT, &args![result]).f32()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        ROUND_ARMOR_RESULT,
+        crate::forms::impact_records::round_health_up(e, crate::word_as(result))
+    ))
+    .f32()
 }
 
 // Typed from 004be0b0
@@ -1266,7 +1284,12 @@ pub fn damage_threshold(e: &mut Engine, this: Ptr<ItemChange>, _unused_1: u32) -
             )
             .f32();
     }
-    e.call(ROUND_ARMOR_RESULT, &args![result]).f32()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        ROUND_ARMOR_RESULT,
+        crate::forms::impact_records::round_health_up(e, crate::word_as(result))
+    ))
+    .f32()
 }
 
 // Typed from 004be3d0
@@ -1933,10 +1956,7 @@ pub fn inventory_changes_remove_all_objects_worn(
             if reference != 0 {
                 engine_core::typed_call!(crate::magic::FAMILY, 0x0082_48e0, crate::magic::magic_target::dispel_source(e, crate::word_as(reference + 0x94), crate::word_as(form), true); words reference + 0x94, form, 1u32);
             }
-            e.call(
-                INVENTORY_REMOVE_ITEM,
-                &args![this, removed, form, count, reference, worn_extra, 0u32, 1u32, entry, 0u32],
-            );
+            engine_core::typed_call!(crate::forms::FAMILY, INVENTORY_REMOVE_ITEM, crate::forms::actor_inventory::unequip_item(e, crate::word_as(this), crate::word_as(removed), crate::word_as(form), crate::word_as(count), crate::word_as(reference), crate::word_as(worn_extra), crate::word_as(0u32), crate::word_as(1u32), crate::word_as(entry), crate::word_as(0u32)));
             if e.mem.u8(removed.addr()) != 0 {
                 cursor = e.get(this, InventoryChanges::changes).addr();
             } else {
@@ -3083,7 +3103,7 @@ pub fn collect_leveled_objects(e: &mut Engine, this: Ptr<InventoryChanges>) {
                             e.call(CONTAINER_SCALE_COUNTS, &args![temporary, chance.to_bits()]);
                         }
                     }
-                    e.call(CONTAINER_ADD_TO_CHANGES, &args![temporary, index, this]);
+                    engine_core::typed_call!(crate::forms::FAMILY, CONTAINER_ADD_TO_CHANGES, crate::forms::actor_inventory::add_to_changes(e, crate::word_as(temporary), crate::word_as(index), crate::word_as(this)));
                     engine_core::typed_call!(crate::forms::FAMILY, 0x0048_1680, crate::forms::operations::tescontainer_destruct(e, crate::word_as(temporary)));
                 });
             }

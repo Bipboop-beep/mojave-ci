@@ -580,8 +580,18 @@ pub fn hkp_collision_dispatcher_update_register_agent3(e: &mut Engine, dispatche
         e.mem.set_u32(table + FIELD_20, VALUE_9);
         e.mem.set_u32(table + FIELD_24, VALUE_10);
         e.mem.set_u8(table + FIELD_30, 1);
-        e.call(0x00cf_bd60, &args![dispatcher, table, u32::MAX, u32::MAX])
-            .u32()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cf_bd60,
+            crate::havok::collision_manifolds::register_symmetric_agent(
+                e,
+                crate::word_as(dispatcher),
+                crate::word_as(table),
+                crate::word_as(u32::MAX),
+                crate::word_as(u32::MAX)
+            )
+        ))
+        .u32()
     })
 }
 
@@ -925,7 +935,7 @@ pub fn update_register_agent(e: &mut Engine, dispatcher: u32) {
             crate::havok::FAMILY,
             0x00da_6fd0,
             crate::havok::data_containers::hk_list_agent3_initialize(e, crate::word_as(table)); inline);
-        e.call(0x00cf_bd60, &args![dispatcher, table, u32::MAX, ARGUMENT]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_bd60, crate::havok::collision_manifolds::register_symmetric_agent(e, crate::word_as(dispatcher), crate::word_as(table), crate::word_as(u32::MAX), crate::word_as(ARGUMENT)));
     });
 }
 
@@ -946,9 +956,16 @@ pub fn hkpgskfagent_update_register_agent(e: &mut Engine, dispatcher: Ptr) {
                 crate::word_as(entry)
             )
         );
-        e.call(
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
             0x00cf_bbe0,
-            &args![dispatcher, entry, CONVEX_SHAPE_TYPE, CONVEX_SHAPE_TYPE],
+            crate::havok::collision_manifolds::register_collision_agents(
+                e,
+                crate::word_as(dispatcher),
+                crate::word_as(entry),
+                crate::word_as(CONVEX_SHAPE_TYPE),
+                crate::word_as(CONVEX_SHAPE_TYPE)
+            )
         );
     });
 }

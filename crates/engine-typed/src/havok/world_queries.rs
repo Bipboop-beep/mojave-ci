@@ -1156,7 +1156,14 @@ fn replace_one(e: &mut Engine, cell: u32, item: u32, frame: u32) {
     e.mem.set_u32(cinfo + 0xc, 0);
     e.mem.set_u32(cinfo + 0x10, 0);
     e.mem.set_u32(cinfo, VTABLE_STIFF_SPRING_CINFO);
-    e.call(CINFO_CREATE_DATA, &args![cinfo]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        CINFO_CREATE_DATA,
+        crate::havok::world_shapes::hk_stiff_spring_constraint_cinfo_create_data(
+            e,
+            crate::word_as(cinfo)
+        )
+    );
     let spring = e.mem.u32(cinfo + 4);
     let body_a = e.mem.u32(first + 8);
     let body_b = e.mem.u32(second + 8);
@@ -2825,7 +2832,16 @@ pub fn bhk_world_init_system(e: &mut Engine) {
             e.mem.set_u32(router + 4, BUFFER);
             e.mem.set_u32(router, BUFFER);
             e.mem.set_u32(router + 8, BUFFER + 0x60000);
-            e.call(0x00cb_bb10, &args![router, 0x0084_cbd0u32, 0u32]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00cb_bb10,
+                crate::havok::inertia_vectors::hkbasesystem_install_table_and_call(
+                    e,
+                    crate::word_as(router),
+                    crate::word_as(0x0084_cbd0u32),
+                    crate::word_as(0u32)
+                )
+            );
         });
         engine_core::typed_call!(
             crate::havok::FAMILY,
@@ -2886,7 +2902,17 @@ pub fn bhk_world_update_debug_color(e: &mut Engine, this: Ptr<BhkWorld>) {
                 let first = e.mem.u32(array + remaining * 8);
                 let second = e.mem.u32(array + remaining * 8 + 4);
                 let target = e.global::<u32>(0x0126_81e0);
-                e.call(0x00c9_84a0, &args![target, second, first, 0u32]);
+                engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x00c9_84a0,
+                    crate::havok::display_streams::hk_debug_display_set_geometry_color(
+                        e,
+                        crate::word_as(target),
+                        crate::word_as(second),
+                        crate::word_as(first),
+                        crate::word_as(0u32)
+                    )
+                );
                 if remaining == 0 {
                     break;
                 }
@@ -3210,7 +3236,15 @@ pub fn bhk_world_get_viewer_strings(e: &mut Engine, this: Ptr<BhkWorld>, strings
         (0x010c_4190, 0x0126_8654),
     ];
     let scope = enter_scope(e);
-    e.call(0x00c8_78c0, &args![this, strings]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c8_78c0,
+        crate::havok::world_shapes::bhk_serializable_get_viewer_strings(
+            e,
+            crate::word_as(this),
+            crate::word_as(strings)
+        )
+    );
     e.with_stack(4, |e, slot| {
         let name = e.mem.u32(0x0126_7824);
         let text = e.call(0x00a7_d330, &args![name]).u32();
@@ -3747,7 +3781,11 @@ pub fn destroy_world(e: &mut Engine, this: Ptr<BhkWorld>) {
     );
     e.set(this, BhkWorld::entityListeners, Ptr::NULL);
     e.mem.set_u32(base + 0x78, 0x8000_0000);
-    e.call(SERIALIZABLE_DESTRUCTOR, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        SERIALIZABLE_DESTRUCTOR,
+        crate::havok::world_shapes::bhk_serializable_destructor(e, crate::word_as(this))
+    );
 }
 
 // Typed from 00c6ae70
@@ -4871,7 +4909,15 @@ pub fn bhk_util_functions_prepare_debug_geom(
             e.mem.set_u32(copy.addr() + word * 4, value);
         }
         if e.mem.u8(COLOUR_HOOK_FLAG) != 0 {
-            e.call(COLOUR_HOOK, &args![key, copy]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                COLOUR_HOOK,
+                crate::havok::inertia_vectors::bhkshape_initialize_entry_table(
+                    e,
+                    crate::word_as(key),
+                    crate::word_as(copy)
+                )
+            );
         }
         let block = engine_core::typed_call!(
             crate::crt::FAMILY,

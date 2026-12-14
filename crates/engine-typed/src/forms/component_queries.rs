@@ -2848,7 +2848,14 @@ pub fn tes_ammo_save(e: &mut Engine, this: Ptr) {
         )
     );
     e.call(0x0048_cca0, &args![base + FIELD_9C]);
-    e.call(0x0047_7f20, &args![base + FIELD_88]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_7f20,
+        crate::forms::impact_records::bgs_destructible_object_form_save(
+            e,
+            crate::word_as(base + FIELD_88)
+        )
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0047_b560,
@@ -3337,7 +3344,15 @@ pub fn tes_object_acti_init_item(e: &mut Engine, this: Ptr) {
             crate::word_as(this)
         )
     );
-    e.call(0x0047_8be0, &args![base + FIELD_68, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_8be0,
+        crate::forms::impact_records::bgs_destructible_object_form_init_item(
+            e,
+            crate::word_as(base + FIELD_68),
+            crate::word_as(this)
+        )
+    );
     e.call(0x0048_aa80, &args![base + FIELD_3C, this]);
     e.with_stack(FRAME_BYTES, |e, id_at| {
         for (offset, target, message) in [
@@ -3703,7 +3718,15 @@ pub fn tes_object_book_init_item(e: &mut Engine, this: Ptr) {
                 crate::word_as(this)
             )
         );
-        e.call(0x0047_8be0, &args![base + FIELD_9C, this]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_8be0,
+            crate::forms::impact_records::bgs_destructible_object_form_init_item(
+                e,
+                crate::word_as(base + FIELD_9C),
+                crate::word_as(this)
+            )
+        );
         e.call(0x0048_aa80, &args![base + FIELD_3C, this]);
         e.call(0x0047_b6a0, &args![base + FIELD_B4, this]);
     };
@@ -3787,7 +3810,14 @@ pub fn tes_object_book_save(e: &mut Engine, this: Ptr) {
             0x0048_2cb0,
             crate::forms::operations::tes_description_save(e, crate::word_as(base + FIELD_94))
         );
-        e.call(0x0047_7f20, &args![base + FIELD_9C]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_7f20,
+            crate::forms::impact_records::bgs_destructible_object_form_save(
+                e,
+                crate::word_as(base + FIELD_9C)
+            )
+        );
         engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0047_b560,
@@ -3934,7 +3964,15 @@ pub fn tes_object_clot_init_item(e: &mut Engine, this: Ptr) {
                 crate::word_as(this)
             )
         );
-        e.call(0x0047_8be0, &args![base + FIELD_144, this]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_8be0,
+            crate::forms::impact_records::bgs_destructible_object_form_init_item(
+                e,
+                crate::word_as(base + FIELD_144),
+                crate::word_as(this)
+            )
+        );
         engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0048_0750,
@@ -3975,7 +4013,14 @@ pub fn tes_object_clot_save(e: &mut Engine, this: Ptr) {
             crate::forms::methods::tes_enchantable_form_save(e, crate::word_as(base + FIELD_48))
         );
         e.call(0x0048_0610, &args![base + FIELD_68]);
-        e.call(0x0047_7f20, &args![base + FIELD_144]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x0047_7f20,
+            crate::forms::impact_records::bgs_destructible_object_form_save(
+                e,
+                crate::word_as(base + FIELD_144)
+            )
+        );
         engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0047_9350,
@@ -4022,8 +4067,24 @@ pub fn tes_object_cont_init_item(e: &mut Engine, this: Ptr) {
             crate::word_as(this)
         )
     );
-    e.call(0x0048_1bb0, &args![base + FIELD_30, this]);
-    e.call(0x0047_8be0, &args![base + FIELD_7C, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_1bb0,
+        crate::forms::actor_inventory::tes_container_init_item(
+            e,
+            crate::word_as(base + FIELD_30),
+            crate::word_as(this)
+        )
+    );
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_8be0,
+        crate::forms::impact_records::bgs_destructible_object_form_init_item(
+            e,
+            crate::word_as(base + FIELD_7C),
+            crate::word_as(this)
+        )
+    );
     e.call(0x0048_aa80, &args![base + FIELD_48, this]);
     component_resolve_sound(e, this, ARGUMENT, MISSING_OPEN_SOUND);
     component_resolve_sound(e, this, ARGUMENT_2, MISSING_OPEN_SOUND);

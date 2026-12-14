@@ -2309,7 +2309,7 @@ pub fn bgs_reconstruct_forms_in_file_map_add_form(e: &mut Engine, this: Ptr, for
                 let word = e.mem.u32(word_at);
                 engine_core::typed_call!(crate::save::FAMILY, 0x0084_6190, crate::save::defines::get_location_cell_or_world(e, crate::word_as(word), crate::word_as(cell_at), crate::word_as(world_at)));
             } else {
-                let world = e.call(REFR_GET_WORLD_SPACE, &args![form]).u32();
+                let world = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, REFR_GET_WORLD_SPACE, crate::cell_refs::reference_streams::tes_object_refr_get_world_space(e, crate::word_as(form)))).u32();
                 e.mem.set_u32(world_at, world);
                 if world != 0 {
                     let source = e.vcall(form, 0x1f4, &args![]).u32();
@@ -2487,7 +2487,15 @@ pub fn bgs_reconstruct_forms_in_file_map_reconstruct_forms(
     )
     .addr();
     while e.mem.u32(header) == e.global::<u32>(TAG_TES4) {
-        e.call(FILE_NEXT_FORM, &args![file, 1u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            FILE_NEXT_FORM,
+            crate::forms::component_queries::tes_file_next_form(
+                e,
+                crate::word_as(file),
+                crate::word_as(1u32)
+            )
+        );
     }
 
     e.with_stack(0xa8, |e, frame| {
@@ -2503,7 +2511,7 @@ pub fn bgs_reconstruct_forms_in_file_map_reconstruct_forms(
         let cell_data = ebp - 0x84;
         let record = ebp - 0x94;
         let next = |e: &mut Engine| {
-            e.call(FILE_NEXT_FORM, &args![file, 1u32]);
+            engine_core::typed_call!(crate::forms::FAMILY, FILE_NEXT_FORM, crate::forms::component_queries::tes_file_next_form(e, crate::word_as(file), crate::word_as(1u32)));
         };
         let skip = |e: &mut Engine| {
             engine_core::typed_call!(crate::forms::FAMILY, 0x0047_3660, crate::forms::operations::tesfile_test_form_header_size(e, crate::word_as(file)));
@@ -2728,7 +2736,7 @@ pub fn bgs_reconstruct_forms_in_file_map_reconstruct_forms(
                 let id = e.mem.u32(header + 0xc);
                 let forms = e.mem.u32(forms_at);
                 engine_core::typed_call!(crate::main_unit::FAMILY, 0x0084_1320, crate::main_unit::methods::bgs_reconstruct_forms_map_set_offset(e, crate::word_as(Ptr::<()>::new(forms)), 0x10000u32));
-                if e.call(FORM_DATA_GET_AT, &args![forms, id, record]).bool() {
+                if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::ai::FAMILY, FORM_DATA_GET_AT, crate::ai::actor_state::ni_t_map_base_get_slot(e, crate::word_as(forms), crate::word_as(id), crate::word_as(record)))).bool() {
                     if cell_id != 0 {
                         let current = e.global::<u32>(RECONSTRUCT_CELL);
                         if current == 0
@@ -2922,7 +2930,15 @@ pub fn bgs_reconstruct_forms_in_all_files_map_add_form(
         crate::forms::tesform::get_file(e, crate::word_as(form), crate::word_as(u32::MAX))
     );
     if file == 0 {
-        let type_text = e.call(FORM_TYPE_NAME, &args![form]).u32();
+        let type_text = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            FORM_TYPE_NAME,
+            crate::cell_refs::reference_updates::modelloader_get_c_form_type(
+                e,
+                crate::word_as(form)
+            )
+        ))
+        .u32();
         let name = e.vcall(form, FORM_NAME_SLOT, &args![]).u32();
         let id = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, form));
         e.call(
@@ -3249,7 +3265,15 @@ pub fn finish_form_entry(e: &mut Engine, _this: Ptr, entry: u32) {
                 crate::cell_refs::fields::tesobjectcell_test_bit_6_at_8(e, crate::word_as(base))
             ) && typed_call!(leaf::FAMILY, 0x0044_0da0, leaf::form_flag_800(e, refr))
             {
-                let world = e.call(REFR_GET_WORLD_SPACE, &args![refr]).u32();
+                let world = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    REFR_GET_WORLD_SPACE,
+                    crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                        e,
+                        crate::word_as(refr)
+                    )
+                ))
+                .u32();
                 if world != 0 {
                     let terrain = engine_core::typed_call!(
                         crate::game_update::FAMILY,

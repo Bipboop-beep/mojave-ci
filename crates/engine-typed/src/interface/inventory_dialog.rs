@@ -606,8 +606,17 @@ fn add_active_mines(e: &mut Engine, this: Ptr<ContainerMenu>, form: u32) {
             let item = if block != 0 {
                 let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
                 let mine = e.mem.u32(slot);
-                e.call(ITEM_CHANGE_CONSTRUCTOR, &args![block, mine, 1i32])
-                    .u32()
+                engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    ITEM_CHANGE_CONSTRUCTOR,
+                    crate::forms::component_queries::item_change_item_change(
+                        e,
+                        crate::word_as(block),
+                        crate::word_as(mine),
+                        crate::word_as(1i32)
+                    )
+                ))
+                .u32()
             } else {
                 0
             };
@@ -676,8 +685,17 @@ fn add_dropped_weapon(e: &mut Engine, this: Ptr<ContainerMenu>, form: u32) {
     .addr();
     let item = if block != 0 {
         let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, dropped));
-        e.call(ITEM_CHANGE_CONSTRUCTOR, &args![block, base, 1i32])
-            .u32()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            ITEM_CHANGE_CONSTRUCTOR,
+            crate::forms::component_queries::item_change_item_change(
+                e,
+                crate::word_as(block),
+                crate::word_as(base),
+                crate::word_as(1i32)
+            )
+        ))
+        .u32()
     } else {
         0
     };
@@ -753,7 +771,15 @@ fn add_dropped_weapon(e: &mut Engine, this: Ptr<ContainerMenu>, form: u32) {
             crate::word_as(dropped)
         )
     );
-    let health = e.call(REFERENCE_HEALTH, &args![dropped]).f64();
+    let health = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        REFERENCE_HEALTH,
+        crate::cell_refs::reference_streams::tesobjectrefr_query_actor_field_108(
+            e,
+            crate::word_as(dropped)
+        )
+    ))
+    .f64();
     let list = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, item));
     let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, list));
     let extra_list = e.mem.u32(slot);
@@ -1005,7 +1031,16 @@ fn close_from_idle(e: &mut Engine, this: Ptr<DialogMenu>) {
 }
 
 fn companion_is_full(e: &mut Engine, actor: u32, count: i32) -> bool {
-    let carried = e.call(ACTOR_VALUE, &args![actor, 0u32]).f64();
+    let carried = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        ACTOR_VALUE,
+        crate::cell_refs::reference_updates::tesobjectrefr_query_get_extra_list(
+            e,
+            crate::word_as(actor),
+            crate::word_as(0u32)
+        )
+    ))
+    .f64();
     let player = player_actor(e);
     let flag = engine_core::typed_call!(crate::game_update::FAMILY, 0x004d_1360, crate::game_update::readers::weight_mode_one(e, crate::word_as(player)); registers player).u8();
     let object = typed_call!(
@@ -1625,7 +1660,16 @@ fn gamepad_wheel_shown(e: &mut Engine, this: Ptr<InventoryMenu>) {
     }
     let broken = inventory_current_item(e) != 0 && {
         let item = inventory_current_item(e);
-        let health = e.call(ITEM_GET_HEALTH, &args![item, true]).f64();
+        let health = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            ITEM_GET_HEALTH,
+            crate::forms::component_queries::item_change_get_item_health(
+                e,
+                crate::word_as(item),
+                crate::word_as(true)
+            )
+        ))
+        .f64();
         health == e.global::<f64>(INVENTORY_ZERO_DOUBLE)
     };
     if broken {
@@ -2147,7 +2191,16 @@ fn page_step(e: &mut Engine, this: Ptr<ListBox>, negate: bool) -> i32 {
     let container = e.get(this, ListBox::pContainerRect).addr();
     let delta = get_float(e, container, id);
     let step = x87_store32(x87_div(numerator, delta));
-    let rounded = e.call(SCROLL_ROUND, &args![step, 1.0f32.to_bits()]).f64();
+    let rounded = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        SCROLL_ROUND,
+        crate::forms::inventory_stacks::round_to_multiple(
+            e,
+            crate::word_as(step),
+            crate::word_as(1.0f32.to_bits())
+        )
+    ))
+    .f64();
     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00ec_62c0,
@@ -2507,7 +2560,16 @@ fn restore_current_list(e: &mut Engine, this: Ptr<ContainerMenu>) {
 }
 
 fn rounded_health(e: &mut Engine, item: u32) -> f64 {
-    let health = e.call(ITEM_GET_HEALTH, &args![item, 1u32]).f64();
+    let health = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        ITEM_GET_HEALTH,
+        crate::forms::component_queries::item_change_get_item_health(
+            e,
+            crate::word_as(item),
+            crate::word_as(1u32)
+        )
+    ))
+    .f64();
     let arg0 = x87_store32(health);
     engine_core::typed_call!(crate::forms::FAMILY, 0x0047_6b20, crate::forms::impact_records::round_health_up(e, crate::word_as(arg0)); registers arg0).f64()
 }
@@ -2573,7 +2635,16 @@ fn show_weights(e: &mut Engine) {
         let capacity = frame.addr();
         let text = frame.addr() + 8;
         let player = player_actor(e);
-        e.call(PLAYER_WEIGHTS, &args![player, carried, capacity]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            PLAYER_WEIGHTS,
+            crate::ai::process_actions::actor_value_owner_update_actor_value_owner_base(
+                e,
+                crate::word_as(player),
+                crate::word_as(carried),
+                crate::word_as(capacity)
+            )
+        );
         let rounded = e
             .call(
                 ROUND_TO,
@@ -4523,7 +4594,15 @@ pub fn container_menu_update_lists(e: &mut Engine, this: Ptr<ContainerMenu>, for
         }
         if form != 0 {
             let player = player_actor(e);
-            let changes = e.call(GET_INVENTORY_CHANGES, &args![player]).u32();
+            let changes = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                GET_INVENTORY_CHANGES,
+                crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                    e,
+                    crate::word_as(player)
+                )
+            ))
+            .u32();
             typed_call!(
                 crate::interface::FAMILY,
                 0x0075_cc90,
@@ -4541,11 +4620,27 @@ pub fn container_menu_update_lists(e: &mut Engine, this: Ptr<ContainerMenu>, for
         }
     } else if form != 0 {
         let player = player_actor(e);
-        let player_changes = e.call(GET_INVENTORY_CHANGES, &args![player]).u32();
+        let player_changes = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            GET_INVENTORY_CHANGES,
+            crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                e,
+                crate::word_as(player)
+            )
+        ))
+        .u32();
         let reference = e.get(this, ContainerMenu::pContainerRef);
         let container_changes = if reference != 0 {
             let reference = e.get(this, ContainerMenu::pContainerRef);
-            e.call(GET_INVENTORY_CHANGES, &args![reference]).u32()
+            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                GET_INVENTORY_CHANGES,
+                crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                    e,
+                    crate::word_as(reference)
+                )
+            ))
+            .u32()
         } else {
             0
         };
@@ -4776,7 +4871,16 @@ pub fn container_menu_do_enter(e: &mut Engine, this: Ptr<ContainerMenu>, id: i32
                 )
             );
             set_trait_from_int(e, stats, TRAIT_VISIBLE, 1);
-            let icon = e.call(ITEM_GET_ICON, &args![current_item(e), 0u32]).u32();
+            let icon = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                ITEM_GET_ICON,
+                crate::forms::component_queries::item_change_get_icon_one(
+                    e,
+                    crate::word_as(current_item(e)),
+                    crate::word_as(0u32)
+                )
+            ))
+            .u32();
             let icon_tile = tile_at(e, me_addr, 0x58);
             set_string(e, icon_tile, TRAIT_IMAGE, icon);
             set_trait_from_int(e, icon_tile, TRAIT_VISIBLE, 1);
@@ -5182,7 +5286,15 @@ pub fn container_menu_item_select_callback(e: &mut Engine, count: i32) {
         } else if target == player {
             false
         } else {
-            let owner = e.call(ITEM_GET_OWNERSHIP, &args![current_item(e)]).u32();
+            let owner = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                ITEM_GET_OWNERSHIP,
+                crate::forms::component_queries::item_change_get_item_ownership(
+                    e,
+                    crate::word_as(current_item(e))
+                )
+            ))
+            .u32();
             let player = player_actor(e);
             owner != typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, player))
         };
@@ -5257,7 +5369,15 @@ pub fn container_menu_item_select_callback(e: &mut Engine, count: i32) {
     if weapon != 0 {
         let weapon_object = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, weapon));
         let player = player_actor(e);
-        let changes = e.call(GET_INVENTORY_CHANGES, &args![player]).u32();
+        let changes = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            GET_INVENTORY_CHANGES,
+            crate::forms::component_queries::inventory_changes_get_inventory_changes(
+                e,
+                crate::word_as(player)
+            )
+        ))
+        .u32();
         if engine_core::typed_call!(
             crate::dispatch::FAMILY,
             0x004c_8f30,
@@ -6872,8 +6992,8 @@ pub fn dialog_menu_load_next_screen(e: &mut Engine, this: Ptr<DialogMenu>, chall
                     typed_call!(crate::interface::FAMILY, 0x0083_e0c0, crate::interface::inventory_dialog::advance_response(e, Ptr::new(new_topic)));
                     let greeting = engine_core::typed_call!(crate::interface::FAMILY, 0x0083_e4f0, crate::interface::menutopic::menu_topic_manager_get_greeting(e, crate::word_as(topics_of(e))));
                     e.mem.set_u32(greeting_slot, greeting);
-                    e.call(DIALOG_LIST_APPEND, &args![list, greeting_slot]);
-                    e.call(DIALOG_LIST_APPEND, &args![list, topic_slot]);
+                    engine_core::typed_call!(crate::ai::FAMILY, DIALOG_LIST_APPEND, crate::ai::actor_state::highprocess_update_operator_new(e, crate::word_as(list), crate::word_as(greeting_slot)));
+                    engine_core::typed_call!(crate::ai::FAMILY, DIALOG_LIST_APPEND, crate::ai::actor_state::highprocess_update_operator_new(e, crate::word_as(list), crate::word_as(topic_slot)));
                     engine_core::typed_call!(crate::interface::FAMILY, 0x0083_f1a0, crate::interface::menutopic::fn_0083f1a0(e, crate::word_as(topics_of(e)), crate::word_as(list)));
                     engine_core::typed_call!(crate::interface::FAMILY, 0x0083_e370, crate::interface::menutopic::menu_topic_manager_first_topic(e, crate::word_as(topics_of(e)), 1u8); words topics_of(e), 1u32);
                     let current = e.mem.u32(topic_slot);
@@ -7254,7 +7374,15 @@ pub fn list_box_int_add_item(
     } else {
         e.with_stack(4, |e, item_slot| {
             e.mem.set_u32(item_slot.addr(), item);
-            e.call(DIALOG_LIST_APPEND, &args![this.addr() + 4, item_slot]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                DIALOG_LIST_APPEND,
+                crate::ai::actor_state::highprocess_update_operator_new(
+                    e,
+                    crate::word_as(this.addr() + 4),
+                    crate::word_as(item_slot)
+                )
+            );
         });
         if engine_core::typed_call!(
             crate::interface::FAMILY,
@@ -7878,7 +8006,16 @@ pub fn inventory_menu_is_item_repairable(
     if kind != 0x28 && engine_core::typed_call!(crate::dispatch::FAMILY, 0x0040_1170, crate::dispatch::form_words::byte_at_4(e, crate::word_as(object)); registers object).u32() != 0x18 {
         return false;
     }
-    let health = e.call(ITEM_GET_HEALTH, &args![item, 1u32]).f64();
+    let health = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        ITEM_GET_HEALTH,
+        crate::forms::component_queries::item_change_get_item_health(
+            e,
+            crate::word_as(item),
+            crate::word_as(1u32)
+        )
+    ))
+    .f64();
 
     if health.partial_cmp(&full) != Some(std::cmp::Ordering::Less) {
         return false;
@@ -8423,8 +8560,17 @@ pub fn inventory_menu_update_inventory_menu(e: &mut Engine) {
         engine_core::typed_call!(crate::interface::FAMILY, 0x0071_9ef0, crate::interface::item_list_box::fn_00719ef0(e, crate::word_as(list), crate::word_as(player), 0u32, 0u32, 0x0078_2850u32, 0u8, 0u8); words list, player, 0u32, 0u32, 0x0078_2850u32, 0u32, 0u32);
         let found = changes != 0
             && e.with_stack(4, |e, slot| {
-                e.call(CHANGES_FIND_TYPE, &args![changes, 0x2eu32, slot])
-                    .u32()
+                engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    CHANGES_FIND_TYPE,
+                    crate::forms::inventory_stacks::find_form_type(
+                        e,
+                        crate::word_as(changes),
+                        crate::word_as(0x2eu32),
+                        crate::word_as(slot)
+                    )
+                ))
+                .u32()
                     != 0
             });
         if found {

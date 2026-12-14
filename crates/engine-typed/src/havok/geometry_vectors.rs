@@ -132,15 +132,31 @@ fn component_locate_block(e: &mut Engine, this: u32, time: f32, slots: u32) {
     const FIELD_C: u32 = 0xc;
     let (block_at, fraction_at, key_at, delta_at) =
         (slots, slots + FIELD_4, slots + FIELD_8, slots + FIELD_C);
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00e2_f7c0,
-        &args![this, engine_core::x87::x87_quiet(time), block_at, delta_at],
+        crate::havok::animation_tracks::hka_animation_get_frame_and_delta(
+            e,
+            crate::word_as(this),
+            crate::word_as(engine_core::x87::x87_quiet(time)),
+            crate::word_as(block_at),
+            crate::word_as(delta_at)
+        )
     );
     let frame = e.mem.u32(block_at);
     let delta = engine_core::x87::x87_quiet(e.mem.f32(delta_at));
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00e3_4720,
-        &args![this, frame, delta, block_at, fraction_at, key_at],
+        crate::havok::animation_tracks::hka_spline_compressed_animation_get_block_and_time(
+            e,
+            crate::word_as(this),
+            crate::word_as(frame),
+            crate::word_as(delta),
+            crate::word_as(block_at),
+            crate::word_as(fraction_at),
+            crate::word_as(key_at)
+        )
     );
 }
 
@@ -2578,7 +2594,16 @@ pub fn hkgpmesh_update_frame_bytes(
     const FIELD_44: u32 = 0x44;
     e.with_stack(FRAME_BYTES, |e, record| {
         e.inline_helper().call(0x00e2_2ca0, &args![record]);
-        e.call(0x00e1_3210, &args![this, point, record]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00e1_3210,
+            crate::havok::mesh_geometry::mesh_locate(
+                e,
+                crate::word_as(this),
+                crate::word_as(point),
+                crate::word_as(record)
+            )
+        );
         let distance = engine_core::x87::x87_quiet(e.mem.f32(record.addr() + FIELD_40));
         if found_out != 0 {
             let found = (e.mem.u8(record.addr() + FIELD_44)) != 0;
@@ -2721,7 +2746,16 @@ pub fn mesh_remove_part_from_classification(
                 );
                 e.inline_helper()
                     .call(0x00e2_2ca0, &args![Ptr::<()>::new(record)]);
-                e.call(0x00e1_3210, &args![other, point, record]);
+                engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    0x00e1_3210,
+                    crate::havok::mesh_geometry::mesh_locate(
+                        e,
+                        crate::word_as(other),
+                        crate::word_as(point),
+                        crate::word_as(record)
+                    )
+                );
                 let signed =
                     i32::from(i8::from_ne_bytes(e.mem.u8(record + FIELD_44).to_ne_bytes()));
                 signed == i32::from(side)

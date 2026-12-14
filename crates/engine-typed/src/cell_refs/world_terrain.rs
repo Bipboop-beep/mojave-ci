@@ -899,8 +899,27 @@ fn fill_grass_record(e: &mut Engine, record: u32, form: u32) -> f32 {
 
 fn first_master_file(e: &mut Engine, file: u32) -> u32 {
     let mut node = file;
-    while node != 0 && e.call(FILE_MASTER, &args![node]).u32() != 0 {
-        node = e.call(FILE_MASTER, &args![node]).u32();
+    while node != 0
+        && engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            FILE_MASTER,
+            crate::forms::inventory_updates::tesfile_get_p_thread_safe_parent(
+                e,
+                crate::word_as(node)
+            )
+        ))
+        .u32()
+            != 0
+    {
+        node = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            FILE_MASTER,
+            crate::forms::inventory_updates::tesfile_get_p_thread_safe_parent(
+                e,
+                crate::word_as(node)
+            )
+        ))
+        .u32();
     }
     node
 }
@@ -1239,7 +1258,15 @@ fn list_add(e: &mut Engine, list: u32, item: u32) {
 fn list_remove(e: &mut Engine, list: u32, item: u32) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), item);
-        e.call(LIST_REMOVE, &args![list, slot]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            LIST_REMOVE,
+            crate::ai::combat_behavior::remove_list_item_by_pointer(
+                e,
+                crate::word_as(list),
+                crate::word_as(slot)
+            )
+        );
     });
 }
 
@@ -2549,7 +2576,16 @@ pub fn get_coord_data(
                                         crate::word_as(point_y)
                                     )
                                 );
-                                e.call(NI_POINT2_SUBTRACT, &args![point, difference, target]);
+                                engine_core::typed_call!(
+                                    crate::cell_refs::FAMILY,
+                                    NI_POINT2_SUBTRACT,
+                                    crate::cell_refs::reference_updates::teswater_get_offset_2(
+                                        e,
+                                        crate::word_as(point),
+                                        crate::word_as(difference),
+                                        crate::word_as(target)
+                                    )
+                                );
                                 engine_core::typed_call!(
                                     crate::pathing::FAMILY,
                                     0x0058_9850,
@@ -2722,9 +2758,9 @@ pub fn vertex_position_and_normal(
                     let grid_x = e.mem.f32(grid.addr());
                     let grid_y = e.mem.f32(grid.addr() + 4);
                     let block: f32 = e.global(F32_128);
-                    let u = crate::native::to_float(e.call(FLOAT_MODULO, &args![grid_x, block]).f32() as f64
+                    let u = crate::native::to_float(engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, FLOAT_MODULO, crate::forms::inventory_updates::globalfunc_query_crt_fmod(e, crate::word_as(grid_x), crate::word_as(block)))).f32() as f64
                         / e.global::<f64>(F64_128));
-                    let v = crate::native::to_float(e.call(FLOAT_MODULO, &args![grid_y, block]).f32() as f64
+                    let v = crate::native::to_float(engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, FLOAT_MODULO, crate::forms::inventory_updates::globalfunc_query_crt_fmod(e, crate::word_as(grid_y), crate::word_as(block)))).f32() as f64
                         / e.global::<f64>(F64_128));
                     triangle_normal(e, this, info, quadrant, u, v, out_position, out_normal);
                 });
@@ -3284,11 +3320,31 @@ pub fn vertex_colour_at_position(
             let divisor = e.global::<f64>(F64_128);
             let x = e.mem.f32(position.addr());
             let s = crate::native::to_float(
-                e.call(FLOAT_MODULO, &args![x, block]).f32() as f64 / divisor,
+                engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    FLOAT_MODULO,
+                    crate::forms::inventory_updates::globalfunc_query_crt_fmod(
+                        e,
+                        crate::word_as(x),
+                        crate::word_as(block)
+                    )
+                ))
+                .f32() as f64
+                    / divisor,
             );
             let y = e.mem.f32(position.addr() + 4);
             let t = crate::native::to_float(
-                e.call(FLOAT_MODULO, &args![y, block]).f32() as f64 / divisor,
+                engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    FLOAT_MODULO,
+                    crate::forms::inventory_updates::globalfunc_query_crt_fmod(
+                        e,
+                        crate::word_as(y),
+                        crate::word_as(block)
+                    )
+                ))
+                .f32() as f64
+                    / divisor,
             );
             let quadrant = e.get(info, CoordData::Quadrant) as u32;
             for (color, field) in colors.into_iter().zip([
@@ -4101,7 +4157,14 @@ pub fn save_world_chunks(e: &mut Engine, this: Ptr<TESWorldSpace>) {
         crate::forms::fields::read_byte_order_flag(e)
     ) != 0)
     {
-        e.call(SWAP_MAP_OFFSET_BLOCK, &args![this.addr() + 0x90]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            SWAP_MAP_OFFSET_BLOCK,
+            crate::forms::actor_forms::tesloadscreen_call_member_swap_word_in_place(
+                e,
+                crate::word_as(this.addr() + 0x90)
+            )
+        );
     }
     engine_core::typed_call!(
         crate::forms::FAMILY,
@@ -4119,7 +4182,14 @@ pub fn save_world_chunks(e: &mut Engine, this: Ptr<TESWorldSpace>) {
         crate::forms::fields::read_byte_order_flag(e)
     ) != 0)
     {
-        e.call(SWAP_MAP_OFFSET_BLOCK, &args![this.addr() + 0x90]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            SWAP_MAP_OFFSET_BLOCK,
+            crate::forms::actor_forms::tesloadscreen_call_member_swap_word_in_place(
+                e,
+                crate::word_as(this.addr() + 0x90)
+            )
+        );
     }
     if !{
         let parameters = args![this, 5];

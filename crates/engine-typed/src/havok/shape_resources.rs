@@ -1750,7 +1750,11 @@ pub fn resize_pointer_array(e: &mut Engine, this: Ptr, new_size: u32) {
             e.mem.set_u16(data + index * 2, 0);
         }
     }
-    e.call(STRIPS_OPERATOR_DELETE, &args![old]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        STRIPS_OPERATOR_DELETE,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(old))
+    );
 }
 
 // Typed from 00c6b7b0
@@ -2196,7 +2200,16 @@ pub fn release_wrappers(e: &mut Engine, this: Ptr) {
 
 // Typed from 00c8b440
 pub fn bhk_list_shape_can_share(e: &mut Engine, this: Ptr, process_info: u32) -> u8 {
-    let mut result = e.call(SHAPE_CAN_SHARE, &args![this, process_info]).u8();
+    let mut result = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        SHAPE_CAN_SHARE,
+        crate::havok::world_shapes::bhk_shape_can_share(
+            e,
+            crate::word_as(this),
+            crate::word_as(process_info)
+        )
+    ))
+    .u8();
     if result != 0 {
         let count = child_count(e, this.addr()) as i32;
         let mut index = 0;
@@ -2402,7 +2415,15 @@ pub fn bhk_list_shape_save_binary(e: &mut Engine, this: Ptr, stream: u32) {
 // Typed from 00c8bcd0
 pub fn bhk_list_shape_get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
     let (word, saved) = enter_scope(e);
-    e.call(STRIPS_SHAPE_GET_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        STRIPS_SHAPE_GET_VIEWER_STRINGS,
+        crate::havok::constraint_context::bhk_shape_collection_get_viewer_strings(
+            e,
+            crate::word_as(this),
+            crate::word_as(strings)
+        )
+    );
     let name = e.mem.u32(NAME_GLOBAL);
     let text = e.call(COLLISION_NI_GET_VIEWER_STRING, &args![name]).u32();
     push_viewer_string(e, strings, text);
@@ -2620,7 +2641,15 @@ pub fn bhk_packed_ni_tri_strips_shape_get_viewer_strings(
 ) {
     let (word, saved) = enter_scope(e);
     let array = strings.addr();
-    e.call(STRIPS_SHAPE_GET_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        STRIPS_SHAPE_GET_VIEWER_STRINGS,
+        crate::havok::constraint_context::bhk_shape_collection_get_viewer_strings(
+            e,
+            crate::word_as(this),
+            crate::word_as(strings)
+        )
+    );
     let class_name = e.mem.u32(CLASS_RTTI);
     let text = e
         .call(COLLISION_NI_GET_VIEWER_STRING, &args![class_name])
@@ -2685,7 +2714,11 @@ pub fn bhk_packed_ni_tri_strips_shape_build_display_geometry(
         e.mem.set_u16(array.addr() + 0xe, 1);
         build_subparts(e, this, node, colour, shapes, array.addr());
         let data = e.mem.u32(array.addr() + 4);
-        e.call(STRIPS_OPERATOR_DELETE, &args![data]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            STRIPS_OPERATOR_DELETE,
+            crate::dispatch::object_callbacks::release(e, crate::word_as(data))
+        );
     });
     e.mem.set_u32(word, saved);
 }
@@ -2890,7 +2923,15 @@ pub fn bhk_ni_tri_strips_shape_get_viewer_strings(
 ) {
     let (word, saved) = enter_scope(e);
     let array = strings.addr();
-    e.call(STRIPS_SHAPE_GET_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        STRIPS_SHAPE_GET_VIEWER_STRINGS,
+        crate::havok::constraint_context::bhk_shape_collection_get_viewer_strings(
+            e,
+            crate::word_as(this),
+            crate::word_as(strings)
+        )
+    );
     let class_name = e.mem.u32(STRIPS_CLASS_RTTI);
     let text = e
         .call(COLLISION_NI_GET_VIEWER_STRING, &args![class_name])
@@ -2983,7 +3024,11 @@ pub fn bhk_ni_tri_strips_shape_save_binary(
     }
     e.vcall(this.addr(), 0xa4, &args![u32::from(created)]);
     let data = e.mem.u32(local + 4);
-    e.call(STRIPS_OPERATOR_DELETE, &args![data]);
+    engine_core::typed_call!(
+        crate::dispatch::FAMILY,
+        STRIPS_OPERATOR_DELETE,
+        crate::dispatch::object_callbacks::release(e, crate::word_as(data))
+    );
     e.mem.free(local);
     e.mem.set_u32(word, saved);
 }
@@ -3165,7 +3210,15 @@ pub fn bhk_liquid_action_destruct(e: &mut Engine, this: Ptr<BhkLiquidAction>) {
             });
             if e.mem.u32(list + 4) == 0 && e.mem.u32(list) == 0 {
                 let key = e.get(this, BhkLiquidAction::pTargetObject);
-                e.call(MAP_REMOVE_AT, &args![TARGET_MAP, key]);
+                engine_core::typed_call!(
+                    crate::dispatch::FAMILY,
+                    MAP_REMOVE_AT,
+                    crate::dispatch::object_callbacks::remove_at_get_slot(
+                        e,
+                        crate::word_as(TARGET_MAP),
+                        crate::word_as(key)
+                    )
+                );
                 e.call(LIST_CLEAR, &args![list]);
                 e.call(LIQUID_POOL_FREE, &args![LIQUID_ACTION_POOL, list]);
             }
@@ -3257,7 +3310,16 @@ pub fn bhk_liquid_action_set_target_object(
                 list = head;
             }
             let key = e.get(this, BhkLiquidAction::pTargetObject);
-            e.call(MAP_SET_AT, &args![TARGET_MAP, key, list]);
+            engine_core::typed_call!(
+                crate::dispatch::FAMILY,
+                MAP_SET_AT,
+                crate::dispatch::object_callbacks::set_at_initialize_slot(
+                    e,
+                    crate::word_as(TARGET_MAP),
+                    crate::word_as(key),
+                    crate::word_as(list)
+                )
+            );
             if list == 0 {
                 e.mem.set_u32(word, saved);
                 return;
@@ -3474,7 +3536,15 @@ pub fn bhk_extended_mesh_shape_init(e: &mut Engine, this: Ptr, cinfo: u32) {
     e.mem.set_u32(shape + 0xb0, 0xf);
     let scale = x87_quiet_bits(e.mem.u32(cinfo + 8));
     e.mem.set_u32(shape + 0xe4, scale);
-    e.call(HK_SHAPE_SET_VECTOR, &args![shape, cinfo + 0x10]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        HK_SHAPE_SET_VECTOR,
+        crate::havok::collision_agents::initialize_count_2(
+            e,
+            crate::word_as(shape),
+            crate::word_as(cinfo + 0x10)
+        )
+    );
     let data = e.mem.u32(cinfo + 4);
     if e.mem.u32(data + 8) != 0 {
         e.with_stack(0x54, |e, record| {
@@ -3828,7 +3898,11 @@ pub fn split_mesh_parts(e: &mut Engine, this: Ptr, source: u32) {
             );
         });
         let index_data = e.mem.u32(indices + 4);
-        e.call(STRIPS_OPERATOR_DELETE, &args![index_data]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            STRIPS_OPERATOR_DELETE,
+            crate::dispatch::object_callbacks::release(e, crate::word_as(index_data))
+        );
     });
     e.mem.set_u32(word, saved);
 }
@@ -3857,7 +3931,15 @@ pub fn bhk_extended_mesh_shape_save_binary(e: &mut Engine, this: Ptr, stream: u3
 // Typed from 00cccfd0
 pub fn bhk_extended_mesh_shape_get_viewer_strings(e: &mut Engine, this: Ptr, strings: u32) {
     let (word, saved) = enter_scope(e);
-    e.call(STRIPS_SHAPE_GET_VIEWER_STRINGS, &args![this, strings]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        STRIPS_SHAPE_GET_VIEWER_STRINGS,
+        crate::havok::constraint_context::bhk_shape_collection_get_viewer_strings(
+            e,
+            crate::word_as(this),
+            crate::word_as(strings)
+        )
+    );
     let class_name = e.global::<u32>(SHAPE_RTTI);
     let text = e
         .call(COLLISION_NI_GET_VIEWER_STRING, &args![class_name])

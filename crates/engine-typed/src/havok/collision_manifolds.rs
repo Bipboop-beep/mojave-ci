@@ -1093,7 +1093,14 @@ pub fn reset_dispatch_tables(e: &mut Engine, this: Ptr<HkpCollisionDispatcher>) 
     );
     e.mem
         .set_u32(dispatcher_address(this, AGENT3_FUNC + 0x40), 0);
-    e.call(REGISTER_DEFAULT_AGENT3, &args![this]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        REGISTER_DEFAULT_AGENT3,
+        crate::havok::data_containers::hkp_collision_dispatcher_update_register_agent3(
+            e,
+            crate::word_as(this)
+        )
+    );
     e.set(
         this,
         HkpCollisionDispatcher::m_collisionAgentRegistered,

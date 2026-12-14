@@ -495,7 +495,7 @@ fn announce_equip(e: &mut Engine, form: u32, count: i32, actor: u32, worn_list: 
                         typed_call!(crate::forms::FAMILY,0x005e_58f0,crate::forms::bgs_entry_point::handle_entry_point_words(e,&args![0x2bu32, actor, item_form, slot]); words 0x2bu32, actor, item_form, slot);
                         let value = e.mem.f32(slot.addr());
                         if animation != 0 {
-                            e.call(ANIMATION_STORE_FLOAT, &args![animation, value]);
+                            engine_core::typed_call!(crate::forms::FAMILY, ANIMATION_STORE_FLOAT, crate::forms::inventory_updates::inventorychanges_set_animation_minimum_double(e, crate::word_as(animation), crate::word_as(value)));
                         }
                     });
                 }
@@ -519,7 +519,13 @@ fn announce_equip(e: &mut Engine, form: u32, count: i32, actor: u32, worn_list: 
                     crate::ai::FAMILY,
                     0x008c_7aa0,
                     crate::ai::actor_update::thread_is_special(e)
-                ) && e.call(THREAD_REFERENCE, &args![]).u32() != actor
+                ) && engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    THREAD_REFERENCE,
+                    crate::forms::inventory_updates::bgsopencloseform_get_tls_index_word_offset(e)
+                ))
+                .u32()
+                    != actor
                 {
                     let queue = engine_core::typed_call!(
                         crate::ai::FAMILY,
@@ -1758,7 +1764,15 @@ fn head_load_body(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr, biped: Ptr, cop
         }
         if head_a != 0 {
             if e.vcall(head_a, 0x100, &args![]).u32() != 0 {
-                let scale = e.call(0x0056_8ad0, &args![actor]).f32();
+                let scale = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    0x0056_8ad0,
+                    crate::cell_refs::reference_streams::tesobjectrefr_query_actor_field_108(
+                        e,
+                        crate::word_as(actor)
+                    )
+                ))
+                .f32();
                 if f64::from(scale) <= e.global::<f64>(NPC_ZERO_DOUBLE) {
                     let property = e.vcall(head_a, 0x100, &args![]).u32();
                     e.vcall(property, 0xd8, &args![1u32, 1u32]);
@@ -2576,7 +2590,11 @@ fn run_form_scripts(
 ) {
     let head = e.mem.u32(entry);
     if head == 0 || typed_call!(leaf::FAMILY, 0x0082_56d0, leaf::both_words_zero(e, head)) {
-        e.call(ENSURE_ITEM_SCRIPTS, &args![this]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            ENSURE_ITEM_SCRIPTS,
+            crate::forms::inventory_stacks::collect_scripted_stacks(e, crate::word_as(this))
+        );
         return;
     }
     let listed = e.call(LIST_COUNT_NONNULL, &args![head]).u32() as i32;
@@ -2664,9 +2682,14 @@ fn set_entry_number(e: &mut Engine, entry: u32, value: i32) {
 }
 
 fn set_reference_health(e: &mut Engine, reference: u32, health: u32) {
-    e.call(
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
         REFR_SET_HEALTH,
-        &args![reference, to_float(health as u64 as f64)],
+        crate::cell_refs::reference_streams::set_reference_health(
+            e,
+            crate::word_as(reference),
+            crate::word_as(to_float(health as u64 as f64))
+        )
     );
 }
 
@@ -2882,7 +2905,15 @@ pub fn remove_item(e: &mut Engine, this: Ptr<TESContainer>, item: Ptr<ContainerO
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), item.addr());
         let head = container_list_head(e, this.addr());
-        e.call(CONTAINER_LIST_REMOVE, &args![head, slot]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            CONTAINER_LIST_REMOVE,
+            crate::ai::combat_behavior::remove_list_item_by_pointer(
+                e,
+                crate::word_as(head),
+                crate::word_as(slot)
+            )
+        );
         let item = e.mem.u32(slot.addr());
         if item != 0 {
             engine_core::typed_call!(
@@ -2935,7 +2966,18 @@ pub fn merge_container_item(
         if e.mem.u32(found + 4) == container_object {
             let theirs = e.mem.u32(found + 8);
             if theirs != 0 {
-                if extra != 0 && !e.call(EXTRA_DIFFERS, &args![theirs, extra]).bool() {
+                if extra != 0
+                    && !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        EXTRA_DIFFERS,
+                        crate::forms::inventory_updates::get_offset(
+                            e,
+                            crate::word_as(theirs),
+                            crate::word_as(extra)
+                        )
+                    ))
+                    .bool()
+                {
                     break;
                 }
             } else if extra == 0 {
@@ -2985,7 +3027,15 @@ pub fn tes_container_init_item(e: &mut Engine, this: Ptr<TESContainer>, owner: P
             let item = e.mem.u32(slot.addr());
             if e.mem.u32(item + 4) == 0 {
                 if previous != 0 {
-                    e.call(CONTAINER_LIST_REMOVE, &args![previous, slot]);
+                    engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        CONTAINER_LIST_REMOVE,
+                        crate::ai::combat_behavior::remove_list_item_by_pointer(
+                            e,
+                            crate::word_as(previous),
+                            crate::word_as(slot)
+                        )
+                    );
                     node = node_next(e, previous);
                 } else {
                     engine_core::typed_call!(
@@ -3332,7 +3382,7 @@ pub fn item_change_load_game(e: &mut Engine, this: Ptr<ItemChange>) {
             engine_core::typed_call!(crate::forms::FAMILY, 0x0085_79e0, crate::forms::operations::tessaveloadgame_invoke_memcpy_2(e, crate::word_as(save), crate::word_as(length_slot), crate::word_as(2u32)); registers save, length_slot, 2u32);
             length = e.mem.u16(length_slot);
         }
-        e.call(0x0085_7aa0, &args![save, form_id_slot, 4u32]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0085_7aa0, crate::forms::actor_forms::tes_save_load_game_load_numeric_id(e, crate::word_as(save), crate::word_as(form_id_slot), crate::word_as(4u32)));
         let number = this.addr() + 4;
         engine_core::typed_call!(crate::forms::FAMILY, 0x0085_79e0, crate::forms::operations::tessaveloadgame_invoke_memcpy_2(e, crate::word_as(save), crate::word_as(number), crate::word_as(4u32)); registers save, number, 4u32);
         let form_id = e.mem.u32(form_id_slot);
@@ -6730,7 +6780,7 @@ pub fn best_weapon(
                     };
                 if counts
                     && (weapon_type == 6
-                        || weapon_type == e.call(COMBAT_WEAPON_TYPE, &args![weapon]).i32())
+                        || weapon_type == engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::forms::FAMILY, COMBAT_WEAPON_TYPE, crate::forms::component_queries::tes_object_weap_get_combat_weapon_type(e, crate::word_as(weapon)))).i32())
                 {
                     let mut usable = true;
                     let owner = e.get(this, InventoryChanges::pRef).addr();
@@ -6845,7 +6895,16 @@ pub fn best_weapon(
                     usable = false;
                 }
                 if (weapon_type == 6
-                    || weapon_type == e.call(COMBAT_WEAPON_TYPE, &args![weapon]).i32())
+                    || weapon_type
+                        == engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            COMBAT_WEAPON_TYPE,
+                            crate::forms::component_queries::tes_object_weap_get_combat_weapon_type(
+                                e,
+                                crate::word_as(weapon)
+                            )
+                        ))
+                        .i32())
                     && entry_number(e, item) != 0
                 {
                     let container = typed_call!(crate::dispatch::FAMILY,0x004b_ffb0,crate::dispatch::refs::container_of(e,this.cast()); inline);
@@ -6903,7 +6962,17 @@ pub fn best_weapon(
             }
             node = list_next(e, node);
         }
-        let score = e.call(ROUND_SCORE, &args![best, 0u32, 0u32]).f32();
+        let score = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            ROUND_SCORE,
+            crate::forms::entry_conditions::combatformulas_query_setting_ai_melee_hand_mult(
+                e,
+                crate::word_as(best),
+                crate::word_as(0u32),
+                crate::word_as(0u32)
+            )
+        ))
+        .f32();
         e.mem.set_f32(out, score);
         if result != 0 {
             let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, result));
@@ -8134,7 +8203,14 @@ pub fn trim_loaded_stacks(e: &mut Engine, this: Ptr<InventoryChanges>) {
                 crate::cell_refs::script::form_script(e, crate::word_as(form))
             );
             if entry == 0 && form_script != 0 {
-                e.call(ENSURE_ITEM_SCRIPTS, &args![this]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    ENSURE_ITEM_SCRIPTS,
+                    crate::forms::inventory_stacks::collect_scripted_stacks(
+                        e,
+                        crate::word_as(this)
+                    )
+                );
             } else if entry != 0 && entry_number(e, entry) >= 0 && form_script != 0 {
                 run_form_scripts(e, this, entry, form_script, true);
             }
@@ -9032,7 +9108,15 @@ pub fn tesnpc_init_item(e: &mut Engine, this: Ptr<TESNPC>) {
             e.call(0x005a_e3d0, &args![CHARGEN_PRESET_FACE_LIST, slot]);
         });
     }
-    e.call(0x0048_cd90, &args![base + COMPONENT_SCRIPTABLE, this]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0048_cd90,
+        crate::forms::inventory_updates::tes_scriptable_form_init_item(
+            e,
+            crate::word_as(base + COMPONENT_SCRIPTABLE),
+            crate::word_as(this)
+        )
+    );
     engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0048_1bb0,
@@ -9213,7 +9297,12 @@ pub fn tesnpc_init_values(e: &mut Engine, this: Ptr<TESNPC>, extra_divisor: bool
     let budget = (level - 1).wrapping_mul(per_level);
     let mut divisor = extra_divisor as i32 + 3;
     let share = to_float(budget as f64 / divisor as f64);
-    let share = e.call(0x0040_4040, &args![share]).f32();
+    let share = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_4040,
+        crate::draw_f::helpers::float_floor(e, crate::word_as(share))
+    ))
+    .f32();
     let points_setting = engine_core::typed_call!(
         crate::multibound::FAMILY,
         0x0043_d4d0,
@@ -9601,10 +9690,7 @@ pub fn copy_template(e: &mut Engine, this: Ptr, template: Ptr) {
             engine_core::typed_call!(crate::forms::FAMILY, 0x0047_ca20, crate::forms::actor_base_data::copy_faction_list(e, crate::word_as(this), crate::word_as(from)));
         }
         if uses(e, 3) {
-            e.call(
-                0x0048_d630,
-                &args![component + 0x4c, component_of(source, COMPONENT_SPELL_LIST)],
-            );
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0048_d630, crate::forms::component_queries::tes_spell_list_copy_component(e, crate::word_as(component + 0x4c), crate::word_as(component_of(source, COMPONENT_SPELL_LIST))));
             engine_core::typed_call!(crate::forms::FAMILY, 0x0047_bdd0, crate::forms::methods::bgs_touch_spell_form_invoke_rt_cast(e, crate::word_as(component + 0x40), crate::word_as(component_of(source, COMPONENT_TOUCH_SPELL))));
         }
         if uses(e, 4) {
@@ -9788,9 +9874,29 @@ pub fn rebuild_head(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr) {
                 crate::forms::actor_base::get_sex(e, crate::word_as(this))
             ))
             .u32();
-            let hair_entry = e.call(RACE_HAIR_ENTRY, &args![race, sex, slot]).u32();
+            let hair_entry = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                RACE_HAIR_ENTRY,
+                crate::forms::component_queries::tesrace_get_ptr(
+                    e,
+                    crate::word_as(race),
+                    crate::word_as(sex),
+                    crate::word_as(slot)
+                )
+            ))
+            .u32();
             append_word(e, block + 0x94, hair_entry);
-            let part_entry = e.call(RACE_HEAD_PART_ENTRY, &args![race, sex, slot]).u32();
+            let part_entry = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                RACE_HEAD_PART_ENTRY,
+                crate::forms::component_queries::tesrace_get_ptr_3(
+                    e,
+                    crate::word_as(race),
+                    crate::word_as(sex),
+                    crate::word_as(slot)
+                )
+            ))
+            .u32();
             append_word(e, block + 0xa4, part_entry);
             let slot_name = e.inline_helper().call(0x0060_5d40, &args![slot]).u32();
             append_word(e, block + 0xb4, slot_name);
@@ -9966,7 +10072,15 @@ pub fn tesnpc_build_object_array(
 
 // Typed from 00606050
 pub fn tesnpc_init_worn(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr, biped: Ptr) {
-    let changes = e.call(0x004b_f220, &args![actor]).u32();
+    let changes = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_f220,
+        crate::forms::component_queries::inventory_changes_get_inventory_changes(
+            e,
+            crate::word_as(actor)
+        )
+    ))
+    .u32();
 
     engine_core::typed_call!(
         crate::crt::FAMILY,
@@ -9992,7 +10106,17 @@ pub fn tesnpc_init_worn(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr, biped: Pt
         } else if slot == 0x15 {
             slot = 5;
         }
-        let entry = e.call(0x004c_8c10, &args![changes, slot, 0u32]).u32();
+        let entry = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004c_8c10,
+            crate::forms::inventory_stacks::worn_item_at_slot(
+                e,
+                crate::word_as(changes),
+                crate::word_as(slot),
+                crate::word_as(0u32)
+            )
+        ))
+        .u32();
         if entry != 0 {
             let item = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, entry));
             if entry != 0 {
@@ -10125,8 +10249,26 @@ pub fn update_face_visibility(e: &mut Engine, _this: Ptr<TESNPC>, actor: Ptr, no
     if biped_node == 0 || skinned_node == 0 {
         return;
     }
-    let changes = e.call(0x004b_f220, &args![actor]).u32();
-    let worn = e.call(0x004c_8c10, &args![changes, 0u32, 0u32]).u32();
+    let changes = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_f220,
+        crate::forms::component_queries::inventory_changes_get_inventory_changes(
+            e,
+            crate::word_as(actor)
+        )
+    ))
+    .u32();
+    let worn = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004c_8c10,
+        crate::forms::inventory_stacks::worn_item_at_slot(
+            e,
+            crate::word_as(changes),
+            crate::word_as(0u32),
+            crate::word_as(0u32)
+        )
+    ))
+    .u32();
     if worn != 0 {
         engine_core::typed_call!(crate::scene::FAMILY, 0x0045_0f90, crate::scene::trees::set_app_culled(e, crate::word_as(biped_node), 1u8); words biped_node, 1u32);
         engine_core::typed_call!(crate::scene::FAMILY, 0x0045_0f90, crate::scene::trees::set_app_culled(e, crate::word_as(skinned_node), 1u8); words skinned_node, 1u32);
@@ -10180,7 +10322,17 @@ pub fn update_face_visibility(e: &mut Engine, _this: Ptr<TESNPC>, actor: Ptr, no
     });
     let mut hide_head = false;
     let mut hide_second = true;
-    let slot_one = e.call(0x004c_8c10, &args![changes, 1u32, 0u32]).u32();
+    let slot_one = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004c_8c10,
+        crate::forms::inventory_stacks::worn_item_at_slot(
+            e,
+            crate::word_as(changes),
+            crate::word_as(1u32),
+            crate::word_as(0u32)
+        )
+    ))
+    .u32();
     if slot_one != 0 {
         engine_core::typed_call!(
             crate::cell_refs::FAMILY,
@@ -10194,7 +10346,17 @@ pub fn update_face_visibility(e: &mut Engine, _this: Ptr<TESNPC>, actor: Ptr, no
         hide_head = true;
     }
     if part_nodes[1] != 0 {
-        let slot_ten = e.call(0x004c_8c10, &args![changes, 10u32, 0u32]).u32();
+        let slot_ten = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004c_8c10,
+            crate::forms::inventory_stacks::worn_item_at_slot(
+                e,
+                crate::word_as(changes),
+                crate::word_as(10u32),
+                crate::word_as(0u32)
+            )
+        ))
+        .u32();
         if slot_ten != 0 {
             engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
@@ -11541,7 +11703,16 @@ pub fn tesnpc_build_default_model_list(
                     .set_u32(entry, if item != 0 { item + 0x70 } else { 0 });
                 if e.mem.u32(entry) != 0 {
                     let model = e.mem.u32(entry);
-                    let found = e.call(0x0048_11e0, &args![model, sex]).u32();
+                    let found = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0048_11e0,
+                        crate::forms::component_queries::tes_biped_model_form_get_biped_model(
+                            e,
+                            crate::word_as(model),
+                            crate::word_as(sex)
+                        )
+                    ))
+                    .u32();
                     e.mem.set_u32(cell, found);
                     if found != 0 {
                         e.call(0x005a_e3d0, &args![list, cell]);

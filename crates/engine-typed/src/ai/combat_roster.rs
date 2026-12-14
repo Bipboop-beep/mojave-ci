@@ -977,7 +977,11 @@ pub fn remove_member(e: &mut Engine, this: Ptr<CombatGroup>, actor: Ptr) {
             }
             if bool_setting(e, TINT_SETTING) && e.vcall(actor.addr(), 0x1d0, &args![]).u32() != 0 {
                 let node = e.vcall(actor.addr(), 0x1d0, &args![]).u32();
-                e.call(UNTINT_SCENEGRAPH, &args![node]);
+                engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    UNTINT_SCENEGRAPH,
+                    crate::forms::impact_records::un_tint_scenegraph(e, crate::word_as(node))
+                );
             }
             return;
         }

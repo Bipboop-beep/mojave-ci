@@ -1039,7 +1039,7 @@ pub fn combatstate_test_frame_bytes(
         let far = e.with_stack(FRAME_BYTES, |e, frame| {
             let own = frame.addr();
             let difference = frame.addr() + FIELD_C;
-            let from = e.call(0x005c_3420, &engine_core::args![location, own]).ptr::<()>().addr();
+            let from = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::scripts::FAMILY, 0x005c_3420, crate::scripts::quest_commands::copy_position_words(e, crate::word_as(location), crate::word_as(own)))).ptr::<()>().addr();
             engine_core::typed_call!(crate::pathing::FAMILY, 0x0043_9ef0, crate::pathing::point::subtract(e, crate::word_as(point), crate::word_as(difference), crate::word_as(from)));
             let squared = engine_core::typed_call!(crate::pathing::FAMILY, 0x004a_7290, crate::pathing::point::length_squared(e, crate::word_as(difference)); registers difference).f64();
             let limit = e.mem.f64(RANGE_SQUARED_DOUBLE);

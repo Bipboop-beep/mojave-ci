@@ -730,7 +730,17 @@ const ZERO: u32 = 0x0101_2060;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 
 fn accepted_property(e: &mut Engine, property: u32) -> u32 {
-    if e.call(IN_KIND_RANGE, &args![property]).u32() != 0 {
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        IN_KIND_RANGE,
+        crate::cell_refs::reference_queries::bgsdecalmanager_get_worldspace(
+            e,
+            crate::word_as(property)
+        )
+    ))
+    .u32()
+        != 0
+    {
         property
     } else {
         0
@@ -1135,9 +1145,15 @@ fn expel_from_node(e: &mut Engine, this: Ptr<TesObjectWeap>, actor: Ptr, node: u
         0x0046_1130,
         crate::forms::unplaced_members::member_68(e, crate::word_as(node))
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
         MATRIX_GET_COLUMN,
-        &args![rotation, 2u32, block + LOCAL_EJECT_VELOCITY],
+        crate::cell_refs::reference_updates::multibound_matrix_get_axis(
+            e,
+            crate::word_as(rotation),
+            crate::word_as(2u32),
+            crate::word_as(block + LOCAL_EJECT_VELOCITY)
+        )
     );
     let limit_a = setting_float(e, SETTING_GUN_SHELL_DIRECTION_RANDOMIZE);
     let limit_b = setting_float(e, SETTING_GUN_SHELL_DIRECTION_RANDOMIZE);
@@ -2427,12 +2443,29 @@ fn swap_in_replacement_model(
     }
     let flag_b = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_b200, crate::cell_refs::scene::loaded_reference_underwater(e, crate::word_as(reference)); registers reference).u8();
     let swap_flags: u32 = e.global(0x011d_df38);
-    let flag_c = e.call(0x0046_23f0, &args![swap_flags, 0u32]).u8();
+    let flag_c = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0046_23f0,
+        crate::forms::inventory_updates::tesdatahandler_clear(
+            e,
+            crate::word_as(swap_flags),
+            crate::word_as(0u32)
+        )
+    ))
+    .u8();
     e.vcall(reference.addr(), 0x1cc, &args![0u32, 1u32]);
     if flag_b != 0 {
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_b240, crate::cell_refs::scene_effects::clamped_reference_count(e, crate::word_as(reference), crate::word_as(1u32)); registers reference, 1u32);
     }
-    e.call(0x0046_23f0, &args![swap_flags, flag_c as u32]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0046_23f0,
+        crate::forms::inventory_updates::tesdatahandler_clear(
+            e,
+            crate::word_as(swap_flags),
+            crate::word_as(flag_c as u32)
+        )
+    );
     let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
     let list = engine_core::typed_call!(
         crate::scripts::FAMILY,
@@ -2507,7 +2540,17 @@ fn swap_in_replacement_model(
             );
             e.mem.free(new_nodes);
         }
-        e.call(0x00c6_a270, &args![new_root, 1u32, 1u32, 0u32]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c6_a270,
+            crate::havok::display_streams::bhk_world_activate(
+                e,
+                crate::word_as(new_root),
+                crate::word_as(1u32),
+                crate::word_as(1u32),
+                crate::word_as(0u32)
+            )
+        );
     }
     if had_preloaded_model {
         engine_core::typed_call!(
@@ -5484,9 +5527,14 @@ pub fn tes_object_weap_init_item(e: &mut Engine, this: Ptr<TesObjectWeap>) {
             Ptr::new(weapon)
         )
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
         SCRIPTABLE_FORM_INIT_ITEM,
-        &args![weapon + SCRIPTABLE_FORM, weapon],
+        crate::forms::inventory_updates::tes_scriptable_form_init_item(
+            e,
+            crate::word_as(weapon + SCRIPTABLE_FORM),
+            crate::word_as(weapon)
+        )
     );
     {
         let arg0 = weapon + ENCHANTABLE_FORM;
@@ -6412,7 +6460,7 @@ pub fn tes_weather_load(e: &mut Engine, this: Ptr<TESWeather>, file: Ptr) -> boo
                             crate::word_as(file)
                         )
                     );
-                    e.call(WEATHER_LIST_ADD, &args![base + 0x1f8, word]);
+                    engine_core::typed_call!(crate::ai::FAMILY, WEATHER_LIST_ADD, crate::ai::actor_state::highprocess_update_operator_new(e, crate::word_as(base + 0x1f8), crate::word_as(word)));
                 }
                 _ => {}
             }
@@ -6683,7 +6731,15 @@ pub fn copy_weather_layers(e: &mut Engine, this: Ptr<TESWeather>, form: u32) {
         };
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), record);
-            e.call(WEATHER_LIST_ADD, &args![base.wrapping_add(0x1f8), slot]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                WEATHER_LIST_ADD,
+                crate::ai::actor_state::highprocess_update_operator_new(
+                    e,
+                    crate::word_as(base.wrapping_add(0x1f8)),
+                    crate::word_as(slot)
+                )
+            );
         });
         node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
     }
@@ -7267,9 +7323,20 @@ pub fn queue_impact_resources(e: &mut Engine, this: Ptr, first: u32, second: u32
         {
             let model = if data != 0 { data + 0x18 } else { 0 };
             let loader = e.global::<u32>(MODEL_LOADER);
-            e.call(
+            engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
                 MODEL_LOADER_QUEUE,
-                &args![loader, model, first, second, 1u32, 1u32, 0u32, 0u32],
+                crate::cell_refs::reference_queries::model_loader_queue_model(
+                    e,
+                    crate::word_as(loader),
+                    crate::word_as(model),
+                    crate::word_as(first),
+                    crate::word_as(second),
+                    crate::word_as(1u32),
+                    crate::word_as(1u32),
+                    crate::word_as(0u32),
+                    crate::word_as(0u32)
+                )
             );
         }
         let texture_set = engine_core::typed_call!(
@@ -7278,7 +7345,17 @@ pub fn queue_impact_resources(e: &mut Engine, this: Ptr, first: u32, second: u32
             crate::multibound::getters::word_at_48(e, crate::word_as(data))
         );
         if texture_set != 0 {
-            e.call(QUEUE_TEXTURE_SET, &args![texture_set, first, second, 0u32]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                QUEUE_TEXTURE_SET,
+                crate::forms::actor_forms::bgs_texture_set_queue_texture_set(
+                    e,
+                    crate::word_as(texture_set),
+                    crate::word_as(first),
+                    crate::word_as(second),
+                    crate::word_as(0u32)
+                )
+            );
         }
     }
 }
@@ -7326,7 +7403,14 @@ pub fn impact_swap_save(e: &mut Engine, this: Ptr) {
                     crate::forms::fields::read_byte_order_flag(e)
                 ) != 0)
                 {
-                    e.call(SWAP_RECORD, &args![record]);
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        SWAP_RECORD,
+                        crate::forms::actor_forms::tesloadscreen_call_member_swap_word_in_place(
+                            e,
+                            crate::word_as(record)
+                        )
+                    );
                 }
                 engine_core::typed_call!(
                     crate::forms::FAMILY,
@@ -7344,7 +7428,14 @@ pub fn impact_swap_save(e: &mut Engine, this: Ptr) {
                     crate::forms::fields::read_byte_order_flag(e)
                 ) != 0)
                 {
-                    e.call(SWAP_RECORD, &args![record]);
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        SWAP_RECORD,
+                        crate::forms::actor_forms::tesloadscreen_call_member_swap_word_in_place(
+                            e,
+                            crate::word_as(record)
+                        )
+                    );
                 }
             }
         });
@@ -7393,7 +7484,7 @@ pub fn read_impact_swaps(e: &mut Engine, this: Ptr, file: Ptr) {
                 )
             ) != 0)
             {
-                e.call(SWAP_RECORD, &args![record]);
+                engine_core::typed_call!(crate::forms::FAMILY, SWAP_RECORD, crate::forms::actor_forms::tesloadscreen_call_member_swap_word_in_place(e, crate::word_as(record)));
             }
             [0, 4, 8].map(|o| e.mem.u32(record.addr() + o))
         });
@@ -7860,7 +7951,15 @@ pub fn copy_race(e: &mut Engine, this: Ptr, other: u32) {
             }
             let at = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
             let list = race_feature_list(e, this.addr(), hair);
-            e.call(APPEND_RACE_ENTRY, &args![list, at]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                APPEND_RACE_ENTRY,
+                crate::ai::actor_state::highprocess_update_operator_new(
+                    e,
+                    crate::word_as(list),
+                    crate::word_as(at)
+                )
+            );
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         }
     }
@@ -8350,7 +8449,16 @@ pub fn tes_race_get_face_gen_data(
                     crate::forms::components::tesnpc_query_get_sex(e, crate::word_as(npc))
                 )
                 .addr();
-                e.call(0x005f_dfa0, &args![hair, npc]).bool()
+                engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    0x005f_dfa0,
+                    crate::forms::entry_conditions::tes_actor_base_test_actor(
+                        e,
+                        crate::word_as(hair),
+                        crate::word_as(npc)
+                    )
+                ))
+                .bool()
             };
         let hair = if own_hair {
             engine_core::typed_call!(
@@ -8479,7 +8587,16 @@ pub fn tes_race_get_face_gen_data(
                             engine_core::Ptr::new(0)
                         )
                     );
-                    e.call(0x0060_44e0, &args![npc, part, holder]);
+                    engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        0x0060_44e0,
+                        crate::forms::entry_conditions::ni_pointer_invoke_get_bool_setting_value(
+                            e,
+                            crate::word_as(npc),
+                            crate::word_as(part),
+                            crate::word_as(holder)
+                        )
+                    );
                     engine_core::typed_call!(
                         crate::forms::FAMILY,
                         0x0060_ba10,
@@ -8702,9 +8819,15 @@ pub fn combat_formulas_calc_weapon_damage(
     if !item_change.is_null() {
         attack_bonus = e.with_stack(4, |e, slot| {
             e.mem.set_f32(slot.addr(), 0.0);
-            e.call(
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
                 ITEM_CHANGE_HAS_MOD_EFFECT_ACTIVE,
-                &args![item_change, 1u32, slot],
+                crate::forms::component_queries::item_change_has_mod_effect_active(
+                    e,
+                    crate::word_as(item_change),
+                    crate::word_as(1u32),
+                    crate::word_as(slot)
+                )
             );
             e.mem.f32(slot.addr())
         });
@@ -8816,7 +8939,12 @@ pub fn combat_formulas_calc_weapon_damage(
                     0x004f_d3c0,
                     crate::forms::fields::read_u32_at_84(e, crate::word_as(third))
                 );
-                let factor = e.call(RATING_FACTOR, &args![third_value]).f64();
+                let factor = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    RATING_FACTOR,
+                    crate::forms::entry_conditions::query_value_of(e, crate::word_as(third_value))
+                ))
+                .f64();
                 let projectiles = e
                     .call(
                         WEAPON_GET_NUM_PROJECTILES,
@@ -9136,7 +9264,15 @@ pub fn combat_rating(
     let weapon_class = if weapon.is_null() {
         6
     } else {
-        e.call(EQUIPMENT_CLASS, &args![weapon]).u32()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            EQUIPMENT_CLASS,
+            crate::forms::component_queries::tes_object_weap_get_combat_weapon_type(
+                e,
+                crate::word_as(weapon)
+            )
+        ))
+        .u32()
     };
     let ten: f64 = e.global(TEN_DOUBLE);
     if weapon_class == 3 {
@@ -9153,9 +9289,26 @@ pub fn combat_rating(
         let ten_thousand: f64 = e.global(TEN_THOUSAND_DOUBLE);
         if (ammo_class == 1
             && !weapon.is_null()
-            && e.call(WEAPON_IS_GUN_TYPE, &args![weapon]).bool())
+            && engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                WEAPON_IS_GUN_TYPE,
+                crate::forms::component_queries::inventorychanges_get_weapon_type(
+                    e,
+                    crate::word_as(weapon)
+                )
+            ))
+            .bool())
             || (ammo_class == 2
-                && (weapon.is_null() || !e.call(WEAPON_IS_GUN_TYPE, &args![weapon]).bool()))
+                && (weapon.is_null()
+                    || !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        WEAPON_IS_GUN_TYPE,
+                        crate::forms::component_queries::inventorychanges_get_weapon_type(
+                            e,
+                            crate::word_as(weapon)
+                        )
+                    ))
+                    .bool()))
         {
             figure = to_float(figure as f64 / ten_thousand);
         }
@@ -9497,7 +9650,16 @@ pub fn strength_penalty(e: &mut Engine, required: u32, strength: u32, bonus: u32
     };
     let clamped = e.with_stack(4, |e, slot| {
         e.mem.set_i32(slot.addr(), missing);
-        e.call(CLAMP_INT, &args![slot, 0u32, 10u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            CLAMP_INT,
+            crate::forms::actor_forms::initialize_3(
+                e,
+                crate::word_as(slot),
+                crate::word_as(0u32),
+                crate::word_as(10u32)
+            )
+        );
         e.mem.i32(slot.addr())
     });
     let penalty = setting(e, SETTING_WEAP_STRENGTH_REQ_PENALTY);
@@ -9520,7 +9682,16 @@ pub fn skill_penalty(e: &mut Engine, required: u32, skill: u32, bonus: u32) -> f
         steps = truncate_low_word(rounded as f64);
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), steps);
-            e.call(CLAMP_UINT, &args![slot, 0u32, 10u32]);
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
+                CLAMP_UINT,
+                crate::forms::actor_forms::initialize_4(
+                    e,
+                    crate::word_as(slot),
+                    crate::word_as(0u32),
+                    crate::word_as(10u32)
+                )
+            );
             steps = e.mem.u32(slot.addr());
         });
     }

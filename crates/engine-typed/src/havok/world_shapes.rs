@@ -958,7 +958,16 @@ pub fn bhk_p_collision_object_create_clone(e: &mut Engine, this: Ptr, process: P
         );
         e.mem.set_u32(block, VTABLE);
     }
-    e.call(0x00c6_ba30, &args![this, block, process]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00c6_ba30,
+        crate::havok::shape_resources::copy_collision_members(
+            e,
+            crate::word_as(this),
+            crate::word_as(block),
+            crate::word_as(process)
+        )
+    );
     e.mem.set_u32(word, saved);
     Ptr::<()>::new(block)
 }
@@ -1032,7 +1041,15 @@ pub fn weapon_object_create_weapon_object(
     let (word, saved) = super::actions::enter_scope(e);
     let mut result = 0u32;
     if node != 0 {
-        let collision = e.call(0x00c8_02d0, &args![node]).u32();
+        let collision = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00c8_02d0,
+            crate::havok::world_queries::bhk_util_functions_find_next_collision_object(
+                e,
+                crate::word_as(node)
+            )
+        ))
+        .u32();
         if collision != 0 {
             let block = engine_core::typed_call!(
                 crate::crt::FAMILY,
@@ -1160,7 +1177,15 @@ pub fn bhk_list_shape_create_cinfo(e: &mut Engine, this: Ptr, created: u32) -> u
         }
         e.mem.set_u32(me + FIELD_C, block);
         if e.mem.u32(me + FIELD_8) != 0 {
-            e.call(0x00c8_b8a0, &args![this, block]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00c8_b8a0,
+                crate::havok::shape_resources::bhk_list_shape_copy_cinfo(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(block)
+                )
+            );
         }
     }
     e.mem.set_u32(word, saved);
@@ -3079,7 +3104,11 @@ pub fn bhkmultithreadedsystem_release(e: &mut Engine, this: Ptr) {
     if e.mem.u32(this.byte_add(UI_MT_RESOURCE_OWNER).addr()) != 0 {
         let queue = Ptr::<()>::new(e.mem.u32(this.byte_add(P_JOB_QUEUE).addr()));
         if !queue.is_null() {
-            e.call(0x00d0_55c0, &args![queue]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00d0_55c0,
+                crate::havok::object_patches::destroy_job_storage(e, crate::word_as(queue))
+            );
             let allocator = super::inertia_vectors::component_havok_allocator(e);
             e.vcall(allocator, SLOT, &args![queue, ARGUMENT]);
         }

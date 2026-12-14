@@ -342,7 +342,16 @@ fn allocate(e: &mut Engine, size: u32) -> u32 {
 }
 
 fn append_int(e: &mut Engine, stream: u32, value: u32) -> u32 {
-    e.call(OSTREAM_APPEND_INT, &args![stream, value]).u32()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        OSTREAM_APPEND_INT,
+        crate::havok::display_streams::insert_signed_word(
+            e,
+            crate::word_as(stream),
+            crate::word_as(value)
+        )
+    ))
+    .u32()
 }
 
 fn append_text(e: &mut Engine, stream: u32, text: u32) -> u32 {
@@ -1105,7 +1114,15 @@ fn prepare_copy_missing_classes(e: &mut Engine, world: Ptr, s: u32) {
             let data = e.mem.u32(classes);
             let class = e.mem.u32(data.wrapping_add((index as u32).wrapping_mul(4)));
             let name = e.vcall(class, 8, &args![]).u32();
-            e.call(STRING_MAP_REMOVE, &args![by_name, name]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                STRING_MAP_REMOVE,
+                crate::havok::data_containers::hk_cached_hash_map_remove(
+                    e,
+                    crate::word_as(by_name),
+                    crate::word_as(name)
+                )
+            );
         }
         index += 1;
     }
@@ -1325,7 +1342,15 @@ fn prepare_undo_patch(e: &mut Engine, patch: u32, s: u32) {
         entry_index -= 1;
     }
     if e.mem.u32(patch + 8) == 0xffff_ffff {
-        e.call(WORLD_REMOVE_CLASS, &args![scratch, class]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            WORLD_REMOVE_CLASS,
+            crate::havok::data_containers::hk_data_world_dict_remove_class(
+                e,
+                crate::word_as(scratch),
+                crate::word_as(class)
+            )
+        );
     } else {
         if name != old_name {
             engine_core::typed_call!(
@@ -1451,7 +1476,16 @@ fn recompute_first_pass(e: &mut Engine, manager: u32, frame: u32, cache: u32) ->
             let new_name = e.mem.u32(patch + 4);
             let new_version = e.mem.u32(patch + 0xc);
             let uid = uid_get(e, current, new_name, new_version);
-            let found = e.call(U64_MAP_FIND_KEY, &args![map_a, uid]).i32();
+            let found = engine_core::typed_call!(
+                crate::havok::FAMILY,
+                U64_MAP_FIND_KEY,
+                crate::havok::world_shapes::hk_map_base_find_key(
+                    e,
+                    Ptr::new(map_a),
+                    crate::crt::words(uid).0,
+                    crate::crt::words(uid).1
+                )
+            ) as i32;
             if found <= e.mem.i32(map_a + 8) {
                 release_recompute_locals(e, frame, false);
                 return Some(1);
@@ -1463,7 +1497,16 @@ fn recompute_first_pass(e: &mut Engine, manager: u32, frame: u32, cache: u32) ->
             let current = e.mem.u32(manager + 8);
             let old_name = e.mem.u32(patch);
             let uid = uid_get(e, current, old_name, old_version);
-            let found = e.call(U64_MAP_FIND_KEY, &args![uid_map, uid]).i32();
+            let found = engine_core::typed_call!(
+                crate::havok::FAMILY,
+                U64_MAP_FIND_KEY,
+                crate::havok::world_shapes::hk_map_base_find_key(
+                    e,
+                    Ptr::new(uid_map),
+                    crate::crt::words(uid).0,
+                    crate::crt::words(uid).1
+                )
+            ) as i32;
             if found <= e.mem.i32(uid_map + 8) {
                 release_recompute_locals(e, frame, false);
                 return Some(1);
@@ -1775,7 +1818,15 @@ fn recompute_third_pass(e: &mut Engine, this: Ptr, s: u32) -> u32 {
     e.mem.set_u32(copy, 0);
     e.mem.set_u32(copy + 4, 0);
     e.mem.set_u32(copy + 8, 0x8000_0000);
-    e.call(ARRAY_SWAP, &args![copy, patches_array]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        ARRAY_SWAP,
+        crate::havok::data_containers::initialize_offset(
+            e,
+            crate::word_as(copy),
+            crate::word_as(patches_array)
+        )
+    );
     let count = e.mem.i32(copy + 4);
     e.mem.set_u32(places, 0);
     e.mem.set_u32(places + 4, 0);
@@ -1851,7 +1902,15 @@ fn recompute_third_pass(e: &mut Engine, this: Ptr, s: u32) -> u32 {
                 .mem
                 .i32(places_data.wrapping_add((index as u32).wrapping_mul(4)));
             if place < 0 {
-                e.call(ARRAY_SWAP, &args![patches_array, copy]);
+                engine_core::typed_call!(
+                    crate::havok::FAMILY,
+                    ARRAY_SWAP,
+                    crate::havok::data_containers::initialize_offset(
+                        e,
+                        crate::word_as(patches_array),
+                        crate::word_as(copy)
+                    )
+                );
                 clear_array(e, walk, 4);
                 clear_array(e, places, 4);
                 clear_array(e, copy, 4);
@@ -1871,7 +1930,11 @@ fn recompute_third_pass(e: &mut Engine, this: Ptr, s: u32) -> u32 {
             }
         }
     }
-    e.call(U64_MAP_CLEAR, &args![uid_map]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        U64_MAP_CLEAR,
+        crate::havok::world_shapes::hkmap_initialize_m_hash_mod(e, crate::word_as(uid_map))
+    );
     if e.mem.i32(manager + 0x10) > 0 {
         let mut index: i32 = 0;
         loop {
@@ -2247,7 +2310,16 @@ fn ring_push_front(e: &mut Engine, ring: u32, job: u32) {
 }
 
 fn say_pointer(e: &mut Engine, stream: u32, value: u32) -> u32 {
-    e.call(STREAM_WRITE_POINTER, &args![stream, value]).u32()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        STREAM_WRITE_POINTER,
+        crate::havok::display_streams::insert_integer(
+            e,
+            crate::word_as(stream),
+            crate::word_as(value)
+        )
+    ))
+    .u32()
 }
 
 fn shift_down(e: &mut Engine, data: u32, index: i32, size: i32) {
@@ -2850,7 +2922,16 @@ pub fn hk_job_queue_add_job_queue_locked(
     job: Ptr,
     flag: u32,
 ) {
-    let index = e.call(0x00d0_4890, &args![this, job]).u32();
+    let index = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d0_4890,
+        crate::havok::inertia_vectors::hk_job_queue_get_queue_index_for_job(
+            e,
+            crate::word_as(this),
+            crate::word_as(job)
+        )
+    ))
+    .u32();
     let ring = ring_of(data.addr(), index);
     if flag == 0 {
         typed_call!(
@@ -3244,7 +3325,14 @@ pub fn destroy_job_storage(e: &mut Engine, this: Ptr) {
     }
     e.mem.set_u32(base + 0x1a0, 0);
     e.mem.set_u32(base + 0x1a8, EMPTY_CAPACITY);
-    e.call(HW_SETUP_DESTRUCT, &args![base + 0x58]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        HW_SETUP_DESTRUCT,
+        crate::havok::inertia_vectors::bhkmultithreadedsystem_update_offset(
+            e,
+            crate::word_as(base + 0x58)
+        )
+    );
     e.call(DELETE_CRITICAL_SECTION, &args![this]);
 }
 
@@ -3720,7 +3808,15 @@ pub fn hk_version_patch_manager_uid_from_class_version_destructor(e: &mut Engine
                 )
             );
             let allocator = patch_router_allocator(e);
-            e.call(EASY_FREE, &args![allocator, value]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                EASY_FREE,
+                crate::havok::world_shapes::hk_memory_router_easy_free(
+                    e,
+                    crate::word_as(allocator),
+                    crate::word_as(value)
+                )
+            );
             iterator = e.call(STRING_MAP_GET_NEXT, &args![map, iterator]).u32();
             engine_core::typed_call!(
                 crate::havok::FAMILY,
@@ -3990,7 +4086,7 @@ pub fn apply_patches_finally(e: &mut Engine, world: Ptr, patches: Ptr) -> u32 {
             let new_version = e.mem.u32(patch + 0xc);
             let old_version = e.mem.u32(patch + 8);
             if new_version == 0xffff_ffff {
-                e.call(WORLD_REMOVE_CLASS, &args![world, class]);
+                engine_core::typed_call!(crate::havok::FAMILY, WORLD_REMOVE_CLASS, crate::havok::data_containers::hk_data_world_dict_remove_class(e, crate::word_as(world), crate::word_as(class)));
             } else if old_version != 0xffff_ffff && old_version != new_version {
                 engine_core::typed_call!(
                     crate::havok::FAMILY,
@@ -4098,7 +4194,11 @@ pub fn hk_version_patch_manager_recompute_patch_dependencies(e: &mut Engine, thi
         init_multimap(e, multimap_u64, U64_MAP_RESERVE);
         let cache = e.mem.u32(manager + 8);
         init_multimap(e, multimap_names, MAP_RESERVE);
-        e.call(U64_MAP_CLEAR, &args![uid_map]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            U64_MAP_CLEAR,
+            crate::havok::world_shapes::hkmap_initialize_m_hash_mod(e, crate::word_as(uid_map))
+        );
         if let Some(result) = recompute_first_pass(e, manager, s, cache) {
             return result;
         }
@@ -4245,7 +4345,7 @@ pub fn hk_version_patch_manager_prepare_patches(
                     let new_name = e.mem.u32(patch + 4);
                     let new_version = e.mem.u32(patch + 0xc);
                     let uid = uid_get(e, cache, new_name, new_version);
-                    let found = e.call(U64_MAP_FIND_KEY, &args![new_classes, uid]).i32();
+                    let found = engine_core::typed_call!(crate::havok::FAMILY, U64_MAP_FIND_KEY, crate::havok::world_shapes::hk_map_base_find_key(e, Ptr::new(new_classes), crate::crt::words(uid).0, crate::crt::words(uid).1)) as i32;
                     if found <= e.mem.i32(new_classes + 8) {
                         release_prepare_locals(e, s, false);
                         return 1;

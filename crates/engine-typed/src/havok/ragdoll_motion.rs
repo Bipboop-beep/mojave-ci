@@ -285,11 +285,26 @@ fn adjust_current_target_body(
         let offset = target_bone_offset(e, base);
         store4(e, offset_at, offset);
         let bone_transform = target_bone_transform(e, base);
-        e.call(
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
             TRANSFORM_POINT,
-            &args![offset_at, bone_transform, offset_at],
+            crate::havok::vector_geometry::rotate_scaled_vector(
+                e,
+                crate::word_as(offset_at),
+                crate::word_as(bone_transform),
+                crate::word_as(offset_at)
+            )
         );
-        e.call(TRANSFORM_POINT, &args![offset_at, transform, offset_at]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            TRANSFORM_POINT,
+            crate::havok::vector_geometry::rotate_scaled_vector(
+                e,
+                crate::word_as(offset_at),
+                crate::word_as(transform),
+                crate::word_as(offset_at)
+            )
+        );
         let moved = add4(load4(e, offset_at), scaled);
         store4(e, target, moved);
     } else if below {
@@ -308,16 +323,31 @@ fn adjust_current_target_body(
         let offset = target_bone_offset(e, base);
         store4(e, offset_at, offset);
         let bone_transform = target_bone_transform(e, base);
-        e.call(
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
             TRANSFORM_POINT,
-            &args![offset_at, bone_transform, offset_at],
+            crate::havok::vector_geometry::rotate_scaled_vector(
+                e,
+                crate::word_as(offset_at),
+                crate::word_as(bone_transform),
+                crate::word_as(offset_at)
+            )
         );
         let first = x87_store32(x87_add(
             x87_load32(e.mem.u32(offset_at)),
             x87_m32(adjustment),
         ));
         e.mem.set_u32(offset_at, first);
-        e.call(TRANSFORM_POINT, &args![offset_at, transform, offset_at]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            TRANSFORM_POINT,
+            crate::havok::vector_geometry::rotate_scaled_vector(
+                e,
+                crate::word_as(offset_at),
+                crate::word_as(transform),
+                crate::word_as(offset_at)
+            )
+        );
         let moved = load4(e, offset_at);
         store4(e, target, moved);
     }
@@ -325,11 +355,26 @@ fn adjust_current_target_body(
     let offset = target_bone_offset(e, base);
     store4(e, offset_at, offset);
     let bone_transform = target_bone_transform(e, base);
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         TRANSFORM_POINT,
-        &args![offset_at, bone_transform, offset_at],
+        crate::havok::vector_geometry::rotate_scaled_vector(
+            e,
+            crate::word_as(offset_at),
+            crate::word_as(bone_transform),
+            crate::word_as(offset_at)
+        )
     );
-    e.call(TRANSFORM_POINT, &args![offset_at, transform, offset_at]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        TRANSFORM_POINT,
+        crate::havok::vector_geometry::rotate_scaled_vector(
+            e,
+            crate::word_as(offset_at),
+            crate::word_as(transform),
+            crate::word_as(offset_at)
+        )
+    );
     let anchor = load4(e, offset_at);
     let direction = sub4(load4(e, target), anchor);
     let length = dot_xyz(mul4(direction, direction)).sqrt();
@@ -1876,7 +1921,16 @@ fn warn_if_misaligned(
         )
         .addr();
         let bits = x87_quiet_bits(length.to_bits());
-        let step = e.call(BUILDER_FLOAT, &args![step, bits]).u32();
+        let step = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::havok::FAMILY,
+            BUILDER_FLOAT,
+            crate::havok::display_streams::insert_float(
+                e,
+                crate::word_as(step),
+                crate::word_as(bits)
+            )
+        ))
+        .u32();
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00cc_01c0,
@@ -3319,7 +3373,16 @@ pub fn collect_collision_nodes(e: &mut Engine, this: Ptr, node: u32, records: u3
     let found = e.with_stack(4, |e, out_ptr| {
         let out = out_ptr.addr();
         e.mem.set_u32(out, 0xffff_ffff);
-        e.call(MAP_LOOKUP, &args![map, key, out]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            MAP_LOOKUP,
+            crate::havok::inertia_vectors::get_at_get_slot(
+                e,
+                crate::word_as(map),
+                crate::word_as(key),
+                crate::word_as(out)
+            )
+        );
         e.mem.u32(out)
     });
     e.mem.set_u16(block + 0x40, word_as(found));
@@ -4505,7 +4568,18 @@ pub fn copy_pose_to_3d(
         e.mem.set_u32(motion, kind);
     }
     if e.mem.u32(motion) != 4 {
-        e.call(SET_MOTION, &args![object, 4u32, 1u32, 0u32, 1u32]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            SET_MOTION,
+            crate::havok::display_streams::bhk_world_set_motion(
+                e,
+                crate::word_as(object),
+                crate::word_as(4u32),
+                crate::word_as(1u32),
+                crate::word_as(0u32),
+                crate::word_as(1u32)
+            )
+        );
     }
     if object != 0 && node != 0 {
         typed_call!(crate::havok::FAMILY, 0x00c7_bcb0, crate::havok::ragdoll_motion::copy_pose_to_3d_rec(e, object, node, transforms); inline);
@@ -4670,12 +4744,28 @@ pub fn destroy_controller_members(e: &mut Engine, this: Ptr) {
     let candidates = e.mem.u32(base + 0x250);
     if candidates != 0 && e.mem.u32(candidates + 4) == 2 {
         let name = e.mem.u32(base + 0x24c);
-        e.call(POSE_LOADER_RELEASE, &args![POSE_LOADER, name]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            POSE_LOADER_RELEASE,
+            crate::dispatch::object_callbacks::remove_at_get_slot(
+                e,
+                crate::word_as(POSE_LOADER),
+                crate::word_as(name)
+            )
+        );
     }
     let owner = e.mem.u32(base + 0x2a4);
     if owner != 0 && e.mem.u32(owner + 4) == 2 {
         let name = e.mem.u32(base + 0x2a0);
-        e.call(POSE_LOADER_RELEASE, &args![SECOND_LOADER, name]);
+        engine_core::typed_call!(
+            crate::dispatch::FAMILY,
+            POSE_LOADER_RELEASE,
+            crate::dispatch::object_callbacks::remove_at_get_slot(
+                e,
+                crate::word_as(SECOND_LOADER),
+                crate::word_as(name)
+            )
+        );
     }
     let owner = e.mem.u32(base + 0x2a4);
     if owner != 0 {
@@ -4823,11 +4913,11 @@ pub fn create_skeleton_pose(e: &mut Engine, this: Ptr) {
         grow_array(e, base + 0x94, bones, 0x30);
         e.mem.set_u32(base + 0x98, bones);
         e.mem.set_u32(map, NODE_MAP_VTABLE);
-        e.call(MAP_CLEAR, &args![map]);
+        engine_core::typed_call!(crate::dispatch::FAMILY, MAP_CLEAR, crate::dispatch::object_callbacks::remove_all_initialize_bucket_count(e, crate::word_as(map)));
         e.mem.set_u32(map, NODE_MAP_BASE_VTABLE);
-        e.call(MAP_CLEAR, &args![map]);
+        engine_core::typed_call!(crate::dispatch::FAMILY, MAP_CLEAR, crate::dispatch::object_callbacks::remove_all_initialize_bucket_count(e, crate::word_as(map)));
         let table = e.mem.u32(map + 8);
-        e.call(ARRAY_FREE, &args![table]);
+        engine_core::typed_call!(crate::dispatch::FAMILY, ARRAY_FREE, crate::dispatch::object_callbacks::release(e, crate::word_as(table)));
         let data = e.mem.u32(records + 4);
         e.mem.set_u32(records, BONE_ARRAY_VTABLE);
         if data != 0 {
@@ -5017,8 +5107,8 @@ pub fn initialize_controller(e: &mut Engine, this: Ptr, node: u32, name: u32) {
                 let params = frame + 0xa4;
                 let first_buffer = frame + 0x174;
                 let second_buffer = frame + 0x104;
-                e.call(MAPPING_BUFFER_CONSTRUCT, &args![first_buffer]);
-                e.call(MAPPING_BUFFER_CONSTRUCT, &args![second_buffer]);
+                engine_core::typed_call!(crate::havok::FAMILY, MAPPING_BUFFER_CONSTRUCT, crate::havok::inertia_vectors::hk_array_initialize_offset(e, crate::word_as(first_buffer)));
+                engine_core::typed_call!(crate::havok::FAMILY, MAPPING_BUFFER_CONSTRUCT, crate::havok::inertia_vectors::hk_array_initialize_offset(e, crate::word_as(second_buffer)));
                 {let parameters=args![Ptr::<()>::new(params)]; e.inline_helper().call(0x00c7_bfd0,&parameters).ptr::<()>()};
                 let share = e.mem.u32(share_slot);
                 let word = e.mem.u32(share + 0xc);
@@ -5107,7 +5197,15 @@ pub fn copy_cinfo(e: &mut Engine, this: Ptr<BhkRigidBody>, cinfo: Ptr<BhkRigidBo
         }
     }
     if !e.get(this, BhkRigidBody::phkObject).is_null() {
-        let linear = e.call(GET_MAX_LINEAR_VELOCITY, &args![this]).f32();
+        let linear = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            GET_MAX_LINEAR_VELOCITY,
+            crate::cell_refs::reference_streams::bhk_rigid_body_gethk_max_linear_velocity(
+                e,
+                crate::word_as(this)
+            )
+        ))
+        .f32();
         e.mem
             .set_f32(info + BhkRigidBodyCinfo::m_maxLinearVelocity.off, linear);
         let angular = {
@@ -5252,7 +5350,15 @@ pub fn initialize_rigid_body(
             if limit < extent[smallest] {
                 set_quality(e, 2);
             } else {
-                let velocity = e.call(GET_MAX_LINEAR_VELOCITY, &args![this]).f32();
+                let velocity = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::cell_refs::FAMILY,
+                    GET_MAX_LINEAR_VELOCITY,
+                    crate::cell_refs::reference_streams::bhk_rigid_body_gethk_max_linear_velocity(
+                        e,
+                        crate::word_as(this)
+                    )
+                ))
+                .f32();
                 let scaled =
                     to_float(e.global::<f32>(QUALITY_VELOCITY_SCALE) as f64 * velocity as f64);
                 if e.global::<f32>(QUALITY_VELOCITY_LIMIT) > scaled {
@@ -5624,9 +5730,13 @@ pub fn un_fix(e: &mut Engine, this: Ptr<BhkRigidBody>, add_to_world: bool) {
                 ) != 0
                 {
                     e.vcall(item, VSLOT_REMOVE, &args![]);
-                    e.call(
+                    engine_core::typed_call!(
+                        crate::havok::FAMILY,
                         ACTION_LIST_REMOVE_HEAD,
-                        &args![this.at(BhkRigidBody::ActionConstraint)],
+                        crate::havok::inertia_vectors::weaponobject_update_interlocked_increment(
+                            e,
+                            crate::word_as(this.at(BhkRigidBody::ActionConstraint))
+                        )
                     );
                 } else {
                     node = Ptr::new(e.get(node, BSSimpleList::m_pkNext));
@@ -5676,7 +5786,14 @@ pub fn clear_world_items(e: &mut Engine, this: Ptr<BhkRigidBody>) {
         if in_world {
             e.vcall(item, VSLOT_REMOVE, &args![]);
         }
-        e.call(ACTION_LIST_REMOVE_HEAD, &args![head]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            ACTION_LIST_REMOVE_HEAD,
+            crate::havok::inertia_vectors::weaponobject_update_interlocked_increment(
+                e,
+                crate::word_as(head)
+            )
+        );
     }
 }
 

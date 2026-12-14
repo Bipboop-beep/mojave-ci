@@ -818,7 +818,15 @@ pub fn bhk_extended_mesh_shape_data_save_binary(e: &mut Engine, this: Ptr, strea
         let mut offset = 0u32;
         loop {
             let element = e.mem.u32(me + 0xc).wrapping_add(offset);
-            e.call(SUBPART_SAVE, &args![element, stream]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                SUBPART_SAVE,
+                crate::havok::shape_resources::save_mesh_part(
+                    e,
+                    crate::word_as(element),
+                    crate::word_as(stream)
+                )
+            );
             index += 1;
             offset = offset.wrapping_add(0x14);
             if index >= e.mem.u32(me + 8) {

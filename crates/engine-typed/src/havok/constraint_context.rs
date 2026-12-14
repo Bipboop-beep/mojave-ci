@@ -2916,11 +2916,31 @@ pub fn hkpcollectioncollectionagent3_update_register_agent3(e: &mut Engine, disp
                 e,
                 crate::word_as(Ptr::<()>::new(entry))
             ); inline);
-        e.call(0x00cf_bd60, &args![dispatcher, entry, ARGUMENT, ARGUMENT]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cf_bd60,
+            crate::havok::collision_manifolds::register_symmetric_agent(
+                e,
+                crate::word_as(dispatcher),
+                crate::word_as(entry),
+                crate::word_as(ARGUMENT),
+                crate::word_as(ARGUMENT)
+            )
+        );
         e.mem.set_u8(entry + FIELD_31, 1);
         e.mem.set_u8(entry + FIELD_32, 1);
         for (type_a, type_b) in [(TYPE_A, TYPE_B), (TYPE_A_2, TYPE_B_2), (TYPE_A, TYPE_B_2)] {
-            e.call(0x00cf_bd60, &args![dispatcher, entry, type_a, type_b]);
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00cf_bd60,
+                crate::havok::collision_manifolds::register_symmetric_agent(
+                    e,
+                    crate::word_as(dispatcher),
+                    crate::word_as(entry),
+                    crate::word_as(type_a),
+                    crate::word_as(type_b)
+                )
+            );
         }
     });
     e.mem.set_u8(dispatcher.addr() + DISPATCHER_AGENT3, 1);
@@ -2975,7 +2995,17 @@ pub fn update_frame_bytes(e: &mut Engine, queue: Ptr) {
         ] {
             e.mem.set_u32(r + offset, function);
         }
-        e.call(0x00cf_bd60, &args![queue, record, ARGUMENT, ARGUMENT_2]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cf_bd60,
+            crate::havok::collision_manifolds::register_symmetric_agent(
+                e,
+                crate::word_as(queue),
+                crate::word_as(record),
+                crate::word_as(ARGUMENT),
+                crate::word_as(ARGUMENT_2)
+            )
+        );
     });
 }
 
@@ -3006,7 +3036,17 @@ pub fn hkpsphereboxagent_update_register_agent(e: &mut Engine, registry: u32) {
         }
         e.mem.set_u8(base + FIELD_10, 1);
         e.mem.set_u8(base + FIELD_11, 0);
-        e.call(0x00cf_bbe0, &args![registry, entry, ARGUMENT, 1u32]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cf_bbe0,
+            crate::havok::collision_manifolds::register_collision_agents(
+                e,
+                crate::word_as(registry),
+                crate::word_as(entry),
+                crate::word_as(ARGUMENT),
+                crate::word_as(1u32)
+            )
+        );
         for (slot, target) in (0u32..).zip([
             CREATE_BRIDGE_AGENT,
             STATIC_PENETRATIONS,
@@ -3017,7 +3057,17 @@ pub fn hkpsphereboxagent_update_register_agent(e: &mut Engine, registry: u32) {
         }
         e.mem.set_u8(base + FIELD_10, 0);
         e.mem.set_u8(base + FIELD_11, 0);
-        e.call(0x00cf_bbe0, &args![registry, entry, 1u32, ARGUMENT]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cf_bbe0,
+            crate::havok::collision_manifolds::register_collision_agents(
+                e,
+                crate::word_as(registry),
+                crate::word_as(entry),
+                crate::word_as(1u32),
+                crate::word_as(ARGUMENT)
+            )
+        );
     });
 }
 
@@ -3069,9 +3119,29 @@ pub fn update_frame_bytes_2(e: &mut Engine, queue: Ptr) {
         }
         e.mem.set_u8(r + FIELD_30, 1);
         e.mem.set_u8(r + FIELD_31, 1);
-        e.call(0x00cf_bd60, &args![queue, record, ARGUMENT, ARGUMENT_2]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cf_bd60,
+            crate::havok::collision_manifolds::register_symmetric_agent(
+                e,
+                crate::word_as(queue),
+                crate::word_as(record),
+                crate::word_as(ARGUMENT),
+                crate::word_as(ARGUMENT_2)
+            )
+        );
         e.mem.set_u8(r + FIELD_32, 1);
-        e.call(0x00cf_bd60, &args![queue, record, ARGUMENT_2, ARGUMENT]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cf_bd60,
+            crate::havok::collision_manifolds::register_symmetric_agent(
+                e,
+                crate::word_as(queue),
+                crate::word_as(record),
+                crate::word_as(ARGUMENT_2),
+                crate::word_as(ARGUMENT)
+            )
+        );
     });
 }
 
@@ -3157,7 +3227,16 @@ pub fn invoke_second(e: &mut Engine, table: Ptr) {
         (FIRST_17, SECOND_5),
         (FIRST_18, SECOND_5),
     ] {
-        e.call(0x00cf_bf60, &args![table, first, second]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00cf_bf60,
+            crate::havok::collision_manifolds::register_alternate_shape(
+                e,
+                crate::word_as(table),
+                crate::word_as(first),
+                crate::word_as(second)
+            )
+        );
     }
 }
 
@@ -3780,7 +3859,16 @@ pub fn hkpextendedmeshshape_query_step(e: &mut Engine, this: Ptr, key: u32) -> u
     const STEP: u32 = 0x10;
     const M_DEFAULT_COLLISION_FILTER_INFO: u32 = 0xdc;
     let shape = Ptr::<()>::new(this.addr().wrapping_sub(STEP));
-    let material = e.call(0x00d5_5530, &args![shape, key]).u32();
+    let material = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d5_5530,
+        crate::havok::mesh_geometry::get_mesh_material(
+            e,
+            crate::word_as(shape),
+            crate::word_as(key)
+        )
+    ))
+    .u32();
     if material != 0 {
         e.mem.u32(material)
     } else {

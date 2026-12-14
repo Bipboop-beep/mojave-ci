@@ -781,14 +781,22 @@ fn advancement_text_to_trait(e: &mut Engine, text: u32) -> u32 {
 
 fn back_stage(e: &mut Engine) -> BackStage {
     let menu = start_menu_global(e);
-    if e.call(LIST_BOX_IS_ENABLED, &args![menu.byte_add(0xe4)])
-        .bool()
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        LIST_BOX_IS_ENABLED,
+        crate::interface::menu_lists::option_is_enabled(e, crate::word_as(menu.byte_add(0xe4)))
+    ))
+    .bool()
     {
         return BackStage::Confirm;
     }
     let menu = start_menu_global(e);
-    if e.call(LIST_BOX_IS_ENABLED, &args![menu.byte_add(0xb4)])
-        .bool()
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        LIST_BOX_IS_ENABLED,
+        crate::interface::menu_lists::option_is_enabled(e, crate::word_as(menu.byte_add(0xb4)))
+    ))
+    .bool()
     {
         return BackStage::Settings;
     }
@@ -802,14 +810,25 @@ fn back_stage(e: &mut Engine) -> BackStage {
         return BackStage::Downloads;
     }
     let menu = start_menu_global(e);
-    if e.call(SAVE_LOAD_LIST_IS_ENABLED, &args![menu.byte_add(0x174)])
-        .bool()
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        SAVE_LOAD_LIST_IS_ENABLED,
+        crate::interface::menu_lists::file_entry_is_enabled(
+            e,
+            crate::word_as(menu.byte_add(0x174))
+        )
+    ))
+    .bool()
     {
         return BackStage::SaveLoad;
     }
     let menu = start_menu_global(e);
-    if e.call(LIST_BOX_IS_ENABLED, &args![menu.byte_add(0x84)])
-        .bool()
+    if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        LIST_BOX_IS_ENABLED,
+        crate::interface::menu_lists::option_is_enabled(e, crate::word_as(menu.byte_add(0x84)))
+    ))
+    .bool()
     {
         return BackStage::Main;
     }
@@ -829,7 +848,15 @@ fn collect_available_perks(e: &mut Engine) {
             e.mem.set_u32(local.addr(), perk);
             if perk_level(e, perk) > 0 && perk_qualifies(e, perk) {
                 let me = level_up_me(e);
-                e.call(LIST_APPEND, &args![me + AVAILABLE_PERKS, local]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    LIST_APPEND,
+                    crate::ai::actor_state::highprocess_update_operator_new(
+                        e,
+                        crate::word_as(me + AVAILABLE_PERKS),
+                        crate::word_as(local)
+                    )
+                );
             }
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         }
@@ -1735,7 +1762,17 @@ fn perk_qualifies(e: &mut Engine, perk: u32) -> bool {
         return false;
     }
     let player = level_up_player(e);
-    if !e.call(PERK_IS_ATTAINABLE, &args![perk, player]).bool() {
+    if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        PERK_IS_ATTAINABLE,
+        crate::forms::entry_conditions::bgs_perk_is_perk_attainable(
+            e,
+            crate::word_as(perk),
+            crate::word_as(player)
+        )
+    ))
+    .bool()
+    {
         return false;
     }
     if !e.call(PERK_CONDITIONS_MATCH, &args![perk]).bool() {
@@ -2311,7 +2348,16 @@ fn slider_ratio(e: &Engine, option: Ptr) -> f32 {
 }
 
 fn slider_step_index(e: &mut Engine, scaled: f32) -> u32 {
-    let stepped = e.call(SLIDER_STEP, &args![scaled, 1.0f32]).f64();
+    let stepped = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        SLIDER_STEP,
+        crate::forms::inventory_stacks::round_to_multiple(
+            e,
+            crate::word_as(scaled),
+            crate::word_as(1.0f32)
+        )
+    ))
+    .f64();
     engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::crt::FAMILY,
         0x00ec_62c0,
@@ -2622,7 +2668,15 @@ fn start_menu_create_inner_body(
         );
         let minus_one = e.global::<f32>(FLOAT_MINUS_ONE);
         engine_core::typed_call!(crate::interface::FAMILY, 0x007d61e0, crate::interface::control::start_menu_fade(e, crate::word_as(this), crate::word_as(0u32), crate::word_as(1u32), crate::word_as(0x8000_0000u32), crate::word_as(minus_one)); registers this, 0u32, 1u32, 0x8000_0000u32, minus_one);
-        e.call(LIST_BOX_SET_ENABLED, &args![this.byte_add(0x84), 1u32]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            LIST_BOX_SET_ENABLED,
+            crate::interface::menu_lists::option_set_enabled(
+                e,
+                crate::word_as(this.byte_add(0x84)),
+                crate::word_as(1u32)
+            )
+        );
         e.call(APPLY_USER_OPTIONS, &args![this]);
         let background = e.mem.u32(this.addr() + 0x5c);
         let model = engine_core::typed_call!(
@@ -4895,7 +4949,15 @@ pub fn remove_dud(e: &mut Engine, this: Ptr<HackingMenu>) {
         crate::draw_f::memory::operator_delete(e, crate::word_as(word))
     );
     let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-    e.call(WORD_LIST_REMOVE, &args![base + WORD_LIST, item]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        WORD_LIST_REMOVE,
+        crate::ai::combat_behavior::remove_list_item_by_pointer(
+            e,
+            crate::word_as(base + WORD_LIST),
+            crate::word_as(item)
+        )
+    );
     let count = e.get(this, HackingMenu::iWordsHave);
     e.set(this, HackingMenu::iWordsHave, count.wrapping_sub(1));
 }
@@ -5903,9 +5965,27 @@ pub fn advancement_apply_perk_effects(e: &mut Engine, this: Ptr, tile: u32) {
     let rank_trait = e.mem.u32(UT_RANK);
     let rank = get_float(e, tile, rank_trait);
     let rank = super::bits(engine_core::x87::fistp_chop(rank)) & 0xff;
-    let entry = e.call(PERK_ENTRY_FOR_RANK, &args![perk, rank]).u32();
+    let entry = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        PERK_ENTRY_FOR_RANK,
+        crate::forms::component_queries::bgsperk_query_entry_rank(
+            e,
+            crate::word_as(perk),
+            crate::word_as(rank)
+        )
+    ))
+    .u32();
     let previous = if rank > 1 {
-        e.call(PERK_ENTRY_FOR_RANK, &args![perk, rank - 1]).u32()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            PERK_ENTRY_FOR_RANK,
+            crate::forms::component_queries::bgsperk_query_entry_rank(
+                e,
+                crate::word_as(perk),
+                crate::word_as(rank - 1)
+            )
+        ))
+        .u32()
     } else {
         0
     };
@@ -6128,7 +6208,15 @@ pub fn list_box_bgs_perk_add_item(
     } else {
         e.with_stack(4, |e, item_slot| {
             e.mem.set_u32(item_slot.addr(), item);
-            e.call(LIST_APPEND, &args![this.addr() + 4, item_slot]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                LIST_APPEND,
+                crate::ai::actor_state::highprocess_update_operator_new(
+                    e,
+                    crate::word_as(this.addr() + 4),
+                    crate::word_as(item_slot)
+                )
+            );
         });
         if engine_core::typed_call!(
             crate::interface::FAMILY,
@@ -7023,7 +7111,13 @@ pub fn start_do_click(e: &mut Engine, this: Ptr<StartMenu>, code: i32, tile: Ptr
     }
     if code == 4 {
         let save_load = this.byte_add(0x174);
-        if e.call(SAVE_LOAD_LIST_IS_ENABLED, &args![save_load]).bool() {
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::interface::FAMILY,
+            SAVE_LOAD_LIST_IS_ENABLED,
+            crate::interface::menu_lists::file_entry_is_enabled(e, crate::word_as(save_load))
+        ))
+        .bool()
+        {
             engine_core::typed_call!(crate::interface::FAMILY, 0x0075_f6f0, crate::interface::methods::creditsmenu_set_step(e, crate::word_as(this), 0x2000u32, 1u8); words this, 0x2000u32, 1u32);
             e.call(CONFIRM_SAVE_LOAD, &args![this]);
             engine_core::typed_call!(crate::interface::FAMILY, 0x0075_f6f0, crate::interface::methods::creditsmenu_set_step(e, crate::word_as(this), 0x2000u32, 0u8); words this, 0x2000u32, 0u32);
@@ -7124,27 +7218,77 @@ pub fn start_do_click(e: &mut Engine, this: Ptr<StartMenu>, code: i32, tile: Ptr
             .bool()
         {
             fade(e, pending.cast(), 0xe, 0);
-            e.call(INT_LIST_SET_ENABLED, &args![pending.byte_add(0x144), 0u32]);
+            engine_core::typed_call!(crate::interface::FAMILY, INT_LIST_SET_ENABLED, crate::interface::menu_lists::int_set_enabled(e, crate::word_as(pending.byte_add(0x144)), crate::word_as(0u32)));
         }
         fade(e, this.cast(), 1, 0);
-        e.call(LIST_BOX_SET_ENABLED, &args![this.byte_add(0xb4), 0u32]);
-        e.call(LIST_BOX_DESELECT_ALL, &args![this.byte_add(0xb4), 1u32]);
-        e.call(
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            LIST_BOX_SET_ENABLED,
+            crate::interface::menu_lists::option_set_enabled(
+                e,
+                crate::word_as(this.byte_add(0xb4)),
+                crate::word_as(0u32)
+            )
+        );
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            LIST_BOX_DESELECT_ALL,
+            crate::interface::menu_lists::option_deselect_all(
+                e,
+                crate::word_as(this.byte_add(0xb4)),
+                crate::word_as(1u32)
+            )
+        );
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
             SAVE_LOAD_LIST_SET_ENABLED,
-            &args![this.byte_add(0x174), 1u32],
+            crate::interface::menu_lists::file_entry_set_enabled(
+                e,
+                crate::word_as(this.byte_add(0x174)),
+                crate::word_as(1u32)
+            )
         );
         e.vcall(this.addr() + 0x174, 0, &args![0u32]);
         engine_core::typed_call!(crate::interface::FAMILY, 0x0075_f6f0, crate::interface::methods::creditsmenu_set_step(e, crate::word_as(this), 0x4_0000u32, 0u8); words this, 0x4_0000u32, 0u32);
         e.call(UPDATE_HIGHLIGHTED_SAVE_GAME_INFO, &args![this]);
-        e.call(
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
             SAVE_LOAD_LIST_SET_ENABLED,
-            &args![this.byte_add(0x174), 0u32],
+            crate::interface::menu_lists::file_entry_set_enabled(
+                e,
+                crate::word_as(this.byte_add(0x174)),
+                crate::word_as(0u32)
+            )
         );
         fade(e, this.cast(), 6, 0);
-        e.call(LIST_BOX_SET_ENABLED, &args![this.byte_add(0xe4), 0u32]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            LIST_BOX_SET_ENABLED,
+            crate::interface::menu_lists::option_set_enabled(
+                e,
+                crate::word_as(this.byte_add(0xe4)),
+                crate::word_as(0u32)
+            )
+        );
         fade(e, this.cast(), 7, 0);
-        e.call(LIST_BOX_SET_ENABLED, &args![this.byte_add(0x84), 1u32]);
-        e.call(LIST_BOX_DESELECT_ALL, &args![this.byte_add(0x84), 1u32]);
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            LIST_BOX_SET_ENABLED,
+            crate::interface::menu_lists::option_set_enabled(
+                e,
+                crate::word_as(this.byte_add(0x84)),
+                crate::word_as(1u32)
+            )
+        );
+        engine_core::typed_call!(
+            crate::interface::FAMILY,
+            LIST_BOX_DESELECT_ALL,
+            crate::interface::menu_lists::option_deselect_all(
+                e,
+                crate::word_as(this.byte_add(0x84)),
+                crate::word_as(1u32)
+            )
+        );
         fade(e, this.cast(), 5, 0);
         if menu_flag(e, this.cast(), 2) {
             engine_core::typed_call!(
@@ -7196,7 +7340,15 @@ pub fn start_do_click(e: &mut Engine, this: Ptr<StartMenu>, code: i32, tile: Ptr
                 );
             }
             if list != this.addr() + 0xe4 && choose != CHOOSE_BACK {
-                e.call(LIST_BOX_SET_ENABLED, &args![list, 0u32]);
+                engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    LIST_BOX_SET_ENABLED,
+                    crate::interface::menu_lists::option_set_enabled(
+                        e,
+                        crate::word_as(list),
+                        crate::word_as(0u32)
+                    )
+                );
             }
             e.call(choose, &args![]);
             let now = engine_core::typed_call!(
@@ -7434,8 +7586,24 @@ pub fn start_do_gamepad(e: &mut Engine, this: Ptr<StartMenu>, button: i32, _unus
                     let label_tile = e.mem.u32(this.addr() + 0x68);
                     engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_1350, crate::dispatch::tile::set_string(e, crate::word_as(label_tile), crate::word_as(START_TRAIT_STRING), crate::word_as(text), 1u8); words label_tile, START_TRAIT_STRING, text, 1u32);
                 }
-                e.call(LIST_BOX_SET_ENABLED, &args![options, 1u32]);
-                e.call(LIST_BOX_DESELECT_ALL, &args![options, 1u32]);
+                engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    LIST_BOX_SET_ENABLED,
+                    crate::interface::menu_lists::option_set_enabled(
+                        e,
+                        crate::word_as(options),
+                        crate::word_as(1u32)
+                    )
+                );
+                engine_core::typed_call!(
+                    crate::interface::FAMILY,
+                    LIST_BOX_DESELECT_ALL,
+                    crate::interface::menu_lists::option_deselect_all(
+                        e,
+                        crate::word_as(options),
+                        crate::word_as(1u32)
+                    )
+                );
                 engine_core::typed_call!(
                     crate::interface::FAMILY,
                     0x0073_14c0,
@@ -7489,7 +7657,12 @@ pub fn start_do_gamepad(e: &mut Engine, this: Ptr<StartMenu>, button: i32, _unus
     }
     match button {
         3 | 4 => {
-            if e.call(LIST_BOX_IS_ENABLED, &args![options]).bool()
+            if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::interface::FAMILY,
+                LIST_BOX_IS_ENABLED,
+                crate::interface::menu_lists::option_is_enabled(e, crate::word_as(options))
+            ))
+            .bool()
                 && e.vcall(options.addr(), 4, &args![]).u32() != 0
             {
                 let id: u32 = if button != 4 { 101 } else { 100 };
@@ -7603,7 +7776,13 @@ pub fn start_do_gamepad(e: &mut Engine, this: Ptr<StartMenu>, button: i32, _unus
             false
         }
         0xf | 0x10 => {
-            if !e.call(LIST_BOX_IS_ENABLED, &args![options]).bool() {
+            if !engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::interface::FAMILY,
+                LIST_BOX_IS_ENABLED,
+                crate::interface::menu_lists::option_is_enabled(e, crate::word_as(options))
+            ))
+            .bool()
+            {
                 return false;
             }
             let item = engine_core::typed_call!(
@@ -7628,7 +7807,16 @@ pub fn start_do_gamepad(e: &mut Engine, this: Ptr<StartMenu>, button: i32, _unus
             }
             let highlighted = e.vcall(options.addr(), 4, &args![]).u32();
             let slider = tile_value(e, Ptr::new(highlighted), TRAIT_USER_1);
-            let scaled = e.call(SLIDER_STEP, &args![slider, 1.0f32]).f64();
+            let scaled = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                SLIDER_STEP,
+                crate::forms::inventory_stacks::round_to_multiple(
+                    e,
+                    crate::word_as(slider),
+                    crate::word_as(1.0f32)
+                )
+            ))
+            .f64();
             let mut delta = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::crt::FAMILY,
                 0x00ec_62c0,
@@ -7907,7 +8095,15 @@ pub fn set_key_label(e: &mut Engine, tile: Ptr, item: Ptr) {
 pub fn populate_keyboard_controls(e: &mut Engine, this: Ptr<StartMenu>) {
     let options = this.byte_add(0x114);
     e.vcall(options.addr(), 0x1c, &args![]);
-    e.call(LIST_BOX_SET_ENABLED, &args![options, 1u32]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        LIST_BOX_SET_ENABLED,
+        crate::interface::menu_lists::option_set_enabled(
+            e,
+            crate::word_as(options),
+            crate::word_as(1u32)
+        )
+    );
     e.with_stack(4, |e, counter| {
         e.mem.set_u32(counter.addr(), 0);
         while (e.mem.u32(counter.addr()) as i32) < 0x1c {
@@ -8324,7 +8520,15 @@ pub fn start_choose_back(e: &mut Engine) {
     match back_stage(e) {
         BackStage::Confirm => {
             let menu = start_menu_global(e);
-            e.call(LIST_BOX_SET_ENABLED, &args![menu.byte_add(0xe4), 0u32]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                LIST_BOX_SET_ENABLED,
+                crate::interface::menu_lists::option_set_enabled(
+                    e,
+                    crate::word_as(menu.byte_add(0xe4)),
+                    crate::word_as(0u32)
+                )
+            );
             let menu = start_menu_global(e);
             fade(e, menu, 7, 0);
             let menu = start_menu_global(e);
@@ -8345,13 +8549,29 @@ pub fn start_choose_back(e: &mut Engine) {
             let menu = start_menu_global(e);
             fade(e, menu, 1, 0);
             let menu = start_menu_global(e);
-            e.call(LIST_BOX_SET_ENABLED, &args![menu.byte_add(0xb4), 0u32]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                LIST_BOX_SET_ENABLED,
+                crate::interface::menu_lists::option_set_enabled(
+                    e,
+                    crate::word_as(menu.byte_add(0xb4)),
+                    crate::word_as(0u32)
+                )
+            );
         }
         BackStage::Downloads => {
             let menu = start_menu_global(e);
             fade(e, menu, 0xe, 0);
             let menu = start_menu_global(e);
-            e.call(INT_LIST_SET_ENABLED, &args![menu.byte_add(0x144), 0u32]);
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
+                INT_LIST_SET_ENABLED,
+                crate::interface::menu_lists::int_set_enabled(
+                    e,
+                    crate::word_as(menu.byte_add(0x144)),
+                    crate::word_as(0u32)
+                )
+            );
         }
         BackStage::SaveLoad => {
             let menu = start_menu_global(e);
@@ -8364,9 +8584,14 @@ pub fn start_choose_back(e: &mut Engine) {
             let menu = start_menu_global(e);
             e.call(UPDATE_HIGHLIGHTED_SAVE_GAME_INFO, &args![menu]);
             let menu = start_menu_global(e);
-            e.call(
+            engine_core::typed_call!(
+                crate::interface::FAMILY,
                 SAVE_LOAD_LIST_SET_ENABLED,
-                &args![menu.byte_add(0x174), 0u32],
+                crate::interface::menu_lists::file_entry_set_enabled(
+                    e,
+                    crate::word_as(menu.byte_add(0x174)),
+                    crate::word_as(0u32)
+                )
             );
             let menu = start_menu_global(e);
             fade(e, menu, 6, 0);
@@ -8396,9 +8621,25 @@ pub fn start_choose_back(e: &mut Engine) {
         }
     }
     let menu = start_menu_global(e);
-    e.call(LIST_BOX_SET_ENABLED, &args![menu.byte_add(0x84), 1u32]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        LIST_BOX_SET_ENABLED,
+        crate::interface::menu_lists::option_set_enabled(
+            e,
+            crate::word_as(menu.byte_add(0x84)),
+            crate::word_as(1u32)
+        )
+    );
     let menu = start_menu_global(e);
-    e.call(LIST_BOX_DESELECT_ALL, &args![menu.byte_add(0x84), 1u32]);
+    engine_core::typed_call!(
+        crate::interface::FAMILY,
+        LIST_BOX_DESELECT_ALL,
+        crate::interface::menu_lists::option_deselect_all(
+            e,
+            crate::word_as(menu.byte_add(0x84)),
+            crate::word_as(1u32)
+        )
+    );
     let menu = start_menu_global(e);
     fade(e, menu, 5, 0);
     let menu = start_menu_global(e);
@@ -8420,7 +8661,14 @@ pub fn update_range_slider(e: &mut Engine, option: Ptr) {
         let max = setting_float(e, SLIDER_MAXIMUM_SETTING);
         let ratio = slider_ratio(e, option);
         let value = range_value(min, max, ratio);
-        e.call(FLOAT_SINK, &args![value]);
+        engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            FLOAT_SINK,
+            crate::cell_refs::reference_updates::renderer_initialize_gamma(
+                e,
+                crate::word_as(value)
+            )
+        );
     } else {
         let current = engine_core::typed_call!(
             crate::dispatch::FAMILY,
@@ -8751,7 +8999,12 @@ pub fn delete_highlighted_save(e: &mut Engine) {
     e.call(SAVE_LOAD_LIST_REMOVE_TILE, &args![list, item]);
     typed_call!(crate::interface::FAMILY, 0x007d_0e40, crate::interface::menu_selection::start_choose_back(e); inline);
     let mut remaining: i32 = -1;
-    let count = e.call(SAVE_LOAD_LIST_UNFILTERED_COUNT, &args![list]).u32();
+    let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::interface::FAMILY,
+        SAVE_LOAD_LIST_UNFILTERED_COUNT,
+        crate::interface::menu_lists::file_entry_count_unfiltered(e, crate::word_as(list))
+    ))
+    .u32();
     let limit = e.call(SAVE_LOAD_LIST_ITEM_COUNT, &args![list]).u32();
     if count == 0 {
         let menu = start_menu_global(e);

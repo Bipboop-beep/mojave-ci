@@ -2748,8 +2748,16 @@ pub fn virtual_actor_path_handler_get_next_node_location(
         )
     };
     let part = e.call(0x0071_7e50, &args![node]).u32();
-    e.call(0x005c_3420, &engine_core::args![part, out])
-        .ptr::<()>();
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::scripts::FAMILY,
+        0x005c_3420,
+        crate::scripts::quest_commands::copy_position_words(
+            e,
+            crate::word_as(part),
+            crate::word_as(out)
+        )
+    ))
+    .ptr::<()>();
     out
 }
 

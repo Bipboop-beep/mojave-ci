@@ -2164,7 +2164,15 @@ pub fn tesnpc_copy(e: &mut Engine, this: Ptr, source: Ptr) {
             crate::word_as(source)
         )
     );
-    e.call(0x0047_86e0, &args![base + COMPONENT_DESTRUCTIBLE, source]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x0047_86e0,
+        crate::forms::impact_records::copy_destructible_data(
+            e,
+            crate::word_as(base + COMPONENT_DESTRUCTIBLE),
+            crate::word_as(source)
+        )
+    );
     let source_data = engine_core::typed_call!(
         crate::sky::FAMILY,
         0x0063_4890,

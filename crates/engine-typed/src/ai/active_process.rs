@@ -1420,7 +1420,15 @@ fn acquire_evaluate_entry(
                     ))
                     .i32();
                     let entry_form = e.mem.u32(entry + ACQUIRE_FORM);
-                    let value = e.call(FORM_VALUE, &args![entry_form]).i32();
+                    let value = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::forms::FAMILY,
+                        FORM_VALUE,
+                        crate::forms::inventory_updates::tes_value_form_get_form_value(
+                            e,
+                            crate::word_as(entry_form)
+                        )
+                    ))
+                    .i32();
                     if gold < value {
                         affordable = false;
                     }
@@ -1649,9 +1657,14 @@ fn acquire_take_next_object(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, 
         );
         let entry = e.mem.u32(slot);
         e.mem.set_u32(process + LOW_ACQUIRE_OBJECT, entry);
-        e.call(
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
             LIST_REMOVE_ITEM,
-            &args![process + LOW_OBJECT_LIST, process + LOW_ACQUIRE_OBJECT],
+            crate::ai::combat_behavior::remove_list_item_by_pointer(
+                e,
+                crate::word_as(process + LOW_OBJECT_LIST),
+                crate::word_as(process + LOW_ACQUIRE_OBJECT)
+            )
         );
         let acquire = e.mem.u32(process + LOW_ACQUIRE_OBJECT);
         let first = e.mem.u32(acquire);
@@ -1942,7 +1955,7 @@ fn activate_arrived_flagged(
             e.mem.set_i16(process + PROCESS_ANIM_ACTION_SUCCESS, 1);
             return Some(true);
         }
-        e.call(PROCESS_ALIGN_TO_FURNITURE, &args![this, actor]);
+        engine_core::typed_call!(crate::ai::FAMILY, PROCESS_ALIGN_TO_FURNITURE, crate::ai::process_actions::middle_high_process_align_to_furniture_and_add_post_anim_sit_sleep(e, crate::word_as(this), crate::word_as(actor)));
         return None;
     }
 
@@ -2124,7 +2137,7 @@ fn activate_arrived_unflagged(
             e.mem.set_i16(process + PROCESS_ANIM_ACTION_SUCCESS, 1);
             return Some(true);
         }
-        e.call(PROCESS_ALIGN_TO_FURNITURE, &args![this, actor]);
+        engine_core::typed_call!(crate::ai::FAMILY, PROCESS_ALIGN_TO_FURNITURE, crate::ai::process_actions::middle_high_process_align_to_furniture_and_add_post_anim_sit_sleep(e, crate::word_as(this), crate::word_as(actor)));
         return None;
     }
     if e.mem.u32(process + LOW_ACQUIRE_OBJECT) != 0 {
@@ -2473,7 +2486,17 @@ fn activate_walk_to_target(
     };
     if renew {
         let target = e.mem.u32(process + PROCESS_TARGET);
-        if e.call(REFERENCE_LINKED_DOOR_EXTRA, &args![target]).u32() != 0 {
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            REFERENCE_LINKED_DOOR_EXTRA,
+            crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                e,
+                crate::word_as(target)
+            )
+        ))
+        .u32()
+            != 0
+        {
             let (world, cell) = reference_world_and_cell(e, target);
             let door = engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
@@ -3174,8 +3197,14 @@ fn clear_head_track_slot(e: &mut Engine, this: Ptr, index: u32, restore_default:
         e.vcall(base, 0x268, &args![delay]);
     } else {
         {
-            let parameters = args![this];
-            e.call(0x0090_14d0, &parameters);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_14d0,
+                crate::ai::process_actions::high_process_on_new_head_track_target(
+                    e,
+                    crate::word_as(this)
+                )
+            );
         };
     }
 }
@@ -3327,11 +3356,7 @@ fn detect_loop_actor(
                 let should_attack = detection_should_attack(e, me, other, combat_flag, attack_word);
                 if should_attack
                     && (!combat_flag
-                        || e.call(
-                            PROCESS_SHOULD_RUN_COMBAT_DETECTION_EVENT,
-                            &args![this, me, other],
-                        )
-                        .bool())
+                        || engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::ai::FAMILY, PROCESS_SHOULD_RUN_COMBAT_DETECTION_EVENT, crate::ai::actor_state::high_process_should_run_combat_detection_event_check(e, crate::word_as(this), crate::word_as(me), crate::word_as(other)))).bool())
                 {
                     raw = detection_event_level(e, me, other, &mut level);
                 }
@@ -3422,11 +3447,7 @@ fn detect_player(e: &mut Engine, this: Ptr<HighProcess>, me: u32, other: u32, co
             if event != 0
                 && should_attack
                 && (!combat_flag
-                    || e.call(
-                        PROCESS_SHOULD_RUN_COMBAT_DETECTION_EVENT,
-                        &args![this, me, other],
-                    )
-                    .bool())
+                    || engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::ai::FAMILY, PROCESS_SHOULD_RUN_COMBAT_DETECTION_EVENT, crate::ai::actor_state::high_process_should_run_combat_detection_event_check(e, crate::word_as(this), crate::word_as(me), crate::word_as(other)))).bool())
             {
                 raw = detection_event_level(e, me, other, &mut level);
             }
@@ -4474,7 +4495,17 @@ fn dialogue_turn_starter(e: &mut Engine, target_of: u32, started_by: u32) {
         e.mem.set_f32(out.addr(), 0.0);
         let current = e.vcall(target_of, ACTOR_SLOT_0X2BC, &args![0u32]).f64();
         let shifted = crate::native::to_float(current + e.global::<f64>(PI_DOUBLE));
-        e.call(ANGLE_DIFFERENCE, &args![shifted, angle, out]).f32()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            ANGLE_DIFFERENCE,
+            crate::forms::component_queries::globalfunc_get_half_turn(
+                e,
+                crate::word_as(shifted),
+                crate::word_as(angle),
+                crate::word_as(out)
+            )
+        ))
+        .f32()
     });
     let absolute = engine_core::typed_call!(crate::pathing::FAMILY, 0x0040_8840, crate::pathing::point::abs(e, crate::word_as(difference)); registers difference).f64();
     let setting = engine_core::typed_call!(
@@ -4513,7 +4544,16 @@ fn dialogue_turn_target(e: &mut Engine, target_of: u32, started_by: u32) {
         e.mem.set_f32(out.addr(), 0.0);
         let current = e.vcall(started_by, ACTOR_SLOT_0X2BC, &args![0u32]).f64();
         let shifted = crate::native::to_float(current + e.global::<f64>(PI_DOUBLE));
-        e.call(ANGLE_DIFFERENCE, &args![shifted, angle, out]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            ANGLE_DIFFERENCE,
+            crate::forms::component_queries::globalfunc_get_half_turn(
+                e,
+                crate::word_as(shifted),
+                crate::word_as(angle),
+                crate::word_as(out)
+            )
+        );
     });
     let turn = engine_core::typed_call!(
         crate::multibound::FAMILY,
@@ -4603,7 +4643,7 @@ fn door_search(e: &mut Engine, actor: Ptr, slot: u32) -> u32 {
         }
         engine_core::typed_call!(crate::dispatch::FAMILY, 0x0062_c250, crate::dispatch::math::compose(e, crate::word_as(transform), crate::word_as(composed), crate::word_as(rotation)));
         let phantom = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
-        e.call(PHANTOM_SET_TRANSFORM, &args![phantom, composed]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, PHANTOM_SET_TRANSFORM, crate::cell_refs::reference_streams::bhk_shape_phantom_set_transform(e, crate::word_as(phantom), crate::word_as(composed)));
         e.call(COLLECTOR_CONSTRUCTOR, &args![collector]);
         e.call(COLLECTOR_RESET, &args![collector]);
         let phantom = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
@@ -4622,7 +4662,7 @@ fn door_search(e: &mut Engine, actor: Ptr, slot: u32) -> u32 {
             if reference != 0 {
                 let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
                 if engine_core::typed_call!(crate::dispatch::FAMILY, 0x0040_1170, crate::dispatch::form_words::byte_at_4(e, crate::word_as(form)); registers form).i32() == 0x1c
-                    && e.call(REFERENCE_HAS_EXTRA_FLAG, &args![reference]).u32() == 0
+                    && engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, REFERENCE_HAS_EXTRA_FLAG, crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(e, crate::word_as(reference)))).u32() == 0
                 {
                     door = reference;
                 }
@@ -4658,9 +4698,14 @@ fn eat_find_food(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, package: u3
         let entry = e.mem.u32(node);
         e.mem.set_u32(process + LOW_ACQUIRE_OBJECT, entry);
         e.mem.set_u32(entry + ACQUIRE_TAKEN, 1);
-        e.call(
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
             LIST_REMOVE_ITEM,
-            &args![object_list, process + LOW_ACQUIRE_OBJECT],
+            crate::ai::combat_behavior::remove_list_item_by_pointer(
+                e,
+                crate::word_as(object_list),
+                crate::word_as(process + LOW_ACQUIRE_OBJECT)
+            )
         );
         let entry = e.mem.u32(process + LOW_ACQUIRE_OBJECT);
         let reference = e.mem.u32(entry);
@@ -5232,8 +5277,22 @@ fn escort_build_path(
 fn escort_collect_messages(e: &mut Engine, process: u32) -> bool {
     e.with_stack(8, |e, my_message| {
         e.with_stack(8, |e, escorted_message| {
-            e.call(ACTOR_PATHING_MESSAGE_CONSTRUCTOR, &args![my_message]);
-            e.call(ACTOR_PATHING_MESSAGE_CONSTRUCTOR, &args![escorted_message]);
+            engine_core::typed_call!(
+                crate::pathing::FAMILY,
+                ACTOR_PATHING_MESSAGE_CONSTRUCTOR,
+                crate::pathing::path_messages::actor_pathing_message_construct(
+                    e,
+                    crate::word_as(my_message)
+                )
+            );
+            engine_core::typed_call!(
+                crate::pathing::FAMILY,
+                ACTOR_PATHING_MESSAGE_CONSTRUCTOR,
+                crate::pathing::path_messages::actor_pathing_message_construct(
+                    e,
+                    crate::word_as(escorted_message)
+                )
+            );
             let mut shorter = false;
             let queue = typed_call!(
                 leaf::FAMILY,
@@ -5333,8 +5392,22 @@ fn escort_collect_messages(e: &mut Engine, process: u32) -> bool {
                     e.vcall(queue, QUEUE_SLOT_PUSH, &args![my_message]);
                 }
             }
-            e.call(ACTOR_PATHING_MESSAGE_DESTRUCTOR, &args![escorted_message]);
-            e.call(ACTOR_PATHING_MESSAGE_DESTRUCTOR, &args![my_message]);
+            engine_core::typed_call!(
+                crate::pathing::FAMILY,
+                ACTOR_PATHING_MESSAGE_DESTRUCTOR,
+                crate::pathing::path_messages::actor_pathing_message_destruct(
+                    e,
+                    crate::word_as(escorted_message)
+                )
+            );
+            engine_core::typed_call!(
+                crate::pathing::FAMILY,
+                ACTOR_PATHING_MESSAGE_DESTRUCTOR,
+                crate::pathing::path_messages::actor_pathing_message_destruct(
+                    e,
+                    crate::word_as(my_message)
+                )
+            );
             shorter
         })
     })
@@ -5685,9 +5758,16 @@ fn escort_run(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, wait_flag: u32
                         e.set(this, HighProcess::bActivateAnim, 1);
                         let form =
                             typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, container));
-                        e.call(
+                        engine_core::typed_call!(
+                            crate::ai::FAMILY,
                             FIND_SPECIAL_IDLE_TO_PLAY,
-                            &args![this, actor, form, container],
+                            crate::ai::combat_behavior::high_process_find_special_idleto_play(
+                                e,
+                                crate::word_as(this),
+                                crate::word_as(actor),
+                                crate::word_as(form),
+                                crate::word_as(container)
+                            )
                         );
                         escort_free_item(e, item);
                         return;
@@ -5726,7 +5806,17 @@ fn escort_run(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, wait_flag: u32
                         e.set(this, HighProcess::bActivateAnim, 1);
                         let amount =
                             typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, item));
-                        e.call(FIND_SPECIAL_IDLE_TO_PLAY, &args![this, actor, amount, 0u32]);
+                        engine_core::typed_call!(
+                            crate::ai::FAMILY,
+                            FIND_SPECIAL_IDLE_TO_PLAY,
+                            crate::ai::combat_behavior::high_process_find_special_idleto_play(
+                                e,
+                                crate::word_as(this),
+                                crate::word_as(actor),
+                                crate::word_as(amount),
+                                crate::word_as(0u32)
+                            )
+                        );
                         escort_free_item(e, item);
                         return;
                     }
@@ -5782,9 +5872,14 @@ fn escort_run(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, wait_flag: u32
                         );
                         let next = e.mem.u32(node);
                         e.mem.set_u32(process + LOW_ACQUIRE_OBJECT, next);
-                        e.call(
+                        engine_core::typed_call!(
+                            crate::ai::FAMILY,
                             LIST_REMOVE_ITEM,
-                            &args![process + LOW_OBJECT_LIST, process + LOW_ACQUIRE_OBJECT],
+                            crate::ai::combat_behavior::remove_list_item_by_pointer(
+                                e,
+                                crate::word_as(process + LOW_OBJECT_LIST),
+                                crate::word_as(process + LOW_ACQUIRE_OBJECT)
+                            )
                         );
                         let entry = e.mem.u32(process + LOW_ACQUIRE_OBJECT);
                         let wanted = e.mem.u32(entry);
@@ -6569,7 +6664,15 @@ fn finish_package_procedure(e: &mut Engine, this: Ptr, package: u32, actor: u32)
         }
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), item);
-            e.call(ACTIONS_LIST_REMOVE_ITEM, &args![objects, slot]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                ACTIONS_LIST_REMOVE_ITEM,
+                crate::ai::combat_behavior::remove_list_item_by_pointer(
+                    e,
+                    crate::word_as(objects),
+                    crate::word_as(slot)
+                )
+            );
         });
     }
     e.mem.set_f32(base + 0x294, 0.0);
@@ -6856,7 +6959,15 @@ fn flee_stages(
         0x008d_6f30,
         crate::ai_queries::queries::word_at_40(e, crate::word_as(actor))
     );
-    let mut world_space = e.call(REFERENCE_GET_WORLD_SPACE, &args![actor]).u32();
+    let mut world_space = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        REFERENCE_GET_WORLD_SPACE,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(actor)
+        )
+    ))
+    .u32();
     let time_value = engine_core::typed_call!(
         crate::pathing::FAMILY,
         0x006c_a4e0,
@@ -7231,7 +7342,15 @@ fn flee_stages(
                         0x008d_6f30,
                         crate::ai_queries::queries::word_at_40(e, crate::word_as(from))
                     );
-                    world_space = e.call(REFERENCE_GET_WORLD_SPACE, &args![from]).u32();
+                    world_space = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        REFERENCE_GET_WORLD_SPACE,
+                        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                            e,
+                            crate::word_as(from)
+                        )
+                    ))
+                    .u32();
                 }
             }
             if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
@@ -7347,7 +7466,15 @@ fn flee_stages(
                         0x008d_6f30,
                         crate::ai_queries::queries::word_at_40(e, crate::word_as(generic))
                     );
-                    world_space = e.call(REFERENCE_GET_WORLD_SPACE, &args![generic]).u32();
+                    world_space = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        REFERENCE_GET_WORLD_SPACE,
+                        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                            e,
+                            crate::word_as(generic)
+                        )
+                    ))
+                    .u32();
                 }
             }
         } else if flee_target != 0 {
@@ -7356,7 +7483,15 @@ fn flee_stages(
                 0x008d_6f30,
                 crate::ai_queries::queries::word_at_40(e, crate::word_as(flee_target))
             );
-            world_space = e.call(REFERENCE_GET_WORLD_SPACE, &args![flee_target]).u32();
+            world_space = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                REFERENCE_GET_WORLD_SPACE,
+                crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                    e,
+                    crate::word_as(flee_target)
+                )
+            ))
+            .u32();
         }
     }
 
@@ -7416,7 +7551,15 @@ fn flee_stages(
                 0x008d_6f30,
                 crate::ai_queries::queries::word_at_40(e, crate::word_as(destination))
             );
-            let world_space = e.call(REFERENCE_GET_WORLD_SPACE, &args![destination]).u32();
+            let world_space = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                REFERENCE_GET_WORLD_SPACE,
+                crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                    e,
+                    crate::word_as(destination)
+                )
+            ))
+            .u32();
             if !engine_core::typed_call!(
                 super::FAMILY,
                 0x008b_3690,
@@ -7456,12 +7599,28 @@ fn flee_to_door(
     let process = this.addr();
     let a = actor.addr();
     let mut door_distance = e.global::<f32>(FLEE_DOOR_DISTANCE_DEFAULT);
-    let linked = e.call(REFERENCE_HAS_EXTRA_FLAG, &args![door]).u32();
+    let linked = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        REFERENCE_HAS_EXTRA_FLAG,
+        crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+            e,
+            crate::word_as(door)
+        )
+    ))
+    .u32();
     if linked != 0 {
         let position = e.vcall(a, ACTOR_SLOT_POSITION, &args![]).u32();
         door_distance = e.with_stack(12, |e, out| {
             let held = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, linked));
-            let extra = e.call(REFERENCE_HAS_EXTRA_FLAG, &args![held]).u32();
+            let extra = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                REFERENCE_HAS_EXTRA_FLAG,
+                crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                    e,
+                    crate::word_as(held)
+                )
+            ))
+            .u32();
             let owner = e.call(DOOR_POSITION_OWNER, &args![extra]).u32();
             let vector = engine_core::typed_call!(
                 crate::pathing::FAMILY,
@@ -7538,7 +7697,7 @@ fn flee_to_door(
         );
         e.with_stack(0x34, |e, location| {
             let held = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, linked));
-            let extra = e.call(REFERENCE_HAS_EXTRA_FLAG, &args![held]).u32();
+            let extra = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, REFERENCE_HAS_EXTRA_FLAG, crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(e, crate::word_as(held)))).u32();
             let owner = e.call(DOOR_POSITION_OWNER, &args![extra]).u32();
             e.call(PATHING_LOCATION_FROM_TWO, &args![location, owner, door]);
             engine_core::typed_call!(
@@ -7770,7 +7929,15 @@ fn follow_chase(e: &mut Engine, f: &mut Follow) -> bool {
         let height = engine_core::typed_call!(super::FAMILY, 0x0088_53a0, super::actor_update::height(e, crate::word_as(f.follow_actor)); registers f.follow_actor).f64();
         let z = f64::from(e.mem.f32(f.position + 8));
         let raised = crate::native::to_float(height + z);
-        let water = e.call(REFERENCE_WATER_HEIGHT, &args![f.follow_actor]).f32();
+        let water = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            REFERENCE_WATER_HEIGHT,
+            crate::cell_refs::reference_streams::tes_object_refr_get_relevant_water_height(
+                e,
+                crate::word_as(f.follow_actor)
+            )
+        ))
+        .f32();
         let level = engine_core::typed_call!(
             crate::draw_f::FAMILY,
             0x0040_ebd0,
@@ -7916,7 +8083,15 @@ fn follow_chase(e: &mut Engine, f: &mut Follow) -> bool {
         }
     }
 
-    let world_space = e.call(REFERENCE_GET_WORLD_SPACE, &args![f.target]).u32();
+    let world_space = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        REFERENCE_GET_WORLD_SPACE,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(f.target)
+        )
+    ))
+    .u32();
     let cell = engine_core::typed_call!(
         crate::ai_queries::FAMILY,
         0x008d_6f30,
@@ -8252,7 +8427,7 @@ fn follow_next_breadcrumb(
                 let space = engine_core::typed_call!(crate::pathing::FAMILY, 0x0068_ef70, crate::pathing::navmesh::parent_space(e, crate::word_as(held))).addr();
                 engine_core::typed_call!(super::FAMILY, 0x008b_38d0, super::actor_pathing::build_request_ov2(e, crate::word_as(actor), crate::word_as(request), crate::word_as(node), crate::word_as(space), crate::word_as(reach), 0u32));
             } else {
-                let world_space = e.call(REFERENCE_GET_WORLD_SPACE, &args![actor]).u32();
+                let world_space = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, REFERENCE_GET_WORLD_SPACE, crate::cell_refs::reference_streams::tes_object_refr_get_world_space(e, crate::word_as(actor)))).u32();
                 let cell = engine_core::typed_call!(crate::ai_queries::FAMILY, 0x008d_6f30, crate::ai_queries::queries::word_at_40(e, crate::word_as(actor)));
                 engine_core::typed_call!(super::FAMILY, 0x008b_3880, super::actor_pathing::build_request(e, crate::word_as(actor), crate::word_as(request), crate::word_as(node), crate::word_as(cell), crate::word_as(world_space), crate::word_as(reach), 0u32));
             }
@@ -8938,8 +9113,17 @@ fn line_of_fire_clear(e: &mut Engine, this: Ptr, actor: u32, target: u32) -> boo
             let heading = e.vcall(actor, ACTOR_SLOT_GET_HEADING, &args![0u32]).f32();
             let difference = e.with_stack(4, |e, out| {
                 e.mem.set_f32(out.addr(), 0.0);
-                e.call(ACTIONS_ANGLE_DIFFERENCE, &args![heading, angle, out])
-                    .f32()
+                engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::forms::FAMILY,
+                    ACTIONS_ANGLE_DIFFERENCE,
+                    crate::forms::component_queries::globalfunc_get_half_turn(
+                        e,
+                        crate::word_as(heading),
+                        crate::word_as(angle),
+                        crate::word_as(out)
+                    )
+                ))
+                .f32()
             });
             let wrapped = engine_core::typed_call!(
                 crate::pathing::FAMILY,
@@ -8990,7 +9174,16 @@ fn load_field(e: &mut Engine, tes: u32, this: Ptr, offset: u32, size: u32) {
 
 fn load_id(e: &mut Engine, tes: u32) -> u32 {
     e.with_stack(4, |e, slot| {
-        e.call(LOAD_NUMERIC_ID, &args![tes, slot, 4u32]);
+        engine_core::typed_call!(
+            crate::forms::FAMILY,
+            LOAD_NUMERIC_ID,
+            crate::forms::actor_forms::tes_save_load_game_load_numeric_id(
+                e,
+                crate::word_as(tes),
+                crate::word_as(slot),
+                crate::word_as(4u32)
+            )
+        );
         e.mem.u32(slot.addr())
     })
 }
@@ -9019,8 +9212,17 @@ fn must_turn(e: &mut Engine, actor: u32, target_angle: f32) -> bool {
     let heading = e.vcall(actor, ACTOR_SLOT_GET_HEADING, &args![0u32]).f32();
     let difference = e.with_stack(4, |e, out| {
         e.mem.set_f32(out.addr(), 0.0);
-        e.call(ACTIONS_ANGLE_DIFFERENCE, &args![heading, target_angle, out])
-            .f32()
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            ACTIONS_ANGLE_DIFFERENCE,
+            crate::forms::component_queries::globalfunc_get_half_turn(
+                e,
+                crate::word_as(heading),
+                crate::word_as(target_angle),
+                crate::word_as(out)
+            )
+        ))
+        .f32()
     });
     let setting = engine_core::typed_call!(
         crate::multibound::FAMILY,
@@ -9453,7 +9655,15 @@ fn process_back_up_from(
                     .bool())
             {
                 let accepted = with_pathing_request(e, |e, request| {
-                    let world = e.call(REFERENCE_GET_WORLD_SPACE, &args![walk_target]).u32();
+                    let world = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        REFERENCE_GET_WORLD_SPACE,
+                        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                            e,
+                            crate::word_as(walk_target)
+                        )
+                    ))
+                    .u32();
                     let cell = engine_core::typed_call!(
                         crate::ai_queries::FAMILY,
                         0x008d_6f30,
@@ -9576,7 +9786,15 @@ fn process_pick_furniture(e: &mut Engine, this: Ptr<HighProcess>) {
                 )
                 .bool()
         {
-            e.call(LIST_REMOVE_ITEM, &args![list, furniture]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                LIST_REMOVE_ITEM,
+                crate::ai::combat_behavior::remove_list_item_by_pointer(
+                    e,
+                    crate::word_as(list),
+                    crate::word_as(furniture)
+                )
+            );
             let node = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, list));
             let next = e.mem.u32(node);
             e.mem.set_u32(furniture, next);
@@ -9642,7 +9860,15 @@ fn queue_unequip(e: &mut Engine, actor: u32, object: u32) {
 }
 
 fn reference_world_and_cell(e: &mut Engine, reference: u32) -> (u32, u32) {
-    let world = e.call(REFERENCE_GET_WORLD_SPACE, &args![reference]).u32();
+    let world = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        REFERENCE_GET_WORLD_SPACE,
+        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+            e,
+            crate::word_as(reference)
+        )
+    ))
+    .u32();
     let cell = engine_core::typed_call!(
         crate::ai_queries::FAMILY,
         0x008d_6f30,
@@ -9661,7 +9887,15 @@ fn remove_list_node(e: &mut Engine, node: u32, previous: u32) -> u32 {
         node
     } else {
         let slot = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-        e.call(ACTIONS_LIST_REMOVE_ITEM, &args![previous, slot]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            ACTIONS_LIST_REMOVE_ITEM,
+            crate::ai::combat_behavior::remove_list_item_by_pointer(
+                e,
+                crate::word_as(previous),
+                crate::word_as(slot)
+            )
+        );
         list_next(e, previous)
     }
 }
@@ -9934,8 +10168,14 @@ fn set_head_track_slot(e: &mut Engine, this: Ptr, index: u32, target: u32) {
     if target != 0 {
         e.mem.set_u8(base + HEAD_TRACKING_TARGET_FLAGS + index, 1);
         {
-            let parameters = args![this];
-            e.call(0x0090_14d0, &parameters);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_14d0,
+                crate::ai::process_actions::high_process_on_new_head_track_target(
+                    e,
+                    crate::word_as(this)
+                )
+            );
         };
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_4db0, crate::cell_refs::refr_lifecycle::set_targeted(e, crate::word_as(target), 1u8); words target, 1u32);
     } else {
@@ -10029,7 +10269,12 @@ fn travel_finish_procedures(e: &mut Engine, process: u32, package: u32) {
         0x0096_11e0,
         super::actor_frame::word_at_18(e, crate::word_as(package))
     );
-    let count = e.call(PROCEDURE_GET_COUNT, &args![procedure]).i32();
+    let count = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        PROCEDURE_GET_COUNT,
+        crate::ai::combat_behavior::procedure_get_procedure_count(e, crate::word_as(procedure))
+    ))
+    .i32();
     e.vcall(
         process,
         SLOT_SET_PROCEDURE_INDEX_RUNNING,
@@ -10835,7 +11080,15 @@ fn update_case_script_package(
             }
             e.with_stack(4, |e, slot| {
                 e.mem.set_u32(slot.addr(), entry);
-                e.call(LIST_REMOVE_ITEM, &args![process + LOW_OBJECT_LIST, slot]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    LIST_REMOVE_ITEM,
+                    crate::ai::combat_behavior::remove_list_item_by_pointer(
+                        e,
+                        crate::word_as(process + LOW_OBJECT_LIST),
+                        crate::word_as(slot)
+                    )
+                );
             });
         }
         e.set(this, HighProcess::fDetectListTimer, 0.0);
@@ -11586,7 +11839,15 @@ fn update_dispatch(
             e.vcall(process, SLOT_PROCESS_AMBUSH_WAIT, &args![mobile]);
         }
         0x1f => {
-            e.call(PROCESS_PROCESS_SURFACE, &args![this, mobile]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                PROCESS_PROCESS_SURFACE,
+                crate::ai::process_actions::high_process_process_surface(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(mobile)
+                )
+            );
         }
         0x20 => {
             if e.vcall(process, SLOT_GET_CURRENT_SPELL, &args![]).u32() == 0 {
@@ -11607,7 +11868,15 @@ fn update_dispatch(
             );
         }
         0x24 => {
-            e.call(PROCESS_PROCESS_SEARCH_FOR_TARGET, &args![this, mobile]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                PROCESS_PROCESS_SEARCH_FOR_TARGET,
+                crate::ai::process_actions::high_process_process_searchfor_target(
+                    e,
+                    crate::word_as(this),
+                    crate::word_as(mobile)
+                )
+            );
         }
         0x25 => {
             e.vcall(process, SLOT_PROCESS_CLEAR_MOUNT_POSITION, &args![mobile]);
@@ -12042,7 +12311,15 @@ fn use_furniture(e: &mut Engine, this: Ptr, package: u32, actor: u32, saved_targ
                 if current == 0 || e.call(0x0056_8260, &args![current, 0u32]).bool() {
                     break;
                 }
-                e.call(ACTIONS_LIST_REMOVE_ITEM, &args![chairs, base + 0x140]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    ACTIONS_LIST_REMOVE_ITEM,
+                    crate::ai::combat_behavior::remove_list_item_by_pointer(
+                        e,
+                        crate::word_as(chairs),
+                        crate::word_as(base + 0x140)
+                    )
+                );
                 let next = list_item(e, chairs);
                 e.mem.set_u32(base + 0x140, next);
                 e.call(0x0092_c680, &args![this]);
@@ -12485,7 +12762,17 @@ fn use_weapon_attack(
                 0x007a_f430,
                 leaf::word_at_20(e, process_target)
             );
-            entry = e.call(0x004d_0650, &args![inventory, form, 0u32]).u32();
+            entry = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004d_0650,
+                crate::forms::inventory_stacks::inventory_changes_get_inventory_item(
+                    e,
+                    crate::word_as(inventory),
+                    crate::word_as(form),
+                    crate::word_as(0u32)
+                )
+            ))
+            .u32();
         } else if item_form != 0 {
             entry = e
                 .call(0x004d_0650, &args![inventory, item_form, 0u32])
@@ -13279,7 +13566,15 @@ pub fn clear_acquire_list(e: &mut Engine, this: Ptr<HighProcess>) {
                     )
                 );
             }
-            e.call(LIST_REMOVE_ITEM, &args![list, holder]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                LIST_REMOVE_ITEM,
+                crate::ai::combat_behavior::remove_list_item_by_pointer(
+                    e,
+                    crate::word_as(list),
+                    crate::word_as(holder)
+                )
+            );
         });
     }
 }
@@ -13548,7 +13843,15 @@ pub fn process_create_follow(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr)
                     .vcall(process, SLOT_GET_INSTANCE_DATA_THAT_IS_RUNNING, &args![])
                     .u32();
                 let new_target = e.mem.u32(process + 0x40);
-                e.call(0x009f_0a20, &args![instance_data, new_target]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x009f_0a20,
+                    crate::ai::combat_groups::escortpackage_update_list_contains(
+                        e,
+                        crate::word_as(instance_data),
+                        crate::word_as(new_target)
+                    )
+                );
             }
         }
         created += 1;
@@ -13617,7 +13920,7 @@ pub fn process_observe_combat(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr
     if build_threats {
         let finished = e.with_stack(0x20, |e, array| {
             engine_core::typed_call!(super::FAMILY, 0x008c_1c00, super::actor_p7::construct_actor_array(e, crate::word_as(array)));
-            e.call(0x009f_8660, &args![observe, array]);
+            engine_core::typed_call!(crate::ai::FAMILY, 0x009f_8660, crate::ai::combat_procedures::spectator_package_create_threat_array(e, crate::word_as(observe), crate::word_as(array)));
             let count = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, array))
                 .into_ret()
                 .i32();
@@ -13647,7 +13950,7 @@ pub fn process_observe_combat(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr
                     for index in 0..count {
                         let slot = engine_core::typed_call!(crate::pathing::FAMILY, 0x006a_7ad0, crate::pathing::search::element(e, crate::word_as(array), crate::word_as(index)));
                         let threat = e.mem.u32(slot);
-                        e.call(0x009f_1310, &args![flee_package, threat]);
+                        engine_core::typed_call!(crate::ai::FAMILY, 0x009f_1310, crate::ai::combat_groups::flee_package_add_avoided_ref(e, crate::word_as(flee_package), crate::word_as(threat)));
                     }
                 }
                 finished = true;
@@ -13675,7 +13978,7 @@ pub fn process_observe_combat(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr
         let hide = base + 0x40;
         let location = base + 0x140;
         let mut mode = 0x201u32;
-        e.call(0x009f_8300, &args![observe, point_a]);
+        engine_core::typed_call!(crate::ai::FAMILY, 0x009f_8300, crate::ai::actor_state::spectatorpackage_initialize_event_center(e, crate::word_as(observe), crate::word_as(point_a)));
         let distance = engine_core::typed_call!(crate::refr_3d::FAMILY, 0x0057_2380, crate::refr_3d::queries::fn_00572380(e, crate::word_as(actor), crate::word_as(point_a)));
         let _ = distance;
         let cell = engine_core::typed_call!(crate::ai_queries::FAMILY, 0x008d_6f30, crate::ai_queries::queries::word_at_40(e, crate::word_as(actor)));
@@ -13688,7 +13991,7 @@ pub fn process_observe_combat(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr
         }
         engine_core::typed_call!(crate::ai::FAMILY, 0x009f_8020, crate::ai::combat_decisions::update_spectator_package(e, crate::word_as(observe), crate::word_as(actor)); registers observe, actor);
         if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(super::FAMILY, 0x008b_3bb0, super::actor_pathing::is_pathing_complete(e, crate::word_as(actor)))).bool() {
-            e.call(0x009f_7f20, &args![observe, actor, 1u32]);
+            engine_core::typed_call!(crate::ai::FAMILY, 0x009f_7f20, crate::ai::actor_state::spectatorpackage_invoke_threat_info_list(e, crate::word_as(observe), crate::word_as(actor), crate::word_as(1u32)));
             engine_core::typed_call!(crate::ai::FAMILY, 0x009f_7d70, crate::ai::combat_decisions::set_spectator_watching(e, crate::word_as(observe), crate::word_as(actor), crate::word_as(1u32)); registers observe, actor, 1u32);
             let now = engine_core::typed_call!(crate::scene::FAMILY, 0x0082_5c00, crate::scene::frame::word_at_14(e, crate::word_as(FRAME_TIMER)));
             let limit = e
@@ -13707,7 +14010,7 @@ pub fn process_observe_combat(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr
                     let flag = e.vcall(form + 0x30, 0x28, &args![]).u8();
                     engine_core::typed_call!(crate::pathing::FAMILY, 0x006e_2b50, crate::pathing::requests::set_cant_open_doors(e, crate::word_as(hide), crate::word_as(flag as u32)); words hide, flag as u32);
                 }
-                let position = e.call(0x009f_8300, &args![observe, point_b]).u32();
+                let position = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::ai::FAMILY, 0x009f_8300, crate::ai::actor_state::spectatorpackage_initialize_event_center(e, crate::word_as(observe), crate::word_as(point_b)))).u32();
                 let pathing_location = e.call(0x006d_ce10, &args![location, position, actor]).u32();
                 engine_core::typed_call!(crate::dispatch::FAMILY, 0x008d_bda0, crate::dispatch::forward::pathing_location_forward_to_member(e, crate::word_as(Ptr::<()>::new(hide)), crate::word_as(Ptr::<()>::new(pathing_location))));
                 engine_core::typed_call!(crate::forms::FAMILY, 0x004f_f7e0, crate::forms::fields::write_save_game_vtable(e, crate::word_as(location)));
@@ -13716,7 +14019,7 @@ pub fn process_observe_combat(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr
                 engine_core::typed_call!(super::FAMILY, 0x008d_bd80, super::fields::highprocess_write_f32_at_d8(e, crate::word_as(Ptr::<()>::new(hide)), crate::word_as(radius)));
                 let flee_distance = e.global::<f32>(0x0101_e6ec);
                 engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_3b00, crate::pathing::pathfind_request_fields::set_target_radius(e, crate::word_as(hide), crate::word_as(flee_distance)));
-                let flee_value = e.call(0x009f_8570, &args![observe]).u32();
+                let flee_value = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::ai::FAMILY, 0x009f_8570, crate::ai::actor_state::spectatorpackage_query_allocate(e, crate::word_as(observe)))).u32();
                 engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_61e0, crate::pathing::pathfind_cover_objects::set_avoid_node_array(e, crate::word_as(hide), crate::word_as(flee_value)));
                 if !(engine_core::typed_call!(super::FAMILY, 0x008b_b630, super::actor_p6::set_pathfinding_flee(e, crate::word_as(actor), crate::word_as(hide))) != 0) {
                     engine_core::typed_call!(crate::pathing::FAMILY, 0x006e_55e0, crate::pathing::requests::hide_dtor(e, crate::word_as(hide)));
@@ -13743,7 +14046,7 @@ pub fn process_observe_combat(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr
                 engine_core::typed_call!(crate::pathing::FAMILY, 0x006e_55e0, crate::pathing::requests::hide_dtor(e, crate::word_as(hide)));
             }
         } else if e.vcall(a, ACTOR_SLOT_IS_CREATURE, &args![]).bool() {
-            e.call(0x009f_7f20, &args![observe, actor, 1u32]);
+            engine_core::typed_call!(crate::ai::FAMILY, 0x009f_7f20, crate::ai::actor_state::spectatorpackage_invoke_threat_info_list(e, crate::word_as(observe), crate::word_as(actor), crate::word_as(1u32)));
             engine_core::typed_call!(crate::ai::FAMILY, 0x009f_7d70, crate::ai::combat_decisions::set_spectator_watching(e, crate::word_as(observe), crate::word_as(actor), crate::word_as(1u32)); registers observe, actor, 1u32);
         }
         engine_core::typed_call!(super::FAMILY, 0x008b_3b90, super::actor_pathing::is_pathing_failed(e, crate::word_as(actor)));
@@ -13848,7 +14151,15 @@ pub fn process_flee_non_combat(e: &mut Engine, this: Ptr<HighProcess>, actor: Pt
             flee_package = current;
         }
         if flee_package != 0 && target != 0 {
-            e.call(FLEE_PACKAGE_ADD_AVOIDED_REF, &args![flee_package, target]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                FLEE_PACKAGE_ADD_AVOIDED_REF,
+                crate::ai::combat_groups::flee_package_add_avoided_ref(
+                    e,
+                    crate::word_as(flee_package),
+                    crate::word_as(target)
+                )
+            );
         }
         return;
     }
@@ -13961,7 +14272,7 @@ pub fn process_flee(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
         let alive_reference =
             reference == 0 || e.vcall(reference, ACTOR_SLOT_IS_ACTOR, &args![]).bool();
         if (alive_reference && !following && flee == 0)
-            || (e.call(FLEE_PACKAGE_SHOULD_SHUT_DOWN, &args![flee]).bool()
+            || (engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::ai::FAMILY, FLEE_PACKAGE_SHOULD_SHUT_DOWN, crate::ai::combat_procedures::flee_package_should_shut_down(e, crate::word_as(flee)))).bool()
                 && !engine_core::typed_call!(super::FAMILY, 0x008b_06d0, super::actor_reactions::should_attack_actor(e, crate::word_as(actor), crate::word_as(player), false, crate::word_as(attack_word), false); words actor, player, 0u32, attack_word, 0u32))
         {
             stop = true;
@@ -14526,7 +14837,15 @@ pub fn evaluate_order_acquire_list(e: &mut Engine, this: Ptr<HighProcess>, actor
             engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_4db0, crate::cell_refs::refr_lifecycle::set_targeted(e, crate::word_as(reference), 1u8); words reference, 1u32);
             e.with_stack(4, |e, slot| {
                 e.mem.set_u32(slot.addr(), entry);
-                e.call(LIST_ADD_ITEM, &args![process + LOW_OBJECT_LIST, slot]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    LIST_ADD_ITEM,
+                    crate::ai::actor_state::highprocess_update_operator_new(
+                        e,
+                        crate::word_as(process + LOW_OBJECT_LIST),
+                        crate::word_as(slot)
+                    )
+                );
             });
         } else if entry != 0 {
             engine_core::typed_call!(
@@ -15215,7 +15534,15 @@ pub fn process_buy_object(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
         return;
     }
     let form_word = e.mem.u32(entry + 4);
-    let value = e.call(FORM_VALUE, &args![form_word]).i32();
+    let value = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        FORM_VALUE,
+        crate::forms::inventory_updates::tes_value_form_get_form_value(
+            e,
+            crate::word_as(form_word)
+        )
+    ))
+    .i32();
     let price = value.wrapping_mul(e.mem.i32(entry + ACQUIRE_COUNT));
     if e.mem.u32(process + LOW_TARGET) == 0 {
         let reference = e.mem.u32(entry);
@@ -15227,7 +15554,15 @@ pub fn process_buy_object(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
         }
     }
     let target = e.mem.u32(process + LOW_TARGET);
-    let door_flag = e.call(REFERENCE_HAS_EXTRA_FLAG, &args![target]).u32();
+    let door_flag = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        REFERENCE_HAS_EXTRA_FLAG,
+        crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+            e,
+            crate::word_as(target)
+        )
+    ))
+    .u32();
     let reached = if door_flag != 0 {
         let my_position = e.vcall(a, ACTOR_SLOT_POSITION, &args![]).u32();
         let distance = e.with_stack(12, |e, difference| {
@@ -15269,9 +15604,25 @@ pub fn process_buy_object(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
         ))
         .bool()
         {
-            let door_flag = e.call(REFERENCE_HAS_EXTRA_FLAG, &args![target]).u32();
+            let door_flag = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                REFERENCE_HAS_EXTRA_FLAG,
+                crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                    e,
+                    crate::word_as(target)
+                )
+            ))
+            .u32();
 
-            let world_space = e.call(REFERENCE_GET_WORLD_SPACE, &args![target]).u32();
+            let world_space = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                REFERENCE_GET_WORLD_SPACE,
+                crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                    e,
+                    crate::word_as(target)
+                )
+            ))
+            .u32();
             let cell = engine_core::typed_call!(
                 crate::ai_queries::FAMILY,
                 0x008d_6f30,
@@ -15798,7 +16149,15 @@ pub fn process_travel(
                     with_pathing_request(e, |e, request| {
                         let radius = e.global::<f32>(FURNITURE_WALK_RADIUS);
                         let furniture = e.mem.u32(process + PROCESS_CURRENT_FURNITURE);
-                        let world = e.call(REFERENCE_GET_WORLD_SPACE, &args![furniture]).u32();
+                        let world = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                            crate::cell_refs::FAMILY,
+                            REFERENCE_GET_WORLD_SPACE,
+                            crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                                e,
+                                crate::word_as(furniture)
+                            )
+                        ))
+                        .u32();
                         let cell = engine_core::typed_call!(
                             crate::ai_queries::FAMILY,
                             0x008d_6f30,
@@ -15873,7 +16232,16 @@ pub fn process_travel(
                     let current = e.vcall(a, ACTOR_SLOT_0X2BC, &args![0u32]).f32();
                     e.with_stack(4, |e, out| {
                         e.mem.set_f32(out.addr(), 0.0);
-                        e.call(ANGLE_DIFFERENCE, &args![current, heading, out]);
+                        engine_core::typed_call!(
+                            crate::forms::FAMILY,
+                            ANGLE_DIFFERENCE,
+                            crate::forms::component_queries::globalfunc_get_half_turn(
+                                e,
+                                crate::word_as(current),
+                                crate::word_as(heading),
+                                crate::word_as(out)
+                            )
+                        );
                     });
                     let degrees = engine_core::typed_call!(
                         crate::multibound::FAMILY,
@@ -15887,7 +16255,15 @@ pub fn process_travel(
                     let accepted = with_pathing_request(e, |e, request| {
                         let radius = travel_request_radius(e);
                         let furniture = e.mem.u32(process + PROCESS_CURRENT_FURNITURE);
-                        let world = e.call(REFERENCE_GET_WORLD_SPACE, &args![furniture]).u32();
+                        let world = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                            crate::cell_refs::FAMILY,
+                            REFERENCE_GET_WORLD_SPACE,
+                            crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                                e,
+                                crate::word_as(furniture)
+                            )
+                        ))
+                        .u32();
                         let cell = engine_core::typed_call!(
                             crate::ai_queries::FAMILY,
                             0x008d_6f30,
@@ -16087,7 +16463,7 @@ pub fn process_travel(
                     e.mem.set_i16(process + PROCESS_ANIM_ACTION_SUCCESS, 1);
                     return;
                 } else {
-                    e.call(PROCESS_ALIGN_TO_FURNITURE, &args![this, actor]);
+                    engine_core::typed_call!(crate::ai::FAMILY, PROCESS_ALIGN_TO_FURNITURE, crate::ai::process_actions::middle_high_process_align_to_furniture_and_add_post_anim_sit_sleep(e, crate::word_as(this), crate::word_as(actor)));
                 }
             }
         } else {
@@ -16585,7 +16961,15 @@ pub fn process_travel(
                     .bool())
             {
                 let accepted = with_pathing_request(e, |e, request| {
-                    let world = e.call(REFERENCE_GET_WORLD_SPACE, &args![walk_target]).u32();
+                    let world = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                        crate::cell_refs::FAMILY,
+                        REFERENCE_GET_WORLD_SPACE,
+                        crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                            e,
+                            crate::word_as(walk_target)
+                        )
+                    ))
+                    .u32();
                     let cell = engine_core::typed_call!(
                         crate::ai_queries::FAMILY,
                         0x008d_6f30,
@@ -17037,7 +17421,15 @@ pub fn process_activate(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, flag
         }
     }
     let target = e.mem.u32(process + PROCESS_TARGET);
-    let linked_door = e.call(REFERENCE_LINKED_DOOR_EXTRA, &args![target]).u32();
+    let linked_door = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        REFERENCE_LINKED_DOOR_EXTRA,
+        crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+            e,
+            crate::word_as(target)
+        )
+    ))
+    .u32();
     let mut arrived = false;
     let radius = e
         .call(
@@ -17703,7 +18095,15 @@ pub fn call_for_help(
     if word != 0 {
         e.vcall(word, ACTOR_SLOT_IS_ACTOR, &args![]);
     }
-    let interior = e.call(REFERENCE_GET_INTERIOR, &args![caller]).bool();
+    let interior = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        REFERENCE_GET_INTERIOR,
+        crate::cell_refs::reference_streams::tes_object_refr_get_interior(
+            e,
+            crate::word_as(caller)
+        )
+    ))
+    .bool();
     let setting = engine_core::typed_call!(
         crate::multibound::FAMILY,
         0x0043_d4d0,
@@ -18036,7 +18436,15 @@ pub fn process_alarm(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
                         crate::word_as(0u32)
                     )
                 );
-                e.call(EXTRA_ADD_FLOAT_AT_80, &args![extra, 0.0f32]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    EXTRA_ADD_FLOAT_AT_80,
+                    crate::ai::process_actions::highprocess_set_offset(
+                        e,
+                        crate::word_as(extra),
+                        crate::word_as(0.0f32)
+                    )
+                );
             }
             e.vcall(a, ACTOR_SLOT_0X400, &args![extra]);
         } else {
@@ -18369,7 +18777,7 @@ pub fn process_wander(
                     wander_request_with_limit(e, target.addr(), cell, radius, goal.addr());
                 }
             } else {
-                let world = e.call(REFERENCE_GET_WORLD_SPACE, &args![actor]).u32();
+                let world = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, REFERENCE_GET_WORLD_SPACE, crate::cell_refs::reference_streams::tes_object_refr_get_world_space(e, crate::word_as(actor)))).u32();
                 let handler = e.global::<u32>(DATA_HANDLER_GLOBAL);
                 let x = e.mem.f32(target.addr());
                 let y = e.mem.f32(target.addr() + 4);
@@ -18437,7 +18845,7 @@ pub fn process_wander(
                     return;
                 }
             }
-            let world = e.call(REFERENCE_GET_WORLD_SPACE, &args![actor]).u32();
+            let world = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, REFERENCE_GET_WORLD_SPACE, crate::cell_refs::reference_streams::tes_object_refr_get_world_space(e, crate::word_as(actor)))).u32();
             let goal_cell = engine_core::typed_call!(crate::ai_queries::FAMILY, 0x008d_6f30, crate::ai_queries::queries::word_at_40(e, crate::word_as(actor)));
             let goal_radius = e.global::<f32>(WANDER_GOAL_RADIUS);
             if !engine_core::typed_call!(super::FAMILY, 0x008b_3690, super::actor_pathing::set_pathfinding_goal_ov2(e, crate::word_as(actor), crate::word_as(goal), crate::word_as(goal_cell), crate::word_as(world), crate::word_as(goal_radius), 0u32))
@@ -18690,11 +19098,11 @@ pub fn process_surface_one_hour(e: &mut Engine, this: Ptr<HighProcess>, actor: P
         e.mem.set_u32(block.addr(), position[0]);
         e.mem.set_u32(block.addr() + 4, position[1]);
         e.mem.set_u32(block.addr() + 8, position[2]);
-        let water = e.call(REFERENCE_WATER_HEIGHT, &args![actor]).f64();
+        let water = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, REFERENCE_WATER_HEIGHT, crate::cell_refs::reference_streams::tes_object_refr_get_relevant_water_height(e, crate::word_as(actor)))).f64();
         e.mem
             .set_f32(block.addr() + 8, crate::native::to_float(water + f64::from(rise)));
         with_pathing_request(e, |e, request| {
-            let world = e.call(REFERENCE_GET_WORLD_SPACE, &args![actor]).u32();
+            let world = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, REFERENCE_GET_WORLD_SPACE, crate::cell_refs::reference_streams::tes_object_refr_get_world_space(e, crate::word_as(actor)))).u32();
             let cell = engine_core::typed_call!(crate::ai_queries::FAMILY, 0x008d_6f30, crate::ai_queries::queries::word_at_40(e, crate::word_as(actor)));
             engine_core::typed_call!(super::FAMILY, 0x008b_3880, super::actor_pathing::build_request(e, crate::word_as(actor), crate::word_as(request), crate::word_as(block), crate::word_as(cell), crate::word_as(world), crate::word_as(rise), 0u32));
             engine_core::typed_call!(crate::pathing::FAMILY, 0x006e_2960, crate::pathing::requests::set_goal_z_delta(e, crate::word_as(request), crate::word_as(rise)));
@@ -18797,8 +19205,17 @@ pub fn create_weapon_acquire_list(
         .addr();
         let item_change = if memory != 0 {
             let object = e.mem.u32(entry + 4);
-            e.call(ITEM_CHANGE_CONSTRUCTOR, &args![memory, object, 1u32])
-                .u32()
+            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                ITEM_CHANGE_CONSTRUCTOR,
+                crate::forms::component_queries::item_change_item_change(
+                    e,
+                    crate::word_as(memory),
+                    crate::word_as(object),
+                    crate::word_as(1u32)
+                )
+            ))
+            .u32()
         } else {
             0
         };
@@ -18882,7 +19299,11 @@ pub fn update(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
         super::records::get_high_process_b_skipped_update(e, crate::word_as(this))
     ) != 0;
     engine_core::typed_call!(super::FAMILY, 0x008c_8fd0, super::process_lists::set_package_step(e, crate::word_as(this), 0u8); words this, 0u32);
-    e.call(PROCESS_UPDATE_HEAD_TRACK_TARGETS, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        PROCESS_UPDATE_HEAD_TRACK_TARGETS,
+        crate::ai::process_actions::high_process_update_head_track_targets(e, crate::word_as(this))
+    );
     if mobile == 0 {
         update_non_actor(e, this, a);
         update_finish(e, a);
@@ -19286,7 +19707,7 @@ pub fn update(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
                 e.vcall(process, SLOT_PROCESS_GET_UP_ONE_HOUR, &args![mobile]);
             }
         } else {
-            e.call(PROCESS_ALIGN_TO_FURNITURE, &args![this, mobile]);
+            engine_core::typed_call!(crate::ai::FAMILY, PROCESS_ALIGN_TO_FURNITURE, crate::ai::process_actions::middle_high_process_align_to_furniture_and_add_post_anim_sit_sleep(e, crate::word_as(this), crate::word_as(mobile)));
         }
     }
     if package == 0
@@ -19490,7 +19911,17 @@ pub fn recover_stolen_items(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) 
         );
         e.set(this, HighProcess::bActivateAnim, 1);
         let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, player));
-        e.call(FIND_SPECIAL_IDLE_TO_PLAY, &args![this, actor, form, player]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            FIND_SPECIAL_IDLE_TO_PLAY,
+            crate::ai::combat_behavior::high_process_find_special_idleto_play(
+                e,
+                crate::word_as(this),
+                crate::word_as(actor),
+                crate::word_as(form),
+                crate::word_as(player)
+            )
+        );
 
         let extra_list = engine_core::typed_call!(
             crate::scripts::FAMILY,
@@ -19558,13 +19989,28 @@ pub fn recover_stolen_items(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) 
             let changes = e
                 .call(EXTRA_GET_CONTAINER_CHANGES, &args![player_extra])
                 .u32();
-            e.call(
+            engine_core::typed_call!(
+                crate::forms::FAMILY,
                 INVENTORY_REMOVE_STOLEN_ITEMS,
-                &args![changes, player, holder, crime_word],
+                crate::forms::inventory_stacks::inventory_changes_remove_stolen_items(
+                    e,
+                    crate::word_as(changes),
+                    crate::word_as(player),
+                    crate::word_as(holder),
+                    crate::word_as(crime_word)
+                )
             );
             e.with_stack(4, |e, holder_word| {
                 e.mem.set_u32(holder_word.addr(), crime);
-                e.call(LIST_REMOVE_ITEM, &args![list, holder_word]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    LIST_REMOVE_ITEM,
+                    crate::ai::combat_behavior::remove_list_item_by_pointer(
+                        e,
+                        crate::word_as(list),
+                        crate::word_as(holder_word)
+                    )
+                );
             });
             engine_core::typed_call!(
                 super::FAMILY,
@@ -19917,9 +20363,14 @@ pub fn escort_one_hour(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, _unus
                         );
                         let next = e.mem.u32(node);
                         e.mem.set_u32(process + LOW_ACQUIRE_OBJECT, next);
-                        e.call(
+                        engine_core::typed_call!(
+                            crate::ai::FAMILY,
                             LIST_REMOVE_ITEM,
-                            &args![process + LOW_OBJECT_LIST, process + LOW_ACQUIRE_OBJECT],
+                            crate::ai::combat_behavior::remove_list_item_by_pointer(
+                                e,
+                                crate::word_as(process + LOW_OBJECT_LIST),
+                                crate::word_as(process + LOW_ACQUIRE_OBJECT)
+                            )
                         );
                         let entry = e.mem.u32(process + LOW_ACQUIRE_OBJECT);
                         let wanted = e.mem.u32(entry);
@@ -20444,7 +20895,7 @@ pub fn wander_one_hour(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, _unus
         engine_core::typed_call!(crate::forms::FAMILY, 0x0067_5de0, crate::forms::package_place::location_coord(e, crate::word_as(package), crate::word_as(position), crate::word_as(actor)));
         let mut cell = engine_core::typed_call!(crate::ai_queries::FAMILY, 0x008d_6f30, crate::ai_queries::queries::word_at_40(e, crate::word_as(actor)));
         if cell == 0 {
-            let world = e.call(REFERENCE_GET_WORLD_SPACE, &args![actor]).u32();
+            let world = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, REFERENCE_GET_WORLD_SPACE, crate::cell_refs::reference_streams::tes_object_refr_get_world_space(e, crate::word_as(actor)))).u32();
             let handler = e.global::<u32>(DATA_HANDLER_GLOBAL);
             let x = e.mem.f32(position.addr());
             let y = e.mem.f32(position.addr() + 4);
@@ -20468,7 +20919,7 @@ pub fn wander_one_hour(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, _unus
             }
             let goal_radius = e.global::<f32>(WANDER_GOAL_RADIUS_FAR);
             let goal_cell = engine_core::typed_call!(crate::ai_queries::FAMILY, 0x008d_6f30, crate::ai_queries::queries::word_at_40(e, crate::word_as(actor)));
-            let world = e.call(REFERENCE_GET_WORLD_SPACE, &args![actor]).u32();
+            let world = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, REFERENCE_GET_WORLD_SPACE, crate::cell_refs::reference_streams::tes_object_refr_get_world_space(e, crate::word_as(actor)))).u32();
             engine_core::typed_call!(super::FAMILY, 0x008b_3690, super::actor_pathing::set_pathfinding_goal_ov2(e, crate::word_as(actor), crate::word_as(position), crate::word_as(goal_cell), crate::word_as(world), crate::word_as(goal_radius), 0u32));
             if engine_core::typed_call!(crate::interface::FAMILY, 0x0070_3180, crate::interface::interface_cpp::interface_get_target_refr(e)) == a {
                 let x = f64::from(e.mem.f32(position.addr()));
@@ -20556,7 +21007,17 @@ pub fn process_activate_one_hour(
         );
     }
     let target = e.mem.u32(process + PROCESS_TARGET);
-    let arrived = if e.call(REFERENCE_LINKED_DOOR_EXTRA, &args![target]).u32() != 0 {
+    let arrived = if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        REFERENCE_LINKED_DOOR_EXTRA,
+        crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+            e,
+            crate::word_as(target)
+        )
+    ))
+    .u32()
+        != 0
+    {
         activate_one_hour_door_arrived(e, actor, target)
     } else {
         e.vcall(package, PACKAGE_SLOT_0X144, &args![actor, 0u32])
@@ -20578,7 +21039,17 @@ pub fn process_activate_one_hour(
             e.vcall(process, SLOT_PROCESS_GET_UP_ONE_HOUR, &args![actor]);
         }
         let target = e.mem.u32(process + PROCESS_TARGET);
-        let destination = if e.call(REFERENCE_LINKED_DOOR_EXTRA, &args![target]).u32() == 0 {
+        let destination = if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            REFERENCE_LINKED_DOOR_EXTRA,
+            crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                e,
+                crate::word_as(target)
+            )
+        ))
+        .u32()
+            == 0
+        {
             let position = e.vcall(target, ACTOR_SLOT_POSITION, &args![]).u32();
             [
                 e.mem.u32(position),
@@ -20607,7 +21078,15 @@ pub fn process_activate_one_hour(
             )
             .f32();
         let target = e.mem.u32(process + PROCESS_TARGET);
-        let world = e.call(REFERENCE_GET_WORLD_SPACE, &args![target]).u32();
+        let world = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            REFERENCE_GET_WORLD_SPACE,
+            crate::cell_refs::reference_streams::tes_object_refr_get_world_space(
+                e,
+                crate::word_as(target)
+            )
+        ))
+        .u32();
         let cell = engine_core::typed_call!(
             crate::ai_queries::FAMILY,
             0x008d_6f30,
@@ -20640,7 +21119,17 @@ pub fn process_activate_one_hour(
             return false;
         }
         let target = e.mem.u32(process + PROCESS_TARGET);
-        arrived = if e.call(REFERENCE_LINKED_DOOR_EXTRA, &args![target]).u32() == 0 {
+        arrived = if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::cell_refs::FAMILY,
+            REFERENCE_LINKED_DOOR_EXTRA,
+            crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link(
+                e,
+                crate::word_as(target)
+            )
+        ))
+        .u32()
+            == 0
+        {
             e.vcall(package, PACKAGE_SLOT_0X144, &args![actor, 0u32])
                 .bool()
         } else {
@@ -20800,7 +21289,11 @@ pub fn update_process(e: &mut Engine, this: Ptr, actor: Ptr, delta: f32) {
         crate::game_update::player_steps::reset_greet(e, crate::word_as(player))
     );
     let mut keep_going = true;
-    e.call(0x0090_1550, &args![this]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0090_1550,
+        crate::ai::process_actions::high_process_update_head_track_targets(e, crate::word_as(this))
+    );
     if actor_local != 0
         && engine_core::typed_call!(
             crate::cell_refs::FAMILY,
@@ -21513,7 +22006,7 @@ pub fn evaluate_detection(e: &mut Engine, this: Ptr, actor: Ptr) -> bool {
                         && !{let parameters=args![this, player_group]; e.inline_helper().call(0x008f_5410,&parameters).bool()}
                     {
                         let manager = e.mem.u32(0x011f_1958);
-                        if e.call(0x0099_2530, &args![manager, actor, player]).bool() {
+                        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::ai::FAMILY, 0x0099_2530, crate::ai::combat_groups::combat_manager_get_want_to_help_group(e, crate::word_as(manager), crate::word_as(actor), crate::word_as(player)))).bool() {
                             let block = engine_core::typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt::crt_a::operator_new(e, 0x14u32)).addr();
                             let record = if block == 0 {
                                 0
@@ -21937,7 +22430,15 @@ pub fn process_use_weapon(e: &mut Engine, this: Ptr, actor: Ptr) -> bool {
         0x0055_b980,
         crate::ai_queries::queries::word_at_2c(e, crate::word_as(package))
     );
-    let inventory = e.call(0x004b_f220, &args![actor]).u32();
+    let inventory = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_f220,
+        crate::forms::component_queries::inventory_changes_get_inventory_changes(
+            e,
+            crate::word_as(actor)
+        )
+    ))
+    .u32();
     let mut target = typed_call!(leaf::FAMILY, 0x0067_1d10, leaf::word_at_30(e, package));
     let data = engine_core::typed_call!(
         crate::forms::FAMILY,
@@ -22038,7 +22539,7 @@ pub fn process_use_weapon(e: &mut Engine, this: Ptr, actor: Ptr) -> bool {
         if data_target != 0 {
             match engine_core::typed_call!(crate::forms::FAMILY, 0x0051_9b00, crate::forms::package_target::targ_type(e, crate::word_as(data_target)); registers data_target).u32() {
                 0 => aim_target = engine_core::typed_call!(crate::forms::FAMILY, 0x0068_0020, crate::forms::package_target::targ_reference(e, crate::word_as(data_target))),
-                3 => aim_target = e.call(0x0056_9b80, &args![actor]).u32(),
+                3 => aim_target = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_9b80, crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link_c(e, crate::word_as(actor)))).u32(),
                 1 | 2 => {
                     let name = e.vcall(package, 0x130, &args![]).u32();
 
@@ -22449,7 +22950,14 @@ pub fn process_use_item_at(e: &mut Engine, this: Ptr, actor: Ptr) -> bool {
         crate::ai_queries::queries::word_at_2c(e, crate::word_as(package))
     );
 
-    e.call(0x004b_f220, &args![actor]);
+    engine_core::typed_call!(
+        crate::forms::FAMILY,
+        0x004b_f220,
+        crate::forms::component_queries::inventory_changes_get_inventory_changes(
+            e,
+            crate::word_as(actor)
+        )
+    );
     let target = typed_call!(leaf::FAMILY, 0x0067_1d10, leaf::word_at_30(e, package));
     if package_location != 0
         && engine_core::typed_call!(
@@ -22664,7 +23172,7 @@ pub fn process_use_item_at(e: &mut Engine, this: Ptr, actor: Ptr) -> bool {
                 let reference = engine_core::typed_call!(crate::forms::FAMILY, 0x0068_0020, crate::forms::package_target::targ_reference(e, crate::word_as(package_target)));
                 selected = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, reference));
             } else if engine_core::typed_call!(crate::forms::FAMILY, 0x0051_9b00, crate::forms::package_target::targ_type(e, crate::word_as(package_target)); registers package_target).i32() == 3 {
-                let reference = e.call(0x0056_9b80, &args![actor]).u32();
+                let reference = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0056_9b80, crate::cell_refs::reference_streams::tesobjectrefr_query_extra_get_link_c(e, crate::word_as(actor)))).u32();
                 selected = if reference == 0 {
                     0
                 } else {
@@ -22745,7 +23253,18 @@ pub fn get_save_size(e: &mut Engine, this: Ptr, flags: u32, context: u32) -> u16
         size = size.wrapping_add(1);
     }
     size = size.wrapping_add(2);
-    size = size.wrapping_add(e.call(0x0092_6350, &args![this, context]).u16());
+    size = size.wrapping_add(
+        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0092_6350,
+            crate::ai::actor_state::middle_high_process_get_char_controller_save_size(
+                e,
+                crate::word_as(this),
+                crate::word_as(context)
+            )
+        ))
+        .u16(),
+    );
     if engine_core::typed_call!(
         super::FAMILY,
         0x008d_f040,
@@ -22979,10 +23498,27 @@ pub fn save_game(e: &mut Engine, this: Ptr, flags: u32, context: u32) {
         }
         save_local(e, tes, u32::from(selected), 1);
     }
-    let controller_size = e.call(0x0092_6350, &args![this, context]).u16();
+    let controller_size = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0092_6350,
+        crate::ai::actor_state::middle_high_process_get_char_controller_save_size(
+            e,
+            crate::word_as(this),
+            crate::word_as(context)
+        )
+    ))
+    .u16();
     save_local(e, tes, u32::from(controller_size), 2);
     if controller_size != 0 {
-        e.call(0x0092_6490, &args![this, context]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0092_6490,
+            crate::ai::actor_state::middle_high_process_save_char_controller(
+                e,
+                crate::word_as(this),
+                crate::word_as(context)
+            )
+        );
     }
     if engine_core::typed_call!(
         super::FAMILY,
@@ -23356,7 +23892,15 @@ pub fn init_load_game(e: &mut Engine, this: Ptr, a: u32, b: u32, c: u32) {
             } else {
                 e.with_stack(4, |e, slot| {
                     e.mem.set_u32(slot.addr(), state);
-                    e.call(ACTIONS_LIST_REMOVE_ITEM, &args![previous, slot]);
+                    engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        ACTIONS_LIST_REMOVE_ITEM,
+                        crate::ai::combat_behavior::remove_list_item_by_pointer(
+                            e,
+                            crate::word_as(previous),
+                            crate::word_as(slot)
+                        )
+                    );
                 });
                 node = list_next(e, previous);
             }
@@ -24108,7 +24652,18 @@ pub fn evaluate_detection_pair(
                 }
             {
                 let manager = e.mem.u32(0x011f_1958);
-                if e.call(0x0099_2530, &args![manager, actor, other]).bool() {
+                if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0099_2530,
+                    crate::ai::combat_groups::combat_manager_get_want_to_help_group(
+                        e,
+                        crate::word_as(manager),
+                        crate::word_as(actor),
+                        crate::word_as(other)
+                    )
+                ))
+                .bool()
+                {
                     let mut queue = true;
                     let in_combat = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                         super::FAMILY,
@@ -24386,7 +24941,15 @@ pub fn update_followers(e: &mut Engine, _this: Ptr, actor: u32, hours: f32) {
         if e.mem.u32(slot) == 0 {
             break;
         }
-        e.call(FOLLOWER_LIST_ADD, &args![work, slot]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            FOLLOWER_LIST_ADD,
+            crate::ai::actor_state::highprocess_update_operator_new(
+                e,
+                crate::word_as(work),
+                crate::word_as(slot)
+            )
+        );
         node = list_next(e, node);
     }
     let player = e.mem.u32(PLAYER);
@@ -24639,7 +25202,15 @@ pub fn compute_can_initiate_dialogue_with_npc(
     if state == 0 {
         return false;
     }
-    let value = e.call(0x0043_5e00, &args![state + 0x18]).f64();
+    let value = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_5e00,
+        crate::cell_refs::reference_updates::extradataobjects_query(
+            e,
+            crate::word_as(state + 0x18)
+        )
+    ))
+    .f64();
     value < e.global::<f64>(0x0101_db88)
 }
 
@@ -24763,8 +25334,17 @@ pub fn process_use_idle_marker(e: &mut Engine, this: Ptr, actor: u32, marker: u3
         let actor_height = e.mem.f32(actor_node + 8);
         let angle = e.with_stack(4, |e, zero| {
             e.mem.set_f32(zero.addr(), 0.0);
-            e.call(0x004b_15e0, &args![actor_height, target_height, zero])
-                .f32()
+            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::forms::FAMILY,
+                0x004b_15e0,
+                crate::forms::component_queries::globalfunc_get_half_turn(
+                    e,
+                    crate::word_as(actor_height),
+                    crate::word_as(target_height),
+                    crate::word_as(zero)
+                )
+            ))
+            .f32()
         });
         let wrapped = engine_core::typed_call!(crate::pathing::FAMILY, 0x0040_8840, crate::pathing::point::abs(e, crate::word_as(angle)); registers angle).f64();
         if e.global::<f64>(0x0101_ffa0) < wrapped {
@@ -25484,7 +26064,16 @@ pub fn process_guard_wait_to_attack(e: &mut Engine, this: Ptr, actor: u32, state
             0x008a_1710,
             super::actor_update::current_weapon(e, crate::word_as(actor))
         );
-        if e.call(0x004c_0c60, &args![weapon]).bool() {
+        if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::forms::FAMILY,
+            0x004c_0c60,
+            crate::forms::component_queries::inventorychanges_get_weapon_type_2(
+                e,
+                crate::word_as(weapon)
+            )
+        ))
+        .bool()
+        {
             e.vcall(base, 0x400, &args![1u32]);
         }
     }
@@ -25498,7 +26087,15 @@ pub fn process_guard_wait_to_attack(e: &mut Engine, this: Ptr, actor: u32, state
         crate::scripts::run::float_at_c(e, engine_core::Ptr::new(0x011f_6394))
     ))
     .f32();
-    e.call(0x0090_3160, &args![state, seconds]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0090_3160,
+        crate::ai::process_actions::highprocess_set_offset_2(
+            e,
+            crate::word_as(state),
+            crate::word_as(seconds)
+        )
+    );
     let mut attack = inner;
     let mut warn = false;
     if !inner {
@@ -25731,7 +26328,15 @@ pub fn evaluate_combat_detection_lists(e: &mut Engine, this: Ptr<HighProcess>, a
                 .u32()
                     == 0x16
             {
-                e.call(0x009f_1310, &args![package, avoided]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x009f_1310,
+                    crate::ai::combat_groups::flee_package_add_avoided_ref(
+                        e,
+                        crate::word_as(package),
+                        crate::word_as(avoided)
+                    )
+                );
             }
             node = node_next(e, node);
         }
@@ -26417,7 +27022,15 @@ pub fn process_sandman(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
             );
         } else {
             e.vcall(actor.addr(), 0x2a8, &args![process + 0x148]);
-            let height = e.call(0x0056_8650, &args![process + 0x148]).f32();
+            let height = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                crate::cell_refs::FAMILY,
+                0x0056_8650,
+                crate::cell_refs::reference_updates::tesobjectrefr_get_offset(
+                    e,
+                    crate::word_as(process + 0x148)
+                )
+            ))
+            .f32();
             e.vcall(actor.addr(), 0x2c4, &args![height]);
         }
         return;
