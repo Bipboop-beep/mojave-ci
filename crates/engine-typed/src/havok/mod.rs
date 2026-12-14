@@ -193,6 +193,7 @@ pub(crate) mod sdk;
 pub mod shapes;
 pub mod simulation_operations;
 pub mod solver;
+pub mod symmetric_agents;
 pub mod transform_shape;
 pub mod triangle_shape;
 pub mod unary_action;
@@ -1616,5 +1617,6 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(simulation_operations::funcs());
     all.extend(vehicle_meshes::funcs());
     all.extend(world_shapes::funcs());
+    all.extend(symmetric_agents::funcs());
     all
 }

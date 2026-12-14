@@ -28156,3 +28156,5 @@ mod constraint_context;
 mod inertia_vectors;
 #[path = "typed_havok/world_shapes.rs"]
 mod world_shapes;
+#[path = "typed_havok/symmetric_agents.rs"]
+mod symmetric_agents;
