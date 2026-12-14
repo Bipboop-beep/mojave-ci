@@ -588,6 +588,7 @@ const CALLEES: &[u32] = &[
     0x00ad_8930,
     0x00ad_8b30,
     0x00ad_8ce0,
+    0x00ad_8da0,
     0x00af_fd10,
     0x00b0_0260,
     0x00b5_7e30,
@@ -1154,7 +1155,7 @@ fn interface_hide_menus_diff() {
         interface::interface_cpp::interface_hide_menus()
     ))
     .in_arena_and(&[], CALLEES, &[], &[0, 1, 2], put_open_menu)
-    .goes_by_address(&[0x004a_4040])
+    .goes_by_address(&[0x004a_4040, 0x0047_0470, 0x008d_8520])
     .run()
     .assert_same();
 }
@@ -1717,6 +1718,7 @@ fn fn_00704bc0_diff() {
         interface::interface_cpp::fn_00704bc0()
     ))
     .in_arena(&[], CALLEES, &[])
+    .goes_by_address(&[0x0040_37b0, 0x004b_e2d0, 0x0040_37d0, 0x004b_ddd0])
     .run()
     .assert_same();
 }
@@ -1782,6 +1784,7 @@ fn fn_00704f50_diff() {
         interface::interface_cpp::fn_00704f50()
     ))
     .in_arena(&[], CALLEES, &[])
+    .goes_by_address(&[0x0047_0470, 0x008d_8520])
     .run()
     .assert_same();
 }
@@ -7280,6 +7283,11 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x005b3a8d, "scripts"),
         (0x0072fe3e, "interface"),
         (0x0072ff20, "interface"),
+        (0x0075_bf18, "interface"),
+        (0x0075_bf97, "interface"),
+        (0x0075_d1a5, "interface"),
+        (0x0078_18b2, "interface"),
+        (0x0078_2876, "interface"),
         (0x00847c45, "save"),
         (0x00847fd9, "save"),
         (0x00848c3c, "save"),
