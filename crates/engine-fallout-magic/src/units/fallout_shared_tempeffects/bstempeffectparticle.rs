@@ -542,7 +542,7 @@ pub fn fn_00689840(e: &mut Engine, this: Ptr, object: u32) -> f32 {
         while i < count {
             let child = e.call(CHILD_AT, &args![node, i]).u32();
             if child != 0 {
-                let range = fn_00689840(e, this, child);
+                let range = e.call(0x0068_9840, &args![this, child]).f64() as f32;
                 let larger = e
                     .call(
                         FLOAT_MAX_00404010,

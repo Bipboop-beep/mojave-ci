@@ -3030,7 +3030,11 @@ pub fn longest_animation(e: &mut Engine, this: Ptr, object: u32) -> f32 {
             )
             .addr();
             if child != 0 {
-                let range = typed_call!(crate::magic::FAMILY, 0x0068_9840, crate::magic::effect_updates::longest_animation(e, this, child); inline);
+                let range = typed_call!(
+                    crate::magic::FAMILY,
+                    0x0068_9840,
+                    crate::magic::effect_updates::longest_animation(e, this, child)
+                );
                 let larger = engine_core::typed_call!(crate::draw_f::FAMILY, 0x0040_4010, crate::draw_f::helpers::float_max(e, crate::word_as(x87_quiet_bits(longest)), crate::word_as(x87_store32(f64::from(range)))); registers x87_quiet_bits(longest), x87_store32(f64::from(range)))
                     .f64();
                 longest = x87_store32(larger);

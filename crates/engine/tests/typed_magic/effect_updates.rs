@@ -1955,26 +1955,6 @@ fn quiet(_: &mut Engine, _: &[u32]) -> Ret {
     Ret::default()
 }
 
-fn hit_effect_calls(e: &Engine, addr: u32) -> Vec<Vec<u32>> {
-    e.call_log
-        .as_ref()
-        .unwrap()
-        .iter()
-        .filter(|(a, _)| *a == addr)
-        .map(|(_, w)| w.clone())
-        .collect()
-}
-
-fn b046_calls_to(e: &Engine, address: u32) -> Vec<Vec<u32>> {
-    e.call_log
-        .as_ref()
-        .unwrap()
-        .iter()
-        .filter(|(a, _)| *a == address)
-        .map(|(_, words)| words.clone())
-        .collect()
-}
-
 fn rig(e: &mut Engine, effect: u32) -> (Log, Log) {
     e.map(MODEL_LOADER, 4);
     e.set_global(MODEL_LOADER, LOADER);
@@ -3809,10 +3789,6 @@ fn prepare_debris_clones_or_caches_then_places_the_node(e: &mut Engine, stage: u
     }
 
     e.call(0x0068_2d10, &words);
-    let _ = b046_calls_to(&e, 0x004a_d050);
-
-    let _ = b046_calls_to(&e, 0x0043_d410);
-
     let _ = e.mem.u32(DEBRIS_LIST + 4);
 
     e.set_global(0x011d_ea10, 0x0cac_0000u32);
@@ -4458,9 +4434,6 @@ fn prepare_init_restarts_the_players_particles_and_attaches_add_ons(
     }
 
     e.call(0x0081_fc70, &args![this]);
-
-    let _ = hit_effect_calls(&e, UPDATE_PARTICLES);
-
     args![this].to_vec()
 }
 
@@ -5014,13 +4987,7 @@ fn effects_magic_item_finished_loading() {
         effect_updates::magic_item_finished_loading(Ptr)
     ))
     .goes_by_address(EFFECTS_CALLS)
-    .translation_calls_plainly(&[
-        0x0040_a300,
-        0x0040_a420,
-        0x0040_b580,
-        0x0040_b6b0,
-        0x0040_b800,
-    ])
+    .translation_calls_plainly(&[0x0040_a420, 0x0040_b580, 0x0040_b800])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5084,7 +5051,7 @@ fn effects_value_modifier_effect_start() {
         effect_updates::value_modifier_effect_start(Ptr<ActiveEffect>)
     ))
     .goes_by_address(EFFECTS_CALLS)
-    .translation_calls_plainly(&[0x0082_be10, 0x0082_ce70])
+    .translation_calls_plainly(&[0x0082_ce70])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -5097,7 +5064,6 @@ fn effects_value_modifier_effect_start() {
 fn effects_falloff_between_limits() {
     Diff::new(entry!(0x0064_9390, effect_updates::falloff_between_limits(f32, f32, f32, f32, u8, f32, u8) -> f64))
        .goes_by_address(EFFECTS_CALLS)
-       .translation_calls_plainly(&[0x0064_94b0])
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0])])
        .max_calls(4096)
@@ -5147,7 +5113,6 @@ fn effects_place_debris_node() {
         effect_updates::place_debris_node(Ptr, u32, u32, u32, u32, u32, u32, u32)
     ))
     .goes_by_address(EFFECTS_CALLS)
-    .translation_calls_plainly(&[0x0068_3190, 0x0068_3310, 0x0068_33b0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
