@@ -272,6 +272,9 @@ fn construct(e: &mut Engine, a: &[u32]) -> Ret {
 fn stand_ins(e: &mut Engine) {
     crate::locks::install(e);
     super::havok_members::install_rigid_body_init(e);
+    const BV_SHAPE_VTABLE: u32 = 0x010c_6ff8;
+    e.mem
+        .set_u32(BV_SHAPE_VTABLE + 0x1c, super::havok_members::SHAPE_BOUNDS);
     const OBJECT_COUNT: u32 = 0x011f_4400;
     e.map(OBJECT_COUNT, 4);
     e.set_global(OBJECT_COUNT, 7u32);
@@ -540,7 +543,7 @@ impl InitHavokCase for Diff {
             .family(&distant_terrain::DISTANT_TERRAIN)
             .family(&havok::HAVOK)
             .family(&facegen::FACEGEN)
-            .goes_by_address(super::havok_members::RIGID_BODY_INIT_CALLEES)
+            .family(&engine_typed::crt::CRT)
             // The extra data lookup (the scene family's) and the quaternion (the collision family's,
             // tested with its node below) stand in.
             .goes_by_address(&[NODE_GET_EXTRA_DATA, QUATERNION_FROM_ROTATION, BSX_FLAGS_SET])

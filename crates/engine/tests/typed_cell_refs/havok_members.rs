@@ -15,7 +15,7 @@ use super::{nothing, ret, CELL_REFS};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::cell_refs::havok_members;
-use engine_typed::{facegen, havok, scene};
+use engine_typed::{crt, facegen, havok, scene};
 
 /// The exe's globals: the instance counters, the identity quaternion and the memory router's TLS
 /// index.
@@ -130,10 +130,16 @@ fn world_object(e: &mut Engine, answer: u32) -> u32 {
     object
 }
 
-pub(super) const RIGID_BODY_INIT_CALLEES: &[u32] = &[0x00ca_8c90, 0x00ca_8420];
 pub(super) const RIGID_BODY_POST_INIT: u32 = 0x00ff_81bc;
+pub(super) const SHAPE_BOUNDS: u32 = 0x00ff_821c;
+const FIXED_MOTION_CONSTRUCT: u32 = 0x00d1_dfa0;
+const UFLOAT_ASSIGN: u32 = 0x00ca_9360;
+const ADD_REFERENCE: u32 = 0x00c9_0510;
+const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
+const SHAPE_KEY_LIMIT: u32 = 0x00d2_1960;
 
 pub(super) fn install_rigid_body_init(e: &mut Engine) {
+    e.map(0x0100_0000, 0x0030_0000);
     for (address, bits) in [
         (0x0104_da4c, 0x3400_0000),
         (0x0103_0ff4, 0x3e19_999a),
@@ -142,6 +148,9 @@ pub(super) fn install_rigid_body_init(e: &mut Engine) {
         (0x0101_7d00, 0x3a83_126f),
         (0x0104_ffb8, 0xba83_126f),
         (0x0101_1d78, 0),
+        (0x0101_2054, 0xbf80_0000),
+        (0x0101_6248, 0x3f00_0000),
+        (0x0102_31a8, 0x3ecc_cccd),
     ] {
         e.map(address, 4);
         e.mem.set_u32(address, bits);
@@ -165,17 +174,37 @@ pub(super) fn install_rigid_body_init(e: &mut Engine) {
         Ret::default()
     });
     e.register(RIGID_BODY_POST_INIT, nothing);
-    e.register(0x00ca_8c90, |e, a| {
-        e.mem.set_u32(a[0] + 0x10, 0);
-        ret(a[0])
-    });
-    for address in [0x00ca_8420, 0x00c9_05b0, 0x00a2_9680] {
+    const FIXED_MOTION_VTABLE: u32 = 0x010c_6cdc;
+    for (slot, address) in [(0xc, 0x00c8_6380), (0x1c, 0x00d1_dec0), (0x2c, 0x00d1_dee0)] {
+        e.mem.set_u32(FIXED_MOTION_VTABLE + slot, address);
         e.register(address, nothing);
     }
+    e.register(FIXED_MOTION_CONSTRUCT, |e, a| {
+        e.mem.set_u32(a[0], FIXED_MOTION_VTABLE);
+        e.mem.set_u8(a[0] + 8, 4);
+        ret(a[0])
+    });
+    for address in [UFLOAT_ASSIGN, ADD_REFERENCE, REMOVE_REFERENCE, 0x00a2_9680] {
+        e.register(address, nothing);
+    }
+    e.register(SHAPE_KEY_LIMIT, |_, _| ret(0));
+    e.register(SHAPE_BOUNDS, |e, a| {
+        for (offset, value) in [(0, -1.0f32), (0x10, 1.0f32)] {
+            for lane in 0..4 {
+                e.mem.set_f32(a[3] + offset + 4 * lane, value);
+            }
+        }
+        Ret::default()
+    });
 }
 
 fn rigid_body_init_world(e: &mut Engine) {
     install_rigid_body_init(e);
+    const PATTERN_SHAPE: u32 = 0x6b6b_6b6b;
+    let shape_table = patterned(e, 0x20);
+    e.mem.set_u32(shape_table + 0x1c, SHAPE_BOUNDS);
+    e.map(PATTERN_SHAPE, 0x20);
+    e.mem.set_u32(PATTERN_SHAPE, shape_table);
     let table = patterned(e, 0x20);
     let allocator = patterned(e, 0x10);
     e.mem
@@ -358,7 +387,7 @@ fn havok_rigid_body_new() {
     ))
     .family(&CELL_REFS)
     .family(&havok::HAVOK)
-    .goes_by_address(RIGID_BODY_INIT_CALLEES)
+    .family(&crt::CRT)
     .goes_by_address(&[0x004e_e810])
     .goes_by_address(&[0x004b_5120])
     .inputs(&[Input::Of(SEEDS)])
