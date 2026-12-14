@@ -61,7 +61,6 @@ const MOON_SHADOW_TEXTURE: u32 = 0x0104_ed3c;
 /// `NiMatrix3::MakeXRotation` (`00524ac0`), the second rotation (`004a0c90`), the
 /// translation (`004bc1f0`, three floats), the rotation set (`0043fa80`) and the matrix
 /// product (`0043f8d0`).
-const MAKE_X_ROTATION: u32 = 0x0052_4ac0;
 const MAKE_SECOND_ROTATION: u32 = 0x004a_0c90;
 const SET_TRANSLATE: u32 = 0x004b_c1f0;
 /// `BSShaderManager::PrepareObject` (`00b57e30`, cdecl).

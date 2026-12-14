@@ -61,7 +61,6 @@ const POINT2_PLUS_POINT2: u32 = 0x004d_fe30;
 const SCALAR_TIMES_POINT: u32 = 0x004a_3760;
 const COLOUR_TIMES_SCALAR: u32 = 0x0053_2f40;
 const COLOUR_PLUS_COLOUR: u32 = 0x0053_2e40;
-const POINT_CROSS: u32 = 0x004b_3800;
 const UNITIZE: u32 = 0x004a_0c10;
 /// The square root (`00ec6040`: the value in ST0, its root in ST0).
 const SQUARE_ROOT: u32 = 0x00ec_6040;

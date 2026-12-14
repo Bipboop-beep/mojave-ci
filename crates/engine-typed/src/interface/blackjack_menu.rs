@@ -1394,7 +1394,6 @@ pub fn fn_00738270(e: &mut Engine, this: Ptr) {
 
 const MODEL_LOAD_FILE: u32 = 0x0044_7080;
 const TEXTURE_MANAGER: u32 = 0x011d_ea10;
-const SWAP_LANGUAGE_TEXTURE_PATH: u32 = 0x004b_7240;
 const FIND_CHARACTERS: u32 = 0x0048_12f0;
 /// `"\"` (`01013444`), `"%s%s"` (`0101996c`), the terminal texture folder (`01070a18`),
 /// `"%s%s_Back.dds"` (`01070a08`), `"%s%s_%c%c%c.dds"` (`010709f8`).

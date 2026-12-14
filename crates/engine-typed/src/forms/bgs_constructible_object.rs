@@ -37,10 +37,8 @@ const LOAD_TEXTURE_CHUNK: u32 = 0x0048_e3d0;
 /// `TESScriptableForm::InitItem`.
 const SCRIPTABLE_INIT_ITEM: u32 = 0x0048_cd90;
 /// `BGSDestructibleObjectForm::LoadChunk`.
-const LOAD_DESTRUCTIBLE_CHUNK: u32 = 0x0047_81e0;
 
 const SCRIPTABLE_SAVE: u32 = 0x0048_cca0;
-const DESTRUCTIBLE_SAVE: u32 = 0x0047_7f20;
 
 /// Chunk signatures, as the little-endian words of their four letters.
 const CHUNK_EDID: u32 = 0x4449_4445;

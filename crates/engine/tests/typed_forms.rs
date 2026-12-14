@@ -6858,7 +6858,7 @@ const OB_SCALE_AT: u32 = 0x40;
 
 /// The callees answered by a word of their own. `00693ef0`, which sets the reference's flag 0x10,
 /// is a pathing native and runs as it is.
-const OB_ANSWERED: [u32; 39] = [
+const OB_ANSWERED: [u32; 38] = [
     0x0064_df10, // the string's deallocate
     0x0051_0130, // the parent list's removal
     0x0048_95b0, // the form's model path
@@ -7950,7 +7950,7 @@ fn ob_clone_3d() {
     Diff::new(entry!(0x0050_ee50, object::bound_object_clone_3d(u32, u32, u8) -> u32))
         .goes_by_address(LOCKFREE_HELPERS)
         .ob()
-        .family(&engine_typed::scene::SCENE)
+        .goes_by_address(&[0x00a5_c570, 0x0043_b480])
         .goes_by_address(&[0x0045_7ba0, 0x0057_15d0])
         .goes_by_address(&[0x0044_31f0, 0x0044_8a80, 0x009c_dae0])
         .goes_by_address(&[0x0044_4ed0, 0x0044_aed0])

@@ -76,7 +76,6 @@ const SIMPLE_LIST_REMOVE: u32 = 0x0090_5330;
 /// The health rounding `00476b20` (cdecl float) and the damage rounding `004bd510`
 /// (value, step).
 const ROUND_TO_MULTIPLE: u32 = 0x004b_d510;
-const HEALTH_ROUND: u32 = 0x0047_6b20;
 /// `CombatFormulas::CalcWeaponDamageForDisplay`, `CalcArmorRating` (cdecl; ST0) and the armour
 /// value `004be060` of an object.
 const CALC_WEAPON_DAMAGE: u32 = 0x0064_50f0;

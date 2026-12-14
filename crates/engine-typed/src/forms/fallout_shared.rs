@@ -333,8 +333,6 @@ pub fn deleting_destruct_tree(e: &mut Engine, this: u32, flags: u32) -> u32 {
     this
 }
 
-const DESTRUCTIBLE_INIT_ITEM: u32 = 0x0047_8be0;
-
 // Typed from 0051bb80
 /// `TESObjectTREE`'s `InitItem` slot: unless form flag 8 is set, the destructible component
 /// (+0x54) resolves and form flag 8 is set.

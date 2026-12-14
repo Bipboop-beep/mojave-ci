@@ -215,7 +215,6 @@ const VECTOR_CONSTRUCTOR_ITERATOR: u32 = 0x0040_1050;
 /// `006815c0`: the `NiPoint3` constructor the iterator runs.
 const POINT_CONSTRUCT: u32 = 0x0068_15c0;
 /// `MakeTriangle` (engine map), `cdecl`: three points by value, a colour, a flag.
-const MAKE_TRIANGLE: u32 = 0x004b_3570;
 /// `00c58f00` (`cdecl`: radius, segments, colour) and `00c58d30` (`cdecl`: three floats, two
 /// counts, colour): the circle and the marker geometry.
 const MAKE_CIRCLE: u32 = 0x00c5_8f00;
@@ -225,7 +224,6 @@ const SET_TRANSLATE_XYZ: u32 = 0x004b_c1f0;
 /// `00440460` (`thiscall`, `RET 4`): an object's translation from a point.
 const SET_TRANSLATE: u32 = 0x0044_0460;
 /// `AddNoLightingPropertyRecurse` (engine map), `cdecl`.
-const ADD_NO_LIGHTING_PROPERTY_RECURSE: u32 = 0x004b_6e90;
 /// `BSShaderManager::PrepareObject` (engine map), `cdecl`.
 const PREPARE_OBJECT: u32 = 0x00b5_7e30;
 /// `NiAVObject::UpdateProperties` (engine map), `thiscall`.

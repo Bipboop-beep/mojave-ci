@@ -78,7 +78,6 @@ const PICK_DATA_NEW: u32 = 0x004a_3c20;
 const FILTER_NEW: u32 = 0x0062_a190;
 const Z_ROTATION: u32 = 0x004a_0c90;
 const LOOKING: u32 = 0x0093_1d70;
-const X_ROTATION: u32 = 0x0052_4ac0;
 const MATRIX_ROW: u32 = 0x005d_f560;
 const MATRIX_SET_COLUMN: u32 = 0x005d_f510;
 const PICK_FROM: u32 = 0x004a_3da0;

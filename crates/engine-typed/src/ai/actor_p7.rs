@@ -133,7 +133,6 @@ const COMBAT_GROUP_FILL_TARGET_ARRAY: u32 = 0x0098_6760;
 const COMBAT_GROUP_FILL_MEMBER_ARRAY: u32 = 0x0098_6b00;
 /// `Actor::FakeWeaponHitSound`'s callees: the first collision object under a node (`cdecl`), the
 /// sound request's constructor, the target's object and its kind, and the impact mixer's play.
-const FIND_FIRST_COLLISION_OBJECT: u32 = 0x004b_5260;
 const HIT_SOUND_REQUEST_CONSTRUCTOR: u32 = 0x0062_40d0;
 const OBJECT_GET_KIND: u32 = 0x0062_05a0;
 const IMPACT_MIXER_PLAY_COLLISION_SOUND: u32 = 0x0083_7550;

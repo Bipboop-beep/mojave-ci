@@ -2018,7 +2018,6 @@ const STRING_LENGTH_C: u32 = 0x0044_a670;
 /// else n) * divisor`.
 const ROUND_DIVIDE: u32 = 0x004b_d510;
 /// `00476b20` (`cdecl`): one `float` in, a `float` out (it calls `00404090`).
-const ROUND_FLOAT: u32 = 0x0047_6b20;
 /// `CombatFormulas::CalcArmorRating` (Xbox PDB), `cdecl`: integer, `float`.
 const CALC_ARMOR_RATING: u32 = 0x0064_6360;
 /// Source and target type descriptors of the armor cast, and the three

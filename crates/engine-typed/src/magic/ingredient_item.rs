@@ -18,13 +18,11 @@ const MAGIC_ITEM: u32 = 0x30;
 /// The components' `InitItem`s (thiscall on the component, the form): script, destructible data,
 /// model texture swap; and `MagicItemObject::InitItem` (thiscall).
 const SCRIPT_INIT: u32 = 0x0048_cd90;
-const DESTRUCTIBLE_INIT: u32 = 0x0047_8be0;
 const MODEL_INIT: u32 = 0x0048_aa80;
 /// The components' saves (thiscall on the component): `TESModelTextureSwap::Save` (three tags,
 /// `RET 0xc`), `TESTexture::Save` (a tag), `TESScriptableForm::Save`,
 /// `BGSDestructibleObjectForm::Save`, `BGSEquipType::Save`.
 const SCRIPT_SAVE: u32 = 0x0048_cca0;
-const DESTRUCTIBLE_SAVE: u32 = 0x0047_7f20;
 /// The chunk tags `MODL`, `MODT`, `MODS` and `ICON`.
 const TAG_MODL: u32 = 0x4c44_4f4d;
 const TAG_MODT: u32 = 0x5444_4f4d;

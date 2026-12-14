@@ -89,7 +89,6 @@ const TAG_DATA: u32 = 0x4154_4144;
 /// `TESScriptableForm::Save`, `BGSDestructibleObjectForm::Save`, `BGSPickupPutdownSounds::Save`,
 /// `BGSEquipType::Save`.
 const SCRIPT_SAVE: u32 = 0x0048_cca0;
-const DESTRUCTIBLE_SAVE: u32 = 0x0047_7f20;
 /// The `MagicItem` slot of the chunk tag (`GetChunkID`) and of the data block (`GetData`).
 const SLOT_CHUNK_ID: u32 = 0x24;
 const SLOT_DATA: u32 = 0x28;
@@ -98,7 +97,6 @@ const SLOT_EDITOR_ID: u32 = 0x130;
 /// The components' `InitItem`s (thiscall on the component, the form): script, destructible data,
 /// model texture swap, pickup and putdown sounds; and `MagicItemObject::InitItem` (thiscall).
 const SCRIPT_INIT: u32 = 0x0048_cd90;
-const DESTRUCTIBLE_INIT: u32 = 0x0047_8be0;
 const MODEL_INIT: u32 = 0x0048_aa80;
 const SOUNDS_INIT: u32 = 0x0047_b6a0;
 /// `__RTDynamicCast` (cdecl: object, offset, from, to, is a reference) and the type descriptors it
@@ -120,7 +118,6 @@ const READ_CHUNK: u32 = 0x0047_2890;
 /// component's store of a form id (`006ecd40`, thiscall).
 const MODEL_LOAD: u32 = 0x0048_92d0;
 const TEXTURE_LOAD: u32 = 0x0048_e3d0;
-const DESTRUCTIBLE_LOAD: u32 = 0x0047_81e0;
 const UNPACK_TEXTURE_SWAP: u32 = 0x0048_a7b0;
 /// The components' offsets from the `MagicItem` subobject: model, icon, message icon, script,
 /// equip type, destructible data, pickup and putdown sounds.

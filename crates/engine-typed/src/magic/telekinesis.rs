@@ -30,7 +30,6 @@ const SET_FOUR: u32 = 0x0041_4430;
 const COPY_ROWS: u32 = 0x0062_4b10;
 /// `MakeTriPoint` (`004b29b0`, `cdecl`, three words) and `TES::AddTempDebugObject`
 /// (`00458e20`, `thiscall`, two words) on `TES` (`011dea10`).
-const MAKE_TRI_POINT: u32 = 0x004b_29b0;
 const TES: u32 = 0x011d_ea10;
 /// The floats 5.0 (`0101712c`) and 50.0 (`0101b268`) the debug marker is made with.
 const MARKER_SIZE: u32 = 0x0101_712c;

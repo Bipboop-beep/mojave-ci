@@ -103,7 +103,6 @@ const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 /// `operator new`.
 const OPERATOR_NEW: u32 = 0x0040_1000;
 /// `NiPoint3::Cross` (`this`, out, other).
-const POINT3_CROSS: u32 = 0x004b_3800;
 /// `NiTMapBase::SetAt` of the pair map (`this`, key, value).
 const PAIR_MAP_SET: u32 = 0x0069_4c50;
 

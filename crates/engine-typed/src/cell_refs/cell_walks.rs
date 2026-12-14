@@ -117,8 +117,6 @@ const LIST_INSERT_FRONT: u32 = 0x005a_e3d0;
 const GAME_TIME: u32 = 0x011d_e7b8;
 const CELL_SET_DETACH_TIME: u32 = 0x0054_6b10;
 const DETACHED_FOREVER: u32 = u32::MAX;
-const BASE_DESTRUCTION: u32 = 0x0047_5400;
-const DESTRUCTION_APPLY: u32 = 0x0047_7090;
 const SET_LOCATION: u32 = 0x0057_5830;
 const DATA_HANDLER_POINTER: u32 = 0x011c_3f2c;
 /// The form types the reattach check treats apart: containers, the actor bases' range, the type

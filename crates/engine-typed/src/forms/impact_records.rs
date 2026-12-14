@@ -1,4 +1,5 @@
 //! Impact sets, destructible stages, weather and race records.
+use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::types::{NiPoint3, NiTMap};
 use engine_core::x87::{fistp_chop, fistp_chop64};
@@ -253,7 +254,6 @@ const ANIMATIONS_FIND_GROUP: u32 = 0x0049_5740;
 const ANIMATIONS_GET_SEQUENCE: u32 = 0x0049_6500;
 const ANIM_GROUP_LOOKUP: u32 = 0x005f_2370;
 const ARROW_NAME: u32 = 0x0102_031c;
-const ATTACH_PROPERTY: u32 = 0x0043_9410;
 const BIPED_MODEL_LIST: u32 = 0xE0;
 const CASING_RANGE: u32 = 0x0101_e704;
 const CAST_CLASS: u32 = 0x011f_a010;
@@ -299,7 +299,6 @@ const EDITOR_MARKER_NAME: u32 = 0x0102_030c;
 const EFFECT_DATA_CONSTRUCT: u32 = 0x00b6_68b0;
 const EMBEDDED_WEAPON_NODE: u32 = 0x35C;
 const ENCHANTABLE_FORM: u32 = 0x74;
-const ENCHANTABLE_FORM_INIT_ITEM: u32 = 0x00483210;
 const ENDIAN_OFFSETS: [u32; 44] = [
     0x04, 0x08, 0x10, 0x14, 0x18, 0x1C, 0x2C, 0x30, 0x34, 0x38, 0x3C, 0x40, 0x44, 0x48, 0x4C, 0x50,
     0x54, 0x58, 0x5C, 0x60, 0x64, 0x68, 0x6C, 0x70, 0x74, 0x78, 0x7C, 0x80, 0x84, 0x88, 0x8C, 0x90,
@@ -511,10 +510,8 @@ const MODEL_GET_MODEL_SLOT: u32 = 0x14;
 const MODEL_LOADER: u32 = 0x011c_3b3c;
 const MODEL_LOADER_QUEUE: u32 = 0x0044_3d30;
 const MODEL_TEXTURE_SWAP_INIT_ITEM: u32 = 0x0048aa80;
-const MODEL_TEXTURE_SWAP_SAVE: u32 = 0x0048_a520;
 const MORPHER_CONTROLLER_CLASS: u32 = 0x011f_3728;
 const NAME_LENGTH: u32 = 0x0047_4cb0;
-const NI_ARRAY_NEW: u32 = 0x00aa_1070;
 const NI_LINES_CONSTRUCT: u32 = 0x00a7_46e0;
 const NI_TRI_SHAPE_CONSTRUCT: u32 = 0x00a7_4410;
 const NOTIFIED_OBJECT: u32 = 0x011e_0e80;
@@ -552,7 +549,6 @@ const REFERENCE_IS_ACTOR_SLOT: u32 = 0x100;
 const REFERENCE_NODE_SLOT: u32 = 0x20c;
 const RELOAD_JAM_SETTING_TABLE: u32 = 0x0119_b2bc;
 const REPAIR_ITEM_LIST: u32 = 0xBC;
-const REPAIR_ITEM_LIST_INIT_ITEM: u32 = 0x0047b8e0;
 const RESOLVED_FIELDS: [(u32, u32, u32); 24] = [
     (0x21C, TYPE_TES_SOUND, MESSAGE_OPEN_SOUND),
     (0x220, TYPE_TES_SOUND, MESSAGE_OPEN_SOUND_2),
@@ -677,7 +673,6 @@ const TRIANGLE_INDICES: [u16; 6] = [0, 2, 1, 0, 1, 2];
 const TRI_POINT_INDICES: [u16; 24] = [
     0, 2, 1, 0, 3, 2, 0, 4, 3, 0, 1, 4, 1, 2, 5, 2, 3, 5, 3, 4, 5, 4, 1, 5,
 ];
-const TRUNCATE_FLOAT: u32 = 0x0040_4090;
 const TWO: u32 = 0x0101_62c0;
 const TYPE_ACTOR: u32 = 0x0118_46d4;
 const TYPE_ACTOR_VALUE_OWNER: u32 = 0x0119_9c1c;
@@ -697,7 +692,6 @@ const TYPE_TES_OBJECT_STAT: u32 = 0x0118_6568;
 const TYPE_TES_RACE: u32 = 0x0118_6370;
 const TYPE_TES_SOUND: u32 = 0x0118_32fc;
 const TYPE_TES_WEATHER: u32 = 0x0118_629c;
-const UPDATE_3D_POSITION: u32 = 0x0056_2020;
 const VATS_ATTACK_NAME: u32 = 0x368;
 const VATS_SPECIAL_DATA: u32 = 0x370;
 const WEAPON_DAMAGE_FIGURE: u32 = 0x0064_5380;
@@ -842,7 +836,8 @@ fn carry_over_transform(e: &mut Engine, reference: Ptr, old_transform: u32, new_
             crate::word_as(orientation)
         )
     );
-    let rotation: [u32; 9] = std::array::from_fn(|i| e.mem.u32(combined + 4 * i as u32));
+    let rotation: [u32; 9] =
+        std::array::from_fn(|i| e.mem.u32(combined + 4 * u32::try_from(i).unwrap()));
     let [a, b, c, d, f, g, h, i, j] = rotation;
     engine_core::typed_call!(
         crate::refr_3d::FAMILY,
@@ -1126,8 +1121,10 @@ fn expel_from_node(e: &mut Engine, this: Ptr<TesObjectWeap>, actor: Ptr, node: u
         crate::draw::packet::world_translate(e, crate::word_as(node))
     );
     for (index, word) in vector_words(e, node_position).into_iter().enumerate() {
-        e.mem
-            .set_u32(block + LOCAL_POSITION + 4 * index as u32, word);
+        e.mem.set_u32(
+            block + LOCAL_POSITION + 4 * u32::try_from(index).unwrap(),
+            word,
+        );
     }
     let rotation = engine_core::typed_call!(
         crate::forms::FAMILY,
@@ -1249,7 +1246,7 @@ fn expel_from_node(e: &mut Engine, this: Ptr<TesObjectWeap>, actor: Ptr, node: u
         )
     );
 
-    let factor = (1.0f64 + random as f64) as f32;
+    let factor = to_float(1.0f64 + random as f64);
     engine_core::typed_call!(
         crate::pathing::FAMILY,
         0x0043_9180,
@@ -1262,10 +1259,10 @@ fn expel_from_node(e: &mut Engine, this: Ptr<TesObjectWeap>, actor: Ptr, node: u
     typed_call!(crate::forms::FAMILY, 0x0052_5340, crate::forms::impact_records::normalize_direction(e, Ptr::new(block + LOCAL_SPIN_DIRECTION)); inline);
     let direction_z = e.mem.f32(block + LOCAL_SPIN_DIRECTION + 8);
     let speed_z =
-        (setting_float(e, SETTING_GUN_SHELL_ROTATE_SPEED) as f64 * direction_z as f64) as f32;
+        to_float(setting_float(e, SETTING_GUN_SHELL_ROTATE_SPEED) as f64 * direction_z as f64);
     let direction_x = e.mem.f32(block + LOCAL_SPIN_DIRECTION);
     let speed_x =
-        (setting_float(e, SETTING_GUN_SHELL_ROTATE_SPEED) as f64 * direction_x as f64) as f32;
+        to_float(setting_float(e, SETTING_GUN_SHELL_ROTATE_SPEED) as f64 * direction_x as f64);
     typed_call!(
         leaf::FAMILY,
         0x0041_6870,
@@ -1287,7 +1284,8 @@ fn expel_from_node(e: &mut Engine, this: Ptr<TesObjectWeap>, actor: Ptr, node: u
         )
         .u32();
     for (index, word) in vector_words(e, rotated).into_iter().enumerate() {
-        e.mem.set_u32(block + LOCAL_SPIN + 4 * index as u32, word);
+        e.mem
+            .set_u32(block + LOCAL_SPIN + 4 * u32::try_from(index).unwrap(), word);
     }
 
     let first_person_player = actor.addr() == player
@@ -1426,9 +1424,9 @@ fn forget_marker_root(e: &mut Engine, node: Ptr) {
 
 pub(crate) fn health_percentage(e: &mut Engine, health: f32, max: u32) -> u8 {
     let hundred: f64 = e.global(HUNDRED);
-    let ratio = (health as f64 * hundred / max as f64) as f32;
+    let ratio = to_float(health as f64 * hundred / max as f64);
     let rounded = typed_call!(crate::forms::FAMILY, 0x0047_6b20, crate::forms::impact_records::round_health_up(e, ratio); inline);
-    fistp_chop(rounded as f64) as u8
+    crate::word_as::<u8>(fistp_chop(rounded as f64))
 }
 
 fn kill_model_egt(e: &mut Engine, egt: Ptr, path: Ptr, model: u32) {
@@ -1785,9 +1783,9 @@ fn new_tri_shape(
 }
 
 fn new_triangle_indices(e: &mut Engine, indices: &[u16]) -> u32 {
-    let block = { let arg0 = 2 * indices.len() as u32; engine_core::typed_call!(crate::dispatch::FAMILY, 0x00aa_1070, crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(arg0)); registers arg0) }.u32();
+    let block = { let arg0 = 2 * u32::try_from(indices.len()).unwrap(); engine_core::typed_call!(crate::dispatch::FAMILY, 0x00aa_1070, crate::dispatch::runtime_objects::allocate_bytes(e, crate::word_as(arg0)); registers arg0) }.u32();
     for (i, &index) in indices.iter().enumerate() {
-        e.mem.set_u16(block + 2 * i as u32, index);
+        e.mem.set_u16(block + 2 * u32::try_from(i).unwrap(), index);
     }
     block
 }
@@ -1797,7 +1795,7 @@ fn parity_even(value: u8) -> bool {
 }
 
 fn part_differs(e: &mut Engine, part: u32, other: u32) -> bool {
-    e.vcall(part, 0xc, &args![other]).u32() as u8 != 0
+    e.vcall(part, 0xc, &args![other]).u8() != 0
 }
 
 fn player(e: &Engine) -> Ptr {
@@ -2233,7 +2231,7 @@ fn snap_geometry(
                     crate::word_as(first_world + 12 * first_index)
                 )
             );
-            let distance = engine_core::typed_call!(crate::pathing::FAMILY, 0x0045_7990, crate::pathing::point::length(e, crate::word_as(difference)); registers difference).f64() as f32;
+            let distance = to_float(engine_core::typed_call!(crate::pathing::FAMILY, 0x0045_7990, crate::pathing::point::length(e, crate::word_as(difference)); registers difference).f64());
             if distance < nearest_distance {
                 nearest = first_index;
                 nearest_distance = distance;
@@ -2809,12 +2807,7 @@ fn x87_compare(st0: f64, operand: f64) -> u8 {
 }
 
 fn x87_truncate_to_i32(value: f64) -> i32 {
-    let truncated = value.trunc();
-    if truncated.is_nan() || !(-2_147_483_648.0..2_147_483_648.0).contains(&truncated) {
-        i32::MIN
-    } else {
-        truncated as i32
-    }
+    fistp_chop(value)
 }
 
 // Typed from 00475400
@@ -2912,7 +2905,7 @@ pub fn apply_stage_damage(
         return;
     }
     let old_percentage = health_percentage(e, health, max_health);
-    let mut new_health = (health as f64 - damage as f64) as f32;
+    let mut new_health = to_float(health as f64 - damage as f64);
     if e.vcall(reference.addr(), 0x100, &args![]).bool() {
         let value = e.vcall(reference.addr() + 0xa4, 8, &args![0x10u32]).i32();
         new_health = value as f32;
@@ -2995,7 +2988,7 @@ pub fn apply_stage_damage(
                 crate::forms::records::stage_cap_damage_set(e, crate::word_as(stage))
             ) {
                 let product = stage_percentage as u32 * max_health;
-                new_health = (product as f64 / hundred) as f32;
+                new_health = to_float(product as f64 / hundred);
                 new_percentage = stage_percentage;
                 break;
             }
@@ -3045,7 +3038,7 @@ pub fn apply_stage_damage(
                 .ptr::<()>();
                 typed_call!(crate::forms::FAMILY, 0x0047_6ec0, crate::forms::impact_records::bgs_destructible_object_form_update_damage_stage_nodes(e,
                     node,
-                    crossed_damage_stage as u8); inline);
+                    crate::word_as::<u8>(crossed_damage_stage)); inline);
                 engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0057_a3c0, crate::cell_refs::operations::tes_object_refr_update_addon_node_sounds(e, crate::word_as(reference), 0u8); words reference, 0u32);
             }
         }
@@ -3102,7 +3095,7 @@ pub fn apply_stage_damage(
         } else {
             0
         };
-        let selector = selector_word as u8;
+        let selector = crate::word_as::<u8>(selector_word);
         let debris = e.get(stage, DestructibleObjectStage::pDebris);
         let count = e.get(stage, DestructibleObjectStage::iDebrisCount);
         if !debris.is_null() && count != 0 {
@@ -3250,7 +3243,7 @@ pub fn round_health_up(e: &mut Engine, value: f32) -> f32 {
     } else {
         truncated as f64
     };
-    result as f32
+    to_float(result)
 }
 
 // Typed from 00476cb0
@@ -3438,7 +3431,7 @@ pub fn repair_stage_health(e: &mut Engine, this: Ptr<BGSDestructibleObjectForm>,
     }
     if previous_percentage < percentage {
         let hundred: f64 = e.global(HUNDRED);
-        let new_health = (previous_percentage as f64 / hundred * max as f64) as f32;
+        let new_health = to_float(previous_percentage as f64 / hundred * max as f64);
         let list = engine_core::typed_call!(
             crate::scripts::FAMILY,
             0x005d_43c0,
@@ -3588,11 +3581,11 @@ pub fn damage_related_references(e: &mut Engine) {
             && !typed_call!(leaf::FAMILY, 0x0044_0da0, leaf::form_flag_800(e, reference))
             && !typed_call!(leaf::FAMILY, 0x0044_0d80, leaf::form_flag_20(e, reference))
         {
-            let damage = (rate as f64 * scale as f64) as f32;
+            let damage = to_float(rate as f64 * scale as f64);
             let mode_pointer = engine_core::typed_call!(
                 crate::multibound::FAMILY,
                 0x0043_d4d0,
-                crate::multibound::getters::setting_float(e, engine_core::Ptr::new(0x011c_3ea4))
+                crate::multibound::getters::setting_value(e, engine_core::Ptr::new(0x011c_3ea4))
             );
             if e.mem.u32(mode_pointer) == 1 {
                 if e.vcall(reference, 0x100, &args![]).bool() {
@@ -3692,7 +3685,7 @@ pub fn time_to_matching_stage(
     let data = e.get(this, BGSDestructibleObjectForm::pData);
     let total_health = e.get(data, DestructibleObjectData::iHealth);
     let mut total = 0.0f32;
-    let mut threshold = ((total_health as f64 * percentage as f64) / hundred) as f32;
+    let mut threshold = to_float((total_health as f64 * percentage as f64) / hundred);
     let mut previous_rate = 0u32;
     let mut index = 0u32;
     loop {
@@ -3707,9 +3700,9 @@ pub fn time_to_matching_stage(
                 break;
             }
             let health = e.get(data, DestructibleObjectData::iHealth);
-            let here = ((health as f64 * stage_percentage as f64) / hundred) as f32;
+            let here = to_float((health as f64 * stage_percentage as f64) / hundred);
             total =
-                (((threshold as f64 - here as f64) / previous_rate as f64) + total as f64) as f32;
+                to_float(((threshold as f64 - here as f64) / previous_rate as f64) + total as f64);
             threshold = here;
             let explosion = e.get(stage, DestructibleObjectStage::pExplosion);
             if !explosion.is_null() {
@@ -3806,7 +3799,7 @@ pub fn bgs_destructible_object_form_save(e: &mut Engine, this: Ptr<BGSDestructib
                 0x14u32
             )
         );
-        e.mem.set_u8(record + 1, index as u8);
+        e.mem.set_u8(record + 1, crate::word_as::<u8>(index));
         let current = |e: &Engine| {
             let data = e.get(this, BGSDestructibleObjectForm::pData);
             stage_at(e, data, index)
@@ -4527,13 +4520,13 @@ pub fn make_tri_point(e: &mut Engine, radius: f32, color: Ptr, add_property: boo
     let vertices = super::file_records::component_new_array(e, 12, 6, POINT3_EMPTY_CONSTRUCTOR);
     let scratch = e.mem.alloc(12);
     let square_root_of_two: f64 = e.global(SQUARE_ROOT_OF_TWO);
-    let apex = (radius as f64 * square_root_of_two) as f32;
+    let apex = to_float(radius as f64 * square_root_of_two);
     store_point(e, scratch, vertices, 0.0, 0.0, apex);
     store_point(e, scratch, vertices + 12, -radius, radius, 0.0);
     store_point(e, scratch, vertices + 24, radius, radius, 0.0);
     store_point(e, scratch, vertices + 36, radius, -radius, 0.0);
     store_point(e, scratch, vertices + 48, -radius, -radius, 0.0);
-    let apex_below = (-(radius as f64) * square_root_of_two) as f32;
+    let apex_below = to_float(-(radius as f64) * square_root_of_two);
     store_point(e, scratch, vertices + 60, 0.0, 0.0, apex_below);
     e.mem.free(scratch);
     let colors = super::file_records::component_new_array(e, 16, 6, COLOR_ELEMENT_CONSTRUCTOR);
@@ -4544,6 +4537,7 @@ pub fn make_tri_point(e: &mut Engine, radius: f32, color: Ptr, add_property: boo
 }
 
 // Typed from 004b2eb0
+#[allow(clippy::too_many_arguments)]
 pub fn make_quad_box(
     e: &mut Engine,
     corner_0: Ptr,
@@ -4562,7 +4556,12 @@ pub fn make_quad_box(
         corner_0, corner_1, corner_2, corner_3, corner_4, corner_5, corner_6, corner_7,
     ];
     for (i, corner) in corners.iter().enumerate() {
-        crate::dispatch::copy_words(e, corner.addr(), vertices + 12 * i as u32, 3);
+        crate::dispatch::copy_words(
+            e,
+            corner.addr(),
+            vertices + 12 * u32::try_from(i).unwrap(),
+            3,
+        );
     }
     let colors = super::file_records::component_new_array(e, 16, 8, COLOR_ELEMENT_CONSTRUCTOR);
     fill_colors(e, colors, color.addr(), 8);
@@ -4572,6 +4571,7 @@ pub fn make_quad_box(
 }
 
 // Typed from 004b3570
+#[allow(clippy::too_many_arguments)]
 pub fn make_triangle(
     e: &mut Engine,
     x0: f32,
@@ -4588,7 +4588,8 @@ pub fn make_triangle(
 ) -> u32 {
     let vertices = super::file_records::component_new_array(e, 12, 3, POINT3_EMPTY_CONSTRUCTOR);
     for (i, value) in [x0, y0, z0, x1, y1, z1, x2, y2, z2].iter().enumerate() {
-        e.mem.set_f32(vertices + 4 * i as u32, *value);
+        e.mem
+            .set_f32(vertices + 4 * u32::try_from(i).unwrap(), *value);
     }
     let colors = super::file_records::component_new_array(e, 16, 3, COLOR_ELEMENT_CONSTRUCTOR);
     fill_colors(e, colors, color.addr(), 3);
@@ -4775,7 +4776,7 @@ pub fn greatest_value_index(e: &mut Engine, object: Ptr) -> u32 {
                         .call(0x004b_5400, &engine_core::args![Ptr::<()>::new(found)])
                         .f32();
 
-                    if !(found_value > best_value) {
+                    if found_value.partial_cmp(&best_value) != Some(std::cmp::Ordering::Greater) {
                         continue;
                     }
                 }
@@ -5488,7 +5489,8 @@ pub fn copy_key_values(e: &mut Engine, this: Ptr<NiTMap>, key: u32, out: Ptr) ->
                 e.get(it, VertexDistMapItem::m_val_word_2),
             ];
             for (i, word) in words.into_iter().enumerate() {
-                e.mem.set_u32(out.addr().wrapping_add(4 * i as u32), word);
+                e.mem
+                    .set_u32(out.addr().wrapping_add(4 * u32::try_from(i).unwrap()), word);
             }
             return true;
         }
@@ -5995,7 +5997,8 @@ pub fn nimatrix3_make_x_rotation(e: &mut Engine, this: Ptr, angle: f32) {
         .into_iter()
         .enumerate()
     {
-        e.mem.set_f32(matrix + 4 * index as u32, value);
+        e.mem
+            .set_f32(matrix + 4 * u32::try_from(index).unwrap(), value);
     }
 }
 
@@ -6055,7 +6058,7 @@ pub fn normalize_direction(e: &mut Engine, vector: Ptr) {
     let base = vector.addr();
     let (x, y, z) = (e.mem.f32(base), e.mem.f32(base + 4), e.mem.f32(base + 8));
 
-    let squared = (x as f64 * x as f64 + y as f64 * y as f64 + z as f64 * z as f64) as f32;
+    let squared = to_float(x as f64 * x as f64 + y as f64 * y as f64 + z as f64 * z as f64);
     let scale = if squared.to_bits() == 0 {
         0.0f32
     } else {
@@ -6069,11 +6072,11 @@ pub fn normalize_direction(e: &mut Engine, vector: Ptr) {
         let table: u32 = e.global(INVERSE_SQRT_TABLE);
         let entry = e.mem.u32(table + (mantissa >> 16) * 4);
         let root = f32::from_bits((((exponent as i32) + 0x7f) << 23) as u32 | entry);
-        (1.0f64 / root as f64) as f32
+        to_float(1.0f64 / root as f64)
     };
-    e.mem.set_f32(base, (x as f64 * scale as f64) as f32);
-    e.mem.set_f32(base + 4, (y as f64 * scale as f64) as f32);
-    e.mem.set_f32(base + 8, (z as f64 * scale as f64) as f32);
+    e.mem.set_f32(base, to_float(x as f64 * scale as f64));
+    e.mem.set_f32(base + 4, to_float(y as f64 * scale as f64));
+    e.mem.set_f32(base + 8, to_float(z as f64 * scale as f64));
 }
 
 // Typed from 005257a0
@@ -6111,7 +6114,7 @@ pub fn select_fire_node(
             0x0088_53a0,
             crate::ai::actor_update::height(e, crate::word_as(actor))
         );
-        let raised = (height as f64 + f32::from_bits(point[2]) as f64) as f32;
+        let raised = to_float(height as f64 + f32::from_bits(point[2]) as f64);
         point[2] = raised.to_bits();
     }
     let mut done = false;
@@ -6192,18 +6195,19 @@ pub fn select_fire_node(
         }
     }
     for (index, word) in point.into_iter().enumerate() {
-        e.mem.set_u32(result.addr() + 4 * index as u32, word);
+        e.mem
+            .set_u32(result.addr() + 4 * u32::try_from(index).unwrap(), word);
     }
     result
 }
 
 // Typed from 00580990
 pub fn tes_weather_load(e: &mut Engine, this: Ptr<TESWeather>, file: Ptr) -> bool {
-    let form_type = engine_core::typed_call!(
+    let form_type = crate::word_as::<u8>(engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0047_2660,
         crate::forms::operations::tes_file_get_tes_form(e, crate::word_as(file))
-    ) as u8;
+    ));
     if form_type != FORM_TYPE_WEATHER {
         return false;
     }
@@ -6495,7 +6499,8 @@ pub fn tes_weather_save(e: &mut Engine, this: Ptr<TESWeather>) {
     ];
     e.with_stack(0x20, |e, table| {
         for (i, tag) in tags.iter().enumerate() {
-            e.mem.set_u32(table.addr() + 4 * i as u32, *tag);
+            e.mem
+                .set_u32(table.addr() + 4 * u32::try_from(i).unwrap(), *tag);
         }
         let mut layer = 0i32;
         while layer < e.mem.i32(base.wrapping_add(0x368)) {
@@ -7928,7 +7933,7 @@ pub fn copy_race(e: &mut Engine, this: Ptr, other: u32) {
         );
         engine_core::typed_call!(crate::facegen::FAMILY, 0x0065_29a0, crate::facegen::coords::copy_coordinates(e, crate::word_as(from), crate::word_as(to), 0u8, 0u8); words from, to, 0u32, 0u32);
     }
-    let word = engine_core::typed_call!(crate::forms::FAMILY, 0x0060_7350, crate::forms::fields::tesnpc_read_u16_at_4f8(e, crate::word_as(source)); registers source).u32() as u16;
+    let word = engine_core::typed_call!(crate::forms::FAMILY, 0x0060_7350, crate::forms::fields::tesnpc_read_u16_at_4f8(e, crate::word_as(source)); registers source).u16();
     e.mem.set_u16(base + 0x4f8, word);
 }
 
@@ -7939,7 +7944,7 @@ pub fn compare_races(e: &mut Engine, this: Ptr, other: u32) -> bool {
         return true;
     }
     let base = this.addr();
-    if engine_core::typed_call!(crate::forms::FAMILY, 0x0048_5270, crate::forms::tesform::compare_all_components(e, crate::word_as(this), crate::word_as(source)); registers this, source).u32() as u8 != 0 {
+    if engine_core::typed_call!(crate::forms::FAMILY, 0x0048_5270, crate::forms::tesform::compare_all_components(e, crate::word_as(this), crate::word_as(source)); registers this, source).u8() != 0 {
         return true;
     }
     let data = e
@@ -8155,14 +8160,14 @@ pub fn compare_races(e: &mut Engine, this: Ptr, other: u32) -> bool {
                 crate::word_as(sex)
             )
         );
-        if engine_core::typed_call!(crate::facegen::FAMILY, 0x0065_2900, crate::facegen::coords::coordinates_differ(e, crate::word_as(theirs), crate::word_as(mine)); registers theirs, mine).u32() as u8 != 0 {
-            let random = engine_core::typed_call!(crate::forms::FAMILY, 0x0048_7f50, crate::forms::leveled_list::random_number(e)) as u16;
+        if engine_core::typed_call!(crate::facegen::FAMILY, 0x0065_2900, crate::facegen::coords::coordinates_differ(e, crate::word_as(theirs), crate::word_as(mine)); registers theirs, mine).u8() != 0 {
+            let random = crate::word_as::<u16>(engine_core::typed_call!(crate::forms::FAMILY, 0x0048_7f50, crate::forms::leveled_list::random_number(e)));
             e.mem.set_u16(base + 0x4f8, random);
             return true;
         }
     }
-    let mine = engine_core::typed_call!(crate::forms::FAMILY, 0x0060_7350, crate::forms::fields::tesnpc_read_u16_at_4f8(e, crate::word_as(this)); registers this).u32() as u16;
-    mine != engine_core::typed_call!(crate::forms::FAMILY, 0x0060_7350, crate::forms::fields::tesnpc_read_u16_at_4f8(e, crate::word_as(source)); registers source).u32() as u16
+    let mine = engine_core::typed_call!(crate::forms::FAMILY, 0x0060_7350, crate::forms::fields::tesnpc_read_u16_at_4f8(e, crate::word_as(this)); registers this).u16();
+    mine != engine_core::typed_call!(crate::forms::FAMILY, 0x0060_7350, crate::forms::fields::tesnpc_read_u16_at_4f8(e, crate::word_as(source)); registers source).u16()
 }
 
 // Typed from 006139b0
@@ -8204,6 +8209,7 @@ pub fn set_race_model_name(e: &mut Engine, this: Ptr, sex: i32, name: u32) {
 }
 
 // Typed from 00613c50
+#[allow(clippy::too_many_arguments)]
 pub fn build_face_nodes(
     e: &mut Engine,
     this: Ptr,
@@ -8682,19 +8688,19 @@ pub fn dodge_score(e: &mut Engine, style: Ptr, skill: i32, fatigue: f32, attacki
     let speed_mult = engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_6d90, crate::pathing::pathfind_request_fields::crouch_height(e, crate::word_as(style)); registers style).f64();
     let speed_term = speed_mult * skill_double;
     let speed_base = engine_core::typed_call!(crate::ai::FAMILY, 0x0099_e040, crate::ai::fields::combatstate_read_f32_at_bc(e, crate::word_as(style)); registers style).f64();
-    let speed = (speed_base + speed_term) as f32;
+    let speed = to_float(speed_base + speed_term);
     let one_minus_fatigue = 1.0 - fatigue as f64;
     let fatigue_mult = engine_core::typed_call!(crate::pathing::FAMILY, 0x006d_2c40, crate::pathing::pathfind_accessors::max_distance(e, crate::word_as(style)); registers style).f64();
     let fatigue_term = fatigue_mult * one_minus_fatigue;
     let fatigue_base = engine_core::typed_call!(crate::forms::FAMILY, 0x0048_ee50, crate::forms::component_parts::float_at_b8(e, crate::word_as(style)); registers style).f64();
-    let fatigue_part = (fatigue_base + fatigue_term) as f32;
+    let fatigue_part = to_float(fatigue_base + fatigue_term);
     let dodge_chance = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0064_4a30,
         crate::forms::fields::combatformulas_read_i8_at_58(e, crate::word_as(style))
     ))
     .u8() as i8;
-    let mut score = ((dodge_chance as f64 + speed as f64) + fatigue_part as f64) as f32;
+    let mut score = to_float((dodge_chance as f64 + speed as f64) + fatigue_part as f64);
     let situation_mult = if attacking {
         engine_core::typed_call!(
             crate::forms::FAMILY,
@@ -8708,11 +8714,12 @@ pub fn dodge_score(e: &mut Engine, style: Ptr, skill: i32, fatigue: f32, attacki
             crate::ai::fields::combatstate_read_f32_at_c8(e, crate::word_as(style))
         )
     };
-    score = (score as f64 * x87_quiet(situation_mult) as f64) as f32;
+    score = to_float(score as f64 * x87_quiet(situation_mult) as f64);
     score
 }
 
 // Typed from 00644ce0
+#[allow(clippy::too_many_arguments)]
 pub fn combat_formulas_calc_weapon_damage(
     e: &mut Engine,
     owner: Ptr,
@@ -8737,7 +8744,7 @@ pub fn combat_formulas_calc_weapon_damage(
         (skill, quality as f32)
     };
     let damage_mult = setting(e, SETTING_DAMAGE_WEAPON_MULT);
-    let weapon_damage = (damage_mult as f64 * quality as f64) as f32;
+    let weapon_damage = to_float(damage_mult as f64 * quality as f64);
 
     let mut attack_bonus = 0.0f32;
     if !item_change.is_null() {
@@ -8762,7 +8769,7 @@ pub fn combat_formulas_calc_weapon_damage(
     if let Some(index) = bonus_index {
         if !owner.is_null() {
             let value = e.vcall(owner.addr(), 0xc, &args![index]).f64();
-            attack_bonus = (value + attack_bonus as f64) as f32;
+            attack_bonus = to_float(value + attack_bonus as f64);
         }
     }
 
@@ -8786,7 +8793,7 @@ pub fn combat_formulas_calc_weapon_damage(
         };
         let mult = setting(e, SETTING_DAMAGE_ARM_CONDITION_MULT);
         let base = setting(e, SETTING_DAMAGE_ARM_CONDITION_BASE);
-        arm_factor = (base as f64 + mult as f64 * arms as f64) as f32;
+        arm_factor = to_float(base as f64 + mult as f64 * arms as f64);
     }
 
     let skill_value = if owner.is_null() {
@@ -8812,10 +8819,12 @@ pub fn combat_formulas_calc_weapon_damage(
         let hundredth: f64 = e.global(ONE_HUNDREDTH_DOUBLE);
         let skill_mult = e.mem.f32(skill_mult_pointer);
         let skill_base = e.mem.f32(skill_base_pointer);
-        skill_factor = (skill_value as f64 * hundredth * skill_mult as f64 * arm_factor as f64
-            + skill_base as f64) as f32;
+        skill_factor = to_float(
+            skill_value as f64 * hundredth * skill_mult as f64 * arm_factor as f64
+                + skill_base as f64,
+        );
     }
-    let scaled = (skill_factor as f64 * scale as f64) as f32;
+    let scaled = to_float(skill_factor as f64 * scale as f64);
 
     let mut ammo_bonus = 0.0f32;
     if !flag_1c && !weapon.is_null() {
@@ -8862,7 +8871,7 @@ pub fn combat_formulas_calc_weapon_damage(
                         &args![weapon, mod_active as u32, 0u32, actor],
                     )
                     .u8();
-                ammo_bonus = (projectiles as f64 * factor) as f32;
+                ammo_bonus = to_float(projectiles as f64 * factor);
             }
         }
     }
@@ -8889,7 +8898,7 @@ pub fn combat_formulas_calc_weapon_damage(
         ))
         .f32();
         let five_hundredths: f64 = e.global(FIVE_HUNDREDTHS_DOUBLE);
-        perk_mult = (value as f64 * five_hundredths + 1.0) as f32;
+        perk_mult = to_float(value as f64 * five_hundredths + 1.0);
     }
     let mut weapon_mult = 1.0f32;
     if !weapon.is_null()
@@ -8919,10 +8928,12 @@ pub fn combat_formulas_calc_weapon_damage(
         }
     }
 
-    ((((weapon_damage as f64 + ammo_bonus as f64) * scaled as f64 + attack_bonus as f64)
-        * condition_mult as f64)
-        * weapon_mult as f64
-        * perk_mult as f64) as f32
+    to_float(
+        (((weapon_damage as f64 + ammo_bonus as f64) * scaled as f64 + attack_bonus as f64)
+            * condition_mult as f64)
+            * weapon_mult as f64
+            * perk_mult as f64,
+    )
 }
 
 // Typed from 00645d00
@@ -8969,7 +8980,7 @@ pub fn combat_formulas_get_weapon_rate_of_fire(
             &args![weapon, mod_active as u32, 0u32, holder],
         )
         .u8();
-    (projectiles as f64 * rate as f64) as f32
+    to_float(projectiles as f64 * rate as f64)
 }
 
 // Typed from 00645dc0
@@ -9033,7 +9044,7 @@ pub fn combat_formulas_get_weapon_shots_per_second(
             if !sequence.is_null() {
                 let action_time = engine_core::typed_call!(crate::animation::FAMILY, 0x005f_3780, crate::animation::anim_group::time_at(e, crate::word_as(sequence), 1u32); registers sequence, 1u32).f64();
                 let speed = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004e_4620, crate::cell_refs::records::get_tes_water_form_f_noise_wind_speed1(e, crate::word_as(weapon)); registers weapon).f64();
-                reload_time = (speed * action_time) as f32;
+                reload_time = to_float(speed * action_time);
             }
         }
     }
@@ -9048,7 +9059,7 @@ pub fn combat_formulas_get_weapon_shots_per_second(
             let parameters = args![weapon, mod_flag_8 != 0];
             e.inline_helper().call(0x0064_6020, &parameters).f32()
         };
-        shots_per_second = (attack_speed as f64 * rate) as f32;
+        shots_per_second = to_float(attack_speed as f64 * rate);
     } else if !animations.is_null() {
         let mut group = e.call(WEAPON_GET_ATTACK_ANIM_GROUP_2, &args![weapon]).u32();
         if group == 0xff {
@@ -9073,7 +9084,7 @@ pub fn combat_formulas_get_weapon_shots_per_second(
                 .call(ANIMATIONS_GET_SEQUENCE, &args![animations, found as u32])
                 .ptr();
             let action_time = engine_core::typed_call!(crate::animation::FAMILY, 0x005f_3780, crate::animation::anim_group::time_at(e, crate::word_as(sequence), 3u32); registers sequence, 3u32).f64();
-            shots_per_second = (1.0 / action_time) as f32;
+            shots_per_second = to_float(1.0 / action_time);
         }
     }
     if use_animations {
@@ -9091,9 +9102,9 @@ pub fn combat_formulas_get_weapon_shots_per_second(
                 e.call(WEAPON_GET_CLIP_ROUNDS, &args![weapon, mod_flag_2 as u32])
                     .i32()
             };
-            let per_clip = (reload_time as f64 / clip as f64) as f32;
-            let combined = ((1.0 / shots_per_second as f64) + per_clip as f64) as f32;
-            shots_per_second = (1.0 / combined as f64) as f32;
+            let per_clip = to_float(reload_time as f64 / clip as f64);
+            let combined = to_float((1.0 / shots_per_second as f64) + per_clip as f64);
+            shots_per_second = to_float(1.0 / combined as f64);
         }
     }
     let speed = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004e_4620, crate::cell_refs::records::get_tes_water_form_f_noise_wind_speed1(e, crate::word_as(weapon)); registers weapon).f64();
@@ -9102,7 +9113,7 @@ pub fn combat_formulas_get_weapon_shots_per_second(
         let parameters = args![weapon, mod_flag_8 != 0];
         e.inline_helper().call(0x0064_6020, &parameters).f32()
     };
-    (attack_speed as f64 * scaled) as f32
+    to_float(attack_speed as f64 * scaled)
 }
 
 // Typed from 00646060
@@ -9177,7 +9188,7 @@ pub fn combat_rating(
     };
     let ten: f64 = e.global(TEN_DOUBLE);
     if weapon_class == 3 {
-        figure = (figure as f64 / ten) as f32;
+        figure = to_float(figure as f64 / ten);
     } else if weapon_class == 4 {
         figure = 0.0;
     }
@@ -9188,13 +9199,13 @@ pub fn combat_rating(
             crate::pathing::search::byte_at_40(e, crate::word_as(ammo))
         ) as i8;
         let ten_thousand: f64 = e.global(TEN_THOUSAND_DOUBLE);
-        if ammo_class == 1 && !weapon.is_null() && e.call(WEAPON_IS_GUN_TYPE, &args![weapon]).bool()
+        if (ammo_class == 1
+            && !weapon.is_null()
+            && e.call(WEAPON_IS_GUN_TYPE, &args![weapon]).bool())
+            || (ammo_class == 2
+                && (weapon.is_null() || !e.call(WEAPON_IS_GUN_TYPE, &args![weapon]).bool()))
         {
-            figure = (figure as f64 / ten_thousand) as f32;
-        } else if ammo_class == 2
-            && (weapon.is_null() || !e.call(WEAPON_IS_GUN_TYPE, &args![weapon]).bool())
-        {
-            figure = (figure as f64 / ten_thousand) as f32;
+            figure = to_float(figure as f64 / ten_thousand);
         }
     }
     figure
@@ -9208,20 +9219,20 @@ pub fn knockdown_test(e: &mut Engine, target: Ptr, amount: i32) -> bool {
     if x87_compare(health as f64, zero) & 0x41 != 0 {
         return false;
     }
-    let remaining = (health as f64 - amount as f64) as f32;
+    let remaining = to_float(health as f64 - amount as f64);
     if x87_compare(remaining as f64, zero) & 0x41 != 0 {
         return false;
     }
     let amount_double = amount as f64;
     let maximum = e.vcall(target.addr(), 0x4, &args![0x10u32]).f64();
-    let fraction = (amount_double / maximum) as f32;
-    let percent_of_maximum = (fraction as f64 * hundred) as f32;
+    let fraction = to_float(amount_double / maximum);
+    let percent_of_maximum = to_float(fraction as f64 * hundred);
     let base_threshold = setting(e, SETTING_KNOCKDOWN_BASE_HEALTH_THRESHOLD);
     if !parity_even(x87_compare(base_threshold as f64, percent_of_maximum as f64) & 0x05) {
         return true;
     }
-    let fraction = (amount_double / health as f64) as f32;
-    let percent_of_health = (fraction as f64 * hundred) as f32;
+    let fraction = to_float(amount_double / health as f64);
+    let percent_of_health = to_float(fraction as f64 * hundred);
     let current_threshold = setting(e, SETTING_KNOCKDOWN_CURRENT_HEALTH_THRESHOLD);
     if parity_even(x87_compare(current_threshold as f64, percent_of_health as f64) & 0x05) {
         return false;
@@ -9236,28 +9247,28 @@ pub fn knockdown_test(e: &mut Engine, target: Ptr, amount: i32) -> bool {
         )
     );
     let ten: f64 = e.global(TEN_DOUBLE);
-    let agility_scaled = (agility * ten) as f32;
+    let agility_scaled = to_float(agility * ten);
     let agil_base_pointer =
         super::components::component_setting_pointer(e, SETTING_KNOCKDOWN_AGIL_BASE);
     let agil_mult_pointer =
         super::components::component_setting_pointer(e, SETTING_KNOCKDOWN_AGIL_MULT);
     let agil_mult = e.mem.f32(agil_mult_pointer);
     let agil_base = e.mem.f32(agil_base_pointer);
-    let resistance = (agil_mult as f64 * agility_scaled as f64 + agil_base as f64) as f32;
+    let resistance = to_float(agil_mult as f64 * agility_scaled as f64 + agil_base as f64);
     let damage_base_pointer =
         super::components::component_setting_pointer(e, SETTING_KNOCKDOWN_DAMAGE_BASE);
     let damage_mult_pointer =
         super::components::component_setting_pointer(e, SETTING_KNOCKDOWN_DAMAGE_MULT);
     let damage_mult = e.mem.f32(damage_mult_pointer);
     let damage_base = e.mem.f32(damage_base_pointer);
-    let force = (amount_double * damage_mult as f64 + damage_base as f64) as f32;
-    let mut chance = (force as f64 / resistance as f64) as f32;
+    let force = to_float(amount_double * damage_mult as f64 + damage_base as f64);
+    let mut chance = to_float(force as f64 / resistance as f64);
     let chance_limit = setting(e, SETTING_KNOCKDOWN_CHANCE);
     if !parity_even(x87_compare(chance_limit as f64, chance as f64) & 0x41) {
         chance = setting(e, SETTING_KNOCKDOWN_CHANCE);
     }
     let thousand: f64 = e.global(THOUSAND_DOUBLE);
-    chance = (chance as f64 * thousand) as f32;
+    chance = to_float(chance as f64 * thousand);
     let roll = random(e) % 1000;
     let threshold = float_to_int(e, chance as f64);
     (roll as i32) < threshold
@@ -9298,11 +9309,11 @@ pub fn blend_gravity(e: &mut Engine, first: f32, second: f32) -> f32 {
     let mult_pointer = super::components::component_setting_pointer(e, SETTING_ARROW_GRAVITY_MULT);
     let mult = e.mem.f32(mult_pointer);
     let base = e.mem.f32(base_pointer);
-    let gravity = (base as f64 - second_copy as f64 * mult as f64) as f32;
+    let gravity = to_float(base as f64 - second_copy as f64 * mult as f64);
     let strong = first as f64 * gravity as f64;
     let one_minus_first = 1.0 - first as f64;
     let weak = setting(e, SETTING_ARROW_WEAK_GRAVITY);
-    let mut result = (weak as f64 * one_minus_first + strong) as f32;
+    let mut result = to_float(weak as f64 * one_minus_first + strong);
     let zero: f64 = e.global(ZERO_DOUBLE);
     if !parity_even(x87_compare(result as f64, zero) & 0x05) {
         result = 0.0;
@@ -9311,6 +9322,7 @@ pub fn blend_gravity(e: &mut Engine, first: f32, second: f32) -> f32 {
 }
 
 // Typed from 00646910
+#[allow(clippy::too_many_arguments)]
 pub fn stance_spread(
     e: &mut Engine,
     actor: Ptr,
@@ -9337,18 +9349,18 @@ pub fn stance_spread(
     }
     if !flag_18 {
         let standing = setting(e, SETTING_STANDING_SPREAD_PENALTY);
-        spread = (spread as f64 + standing as f64) as f32;
+        spread = to_float(spread as f64 + standing as f64);
     }
     if walking {
         let walking_penalty = setting(e, SETTING_WALKING_SPREAD_PENALTY);
-        spread = (walking_penalty as f64 / perk_factor as f64 + spread as f64) as f32;
+        spread = to_float(walking_penalty as f64 / perk_factor as f64 + spread as f64);
     } else if running {
         let running_penalty = setting(e, SETTING_RUNNING_SPREAD_PENALTY);
-        spread = (running_penalty as f64 / perk_factor as f64 + spread as f64) as f32;
+        spread = to_float(running_penalty as f64 / perk_factor as f64 + spread as f64);
     }
     if !aimed {
         let unaimed = setting(e, SETTING_UNAIMED_SPREAD_PENALTY);
-        spread = (spread as f64 + unaimed as f64) as f32;
+        spread = to_float(spread as f64 + unaimed as f64);
     }
     let owner = actor_value_owner(actor);
     let first_arm = {
@@ -9381,17 +9393,14 @@ pub fn stance_spread(
             } else {
                 setting(e, SETTING_CRIPPLED_ARMS_1H_SPREAD_PENALTY)
             };
-            spread = (spread as f64 + penalty as f64) as f32;
+            spread = to_float(spread as f64 + penalty as f64);
         } else if is_zero(first_arm) || is_zero(second_arm) {
-            if {
-                let parameters = args![weapon];
-                e.inline_helper().call(0x0064_6cb0, &parameters).bool()
-            } {
+            if e.inline_helper().call(0x0064_6cb0, &args![weapon]).bool() {
                 let penalty = setting(e, SETTING_CRIPPLED_ARM_2H_SPREAD_PENALTY);
-                spread = (spread as f64 + penalty as f64) as f32;
+                spread = to_float(spread as f64 + penalty as f64);
             } else if is_zero(second_arm) {
                 let penalty = setting(e, SETTING_CRIPPLED_ARM_1H_SPREAD_PENALTY);
-                spread = (spread as f64 + penalty as f64) as f32;
+                spread = to_float(spread as f64 + penalty as f64);
             }
         }
     }
@@ -9417,7 +9426,7 @@ pub fn stance_spread(
         crate::facegen::ninode::grouping(e, crate::word_as(weapon))
     );
     let strength_penalty = typed_call!(crate::forms::FAMILY, 0x0064_7810, crate::forms::impact_records::strength_penalty(e, weapon_value, strength, perk_term); inline);
-    spread = (spread as f64 + strength_penalty as f64) as f32;
+    spread = to_float(spread as f64 + strength_penalty as f64);
     let skill = if weapon.is_null() {
         0x2d
     } else {
@@ -9442,11 +9451,11 @@ pub fn stance_spread(
     )
     .addr();
     let skill_penalty = typed_call!(crate::forms::FAMILY, 0x0064_7870, crate::forms::impact_records::skill_penalty(e, weapon_skill_requirement, skill_truncated, 0); inline);
-    spread = (spread as f64 + skill_penalty as f64) as f32;
+    spread = to_float(spread as f64 + skill_penalty as f64);
     let wobble = setting(e, SETTING_WOBBLE_TO_SKILL_CONVERSION);
     let hundredth: f64 = e.global(ONE_HUNDREDTH_DOUBLE);
-    let skill_scale = (1.0 - skill_float as f64 * wobble as f64 * hundredth) as f32;
-    spread = (spread as f64 * skill_scale as f64) as f32;
+    let skill_scale = to_float(1.0 - skill_float as f64 * wobble as f64 * hundredth);
+    spread = to_float(spread as f64 * skill_scale as f64);
     let minimum = setting(e, SETTING_MIN_GUN_SPREAD_VALUE);
     if x87_compare(minimum as f64, spread as f64) & 0x41 == 0 {
         spread = setting(e, SETTING_MIN_GUN_SPREAD_VALUE);
@@ -9459,7 +9468,7 @@ pub fn condition_multiplier(e: &mut Engine, condition: f32) -> f32 {
     let threshold: f64 = e.global(HALF_DOUBLE);
     if x87_compare(condition as f64, threshold) & 0x41 != 0 {
         let one: f64 = e.global(ONE_DOUBLE);
-        (1.0 - (threshold - condition as f64) * one) as f32
+        to_float(1.0 - (threshold - condition as f64) * one)
     } else {
         1.0
     }
@@ -9493,12 +9502,12 @@ pub fn owner_value_fraction(e: &mut Engine, owner: Ptr, weapon: Ptr) -> f32 {
     } else {
         e.vcall(owner.addr(), 0xc, &args![0xeu32]).f32()
     };
-    let mut result = (value as f64 / divisor as f64) as f32;
+    let mut result = to_float(value as f64 / divisor as f64);
     if !weapon.is_null() {
         let factor = engine_core::typed_call!(crate::ai::FAMILY, 0x008d_1eb0, crate::ai::character::equipped_weight(e, crate::word_as(weapon)); registers weapon).f64();
         if x87_compare(factor, zero) & 0x01 == 0 {
             let factor = engine_core::typed_call!(crate::ai::FAMILY, 0x008d_1eb0, crate::ai::character::equipped_weight(e, crate::word_as(weapon)); registers weapon).f64();
-            result = (factor * result as f64) as f32;
+            result = to_float(factor * result as f64);
         }
     }
     result
@@ -9511,7 +9520,7 @@ pub fn adjusted_form_byte(e: &mut Engine, this: Ptr, add_mod: bool) -> u8 {
         let mod_value = e
             .call(WEAPON_GET_MOD_EFFECT_VALUE, &args![this, 13u32, 0u32])
             .f64();
-        (x87_truncate_to_i32(mod_value) as u8).wrapping_add(base)
+        crate::word_as::<u8>((x87_truncate_to_i32(mod_value))).wrapping_add(base)
     } else {
         base
     }
@@ -9540,7 +9549,7 @@ pub fn strength_penalty(e: &mut Engine, required: u32, strength: u32, bonus: u32
         e.mem.i32(slot.addr())
     });
     let penalty = setting(e, SETTING_WEAP_STRENGTH_REQ_PENALTY);
-    (penalty as f64 * clamped as f64) as f32
+    to_float(penalty as f64 * clamped as f64)
 }
 
 // Typed from 00647870
@@ -9548,9 +9557,9 @@ pub fn skill_penalty(e: &mut Engine, required: u32, skill: u32, bonus: u32) -> f
     let mut steps: u32 = 0;
     if skill <= required {
         let shortfall = required.wrapping_sub(skill).wrapping_sub(bonus);
-        let shortfall_float = shortfall as f64 as f32;
+        let shortfall_float = to_float(shortfall as f64);
         let ten: f64 = e.global(TEN_DOUBLE);
-        let tenths = (shortfall_float as f64 / ten) as f32;
+        let tenths = to_float(shortfall_float as f64 / ten);
         let rounded = engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0047_6b20,
@@ -9564,16 +9573,16 @@ pub fn skill_penalty(e: &mut Engine, required: u32, skill: u32, bonus: u32) -> f
         });
     }
     let penalty = setting(e, SETTING_WEAP_STRENGTH_REQ_PENALTY);
-    (penalty as f64 * steps as f64) as f32
+    to_float(penalty as f64 * steps as f64)
 }
 
 // Typed from 00647920
 pub fn combat_formulas_calc_explosion_power(_e: &mut Engine, first: f32, second: f32) -> f32 {
     let mut power = 0.0f32;
     if !parity_even(x87_compare(second as f64, first as f64) & 0x41) {
-        power = (second as f64 / first as f64) as f32;
-        power = (power as f64 * power as f64) as f32;
-        power = (1.0 - power as f64) as f32;
+        power = to_float(second as f64 / first as f64);
+        power = to_float(power as f64 * power as f64);
+        power = to_float(1.0 - power as f64);
     }
     power
 }

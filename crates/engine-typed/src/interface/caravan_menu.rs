@@ -3098,7 +3098,6 @@ const TEXTURE_NAME_ADDRESS: u32 = 0x0050_d100;
 const PATH_FORMAT: u32 = 0x0101_996c;
 const TEXTURES_PREFIX: u32 = 0x0101_d7fc;
 /// `SwapPlatformLanguageTexturePath` (cdecl: path, out, size).
-const SWAP_TEXTURE_PATH: u32 = 0x004b_7240;
 /// The `TES` global (`011dea10`).
 const TES: u32 = 0x011d_ea10;
 /// The name of a track card object (`Card_0%i:%i`).

@@ -48,7 +48,6 @@ const OBJECT_C: u32 = 0x011e_0e80;
 /// The global word `011dea10`.
 const OBJECT_D: u32 = 0x011d_ea10;
 /// `004772f0`: no arguments.
-const STEP_4772F0: u32 = 0x0047_72f0;
 /// `005ae270`: no arguments (clears three words of the thread block).
 const STEP_AE270: u32 = 0x005a_e270;
 /// The object at `011d73e4`.

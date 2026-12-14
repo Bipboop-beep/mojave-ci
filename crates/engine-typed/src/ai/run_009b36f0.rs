@@ -143,7 +143,6 @@ const MATRIX_COLUMN: u32 = 0x0043_9f50;
 const MINUS_ONE: u32 = 0x0101_2054;
 const TWO_FLOAT: u32 = 0x0101_62c0;
 /// `00525340` (unnamed, `tesobjectweap`): `cdecl`, one word; normalizes the point.
-const NORMALIZE: u32 = 0x0052_5340;
 /// `00621a90` (unnamed) then `00460140` (`thiscall`, returns `this + 0x10`).
 const CONTACT_SHAPE: u32 = 0x0062_1a90;
 /// `bhkWorld::SetMotion` (`00c6a350`, Xbox PDB): `cdecl`, five words.
@@ -157,7 +156,6 @@ const RAY_CONSTRUCT: u32 = 0x004a_3c20;
 /// a rotation matrix.
 const MATRIX_ROTATION: u32 = 0x004a_0c90;
 /// `NiMatrix3::MakeXRotation` (`00524ac0`, Xbox PDB): `thiscall`, one float (`RET 4`).
-const MAKE_X_ROTATION: u32 = 0x0052_4ac0;
 /// `NiMatrix3::operator*` (`0043f8d0`, engine map `NiMatrix3::operatorP`): `thiscall`,
 /// two words (`RET 8`).
 const MATRIX_MULTIPLY: u32 = 0x0043_f8d0;

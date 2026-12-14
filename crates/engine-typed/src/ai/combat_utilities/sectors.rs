@@ -21,7 +21,6 @@ use engine_core::{args, entry, typed_call, AbiFn, Engine};
 /// Overridable by JIP (`crates/engine-core/data/overridable.tsv`): stays `e.call`.
 const WEAPON_PROJECTILE: u32 = 0x0052_5a90;
 const EXPLOSION_GET_RADIUS: u32 = 0x0047_7900;
-const POINT_CROSS: u32 = 0x004b_3800;
 const WEAPON_IS_RANGED: u32 = 0x004c_0c30;
 const EXPLOSION_DANGER_REACH: u32 = 0x0064_79a0;
 const ENTRY_CONSTRUCT: u32 = 0x006d_5320;

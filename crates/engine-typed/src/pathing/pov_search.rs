@@ -213,7 +213,6 @@ const ROOT_SET: u32 = 0x0066_b0d0;
 const COLOUR: u32 = 0x0041_4430;
 const CREATE_SPHERE: u32 = 0x00c5_6680;
 const SET_TRANSLATE: u32 = 0x0044_0460;
-const NO_LIGHTING: u32 = 0x004b_6e90;
 const PREPARE_OBJECT: u32 = 0x00b5_7e30;
 const PARENT_LINK: u32 = 0x007d_6bb0;
 const LENGTH_2D: u32 = 0x0059_5c80;

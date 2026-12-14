@@ -61,7 +61,6 @@ const EMIT_SKINNED_EDGE: u32 = 0x00c1_e4e0;
 const EMIT_SKINNED_VERTEX: u32 = 0x00c1_dec0;
 /// `NiTransform * NiPoint3` (`00524c40`, `thiscall` on the transform: result, point) and the table
 /// normalization of a point (`00525340`, `cdecl`... `thiscall` on the point).
-const NORMALIZE_FAST: u32 = 0x0052_5340;
 /// The doubles 0.5 (`01011588`), 1.0 (`01012070`), 1.5 (`01016ff0`), 1/3 (`01099ee0`) and 32767.0
 /// (`01029790`).
 const HALF: u32 = 0x0101_1588;

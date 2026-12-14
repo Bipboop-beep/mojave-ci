@@ -22,7 +22,6 @@ use engine_core::{args, typed_call, Engine};
 /// `BSExtraData`'s base vtable (`01014210`).
 const EXTRA_DATA_BASE_VTABLE: u32 = 0x0101_4210;
 /// `ImpactSwap::Compare` (`0058f5c0`) and the impact swap's destructor body (`0058f010`).
-const IMPACT_SWAP_COMPARE: u32 = 0x0058_f5c0;
 const IMPACT_SWAP_DESTRUCT: u32 = 0x0058_f010;
 /// The `BSExtraData` base vtable's RTTI type descriptor and the target types of the `Compare`s.
 const BS_EXTRA_DATA_TYPE: u32 = 0x0118_3b2c;

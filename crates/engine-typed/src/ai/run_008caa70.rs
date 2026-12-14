@@ -154,7 +154,6 @@ const PROCESS_LISTS: u32 = 0x011e_0e80;
 /// `00905330`: removes an item from that list.
 const REMOVE_LIST_ITEM: u32 = 0x0090_5330;
 /// `004b5260`: the first collision object of a node.
-const FIND_FIRST_COLLISION_OBJECT: u32 = 0x004b_5260;
 /// `0062ab60`: applies a force to a body.
 const APPLY_FORCE: u32 = 0x0062_ab60;
 /// `TESObjectREFR::Set3D` (`005702e0`): `(this, node, flag)`.
@@ -604,7 +603,6 @@ const APPLY_VELOCITY: u32 = 0x0062_a7e0;
 /// `00575830`: sets a reference's location.
 const SET_LOCATION_ON_REFERENCE: u32 = 0x0057_5830;
 
-const NORMALIZE: u32 = 0x0052_5340;
 const SET_LINEAR_VELOCITY: u32 = 0x0056_15d0;
 const SIGN: u32 = 0x0063_1070;
 const SET_ANGULAR_VELOCITY: u32 = 0x0056_1630;
@@ -2251,7 +2249,6 @@ const SETTING_IMPULSE: u32 = 0x011c_f624;
 const SETTING_KEEP_CHANCE: u32 = 0x011c_f510;
 const HIT_ACTOR: u32 = 0x005a_c750;
 const ANGLE_SET: u32 = 0x004a_0c90;
-const PITCH_SET: u32 = 0x0052_4ac0;
 const MATRIX_PRODUCT: u32 = 0x0043_f8d0;
 const ORIENTATION: u32 = 0x0043_9f50;
 const PICK_CONSTRUCT: u32 = 0x0062_40d0;

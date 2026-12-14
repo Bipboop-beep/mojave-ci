@@ -285,7 +285,6 @@ const PICK_BEST_ANIMATION: u32 = 0x0049_5740;
 const ANIM_GROUP_GET_TYPE: u32 = 0x005f_2440;
 const IDLE_POINTER_CONSTRUCTOR: u32 = 0x0063_3c90;
 const CURRENT_WEAPON_ANIM_TYPE: u32 = 0x0051_f610;
-const EXPEL_SHELL_CASING: u32 = 0x0052_4db0;
 const WEAPON_FORM_TEST: u32 = 0x004c_0c30;
 const WEAPON_FORM_PREPARE: u32 = 0x0052_3150;
 const WEAPON_FORM_STATE: u32 = 0x0052_5620;
@@ -962,7 +961,6 @@ fn equip_weapon(e: &mut Engine, actor: u32, animation: u32, equipped: u32, form:
 
 const PALETTE_REMOVE: u32 = 0x00a6_e8e0;
 const INIT_HEAD: u32 = 0x0060_7420;
-const KILL_EGT_DATA: u32 = 0x0061_3fd0;
 const RELOAD_GUARD: u32 = 0x011c_5cb4;
 const SAVE_FORM_UPDATE: u32 = 0x0060_56f0;
 const FIRST_PERSON: u32 = 0x004e_af60;

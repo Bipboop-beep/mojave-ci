@@ -27,7 +27,6 @@ const EDGE_INFO_OTHER_MESH: u32 = 0x04;
 
 /// Callees.
 /// `NiPoint3::operator%` (`this`, out, other), not native anywhere.
-const POINT3_CROSS: u32 = 0x004b_3800;
 
 /// `BSSimpleArray::iSize` (`0044ddc0`).
 #[inline(always)]

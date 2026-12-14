@@ -446,7 +446,6 @@ const SEEN_DISTANCE_SETTING: u32 = 0x011c_a094;
 /// The setting whose value is the number of seen pieces that makes a section fully seen.
 const SEEN_COUNT_SETTING: u32 = 0x011d_f198;
 /// `MakeRectangle` (cdecl: size float, colour, 1).
-const MAKE_RECTANGLE: u32 = 0x004b_3b90;
 /// Places the rectangle (x, y, z).
 const PLACE_RECTANGLE: u32 = 0x004b_c1f0;
 /// The `double` the square size is halved with.
