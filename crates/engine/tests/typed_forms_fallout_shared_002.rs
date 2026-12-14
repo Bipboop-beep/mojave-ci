@@ -42,9 +42,12 @@ trait Cases {
 
 impl Cases for Diff {
     fn cases(self) -> Diff {
-        self.family(&FORMS)
-            .family(&leaf::LEAVES)
-            .goes_by_address(&[chunks::READ_DATA])
+        self.family(&FORMS).family(&leaf::LEAVES).goes_by_address(&[
+            chunks::READ_DATA,
+            0x0047_2890,
+            0x0046_03b0,
+            0x0041_41e0,
+        ])
     }
 }
 
@@ -715,6 +718,7 @@ fn bgs_004f8d50_addon_node_reader() {
         0x004f_8d50,
         bgsaddonnode::fn_004f8d50(Ptr, Ptr) -> bool
     ))
+    .goes_by_address(&[0x0047_2890])
     .goes_by_address(&[0x0040_3570, 0x0044_8bf0, 0x0048_5110])
     .goes_by_address(&[0x0040_1660])
     .goes_by_address(&[0x0040_1680])
@@ -1645,6 +1649,7 @@ fn bd_005e4d80_load() {
     const RAGA: u32 = u32::from_le_bytes(*b"RAGA");
     const BPTN: u32 = u32::from_le_bytes(*b"BPTN");
     Diff::new(entry!(0x005e_4d80, bgsbodypartdata::bgs_body_part_data_load(Ptr, Ptr) -> bool))
+        .goes_by_address(&[0x0047_2890])
         .goes_by_address(&[
             0x0040_1000,
             0x0048_5110,
@@ -1838,6 +1843,7 @@ fn bd_005e53a0_generate_default_body_part_data() {
         0x005e_53a0,
         bgsbodypartdata::bgs_body_part_data_generate_default_body_part_data()
     ))
+    .goes_by_address(&[0x0046_03b0])
     .goes_by_address(&[0x0040_1000, 0x0048_39c0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .goes_by_address(&[0x005e_4af0])
@@ -2640,6 +2646,7 @@ fn cp_0058a9e0_load() {
         .goes_by_address(&[0x0068_0960])
         .goes_by_address(&[0x0040_1660])
         .goes_by_address(&[0x0040_1680])
+        .goes_by_address(&[0x0047_2890])
         .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0, 0x0047_27f0])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {

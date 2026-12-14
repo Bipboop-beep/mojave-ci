@@ -87,6 +87,21 @@ pub(super) fn stream(e: &mut Engine, file: u32, kind: u32, chunks: Vec<(u32, u32
 pub fn read_data(e: &mut Engine, mut fill: impl FnMut(&mut Engine, &[u32]) -> Ret + 'static) {
     e.register_double(READ_DATA, move |e, words| {
         let file = e.mem.u32(words[0] + OWNER);
+        if e.mem.u32(file + TAG) == 0 {
+            let stream = words[0];
+            let position = e.mem.u32(stream + POS);
+            let available = e.mem.u32(stream + LENGTH_READ).saturating_sub(position);
+            let count = words[2].min(available);
+            let source = e.mem.u32(stream + BUFFER) + position;
+            for index in 0..count {
+                e.mem.set_u8(words[1] + index, e.mem.u8(source + index));
+            }
+            e.mem.set_u32(stream + POS, position + count);
+            return Ret {
+                eax: count,
+                ..Ret::default()
+            };
+        }
         fill(e, &[file, words[1], words[2]]);
         Ret {
             eax: words[2],

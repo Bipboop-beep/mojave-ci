@@ -123,9 +123,9 @@ const COMPONENT_TYPES: [u32; 8] = [
     0x0118_6c74,
     0x0118_68d4,
 ];
-const SLOTS: [u32; 25] = [
+const SLOTS: [u32; 27] = [
     0, 8, 0x10, 0x14, 0x28, 0x2c, 0x48, 0x4c, 0x60, 0x64, 0x68, 0xc8, 0xdc, 0xf0, 0xf8, 0xfc,
-    0x100, 0x108, 0x128, 0x130, 0x134, 0x1a4, 0x1cc, 0x1f8, 0x244,
+    0x100, 0x108, 0x110, 0x114, 0x128, 0x130, 0x134, 0x1a4, 0x1cc, 0x1f8, 0x244,
 ];
 
 // The unit's globals.
@@ -409,6 +409,11 @@ fn world(e: &mut Engine) {
     e.register(VT_FN + 0xc8, slot_answer::<0xc8>);
     e.register(VT_FN + 0xdc, slot_answer::<0xdc>);
     e.register(VT_FN + 0xf0, slot_answer::<0xf0>);
+    e.register(VT_FN + 0x110, slot_answer::<0x110>);
+    e.register_double(VT_FN + 0x114, |e, a| {
+        e.mem.set_u32(a[1], 0);
+        Ret::default()
+    });
     e.register(VT_FN + 0x130, slot_answer::<0x130>);
     e.register(VT_FN + 8, slot_answer::<8>);
     e.register(VT_FN + 0x60, slot_answer::<0x60>);
@@ -775,7 +780,7 @@ fn form(e: &mut Engine, kind: u32, flags: u32, id: u32) -> u32 {
 }
 
 fn form_constructor_answers(e: &mut Engine, created: u32) {
-    for constructor in [0x0051_d770, 0x0060_1170, 0x005f_7230] {
+    for constructor in [0x0060_1170, 0x005f_7230] {
         e.register_double(constructor, move |_, _| ret(created));
     }
 }
@@ -795,7 +800,13 @@ fn file(e: &mut Engine, master: bool) -> u32 {
     e.mem.set_u32(table + 0x14, seek);
     e.mem.set_u32(table + TELL, STREAM_TELL);
     e.register_double(STREAM_TELL, |_, _| ret(0));
-    e.register_double(0x0047_3180, |e, _| ret(e.mem.u32(answer_at(FILE_WRITE))));
+    e.register_double(0x0044_e120, |e, a| {
+        ret(if e.mem.u32(answer_at(FILE_WRITE)) == 0 {
+            a[2]
+        } else {
+            0
+        })
+    });
     e.mem.set_u32(f + FILE_FLAGS, 0x40 | u32::from(master));
     f
 }
@@ -899,7 +910,8 @@ fn data(e: &mut Engine, size: u32) -> u32 {
 /// every thread).
 fn forms_cases(d: Diff) -> Diff {
     d.family(&FORMS)
-        .goes_by_address(&[chunks::READ_DATA, 0x0047_3180, 0x0041_41e0, 0x0047_26f0])
+        .local_at(VT_FN + 0x114, 1, 0x18)
+        .goes_by_address(&[chunks::READ_DATA, 0x0044_e120, 0x0041_41e0, 0x0047_26f0])
         .goes_by_address(&[0x0051_d770, 0x0060_1170, 0x005f_7230])
         .family(&leaf::LEAVES)
         .family(&CRT)
@@ -1154,6 +1166,7 @@ fn save() {
         .inputs(&[Input::Of(TEMPORARY), Input::Of(&[0, 1, 0x100])])
         .setup(|e, case| {
             world(e);
+            crt_thread(e);
             set_answer(e, FILE_WRITE, case.word(1));
             let f = form(e, 0x20, case.word(0), 0x14);
             vec![f, file(e, true)]
@@ -2545,6 +2558,8 @@ fn load_data() {
             }
             // The file's current chunk: its size and whether it is byte-swapped.
             let file = file(e, false);
+            e.mem
+                .set_u32(file + chunks::TAG, u32::from_le_bytes(*b"DATA"));
             e.mem.set_u32(file + FILE_CHUNK_SIZE_AT, case.word(0));
             e.mem.set_u8(file + FILE_SWAPPED_AT, case.word(3) as u8);
             let destination = e.mem.alloc(0x40);
@@ -2591,7 +2606,10 @@ fn components_data_size() {
 fn copy_form() {
     Diff::new(entry!(0x0048_67a0, tesform::copy_form(u32, u32, u32) -> u32))
         .goes_by_address(LOCKFREE_HELPERS)
-        .forms()
+        .family(&leaf::LEAVES)
+        .family(&CRT)
+        .ignore_calls(IN_PLACE)
+        .goes_by_address(&[0x0046_5110, 0x0084_4700])
         // The name local's text after the copy: the string's (the double keeps the pointer) or none.
         .goes_by_address(&[0x0040_37d0, 0x0040_c0e0])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
@@ -2602,7 +2620,7 @@ fn copy_form() {
             } else {
                 0
             };
-            form_constructor_answers(e, created);
+            e.register_double(0x0051_d770, move |_, _| ret(created));
             e.mem.set_u32(STRING_EMPTY, case.word(1));
             let map = if case.word(2) != 0 {
                 form(e, 0x7f, 0, 0)
@@ -16943,6 +16961,7 @@ fn globals_save() {
 #[test]
 fn globals_load() {
     Diff::new(entry!(0x005a_64b0, globals::load(Ptr, Ptr) -> bool))
+        .goes_by_address(&[0x0047_2890])
         .ignore_calls(&[0x0040_1660])
         .goes_by_address(&[0x0048_5110, 0x0048_4ab0])
         .local_at(0x0047_2890, 1, 8)
@@ -17618,6 +17637,7 @@ fn media_media_set_construct() {
 #[test]
 fn media_controller_load() {
     Diff::new(entry!(0x0059_63d0, media::controller_load(Ptr, Ptr) -> bool))
+        .goes_by_address(&[0x0047_2890])
         .ignore_calls(&[0x0040_1660])
         .goes_by_address(&[0x0048_5110, 0x0048_4ab0])
         .local_at(0x0047_2890, 1, 0x10)
@@ -18305,6 +18325,7 @@ fn media_ammo_effect_destructors() {
 fn media_ammo_effect_load() {
     for (form_type, swap, chunks) in [(0x72u32, 1u32, true), (0x72, 0, true), (0x71, 0, false)] {
         Diff::new(entry!(0x0059_9d70, media::ammo_effect_load(Ptr, Ptr) -> bool))
+            .goes_by_address(&[0x0047_2890])
             .ignore_calls(&[0x0040_1660, 0x0040_1680])
             .goes_by_address(&[0x0048_5110, 0x0048_4ab0, 0x0048_61f0])
             .local_at(0x0047_2890, 1, 0x10)
@@ -18890,7 +18911,7 @@ fn globals_load_jip_g52_seam() {
     use engine_core::extend::{jip_patches, Owner, SiteSlot};
     Diff::new(entry!(0x005a_64b0, globals::load(Ptr, Ptr) -> bool))
         .goes_by_address(&[0x0048_5110])
-        .goes_by_address(&[0x0047_2660, 0x0047_26b0])
+        .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0])
         .family(&leaf::LEAVES)
         .inputs(&[Input::Flag, Input::Flag])
         .setup(|e, case| {

@@ -853,6 +853,7 @@ fn av_0067_01a0_info_load() {
     .goes_by_address(&[0x0048_7050])
     .goes_by_address(&[0x0043_8390])
     .goes_by_address(&[0x0040_1660])
+    .goes_by_address(&[0x0047_2890])
     .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0, 0x0048_2d50])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .goes_by_address(&[0x0048_5110, 0x0048_4ab0])

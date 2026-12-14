@@ -505,7 +505,7 @@ fn sound_load_handles_every_tag_swaps_resolves_ids_and_discards_missing_sounds()
     let setup = |e: &mut Engine, case: &engine_core::typed::diff::Case| {
         let mode = case.word(1);
         let this = sound_io_fixture(e, 0, case.word(2) != 0, case.word(3));
-        let file = dirty_region(e, 0x410);
+        let file = region_file(e, 0);
         e.mem.set_u8(file + 0x40c, 0x45);
         let chunk = case.word(0);
         file_tag(e, file, chunk);
@@ -2719,8 +2719,8 @@ fn map_and_landscape_loaders_keep_their_different_unknown_chunk_results() {
                 install_record_resources(e, 0);
 
                 chunks::read_data(e, |e, a| {
-                    assert_eq!(a[2], 0);
                     let size = e.mem.u32(a[0] + ACTUAL_CHUNK_SIZE);
+                    assert_eq!(a[2], size);
                     for index in 0..size {
                         e.mem.set_u8(a[1] + index, 0x41 + index as u8);
                     }
@@ -3878,8 +3878,9 @@ fn file_tag(e: &mut Engine, file: u32, tag: u32) {
 }
 
 fn region_file(e: &mut Engine, size: u32) -> u32 {
-    const MASTER_COUNT: u32 = 0x408;
-    let file = dirty_region(e, MASTER_COUNT + WORD_SIZE);
+    const MASTER_COUNT: u32 = 0x3fc;
+    const FILE_SIZE: u32 = 0x410;
+    let file = dirty_region(e, FILE_SIZE);
     e.mem.set_u32(file + MASTER_COUNT, 0);
     e.mem.set_u8(file + FILE_SWAPPED_AT, 0);
     chunks::record(e, file, 0, vec![], 0);
