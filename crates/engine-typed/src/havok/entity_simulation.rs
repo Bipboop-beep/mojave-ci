@@ -2354,7 +2354,11 @@ pub fn hk_array_construct(
         e.mem.set_u32(array, arg_2);
         e.mem.set_u32(array + FIELD_4, arg_3);
         e.mem.set_u32(array + FIELD_8, arg_3 | NOT_OWNED);
-        e.call(0x00cd_b150, &args![this, arg_0, arg_1, array]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x00cd_b150,
+            super::animation_tracks::resize_pose(e, this, arg_0, arg_1, Ptr::new(array))
+        );
     });
     this
 }

@@ -12487,7 +12487,11 @@ pub fn hka_wavelet_compressed_animation_finish_loaded_object(
     }
     e.mem.set_u32(object.addr(), RECORD);
     if flag != 0 {
-        e.call(0x00e2_fc10, &args![object]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x00e2_fc10,
+            super::animation_tracks::swap_spline_endian(e, object)
+        );
     }
 }
 
@@ -12585,7 +12589,11 @@ pub fn hka_delta_compressed_animation_destruct(e: &mut Engine, object: Ptr, flag
     }
     e.mem.set_u32(object.addr(), RECORD);
     if flag != 0 {
-        e.call(0x00e3_5050, &args![object]);
+        engine_core::typed_call!(
+            super::FAMILY,
+            0x00e3_5050,
+            super::animation_tracks::swap_animation_endian(e, object)
+        );
     }
 }
 

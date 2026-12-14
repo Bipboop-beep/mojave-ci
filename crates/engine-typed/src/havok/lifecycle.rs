@@ -930,27 +930,47 @@ pub fn construct_character_state_0(e: &mut Engine, this: u32) -> u32 {
 
 // Typed from 00cda4b0
 pub fn hka_pose_access_synced_pose_model_space(e: &mut Engine, this: Ptr) -> u32 {
-    e.call(0x00cd_a340, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00cd_a340,
+        super::animation_tracks::hka_pose_sync_model_space(e, this)
+    );
     e.call(0x00cd_9fe0, &args![this]).u32()
 }
 
 // Typed from 00cda8d0
 pub fn hka_pose_get_synced_pose_model_space(e: &mut Engine, this: Ptr) -> u32 {
     const OFFSET_10: u32 = 0x10;
-    e.call(0x00cd_a340, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00cd_a340,
+        super::animation_tracks::hka_pose_sync_model_space(e, this)
+    );
     this.addr() + OFFSET_10
 }
 
 // Typed from 00cdb0a0
 pub fn hkapose_query_sync_local_space(e: &mut Engine, this: Ptr) -> u32 {
-    e.call(0x00cd_a690, &args![this]);
-    e.call(0x00cd_9fb0, &args![this]).u32()
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00cd_a690,
+        super::animation_tracks::hka_pose_sync_local_space(e, this)
+    );
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00cd_9fb0,
+        super::animation_tracks::local_transform(e, this)
+    )
 }
 
 // Typed from 00cdb290
 pub fn hka_pose_get_synced_pose_local_space(e: &mut Engine, this: Ptr) -> u32 {
     const OFFSET_4: u32 = 4;
-    e.call(0x00cd_a690, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x00cd_a690,
+        super::animation_tracks::hka_pose_sync_local_space(e, this)
+    );
     this.addr() + OFFSET_4
 }
 

@@ -28145,3 +28145,5 @@ mod vehicle_meshes;
 mod world_simulation;
 #[path = "typed_havok/world_queries.rs"]
 mod world_queries;
+#[path = "typed_havok/animation_tracks.rs"]
+mod animation_tracks;
