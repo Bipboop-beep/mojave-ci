@@ -1,6 +1,6 @@
 //! Field tests, component operations, and calls through object slots.
 
-use engine_core::{args, entry, AbiFn, Engine, Ptr};
+use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 
 // Typed from 00c681b0
 pub fn bhk_on_startup_callback_operator(e: &mut Engine) {
@@ -1158,7 +1158,17 @@ pub fn hk_job_queue_add_job(e: &mut Engine, this: Ptr, job: Ptr, flag: u32) {
         0x00d0_4400,
         crate::havok::lifecycle::hk_job_queue_lock_queue(e, crate::word_as(this), 0u32)
     );
-    e.call(0x00d0_4b00, &args![this, Ptr::<()>::new(data), job, flag]);
+    typed_call!(
+        super::FAMILY,
+        0x00d0_4b00,
+        super::object_patches::hk_job_queue_add_job_queue_locked(
+            e,
+            this,
+            Ptr::new(data),
+            job,
+            flag
+        )
+    );
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x00d0_4420,
@@ -1172,8 +1182,11 @@ pub fn hk_job_queue_add_job(e: &mut Engine, this: Ptr, job: Ptr, flag: u32) {
 
 // Typed from 00d05190
 pub fn hkjobqueue_query(e: &mut Engine, this: Ptr, job_out: Ptr, no_wait: u32) -> u32 {
-    e.call(0x00d0_4e80, &args![this, 0u32, job_out, no_wait])
-        .u32()
+    typed_call!(
+        super::FAMILY,
+        0x00d0_4e80,
+        super::object_patches::get_next_job(e, this, 0, job_out, no_wait)
+    )
 }
 
 // Typed from 00d07030
@@ -3107,13 +3120,20 @@ pub fn hk_version_patch_manager_apply_patches_debug(e: &mut Engine, this: Ptr, w
     const FIELD_C: u32 = 0xc;
     let base = this.addr();
     if ((e.mem.u32(base + FIELD_1C) & MASK) == 0) && (e.mem.u32(base + FIELD_10) != 0) {
-        let result = e.call(0x00db_8670, &args![this]).u32();
+        let result = typed_call!(
+            super::FAMILY,
+            0x00db_8670,
+            super::object_patches::hk_version_patch_manager_recompute_patch_dependencies(e, this)
+        );
         if result == 1 {
             return 1;
         }
     }
-    e.call(0x00db_8000, &args![world, Ptr::<()>::new(base + FIELD_C)])
-        .u32()
+    typed_call!(
+        super::FAMILY,
+        0x00db_8000,
+        super::object_patches::apply_patches_finally(e, world, Ptr::new(base + FIELD_C))
+    )
 }
 
 // Typed from 00dba1e0

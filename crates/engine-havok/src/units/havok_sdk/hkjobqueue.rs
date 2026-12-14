@@ -964,7 +964,9 @@ pub fn fn_00d04e80(
             decrement_u16(e, data.wrapping_add(job_type * 2));
             finished = 0;
         }
-        let found = hk_job_queue_find_job_internal(e, this, fed, Ptr::new(data), no_wait, job_out);
+        let found = e
+            .call(0x00d0_5840, &args![this, fed, data, no_wait, job_out])
+            .u32();
         if found != 0xffff_ffff {
             profile_record(e, LABEL_END);
             return found;
@@ -999,7 +1001,9 @@ pub fn hk_job_queue_finish_add_and_get_next_job(
             ring_push(e, data, index, flag == 0, job.addr());
             first = false;
         }
-        let found = hk_job_queue_find_job_internal(e, this, fed, Ptr::new(data), no_wait, job);
+        let found = e
+            .call(0x00d0_5840, &args![this, fed, data, no_wait, job])
+            .u32();
         if found != 0xffff_ffff {
             profile_record(e, LABEL_END);
             return found;
@@ -1112,7 +1116,7 @@ pub fn hk_job_queue_hk_job_queue(e: &mut Engine, this: Ptr, setup: Ptr) -> Ptr {
     e.mem.set_u8(data.wrapping_add(0x20), 0);
     let data = e.mem.u32(base + 0x18);
     e.mem.set_u32(data.wrapping_add(0x1c), 0);
-    hk_job_queue_hw_setup_operator_(e, Ptr::new(base + 0x58), setup);
+    e.call(0x00d0_5b50, &args![base + 0x58, setup]);
     let threads = e.mem.u32(setup.addr() + 0x18);
     e.mem.set_u32(base + 0x24, threads);
     e.mem.set_u32(base + 0x70, 0);
@@ -1154,7 +1158,7 @@ pub fn hk_job_queue_hk_job_queue(e: &mut Engine, this: Ptr, setup: Ptr) -> Ptr {
     e.mem.set_u32(base + 0x1c, DEFAULT_POP_HOOK);
     e.mem.set_u32(base + 0x20, DEFAULT_FINISH_HOOK);
     e.mem.set_u32(base + 0x8c, 0);
-    hk_job_queue_update_job_query_rules(e, this);
+    e.call(0x00d0_4590, &args![this]);
     this
 }
 

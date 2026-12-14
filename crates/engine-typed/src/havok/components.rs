@@ -552,7 +552,7 @@ fn component_decrement_u16(e: &mut Engine, address: u32) {
     e.mem.set_u16(address, value);
 }
 
-fn component_release_semaphore(e: &mut Engine, semaphore: u32) {
+pub(super) fn component_release_semaphore(e: &mut Engine, semaphore: u32) {
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x00d0_43c0,
@@ -1202,7 +1202,7 @@ fn component_map_insert(e: &mut Engine, map: u32, key: u32, value: u32) {
     e.call(0x00cb_1870, &args![map, allocator, key, value]);
 }
 
-fn component_router_allocator_2(e: &mut Engine, field: u32) -> u32 {
+pub(super) fn component_router_allocator_2(e: &mut Engine, field: u32) -> u32 {
     let router = engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00c8_5750,
@@ -3432,7 +3432,11 @@ pub fn hk_job_queue_release_one_waiting_thread(e: &mut Engine, this: Ptr, index:
             return;
         }
     }
-    e.call(0x00d0_48e0, &args![this, data]);
+    typed_call!(
+        super::FAMILY,
+        0x00d0_48e0,
+        super::object_patches::wake_job_queue(e, this, data)
+    );
 }
 
 // Typed from 00d04a20
@@ -3471,7 +3475,11 @@ pub fn hkjobqueue_update_array_reserve_more(
     e.mem.set_u32(rule, type_word);
     e.mem.set_u8(rule + FIELD_4, subtype);
     e.mem.set_u32(rule + FIELD_8, thread);
-    e.call(0x00d0_4590, &args![this]);
+    typed_call!(
+        super::FAMILY,
+        0x00d0_4590,
+        super::object_patches::hk_job_queue_update_job_query_rules(e, this)
+    );
 }
 
 // Typed from 00d056a0
@@ -5598,7 +5606,14 @@ pub fn hk_version_patch_manager_destructor(e: &mut Engine, this: Ptr) {
     let cache = e.mem.u32(base + FIELD_8);
     e.mem.set_u32(base, RECORD);
     if cache != 0 {
-        e.call(0x00db_7f50, &args![Ptr::<()>::new(cache)]);
+        typed_call!(
+            super::FAMILY,
+            0x00db_7f50,
+            super::object_patches::hk_version_patch_manager_uid_from_class_version_destructor(
+                e,
+                Ptr::new(cache)
+            )
+        );
         let allocator = component_allocator(e);
         e.vcall(allocator, SLOT, &args![cache, ARGUMENT]);
     }

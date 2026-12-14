@@ -35,9 +35,6 @@ const KD_TREE_NOTIFY_NONE: u32 = 0x00c9_1250;
 /// The world lock's two halves.
 const WORLD_LOCK: u32 = 0x00c9_1180;
 const WORLD_UNLOCK: u32 = 0x00c9_1190;
-/// The queue's job processing.
-const PROCESS_ALL_JOBS: u32 = 0x00d0_51b0;
-
 const ACTIVATE_BODY: u32 = 0x00c9_c1d0;
 /// The constraint instance's constructor and the world's constraint adder.
 const CONSTRAINT_INSTANCE_CONSTRUCT: u32 = 0x00cf_3ea0;
@@ -562,7 +559,11 @@ pub fn step_multithreaded(e: &mut Engine, this: Ptr, queue: u32, listener: u32, 
         return started;
     }
     e.vcall(listener, 0xc, &args![queue, 0xbu32]);
-    e.call(PROCESS_ALL_JOBS, &args![queue]);
+    typed_call!(
+        FAMILY,
+        0x00d0_51b0,
+        super::object_patches::hk_job_queue_process_all_jobs(e, Ptr::new(queue))
+    );
     e.vcall(listener, 0x10, &args![]);
     typed_call!(
         FAMILY,

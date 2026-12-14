@@ -459,7 +459,7 @@ pub fn hk_memory_resource_handle_get_external_links(e: &mut Engine, this: Ptr, o
 pub fn fn_00e2e2e0(e: &mut Engine, this: Ptr, array: Ptr) {
     let mut child = e.vcall(this.addr(), 0x34, &args![0u32, 0u32]).u32();
     while child != 0 {
-        fn_00e2e2e0(e, Ptr::new(child), array);
+        e.call(0x00e2_e2e0, &args![child, array]);
         child = e.vcall(this.addr(), 0x34, &args![0u32, child]).u32();
     }
     let mut resource = e.vcall(this.addr(), 0x20, &args![0u32, 0u32, 0u32]).u32();
@@ -479,7 +479,7 @@ pub fn fn_00e2e380(e: &mut Engine, this: Ptr, array: Ptr) {
     push_pointer(e, array.addr(), this.addr());
     let mut child = e.vcall(this.addr(), 0x34, &args![0u32, 0u32]).u32();
     while child != 0 {
-        fn_00e2e380(e, Ptr::new(child), array);
+        e.call(0x00e2_e380, &args![child, array]);
         child = e.vcall(this.addr(), 0x34, &args![0u32, child]).u32();
     }
 }
@@ -820,7 +820,7 @@ pub fn hk_resource_container_try_to_resolve_links(e: &mut Engine, this: Ptr, res
         e.mem.set_u32(array, 0);
         e.mem.set_u32(array + 4, 0);
         e.mem.set_u32(array + 8, 0x8000_0000);
-        fn_00e2e2e0(e, this, Ptr::new(array));
+        e.call(0x00e2_e2e0, &args![this, array]);
         let mut index: i32 = 0;
         while index < e.mem.u32(array + 4) as i32 {
             let resource = e.mem.u32(e.mem.u32(array).wrapping_add(4 * index as u32));

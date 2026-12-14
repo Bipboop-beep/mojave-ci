@@ -249,6 +249,7 @@ const PATCH_CALLS: &[u32] = &[
     0x00cb_1140,
     0x00cb_1260,
     0x00cb_1280,
+    0x00cb_1410,
     0x00cb_1600,
     0x00cb_1a90,
     0x00cb_1e40,
@@ -378,6 +379,7 @@ const PATCH_CALLS: &[u32] = &[
     0x00e2_e2e0,
     0x00e2_e380,
     0x00e2_eb70,
+    0x00e4_6e80,
 ];
 
 type PairLog = Rc<RefCell<Vec<(u32, u32)>>>;
@@ -720,16 +722,6 @@ fn install_accessor(e: &mut Engine) {
         e.mem.set_u32(a[0], a[2]);
         answer(a[0])
     });
-}
-
-fn queue_calls(e: &Engine, address: u32) -> Vec<Vec<u32>> {
-    e.call_log
-        .as_ref()
-        .unwrap()
-        .iter()
-        .filter(|(a, _)| *a == address)
-        .map(|(_, args)| args.clone())
-        .collect()
 }
 
 fn install_clone(f: &mut Fixture) -> Worlds {
@@ -2620,8 +2612,6 @@ fn prepare_finish_job_puts_the_hook_job_back_and_counts_the_finished_one_off(
 
     e.call(0x00d0_4d80, &args![queue, finished, 0u32]);
 
-    let _ = queue_calls(&e, FINISH_HOOK);
-
     if stage == 1 {
         return args![queue, finished, 1u32].to_vec();
     }
@@ -4209,9 +4199,6 @@ fn prepare_update_job_query_rules_without_groups_uses_one_queue_per_thread_set(
 
     let _list: Vec<u8> = (0..6).map(|i| e.mem.u8(queue + 180 + i)).collect();
 
-    let made = queue_calls(&e, SEMAPHORE_CONSTRUCT);
-
-    for (_i, _call) in made.iter().enumerate() {}
     args![queue].to_vec()
 }
 
@@ -4939,7 +4926,6 @@ fn patch_hk_version_patch_manager_get_uid() {
         entry!(0x00db_7dd0, object_patches::hk_version_patch_manager_get_uid(Ptr, u32, u32) -> u64),
     )
     .goes_by_address(PATCH_CALLS)
-    .translation_calls_plainly(&[0x00db_7d60])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5163,7 +5149,7 @@ fn patch_hk_serialize_multi_map_u64_insert() {
 fn patch_hk_version_patch_manager_recompute_patch_dependencies() {
     Diff::new(entry!(0x00db_8670, object_patches::hk_version_patch_manager_recompute_patch_dependencies(Ptr) -> u32))
        .goes_by_address(PATCH_CALLS)
-       .translation_calls_plainly(&[0x00db_7cb0, 0x00db_7d60, 0x00db_7de0, 0x00db_7e70, 0x00db_83c0, 0x00db_a210, 0x00db_a360])
+       .translation_calls_plainly(&[0x00db_7cb0, 0x00db_7de0, 0x00db_7e70])
 
        .inputs(&[Input::Of(&[0,1,2,3,4])])
        .max_calls(4096)
@@ -5181,7 +5167,7 @@ _=>unreachable!(),
 fn patch_hk_job_queue_finish_add_and_get_next_job() {
     Diff::new(entry!(0x00d0_5020, object_patches::hk_job_queue_finish_add_and_get_next_job(Ptr, u32, u32, Ptr, u32) -> u32))
        .goes_by_address(PATCH_CALLS)
-       .translation_calls_plainly(&[0x00d0_44f0, 0x00d0_4890, 0x00d0_5840])
+       .translation_calls_plainly(&[0x00d0_44f0, 0x00d0_4890])
 
        .inputs(&[Input::Of(&[0])])
        .max_calls(4096)
@@ -5196,7 +5182,6 @@ fn patch_hk_resource_container_try_to_resolve_links() {
         object_patches::hk_resource_container_try_to_resolve_links(Ptr, Ptr)
     ))
     .goes_by_address(PATCH_CALLS)
-    .translation_calls_plainly(&[0x00e2_e2e0])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_container_try_to_resolve_links_visits_every_resource(e))
@@ -5312,7 +5297,7 @@ fn patch_hk_job_queue_add_job_batch() {
 fn patch_get_next_job() {
     Diff::new(entry!(0x00d0_4e80, object_patches::get_next_job(Ptr, u32, Ptr, u32) -> u32))
         .goes_by_address(PATCH_CALLS)
-        .translation_calls_plainly(&[0x00d0_44f0, 0x00d0_4890, 0x00d0_5840])
+        .translation_calls_plainly(&[0x00d0_44f0, 0x00d0_4890])
         .inputs(&[Input::Of(&[0])])
         .max_calls(4096)
         .setup(|e, _| prepare_get_next_job_with_a_finished_job_feeds_it_and_finds_the_next(e))
@@ -5324,7 +5309,7 @@ fn patch_get_next_job() {
 fn patch_hk_version_patch_manager_apply_patches() {
     Diff::new(entry!(0x00db_a0d0, object_patches::hk_version_patch_manager_apply_patches(Ptr, Ptr, Ptr) -> u32))
        .goes_by_address(PATCH_CALLS)
-       .translation_calls_plainly(&[0x00db_7cb0, 0x00db_7d60, 0x00db_7dd0, 0x00db_7de0, 0x00db_7e70, 0x00db_8000, 0x00db_83c0, 0x00db_8670, 0x00db_94b0, 0x00db_95c0, 0x00db_a210, 0x00db_a230, 0x00db_a360, 0x00db_a4d0])
+       .translation_calls_plainly(&[0x00db_7cb0, 0x00db_7de0, 0x00db_7e70])
 
        .inputs(&[Input::Of(&[0,1,2])])
        .max_calls(4096)
@@ -5467,7 +5452,6 @@ fn patch_insert_small_map() {
         object_patches::insert_small_map(Ptr<HkMapBase>, Ptr, u32, u32, u32)
     ))
     .goes_by_address(PATCH_CALLS)
-    .translation_calls_plainly(&[0x00dc_3bf0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5540,7 +5524,6 @@ fn patch_resize_small_map() {
         object_patches::resize_small_map(Ptr<HkMapBase>, Ptr, i32)
     ))
     .goes_by_address(PATCH_CALLS)
-    .translation_calls_plainly(&[0x00dc_3600])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5588,7 +5571,7 @@ fn patch_cloner_copy_object_members() {
         object_patches::cloner_copy_object_members(Ptr<Cloner>, Ptr, Ptr)
     ))
     .goes_by_address(PATCH_CALLS)
-    .translation_calls_plainly(&[0x00dc_4210, 0x00dc_5440, 0x00dc_56f0])
+    .translation_calls_plainly(&[0x00dc_4210])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_an_object_has_every_member_copied_into_a_destination_object(e, 1))
@@ -5623,7 +5606,6 @@ fn patch_collect_referenced_classes() {
         object_patches::collect_referenced_classes(Ptr, u32, u32, Ptr, Ptr, Ptr, Ptr)
     ))
     .goes_by_address(PATCH_CALLS)
-    .translation_calls_plainly(&[0x00db_7d60, 0x00db_7dd0, 0x00db_a230, 0x00db_a4d0])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -5716,7 +5698,6 @@ fn patch_cloner_get_class_member_infos() {
         object_patches::cloner_get_class_member_infos(Ptr<Cloner>, Ptr<HkArrayBase>, Ptr, Ptr)
     ))
     .goes_by_address(PATCH_CALLS)
-    .translation_calls_plainly(&[0x00dc_5440])
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
     .setup(|e, _| prepare_member_records_get_the_destination_classes_the_source_members_have(e))
@@ -5743,7 +5724,6 @@ _=>unreachable!(),
 fn patch_hk_job_queue_hk_job_queue() {
     Diff::new(entry!(0x00d0_5490, object_patches::hk_job_queue_hk_job_queue(Ptr, Ptr) -> Ptr))
         .goes_by_address(PATCH_CALLS)
-        .translation_calls_plainly(&[0x00d0_4590, 0x00d0_5450, 0x00d0_5b50])
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
         .setup(|e, c: &Case| match c.word(0) {
@@ -5789,7 +5769,7 @@ _=>unreachable!(),
 fn patch_hk_version_patch_manager_prepare_patches() {
     Diff::new(entry!(0x00db_95c0, object_patches::hk_version_patch_manager_prepare_patches(Ptr, Ptr, Ptr, Ptr) -> u32))
        .goes_by_address(PATCH_CALLS)
-       .translation_calls_plainly(&[0x00db_7cb0, 0x00db_7d60, 0x00db_7dd0, 0x00db_94b0, 0x00db_a230, 0x00db_a4d0])
+       .translation_calls_plainly(&[0x00db_7cb0])
 
        .inputs(&[Input::Of(&[0,1,2,3,4,5,6])])
        .max_calls(4096)
@@ -5889,7 +5869,7 @@ fn patch_copier_copy_into_native_array() {
         ) -> u32
     ))
     .goes_by_address(PATCH_CALLS)
-    .translation_calls_plainly(&[0x00dc_2d60, 0x00dc_3710, 0x00dc_3a80, 0x00dc_4430])
+    .translation_calls_plainly(&[0x00dc_4430])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5972,7 +5952,7 @@ fn patch_copier_fill_native_members() {
         object_patches::copier_fill_native_members(Ptr<Copier>, u32, Ptr) -> u32
     ))
     .goes_by_address(PATCH_CALLS)
-    .translation_calls_plainly(&[0x00dc_1d30, 0x00dc_3710, 0x00dc_3a80, 0x00dc_4430])
+    .translation_calls_plainly(&[0x00dc_4430])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)

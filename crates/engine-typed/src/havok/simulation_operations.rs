@@ -1,4 +1,4 @@
-use engine_core::{args, entry, AbiFn, Engine, Ptr};
+use engine_core::{args, entry, typed_call, AbiFn, Engine, Ptr};
 
 pub(super) fn component_projectile_at(e: &mut Engine, gun: u32, index: u32) -> u32 {
     const FIELD_2C: u32 = 0x2c;
@@ -947,7 +947,11 @@ pub fn hk_cpu_split_simulation_island_job(
         &engine_core::args![first, island.wrapping_add(STEP)],
     );
     super::sdk::monitor_record(e, PROFILE_END);
-    e.call(0x00d0_4e80, &args![second, job, job, 0u32]).u32()
+    typed_call!(
+        super::FAMILY,
+        0x00d0_4e80,
+        super::object_patches::get_next_job(e, Ptr::new(second), job, Ptr::new(job), 0)
+    )
 }
 
 // Typed from 00d944d0
@@ -968,7 +972,11 @@ pub fn hk_cpu_solve_apply_gravity_job(e: &mut Engine, owner: Ptr, second: u32, j
         &args![state.wrapping_add(STEP), first, second_word],
     );
     super::sdk::monitor_record(e, LABEL_JOB_END);
-    e.call(0x00d0_4e80, &args![second, job, job, 0u32]).u32()
+    typed_call!(
+        super::FAMILY,
+        0x00d0_4e80,
+        super::object_patches::get_next_job(e, Ptr::new(second), job, Ptr::new(job), 0)
+    )
 }
 
 // Typed from 00d94670
@@ -1005,7 +1013,11 @@ pub fn hk_cpu_solve_integrate_velocities_job(
     });
     e.mem.set_u8(job + FIELD_2C, flag);
     super::sdk::monitor_record(e, LABEL_JOB_END);
-    e.call(0x00d0_4e80, &args![second, job, job, 0u32]).u32()
+    typed_call!(
+        super::FAMILY,
+        0x00d0_4e80,
+        super::object_patches::get_next_job(e, Ptr::new(second), job, Ptr::new(job), 0)
+    )
 }
 
 // Typed from 00d94730
@@ -1044,7 +1056,11 @@ pub fn hkpcpusolveconstraintsjobs_query_export_impulses_and_rhs(
         )
     );
     super::sdk::monitor_record(e, LABEL_JOB_END);
-    e.call(0x00d0_4e80, &args![second, job, job, 0u32]).u32()
+    typed_call!(
+        super::FAMILY,
+        0x00d0_4e80,
+        super::object_patches::get_next_job(e, Ptr::new(second), job, Ptr::new(job), 0)
+    )
 }
 
 // Typed from 00d94df0
@@ -1086,7 +1102,11 @@ pub fn hk_cpu_build_accumulators_job(e: &mut Engine, owner: Ptr, second: u32, jo
         )
     );
     super::sdk::monitor_record(e, LABEL_JOB_END);
-    e.call(0x00d0_4e80, &args![second, job, job, 0u32]).u32()
+    typed_call!(
+        super::FAMILY,
+        0x00d0_4e80,
+        super::object_patches::get_next_job(e, Ptr::new(second), job, Ptr::new(job), 0)
+    )
 }
 
 // Typed from 00dac9e0
@@ -1479,7 +1499,11 @@ pub fn step_vehicles_synchronously(
         crate::havok::hkpworld_a::nothing_11a0(e, crate::word_as(world))
     );
     e.vcall(thread_pool.addr(), SLOT_4, &args![job_queue, ARGUMENT_4]);
-    e.call(0x00d0_51b0, &args![job_queue]);
+    typed_call!(
+        super::FAMILY,
+        0x00d0_51b0,
+        super::object_patches::hk_job_queue_process_all_jobs(e, job_queue)
+    );
     e.vcall(thread_pool.addr(), SLOT_5, &args![]);
     engine_core::typed_call!(
         crate::havok::FAMILY,

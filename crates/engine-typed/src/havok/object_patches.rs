@@ -1,6 +1,14 @@
 //! Job queues, resource containers and native data patching.
+use self::append_text as say;
 use super::agents::profile_record;
+use super::components::{
+    component_release_semaphore as release_semaphore,
+    component_router_allocator_2 as utility_router_allocator,
+};
 use super::convex_transform_shape::copy_bytes;
+use super::height_field_bv_tree::{
+    allocator as heap_allocator, allocator as patch_router_allocator, allocator as router_allocator,
+};
 use engine_core::prelude::*;
 layout! {
 
@@ -260,14 +268,12 @@ const RESOURCE_CONSTRUCT: u32 = 0x00e0_4f10;
 const RESOURCE_FILE_NAME: u32 = 0x010e_b1c4;
 const RINGS_OFFSET: u32 = 0x2c;
 const RING_BYTES: u32 = 0x14;
-const RING_CONSTRUCT: u32 = 0x00e4_6e80;
 const SMALL_SLOT_SIZE: u32 = 12;
 const SOURCE_FILE: u32 = 0x010d_6c24;
 const SOURCE_FILE_NAME: u32 = 0x010d_6394;
 const STREAM_APPEND_STRING_PTR: u32 = 0x00cc_05a0;
 const STREAM_WRITE_POINTER: u32 = 0x00cc_0120;
 const STRING_BUFFER_CONSTRUCT: u32 = 0x00cb_bd80;
-const STRING_DUP: u32 = 0x00cb_1410;
 const STRING_MAP_GET_ITERATOR: u32 = 0x00d8_7410;
 const STRING_MAP_GET_NEXT: u32 = 0x00d8_7480;
 const STRING_MAP_GET_OR_INSERT: u32 = 0x00d8_7600;
@@ -646,7 +652,11 @@ fn fill_native_simple_member(
             let mut copy = 0u32;
             if e.call(accessors.as_string, &args![value]).u32() != 0 {
                 let string = e.call(accessors.as_string, &args![value]).u32();
-                copy = e.call(STRING_DUP, &args![string]).u32();
+                copy = typed_call!(
+                    super::FAMILY,
+                    0x00cb_1410,
+                    super::entity_simulation::hk_string_str_dup(e, string)
+                );
                 push_package_string(e, this, copy);
             }
             e.mem.set_u32(target, copy);
@@ -662,7 +672,11 @@ fn fill_native_simple_member(
             let mut copy = 0u32;
             if e.call(accessors.as_string, &args![value]).u32() != 0 {
                 let string = e.call(accessors.as_string, &args![value]).u32();
-                copy = e.call(STRING_DUP, &args![string]).u32();
+                copy = typed_call!(
+                    super::FAMILY,
+                    0x00cb_1410,
+                    super::entity_simulation::hk_string_str_dup(e, string)
+                );
                 push_package_string(e, this, copy);
             }
             e.mem.set_u32(target, copy);
@@ -735,15 +749,6 @@ fn hash(key_low: u32) -> u32 {
 fn heap_alloc(e: &mut Engine, bytes: u32) -> u32 {
     let allocator = queue_heap_allocator(e);
     e.vcall(allocator, 4, &args![bytes]).u32()
-}
-
-fn heap_allocator(e: &mut Engine) -> u32 {
-    let router = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    e.mem.u32(router + 0x10)
 }
 
 fn heap_free(e: &mut Engine, block: u32, bytes: u32) {
@@ -922,15 +927,6 @@ fn open_message_stream(e: &mut Engine) -> MessageStream {
         )
     );
     MessageStream { stream, buffer }
-}
-
-fn patch_router_allocator(e: &mut Engine) -> u32 {
-    let router = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    e.mem.u32(router + 0x10)
 }
 
 fn prepare_collected_record(
@@ -1977,14 +1973,6 @@ fn release_recompute_locals(e: &mut Engine, frame: u32, second_pass: bool) {
     release_u64_map(e, frame + 0x40);
 }
 
-fn release_semaphore(e: &mut Engine, semaphore: u32) {
-    engine_core::typed_call!(
-        crate::dispatch::FAMILY,
-        0x00d0_43c0,
-        crate::dispatch::forward::forward_semaphore_release(e, crate::word_as(semaphore), 1u32)
-    );
-}
-
 fn release_u64_map(e: &mut Engine, map: u32) {
     let allocator = patch_router_allocator(e);
     engine_core::typed_call!(
@@ -2258,28 +2246,6 @@ fn ring_push_front(e: &mut Engine, ring: u32, job: u32) {
     e.mem.set_u32(ring + 0x10, count);
 }
 
-fn router_allocator(e: &mut Engine) -> u32 {
-    let router = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    e.mem.u32(router + 0x10)
-}
-
-fn say(e: &mut Engine, stream: u32, text: u32) -> u32 {
-    engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00cc_01c0,
-        crate::havok::operations::hkostream_query_offset(
-            e,
-            crate::word_as(stream),
-            crate::word_as(text)
-        )
-    )
-    .addr()
-}
-
 fn say_pointer(e: &mut Engine, stream: u32, value: u32) -> u32 {
     e.call(STREAM_WRITE_POINTER, &args![stream, value]).u32()
 }
@@ -2443,15 +2409,6 @@ fn store_native_element(
 
 fn uid_get(e: &mut Engine, cache: u32, name: u32, version: u32) -> u64 {
     typed_call!(crate::havok::FAMILY, 0x00db_7d60, crate::havok::object_patches::hk_version_patch_manager_uid_from_class_version_get(e, Ptr::new(cache), name, version); inline)
-}
-
-fn utility_router_allocator(e: &mut Engine, field: u32) -> u32 {
-    let router = engine_core::typed_call!(
-        crate::havok::FAMILY,
-        0x00c8_5750,
-        crate::havok::agents::memory_router(e)
-    );
-    e.mem.u32(router + field)
 }
 
 fn waiting_slot(data: u32, index: i32) -> u32 {
@@ -3156,7 +3113,11 @@ pub fn hk_job_queue_hk_job_queue(e: &mut Engine, this: Ptr, setup: Ptr) -> Ptr {
     if shared != 0 {
         let mut ring = shared + RINGS_OFFSET;
         for _ in 0..16 {
-            e.call(RING_CONSTRUCT, &args![ring]);
+            typed_call!(
+                super::FAMILY,
+                0x00e4_6e80,
+                super::vehicle_meshes::clear_count_2(e, Ptr::new(ring))
+            );
             ring = ring.wrapping_add(RING_BYTES);
         }
     }
