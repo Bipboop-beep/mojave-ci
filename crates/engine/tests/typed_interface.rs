@@ -1153,7 +1153,7 @@ fn interface_hide_menus_diff() {
         0x0070_3610,
         interface::interface_cpp::interface_hide_menus()
     ))
-    .in_arena_and(&[], CALLEES, &[], &[0, 1, 2], put_open_menu)
+    .in_arena_and(&[], CALLEES, &[0x0070_7af0], &[0, 1, 2], put_open_menu)
     .goes_by_address(&[0x004a_4040])
     .run()
     .assert_same();
@@ -7384,6 +7384,12 @@ fn no_member_of_a_family_on_by_default_holds_a_seam() {
         (0x007b_d4a0, "interface"),
         (0x007b_d4dd, "interface"),
         (0x007e_0c1f, "interface"),
+        (0x0076_717a, "interface"),
+        (0x0076_74b0, "interface"),
+        (0x007d_0b17, "interface"),
+        (0x007d_0c3e, "interface"),
+        (0x007d_333b, "interface"),
+        (0x007d_33ce, "interface"),
         (0x00a7_d7c3, "nimain"),
         (0x0040_6720, "magic"),
         (0x0040_686d, "magic"),
