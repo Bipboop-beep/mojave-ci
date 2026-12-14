@@ -3891,7 +3891,7 @@ pub fn fn_009e5690(
         if move_mode & 0x200 != 0 {
             factor = fld(e, AVOID_FACTOR_RUN);
         }
-        fn_009e54a0(e);
+        e.inline_helper().call(0x009e_54a0, &args![]).bool();
         let mut i = 0u32;
         while i < e.global::<u32>(CANDIDATES_SIZE) {
             let slot = typed_call!(

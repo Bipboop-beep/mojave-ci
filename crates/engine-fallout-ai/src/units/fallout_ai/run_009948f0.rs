@@ -179,7 +179,10 @@ pub fn fn_009949a0(e: &mut Engine, this: Ptr, buffer: u32) {
         e.call(LOAD_DATA, &args![buffer, byte, 1u32]);
         e.mem.u8(byte.addr())
     });
-    let goal = fn_00994a80(e, u32::from(id));
+    let goal = e
+        .inline_helper()
+        .call(0x0099_4a80, &args![u32::from(id)])
+        .u32();
     e.mem.set_u32(p + 0xc, goal);
 }
 

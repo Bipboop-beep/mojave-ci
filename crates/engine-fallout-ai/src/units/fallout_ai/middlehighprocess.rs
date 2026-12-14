@@ -5656,7 +5656,12 @@ pub fn middle_high_process_update_ov2(
                             || !e.call(REFERENCE_IS_FURNITURE, &args![location]).bool());
                 }
                 2 => go_on = middle_high_process_process_activate_one_hour(e, this, actor),
-                5 => go_on = middle_high_process_process_eat_one_hour(e, this, actor),
+                5 => {
+                    go_on = e
+                        .inline_helper()
+                        .call(0x0091_d790, &args![this, actor])
+                        .bool()
+                }
                 6 => {
                     get_up_if_sitting(e, p, actor);
                     let seconds = x87_quiet(e.global::<f32>(ACCOMPANY_SECONDS));

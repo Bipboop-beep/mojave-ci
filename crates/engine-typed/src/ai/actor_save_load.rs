@@ -112,7 +112,6 @@ const MODIFIER_LOAD_GAME: u32 = 0x0093_79c0;
 /// The form list's count, its add, its head's removal and the removal after a node.
 const LIST_COUNT: u32 = 0x005a_e380;
 const LIST_ADD: u32 = 0x005a_e3d0;
-const LIST_REMOVE_AFTER: u32 = 0x0090_5330;
 const NPC_WORN_ITEMS: u32 = 0x0060_47c0;
 const CREATURE_WORN_ITEMS: u32 = 0x005f_9e00;
 /// The life state's resets: the dead actor's and the ragdoll's.
@@ -954,7 +953,15 @@ fn drop_unresolved(
                 crate::sky::runs::pop_first_node(e, crate::word_as(node))
             );
         } else {
-            e.call(LIST_REMOVE_AFTER, &args![kept, entry_at]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5330,
+                crate::ai::combat_behavior::remove_list_item_by_pointer(
+                    e,
+                    crate::word_as(kept),
+                    crate::word_as(entry_at)
+                )
+            );
             node = list_next(e, kept);
         }
         let entry = e.mem.u32(entry_at);

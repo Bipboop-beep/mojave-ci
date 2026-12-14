@@ -215,7 +215,6 @@ const NOTHING: [u32; 42] = [
     0x0055_a2f0,
     0x0055_a430,
     0x0057_6760,
-    0x009b_28a0,
     0x00c6_d4b0,
     0x0057_5bb0,
     0x0057_b1d0,
@@ -644,8 +643,13 @@ fn world(e: &mut Engine, v: u32) -> World {
     const PROJECTILE_SIZE: u32 = 0x200;
     let projectile = object(e, PROJECTILE_SIZE);
     answer(e, projectile, 0x224, 1);
-    let explosion = object(e, 0x40);
+    // The explosion's clear (`009b28a0`, run) reads +0xc8 and +0xcc and walks its list at +0xa4,
+    // whose one record names the deleted object.
+    let explosion = object(e, 0xd0);
     answer(e, explosion, 0x220, 1);
+    let record = e.mem.alloc(8);
+    e.mem.set_u32(record, this);
+    e.mem.set_u32(explosion + 0xa4, record);
     let magic = object(e, PROJECTILE_SIZE);
     answer(e, magic, KIND, KIND_MAGIC_PROJECTILE);
     let second_actor = actor(e);

@@ -40,7 +40,6 @@ const DECAL_REFS_INIT_ITEM: u32 = 0x0043_3db0;
 const REFLECTOR_REFS_INIT_ITEM: u32 = 0x0043_3ed0;
 const LIT_WATER_REFS_INIT_ITEM: u32 = 0x0043_4050;
 const IMPACT_SWAP_INIT_ITEM: u32 = 0x0058_f210;
-const LIST_REMOVE_AFTER: u32 = 0x0090_5330;
 /// The messages.
 const MESSAGE_RAGDOLL_ON_LIVE_ACTOR: u32 = 0x0101_4b88;
 const MESSAGE_LOCK_KEY_MISSING: u32 = 0x0101_5060;
@@ -566,7 +565,15 @@ fn fix_up_activate_ref(e: &mut Engine, this: u32, reference: u32, file: u32, ext
             if previous != 0 {
                 e.with_stack(4, |e, slot| {
                     e.mem.set_u32(slot.addr(), data);
-                    e.call(LIST_REMOVE_AFTER, &args![previous, slot]);
+                    engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0090_5330,
+                        crate::ai::combat_behavior::remove_list_item_by_pointer(
+                            e,
+                            crate::word_as(previous),
+                            crate::word_as(slot)
+                        )
+                    );
                 });
                 node = word_at(e, previous, 4);
             } else {

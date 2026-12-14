@@ -36,8 +36,6 @@ const OBSERVER: u32 = 0x011f_1958;
 /// The process lists' process array and temp list.
 const MOB_PROCESS_ARRAY: u32 = 0x04;
 const TEMP_SHOULD_MOVE_LIST: u32 = 0x78;
-/// A list's removal of the value a word points at (`00905330`).
-const LIST_REMOVE: u32 = 0x0090_5330;
 /// The extra data list's removal of a follower (`00422690`).
 const EXTRA_REMOVE_FOLLOWER: u32 = 0x0042_2690;
 /// The word the furniture marker's reset passes (`0098ddd0`'s argument).
@@ -167,7 +165,15 @@ fn location_reference(e: &mut Engine, location: u32) -> u32 {
 fn list_remove_value(e: &mut Engine, list: u32, value: u32) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), value);
-        e.call(LIST_REMOVE, &args![list, slot.addr()]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5330,
+            crate::ai::combat_behavior::remove_list_item_by_pointer(
+                e,
+                crate::word_as(list),
+                crate::word_as(slot.addr())
+            )
+        );
     });
 }
 
@@ -266,7 +272,15 @@ fn release_furniture(e: &mut Engine, high: u32, process: u32, target: u32) {
         crate::cell_refs::fields::tesobjectrefr_write_u8_at_e(e, crate::word_as(marker), 0u8)
     );
     let marker = e.vcall(process, 0x4d4, &[]).u32();
-    e.call(0x0098_ddd0, &args![marker, FURNITURE_ARGUMENT]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0098_ddd0,
+        crate::ai::combat_behavior::combatgroup_initialize(
+            e,
+            crate::word_as(marker),
+            crate::word_as(FURNITURE_ARGUMENT)
+        )
+    );
     let other = actor_process(e, high);
     let marker = e.vcall(other, 0x4d4, &[]).u32();
     e.vcall(process, 0x540, &args![0u32, 0x7fu32, marker]);
@@ -932,7 +946,15 @@ fn tell_non_actor(e: &mut Engine, object: u32, target: u32) {
             crate::ai::projectile::fn_009c4c80(e, crate::word_as(object), crate::word_as(target))
         );
     } else if e.vcall(object, 0x220, &[]).bool() {
-        e.call(0x009b_28a0, &args![object, target]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009b_28a0,
+            crate::ai::combat_behavior::explosion_clear(
+                e,
+                crate::word_as(object),
+                crate::word_as(target)
+            )
+        );
     }
 }
 
@@ -947,7 +969,15 @@ fn tell_non_actor(e: &mut Engine, object: u32, target: u32) {
 pub fn reference_destructed(e: &mut Engine, this: Ptr, target: u32) {
     let array = this.addr().wrapping_add(MOB_PROCESS_ARRAY);
     let observer = e.mem.u32(OBSERVER);
-    e.call(0x0099_2920, &args![observer, target]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0099_2920,
+        crate::ai::combat_behavior::combatmanager_invoke_object_test(
+            e,
+            crate::word_as(observer),
+            crate::word_as(target)
+        )
+    );
     let player = e.mem.u32(PLAYER);
     if is_actor(e, target) {
         leave_player_followers(e, player, target);
@@ -988,7 +1018,15 @@ pub fn reference_destructed(e: &mut Engine, this: Ptr, target: u32) {
                     index = index.wrapping_sub(1);
                 }
             } else if e.vcall(object, 0x220, &[]).bool() {
-                e.call(0x009b_28a0, &args![object, target]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x009b_28a0,
+                    crate::ai::combat_behavior::explosion_clear(
+                        e,
+                        crate::word_as(object),
+                        crate::word_as(target)
+                    )
+                );
             }
         }
         index = index.wrapping_add(1);

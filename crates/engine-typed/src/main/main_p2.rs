@@ -4709,7 +4709,19 @@ pub fn fn_00877a80(e: &mut Engine, this: Ptr, scrap_heap: u32) -> Ptr {
 pub fn fn_00877ac0(e: &mut Engine, this: Ptr) {
     e.mem.set_u32(this.addr(), 0x0108_2f04);
     e.with_stack(0x20, |e, task| {
-        while e.call(0x006e_c390, &args![this, task]).u32() & 0xff != 0 {}
+        while engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x006e_c390,
+            crate::ai::combat_behavior::bst_common_message_queue_actor_pathing_message_try_pop(
+                e,
+                crate::word_as(this),
+                crate::word_as(task)
+            )
+        ))
+        .u32()
+            & 0xff
+            != 0
+        {}
     });
     typed_call!(FAMILY, 0x0087_7b40, fn_00877b40(e, this));
 }

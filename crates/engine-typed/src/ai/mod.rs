@@ -282,6 +282,7 @@ pub mod base_process;
 pub mod character;
 pub mod combat_groups;
 pub mod combat_procedures;
+pub mod combat_behavior;
 pub mod combat_threat_map;
 pub mod combat_utilities;
 pub mod components;
@@ -2494,6 +2495,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     ];
     all.extend(combat_groups::funcs());
     all.extend(combat_procedures::funcs());
+    all.extend(combat_behavior::funcs());
     all.extend(combat_utilities::funcs());
     all.extend(destroy::funcs());
     all.extend(fields::funcs());

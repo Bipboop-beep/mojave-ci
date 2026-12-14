@@ -1510,7 +1510,10 @@ pub fn ai_task_manager_process(e: &mut Engine, this: Ptr) {
     if e.mem.u8(0x011a_34e7) != 0 {
         if setting_byte(e, SETTING_THREADED) != 0 {
             for processor in [1, 3, 5] {
-                ai_task_thread_manager_add_thread(e, Ptr::new(THREAD_MANAGER), processor);
+                e.inline_helper().call(
+                    0x008c_9ae0,
+                    &args![Ptr::<()>::new(THREAD_MANAGER), processor],
+                );
             }
         }
         e.mem.set_u8(0x011a_34e7, 0);
@@ -1728,7 +1731,10 @@ pub fn ai_task_thread_thread_proc(e: &mut Engine, this: Ptr) -> u32 {
             break;
         }
         loop {
-            let tasklet = ai_task_queue_dequeue(e, Ptr::new(0x011d_fb98));
+            let tasklet = e
+                .inline_helper()
+                .call(0x008c_9cf0, &args![Ptr::<()>::new(0x011d_fb98)])
+                .u32();
             if tasklet == 0 {
                 break;
             }

@@ -439,7 +439,10 @@ pub fn combat_procedure_attack_grenade_update(e: &mut Engine, this: Ptr) {
     // +0x18, the explosion point +0x24.
     e.with_stack(0x30, |e, frame| {
         let f = frame.addr();
-        let point = combat_procedure_attack_grenade_calculate_targeted_point(e, this, Ptr::new(f));
+        let point = e
+            .inline_helper()
+            .call(0x009c_b6e0, &args![this, Ptr::<()>::new(f)])
+            .ptr::<()>();
         copy_point(e, me.wrapping_add(0x24), point.addr());
         let ranges = f + 0xc;
         for k in 0..3 {

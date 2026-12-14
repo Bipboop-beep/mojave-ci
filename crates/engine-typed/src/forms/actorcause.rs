@@ -42,9 +42,6 @@ const ZERO_POINT: u32 = 0x011f_426c;
 const FLOAT_MAX: u32 = 0x0106_73a0;
 /// `005ae3d0` (`thiscall`, `RET 4`): adds the item whose word is at the given address to the list.
 const LIST_APPEND: u32 = 0x005a_e3d0;
-/// `00905330` (`thiscall`, `RET 4`): removes from the list the item whose word is at the given
-/// address (the callers free the item right after).
-const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
 /// The bytes of a detection record (`0066e440` allocates them for each witness).
 const DETECTION_STATE_SIZE: u32 = 0x24;
 
@@ -103,7 +100,15 @@ pub fn fn_0066df40(e: &mut Engine, this: Ptr) {
     if remove {
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), this.addr());
-            e.call(LIST_REMOVE_ITEM, &args![CAUSE_LIST, slot]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5330,
+                crate::ai::combat_behavior::remove_list_item_by_pointer(
+                    e,
+                    crate::word_as(CAUSE_LIST),
+                    crate::word_as(slot)
+                )
+            );
         });
     }
 }
@@ -346,7 +351,15 @@ pub fn actor_cause_clear_actor(e: &mut Engine, actor: u32) {
                 e.with_stack(4, |e, slot| {
                     e.mem.set_u32(slot.addr(), state);
                     let list = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, cause));
-                    e.call(LIST_REMOVE_ITEM, &args![list, slot]);
+                    engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0090_5330,
+                        crate::ai::combat_behavior::remove_list_item_by_pointer(
+                            e,
+                            crate::word_as(list),
+                            crate::word_as(slot)
+                        )
+                    );
                     let state = e.mem.u32(slot.addr());
                     typed_call!(
                         crate::draw_f::FAMILY,
@@ -650,7 +663,15 @@ pub fn actor_cause_init_load_actor_causes_list(e: &mut Engine, word: u32) {
         if remove {
             if previous != 0 {
                 let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-                e.call(LIST_REMOVE_ITEM, &args![previous, item]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0090_5330,
+                    crate::ai::combat_behavior::remove_list_item_by_pointer(
+                        e,
+                        crate::word_as(previous),
+                        crate::word_as(item)
+                    )
+                );
                 node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, previous));
             } else {
                 typed_call!(

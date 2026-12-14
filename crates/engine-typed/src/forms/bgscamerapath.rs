@@ -526,7 +526,15 @@ pub fn bgs_camera_path_init_item(e: &mut Engine, this: Ptr) {
         if shot == 0 {
             if previous != 0 {
                 let item = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, node));
-                e.call(0x0090_5330, &args![previous, item]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0090_5330,
+                    crate::ai::combat_behavior::remove_list_item_by_pointer(
+                        e,
+                        crate::word_as(previous),
+                        crate::word_as(item)
+                    )
+                );
                 node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, previous));
             } else {
                 typed_call!(

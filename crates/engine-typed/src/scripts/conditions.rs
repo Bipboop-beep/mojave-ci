@@ -863,7 +863,15 @@ fn get_los_player_case(e: &mut Engine, player: Ptr, target: Ptr, result: Ptr) {
         e.with_stack(0x10, |e, bound| {
             e.call(0x0062_40d0, &args![bound]);
             let position = e.vcall(target.addr(), VSLOT_GET_POSITION, &args![]).u32();
-            e.call(0x0098_ddd0, &args![bound, position]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0098_ddd0,
+                crate::ai::combat_behavior::combatgroup_initialize(
+                    e,
+                    crate::word_as(bound),
+                    crate::word_as(position)
+                )
+            );
             typed_call!(
                 crate::sky::FAMILY,
                 0x0063_f790,

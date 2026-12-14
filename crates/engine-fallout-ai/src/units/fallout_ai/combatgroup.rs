@@ -2637,7 +2637,10 @@ pub fn combat_group_find_target_near_location(
     let limit = (radius as f64 * radius as f64) as f32;
     let count = e.call(TARGET_COUNT, &args![this]).u32();
     for index in 0..count {
-        let target = fn_009871c0(e, this, index);
+        let target = e
+            .inline_helper()
+            .call(0x0098_71c0, &args![this, index])
+            .ptr::<CombatTarget>();
         if only_recent && !e.inline_helper().call(0x0098_97a0, &args![target]).bool() {
             continue;
         }
@@ -3652,7 +3655,10 @@ fn centre_from_locations(e: &mut Engine, this: Ptr<CombatGroup>, locations: u32,
         copy_location(e, centre_field, location.cast());
         let point = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, location));
         copy_point(e, focal_field, point);
-        fn_0098b070(e, this, location.cast(), radii, radii.byte_add(4));
+        e.inline_helper().call(
+            0x0098_b070,
+            &args![this, location, radii, radii.byte_add(4)],
+        );
         let smaller = e.mem.f32(radii.addr());
         e.set(this, CombatGroup::fSearchRadius, smaller);
         return;
@@ -3674,7 +3680,8 @@ fn centre_from_locations(e: &mut Engine, this: Ptr<CombatGroup>, locations: u32,
     e.with_stack(0x10, |e, centre| {
         copy_point(e, centre, ZERO_POINT);
         let mut total = 0.0f32;
-        fn_0098b070(e, this, best.cast(), radii, radii.byte_add(4));
+        e.inline_helper()
+            .call(0x0098_b070, &args![this, best, radii, radii.byte_add(4)]);
         let larger = e.mem.f32(radii.addr() + 4);
         let larger_squared = larger as f64 * larger as f64;
         for index in 0..locations {
@@ -3740,7 +3747,10 @@ fn centre_from_members(e: &mut Engine, this: Ptr<CombatGroup>, radii: Ptr) {
         });
         let point = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, centre_field));
         copy_point(e, focal_field, point);
-        fn_0098b070(e, this, centre_field, radii, radii.byte_add(4));
+        e.inline_helper().call(
+            0x0098_b070,
+            &args![this, centre_field, radii, radii.byte_add(4)],
+        );
         let smaller = e.mem.f32(radii.addr());
         e.set(this, CombatGroup::fSearchRadius, smaller);
         return;
@@ -3762,7 +3772,10 @@ fn centre_from_members(e: &mut Engine, this: Ptr<CombatGroup>, radii: Ptr) {
         e.with_stack(0x10, |e, centre| {
             copy_point(e, centre, ZERO_POINT);
             let mut inside = 0u32;
-            fn_0098b070(e, this, best_location, radii, radii.byte_add(4));
+            e.inline_helper().call(
+                0x0098_b070,
+                &args![this, best_location, radii, radii.byte_add(4)],
+            );
             let larger = e.mem.f32(radii.addr() + 4);
             let larger_squared = larger as f64 * larger as f64;
             for index in 0..members {
@@ -3852,7 +3865,8 @@ pub fn combat_group_build_search_teleport_door_array(e: &mut Engine, this: Ptr<C
         e.mem.set_f32(first.addr(), 0.0);
         e.mem.set_f32(second.addr(), 0.0);
         let centre = this.byte_add(CombatGroup::SEARCH_CENTER);
-        fn_0098b070(e, this, centre, first, second);
+        e.inline_helper()
+            .call(0x0098_b070, &args![this, centre, first, second]);
         let radius = e.get(this, CombatGroup::fSearchRadius);
         let point = typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, centre));
         let space = typed_call!(leaf::FAMILY, 0x0084_e3a0, leaf::word_at_c(e, centre));
@@ -3940,7 +3954,10 @@ pub fn fn_0098bae0(e: &mut Engine, this: Ptr<CombatGroup>) {
     });
     e.set(this, CombatGroup::iSearchCount, 0);
     e.set(this, CombatGroup::fSearchRadius, 0.0);
-    fn_0098bbc0(e, this.byte_add(CombatGroup::SEARCH_CENTER));
+    e.inline_helper().call(
+        0x0098_bbc0,
+        &args![this.byte_add(CombatGroup::SEARCH_CENTER)],
+    );
     copy_point(
         e,
         this.byte_add(CombatGroup::SEARCH_FOCAL_POINT),
@@ -5210,7 +5227,10 @@ pub fn fn_0098dc40(e: &mut Engine, this: Ptr<CombatGroup>) {
     while index < typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, clusters)) {
         let slot = e.call(CLUSTER_AT, &args![clusters, index]).u32();
         let cluster = e.mem.u32(slot);
-        fn_0098ddd0(e, Ptr::new(cluster), Ptr::new(ZERO_POINT));
+        e.inline_helper().call(
+            0x0098_ddd0,
+            &args![Ptr::<()>::new(cluster), Ptr::<()>::new(ZERO_POINT)],
+        );
         e.mem.set_u32(cluster + 0x10, 0);
         index += 1;
     }
@@ -5229,7 +5249,7 @@ pub fn fn_0098dc40(e: &mut Engine, this: Ptr<CombatGroup>) {
             let actor = e.get(member, CombatMember::pActor);
             let position = e.vcall(actor.addr(), 0x1f4, &args![]).u32();
             e.call(POINT_ACCUMULATE, &args![sum, position]);
-            fn_0098ddd0(e, cluster, sum);
+            e.inline_helper().call(0x0098_ddd0, &args![cluster, sum]);
         });
         let count = e.mem.u32(cluster.addr() + 0x10);
         e.mem.set_u32(cluster.addr() + 0x10, count.wrapping_add(1));
@@ -5243,7 +5263,8 @@ pub fn fn_0098dc40(e: &mut Engine, this: Ptr<CombatGroup>) {
             copy_point(e, centre, point);
             let count = e.mem.u32(cluster + 0x10);
             e.call(POINT_DIVIDE_IN_PLACE, &args![centre, count as f32]);
-            fn_0098ddd0(e, Ptr::new(cluster), centre);
+            e.inline_helper()
+                .call(0x0098_ddd0, &args![Ptr::<()>::new(cluster), centre]);
         });
         index += 1;
     }

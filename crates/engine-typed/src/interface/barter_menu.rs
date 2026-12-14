@@ -807,8 +807,6 @@ const CAST_TARGET_TYPE: u32 = 0x0118_3158;
 const GET_FORM_VALUE: u32 = 0x0048_e8a0;
 const REFERENCE_DESTRUCT: u32 = 0x0055_a430;
 const REFERENCE_IS_AN_OWNER: u32 = 0x0057_85e0;
-/// `00905330` (`thiscall`, `RET 4`) on the item's extra list: removes an entry.
-const EXTRA_REMOVE: u32 = 0x0090_5330;
 /// `BGSEntryPoint::HandleEntryPoint` (`005e58f0`, cdecl, variadic).
 const HANDLE_ENTRY_POINT: u32 = 0x005e_58f0;
 const ROUND_PAIR: u32 = 0x004b_d510;
@@ -2368,7 +2366,15 @@ pub fn barter_menu_remove_stolen_items(e: &mut Engine, _unused_1: u32, item: u32
             );
             let slot = node;
             let extras = word_at_0(e, item);
-            e.call(EXTRA_REMOVE, &args![extras, slot]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5330,
+                crate::ai::combat_behavior::remove_list_item_by_pointer(
+                    e,
+                    crate::word_as(extras),
+                    crate::word_as(slot)
+                )
+            );
             node = next_node(e, node);
         }
         typed_call!(
@@ -3148,7 +3154,15 @@ pub fn barter_menu_remove_transact_item(e: &mut Engine, this: Ptr<BarterMenu>, c
     // The frame below `EBP`: the entry at `EBP - 0xc`.
     e.with_stack(4, |e, local| {
         e.mem.set_u32(local.addr(), entry);
-        e.call(EXTRA_REMOVE, &args![list, local]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5330,
+            crate::ai::combat_behavior::remove_list_item_by_pointer(
+                e,
+                crate::word_as(list),
+                crate::word_as(local)
+            )
+        );
         let entry = e.mem.u32(local.addr());
         if entry != 0 {
             typed_call!(

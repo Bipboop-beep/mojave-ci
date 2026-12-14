@@ -663,7 +663,15 @@ pub fn remove_disposition_modifier(e: &mut Engine, this: Ptr, target: u32) {
         let list = actor.wrapping_add(DISPOSITION_MODIFIERS);
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), item);
-            e.call(0x0090_5330, &args![list, slot]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5330,
+                crate::ai::combat_behavior::remove_list_item_by_pointer(
+                    e,
+                    crate::word_as(list),
+                    crate::word_as(slot)
+                )
+            );
         });
     }
 }

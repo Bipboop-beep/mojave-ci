@@ -35,10 +35,6 @@ const MEMBER_DESTRUCTOR: u32 = 0x008c_7270;
 const STEP_OBJECT_A6B0: u32 = 0x0087_a6b0;
 /// `0087a6d0`, called on `CURRENT_OBJECT`'s result.
 const STEP_OBJECT_A6D0: u32 = 0x0087_a6d0;
-/// `00991500(this, byte)`, called on the word at `OBJECT_A`.
-const STEP_A_WITH_BYTE: u32 = 0x0099_1500;
-/// `00991dc0`, called on the word at `OBJECT_A`.
-const STEP_A: u32 = 0x0099_1dc0;
 /// The global word `011f1958`.
 const OBJECT_A: u32 = 0x011f_1958;
 /// The object at `011f11a0`.
@@ -330,7 +326,15 @@ pub fn sequence_1(e: &mut Engine) {
         crate::scripts::fields::tesscriptfunctions_read_global_u8_2(e)
     );
     let object = e.mem.u32(OBJECT_A);
-    e.call(STEP_A_WITH_BYTE, &args![object, byte as u32]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0099_1500,
+        crate::ai::combat_behavior::invoke_scope_guard_construct(
+            e,
+            crate::word_as(object),
+            crate::word_as(byte as u32)
+        )
+    );
     typed_call!(
         crate::dispatch::FAMILY,
         0x0040_fbf0,
@@ -368,7 +372,11 @@ pub fn sequence_1(e: &mut Engine) {
         crate::dispatch::refs::unlock(e, crate::word_as(OBJECT_B))
     );
     let object = e.mem.u32(OBJECT_A);
-    e.call(STEP_A, &args![object]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0099_1dc0,
+        crate::ai::combat_behavior::invoke_member_at(e, crate::word_as(object))
+    );
     typed_call!(
         crate::dispatch::FAMILY,
         0x0040_fbf0,
@@ -450,7 +458,15 @@ pub fn sequence_2(e: &mut Engine) {
         crate::scripts::fields::tesscriptfunctions_read_global_u8_2(e)
     );
     let object = e.mem.u32(OBJECT_A);
-    e.call(STEP_A_WITH_BYTE, &args![object, byte as u32]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0099_1500,
+        crate::ai::combat_behavior::invoke_scope_guard_construct(
+            e,
+            crate::word_as(object),
+            crate::word_as(byte as u32)
+        )
+    );
     typed_call!(
         super::FAMILY,
         0x0096_cca0,
@@ -465,7 +481,11 @@ pub fn sequence_2(e: &mut Engine) {
     animated_lights(e, 0x008c_7e18);
     signal(e, 0, 3);
     let object = e.mem.u32(OBJECT_A);
-    e.call(STEP_A, &args![object]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0099_1dc0,
+        crate::ai::combat_behavior::invoke_member_at(e, crate::word_as(object))
+    );
     signal(e, 0, 4);
     typed_call!(
         super::FAMILY,

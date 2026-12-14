@@ -102,8 +102,6 @@ const ITEM_CHANGE_SAVE_SIZE: u32 = 0x004b_e5a0;
 const ITEM_CHANGE_SAVE: u32 = 0x004b_e6f0;
 /// `ExtraDataList::GetContainerChanges` (`00418520`).
 const EXTRA_DATA_LIST_GET_CONTAINER_CHANGES: u32 = 0x0041_8520;
-/// `00905330` (thiscall on an item change's list: the address of an extra-data list; unnamed).
-const LIST_REMOVE: u32 = 0x0090_5330;
 /// `InventoryChanges::GetInventoryChanges` (`004bf220`, cdecl: the reference).
 const INVENTORY_CHANGES_GET: u32 = 0x004b_f220;
 /// `InventoryChanges::WearingObject` (`004bfda0`, thiscall: form, flag).
@@ -991,7 +989,15 @@ pub fn fn_00808a30(e: &mut Engine, this: Ptr<BoundItemEffect>) {
                     ) {
                         let lists =
                             typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, worn));
-                        e.call(LIST_REMOVE, &args![lists, local(0x20)]);
+                        engine_core::typed_call!(
+                            crate::ai::FAMILY,
+                            0x0090_5330,
+                            crate::ai::combat_behavior::remove_list_item_by_pointer(
+                                e,
+                                crate::word_as(lists),
+                                crate::word_as(local(0x20))
+                            )
+                        );
                     }
                 }
                 let copied = copy_item_change(e, worn);

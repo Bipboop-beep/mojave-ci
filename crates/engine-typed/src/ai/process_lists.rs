@@ -1746,7 +1746,6 @@ const ARRAY_ADD_ACTOR: u32 = 0x0096_a970;
 const TASK_MANAGER_CONSTRUCT: u32 = 0x008c_9330;
 const QUERY_PERFORMANCE_FREQUENCY: u32 = 0x00fd_f0a4;
 const PERFORMANCE_FREQUENCY: u32 = 0x011e_0e20;
-const LIST_REMOVE: u32 = 0x0090_5330;
 /// `ProcessLists` members by offset (Xbox PDB names in the translation's layout).
 const GLOBAL_TEMP_EFFECT_LIST: u32 = 0x58;
 const MAGIC_EFFECT_LIST: u32 = 0x60;
@@ -1807,7 +1806,15 @@ fn list_push_value(e: &mut Engine, list: u32, value: u32) {
 fn list_remove_value(e: &mut Engine, list: u32, value: u32) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), value);
-        e.call(LIST_REMOVE, &args![list, slot.addr()]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5330,
+            crate::ai::combat_behavior::remove_list_item_by_pointer(
+                e,
+                crate::word_as(list),
+                crate::word_as(slot.addr())
+            )
+        );
     });
 }
 /// Whether `list` holds `value` (same convention).
@@ -2124,7 +2131,7 @@ pub fn remove_reference(e: &mut Engine, this: Ptr, actor: u32, level: u32) {
 /// The list delete on its own (`004702f0`), and the fast-travel advance's hour reads and
 /// doubles: the process's last processed hour (`007df1f0`), the hours in a day, the small time,
 /// the package type and the follow test (`008842c0`).
-fn list_delete(e: &mut Engine, list: u32) {
+pub(super) fn list_delete(e: &mut Engine, list: u32) {
     if list != 0 {
         typed_call!(
             crate::scene::FAMILY,

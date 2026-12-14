@@ -3205,7 +3205,15 @@ pub fn fn_009bc470(e: &mut Engine, this: Ptr<Projectile>) {
         crate::pathing::location::world_space(e, crate::word_as(VATS))
     ) == this.addr()
     {
-        e.call(0x009c_8b90, &args![VATS, 0u32]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x009c_8b90,
+            crate::ai::combat_behavior::vats_update_p_camera(
+                e,
+                crate::word_as(VATS),
+                crate::word_as(0u32)
+            )
+        );
     }
     if typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, VATS)) == this.addr() {
         e.call(0x009c_8c40, &args![VATS, 0u32]);
@@ -3219,7 +3227,15 @@ pub fn fn_009bc470(e: &mut Engine, this: Ptr<Projectile>) {
         if list != 0 {
             e.with_stack(4, |e, slot| {
                 e.mem.set_u32(slot.addr(), this.addr());
-                e.call(0x0090_5330, &args![list, slot]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0090_5330,
+                    crate::ai::combat_behavior::remove_list_item_by_pointer(
+                        e,
+                        crate::word_as(list),
+                        crate::word_as(slot)
+                    )
+                );
             });
         }
     }

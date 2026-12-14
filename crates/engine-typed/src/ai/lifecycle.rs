@@ -2734,7 +2734,14 @@ pub fn combat_planner_destruct(e: &mut Engine, this: Ptr) {
         0x0099_5830,
         super::combat_groups::combatplanner_invoke_object_pointer(e, crate::word_as(this))
     );
-    e.call(0x0099_5910, &args![this.byte_add(FIELD_20C8)]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0099_5910,
+        crate::ai::combat_behavior::combatplanner_invoke_free(
+            e,
+            crate::word_as(this.byte_add(FIELD_20C8))
+        )
+    );
     e.call(0x00aa_5460, &args![this.byte_add(FIELD_20B8)]);
     engine_core::typed_call!(
         super::FAMILY,
@@ -2765,7 +2772,15 @@ pub fn combatcontroller_invoke_p_combat_state(e: &mut Engine, this: Ptr, value: 
 pub fn combatcontroller_invoke_p_combat_state_2(e: &mut Engine, this: Ptr, value: u32) {
     const P_COMBAT_STATE: u32 = 0x9c;
     let state = Ptr::<()>::new(e.mem.u32(this.addr() + P_COMBAT_STATE));
-    e.call(0x0099_a680, &args![state, value]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0099_a680,
+        crate::ai::combat_behavior::combatstate_update_f_last_attack_time_stamp_2(
+            e,
+            crate::word_as(state),
+            crate::word_as(value)
+        )
+    );
 }
 
 // Typed from 0097fae0
@@ -3927,7 +3942,11 @@ pub fn combatmanager_invoke_field_10(e: &mut Engine, this: Ptr, actor: Ptr) {
 
 // Typed from 00993800
 pub fn combatmanager_invoke_in_order(e: &mut Engine, this: Ptr, _unused_1: u32) {
-    e.call(0x0099_1310, &args![this, 1u32]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0099_1310,
+        crate::ai::combat_behavior::destruct(e, crate::word_as(this), crate::word_as(1u32))
+    );
     e.call(0x0099_11c0, &args![this]);
 }
 

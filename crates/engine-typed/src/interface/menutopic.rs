@@ -101,8 +101,6 @@ const EXPERIENCE_POINTS: u32 = 0x0067_05b0;
 /// The no-failure-info message (`0107dd28`), `0061f220`, `0061aef0` and `00935920`.
 const NO_FAILURE_INFO_MESSAGE: u32 = 0x0107_dd28;
 const INFO_CHALLENGE_DONE: u32 = 0x0061_f220;
-/// `00905330`: removes an item from a list.
-const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
 
 /// The save/load singleton holder (`011de45c`) and its helpers. The current position
 /// (`00825c00`), the loading form (`004fd3c0`), the version byte (`008df040`) and the memset
@@ -1235,7 +1233,7 @@ pub fn menu_topic_manager_do_speech_challenge_check(
             }
             e.mem.set_u32(argument_at, topic);
             let shown = typed_call!(super::FAMILY, 0x0083_f260, fn_0083f260(e, this));
-            e.call(LIST_REMOVE_ITEM, &args![shown, argument_at]);
+            engine_core::typed_call!(crate::ai::FAMILY, 0x0090_5330, crate::ai::combat_behavior::remove_list_item_by_pointer(e, crate::word_as(shown), crate::word_as(argument_at)));
         }
         let greeting = typed_call!(
             super::FAMILY,

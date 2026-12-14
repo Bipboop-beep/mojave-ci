@@ -130,7 +130,6 @@ const MINUS_ONE_FLOAT: u32 = 0x0101_2054;
 
 /// The functions called by address.
 const OPERATOR_DELETE: u32 = 0x0040_1030;
-const LIST_REMOVE: u32 = 0x0090_5330;
 const FIND_REFERENCE_FOR_3D: u32 = 0x0056_f930;
 const NODE_DETACH: u32 = 0x0045_0f90;
 const BODY_DEACTIVATE: u32 = 0x00c6_a0b0;
@@ -199,7 +198,15 @@ fn body_reference_word(e: &mut Engine, body: u32) -> u32 {
 fn list_remove(e: &mut Engine, list: u32, item: u32) {
     e.with_stack(4, |e, cell| {
         e.mem.set_u32(cell.addr(), item);
-        e.call(LIST_REMOVE, &args![list, cell]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5330,
+            crate::ai::combat_behavior::remove_list_item_by_pointer(
+                e,
+                crate::word_as(list),
+                crate::word_as(cell)
+            )
+        );
     });
 }
 

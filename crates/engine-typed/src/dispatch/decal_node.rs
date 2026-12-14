@@ -35,7 +35,6 @@ const SKINNED: u32 = 0xb0;
 /// (`004a4460`), the list's clear (`004ee920`), a holder's object removal (`00631620`) and the
 /// head removal (`004ee8a0`, this module's).
 const LIST_ADD: u32 = 0x005a_e3d0;
-const LIST_REMOVE_ENTRY: u32 = 0x0090_5330;
 const LIST_CLEAR: u32 = 0x004e_e920;
 /// A test on the node (`004b2960`), the update data's constructor (`0043d410`), the object's
 /// set from a struct (`00a59c60`), its property getter (`00a59d30`), the child attach and detach
@@ -145,7 +144,15 @@ pub fn destructor(e: &mut Engine, this: u32) {
     e.mem.set_u32(this, DECAL_NODE_VTABLE);
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), this);
-        e.call(LIST_REMOVE_ENTRY, &args![DECAL_NODE_LIST, slot.addr()]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5330,
+            crate::ai::combat_behavior::remove_list_item_by_pointer(
+                e,
+                crate::word_as(DECAL_NODE_LIST),
+                crate::word_as(slot.addr())
+            )
+        );
     });
     let list = e.mem.u32(at(this, DECAL_LIST));
     if list != 0 {

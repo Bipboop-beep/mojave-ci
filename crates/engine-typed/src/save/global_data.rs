@@ -41,14 +41,12 @@ const GLOBAL_GET_VALUE: u32 = 0x0052_6ac0;
 
 // ---- The load side's handlers ----------------------------------------------
 const MISC_STATS_LOAD_GAME: u32 = 0x004d_6020;
-const COMBAT_MANAGER_LOAD_GAME: u32 = 0x0099_3440;
 const SKY_LOAD_GAME: u32 = 0x0063_ecb0;
 const UNKNOWN_LOAD_TYPE: u32 = 0x0107_f5e0;
 const UNKNOWN_INIT_TYPE: u32 = 0x0107_f61c;
 const UNKNOWN_FINISH_TYPE: u32 = 0x0107_f658;
 const UNKNOWN_REVERT_TYPE: u32 = 0x0107_f698;
 const COMBAT_MANAGER_INIT_LOAD_GAME: u32 = 0x0099_3600;
-const COMBAT_MANAGER_FINISH: u32 = 0x0099_3790;
 const MISC_STATS_REVERT: u32 = 0x004d_60c0;
 /// `__RTDynamicCast` (`00ec43fb`, `cdecl`: object, offset, source type, target type, by
 /// reference) and its type descriptors.
@@ -572,7 +570,15 @@ pub fn bgs_save_load_global_data_load_global_data(e: &mut Engine, kind: u32, buf
         }
         5 => {
             let manager: u32 = e.global(COMBAT_MANAGER);
-            e.call(COMBAT_MANAGER_LOAD_GAME, &args![manager, buffer]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0099_3440,
+                crate::ai::combat_behavior::combat_manager_load_game(
+                    e,
+                    crate::word_as(manager),
+                    crate::word_as(buffer)
+                )
+            );
         }
         6 => {
             typed_call!(
@@ -748,7 +754,15 @@ pub fn fn_0084c190(e: &mut Engine, kind: u32, buffer: u32) -> bool {
         }
         5 => {
             let manager: u32 = e.global(COMBAT_MANAGER);
-            e.call(COMBAT_MANAGER_FINISH, &args![manager, buffer]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0099_3790,
+                crate::ai::combat_behavior::combatmanager_invoke_group_count(
+                    e,
+                    crate::word_as(manager),
+                    crate::word_as(buffer)
+                )
+            );
             true
         }
         6 => {

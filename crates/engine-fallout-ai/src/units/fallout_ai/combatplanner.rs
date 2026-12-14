@@ -498,7 +498,10 @@ pub fn fn_00996370(e: &mut Engine, this: Ptr, position: Ptr, key: Ptr, entry: Pt
         return true;
     }
     let entry_key = e.mem.u32(current.wrapping_add(0x1c));
-    let bucket = fn_00996840(e, this, entry_key);
+    let bucket = e
+        .inline_helper()
+        .call(0x0099_6840, &args![this, entry_key])
+        .u32();
     let mut i = bucket.wrapping_add(1);
     while i < 0x7f7 {
         let head = e.mem.u32(this.addr().wrapping_add(i.wrapping_mul(4)));
@@ -525,13 +528,17 @@ pub fn fn_00995dd0(e: &mut Engine, this: Ptr, node: u32, out: Ptr) {
         let first = fn_00996320(e, Ptr::new(map));
         e.mem.set_u32(f, first);
         while e.mem.u32(f) != 0 {
-            fn_00996370(
-                e,
-                Ptr::new(map),
-                Ptr::new(f),
-                Ptr::new(f + 4),
-                Ptr::new(f + 8),
-            );
+            e.inline_helper()
+                .call(
+                    0x0099_6370,
+                    &args![
+                        Ptr::<()>::new(map),
+                        Ptr::<()>::new(f),
+                        Ptr::<()>::new(f + 4),
+                        Ptr::<()>::new(f + 8)
+                    ],
+                )
+                .bool();
             let entry = e.mem.u32(f + 8);
             if e.call(NODE_PARENT, &args![entry]).u32() == node {
                 e.call(ARRAY_APPEND, &args![out, f + 8]);

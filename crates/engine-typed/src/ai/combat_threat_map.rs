@@ -62,7 +62,6 @@ const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 const SCALED_EXPLOSION_RADIUS: u32 = 0x0047_7900;
 const FIND_RIGID_BODY_NODE: u32 = 0x004b_5260;
 const FLOAT_REMAP: u32 = 0x0064_79a0;
-const THREAT_SET_UP: u32 = 0x009a_4690;
 const THREAT_IN_WINDOW: u32 = 0x009a_4960;
 const THREAT_WEIGHT: u32 = 0x009a_49b0;
 const NI_FREE_TABLE: u32 = 0x00aa_10f0;
@@ -350,17 +349,19 @@ pub fn threat_construct(
             crate::word_as(this.byte_add(CombatThreat::cached_velocity_stamp.off))
         )
     );
-    e.call(
-        THREAT_SET_UP,
-        &args![
-            this,
-            threat,
-            x87_quiet_bits(radius.to_bits()),
-            x87_quiet_bits(start_offset.to_bits()),
-            x87_quiet_bits(end_offset.to_bits()),
-            x87_quiet_bits(damage.to_bits()),
-            0u32
-        ],
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x009a_4690,
+        crate::ai::combat_behavior::update_offset(
+            e,
+            crate::word_as(this),
+            crate::word_as(threat),
+            crate::word_as(x87_quiet_bits(radius.to_bits())),
+            crate::word_as(x87_quiet_bits(start_offset.to_bits())),
+            crate::word_as(x87_quiet_bits(end_offset.to_bits())),
+            crate::word_as(x87_quiet_bits(damage.to_bits())),
+            crate::word_as(0u32)
+        )
     );
     e.set(this, CombatThreat::cached_3d, Ptr::NULL);
     e.set(this, CombatThreat::cached_rigid_body, Ptr::NULL);
@@ -1301,9 +1302,19 @@ pub fn add_threat(
         ) != 0
         {
             let threat = e.mem.u32(slot.addr());
-            e.call(
-                THREAT_SET_UP,
-                &args![threat, reference, r, s, end, dmg, 1u32],
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x009a_4690,
+                crate::ai::combat_behavior::update_offset(
+                    e,
+                    crate::word_as(threat),
+                    crate::word_as(reference),
+                    crate::word_as(r),
+                    crate::word_as(s),
+                    crate::word_as(end),
+                    crate::word_as(dmg),
+                    crate::word_as(1u32)
+                )
             );
         } else {
             let mem = typed_call!(crt::FAMILY, 0x0040_1000, crt::crt_a::operator_new(e, 0x30));

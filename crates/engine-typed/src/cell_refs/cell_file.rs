@@ -103,8 +103,6 @@ const CELL_LOADED_VISIBLE_DISTANT: u32 = 0xaa;
 /// The cell's step before the unload, its land and the land's setter, the step for a base form of
 /// type 0x23 with the flag `0x40000000` (`00452440`).
 const CELL_BEFORE_UNLOAD: u32 = 0x0055_76c0;
-/// The list's removal of an item (`(node, &item)`) and of its head.
-const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
 /// The loaded references (a global) and their removal of one.
 const LOADED_REFERENCES: u32 = 0x011c_95c8;
 /// The actor's leave of its process.
@@ -605,7 +603,15 @@ pub fn unload_temp_data(e: &mut Engine, this: u32) {
         if previous != 0 {
             e.with_stack(WORD, |e, slot| {
                 e.mem.set_u32(slot.addr(), reference);
-                e.call(LIST_REMOVE_ITEM, &args![previous, slot]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0090_5330,
+                    crate::ai::combat_behavior::remove_list_item_by_pointer(
+                        e,
+                        crate::word_as(previous),
+                        crate::word_as(slot)
+                    )
+                );
             });
             node = node_next(e, previous);
         } else {

@@ -872,7 +872,10 @@ pub fn combat_manager_create_combat_group(e: &mut Engine, this: Ptr) -> u32 {
         };
         e.with_stack(4, |e, slot| {
             e.mem.set_u32(slot.addr(), group);
-            let index = fn_009938d0(e, Ptr::new(me), slot);
+            let index = e
+                .inline_helper()
+                .call(0x0099_38d0, &args![Ptr::<()>::new(me), slot])
+                .u32();
             if index > 0x40 {
                 e.call(DEBUG_PRINT, &args![TOO_MANY_GROUPS_FORMAT, 0x40u32, index]);
             }
@@ -901,7 +904,7 @@ pub fn combat_manager_split_player_combat_group(e: &mut Engine, this: Ptr, targe
         let old = group;
         let player = e.mem.u32(PLAYER_POINTER);
         e.call(GROUP_REMOVE, &args![old, player]);
-        group = combat_manager_create_combat_group(e, this);
+        group = e.inline_helper().call(0x0099_1e80, &args![this]).u32();
         let player = e.mem.u32(PLAYER_POINTER);
         e.call(GROUP_ADD_MEMBER, &args![group, player]);
         let player = e.mem.u32(PLAYER_POINTER);
@@ -925,7 +928,7 @@ pub fn combat_manager_split_player_combat_group(e: &mut Engine, this: Ptr, targe
         }
     }
     e.call(GROUP_ADD_TARGET, &args![group, target]);
-    let new_group = combat_manager_create_combat_group(e, this);
+    let new_group = e.inline_helper().call(0x0099_1e80, &args![this]).u32();
     e.call(GROUP_ADD_MEMBER, &args![new_group, target]);
     new_group
 }
@@ -958,7 +961,7 @@ pub fn combat_manager_add_combatant(
         if !e.call(0x008b_0670, &args![actor, target]).bool() {
             return 0;
         }
-        let group = combat_manager_create_combat_group(e, this);
+        let group = e.inline_helper().call(0x0099_1e80, &args![this]).u32();
         e.call(GROUP_ADD_MEMBER, &args![group, actor]);
         let controller = new_controller(e, 0x0099_21c2, actor, group, 0);
         if !e.call(GROUP_ADD_TARGET, &args![group, target]).bool() {
@@ -1005,7 +1008,7 @@ pub fn combat_manager_add_pretend_combatant(
     actor: Ptr,
     flag: u32,
 ) -> u32 {
-    let group = combat_manager_create_combat_group(e, this);
+    let group = e.inline_helper().call(0x0099_1e80, &args![this]).u32();
     e.call(GROUP_ADD_MEMBER, &args![group, actor]);
     new_controller(e, 0x0099_2416, actor, group, flag)
 }
@@ -1316,13 +1319,15 @@ pub fn fn_00992ba0(
             e.mem.set_u32(f + 4, 0);
             e.mem.set_u32(f + 8, 0);
             e.mem.set_u32(f + 0xc, 0);
-            let map = Ptr::new(e.mem.u32(me.wrapping_add(0x10)));
-            ni_t_map_base_actor_int64_get_next(
-                e,
-                map,
-                Ptr::new(f),
-                Ptr::new(f + 4),
-                Ptr::new(f + 8),
+            let map = Ptr::<()>::new(e.mem.u32(me.wrapping_add(0x10)));
+            e.inline_helper().call(
+                0x0099_3a80,
+                &args![
+                    map,
+                    Ptr::<()>::new(f),
+                    Ptr::<()>::new(f + 4),
+                    Ptr::<()>::new(f + 8)
+                ],
             );
             let key = e.mem.u32(f + 4);
             if key == 0 {
@@ -1502,8 +1507,9 @@ pub fn combat_manager_load_game(e: &mut Engine, this: Ptr, buffer: Ptr) {
             e.call(LOAD_FORM_ID, &args![buffer, word]);
             e.mem.u32(word.addr())
         });
-        let map = Ptr::new(e.mem.u32(me.wrapping_add(0x10)));
-        ni_t_map_base_actor_int64_set_at(e, map, id, 0, 0);
+        let map = Ptr::<()>::new(e.mem.u32(me.wrapping_add(0x10)));
+        e.inline_helper()
+            .call(0x0084_4310, &args![map, id, 0u32, 0u32]);
         i = i.wrapping_add(1);
     }
     e.call(0x009a_5ff0, &args![me.wrapping_add(0x20), buffer]);
@@ -1539,12 +1545,14 @@ pub fn combat_manager_init_load_game(e: &mut Engine, this: Ptr, buffer: Ptr) {
         let first = e.call(MAP_FIRST_POSITION, &args![old]).u32();
         e.mem.set_u32(f, first);
         while e.mem.u32(f) != 0 {
-            ni_t_map_base_actor_int64_get_next(
-                e,
-                Ptr::new(old),
-                Ptr::new(f),
-                Ptr::new(f + 4),
-                Ptr::new(f + 8),
+            e.inline_helper().call(
+                0x0099_3a80,
+                &args![
+                    Ptr::<()>::new(old),
+                    Ptr::<()>::new(f),
+                    Ptr::<()>::new(f + 4),
+                    Ptr::<()>::new(f + 8)
+                ],
             );
             let key = e.mem.u32(f + 4);
             let actor = if key != 0 {

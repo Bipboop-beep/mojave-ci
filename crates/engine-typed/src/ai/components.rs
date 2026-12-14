@@ -95,7 +95,7 @@ pub(super) fn component_detection_state(e: &mut Engine, this: Ptr, actor: u32, w
     e.vcall(this.addr(), SLOT, &args![actor, which]).u32()
 }
 
-fn component_ensure_value_cache(e: &mut Engine, base: u32) -> u32 {
+pub(super) fn component_ensure_value_cache(e: &mut Engine, base: u32) -> u32 {
     const FIELD_428: u32 = 0x428;
     const VALUE_CACHE_SIZE: u32 = 0x268;
     if e.mem.u32(base + FIELD_428) == 0 {
@@ -346,7 +346,7 @@ fn component_cover_map(e: &mut Engine) -> Ptr {
     .ptr::<()>()
 }
 
-fn component_resolve_loaded_form(e: &mut Engine, word: u32, target_type: u32) -> u32 {
+pub(super) fn component_resolve_loaded_form(e: &mut Engine, word: u32, target_type: u32) -> u32 {
     const TES_FORM_TYPE: u32 = 0x0118_3028;
     let form = engine_core::typed_call!(
         crate::forms::FAMILY,
@@ -367,7 +367,7 @@ fn component_resolve_loaded_form(e: &mut Engine, word: u32, target_type: u32) ->
     )
 }
 
-fn component_resolve_reference_at(e: &mut Engine, slot: u32) {
+pub(super) fn component_resolve_reference_at(e: &mut Engine, slot: u32) {
     const TES_OBJECT_REFR_TYPE: u32 = 0x0118_41cc;
     let word = e.mem.u32(slot);
     let resolved = if word != 0 {
@@ -412,7 +412,7 @@ pub(super) fn component_reduce_damage(e: &mut Engine, hit: Ptr, ignore_block: u3
     e.call(0x009b_5a30, &args![hit, ignore_block]);
 }
 
-fn component_list_is_empty(e: &mut Engine, node: u32) -> bool {
+pub(super) fn component_list_is_empty(e: &mut Engine, node: u32) -> bool {
     engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
         0x0082_56d0,
@@ -420,7 +420,7 @@ fn component_list_is_empty(e: &mut Engine, node: u32) -> bool {
     )
 }
 
-fn component_list_item(e: &mut Engine, node: u32) -> u32 {
+pub(super) fn component_list_item(e: &mut Engine, node: u32) -> u32 {
     let slot = engine_core::typed_call!(
         engine_core::typed::leaf::FAMILY,
         0x0068_15c0,
@@ -976,7 +976,15 @@ pub fn highprocess_get_stride_2(e: &mut Engine, this: Ptr, index: u32) -> u8 {
 pub fn high_process_set_cached_actor_value_out_of_date(e: &mut Engine, this: Ptr, index: u32) {
     let cache = component_ensure_value_cache(e, this.addr());
     if cache != 0 {
-        e.call(0x008c_6f40, &args![cache, index]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x008c_6f40,
+            crate::ai::combat_behavior::actor_value_cache_set_cached_actor_value_out_of_date(
+                e,
+                crate::word_as(cache),
+                crate::word_as(index)
+            )
+        );
     }
 }
 
@@ -2577,7 +2585,16 @@ pub fn combat_cover_map_reserve_cover_location(e: &mut Engine, this: Ptr, second
     }
     let owner = e.mem.u32(this.addr() + FIELD_1C4);
     let map = component_cover_map(e);
-    e.call(0x0098_3280, &args![map, owner, second]);
+    engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0098_3280,
+        crate::ai::combat_behavior::combatcovermap_update_lock_for_write(
+            e,
+            crate::word_as(map),
+            crate::word_as(owner),
+            crate::word_as(second)
+        )
+    );
 }
 
 // Typed from 009a0560
@@ -2594,7 +2611,17 @@ pub fn combatcovermap_test_reserve_test(e: &mut Engine, this: Ptr, second: u32) 
     }
     let owner = e.mem.u32(this.addr() + FIELD_1C4);
     let map = component_cover_map(e);
-    e.call(0x0098_3420, &args![map, owner, second]).bool()
+    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::ai::FAMILY,
+        0x0098_3420,
+        crate::ai::combat_behavior::combatcovermap_test_lock_for_write(
+            e,
+            crate::word_as(map),
+            crate::word_as(owner),
+            crate::word_as(second)
+        )
+    ))
+    .bool()
 }
 
 // Typed from 009a05b0

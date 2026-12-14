@@ -50,7 +50,6 @@ const VTABLE_EXTRA_OPEN_CLOSE_ACTIVATE_REF: u32 = 0x0101_51a8;
 /// `BSSimpleList::AddHead(&item)` and the remover of the first node holding the item, both
 /// `thiscall(head, &item)`; the remover of a list's head node (`thiscall(node)`).
 pub(super) const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
-pub(super) const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
 /// The form type the dropped item search looks for.
 const FORM_TYPE_DROPPED_MATCH: u8 = 0x28;
 const EMPTY_TEXT: u32 = 0x0101_1584;
@@ -107,7 +106,15 @@ pub(super) fn add_unless_held(e: &mut Engine, head: u32, item: u32) {
 pub(super) fn remove_item(e: &mut Engine, head: u32, item: u32) {
     e.with_stack(4, |e, slot| {
         e.mem.set_u32(slot.addr(), item);
-        e.call(LIST_REMOVE_ITEM, &args![head, slot]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5330,
+            crate::ai::combat_behavior::remove_list_item_by_pointer(
+                e,
+                crate::word_as(head),
+                crate::word_as(slot)
+            )
+        );
     });
 }
 

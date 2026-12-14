@@ -101,9 +101,7 @@ const BASE_SPELL_LIST: u32 = 0x7c;
 const ALCHEMY_9C: u32 = 0x9c;
 
 const EFFECT_TARGET: u32 = 0x0059_bb30;
-/// `SpellDispelData`'s constructor (thiscall).
-/// Lists (thiscall): the removal of an item (its address), and the address `+4`.
-const LIST_REMOVE: u32 = 0x0090_5330;
+/// Lists (thiscall): the address `+4`.
 const ADDRESS_PLUS_4: u32 = 0x0071_7e50;
 /// The RTTI type descriptors beside the family's.
 const TYPE_REFERENCE: u32 = 0x0118_41cc;
@@ -1180,7 +1178,15 @@ pub fn remove_effect(e: &mut Engine, this: Ptr<MagicTarget>, effect: u32, now: b
     e.with_stack(4, |e, argument| {
         e.mem.set_u32(argument.addr(), effect);
         let list = effect_list(e, this);
-        e.call(LIST_REMOVE, &args![list, argument]);
+        engine_core::typed_call!(
+            crate::ai::FAMILY,
+            0x0090_5330,
+            crate::ai::combat_behavior::remove_list_item_by_pointer(
+                e,
+                crate::word_as(list),
+                crate::word_as(argument)
+            )
+        );
         let effect = e.mem.u32(argument.addr());
         e.vcall(this.addr(), SLOT_EFFECT_REMOVED, &args![effect]);
         let by_task = deletes_by_task(e);

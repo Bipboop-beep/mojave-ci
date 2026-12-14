@@ -1312,49 +1312,31 @@ fn magic_target_remove_effect() {
     .assert_same();
 }
 
-/// The address of `RemoveEffect`'s argument, as the list's removal got it, and what the removal and then
-/// `EffectRemoved` store there.
-const ARGUMENT_AT: u32 = CONFIG + 0x68;
-const KEPT_ARGUMENT: u32 = CONFIG + 0x6c;
-const NEW_ARGUMENT: u32 = CONFIG + 0x70;
-
-/// `RemoveEffect` reads its argument again after each call: the list's removal has its address, and
-/// clears it or not, and `EffectRemoved` then stores another effect or none.
+/// `RemoveEffect` with the list's removal (`00905330`) running: the effect unlinked from the head
+/// or after another, then deleted directly or by a task. The removed node goes to `004702f0`.
 #[test]
-fn magic_target_remove_effect_reads_its_argument_again() {
+fn magic_target_remove_effect_unlinks_the_effect() {
     Diff::new(entry!(
         0x0082_51c0,
         target::remove_effect(Ptr<target::MagicTarget>, u32, bool)
     ))
     .target()
     .goes_by_address(&[0x0087_b890])
-    .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1]), Input::Of(&[0, 1])])
+    .inputs(&[Input::Of(&[0, 1]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         world(e);
         let this = actor(e);
-        e.register(0x0090_5330, |e, a| {
-            let effect = e.mem.u32(KEPT_ARGUMENT);
-            e.mem.set_u32(a[1], effect);
-            e.mem.set_u32(ARGUMENT_AT, a[1]);
-            ret(0)
-        });
-        e.register(TARGET_FN + 0x18, |e, _| {
-            let argument = e.mem.u32(ARGUMENT_AT);
-            let effect = e.mem.u32(NEW_ARGUMENT);
-            e.mem.set_u32(argument, effect);
-            ret(0)
-        });
+        e.register(TARGET_FN + 0x18, |_, _| ret(0));
         let s = spell(e, 3);
         let its_item = item(e, 1, 0);
         let fx = effect(e, s, its_item);
-        if case.word(1) != 0 {
-            e.mem.set_u32(KEPT_ARGUMENT, fx);
-        }
-        if case.word(2) != 0 {
-            let other = effect(e, s, its_item);
-            e.mem.set_u32(NEW_ARGUMENT, other);
-        }
-        let head = list(e, &[fx], false);
+        let other = effect(e, s, its_item);
+        let order = if case.word(1) == 0 {
+            [fx, other]
+        } else {
+            [other, fx]
+        };
+        let head = list(e, &order, false);
         e.mem.set_u32(EFFECT_LIST, head);
         e.mem.set_u32(TASK_SETTING + 4, 2);
         e.mem.set_u8(TASKS_ENABLED, case.word(0) as u8);

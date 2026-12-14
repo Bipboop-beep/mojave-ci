@@ -218,7 +218,15 @@ pub fn init_item(e: &mut Engine, this: Ptr) {
             if previous != 0 {
                 e.with_stack(4, |e, entry| {
                     e.mem.set_u32(entry.addr(), id);
-                    e.call(0x0090_5330, &args![previous, entry]);
+                    engine_core::typed_call!(
+                        crate::ai::FAMILY,
+                        0x0090_5330,
+                        crate::ai::combat_behavior::remove_list_item_by_pointer(
+                            e,
+                            crate::word_as(previous),
+                            crate::word_as(entry)
+                        )
+                    );
                 });
                 node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, previous));
             } else {

@@ -187,7 +187,6 @@ const STAND_INS: &[(u32, u32)] = &[
     (0x0056_73e0, 0x22),
     (0x00c5_4550, 0x23),
     (0x0056_8ab0, 0x24),
-    (0x0098_ddd0, 0x25),
     (0x0062_9670, 0x26),
     (0x006d_ce10, 0x28),
     (0x004f_f7e0, 0x29),
@@ -428,7 +427,9 @@ fn mover_actor(e: &mut Engine, r: &mut Rng) -> (u32, u32) {
     answer(e, process, 0x4bc, r.pick(&[0, 0, 1]));
     answer(e, process, 0x4c4, 3);
     answer(e, process, 0x4c8, furniture);
-    answer(e, process, 0x4d4, 0x0600_0200);
+    // The furniture marker: `0098ddd0` (run, not stood in) stores the zero point into it.
+    let marker = e.mem.alloc(0x10);
+    answer(e, process, 0x4d4, marker);
     answer(e, process, 0x280, 4);
     answer(e, process, 0x1b8, r.pick(&[0, 0x0600_0300]));
     (actor, process)

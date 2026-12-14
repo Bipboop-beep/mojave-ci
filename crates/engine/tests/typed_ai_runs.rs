@@ -1161,7 +1161,7 @@ fn sequence_world(e: &mut Engine, optional: bool, jip: bool) -> u32 {
 fn the_three_sequences_call_their_steps_in_order() {
     for jip in [false, true] {
         Diff::new(entry!(0x008c_7bd0, run_008c7790::sequence_1()))
-            .goes_by_address(&[0x008c_80d0])
+            .goes_by_address(&[0x008c_80d0, 0x0099_1500, 0x0099_1dc0])
             .goes_by_address(&[
                 0x0040_8d60,
                 0x0040_fba0,
@@ -1198,7 +1198,7 @@ fn the_three_sequences_call_their_steps_in_order() {
             .run()
             .assert_same();
         Diff::new(entry!(0x008c_7da0, run_008c7790::sequence_2()))
-            .goes_by_address(&[0x008c_80d0])
+            .goes_by_address(&[0x008c_80d0, 0x0099_1500, 0x0099_1dc0])
             .goes_by_address(&[
                 0x0040_8d60,
                 0x0045_37b0,
@@ -1227,7 +1227,7 @@ fn the_three_sequences_call_their_steps_in_order() {
             .run()
             .assert_same();
         Diff::new(entry!(0x008c_7f50, run_008c7790::sequence_3()))
-            .goes_by_address(&[0x008c_80d0])
+            .goes_by_address(&[0x008c_80d0, 0x0099_1500, 0x0099_1dc0])
             .goes_by_address(&[
                 0x0045_3550,
                 0x0045_37b0,
@@ -1319,9 +1319,18 @@ fn listener_constructor_destructor_and_thunk() {
 fn process_list_add_and_distance_controller() {
     Diff::new(entry!(0x008d_15b0, run_008d10e0::add_to_process_list(u32)))
         .family(&AI)
+        .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0047_02f0])
         .inputs(&[Input::Of(&[0, 0x1234])])
         .setup(|e, case| {
-            e.register(0x0090_5330, |_, _| Ret::default());
+            // 00905330 runs on the process list (011dfe14), whose head holds the item 0x1234;
+            // the node it unlinks goes to 004702f0.
+            e.map(0x011d_f000, 0x1000);
+            let second = e.mem.alloc(8);
+            e.mem.set_u32(second, 0x5678);
+            e.mem.set_u32(0x011d_fe14, 0x1234);
+            e.mem.set_u32(0x011d_fe18, second);
+            e.register(0x0047_02f0, |_, _| Ret::default());
             vec![case.word(0)]
         })
         .run()
@@ -2185,6 +2194,7 @@ fn arrow_destructor_releases_the_list_force_and_record() {
             0x0042_26e0,
             0x0043_fcd0,
             0x0046_10f0,
+            0x0047_02f0,
             0x005b_e5c0,
             0x005d_e0f0,
             0x006f_a820,
@@ -2217,11 +2227,19 @@ fn arrow_destructor_releases_the_list_force_and_record() {
             e.register(OTHER_SLOTS + 0x6a8, |_, _| Ret::default());
             e.register(BODY_SLOTS + 0xf0, |_, _| Ret::default());
             e.mem.set_u8(this + 0xc0, u8::from(variant & 4 != 0));
-            e.register(0x0046_10f0, |_, _| Ret {
-                eax: 0x5150,
+            // 004610f0's list (008caccd) reaches 00905330 (008cace8) for real: the arrow heads
+            // it with one node after, so the head takes that node's item and the node goes to
+            // 004702f0 (0090542a).
+            let list = e.mem.alloc(8);
+            let after = e.mem.alloc(8);
+            e.mem.set_u32(list, this);
+            e.mem.set_u32(list + 4, after);
+            e.mem.set_u32(after, 0x5150);
+            e.register_double(0x0046_10f0, move |_, _| Ret {
+                eax: list,
                 ..Ret::default()
             });
-            e.register(0x0090_5330, |_, _| Ret::default());
+            e.register(0x0047_02f0, |_, _| Ret::default());
             e.register_double(0x0043_fcd0, move |_, _| Ret {
                 eax: if variant & 2 != 0 { 0x3d00 } else { 0 },
                 ..Ret::default()

@@ -253,16 +253,6 @@ fn remove_head(e: &mut Engine, a: &[u32]) -> Ret {
     ret(0)
 }
 
-/// The node after `this` removed.
-fn remove_after(e: &mut Engine, a: &[u32]) -> Ret {
-    let gone = e.mem.u32(a[0] + 4);
-    if gone != 0 {
-        let after = e.mem.u32(gone + 4);
-        e.mem.set_u32(a[0] + 4, after);
-    }
-    ret(0)
-}
-
 /// A process class's constructor: the world's process vtable in the block, the block answered.
 fn construct(e: &mut Engine, a: &[u32]) -> Ret {
     let vt = answer_of(e, PROCESS_VT);
@@ -339,7 +329,7 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0048_39c0, form_by_id);
     e.register(0x00ec_43fb, cast);
     e.register(0x0063_f7b0, remove_head);
-    e.register(0x0090_5330, remove_after);
+    e.register(0x0047_02f0, |_, _| ret(0));
     e.register(0x0095_0a60, player_animation);
     e.register(0x0040_1000, |e, a| ret(e.mem.alloc(a[0].max(4))));
     super::low_process_dependencies(e);
@@ -634,6 +624,7 @@ impl OnWorld for Diff {
         self.family(&AI)
             .family(&leaf::LEAVES)
             .goes_by_address(BY_ADDRESS)
+            .goes_by_address(&[0x0047_02f0])
             .ignore_calls(IN_PLACE)
             .max_calls(4000)
             .inputs(&[Input::Of(seeds)])

@@ -8,3 +8,5 @@ mod combat_groups;
 mod combat_procedures;
 #[path = "typed_ai/process_actions.rs"]
 mod process_actions;
+#[path = "typed_ai/combat_behavior.rs"]
+mod combat_behavior;

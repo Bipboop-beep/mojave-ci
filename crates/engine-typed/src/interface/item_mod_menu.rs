@@ -72,7 +72,6 @@ const MENU_DESTRUCTOR: u32 = 0x00a1_c520;
 const ITEM_SET_IS_MODDING: u32 = 0x004b_db40;
 /// `GetObjectInList` (`this`, object, flag, flag); `GetInventoryChanges` is above.
 const GET_OBJECT_IN_LIST: u32 = 0x004b_fba0;
-const SIMPLE_LIST_REMOVE: u32 = 0x0090_5330;
 /// The health rounding `00476b20` (cdecl float) and the damage rounding `004bd510`
 /// (value, step).
 const ROUND_TO_MULTIPLE: u32 = 0x004b_d510;
@@ -527,7 +526,15 @@ pub fn item_mod_menu_item_mod_item(e: &mut Engine, _this: Ptr, item: u32) -> boo
             }
         } else if count == 1 {
             let list = word_at_0(e, entry);
-            e.call(SIMPLE_LIST_REMOVE, &args![list, old_slot]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5330,
+                crate::ai::combat_behavior::remove_list_item_by_pointer(
+                    e,
+                    crate::word_as(list),
+                    crate::word_as(old_slot)
+                )
+            );
         }
         if merged || count == 1 {
             let new_extra = e.mem.u32(new_slot);

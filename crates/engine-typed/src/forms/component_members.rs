@@ -43,7 +43,6 @@ const CONTAINER_LIST: u32 = 4;
 const LIST_SIZE: u32 = 8;
 const ITEM_KEY: u32 = 4;
 const LIST_APPEND: u32 = 0x005a_e3d0;
-const LIST_REMOVE: u32 = 0x0090_5330;
 const MAP_REMOVE_ALL: u32 = 0x0043_8af0;
 const MAP_BUCKETS: u32 = 8;
 const FREE_BUCKETS: u32 = 0x00aa_10f0;
@@ -213,7 +212,15 @@ pub fn unique_items(e: &mut Engine, this: u32) -> u32 {
             let second = item(e, inner);
             if e.mem.u32(first.wrapping_add(ITEM_KEY)) == e.mem.u32(second.wrapping_add(ITEM_KEY)) {
                 let slot = item_slot(e, inner);
-                e.call(LIST_REMOVE, &args![outer, slot]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0090_5330,
+                    crate::ai::combat_behavior::remove_list_item_by_pointer(
+                        e,
+                        crate::word_as(outer),
+                        crate::word_as(slot)
+                    )
+                );
                 inner = actor_base_data::node_next(e, outer);
             } else {
                 inner = actor_base_data::node_next(e, inner);

@@ -3423,7 +3423,7 @@ pub fn middle_high_process_process_sand_box(
     let mut acts = true;
     if anchor == 0 {
         let kind = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, data));
-        if fn_0092a980(e, kind) {
+        if e.inline_helper().call(0x0092_a980, &args![kind]).bool() {
             acts = false;
         }
     }

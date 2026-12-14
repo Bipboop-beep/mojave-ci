@@ -53,7 +53,6 @@ const OBJECT_SIZE: u32 = 0xc;
 const NODE_NEXT: u32 = 4;
 const LIST_INSERT_BEFORE: u32 = 0x005a_e3d0;
 const LIST_APPEND: u32 = 0x0090_5820;
-const LIST_REMOVE_ITEM: u32 = 0x0090_5330;
 const DELETE_FLAG: u32 = 1;
 /// `TESGlobal`'s value (`ST0`).
 const GLOBAL_VALUE: u32 = 0x0052_6ac0;
@@ -302,7 +301,15 @@ pub fn remove_script_added(e: &mut Engine, this: u32) {
                 0x0063_f7b0,
                 crate::sky::runs::pop_first_node(e, crate::word_as(added))
             );
-            e.call(LIST_REMOVE_ITEM, &args![at(this, LEVELED_LIST), slot]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5330,
+                crate::ai::combat_behavior::remove_list_item_by_pointer(
+                    e,
+                    crate::word_as(at(this, LEVELED_LIST)),
+                    crate::word_as(slot)
+                )
+            );
             let item = e.mem.u32(slot);
             if item != 0 {
                 typed_call!(

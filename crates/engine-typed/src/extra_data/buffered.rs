@@ -68,7 +68,6 @@ const OBJECT_MANAGER: u32 = 0x011d_df38;
 const PAIR_LOOKUP_OBJECT: u32 = 0x011e_0e80;
 /// Other units: arrays, lists, savers and loaders, constructors.
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
-const LIST_REMOVE_AFTER: u32 = 0x0090_5330;
 const REMOVE_OLD_HITS: u32 = 0x0043_5e40;
 const MODEL_SWAP_INDEX: u32 = 0x0047_5920;
 const TELEPORT_NEW: u32 = 0x0043_a160;
@@ -1619,7 +1618,15 @@ fn load_form_byte_records(e: &mut Engine, this: u32, buffer: u32, marks: &[u8; 0
             previous = node;
             node = word_at(e, node, 4);
         } else if previous != 0 {
-            e.call(LIST_REMOVE_AFTER, &args![previous, node]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5330,
+                crate::ai::combat_behavior::remove_list_item_by_pointer(
+                    e,
+                    crate::word_as(previous),
+                    crate::word_as(node)
+                )
+            );
             node = word_at(e, previous, 4);
         } else {
             typed_call!(
@@ -2142,7 +2149,15 @@ fn fix_followers(e: &mut Engine, extra: u32) {
                 crate::sky::runs::pop_first_node(e, crate::word_as(node))
             );
         } else {
-            e.call(LIST_REMOVE_AFTER, &args![previous, node]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5330,
+                crate::ai::combat_behavior::remove_list_item_by_pointer(
+                    e,
+                    crate::word_as(previous),
+                    crate::word_as(node)
+                )
+            );
             node = word_at(e, previous, 4);
         }
     }

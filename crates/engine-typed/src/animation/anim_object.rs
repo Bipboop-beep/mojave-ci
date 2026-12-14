@@ -4568,7 +4568,6 @@ const RTTI_CAST_TARGET: u32 = 0x011f_36fc;
 const DOUBLE_MINUS_ONE: u32 = 0x0101_a6b0;
 const SLOT_HAS_PROCESS: u32 = 0x100;
 const LOG_IDLE_FREE_ANIMATING: u32 = 0x0101_da98;
-const SIMPLE_LIST_REMOVE_ITEM: u32 = 0x0090_5330;
 
 /// The elapsed time of a sequence (`00493770`, a stored `float`).
 fn sequence_elapsed(e: &mut Engine, sequence: u32) -> f64 {
@@ -4795,7 +4794,15 @@ fn update_replay_delays(e: &mut Engine, this: Ptr, delta_time: f32) {
             };
             let item = e.with_stack(4, |e, item| {
                 e.mem.set_u32(item.addr(), delay);
-                e.call(SIMPLE_LIST_REMOVE_ITEM, &args![list, item]);
+                engine_core::typed_call!(
+                    crate::ai::FAMILY,
+                    0x0090_5330,
+                    crate::ai::combat_behavior::remove_list_item_by_pointer(
+                        e,
+                        crate::word_as(list),
+                        crate::word_as(item)
+                    )
+                );
                 e.mem.u32(item.addr())
             });
             typed_call!(

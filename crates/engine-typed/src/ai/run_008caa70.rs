@@ -151,8 +151,6 @@ const HIGH_PROCESS_CONSTRUCT: u32 = 0x008d_7510;
 
 /// The process lists object (`011e0e80`) and the list `004610f0` gives on it.
 const PROCESS_LISTS: u32 = 0x011e_0e80;
-/// `00905330`: removes an item from that list.
-const REMOVE_LIST_ITEM: u32 = 0x0090_5330;
 /// `004b5260`: the first collision object of a node.
 const FIND_FIRST_COLLISION_OBJECT: u32 = 0x004b_5260;
 /// `0062ab60`: applies a force to a body.
@@ -212,7 +210,15 @@ pub fn destroy(e: &mut Engine, this: Ptr) {
     if list != 0 {
         e.with_stack(4, |e, item| {
             e.mem.set_u32(item.addr(), at);
-            e.call(REMOVE_LIST_ITEM, &args![list, item]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0090_5330,
+                crate::ai::combat_behavior::remove_list_item_by_pointer(
+                    e,
+                    crate::word_as(list),
+                    crate::word_as(item)
+                )
+            );
         });
     }
 

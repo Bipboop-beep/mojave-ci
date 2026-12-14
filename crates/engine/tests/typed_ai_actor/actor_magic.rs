@@ -310,7 +310,6 @@ stand_ins!(
     0x0082_48e0,
     0x0082_5c00,
     0x008c_1f80,
-    0x0090_5330,
     0x0095_0a60,
     0x0095_d0b0,
     0x00ad_8ce0,
@@ -594,6 +593,7 @@ impl Common for Diff {
         self.family(&AI)
             .family(&leaf::LEAVES)
             .goes_by_address(BY_ADDRESS)
+            .goes_by_address(&[0x0047_02f0])
             .inputs(&inputs)
             .setup(move |e, case| {
                 let w = world(e, case.word(0));

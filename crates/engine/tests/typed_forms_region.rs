@@ -197,10 +197,6 @@ fn region_loading_dispatches_all_chunks_and_restarts_cleanup_after_removal() {
                 e.mem.set_u32(a[0], RELEASED);
                 a[0].into_ret()
             });
-            e.register(0x0090_5330, |e, a| {
-                remove_list_item(e, a[0], e.mem.u32(a[1]));
-                Ret::default()
-            });
             e.mem.set_u32(TEST_VTABLE + 0x134, VIRTUAL_NAME);
             e.mem.set_u32(TEST_VTABLE + 0xe0, ROOT_FN);
             e.register(VIRTUAL_NAME, |e, a| {
@@ -661,10 +657,6 @@ fn battle_media_picker_keeps_vanilla_selection_and_honors_the_entry_seam() {
                 draw += 1;
                 u32::from(mode != 0 && !(mode == 2 && draw == 2)).into_ret()
             });
-            e.register(0x0090_5330, |e, a| {
-                remove_list_item(e, a[0], e.mem.u32(a[1]));
-                Ret::default()
-            });
             let fixed = case.word(2);
             e.set_jip_patches(if fixed == 0 {
                 0
@@ -688,27 +680,6 @@ fn battle_media_picker_keeps_vanilla_selection_and_honors_the_entry_seam() {
         })
         .run()
         .assert_same();
-}
-
-fn remove_list_item(e: &mut Engine, head: u32, item: u32) {
-    let mut node = head;
-    while node != 0 {
-        if e.mem.u32(node) == item {
-            let next = e.mem.u32(node + WORD_SIZE);
-            e.mem
-                .set_u32(node, if next == 0 { 0 } else { e.mem.u32(next) });
-            e.mem.set_u32(
-                node + WORD_SIZE,
-                if next == 0 {
-                    0
-                } else {
-                    e.mem.u32(next + WORD_SIZE)
-                },
-            );
-            break;
-        }
-        node = e.mem.u32(node + WORD_SIZE);
-    }
 }
 
 #[test]

@@ -3363,7 +3363,14 @@ fn update_in_frame(e: &mut Engine, this: u32, delta: f32, frame: u32) {
             .set_u8(this.wrapping_add(F_THIRD_PERSON), saved_third_person);
         e.mem.set_u8(this.wrapping_add(F_THIRD_PERSON_SAVED), 0);
         if e.mem.u8(this.wrapping_add(0x658)) != 0 {
-            e.call(0x0094_df80, &args![this]);
+            engine_core::typed_call!(
+                crate::ai::FAMILY,
+                0x0094_df80,
+                crate::ai::combat_behavior::playercharacter_update_setting_float_pointer(
+                    e,
+                    crate::word_as(this)
+                )
+            );
         }
         if e.mem.u8(WORLD_FLAG) != 0 || {
             let setting = FREE_FLIGHT_SETTING.wrapping_add(4);
