@@ -10464,6 +10464,7 @@ mod tests {
     fn confirm_new_game_without_the_quest_logs_and_backs_out() {
         for form_type in [None, Some(0x46u32)] {
             let mut r = rig();
+            r.real(CHOOSE_BACK);
             let _ = r.menu();
             let text = r.alloc(0x10);
             r.with(SETTING_STRING, move |_, _| eax(text));
@@ -10589,6 +10590,7 @@ mod tests {
         use engine_core::extend::jip_patches;
         let run = |word: u32, kind: u32, handler: Option<engine_core::extend::SiteFn>| {
             let mut r = rig();
+            r.real(CHOOSE_BACK);
             let _ = r.menu();
             let text = r.alloc(0x10);
             r.with(SETTING_STRING, move |_, _| eax(text));
@@ -10650,6 +10652,7 @@ mod tests {
     // ----- 007d3470, 007d35c0, 007d3a30 -----
 
     fn load_scene(r: &mut Rig) -> u32 {
+        r.real(CHOOSE_BACK);
         let menu = r.menu().addr();
         r.e.mem.set_u32(menu + 0x1b0, 0x5a5a);
         r.stub(OPTIONS_LIST_HAS_SELECTION, 0);
@@ -10797,6 +10800,7 @@ mod tests {
     /// `DeleteSave` needs: slot 4 returns the highlighted item, slot 0x14
     /// returns a non-null item.
     fn delete_scene(r: &mut Rig) -> (u32, u32) {
+        r.real(CHOOSE_BACK);
         let menu = r.menu().addr();
         let vtable = r.vtable_slots(&[(4, 0x777), (0x14, 0x888)]);
         r.e.mem.set_u32(menu + 0x174, vtable);
