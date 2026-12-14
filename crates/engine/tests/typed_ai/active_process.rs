@@ -8533,6 +8533,8 @@ fn prepare_detection_actor_list(e: &mut Engine, stage: u32) -> Vec<u32> {
     const ARRAY_ITEM: u32 = 0x0096_8670;
     const RADIUS_SETTING: u32 = 0x011c_d7d8;
     const CLOSE_DISTANCE: u32 = 0x0101_1590;
+    const THRESHOLD_SETTING: u32 = 0x011c_df10;
+    const TIMER_SETTING: u32 = 0x011d_0b08;
     const GET_STATE: u32 = 0x504;
     const INSERT_STATE: u32 = 0xf0;
     const REMOVE_ACTOR: u32 = 0x2c4;
@@ -8543,7 +8545,12 @@ fn prepare_detection_actor_list(e: &mut Engine, stage: u32) -> Vec<u32> {
     let other_process = object_with_slots(
         e,
         OTHER_PROCESS_TABLE,
-        &[(INSERT_STATE, 0), (REMOVE_ACTOR, 0), (GET_EVENT, 0)],
+        &[
+            (INSERT_STATE, 0),
+            (REMOVE_ACTOR, 0),
+            (GET_EVENT, 0),
+            (SLOT_GET_COMMANDING_ACTOR, 0),
+        ],
     );
     let other = object_with_slots(
         e,
@@ -8575,10 +8582,14 @@ fn prepare_detection_actor_list(e: &mut Engine, stage: u32) -> Vec<u32> {
     returning(e, ACTOR_PROCESS, other_process);
     float_settings(
         e,
-        &[(
-            RADIUS_SETTING,
-            if stage == 1 || stage == 2 { 1.0 } else { 100.0 },
-        )],
+        &[
+            (
+                RADIUS_SETTING,
+                if stage == 1 || stage == 2 { 1.0 } else { 100.0 },
+            ),
+            (THRESHOLD_SETTING, 4.0),
+            (TIMER_SETTING, 4.0),
+        ],
     );
     global_f64(e, CLOSE_DISTANCE, if stage == 3 { 1.0 } else { 20.0 });
     returning(e, ACTOR_DETECTION_LEVEL, (-10i32) as u32);
