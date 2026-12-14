@@ -8,6 +8,9 @@ use engine_core::types::NiPoint3;
 use engine_core::{Engine, Ptr, Ret, args, entry};
 use engine_typed::ai::combat_coordination;
 use std::{cell::RefCell, rc::Rc};
+#[path = "locks.rs"]
+mod locks;
+
 const ROUNDING_BY_THREAD: &[u16] = &[0x007f, 0x027f, 0x047f, 0x087f, 0x0c7f];
 const ABS: u32 = 0x00ec_7d40;
 const ACTIVITY: u32 = 0x58;
@@ -52,7 +55,6 @@ const ANIM_GROUP_OF: u32 = 0x0048_f7f0;
 const ANIM_MAP_GET_AT: u32 = 0x0049_c390;
 const ANIM_MAP_OF: u32 = 0x0049_7280;
 const ARRAY_ADD: u32 = 0x007c_b2e0;
-const ARRAY_APPEND: u32 = 0x007c_b2e0;
 const ARRAY_AT: u32 = 0x006a_7ad0;
 const ARRAY_BUFFER: u32 = 0x04;
 const ARRAY_CLEAR: u32 = 0x0084_54f0;
@@ -61,7 +63,6 @@ const ARRAY_COUNT_OFFSET: u32 = 0x08;
 const ARRAY_ELEMENT: u32 = 0x006a_7ad0;
 const ARRAY_RELEASE: u32 = 0x0084_54f0;
 const ARRAY_REMOVE: u32 = 0x009a_4320;
-const ARRAY_SET_SIZE: u32 = 0x006f_2290;
 const ARRAY_SIZE: u32 = 0x0044_ddc0;
 const ARRAY_SORT: u32 = 0x0072_9970;
 const AVOID_LIST: u32 = 0x98;
@@ -82,8 +83,11 @@ const BYTE_SETTINGS_ON: [(u32, u8); 3] = [
     (SETTING_NO_DETECTION, 0),
     (SETTING_NO_MOVEMENT, 0),
 ];
-const CALENDAR_DAY: u32 = 0x0086_7d60;
-const CALENDAR_DAYS: u32 = 0x0096_11e0;
+const GAME_CALENDAR: u32 = 0x011d_e7b8;
+const CALENDAR_DAY_GLOBAL: u32 = 8;
+const CALENDAR_DAYS_PASSED: u32 = 0x18;
+const GLOBAL_VALUE: u32 = 0x24;
+const GLOBAL_VALUE_OF: u32 = 0x0052_6ac0;
 const CALENDAR_GET_HOUR: u32 = 0x0086_7da0;
 const CALENDAR_MONTH: u32 = 0x0086_7d20;
 const CALENDAR_YEAR: u32 = 0x0086_7c60;
@@ -141,7 +145,6 @@ const EIGHT_DOUBLE: u32 = 0x0102_40b0;
 const ELAPSED_LIMIT: u32 = 0x0101_7b70;
 const ELEMENT_TARGET: u32 = 0x0055_8dd0;
 const EMPTY_DESTRUCTOR: u32 = 0x0048_3710;
-const END_INTERRUPT_PACKAGE: u32 = 0x0088_1680;
 const ENUM_REFERENCES_CLOSE_TO_POINT: u32 = 0x0046_f280;
 const ERROR: u32 = 0x0040_fbe0;
 const ERROR_PRINT: u32 = 0x0040_fbe0;
@@ -185,7 +188,6 @@ const FURNITURE_MARKER_VALUE: u32 = 0x0050_9490;
 const GAME: u32 = 0x0500_0000;
 const GAME_TIME: u32 = 0x0043_5dd0;
 const GAME_TIME_NOW: u32 = 0x0043_5dd0;
-const GET_ATTACKER: u32 = 0x0097_ae90;
 const GET_CURRENT_PROCESS_TYPE: u32 = 0x0093_1850;
 const GET_MARKER_USED: u32 = 0x0056_7f80;
 const GET_PROCESS: u32 = 0x008d_8520;
@@ -216,12 +218,10 @@ const ITEM_KIND: u32 = 0x0055_9450;
 const KNOWN_ACTORS: u32 = 0x1c;
 const LAST_TIME_CHANGED: u32 = 0x14;
 const LISTS_CRIME_ALARM_ACTORS: u32 = 0x0097_19e0;
-const LISTS_CRIME_BY_INDEX: u32 = 0x0097_27c0;
 const LISTS_FACTION_CHECK: u32 = 0x0097_22e0;
 const LISTS_FORGET_CRIME: u32 = 0x0097_26e0;
 const LIST_ADD: u32 = 0x005a_e3d0;
 const LIST_APPEND: u32 = 0x005a_e3d0;
-const LIST_CONSTRUCT: u32 = 0x0096_a2d0;
 const LIST_CONTAINS: u32 = 0x005f_65d0;
 const LIST_COUNT: u32 = 0x005a_e380;
 const LIST_DELETE: u32 = 0x0047_02f0;
@@ -237,7 +237,6 @@ const LIST_REMOVE_VALUE: u32 = 0x0090_5330;
 const LIST_SET_ITEM: u32 = 0x0072_6c60;
 const LOADED_FORM: u32 = 0x004f_d3c0;
 const LOADED_REFERENCES: u32 = 0x011c_95c8;
-const LOAD_BYTE: u32 = 0x008d_f040;
 const LOAD_DATA: u32 = 0x0086_4980;
 const LOAD_DATA_OLD: u32 = 0x0048_4d00;
 const LOAD_FORM_ID: u32 = 0x0086_48e0;
@@ -265,18 +264,14 @@ const MANAGER_REMOVE_MEMBER: u32 = 0x008d_0600;
 const MANAGER_REMOVE_TARGET: u32 = 0x0099_26e0;
 const MAX_FLOAT: u32 = 0x0108_d540;
 const ACTIVITY_WAIT_MAX: u32 = 0x0101_6970;
-const MEMBER_ACTOR_AT: u32 = 0x0090_3600;
 const MEMBER_ARRAY_ADD: u32 = 0x0098_f180;
 const MEMBER_ARRAY_REMOVE_AT: u32 = 0x0098_f1f0;
 const MEMBER_AT: u32 = 0x006d_ad90;
-const MEMBER_COUNT: u32 = 0x0099_0890;
 const MEMBER_OF_GROUP: u32 = 0x0098_8790;
 const MEMORY_SYSTEM_GET_INSTANCE: u32 = 0x00cb_bfc0;
 const MEMORY_SYSTEM_INIT: u32 = 0x7000_0100;
 const MEMORY_SYSTEM_QUIT: u32 = 0x7000_0110;
 const MEMSET: u32 = 0x0040_3d30;
-const MESSAGE_COPY: u32 = 0x008c_aa70;
-const MESSAGE_QUEUE_CONSTRUCTOR: u32 = 0x008c_a440;
 const MINUS_ONE: u32 = 0x0101_2054;
 const MINUS_ONE_DOUBLE: u32 = 0x0101_a6b0;
 const MOBILE_OBJECT_GET_CURRENT_PACKAGE: u32 = 0x0093_44a0;
@@ -676,14 +671,12 @@ const SAVE_NUMERIC_ID: u32 = 0x0085_7a10;
 const SAVE_RECORD: u32 = 0x004f_d3e0;
 const SAVE_SIZED_VALUE: u32 = 0x0086_5f60;
 const SAVE_VARIABLE_SIZED_VALUE: u32 = 0x0086_5f60;
-const SAVE_VERSION: u32 = 0x008d_f040;
 const SCAN_DELAY: u32 = 0x0094_4460;
 const SCORE: u32 = 0x0064_7b70;
 const SCRAP_ALIGNMENT: u32 = 0x010a_2720;
 const SCRAP_ALLOCATE: u32 = 0x00aa_54a0;
 const SEARCH_AREA_MARGIN: u32 = 0x0102_e430;
 const SEARCH_AREA_MOVE_LIMIT: u32 = 0x0101_7a10;
-const SEARCH_DOOR_ADD: u32 = 0x0097_8bc0;
 const SEARCH_DOOR_AT: u32 = 0x006a_1440;
 const SEARCH_DOOR_ELEMENT: u32 = 0x006a_7af0;
 const SEARCH_LOCATION_ADD: u32 = 0x006b_fd40;
@@ -733,10 +726,8 @@ const STATE_DAMAGE_PER_SECOND: u32 = 0x0097_9260;
 const STEP_LISTS: u32 = 0x011f_13d0;
 const STRATEGY_DELAY: u32 = 0x0101_712c;
 const STRATEGY_INDEX: u32 = 0x0072_6070;
-const TARGET_ACTOR_AT: u32 = 0x0096_8630;
 const TARGET_ARRAY_ADD: u32 = 0x0098_eec0;
 const TARGET_ARRAY_REMOVE_AT: u32 = 0x0098_ef10;
-const TARGET_AT: u32 = 0x0096_a2b0;
 const TARGET_COUNT: u32 = 0x005a_4320;
 const TASKLET_BASE_CONSTRUCTOR: u32 = 0x006c_7850;
 const TASKLET_OFFSETS: [u32; 6] = [0x00, 0x40, 0x78, 0xbc, 0xf8, 0x138];
@@ -804,6 +795,18 @@ const WRITE_POSITION: u32 = 0x0082_5c00;
 const ZERO: u32 = 0x0101_2060;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const COORDINATION_CALLS: &[u32] = &[
+    TASKLET_BASE_CONSTRUCTOR,
+    0x0040_1020,
+    GLOBAL_VALUE_OF,
+    FTOL,
+    0x008c_7490,
+    0x008c_9fb0,
+    0x0086_c6a0,
+    0x00c8_5770,
+    SIMPLE_ARRAY_INIT,
+    FIND_INDEX,
+    0x0076_1540,
+    0x0072_6bf0,
     0x0040_1000,
     0x0040_1030,
     0x0040_1050,
@@ -1278,11 +1281,6 @@ fn add_search_fakes(e: &mut Engine) {
     e.register_double(SEARCH_DOOR_AT, |e, a| {
         (e.mem.u32(a[0] + 4) + a[1] * 12).into_ret()
     });
-    e.register_double(SEARCH_DOOR_ADD, |e, a| {
-        let size = e.mem.u32(a[0] + 8);
-        e.mem.set_u32(a[0] + 8, size + 1);
-        size.into_ret()
-    });
     e.register_double(NI_POINTER_GET, |e, a| e.mem.u32(a[0]).into_ret());
     e.register_double(POINT_NO_OP, |_, a| a[0].into_ret());
     e.register_double(FORM_TYPE_BYTE, |e, a| e.mem.u8(a[0] + 4).into_ret());
@@ -1422,7 +1420,6 @@ fn alarm_engine(e: &mut Engine) {
         LIST_REMOVE_ALL,
         LIST_DESTRUCT,
         LIST_DELETE,
-        LIST_CONSTRUCT,
         NODE_SET_ITEM,
         LIST_REMOVE_HEAD,
     ] {
@@ -1445,20 +1442,24 @@ fn answer_float(e: &mut Engine, addr: u32, value: f32) {
 }
 
 fn array_doubles(e: &mut Engine) {
+    const BUFFER_BYTES: u32 = 0x100;
+    const WORD_BYTES: u32 = 4;
+    const RESERVED_SIZE: u32 = 0xc;
     e.register_double(SIMPLE_ARRAY_INIT, |e, a| {
-        let buffer = e.mem.alloc(0x100);
+        let buffer = e.mem.alloc(BUFFER_BYTES);
         e.mem.set_u32(a[0] + 4, buffer);
         e.mem.set_u32(a[0] + 8, 0);
+        e.mem
+            .set_u32(a[0] + RESERVED_SIZE, BUFFER_BYTES / WORD_BYTES);
         Ret::default()
     });
-    e.register_double(ARRAY_APPEND, |e, a| {
+    e.register_double(0x0076_1540, |e, a| {
         let n = e.mem.u32(a[0] + 8);
-        let word = e.mem.u32(a[1]);
-        let buffer = e.mem.u32(a[0] + 4);
-        e.mem.set_u32(buffer + 4 * n, word);
+        assert!(n < e.mem.u32(a[0] + RESERVED_SIZE));
         e.mem.set_u32(a[0] + 8, n + 1);
-        Ret::default()
+        n.into_ret()
     });
+    e.register_double(0x0072_6bf0, |_, _| Ret::default());
     e.register_double(ARRAY_COUNT, |e, a| e.mem.u32(a[0] + 8).into_ret());
     e.register_double(ARRAY_AT, |e, a| (e.mem.u32(a[0] + 4) + 4 * a[1]).into_ret());
     e.register_double(ARRAY_ELEMENT, |e, a| {
@@ -1532,8 +1533,11 @@ fn attacker(e: &Engine, this: Ptr<CombatController>) -> u32 {
 
 fn calendar(e: &mut Engine, month: u32, day: u8, year: u32) {
     e.register_double(CALENDAR_MONTH, move |_, _| month.into_ret());
-    e.register_double(CALENDAR_DAY, move |_, _| {
-        (0x1200 | u32::from(day)).into_ret()
+    let global = e.mem.alloc(GLOBAL_VALUE + 4);
+    e.mem.set_f32(global + GLOBAL_VALUE, f32::from(day));
+    e.mem.set_u32(GAME_CALENDAR + CALENDAR_DAY_GLOBAL, global);
+    e.register_double(GLOBAL_VALUE_OF, |e, a| {
+        e.mem.f32(a[0] + GLOBAL_VALUE).into_ret()
     });
     e.register_double(CALENDAR_YEAR, move |_, _| year.into_ret());
 }
@@ -1614,7 +1618,7 @@ fn cluster_engine(e: &mut Engine, radius: f32) {
     e.set_global(TWO_FLOAT, 2.0f32);
     e.mem.set_u8(CLUSTER_DISABLE, 0);
     e.register_double(TIMER_EXPIRED, |e, a| e.mem.u8(a[0]).into_ret());
-    record(e, &[TIMER_START, VECTOR_CONSTRUCTOR, GROUP_OPERATOR_DELETE]);
+    record(e, &[VECTOR_CONSTRUCTOR, GROUP_OPERATOR_DELETE]);
     e.register_double(MEMSET, |e, a| {
         e.mem.write(a[0], &vec![a[1] as u8; a[2] as usize]);
         Ret::default()
@@ -1771,7 +1775,6 @@ fn data(e: &mut Engine) -> u32 {
 }
 
 fn engine(e: &mut Engine) {
-    e.register_double(GET_ATTACKER, |e, a| ret(e.mem.u32(a[0] + 0xbc)));
     e.register_double(GET_TARGET, |e, a| ret(e.mem.u32(a[0] + 0xc0)));
     e.register_double(GET_PROCESS, |e, a| ret(e.mem.u32(a[0] + 0x68)));
     e.register_double(0x0070_31c0, |e, a| ret(e.mem.u32(a[0] + 0xf0)));
@@ -1934,18 +1937,8 @@ fn group_engine(e: &mut Engine) {
 
     e.register_double(GROUP_ARRAY_SIZE, |e, a| e.mem.u32(a[0] + 8).into_ret());
     e.register_double(TARGET_COUNT, |e, a| e.mem.u32(a[0] + 0x10).into_ret());
-    e.register_double(MEMBER_COUNT, |e, a| e.mem.u32(a[0] + 0x20).into_ret());
-    e.register_double(TARGET_AT, |e, a| {
-        (e.mem.u32(a[0] + 4) + a[1] * 0x68).into_ret()
-    });
     e.register_double(MEMBER_AT, |e, a| {
         (e.mem.u32(a[0] + 4) + a[1] * 0x14).into_ret()
-    });
-    e.register_double(TARGET_ACTOR_AT, |e, a| {
-        e.mem.u32(e.mem.u32(a[0] + 0x0c) + a[1] * 0x68).into_ret()
-    });
-    e.register_double(MEMBER_ACTOR_AT, |e, a| {
-        e.mem.u32(e.mem.u32(a[0] + 0x1c) + a[1] * 0x14).into_ret()
     });
     e.register_double(CLUSTER_AT, |e, a| {
         (e.mem.u32(a[0] + 4) + a[1] * 4).into_ret()
@@ -2152,9 +2145,10 @@ fn logged(e: &mut Engine, f: impl FnOnce(&mut Engine)) -> Log {
 
 fn manager(e: &mut Engine, blocks: u32, version: u32) -> u32 {
     e.map(0x011d_e000, 0x1000);
-    e.set_global(FLEE_SAVE_LOAD_GAME, 0x0b00_0000u32);
+    let game = e.mem.alloc(0x100);
+    e.set_global(FLEE_SAVE_LOAD_GAME, game);
+    e.mem.set_u8(game + 0x80, version.to_le_bytes()[0]);
     e.register_double(USE_SAVE_GAME_BLOCKS, move |_, _| word(blocks));
-    e.register_double(SAVE_VERSION, move |_, _| word(version));
     e.register_double(BOOL_SETTING_VALUE, |_, a| (a[0] + 4).into_ret());
     e.register_double(SAVED_FORM, |_, _| word(0));
     e.register_double(LOADED_FORM, |_, _| word(0));
@@ -2547,13 +2541,6 @@ fn pool_environment(e: &mut Engine) {
         assert_eq!(a[0], 0xc);
         ok(a[1])
     });
-    e.register_double(MESSAGE_COPY, |e, a| {
-        for offset in [0, 4, 8] {
-            let word = e.mem.u32(a[1] + offset);
-            e.mem.set_u32(a[0] + offset, word);
-        }
-        ok(a[0])
-    });
 }
 
 fn power_attack_doubles(e: &mut Engine) {
@@ -2751,7 +2738,8 @@ fn run_package(
 }
 
 fn sandbox_calendar(e: &mut Engine, day: u32, hour: f32) {
-    answer(e, CALENDAR_DAYS, day);
+    e.map(GAME_CALENDAR & !0xfff, 0x1000);
+    e.mem.set_u32(GAME_CALENDAR + CALENDAR_DAYS_PASSED, day);
     answer_float(e, CALENDAR_GET_HOUR, hour);
 }
 
@@ -2942,7 +2930,6 @@ fn search_start_engine(e: &mut Engine) {
     record(
         e,
         &[
-            TIMER_START,
             POINTER_ARRAY_CONSTRUCT,
             POINTER_ARRAY_DESTRUCT,
             COLLECT_TELEPORT_DOORS,
@@ -3020,7 +3007,6 @@ fn search_step_engine(e: &mut Engine) {
     record(
         e,
         &[
-            TIMER_START,
             TIMER_EXPIRE_NOW,
             LOS_GRID_MAP_STEP,
             LOS_GRID_MAP_UPDATE,
@@ -3064,7 +3050,7 @@ fn standard_handlers() -> [(u32, u32); 3] {
 fn strategy_engine(e: &mut Engine) {
     search_engine(e);
     e.register_double(TIMER_EXPIRED, |e, a| e.mem.u8(a[0]).into_ret());
-    record(e, &[TIMER_START]);
+    log_calls(e);
     e.register_double(STRATEGY_INDEX, |e, a| e.mem.u32(a[0] + 4).into_ret());
     e.set_global(STRATEGY_DELAY, 5.0f32);
     e.put_vtable(0x7220_0000, &[0, 0, fake(8)]);
@@ -3205,12 +3191,14 @@ fn prepare_the_hash_and_the_clear(_e: &mut Engine) -> Vec<u32> {
 }
 
 fn prepare_the_alarm_package_keeps_crimes(e: &mut Engine, stage: u32) -> Vec<u32> {
+    const ACTOR: u32 = 0x6600;
+    const PAGE_SIZE: u32 = 0x1000;
     alarm_engine(e);
     e.register_double(PACKAGE_CONSTRUCT, |_, _| Ret::default());
     e.register_double(PACKAGE_DESTRUCT, |_, _| Ret::default());
     e.register_double(PACKAGE_COPY, |_, _| Ret::default());
     e.register_double(ALARM_OPERATOR_DELETE, |_, _| Ret::default());
-    e.register_double(END_INTERRUPT_PACKAGE, |_, _| Ret::default());
+    e.map(ACTOR & !(PAGE_SIZE - 1), PAGE_SIZE);
     let this = e.mem.alloc(0x90);
     e.call(0x009e_c5d0, &args![this]);
 
@@ -3235,13 +3223,13 @@ fn prepare_the_alarm_package_keeps_crimes(e: &mut Engine, stage: u32) -> Vec<u32
 
     e.call(0x009e_c810, &args![this, 0x4500u32]);
     if stage == 4 {
-        return args![this, 0x4400u32, 0x6600u32].to_vec();
+        return args![this, 0x4400u32, ACTOR].to_vec();
     }
 
-    e.call(0x009e_c850, &args![this, 0x4400u32, 0x6600u32]);
+    e.call(0x009e_c850, &args![this, 0x4400u32, ACTOR]);
 
     e.mem.set_u64(this + 0x80, 0);
-    args![this, 0x4500u32, 0x6600u32].to_vec()
+    args![this, 0x4500u32, ACTOR].to_vec()
 }
 
 fn prepare_the_known_actor_list(e: &mut Engine, stage: u32) -> Vec<u32> {
@@ -3548,7 +3536,6 @@ fn prepare_a_plan_comes_from_a_found_or_the_best_node(e: &mut Engine, stage: u32
     e.register_double(0x00b0_0a00, move |_, _| manager.into_ret());
     e.register_double(0x0040_fc90, |_, _| 0x31u32.into_ret());
     e.register_double(planner_address(0xc), |_, a| (a[1] + 1).into_ret());
-    e.register_double(ARRAY_SET_SIZE, |_, _| Ret::default());
     let nodes = e.mem.alloc(0x10);
     let links = e.mem.alloc(0x10);
     e.call(SIMPLE_ARRAY_INIT, &args![nodes, 0u32, 0u32]);
@@ -3798,14 +3785,8 @@ fn prepare_manager_constructor_initializes_each_tasklet_and_clears_its_worker_fl
     e: &mut Engine,
 ) -> Vec<u32> {
     tasks_engine(e);
-    quiet(
-        e,
-        &[
-            TASKLET_BASE_CONSTRUCTOR,
-            MESSAGE_QUEUE_CONSTRUCTOR,
-            0x008c_a680,
-        ],
-    );
+    locks::install(e);
+    quiet(e, &[TASKLET_BASE_CONSTRUCTOR]);
     let this: Ptr = Ptr::new(e.mem.alloc(0x10184));
     log_calls(e);
     args![this].to_vec()
@@ -3844,7 +3825,6 @@ fn prepare_a_node_chain_becomes_two_arrays_back_to_front(e: &mut Engine, stage: 
     let links_array = e.mem.alloc(0x40);
     e.call(SIMPLE_ARRAY_INIT, &args![nodes_array, 0u32, 0u32]);
     e.call(SIMPLE_ARRAY_INIT, &args![links_array, 0u32, 0u32]);
-    e.register_double(ARRAY_SET_SIZE, |_, _| Ret::default());
 
     let chain: Vec<u32> = (0..3).map(|_| e.mem.alloc(0x14)).collect();
     for (index, node) in chain.iter().enumerate() {
@@ -5308,11 +5288,18 @@ fn prepare_should_pick_new_procedure_branches(e: &mut Engine, stage: u32) -> Vec
 }
 
 fn prepare_the_alarm_package_load_game_checks_its_block(e: &mut Engine, stage: u32) -> Vec<u32> {
+    const CRIME_KIND: u32 = 2;
+    const CRIME_COUNT: u32 = 6;
+    const CRIME_LISTS_OFFSET: u32 = 0x44;
     alarm_engine(e);
     saving(e, true, false);
+    let crimes: Vec<_> = (0..CRIME_COUNT).map(|_| crime(e).addr()).collect();
+    let list = list_of(e, &crimes);
+    e.mem
+        .set_u32(PROCESS_LISTS + CRIME_LISTS_OFFSET + 4 * CRIME_KIND, list);
     e.register_double(PACKAGE_LOAD, |_, _| Ret::default());
     e.register_double(LOAD_RECORD, |_, _| 0u32.into_ret());
-    e.register_double(LOAD_BYTE, |_, _| 0x1207u32.into_ret());
+    e.mem.set_u8(GAME + 0x80, 7);
 
     e.register_double(READ, |e, a| {
         let position = e.mem.u32(a[0] + 0x14);
@@ -5320,7 +5307,7 @@ fn prepare_the_alarm_package_load_game_checks_its_block(e: &mut Engine, stage: u
         let value = match a[2] {
             4 => e.mem.u32(GAME + 0x20),
             2 => 5,
-            _ => 0xff,
+            _ => CRIME_KIND,
         };
         match a[2] {
             4 => e.mem.set_u32(a[1], value),
@@ -5333,7 +5320,6 @@ fn prepare_the_alarm_package_load_game_checks_its_block(e: &mut Engine, stage: u
         e.mem.set_u16(a[1], 1);
         Ret::default()
     });
-    e.register_double(LISTS_CRIME_BY_INDEX, |_, _| 0u32.into_ret());
     e.mem.set_u32(GAME + 0x20, BLOCK_TAG);
     let this = e.mem.alloc(0x90);
     if stage == 0 {
@@ -7209,7 +7195,7 @@ fn coordination_ai_task_manager_constructor() {
         .family(&engine_typed::ai::AI)
         .goes_by_address(COORDINATION_CALLS)
         .inputs(&[Input::Of(&[0])])
-        .max_calls(4096)
+        .max_calls(16 * 4096)
         .setup(|e, _| {
             prepare_manager_constructor_initializes_each_tasklet_and_clears_its_worker_flag(e)
         })
@@ -7266,6 +7252,8 @@ fn coordination_crime_should_crime_be_removed() {
     ))
     .family(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
+    // Calendar::GetDay reads this pure getter in place, as its own differential test does.
+    .ignore_calls(&[GLOBAL_VALUE_OF])
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
