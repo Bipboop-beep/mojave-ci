@@ -158,6 +158,7 @@ const ANIMATION_CALLS: &[u32] = &[
     0x00cd_a180,
     0x00cd_a340,
     0x00e2_f7c0,
+    0x00e2_f910,
     0x00e2_fa60,
     0x00e3_00b0,
     0x00e3_06d0,
@@ -5468,7 +5469,6 @@ fn animation_hka_wavelet_compressed_animation_sample_partial_tracks() {
         )
     ))
     .goes_by_address(ANIMATION_CALLS)
-    .translation_calls_plainly(&[0x00e2_f910])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)

@@ -3269,7 +3269,7 @@ pub fn hka_wavelet_compressed_animation_sample_partial_tracks(
             }
             if source != table {
                 let frame = e.mem.u32(frame_slot);
-                {let parameters=args![t, frame, holder, default_count]; e.inline_helper().call(0x00e2_f910,&parameters).u32()};
+                typed_call!(super::FAMILY, 0x00e2_f910, super::vehicle_meshes::hkawaveletcompressedanimation_get_slot(e, t, frame, holder, default_count));
             }
         } else {
             let mut index = column;
@@ -3285,7 +3285,7 @@ pub fn hka_wavelet_compressed_animation_sample_partial_tracks(
             }
             if source != table {
                 let frame = e.mem.u32(frame_slot);
-                {let parameters=args![t, frame, holder, default_count]; e.inline_helper().call(0x00e2_f910,&parameters).u32()};
+                typed_call!(super::FAMILY, 0x00e2_f910, super::vehicle_meshes::hkawaveletcompressedanimation_get_slot(e, t, frame, holder, default_count));
             }
             profile_record(e, WAVELET_LABEL_DECOMPRESS);
             let next_frame = e.mem.u32(frame_slot).wrapping_add(1);
@@ -3314,7 +3314,7 @@ pub fn hka_wavelet_compressed_animation_sample_partial_tracks(
             }
             if second != table {
                 let frame = e.mem.u32(frame_slot);
-                {let parameters=args![t, frame, holder, default_count]; e.inline_helper().call(0x00e2_f910,&parameters).u32()};
+                typed_call!(super::FAMILY, 0x00e2_f910, super::vehicle_meshes::hkawaveletcompressedanimation_get_slot(e, t, frame, holder, default_count));
             }
         }
         profile_record(e, WAVELET_LABEL_RECOMPOSE);
