@@ -4051,36 +4051,6 @@ pub fn value_modifier_effect_check_target(e: &mut Engine, _this: Ptr, target: u3
     (actor != 0) && (!e.vcall(actor, SLOT, &args![0u32]).bool())
 }
 
-/// `00404040`, which the translation of `00403f80` runs as a plain helper: `value` truncated
-/// through `00404090`, less the double one when `value` less the truncation is below the double
-/// zero or unordered (`FCOMP` / `TEST AH,1`), stored through a double into a float.
-fn component_floor(e: &mut Engine, value: f32) -> f32 {
-    const ZERO: u32 = 0x0101_2060;
-    const ONE: u32 = 0x0101_2070;
-    let truncated = crate::native::to_float(engine_core::typed_call!(
-        crate::magic::FAMILY,
-        0x0040_4090,
-        crate::magic::effect_processing::effectitem_query(e, value); inline
-    ))
-    .to_bits();
-    let difference = (crate::native::Main24::narrow(engine_core::x87::x87_m32(value.to_bits()))
-        - crate::native::Main24::narrow(engine_core::x87::x87_m32(truncated)))
-    .wide();
-    let floored = if difference >= e.mem.f64(ZERO) {
-        engine_core::x87::x87_m32(truncated)
-    } else {
-        (crate::native::Main24::narrow(engine_core::x87::x87_m32(truncated))
-            - crate::native::Main24::narrow(e.mem.f64(ONE)))
-        .wide()
-    };
-    crate::native::to_float(floored)
-}
-
-fn component_maximum_float(_e: &mut Engine, first: f32, second: f32) -> f32 {
-    let selected = if second < first { first } else { second };
-    engine_core::x87::x87_quiet(selected)
-}
-
 fn component_invalidate_cost(e: &mut Engine, this: Ptr) {
     const INVALID_COST: u32 = 0x0101_2054;
     const F_RAW_COST: u32 = 0x18;
@@ -4194,8 +4164,17 @@ pub fn effect_item_get_cost(e: &mut Engine, this: Ptr, actor: Ptr) -> f32 {
         ))
         .f32();
     }
-    let floored = component_floor(e, cost);
-    component_maximum_float(e, floored, 1.0f32)
+    // 00403fdc and 00403ff4 call both helpers.
+    let floored = engine_core::typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_4040,
+        crate::draw_f::helpers::float_floor(e, cost); inline
+    );
+    engine_core::typed_call!(
+        crate::draw_f::FAMILY,
+        0x0040_4010,
+        crate::draw_f::helpers::float_max(e, floored, 1.0f32); inline
+    )
 }
 
 // Typed from 00404210

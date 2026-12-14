@@ -1,6 +1,7 @@
 //! Group F's helpers, each doing what its translation does.
 
 use crate::dispatch::{self, layout::LightLock};
+use crate::native::Real;
 use engine_core::ptr::Ptr;
 use engine_core::x87::x87_quiet;
 use engine_core::{args, typed_call, Engine};
@@ -10,6 +11,32 @@ use engine_core::{args, typed_call, Engine};
 /// through a float local, so a signalling NaN is quieted.
 pub fn float_max(_e: &mut Engine, first: f32, second: f32) -> f32 {
     x87_quiet(if second < first { first } else { second })
+}
+
+// Typed from 00404040
+/// `value` truncated through `00404090`, less the double one when `value` less the truncation is
+/// below the double zero or unordered (`FCOMP` / `TEST AH,1`), stored through a double into a
+/// float.
+pub fn float_floor(e: &mut Engine, value: f32) -> f32 {
+    const ZERO: u32 = 0x0101_2060;
+    const ONE: u32 = 0x0101_2070;
+    let truncated = crate::native::to_float(engine_core::typed_call!(
+        crate::magic::FAMILY,
+        0x0040_4090,
+        crate::magic::effect_processing::effectitem_query(e, value); inline
+    ))
+    .to_bits();
+    let difference = (crate::native::Main24::narrow(engine_core::x87::x87_m32(value.to_bits()))
+        - crate::native::Main24::narrow(engine_core::x87::x87_m32(truncated)))
+    .wide();
+    let floored = if difference >= e.mem.f64(ZERO) {
+        engine_core::x87::x87_m32(truncated)
+    } else {
+        (crate::native::Main24::narrow(engine_core::x87::x87_m32(truncated))
+            - crate::native::Main24::narrow(e.mem.f64(ONE)))
+        .wide()
+    };
+    crate::native::to_float(floored)
 }
 
 // Typed from 0040ebd0

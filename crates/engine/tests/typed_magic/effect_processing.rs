@@ -177,6 +177,7 @@ impl BranchDiff for Diff {
     }
 }
 
+use engine_typed::draw_f;
 use engine_typed::magic::{effect_processing, MAGIC};
 
 #[test]
@@ -2262,6 +2263,46 @@ fn effectitem_query_paths() {
 }
 
 #[test]
+fn float_floor_paths() {
+    Diff::new(entry!(0x0040_4040, draw_f::helpers::float_floor(f32) -> f32))
+        .family(&MAGIC)
+        .family(&draw_f::DRAW_F)
+        .with_paths(
+            &[
+                // Truncated to zero: only the NaNs fall below the double zero.
+                &[
+                    Arguments(&[Sample(0)]),
+                    Answer(0x00ec_62c0, &[Zero]),
+                    Set32(Global(0x0101_2060), Zero),
+                    Set32(Global(0x0101_2064), Zero),
+                    Set32(Global(0x0101_2070), Zero),
+                    Set32(Global(0x0101_2074), Bits(0x3ff0_0000)),
+                ],
+                // Truncated to two: the finite values fall below it too.
+                &[
+                    Arguments(&[Sample(0)]),
+                    Answer(0x00ec_62c0, &[Bits(2)]),
+                    Set32(Global(0x0101_2060), Zero),
+                    Set32(Global(0x0101_2064), Zero),
+                    Set32(Global(0x0101_2070), Zero),
+                    Set32(Global(0x0101_2074), Bits(0x3ff0_0000)),
+                ],
+                &[
+                    Arguments(&[Sample(0)]),
+                    Answer(0x00ec_62c0, &[Sample(1)]),
+                    Set32(Global(0x0101_2060), Sample(2)),
+                    Set32(Global(0x0101_2064), Sample(3)),
+                    Set32(Global(0x0101_2070), Sample(4)),
+                    Set32(Global(0x0101_2074), Sample(5)),
+                ],
+            ],
+            true,
+        )
+        .run()
+        .assert_same();
+}
+
+#[test]
 fn magic_formulas_adjust_magic_spell_cost_paths() {
     Diff::new(
         entry!(0x0064_9180, effect_processing::magic_formulas_adjust_magic_spell_cost(f32, i32, u32) -> f64),
@@ -3232,7 +3273,7 @@ fn effect_item_get_raw_cost_paths() {
 #[test]
 fn effect_item_get_cost_paths() {
     Diff::new(entry!(0x0040_3f80, effect_processing::effect_item_get_cost(Ptr, Ptr) -> f32))
-        .goes_by_address(&[0x0040_4090])
+        .goes_by_address(&[0x0040_4090, 0x0040_4040, 0x0040_4010])
         .with_paths(
             &[
                 &[

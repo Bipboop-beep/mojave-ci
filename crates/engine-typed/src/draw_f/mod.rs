@@ -29,6 +29,7 @@ pub static DRAW_F: Family = Family {
 fn funcs() -> Vec<(u32, AbiFn)> {
     vec![
         entry!(0x0040_4010, helpers::float_max(f32, f32) -> f32),
+        entry!(0x0040_4040, helpers::float_floor(f32) -> f32),
         entry!(0x0040_ebd0, helpers::float_min(f32, f32) -> f32),
         entry!(0x0043_b300, helpers::is_kind_of(u32, Ptr<()>) -> bool),
         entry!(0x0043_a010, helpers::allocate_node(Ptr<()>) -> Ptr<()>),

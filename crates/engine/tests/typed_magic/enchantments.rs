@@ -429,7 +429,7 @@ fn magic_enchantment_cost() {
     // mantissa, the lowest; the effect lists; the unread argument.
     Diff::new(entry!(0x0040_94a0, ench::cost(u32, u32) -> f64))
         .ench()
-        .goes_by_address(&[0x0063_9b40])
+        .goes_by_address(&[0x0063_9b40, 0x0040_4040])
         .inputs(&[
             Input::Of(&[0, 1, 2, 3, 0xff]),
             Input::Of(&[0, 5, 0xfeff_ffff, 0x8000_0000, 0x7fff_ffff]),
