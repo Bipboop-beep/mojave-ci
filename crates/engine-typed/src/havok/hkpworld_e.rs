@@ -77,13 +77,13 @@ fn offset_by_byte(e: &Engine, base: u32, at: u32) -> u32 {
 
 /// The low 16 bits of a word.
 #[allow(clippy::cast_possible_truncation)]
-fn low_word(value: u32) -> u16 {
+pub(super) fn low_word(value: u32) -> u16 {
     value as u16
 }
 
 /// The low byte of a word.
 #[allow(clippy::cast_possible_truncation)]
-fn low_byte(value: u32) -> u8 {
+pub(super) fn low_byte(value: u32) -> u8 {
     value as u8
 }
 

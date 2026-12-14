@@ -9,6 +9,7 @@ use super::convex_transform_shape::copy_bytes;
 use super::height_field_bv_tree::{
     allocator as heap_allocator, allocator as patch_router_allocator, allocator as router_allocator,
 };
+use super::hkpworld_e::{low_byte, low_word};
 use engine_core::prelude::*;
 layout! {
 
@@ -436,6 +437,7 @@ fn copy_job(e: &mut Engine, destination: u32, source: u32) {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn copy_native_array_strings(
     e: &mut Engine,
     this: Ptr<Copier>,
@@ -497,6 +499,7 @@ fn element_address(e: &Engine, this: Ptr<HkDataArrayNative>, index: u32) -> u32 
     stride.wrapping_mul(index).wrapping_add(data)
 }
 
+#[allow(clippy::too_many_arguments)]
 fn fill_native_simple_member(
     e: &mut Engine,
     this: Ptr<Copier>,
@@ -515,12 +518,12 @@ fn fill_native_simple_member(
         }
         2..=4 => {
             let number = e.call(accessors.as_int, &args![value]).u32();
-            e.mem.set_u8(target, number as u8);
+            e.mem.set_u8(target, low_byte(number));
             0
         }
         5 | 6 => {
             let number = e.call(accessors.as_int, &args![value]).u32();
-            e.mem.set_u16(target, number as u16);
+            e.mem.set_u16(target, low_word(number));
             0
         }
         7 | 8 | 0x1e => {
@@ -1004,13 +1007,13 @@ fn prepare_collected_record(
     let name = e
         .call(
             0x00db_7d40,
-            &engine_core::args![this, uid as u32, (uid >> 32) as u32],
+            &engine_core::args![this, (uid & 0xffff_ffff) as u32, (uid >> 32) as u32],
         )
         .u32();
     let version = e
         .call(
             0x00db_7c90,
-            &engine_core::args![this, uid as u32, (uid >> 32) as u32],
+            &engine_core::args![this, (uid & 0xffff_ffff) as u32, (uid >> 32) as u32],
         )
         .u32();
     if version == 0xffff_ffff {
@@ -1212,7 +1215,7 @@ fn prepare_undo_patch(e: &mut Engine, patch: u32, s: u32) {
                 e.call(WORLD_RENAME_MEMBER, &args![scratch, class, to, from]);
             }
             2 => {
-                let words: [u32; 4] = std::array::from_fn(|i| e.mem.u32(record + 4 * i as u32));
+                let words = [0, 4, 8, 12].map(|offset| e.mem.u32(record + offset));
                 e.call(
                     WORLD_ADD_MEMBER,
                     &args![scratch, class, words[0], words[1], words[2], words[3]],
@@ -1548,7 +1551,7 @@ fn recompute_second_pass(e: &mut Engine, this: Ptr, s: u32, cache: u32) -> u32 {
                 }
             }
             let uid = uid_get(e, cache, name, version);
-            e.mem.set_u32(s + 0xcc, uid as u32);
+            e.mem.set_u32(s + 0xcc, (uid & 0xffff_ffff) as u32);
             e.mem.set_u32(s + 0xd0, (uid >> 32) as u32);
             if e.mem.u32(patch + 8) == 0xffff_ffff {
                 let found = e
@@ -2297,7 +2300,7 @@ fn store_native_element(
                 )
             );
             let data = e.get(dest, HkArrayBase::m_data).addr();
-            e.mem.set_u8(data.wrapping_add(offset), number as u8);
+            e.mem.set_u8(data.wrapping_add(offset), low_byte(number));
         }
         NativeStore::Word => {
             let number = engine_core::typed_call!(
@@ -2309,7 +2312,7 @@ fn store_native_element(
                 )
             );
             let data = e.get(dest, HkArrayBase::m_data).addr();
-            e.mem.set_u16(data.wrapping_add(offset), number as u16);
+            e.mem.set_u16(data.wrapping_add(offset), low_word(number));
         }
         NativeStore::Dword => {
             let number = engine_core::typed_call!(
@@ -2527,7 +2530,7 @@ pub fn hk_job_queue_update_job_query_rules(e: &mut Engine, this: Ptr) {
                             .u32(list.wrapping_add((member as u32).wrapping_mul(4)));
                         e.mem.set_u8(
                             thread.wrapping_add(base).wrapping_add(0xea),
-                            low.wrapping_add(group as u8),
+                            low.wrapping_add(low_byte(group as u32)),
                         );
                         let groups = e.mem.u32(base + 0x64);
                         member += 1;
@@ -2569,14 +2572,14 @@ pub fn hk_job_queue_update_job_query_rules(e: &mut Engine, this: Ptr) {
                 .wrapping_mul(18)
                 .wrapping_add(base);
             let mut cursor = slot;
-            let low = e.mem.u8(base + 0x28).wrapping_add(group as u8);
+            let low = e.mem.u8(base + 0x28).wrapping_add(low_byte(group as u32));
             e.mem.set_u8(cursor, low);
             cursor = cursor.wrapping_add(1);
             let mut other = 0i32;
             if e.mem.i32(base + 0x68) > 0 {
                 loop {
                     if group != other {
-                        let value = e.mem.u8(base + 0x28).wrapping_add(other as u8);
+                        let value = e.mem.u8(base + 0x28).wrapping_add(low_byte(other as u32));
                         e.mem.set_u8(cursor, value);
                         cursor = cursor.wrapping_add(1);
                     }
@@ -2589,7 +2592,7 @@ pub fn hk_job_queue_update_job_query_rules(e: &mut Engine, this: Ptr) {
             let mut shared = 0i32;
             if e.mem.i32(base + 0x24) > 0 {
                 loop {
-                    let value = e.mem.u8(base + 0x30).wrapping_add(shared as u8);
+                    let value = e.mem.u8(base + 0x30).wrapping_add(low_byte(shared as u32));
                     e.mem.set_u8(cursor, value);
                     shared += 1;
                     cursor = cursor.wrapping_add(1);
@@ -2602,7 +2605,7 @@ pub fn hk_job_queue_update_job_query_rules(e: &mut Engine, this: Ptr) {
                 let mut shared = 0i32;
                 if e.mem.i32(base + 0x24) > 0 {
                     loop {
-                        e.mem.set_u8(cursor, shared as u8);
+                        e.mem.set_u8(cursor, low_byte(shared as u32));
                         shared += 1;
                         cursor = cursor.wrapping_add(1);
                         if shared >= e.mem.i32(base + 0x24) {
@@ -2614,7 +2617,7 @@ pub fn hk_job_queue_update_job_query_rules(e: &mut Engine, this: Ptr) {
             let mut rule = 0i32;
             if e.mem.i32(base + 0x48) > 0 {
                 loop {
-                    let value = e.mem.u8(base + 0x2c).wrapping_add(rule as u8);
+                    let value = e.mem.u8(base + 0x2c).wrapping_add(low_byte(rule as u32));
                     e.mem.set_u8(cursor, value);
                     rule += 1;
                     cursor = cursor.wrapping_add(1);
@@ -2642,7 +2645,7 @@ pub fn hk_job_queue_update_job_query_rules(e: &mut Engine, this: Ptr) {
             let rules = e.mem.u32(base + 0x1a0);
             let subtype = e.mem.u8(rules.wrapping_add(offset).wrapping_add(4));
             e.mem.set_u8(entry.wrapping_sub(1), subtype);
-            let queue_index = e.mem.u8(base + 0x2c).wrapping_add(rule as u8);
+            let queue_index = e.mem.u8(base + 0x2c).wrapping_add(low_byte(rule as u32));
             e.mem.set_u8(entry, queue_index);
             let rules = e.mem.u32(base + 0x1a0);
             let thread = e.mem.u32(rules.wrapping_add(offset).wrapping_add(8));
@@ -2657,7 +2660,7 @@ pub fn hk_job_queue_update_job_query_rules(e: &mut Engine, this: Ptr) {
                 .wrapping_mul(18)
                 .wrapping_add(base);
             let mut cursor = slot;
-            let value = e.mem.u8(base + 0x2c).wrapping_add(rule as u8);
+            let value = e.mem.u8(base + 0x2c).wrapping_add(low_byte(rule as u32));
             e.mem.set_u8(cursor, value);
             let mut from = base.wrapping_add(
                 (old_queue.wrapping_mul(9).wrapping_add(0x48) as u32).wrapping_mul(2),
@@ -2694,7 +2697,7 @@ pub fn hk_job_queue_update_job_query_rules(e: &mut Engine, this: Ptr) {
     if e.mem.i32(base + 0x60) > 1 {
         loop {
             if e.mem.u8(base.wrapping_add(thread as u32) + 0xea) == main_queue as u8 {
-                e.mem.set_u8(base + 0xea, semaphore_count as u8);
+                e.mem.set_u8(base + 0xea, low_byte(semaphore_count));
                 semaphore_count = semaphore_count.wrapping_add(1);
                 break;
             }
@@ -2850,15 +2853,20 @@ pub fn hk_job_queue_add_job_queue_locked(
     job: Ptr,
     flag: u32,
 ) {
-    let index = {
-        let parameters = args![this, job];
-        e.inline_helper().call(0x00d0_4890, &parameters).u32()
-    };
+    let index = e.call(0x00d0_4890, &args![this, job]).u32();
     let ring = ring_of(data.addr(), index);
     if flag == 0 {
-        ring_push_front(e, ring, job.addr());
+        typed_call!(
+            super::FAMILY,
+            0x00d0_57f0,
+            prepend_ring(e, Ptr::new(ring), job)
+        );
     } else {
-        ring_push_back(e, ring, job.addr());
+        typed_call!(
+            super::FAMILY,
+            0x00d0_57a0,
+            append_ring(e, Ptr::new(ring), job)
+        );
     }
     engine_core::typed_call!(
         crate::havok::FAMILY,
@@ -3819,8 +3827,7 @@ pub fn apply_patches_finally(e: &mut Engine, world: Ptr, patches: Ptr) -> u32 {
                         e.call(WORLD_RENAME_MEMBER, &args![world, class, from, to]);
                     }
                     1 => {
-                        let words: [u32; 4] =
-                            std::array::from_fn(|i| e.mem.u32(record + 4 * i as u32));
+                        let words = [0, 4, 8, 12].map(|offset| e.mem.u32(record + offset));
                         e.call(
                             WORLD_ADD_MEMBER,
                             &args![world, class, words[0], words[1], words[2], words[3]],
@@ -4102,6 +4109,7 @@ pub fn hk_version_patch_manager_recompute_patch_dependencies(e: &mut Engine, thi
 }
 
 // Typed from 00db94b0
+#[allow(clippy::too_many_arguments)]
 pub fn collect_referenced_classes(
     e: &mut Engine,
     collected: Ptr,
@@ -4133,7 +4141,7 @@ pub fn collect_referenced_classes(
     }
     if state != 2 {
         e.with_stack(0x10, |e, record| {
-            e.mem.set_u32(record.addr(), uid as u32);
+            e.mem.set_u32(record.addr(), (uid & 0xffff_ffff) as u32);
             e.mem.set_u32(record.addr() + 4, (uid >> 32) as u32);
             e.mem.set_i32(record.addr() + 8, index);
             if !typed_call!(crate::havok::FAMILY, 0x00db_a230, crate::havok::object_patches::find_patch_record(e, collected, record); inline) {
@@ -5857,8 +5865,7 @@ pub fn cloner_copy_array(
                             engine_core::typed_call!(crate::havok::FAMILY, 0x00db_aea0, crate::havok::hkdataobject_d::array_slot_1c_handle(e, crate::word_as(source), crate::word_as(f + ARRAY_B), crate::word_as(name)));
                             if type_word & 0x30 != 0 {
                                 for index in 0..count.max(0) {
-                                    let sub_count: i32;
-                                    if type_word & 0x10 != 0 {
+                                    let sub_count = if type_word & 0x10 != 0 {
                                         lifetime_flag |= 1;
                                         let element = e
                                             .call(
@@ -5867,11 +5874,10 @@ pub fn cloner_copy_array(
                                             )
                                             .u32();
                                         let array = engine_core::typed_call!(crate::havok::FAMILY, 0x00db_acd0, crate::havok::hkdataobject_d::data_array_value_as_array(e, crate::word_as(element), crate::word_as(f + ARRAY_C))).addr();
-                                        sub_count =
-                                            engine_core::typed_call!(crate::havok::FAMILY, 0x00db_ac00, crate::havok::hkdataobject_c::hk_data_array_get_size(e, crate::word_as(array)));
+                                        engine_core::typed_call!(crate::havok::FAMILY, 0x00db_ac00, crate::havok::hkdataobject_c::hk_data_array_get_size(e, crate::word_as(array)))
                                     } else {
-                                        sub_count = e.get(member, MemberInfo::tuple_size) as i32;
-                                    }
+                                        e.get(member, MemberInfo::tuple_size) as i32
+                                    };
                                     if lifetime_flag & 1 != 0 {
                                         lifetime_flag &= !1;
                                         engine_core::typed_call!(crate::havok::FAMILY, 0x00db_ab70, crate::havok::hkdataobject_c::hk_data_array_destructor(e, crate::word_as(f + ARRAY_C)));
@@ -6056,12 +6062,13 @@ pub fn copier_to_object(
                     .wrapping_add(8),
             );
             let references = this.at(Copier::native_references);
-            let count = e
-                .call(
+            let count = low_word(
+                e.call(
                     POINTER_MAP_GET_WITH_DEFAULT,
                     &args![references, native, 0u32],
                 )
-                .u32() as u16;
+                .u32(),
+            );
             if (count as i16) > 0 {
                 let size = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                     crate::havok::FAMILY,
@@ -6069,7 +6076,7 @@ pub fn copier_to_object(
                     crate::havok::fields::hk_class_get_object_size(e, crate::word_as(class))
                 ))
                 .u32();
-                e.mem.set_u16(native + 4, size as u16);
+                e.mem.set_u16(native + 4, low_word(size));
                 e.mem.set_u16(native + 6, count);
             }
             engine_core::typed_call!(

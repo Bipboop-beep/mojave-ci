@@ -5012,7 +5012,6 @@ fn patch_hk_job_queue_add_job_queue_locked() {
         object_patches::hk_job_queue_add_job_queue_locked(Ptr, Ptr, Ptr, u32)
     ))
     .goes_by_address(PATCH_CALLS)
-    .translation_calls_plainly(&[0x00d0_4890])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {

@@ -9704,6 +9704,8 @@ fn havok_step_multithreaded() {
         e.mem.set_u32(KNOBS + 4, c.word(2));
         e.register(0x00d0_22b0, knob_slot);
         e.register(0x00d0_3290, knob_slot_second);
+        e.register(ENTER_CRITICAL_SECTION, answer_zero);
+        e.register(LEAVE_CRITICAL_SECTION, answer_zero);
         let queue = e.mem.alloc(0x1b0);
         let shared = e.mem.alloc(0x170);
         e.mem.set_u32(queue + 0x18, shared);

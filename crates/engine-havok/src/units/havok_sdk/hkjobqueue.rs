@@ -822,12 +822,12 @@ pub fn hk_job_queue_add_job_queue_locked(
     job: Ptr,
     flag: u32,
 ) {
-    let index = hk_job_queue_get_queue_index_for_job(e, this, job);
+    let index = e.call(0x00d0_4890, &args![this, job]).u32();
     let ring = ring_of(data.addr(), index);
     if flag == 0 {
-        ring_push_front(e, ring, job.addr());
+        e.call(0x00d0_57f0, &args![Ptr::<()>::new(ring), job]);
     } else {
-        ring_push_back(e, ring, job.addr());
+        e.call(0x00d0_57a0, &args![Ptr::<()>::new(ring), job]);
     }
     e.call(0x00d0_4990, &engine_core::args![this, index as i32, data]);
 }
