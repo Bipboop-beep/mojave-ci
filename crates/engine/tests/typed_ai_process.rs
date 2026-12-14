@@ -474,6 +474,11 @@ fn ret(word: u32) -> Ret {
     }
 }
 
+/// Where in a double's block the reader keeps the position right after a block tag it has just
+/// read (else 0), and the size of its last read.
+const AFTER_TAG: u32 = 0x34;
+const LAST_SIZE: u32 = 0x38;
+
 /// A double's block.
 fn block(k: usize) -> u32 {
     CONTROL + 0x40 * k as u32
@@ -587,6 +592,27 @@ fn register(e: &mut Engine, addr: u32, block: u32, kind: Kind) {
         e.mem.set_u32(block + 0x30, a.get(2).copied().unwrap_or(0));
         let answer = e.mem.u32(block + 4 + 4 * (n % 8));
         let next = e.mem.u32(block + 4 + 4 * ((n + 1) % 8));
+        // A block's length is the 2-byte read next after its tag (a 4-byte read answering the tag,
+        // never right after a length, as the middle-low hour is), with blocks on; any other 2-byte
+        // read the stream answers is a count, given as the word's low byte: `ModifierList::LoadGame`
+        // loops over its count (read at `009379f4`, compared at `00937a0f`), and a drawn 0xfff0 or
+        // the tag's low half would spend the call budget.
+        let answer = if kind == Kind::ReadMoves {
+            let position = e.mem.u32(a[0] + 0x14);
+            let blocks = (0x1f..0x5a).contains(&e.mem.u8(a[0] + 0x80));
+            let length = blocks && position == e.mem.u32(block + AFTER_TAG);
+            let tag = a[2] == 4 && answer == TAG && e.mem.u32(block + LAST_SIZE) != 2;
+            let after = if tag { position.wrapping_add(4) } else { 0 };
+            e.mem.set_u32(block + AFTER_TAG, after);
+            e.mem.set_u32(block + LAST_SIZE, a[2]);
+            if a[2] == 2 && !length {
+                answer & 0xff
+            } else {
+                answer
+            }
+        } else {
+            answer
+        };
         let (bytes, moves) = match kind {
             Kind::Plain | Kind::Typed | Kind::Moves | Kind::Remove => (0, 0),
             Kind::Write => (0, a[2]),
