@@ -170,12 +170,12 @@ const CALCULATE_STRING_DIMENSIONS: u32 = 0x00a1_b020;
 const CALLBACK_OWNER: u32 = 0x011d_e134;
 const CHARACTERS_PER_ROW: u32 = 0x0103_5710;
 const CHILD_MENU: u32 = 0x011d_aac8;
-const CHOOSE_007D0440: u32 = 0x007d_0440;
-const CHOOSE_007D0550: u32 = 0x007d_0550;
-const CHOOSE_007D0680: u32 = 0x007d_0680;
-const CHOOSE_007D06C0: u32 = 0x007d_06c0;
-const CHOOSE_007D0C50: u32 = 0x007d_0c50;
-const CHOOSE_007D4C50: u32 = 0x007d_4c50;
+const CHOOSE_CONTINUE: u32 = 0x007d_0440;
+const CHOOSE_DOWNLOADS: u32 = 0x007d_0550;
+const CHOOSE_SAVE: u32 = 0x007d_0680;
+const CHOOSE_LOAD: u32 = 0x007d_06c0;
+const CHOOSE_CONTROL_REMAP: u32 = 0x007d_0c50;
+const ENUMERATE_DOWNLOADS_CALLBACK: u32 = 0x007d_4c50;
 const CHOOSE_BACK: u32 = 0x007d_0e40;
 const CHOOSE_HELP: u32 = 0x007d_0770;
 const CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef50;
@@ -216,7 +216,7 @@ const FILE_LINE_TEMPLATE: u32 = 0x0107_2a54;
 const FIND_CLOSE: u32 = 0x00fd_f064;
 const FIND_FIRST_FILE: u32 = 0x00fd_f070;
 const FIRST_WORD: u32 = 0x0055_9450;
-const FLAG_011D8907: u32 = 0x011d_8907;
+const NEW_GAME_STARTED: u32 = 0x011d_8907;
 const FLASH_PERIOD: u32 = 0x011d_96a4;
 const FLASH_PERIOD_INITIALIZED: u32 = 0x011d_96a8;
 const FLASH_PERIOD_TRAIT_NAME: u32 = 0x0107_2108;
@@ -224,17 +224,17 @@ const FLOAT_255: u32 = 0x0102_3cd8;
 const FLOAT_MINUS_ONE: u32 = 0x0101_2054;
 const FLOAT_MODEL_SCALE: u32 = 0x0107_3f20;
 const FLOAT_SINK: u32 = 0x004d_c2d0;
-const FN_00713FB0: u32 = 0x0071_3fb0;
-const FN_007CE970: u32 = 0x007c_e970;
-const FN_007CFDC0: u32 = 0x007c_fdc0;
-const FN_007CFE40: u32 = 0x007c_fe40;
-const FN_007D3AA0: u32 = 0x007d_3aa0;
-const FN_007D6E90: u32 = 0x007d_6e90;
-const FN_007D8040: u32 = 0x007d_8040;
-const FN_007D80F0: u32 = 0x007d_80f0;
-const FN_007D86C0: u32 = 0x007d_86c0;
-const FN_007D8700: u32 = 0x007d_8700;
-const FN_007D87B0: u32 = 0x007d_87b0;
+const RENDER_INTERFACE_MENUS: u32 = 0x0071_3fb0;
+const DELETE_OPTION_CALLBACK: u32 = 0x007c_e970;
+const RESET_OPTIONS_CALLBACK: u32 = 0x007c_fdc0;
+const SET_KEY_LABEL_CALLBACK: u32 = 0x007c_fe40;
+const APPLY_USER_OPTIONS: u32 = 0x007d_3aa0;
+const SAVE_LOAD_LIST_FIRST_TILE: u32 = 0x007d_6e90;
+const SAVE_LOAD_LIST_REMOVE_TILE: u32 = 0x007d_8040;
+const SAVE_LOAD_LIST_REMOVE_AT: u32 = 0x007d_80f0;
+const SAVE_LOAD_LIST_DATA_AT: u32 = 0x007d_86c0;
+const SAVE_LOAD_LIST_UNFILTERED_COUNT: u32 = 0x007d_8700;
+const SAVE_LOAD_LIST_ITEM_COUNT: u32 = 0x007d_87b0;
 const FORMAT_GLOW_BUTTON: u32 = 0x0107_6ee4;
 const FORMAT_NUMBER: u32 = 0x0102_0764;
 const FORMAT_SAVE_COUNT: u32 = 0x0107_6fb0;
@@ -246,7 +246,6 @@ const GAMEPAD_BUTTON_TO_KEY: u32 = 0x0071_89c0;
 const GARBAGE_CHARACTERS: u32 = 0x0107_2ae0;
 const GET_EXPERIENCE_POINTS: u32 = 0x0067_05b0;
 const GET_SOUND_HANDLE_BY_NAME: u32 = 0x00ae_5680;
-const GLOBAL_OBJECT_011DEA3C: u32 = 0x011d_ea3c;
 const GLOW_BUTTON_NAMES: [(u32, u32); 11] = [
     (7, 0x0107_6f18),
     (8, 0x0107_6f2c),
@@ -323,12 +322,11 @@ const LEVEL_UP_PLAYER: u32 = 0x011d_ea3c;
 const LIKENESS_FORMAT: u32 = 0x0107_29b4;
 const LINE_INTERVAL_SETTINGS: [u32; 3] = [0x011d_3dc0, 0x011d_4e4c, 0x011d_3510];
 const LIST_APPEND: u32 = 0x0090_5820;
-const LIST_APPEND_00905820: u32 = 0x0090_5820;
 const LIST_BOX_ADD_ITEM: u32 = 0x007d_6ff0;
 const LIST_BOX_DESELECT_ALL: u32 = 0x007d_7b50;
 const LIST_BOX_IS_ENABLED: u32 = 0x007d_7580;
 const LIST_BOX_SET_ENABLED: u32 = 0x007d_74f0;
-const LIST_COUNT_005AE380: u32 = 0x005a_e380;
+const AVAILABLE_PERKS_COUNT: u32 = 0x005a_e380;
 const LOADING_BYTE: u32 = 0x011a_0294;
 const LOADING_MENU: u32 = 0x011d_a0c0;
 const LOADING_MENU_UPDATE: u32 = 0x0078_9820;
@@ -401,9 +399,9 @@ const PASSWORD_MESSAGE: u32 = 0x0107_29e8;
 const PERKS_LIST: u32 = 0x94;
 const PERK_COMPARE: u32 = 0x0078_65d0;
 const PERK_EFFECT_LIST: u32 = 0x011d_a050;
-const PERK_ENTRY_005EB900: u32 = 0x005e_b900;
+const PERK_ENTRY_FOR_RANK: u32 = 0x005e_b900;
 const PERK_EVERY_LEVELS_SETTING: u32 = 0x011c_d074;
-const PERK_FLAG_005EB5E0: u32 = 0x005e_b5e0;
+const PERK_CONDITIONS_MATCH: u32 = 0x005e_b5e0;
 const PERK_IS_ATTAINABLE: u32 = 0x005e_ba00;
 const PERK_LIST_HOLDER: u32 = 0x011c_3f2c;
 const PERK_TEMPLATE_TEXT: u32 = 0x0107_3db8;
@@ -418,20 +416,16 @@ const POINTER_LIST_REMOVE_HEAD: u32 = 0x007b_5390;
 const POINTER_LIST_REMOVE_TAIL: u32 = 0x004e_df00;
 const POINTS_FORMAT_SETTING_0: u32 = 0x011d_1d48;
 const POINTS_FORMAT_SETTING_1: u32 = 0x011d_2a00;
-const POINT_PERCENT_004BD510: u32 = 0x004b_d510;
 const PREP_FOR_VISIBILITY: u32 = 0x00a1_dc20;
 const PRINT_FORMATTED: u32 = 0x0040_6d00;
 const PRINT_MESSAGE: u32 = 0x005b_5e40;
 const PROMPT_TEMPLATE: u32 = 0x0107_293c;
 const PROMPT_TEXT: u32 = 0x0106_92d0;
-const REPORT_005B5E40: u32 = 0x005b_5e40;
 const RESET_PERK_CALLBACK: u32 = 0x0078_6200;
 const RESET_SKILL_CALLBACK: u32 = 0x0078_6170;
 const RETRY_DELAY_SETTING: u32 = 0x011d_0b90;
 const RETRY_TIME: u32 = 0x011d_95c0;
 const RIGHT_TEXT: u32 = 0x0106_f87c;
-const ROOT_VALUE_010704E8: u32 = 0x0107_04e8;
-const ROOT_VALUE_010704F0: u32 = 0x0107_04f0;
 const ROUND_TO_MULTIPLE: u32 = 0x004b_d510;
 const ROWS_PER_COLUMN: u32 = 0x0103_56f8;
 const SAVES_FOLDER_SETTING: u32 = 0x011c_3f74;
@@ -450,23 +444,23 @@ const SELECTED_HEIGHT_TRAIT: StaticTrait = StaticTrait {
     name: SELECTED_HEIGHT_TEXT,
 };
 const SELECTED_TEXT: u32 = 0x0107_1b64;
-const SELECTED_TRAIT_007877A0: StaticTrait = StaticTrait {
+const PERK_IS_SELECTED_TRAIT: StaticTrait = StaticTrait {
     guard: 0x011d_a094,
     bit: 1,
     cache: 0x011d_a090,
     name: SELECTED_TEXT,
 };
-const SELECTED_TRAIT_00787C40: StaticTrait = StaticTrait {
+const PERK_CHANGE_SELECTION_TRAIT: StaticTrait = StaticTrait {
     guard: 0x011d_a0ac,
     bit: 1,
     cache: 0x011d_a0a8,
     name: SELECTED_TEXT,
 };
-const SETTING_011D25D4: u32 = 0x011d_25d4;
-const SETTING_011D2B14: u32 = 0x011d_2b14;
-const SETTING_011D2C4C: u32 = 0x011d_2c4c;
-const SETTING_011D4F78: u32 = 0x011d_4f78;
-const SETTING_011DAC00: u32 = 0x011d_ac00;
+const SAVE_CAPACITY_SETTING: u32 = 0x011d_25d4;
+const CONTROL_REMAP_TITLE_SETTING: u32 = 0x011d_2b14;
+const SAVE_COUNT_LABEL_SETTING: u32 = 0x011d_2c4c;
+const NEW_GAME_SOUND_SETTING: u32 = 0x011d_4f78;
+const NEW_GAME_QUEST_ID_STRING: u32 = 0x011d_ac00;
 const SETTING_BINDING_TEXT: u32 = 0x011d_38b8;
 const SETTING_BINDING_TITLE: u32 = 0x011d_3108;
 const SETTING_FLOAT: u32 = 0x0052_6ac0;
@@ -475,8 +469,8 @@ const SETTING_LABEL_A: u32 = 0x011d_2eec;
 const SETTING_LABEL_B: u32 = 0x011d_48a0;
 const SETTING_LABEL_C: u32 = 0x011d_2070;
 const SETTING_LABEL_D: u32 = 0x011d_1fec;
-const SETTING_MAXIMUM_011DAB60: u32 = 0x011d_ab60;
-const SETTING_MINIMUM_011DAB98: u32 = 0x011d_ab98;
+const SLIDER_MAXIMUM_SETTING: u32 = 0x011d_ab60;
+const SLIDER_MINIMUM_SETTING: u32 = 0x011d_ab98;
 const SETTING_RESET_BUTTON_A: u32 = 0x011d_34f8;
 const SETTING_RESET_BUTTON_B: u32 = 0x011d_3684;
 const SETTING_RESET_TEXT: u32 = 0x011d_29dc;
@@ -490,7 +484,7 @@ const SHOW_TUTORIAL: u32 = 0x0071_8630;
 const SIGN_IN_OBJECT: u32 = 0x011d_df38;
 const SKILLS_LIST: u32 = 0x64;
 const SKILL_CAP: u32 = 0x0101_6410;
-const SKILL_COMPARE_007DA270: u32 = 0x007d_a270;
+const SKILL_LIST_COMPARE: u32 = 0x007d_a270;
 const SKILL_LIST_ADD_ITEM: u32 = 0x0075_4690;
 const SKILL_RANGE: u32 = 0x0101_7a40;
 const SKILL_TEMPLATE_TEXT: u32 = 0x0107_3dcc;
@@ -575,10 +569,9 @@ const TILE_TEXT_TO_TRAIT: u32 = 0x00a0_1860;
 const TILE_VALUE_SET_FLOAT: u32 = 0x00a0_a270;
 const TITLE_0_TEXT: u32 = 0x0107_3d3c;
 const TITLE_1_TEXT: u32 = 0x0107_3d30;
-const TITLE_SETTING_011D1FEC: u32 = 0x011d_1fec;
-const TITLE_SETTING_011D33D8: u32 = 0x011d_33d8;
-const TITLE_SETTING_011D3564: u32 = 0x011d_3564;
-const TITLE_SETTING_011D35C4: u32 = 0x011d_35c4;
+const LEVEL_UP_TITLE_SETTING: u32 = 0x011d_33d8;
+const LEVEL_UP_CONTINUE_SETTING: u32 = 0x011d_3564;
+const LEVEL_UP_SECOND_PAGE_TITLE_SETTING: u32 = 0x011d_35c4;
 const TOP_TEXT: u32 = 0x0106_f894;
 const TRAIT_ALPHA: u32 = 4009;
 const TRAIT_BRIGHTNESS: u32 = 4085;
@@ -843,7 +836,7 @@ fn collect_available_perks(e: &mut Engine) {
             e.mem.set_u32(local.addr(), perk);
             if perk_level(e, perk) > 0 && perk_qualifies(e, perk) {
                 let me = level_up_me(e);
-                e.call(LIST_APPEND_00905820, &args![me + AVAILABLE_PERKS, local]);
+                e.call(LIST_APPEND, &args![me + AVAILABLE_PERKS, local]);
             }
             node = typed_call!(leaf::FAMILY, 0x0072_6070, leaf::word_at_4(e, node));
         }
@@ -1265,8 +1258,8 @@ fn level_up_me(e: &Engine) -> u32 {
 }
 
 fn level_up_menu_create_body(e: &mut Engine, tile: u32) {
-    let first: f64 = e.global(ROOT_VALUE_010704F0);
-    let second: f64 = e.global(ROOT_VALUE_010704E8);
+    let first: f64 = e.global(STACKING_TYPE_ONE);
+    let second: f64 = e.global(STACKING_TYPE_TWO);
     let deep = get_float(e, tile, 0xfa7) == first || get_float(e, tile, 0xfa7) == second;
     if deep {
         let depth = e.call(ADVANCEMENT_TILE_GET_MAXIMUM_DEPTH, &args![]).f64();
@@ -1291,16 +1284,16 @@ fn level_up_menu_create_body(e: &mut Engine, tile: u32) {
         let title = menu_tile(e, me, 0);
         set_string(e, title, 0xfc4, buffer.addr());
     });
-    let text = setting_string(e, TITLE_SETTING_011D33D8);
+    let text = setting_string(e, LEVEL_UP_TITLE_SETTING);
     let me = level_up_me(e);
     let target = menu_tile(e, me, 6);
     set_string(e, target, 0xfc4, text);
-    let text = setting_string(e, TITLE_SETTING_011D3564);
+    let text = setting_string(e, LEVEL_UP_CONTINUE_SETTING);
     let title = advancement_text_to_trait(e, TITLE_0_TEXT);
     let me = level_up_me(e);
     let target = menu_tile(e, me, 7);
     set_string(e, target, title, text);
-    let text = setting_string(e, TITLE_SETTING_011D35C4);
+    let text = setting_string(e, LEVEL_UP_SECOND_PAGE_TITLE_SETTING);
     let title = advancement_text_to_trait(e, TITLE_1_TEXT);
     let me = level_up_me(e);
     let target = menu_tile(e, me, 7);
@@ -1316,7 +1309,7 @@ fn level_up_menu_create_body(e: &mut Engine, tile: u32) {
             crate::word_as(1.0f32.to_bits())
         )
     );
-    let text = setting_string(e, TITLE_SETTING_011D1FEC);
+    let text = setting_string(e, SETTING_LABEL_D);
     let me = level_up_me(e);
     let target = menu_tile(e, me, 8);
     set_string(e, target, 0xfc4, text);
@@ -1357,7 +1350,7 @@ fn level_up_menu_create_body(e: &mut Engine, tile: u32) {
     let me = level_up_me(e);
     e.mem.set_u32(me + MAX_POINTS + 4, 1);
     let me = level_up_me(e);
-    if e.call(LIST_COUNT_005AE380, &args![me + AVAILABLE_PERKS])
+    if e.call(AVAILABLE_PERKS_COUNT, &args![me + AVAILABLE_PERKS])
         .u32()
         == 0
     {
@@ -1807,7 +1800,7 @@ fn perk_qualifies(e: &mut Engine, perk: u32) -> bool {
     if !e.call(PERK_IS_ATTAINABLE, &args![perk, player]).bool() {
         return false;
     }
-    if !e.call(PERK_FLAG_005EB5E0, &args![perk]).bool() {
+    if !e.call(PERK_CONDITIONS_MATCH, &args![perk]).bool() {
         return false;
     }
     let flag = engine_core::typed_call!(
@@ -1851,7 +1844,7 @@ fn perk_update_entry(e: &mut Engine, tile: u32, index: u32) {
         let pending = get_float(e, tile, overflow);
         let pending = advancement_ftol(e, pending);
         let magnitude = pending.wrapping_add(e.mem.i32(entry));
-        e.mem.set_u32(entry, magnitude as u32);
+        e.mem.set_u32(entry, super::bits(magnitude));
         set_float(e, tile, overflow, 0.0f32.to_bits());
     }
     let entry = perk_effect(e, index);
@@ -1865,10 +1858,10 @@ fn perk_update_entry(e: &mut Engine, tile: u32, index: u32) {
         let max = get_float(e, tile, max_trait);
         let cut = advancement_ftol(e, x87_sub(sum, max));
         let overflow = advancement_text_to_trait(e, OVERFLOW_VALUE_TEXT);
-        set_int(e, tile, overflow, cut as u32);
+        set_int(e, tile, overflow, super::bits(cut));
         let entry = perk_effect(e, index);
         let magnitude = e.mem.i32(entry).wrapping_sub(cut);
-        e.mem.set_u32(entry, magnitude as u32);
+        e.mem.set_u32(entry, super::bits(magnitude));
     } else {
         let entry = perk_effect(e, index);
         let sum = f64::from(total.wrapping_add(e.mem.i32(entry)));
@@ -1881,10 +1874,10 @@ fn perk_update_entry(e: &mut Engine, tile: u32, index: u32) {
             let min = get_float(e, tile, min_trait);
             let cut = advancement_ftol(e, x87_sub(sum, min));
             let overflow = advancement_text_to_trait(e, OVERFLOW_VALUE_TEXT);
-            set_int(e, tile, overflow, cut as u32);
+            set_int(e, tile, overflow, super::bits(cut));
             let entry = perk_effect(e, index);
             let magnitude = e.mem.i32(entry).wrapping_sub(cut);
-            e.mem.set_u32(entry, magnitude as u32);
+            e.mem.set_u32(entry, super::bits(magnitude));
         }
     }
     let extra_trait = e.mem.u32(UT_EXTRA_VALUE);
@@ -2314,7 +2307,10 @@ fn save_entry_pair(e: &mut Engine, index: u32) -> (u32, u32) {
         .u32();
     let menu = start_menu_global(e);
     let entry = e
-        .call(FN_007D86C0, &args![menu.byte_add(0x174), index, 0u32])
+        .call(
+            SAVE_LOAD_LIST_DATA_AT,
+            &args![menu.byte_add(0x174), index, 0u32],
+        )
         .u32();
     (item, entry)
 }
@@ -2351,7 +2347,7 @@ fn scroll_step(e: &mut Engine, this: Ptr<ListBox>, negate: bool) -> i32 {
     let delta = get_float(e, container.addr(), delta_trait);
     let quotient = x87_store32(x87_div(height, delta));
     let steps = e
-        .call(POINT_PERCENT_004BD510, &args![quotient, 1.0f32.to_bits()])
+        .call(ROUND_TO_MULTIPLE, &args![quotient, 1.0f32.to_bits()])
         .f64();
     advancement_ftol(e, steps)
 }
@@ -2463,7 +2459,7 @@ fn start_menu_create_inner_body(
                     crate::word_as(SAVES_FOLDER_SETTING)
                 )
             );
-            let folder = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(folder)); words folder, 0u32);
+            let folder = engine_core::typed_call!(crate::forms::FAMILY, 0x0046_4f30, crate::forms::fields::tesdatahandler_return_self(e, crate::word_as(folder)); words folder; unused 0u32);
             engine_core::typed_call!(
                 crate::crt::FAMILY,
                 0x0040_6d50,
@@ -2513,11 +2509,11 @@ fn start_menu_create_inner_body(
             0x007c_c6d0,
             crate::interface::fields::startmenu_return_constant(e)
         );
-        let grayed = (choose == CHOOSE_007D06C0
+        let grayed = (choose == CHOOSE_LOAD
             && !engine_core::typed_call!(crate::save::FAMILY, 0x0085_0fe0, crate::save::manager_ops::fn_00850fe0(e, crate::word_as(owner), false); words owner, 0u32))
-            || (choose == CHOOSE_007D0440
+            || (choose == CHOOSE_CONTINUE
                 && ((flag_a != 0 && flag_b != 0) || (flag_a == 0 && !found)))
-            || (choose == CHOOSE_007D0680 && !found)
+            || (choose == CHOOSE_SAVE && !found)
             || (choose == CHOOSE_HELP
                 && e.call(START_TILE_GET_MENU_BY_CLASS, &args![help_class])
                     .u32()
@@ -2567,11 +2563,11 @@ fn start_menu_create_inner_body(
                 .u32();
         }
         let choose = e.mem.u32(option + 8);
-        if choose == CHOOSE_007D0550 {
+        if choose == CHOOSE_DOWNLOADS {
             e.mem.set_u32(this.addr() + 0x1bc, item);
-        } else if choose == CHOOSE_007D0440 {
+        } else if choose == CHOOSE_CONTINUE {
             e.mem.set_u32(this.addr() + 0x1c4, item);
-        } else if choose == CHOOSE_007D0680 {
+        } else if choose == CHOOSE_SAVE {
             e.mem.set_u32(this.addr() + 0x1c0, item);
         }
         if item != 0 {
@@ -2689,7 +2685,7 @@ fn start_menu_create_inner_body(
         let minus_one = e.global::<f32>(FLOAT_MINUS_ONE);
         engine_core::typed_call!(crate::interface::FAMILY, 0x007d61e0, crate::interface::control::start_menu_fade(e, crate::word_as(this), crate::word_as(0u32), crate::word_as(1u32), crate::word_as(0x8000_0000u32), crate::word_as(minus_one)); registers this, 0u32, 1u32, 0x8000_0000u32, minus_one);
         e.call(LIST_BOX_SET_ENABLED, &args![this.byte_add(0x84), 1u32]);
-        e.call(FN_007D3AA0, &args![this]);
+        e.call(APPLY_USER_OPTIONS, &args![this]);
         let background = e.mem.u32(this.addr() + 0x5c);
         let model = engine_core::typed_call!(
             crate::scene::FAMILY,
@@ -3850,7 +3846,7 @@ pub fn terminal_do_gamepad(
                 if column < e.mem.f64(ONE_DOUBLE) {
                     let line = over_tile_int(e, this, 0xfac);
                     let column = over_tile_int(e, this, 0x1004).wrapping_add(1);
-                    let tile = typed_call!(crate::interface::FAMILY, 0x0076_7bb0, crate::interface::menu_selection::terminal_find_tile(e, this, line as u32, column as u32); inline);
+                    let tile = typed_call!(crate::interface::FAMILY, 0x0076_7bb0, crate::interface::menu_selection::terminal_find_tile(e, this, line as u32, super::bits(column)); inline);
                     if tile != 0 {
                         e.set(this, HackingMenu::bSuppressEntry, false);
                         e.set(this, HackingMenu::pOverTile, tile);
@@ -3889,7 +3885,7 @@ pub fn terminal_do_gamepad(
                 if column > e.mem.f64(ZERO_DOUBLE) {
                     let line = over_tile_int(e, this, 0xfac);
                     let column = over_tile_int(e, this, 0x1004).wrapping_sub(1);
-                    let tile = typed_call!(crate::interface::FAMILY, 0x0076_7bb0, crate::interface::menu_selection::terminal_find_tile(e, this, line as u32, column as u32); inline);
+                    let tile = typed_call!(crate::interface::FAMILY, 0x0076_7bb0, crate::interface::menu_selection::terminal_find_tile(e, this, line as u32, super::bits(column)); inline);
                     if tile != 0 {
                         e.set(this, HackingMenu::bSuppressEntry, false);
                         e.set(this, HackingMenu::pOverTile, tile);
@@ -5024,7 +5020,10 @@ pub fn terminal_flash_cursor(e: &mut Engine, this: Ptr<HackingMenu>) {
         );
         let period = x87_m32(e.global::<u32>(FLASH_PERIOD));
         let next_time = engine_core::x87::fistp_chop64(x87_add(f64::from(now), period));
-        e.set_global(NEXT_FLASH_TIME, super::low_dword_signed(next_time) as u32);
+        e.set_global(
+            NEXT_FLASH_TIME,
+            super::bits(super::low_dword_signed(next_time)),
+        );
     } else if e.get(this, HackingMenu::pCursorVis) == 0 {
         let cursor = hacking_tile(e, base, 4);
         let value = engine_core::typed_call!(
@@ -5410,7 +5409,7 @@ pub fn advancement_create(e: &mut Engine) -> u32 {
             let me = level_up_me(e);
             if !typed_call!(crate::interface::FAMILY, 0x0078_5190, crate::interface::menu_selection::has_advancement_tiles(e, Ptr::new(me)); inline)
             {
-                e.call(REPORT_005B5E40, &args![LEVEL_UP_CREATE_FAILED]);
+                e.call(LOG_MESSAGE, &args![LEVEL_UP_CREATE_FAILED]);
                 return 0;
             }
             level_up_menu_create_body(e, tile);
@@ -5511,7 +5510,7 @@ pub fn advancement_init_lists(e: &mut Engine, this: Ptr) {
         }
         index = index.wrapping_add(1);
     }
-    e.vcall(base + SKILLS_LIST, 0x20, &args![SKILL_COMPARE_007DA270]);
+    e.vcall(base + SKILLS_LIST, 0x20, &args![SKILL_LIST_COMPARE]);
     let max_points = e.mem.u32(base + MAX_POINTS);
     let left = count.wrapping_mul(100).wrapping_sub(sum);
     let low = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
@@ -5978,9 +5977,9 @@ pub fn advancement_apply_perk_effects(e: &mut Engine, this: Ptr, tile: u32) {
     let rank_trait = e.mem.u32(UT_RANK);
     let rank = get_float(e, tile, rank_trait);
     let rank = super::bits(engine_core::x87::fistp_chop(rank)) & 0xff;
-    let entry = e.call(PERK_ENTRY_005EB900, &args![perk, rank]).u32();
+    let entry = e.call(PERK_ENTRY_FOR_RANK, &args![perk, rank]).u32();
     let previous = if rank > 1 {
-        e.call(PERK_ENTRY_005EB900, &args![perk, rank - 1]).u32()
+        e.call(PERK_ENTRY_FOR_RANK, &args![perk, rank - 1]).u32()
     } else {
         0
     };
@@ -6435,11 +6434,11 @@ pub fn list_box_bgs_perk_restore_list_state(e: &mut Engine, this: Ptr<ListBox>, 
 // Typed from 007877a0
 pub fn is_perk_selected(e: &mut Engine, this: Ptr<ListBox>, tile: u32) -> bool {
     let _ = this;
-    let selected = static_trait(e, SELECTED_TRAIT_007877A0);
+    let selected = static_trait(e, PERK_IS_SELECTED_TRAIT);
     if selected == 0 || tile == 0 {
         return false;
     }
-    let selected = e.mem.u32(SELECTED_TRAIT_007877A0.cache);
+    let selected = e.mem.u32(PERK_IS_SELECTED_TRAIT.cache);
     engine_core::typed_call!(
         crate::dispatch::FAMILY,
         0x00a0_1230,
@@ -6539,12 +6538,12 @@ pub fn change_perk_selection(e: &mut Engine, this: Ptr<ListBox>, tile: u32, mode
     ) {
         return false;
     }
-    let selected_trait = static_trait(e, SELECTED_TRAIT_00787C40);
+    let selected_trait = static_trait(e, PERK_CHANGE_SELECTION_TRAIT);
     let selected = engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_1230, crate::dispatch::tile::is_true(e, crate::word_as(tile), crate::word_as(selected_trait)); registers tile, selected_trait).u8();
     match mode {
         0 => {
             if selected == 0 {
-                let id = e.mem.u32(SELECTED_TRAIT_00787C40.cache);
+                let id = e.mem.u32(PERK_CHANGE_SELECTION_TRAIT.cache);
                 engine_core::typed_call!(
                     crate::dispatch::FAMILY,
                     0x0070_0320,
@@ -6561,7 +6560,7 @@ pub fn change_perk_selection(e: &mut Engine, this: Ptr<ListBox>, tile: u32, mode
         }
         1 => {
             if selected != 0 {
-                let id = e.mem.u32(SELECTED_TRAIT_00787C40.cache);
+                let id = e.mem.u32(PERK_CHANGE_SELECTION_TRAIT.cache);
                 engine_core::typed_call!(
                     crate::dispatch::FAMILY,
                     0x0070_0320,
@@ -6578,7 +6577,7 @@ pub fn change_perk_selection(e: &mut Engine, this: Ptr<ListBox>, tile: u32, mode
         }
         2 => {
             let value = u32::from(selected == 0);
-            let id = e.mem.u32(SELECTED_TRAIT_00787C40.cache);
+            let id = e.mem.u32(PERK_CHANGE_SELECTION_TRAIT.cache);
             engine_core::typed_call!(
                 crate::dispatch::FAMILY,
                 0x0070_0320,
@@ -7016,7 +7015,7 @@ pub fn start_close(e: &mut Engine, delete_on_fade: u8) {
                 crate::interface::barter_menu::fn_007314c0(
                     e,
                     crate::word_as(menu.byte_add(0x114)),
-                    crate::word_as(FN_007CE970),
+                    crate::word_as(DELETE_OPTION_CALLBACK),
                     crate::word_as(0u32),
                     crate::word_as(0x7fff_ffffu32)
                 )
@@ -7155,7 +7154,7 @@ pub fn start_do_click(e: &mut Engine, this: Ptr<StartMenu>, code: i32, tile: Ptr
                 crate::interface::barter_menu::fn_007314c0(
                     e,
                     crate::word_as(this.byte_add(0x114)),
-                    crate::word_as(FN_007CFDC0),
+                    crate::word_as(RESET_OPTIONS_CALLBACK),
                     crate::word_as(0u32),
                     crate::word_as(0x7fff_ffffu32)
                 )
@@ -7174,7 +7173,7 @@ pub fn start_do_click(e: &mut Engine, this: Ptr<StartMenu>, code: i32, tile: Ptr
                 crate::interface::barter_menu::fn_007314c0(
                     e,
                     crate::word_as(options),
-                    crate::word_as(FN_007CE970),
+                    crate::word_as(DELETE_OPTION_CALLBACK),
                     crate::word_as(0u32),
                     crate::word_as(0x7fff_ffffu32)
                 )
@@ -7256,7 +7255,7 @@ pub fn start_do_click(e: &mut Engine, this: Ptr<StartMenu>, code: i32, tile: Ptr
         );
         if item != 0 && e.mem.u32(item + 8) != 0 {
             let choose = e.mem.u32(item + 8);
-            if choose != CHOOSE_007D0C50 {
+            if choose != CHOOSE_CONTROL_REMAP {
                 engine_core::typed_call!(
                     crate::interface::FAMILY,
                     0x007d_7a80,
@@ -7514,7 +7513,7 @@ pub fn start_do_gamepad(e: &mut Engine, this: Ptr<StartMenu>, button: i32, _unus
                     crate::interface::barter_menu::fn_007314c0(
                         e,
                         crate::word_as(options),
-                        crate::word_as(FN_007CFE40),
+                        crate::word_as(SET_KEY_LABEL_CALLBACK),
                         crate::word_as(0u32),
                         crate::word_as(0x7fff_ffffu32)
                     )
@@ -7595,7 +7594,7 @@ pub fn start_do_gamepad(e: &mut Engine, this: Ptr<StartMenu>, button: i32, _unus
                             0x007a_1910,
                             crate::interface::map_menu::fn_007a1910(e, crate::word_as(options))
                         );
-                        if e.mem.u32(item + 8) == CHOOSE_007D0C50 {
+                        if e.mem.u32(item + 8) == CHOOSE_CONTROL_REMAP {
                             let highlighted = e.vcall(options.addr(), 4, &args![]).u32();
                             e.vcall(this.addr(), 0xc, &args![0xffff_ffffu32, highlighted]);
                             e.call(TILE_PLAY_TILE_SOUND, &args![tile, SOUND_ID_CLICK]);
@@ -7895,7 +7894,10 @@ pub fn start_do_idle(e: &mut Engine, this: Ptr<StartMenu>) {
                     crate::word_as(instance)
                 )
             );
-            e.call(DLC_CALL_WITH_CALLBACK, &args![next, 0u32, CHOOSE_007D4C50]);
+            e.call(
+                DLC_CALL_WITH_CALLBACK,
+                &args![next, 0u32, ENUMERATE_DOWNLOADS_CALLBACK],
+            );
         }
     }
 }
@@ -8019,7 +8021,7 @@ pub fn populate_keyboard_controls(e: &mut Engine, this: Ptr<StartMenu>) {
         crate::interface::barter_menu::fn_007314c0(
             e,
             crate::word_as(options),
-            crate::word_as(FN_007CFE40),
+            crate::word_as(SET_KEY_LABEL_CALLBACK),
             crate::word_as(0u32),
             crate::word_as(0x7fff_ffffu32)
         )
@@ -8234,7 +8236,7 @@ pub fn start_choose_main_menu(e: &mut Engine) {
         0x0082_fa30,
         crate::audio::media::fallout_audio_media_media_clear(e)
     );
-    let object = e.global::<u32>(GLOBAL_OBJECT_011DEA3C);
+    let object = e.global::<u32>(PLAYER);
     engine_core::typed_call!(
         crate::ai::FAMILY,
         0x0096_98a0,
@@ -8315,7 +8317,7 @@ pub fn hide_menu_models(e: &mut Engine) {
         crate::scene::helpers::held_at_2c(e, crate::word_as(word))
     );
     engine_core::typed_call!(crate::scene::FAMILY, 0x0045_0f90, crate::scene::trees::set_app_culled(e, crate::word_as(model), 1u8); words model, 1u32);
-    e.call(FN_00713FB0, &args![manager, 0u32, 0u32]);
+    e.call(RENDER_INTERFACE_MENUS, &args![manager, 0u32, 0u32]);
     let main = e.global::<u32>(MAIN_OBJECT);
     engine_core::typed_call!(
         crate::scripts::FAMILY,
@@ -8349,7 +8351,10 @@ pub fn start_choose_back(e: &mut Engine) {
         let title = engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x0040_3df0,
-            crate::game_update::readers::setting_string(e, crate::word_as(SETTING_011D2B14))
+            crate::game_update::readers::setting_string(
+                e,
+                crate::word_as(CONTROL_REMAP_TITLE_SETTING)
+            )
         );
         engine_core::typed_call!(crate::interface::FAMILY, 0x0070_3e80, crate::interface::interface_cpp::fn_00703e80(e,&args![title, 0u32, 0u32, 0u32, 0u32, 0x12u32, 0.0f32, 0.0f32, text, 0u32]); words title, 0u32, 0u32, 0u32, 0u32, 0x12u32, 0.0f32, 0.0f32, text, 0u32);
     }
@@ -8482,8 +8487,8 @@ pub fn start_choose_back(e: &mut Engine) {
 // Typed from 007d19c0
 pub fn update_range_slider(e: &mut Engine, option: Ptr) {
     if menu_exists_with_flag(e, 0x20) {
-        let min = setting_float(e, SETTING_MINIMUM_011DAB98);
-        let max = setting_float(e, SETTING_MAXIMUM_011DAB60);
+        let min = setting_float(e, SLIDER_MINIMUM_SETTING);
+        let max = setting_float(e, SLIDER_MAXIMUM_SETTING);
         let ratio = slider_ratio(e, option);
         let value = range_value(min, max, ratio);
         e.call(FLOAT_SINK, &args![value]);
@@ -8494,17 +8499,17 @@ pub fn update_range_slider(e: &mut Engine, option: Ptr) {
             crate::dispatch::forward::startmenu_forward_float_at_object(e)
         );
 
-        let diff = f64::from(current) - f64::from(setting_float(e, SETTING_MINIMUM_011DAB98));
-        let max = setting_float(e, SETTING_MAXIMUM_011DAB60);
-        let min = setting_float(e, SETTING_MINIMUM_011DAB98);
+        let diff = f64::from(current) - f64::from(setting_float(e, SLIDER_MINIMUM_SETTING));
+        let max = setting_float(e, SLIDER_MAXIMUM_SETTING);
+        let min = setting_float(e, SLIDER_MINIMUM_SETTING);
         let first = super::narrow(diff / (f64::from(max) - f64::from(min)));
         let last = last_step(e, option);
         let value = slider_step_index(e, super::narrow(last * f64::from(first)));
         e.mem.set_u32(option.addr() + 0x14, value);
-        let min = setting_float(e, SETTING_MINIMUM_011DAB98);
+        let min = setting_float(e, SLIDER_MINIMUM_SETTING);
         let diff = 1.0 - f64::from(min);
-        let max = setting_float(e, SETTING_MAXIMUM_011DAB60);
-        let min = setting_float(e, SETTING_MINIMUM_011DAB98);
+        let max = setting_float(e, SLIDER_MAXIMUM_SETTING);
+        let min = setting_float(e, SLIDER_MINIMUM_SETTING);
         let second = super::narrow(diff / (f64::from(max) - f64::from(min)));
         let last = last_step(e, option);
         let default = slider_step_index(e, super::narrow(last * f64::from(second)));
@@ -8517,7 +8522,7 @@ pub fn start_confirm_new_game(e: &mut Engine) {
     let text = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x0040_3df0,
-        crate::game_update::readers::setting_string(e, crate::word_as(SETTING_011DAC00))
+        crate::game_update::readers::setting_string(e, crate::word_as(NEW_GAME_QUEST_ID_STRING))
     );
     let value = e.with_stack(4, |e, end| {
         engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
@@ -8538,10 +8543,10 @@ pub fn start_confirm_new_game(e: &mut Engine) {
         crate::forms::tesform::form_by_id(e, crate::word_as(value))
     );
     let mut quest = 0;
-    let player = e.global::<u32>(GLOBAL_OBJECT_011DEA3C);
+    let player = e.global::<u32>(PLAYER);
     if player != 0 {
         engine_core::typed_call!(crate::scripts::FAMILY, 0x005d_1530, crate::scripts::methods::tesscriptfunctions_clear_player_flags_66d_2(e, crate::word_as(player), 0u8); words player, 0u32);
-        let player = e.global::<u32>(GLOBAL_OBJECT_011DEA3C);
+        let player = e.global::<u32>(PLAYER);
         engine_core::typed_call!(crate::scripts::FAMILY, 0x005d_14d0, crate::scripts::methods::tesscriptfunctions_clear_player_flags_66d(e, crate::word_as(player), 1u8); words player, 1u32);
     }
     if form != 0 && engine_core::typed_call!(crate::dispatch::FAMILY, 0x0040_1170, crate::dispatch::form_words::byte_at_4(e, crate::word_as(form)); registers form).u32() == 0x47 {
@@ -8568,7 +8573,10 @@ pub fn start_confirm_new_game(e: &mut Engine) {
         let text = engine_core::typed_call!(
             crate::game_update::FAMILY,
             0x0040_3df0,
-            crate::game_update::readers::setting_string(e, crate::word_as(SETTING_011DAC00))
+            crate::game_update::readers::setting_string(
+                e,
+                crate::word_as(NEW_GAME_QUEST_ID_STRING)
+            )
         );
         e.call(LOG_MESSAGE, &args![TEXT_QUEST_NOT_FOUND, text]);
         typed_call!(crate::interface::FAMILY, 0x007d_0e40, crate::interface::menu_selection::start_choose_back(e); inline);
@@ -8580,10 +8588,10 @@ pub fn start_confirm_new_game(e: &mut Engine) {
         0x00af_59e0,
         crate::archives::registry::cleanup_strings_after_startup(e)
     );
-    e.mem.set_u8(FLAG_011D8907, 1);
-    let player = e.global::<u32>(GLOBAL_OBJECT_011DEA3C);
+    e.mem.set_u8(NEW_GAME_STARTED, 1);
+    let player = e.global::<u32>(PLAYER);
     engine_core::typed_call!(crate::interface::FAMILY, 0x007a_dcc0, crate::interface::fields::racesexmenu_write_u8_at_75d(e, crate::word_as(player), 0u8); words player, 0u32);
-    let player = e.global::<u32>(GLOBAL_OBJECT_011DEA3C);
+    let player = e.global::<u32>(PLAYER);
     let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, player));
     let npc = e
         .call(
@@ -8602,7 +8610,7 @@ pub fn start_confirm_new_game(e: &mut Engine) {
         0x004c_69f0,
         crate::dispatch::forward::inventorychanges_forward_string_object_to_chars(
             e,
-            crate::word_as(SETTING_011D4F78)
+            crate::word_as(NEW_GAME_SOUND_SETTING)
         )
     );
     engine_core::typed_call!(
@@ -8694,7 +8702,7 @@ pub fn load_selected_save(e: &mut Engine) {
     );
     let menu = start_menu_global(e);
     let save = e.mem.u32(menu.addr() + 0x1b0);
-    let player = e.global::<u32>(GLOBAL_OBJECT_011DEA3C);
+    let player = e.global::<u32>(PLAYER);
     if player != 0
         && engine_core::typed_call!(
             crate::cell_refs::FAMILY,
@@ -8702,7 +8710,7 @@ pub fn load_selected_save(e: &mut Engine) {
             crate::cell_refs::operations::interface_manager_read_global(e)
         )
     {
-        let player = e.global::<u32>(GLOBAL_OBJECT_011DEA3C);
+        let player = e.global::<u32>(PLAYER);
         let base = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, player));
         let npc = e
             .call(
@@ -8811,11 +8819,11 @@ pub fn delete_highlighted_save(e: &mut Engine) {
         crate::save::manager_ops::bgssaveloadmanager_remove_save_game(e, crate::word_as(entry))
     );
     let item = e.vcall(list, 4, &args![]).u32();
-    e.call(FN_007D8040, &args![list, item]);
+    e.call(SAVE_LOAD_LIST_REMOVE_TILE, &args![list, item]);
     typed_call!(crate::interface::FAMILY, 0x007d_0e40, crate::interface::menu_selection::start_choose_back(e); inline);
     let mut remaining: i32 = -1;
-    let count = e.call(FN_007D8700, &args![list]).u32();
-    let limit = e.call(FN_007D87B0, &args![list]).u32();
+    let count = e.call(SAVE_LOAD_LIST_UNFILTERED_COUNT, &args![list]).u32();
+    let limit = e.call(SAVE_LOAD_LIST_ITEM_COUNT, &args![list]).u32();
     if count == 0 {
         let menu = start_menu_global(e);
         engine_core::typed_call!(crate::interface::FAMILY, 0x007d62e0, crate::interface::control::startmenu_invoke_save_load_list_set_enabled(e, crate::word_as(menu)); registers menu);
@@ -8899,7 +8907,10 @@ pub fn delete_highlighted_save(e: &mut Engine) {
                                 ) != 0);
                             if drop_it {
                                 let menu = start_menu_global(e);
-                                e.call(FN_007D80F0, &args![menu.byte_add(0x174), i, 0u32]);
+                                e.call(
+                                    SAVE_LOAD_LIST_REMOVE_AT,
+                                    &args![menu.byte_add(0x174), i, 0u32],
+                                );
                                 remaining = remaining.wrapping_sub(1);
                             }
                         }
@@ -8978,12 +8989,12 @@ pub fn delete_highlighted_save(e: &mut Engine) {
     let capacity_text = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x0040_3df0,
-        crate::game_update::readers::setting_string(e, crate::word_as(SETTING_011D25D4))
+        crate::game_update::readers::setting_string(e, crate::word_as(SAVE_CAPACITY_SETTING))
     );
     let label = engine_core::typed_call!(
         crate::game_update::FAMILY,
         0x0040_3df0,
-        crate::game_update::readers::setting_string(e, crate::word_as(SETTING_011D2C4C))
+        crate::game_update::readers::setting_string(e, crate::word_as(SAVE_COUNT_LABEL_SETTING))
     );
     e.with_stack(0x40, |e, buffer| {
         e.call(
@@ -8999,11 +9010,13 @@ pub fn delete_highlighted_save(e: &mut Engine) {
             ],
         );
         let menu = start_menu_global(e);
-        let tile = e.call(FN_007D6E90, &args![menu.byte_add(0x174)]).u32();
+        let tile = e.call(SAVE_LOAD_LIST_FIRST_TILE, &args![menu.byte_add(0x174)]).u32();
         engine_core::typed_call!(crate::dispatch::FAMILY, 0x00a0_1350, crate::dispatch::tile::set_string(e, crate::word_as(tile), crate::word_as(START_TRAIT_STRING), crate::word_as(buffer), 1u8); words tile, START_TRAIT_STRING, buffer, 1u32);
     });
     let menu = start_menu_global(e);
-    let tile = e.call(FN_007D6E90, &args![menu.byte_add(0x174)]).u32();
+    let tile = e
+        .call(SAVE_LOAD_LIST_FIRST_TILE, &args![menu.byte_add(0x174)])
+        .u32();
     e.call(TILE_ADD_NEEDS_UPDATE, &args![tile, 8u32]);
 }
 
