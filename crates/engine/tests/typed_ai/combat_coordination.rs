@@ -246,8 +246,6 @@ const LOS_GRID_MAP_UPDATE: u32 = 0x006e_0320;
 const LOS_SEARCH_LIMIT: u32 = 0x0108_e060;
 const MANAGER: u32 = 0x7300_0000;
 const MANAGER_ADD_MEMBER: u32 = 0x0099_29e0;
-const MANAGER_ADD_TARGET: u32 = 0x0099_2a50;
-const MANAGER_REMOVE_TARGET: u32 = 0x0099_2b00;
 const MAX_FLOAT: u32 = 0x0108_d540;
 const ACTIVITY_WAIT_MAX: u32 = 0x0101_6970;
 const MEMBER_ARRAY_ADD: u32 = 0x0098_f180;
@@ -1472,8 +1470,11 @@ fn array_engine(e: &mut Engine) {
     e.register_double(0x0055_d520, |_, _| 0xcafeu32.into_ret());
     // The manager's 009926c0, 009926e0 and 00992700 pass their words on to these (dis 009926d2,
     // 009926f2, 0099270e).
-    e.register_double(MANAGER_ADD_TARGET, |_, _| Ret::default());
-    e.register_double(MANAGER_REMOVE_TARGET, |_, _| Ret::default());
+    // The target add and removal (00992a50, 00992b00) run as themselves; their map lookup finds
+    // no mask (00993a00, called at 00992a75 and 00992b25) and the store keeps nothing (00844310,
+    // at 00992ae7 and 00992b8f).
+    e.register_double(0x0099_3a00, |_, _| 0u32.into_ret());
+    e.register_double(0x0084_4310, |_, _| Ret::default());
     e.register_double(MANAGER_ADD_MEMBER, |_, _| Ret::default());
 }
 
