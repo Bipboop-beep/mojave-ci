@@ -1883,6 +1883,15 @@ fn tes_ranged_node_visibility_changed_cb_calls_shown_or_hidden() {
         tes_p2::tes_ranged_node_visibility_changed_cb(u32, u8)
     ))
     .family(&CELL_REFS)
+    // What the shown and hidden callbacks (00578060, 00578170), no longer stubbed, reach.
+    .goes_by_address(&[
+        0x0043_b300,
+        0x0045_6610,
+        0x0043_b480,
+        0x0043_b4a0,
+        0x0087_7a30,
+        0x0055_9450,
+    ])
     .inputs(&[Input::Flag, Input::Flag])
     .setup(|e, case| {
         const NODE_BYTES: u32 = 0xac;

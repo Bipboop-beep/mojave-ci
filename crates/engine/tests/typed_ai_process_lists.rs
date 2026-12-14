@@ -3182,6 +3182,18 @@ fn process_lists_p2_notice_and_owner() {
         process_lists::owner_actor_of(Ptr, u32) -> u32
     ))
     .common()
+    // What the owner test (005785e0), no longer stubbed, reaches.
+    .goes_by_address(&[
+        0x005d_43c0,
+        0x0041_8660,
+        0x0047_f600,
+        0x0040_1170,
+        0x0042_1c30,
+        0x008d_6f30,
+        0x0047_c850,
+        0x0046_10d0,
+        0x0042_5fd0,
+    ])
     .inputs(&[Input::Of(&SEEDS[..16])])
     .setup(|e, case| {
         let lists = world(e, case.word(0));
@@ -3267,6 +3279,20 @@ fn process_lists_p2_process_slots() {
     ])
     .goes_by_address(&[0x005d_43c0])
     .goes_by_address(&[0x0046_10d0])
+    // What the scene-effects callees, no longer stubbed, reach.
+    .goes_by_address(&[
+        0x0056_4e60,
+        0x0054_1ac0,
+        0x0054_1ae0,
+        0x0045_0ff0,
+        0x0052_70b0,
+        0x0040_77c0,
+        0x0042_26e0,
+        0x0052_6f20,
+        0x00ec_43fb,
+        0x0057_28c0,
+        0x0047_c850,
+    ])
     .inputs(&[Input::Of(&SEEDS[..16]), Input::Of(&[0, 1])])
     .setup(|e, case| {
         let lists = world(e, case.word(0));
