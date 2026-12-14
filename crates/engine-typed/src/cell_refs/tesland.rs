@@ -1815,7 +1815,7 @@ fn read_vertex_texture_chunk(
                 }
                 let position = u32::from(e.mem.u16(entry));
                 let opacity = e.mem.f32(entry.wrapping_add(4));
-                engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                engine_core::typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0053_a8a0,
                     crate::cell_refs::world_terrain::set_layer_opacity(
@@ -1826,7 +1826,7 @@ fn read_vertex_texture_chunk(
                         crate::word_as(state.layer as u32 & 0xffff),
                         crate::word_as(opacity)
                     )
-                ));
+                );
             }
             typed_call!(
                 crate::draw_f::FAMILY,
@@ -2021,11 +2021,11 @@ pub fn tes_object_land_load(e: &mut Engine, this: u32, file: u32) -> bool {
             }
         }
         if state.warned {
-            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0053_a940,
                 crate::cell_refs::world_terrain::discard_weak_layers(e, crate::word_as(this))
-            ));
+            );
         }
         typed_call!(FAMILY, 0x0053_94c0, fn_005394c0(e, this, load_geometry));
         true
@@ -2372,11 +2372,11 @@ pub fn tes_object_land_load_vertices_into_arrays(e: &mut Engine, this: u32) -> b
         }
     }
     if state.warned {
-        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0053_a940,
             crate::cell_refs::world_terrain::discard_weak_layers(e, crate::word_as(this))
-        ));
+        );
     }
     if got_heights && !got_normals {
         let name = typed_call!(
@@ -3615,11 +3615,11 @@ fn data_slot(e: &mut Engine, this: u32, field: u32, index: u32) -> u32 {
 /// The `BTXT`, `ATXT` and `VTXT` chunks of `Save`.
 #[allow(clippy::cast_possible_truncation)] // the exe stores these as 16-bit words on purpose
 fn save_textures(e: &mut Engine, this: u32) {
-    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+    engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0053_a940,
         crate::cell_refs::world_terrain::discard_weak_layers(e, crate::word_as(this))
-    ));
+    );
     for quadrant in 0..QUADRANTS {
         let texture = data_slot(e, this, LoadedLandData::pDefQuadTexture.off, quadrant);
         if texture != 0 {

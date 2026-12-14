@@ -11,6 +11,9 @@
 //! world-space getters, the heap, the scrap heap) and the interlocked imports. Everything else runs
 //! translated.
 
+#[allow(dead_code)]
+#[path = "typed_cell_refs/terrain_fixture.rs"]
+mod terrain_fixture;
 #[path = "speedtree/trig_fixture.rs"]
 mod trig_fixture;
 use engine as _;
@@ -302,7 +305,7 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0046_4f30, |_, a| ret(a[0] | 1));
     e.register(0x00ec_43fb, |_, a| ret(a[0]));
     e.register(0x0048_39c0, |_, a| ret(a[0] ^ 0x100));
-    e.register(0x0058_7630, |e, a| {
+    terrain_fixture::world_lookup_with(e, false, |e, a| {
         log(e, 0x7630, a[1]);
         ret(a[1] & 0xff0)
     });
@@ -13360,7 +13363,7 @@ fn om_deep_stubs(e: &mut Engine) {
         ret(0)
     });
     // The cell and world walk of `006c1ea0`/`006c2050`.
-    e.register(0x0058_75a0, |e, a| {
+    terrain_fixture::world_lookup_with(e, true, |e, a| {
         log(e, 0x0058_75a0, a[0]);
         log(e, 0x0058_75a0 + 1, a[1]);
         log(e, 0x0058_75a0 + 2, a[2]);
@@ -13433,12 +13436,7 @@ fn om_deep_stubs(e: &mut Engine) {
         log(e, 0x0040_1050 + 3, a[3]);
         ret(0)
     });
-    e.register(0x0053_d1a0, |e, a| {
-        log(e, 0x0053_d1a0, a[0]);
-        log(e, 0x0053_d1a0 + 1, a[1]);
-        log(e, 0x0053_d1a0 + 2, a[2]);
-        ret(a[1])
-    });
+
     e.register(0x004b_3800, |e, a| {
         log(e, 0x004b_3800, a[0]);
         log(e, 0x004b_3800 + 1, a[1]);
@@ -24921,20 +24919,7 @@ fn slp_case(e: &mut Engine, _clear: bool, _height: u32) -> (World, u32) {
         Ret::default()
     });
     // `0053d1a0`: the unit cross with the up vector (0, 0, 1): (y, -x, 0) unitized.
-    e.register(0x0053_d1a0, |e, a| {
-        let (x, y) = (e.mem.f32(a[0]), e.mem.f32(a[0] + 4));
-        let (cx, cy) = (y, -x);
-        let len = (cx * cx + cy * cy).sqrt();
-        let (cx, cy) = if len > 0.0 {
-            (cx / len, cy / len)
-        } else {
-            (0.0, 0.0)
-        };
-        e.mem.set_f32(a[1], cx);
-        e.mem.set_f32(a[1] + 4, cy);
-        e.mem.set_f32(a[1] + 8, 0.0);
-        ret(a[1])
-    });
+
     // `006dd0d0`: the location at out, the other location's fields, the point and the triangle 1.
     e.register(0x006d_d0d0, |e, a| {
         for i in 0..10u32 {
@@ -27160,7 +27145,7 @@ fn tds_stand_ins(e: &mut Engine) {
     e.register(0x005e_04c0, |_, _| ret(0));
     e.register(0x005e_04f0, |_, _| ret(0));
     e.register(RESET_VTABLE, |_, _| ret(0));
-    e.register(0x0058_6400, |_, _| ret(0));
+
     e.register(0x0040_fc90, |_, _| ret(5));
     e.register(0x0040_fca0, |_, _| ret(0));
     e.register(0x005c_3420, |_, a| ret(a[0].wrapping_add(4)));
@@ -27682,7 +27667,6 @@ fn tds_is_goal_node() {
                 let words = if case.word(1) != 0 { [1u32, 1] } else { [0, 1] };
                 e.mem.set_u32(map, words[0]);
                 e.mem.set_u32(map + 4, words[1]);
-                e.register_double(0x0058_6400, move |_, _| ret(map));
             }
             vec![search, node]
         })
@@ -38565,22 +38549,7 @@ fn pb26_search(e: &mut Engine, found: u32) {
         e.mem.set_f32(a[1] + 8, p[2] * s);
         ret(a[1])
     }); // point times scalar
-    e.register(0x0053_d1a0, |e, a| {
-        let (p, q) = (
-            [e.mem.f32(a[0]), e.mem.f32(a[0] + 4), e.mem.f32(a[0] + 8)],
-            [e.mem.f32(a[2]), e.mem.f32(a[2] + 4), e.mem.f32(a[2] + 8)],
-        );
-        let c = [
-            p[1] * q[2] - p[2] * q[1],
-            p[2] * q[0] - p[0] * q[2],
-            p[0] * q[1] - p[1] * q[0],
-        ];
-        let n = (c[0] * c[0] + c[1] * c[1] + c[2] * c[2]).sqrt();
-        e.mem.set_f32(a[1], c[0] / n);
-        e.mem.set_f32(a[1] + 4, c[1] / n);
-        e.mem.set_f32(a[1] + 8, c[2] / n);
-        ret(a[1])
-    }); // unit cross
+        // unit cross
 }
 
 // ---- Batch 26a: the PathBuilder's coarse builds, the detailed path and its segments, the
@@ -40783,7 +40752,7 @@ fn check_mesh_stubs(e: &mut Engine, cell: u32) {
     e.register(0x0042_fa40, |_, _| Ret::default());
     e.register_double(0x0059_bb30, move |_, _| ret(cell));
     // The cross-cell check finds no neighbour cell.
-    e.register(0x0058_75a0, |_, _| ret(0));
+    terrain_fixture::world_lookup_with(e, true, |_, _| ret(0));
     e.mem.set_u64(0x0101_7a10, 4096.0f64.to_bits());
 }
 
@@ -40872,7 +40841,7 @@ fn navmesh_check_neighbour_cells() {
         e.mem.set_u32(arr, 0x7000);
         e.mem
             .set_u32(neighbour + 0x64, if case.word(2) == 0 { 0 } else { arr });
-        e.register_double(0x0058_75a0, move |_, _| ret(neighbour));
+        terrain_fixture::world_lookup_with(e, true, move |_, _| ret(neighbour));
         e.register(0x0070_ec90, |e, a| ret(e.mem.u32(a[0] + 0x64)));
         e.register(0x0062_0b80, |_, _| ret(2));
         e.register(0x0046_4f60, |e, a| {
@@ -42974,9 +42943,7 @@ fn batch24b_collect_setup(e: &mut Engine, case: &Case) -> Vec<u32> {
         e.mem.set_u32(a[0] + 8, size + 1);
         ret(size)
     });
-    e.register(0x0058_75a0, |e, a| {
-        ret(e.mem.u32(a[0] + 0x40) + a[1] + a[2])
-    });
+    terrain_fixture::world_lookup_with(e, true, |e, a| ret(e.mem.u32(a[0] + 0x40) + a[1] + a[2]));
     e.register(0x0059_bb30, |e, a| ret(e.mem.u32(a[0] + 0x24)));
     e.map(0x7000, 0x1000);
     e.mem.set_u32(0x7000 + 0x40, cell);
@@ -43034,7 +43001,7 @@ fn collect_navmeshes() {
                 e.mem.set_u32(a[0] + 8, size + 1);
                 ret(size)
             });
-            e.register(0x0058_75a0, |e, a| {
+            terrain_fixture::world_lookup_with(e, true, |e, a| {
                 ret(e.mem.u32(a[0] + 0x40) + a[1] + a[2])
             });
             e.register(0x0059_bb30, |e, a| ret(e.mem.u32(a[0] + 0x24)));
@@ -43242,7 +43209,7 @@ fn no_open_edge_near() {
                     e.mem.set_u32(a[0] + 8, size + 1);
                     ret(size)
                 });
-                e.register(0x0058_75a0, |e, a| {
+                terrain_fixture::world_lookup_with(e, true, |e, a| {
                     ret(e.mem.u32(a[0] + 0x40) + a[1] + a[2])
                 });
                 e.register(0x0059_bb30, |e, a| ret(e.mem.u32(a[0] + 0x24)));
@@ -43321,14 +43288,7 @@ fn batch24b_tangent_stubs(e: &mut Engine) {
         }
         ret(m)
     });
-    e.register(0x0053_d1a0, |e, a| {
-        let (x, y, z) = (e.mem.f32(a[0]), e.mem.f32(a[0] + 4), e.mem.f32(a[0] + 8));
-        let (u, v, w) = (e.mem.f32(a[2]), e.mem.f32(a[2] + 4), e.mem.f32(a[2] + 8));
-        e.mem.set_f32(a[1], y * w - z * v);
-        e.mem.set_f32(a[1] + 4, z * u - x * w);
-        e.mem.set_f32(a[1] + 8, x * v - y * u);
-        ret(a[1])
-    });
+
     e.register(0x0045_7910, |e, a| {
         let s = e.mem.f32(a[0]) * e.mem.f32(a[0])
             + e.mem.f32(a[0] + 4) * e.mem.f32(a[0] + 4)
@@ -48570,22 +48530,6 @@ fn util_query_dispatch_stubs(e: &mut Engine) {
         ret(a[1])
     });
     // `0053d1a0` (`this`, out, other): out = unit(this x other).
-    e.register(0x0053_d1a0, |e, a| {
-        let (x1, y1, z1) = (e.mem.f32(a[0]), e.mem.f32(a[0] + 4), e.mem.f32(a[0] + 8));
-        let (x2, y2, z2) = (e.mem.f32(a[2]), e.mem.f32(a[2] + 4), e.mem.f32(a[2] + 8));
-        let (cx, cy, cz) = (y1 * z2 - z1 * y2, z1 * x2 - x1 * z2, x1 * y2 - y1 * x2);
-        let l = (cx * cx + cy * cy + cz * cz).sqrt();
-        if l > 0.0 {
-            e.mem.set_f32(a[1], cx / l);
-            e.mem.set_f32(a[1] + 4, cy / l);
-            e.mem.set_f32(a[1] + 8, cz / l);
-        } else {
-            e.mem.set_f32(a[1], 0.0);
-            e.mem.set_f32(a[1] + 4, 0.0);
-            e.mem.set_f32(a[1] + 8, 0.0);
-        }
-        ret(a[1])
-    });
 }
 
 /// `0x00697010`: the closest border edge of a point.
@@ -60445,7 +60389,7 @@ fn im_cell_of() {
         .inputs(&[Input::Of(&[0x100, 0])])
         .setup(|e, case| {
             stand_ins_maps(e);
-            e.register(0x0058_7630, |_, a| ret(a[0].wrapping_add(a[1])));
+            terrain_fixture::world_lookup_with(e, false, |_, a| ret(a[0].wrapping_add(a[1])));
             e.register(0x0048_39c0, |_, _| ret(0x8000));
             let world = case.word(0);
             e.register_double(0x00ec_43fb, move |_, a| {
@@ -60643,11 +60587,7 @@ fn nim_info_array_rebuild() {
 /// portal triangle array and the rebuild.
 fn im_check_map_world(e: &mut Engine) -> u32 {
     let this = im_filing(e);
-    e.register(0x0058_7520, |e, a| {
-        e.mem.set_u16(a[1], (a[0] >> 16) as u16);
-        e.mem.set_u16(a[2], a[0] as u16);
-        ret(0)
-    });
+
     e.register_double(0x0042_fb00, |e, a| {
         e.mem.set_u32(a[0], 0);
         ret(a[0])
@@ -62861,7 +62801,7 @@ fn render_for_update(e: &mut Engine, interior: u32, draw: bool) -> Ptr<NavMeshRe
     e.register(0x0054_4c30, |_, _| ret(0u32));
     e.register(0x0054_4c60, |_, _| ret(0u32));
     e.register(0x0054_ddd0, |_, _| ret(0x1000));
-    e.register(0x0058_75a0, |_, _| ret(0u32));
+    terrain_fixture::world_lookup_with(e, true, |_, _| ret(0u32));
     let render = e.new_object::<NavMeshRender>();
     e.mem
         .set_u8(render.addr() + NavMeshRender::bDraw.off, u8::from(draw));

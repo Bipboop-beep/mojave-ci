@@ -534,7 +534,7 @@ pub fn references_in_range_through_doors(
         if !found && world != 0 {
             let room = pushed(e.global::<f32>(WALK_BEST_ROOM));
             let flt_max = pushed(e.global::<f32>(FLT_MAX_FLOAT));
-            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0058_85f0,
                 crate::cell_refs::world_terrain::visit_cell_rings(
@@ -547,7 +547,7 @@ pub fn references_in_range_through_doors(
                     crate::word_as(callback),
                     crate::word_as(context)
                 )
-            ));
+            );
             found = true;
         }
     }

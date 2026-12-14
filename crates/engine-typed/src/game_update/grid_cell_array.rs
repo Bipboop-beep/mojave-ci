@@ -329,14 +329,14 @@ pub fn fn_004ba8d0(e: &mut Engine, this: u32) {
                         )
                     )
                     .addr();
-                    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    engine_core::typed_call!(
                         crate::cell_refs::FAMILY,
                         0x0054_00e0,
                         crate::cell_refs::world_terrain::init_distant_texture_blending(
                             e,
                             crate::word_as(land)
                         )
-                    ));
+                    );
                 }
             }
         }
@@ -375,7 +375,7 @@ pub fn fn_004baca0(e: &mut Engine, this: u32, flag: u8) {
                 )
                 .addr();
                 if land != 0 {
-                    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                    engine_core::typed_call!(
                         crate::cell_refs::FAMILY,
                         0x0053_fa40,
                         crate::cell_refs::world_terrain::build_border(
@@ -383,7 +383,7 @@ pub fn fn_004baca0(e: &mut Engine, this: u32, flag: u8) {
                             crate::word_as(land),
                             crate::word_as(u32::from(flag))
                         )
-                    ));
+                    );
                 }
             }
             y += 1;

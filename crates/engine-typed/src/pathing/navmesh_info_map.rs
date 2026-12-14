@@ -1215,7 +1215,7 @@ pub fn check_map(e: &mut Engine, this: Ptr) {
             if e.call(INFO_WORLD_SPACE, &args![info]).u32() != 0 {
                 // NavMeshInfo::iCellKey (Xbox PDB) +0xC.
                 let cell_key = e.mem.u32(info.wrapping_add(0xc));
-                engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                engine_core::typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0058_7520,
                     crate::cell_refs::world_terrain::split_cell_key(
@@ -1224,7 +1224,7 @@ pub fn check_map(e: &mut Engine, this: Ptr) {
                         crate::word_as(cell_x),
                         crate::word_as(cell_y)
                     )
-                ));
+                );
                 let own_x = |e: &Engine| i32::from(e.mem.u16(cell_x) as i16);
                 let own_y = |e: &Engine| i32::from(e.mem.u16(cell_y) as i16);
                 let mut x = own_x(e).wrapping_sub(1);

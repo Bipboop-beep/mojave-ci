@@ -22,6 +22,9 @@
 //! extra data's zone, the parent cell's and the world space's stand in) and the marker's owner set
 //! (`00567ad0`: the extra data's owner set stands in and counts, the reference's slot 0x48 too).
 
+#[allow(dead_code)]
+#[path = "terrain_fixture.rs"]
+mod terrain_fixture;
 use super::{give_persistence, persistence_stand_ins, ret, Draw, VT_FN};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input, MAIN_THREAD, OTHER_THREADS};
@@ -301,7 +304,7 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0071_7e50, |_, a| ret(a[0] + T_POSITION));
     e.register(0x0043_a320, at::<T_WORLD>);
     // The land, its height (`(land, point, out)`) and the cell's water height.
-    e.register(0x0053_f180, |e, a| {
+    e.register(0x0053_f1e0, |e, a| {
         let h = e.mem.u32(a[0]);
         e.mem.set_u32(a[2], h);
         Ret::default()
@@ -355,7 +358,7 @@ fn stand_ins(e: &mut Engine) {
         count::<ATEXITS>(e, a);
         ret(0)
     });
-    e.register(0x0058_85f0, count::<WORLD_WALKS>);
+
     // The door lists: the array's append (`{data, capacity, size}`), the flags test, the filter
     // and the linked list's front insert.
     e.register(0x007c_b2e0, |e, a| {
@@ -783,12 +786,8 @@ fn world(e: &mut Engine, seed: u32, interior: bool) -> World {
     let land = if d.next(3) == 0 {
         0
     } else {
-        let l = junk(e, 8);
-        e.mem.set_u32(
-            l,
-            [0x4120_0000, 0xc2c8_0000, 0x4348_0001][d.next(3) as usize],
-        );
-        l
+        let height = f32::from_bits([0x4120_0000, 0xc2c8_0000, 0x4348_0001][d.next(3) as usize]);
+        terrain_fixture::land(e, height, 0, 0, 0)
     };
     e.mem.set_u32(main + CELL_LAND, land);
     // A cell without a land is persistent: `00546fb0` makes one for any other exterior cell.

@@ -3398,14 +3398,14 @@ pub fn tes_init_distant_texture_blending(e: &mut Engine, this: Ptr<TES>) {
                     )
                 )
                 .addr();
-                engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+                engine_core::typed_call!(
                     crate::cell_refs::FAMILY,
                     0x0054_00e0,
                     crate::cell_refs::world_terrain::init_distant_texture_blending(
                         e,
                         crate::word_as(object)
                     )
-                ));
+                );
             }
             y += 1;
         }

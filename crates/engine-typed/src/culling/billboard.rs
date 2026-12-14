@@ -48,9 +48,6 @@ const ALIGNED: u32 = 0x0109_deb0;
 const MIN_LENGTH_A: u32 = 0x0109_59f4;
 const MIN_LENGTH_B: u32 = 0x0109_deb8;
 const START_MATRIX: u32 = 0x011a_9448;
-/// `NiPoint3::UnitCross` (`0053d1a0`, `thiscall(this, out, other)`): translated, by address (`NiPoint3
-/// * NiMatrix3`, `004b3ae0`, is the scene family's [`scene::maths::row_times`]).
-
 /// `count` words from `from` to `to` (`REP MOVSD` or word moves: no float is quieted).
 fn copy_words(e: &mut Engine, from: u32, to: u32, count: u32) {
     for i in 0..count {

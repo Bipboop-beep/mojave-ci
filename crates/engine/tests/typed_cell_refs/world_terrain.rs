@@ -5155,7 +5155,7 @@ fn terrain_total_layer_opacity() {
         world_terrain::total_layer_opacity(Ptr<TESObjectLAND>, u8, u16) -> f32
     ))
     .goes_by_address(TERRAIN_CALLS)
-    .translation_calls_plainly(&[0x0053_a700, 0x0053_a830])
+    .translation_calls_plainly(&[0x0053_a700])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -5434,7 +5434,7 @@ fn terrain_texture_at_position() {
         world_terrain::texture_at_position(Ptr<TESObjectLAND>, Ptr) -> u32
     ))
     .goes_by_address(TERRAIN_CALLS)
-    .translation_calls_plainly(&[0x0053_a5a0, 0x0053_a630, 0x0053_a700, 0x0053_a830])
+    .translation_calls_plainly(&[0x0053_a5a0, 0x0053_a700])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -5490,7 +5490,7 @@ fn terrain_dominant_texture() {
         world_terrain::dominant_texture(Ptr<TESObjectLAND>, u8, u16) -> u32
     ))
     .goes_by_address(TERRAIN_CALLS)
-    .translation_calls_plainly(&[0x0053_a5a0, 0x0053_a700, 0x0053_a830])
+    .translation_calls_plainly(&[0x0053_a5a0, 0x0053_a700])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -5606,7 +5606,6 @@ fn terrain_adjust_cell_offsets() {
         world_terrain::adjust_cell_offsets(Ptr<TESWorldSpace>, Ptr, u32)
     ))
     .goes_by_address(TERRAIN_CALLS)
-    .translation_calls_plainly(&[0x0058_4530])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -5754,7 +5753,7 @@ fn terrain_add_to_persistent_ref_data() {
         world_terrain::add_to_persistent_ref_data(Ptr<TESWorldSpace>, Ptr)
     ))
     .goes_by_address(TERRAIN_CALLS)
-    .translation_calls_plainly(&[0x0058_7440, 0x0058_7c80])
+    .translation_calls_plainly(&[0x0058_7440])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -5794,7 +5793,7 @@ fn terrain_remove_from_persistent_ref_data() {
         world_terrain::remove_from_persistent_ref_data(Ptr<TESWorldSpace>, Ptr)
     ))
     .goes_by_address(TERRAIN_CALLS)
-    .translation_calls_plainly(&[0x0058_7440, 0x0058_7c80])
+    .translation_calls_plainly(&[0x0058_7440])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -5918,7 +5917,6 @@ fn terrain_swap_default_texture() {
         world_terrain::swap_default_texture(Ptr<TESObjectLAND>, u8, u16)
     ))
     .goes_by_address(TERRAIN_CALLS)
-    .translation_calls_plainly(&[0x0053_a830])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -5939,7 +5937,6 @@ fn terrain_build_grass_records() {
         world_terrain::build_grass_records(Ptr<TESObjectLAND>) -> bool
     ))
     .goes_by_address(TERRAIN_CALLS)
-    .translation_calls_plainly(&[0x0053_a7a0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -6004,7 +6001,7 @@ fn terrain_compute_border_normals() {
         world_terrain::compute_border_normals(Ptr<TESObjectLAND>, Ptr, Ptr)
     ))
     .goes_by_address(TERRAIN_CALLS)
-    .translation_calls_plainly(&[0x0053_d330, 0x0053_da60, 0x0053_e290])
+    .translation_calls_plainly(&[0x0053_e290])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -6066,7 +6063,6 @@ fn terrain_vertex_position_and_normal() {
         ) -> bool
     ))
     .goes_by_address(TERRAIN_CALLS)
-    .translation_calls_plainly(&[0x0053_b450, 0x0053_d1a0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6091,7 +6087,6 @@ fn terrain_get_ext_cell_data_from_file_by_editor_id() {
         ) -> bool
     ))
     .goes_by_address(TERRAIN_CALLS)
-    .translation_calls_plainly(&[0x0058_4530])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -6127,7 +6122,6 @@ fn terrain_get_min_max_land_height() {
         world_terrain::get_min_max_land_height(Ptr<TESObjectLAND>, Ptr) -> Ptr
     ))
     .goes_by_address(TERRAIN_CALLS)
-    .translation_calls_plainly(&[0x0053_f390])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -6149,7 +6143,6 @@ fn terrain_visit_cell_rings() {
         world_terrain::visit_cell_rings(Ptr<TESWorldSpace>, Ptr, f32, Ptr, f32, u32, u32)
     ))
     .goes_by_address(TERRAIN_CALLS)
-    .translation_calls_plainly(&[0x0058_75a0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7])])
     .max_calls(4096)
@@ -6175,13 +6168,7 @@ fn terrain_discard_weak_layers() {
         world_terrain::discard_weak_layers(Ptr<TESObjectLAND>)
     ))
     .goes_by_address(TERRAIN_CALLS)
-    .translation_calls_plainly(&[
-        0x0053_a700,
-        0x0053_a830,
-        0x0053_abb0,
-        0x0053_ace0,
-        0x0053_ae30,
-    ])
+    .translation_calls_plainly(&[0x0053_a700])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -6202,7 +6189,6 @@ fn terrain_rebuild_triangle_normals() {
         world_terrain::rebuild_triangle_normals(Ptr<TESObjectLAND>, Ptr)
     ))
     .goes_by_address(TERRAIN_CALLS)
-    .translation_calls_plainly(&[0x0053_da60])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4 * 0x200 * 32)
@@ -6258,13 +6244,7 @@ fn terrain_update_neighbour_normals() {
         world_terrain::update_neighbour_normals(Ptr<TESObjectLAND>) -> bool
     ))
     .goes_by_address(TERRAIN_CALLS)
-    .translation_calls_plainly(&[
-        0x0053_d330,
-        0x0053_d8f0,
-        0x0053_da60,
-        0x0053_df30,
-        0x0053_e290,
-    ])
+    .translation_calls_plainly(&[0x0053_e290])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(9 * 4 * 0x200 * 32)
@@ -6334,7 +6314,7 @@ fn terrain_merge_texture_layers() {
         world_terrain::merge_texture_layers(Ptr<TESObjectLAND>)
     ))
     .goes_by_address(TERRAIN_CALLS)
-    .translation_calls_plainly(&[0x0053_a5a0, 0x0053_a700, 0x0053_a760, 0x0053_abb0])
+    .translation_calls_plainly(&[0x0053_a5a0, 0x0053_a700, 0x0053_a760])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -6414,7 +6394,7 @@ fn terrain_build_border() {
     ))
     .goes_by_address(TERRAIN_CALLS)
     .goes_by_address(&[ARRAY_ELEMENT_ADDRESS])
-    .translation_calls_plainly(&[0x0053_f180, 0x0053_f1e0])
+    .translation_calls_plainly(&[0x0053_f1e0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(0x21 * 0x21 * 64)

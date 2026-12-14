@@ -9,6 +9,9 @@
 
 #[path = "typed_ai/locks.rs"]
 mod locks;
+#[allow(dead_code)]
+#[path = "typed_cell_refs/terrain_fixture.rs"]
+mod terrain_fixture;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -2080,7 +2083,7 @@ fn fn_00539500_allocates_the_loaded_data() {
         .setup(|e, case| {
             map_unit(e);
             e.register(0x0040_1000, allocate);
-            e.register(0x0054_05a0, |_, a| ret(a[0]));
+
             e.register(0x0054_4c30, |_, _| ret(2));
             e.register(0x0054_4c60, |_, _| ret(3));
             e.register(0x004a_7800, color_default_construct);
@@ -2134,7 +2137,7 @@ fn fn_005348c0_copies_another_land() {
                 }
             });
             e.register(0x0040_1000, allocate);
-            e.register(0x0054_05a0, |_, a| ret(a[0]));
+
             e.register(0x0054_4c30, |_, _| ret(2));
             e.register(0x0054_4c60, |_, _| ret(3));
             e.register(0x004a_7800, color_default_construct);
@@ -2395,19 +2398,13 @@ fn fn_005374f0_builds_and_hides_the_quadrant_meshes() {
             e.register(0x00a6_7090, nothing);
             e.register(0x0066_29f0, first_word);
             e.register(0x0043_b230, |_, _| ret(ROOT));
-            e.register(0x0053_f390, |e, a| {
-                e.mem.set_f32(a[1], 10.0);
-                e.mem.set_f32(a[1] + 4, 20.0);
-                Ret::default()
-            });
+
             e.register(0x0043_9680, nothing);
             e.register(0x0041_bb10, first_word);
             e.register(0x0062_1e60, nothing);
             e.register(0x004b_5020, nothing);
             e.register(0x0062_1f60, nothing);
-            e.register(0x0053_bc10, nothing);
-            e.register(0x0053_aeb0, nothing);
-            e.register(0x0053_9960, nothing);
+
             e.register(0x00a6_7050, nothing);
             e.register(0x00e7_4120, nothing);
             e.register(0x0043_d410, nothing);
@@ -2551,7 +2548,7 @@ fn tes_object_land_load_reads_the_record() {
         e.register(0x0040_1680, zero);
         e.register(0x0050_3210, swap32);
         e.register(0x0040_1000, allocate);
-        e.register(0x0054_05a0, |_, a| ret(a[0]));
+
         e.register(0x0054_4c30, |_, _| ret(2));
         e.register(0x0054_4c60, |_, _| ret(3));
         e.register(0x004a_7800, color_default_construct);
@@ -2604,7 +2601,7 @@ fn tes_object_land_load_vertices_reads_the_arrays() {
         e.register(0x0070_5e80, |e, _| ret(e.mem.u32(0x0301_1300)));
         e.register(0x0048_4e60, zero);
         e.register(0x0040_1000, allocate);
-        e.register(0x0054_05a0, |_, a| ret(a[0]));
+
         e.register(0x0054_4c30, |_, _| ret(2));
         e.register(0x0054_4c60, |_, _| ret(3));
         e.register(0x004a_7800, color_default_construct);
@@ -2694,8 +2691,7 @@ fn tes_object_land_load_vertices_into_arrays_reads_the_chunks() {
             }
         });
         e.register(0x0048_5d50, nothing);
-        e.register(0x0053_a8a0, nothing);
-        e.register(0x0053_a940, nothing);
+
         let queued = e.mem.alloc(0x40);
         e.mem.set_u32(0x0301_0408, queued);
         e.register(0x00c3_c590, answer2);
@@ -2703,7 +2699,7 @@ fn tes_object_land_load_vertices_into_arrays_reads_the_chunks() {
         e.register(0x0040_1660, |_, _| ret(16));
         let file = e.mem.alloc(0x40);
         e.mem.set_u32(file + 0x10, CHUNK_SOURCE);
-        e.register(0x0058_5ee0, find_land_data);
+
         e.set_global(0x0101_1588, 0.5f64);
         e.set_global(0x0102_dfe0, 127.0f64);
         e.set_global(0x0101_e568, 255.0f64);
@@ -2815,15 +2811,14 @@ fn tes_object_land_save_writes_the_record() {
             e.register(0x0048_5990, nothing);
             e.register(0x0048_56f0, nothing);
             e.register(0x0040_1500, zero);
-            e.register(0x0053_db20, nothing);
-            e.register(0x0053_a830, float_half);
+
             e.register(0x00ec_7d40, int_abs);
             e.register(0x00ec_62c0, ftol2);
             e.register(0x0040_6d90, float_to_int);
             e.register(0x004a_0c10, nothing);
             e.register(0x0050_3210, swap32);
             e.register(0x005b_5e40, nothing);
-            e.register(0x0053_a940, nothing);
+
             e.set_global(0x0102_dfe0, 127.0f64);
             e.set_global(0x0101_e568, 255.0f64);
             let this = land(e);

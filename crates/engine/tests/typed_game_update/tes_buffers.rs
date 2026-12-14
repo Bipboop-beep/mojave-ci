@@ -1,4 +1,7 @@
 //! Buffer movement, eviction and retention in TES.
+#[allow(dead_code)]
+#[path = "../typed_cell_refs/terrain_fixture.rs"]
+mod terrain_fixture;
 use super::{cell, ret, tes, Pass, DATA_HANDLER, GRIDS_TO_LOAD};
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -336,7 +339,7 @@ fn grid_checks_slots_and_looks_up_missing_cells() {
             e.mem.set_i32(t + GRID_X, X);
             e.mem.set_i32(t + GRID_Y, Y);
             let answer = case.word(3);
-            e.register_double(LOOKUP, move |_, _| ret(answer));
+            terrain_fixture::world_lookup_with(e, true, move |_, _| ret(answer));
             vec![t]
         })
         .run()

@@ -1157,7 +1157,7 @@ pub fn tes_data_handler_enum_references_close_to_point(
             crate::cell_refs::cell_members::world_space(e, crate::word_as(cell))
         );
         if world_space != 0 {
-            engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+            engine_core::typed_call!(
                 crate::cell_refs::FAMILY,
                 0x0058_85f0,
                 crate::cell_refs::world_terrain::visit_cell_rings(
@@ -1170,7 +1170,7 @@ pub fn tes_data_handler_enum_references_close_to_point(
                     crate::word_as(callback),
                     crate::word_as(context)
                 )
-            ));
+            );
         }
     } else {
         engine_core::typed_call!(

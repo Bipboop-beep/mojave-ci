@@ -687,7 +687,7 @@ fn build_quadrant_material(e: &mut Engine, data: Ptr<LoadedLandData>, meshes: Pt
             crate::word_as(shared)
         )
     );
-    engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+    engine_core::typed_call!(
         crate::cell_refs::FAMILY,
         0x0043_9410,
         crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(
@@ -695,7 +695,7 @@ fn build_quadrant_material(e: &mut Engine, data: Ptr<LoadedLandData>, meshes: Pt
             crate::word_as(geometry),
             crate::word_as(property)
         )
-    ));
+    );
     e.call(PREPARE_OBJECT, &args![mesh, 0u32, 0u32]);
 }
 
@@ -3542,7 +3542,7 @@ pub fn build_border(e: &mut Engine, this: Ptr<TESObjectLAND>, build: bool) {
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0053_3f40, crate::cell_refs::tesland::fn_00533f40(e, crate::word_as(texturing), 0u32));
         e.call(TEXTURING_PROPERTY_AFTER_MAP, &args![texturing, 0u32, 0u32]);
         let border = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
-        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_9410, crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(e, crate::word_as(border), crate::word_as(texturing))));
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_9410, crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(e, crate::word_as(border), crate::word_as(texturing)));
         let memory = engine_core::typed_call!(crate::crt::FAMILY, 0x00aa_13e0, crate::crt::ni_file::allocate(e, 0x80u32));
         let shader = if memory == 0 {
             0
@@ -3551,7 +3551,7 @@ pub fn build_border(e: &mut Engine, this: Ptr<TESObjectLAND>, build: bool) {
         };
         engine_core::typed_call!(crate::ai::FAMILY, 0x005a_8060, crate::ai::lifecycle::low_process_set_number_of_items_activated(e, crate::word_as(shader), crate::word_as(BORDER_SHADER_WORD)));
         let border = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
-        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_9410, crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(e, crate::word_as(border), crate::word_as(shader))));
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_9410, crate::cell_refs::reference_lifecycle::ni_av_object_attach_property(e, crate::word_as(border), crate::word_as(shader)));
         let border = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));
         e.call(PREPARE_OBJECT, &args![border, 0u32, 0u32]);
         let border = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, slot));

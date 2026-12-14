@@ -4855,7 +4855,7 @@ pub fn tes_world_space_un_load_cell(e: &mut Engine, this: Ptr, cell: Ptr) {
             let loader = e.mem.u32(GAME_LOADER);
             engine_core::typed_call!(crate::save::FAMILY, 0x0084_9730, crate::save::game::bgssaveloadgame_unload_form(e, crate::word_as(loader), crate::word_as(cell), false); words loader, cell, 0u32);
         }
-        engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        engine_core::typed_call!(
             crate::cell_refs::FAMILY,
             0x0058_7760,
             crate::cell_refs::world_terrain::release_cell(
@@ -4863,7 +4863,7 @@ pub fn tes_world_space_un_load_cell(e: &mut Engine, this: Ptr, cell: Ptr) {
                 crate::word_as(this),
                 crate::word_as(cell)
             )
-        ));
+        );
         e.vcall(cell.addr(), SLOT, &args![1u32]);
     } else {
         engine_core::typed_call!(

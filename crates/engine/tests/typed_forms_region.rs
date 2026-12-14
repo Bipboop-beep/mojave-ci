@@ -2,6 +2,9 @@
 mod chunks;
 #[path = "typed_ai/locks.rs"]
 mod locks;
+#[allow(dead_code)]
+#[path = "typed_cell_refs/terrain_fixture.rs"]
+mod terrain_fixture;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input, MAIN_THREAD, OTHER_THREADS};
@@ -237,7 +240,6 @@ fn grass_chance_checks_every_water_mode_parent_slope_and_scaled_thread_rounding(
     const SLOT_ANSWER: u32 = 0x0300_4000;
     const HUNDRED: u32 = 0x0101_7a40;
     const WATER: u32 = 0x0054_71e0;
-    const HEIGHT: u32 = 0x0053_f180;
     const VECTORS: u32 = 0x0053_d2e0;
     let setup = |e: &mut Engine, case: &engine_core::typed::diff::Case| {
         let scenario = case.word(1);
@@ -315,7 +317,6 @@ fn grass_chance_checks_every_water_mode_parent_slope_and_scaled_thread_rounding(
                 0
             },
         );
-        const CELL_FROM_COORD: u32 = 0x0058_75a0;
         const CELL_EXTRA: u32 = 0x28;
         const LIST_BYTES: u32 = 0x20;
         // The land `00546fb0` answers for a cell that is neither interior nor persistent: the cell.
@@ -323,11 +324,12 @@ fn grass_chance_checks_every_water_mode_parent_slope_and_scaled_thread_rounding(
         let cell = e
             .mem
             .alloc((CELL_EXTRA + LIST_BYTES).max(CELL_LAND + WORD_SIZE));
-        e.register_double(CELL_FROM_COORD, move |_, _| {
+        terrain_fixture::world_lookup_with(e, true, move |_, _| {
             (if scenario == 2 { 0 } else { cell }).into_ret()
         });
         e.mem.set_u8(cell + 0x24, u8::from(scenario == 3));
-        e.mem.set_u32(cell + CELL_LAND, cell);
+        let land = terrain_fixture::land(e, height, texture, 0, 0);
+        e.mem.set_u32(cell + CELL_LAND, land);
         e.register_double(WATER, move |_, _| {
             (if scenario == 14 {
                 f64::from(0.1f32)
@@ -336,13 +338,11 @@ fn grass_chance_checks_every_water_mode_parent_slope_and_scaled_thread_rounding(
             })
             .into_ret()
         });
-        e.register_double(HEIGHT, move |e, a| {
+        e.register_double(0x0053_f1e0, move |e, a| {
             e.mem.set_f32(a[2], height);
             Ret::default()
         });
-        e.register_double(0x0053_a5e0, move |_, _| {
-            (if scenario == 4 { 0 } else { texture }).into_ret()
-        });
+
         e.register_double(VECTORS, move |e, a| {
             for (index, value) in [0.2f32, -0.3, 0.5].into_iter().enumerate() {
                 e.mem.set_f32(a[2] + index as u32 * WORD_SIZE, value);

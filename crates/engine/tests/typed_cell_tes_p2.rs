@@ -9,6 +9,9 @@
 //! is a mapped page of words the stand-ins answer from: a `fn` item can't capture the setup's
 //! allocations, so the setup writes what they should answer there.
 
+#[allow(dead_code)]
+#[path = "typed_cell_refs/terrain_fixture.rs"]
+mod terrain_fixture;
 use engine as _;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
@@ -2469,7 +2472,7 @@ fn tes_init_distant_texture_blending_refreshes_scene_objects() {
         e.register(0x004b_a490, answer_control_8);
         e.mem.set_u32(CONTROL + 4, u32::from(case.word(0) == 1));
         e.register(0x0045_cb90, answer_control_4);
-        e.register(0x0054_00e0, zero);
+
         vec![this]
     })
     .goes_by_address(&[0x0042_5fd0, 0x0044_ddc0])
@@ -3127,7 +3130,7 @@ fn tes_run_cell_test_walks_the_world_spaces() {
                 e.register(0x0072_6070, read_4);
                 e.register(0x0084_e3a0, read_c);
                 e.register(0x0043_d4d0, setting_value);
-                e.register(0x0058_75a0, zero);
+                terrain_fixture::world_lookup_with(e, true, zero);
                 e.register(0x0058_5b30, zero);
                 for bound in [0x0045_65f0, 0x0081_2870] {
                     e.register(bound, zero);
