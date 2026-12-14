@@ -5,7 +5,7 @@ use combat_coordination::{
 use engine_core::abi::RetVal;
 use engine_core::typed::diff::{Case, Diff, Input};
 use engine_core::types::NiPoint3;
-use engine_core::{Engine, Ptr, Ret, args, entry};
+use engine_core::{args, entry, Engine, Ptr, Ret};
 use engine_typed::ai::combat_coordination;
 use std::{cell::RefCell, rc::Rc};
 #[path = "locks.rs"]
@@ -20,7 +20,7 @@ const ACTIVITY_START_HOUR: u32 = 0x50;
 const ACTIVITY_TIMES: u32 = 0x0064_3540;
 const ACTOR_COMBAT_COMPATIBLE: u32 = 0x008b_0670;
 const ACTOR_COMBAT_STRENGTH: u32 = 0x008a_cbe0;
-const ACTOR_GET_ANIM_GROUP: u32 = 0x0089_7910;
+const ACTOR_MOVER: u32 = 0x190;
 const ACTOR_GET_BEST_FOOD_ITEM: u32 = 0x0089_1d30;
 const ACTOR_IS_FLEEING_ARG: u32 = 0x008a_6650;
 const ACTOR_IS_WAITING_ON_PATH: u32 = 0x008b_3bf0;
@@ -54,7 +54,6 @@ const ANIM_GROUP_GET_TIME: u32 = 0x005f_3780;
 const ANIM_GROUP_OF: u32 = 0x0048_f7f0;
 const ANIM_MAP_GET_AT: u32 = 0x0049_c390;
 const ANIM_MAP_OF: u32 = 0x0049_7280;
-const ARRAY_ADD: u32 = 0x007c_b2e0;
 const ARRAY_AT: u32 = 0x006a_7ad0;
 const ARRAY_BUFFER: u32 = 0x04;
 const ARRAY_CLEAR: u32 = 0x0084_54f0;
@@ -62,8 +61,6 @@ const ARRAY_COUNT: u32 = 0x0044_ddc0;
 const ARRAY_COUNT_OFFSET: u32 = 0x08;
 const ARRAY_ELEMENT: u32 = 0x006a_7ad0;
 const ARRAY_RELEASE: u32 = 0x0084_54f0;
-const ARRAY_REMOVE: u32 = 0x009a_4320;
-const ARRAY_SIZE: u32 = 0x0044_ddc0;
 const ARRAY_SORT: u32 = 0x0072_9970;
 const AVOID_LIST: u32 = 0x98;
 const BED: u32 = 0x37;
@@ -111,7 +108,6 @@ const CLUSTER_AT: u32 = 0x006a_7ad0;
 const CLUSTER_DELAY: u32 = 0x011a_4d30;
 const CLUSTER_DISABLE: u32 = 0x011a_4d34;
 const CLUSTER_RADIUS: u32 = 0x011a_4d2c;
-const CLUSTER_REMOVE: u32 = 0x009a_4320;
 const CLUSTER_SEARCH: u32 = 0x0071_9b20;
 const COLLECT_TELEPORT_DOORS: u32 = 0x006d_9350;
 const COMBAT_MANAGER: u32 = 0x011f_1958;
@@ -217,9 +213,6 @@ const IS_POWER_ATTACK_ACTION: u32 = 0x005f_2670;
 const ITEM_KIND: u32 = 0x0055_9450;
 const KNOWN_ACTORS: u32 = 0x1c;
 const LAST_TIME_CHANGED: u32 = 0x14;
-const LISTS_CRIME_ALARM_ACTORS: u32 = 0x0097_19e0;
-const LISTS_FACTION_CHECK: u32 = 0x0097_22e0;
-const LISTS_FORGET_CRIME: u32 = 0x0097_26e0;
 const LIST_ADD: u32 = 0x005a_e3d0;
 const LIST_APPEND: u32 = 0x005a_e3d0;
 const LIST_CONTAINS: u32 = 0x005f_65d0;
@@ -596,7 +589,6 @@ const PLACEMENT_NEW: u32 = 0x006e_6da0;
 const PLACE_BLOCK: u32 = 0x006e_6da0;
 const PLAN_TIMER_DELAY: u32 = 0x0101_e2bc;
 const PLAYER: u32 = 0x011d_ea3c;
-const POINTER_ARRAY_ADD: u32 = 0x007c_b2e0;
 const POINTER_ARRAY_CONSTRUCT: u32 = 0x005e_04c0;
 const POINTER_ARRAY_DESTRUCT: u32 = 0x005e_04f0;
 const POINTS_EQUAL: u32 = 0x0043_90c0;
@@ -656,8 +648,6 @@ const FIRST_REFERENCE_CHECK: u32 = 0x0044_0d80;
 const SECOND_REFERENCE_CHECK: u32 = 0x0044_0da0;
 const RESTORE_AMOUNT: u32 = 0x0101_62c0;
 const RETURN_THIS: u32 = 0x0068_15c0;
-const ROUTER_SET_BLOCK: u32 = 0x008c_70c0;
-const ROUTER_SET_WORD_18: u32 = 0x0098_4f60;
 const ROUTER_SET_WORD_C: u32 = 0x0041_fd00;
 const ROUTER_WORD: u32 = 0x0044_edb0;
 const RT_DYNAMIC_CAST: u32 = 0x00ec_43fb;
@@ -795,6 +785,15 @@ const WRITE_POSITION: u32 = 0x0082_5c00;
 const ZERO: u32 = 0x0101_2060;
 const ZERO_DOUBLE: u32 = 0x0101_2060;
 const COORDINATION_CALLS: &[u32] = &[
+    0x005f_2370,
+    0x0049_5740,
+    0x005f_65d0,
+    0x00cb_bfc0,
+    0x00cb_b930,
+    0x0053_7e90,
+    0x005e_0b50,
+    0x0046_2ee0,
+    0x00cb_b990,
     TASKLET_BASE_CONSTRUCTOR,
     0x0040_1020,
     GLOBAL_VALUE_OF,
@@ -1460,6 +1459,13 @@ fn array_doubles(e: &mut Engine) {
         n.into_ret()
     });
     e.register_double(0x0072_6bf0, |_, _| Ret::default());
+    e.register_double(0x0042_f5a0, |_, a| a[0].min(a[1]).into_ret());
+    e.register_double(0x0072_ba80, |_, _| Ret::default());
+    e.register_double(0x0042_fb60, |e, a| {
+        let words = e.mem.bytes(a[2], a[3] * WORD_BYTES);
+        e.mem.write(a[1], &words);
+        Ret::default()
+    });
     e.register_double(ARRAY_COUNT, |e, a| e.mem.u32(a[0] + 8).into_ret());
     e.register_double(ARRAY_AT, |e, a| (e.mem.u32(a[0] + 4) + 4 * a[1]).into_ret());
     e.register_double(ARRAY_ELEMENT, |e, a| {
@@ -1611,6 +1617,7 @@ fn cluster_at(e: &Engine, group: Ptr<CombatGroup>, index: u32) -> u32 {
 
 fn cluster_engine(e: &mut Engine, radius: f32) {
     search_engine(e);
+    array_doubles(e);
     e.map(0x011a_4000, 0x1000);
     e.set_global(CLUSTER_RADIUS, radius);
     e.set_global(CLUSTER_DELAY, 2.0f32);
@@ -1625,22 +1632,6 @@ fn cluster_engine(e: &mut Engine, radius: f32) {
     });
     e.register_double(OPERATOR_NEW_SMALL, |e, a| e.mem.alloc(a[0]).into_ret());
     e.register_double(SIGNED_MIN, |_, a| (a[0] as i32).min(a[1] as i32).into_ret());
-    e.register_double(POINTER_ARRAY_ADD, |e, a| {
-        let (buffer, size) = (e.mem.u32(a[0] + 4), e.mem.u32(a[0] + 8));
-        let value = e.mem.u32(a[1]);
-        e.mem.set_u32(buffer + 4 * size, value);
-        e.mem.set_u32(a[0] + 8, size + 1);
-        size.into_ret()
-    });
-    e.register_double(CLUSTER_REMOVE, |e, a| {
-        let (buffer, size) = (e.mem.u32(a[0] + 4), e.mem.u32(a[0] + 8));
-        for i in a[1]..size - a[2] {
-            let value = e.mem.u32(buffer + 4 * (i + a[2]));
-            e.mem.set_u32(buffer + 4 * i, value);
-        }
-        e.mem.set_u32(a[0] + 8, size - a[2]);
-        Ret::default()
-    });
 }
 
 fn cluster_group(e: &mut Engine, positions: &[f32], space: u32) -> Ptr<CombatGroup> {
@@ -1653,6 +1644,7 @@ fn cluster_group(e: &mut Engine, positions: &[f32], space: u32) -> Ptr<CombatGro
     let group = group_with(e, &[], &members);
     let buffer = e.mem.alloc(0x100);
     e.mem.set_u32(group.addr() + 0x13c, buffer);
+    e.mem.set_u32(group.addr() + 0x144, 0x100 / 4);
 
     e.mem.set_u8(group.addr() + 0xb0, 1);
     group
@@ -1763,6 +1755,7 @@ fn controller(e: &mut Engine) -> Ptr<CombatController> {
     e.set(this, CombatController::pCombatGroup, group);
     let buffer = e.mem.alloc(0x40);
     e.mem.set_u32(this.addr() + 0x90, buffer);
+    e.mem.set_u32(this.addr() + 0x98, 0x40 / 4);
     this
 }
 
@@ -1778,28 +1771,7 @@ fn engine(e: &mut Engine) {
     e.register_double(GET_TARGET, |e, a| ret(e.mem.u32(a[0] + 0xc0)));
     e.register_double(GET_PROCESS, |e, a| ret(e.mem.u32(a[0] + 0x68)));
     e.register_double(0x0070_31c0, |e, a| ret(e.mem.u32(a[0] + 0xf0)));
-    e.register_double(ARRAY_SIZE, |e, a| ret(e.mem.u32(a[0] + 8)));
-    e.register_double(ARRAY_ELEMENT, |e, a| ret(e.mem.u32(a[0] + 4) + 4 * a[1]));
-    e.register_double(ARRAY_REMOVE, |e, a| {
-        let (array, index, count) = (a[0], a[1], a[2]);
-        let size = e.mem.u32(array + 8);
-        let buffer = e.mem.u32(array + 4);
-        for j in index..size - count {
-            let word = e.mem.u32(buffer + 4 * (j + count));
-            e.mem.set_u32(buffer + 4 * j, word);
-        }
-        e.mem.set_u32(array + 8, size - count);
-        ret(0)
-    });
-    e.register_double(ARRAY_ADD, |e, a| {
-        let array = a[0];
-        let size = e.mem.u32(array + 8);
-        let buffer = e.mem.u32(array + 4);
-        let value = e.mem.u32(a[1]);
-        e.mem.set_u32(buffer + 4 * size, value);
-        e.mem.set_u32(array + 8, size + 1);
-        ret(0)
-    });
+    array_doubles(e);
     for page in [
         0x0101_2000,
         0x0101_7000,
@@ -2544,7 +2516,15 @@ fn pool_environment(e: &mut Engine) {
 }
 
 fn power_attack_doubles(e: &mut Engine) {
-    stub(e, ACTOR_GET_ANIM_GROUP, 0x55);
+    stub(e, 0x7100_0390, 0);
+    stub(e, 0x7200_0148, 0);
+    stub(e, 0x7200_044c, 0);
+    stub(e, 0x7200_0454, 0);
+    stub(e, 0x7200_06ec, 0);
+    stub(e, 0x7200_06f4, 0);
+    stub(e, 0x0049_3bb0, 0);
+    stub(e, 0x005f_2370, 0x55);
+    stub(e, 0x0049_5740, 0x55);
     stub(e, IS_POWER_ATTACK_ACTION, 1);
     stub(e, 0x7100_01e4, 0x700);
     stub(e, ANIM_MAP_OF, 0x800);
@@ -3126,8 +3106,6 @@ fn thread_environment(e: &mut Engine) {
             HK_INIT_THREAD,
             HK_QUIT_THREAD,
             ROUTER_SET_WORD_C,
-            ROUTER_SET_WORD_18,
-            ROUTER_SET_BLOCK,
             CREATE_THREAD_SAFE_FILES,
         ],
     );
@@ -3566,25 +3544,30 @@ fn prepare_linked_message_queue_push_appends_and_reports_allocator_failure(
     stage: u32,
 ) -> Vec<u32> {
     tasks_engine(e);
+    pool_environment(e);
     let queue: Ptr = Ptr::new(e.mem.alloc(0x20));
     let node = e.mem.alloc(0x20);
-    let pool: Ptr = Ptr::new(0x7100_0000);
+    let pool: Ptr = Ptr::new(e.mem.alloc(0x10));
+    e.mem.set_u32(pool.addr() + 8, node);
     e.mem.set_u32(queue.addr() + 8, pool.addr());
     e.mem.set_u32(queue.addr() + 0xc, 0);
     e.mem.set_u32(queue.addr() + 0x10, queue.addr() + 0x0c);
-    e.register_double(0x008c_a7c0, move |e, a| {
-        e.mem.set_u32(a[1], node);
-        ok(1)
-    });
+    let message = e.mem.alloc(0xc);
+    for (index, value) in [0x1234, 0x5678, 0xabcd].into_iter().enumerate() {
+        e.mem.set_u32(message + 4 * index as u32, value);
+    }
     log_calls(e);
     if stage == 0 {
-        return args![queue, 0x1234u32].to_vec();
+        return args![queue, message].to_vec();
     }
 
-    e.call(0x008c_a5a0, &args![queue, 0x1234u32]);
+    e.call(0x008c_a5a0, &args![queue, message]);
+    if stage == 2 {
+        return args![queue, message].to_vec();
+    }
 
     e.mem.set_u32(queue.addr() + 8, 0);
-    args![queue, 0x5678u32].to_vec()
+    args![queue, message].to_vec()
 }
 
 fn prepare_the_children_of_a_node_are_collected(e: &mut Engine) -> Vec<u32> {
@@ -3893,7 +3876,9 @@ fn prepare_old_unreferenced_or_ignored_crimes_go(e: &mut Engine, stage: u32) -> 
 
 fn prepare_power_attack_hit_time(e: &mut Engine, stage: u32) -> Vec<u32> {
     engine(e);
-    let actor = object(e, 0x7100_0000, 0x80);
+    let actor = object(e, 0x7100_0000, ACTOR_MOVER + 4);
+    let process = object(e, 0x7200_0000, 0x40);
+    e.mem.set_u32(actor + 0x68, process);
     power_attack_doubles(e);
     if stage == 0 {
         return args![actor, 0x5du32].to_vec();
@@ -4471,7 +4456,9 @@ fn prepare_the_load_fix_up_resolves_and_drops_ids(e: &mut Engine, stage: u32) ->
 
 fn prepare_power_attack_movement_scales_the_vector(e: &mut Engine, stage: u32) -> Vec<u32> {
     engine(e);
-    let actor = object(e, 0x7100_0000, 0x80);
+    let actor = object(e, 0x7100_0000, ACTOR_MOVER + 4);
+    let process = object(e, 0x7200_0000, 0x40);
+    e.mem.set_u32(actor + 0x68, process);
     power_attack_doubles(e);
     let out = e.mem.alloc(12);
     let _ = logged(e, |e| {
@@ -4833,7 +4820,9 @@ fn prepare_avoid_spheres(e: &mut Engine) -> Vec<u32> {
 fn prepare_the_destructor_cleans_up_only_with_its_owner(e: &mut Engine, stage: u32) -> Vec<u32> {
     alarm_engine(e);
     let this = crime(e);
-    let factions = list_of(e, &[0x8800, 0x8900]);
+    let first_faction = e.mem.alloc(0x40);
+    let second_faction = e.mem.alloc(0x40);
+    let factions = list_of(e, &[first_faction, second_faction]);
     e.set(this, Crime::pListofEnemyFactions, factions);
     if stage == 0 {
         return args![this].to_vec();
@@ -4843,10 +4832,14 @@ fn prepare_the_destructor_cleans_up_only_with_its_owner(e: &mut Engine, stage: u
 
     e.set_global(CLEANUP_OWNER, 0x4400u32);
     e.register_double(CLEANUP_TEST, |_, _| false.into_ret());
-    e.register_double(LISTS_FORGET_CRIME, |_, _| Ret::default());
-    e.register_double(LISTS_FACTION_CHECK, |_, a| (a[1] == 0x8800).into_ret());
     e.register_double(FACTION_RELEASE, |_, _| Ret::default());
-    e.register_double(LISTS_CRIME_ALARM_ACTORS, |_, _| 0u32.into_ret());
+    let kind_list = list_of(e, &[this.addr()]);
+    e.mem.set_u32(PROCESS_LISTS + 0x44, kind_list);
+    let other_crime = crime(e);
+    let other_factions = list_of(e, &[first_faction]);
+    e.set(other_crime, Crime::pListofEnemyFactions, other_factions);
+    let other_crimes = list_of(e, &[other_crime.addr()]);
+    e.mem.set_u32(PROCESS_LISTS + 0x50, other_crimes);
     e.register_double(CRIME_TARGET, |e, a| e.mem.u32(a[0] + 8).into_ret());
     e.register_double(EXTRA_DATA, |_, a| a[0].into_ret());
     e.register_double(CRIME_LIST, |e, a| e.mem.u32(a[0] + 0x10).into_ret());
@@ -4856,7 +4849,8 @@ fn prepare_the_destructor_cleans_up_only_with_its_owner(e: &mut Engine, stage: u
     e.set(this, Crime::pcrimetarget, target);
     e.mem.set_u32(target + 4, 1);
     e.register_double(SLOT_100, |e, a| (e.mem.u32(a[0] + 4) as u8).into_ret());
-    let known = alarm_object(e);
+    let known = e.mem.alloc(0x100);
+    e.mem.set_u32(known, ALARM_VTABLE);
     know(e, this, &[known]);
     if stage == 1 {
         return args![this].to_vec();
@@ -5659,7 +5653,7 @@ fn prepare_scan_callback_skips_flagged_references_and_other_types(
 }
 
 fn prepare_g92_seam_decides_the_skip_variant_0(e: &mut Engine) -> Vec<u32> {
-    use engine_core::extend::{Owner, SiteSlot, jip_patches};
+    use engine_core::extend::{jip_patches, Owner, SiteSlot};
     let fixes = jip_patches::INSTALLED | jip_patches::FIXES;
     let (word, reply, _asked, _added) = [
         (0, Some(0), false, false),
@@ -5680,7 +5674,7 @@ fn prepare_g92_seam_decides_the_skip_variant_0(e: &mut Engine) -> Vec<u32> {
 }
 
 fn prepare_g92_seam_decides_the_skip_variant_1(e: &mut Engine) -> Vec<u32> {
-    use engine_core::extend::{Owner, SiteSlot, jip_patches};
+    use engine_core::extend::{jip_patches, Owner, SiteSlot};
     let fixes = jip_patches::INSTALLED | jip_patches::FIXES;
     let (word, reply, _asked, _added) = [
         (0, Some(0), false, false),
@@ -5701,7 +5695,7 @@ fn prepare_g92_seam_decides_the_skip_variant_1(e: &mut Engine) -> Vec<u32> {
 }
 
 fn prepare_g92_seam_decides_the_skip_variant_2(e: &mut Engine) -> Vec<u32> {
-    use engine_core::extend::{Owner, SiteSlot, jip_patches};
+    use engine_core::extend::{jip_patches, Owner, SiteSlot};
     let fixes = jip_patches::INSTALLED | jip_patches::FIXES;
     let (word, reply, _asked, _added) = [
         (0, Some(0), false, false),
@@ -5722,7 +5716,7 @@ fn prepare_g92_seam_decides_the_skip_variant_2(e: &mut Engine) -> Vec<u32> {
 }
 
 fn prepare_g92_seam_decides_the_skip_variant_3(e: &mut Engine) -> Vec<u32> {
-    use engine_core::extend::{Owner, SiteSlot, jip_patches};
+    use engine_core::extend::{jip_patches, Owner, SiteSlot};
     let fixes = jip_patches::INSTALLED | jip_patches::FIXES;
     let (word, reply, _asked, _added) = [
         (0, Some(0), false, false),
@@ -5743,7 +5737,7 @@ fn prepare_g92_seam_decides_the_skip_variant_3(e: &mut Engine) -> Vec<u32> {
 }
 
 fn prepare_g92_seam_decides_the_skip_variant_4(e: &mut Engine) -> Vec<u32> {
-    use engine_core::extend::{Owner, SiteSlot, jip_patches};
+    use engine_core::extend::{jip_patches, Owner, SiteSlot};
     let fixes = jip_patches::INSTALLED | jip_patches::FIXES;
     let (word, reply, _asked, _added) = [
         (0, Some(0), false, false),
@@ -5764,7 +5758,7 @@ fn prepare_g92_seam_decides_the_skip_variant_4(e: &mut Engine) -> Vec<u32> {
 }
 
 fn prepare_g92_seam_decides_the_skip_variant_5(e: &mut Engine) -> Vec<u32> {
-    use engine_core::extend::{Owner, SiteSlot, jip_patches};
+    use engine_core::extend::{jip_patches, Owner, SiteSlot};
     let fixes = jip_patches::INSTALLED | jip_patches::FIXES;
     let (word, reply, _asked, _added) = [
         (0, Some(0), false, false),
@@ -5785,7 +5779,7 @@ fn prepare_g92_seam_decides_the_skip_variant_5(e: &mut Engine) -> Vec<u32> {
 }
 
 fn prepare_g92_seam_not_asked_for_no_reference_variant_0(e: &mut Engine) -> Vec<u32> {
-    use engine_core::extend::{Owner, SiteSlot, jip_patches};
+    use engine_core::extend::{jip_patches, Owner, SiteSlot};
     let reply = [Some(1), Some(0)][0];
 
     e.on_site(SiteSlot::new(Owner::Jip, 0x009f_50c4), at_g92);
@@ -5797,7 +5791,7 @@ fn prepare_g92_seam_not_asked_for_no_reference_variant_0(e: &mut Engine) -> Vec<
 }
 
 fn prepare_g92_seam_not_asked_for_no_reference_variant_1(e: &mut Engine) -> Vec<u32> {
-    use engine_core::extend::{Owner, SiteSlot, jip_patches};
+    use engine_core::extend::{jip_patches, Owner, SiteSlot};
     let reply = [Some(1), Some(0)][1];
 
     e.on_site(SiteSlot::new(Owner::Jip, 0x009f_50c4), at_g92);
@@ -6337,7 +6331,7 @@ fn prepare_the_new_state_takes_effects_and_unmet_goals(e: &mut Engine) -> Vec<u3
 }
 
 fn prepare_h16_seam_decides_the_applicable_test_variant_0(e: &mut Engine, stage: u32) -> Vec<u32> {
-    use engine_core::extend::{Owner, SiteSlot, jip_patches};
+    use engine_core::extend::{jip_patches, Owner, SiteSlot};
     let word = [
         0,
         jip_patches::FIXES,
@@ -6405,7 +6399,7 @@ fn prepare_h16_seam_decides_the_applicable_test_variant_0(e: &mut Engine, stage:
 }
 
 fn prepare_h16_seam_decides_the_applicable_test_variant_1(e: &mut Engine, stage: u32) -> Vec<u32> {
-    use engine_core::extend::{Owner, SiteSlot, jip_patches};
+    use engine_core::extend::{jip_patches, Owner, SiteSlot};
     let word = [
         0,
         jip_patches::FIXES,
@@ -6473,7 +6467,7 @@ fn prepare_h16_seam_decides_the_applicable_test_variant_1(e: &mut Engine, stage:
 }
 
 fn prepare_h16_seam_decides_the_applicable_test_variant_2(e: &mut Engine, stage: u32) -> Vec<u32> {
-    use engine_core::extend::{Owner, SiteSlot, jip_patches};
+    use engine_core::extend::{jip_patches, Owner, SiteSlot};
     let word = [
         0,
         jip_patches::FIXES,
@@ -6541,7 +6535,7 @@ fn prepare_h16_seam_decides_the_applicable_test_variant_2(e: &mut Engine, stage:
 }
 
 fn prepare_h16_seam_decides_the_applicable_test_variant_3(e: &mut Engine, stage: u32) -> Vec<u32> {
-    use engine_core::extend::{Owner, SiteSlot, jip_patches};
+    use engine_core::extend::{jip_patches, Owner, SiteSlot};
     let word = [
         0,
         jip_patches::FIXES,
@@ -7050,10 +7044,11 @@ fn coordination_common_ll_message_queue_try_push() {
     .goes_by_address(COORDINATION_CALLS)
 
 
-       .inputs(&[Input::Of(&[0,1])])
+       .inputs(&[Input::Of(&[0,1,2])])
        .max_calls(4096)
        .setup(|e,c:&Case|match c.word(0){0=>prepare_linked_message_queue_push_appends_and_reports_allocator_failure(e, 0),
 1=>prepare_linked_message_queue_push_appends_and_reports_allocator_failure(e, 1),
+2=>prepare_linked_message_queue_push_appends_and_reports_allocator_failure(e, 2),
 _=>unreachable!(),
 })
        .run().assert_same();
