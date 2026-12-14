@@ -89,6 +89,21 @@ mod mobile_object;
 #[path = "typed_ai_actor/mobile_object_dialogue.rs"]
 mod mobile_object_dialogue;
 
+/// The bytes of a `CombatController`.
+const COMBAT_CONTROLLER_BYTES: u32 = 0x1ac;
+
+/// A combat controller with its combat state (+0x9c, 0097f6e4, 0097f83b) pointing back at it
+/// (+0x1c4, read by 0099a7dc and 00999411). The state's floats at +0x58 and +0x64 are equal, so
+/// `0099a720` goes straight to `CombatState::Update` (0099a733..0099a73a); the controller's word
+/// at +0xa0 and its kind at +0x144 are clear, so `00981990` answers not fleeing.
+fn combat_controller_with_state(e: &mut engine_core::Engine, controller: u32) {
+    const COMBAT_STATE: u32 = 0x9c;
+    const STATE_CONTROLLER: u32 = 0x1c4;
+    let state = e.mem.alloc(STATE_CONTROLLER + 4);
+    e.mem.set_u32(state + STATE_CONTROLLER, controller);
+    e.mem.set_u32(controller + COMBAT_STATE, state);
+}
+
 fn low_process_dependencies(e: &mut engine_core::Engine) {
     const MINUS_ONE: u32 = 0x0101_2054;
     e.map(MINUS_ONE, 4);

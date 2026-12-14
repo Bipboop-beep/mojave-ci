@@ -584,9 +584,20 @@ fn world(e: &mut Engine, seed: u32) -> u32 {
     let health = e.mem.u32(answer_at(0x004f_8960));
     e.mem.set_u32(r + ACTOR_VALUES, vt);
     answer(e, r + ACTOR_VALUES, VALUE_SLOT, health);
+    // The extra list holds only an `ExtraHealth` (type 0x25, its value at +0xc): the lookup
+    // (`00410220`, by type in its second word) finds it and no other type.
+    const EXTRA_HEALTH: u32 = 0x25;
+    const EXTRA_TYPE: u32 = 4;
     let extra = e.mem.alloc(0x10);
+    e.mem.set_u8(extra + EXTRA_TYPE, EXTRA_HEALTH as u8);
     e.mem.set_u32(extra + 0xc, health);
-    e.register_double(0x0041_0220, move |_, _| ret(extra));
+    e.register_double(0x0041_0220, move |_, a| {
+        ret(if a[1] & 0xff == EXTRA_HEALTH {
+            extra
+        } else {
+            0
+        })
+    });
     let idle = e.mem.u32(answer_at(0x0060_0700));
     e.map(idle, 8);
     e.mem.set_u32(idle, IDLE_A_TEXT);
@@ -810,7 +821,6 @@ fn set_ref_persists() {
     .goes_by_address(BATCH_NATIVES)
     // The persistent data add's and removal's translations run the key helper (`00587440`, called
     // at 00587d99 and 00587eaa) as a plain function.
-    .translation_calls_plainly(&[0x0058_7440])
     // What the world space's persistent add and removal reach through the cell's `AddReference`
     // (`00548230`) and `RemoveReference` (`0054ca90`) in the other families.
     .goes_by_address(&[
@@ -827,6 +837,10 @@ fn set_ref_persists() {
         0x00ec_43fb,
         0x0057_28c0,
         0x0088_5a30,
+        0x0040_6d90,
+        0x0090_5330,
+        0x00ec_7595,
+        0x00ec_75b1,
     ])
     .animation_case()
     .inputs(&seeds_and(&[0, 1, 0x80, 0x100]))

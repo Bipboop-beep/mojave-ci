@@ -726,7 +726,12 @@ fn picture_world(e: &mut Engine, p: Picture, parents: bool) -> [u32; 2] {
     e.mem.set_u32(LAND_ANSWER, land);
     e.mem.set_u32(LOWEST, lowest);
     e.mem.set_u32(HIGHEST, highest);
-    e.mem.set_u32(NORTH_FORM, 0x071b_0000);
+    // The north marker's base form, a static object (type 0x20) the trees' walk passes over.
+    const FORM_TYPE: u32 = 4;
+    const STATIC: u8 = 0x20;
+    let north_form = e.mem.alloc(8);
+    e.mem.set_u8(north_form + FORM_TYPE, STATIC);
+    e.mem.set_u32(NORTH_FORM, north_form);
     let north = if p.north == 0 {
         0
     } else {
@@ -759,22 +764,28 @@ fn picture_world(e: &mut Engine, p: Picture, parents: bool) -> [u32; 2] {
     const CELL_LOCK: u32 = 0x80;
     e.mem.set_u32(cell + CELL_LOCK, 0);
     e.mem.set_u32(cell + CELL_LOCK + 4, 0);
-    e.mem.set_u32(cell + CELL_REFERENCES, north);
-    e.mem.set_u32(cell + CELL_REFERENCES + 4, 0);
     e.mem.set_u8(cell + 0x24, 0x6a | u8::from(p.interior));
-    const REFERENCE_LIST: u32 = 0xac;
-    const REFERENCE_LOCK: u32 = 0x80;
-    e.mem.set_u32(cell + REFERENCE_LOCK, 0);
-    e.mem.set_u32(cell + REFERENCE_LOCK + 4, 0);
-    let reference = e.mem.alloc(0x30);
+    // The cell's references: a tree (base form type 0x25) for the trees' walk, after the north
+    // marker's reference when there is one.
+    let tree = e.mem.alloc(0x30);
     let base = e.mem.alloc(8);
-    let reference_vtable = e.mem.alloc(0x1d4);
-    e.mem.set_u32(reference_vtable + 0x1d0, VT_FN + 0x1d0);
-    e.mem.set_u32(reference, reference_vtable);
-    e.mem.set_u32(reference + 0x20, base);
+    let tree_vtable = e.mem.alloc(0x1d4);
+    e.mem.set_u32(tree_vtable + 0x1d0, VT_FN + 0x1d0);
+    e.mem.set_u32(tree, tree_vtable);
+    e.mem.set_u32(tree + 0x20, base);
     e.mem.set_u8(base + 4, 0x25);
-    e.mem.set_u32(cell + REFERENCE_LIST, reference);
-    e.mem.set_u32(cell + REFERENCE_LIST + 4, 0);
+    const NEXT: u32 = 4;
+    const NODE_BYTES: u32 = 8;
+    let tree_node = if north == 0 {
+        cell + CELL_REFERENCES
+    } else {
+        e.mem.set_u32(cell + CELL_REFERENCES, north);
+        let node = e.mem.alloc(NODE_BYTES);
+        e.mem.set_u32(cell + CELL_REFERENCES + NEXT, node);
+        node
+    };
+    e.mem.set_u32(tree_node, tree);
+    e.mem.set_u32(tree_node + NEXT, 0);
     // The extra list's presence bits, all clear: no extra data, so no lookup takes its lock.
     const EXTRA_PRESENT: u32 = 8;
     const EXTRA_PRESENT_LEN: u32 = 0x15;

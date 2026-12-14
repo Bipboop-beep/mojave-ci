@@ -35,6 +35,9 @@ const IN_PLACE: &[u32] = &[
 // Batch core-001: the rest of the runtime's own file, in four parts; batch core-013: the case and
 // multibyte routines with `_stat64i32` (stat.rs) and the reading side of the streams (in stdio.rs).
 // Batch unplaced-a-002: the game's own wrappers over runtime routines.
+#[allow(dead_code)]
+#[path = "speedtree/crt_fixture.rs"]
+mod crt_fixture;
 #[path = "typed_crt/game_wrappers.rs"]
 mod game_wrappers;
 #[path = "typed_crt/runtime.rs"]
@@ -2268,36 +2271,6 @@ fn crtd_exp_sse2_stack() {
         .assert_same();
 }
 
-/// `fmod`'s descriptor (`011c18e0`) and handler table, as the exe has them.
-fn crtd_fmod_descriptor(e: &mut Engine) {
-    let at = 0x011c_18e0;
-    e.mem.write(at, b"\x04fmod");
-    e.mem.write(at + 0xd, &[2, 0x16]);
-    for (i, target) in [
-        0x00ec_9144u32,
-        0x00ed_26f6,
-        0x00ed_268f,
-        0x00ed_26f6,
-        0x00ed_2654,
-        0x00ed_26f6,
-        0x00ed_268f,
-        0x00ed_26f6,
-        0x00ed_268d,
-        0x00ed_268d,
-        0x00ed_26b7,
-        0x00ed_268d,
-        0x00ed_26f6,
-        0x00ed_26f6,
-        0x00ed_268f,
-        0x00ed_26f6,
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        e.mem.set_u32(at + 0x10 + 4 * i as u32, target);
-    }
-}
-
 #[test]
 fn crtd_fmod() {
     Diff::new(entry!(0x00ec_9130, crt::crt_d::fmod(f64, f64) -> f64))
@@ -2305,7 +2278,7 @@ fn crtd_fmod() {
         .inputs(&[Input::F64, Input::F64, Input::Of(GLOBALS)])
         .float_sweep(FLOAT_SWEEP)
         .setup(crtd_with(|e, case| {
-            crtd_fmod_descriptor(e);
+            crt_fixture::fmod_descriptor(e);
             let mut input = words(case.f64(0)).to_vec();
             input.extend(words(case.f64(1)));
             input
@@ -3838,28 +3811,7 @@ fn math_descriptors(e: &mut Engine) {
     for (k, target) in (0u32..).zip([0x00ed_9301u32, 0x00ed_265d, 0x00ed_2662, 0x00ed_9441]) {
         e.mem.set_u32(0x011c_276a + 0x10 + 4 * k, target);
     }
-    e.mem.write(0x011c_18e0, b"\x04fmod");
-    e.mem.write(0x011c_18e0 + 0xd, &[2, 0x16]);
-    for (k, target) in (0u32..).zip([
-        0x00ec_9144u32,
-        0x00ed_26f6,
-        0x00ed_268f,
-        0x00ed_26f6,
-        0x00ed_2654,
-        0x00ed_26f6,
-        0x00ed_268f,
-        0x00ed_26f6,
-        0x00ed_268d,
-        0x00ed_268d,
-        0x00ed_26b7,
-        0x00ed_268d,
-        0x00ed_26f6,
-        0x00ed_26f6,
-        0x00ed_268f,
-        0x00ed_26f6,
-    ]) {
-        e.mem.set_u32(0x011c_18e0 + 0x10 + 4 * k, target);
-    }
+    crt_fixture::fmod_descriptor(e);
 }
 
 /// `exp` and `fmod` by address with the Pentium flag at 1 give, with the family on and off, what

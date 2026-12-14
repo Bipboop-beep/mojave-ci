@@ -1203,9 +1203,6 @@ impl InWorld for Diff {
             // address here, to its double.
             .goes_by_address(&[0x0048_39c0, 0x0067_4d70, 0x0067_0b90, 0x0067_2dd0])
             .goes_by_address(MODIFIER_LIST_OTHERS)
-            // The translation of `ModifierList::SaveGame` calls `00937870` plainly (`0093792b`,
-            // `00937991`).
-            .translation_calls_plainly(&[0x0093_7870])
             .inputs(&[Input::Of(seeds)])
             .setup(move |e, case| {
                 let mut w = World::new(e, case.word(0));
@@ -1519,6 +1516,7 @@ fn other_process(w: &mut World) -> Vec<u32> {
 #[test]
 fn copy() {
     Diff::new(entry!(0x008d_0660, base_process::copy(Ptr, Ptr)))
+        .goes_by_address(&[0x0066_e920])
         .in_world(&MOST, other_process)
         .run()
         .assert_same();
@@ -1783,6 +1781,7 @@ fn low_process_load_first_seeds() {
     .ignore_calls(LOW_IN_PLACE)
     .allow_nan_payloads()
     .goes_by_address(&[0x0085_79e0])
+    .goes_by_address(&[0x0066_e920])
     .run()
     .assert_same();
 }
@@ -1797,6 +1796,7 @@ fn low_process_load_last_seeds() {
     .ignore_calls(LOW_IN_PLACE)
     .allow_nan_payloads()
     .goes_by_address(&[0x0085_79e0])
+    .goes_by_address(&[0x0066_e920])
     .run()
     .assert_same();
 }
@@ -1811,6 +1811,7 @@ fn middle_low_process_load_first_seeds() {
     .ignore_calls(LOW_IN_PLACE)
     .allow_nan_payloads()
     .goes_by_address(&[0x0085_79e0])
+    .goes_by_address(&[0x0066_e920])
     .run()
     .assert_same();
 }
@@ -1825,6 +1826,7 @@ fn middle_low_process_load_last_seeds() {
     .ignore_calls(LOW_IN_PLACE)
     .allow_nan_payloads()
     .goes_by_address(&[0x0085_79e0])
+    .goes_by_address(&[0x0066_e920])
     .run()
     .assert_same();
 }

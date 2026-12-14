@@ -153,6 +153,8 @@ fn stand_ins(e: &mut Engine) {
         0x008d_5cb0,
         0x0049_94f0,
         0x0056_acb0,
+        // `CombatState::Update`, the combat state's own boundary.
+        0x0099_93c0,
     ] {
         e.register(quiet, |_, _| ret(0));
     }
@@ -492,7 +494,8 @@ fn actor_p2_items_damage_equipment() {
             }
             13 => {
                 answer_slot(e, w.process, 0x454, 1);
-                let controller = e.mem.alloc(0x1ac);
+                let controller = e.mem.alloc(super::COMBAT_CONTROLLER_BYTES);
+                super::combat_controller_with_state(e, controller);
                 answer_slot(e, w.actor, 0x428, controller);
                 e.mem.set_u8(w.actor + 0x18d, 1);
                 (health, amount) = (5.0, 10.0);

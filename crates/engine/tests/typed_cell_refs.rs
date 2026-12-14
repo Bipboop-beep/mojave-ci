@@ -183,7 +183,7 @@ const ANSWER_3D: u32 = 0x108;
 const ANSWER_CAST: u32 = 0x10c;
 
 /// The callees that stand in.
-const DOUBLES: [u32; 20] = [
+const DOUBLES: [u32; 19] = [
     0x0040_4eb0,
     0x0040_4ee0,
     0x0054_c740, // the cell's scripts
@@ -199,7 +199,6 @@ const DOUBLES: [u32; 20] = [
     0x005a_c750, // Script::SetActionFlag
     0x00ec_43fb, // __RTDynamicCast
     0x0096_f400, // ProcessLists::RemoveActorFromTempChangeList
-    0x0045_43c0, // the flagged cell's havok world (005535f0): none
     0x0041_bb10, // the flagged cell's MOPP (005535f0 by way of 00537b30)
     0x0041_8830, // the extra list's ScriptLocals
     0x005e_24d0, // the script run manager's instance
@@ -546,7 +545,29 @@ fn reference(e: &mut Engine, d: &mut Draw, vtables: [u32; 2], markers: [u32; 2])
     e.mem.set_u32(r + ANSWER_3D, node);
     e.mem
         .set_u32(r + ANSWER_CAST, if d.next(4) == 0 { 0 } else { r });
+    give_room(e, r, vtables[0]);
     r
+}
+
+/// The reference's multibound room, kept in its extra list where the room getter (`00420ed0`, a
+/// stand-in) reads it, so `GetMultiBoundRoom` (`005699b0`) takes it at 00569a18 and builds none.
+/// The room's bound holds a shape the cell's attach moves to the reference's position.
+fn give_room(e: &mut Engine, reference: u32, vtable: u32) {
+    const EXTRA_LIST: u32 = 0x44;
+    const ROOM: u32 = 0x1c;
+    const ROOM_BYTES: u32 = 0xec;
+    const ROOM_BOUND: u32 = 0xac;
+    const BOUND_BYTES: u32 = 0x10;
+    const BOUND_SHAPE: u32 = 0xc;
+    const SHAPE_BYTES: u32 = 0xc0;
+    let room = e.mem.alloc(ROOM_BYTES);
+    let bound = e.mem.alloc(BOUND_BYTES);
+    let shape = e.mem.alloc(SHAPE_BYTES);
+    e.mem.set_u32(shape, vtable);
+    e.mem.set_u32(bound + BOUND_SHAPE, shape);
+    e.mem.set_u32(room + ROOM_BOUND, bound);
+    e.mem.set_u32(room, vtable);
+    e.mem.set_u32(reference + EXTRA_LIST + ROOM, room);
 }
 
 /// The world of a seed: its cell.
@@ -728,7 +749,14 @@ fn references_after_load() {
     .goes_by_address(ATTACH_CALLS)
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0047_c850, 0x0043_fcd0])
+    .goes_by_address(&[
+        0x0047_c850,
+        0x0043_fcd0,
+        0x0050_d1d0,
+        0x0050_d1f0,
+        0x0050_d210,
+        0x0050_d230,
+    ])
     // `00550c60`'s cell lock (the game update family's), a stand-in here.
     .goes_by_address(&[0x0054_1ac0, 0x0054_1ae0])
     // The model loader's queue runs as itself: its other families' calls by address, its in-place
@@ -761,7 +789,14 @@ fn references_after_load_with_the_list_in_sight() {
     .goes_by_address(ATTACH_CALLS)
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
-    .goes_by_address(&[0x0047_c850, 0x0043_fcd0])
+    .goes_by_address(&[
+        0x0047_c850,
+        0x0043_fcd0,
+        0x0050_d1d0,
+        0x0050_d1f0,
+        0x0050_d210,
+        0x0050_d230,
+    ])
     .goes_by_address(&[0x0054_1ac0, 0x0054_1ae0])
     .goes_by_address(&[0x0040_b460, 0x008d_6f30])
     .goes_by_address(&[0x0042_ce10])
@@ -2379,7 +2414,13 @@ fn tes_load_reference() {
         0x0045_1ef0,
         cell_refs::scene::load_reference(u32, u32, u32, u32, u8)
     ))
-    .goes_by_address(&[0x004b_f220])
+    .goes_by_address(&[
+        0x004b_f220,
+        0x0050_d1d0,
+        0x0050_d1f0,
+        0x0050_d210,
+        0x0050_d230,
+    ])
     .goes_by_address(BATCH_NATIVES)
     .goes_by_address(ATTACH_CALLS)
     .family(&CELL_REFS)

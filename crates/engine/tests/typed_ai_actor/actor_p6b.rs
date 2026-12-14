@@ -695,7 +695,8 @@ fn actor_p6_followers_and_packages() {
     ))
     .control_words(&[OTHER_THREADS])
     .on_world(&[Input::Flag, Input::Flag], |e, w, case| {
-        let speaker = e.mem.alloc(0x1ac);
+        let speaker = e.mem.alloc(super::COMBAT_CONTROLLER_BYTES);
+        super::combat_controller_with_state(e, speaker);
         answer(
             e,
             w.actor,

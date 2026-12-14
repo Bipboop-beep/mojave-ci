@@ -17381,6 +17381,14 @@ fn havok_world_m_get_viewer_strings() {
             e.map(0x0126_7000, 0x2000);
             e.register(0x00a7_d370, |_, _| ret(0x7004));
             e.register(0x00a7_d510, |_, _| ret(0x7008));
+            e.register(0x00a7_d5a0, |_, _| ret(0x700c));
+            // bhkRefObject's strings (00c87de0) format the object's word (00c87e94) and name it
+            // (00c87ea3): the formatter (00406d00) writes a text, the naming stands in.
+            e.register(0x0040_6d00, |e, a| {
+                e.mem.set_cstr(a[0], b"1");
+                Ret::default()
+            });
+            e.register(0x00a7_d5e0, |_, _| ret(0x7010));
             e.register(WORLD_M_VECTOR_TO_POINT, |_, _| Ret::default());
             e.register(WORLD_M_NI_GET, |_, _| ret(0x7000));
             e.register(WORLD_M_NI_POINT3_GET, |_, a| ret(0x8000 + a[1]));

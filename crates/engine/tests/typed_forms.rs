@@ -136,6 +136,8 @@ const EDITOR_ID_MAP: u32 = 0x011c_54c8;
 const SAVE_BUFFER: u32 = 0x011c_54cc;
 const SAVE_BUFFER_SIZE: u32 = 0x011c_54d0;
 const BIG_ENDIAN: u32 = 0x011c_54ba;
+/// Set once `TESForm`'s constructor has checked the form type table (004833d8, set at 00483518).
+const FORM_TABLE_CHECKED: u32 = 0x011c_54b8;
 const DATA_HANDLER: u32 = 0x011c_3f2c;
 const SAVE_LOAD_GAME: u32 = 0x011d_e45c;
 const BGS_SAVE_LOAD_GAME: u32 = 0x011d_df38;
@@ -772,10 +774,74 @@ fn form(e: &mut Engine, kind: u32, flags: u32, id: u32) -> u32 {
     f
 }
 
-fn form_constructor_answers(e: &mut Engine, created: u32) {
-    for constructor in [0x0060_1170, 0x005f_7230] {
-        e.register_double(constructor, move |_, _| ret(created));
+/// TESNPC's size in `CreateFormOfType`'s table (00465110) and the vtables its constructor
+/// (00601170) stores, the object's own (at +0) first.
+const NPC_BYTES: u32 = 0x20c;
+const NPC_VTABLE: u32 = 0x0104_a2f4;
+const NPC_VTABLES: [u32; 15] = [
+    NPC_VTABLE,
+    0x0104_a284,
+    0x0104_a270,
+    0x0104_a25c,
+    0x0104_a23c,
+    0x0104_a21c,
+    0x0104_a204,
+    0x0104_a1f0,
+    0x0104_a1dc,
+    0x0104_a1c8,
+    0x0104_a1a4,
+    0x0104_a190,
+    0x0104_a160,
+    0x0104_a14c,
+    0x0104_a138,
+];
+const NPC_VTABLE_PAGE: u32 = 0x0104_a000;
+
+/// The NPC `CreateFormOfType` makes: operator new's heap (00aa3e40) hands out a fresh block of
+/// TESNPC's size and the constructor runs on it. Each vtable it stores holds the test vtable's
+/// stand-in slots up to the next one's RTTI word.
+fn npc_from_the_heap(e: &mut Engine) -> u32 {
+    e.map(NPC_VTABLE_PAGE, 0x1000);
+    let mut bases = NPC_VTABLES;
+    bases.sort_unstable();
+    for (index, &base) in bases.iter().enumerate() {
+        let end = bases
+            .get(index + 1)
+            .map_or(base + VTABLE_SPAN, |next| next - WORD);
+        for at in (base..end).step_by(WORD as usize) {
+            let slot = e.mem.u32(VTABLE + (at - base));
+            e.mem.set_u32(at, slot);
+        }
     }
+    // A running game has built forms before: the type table check is behind it.
+    e.mem.set_u8(FORM_TABLE_CHECKED, 1);
+    // `TESNPC::InitializeData` copies the face-gen manager's default coordinates (its instance at
+    // 011d59e8, the coordinates at +8): here all four matrices are empty.
+    const FACE_GEN_MANAGER: u32 = 0x011d_59e8;
+    const FACE_GEN_MANAGER_BYTES: u32 = 0x1200;
+    e.map(FACE_GEN_MANAGER & !0xfff, 0x1000);
+    let manager = e.mem.alloc(FACE_GEN_MANAGER_BYTES);
+    e.mem.set_u32(FACE_GEN_MANAGER, manager);
+    // The constructor gives the NPC its form type (0x2a, 006012ea) through the type setter, which
+    // stores the byte at +4 (004f15ad) where the world's double only answers.
+    const SET_FORM_TYPE: u32 = 0x004f_15a0;
+    const FORM_TYPE: u32 = 4;
+    e.register_double(SET_FORM_TYPE, |e, a| {
+        e.mem.set_u8(a[0] + FORM_TYPE, a[1] as u8);
+        Ret::default()
+    });
+    let created = heap_block(e, NPC_BYTES);
+    e.mem.set_u32(created, VTABLE);
+    e.register_double(ALLOCATE, move |e, a| {
+        if a[1] == NPC_BYTES {
+            ret(created)
+        } else if e.mem.u32(NEW_FAILS) != 0 {
+            ret(0)
+        } else {
+            ret(heap_block(e, a[1]))
+        }
+    });
+    created
 }
 
 /// A file `TESFile::GetMaster` accepts (`master`: bit 0 of its flags) or not, with no next file, an
@@ -2431,7 +2497,7 @@ fn construct() {
         .setup(|e, case| {
             world(e);
             match case.word(0) {
-                0 => e.mem.set_u8(0x011c_54b8, 1),
+                0 => e.mem.set_u8(FORM_TABLE_CHECKED, 1),
                 table => fresh_form_table(e, table - 1),
             }
             let f = e.mem.alloc(0x40);
@@ -2881,6 +2947,31 @@ const ABD_IN_PLACE: &[u32] = &[
     0x004f_d3c0, // and load entry
     0x008d_f040, // its version byte
     0x0042_cde0, // the inventory changes' empty-list test
+];
+/// The bodies the new NPC's native constructors do in place (see `object`'s, `ai_form`'s,
+/// `form_components`' and `word_vector`'s module comments): left out of the translation's calls in the tests that make
+/// an NPC.
+const NPC_IN_PLACE: &[u32] = &[
+    0x0050_e9c0, // the box's constructor
+    0x0068_0890, // the AI form's package list constructor
+    0x0048_7220, // the health form's InitializeDataComponent
+    0x0044_9fd0, // a word vector's constructor, its allocator's (006815c0) in place
+];
+/// The new NPC's constructors' callees in other families, which their own tests run.
+const NPC_COMPONENTS_BY_ADDRESS: &[u32] = &[
+    0x00aa_1070,
+    0x0040_2d00,
+    0x0040_37b0,
+    0x0063_3c90,
+    0x0047_c850,
+    0x0066_b0d0,
+    0x006e_5cc0,
+    0x0065_21e0,
+    0x0065_29a0,
+    0x0066_2820,
+    0x0096_11e0,
+    0x006e_cd40,
+    0x008c_6060,
 ];
 /// The pages of the settings, the karma tables and the constants the component reads.
 const ACTOR_PAGES: [u32; 6] = [
@@ -3455,6 +3546,9 @@ fn abd_apply_template() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .actor()
+    .ignore_calls(NPC_IN_PLACE)
+    // The new NPC's components in other families.
+    .goes_by_address(NPC_COMPONENTS_BY_ADDRESS)
     .translation_calls_plainly(&[0x00ed_4563, 0x004b_ffb0])
     .goes_by_address(&[0x0042_14f0, 0x0042_1c30, 0x0043_d4d0, 0x008d_6f30])
     .goes_by_address(&[0x004b_ffb0, 0x00ec_7d40])
@@ -3497,10 +3591,9 @@ fn apply_template_world(e: &mut Engine, words: [u32; 4]) -> Vec<u32> {
     if matches!(words[0], 0x2c | 0x2d) {
         leveled_template(e, c);
     }
-    let created = actor_data(e, 8) - 0x30;
     // `CreateFormOfType` makes a form of the base's type (0x2a, a `TESNPC`), whose container (+0x64)
     // the inventory passes reach: an empty one.
-    e.mem.set_u8(created + 4, 0x2a);
+    let created = npc_from_the_heap(e);
     let actor = match words[1] {
         0 => 0,
         kind => {
@@ -3538,9 +3631,10 @@ fn apply_template_world(e: &mut Engine, words: [u32; 4]) -> Vec<u32> {
             let base = form(e, 0x2a, 0, 0x501);
             e.mem.set_u32(a + 0x20, base);
             // SetObjectReference installs the newly created base before InitScript casts it.
-            give_casts(
+            give_casts_at(
                 e,
                 created,
+                NPC_VTABLE,
                 &[TYPE_TES_FORM],
                 &[(TYPE_SCRIPTABLE_FORM, scriptable)],
             );
@@ -3569,7 +3663,6 @@ fn apply_template_world(e: &mut Engine, words: [u32; 4]) -> Vec<u32> {
         set_answer(e, 0x0041_21b0, flag);
         e.mem.set_u32(0x011c_5290, 0x55);
     }
-    form_constructor_answers(e, created);
     vec![c, actor]
 }
 
@@ -3690,6 +3783,10 @@ fn abd_create_template_actor_base() {
     ))
     .goes_by_address(LOCKFREE_HELPERS)
     .actor()
+    .ignore_calls(NPC_IN_PLACE)
+    // The new NPC's components in other families.
+    .goes_by_address(NPC_COMPONENTS_BY_ADDRESS)
+    .goes_by_address(&[0x0096_a2d0, 0x0048_3710])
     .inputs(&[Input::Of(&[0, 1, 0x101])])
     .setup(|e, case| {
         actor_world(e);
@@ -3697,8 +3794,7 @@ fn abd_create_template_actor_base() {
         const TLS_LOADER_FLAG: u32 = 0x294;
         let flag = e.tls() + TLS_LOADER_FLAG;
         e.mem.set_u32(flag, case.word(0));
-        let created = actor_data(e, 8) - 0x30;
-        form_constructor_answers(e, created);
+        npc_from_the_heap(e);
         vec![form(e, 0x2a, 0, 0x600), 0x4321]
     })
     .goes_by_address(&[0x0046_2480])
@@ -7346,7 +7442,7 @@ fn ob_dying(e: &mut Engine, flags: u32, count: u32, save_games: bool) -> u32 {
 
 /// A form to construct over: `TESForm`'s constructor with its table packed and no handler.
 fn ob_fresh(e: &mut Engine) -> u32 {
-    e.mem.set_u8(0x011c_54b8, 1);
+    e.mem.set_u8(FORM_TABLE_CHECKED, 1);
     ob_garbage(e, 0x40)
 }
 
@@ -11697,7 +11793,7 @@ fn pf_construct() {
             ob_world(e);
             pf_doubles(e);
             e.mem.set_u32(FORM_COUNT, case.word(0));
-            e.mem.set_u8(0x011c_54b8, 1);
+            e.mem.set_u8(FORM_TABLE_CHECKED, 1);
             vec![ob_garbage(e, 0x80)]
         })
         .goes_by_address(&[0x00aa_1070])
@@ -11751,7 +11847,7 @@ fn pf_create_package() {
             ob_world(e);
             pf_doubles(e);
             e.mem.set_u32(FORM_COUNT, 5);
-            e.mem.set_u8(0x011c_54b8, 1);
+            e.mem.set_u8(FORM_TABLE_CHECKED, 1);
             e.mem.set_u32(NEW_FAILS, case.word(1));
             // JIP LN installed (1: its H16 seam answers nothing, 2: the 0x18c size it patches in).
             if case.word(2) != 0 {
@@ -15444,7 +15540,7 @@ fn av_callees(e: &mut Engine) {
     }
     e.mem.write(ACTOR_VALUE_FORMAT, b"AV%s\0");
     // The form-type table, checked already (the world has its packed words).
-    e.mem.set_u8(0x011c_54b8, 1);
+    e.mem.set_u8(FORM_TABLE_CHECKED, 1);
     for address in [
         0x0040_2d00,
         0x0040_37f0,
@@ -16641,7 +16737,7 @@ fn caravan_card_construct() {
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             ob_world(e);
-            e.mem.set_u8(0x011c_54b8, 1);
+            e.mem.set_u8(FORM_TABLE_CHECKED, 1);
             vec![caravan_card(e)]
         })
         .goes_by_address(&[0x00aa_1070])
@@ -16695,7 +16791,7 @@ fn caravan_card_destruct() {
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             ob_world(e);
-            e.mem.set_u8(0x011c_54b8, 1);
+            e.mem.set_u8(FORM_TABLE_CHECKED, 1);
             vec![caravan_card(e)]
         })
         .run()
@@ -16716,7 +16812,7 @@ fn caravan_card_scalar_deleting_destructor() {
     .inputs(&[Input::Of(&[0]), Input::Flag])
     .setup(|e, case| {
         ob_world(e);
-        e.mem.set_u8(0x011c_54b8, 1);
+        e.mem.set_u8(FORM_TABLE_CHECKED, 1);
         vec![caravan_card(e), case.word(1)]
     })
     .run()
@@ -16963,7 +17059,7 @@ fn caravan_thunk_to_the_deleting_destructor() {
     .inputs(&[Input::Of(&[0]), Input::Flag])
     .setup(|e, case| {
         ob_world(e);
-        e.mem.set_u8(0x011c_54b8, 1);
+        e.mem.set_u8(FORM_TABLE_CHECKED, 1);
         // The thunk is called on a base sub-object 0x3c into the card.
         let card = caravan_card(e);
         vec![card + 0x3c, case.word(1)]
@@ -17078,7 +17174,7 @@ fn globals_construct() {
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             world(e);
-            e.mem.set_u8(0x011c_54b8, 1);
+            e.mem.set_u8(FORM_TABLE_CHECKED, 1);
             e.mem.set_u32(FORM_COUNT, 5);
             e.register(0x0040_37b0, |_, _| Ret::default());
             e.register(0x004f_15a0, |_, _| Ret::default());
@@ -17302,7 +17398,7 @@ fn media_controller_construct() {
         .setup(|e, _| {
             world(e);
             media_globals(e);
-            e.mem.set_u8(0x011c_54b8, 1);
+            e.mem.set_u8(FORM_TABLE_CHECKED, 1);
             e.register(0x0040_2d00, |_, _| Ret::default());
             e.register(0x004f_15a0, |_, _| Ret::default());
             e.register(0x0047_0470, |_, _| Ret::default());
@@ -17826,7 +17922,7 @@ fn media_media_set_construct() {
         .setup(|e, _| {
             world(e);
             media_globals(e);
-            e.mem.set_u8(0x011c_54b8, 1);
+            e.mem.set_u8(FORM_TABLE_CHECKED, 1);
             e.register(0x0040_2d00, |_, _| Ret::default());
             e.register(0x004f_15a0, |_, _| Ret::default());
             e.register(0x0040_37b0, |_, _| Ret::default());
@@ -18484,7 +18580,7 @@ fn media_ammo_effect_construct() {
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             world(e);
-            e.mem.set_u8(0x011c_54b8, 1);
+            e.mem.set_u8(FORM_TABLE_CHECKED, 1);
             e.register(0x0040_2d00, |_, _| Ret::default());
             e.register(0x004f_15a0, |_, _| Ret::default());
             vec![e.mem.alloc(0x30)]
@@ -18758,7 +18854,7 @@ fn ls_load_screen_construct_and_destruct() {
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             world(e);
-            e.mem.set_u8(0x011c_54b8, 1);
+            e.mem.set_u8(FORM_TABLE_CHECKED, 1);
             e.mem.set_u32(FORM_COUNT, 5);
             e.map(0x0102_3000, 0x1000);
             e.mem.set_u32(0x0102_3cd8, 0x7f80_0001);
@@ -18887,7 +18983,7 @@ fn ls_category_construct_destruct() {
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             world(e);
-            e.mem.set_u8(0x011c_54b8, 1);
+            e.mem.set_u8(FORM_TABLE_CHECKED, 1);
             e.mem.set_u32(FORM_COUNT, 5);
             e.register(0x0040_2d00, |_, _| Ret::default());
             e.register(0x004f_15a0, |_, _| Ret::default());
@@ -18945,7 +19041,7 @@ fn ls_recipe_construct_destruct() {
         .inputs(&[Input::Of(&[0])])
         .setup(|e, _| {
             world(e);
-            e.mem.set_u8(0x011c_54b8, 1);
+            e.mem.set_u8(FORM_TABLE_CHECKED, 1);
             e.mem.set_u32(FORM_COUNT, 5);
             e.register(0x0040_2d00, |_, _| Ret::default());
             e.register(0x004f_15a0, |_, _| Ret::default());

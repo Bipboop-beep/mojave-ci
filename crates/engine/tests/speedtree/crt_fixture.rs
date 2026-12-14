@@ -84,3 +84,34 @@ pub fn c_locale(e: &mut Engine, block: u32) {
     e.mem.set_u32(CURRENT_LOCINFO, loc);
     e.mem.set_u32(LOCALE_FLAGS, 3);
 }
+
+/// `fmod`'s descriptor (`011c18e0`) as the exe has it: the name, the argument count and flags at
+/// +0xd, and the handler of each pair of argument classes from +0x10. Its page has to be mapped.
+#[allow(dead_code)]
+pub fn fmod_descriptor(e: &mut Engine) {
+    const FMOD_DESCRIPTOR: u32 = 0x011c_18e0;
+    const COUNT_AND_FLAGS: u32 = 0xd;
+    const HANDLERS: u32 = 0x10;
+    e.mem.write(FMOD_DESCRIPTOR, b"\x04fmod");
+    e.mem.write(FMOD_DESCRIPTOR + COUNT_AND_FLAGS, &[2, 0x16]);
+    for (k, target) in (0u32..).zip([
+        0x00ec_9144u32,
+        0x00ed_26f6,
+        0x00ed_268f,
+        0x00ed_26f6,
+        0x00ed_2654,
+        0x00ed_26f6,
+        0x00ed_268f,
+        0x00ed_26f6,
+        0x00ed_268d,
+        0x00ed_268d,
+        0x00ed_26b7,
+        0x00ed_268d,
+        0x00ed_26f6,
+        0x00ed_26f6,
+        0x00ed_268f,
+        0x00ed_26f6,
+    ]) {
+        e.mem.set_u32(FMOD_DESCRIPTOR + HANDLERS + 4 * k, target);
+    }
+}

@@ -958,13 +958,9 @@ impl Mover for Diff {
         self.family(&AI)
             .family(&leaf::LEAVES)
             .goes_by_address(BY_ADDRESS)
-            .translation_calls_plainly(&[
-                0x009e_1640,
-                0x009e_2660,
-                0x009e_54a0,
-                0x009e_55e0,
-                0x009e_6870,
-            ])
+            // The heading's sine and cosine (`009e1640`): the sky's angle tables and the string
+            // length.
+            .goes_by_address(&[0x0063_9730, 0x0082_5c00])
             .ignore_calls(IN_PLACE)
             .max_calls(4000)
             .inputs(inputs)

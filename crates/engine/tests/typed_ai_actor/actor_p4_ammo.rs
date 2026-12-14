@@ -272,7 +272,8 @@ fn stand_ins(e: &mut Engine) {
         0x004c_0bf0 => 0x2e, 0x0052_4b40 => 0x30, 0x0049_94f0 => 0x31, 0x0044_59e0 => 0x32,
         0x0049_4740 => 0x38, 0x0047_bcf0 => 0x3a, 0x0052_4b60 => 0x3b, 0x0056_0cf0 => 0x3c,
         0x004a_b5b0 => 0x40,
-        0x008d_5cb0 => 0x43, 0x0043_d4d0 => 0x44, 0x0087_a730 => 0x45,
+        // `CombatState::Update`, the combat state's own boundary.
+        0x0099_93c0 => 0x42, 0x008d_5cb0 => 0x43, 0x0043_d4d0 => 0x44, 0x0087_a730 => 0x45,
         0x0040_fc90 => 0x46, 0x0044_edb0 => 0x47,
         // `Actor::SetAnimAction`'s and the weapon-out state's callees.
         0x0048_f7f0 => 0x49, 0x005f_2420 => 0x4a, 0x0064_50c0 => 0x4b, 0x009c_8950 => 0x4d,
@@ -352,10 +353,8 @@ struct World {
 
 /// A world of `seed`.
 fn world(e: &mut Engine, seed: u32) -> World {
-    const COMBAT_STATE: u32 = 0x9c;
-    e.map(CONTROLLER, COMBAT_STATE + 4);
-    let state = e.mem.alloc(4);
-    e.mem.set_u32(CONTROLLER + COMBAT_STATE, state);
+    e.map(CONTROLLER, super::COMBAT_CONTROLLER_BYTES);
+    super::combat_controller_with_state(e, CONTROLLER);
     stand_ins(e);
     let mut r = Rng(0x9e37_79b9_7f4a_7c15 ^ u64::from(seed).wrapping_mul(0x2545_f491));
     let actor = object(e, 0x700);

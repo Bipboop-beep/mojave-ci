@@ -180,7 +180,6 @@ const GET_TARGET: u32 = 0x0040_30b0;
 const GET_WORLD_LOCATION: u32 = 0x0057_5650;
 const GROUP_ARRAY_SIZE: u32 = 0x0044_ddc0;
 const GROUP_COMBAT_MANAGER: u32 = 0x011f_1958;
-const GROUP_FIND_MEMBER: u32 = 0x0098_6670;
 const GROUP_MINUS_ONE: u32 = 0x0101_2054;
 const GROUP_OPERATOR_DELETE: u32 = 0x0040_1030;
 const GROUP_OPERATOR_NEW: u32 = 0x00aa_13e0;
@@ -241,9 +240,10 @@ const LOS_GRID_MAP_UPDATE: u32 = 0x006e_0320;
 const LOS_SEARCH_LIMIT: u32 = 0x0108_e060;
 const MANAGER: u32 = 0x7300_0000;
 const MAX_FLOAT: u32 = 0x0108_d540;
+/// The `FLT_MAX` a time stamp's save and load test against (`CombatTimeStamp::SaveGame`, 009a5f90).
+const TIME_STAMP_LIMIT: u32 = 0x0108_e360;
+const TIME_STAMP_LIMIT_PAGE: u32 = 0x0108_e000;
 const ACTIVITY_WAIT_MAX: u32 = 0x0101_6970;
-const MEMBER_ARRAY_ADD: u32 = 0x0098_f180;
-const MEMBER_ARRAY_REMOVE_AT: u32 = 0x0098_f1f0;
 const MEMBER_AT: u32 = 0x006d_ad90;
 const MEMBER_OF_GROUP: u32 = 0x0098_8790;
 const MEMORY_SYSTEM_GET_INSTANCE: u32 = 0x00cb_bfc0;
@@ -457,18 +457,9 @@ const N025_EXTERNAL: &[u32] = &[
     0x0097_ede0,
     0x0097_ee90,
     0x0097_fd40,
-    0x0098_9140,
-    0x0098_9700,
-    0x0098_cb30,
-    0x0098_cc20,
-    0x0098_f1f0,
     0x0099_5890,
     0x009a_0240,
     0x009a_0260,
-    0x009a_3950,
-    0x009a_3a80,
-    0x009a_3c50,
-    0x009a_5f20,
     0x00aa_13e0,
     0x00ec_43fb,
     // Callees of this file's older functions that the batch n025_calls directly.
@@ -652,7 +643,6 @@ const STATE_COMBAT_STRENGTH: u32 = 0x0045_3700;
 const STEP_LISTS: u32 = 0x011f_13d0;
 const STRATEGY_DELAY: u32 = 0x0101_712c;
 const STRATEGY_INDEX: u32 = 0x0072_6070;
-const TARGET_ARRAY_REMOVE_AT: u32 = 0x0098_ef10;
 const TARGET_COUNT: u32 = 0x005a_4320;
 const TASKLET_BASE_CONSTRUCTOR: u32 = 0x006c_7850;
 const TASKLET_OFFSETS: [u32; 6] = [0x00, 0x40, 0x78, 0xbc, 0xf8, 0x138];
@@ -1297,6 +1287,7 @@ fn alarm_engine(e: &mut Engine) {
         e.map(page, 0x1000);
     }
     e.map(GAME, 0x30000);
+    time_stamp_limit(e);
     e.set_global(ALARM_SAVE_LOAD_GAME, GAME);
     e.register_double(ALARM_NODE_ITEM, |_, a| a[0].into_ret());
     e.register_double(ALARM_NODE_NEXT, |e, a| e.mem.u32(a[0] + 4).into_ret());
@@ -1403,31 +1394,8 @@ fn array_doubles(e: &mut Engine) {
 fn array_engine(e: &mut Engine) {
     group_engine(e);
     with_manager(e);
-    e.register_double(MEMBER_ARRAY_ADD, |e, a| {
-        let (buffer, size) = (e.mem.u32(a[0] + 4), e.mem.u32(a[0] + 8));
-        let bytes = e.mem.bytes(a[1], 0x14);
-        e.mem.write(buffer + size * 0x14, &bytes);
-        e.mem.set_u32(a[0] + 8, size + 1);
-        size.into_ret()
-    });
-    e.register_double(TARGET_ARRAY_REMOVE_AT, |e, a| {
-        let (buffer, size) = (e.mem.u32(a[0] + 4), e.mem.u32(a[0] + 8));
-        let tail = e
-            .mem
-            .bytes(buffer + (a[1] + 1) * 0x68, (size - a[1] - 1) * 0x68);
-        e.mem.write(buffer + a[1] * 0x68, &tail);
-        e.mem.set_u32(a[0] + 8, size - 1);
-        Ret::default()
-    });
-    e.register_double(MEMBER_ARRAY_REMOVE_AT, |e, a| {
-        let (buffer, size) = (e.mem.u32(a[0] + 4), e.mem.u32(a[0] + 8));
-        let tail = e
-            .mem
-            .bytes(buffer + (a[1] + 1) * 0x14, (size - a[1] - 1) * 0x14);
-        e.mem.write(buffer + a[1] * 0x14, &tail);
-        e.mem.set_u32(a[0] + 8, size - 1);
-        Ret::default()
-    });
+    // The member array's add (0098f180) and the target and member arrays' removals (0098ef10,
+    // 0098f1f0) are main's natives and run over the arrays' real buffers.
 
     e.register_double(WORLD_LOCATION_CONSTRUCT, |_, a| a[0].into_ret());
     e.register_double(GET_WORLD_LOCATION, |_, a| a[1].into_ret());
@@ -1572,8 +1540,29 @@ fn cluster_group(e: &mut Engine, positions: &[f32], space: u32) -> Ptr<CombatGro
     group
 }
 
+/// The world states' table (`011a55b0`, 8 bytes an entry) as the exe holds it: each state's
+/// name (read at 009aa12c) and whether its value is a bit mask (the byte at +4, read at 009aae1c).
+fn world_states(e: &mut Engine) {
+    const WORLD_STATES: u32 = 0x011a_55b0;
+    const ENTRY_BYTES: u32 = 8;
+    const IS_MASK: u32 = 4;
+    const MASKS: [bool; 20] = [
+        false, true, true, false, false, false, false, false, false, false, false, false, true,
+        true, false, false, false, false, true, false,
+    ];
+    e.map(WORLD_STATES & !0xfff, 0x1000);
+    for (kind, mask) in (0u32..).zip(MASKS) {
+        let entry = WORLD_STATES + kind * ENTRY_BYTES;
+        let name = e.mem.alloc(0x10);
+        e.mem.set_cstr(name, format!("State {kind}").as_bytes());
+        e.mem.set_u32(entry, name);
+        e.mem.set_u8(entry + IS_MASK, u8::from(mask));
+    }
+}
+
 fn connections(e: &mut Engine, root: bool, goals: &[(u32, u32, u32)]) -> Connections {
     log_calls(e);
+    world_states(e);
     list_doubles(e);
     array_doubles(e);
     e.map(SCRAP_ALIGNMENT & !0xfff, 0x1000);
@@ -1610,7 +1599,7 @@ fn connections(e: &mut Engine, root: bool, goals: &[(u32, u32, u32)]) -> Connect
     e.mem.set_u32(state + 0xdc, goals.len() as u32);
     e.map(STEP_LISTS, 0x100);
     // 00994250 tests the flag word +0x28, the tenth word.
-    let step = n023_object(e, &[0, 1, 0, 0, 1, 0, 0, 0, 0, 0]);
+    let step = n023_object(e, &[0, 1, 0, 0, 0, 0, 0, 0, 0, 0]);
     e.mem.set_f32(step + 0xc, 3.0);
     let steps = list(e, &[step]);
     for (i, (kind, value, extra)) in goals.iter().enumerate() {
@@ -1618,6 +1607,24 @@ fn connections(e: &mut Engine, root: bool, goals: &[(u32, u32, u32)]) -> Connect
         e.mem.set_u32(state + 0x5c + 8 * i as u32, goal);
         e.mem.set_u32(state + 0x60 + 8 * i as u32, *extra);
         e.mem.set_u32(STEP_LISTS + 4 * kind, steps);
+    }
+    // The step's effects, the list headed at +0x14 that 009aa3b0 walks (at 009957df): a record of
+    // each goal's kind and any value (0xffffffff, 009aa29b), so the step meets every goal.
+    const STEP_EFFECTS: u32 = 0x14;
+    const ANY_VALUE: u32 = u32::MAX;
+    let effects: Vec<u32> = goals
+        .iter()
+        .map(|&(kind, _, _)| {
+            let effect = e.mem.alloc(8);
+            e.mem.set_u32(effect, kind);
+            e.mem.set_u32(effect + 4, ANY_VALUE);
+            effect
+        })
+        .collect();
+    let head = list_of(e, &effects);
+    for word in [0, 4] {
+        let value = e.mem.u32(head + word);
+        e.mem.set_u32(step + STEP_EFFECTS + word, value);
     }
     let node = e.mem.alloc(0x20);
     e.mem.set_f32(node, 2.0);
@@ -2220,20 +2227,29 @@ fn n025_ret(eax: u32) -> Ret {
     }
 }
 
-/// The actor's owner (+0xa8) as 008be1b0 (radius, slot 0) and 008bea10 (aggression, slot 0x30)
-/// read it without a cached process: each owner's table holds its answers past the slots.
+/// The actor's owner (+0xa8) as 008be1b0 (radius, slot 0), 008bea10 (aggression, slot 0x30) and
+/// 008beae0 (assistance, slot 0x34: 0, helping nobody) read it without a cached process: each
+/// owner's table holds its answers past the slots.
 fn n025_owner(e: &mut Engine, actor: u32, radius: f32, aggression: u32) {
-    let table = e.mem.alloc(0x48);
+    const ASSISTANCE: u32 = 0x34;
+    const ANSWERS: u32 = 0x40;
+    let table = e.mem.alloc(ANSWERS + 0xc);
     e.mem.set_u32(table, N025_OWNER_SLOTS);
     e.mem.set_u32(table + 0x30, N025_OWNER_SLOTS + 0x30);
-    e.mem.set_f32(table + 0x40, radius);
-    e.mem.set_u32(table + 0x44, aggression);
+    e.mem
+        .set_u32(table + ASSISTANCE, N025_OWNER_SLOTS + ASSISTANCE);
+    e.mem.set_f32(table + ANSWERS, radius);
+    e.mem.set_u32(table + ANSWERS + 4, aggression);
+    e.mem.set_u32(table + ANSWERS + 8, 0);
     e.mem.set_u32(actor + 0xa8, table);
     e.register_double(N025_OWNER_SLOTS, |e, a| {
-        n025_st0(f64::from(e.mem.f32(e.mem.u32(a[0]) + 0x40)))
+        n025_st0(f64::from(e.mem.f32(e.mem.u32(a[0]) + ANSWERS)))
     });
     e.register_double(N025_OWNER_SLOTS + 0x30, |e, a| {
-        n025_ret(e.mem.u32(e.mem.u32(a[0]) + 0x44))
+        n025_ret(e.mem.u32(e.mem.u32(a[0]) + ANSWERS + 4))
+    });
+    e.register_double(N025_OWNER_SLOTS + ASSISTANCE, |e, a| {
+        n025_ret(e.mem.u32(e.mem.u32(a[0]) + ANSWERS + 8))
     });
 }
 
@@ -2810,6 +2826,13 @@ fn schedule(e: &mut Engine, bytes: &[(u32, u8)], ints: &[(u32, i32)], count: u32
 fn search_engine(e: &mut Engine) {
     group_engine(e);
     add_search_fakes(e);
+    time_stamp_limit(e);
+}
+
+/// The time stamps' saves and loads, main's natives, run: they read their `FLT_MAX`.
+fn time_stamp_limit(e: &mut Engine) {
+    e.map(TIME_STAMP_LIMIT_PAGE, 0x1000);
+    e.mem.set_f32(TIME_STAMP_LIMIT, f32::MAX);
 }
 
 fn search_planner(e: &mut Engine) -> u32 {
@@ -3627,7 +3650,16 @@ fn prepare_movement_mob_routes_by_actor_state_and_increments_for_each_message(
     const NONACTOR_A: u32 = 0x7000_0224;
     const NONACTOR_B: u32 = 0x7000_0228;
     const ACTOR_CHECK: u32 = 0x7000_022c;
+    const NONACTOR_TIME: u32 = 0x7000_0230;
+    // The non-actor's step (009ae580, at 008c92da): the frame timer's time (011f6394 +0xc) to its
+    // slot 0x2f8 and onto its float at +0x88.
+    const FRAME_TIMER: u32 = 0x011f_6394;
+    const FRAME_TIME: u32 = FRAME_TIMER + 0xc;
+    const NONACTOR_BYTES: u32 = 0x8c;
     tasks_engine(e);
+    e.map(FRAME_TIMER & !0xfff, 0x1000);
+    e.mem.set_f32(FRAME_TIME, 0.25);
+    quiet(e, &[NONACTOR_TIME]);
     e.register_double(ACTOR_CHECK, |_, _| ok(1));
     quiet(e, &[ACTOR_UPDATE]);
     let actor = object_with_slots(e, 0x1c4, &[(0x100, ACTOR_CHECK), (0x348, ACTOR_UPDATE)]);
@@ -3638,11 +3670,12 @@ fn prepare_movement_mob_routes_by_actor_state_and_increments_for_each_message(
     e.set_global(TASKS_PLAYER_CHARACTER, player.addr());
     let not_actor = object_with_slots(
         e,
-        0x40,
+        NONACTOR_BYTES,
         &[
             (0x100, ACTOR_CHECK),
             (0x224, NONACTOR_A),
             (0x220, NONACTOR_B),
+            (0x2f8, NONACTOR_TIME),
         ],
     );
     let check_calls = Rc::new(RefCell::new(0));
@@ -4111,14 +4144,19 @@ fn prepare_find_los_location_branches(e: &mut Engine, stage: u32) -> Vec<u32> {
     let sights = [n025_sight(e, member, true), n025_sight(e, near, true)];
     n025_owner(e, f.attacker, 1.0, 0);
     n025_owner(e, near, 1.0, 0);
-    // 00986a80 asks 00986670 for the reference's member entry (dis 00986a80..00986a9f).
-    n025_stub(e, GROUP_FIND_MEMBER, member);
+    // 00986a80 asks 00986670 for the reference's member entry (dis 00986a80..00986a9f), which
+    // finds the member whose actor's form id (+0xc) is the reference's: first the group lists the
+    // reference, then it no longer does.
+    for (actor, id) in [(f.attacker, 0x100), (near, 0x101), (member, 0x102)] {
+        e.mem.set_u32(actor + 0xc, id);
+    }
+    n025_members(e, f.group, &[f.attacker, near, member]);
 
     let _ = n025_logged(e, |e| {
         e.call(0x0099_f480, &args![f.state, out, 0u32]);
     });
 
-    n025_stub(e, GROUP_FIND_MEMBER, 0);
+    n025_members(e, f.group, &[f.attacker, near]);
     n025_stub_st0(e, 0x0052_7a40, 10.0);
     put_setting(e, 0x011c_f144, 0.0);
     if stage == 0 {
@@ -4292,15 +4330,6 @@ fn prepare_crime_save_and_load_game(e: &mut Engine, stage: u32) -> Vec<u32> {
     }
 
     e.call(0x009e_bfe0, &args![this, 0x9000u32]);
-    let _fields: Vec<(u32, u32)> = alarm_calls(e, BUFFER_WRITE)
-        .iter()
-        .map(|w| (w[1] - this.addr(), w[2]))
-        .collect();
-
-    let _forms: Vec<u32> = alarm_calls(e, BUFFER_SAVE_FORM)
-        .iter()
-        .map(|w| w[1])
-        .collect();
 
     e.register_double(BUFFER_LOAD_SIZE, |_, _| 2u32.into_ret());
     e.register_double(BUFFER_LOAD_FORM_ID, |_, _| 0x31u32.into_ret());
@@ -5078,7 +5107,12 @@ fn prepare_update_threat_ratio_branches(e: &mut Engine, stage: u32) -> Vec<u32> 
     e.call(0x009a_1060, &args![f.state]);
 
     e.mem.set_f32(f.state.addr() + 0xa0, 4.0);
-    n025_stub_st0(e, 0x0098_cb30, 30.0);
+    // The group's one member is not the attacker and has no process (slot 0x428 answers 0):
+    // 0098cb30 sums its combat strength (+0xc), 0098cc20 averages its damage per second (+8).
+    let member = n025_object(e, 0x200);
+    n025_members(e, f.group, &[member]);
+    let entry = e.mem.u32(f.group + 0x1c);
+    e.mem.set_f32(entry + 0xc, 30.0);
     e.mem.set_f32(f.group + 0xc8, 10.0);
     if stage == 2 {
         return args![f.state].to_vec();
@@ -5087,7 +5121,7 @@ fn prepare_update_threat_ratio_branches(e: &mut Engine, stage: u32) -> Vec<u32> 
     e.call(0x009a_1060, &args![f.state]);
 
     e.mem.set_u32(steps + 0xa8, 4);
-    n025_stub_st0(e, 0x0098_cc20, 5.0);
+    e.mem.set_f32(entry + 8, 5.0);
     n025_stub_st0(e, 0x0045_36e0, 4.0);
     // 008acbe0 scales the 5.0 by actor value 0x10, the value owner's (+0xa4) slot 8.
     slot(e, 8, 2);
@@ -5107,7 +5141,19 @@ fn prepare_update_threat_ratio_branches(e: &mut Engine, stage: u32) -> Vec<u32> 
     slot_st0(e, 0xc, 0.0);
     e.set(f.state, CombatState::cFleeState, 2);
     e.set(f.state, CombatState::cCurrentConfidence, 1);
-    n025_stub(e, 0x0098_9700, 0x99);
+    // 00989700 finds the group's one target (+8: data +0xc, count +0x10; 0x68 bytes each,
+    // 0096a33a): seen recently, as 009897a0 compares its stamp's age (00435e00 answers 0) with the
+    // setting at 011ce9b4 (00403e20 answers its value's address), and within the square of the
+    // search distance (setting 011ce08c) of the attacker (00527a40 answers 0).
+    const TARGET_BYTES: u32 = 0x68;
+    let targets = e.mem.alloc(TARGET_BYTES);
+    let target = n025_object(e, 0x200);
+    e.mem.set_u32(targets, target);
+    e.mem.set_u32(f.group + 0xc, targets);
+    e.mem.set_u32(f.group + 0x10, 1);
+    e.register_double(SETTING_VALUE, |_, a| (a[0] + 4).into_ret());
+    put_setting(e, 0x011c_e9b4, 30.0);
+    put_setting(e, 0x011c_e08c, 1000.0);
     args![f.state].to_vec()
 }
 
@@ -5430,13 +5476,16 @@ fn prepare_the_search_tree_goes_into_the_window(e: &mut Engine) -> Vec<u32> {
     // 00406d00 (dis 009aa172, 009aa184, 009aa197).
     e.register_double(0x009a_a1b0, |_, _| 0x0bcdu32.into_ret());
     noop(e, &[0x0040_6d00]);
+    // 009aa120 names the goal's kind from the world states' table.
+    world_states(e);
+    const GOAL_KIND: u32 = 7;
     let known = e.mem.alloc(0x10);
     e.mem.set_u32(window + 0x38, known);
     let root = entry(e, map, 1, 0);
     let child = entry(e, map, 2, root);
     let state = e.mem.alloc(0xe0);
     e.mem.set_u32(state + 0xdc, 2);
-    let goal = pair(e, 7, 0x77);
+    let goal = pair(e, GOAL_KIND, 0x77);
     e.mem.set_u32(state + 0x5c + 8, goal);
     e.mem.set_f32(root, 2.0);
     e.mem.set_u32(root + 4, state);
@@ -6207,6 +6256,7 @@ fn prepare_a_goal_without_an_applying_step_empties_the_result(
 ) -> Vec<u32> {
     let c = connections(e, true, &[(3, 0x30, 0x300)]);
     entry_answer(e, 0);
+    // The step without effects: its list at +0x14 empty.
     e.mem.set_u32(c.step + 0x14, 0);
     if stage == 0 {
         return args![c.planner, c.node, c.out].to_vec();
@@ -6773,6 +6823,7 @@ fn coordination_set_location_target() {
         0x009a_0910,
         combat_coordination::set_location_target(Ptr<CombatState>, u32, u8, f32, f32)
     ))
+    .goes_by_address(&[0x0097_ede0])
     .family(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .control_words(ROUNDING_BY_THREAD)
@@ -7297,8 +7348,7 @@ fn coordination_drop_invalid_targets() {
     ))
     .family(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
-    .translation_calls_plainly(&[0x0098_6560, 0x0098_71c0, 0x0098_7220, 0x0098_9970])
-    .translation_calls_plainly(&[0x0084_4310, 0x0099_3a00])
+    .translation_calls_plainly(&[0x0098_7220])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -7769,6 +7819,7 @@ fn coordination_begin_group_search() {
         0x0098_add0,
         combat_coordination::begin_group_search(Ptr<CombatGroup>)
     ))
+    .goes_by_address(&[0x006b_f670, 0x006b_fd40])
     .family(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .translation_calls_plainly(&[0x0098_b8c0, 0x0098_c0d0])
@@ -7786,6 +7837,7 @@ fn coordination_combat_state_update_threat_ratio() {
         0x009a_1060,
         combat_coordination::combat_state_update_threat_ratio(Ptr<CombatState>)
     ))
+    .goes_by_address(&[0x0043_5e00])
     .family(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
     .translation_calls_plainly(&[0x009a_1280])
@@ -8100,7 +8152,6 @@ fn coordination_combat_planner_get_node_connections() {
     Diff::new(entry!(0x0099_50c0, combat_coordination::combat_planner_get_node_connections(Ptr, Ptr, Ptr) -> bool))
        .family(&engine_typed::ai::AI)
     .goes_by_address(COORDINATION_CALLS)
-       .translation_calls_plainly(&[0x0099_57f0])
        .control_words(ROUNDING_BY_THREAD)
        .inputs(&[Input::Of(&[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23])])
        .max_calls(4096)

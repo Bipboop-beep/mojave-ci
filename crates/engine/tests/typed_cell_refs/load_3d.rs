@@ -821,22 +821,51 @@ fn load_world(e: &mut Engine, seed: u32) -> u32 {
             e.mem.set_u32(door + CELL, cell);
             e.mem.set_u32(value, door);
         }
-        const GET_ROOM: u32 = 0x0056_99b0;
+        // The extra list's room and multibound, which `GetMultiBoundRoom` (00569a0c) and
+        // `GetMultiBound` (00569959) read.
+        const GET_ROOM: u32 = 0x0042_0ed0;
+        const GET_MULTI_BOUND: u32 = 0x0042_2020;
         const BOUND_LIST: u32 = 0xd0;
-        // The room's bound list: empty, or for odd seeds holding the reference's multibound (drawn
-        // just before), which `0057c6a0` then finds (a list node's item at +8).
+        // The room's bound list (0045c65a): empty, or for odd seeds holding the reference's
+        // multibound (drawn just before), which `0057c6a0` then finds (a list node's item at +8).
         if addr == GET_ROOM {
             const LIST_ITEM: u32 = 8;
             let list = if seed & 1 == 0 {
                 0
             } else {
-                let bound = e.mem.u32(answer_at(0x0056_9920));
+                let bound = e.mem.u32(answer_at(GET_MULTI_BOUND));
                 let node = e.mem.alloc(LIST_ITEM + 4);
                 e.mem.set_u32(node + LIST_ITEM, bound);
                 node
             };
             e.mem.set_u32(value + BOUND_LIST, list);
         }
+    }
+    // The reference's multibound (`004208b0`'s answer) is a room marker's reference, which
+    // `GetMultiBoundRoom` (`005699b0`) asks for its room: its base form the room marker (00439fa1),
+    // its form flag 0x20 clear (00440d8a), its extra list its room's master (`00420810` at
+    // 005699ef, the drawn answer for any other list).
+    let multi_bound = e.mem.u32(answer_at(0x0042_08b0));
+    if multi_bound != 0 {
+        const ROOM_MARKER: u32 = 0x011c_a238;
+        const BASE_FORM: u32 = 0x20;
+        const FORM_FLAGS: u32 = 8;
+        const DELETED: u32 = 0x20;
+        const EXTRA_LIST: u32 = 0x44;
+        let marker = object(e, vt);
+        e.map(ROOM_MARKER & !0xfff, 0x1000);
+        e.set_global(ROOM_MARKER, marker);
+        e.mem.set_u32(multi_bound + BASE_FORM, marker);
+        let flags = e.mem.u32(multi_bound + FORM_FLAGS);
+        e.mem.set_u32(multi_bound + FORM_FLAGS, flags & !DELETED);
+        let master = answer_at(0x0042_0810);
+        e.register_double(0x0042_0810, move |e, a| {
+            ret(if a[0] == multi_bound + EXTRA_LIST {
+                1
+            } else {
+                e.mem.u32(master)
+            })
+        });
     }
     e.set_global(HEALTH_LEFT_ALONE, 0.0f64);
     // `CreateLoadedData`'s water height: the exe's none (00547207) and the bound a cell's own
@@ -1099,7 +1128,7 @@ const BY_ADDRESS: &[u32] = &[
 fn tes_object_refr_load_3d() {
     let seeds: Vec<u32> = LOAD_SEEDS.collect();
     Diff::new(entry!(0x0056_b2d0, cell_refs::load_3d::load_3d(u32, u8) -> u32))
-        .goes_by_address(&[0x00ec_43fb, 0x0047_fd90, 0x004b_f220])
+        .goes_by_address(&[0x00ec_43fb, 0x0047_fd90, 0x004b_f220, 0x0042_5fd0])
         .goes_by_address(BATCH_NATIVES)
         .goes_by_address(&[0x0041_8460, 0x0042_2020, 0x0042_0ed0, 0x004f_8960])
         .family(&CELL_REFS)

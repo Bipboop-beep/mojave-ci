@@ -239,6 +239,8 @@ fn grass_chance_checks_every_water_mode_parent_slope_and_scaled_thread_rounding(
         install_region_lists(e, u32::from(scenario == 11));
         locks::install(e);
         trig_fixture::install_trig(e);
+        // The land's vectors (`0053caf0`) reach `fmod` through `004b1520` (0053cc24, 0053cc49).
+        crt_fixture::fmod_descriptor(e);
         const CRT_THREAD_SIZE: u32 = 0x214;
         const MATHERR_SKIP: u32 = 0x011c_2b60;
         let thread = e.mem.alloc(CRT_THREAD_SIZE);

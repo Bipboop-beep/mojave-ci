@@ -93,7 +93,7 @@ fn dispatch_world(e: &mut Engine, fdiv: u32) {
     crte_world(e);
     e.map(0x0101_1000, 0x1000);
     crte_atan2_descriptor(e);
-    crtd_fmod_descriptor(e);
+    crate::crt_fixture::fmod_descriptor(e);
     descriptor(e, EXP_DESCRIPTOR, b"\x03exp", 1, 0x14, EXP_TABLE);
     descriptor(e, OPERATION_5_DESCRIPTOR, b"\x03exp", 1, 5, EXP_TABLE);
     put_extended(e, 0x011c_274e, 0x400d, 0xffff_0000_0000_0000);
