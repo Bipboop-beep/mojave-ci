@@ -461,6 +461,7 @@ pub(super) const RESOURCES_CALLS: &[u32] = &[
 ];
 
 type Entries = Rc<RefCell<Vec<(u32, u32, u32)>>>;
+type Writes = Rc<RefCell<Vec<(u32, Vec<u8>)>>>;
 pub(super) struct World<'a> {
     e: &'a mut Engine,
 
@@ -1641,7 +1642,7 @@ fn prepare_clear_acoustic_space_obeys_the_lock_and_the_match(
     e: &mut Engine,
     stage: u32,
 ) -> Vec<u32> {
-    let (locked, current, argument, cleared) = [
+    let (locked, current, argument, _cleared) = [
         (0u8, 0x10u32, 0u32, true),
         (0, 0x10, 0x10, true),
         (0, 0x10, 0x20, false),
@@ -1658,9 +1659,7 @@ fn prepare_clear_acoustic_space_obeys_the_lock_and_the_match(
 
     w.e.call(0x0082eb70, &args![argument]);
 
-    if cleared {}
-
-    let (locked, current, argument, cleared) = [
+    let (locked, current, argument, _cleared) = [
         (0u8, 0x10u32, 0u32, true),
         (0, 0x10, 0x10, true),
         (0, 0x10, 0x20, false),
@@ -1677,9 +1676,7 @@ fn prepare_clear_acoustic_space_obeys_the_lock_and_the_match(
 
     w.e.call(0x0082eb70, &args![argument]);
 
-    if cleared {}
-
-    let (locked, current, argument, cleared) = [
+    let (locked, current, argument, _cleared) = [
         (0u8, 0x10u32, 0u32, true),
         (0, 0x10, 0x10, true),
         (0, 0x10, 0x20, false),
@@ -1696,9 +1693,7 @@ fn prepare_clear_acoustic_space_obeys_the_lock_and_the_match(
 
     w.e.call(0x0082eb70, &args![argument]);
 
-    if cleared {}
-
-    let (locked, current, argument, cleared) = [
+    let (locked, current, argument, _cleared) = [
         (0u8, 0x10u32, 0u32, true),
         (0, 0x10, 0x10, true),
         (0, 0x10, 0x20, false),
@@ -1714,8 +1709,6 @@ fn prepare_clear_acoustic_space_obeys_the_lock_and_the_match(
     }
 
     w.e.call(0x0082eb70, &args![argument]);
-
-    if cleared {}
 
     let (locked, current, argument, _cleared) = [
         (0u8, 0x10u32, 0u32, true),
@@ -1836,7 +1829,7 @@ fn prepare_length_asks_the_stream(e: &mut Engine, stage: u32) -> Vec<u32> {
 fn prepare_int_save_game_writes_the_count_once(e: &mut Engine) -> Vec<u32> {
     n072_engine(e);
     int_vtable(e);
-    let written: Rc<RefCell<Vec<(u32, Vec<u8>)>>> = Rc::default();
+    let written: Writes = Rc::default();
     let log = written.clone();
     e.register_double(TES_SAVE_WRITE, move |e, a| {
         log.borrow_mut().push((a[1], e.mem.bytes(a[1], a[2])));
@@ -2924,7 +2917,7 @@ fn prepare_ambient_loop_changes_when_the_hour_passes_the_current_slot(
     e: &mut Engine,
     stage: u32,
 ) -> Vec<u32> {
-    let (slot, hour, changes) = [
+    let (slot, hour, _changes) = [
         (0u32, 9.0f32, false),
         (0, 11.0, true),
         (1, 17.0, false),
@@ -2945,9 +2938,7 @@ fn prepare_ambient_loop_changes_when_the_hour_passes_the_current_slot(
 
     w.e.call(0x0082d7c0, &[]);
 
-    if changes {}
-
-    let (slot, hour, changes) = [
+    let (slot, hour, _changes) = [
         (0u32, 9.0f32, false),
         (0, 11.0, true),
         (1, 17.0, false),
@@ -2968,9 +2959,7 @@ fn prepare_ambient_loop_changes_when_the_hour_passes_the_current_slot(
 
     w.e.call(0x0082d7c0, &[]);
 
-    if changes {}
-
-    let (slot, hour, changes) = [
+    let (slot, hour, _changes) = [
         (0u32, 9.0f32, false),
         (0, 11.0, true),
         (1, 17.0, false),
@@ -2991,9 +2980,7 @@ fn prepare_ambient_loop_changes_when_the_hour_passes_the_current_slot(
 
     w.e.call(0x0082d7c0, &[]);
 
-    if changes {}
-
-    let (slot, hour, changes) = [
+    let (slot, hour, _changes) = [
         (0u32, 9.0f32, false),
         (0, 11.0, true),
         (1, 17.0, false),
@@ -3014,9 +3001,7 @@ fn prepare_ambient_loop_changes_when_the_hour_passes_the_current_slot(
 
     w.e.call(0x0082d7c0, &[]);
 
-    if changes {}
-
-    let (slot, hour, changes) = [
+    let (slot, hour, _changes) = [
         (0u32, 9.0f32, false),
         (0, 11.0, true),
         (1, 17.0, false),
@@ -3037,9 +3022,7 @@ fn prepare_ambient_loop_changes_when_the_hour_passes_the_current_slot(
 
     w.e.call(0x0082d7c0, &[]);
 
-    if changes {}
-
-    let (slot, hour, changes) = [
+    let (slot, hour, _changes) = [
         (0u32, 9.0f32, false),
         (0, 11.0, true),
         (1, 17.0, false),
@@ -3060,9 +3043,7 @@ fn prepare_ambient_loop_changes_when_the_hour_passes_the_current_slot(
 
     w.e.call(0x0082d7c0, &[]);
 
-    if changes {}
-
-    let (slot, hour, changes) = [
+    let (slot, hour, _changes) = [
         (0u32, 9.0f32, false),
         (0, 11.0, true),
         (1, 17.0, false),
@@ -3083,9 +3064,7 @@ fn prepare_ambient_loop_changes_when_the_hour_passes_the_current_slot(
 
     w.e.call(0x0082d7c0, &[]);
 
-    if changes {}
-
-    let (slot, hour, changes) = [
+    let (slot, hour, _changes) = [
         (0u32, 9.0f32, false),
         (0, 11.0, true),
         (1, 17.0, false),
@@ -3106,9 +3085,7 @@ fn prepare_ambient_loop_changes_when_the_hour_passes_the_current_slot(
 
     w.e.call(0x0082d7c0, &[]);
 
-    if changes {}
-
-    let (slot, hour, changes) = [
+    let (slot, hour, _changes) = [
         (0u32, 9.0f32, false),
         (0, 11.0, true),
         (1, 17.0, false),
@@ -3128,8 +3105,6 @@ fn prepare_ambient_loop_changes_when_the_hour_passes_the_current_slot(
     }
 
     w.e.call(0x0082d7c0, &[]);
-
-    if changes {}
 
     let (slot, hour, _changes) = [
         (0u32, 9.0f32, false),
@@ -3169,7 +3144,7 @@ fn prepare_region_sounds_come_from_the_current_spaces_region_data(e: &mut Engine
     w.e.mem.set_u32(space + 0x48, owner);
     w.e.mem.set_u32(owner + 0x18, data_list);
     w.e.mem.set_u32(data_list + 0x20, region_entry);
-    let (item, next) = (word(&w.e, list), word(&w.e, list + 4));
+    let (item, next) = (word(w.e, list), word(w.e, list + 4));
     w.e.mem.set_u32(region_entry + 0xc, item);
     w.e.mem.set_u32(region_entry + 0x10, next);
     ([]).to_vec()
@@ -3579,7 +3554,7 @@ impl<'a> World<'a> {
     fn player(&mut self, items: &[u32]) -> u32 {
         let player = self.object_with_slot(0x1f4, PLAYER_POSITION_FUNCTION);
         let list = self.list(items);
-        let (item, next) = (word(&self.e, list), word(&self.e, list + 4));
+        let (item, next) = (word(self.e, list), word(self.e, list + 4));
         self.e.mem.set_u32(player + 0x774, item);
         self.e.mem.set_u32(player + 0x778, next);
         let position = self.point(100.0, 200.0, 300.0);
