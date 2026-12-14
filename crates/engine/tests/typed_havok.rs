@@ -285,7 +285,6 @@ impl Hk for Diff {
                 0x00d1_a330,
                 0x00cf_7080,
                 0x00cf_70f0,
-                0x00cf_f290,
                 0x00d0_7180,
                 0x00d2_7820,
             ])
@@ -11359,7 +11358,6 @@ fn world_islands(e: &mut Engine, world: u32, islands: &[u32]) {
     let fixed = hw_island(e, false, world);
     e.mem.set_u32(world + W_FIXED_ISLAND, fixed);
     dirty_island_list(e, world, fixed);
-    e.register(0x00cf_f290, words_slot);
     e.register(0x00d0_7180, words_slot);
 }
 
