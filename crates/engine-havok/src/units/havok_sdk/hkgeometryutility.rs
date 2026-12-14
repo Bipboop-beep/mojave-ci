@@ -2217,12 +2217,11 @@ pub fn hk_geometry_utility_calc_obb(
             }
         }
         let tolerance = x87_quiet(e.mem.f32(JITTER_SCALE));
-        if e
-            .call(
-                0x00d5_c6d0,
-                &args![geometry, half_extents, transform, tolerance],
-            )
-            .u8()
+        if e.call(
+            0x00d5_c6d0,
+            &args![geometry, half_extents, transform, tolerance],
+        )
+        .u8()
             != 0
         {
             release_obb_buffers(e, s);

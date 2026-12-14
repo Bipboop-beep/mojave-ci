@@ -871,7 +871,11 @@ pub fn hkp_inertia_tensor_computer_compute_box_surface_mass_properties(
         .u32();
         e.call(
             0x00ce_baf0,
-            &args![Ptr::<()>::new(inner_extents), inner_volume, Ptr::<()>::new(hollow)],
+            &args![
+                Ptr::<()>::new(inner_extents),
+                inner_volume,
+                Ptr::<()>::new(hollow)
+            ],
         )
         .u32();
         subtract_record(e, outer, hollow, out);
@@ -1113,8 +1117,11 @@ fn geometry_volume_mass_properties(
                 ],
             );
         };
-        e.call(0x00ce_baf0, &args![Ptr::<()>::new(extent), mass, Ptr::<()>::new(boxed)])
-            .u32();
+        e.call(
+            0x00ce_baf0,
+            &args![Ptr::<()>::new(extent), mass, Ptr::<()>::new(boxed)],
+        )
+        .u32();
         let middle = load_vec(e, centre);
         store_vec(e, boxed + CENTRE, middle);
         let sign = load_bits(e, SIGN_MASK);
@@ -1126,7 +1133,11 @@ fn geometry_volume_mass_properties(
         {
             e.call(
                 0x00ce_d390,
-                &args![Ptr::<()>::new(integrals), Ptr::<()>::new(geometry), Ptr::<()>::new(extent)],
+                &args![
+                    Ptr::<()>::new(integrals),
+                    Ptr::<()>::new(geometry),
+                    Ptr::<()>::new(extent)
+                ],
             );
         };
         let volume = e.mem.f32(integrals + 0x64);
@@ -1472,7 +1483,10 @@ pub fn fn_00cedec0(e: &mut Engine, list: Ptr, node: Ptr, factor: f32) -> f32 {
                 first
             };
             let result = e
-                .call(0x00ce_dec0, &args![Ptr::<()>::new(list), Ptr::<()>::new(child), factor])
+                .call(
+                    0x00ce_dec0,
+                    &args![Ptr::<()>::new(list), Ptr::<()>::new(child), factor],
+                )
                 .f32();
             sum = (f64::from(result) + f64::from(sum)) as f32;
             if largest < result {
@@ -1729,7 +1743,11 @@ pub fn hkp_inertia_tensor_computer_compute_triangle_surface_mass_properties(
             {
                 e.call(
                     0x00ce_d6b0,
-                    &args![Ptr::<()>::new(geometry), x87_quiet(mass), Ptr::<()>::new(record)],
+                    &args![
+                        Ptr::<()>::new(geometry),
+                        x87_quiet(mass),
+                        Ptr::<()>::new(record)
+                    ],
                 );
             };
             e.call(GEOMETRY_DESTRUCT, &args![geometry]);
@@ -2002,8 +2020,11 @@ pub fn hkp_inertia_tensor_computer_compute_capsule_volume_mass_properties(
                 (rotation, translation),
             );
         }
-        e.call(0x00ce_d090, &args![Ptr::<()>::new(array), Ptr::<()>::new(out)])
-            .u32();
+        e.call(
+            0x00ce_d090,
+            &args![Ptr::<()>::new(array), Ptr::<()>::new(out)],
+        )
+        .u32();
         release_array(e, array, 0);
     });
     0
@@ -2058,8 +2079,11 @@ pub fn hkp_inertia_tensor_computer_compute_cylinder_volume_mass_properties(
         store(e, rows + 0x28, ip_z);
         scale_rows(e, rows, mass_q);
         fill_element(e, slot, (volume, mass_q), [0.0; 4], rows, (rotation, mid));
-        e.call(0x00ce_d090, &args![Ptr::<()>::new(array), Ptr::<()>::new(out)])
-            .u32();
+        e.call(
+            0x00ce_d090,
+            &args![Ptr::<()>::new(array), Ptr::<()>::new(out)],
+        )
+        .u32();
         release_array(e, array, 0);
     });
     0
@@ -2169,7 +2193,10 @@ pub fn fn_00cefb90(
             );
             copy_vec(e, record + CENTRE, offset);
             {
-                e.call(0x00ce_bf30, &args![Ptr::<()>::new(offset), part, Ptr::<()>::new(rows)]);
+                e.call(
+                    0x00ce_bf30,
+                    &args![Ptr::<()>::new(offset), part, Ptr::<()>::new(rows)],
+                );
             };
             e.call(MATRIX_ADD, &args![out + INERTIA, rows]);
         }
@@ -2180,7 +2207,11 @@ pub fn fn_00cefb90(
         {
             e.call(
                 0x00ce_be80,
-                &args![Ptr::<()>::new(out + CENTRE), mass_q, Ptr::<()>::new(out + INERTIA)],
+                &args![
+                    Ptr::<()>::new(out + CENTRE),
+                    mass_q,
+                    Ptr::<()>::new(out + INERTIA)
+                ],
             );
         };
         release_array(e, areas, 2);
@@ -2236,8 +2267,11 @@ fn merge_leaf(e: &mut Engine, leaf: u32, transform: u32, out: u32) {
         for row in 0..4 {
             copy_vec(e, transform + 0x10 * row, slot + 0x50 + 0x10 * row);
         }
-        e.call(0x00ce_d090, &args![Ptr::<()>::new(array), Ptr::<()>::new(out)])
-            .u32();
+        e.call(
+            0x00ce_d090,
+            &args![Ptr::<()>::new(array), Ptr::<()>::new(out)],
+        )
+        .u32();
         release_array(e, array, 0);
     });
 }
@@ -2354,8 +2388,11 @@ pub fn compute_recursive_shape_volume_mass_properties(
             3 => {
                 let half = load_vec(e, shape + 0x20);
                 store_vec(e, first, std::array::from_fn(|lane| rho + half[lane]));
-                e.call(0x00ce_baf0, &args![Ptr::<()>::new(first), 1.0f32, Ptr::<()>::new(leaf)])
-                    .u32();
+                e.call(
+                    0x00ce_baf0,
+                    &args![Ptr::<()>::new(first), 1.0f32, Ptr::<()>::new(leaf)],
+                )
+                .u32();
             }
             4 => {
                 e.call(
@@ -2376,8 +2413,11 @@ pub fn compute_recursive_shape_volume_mass_properties(
                 e.mem.set_u32(source, e.mem.u32(array));
                 e.mem.set_u32(source + 4, e.mem.u32(array + 4));
                 e.mem.set_u32(source + 8, 0x10);
-                e.call(0x00ce_bbb0, &args![Ptr::<()>::new(source), rho, Ptr::<()>::new(leaf)])
-                    .u32();
+                e.call(
+                    0x00ce_bbb0,
+                    &args![Ptr::<()>::new(source), rho, Ptr::<()>::new(leaf)],
+                )
+                .u32();
                 release_array(e, array, 4);
             }
             6 => {
@@ -2389,7 +2429,12 @@ pub fn compute_recursive_shape_volume_mass_properties(
                         {
                             e.call(
                                 0x00ce_ff00,
-                                &args![Ptr::<()>::new(child), Ptr::<()>::new(transform), param3, Ptr::<()>::new(out)],
+                                &args![
+                                    Ptr::<()>::new(child),
+                                    Ptr::<()>::new(transform),
+                                    param3,
+                                    Ptr::<()>::new(out)
+                                ],
                             );
                         };
                     }
@@ -2407,7 +2452,12 @@ pub fn compute_recursive_shape_volume_mass_properties(
                 {
                     e.call(
                         0x00ce_ff00,
-                        &args![Ptr::<()>::new(child), Ptr::<()>::new(result), param3, Ptr::<()>::new(out)],
+                        &args![
+                            Ptr::<()>::new(child),
+                            Ptr::<()>::new(result),
+                            param3,
+                            Ptr::<()>::new(out)
+                        ],
                     );
                 };
                 return;
@@ -2426,7 +2476,12 @@ pub fn compute_recursive_shape_volume_mass_properties(
                 {
                     e.call(
                         0x00ce_ff00,
-                        &args![Ptr::<()>::new(child), Ptr::<()>::new(result), param3, Ptr::<()>::new(out)],
+                        &args![
+                            Ptr::<()>::new(child),
+                            Ptr::<()>::new(result),
+                            param3,
+                            Ptr::<()>::new(out)
+                        ],
                     );
                 };
                 return;
@@ -2443,7 +2498,12 @@ pub fn compute_recursive_shape_volume_mass_properties(
                     {
                         e.call(
                             0x00ce_ff00,
-                            &args![Ptr::<()>::new(sphere), Ptr::<()>::new(copy), param3, Ptr::<()>::new(out)],
+                            &args![
+                                Ptr::<()>::new(sphere),
+                                Ptr::<()>::new(copy),
+                                param3,
+                                Ptr::<()>::new(out)
+                            ],
                         );
                     };
                 }
@@ -2454,7 +2514,12 @@ pub fn compute_recursive_shape_volume_mass_properties(
                 {
                     e.call(
                         0x00ce_ff00,
-                        &args![Ptr::<()>::new(child), Ptr::<()>::new(transform), param3, Ptr::<()>::new(out)],
+                        &args![
+                            Ptr::<()>::new(child),
+                            Ptr::<()>::new(transform),
+                            param3,
+                            Ptr::<()>::new(out)
+                        ],
                     );
                 };
                 return;
@@ -2489,7 +2554,12 @@ pub fn hkp_inertia_tensor_computer_compute_shape_volume_mass_properties(
         {
             e.call(
                 0x00ce_ff00,
-                &args![shape, Ptr::<()>::new(transform), 0.0f32, Ptr::<()>::new(record)],
+                &args![
+                    shape,
+                    Ptr::<()>::new(transform),
+                    0.0f32,
+                    Ptr::<()>::new(record)
+                ],
             );
         };
         if e.mem.f32(record + VOLUME) == 0.0 {
@@ -2497,7 +2567,12 @@ pub fn hkp_inertia_tensor_computer_compute_shape_volume_mass_properties(
             {
                 e.call(
                     0x00ce_ff00,
-                    &args![shape, Ptr::<()>::new(transform), retry, Ptr::<()>::new(record)],
+                    &args![
+                        shape,
+                        Ptr::<()>::new(transform),
+                        retry,
+                        Ptr::<()>::new(record)
+                    ],
                 );
             };
             if e.mem.f32(record + VOLUME) == 0.0 {
