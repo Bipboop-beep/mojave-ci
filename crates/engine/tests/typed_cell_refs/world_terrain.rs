@@ -863,23 +863,6 @@ fn engine(e: &mut Engine) {
     }
 }
 
-fn expected_blend(colors: [[f32; 4]; 3], s: f32, t: f32, odd: bool, second: bool) -> [f32; 4] {
-    let [c1, c2, c3] = colors;
-    let mix = |p: [f32; 4], q: [f32; 4], w: f32, scale: f32, last: [f32; 4], lw: f32| {
-        let mut out = [0.0; 4];
-        for i in 0..4 {
-            out[i] = ((1.0 - w) * p[i] + w * q[i]) * scale + lw * last[i];
-        }
-        out
-    };
-    match (odd, second) {
-        (false, false) => mix(c2, c1, s, 1.0 - t, c3, t),
-        (false, true) => mix(c1, c3, s, t, c2, 1.0 - t),
-        (true, false) => mix(c1, c2, s, 1.0 - t, c3, t),
-        (true, true) => mix(c3, c1, s, t, c2, 1.0 - t),
-    }
-}
-
 fn fake_cell(e: &mut Engine, x: i32, y: i32, flags24: u8, form_flags: u32) -> u32 {
     let cell = fake_object(
         e,
@@ -4382,7 +4365,7 @@ fn prepare_multibound_ref_ignores_references_that_are_not_multibound(
     args![w, 0u32].to_vec()
 }
 
-fn prepare_colour_at_a_position_blends_the_triangle(e: &mut Engine) -> Vec<u32> {
+fn prepare_colour_at_position(e: &mut Engine, stage: u32) -> Vec<u32> {
     terrain_engine(e);
     vector_doubles(e);
     color_doubles(e);
@@ -4393,47 +4376,17 @@ fn prepare_colour_at_a_position_blends_the_triangle(e: &mut Engine) -> Vec<u32> 
         set_vertex_color(e, data, 0, vertex, [value, 1.0 - value, 0.5 * value, 1.0]);
     }
     let out = e.mem.alloc(16);
-
-    let mut seen = vec![];
-    for (x, y) in [
-        (158.0, 138.0),
-        (138.0, 158.0),
-        (10.0, 170.0),
-        (100.0, 170.0),
-    ] {
-        let at = position(e, x, y);
-        let info = coord_info(e);
-        e.call(0x0053_b550, &args![this, info, at, 0u32]);
-        let odd = e.get(info, CoordData::OddBlock) != 0;
-        let second = e.get(info, CoordData::SecondTriangle) != 0;
-        seen.push((odd, second));
-        let colors = [
-            CoordData::TriangleVertex2,
-            CoordData::TriangleVertex0,
-            CoordData::TriangleVertex1,
-        ]
-        .map(|field| {
-            let vertex = e.get(info, field) as u32;
-            let value = vertex as f32 / 400.0;
-            [value, 1.0 - value, 0.5 * value, 1.0]
-        });
-        let _ = e.call(0x0053_f570, &args![this, at, out]);
-
-        let _ = expected_blend(
-            colors,
-            (x % 128.0) / 128.0,
-            (y % 128.0) / 128.0,
-            odd,
-            second,
-        );
-        let _ = terrain_floats(&e, out, 4);
-        for _i in 0..4 {}
-    }
-    seen.sort();
-
-    let outside = position(e, -1.0, 5.0);
+    let (x, y) = match stage {
+        0 => (158.0, 138.0),
+        1 => (138.0, 158.0),
+        2 => (10.0, 170.0),
+        3 => (100.0, 170.0),
+        4 => (-1.0, 5.0),
+        _ => unreachable!(),
+    };
+    let at = position(e, x, y);
     e.mem.set_f32(out, 77.0);
-    args![this, outside, out].to_vec()
+    args![this, at, out].to_vec()
 }
 
 fn prepare_normals_are_recomputed_for_the_neighbours_and_restored(e: &mut Engine) -> Vec<u32> {
@@ -6291,9 +6244,9 @@ fn terrain_vertex_colour_at_position() {
     ))
     .goes_by_address(TERRAIN_CALLS)
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
-    .setup(|e, _| prepare_colour_at_a_position_blends_the_triangle(e))
+    .setup(|e, c: &Case| prepare_colour_at_position(e, c.word(0)))
     .run()
     .assert_same();
 }
