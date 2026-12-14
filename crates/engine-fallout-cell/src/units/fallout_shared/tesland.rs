@@ -4545,7 +4545,9 @@ pub fn fn_0053a5e0(e: &mut Engine, this: Ptr<TESObjectLAND>, position: Ptr) -> u
         e.inline_helper()
             .call(0x0053_a510, &args![info])
             .ptr::<()>();
-        if tes_object_land_get_coord_data(e, this, info.cast(), position, true) {
+        if e.call(0x0053_b550, &args![this, info, position, true])
+            .bool()
+        {
             let quadrant = e.mem.u8(info.addr() + CoordData::Quadrant.off);
             let vertex = e.mem.u16(info.addr() + CoordData::NearestVertex.off);
             fn_0053a630(e, this, quadrant, vertex)
@@ -5168,7 +5170,9 @@ pub fn tes_object_land_get_coord_data(
     });
     if recurse {
         let vertex_position = out.addr() + CoordData::VertexPositionX.off;
-        return tes_object_land_get_coord_data(e, this, out, Ptr::new(vertex_position), false);
+        return e
+            .call(0x0053_b550, &args![this, out, vertex_position, false])
+            .bool();
     }
     true
 }
@@ -5693,7 +5697,10 @@ pub fn fn_0053d2e0(
         e.inline_helper()
             .call(0x0053_a510, &args![info])
             .ptr::<()>();
-        if !tes_object_land_get_coord_data(e, this, info.cast(), position, false) {
+        if !e
+            .call(0x0053_b550, &args![this, info, position, false])
+            .bool()
+        {
             return false;
         }
         fn_0053caf0(e, this, info.cast(), out_position, out_normal)
@@ -6005,7 +6012,10 @@ pub fn fn_0053e210(e: &mut Engine, this: Ptr<TESObjectLAND>, position: Ptr) -> u
         e.inline_helper()
             .call(0x0053_a510, &args![info])
             .ptr::<()>();
-        if !tes_object_land_get_coord_data(e, this, info.cast(), position, false) {
+        if !e
+            .call(0x0053_b550, &args![this, info, position, false])
+            .bool()
+        {
             return 0;
         }
         let quadrant = e.get(info.cast::<CoordData>(), CoordData::Quadrant);
@@ -6320,7 +6330,10 @@ fn with_coord_data<R>(e: &mut Engine, body: impl FnOnce(&mut Engine, Ptr<CoordDa
 /// then [`fn_0053f120`]. Null when the position is outside the land.
 pub fn fn_0053f0e0(e: &mut Engine, this: Ptr<TESObjectLAND>, position: Ptr) -> Ptr {
     with_coord_data(e, |e, info| {
-        if !tes_object_land_get_coord_data(e, this, info, position, false) {
+        if !e
+            .call(0x0053_b550, &args![this, info, position, false])
+            .bool()
+        {
             return Ptr::NULL;
         }
         e.call(0x0053_f120, &engine_core::args![this, info]).ptr()
@@ -6359,7 +6372,10 @@ pub fn tes_object_land_get_land_height(
     out: Ptr,
 ) -> bool {
     with_coord_data(e, |e, info| {
-        if !tes_object_land_get_coord_data(e, this, info, position, false) {
+        if !e
+            .call(0x0053_b550, &args![this, info, position, false])
+            .bool()
+        {
             let height = e.call(0x0053_a550, &engine_core::args![this]).f32();
             e.mem.set_f32(out.addr(), height);
             return false;
@@ -6555,7 +6571,10 @@ pub fn tes_object_land_get_min_max_land_height(
 /// `t * ((1 - s) * c3 + s * c1) + (1 - t) * c2` for its second.
 pub fn fn_0053f570(e: &mut Engine, this: Ptr<TESObjectLAND>, position: Ptr, out: Ptr) -> bool {
     with_coord_data(e, |e, info| {
-        if !tes_object_land_get_coord_data(e, this, info, position, false) {
+        if !e
+            .call(0x0053_b550, &args![this, info, position, false])
+            .bool()
+        {
             return false;
         }
         // Three `NiColorA` locals, then the six temporaries of the blend.
