@@ -504,6 +504,7 @@ const UPDATE_OBJECT_LIGHTING: u32 = 0x00b5_d9f0;
 const UPDATE_PARTICLES: u32 = 0x00ba_7b60;
 const UPDATE_STEP: u32 = 0x0107_b7f0;
 const VALID_DECAL_COUNT: u32 = 0x011c_57ec;
+const VALUE_TEST_A: u32 = 0x005d_1260;
 const VECTOR_CONSTRUCTOR: u32 = 0x0040_1050;
 const WEIGHTED_RANDOM_CONSTRUCT: u32 = 0x0082_2440;
 const WEIGHTED_RANDOM_DESTRUCT: u32 = 0x0082_24b0;
@@ -2838,9 +2839,25 @@ fn prepare_finalize_reverses_and_adjusts_health(e: &mut Engine) -> Vec<u32> {
     args![effect].to_vec()
 }
 
-fn prepare_check_adjust_keeps_the_value_from_going_negative(e: &mut Engine) -> Vec<u32> {
+fn prepare_check_adjust_keeps_the_value_from_going_negative(
+    e: &mut Engine,
+    stage: u32,
+) -> Vec<u32> {
     let Fixture { effect, .. } = fixture(e);
-    args![effect, -5.0f32].to_vec()
+    if stage == 0 {
+        return args![effect, -5.0f32].to_vec();
+    }
+    returns(e, EFFECT_NOT_PLAIN, 0);
+    returns(e, VALUE_TEST_A, 1);
+    returns_float(e, OWNER_SLOT_FLOAT, 5.0);
+    let amount = match stage {
+        1 => -6.0f32,
+        2 => -5.0,
+        3 => -4.0,
+        4 => 1.0,
+        _ => unreachable!(),
+    };
+    args![effect, amount].to_vec()
 }
 
 fn prepare_get_av_effect_picks_the_highest_level_then_cost(e: &mut Engine, stage: u32) -> Vec<u32> {
@@ -4710,9 +4727,9 @@ fn effects_value_modifier_effect_check_adjust_no_negative_magnitude() {
     ))
     .goes_by_address(EFFECTS_CALLS)
     .control_words(ROUNDING_BY_THREAD)
-    .inputs(&[Input::Of(&[0])])
+    .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
-    .setup(|e, _| prepare_check_adjust_keeps_the_value_from_going_negative(e))
+    .setup(|e, c| prepare_check_adjust_keeps_the_value_from_going_negative(e, c.word(0)))
     .run()
     .assert_same();
 }
