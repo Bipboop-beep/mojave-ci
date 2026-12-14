@@ -714,7 +714,11 @@ pub fn detailed_actor_path_handler_scalar_deleting_destructor(
     this: Ptr,
     flags: u32,
 ) -> Ptr {
-    e.call(0x009e_03e0, &args![this]);
+    engine_core::typed_call!(
+        super::FAMILY,
+        0x009e_03e0,
+        super::detailed_paths::destroy_body(e, crate::word_as(this))
+    );
     release_after_destruction(e, this, flags, Storage::Operator)
 }
 

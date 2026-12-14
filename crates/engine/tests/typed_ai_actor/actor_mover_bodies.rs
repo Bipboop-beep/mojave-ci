@@ -57,10 +57,11 @@ const TIMER: u32 = 0x011f_6394;
 const CURRENT_OBJECT: u32 = 0x011d_f1a8;
 const TASKS_ENABLED: u32 = 0x011d_fa19;
 const TASKS_SECOND_FLAG: u32 = 0x011d_fa18;
+const PROCESS_ACTOR_LIST: u32 = 0x011e_0f00;
 /// The C runtime's `__sse2_available` (`_ftol2`'s SSE2 path).
 const SSE2_AVAILABLE: u32 = 0x0127_0a6c;
 
-const PAGES: [u32; 14] = [
+const PAGES: [u32; 19] = [
     0x0101_1000,
     0x0101_2000,
     0x0101_6000,
@@ -69,9 +70,14 @@ const PAGES: [u32; 14] = [
     0x0102_9000,
     0x0103_2000,
     0x0109_2000,
+    0x011a_3000,
+    0x011a_5000,
+    0x011a_9000,
     0x011d_d000,
     0x011d_e000,
     0x011d_f000,
+    0x011e_0000,
+    0x011f_2000,
     0x011f_4000,
     0x011f_6000,
     WORLD,
@@ -417,6 +423,11 @@ fn world(e: &mut Engine, seed: u32, full: bool) -> World {
     };
     e.mem.set_u32(actor + 0x68, w);
 
+    e.mem.set_u32(PROCESS_ACTOR_LIST, actor);
+    let player_node = e.mem.alloc(8);
+    e.mem.set_u32(player_node, player);
+    e.mem.set_u32(PROCESS_ACTOR_LIST + 4, player_node);
+
     let kind = b.pick(&[0, 1, 2]);
     let received = b.pick(&[0, 1, 1]);
     let receive = b.func(e, move |e, a| {
@@ -519,6 +530,15 @@ fn world(e: &mut Engine, seed: u32, full: bool) -> World {
 
 /// The exe's constants the bodies read, the mover vtable's slot 4 and the unset point.
 fn constants(e: &mut Engine, b: &mut Builder) {
+    const START_DELTA: u32 = 0x011a_9478;
+    const AVOID_FACTOR_WALK: u32 = 0x011a_5cf4;
+    const ACQUIRE_TABLE: u32 = 0x011a_3ff0;
+    const ACQUIRE_ROW_ZERO: u32 = 0x011a_3d9c;
+    set_xyz(e, START_DELTA, [0.0, 1.0, 0.0]);
+    e.mem
+        .set_f32(AVOID_FACTOR_WALK, std::f32::consts::FRAC_1_SQRT_2);
+    e.mem.set_u32(ACQUIRE_TABLE, ACQUIRE_ROW_ZERO);
+    e.mem.set_u32(ACQUIRE_ROW_ZERO, 0);
     e.mem.set_u64(0x0101_e2c0, 50.0f64.to_bits());
     e.mem.set_u64(0x0101_2060, 0);
     e.mem.set_u64(0x0101_1588, 0.5f64.to_bits());
@@ -578,7 +598,6 @@ const NOTHING: &[u32] = &[
     0x0040_1030,
     0x006d_dbe0,
     0x006d_d6f0,
-    0x009e_71b0,
     0x0087_b650,
     0x0087_b190,
     0x0057_3800,
@@ -616,18 +635,19 @@ fn doubles(e: &mut Engine, b: &mut Builder, w: World, cells: [u32; 2], node: u32
     crate::locks::install(e);
     const QUEUE_VTABLE: u32 = 0x0108_8158;
     const VIRTUAL_HANDLER_VTABLE: u32 = 0x0109_29fc;
+    const DETAILED_HANDLER_VTABLE: u32 = 0x0109_23ec;
     const RECEIVE: u32 = 0x10;
     let queue_vtable = e.mem.u32(e.mem.u32(w.mover + 0x30));
     e.map(QUEUE_VTABLE, 0x14);
     e.mem
         .set_u32(QUEUE_VTABLE + RECEIVE, e.mem.u32(queue_vtable + RECEIVE));
     const HANDLER_SLOTS: u32 = 0x84;
-    e.map(VIRTUAL_HANDLER_VTABLE, HANDLER_SLOTS);
-    for offset in (0..HANDLER_SLOTS).step_by(4) {
-        e.mem.set_u32(
-            VIRTUAL_HANDLER_VTABLE + offset,
-            e.mem.u32(handler_vtable + offset),
-        );
+    for table in [VIRTUAL_HANDLER_VTABLE, DETAILED_HANDLER_VTABLE] {
+        e.map(table, HANDLER_SLOTS);
+        for offset in (0..HANDLER_SLOTS).step_by(4) {
+            e.mem
+                .set_u32(table + offset, e.mem.u32(handler_vtable + offset));
+        }
     }
     let location_vtable = e.mem.u32(w.mover + 0x44);
 
@@ -639,7 +659,7 @@ fn doubles(e: &mut Engine, b: &mut Builder, w: World, cells: [u32; 2], node: u32
         e.register_double(at, this);
     }
 
-    for at in [0x0040_1000, 0x00aa_13e0] {
+    for at in [0x0040_1000, 0x00aa_1070, 0x00aa_13e0] {
         e.register_double(at, |e, a| ret(e.mem.alloc(a[0])));
     }
     e.register_double(0x0067_0b90, |e, _| ret(e.mem.alloc(0x80)));
@@ -660,17 +680,6 @@ fn doubles(e: &mut Engine, b: &mut Builder, w: World, cells: [u32; 2], node: u32
     ] {
         e.register_double(at, copy_request);
     }
-    e.register_double(0x009d_ff40, move |e, a| {
-        e.mem.set_u32(a[0], handler_vtable);
-        e.mem.set_u32(a[0] + 0x0c, 0);
-        ret(a[0])
-    });
-    e.register_double(0x009e_0190, move |e, a| {
-        e.mem.set_u32(a[0], handler_vtable);
-        let path = e.mem.u32(a[3]);
-        e.mem.set_u32(a[0] + 0x0c, path);
-        ret(a[0])
-    });
     e.register_double(0x0058_7410, |_, a| ret(a[0] | (a[1] << 16)));
     e.register_double(0x0057_5d70, |e, a| ret(e.mem.u32(a[0] + 0x50)));
     let cell_at = b.pick(&cells);
@@ -700,6 +709,12 @@ fn doubles(e: &mut Engine, b: &mut Builder, w: World, cells: [u32; 2], node: u32
     e.register_double(0x004e_4450, |_, a| Ret {
         st0: f64::from(f32::from_bits(a[0])).round(),
         ..Ret::default()
+    });
+    e.register_double(0x0063_9730, |e, a| {
+        let angle = f32::from_bits(a[0]);
+        e.mem.set_f32(a[1], angle.sin());
+        e.mem.set_f32(a[2], angle.cos());
+        Ret::default()
     });
     e.register_double(0x0086_4980, |e, a| {
         for i in 0..a[2] {
@@ -818,6 +833,7 @@ const IN_PLACE: &[u32] = &[
 
 /// The other families' typed callees, by address in these tests.
 const BY_ADDRESS: &[u32] = &[
+    0x0082_2510,
     0x006d_2c00,
     0x0048_3710,
     0x0040_1000,
@@ -908,6 +924,13 @@ const BY_ADDRESS: &[u32] = &[
     0x0043_7bf0,
     0x004b_13c0,
     0x0087_a730,
+    0x004b_4500,
+    0x0084_d030,
+    0x0040_3e20,
+    0x0045_7910,
+    0x0069_ef80,
+    0x0076_b610,
+    0x0084_54f0,
 ];
 
 /// The common part of every Diff here, and the worlds it runs over: the seed first, then the other
@@ -932,6 +955,13 @@ impl Mover for Diff {
         self.family(&AI)
             .family(&leaf::LEAVES)
             .goes_by_address(BY_ADDRESS)
+            .translation_calls_plainly(&[
+                0x009e_1640,
+                0x009e_2660,
+                0x009e_54a0,
+                0x009e_55e0,
+                0x009e_6870,
+            ])
             .ignore_calls(IN_PLACE)
             .max_calls(4000)
             .inputs(inputs)

@@ -243,7 +243,58 @@ fn destroy_from_00993c70() {
     Diff::new(entry!(0x009d_a770, destroy::combat_procedure_switch_weapon_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x009d_a7a0).run().assert_same();
     Diff::new(entry!(0x009d_aa60, destroy::combat_procedure_use_combat_item_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x009d_aa90).run().assert_same();
     Diff::new(entry!(0x009d_fe10, destroy::actor_path_handler_scalar_deleting_destructor(Ptr, u32) -> Ptr)).with_destroy(0x009d_fed0).run().assert_same();
-    Diff::new(entry!(0x009e_0160, destroy::detailed_actor_path_handler_scalar_deleting_destructor(Ptr, u32) -> Ptr)).family(&AI).with_destroy(0x009e_03e0).run().assert_same();
+    Diff::new(entry!(0x009e_0160, destroy::detailed_actor_path_handler_scalar_deleting_destructor(Ptr, u32) -> Ptr))
+        .family(&AI)
+        .family(&super::DRAW_F)
+        .family(&super::CRT)
+        .goes_by_address(&[0x0066_b0d0, 0x0047_0470, 0x0046_ffb0, 0x0045_cec0])
+        .inputs(&[super::Input::Of(&[0, 1, 2, 3, 0xffff_fffe, u32::MAX])])
+        .setup(|e, c| {
+            use engine_typed::ai::detailed_paths::DetailedActorPathHandler as H;
+            const BASE_VTABLE: u32 = 0x0109_231c;
+            super::allocator(e);
+            for address in [super::MANAGER_FREE, super::NI_FREE] {
+                e.register_double(address, |e, a| {
+                    let this: Ptr<H> = Ptr::new(a[1]);
+                    assert_eq!(e.mem.u32(this.addr()), BASE_VTABLE);
+                    assert_eq!(e.get(this, H::spPath).addr(), 0);
+                    assert_eq!(e.get(this, H::spRequest).addr(), 0);
+                    e.mem.set_u32(this.addr(), 0);
+                    super::Ret::default()
+                });
+            }
+            e.register_double(0x0066_b0d0, |e, a| {
+                e.mem.set_u32(a[0], a[1]);
+                super::Ret { eax: a[0], ..super::Ret::default() }
+            });
+            e.register_double(0x0047_0470, |e, a| {
+                e.mem.set_u32(a[0], 0);
+                e.mem.set_u32(a[0] + super::WORD, 0);
+                super::Ret::default()
+            });
+            e.register_double(0x0046_ffb0, |e, a| {
+                assert_eq!(e.mem.u32(a[0]), 0);
+                assert_eq!(e.mem.u32(a[0] + super::WORD), 0);
+                super::Ret::default()
+            });
+            e.register_double(0x0045_cec0, |e, a| {
+                assert_eq!(e.mem.u32(a[0]), 0);
+                super::Ret::default()
+            });
+            let this: Ptr<H> = e.new_object();
+            let path = e.mem.alloc(super::WORD);
+            let request = e.mem.alloc(super::WORD);
+            e.set(this, H::spPath, Ptr::new(path));
+            e.set(this, H::spRequest, Ptr::new(request));
+            let list = this.addr() + H::ActorAvoidList.off;
+            e.mem.set_u32(list, path);
+            let node = e.mem.alloc(2 * super::WORD);
+            e.mem.set_u32(node, request);
+            e.mem.set_u32(list + super::WORD, node);
+            vec![this.addr(), c.word(0)]
+        })
+        .run()
+        .assert_same();
     Diff::new(entry!(0x009e_9be0, destroy::scalar_deleting_destructor_79(Ptr, u32) -> Ptr))
         .family(&AI)
         .with_destroy(0x009e_9c10)
