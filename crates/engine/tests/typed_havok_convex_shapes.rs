@@ -2378,7 +2378,12 @@ mod convex_vertices_shape {
     const HK_VERTICES_CONSTRUCT: u32 = 0x00d5_9bd0;
     const GET_ORIGINAL_VERTICES: u32 = 0x00d5_9200;
 
-    const CREATE_CONVEX_GEOMETRY: u32 = 0x00d5_a5e0;
+    const CONVEX_HULL_BUILD: u32 = 0x00d7_7200;
+    const CONVEX_HULL_GEOMETRY: u32 = 0x00d7_6410;
+    const BUILD_CONFIG_PAGE: u32 = 0x0106_e000;
+    const BUILD_CONFIG_DEFAULT_FLOAT: u32 = 0x0106_ea1c;
+    const HULL_IMPLEMENTATION_CONSTRUCT: u32 = 0x00d7_f6a0;
+    const HULL_IMPLEMENTATION_DESTRUCT: u32 = 0x00d7_ce20;
     const REMOVE_REFERENCE: u32 = 0x00c9_05b0;
     const VIEWER_STRING: u32 = 0x00a7_d330;
     const VIEWER_STRING_FLOAT: u32 = 0x00a7_d550;
@@ -2404,7 +2409,12 @@ mod convex_vertices_shape {
         let allocator = object_with_slots(
             e,
             0x40,
-            &[(4, 0x0900_0200), (0xc, 0x0900_0202), (0x10, 0x0900_0201)],
+            &[
+                (4, 0x0900_0200),
+                (8, 0x0900_0201),
+                (0xc, 0x0900_0202),
+                (0x10, 0x0900_0201),
+            ],
         );
         e.register(0x0900_0200, |e, a| answer(e.mem.alloc(a[1])));
         e.register(0x0900_0202, |e, a| {
@@ -2913,12 +2923,26 @@ mod convex_vertices_shape {
             cv::bhk_convex_vertices_shape_build_display_geometry(Ptr, u32, u32)
         ))
         .hk()
-        .inputs(&[Input::Of(&[0]), Input::Word, Input::Word])
+        .inputs(&[Input::Of(&[0, u32::MAX]), Input::Word, Input::Word])
         .setup(|e, c| {
             let word = scope_word(e);
             e.mem.set_u32(word, 0x77);
             install_allocator(e);
-            e.register(CREATE_CONVEX_GEOMETRY, nothing);
+            // 00d5a5e0 runs: the build config loads its default float (00d74d40 fld [0106ea1c]),
+            // and the hull build answers a vertex count or -1, which skips the geometry
+            // (00d5a606, 00d5a61b).
+            e.map(BUILD_CONFIG_PAGE, 0x1000);
+            e.set_global(BUILD_CONFIG_DEFAULT_FLOAT, 0x3f7f_f972u32);
+            // The hull (00d76ca0, 00d76940) runs around its implementation's constructor,
+            // which answers the block it builds, and destructor.
+            e.register(HULL_IMPLEMENTATION_CONSTRUCT, |_, a| answer(a[0]));
+            e.register(HULL_IMPLEMENTATION_DESTRUCT, nothing);
+            if c.word(0) == 0 {
+                e.register(CONVEX_HULL_BUILD, |_, _| answer(0));
+            } else {
+                e.register(CONVEX_HULL_BUILD, |_, _| answer(u32::MAX));
+            }
+            e.register(CONVEX_HULL_GEOMETRY, nothing);
             let (this, _) = vertices_shape(e);
             vec![this, c.word(1), c.word(2)]
         })

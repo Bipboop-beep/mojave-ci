@@ -610,7 +610,10 @@ pub fn hkp_symmetric_agent_transform_agent_linear_cast(
         cast_collector,
         start_collector,
         |e, copy, first, second| {
-            hkp_transform_agent_linear_cast(e, this, body_b, body_a.addr(), copy, first, second);
+            e.inline_helper().call(
+                0x00d4_2cf0,
+                &args![this, body_b, body_a, copy, first, second],
+            );
         },
     );
 }

@@ -4293,17 +4293,18 @@ pub fn hkp_bv_tree_stream_agent_update_argument(
 ) -> u32 {
     const ARGUMENT: u32 = 0x40;
     let agent = component_allocate_agent(e, ARGUMENT);
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00d2_def0,
-        &args![
-            Ptr::<()>::new(agent),
-            body_a.addr(),
-            body_b.addr(),
-            input,
-            contact_mgr
-        ],
+        crate::havok::collision_agents::hkpbvtreestreamagent_construct(
+            e,
+            crate::word_as(agent),
+            crate::word_as(body_a),
+            crate::word_as(body_b),
+            crate::word_as(input),
+            crate::word_as(contact_mgr)
+        )
     )
-    .ptr::<()>()
     .addr()
 }
 
@@ -4318,15 +4319,17 @@ pub fn hkpbvtreestreamagent_install_table_and_call(
     const ARGUMENT: u32 = 0x40;
     const SYMMETRIC_VTABLE: u32 = 0x010c_e874;
     let agent = component_allocate_agent(e, ARGUMENT);
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00d2_def0,
-        &args![
-            Ptr::<()>::new(agent),
-            body_b.addr(),
-            body_a.addr(),
-            input,
-            contact_mgr
-        ],
+        crate::havok::collision_agents::hkpbvtreestreamagent_construct(
+            e,
+            crate::word_as(agent),
+            crate::word_as(body_b),
+            crate::word_as(body_a),
+            crate::word_as(input),
+            crate::word_as(contact_mgr)
+        )
     );
     e.mem.set_u32(agent, SYMMETRIC_VTABLE);
     agent
@@ -4931,7 +4934,16 @@ pub fn hk_leak_detect_allocator_buf_realloc(
     size_cell: Ptr,
 ) -> u32 {
     let wanted = e.mem.u32(size_cell.addr());
-    let new_block = e.call(0x00d5_f0a0, &args![this, 1u32, wanted]).u32();
+    let new_block = engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d5_f0a0,
+        crate::havok::collision_agents::hk_leak_detect_allocator_checked_alloc(
+            e,
+            crate::word_as(this),
+            crate::word_as(1u32),
+            crate::word_as(wanted)
+        )
+    );
     let mut copied = e.mem.i32(size_cell.addr());
     if old_bytes < copied {
         copied = old_bytes;

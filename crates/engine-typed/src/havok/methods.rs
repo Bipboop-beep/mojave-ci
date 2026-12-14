@@ -4000,7 +4000,15 @@ pub fn hkp_simulation_reset_collision_information_for_entities(
         );
     }
     if (flags & MASK_2) != 0 {
-        e.call(0x00d1_a300, &args![entities, count]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d1_a300,
+            crate::havok::collision_agents::initialize_stride(
+                e,
+                crate::word_as(entities),
+                crate::word_as(count)
+            )
+        );
     }
 }
 
@@ -8031,7 +8039,14 @@ pub fn plane_shape_get_aabb_impl(
 pub fn update_count_child_shapes(e: &mut Engine, this: Ptr) -> i32 {
     const FIELD_D0: u32 = 0xd0;
     if (e.mem.i32(this.addr() + FIELD_D0)) < 0 {
-        let count = e.call(0x00d1_f1e0, &args![this]).i32();
+        let count = engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00d1_f1e0,
+            crate::havok::collision_agents::hkp_shape_container_get_num_child_shapes(
+                e,
+                crate::word_as(this)
+            )
+        );
         e.mem.set_i32(this.addr() + FIELD_D0, count);
     }
     e.mem.i32(this.addr() + FIELD_D0)

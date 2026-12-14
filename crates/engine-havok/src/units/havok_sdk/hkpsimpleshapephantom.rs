@@ -482,12 +482,9 @@ pub fn hkp_simple_shape_phantom_ensure_deterministic_order(e: &mut Engine, this:
     let size = e.mem.i32(base + 0x164);
     if size > 1 {
         let table = e.mem.u32(base + 0x160);
-        hk_algorithm_quick_sort_recursive_collision_detail_order_by_uid(
-            e,
-            Ptr::new(table),
-            0,
-            size - 1,
-            base & 0xffff_ff00,
+        e.inline_helper().call(
+            0x00cf_2ed0,
+            &args![table, 0i32, size - 1, base & 0xffff_ff00],
         );
     }
     e.mem.set_u8(base + 0x16c, 0);

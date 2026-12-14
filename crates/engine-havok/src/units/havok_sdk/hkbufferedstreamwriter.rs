@@ -131,7 +131,7 @@ pub fn hk_buffered_stream_writer_write(e: &mut Engine, this: Ptr, buffer: u32, c
         e.mem.set_u32(t + 0x10, position);
         source = source.wrapping_add(space as u32);
         remaining = remaining.wrapping_sub(space);
-        if hk_buffered_stream_writer_flush_buffer(e, this) != position {
+        if e.inline_helper().call(0x00d2_7210, &args![this]).u32() != position {
             return count.wrapping_sub(remaining as u32);
         }
         space = (e.mem.u32(t + 0x14) as i32).wrapping_sub(e.mem.u32(t + 0x10) as i32);
@@ -210,7 +210,7 @@ pub fn hk_buffered_stream_writer_seek(e: &mut Engine, this: Ptr, offset: u32, mo
     let t = this.addr();
     let stream = e.mem.u32(t + 8);
     if stream != 0 {
-        hk_buffered_stream_writer_flush_buffer(e, this);
+        e.inline_helper().call(0x00d2_7210, &args![this]);
         let stream = e.mem.u32(t + 8);
         return e.vcall(stream, 0x1c, &args![offset, mode]).u32();
     }

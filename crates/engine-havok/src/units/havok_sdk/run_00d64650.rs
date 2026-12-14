@@ -278,7 +278,8 @@ pub fn fn_00d648c0(e: &mut Engine, this: Ptr) -> u32 {
     e.mem
         .set_u32(at.wrapping_add(0x2c), SWEPT_VTABLE_POST_SIMULATION_LISTENER);
     while (index as i32) >= 0 {
-        fn_00d64800(e, this, index as i32);
+        e.inline_helper()
+            .call(0x00d6_4800, &args![this, index as i32]);
         index = index.wrapping_sub(1);
     }
     let router = e.call(MEMORY_ROUTER, &args![]).u32();

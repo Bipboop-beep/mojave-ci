@@ -6927,8 +6927,8 @@ pub fn hk_dynamic_class_name_registry_get_class_by_name(
 
 // Typed from 00d4b380
 pub fn forward_38(e: &mut Engine, object: Ptr) -> u32 {
-    const FORWARD_38_TARGET: u32 = 0x00d5_6800;
-    e.call(FORWARD_38_TARGET, &args![object]).u32()
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_6800, crate::havok::collision_agents::hkpextendedmeshshape_destruct(e, crate::word_as(object)); registers object)
+    .u32()
 }
 
 // Typed from 00d4de30

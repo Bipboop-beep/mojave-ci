@@ -616,7 +616,8 @@ pub fn hk_class_get_signature(e: &mut Engine, this: Ptr, flag: u32) -> u32 {
         let continue_to_parents = flag & 1 == 0;
         let mut class = this;
         while !class.is_null() {
-            hk_class_write_signature(e, class, writer.addr());
+            e.inline_helper()
+                .call(0x00d4_7490, &args![class, writer.addr()]);
             if !continue_to_parents {
                 break;
             }

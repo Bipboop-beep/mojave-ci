@@ -1492,7 +1492,16 @@ pub fn hkp_thin_box_motion_construct(e: &mut Engine, this: Ptr, first: u32, seco
     const THIN_BOX_MOTION_VTABLE: u32 = 0x010c_6e34;
     const MOTION_TYPE: u32 = 8;
     const MOTION_THIN_BOX_INERTIA: u8 = 6;
-    e.call(0x00d1_e690, &args![this, first, second]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d1_e690,
+        crate::havok::collision_agents::hkpboxmotion_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(first),
+            crate::word_as(second)
+        )
+    );
     e.mem.set_u32(this.addr(), THIN_BOX_MOTION_VTABLE);
     e.mem
         .set_u8(this.addr() + MOTION_TYPE, MOTION_THIN_BOX_INERTIA);
@@ -1729,7 +1738,17 @@ pub fn hkp_shape_collection_agent_static_get_closest_points(
     input: u32,
     collector: u32,
 ) {
-    e.call(0x00d3_47d0, &args![body_a, body_b, input, collector]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d3_47d0,
+        crate::havok::collision_agents::hkpconvexlistagent_install_table_and_call_2(
+            e,
+            crate::word_as(body_a),
+            crate::word_as(body_b),
+            crate::word_as(input),
+            crate::word_as(collector)
+        )
+    );
 }
 
 // Typed from 00d36990
@@ -1740,7 +1759,17 @@ pub fn hkp_shape_collection_agent_static_get_penetrations(
     input: u32,
     collector: u32,
 ) {
-    e.call(0x00d3_4790, &args![body_a, body_b, input, collector]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d3_4790,
+        crate::havok::collision_agents::hkpconvexlistagent_install_table_and_call(
+            e,
+            crate::word_as(body_a),
+            crate::word_as(body_b),
+            crate::word_as(input),
+            crate::word_as(collector)
+        )
+    );
 }
 
 // Typed from 00d36b20
@@ -2061,7 +2090,16 @@ pub fn hkpmoppbvtreeshape_construct(e: &mut Engine, this: Ptr, child: Ptr, code:
     const VTABLE_CONTAINER: u32 = 0x010c_6fd0;
     const OFFSET_34: u32 = 0x34;
     let me = this.addr();
-    e.call(0x00d5_4490, &args![this, ARGUMENT_2, code]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00d5_4490,
+        crate::havok::collision_agents::hkpmoppbvtreeshape_construct(
+            e,
+            crate::word_as(this),
+            crate::word_as(ARGUMENT_2),
+            crate::word_as(code)
+        )
+    );
     e.mem.set_u32(me, VTABLE_MOPP_SHAPE);
     e.mem.set_u32(me + OFFSET_30, VTABLE_CONTAINER);
     e.mem.set_u32(me + OFFSET_34, child.addr());

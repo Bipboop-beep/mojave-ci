@@ -409,6 +409,19 @@ pub fn hatch_scheme(e: &mut Engine, _this: Ptr, schema: Ptr, info: Ptr, extra: u
                     let moved = e.mem.u32(f + 0x18).wrapping_add(4);
                     e.mem.set_u32(f + 0x18, moved);
                 }
+                // Routines 19 and 20 are native, reached by address: 00d509c5 call 0xd51060,
+                // 00d50a55 call 0xd51390.
+                0x13 | 0x14 => {
+                    let routine = if code == 0x13 {
+                        0x00d5_1060
+                    } else {
+                        0x00d5_1390
+                    };
+                    e.inline_helper().call(
+                        routine,
+                        &args![f + 0x14, f + 0x10, schema, f + 0x20, f + 0xe0, extra],
+                    );
+                }
                 _ => {
                     if let Some(step) = scheme_step(code) {
                         step(
@@ -440,8 +453,6 @@ fn scheme_step(code: u32) -> Option<SchemeStep> {
         0x10 => set_linear_limit_w,
         0x11 => fn_00d51170,
         0x12 => fn_00d50ec0,
-        0x13 => fn_00d51060,
-        0x14 => set_angular_friction_w,
         0x15 => set_linear_friction_w,
         _ => return None,
     };
