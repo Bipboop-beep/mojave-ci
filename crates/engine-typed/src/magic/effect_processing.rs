@@ -106,7 +106,7 @@ pub fn effect_item_load(e: &mut Engine, this: Ptr, file: Ptr, effect_name: Ptr) 
                     crate::word_as(ARGUMENT)
                 )
             );
-            e.call(0x0047_2890, &args![file, this, ARGUMENT]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(this), crate::word_as(ARGUMENT)); registers file, this, ARGUMENT);
             if (engine_core::typed_call!(
                 crate::forms::FAMILY,
                 0x0040_1680,

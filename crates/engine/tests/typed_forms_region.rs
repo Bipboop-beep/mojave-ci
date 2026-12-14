@@ -73,7 +73,6 @@ const FULL_MASK: u32 = 0x011c_7f0c;
 const OTHER_MASK: u32 = 0x011c_7ef8;
 const ACTUAL_CHUNK_SIZE: u32 = 0x25c;
 const FILE_SWAPPED_AT: u32 = 0x299;
-const READ_CHUNK: u32 = 0x0047_2890;
 const ICON: u32 = 0x4e4f_4349;
 const MAP_CHUNK: u32 = 0x504d_4452;
 const LOAD_TEXTURE: u32 = 0x0048_e3d0;
@@ -185,7 +184,7 @@ fn region_loading_dispatches_all_chunks_and_restarts_cleanup_after_removal() {
             };
             e.mem.set_u8(file + FILE_SWAPPED_AT, 0);
             chunks::record(e, file, if mode == 1 { 0x36 } else { 0x37 }, tags, 32);
-            e.register(READ_CHUNK, |e, a| {
+            chunks::read_data(e, |e, a| {
                 if a[2] != 0 {
                     e.mem.write(a[1], b"DryRegion\0");
                 }
@@ -501,6 +500,17 @@ fn sound_save_writes_optional_music_and_incidentals_and_each_battle_and_sound_re
         .assert_same();
 }
 
+fn expected_sound_id(e: &Engine, file: u32) -> u32 {
+    let original = e.mem.u32(file + WORD_SIZE);
+    if e.mem.u32(file + ACTUAL_CHUNK_SIZE) <= WORD_SIZE {
+        original
+    } else if e.mem.u8(file + FILE_SWAPPED_AT) == 0 {
+        original & 0x00ff_ffff
+    } else {
+        original & 0xffff_ff00
+    }
+}
+
 #[test]
 fn sound_load_handles_every_tag_swaps_resolves_ids_and_discards_missing_sounds() {
     use engine_core::extend::{Owner, SiteSlot};
@@ -512,7 +522,7 @@ fn sound_load_handles_every_tag_swaps_resolves_ids_and_discards_missing_sounds()
     let setup = |e: &mut Engine, case: &engine_core::typed::diff::Case| {
         let mode = case.word(1);
         let this = sound_io_fixture(e, 0, case.word(2) != 0, case.word(3));
-        let file = dirty_region(e, 0x410);
+        let file = region_file(e, 0);
         e.mem.set_u8(file + 0x40c, 0x45);
         let chunk = case.word(0);
         file_tag(e, file, chunk);
@@ -526,10 +536,11 @@ fn sound_load_handles_every_tag_swaps_resolves_ids_and_discards_missing_sounds()
         } else {
             engine_core::extend::jip_patches::FIXES
         });
+        let swaps = case.word(2);
         e.on_site(SiteSlot::new(Owner::Jip, 0x004f_49ab), |e, a| {
             assert_eq!(a[0], e.mem.u32(a[0]));
             assert_eq!(e.mem.u32(a[0] + MEMBER), SOUND_INCIDENTAL_CHUNK);
-            assert_eq!(e.mem.u32(a[1]), e.mem.u32(a[0] + WORD_SIZE));
+            assert_eq!(e.mem.u32(a[1]), expected_sound_id(e, a[0]));
             e.mem.set_u32(a[0] + COPY_VALUE, 1);
             e.mem.set_u32(a[1], INCIDENTAL_ID);
             None
@@ -537,14 +548,12 @@ fn sound_load_handles_every_tag_swaps_resolves_ids_and_discards_missing_sounds()
         e.on_site(SiteSlot::new(Owner::Jip, 0x004f_49d2), |e, a| {
             assert_eq!(a[0], e.mem.u32(a[0]));
             assert_eq!(e.mem.u32(a[0] + MEMBER), SOUND_BATTLE_CHUNK);
-            assert_eq!(e.mem.u32(a[1]), e.mem.u32(a[0] + WORD_SIZE));
+            assert_eq!(e.mem.u32(a[1]), expected_sound_id(e, a[0]));
             e.mem.set_u32(a[0] + COPY_VALUE, 1);
             e.mem.set_u32(a[1], BATTLE_ID);
             None
         });
-        let swaps = case.word(2);
         e.mem.set_u8(file + FILE_SWAPPED_AT, swaps.to_le_bytes()[0]);
-        e.register(0x0047_1a10, |_, _| 0u32.into_ret());
         let size = match mode {
             0 => 0,
             1 => WORD_SIZE,
@@ -552,11 +561,14 @@ fn sound_load_handles_every_tag_swaps_resolves_ids_and_discards_missing_sounds()
             _ => SOUND_RECORD_SIZE * 3 + 1,
         };
         e.mem.set_u32(file + ACTUAL_CHUNK_SIZE, size);
-        e.register_double(READ_CHUNK, move |e, a| {
-            if a[2] == WORD_SIZE {
+        chunks::read_data(e, move |e, a| {
+            if matches!(
+                chunk,
+                SOUND_TYPE_CHUNK | SOUND_INCIDENTAL_CHUNK | SOUND_BATTLE_CHUNK
+            ) {
                 let id: u32 = if mode == 0 { 0 } else { 0x45aa_1234 };
                 let id = if swaps == 0 { id } else { id.swap_bytes() };
-                e.mem.set_u32(a[1], id);
+                e.mem.write(a[1], &id.to_le_bytes()[..a[2] as usize]);
                 return Ret::default();
             }
             for index in 0..a[2] / WORD_SIZE {
@@ -955,7 +967,6 @@ fn grass_record_fixture(e: &mut Engine, loading: u32, object_kind: u32, parent_k
         (if loading < 2 { 0 } else { region }).into_ret()
     });
     e.register_double(HAS_NAME, move |_, _| (loading == 3).into_ret());
-    e.register(0x0047_1a10, |_, _| 0u32.into_ret());
     e.register(0x005b_5e40, |_, _| Ret::default());
     let map = e.mem.u32(FORM_MAP);
     let buckets = e.mem.u32(map + MEMBER);
@@ -1036,7 +1047,7 @@ fn grass_data_loading_checks_tag_size_and_allocation_and_keeps_only_valid_object
                 _ => 3 * POINT_SIZE,
             };
 
-            e.register_double(READ_CHUNK, move |e, a| {
+            chunks::read_data(e, move |e, a| {
                 for index in 0..a[2] / POINT_SIZE {
                     e.mem.set_u32(a[1] + index * POINT_SIZE, e.mem.u32(record));
                     e.mem.set_u32(
@@ -1528,7 +1539,7 @@ fn point_loader_checks_size_and_updates_all_four_bounds() {
             let file = region_file(e, size);
             file_tag(e, file, tag);
             let mode = case.word(1);
-            e.register_double(READ_CHUNK, move |e, a| {
+            chunks::read_data(e, move |e, a| {
                 for (index, (x, y)) in [(-7.0f32, 9.0f32), (2.5, -1.25), (11.0, -13.0)]
                     .into_iter()
                     .enumerate()
@@ -1782,7 +1793,7 @@ fn imposter_insert_and_load_walk_ids_and_preserve_duplicates() {
                 };
                 let file = region_file(e, size);
                 file_tag(e, file, tag);
-                e.register(READ_CHUNK, |e, a| {
+                chunks::read_data(e, |e, a| {
                     for index in 0..a[2] / WORD_SIZE {
                         e.mem
                             .set_u32(a[1] + index * WORD_SIZE, 0x1234_0000 + index % 2);
@@ -1879,7 +1890,7 @@ fn manager_load_dispatches_each_chunk_and_keeps_current_data() {
                     Ret::default()
                 });
                 let swaps = case.word(1);
-                e.register_double(READ_CHUNK, move |e, a| {
+                chunks::read_data(e, move |e, a| {
                     e.mem
                         .set_u32(a[1], if swaps != 0 { 7u32.swap_bytes() } else { 7 });
                     e.mem.set_u32(a[1] + WORD_SIZE, 0x1122_3344);
@@ -2727,9 +2738,9 @@ fn map_and_landscape_loaders_keep_their_different_unknown_chunk_results() {
             .setup(|e, case| {
                 install_record_resources(e, 0);
 
-                e.register(READ_CHUNK, |e, a| {
-                    assert_eq!(a[2], 0);
+                chunks::read_data(e, |e, a| {
                     let size = e.mem.u32(a[0] + ACTUAL_CHUNK_SIZE);
+                    assert_eq!(a[2], size);
                     for index in 0..size {
                         e.mem.set_u8(a[1] + index, 0x41 + index as u8);
                     }
@@ -3467,6 +3478,7 @@ trait RegionDiff {
 impl RegionDiff for Diff {
     fn record(self) -> Diff {
         self.family(&FORMS)
+            .goes_by_address(&[chunks::READ_DATA])
             .goes_by_address(&[LIST_REMOVE_HEAD, 0x0048_3710, 0x0054_9580, HEADER_PRIORITY])
             .ignore_calls(&[0x0040_2d30])
             .translation_calls_plainly(&[0x00ed_4563])
@@ -3886,8 +3898,12 @@ fn file_tag(e: &mut Engine, file: u32, tag: u32) {
 }
 
 fn region_file(e: &mut Engine, size: u32) -> u32 {
-    let file = dirty_region(e, FILE_SWAPPED_AT + 1);
+    const MASTER_COUNT: u32 = 0x3fc;
+    const FILE_SIZE: u32 = 0x410;
+    let file = dirty_region(e, FILE_SIZE);
+    e.mem.set_u32(file + MASTER_COUNT, 0);
     e.mem.set_u8(file + FILE_SWAPPED_AT, 0);
+    chunks::record(e, file, 0, vec![], 0);
     e.mem.set_u32(file + ACTUAL_CHUNK_SIZE, size);
     file
 }

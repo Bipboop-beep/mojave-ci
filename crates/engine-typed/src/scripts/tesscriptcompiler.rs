@@ -185,7 +185,6 @@ const TYPE_TES_QUEST: u32 = 0x0118_6500;
 /// `Script::FindVariable(name, id output)`.
 const SCRIPT_FIND_VARIABLE: u32 = 0x005a_c6a0;
 /// `TESDataHandler::GetGlobal` on the object at `011c3f2c`.
-const GET_GLOBAL: u32 = 0x0046_1700;
 const DATA_HANDLER: u32 = 0x011c_3f2c;
 /// `TESForm::GetFormByEditorID` and `LookupFormByID`.
 const FORM_BY_EDITOR_ID: u32 = 0x0048_3a00;
@@ -591,7 +590,7 @@ pub fn script_compile_data_get_variable(e: &mut Engine, this: Ptr<CompileData>, 
         }
     }
     let handler = e.global::<u32>(DATA_HANDLER);
-    if e.call(GET_GLOBAL, &args![handler, word]).u32() != 0
+    if engine_core::typed_call!(crate::forms::FAMILY, 0x0046_1700, crate::forms::plugin_loading::get_global(e, crate::word_as(handler), crate::word_as(word)); registers handler, word).u32() != 0
         && engine_core::typed_call!(
             crate::scripts::FAMILY,
             0x005a_fad0,

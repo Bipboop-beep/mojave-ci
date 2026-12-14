@@ -13,7 +13,6 @@ use engine_core::{args, typed_call, Engine};
 const CHUNK_SLSD: u32 = 0x4453_4c53;
 /// `sizeof(SCRIPT_LOCAL)` (Xbox PDB), the bytes `Load` reads.
 const SCRIPT_LOCAL_SIZE: u32 = 0x18;
-const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
 const SWAP_8_BYTES: u32 = 0x0047_17f0;
 /// The thread's console-echo byte.
 const TLS_CONSOLE_ECHO: u32 = 0x268;
@@ -139,7 +138,7 @@ pub fn script_variable_load(e: &mut Engine, this: Ptr, file: Ptr) {
     {
         return;
     }
-    e.call(FILE_GET_CHUNK_DATA, &args![file, this, SCRIPT_LOCAL_SIZE]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(this), crate::word_as(SCRIPT_LOCAL_SIZE)); registers file, this, SCRIPT_LOCAL_SIZE);
     if (typed_call!(
         crate::forms::FAMILY,
         0x0040_1680,

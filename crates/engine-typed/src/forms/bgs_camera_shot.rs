@@ -62,7 +62,6 @@ const CAMERA_IN_SOUND: u32 = 0x0103_2998;
 const DYNAMIC_CAST: u32 = 0x00ec_43fb;
 const TES_FORM_DESCRIPTOR: u32 = 0x0118_3028;
 const CAMERA_SHOT_DESCRIPTOR: u32 = 0x0118_6334;
-const FILE_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 
 const CHUNK_EDID: u32 = 0x4449_4445;
 const CHUNK_OBND: u32 = 0x444e_424f;
@@ -216,7 +215,7 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                         0x0040_3d30,
                         crt::mem::memset_wrapper(e, Ptr::new(base + DATA), 0, DATA_SIZE)
                     );
-                    e.call(FILE_CHUNK_DATA_SIZED, &args![file, base + DATA, DATA_SIZE]);
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(base + DATA), crate::word_as(DATA_SIZE)); registers file, base + DATA, DATA_SIZE);
                     if (typed_call!(
                         crate::forms::FAMILY,
                         0x0040_1680,
@@ -240,7 +239,7 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     )
                 );
                 e.with_stack((size.wrapping_add(15) & !15).max(16), |e, text| {
-                    e.call(FILE_CHUNK_DATA_SIZED, &args![file, text, 0x200u32]);
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(text), crate::word_as(0x200u32)); registers file, text, 0x200u32);
                     e.vcall(base, 0x134, &args![text]);
                 });
             }

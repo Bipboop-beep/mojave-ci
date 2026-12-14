@@ -26,7 +26,6 @@ const MISSING_ITEM_LIST_FORMAT: u32 = 0x0102_4780;
 /// "MASTERFILE: Could not find created item (%08X) on constructible object '%s' (%08X)."
 const MISSING_CREATED_ITEM_FORMAT: u32 = 0x0102_4728;
 
-const GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 /// `TESModel::LoadModelChunk`.
 const LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 /// `TESModelTextureSwap::UnpackTextureSwapChunkData`.
@@ -210,10 +209,7 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 // `_alloca_probe_16`: the buffer is the size rounded up to 16 bytes.
                 let reserved = size.wrapping_add(15) & !15;
                 e.with_stack(reserved, |e, buffer| {
-                    e.call(
-                        GET_CHUNK_DATA_SIZED,
-                        &args![file, buffer, EDITOR_ID_MAXIMUM],
-                    );
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(EDITOR_ID_MAXIMUM)); registers file, buffer, EDITOR_ID_MAXIMUM);
                     e.vcall(object, SLOT_SET_EDITOR_ID, &args![buffer]);
                 });
             }
@@ -258,7 +254,7 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 );
                 let reserved = size.wrapping_add(15) & !15;
                 e.with_stack(reserved, |e, buffer| {
-                    e.call(GET_CHUNK_DATA_SIZED, &args![file, buffer, size]);
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(size)); registers file, buffer, size);
                     let word = typed_call!(
                         crate::magic::FAMILY,
                         0x0040_3570,

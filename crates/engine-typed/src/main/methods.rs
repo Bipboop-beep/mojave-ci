@@ -382,7 +382,7 @@ pub fn bgs_reconstruct_forms_in_all_files_map_get_file_for_form_id(
             crate::forms::tesform::get_file(e, crate::word_as(form), crate::word_as(u32::MAX))
         );
     }
-    let file = e.call(0x0047_4060, &args![form_id]).u32();
+    let file = engine_core::typed_call!(crate::forms::FAMILY, 0x0047_4060, crate::forms::plugin_loading::get_file_for_temp_id(e, crate::word_as(form_id)); registers form_id).u32();
     if file != 0 {
         return file;
     }

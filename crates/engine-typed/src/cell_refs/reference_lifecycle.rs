@@ -200,7 +200,7 @@ pub fn multi_bound_marker_data_load(e: &mut Engine, this: Ptr, file: Ptr) -> boo
     {
         return false;
     }
-    e.call(0x0047_2890, &args![file, this, ARGUMENT]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(this), crate::word_as(ARGUMENT)); registers file, this, ARGUMENT);
     if (engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0040_1680,
@@ -307,7 +307,7 @@ pub fn xtel_update_get_tes_chunk(e: &mut Engine, this: Ptr, file: Ptr) {
                 crate::word_as(ARGUMENT)
             )
         );
-        e.call(0x0047_2890, &args![file, copy, ARGUMENT]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(copy), crate::word_as(ARGUMENT)); registers file, copy, ARGUMENT);
         if (engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0040_1680,

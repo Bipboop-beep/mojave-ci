@@ -2471,7 +2471,6 @@ pub fn fn_005ab930(e: &mut Engine, source: u32, destination: u32, _unused_0: u32
 
 // ---- Loading and saving the script record ------------------------------------------------------
 
-const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
 /// Chunk types of a script record, as little-endian words of their four letters.
 const CHUNK_RNAM: u32 = 0x4d41_4e52;
 const CHUNK_OBND: u32 = 0x444e_424f;
@@ -2521,7 +2520,7 @@ pub fn script_load(e: &mut Engine, this: Ptr<Script>, file: Ptr) -> bool {
                     )
                 );
                 e.with_stack(size.max(4), |e, text| {
-                    e.call(FILE_GET_CHUNK_DATA, &args![file, text, 0x200u32]);
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(text), crate::word_as(0x200u32)); registers file, text, 0x200u32);
                     e.vcall(this.addr(), SLOT_SET_EDITOR_ID, &args![text]);
                 });
             }
@@ -2530,7 +2529,7 @@ pub fn script_load(e: &mut Engine, this: Ptr<Script>, file: Ptr) -> bool {
             }
             CHUNK_SCHR => {
                 let header = header_of(this);
-                e.call(FILE_GET_CHUNK_DATA, &args![file, header, 0u32]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(header), crate::word_as(0u32)); registers file, header, 0u32);
                 if (typed_call!(
                     crate::forms::FAMILY,
                     0x0040_1680,
@@ -2587,7 +2586,7 @@ pub fn script_load(e: &mut Engine, this: Ptr<Script>, file: Ptr) -> bool {
                         )
                     );
                     e.with_stack(size.max(4), |e, text| {
-                        e.call(FILE_GET_CHUNK_DATA, &args![file, text, 0x200u32]);
+                        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(text), crate::word_as(0x200u32)); registers file, text, 0x200u32);
                         engine_core::typed_call!(
                             crate::magic::FAMILY,
                             0x0040_37f0,
@@ -2622,7 +2621,7 @@ pub fn script_load(e: &mut Engine, this: Ptr<Script>, file: Ptr) -> bool {
                         crate::word_as(size)
                     )
                 );
-                e.call(FILE_GET_CHUNK_DATA, &args![file, data, 0u32]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(data), crate::word_as(0u32)); registers file, data, 0u32);
             }
             CHUNK_SCRO | CHUNK_SCRV => {
                 let block = new_block(e, 0x10);

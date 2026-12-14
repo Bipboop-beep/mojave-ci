@@ -176,7 +176,6 @@ pub fn quest_target_destructor(e: &mut Engine, this: Ptr) {
 /// The target's fields: the flags byte (+0), the target reference (+0xc) and the conditions (+4).
 const TARGET_FLAGS: u32 = 0;
 const TARGET_REFERENCE: u32 = 0xc;
-const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
 const SWAP_TARGET_DATA: u32 = 0x0050_3210;
 /// The `QSTA` chunk tag, as the little-endian word the file reader returns.
 const CHUNK_QSTA: u32 = 0x4154_5351;
@@ -279,7 +278,7 @@ pub fn quest_target_load(e: &mut Engine, this: Ptr, file: Ptr) {
             0x0040_3d30,
             crate::crt::mem::memset_wrapper(e, crate::word_as(buffer), crate::word_as(0u32), 8u32)
         );
-        e.call(FILE_GET_CHUNK_DATA, &args![file, buffer, 0u32]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(0u32)); registers file, buffer, 0u32);
         if (typed_call!(
             crate::forms::FAMILY,
             0x0040_1680,

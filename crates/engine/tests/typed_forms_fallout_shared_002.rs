@@ -42,7 +42,12 @@ trait Cases {
 
 impl Cases for Diff {
     fn cases(self) -> Diff {
-        self.family(&FORMS).family(&leaf::LEAVES)
+        self.family(&FORMS).family(&leaf::LEAVES).goes_by_address(&[
+            chunks::READ_DATA,
+            0x0047_2890,
+            0x0046_03b0,
+            0x0041_41e0,
+        ])
     }
 }
 
@@ -713,6 +718,7 @@ fn bgs_004f8d50_addon_node_reader() {
         0x004f_8d50,
         bgsaddonnode::fn_004f8d50(Ptr, Ptr) -> bool
     ))
+    .goes_by_address(&[0x0047_2890])
     .goes_by_address(&[0x0040_3570, 0x0044_8bf0, 0x0048_5110])
     .goes_by_address(&[0x0040_1660])
     .goes_by_address(&[0x0040_1680])
@@ -1109,7 +1115,6 @@ fn bgs_00474fc0_biped_list_compare() {
 
 const BYTE_SWAP: u32 = 0x0040_1080;
 const STRING_SET: u32 = 0x0040_37f0;
-const CHUNK_DATA: u32 = 0x0047_2890;
 const FILE_SWAPPED_AT: u32 = 0x299;
 const LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
 const CLEAR_MODELS: u32 = 0x005e_3d50;
@@ -1180,11 +1185,9 @@ fn body_part_file(e: &mut Engine, file: u32, version: u32, tags: Vec<u32>) {
     const VERSION: u32 = 0x254;
     e.mem.set_u16(file + VERSION, version as u16);
     chunks::record(e, file, 0, tags, 8);
-    e.register_double(CHUNK_DATA, |e, a| {
-        if a[2] == 0 {
-            e.mem.set_u32(a[1], 0x1111_1111);
-            e.mem.set_u32(a[1] + 4, 0x2222_2222);
-        }
+    chunks::read_data(e, |e, a| {
+        e.mem.set_u32(a[1], 0x1111_1111);
+        e.mem.set_u32(a[1] + 4, 0x2222_2222);
         Ret::default()
     });
 
@@ -1645,6 +1648,7 @@ fn bd_005e4d80_load() {
     const RAGA: u32 = u32::from_le_bytes(*b"RAGA");
     const BPTN: u32 = u32::from_le_bytes(*b"BPTN");
     Diff::new(entry!(0x005e_4d80, bgsbodypartdata::bgs_body_part_data_load(Ptr, Ptr) -> bool))
+        .goes_by_address(&[0x0047_2890])
         .goes_by_address(&[
             0x0040_1000,
             0x0048_5110,
@@ -1838,6 +1842,7 @@ fn bd_005e53a0_generate_default_body_part_data() {
         0x005e_53a0,
         bgsbodypartdata::bgs_body_part_data_generate_default_body_part_data()
     ))
+    .goes_by_address(&[0x0046_03b0])
     .goes_by_address(&[0x0040_1000, 0x0048_39c0])
     .inputs(&[Input::Of(&[0, 1, 2])])
     .goes_by_address(&[0x005e_4af0])
@@ -2640,6 +2645,7 @@ fn cp_0058a9e0_load() {
         .goes_by_address(&[0x0068_0960])
         .goes_by_address(&[0x0040_1660])
         .goes_by_address(&[0x0040_1680])
+        .goes_by_address(&[0x0047_2890])
         .goes_by_address(&[0x0047_2660, 0x0047_26b0, 0x0047_26f0, 0x0047_27f0])
         .inputs(&[Input::Of(&[0, 1, 2])])
         .setup(|e, case| {
@@ -2672,7 +2678,7 @@ fn cp_0058a9e0_load() {
                 ],
             );
             e.register_double(CP_CONDITIONS_OF, |_, a| ret(a[0] + 0x18));
-            e.register_double(0x0047_2890, |e, a| {
+            chunks::read_data(e, |e, a| {
                 if a[2] == 4 {
                     e.mem.set_u32(a[1], 0x0303);
                 }

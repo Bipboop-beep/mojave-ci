@@ -3841,7 +3841,7 @@ pub fn fn_00463070(e: &mut Engine, this: Ptr<TESDataHandler>, flag: u8) -> bool 
                 && e.call(0x0046_4db0, &engine_core::args![Ptr::<()>::new(file)])
                     .u8()
                     != 0);
-        if wanted && !fn_00467780(e, this, Ptr::new(file), first as u8) {
+        if wanted && !e.call(0x0046_7780, &args![this, file, first as u8]).bool() {
             e.call(HANDLER_REPORT_ERROR, &args![this, 3u32]);
         }
         index += 1;
@@ -4549,8 +4549,8 @@ pub fn fn_00467780(e: &mut Engine, this: Ptr<TESDataHandler>, file: Ptr, first: 
         let mut advance = true;
         let mut more = true;
         if e.call(FILE_GET_RECORD_TYPE, &args![file]).u32() == FORM_TYPE_GRUP {
-            let header = e.call(0x0046_2270, &engine_core::args![file]).ptr();
-            if !fn_004695a0(e, this, file, header) {
+            let header = e.call(0x0046_2270, &engine_core::args![file]).ptr::<()>();
+            if !e.call(0x0046_95a0, &args![this, file, header]).bool() {
                 advance = false;
                 if !e.call(FILE_SKIP_GROUP, &args![file]).bool() {
                     more = false;
@@ -4591,7 +4591,10 @@ pub fn fn_00467780(e: &mut Engine, this: Ptr<TESDataHandler>, file: Ptr, first: 
                     }
                 }
             }
-        } else if !fn_00467bd0(e, this, file, first, Ptr::NULL, 0) {
+        } else if !e
+            .call(0x0046_7bd0, &args![this, file, first, 0u32, 0])
+            .bool()
+        {
             result = false;
         } else {
             register_loaded_form(e, file);
@@ -4975,7 +4978,7 @@ fn load_record(
         }
         FORM_TYPE_IDLE | FORM_TYPE_CAMERA_PATH => {
             if form == 0 {
-                let created = tes_data_handler_create_form_of_type(e, record_type as u8);
+                let created = e.call(0x0046_5110, &args![record_type as u8]).ptr::<()>();
                 e.call(0x0046_01d0, &engine_core::args![created, file]);
             } else {
                 e.call(0x0046_01d0, &engine_core::args![Ptr::<()>::new(form), file]);
@@ -4996,9 +4999,9 @@ fn load_record(
         }
         t if is_generic_form_type(t) => {
             if form == 0 {
-                let created = tes_data_handler_create_form_of_type(e, record_type as u8);
+                let created = e.call(0x0046_5110, &args![record_type as u8]).ptr::<()>();
                 e.call(0x0046_01d0, &engine_core::args![created, file]);
-                tes_data_handler_add_form_to_data_handler(e, this, created);
+                e.call(0x0046_03b0, &args![this, created]).bool();
             } else {
                 e.call(0x0046_01d0, &engine_core::args![Ptr::<()>::new(form), file]);
             }
@@ -5438,7 +5441,10 @@ fn load_other_record(
     let is_new = form == 0;
     let mut created = form;
     if is_new {
-        created = tes_data_handler_create_form_of_type(e, record_type as u8).addr();
+        created = e
+            .call(0x0046_5110, &args![record_type as u8])
+            .ptr::<()>()
+            .addr();
     }
     if created == 0 {
         let header: Ptr = e.call(0x0046_2270, &engine_core::args![file]).ptr();
@@ -6506,7 +6512,7 @@ pub fn fn_0046eba0(e: &mut Engine, this: Ptr, index: u32) -> u32 {
 /// The number of decal maps of a `NiTexturingProperty`: bits 4 to 11 of the
 /// flags word at `+0x18` (`fn_0046ebf0` with mask `0xFF0` and shift 4).
 pub fn fn_0046ebd0(e: &mut Engine, this: Ptr) -> u16 {
-    fn_0046ebf0(e, this, 0xff0, 4) as u16
+    e.call(0x0046_ebf0, &args![this, 0xff0, 4]).i32() as u16
 }
 
 // Translated from 0046ebf0 (decompiled, FalloutNV.exe 1.4.0.525)
@@ -6776,7 +6782,7 @@ pub fn tes_data_handler_check_textures_recurse(
             );
         }
         let mut index = 0u32;
-        while index < fn_0046ebd0(e, texturing) as u32 {
+        while index < e.call(0x0046_ebd0, &args![texturing]).u16() as u32 {
             let map = e
                 .call(0x0046_eba0, &engine_core::args![texturing, index])
                 .u32();
@@ -6792,7 +6798,7 @@ pub fn tes_data_handler_check_textures_recurse(
         while index < count {
             let child = e.call(NODE_CHILD_AT, &args![node, index]).u32();
             if child != 0 {
-                tes_data_handler_check_textures_recurse(e, this, child, path);
+                e.call(0x0046_e910, &args![this, child, path]);
             }
             index += 1;
         }
@@ -7303,7 +7309,7 @@ fn report_missing_model(
             ],
         );
     } else {
-        tes_data_handler_check_for_ni_raw_image_data(e, this, path);
+        e.call(0x0046_f0c0, &args![this, path]);
     }
 }
 
@@ -7399,7 +7405,7 @@ fn load_and_check_model(
         let scene = e
             .vcall(reference, REFERENCE_VTABLE_SLOT_1D0, &args![])
             .u32();
-        tes_data_handler_check_textures_recurse(e, this, scene, model_path);
+        e.call(0x0046_e910, &args![this, scene, model_path]);
     }
     if setting_is_set(e, SETTING_011C4080)
         && e.call(FORM_GET_TYPE, &args![bound]).u32() != FORM_TYPE_NPC
@@ -7693,7 +7699,7 @@ pub fn tes_data_handler_remove_item_barter_container(
             return;
         }
         if node == 0 {
-            fn_0046f310(e, this, reference);
+            e.call(0x0046_f310, &args![this, reference]);
             rebuilt = true;
             let barter = e.get(this, TESDataHandler::pBarterContainer).addr();
             let form = typed_call!(leaf::FAMILY, 0x0044_ddc0, leaf::word_at_8(e, entry));

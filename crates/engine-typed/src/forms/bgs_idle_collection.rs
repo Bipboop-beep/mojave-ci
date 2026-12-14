@@ -26,7 +26,6 @@ const F_TIMER: u32 = 0xc;
 /// The `BaseFormComponent` and `BGSIdleCollection` type descriptors (`01183040`, `011869f8`).
 const TYPE_BASE_FORM_COMPONENT: u32 = 0x0118_3040;
 const TYPE_BGS_IDLE_COLLECTION: u32 = 0x0118_69f8;
-const GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 /// `__RTDynamicCast`'s type descriptors for the cast to a `BGSIdleCollection` (`01183028`,
 /// `01186a18`).
 const CAST_SOURCE_TYPE: u32 = 0x0118_3028;
@@ -310,10 +309,7 @@ pub fn load(e: &mut Engine, this: u32, file: u32) {
     }
     match tag {
         CHUNK_IDLF => {
-            e.call(
-                GET_CHUNK_DATA_SIZED,
-                &args![file, this + C_IDLE_FLAGS, 1u32],
-            );
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(this + C_IDLE_FLAGS), crate::word_as(1u32)); registers file, this + C_IDLE_FLAGS, 1u32);
         }
         CHUNK_IDLC => {
             if typed_call!(
@@ -322,10 +318,7 @@ pub fn load(e: &mut Engine, this: u32, file: u32) {
                 crate::forms::records::get_tes_file_m_actual_chunk_size(e, crate::word_as(file))
             ) == 1
             {
-                e.call(
-                    GET_CHUNK_DATA_SIZED,
-                    &args![file, this + C_IDLE_COUNT, 1u32],
-                );
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(this + C_IDLE_COUNT), crate::word_as(1u32)); registers file, this + C_IDLE_COUNT, 1u32);
             } else {
                 e.with_stack(4, |e, word| {
                     e.mem.set_u32(word.addr(), 0);
@@ -382,7 +375,7 @@ pub fn load(e: &mut Engine, this: u32, file: u32) {
                 ) == bytes
                 {
                     let array = e.mem.u32(this + P_IDLE_ARRAY);
-                    e.call(GET_CHUNK_DATA_SIZED, &args![file, array, bytes]);
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(array), crate::word_as(bytes)); registers file, array, bytes);
                     if (typed_call!(
                         crate::forms::FAMILY,
                         0x0040_1680,

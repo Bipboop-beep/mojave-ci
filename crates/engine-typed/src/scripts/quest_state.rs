@@ -37,7 +37,6 @@ const SCRIPTABLE_INIT_ITEM: u32 = 0x0048_cd90;
 const ICON_LOAD_CHUNK: u32 = 0x0048_e3d0;
 /// The INI setting object (`011cb81c`) read through `00408d60` (its +4, a bool).
 const SETTING_OBJECT: u32 = 0x011c_b81c;
-const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
 /// The stage item list of a stage (`00717e50`), the item's script (`0048d150`) and the script's
 /// header (`00500940`, `this + 0x18`).
 const STAGE_ITEM_LIST: u32 = 0x0071_7e50;
@@ -455,7 +454,7 @@ pub fn quest_load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 );
                 let buffer = e.mem.alloc(size);
                 buffers.push(buffer);
-                e.call(FILE_GET_CHUNK_DATA, &args![file, buffer, 0x200u32]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(0x200u32)); registers file, buffer, 0x200u32);
                 e.vcall(base, SLOT_SET_EDITOR_ID, &args![buffer]);
             }
             CHUNK_OBND => {
@@ -990,14 +989,14 @@ pub fn quest_stage_load_data(e: &mut Engine, this: Ptr, file: Ptr) {
     ) == 8
     {
         let buffer = e.mem.alloc(8);
-        e.call(FILE_GET_CHUNK_DATA, &args![file, buffer, 8u32]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(8u32)); registers file, buffer, 8u32);
         let done = e.mem.u8(buffer + 1);
         let index = e.mem.u8(buffer);
         e.mem.free(buffer);
         e.mem.set_u8(this.addr() + 1, done);
         e.mem.set_u8(this.addr(), index);
     } else {
-        e.call(FILE_GET_CHUNK_DATA, &args![file, this, 2u32]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(this), crate::word_as(2u32)); registers file, this, 2u32);
     }
 }
 

@@ -49,7 +49,6 @@ const CAST_TARGET_TYPE: u32 = 0x0118_3108;
 /// Sets a reference's location and angle.
 const REFERENCE_SET_LOCATION: u32 = 0x0057_5830;
 /// Places a created reference.
-const DATA_HANDLER_PLACE_REFERENCE: u32 = 0x0046_98a0;
 /// A bound object's name.
 const BOUND_OBJECT_NAME: u32 = 0x0044_0e30;
 /// `"UNKNOWN"`.
@@ -1195,20 +1194,7 @@ fn load_created_reference(
     } else {
         let data_handler: u32 = e.global(DATA_HANDLER_POINTER);
         let (cell_form, world_space) = (e.mem.u32(cell), e.mem.u32(world));
-        e.call(
-            DATA_HANDLER_PLACE_REFERENCE,
-            &args![
-                data_handler,
-                bound,
-                data.addr() + REFERENCE_DATA_LOCATION,
-                data.addr() + REFERENCE_DATA_ANGLE,
-                cell_form,
-                world_space,
-                reference,
-                0u32,
-                0u32
-            ],
-        );
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0046_98a0, crate::forms::plugin_loading::place_reference_in_world(e, crate::word_as(data_handler), crate::word_as(bound), crate::word_as(data.addr() + REFERENCE_DATA_LOCATION), crate::word_as(data.addr() + REFERENCE_DATA_ANGLE), crate::word_as(cell_form), crate::word_as(world_space), crate::word_as(reference), crate::word_as(0u32), crate::word_as(0u32)); registers data_handler, bound, data.addr() + REFERENCE_DATA_LOCATION, data.addr() + REFERENCE_DATA_ANGLE, cell_form, world_space, reference, 0u32, 0u32);
     }
     if e.mem.u32(cell) == 0 && e.mem.u32(world) == 0 {
         let name = if bound != 0 {

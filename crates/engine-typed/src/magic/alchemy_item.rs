@@ -114,7 +114,6 @@ pub(super) const TYPE_ALCHEMY_ITEM: u32 = 0x0118_30cc;
 const LOG: u32 = 0x005b_5e40;
 const MISSING_ADDICTION_ITEM: u32 = 0x0101_1dd0;
 const MISSING_CONSUMPTION_SOUND: u32 = 0x0101_1d80;
-const READ_CHUNK: u32 = 0x0047_2890;
 /// The components' chunk loads (cdecl: component, file): model, texture, message icon,
 /// destructible data; the texture swap list's unpack (thiscall: buffer, size, form version); a
 /// component's store of a form id (`006ecd40`, thiscall).
@@ -465,7 +464,7 @@ pub fn load_chunk(e: &mut Engine, this: u32, file: Ptr<TESFile>, chunk: u32) {
                 crate::forms::records::get_tes_file_m_actual_chunk_size(e, crate::word_as(file))
             );
             e.with_stack(size.wrapping_add(15) & !15, |e, buffer| {
-                e.call(READ_CHUNK, &args![file, buffer, size]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(size)); registers file, buffer, size);
                 let version = typed_call!(FAMILY, 0x0040_3570, form_version(e, file));
                 e.call(
                     UNPACK_TEXTURE_SWAP,

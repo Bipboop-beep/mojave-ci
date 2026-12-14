@@ -145,7 +145,6 @@ const SCENE_POINT: u32 = 0x011a_9478;
 
 // Callees of the grid code, by address.
 const DATA_HANDLER_GET_CELL: u32 = 0x0046_1c20;
-const DATA_HANDLER_UNLOAD_CELL: u32 = 0x0046_2290;
 const CELL_ATTACH_LIGHTS: u32 = 0x0054_ba80;
 const CELL_DETACH: u32 = 0x0055_2bd0;
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
@@ -2240,7 +2239,7 @@ pub fn fn_00454450(e: &mut Engine, this: Ptr<TES>, pos: Ptr) {
             )
         ) {
             let handler: u32 = e.global(DATA_HANDLER);
-            e.call(DATA_HANDLER_UNLOAD_CELL, &args![handler, interior]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0046_2290, crate::forms::plugin_loading::unload_cell(e, crate::word_as(handler), crate::word_as(interior)); registers handler, interior);
         } else {
             typed_call!(crate::cell_refs::FAMILY, 0x0054_af40, crate::cell_refs::components::tesobjectcell_invoke_cell_reference_list(e, crate::word_as(interior), 1u8); words interior, 1u32);
         }
@@ -2726,8 +2725,6 @@ const CRT_CLOCK: u32 = 0x00ec_7d50;
 const IMPORT_SEND_INPUT: u32 = 0x00fd_f2d4;
 const DEBUG_PRINT: u32 = 0x005b_5e40;
 const MESSAGE_HANDLER_OUTPUT: u32 = 0x00c3_c220;
-const DATA_HANDLER_CHECK_MODELS: u32 = 0x0046_ddb0;
-const DATA_HANDLER_CHECK_ICONS: u32 = 0x0046_ec10;
 const DATA_HANDLER_PREPARE_INTERIORS: u32 = 0x0046_19b0;
 const DATA_HANDLER_GET_INTERIOR: u32 = 0x0046_1980;
 const WORLD_SPACE_LOAD_CELL: u32 = 0x0058_5b30;
@@ -2819,9 +2816,9 @@ pub fn tes_test_all_cells(e: &mut Engine, this: Ptr<TES>, mode: i32) {
         );
         if e.global::<u8>(TEST_BASE_OBJECTS_CHECKED) == 0 {
             e.call(DEBUG_PRINT, &args![TEST_TEXT_BASE_OBJECT_MODELS]);
-            e.call(DATA_HANDLER_CHECK_MODELS, &args![handler, 0u32]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0046_ddb0, crate::forms::plugin_loading::check_models(e, crate::word_as(handler), crate::word_as(0u32)); registers handler, 0u32);
             e.call(DEBUG_PRINT, &args![TEST_TEXT_BASE_OBJECT_ICONS]);
-            e.call(DATA_HANDLER_CHECK_ICONS, &args![handler]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0046_ec10, crate::forms::plugin_loading::check_icons(e, crate::word_as(handler)); registers handler);
             e.set_global(TEST_BASE_OBJECTS_CHECKED, 1u8);
         }
         if matches!(mode, 1 | 4 | 5 | 9)

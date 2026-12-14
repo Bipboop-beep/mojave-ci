@@ -31,7 +31,6 @@ const MISSING_OWNER_MESSAGE: u32 = 0x0101_4168;
 const MISSING_GLOBAL_MESSAGE: u32 = 0x0101_4100;
 /// The target's byte order (`00401500` reads the byte at `011c54ba`).
 const BIG_ENDIAN: u32 = 0x011c_54ba;
-const READ_BYTES: u32 = 0x0047_2890;
 const FILE_BIG_ENDIAN: u32 = 0x299;
 const SWAP_COED: u32 = 0x005a_6b10;
 const IS_DEFAULT: u32 = 0x0040_e9c0;
@@ -97,7 +96,7 @@ pub fn load(e: &mut Engine, this: u32, file: u32) -> bool {
     }
     e.with_stack(SIZE, |e, copy| {
         let copy = copy.addr();
-        e.call(READ_BYTES, &args![file, copy, SIZE]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(copy), crate::word_as(SIZE)); registers file, copy, SIZE);
         if e.mem.u8(file.wrapping_add(FILE_BIG_ENDIAN)) != 0 {
             e.call(SWAP_COED, &args![copy]);
         }

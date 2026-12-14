@@ -464,6 +464,7 @@ fn idle_collection_load() {
 fn idle_collection_load_timer_goes_direct() {
     Diff::new(entry!(0x0047_9c40, bgs_idle_collection::load(u32, u32)))
         .family(&FORMS)
+        .goes_by_address(&[chunks::READ_DATA])
         .inputs(&[Input::Of(&[0x544c_4449]), Input::Of(&[0])])
         .setup(|e, case| {
             let this = e.mem.alloc(0x20);
@@ -855,7 +856,6 @@ fn idle_chunk(e: &mut Engine, tag: u32, size: u32, swap: u32, value: u32) -> u32
 }
 fn chunk_file(e: &mut Engine, kind: u32, data: Vec<(u32, Vec<u8>)>, swapped: bool) -> u32 {
     const HEADER: u32 = 6;
-    const READ_CHUNK: u32 = 0x0047_2890;
     let file = e.mem.alloc(FILE_BYTES);
     e.mem.set_u8(file + SWAPPED, u8::from(swapped));
     let headers = data
@@ -863,7 +863,7 @@ fn chunk_file(e: &mut Engine, kind: u32, data: Vec<(u32, Vec<u8>)>, swapped: boo
         .map(|(tag, bytes)| (*tag, bytes.len() as u32))
         .collect();
     chunks::stream(e, file, kind, headers);
-    e.register_double(READ_CHUNK, move |e, a| {
+    chunks::read_data(e, move |e, a| {
         let mut offset = e.mem.u32(a[0] + FORM_OFFSET);
         for (_, bytes) in &data {
             if offset == 0 {
@@ -1169,6 +1169,7 @@ fn debris_world(e: &mut Engine, record_type: u32, chunks: Vec<(u32, Vec<u8>)>) -
 #[test]
 fn debris_load() {
     Diff::new(entry!(0x004f_9f10, bgs_debris::load(Ptr, Ptr) -> bool))
+        .goes_by_address(&[0x0047_2890])
         .goes_by_address(&[
             0x0048_5110,
             0x0048_4ab0,
@@ -1203,6 +1204,7 @@ fn debris_load() {
 #[test]
 fn debris_load_warns_without_last_data() {
     Diff::new(entry!(0x004f_9f10, bgs_debris::load(Ptr, Ptr) -> bool))
+        .goes_by_address(&[0x0047_2890])
         .goes_by_address(&[
             0x0048_5110,
             0x0048_4ab0,
@@ -1276,6 +1278,7 @@ fn equip_type_generate_default_menu_icons() {
         0x0047_9570,
         bgs_equip_type::generate_default_menu_icons()
     ))
+    .goes_by_address(&[0x0046_03b0])
     .goes_by_address(&[0x0044_a670, 0x0048_39c0, 0x0040_1000])
     .goes_by_address(&[0x0040_6d30, 0x0040_6d50, 0x00ec_43fb])
     .goes_by_address(&[0x0048_9100, 0x0059_0210])
@@ -1509,6 +1512,7 @@ fn constructible_object_load() {
         0x004f_96f0,
         bgs_constructible_object::load(Ptr, Ptr) -> bool
     ))
+    .goes_by_address(&[0x0047_2890])
     .goes_by_address(&[0x0048_5110, 0x0048_4ab0])
     .goes_by_address(&[0x0040_3570, 0x0048_61f0, 0x0048_7050])
     .goes_by_address(&[0x006e_cd40])
@@ -1667,6 +1671,7 @@ fn head_part_load() {
         (0x4d41_4e48, &[0x34, 0x12, 0, 0]),
     ];
     Diff::new(entry!(0x005e_7530, bgs_head_part::load(Ptr, Ptr) -> bool))
+        .goes_by_address(&[0x0047_2890])
         .goes_by_address(&[0x0048_5110, 0x005e_7790])
         .goes_by_address(&[0x0040_3570, 0x0048_7050])
         .goes_by_address(&[0x0040_1660])
@@ -2119,6 +2124,7 @@ fn explosion_load() {
         (UNKNOWN_CHUNK, &[0; 4]),
     ];
     Diff::new(entry!(0x004f_b0d0, bgs_explosion::load(Ptr, Ptr) -> bool))
+        .goes_by_address(&[0x0047_2890])
         .goes_by_address(&[0x0048_5110, 0x0048_4ab0])
         .goes_by_address(&[0x0048_61f0, 0x0048_7050])
         .goes_by_address(&[0x0048_3170, 0x006e_cd40])
@@ -2541,6 +2547,7 @@ fn encounter_zone_load() {
         0x0052_5d40,
         bgs_encounter_zone::load(Ptr, Ptr) -> bool
     ))
+    .goes_by_address(&[0x0047_2890])
     .goes_by_address(&[0x0048_5110, 0x0048_4ab0])
     .goes_by_address(&[0x0040_1660])
     .goes_by_address(&[0x0040_1680, 0x0047_2660, 0x0047_26b0, 0x0047_26f0])
@@ -3078,6 +3085,7 @@ fn camera_shot_load() {
         (UNKNOWN_CHUNK, &[0]),
     ];
     Diff::new(entry!(0x0058_c090, bgs_camera_shot::load(Ptr, Ptr) -> bool))
+        .goes_by_address(&[0x0047_2890])
         .goes_by_address(&[0x0048_5110, 0x0058_c2e0, 0x0058_c3c0, 0x0040_3d30])
         .goes_by_address(&[0x0048_61f0])
         .goes_by_address(&[0x006e_cd40])

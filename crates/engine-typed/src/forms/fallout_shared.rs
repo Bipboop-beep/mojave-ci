@@ -4302,8 +4302,6 @@ const CONCAT_FORMAT: u32 = 0x0101_996c;
 const MP3_EXTENSION: u32 = 0x0103_3ad8;
 const MUSIC_TYPE_SOURCE: u32 = 0x0103_3ae0;
 
-const FILE_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
-
 const TYPE_SPELL_ITEM: u32 = 0x0118_3060;
 
 const CHUNK_EDID: u32 = 0x4449_4445;
@@ -4695,7 +4693,7 @@ pub fn music_load(e: &mut Engine, this: u32, file: u32) -> bool {
                     )
                 );
                 e.with_stack((size.wrapping_add(15) & !15).max(16), |e, text| {
-                    e.call(FILE_CHUNK_DATA_SIZED, &args![file, text.addr(), 0x200u32]);
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(text.addr()), crate::word_as(0x200u32)); registers file, text.addr(), 0x200u32);
                     e.vcall(this, 0x134, &args![text.addr()]);
                 });
             }
@@ -4712,7 +4710,7 @@ pub fn music_load(e: &mut Engine, this: u32, file: u32) -> bool {
                     )
                 );
                 e.with_stack((size.wrapping_add(15) & !15).max(16), |e, text| {
-                    e.call(FILE_CHUNK_DATA_SIZED, &args![file, text.addr(), 0u32]);
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(text.addr()), crate::word_as(0u32)); registers file, text.addr(), 0u32);
                     e.vcall(at(this, 0x18), 0x10, &args![text.addr()]);
                 });
             }
@@ -5081,7 +5079,7 @@ pub fn radiation_stage_load(e: &mut Engine, this: u32, file: u32) -> bool {
                     )
                 );
                 e.with_stack((size.wrapping_add(15) & !15).max(16), |e, text| {
-                    e.call(FILE_CHUNK_DATA_SIZED, &args![file, text.addr(), 0x200u32]);
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(text.addr()), crate::word_as(0x200u32)); registers file, text.addr(), 0x200u32);
                     e.vcall(this, 0x134, &args![text.addr()]);
                 });
             }

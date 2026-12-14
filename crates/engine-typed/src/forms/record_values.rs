@@ -345,7 +345,7 @@ pub fn tesdatahandler_close_tes(e: &mut Engine, this: Ptr) {
             engine_core::typed::leaf::same_word(e, node)
         );
         let file = e.mem.u32(head_item);
-        e.call(0x0047_1130, &args![file]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_1130, crate::forms::plugin_loading::close_tes(e, crate::word_as(file)); registers file);
         node = engine_core::typed_call!(
             engine_core::typed::leaf::FAMILY,
             0x0072_6070,

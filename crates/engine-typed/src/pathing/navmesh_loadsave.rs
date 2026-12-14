@@ -106,7 +106,6 @@ const INFO_ARRAY_34: u32 = 0x34;
 
 // Callees outside this unit.
 /// `TESFile::GetChunkData` (engine map, `_ov3`): `(buffer, size)`.
-const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
 /// Byte-swaps the `u16` at the address (cdecl, second word unused).
 const SWAP_U16: u32 = 0x0040_7a90;
 /// Byte-swaps three `u32` (a point).
@@ -386,10 +385,10 @@ fn load_data_chunk(
 ) {
     let mesh = this.addr();
     if version < 5 {
-        e.call(FILE_GET_CHUNK_DATA, &args![file, data, 0x14u32]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(data), crate::word_as(0x14u32)); registers file, data, 0x14u32);
         e.mem.set_u32(data + 0x14, 0);
     } else {
-        e.call(FILE_GET_CHUNK_DATA, &args![file, data, 0x18u32]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(data), crate::word_as(0x18u32)); registers file, data, 0x18u32);
     }
     if (typed_call!(
         crate::forms::FAMILY,
@@ -470,10 +469,7 @@ fn load_door_portals_chunk(e: &mut Engine, this: Ptr<NavMesh>, file: Ptr) {
     let portals: Ptr<SimpleArray> = Ptr::<SimpleArray>::new(mesh + MESH_DOOR_PORTALS);
     let mut count = array_size(e, portals.addr()) as i32;
     let first = typed_call!(FAMILY, 0x0069_50d0, super::search::entry_8(e, portals, 0));
-    e.call(
-        FILE_GET_CHUNK_DATA,
-        &args![file, first, (count as u32).wrapping_shl(3)],
-    );
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(first), crate::word_as((count as u32).wrapping_shl(3))); registers file, first, (count as u32).wrapping_shl(3));
     let mut index = 0i32;
     while index < count {
         if (typed_call!(
@@ -566,7 +562,7 @@ fn load_extra_edge_info_chunk(
         crate::forms::records::get_tes_file_m_actual_chunk_size(e, crate::word_as(file))
     );
     let buffer = e.call(ALLOCATE, &args![size]).u32();
-    e.call(FILE_GET_CHUNK_DATA, &args![file, buffer, size]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(size)); registers file, buffer, size);
     let mut cursor = buffer;
     if version < 5 {
         let count = array_size(e, infos);
@@ -681,7 +677,7 @@ fn load_chunk(
             // return address completes the 16).
             let padded = size.wrapping_add(4u32.wrapping_sub(size) & 0xf);
             e.with_stack(padded, |e, buffer| {
-                e.call(FILE_GET_CHUNK_DATA, &args![file, buffer, 0x200u32]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(0x200u32)); registers file, buffer, 0x200u32);
                 e.vcall(mesh, 0x134, &args![buffer]);
             });
         }
@@ -689,7 +685,7 @@ fn load_chunk(
             e.vcall(mesh, 0xe0, &args![file]);
         }
         CHUNK_NVER => {
-            e.call(FILE_GET_CHUNK_DATA, &args![file, frame.version, 4u32]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(frame.version), crate::word_as(4u32)); registers file, frame.version, 4u32);
             if swap(e) {
                 typed_call!(
                     crt::FAMILY,
@@ -709,7 +705,7 @@ fn load_chunk(
                 0x006a_1440,
                 super::navmesh::entry_12(e, Ptr::<SimpleArray>::new(vertices), 0u32)
             );
-            e.call(FILE_GET_CHUNK_DATA, &args![file, first, bytes]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(first), crate::word_as(bytes)); registers file, first, bytes);
             if swap(e) {
                 let count = array_size(e, vertices);
                 for index in 0..count {
@@ -726,7 +722,7 @@ fn load_chunk(
             let cover = mesh + MESH_COVER;
             let bytes = array_size(e, cover).wrapping_shl(1);
             let first = e.call(ELEMENT_2, &args![cover, 0u32]).u32();
-            e.call(FILE_GET_CHUNK_DATA, &args![file, first, bytes]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(first), crate::word_as(bytes)); registers file, first, bytes);
             if swap(e) {
                 let count = array_size(e, cover);
                 for index in 0..count {
@@ -744,7 +740,7 @@ fn load_chunk(
                 0x0055_8dd0,
                 super::navmesh::triangle_at(e, Ptr::<SimpleArray>::new(triangles), 0u32)
             );
-            e.call(FILE_GET_CHUNK_DATA, &args![file, first.addr(), bytes]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(first.addr()), crate::word_as(bytes)); registers file, first.addr(), bytes);
             let count = array_size(e, triangles);
             for index in 0..count {
                 if swap(e) {
@@ -770,7 +766,7 @@ fn load_chunk(
                 crate::forms::records::get_tes_file_m_actual_chunk_size(e, crate::word_as(file))
             );
             let buffer = e.call(ALLOCATE, &args![size]).u32();
-            e.call(FILE_GET_CHUNK_DATA, &args![file, buffer, size]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(size)); registers file, buffer, size);
             let loaded = e
                 .call(GRID_LOAD, &args![mesh + MESH_GRID, buffer, size, file])
                 .bool();

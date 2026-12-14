@@ -13,7 +13,6 @@ use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine, Ptr};
 
 /// `TESFile::GetChunkData_ov3`: buffer and size.
-const GET_CHUNK_DATA: u32 = 0x0047_2890;
 /// Adds one debris model (percentage, model path, flags) and returns the new entry.
 const ADD_DEBRIS_DATA: u32 = 0x004f_a500;
 /// `TESTextureList::Load`: the list, the file, the form and the model name.
@@ -86,7 +85,7 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                 // `_alloca_probe_16`: the buffer is the size rounded up to 16 bytes.
                 let reserved = size.wrapping_add(15) & !15;
                 e.with_stack(reserved, |e, buffer| {
-                    e.call(GET_CHUNK_DATA, &args![file, buffer, 0x200u32]);
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(0x200u32)); registers file, buffer, 0x200u32);
                     e.vcall(base, 0x134, &args![buffer]);
                 });
             }
@@ -108,7 +107,7 @@ pub fn load(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     crt::crt_a::operator_new(e, size)
                 )
                 .addr();
-                e.call(GET_CHUNK_DATA, &args![file, block, size]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(block), crate::word_as(size)); registers file, block, size);
                 let end = block.wrapping_add(size);
                 let mut cursor = block;
                 if cursor < end {
