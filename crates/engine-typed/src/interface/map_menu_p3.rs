@@ -347,7 +347,7 @@ fn map_tile(e: &Engine, menu: u32, index: u32) -> u32 {
 
 /// The word at `offset` of the menu at `menu`.
 #[inline]
-fn field(e: &Engine, menu: u32, offset: u32) -> u32 {
+pub(super) fn field(e: &Engine, menu: u32, offset: u32) -> u32 {
     e.mem.u32(menu.wrapping_add(offset))
 }
 
@@ -642,7 +642,7 @@ fn move_knob(e: &mut Engine, step: u32, time: u32) {
 
 /// `FCOMP; TEST AH,0x41; JNZ` not taken: `a` strictly above `b` (ordered).
 #[inline]
-fn above(a: f64, b: f64) -> bool {
+pub(super) fn above(a: f64, b: f64) -> bool {
     a.partial_cmp(&b) == Some(std::cmp::Ordering::Greater)
 }
 

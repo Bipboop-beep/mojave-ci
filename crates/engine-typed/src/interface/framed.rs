@@ -2834,7 +2834,7 @@ pub fn startmenu_invoke_close_message_menu(
             );
             let menu = Ptr::<()>::new(e.mem.u32(START_MENU_INSTANCE));
             let downloads = menu.byte_add(LIST_DOWNLOADS);
-            e.call(0x0076_4430, &args![downloads, 0u32, narrow, 0u32, 0u32]);
+            engine_core::typed_call!(crate::interface::FAMILY, 0x0076_4430, crate::interface::inventory_dialog::list_box_int_add_item(e, crate::word_as(downloads), crate::word_as(0u32), crate::word_as(narrow), crate::word_as(0u32), crate::word_as(0u32)); registers downloads, 0u32, narrow, 0u32, 0u32);
         });
     }
 }

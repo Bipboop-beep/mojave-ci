@@ -2146,7 +2146,7 @@ pub fn fn_007046f0(e: &mut Engine, show: u8, check_state: u8, refresh_pipboy: u8
 /// `InventoryMenu::Create` when the manager is ready, else 0.
 pub fn fn_007048c0(e: &mut Engine) -> u32 {
     match ready_manager(e) {
-        Some(_) => e.call(0x0077_fc10, &[]).u32(),
+        Some(_) => engine_core::typed_call!(crate::interface::FAMILY, 0x0077_fc10, crate::interface::inventory_dialog::inventory_menu_create(e); registers ).u32(),
         None => 0,
     }
 }
@@ -2209,7 +2209,7 @@ pub fn interface_set_inventory_menu_visible(
             }
         }
         if inventory != 0 {
-            e.call(INVENTORY_UPDATE_MENU, &[]);
+            engine_core::typed_call!(crate::interface::FAMILY, 0x0078_2a90, crate::interface::inventory_dialog::inventory_menu_update_inventory_menu(e); registers );
             set_current_menu(e, manager, MENU_INVENTORY);
         }
         if refresh_pipboy != 0 {
@@ -2256,7 +2256,7 @@ pub fn fn_00704af0(e: &mut Engine) {
         interface_get_inventory_menu_visible(e)
     ) != 0
     {
-        e.call(INVENTORY_UPDATE_MENU, &[]);
+        engine_core::typed_call!(crate::interface::FAMILY, 0x0078_2a90, crate::interface::inventory_dialog::inventory_menu_update_inventory_menu(e); registers );
     } else if typed_call!(super::FAMILY, 0x0070_4df0, fn_00704df0(e)) != 0 {
         let stats = menu_by_class(e, MENU_STATS);
         let menu = e.call(TILE_GET_MENU, &args![stats]).u32();
@@ -2372,7 +2372,7 @@ fn menu_cast(e: &mut Engine, menu_id: i32, target_type: u32) -> u32 {
 pub fn fn_00704bc0(e: &mut Engine) {
     let menu = e.global::<u32>(CONTAINER_MENU_GLOBAL);
     if menu != 0 {
-        e.call(CONTAINER_UPDATE_LISTS, &args![menu, 0u32]);
+        engine_core::typed_call!(crate::interface::FAMILY, 0x0075_c280, crate::interface::inventory_dialog::container_menu_update_lists(e, crate::word_as(menu), crate::word_as(0u32)); registers menu, 0u32);
     }
 }
 
@@ -2520,14 +2520,14 @@ pub fn interface_create_container_menu(e: &mut Engine, reference: u32, mode: u32
             mode = 2;
         }
     }
-    e.call(CONTAINER_MENU_CREATE, &args![reference, mode]).u32()
+    engine_core::typed_call!(crate::interface::FAMILY, 0x0075_b310, crate::interface::inventory_dialog::container_menu_create(e, crate::word_as(reference), crate::word_as(mode)); registers reference, mode).u32()
 }
 
 // Typed from 00704f50
 /// `ContainerMenu::Close` when the manager is ready.
 pub fn fn_00704f50(e: &mut Engine) {
     if ready_manager(e).is_some() {
-        e.call(CONTAINER_MENU_CLOSE, &[]);
+        engine_core::typed_call!(crate::interface::FAMILY, 0x0075_b750, crate::interface::inventory_dialog::container_menu_close(e); registers );
     }
 }
 
@@ -2597,7 +2597,7 @@ pub fn interface_create_dialog_menu(e: &mut Engine, first: u32, second: u32, thi
     if ready_manager(e).is_none() {
         return 0;
     }
-    e.call(DIALOG_MENU_CREATE, &args![first, second, third])
+    engine_core::typed_call!(crate::interface::FAMILY, 0x0076_1a20, crate::interface::inventory_dialog::dialog_menu_create(e, crate::word_as(first), crate::word_as(second), crate::word_as(third)); registers first, second, third)
         .u32()
 }
 

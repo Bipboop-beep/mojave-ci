@@ -32,6 +32,7 @@ const APPEND_BOUNDED: u32 = 0x0040_6d50;
 const AUDIO_INSTANCE: u32 = 0x0045_3a70;
 const AUDIO_MANAGER: u32 = 0x00ad_9060;
 const AUDIO_SOUND_BY_NAME: u32 = 0x00ad_7550;
+const TERMINAL_AUDIO_SOUND_BY_NAME: u32 = 0x00ae_5680;
 const BLINK_TIME: u32 = 0x011d_93c8;
 const BS_AUDIO_ENTER_DIALOGUE: u32 = 0x00ad_85a0;
 const BS_AUDIO_EXIT_DIALOGUE: u32 = 0x00ad_8650;
@@ -1103,16 +1104,6 @@ fn float_ret(value: f64) -> Ret {
     }
 }
 
-fn calls_to(e: &Engine, callee: u32) -> Vec<Vec<u32>> {
-    e.call_log
-        .as_ref()
-        .unwrap()
-        .iter()
-        .filter(|(address, _)| *address == callee)
-        .map(|(_, words)| words.clone())
-        .collect()
-}
-
 fn idle_menu(e: &mut Engine) -> Ptr<InventoryMenu> {
     inventory_globals(e);
     let this = e.new_object::<InventoryMenu>();
@@ -1175,26 +1166,6 @@ fn dialog_menu_st0(value: f64) -> Ret {
         st0: value,
         ..Ret::default()
     }
-}
-
-fn n087_calls(e: &Engine, address: u32) -> Vec<Vec<u32>> {
-    e.call_log
-        .as_ref()
-        .unwrap()
-        .iter()
-        .filter(|(a, _)| *a == address)
-        .map(|(_, w)| w.clone())
-        .collect()
-}
-
-fn calls(e: &Engine, addr: u32) -> Vec<Vec<u32>> {
-    e.call_log
-        .as_ref()
-        .unwrap()
-        .iter()
-        .filter(|(a, _)| *a == addr)
-        .map(|(_, w)| w.clone())
-        .collect()
 }
 
 fn n053_new_menu(e: &mut Engine) -> u32 {
@@ -1683,16 +1654,6 @@ fn n053_float_ret(value: f64) -> Ret {
     }
 }
 
-fn dialog_menu_calls_to(e: &Engine, addr: u32) -> Vec<Vec<u32>> {
-    e.call_log
-        .as_ref()
-        .unwrap()
-        .iter()
-        .filter(|(a, _)| *a == addr)
-        .map(|(_, words)| words.clone())
-        .collect()
-}
-
 fn answer_st0(e: &mut Engine, address: u32, st0: f64) {
     e.register_double(address, move |_, _| Ret {
         st0,
@@ -1715,16 +1676,6 @@ fn rig(e: &mut Engine) {
     for slot in slots {
         e.register_double(slot, |_, _| Ret::default());
     }
-}
-
-fn n053_calls(e: &Engine, addr: u32) -> Vec<Vec<u32>> {
-    e.call_log
-        .as_ref()
-        .unwrap()
-        .iter()
-        .filter(|(a, _)| *a == addr)
-        .map(|(_, w)| w.clone())
-        .collect()
 }
 
 fn create_engine(e: &mut Engine) -> (u32, u32, Ptr<DialogMenu>) {
@@ -2031,7 +1982,7 @@ fn prepare_highlight_target_pages_by_the_scroll_delta(e: &mut Engine, stage: u32
     }
 
     e.call(0x0076_4a70, &args![list, 16u32]);
-    let _ = n087_calls(&e, SCROLL_ROUND);
+
     args![list, 15u32].to_vec()
 }
 
@@ -2653,8 +2604,6 @@ fn prepare_set_filter_mode_title_upper_cases_and_writes(e: &mut Engine, stage: u
 
     e.call(0x0075_e380, &args![this, tile(0x40)]);
 
-    let _ = calls_to(&e, COPY_BOUNDED);
-
     e.set(this, ContainerMenu::pContainerRef, 0);
     args![this, tile(0x40)].to_vec()
 }
@@ -2693,7 +2642,6 @@ fn prepare_do_gamepad_clicks_filters_and_enters_the_other_list(
     }
 
     e.call(0x0075_d250, &args![this, 4u32, 0u32]);
-    let _ids: Vec<_> = calls(&e, 0x0f10_0100).iter().map(|w| w[1]).collect();
 
     e.mem.set_u32(this + 0x80, 4);
     if stage == 5 {
@@ -2726,6 +2674,7 @@ fn prepare_gamepad_buttons(e: &mut Engine, stage: u32) -> Vec<u32> {
     n054_stub(e, &[GET_PIPBOY, PLAY_MENU_SOUND, SET_STATS_MENU_VISIBLE]);
     n054_answer(e, PIPBOY_READY, 1);
     n054_answer(e, MENU_TEST, 0);
+    n054_answer(e, GAMEPAD_IN_USE, 0);
     if stage == 0 {
         return args![this, 0xdi32, 0u32].to_vec();
     }
@@ -2822,8 +2771,6 @@ fn prepare_the_subtitle_time_comes_from_the_sound_or_the_text(
     }
 
     e.call(0x0075_eea0, &args![this, 0x9000u32, 5u32, 1u32, 0u32, 0u32]);
-
-    let _ = calls(&e, STRING_DESTROY)[0][0];
 
     e.register_double(SOUND_HANDLE_GET_DURATION, |_, _| Ret::default());
     e.register_double(STRLEN, |_, _| 4u32.into_ret());
@@ -3372,8 +3319,6 @@ fn prepare_a_text_note_shows_a_page_and_moves_on(e: &mut Engine, stage: u32) -> 
 
     e.call(0x0075_90c0, &args![this, 0x7500u32]);
 
-    let _ = n053_calls(&e, TEXT_DATA_CONSTRUCT);
-
     e.register_double(ADVANCE, |_, _| 1u32.into_ret());
     args![this, 0x7500u32].to_vec()
 }
@@ -3673,7 +3618,7 @@ fn prepare_update_spreads_the_typing_sounds_of_a_prompt_line(e: &mut Engine) -> 
     let mut lengths = [1u32, 3].into_iter();
     e.register_double(TEXT_LENGTH, move |_, _| lengths.next().unwrap().into_ret());
     e.register_double(ANIMATING_TEXT_DELAY, |_, _| 100u32.into_ret());
-    e.register_double(AUDIO_SOUND_BY_NAME, |_, _| 0x5500u32.into_ret());
+    e.register_double(TERMINAL_AUDIO_SOUND_BY_NAME, |_, _| 0x5500u32.into_ret());
     args![0x5000u32].to_vec()
 }
 
@@ -3825,11 +3770,6 @@ fn prepare_load_next_screen_shows_a_response(e: &mut Engine, stage: u32) -> Vec<
     }
 
     e.call(0x0076_2ff0, &args![this, 0u32]);
-    let _ = dialog_menu_calls_to(&e, FORMAT);
-
-    let _ = dialog_menu_calls_to(&e, COPY);
-
-    let _ = dialog_menu_calls_to(&e, TILE_SET_STRING);
 
     e.set(this, DialogMenu::bPaused, 1);
     args![this, 0u32].to_vec()
@@ -4101,7 +4041,6 @@ fn interaction_list_box_int_get_highlight_target() {
         inventory_dialog::list_box_int_get_highlight_target(Ptr<ListBox>, u32) -> u32
     ))
     .goes_by_address(INTERACTION_CALLS)
-    .translation_calls_plainly(&[0x0076_4e40])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
@@ -4140,7 +4079,6 @@ fn interaction_list_box_int_synchronize() {
         inventory_dialog::list_box_int_synchronize(Ptr<ListBox>)
     ))
     .goes_by_address(INTERACTION_CALLS)
-    .translation_calls_plainly(&[0x0076_4ef0, 0x0076_5210, 0x0076_5340])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4179,16 +4117,6 @@ fn interaction_container_menu_do_click() {
         inventory_dialog::container_menu_do_click(Ptr<ContainerMenu>, i32, u32)
     ))
     .goes_by_address(INTERACTION_CALLS)
-    .translation_calls_plainly(&[
-        0x0075_b750,
-        0x0075_baf0,
-        0x0075_c280,
-        0x0075_cc90,
-        0x0075_d6b0,
-        0x0075_dc80,
-        0x0075_e380,
-        0x0075_e8c0,
-    ])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5, 6, 7, 8])])
     .max_calls(4096)
@@ -4212,7 +4140,6 @@ fn interaction_container_menu_do_click() {
 fn interaction_inventory_menu_create() {
     Diff::new(entry!(0x0077_fc10, inventory_dialog::inventory_menu_create() -> u32))
         .goes_by_address(INTERACTION_CALLS)
-        .translation_calls_plainly(&[0x0077_ff90])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1])])
         .max_calls(4096)
@@ -4232,7 +4159,6 @@ fn interaction_inventory_menu_do_enter() {
         inventory_dialog::inventory_menu_do_enter(Ptr<InventoryMenu>, i32, u32)
     ))
     .goes_by_address(INTERACTION_CALLS)
-    .translation_calls_plainly(&[0x0078_1680, 0x0078_1860])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -4267,7 +4193,6 @@ fn interaction_container_menu_update_item_in_list() {
 fn interaction_container_menu_create() {
     Diff::new(entry!(0x0075_b310, inventory_dialog::container_menu_create(u32, i32) -> u32))
         .goes_by_address(INTERACTION_CALLS)
-        .translation_calls_plainly(&[0x0075_b710, 0x0075_bc80, 0x0075_c280, 0x0075_cc90])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2])])
         .max_calls(4096)
@@ -4288,7 +4213,6 @@ fn interaction_list_box_terminal_menu_item_synchronize() {
         inventory_dialog::list_box_terminal_menu_item_synchronize(Ptr<ListBox>)
     ))
     .goes_by_address(INTERACTION_CALLS)
-    .translation_calls_plainly(&[0x0075_abd0, 0x0075_aef0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4322,7 +4246,6 @@ fn interaction_list_box_int_remove_all() {
         inventory_dialog::list_box_int_remove_all(Ptr<ListBox>)
     ))
     .goes_by_address(INTERACTION_CALLS)
-    .translation_calls_plainly(&[0x0076_4ef0, 0x0076_5210, 0x0076_5340])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4355,7 +4278,6 @@ fn interaction_list_box_terminal_menu_item_remove_all() {
         inventory_dialog::list_box_terminal_menu_item_remove_all(Ptr<ListBox>)
     ))
     .goes_by_address(INTERACTION_CALLS)
-    .translation_calls_plainly(&[0x0075_abd0, 0x0075_aef0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -4389,7 +4311,6 @@ fn interaction_container_menu_set_filter_mode_title() {
         inventory_dialog::container_menu_set_filter_mode_title(Ptr<ContainerMenu>, u32)
     ))
     .goes_by_address(INTERACTION_CALLS)
-    .translation_calls_plainly(&[0x0075_e8c0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -4455,7 +4376,6 @@ fn interaction_list_box_int_set_total_list_height() {
         inventory_dialog::list_box_int_set_total_list_height(Ptr<ListBox>)
     ))
     .goes_by_address(INTERACTION_CALLS)
-    .translation_calls_plainly(&[0x0076_5340])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -4475,7 +4395,6 @@ fn interaction_inventory_menu_update_buttons() {
         inventory_dialog::inventory_menu_update_buttons(Ptr<InventoryMenu>)
     ))
     .goes_by_address(INTERACTION_CALLS)
-    .translation_calls_plainly(&[0x0078_1860])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4518,7 +4437,6 @@ fn interaction_container_menu_close() {
         inventory_dialog::container_menu_close()
     ))
     .goes_by_address(INTERACTION_CALLS)
-    .translation_calls_plainly(&[0x0075_baf0])
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -4537,7 +4455,6 @@ fn interaction_computers_menu_finish_intro() {
         inventory_dialog::computers_menu_finish_intro(Ptr)
     ))
     .goes_by_address(INTERACTION_CALLS)
-    .translation_calls_plainly(&[0x0075_86e0, 0x0075_9f50, 0x0075_a110])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4715,7 +4632,6 @@ fn interaction_container_menu_play_reactivity_bark() {
         inventory_dialog::container_menu_play_reactivity_bark(Ptr<ContainerMenu>, u32)
     ))
     .goes_by_address(INTERACTION_CALLS)
-    .translation_calls_plainly(&[0x0075_eea0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -4736,7 +4652,6 @@ fn interaction_inventory_menu_update_inventory_menu() {
         inventory_dialog::inventory_menu_update_inventory_menu()
     ))
     .goes_by_address(INTERACTION_CALLS)
-    .translation_calls_plainly(&[0x0077_ffd0, 0x0078_00c0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -4756,7 +4671,6 @@ fn interaction_list_box_int_add_item() {
         inventory_dialog::list_box_int_add_item(Ptr<ListBox>, u32, u32, u32, u32) -> u32
     ))
     .goes_by_address(INTERACTION_CALLS)
-    .translation_calls_plainly(&[0x0076_4930, 0x0076_4ef0, 0x0076_5210, 0x0076_5340])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -4778,17 +4692,6 @@ fn interaction_dialog_menu_do_click() {
         inventory_dialog::dialog_menu_do_click(Ptr<DialogMenu>, i32, u32)
     ))
     .goes_by_address(INTERACTION_CALLS)
-    .translation_calls_plainly(&[
-        0x0076_2160,
-        0x0076_2ff0,
-        0x0076_38b0,
-        0x0076_4430,
-        0x0076_4930,
-        0x0076_4ef0,
-        0x0076_5210,
-        0x0076_5340,
-        0x0083_e0c0,
-    ])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .max_calls(4096)
@@ -4810,7 +4713,6 @@ fn interaction_show_note_page() {
         inventory_dialog::show_note_page(Ptr, u32)
     ))
     .goes_by_address(INTERACTION_CALLS)
-    .translation_calls_plainly(&[0x0075_9f50])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -4830,7 +4732,6 @@ fn interaction_container_menu_update_lists() {
         inventory_dialog::container_menu_update_lists(Ptr<ContainerMenu>, u32)
     ))
     .goes_by_address(INTERACTION_CALLS)
-    .translation_calls_plainly(&[0x0075_cc90])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4860,14 +4761,6 @@ fn interaction_dialog_menu_close() {
 fn interaction_computers_menu_create() {
     Diff::new(entry!(0x0075_7b70, inventory_dialog::computers_menu_create(u32) -> u32))
         .goes_by_address(INTERACTION_CALLS)
-        .translation_calls_plainly(&[
-            0x0075_7e30,
-            0x0075_86e0,
-            0x0075_8ad0,
-            0x0075_8d30,
-            0x0075_9f50,
-            0x0075_a110,
-        ])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3])])
         .max_calls(4096)
@@ -4889,7 +4782,6 @@ fn interaction_list_available_items() {
         inventory_dialog::list_available_items(Ptr, u8)
     ))
     .goes_by_address(INTERACTION_CALLS)
-    .translation_calls_plainly(&[0x0075_9f50, 0x0075_a110])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4905,13 +4797,6 @@ fn interaction_container_menu_item_select_callback() {
         inventory_dialog::container_menu_item_select_callback(i32)
     ))
     .goes_by_address(INTERACTION_CALLS)
-    .translation_calls_plainly(&[
-        0x0075_b750,
-        0x0075_baf0,
-        0x0075_c280,
-        0x0075_cc90,
-        0x0075_d6b0,
-    ])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1])])
     .max_calls(4096)
@@ -4931,13 +4816,6 @@ fn interaction_computers_menu_do_click() {
         inventory_dialog::computers_menu_do_click(Ptr, i32, u32)
     ))
     .goes_by_address(INTERACTION_CALLS)
-    .translation_calls_plainly(&[
-        0x0075_86e0,
-        0x0075_8d30,
-        0x0075_90c0,
-        0x0075_9f50,
-        0x0075_a110,
-    ])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2])])
     .max_calls(4096)
@@ -4977,13 +4855,6 @@ fn interaction_dialog_menu_load_topics_list() {
         inventory_dialog::dialog_menu_load_topics_list(Ptr<DialogMenu>)
     ))
     .goes_by_address(INTERACTION_CALLS)
-    .translation_calls_plainly(&[
-        0x0076_4430,
-        0x0076_4930,
-        0x0076_4ef0,
-        0x0076_5210,
-        0x0076_5340,
-    ])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)
@@ -4999,17 +4870,6 @@ fn interaction_dialog_menu_do_idle() {
         inventory_dialog::dialog_menu_do_idle(Ptr<DialogMenu>)
     ))
     .goes_by_address(INTERACTION_CALLS)
-    .translation_calls_plainly(&[
-        0x0076_2160,
-        0x0076_2ff0,
-        0x0076_38b0,
-        0x0076_4430,
-        0x0076_4930,
-        0x0076_4ef0,
-        0x0076_5210,
-        0x0076_5340,
-        0x0083_e0c0,
-    ])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4, 5])])
     .max_calls(4096)
@@ -5033,16 +4893,6 @@ fn interaction_dialog_menu_load_next_screen() {
         inventory_dialog::dialog_menu_load_next_screen(Ptr<DialogMenu>, u8) -> u32
     ))
     .goes_by_address(INTERACTION_CALLS)
-    .translation_calls_plainly(&[
-        0x0076_2160,
-        0x0076_38b0,
-        0x0076_4430,
-        0x0076_4930,
-        0x0076_4ef0,
-        0x0076_5210,
-        0x0076_5340,
-        0x0083_e0c0,
-    ])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
     .max_calls(4096)
@@ -5062,18 +4912,6 @@ fn interaction_dialog_menu_load_next_screen() {
 fn interaction_dialog_menu_create() {
     Diff::new(entry!(0x0076_1a20, inventory_dialog::dialog_menu_create(u32, u32, u32) -> u32))
         .goes_by_address(INTERACTION_CALLS)
-        .translation_calls_plainly(&[
-            0x0076_20f0,
-            0x0076_2160,
-            0x0076_2ff0,
-            0x0076_38b0,
-            0x0076_4430,
-            0x0076_4930,
-            0x0076_4ef0,
-            0x0076_5210,
-            0x0076_5340,
-            0x0083_e0c0,
-        ])
         .control_words(ROUNDING_BY_THREAD)
         .inputs(&[Input::Of(&[0, 1, 2, 3, 4])])
         .max_calls(4096)

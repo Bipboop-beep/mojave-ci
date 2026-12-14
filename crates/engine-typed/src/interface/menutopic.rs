@@ -665,7 +665,7 @@ pub fn menu_topic_manager_initialize(
                         crate::word_as(value)
                     )
                 );
-                e.call(MENU_TOPIC_KEEP, &args![greeting]);
+                engine_core::typed_call!(crate::interface::FAMILY, 0x0083_e0c0, crate::interface::inventory_dialog::advance_response(e, crate::word_as(greeting)); registers greeting);
                 let shown = typed_call!(super::FAMILY, 0x0083_f260, fn_0083f260(e, this));
                 e.call(LIST_ADD, &args![shown, greeting_slot]);
             }
@@ -912,7 +912,7 @@ pub fn menu_topic_manager_fill_topic_list(
                 );
                 e.mem.set_u32(general_slot, general);
                 if general != 0 && !general_added {
-                    if e.call(MENU_TOPIC_KEEP, &args![general]).u8() != 0 && !general_added {
+                    if engine_core::typed_call!(crate::interface::FAMILY, 0x0083_e0c0, crate::interface::inventory_dialog::advance_response(e, crate::word_as(general)); registers general).u8() != 0 && !general_added {
                         add_unless_listed(e, this, general_slot);
                     }
                     general_added = true;
@@ -969,7 +969,7 @@ pub fn menu_topic_manager_fill_topic_list(
             }
             let added = make && {
                 let made = e.mem.u32(made_slot);
-                e.call(MENU_TOPIC_KEEP, &args![made]).u8() != 0 && {
+                engine_core::typed_call!(crate::interface::FAMILY, 0x0083_e0c0, crate::interface::inventory_dialog::advance_response(e, crate::word_as(made)); registers made).u8() != 0 && {
                     let shown = typed_call!(super::FAMILY, 0x0083_f260, fn_0083f260(e, this));
                     !list_contains(e, shown, made_slot)
                 }
@@ -1209,7 +1209,7 @@ pub fn menu_topic_manager_do_speech_challenge_check(
             0
         };
         e.mem.set_u32(topic_at, made);
-        e.call(MENU_TOPIC_KEEP, &args![made]);
+        engine_core::typed_call!(crate::interface::FAMILY, 0x0083_e0c0, crate::interface::inventory_dialog::advance_response(e, crate::word_as(made)); registers made);
         let info = word_at_18(e, topic);
         e.call(INFO_CHALLENGE_DONE, &args![info]);
         let info = word_at_18(e, topic);

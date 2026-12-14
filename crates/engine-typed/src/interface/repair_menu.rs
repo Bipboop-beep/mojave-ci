@@ -756,7 +756,7 @@ pub fn repair_menu_do_click(e: &mut Engine, this: Ptr, id: i32, tile: u32) {
     ) {
         let player = e.global::<u32>(PLAYER);
         e.vcall(player, 0x3c4, &args![]);
-        e.call(UPDATE_INVENTORY_MENU, &args![]);
+        engine_core::typed_call!(crate::interface::FAMILY, 0x0078_2a90, crate::interface::inventory_dialog::inventory_menu_update_inventory_menu(e); registers );
     }
 }
 
