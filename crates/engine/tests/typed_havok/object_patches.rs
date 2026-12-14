@@ -4609,7 +4609,7 @@ impl<'a> Rig<'a> {
             Ret::default()
         });
         let m = Rc::clone(&maps);
-        e.register_double(STRING_MAP_GET_WITH_DEFAULT, move |_, a| {
+        e.register_double(POINTER_MAP_GET_WITH_DEFAULT, move |_, a| {
             let found = m.borrow().get(&(a[0], u64::from(a[1]))).copied();
             Ret {
                 eax: found.map_or(a[2], |v| v as u32),
@@ -4626,7 +4626,7 @@ impl<'a> Rig<'a> {
             }
         });
         let m = Rc::clone(&maps);
-        e.register_double(STRING_MAP_INSERT, move |e, a| {
+        e.register_double(POINTER_MAP_INSERT, move |e, a| {
             m.borrow_mut()
                 .insert((a[0], u64::from(a[2])), u64::from(a[3]));
             let table = e.mem.u32(a[0]);
