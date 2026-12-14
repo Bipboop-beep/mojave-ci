@@ -105,7 +105,6 @@ const STEP_FRAME: u32 = 0x6c;
 
 const SETTING_VALUE: u32 = 0x0040_3e20;
 const OPERATOR_DELETE: u32 = 0x0040_1030;
-const LOCATION_POSITION: u32 = 0x005c_3420;
 const REQUEST_ORIGIN: u32 = 0x0048_d150;
 const WATER_HEIGHT: u32 = 0x0054_71e0;
 const CELL_HAVOK_WORLD: u32 = 0x0045_43c0;
@@ -134,7 +133,16 @@ fn local(frame: Ptr, size: u32, off: u32) -> u32 {
 /// `005c3420` (thiscall `(location, result)`, `RET 4`): copies the location's point (+4) into
 /// `result` and returns it.
 fn position(e: &mut Engine, location: u32, result: u32) -> u32 {
-    e.call(LOCATION_POSITION, &args![location, result]).u32()
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005c_3420,
+        crate::scripts::quest_commands::copy_position_words(
+            e,
+            Ptr::new(location),
+            Ptr::new(result)
+        )
+    )
+    .addr()
 }
 
 /// `BuildPath`'s `RCRT_NOMESH` case: copies start and goal, sets the bounds to a square of the

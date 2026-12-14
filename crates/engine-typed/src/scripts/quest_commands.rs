@@ -1,6 +1,7 @@
 //! Commands for actor state, object placement and quest progression.
 use super::commands::{
-    console_print, echo_enabled, parse, parse_into, parse_params, player, ScriptArgs,
+    call_condition, console_print, echo_enabled, parse, parse_into, parse_params, player,
+    ScriptArgs,
 };
 use super::conditions::set_result;
 use engine_core::prelude::*;
@@ -238,7 +239,6 @@ const COMBAT_TEXT_SIZE_MINIMUM: u32 = 0x0103_c7c8;
 const COMBAT_TEXT_SIZE_STEP: u32 = 0x0101_ffa0;
 const COORD_BLOCK_CONSTRUCT: u32 = 0x0044_9610;
 const COORD_BLOCK_DESTRUCT: u32 = 0x0044_9680;
-const COPY_LOOK_FROM: u32 = 0x0060_3790;
 const CREATE_PARTICLE_EFFECT: u32 = 0x0068_90b0;
 const CREATURE_INIT_DEFAULT_WORN: u32 = 0x005f_9e00;
 const D3D_FORMAT_ID: u32 = 0x00e7_bd20;
@@ -300,7 +300,6 @@ const GET_INVENTORY_ITEM: u32 = 0x004d_0650;
 const GET_KNOCKBACK_SPEED: u32 = 0x0064_6580;
 const GET_NAME_GUARDED: u32 = 0x0047_4cb0;
 const GET_SETTING_INTEGER: u32 = 0x0043_d4d0;
-const GET_TOPIC: u32 = 0x0061_a2d0;
 const GLOBAL_FLOAT_ADDRESS: u32 = 0x0040_3e20;
 const HIT_EFFECT_DESTRUCTOR_SLOT: u32 = 0;
 const HIT_EFFECT_INITIALISE_SLOT: u32 = 0xc4;
@@ -313,7 +312,6 @@ const IO_MANAGER_AFTER_MOVIE: u32 = 0x00c3_e340;
 const IO_MANAGER_BEFORE_MOVIE: u32 = 0x00c3_e310;
 const IS_ACTOR_SLOT: u32 = 0x100;
 const IS_MOBILE_OBJECT_SLOT: u32 = 0xfc;
-const ITEM_CHANGE_GET_WORN: u32 = 0x004b_ddd0;
 const ITEM_MESSAGE_FORMAT: u32 = 0x0103_bb6c;
 const LIMB_RESTORE_AMOUNT: u32 = 0x0103_b2d0;
 const LIST_APPEND: u32 = 0x005a_e3d0;
@@ -412,7 +410,6 @@ const N045_PICK_DATA_CONSTRUCT: u32 = 0x004a_3c20;
 const N045_PICK_POINT: u32 = 0x005d_be60;
 const N045_PICK_RESULT_OBJECT: u32 = 0x005c_53f0;
 const N045_PICK_SET_END: u32 = 0x004a_3eb0;
-const N045_PICK_SET_FILTER: u32 = 0x004a_3f70;
 const N045_PICK_SET_START: u32 = 0x004a_3da0;
 const N045_PLACE_REFERENCE: u32 = 0x0046_98a0;
 const N045_PLAYER: u32 = 0x011d_ea3c;
@@ -428,7 +425,6 @@ const NODE_DYNAMIC: u32 = 0x0103_b160;
 const NODE_LAND: u32 = 0x0103_b168;
 const NODE_MARKER: u32 = 0x0103_b170;
 const NODE_MULTI_BOUND: u32 = 0x0103_b154;
-const NODE_SET_ORIENTATION: u32 = 0x0043_fa80;
 const NODE_STATIC: u32 = 0x0102_9520;
 const NODE_WATER: u32 = 0x0103_31a8;
 const NPC_INIT_DEFAULT_WORN: u32 = 0x0060_47c0;
@@ -616,11 +612,6 @@ fn append_to_entry(e: &mut Engine, entry: u32, list: u32) {
         let head = typed_call!(leaf::FAMILY, 0x0055_9450, leaf::word_at_0(e, entry));
         e.call(LIST_APPEND, &args![head, cell]);
     });
-}
-
-fn call_condition(e: &mut Engine, function: u32, a: ScriptArgs, argument: u32) -> bool {
-    e.call(function, &args![a.this_obj, argument, 0u32, a.result])
-        .bool()
 }
 
 fn cast_to_npc(e: &mut Engine, utility_object: Ptr) -> Ptr {
@@ -948,7 +939,11 @@ fn pick_from_player(e: &mut Engine, ebp: u32) -> u32 {
         )
     );
     let flags = e.mem.u32(at(0x160));
-    e.call(N045_PICK_SET_FILTER, &args![at(0xd0), flags]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x004a_3f70,
+        crate::cell_refs::reference_lifecycle::initialize_frame_bytes(e, Ptr::new(at(0xd0)), flags)
+    );
     e.call(N045_PICK_SET_START, &args![at(0xd0), at(0xe8)]);
     e.call(N045_PICK_SET_END, &args![at(0xd0), at(0xdc)]);
     let tes = e.global::<u32>(N045_TES);
@@ -1392,7 +1387,11 @@ fn walk_hit_layers(e: &mut Engine, ebp: u32) {
 }
 
 fn worn_text(e: &mut Engine, item: u32) -> u32 {
-    if e.call(ITEM_CHANGE_GET_WORN, &args![item, 0u32]).bool() {
+    if typed_call!(
+        crate::forms::FAMILY,
+        0x004b_ddd0,
+        crate::forms::record_streams::item_change_get_worn(e, Ptr::new(item), 0)
+    ) {
         TEXT_WORN
     } else {
         WORLD_EMPTY_STRING
@@ -1461,7 +1460,15 @@ pub fn script_set_angle_base(e: &mut Engine, reference: Ptr, axis: u8, degrees: 
     let result = e
         .call(REFERENCE_GET_ORIENTATION, &args![reference, orientation])
         .u32();
-    e.call(NODE_SET_ORIENTATION, &args![node, result]);
+    typed_call!(
+        crate::cell_refs::FAMILY,
+        0x0043_fa80,
+        crate::cell_refs::reference_lifecycle::modelloader_initialize_count(
+            e,
+            Ptr::new(node),
+            Ptr::new(result)
+        )
+    );
     e.mem.free(orientation);
     e.call(COLLISION_RESET_SIM, &args![node, 1u32]);
     if e.vcall(object, 0x1e4, &args![]).u32() == 0 {
@@ -1935,7 +1942,7 @@ pub fn place_at_reference(
                 engine_core::typed_call!(crate::cell_refs::FAMILY, 0x004a_39f0, crate::cell_refs::methods::bgsdecalmanager_set_mask(e, crate::word_as(mask), 0x26u32));
                 engine_core::typed_call!(crate::scripts::FAMILY, 0x0059_ce80, crate::scripts::conditions::fn_0059ce80(e, crate::word_as(mask), 3u32));
                 let mask_value = e.mem.u32(mask);
-                e.call(N045_PICK_SET_FILTER, &args![pick, mask_value]);
+                typed_call!(crate::cell_refs::FAMILY, 0x004a_3f70, crate::cell_refs::reference_lifecycle::initialize_frame_bytes(e, Ptr::new(pick), mask_value));
                 let source = e.vcall(this_addr, 0x1f4, &args![]).u32();
                 crate::dispatch::copy_words(e,source,from,3);
                 let height = e.global::<f64>(PICK_HEIGHT);
@@ -2739,7 +2746,15 @@ pub fn change_actor_sex(e: &mut Engine, a: ScriptArgs) -> bool {
                 leaf::array_element(e, found, 0u32)
             );
             let first = e.mem.u32(first_slot);
-            e.call(COPY_LOOK_FROM, &args![base, first]);
+            typed_call!(
+                crate::forms::FAMILY,
+                0x0060_3790,
+                crate::forms::record_values::tesnpc_update_npc_get_head_parts(
+                    e,
+                    Ptr::new(base),
+                    Ptr::new(first)
+                )
+            );
             engine_core::typed_call!(
                 crate::scripts::FAMILY,
                 0x005e_0590,
@@ -5033,8 +5048,16 @@ pub fn reset_dialogue_flags(e: &mut Engine) -> bool {
         0x0095_3ce0,
         crate::game_update::player_steps::reset_greet(e, crate::word_as(player_object))
     );
-    e.call(GET_TOPIC, &args![6u32, 0xcu32]);
-    e.call(GET_TOPIC, &args![1u32, 0u32]);
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0061_a2d0,
+        crate::forms::record_values::tes_topic_get_topic(e, 6, 0xc)
+    );
+    typed_call!(
+        crate::forms::FAMILY,
+        0x0061_a2d0,
+        crate::forms::record_values::tes_topic_get_topic(e, 1, 0)
+    );
     let owner = e.global::<u32>(LIST_OWNER);
     let mut node = e.call(LIST_FIRST_NODE, &args![owner]).u32();
     while node != 0 {
@@ -5313,7 +5336,7 @@ pub fn place_pick_marker(e: &mut Engine, args: ScriptArgs) -> bool {
         let id = engine_core::typed_call!(crate::scripts::FAMILY, 0x005d_be10, crate::scripts::methods::tesscriptfunctions_initialize_globals_counter(e));
         engine_core::typed_call!(crate::scripts::FAMILY, 0x0059_ce80, crate::scripts::conditions::fn_0059ce80(e, crate::word_as(at(0xf4)), crate::word_as(id)));
         let flags = e.mem.u32(at(0xf4));
-        e.call(N045_PICK_SET_FILTER, &args![at(0xf0), flags]);
+        typed_call!(crate::cell_refs::FAMILY, 0x004a_3f70, crate::cell_refs::reference_lifecycle::initialize_frame_bytes(e, Ptr::new(at(0xf0)), flags));
         crate::dispatch::copy_words(e,at(0x28),at(0x100),3);
         let up = x87_add(
             x87_load32(e.mem.u32(at(0xf8))),

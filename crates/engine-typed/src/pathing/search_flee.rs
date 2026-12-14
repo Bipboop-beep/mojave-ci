@@ -66,8 +66,6 @@ const GOAL_LOCATION: u32 = 0x2084;
 const CLAMP: u32 = 0x0053_30e0;
 /// `0048d150(request)`: the address of the request's origin (`+0xC`).
 const REQUEST_ORIGIN: u32 = 0x0048_d150;
-/// `005c3420(location, out)`: copies the location's position, returns `out`.
-const LOCATION_POSITION: u32 = 0x005c_3420;
 /// The global three-word vector the avoid centre and the direction start from (copied as words).
 const DEFAULT_POINT: u32 = 0x011f_426c;
 /// `006dc9f0(array, &point, &out)`: computes the avoid nodes' centre around the point into `out`.
@@ -189,7 +187,15 @@ pub fn flee_build_node_path(
         let last_center = s + 0x18;
         let difference = s + 0x24;
         let origin = e.call(REQUEST_ORIGIN, &args![request]).u32();
-        e.call(LOCATION_POSITION, &args![origin, origin_position]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_3420,
+            crate::scripts::quest_commands::copy_position_words(
+                e,
+                Ptr::new(origin),
+                Ptr::new(origin_position)
+            )
+        );
         copy_words(e, t.wrapping_add(AVOID_NODE_CENTER), DEFAULT_POINT, 3);
         let bound = typed_call!(
             FAMILY,
@@ -239,7 +245,16 @@ pub fn flee_build_node_path(
             e.set(this, NavMeshSearchFlee::bFavorGoingTowardsGoal, 1);
             let current = e.get(this, NavMeshSearchFlee::pCurrentRequest);
             let destination = typed_call!(FAMILY, 0x006a_9540, super::search::at_34(e, current));
-            let position = e.call(LOCATION_POSITION, &args![destination, goal]).u32();
+            let position = typed_call!(
+                crate::scripts::FAMILY,
+                0x005c_3420,
+                crate::scripts::quest_commands::copy_position_words(
+                    e,
+                    Ptr::new(destination),
+                    Ptr::new(goal)
+                )
+            )
+            .addr();
             copy_words(e, t.wrapping_add(GOAL_LOCATION), position, 3);
         }
         let current = e.get(this, NavMeshSearchFlee::pCurrentRequest);
@@ -711,7 +726,15 @@ pub fn flee_is_goal_node(
         node_center(e, node.addr().wrapping_add(8), center);
         let request = e.get(this, NavMeshSearchFlee::pCurrentRequest);
         let origin = e.call(REQUEST_ORIGIN, &args![request]).u32();
-        e.call(LOCATION_POSITION, &args![origin, origin_position]);
+        typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_3420,
+            crate::scripts::quest_commands::copy_position_words(
+                e,
+                Ptr::new(origin),
+                Ptr::new(origin_position)
+            )
+        );
         point_minus(e, origin_position, difference, center);
         let squared = typed_call!(
             FAMILY,
@@ -735,7 +758,15 @@ pub fn flee_is_goal_node(
             let goal = this.addr().wrapping_add(GOAL_LOCATION);
             point_minus(e, goal, to_goal, center);
             let origin = e.call(REQUEST_ORIGIN, &args![request]).u32();
-            e.call(LOCATION_POSITION, &args![origin, origin_position]);
+            typed_call!(
+                crate::scripts::FAMILY,
+                0x005c_3420,
+                crate::scripts::quest_commands::copy_position_words(
+                    e,
+                    Ptr::new(origin),
+                    Ptr::new(origin_position)
+                )
+            );
             point_minus(e, origin_position, origin_to_goal, goal);
             let origin_distance = f64::from(typed_call!(
                 FAMILY,

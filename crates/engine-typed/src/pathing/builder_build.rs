@@ -11,7 +11,6 @@ use engine_core::typed::leaf;
 use engine_core::{args, typed_call, Engine};
 
 /// Callees.
-const LOCATION_COPY_POSITION: u32 = 0x005c_3420;
 const ARRAY_IS_EMPTY: u32 = 0x0076_b610;
 const REQUEST_ORIGIN: u32 = 0x0048_d150;
 const REQUEST_BYTE_9B: u32 = 0x006a_9560;
@@ -115,7 +114,12 @@ pub(crate) fn node_location(e: &mut Engine, node: u32) -> u32 {
 
 /// `005c3420`: copies the location's point into `out` and returns `out`.
 pub(crate) fn location_point(e: &mut Engine, location: u32, out: u32) -> u32 {
-    e.call(LOCATION_COPY_POSITION, &args![location, out]).u32()
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005c_3420,
+        crate::scripts::quest_commands::copy_position_words(e, Ptr::new(location), Ptr::new(out))
+    )
+    .addr()
 }
 
 /// Appends a `VirtualPathingNode` to the solution's `VirtualPathingNodes` and constructs it in

@@ -3045,7 +3045,7 @@ pub fn script_mod_pc_attribute_function(e: &mut Engine, a: ScriptArgs) -> bool {
     let Some([attribute, amount]) = parse_params(e, a, [0, 0]) else {
         return false;
     };
-    if fn_005d1260(e, attribute as i32) {
+    if e.call(0x005d_1260, &args![attribute]).bool() {
         let player = e.global::<u32>(PLAYER);
         let current = e
             .vcall(player + PLAYER_ATTRIBUTE_OBJECT, 0, &args![attribute])

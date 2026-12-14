@@ -104,7 +104,6 @@ const CURRENT_ARRAY_CLEAR: u32 = 0x006c_f120;
 const CURRENT_NODE_COUNT: u32 = 0x008b_6800;
 const ARRAY_IS_EMPTY: u32 = 0x0076_b610;
 const NODE_LOCATION: u32 = 0x0071_7e50;
-const LOCATION_POINT: u32 = 0x005c_3420;
 const CLAMP: u32 = 0x0053_30e0;
 const LAST_CURRENT_NODE: u32 = 0x006b_05a0;
 const CURRENT_ARRAY_REALLOCATE: u32 = 0x006a_21c0;
@@ -147,7 +146,16 @@ fn float_to_int(e: &mut Engine, value: f64) -> (i32, u32) {
 /// `00717e50` then `005c3420`: copies the position of the node into `buffer`, answers `buffer`.
 fn node_position(e: &mut Engine, node: u32, buffer: u32) -> u32 {
     let location = e.call(NODE_LOCATION, &args![node]).u32();
-    e.call(LOCATION_POINT, &args![location, buffer]).u32()
+    typed_call!(
+        crate::scripts::FAMILY,
+        0x005c_3420,
+        crate::scripts::quest_commands::copy_position_words(
+            e,
+            Ptr::new(location),
+            Ptr::new(buffer)
+        )
+    )
+    .addr()
 }
 
 /// The number of current nodes (`008b6800`).
@@ -591,9 +599,16 @@ pub fn node_block(e: &mut Engine, this: Ptr<PathingNode>, out: Ptr) -> Ptr {
         let block = frame.addr();
         let position = frame.addr() + 0x18;
         typed_call!(FAMILY, 0x006e_7bd0, zero_block(e, Ptr::new(block)));
-        let point = e
-            .call(LOCATION_POINT, &args![this.addr() + 4, position])
-            .u32();
+        let point = typed_call!(
+            crate::scripts::FAMILY,
+            0x005c_3420,
+            crate::scripts::quest_commands::copy_position_words(
+                e,
+                Ptr::new(this.addr() + 4),
+                crate::word_as(position)
+            )
+        )
+        .addr();
         copy_words(e, point, block, 3);
         copy_words(e, this.addr() + 0x2c, block + 0x0c, 3);
         typed_call!(FAMILY, 0x006e_7d10, copy_block(e, out, Ptr::new(block)));

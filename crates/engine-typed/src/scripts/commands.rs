@@ -288,7 +288,7 @@ fn actor_of(e: &mut Engine, object: u32) -> u32 {
 
 /// Calls a condition function with the command's `thisObj`, `argument`, 0 and the result double:
 /// its `AL`.
-fn call_condition(e: &mut Engine, function: u32, a: ScriptArgs, argument: u32) -> bool {
+pub(super) fn call_condition(e: &mut Engine, function: u32, a: ScriptArgs, argument: u32) -> bool {
     e.call(function, &args![a.this_obj, argument, 0u32, a.result])
         .bool()
 }
