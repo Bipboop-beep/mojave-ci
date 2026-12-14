@@ -59,7 +59,6 @@ const AABB_LOW_FILL: u32 = 0x0104_ffb8;
 const AABB_W_FILL: u32 = 0x0101_1d78;
 const ACTION_COUNT_NAME: u32 = 0x010c_6194;
 const ACTION_ITEM_NAME: u32 = 0x010c_618c;
-const ACTION_LIST_ADD_HEAD: u32 = 0x00c8_0a30;
 const ACTION_LIST_REMOVE_HEAD: u32 = 0x00c8_8990;
 const ACTION_RTTI: u32 = 0x0126_8158;
 const ADD_CANDIDATE_POSE: u32 = 0x00ce_1420;
@@ -82,7 +81,6 @@ const BODY_SCOPE_WORD: u32 = 0x2b4;
 const BONE_ARRAY_FREE_SLOT: u32 = 0x010c_4cec;
 const BONE_ARRAY_VTABLE: u32 = 0x010c_4ce4;
 const BUILDER_FLOAT: u32 = 0x00cc_0320;
-const CALCULATE_BONE_MODEL_SPACE: u32 = 0x00cd_a180;
 const CENTER_OF_MASS_NAME: u32 = 0x010c_621c;
 const COLLISION_OBJECT_KEY: u32 = 0x0120_43f8;
 const CONSTRAINT_RTTI: u32 = 0x0126_818c;
@@ -102,8 +100,6 @@ const ENTITY_GET_VIEWER_STRINGS: u32 = 0x00c9_d6b0;
 const ENTITY_LOAD_BINARY: u32 = 0x00c9_d4f0;
 const ENTITY_SAVE_BINARY: u32 = 0x00c9_d530;
 const FIND_BEST_CANDIDATE: u32 = 0x00ce_11f0;
-const FIND_BONE_WITH_NAME: u32 = 0x00cd_d390;
-const FIND_NEXT_COLLISION_OBJECT: u32 = 0x00c8_02d0;
 const FIXED_CONSTRAINT_RTTI: u32 = 0x0126_8628;
 const FIXED_CONSTRAINT_STRENGTH: u32 = 0x0101_7870;
 const FIXED_STRING_EQUALS: u32 = 0x00a3_05e0;
@@ -191,7 +187,6 @@ const ONE_VECTOR: u32 = 0x010e_c7f0;
 const PENETRATION_DEPTH_CEILING: u32 = 0x0101_8a90;
 const PENETRATION_DEPTH_FLOOR: u32 = 0x0104_da4c;
 const PENETRATION_DEPTH_NAME: u32 = 0x010c_61ac;
-const POSE_BONE_TRANSFORM: u32 = 0x00cd_a8e0;
 const POSE_FINISH: u32 = 0x00cc_1360;
 const POSE_LOADER: u32 = 0x011b_02f0;
 const POSE_LOADER_LOAD: u32 = 0x00e9_2760;
@@ -222,10 +217,8 @@ const SCORE_LIMIT: u32 = 0x011b_02e4;
 const SECOND_LOADER: u32 = 0x011b_0300;
 const SELECTOR_DEFAULT: u32 = 0x0126_7da8;
 const SERIALIZABLE_LOAD_CINFO: u32 = 0x00c8_7710;
-const SET_CO_USE_VEL: u32 = 0x00c8_0330;
 const SET_MOTION: u32 = 0x00c6_a350;
 const SET_SLERP: u32 = 0x00cb_2850;
-const SET_TO_REFERENCE_POSE: u32 = 0x00cd_a110;
 const SHAPE_QUERY_CONTEXT: u32 = 0x0126_8370;
 const SIGN_LANES: u32 = 0x010c_44d0;
 const SIGN_XYZ_LANES: u32 = 0x010c_4c00;
@@ -234,8 +227,6 @@ const SMOOTHING_SCALE: u32 = 0x0126_7db4;
 const STREAM_READ_MULTIPLE_LINK_IDS: u32 = 0x00a6_4670;
 const STRINGS_GROW: u32 = 0x0096_ad30;
 const STRING_COPY: u32 = 0x00a5_b690;
-const SYNC_LOCAL_SPACE: u32 = 0x00cd_a690;
-const SYNC_MODEL_SPACE: u32 = 0x00cd_a340;
 const TARGET_CLAMP_DISTANCE: u32 = 0x011b_05a8;
 const TARGET_OFFSET_NEGATIVE: u32 = 0x0102_caf8;
 const TARGET_OFFSET_POSITIVE: u32 = 0x0101_712c;
@@ -747,7 +738,7 @@ fn compose_with_parent(
     let transform = if e.mem.u8(flags.wrapping_add(parent_index.wrapping_mul(4))) & 2 == 0 {
         local.wrapping_add(parent_index.wrapping_mul(0x30))
     } else {
-        e.call(CALCULATE_BONE_MODEL_SPACE, &args![pose, parent_index])
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_a180, crate::havok::animation_tracks::hka_pose_calculate_bone_model_space(e, crate::word_as(pose), crate::word_as(parent_index)); registers pose, parent_index)
             .u32()
     };
     let translation = load4(e, transform);
@@ -814,7 +805,7 @@ fn do_foot_ik_foot(
             .wrapping_mul(0x30)
             .wrapping_add(e.mem.u32(pose + 0x10))
     } else {
-        e.call(CALCULATE_BONE_MODEL_SPACE, &args![pose, again])
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_a180, crate::havok::animation_tracks::hka_pose_calculate_bone_model_space(e, crate::word_as(pose), crate::word_as(again)); registers pose, again)
             .u32()
     };
     for lane_offset in [0, 0x10, 0x20] {
@@ -1260,7 +1251,7 @@ fn look_at_update(e: &mut Engine, base: u32, index: u32, transform: u32, frame: 
     );
     if e.mem.u8(base + 0x190) != 0 && index == 1 {
         let object = e.mem.u32(base + 0xf0);
-        let vector = e.call(POSE_BONE_TRANSFORM, &args![object, 1u32]).u32();
+        let vector = engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_a8e0, crate::havok::animation_tracks::hka_pose_access_bone_local_space(e, crate::word_as(object), crate::word_as(1u32)); registers object, 1u32).u32();
         let p = load4(e, vector);
         let d = load4(e, base + 0x150);
         let cross = sub4(
@@ -1275,7 +1266,7 @@ fn look_at_update(e: &mut Engine, base: u32, index: u32, transform: u32, frame: 
         let unit = refined_normal(e, second);
         let squares = mul4(unit, unit);
         let object = e.mem.u32(base + 0xf0);
-        let vector = e.call(POSE_BONE_TRANSFORM, &args![object, 1u32]).u32();
+        let vector = engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_a8e0, crate::havok::animation_tracks::hka_pose_access_bone_local_space(e, crate::word_as(object), crate::word_as(1u32)); registers object, 1u32).u32();
         let p = load4(e, vector);
         let along = dot_xyz(mul4(unit, p));
         let reach = along / dot_xyz(squares).sqrt();
@@ -1292,7 +1283,7 @@ fn look_at_update(e: &mut Engine, base: u32, index: u32, transform: u32, frame: 
             store4(e, target, moved);
         }
         let object = e.mem.u32(base + 0xf0);
-        let vector = e.call(POSE_BONE_TRANSFORM, &args![object, 1u32]).u32();
+        let vector = engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_a8e0, crate::havok::animation_tracks::hka_pose_access_bone_local_space(e, crate::word_as(object), crate::word_as(1u32)); registers object, 1u32).u32();
         copy_vec(e, vector, input + 0x10);
     }
     let pose = e.mem.u32(block);
@@ -1424,7 +1415,7 @@ fn pose_bone_model_transform(e: &mut Engine, pose: u32, bone: u32) -> u32 {
         let transforms = e.mem.u32(pose + 0x10);
         bone.wrapping_mul(0x30).wrapping_add(transforms)
     } else {
-        e.call(CALCULATE_BONE_MODEL_SPACE, &args![pose, bone]).u32()
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_a180, crate::havok::animation_tracks::hka_pose_calculate_bone_model_space(e, crate::word_as(pose), crate::word_as(bone)); registers pose, bone).u32()
     }
 }
 
@@ -1570,7 +1561,7 @@ fn root_bone_transform(e: &mut Engine, pose: u32) -> u32 {
     if e.mem.u8(flags) & 2 == 0 {
         e.mem.u32(pose + 0x10)
     } else {
-        e.call(CALCULATE_BONE_MODEL_SPACE, &args![pose, 0u32]).u32()
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_a180, crate::havok::animation_tracks::hka_pose_calculate_bone_model_space(e, crate::word_as(pose), crate::word_as(0u32)); registers pose, 0u32).u32()
     }
 }
 
@@ -1706,7 +1697,7 @@ fn target_bone_offset(e: &mut Engine, base: u32) -> Lanes {
         return zero;
     }
     let object = e.mem.u32(base + 0xf0);
-    let vector = e.call(POSE_BONE_TRANSFORM, &args![object, 1u32]).u32();
+    let vector = engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_a8e0, crate::havok::animation_tracks::hka_pose_access_bone_local_space(e, crate::word_as(object), crate::word_as(1u32)); registers object, 1u32).u32();
     add4(zero, load4(e, vector))
 }
 
@@ -1720,7 +1711,7 @@ fn target_bone_transform(e: &mut Engine, base: u32) -> u32 {
             .wrapping_shl(4)
             .wrapping_add(transforms)
     } else {
-        e.call(CALCULATE_BONE_MODEL_SPACE, &args![pose, bone]).u32()
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_a180, crate::havok::animation_tracks::hka_pose_calculate_bone_model_space(e, crate::word_as(pose), crate::word_as(bone)); registers pose, bone).u32()
     }
 }
 
@@ -1782,7 +1773,7 @@ fn turn_bone_body(e: &mut Engine, this: u32, entry: u32, target: Ptr, turn: u32,
     );
     let bone = i32::from(e.mem.u16(entry + 0xf4) as i16) as u32;
     let object = e.mem.u32(entry.wrapping_add(0xf0));
-    let transform = e.call(POSE_BONE_TRANSFORM, &args![object, bone]).u32();
+    let transform = engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_a8e0, crate::havok::animation_tracks::hka_pose_access_bone_local_space(e, crate::word_as(object), crate::word_as(bone)); registers object, bone).u32();
     let result = load4(e, axis);
     store4(e, transform + 0x10, result);
     store4(e, current_at, result);
@@ -2062,7 +2053,7 @@ pub fn get_capsule_bone_shape_info(e: &mut Engine, handle: u32) -> u32 {
         if handle == 0 {
             break 'chain 0;
         }
-        let found = e.call(0x00c8_02d0, &args![handle]).u32();
+        let found = engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_02d0, crate::havok::world_queries::bhk_util_functions_find_next_collision_object(e, crate::word_as(handle)); registers handle).u32();
         if found == 0 {
             break 'chain 0;
         }
@@ -2181,7 +2172,6 @@ pub fn do_grab_ik(e: &mut Engine, this: Ptr, transform: u32) {
 
 // Typed from 00c75460
 pub fn init_grab_ik(e: &mut Engine, this: Ptr) -> u8 {
-    const FIND_BONE: u32 = 0x00cd_d390;
     const NAMES: [u32; 6] = [
         0x0102_03c4,
         0x010c_4c50,
@@ -2197,7 +2187,7 @@ pub fn init_grab_ik(e: &mut Engine, this: Ptr) -> u8 {
         let skeleton = e.mem.u32(owner + 0xc);
         if skeleton != 0 {
             for (index, name) in (0u32..).zip(NAMES) {
-                let slot = word_as(e.call(FIND_BONE, &args![skeleton, name, 0u32]).u32());
+                let slot = word_as(engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_d390, crate::havok::animation_tracks::hka_skeleton_utils_find_bone_with_name(e, crate::word_as(skeleton), crate::word_as(name), crate::word_as(0u32)); registers skeleton, name, 0u32).u32());
                 e.mem.set_u16(base + 0x210 + 2 * index, slot);
             }
             let missing = |e: &Engine, first: u32| {
@@ -2575,7 +2565,7 @@ pub fn init_bone_params(e: &mut Engine, this: Ptr, pose: u32, name: u32, index: 
     let owner = e.mem.u32(base + 0x2a4);
     let skeleton = e.mem.u32(owner + 0xc);
     let found: u16 = word_as(
-        e.call(FIND_BONE_WITH_NAME, &args![skeleton, name, 0u32])
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_d390, crate::havok::animation_tracks::hka_skeleton_utils_find_bone_with_name(e, crate::word_as(skeleton), crate::word_as(name), crate::word_as(0u32)); registers skeleton, name, 0u32)
             .u32(),
     );
     let entry = index.wrapping_mul(0x50).wrapping_add(base);
@@ -2736,7 +2726,7 @@ pub fn get_sg_pose_local_space(e: &mut Engine, this: Ptr) {
         }
     }
     let pose = e.mem.u32(base + 0x88);
-    e.call(SYNC_MODEL_SPACE, &args![pose]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_a340, crate::havok::animation_tracks::hka_pose_sync_model_space(e, crate::word_as(pose)); registers pose);
     let pose = e.mem.u32(base + 0x88);
     let synced = engine_core::typed_call!(
         crate::havok::FAMILY,
@@ -2764,7 +2754,7 @@ pub fn set_sg_pose_local_space(e: &mut Engine, this: Ptr) {
     let source = e.mem.u32(source + 0xc);
     let count = e.mem.i32(source + 0x1c);
     let pose = e.mem.u32(base + 0x88);
-    e.call(SYNC_LOCAL_SPACE, &args![pose]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_a690, crate::havok::animation_tracks::hka_pose_sync_local_space(e, crate::word_as(pose)); registers pose);
     let world = e.mem.u32(base + 0x58);
     let scale = x87_quiet(e.mem.f32(world + 0x98));
     let inverse_scale = to_float(1.0f64 / f64::from(scale));
@@ -3207,7 +3197,7 @@ pub fn init_pose_matching(e: &mut Engine, this: Ptr, name: u32, root: u16, head:
     let skeleton = e.mem.u32(owner + 8);
     let root = if root == 0xffff {
         u32::from(word_as::<u16>(
-            e.call(FIND_BONE_WITH_NAME, &args![skeleton, NAME_NON_ACCUM, 0u32])
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_d390, crate::havok::animation_tracks::hka_skeleton_utils_find_bone_with_name(e, crate::word_as(skeleton), crate::word_as(NAME_NON_ACCUM), crate::word_as(0u32)); registers skeleton, NAME_NON_ACCUM, 0u32)
                 .u32(),
         ))
     } else {
@@ -3215,7 +3205,7 @@ pub fn init_pose_matching(e: &mut Engine, this: Ptr, name: u32, root: u16, head:
     };
     let head = if head == 0xffff {
         u32::from(word_as::<u16>(
-            e.call(FIND_BONE_WITH_NAME, &args![skeleton, NAME_HEAD, 0u32])
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_d390, crate::havok::animation_tracks::hka_skeleton_utils_find_bone_with_name(e, crate::word_as(skeleton), crate::word_as(NAME_HEAD), crate::word_as(0u32)); registers skeleton, NAME_HEAD, 0u32)
                 .u32(),
         ))
     } else {
@@ -3223,10 +3213,7 @@ pub fn init_pose_matching(e: &mut Engine, this: Ptr, name: u32, root: u16, head:
     };
     let arm = if arm == 0xffff {
         word_as(
-            e.call(
-                FIND_BONE_WITH_NAME,
-                &args![skeleton, NAME_R_UPPER_ARM, 0u32],
-            )
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_d390, crate::havok::animation_tracks::hka_skeleton_utils_find_bone_with_name(e, crate::word_as(skeleton), crate::word_as(NAME_R_UPPER_ARM), crate::word_as(0u32)); registers skeleton, NAME_R_UPPER_ARM, 0u32)
             .u32(),
         )
     } else {
@@ -3393,7 +3380,7 @@ pub fn collect_collision_nodes(e: &mut Engine, this: Ptr, node: u32, records: u3
         let mut object = 0;
         let mut flagged = 0;
         if child != 0 {
-            let collision = e.call(FIND_NEXT_COLLISION_OBJECT, &args![child]).u32();
+            let collision = engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_02d0, crate::havok::world_queries::bhk_util_functions_find_next_collision_object(e, crate::word_as(child)); registers child).u32();
             if collision != 0 {
                 object = e.vcall(collision, 0x3c, &args![]).u32();
                 if object != 0 {
@@ -3929,15 +3916,15 @@ pub fn init_foot_ik(e: &mut Engine, this: Ptr, setup: u32) {
             }
             let mut first_collision = 0;
             if found != 0 {
-                first_collision = e.call(FIND_NEXT_COLLISION_OBJECT, &args![found]).u32();
+                first_collision = engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_02d0, crate::havok::world_queries::bhk_util_functions_find_next_collision_object(e, crate::word_as(found)); registers found).u32();
             }
             let mut second_collision = 0;
             if child != 0 {
-                second_collision = e.call(FIND_NEXT_COLLISION_OBJECT, &args![child]).u32();
+                second_collision = engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_02d0, crate::havok::world_queries::bhk_util_functions_find_next_collision_object(e, crate::word_as(child)); registers child).u32();
             }
             let mut third_collision = 0;
             if grandchild != 0 {
-                third_collision = e.call(FIND_NEXT_COLLISION_OBJECT, &args![grandchild]).u32();
+                third_collision = engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_02d0, crate::havok::world_queries::bhk_util_functions_find_next_collision_object(e, crate::word_as(grandchild)); registers grandchild).u32();
             }
             let info = typed_call!(crate::havok::FAMILY, 0x00c7_5180, crate::havok::ragdoll_motion::get_capsule_bone_shape_info(e, grandchild); inline);
             let weight = if info != 0 {
@@ -3962,7 +3949,7 @@ pub fn init_foot_ik(e: &mut Engine, this: Ptr, setup: u32) {
                 && third_collision != second_collision
             {
                 let lookups = [first_name, second_name, third_name].map(|name| {
-                    word_as::<u16>(e.call(FIND_BONE_WITH_NAME, &args![skeleton, name, 0u32])
+                    word_as::<u16>(engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_d390, crate::havok::animation_tracks::hka_skeleton_utils_find_bone_with_name(e, crate::word_as(skeleton), crate::word_as(name), crate::word_as(0u32)); registers skeleton, name, 0u32)
                         .u32())
                 });
                 for (lane, value) in (0u32..).zip(lookups) {
@@ -4509,7 +4496,7 @@ pub fn copy_pose_to_3d(
     moved: u32,
     motion: u32,
 ) {
-    let collision = e.call(FIND_NEXT_COLLISION_OBJECT, &args![object]).u32();
+    let collision = engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_02d0, crate::havok::world_queries::bhk_util_functions_find_next_collision_object(e, crate::word_as(object)); registers object).u32();
     let flag = if collision != 0 {
         let flags = e.mem.u16(collision + 0xc);
         u8::from(flags & 0x20 != 0 && (word_as::<u8>(flags) >> 6) & 1 == 0)
@@ -4518,7 +4505,7 @@ pub fn copy_pose_to_3d(
     };
     e.mem.set_u8(moved, flag);
     if flag != 0 {
-        e.call(SET_CO_USE_VEL, &args![0u32, object]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_0330, crate::havok::world_queries::bhk_util_functions_set_c_o_use_vel(e, crate::word_as(0u32), crate::word_as(object)); registers 0u32, object);
     }
     if collision != 0 {
         let body = e.mem.u32(collision + 0x10);
@@ -4779,9 +4766,9 @@ pub fn init_look_ik(e: &mut Engine, this: Ptr, name: u32) {
             }
             let pose = build_look_ik_pose(e, base);
             e.mem.set_u32(base + 0x54, pose);
-            e.call(SET_TO_REFERENCE_POSE, &args![pose]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_a110, crate::havok::animation_tracks::hka_pose_set_to_reference_pose(e, crate::word_as(pose)); registers pose);
             let pose = e.mem.u32(base + 0x54);
-            e.call(SYNC_MODEL_SPACE, &args![pose]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_a340, crate::havok::animation_tracks::hka_pose_sync_model_space(e, crate::word_as(pose)); registers pose);
             let fill = e.mem.u32(VECTOR_FILL);
             let one = e.mem.u32(VECTOR_THIRD);
             e.mem.set_u16(base + 0xf4, 1);
@@ -4809,7 +4796,7 @@ pub fn create_skeleton_pose(e: &mut Engine, this: Ptr) {
     e.with_stack(0x20, |e, frame| {
         let records = frame.addr();
         let map = records + 0x10;
-        let collision = e.call(FIND_NEXT_COLLISION_OBJECT, &args![root]).u32();
+        let collision = engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_02d0, crate::havok::world_queries::bhk_util_functions_find_next_collision_object(e, crate::word_as(root)); registers root).u32();
         let node = e.mem.u32(collision + 8);
         e.mem.set_u32(records, BONE_ARRAY_VTABLE);
         e.mem.set_u32(records + 4, 0);
@@ -4846,7 +4833,7 @@ pub fn create_skeleton_pose(e: &mut Engine, this: Ptr) {
         }
         let pose = build_pose(e, base);
         e.mem.set_u32(base + 0x88, pose);
-        e.call(SET_TO_REFERENCE_POSE, &args![pose]);
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cd_a110, crate::havok::animation_tracks::hka_pose_set_to_reference_pose(e, crate::word_as(pose)); registers pose);
         let mappers = e.mem.u32(base + 0x2a4);
         let skeleton = e.mem.u32(mappers + 0xc);
         let bones = e.mem.u32(skeleton + 0x1c);
@@ -4946,10 +4933,10 @@ pub fn initialize_controller(e: &mut Engine, this: Ptr, node: u32, name: u32) {
         e.call(REGISTER_SHARE, &args![0x011b_0300u32, name_word, pointer]);
     }
 
-    if e.call(FIND_NEXT_COLLISION_OBJECT, &args![node]).u32() == 0 {
+    if engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_02d0, crate::havok::world_queries::bhk_util_functions_find_next_collision_object(e, crate::word_as(node)); registers node).u32() == 0 {
         return;
     }
-    let collision = e.call(FIND_NEXT_COLLISION_OBJECT, &args![node]).u32();
+    let collision = engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_02d0, crate::havok::world_queries::bhk_util_functions_find_next_collision_object(e, crate::word_as(node)); registers node).u32();
     let collision_node = e.mem.u32(collision + 8);
     let world = e.mem.u32(collision_node + 0x18);
     e.mem.set_u32(base + 0x58, world);
@@ -5758,10 +5745,8 @@ pub fn add_act_con(e: &mut Engine, this: Ptr<BhkRigidBody>, item: u32) {
             e.call(BODY_INTERLOCKED_INCREMENT, &args![item + 4]);
             e.with_stack(4, |e, held| {
                 e.mem.set_u32(held.addr(), item);
-                e.call(
-                    ACTION_LIST_ADD_HEAD,
-                    &args![this.at(BhkRigidBody::ActionConstraint), held],
-                );
+                let arg0 = this.at(BhkRigidBody::ActionConstraint);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_0a30, crate::havok::world_queries::bs_simple_list_ni_pointer_bhk_serializable_add_head(e, crate::word_as(arg0), crate::word_as(held)); registers arg0, held);
             });
             if e.call(BODY_INTERLOCKED_DECREMENT, &args![item + 4]).u32() == 0 {
                 e.vcall(item, 4, &args![]);

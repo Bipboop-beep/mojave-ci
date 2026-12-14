@@ -421,8 +421,6 @@ const FIRST_CLOSING_RATE: u32 = 0x0107_76d8;
 const COIN_SEQUENCE: u32 = 0x0104_844c;
 const COLOR_DIVISOR: u32 = 0x0101_e568;
 const CONDITION_75: u32 = 0x0102_f0f8;
-const CONTAINER_ADD: u32 = 0x0048_18e0;
-const CONTAINER_GIVE: u32 = 0x0048_21a0;
 const CONTROLLER_RTTI: u32 = 0x011f_36ac;
 const CONTROLLER_TYPE: u32 = 0x011f_36ac;
 const CONTROLS_HOLDER: u32 = 0x011d_ea0c;
@@ -472,7 +470,6 @@ const FORMAT: u32 = 0x0040_6d00;
 const FORMAT_HAIR_COLOR_INT: u32 = 0x0107_5b40;
 const FORMAT_HAIR_COLOR_NAME: u32 = 0x0107_5b30;
 const FORM_BY_EDITOR_ID: u32 = 0x0048_3a00;
-const FORM_UPDATE_6062E0: u32 = 0x0060_62e0;
 const FORWARD_ANIMATIONS: u32 = 0x011a_0878;
 const FORWARD_NAME: u32 = 0x0104_8458;
 const FORWARD_TEXT: u32 = 0x0104_8458;
@@ -485,7 +482,6 @@ const FRENCH_TEXT: u32 = 0x0101_fd00;
 const FRUSTUM_SCALE: u32 = 0x0101_6264;
 const GET_CLAMPED_ACTOR_VALUE: u32 = 0x0066_ef20;
 const GET_CONTROLLER: u32 = 0x00a5_c570;
-const GET_FACE_GEN_DATA: u32 = 0x0061_41f0;
 const GET_INVENTORY_CHANGES: u32 = 0x004b_f220;
 const GET_PAIN_CAUSED_BY_WOUND: u32 = 0x0064_8e30;
 const GET_PICK_UP_SOUND_NAME: u32 = 0x008a_dcf0;
@@ -529,7 +525,6 @@ const LOST_FORMAT: u32 = 0x0101_c178;
 const LOST_ICON: u32 = 0x0102_08a0;
 const LUCK: u32 = 0x007c_58f0;
 const MAGIC_TARGET_IS_SPELL_TARGET: u32 = 0x0082_2b90;
-const MAKE_X_ROTATION: u32 = 0x0052_4ac0;
 const MATRIX_MULTIPLY: u32 = 0x0043_f8d0;
 const MATRIX_SET_ELEMENT: u32 = 0x0064_2660;
 const MATRIX_SET_ROTATION: u32 = 0x004a_0c90;
@@ -1013,9 +1008,6 @@ const SURGERY_MENU_ME: u32 = 0x011d_ada4;
 const SURGERY_PLAYER: u32 = 0x011d_ea3c;
 const SURGERY_SET_TRANSLATE: u32 = 0x004b_c1f0;
 const SURGERY_ZERO_DOUBLE: u32 = 0x0101_2060;
-const SWAP_LANGUAGE_TEXTURE_PATH: u32 = 0x004b_7240;
-const SWAP_PLATFORM_LANGUAGE_TEXTURES: u32 = 0x004b_7660;
-const SWAP_TEXTURE_PATH: u32 = 0x004b_7240;
 const TENTH_DIVISOR: u32 = 0x0102_0758;
 const TENTH_DOUBLE: u32 = 0x0101_ffa0;
 const TEN_DOUBLE: u32 = 0x0102_0758;
@@ -1998,10 +1990,8 @@ fn idle_closing(e: &mut Engine, this: Ptr<SlotMachineMenu>) {
                 0x0073_16d0,
                 crate::interface::interface_ranges::fn_007316d0(e, crate::word_as(casino))
             );
-            e.call(
-                CONTAINER_ADD,
-                &args![container, item, difference as u32, 0u32],
-            );
+            let arg0 = difference as u32;
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0048_18e0, crate::forms::actor_inventory::merge_container_item(e, crate::word_as(container), crate::word_as(item), crate::word_as(arg0), crate::word_as(0u32)); registers container, item, arg0, 0u32);
             let casino = e.global::<u32>(CASINO);
             let limit = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
                 crate::interface::FAMILY,
@@ -2012,10 +2002,10 @@ fn idle_closing(e: &mut Engine, this: Ptr<SlotMachineMenu>) {
             let data = e.global::<u32>(CASINO_DATA);
             if (e.mem.u32(data.wrapping_add(4)) as i32) < limit {
                 let player = e.global::<u32>(PLAYER_CHARACTER);
-                e.call(CONTAINER_GIVE, &args![container, player, 0u32]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0048_21a0, crate::forms::actor_inventory::give_items(e, crate::word_as(container), crate::word_as(player), crate::word_as(0u32)); registers container, player, 0u32);
             } else {
                 let player = e.global::<u32>(PLAYER_CHARACTER);
-                e.call(CONTAINER_GIVE, &args![container, player, 1u32]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0048_21a0, crate::forms::actor_inventory::give_items(e, crate::word_as(container), crate::word_as(player), crate::word_as(1u32)); registers container, player, 1u32);
                 e.with_stack(8, |e, text| {
                     engine_core::typed_call!(
                         crate::magic::FAMILY,
@@ -5017,10 +5007,7 @@ pub fn recolor_hair(e: &mut Engine, this: Ptr<RaceSexMenu>, rebuild: bool) -> bo
                 let value = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(crate::ai::FAMILY, 0x0087_f4c0, crate::ai::actor_core_values::base_sex(e, crate::word_as(player)))).u32();
                 let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, player));
                 let race = e.vcall(player, 0x37c, &args![]).u32();
-                e.call(
-                    GET_FACE_GEN_DATA,
-                    &args![race, form, face_data, value, 0u32],
-                );
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0061_41f0, crate::forms::impact_records::tes_race_get_face_gen_data(e, crate::word_as(race), crate::word_as(form), crate::word_as(face_data), crate::word_as(value), crate::word_as(0u32)); registers race, form, face_data, value, 0u32);
                 let (first_slot, second_slot) = (local(0x220), local(0x124));
                 let first = e.vcall(player, 0x1ac, &args![0u32]).u32();
                 e.mem.set_u32(first_slot, first);
@@ -5044,7 +5031,7 @@ pub fn recolor_hair(e: &mut Engine, this: Ptr<RaceSexMenu>, rebuild: bool) -> bo
                     }
                 }
                 let form = typed_call!(leaf::FAMILY, 0x007a_f430, leaf::word_at_20(e, player));
-                e.call(FORM_UPDATE_6062E0, &args![form, player, 0u32]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0060_62e0, crate::forms::actor_inventory::update_face_visibility(e, crate::word_as(form), crate::word_as(player), crate::word_as(0u32)); registers form, player, 0u32);
                 for index in 0..2u32 {
                     let found = named_child(e, local(0x224), local(0xd4), first, index);
                     if found != 0 {
@@ -5695,7 +5682,7 @@ pub fn slot_machine_menu_initialize_casino_data(
                     name,
                 ],
             );
-            e.call(SWAP_TEXTURE_PATH, &args![path, swapped, 0x104u32]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x004b_7240, crate::forms::impact_records::swap_platform_language_texture_path(e, crate::word_as(path), crate::word_as(swapped), crate::word_as(0x104u32)); registers path, swapped, 0x104u32);
             let maker = e.global::<u32>(TEXTURES);
             engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0045_68c0, crate::cell_refs::tes::tes_create_texture_image(e, crate::word_as(maker), crate::word_as(swapped), crate::word_as(base + REEL_TEXTURES + 4 * index), 0u8, 0u8); words maker, swapped, base + REEL_TEXTURES + 4 * index, 0u32, 0u32);
         }
@@ -5709,7 +5696,7 @@ pub fn slot_machine_menu_initialize_casino_data(
                 BLANK_NAME,
             ],
         );
-        e.call(SWAP_TEXTURE_PATH, &args![path, swapped, 0x104u32]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x004b_7240, crate::forms::impact_records::swap_platform_language_texture_path(e, crate::word_as(path), crate::word_as(swapped), crate::word_as(0x104u32)); registers path, swapped, 0x104u32);
         let maker = e.global::<u32>(TEXTURES);
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0045_68c0, crate::cell_refs::tes::tes_create_texture_image(e, crate::word_as(maker), crate::word_as(swapped), crate::word_as(base + 0x130), 0u8, 0u8); words maker, swapped, base + 0x130, 0u32, 0u32);
     });
@@ -5834,7 +5821,7 @@ pub fn slot_machine_menu_prepare_3d_elements(e: &mut Engine, this: Ptr<SlotMachi
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, first));
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, second));
         let angle = x87_quiet_bits(e.global::<u32>(MODEL_ROTATION));
-        e.call(MAKE_X_ROTATION, &args![first, angle]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0052_4ac0, crate::forms::impact_records::nimatrix3_make_x_rotation(e, crate::word_as(first), crate::word_as(angle)); registers first, angle);
         let angle = x87_quiet_bits(e.global::<u32>(MODEL_ROTATION));
         e.call(ROTATION, &args![second, angle]);
         let made = e
@@ -6689,7 +6676,7 @@ pub fn special_book_menu_init_book(e: &mut Engine, this: Ptr) {
         .u32();
     e.mem.set_u32(book(e) + BOOK_GEOMETRY, model);
     let geometry = e.mem.u32(book(e) + BOOK_GEOMETRY);
-    e.call(SWAP_PLATFORM_LANGUAGE_TEXTURES, &args![geometry]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x004b_7660, crate::forms::impact_records::swap_platform_language_textures(e, crate::word_as(geometry)); registers geometry);
     let geometry = e.mem.u32(book(e) + BOOK_GEOMETRY);
     let scale = x87_quiet_bits(e.mem.u32(BOOK_SCALE));
     engine_core::typed_call!(
@@ -7118,7 +7105,7 @@ pub fn special_book_menu_load_button_and_text_images(e: &mut Engine, this: Ptr) 
             engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0045_68c0, crate::cell_refs::tes::tes_create_texture_image(e, crate::word_as(tes), crate::word_as(path), crate::word_as(slot), 0u8, 0u8); words tes, path, slot, 0u32, 0u32);
         };
         let swap = |e: &mut Engine| {
-            e.call(SWAP_LANGUAGE_TEXTURE_PATH, &args![name, path, 0x104u32]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x004b_7240, crate::forms::impact_records::swap_platform_language_texture_path(e, crate::word_as(name), crate::word_as(path), crate::word_as(0x104u32)); registers name, path, 0x104u32);
         };
         for index in 0..0xbu32 {
             e.call(

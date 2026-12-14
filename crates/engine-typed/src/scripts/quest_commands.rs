@@ -48,7 +48,6 @@ const CHANGE_FLAG_OPEN_STATE: u32 = 0x0040_0000;
 const CHANGE_FLAG_SECURITRON_FACE_A: u32 = 0x1000_0000;
 const CHANGE_FLAG_SECURITRON_FACE_B: u32 = 0xa406_1840;
 const CHARACTER_PROGRESSION_FORCE_LEVEL: u32 = 0x008d_5300;
-const COLLISION_RESET_SIM: u32 = 0x00c6_bd00;
 const COMBAT_ACTION_SET_COST: u32 = 0x0097_abd0;
 const COMBAT_DEBUG_READ_ORDER: [u32; 17] = [
     0x011f_1680,
@@ -288,7 +287,6 @@ const FOV_LIMIT: u32 = 0x0103_b1a4;
 const PUSH_ACTOR_AWAY: u32 = 0x005f_5950;
 const GENERAL_RTTI_ACTOR: u32 = 0x0118_46d4;
 const GENERAL_RTTI_TES_OBJECT_REFR: u32 = 0x0118_41cc;
-const GET_CELL_NODE_FLAG: u32 = 0x0054_68f0;
 const GET_D3D_FORMAT_STRING: u32 = 0x00e7_a9a0;
 const GET_D3D_TEXTURE: u32 = 0x0059_bb30;
 const GET_DEFAULT_OPEN_CONDITION: u32 = 0x005a_27e0;
@@ -402,12 +400,9 @@ const N045_HEIGHT_DOWN: u32 = 0x0102_31d8;
 const N045_HEIGHT_UP: u32 = 0x0102_f070;
 const N045_INDEX_LIST_AT: u32 = 0x005e_05b0;
 const N045_LAYER_TEST: u32 = 0x00c8_4f50;
-const N045_MATRIX_GET_ROW: u32 = 0x005d_f560;
-const N045_MATRIX_SET_ROW: u32 = 0x005d_f510;
 const N045_MATRIX_TIMES: u32 = 0x004b_4500;
 const N045_PATHING_LOCATION: u32 = 0x006d_cd70;
 const N045_PICK_DATA_CONSTRUCT: u32 = 0x004a_3c20;
-const N045_PICK_POINT: u32 = 0x005d_be60;
 const N045_PICK_RESULT_OBJECT: u32 = 0x005c_53f0;
 const N045_PICK_SET_END: u32 = 0x004a_3eb0;
 const N045_PICK_SET_START: u32 = 0x004a_3da0;
@@ -549,13 +544,11 @@ const SWAP_HANDLE: u32 = 0x414;
 const SWAP_LANGUAGE_PATH: u32 = 0x520;
 const SWAP_NODE_NAME: u32 = 0x004;
 const SWAP_NODE_STRING: u32 = 0x404;
-const SWAP_PLATFORM_LANGUAGE_TEXTURE_PATH: u32 = 0x004b_7240;
 const SWAP_TEXTURE: u32 = 0x418;
 const SWAP_TEXTURE_NAME: u32 = 0x204;
 const SWAP_TEXTURE_STRING: u32 = 0x40c;
 const TABLE_AT_1203258: u32 = 0x0120_3258;
 const TES: u32 = 0x011d_ea10;
-const TES_NPC_INIT_VALUES: u32 = 0x0060_3be0;
 const TES_SINGLETON: u32 = 0x011d_ea10;
 const TEXTURE_CLASS: u32 = 0x011f_444c;
 const TEXTURE_PATH_FORMAT: u32 = 0x0103_bb0c;
@@ -870,11 +863,14 @@ fn pick_from_player(e: &mut Engine, ebp: u32) -> u32 {
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, at(0x134)));
     typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, at(0x140)));
     for row in 0..3u32 {
-        e.call(
-            N045_MATRIX_GET_ROW,
-            &args![at(0x110), row, at(0x13c), at(0x138), at(0x140)],
-        );
-        e.call(N045_MATRIX_SET_ROW, &args![at(0x134), row, at(0x140)]);
+        let arg0 = at(0x110);
+        let arg1 = at(0x13c);
+        let arg2 = at(0x138);
+        let arg3 = at(0x140);
+        engine_core::typed_call!(crate::scripts::FAMILY, 0x005d_f560, crate::scripts::command_queries::read_element_vector(e, crate::word_as(arg0), crate::word_as(row), crate::word_as(arg1), crate::word_as(arg2), crate::word_as(arg3)); registers arg0, row, arg1, arg2, arg3);
+        let arg0 = at(0x134);
+        let arg1 = at(0x140);
+        engine_core::typed_call!(crate::scripts::FAMILY, 0x005d_f510, crate::scripts::command_queries::write_element_vector(e, crate::word_as(arg0), crate::word_as(row), crate::word_as(arg1)); registers arg0, row, arg1);
     }
     let general_player = e.global::<u32>(N045_PLAYER);
     let point = engine_core::typed_call!(
@@ -1201,10 +1197,7 @@ fn swap_texture_with_strings(e: &mut Engine, a: ScriptArgs, frame: u32) -> bool 
         &args![formatted, PATH_SIZE, TEXTURE_PATH_FORMAT, name],
     );
     let language_path = frame + SWAP_LANGUAGE_PATH;
-    e.call(
-        SWAP_PLATFORM_LANGUAGE_TEXTURE_PATH,
-        &args![formatted, language_path, PATH_SIZE],
-    );
+    engine_core::typed_call!(crate::forms::FAMILY, 0x004b_7240, crate::forms::impact_records::swap_platform_language_texture_path(e, crate::word_as(formatted), crate::word_as(language_path), crate::word_as(PATH_SIZE)); registers formatted, language_path, PATH_SIZE);
     let tes = e.global::<u32>(TES_SINGLETON);
     engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0045_68c0, crate::cell_refs::tes::tes_create_texture_image(e, crate::word_as(tes), crate::word_as(language_path), crate::word_as(texture), 0u8, 0u8); words tes, language_path, texture, 0u32, 0u32);
 
@@ -1471,7 +1464,7 @@ pub fn script_set_angle_base(e: &mut Engine, reference: Ptr, axis: u8, degrees: 
         )
     );
     e.mem.free(orientation);
-    e.call(COLLISION_RESET_SIM, &args![node, 1u32]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00c6_bd00, crate::havok::shape_resources::bhk_ni_collision_object_reset_sim(e, crate::word_as(node), crate::word_as(1u32)); registers node, 1u32);
     if e.vcall(object, 0x1e4, &args![]).u32() == 0 {
         update_node(e, node);
     }
@@ -2109,7 +2102,7 @@ pub fn script_toggle_cell_node(e: &mut Engine, a: ScriptArgs) -> bool {
         if name == 0 {
             console_print(e, &args![MSG_INVALID_NODE_INDEX]);
         } else {
-            let displayed = e.call(GET_CELL_NODE_FLAG, &args![index]).u8();
+            let displayed = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_68f0, crate::cell_refs::cell_state::cell_static_flag(e, crate::word_as(index)); registers index).u8();
             let tes = e.global::<u32>(TES);
             engine_core::typed_call!(crate::game_update::FAMILY, 0x0045_6d00, crate::game_update::tes_helpers::show_kind(e, crate::word_as(tes), crate::word_as(index), crate::word_as(displayed), 0u8); words tes, index, displayed, 0u32);
             if index == 6
@@ -2904,7 +2897,7 @@ pub fn copy_npc_data(e: &mut Engine, a: ScriptArgs) -> bool {
             .call(ACTOR_BASE_DATA_GET_LEVEL, &args![argument_npc + 0x30])
             .u16();
         engine_core::typed_call!(crate::forms::FAMILY, 0x0047_dfe0, crate::forms::actor_base_data::set_level(e, crate::word_as(this_npc + 0x30), crate::word_as(level as u32)); words this_npc + 0x30, level as u32);
-        e.call(TES_NPC_INIT_VALUES, &args![this_npc, 0u32]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0060_3be0, crate::forms::actor_inventory::tesnpc_init_values(e, crate::word_as(this_npc), crate::word_as(0u32)); registers this_npc, 0u32);
     }
     true
 }
@@ -3879,7 +3872,7 @@ pub fn set_actor_levels(e: &mut Engine, a: ScriptArgs) -> bool {
             )
         );
         if npc != 0 {
-            e.call(TES_NPC_INIT_VALUES, &args![npc, 0u32]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0060_3be0, crate::forms::actor_inventory::tesnpc_init_values(e, crate::word_as(npc), crate::word_as(0u32)); registers npc, 0u32);
         }
     }
     true
@@ -5395,7 +5388,9 @@ pub fn place_pick_marker(e: &mut Engine, args: ScriptArgs) -> bool {
                 &args![at(0x190), at(0x34), at(0x30), at(0x2c)],
             );
             e.mem.set_u8(at(0x35), 1);
-            e.call(N045_PICK_POINT, &args![at(0xf0), at(0x28)]);
+            let arg0 = at(0xf0);
+            let arg1 = at(0x28);
+            engine_core::typed_call!(crate::scripts::FAMILY, 0x005d_be60, crate::scripts::command_queries::store_interpolation(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1);
         }
 
 
@@ -5461,7 +5456,9 @@ pub fn place_picked_form(e: &mut Engine, args: ScriptArgs) -> bool {
         }
         pick_from_player(e, ebp);
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, at(0x174)));
-        e.call(N045_PICK_POINT, &args![at(0xd0), at(0x174)]);
+        let arg0 = at(0xd0);
+        let arg1 = at(0x174);
+        engine_core::typed_call!(crate::scripts::FAMILY, 0x005d_be60, crate::scripts::command_queries::store_interpolation(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1);
         let general_player = e.global::<u32>(N045_PLAYER);
         let position = e.vcall(general_player, 0x1f4, &[]).u32();
         crate::dispatch::copy_words(e, position, at(0x180), 3);

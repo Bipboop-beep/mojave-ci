@@ -248,7 +248,6 @@ struct PathSwap {
 const ACTOR_GET_BIPED_SLOT: u32 = 0x1ec;
 const ACTOR_VALUE_GET_INT_BY_INDEX: u32 = 0x0066_ef20;
 const ACTOR_VALUE_OWNER: u32 = 0xa4;
-const ADD_FORM_TO_DATA_HANDLER: u32 = 0x0046_03b0;
 const AMMO_FORM: u32 = 0xA4;
 const ANIMATIONS_FIND_GROUP: u32 = 0x0049_5740;
 const ANIMATIONS_GET_SEQUENCE: u32 = 0x0049_6500;
@@ -284,7 +283,6 @@ const CREATE_EXPLOSION: u32 = 0x009a_c9c0;
 const CRITICAL_DATA: u32 = 0x1C0;
 const DATA: u32 = 0xF4;
 const DATA_HANDLER: u32 = 0x011c_3f2c;
-const DEBRIS_CONSTRUCT: u32 = 0x0068_2c40;
 const DEBUG_OFFSET: u32 = 0x0101_7b78;
 const DEFAULT_DIRECTION: u32 = 0x011a_946c;
 const DEFAULT_SET: u32 = 0x011c_a830;
@@ -371,8 +369,6 @@ const FIXED_STRINGS: [(u32, u32); 54] = [
 const FIXED_STRING_SPINE: u32 = 0x011c_61b4;
 const FIXED_STRING_SPINE1: u32 = 0x011c_61b8;
 const FLOATS_NEAR: u32 = 0x0040_eb10;
-const FLOAT_60: u32 = 0x0060_4210;
-const FLOAT_68: u32 = 0x0060_42d0;
 const FLOAT_MAX: u32 = 0x0101_6970;
 const FOG_FAR_DEFAULT: u32 = 0x0103_17c8;
 const FOG_POWER_DEFAULT: u32 = 0x0103_17c4;
@@ -427,7 +423,6 @@ const FORM_TYPE_WEATHER: u8 = 0x35;
 const FULL_NAME: u32 = 0x30;
 const EQUIPMENT_CLASS: u32 = 0x0052_2c80;
 const RATING_FACTOR: u32 = 0x0064_79e0;
-const GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 const GET_CRITICAL_EFFECT: u32 = 0x0051f4d0;
 const GET_PROJECTILE: u32 = 0x00525a90;
 const HALF_DOUBLE: u32 = 0x0101_1588;
@@ -650,7 +645,6 @@ const SETTING_WEAP_STRENGTH_REQ_PENALTY: u32 = 0x011c_e534;
 const SETTING_WOBBLE_TO_SKILL_CONVERSION: u32 = 0x011c_f7f8;
 const SET_FLOAT_AT_0X10: u32 = 0x0062_1b20;
 const SET_SCOPE_EFFECT: u32 = 0x0051f570;
-const SET_SHADER_FLAG: u32 = 0x0044_1130;
 const SET_TEXTURE_EFFECT_DATA: u32 = 0x00b6_75c0;
 const SHELL_CASING_MODEL: u32 = 0x1D0;
 const SHELL_CASING_NODE_NAME: u32 = 0x0102_cb00;
@@ -717,7 +711,6 @@ const WEATHER_CHUNK_OBND: u32 = 0x444e_424f;
 const WEATHER_CHUNK_ONAM: u32 = 0x4d41_4e4f;
 const WEATHER_CHUNK_PNAM: u32 = 0x4d41_4e50;
 const WEATHER_CHUNK_SNAM: u32 = 0x4d41_4e53;
-const WEATHER_GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 const WEATHER_LIST_ADD: u32 = 0x0090_5820;
 const WEATHER_LIST_COUNT: u32 = 0x005a_e380;
 const WEATHER_LOAD_MODEL_CHUNK: u32 = 0x0048_92d0;
@@ -1322,23 +1315,11 @@ fn expel_from_node(e: &mut Engine, this: Ptr<TesObjectWeap>, actor: Ptr, node: u
             0x008d_6f30,
             crate::ai_queries::queries::word_at_40(e, crate::word_as(actor))
         );
-        e.call(
-            DEBRIS_CONSTRUCT,
-            &args![
-                object,
-                actor_word,
-                lifetime,
-                path,
-                actor,
-                block + LOCAL_POSITION,
-                block + LOCAL_ROTATION,
-                block + LOCAL_EJECT_VELOCITY,
-                block + LOCAL_SPIN,
-                1.0f32,
-                0u32,
-                1u32
-            ],
-        )
+        let arg0 = block + LOCAL_POSITION;
+        let arg1 = block + LOCAL_ROTATION;
+        let arg2 = block + LOCAL_EJECT_VELOCITY;
+        let arg3 = block + LOCAL_SPIN;
+        engine_core::typed_call!(crate::magic::FAMILY, 0x0068_2c40, crate::magic::effect_updates::construct_debris(e, crate::word_as(object), crate::word_as(actor_word), crate::word_as(lifetime), crate::word_as(path), crate::word_as(actor), crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2), crate::word_as(arg3), crate::word_as(1.0f32), crate::word_as(0u32), crate::word_as(1u32)); registers object, actor_word, lifetime, path, actor, arg0, arg1, arg2, arg3, 1.0f32, 0u32, 1u32)
         .u32()
     };
     if first_person_player {
@@ -1488,20 +1469,16 @@ fn load_colour_table(e: &mut Engine, file: Ptr, table: u32, rows: u32, buffer: u
         crate::forms::records::get_tes_file_m_actual_chunk_size(e, crate::word_as(file))
     ) == rows * 0x18
     {
-        e.call(
-            WEATHER_GET_CHUNK_DATA_SIZED,
-            &args![file, table, rows * 0x18],
-        );
+        let arg0 = rows * 0x18;
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(table), crate::word_as(arg0)); registers file, table, arg0);
     } else if engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0040_1660,
         crate::forms::records::get_tes_file_m_actual_chunk_size(e, crate::word_as(file))
     ) == rows * 0x10
     {
-        e.call(
-            WEATHER_GET_CHUNK_DATA_SIZED,
-            &args![file, buffer, rows * 0x10],
-        );
+        let arg0 = rows * 0x10;
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(arg0)); registers file, buffer, arg0);
         for row in 0..rows {
             for column in 0..4u32 {
                 let value = e.mem.u32(buffer + row * 0x10 + column * 4);
@@ -1552,7 +1529,7 @@ fn load_stage_chunk(e: &mut Engine, file: Ptr, data: Ptr<DestructibleObjectData>
         0x0040_3d30,
         crate::crt::mem::memset_wrapper(e, crate::word_as(record), crate::word_as(0u32), 0x14u32)
     );
-    e.call(0x0047_2890, &args![file, record, 0x14u32]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(record), crate::word_as(0x14u32)); registers file, record, 0x14u32);
     if engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0040_1680,
@@ -1626,7 +1603,7 @@ fn load_stage_chunk(e: &mut Engine, file: Ptr, data: Ptr<DestructibleObjectData>
                     );
                     let buffer = e.mem.alloc(size);
                     buffers.push(buffer);
-                    e.call(0x0047_2890, &args![file, buffer, 0u32]);
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(0u32)); registers file, buffer, 0u32);
                     let stage = stage_at(e, data, index as u32);
                     let model = e.get(stage, DestructibleObjectStage::pReplacementModel);
                     e.vcall(model.addr(), 0x18, &args![buffer]);
@@ -1671,7 +1648,7 @@ fn load_stage_chunk(e: &mut Engine, file: Ptr, data: Ptr<DestructibleObjectData>
                     );
                     let buffer = e.mem.alloc(size);
                     buffers.push(buffer);
-                    e.call(0x0047_2890, &args![file, buffer, size]);
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(size)); registers file, buffer, size);
                     let version = engine_core::typed_call!(crate::magic::FAMILY, 0x0040_3570, crate::magic::alchemy_item::form_version(e, crate::word_as(file)); registers file).u32() & 0xffff;
                     let stage = stage_at(e, data, index as u32);
                     let model = e.get(stage, DestructibleObjectStage::pReplacementModel);
@@ -3927,7 +3904,7 @@ pub fn bgs_destructible_object_form_load_chunk(
             crate::forms::records::get_tes_file_m_actual_chunk_size(e, crate::word_as(file))
         );
         if size == 8 {
-            e.call(0x0047_2890, &args![file, header, 0u32]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(header), crate::word_as(0u32)); registers file, header, 0u32);
             if engine_core::typed_call!(
                 crate::forms::FAMILY,
                 0x0040_1680,
@@ -5232,7 +5209,7 @@ pub fn prepare_object_with_no_lighting_recurse(e: &mut Engine, object: Ptr) {
         ) == 0
     {
         let property = new_no_lighting_property(e);
-        e.call(SET_SHADER_FLAG, &args![property, 0x30u32, 1u32]);
+        engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0044_1130, crate::cell_refs::model_requests::bs_shader_property_set_flag(e, crate::word_as(property), crate::word_as(0x30u32), crate::word_as(1u32)); registers property, 0x30u32, 1u32);
         {
             let arg0 = object;
             let arg1 = property;
@@ -6246,10 +6223,8 @@ pub fn tes_weather_load(e: &mut Engine, this: Ptr<TESWeather>, file: Ptr) -> boo
                         )
                     ) == 0xf
                     {
-                        e.call(
-                            WEATHER_GET_CHUNK_DATA_SIZED,
-                            &args![file, base + 0xe0, 0xfu32],
-                        );
+                        let arg0 = base + 0xe0;
+                        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(arg0), crate::word_as(0xfu32)); registers file, arg0, 0xfu32);
                     } else if engine_core::typed_call!(
                         crate::forms::FAMILY,
                         0x0040_1660,
@@ -6259,10 +6234,8 @@ pub fn tes_weather_load(e: &mut Engine, this: Ptr<TESWeather>, file: Ptr) -> boo
                         )
                     ) == 0xc
                     {
-                        e.call(
-                            WEATHER_GET_CHUNK_DATA_SIZED,
-                            &args![file, base + 0xe0, 0xcu32],
-                        );
+                        let arg0 = base + 0xe0;
+                        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(arg0), crate::word_as(0xcu32)); registers file, arg0, 0xcu32);
                         engine_core::typed_call!(
                             crate::crt::FAMILY,
                             0x0040_3d30,
@@ -6285,7 +6258,7 @@ pub fn tes_weather_load(e: &mut Engine, this: Ptr<TESWeather>, file: Ptr) -> boo
                         )
                     );
                     e.with_stack(size, |e, name| {
-                        e.call(WEATHER_GET_CHUNK_DATA_SIZED, &args![file, name, 0x200u32]);
+                        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(name), crate::word_as(0x200u32)); registers file, name, 0x200u32);
                         e.vcall(base, 0x134, &args![name]);
                     });
                 }
@@ -6320,10 +6293,8 @@ pub fn tes_weather_load(e: &mut Engine, this: Ptr<TESWeather>, file: Ptr) -> boo
                     {
                         count -= 2;
                     }
-                    e.call(
-                        WEATHER_GET_CHUNK_DATA_SIZED,
-                        &args![file, base + 0xf0, 0x18u32],
-                    );
+                    let arg0 = base + 0xf0;
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(arg0), crate::word_as(0x18u32)); registers file, arg0, 0x18u32);
                     if (engine_core::typed_call!(
                         crate::forms::FAMILY,
                         0x0040_1680,
@@ -6337,10 +6308,8 @@ pub fn tes_weather_load(e: &mut Engine, this: Ptr<TESWeather>, file: Ptr) -> boo
                     }
                 }
                 WEATHER_CHUNK_HNAM => {
-                    e.call(
-                        WEATHER_GET_CHUNK_DATA_SIZED,
-                        &args![file, base + 0x200, 0x38u32],
-                    );
+                    let arg0 = base + 0x200;
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(arg0), crate::word_as(0x38u32)); registers file, arg0, 0x38u32);
                     if (engine_core::typed_call!(
                         crate::forms::FAMILY,
                         0x0040_1680,
@@ -6354,10 +6323,8 @@ pub fn tes_weather_load(e: &mut Engine, this: Ptr<TESWeather>, file: Ptr) -> boo
                     }
                 }
                 CHUNK_INAM => {
-                    e.call(
-                        WEATHER_GET_CHUNK_DATA_SIZED,
-                        &args![file, base + 0x238, 0x130u32],
-                    );
+                    let arg0 = base + 0x238;
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(arg0), crate::word_as(0x130u32)); registers file, arg0, 0x130u32);
                     if (engine_core::typed_call!(
                         crate::forms::FAMILY,
                         0x0040_1680,
@@ -6376,10 +6343,8 @@ pub fn tes_weather_load(e: &mut Engine, this: Ptr<TESWeather>, file: Ptr) -> boo
                     }
                 }
                 CHUNK_LNAM => {
-                    e.call(
-                        WEATHER_GET_CHUNK_DATA_SIZED,
-                        &args![file, base + 0x368, 4u32],
-                    );
+                    let arg0 = base + 0x368;
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(arg0), crate::word_as(4u32)); registers file, arg0, 4u32);
                     if (engine_core::typed_call!(
                         crate::forms::FAMILY,
                         0x0040_1680,
@@ -6401,10 +6366,8 @@ pub fn tes_weather_load(e: &mut Engine, this: Ptr<TESWeather>, file: Ptr) -> boo
                     }
                 }
                 WEATHER_CHUNK_ONAM => {
-                    e.call(
-                        WEATHER_GET_CHUNK_DATA_SIZED,
-                        &args![file, base + 0x64, 4u32],
-                    );
+                    let arg0 = base + 0x64;
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(arg0), crate::word_as(4u32)); registers file, arg0, 4u32);
                 }
                 WEATHER_CHUNK_PNAM => load_colour_table(e, file, base + 0x68, 4, buffer),
                 WEATHER_CHUNK_SNAM => {
@@ -6428,7 +6391,7 @@ pub fn tes_weather_load(e: &mut Engine, this: Ptr<TESWeather>, file: Ptr) -> boo
                         .addr()
                     };
                     e.mem.set_u32(word, sound);
-                    e.call(WEATHER_GET_CHUNK_DATA_SIZED, &args![file, sound, 8u32]);
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(sound), crate::word_as(8u32)); registers file, sound, 8u32);
                     if (engine_core::typed_call!(
                         crate::forms::FAMILY,
                         0x0040_1680,
@@ -7149,7 +7112,7 @@ pub fn retain_default_impact_set(e: &mut Engine) {
     e.vcall(set, 0x134, &args![DEFAULT_SET_NAME]);
     let set = e.global::<u32>(DEFAULT_SET);
     let data_handler = e.global::<u32>(DATA_HANDLER);
-    e.call(ADD_FORM_TO_DATA_HANDLER, &args![data_handler, set]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0046_03b0, crate::forms::plugin_loading::add_form_to_data_handler(e, crate::word_as(data_handler), crate::word_as(set)); registers data_handler, set);
 }
 
 // Typed from 0058ec00
@@ -7179,7 +7142,8 @@ pub fn validate_impact_type(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
         }
         match chunk {
             CHUNK_DATA => {
-                e.call(GET_CHUNK_DATA_SIZED, &args![file, base + SLOTS, 0x30u32]);
+                let arg0 = base + SLOTS;
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(arg0), crate::word_as(0x30u32)); registers file, arg0, 0x30u32);
                 if (engine_core::typed_call!(
                     crate::forms::FAMILY,
                     0x0040_1680,
@@ -7212,7 +7176,7 @@ pub fn validate_impact_type(e: &mut Engine, this: Ptr, file: Ptr) -> bool {
                     )
                 );
                 e.with_stack(size, |e, name| {
-                    e.call(GET_CHUNK_DATA_SIZED, &args![file, name, 0x200u32]);
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(name), crate::word_as(0x200u32)); registers file, name, 0x200u32);
                     e.vcall(base, 0x134, &args![name]);
                 });
             }
@@ -7412,10 +7376,8 @@ pub fn read_impact_swaps(e: &mut Engine, this: Ptr, file: Ptr) {
         crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file))
     );
     if chunk == CHUNK_IMPF {
-        e.call(
-            GET_CHUNK_DATA_SIZED,
-            &args![file, this.addr() + SWAP_NAMES, SWAP_NAMES_SIZE],
-        );
+        let arg0 = this.addr() + SWAP_NAMES;
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(arg0), crate::word_as(SWAP_NAMES_SIZE)); registers file, arg0, SWAP_NAMES_SIZE);
     } else if chunk == CHUNK_IMPS {
         let record = e.with_stack(0xc, |e, record| {
             engine_core::typed_call!(
@@ -7428,7 +7390,7 @@ pub fn read_impact_swaps(e: &mut Engine, this: Ptr, file: Ptr) {
                     0xcu32
                 )
             );
-            e.call(GET_CHUNK_DATA_SIZED, &args![file, record, 0xcu32]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(record), crate::word_as(0xcu32)); registers file, record, 0xcu32);
             if (engine_core::typed_call!(
                 crate::forms::FAMILY,
                 0x0040_1680,
@@ -7812,9 +7774,9 @@ pub fn copy_race(e: &mut Engine, this: Ptr, other: u32) {
         e.mem.set_u8(base + 0x51 + 2 * index as u32, byte);
     }
     for sex in 0..2u32 {
-        let value = e.call(FLOAT_60, &args![source, sex]).f64();
+        let value = engine_core::typed_call!(crate::forms::FAMILY, 0x0060_4210, crate::forms::actor_inventory::race_height(e, crate::word_as(source), crate::word_as(sex)); registers source, sex).f64();
         e.mem.set_u32(base + 0x60 + 4 * sex, x87_store32(value));
-        let value = e.call(FLOAT_68, &args![source, sex]).f64();
+        let value = engine_core::typed_call!(crate::forms::FAMILY, 0x0060_42d0, crate::forms::actor_inventory::race_weight(e, crate::word_as(source), crate::word_as(sex)); registers source, sex).f64();
         e.mem.set_u32(base + 0x68 + 4 * sex, x87_store32(value));
     }
     let word = engine_core::typed_call!(

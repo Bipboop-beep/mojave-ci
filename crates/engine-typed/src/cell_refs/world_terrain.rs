@@ -310,8 +310,6 @@ const F64_TENTH: u32 = 0x0101_ffa0;
 const F64_THOUSANDTH: u32 = 0x0101_6978;
 const F64_ZERO: u32 = 0x0101_2060;
 const FILE_MASTER: u32 = 0x0047_3c70;
-const FILE_READ_CHUNK: u32 = 0x0047_2890;
-const FILE_SET_OFFSET: u32 = 0x0047_23a0;
 const FIND_CELL_IN_FILE: u32 = 0x0058_54f0;
 const FLAG_COLORS: u32 = 0x2;
 const FLAG_HEIGHTS: u32 = 0x1;
@@ -343,10 +341,6 @@ const GRASS_STEP: u32 = 0x011c_9f6c;
 const GROUP_TAG: u32 = 0x0118_7020;
 const GUARD_SIZE: u32 = 4;
 const GUARD_TAG: u32 = 0x1b;
-const IMPACT_SWAP_COMPARE: u32 = 0x0058_f5c0;
-const IMPACT_SWAP_COPY: u32 = 0x0058_f4c0;
-const IMPACT_SWAP_INIT_ITEM: u32 = 0x0058_f210;
-const IMPACT_SWAP_SAVE: u32 = 0x0058_f080;
 const IMPACT_SWAP_SIZE: u32 = 0x15C;
 const LARGEST_F32: u32 = 0x0101_6970;
 const LIST_ADD: u32 = 0x005a_e3d0;
@@ -389,10 +383,8 @@ const NEIGHBOUR_OFFSETS: [(i32, i32); 8] = [
 const NI_COLOR_DEFAULT_CONSTRUCT: u32 = 0x004a_7800;
 const NI_LINES_CONSTRUCT: u32 = 0x00a7_46e0;
 const NI_POINT2_SUBTRACT: u32 = 0x004e_8880;
-const NI_POINT3_CROSS: u32 = 0x004b_3800;
 const NI_POINT3_DEFAULT_CONSTRUCT: u32 = 0x0068_15c0;
 const NI_POINT3_SAME_XY: u32 = 0x0043_90c0;
-const NI_POINT3_UNIT_VECTOR: u32 = 0x0052_5340;
 const NODE_ATTACH_BORDER_SLOT: u32 = 0xdc;
 const NODE_SLOT_AS_GEOMETRY: u32 = 0x18;
 const NO_LIGHTING_PROPERTY_CONSTRUCT: u32 = 0x00b6_fc90;
@@ -1256,7 +1248,7 @@ fn load_corner_chunk(e: &mut Engine, this: Ptr<TESWorldSpace>, file: Ptr, chunk:
     let is_min = chunk == CHUNK_MIN_COORDS;
     e.with_stack(8, |e, corner| {
         typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, corner));
-        e.call(FILE_READ_CHUNK, &args![file, corner, 8u32]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(corner), crate::word_as(8u32)); registers file, corner, 8u32);
         if (engine_core::typed_call!(
             crate::forms::FAMILY,
             0x0040_1680,
@@ -3092,8 +3084,8 @@ pub fn rebuild_triangle_normals(e: &mut Engine, this: Ptr<TESObjectLAND>, bounds
                 let cross = scratch.addr() + 24;
                 engine_core::typed_call!(crate::pathing::FAMILY, 0x0043_9ef0, crate::pathing::point::subtract(e, crate::word_as(base + b * 12), crate::word_as(first_edge), crate::word_as(base + a * 12)));
                 engine_core::typed_call!(crate::pathing::FAMILY, 0x0043_9ef0, crate::pathing::point::subtract(e, crate::word_as(base + c * 12), crate::word_as(second_edge), crate::word_as(base + b * 12)));
-                e.call(NI_POINT3_CROSS, &args![first_edge, cross, second_edge]);
-                e.call(NI_POINT3_UNIT_VECTOR, &args![cross]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x004b_3800, crate::forms::impact_records::compute_cross_product(e, crate::word_as(first_edge), crate::word_as(cross), crate::word_as(second_edge)); registers first_edge, cross, second_edge);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0052_5340, crate::forms::impact_records::normalize_direction(e, crate::word_as(cross)); registers cross);
                 for corner in [a, b, c] {
                     let in_range = bounds.is_null()
                         || typed_call!(crate::cell_refs::FAMILY, 0x0053_da60, crate::cell_refs::world_terrain::contains_world_point(e, this, bounds, Ptr::new(base + corner * 12)); inline);
@@ -4231,7 +4223,7 @@ pub fn save_world_chunks(e: &mut Engine, this: Ptr<TESWorldSpace>) {
     save_texture_name(e, this.addr() + 0xE0, CHUNK_WATER_NOISE_TEXTURE);
     let swap = e.get(this, TESWorldSpace::pImpactSwap);
     if !swap.is_null() {
-        e.call(IMPACT_SWAP_SAVE, &args![swap]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0058_f080, crate::forms::impact_records::impact_swap_save(e, crate::word_as(swap)); registers swap);
     }
     engine_core::typed_call!(
         crate::forms::FAMILY,
@@ -4407,7 +4399,7 @@ pub fn init_item(e: &mut Engine, this: Ptr<TESWorldSpace>) {
         }
         let swap = e.get(this, TESWorldSpace::pImpactSwap);
         if !swap.is_null() {
-            e.call(IMPACT_SWAP_INIT_ITEM, &args![swap, this]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0058_f210, crate::forms::impact_records::impact_swap_init_item(e, crate::word_as(swap), crate::word_as(this)); registers swap, this);
         }
         engine_core::typed_call!(crate::forms::FAMILY, 0x0048_4ab0, crate::forms::tesform::set_flag_8(e, crate::word_as(this), true); words this, 1u32);
     }
@@ -4639,7 +4631,7 @@ pub fn copy_world(e: &mut Engine, this: Ptr<TESWorldSpace>, source: Ptr) {
             e.set(this, TESWorldSpace::pImpactSwap, Ptr::new(made));
         }
         let own = e.get(this, TESWorldSpace::pImpactSwap);
-        e.call(IMPACT_SWAP_COPY, &args![own, source_swap]);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0058_f4c0, crate::forms::impact_records::copy_impact_swaps(e, crate::word_as(own), crate::word_as(source_swap)); registers own, source_swap);
     } else if !e.get(this, TESWorldSpace::pImpactSwap).is_null() {
         let own = e.get(this, TESWorldSpace::pImpactSwap);
         engine_core::typed_call!(
@@ -4801,7 +4793,7 @@ pub fn compare_worlds(e: &mut Engine, this: Ptr<TESWorldSpace>, other: Ptr) -> b
     let own_swap = e.get(this, TESWorldSpace::pImpactSwap);
     let other_swap = e.get(other, TESWorldSpace::pImpactSwap);
     if !own_swap.is_null() && !other_swap.is_null() {
-        if e.call(IMPACT_SWAP_COMPARE, &args![own_swap, other_swap])
+        if engine_core::typed_call!(crate::forms::FAMILY, 0x0058_f5c0, crate::forms::impact_records::impact_swap_compare(e, crate::word_as(own_swap), crate::word_as(other_swap)); registers own_swap, other_swap)
             .bool()
         {
             return true;
@@ -4939,7 +4931,8 @@ pub fn get_ext_cell_data_from_file_by_editor_id(
                     continue;
                 }
                 let base = e.get(data, OffsetData::iFileOffset);
-                e.call(FILE_SET_OFFSET, &args![file, offset.wrapping_add(base)]);
+                let arg0 = offset.wrapping_add(base);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0047_23a0, crate::forms::plugin_loading::set_offset(e, crate::word_as(file), crate::word_as(arg0)); registers file, arg0);
                 if engine_core::typed_call!(
                     crate::forms::FAMILY,
                     0x0047_2660,
@@ -4980,7 +4973,7 @@ pub fn get_ext_cell_data_from_file_by_editor_id(
                         crate::word_as(size)
                     )
                 );
-                e.call(FILE_READ_CHUNK, &args![file, buffer, 0u32]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(0u32)); registers file, buffer, 0u32);
                 let differs = e.call(EDITOR_ID_COMPARE, &args![buffer, editor_id]).i32();
                 if differs == 0 {
                     e.mem.set_i32(out_x.addr(), x);

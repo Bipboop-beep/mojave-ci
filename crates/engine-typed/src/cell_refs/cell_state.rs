@@ -164,7 +164,6 @@ const CELL_SET_ATTACHED_FLAG: u32 = 0x0054_b950;
 const CELL_SET_LIGHTS_ATTACHED: u32 = 0x0054_ba80;
 const CELL_SET_STATE: u32 = 0x0045_12a0;
 const CELL_VTABLE: u32 = 0x0102_e9b4;
-const CINFO_CONSTRUCT: u32 = 0x00c6_81c0;
 const CINFO_SET_BROAD_PHASE_SIZE: u32 = 0x00c9_0db0;
 const CINFO_SET_GRAVITY: u32 = 0x004a_3f10;
 const CINFO_SIZE: u32 = 0xf0;
@@ -271,7 +270,6 @@ const EXTRA_DATA_TAGS: [u32; 76] = [
 const EXTRA_LIST_GET_REGION_LIST: u32 = 0x0041_bce0;
 const EXTRA_LIST_OFFSET: u32 = 0x28;
 const FILE_BUFFER_SIZE: u32 = 0x4000;
-const FILE_GET_CHUNK_DATA_SIZED: u32 = 0x0047_2890;
 const FILE_MODE_APPEND: u32 = 2;
 const FILE_MODE_CREATE: u32 = 1;
 const FILE_OPEN_SLOT: u32 = 0x20;
@@ -298,8 +296,6 @@ const GROUP_TAG: u32 = 0x0118_7020;
 const HEADER_FORMAT: u32 = 0x0102_f250;
 const IDENTITY_MATRIX: u32 = 0x011a_9448;
 const IMPACT_SWAP_FIRST: u32 = u32::from_le_bytes(*b"IMPF");
-const IMPACT_SWAP_LOAD: u32 = 0x0058_f180;
-const IMPACT_SWAP_SAVE: u32 = 0x0058_f080;
 const IMPACT_SWAP_SECOND: u32 = u32::from_le_bytes(*b"IMPS");
 const INHERITANCE_FLAGS: u32 = u32::from_le_bytes(*b"LNAM");
 const INIT_ERRORS_EXTERIOR_UNKNOWN_WORLD: u32 = 0x0102_ebd0;
@@ -330,7 +326,6 @@ const LOADER_STATE_POINTER: u32 = 0x011c_3f2c;
 const LOADER_STATE_SINGLETON: u32 = 0x011c_3f2c;
 const LOD_FADE_VALUE: u32 = 0x0118_b694;
 const LOWEST_FLOAT: u32 = 0x0101_5f5c;
-const MAKE_X_ROTATION: u32 = 0x0052_4ac0;
 const MARKER_FORM_FIRST: u32 = 0x011c_a230;
 const MARKER_FORM_SECOND: u32 = 0x011c_a238;
 const MATRIX_TO_EULER: u32 = 0x00a5_92c0;
@@ -442,12 +437,8 @@ const WATER_HEIGHT: u32 = u32::from_le_bytes(*b"XCLW");
 const WATER_LISTENER_GET: u32 = 0x0062_f3d0;
 const WATER_NOISE_TEXTURE: u32 = u32::from_le_bytes(*b"XNAM");
 const WATER_NOISE_TEXTURE_OFFSET: u32 = 0x58;
-const WORLD_CONSTRUCT: u32 = 0x00c6_9010;
 const WORLD_SET_CENTER: u32 = 0x00c6_8750;
-const WORLD_SET_VISUAL_DEBUGGER: u32 = 0x00c6_a640;
 const WORLD_SPACE_CELL_REFERENCES: u32 = 0x0058_7870;
-const WORLD_SPACE_GET_CELL: u32 = 0x0058_75a0;
-const WORLD_SPACE_RELEASE_CELL: u32 = 0x0058_7760;
 const ZERO_VECTOR: u32 = 0x011f_426c;
 
 pub(crate) fn array_element(e: &mut Engine, array: Ptr, index: u32) -> Ptr {
@@ -912,7 +903,7 @@ pub(crate) fn load_cell_data(e: &mut Engine, file: Ptr, data: Ptr, size: u32, sw
     {
         e.call(swap, &args![data]);
     }
-    e.call(FILE_GET_CHUNK_DATA_SIZED, &args![file, data, size]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(data), crate::word_as(size)); registers file, data, size);
     if (engine_core::typed_call!(
         crate::forms::FAMILY,
         0x0040_1680,
@@ -950,10 +941,8 @@ pub(crate) fn load_cell_flags(
         });
         e.set(this, TESObjectCELL::cCellFlags, crate::word_as(word));
     } else {
-        e.call(
-            FILE_GET_CHUNK_DATA_SIZED,
-            &args![file, this.byte_add(TESObjectCELL::cCellFlags.off), 1u32],
-        );
+        let arg0 = this.byte_add(TESObjectCELL::cCellFlags.off);
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(arg0), crate::word_as(1u32)); registers file, arg0, 1u32);
     }
     let flags = e.get(this, TESObjectCELL::cCellFlags);
     if flags & 1 == 0 {
@@ -1331,7 +1320,7 @@ fn seen_value_exterior(e: &mut Engine, world: u32, position: Ptr, count: &mut i3
     let (bit_x, bit_y) = seen_bit_index(e, position, 0);
 
     let cell_at = |e: &mut Engine, x: i32, y: i32| -> (u32, u32) {
-        let cell = e.call(WORLD_SPACE_GET_CELL, &args![world, x, y]).u32();
+        let cell = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0058_75a0, crate::cell_refs::world_terrain::get_cell_from_cell_coord(e, crate::word_as(world), crate::word_as(x), crate::word_as(y)); registers world, x, y).u32();
         let seen = if cell == 0 {
             0
         } else {
@@ -1726,7 +1715,7 @@ pub fn destroy_exterior_cell(e: &mut Engine, this: Ptr<TESObjectCELL>) {
     {
         let world = world_space(e, this.cast());
         if !world.is_null() {
-            e.call(WORLD_SPACE_RELEASE_CELL, &args![world, this]);
+            engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0058_7760, crate::cell_refs::world_terrain::release_cell(e, crate::word_as(world), crate::word_as(this)); registers world, this);
         }
     }
     engine_core::typed_call!(
@@ -1939,7 +1928,7 @@ pub fn save_cell_record(e: &mut Engine, this: Ptr<TESObjectCELL>) {
         ))
         .ptr::<()>();
         if !swap.is_null() {
-            e.call(IMPACT_SWAP_SAVE, &args![swap]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0058_f080, crate::forms::impact_records::impact_swap_save(e, crate::word_as(swap)); registers swap);
         }
     } else {
         let data = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
@@ -2260,7 +2249,7 @@ pub fn load_cell_record(e: &mut Engine, this: Ptr<TESObjectCELL>, file: Ptr) -> 
                     )
                 );
                 let buffer = e.mem.alloc(size.max(4));
-                e.call(FILE_GET_CHUNK_DATA_SIZED, &args![file, buffer, 0x200u32]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(0x200u32)); registers file, buffer, 0x200u32);
                 e.vcall(this.addr(), 0x134, &args![buffer]);
                 e.mem.free(buffer);
             }
@@ -2333,7 +2322,7 @@ pub fn load_cell_record(e: &mut Engine, this: Ptr<TESObjectCELL>, file: Ptr) -> 
                         )
                     );
                 }
-                e.call(IMPACT_SWAP_LOAD, &args![swap, file]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0058_f180, crate::forms::impact_records::read_impact_swaps(e, crate::word_as(swap), crate::word_as(file)); registers swap, file);
             }
             LIGHTING_TEMPLATE_ID => {
                 let mut id = 0u32;
@@ -2362,7 +2351,7 @@ pub fn load_cell_record(e: &mut Engine, this: Ptr<TESObjectCELL>, file: Ptr) -> 
                 );
                 if size != 0 {
                     let buffer = e.mem.alloc(size);
-                    e.call(FILE_GET_CHUNK_DATA_SIZED, &args![file, buffer, size]);
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(buffer), crate::word_as(size)); registers file, buffer, size);
                     engine_core::typed_call!(
                         crate::forms::FAMILY,
                         0x0048_9100,
@@ -4321,7 +4310,7 @@ pub fn tes_object_cell_attach_to_world(e: &mut Engine, this: Ptr<TESObjectCELL>,
                 0x0045_4ae0,
                 crate::cell_refs::tes::fn_00454ae0(e)
             );
-            e.call(WORLD_SET_VISUAL_DEBUGGER, &args![world, setting]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00c6_a640, crate::havok::world_queries::bhk_world_set_visual_debugger(e, crate::word_as(world), crate::word_as(setting)); registers world, setting);
         }
         e.call(CELL_SET_LIGHTS_ATTACHED, &args![this, 1u32]);
         engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0055_77b0, crate::cell_refs::cell_state::tes_object_cell_process_addon_nodes_for_refs(e, crate::word_as(this), 1u8); words this, 1u32);
@@ -4640,7 +4629,7 @@ pub fn build_interior_world(e: &mut Engine, this: Ptr<TESObjectCELL>) {
     {
         with_scope_guard(e, 0x10, 0x3a3f, |e| {
             e.with_stack(CINFO_SIZE, |e, cinfo| {
-                e.call(CINFO_CONSTRUCT, &args![cinfo]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00c6_81c0, crate::havok::world_queries::initialize_world_info(e, crate::word_as(cinfo)); registers cinfo);
                 let gravity: f32 = e.global(GRAVITY_Z);
                 e.with_stack(16, |e, vector| {
                     let vector = typed_call!(crate::cell_refs::FAMILY, 0x0055_32a0, crate::cell_refs::cell_state::create_vector(e, vector, 0.0, 0.0, gravity, 0.0));
@@ -4653,7 +4642,7 @@ pub fn build_interior_world(e: &mut Engine, this: Ptr<TESObjectCELL>) {
                 let world: Ptr = if raw == 0 {
                     Ptr::NULL
                 } else {
-                    e.call(WORLD_CONSTRUCT, &args![raw, cinfo]).ptr()
+                    engine_core::typed_call!(crate::havok::FAMILY, 0x00c6_9010, crate::havok::world_queries::create_world(e, crate::word_as(raw), crate::word_as(cinfo)); registers raw, cinfo).ptr()
                 };
                 engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0055_33c0, crate::cell_refs::methods::tesobjectcell_invoke_holder_get_world(e, crate::word_as(world)));
                 let block = engine_core::typed_call!(crate::crt::FAMILY, 0x0040_1000, crate::crt::crt_a::operator_new(e, 0x24u32)).addr();
@@ -4707,7 +4696,7 @@ pub fn build_interior_world(e: &mut Engine, this: Ptr<TESObjectCELL>) {
                     e.call(WORLD_SET_CENTER, &args![world, center]);
                 });
                 let setting = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0045_4ae0, crate::cell_refs::tes::fn_00454ae0(e));
-                e.call(WORLD_SET_VISUAL_DEBUGGER, &args![world, setting]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00c6_a640, crate::havok::world_queries::bhk_world_set_visual_debugger(e, crate::word_as(world), crate::word_as(setting)); registers world, setting);
                 engine_core::typed_call!(crate::extra_data::FAMILY, 0x0041_b8d0, crate::extra_data::cell_data::set_havok_world(e, crate::word_as(this.byte_add(EXTRA_LIST_OFFSET)), crate::word_as(world)));
                 engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0055_33c0, crate::cell_refs::methods::tesobjectcell_invoke_holder_get_world(e, crate::word_as(world)));
                 e.vcall(world.addr(), 0xc4, &[]);
@@ -4842,7 +4831,7 @@ pub fn build_exterior_world(e: &mut Engine, centre: Ptr) -> Ptr {
             let position = block.byte_add(CINFO_SIZE);
             let extent = block.byte_add(CINFO_SIZE + 0x10);
             let limit = block.byte_add(CINFO_SIZE + 0x20);
-            e.call(CINFO_CONSTRUCT, &args![cinfo]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00c6_81c0, crate::havok::world_queries::initialize_world_info(e, crate::word_as(cinfo)); registers cinfo);
             let gravity: f32 = e.global(GRAVITY_Z);
             e.with_stack(16, |e, vector| {
                 let vector = typed_call!(crate::cell_refs::FAMILY, 0x0055_32a0, crate::cell_refs::cell_state::create_vector(e, vector, 0.0, 0.0, gravity, 0.0));
@@ -4929,7 +4918,7 @@ pub fn build_exterior_world(e: &mut Engine, centre: Ptr) -> Ptr {
             e.vcall(world.addr(), 0xc4, &[]);
             let suppressed = (engine_core::typed_call!(crate::game_update::FAMILY, 0x0045_6c70, crate::game_update::readers::world_flag(e)) != 0);
             engine_core::typed_call!(crate::game_update::FAMILY, 0x0045_4380, crate::game_update::tes_helpers::set_world_toggle(e, crate::word_as(world), crate::word_as(!suppressed)); words world, !suppressed);
-            e.call(WORLD_SET_VISUAL_DEBUGGER, &args![world, 0u32]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00c6_a640, crate::havok::world_queries::bhk_world_set_visual_debugger(e, crate::word_as(world), crate::word_as(0u32)); registers world, 0u32);
             engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0055_3520, crate::cell_refs::operations::tesobjectcell_destruct(e, crate::word_as(cinfo)));
             world
         })
@@ -6305,7 +6294,7 @@ pub fn render_test_views(e: &mut Engine, cell: Ptr, position: Ptr, config: Ptr) 
             typed_call!(leaf::FAMILY, 0x0068_15c0, leaf::same_word(e, x_rotation));
             let factor: f64 = e.global(DEGREES_TO_RADIANS);
             let angle = crate::native::to_float(f64::from(x_degrees) * factor);
-            e.call(MAKE_X_ROTATION, &args![x_rotation, angle]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0052_4ac0, crate::forms::impact_records::nimatrix3_make_x_rotation(e, crate::word_as(x_rotation), crate::word_as(angle)); registers x_rotation, angle);
             x_degrees -= 0x2d;
             let mut z_degrees = 0i32;
             for _ in 0..8 {

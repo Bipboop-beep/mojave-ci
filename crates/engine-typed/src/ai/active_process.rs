@@ -585,9 +585,7 @@ const FLEE_PACKAGE_ADD_AVOIDED_REF: u32 = 0x009f_1310;
 const FLEE_PACKAGE_CLOSEST_AVOIDED: u32 = 0x009f_1210;
 const FLEE_PACKAGE_EVAL_TIMER: u32 = 0x2b4;
 const FLEE_PACKAGE_FLAG_574900: u32 = 0x0057_4900;
-const FLEE_PACKAGE_FLEE_RADIUS: u32 = 0x009f_1440;
 const FLEE_PACKAGE_SHOULD_SHUT_DOWN: u32 = 0x009f_1990;
-const FLEE_PACKAGE_UPDATE: u32 = 0x009f_1830;
 const FLEE_RADIUS_EXTERIOR: u32 = 0x011c_f998;
 const FLEE_RADIUS_INTERIOR: u32 = 0x011c_e570;
 const FLEE_REQUEST_FIRST_FLOAT: u32 = 0x0101_7868;
@@ -725,7 +723,6 @@ const MINUS_ONE_DOUBLE: u32 = 0x0101_a6b0;
 const MOVER_SLOT_0X1C: u32 = 0x1c;
 const NAV_POINTER_SPACE: u32 = 0x0059_bb30;
 const NI_POINTER_DESTRUCTOR: u32 = 0x0045_cec0;
-const NODE_HAS_FLAG_100000: u32 = 0x0055_2470;
 const NON_NEGATIVE_FLOAT_AT_0XE0: u32 = 0x008e_26a0;
 const NO_LIMIT_FLOAT: u32 = 0x0101_2054;
 const NO_TARGET_FLOAT: u32 = 0x0101_2054;
@@ -896,7 +893,6 @@ const RADIATION_RATE_SETTING: u32 = 0x011d_0f18;
 const RADIATION_SCALE_SETTING: u32 = 0x011d_1314;
 const RADIUS_CELL_FLAG: u32 = 0x0101_7868;
 const RADIUS_FLAG_SET: u32 = 0x0101_7b78;
-const RANDOM_BETWEEN: u32 = 0x0064_65f0;
 const RANDOM_INT_IN_RANGE: u32 = 0x0094_4460;
 const REACT_DISTANCE_SETTING: u32 = 0x011c_dfe4;
 const REFERENCE_ACTIVATE: u32 = 0x0057_3170;
@@ -2708,7 +2704,8 @@ fn aim_in_frame(
     frame: u32,
 ) -> bool {
     if weapon != 0 {
-        e.call(0x0052_57a0, &args![weapon, frame + 0x3c, attacker]);
+        let arg0 = frame + 0x3c;
+        engine_core::typed_call!(crate::forms::FAMILY, 0x0052_57a0, crate::forms::impact_records::select_fire_node(e, crate::word_as(weapon), crate::word_as(arg0), crate::word_as(attacker)); registers weapon, arg0, attacker);
     } else {
         engine_core::typed_call!(
             super::FAMILY,
@@ -6716,7 +6713,7 @@ fn flee_idle_chatter(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr, player:
             crate::game_update::readers::setting_float(e, crate::word_as(FLEE_TIMER_LOW_SETTING))
         );
         let low = e.mem.f32(low);
-        let next = e.call(RANDOM_BETWEEN, &args![low, high]).f32();
+        let next = engine_core::typed_call!(crate::forms::FAMILY, 0x0064_65f0, crate::forms::impact_records::combat_formulas_get_random_between(e, crate::word_as(low), crate::word_as(high)); registers low, high).f32();
         e.mem.set_f32(process + FLEE_IDLE_CHATTER_TIMER, next);
         return;
     }
@@ -7058,7 +7055,7 @@ fn flee_stages(
             );
             flee_request_form_byte(e, request, a);
             flee_request_radius(e, request, flee, a);
-            let word = e.call(FLEE_PACKAGE_FLEE_RADIUS, &args![flee]).u32();
+            let word = engine_core::typed_call!(crate::ai::FAMILY, 0x009f_1440, crate::ai::combat_coordination::add_avoidance_sphere(e, crate::word_as(flee)); registers flee).u32();
             engine_core::typed_call!(
                 crate::pathing::FAMILY,
                 0x006d_61e0,
@@ -7253,7 +7250,7 @@ fn flee_stages(
                     flee_request_form_byte(e, request, a);
                     flee_request_radius(e, request, flee, a);
                     e.call(FLEE_REQUEST_SET_DISTANCE, &args![request, flee_distance]);
-                    let word = e.call(FLEE_PACKAGE_FLEE_RADIUS, &args![flee]).u32();
+                    let word = engine_core::typed_call!(crate::ai::FAMILY, 0x009f_1440, crate::ai::combat_coordination::add_avoidance_sphere(e, crate::word_as(flee)); registers flee).u32();
                     engine_core::typed_call!(
                         crate::pathing::FAMILY,
                         0x006d_61e0,
@@ -7517,7 +7514,7 @@ fn flee_to_door(
         flee_request_form_byte(e, request, a);
         flee_request_radius(e, request, flee, a);
         e.call(FLEE_REQUEST_SET_DISTANCE, &args![request, flee_distance]);
-        let word = e.call(FLEE_PACKAGE_FLEE_RADIUS, &args![flee]).u32();
+        let word = engine_core::typed_call!(crate::ai::FAMILY, 0x009f_1440, crate::ai::combat_coordination::add_avoidance_sphere(e, crate::word_as(flee)); registers flee).u32();
         engine_core::typed_call!(
             crate::pathing::FAMILY,
             0x006d_61e0,
@@ -7617,7 +7614,7 @@ fn follow_breadcrumbs(e: &mut Engine, f: &Follow) -> bool {
                 0
             };
             let coordinates = e.with_stack(12, |e, coordinates| {
-                e.call(PATHING_LOCATION_COORDINATES, &args![location, coordinates]);
+                engine_core::typed_call!(crate::scripts::FAMILY, 0x005c_3420, crate::scripts::quest_commands::copy_position_words(e, crate::word_as(location), crate::word_as(coordinates)); registers location, coordinates);
                 [
                     e.mem.u32(coordinates.addr()),
                     e.mem.u32(coordinates.addr() + 4),
@@ -11446,7 +11443,7 @@ fn update_detection_and_greeting(
         );
         let low = e.mem.f32(low);
         let high = e.mem.f32(high);
-        let next = e.call(RANDOM_BETWEEN, &args![low, high]).f32();
+        let next = engine_core::typed_call!(crate::forms::FAMILY, 0x0064_65f0, crate::forms::impact_records::combat_formulas_get_random_between(e, crate::word_as(low), crate::word_as(high)); registers low, high).f32();
         e.set(this, HighProcess::fIdleChatterTimer, next);
     }
 }
@@ -13909,7 +13906,7 @@ pub fn process_flee(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
         flee = package;
     }
     if flee != 0 {
-        e.call(FLEE_PACKAGE_UPDATE, &args![flee, this]);
+        engine_core::typed_call!(crate::ai::FAMILY, 0x009f_1830, crate::ai::combat_coordination::prune_avoidance_spheres(e, crate::word_as(flee), crate::word_as(this)); registers flee, this);
     }
     let mut reference = 0u32;
     let mut following = false;
@@ -15100,7 +15097,7 @@ pub fn update_bone_detail(e: &mut Engine, this: Ptr<HighProcess>, actor: Ptr) {
         let node = e.vcall(a, ACTOR_SLOT_NODE_FOR_FOLLOW, &args![]).u32();
         if node != 0 {
             let node = e.vcall(a, ACTOR_SLOT_NODE_FOR_FOLLOW, &args![]).u32();
-            if e.call(NODE_HAS_FLAG_100000, &args![node]).bool() && !dialogue {
+            if engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0055_2470, crate::cell_refs::cell_state::has_cell_world_flag(e, crate::word_as(node)); registers node).bool() && !dialogue {
                 level = -1;
                 settled = true;
             }
@@ -26273,7 +26270,7 @@ pub fn check_if_there_someone_talk_with(
         );
         let maximum = state_setting_float(e, CHECK_TO_TALK_SECOND_SETTING);
         let minimum = state_setting_float(e, CHECK_TO_TALK_FIRST_SETTING);
-        let wait = e.call(0x0064_65f0, &args![minimum, maximum]).f32();
+        let wait = engine_core::typed_call!(crate::forms::FAMILY, 0x0064_65f0, crate::forms::impact_records::combat_formulas_get_random_between(e, crate::word_as(minimum), crate::word_as(maximum)); registers minimum, maximum).f32();
         e.set(this, HighProcess::fCheckToTalkTimer, wait);
         result = true;
     }

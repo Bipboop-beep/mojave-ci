@@ -433,11 +433,9 @@ const FIND_FILE_ENTRY: u32 = 0x00af_6540;
 const FIND_KF_MODEL: u32 = 0x0044_83e0;
 const FIND_WORD: u32 = 0x0101_68ec;
 const GET_BIPED_TES_MODEL: u32 = 0x0048_1150;
-const GET_DESTRUCTION_FORM: u32 = 0x0047_5400;
 const GET_ROOT_FILENAME_LIST: u32 = 0x0060_0700;
 const GUN_WOBBLE_FLAG: u32 = 0x0118_5520;
 const HALF: u32 = 0x0101_1588;
-const HAS_MORPHER_CONTROLLER: u32 = 0x004b_5bf0;
 const HELMET_CHECK_FINISHED_SOURCE_LINE: u32 = 0x690;
 const HELMET_CLONED_NODES_OFFSET: u32 = 0xcc;
 const HELMET_CONTEXT: u32 = 0x32;
@@ -533,7 +531,6 @@ const QUEUE_MODELS_SOURCE_LINE: u32 = 0x752;
 const REEXPORT_MESSAGE: u32 = 0x0101_65c8;
 const REEXPORT_WITH_FILE_MESSAGE: u32 = 0x0101_6618;
 const REFERENCE_MAP_CONSTRUCT: u32 = 0x0044_b750;
-const REMOVE_EDITOR_MARKERS: u32 = 0x004b_5d10;
 const REMOVE_PROPERTY: u32 = 0x00a5_b230;
 const REPLACEMENT_CONTEXT: u32 = 0x33;
 const REPLACEMENT_KF_LIST_MAP_CONSTRUCT: u32 = 0x0044_bbe0;
@@ -2563,7 +2560,7 @@ pub fn model_init_model(
     }
 
     let root = ni_pointer_get(e, object_3d);
-    e.call(REMOVE_EDITOR_MARKERS, &args![root]);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x004b_5d10, crate::forms::impact_records::remove_editor_markers(e, crate::word_as(root)); registers root);
 
     if e.global::<u8>(GUN_WOBBLE_FLAG) != 0 {
         let root = ni_pointer_get(e, object_3d);
@@ -2716,7 +2713,7 @@ pub fn model_init_model(
         has_morpher = 1;
     } else {
         let root = ni_pointer_get(e, object_3d);
-        if e.call(HAS_MORPHER_CONTROLLER, &args![root]).bool() {
+        if engine_core::typed_call!(crate::forms::FAMILY, 0x004b_5bf0, crate::forms::impact_records::has_morpher_controller(e, crate::word_as(root)); registers root).bool() {
             has_morpher = 1;
         }
     }
@@ -3468,7 +3465,7 @@ pub fn queued_reference_queue_models(e: &mut Engine, this: Ptr<QueuedReference>)
                 )
             );
         }
-        let destruction = e.call(GET_DESTRUCTION_FORM, &args![form]).u32();
+        let destruction = engine_core::typed_call!(crate::forms::FAMILY, 0x0047_5400, crate::forms::impact_records::bgs_destructible_object_form_get_destruction_form(e, crate::word_as(form)); registers form).u32();
         if destruction != 0 {
             let priority = task_priority(e, this.cast());
             e.call(

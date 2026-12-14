@@ -160,7 +160,6 @@ const ANIMATION_STORE_FLOAT: u32 = 0x004c_0c90;
 const APPLY_FACE_PARAMS: u32 = 0x0065_5fa0;
 const ARMOR_BIPED_MODEL: u32 = 0x70;
 const ARMOR_BIPED_MODEL_FORM: u32 = 0x70;
-const ATTACH_TO_HEAD: u32 = 0x004b_3e60;
 const ATTRIBUTES_GET_SEVENTH: u32 = 0x005f_1230;
 const BIPED_FILLS_SLOT: u32 = 0x0048_0af0;
 const BS_STRING_FORMAT: u32 = 0x0040_6f60;
@@ -246,7 +245,6 @@ const PLAYER_REWARD_KARMA: u32 = 0x0094_fd30;
 const PLAYER_SINGLETON: u32 = 0x011d_ea3c;
 const RACE_HAIR_ENTRY: u32 = 0x0061_3970;
 const RACE_HEAD_PART_ENTRY: u32 = 0x0061_3b20;
-const RATE_WEAPON: u32 = 0x0064_6060;
 const REFERENCE_ADD_ITEM: u32 = 0x0057_4fa0;
 const REFERENCE_SET_SCALE: u32 = 0x0056_7490;
 const REFR_SET_HEALTH: u32 = 0x0056_8bd0;
@@ -721,7 +719,7 @@ fn attach_skin_child(e: &mut Engine, container: u32, body_node: u32, head: u32) 
             continue;
         }
         let half: f32 = e.global(HALF);
-        if e.call(ATTACH_TO_HEAD, &args![object, body_node, half, 1u32, 0u32])
+        if engine_core::typed_call!(crate::forms::FAMILY, 0x004b_3e60, crate::forms::impact_records::snap_nodes(e, crate::word_as(object), crate::word_as(body_node), crate::word_as(half), crate::word_as(1u32), crate::word_as(0u32)); registers object, body_node, half, 1u32, 0u32)
             .bool()
         {
             e.vcall(head, 0x124, &args![1u32]);
@@ -1723,10 +1721,7 @@ fn head_load_body(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr, biped: Ptr, cop
                 0x0072_6070,
                 leaf::word_at_4(e, base + COMPONENT_RACE)
             );
-            e.call(
-                0x0061_3c50,
-                &args![race, cell_a, cell_b, this, 0u32, 0u32, 0u32],
-            );
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0061_3c50, crate::forms::impact_records::build_face_nodes(e, crate::word_as(race), crate::word_as(cell_a), crate::word_as(cell_b), crate::word_as(this), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32)); registers race, cell_a, cell_b, this, 0u32, 0u32, 0u32);
             head_a = e.mem.u32(cell_a);
             head_b = e.mem.u32(cell_b);
             let race = typed_call!(
@@ -2365,10 +2360,7 @@ fn rate_weapon(
     entry: u32,
     ammunition: u32,
 ) -> f32 {
-    e.call(
-        RATE_WEAPON,
-        &args![actor, weapon, fraction, 0u32, entry, ammunition],
-    )
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0064_6060, crate::forms::impact_records::combat_rating(e, crate::word_as(actor), crate::word_as(weapon), crate::word_as(fraction), crate::word_as(0u32), crate::word_as(entry), crate::word_as(ammunition)); registers actor, weapon, fraction, 0u32, entry, ammunition)
     .f32()
 }
 
@@ -9071,7 +9063,8 @@ pub fn tesnpc_init_item(e: &mut Engine, this: Ptr<TESNPC>) {
     );
     e.call(0x0048_d400, &args![base + COMPONENT_SPELL_LIST, this]);
     e.call(0x0047_beb0, &args![base + COMPONENT_TOUCH_SPELL, this]);
-    e.call(0x0047_8be0, &args![base + COMPONENT_DESTRUCTIBLE, this]);
+    let arg0 = base + COMPONENT_DESTRUCTIBLE;
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_8be0, crate::forms::impact_records::bgs_destructible_object_form_init_item(e, crate::word_as(arg0), crate::word_as(this)); registers arg0, this);
 
     if e.get(this, TESNPC::pCl) != Ptr::NULL {
         let class_id = e.get(this, TESNPC::pCl).addr();
@@ -9547,13 +9540,9 @@ pub fn copy_template(e: &mut Engine, this: Ptr, template: Ptr) {
                 .u32();
             e.vcall(component, VSLOT_SET_BLOOD_IMPACT_MATERIAL, &args![blood]);
             {let parameters=args![npc, Ptr::<()>::new(source)]; e.inline_helper().call(0x0060_3790,&parameters);};
-            e.call(
-                0x0047_86e0,
-                &args![
-                    component + 0xd4,
-                    component_of(source, COMPONENT_DESTRUCTIBLE)
-                ],
-            );
+            let arg0 = component + 0xd4;
+            let arg1 = component_of(source, COMPONENT_DESTRUCTIBLE);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0047_86e0, crate::forms::impact_records::copy_destructible_data(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1);
         }
         if uses(e, 0) {
             let value = engine_core::typed_call!(crate::pathing::FAMILY, 0x0044_1110, crate::pathing::location::world_space(e, crate::word_as(base_data)));
@@ -9941,7 +9930,7 @@ pub fn tesnpc_build_object_array(
     array: Ptr,
 ) {
     for index in 0..0x14u32 {
-        let slot = e.call(0x0043_f220, &args![slots, index]).u32();
+        let slot = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0043_f220, crate::cell_refs::model_requests::biped_slot(e, crate::word_as(slots), crate::word_as(index)); registers slots, index).u32();
         if e.mem.u32(slot) == 0 {
             continue;
         }
@@ -11298,7 +11287,7 @@ pub fn load_legacy_face_data(e: &mut Engine, this: Ptr<TESNPC>, actor: Ptr) {
                 0x0072_6070,
                 leaf::word_at_4(e, base + COMPONENT_RACE)
             );
-            e.call(0x0061_41f0, &args![race, this, params, 0u32, 0u32]);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0061_41f0, crate::forms::impact_records::tes_race_get_face_gen_data(e, crate::word_as(race), crate::word_as(this), crate::word_as(params), crate::word_as(0u32), crate::word_as(0u32)); registers race, this, params, 0u32, 0u32);
             let first = e.vcall(actor.addr(), 0x1ac, &args![0u32]).u32();
             e.call(APPLY_FACE_PARAMS, &args![first, params]);
             let second = e.vcall(actor.addr(), 0x1b0, &args![0u32]).u32();

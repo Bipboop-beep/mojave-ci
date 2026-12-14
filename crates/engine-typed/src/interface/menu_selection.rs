@@ -304,7 +304,6 @@ const INTRO_LINES: [(u32, i32, u8); 14] = [
     (0x011d_2130, 0x13, 1),
 ];
 const INTRO_NEXT_TIME: u32 = 0x011d_969c;
-const INT_LIST_IS_ENABLED: u32 = 0x0076_4e40;
 const INT_LIST_SET_ENABLED: u32 = 0x007d_7bd0;
 const IO_LINES: u32 = 0x28;
 const IO_LINE_COUNT: u32 = 0x2e;
@@ -803,7 +802,10 @@ fn back_stage(e: &mut Engine) -> BackStage {
         return BackStage::Settings;
     }
     let menu = start_menu_global(e);
-    if e.call(INT_LIST_IS_ENABLED, &args![menu.byte_add(0x144)])
+    if {
+        let arg0 = menu.byte_add(0x144);
+        engine_core::typed_call!(crate::interface::FAMILY, 0x0076_4e40, crate::interface::inventory_dialog::list_box_int_is_enabled(e, crate::word_as(arg0)); registers arg0)
+    }
         .bool()
     {
         return BackStage::Downloads;
@@ -7191,7 +7193,10 @@ pub fn start_do_click(e: &mut Engine, this: Ptr<StartMenu>, code: i32, tile: Ptr
     } else if code == 0 && !menu_flag(e, this.cast(), 0x10_0000) {
         engine_core::typed_call!(crate::interface::FAMILY, 0x007d5f80, crate::interface::framed::start_menu_hide_options_container(e, crate::word_as(this)); registers this);
         let pending = start_menu_global(e);
-        if e.call(INT_LIST_IS_ENABLED, &args![pending.byte_add(0x144)])
+        if {
+            let arg0 = pending.byte_add(0x144);
+            engine_core::typed_call!(crate::interface::FAMILY, 0x0076_4e40, crate::interface::inventory_dialog::list_box_int_is_enabled(e, crate::word_as(arg0)); registers arg0)
+        }
             .bool()
         {
             fade(e, pending.cast(), 0xe, 0);

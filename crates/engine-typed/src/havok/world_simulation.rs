@@ -38,7 +38,6 @@ layout! {
 const ABORT_FLAG: u32 = 0x0126_9200;
 const ADD_REFERENCE: u32 = 0x00c9_0510;
 const ADD_REFERENCES: u32 = 0x00c9_0670;
-const AGENT_APPEND_TRACK: u32 = 0x00cf_f290;
 const BACK_STEP_MOTION_STATE: u32 = 0x00cf_1b10;
 const COLLIDABLE_OWNER_OFFSET: u32 = 0x10;
 const COLLISION_INPUT_STEP_INFO: u32 = 0x50;
@@ -1595,10 +1594,9 @@ pub fn internal_merge_two_islands(e: &mut Engine, world: Ptr, first: Ptr, second
             crate::word_as(fixed_island)
         )
     );
-    e.call(
-        AGENT_APPEND_TRACK,
-        &args![kept + ISLAND_AGENT_TRACK, gone + ISLAND_AGENT_TRACK],
-    );
+    let arg0 = kept + ISLAND_AGENT_TRACK;
+    let arg1 = gone + ISLAND_AGENT_TRACK;
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_f290, crate::havok::collision_manifolds::hk_agent_nn_machine_append_track(e, crate::word_as(arg0), crate::word_as(arg1)); registers arg0, arg1);
 
     let kept_count = e.mem.u32(kept + ISLAND_ENTITY_COUNT);
     let total = (e.mem.u32(gone + ISLAND_ENTITY_COUNT) as i32).wrapping_add(kept_count as i32);
@@ -2614,10 +2612,8 @@ pub fn set_rigid_body_motion_type(
             }
         }
         let island = e.mem.u32(entity_addr + ENTITY_ISLAND);
-        e.call(
-            AGENT_APPEND_TRACK,
-            &args![island + ISLAND_AGENT_TRACK, track],
-        );
+        let arg0 = island + ISLAND_AGENT_TRACK;
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00cf_f290, crate::havok::collision_manifolds::hk_agent_nn_machine_append_track(e, crate::word_as(arg0), crate::word_as(track)); registers arg0, track);
         if new_type == MOTION_FIXED {
             let step_time = x87_quiet_bits(e.mem.u32(world + WORLD_STEP_TIME));
             e.call(

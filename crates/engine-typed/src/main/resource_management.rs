@@ -74,9 +74,7 @@ const AUDIO_ELAPSED_TIME: u32 = 0x0063_d040;
 const AUDIO_GET_SOUND_HANDLE_BY_FILENAME: u32 = 0x00ad_7480;
 const CELLS_MAP_SIZE: u32 = 0x10;
 const CELL_BLOCKS_MAP_SIZE: u32 = 0x18;
-const CELL_BLOCK_KEY: u32 = 0x0054_41b0;
 const CELL_NOT_RECONSTRUCTED: u32 = 0x0107_ea24;
-const CELL_SUB_BLOCK_KEY: u32 = 0x0054_4210;
 const CHANCE_DIVISOR: u32 = 0x0107_c898;
 const CHUNK_XCLC: u32 = 0x434c_4358;
 const COPY_SOUND_DATA: u32 = 0x004e_75d0;
@@ -87,17 +85,13 @@ const DATA_HANDLER: u32 = 0x011c_3f2c;
 const DAWN_TIME: u32 = 0x011f_6dc0;
 const DAY_TIME: u32 = 0x011f_6dcc;
 const DUSK_TIME: u32 = 0x011f_6dd8;
-const EXTERIOR_BLOCK_KEY: u32 = 0x0054_4280;
-const EXTERIOR_SUB_BLOCK_KEY: u32 = 0x0054_42c0;
 const FALLBACK_HEIGHT: u32 = 0x004d_c200;
 const FALLBACK_WIDTH: u32 = 0x004d_c1f0;
 const FAS_FADE_IN_TIME: u32 = 0x011d_d094;
 const FAS_FADE_OUT_TIME: u32 = 0x011d_d050;
 const FAS_FADE_START_TIME: u32 = 0x011d_d044;
-const FILE_GET_CHUNK_DATA: u32 = 0x0047_2890;
 const FILE_MAP_SIZE: u32 = 0x1c;
 const FILE_NEXT_FORM: u32 = 0x0047_2150;
-const FILE_SET_OFFSET: u32 = 0x0047_23a0;
 const FIVE: u32 = 0x0102_0998;
 const FORMS_IN_FILE_MAP_VTABLE: u32 = 0x0107_e9d0;
 const FORMS_MAP_SIZE: u32 = 0x14;
@@ -107,7 +101,6 @@ const FORM_NAME_SLOT: u32 = 0x130;
 const FORM_NOT_RECONSTRUCTED: u32 = 0x0107_e9ec;
 const HALF: u32 = 0x0101_6248;
 const HALF_SECOND_SCALE: u32 = 0x0103_01a8;
-const HANDLER_LOAD_RECORD: u32 = 0x0046_7bd0;
 const HEIGHT_OFFSET: u32 = 0x0102_31d8;
 const IMPACT_MIXER_INIT_FOOTSTEPS: u32 = 0x0083_9ab0;
 const IMPACT_MIXER_UPDATE: u32 = 0x0083_9d30;
@@ -2032,7 +2025,7 @@ pub fn interior_subblock_map(
     form_id: u32,
     data: u32,
 ) {
-    let key = e.call(CELL_SUB_BLOCK_KEY, &args![cell]).u32();
+    let key = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_4210, crate::cell_refs::cell_state::cell_sub_block_key(e, crate::word_as(cell)); registers cell).u32();
     let map = value_or_new(e, this.addr(), key, CELLS_MAP_SIZE, make_cells_map);
     typed_call!(
         crate::main_unit::FAMILY,
@@ -2060,7 +2053,7 @@ pub fn exterior_subblock_map(
     form_id: u32,
     data: u32,
 ) {
-    let key = e.call(EXTERIOR_SUB_BLOCK_KEY, &args![x, y]).u32();
+    let key = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_42c0, crate::cell_refs::cell_state::tes_object_cell_calc_ext_group_sub_block_key(e, crate::word_as(x), crate::word_as(y)); registers x, y).u32();
     let map = value_or_new(e, this.addr(), key, CELLS_MAP_SIZE, make_cells_map);
     typed_call!(
         crate::main_unit::FAMILY,
@@ -2115,7 +2108,7 @@ pub fn bgs_reconstruct_cell_blocks_map_add_cell_form(
         };
         return;
     }
-    let key = e.call(CELL_BLOCK_KEY, &args![cell]).u32();
+    let key = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_41b0, crate::cell_refs::cell_state::cell_block_key(e, crate::word_as(cell)); registers cell).u32();
     let map = value_or_new(e, t, key, CELLS_MAP_SIZE, make_sub_blocks_map);
     typed_call!(
         crate::main_unit::FAMILY,
@@ -2159,7 +2152,7 @@ pub fn bgs_reconstruct_cell_blocks_map_add_cell_form_ov2(
         };
         return;
     }
-    let key = e.call(EXTERIOR_BLOCK_KEY, &args![x, y]).u32();
+    let key = engine_core::typed_call!(crate::cell_refs::FAMILY, 0x0054_4280, crate::cell_refs::cell_state::tes_object_cell_calc_ext_group_block_key(e, crate::word_as(x), crate::word_as(y)); registers x, y).u32();
     let map = value_or_new(e, t, key, CELLS_MAP_SIZE, make_sub_blocks_map);
     typed_call!(
         crate::main_unit::FAMILY,
@@ -2664,7 +2657,7 @@ pub fn bgs_reconstruct_forms_in_file_map_reconstruct_forms(
                         let mut chunk = engine_core::typed_call!(crate::forms::FAMILY, 0x0047_26b0, crate::forms::operations::tes_file_get_tes_chunk(e, crate::word_as(file)));
                         while chunk != 0 {
                             if chunk == CHUNK_XCLC {
-                                e.call(FILE_GET_CHUNK_DATA, &args![file, chunk_buffer, 0xcu32]);
+                                engine_core::typed_call!(crate::forms::FAMILY, 0x0047_2890, crate::forms::plugin_loading::read_sized_chunk(e, crate::word_as(file), crate::word_as(chunk_buffer), crate::word_as(0xcu32)); registers file, chunk_buffer, 0xcu32);
                                 if (engine_core::typed_call!(crate::forms::FAMILY, 0x0040_1680, crate::forms::lifecycle::tes_file_get_b_must_endian_convert(e, crate::word_as(file))) != 0) {
                                     engine_core::typed_call!(crate::forms::FAMILY, 0x0046_2230, crate::forms::lifecycle::tesdatahandler_invoke_swap_word(e, crate::word_as(chunk_buffer)));
                                 }
@@ -2687,7 +2680,7 @@ pub fn bgs_reconstruct_forms_in_file_map_reconstruct_forms(
                         let forms = e.mem.u32(forms_at);
                         if engine_core::typed_call!(crate::game_update::FAMILY, 0x0045_2420, crate::game_update::tes_cells::loaded_has_flags(e, crate::word_as(forms), 1u32)) {
                             let handler = e.global::<u32>(DATA_HANDLER);
-                            e.call(HANDLER_LOAD_RECORD, &args![handler, file, 0u32, 0u32, 0u32]);
+                            engine_core::typed_call!(crate::forms::FAMILY, 0x0046_7bd0, crate::forms::plugin_loading::load_record_by_id(e, crate::word_as(handler), crate::word_as(file), crate::word_as(0u32), crate::word_as(0u32), crate::word_as(0u32)); registers handler, file, 0u32, 0u32, 0u32);
                             next(e);
                             let cell = engine_core::typed_call!(crate::forms::FAMILY, 0x0048_39c0, crate::forms::tesform::form_by_id(e, crate::word_as(cell_id)));
                             if cell != 0 {
@@ -2748,7 +2741,7 @@ pub fn bgs_reconstruct_forms_in_file_map_reconstruct_forms(
                     }
                     let handler = e.global::<u32>(DATA_HANDLER);
                     let form = e.mem.u32(record);
-                    e.call(HANDLER_LOAD_RECORD, &args![handler, file, 0u32, form, 1u32]);
+                    engine_core::typed_call!(crate::forms::FAMILY, 0x0046_7bd0, crate::forms::plugin_loading::load_record_by_id(e, crate::word_as(handler), crate::word_as(file), crate::word_as(0u32), crate::word_as(form), crate::word_as(1u32)); registers handler, file, 0u32, form, 1u32);
                     next(e);
                     if e.mem.u32(record) == 0 {
                         let form = engine_core::typed_call!(crate::forms::FAMILY, 0x0048_39c0, crate::forms::tesform::form_by_id(e, crate::word_as(id)));
@@ -2781,7 +2774,7 @@ pub fn bgs_reconstruct_forms_in_file_map_reconstruct_forms(
             }
             if engine_core::typed_call!(crate::scripts::FAMILY, 0x005c_a4f0, crate::scripts::commands::a::fn_005ca4f0(e, crate::word_as(pair))) {
                 let offset = e.mem.u32(pair);
-                e.call(FILE_SET_OFFSET, &args![file, offset]);
+                engine_core::typed_call!(crate::forms::FAMILY, 0x0047_23a0, crate::forms::plugin_loading::set_offset(e, crate::word_as(file), crate::word_as(offset)); registers file, offset);
                 let (world_label, size) = if e.mem.u32(header + 0xc) == 1 {
                     let label = e.mem.u32(header + 8);
                     let size = e.mem.u32(header + 4);

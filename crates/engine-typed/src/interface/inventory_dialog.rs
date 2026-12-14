@@ -269,7 +269,6 @@ const GET_ITEM_GROUP: u32 = 0x004d_4b00;
 const GET_REPAIR_ITEM_GROUP: u32 = 0x004d_4bd0;
 const GET_STOLEN_VALUE: u32 = 0x0075_e240;
 const HEALTH_CAP_SETTING: u32 = 0x011d_1020;
-const HEALTH_ROUND: u32 = 0x0047_6b20;
 const HEALTH_THRESHOLD: u32 = 0x0102_f0f8;
 const HEALTH_THRESHOLD_ARMOR: u32 = 0x0101_b268;
 const HEIGHT_TEXT: u32 = 0x0107_27b0;
@@ -293,7 +292,6 @@ const CHALLENGE_INFO: u32 = 0x0061_f2b0;
 const INFO_RUN_RESULT: u32 = 0x0061_f170;
 const INIT_DEFAULT_WORN: u32 = 0x005f_9e00;
 const INIT_FUNC: u32 = 0x0075_d160;
-const INIT_TILE_POSITION: u32 = 0x0072_69d0;
 const INPUT_CONTROLS: u32 = 0x0087_7720;
 const INPUT_GLOBALS: u32 = 0x011d_ea0c;
 const INVALID_CHOICE_TEXT: u32 = 0x0107_2710;
@@ -359,7 +357,6 @@ const LINE_ALPHA_TEXT: u32 = 0x0107_27cc;
 const LIST_ADD_HEAD: u32 = 0x005a_e3d0;
 const LIST_ADD_OBJECT: u32 = 0x005a_e3d0;
 const LIST_APPEND_ADDRESS: u32 = 0x005a_e3d0;
-const LIST_BOX_INIT_TILE_POSITION: u32 = 0x0072_69d0;
 const LIST_BOX_ITEM_OF: u32 = 0x007e_1110;
 const LIST_BOX_SLOT_4: u32 = 0x4;
 const LIST_GET_TILE_FOR: u32 = 0x007a_22d0;
@@ -2515,7 +2512,8 @@ fn restore_current_list(e: &mut Engine, this: Ptr<ContainerMenu>) {
 
 fn rounded_health(e: &mut Engine, item: u32) -> f64 {
     let health = e.call(ITEM_GET_HEALTH, &args![item, 1u32]).f64();
-    e.call(HEALTH_ROUND, &args![x87_store32(health)]).f64()
+    let arg0 = x87_store32(health);
+    engine_core::typed_call!(crate::forms::FAMILY, 0x0047_6b20, crate::forms::impact_records::round_health_up(e, crate::word_as(arg0)); registers arg0).f64()
 }
 
 fn set_entry_flag(e: &mut Engine, tile: u32, flag: u32) {
@@ -4211,7 +4209,7 @@ pub fn list_box_terminal_menu_item_synchronize(e: &mut Engine, this: Ptr<ListBox
             set_int(e, tile, TRAIT_LIST_INDEX, index);
             let slot = terminal_node_item(e, node);
             let tile = e.mem.u32(e.mem.u32(slot));
-            e.call(LIST_BOX_INIT_TILE_POSITION, &args![this, tile]);
+            engine_core::typed_call!(crate::interface::FAMILY, 0x0072_69d0, crate::interface::menu_selection::list_box_init_tile_position(e, crate::word_as(this), crate::word_as(tile)); registers this, tile);
         }
         node = word_at_four(e, node);
     }
@@ -7271,7 +7269,7 @@ pub fn list_box_int_add_item(
             0x0072_42c0,
             crate::interface::menu_manager_p2::fn_007242c0(e, crate::word_as(this), 0u32)
         ) {
-            e.call(INIT_TILE_POSITION, &args![this, tile]);
+            engine_core::typed_call!(crate::interface::FAMILY, 0x0072_69d0, crate::interface::menu_selection::list_box_init_tile_position(e, crate::word_as(this), crate::word_as(tile)); registers this, tile);
             typed_call!(
                 crate::interface::FAMILY,
                 0x0076_5210,
@@ -7427,7 +7425,7 @@ pub fn list_box_int_synchronize(e: &mut Engine, this: Ptr<ListBox>) {
             );
             let item = dialog_node_item(e, node);
             let tile = e.mem.u32(item);
-            e.call(INIT_TILE_POSITION, &args![this, tile]);
+            engine_core::typed_call!(crate::interface::FAMILY, 0x0072_69d0, crate::interface::menu_selection::list_box_init_tile_position(e, crate::word_as(this), crate::word_as(tile)); registers this, tile);
         }
         node = node_next(e, node);
     }

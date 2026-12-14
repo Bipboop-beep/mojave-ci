@@ -309,14 +309,8 @@ const UTILITY_CLASS_HAS_VTABLE: u32 = 0x00d4_70f0;
 const UTILITY_MEMBER_GET_ATTRIBUTE: u32 = 0x00d8_6960;
 const UTILITY_REMOVE_REFERENCE: u32 = 0x00c9_05b0;
 const UTILITY_STRING_COMPARE: u32 = 0x00cb_0fa0;
-const WORLD_ADD_MEMBER: u32 = 0x00dc_7d20;
-const WORLD_COPY_CLASS_FROM_WORLD: u32 = 0x00dc_85a0;
-const WORLD_CREATE_CLASS: u32 = 0x00dc_80c0;
 const WORLD_REMOVE_CLASS: u32 = 0x00dc_8870;
-const WORLD_REMOVE_MEMBER: u32 = 0x00dc_7600;
-const WORLD_RENAME_MEMBER: u32 = 0x00dc_73f0;
 const WORLD_VTABLE: u32 = 0x010d_6518;
-const WORLD_WRAP_CLASS: u32 = 0x00dc_8270;
 
 fn add_reference_if_set(e: &mut Engine, object: u32) {
     if object != 0 {
@@ -1045,7 +1039,8 @@ fn prepare_collected_record(
             )
         );
         if known == 0 {
-            e.call(WORLD_WRAP_CLASS, &args![s + 0x3c, class]);
+            let arg0 = s + 0x3c;
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_8270, crate::havok::data_objects::hk_data_world_dict_wrap_class(e, crate::word_as(arg0), crate::word_as(class)); registers arg0, class);
         }
         return None;
     }
@@ -1136,7 +1131,8 @@ fn prepare_copy_missing_classes(e: &mut Engine, world: Ptr, s: u32) {
             )
         );
         let name = e.vcall(class, 8, &args![]).u32();
-        e.call(WORLD_COPY_CLASS_FROM_WORLD, &args![world, name, s + 0x3c]);
+        let arg0 = s + 0x3c;
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_85a0, crate::havok::data_objects::hk_data_world_dict_copy_class_from_world(e, crate::word_as(world), crate::word_as(name), crate::word_as(arg0)); registers world, name, arg0);
         iterator = e.call(STRING_MAP_GET_NEXT, &args![by_name, iterator]).u32();
         engine_core::typed_call!(
             crate::havok::FAMILY,
@@ -1195,7 +1191,7 @@ fn prepare_undo_patch(e: &mut Engine, patch: u32, s: u32) {
         let version = e.mem.u32(patch + 8);
         e.mem.set_u32(info + 4, version);
         e.mem.set_u32(info + 8, 0);
-        let created = e.call(WORLD_CREATE_CLASS, &args![scratch, info]).u32();
+        let created = engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_80c0, crate::havok::data_objects::hk_data_world_dict_new_class(e, crate::word_as(scratch), crate::word_as(info)); registers scratch, info).u32();
         engine_core::typed_call!(crate::havok::FAMILY, 0x00db_a650, crate::havok::hkdataobject_a::hk_data_class_constructor(e, crate::word_as(s + 0x84), crate::word_as(created)));
         let impl_word = e.mem.u32(s + 0x84);
         e.mem.set_u32(class, impl_word);
@@ -1212,18 +1208,19 @@ fn prepare_undo_patch(e: &mut Engine, patch: u32, s: u32) {
             3 => {
                 let from = e.mem.u32(record);
                 let to = e.mem.u32(record + 4);
-                e.call(WORLD_RENAME_MEMBER, &args![scratch, class, to, from]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_73f0, crate::havok::data_objects::hk_data_world_dict_rename_class_member(e, crate::word_as(scratch), crate::word_as(class), crate::word_as(to), crate::word_as(from)); registers scratch, class, to, from);
             }
             2 => {
                 let words = [0, 4, 8, 12].map(|offset| e.mem.u32(record + offset));
-                e.call(
-                    WORLD_ADD_MEMBER,
-                    &args![scratch, class, words[0], words[1], words[2], words[3]],
-                );
+                let arg0 = words[0];
+                let arg1 = words[1];
+                let arg2 = words[2];
+                let arg3 = words[3];
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_7d20, crate::havok::data_objects::hk_data_world_dict_add_class_member(e, crate::word_as(scratch), crate::word_as(class), crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2), crate::word_as(arg3)); registers scratch, class, arg0, arg1, arg2, arg3);
             }
             1 => {
                 let member = e.mem.u32(record);
-                e.call(WORLD_REMOVE_MEMBER, &args![scratch, class, member]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_7600, crate::havok::data_objects::hk_data_world_dict_remove_class_member(e, crate::word_as(scratch), crate::word_as(class), crate::word_as(member)); registers scratch, class, member);
             }
             6 => {
                 let depended = e.mem.u32(record);
@@ -3824,18 +3821,19 @@ pub fn apply_patches_finally(e: &mut Engine, world: Ptr, patches: Ptr) -> u32 {
                     3 => {
                         let from = e.mem.u32(record);
                         let to = e.mem.u32(record + 4);
-                        e.call(WORLD_RENAME_MEMBER, &args![world, class, from, to]);
+                        engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_73f0, crate::havok::data_objects::hk_data_world_dict_rename_class_member(e, crate::word_as(world), crate::word_as(class), crate::word_as(from), crate::word_as(to)); registers world, class, from, to);
                     }
                     1 => {
                         let words = [0, 4, 8, 12].map(|offset| e.mem.u32(record + offset));
-                        e.call(
-                            WORLD_ADD_MEMBER,
-                            &args![world, class, words[0], words[1], words[2], words[3]],
-                        );
+                        let arg0 = words[0];
+                        let arg1 = words[1];
+                        let arg2 = words[2];
+                        let arg3 = words[3];
+                        engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_7d20, crate::havok::data_objects::hk_data_world_dict_add_class_member(e, crate::word_as(world), crate::word_as(class), crate::word_as(arg0), crate::word_as(arg1), crate::word_as(arg2), crate::word_as(arg3)); registers world, class, arg0, arg1, arg2, arg3);
                     }
                     2 => {
                         let member = e.mem.u32(record);
-                        e.call(WORLD_REMOVE_MEMBER, &args![world, class, member]);
+                        engine_core::typed_call!(crate::havok::FAMILY, 0x00dc_7600, crate::havok::data_objects::hk_data_world_dict_remove_class_member(e, crate::word_as(world), crate::word_as(class), crate::word_as(member)); registers world, class, member);
                     }
                     4 => {
                         let function = e.mem.u32(record + 4);

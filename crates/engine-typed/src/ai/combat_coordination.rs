@@ -1419,17 +1419,11 @@ fn consider_pickup(
         super::fields::combatcontroller_read_u32_at_f4(e, crate::word_as(controller))
     );
     let mut dps = x87_store32(
-        e.call(
-            0x0064_6060,
-            &args![
-                search.state_attacker,
-                form,
-                x87_quiet_bits(fraction),
-                source,
-                0u32,
-                0u32
-            ],
-        )
+        {
+            let arg0 = search.state_attacker;
+            let arg1 = x87_quiet_bits(fraction);
+            engine_core::typed_call!(crate::forms::FAMILY, 0x0064_6060, crate::forms::impact_records::combat_rating(e, crate::word_as(arg0), crate::word_as(form), crate::word_as(arg1), crate::word_as(source), crate::word_as(0u32), crate::word_as(0u32)); registers arg0, form, arg1, source, 0u32, 0u32)
+        }
         .f64(),
     );
     if engine_core::typed_call!(
@@ -6569,7 +6563,10 @@ pub fn queue_path_checks(e: &mut Engine, this: Ptr<CombatState>, kind: u32) -> b
                 let minus_one = constant_bits(e, STATE_MINUS_ONE);
                 let space = engine_core::typed_call!(crate::pathing::FAMILY, 0x0044_1110, crate::pathing::location::world_space(e, crate::word_as(location)));
                 let cell = engine_core::typed_call!(super::FAMILY, 0x0096_11e0, super::actor_frame::word_at_18(e, crate::word_as(location)));
-                let point = e.call(0x005c_3420, &args![location, local(0x80)]).u32();
+                let point = {
+                    let arg0 = local(0x80);
+                    engine_core::typed_call!(crate::scripts::FAMILY, 0x005c_3420, crate::scripts::quest_commands::copy_position_words(e, crate::word_as(location), crate::word_as(arg0)); registers location, arg0)
+                }.u32();
                 engine_core::typed_call!(super::FAMILY, 0x008b_3880, super::actor_pathing::build_request(e, crate::word_as(state_attacker), crate::word_as(request), crate::word_as(point), crate::word_as(cell), crate::word_as(space), crate::word_as(minus_one), 0u32));
                 build_path(e, this, request);
                 engine_core::typed_call!(crate::forms::FAMILY, 0x004f_f7e0, crate::forms::fields::write_save_game_vtable(e, crate::word_as(location)));

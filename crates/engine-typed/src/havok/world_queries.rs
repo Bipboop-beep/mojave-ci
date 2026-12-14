@@ -225,7 +225,6 @@ const BODY_POINT_VELOCITY: u32 = 0x00ca_0c40;
 const CAPACITY_MASK: u32 = 0x3fff_ffff;
 const CD_POINT_COLLECTOR_VTABLE: u32 = 0x0104_da3c;
 const CINFO_CREATE_DATA: u32 = 0x00cc_5ae0;
-const CLEANUP_DIRTY_ISLANDS: u32 = 0x00cb_55d0;
 const COLOUR_CALLBACK: u32 = 0x0126_7b64;
 const COLOUR_HOOK: u32 = 0x00c8_4cd0;
 const COLOUR_HOOK_FLAG: u32 = 0x0126_80fc;
@@ -286,7 +285,6 @@ const INTERLOCKED_DECREMENT: u32 = 0x00fd_f1c4;
 const INTERLOCKED_INCREMENT: u32 = 0x00fd_f1c0;
 const LABEL_CHECK_SUPPORT: u32 = 0x010c_8520;
 const LABEL_END: u32 = 0x010c_41f8;
-const MARK_ISLAND_INACTIVE: u32 = 0x00cb_5420;
 const MATERIAL_CONSTRUCT: u32 = 0x00a7_5650;
 const MINIMUM_LENGTH: u32 = 0x0101_7d00;
 const NAME_LISTENERS: u32 = 0x010c_8444;
@@ -2344,7 +2342,7 @@ pub fn flush_entity_additions(e: &mut Engine, this: Ptr, entities: Ptr, count: u
                         )
                     );
                 }
-                e.call(0x00cb_6e70, &args![world, island]);
+                engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_6e70, crate::havok::world_simulation::split_island_groups(e, crate::word_as(world), crate::word_as(island)); registers world, island);
                 island_split = true;
             }
         }
@@ -3521,7 +3519,7 @@ pub fn bhk_world_deactivate_all_islands(e: &mut Engine, this: Ptr) {
         return;
     }
     hk_world(e, this);
-    e.call(CLEANUP_DIRTY_ISLANDS, &args![world]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_55d0, crate::havok::world_simulation::cleanup_dirty_islands(e, crate::word_as(world)); registers world);
     hk_world(e, this);
     let mut data = 0u32;
     let mut capacity_word = 0x8000_0000u32;
@@ -3566,12 +3564,12 @@ pub fn bhk_world_deactivate_all_islands(e: &mut Engine, this: Ptr) {
         }
         if !moving {
             hk_world(e, this);
-            e.call(MARK_ISLAND_INACTIVE, &args![world, island]);
+            engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_5420, crate::havok::world_simulation::mark_island_inactive(e, crate::word_as(world), crate::word_as(island)); registers world, island);
             hk_world(e, this);
         }
     }
     hk_world(e, this);
-    e.call(CLEANUP_DIRTY_ISLANDS, &args![world]);
+    engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_55d0, crate::havok::world_simulation::cleanup_dirty_islands(e, crate::word_as(world)); registers world);
     hk_world(e, this);
     let router = engine_core::typed_call!(
         crate::havok::FAMILY,

@@ -155,7 +155,6 @@ const NI_TRI_STRIPS_RTTI: u32 = 0x011f_4a70;
 const OBJECT_LOAD_BINARY: u32 = 0x00a5_d610;
 const POINT_EQUAL: u32 = 0x0043_90c0;
 const LIQUID_ACTION_POOL: u32 = 0x011f_6238;
-const PREPARE_DEBUG_GEOMETRY: u32 = 0x00c8_11f0;
 const PROPERTY_ID: u32 = 0x0126_7b70;
 const REMOVE_PROPERTY: u32 = 0x00cd_2a50;
 const RIGID_BODY_NAME_STATIC: u32 = 0x0126_81c0;
@@ -2818,10 +2817,7 @@ pub fn bhk_ni_tri_strips_shape_build_display_geometry(
         );
         e.mem.set_f32(display + 0x64, radius.abs());
         let material = part_material(e, record);
-        e.call(
-            PREPARE_DEBUG_GEOMETRY,
-            &args![display, node, material, flag],
-        );
+        engine_core::typed_call!(crate::havok::FAMILY, 0x00c8_11f0, crate::havok::world_queries::bhk_util_functions_prepare_debug_geom(e, crate::word_as(display), crate::word_as(node), crate::word_as(material), crate::word_as(flag)); registers display, node, material, flag);
         e.vcall(node.addr(), 0xdc, &args![display, 1u32]);
     }
     e.mem.set_u32(word, saved);
