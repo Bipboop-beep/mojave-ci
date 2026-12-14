@@ -123,7 +123,16 @@ pub fn array_of_tuples_implementation_set_size(e: &mut Engine, this: Ptr, count:
 #[allow(clippy::cast_possible_truncation)] // The low and high words of value, as the exe passes them.
 pub fn struct_array_object_assign_ov11(e: &mut Engine, this: u32, name: u32, value: u64) {
     let array = e.mem.u32(this.wrapping_add(0xc));
-    let found = e.call(0x00dc_b5d0, &args![array, name]).i32();
+    let found = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00dc_b5d0,
+        crate::havok::data_objects::struct_array_implementation_find_or_add(
+            e,
+            crate::word_as(array),
+            crate::word_as(name)
+        )
+    ))
+    .i32();
     let array = e.mem.u32(this.wrapping_add(0xc));
     let records = e.mem.u32(array.wrapping_add(0xc));
     let implementation = e

@@ -146,7 +146,7 @@ fn corner(e: &mut Engine, shape: u32, x: i32, z: i32) -> u32 {
 }
 
 /// The memory router's allocator (`00c85750`, `+0x10`).
-pub(super) fn allocator(e: &mut Engine) -> u32 {
+pub(crate) fn allocator(e: &mut Engine) -> u32 {
     let router = engine_core::typed_call!(
         crate::havok::FAMILY,
         0x00c8_5750,

@@ -18,8 +18,6 @@ const MEMORY_ROUTER: u32 = 0x00c8_5750;
 const DATA_OBJECT_CONSTRUCT: u32 = 0x00db_a760;
 /// `hkDataClassDict::getMemberInfoByName` (`0x00dc_8e50`).
 const CLASS_DICT_MEMBER_INFO: u32 = 0x00dc_8e50;
-/// `_anonymous_namespace_::Union::clearArray` (`0x00dc_88c0`).
-const UNION_CLEAR_ARRAY: u32 = 0x00dc_88c0;
 
 /// The allocator of the memory router (`router + 0x10`).
 fn router_allocator(e: &mut Engine) -> u32 {
@@ -151,9 +149,15 @@ pub fn hk_data_object_dict_self_destruct(e: &mut Engine, this: Ptr) {
         let info = e.call(CLASS_DICT_MEMBER_INFO, &args![class, name]).u32();
         if info != 0 {
             let member_type = e.mem.u32(info.wrapping_add(0x10));
-            e.call(
-                UNION_CLEAR_ARRAY,
-                &args![member_type, record.wrapping_add(8), 1i32],
+            engine_core::typed_call!(
+                crate::havok::FAMILY,
+                0x00dc_88c0,
+                crate::havok::data_objects::union_clear_array(
+                    e,
+                    crate::word_as(member_type),
+                    crate::word_as(record.wrapping_add(8)),
+                    crate::word_as(1i32)
+                )
             );
         }
         index += 1;

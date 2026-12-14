@@ -23,9 +23,18 @@ fn object_target(e: &mut Engine, this: u32, name: u32) -> (u32, u32) {
 
 /// The record implementation and index an assigning accessor forwards to: `_findOrAdd(name)` in
 /// the object's array, then that record's array and the object's index.
-fn object_assign_target(e: &mut Engine, this: u32, name: u32) -> (u32, u32) {
+pub(crate) fn object_assign_target(e: &mut Engine, this: u32, name: u32) -> (u32, u32) {
     let array = e.mem.u32(this.wrapping_add(0xc));
-    let found = e.call(0x00dc_b5d0, &args![array, name]).i32();
+    let found = engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00dc_b5d0,
+        crate::havok::data_objects::struct_array_implementation_find_or_add(
+            e,
+            crate::word_as(array),
+            crate::word_as(name)
+        )
+    ))
+    .i32();
     let array = e.mem.u32(this.wrapping_add(0xc));
     let records = e.mem.u32(array.wrapping_add(0xc));
     let implementation = e.mem.u32(

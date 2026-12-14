@@ -3948,7 +3948,16 @@ pub fn hkpmoppdefaultassembler_query(e: &mut Engine, this: Ptr, value: u32) -> u
     const ARGUMENT_2: u8 = 0x70;
     const VALUE: u32 = 5;
     let generator = Ptr::<()>::new(e.mem.u32(this.addr() + FIELD_10));
-    e.call(0x00e0_69a0, &args![generator, ARGUMENT_2, value]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e0_69a0,
+        crate::havok::data_objects::emit_command(
+            e,
+            crate::word_as(generator),
+            crate::word_as(ARGUMENT_2),
+            crate::word_as(value)
+        )
+    );
     VALUE
 }
 
@@ -3963,7 +3972,16 @@ pub fn hkp_mopp_default_assembler_init_top_down(
 ) {
     const FIELD_3A: u32 = 0x3a;
     if (e.mem.u8(first.addr() + FIELD_3A)) == 1 {
-        e.call(0x00e0_7070, &args![second, third, fourth]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00e0_7070,
+            crate::havok::data_objects::requantize_words(
+                e,
+                crate::word_as(second),
+                crate::word_as(third),
+                crate::word_as(fourth)
+            )
+        );
     }
     e.call(0x00e0_6b50, &args![this, first, second, third]);
 }
@@ -3986,8 +4004,27 @@ pub fn hkp_mopp_default_assembler_assemble_cut_and_terminal_command(
     let commands = (e.mem.u32(this.addr() + FIELD_28)).wrapping_add(1);
     e.mem.set_u32(this.addr() + FIELD_28, commands);
     let start = e.mem.u32(generator + FIELD_C);
-    e.call(0x00e0_6e00, &args![this, node, second, third]);
-    e.call(0x00e0_7550, &args![this, node, third]);
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e0_6e00,
+        crate::havok::data_objects::hkp_mopp_default_assembler_add_terminals(
+            e,
+            crate::word_as(this),
+            crate::word_as(node),
+            crate::word_as(second),
+            crate::word_as(third)
+        )
+    );
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
+        0x00e0_7550,
+        crate::havok::data_objects::hkp_mopp_default_assembler_add_cut(
+            e,
+            crate::word_as(this),
+            crate::word_as(node),
+            crate::word_as(third)
+        )
+    );
     let generator = e.mem.u32(this.addr() + FIELD_10);
     let used = e.mem.u32(generator + FIELD_C);
     e.mem.set_u32(node.addr() + FIELD_5C, used);
@@ -4010,23 +4047,27 @@ pub fn hkmonitorstreamanalyzer_invoke_in_order(
     source_index: u32,
     scale: f32,
 ) {
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00e0_c700,
-        &args![
-            a,
-            u32::from_ne_bytes(dest_index.to_ne_bytes()),
-            engine_core::x87::x87_quiet(scale)
-        ],
+        crate::havok::data_objects::scale_node_value(
+            e,
+            crate::word_as(a),
+            crate::word_as(u32::from_ne_bytes(dest_index.to_ne_bytes())),
+            crate::word_as(engine_core::x87::x87_quiet(scale))
+        )
     );
-    e.call(
+    engine_core::typed_call!(
+        crate::havok::FAMILY,
         0x00e0_d180,
-        &args![
-            a.addr(),
-            b,
-            dest_index,
-            source_index,
-            engine_core::x87::x87_quiet(scale)
-        ],
+        crate::havok::data_objects::merge_child_values(
+            e,
+            crate::word_as(a.addr()),
+            crate::word_as(b),
+            crate::word_as(dest_index),
+            crate::word_as(source_index),
+            crate::word_as(engine_core::x87::x87_quiet(scale))
+        )
     );
 }
 

@@ -126,6 +126,7 @@ pub mod convex_sweep_shape;
 pub mod convex_transform_shape;
 pub mod convex_vertices_shape;
 pub mod cylinder_shape;
+pub mod data_objects;
 pub mod decal_caster;
 pub mod deletion;
 pub mod destroy;
@@ -1602,6 +1603,7 @@ fn funcs() -> Vec<(u32, AbiFn)> {
     all.extend(operations::funcs());
     all.extend(ragdoll_motion::funcs());
     all.extend(components::funcs());
+    all.extend(data_objects::funcs());
     all.extend(records::funcs());
     all.extend(simulation_operations::funcs());
     all.extend(vehicle_meshes::funcs());

@@ -50,7 +50,7 @@ fn release_object(e: &mut Engine, object: u32) {
 }
 
 /// [`release_object`] for a pointer that may be null.
-fn release_object_if_set(e: &mut Engine, object: u32) {
+pub(crate) fn release_object_if_set(e: &mut Engine, object: u32) {
     if object != 0 {
         release_object(e, object);
     }
@@ -142,7 +142,17 @@ pub fn hk_data_object_dict_destruct(e: &mut Engine, this: Ptr) {
 /// value of the member `name`.
 pub fn hk_data_object_dict_assign_ov4(e: &mut Engine, this: Ptr, name: u32, value: f32) {
     e.with_stack(8, |e, access| {
-        e.call(0x00dc_9710, &args![this, access.addr(), name, 3u32]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00dc_9710,
+            crate::havok::data_objects::hk_data_object_dict_write_access(
+                e,
+                crate::word_as(this),
+                crate::word_as(access.addr()),
+                crate::word_as(name),
+                crate::word_as(3u32)
+            )
+        );
         let slot = object_dict_value_slot(e, this.addr(), access.addr());
         e.mem.set_u32(slot, x87_quiet(value).to_bits());
     });
@@ -257,7 +267,17 @@ pub fn struct_array_implementation_swizzle_object_member(
 /// then the word at the value slot of the record it names.
 pub fn hk_data_object_dict_as_string(e: &mut Engine, this: Ptr, name: u32) -> u32 {
     e.with_stack(8, |e, access| {
-        e.call(0x00dc_ba40, &args![this, access.addr(), name, 0xau32]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00dc_ba40,
+            crate::havok::data_objects::hk_data_object_dict_read_access(
+                e,
+                crate::word_as(this),
+                crate::word_as(access.addr()),
+                crate::word_as(name),
+                crate::word_as(0xau32)
+            )
+        );
         let slot = object_dict_value_slot(e, this.addr(), access.addr());
         e.mem.u32(slot)
     })
@@ -268,7 +288,17 @@ pub fn hk_data_object_dict_as_string(e: &mut Engine, this: Ptr, name: u32) -> u3
 /// the word at the value slot of the record it names.
 pub fn hk_data_object_dict_as_object(e: &mut Engine, this: Ptr, name: u32) -> u32 {
     e.with_stack(8, |e, access| {
-        e.call(0x00dc_ba40, &args![this, access.addr(), name, 8u32]);
+        engine_core::typed_call!(
+            crate::havok::FAMILY,
+            0x00dc_ba40,
+            crate::havok::data_objects::hk_data_object_dict_read_access(
+                e,
+                crate::word_as(this),
+                crate::word_as(access.addr()),
+                crate::word_as(name),
+                crate::word_as(8u32)
+            )
+        );
         let slot = object_dict_value_slot(e, this.addr(), access.addr());
         e.mem.u32(slot)
     })
