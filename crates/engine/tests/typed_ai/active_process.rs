@@ -12562,7 +12562,7 @@ fn actor_process_acquire() {
     .goes_by_address(ACTOR_CALLS)
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[
-        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
+        0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
     ])])
     .max_calls(4096)
     .setup(|e, c: &Case| match c.word(0) {
@@ -12582,6 +12582,15 @@ fn actor_process_acquire() {
         13 => prepare_test_process_acquire_dispatches_on_the_acquire_object_kind(e, 2),
         14 => prepare_test_process_acquire_dispatches_on_the_acquire_object_kind(e, 3),
         15 => prepare_test_process_acquire_object_type_cases_for_type_8_packages(e),
+        16 | 17 => {
+            let words = prepare_test_process_acquire_with_the_object_advances_the_procedure(e, 0);
+            returning(
+                e,
+                PACKAGE_INITIAL_TARGET_COUNT,
+                if c.word(0) == 16 { 0 } else { u32::MAX },
+            );
+            words
+        }
         _ => unreachable!(),
     })
     .run()
