@@ -22041,7 +22041,7 @@ mod cell_state;
 mod model_requests;
 #[path = "typed_cell_refs/reference_lifecycle.rs"]
 mod reference_lifecycle;
-#[path = "typed_cell_refs/world_terrain.rs"]
-mod world_terrain;
 #[path = "typed_cell_refs/scene_effects.rs"]
 mod scene_effects;
+#[path = "typed_cell_refs/world_terrain.rs"]
+mod world_terrain;
