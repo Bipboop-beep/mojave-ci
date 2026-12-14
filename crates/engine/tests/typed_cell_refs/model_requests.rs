@@ -4086,7 +4086,6 @@ fn prepare_jip_h06_seam_sees_the_loaded_object_variant_0(e: &mut Engine, stage: 
     );
     let _ = if model != 0 { 0x6000 } else { 0 };
 
-    if model != 0 {}
     let _ = REQUESTS.with(|v| v.borrow().clone());
 
     let model = [0x5000u32, 0][1];
@@ -4162,7 +4161,6 @@ fn prepare_jip_h06_seam_sees_the_loaded_object_variant_1(e: &mut Engine, stage: 
     );
     let _ = if model != 0 { 0x6000 } else { 0 };
 
-    if model != 0 {}
     let _ = REQUESTS.with(|v| v.borrow().clone());
 
     let model = [0x5000u32, 0][1];
@@ -4238,7 +4236,6 @@ fn prepare_jip_h06_seam_sees_the_loaded_object_variant_2(e: &mut Engine, stage: 
     );
     let _ = if model != 0 { 0x6000 } else { 0 };
 
-    if model != 0 {}
     let _ = REQUESTS.with(|v| v.borrow().clone());
 
     let model = [0x5000u32, 0][1];
@@ -4314,7 +4311,6 @@ fn prepare_jip_h06_seam_sees_the_loaded_object_variant_3(e: &mut Engine, stage: 
     );
     let _ = if model != 0 { 0x6000 } else { 0 };
 
-    if model != 0 {}
     let _ = REQUESTS.with(|v| v.borrow().clone());
 
     let model = [0x5000u32, 0][1];

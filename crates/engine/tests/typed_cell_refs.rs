@@ -21818,7 +21818,7 @@ fn joined_nodes(e: &mut Engine) {
     });
 }
 
-#[path = "typed_cell_refs/reference_lifecycle.rs"]
-mod reference_lifecycle;
 #[path = "typed_cell_refs/model_requests.rs"]
 mod model_requests;
+#[path = "typed_cell_refs/reference_lifecycle.rs"]
+mod reference_lifecycle;
