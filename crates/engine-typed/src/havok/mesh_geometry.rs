@@ -5,6 +5,7 @@ use super::contacts::shufps;
 use super::height_field_bv_tree::{allocator as memory_allocator, allocator as router_allocator};
 use super::ragdoll::inverse_length;
 use super::sdk::{add4, load4, mul4, store4, sub4, Lanes as Vec4};
+use crate::native::to_float;
 use engine_core::prelude::*;
 use engine_core::x87::rsqrt_estimate;
 layout! {
@@ -797,7 +798,7 @@ fn clear_edge_buckets(e: &mut Engine, first: u32, count: i32) {
 
 fn clear_edge_mark(e: &mut Engine, triangle: u32, edge: u32) {
     let flags = e.mem.u16(triangle + 0x20);
-    let mask = (!1u32.wrapping_shl(edge) | 0xfff8) as u16;
+    let mask = u16::try_from((!1u32.wrapping_shl(edge) | 0xfff8) & 0xffff).unwrap();
     e.mem.set_u16(triangle + 0x20, flags & mask);
 }
 
@@ -1053,8 +1054,8 @@ fn cylinder_diagonal(e: &mut Engine, r: f32, length: f32) -> (f64, f64) {
     let l = f64::from(length);
     let thick = ((l * (l * e.mem.f64(HALF_D))) * e.mem.f64(HALF_D)) / e.mem.f64(THREE_D);
     (
-        f64::from((thick + r2 * e.mem.f64(QUARTER_D)) as f32),
-        f64::from((r2 * e.mem.f64(HALF_D)) as f32),
+        f64::from(to_float(thick + r2 * e.mem.f64(QUARTER_D))),
+        f64::from(to_float(r2 * e.mem.f64(HALF_D))),
     )
 }
 
@@ -1148,10 +1149,11 @@ fn fill_ring_attempt(e: &mut Engine, this: Ptr, s: u32, ring: u32, seed: u32) ->
     let zero = e.mem.u32(0x0101_1d78);
     let one = e.mem.u32(0x0101_2068);
     for (lane, value) in [minus_one, minus_one, zero, zero].into_iter().enumerate() {
-        e.mem.set_u32(from + 4 * lane as u32, value);
+        e.mem
+            .set_u32(from + 4 * u32::try_from(lane).unwrap(), value);
     }
     for (lane, value) in [one, one, zero, zero].into_iter().enumerate() {
-        e.mem.set_u32(to + 4 * lane as u32, value);
+        e.mem.set_u32(to + 4 * u32::try_from(lane).unwrap(), value);
     }
     {
         let parameters = args![
@@ -1490,7 +1492,7 @@ fn fill_triangle(
     e.mem.set_u32(out + 0x10, shape_radius);
 
     let extrusion: [f32; 4] =
-        std::array::from_fn(|lane| e.mem.f32(subpart + 0x30 + 4 * lane as u32));
+        std::array::from_fn(|lane| e.mem.f32(subpart + 0x30 + 4 * u32::try_from(lane).unwrap()));
     let squares = extrusion.map(|lane| lane * lane);
     let length = squares[2] + (squares[1] + squares[0]);
     e.mem.set_u32(out + 0xc, TRIANGLE_TYPE);
@@ -1509,21 +1511,25 @@ fn fill_triangle(
     };
     e.mem.set_u16(out + 0x14, welding);
 
-    let scale: [f32; 4] =
-        std::array::from_fn(|lane| e.mem.f32(shape.addr() + 0x80 + 4 * lane as u32));
+    let scale: [f32; 4] = std::array::from_fn(|lane| {
+        e.mem
+            .f32(shape.addr() + 0x80 + 4 * u32::try_from(lane).unwrap())
+    });
     e.with_stack(0x20, |e, scratch| {
         let stale = e.mem.f32(scratch.addr() + 0xc);
         for (slot, index) in indices.into_iter().enumerate() {
             let address = index.wrapping_mul(vertex_stride).wrapping_add(vertices);
             let mut vertex = [0.0f32; 4];
             for (lane, value) in vertex.iter_mut().take(3).enumerate() {
-                let bits = x87_quiet_bits(e.mem.u32(address + 4 * lane as u32));
+                let bits = x87_quiet_bits(e.mem.u32(address + 4 * u32::try_from(lane).unwrap()));
                 *value = f32::from_bits(bits);
             }
             vertex[3] = stale;
             for (lane, value) in vertex.iter().enumerate() {
                 e.mem.set_f32(
-                    out + 0x20 + 0x10 * slot as u32 + 4 * lane as u32,
+                    out + 0x20
+                        + 0x10 * u32::try_from(slot).unwrap()
+                        + 4 * u32::try_from(lane).unwrap(),
                     value * scale[lane],
                 );
             }
@@ -1544,6 +1550,7 @@ fn finish_edge_records(e: &mut Engine, records: u32) {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn finish_inserted_edge(
     e: &mut Engine,
     this: Ptr,
@@ -1733,7 +1740,7 @@ fn geometry_volume_mass_properties(
         let mass = x87_quiet(mass);
         e.mem.set_f32(out + VOLUME, x87_quiet(volume));
         e.mem.set_f32(out + MASS, mass);
-        let density = (f64::from(mass) / f64::from(volume)) as f32;
+        let density = to_float(f64::from(mass) / f64::from(volume));
         typed_call!(crate::havok::FAMILY, 0x00ce_c6b0, crate::havok::mesh_geometry::internal_inertia_tensor_computer_compute_inertial_tensor_internal(e,
             Ptr::new(integrals),
             mass,
@@ -1797,7 +1804,7 @@ fn grow_aabb(e: &mut Engine, aabb: u32, low: Vec4, high: Vec4) {
 
 fn grow_by_scaled_corner(e: &mut Engine, first: u32, second: u32, transform: u32, aabb: u32) {
     let products: [f32; 3] = std::array::from_fn(|lane| {
-        let offset = 4 * lane as u32;
+        let offset = 4 * u32::try_from(lane).unwrap();
         x87_product(e.mem.f32(first + offset), e.mem.f32(second + offset))
     });
     let fourth = e.mem.u32(FOURTH_LANE);
@@ -1968,7 +1975,7 @@ fn load(e: &Engine, addr: u32) -> f64 {
 }
 
 fn load_bits(e: &Engine, addr: u32) -> [u32; 4] {
-    std::array::from_fn(|lane| e.mem.u32(addr + 4 * lane as u32))
+    std::array::from_fn(|lane| e.mem.u32(addr + 4 * u32::try_from(lane).unwrap()))
 }
 
 fn local_hk_map(e: &mut Engine, map: u32) {
@@ -2249,7 +2256,7 @@ fn push_element(e: &mut Engine, array: u32) -> u32 {
 
 fn push_new_triangle(e: &mut Engine, array: u32, scratch: u32, corners: [Vec4; 3]) {
     for (slot, corner) in corners.into_iter().enumerate() {
-        store4(e, scratch + 0x10 * slot as u32, corner);
+        store4(e, scratch + 0x10 * u32::try_from(slot).unwrap(), corner);
     }
     array_push_triangle(e, array, scratch);
 }
@@ -2283,7 +2290,8 @@ fn push_triangle(e: &mut Engine, array: u32, corners: [u32; 3]) {
     e.mem.set_i32(array + 4, wanted);
     let slot = e.mem.u32(array).wrapping_add((size as u32) << 4);
     for (lane, corner) in corners.into_iter().enumerate() {
-        e.mem.set_u32(slot + 4 * lane as u32, corner);
+        e.mem
+            .set_u32(slot + 4 * u32::try_from(lane).unwrap(), corner);
     }
     e.mem.set_u32(slot + 12, u32::MAX);
 }
@@ -2293,8 +2301,8 @@ fn push_work(e: &mut Engine, this: u32, triangle: u32, corner: u32) {
 }
 
 fn read_triangle_indices(e: &Engine, index_type: i32, record: u32, selector: i32) -> [u32; 3] {
-    let second = i32::from(selector.wrapping_add(1) as i16) as u32;
-    let third = i32::from((selector ^ 1).wrapping_add(1) as i16) as u32;
+    let second = ((selector.wrapping_add(1) << 16) >> 16) as u32;
+    let third = (((selector ^ 1).wrapping_add(1) << 16) >> 16) as u32;
     match index_type {
         1 => [
             u32::from(e.mem.u8(record)),
@@ -2633,7 +2641,7 @@ fn rotation_from(e: &mut Engine, scratch: u32, up: Vec4, direction: Vec4) -> [Ve
     if f64::from(x87_quiet(dot).abs()) < limit {
         let axis = normalised(e, cross(up, direction));
         store4(e, scratch + 0x10, axis);
-        let angle = engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_4a70, crate::havok::maths::acos(e, crate::word_as(dot)); registers dot).f64() as f32;
+        let angle = to_float(engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_4a70, crate::havok::maths::acos(e, crate::word_as(dot)); registers dot).f64());
         engine_core::typed_call!(
             crate::havok::FAMILY,
             0x00cb_2450,
@@ -2676,7 +2684,7 @@ fn round_half_away(e: &mut Engine, bits: u32) -> i32 {
 }
 
 fn rounded(value: f64) -> f64 {
-    f64::from(value as f32)
+    f64::from(to_float(value))
 }
 
 fn scale_rows(e: &mut Engine, matrix: u32, factor: f32) {
@@ -2729,7 +2737,7 @@ fn set_edge_mark(e: &mut Engine, triangle: u32, edge: u32) {
     let bit = 1u32.wrapping_shl(edge);
     e.mem.set_u16(
         triangle + 0x20,
-        ((((bit | flags) ^ flags) & 7) ^ flags) as u16,
+        u16::try_from((((bit | flags) ^ flags) & 7) ^ flags).unwrap(),
     );
 }
 
@@ -2801,12 +2809,13 @@ fn static_zero_pair(e: &mut Engine) -> (u32, u32) {
 }
 
 fn store(e: &mut Engine, addr: u32, value: f64) {
-    e.mem.set_f32(addr, value as f32);
+    e.mem.set_f32(addr, to_float(value));
 }
 
 fn store_bits(e: &mut Engine, addr: u32, v: [u32; 4]) {
     for (lane, value) in v.into_iter().enumerate() {
-        e.mem.set_u32(addr + 4 * lane as u32, value);
+        e.mem
+            .set_u32(addr + 4 * u32::try_from(lane).unwrap(), value);
     }
 }
 
@@ -3002,24 +3011,29 @@ fn write_symmetric(e: &mut Engine, rows: u32, diagonal: [f64; 3], pairs: [f64; 3
         .into_iter()
         .enumerate()
     {
-        store4(e, rows + 0x10 * row as u32, [0.0; 4]);
+        store4(e, rows + 0x10 * u32::try_from(row).unwrap(), [0.0; 4]);
         for (lane, value) in values.into_iter().enumerate() {
-            store(e, rows + 0x10 * row as u32 + 4 * lane as u32, value);
+            store(
+                e,
+                rows + 0x10 * u32::try_from(row).unwrap() + 4 * u32::try_from(lane).unwrap(),
+                value,
+            );
         }
     }
 }
 
 fn x87_product(a: f32, b: f32) -> f32 {
-    x87_mul(f64::from(x87_quiet(a)), x87_m32(b.to_bits())) as f32
+    to_float(x87_mul(f64::from(x87_quiet(a)), x87_m32(b.to_bits())))
 }
 
 fn x87_to_float(value: f64) -> f32 {
     if value.is_nan() {
         let bits = value.to_bits();
-        let sign = ((bits >> 63) as u32) << 31;
-        f32::from_bits(sign | 0x7f80_0000 | 0x0040_0000 | ((bits >> 29) as u32 & 0x007f_ffff))
+        let sign = u32::try_from(bits >> 63).unwrap() << 31;
+        let payload = u32::try_from((bits >> 29) & 0x007f_ffff).unwrap();
+        f32::from_bits(sign | 0x7f80_0000 | 0x0040_0000 | payload)
     } else {
-        value as f32
+        to_float(value)
     }
 }
 
@@ -3097,7 +3111,7 @@ pub fn hkp_inertia_tensor_computer_compute_convex_hull_mass_properties(
             );
             return 1;
         }
-        let mut margin = (f64::from(e.global::<f32>(MARGIN_SEED)) / e.mem.f64(FIVE_D)) as f32;
+        let mut margin = to_float(f64::from(e.global::<f32>(MARGIN_SEED)) / e.mem.f64(FIVE_D));
         let mut surplus = 0.0f32;
         if engine_core::abi::RetVal::into_ret(engine_core::typed_call!(
             crate::havok::FAMILY,
@@ -3118,9 +3132,9 @@ pub fn hkp_inertia_tensor_computer_compute_convex_hull_mass_properties(
             if 0.0 < radius {
                 let area = e.call(HULL_SURFACE_AREA, &args![hull]).f64();
                 let r = f64::from(radius);
-                let shell = (area * r) as f32;
+                let shell = to_float(area * r);
                 let ball = r * ((r * e.mem.f64(FOUR_PI_D)) * r);
-                surplus = (f64::from(shell) + ball / e.mem.f64(THREE_D)) as f32;
+                surplus = to_float(f64::from(shell) + ball / e.mem.f64(THREE_D));
             }
         }
         loop {
@@ -3158,7 +3172,7 @@ pub fn hkp_inertia_tensor_computer_compute_convex_hull_mass_properties(
                     )
                 );
             }
-            margin = (f64::from(margin) + f64::from(margin)) as f32;
+            margin = to_float(f64::from(margin) + f64::from(margin));
         }
         let centre = e.call(HULL_CENTRE, &args![hull]).u32();
         inertia_copy_vec(e, centre, out + CENTRE);
@@ -3167,11 +3181,11 @@ pub fn hkp_inertia_tensor_computer_compute_convex_hull_mass_properties(
             inertia_copy_vec(e, rows + 0x10 * row, out + INERTIA + 0x10 * row);
         }
         let volume = e.call(INERTIA_HULL_VOLUME, &args![hull]).f64();
-        let total = (volume + f64::from(surplus)) as f32;
+        let total = to_float(volume + f64::from(surplus));
         e.mem.set_f32(out + VOLUME, total);
         e.mem.set_f32(out + MASS, 1.0);
         if 0.0 < total && 0.0 < surplus {
-            let factor = (f64::from(surplus) / f64::from(total) + e.mem.f64(ONE_D)) as f32;
+            let factor = to_float(f64::from(surplus) / f64::from(total) + e.mem.f64(ONE_D));
             store4(e, vector, [factor, 0.0, 0.0, 0.0]);
             e.call(MATRIX_SCALE, &args![out + INERTIA, vector]);
         }
@@ -3529,12 +3543,12 @@ pub fn hkp_inertia_tensor_computer_compute_box_surface_mass_properties(
         return 1;
     }
     let out = out.addr();
-    let reduce = |half: f32| (f64::from(half) - f64::from(thickness)) as f32;
+    let reduce = |half: f32| to_float(f64::from(half) - f64::from(thickness));
     let inner = [reduce(x), reduce(y), reduce(z)];
     let eight = e.mem.f64(EIGHT);
-    let outer_volume = (((f64::from(x) * eight) * f64::from(y)) * f64::from(z)) as f32;
+    let outer_volume = to_float(((f64::from(x) * eight) * f64::from(y)) * f64::from(z));
     let inner_volume =
-        (((eight * f64::from(inner[0])) * f64::from(inner[1])) * f64::from(inner[2])) as f32;
+        to_float(((eight * f64::from(inner[0])) * f64::from(inner[1])) * f64::from(inner[2]));
     e.with_stack(0xd0, |e, frame| {
         let (inner_extents, outer, hollow) =
             (frame.addr(), frame.addr() + 0x10, frame.addr() + 0x60);
@@ -3548,7 +3562,7 @@ pub fn hkp_inertia_tensor_computer_compute_box_surface_mass_properties(
             inner_volume,
             Ptr::new(hollow)); inline);
         subtract_record(e, outer, hollow, out);
-        let scale = (f64::from(mass) / (f64::from(outer_volume) - f64::from(inner_volume))) as f32;
+        let scale = to_float(f64::from(mass) / (f64::from(outer_volume) - f64::from(inner_volume)));
         {let parameters=args![Ptr::<()>::new(out), scale]; e.inline_helper().call(0x00ce_bfd0,&parameters);};
     });
     0
@@ -3576,14 +3590,14 @@ pub fn hkp_inertia_tensor_computer_combine_mass_properties(
             engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_f640, crate::havok::maths::set_transformed_pos(e, crate::word_as(position), crate::word_as(item + 0x50), crate::word_as(item + 0x10)));
             let mass = e.mem.f32(item + MASS);
             let moved = load4(e, position);
-            mass_sum = (f64::from(mass_sum) + f64::from(mass)) as f32;
-            volume_sum = (load(e, item + VOLUME) + f64::from(volume_sum)) as f32;
+            mass_sum = to_float(f64::from(mass_sum) + f64::from(mass));
+            volume_sum = to_float(load(e, item + VOLUME) + f64::from(volume_sum));
             weighted = std::array::from_fn(|lane| mass * moved[lane] + weighted[lane]);
         }
         if mass_sum <= 0.0 {
             return 1;
         }
-        let inverse = (1.0 / f64::from(mass_sum)) as f32;
+        let inverse = to_float(1.0 / f64::from(mass_sum));
         let centre = scaled(weighted, inverse);
         e.mem.set_f32(out + MASS, mass_sum);
         store4(e, out + CENTRE, centre);
@@ -3649,7 +3663,7 @@ pub fn internal_inertia_tensor_computer_comp_volume_integrals(
                 let raw = cross(edge_1, edge_2);
                 let length = sum3(mul(raw, raw)).sqrt();
                 if length > 0.0 {
-                    let unit = scaled(raw, (1.0 / f64::from(length)) as f32);
+                    let unit = scaled(raw, to_float(1.0 / f64::from(length)));
                     store4(e, normal, unit);
                     let [ax, ay, az] = [unit[0].abs(), unit[1].abs(), unit[2].abs()];
                     let axis_c = if ay < ax && az < ax {
@@ -3679,7 +3693,7 @@ pub fn internal_inertia_tensor_computer_comp_volume_integrals(
                     let lanes = [axis_a, axis_b, axis_c];
                     for (group, base) in [0x68u32, 0x74, 0x80].into_iter().enumerate() {
                         for (position, lane) in lanes.into_iter().enumerate() {
-                            let factor = t + 0x40 + 0xc * group as u32 + 4 * position as u32;
+                            let factor = t + 0x40 + 0xc * u32::try_from(group).unwrap() + 4 * u32::try_from(position).unwrap();
                             accumulate(
                                 e,
                                 t + base + 4 * lane,
@@ -3752,7 +3766,11 @@ pub fn longest_bounds_axes(e: &mut Engine, shape: Ptr, rotation: Ptr, out_1: Ptr
         );
         let [a, b, c] = [column_a, column_b, column_c].map(|column| load4(e, column));
         for row in 0..3 {
-            store4(e, matrix + 0x10 * row as u32, [a[row], b[row], c[row], 0.0]);
+            store4(
+                e,
+                matrix + 0x10 * u32::try_from(row).unwrap(),
+                [a[row], b[row], c[row], 0.0],
+            );
         }
         store4(e, matrix + 0x30, [0.0; 4]);
         e.vcall(shape.addr(), 0x1c, &args![matrix, 0.0f32, bounds]);
@@ -3765,8 +3783,16 @@ pub fn longest_bounds_axes(e: &mut Engine, shape: Ptr, rotation: Ptr, out_1: Ptr
         let first = largest_axis(absolute(extent));
         extent[first] = 0.0;
         let second = largest_axis(absolute(extent));
-        inertia_copy_vec(e, matrix + 0x10 * first as u32, out_1.addr());
-        inertia_copy_vec(e, matrix + 0x10 * second as u32, out_2.addr());
+        inertia_copy_vec(
+            e,
+            matrix + 0x10 * u32::try_from(first).unwrap(),
+            out_1.addr(),
+        );
+        inertia_copy_vec(
+            e,
+            matrix + 0x10 * u32::try_from(second).unwrap(),
+            out_2.addr(),
+        );
     });
 }
 
@@ -3828,20 +3854,22 @@ pub fn point_mass_inertia(
             zero_vector(e, out + offset);
         }
         let points_f32 = count as f32;
-        let per_point = (f64::from(x87_quiet(mass)) / f64::from(points_f32)) as f32;
+        let per_point = to_float(f64::from(x87_quiet(mass)) / f64::from(points_f32));
         let mut sum: Vec4 = [0.0; 4];
         for index in 0..count {
             let vector = load4(e, data.wrapping_add(0x10 * index as u32));
             sum = std::array::from_fn(|lane| vector[lane] + sum[lane]);
         }
-        let inverse = (1.0 / f64::from(points_f32)) as f32;
+        let inverse = to_float(1.0 / f64::from(points_f32));
         let centre = scaled(sum, inverse);
         store4(e, out + CENTRE, centre);
         let weight = f64::from(per_point);
         for index in 0..count {
             let slot = data.wrapping_add(0x10 * index as u32);
             let delta = |e: &Engine, lane: u32| {
-                f64::from((load(e, slot + 4 * lane) - f64::from(centre[lane as usize])) as f32)
+                f64::from(to_float(
+                    load(e, slot + 4 * lane) - f64::from(centre[lane as usize]),
+                ))
             };
             let (dx, dy, dz) = (delta(e, 0), delta(e, 1), delta(e, 2));
             let (dx2, dy2, dz2) = (dx * dx, dy * dy, dz * dz);
@@ -3919,7 +3947,7 @@ pub fn raise_inertia_diagonal(e: &mut Engine, list: Ptr, node: Ptr, factor: f32)
                 first
             };
             let result = typed_call!(crate::havok::FAMILY, 0x00ce_dec0, crate::havok::mesh_geometry::raise_inertia_diagonal(e, Ptr::new(list), Ptr::new(child), factor); inline);
-            sum = (f64::from(result) + f64::from(sum)) as f32;
+            sum = to_float(f64::from(result) + f64::from(sum));
             if largest < result {
                 largest = result;
             }
@@ -3936,7 +3964,7 @@ pub fn raise_inertia_diagonal(e: &mut Engine, list: Ptr, node: Ptr, factor: f32)
             release_array(e, array, 2);
             return a;
         }
-        let capped = (f64::from(a) * f64::from(factor)) as f32;
+        let capped = to_float(f64::from(a) * f64::from(factor));
         let limited = if capped > sum { sum } else { capped };
         let floor = if largest < limited { limited } else { largest };
         for slot in [out, out + 0x14, out + 0x28] {
@@ -3945,7 +3973,7 @@ pub fn raise_inertia_diagonal(e: &mut Engine, list: Ptr, node: Ptr, factor: f32)
             }
         }
         engine_core::typed_call!(crate::havok::FAMILY, 0x00ca_8920, crate::havok::rigid_body::rigid_body_motion_slot_1c(e, crate::word_as(node), crate::word_as(out)));
-        let total = (f64::from(a) + f64::from(sum)) as f32;
+        let total = to_float(f64::from(a) + f64::from(sum));
         let bounded = if total > capped { capped } else { total };
         let answer = if floor < bounded { bounded } else { floor };
         release_array(e, array, 2);
@@ -4018,7 +4046,7 @@ pub fn hkp_inertia_tensor_computer_compute_triangle_surface_mass_properties(
                 let sum = at(va, lane) * at(va, lane) + g64[lane] * c9;
                 let sum = sum + at(vb, lane) * at(vb, lane);
                 let sum = sum + at(vc, lane) * at(vc, lane);
-                f64::from((sum * f) as f32)
+                f64::from(to_float(sum * f))
             };
             let (ixx, iyy, izz) = (diagonal(0), diagonal(1), diagonal(2));
             let c9x = g64[0] * nine;
@@ -4029,9 +4057,9 @@ pub fn hkp_inertia_tensor_computer_compute_triangle_surface_mass_properties(
             let xz = xz + at(vc, 2) * at(vc, 0);
             let yz = (at(va, 2) * at(va, 1) + g64[2] * c9y) + at(vb, 2) * at(vb, 1);
             let yz = yz + at(vc, 2) * at(vc, 1);
-            let xy = -f64::from((xy * f) as f32);
-            let xz = -f64::from((xz * f) as f32);
-            let yz = -f64::from((yz * f) as f32);
+            let xy = -f64::from(to_float(xy * f));
+            let xz = -f64::from(to_float(xz * f));
+            let yz = -f64::from(to_float(yz * f));
             let xx = izz + iyy;
             let yy = izz + ixx;
             let zz = ixx + iyy;
@@ -4047,11 +4075,11 @@ pub fn hkp_inertia_tensor_computer_compute_triangle_surface_mass_properties(
             let xx = (gy2 + gz2) * m;
             let yy = (gz2 + gx2) * m;
             let zz = (gy2 + gx2) * m;
-            let negative = f64::from((-m) as f32);
+            let negative = f64::from(to_float(-m));
             let xy = (g64[1] * g64[0]) * negative;
             let xz = (g64[0] * g64[2]) * negative;
             let yz = (g64[2] * g64[1]) * negative;
-            let round = |value: f64| f64::from(value as f32);
+            let round = |value: f64| f64::from(to_float(value));
             write_symmetric(
                 e,
                 rows,
@@ -4061,8 +4089,8 @@ pub fn hkp_inertia_tensor_computer_compute_triangle_surface_mass_properties(
             finish_surface(e, out, mass, thickness, length, g, rows);
         } else {
             let direction = normalised(e, normal);
-            let half = (f64::from(thickness) * e.mem.f64(HALF_D)) as f32;
-            let lower = (-e.mem.f64(HALF_D) * f64::from(thickness)) as f32;
+            let half = to_float(f64::from(thickness) * e.mem.f64(HALF_D));
+            let lower = to_float(-e.mem.f64(HALF_D) * f64::from(thickness));
             let corners = [va, vb, vc];
             let scratch = base + 0xc0;
             let vertices = base + 0xd0;
@@ -4075,7 +4103,7 @@ pub fn hkp_inertia_tensor_computer_compute_triangle_surface_mass_properties(
                     });
                     store4(
                         e,
-                        vertices + 0x20 * index as u32 + 0x10 * step as u32,
+                        vertices + 0x20 * u32::try_from(index).unwrap() + 0x10 * u32::try_from(step).unwrap(),
                         moved,
                     );
                 }
@@ -4140,7 +4168,7 @@ pub fn hkp_inertia_tensor_computer_compute_capsule_volume_mass_properties(
             IDENTITY_ROWS
         };
         for (index, row) in rotation.into_iter().enumerate() {
-            store4(e, rows + 0x10 * index as u32, row);
+            store4(e, rows + 0x10 * u32::try_from(index).unwrap(), row);
         }
         let half: f32 = e.global(HALF_F32);
         let sum = add(va, vb);
@@ -4149,11 +4177,11 @@ pub fn hkp_inertia_tensor_computer_compute_capsule_volume_mass_properties(
         e.mem.set_u32(array, buffer);
         e.mem.set_u32(array + 8, 0x8000_0003);
         let (r, l, m) = (f64::from(radius), f64::from(length), f64::from(mass));
-        let sphere_volume = (((r * e.mem.f64(SPHERE_VOLUME_FACTOR)) * r) * r) as f32;
-        let cylinder_volume = (((r * e.mem.f64(PI_D)) * r) * l) as f32;
-        let total = (f64::from(cylinder_volume) + f64::from(sphere_volume)) as f32;
-        let sphere_mass = ((f64::from(sphere_volume) * m) / f64::from(total)) as f32;
-        let cylinder_mass = ((f64::from(cylinder_volume) * m) / f64::from(total)) as f32;
+        let sphere_volume = to_float(((r * e.mem.f64(SPHERE_VOLUME_FACTOR)) * r) * r);
+        let cylinder_volume = to_float(((r * e.mem.f64(PI_D)) * r) * l);
+        let total = to_float(f64::from(cylinder_volume) + f64::from(sphere_volume));
+        let sphere_mass = to_float((f64::from(sphere_volume) * m) / f64::from(total));
+        let cylinder_mass = to_float((f64::from(cylinder_volume) * m) / f64::from(total));
 
         let slot = push_element(e, array);
         let (ip, ip_z) = cylinder_diagonal(e, radius, length);
@@ -4173,19 +4201,19 @@ pub fn hkp_inertia_tensor_computer_compute_capsule_volume_mass_properties(
             (rotation, mid),
         );
 
-        let half_mass = (f64::from(sphere_mass) * e.mem.f64(HALF_D)) as f32;
-        let half_volume = (f64::from(sphere_volume) * e.mem.f64(HALF_D)) as f32;
+        let half_mass = to_float(f64::from(sphere_mass) * e.mem.f64(HALF_D));
+        let half_volume = to_float(f64::from(sphere_volume) * e.mem.f64(HALF_D));
         let half_length = l * e.mem.f64(HALF_D);
 
         let hemispheres = [
-            (half_length as f32, THREE_EIGHTHS_D),
-            ((-half_length) as f32, MINUS_THREE_EIGHTHS_D),
+            (to_float(half_length), THREE_EIGHTHS_D),
+            (to_float(-half_length), MINUS_THREE_EIGHTHS_D),
         ];
         for (half, centre_factor) in hemispheres {
             store4(e, offset, [0.0, 0.0, half, 0.0]);
             engine_core::typed_call!(crate::havok::FAMILY, 0x00c7_f700, crate::havok::maths::set_rotated_dir(e, crate::word_as(offset), crate::word_as(rows), crate::word_as(offset)));
             let moved = load4(e, offset);
-            let centre_z = (f64::from(radius) * e.mem.f64(centre_factor)) as f32;
+            let centre_z = to_float(f64::from(radius) * e.mem.f64(centre_factor));
             let translation: Vec4 = std::array::from_fn(|lane| mid[lane] + moved[lane]);
             for row in 0..3 {
                 zero_vector(e, record + INERTIA + 0x10 * row);
@@ -4247,7 +4275,7 @@ pub fn hkp_inertia_tensor_computer_compute_cylinder_volume_mass_properties(
         let sum = add(va, vb);
         let mid: Vec4 = std::array::from_fn(|lane| half * sum[lane]);
         let (r, l) = (f64::from(radius), f64::from(length));
-        let volume = (((r * e.mem.f64(PI_D)) * r) * l) as f32;
+        let volume = to_float(((r * e.mem.f64(PI_D)) * r) * l);
         let mass_q = x87_quiet(mass);
         e.mem.set_u32(array, buffer);
         e.mem.set_u32(array + 8, 0x8000_0001);
@@ -4318,10 +4346,10 @@ pub fn plate_mass(
             } else if length < limit {
                 e.global::<f32>(TINY_AREA)
             } else {
-                (f64::from(length) * e.mem.f64(HALF_D)) as f32
+                to_float(f64::from(length) * e.mem.f64(HALF_D))
             };
             e.mem.set_f32(weights.wrapping_add(4 * face), weight);
-            total = (f64::from(weight) + f64::from(total)) as f32;
+            total = to_float(f64::from(weight) + f64::from(total));
         }
         let mass_q = x87_quiet(mass);
         for face in 0..count as u32 {
@@ -4330,7 +4358,7 @@ pub fn plate_mass(
                 store4(e, corners + 0x10 * word, corner);
             }
             let weight = e.mem.f32(weights.wrapping_add(4 * face));
-            let part = ((f64::from(weight) * f64::from(mass_q)) / f64::from(total)) as f32;
+            let part = to_float((f64::from(weight) * f64::from(mass_q)) / f64::from(total));
             for step in 0..5 {
                 zero_vector(e, record + 0x10 * step);
             }
@@ -4356,7 +4384,7 @@ pub fn plate_mass(
             e.call(MATRIX_ADD, &args![out + INERTIA, rows]);
         }
         e.mem.set_f32(out + MASS, mass_q);
-        let inverse = (1.0 / f64::from(mass_q)) as f32;
+        let inverse = to_float(1.0 / f64::from(mass_q));
         let centre = load4(e, out + CENTRE);
         store4(e, out + CENTRE, scaled(centre, inverse));
         typed_call!(crate::havok::FAMILY, 0x00ce_be80, crate::havok::mesh_geometry::hkp_inertia_tensor_computer_shift_inertia_to_com(e,
@@ -4421,7 +4449,7 @@ pub fn compute_recursive_shape_volume_mass_properties(
                 store4(e, first, sub(a, along));
                 store4(e, second, add(along, b));
                 let core = engine_core::typed_call!(crate::havok::FAMILY, 0x00d5_71a0, crate::havok::fields::hkp_cylinder_shape_get_cylinder_radius(e, crate::word_as(shape)); registers shape).f64();
-                let grown = (core + f64::from(radius)) as f32;
+                let grown = to_float(core + f64::from(radius));
                 typed_call!(crate::havok::FAMILY, 0x00ce_f6d0, crate::havok::mesh_geometry::hkp_inertia_tensor_computer_compute_cylinder_volume_mass_properties(e,
                     Ptr::new(first),
                     Ptr::new(second),
@@ -4433,12 +4461,12 @@ pub fn compute_recursive_shape_volume_mass_properties(
                 for (slot, offset) in [(first, 0x20), (second, 0x30), (third, 0x40)] {
                     inertia_copy_vec(e, shape + offset, slot);
                 }
-                let thickness = e
+                let thickness = to_float(e
                     .call(
                         TRIANGLE_THICKNESS,
                         &args![x87_quiet(rho), x87_quiet(param3)],
                     )
-                    .f64() as f32;
+                    .f64());
                 typed_call!(crate::havok::FAMILY, 0x00ce_e290, crate::havok::mesh_geometry::hkp_inertia_tensor_computer_compute_triangle_surface_mass_properties(e,
                     Ptr::new(first),
                     Ptr::new(second),
@@ -4493,7 +4521,7 @@ pub fn compute_recursive_shape_volume_mass_properties(
             }
             7 => {
                 for (row, vector) in IDENTITY_ROWS.into_iter().enumerate() {
-                    store4(e, local + 0x10 * row as u32, vector);
+                    store4(e, local + 0x10 * u32::try_from(row).unwrap(), vector);
                 }
                 inertia_copy_vec(e, shape + 0x20, local + 0x30);
                 engine_core::typed_call!(crate::havok::FAMILY, 0x00cb_2240, crate::havok::maths::set_mul(e, crate::word_as(result), crate::word_as(transform), crate::word_as(local)));
@@ -4564,7 +4592,7 @@ pub fn hkp_inertia_tensor_computer_compute_shape_volume_mass_properties(
         let record = frame.addr();
         let transform = record + 0x50;
         for (row, vector) in IDENTITY_ROWS.into_iter().enumerate() {
-            store4(e, transform + 0x10 * row as u32, vector);
+            store4(e, transform + 0x10 * u32::try_from(row).unwrap(), vector);
         }
         typed_call!(crate::havok::FAMILY, 0x00ce_ff00, crate::havok::mesh_geometry::compute_recursive_shape_volume_mass_properties(e,
             shape,
@@ -4582,7 +4610,7 @@ pub fn hkp_inertia_tensor_computer_compute_shape_volume_mass_properties(
                 return;
             }
         }
-        let scale = (f64::from(mass) / f64::from(e.mem.f32(record + VOLUME))) as f32;
+        let scale = to_float(f64::from(mass) / f64::from(e.mem.f32(record + VOLUME)));
         {let parameters=args![Ptr::<()>::new(record), scale]; e.inline_helper().call(0x00ce_bfd0,&parameters);};
         {let parameters=args![Ptr::<()>::new(out), Ptr::<()>::new(record)]; e.inline_helper().call(0x00cf_0820,&parameters);};
     });
@@ -4714,7 +4742,11 @@ pub fn recalc_aabb_extents(e: &mut Engine, this: Ptr) {
     let fill = e.mem.u32(EMPTY_BOX_FILL);
     let mut low = [f32::from_bits(fill); 4];
     let mut high: Vec4 = std::array::from_fn(|lane| {
-        f32::from_bits(e.mem.u32(EXTENDED_SIGN_MASK + 4 * lane as u32) ^ fill)
+        f32::from_bits(
+            e.mem
+                .u32(EXTENDED_SIGN_MASK + 4 * u32::try_from(lane).unwrap())
+                ^ fill,
+        )
     });
     if 0 < e.mem.i32(me + 0xb8) {
         let mut done = 0i32;
@@ -4941,7 +4973,7 @@ pub fn get_num_child_shapes_in_triangles_subpart(
 // Typed from 00d56200
 pub fn clear_welding_data(e: &mut Engine, this: Ptr, welding_type: u32) {
     let me = this.addr();
-    e.mem.set_u8(me + 0xd8, welding_type as u8);
+    e.mem.set_u8(me + 0xd8, welding_type.to_le_bytes()[0]);
     if welding_type != 6 {
         rebuild_welding_offsets(e, me);
         return;
@@ -5758,7 +5790,7 @@ pub fn box_in_basis(
                 ];
                 point_at = point_at.wrapping_add(stride);
                 for axis in 0..3usize {
-                    let row = load4(e, basis + 0x10 * axis as u32);
+                    let row = load4(e, basis + 0x10 * u32::try_from(axis).unwrap());
                     let products = if point_index == 2 {
                         mul4(p, row)
                     } else {
@@ -5891,6 +5923,7 @@ pub fn orthonormalize_rows(e: &mut Engine, work: u32, source: u32, delta: u32, t
 }
 
 // Typed from 00d5b640
+#[allow(clippy::too_many_arguments)]
 pub fn minimize_along_line(
     e: &mut Engine,
     rows: u32,
@@ -6521,7 +6554,9 @@ pub fn get_mean_and_covariance(
                             x.mul_m(float_to_x87(c[r]));
                             x.addp(1);
                             x.mul_m(float_to_x87(area));
-                            let slot = covariance + 0x10 * r as u32 + 4 * k as u32;
+                            let slot = covariance
+                                + 0x10 * u32::try_from(r).unwrap()
+                                + 4 * u32::try_from(k).unwrap();
                             x.add_m(float_to_x87(e.mem.f32(slot)));
                             let value = x.fstp_f32();
                             e.mem.set_f32(slot, value);
@@ -6539,7 +6574,9 @@ pub fn get_mean_and_covariance(
                             x.fld_f32(c[k]);
                             x.mul_m(float_to_x87(c[r]));
                             x.addp(1);
-                            let slot = covariance + 0x10 * r as u32 + 4 * k as u32;
+                            let slot = covariance
+                                + 0x10 * u32::try_from(r).unwrap()
+                                + 4 * u32::try_from(k).unwrap();
                             x.add_m(float_to_x87(e.mem.f32(slot)));
                             let value = x.fstp_f32();
                             e.mem.set_f32(slot, value);
@@ -6559,7 +6596,9 @@ pub fn get_mean_and_covariance(
                 let twelve = e.mem.f64(TWELVE_AS_DOUBLE);
                 for k in 0..3usize {
                     for r in 0..3usize {
-                        let slot = covariance + 0x10 * r as u32 + 4 * k as u32;
+                        let slot = covariance
+                            + 0x10 * u32::try_from(r).unwrap()
+                            + 4 * u32::try_from(k).unwrap();
                         x.fld_f32(e.mem.f32(slot));
                         x.div_m(twelve);
                         x.fld_f32(mean_vector[r]);
@@ -7669,7 +7708,8 @@ pub fn mesh_split_geometry(
                     loop {
                         let leaf = e.mem.u32(e.mem.u32(candidates) + 4 * k as u32);
                         let plane: Vec4 = std::array::from_fn(|lane| {
-                            e.mem.f32(leaf + TRIANGLE_PLANE + 4 * lane as u32)
+                            e.mem
+                                .f32(leaf + TRIANGLE_PLANE + 4 * u32::try_from(lane).unwrap())
                         });
                         let width = plane[3];
                         let mut j = 0i32;
@@ -10745,8 +10785,8 @@ pub fn mesh_cut_and_cap(e: &mut Engine, this: Ptr, out: Ptr, plane: Ptr) -> Ptr 
                             e.mem.u32(BOX_START + 12),
                         ];
                         for (lane, value) in start.into_iter().enumerate() {
-                            e.mem.set_u32(minimum + 4 * lane as u32, value);
-                            e.mem.set_u32(maximum + 4 * lane as u32, value);
+                            e.mem.set_u32(minimum + 4 * u32::try_from(lane).unwrap(), value);
+                            e.mem.set_u32(maximum + 4 * u32::try_from(lane).unwrap(), value);
                         }
                         let mut smaller = abs_x;
                         let mut axis_b = 1usize;
@@ -10832,10 +10872,10 @@ pub fn mesh_cut_and_cap(e: &mut Engine, this: Ptr, out: Ptr, plane: Ptr) -> Ptr 
                         for (lane, value) in
                             [minus_one, minus_one, zero, zero].into_iter().enumerate()
                         {
-                            e.mem.set_u32(from + 4 * lane as u32, value);
+                            e.mem.set_u32(from + 4 * u32::try_from(lane).unwrap(), value);
                         }
                         for (lane, value) in [one, one, zero, zero].into_iter().enumerate() {
-                            e.mem.set_u32(to + 4 * lane as u32, value);
+                            e.mem.set_u32(to + 4 * u32::try_from(lane).unwrap(), value);
                         }
                         build_local_triangulator(e, t);
                         {let parameters=args![Ptr::<()>::new(t), Ptr::<()>::new(from), Ptr::<()>::new(to), 0.0f32, 1]; e.inline_helper().call(0x00e2_7b50,&parameters);};
@@ -11085,7 +11125,7 @@ pub fn mesh_cut_and_cap(e: &mut Engine, this: Ptr, out: Ptr, plane: Ptr) -> Ptr 
                                 let mut corners = [0u32; 3];
                                 for (corner, found) in corners.iter_mut().enumerate() {
                                     let key =
-                                        e.mem.u32(local + TRIANGLE_VERTEX_0 + 4 * corner as u32);
+                                        e.mem.u32(local + TRIANGLE_VERTEX_0 + 4 * u32::try_from(corner).unwrap());
                                     *found = e
                                         .call(
                                             HK_MAP_GET_WITH_DEFAULT,
@@ -11100,7 +11140,7 @@ pub fn mesh_cut_and_cap(e: &mut Engine, this: Ptr, out: Ptr, plane: Ptr) -> Ptr 
                                             .wrapping_add((found & 3).wrapping_mul(4)),
                                     );
                                     e.mem.set_u32(
-                                        element + TRIANGLE_VERTEX_0 + 4 * corner as u32,
+                                        element + TRIANGLE_VERTEX_0 + 4 * u32::try_from(corner).unwrap(),
                                         vertex,
                                     );
                                 }
@@ -11555,10 +11595,10 @@ pub fn mesh_retriangulate_from_planes(e: &mut Engine, this: Ptr) {
             let one = e.mem.u32(0x0101_2068);
             e.mem.set_u32(s + 0xa8, 0x10);
             for (lane, value) in [minus_one, minus_one, zero, zero].into_iter().enumerate() {
-                e.mem.set_u32(from + 4 * lane as u32, value);
+                e.mem.set_u32(from + 4 * u32::try_from(lane).unwrap(), value);
             }
             for (lane, value) in [one, one, zero, zero].into_iter().enumerate() {
-                e.mem.set_u32(to + 4 * lane as u32, value);
+                e.mem.set_u32(to + 4 * u32::try_from(lane).unwrap(), value);
             }
             loop {
                 let part_pairs = e.mem.u32(a).wrapping_add((part as u32).wrapping_mul(12));
@@ -11775,6 +11815,7 @@ pub fn mesh_retriangulate_from_planes(e: &mut Engine, this: Ptr) {
 }
 
 // Typed from 00e26010
+#[allow(clippy::too_many_arguments)]
 pub fn triangulator_insert_edge(
     e: &mut Engine,
     this: Ptr,
@@ -12291,6 +12332,7 @@ pub fn fit_grid(e: &mut Engine, this: Ptr, points: Ptr, matrix: Ptr, flag: u8, s
 }
 
 // Typed from 00e27ea0
+#[allow(clippy::too_many_arguments)]
 pub fn triangulator_insert_point(
     e: &mut Engine,
     this: Ptr,
