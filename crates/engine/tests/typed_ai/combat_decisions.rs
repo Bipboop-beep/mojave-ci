@@ -4834,7 +4834,6 @@ fn decision_modifier_list_load_game() {
         combat_decisions::modifier_list_load_game(Ptr<ModifierList>)
     ))
     .goes_by_address(DECISION_CALLS)
-    .translation_calls_plainly(&[0x0093_75b0])
     .control_words(ROUNDING_BY_THREAD)
     .inputs(&[Input::Of(&[0])])
     .max_calls(4096)

@@ -1440,11 +1440,8 @@ fn new_modifier(e: &mut Engine, kind: u8, value_bits: u32) -> u32 {
     if block == 0 {
         0
     } else {
-        {
-            let parameters = args![Ptr::<()>::new(block), kind, f32::from_bits(value_bits)];
-            e.inline_helper().call(0x0093_75b0, &parameters).ptr::<()>()
-        }
-        .addr()
+        e.call(0x0093_75b0, &args![block, kind, f32::from_bits(value_bits)])
+            .u32()
     }
 }
 

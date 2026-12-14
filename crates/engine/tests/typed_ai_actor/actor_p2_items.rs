@@ -148,6 +148,7 @@ fn stand_ins(e: &mut Engine) {
         0x00ad_8570,
         0x00a5_9400,
         0x009a_c9c0,
+        0x0099_a720,
         0x008d_5cb0,
         0x0049_94f0,
         0x0056_acb0,
@@ -488,7 +489,8 @@ fn actor_p2_items_damage_equipment() {
             }
             13 => {
                 answer_slot(e, w.process, 0x454, 1);
-                answer_slot(e, w.actor, 0x428, 0x0c0e_0000);
+                let controller = e.mem.alloc(0x1ac);
+                answer_slot(e, w.actor, 0x428, controller);
                 e.mem.set_u8(w.actor + 0x18d, 1);
                 (health, amount) = (5.0, 10.0);
             }

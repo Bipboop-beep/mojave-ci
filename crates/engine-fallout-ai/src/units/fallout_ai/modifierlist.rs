@@ -300,7 +300,8 @@ fn new_modifier(e: &mut Engine, kind: u8, value_bits: u32) -> u32 {
     if block == 0 {
         0
     } else {
-        fn_009375b0(e, Ptr::new(block), kind, f32::from_bits(value_bits)).addr()
+        e.call(0x0093_75b0, &args![block, kind, f32::from_bits(value_bits)])
+            .u32()
     }
 }
 
@@ -718,8 +719,7 @@ pub fn modifier_list_load_game(e: &mut Engine, this: Ptr<ModifierList>) {
             let kind = e.mem.u8(kind_at);
             let value = x87_quiet_bits(e.mem.u32(value_at));
             let modifier = new_modifier(e, kind, value);
-            e.inline_helper()
-                .call(0x0093_7380, &engine_core::args![this, modifier]);
+            e.call(0x0093_7380, &engine_core::args![this, modifier]);
             index += 1;
         }
     });

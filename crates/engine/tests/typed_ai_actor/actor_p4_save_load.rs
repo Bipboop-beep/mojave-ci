@@ -84,6 +84,9 @@ const PROCESS_VT: u32 = 28;
 /// The other families' typed callees, by address in these tests (stand-ins, or their
 /// translations).
 const BY_ADDRESS: &[u32] = &[
+    0x0082_5c00,
+    0x0085_79b0,
+    0x0085_79e0,
     0x0048_cee0,
     0x0049_6940,
     0x0040_1170,
@@ -317,8 +320,8 @@ fn stand_ins(e: &mut Engine) {
         0x0055_f240 => NONE, 0x0055_f5f0 => NONE, 0x0055_f780 => NONE, 0x0055_f5b0 => NONE,
         0x0057_1b50 => NONE,
         0x0086_7da0 => NONE, 0x005b_9b00 => NONE, 0x0047_0470 => NONE,
-        0x0093_34b0 => PROCESS_LEVEL, 0x0093_7ab0 => MODIFIER_SIZE, 0x0093_78d0 => NONE,
-        0x0093_79c0 => NONE, 0x0093_7b30 => NONE, 0x005a_e380 => LIST_COUNT,
+        0x0093_34b0 => PROCESS_LEVEL, 0x0093_7b30 => NONE, 0x005a_e380 => LIST_COUNT,
+        0x0066_e920 => NONE,
         0x005a_e3d0 => NONE, 0x0060_47c0 => NONE, 0x005f_9e00 => NONE,
         0x0057_7330 => NONE, 0x0055_0890 => NONE, 0x0049_6940 => CONTROLLER,
         0x0053_7bd0 => SINK, 0x0049_9b70 => KEY, 0x004d_ef90 => NONE, 0x0080_fcc0 => NONE,
@@ -696,7 +699,7 @@ fn actor_p4_save_load_load() {
     ))
     .family(&leaf::LEAVES)
     .goes_by_address(BY_ADDRESS)
-    .goes_by_address(&[0x008a_1800, 0x008a_cc80, 0x0093_20e0])
+    .goes_by_address(&[0x008a_1800, 0x008a_cc80, 0x0093_20e0, 0x0093_79c0])
     .ignore_calls(IN_PLACE)
     .max_calls(4000)
     .inputs(&[Input::Of(&[1, 2, 3, 4])])
