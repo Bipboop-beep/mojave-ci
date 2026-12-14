@@ -112,7 +112,6 @@ const COLLECT_TELEPORT_DOORS: u32 = 0x006d_9350;
 const COMBAT_MANAGER: u32 = 0x011f_1958;
 const COMBAT_MODE: u32 = 0x81;
 const COMBAT_TIME: u32 = 0x0043_5dd0;
-const CONTROLLER_ATTACKER: u32 = 0x0097_ae90;
 const CONTROLLER_GROUP: u32 = 0x004f_b070;
 const CONTROLLER_IS_FLEEING: u32 = 0x0098_1990;
 const CONTROLLER_TARGET: u32 = 0x0040_30b0;
@@ -190,6 +189,7 @@ const GET_TARGET: u32 = 0x0040_30b0;
 const GET_WORLD_LOCATION: u32 = 0x0057_5650;
 const GROUP_ARRAY_SIZE: u32 = 0x0044_ddc0;
 const GROUP_COMBAT_MANAGER: u32 = 0x011f_1958;
+const GROUP_FIND_MEMBER: u32 = 0x0098_6670;
 const GROUP_MINUS_ONE: u32 = 0x0101_2054;
 const GROUP_OPERATOR_DELETE: u32 = 0x0040_1030;
 const GROUP_OPERATOR_NEW: u32 = 0x00aa_13e0;
@@ -289,6 +289,7 @@ const N025_EXTERNAL: &[u32] = &[
     0x0041_81e0,
     0x0041_86f0,
     0x0041_8b10,
+    0x0042_e800,
     0x0042_eb40,
     0x0043_5dd0,
     0x0043_5de0,
@@ -317,6 +318,7 @@ const N025_EXTERNAL: &[u32] = &[
     0x0048_73d0,
     0x0048_d150,
     0x0048_ee50,
+    0x0049_3bb0,
     0x0049_5460,
     0x0049_f210,
     0x004a_0bd0,
@@ -363,9 +365,11 @@ const N025_EXTERNAL: &[u32] = &[
     0x005a_4320,
     0x005c_3420,
     0x005d_43c0,
+    0x005d_8a70,
     0x005d_c960,
     0x005e_04c0,
     0x005e_04f0,
+    0x005e_58f0,
     0x0063_3c90,
     0x0063_77e0,
     0x0064_50c0,
@@ -493,6 +497,8 @@ const N025_EXTERNAL: &[u32] = &[
     0x0042_fc00,
     0x0072_6bf0,
 ];
+const N025_OWNER_SLOTS: u32 = 0x0320_0000;
+const N025_SIGHT_SLOTS: u32 = 0x0330_0000;
 const N025_SLOTS: u32 = 0x0300_0000;
 const N025_VTABLE: u32 = 0x0200_0000;
 const NEXT_TIME_TO_CHANGE_LOCATIONS: u32 = 0x1c;
@@ -741,6 +747,7 @@ const ZERO_DOUBLE: u32 = 0x0101_2060;
 const COORDINATION_CALLS: &[u32] = &[
     CHOICE_ARRAY_DESTROY_ITEMS,
     CHOICE_ARRAY_MOVE_ITEMS,
+    0x0042_e800,
     0x005f_2370,
     0x0049_5740,
     0x005f_65d0,
@@ -2185,7 +2192,6 @@ fn n025_engine(e: &mut Engine) {
     }
     put_point(e, UP_VECTOR, 0.0, 0.0, 1.0);
     e.register_double(SETTING_VALUE, |_, a| n025_ret(a[0] + 4));
-    e.register_double(CONTROLLER_ATTACKER, |e, a| n025_ret(e.mem.u32(a[0] + 0xbc)));
     e.register_double(CONTROLLER_TARGET, |e, a| n025_ret(e.mem.u32(a[0] + 0xc0)));
     e.register_double(CONTROLLER_GROUP, |e, a| n025_ret(e.mem.u32(a[0] + 0x80)));
     e.register_double(GAME_TIME, |_, _| n025_st0(5.0));
@@ -2195,11 +2201,6 @@ fn n025_engine(e: &mut Engine) {
     });
     e.register_double(TIME_STAMP_ELAPSED, |e, a| {
         n025_st0((5.0 - e.mem.f32(a[0])) as f64)
-    });
-    e.register_double(TIMER_START, |e, a| {
-        e.mem.set_f32(a[0], 5.0);
-        e.mem.set_u32(a[0] + 4, a[1]);
-        n025_ret(0)
     });
     e.register_double(TIMER_EXPIRED, |e, a| {
         n025_ret((e.mem.u32(a[0]) == N025_EXPIRED) as u32)
@@ -2268,6 +2269,51 @@ fn n025_ret(eax: u32) -> Ret {
         eax,
         ..Ret::default()
     }
+}
+
+/// The actor's owner (+0xa8) as 008be1b0 (radius, slot 0) and 008bea10 (aggression, slot 0x30)
+/// read it without a cached process: each owner's table holds its answers past the slots.
+fn n025_owner(e: &mut Engine, actor: u32, radius: f32, aggression: u32) {
+    let table = e.mem.alloc(0x48);
+    e.mem.set_u32(table, N025_OWNER_SLOTS);
+    e.mem.set_u32(table + 0x30, N025_OWNER_SLOTS + 0x30);
+    e.mem.set_f32(table + 0x40, radius);
+    e.mem.set_u32(table + 0x44, aggression);
+    e.mem.set_u32(actor + 0xa8, table);
+    e.register_double(N025_OWNER_SLOTS, |e, a| {
+        n025_st0(f64::from(e.mem.f32(e.mem.u32(a[0]) + 0x40)))
+    });
+    e.register_double(N025_OWNER_SLOTS + 0x30, |e, a| {
+        n025_ret(e.mem.u32(e.mem.u32(a[0]) + 0x44))
+    });
+}
+
+/// The actor's process (+0x68) as 0088c600 (Has360LineOfSight) reads it: slot 0x504 answers an
+/// entry whose byte +0x1c says whether the actor sees. Returns the entry.
+fn n025_sight(e: &mut Engine, actor: u32, sees: bool) -> u32 {
+    let entry = e.mem.alloc(0x20);
+    e.mem.set_u8(entry + 0x1c, u8::from(sees));
+    let table = e.mem.alloc(0x508);
+    e.mem.set_u32(table + 0x504, N025_SIGHT_SLOTS + 0x504);
+    let process = e.mem.alloc(8);
+    e.mem.set_u32(process, table);
+    e.mem.set_u32(process + 4, entry);
+    e.mem.set_u32(actor + 0x68, process);
+    e.register_double(N025_SIGHT_SLOTS + 0x504, |e, a| n025_ret(e.mem.u32(a[0] + 4)));
+    entry
+}
+
+/// The group's members as 00990890 (their count, +0x20) and 00903600 (the actor at index,
+/// through 006dad90's 0x14-byte entries from +0x1c) read them.
+fn n025_members(e: &mut Engine, group: u32, members: &[u32]) {
+    let entries = e.mem.alloc(0x14 * members.len() as u32);
+    for (i, member) in members.iter().enumerate() {
+        e.mem.set_u32(entries + 0x14 * i as u32, *member);
+    }
+    e.mem.set_u32(group + 0x1c, entries);
+    e.mem.set_u32(group + 0x20, members.len() as u32);
+    e.register_double(ARRAY_COUNT, |e, a| n025_ret(e.mem.u32(a[0] + ARRAY_COUNT_OFFSET)));
+    e.register_double(MEMBER_AT, |e, a| n025_ret(e.mem.u32(a[0] + 4) + 0x14 * a[1]));
 }
 
 fn n025_sequence(e: &mut Engine, addr: u32, results: Vec<u32>) {
@@ -4147,28 +4193,30 @@ fn prepare_find_los_location_branches(e: &mut Engine, stage: u32) -> Vec<u32> {
     let member = n025_object(e, 0x200);
     e.set(out, CombatLocation::pRef, member);
     slot(e, 0x100, 1);
-    n025_stub(e, 0x0098_6a80, 1);
-    n025_stub(e, 0x0088_c600, 1);
+    let near = n025_object(e, 0x200);
+    n025_members(e, f.group, &[f.attacker, near]);
+    let sights = [n025_sight(e, member, true), n025_sight(e, near, true)];
+    n025_owner(e, f.attacker, 1.0, 0);
+    n025_owner(e, near, 1.0, 0);
+    // 00986a80 asks 00986670 for the reference's member entry (dis 00986a80..00986a9f).
+    n025_stub(e, GROUP_FIND_MEMBER, member);
 
     let _ = n025_logged(e, |e| {
         e.call(0x0099_f480, &args![f.state, out, 0u32]);
     });
 
-    n025_stub(e, 0x0098_6a80, 0);
-    n025_stub(e, 0x0099_0890, 2);
-    let near = n025_object(e, 0x200);
-    n025_sequence(e, 0x0090_3600, vec![f.attacker, near]);
+    n025_stub(e, GROUP_FIND_MEMBER, 0);
     n025_stub_st0(e, 0x0052_7a40, 10.0);
     put_setting(e, 0x011c_f144, 0.0);
-    n025_stub_st0(e, 0x008b_e1b0, 1.0);
     if stage == 0 {
         return args![f.state, out, 0u32].to_vec();
     }
 
     e.call(0x0099_f480, &args![f.state, out, 0u32]);
 
-    n025_stub(e, 0x0088_c600, 0);
-    n025_sequence(e, 0x0090_3600, vec![near]);
+    for sight in sights {
+        e.mem.set_u8(sight + 0x1c, 0);
+    }
     args![f.state, out, 0u32].to_vec()
 }
 
@@ -5106,6 +5154,9 @@ fn prepare_update_threat_ratio_branches(e: &mut Engine, stage: u32) -> Vec<u32> 
     n025_engine(e);
     let f = n025_fixture(e, false);
     e.set(f.state, CombatState::fThreatRatio, 7.0);
+    // 009a1240 asks 009928c0 for bit 4 of the step word (+0xa8) of the controller's +0xf4.
+    let steps = e.mem.alloc(0xac);
+    e.mem.set_u32(f.controller + 0xf4, steps);
 
     e.set(f.state, CombatState::cFleeState, 1);
     if stage == 0 {
@@ -5131,10 +5182,11 @@ fn prepare_update_threat_ratio_branches(e: &mut Engine, stage: u32) -> Vec<u32> 
 
     e.call(0x009a_1060, &args![f.state]);
 
-    n025_stub(e, 0x0099_28c0, 1);
+    e.mem.set_u32(steps + 0xa8, 4);
     n025_stub_st0(e, 0x0098_cc20, 5.0);
     n025_stub_st0(e, 0x0045_36e0, 4.0);
-    n025_stub_st0(e, 0x008a_cbe0, 8.0);
+    // 008acbe0 scales the 5.0 by actor value 0x10, the value owner's (+0xa4) slot 8.
+    slot(e, 8, 2);
     if stage == 3 {
         return args![f.state].to_vec();
     }
@@ -5821,16 +5873,17 @@ fn prepare_find_best_flee_location_branches(e: &mut Engine) -> Vec<u32> {
     slot(e, 0x100, 1);
 
     sequence_st0(e, 0x0052_7a40, vec![50.0, 400.0, 300.0]);
-    n025_stub(e, 0x008b_06d0, 0);
+    // 008b06d0 answers by the ally's aggression: 0 refuses both attacks, 3 takes both.
+    n025_owner(e, ally, 16.0, 0);
+    n025_owner(e, f.attacker, 16.0, 0);
     n025_stub(e, 0x0099_2530, 1);
-    n025_stub_st0(e, 0x008b_e1b0, 16.0);
     e.mem.set_u32(COMBAT_MANAGER, 0x6000);
     let _log = n025_logged(e, |e| {
         e.call(0x0099_ebe0, &args![f.state, 0u32, out, 0u32]);
     });
 
     sequence_st0(e, 0x0052_7a40, vec![50.0, 400.0, 300.0]);
-    e.register_double(0x008b_06d0, |_, _| n025_ret(1));
+    n025_owner(e, ally, 16.0, 3);
     let _ = n025_new_location_target(e, f.state, 1);
     let _ = n025_logged(e, |_e| {});
 
