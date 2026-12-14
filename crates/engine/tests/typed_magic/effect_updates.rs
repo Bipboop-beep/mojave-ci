@@ -1081,7 +1081,7 @@ fn states(e: &mut Engine, model: (u8, u8), associated: (u8, u8)) -> Ptr {
     magic_item(e, &[a, b])
 }
 
-pub(super) fn effect_item(e: &mut Engine, setting: u32, level: u32, cost: f32) -> u32 {
+fn effect_item(e: &mut Engine, setting: u32, level: u32, cost: f32) -> u32 {
     let item = e.mem.alloc(0x24);
     e.mem.set_u32(item + 0x14, setting);
     e.mem.set_u32(item + 0x18, level);
@@ -1098,7 +1098,7 @@ fn setting(e: &mut Engine, path: u32, flags: u32) -> u32 {
     setting
 }
 
-pub(super) fn b066_rig(e: &mut Engine) {
+fn b066_rig(e: &mut Engine) {
     e.map(MODEL_LOADER, 4);
     e.set_global(MODEL_LOADER, B066_LOADER);
     e.put_vtable(MODEL_TABLE, &[0, 0, 0, 0, 0, MODEL_PATH_SLOT]);

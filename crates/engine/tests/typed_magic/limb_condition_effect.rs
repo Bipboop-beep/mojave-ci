@@ -127,6 +127,7 @@ fn modify_actor_value_one_limb_or_all_seven() {
         0x0080_f220,
         effect::limb_condition_effect_modify_actor_value(Ptr, u32, f32, u32)
     ))
+    .goes_by_address(&[0x0082_5c00, 0x0040_3e60])
     .goes_by_address(&[0x0040_3e20])
     .inputs(&[
         Input::Of(&[0xffff_ffff, 0x1a]),

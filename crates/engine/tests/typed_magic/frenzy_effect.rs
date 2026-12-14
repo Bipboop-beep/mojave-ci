@@ -85,6 +85,7 @@ fn check_target_needs_a_free_character_and_the_level_formula() {
         0x0080_dca0,
         effect::frenzy_effect_check_target(Ptr, u32) -> bool
     ))
+    .goes_by_address(&[0x0064_94d0])
     .goes_by_address(&[0x0049_5460, 0x0087_f9f0])
     .inputs(&[
         Input::Flag,
@@ -120,6 +121,7 @@ fn check_target_needs_a_free_character_and_the_level_formula() {
 fn start_marks_a_turned_target() {
     Diff::new(entry!(0x0080_dd30, effect::frenzy_effect_start(Ptr)))
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0082_c000])
         .goes_by_address(&[0x0049_3bb0, 0x0081_5410, 0x0082_2b40])
         .inputs(&[Input::Flag, Input::Flag, Input::Flag])
         .setup(|e, case| {
@@ -145,6 +147,7 @@ fn start_marks_a_turned_target() {
 #[test]
 fn finish_calms_the_actors_around_the_target() {
     Diff::new(entry!(0x0080_ddd0, effect::frenzy_effect_finish(Ptr)))
+        .goes_by_address(&[0x0082_c810])
         .goes_by_address(&[
             0x0049_3bb0,
             0x005b_e5c0,

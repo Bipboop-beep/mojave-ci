@@ -259,6 +259,7 @@ fn copy_carries_the_fields() {
 fn damage_gets_its_inputs() {
     let words: &'static [u32] = &[0, 1, 2, 3];
     Diff::new(entry!(0x0082_a1b0, sun::sun_damage(Ptr) -> f64))
+        .goes_by_address(&[0x004d_d130, 0x0040_3e20])
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
         .goes_by_address(&[
@@ -291,6 +292,7 @@ fn damage_gets_its_inputs() {
 fn is_causing_damage_only_for_the_player_target() {
     let words: &'static [u32] = &[0, 1, 2, 3];
     Diff::new(entry!(0x0082_a150, sun::sun_is_causing_damage(Ptr) -> bool))
+        .goes_by_address(&[0x004d_d130, 0x0040_3e20])
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
         .goes_by_address(&[
@@ -331,6 +333,7 @@ fn update_damages_the_player() {
     // 32 it is 1 (the equal restart).
     let words: &'static [u32] = &[0, 1, 3, 7, 8, 19, 35, 39];
     Diff::new(entry!(0x0082_9bb0, sun::sun_update(Ptr, f32)))
+        .goes_by_address(&[0x004d_d130])
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
         .goes_by_address(&[

@@ -6,7 +6,7 @@
 //! lights and the other units' functions. Where a test names the magic family, the batch's own
 //! functions run natively in the typed run.
 
-use super::effect_updates::{b066_rig, effect_item, magic_item};
+use super::effect_updates::magic_item;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_typed::magic::{self, magic_caster};
@@ -521,11 +521,22 @@ fn interrupt_cast_stops_the_node_and_releases_the_model() {
     ))
     .family(&magic::MAGIC)
     .goes_by_address(&[0x0045_3470, 0x0048_cee0])
+    .goes_by_address(&[
+        0x0040_3e60,
+        0x0082_5c00,
+        0x00ec_62c0,
+        0x00ec_62f6,
+        0x0082_56d0,
+        0x0068_15c0,
+        0x0084_e3a0,
+        0x0072_6070,
+    ])
     .inputs(&[Input::Of(&[
         0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
     ])])
     .setup(|e, case| {
-        b066_rig(e);
+        e.map(0x0101_2000, 0x1000);
+        e.map(0x0127_0000, 0x1000);
         let w = case.word(0);
         e.map(0x011c_3000, 0x1000);
         e.mem.set_u32(0x011c_3b3c, 0x1234);
@@ -560,12 +571,12 @@ fn interrupt_cast_stops_the_node_and_releases_the_model() {
         e.register_double(0x0300_0048, ok);
         e.register_double(0x0045_3470, move |_, _| ret(u32::from(stopped)));
         e.register_double(0x004d_ef90, ok);
-        let setting = e.mem.alloc(0x40);
+        let setting = e.mem.alloc(0x80);
         let setting_vt = e.mem.alloc(0x200);
         e.mem.set_u32(setting + 0x18, setting_vt);
         e.mem.set_u32(setting_vt + 0x14, 0x0300_0114);
         e.register_double(0x0300_0114, ok);
-        let effect = effect_item(e, setting, 1, 1.0);
+        let effect = super::effect_lists::item(e, [1, 0, 0, 1, 0], setting, 0, 1.0);
         let spell = magic_item(e, &[effect]).addr();
         e.register_double(0x0300_0034, move |_, _| {
             ret(if w & 4 != 0 { spell } else { 0 })
@@ -590,9 +601,11 @@ fn release_cast_handles_a_failed_check() {
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x00ec_43fb, SETTING_STRING])
+    .goes_by_address(&[0x0040_3e60, 0x0082_5c00, 0x00ec_62c0, 0x00ec_62f6])
     .inputs(&[Input::Of(&[0, 1, 2, 3])])
     .setup(|e, case| {
-        b066_rig(e);
+        e.map(0x0101_2000, 0x1000);
+        e.map(0x0127_0000, 0x1000);
         let w = case.word(0);
         e.register(0x0040_1030, |_, _| ret(0));
         e.map(0x0101_6000, 0x1000);
@@ -620,7 +633,13 @@ fn release_cast_handles_a_failed_check() {
         e.register_double(0x0300_0048, ok);
         let setting = e.mem.alloc(0x80);
         let effects = if w & 1 != 0 {
-            vec![effect_item(e, setting, 1, 1.0)]
+            vec![super::effect_lists::item(
+                e,
+                [1, 0, 0, 1, 0],
+                setting,
+                0,
+                1.0,
+            )]
         } else {
             vec![]
         };

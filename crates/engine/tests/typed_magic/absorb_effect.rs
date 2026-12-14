@@ -76,7 +76,8 @@ fn effect(e: &mut Engine, magnitude: f32) -> u32 {
         ],
     );
     e.register(0x0900_002c, |_, _| ret(0));
-    e.mem.set_u32(this + 0xc, 0x1234);
+    let item = e.mem.alloc(0x24);
+    e.mem.set_u32(this + 0xc, item);
     e.mem.set_f32(this + 0x20, magnitude);
     e.mem.set_u32(this + 0x28, 0);
     e.register(0x0900_0044, ok);
@@ -279,6 +280,7 @@ fn quiet_start3d(e: &mut Engine) {
 #[test]
 fn start_gives_the_caster_the_negated_magnitude_when_detrimental_or_zero() {
     Diff::new(entry!(0x0080_3070, effect::absorb_effect_start(Ptr)))
+        .goes_by_address(&[0x007d_f210, 0x0055_b980])
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
         .goes_by_address(&[
@@ -304,6 +306,15 @@ fn start_gives_the_caster_the_negated_magnitude_when_detrimental_or_zero() {
             e.register(0x0049_5460, |_, _| st0(3.0));
             detrimental(e, case.word(1) != 0);
             let this = effect(e, case.f32(0));
+            let actor = object(e, &[]);
+            let values = e.mem.alloc(0x10);
+            e.mem.set_u32(actor + 0xa4, values);
+            e.mem.set_u32(values + 0xc, 0x0900_100c);
+            e.register_double(0x0900_100c, |_, _| st0(5.0));
+            super::target_of_effect(e, actor);
+            let target_vt = e.mem.u32(actor + 0x94);
+            e.mem.set_u32(target_vt + 4, 0x0900_1004);
+            e.register_double(0x0900_1004, |_, _| ret(0));
             vec![this]
         })
         .run()
@@ -388,6 +399,7 @@ fn update_dispels_without_live_actors_and_skips_the_drain_when_detrimental() {
 fn finish_takes_back_the_adjusted_magnitude_and_stops_the_bolt() {
     Diff::new(entry!(0x0080_33b0, effect::absorb_effect_finish(Ptr)))
         .family(&leaf::LEAVES)
+        .goes_by_address(&[0x0082_c810])
         .goes_by_address(&[0x0049_5460, 0x0066_b0d0, 0x0082_5c00, 0x0096_11e0])
         .goes_by_address(&[super::SETTING_FLAG])
         .inputs(&[Input::Flag])
@@ -679,6 +691,7 @@ fn finish_init_load_game_passes_the_word_then_starts_the_3d() {
         0x0080_3d00,
         effect::absorb_effect_finish_init_load_game(Ptr, u32)
     ))
+    .goes_by_address(&[0x008d_f040, 0x007d_f1d0, 0x0040_3e60])
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0066_b0d0, 0x00a5_bdd0, 0x00a5_ecb0, 0x00aa_13e0])
@@ -687,9 +700,13 @@ fn finish_init_load_game_passes_the_word_then_starts_the_3d() {
     .inputs(&[Input::Word])
     .max_cases(16)
     .setup(|e, case| {
+        globals(e);
+        e.map(0x011d_e000, PAGE);
+        super::active_effect::save_game(e, 0x71);
         pointers(e);
         quiet_start3d(e);
-        let this = e.mem.alloc(0x5c);
+        detrimental(e, false);
+        let this = effect(e, 0.0);
         vec![this, case.word(0)]
     })
     .run()

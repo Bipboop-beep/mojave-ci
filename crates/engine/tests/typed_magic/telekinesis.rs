@@ -5,8 +5,8 @@
 //! leaves family's, so it is named where they run. The contact world is the translation's own
 //! test world, with the case choosing the branches.
 
-use super::ret;
 use super::SavedEffect;
+use super::ret;
 use engine_core::prelude::*;
 use engine_core::typed::diff::{Diff, Input};
 use engine_core::typed::leaf;
@@ -704,6 +704,15 @@ fn world(e: &mut Engine) {
 /// A telekinesis effect at a fresh block, with the world's reference at +0x58.
 fn effect(e: &mut Engine) -> u32 {
     let this = e.mem.alloc(0x60);
+    let item = e.mem.alloc(0x24);
+    super::item_setting(e, item, 0);
+    e.mem.set_u32(this + 0xc, item);
+    let effect_vt = e.mem.alloc(0x68);
+    e.mem.set_u32(this, effect_vt);
+    e.mem.set_u32(effect_vt + 0x60, 0x0ef5_0160);
+    e.mem.set_u32(effect_vt + 0x64, 0x0ef5_0164);
+    e.register_double(0x0ef5_0160, |e, a| e.mem.u32(a[0] + 0x48).into_ret());
+    e.register_double(0x0ef5_0164, |_, _| Ret::default());
     let reference = e.mem.alloc(0x100);
     let vtable = e.mem.alloc(0x200);
     e.mem.set_u32(vtable + SLOT_POSITION, POSITION_FN);
@@ -874,6 +883,14 @@ fn copy_makes_a_new_effect_and_fills_it() {
 fn start_takes_the_interface_reference() {
     for reference in [true, false] {
         Diff::new(entry!(0x0082_a670, tk::tk_start(Ptr)))
+            .goes_by_address(&[
+                0x0082_5c00,
+                0x0040_3e60,
+                0x0055_b980,
+                0x007d_f210,
+                0x0066_fd90,
+                0x0047_f060,
+            ])
             .family(&magic::MAGIC)
             .family(&leaf::LEAVES)
             .goes_by_address(&[0x0040_1170, 0x0070_3390])
@@ -1044,6 +1061,7 @@ fn update_follows_the_controls_and_the_countdown() {
     // 0x1234), 4 control 4 is down, 8 control 6 is down, 16 the velocity starts at 10.
     let words: &'static [u32] = &[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 23, 31];
     Diff::new(entry!(0x0082_aad0, tk::tk_update(Ptr, f32)))
+        .goes_by_address(&[0x0082_5c00, 0x0040_3e60])
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
         .goes_by_address(&[
@@ -1107,6 +1125,7 @@ fn update_follows_the_controls_and_the_countdown() {
 fn finish_lets_go_and_ends_the_hit_effect() {
     let words: &'static [u32] = &[0, 1, 2, 3];
     Diff::new(entry!(0x0082_af60, tk::tk_finish(Ptr)))
+        .goes_by_address(&[0x0082_5c00, 0x0040_3e60])
         .family(&magic::MAGIC)
         .family(&leaf::LEAVES)
         .goes_by_address(&[0x004a_e750, 0x007d_f1d0, 0x0096_11e0, 0x0097_4a50])
@@ -1179,6 +1198,7 @@ fn save_load_and_finish_init() {
         .assert_same();
     for id in [0u32, 1] {
         Diff::new(entry!(0x0082_b300, tk::tk_finish_init_load_game(Ptr, u32)))
+            .goes_by_address(&[0x007d_f1d0, 0x0040_3e60])
             .with_save_version()
             .goes_by_address(&[0x0048_39c0])
             .inputs(&[])

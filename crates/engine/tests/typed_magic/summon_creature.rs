@@ -56,6 +56,7 @@ fn quiet(e: &mut Engine, callees: &[u32]) {
 /// process is at +0x80, and the non-family callees are stand-ins.
 fn world(e: &mut Engine) -> (u32, u32) {
     super::base_effect(e);
+    e.map(0x0000_5000, 0x1000);
     // The sound handle the effect destructor checks and destroys: always invalid.
     e.register(0x00ad_8ce0, |_, _| 0u32.into_ret());
     e.register(0x0048_3710, |_, _| Ret::default());

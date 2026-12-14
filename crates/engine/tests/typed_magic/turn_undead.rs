@@ -229,6 +229,7 @@ fn check_target_needs_a_turnable_actor() {
         0x0082_b460,
         turn::turn_undead_check_target(Ptr, u32) -> bool
     ))
+    .goes_by_address(&[0x0040_3e20, 0x0043_d4d0])
     .family(&magic::MAGIC)
     .family(&leaf::LEAVES)
     .goes_by_address(&[0x0049_5460, 0x0087_f9f0])

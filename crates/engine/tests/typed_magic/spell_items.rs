@@ -13,9 +13,8 @@ use engine_typed::magic::{self, enchantment_item as item};
 /// The slot 8 stand-in of the part's vtable.
 const COST_FN: u32 = 0x00ff_e008;
 
-/// A `SpellItem` of 0x6b bytes and the address of its part at `part`, whose vtable's slot 8 answers
-/// `cost`. `0040e210` answers `answer`, the two level callees words of their own.
-fn spell(e: &mut Engine, part: u32, _answer: u32, cost: f64) -> u32 {
+/// The part at `part` answers `cost` from slot 8; the spell's flags are `answer`'s low byte.
+fn spell(e: &mut Engine, part: u32, answer: u32, cost: f64) -> u32 {
     formula_engine(
         e,
         &[
@@ -31,6 +30,7 @@ fn spell(e: &mut Engine, part: u32, _answer: u32, cost: f64) -> u32 {
     for i in 0..0x60 {
         e.mem.set_u8(at + i, 0x6b);
     }
+    e.mem.set_u8(at + 0x40, answer.to_le_bytes()[0]);
     let vt = e.mem.alloc(0x10);
     e.mem.set_u32(vt + 8, COST_FN);
     e.mem.set_u32(at + part, vt);
@@ -46,6 +46,7 @@ const ANSWERS: &[u32] = &[0x6b6b_6b01, 0x6b6b_6b00, 1];
 fn magic_spell_level() {
     // Flag 1 set or clear; the slot's float an ordinary one, one that rounds, a NaN.
     Diff::new(entry!(0x0040_e600, item::spell_level(u32) -> u32))
+        .goes_by_address(&[0x0040_3e20])
         .family(&magic::MAGIC)
         .goes_by_address(&[0x0063_9b40])
         .max_cases(3 * 3)
