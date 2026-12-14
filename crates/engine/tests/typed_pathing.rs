@@ -305,10 +305,6 @@ fn stand_ins(e: &mut Engine) {
     e.register(0x0046_4f30, |_, a| ret(a[0] | 1));
     e.register(0x00ec_43fb, |_, a| ret(a[0]));
     e.register(0x0048_39c0, |_, a| ret(a[0] ^ 0x100));
-    terrain_fixture::world_lookup_with(e, false, |e, a| {
-        log(e, 0x7630, a[1]);
-        ret(a[1] & 0xff0)
-    });
     e.register(0x0054_4c60, |_, a| ret(a[0] & 0xff));
     e.register(0x0054_4c30, |_, a| ret(a[0] >> 8 & 0xff));
     e.register(0x0042_5fd0, |e, a| ret(e.mem.u32(a[0] + 0x24) & 1));
@@ -1354,6 +1350,14 @@ impl Common for Diff {
             .goes_by_address(OTHER_FAMILIES)
             // Forms natives whose direct branches typed_forms runs.
             .goes_by_address(&[0x005f_65d0])
+            .goes_by_address(&[
+                0x0053_d1a0,
+                0x0053_d280,
+                0x0058_6400,
+                0x0058_7520,
+                0x0058_7630,
+                0x0085_3130,
+            ])
             .max_calls(MAX_CALLS)
     }
 
@@ -2705,6 +2709,15 @@ fn cell(e: &mut Engine, interior: bool) -> u32 {
     e.mem.set_u32(world_space + 0xc, 0x0000_3c01);
     e.mem.set_u32(c + CELL_WORLD_SPACE, world_space);
     c
+}
+
+/// The map double only needs an identity, so the world's cell-map slot points back to it.
+fn lookup_world(e: &mut Engine, world: u32) {
+    const CELL_MAP: u32 = 0x30;
+    if !e.mem.is_mapped(world) {
+        e.map(world & !0xfff, 0x1000);
+    }
+    e.mem.set_u32(world + CELL_MAP, world);
 }
 
 #[test]
@@ -5128,6 +5141,8 @@ fn location_cell() {
         ])
         .setup(|e, case| {
             let w = world(e);
+            lookup_world(e, 0x0400_0000);
+            terrain_fixture::world_lookup_with(e, false, |_, a| ret(a[1] & 0xff0));
             e.mem.set_u32(w.location + 0x18, case.word(0));
             e.mem.set_u32(w.location + 0x1c, case.word(1));
             e.mem.set_u32(w.location + 0x20, case.word(2));
@@ -27655,15 +27670,16 @@ fn tds_is_goal_node() {
         .setup(|e, case| {
             tds_stand_ins(e);
             let search = tds_search(e, 100.0);
+            let world = e.mem.alloc(0xec);
             let mode = case.word(0);
             e.mem.set_u32(search + 0x2098, mode);
             e.mem.set_u8(search + 0x208c, 1);
-            e.mem.set_u32(search + 0x2090, 0x4000);
+            e.mem.set_u32(search + 0x2090, world);
             let node = tds_node(e, 0.0, 0.0);
             e.mem.set_u8(node + 8, 1);
-            e.mem.set_u32(node + 0xc, 0x4000);
+            e.mem.set_u32(node + 0xc, world);
             if mode == 3 {
-                let map = e.mem.alloc(8);
+                let map = world + 0x80;
                 let words = if case.word(1) != 0 { [1u32, 1] } else { [0, 1] };
                 e.mem.set_u32(map, words[0]);
                 e.mem.set_u32(map + 4, words[1]);
@@ -32492,8 +32508,10 @@ fn solver_request(e: &mut Engine, case: &Case) -> u32 {
     let vt = vtable(e);
     e.mem.set_u32(request, vt);
     // A real worldspace object (its id at +0xc), which the navmesh info map's lookup reads.
-    let world = e.mem.alloc(0x10);
+    let world = e.mem.alloc(0xec);
     e.mem.set_u32(world + 0xc, 0x1234);
+    let cell_map = e.mem.alloc(0x40);
+    e.mem.set_u32(world + 0x30, cell_map);
     for (off, base) in [(0x0cu32, 0usize), (0x34, 3)] {
         let loc = request + off;
         e.mem.set_u32(loc, 0x0102_583c);
@@ -40720,6 +40738,7 @@ fn navmesh_door_portal() {
 /// The stand-ins `check_mesh` reaches: the string, the debug print, `_finite`, the portal
 /// holder chain and the neighbour-cell lookups (no neighbour cell).
 fn check_mesh_stubs(e: &mut Engine, cell: u32) {
+    lookup_world(e, e.mem.u32(cell + CELL_WORLD_SPACE));
     e.register(0x0040_37b0, |e, a| {
         e.mem.set_u32(a[0], 0);
         e.mem.set_u32(a[0] + 4, 0);
@@ -40832,6 +40851,7 @@ fn navmesh_check_neighbour_cells() {
         let cell = e.mem.alloc(CELL_SIZE);
         e.mem.set_u32(cell, 0x304);
         e.mem.set_u32(cell + CELL_WORLD_SPACE, 0x6000);
+        lookup_world(e, 0x6000);
         e.mem.set_u32(cell + 0x24, case.word(0) & 1);
         e.register_double(0x0059_bb30, move |_, _| ret(cell));
         e.mem.set_u32(w.mesh + 0x24, cell);
@@ -60391,7 +60411,13 @@ fn im_cell_of() {
             stand_ins_maps(e);
             terrain_fixture::world_lookup_with(e, false, |_, a| ret(a[0].wrapping_add(a[1])));
             e.register(0x0048_39c0, |_, _| ret(0x8000));
-            let world = case.word(0);
+            let world = if case.word(0) == 0 {
+                0
+            } else {
+                let world = e.mem.alloc(0xec);
+                lookup_world(e, world);
+                world
+            };
             e.register_double(0x00ec_43fb, move |_, a| {
                 // The cell cast (target 01183fb4) succeeds; the worldspace cast answers the case.
                 ret(if a[2] == 0x0118_3fb4 {

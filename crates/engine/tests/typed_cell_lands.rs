@@ -185,7 +185,7 @@ fn percent_rows(e: &mut Engine) -> u32 {
     const WORD: u32 = 4;
     let rows = e.mem.alloc(VERTICES * WORD);
     for vertex in 0..VERTICES {
-        let row = e.mem.alloc(LAYERS * WORD);
+        let row = e.mem.alloc((LAYERS + 1) * WORD);
         e.mem.set_u32(rows + vertex * WORD, row);
         for layer in 0..LAYERS {
             e.mem.set_f32(row + layer * WORD, 0.5);
@@ -194,15 +194,13 @@ fn percent_rows(e: &mut Engine) -> u32 {
     rows
 }
 
-fn loaded_data_callees(diff: Diff) -> Diff {
-    diff.goes_by_address(&[
-        0x0063_3c90,
-        0x0066_b0d0,
-        0x0045_2dc0,
-        0x00aa_1070,
-        0x0040_3d30,
-    ])
-}
+const LOADED_DATA_CALLEES: &[u32] = &[
+    0x0063_3c90,
+    0x0066_b0d0,
+    0x0045_2dc0,
+    0x00aa_1070,
+    0x0040_3d30,
+];
 
 // ---------------------------------------------------------------------------
 // The flags and the small accessors.
@@ -2080,7 +2078,7 @@ fn fn_00538c00_builds_a_mopp_object() {
 #[test]
 fn fn_00539500_allocates_the_loaded_data() {
     Diff::new(entry!(0x0053_9500, tesland::fn_00539500(u32, u32) -> bool))
-        .pass(loaded_data_callees)
+        .goes_by_address(LOADED_DATA_CALLEES)
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
         .goes_by_address(&[
@@ -2128,7 +2126,7 @@ fn fn_00539500_allocates_the_loaded_data() {
 #[test]
 fn fn_005348c0_copies_another_land() {
     Diff::new(entry!(0x0053_48c0, tesland::fn_005348c0(u32, u32)))
-        .pass(loaded_data_callees)
+        .goes_by_address(LOADED_DATA_CALLEES)
         .family(&CELL_REFS)
         .family(&leaf::LEAVES)
         .goes_by_address(&[
@@ -2340,6 +2338,7 @@ fn fn_005374f0_builds_and_hides_the_quadrant_meshes() {
         .family(&CELL_REFS)
         .family(&engine_typed::forms::FORMS)
         .family(&leaf::LEAVES)
+        .translation_calls_plainly(&[0x0053_a5a0, 0x0053_a700])
         .goes_by_address(&[
             0x0040_1000,
             0x0040_1050,
@@ -2376,8 +2375,44 @@ fn fn_005374f0_builds_and_hides_the_quadrant_meshes() {
             const PROPERTY_TYPE_SLOT: u32 = 0x8c;
             const PROPERTY_TYPE_FN: u32 = 0x00e0_0310;
             const TEXTURING_PROPERTY: u32 = 6;
-            let property_vtable = vtable(e, 0x90, &[(PROPERTY_TYPE_SLOT, PROPERTY_TYPE_FN)]);
+            const TANGENT_SLOT: u32 = 0xd4;
+            const TANGENT_FN: u32 = PROPERTY_TYPE_FN + 4;
+            let property_vtable = vtable(
+                e,
+                0x100,
+                &[
+                    (PROPERTY_TYPE_SLOT, PROPERTY_TYPE_FN),
+                    (TANGENT_SLOT, TANGENT_FN),
+                ],
+            );
             e.register(PROPERTY_TYPE_FN, |_, _| ret(TEXTURING_PROPERTY));
+            e.register(TANGENT_FN, zero);
+            e.register_double(0x00b6_6f50, move |e, a| {
+                e.mem.set_u32(a[0], property_vtable);
+                ret(a[0])
+            });
+            for address in [
+                0x00a7_b2e0,
+                0x00a5_bc40,
+                0x005a_8060,
+                0x00b6_8660,
+                0x00b6_6640,
+                0x0066_b0d0,
+                0x00a6_7260,
+                0x00b5_7e30,
+            ] {
+                e.register(address, nothing);
+            }
+            e.register(0x0045_bc00, |e, _| {
+                let geometry = e.mem.alloc(0x100);
+                let data = e.mem.alloc(0x40);
+                e.mem.set_u32(geometry + GEOMETRY_DATA, data);
+                ret(geometry)
+            });
+            e.register(0x00b5_4b60, |_, a| ret(a[0]));
+            e.map(0x011f_9000, 0x1000);
+            let default_texture = e.mem.alloc(0x40);
+            e.set_global(0x011c_9f04, default_texture);
             let property = e.mem.alloc(0x40);
             e.mem.set_u32(property, property_vtable);
             e.set_global(0x011c_a000, property);
@@ -2426,6 +2461,7 @@ fn fn_005374f0_builds_and_hides_the_quadrant_meshes() {
             e.register(0x00a5_a040, nothing);
             e.register(0x0054_4590, one);
             e.register(0x0045_2dc0, point2_construct);
+            e.register(0x00ec_43fb, first_word);
             let this = land(e);
             let cell = e.mem.alloc(0x100);
             e.mem.set_u32(this + 0x20, cell);
@@ -2484,6 +2520,20 @@ fn fn_005374f0_builds_and_hides_the_quadrant_meshes() {
         })
         .goes_by_address(&[0x00aa_1070])
         .goes_by_address(&[0x0045_cec0, 0x0049_fa80, 0x0063_3c90, 0x006e_5cc0])
+        .goes_by_address(&[0x005a_8060, 0x0045_bc00])
+        .goes_by_address(&[
+            0x0045_cb90,
+            0x0043_d4d0,
+            0x0040_1030,
+            0x00ec_43fb,
+            0x0040_4010,
+            0x0040_ebd0,
+            0x0040_4eb0,
+            0x0096_11e0,
+            0x00b5_4b60,
+            0x0053_9f20,
+            0x0040_4ee0,
+        ])
         .run()
         .assert_same();
 }
@@ -2540,7 +2590,7 @@ fn tes_object_land_load_reads_the_record() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
-    .pass(loaded_data_callees)
+    .goes_by_address(LOADED_DATA_CALLEES)
     .goes_by_address(&[
         0x0040_1000,
         0x0040_1050,
@@ -2602,7 +2652,7 @@ fn tes_object_land_load_vertices_reads_the_arrays() {
     ))
     .family(&CELL_REFS)
     .family(&leaf::LEAVES)
-    .pass(loaded_data_callees)
+    .goes_by_address(LOADED_DATA_CALLEES)
     .goes_by_address(&[
         0x0040_1000,
         0x0040_1050,
@@ -2815,6 +2865,9 @@ fn tes_object_land_save_writes_the_record() {
         .family(&leaf::LEAVES)
         .translation_calls_plainly(&[0x0053_a700])
         .goes_by_address(&[
+            0x0040_1000,
+            0x0040_3d30,
+            0x0040_1030,
             0x0040_6d90,
             0x0048_3d70,
             0x0048_55a0,

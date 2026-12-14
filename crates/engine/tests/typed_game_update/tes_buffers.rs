@@ -316,6 +316,7 @@ fn grid_checks_slots_and_looks_up_missing_cells() {
     const Y: i32 = 10;
     Diff::new(entry!(0x0045_2ed0, buffers::all_cells_in_grid_loaded(u32) -> bool))
         .pass(compare)
+        .goes_by_address(&[0x0085_3130])
         .inputs(&[
             Input::Flag,
             Input::Of(&[0, 1, SIDE]),
@@ -324,6 +325,8 @@ fn grid_checks_slots_and_looks_up_missing_cells() {
         ])
         .setup(|e, case| {
             let t = setup(e, 0, &[], &[A, B, C]);
+            const WORLD_BYTES: u32 = 0xec;
+            e.map(C, WORLD_BYTES);
             e.map(super::TES_OBJECT, WORD);
             let owner = tes(e, 0, 0);
             e.mem.set_u32(super::TES_OBJECT, owner);

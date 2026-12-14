@@ -2464,6 +2464,7 @@ fn tes_init_distant_texture_blending_refreshes_scene_objects() {
         // An exterior cell that is not persistent, with the land `00546fb0` answers at +0x4c.
         const CELL_LAND: u32 = 0x4c;
         let land = terrain_fixture::land(e, 8.0, 0, 0, 0);
+        e.map(0x011f_4000, 0x1000);
         let data = e.mem.u32(land + 0x28);
         e.mem.set_u32(data, 0);
         e.set_global(0x011d_ea10, this);
