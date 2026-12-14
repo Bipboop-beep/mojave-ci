@@ -70,7 +70,6 @@ const FULL_MASK: u32 = 0x011c_7f0c;
 const OTHER_MASK: u32 = 0x011c_7ef8;
 const ACTUAL_CHUNK_SIZE: u32 = 0x25c;
 const FILE_SWAPPED_AT: u32 = 0x299;
-const READ_CHUNK: u32 = 0x0047_2890;
 const ICON: u32 = 0x4e4f_4349;
 const MAP_CHUNK: u32 = 0x504d_4452;
 const LOAD_TEXTURE: u32 = 0x0048_e3d0;
