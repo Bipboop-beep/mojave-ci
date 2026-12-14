@@ -668,7 +668,7 @@ fn fill_native_simple_member(
         0x20 => {
             let real = e.call(accessors.as_real, &args![value]).f32();
             e.mem
-                .set_u16(target, (x87_quiet(real).to_bits() >> 16) as u16);
+                .set_u16(target, low_word(x87_quiet(real).to_bits() >> 16));
             0
         }
         0x21 => {
@@ -2365,7 +2365,7 @@ fn store_native_element(
             let data = e.get(dest, HkArrayBase::m_data).addr();
             e.mem.set_u16(
                 data.wrapping_add(offset),
-                (x87_quiet(real).to_bits() >> 16) as u16,
+                low_word(x87_quiet(real).to_bits() >> 16),
             );
         }
         NativeStore::Vector => {
